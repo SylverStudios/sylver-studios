@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dead Air · Trio relay</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1015;--panel:#121b23;--edge:#2c3a45;--text:#edf2ef;--muted:#a3b3bd;--tank:#ffd289;--support:#8aefd1;--striker:#ffa5b8;--danger:#ffa18a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 45% -20%,#23383c 0,transparent 60%),var(--bg);color:var(--text);font:15px/1.4 system-ui,sans-serif}
+button{font:inherit;color:inherit;background:#16222c;border:1px solid var(--edge);border-radius:5px;padding:7px 12px;cursor:pointer}
+button:hover{background:#253641}
+button:focus-visible{outline:2px solid #bdf8e2;outline-offset:3px}
+[hidden]{display:none!important}
+.shell{max-width:1320px;margin:auto;padding:19px clamp(14px,2.7vw,34px) 14px}
+.top,.controls,.mode,.meta,.health-label,.lane-head,.foot,.actions,.result-top{display:flex;align-items:center}
+.top{gap:14px;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:35px;height:35px;display:grid;place-items:center;color:var(--support);border:1px solid #477867;transform:rotate(45deg);border-radius:6px;margin:0 4px}
+.brand-mark svg{transform:rotate(-45deg)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,3vw,34px);line-height:1;font-weight:850;letter-spacing:-.05em}
+.eyebrow,.meta,.mode,.health-label,.foot,.step small,.act small,.badge,.result-label{font:600 11px/1.35 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.eyebrow,.meta,.health-label,.foot,.step small,.act small,.result-label{color:var(--muted)}
+.brand .eyebrow{margin-top:5px;color:var(--support)}
+.controls{gap:7px;flex-wrap:wrap}
+.controls>button{font-size:12px}
+.controls>button[aria-pressed=true]{border-color:#5f9a85;color:#baffdf}
+#music i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;background:#526168;vertical-align:1px}
+#music[data-pulse=true] i{background:#9ff7d8;box-shadow:0 0 7px #a6f3d8}
+.mode{gap:3px;padding:3px;border:1px solid var(--edge);border-radius:6px;background:#0c151d}
+.mode button{padding:4px 9px;border:0;background:none;color:var(--muted)}
+.mode button[aria-pressed=true]{background:#25443f;color:#d8fff1}
+.encounter{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,31%);border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:#111b23}
+.arena{min-width:0;position:relative;min-height:400px;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 51%,#26404c,transparent 54%),linear-gradient(#101921,#101d26)}
+.arena::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#829ba212 1px,transparent 1px),linear-gradient(90deg,#829ba212 1px,transparent 1px);background-size:25px 25px;mask-image:linear-gradient(transparent,#000 45%,#000)}
+.arena::after{content:"";position:absolute;pointer-events:none;inset:0;border:2px solid transparent;transition:border-color .15s}
+.arena[data-flash="burst"]::after{border-color:#ffc2cf;box-shadow:inset 0 0 35px #ff91a747}
+.arena[data-flash="danger"]::after{border-color:var(--danger);box-shadow:inset 0 0 35px #ff9d7f59}
+.arena[data-flash="amp"]::after{border-color:var(--support)}
+.arena[data-flash="cut"]::after{border-color:#71ffc9;box-shadow:inset 0 0 30px #65ffbd45}
+.enemy-head{position:relative;z-index:1;padding:15px 18px 0}
+.meta{justify-content:space-between;gap:6px;color:#b2cdc9}
+.enemy-head h2{font-size:clamp(20px,3vw,27px);letter-spacing:-.04em;margin:3px 0 6px}
+.health-label{justify-content:space-between;margin-bottom:4px;font-size:10px}
+.bar{height:5px;position:relative;background:#070d12;border-radius:5px;overflow:hidden}
+.bar i{display:block;width:100%;height:100%;transform-origin:left;transform:scaleX(var(--value,1));background:var(--fill,#d2eee5);border-radius:inherit;transition:transform .12s linear}
+.enemy-hp{--fill:#e69e85;height:7px}
+.scope{position:absolute;top:85px;left:0;right:0;height:min(45%,172px);display:grid;place-items:center;pointer-events:none}
+.scope svg{width:min(92%,460px);height:100%;overflow:visible}
+.rotor{transform-origin:260px 105px;animation:orbit 22s linear infinite}
+.core{transform-origin:260px 105px;animation:bob 3.4s ease-in-out infinite;filter:drop-shadow(0 0 10px #a9d0f467)}
+.arena[data-phase="0"] .boss-art,.arena:not([data-phase="0"]) .scout-art{display:none}
+.arena[data-cast="true"] .core{filter:drop-shadow(0 0 14px #ff915d)}
+.arena[data-cast="true"] .core path,.arena[data-cast="true"] .core polygon{stroke:#ffad82}
+.arena[data-flash="cut"] .core{filter:drop-shadow(0 0 18px #77f9da)}
+.arena[data-flash="cut"] .core path,.arena[data-flash="cut"] .core polygon{stroke:#88ffdb}
+.arena[data-flash="burst"] .core{animation:recoil .35s ease-out}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes recoil{24%{transform:translate(9px,-6px) rotate(5deg) scale(.93)}}
+.scope-tags{position:absolute;top:50%;left:18px;right:18px;display:flex;justify-content:space-between;color:#93abb6;font:10px var(--mono);pointer-events:none}
+.party{position:absolute;inset:110px 5% 65px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;pointer-events:none}
+.unit{position:relative;display:grid;justify-items:center;align-content:end;min-width:0;color:var(--role);isolation:isolate}
+.unit:nth-child(2){margin-bottom:-10px}
+.unit .body{width:94px;height:86px;overflow:visible;transition:transform .12s ease-out;filter:drop-shadow(0 5px 4px #070c10)}
+.unit::before{content:"";position:absolute;width:79px;height:18px;bottom:39px;background:#05090d90;border:1px solid #6c909d60;border-radius:50%;z-index:-1}
+.unit[data-human=false] .body{opacity:.76}
+.unit[data-human=true]::before{border-color:var(--role);box-shadow:0 0 13px color-mix(in srgb,var(--role) 28%,transparent)}
+.unit[data-hit=true] .body{transform:translateY(6px) rotate(-6deg);filter:drop-shadow(0 0 7px #ff9b70);opacity:1}
+.unit[data-guard=true]::before{box-shadow:0 0 11px 1px var(--role)}
+.unit-head{display:flex;gap:5px;align-items:center;font:700 10px var(--mono);white-space:nowrap}
+.unit-head b{color:#121b23;background:var(--role);border-radius:2px;padding:1px 3px}
+.unit[data-human=false] .unit-head b{background:#263642;color:#c4d1d7}
+.unit-hp{margin-top:4px;font:600 10px var(--mono);color:#d1dbe0;white-space:nowrap}
+.unit .bar{width:min(75%,66px);height:3px;margin-top:3px;--fill:var(--role)}
+.unit[data-hit=true] .unit-hp{color:#ffb596}
+.unit-hit{position:absolute;z-index:3;top:-9px;left:63%;font:800 18px var(--mono);color:#ffc1a5;text-shadow:0 2px 5px #110704;white-space:nowrap}
+.firefield{position:absolute;top:85px;bottom:53px;left:5%;right:5%;z-index:2;pointer-events:none}
+.shot{position:absolute;top:var(--y);left:var(--x);width:9px;height:9px;border-radius:50%;color:#ffaf7d;background:#ffe1b4;box-shadow:0 0 8px 2px currentColor;transform:translate(-50%,-50%) scale(var(--size,1))}
+.shot[data-heavy=true]{color:#ff785c;background:#fff0c3}
+.shot-trail{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.shot-trail line{stroke:#ffba926c;stroke-width:.55;stroke-dasharray:2 3}
+.shot-trail[data-heavy=true] line{stroke:#ff977aac;stroke-width:1}
+.windup{position:absolute;left:50%;top:39%;width:66px;aspect-ratio:1;border:2px solid #ffae83;border-radius:50%;box-shadow:0 0 19px #ff8655,inset 0 0 16px #ff8655;transform:translate(-50%,-50%) scale(var(--size));opacity:var(--alpha)}
+.pop{position:absolute;top:29%;left:50%;z-index:3;white-space:nowrap;color:var(--pop,#fff);font:800 clamp(13px,1.8vw,22px) var(--mono);text-shadow:0 2px 6px #05090c;pointer-events:none;animation:float .86s ease-out both}
+@keyframes float{from{transform:translate(-50%,5px) scale(.9);opacity:0}16%{opacity:1}to{transform:translate(-50%,-42px) scale(1.07);opacity:0}}
+.cast{position:absolute;z-index:4;left:14px;right:14px;bottom:12px;padding:8px 10px;border:1px solid #3b5059;background:#111b23f5;border-radius:6px}
+.cast[data-hot=true]{border-color:#f99373;background:#311d1b}
+.cast[data-hot=true] .cast-name{color:#ffbb9e}
+.cast-line{display:flex;justify-content:space-between;gap:8px;font:700 12px var(--mono);color:#e9f0ed}
+.cast-line span:last-child{color:#b8d6cf;text-align:right}
+.cast .bar{margin-top:5px;--fill:#ffae8c}
+.relay{padding:14px 14px 11px;border-left:1px solid var(--edge);display:flex;flex-direction:column;gap:7px}
+.relay h2{font-size:16px;letter-spacing:-.02em;margin-top:1px}
+.step{display:grid;grid-template-columns:25px 1fr auto;gap:7px;align-items:center;padding:6px 7px;border:1px solid #2b3a46;border-radius:5px;min-height:44px;background:#111a22}
+.step b:first-child{color:var(--role);font:700 12px var(--mono);opacity:.85}
+.step strong{display:block;font-size:13px;line-height:1.1}
+.step small{display:block;font-size:9px;letter-spacing:.03em;margin-top:3px}
+.step span{color:var(--muted);font:600 10px var(--mono);text-align:right}
+.step[data-state="next"]{border-color:var(--role);background:color-mix(in srgb,var(--role) 14%,#111a22)}
+.step[data-state="next"] span,.step[data-state="done"] span{color:var(--role)}
+.step[data-state="done"] strong{color:var(--role)}
+.tank{--role:var(--tank)}.support{--role:var(--support)}.striker{--role:var(--striker)}
+.flow{margin-top:auto;padding-top:3px}
+.flow-readout{display:flex;gap:7px;align-items:baseline;margin-bottom:3px}
+.flow-readout output{color:#abf4dc;font:800 23px/1 var(--mono);letter-spacing:-.06em}
+.flow p{font-size:11px;color:#b7cbc9;min-height:15px}
+.signal{font-size:11px;color:#e2efeb;border-top:1px solid #2b3a46;padding-top:6px;min-height:22px}
+.lanes{display:grid;grid-template-columns:repeat(var(--humans,1),minmax(0,1fr));gap:9px;margin-top:9px}
+.lane{min-width:0;display:grid;grid-template-columns:103px minmax(0,1fr);gap:9px;border:1px solid var(--edge);border-top:2px solid var(--role);background:#111a22;border-radius:7px;padding:9px 10px}
+.lanes[data-humans="1"] .lane{width:min(100%,650px);justify-self:center}
+.lane-head{gap:7px}
+.lane-head h3{font-size:16px;letter-spacing:-.03em}
+.badge{font-size:9px;letter-spacing:.035em;padding:2px 4px;border:1px solid #53636b;border-radius:3px;color:#c4d0d6;white-space:nowrap}
+.badge[data-human=true]{color:var(--role);border-color:var(--role)}
+.intent{font-size:11px;color:#c6d4d9;margin:3px 0 5px;min-height:16px}
+.tempo{position:relative;width:96px;height:96px;display:grid;place-items:center;isolation:isolate;align-self:center;justify-self:center;text-align:center}
+.tempo::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:50%;background:conic-gradient(from 225deg,var(--role) 0deg var(--angle,0deg),#31414e var(--angle,0deg) 270deg,transparent 270deg);mask-image:radial-gradient(farthest-side,transparent 79%,#000 80% 98%,transparent 99%)}
+.tempo::after{content:"";position:absolute;inset:3px;z-index:-1;border-radius:50%;background:conic-gradient(from 225deg,transparent 0deg var(--open,0deg),#ffe0a2 var(--open,0deg) var(--close,0deg),transparent var(--close,0deg));mask-image:radial-gradient(farthest-side,transparent 77%,#000 78% 99%,transparent)}
+.tempo[data-taxed=true]::after,.tempo[data-status=ready]::after{opacity:0}
+.tempo[data-status=early]{filter:drop-shadow(0 0 7px #ffdf84)}
+.tempo[data-status=miss]::before{opacity:.45}
+.tempo b{display:block;color:var(--role);font:800 11px/1.25 var(--mono)}
+.tempo small{display:block;color:#aebfc7;font:600 9px/1.15 var(--mono);margin-top:3px}
+.actions{gap:5px}
+.act{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:5px;border-color:#3c4b55;text-align:left;min-height:35px;max-width:230px}
+.act[aria-disabled=true]{cursor:default;background:#111920;color:#b3c0c8}
+.act[data-prime=true]{border-color:var(--role);box-shadow:0 0 10px color-mix(in srgb,var(--role) 24%,transparent)}
+.act kbd,.guide kbd{font:700 12px var(--mono);padding:3px 4px;border-radius:3px;background:#283a46;color:#fff;min-width:19px;text-align:center}
+.act strong{display:block;font-size:12px;line-height:1.15}
+.act small{display:block;font-size:8px;line-height:1.25;letter-spacing:.035em;margin-top:2px}
+.foot{justify-content:space-between;gap:9px;letter-spacing:.025em;margin-top:8px;font-size:10px}
+.result{position:absolute;z-index:5;inset:0;padding:15px;display:grid;place-items:center;background:#0a1119ed}
+.result article{max-width:400px;width:100%;background:#17232d;border:1px solid #526575;border-radius:8px;padding:15px}
+.result-top{gap:12px}
+.grade{display:grid;place-items:center;min-width:51px;height:54px;border:1px solid #809b99;border-radius:5px;color:#b5ffe8;font:850 35px system-ui}
+.result ul{font-size:13px;margin:10px 0;padding-left:17px;color:#d7e1e4}
+.primary{background:#a1ead4;color:#10241d;border-color:#a1ead4;font-weight:800}
+.primary:hover{background:#d1faed}
+.guide{border:1px solid #526474;background:#15212b;color:var(--text);border-radius:10px;width:min(510px,calc(100% - 24px));padding:20px}
+.guide::backdrop{background:#050a0ed1}
+.guide h2{margin-bottom:7px}
+.guide p{margin:8px 0;color:#d1dfe5;font-size:14px}
+.guide button{margin-top:7px}
+@media(max-width:1000px){.lanes[data-humans="3"] .lane{grid-template-columns:78px minmax(0,1fr)}.tempo{width:76px;height:76px}.act{gap:4px}.act small{display:none}.controls>button{padding-inline:8px}}
+@media(max-width:700px){.top{margin-bottom:9px}.encounter{grid-template-columns:1fr}.arena{min-height:343px}.scope{height:43%}.unit .body{width:65px;height:65px}.relay{border-left:0;border-top:1px solid var(--edge);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:4px}.relay header,.flow,.signal{grid-column:1/-1}.relay header h2{display:none}.step{grid-template-columns:1fr;padding:5px;gap:3px;min-height:55px}.step b:first-child{display:none}.step span{text-align:left}.lanes{grid-template-columns:1fr}.foot{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.rotor,.core,.arena[data-flash=burst] .core{animation:none}.unit[data-hit=true] .body{transform:none}.shot{opacity:0}.windup{transform:translate(-50%,-50%)}#music[data-pulse=true] i{box-shadow:none}}
+</style>
+</head>
+<body>
+<!-- Flow: live solo drill → relay boss → debrief → retry. Roster changes restart the drill; guide pauses play. No storage or external resources. -->
+<main class="shell">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12h5l2-6 4 12 2-6h7"/></svg></span>
+      <div><h1>DEAD AIR</h1><p class="eyebrow">Co-op signal relay / PvE</p></div>
+    </div>
+    <div class="controls">
+      <div class="mode" role="group" aria-label="Local humans; changing roster restarts the run">
+        <button type="button" data-humans="1" aria-pressed="true">1 human</button>
+        <button type="button" data-humans="2" aria-pressed="false">2 humans</button>
+        <button type="button" data-humans="3" aria-pressed="false">3 humans</button>
+      </div>
+      <button type="button" id="guide-open">Controls</button>
+      <button type="button" id="music" aria-pressed="true" title="Toggle the 120 BPM groove"><i aria-hidden="true"></i>Groove</button>
+      <button type="button" id="sound" aria-pressed="false">Mute</button>
+      <button type="button" id="retry">Retry <span aria-hidden="true">[R]</span></button>
+    </div>
+  </header>
+
+  <section class="encounter" aria-label="Encounter">
+    <section class="arena" id="arena" data-phase="0">
+      <header class="enemy-head">
+        <div class="meta"><span id="phase-label">01 / Teaching skirmish</span><span id="clock">00:00</span></div>
+        <h2 id="enemy-name">Signal Scout</h2>
+        <div class="health-label"><span>Enemy HP</span><span id="enemy-hp-label"></span></div>
+        <div class="bar enemy-hp" id="enemy-hp"><i></i></div>
+      </header>
+      <div class="scope" aria-hidden="true">
+        <svg viewBox="0 0 520 210" fill="none">
+          <defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#506e86"/><stop offset=".58" stop-color="#233241"/><stop offset="1" stop-color="#101a25"/></linearGradient><radialGradient id="lens"><stop stop-color="#e8fff7"/><stop offset=".32" stop-color="#9be3d3"/><stop offset="1" stop-color="#246760"/></radialGradient></defs>
+          <path d="M18 106h103m278 0h103M260 4v21m0 161v20" stroke="#6a9cac" stroke-dasharray="3 6"/>
+          <ellipse cx="260" cy="181" rx="125" ry="14" stroke="#58808e" stroke-opacity=".45"/>
+          <circle cx="260" cy="105" r="80" stroke="#537481" stroke-width=".7"/>
+          <circle cx="260" cy="105" r="92" stroke="#537481" stroke-width="1" stroke-dasharray="1 8"/>
+          <g class="rotor" stroke="#84b6ba"><path d="M260 12a93 93 0 0 1 89 66M260 198a93 93 0 0 1-89-66" stroke-width="2"/><path d="M309 43l8-10M211 167l-8 10"/></g>
+          <g class="core scout-art">
+            <path d="m177 102 35-29 13 16 35-39 35 39 13-16 35 29-35 27-13-10-35 39-35-39-13 10z" fill="url(#metal)" stroke="#9bb7ca" stroke-width="2"/>
+            <path d="m194 102 18-13 13 13-13 12zm132 0-18-13-13 13 13 12z" fill="#70b2be" stroke="#99d4e0"/>
+            <path d="m260 73 28 30-28 32-28-32z" fill="#142631" stroke="#b7d9e7" stroke-width="2"/><circle cx="260" cy="103" r="13" fill="url(#lens)" stroke="#dcfff2"/>
+          </g>
+          <g class="core boss-art">
+            <path d="m157 112 34-59 31 12 38-38 38 38 31-12 34 59-26 47-32-9-45 37-45-37-32 9z" fill="url(#metal)" stroke="#b1c6df" stroke-width="2"/>
+            <path d="m180 110 20-36 22 13-12 51-17 4zm160 0-20-36-22 13 12 51 17 4z" fill="#26394c" stroke="#849eb8"/>
+            <path d="m192 107 16-13-8 29zm136 0-16-13 8 29z" fill="#8de3d0" stroke="#adf9e7"/>
+            <path d="m260 51 37 54-37 53-37-53z" fill="#172736" stroke="#bdcce2" stroke-width="2"/><path d="m260 74 23 31-23 30-23-30z" fill="url(#lens)" stroke="#d2fff0" stroke-width="2"/>
+          </g>
+        </svg>
+        <div class="scope-tags"><span>RX // 03</span><span>FREQ. 87</span></div>
+      </div>
+      <div class="party" id="party" aria-label="Party health"></div>
+      <div class="firefield" id="firefield" aria-hidden="true">
+        <div class="windup" id="windup" hidden></div>
+      </div>
+      <div class="cast" id="cast" data-hot="false">
+        <p class="cast-line"><span class="cast-name" id="cast-name"></span><span id="cast-tip"></span></p>
+        <div class="bar" id="cast-meter"><i></i></div>
+      </div>
+      <div class="result" id="result" hidden>
+        <article aria-labelledby="result-title">
+          <div class="result-top"><div class="grade" id="grade"></div><div><p class="result-label">Run debrief</p><h2 id="result-title"></h2></div></div>
+          <ul id="reasons"></ul>
+          <button type="button" class="primary" id="again">Retry drill [R]</button>
+        </article>
+      </div>
+    </section>
+
+    <aside class="relay" aria-label="Handoff and team flow">
+      <header><p class="eyebrow">Team play</p><h2>The handoff</h2></header>
+      <div class="step tank" data-step="0"><b>01</b><div><strong>Interrupt</strong><small>Cut Signal · Tank [W]</small></div><span></span></div>
+      <div class="step support" data-step="1"><b>02</b><div><strong>Amplify</strong><small>Tune In · Support [G]</small></div><span></span></div>
+      <div class="step striker" data-step="2"><b>03</b><div><strong>Cash in</strong><small>Rail Shot · Striker [O]</small></div><span></span></div>
+      <div class="flow">
+        <div class="flow-readout"><output id="flow-value">20%</output><span class="eyebrow">Team flow</span></div>
+        <p id="flow-note"></p>
+      </div>
+      <p class="signal" id="signal" role="status"></p>
+    </aside>
+  </section>
+
+  <section class="lanes" id="lanes" aria-label="Trio tempo lanes"></section>
+  <footer class="foot"><span>READY is safe · Gold arc is optional</span><span>Auto-fire · Release between presses</span></footer>
+</main>
+<dialog class="guide" id="guide" aria-labelledby="guide-title">
+  <h2 id="guide-title">How to run the relay</h2>
+  <p><b>Tank</b> <kbd>Q</kbd> / <kbd>W</kbd> &nbsp; <b>Support</b> <kbd>F</kbd> / <kbd>G</kbd> &nbsp; <b>Striker</b> <kbd>O</kbd> / <kbd>P</kbd>. Each pair is main / utility. You can also click human moves.</p>
+  <p><b>Wait for READY</b> or press in the gold arc to act early and shorten the next windup. The arc locks in when a move is used. <b>Beat</b> lands on a drum beat; <b>&amp;</b> is the tick halfway between beats. The dial previews what comes next. An early miss briefly locks the lane; holding never repeats.</p>
+  <p><b>On a cast:</b> Cut Signal → Tune In → Rail Shot. Save those moves. Full relays, useful actions and clean reloads build Team Flow; auto-fire does not. The debrief shows what you need for S.</p>
+  <p><b>Groove</b> toggles just the music (it starts after the first game input). <b>Mute</b> or <kbd>M</kbd> silences everything. Tank is always human; the roster adds Support, then Striker.</p>
+  <button type="button" class="primary" id="guide-close">Return to fight</button>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const roles = [
+  {id:'tank',name:'Tank',cycle:3.8,phrase:[0,1,1,0],hp:136,auto:2.3,hit:7,reserve:10.2,keys:['Q','W'],names:['Brace','Cut Signal'],tips:['Hit + guard','Interrupt']},
+  {id:'support',name:'Support',cycle:3.1,phrase:[1,0,1,1],hp:108,auto:2.1,hit:4,reserve:8.4,keys:['F','G'],names:['Patch','Tune In'],tips:['Repair + pulse','Amplify']},
+  {id:'striker',name:'Striker',cycle:2.35,phrase:[0,1,0,1],hp:108,auto:1.25,hit:7,reserve:5.8,keys:['O','P'],names:['Rail Shot','Slip'],tips:['Damage / cash in','Personal guard']}
+];
+const waves = [
+  {name:'Signal Scout',hp:190,first:5,interval:10.6,pulse:3,cast:'Test Pulse'},
+  {name:'The Black Array',hp:900,first:6.2,interval:10.8,pulse:2.65,cast:'Dead Air'}
+];
+const ui = {};
+for (const el of document.querySelectorAll('[id]')) ui[el.id] = el;
+const suits = [
+  `<path d="M25 73l2-25 12-8h22l13 8 3 25-11 5-3 13H53l-3-14-3 14H37l-3-13z" fill="#273139"/>
+   <path d="M17 34l15-6 8 15-6 23-13-1-8-13zM83 34l-15-6-8 15 6 23 13-1 8-13z" fill="#8b6343"/>
+   <path d="M38 13l8-7h9l8 7v19l-13 7-12-7z" fill="#b48a56"/>
+   <path d="M39 39l11-5 12 5 4 22-16 11-16-11z" fill="#6e593c"/><path d="M41 43h18v16l-9 6-9-6z" fill="#242b33"/>
+   <path d="M14 41H8L5 54l4 23 12 2 4-11-7-8z" fill="#614e36"/><path d="M16 44l-4 11 5 14M44 24h12m-10 26h8m-8 5h8" fill="none" stroke="#ffda91" stroke-width="2"/>`,
+  `<path d="M35 36l15-6 15 6 9 13-9 7 2 22-17 8-17-8 2-22-9-7z" fill="#2e5254"/>
+   <path d="M36 43l-2 32-5 14 14-4 7-13 7 13 14 4-5-14-2-32-14 6z" fill="#305458"/>
+   <path d="M41 18l9-8 9 8 4 14-13 8-13-8z" fill="#547672"/><path d="M45 23h10m-12 6h14" fill="none" stroke="#b5f8e0" stroke-width="2"/>
+   <rect x="42" y="43" width="16" height="21" rx="4" fill="#172e36"/><path d="M46 54h8m-4-4v8" fill="none" stroke="#9affdc" stroke-width="2"/>
+   <path d="M77 17v65m-5-59 5-8 5 8-5 7z" fill="#9df6d1" stroke="#9df6d1" stroke-width="2"/><path d="M77 33v49" stroke="#335b5a" stroke-width="3"/>`,
+  `<path d="M39 34l11-5 14 8 5 15-8 7 4 29-10 3-5-22-9 22-10-3 7-28-9-7z" fill="#403043"/>
+   <path d="M43 14l7-8 11 7 3 14-9 9-14-4-3-11z" fill="#77516b"/><path d="M43 24l13-2 5 3" fill="none" stroke="#ffd0df" stroke-width="2"/>
+   <path d="M39 39l-16 4-8 14 7 8 10-13 12-4zm25 1 17 8 7 14-8 5-10-13-7-3z" fill="#60435b"/>
+   <path d="M67 62l11-38 8-4 4 5-12 43z" fill="#3b3d53"/><path d="m81 27-9 33" stroke="#ff9fbe" stroke-width="2"/>
+   <path d="m42 37 14 2 8 7-17 5-12 18 2-18z" fill="#a45172"/><path d="m42 41 13 2" stroke="#ffc6d8" stroke-width="2"/>`
+];
+const units = roles.map((role,i)=>{
+  const el=document.createElement('div');
+  el.className=`unit ${role.id}`;
+  el.innerHTML=`<svg class="body" aria-hidden="true" viewBox="0 0 100 96" stroke="#101820" stroke-linejoin="round" stroke-width="2">${suits[i]}</svg>
+    <span class="unit-hit" aria-hidden="true" hidden></span><div class="unit-head"><b></b><span>${role.name}</span></div>
+    <span class="unit-hp"></span><div class="bar" aria-hidden="true"><i></i></div>`;
+  ui.party.append(el);
+  return {el,body:el.querySelector('.body'),badge:el.querySelector('b'),hit:el.querySelector('.unit-hit'),hp:el.querySelector('.unit-hp'),bar:el.querySelector('.bar')};
+});
+const barrages=[false,true].map(heavy=>{
+  const el=document.createElement('div');
+  const heavyMark=`data-heavy="${heavy}"`;
+  el.innerHTML=`<svg class="shot-trail" ${heavyMark} viewBox="0 0 100 100" preserveAspectRatio="none"><line/><line/><line/></svg>${`<i class="shot" ${heavyMark} hidden></i>`.repeat(3)}`;
+  ui.firefield.append(el);
+  return {el,pellets:[...el.querySelectorAll('.shot')],lines:[...el.querySelectorAll('line')],heavy};
+});
+const cards = roles.map((role, index) => {
+  const el = document.createElement('article');
+  el.className = `lane ${role.id}`;
+  el.innerHTML = `<div class="tempo"><div><b></b><small></small></div></div>
+    <div><div class="lane-head"><h3>${role.name}</h3><span class="badge"></span></div><p class="intent"></p>
+    <div class="actions">${role.names.map((name, move)=>`<button type="button" class="act" aria-label="${role.name}: ${name} (${role.keys[move]})"><kbd>${role.keys[move]}</kbd><span><strong>${name}</strong><small>${role.tips[move]}</small></span></button>`).join('')}</div></div>`;
+  ui.lanes.append(el);
+  const buttons = [...el.querySelectorAll('.act')];
+  buttons.forEach((button, move) => button.addEventListener('click', () => {
+    unlock();
+    command(index, move);
+  }));
+  return {el,badge:el.querySelector('.badge'),intent:el.querySelector('.intent'),tempo:el.querySelector('.tempo'),status:el.querySelector('.tempo b'),sub:el.querySelector('.tempo small'),buttons};
+});
+const steps = [...document.querySelectorAll('[data-step]')];
+const modes = [...document.querySelectorAll('[data-humans]')];
+const held = new Set();
+const BEAT=.5, SUB=BEAT/2, S_FLOW=61, NOTE_LOOKAHEAD=.085;
+const beatName = off => off ? '&' : 'Beat';
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+let g, humans=1, soundOn=true, musicOn=true, audio, volume, groove, grooveCursor=null, last=0, accum=0;
+const sounding=new Set(), effects=new Set();
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const text = (el, value) => { if (el.textContent !== value) el.textContent = value; };
+const data = (el, key, value) => { value = String(value); if (el.dataset[key] !== value) el.dataset[key] = value; };
+const bar = (el, value) => el.style.setProperty('--value', clamp(value,0,1).toFixed(3));
+const secs = n => `${Math.max(0,n).toFixed(1)}s`;
+const wave = () => waves[g.phase];
+const hpSum = () => g.lanes.reduce((sum,l)=>sum+l.hp,0);
+const isLive = () => !g.result && !g.interlude;
+
+function unlock() {
+  if (!soundOn) return;
+  try {
+    if (!audio) {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      audio = new Audio();
+      volume = audio.createGain();
+      volume.gain.value = .65;
+      volume.connect(audio.destination);
+      groove = audio.createGain();
+      groove.gain.value = .24;
+      groove.connect(volume);
+    }
+    if (audio.state === 'suspended') audio.resume().catch(()=>{});
+  } catch {}
+}
+function tone(notes, type='sine', at, musical=false) {
+  if (!soundOn || audio?.state !== 'running') return;
+  const now = at ?? audio.currentTime;
+  const voices=musical?sounding:effects;
+  notes.forEach(([freq, offset, length, amp = .12]) => {
+    const o = audio.createOscillator(), v = audio.createGain();
+    const start = Math.max(audio.currentTime,now+offset);
+    o.type = type;
+    o.frequency.setValueAtTime(Array.isArray(freq)?freq[0]:freq,start);
+    if (Array.isArray(freq)) o.frequency.exponentialRampToValueAtTime(freq[1],start+length*.75);
+    v.gain.setValueAtTime(.001,start);
+    v.gain.exponentialRampToValueAtTime(amp,start+Math.min(.012,length/3));
+    v.gain.exponentialRampToValueAtTime(.001,start+length);
+    voices.add(o);
+    o.addEventListener('ended',()=>voices.delete(o),{once:true});
+    o.connect(v); v.connect(musical?groove:volume); o.start(start); o.stop(start+length+.01);
+  });
+}
+function stopVoices(voices) {
+  for (const voice of voices) voice.stop();
+  voices.clear();
+}
+function stopGroove() { stopVoices(sounding); grooveCursor=null; }
+function pauseSound() { stopGroove(); stopVoices(effects); }
+function syncGroove() {
+  if (!musicOn || !soundOn || g.result || audio?.state!=='running') return;
+  const earliest=Math.ceil((g.t-.025)/SUB);
+  grooveCursor=Math.max(grooveCursor ?? earliest,earliest);
+  const now=audio.currentTime;
+  while (grooveCursor*SUB<=g.t+NOTE_LOOKAHEAD) {
+    const step=grooveCursor++;
+    const at=now+Math.max(0,step*SUB-g.t);
+    const part=step%16, off=part%2;
+    tone([[off?1350:970,0,.038,off?.075:.14]],'triangle',at,true);
+    if (part===0 || part===4 || part===8 || part===12) {
+      const root=[98,82.4,110,87.3][Math.floor(step/16)%4];
+      tone([[[79,38],0,.17,.43],[root/2,.015,.29,.25]],'sine',at,true);
+      if (part===0) tone([[root*2,.004,.52,.11],[root*2.5,.013,.47,.07],[root*3,.023,.42,.069]],'sine',at,true);
+    }
+    if (part===2 || part===6 || part===10 || part===14) tone([[[215,104],0,.099,.23],[6800,.004,.03,.04]],'triangle',at,true);
+  }
+}
+function pop(message, color, flash) {
+  if (flash) {
+    g.flash = flash;
+    g.flashUntil = g.t + .28;
+  }
+  if (reduced.matches) return;
+  ui.arena.querySelector('.pop')?.remove();
+  const el = document.createElement('span');
+  el.className = 'pop';
+  el.textContent = message;
+  el.setAttribute('aria-hidden','true');
+  el.style.setProperty('--pop', color);
+  ui.arena.append(el);
+  el.addEventListener('animationend',()=>el.remove(),{once:true});
+}
+function signal(message) { g.signal = message; }
+
+function reset() {
+  last=0;
+  accum=0;
+  pauseSound();
+  ui.arena.querySelectorAll('.pop').forEach(el=>el.remove());
+  g = {
+    t:0,phase:0,started:0,hp:waves[0].hp,nextCast:waves[0].first,nextPulse:waves[0].pulse,
+    cast:0,warned:false,relay:0,relayUntil:0,botWait:0,interlude:0,result:null,flash:'',flashUntil:0,
+    flow:20,flowTotal:0,flowTime:0,signal:'Save W for the cast.',
+    hits:0,interrupts:0,chains:0,drillChains:0,early:0,misses:0,
+    lanes:roles.map((r,i)=>({hp:r.hp,start:-r.cycle,ready:0,baseReady:0,slot:null,phrase:0,nextAuto:.9+i*.34,utility:0,
+      guard:0,lastAction:0,lock:0,taxed:false,fault:'',faultUntil:0,hitUntil:0,hitAmount:0}))
+  };
+  modes.forEach((mode,i)=>mode.setAttribute('aria-pressed',String(i+1===humans)));
+  render();
+}
+function status(i) {
+  const l=g.lanes[i];
+  const p=clamp((g.t-l.start)/(l.baseReady-l.start),0,1);
+  if (g.t < l.lock) return ['miss',p];
+  if (g.t >= l.ready) return ['ready',p];
+  if (l.slot && g.t>=l.slot.open && g.t<=l.slot.close && !l.taxed) return ['early',p];
+  return ['charge',p];
+}
+function wind(i, early) {
+  const l=g.lanes[i],r=roles[i],duration=r.cycle*(early?.78:1);
+  const step=l.phrase++%r.phrase.length, off=r.phrase[step], offset=off*SUB;
+  const target=g.t+duration*[.71,.78,.70,.76][step];
+  const grid=Math.round((target-offset)/BEAT)*BEAT+offset;
+  const end=g.t+duration;
+  const center=grid+.18<=end?grid:grid-BEAT;
+  l.start=g.t; l.ready=end; l.baseReady=end;
+  l.slot={off,center,open:center-.16,close:center+.16};
+}
+function damage(amount) {
+  const boost = 1 + g.flow * .0018;
+  const hit = Math.round(amount*boost);
+  g.hp = Math.max(0,g.hp-hit);
+  return hit;
+}
+function hurt(i, amount) {
+  const l = g.lanes[i];
+  const hit=Math.min(l.hp,Math.round(amount*(l.guard>g.t?.45:1)));
+  if (!hit) return;
+  l.hp-=hit;
+  l.hitAmount=l.hitUntil===g.t+.42?l.hitAmount+hit:hit;
+  l.hitUntil=g.t+.42;
+  if (l.guard>g.t) contribute(i,i===0?4:6);
+}
+function contribute(i, points) {
+  g.lanes[i].lastAction = g.t;
+  g.flow = Math.min(100,g.flow+points);
+}
+function command(i, move) {
+  if (i >= humans || !isLive() || ui.guide.open) return;
+  act(i,move,false);
+  render();
+}
+function act(i, move, bot) {
+  if (!isLive()) return false;
+  const l = g.lanes[i], r=roles[i], isUtility=move===1;
+  if (isUtility && g.t < l.utility) return false;
+  const [state] = status(i);
+  if (state==='miss') return false;
+  if (state==='charge' || (bot && state!=='ready')) {
+    if (bot) return false;
+    l.lock = g.t + .32;
+    if (!l.taxed) {
+      l.taxed = true;
+      l.ready += .44;
+      g.misses++;
+    }
+    l.fault = 'Early miss · wait for READY';
+    l.faultUntil = g.t + .75;
+    tone([[125,0,.12,.08]],'triangle');
+    return false;
+  }
+  wind(i,state==='early');
+  l.taxed = false;
+  l.fault = '';
+  if (state==='early') {
+    g.early++;
+    contribute(i,6);
+    l.fault = 'Clean reload · next tempo −22%';
+    l.faultUntil = g.t + .85;
+    tone([[680,0,.08,.07],[1020,.045,.09,.07]]);
+  }
+  if (isUtility) l.utility = g.t+r.reserve;
+
+  if (i===0 && !isUtility) {
+    l.guard = g.t+3;
+    damage(14);
+    contribute(i,2);
+    tone([[165,0,.09,.10]],'triangle');
+  } else if (i===0 && isUtility) {
+    if (g.cast) {
+      g.cast=0; g.relay=1; g.relayUntil=g.t+3.9; g.botWait=g.t+.48;
+      if (g.phase===1) g.interrupts++;
+      damage(11);
+      contribute(i,11);
+      signal('Interrupted. Support, tune in.');
+      pop('INTERRUPTED', 'var(--support)', 'cut');
+      tone([[280,0,.11],[440,.065,.13]],'triangle');
+    } else {
+      l.guard=g.t+1.65;
+      damage(10);
+      contribute(i,1);
+      signal('Cut Signal spent out of cast. It won’t expose the target.');
+      tone([[145,0,.1,.08]],'triangle');
+    }
+  } else if (i===1 && !isUtility) {
+    const before = hpSum();
+    const target = g.lanes.reduce((worst, ally, j) => roles[j].hp-ally.hp > roles[worst].hp-g.lanes[worst].hp ? j : worst, 0);
+    g.lanes.forEach((ally,j)=>ally.hp=Math.min(roles[j].hp,ally.hp+(j===target ? 25 : 11)));
+    damage(6);
+    if (hpSum()-before>=9) contribute(i,6);
+    tone([[410,0,.095,.08],[520,.045,.1,.05]]);
+  } else if (i===1) {
+    if (g.relay===1) {
+      g.relay=2; g.relayUntil=g.t+3.25; g.botWait=g.t+.48;
+      contribute(i,13);
+      signal('Amplified. Striker, rail shot.');
+      pop('AMPLIFIED', 'var(--support)', 'amp');
+      tone([[392,0,.15],[587,.075,.18],[784,.15,.2]]);
+    } else {
+      g.lanes.forEach((ally,j)=>ally.hp=Math.min(roles[j].hp,ally.hp+8));
+      contribute(i,1);
+      signal('Tune In repaired the crew, but there was no opening to amplify.');
+      tone([[330,0,.14,.09]]);
+    }
+  } else if (isUtility) {
+    l.guard=g.t+3.4;
+    tone([[240,0,.12,.08]]);
+  } else if (g.relay===2) {
+    const hit = damage(g.phase===0 ? 69 : 118);
+    contribute(i,32);
+    g.relay=3; g.relayUntil=g.t+2;
+    if (g.phase===0) g.drillChains++; else g.chains++;
+    signal(`RELAY COMPLETE · Amplified Rail Shot hit for ${hit}.`);
+    pop(`RELAY COMPLETE / ${hit}`, 'var(--striker)', 'burst');
+    tone([[98,0,.23,.20],[294,0,.16],[440,.08,.2],[659,.16,.29],[880,.24,.32]],'triangle');
+  } else {
+    damage(26);
+    contribute(i,4);
+    tone([[198,0,.10,.09]],'triangle');
+  }
+  if (g.hp<=0) clearWave();
+  return true;
+}
+
+function clearWave() {
+  g.cast=0;
+  if (g.phase===0) {
+    g.interlude=g.t+2.2;
+    signal(g.drillChains ? 'Drill clear. Use that relay again against the Array.' : 'Drill clear. Try the complete relay against the Array.');
+    tone([[440,0,.13],[660,.12,.22]]);
+  } else finish(true);
+}
+function startBoss() {
+  g.phase=1; g.started=g.t; g.hp=wave().hp; g.interlude=0; g.relay=0; g.relayUntil=0;
+  g.nextCast=g.t+wave().first; g.nextPulse=g.t+wave().pulse; g.flow=20;
+  g.lanes.forEach((l,i)=>{
+    const r=roles[i];
+    Object.assign(l,{hp:r.hp,utility:0,guard:0,start:g.t-r.cycle,ready:g.t,baseReady:g.t,slot:null,phrase:0,nextAuto:g.t+.65+i*.34,
+      lastAction:g.t,lock:0,taxed:false,fault:'',faultUntil:0,hitUntil:0,hitAmount:0});
+  });
+  signal('Dead Air hits all three. Save W.');
+}
+function averageFlow() { return g.flowTime ? Math.round(g.flowTotal/g.flowTime) : 0; }
+function finish(won, reason='') {
+  const flow=averageFlow();
+  const grade=!won?'—':g.chains>=2 && g.hits<=1 && flow>=S_FLOW?'S':g.chains>=1 && g.hits<=2?'A':g.hits<=2?'B':'C';
+  g.result={won,grade};
+  stopGroove();
+  text(ui.grade,grade);
+  text(ui['result-title'],won?'Signal restored':'Crew offline');
+  ui.reasons.replaceChildren(...[
+    reason || `${g.chains} full boss ${g.chains===1?'relay':'relays'} · S needs 2`,
+    ...(reason ? [`${g.chains} full boss ${g.chains===1?'relay':'relays'}`] : []),
+    `${g.interrupts} boss ${g.interrupts===1?'interrupt':'interrupts'} · ${g.hits} Dead Air landed · S allows 1`,
+    `${flow}% average boss flow · S needs ${S_FLOW}%`,
+    `${g.early} clean reloads · ${g.misses} early misses`
+  ].map(reason=>Object.assign(document.createElement('li'),{textContent:reason})));
+  ui.result.hidden=false;
+  ui.again.focus({preventScroll:true});
+  if (won) tone([[392,0,.22],[523,.12,.24],[659,.24,.3],[784,.36,.43]],'triangle');
+  else tone([[250,0,.24],[163,.17,.28],[98,.36,.4]],'triangle');
+}
+
+function wantsReserve() {
+  return Boolean(g.cast || g.relay===1 || g.relay===2 || (g.nextCast-g.t<4.1 && g.nextCast>g.t));
+}
+function bots() {
+  if (humans===1 && g.relay===1 && g.t>=g.botWait) act(1,1,true);
+  if (humans<3 && g.relay===2 && g.t>=g.botWait) act(2,0,true);
+  if (humans===1 && !g.cast && g.relay!==1 && g.relay!==2 && (!wantsReserve() || hpSum()<248)) act(1,0,true);
+  if (humans<3 && !wantsReserve()) act(2,0,true);
+  if (humans<3 && g.cast && g.cast-g.t<.75 && !g.relay && (g.lanes[0].utility>=g.cast || g.lanes[0].ready>=g.cast)) act(2,1,true);
+}
+function tick(dt) {
+  if (g.result) return;
+  g.t+=dt;
+  if (g.interlude) {
+    if (g.t>=g.interlude) startBoss();
+    return;
+  }
+  const tired = g.lanes.filter(l=>g.t-l.lastAction>7.5).length;
+  g.flow=clamp(g.flow-dt*(3.6 + tired*2.9),0,100);
+  if (g.phase===1) { g.flowTotal+=g.flow*dt; g.flowTime+=dt; }
+  if (g.relay && g.t>=g.relayUntil) {
+    if (g.relay!==3) signal(g.relay===1?'Opening closed before Support amplified.':'Opening closed before Striker cashed in.');
+    g.relay=0;
+  }
+  if (g.t>=g.nextCast) {
+    g.cast=g.t+3; g.nextCast=g.t+wave().interval; g.warned=false;
+    signal('Casting. Tank, interrupt with W.');
+    tone([[196,0,.16],[155,.22,.21]],'triangle');
+  }
+  if (g.cast && g.cast-g.t<.9 && !g.warned) {
+    g.warned=true;
+    tone([[220,0,.1,.09],[220,.18,.1,.09],[220,.36,.1,.09]],'triangle');
+  }
+  if (g.cast && g.t>=g.cast) {
+    g.cast=0;
+    if (g.phase===1) g.hits++;
+    g.lanes.forEach((_,i)=>hurt(i,g.phase===0?22:51));
+    pop(wave().cast.toUpperCase(),'var(--danger)','danger');
+    signal('Cast hit. Patch the crew.');
+    tone([[75,0,.25,.20],[56,.09,.3,.16]],'triangle');
+  }
+  if (g.t>=g.nextPulse) {
+    g.nextPulse=g.t+wave().pulse;
+    hurt(0,g.phase===0?8:13);
+    hurt(1,g.phase===0?2:4);
+    hurt(2,g.phase===0?2:4);
+    tone([[[112,62],0,.08,.10]],'triangle');
+  }
+  const fallen=g.lanes.findIndex(l=>l.hp<=0);
+  if (fallen!==-1) { finish(false,`${roles[fallen].name} lost all integrity.`); return; }
+  if (g.phase===1 && g.t-g.started>=82) { finish(false,'The Array held the channel for 82 seconds.'); return; }
+  bots();
+  if (!isLive()) return;
+  g.lanes.forEach((l,i)=>{
+    if (g.t>=l.nextAuto) { l.nextAuto=g.t+roles[i].auto; damage(roles[i].hit); }
+  });
+  if (g.hp<=0) clearWave();
+}
+
+function availability(i, move) {
+  const l=g.lanes[i];
+  const wait=Math.max(0,l.lock-g.t,l.ready-g.t,move===1?l.utility-g.t:0);
+  return status(i)[0]==='early' && (move===0 || g.t>=l.utility) ? 'Early now' : wait>0 ? secs(wait) : 'Ready';
+}
+function intention(i) {
+  if (g.result) return 'Run complete';
+  if (g.interlude) return 'Boss incoming';
+  if (i===0) {
+    if (g.cast) return `Interrupt [W] · ${availability(i,1)}`;
+    if (g.relay===1 || g.relay===2) return 'Opening passed';
+    return 'Save W for the cast';
+  }
+  if (i===1) {
+    if (g.relay===1) return `Amplify [G] · ${availability(i,1)}`;
+    if (g.relay===2) return 'Opening passed';
+    if (g.cast || g.nextCast-g.t<4.1) return 'Save G for the opening';
+    return 'Patch between casts';
+  }
+  if (g.relay===2) return `Cash in [O] · ${availability(i,0)}`;
+  if (g.relay===1 || g.cast || g.nextCast-g.t<4.1) return 'Save O for the handoff';
+  return 'Fire between casts';
+}
+function renderAttack() {
+  const live=isLive();
+  const cast=g.cast?g.cast-g.t:Infinity;
+  const pulse=g.nextPulse-g.t;
+  ui.windup.hidden=!live || !(pulse<=.60 || g.cast);
+  const p=g.cast?clamp(1-cast/3,0,1):clamp(1-pulse/.60,0,1);
+  ui.windup.style.setProperty('--size',(.6+p*.8).toFixed(2));
+  ui.windup.style.setProperty('--alpha',(.27+p*.65).toFixed(2));
+  const visible=live && (pulse<=.6 || cast<=.54);
+  const field=visible?ui.firefield.getBoundingClientRect():null;
+  const points=visible?units.map(({body})=>{
+    const r=body.getBoundingClientRect();
+    return [100*(r.left+r.width*.5-field.left)/field.width,100*(r.top+r.height*.55-field.top)/field.height];
+  }):[];
+  barrages.forEach(({el,pellets,lines,heavy})=>{
+    const due=heavy?cast:pulse, launch=heavy?.45:.28, warn=heavy?.54:.60;
+    el.hidden=!live || due>warn;
+    if (el.hidden) return;
+    const travel=clamp(1-due/launch,0,1);
+    pellets.forEach((shot,i)=>{
+      const [x,y]=points[i], line=lines[i];
+      for (const [key,value] of Object.entries({x1:50,y1:39,x2:x,y2:y})) line.setAttribute(key,value);
+      shot.hidden=due>launch;
+      if (shot.hidden) return;
+      shot.style.setProperty('--size',String(heavy?1.75:i===0?1.06:.55));
+      shot.style.setProperty('--x',`${50+(x-50)*travel}%`);
+      shot.style.setProperty('--y',`${39+(y-39)*travel}%`);
+    });
+  });
+}
+function render() {
+  data(ui.arena,'phase',g.phase);
+  data(ui.arena,'cast',Boolean(g.cast));
+  data(ui.arena,'flash',g.t<g.flashUntil?g.flash:'');
+  data(ui.music,'pulse',!g.result && g.t%BEAT<.085);
+  text(ui['phase-label'],g.phase===0?'01 / Drill':'02 / Boss');
+  text(ui['enemy-name'],wave().name);
+  const t=Math.floor(g.t);
+  text(ui.clock,`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`);
+  text(ui['enemy-hp-label'],`${Math.ceil(g.hp)} / ${wave().hp}`);
+  bar(ui['enemy-hp'],g.hp/wave().hp);
+  data(ui.cast,'hot',Boolean(g.cast));
+  const castTitle=g.result?'Channel closed':g.interlude?'Drill clear':g.cast?`${wave().cast.toUpperCase()} CASTING`:g.relay===1?'INTERRUPTED · EXPOSED':g.relay===2?'SIGNAL AMPLIFIED':g.relay===3?'RELAY COMPLETE':'Next cast';
+  const castTip=g.result?'':g.interlude?`Boss in ${secs(g.interlude-g.t)}`:g.cast?`Interrupt · ${secs(g.cast-g.t)}`:g.relay===1?`Tune In · ${secs(g.relayUntil-g.t)}`:g.relay===2?`Rail Shot · ${secs(g.relayUntil-g.t)}`:g.relay===3?'Burst confirmed':secs(g.nextCast-g.t);
+  text(ui['cast-name'],castTitle);
+  text(ui['cast-tip'],castTip);
+  ui['cast-meter'].hidden=!g.cast;
+  bar(ui['cast-meter'],(g.cast-g.t)/3);
+  text(ui['flow-value'],`${Math.round(g.flow)}%`);
+  const quiet=roles.filter((_,i)=>g.t-g.lanes[i].lastAction>7.5);
+  text(ui['flow-note'],g.result?'Boss average in debrief.':g.interlude?'Health restored for the boss.':quiet.length?`Fading · ${quiet.map(r=>r.name).join(', ')} quiet`: `+${Math.round(g.flow*.18)}% damage`);
+  text(ui.signal,g.signal);
+  steps.forEach((step,i)=>{
+    const active=isLive() && (i===0 ? g.cast>0 : g.relay===i);
+    const done=g.relay>i;
+    const label=active ? (i>=humans?'BOT · ':'')+(i===0?secs(g.cast-g.t):secs(g.relayUntil-g.t)) : done ? 'DONE' : i===0 ? 'SAVE' : 'WAIT';
+    data(step,'state',active?'next':done?'done':'wait');
+    text(step.lastElementChild,label);
+  });
+  renderAttack();
+  data(ui.lanes,'humans',humans);
+  ui.lanes.style.setProperty('--humans',humans);
+  units.forEach((unit,i)=>{
+    const l=g.lanes[i],r=roles[i],human=i<humans;
+    const hit=g.t<l.hitUntil, guard=g.t<l.guard;
+    data(unit.el,'human',human); data(unit.el,'hit',hit); data(unit.el,'guard',guard);
+    text(unit.badge,human?(humans===1?'YOU':`P${i+1}`):'BOT');
+    text(unit.hp,`HP ${l.hp} / ${r.hp}`);
+    bar(unit.bar,l.hp/r.hp);
+    unit.hit.hidden=!hit;
+    if (hit) text(unit.hit,`−${l.hitAmount}`);
+  });
+  cards.forEach((card,i)=>{
+    const l=g.lanes[i],r=roles[i],human=i<humans;
+    card.el.hidden=!human;
+    if (!human) return;
+    const [s,p]=status(i);
+    text(card.badge,humans===1?'YOU':`P${i+1}`);
+    data(card.badge,'human',true);
+    text(card.intent,l.fault && g.t<l.faultUntil ? l.fault : intention(i));
+    card.tempo.style.setProperty('--angle',`${(270*p).toFixed(1)}deg`);
+    const offset=t=>`${(270*clamp((t-l.start)/(l.baseReady-l.start),0,1)).toFixed(1)}deg`;
+    card.tempo.style.setProperty('--open',l.slot?offset(l.slot.open):'0deg');
+    card.tempo.style.setProperty('--close',l.slot?offset(l.slot.close):'0deg');
+    data(card.tempo,'status',s);
+    data(card.tempo,'taxed',l.taxed);
+    text(card.status,s==='ready'?'READY':s==='early'?'HIT NOW':s==='miss'?'MISS':`${secs(l.ready-g.t)}`);
+    const upcoming=r.phrase[l.phrase%r.phrase.length];
+    text(card.sub,s==='ready'||l.taxed||!l.slot?`Next: ${beatName(upcoming)}`:`${beatName(l.slot.off)} → ${beatName(upcoming)}`);
+    card.buttons.forEach((button,move)=>{
+      const reserve=move===1 && l.utility>g.t;
+      const disabled=!human || !isLive() || reserve;
+      const prime=isLive() && !reserve && ((i===0 && move===1 && g.cast) || (i===1 && move===1 && g.relay===1) || (i===2 && move===0 && g.relay===2));
+      const aria=String(disabled);
+      if (button.getAttribute('aria-disabled')!==aria) button.setAttribute('aria-disabled',aria);
+      data(button,'prime',Boolean(prime));
+      text(button.querySelector('small'),reserve ? `${secs(l.utility-g.t)} cooldown` : r.tips[move]);
+    });
+  });
+  ui.result.hidden=!g.result;
+}
+function loop(now) {
+  const dt=last?Math.min(.1,(now-last)/1000):0;
+  last=now;
+  if (!ui.guide.open && !document.hidden) {
+    accum+=dt;
+    while (accum>=1/60) { tick(1/60); accum-=1/60; }
+    syncGroove();
+    render();
+  }
+  requestAnimationFrame(loop);
+}
+const keymap=new Map(roles.flatMap((r,i)=>r.keys.map((key,j)=>[`Key${key}`,[i,j]])));
+window.addEventListener('keydown',e=>{
+  if (e.repeat && (e.key==='Enter' || e.key===' ') && e.target.closest?.('button')) {
+    e.preventDefault();
+    return;
+  }
+  if (e.altKey||e.metaKey||e.ctrlKey||ui.guide.open) return;
+  const move=keymap.get(e.code);
+  if (!move && !['KeyR','KeyM'].includes(e.code)) return;
+  e.preventDefault();
+  if (e.repeat || held.has(e.code)) return;
+  held.add(e.code);
+  if (e.code==='KeyM') { toggleSound(); return; }
+  unlock();
+  if (e.code==='KeyR') { reset(); return; }
+  command(...move);
+});
+window.addEventListener('keyup',e=>held.delete(e.code));
+window.addEventListener('blur',()=>held.clear());
+ui['guide-open'].addEventListener('click',()=>{
+  unlock();
+  pauseSound();
+  ui.guide.showModal();
+  ui['guide-close'].focus();
+});
+ui['guide-close'].addEventListener('click',()=>ui.guide.close());
+ui.guide.addEventListener('close',()=>{
+  last=0;
+  ui['guide-open'].focus();
+});
+document.addEventListener('visibilitychange',()=>{
+  last=0;
+  if (document.hidden) pauseSound();
+});
+function toggleSound() {
+  soundOn=!soundOn;
+  if (volume) volume.gain.value=soundOn ? .65 : 0;
+  if (soundOn) unlock();
+  else pauseSound();
+  text(ui.sound,soundOn?'Mute':'Unmute');
+  ui.sound.setAttribute('aria-pressed',String(!soundOn));
+}
+ui.sound.addEventListener('click',toggleSound);
+ui.music.addEventListener('click',()=>{
+  musicOn=!musicOn;
+  ui.music.setAttribute('aria-pressed',String(musicOn));
+  if (musicOn) unlock(); else stopGroove();
+});
+[ui.retry,ui.again].forEach(button=>button.addEventListener('click',()=>{ unlock(); reset(); ui.retry.focus({preventScroll:true}); }));
+modes.forEach((mode,i)=>mode.addEventListener('click',()=>{ unlock(); if (humans!==i+1) { humans=i+1; reset(); } }));
+reset();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
