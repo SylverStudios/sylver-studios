@@ -14,6 +14,7 @@ Add `encounter/skins/<id>/skin.json` and its local portrait SVGs. Use a unique l
 | `roles` | `tank`, `support`, and `striker` portraits. The plain-language role names stay constant. |
 | `moves` | Labels keyed by `brace`, `interrupt`, `repair`, `amplify`, `burst`, `evade`. Keys, descriptions of mechanics, and input mapping stay constant. |
 | `tactics` | Optional labels keyed by `rally` and `focus`. Defaults are **Rally Check** and **Focused Strike**. Role names, input keys, and the **Taunt** action stay constant. |
+| `rig` | Optional `fantasy` or `scifi`: which host-drawn fighter set (sword knight, orb mender, archer — or blade trooper, nano-medic, pulse-bow) animates the windups. Poses and timings are identical; only the art differs. |
 | `motion` | `ring` or `spark`, a host-defined cosmetic effect. The host owns the duration and removes decorative motion when reduced motion is enabled. Text, meters, and static state indicators carry the same information with motion disabled. |
 | `sound` | Optional `sine` or `triangle` waveform per `cast`, `interrupt`, `amplify`, `burst`, or `impact`. The host owns frequencies, note times, gain, envelopes, pulse grid, and mute. An omitted patch keeps the host sound. Muting suppresses all audio regardless of pack; no information depends on hearing a cue. |
 

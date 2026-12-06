@@ -1,11 +1,11 @@
 const roles = [
-  {id:'tank',name:'Tank',cycle:3.8,phrase:[0,1,1,0],hp:136,auto:2.3,hit:7,reserve:10.2,keys:['Q','W'],moves:['brace','interrupt']},
-  {id:'support',name:'Support',cycle:3.1,phrase:[1,0,1,1],hp:108,auto:2.1,hit:4,reserve:8.4,keys:['F','G'],moves:['repair','amplify']},
-  {id:'striker',name:'Striker',cycle:2.35,phrase:[0,1,0,1],hp:108,auto:1.25,hit:7,reserve:5.8,keys:['O','P'],moves:['burst','evade']}
+  {id:'tank',name:'Tank',cycle:2.15,accent:.80,phrase:[0,1,1,0],hp:136,reserve:10.2,keys:['Q','W'],moves:['brace','interrupt']},
+  {id:'support',name:'Support',cycle:2.65,accent:1.94,phrase:[1,0,1,1],hp:108,reserve:8.4,keys:['F','G'],moves:['repair','amplify']},
+  {id:'striker',name:'Striker',cycle:2,accent:1.25,phrase:[0,1,0,1],hp:108,reserve:5.8,keys:['O','P'],moves:['burst','evade']}
 ];
 const waves = [
   {id:'scout',hp:190,first:5,interval:10.6,pulse:3},
-  {id:'boss',hp:900,first:1.65,pulse:2.65}
+  {id:'boss',hp:1250,first:1.65,pulse:2.65}
 ];
 const BEAT=.5, SUB=BEAT/2, S_FLOW=61, STEP=1/60;
 const bossPattern=['rally','focus','cast'];
@@ -15,11 +15,9 @@ const roleIds = roles.map(r=>r.id);
 const isLive = g => !g.result && !g.interlude;
 function laneStatus(g, i) {
   const l=g.lanes[i];
-  const p=clamp((g.t-l.start)/(l.baseReady-l.start),0,1);
-  if (g.t < l.lock) return ['miss',p];
-  if (g.t >= l.ready) return ['ready',p];
-  if (l.slot && g.t>=l.slot.open && g.t<=l.slot.close && !l.taxed) return ['early',p];
-  return ['charge',p];
+  if (!l.wind) return ['ready',0];
+  const {start,end,open,close}=l.wind;
+  return [g.t>=open && g.t<=close ? 'release' : 'wind',clamp((g.t-start)/(end-start),0,1)];
 }
 function createEncounter({ humans=1, seed=421 }={}) {
   let seq=0, rng=seed>>>0;
@@ -29,24 +27,24 @@ function createEncounter({ humans=1, seed=421 }={}) {
   const hpSum = () => g.lanes.reduce((sum,l)=>sum+l.hp,0);
   const emit = (type, source, targets, payload) => events.push({seq:++seq,type,t:g.t,source,targets:[...targets],...payload});
   const signal = (id, ...payload) => { g.signal=[id,...payload]; };
+  let crewEngaged=false;
+  const freshLane=(r,i,now)=>({hp:r.hp,wind:null,phrase:0,utility:0,guard:0,lastAction:now,
+    quietUntil:0,offbeat:null,lastRelease:null,lastHit:null,botAt:now+.7+i*.3});
   const g = {
     t:0,phase:0,started:0,hp:waves[0].hp,nextCast:waves[0].first,nextPulse:waves[0].pulse,
     cast:0,warned:false,relay:0,relayUntil:0,botWait:0,interlude:0,result:null,
     flow:20,flowTotal:0,flowTime:0,signal:['ready'],
-    hits:0,interrupts:0,chains:0,drillChains:0,early:0,misses:0,
+    hits:0,interrupts:0,chains:0,drillChains:0,timed:0,basics:0,
     bossIndex:0,bossNext:0,special:null,specialResult:null,rallies:0,redirects:0,
-    lanes:roles.map((r,i)=>({hp:r.hp,start:-r.cycle,ready:0,baseReady:0,slot:null,phrase:0,nextAuto:.9+i*.34,utility:0,
-      guard:0,lastAction:0,lock:0,taxed:false,fault:null,lastHit:null}))
+    lanes:roles.map((r,i)=>freshLane(r,i,0))
   };
-  function wind(i, early) {
-    const l=g.lanes[i],r=roles[i],duration=r.cycle*(early?.78:1);
-    const step=l.phrase++%r.phrase.length, off=r.phrase[step], offset=off*SUB;
-    const target=g.t+duration*[.71,.78,.70,.76][step];
+  function wind(i) {
+    const l=g.lanes[i],r=roles[i],off=r.phrase[l.phrase++%r.phrase.length], offset=off*SUB;
+    const target=g.t+r.accent;
     const grid=Math.round((target-offset)/BEAT)*BEAT+offset;
-    const end=g.t+duration;
-    const center=grid+.18<=end?grid:grid-BEAT;
-    l.start=g.t; l.ready=end; l.baseReady=end;
-    l.slot={off,center,open:center-.16,close:center+.16};
+    const end=g.t+r.cycle, open=Math.max(g.t+.45,grid-.21);
+    l.wind={off,start:g.t,end,open,close:Math.min(end-.15,Math.max(open+.3,grid+.21))};
+    emit('windup',r.id,[r.id],{ end:l.wind.end });
   }
   function damage(amount) {
     const boost = 1 + g.flow * .0018;
@@ -153,39 +151,43 @@ function createEncounter({ humans=1, seed=421 }={}) {
     g.nextPulse=Math.max(g.nextPulse,until+.75);
   }
   function act(i, move, bot=false) {
-    if (!isLive(g)) return false;
-    const l = g.lanes[i], r=roles[i], isUtility=move===1;
-    if (isUtility && g.t < l.utility) return false;
-    const [state] = laneStatus(g,i);
-    if (state==='miss') return false;
-    if (state==='charge' || (bot && state!=='ready')) {
-      if (bot) return false;
-      l.lock = g.t + .32;
-      if (!l.taxed) {
-        l.taxed = true;
-        l.ready += .44;
-        g.misses++;
-      }
-      l.fault = {type:'miss',t:g.t};
-      emit('miss', r.id, [r.id]);
+    if (!isLive(g) || !Number.isInteger(i) || i<(bot?humans:0) || i>=(bot?roles.length:humans) || (move!==0 && move!==1)) return false;
+    const l=g.lanes[i];
+    if (move===1) {
+      if (g.t<l.utility) return false;
+      if (!bot) crewEngaged=true;
+      return resolve(i,true);
+    }
+    const [state]=laneStatus(g,i);
+    if (state==='release' && !bot && g.t>=l.quietUntil) return resolve(i,false,true);
+    if (state!=='ready') {
+      if (!bot) { l.quietUntil=g.t+.30; l.offbeat=g.t; }
       return false;
     }
-    wind(i,state==='early');
-    l.taxed = false;
-    l.fault = null;
-    if (state==='early') {
-      g.early++;
-      contribute(i,6);
-      l.fault = {type:'early',t:g.t};
-      emit('early', r.id, [r.id]);
+    if (!bot) crewEngaged=true;
+    wind(i);
+    return true;
+  }
+  function resolve(i,isUtility,timed=false) {
+    const l=g.lanes[i],r=roles[i];
+    if (isUtility) l.utility=g.t+r.reserve;
+    else {
+      l.wind=null;
+      l.botAt=g.t+(i===1?.6:.9);
+      l.lastRelease={t:g.t,timed};
+      g.basics++;
     }
-    if (isUtility) l.utility = g.t+r.reserve;
+    if (timed) {
+      g.timed++;
+      contribute(i,3);
+      emit('release', r.id, [r.id]);
+    }
 
     if (i===0 && !isUtility) {
       l.guard = g.t+3;
-      damage(14);
+      const hit=damage(timed?11:15);
       contribute(i,2);
-      emit('brace', r.id, [r.id, wave().id]);
+      emit('brace', r.id, [r.id, wave().id],{ damage:hit });
     } else if (i===0 && isUtility) {
       if (g.cast) {
         g.cast=0; g.relay=1; g.relayUntil=g.t+3.9; g.botWait=g.t+.48;
@@ -204,10 +206,10 @@ function createEncounter({ humans=1, seed=421 }={}) {
     } else if (i===1 && !isUtility) {
       const before = hpSum();
       const target = g.lanes.reduce((worst, ally, j) => roles[j].hp-ally.hp > roles[worst].hp-g.lanes[worst].hp ? j : worst, 0);
-      g.lanes.forEach((ally,j)=>ally.hp=Math.min(roles[j].hp,ally.hp+(j===target ? 25 : 11)));
-      damage(6);
+      g.lanes.forEach((ally,j)=>ally.hp=Math.min(roles[j].hp,ally.hp+(j===target ? (timed?31:25) : 11)));
+      const hit=damage(6);
       if (hpSum()-before>=9) contribute(i,6);
-      emit('repair', r.id, [roles[target].id, ...roleIds.filter(id=>id!==roles[target].id)]);
+      emit('repair', r.id, [roles[target].id, ...roleIds.filter(id=>id!==roles[target].id)],{ damage:hit,heal:hpSum()-before });
     } else if (i===1) {
       if (g.relay===1) {
         g.relay=2; g.relayUntil=g.t+3.25; g.botWait=g.t+.48;
@@ -224,16 +226,16 @@ function createEncounter({ humans=1, seed=421 }={}) {
       l.guard=g.t+3.4;
       emit('evade', r.id, [r.id]);
     } else if (g.relay===2) {
-      const hit = damage(g.phase===0 ? 69 : 118);
+      const hit = damage((g.phase===0 ? 69 : 118)+(timed?5:0));
       contribute(i,32);
       g.relay=3; g.relayUntil=g.t+2;
       if (g.phase===0) g.drillChains++; else g.chains++;
       signal('burst', hit);
       emit('burst', r.id, [wave().id], { damage:hit });
     } else {
-      damage(26);
+      const hit=damage(timed?21:20);
       contribute(i,4);
-      emit('strike', r.id, [wave().id]);
+      emit('strike', r.id, [wave().id],{ damage:hit });
     }
     if (g.hp<=0) clearWave();
     return true;
@@ -241,6 +243,7 @@ function createEncounter({ humans=1, seed=421 }={}) {
 
   function clearWave() {
     g.cast=0;
+    g.lanes.forEach(l=>l.wind=null);
     if (g.phase===0) {
       g.interlude=g.t+2.2;
       signal(g.drillChains ? 'drill-relay' : 'drill-clear');
@@ -250,11 +253,7 @@ function createEncounter({ humans=1, seed=421 }={}) {
   function startBoss() {
     g.phase=1; g.started=g.t; g.hp=wave().hp; g.interlude=0; g.relay=0; g.relayUntil=0;
     g.bossNext=g.t+wave().first; g.nextCast=Infinity; g.nextPulse=g.t+.95; g.flow=20;
-    g.lanes.forEach((l,i)=>{
-      const r=roles[i];
-      Object.assign(l,{hp:r.hp,utility:0,guard:0,start:g.t-r.cycle,ready:g.t,baseReady:g.t,slot:null,phrase:0,nextAuto:g.t+.65+i*.34,
-        lastAction:g.t,lock:0,taxed:false,fault:null,lastHit:null});
-    });
+    g.lanes=roles.map((r,i)=>freshLane(r,i,g.t));
     signal('boss');
     emit('boss', wave().id, roleIds);
   }
@@ -270,11 +269,12 @@ function createEncounter({ humans=1, seed=421 }={}) {
     return Boolean(g.cast || g.relay===1 || g.relay===2 || (g.nextCast-g.t<4.1 && g.nextCast>g.t));
   }
   function bots() {
+    if (!crewEngaged) return;
     if (humans===1 && g.relay===1 && g.t>=g.botWait) act(1,1,true);
-    if (humans<3 && g.relay===2 && g.t>=g.botWait) act(2,0,true);
-    if (humans===1 && !g.cast && g.relay!==1 && g.relay!==2 && (!wantsReserve() || hpSum()<248)) act(1,0,true);
-    if (humans<3 && !wantsReserve()) act(2,0,true);
-    if (humans<3 && g.cast && g.cast-g.t<.75 && !g.relay && (g.lanes[0].utility>=g.cast || g.lanes[0].ready>=g.cast)) act(2,1,true);
+    if (humans<3 && !g.lanes[2].wind && g.relay===2 && g.t>=g.botWait) act(2,0,true);
+    if (humans===1 && !g.lanes[1].wind && g.t>=g.lanes[1].botAt && (!wantsReserve() || hpSum()<248)) act(1,0,true);
+    if (humans<3 && !g.lanes[2].wind && g.t>=g.lanes[2].botAt && !wantsReserve()) act(2,0,true);
+    if (humans<3 && g.cast && g.cast-g.t<.75 && g.lanes[0].utility>=g.cast) act(2,1,true);
   }
   function tick(dt) {
     if (g.result) return;
@@ -313,12 +313,10 @@ function createEncounter({ humans=1, seed=421 }={}) {
     const fallen=g.lanes.findIndex(l=>l.hp<=0);
     if (fallen!==-1) { finish(false,{ type:'fallen', target:roles[fallen].id }); return; }
     if (g.phase===1 && g.t-g.started>=82) { finish(false,{ type:'timeout' }); return; }
-    bots();
-    if (!isLive(g)) return;
-    g.lanes.forEach((l,i)=>{
-      if (g.t>=l.nextAuto) { l.nextAuto=g.t+roles[i].auto; emit('auto', roles[i].id, [wave().id], { damage:damage(roles[i].hit) }); }
-    });
-    if (g.hp<=0) clearWave();
+    for (let i=0;i<roles.length && isLive(g);i++) {
+      if (g.lanes[i].wind && g.t>=g.lanes[i].wind.end) resolve(i,false);
+    }
+    if (isLive(g)) bots();
   }
 
 

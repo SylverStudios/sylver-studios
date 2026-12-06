@@ -71,13 +71,13 @@ test('offline skins preserve the live fight, recorded preview and audio controls
         const states=[];
         for (let frame=1;frame<=previewFixture.frames;frame++) {
           advance();
-          if (swapping&&[645,850,1061,1062].includes(frame)) {
-            if (frame===645) activeRally=g.special?.kind==='rally';
-            if (frame===850) activeFocus=g.special?.kind==='focus'&&g.special.target===0;
-            if (frame===1061) activeCast=g.cast>g.t;
-            if (frame===1062) activeRelay=g.relay===1;
+          if (swapping&&[939,1120,1394,1395].includes(frame)) {
+            if (frame===939) activeRally=g.special?.kind==='rally';
+            if (frame===1120) activeFocus=g.special?.kind==='focus'&&g.special.target===0;
+            if (frame===1394) activeCast=g.cast>g.t;
+            if (frame===1395) activeRelay=g.relay===1;
             const before=JSON.stringify(g), count=batches, cursor=seen;
-            pick([645,1061].includes(frame)?'sci-fi':'fantasy');
+            pick([939,1394].includes(frame)?'sci-fi':'fantasy');
             untouched&&=before===JSON.stringify(g)&&count===batches&&cursor===seen;
           }
           while (previewFixture.inputs[input]?.[0]===frame) {
@@ -102,7 +102,7 @@ test('offline skins preserve the live fight, recorded preview and audio controls
       let ignored=true;
       const sameReplay=a.states.every((state,i)=>{
         advance();
-        if (i===644) {
+        if (i===938) {
           render();
           const before=JSON.stringify(g);
           key('KeyW','keydown'); key('KeyW','keyup');
@@ -146,6 +146,66 @@ test('offline skins preserve the live fight, recorded preview and audio controls
     })()`);
     assert.deepEqual(audio,{playing:true,stable:true,mute:true,cuesOnly:true});
 
+    const windups=await evaluate(`(()=>{
+      const key=(code,type,repeat=false)=>window.dispatchEvent(new KeyboardEvent(type,{ code, repeat }));
+      const log=[]; const deliver=present;
+      present=batch=>{ log.push(...batch); deliver(batch); };
+      const run=frames=>{ for (let i=0;i<frames;i++) advance(); render(); };
+      const count=type=>log.filter(e=>e.type===type&&e.source==='tank').length;
+      humans=1; reset(7); log.length=0;
+      run(60*12);
+      const idle={enemy:g.hp===190,hits:log.filter(e=>['brace','repair','strike','burst','windup'].includes(e.type)).length};
+      humans=3; reset(7); log.length=0; run(30);
+      key('KeyQ','keydown'); for (let i=0;i<20;i++) key('KeyQ','keydown',true); run(20); key('KeyQ','keyup');
+      const held={windups:count('windup'),stage:units[0].el.dataset.stage};
+      run(60*3);
+      const single={windups:count('windup'),lands:count('brace'),timed:count('release'),idle:!g.lanes[0].wind,stage:units[0].el.dataset.stage};
+      run(60*3);
+      const noLoop=count('brace')===1&&count('windup')===1;
+      log.length=0; cards[0].buttons[0].click();
+      while (laneStatus(g,0)[0]!=='release') run(1);
+      const flash={stage:units[0].el.dataset.stage,cue:units[0].cue.textContent,visible:getComputedStyle(units[0].cue).display!=='none'};
+      key('KeyQ','keydown'); key('KeyQ','keyup');
+      const quick=log.filter(e=>e.source==='tank').map(e=>e.type).join(',');
+      const quickDamage=log.find(e=>e.type==='brace')?.damage;
+      run(60*2); log.length=0;
+      command(0,0); run(10);
+      for (let i=0;i<14;i++) { key('KeyQ','keydown'); key('KeyQ','keyup'); run(8); }
+      run(60*2);
+      const spam={windups:count('windup'),timed:count('release'),lands:count('brace')};
+      log.length=0; command(2,0); run(12); command(0,1);
+      const utilityMidWindup={striker:Boolean(g.lanes[2].wind),interrupt:log.some(e=>e.type.startsWith('interrupt'))};
+      present=deliver;
+      return {idle,held,single,noLoop,flash,quick,quickDamage,spam,utilityMidWindup};
+    })()`);
+    assert.deepEqual(windups.idle,{enemy:true,hits:0});
+    assert.deepEqual(windups.held,{windups:1,stage:'wind'});
+    assert.deepEqual(windups.single,{windups:1,lands:1,timed:0,idle:true,stage:'idle'});
+    assert.equal(windups.noLoop,true);
+    assert.deepEqual(windups.flash,{stage:'release',cue:'◆ RETAP',visible:true});
+    assert.equal(windups.quick,'windup,release,brace');
+    assert.ok(windups.quickDamage<15,'quick strike trades damage');
+    assert.deepEqual(windups.spam,{windups:1,timed:0,lands:1});
+    assert.deepEqual(windups.utilityMidWindup,{striker:true,interrupt:true});
+
+    for (const [width,height] of [[1280,800],[390,844]]) {
+      await cdp('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<500});
+      const layout=await evaluate(`(()=>{
+        humans=3; reset(5); for (let i=0;i<30;i++) advance(); command(0,0); command(1,0); command(2,0);
+        for (let i=0;i<50;i++) advance(); render();
+        const boxes=units.map(u=>u.body.getBoundingClientRect());
+        const overlap=boxes.some((a,i)=>boxes.slice(i+1).some(b=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1));
+        const tags=units.map(u=>u.badge.textContent+':'+getComputedStyle(u.el.querySelector('.seat-tag i'),null).clipPath+':'+getComputedStyle(u.el.querySelector('.seat-tag i')).borderRadius);
+        return {overflow:document.documentElement.scrollWidth>innerWidth,overlap,tags,boss:ui.portrait.getBoundingClientRect().bottom<=Math.min(...boxes.map(b=>b.top))+8};
+      })()`);
+      assert.equal(layout.overflow,false,`${width}: horizontal overflow`);
+      assert.equal(layout.overlap,false,`${width}: fighters overlap`);
+      assert.equal(layout.boss,true,`${width}: boss clears fighters`);
+      assert.deepEqual(layout.tags.map(t=>t.split(':')[0]),['P1','P2','P3']);
+      assert.equal(new Set(layout.tags).size,3,'seat shapes differ');
+    }
+    await cdp('Emulation.clearDeviceMetricsOverride');
+
     await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     const reduced=await evaluate(`(()=>{
       reset();
@@ -157,6 +217,15 @@ test('offline skins preserve the live fight, recorded preview and audio controls
         noPop:!ui.arena.querySelector('.pop'),interrupt:ui['cast-name'].textContent.includes('INTERRUPTED')};
     })()`);
     assert.deepEqual(reduced,{warning:true,still:true,noPop:true,interrupt:true});
+    const calm=await evaluate(`(()=>{
+      reset(3); command(0,0);
+      while (laneStatus(g,0)[0]!=='release') advance();
+      render();
+      const flash=units[0].el.querySelector('.flash');
+      return {anim:getComputedStyle(flash).animationName,shown:getComputedStyle(flash).opacity==='1',
+        outline:getComputedStyle(units[0].el.querySelector('.rig')).outlineStyle,cue:getComputedStyle(units[0].cue).display};
+    })()`);
+    assert.deepEqual(calm,{anim:'none',shown:true,outline:'solid',cue:'block'});
     assert.ok(requests.some(url=>url.startsWith('file:')));
     assert.deepEqual(requests.filter(url=>/^https?:/.test(url)),[]);
     assert.deepEqual(errors,[]);

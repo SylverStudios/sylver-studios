@@ -1,4 +1,44 @@
-const moveTips={brace:"Hit + guard",interrupt:"Interrupt",repair:"Repair + pulse",amplify:"Amplify",burst:"Damage / cash in",evade:"Personal guard"};
+const moveTips={brace:"Tap: raise · retap ◆",interrupt:"Instant · 10s cooldown",repair:"Tap: gather · retap ✚",amplify:"Instant · 8s cooldown",burst:"Tap: draw · retap ▲",evade:"Instant · 6s cooldown"};
+const seatShapes=['square','triangle','circle'];
+const flashMarks=['◆','✚','▲'];
+const RIG_ROT={tank:[0,-112],support:[0,-38],striker:[0,0]};
+function rig(role, family) {
+  const sci=family==='scifi';
+  const metal=sci?'#9fb7c4':'#cfc6b8', dark=sci?'#26323c':'#3a2f2a', skinTone='#e2b892';
+  const head=sci?`<rect x="43" y="31" width="14" height="13" rx="4" fill="${metal}"/><rect x="45" y="35" width="10" height="3" rx="1.5" class="glow"/>`
+    :`<circle cx="50" cy="38" r="6" fill="${skinTone}"/>`;
+  const legs=`<path d="M45 70 L42 84 M55 70 L58 84" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>`;
+  if (role==='tank') return `${legs}
+    <path d="M39 47 Q50 42 61 47 L59 72 L41 72Z" fill="${metal}"/><path d="M46 50 H54 L53 72 H47Z" class="tint"/>
+    ${sci?head:`<circle cx="50" cy="38" r="6.5" fill="${skinTone}"/><path d="M42.5 39 Q50 25 57.5 39 V41 H42.5Z" fill="${metal}"/><path d="M50 30 V41" stroke="${dark}" stroke-width="1.2"/>`}
+    <path d="M41 50 L35 60" stroke="${metal}" stroke-width="5" stroke-linecap="round"/>
+    ${sci?`<path d="M27 53 L33 49 L39 53 V62 L33 66 L27 62Z" class="tint" stroke="${metal}" stroke-width="1.4"/>`:`<path d="M27 52 H40 V62 Q33.5 71 27 62Z" class="tint" stroke="${metal}" stroke-width="1.4"/>`}
+    <g class="arm"><path d="M59 50 L67 57" stroke="${metal}" stroke-width="5" stroke-linecap="round"/><circle cx="67.5" cy="57.5" r="2.6" fill="${skinTone}"/>
+      <path d="M64.5 54 L71 61" stroke="${dark}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M68 57 L86 41" class="${sci?'glow blade':'blade'}" stroke-width="${sci?3.6:3}" stroke-linecap="round"/>
+      <path class="flash" d="M88 32 L93 38.5 L88 45 L83 38.5Z"/></g>`;
+  if (role==='support') return `${legs}
+    <path d="M40 48 Q50 43 60 48 L64 76 H36Z" class="tint"/><path d="M47 49 H53 V76 H47Z" fill="${dark}" opacity=".45"/>
+    ${sci?head:`<circle cx="50" cy="39" r="6" fill="${skinTone}"/><path d="M42 41 Q50 23 58 41 L56 45 Q50 33 44 45Z" class="tint" stroke="${dark}" stroke-width=".8"/>`}
+    <g class="arm"><path d="M41 51 L33 58" stroke="${sci?metal:'currentColor'}" stroke-width="4.5" stroke-linecap="round"/><circle cx="32.5" cy="58.5" r="2.4" fill="${skinTone}"/></g>
+    <path d="M60 51 L65 60" stroke="${sci?metal:'currentColor'}" stroke-width="4.5" stroke-linecap="round"/>
+    ${sci?`<path d="M66 82 L66 37 M62.5 37 H69.5" stroke="${metal}" stroke-width="2.6" stroke-linecap="round"/>`:`<path d="M65 83 Q67 60 66 36" stroke="#8a6a46" stroke-width="2.6" fill="none" stroke-linecap="round"/>`}
+    <circle cx="65.5" cy="60.5" r="2.4" fill="${skinTone}"/>
+    <g class="motes"><circle cx="48" cy="22" r="1.5" class="glow"/><circle cx="83" cy="27" r="1.5" class="glow"/><circle cx="78" cy="44" r="1.3" class="glow"/></g>
+    <g class="orb">${sci?'<path d="M66 23 L72 26.5 V33.5 L66 37 L60 33.5 V26.5Z" class="glow"/>':'<circle cx="66" cy="30" r="6.5" class="glow"/>'}</g>
+    <path class="flash" d="M64 21 H68 V28 H75 V32 H68 V39 H64 V32 H57 V28 H64Z"/>`;
+  return `${legs}
+    <path d="M41 48 Q50 44 59 48 L58 72 H42Z" class="tint"/><path d="M42 49 L58 66" stroke="${dark}" stroke-width="2"/>
+    ${sci?head:`<circle cx="50" cy="38" r="6" fill="${skinTone}"/><path d="M43 37 Q50 27 57 36 L60 33" stroke="${dark}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`}
+    <path d="M40 50 L34 58" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M58 50 L70 49" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+    ${sci?`<path d="M71 26 L77 34 L76 48 L77 62 L71 70" stroke="${metal}" stroke-width="2.8" fill="none" stroke-linejoin="round"/>`:`<path d="M70 26 Q84 48 70 70" stroke="#8a6a46" stroke-width="2.8" fill="none" stroke-linecap="round"/>`}
+    <circle cx="71" cy="48.5" r="2.5" fill="${skinTone}"/>
+    <polyline class="${sci?'string glow-line':'string'}" points="70,26 70,48 70,70" fill="none"/>
+    <g class="draw"><path d="M70 48 H91" stroke="${dark}" stroke-width="1.6"/><path d="M90 45 L95 48 L90 51Z" fill="${metal}"/><circle cx="70" cy="48" r="2.4" fill="${skinTone}"/>
+      <path class="flash" d="M93 39 L99 49 H87Z"/></g>`;
+}
+
 const ui = {};
 for (const el of document.querySelectorAll('[id]')) ui[el.id] = el;
 const checkKeys=['A','H','L'];
@@ -15,15 +55,23 @@ const checkButtons=roles.map((role,i)=>{
   return {button,state};
 });
 const focusLine=ui['focus-path'].querySelector('line');
-const units = roles.map(role=>{
+const units = roles.map((role,i)=>{
   const el=document.createElement('div');
   el.className=`unit ${role.id}`;
-  el.innerHTML=`<img class="body" alt="">
-    <span class="unit-hit" aria-hidden="true" hidden></span><div class="unit-head"><b></b><span>${role.name}</span></div>
-    <span class="unit-hp"></span><div class="bar" aria-hidden="true"><i></i></div>`;
+  el.dataset.seat=seatShapes[i];
+  el.innerHTML=`<div class="unit-head"><b class="seat-tag"><i aria-hidden="true"></i><span></span></b><span>${role.name}</span></div>
+    <div class="rig"><svg class="body" viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="track" cx="50" cy="50" r="46" pathLength="100"/><circle class="window" cx="50" cy="50" r="46" pathLength="100"/>
+      <circle class="progress" cx="50" cy="50" r="46" pathLength="100"/><g class="fighter"></g></svg>
+      <span class="cue" aria-hidden="true"></span><span class="unit-hit" aria-hidden="true" hidden></span><span class="deal" aria-hidden="true" hidden></span></div>
+    <span class="unit-hp"></span><div class="bar" aria-hidden="true"><i></i></div><span class="util"></span>`;
   ui.party.append(el);
-  return {el,body:el.querySelector('.body'),badge:el.querySelector('b'),hit:el.querySelector('.unit-hit'),hp:el.querySelector('.unit-hp'),bar:el.querySelector('.bar')};
+  const q=sel=>el.querySelector(sel);
+  return {el,body:q('.body'),fighter:q('.fighter'),badge:q('.seat-tag span'),hit:q('.unit-hit'),deal:q('.deal'),cue:q('.cue'),
+    hp:q('.unit-hp'),bar:q('.bar'),util:q('.util'),window:q('.window'),progress:q('.progress'),stage:'idle',family:null};
 });
+const deals=roles.map(()=>null), timedRelease=roles.map(()=>false);
+const ROLE_TICKS=[[[196,0,.12,.09],[294,.05,.1,.06]],[[659,0,.14,.07],[880,.06,.16,.05]],[[988,0,.07,.07]]];
 const barrages=[false,true].map(heavy=>{
   const el=document.createElement('div');
   const heavyMark=`data-heavy="${heavy}"`;
@@ -34,22 +82,22 @@ const barrages=[false,true].map(heavy=>{
 const cards = roles.map((role, index) => {
   const el = document.createElement('article');
   el.className = `lane ${role.id}`;
-  el.innerHTML = `<div class="tempo"><div><b></b><small></small></div></div>
-    <div><div class="lane-head"><h3>${role.name}</h3><span class="badge"></span></div><p class="intent"></p>
-    <div class="actions">${role.moves.map((_,move)=>`<button type="button" class="act"><kbd>${role.keys[move]}</kbd><span><strong></strong><small></small></span></button>`).join('')}</div></div>`;
+  el.dataset.seat=seatShapes[index];
+  el.innerHTML = `<div class="lane-head"><b class="seat-tag"><i aria-hidden="true"></i><span></span></b><h3>${role.name}</h3></div>
+    <div class="actions">${role.moves.map((_,move)=>`<button type="button" class="act"><kbd>${role.keys[move]}</kbd><span><strong></strong><small>${moveTips[role.moves[move]]}</small></span></button>`).join('')}</div>
+    <p class="how"></p>`;
   ui.lanes.append(el);
   const buttons = [...el.querySelectorAll('.act')];
   buttons.forEach((button, move) => button.addEventListener('click', () => {
     unlock();
     command(index, move);
   }));
-  return {el,badge:el.querySelector('.badge'),intent:el.querySelector('.intent'),tempo:el.querySelector('.tempo'),status:el.querySelector('.tempo b'),sub:el.querySelector('.tempo small'),buttons};
+  return {el,badge:el.querySelector('.seat-tag span'),how:el.querySelector('.how'),buttons};
 });
 const steps = [...document.querySelectorAll('[data-step]')];
 const modes = [...document.querySelectorAll('[data-humans]')];
 const held = new Set();
 const NOTE_LOOKAHEAD=.085;
-const beatName = off => off ? '&' : 'Beat';
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 let g, fight, skin, reel, replayAt=0, seen=0, flash=null, humans=1, soundOn=true, musicOn=true, audio, volume, groove, grooveCursor=null, last=0, accum=0;
 const sounding=new Set(), effects=new Set();
@@ -154,6 +202,8 @@ const cues = {
   impact:[[[75,0,.25,.20],[56,.09,.3,.16]],'triangle'],
   rally:[[[523,0,.13],[660,.1,.16]]],
   'rally-check':[[[480,0,.13,.045]]],
+  windup:[[[262,0,.05,.035]]],
+  release:[[[784,0,.08,.07],[1046,.04,.1,.05]]],
   focus:[[[160,0,.15],[130,.17,.22]],'triangle'],
   taunt:[[[250,0,.16],[420,.07,.13]],'triangle'],
   'focus-result':[[[86,0,.24,.18]],'triangle'],
@@ -164,6 +214,14 @@ function present(events) {
   for (const event of events) {
     if (event.seq<=seen) continue;
     seen=event.seq;
+    const source=roleIds.indexOf(event.source);
+    if (event.type==='release') timedRelease[source]=true;
+    const dealt={brace:e=>`⚔ ${e.damage}`,strike:e=>`➶ ${e.damage}`,burst:e=>`➶ ${e.damage}`,repair:e=>`✚ ${e.heal}`}[event.type];
+    if (dealt && source>=0) {
+      const timed=timedRelease[source];
+      deals[source]={t:event.t,until:event.t+.9,text:`${timed?['QUICK ','BLESSED ','SNAP '][source]:''}${dealt(event)}`,timed};
+      timedRelease[source]=false;
+    }
     if (event.type==='victory' || event.type==='defeat') {
       stopGroove();
       showResult();
@@ -231,13 +289,15 @@ function showResult() {
     `${g.interrupts} boss ${g.interrupts===1?'interrupt':'interrupts'} · ${g.hits} ${skin.enemies.boss.cast} landed · S allows 1`,
     `${flow}% average boss flow · S needs ${S_FLOW}%`,
     `${g.rallies} full rallies · ${g.redirects} strikes intercepted`,
-    `${g.early} clean reloads · ${g.misses} early misses`
+    `${g.basics} basic attacks landed · ${g.timed} timed retaps`
   ].map(line=>Object.assign(document.createElement('li'),{textContent:line})));
 }
 
 const chain = ['interrupt','amplify','burst'];
 function clearCosmetics() {
   flash=null;
+  deals.fill(null);
+  timedRelease.fill(false);
   ui.arena.querySelector('.pop')?.remove();
 }
 function setSkin(next) {
@@ -253,7 +313,9 @@ function setSkin(next) {
   text(ui['guide-focus'],`${tacticName('focus')}:`);
   steps.forEach((step,i)=>text(step.querySelector('small'),`${moveName(chain[i])} · ${roles[i].name} [${roles[i].keys[i===2?0:1]}]`));
   roles.forEach((role,i)=>{
-    units[i].body.src=skin.roles[role.id].portrait;
+    const family=skin.rig ?? 'fantasy';
+    if (units[i].family!==family) { units[i].fighter.innerHTML=rig(role.id,family); units[i].family=family; units[i].el.dataset.rig=family; }
+    text(cards[i].how,howTo(i));
     cards[i].buttons.forEach((button,j)=>{
       const name=moveName(role.moves[j]);
       text(button.querySelector('strong'),name);
@@ -332,31 +394,13 @@ function bossCommand(kind, i) {
   render();
 }
 
-function availability(i, move) {
-  const l=g.lanes[i];
-  const wait=Math.max(0,l.lock-g.t,l.ready-g.t,move===1?l.utility-g.t:0);
-  return laneStatus(g,i)[0]==='early' && (move===0 || g.t>=l.utility) ? 'Early now' : wait>0 ? secs(wait) : 'Ready';
-}
-function intention(i) {
-  if (g.result) return 'Run complete';
-  if (g.interlude) return 'Boss incoming';
-  const fault=g.lanes[i].fault;
-  if (fault?.type==='miss' && g.t<fault.t+.75) return 'Early miss · wait for READY';
-  if (fault?.type==='early' && g.t<fault.t+.85) return 'Clean reload · next tempo −22%';
-  if (i===0) {
-    if (g.cast) return `Interrupt [W] · ${availability(i,1)}`;
-    if (g.relay===1 || g.relay===2) return 'Opening passed';
-    return 'Save W for the cast';
-  }
-  if (i===1) {
-    if (g.relay===1) return `Amplify [G] · ${availability(i,1)}`;
-    if (g.relay===2) return 'Opening passed';
-    if (g.cast || g.nextCast-g.t<4.1) return 'Save G for the opening';
-    return `${moveName('repair')} between casts`;
-  }
-  if (g.relay===2) return `Cash in [O] · ${availability(i,0)}`;
-  if (g.relay===1 || g.cast || g.nextCast-g.t<4.1) return 'Save O for the handoff';
-  return 'Fire between casts';
+function howTo(i) {
+  const [basic,utility]=roles[i].moves.map(moveName), key=roles[i].keys[0];
+  return [
+    `Tap ${key}: ${basic} raises the blade and lands by itself. Retap on the ${flashMarks[0]} flash for a quick strike: 4 less damage, ready sooner.`,
+    `Tap ${key}: ${basic} gathers the orb and lands by itself. Retap on the late ${flashMarks[1]} flash: +6 heal on the most hurt ally.`,
+    `Tap ${key}: ${basic} draws the string and looses by itself. Retap on the ${flashMarks[2]} flash to loose early: +1 damage, ready sooner.`
+  ][i]+` ${utility} is instant, even mid-windup.`;
 }
 function renderAttack() {
   const live=isLive(g);
@@ -487,32 +531,46 @@ function render() {
     bar(unit.bar,l.hp/r.hp);
     unit.hit.hidden=!hit;
     if (hit) text(unit.hit,`−${l.lastHit.damage}`);
+    const deal=deals[i] && g.t<deals[i].until && g.t>=deals[i].t ? deals[i] : null;
+    unit.deal.hidden=!deal;
+    if (deal) { text(unit.deal,deal.text); data(unit.deal,'timed',deal.timed); }
+    const live=isLive(g);
+    const [s,raw]=laneStatus(g,i);
+    const stage=!live||!l.wind?'idle':s==='release'?'release':'wind';
+    const p=reduced.matches?(stage==='idle'?0:raw<.34?.33:raw<.67?.66:1):raw;
+    const struck=l.lastRelease && g.t-l.lastRelease.t<.32 ? (l.lastRelease.timed?'quick':'strike') : '';
+    data(unit.el,'stage',stage); data(unit.el,'act',struck);
+    data(unit.el,'offbeat',Boolean(human && l.offbeat!==null && g.t-l.offbeat<.3));
+    unit.el.style.setProperty('--p',p.toFixed(3));
+    const [rest,full]=RIG_ROT[r.id];
+    unit.el.style.setProperty('--arm',`${(rest+(full-rest)*p).toFixed(1)}deg`);
+    if (r.id==='striker') {
+      const pull=(70-15*p).toFixed(1);
+      attr(unit.fighter.querySelector('.string'),'points',`70,26 ${pull},48 70,70`);
+    }
+    if (l.wind) {
+      const span=l.wind.end-l.wind.start;
+      unit.window.style.setProperty('stroke-dasharray',`${(100*(l.wind.close-l.wind.open)/span).toFixed(2)} 100`);
+      unit.window.style.setProperty('stroke-dashoffset',`${(-100*(l.wind.open-l.wind.start)/span).toFixed(2)}`);
+    }
+    unit.progress.style.setProperty('stroke-dasharray',`${(100*(stage==='idle'?0:raw)).toFixed(2)} 100`);
+    text(unit.cue,stage==='release'&&human&&!reel?`${flashMarks[i]} RETAP`:stage==='release'?flashMarks[i]:stage==='wind'?'':'');
+    if (stage==='release' && unit.stage!=='release' && human && !reel) tone(ROLE_TICKS[i],'triangle');
+    unit.stage=stage;
+    const cooldown=l.utility-g.t;
+    text(unit.util,live&&cooldown>0?`${r.keys[1]} ${secs(cooldown)}`:'');
   });
   cards.forEach((card,i)=>{
-    const l=g.lanes[i],r=roles[i],human=i<g.humans;
+    const l=g.lanes[i],human=i<g.humans;
     card.el.hidden=!human;
     if (!human) return;
-    const [s,p]=laneStatus(g,i);
     text(card.badge,reel?'REPLAY':g.humans===1?'YOU':`P${i+1}`);
-    data(card.badge,'human',true);
-    text(card.intent,intention(i));
-    card.tempo.style.setProperty('--angle',`${(270*p).toFixed(1)}deg`);
-    const offset=t=>`${(270*clamp((t-l.start)/(l.baseReady-l.start),0,1)).toFixed(1)}deg`;
-    card.tempo.style.setProperty('--open',l.slot?offset(l.slot.open):'0deg');
-    card.tempo.style.setProperty('--close',l.slot?offset(l.slot.close):'0deg');
-    data(card.tempo,'status',s);
-    data(card.tempo,'taxed',l.taxed);
-    text(card.status,s==='ready'?'READY':s==='early'?'HIT NOW':s==='miss'?'MISS':`${secs(l.ready-g.t)}`);
-    const upcoming=r.phrase[l.phrase%r.phrase.length];
-    text(card.sub,s==='ready'||l.taxed||!l.slot?`Next: ${beatName(upcoming)}`:`${beatName(l.slot.off)} → ${beatName(upcoming)}`);
     card.buttons.forEach((button,move)=>{
       const reserve=move===1 && l.utility>g.t;
-      const disabled=Boolean(reel) || !human || !isLive(g) || reserve;
+      const disabled=Boolean(reel) || !isLive(g) || reserve;
       const prime=isLive(g) && !reserve && ((i===0 && move===1 && g.cast) || (i===1 && move===1 && g.relay===1) || (i===2 && move===0 && g.relay===2));
-      const aria=String(disabled);
-      if (button.getAttribute('aria-disabled')!==aria) button.setAttribute('aria-disabled',aria);
+      attr(button,'aria-disabled',String(disabled));
       data(button,'prime',Boolean(prime));
-      text(button.querySelector('small'),reserve ? `${secs(l.utility-g.t)} cooldown` : moveTips[r.moves[move]]);
     });
   });
   ui.result.hidden=!g.result;
