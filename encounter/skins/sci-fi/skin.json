@@ -32,5 +32,6 @@
     "evade": "Slip"
   },
   "tactics": { "rally": "Rally Check", "focus": "Focused Strike" },
+  "rig": "scifi",
   "motion": "spark"
 }
