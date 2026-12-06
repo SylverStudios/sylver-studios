@@ -155,6 +155,6 @@ test('offline skins preserve the live fight, recorded preview and audio controls
     ws?.close();
     chrome.kill();
     await exited.catch(()=>{});
-    await rm(profile,{recursive:true,force:true});
+    await rm(profile,{recursive:true,force:true,maxRetries:6,retryDelay:100});
   }
 });
