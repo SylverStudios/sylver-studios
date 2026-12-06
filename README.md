@@ -5,8 +5,8 @@ Monorepo for all projects, managed with [Vite+](https://viteplus.dev) (`vp`) and
 ## Layout
 
 - `apps/` — applications
-  - `apps/slop-shop/`
 - `packages/` — shared libraries
+  - `packages/slop-shop/`
 - `tools/` — internal tooling and generators
 
 ## Development
