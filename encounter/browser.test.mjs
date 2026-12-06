@@ -48,6 +48,7 @@ test('offline skins preserve the live fight, recorded preview and audio controls
       return result.result.value;
     };
     await Promise.all([cdp('Runtime.enable'),cdp('Page.enable'),cdp('Network.enable')]);
+    await cdp('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     await cdp('Page.addScriptToEvaluateOnNewDocument',{source:'window.requestAnimationFrame=()=>0;'});
     await cdp('Page.navigate',{url:new URL('../trio.html',import.meta.url).href});
     let ready;
@@ -65,26 +66,31 @@ test('offline skins preserve the live fight, recorded preview and audio controls
       present=batch=>{ events.push(...batch); batches++; deliver(batch); };
       const key=(code,type)=>window.dispatchEvent(new KeyboardEvent(type,{ code }));
       const play=(id,swapping)=>{
-        pick(id); reset(); events=[]; batches=0;
-        let input=0, untouched=true, activeCast=false, activeRelay=false;
+        pick(id); reset(previewFixture.seed); events=[]; batches=0;
+        let input=0, untouched=true, activeCast=false, activeRelay=false, activeRally=false, activeFocus=false;
         const states=[];
         for (let frame=1;frame<=previewFixture.frames;frame++) {
           advance();
-          if (swapping&&(frame===877||frame===900)) {
-            if (frame===877) activeCast=g.cast>g.t;
-            if (frame===900) activeRelay=g.relay===1;
+          if (swapping&&[645,850,1061,1062].includes(frame)) {
+            if (frame===645) activeRally=g.special?.kind==='rally';
+            if (frame===850) activeFocus=g.special?.kind==='focus'&&g.special.target===0;
+            if (frame===1061) activeCast=g.cast>g.t;
+            if (frame===1062) activeRelay=g.relay===1;
             const before=JSON.stringify(g), count=batches, cursor=seen;
-            pick(frame===877?'sci-fi':'fantasy');
+            pick([645,1061].includes(frame)?'sci-fi':'fantasy');
             untouched&&=before===JSON.stringify(g)&&count===batches&&cursor===seen;
           }
           while (previewFixture.inputs[input]?.[0]===frame) {
             const [, ,move]=previewFixture.inputs[input++];
-            const code=move?'KeyW':'KeyQ';
-            key(code,'keydown'); key(code,'keyup');
+            if (move==='rally') { render(); checkButtons[0].button.click(); }
+            else {
+              const code=move==='focus'?'KeyE':move?'KeyW':'KeyQ';
+              key(code,'keydown'); key(code,'keyup');
+            }
           }
           states.push(JSON.stringify(g));
         }
-        return { states, events, untouched, activeCast, activeRelay, result:g.result };
+        return { states, events, untouched, activeCast, activeRelay, activeRally, activeFocus, result:g.result };
       };
       const a=play('fantasy',false), b=play('sci-fi',false), c=play('fantasy',true);
       const live=[b,c].every(run=>run.states.every((state,i)=>state===a.states[i]) &&
@@ -96,9 +102,12 @@ test('offline skins preserve the live fight, recorded preview and audio controls
       let ignored=true;
       const sameReplay=a.states.every((state,i)=>{
         advance();
-        if (i===99) {
+        if (i===644) {
+          render();
           const before=JSON.stringify(g);
           key('KeyW','keydown'); key('KeyW','keyup');
+          key('KeyE','keydown'); key('KeyE','keyup');
+          checkButtons[0].button.click();
           ignored=before===JSON.stringify(g);
           pick('sci-fi');
         }
@@ -110,10 +119,10 @@ test('offline skins preserve the live fight, recorded preview and audio controls
       const returned=!reel&&g.t===0&&g.humans===1&&ui.skin.value==='sci-fi';
       present=deliver;
       return {initial,live,untouched:c.untouched,activeCast:c.activeCast,activeRelay:c.activeRelay,
-        result:c.result,sequence,targets,preview,replayFinished,returned};
+        activeRally:c.activeRally,activeFocus:c.activeFocus,result:c.result,sequence,targets,preview,replayFinished,returned};
     })()`);
     assert.deepEqual(result.initial,{title:'Bellward · Trio relay',skin:'fantasy',appearance:2});
-    for (const key of ['live','untouched','activeCast','activeRelay','sequence','targets','preview','returned']) {
+    for (const key of ['live','untouched','activeCast','activeRelay','activeRally','activeFocus','sequence','targets','preview','returned']) {
       assert.equal(result[key],true,key);
     }
     assert.equal(result.replayFinished,'Preview complete · press Retry to replay');
