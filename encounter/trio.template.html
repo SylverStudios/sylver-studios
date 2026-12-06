@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Bellward · Trio relay</title>
+<style>
+:root{color-scheme:dark;--backdrop:#151218;--surface:#231c25;--edge:#554957;--text:#fbf1df;--muted:#c5b4be;--accent:#ffd08a;--tank:#f1c88c;--support:#9ae5cb;--striker:#eab0e1;--danger:#ffa18a;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--backdrop);color:var(--text);font:15px/1.4 system-ui,sans-serif}
+button,select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--edge);border-radius:5px;padding:7px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:2px solid #bdf8e2;outline-offset:3px}
+[hidden]{display:none!important}
+.shell{max-width:1320px;margin:auto;padding:19px clamp(14px,2.7vw,34px) 14px}
+.top,.controls,.mode,.meta,.health-label,.lane-head,.foot,.actions,.result-top{display:flex;align-items:center}
+.top{gap:14px;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-mark{width:35px;height:35px;display:grid;place-items:center;color:var(--accent);border:1px solid var(--accent);transform:rotate(45deg);border-radius:6px;margin:0 4px}
+.brand-mark svg{transform:rotate(-45deg)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,3vw,34px);line-height:1;font-weight:850;letter-spacing:-.05em}
+.eyebrow,.meta,.mode,.health-label,.foot,.step small,.act small,.badge,.result-label{font:600 11px/1.35 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+.eyebrow,.meta,.health-label,.foot,.step small,.act small,.result-label{color:var(--muted)}
+.brand .eyebrow{margin-top:5px;color:var(--accent)}
+.controls{gap:7px;flex-wrap:wrap}
+.controls>button,.controls>select{font-size:12px}
+#skin{max-width:100%}
+#preview-state{margin:0 0 7px;color:var(--accent)}
+.controls>button[aria-pressed=true]{border-color:#5f9a85;color:#baffdf}
+#music i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;background:#526168;vertical-align:1px}
+#music[data-pulse=true] i{background:#9ff7d8;box-shadow:0 0 7px #a6f3d8}
+.mode{gap:3px;padding:3px;border:1px solid var(--edge);border-radius:6px;background:#0c151d}
+.mode button{padding:4px 9px;border:0;background:none;color:var(--muted)}
+.mode button[aria-pressed=true]{background:#25443f;color:#d8fff1}
+.encounter{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,31%);border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:var(--surface)}
+.arena{min-width:0;position:relative;min-height:400px;isolation:isolate;overflow:hidden;background:var(--surface)}
+.arena::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#829ba212 1px,transparent 1px),linear-gradient(90deg,#829ba212 1px,transparent 1px);background-size:25px 25px;mask-image:linear-gradient(transparent,#000 45%,#000)}
+.arena::after{content:"";position:absolute;pointer-events:none;inset:0;border:2px solid transparent;transition:border-color .15s}
+.arena[data-flash="burst"]::after{border-color:#ffc2cf;box-shadow:inset 0 0 35px #ff91a747}
+.arena[data-flash="danger"]::after{border-color:var(--danger);box-shadow:inset 0 0 35px #ff9d7f59}
+.arena[data-flash="amp"]::after{border-color:var(--support)}
+.arena[data-flash="cut"]::after{border-color:#71ffc9;box-shadow:inset 0 0 30px #65ffbd45}
+.enemy-head{position:relative;z-index:1;padding:15px 18px 0}
+.meta{justify-content:space-between;gap:6px;color:#b2cdc9}
+.enemy-head h2{font-size:clamp(20px,3vw,27px);letter-spacing:-.04em;margin:3px 0 6px}
+.health-label{justify-content:space-between;margin-bottom:4px;font-size:10px}
+.bar{height:5px;position:relative;background:#070d12;border-radius:5px;overflow:hidden}
+.bar i{display:block;width:100%;height:100%;transform-origin:left;transform:scaleX(var(--value,1));background:var(--fill,#d2eee5);border-radius:inherit;transition:transform .12s linear}
+.enemy-hp{--fill:#e69e85;height:7px}
+.scope{position:absolute;top:85px;left:0;right:0;height:min(45%,172px);display:grid;place-items:center;pointer-events:none}
+.scope::before{content:"";position:absolute;z-index:-1;inset:-35% 0;background:radial-gradient(ellipse,color-mix(in srgb,var(--accent) 16%,transparent),transparent 59%)}
+.core{position:absolute;z-index:1;width:min(92%,460px);height:100%;object-fit:contain;animation:bob 3.4s ease-in-out infinite;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--accent) 42%,transparent))}
+.arena[data-cast="true"] .core{filter:drop-shadow(0 0 14px #ff915d)}
+.arena[data-flash="cut"] .core{filter:drop-shadow(0 0 18px #77f9da)}
+.arena[data-flash="burst"] .core{animation:recoil .35s ease-out}
+.echo{display:none;grid-area:1/1;width:min(40%,158px);aspect-ratio:1;border:1px solid var(--accent);border-radius:50%;opacity:0}
+[data-motion=ring] .arena:is([data-flash=cut],[data-flash=amp],[data-flash=burst],[data-flash=danger]) .echo{display:block;animation:echo .4s ease-out}
+@keyframes echo{from{transform:scale(.8);opacity:.8}to{transform:scale(1.7);opacity:0}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes recoil{24%{transform:translate(9px,-6px) rotate(5deg) scale(.93)}}
+.party{position:absolute;inset:110px 5% 65px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;pointer-events:none}
+.unit{position:relative;display:grid;justify-items:center;align-content:end;min-width:0;color:var(--role);isolation:isolate}
+.unit:nth-child(2){margin-bottom:-10px}
+.unit .body{width:94px;height:86px;object-fit:contain;transition:transform .12s ease-out;filter:drop-shadow(0 5px 4px #070c10)}
+.unit::before{content:"";position:absolute;width:79px;height:18px;bottom:39px;background:#05090d90;border:1px solid #6c909d60;border-radius:50%;z-index:-1}
+.unit[data-human=false] .body{opacity:.76}
+.unit[data-human=true]::before{border-color:var(--role);box-shadow:0 0 13px color-mix(in srgb,var(--role) 28%,transparent)}
+.unit[data-hit=true] .body{transform:translateY(6px) rotate(-6deg);filter:drop-shadow(0 0 7px #ff9b70);opacity:1}
+.unit[data-guard=true]::before{box-shadow:0 0 11px 1px var(--role)}
+.unit-head{display:flex;gap:5px;align-items:center;font:700 10px var(--mono);white-space:nowrap}
+.unit-head b{color:#121b23;background:var(--role);border-radius:2px;padding:1px 3px}
+.unit[data-human=false] .unit-head b{background:#263642;color:#c4d1d7}
+.unit-hp{margin-top:4px;font:600 10px var(--mono);color:#d1dbe0;white-space:nowrap}
+.unit .bar{width:min(75%,66px);height:3px;margin-top:3px;--fill:var(--role)}
+.unit[data-hit=true] .unit-hp{color:#ffb596}
+.unit-hit{position:absolute;z-index:3;top:-9px;left:63%;font:800 18px var(--mono);color:#ffc1a5;text-shadow:0 2px 5px #110704;white-space:nowrap}
+.firefield{position:absolute;top:85px;bottom:53px;left:5%;right:5%;z-index:2;pointer-events:none}
+.shot{position:absolute;top:var(--y);left:var(--x);width:9px;height:9px;border-radius:50%;color:#ffaf7d;background:#ffe1b4;box-shadow:0 0 8px 2px currentColor;transform:translate(-50%,-50%) scale(var(--size,1))}
+.shot[data-heavy=true]{color:#ff785c;background:#fff0c3}
+.shot-trail{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.shot-trail line{stroke:#ffba926c;stroke-width:.55;stroke-dasharray:2 3}
+.shot-trail[data-heavy=true] line{stroke:#ff977aac;stroke-width:1}
+.windup{position:absolute;left:50%;top:39%;width:66px;aspect-ratio:1;border:2px solid #ffae83;border-radius:50%;box-shadow:0 0 19px #ff8655,inset 0 0 16px #ff8655;transform:translate(-50%,-50%) scale(var(--size));opacity:var(--alpha)}
+.pop{position:absolute;top:29%;left:50%;z-index:3;white-space:nowrap;color:var(--pop,#fff);font:800 clamp(13px,1.8vw,22px) var(--mono);text-shadow:0 2px 6px #05090c;pointer-events:none;animation:float .86s ease-out both}
+@keyframes float{from{transform:translate(-50%,5px) scale(.9);opacity:0}16%{opacity:1}to{transform:translate(-50%,-42px) scale(1.07);opacity:0}}
+.cast{position:absolute;z-index:4;left:14px;right:14px;bottom:12px;padding:8px 10px;border:1px solid #3b5059;background:#111b23f5;border-radius:6px}
+.cast[data-hot=true]{border-color:#f99373;background:#311d1b}
+.cast[data-hot=true] .cast-name{color:#ffbb9e}
+.cast-line{display:flex;justify-content:space-between;gap:8px;font:700 12px var(--mono);color:#e9f0ed}
+.cast-line span:last-child{color:#b8d6cf;text-align:right}
+.cast .bar{margin-top:5px;--fill:#ffae8c}
+.relay{padding:14px 14px 11px;border-left:1px solid var(--edge);display:flex;flex-direction:column;gap:7px}
+.relay h2{font-size:16px;letter-spacing:-.02em;margin-top:1px}
+.step{display:grid;grid-template-columns:25px 1fr auto;gap:7px;align-items:center;padding:6px 7px;border:1px solid var(--edge);border-radius:5px;min-height:44px;background:var(--surface)}
+.step b:first-child{color:var(--role);font:700 12px var(--mono);opacity:.85}
+.step strong{display:block;font-size:13px;line-height:1.1}
+.step small{display:block;font-size:9px;letter-spacing:.03em;margin-top:3px}
+.step span{color:var(--muted);font:600 10px var(--mono);text-align:right}
+.step[data-state="next"]{border-color:var(--role);background:color-mix(in srgb,var(--role) 14%,#111a22)}
+.step[data-state="next"] span,.step[data-state="done"] span{color:var(--role)}
+.step[data-state="done"] strong{color:var(--role)}
+.tank{--role:var(--tank)}.support{--role:var(--support)}.striker{--role:var(--striker)}
+.flow{margin-top:auto;padding-top:3px}
+.flow-readout{display:flex;gap:7px;align-items:baseline;margin-bottom:3px}
+.flow-readout output{color:#abf4dc;font:800 23px/1 var(--mono);letter-spacing:-.06em}
+.flow p{font-size:11px;color:#b7cbc9;min-height:15px}
+.signal{font-size:11px;color:#e2efeb;border-top:1px solid #2b3a46;padding-top:6px;min-height:22px}
+.lanes{display:grid;grid-template-columns:repeat(var(--humans,1),minmax(0,1fr));gap:9px;margin-top:9px}
+.lane{min-width:0;display:grid;grid-template-columns:103px minmax(0,1fr);gap:9px;border:1px solid var(--edge);border-top:2px solid var(--role);background:var(--surface);border-radius:7px;padding:9px 10px}
+.lanes[data-humans="1"] .lane{width:min(100%,650px);justify-self:center}
+.lane-head{gap:7px}
+.lane-head h3{font-size:16px;letter-spacing:-.03em}
+.badge{font-size:9px;letter-spacing:.035em;padding:2px 4px;border:1px solid #53636b;border-radius:3px;color:#c4d0d6;white-space:nowrap}
+.badge[data-human=true]{color:var(--role);border-color:var(--role)}
+.intent{font-size:11px;color:#c6d4d9;margin:3px 0 5px;min-height:16px}
+.tempo{position:relative;width:96px;height:96px;display:grid;place-items:center;isolation:isolate;align-self:center;justify-self:center;text-align:center}
+.tempo::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:50%;background:conic-gradient(from 225deg,var(--role) 0deg var(--angle,0deg),#31414e var(--angle,0deg) 270deg,transparent 270deg);mask-image:radial-gradient(farthest-side,transparent 79%,#000 80% 98%,transparent 99%)}
+.tempo::after{content:"";position:absolute;inset:3px;z-index:-1;border-radius:50%;background:conic-gradient(from 225deg,transparent 0deg var(--open,0deg),#ffe0a2 var(--open,0deg) var(--close,0deg),transparent var(--close,0deg));mask-image:radial-gradient(farthest-side,transparent 77%,#000 78% 99%,transparent)}
+.tempo[data-taxed=true]::after,.tempo[data-status=ready]::after{opacity:0}
+.tempo[data-status=early]{filter:drop-shadow(0 0 7px #ffdf84)}
+.tempo[data-status=miss]::before{opacity:.45}
+.tempo b{display:block;color:var(--role);font:800 11px/1.25 var(--mono)}
+.tempo small{display:block;color:#aebfc7;font:600 9px/1.15 var(--mono);margin-top:3px}
+.actions{gap:5px}
+.act{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:5px;border-color:#3c4b55;text-align:left;min-height:35px;max-width:230px}
+.act[aria-disabled=true]{cursor:default;background:#111920;color:#b3c0c8}
+.act[data-prime=true]{border-color:var(--role);box-shadow:0 0 10px color-mix(in srgb,var(--role) 24%,transparent)}
+.act kbd,.guide kbd{font:700 12px var(--mono);padding:3px 4px;border-radius:3px;background:#283a46;color:#fff;min-width:19px;text-align:center}
+.act strong{display:block;font-size:12px;line-height:1.15}
+.act small{display:block;font-size:8px;line-height:1.25;letter-spacing:.035em;margin-top:2px}
+.foot{justify-content:space-between;gap:9px;letter-spacing:.025em;margin-top:8px;font-size:10px}
+.result{position:absolute;z-index:5;inset:0;padding:15px;display:grid;place-items:center;background:#0a1119ed}
+.result article{max-width:400px;width:100%;background:#17232d;border:1px solid #526575;border-radius:8px;padding:15px}
+.result-top{gap:12px}
+.grade{display:grid;place-items:center;min-width:51px;height:54px;border:1px solid #809b99;border-radius:5px;color:#b5ffe8;font:850 35px system-ui}
+.result ul{font-size:13px;margin:10px 0;padding-left:17px;color:#d7e1e4}
+.primary{background:#a1ead4;color:#10241d;border-color:#a1ead4;font-weight:800}
+.primary:hover{background:#d1faed}
+.guide{border:1px solid #526474;background:#15212b;color:var(--text);border-radius:10px;width:min(510px,calc(100% - 24px));padding:20px}
+.guide::backdrop{background:#050a0ed1}
+.guide h2{margin-bottom:7px}
+.guide p{margin:8px 0;color:#d1dfe5;font-size:14px}
+.guide button{margin-top:7px}
+@media(max-width:1000px){.lanes[data-humans="3"] .lane{grid-template-columns:78px minmax(0,1fr)}.tempo{width:76px;height:76px}.act{gap:4px}.act small{display:none}.controls>button{padding-inline:8px}}
+@media(max-width:700px){.top{margin-bottom:9px}.encounter{grid-template-columns:1fr}.arena{min-height:343px}.scope{height:43%}.unit .body{width:65px;height:65px}.relay{border-left:0;border-top:1px solid var(--edge);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:4px}.relay header,.flow,.signal{grid-column:1/-1}.relay header h2{display:none}.step{grid-template-columns:1fr;padding:5px;gap:3px;min-height:55px}.step b:first-child{display:none}.step span{text-align:left}.lanes{grid-template-columns:1fr}.foot{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.core,.arena[data-flash=burst] .core{animation:none}.echo{display:none!important}.unit[data-hit=true] .body{transform:none}.shot{opacity:0}.windup{transform:translate(-50%,-50%)}#music[data-pulse=true] i{box-shadow:none}}
+</style>
+</head>
+<body>
+<!-- Flow: live solo drill → relay boss → debrief → retry. Roster changes restart the drill; guide pauses play. No storage or external resources. -->
+<main class="shell">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12h5l2-6 4 12 2-6h7"/></svg></span>
+      <div><h1 id="game-title">Bellward</h1><p class="eyebrow">Co-op trio relay / PvE</p></div>
+    </div>
+    <div class="controls">
+      <div class="mode" role="group" aria-label="Local humans; changing roster restarts the run">
+        <button type="button" data-humans="1" aria-pressed="true">1 human</button>
+        <button type="button" data-humans="2" aria-pressed="false">2 humans</button>
+        <button type="button" data-humans="3" aria-pressed="false">3 humans</button>
+      </div>
+      <select id="skin" aria-label="Appearance"></select>
+      <button type="button" id="preview">Watch preview</button>
+      <button type="button" id="guide-open">Controls</button>
+      <button type="button" id="music" aria-pressed="true" title="Toggle the 120 BPM groove"><i aria-hidden="true"></i>Groove</button>
+      <button type="button" id="sound" aria-pressed="false">Mute</button>
+      <button type="button" id="retry">Retry <span aria-hidden="true">[R]</span></button>
+    </div>
+  </header>
+
+  <p id="preview-state" class="eyebrow" role="status" hidden></p>
+  <section class="encounter" aria-label="Encounter">
+    <section class="arena" id="arena" data-phase="0">
+      <header class="enemy-head">
+        <div class="meta"><span id="phase-label">01 / Teaching skirmish</span><span id="clock">00:00</span></div>
+        <h2 id="enemy-name"></h2>
+        <div class="health-label"><span>Enemy HP</span><span id="enemy-hp-label"></span></div>
+        <div class="bar enemy-hp" id="enemy-hp"><i></i></div>
+      </header>
+      <div class="scope" aria-hidden="true">
+        <img id="portrait" class="core" alt="">
+        <i class="echo"></i>
+      </div>
+      <div class="party" id="party" aria-label="Party health"></div>
+      <div class="firefield" id="firefield" aria-hidden="true">
+        <div class="windup" id="windup" hidden></div>
+      </div>
+      <div class="cast" id="cast" data-hot="false">
+        <p class="cast-line"><span class="cast-name" id="cast-name"></span><span id="cast-tip"></span></p>
+        <div class="bar" id="cast-meter"><i></i></div>
+      </div>
+      <div class="result" id="result" hidden>
+        <article aria-labelledby="result-title">
+          <div class="result-top"><div class="grade" id="grade"></div><div><p class="result-label">Run debrief</p><h2 id="result-title"></h2></div></div>
+          <ul id="reasons"></ul>
+          <button type="button" class="primary" id="again">Retry drill [R]</button>
+        </article>
+      </div>
+    </section>
+
+    <aside class="relay" aria-label="Handoff and team flow">
+      <header><p class="eyebrow">Team play</p><h2>The handoff</h2></header>
+      <div class="step tank" data-step="0"><b>01</b><div><strong>Interrupt</strong><small>Cut Signal · Tank [W]</small></div><span></span></div>
+      <div class="step support" data-step="1"><b>02</b><div><strong>Amplify</strong><small>Tune In · Support [G]</small></div><span></span></div>
+      <div class="step striker" data-step="2"><b>03</b><div><strong>Cash in</strong><small>Rail Shot · Striker [O]</small></div><span></span></div>
+      <div class="flow">
+        <div class="flow-readout"><output id="flow-value">20%</output><span class="eyebrow">Team flow</span></div>
+        <p id="flow-note"></p>
+      </div>
+      <p class="signal" id="signal" role="status"></p>
+    </aside>
+  </section>
+
+  <section class="lanes" id="lanes" aria-label="Trio tempo lanes"></section>
+  <footer class="foot"><span>READY is safe · Gold arc is optional</span><span>Auto-fire · Release between presses</span></footer>
+</main>
+<dialog class="guide" id="guide" aria-labelledby="guide-title">
+  <h2 id="guide-title">How to run the relay</h2>
+  <p><b>Tank</b> <kbd>Q</kbd> / <kbd>W</kbd> &nbsp; <b>Support</b> <kbd>F</kbd> / <kbd>G</kbd> &nbsp; <b>Striker</b> <kbd>O</kbd> / <kbd>P</kbd>. Each pair is main / utility. You can also click human moves.</p>
+  <p><b>Wait for READY</b> or press in the gold arc to act early and shorten the next windup. The arc locks in when a move is used. <b>Beat</b> lands on a drum beat; <b>&amp;</b> is the tick halfway between beats. The dial previews what comes next. An early miss briefly locks the lane; holding never repeats.</p>
+  <p><b>On a cast:</b> <span id="guide-chain"></span>. Save those moves. Full relays, useful actions and clean reloads build Team Flow; auto-fire does not. The debrief shows what you need for S.</p>
+  <p><b>Groove</b> toggles just the music (it starts after the first game input). <b>Mute</b> or <kbd>M</kbd> silences everything. Tank is always human; the roster adds Support, then Striker.</p>
+  <button type="button" class="primary" id="guide-close">Return to fight</button>
+</dialog>
+<!-- EMBED_ENCOUNTER -->
+</body>
+</html>

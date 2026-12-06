@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "fantasy",
+  "label": "Fantasy · Bellward",
+  "title": "Bellward",
+  "victory": "The toll is stilled",
+  "palette": {
+    "backdrop": "#151218",
+    "surface": "#231C25",
+    "text": "#FBF1DF",
+    "muted": "#C5B4BE",
+    "accent": "#FFD08A",
+    "tank": "#F1C88C",
+    "support": "#9AE5CB",
+    "striker": "#EAB0E1"
+  },
+  "enemies": {
+    "scout": { "name": "The Wick Sentinel", "cast": "Trial Toll", "portrait": "sentinel.svg" },
+    "boss": { "name": "The Hollow Belfry", "cast": "Grave Toll", "portrait": "belfry.svg" }
+  },
+  "roles": {
+    "tank": { "portrait": "tank.svg" },
+    "support": { "portrait": "support.svg" },
+    "striker": { "portrait": "striker.svg" }
+  },
+  "moves": {
+    "brace": "Stand Fast",
+    "interrupt": "Rimstrike",
+    "repair": "Mend",
+    "amplify": "Resonate",
+    "burst": "Bellshot",
+    "evade": "Veilstep"
+  },
+  "motion": "ring",
+  "sound": {
+    "cast": "triangle",
+    "interrupt": "sine",
+    "amplify": "triangle",
+    "burst": "sine",
+    "impact": "triangle"
+  }
+}

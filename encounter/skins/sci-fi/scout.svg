@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 210" fill="none">
+  <defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#506e86"/><stop offset=".58" stop-color="#233241"/><stop offset="1" stop-color="#101a25"/></linearGradient><radialGradient id="lens"><stop stop-color="#e8fff7"/><stop offset=".32" stop-color="#9be3d3"/><stop offset="1" stop-color="#246760"/></radialGradient></defs>
+  <path d="M18 106h103m278 0h103M260 4v21m0 161v20" stroke="#6a9cac" stroke-dasharray="3 6"/>
+  <ellipse cx="260" cy="181" rx="125" ry="14" stroke="#58808e" stroke-opacity=".45"/>
+  <circle cx="260" cy="105" r="80" stroke="#537481" stroke-width=".7"/>
+  <circle cx="260" cy="105" r="92" stroke="#537481" stroke-width="1" stroke-dasharray="1 8"/>
+  <g class="rotor" stroke="#84b6ba"><path d="M260 12a93 93 0 0 1 89 66M260 198a93 93 0 0 1-89-66" stroke-width="2"/><path d="M309 43l8-10M211 167l-8 10"/></g>
+  <g class="core scout-art">
+    <path d="m177 102 35-29 13 16 35-39 35 39 13-16 35 29-35 27-13-10-35 39-35-39-13 10z" fill="url(#metal)" stroke="#9bb7ca" stroke-width="2"/>
+    <path d="m194 102 18-13 13 13-13 12zm132 0-18-13-13 13 13 12z" fill="#70b2be" stroke="#99d4e0"/>
+    <path d="m260 73 28 30-28 32-28-32z" fill="#142631" stroke="#b7d9e7" stroke-width="2"/><circle cx="260" cy="103" r="13" fill="url(#lens)" stroke="#dcfff2"/>
+  </g>
+</svg>
