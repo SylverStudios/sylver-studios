@@ -31,5 +31,6 @@
     "burst": "Rail Shot",
     "evade": "Slip"
   },
+  "tactics": { "rally": "Rally Check", "focus": "Focused Strike" },
   "motion": "spark"
 }

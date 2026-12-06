@@ -5,9 +5,11 @@ const roles = [
 ];
 const waves = [
   {id:'scout',hp:190,first:5,interval:10.6,pulse:3},
-  {id:'boss',hp:900,first:6.2,interval:10.8,pulse:2.65}
+  {id:'boss',hp:900,first:1.65,pulse:2.65}
 ];
 const BEAT=.5, SUB=BEAT/2, S_FLOW=61, STEP=1/60;
+const bossPattern=['rally','focus','cast'];
+const bossWindows={rally:4.2,focus:3.5,cast:3};
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const roleIds = roles.map(r=>r.id);
 const isLive = g => !g.result && !g.interlude;
@@ -19,8 +21,9 @@ function laneStatus(g, i) {
   if (l.slot && g.t>=l.slot.open && g.t<=l.slot.close && !l.taxed) return ['early',p];
   return ['charge',p];
 }
-function createEncounter({ humans=1 }={}) {
-  let seq=0;
+function createEncounter({ humans=1, seed=421 }={}) {
+  let seq=0, rng=seed>>>0;
+  const random=()=>((rng=(rng*1664525+1013904223)>>>0)/4294967296);
   const events=[];
   const wave = () => waves[g.phase];
   const hpSum = () => g.lanes.reduce((sum,l)=>sum+l.hp,0);
@@ -31,6 +34,7 @@ function createEncounter({ humans=1 }={}) {
     cast:0,warned:false,relay:0,relayUntil:0,botWait:0,interlude:0,result:null,
     flow:20,flowTotal:0,flowTime:0,signal:['ready'],
     hits:0,interrupts:0,chains:0,drillChains:0,early:0,misses:0,
+    bossIndex:0,bossNext:0,special:null,specialResult:null,rallies:0,redirects:0,
     lanes:roles.map((r,i)=>({hp:r.hp,start:-r.cycle,ready:0,baseReady:0,slot:null,phrase:0,nextAuto:.9+i*.34,utility:0,
       guard:0,lastAction:0,lock:0,taxed:false,fault:null,lastHit:null}))
   };
@@ -53,15 +57,100 @@ function createEncounter({ humans=1 }={}) {
   function hurt(i, amount) {
     const l = g.lanes[i];
     const hit=Math.min(l.hp,Math.round(amount*(l.guard>g.t?.45:1)));
-    if (!hit) return;
+    if (!hit) return 0;
     l.hp-=hit;
     emit('hit', wave().id, [roles[i].id], { damage:hit });
     l.lastHit={t:g.t,damage:l.lastHit?.t===g.t?l.lastHit.damage+hit:hit};
     if (l.guard>g.t) contribute(i,i===0?4:6);
+    return hit;
   }
   function contribute(i, points) {
     g.lanes[i].lastAction = g.t;
     g.flow = Math.min(100,g.flow+points);
+  }
+  function respond(kind, i) {
+    const event=g.special;
+    if (!Number.isInteger(i) || i<0 || i>=humans || !isLive(g) || event?.kind!==kind || g.t>=event.until) return false;
+    if (kind==='rally') return checkIn(i);
+    if (kind!=='focus' || i!==0 || event.target===0) return false;
+    event.target=0;
+    signal('taunt',event.original);
+    emit('taunt','tank',['boss','tank'],{ original:roleIds[event.original],until:event.until });
+    return true;
+  }
+  function checkIn(i) {
+    const event=g.special;
+    if (event.checked[i]) return false;
+    event.checked[i]=true;
+    g.lanes[i].lastAction=g.t;
+    emit('rally-check',roleIds[i],[roleIds[i]],{ seat:i });
+    if (event.checked.every(Boolean)) resolveSpecial();
+    return true;
+  }
+  function resolveSpecial() {
+    const event=g.special;
+    g.special=null;
+    g.bossNext=g.t+1.35;
+    if (event.kind==='rally') {
+      const count=event.checked.filter(Boolean).length;
+      const heal=[0,4,8,18][count], flow=[0,5,10,22][count];
+      g.lanes.forEach((l,i)=>l.hp=Math.min(roles[i].hp,l.hp+heal));
+      g.flow=Math.min(100,g.flow+flow);
+      if (count===3) g.rallies++;
+      g.specialResult={kind:event.kind,checked:event.checked,count,heal,flow};
+      signal('rally-result',count,heal,flow);
+      emit('rally-result',null,count?roleIds:[],{ count,heal,flow });
+    } else {
+      const redirected=event.target!==event.original;
+      const damage=hurt(event.target,event.target===0?34:48);
+      if (redirected) { g.redirects++; contribute(0,7); }
+      g.specialResult={kind:event.kind,target:event.target,redirected,damage};
+      signal('focus-result',event.target,redirected,damage);
+      emit('focus-result','boss',[roleIds[event.target]],{ redirected,damage });
+    }
+    if (bossPattern[g.bossIndex%bossPattern.length]==='cast') g.nextCast=g.bossNext;
+  }
+  function openCast() {
+    g.cast=g.t+bossWindows.cast;
+    g.nextCast=g.phase===0?g.t+wave().interval:Infinity;
+    g.warned=false;
+    g.specialResult=null;
+    signal('casting');
+    emit('cast',wave().id,roleIds,{ until:g.cast });
+  }
+  function bossTurn() {
+    if (g.special) {
+      if (g.t>=g.special.until) resolveSpecial();
+      else if (g.special.kind==='rally') {
+        for (let i=humans;i<roles.length && g.special;i++) {
+          if (g.t>=g.special.botAt[i]) checkIn(i);
+        }
+      }
+      return;
+    }
+    if (g.cast || g.relay || g.t<g.bossNext) return;
+    const kind=bossPattern[g.bossIndex%bossPattern.length];
+    const round=Math.floor(g.bossIndex++/bossPattern.length);
+    if (kind==='cast') {
+      openCast();
+      g.bossNext=g.cast+1.6;
+      return;
+    }
+    g.specialResult=null;
+    const until=g.t+bossWindows[kind];
+    if (kind==='rally') {
+      g.special={kind,until,checked:[false,false,false],
+        botAt:roles.map((_,i)=>i<humans?null:g.t+.65+(i-humans)*.60+random()*.34)};
+      signal('rally');
+      emit('rally','boss',roleIds,{ until });
+    } else {
+      const target=(round+1)%roles.length;
+      g.special={kind,until,target,original:target};
+      g.nextCast=until+1.35;
+      signal('focus',target);
+      emit('focus','boss',[roleIds[target]],{ until });
+    }
+    g.nextPulse=Math.max(g.nextPulse,until+.75);
   }
   function act(i, move, bot=false) {
     if (!isLive(g)) return false;
@@ -160,7 +249,7 @@ function createEncounter({ humans=1 }={}) {
   }
   function startBoss() {
     g.phase=1; g.started=g.t; g.hp=wave().hp; g.interlude=0; g.relay=0; g.relayUntil=0;
-    g.nextCast=g.t+wave().first; g.nextPulse=g.t+wave().pulse; g.flow=20;
+    g.bossNext=g.t+wave().first; g.nextCast=Infinity; g.nextPulse=g.t+.95; g.flow=20;
     g.lanes.forEach((l,i)=>{
       const r=roles[i];
       Object.assign(l,{hp:r.hp,utility:0,guard:0,start:g.t-r.cycle,ready:g.t,baseReady:g.t,slot:null,phrase:0,nextAuto:g.t+.65+i*.34,
@@ -201,11 +290,8 @@ function createEncounter({ humans=1 }={}) {
       if (g.relay!==3) signal(g.relay===1?'expired-support':'expired-striker');
       g.relay=0;
     }
-    if (g.t>=g.nextCast) {
-      g.cast=g.t+3; g.nextCast=g.t+wave().interval; g.warned=false;
-      signal('casting');
-      emit('cast', wave().id, roleIds, { until:g.cast });
-    }
+    if (g.phase===1) bossTurn();
+    else if (g.t>=g.nextCast) openCast();
     if (g.cast && g.cast-g.t<.9 && !g.warned) {
       g.warned=true;
       emit('cast-warning', wave().id, roleIds, { until:g.cast });
@@ -236,5 +322,5 @@ function createEncounter({ humans=1 }={}) {
   }
 
 
-  return { tick, act, snapshot:()=>structuredClone({...g,humans}), drain:()=>events.splice(0) };
+  return { tick, act, respond, snapshot:()=>structuredClone({...g,humans}), drain:()=>events.splice(0) };
 }

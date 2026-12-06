@@ -48,7 +48,7 @@ async function pack(id) {
     expect(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(id),'expected a kebab-case folder');
     const dir=`skins/${id}/`;
     const s=JSON.parse(await read(dir+'skin.json'));
-    keys(s,['version','id','label','title','victory','palette','enemies','roles','moves','motion'],['sound']);
+    keys(s,['version','id','label','title','victory','palette','enemies','roles','moves','motion'],['sound','tactics']);
     expect(s.version===1 && s.id===id,'expected version 1 and an ID matching the folder');
     label(s.label); label(s.title); label(s.victory);
     keys(s.palette,colors);
@@ -59,6 +59,10 @@ async function pack(id) {
       expect((high+.05)/(low+.05)>=4.5,`${text} must contrast at least 4.5:1 against ${bg}`);
     }
     keys(s.moves,moveIds); Object.values(s.moves).forEach(label);
+    if (Object.hasOwn(s,'tactics')) {
+      keys(s.tactics,[],['rally','focus']);
+      Object.values(s.tactics).forEach(label);
+    }
     keys(s.roles,roleIds);
     for (const role of Object.values(s.roles)) {
       keys(role,['portrait']); role.portrait=await portrait(dir,role.portrait);
