@@ -3,6 +3,7 @@
   "id": "fantasy",
   "label": "Fantasy · Bellward",
   "title": "Bellward",
+  "victory": "The toll is stilled",
   "palette": {
     "backdrop": "#151218",
     "surface": "#231C25",

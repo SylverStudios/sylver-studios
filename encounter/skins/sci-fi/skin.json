@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "sci-fi",
+  "label": "Sci-fi · Dead Air",
+  "title": "Dead Air",
+  "victory": "Signal restored",
+  "palette": {
+    "backdrop": "#0B1015",
+    "surface": "#111A22",
+    "text": "#EDF2EF",
+    "muted": "#A3B3BD",
+    "accent": "#8AEFD1",
+    "tank": "#FFD289",
+    "support": "#8AEFD1",
+    "striker": "#FFA5B8"
+  },
+  "enemies": {
+    "scout": { "name": "Signal Scout", "cast": "Test Pulse", "portrait": "scout.svg" },
+    "boss": { "name": "The Black Array", "cast": "Dead Air", "portrait": "boss.svg" }
+  },
+  "roles": {
+    "tank": { "portrait": "tank.svg" },
+    "support": { "portrait": "support.svg" },
+    "striker": { "portrait": "striker.svg" }
+  },
+  "moves": {
+    "brace": "Brace",
+    "interrupt": "Cut Signal",
+    "repair": "Patch",
+    "amplify": "Tune In",
+    "burst": "Rail Shot",
+    "evade": "Slip"
+  },
+  "motion": "spark"
+}
