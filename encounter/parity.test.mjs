@@ -26,7 +26,7 @@ function firstRally(humans, seed) {
   until(run,g=>g.cast);
   assert.ok(run.act(0,1));
   if (humans>=2) assert.ok(run.act(1,1));
-  if (humans===3) assert.ok(run.act(2,0) || run.snapshot().lanes[2].wind);
+  if (humans===3) assert.ok(run.snapshot().lanes[2].wind || run.act(2,0));
   until(run,g=>g.special?.kind==='rally');
   run.drain();
   return run;
@@ -97,37 +97,95 @@ test('a fresh retap inside the flash commits the role effect; wrong-time taps an
   assert.ok([136,108,108][worst]-b.lanes[worst].hp>=31,'someone is hurt enough to show the bonus');
   assert.equal(a.lanes[worst].hp-b.lanes[worst].hp,31,'timed mend heals 31 instead of 25');
 
-  const run=coreGame(1,4);
-  ticks(run,.5); run.act(0,0);
-  const w=run.snapshot().lanes[0].wind;
-  while (run.snapshot().t<w.open-.1) run.tick(STEP_S);
-  assert.equal(run.act(0,0),false,'early tap is ignored');
-  assert.ok(run.snapshot().lanes[0].wind,'early tap does not cancel');
-  while (run.snapshot().t<w.open+.22) run.tick(STEP_S);
-  assert.ok(run.act(0,0),'a deliberate retap after the pause still lands the quick strike');
-  const spam=coreGame(1,4);
-  ticks(spam,.5); spam.act(0,0);
-  for (let f=0;f<150;f++) { spam.tick(STEP_S); if (f%8===0) spam.act(0,0); }
-  const types=spam.drain().filter(e=>e.source==='tank').map(e=>e.type);
-  assert.ok(!types.includes('release'),'mashing at 7.5 Hz never hits the flash');
-  assert.equal(types.filter(t=>t==='brace').length,1);
+  for (const i of [0,1,2]) for (const edge of ['early','late']) {
+    const run=coreGame(3,4);
+    run.act(i,0);
+    const w=run.snapshot().lanes[i].wind;
+    run.tick(edge==='early'?w.open-.001:w.close+.001);
+    assert.ok(run.act(i,0),'wrong-time fresh retap whiffs');
+    assert.equal(run.snapshot().lanes[i].wind,null);
+    assert.equal(run.snapshot().lanes[i].recovery.until,w.end);
+    while (run.snapshot().t+STEP_S<w.end) {
+      assert.equal(run.act(i,0),false,'mashing cannot start another attack');
+      run.tick(STEP_S);
+    }
+    run.tick(w.end-run.snapshot().t);
+    assert.equal(run.snapshot().hp,190);
+    assert.equal(run.snapshot().basics,0);
+    assert.equal(run.snapshot().timed,0);
+    assert.deepEqual(Array.from(run.drain(),e=>e.type),['windup','whiff']);
+    assert.ok(run.act(i,0),'can start the next windup at the original deadline');
+  }
+});
+
+test('Rimstrike cancels Stand Fast, pays its timed effect at inclusive flash bounds only, and keeps its original deadline', () => {
+  for (const [edge,offset,timed] of [['open',-.001,false],['open',0,true],['close',0,true],['close',.001,false]]) {
+    const run=coreGame(3,421), comparison=coreGame(3,421);
+    for (const game of [run,comparison]) {
+      game.tick(5);
+      game.act(0,0);
+    }
+    const w=run.snapshot().lanes[0].wind;
+    for (const game of [run,comparison]) game.tick(w[edge]+offset-w.start);
+    assert.ok(run.act(0,1));
+    const s=run.snapshot(), l=s.lanes[0];
+    assert.equal(s.cast,0);
+    assert.equal(s.relay,1);
+    assert.equal(l.wind,null);
+    assert.equal(l.recovery.until,w.end);
+    assert.equal(l.utility,s.t+10.2);
+    assert.equal(s.timed,Number(timed));
+    const brace=run.drain().find(e=>e.type==='brace');
+    if (timed) {
+      comparison.act(0,0);
+      assert.equal(brace.damage,comparison.drain().find(e=>e.type==='brace').damage);
+      assert.equal(l.guard,comparison.snapshot().lanes[0].guard);
+    } else {
+      assert.equal(brace,undefined);
+      assert.equal(l.guard,0);
+    }
+    run.tick(w.end-s.t-.001);
+    assert.equal(run.act(0,0),false);
+    assert.equal(run.act(0,1),false,'utility has its own longer cooldown');
+    run.tick(w.end-run.snapshot().t);
+    assert.equal(run.snapshot().basics,Number(timed),'no duplicate hit at the old deadline');
+    assert.ok(run.act(0,0));
+    assert.equal(run.act(0,1),false,'rejected utility leaves the new windup alone');
+    assert.ok(run.snapshot().lanes[0].wind);
+    ticks(run,2.2);
+    assert.equal(run.snapshot().basics,Number(timed)+1);
+  }
+
+  const ready=coreGame(3,421);
+  ready.tick(5);
+  assert.ok(ready.act(0,1),'interrupt without a windup');
+  assert.equal(ready.snapshot().lanes[0].recovery,null);
+  assert.ok(ready.act(0,0),'no global recovery');
+  const offCast=coreGame(3,421);
+  offCast.act(0,0);
+  const w=offCast.snapshot().lanes[0].wind;
+  offCast.tick(w.open);
+  assert.ok(offCast.act(0,1),'accepted off-cast utility follows the same cut rule');
+  assert.equal(offCast.snapshot().lanes[0].guard,w.open+3,'off-cast guard does not shorten the quick guard');
+  assert.equal(offCast.snapshot().lanes[0].recovery.until,w.end);
 });
 
 test('utilities, taunt and rally stay available during a windup', () => {
   const run=coreGame(3,421);
   until(run,g=>g.cast);
-  for (const i of [0,1,2]) assert.ok(run.act(i,0) || run.snapshot().lanes[i].wind);
+  for (const i of [0,1,2]) assert.ok(run.snapshot().lanes[i].wind || run.act(i,0));
   assert.ok(run.act(0,1),'interrupt mid-windup');
   assert.ok(run.act(1,1),'amplify mid-windup');
   const s=run.snapshot();
   assert.equal(s.relay,2);
-  assert.ok(s.lanes.every(l=>l.wind),'windups continue');
+  assert.equal(s.lanes[0].wind,null,'only Tank’s windup is cut');
+  assert.ok(s.lanes.slice(1).every(l=>l.wind),'other windups continue');
   until(run,g=>g.chains===1 || g.drillChains===1);
   const boss=until(run,g=>g.special?.kind==='rally');
   assert.ok(run.act(0,0));
   assert.ok(run.respond('rally',0));
   const focus=until(run,g=>{ if (g.special?.kind==='rally') { run.respond('rally',1); run.respond('rally',2); } return g.special?.kind==='focus'; });
-  assert.ok(run.act(0,0) || run.snapshot().lanes[0].wind);
+  assert.ok(run.snapshot().lanes[0].wind || run.act(0,0));
   if (focus.special.target!==0) assert.ok(run.respond('focus',0),'taunt mid-windup');
   assert.ok(boss);
 });
@@ -143,7 +201,7 @@ test('bots start their own windups after a human acts and never retap', () => {
   }
 });
 
-function policy(humans, seed, timed) {
+function policy(humans, seed, mode) {
   const run=coreGame(humans,seed);
   let s=run.snapshot(); const wait={};
   const due=(k,d)=>{ wait[k]??=s.t+d; if (s.t<wait[k]) return false; delete wait[k]; return true; };
@@ -151,8 +209,9 @@ function policy(humans, seed, timed) {
     run.tick(STEP_S); s=run.snapshot();
     for (let i=0;i<humans;i++) {
       const l=s.lanes[i];
-      if (!l.wind) { if (due(`b${i}`,.4)) run.act(i,0); }
-      else if (timed && s.t>=(l.wind.open+l.wind.close)/2) run.act(i,0);
+      if (!l.wind && !(l.recovery?.until>s.t)) { if (due(`b${i}`,.4)) run.act(i,0); }
+      else if (l.wind && ((mode==='timed' && s.t>=(l.wind.open+l.wind.close)/2)
+        || (mode==='sloppy' && l.phrase%4===1 && s.t-l.wind.start>=.2))) run.act(i,0);
       if (i===0 && s.cast && due('w',.45)) run.act(0,1);
       if (i===1 && s.relay===1 && due('g',.45)) run.act(1,1);
       if (s.special?.kind==='rally' && !s.special.checked[i] && due(`r${i}`,.6)) run.respond('rally',i);
@@ -164,14 +223,17 @@ function policy(humans, seed, timed) {
 
 test('without autos every roster can still win, and timing is a bonus rather than a requirement', () => {
   const lengths={};
-  for (const humans of [1,2,3]) for (const timed of [false,true]) {
-    const s=policy(humans,101+humans,timed);
-    assert.equal(s.result?.won,true,`${humans} humans ${timed?'timed':'plain'}`);
+  for (const humans of [1,2,3]) for (const mode of ['plain','timed','sloppy']) {
+    const s=policy(humans,101+humans,mode);
+    assert.equal(s.result?.won,true,`${humans} humans ${mode}`);
     const length=s.t-s.started;
     assert.ok(length>25 && length<75,`boss length ${length}`);
-    lengths[`${humans}${timed}`]=length;
+    lengths[`${humans}${mode}`]=length;
   }
-  for (const humans of [1,2,3]) assert.ok(lengths[`${humans}true`]<=lengths[`${humans}false`]);
+  for (const humans of [1,2,3]) {
+    assert.ok(lengths[`${humans}timed`]<=lengths[`${humans}plain`]);
+    assert.ok(lengths[`${humans}plain`]<lengths[`${humans}sloppy`]);
+  }
 });
 
 test('rally is once per seat; only bots stagger and partial or missed rolls are recoverable', () => {

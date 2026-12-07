@@ -85,14 +85,17 @@ const cards = roles.map((role, index) => {
   el.dataset.seat=seatShapes[index];
   el.innerHTML = `<div class="lane-head"><b class="seat-tag"><i aria-hidden="true"></i><span></span></b><h3>${role.name}</h3></div>
     <div class="actions">${role.moves.map((_,move)=>`<button type="button" class="act"><kbd>${role.keys[move]}</kbd><span><strong></strong><small>${moveTips[role.moves[move]]}</small></span></button>`).join('')}</div>
+    <button type="button" class="act response" hidden><kbd></kbd><span><strong></strong><small></small></span></button>
     <p class="how"></p>`;
   ui.lanes.append(el);
-  const buttons = [...el.querySelectorAll('.act')];
+  const buttons = [...el.querySelectorAll('.actions .act')];
+  const response=el.querySelector('.response');
+  response.addEventListener('click',()=>bossCommand(response.dataset.kind,index));
   buttons.forEach((button, move) => button.addEventListener('click', () => {
     unlock();
     command(index, move);
   }));
-  return {el,badge:el.querySelector('.seat-tag span'),how:el.querySelector('.how'),buttons};
+  return {el,badge:el.querySelector('.seat-tag span'),how:el.querySelector('.how'),buttons,response};
 });
 const steps = [...document.querySelectorAll('[data-step]')];
 const modes = [...document.querySelectorAll('[data-humans]')];
@@ -289,7 +292,7 @@ function showResult() {
     `${g.interrupts} boss ${g.interrupts===1?'interrupt':'interrupts'} · ${g.hits} ${skin.enemies.boss.cast} landed · S allows 1`,
     `${flow}% average boss flow · S needs ${S_FLOW}%`,
     `${g.rallies} full rallies · ${g.redirects} strikes intercepted`,
-    `${g.basics} basic attacks landed · ${g.timed} timed retaps`
+    `${g.basics} basic attacks landed · ${g.timed} timed releases`
   ].map(line=>Object.assign(document.createElement('li'),{textContent:line})));
 }
 
@@ -400,7 +403,26 @@ function howTo(i) {
     `Tap ${key}: ${basic} raises the blade and lands by itself. Retap on the ${flashMarks[0]} flash for a quick strike: 4 less damage, ready sooner.`,
     `Tap ${key}: ${basic} gathers the orb and lands by itself. Retap on the late ${flashMarks[1]} flash: +6 heal on the most hurt ally.`,
     `Tap ${key}: ${basic} draws the string and looses by itself. Retap on the ${flashMarks[2]} flash to loose early: +1 damage, ready sooner.`
-  ][i]+` ${utility} is instant, even mid-windup.`;
+  ][i]+(i===0?` ${utility} cuts the windup: during ◆ it also lands the quick strike. Your next ${basic} still waits out the original windup.`:` ${utility} is instant, even mid-windup.`);
+}
+function renderEnemyTell() {
+  const event=g.special;
+  const kind=isLive(g)?event?.kind ?? (g.cast?'cast':null):null;
+  data(ui['enemy-scope'],'tell',kind ?? '');
+  ui['enemy-tell'].hidden=!kind;
+  if (!kind) return;
+  const left=(event?.until ?? g.cast)-g.t;
+  const cooldown=g.lanes[0].utility-g.t;
+  const label=kind==='cast'?enemy().cast:tacticName(kind);
+  const prompt=kind==='rally'?`WARD · Check in ${event.checked.filter(Boolean).length}/3`
+    :kind==='focus'?`${roles[event.target].name} targeted${event.target===0?'':' · Taunt [E]'}`
+    :cooldown>0?`INTERRUPT · [W] cools in ${secs(cooldown)}`:`INTERRUPT · ${moveName('interrupt')} [W]`;
+  data(ui['enemy-tell'],'kind',kind);
+  text(ui['tell-mark'],{rally:'◇',focus:'◎',cast:'!'}[kind]);
+  text(ui['tell-title'],label);
+  text(ui['tell-prompt'],prompt);
+  text(ui['tell-time'],secs(left));
+  bar(ui['tell-meter'],left/bossWindows[kind]);
 }
 function renderAttack() {
   const live=isLive(g);
@@ -471,9 +493,9 @@ function renderMechanic() {
     button.disabled=Boolean(reel) || !human || ui.checks.hidden;
     attr(button,'aria-disabled',String(Boolean(reel) || active!=='rally' || done || !human));
     attr(button,'aria-pressed',String(done));
-    if (human && g.humans>1) attr(button,'aria-keyshortcuts',checkKeys[i]);
+    if (human) attr(button,'aria-keyshortcuts',checkKeys[i]);
     else button.removeAttribute('aria-keyshortcuts');
-    text(state,done?'✓ Checked':active!=='rally'?'Missed':!human?'Bot…':reel?'Replay':g.humans===1?'Your check':`P${i+1} · ${checkKeys[i]}`);
+    text(state,done?'✓ Checked':active!=='rally'?'Missed':!human?'Bot…':reel?'Replay':`P${i+1} · ${checkKeys[i]}`);
   });
   ui.taunt.hidden=active!=='focus';
   attr(ui.taunt,'aria-disabled',String(Boolean(reel) || active!=='focus' || event.target===0));
@@ -481,6 +503,7 @@ function renderMechanic() {
     (event.original===0?'Tank targeted · No Taunt needed':'✓ Taunted · Tank intercepts') : 'Taunt [E] · Tank');
 }
 function render() {
+  renderEnemyTell();
   data(ui.arena,'phase',g.phase);
   data(ui.arena,'cast',Boolean(g.cast));
   data(ui.arena,'flash',!reduced.matches && flash && g.t<flash.until?flash.kind:'');
@@ -536,11 +559,13 @@ function render() {
     if (deal) { text(unit.deal,deal.text); data(unit.deal,'timed',deal.timed); }
     const live=isLive(g);
     const [s,raw]=laneStatus(g,i);
-    const stage=!live||!l.wind?'idle':s==='release'?'release':'wind';
-    const p=reduced.matches?(stage==='idle'?0:raw<.34?.33:raw<.67?.66:1):raw;
+    const stage=!live||s==='ready'?'idle':s;
+    const winding=stage==='wind'||stage==='release';
+    const p=!winding?0:reduced.matches?(raw<.34?.33:raw<.67?.66:1):raw;
+    const stumble=live && l.recovery?.kind==='whiff' && g.t-l.recovery.start<.65;
     const struck=l.lastRelease && g.t-l.lastRelease.t<.32 ? (l.lastRelease.timed?'quick':'strike') : '';
     data(unit.el,'stage',stage); data(unit.el,'act',struck);
-    data(unit.el,'offbeat',Boolean(human && l.offbeat!==null && g.t-l.offbeat<.3));
+    data(unit.el,'stumble',stumble);
     unit.el.style.setProperty('--p',p.toFixed(3));
     const [rest,full]=RIG_ROT[r.id];
     unit.el.style.setProperty('--arm',`${(rest+(full-rest)*p).toFixed(1)}deg`);
@@ -554,7 +579,8 @@ function render() {
       unit.window.style.setProperty('stroke-dashoffset',`${(-100*(l.wind.open-l.wind.start)/span).toFixed(2)}`);
     }
     unit.progress.style.setProperty('stroke-dasharray',`${(100*(stage==='idle'?0:raw)).toFixed(2)} 100`);
-    text(unit.cue,stage==='release'&&human&&!reel?`${flashMarks[i]} RETAP`:stage==='release'?flashMarks[i]:stage==='wind'?'':'');
+    text(unit.cue,stage==='release'?(human&&!reel?`${flashMarks[i]} RETAP`:flashMarks[i])
+      :stage==='whiff'||stumble?'✕ WHIFF':stage==='cut'?'‖ RECOVER':'');
     if (stage==='release' && unit.stage!=='release' && human && !reel) tone(ROLE_TICKS[i],'triangle');
     unit.stage=stage;
     const cooldown=l.utility-g.t;
@@ -564,13 +590,33 @@ function render() {
     const l=g.lanes[i],human=i<g.humans;
     card.el.hidden=!human;
     if (!human) return;
+    const live=isLive(g), recovering=l.recovery?.until>g.t;
+    const event=live?g.special:null;
+    const response=card.response;
+    const kind=event?.kind==='rally'?'rally':event?.kind==='focus' && i===0 && event.target!==0?'focus':null;
+    response.hidden=!kind;
+    if (kind) {
+      const key=kind==='rally'?checkKeys[i]:'E';
+      const done=kind==='rally' && event.checked[i];
+      data(response,'kind',kind);
+      data(response,'prime',!reel && !done);
+      attr(response,'aria-disabled',String(Boolean(reel) || done));
+      attr(response,'aria-keyshortcuts',key);
+      text(response.querySelector('kbd'),key);
+      text(response.querySelector('strong'),kind==='rally'?'Ward check-in':'Taunt');
+      text(response.querySelector('small'),done?'✓ Checked':reel?'Replay':kind==='rally'?'Confirm your seat':'Take the hit for your ally');
+    }
     text(card.badge,reel?'REPLAY':g.humans===1?'YOU':`P${i+1}`);
     card.buttons.forEach((button,move)=>{
       const reserve=move===1 && l.utility>g.t;
-      const disabled=Boolean(reel) || !isLive(g) || reserve;
-      const prime=isLive(g) && !reserve && ((i===0 && move===1 && g.cast) || (i===1 && move===1 && g.relay===1) || (i===2 && move===0 && g.relay===2));
+      const locked=move===0 && recovering;
+      const disabled=Boolean(reel) || !live || reserve || locked;
+      const prime=!disabled && ((i===0 && move===1 && g.cast) || (i===1 && move===1 && g.relay===1) || (i===2 && move===0 && g.relay===2));
       attr(button,'aria-disabled',String(disabled));
       data(button,'prime',Boolean(prime));
+      text(button.querySelector('small'),locked && live?`Recover · ${secs(l.recovery.until-g.t)}`
+        :i===0 && move===1 && live && g.cast?(reserve?`Interrupt · cooldown ${secs(l.utility-g.t)}`:'Interrupt now')
+        :moveTips[roles[i].moves[move]]);
     });
   });
   ui.result.hidden=!g.result;
@@ -596,7 +642,7 @@ window.addEventListener('keydown',e=>{
   }
   if (e.altKey||e.metaKey||e.ctrlKey||ui.guide.open) return;
   const move=keymap.get(e.code);
-  const check=humans>1?bossKeys.get(e.code):undefined;
+  const check=bossKeys.get(e.code);
   if (!move && check===undefined && !['KeyR','KeyM','KeyE'].includes(e.code)) return;
 
   e.preventDefault();

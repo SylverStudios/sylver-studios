@@ -15,6 +15,10 @@ const roleIds = roles.map(r=>r.id);
 const isLive = g => !g.result && !g.interlude;
 function laneStatus(g, i) {
   const l=g.lanes[i];
+  if (l.recovery?.until>g.t) {
+    const {start,until}=l.recovery;
+    return [l.recovery.kind,clamp((until-g.t)/(until-start),0,1)];
+  }
   if (!l.wind) return ['ready',0];
   const {start,end,open,close}=l.wind;
   return [g.t>=open && g.t<=close ? 'release' : 'wind',clamp((g.t-start)/(end-start),0,1)];
@@ -29,7 +33,7 @@ function createEncounter({ humans=1, seed=421 }={}) {
   const signal = (id, ...payload) => { g.signal=[id,...payload]; };
   let crewEngaged=false;
   const freshLane=(r,i,now)=>({hp:r.hp,wind:null,phrase:0,utility:0,guard:0,lastAction:now,
-    quietUntil:0,offbeat:null,lastRelease:null,lastHit:null,botAt:now+.7+i*.3});
+    recovery:null,lastRelease:null,lastHit:null,botAt:now+.7+i*.3});
   const g = {
     t:0,phase:0,started:0,hp:waves[0].hp,nextCast:waves[0].first,nextPulse:waves[0].pulse,
     cast:0,warned:false,relay:0,relayUntil:0,botWait:0,interlude:0,result:null,
@@ -43,6 +47,7 @@ function createEncounter({ humans=1, seed=421 }={}) {
     const target=g.t+r.accent;
     const grid=Math.round((target-offset)/BEAT)*BEAT+offset;
     const end=g.t+r.cycle, open=Math.max(g.t+.45,grid-.21);
+    l.recovery=null;
     l.wind={off,start:g.t,end,open,close:Math.min(end-.15,Math.max(open+.3,grid+.21))};
     emit('windup',r.id,[r.id],{ end:l.wind.end });
   }
@@ -156,17 +161,38 @@ function createEncounter({ humans=1, seed=421 }={}) {
     if (move===1) {
       if (g.t<l.utility) return false;
       if (!bot) crewEngaged=true;
-      return resolve(i,true);
+      if (i===0 && l.wind) {
+        const timed=laneStatus(g,i)[0]==='release';
+        cutWind(i,'cut');
+        if (timed) resolve(i,false,true);
+      }
+      resolve(i,true);
+      if (g.hp<=0) clearWave();
+      return true;
     }
     const [state]=laneStatus(g,i);
-    if (state==='release' && !bot && g.t>=l.quietUntil) return resolve(i,false,true);
-    if (state!=='ready') {
-      if (!bot) { l.quietUntil=g.t+.30; l.offbeat=g.t; }
-      return false;
+    if (!bot && state==='release') {
+      land(i,true);
+      return true;
     }
+    if (!bot && state==='wind') {
+      cutWind(i,'whiff');
+      emit('whiff',roles[i].id,[roles[i].id],{until:l.recovery.until});
+      return true;
+    }
+    if (state!=='ready') return false;
     if (!bot) crewEngaged=true;
     wind(i);
     return true;
+  }
+  function cutWind(i,kind) {
+    const l=g.lanes[i];
+    l.recovery={kind,start:g.t,until:l.wind.end};
+    l.wind=null;
+  }
+  function land(i,timed=false) {
+    resolve(i,false,timed);
+    if (g.hp<=0) clearWave();
   }
   function resolve(i,isUtility,timed=false) {
     const l=g.lanes[i],r=roles[i];
@@ -197,7 +223,7 @@ function createEncounter({ humans=1, seed=421 }={}) {
         signal('interrupt');
         emit('interrupt', r.id, [wave().id], { until:g.relayUntil });
       } else {
-        l.guard=g.t+1.65;
+        l.guard=Math.max(l.guard,g.t+1.65);
         damage(10);
         contribute(i,1);
         signal('spent');
@@ -237,8 +263,6 @@ function createEncounter({ humans=1, seed=421 }={}) {
       contribute(i,4);
       emit('strike', r.id, [wave().id],{ damage:hit });
     }
-    if (g.hp<=0) clearWave();
-    return true;
   }
 
   function clearWave() {
@@ -314,7 +338,7 @@ function createEncounter({ humans=1, seed=421 }={}) {
     if (fallen!==-1) { finish(false,{ type:'fallen', target:roles[fallen].id }); return; }
     if (g.phase===1 && g.t-g.started>=82) { finish(false,{ type:'timeout' }); return; }
     for (let i=0;i<roles.length && isLive(g);i++) {
-      if (g.lanes[i].wind && g.t>=g.lanes[i].wind.end) resolve(i,false);
+      if (g.lanes[i].wind && g.t>=g.lanes[i].wind.end) land(i);
     }
     if (isLive(g)) bots();
   }
