@@ -71,13 +71,15 @@ test('offline skins preserve the live fight, recorded preview and audio controls
         const states=[];
         for (let frame=1;frame<=previewFixture.frames;frame++) {
           advance();
-          if (swapping&&[939,1120,1394,1395].includes(frame)) {
-            if (frame===939) activeRally=g.special?.kind==='rally';
-            if (frame===1120) activeFocus=g.special?.kind==='focus'&&g.special.target===0;
-            if (frame===1394) activeCast=g.cast>g.t;
-            if (frame===1395) activeRelay=g.relay===1;
+          if (swapping && g.phase===1 && ((!activeRally && g.special?.kind==='rally') ||
+            (!activeFocus && g.special?.kind==='focus' && g.special.target===0) ||
+            (!activeCast && g.cast) || (!activeRelay && g.relay===1))) {
+            activeRally ||= g.special?.kind==='rally';
+            activeFocus ||= g.special?.kind==='focus' && g.special.target===0;
+            activeCast ||= g.cast>g.t;
+            activeRelay ||= g.relay===1;
             const before=JSON.stringify(g), count=batches, cursor=seen;
-            pick([939,1394].includes(frame)?'sci-fi':'fantasy');
+            pick(skin.id==='fantasy'?'sci-fi':'fantasy');
             untouched&&=before===JSON.stringify(g)&&count===batches&&cursor===seen;
           }
           while (previewFixture.inputs[input]?.[0]===frame) {
@@ -102,13 +104,13 @@ test('offline skins preserve the live fight, recorded preview and audio controls
       let ignored=true;
       const sameReplay=a.states.every((state,i)=>{
         advance();
-        if (i===938) {
+        if (g.special?.kind==='rally' && !g.special.checked[0]) {
           render();
           const before=JSON.stringify(g);
           key('KeyW','keydown'); key('KeyW','keyup');
           key('KeyE','keydown'); key('KeyE','keyup');
           checkButtons[0].button.click();
-          ignored=before===JSON.stringify(g);
+          ignored&&=before===JSON.stringify(g);
           pick('sci-fi');
         }
         return JSON.stringify(g)===state;
@@ -118,11 +120,13 @@ test('offline skins preserve the live fight, recorded preview and audio controls
       ui.preview.click();
       const returned=!reel&&g.t===0&&g.humans===1&&ui.skin.value==='sci-fi';
       present=deliver;
-      return {initial,live,untouched:c.untouched,activeCast:c.activeCast,activeRelay:c.activeRelay,
+      const examples=a.events.some(e=>e.type==='whiff') && a.events.some((e,i)=>e.type==='interrupt' &&
+        a.events[i-1]?.type==='brace' && a.events[i-2]?.type==='release' && a.events[i-2]?.t===e.t);
+      return {initial,examples,live,untouched:c.untouched,activeCast:c.activeCast,activeRelay:c.activeRelay,
         activeRally:c.activeRally,activeFocus:c.activeFocus,result:c.result,sequence,targets,preview,replayFinished,returned};
     })()`);
     assert.deepEqual(result.initial,{title:'Bellward · Trio relay',skin:'fantasy',appearance:2});
-    for (const key of ['live','untouched','activeCast','activeRelay','activeRally','activeFocus','sequence','targets','preview','returned']) {
+    for (const key of ['examples','live','untouched','activeCast','activeRelay','activeRally','activeFocus','sequence','targets','preview','returned']) {
       assert.equal(result[key],true,key);
     }
     assert.equal(result.replayFinished,'Preview complete · press Retry to replay');
@@ -171,12 +175,13 @@ test('offline skins preserve the live fight, recorded preview and audio controls
       run(60*2); log.length=0;
       command(0,0); run(10);
       for (let i=0;i<14;i++) { key('KeyQ','keydown'); key('KeyQ','keyup'); run(8); }
+      const whiff={stage:units[0].stage,cue:units[0].cue.textContent,locked:cards[0].buttons[0].getAttribute('aria-disabled')};
       run(60*2);
-      const spam={windups:count('windup'),timed:count('release'),lands:count('brace')};
+      const spam={windups:count('windup'),timed:count('release'),lands:count('brace'),whiffs:count('whiff')};
       log.length=0; command(2,0); run(12); command(0,1);
       const utilityMidWindup={striker:Boolean(g.lanes[2].wind),interrupt:log.some(e=>e.type.startsWith('interrupt'))};
       present=deliver;
-      return {idle,held,single,noLoop,flash,quick,quickDamage,spam,utilityMidWindup};
+      return {idle,held,single,noLoop,flash,quick,quickDamage,whiff,spam,utilityMidWindup};
     })()`);
     assert.deepEqual(windups.idle,{enemy:true,hits:0});
     assert.deepEqual(windups.held,{windups:1,stage:'wind'});
@@ -185,8 +190,99 @@ test('offline skins preserve the live fight, recorded preview and audio controls
     assert.deepEqual(windups.flash,{stage:'release',cue:'◆ RETAP',visible:true});
     assert.equal(windups.quick,'windup,release,brace');
     assert.ok(windups.quickDamage<15,'quick strike trades damage');
-    assert.deepEqual(windups.spam,{windups:1,timed:0,lands:1});
+    assert.deepEqual(windups.whiff,{stage:'whiff',cue:'✕ WHIFF',locked:'true'});
+    assert.deepEqual(windups.spam,{windups:1,timed:0,lands:0,whiffs:1});
     assert.deepEqual(windups.utilityMidWindup,{striker:true,interrupt:true});
+
+    const press=async key=>{
+      for (const type of ['keyDown','keyUp']) await cdp('Input.dispatchKeyEvent',{type,key:key.toLowerCase(),code:`Key${key}`});
+    };
+    const click=async selector=>{
+      const {x,y}=await evaluate(`(()=>{
+        const el=document.querySelector(${JSON.stringify(selector)});
+        el.scrollIntoView({block:'center'});
+        const box=el.getBoundingClientRect();
+        return {x:box.x+box.width/2,y:box.y+box.height/2};
+      })()`);
+      for (const type of ['mousePressed','mouseReleased']) await cdp('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});
+    };
+    await evaluate(`function playUntil(what) {
+      for (let frame=0;frame<3600;frame++) {
+        if (what()) { render(); return true; }
+        if (g.result) break;
+        for (let i=0;i<g.humans;i++) {
+          if (!g.lanes[i].wind && !(g.lanes[i].recovery?.until>g.t)) command(i,0);
+          if (i===0 && g.cast) command(0,1);
+          if (i===1 && g.relay===1) command(1,1);
+        }
+        advance();
+      }
+      return false;
+    }`);
+    for (const [count,skinId,width,height] of [[1,'fantasy',1280,900],[2,'sci-fi',390,844],[3,'fantasy',1280,900],[3,'sci-fi',1280,900]]) {
+      await cdp('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<500});
+      await click(`[data-humans="${count}"]`);
+      await evaluate(`ui.skin.value=${JSON.stringify(skinId)}; ui.skin.dispatchEvent(new Event('change')); reset(421);`);
+      await press('Q');
+      await press('Q');
+      assert.equal(await evaluate(`units[0].cue.textContent`),'✕ WHIFF');
+      assert.equal(await evaluate(`getComputedStyle(units[0].progress).stroke`),'rgb(255, 104, 126)');
+      assert.equal(await evaluate(`getComputedStyle(units[0].fighter).animationName`),'stumble');
+      await press('Q');
+      assert.equal(await evaluate(`g.lanes[0].wind===null && g.basics===0`),true);
+
+      assert.ok(await evaluate(`playUntil(()=>g.special?.kind==='rally')`));
+      const ward=await evaluate(`(()=>{
+        const box=ui['enemy-tell'].getBoundingClientRect();
+        return {name:ui['tell-title'].textContent,shape:ui['tell-mark'].textContent,prompt:ui['tell-prompt'].textContent,
+          value:Number(ui['tell-meter'].style.getPropertyValue('--value')),
+          underBoss:ui['enemy-tell'].closest('.scope')!==null,
+          gap:ui.party.getBoundingClientRect().top-box.bottom,
+          buttons:cards.filter(c=>!c.el.hidden&&!c.response.hidden).map(c=>c.response.querySelector('kbd').textContent)};
+      })()`);
+      assert.equal(ward.underBoss,true);
+      assert.ok(ward.gap>=0,`${width}: ward tell clears the fighters (gap ${ward.gap}px)`);
+      assert.equal(ward.shape,'◇');
+      assert.match(ward.prompt,/WARD · Check in 0\/3/);
+      assert.deepEqual(ward.buttons,['A','H','L'].slice(0,count));
+      if (width<500) assert.ok(await evaluate(`ui.lanes.getBoundingClientRect().bottom<=ui.mechanic.getBoundingClientRect().top`));
+      await press('A');
+      await press('A');
+      assert.equal(await evaluate(`g.special.checked.filter(Boolean).length`),1);
+      if (count>1) await click('.lane.support .response');
+      if (count===3) await press('L');
+      if (count<3) {
+        assert.ok(await evaluate(`(()=>{ for (let i=0;i<22;i++) advance(); render(); return Number(ui['tell-meter'].style.getPropertyValue('--value')); })()`) < ward.value);
+      }
+      assert.ok(await evaluate(`playUntil(()=>g.special?.kind==='focus')`));
+      assert.equal(await evaluate(`g.rallies`),1);
+      assert.equal(await evaluate(`ui['tell-mark'].textContent`),'◎');
+      await click('.lane.tank .response');
+      assert.equal(await evaluate(`g.special.target`),0);
+      assert.ok(await evaluate(`playUntil(()=>g.phase===1&&g.cast)`));
+      assert.equal(await evaluate(`ui['tell-mark'].textContent`),'!');
+      assert.notEqual(await evaluate(`ui['tell-title'].textContent`),ward.name);
+      assert.match(await evaluate(`ui['tell-prompt'].textContent`),/INTERRUPT.*\[W\]/);
+      assert.equal(await evaluate(`cards[0].buttons[1].querySelector('small').textContent`),'Interrupt now');
+      const beforeCast=await evaluate(`Number(ui['tell-meter'].style.getPropertyValue('--value'))`);
+      assert.ok(await evaluate(`(()=>{
+        for (let i=0;i<160 && g.cast;i++) {
+          const stage=laneStatus(g,0)[0];
+          if (stage==='release') { render(); return true; }
+          if (stage==='ready') command(0,0);
+          advance();
+        }
+        return false;
+      })()`),'flash is reachable while the cast is still active');
+      assert.ok(await evaluate(`Number(ui['tell-meter'].style.getPropertyValue('--value'))`) <= beforeCast);
+      const deadline=await evaluate(`g.lanes[0].wind.end`);
+      const timed=await evaluate(`g.timed`);
+      if (count===2) await click('.lane.tank .actions .act:nth-child(2)');
+      else await press('W');
+      assert.equal(await evaluate(`g.cast===0 && g.relay===1 && g.timed===${timed}+1 && g.lanes[0].recovery.until===${deadline}`),true);
+      await press('Q');
+      assert.equal(await evaluate(`units[0].cue.textContent`),'‖ RECOVER');
+    }
 
     for (const [width,height] of [[1280,800],[390,844]]) {
       await cdp('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<500});
@@ -211,7 +307,7 @@ test('offline skins preserve the live fight, recorded preview and audio controls
       reset();
       for (let i=0;i<320;i++) advance();
       render();
-      const warning=!ui['cast-meter'].hidden&&ui['cast-tip'].textContent.includes('Interrupt');
+      const warning=!ui['enemy-tell'].hidden&&ui['tell-prompt'].textContent.includes('INTERRUPT')&&!ui['cast-meter'].hidden;
       command(0,1);
       return {warning,still:getComputedStyle(ui.portrait).animationName==='none',
         noPop:!ui.arena.querySelector('.pop'),interrupt:ui['cast-name'].textContent.includes('INTERRUPTED')};
@@ -226,6 +322,11 @@ test('offline skins preserve the live fight, recorded preview and audio controls
         outline:getComputedStyle(units[0].el.querySelector('.rig')).outlineStyle,cue:getComputedStyle(units[0].cue).display};
     })()`);
     assert.deepEqual(calm,{anim:'none',shown:true,outline:'solid',cue:'block'});
+    await evaluate(`reset(3)`);
+    await press('Q');
+    await press('Q');
+    assert.equal(await evaluate(`getComputedStyle(units[0].fighter).animationName`),'none');
+    assert.equal(await evaluate(`units[0].cue.textContent`),'✕ WHIFF');
     assert.ok(requests.some(url=>url.startsWith('file:')));
     assert.deepEqual(requests.filter(url=>/^https?:/.test(url)),[]);
     assert.deepEqual(errors,[]);
