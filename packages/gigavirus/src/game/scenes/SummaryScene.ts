@@ -56,6 +56,7 @@ export class SummaryScene extends Phaser.Scene {
         outline: true,
         color: win ? COLORS.magenta : COLORS.danger,
         originY: 0,
+        fit: inner * 0.9,
       }),
     );
     y += title.height + (compact ? 3 : 4) * u;
@@ -100,7 +101,13 @@ export class SummaryScene extends Phaser.Scene {
       y += label.height + 2 * u;
     }
     const scoreText = place(
-      pixelText(this, cx, y, "0", { size: compact ? 2 : 3, bold: true, outline: true, originY: 0 }),
+      pixelText(this, cx, y, Math.round(score).toLocaleString("en-US"), {
+        size: compact ? 2 : 3,
+        bold: true,
+        outline: true,
+        originY: 0,
+        fit: inner * 0.9,
+      }).setText("0"),
     );
     y += scoreText.height + 2 * u;
     let tick = 0;

@@ -4,7 +4,7 @@ import { clamp } from "../../sim/math.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
-import { COLORS, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, nine, pixelText, titleRoom } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
 import type { HudApi } from "./hudBus.ts";
 import { activePlay } from "./PlayScene.ts";
@@ -584,12 +584,18 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const L = services.layout;
     const u = L.ui;
     const size = scale >= 1.2 ? 3 : 2;
-    const t = pixelText(this, L.w / 2, L.h * 0.3, text, { size, bold: true, outline: true, color });
+    const t = pixelText(this, L.w / 2, L.h * 0.3, text, {
+      size,
+      bold: true,
+      outline: true,
+      color,
+      fit: titleRoom(),
+    });
     this.callouts.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
     });
-    const target = u * size;
+    const target = t.scaleX;
     t.setScale(target * 1.8);
     t.setAlpha(0);
     this.tweens.add({ targets: t, scale: target, alpha: 1, duration: 220, ease: "Back.Out" });
@@ -606,22 +612,21 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   banner(text: string, color: number): void {
     const L = services.layout;
-    const u = L.ui;
     const t = pixelText(this, L.w / 2, L.h / 2, text, {
       size: 4,
       bold: true,
       outline: true,
       color,
+      fit: L.w * 0.78,
     });
-    const base = t.width / t.scaleX;
-    const s = Math.max(u, Math.min(u * 4, Math.floor((L.w * 0.92) / Math.max(1, base))));
+    const s = t.scaleX;
     t.setAlpha(0);
     t.setScale(s, s * 0.12);
     this.tweens.add({ targets: t, scaleY: s, alpha: 1, duration: 260, ease: "Back.Out" });
     this.tweens.add({
       targets: t,
       alpha: 0,
-      scaleX: s * 1.2,
+      scaleX: s * 1.1,
       delay: 1800,
       duration: 400,
       onComplete: () => t.destroy(),
@@ -643,17 +648,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
       bold: true,
       outline: true,
       color,
+      fit: titleRoom(),
     });
-    const fit = Math.max(
-      u,
-      Math.min(u * 4, Math.floor((L.w * 0.9) / Math.max(1, big.width / big.scaleX))),
-    );
-    big.setScale(fit);
     const sub = pixelText(this, L.w / 2, cy + big.height / 2 + 14 * u, subtitle, {
       size: 1,
       outline: true,
       color: 0xcf_e9_e3,
-      maxWidth: Math.min(L.w * 0.86, 220 * u),
+      maxWidth: Math.min(titleRoom(), 220 * u),
       align: 1,
     });
     const parts = [small, big, sub];
@@ -690,10 +691,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
       bold: true,
       outline: true,
       color: COLORS.lime,
+      fit: titleRoom(),
     });
-    if (t.displayWidth > L.w * 0.9) {
-      t.setScale((t.scaleX * L.w * 0.9) / t.displayWidth);
-    }
     const s = pixelText(this, L.w * 2, y, subtitle.toUpperCase(), {
       size: 1,
       bold: true,

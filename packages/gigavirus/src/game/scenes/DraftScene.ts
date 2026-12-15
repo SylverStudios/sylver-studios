@@ -3,7 +3,7 @@ import { stackOf } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
-import { COLORS, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, nine, pixelText, titleRoom } from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -86,6 +86,7 @@ export class DraftScene extends Phaser.Scene {
       bold: true,
       outline: true,
       color: evo ? COLORS.evolution : COLORS.pink,
+      fit: titleRoom(),
     });
     const sub = pixelText(
       this,

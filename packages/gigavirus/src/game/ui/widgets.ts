@@ -29,10 +29,15 @@ export interface TextOptions {
   originY?: number;
   align?: 0 | 1 | 2;
   maxWidth?: number;
+  fit?: number;
 }
 
 export function uiScale(): number {
   return services.layout.ui;
+}
+
+export function titleRoom(): number {
+  return services.layout.w * 0.8;
 }
 
 export function pixelText(
@@ -64,6 +69,9 @@ export function pixelText(
   }
   if (options.maxWidth) {
     t.setMaxWidth(Math.floor(options.maxWidth));
+  }
+  if (options.fit && t.width > options.fit) {
+    t.setScale(Math.max(1, Math.floor((options.fit / t.width) * s)));
   }
   t.setTint(options.color ?? COLORS.white);
   return t;

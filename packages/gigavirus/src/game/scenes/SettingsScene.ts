@@ -56,6 +56,7 @@ export class SettingsScene extends Phaser.Scene {
       bold: true,
       outline: true,
       color: COLORS.aqua,
+      fit: (pw - 24) * u,
     });
     const rows: Array<Row> = [
       {
