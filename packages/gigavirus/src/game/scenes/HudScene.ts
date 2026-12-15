@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { bossDef } from "../../sim/bosses.ts";
 import { clamp } from "../../sim/math.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
@@ -296,7 +297,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const h = 3 * u;
     const y = bars.y + 9 * u;
     const boss = sim.bossCreature();
-    if (sim.phase === "boss" && boss) {
+    if (sim.phase === "boss" && boss && sim.boss) {
+      const def = bossDef(sim.stage.bossSpecies);
       const ratio = boss.r / Math.max(1, sim.edibleRadius());
       const fill = clamp(ratio / 2.2, 0, 1);
       const mark = clamp(1 / 2.2, 0, 1);
@@ -304,7 +306,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
       g.fillStyle(0x1b_2a_10, 1);
       g.fillRect(x, y, w, h);
-      g.fillStyle(boss.edible ? COLORS.aqua : 0xb6_d6_3c, 1);
+      g.fillStyle(boss.edible ? COLORS.aqua : def.barColor, 1);
       g.fillRect(x, y, Math.round(w * fill), h);
       g.fillStyle(0xff_ff_ff, 1);
       g.fillRect(x + Math.round(w * mark) - Math.floor(u / 2), y - 2 * u, u, h + 4 * u);
@@ -312,14 +314,14 @@ export class HudScene extends Phaser.Scene implements HudApi {
         g.fillStyle(0xff_ff_ff, this.bossFlash);
         g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
       }
-      const nodules = sim.creatures.filter((c) => c.alive && c.species.id === "nodule").length;
+      const parts = sim.bossParts();
       this.meterLabel.setText(run.bossName);
       const lw = this.meterLabel.width;
-      for (let i = 0; i < 6; i++) {
-        g.fillStyle(i < nodules ? 0xf3_f5_6a : 0x3a_44_20, 1);
+      for (let i = 0; i < parts.total; i++) {
+        g.fillStyle(i < parts.left ? def.partColor : def.partEmptyColor, 1);
         g.fillRect(L.w / 2 + lw / 2 + 4 * u + i * 4 * u, y + h + 4 * u, 3 * u, 3 * u);
       }
-      this.meterLabel.setTint(boss.edible ? COLORS.aqua : 0xd3_ef_6a);
+      this.meterLabel.setTint(boss.edible ? COLORS.aqua : def.labelColor);
     } else {
       const prog = sim.progress();
       g.fillStyle(0x02_0b_0c, 0.85);
@@ -584,7 +586,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
   }
 
-  stageCard(index: number, name: string, subtitle: string): void {
+  stageCard(index: number, name: string, subtitle: string, color: number = COLORS.lime): void {
     const L = services.layout;
     const u = L.ui;
     const cy = L.h * 0.42;
@@ -598,7 +600,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       size: 4,
       bold: true,
       outline: true,
-      color: COLORS.lime,
+      color,
     });
     const fit = Math.max(
       u,
