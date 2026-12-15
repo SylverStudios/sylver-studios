@@ -75,6 +75,7 @@ export interface SpeciesDef {
   wobble: number;
   shrinkResist?: number;
   flowFactor?: number;
+  minProgress?: number;
 }
 
 export interface StageDef {
@@ -125,7 +126,6 @@ export interface DirectorTuning {
   graceTime: number;
   graceSafeScreens: number;
   graceFadeTime: number;
-  vortexMinProgress: number;
 }
 
 export interface Creature {
