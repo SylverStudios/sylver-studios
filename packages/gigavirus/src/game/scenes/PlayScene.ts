@@ -166,6 +166,18 @@ export class PlayScene extends Phaser.Scene {
     this.onboardStep = services.save.data.meta.onboardingDone || arriving ? 99 : 0;
     this.onboardTimer = 0;
     this.surgeLine = null;
+    this.flash = { v: 0 };
+    this.edge = { v: 0 };
+    this.desat = { v: 0 };
+    this.caAmount = { v: 0 };
+    this.adrenalineFx = { v: 0 };
+    this.adrenalineSlow = { v: 1 };
+    this.chroma = null;
+    this.colorMatrix = null;
+    this.flipTicks = 0;
+    this.wakeAcc = 0;
+    this.flameAcc = 0;
+    this.unlockQueue = 0;
 
     this.bgLayer = this.add.layer();
     this.worldLayer = this.add.layer();
