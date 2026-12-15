@@ -1,0 +1,417 @@
+import Phaser from "phaser";
+import { GENES, buyGene, geneLevel, maxLevel, nextCost } from "../../sim/meta/genes.ts";
+import type { GeneDef } from "../../sim/meta/genes.ts";
+import { haptic, services } from "../services.ts";
+import type { DnaCounter } from "../ui/metaUi.ts";
+import {
+  MenuBackdrop,
+  burst,
+  ensureMetaTextures,
+  formatDna,
+  goScene,
+  menuHeader,
+  pips,
+  sfx,
+} from "../ui/metaUi.ts";
+import { COLORS, PixelButton, nine, pixelText } from "../ui/widgets.ts";
+
+interface Cell {
+  gene: GeneDef;
+  root: Phaser.GameObjects.Container;
+  panel: Phaser.GameObjects.NineSlice;
+  icon: Phaser.GameObjects.Image;
+  cost: Phaser.GameObjects.BitmapText;
+  pips: Array<Phaser.GameObjects.Rectangle>;
+  x: number;
+  y: number;
+}
+
+const CELL_W = 52;
+const CELL_H = 56;
+const GAP = 4;
+const COLS = 3;
+
+export class GeneBankScene extends Phaser.Scene {
+  private backdrop!: MenuBackdrop;
+  private cells: Array<Cell> = [];
+  private selected = 0;
+  private dna: DnaCounter | null = null;
+  private detail!: Phaser.GameObjects.Container;
+  private detailBox = { x: 0, y: 0, w: 0, h: 0 };
+  private buyBtn: PixelButton | null = null;
+  private leaving = false;
+  private from = "Title";
+
+  constructor() {
+    super("GeneBank");
+  }
+
+  init(data: { from?: string } | undefined): void {
+    this.from = data?.from ?? "Title";
+  }
+
+  create(): void {
+    this.cells = [];
+    this.leaving = false;
+    ensureMetaTextures(this);
+    const L = services.layout;
+    const u = L.ui;
+    this.backdrop = new MenuBackdrop(this);
+    const meta = services.save.data.meta;
+    const header = menuHeader(this, "GENE BANK", COLORS.gold, () => this.back(), meta.dna);
+    this.dna = header.dna;
+    const gridW = COLS * CELL_W + (COLS - 1) * GAP;
+    const gridH = Math.ceil(GENES.length / COLS) * (CELL_H + GAP) - GAP;
+    const top = header.bottom + 6 * u;
+    const bottom = L.h - L.safe.bottom - 6 * u;
+    const wide = L.w > L.h;
+    let gx: number;
+    let gy: number;
+    if (wide) {
+      const detailW = Math.min(190, L.uiW - gridW - 30);
+      const total = (gridW + 10 + detailW) * u;
+      gx = Math.round(L.w / 2 - total / 2);
+      gy = Math.round(top + Math.max(0, (bottom - top - gridH * u) / 2));
+      this.detailBox = { x: gx + (gridW + 10) * u, y: gy, w: detailW, h: gridH };
+    } else {
+      gx = Math.round(L.w / 2 - (gridW * u) / 2);
+      const detailH = Math.min(150, Math.floor((bottom - top) / u) - gridH - 8);
+      const total = (gridH + 8 + detailH) * u;
+      gy = Math.round(top + Math.max(0, (bottom - top - total) / 2));
+      const detailW = Math.min(L.uiW - 12, 236);
+      this.detailBox = {
+        x: Math.round(L.w / 2 - (detailW * u) / 2),
+        y: gy + (gridH + 8) * u,
+        w: detailW,
+        h: detailH,
+      };
+    }
+    for (const [i, gene] of GENES.entries()) {
+      const col = i % COLS;
+      const row = Math.floor(i / COLS);
+      const x = gx + (col * (CELL_W + GAP) + CELL_W / 2) * u;
+      const y = gy + (row * (CELL_H + GAP) + CELL_H / 2) * u;
+      this.cells.push(this.makeCell(gene, i, x, y));
+    }
+    this.detail = this.add.container(0, 0);
+    this.select(0, false);
+    this.installKeys();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.rebuild, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.rebuild, this);
+      this.input.keyboard?.removeAllListeners();
+    });
+    if (services.debug) {
+      this.input.keyboard?.on("keydown-G", () => {
+        services.save.data.meta.dna += 500;
+        services.save.save();
+        this.dna?.set(services.save.data.meta.dna, 400);
+        this.refresh();
+      });
+    }
+  }
+
+  private readonly rebuild = (): void => {
+    this.scene.restart({ from: this.from });
+  };
+
+  private makeCell(gene: GeneDef, i: number, x: number, y: number): Cell {
+    const u = services.layout.ui;
+    const panel = nine(this, "ui.panel", 0, 0, CELL_W, CELL_H);
+    const art = services.art.get(`icon.gene.${gene.id}`);
+    const iconScale = Math.max(1, Math.floor((u * 26) / 32));
+    const icon = this.add.image(0, -9 * u, art.tex).setScale(iconScale);
+    const level = geneLevel(services.save.data.meta.genes, gene.id);
+    const row = pips(this, 0, 10 * u, level, maxLevel(gene), maxLevel(gene) > 3 ? 4 : 5);
+    const cost = pixelText(this, 0, 20 * u, "", { bold: true, outline: true });
+    const root = this.add.container(x, y, [panel, icon, ...row, cost]);
+    root.setSize(CELL_W * u, CELL_H * u);
+    root.setInteractive({ useHandCursor: true });
+    root.on("pointerdown", () => {
+      root.setScale(0.94);
+    });
+    root.on("pointerout", () => root.setScale(1));
+    root.on("pointerup", () => {
+      root.setScale(1);
+      if (this.selected === i) {
+        this.buy();
+      } else {
+        this.select(i, true);
+      }
+    });
+    const cell: Cell = { gene, root, panel, icon, cost, pips: row, x, y };
+    this.paintCell(cell);
+    root.setAlpha(0);
+    root.setScale(0.6);
+    this.tweens.add({
+      targets: root,
+      alpha: 1,
+      scale: 1,
+      delay: 120 + i * 40,
+      duration: 340,
+      ease: "Back.Out",
+    });
+    return cell;
+  }
+
+  private paintCell(cell: Cell): void {
+    const meta = services.save.data.meta;
+    const level = geneLevel(meta.genes, cell.gene.id);
+    const cost = nextCost(cell.gene, level);
+    const selected = this.cells[this.selected] === cell;
+    if (cost === null) {
+      cell.cost.setText("MAX").setTint(COLORS.aqua);
+      cell.panel.setTint(0xff_e6_a8);
+    } else {
+      cell.cost.setText(formatDna(cost)).setTint(cost <= meta.dna ? COLORS.gold : 0x9a_6a_62);
+      cell.panel.setTint(cost <= meta.dna ? 0xff_ff_ff : 0x9c_b4_b0);
+    }
+    if (selected) {
+      cell.panel.setTint(0xc8_ff_f2);
+    }
+    cell.icon.setAlpha(cost !== null && cost > meta.dna && level === 0 ? 0.6 : 1);
+    cell.pips.forEach((p, i) => {
+      const on = i < level;
+      p.setFillStyle(on ? COLORS.gold : 0x16_3a_38);
+      p.setStrokeStyle(
+        Math.max(1, Math.round(services.layout.ui / 2)),
+        on ? 0xff_ff_ff : 0x2c_5a_56,
+        on ? 0.6 : 1,
+      );
+    });
+  }
+
+  private refresh(): void {
+    for (const c of this.cells) {
+      this.paintCell(c);
+    }
+    this.buildDetail(false);
+  }
+
+  private select(i: number, sound: boolean): void {
+    const n = this.cells.length;
+    this.selected = ((i % n) + n) % n;
+    if (sound) {
+      services.audio.play("sfx.draft.hover", { volume: 0.5 });
+    }
+    for (const c of this.cells) {
+      this.paintCell(c);
+    }
+    const cell = this.cells[this.selected];
+    if (cell) {
+      this.tweens.add({
+        targets: cell.root,
+        scale: { from: 1.08, to: 1 },
+        duration: 200,
+        ease: "Back.Out",
+      });
+    }
+    this.buildDetail(true);
+  }
+
+  private buildDetail(animate: boolean): void {
+    const u = services.layout.ui;
+    const box = this.detailBox;
+    this.detail.removeAll(true);
+    this.buyBtn = null;
+    const cell = this.cells[this.selected];
+    if (!cell) {
+      return;
+    }
+    const gene = cell.gene;
+    const meta = services.save.data.meta;
+    const level = geneLevel(meta.genes, gene.id);
+    const max = maxLevel(gene);
+    const cost = nextCost(gene, level);
+    const cx = box.x + (box.w * u) / 2;
+    const panel = nine(this, "ui.panel", cx, box.y + (box.h * u) / 2, box.w, box.h);
+    this.detail.add(panel);
+    const short = box.h < 120;
+    const iconScale = Math.max(1, Math.floor((u * (short ? 30 : 40)) / 32));
+    let y = box.y + 8 * u;
+    const icon = this.add.image(cx, y + 16 * iconScale, cell.icon.texture.key).setScale(iconScale);
+    y += 32 * iconScale + 4 * u;
+    const name = pixelText(this, cx, y, gene.name.toUpperCase(), {
+      bold: true,
+      outline: true,
+      color: COLORS.gold,
+      originY: 0,
+      maxWidth: (box.w - 12) * u,
+      align: 1,
+    });
+    y += name.height + 3 * u;
+    const lv = pixelText(this, cx, y, `LEVEL ${level}/${max}`, {
+      color: COLORS.dim,
+      originY: 0,
+    });
+    y += lv.height + 3 * u;
+    const desc = pixelText(this, cx, y, gene.short, {
+      color: 0xd8_f3_ee,
+      originY: 0,
+      maxWidth: (box.w - 12) * u,
+      align: 1,
+    });
+    y += desc.height + 3 * u;
+    const effect = pixelText(
+      this,
+      cx,
+      y,
+      cost === null
+        ? `now: ${gene.effect(level)}`
+        : level === 0
+          ? `gives: ${gene.effect(1)}`
+          : `${gene.effect(level)}  >  ${gene.effect(level + 1)}`,
+      { color: COLORS.aqua, originY: 0, maxWidth: (box.w - 12) * u, align: 1 },
+    );
+    this.detail.add([icon, name, lv, desc, effect]);
+    const by = box.y + (box.h - 11) * u;
+    if (cost === null) {
+      const maxed = pixelText(this, cx, by, "FULLY SPLICED", {
+        bold: true,
+        outline: true,
+        color: COLORS.aqua,
+      });
+      this.detail.add(maxed);
+    } else {
+      const afford = cost <= meta.dna;
+      const btn = new PixelButton(this, cx, by, `BUY  ${formatDna(cost)}`, () => this.buy(), {
+        width: Math.min(110, box.w - 16),
+        height: 16,
+        color: afford ? 0xff_d3_6b : 0x6f_7f_7c,
+      });
+      const dnaIcon = this.add.image(0, 0, "fx.dna").setScale(u);
+      dnaIcon.setPosition(Math.round(btn.label.width / 2 + 5 * u), 0);
+      btn.label.setX(Math.round(-4 * u));
+      btn.add(dnaIcon);
+      this.buyBtn = btn;
+      this.detail.add(btn);
+    }
+    if (animate) {
+      this.detail.setAlpha(0);
+      this.tweens.add({ targets: this.detail, alpha: 1, duration: 160 });
+      icon.setScale(iconScale * 0.6);
+      this.tweens.add({ targets: icon, scale: iconScale, duration: 280, ease: "Back.Out" });
+    }
+  }
+
+  private buy(): void {
+    const cell = this.cells[this.selected];
+    if (!cell || this.leaving) {
+      return;
+    }
+    const save = services.save;
+    const res = buyGene(save.data.meta, cell.gene.id);
+    if (!res.ok) {
+      services.audio.play("sfx.ui.deny");
+      if (res.reason === "dna") {
+        this.dna?.deny();
+        const b = this.buyBtn;
+        if (b) {
+          const x = b.x;
+          this.tweens.add({
+            targets: b,
+            x: x + 3 * services.layout.ui,
+            duration: 40,
+            yoyo: true,
+            repeat: 2,
+            onComplete: () => {
+              b.x = x;
+            },
+          });
+        }
+      }
+      return;
+    }
+    save.save();
+    sfx("sfx.ui.buy", "sfx.draft.pick.rare", { volume: 0.9 });
+    haptic([12, 20, 30]);
+    this.dna?.set(save.data.meta.dna, 500, () =>
+      services.audio.play("sfx.mote", { volume: 0.25, rate: 1.4 }),
+    );
+    this.dna?.pulse(0xff_9e_f2);
+    this.refresh();
+    const pip = cell.pips[res.level - 1];
+    if (pip) {
+      pip.setScale(2.2);
+      this.tweens.add({ targets: pip, scale: 1, duration: 360, ease: "Back.Out" });
+      burst(
+        this,
+        cell.root.x + pip.x,
+        cell.root.y + pip.y,
+        [COLORS.gold, 0xff_ff_ff, 0xff_9e_f2],
+        14,
+        90,
+      );
+    }
+    burst(
+      this,
+      cell.root.x,
+      cell.root.y - 9 * services.layout.ui,
+      [COLORS.gold, COLORS.aqua],
+      22,
+      160,
+    );
+    this.tweens.add({
+      targets: cell.root,
+      scaleX: { from: 1.18, to: 1 },
+      scaleY: { from: 0.86, to: 1 },
+      duration: 320,
+      ease: "Back.Out",
+    });
+    const flash = this.add
+      .image(cell.root.x, cell.root.y, "fx.glow")
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(COLORS.gold)
+      .setDisplaySize(CELL_W * services.layout.ui * 2, CELL_H * services.layout.ui * 2);
+    this.tweens.add({ targets: flash, alpha: 0, duration: 450, onComplete: () => flash.destroy() });
+  }
+
+  private installKeys(): void {
+    const kb = this.input.keyboard;
+    if (!kb) {
+      return;
+    }
+    kb.on("keydown", (ev: KeyboardEvent) => {
+      switch (ev.code) {
+        case "ArrowLeft":
+        case "KeyA":
+          this.select(this.selected - 1, true);
+          break;
+        case "ArrowRight":
+        case "KeyD":
+          this.select(this.selected + 1, true);
+          break;
+        case "ArrowUp":
+        case "KeyW":
+          this.select(this.selected - COLS, true);
+          break;
+        case "ArrowDown":
+        case "KeyS":
+          this.select(this.selected + COLS, true);
+          break;
+        case "Enter":
+        case "Space":
+          this.buy();
+          break;
+        case "Escape":
+          this.back();
+          break;
+        default:
+          break;
+      }
+    });
+  }
+
+  update(_t: number, deltaMs: number): void {
+    this.backdrop.update(Math.min(0.05, deltaMs / 1000));
+  }
+
+  private back(): void {
+    if (this.leaving) {
+      return;
+    }
+    this.leaving = true;
+    services.audio.play("sfx.ui.back");
+    goScene(this, "Title");
+  }
+}

@@ -1,7 +1,13 @@
 import Phaser from "phaser";
 import { STAGES } from "../../sim/stages.ts";
 import { DishBackground } from "../render/background.ts";
+import { affordableGenes } from "../../sim/meta/genes.ts";
+import { FEATS } from "../../sim/meta/feats.ts";
+import { activeModifiers } from "../../sim/meta/resistance.ts";
+import { strainById } from "../../sim/meta/strains.ts";
+import { run } from "../run.ts";
 import { services } from "../services.ts";
+import { DnaCounter, ensureMetaTextures, goScene, sfx } from "../ui/metaUi.ts";
 import { COLORS, MenuNav, PixelButton, pixelText } from "../ui/widgets.ts";
 import { TAGLINE, logoScale } from "./PreloadScene.ts";
 import { transitionTo } from "./TransitionScene.ts";
@@ -147,21 +153,41 @@ export class TitleScene extends Phaser.Scene {
 
     const rowY = startY + gap + 6 * u;
     const off = (smallW / 2 + 2) * u;
-    const bank = new PixelButton(this, L.w / 2 - off, rowY, "GENE BANK", () => undefined, {
-      width: smallW,
-      locked: true,
-      tag: "SOON",
-    });
-    const strains = new PixelButton(this, L.w / 2 + off, rowY, "STRAINS", () => undefined, {
-      width: smallW,
-      locked: true,
-      tag: "SOON",
-    });
-    const codex = new PixelButton(this, L.w / 2 - off, rowY + gap, "CODEX", () => undefined, {
-      width: smallW,
-      locked: true,
-      tag: "SOON",
-    });
+    const meta = services.save.data.meta;
+    const affordable = affordableGenes(meta);
+    const newStrain = meta.strains.some(
+      (id) => id !== "classic" && !meta.seenUnlocks.includes(`strain:${id}`),
+    );
+    const newMutation = FEATS.some(
+      (f) => meta.feats.includes(f.id) && !meta.seenUnlocks.includes(`mut:${f.unlocks}`),
+    );
+    const bank = new PixelButton(
+      this,
+      L.w / 2 - off,
+      rowY,
+      "GENE BANK",
+      () => this.go("GeneBank"),
+      { width: smallW, tag: affordable > 0 ? `${affordable} READY` : undefined },
+    );
+    const strains = new PixelButton(
+      this,
+      L.w / 2 + off,
+      rowY,
+      "STRAINS",
+      () => this.go("Strains"),
+      { width: smallW, tag: newStrain ? "NEW" : undefined },
+    );
+    const codex = new PixelButton(
+      this,
+      L.w / 2 - off,
+      rowY + gap,
+      "CODEX",
+      () => this.go("Codex"),
+      {
+        width: smallW,
+        tag: newMutation ? "NEW" : undefined,
+      },
+    );
     const settings = new PixelButton(
       this,
       L.w / 2 + off,
@@ -171,6 +197,39 @@ export class TitleScene extends Phaser.Scene {
       { width: smallW },
     );
     items.push(bank, strains, codex, settings);
+    const strain = strainById(meta.strain);
+    const loadY = rowY + gap * 2;
+    const strainBtn = new PixelButton(
+      this,
+      L.w / 2 - off,
+      loadY,
+      strain.name.toUpperCase(),
+      () => this.go("Strains"),
+      { width: smallW, color: strain.colors[1] ?? COLORS.pink, tag: "STRAIN" },
+    );
+    const resLocked = meta.resistanceMax <= 0;
+    const resBtn: PixelButton = new PixelButton(
+      this,
+      L.w / 2 + off,
+      loadY,
+      resLocked ? "RESISTANCE" : `RESISTANCE ${meta.resistance}`,
+      () => this.cycleResistance(resBtn),
+      {
+        width: smallW,
+        locked: resLocked,
+        tag: resLocked ? "WIN A RUN" : `MAX ${meta.resistanceMax}`,
+        color: meta.resistance > 0 ? 0xff_a0_88 : undefined,
+      },
+    );
+    items.push(strainBtn, resBtn);
+    this.resInfo = pixelText(this, L.w / 2, loadY + 13 * u, "", {
+      size: 1,
+      outline: true,
+      color: 0xff_a0_88,
+      maxWidth: Math.min(L.w * 0.9, 300 * u),
+      align: 1,
+    });
+    this.updateResInfo();
     for (const [i, b] of items.entries()) {
       const y = b.y;
       b.setAlpha(0);
@@ -194,13 +253,79 @@ export class TitleScene extends Phaser.Scene {
     const s = services.save.data.stats;
     const foot =
       s.runs > 0
-        ? `BEST ${s.bestScore.toLocaleString("en-US")}   RUNS ${s.runs}   DEVOURED ${s.bossesDevoured}`
+        ? `BEST ${s.bestScore.toLocaleString("en-US")}   RUNS ${s.runs}   WINS ${s.wins}`
         : "A VIRUS IN A PETRI DISH";
+    this.buildDna();
     pixelText(this, L.w / 2, L.h - safe.bottom - 10 * u, foot, {
       size: 1,
       outline: true,
       color: COLORS.dim,
     });
+  }
+
+  private resInfo: Phaser.GameObjects.BitmapText | null = null;
+
+  private buildDna(): void {
+    ensureMetaTextures(this);
+    const L = services.layout;
+    const u = L.ui;
+    const meta = services.save.data.meta;
+    const result = run.result;
+    const earned = result && result.ending === "quit" ? result.dna.total : 0;
+    const counter = new DnaCounter(
+      this,
+      L.w - L.safe.right - 8 * u,
+      L.safe.top + 12 * u,
+      meta.dna - earned,
+      1,
+    );
+    counter.root.setAlpha(0);
+    this.tweens.add({ targets: counter.root, alpha: 1, delay: 300, duration: 300 });
+    if (earned > 0) {
+      run.result = null;
+      this.time.delayedCall(700, () => {
+        const pop = pixelText(this, counter.root.x, counter.root.y + 12 * u, `+${earned} DNA`, {
+          bold: true,
+          outline: true,
+          color: COLORS.gold,
+          originX: 1,
+        });
+        this.tweens.add({ targets: pop, y: pop.y + 6 * u, alpha: 0, delay: 900, duration: 600 });
+        counter.set(meta.dna, 900, () =>
+          sfx("sfx.dna.tick", "sfx.mote", { volume: 0.3, rate: 1.5 }),
+        );
+        counter.pulse();
+      });
+    }
+  }
+
+  private updateResInfo(): void {
+    const meta = services.save.data.meta;
+    const mods = activeModifiers(meta.resistance);
+    this.resInfo?.setText(
+      mods.length > 0
+        ? `${mods.map((m) => m.modifier).join(", ")}. DNA x${(1 + 0.25 * meta.resistance).toFixed(2)}`
+        : "",
+    );
+  }
+
+  private cycleResistance(btn: PixelButton): void {
+    const meta = services.save.data.meta;
+    meta.resistance = meta.resistance >= meta.resistanceMax ? 0 : meta.resistance + 1;
+    services.save.save();
+    btn.label.setText(`RESISTANCE ${meta.resistance}`);
+    if (meta.resistance > 0) {
+      services.audio.play("sfx.enemy.alert", { volume: 0.5, rate: 0.8 + meta.resistance * 0.08 });
+    }
+    this.updateResInfo();
+  }
+
+  private go(key: string): void {
+    if (this.leaving) {
+      return;
+    }
+    this.leaving = true;
+    goScene(this, key);
   }
 
   private play(): void {

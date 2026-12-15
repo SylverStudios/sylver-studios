@@ -4,6 +4,8 @@ import { clamp } from "../../sim/math.ts";
 import { parseSeed, randomSeed } from "../../sim/rng.ts";
 import { botInput } from "../../sim/bot.ts";
 import { bossDef } from "../../sim/bosses.ts";
+import { describeUnlock } from "../meta.ts";
+import { mutationById } from "../../sim/mutations.ts";
 import { nextStage, stageIndexOf, syntheticCarry } from "../../sim/progression.ts";
 import type { RunCarry } from "../../sim/progression.ts";
 import { Sim } from "../../sim/sim.ts";
@@ -19,6 +21,7 @@ import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { PlayerRenderer } from "../render/player.ts";
 import { Particles, Rings } from "../fx/particles.ts";
 import { resetInput, run } from "../run.ts";
+import { currentRun, runColors, settleRun, startRun } from "../meta.ts";
 import { flashScale, haptic, services } from "../services.ts";
 import { hud } from "./hudBus.ts";
 import { transitionTo } from "./TransitionScene.ts";
@@ -29,7 +32,7 @@ export function activePlay(): PlayScene | null {
   return active;
 }
 
-const MAGENTA = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2a_d6];
+let MAGENTA: ReadonlyArray<number> = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2a_d6];
 
 export interface PlayData {
   carry?: RunCarry;
@@ -98,7 +101,10 @@ export class PlayScene extends Phaser.Scene {
     }
     const arriving = carry !== undefined;
     active = this;
-    this.sim = new Sim({ seed, stageId, carry });
+    const ctx = currentRun();
+    MAGENTA = runColors();
+    this.sim = new Sim({ seed, stageId, carry, mods: ctx.mods, blocked: ctx.blocked });
+    const granted = ctx.applyStart(this.sim);
     run.sim = this.sim;
     run.paused = false;
     run.frozen = true;
@@ -152,7 +158,7 @@ export class PlayScene extends Phaser.Scene {
       false,
     );
     this.creatures = new CreatureRenderer(this, this.worldLayer);
-    this.player = new PlayerRenderer(this, this.worldLayer);
+    this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
     this.rings = new Rings(this, this.worldLayer, 9000);
     this.telegraph = this.add.graphics().setDepth(900);
@@ -227,9 +233,12 @@ export class PlayScene extends Phaser.Scene {
       run.frozen = false;
       this.intro = false;
     });
-    if (!arriving) {
-      services.save.data.stats.runs++;
-      services.save.save();
+    if (granted.length > 0) {
+      this.time.delayedCall(2500 + cardDelay, () => {
+        const names = granted.map((id) => mutationById(id).name.toUpperCase()).join(" + ");
+        hud().callout(names, 0xff_d3_6b, 0.8);
+        services.audio.play("sfx.draft.pick.common", { volume: 0.7 });
+      });
     }
   }
 
@@ -348,9 +357,13 @@ export class PlayScene extends Phaser.Scene {
       i.lungeQueued = false;
       sim.setView(this.viewRect());
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge });
+      const tracker = run.ctx?.tracker;
+      tracker?.observe(sim);
       for (const e of sim.drainEvents()) {
+        tracker?.onEvent(e, sim);
         this.handle(e);
       }
+      this.checkUnlocks();
     }
     this.flipTicks = Math.max(0, this.flipTicks - dtReal * 12);
     this.updateOnboarding(dtReal);
@@ -1104,13 +1117,12 @@ export class PlayScene extends Phaser.Scene {
 
   onDraftPicked(id: string, evolution: boolean): void {
     if (evolution) {
-      if (id) {
-        this.sim.applyEvolution(id);
-      }
+      this.sim.applyEvolution(id);
       return;
     }
     if (id) {
       this.sim.applyMutation(id);
+      run.ctx?.tracker.onDraftPick();
     }
     this.sim.consumeLevel();
     run.hudVisible = true;
@@ -1346,35 +1358,63 @@ export class PlayScene extends Phaser.Scene {
     this.time.delayedCall(1900, () => this.finish("defeat"));
   }
 
-  private finish(outcome: "victory" | "defeat"): void {
-    run.outcome = outcome;
-    const save = services.save.data;
-    run.prevBest = save.stats.bestScore;
-    save.stats.bestScore = Math.max(save.stats.bestScore, Math.round(this.sim.score));
-    save.stats.totalEaten += this.sim.run.eaten;
-    save.stats.bestFrenzy = Math.max(save.stats.bestFrenzy, this.sim.run.maxFrenzy);
-    if (outcome === "defeat") {
-      save.stats.deaths++;
-    } else {
-      save.stats.bossesDevoured += this.sim.run.bossesDevoured;
+  private unlockQueue = 0;
+
+  private checkUnlocks(): void {
+    const ctx = run.ctx;
+    if (!ctx || ctx.settled) {
+      return;
+    }
+    const fresh = ctx.checkUnlocks(services.save.data);
+    if (fresh.length === 0) {
+      return;
     }
     services.save.save();
+    for (const u of fresh) {
+      const text = describeUnlock(u);
+      const delay = this.unlockQueue++ * 1400;
+      this.time.delayedCall(delay, () => {
+        this.unlockQueue = Math.max(0, this.unlockQueue - 1);
+        if (this.ended) {
+          return;
+        }
+        services.audio.play("sfx.unlock", { volume: 0.8 });
+        hud().callout(`${text.kind}: ${text.name.toUpperCase()}`, text.color, 0.7);
+      });
+    }
+  }
+
+  private finish(outcome: "victory" | "defeat"): void {
+    run.outcome = outcome;
+    run.prevBest = services.save.data.stats.bestScore;
+    settleRun(this.sim, outcome === "victory" ? "victory" : "death");
     this.scene.stop("Hud");
     this.scene.launch("Summary");
     this.scene.bringToTop("Summary");
   }
 
   quitToTitle(): void {
+    this.quitTo("Title");
+  }
+
+  quitTo(key: string): void {
+    if (run.ctx && !run.ctx.settled) {
+      settleRun(this.sim, "quit");
+    }
     transitionTo(this, () => {
       this.scene.stop("Hud");
       this.scene.stop("Pause");
       this.scene.stop("Draft");
       this.scene.stop("Summary");
-      this.scene.start("Title");
+      this.scene.start(key);
     });
   }
 
   restart(): void {
+    if (run.ctx && !run.ctx.settled) {
+      settleRun(this.sim, "quit");
+    }
+    startRun();
     transitionTo(this, () => {
       this.scene.stop("Hud");
       this.scene.stop("Pause");

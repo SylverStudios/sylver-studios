@@ -1274,7 +1274,9 @@ export class Sim {
   }
 
   applyEvolution(id: string): void {
-    this.applyMutation(id);
+    if (id) {
+      this.applyMutation(id);
+    }
     const p = this.player;
     p.capsid = Math.min(p.maxCapsid, p.capsid + 1);
     this.emit({ type: "heal", capsid: p.capsid });
