@@ -23,6 +23,12 @@ uniform float uGlow;
 uniform float uFlow;
 uniform vec4 uFlowBand;
 uniform vec3 uFlowMeander;
+uniform sampler2D uNextTile;
+uniform vec2 uNextTileSize;
+uniform vec3 uNextDeep;
+uniform vec3 uNextMid;
+uniform vec3 uNextCaustic;
+uniform float uNext;
 varying vec2 outTexCoord;
 
 float hash(vec2 p) {
@@ -133,6 +139,38 @@ void main() {
       col += uRim * hl * 0.08;
     }
   }
+  float short_ = min(uRes.x, uRes.y);
+  float s = short_ / 900.0;
+  vec2 ctr = uRes * 0.5 - uCam * uZoom;
+  float R = uDish * uZoom;
+  float ds = length(screen - ctr);
+  float far = smoothstep(0.55, 0.2, R / short_);
+  if (ds > R) {
+    if (uNext > 0.0) {
+      float cellPx = max(2.0, floor(3.0 * s));
+      vec2 g = floor((screen - ctr) / cellPx);
+      vec2 nuv = fract(g / uNextTileSize);
+      vec3 ntile = texture2D(uNextTile, (floor(nuv * uNextTileSize) + 0.5) / uNextTileSize).rgb;
+      float rr = length(screen - uRes * 0.5) / length(uRes * 0.5);
+      vec3 next = mix(uNextMid, uNextDeep, smoothstep(0.05, 0.9, rr)) * 0.55 + ntile * 0.62;
+      float nc = caustic(g * 2.0, uTime) + 0.6 * caustic(g * 1.26 + 91.0, uTime * 0.8);
+      next += uNextCaustic * floor(nc * 4.0) / 4.0 * 0.14;
+      next *= 1.0 - 0.5 * smoothstep(0.35, 1.15, rr);
+      col = mix(col, next, uNext);
+    }
+    float out2 = ds - R;
+    col += uRim * far * (0.42 * exp(-out2 / (R * 0.5 + 5.0 * s)) + 0.07 * exp(-out2 / (short_ * 0.3)));
+    col += uRim * uGlow * 0.12 * exp(-out2 / (R * 0.45 + 1.0));
+    vec2 q = screen + uCam * uZoom * 0.15 + vec2(uTime * 4.0, -uTime * 2.5) * s;
+    vec2 cell = floor(q / (70.0 * s));
+    vec2 c0 = (cell + 0.2 + vec2(hash(cell), hash(cell + 17.3)) * 0.6) * 70.0 * s;
+    float rad = (2.0 + hash(cell + 5.1) * 6.0) * s;
+    float md = length(q - c0);
+    float mote = (smoothstep(rad, rad * 0.3, md) * 0.6 + smoothstep(rad * 0.6, rad, md) * smoothstep(rad * 1.15, rad, md) * 0.5) * step(0.5, hash(cell + 9.7));
+    col += mix(uCaustic, uRim, hash(cell + 2.2)) * mote * far * (0.1 + 0.16 * hash(cell + 3.3));
+  }
+  float ring = smoothstep(1.6 * s + 0.5, 0.0, abs(ds - R)) * far;
+  col = mix(col, uRim, ring * 0.85);
   float cr = crackLines(px, uCrackOrigin, uCrack);
   col = mix(col, vec3(1.0, 0.92, 1.0), cr * 0.85);
   gl_FragColor = vec4(col, 1.0);
@@ -152,6 +190,7 @@ export interface BackgroundState {
   crackY: number;
   glow: number;
   flow: number;
+  next: number;
 }
 
 export class DishBackground {
@@ -165,16 +204,19 @@ export class DishBackground {
     crackY: 0,
     glow: 0,
     flow: 0,
+    next: 0,
   };
   private readonly stage: StageDef;
   private readonly scene: Phaser.Scene;
 
-  constructor(scene: Phaser.Scene, stage: StageDef) {
+  constructor(scene: Phaser.Scene, stage: StageDef, next: StageDef = stage) {
     this.scene = scene;
     this.stage = stage;
     const tile = services.art.get(stage.bgBaseKey);
+    const nextTile = services.art.get(next.bgBaseKey);
     const { w, h } = services.layout;
     const p = stage.palette;
+    const n = next.palette;
     this.shader = scene.add.shader(
       {
         name: "DishBackground",
@@ -185,6 +227,10 @@ export class DishBackground {
           uMid: rgb(p.bgMid),
           uRim: rgb(p.rim),
           uCaustic: rgb(p.caustic),
+          uNextTile: 1,
+          uNextDeep: rgb(n.bgDeep),
+          uNextMid: rgb(n.bgMid),
+          uNextCaustic: rgb(n.caustic),
         },
         setupUniforms: (setUniform: (name: string, value: number | Array<number>) => void) => {
           const s = this.state;
@@ -199,6 +245,8 @@ export class DishBackground {
           setUniform("uCrackOrigin", [s.crackX, s.crackY]);
           setUniform("uGlow", s.glow);
           setUniform("uFlow", s.flow);
+          setUniform("uNext", s.next);
+          setUniform("uNextTileSize", [nextTile.fw, nextTile.fh]);
           setUniform("uFlowBand", [
             CURRENT.bandCenter,
             CURRENT.bandHalfWidth,
@@ -212,7 +260,7 @@ export class DishBackground {
       0,
       w,
       h,
-      [tile.tex],
+      [tile.tex, nextTile.tex],
     );
     this.shader.setOrigin(0, 0);
     this.shader.setDepth(-1000);

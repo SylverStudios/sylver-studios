@@ -170,7 +170,7 @@ export class PlayScene extends Phaser.Scene {
     this.worldCam.ignore([this.bgLayer, this.overlayLayer]);
     this.overlayCam.ignore([this.bgLayer, this.worldLayer]);
 
-    this.bg = new DishBackground(this, this.sim.stage);
+    this.bg = new DishBackground(this, this.sim.stage, nextStage(this.sim.stage.id));
     this.bgLayer.add(this.bg.shader);
     const pk = this.sim.stage.bgParticulateKey;
     this.specks = new ParallaxSpecks(
@@ -311,9 +311,7 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: cam, overrideBlend: 0, duration: 1900, ease: "Cubic.InOut" });
     run.letterbox = 1;
     this.tweens.add({ targets: run, letterbox: 0, delay: 700, duration: 600, ease: "Cubic.In" });
-    this.flashRect.setTint(0xff_ff_ff);
-    this.flash.v = 1;
-    this.tweens.add({ targets: this.flash, v: 0, duration: 1100, ease: "Quad.Out" });
+    this.flashScreen(0.3, this.sim.stage.palette.accent);
     this.player.visible = false;
     this.time.delayedCall(950, () => {
       const p = this.sim.player;
@@ -975,6 +973,9 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "threatDebut": {
+        if (this.outbreak) {
+          break;
+        }
         const c = this.sim.creatureById(e.id);
         const name = speciesById(e.species)?.name ?? e.species;
         hud().threatCallout(name.toUpperCase());
@@ -1336,7 +1337,7 @@ export class PlayScene extends Phaser.Scene {
     hud().prompt("", 0);
     run.outcome = "victory";
     this.slowmo.v = 0.12;
-    this.flashScreen(0.95, 0xff_ff_ff);
+    this.flashScreen(0.6, 0xff_7a_e8);
     this.camDir.addTrauma(1);
     this.hitStop(120);
     services.audio.music("", 0.4);
@@ -1397,10 +1398,16 @@ export class PlayScene extends Phaser.Scene {
     this.time.delayedCall(hold + 2500, () => {
       const short = Math.min(services.layout.w, services.layout.h);
       this.camDir.overrideZoom = short / (arena * 2 * 30);
-      this.tweens.add({ targets: this.bg.state, glow: 1, duration: 2000 });
+      this.tweens.add({
+        targets: this.bg.state,
+        glow: 1,
+        next: 1,
+        duration: 2000,
+        ease: "Sine.InOut",
+      });
     });
     this.time.delayedCall(hold + 4700, () => {
-      this.flashScreen(0.8, 0xff_ff_ff);
+      this.flashScreen(0.35, 0xff_9e_f2);
       services.audio.play("sfx.eat.big", { rate: 1.6 });
       this.particles.burst(0, 0, 40, MAGENTA, arena * 2, arena * 0.08, 1.2);
       this.player.visible = false;
@@ -1480,12 +1487,12 @@ export class PlayScene extends Phaser.Scene {
     const carry = this.sim.carryOut();
     hud().clearCallouts();
     services.audio.play("sfx.outbreak", { volume: 0.55, rate: 1.25 });
-    this.flashRect.setTint(0xff_ff_ff);
+    this.flashRect.setTint(nextStage(this.sim.stage.id)?.palette.accent ?? 0xff_9e_f2);
     this.tweens.killTweensOf(this.flash);
     this.tweens.add({
       targets: this.flash,
-      v: 1,
-      duration: 450,
+      v: 0.3,
+      duration: 260,
       ease: "Quad.In",
       onComplete: () => {
         this.scene.stop("Hud");
