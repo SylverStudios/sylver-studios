@@ -61,4 +61,11 @@ export type SimEvent =
   | { type: "bossEdible"; id: number; edible: boolean }
   | { type: "bossDevour"; id: number; x: number; y: number; r: number }
   | { type: "regenTick" }
+  | { type: "enemyWindup"; id: number; x: number; y: number; kind: "lunge" | "charge" }
+  | { type: "enemyLunge"; id: number; x: number; y: number }
+  | { type: "antibodyFire"; id: number; x: number; y: number; count: number; boss: boolean }
+  | { type: "bossEngulf"; id: number; preyId: number; x: number; y: number }
+  | { type: "bossOverextend"; id: number; x: number; y: number; exposed: number }
+  | { type: "bossRetract"; id: number }
+  | { type: "bossEnrage"; id: number; x: number; y: number }
   | { type: "cloneEat"; x: number; y: number };
