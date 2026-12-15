@@ -204,7 +204,7 @@ describe("cause of death", () => {
     big.stun = 999;
     const events = stepN(sim, 2);
     const death = events.find((e) => e.type === "death");
-    expect(death).toMatchObject({ killer: "amoeba" });
+    expect(death).toMatchObject({ killer: "amoeba", killerId: big.id });
     for (const e of events) {
       ctx.tracker.onEvent(e, sim);
     }
@@ -213,14 +213,15 @@ describe("cause of death", () => {
     expect(causeOfDeath(result.cause)).toBe("An Amoeba absorbed you.");
   });
 
-  it("names arc sources passed through hurtPlayer", () => {
+  it("names arc hits that have no creature source", () => {
     const sim = quietSim();
     sim.player.capsid = 1;
-    expect(sim.hurtPlayer(sim.player.x + 5, sim.player.y, "arc:warden")).toBe(true);
+    expect(sim.hurtPlayer(sim.player.x + 5, sim.player.y)).toBe(true);
     const death = sim.drainEvents().find((e) => e.type === "death");
-    expect(death).toMatchObject({ killer: "arc:warden" });
-    expect(causeOfDeath("arc:warden")).toBe("The Warden's arc burned through you.");
+    expect(death).toMatchObject({ killer: "arc", killerId: 0 });
+    expect(causeOfDeath("arc")).toBe("A neural arc burned through you.");
     expect(causeOfDeath("")).toBe("Something bigger found you.");
+    expect(causeOfDeath("warden")).toBe("The Warden absorbed you.");
   });
 });
 

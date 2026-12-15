@@ -107,13 +107,10 @@ function named(name: string): string {
 }
 
 export function causeOfDeath(killer: string): string {
-  const arc = killer === "arc" || killer.startsWith("arc:");
-  const def = speciesById(arc ? killer.slice(4) : killer);
-  if (arc) {
-    return def
-      ? `${named(def.name)}'s arc burned through you.`
-      : "A neural arc burned through you.";
+  if (killer === "arc") {
+    return "A neural arc burned through you.";
   }
+  const def = speciesById(killer);
   if (!def) {
     return "Something bigger found you.";
   }

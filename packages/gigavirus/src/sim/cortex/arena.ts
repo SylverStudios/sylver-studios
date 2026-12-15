@@ -172,11 +172,7 @@ export class CortexArena implements StageTwist {
       },
       creatureById: (id) => this.requireHost().creatureById(id),
       arcImmune,
-      hurtPlayer: (x, y, arc) => {
-        const host = this.requireHost();
-        const by = host.creatureById(arc.owner) ?? host.creatureById(arc.aId);
-        return host.hurtPlayer(x, y, by ? `arc:${by.species.id}` : "arc");
-      },
+      hurtPlayer: (x, y) => this.requireHost().hurtPlayer(x, y),
       onCreatureHit: (c, arc, x, y) => this.onCreatureHit(c, arc, x, y),
       onFireEnd: (arc) => this.onFireEnd(arc),
     };

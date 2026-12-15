@@ -1016,7 +1016,7 @@ export class Sim {
     this.hit(c, nx, ny);
   }
 
-  hurtPlayer(fromX: number, fromY: number, source = ""): boolean {
+  hurtPlayer(fromX: number, fromY: number, source = "arc"): boolean {
     const p = this.player;
     const active = this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
     if (!p.alive || !active || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
@@ -1104,7 +1104,13 @@ export class Sim {
         p.alive = false;
         p.capsid = 0;
         this.phase = "dead";
-        this.emit({ type: "death", x: p.x, y: p.y, killer: c ? c.species.id : source });
+        this.emit({
+          type: "death",
+          x: p.x,
+          y: p.y,
+          killer: c ? c.species.id : source,
+          killerId: c ? c.id : 0,
+        });
       }
     }
   }
@@ -2260,7 +2266,7 @@ export class Sim {
       topSpeed: this.topSpeed(),
       creatureById: (id) => this.byId.get(id),
       shrinkCreature: (c, frac, source) => this.shrinkCreature(c, frac, source),
-      hurtPlayer: (x, y, source) => this.hurtPlayer(x, y, source),
+      hurtPlayer: (x, y) => this.hurtPlayer(x, y),
       mods: this.mods,
     };
   }
