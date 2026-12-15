@@ -32,6 +32,26 @@ interface Mark {
   age: number;
 }
 
+interface CalloutReq {
+  text: string;
+  color: number;
+  scale: number;
+}
+
+interface CalloutSlot {
+  text: Phaser.GameObjects.BitmapText;
+  shownAt: number;
+  exitAt: number;
+  exit: Phaser.Tweens.Tween;
+}
+
+const CALLOUT_MIN_HOLD = 600;
+const CALLOUT_URGENT_HOLD = 250;
+
+function calloutFamily(text: string): string {
+  return text.replaceAll(/[0-9]+/g, "#");
+}
+
 export class HudScene extends Phaser.Scene implements HudApi {
   private g!: Phaser.GameObjects.Graphics;
   private pips: Array<Phaser.GameObjects.Image> = [];
@@ -57,6 +77,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private lungeSide: "left" | "right" = "right";
   private callouts: Array<Phaser.GameObjects.BitmapText> = [];
   private threatCard: Array<Phaser.GameObjects.BitmapText> = [];
+  private calloutSlot: CalloutSlot | null = null;
+  private calloutQueue: Array<CalloutReq> = [];
 
   constructor() {
     super("Hud");
@@ -70,6 +92,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.pips = [];
     this.callouts = [];
     this.threatCard = [];
+    this.calloutSlot = null;
+    this.calloutQueue = [];
     this.pops = [];
     this.freePops = [];
     this.marks = [];
@@ -163,7 +187,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.levelText.setOrigin(0, 1);
     } else {
       this.multText.setOrigin(1, 0);
-      this.multText.setPosition(L.w - safe.right - pad - 22 * u, safe.top + pad + 20 * u);
+      this.multText.setPosition(L.w - safe.right - pad - 22 * u, safe.top + pad + 22 * u);
       this.levelText.setOrigin(1, 0.5);
     }
     this.promptText.setPosition(L.w / 2, Math.round(L.h * (L.portrait ? 0.7 : 0.74)));
@@ -206,6 +230,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.scoreText.setVisible(visible);
     this.multText.setVisible(visible);
     this.pauseBtn.setVisible(visible);
+    const promptOn = this.threatCard.length === 0;
+    this.promptText.setVisible(promptOn);
+    this.promptPlate.setVisible(promptOn);
     this.shownScore += (sim.score - this.shownScore) * Math.min(1, dt * 10);
     if (Math.abs(sim.score - this.shownScore) < 1) {
       this.shownScore = sim.score;
@@ -583,39 +610,97 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   callout(text: string, color: number, scale: number): void {
+    const family = calloutFamily(text);
+    this.calloutQueue = this.calloutQueue.filter((c) => calloutFamily(c.text) !== family);
+    const req = { text, color, scale };
+    const urgent = scale >= 1.2;
+    if (urgent) {
+      this.calloutQueue.unshift(req);
+    } else {
+      this.calloutQueue.push(req);
+    }
+    if (this.calloutQueue.length > 2) {
+      this.calloutQueue.length = 2;
+    }
+    const slot = this.calloutSlot;
+    if (!slot) {
+      this.showNextCallout();
+      return;
+    }
+    const now = this.time.now;
+    const exitAt = Math.max(now, slot.shownAt + (urgent ? CALLOUT_URGENT_HOLD : CALLOUT_MIN_HOLD));
+    if (now >= slot.exitAt || exitAt >= slot.exitAt) {
+      return;
+    }
+    slot.exit.remove();
+    slot.exitAt = exitAt;
+    slot.exit = this.calloutExit(slot.text, exitAt - now, 200);
+  }
+
+  private showNextCallout(): void {
+    const req = this.calloutQueue.shift();
+    if (!req) {
+      return;
+    }
     const L = services.layout;
-    const u = L.ui;
-    const size = scale >= 1.2 ? 3 : 2;
-    const t = pixelText(this, L.w / 2, L.h * 0.3, text, {
-      size,
+    const t = pixelText(this, L.w / 2, L.h * 0.3, req.text, {
+      size: req.scale >= 1.2 ? 3 : 2,
       bold: true,
       outline: true,
-      color,
+      color: req.color,
       fit: titleRoom(),
     });
     this.callouts.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
+      if (this.calloutSlot?.text === t) {
+        this.calloutSlot = null;
+      }
     });
     const target = t.scaleX;
     t.setScale(target * 1.8);
     t.setAlpha(0);
     this.tweens.add({ targets: t, scale: target, alpha: 1, duration: 220, ease: "Back.Out" });
-    this.tweens.add({
+    const now = this.time.now;
+    const hold = this.calloutQueue.length > 0 ? CALLOUT_MIN_HOLD : 900 * req.scale;
+    this.calloutSlot = {
+      text: t,
+      shownAt: now,
+      exitAt: now + hold,
+      exit: this.calloutExit(t, hold, 380),
+    };
+  }
+
+  private calloutExit(
+    t: Phaser.GameObjects.BitmapText,
+    delay: number,
+    duration: number,
+  ): Phaser.Tweens.Tween {
+    return this.tweens.add({
       targets: t,
-      y: t.y - 10 * u,
+      y: t.y - 10 * services.layout.ui,
       alpha: 0,
-      delay: 900 * scale,
-      duration: 380,
+      delay,
+      duration,
       ease: "Quad.In",
-      onComplete: () => t.destroy(),
+      onComplete: () => {
+        t.destroy();
+        this.showNextCallout();
+      },
     });
+  }
+
+  private toastY(): number {
+    const L = services.layout;
+    const u = L.ui;
+    const y = L.h - L.safe.bottom - (L.touch && L.portrait ? 100 : 24) * u;
+    return run.letterbox > 0 ? Math.min(y, Math.round(L.h * 0.89) - 19 * u) : y;
   }
 
   unlockToast(kind: string, name: string, color: number, icon: string): void {
     const L = services.layout;
     const u = L.ui;
-    const y = L.h - L.safe.bottom - (L.touch && L.portrait ? 100 : 24) * u;
+    const y = this.toastY();
     const head = pixelText(this, 0, -5 * u, kind, { bold: true, outline: true, color });
     const label = pixelText(this, 0, 5 * u, name, { bold: true, outline: true });
     const art = icon ? services.art.get(icon) : null;
@@ -650,7 +735,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.tweens.killTweensOf(o);
       o.destroy();
     }
-    const y = L.h * 0.78;
+    const y = Math.min(L.h * 0.78, this.toastY() - 38 * u);
     const label = pixelText(this, L.w / 2, y - 10 * u, "NEW THREAT", {
       size: 1,
       bold: true,
@@ -790,6 +875,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   clearCallouts(): void {
+    this.calloutQueue = [];
+    this.calloutSlot = null;
     for (const t of this.callouts) {
       this.tweens.killTweensOf(t);
       this.tweens.add({ targets: t, alpha: 0, duration: 120, onComplete: () => t.destroy() });

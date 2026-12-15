@@ -57,5 +57,14 @@ export function registerFilters(
   if (!nodes.hasNode("GigaChromatic")) {
     nodes.addNodeConstructor("GigaChromatic", ChromaticNode);
   }
+  keepAlphaOnAdd(renderer);
   return true;
+}
+
+function keepAlphaOnAdd(renderer: Phaser.Renderer.WebGL.WebGLRenderer): void {
+  const gl = renderer.gl;
+  const add = renderer.blendModes[Phaser.BlendModes.ADD];
+  if (add) {
+    add.func = [gl.ONE, gl.ONE, gl.ZERO, gl.ONE];
+  }
 }
