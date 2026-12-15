@@ -4,7 +4,8 @@ import type { Arc } from "../../sim/arcs.ts";
 import { bossDef } from "../../sim/bosses.ts";
 import { cortexArenaOf } from "../../sim/cortex/arena.ts";
 import type { CortexArena } from "../../sim/cortex/arena.ts";
-import { WARDEN, WARDEN_TELEGRAPH } from "../../sim/cortex/warden.ts";
+import { laneClearance } from "../../sim/cortex/ringLane.ts";
+import { WARDEN, WARDEN_TELEGRAPH, wardenOf } from "../../sim/cortex/warden.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { anchorFieldDepth, anchorFieldRadius } from "../../sim/fields.ts";
 import { clamp, len, TAU } from "../../sim/math.ts";
@@ -21,6 +22,9 @@ const HAZARD = 0xf5_e6_63;
 const VIOLET = 0xb9_a8_ff;
 const PINK = 0xff_5f_b8;
 const DANGER = 0xff_4b_2b;
+const HOT = 0xff_f4_c8;
+const SEP = 0x14_0c_2a;
+const SAFE = 0x3d_f5_c8;
 const WARDEN_COLORS = [0x8f_7f_e8, 0x5c_e6_ff, 0xc8_fa_ff, 0xff_6f_c0, 0xff_ff_ff];
 
 interface Bolt {
@@ -84,6 +88,7 @@ export class CortexFx implements StageFx {
       this.drawWebs(view);
       this.drawSomas(view);
       this.drawArcs(view);
+      this.drawLane();
       this.drawWarden();
     }
     this.drawBolts(dtReal);
@@ -305,7 +310,7 @@ export class CortexFx implements StageFx {
       const s0 = Math.max(0, s);
       const s1 = Math.min(L, s + dash);
       if (s1 > s0) {
-        g.lineStyle(width, k % 2 === 0 ? HAZARD : ICE, alpha);
+        g.lineStyle(width, k % 2 === 0 ? HAZARD : SEP, k % 2 === 0 ? alpha : alpha * 0.8);
         g.lineBetween(ax + ux * s0, ay + uy * s0, ax + ux * s1, ay + uy * s1);
       }
       s += period;
@@ -333,22 +338,12 @@ export class CortexFx implements StageFx {
         (0.45 + 0.55 * k) * flick * f,
         crawl,
       );
-      if (k > 0.5) {
-        this.jagged(
-          arc.ax,
-          arc.ay,
-          arc.bx,
-          arc.by,
-          arc.seed + 3,
-          arc.width * 1.2,
-          this.px(1),
-          ICE,
-          0.35 * ((k - 0.5) / 0.5) * flick * f,
-        );
-      }
       if (arc.shape === ArcShape.Line) {
-        g.fillStyle(CYAN, (0.1 + 0.35 * k) * flick * f);
-        const gr = this.px(3) + arc.width * (0.6 + 1.6 * k);
+        g.fillStyle(SEP, 0.7 * f);
+        const gr = this.px(3) + arc.width * (0.6 + 1.2 * k);
+        g.fillCircle(arc.ax, arc.ay, gr + this.px(1.5));
+        g.fillCircle(arc.bx, arc.by, gr + this.px(1.5));
+        g.fillStyle(HAZARD, (0.35 + 0.5 * k) * flick * f);
         g.fillCircle(arc.ax, arc.ay, gr);
         g.fillCircle(arc.bx, arc.by, gr);
       }
@@ -357,7 +352,12 @@ export class CortexFx implements StageFx {
     const fadeK = arc.phase === ArcPhase.Fade ? 1 - clamp(arc.t / arc.fade, 0, 1) : 1;
     const amp = Math.max(arc.width * 1.5, this.px(5));
     const alpha = fadeK * f;
-    this.jagged(arc.ax, arc.ay, arc.bx, arc.by, arc.seed, amp, arc.width * 2.6, CYAN, 0.2 * alpha);
+    const rail = Math.max(arc.width * 0.8, this.px(2.4));
+    g.lineStyle(rail + this.px(2), SEP, 0.75 * alpha);
+    g.lineBetween(arc.ax, arc.ay, arc.bx, arc.by);
+    g.lineStyle(rail, HAZARD, 0.95 * alpha);
+    g.lineBetween(arc.ax, arc.ay, arc.bx, arc.by);
+    this.jagged(arc.ax, arc.ay, arc.bx, arc.by, arc.seed, amp, arc.width * 2.6, HOT, 0.22 * alpha);
     this.jagged(
       arc.ax,
       arc.ay,
@@ -365,18 +365,7 @@ export class CortexFx implements StageFx {
       arc.by,
       arc.seed,
       amp,
-      Math.max(arc.width * 0.9, this.px(2.4)),
-      CYAN,
-      0.85 * alpha,
-    );
-    this.jagged(
-      arc.ax,
-      arc.ay,
-      arc.bx,
-      arc.by,
-      arc.seed,
-      amp,
-      Math.max(arc.width * 0.38, this.px(1.4)),
+      Math.max(arc.width * 0.7, this.px(2.2)),
       WHITE,
       alpha,
     );
@@ -389,8 +378,8 @@ export class CortexFx implements StageFx {
         arc.seed + 11,
         amp * 1.6,
         this.px(1.1),
-        ICE,
-        0.55 * alpha,
+        HOT,
+        0.7 * alpha,
       );
     }
   }
@@ -422,20 +411,105 @@ export class CortexFx implements StageFx {
     g.strokePath();
   }
 
+  private drawPosts(arc: Arc): void {
+    const g = this.over;
+    const f = this.fade * (arc.phase === ArcPhase.Fade ? 1 - clamp(arc.t / arc.fade, 0, 1) : 1);
+    const p = this.api.sim.player;
+    const clear = laneClearance(p.r, arc.width);
+    const channel = arc.gapHalf - Math.asin(clamp(clear / Math.max(arc.radius, 1), 0, 1));
+    const open = channel > 0.01;
+    const half = open ? channel : 0;
+    const post = this.px(16) + arc.width;
+    for (const side of [-1, 1]) {
+      const ang = arc.gapAngle + side * half;
+      const [ix, iy] = this.ringPoint(arc, ang, -post);
+      const [ox, oy] = this.ringPoint(arc, ang, post);
+      g.lineStyle(this.px(5.5), SEP, 0.85 * f);
+      g.lineBetween(ix, iy, ox, oy);
+      g.lineStyle(this.px(2.6), SAFE, (open ? 0.95 : 0.35) * f);
+      g.lineBetween(ix, iy, ox, oy);
+      const [ex, ey] = this.ringPoint(arc, arc.gapAngle + side * arc.gapHalf, 0);
+      g.fillStyle(SEP, 0.8 * f);
+      g.fillCircle(ex, ey, arc.width * 0.9 + this.px(3));
+      g.fillStyle(HAZARD, 0.95 * f);
+      g.fillCircle(ex, ey, arc.width * 0.9 + this.px(1.5));
+    }
+    if (!open) {
+      return;
+    }
+    const c = Math.cos(arc.gapAngle);
+    const s = Math.sin(arc.gapAngle);
+    const size = this.px(9);
+    const beat = (this.time * 1.6) % 1;
+    for (let i = 0; i < 2; i++) {
+      const off = (i - 0.5) * size * 1.4 + beat * size * 0.6;
+      const [tx, ty] = this.ringPoint(arc, arc.gapAngle, off + size * 0.5);
+      const bx = tx - c * size;
+      const by = ty - s * size;
+      const a = (0.85 - 0.35 * i) * f;
+      g.lineStyle(this.px(2.4), SAFE, a);
+      g.lineBetween(bx - s * size * 0.8, by + c * size * 0.8, tx, ty);
+      g.lineBetween(bx + s * size * 0.8, by - c * size * 0.8, tx, ty);
+    }
+  }
+
+  private drawLane(): void {
+    const sim = this.api.sim;
+    const w = wardenOf(sim.boss);
+    const arena = this.arena;
+    if (!w || !w.lane || !arena) {
+      return;
+    }
+    let charging = 0;
+    let fired = Number.POSITIVE_INFINITY;
+    for (const id of w.laneArcs) {
+      const arc = arena.arcs.get(id);
+      if (!arc) {
+        continue;
+      }
+      if (arc.phase === ArcPhase.Charge) {
+        charging++;
+      } else if (arc.phase === ArcPhase.Fire) {
+        fired = Math.min(fired, arc.t);
+      }
+    }
+    const k = charging > 0 && fired === Number.POSITIVE_INFINITY ? 1 : clamp(1 - fired / 0.5, 0, 1);
+    if (k <= 0) {
+      return;
+    }
+    const g = this.over;
+    const path = w.lane.path;
+    const gap = this.px(12);
+    const crawl = (this.time * this.px(40)) % gap;
+    let carry = gap - crawl;
+    const a = 0.75 * k * this.fade;
+    for (let i = 1; i < path.length; i++) {
+      const p0 = path[i - 1];
+      const p1 = path[i];
+      const L = len(p1.x - p0.x, p1.y - p0.y);
+      let s = carry;
+      while (s < L) {
+        const t = s / L;
+        const x = p0.x + (p1.x - p0.x) * t;
+        const y = p0.y + (p1.y - p0.y) * t;
+        g.fillStyle(SEP, a * 0.8);
+        g.fillCircle(x, y, this.px(3.2));
+        g.fillStyle(SAFE, a);
+        g.fillCircle(x, y, this.px(2));
+        s += gap;
+      }
+      carry = s - L;
+    }
+    for (const stop of w.lane.stops) {
+      g.lineStyle(this.px(2), SAFE, a);
+      g.strokeCircle(stop.x, stop.y, this.px(7));
+    }
+  }
+
   private drawRing(arc: Arc): void {
     const g = this.over;
     const f = this.fade;
-    for (const side of [-1, 1]) {
-      const ang = arc.gapAngle + side * arc.gapHalf;
-      const pulse = 0.7 + 0.3 * Math.sin(this.time * 14);
-      const [ix, iy] = this.ringPoint(arc, ang, -this.px(18) - arc.width);
-      const [ox, oy] = this.ringPoint(arc, ang, this.px(18) + arc.width);
-      g.lineStyle(this.px(3.4), WHITE, 0.95 * pulse * f);
-      g.lineBetween(ix, iy, ox, oy);
-      const [gx, gy] = this.ringPoint(arc, ang, 0);
-      g.fillStyle(CYAN, 0.4 * pulse * f);
-      g.fillCircle(gx, gy, arc.width * 1.6 + this.px(5));
-    }
+    this.drawPosts(arc);
     if (arc.phase === ArcPhase.Charge) {
       const k = clamp(arc.t / arc.charge, 0, 1);
       const flick = 0.6 + 0.4 * hash(arc.seed, 0, this.frame);
@@ -454,7 +528,7 @@ export class CortexFx implements StageFx {
         }
         const [ax, ay] = this.ringPoint(arc, start + span * u0, 0);
         const [bx, by] = this.ringPoint(arc, start + span * u1, 0);
-        g.lineStyle(this.px(2.6), i % 2 === 0 ? HAZARD : ICE, (0.45 + 0.55 * k) * flick * f);
+        g.lineStyle(this.px(2.6), i % 2 === 0 ? HAZARD : SEP, (0.45 + 0.55 * k) * flick * f);
         g.lineBetween(ax, ay, bx, by);
       }
       return;
@@ -462,9 +536,11 @@ export class CortexFx implements StageFx {
     const fadeK = arc.phase === ArcPhase.Fade ? 1 - clamp(arc.t / arc.fade, 0, 1) : 1;
     const amp = Math.max(arc.width * 1.2, this.px(4));
     const a = fadeK * f;
-    this.ringPath(arc, arc.width * 2.6, CYAN, 0.2 * a, amp);
-    this.ringPath(arc, Math.max(arc.width * 0.9, this.px(2.4)), CYAN, 0.85 * a, amp);
-    this.ringPath(arc, Math.max(arc.width * 0.38, this.px(1.4)), WHITE, a, amp);
+    const rail = Math.max(arc.width * 0.8, this.px(2.4));
+    this.ringPath(arc, rail + this.px(2), SEP, 0.75 * a, 0);
+    this.ringPath(arc, rail, HAZARD, 0.95 * a, 0);
+    this.ringPath(arc, arc.width * 2.6, HOT, 0.22 * a, amp);
+    this.ringPath(arc, Math.max(arc.width * 0.7, this.px(2.2)), WHITE, a, amp);
   }
 
   private drawWarden(): void {
@@ -515,8 +591,18 @@ export class CortexFx implements StageFx {
       if (t >= 0) {
         const k = 1 - t / b.life;
         const amp = Math.max(b.width * 1.8, this.px(6));
-        this.jagged(b.ax, b.ay, b.bx, b.by, b.seed, amp, b.width * 2.8, CYAN, 0.25 * k);
-        this.jagged(b.ax, b.ay, b.bx, b.by, b.seed, amp, Math.max(b.width, this.px(2.4)), CYAN, k);
+        this.jagged(b.ax, b.ay, b.bx, b.by, b.seed, amp, b.width * 2.8, HOT, 0.25 * k);
+        this.jagged(
+          b.ax,
+          b.ay,
+          b.bx,
+          b.by,
+          b.seed,
+          amp,
+          Math.max(b.width, this.px(2.4)),
+          HAZARD,
+          k,
+        );
         this.jagged(
           b.ax,
           b.ay,
@@ -592,7 +678,7 @@ export class CortexFx implements StageFx {
         x,
         y,
         3,
-        [WHITE, CYAN, ICE],
+        [WHITE, HOT, HAZARD],
         120 + arc.width * 10,
         this.px(2),
         0.28,
@@ -794,7 +880,7 @@ export class CortexFx implements StageFx {
         width: 5,
       });
     }
-    hud().bossHurt();
+    hud().bossDrain(e.x, e.y, e.self ?? false);
     this.zapsShown++;
     if (this.zapsShown === 1) {
       hud().callout("LIGHTNING SHRINKS IT!", CYAN, 0.9);

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
-import { ArcField, ArcPhase, ArcShape, arcContact, arcTouches, inRingGap } from "../arcs.ts";
+import {
+  ARC_HITBOX,
+  ArcField,
+  ArcPhase,
+  ArcShape,
+  arcContact,
+  arcTouches,
+  inRingGap,
+} from "../arcs.ts";
 import type { Arc, ArcHost } from "../arcs.ts";
 import { bossDef } from "../bosses.ts";
 import type { SimEvent } from "../events.ts";
@@ -24,6 +32,7 @@ import {
   SYNAPSE,
 } from "./arena.ts";
 import type { AnchorBody } from "./arena.ts";
+import { planRingLane } from "./ringLane.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { WARDEN, wardenOf } from "./warden.ts";
 
@@ -111,6 +120,118 @@ function passageFaults(sim: Sim, fresh: ReadonlySet<number>): Array<string> {
     }
   }
   return faults;
+}
+
+function gapReachable(arc: Arc, pr: number, arenaR: number): boolean {
+  const clear = arc.width + pr * ARC_HITBOX.player;
+  const lim = arenaR - pr;
+  const lo = Math.max(arc.minRadius, arc.radius - arc.closeSpeed * arc.fire);
+  const probe: Arc = { ...arc };
+  for (let d = lo; d <= arc.radius; d += 4) {
+    for (let k = -8; k <= 8; k++) {
+      const th = arc.gapAngle + (k / 8) * arc.gapHalf;
+      const x = arc.cx + Math.cos(th) * d;
+      const y = arc.cy + Math.sin(th) * d;
+      if (len(x, y) > lim) {
+        continue;
+      }
+      let worst = Number.POSITIVE_INFINITY;
+      const hi = Math.min(arc.radius, d + 3 * clear);
+      for (let rho = Math.max(arc.minRadius, d - 3 * clear); rho <= hi; rho += 2) {
+        probe.radius = rho;
+        worst = Math.min(worst, arcContact(probe, x, y).d);
+      }
+      if (worst >= clear) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+interface RingCast {
+  sim: Sim;
+  rings: Array<Arc>;
+  fallbacks: number;
+}
+
+function holdForRings(seed: number, x: number, y: number, wardenScale = 1): RingCast {
+  const sim = new Sim({ seed, stageId: "cortex" });
+  sim.drainEvents();
+  sim.godMode = true;
+  let scaled = false;
+  for (let i = 0; i < 60 * 60; i++) {
+    sim.setPlayerRadius(TUNING.criticalRadius);
+    sim.player.x = x;
+    sim.player.y = y;
+    sim.player.vx = 0;
+    sim.player.vy = 0;
+    sim.setView(viewFor(sim));
+    sim.step(dt, idle);
+    sim.drainEvents();
+    const w = wardenOf(sim.boss);
+    const boss = sim.bossCreature();
+    if (!w || !boss) {
+      continue;
+    }
+    if (!scaled) {
+      boss.r *= wardenScale;
+      scaled = true;
+    }
+    const rings = cortexArenaOf(sim.twist)!.arcs.arcs.filter(
+      (a) => a.owner === w.id && a.shape === ArcShape.Ring,
+    );
+    if (rings.length > 0) {
+      return { sim, rings, fallbacks: w.ringFallbacks };
+    }
+  }
+  return { sim, rings: [], fallbacks: wardenOf(sim.boss)?.ringFallbacks ?? 0 };
+}
+
+function followLane(sim: Sim): number {
+  const w = wardenOf(sim.boss)!;
+  const lane = w.lane!;
+  const arena = cortexArenaOf(sim.twist)!;
+  const ids = new Set(w.laneArcs);
+  const t0 = sim.time - dt;
+  let next = 1;
+  let touched = 0;
+  for (let i = 0; i < 60 * 20; i++) {
+    const p = sim.player;
+    sim.setPlayerRadius(TUNING.criticalRadius);
+    sim.setView(viewFor(sim));
+    const target = lane.path[Math.min(next, lane.path.length - 1)];
+    const stop = lane.stops.find((s) => len(s.x - target.x, s.y - target.y) < 0.01);
+    const dx = target.x - p.x;
+    const dy = target.y - p.y;
+    const d = len(dx, dy);
+    const hold = (stop && sim.time - t0 < stop.pass) || next >= lane.path.length - 1;
+    if (!hold && d < 14) {
+      next++;
+    }
+    const m = hold ? Math.min(1, d / 40) : 1;
+    sim.step(dt, {
+      moveX: d > 0 ? (dx / d) * m : 0,
+      moveY: d > 0 ? (dy / d) * m : 0,
+      lunge: false,
+    });
+    sim.drainEvents();
+    let live = 0;
+    for (const a of arena.arcs.arcs) {
+      if (!ids.has(a.id) || a.phase === ArcPhase.Done) {
+        continue;
+      }
+      live++;
+      const r = sim.player.r * ARC_HITBOX.player;
+      if (a.phase === ArcPhase.Fire && arcTouches(a, sim.player.x, sim.player.y, r)) {
+        touched++;
+      }
+    }
+    if (live === 0) {
+      break;
+    }
+  }
+  return touched;
 }
 
 function wardenFight(seed: number, mods?: RunModifiers): Sim {
@@ -307,6 +428,70 @@ describe("the cortex arena", () => {
     expect(moved).toBeGreaterThan(0);
   });
 
+  it("teaches with one harmless on-screen link before any other link fires nearby", () => {
+    let taught = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const sim = cortexSim(seed);
+      const arena = cortexArenaOf(sim.twist)!;
+      let preview: Arc | null = null;
+      let after: Arc | null = null;
+      let hurt = false;
+      for (let i = 0; i < 60 * 90 && !after; i++) {
+        const p = sim.player;
+        const v = viewFor(sim);
+        sim.setView(v);
+        sim.godMode = !(
+          preview &&
+          preview.phase !== ArcPhase.Done &&
+          preview.t > preview.charge - 0.1
+        );
+        const near = (a: Arc): boolean => {
+          const c = arcContact(a, p.x, p.y);
+          return c.d < Math.max(v.w, v.h) * 0.5;
+        };
+        if (preview && preview.phase === ArcPhase.Charge && preview.t > preview.charge - 0.1) {
+          p.x = (preview.ax + preview.bx) / 2;
+          p.y = (preview.ay + preview.by) / 2;
+          p.vx = 0;
+          p.vy = 0;
+          p.invuln = 0;
+        }
+        const events = stepN(sim, 1, {
+          moveX: Math.cos(i / 140),
+          moveY: Math.sin(i / 110),
+          lunge: false,
+        });
+        hurt =
+          hurt ||
+          events.some((e) => e.type === "hit" && e.byId === 0 && preview?.phase === ArcPhase.Fire);
+        for (const a of arena.arcs.arcs) {
+          if (a.owner !== 0 || a.phase === ArcPhase.Done || !near(a)) {
+            continue;
+          }
+          if (!preview) {
+            preview = a;
+            const mx = (a.ax + a.bx) / 2;
+            const my = (a.ay + a.by) / 2;
+            expect(a.harmless).toBe(true);
+            expect(a.residue).toBe(0);
+            expect(mx > v.x && mx < v.x + v.w && my > v.y && my < v.y + v.h).toBe(true);
+          } else if (a !== preview && !arena.previewDone) {
+            expect(a.id).toBe(preview.id);
+          } else if (a !== preview && !after) {
+            after = a;
+          }
+        }
+      }
+      expect(preview).not.toBeNull();
+      expect(hurt).toBe(false);
+      if (after) {
+        expect(after.harmless).toBe(false);
+        taught++;
+      }
+    }
+    expect(taught).toBeGreaterThanOrEqual(6);
+  });
+
   it("is deterministic under the run seed", () => {
     expect(neurons(cortexSim(5))).toEqual(neurons(cortexSim(5)));
     expect(neurons(cortexSim(5))).not.toEqual(neurons(cortexSim(6)));
@@ -363,6 +548,77 @@ describe("The Warden", () => {
     }
     expect(rings).toBeGreaterThanOrEqual(WARDEN.ringCount[0]);
     expect(spokes).toBeGreaterThanOrEqual(WARDEN.spokeCount[0]);
+  });
+
+  it("only opens ring gaps the player can reach inside the glass, and can walk through", () => {
+    const cases: Array<[string, number, number, number, number]> = [
+      ["near rim", 910, 0, 120, 1],
+      ["mid-arena", 500, 0, 120, 1],
+      ["near rim, three rings", 910, 0, 30, 0.6],
+    ];
+    for (const [name, x, y, seeds, scale] of cases) {
+      let casts = 0;
+      let unreachable = 0;
+      let touched = 0;
+      let threeRing = 0;
+      for (let seed = 1; seed <= seeds; seed++) {
+        const cast = holdForRings(seed, x, y, scale);
+        if (cast.rings.length === 0) {
+          continue;
+        }
+        casts++;
+        threeRing += cast.rings.length === 3 ? 1 : 0;
+        unreachable += cast.rings.filter(
+          (a) => !gapReachable(a, TUNING.criticalRadius, 1000),
+        ).length;
+        touched += followLane(cast.sim) > 0 ? 1 : 0;
+      }
+      expect({ name, unreachable, touched }).toEqual({ name, unreachable: 0, touched: 0 });
+      expect(casts).toBeGreaterThanOrEqual(Math.floor(seeds * 0.95));
+      if (scale < 1) {
+        expect(threeRing).toBe(casts);
+      }
+    }
+  }, 60_000);
+
+  it("falls back to spokes when no ring lane can be walked", () => {
+    const blocked = planRingLane({
+      cx: 900,
+      cy: 0,
+      px: 900,
+      py: 0,
+      pr: 56,
+      speed: 300,
+      arenaR: 1000,
+      closeSpeed: 80,
+      minRadius: 24,
+      width: WARDEN.arcWidth,
+      rings: [{ radius: 260, gapAngle: 0, gapHalf: 0.56, charge: 1, fire: 7 }],
+      blockers: [],
+      slows: [],
+    });
+    expect(blocked).toBeNull();
+    const sim = wardenFight(3);
+    sim.godMode = true;
+    const w = wardenOf(sim.boss)!;
+    const arena = cortexArenaOf(sim.twist)!;
+    let cast = false;
+    for (let i = 0; i < 60 * 20 && !cast; i++) {
+      const p = sim.player;
+      if (w.stateName() === "cast-telegraph") {
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2;
+          sim.debugSpawn("neuron", p.x + Math.cos(a) * 170, p.y + Math.sin(a) * 170, 60);
+        }
+        stepN(sim, Math.ceil(WARDEN.castTelegraph / dt) + 2);
+        cast = true;
+      } else {
+        stepN(sim, 1);
+      }
+    }
+    expect(cast).toBe(true);
+    expect(w.ringFallbacks).toBeGreaterThanOrEqual(1);
+    expect(arena.arcs.arcs.some((a) => a.owner === w.id && a.shape === ArcShape.Spoke)).toBe(true);
   });
 
   it("shrinks under its own and the neurons' arcs, flees when edible, and ends the run", () => {

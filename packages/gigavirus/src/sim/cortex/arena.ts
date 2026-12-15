@@ -44,6 +44,7 @@ export const SYNAPSE = {
   stun: 0.5,
   kick: 140,
   activeScreens: 2.2,
+  previewClear: 1.3,
   maxChargingNear: 3,
   residuePer: 170,
   residueMax: 3,
@@ -150,6 +151,8 @@ export class CortexArena implements StageTwist {
   private regrowTimer: number = SYNAPSE.regrowDelay;
   private readonly settled = new Set<number>();
   private neuronGoal = 0;
+  private previewArc = 0;
+  previewDone = false;
   target: ArcTarget | null = null;
   playerSlow = 0;
   creatureZaps = 0;
@@ -479,6 +482,10 @@ export class CortexArena implements StageTwist {
     const p = host.player;
     const boss = host.phase === "boss";
     const life = host.mods?.hazardLifeMult ?? 1;
+    if (boss || (this.previewArc && !this.arcs.isActive(this.previewArc))) {
+      this.previewDone = true;
+      this.previewArc = 0;
+    }
     let charging = -1;
     for (const l of this.links.values()) {
       if (l.arcId) {
@@ -504,6 +511,14 @@ export class CortexArena implements StageTwist {
         l.next = t + this.rng.range(0.8, 2.4);
         continue;
       }
+      let preview = false;
+      if (!this.previewDone && d < screen * SYNAPSE.previewClear) {
+        if (this.previewArc || !this.onScreen(host, a, b)) {
+          l.next = t + this.rng.range(0.3, 0.9);
+          continue;
+        }
+        preview = true;
+      }
       if (d < screen * 0.8) {
         if (charging < 0) {
           charging = this.chargingNear(host);
@@ -528,10 +543,16 @@ export class CortexArena implements StageTwist {
         fade: SYNAPSE.fade,
         width: SYNAPSE.width,
         shrink: SYNAPSE.shrink,
-        residue: clamp(Math.floor(length / SYNAPSE.residuePer), 1, SYNAPSE.residueMax),
+        residue: preview
+          ? 0
+          : clamp(Math.floor(length / SYNAPSE.residuePer), 1, SYNAPSE.residueMax),
         seed: this.rng.next() * 1000,
+        harmless: preview,
       });
       l.arcId = arc.id;
+      if (preview) {
+        this.previewArc = arc.id;
+      }
       const [lo, hi] = boss ? SYNAPSE.bossInterval : SYNAPSE.interval;
       l.next =
         t +
@@ -544,6 +565,15 @@ export class CortexArena implements StageTwist {
         }
       }
     }
+  }
+
+  private onScreen(host: TwistHost, a: Creature, b: Creature): boolean {
+    const v = host.view;
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    return (
+      mx > v.x + v.w * 0.1 && mx < v.x + v.w * 0.9 && my > v.y + v.h * 0.1 && my < v.y + v.h * 0.9
+    );
   }
 
   botSteer(p: { x: number; y: number; r: number }, out: Vec2): void {
@@ -632,7 +662,7 @@ export class CortexArena implements StageTwist {
     const d = len(dx, dy) || 1;
     c.vx += (dx / d) * SYNAPSE.kick;
     c.vy += (dy / d) * SYNAPSE.kick;
-    if (c.r > host.player.r * 0.5) {
+    if (c.r > host.player.r * 0.5 && !arc.harmless) {
       this.spawnSpark(host, x, y);
     }
   }
