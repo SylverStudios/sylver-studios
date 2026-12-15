@@ -44,7 +44,7 @@ function sparkle(r: Raster, x: number, y: number, core: Color, arm: Color): void
   r.set(x, y + 1, arm);
 }
 
-function gloss(
+export function gloss(
   r: Raster,
   x: number,
   y: number,
@@ -293,7 +293,7 @@ function amoebaBody(f: number): Sdf {
   return (x, y) => blob(x, y) + Math.sin(Math.atan2(y - 48, x - 48) * 7 + f * 0.9) * 0.9;
 }
 
-function scatter(
+export function scatter(
   rng: Rng,
   n: number,
   cx: number,
