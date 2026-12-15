@@ -61,7 +61,7 @@ export class PauseScene extends Phaser.Scene {
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 200 });
     const pw = Math.min(150, L.uiW - 16);
-    const ph = 150;
+    const ph = 170;
     const panel = nine(this, "ui.panel", L.w / 2, L.h / 2, pw, ph);
     const title = pixelText(this, L.w / 2, L.h / 2 - (ph / 2 - 16) * u, "PAUSED", {
       size: 2,
@@ -78,16 +78,20 @@ export class PauseScene extends Phaser.Scene {
         width: bw,
         color: 0xb8_ff_f0,
       }),
-      new PixelButton(this, L.w / 2, y0 + gap, "SETTINGS", () => this.openSettings(), {
+      new PixelButton(this, L.w / 2, y0 + gap, "YOUR BUILD", () => this.openBuild(), {
+        width: bw,
+        color: 0xa8_ff_e6,
+      }),
+      new PixelButton(this, L.w / 2, y0 + gap * 2, "SETTINGS", () => this.openSettings(), {
         width: bw,
       }),
-      new PixelButton(this, L.w / 2, y0 + gap * 2, "RESTART", () => this.play?.restart(), {
+      new PixelButton(this, L.w / 2, y0 + gap * 3, "RESTART", () => this.play?.restart(), {
         width: bw,
       }),
       new PixelButton(
         this,
         L.w / 2,
-        y0 + gap * 3,
+        y0 + gap * 4,
         "QUIT TO TITLE",
         () => this.play?.quitToTitle(),
         { width: bw },
@@ -124,6 +128,12 @@ export class PauseScene extends Phaser.Scene {
     services.audio.play("sfx.ui.back");
     this.play?.resumeFromPause();
     this.scene.stop();
+  }
+
+  private openBuild(): void {
+    this.scene.launch("Build", { from: "Pause" });
+    this.scene.bringToTop("Build");
+    this.scene.pause();
   }
 
   private openSettings(): void {

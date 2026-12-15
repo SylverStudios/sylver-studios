@@ -15,6 +15,8 @@ export const RESISTANCE: ReadonlyArray<ResistanceLevel> = [
   { level: 5, name: "Lingering Toxins", modifier: "Hazards last 50% longer" },
 ];
 
+export const HUNTING_SEASON_CAP = 1.25;
+
 export interface ResistanceEffects {
   creatureSpeedMult: number;
   hunterBias: number;

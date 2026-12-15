@@ -1,5 +1,12 @@
 import Phaser from "phaser";
-import { GENES, buyGene, geneLevel, maxLevel, nextCost } from "../../sim/meta/genes.ts";
+import {
+  GENES,
+  buyGene,
+  defaultGene,
+  geneLevel,
+  maxLevel,
+  nextCost,
+} from "../../sim/meta/genes.ts";
 import type { GeneDef } from "../../sim/meta/genes.ts";
 import { haptic, services } from "../services.ts";
 import type { DnaCounter } from "../ui/metaUi.ts";
@@ -61,9 +68,21 @@ export class GeneBankScene extends Phaser.Scene {
     const meta = services.save.data.meta;
     const header = menuHeader(this, "GENE BANK", COLORS.gold, () => this.back(), meta.dna);
     this.dna = header.dna;
+    const start = defaultGene(meta);
+    let headerBottom = header.bottom;
+    if (start.cost !== null && start.cost > meta.dna) {
+      const next = pixelText(
+        this,
+        L.w - L.safe.right - 8 * u,
+        header.bottom + 1 * u,
+        `NEXT: ${formatDna(start.cost)} DNA`,
+        { bold: true, outline: true, color: COLORS.gold, originX: 1, originY: 0 },
+      );
+      headerBottom = next.y + next.height;
+    }
     const gridW = COLS * CELL_W + (COLS - 1) * GAP;
     const gridH = Math.ceil(GENES.length / COLS) * (CELL_H + GAP) - GAP;
-    const top = header.bottom + 6 * u;
+    const top = headerBottom + 6 * u;
     const bottom = L.h - L.safe.bottom - 6 * u;
     const wide = L.w > L.h;
     let gx: number;
@@ -95,7 +114,7 @@ export class GeneBankScene extends Phaser.Scene {
       this.cells.push(this.makeCell(gene, i, x, y));
     }
     this.detail = this.add.container(0, 0);
-    this.select(0, false);
+    this.select(start.index, false);
     this.installKeys();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.rebuild, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -121,10 +140,10 @@ export class GeneBankScene extends Phaser.Scene {
     const panel = nine(this, "ui.panel", 0, 0, CELL_W, CELL_H);
     const art = services.art.get(`icon.gene.${gene.id}`);
     const iconScale = Math.max(1, Math.floor((u * 26) / 32));
-    const icon = this.add.image(0, -9 * u, art.tex).setScale(iconScale);
+    const icon = this.add.image(0, -12 * u, art.tex).setScale(iconScale);
     const level = geneLevel(services.save.data.meta.genes, gene.id);
-    const row = pips(this, 0, 10 * u, level, maxLevel(gene), maxLevel(gene) > 3 ? 4 : 5);
-    const cost = pixelText(this, 0, 20 * u, "", { bold: true, outline: true });
+    const row = pips(this, 0, 5 * u, level, maxLevel(gene), maxLevel(gene) > 3 ? 4 : 5);
+    const cost = pixelText(this, 0, 14 * u, "", { bold: true, outline: true });
     const root = this.add.container(x, y, [panel, icon, ...row, cost]);
     root.setSize(CELL_W * u, CELL_H * u);
     root.setInteractive({ useHandCursor: true });

@@ -90,7 +90,10 @@ export const STRAINS: ReadonlyArray<StrainDef> = [
     startMutations: [],
     excluded: ["capsid", "regen", "symbiosis", "hypermutation"],
     cardText: new Map([
-      ["titan", "Attackers are knocked away and shrunk 30% (Prion gains no Capsid)"],
+      [
+        "titan",
+        "Whatever hits you is knocked away and shrinks 30% in radius (Prion gains no Capsid)",
+      ],
     ]),
     colors: [0xf4_f0_ff, 0xff_6f_d8, 0xff_ff_ff, 0xbb_b3_d6],
   },

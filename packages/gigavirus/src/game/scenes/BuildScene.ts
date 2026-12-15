@@ -1,0 +1,235 @@
+import Phaser from "phaser";
+import { mutationCardText, strainById } from "../../sim/meta/strains.ts";
+import type { Rarity } from "../../sim/mutations.ts";
+import { buildContext, heldBuild } from "../../sim/mutationText.ts";
+import type { HeldMutation } from "../../sim/mutationText.ts";
+import { runStrain } from "../meta.ts";
+import { run } from "../run.ts";
+import { services } from "../services.ts";
+import { COLORS, nine, pixelText } from "../ui/widgets.ts";
+
+const NAME_COLOR: Record<Rarity, number> = {
+  common: COLORS.white,
+  rare: COLORS.rare,
+  epic: COLORS.epic,
+  evolution: COLORS.evolution,
+};
+
+type Mode = "full" | "compact" | "dense";
+
+const MODES: ReadonlyArray<Mode> = ["full", "compact", "dense"];
+
+interface Fit {
+  mode: Mode;
+  cols: number;
+  colW: number;
+}
+
+interface Row {
+  root: Phaser.GameObjects.Container;
+  h: number;
+}
+
+export class BuildScene extends Phaser.Scene {
+  private from = "Pause";
+  private closing = false;
+
+  constructor() {
+    super("Build");
+  }
+
+  init(data: { from?: string } | undefined): void {
+    this.from = data?.from ?? "Pause";
+  }
+
+  create(): void {
+    this.closing = false;
+    const L = services.layout;
+    const u = L.ui;
+    const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_05_06, 0.95).setOrigin(0, 0);
+    dim.setInteractive();
+    dim.on("pointerup", () => this.close());
+    const sim = run.sim;
+    const ctx = sim ? buildContext(sim) : null;
+    const held = ctx ? heldBuild(ctx) : [];
+    const pw = Math.min(L.uiW - 12, 432);
+    const left = L.w / 2 - (pw / 2) * u;
+    let y = L.safe.top + 10 * u;
+    const title = pixelText(this, L.w / 2, y, "YOUR BUILD", {
+      size: 2,
+      bold: true,
+      outline: true,
+      color: COLORS.aqua,
+      originY: 0,
+      fit: pw * u,
+    });
+    y += title.height + 3 * u;
+    if (sim && ctx) {
+      const parts = [
+        strainById(runStrain()).name.toUpperCase(),
+        `CAPSID ${sim.player.capsid}/${ctx.maxCapsid}`,
+        `${ctx.choices} CHOICES`,
+      ];
+      if (run.ctx) {
+        parts.push(`${run.ctx.rerolls} REROLL${run.ctx.rerolls === 1 ? "" : "S"}`);
+      }
+      const sub = pixelText(this, L.w / 2, y, parts.join("   "), {
+        color: COLORS.dim,
+        originY: 0,
+        align: 1,
+      });
+      if (sub.width > pw * u) {
+        sub.setText(`${parts.slice(0, 2).join("   ")}\n${parts.slice(2).join("   ")}`);
+      }
+      y += sub.height + 6 * u;
+    }
+    const hint = pixelText(
+      this,
+      L.w / 2,
+      L.h - L.safe.bottom - 10 * u,
+      L.touch ? "Tap to close" : "Any key or click to close",
+      { color: COLORS.dim, outline: true },
+    );
+    const bottom = hint.y - hint.height / 2 - 6 * u;
+    if (held.length === 0) {
+      pixelText(this, L.w / 2, y + 10 * u, "No mutations yet", { color: COLORS.dim, originY: 0 });
+    } else {
+      this.layout(held, left, y, pw, bottom);
+    }
+    this.input.keyboard?.on("keydown", () => this.close());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.input.keyboard?.removeAllListeners(),
+    );
+  }
+
+  private layout(
+    held: ReadonlyArray<HeldMutation>,
+    left: number,
+    top: number,
+    pw: number,
+    bottom: number,
+  ): void {
+    const gap = 6;
+    const room = bottom - top;
+    let last: Fit = { mode: "dense", cols: 1, colW: pw };
+    for (const mode of MODES) {
+      const minW = mode === "dense" ? 132 : 168;
+      const maxCols = Math.max(1, Math.floor((pw + gap) / (minW + gap)));
+      for (let cols = 1; cols <= maxCols; cols++) {
+        const colW = (pw - (cols - 1) * gap) / cols;
+        const rows = held.map((h) => this.row(h, colW, mode));
+        if (this.place(rows, left, top, colW, gap, cols, room)) {
+          return;
+        }
+        for (const r of rows) {
+          r.root.destroy();
+        }
+        last = { mode, cols, colW };
+      }
+    }
+    const rows = held.map((h) => this.row(h, last.colW, last.mode));
+    const perCol = Math.ceil(rows.length / last.cols);
+    for (const [i, r] of rows.entries()) {
+      const col = Math.floor(i / perCol);
+      const above = rows
+        .slice(col * perCol, i)
+        .reduce((sum, o) => sum + o.h + 2 * services.layout.ui, 0);
+      r.root.setPosition(
+        Math.round(left + col * (last.colW + gap) * services.layout.ui),
+        Math.round(top + above),
+      );
+    }
+  }
+
+  private place(
+    rows: ReadonlyArray<Row>,
+    left: number,
+    top: number,
+    colW: number,
+    gap: number,
+    cols: number,
+    room: number,
+  ): boolean {
+    const u = services.layout.ui;
+    let col = 0;
+    let y = 0;
+    for (const r of rows) {
+      if (y > 0 && y + r.h > room) {
+        col++;
+        y = 0;
+      }
+      if (col >= cols) {
+        return false;
+      }
+      r.root.setPosition(Math.round(left + col * (colW + gap) * u), Math.round(top + y));
+      y += r.h + 4 * u;
+    }
+    return true;
+  }
+
+  private row(h: HeldMutation, colW: number, mode: Mode): Row {
+    const u = services.layout.ui;
+    const stack = h.def.maxStacks > 1 ? `  ${h.stacks}/${h.def.maxStacks}` : "";
+    const label = `${h.def.name.toUpperCase()}${stack}`;
+    if (mode === "dense") {
+      const line = pixelText(this, 0, 0, h.value ? `${label}:  ${h.value}` : label, {
+        color: NAME_COLOR[h.def.rarity],
+        originX: 0,
+        originY: 0,
+        maxWidth: colW * u,
+      });
+      return { root: this.add.container(0, 0, [line]), h: line.height };
+    }
+    const iconScale = Math.max(1, Math.round(u * 0.5));
+    const iconW = 32 * iconScale;
+    const panel = nine(this, "ui.panel", 0, 0, colW, 10);
+    panel.setOrigin(0, 0);
+    panel.setAlpha(0.55);
+    const icon = this.add.image(4 * u, 4 * u, services.art.get(`icon.mut.${h.def.id}`).tex);
+    icon.setOrigin(0, 0).setScale(iconScale);
+    const tx = 4 * u + iconW + 4 * u;
+    const textW = colW * u - tx - 4 * u;
+    const name = pixelText(this, tx, 4 * u, label, {
+      bold: true,
+      color: NAME_COLOR[h.def.rarity],
+      originX: 0,
+      originY: 0,
+      maxWidth: textW,
+    });
+    const parts: Array<Phaser.GameObjects.GameObject> = [panel, icon, name];
+    let y = name.y + name.height + 2 * u;
+    if (h.value) {
+      const value = pixelText(this, tx, y, h.value, {
+        color: COLORS.aqua,
+        originX: 0,
+        originY: 0,
+        maxWidth: textW,
+      });
+      parts.push(value);
+      y += value.height + 2 * u;
+    }
+    if (mode === "full" || !h.value) {
+      const rule = pixelText(this, tx, y, mutationCardText(h.def, runStrain()), {
+        color: 0xb8_d8_d2,
+        originX: 0,
+        originY: 0,
+        maxWidth: textW,
+      });
+      parts.push(rule);
+      y += rule.height + 2 * u;
+    }
+    const height = Math.max(y + 2 * u, 4 * u + iconW + 4 * u);
+    panel.setSize(colW, height / u);
+    return { root: this.add.container(0, 0, parts), h: height };
+  }
+
+  private close(): void {
+    if (this.closing) {
+      return;
+    }
+    this.closing = true;
+    services.audio.play("sfx.ui.back");
+    this.scene.resume(this.from);
+    this.scene.stop();
+  }
+}

@@ -53,9 +53,9 @@ export const GENES: ReadonlyArray<GeneDef> = [
   {
     id: "reroll",
     name: "Reroll",
-    short: "+1 draft reroll per run",
+    short: "+1 draft reroll per run, on top of the free one",
     costs: [30, 60, 110],
-    effect: (n) => `${n} per run`,
+    effect: (n) => `${1 + n} per run`,
   },
   {
     id: "banish",
@@ -151,4 +151,27 @@ export function affordableGenes(meta: { dna: number; genes: Record<string, numbe
     }
   }
   return n;
+}
+
+export interface GenePick {
+  index: number;
+  cost: number | null;
+}
+
+export function defaultGene(meta: { dna: number; genes: Record<string, number> }): GenePick {
+  let affordable: GenePick = { index: 0, cost: null };
+  let cheapest: GenePick = { index: 0, cost: null };
+  for (const [i, gene] of GENES.entries()) {
+    const cost = nextCost(gene, geneLevel(meta.genes, gene.id));
+    if (cost === null) {
+      continue;
+    }
+    if (cost <= meta.dna && (affordable.cost === null || cost < affordable.cost)) {
+      affordable = { index: i, cost };
+    }
+    if (cheapest.cost === null || cost < cheapest.cost) {
+      cheapest = { index: i, cost };
+    }
+  }
+  return affordable.cost !== null ? affordable : cheapest;
 }

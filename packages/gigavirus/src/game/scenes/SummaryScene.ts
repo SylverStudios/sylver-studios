@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { affordableGenes } from "../../sim/meta/genes.ts";
+import { causeOfDeath, nextGoal } from "../../sim/meta/goals.ts";
 import type { RunResult, Unlock } from "../../sim/meta/run.ts";
 import { strainById } from "../../sim/meta/strains.ts";
 import { mutationById } from "../../sim/mutations.ts";
@@ -96,7 +97,7 @@ export class SummaryScene extends Phaser.Scene {
       ? "The host is yours. Total outbreak."
       : win
         ? `${sim.stage.name} is yours. ${continued ? "To be continued..." : "The next world awaits..."}`
-        : "Something bigger found you.";
+        : causeOfDeath(result?.cause ?? "");
     const sub = this.place(
       pixelText(this, cxL, left.y, subText, {
         outline: true,
@@ -241,6 +242,35 @@ export class SummaryScene extends Phaser.Scene {
       }),
     );
     right.y += seed.height + (compact ? 4 : 6) * u;
+    const cleared = (result?.stagesCleared ?? 0) >= sim.stage.index;
+    const goal = nextGoal(services.save.data, {
+      stage: sim.stage.id,
+      progress: cleared ? 1 : sim.progress(),
+    });
+    if (goal) {
+      const head = this.place(
+        pixelText(this, cxR, right.y, "NEXT GOAL", {
+          bold: true,
+          outline: true,
+          color: COLORS.gold,
+          originY: 0,
+        }),
+      );
+      right.y += head.height + 2 * u;
+      const line = this.place(
+        pixelText(this, cxR, right.y, goal.text, {
+          color: 0xd8_f3_ee,
+          originY: 0,
+          maxWidth: right.w,
+          align: 1,
+        }),
+      );
+      right.y += line.height + (compact ? 4 : 6) * u;
+      for (const t of [head, line]) {
+        t.setAlpha(0);
+        this.tweens.add({ targets: t, alpha: 1, delay: Math.min(dnaDone, 2600), duration: 300 });
+      }
+    }
 
     const bottom = Math.max(left.y, right.y);
     const stacked = (pw - 20 - 8) / 3 < 76;

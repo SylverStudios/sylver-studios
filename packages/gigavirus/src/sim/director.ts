@@ -1,5 +1,6 @@
 import { HUNTER_BEHAVIORS } from "./behaviors.ts";
 import { clamp, len, lerp } from "./math.ts";
+import { HUNTING_SEASON_CAP } from "./meta/resistance.ts";
 import type { Rng } from "./rng.ts";
 import { bodyRadius, speciesById } from "./species.ts";
 import { TUNING } from "./tuning.ts";
@@ -29,6 +30,12 @@ export interface DirectorHost {
 
 export function isHunter(def: SpeciesDef): boolean {
   return !def.hazard && def.spawnWeight > 0 && HUNTER_BEHAVIORS.has(def.behavior);
+}
+
+function aliveCap(host: DirectorHost, def: SpeciesDef): number {
+  return (host.hunterBias ?? 0) > 0 && isHunter(def)
+    ? Math.ceil(def.maxAlive * HUNTING_SEASON_CAP)
+    : def.maxAlive;
 }
 
 const VARIANCE_MIN = 0.8;
@@ -235,7 +242,7 @@ export class Director {
     const count = school ? this.rng.int(p.groupMin ?? 3, p.groupMax ?? 5) : 1;
     const groupId = school ? host.newGroupId() : 0;
     for (let i = 0; i < count; i++) {
-      if (this.countAlive(host, def.id) >= def.maxAlive) {
+      if (this.countAlive(host, def.id) >= aliveCap(host, def)) {
         break;
       }
       const a = this.rng.angle();
@@ -271,7 +278,7 @@ export class Director {
     const open = ladder.filter(
       (def) =>
         def.spawnWeight > 0 &&
-        this.countAlive(host, def.id) < def.maxAlive &&
+        this.countAlive(host, def.id) < aliveCap(host, def) &&
         unlocked(host, def, ladder),
     );
     if (open.length === 0) {
@@ -311,7 +318,7 @@ export class Director {
       (def) =>
         isHunter(def) &&
         bodyRadius(def) * VARIANCE_MAX > host.edibleR * 1.02 &&
-        this.countAlive(host, def.id) < def.maxAlive &&
+        this.countAlive(host, def.id) < aliveCap(host, def) &&
         unlocked(host, def, ladder),
     );
     if (hunters.length === 0) {
