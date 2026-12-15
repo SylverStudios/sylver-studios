@@ -895,7 +895,7 @@ export class PlayScene extends Phaser.Scene {
       case "threatDebut": {
         const c = this.sim.creatureById(e.id);
         const name = speciesById(e.species)?.name ?? e.species;
-        hud().callout(`${name.toUpperCase()}!`, 0xff_6a_3d, 1);
+        hud().threatCallout(name.toUpperCase());
         hud().alertMark(e.id);
         services.audio.play("sfx.enemy.alert", { volume: 0.85, rate: 0.8 });
         const r = c?.r ?? 20;

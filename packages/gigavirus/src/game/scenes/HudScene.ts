@@ -561,6 +561,42 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
   }
 
+  threatCallout(name: string): void {
+    const L = services.layout;
+    const u = L.ui;
+    const y = L.h * 0.78;
+    const label = pixelText(this, L.w / 2, y - 10 * u, "NEW THREAT", {
+      size: 1,
+      bold: true,
+      outline: true,
+      color: 0xff_b8_a8,
+    });
+    const t = pixelText(this, L.w / 2, y + 5 * u, name, {
+      size: 2,
+      bold: true,
+      outline: true,
+      color: COLORS.danger,
+    });
+    for (const o of [label, t]) {
+      this.callouts.push(o);
+      o.once(Phaser.GameObjects.Events.DESTROY, () => {
+        this.callouts = this.callouts.filter((c) => c !== o);
+      });
+      const target = o.scaleX;
+      o.setScale(target * 1.6);
+      o.setAlpha(0);
+      this.tweens.add({ targets: o, scale: target, alpha: 1, duration: 200, ease: "Back.Out" });
+      this.tweens.add({
+        targets: o,
+        alpha: 0,
+        delay: 1500,
+        duration: 350,
+        ease: "Quad.In",
+        onComplete: () => o.destroy(),
+      });
+    }
+  }
+
   banner(text: string, color: number): void {
     const L = services.layout;
     const u = L.ui;
