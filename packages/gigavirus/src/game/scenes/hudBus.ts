@@ -1,5 +1,5 @@
 export interface HudApi {
-  stageCard(index: number, name: string, subtitle: string): void;
+  stageCard(index: number, name: string, subtitle: string, color?: number): void;
   popScore(x: number, y: number, score: number, frenzy: number, pounce: boolean): void;
   popText(x: number, y: number, text: string, color: number): void;
   callout(text: string, color: number, scale: number): void;

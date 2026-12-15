@@ -9,7 +9,8 @@ export type BehaviorId =
   | "bud"
   | "spill"
   | "nodule"
-  | "colony";
+  | "colony"
+  | "apex";
 
 export type SizeClass =
   | "XS"
@@ -55,6 +56,8 @@ export interface SpeciesDef {
   maxAlive: number;
   colors: ReadonlyArray<number>;
   wobble: number;
+  shrinkResist?: number;
+  flowFactor?: number;
 }
 
 export interface StageDef {
@@ -79,6 +82,24 @@ export interface StageDef {
   };
   bgBaseKey: string;
   bgParticulateKey: string;
+  twist?: string;
+  director?: Partial<DirectorTuning>;
+}
+
+export interface DirectorTuning {
+  basePopulation: number;
+  populationAreaExp: number;
+  maxPopulation: number;
+  largerShareStart: number;
+  largerShareEnd: number;
+  guaranteeEdible: number;
+  guaranteeScreens: number;
+  spawnPerSecond: number;
+  cullSmallRatio: number;
+  staleAge: number;
+  cullDistanceScreens: number;
+  moteShare: number;
+  bossPopulationScale: number;
 }
 
 export interface Creature {

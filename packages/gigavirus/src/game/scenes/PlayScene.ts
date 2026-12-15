@@ -3,6 +3,9 @@ import type { SimEvent } from "../../sim/events.ts";
 import { clamp } from "../../sim/math.ts";
 import { parseSeed, randomSeed } from "../../sim/rng.ts";
 import { botInput } from "../../sim/bot.ts";
+import { bossDef } from "../../sim/bosses.ts";
+import { nextStage, stageIndexOf, syntheticCarry } from "../../sim/progression.ts";
+import type { RunCarry } from "../../sim/progression.ts";
 import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
@@ -27,6 +30,11 @@ export function activePlay(): PlayScene | null {
 }
 
 const MAGENTA = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2a_d6];
+
+export interface PlayData {
+  carry?: RunCarry;
+  stageId?: string;
+}
 
 export class PlayScene extends Phaser.Scene {
   sim!: Sim;
@@ -65,16 +73,32 @@ export class PlayScene extends Phaser.Scene {
   private onboardStep = 0;
   private onboardTimer = 0;
   private surgeLine: { x: number; y: number; tx: number; ty: number; t: number } | null = null;
+  private carry: RunCarry | undefined;
+  private stageId: string | undefined;
 
   constructor() {
     super("Play");
   }
 
+  init(data: PlayData | undefined): void {
+    this.carry = data?.carry;
+    this.stageId = data?.stageId;
+    this.sys.settings.data = {};
+  }
+
   create(): void {
     const seedText = services.seedParam;
-    const seed = (seedText ? parseSeed(seedText) : undefined) ?? randomSeed();
+    let carry = this.carry;
+    let stageId = this.stageId;
+    const seed = carry?.seed ?? (seedText ? parseSeed(seedText) : undefined) ?? randomSeed();
+    const debugStage = services.stageParam;
+    if (!carry && !stageId && debugStage && stageIndexOf(debugStage) >= 0) {
+      stageId = debugStage;
+      carry = syntheticCarry(seed, debugStage);
+    }
+    const arriving = carry !== undefined;
     active = this;
-    this.sim = new Sim({ seed });
+    this.sim = new Sim({ seed, stageId, carry });
     run.sim = this.sim;
     run.paused = false;
     run.frozen = true;
@@ -91,7 +115,7 @@ export class PlayScene extends Phaser.Scene {
     this.outbreak = false;
     this.ended = false;
     this.swellR = 0;
-    this.onboardStep = services.save.data.meta.onboardingDone ? 99 : 0;
+    this.onboardStep = services.save.data.meta.onboardingDone || arriving ? 99 : 0;
     this.onboardTimer = 0;
     this.surgeLine = null;
 
@@ -166,6 +190,9 @@ export class PlayScene extends Phaser.Scene {
 
     this.camDir = new CameraDirector();
     this.camDir.snapTo({ ...this.sim.player, vx: 0, vy: 0 }, 0);
+    if (arriving) {
+      this.arrive();
+    }
     this.controls = new Controls(this);
     this.applyCamera(0);
 
@@ -189,15 +216,64 @@ export class PlayScene extends Phaser.Scene {
     }
     this.scene.launch("Hud");
     this.scene.bringToTop("Hud");
-    services.audio.music(this.sim.stage.music, 1.5);
-    services.audio.play("sfx.stage.intro");
-    hud().stageCard(this.sim.stage.index, this.sim.stage.name, this.sim.stage.subtitle);
-    this.time.delayedCall(2300, () => {
+    const stage = this.sim.stage;
+    services.audio.music(services.audio.has(stage.music) ? stage.music : "music.stage1", 1.5);
+    const cardDelay = arriving ? 1100 : 0;
+    this.time.delayedCall(cardDelay, () => {
+      services.audio.play("sfx.stage.intro");
+      hud().stageCard(stage.index, stage.name, stage.subtitle, stage.palette.accent);
+    });
+    this.time.delayedCall(2300 + cardDelay, () => {
       run.frozen = false;
       this.intro = false;
     });
-    services.save.data.stats.runs++;
-    services.save.save();
+    if (!arriving) {
+      services.save.data.stats.runs++;
+      services.save.save();
+    }
+  }
+
+  private arrive(): void {
+    const short = Math.min(services.layout.w, services.layout.h);
+    const far = short / (this.sim.arenaR * 2.6);
+    const cam = this.camDir;
+    cam.overrideX = 0;
+    cam.overrideY = 0;
+    cam.overrideZoom = far;
+    cam.overrideBlend = 1;
+    cam.zoom = far;
+    cam.x = 0;
+    cam.y = 0;
+    this.tweens.add({ targets: cam, overrideBlend: 0, duration: 1900, ease: "Cubic.InOut" });
+    run.letterbox = 1;
+    this.tweens.add({ targets: run, letterbox: 0, delay: 700, duration: 600, ease: "Cubic.In" });
+    this.flashRect.setTint(0xff_ff_ff);
+    this.flash.v = 1;
+    this.tweens.add({ targets: this.flash, v: 0, duration: 1100, ease: "Quad.Out" });
+    this.player.visible = false;
+    this.time.delayedCall(950, () => {
+      const p = this.sim.player;
+      this.player.visible = true;
+      this.player.onEat(1);
+      services.audio.play("sfx.eat.big", { rate: 1.6 });
+      services.audio.play("sfx.grow", { volume: 0.8, rate: 0.8 });
+      this.particles.burst(p.x, p.y, 34, MAGENTA, 160, Math.max(1.5, p.r * 0.2), 0.8, {
+        drag: 2.5,
+      });
+      this.rings.add({
+        x: p.x,
+        y: p.y,
+        r0: p.r,
+        r1: p.r * 7,
+        width: p.r * 0.4,
+        color: 0xff_9e_f2,
+        alpha: 0.9,
+        life: 0.7,
+        follow: () => this.sim.player,
+      });
+      this.camDir.addTrauma(0.35);
+      haptic([20, 30, 40]);
+    });
   }
 
   private layoutOverlay(): void {
@@ -357,9 +433,10 @@ export class PlayScene extends Phaser.Scene {
     this.camDir.frame =
       boss && boss.alive && !this.outbreak ? { x: boss.x, y: boss.y, r: boss.r } : null;
     if (dtReal > 0) {
+      const drift = this.sim.drift;
       this.camDir.update(
         dtReal,
-        { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r },
+        { x: p.x, y: p.y, vx: p.vx + drift.x, vy: p.vy + drift.y, r: p.r },
         this.sim.progress(),
       );
     }
@@ -425,6 +502,10 @@ export class PlayScene extends Phaser.Scene {
 
   private colorsOf(speciesId: string): ReadonlyArray<number> {
     return speciesById(speciesId)?.colors ?? [0xff_ff_ff];
+  }
+
+  private bossColors(): ReadonlyArray<number> {
+    return this.colorsOf(this.sim.stage.bossSpecies);
   }
 
   private handle(e: SimEvent): void {
@@ -826,7 +907,7 @@ export class PlayScene extends Phaser.Scene {
       }
       case "bossBud": {
         services.audio.play("sfx.mote", { rate: 0.8 });
-        this.particles.burst(e.x, e.y, 14, this.colorsOf("colony"), 120, 3, 0.5);
+        this.particles.burst(e.x, e.y, 14, this.bossColors(), 120, 3, 0.5);
         break;
       }
       case "bossShrink": {
@@ -844,7 +925,7 @@ export class PlayScene extends Phaser.Scene {
           alpha: 0.8,
           life: 0.4,
         });
-        this.particles.burst(e.x, e.y, 26, this.colorsOf("colony"), 220, 4, 0.6);
+        this.particles.burst(e.x, e.y, 26, this.bossColors(), 220, 4, 0.6);
         hud().bossHurt();
         haptic(25);
         break;
@@ -1073,13 +1154,14 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private onBossSpawn(x: number, y: number): void {
-    run.bossName = "THE COLONY";
+    const def = bossDef(this.sim.stage.bossSpecies);
+    run.bossName = def.title;
     this.camDir.overrideX = x;
     this.camDir.overrideY = y;
     this.camDir.overrideZoom = this.camDir.zoom * 0.8;
     this.tweens.add({ targets: this.camDir, overrideBlend: 1, duration: 700, ease: "Cubic.Out" });
     this.tweens.add({ targets: this.slowmo, v: 0.25, duration: 300 });
-    hud().bossCard("THE COLONY", "mother biofilm");
+    hud().bossCard(def.title, def.subtitle);
     this.time.delayedCall(500, () => {
       services.audio.play("sfx.apex.roar");
       this.camDir.addTrauma(0.7);
@@ -1122,7 +1204,7 @@ export class PlayScene extends Phaser.Scene {
     services.audio.music("", 0.4);
     services.audio.play("sfx.apex.devour");
     haptic([80, 40, 120]);
-    const colors = [...this.colorsOf("colony"), ...MAGENTA];
+    const colors = [...this.bossColors(), ...MAGENTA];
     for (let i = 0; i < 4; i++) {
       this.particles.burst(x, y, 60, colors, 160 + i * 140, Math.max(3, r * 0.06), 2.2, {
         drag: 1.2,
@@ -1211,7 +1293,30 @@ export class PlayScene extends Phaser.Scene {
   evolutionPicked(id: string): void {
     this.onDraftPicked(id, true);
     services.audio.setLowpass(false);
-    this.finish("victory");
+    const next = nextStage(this.sim.stage.id);
+    if (next) {
+      this.advanceTo(next.id);
+    } else {
+      this.finish("victory");
+    }
+  }
+
+  private advanceTo(stageId: string): void {
+    const carry = this.sim.carryOut();
+    hud().clearCallouts();
+    services.audio.play("sfx.outbreak", { volume: 0.55, rate: 1.25 });
+    this.flashRect.setTint(0xff_ff_ff);
+    this.tweens.killTweensOf(this.flash);
+    this.tweens.add({
+      targets: this.flash,
+      v: 1,
+      duration: 450,
+      ease: "Quad.In",
+      onComplete: () => {
+        this.scene.stop("Hud");
+        this.scene.restart({ carry, stageId } satisfies PlayData);
+      },
+    });
   }
 
   private onDeath(): void {

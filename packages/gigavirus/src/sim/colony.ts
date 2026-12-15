@@ -1,26 +1,9 @@
+import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { approachAngle, len, TAU } from "./math.ts";
-import type { Rng } from "./rng.ts";
-import type { SimEvent } from "./events.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
-import type { Creature, SpeciesDef } from "./types.ts";
+import type { Creature } from "./types.ts";
 
-export interface BossHost {
-  rng: Rng;
-  arenaR: number;
-  time: number;
-  playerX: number;
-  playerY: number;
-  playerR: number;
-  playerVX: number;
-  playerVY: number;
-  playerTopSpeed: number;
-  playerAlive: boolean;
-  edibleR: number;
-  spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
-  creatureById(id: number): Creature | undefined;
-  countAlive(speciesId: string): number;
-  emit(event: SimEvent): void;
-}
+export type { BossHost } from "./boss.ts";
 
 export const COLONY = {
   radius: 120,
@@ -43,7 +26,6 @@ export const COLONY = {
   surgeRange: 3.2,
   recoilSpeed: 190,
   fleeSpeedFactor: 0.56,
-  shrinkResist: 0.4,
 } as const;
 
 const enum ColonyState {
@@ -56,7 +38,7 @@ const enum ColonyState {
   Flee,
 }
 
-export class ColonyBoss {
+export class ColonyBoss implements ApexBoss {
   readonly id: number;
   private state = ColonyState.Arrive;
   private stateTimer = 0;
@@ -97,6 +79,18 @@ export class ColonyBoss {
     return this.id;
   }
 
+  partsLeft(host: BossHost): number {
+    return this.noduleCount(host);
+  }
+
+  totalParts(): number {
+    return COLONY.noduleCount;
+  }
+
+  onPartEaten(host: BossHost, _part: Creature): void {
+    this.onNoduleEaten(host);
+  }
+
   noduleCount(host: BossHost): number {
     let n = 0;
     for (const id of this.noduleIds) {
@@ -105,10 +99,6 @@ export class ColonyBoss {
       }
     }
     return n;
-  }
-
-  totalNodules(): number {
-    return COLONY.noduleCount;
   }
 
   update(host: BossHost, dt: number): void {
@@ -363,3 +353,15 @@ export class ColonyBoss {
     ];
   }
 }
+
+export const COLONY_BOSS: BossDef = {
+  species: "colony",
+  title: "THE COLONY",
+  subtitle: "mother biofilm",
+  radius: COLONY.radius,
+  barColor: 0xb6_d6_3c,
+  labelColor: 0xd3_ef_6a,
+  partColor: 0xf3_f5_6a,
+  partEmptyColor: 0x3a_44_20,
+  create: (host, x, y) => new ColonyBoss(host, x, y),
+};

@@ -1,0 +1,33 @@
+import type { SimEvent } from "./events.ts";
+import type { Rng } from "./rng.ts";
+import type { Creature, SpeciesDef, StagePhase, ViewRect } from "./types.ts";
+
+export interface Vec2 {
+  x: number;
+  y: number;
+}
+
+export interface TwistHost {
+  rng: Rng;
+  arenaR: number;
+  time: number;
+  phase: StagePhase;
+  player: { x: number; y: number; vx: number; vy: number; r: number; alive: boolean };
+  edibleR: number;
+  view: ViewRect;
+  creatures: ReadonlyArray<Creature>;
+  spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
+  despawn(c: Creature): void;
+  countAlive(speciesId: string): number;
+  newGroupId(): number;
+  emit(event: SimEvent): void;
+}
+
+export interface StageTwist {
+  update(host: TwistHost, dt: number): void;
+  flowAt?(x: number, y: number, time: number, out: Vec2): void;
+}
+
+export type TwistFactory = (arenaR: number) => StageTwist;
+
+export const TWISTS: ReadonlyMap<string, TwistFactory> = new Map<string, TwistFactory>([]);
