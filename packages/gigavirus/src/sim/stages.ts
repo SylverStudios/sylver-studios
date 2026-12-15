@@ -50,6 +50,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     bgBaseKey: "bg.vein.base",
     bgParticulateKey: "bg.vein.particulate",
     twist: "current",
+    feedGrowthScale: 0.51,
     director: {
       basePopulation: 44,
       maxPopulation: 74,

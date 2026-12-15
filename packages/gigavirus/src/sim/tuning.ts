@@ -75,7 +75,6 @@ export const TUNING = {
     graceTime: 20,
     graceSafeScreens: 0.5,
     graceFadeTime: 15,
-    vortexMinProgress: 0.25,
   },
 
   boss: {
