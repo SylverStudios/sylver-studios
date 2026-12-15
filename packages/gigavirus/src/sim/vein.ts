@@ -16,6 +16,8 @@ export const CURRENT = {
   streamLength: [3, 6] as const,
   streamSpacing: 2.6,
   streamReachScreens: 1.6,
+  lanes: [0.45, 0.6, 0.75] as const,
+  laneHalfWidth: 12,
 } as const;
 
 export function currentProfile(rho: number): number {
@@ -44,6 +46,12 @@ export function currentAt(x: number, y: number, time: number, arenaR: number, ou
   out.x = -ny * s + nx * radial;
   out.y = nx * s + ny * radial;
   return out;
+}
+
+export function laneRadius(rho: number, theta: number, time: number, arenaR: number): number {
+  const c = CURRENT;
+  const wave = Math.cos(c.meanderLobes * theta - c.meanderSpeed * time);
+  return rho * arenaR * Math.exp(-(c.meander / c.meanderLobes) * wave);
 }
 
 class Current implements StageTwist {

@@ -243,7 +243,7 @@
     "key": "sfx.ui.click",
     "files": ["sfx.ui.click.ogg", "sfx.ui.click.mp3"],
     "type": "sfx",
-    "volume": 0.7,
+    "volume": 0.8,
     "variants": 1,
     "loop": false
   },
@@ -264,8 +264,104 @@
     "loop": false
   },
   {
+    "key": "sfx.adrenaline",
+    "files": ["sfx.adrenaline.ogg", "sfx.adrenaline.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.antibody.fire",
+    "files": ["sfx.antibody.fire.ogg", "sfx.antibody.fire.mp3"],
+    "type": "sfx",
+    "volume": 0.8,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.arc.charge",
+    "files": ["sfx.arc.charge.ogg", "sfx.arc.charge.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.arc.zap",
+    "files": ["sfx.arc.zap.ogg", "sfx.arc.zap.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.dna.tick",
+    "files": ["sfx.dna.tick.ogg", "sfx.dna.tick.mp3"],
+    "type": "sfx",
+    "volume": 0.7,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.draft.banish",
+    "files": ["sfx.draft.banish.ogg", "sfx.draft.banish.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.draft.reroll",
+    "files": ["sfx.draft.reroll.ogg", "sfx.draft.reroll.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.enemy.lunge",
+    "files": ["sfx.enemy.lunge.ogg", "sfx.enemy.lunge.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.ui.buy",
+    "files": ["sfx.ui.buy.ogg", "sfx.ui.buy.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.unlock",
+    "files": ["sfx.unlock.ogg", "sfx.unlock.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "music.stage1",
     "files": ["music.stage1.ogg", "music.stage1.mp3"],
+    "type": "music",
+    "volume": 0.8,
+    "variants": 1,
+    "loop": true
+  },
+  {
+    "key": "music.stage2",
+    "files": ["music.stage2.ogg", "music.stage2.mp3"],
+    "type": "music",
+    "volume": 0.8,
+    "variants": 1,
+    "loop": true
+  },
+  {
+    "key": "music.stage3",
+    "files": ["music.stage3.ogg", "music.stage3.mp3"],
     "type": "music",
     "volume": 0.8,
     "variants": 1,
@@ -286,5 +382,21 @@
     "volume": 0.8,
     "variants": 1,
     "loop": true
+  },
+  {
+    "key": "music.victory",
+    "files": ["music.victory.ogg", "music.victory.mp3"],
+    "type": "music",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "music.defeat",
+    "files": ["music.defeat.ogg", "music.defeat.mp3"],
+    "type": "music",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
   }
 ]
