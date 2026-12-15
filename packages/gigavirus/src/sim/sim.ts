@@ -373,8 +373,10 @@ export class Sim {
 
   efficiency(): number {
     const g = TUNING.growth;
+    const stageScale = this.phase === "feed" ? (this.stage.feedGrowthScale ?? 1) : 1;
     return (
       g.efficiency *
+      stageScale *
       Math.pow(
         TUNING.startRadius / Math.max(this.player.r, TUNING.startRadius),
         g.efficiencySizeExp,
