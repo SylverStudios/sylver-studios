@@ -558,13 +558,13 @@ function neuron(): Sheet {
   field.add(
     offset(
       polygon([
-        [64, 37],
-        [86, 73],
-        [42, 73],
+        [64, 30.4],
+        [94.8, 80.8],
+        [33.2, 80.8],
       ]),
-      11,
+      16,
     ),
-    [31, 26, 97, 84],
+    [17, 14, 111, 97],
     10,
   );
   const tips: Array<[number, number, number]> = [];
@@ -607,28 +607,28 @@ function neuron(): Sheet {
     bounce: VIOLET[2],
   });
   const rng = makeRng("mob.cortex.neuron");
-  for (const [x, y] of scatter(rng, 22, 64, 61, 24, 5)) {
-    if (body(x + 0.5, y + 0.5) < -5 && (x - 64) ** 2 + (y - 62) ** 2 > 256) {
+  for (const [x, y] of scatter(rng, 30, 64, 64, 32, 5)) {
+    if (body(x + 0.5, y + 0.5) < -5 && (x - 64) ** 2 + (y - 65) ** 2 > 400) {
       base.set(x, y, VIOLET[2]);
       base.set(x + 1, y, VIOLET[(x + y) % 3 === 0 ? 4 : 2]);
     }
   }
-  shade(base, ellipse(64, 62, 13.5, 12), {
+  shade(base, ellipse(64, 65, 17.5, 15.5), {
     ramp: VIOLET,
-    bounds: around(64, 62, 14),
+    bounds: around(64, 65, 18),
     edge: VIOLET[2],
     toneLo: 3,
     steps: [0.25, 0.75],
   });
-  gloss(base, 57, 44, 5, 1.2, VIOLET[5], -1.05);
-  gloss(base, 60, 54, 3.2, 0.9, VIOLET[5], -0.6);
+  gloss(base, 54, 40, 6.5, 1.2, VIOLET[5], -1.05);
+  gloss(base, 58, 54, 4, 0.9, VIOLET[5], -0.6);
   outline(base, VIOLET[0]);
   const frames = [0, 1, 2, 3].map((f) => {
     const r = base.clone();
     const glow = [0, 1, 2, 1][f];
-    shade(r, circle(66, 63, 4.2 + glow * 0.5), {
+    shade(r, circle(66, 66, 5.5 + glow * 0.5), {
       ramp: CYAN,
-      bounds: around(66, 63, 7),
+      bounds: around(66, 66, 8),
       edge: CYAN[1],
       tone: (light, depth) => clamp(2 + glow * 0.5 + depth * 0.6 + (light - 0.5), 2, 5),
     });
@@ -638,7 +638,7 @@ function neuron(): Sheet {
     });
     return r;
   });
-  return animated(frames, 4, 41.6);
+  return animated(frames, 4, 40.8);
 }
 
 function sparkFrame(f: number): Raster {

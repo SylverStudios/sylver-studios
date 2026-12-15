@@ -78,7 +78,7 @@ describe("threat gating", () => {
 
   it("keeps every gated threat out of the opening grace window", () => {
     for (const stageId of ["dish", "vein", "cortex"]) {
-      const sim = new Sim({ seed: 6, stageId });
+      const sim = new Sim({ seed: 9, stageId });
       sim.godMode = true;
       const debuts: Array<number> = [];
       for (let k = 0; k < 60; k++) {

@@ -1,7 +1,7 @@
 import { ArcField, ArcPhase, ArcShape, arcContact } from "../arcs.ts";
 import type { Arc, ArcHost } from "../arcs.ts";
 import { ARC_LINKED } from "../behaviors.ts";
-import { applyAnchorFields } from "../fields.ts";
+import { anchorFieldRadius, applyAnchorFields } from "../fields.ts";
 import { clamp, len } from "../math.ts";
 import { Rng } from "../rng.ts";
 import type { StageTwist, TwistHost, Vec2 } from "../twists.ts";
@@ -15,13 +15,17 @@ export interface ArcTarget {
 }
 
 export const SYNAPSE = {
-  neuronCount: 13,
+  neuronCount: 9,
   neuronScale: [1.05, 1.3] as const,
   regrowScale: [0.8, 1.25] as const,
   regrowDelay: 6,
-  minSpacing: 300,
+  bossRegrowDelay: 1,
+  regrowRetry: 0.2,
+  placeTries: 4000,
+  passage: 2.5,
+  webOverlap: 0.5,
+  webSpotTries: 36,
   innerClear: 280,
-  rimMargin: 110,
   maxDegree: 3,
   interneuronDegree: 2,
   minRimGap: 50,
@@ -63,6 +67,70 @@ export function isArcNode(c: Creature): boolean {
   return c.alive && c.species.behavior === "arclink";
 }
 
+export interface AnchorBody {
+  id: number;
+  x: number;
+  y: number;
+  r: number;
+  web: boolean;
+}
+
+export function passageWidth(): number {
+  return SYNAPSE.passage * 2 * CORTEX_STAGE.criticalRadius;
+}
+
+export function anchorBodyOf(c: Creature): AnchorBody | null {
+  if (!c.alive) {
+    return null;
+  }
+  if (c.species === CORTEX_SPECIES.neuron) {
+    return { id: c.id, x: c.x, y: c.y, r: c.r, web: false };
+  }
+  if (c.species.behavior === "anchor") {
+    return { id: c.id, x: c.tx, y: c.ty, r: anchorFieldRadius(c), web: true };
+  }
+  return null;
+}
+
+export function anchorBodies(creatures: ReadonlyArray<Creature>, skip = 0): Array<AnchorBody> {
+  const out: Array<AnchorBody> = [];
+  for (const c of creatures) {
+    const b = c.id === skip ? null : anchorBodyOf(c);
+    if (b) {
+      out.push(b);
+    }
+  }
+  return out;
+}
+
+function closedBelow(a: AnchorBody, b?: AnchorBody): number {
+  const webs = [a, b].filter((x): x is AnchorBody => x !== undefined && x.web);
+  if (webs.length === 0) {
+    return Number.NEGATIVE_INFINITY;
+  }
+  return -SYNAPSE.webOverlap * Math.min(...webs.map((w) => w.r));
+}
+
+export function passageOk(gap: number, closed: number): boolean {
+  return gap <= closed || gap >= passageWidth();
+}
+
+export function rimPassageOk(body: AnchorBody, arenaR: number): boolean {
+  return passageOk(arenaR - len(body.x, body.y) - body.r, closedBelow(body));
+}
+
+export function pairPassageOk(a: AnchorBody, b: AnchorBody): boolean {
+  return passageOk(len(a.x - b.x, a.y - b.y) - a.r - b.r, closedBelow(a, b));
+}
+
+export function anchorFits(
+  body: AnchorBody,
+  others: ReadonlyArray<AnchorBody>,
+  arenaR: number,
+): boolean {
+  return rimPassageOk(body, arenaR) && others.every((o) => pairPassageOk(body, o));
+}
+
 function arcImmune(c: Creature): boolean {
   const b = c.species.behavior;
   return b === "arclink" || b === "spill" || b === "nodule";
@@ -80,6 +148,8 @@ export class CortexArena implements StageTwist {
   private readonly links = new Map<number, Link>();
   private relinkTimer = 0;
   private regrowTimer: number = SYNAPSE.regrowDelay;
+  private readonly settled = new Set<number>();
+  private neuronGoal = 0;
   target: ArcTarget | null = null;
   playerSlow = 0;
   creatureZaps = 0;
@@ -117,10 +187,16 @@ export class CortexArena implements StageTwist {
 
   placeNeurons(host: TwistHost): Array<Creature> {
     const placed: Array<Creature> = [];
-    for (let tries = 0; placed.length < SYNAPSE.neuronCount && tries < 900; tries++) {
-      const c = this.tryNeuron(host, placed, false);
+    const bodies = anchorBodies(host.creatures);
+    for (
+      let tries = 0;
+      placed.length < SYNAPSE.neuronCount && tries < SYNAPSE.placeTries;
+      tries++
+    ) {
+      const c = this.tryNeuron(host, bodies, false);
       if (c) {
         placed.push(c);
+        bodies.push({ id: c.id, x: c.x, y: c.y, r: c.r, web: false });
       }
     }
     return placed;
@@ -128,33 +204,106 @@ export class CortexArena implements StageTwist {
 
   private tryNeuron(
     host: TwistHost,
-    others: ReadonlyArray<Creature>,
+    others: ReadonlyArray<AnchorBody>,
     offscreen: boolean,
   ): Creature | null {
     const def = CORTEX_SPECIES.neuron;
-    const outer = host.arenaR - SYNAPSE.rimMargin;
+    const scale = offscreen ? SYNAPSE.regrowScale : SYNAPSE.neuronScale;
+    const r = (def.bodyDiameter / 2) * this.rng.range(scale[0], scale[1]);
+    const outer = host.arenaR - r - passageWidth();
     const inner = SYNAPSE.innerClear;
+    if (outer <= inner) {
+      return null;
+    }
     const a = this.rng.angle();
     const d = Math.sqrt(this.rng.range(inner * inner, outer * outer));
     const x = Math.cos(a) * d;
     const y = Math.sin(a) * d;
-    for (const n of others) {
-      if (n.alive && len(n.x - x, n.y - y) < SYNAPSE.minSpacing) {
-        return null;
-      }
+    if (!anchorFits({ id: 0, x, y, r, web: false }, others, host.arenaR)) {
+      return null;
     }
-    if (offscreen) {
-      const v = host.view;
-      const m = 140;
-      if (x > v.x - m && x < v.x + v.w + m && y > v.y - m && y < v.y + v.h + m) {
-        return null;
-      }
+    if (offscreen && this.visible(host, x, y, r + 140)) {
+      return null;
     }
-    const scale = offscreen ? SYNAPSE.regrowScale : SYNAPSE.neuronScale;
-    const r = (def.bodyDiameter / 2) * this.rng.range(scale[0], scale[1]);
     const c = host.spawnCreature(def, x, y, r, 0);
     c.noCull = true;
     return c;
+  }
+
+  private visible(host: TwistHost, x: number, y: number, margin: number): boolean {
+    const v = host.view;
+    return x > v.x - margin && x < v.x + v.w + margin && y > v.y - margin && y < v.y + v.h + margin;
+  }
+
+  private settleWebs(host: TwistHost): void {
+    for (const c of host.creatures) {
+      if (!c.alive || c.species.behavior !== "anchor" || this.settled.has(c.id)) {
+        continue;
+      }
+      this.settled.add(c.id);
+      const others = anchorBodies(host.creatures, c.id);
+      const R = anchorFieldRadius(c);
+      if (anchorFits({ id: c.id, x: c.tx, y: c.ty, r: R, web: true }, others, host.arenaR)) {
+        continue;
+      }
+      const spot = this.webSpot(host, c, R, others);
+      if (!spot) {
+        host.despawn(c);
+        continue;
+      }
+      c.x = spot.x;
+      c.y = spot.y;
+      c.tx = spot.x;
+      c.ty = spot.y;
+      c.vx = 0;
+      c.vy = 0;
+    }
+    if (this.settled.size > 64) {
+      for (const id of this.settled) {
+        if (!host.creatureById(id)?.alive) {
+          this.settled.delete(id);
+        }
+      }
+    }
+  }
+
+  private webSpot(
+    host: TwistHost,
+    c: Creature,
+    R: number,
+    others: ReadonlyArray<AnchorBody>,
+  ): Vec2 | null {
+    const neurons = others.filter((o) => !o.web && len(o.x - c.x, o.y - c.y) < 900);
+    const home = Math.atan2(c.y, c.x);
+    for (let i = 0; i < SYNAPSE.webSpotTries; i++) {
+      let x: number;
+      let y: number;
+      const kind = i % 3;
+      if (kind === 0 && neurons.length > 0) {
+        const n = neurons[Math.floor(this.rng.next() * neurons.length)];
+        const a = this.rng.angle();
+        const d = n.r + R * this.rng.range(0.3, 0.45);
+        x = n.x + Math.cos(a) * d;
+        y = n.y + Math.sin(a) * d;
+      } else if (kind === 1) {
+        const a = home + this.rng.range(-0.7, 0.7);
+        const d = host.arenaR - c.r - 1;
+        x = Math.cos(a) * d;
+        y = Math.sin(a) * d;
+      } else {
+        const a = this.rng.angle();
+        const d = this.rng.range(0, 500);
+        x = c.x + Math.cos(a) * d;
+        y = c.y + Math.sin(a) * d;
+      }
+      if (len(x, y) > host.arenaR - c.r - 1 || this.visible(host, x, y, c.r + 40)) {
+        continue;
+      }
+      if (anchorFits({ id: c.id, x, y, r: R, web: true }, others, host.arenaR)) {
+        return { x, y };
+      }
+    }
+    return null;
   }
 
   private regrow(host: TwistHost, dt: number): void {
@@ -164,21 +313,23 @@ export class CortexArena implements StageTwist {
         alive++;
       }
     }
-    if (alive >= SYNAPSE.neuronCount) {
-      this.regrowTimer = SYNAPSE.regrowDelay;
+    const delay = host.phase === "boss" ? SYNAPSE.bossRegrowDelay : SYNAPSE.regrowDelay;
+    if (alive >= this.neuronGoal) {
+      this.regrowTimer = delay;
       return;
     }
     this.regrowTimer -= dt;
     if (this.regrowTimer > 0) {
       return;
     }
-    const others = host.creatures.filter((c) => c.alive && c.species === CORTEX_SPECIES.neuron);
+    const others = anchorBodies(host.creatures);
     for (let tries = 0; tries < 40; tries++) {
       if (this.tryNeuron(host, others, true)) {
-        this.regrowTimer = SYNAPSE.regrowDelay;
+        this.regrowTimer = delay;
         return;
       }
     }
+    this.regrowTimer = SYNAPSE.regrowRetry;
   }
 
   linkCount(): number {
@@ -202,7 +353,7 @@ export class CortexArena implements StageTwist {
   init(host: TwistHost): void {
     this.host = host;
     this.rng = host.rng.fork("cortex");
-    this.placeNeurons(host);
+    this.neuronGoal = this.placeNeurons(host).length;
   }
 
   update(host: TwistHost, dt: number): void {
@@ -212,6 +363,7 @@ export class CortexArena implements StageTwist {
       this.relinkTimer = SYNAPSE.relinkInterval;
       this.relink(host);
     }
+    this.settleWebs(host);
     this.regrow(host, dt);
     this.schedule(host);
     this.arcs.update(this.arcHost, dt);

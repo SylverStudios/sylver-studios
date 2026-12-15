@@ -1427,9 +1427,12 @@ export class PlayScene extends Phaser.Scene {
     services.audio.sting("music.victory");
     this.camDir.addTrauma(0.8);
     hud().banner("TOTAL OUTBREAK", 0xe0_3c_ff);
+    const calm = flashScale() < 1;
     for (let i = 0; i < 3; i++) {
       this.time.delayedCall(250 + i * 420, () => {
-        this.flashScreen(0.45, i % 2 === 0 ? 0xff_d8_ff : 0xc8_fa_ff);
+        if (!calm) {
+          this.flashScreen(0.45, i % 2 === 0 ? 0xff_d8_ff : 0xc8_fa_ff);
+        }
         this.rings.add({
           x: 0,
           y: 0,
@@ -1437,7 +1440,7 @@ export class PlayScene extends Phaser.Scene {
           r1: arena * (16 + i * 9),
           width: arena * 0.55,
           color: i % 2 === 0 ? 0xe0_3c_ff : 0xff_9e_f2,
-          alpha: 0.85,
+          alpha: calm ? 0.3 : 0.85,
           life: 1.3,
         });
         this.particles.burst(0, 0, 70, MAGENTA, arena * (14 + i * 8), arena * 0.6, 1.5);
