@@ -1,0 +1,69 @@
+import { len } from "./math.ts";
+import type { Sim } from "./sim.ts";
+import type { SimInput, ViewRect } from "./types.ts";
+
+export interface BotOptions {
+  skill: number;
+}
+
+export function botInput(sim: Sim, options: BotOptions = { skill: 1 }): SimInput {
+  const p = sim.player;
+  let ax = 0;
+  let ay = 0;
+  let bestScore = 0;
+  let target: { x: number; y: number; d: number } | undefined;
+  const sense = Math.max(sim.view.w, sim.view.h) * 0.75;
+  let dangerClose = false;
+  const edibleR = sim.edibleRadius();
+  for (const c of sim.creatures) {
+    if (!c.alive) {
+      continue;
+    }
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    const d = len(dx, dy);
+    if (d > sense) {
+      continue;
+    }
+    if (c.r < edibleR && !c.species.hazard) {
+      const value = (c.r * c.r) / Math.pow(d + 20, 1.35);
+      if (value > bestScore) {
+        bestScore = value;
+        target = { x: c.x, y: c.y, d };
+      }
+    } else {
+      const gap = d - c.r - p.r;
+      const avoid = (p.r * 2.2 + c.r * 0.6 + 30) * options.skill;
+      if (gap < avoid) {
+        const w = Math.pow(1 - Math.max(0, gap) / avoid, 2) * 2.5;
+        ax -= (dx / (d || 1)) * w;
+        ay -= (dy / (d || 1)) * w;
+        if (gap < p.r * 1.5) {
+          dangerClose = true;
+        }
+      }
+    }
+  }
+  if (target) {
+    const dx = target.x - p.x;
+    const dy = target.y - p.y;
+    const d = len(dx, dy) || 1;
+    ax += dx / d;
+    ay += dy / d;
+  } else {
+    ax += (-p.x / (len(p.x, p.y) || 1)) * 0.6;
+    ay += (-p.y / (len(p.x, p.y) || 1)) * 0.6;
+  }
+  const lunge =
+    (target !== undefined && target.d < p.r * 4 && !dangerClose) ||
+    (dangerClose && options.skill > 0.8);
+  return { moveX: ax, moveY: ay, lunge: lunge && sim.time % 0.5 < 0.25 };
+}
+
+export function viewFor(sim: Sim, aspect = 16 / 10): ViewRect {
+  const p = sim.player;
+  const short = p.r * 2 * (12 - 7 * sim.progress());
+  const w = short * Math.max(1, aspect);
+  const h = short * Math.max(1, 1 / aspect);
+  return { x: p.x - w / 2, y: p.y - h / 2, w, h };
+}

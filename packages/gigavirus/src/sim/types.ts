@@ -1,0 +1,142 @@
+export type BehaviorId =
+  | "inert"
+  | "drift"
+  | "skittish"
+  | "school"
+  | "patrol"
+  | "hunt"
+  | "vortex"
+  | "bud"
+  | "spill"
+  | "nodule"
+  | "colony";
+
+export type SizeClass =
+  | "XS"
+  | "S"
+  | "M"
+  | "L"
+  | "XL"
+  | "XXL"
+  | "Giant"
+  | "Hazard"
+  | "Apex"
+  | "Part";
+
+export interface BehaviorParams {
+  speed: number;
+  accel: number;
+  jitter?: number;
+  sense?: number;
+  burstSpeed?: number;
+  burstCooldown?: number;
+  turnRate?: number;
+  alertTime?: number;
+  giveUpTime?: number;
+  pullRange?: number;
+  pullStrength?: number;
+  groupMin?: number;
+  groupMax?: number;
+}
+
+export interface SpeciesDef {
+  id: string;
+  name: string;
+  artKey: string;
+  sizeClass: SizeClass;
+  bodyDiameter: number;
+  canvas: number;
+  behavior: BehaviorId;
+  params: BehaviorParams;
+  faces: boolean;
+  hazard: boolean;
+  aware: boolean;
+  spawnWeight: number;
+  maxAlive: number;
+  colors: ReadonlyArray<number>;
+  wobble: number;
+}
+
+export interface StageDef {
+  id: string;
+  index: number;
+  name: string;
+  subtitle: string;
+  arenaRadius: number;
+  startRadius: number;
+  criticalRadius: number;
+  ladder: ReadonlyArray<string>;
+  moteSpecies: string;
+  bossSpecies: string;
+  music: string;
+  palette: {
+    bgDeep: number;
+    bgMid: number;
+    rim: number;
+    caustic: number;
+    particulate: number;
+    accent: number;
+  };
+  bgBaseKey: string;
+  bgParticulateKey: string;
+}
+
+export interface Creature {
+  id: number;
+  species: SpeciesDef;
+  alive: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  spawnR: number;
+  heading: number;
+  age: number;
+  stun: number;
+  edible: boolean;
+  pounceable: boolean;
+  mode: number;
+  timer: number;
+  timer2: number;
+  turn: number;
+  wallTimer: number;
+  groupId: number;
+  tx: number;
+  ty: number;
+  shedAcc: number;
+  lastGraze: number;
+  lastSporeHit: number;
+  lastLysis: number;
+  telegraph: number;
+  telegraphKind: number;
+  alert: number;
+  lifetime: number;
+  noCull: boolean;
+  parentId: number;
+  slot: number;
+  phase: number;
+  vortex: number;
+}
+
+export interface SimInput {
+  moveX: number;
+  moveY: number;
+  lunge: boolean;
+}
+
+export interface ViewRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export type StagePhase =
+  | "feed"
+  | "critical"
+  | "boss"
+  | "outbreak"
+  | "evolution"
+  | "complete"
+  | "dead";

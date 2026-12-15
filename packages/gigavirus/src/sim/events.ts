@@ -1,0 +1,64 @@
+export type SimEvent =
+  | {
+      type: "eat";
+      id: number;
+      species: string;
+      x: number;
+      y: number;
+      r: number;
+      score: number;
+      gain: number;
+      pounce: boolean;
+      frenzy: number;
+      byClone: boolean;
+      boss: boolean;
+    }
+  | { type: "grow"; r: number; prevR: number }
+  | { type: "tier"; tier: number; prevTier: number }
+  | { type: "level"; level: number }
+  | { type: "flip"; id: number; edible: boolean }
+  | { type: "ripple"; count: number }
+  | {
+      type: "hit";
+      x: number;
+      y: number;
+      fromX: number;
+      fromY: number;
+      capsid: number;
+      spilled: number;
+      byId: number;
+    }
+  | { type: "death"; x: number; y: number }
+  | { type: "revive"; x: number; y: number; radius: number }
+  | { type: "heal"; capsid: number }
+  | { type: "lunge"; dirX: number; dirY: number }
+  | { type: "lungeReady"; charges: number }
+  | { type: "graze"; id: number; x: number; y: number; score: number }
+  | { type: "frenzy"; stacks: number }
+  | { type: "frenzyCallout"; stacks: number }
+  | { type: "frenzyEnd"; stacks: number }
+  | { type: "lysisBite"; id: number; x: number; y: number }
+  | { type: "shrink"; id: number; x: number; y: number; amount: number; source: string }
+  | { type: "molt"; x: number; y: number; radius: number }
+  | { type: "nova"; x: number; y: number }
+  | { type: "titanRepel"; id: number; x: number; y: number }
+  | { type: "alert"; id: number; x: number; y: number }
+  | { type: "criticalMass" }
+  | { type: "bossSpawn"; id: number; x: number; y: number }
+  | {
+      type: "bossTelegraph";
+      id: number;
+      kind: "surge" | "bud";
+      x: number;
+      y: number;
+      tx: number;
+      ty: number;
+    }
+  | { type: "bossSurge"; id: number }
+  | { type: "bossBud"; id: number; count: number; x: number; y: number }
+  | { type: "bossShrink"; id: number; r: number; x: number; y: number }
+  | { type: "bossSplit"; id: number; x: number; y: number }
+  | { type: "bossEdible"; id: number; edible: boolean }
+  | { type: "bossDevour"; id: number; x: number; y: number; r: number }
+  | { type: "regenTick" }
+  | { type: "cloneEat"; x: number; y: number };

@@ -1,0 +1,350 @@
+import { approachAngle, len, TAU } from "./math.ts";
+import type { Rng } from "./rng.ts";
+import type { SimEvent } from "./events.ts";
+import type { BehaviorId, Creature } from "./types.ts";
+
+export interface PlayerView {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  alive: boolean;
+}
+
+export interface GroupInfo {
+  cx: number;
+  cy: number;
+  vx: number;
+  vy: number;
+  n: number;
+  tx: number;
+  ty: number;
+  timer: number;
+}
+
+export interface BehaviorContext {
+  rng: Rng;
+  arenaR: number;
+  time: number;
+  player: PlayerView;
+  edibleR: number;
+  groups: Map<number, GroupInfo>;
+  emit(event: SimEvent): void;
+}
+
+export interface Steer {
+  ax: number;
+  ay: number;
+  cap: number;
+}
+
+type BehaviorFn = (c: Creature, ctx: BehaviorContext, dt: number, out: Steer) => void;
+
+function isPrey(c: Creature, ctx: BehaviorContext): boolean {
+  return c.r < ctx.edibleR;
+}
+
+function gapToPlayer(c: Creature, ctx: BehaviorContext): number {
+  const p = ctx.player;
+  return len(c.x - p.x, c.y - p.y) - c.r - p.r;
+}
+
+function noise(ctx: BehaviorContext, sigma: number, dt: number, out: Steer): void {
+  const k = sigma / Math.sqrt(Math.max(dt, 1e-4));
+  out.ax += ctx.rng.gaussian() * k;
+  out.ay += ctx.rng.gaussian() * k;
+}
+
+function seek(c: Creature, tx: number, ty: number, accel: number, out: Steer): void {
+  const dx = tx - c.x;
+  const dy = ty - c.y;
+  const d = len(dx, dy) || 1;
+  out.ax += (dx / d) * accel;
+  out.ay += (dy / d) * accel;
+}
+
+function flee(c: Creature, fx: number, fy: number, accel: number, out: Steer): void {
+  seek(c, 2 * c.x - fx, 2 * c.y - fy, accel, out);
+}
+
+function damping(c: Creature, k: number, out: Steer): void {
+  out.ax -= c.vx * k;
+  out.ay -= c.vy * k;
+}
+
+function wallBias(c: Creature, ctx: BehaviorContext, out: Steer): void {
+  if (c.wallTimer > 0) {
+    seek(c, 0, 0, c.species.params.accel * 2.5, out);
+  }
+  void ctx;
+}
+
+const inert: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  noise(ctx, p.jitter ?? 10, dt, out);
+  damping(c, 0.9, out);
+  out.cap = p.speed;
+};
+
+const drift: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  noise(ctx, p.jitter ?? 60, dt, out);
+  damping(c, 0.7, out);
+  wallBias(c, ctx, out);
+  out.cap = p.speed;
+};
+
+const skittish: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  drift(c, ctx, dt, out);
+  c.timer -= dt;
+  if (isPrey(c, ctx) && ctx.player.alive && c.timer <= 0) {
+    const gap = gapToPlayer(c, ctx);
+    if (gap < (p.sense ?? 100) + ctx.player.r * 1.5) {
+      const dx = c.x - ctx.player.x;
+      const dy = c.y - ctx.player.y;
+      const d = len(dx, dy) || 1;
+      const jitterAngle = ctx.rng.range(-0.6, 0.6);
+      const a = Math.atan2(dy / d, dx / d) + jitterAngle;
+      const burst = p.burstSpeed ?? 220;
+      c.vx = Math.cos(a) * burst;
+      c.vy = Math.sin(a) * burst;
+      c.timer = (p.burstCooldown ?? 1.4) * ctx.rng.range(0.8, 1.3);
+      c.mode = 1;
+      c.timer2 = 0.35;
+    }
+  }
+  c.timer2 -= dt;
+  if (c.timer2 <= 0) {
+    c.mode = 0;
+  }
+  out.cap = c.mode === 1 ? (p.burstSpeed ?? 220) : p.speed;
+};
+
+const school: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  const group = ctx.groups.get(c.groupId);
+  let cap = p.speed;
+  if (group && group.n > 1) {
+    seek(c, group.cx, group.cy, p.accel * 0.35, out);
+    out.ax += (group.vx - c.vx) * 0.9;
+    out.ay += (group.vy - c.vy) * 0.9;
+    seek(c, group.tx, group.ty, p.accel * 0.55, out);
+    const ox = c.x - group.cx;
+    const oy = c.y - group.cy;
+    const od = len(ox, oy);
+    if (od < c.r * 1.6 && od > 0.001) {
+      out.ax += (ox / od) * p.accel * 0.8;
+      out.ay += (oy / od) * p.accel * 0.8;
+    }
+  } else {
+    seek(c, c.tx, c.ty, p.accel * 0.55, out);
+    if (len(c.tx - c.x, c.ty - c.y) < 40 || c.timer <= 0) {
+      const a = ctx.rng.angle();
+      const d = ctx.rng.range(0, ctx.arenaR * 0.75);
+      c.tx = Math.cos(a) * d;
+      c.ty = Math.sin(a) * d;
+      c.timer = ctx.rng.range(3, 6);
+    }
+    c.timer -= dt;
+  }
+  noise(ctx, p.jitter ?? 40, dt, out);
+  if (isPrey(c, ctx) && ctx.player.alive && gapToPlayer(c, ctx) < (p.sense ?? 150)) {
+    flee(c, ctx.player.x, ctx.player.y, p.accel * 1.6, out);
+    cap = p.speed * 1.25;
+  }
+  wallBias(c, ctx, out);
+  out.cap = cap;
+};
+
+const patrol: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  c.timer -= dt;
+  if (c.timer <= 0) {
+    c.turn = ctx.rng.range(0.45, 1) * (p.turnRate ?? 1.4) * ctx.rng.sign();
+    c.timer = ctx.rng.range(1.2, 2.8);
+  }
+  let desired = c.heading + c.turn * dt;
+  const distC = len(c.x, c.y);
+  if (distC > ctx.arenaR - c.r - 140) {
+    const inward = Math.atan2(-c.y, -c.x);
+    desired = approachAngle(c.heading, inward, 2.4 * dt);
+  }
+  let cap = p.speed;
+  if (isPrey(c, ctx) && ctx.player.alive && gapToPlayer(c, ctx) < (p.sense ?? 160)) {
+    const away = Math.atan2(c.y - ctx.player.y, c.x - ctx.player.x);
+    desired = approachAngle(c.heading, away, 3.2 * dt);
+    cap = p.speed * 1.12;
+  }
+  c.heading = desired;
+  const tvx = Math.cos(c.heading) * cap;
+  const tvy = Math.sin(c.heading) * cap;
+  out.ax += (tvx - c.vx) * 3;
+  out.ay += (tvy - c.vy) * 3;
+  out.cap = cap;
+};
+
+const HUNT_WANDER = 0;
+const HUNT_ALERT = 1;
+const HUNT_CHASE = 2;
+const HUNT_FLEE = 3;
+
+const hunt: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  const sense = p.sense ?? 280;
+  const gap = gapToPlayer(c, ctx);
+  const prey = isPrey(c, ctx);
+  let cap = p.speed * 0.45;
+  if (!ctx.player.alive) {
+    c.mode = HUNT_WANDER;
+  }
+  if (prey) {
+    if (gap < sense * 0.8) {
+      c.mode = HUNT_FLEE;
+    } else if (c.mode !== HUNT_FLEE || gap > sense * 1.3) {
+      c.mode = HUNT_WANDER;
+    }
+  } else if (c.mode === HUNT_FLEE) {
+    c.mode = HUNT_WANDER;
+  }
+  switch (c.mode) {
+    case HUNT_WANDER: {
+      noise(ctx, p.jitter ?? 40, dt, out);
+      damping(c, 0.6, out);
+      if (!prey && ctx.player.alive && gap < sense) {
+        c.mode = HUNT_ALERT;
+        c.timer = p.alertTime ?? 0.7;
+        c.alert = c.timer;
+        ctx.emit({ type: "alert", id: c.id, x: c.x, y: c.y });
+      }
+      break;
+    }
+    case HUNT_ALERT: {
+      damping(c, 4, out);
+      c.timer -= dt;
+      c.telegraph = Math.max(0, c.timer);
+      c.telegraphKind = 1;
+      if (c.timer <= 0) {
+        c.mode = HUNT_CHASE;
+        c.timer2 = 0;
+        c.telegraph = 0;
+      }
+      cap = p.speed * 0.2;
+      break;
+    }
+    case HUNT_CHASE: {
+      const lead = 0.35;
+      seek(
+        c,
+        ctx.player.x + ctx.player.vx * lead,
+        ctx.player.y + ctx.player.vy * lead,
+        p.accel,
+        out,
+      );
+      noise(ctx, (p.jitter ?? 40) * 0.5, dt, out);
+      cap = p.speed;
+      if (gap > sense * 1.5) {
+        c.timer2 += dt;
+        if (c.timer2 > (p.giveUpTime ?? 2.4)) {
+          c.mode = HUNT_WANDER;
+        }
+      } else {
+        c.timer2 = 0;
+      }
+      break;
+    }
+    case HUNT_FLEE: {
+      flee(c, ctx.player.x, ctx.player.y, p.accel * 1.4, out);
+      noise(ctx, (p.jitter ?? 40) * 0.6, dt, out);
+      cap = p.speed * 1.15;
+      break;
+    }
+  }
+  wallBias(c, ctx, out);
+  out.cap = cap;
+};
+
+const vortex: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  const prey = isPrey(c, ctx);
+  c.timer -= dt;
+  if (c.timer <= 0) {
+    const a = ctx.rng.angle();
+    const d = ctx.rng.range(0, ctx.arenaR * 0.6);
+    c.tx = Math.cos(a) * d;
+    c.ty = Math.sin(a) * d;
+    c.timer = ctx.rng.range(5, 9);
+  }
+  if (prey && ctx.player.alive && gapToPlayer(c, ctx) < (p.sense ?? 240)) {
+    flee(c, ctx.player.x, ctx.player.y, p.accel * 1.6, out);
+    out.cap = p.speed * 1.4;
+    c.vortex = Math.max(0, c.vortex - dt * 2);
+  } else {
+    seek(c, c.tx, c.ty, p.accel, out);
+    out.cap = p.speed;
+    c.vortex = Math.min(1, c.vortex + dt * 0.8);
+  }
+  noise(ctx, p.jitter ?? 20, dt, out);
+  wallBias(c, ctx, out);
+};
+
+const bud: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  noise(ctx, p.jitter ?? 120, dt, out);
+  damping(c, 0.5, out);
+  let cap = p.speed;
+  if (ctx.player.alive) {
+    const gap = gapToPlayer(c, ctx);
+    if (isPrey(c, ctx)) {
+      if (gap < (p.sense ?? 300) * 0.4) {
+        flee(c, ctx.player.x, ctx.player.y, p.accel * 0.9, out);
+        cap = p.speed * 1.1;
+      }
+    } else if (gap < (p.sense ?? 300)) {
+      seek(c, ctx.player.x, ctx.player.y, p.accel * 0.7, out);
+    }
+  }
+  wallBias(c, ctx, out);
+  out.cap = cap;
+};
+
+const spill: BehaviorFn = (c, _ctx, _dt, out) => {
+  damping(c, 2.2, out);
+  out.cap = 600;
+};
+
+const passive: BehaviorFn = (_c, _ctx, _dt, out) => {
+  out.cap = 1e6;
+};
+
+export const BEHAVIORS: Record<BehaviorId, BehaviorFn> = {
+  inert,
+  drift,
+  skittish,
+  school,
+  patrol,
+  hunt,
+  vortex,
+  bud,
+  spill,
+  nodule: passive,
+  colony: passive,
+};
+
+export function initBehaviorState(c: Creature, rng: Rng, arenaR: number): void {
+  c.mode = 0;
+  c.timer = rng.range(0, 1.5);
+  c.timer2 = 0;
+  c.turn = 0;
+  c.heading = rng.angle();
+  c.phase = rng.range(0, TAU);
+  const a = rng.angle();
+  const d = rng.range(0, arenaR * 0.7);
+  c.tx = Math.cos(a) * d;
+  c.ty = Math.sin(a) * d;
+  if (c.species.behavior === "patrol") {
+    c.vx = Math.cos(c.heading) * c.species.params.speed;
+    c.vy = Math.sin(c.heading) * c.species.params.speed;
+  }
+}
