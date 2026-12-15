@@ -1296,6 +1296,11 @@ export class PlayScene extends Phaser.Scene {
       this.swellR = 0;
       this.ended = true;
       this.time.delayedCall(500, () => {
+        if (!nextStage(this.sim.stage.id)) {
+          this.sim.completeStage();
+          this.finish("victory");
+          return;
+        }
         services.audio.setLowpass(true, 900);
         this.scene.launch("Draft", { kind: "evolution" });
         this.scene.bringToTop("Draft");

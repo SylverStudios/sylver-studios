@@ -1291,6 +1291,10 @@ export class Sim {
     const p = this.player;
     p.capsid = Math.min(p.maxCapsid, p.capsid + 1);
     this.emit({ type: "heal", capsid: p.capsid });
+    this.completeStage();
+  }
+
+  completeStage(): void {
     this.run.stagesCleared++;
     this.phase = "complete";
   }
