@@ -1,0 +1,484 @@
+import { describe, expect, it } from "vite-plus/test";
+import { viewFor } from "../bot.ts";
+import type { SimEvent } from "../events.ts";
+import { MUTATIONS } from "../mutations.ts";
+import { defaultSave } from "../save.ts";
+import { Sim } from "../sim.ts";
+import { STAGES } from "../stages.ts";
+import { TUNING } from "../tuning.ts";
+import { computeDna } from "./dna.ts";
+import { FEATS, lockedMutations, newlyCompleted, EMPTY_FEAT_RUN } from "./feats.ts";
+import { GENES, buyGene, geneLevel, nextCost, totalGeneCost } from "./genes.ts";
+import { buildModifiers } from "./modifiers.ts";
+import { resistanceEffects } from "./resistance.ts";
+import { RunContext, beginRun } from "./run.ts";
+import { STRAINS, strainById } from "./strains.ts";
+
+const dt = 1 / 60;
+
+function simFor(ctx: RunContext, seed = 7): Sim {
+  const sim = new Sim({ seed, mods: ctx.mods, blocked: ctx.blocked });
+  sim.setView(viewFor(sim));
+  return sim;
+}
+
+function feed(ctx: RunContext, sim: Sim, events: Array<SimEvent>): void {
+  ctx.tracker.observe(sim);
+  for (const e of events) {
+    ctx.tracker.onEvent(e, sim);
+  }
+}
+
+function countHunters(resistance: number): number {
+  const save = defaultSave();
+  save.meta.resistanceMax = 5;
+  const ctx = new RunContext(save.meta, save.stats, { strain: "classic", resistance });
+  let n = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const sim = simFor(ctx, seed);
+    n += sim.creatures.filter((c) =>
+      ["paramecium", "amoeba", "rotifer"].includes(c.species.id),
+    ).length;
+  }
+  return n;
+}
+
+describe("DNA", () => {
+  it("follows the design formula", () => {
+    const d = computeDna({
+      score: 12_345,
+      stagesCleared: 2,
+      apexes: 2,
+      victory: false,
+      resistance: 0,
+      splicer: 0,
+    });
+    expect(d.fromScore).toBe(24);
+    expect(d.fromStages).toBe(20);
+    expect(d.fromApex).toBe(50);
+    expect(d.fromVictory).toBe(0);
+    expect(d.total).toBe(94);
+  });
+
+  it("multiplies by the Resistance bonus and Splicer", () => {
+    const win = computeDna({
+      score: 30_000,
+      stagesCleared: 3,
+      apexes: 3,
+      victory: true,
+      resistance: 2,
+      splicer: 3,
+    });
+    expect(win.base).toBe(60 + 30 + 75 + 50);
+    expect(win.resistanceMult).toBe(1.5);
+    expect(win.splicerMult).toBeCloseTo(1.3);
+    expect(win.total).toBe(Math.round(215 * 1.5 * 1.3));
+  });
+});
+
+describe("gene bank", () => {
+  it("has the nine upgrades from the design with escalating costs", () => {
+    expect(GENES.map((g) => [g.id, g.costs.length])).toEqual([
+      ["reinforced", 1],
+      ["medium", 5],
+      ["quick", 3],
+      ["headstart", 3],
+      ["reroll", 3],
+      ["banish", 2],
+      ["wider", 1],
+      ["primed", 1],
+      ["splicer", 5],
+    ]);
+    for (const g of GENES) {
+      for (let i = 1; i < g.costs.length; i++) {
+        expect(g.costs[i]).toBeGreaterThan(g.costs[i - 1]);
+      }
+    }
+    expect(Math.max(...GENES.map((g) => g.costs.at(-1)!))).toBe(
+      GENES.find((g) => g.id === "wider")!.costs[0],
+    );
+  });
+
+  it("buys levels, refuses when broke, stops at max", () => {
+    const meta = { dna: 100, genes: {} as Record<string, number> };
+    expect(buyGene(meta, "medium")).toEqual({ ok: true, cost: 25, level: 1 });
+    expect(buyGene(meta, "medium")).toEqual({ ok: true, cost: 45, level: 2 });
+    expect(meta.dna).toBe(30);
+    expect(buyGene(meta, "medium")).toEqual({ ok: false, reason: "dna" });
+    meta.dna = 10_000;
+    for (let i = 0; i < 3; i++) {
+      buyGene(meta, "medium");
+    }
+    expect(geneLevel(meta.genes, "medium")).toBe(5);
+    expect(buyGene(meta, "medium")).toEqual({ ok: false, reason: "max" });
+    expect(nextCost(GENES[1], 5)).toBeNull();
+  });
+
+  it("takes roughly 15-25 runs to buy everything on the modelled DNA curve", () => {
+    // Bot-measured: a Dish clear pays about 53 DNA (score 5-15k), a stage-1 death 1-9 DNA,
+    // a three-stage win about 230 before multipliers. Model a learning player ramping between them.
+    const meta = { dna: 0, genes: {} as Record<string, number> };
+    let runs = 0;
+    const total = totalGeneCost();
+    let spent = 0;
+    while (spent < total && runs < 100) {
+      runs++;
+      const base = Math.min(230, 15 + 12 * runs);
+      meta.dna += Math.round(base * (1 + 0.1 * geneLevel(meta.genes, "splicer")));
+      for (;;) {
+        const options = GENES.flatMap((g) => {
+          const c = nextCost(g, geneLevel(meta.genes, g.id));
+          return c !== null && c <= meta.dna ? [{ g, c }] : [];
+        }).sort((a, b) => a.c - b.c);
+        const pick = options[0];
+        if (!pick) {
+          break;
+        }
+        buyGene(meta, pick.g.id);
+        spent += pick.c;
+      }
+    }
+    expect(total).toBe(2530);
+    expect(runs).toBeGreaterThanOrEqual(15);
+    expect(runs).toBeLessThanOrEqual(25);
+  });
+});
+
+describe("modifiers", () => {
+  it("applies gene bank levels", () => {
+    const m = buildModifiers(
+      {
+        reinforced: 1,
+        medium: 2,
+        quick: 3,
+        headstart: 2,
+        reroll: 3,
+        banish: 1,
+        wider: 1,
+        primed: 1,
+      },
+      "classic",
+      0,
+    );
+    expect(m.startCapsid).toBe(4);
+    expect(m.biomassMult).toBeCloseTo(1.1);
+    expect(m.lungeCooldownMult).toBeCloseTo(Math.pow(0.95, 3));
+    expect(m.headStart).toBeCloseTo(1.2);
+    expect(m.rerolls).toBe(3);
+    expect(m.banishes).toBe(1);
+    expect(m.draftBonus).toBe(1);
+    expect(m.primed).toBe(true);
+  });
+
+  it("applies strain rules", () => {
+    expect(buildModifiers({}, "phage", 0)).toMatchObject({ startCapsid: 2, speedMult: 1.15 });
+    expect(buildModifiers({}, "spore", 0)).toMatchObject({
+      startCapsid: 4,
+      speedMult: 0.9,
+      startMutations: ["spores"],
+    });
+    expect(buildModifiers({ reinforced: 1 }, "prion", 3)).toMatchObject({
+      startCapsid: 1,
+      fixedCapsid: 1,
+      biomassMult: 1.5,
+      draftBonus: 1,
+    });
+    expect(buildModifiers({}, "phage", 3).startCapsid).toBe(1);
+  });
+
+  it("stacks resistance modifiers cumulatively", () => {
+    expect(resistanceEffects(0)).toMatchObject({ creatureSpeedMult: 1, bossScale: 1, dnaMult: 1 });
+    expect(resistanceEffects(2)).toMatchObject({ creatureSpeedMult: 1.15, capsidDelta: 0 });
+    expect(resistanceEffects(2).hunterBias).toBeGreaterThan(0);
+    expect(resistanceEffects(5)).toMatchObject({
+      capsidDelta: -1,
+      bossScale: 1.2,
+      hazardLifeMult: 1.5,
+      dnaMult: 2.25,
+    });
+  });
+});
+
+describe("sim under run modifiers", () => {
+  it("starts larger with Head Start and with the strain's Capsid", () => {
+    const save = defaultSave();
+    save.meta.genes.headstart = 3;
+    save.meta.strains.push("spore");
+    const ctx = new RunContext(save.meta, save.stats, { strain: "spore", resistance: 0 });
+    const sim = simFor(ctx);
+    expect(sim.player.r).toBeCloseTo(TUNING.startRadius * 1.3);
+    expect(sim.player.capsid).toBe(4);
+    expect(ctx.applyStart(sim)).toEqual(["spores"]);
+    expect(sim.stacks.get("spores")).toBe(1);
+    expect(ctx.applyStart(sim)).toEqual([]);
+  });
+
+  it("keeps a Prion at exactly 1 Capsid", () => {
+    const save = defaultSave();
+    const ctx = new RunContext(save.meta, save.stats, { strain: "prion", resistance: 0 });
+    const sim = simFor(ctx);
+    expect(sim.player.maxCapsid).toBe(1);
+    sim.applyMutation("capsid");
+    sim.applyMutation("titan");
+    expect(sim.player.maxCapsid).toBe(1);
+    expect(sim.player.capsid).toBe(1);
+    expect(sim.draftChoiceCount()).toBe(4);
+    for (let i = 0; i < 40; i++) {
+      expect(sim.rollDraft().some((m) => m.id === "capsid" || m.id === "regen")).toBe(false);
+    }
+  });
+
+  it("refunds Lunge cooldown on eat for Phage", () => {
+    const save = defaultSave();
+    const ctx = new RunContext(save.meta, save.stats, { strain: "phage", resistance: 0 });
+    const sim = simFor(ctx);
+    sim.clearCreatures();
+    sim.step(dt, { moveX: 1, moveY: 0, lunge: true });
+    const cd = sim.player.lungeCd;
+    expect(cd).toBeGreaterThan(1);
+    const prey = sim.debugSpawn("mote", sim.player.x + sim.player.r + 2, sim.player.y, 3);
+    prey.stun = 99;
+    sim.step(dt, { moveX: 1, moveY: 0, lunge: false });
+    expect(sim.creatureById(prey.id)).toBeUndefined();
+    expect(sim.player.lungeCd).toBeLessThan(cd - sim.stats.lungeCooldown * 0.29);
+  });
+
+  it("gives Gene Bank Primed a seeded random common", () => {
+    const save = defaultSave();
+    save.meta.genes.primed = 1;
+    const a = new RunContext(save.meta, save.stats);
+    const b = new RunContext(save.meta, save.stats);
+    const sa = simFor(a, 11);
+    const sb = simFor(b, 11);
+    const picked = a.applyStart(sa);
+    expect(picked).toHaveLength(1);
+    expect(b.applyStart(sb)).toEqual(picked);
+    expect(MUTATIONS.find((m) => m.id === picked[0])?.rarity).toBe("common");
+  });
+
+  it("applies resistance: -1 Capsid, faster creatures, larger bosses, longer hazards", () => {
+    const save = defaultSave();
+    save.meta.resistanceMax = 5;
+    const ctx = new RunContext(save.meta, save.stats, { strain: "classic", resistance: 5 });
+    const sim = simFor(ctx);
+    expect(sim.player.capsid).toBe(TUNING.capsid.start - 1);
+    sim.spawnBoss();
+    const base = new Sim({ seed: 7 });
+    base.setView(viewFor(base));
+    base.spawnBoss();
+    expect(sim.bossCreature()!.r).toBeCloseTo(base.bossCreature()!.r * 1.2);
+    expect(sim.mods.creatureSpeedMult).toBeCloseTo(1.15);
+    expect(sim.mods.hazardLifeMult).toBeCloseTo(1.5);
+  });
+
+  it("spawns more hunters at Resistance 2", () => {
+    expect(countHunters(2)).toBeGreaterThan(countHunters(0) * 1.15);
+  });
+});
+
+describe("feats and unlocks", () => {
+  it("locks about a third of the pool and keeps every common unlocked", () => {
+    const locked = lockedMutations([]);
+    expect(locked.size).toBe(10);
+    expect(locked.size / MUTATIONS.length).toBeCloseTo(1 / 3, 1);
+    for (const m of MUTATIONS.filter((x) => x.rarity === "common")) {
+      expect(locked.has(m.id)).toBe(false);
+    }
+    for (const f of FEATS) {
+      expect(
+        MUTATIONS.some((m) => m.id === f.unlocks),
+        f.unlocks,
+      ).toBe(true);
+    }
+    expect(new Set(FEATS.map((f) => f.unlocks)).size).toBe(FEATS.length);
+    expect(locked.has("overdrive") && locked.has("adrenaline") && locked.has("apex")).toBe(true);
+    expect(lockedMutations(FEATS.map((f) => f.id)).size).toBe(0);
+  });
+
+  it("never drafts a locked mutation, including ones not yet implemented", () => {
+    const save = defaultSave();
+    const ctx = new RunContext(save.meta, save.stats);
+    const sim = simFor(ctx);
+    const locked = lockedMutations([]);
+    for (let i = 0; i < 200; i++) {
+      for (const m of sim.rollDraft()) {
+        expect(locked.has(m.id), m.id).toBe(false);
+      }
+    }
+    for (let i = 0; i < 20; i++) {
+      for (const m of sim.beginEvolution()) {
+        expect(locked.has(m.id), m.id).toBe(false);
+      }
+    }
+    expect(ctx.blocked.has("chain")).toBe(true);
+    expect(MUTATIONS.find((m) => m.id === "chain")?.implemented).toBe(false);
+  });
+
+  it("removes a banished mutation for the rest of the run", () => {
+    const save = defaultSave();
+    save.meta.genes.banish = 1;
+    save.meta.genes.reroll = 2;
+    const ctx = new RunContext(save.meta, save.stats);
+    const sim = simFor(ctx);
+    expect(ctx.banish("flagella")).toBe(true);
+    expect(ctx.banish("cilia")).toBe(false);
+    for (let i = 0; i < 100; i++) {
+      expect(sim.rollDraft().some((m) => m.id === "flagella")).toBe(false);
+    }
+    const keep = sim.rollDraft().map((m) => m.id);
+    const extra = sim.rollDraft(keep, 1);
+    expect(keep).not.toContain(extra[0]?.id);
+    expect(ctx.useReroll()).toBe(true);
+    expect(ctx.useReroll()).toBe(true);
+    expect(ctx.useReroll()).toBe(false);
+  });
+
+  it("tracks feats from sim events", () => {
+    const save = defaultSave();
+    const ctx = new RunContext(save.meta, save.stats);
+    const sim = simFor(ctx);
+    feed(ctx, sim, [
+      {
+        type: "eat",
+        id: 1,
+        species: "colony",
+        x: 0,
+        y: 0,
+        r: 40,
+        score: 40,
+        gain: 1,
+        pounce: true,
+        frenzy: 21,
+        byClone: false,
+        boss: true,
+      },
+      { type: "bossDevour", id: 1, x: 0, y: 0, r: 40 },
+    ]);
+    const t = ctx.tracker;
+    expect(t.apexLunge).toBe(1);
+    expect(t.clearedUnhit).toBe(1);
+    expect(t.clearedStages).toEqual(["dish"]);
+    const fresh = ctx.checkUnlocks(save);
+    expect(fresh.map((u) => (u.kind === "mutation" ? u.mutation : u.kind))).toEqual([
+      "overdrive",
+      "adrenaline",
+      "apex",
+      "strain",
+    ]);
+    expect(save.meta.strains).toContain("phage");
+    expect(ctx.checkUnlocks(save)).toEqual([]);
+  });
+
+  it("counts a hit against the stage and resets per stage", () => {
+    const save = defaultSave();
+    const ctx = new RunContext(save.meta, save.stats);
+    const a = simFor(ctx);
+    feed(ctx, a, [{ type: "hit", x: 0, y: 0, fromX: 0, fromY: 0, capsid: 1, spilled: 1, byId: 2 }]);
+    feed(ctx, a, [{ type: "bossDevour", id: 1, x: 0, y: 0, r: 40 }]);
+    expect(ctx.tracker.clearedUnhit).toBe(0);
+    const b = simFor(ctx, 8);
+    feed(ctx, b, [{ type: "bossDevour", id: 1, x: 0, y: 0, r: 40 }]);
+    expect(ctx.tracker.clearedUnhit).toBe(1);
+    expect(ctx.tracker.stagesCleared).toBe(2);
+  });
+
+  it("completes lifetime feats with this run's contribution", () => {
+    const life = { deaths: 2, bossesDevoured: 4 };
+    const done = newlyCompleted({ ...EMPTY_FEAT_RUN, dead: true, apexes: 1 }, life, []);
+    expect(done.map((f) => f.id)).toEqual(["stubborn", "pandemic"]);
+  });
+});
+
+describe("settling a run", () => {
+  it("pays DNA, records stats and best scores", () => {
+    const save = defaultSave();
+    const ctx = beginRun(save);
+    expect(save.stats.runs).toBe(1);
+    const sim = simFor(ctx);
+    feed(ctx, sim, [{ type: "graze", id: 3, x: 0, y: 0, score: 5 }]);
+    const res = ctx.settle(save, { ending: "death", score: 4321, seed: 99, totalStages: 3 });
+    expect(res.dna.total).toBe(8);
+    expect(save.meta.dna).toBe(8);
+    expect(save.stats.deaths).toBe(1);
+    expect(save.stats.bestScore).toBe(4321);
+    expect(res.newBest).toBe(true);
+    expect(res.rank).toBe(1);
+    expect(save.meta.records[0]).toMatchObject({ score: 4321, seed: 99, victory: false });
+    expect(save.meta.featBest.close_shave).toBe(1);
+    expect(ctx.settle(save, { ending: "death", score: 1, seed: 1, totalStages: 3 })).toBe(res);
+  });
+
+  it("keeps the top five records", () => {
+    const save = defaultSave();
+    for (const score of [500, 900, 100, 700, 300, 800]) {
+      beginRun(save).settle(save, { ending: "death", score, seed: score, totalStages: 3 });
+    }
+    expect(save.meta.records.map((r) => r.score)).toEqual([900, 800, 700, 500, 300]);
+    const res = beginRun(save).settle(save, {
+      ending: "death",
+      score: 50,
+      seed: 1,
+      totalStages: 3,
+    });
+    expect(res.rank).toBe(0);
+  });
+
+  it("wins after the last stage: Prion and Resistance unlock, testable via stage skip", () => {
+    const save = defaultSave();
+    const ctx = beginRun(save);
+    const sim = simFor(ctx);
+    sim.skipStage();
+    feed(ctx, sim, sim.drainEvents());
+    const res = ctx.settle(save, {
+      ending: "victory",
+      score: sim.score,
+      seed: sim.seed,
+      totalStages: STAGES.length,
+    });
+    expect(res.won).toBe(true);
+    expect(res.dna.fromVictory).toBe(50);
+    expect(save.stats.wins).toBe(1);
+    expect(save.meta.strains).toEqual(expect.arrayContaining(["phage", "prion"]));
+    expect(save.meta.resistanceMax).toBe(1);
+    expect(res.unlocks.map((u) => u.kind)).toEqual(
+      expect.arrayContaining(["strain", "resistance"]),
+    );
+  });
+
+  it("does not count an unfinished outbreak as a win", () => {
+    const save = defaultSave();
+    const ctx = beginRun(save);
+    const sim = simFor(ctx);
+    sim.skipStage();
+    feed(ctx, sim, sim.drainEvents());
+    const res = ctx.settle(save, { ending: "victory", score: 10, seed: 1, totalStages: 3 });
+    expect(res.won).toBe(false);
+    expect(save.meta.resistanceMax).toBe(0);
+  });
+
+  it("unlocks the next Resistance level only by winning at the current maximum", () => {
+    const save = defaultSave();
+    save.meta.resistanceMax = 3;
+    save.meta.strains.push("prion");
+    const low = beginRun(save, { strain: "classic", resistance: 1 });
+    low.tracker.stagesCleared = 3;
+    low.settle(save, { ending: "victory", score: 1, seed: 1, totalStages: 3 });
+    expect(save.meta.resistanceMax).toBe(3);
+    const top = beginRun(save, { strain: "classic", resistance: 3 });
+    top.tracker.stagesCleared = 3;
+    const res = top.settle(save, { ending: "victory", score: 1, seed: 1, totalStages: 3 });
+    expect(save.meta.resistanceMax).toBe(4);
+    expect(res.unlocks).toContainEqual({ kind: "resistance", level: 4 });
+    expect(res.dna.resistanceMult).toBe(1.75);
+  });
+
+  it("has four strains with the doc's unlock conditions", () => {
+    expect(STRAINS.map((s) => [s.id, s.unlock.kind])).toEqual([
+      ["classic", "start"],
+      ["phage", "clearStage"],
+      ["spore", "clearStage"],
+      ["prion", "win"],
+    ]);
+    expect(strainById("nope").id).toBe("classic");
+  });
+});

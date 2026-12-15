@@ -1,0 +1,173 @@
+export interface FeatRun {
+  maxFrenzy: number;
+  eaten: number;
+  grazes: number;
+  pounces: number;
+  drafts: number;
+  apexes: number;
+  apexLunge: number;
+  clearedUnhit: number;
+  clearedAtOne: number;
+  dead: boolean;
+}
+
+export interface FeatLife {
+  deaths: number;
+  bossesDevoured: number;
+}
+
+export interface FeatDef {
+  id: string;
+  name: string;
+  desc: string;
+  unlocks: string;
+  target: number;
+  scope: "run" | "life";
+  metric: (run: FeatRun, life: FeatLife) => number;
+}
+
+export const FEATS: ReadonlyArray<FeatDef> = [
+  {
+    id: "frenzy_fiend",
+    name: "Frenzy Fiend",
+    desc: "reach Frenzy x20 in one run",
+    unlocks: "overdrive",
+    target: 20,
+    scope: "run",
+    metric: (r) => r.maxFrenzy,
+  },
+  {
+    id: "untouchable",
+    name: "Untouchable",
+    desc: "clear a stage without taking a hit",
+    unlocks: "adrenaline",
+    target: 1,
+    scope: "run",
+    metric: (r) => r.clearedUnhit,
+  },
+  {
+    id: "killing_leap",
+    name: "Killing Leap",
+    desc: "devour an Apex while lunging",
+    unlocks: "apex",
+    target: 1,
+    scope: "run",
+    metric: (r) => r.apexLunge,
+  },
+  {
+    id: "stubborn",
+    name: "Stubborn Strain",
+    desc: "be absorbed 3 times",
+    unlocks: "dormant",
+    target: 3,
+    scope: "life",
+    metric: (r, l) => l.deaths + (r.dead ? 1 : 0),
+  },
+  {
+    id: "glutton",
+    name: "Glutton",
+    desc: "eat 200 creatures in one run",
+    unlocks: "chain",
+    target: 200,
+    scope: "run",
+    metric: (r) => r.eaten,
+  },
+  {
+    id: "close_shave",
+    name: "Close Shave",
+    desc: "graze 12 bigger creatures in one run",
+    unlocks: "sense",
+    target: 12,
+    scope: "run",
+    metric: (r) => r.grazes,
+  },
+  {
+    id: "pouncer",
+    name: "Pouncer",
+    desc: "eat 30 creatures mid-lunge in one run",
+    unlocks: "second_wind",
+    target: 30,
+    scope: "run",
+    metric: (r) => r.pounces,
+  },
+  {
+    id: "clinging_on",
+    name: "Clinging On",
+    desc: "clear a stage with 1 Capsid left",
+    unlocks: "parasite",
+    target: 1,
+    scope: "run",
+    metric: (r) => r.clearedAtOne,
+  },
+  {
+    id: "mutagenic",
+    name: "Mutagenic",
+    desc: "draft 12 mutations in one run",
+    unlocks: "hypermutation",
+    target: 12,
+    scope: "run",
+    metric: (r) => r.drafts,
+  },
+  {
+    id: "pandemic",
+    name: "Pandemic",
+    desc: "devour 5 Apexes",
+    unlocks: "swarm",
+    target: 5,
+    scope: "life",
+    metric: (r, l) => l.bossesDevoured + r.apexes,
+  },
+];
+
+const BY_ID = new Map(FEATS.map((f) => [f.id, f]));
+const BY_MUTATION = new Map(FEATS.map((f) => [f.unlocks, f]));
+
+export function featById(id: string): FeatDef | undefined {
+  return BY_ID.get(id);
+}
+
+export function featForMutation(mutationId: string): FeatDef | undefined {
+  return BY_MUTATION.get(mutationId);
+}
+
+export function lockedMutations(completed: ReadonlyArray<string>): Set<string> {
+  const done = new Set(completed);
+  const locked = new Set<string>();
+  for (const f of FEATS) {
+    if (!done.has(f.id)) {
+      locked.add(f.unlocks);
+    }
+  }
+  return locked;
+}
+
+export function newlyCompleted(
+  run: FeatRun,
+  life: FeatLife,
+  completed: ReadonlyArray<string>,
+): Array<FeatDef> {
+  const done = new Set(completed);
+  return FEATS.filter((f) => !done.has(f.id) && f.metric(run, life) >= f.target);
+}
+
+export const EMPTY_FEAT_RUN: FeatRun = {
+  maxFrenzy: 0,
+  eaten: 0,
+  grazes: 0,
+  pounces: 0,
+  drafts: 0,
+  apexes: 0,
+  apexLunge: 0,
+  clearedUnhit: 0,
+  clearedAtOne: 0,
+  dead: false,
+};
+
+export function featProgress(
+  def: FeatDef,
+  best: Readonly<Record<string, number>>,
+  life: FeatLife,
+): number {
+  const value = def.scope === "run" ? (best[def.id] ?? 0) : def.metric(EMPTY_FEAT_RUN, life);
+  return Math.max(0, Math.min(def.target, value));
+}
