@@ -422,9 +422,15 @@ const spark: BehaviorFn = (c, ctx, dt, out) => {
   out.cap = Math.max(p.speed, 1);
 };
 
-const spill: BehaviorFn = (c, _ctx, _dt, out) => {
+export const SPILL_HOME_DELAY = 0.45;
+
+const spill: BehaviorFn = (c, ctx, _dt, out) => {
   damping(c, 2.2, out);
   out.cap = 600;
+  if (c.age > SPILL_HOME_DELAY && ctx.player.alive) {
+    seek(c, ctx.player.x, ctx.player.y, 380 + ctx.playerTopSpeed * 2, out);
+    out.cap = Math.max(150, ctx.playerTopSpeed * 0.95);
+  }
 };
 
 const passive: BehaviorFn = (_c, _ctx, _dt, out) => {

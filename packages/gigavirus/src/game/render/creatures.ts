@@ -22,6 +22,7 @@ export interface CreatureVisual {
   dieTo: (() => { x: number; y: number }) | null;
   dissolve: boolean;
   shrinkPulse: number;
+  hold: number;
 }
 
 const MIN_OUTLINE_CSS = 2.5;
@@ -110,6 +111,7 @@ export class CreatureRenderer {
       dieTo: null,
       dissolve: false,
       shrinkPulse: 0,
+      hold: 0,
     };
     this.views.set(c.id, v);
     return v;
@@ -128,6 +130,14 @@ export class CreatureRenderer {
     if (v) {
       v.pop = 1;
       v.flash = 1;
+    }
+  }
+
+  highlight(id: number, seconds: number): void {
+    const v = this.views.get(id);
+    if (v) {
+      v.hold = seconds;
+      v.pop = 1;
     }
   }
 
@@ -290,9 +300,16 @@ export class CreatureRenderer {
     let color: number;
     let alpha = 1;
     let pulse = 0;
-    if (c.species.hazard) {
+    if (v.hold > 0) {
+      v.hold -= dt;
+      pulse = 1;
+      color = lerpColor(COLORS.danger, 0xff_ff_ff, 0.5 + 0.5 * Math.sin(t * 16));
+    } else if (c.species.hazard) {
       const flick = Math.sin(t * 22 + v.phase) > 0.2;
       color = flick ? COLORS.hazard : 0x3a_34_10;
+    } else if (c.species.behavior === "spill") {
+      color = 0xff_9e_f2;
+      alpha = 0.45 + 0.2 * Math.sin(t * 5 + v.phase);
     } else if (c.edible) {
       color = COLORS.aqua;
       alpha = 0.95;

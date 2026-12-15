@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
+import { RETAP, RetapDetector } from "./gesture.ts";
 
 export interface ButtonZone {
   x: number;
@@ -14,6 +15,11 @@ export class Controls {
   lungeZone: ButtonZone = { x: 0, y: 0, r: 0 };
   blockZones: Array<ButtonZone> = [];
   private touchTaps = new Map<number, number>();
+  private readonly quarantine = new Set<number>();
+  private suspended = false;
+  private readonly retap = new RetapDetector(RETAP);
+  private lastStickX = 0;
+  private lastStickY = 0;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -64,15 +70,32 @@ export class Controls {
     );
   }
 
+  suspend(): void {
+    this.suspended = true;
+    this.touchTaps.clear();
+    this.retap.reset();
+    for (const p of this.scene.input.manager.pointers) {
+      if (p.isDown) {
+        this.quarantine.add(p.id);
+      }
+    }
+  }
+
+  resume(): void {
+    this.suspended = false;
+  }
+
   private inZone(x: number, y: number, z: ButtonZone): boolean {
     return z.r > 0 && Math.hypot(x - z.x, y - z.y) <= z.r;
   }
 
   private down(p: Phaser.Input.Pointer): void {
     const i = run.input;
-    if (run.paused) {
+    if (run.paused || this.suspended) {
+      this.quarantine.add(p.id);
       return;
     }
+    this.quarantine.delete(p.id);
     for (const z of this.blockZones) {
       if (this.inZone(p.x, p.y, z)) {
         return;
@@ -86,12 +109,17 @@ export class Controls {
         return;
       }
       if (!i.stickActive) {
+        const dpr = services.layout.dpr;
+        const retap = this.retap.retouch(this.scene.time.now, p.x / dpr, p.y / dpr);
         i.stickActive = true;
         i.stickId = p.id;
-        i.stickOX = p.x;
-        i.stickOY = p.y;
+        i.stickOX = retap ? p.x - this.lastStickX : p.x;
+        i.stickOY = retap ? p.y - this.lastStickY : p.y;
         i.stickX = p.x;
         i.stickY = p.y;
+        if (retap) {
+          i.lungeQueued = true;
+        }
       } else {
         this.touchTaps.set(p.id, this.scene.time.now);
       }
@@ -111,6 +139,9 @@ export class Controls {
 
   private move(p: Phaser.Input.Pointer): void {
     const i = run.input;
+    if (this.quarantine.has(p.id)) {
+      return;
+    }
     if (i.stickActive && p.id === i.stickId) {
       i.stickX = p.x;
       i.stickY = p.y;
@@ -135,7 +166,14 @@ export class Controls {
 
   private up(p: Phaser.Input.Pointer): void {
     const i = run.input;
+    if (this.quarantine.delete(p.id)) {
+      return;
+    }
     if (i.stickActive && p.id === i.stickId) {
+      const dpr = services.layout.dpr;
+      this.lastStickX = i.stickX - i.stickOX;
+      this.lastStickY = i.stickY - i.stickOY;
+      this.retap.lift(this.scene.time.now, i.stickX / dpr, i.stickY / dpr);
       i.stickActive = false;
       i.stickId = -1;
       return;

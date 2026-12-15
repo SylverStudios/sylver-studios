@@ -15,6 +15,7 @@ export interface HudApi {
   bossCard(name: string, subtitle: string, color?: number): void;
   bossHurt(): void;
   clearCallouts(): void;
+  fatal(killerId: number, killerName: string, wx: number, wy: number): void;
 }
 
 type Call = (api: HudApi) => void;
@@ -47,6 +48,7 @@ const proxy: HudApi = {
   bossCard: (...a) => enqueue((h) => h.bossCard(...a)),
   bossHurt: () => enqueue((h) => h.bossHurt()),
   clearCallouts: () => enqueue((h) => h.clearCallouts()),
+  fatal: (...a) => enqueue((h) => h.fatal(...a)),
 };
 
 export function hud(): HudApi {

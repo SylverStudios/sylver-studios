@@ -1,6 +1,52 @@
 import Phaser from "phaser";
+import { PressGate } from "../input/gesture.ts";
 import { services } from "../services.ts";
 import { FONT, FONT_BOLD, FONT_BOLD_OUTLINE, FONT_OUTLINE } from "./font.ts";
+
+const PRESS_SLOP_CSS = 14;
+
+export interface PressOptions {
+  armed?: () => boolean;
+  onDown?: () => void;
+  onRelease?: () => void;
+}
+
+export function bindPress(
+  obj: Phaser.GameObjects.GameObject,
+  onPress: () => void,
+  options: PressOptions = {},
+): PressGate {
+  const gate = new PressGate(PRESS_SLOP_CSS * services.layout.dpr);
+  const end = (wasPressed: boolean): void => {
+    if (wasPressed && !gate.pressed) {
+      options.onRelease?.();
+    }
+  };
+  obj.on("pointerdown", (p: Phaser.Input.Pointer) => {
+    if (gate.down({ id: p.id, x: p.x, y: p.y }, options.armed?.() ?? true)) {
+      options.onDown?.();
+    }
+  });
+  obj.on("pointermove", (p: Phaser.Input.Pointer) => {
+    const was = gate.pressed;
+    gate.move({ id: p.id, x: p.x, y: p.y });
+    end(was);
+  });
+  obj.on("pointerout", (p: Phaser.Input.Pointer) => {
+    const was = gate.pressed;
+    gate.out(p.id);
+    end(was);
+  });
+  obj.on("pointerup", (p: Phaser.Input.Pointer) => {
+    const was = gate.pressed;
+    const fire = gate.up(p.id);
+    end(was);
+    if (fire) {
+      onPress();
+    }
+  });
+  return gate;
+}
 
 export const COLORS = {
   aqua: 0x3d_f5_c8,
@@ -190,11 +236,13 @@ export class PixelButton extends Phaser.GameObjects.Container {
     this.setInteractive({ useHandCursor: !this.locked });
     this.on("pointerover", () => this.setFocus(true));
     this.on("pointerout", () => this.setFocus(false));
-    this.on("pointerdown", () => {
-      this.pressT = 1;
-      this.setScale(0.94);
+    bindPress(this, () => this.activate(), {
+      onDown: () => {
+        this.pressT = 1;
+        this.setScale(0.94);
+      },
+      onRelease: () => this.setScale(this.focused ? 1.04 : 1),
     });
-    this.on("pointerup", () => this.activate());
     scene.add.existing(this);
   }
 

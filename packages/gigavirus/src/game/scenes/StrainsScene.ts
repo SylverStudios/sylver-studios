@@ -3,7 +3,7 @@ import { STRAINS, unlockLabel } from "../../sim/meta/strains.ts";
 import type { StrainDef } from "../../sim/meta/strains.ts";
 import { haptic, services } from "../services.ts";
 import { MenuBackdrop, burst, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
-import { COLORS, badgeChip, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, badgeChip, bindPress, nine, pixelText } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
 interface Card {
@@ -218,11 +218,9 @@ export class StrainsScene extends Phaser.Scene {
     root.setSize(cw * u, ch * u);
     root.setInteractive({ useHandCursor: unlocked });
     root.on("pointerover", () => this.setFocus(i, false));
-    root.on("pointerdown", () => root.setScale(0.95));
-    root.on("pointerout", () => root.setScale(1));
-    root.on("pointerup", () => {
-      root.setScale(1);
-      this.choose(i);
+    bindPress(root, () => this.choose(i), {
+      onDown: () => root.setScale(0.95),
+      onRelease: () => root.setScale(1),
     });
     root.setAlpha(0);
     root.setScale(0.7);

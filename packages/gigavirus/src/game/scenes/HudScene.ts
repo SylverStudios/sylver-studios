@@ -1,9 +1,12 @@
 import Phaser from "phaser";
 import { bossDef } from "../../sim/bosses.ts";
 import { clamp } from "../../sim/math.ts";
+import { OPENING } from "../../sim/opening.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
+import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
+import type { CardInput } from "../ui/cardLayout.ts";
 import { COLORS, nine, pixelText, titleRoom } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
 import type { HudApi } from "./hudBus.ts";
@@ -30,6 +33,11 @@ interface Mark {
   id: number;
   text: Phaser.GameObjects.BitmapText;
   age: number;
+}
+
+interface KillerTag extends Mark {
+  wx: number;
+  wy: number;
 }
 
 interface CalloutReq {
@@ -78,6 +86,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private callouts: Array<Phaser.GameObjects.BitmapText> = [];
   private threatCard: Array<Phaser.GameObjects.BitmapText> = [];
   private calloutSlot: CalloutSlot | null = null;
+  private toasts: Array<Phaser.GameObjects.Container> = [];
+  private killerTag: KillerTag | null = null;
+  private fatalHold = false;
   private calloutQueue: Array<CalloutReq> = [];
 
   constructor() {
@@ -94,6 +105,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.threatCard = [];
     this.calloutSlot = null;
     this.calloutQueue = [];
+    this.toasts = [];
+    this.killerTag = null;
+    this.fatalHold = false;
     this.pops = [];
     this.freePops = [];
     this.marks = [];
@@ -251,6 +265,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.drawStick(g);
     this.updatePops(dt);
     this.updateMarks(dt);
+    this.updateKillerTag(dt);
     this.levelFlash = Math.max(0, this.levelFlash - dt * 2);
     this.bossFlash = Math.max(0, this.bossFlash - dt * 3);
     if (this.debugText) {
@@ -439,11 +454,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const charges = sim.player.lungeCharges;
     const touch = L.touch;
     this.lungeGlow = Math.max(0, this.lungeGlow - 0.05);
+    if (visible && sim.player.alive && sim.player.lungeActive <= 0) {
+      this.drawAim(g, sim, charges > 0);
+    }
     this.lungeBtn.setVisible(touch && visible);
     const play = this.play;
     if (touch) {
-      if (run.input.stickActive) {
-        const side = run.input.stickOX < L.w / 2 ? "right" : "left";
+      const fixed = services.save.data.settings.lungeButton;
+      if (fixed !== "auto" || run.input.stickActive) {
+        const side = fixed !== "auto" ? fixed : run.input.stickOX < L.w / 2 ? "right" : "left";
         if (side !== this.lungeSide) {
           this.lungeSide = side;
           this.positionLunge();
@@ -508,6 +527,39 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   }
 
+  private drawAim(
+    g: Phaser.GameObjects.Graphics,
+    sim: NonNullable<typeof run.sim>,
+    ready: boolean,
+  ): void {
+    const u = services.layout.ui;
+    const aim = sim.lungeAim();
+    const a = Math.atan2(aim.y, aim.x);
+    const d = run.playerScreenR + (ready ? 7 + Math.sin(this.time.now / 160) : 6) * u;
+    const cx = run.playerScreenX + Math.cos(a) * d;
+    const cy = run.playerScreenY + Math.sin(a) * d;
+    const len = (ready ? 5 : 3.5) * u;
+    const wide = (ready ? 4 : 3) * u;
+    const px = -Math.sin(a);
+    const py = Math.cos(a);
+    const tipX = cx + Math.cos(a) * len;
+    const tipY = cy + Math.sin(a) * len;
+    g.fillStyle(0x00_00_00, ready ? 0.45 : 0.2);
+    g.fillTriangle(
+      tipX + u,
+      tipY + u,
+      cx + px * wide + u,
+      cy + py * wide + u,
+      cx - px * wide + u,
+      cy - py * wide + u,
+    );
+    g.fillStyle(
+      ready ? (this.lungeGlow > 0 ? 0xff_ff_ff : 0xff_9e_f2) : 0x8a_6a_96,
+      ready ? 0.95 : 0.4,
+    );
+    g.fillTriangle(tipX, tipY, cx + px * wide, cy + py * wide, cx - px * wide, cy - py * wide);
+  }
+
   private drawStick(g: Phaser.GameObjects.Graphics): void {
     const i = run.input;
     if (!i.stickActive || !run.hudVisible || run.letterbox > 0.5 || run.paused) {
@@ -536,7 +588,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   popScore(x: number, y: number, score: number, frenzy: number, pounce: boolean): void {
-    if (score <= 0) {
+    if (score <= 0 || this.fatalHold) {
       return;
     }
     const t = this.acquirePop();
@@ -551,6 +603,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   popText(x: number, y: number, text: string, color: number): void {
+    if (this.fatalHold) {
+      return;
+    }
     const t = this.acquirePop();
     t.setText(text);
     t.setScale(services.layout.ui);
@@ -610,6 +665,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   callout(text: string, color: number, scale: number): void {
+    if (this.fatalHold) {
+      return;
+    }
     const family = calloutFamily(text);
     this.calloutQueue = this.calloutQueue.filter((c) => calloutFamily(c.text) !== family);
     const req = { text, color, scale };
@@ -698,6 +756,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   unlockToast(kind: string, name: string, color: number, icon: string): void {
+    if (this.fatalHold) {
+      return;
+    }
     const L = services.layout;
     const u = L.ui;
     const y = this.toastY();
@@ -716,6 +777,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
       label.x += 9 * u;
     }
     const box = this.add.container(L.w / 2, y + 20 * u, parts).setAlpha(0);
+    this.toasts.push(box);
+    box.once(Phaser.GameObjects.Events.DESTROY, () => {
+      this.toasts = this.toasts.filter((b) => b !== box);
+    });
     this.tweens.add({ targets: box, y, alpha: 1, duration: 320, ease: "Back.Out" });
     this.tweens.add({
       targets: box,
@@ -729,6 +794,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   threatCallout(name: string): void {
+    if (this.fatalHold) {
+      return;
+    }
     const L = services.layout;
     const u = L.ui;
     for (const o of this.threatCard) {
@@ -779,6 +847,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
       color,
       fit: L.w * 0.78,
     });
+    this.callouts.push(t);
+    t.once(Phaser.GameObjects.Events.DESTROY, () => {
+      this.callouts = this.callouts.filter((c) => c !== t);
+    });
     const s = t.scaleX;
     t.setAlpha(0);
     t.setScale(s, s * 0.12);
@@ -818,8 +890,19 @@ export class HudScene extends Phaser.Scene implements HudApi {
       align: 1,
     });
     const parts = [small, big, sub];
-    for (const [i, p] of parts.entries()) {
+    for (const p of parts) {
       p.setAlpha(0);
+    }
+    this.time.delayedCall(0, () => this.showStageCard(small, big, sub));
+  }
+
+  private showStageCard(
+    small: Phaser.GameObjects.BitmapText,
+    big: Phaser.GameObjects.BitmapText,
+    sub: Phaser.GameObjects.BitmapText,
+  ): void {
+    const u = services.layout.ui;
+    for (const [i, p] of this.stackAbovePlayer(small, big, sub).entries()) {
       const y = p.y;
       p.y = y + 8 * u;
       this.tweens.add({
@@ -840,6 +923,47 @@ export class HudScene extends Phaser.Scene implements HudApi {
         onComplete: () => p.destroy(),
       });
     }
+  }
+
+  private stackAbovePlayer(
+    small: Phaser.GameObjects.BitmapText,
+    big: Phaser.GameObjects.BitmapText,
+    sub: Phaser.GameObjects.BitmapText,
+  ): Array<Phaser.GameObjects.BitmapText> {
+    const L = services.layout;
+    const u = L.ui;
+    const gap = 3 * u;
+    const top = Math.max(this.meterLabel.y + this.meterLabel.height, L.h * 0.12) + 4 * u;
+    const bottom = cardFloor(
+      run.playerScreenY,
+      run.playerScreenR,
+      OPENING.ceiling * run.zoom,
+      8 * u,
+    );
+    const input = (): CardInput => ({
+      top,
+      bottom,
+      gap,
+      small: small.height,
+      big: big.height,
+      bigScale: big.scaleX,
+      bigLeast: Math.max(1, Math.round(big.scaleX / 2)),
+      bigStep: Math.max(1, Math.round(u)),
+      sub: sub.height,
+    });
+    if (small.height + big.height + sub.height + gap * 2 > bottom - top) {
+      sub.setMaxWidth(titleRoom());
+    }
+    const card = layoutStageCard(input());
+    big.setScale(card.bigScale);
+    big.y = card.bigY;
+    sub.y = card.subY;
+    if (card.smallY === null) {
+      small.destroy();
+      return [big, sub];
+    }
+    small.y = card.smallY;
+    return [small, big, sub];
   }
 
   bossCard(name: string, subtitle: string, color: number = COLORS.lime): void {
@@ -872,6 +996,73 @@ export class HudScene extends Phaser.Scene implements HudApi {
       },
     });
     void u;
+  }
+
+  fatal(killerId: number, killerName: string, wx: number, wy: number): void {
+    this.fatalHold = true;
+    this.calloutQueue = [];
+    this.calloutSlot = null;
+    const shown = this.callouts;
+    this.callouts = [];
+    this.threatCard = [];
+    for (const t of shown) {
+      this.tweens.killTweensOf(t);
+      t.destroy();
+    }
+    for (const pop of this.pops) {
+      pop.text.setVisible(false);
+      this.freePops.push(pop.text);
+    }
+    this.pops.length = 0;
+    const toasts = this.toasts;
+    this.toasts = [];
+    for (const box of toasts) {
+      this.tweens.killTweensOf(box);
+      box.destroy();
+    }
+    for (const m of this.marks) {
+      m.text.destroy();
+    }
+    this.marks.length = 0;
+    if (killerName) {
+      const t = pixelText(this, 0, 0, killerName.toUpperCase(), {
+        size: 1,
+        bold: true,
+        outline: true,
+        color: COLORS.danger,
+      });
+      this.killerTag = { id: killerId, text: t, age: 0, wx, wy };
+      this.updateKillerTag(0);
+    }
+  }
+
+  private updateKillerTag(dt: number): void {
+    const m = this.killerTag;
+    if (!m) {
+      return;
+    }
+    const L = services.layout;
+    m.age += dt;
+    const c = m.id > 0 ? run.sim?.creatureById(m.id) : undefined;
+    if (c?.alive) {
+      m.wx = c.x;
+      m.wy = c.y - c.r;
+    }
+    if (m.age > 1.8) {
+      this.tweens.add({
+        targets: m.text,
+        alpha: 0,
+        duration: 200,
+        onComplete: () => m.text.destroy(),
+      });
+      this.killerTag = null;
+      return;
+    }
+    const sx = (m.wx - run.camX) * run.zoom + L.w / 2;
+    const sy = (m.wy - run.camY) * run.zoom + L.h / 2;
+    const pop = m.age < 0.18 ? 1 + (1 - m.age / 0.18) * 0.6 : 1;
+    m.text.setScale(L.ui * pop);
+    m.text.setPosition(Math.round(sx), Math.round(sy - 8 * L.ui));
   }
 
   clearCallouts(): void {
