@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import type { Sim } from "../../sim/sim.ts";
 import { PLAYER_TIERS } from "../assets/keys.ts";
 import { services } from "../services.ts";
+import { MutationCosmetics } from "./mutationCosmetics.ts";
 
 interface Chain {
   dots: Array<Phaser.GameObjects.Image>;
@@ -37,6 +38,7 @@ export class PlayerRenderer {
   private readonly stormGlow: Phaser.GameObjects.Image;
   private readonly ghosts: Array<{ img: Phaser.GameObjects.Image; life: number }> = [];
   private ghostTimer = 0;
+  readonly cosmetics: MutationCosmetics;
   visible = true;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
@@ -64,6 +66,7 @@ export class PlayerRenderer {
     this.root.setDepth(10_000);
     layer.add([this.glow, this.auraGlow, this.root, this.stormGlow, this.seed]);
     this.setTier(1, false);
+    this.cosmetics = new MutationCosmetics(scene, layer, this);
   }
 
   private img(tex: string, depth: number): Phaser.GameObjects.Image {
@@ -183,6 +186,7 @@ export class PlayerRenderer {
       this.stormGlow.setVisible(false);
     }
     this.updateGhosts(dt, p.lungeActive > 0);
+    this.cosmetics.update(sim, dt, x, y, moveAngle, t);
   }
 
   private updateFlagella(

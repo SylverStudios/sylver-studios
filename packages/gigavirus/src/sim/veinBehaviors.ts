@@ -1,6 +1,15 @@
 import { antibodyRadius, ANTIBODY, fireAntibody } from "./antibody.ts";
 import type { BehaviorFn } from "./behaviors.ts";
-import { damping, flee, gapToPlayer, isPrey, noise, seek, wallBias } from "./behaviors.ts";
+import {
+  damping,
+  flee,
+  gapToPlayer,
+  graceHold,
+  isPrey,
+  noise,
+  seek,
+  wallBias,
+} from "./behaviors.ts";
 import { approachAngle, len } from "./math.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 
@@ -25,6 +34,9 @@ const AC_REST = 3;
 const AC_FLEE = 4;
 
 export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
+  if (graceHold(c, ctx, dt, out)) {
+    return;
+  }
   const p = c.species.params;
   const sense = p.sense ?? 180;
   const pl = ctx.player;
@@ -109,6 +121,9 @@ const LG_RECOVER = 3;
 const LG_FLEE = 4;
 
 export const lunger: BehaviorFn = (c, ctx, dt, out) => {
+  if (graceHold(c, ctx, dt, out)) {
+    return;
+  }
   const p = c.species.params;
   const sense = p.sense ?? 160;
   const pl = ctx.player;
@@ -213,6 +228,9 @@ const SH_CHARGE = 2;
 const SH_FLEE = 3;
 
 export const shooter: BehaviorFn = (c, ctx, dt, out) => {
+  if (graceHold(c, ctx, dt, out)) {
+    return;
+  }
   const p = c.species.params;
   const sense = p.sense ?? 400;
   const pl = ctx.player;

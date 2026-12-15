@@ -62,7 +62,7 @@ export const SPECIES = {
     faces: true,
     aware: true,
     spawnWeight: 0.9,
-    maxAlive: 15,
+    maxAlive: 10,
     colors: [0x48_d8_c8, 0x2a_9f_a6, 0xb6_ff_f0],
   }),
   paramecium: species({

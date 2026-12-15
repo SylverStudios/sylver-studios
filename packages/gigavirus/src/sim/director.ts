@@ -1,3 +1,4 @@
+import { HUNTER_BEHAVIORS } from "./behaviors.ts";
 import { clamp, len, lerp } from "./math.ts";
 import type { Rng } from "./rng.ts";
 import { bodyRadius, speciesById } from "./species.ts";
@@ -11,10 +12,13 @@ export interface DirectorHost {
   playerX: number;
   playerY: number;
   playerR: number;
+  playerVX: number;
+  playerVY: number;
   edibleR: number;
   progress: number;
   view: ViewRect;
   bossActive: boolean;
+  graceR: number;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   despawn(c: Creature): void;
   newGroupId(): number;
@@ -25,6 +29,7 @@ const VARIANCE_MAX = 1.25;
 
 export class Director {
   private spawnBudget = 0;
+  private edgeBudget = 0;
   private cullTimer = 0;
   private baseViewArea = 0;
   private merged: DirectorTuning | null = null;
@@ -82,9 +87,19 @@ export class Director {
       return;
     }
     this.ensureEdibleNearby(host);
+    const inView = host.bossActive ? t.inViewMin : this.countInView(host);
+    if (inView < t.inViewMin) {
+      this.edgeBudget += dt * t.edgeFillPerSecond;
+      while (this.edgeBudget >= 1) {
+        this.edgeBudget -= 1;
+        this.spawnAtEdge(host);
+      }
+    } else {
+      this.edgeBudget = 0;
+    }
     const population = this.countPopulation(host);
     const target = this.targetPopulation(host);
-    if (population >= target) {
+    if (population >= target || inView > t.inViewMax) {
       this.spawnBudget = 0;
       return;
     }
@@ -105,6 +120,118 @@ export class Director {
     return n;
   }
 
+  countInView(host: DirectorHost): number {
+    const t = this.tuning(host);
+    const v = host.view;
+    const mote = host.stage.moteSpecies;
+    let n = 0;
+    for (const c of host.creatures) {
+      if (!c.alive || c.species.spawnWeight <= 0 || c.species.id === mote) {
+        continue;
+      }
+      if (c.r < host.playerR * t.cullSmallRatio) {
+        continue;
+      }
+      if (c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h) {
+        n++;
+      }
+    }
+    return n;
+  }
+
+  spawnAtEdge(host: DirectorHost): void {
+    const larger = this.rng.chance(this.largerShare(host));
+    const choice = this.chooseSpecies(host, this.desiredRadius(host, larger));
+    if (!choice) {
+      return;
+    }
+    const { def, r } = choice;
+    const dangerous = r >= host.edibleR;
+    if (dangerous && host.graceR > 0 && HUNTER_BEHAVIORS.has(def.behavior)) {
+      return;
+    }
+    const v = host.view;
+    const m = r + 6;
+    const sp = len(host.playerVX, host.playerVY);
+    const ux = sp > 20 ? host.playerVX / sp : 0;
+    const uy = sp > 20 ? host.playerVY / sp : 0;
+    const lean = dangerous ? -2 : 2;
+    const blockAhead = dangerous && host.graceR > 0;
+    const sideWeight = (span: number, dot: number): number =>
+      blockAhead && dot > 0.3 ? 0 : span * (0.3 + Math.max(0, lean * dot));
+    const sides = [
+      { w: sideWeight(v.w, -uy), side: 0 },
+      { w: sideWeight(v.h, ux), side: 1 },
+      { w: sideWeight(v.w, uy), side: 2 },
+      { w: sideWeight(v.h, -ux), side: 3 },
+    ];
+    for (let i = 0; i < 12; i++) {
+      const side = this.rng.weighted(sides, (o) => o.w)?.side ?? 0;
+      let x: number;
+      let y: number;
+      let inward: number;
+      if (side === 0) {
+        x = v.x + this.rng.next() * v.w;
+        y = v.y - m;
+        inward = Math.PI / 2;
+      } else if (side === 1) {
+        x = v.x + v.w + m;
+        y = v.y + this.rng.next() * v.h;
+        inward = Math.PI;
+      } else if (side === 2) {
+        x = v.x + this.rng.next() * v.w;
+        y = v.y + v.h + m;
+        inward = -Math.PI / 2;
+      } else {
+        x = v.x - m;
+        y = v.y + this.rng.next() * v.h;
+        inward = 0;
+      }
+      if (len(x, y) > host.arenaR - r - 4) {
+        continue;
+      }
+      const heading = dangerous
+        ? inward + this.rng.sign() * this.rng.range(1.75, 2.1)
+        : inward + this.rng.range(-0.7, 0.7);
+      const speed = def.params.speed * this.rng.range(0.6, 1);
+      this.placeGroup(host, def, r, x, y, heading, speed);
+      return;
+    }
+  }
+
+  private placeGroup(
+    host: DirectorHost,
+    def: SpeciesDef,
+    r: number,
+    x: number,
+    y: number,
+    heading: number,
+    speed: number,
+  ): void {
+    const school = def.behavior === "school";
+    const p = def.params;
+    const count = school ? this.rng.int(p.groupMin ?? 3, p.groupMax ?? 5) : 1;
+    const groupId = school ? host.newGroupId() : 0;
+    for (let i = 0; i < count; i++) {
+      if (this.countAlive(host, def.id) >= def.maxAlive) {
+        break;
+      }
+      const a = this.rng.angle();
+      const d = school ? this.rng.range(0, r * 2.5) : 0;
+      const cr = school ? r * this.rng.range(0.92, 1.08) : r;
+      const c = host.spawnCreature(def, x + Math.cos(a) * d, y + Math.sin(a) * d, cr, groupId);
+      if (Number.isFinite(heading)) {
+        c.heading = heading;
+        c.vx = Math.cos(heading) * speed;
+        c.vy = Math.sin(heading) * speed;
+      }
+    }
+  }
+
+  private awayHeading(host: DirectorHost, x: number, y: number): number {
+    return Math.atan2(y - host.playerY, x - host.playerX) + this.rng.range(-0.6, 0.6);
+  }
+
   private countAlive(host: DirectorHost, speciesId: string): number {
     let n = 0;
     for (const c of host.creatures) {
@@ -119,8 +246,12 @@ export class Director {
     const ladder = host.stage.ladder
       .flatMap((id) => speciesById(id) ?? [])
       .filter((def) => def.id !== host.stage.moteSpecies);
+    const vortexOk = host.progress >= this.tuning(host).vortexMinProgress;
     const open = ladder.filter(
-      (def) => def.spawnWeight > 0 && this.countAlive(host, def.id) < def.maxAlive,
+      (def) =>
+        def.spawnWeight > 0 &&
+        this.countAlive(host, def.id) < def.maxAlive &&
+        (vortexOk || def.behavior !== "vortex"),
     );
     if (open.length === 0) {
       return undefined;
@@ -187,27 +318,17 @@ export class Director {
     if (!choice) {
       return;
     }
-    const pos = this.findSpawnPoint(host, choice.r, initial, choice.r >= host.edibleR);
+    const dangerous = choice.r >= host.edibleR;
+    const def = choice.def;
+    const hunterInGrace = dangerous && host.graceR > 0 && HUNTER_BEHAVIORS.has(def.behavior);
+    const pos = this.findSpawnPoint(host, choice.r, initial, dangerous, hunterInGrace);
     if (!pos) {
       return;
     }
-    const def = choice.def;
-    if (def.behavior === "school") {
-      const p = def.params;
-      const count = this.rng.int(p.groupMin ?? 3, p.groupMax ?? 5);
-      const groupId = host.newGroupId();
-      for (let i = 0; i < count; i++) {
-        if (this.countAlive(host, def.id) >= def.maxAlive) {
-          break;
-        }
-        const a = this.rng.angle();
-        const d = this.rng.range(0, choice.r * 2.5);
-        const r = choice.r * this.rng.range(0.92, 1.08);
-        host.spawnCreature(def, pos.x + Math.cos(a) * d, pos.y + Math.sin(a) * d, r, groupId);
-      }
-      return;
-    }
-    host.spawnCreature(def, pos.x, pos.y, choice.r, 0);
+    const heading =
+      dangerous && host.graceR > 0 ? this.awayHeading(host, pos.x, pos.y) : Number.NaN;
+    const speed = def.params.speed * 0.6;
+    this.placeGroup(host, def, choice.r, pos.x, pos.y, heading, speed);
   }
 
   findSpawnPoint(
@@ -215,6 +336,7 @@ export class Director {
     r: number,
     initial: boolean,
     dangerous: boolean,
+    keepClear = false,
   ): { x: number; y: number } | undefined {
     const t = this.tuning(host);
     const v = host.view;
@@ -228,12 +350,13 @@ export class Director {
         ? 170 + host.playerR * 6
         : 60 + host.playerR * 3
       : Math.min(halfDiag + margin, outer * 0.8);
+    const clear = keepClear ? host.graceR + r + 60 : 0;
     for (let i = 0; i < 40; i++) {
       const a = this.rng.angle();
       const d = Math.sqrt(lerp(inner * inner, outer * outer, this.rng.next()));
       const x = host.playerX + Math.cos(a) * d;
       const y = host.playerY + Math.sin(a) * d;
-      if (len(x, y) > limit) {
+      if (len(x, y) > limit || d < clear) {
         continue;
       }
       if (!initial) {
@@ -338,7 +461,8 @@ export class Director {
       const tooSmall = c.r < host.playerR * t.cullSmallRatio;
       const tooFar = d > screen * t.cullDistanceScreens;
       const stale = c.age > t.staleAge && d > screen * 0.9 && this.rng.chance(0.08);
-      const over = excess > 0 && c.species.spawnWeight > 0 && c.lifetime === Infinity;
+      const over =
+        excess > 0 && c.species.spawnWeight > 0 && c.lifetime === Infinity && d > screen * 0.9;
       if (tooSmall || tooFar || stale || over) {
         if (c.species.spawnWeight > 0 && c.lifetime === Infinity) {
           excess--;

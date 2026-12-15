@@ -59,6 +59,7 @@ export class SummaryScene extends Phaser.Scene {
         outline: true,
         color: win ? COLORS.magenta : COLORS.danger,
         originY: 0,
+        fit: inner * 0.9,
       }),
     );
     y += title.height + (compact ? 3 : 4) * u;
@@ -68,10 +69,10 @@ export class SummaryScene extends Phaser.Scene {
         cx,
         y,
         complete
-          ? "the host is yours. total outbreak."
+          ? "The host is yours. Total outbreak."
           : win
-            ? `${sim.stage.name.toLowerCase()} is yours. the next world awaits...`
-            : "something bigger found you",
+            ? `${sim.stage.name} is yours. The next world awaits...`
+            : "Something bigger found you.",
         {
           outline: true,
           color: win ? COLORS.pink : 0xff_b8_a8,
@@ -103,7 +104,13 @@ export class SummaryScene extends Phaser.Scene {
       y += label.height + 2 * u;
     }
     const scoreText = place(
-      pixelText(this, cx, y, "0", { size: compact ? 2 : 3, bold: true, outline: true, originY: 0 }),
+      pixelText(this, cx, y, Math.round(score).toLocaleString("en-US"), {
+        size: compact ? 2 : 3,
+        bold: true,
+        outline: true,
+        originY: 0,
+        fit: inner * 0.9,
+      }).setText("0"),
     );
     y += scoreText.height + 2 * u;
     let tick = 0;
