@@ -161,6 +161,7 @@ export interface Creature {
   ty: number;
   shedAcc: number;
   lastGraze: number;
+  grazeArmed: boolean;
   lastSporeHit: number;
   lastLysis: number;
   telegraph: number;

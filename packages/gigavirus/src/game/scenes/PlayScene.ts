@@ -50,6 +50,12 @@ export function activePlay(): PlayScene | null {
 let MAGENTA: ReadonlyArray<number> = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2a_d6];
 const FLAME = [0xff_b3_47, 0xff_5a_9e, 0xff_e6_b0, 0xff_7a_3d];
 
+function swimHint(): string {
+  return services.layout.touch
+    ? "Drag anywhere to swim. Eat what is smaller than you."
+    : "Hold the mouse or use WASD to swim. Eat what is smaller than you.";
+}
+
 export interface PlayData {
   carry?: RunCarry;
   stageId?: string;
@@ -291,7 +297,12 @@ export class PlayScene extends Phaser.Scene {
     const cardDelay = arriving ? 1100 : 0;
     this.time.delayedCall(cardDelay, () => {
       services.audio.play("sfx.stage.intro");
-      hud().stageCard(stage.index, stage.name, stage.subtitle, stage.palette.accent);
+      hud().stageCard(
+        stage.index,
+        stage.name,
+        stage.index === 1 ? swimHint() : stage.subtitle,
+        stage.palette.accent,
+      );
     });
     this.time.delayedCall(2300 + cardDelay, () => {
       run.frozen = false;
@@ -618,12 +629,13 @@ export class PlayScene extends Phaser.Scene {
         } else {
           this.creatures.dissolve(e.id);
         }
-        const colors = e.species === "spill" ? MAGENTA : this.colorsOf(e.species);
-        const n = Math.round(5 + rel * 16 + (e.boss ? 60 : 0));
+        const spill = e.species === "spill";
+        const colors = spill ? [0xff_9e_f2, 0xff_d8_f6] : this.colorsOf(e.species);
+        const n = spill ? 2 : Math.round(5 + rel * 16 + (e.boss ? 60 : 0));
         this.particles.burst(e.x, e.y, n, colors, 60 + e.r * 7, Math.max(1.5, e.r * 0.28), 0.5, {
           drag: 4,
         });
-        if (rel > 0.35) {
+        if (rel > 0.35 && !spill) {
           this.particles.burst(
             e.x,
             e.y,
@@ -644,8 +656,8 @@ export class PlayScene extends Phaser.Scene {
           services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 14), { volume: 0.45 });
           break;
         }
-        if (e.species === "spill") {
-          services.audio.play("sfx.mote", { volume: 0.7 });
+        if (spill) {
+          services.audio.play("sfx.mote", { volume: 0.4 });
           break;
         }
         const stop = rel > 0.3 ? Math.min(60, rel * rel * 60) : 0;
@@ -671,6 +683,14 @@ export class PlayScene extends Phaser.Scene {
         }
         this.camDir.addPunch(0.01 + rel * 0.025);
         hud().popScore(e.x, e.y, e.score, e.frenzy, e.pounce);
+        if (e.pounce && this.sim.run.pounces === 1) {
+          hud().popText(
+            this.sim.player.x,
+            this.sim.player.y - this.sim.player.r,
+            "+25% MASS",
+            0xff_9e_f2,
+          );
+        }
         haptic(rel > 0.5 ? 14 : 6);
         if (this.onboardStep === 1) {
           this.onboardStep = 2;
@@ -748,8 +768,12 @@ export class PlayScene extends Phaser.Scene {
         this.edgePulse(0.75, 0xff_4b_2b);
         this.caAmount.v = 0.012;
         this.player.onHit();
-        services.audio.play("sfx.hit");
-        services.audio.play("sfx.capsid.break", { volume: 0.8 });
+        if (e.fatal) {
+          services.audio.play("sfx.capsid.break", { volume: 0.45 });
+        } else {
+          services.audio.play("sfx.hit");
+          services.audio.play("sfx.capsid.break", { volume: 0.8 });
+        }
         this.particles.burst(
           e.x,
           e.y,
@@ -765,7 +789,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "death": {
-        this.onDeath();
+        this.onDeath(e);
         break;
       }
       case "revive": {
@@ -1210,7 +1234,9 @@ export class PlayScene extends Phaser.Scene {
       this.onboardStep = 3;
     } else if (this.onboardStep === 3) {
       hud().prompt(
-        services.layout.touch ? "Lunge: tap the button" : "Lunge: Space or Shift",
+        run.input.scheme === "touch" || services.layout.touch
+          ? "Quick re-tap to pounce"
+          : "Pounce: Space or Shift",
         0xff_9e_f2,
       );
       this.onboardStep = 3.5;
@@ -1225,6 +1251,7 @@ export class PlayScene extends Phaser.Scene {
   private startDraft(): void {
     this.drafting = true;
     run.hudVisible = false;
+    this.controls.suspend();
     resetInput();
     services.audio.setLowpass(true, 600);
     services.audio.play("sfx.draft.open");
@@ -1251,7 +1278,12 @@ export class PlayScene extends Phaser.Scene {
     this.controls.blockZones = zones;
   }
 
+  resumeControls(): void {
+    this.controls.resume();
+  }
+
   onDraftPicked(id: string, evolution: boolean): void {
+    this.controls.resume();
     if (evolution) {
       this.sim.applyEvolution(id);
       return;
@@ -1286,7 +1318,6 @@ export class PlayScene extends Phaser.Scene {
       ease: "Quad.In",
       onComplete: () => {
         this.drafting = false;
-        resetInput();
       },
     });
   }
@@ -1433,6 +1464,7 @@ export class PlayScene extends Phaser.Scene {
           return;
         }
         services.audio.setLowpass(true, 900);
+        this.controls.suspend();
         this.scene.launch("Draft", { kind: "evolution" });
         this.scene.bringToTop("Draft");
       });
@@ -1513,14 +1545,21 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
-  private onDeath(): void {
+  private onDeath(e: Extract<SimEvent, { type: "death" }>): void {
     if (this.ended) {
       return;
     }
     this.ended = true;
     run.outcome = "defeat";
     hud().prompt("", 0);
-    hud().clearCallouts();
+    const name = e.killer === "arc" ? "Lightning" : (speciesById(e.killer)?.name ?? "");
+    const live = e.killerId > 0 && this.sim.creatureById(e.killerId)?.alive === true;
+    hud().fatal(live ? e.killerId : 0, name, e.killerX, e.killerY - e.killerR);
+    if (live) {
+      this.markKiller(e.killerId);
+    } else {
+      this.markFallenKiller(e);
+    }
     if (this.onboardStep !== 99) {
       this.onboardStep = 99;
     }
@@ -1532,13 +1571,85 @@ export class PlayScene extends Phaser.Scene {
     this.camDir.addTrauma(0.9);
     services.audio.music("", 0.15);
     services.audio.play("sfx.death");
-    services.audio.sting("music.defeat");
+    this.time.delayedCall(400, () => services.audio.sting("music.defeat"));
     haptic([120, 60, 200]);
     this.particles.burst(p.x, p.y, 70, MAGENTA, 260 + p.r * 6, Math.max(2, p.r * 0.2), 1.6, {
       drag: 1.5,
     });
     this.player.visible = false;
     this.time.delayedCall(1900, () => this.finish("defeat"));
+  }
+
+  private markKiller(id: number): void {
+    const c = this.sim.creatureById(id);
+    if (!c) {
+      return;
+    }
+    const follow = () => this.sim.creatureById(id) ?? c;
+    for (let i = 0; i < 3; i++) {
+      this.time.delayedCall(i * 380, () => {
+        const k = this.sim.creatureById(id);
+        if (!k) {
+          return;
+        }
+        this.rings.add({
+          x: k.x,
+          y: k.y,
+          r0: k.r * 1.05,
+          r1: k.r * 1.6,
+          width: Math.max(1.5, k.r * 0.12),
+          color: 0xff_4b_2b,
+          alpha: 0.9,
+          life: 0.45,
+          follow,
+        });
+      });
+    }
+    this.creatures.highlight(id, TUNING.capsid.killerHold);
+  }
+
+  private markFallenKiller(e: Extract<SimEvent, { type: "death" }>): void {
+    const def = speciesById(e.killer);
+    const r = e.killerR > 0 ? e.killerR : this.sim.player.r * 0.6;
+    if (def) {
+      const art = services.art.get(def.artKey);
+      const ghost = this.add.image(e.killerX, e.killerY, art.tex, 0);
+      this.worldLayer.add(ghost);
+      ghost.setOrigin(art.originX, art.originY);
+      ghost.setScale(r / art.bodyRadius);
+      ghost.setDepth(1500);
+      ghost.setTintMode(Phaser.TintModes.FILL);
+      ghost.setTint(0xff_4b_2b);
+      this.tweens.add({
+        targets: ghost,
+        alpha: { from: 1, to: 0.55 },
+        duration: 190,
+        yoyo: true,
+        repeat: 3,
+        onComplete: () => {
+          this.tweens.add({
+            targets: ghost,
+            alpha: 0,
+            duration: 300,
+            onComplete: () => ghost.destroy(),
+          });
+        },
+      });
+    }
+    for (let i = 0; i < 3; i++) {
+      this.time.delayedCall(i * 380, () => {
+        this.rings.add({
+          x: e.killerX,
+          y: e.killerY,
+          r0: r * 1.05,
+          r1: r * 1.6 + 6,
+          width: Math.max(1.5, r * 0.12),
+          color: 0xff_4b_2b,
+          alpha: 0.9,
+          life: 0.45,
+        });
+      });
+    }
   }
 
   private unlockQueue = 0;

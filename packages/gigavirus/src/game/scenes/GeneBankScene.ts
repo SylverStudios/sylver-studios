@@ -20,7 +20,7 @@ import {
   pips,
   sfx,
 } from "../ui/metaUi.ts";
-import { COLORS, PixelButton, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, PixelButton, bindPress, nine, pixelText } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
 interface Cell {
@@ -147,18 +147,17 @@ export class GeneBankScene extends Phaser.Scene {
     const root = this.add.container(x, y, [panel, icon, ...row, cost]);
     root.setSize(CELL_W * u, CELL_H * u);
     root.setInteractive({ useHandCursor: true });
-    root.on("pointerdown", () => {
-      root.setScale(0.94);
-    });
-    root.on("pointerout", () => root.setScale(1));
-    root.on("pointerup", () => {
-      root.setScale(1);
-      if (this.selected === i) {
-        this.buy();
-      } else {
-        this.select(i, true);
-      }
-    });
+    bindPress(
+      root,
+      () => {
+        if (this.selected === i) {
+          this.buy();
+        } else {
+          this.select(i, true);
+        }
+      },
+      { onDown: () => root.setScale(0.94), onRelease: () => root.setScale(1) },
+    );
     const cell: Cell = { gene, root, panel, icon, cost, pips: row, x, y };
     this.paintCell(cell);
     root.setAlpha(0);

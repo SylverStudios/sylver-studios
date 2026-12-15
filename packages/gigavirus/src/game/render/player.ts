@@ -9,6 +9,12 @@ interface Chain {
   offset: number;
 }
 
+interface Ghost {
+  img: Phaser.GameObjects.Image;
+  life: number;
+  peak: number;
+}
+
 const FLAGELLA_SEGMENTS = 10;
 
 export class PlayerRenderer {
@@ -36,7 +42,7 @@ export class PlayerRenderer {
   private readonly clones: Array<Phaser.GameObjects.Sprite> = [];
   private readonly seed: Phaser.GameObjects.Image;
   private readonly stormGlow: Phaser.GameObjects.Image;
-  private readonly ghosts: Array<{ img: Phaser.GameObjects.Image; life: number }> = [];
+  private readonly ghosts: Array<Ghost> = [];
   private ghostTimer = 0;
   readonly cosmetics: MutationCosmetics;
   visible = true;
@@ -188,7 +194,7 @@ export class PlayerRenderer {
     } else {
       this.stormGlow.setVisible(false);
     }
-    this.updateGhosts(dt, p.lungeActive > 0);
+    this.updateGhosts(dt, p.lungeActive > 0, p.lungeInvuln > 0);
     this.cosmetics.update(sim, dt, x, y, moveAngle, t);
   }
 
@@ -397,10 +403,10 @@ export class PlayerRenderer {
     });
   }
 
-  private updateGhosts(dt: number, lunging: boolean): void {
+  private updateGhosts(dt: number, lunging: boolean, guarded: boolean): void {
     this.ghostTimer -= dt;
     if (lunging && this.ghostTimer <= 0 && this.visible) {
-      this.ghostTimer = 0.03;
+      this.ghostTimer = guarded ? 0.03 : 0.05;
       const free = this.ghosts.find((g) => g.life <= 0);
       const img = free?.img ?? this.img(this.body.texture.key, 9997);
       img.setTexture(this.body.texture.key, this.body.frame.name);
@@ -408,13 +414,15 @@ export class PlayerRenderer {
       img.setScale(this.root.scaleX * 0.98, this.root.scaleY * 0.98);
       img.setRotation(this.root.rotation + this.body.rotation);
       img.setTintMode(Phaser.TintModes.FILL);
-      img.setTint(this.colors[0] ?? 0xe0_3c_ff);
-      img.setBlendMode(Phaser.BlendModes.ADD);
+      img.setTint(guarded ? 0xff_f0_ff : 0x7a_3a_8c);
+      img.setBlendMode(guarded ? Phaser.BlendModes.ADD : Phaser.BlendModes.NORMAL);
       img.setVisible(true);
+      const peak = guarded ? 0.75 : 0.32;
       if (free) {
         free.life = 0.22;
+        free.peak = peak;
       } else {
-        this.ghosts.push({ img, life: 0.22 });
+        this.ghosts.push({ img, life: 0.22, peak });
       }
     }
     for (const g of this.ghosts) {
@@ -422,7 +430,7 @@ export class PlayerRenderer {
         continue;
       }
       g.life -= dt;
-      g.img.setAlpha(Math.max(0, g.life / 0.22) * 0.55);
+      g.img.setAlpha(Math.max(0, g.life / 0.22) * g.peak);
       if (g.life <= 0) {
         g.img.setVisible(false);
       }

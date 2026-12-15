@@ -7,7 +7,15 @@ import { runStrain } from "../meta.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
 import { sfx } from "../ui/metaUi.ts";
-import { COLORS, PixelButton, badgeChip, nine, pixelText, titleRoom } from "../ui/widgets.ts";
+import {
+  COLORS,
+  PixelButton,
+  badgeChip,
+  bindPress,
+  nine,
+  pixelText,
+  titleRoom,
+} from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -641,8 +649,10 @@ export class DraftScene extends Phaser.Scene {
     });
     root.setInteractive({ useHandCursor: true });
     root.on("pointerover", () => this.setFocus(i));
-    root.on("pointerdown", () => this.setFocus(i));
-    root.on("pointerup", () => this.pick(i));
+    bindPress(root, () => this.pick(i), {
+      armed: () => this.armed && !this.picked,
+      onDown: () => this.setFocus(i),
+    });
     return { def, root, panel, glow, homeX: hx, homeY: hy, focus: 0, tint };
   }
 
@@ -674,6 +684,8 @@ export class DraftScene extends Phaser.Scene {
     }
     this.picked = true;
     this.index = i;
+    this.input.enabled = false;
+    play.resumeControls();
     const evo = this.kind === "evolution";
     const rarity = card.def.rarity;
     services.audio.play(
