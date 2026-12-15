@@ -10,11 +10,15 @@ import { flickerRate, services } from "../services.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import { showUnlockToast } from "../ui/toast.ts";
-import { COLORS, nine, pixelText, titleRoom } from "../ui/widgets.ts";
+import { COLORS, nine, pixelText, titleRoom, touchReach } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
 import type { CalloutKind, HudApi } from "./hudBus.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
+
+function pauseReach(): number {
+  return touchReach(18 * services.layout.ui) / 2;
+}
 
 interface Pop {
   text: Phaser.GameObjects.BitmapText;
@@ -230,7 +234,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const bar2 = this.add.rectangle(2 * u, 0, 2 * u, 7 * u, 0xff_ff_ff);
     this.pauseBtn = this.add.container(0, 0, [pauseBg, bar1, bar2]);
     this.pauseBtn.setSize(18 * u, 18 * u);
-    this.pauseBtn.setInteractive({ useHandCursor: true });
+    this.pauseBtn.setInteractive({
+      hitArea: new Phaser.Geom.Circle(9 * u, 9 * u, pauseReach()),
+      hitAreaCallback: (c: Phaser.Geom.Circle, x: number, y: number) =>
+        Phaser.Geom.Circle.Contains(c, x, y),
+      useHandCursor: true,
+    });
     this.pauseBtn.on("pointerdown", () => {
       this.pauseBtn.setScale(0.9);
       this.play?.openPause();
@@ -287,7 +296,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.lungeBtn.setScale(lungeScale);
     this.debugText?.setPosition(safe.left + pad, L.h - safe.bottom - pad);
     this.positionLunge();
-    this.play?.setBlockZones([{ x: this.pauseBtn.x, y: this.pauseBtn.y, r: 16 * u }]);
+    this.play?.setBlockZones([
+      { x: this.pauseBtn.x, y: this.pauseBtn.y, r: Math.max(16 * u, pauseReach() + 2 * u) },
+    ]);
   };
 
   private positionLunge(): void {

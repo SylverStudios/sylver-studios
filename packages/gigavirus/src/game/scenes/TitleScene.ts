@@ -8,7 +8,7 @@ import { strainById } from "../../sim/meta/strains.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { DnaCounter, ensureMetaTextures, goScene, sfx } from "../ui/metaUi.ts";
-import { COLORS, MenuNav, PixelButton, pixelText } from "../ui/widgets.ts";
+import { COLORS, MenuNav, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
 import { TAGLINE, logoScale } from "./PreloadScene.ts";
 import { transitionBusy, transitionTo } from "./TransitionScene.ts";
 
@@ -34,6 +34,36 @@ interface Drifter {
   phase: number;
   scale: number;
 }
+
+const QUIET = 0x8c_a8_a3;
+
+function drawPatch(g: Phaser.GameObjects.Graphics, text: Phaser.GameObjects.BitmapText): void {
+  g.clear();
+  if (!text.text) {
+    return;
+  }
+  const u = services.layout.ui;
+  const b = text.getBounds();
+  const x = b.x - 6 * u;
+  const y = b.y - 3 * u;
+  const w = b.width + 12 * u;
+  const h = b.height + 6 * u;
+  g.fillStyle(0x03_0c_0e, 0.62);
+  g.fillRect(x + u, y, w - 2 * u, h);
+  g.fillRect(x, y + u, w, h - 2 * u);
+}
+
+function quietPatch(
+  scene: Phaser.Scene,
+  text: Phaser.GameObjects.BitmapText,
+): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics();
+  drawPatch(g, text);
+  scene.children.moveBelow(g, text);
+  return g;
+}
+
+const RES_ON = 0xff_a0_88;
 
 function resistanceLabel(): string {
   const meta = services.save.data.meta;
@@ -122,20 +152,46 @@ export class TitleScene extends Phaser.Scene {
       align: 1,
       originY: 0,
     });
+    const meta = services.save.data.meta;
+    const resLocked = meta.resistanceMax <= 0;
+    const smallW = Math.min(78, Math.floor((L.uiW - 16) / 2) - 2);
+    const bw = smallW * 2 + 4;
+    const rowH = Math.max(18, touchUnits(44));
+    const playH = Math.max(22, touchUnits(52));
+    const rowSpace = 6 * u;
+    const menuCols = !portrait && L.uiW >= smallW * 3 + 24 ? 3 : 2;
+    const menuRows = menuCols === 3 ? 1 : 2;
+    const noteH = 10 * u;
+    const blockH =
+      playH * u +
+      rowSpace +
+      rowH * u +
+      3 * u +
+      noteH +
+      6 * u +
+      menuRows * rowH * u +
+      (menuRows - 1) * rowSpace;
     const hasLogo = this.textures.exists("ui.logo");
     const logoFh = hasLogo ? services.art.get("ui.logo").fh : 30 * u;
     this.logoBase = hasLogo ? logoScale(portrait ? 0.86 : 0.6) : 1;
-    const rowSpace = 6 * u;
-    const blockH = 99 * u + rowSpace * 2;
     const footTop = L.h - safe.bottom - 16 * u;
     const spare = (): number =>
-      footTop - safe.top - 4 * u - logoFh * this.logoBase - 7 * u - tagline.height - blockH;
-    while (!portrait && hasLogo && spare() < 0 && this.logoBase > 1) {
+      footTop -
+      safe.top -
+      4 * u -
+      logoFh * this.logoBase -
+      7 * u -
+      tagline.height -
+      13 * u -
+      blockH;
+    while (hasLogo && spare() < 0 && this.logoBase > 1) {
       this.logoBase--;
     }
     const logoH = logoFh * this.logoBase;
     const free = Math.max(0, spare());
-    const logoY = portrait ? L.h * 0.26 : safe.top + 4 * u + free * 0.45 + logoH / 2;
+    const logoY = portrait
+      ? Math.min(L.h * 0.24, safe.top + 4 * u + free * 0.5 + logoH / 2)
+      : safe.top + 4 * u + free * 0.4 + logoH / 2;
     const glow = this.add.image(L.w / 2, logoY, "fx.glow").setBlendMode(Phaser.BlendModes.ADD);
     glow
       .setTint(COLORS.magenta)
@@ -154,102 +210,86 @@ export class TitleScene extends Phaser.Scene {
     }
     tagline.y = Math.round(logoY + logoH / 2 + 5 * u);
     this.children.bringToTop(tagline);
+    quietPatch(this, tagline);
 
-    const items: Array<PixelButton> = [];
-    const smallW = Math.min(78, Math.floor((L.uiW - 16) / 2) - 2);
-    const bw = smallW * 2 + 4;
     const afterTag = tagline.y + tagline.height + 13 * u;
-    const startY = portrait ? Math.max(L.h * 0.52, afterTag) : afterTag + free * 0.2;
-    const gap = 18 * u + rowSpace;
-    const play = new PixelButton(this, L.w / 2, startY, "PLAY", () => this.play(), {
+    const room = Math.max(0, footTop - afterTag - blockH);
+    const top = afterTag + room * (portrait ? 0.45 : 0.3);
+    const playY = top + (playH * u) / 2;
+    const items: Array<PixelButton> = [];
+    const play = new PixelButton(this, L.w / 2, playY, "PLAY", () => this.play(), {
       width: bw,
-      height: 22,
+      height: playH,
       size: 2,
       color: 0xff_b8_f7,
     });
     items.push(play);
 
-    const rowY = startY + 28 * u;
     const off = (smallW / 2 + 2) * u;
-    const meta = services.save.data.meta;
-    const affordable = affordableGenes(meta);
+    const setupY = playY + (playH * u) / 2 + rowSpace + (rowH * u) / 2;
     const newStrain = meta.strains.some(
       (id) => id !== "classic" && !meta.seenUnlocks.includes(`strain:${id}`),
     );
-    const newMutation = FEATS.some(
-      (f) => meta.feats.includes(f.id) && !meta.seenUnlocks.includes(`mut:${f.unlocks}`),
-    );
-    const bank = new PixelButton(
-      this,
-      L.w / 2 - off,
-      rowY,
-      "GENE BANK",
-      () => this.go("GeneBank"),
-      { width: smallW, badge: affordable > 0 ? `${affordable} READY` : undefined },
-    );
-    const strains = new PixelButton(
-      this,
-      L.w / 2 + off,
-      rowY,
-      "STRAINS",
-      () => this.go("Strains"),
-      { width: smallW, badge: newStrain ? "NEW" : undefined },
-    );
-    const codex = new PixelButton(
-      this,
-      L.w / 2 - off,
-      rowY + gap,
-      "CODEX",
-      () => this.go("Codex"),
-      {
-        width: smallW,
-        badge: newMutation ? "NEW" : undefined,
-      },
-    );
-    const settings = new PixelButton(
-      this,
-      L.w / 2 + off,
-      rowY + gap,
-      "SETTINGS",
-      () => this.openSettings(),
-      { width: smallW },
-    );
-    items.push(bank, strains, codex, settings);
     const strain = strainById(meta.strain);
-    const loadY = rowY + gap * 2;
     const strainBtn = new PixelButton(
       this,
-      L.w / 2 - off,
-      loadY,
+      resLocked ? L.w / 2 : L.w / 2 - off,
+      setupY,
       strain.name.toUpperCase(),
       () => this.go("Strains"),
-      { width: smallW, color: strain.colors[1] ?? COLORS.pink, badge: "STRAIN" },
+      { width: smallW, height: rowH, color: QUIET, badge: newStrain ? "NEW STRAIN" : "STRAIN" },
     );
-    const resLocked = meta.resistanceMax <= 0;
-    const resBtn: PixelButton = new PixelButton(
-      this,
-      L.w / 2 + off,
-      loadY,
-      resLocked ? "RESISTANCE" : resistanceLabel(),
-      () => this.cycleResistance(resBtn),
-      {
-        width: smallW,
-        locked: resLocked,
-        tag: resLocked ? "Win a run to unlock" : undefined,
-        badge: resLocked ? "WIN A RUN" : "RESISTANCE",
-        color: meta.resistance > 0 ? 0xff_a0_88 : undefined,
-      },
-    );
-    items.push(strainBtn, resBtn);
-    this.resInfo = pixelText(this, L.w / 2, loadY + 10 * u, "", {
+    items.push(strainBtn);
+    if (!resLocked) {
+      const resBtn: PixelButton = new PixelButton(
+        this,
+        L.w / 2 + off,
+        setupY,
+        resistanceLabel(),
+        () => this.cycleResistance(resBtn),
+        { width: smallW, height: rowH, badge: "RESISTANCE", color: QUIET },
+      );
+      resBtn.label.setTint(meta.resistance > 0 ? RES_ON : COLORS.white);
+      items.push(resBtn);
+    }
+    const noteY = setupY + (rowH * u) / 2 + 3 * u;
+    this.resInfo = pixelText(this, L.w / 2, noteY, "", {
       size: 1,
       outline: true,
       originY: 0,
-      color: 0xff_a0_88,
+      color: resLocked ? COLORS.dim : RES_ON,
       maxWidth: Math.min(L.w * 0.9, 300 * u),
       align: 1,
     });
+    this.resPatch = quietPatch(this, this.resInfo);
     this.updateResInfo();
+
+    const affordable = affordableGenes(meta);
+    const newMutation = FEATS.some(
+      (f) => meta.feats.includes(f.id) && !meta.seenUnlocks.includes(`mut:${f.unlocks}`),
+    );
+    const menu: Array<[string, () => void, string | undefined]> = [
+      ["GENE BANK", () => this.go("GeneBank"), affordable > 0 ? `${affordable} READY` : undefined],
+      ["CODEX", () => this.go("Codex"), newMutation ? "NEW" : undefined],
+      ["SETTINGS", () => this.openSettings(), undefined],
+    ];
+    const menuY = noteY + noteH + 6 * u + (rowH * u) / 2;
+    const pitchX = (smallW + 4) * u;
+    for (const [i, [label, onPress, badge]] of menu.entries()) {
+      const col = i % menuCols;
+      const row = Math.floor(i / menuCols);
+      const inRow = Math.min(menuCols, menu.length - row * menuCols);
+      const x = L.w / 2 + (col - (inRow - 1) / 2) * pitchX;
+      const y = menuY + row * (rowH * u + rowSpace);
+      items.push(
+        new PixelButton(this, x, y, label, onPress, {
+          width: smallW,
+          height: rowH,
+          color: QUIET,
+          badge,
+        }),
+      );
+    }
     for (const [i, b] of items.entries()) {
       const y = b.y;
       b.setAlpha(0);
@@ -276,14 +316,16 @@ export class TitleScene extends Phaser.Scene {
         ? `BEST ${s.bestScore.toLocaleString("en-US")}   RUNS ${s.runs}   WINS ${s.wins}`
         : "A VIRUS IN A PETRI DISH";
     this.buildDna();
-    pixelText(this, L.w / 2, L.h - safe.bottom - 10 * u, foot, {
+    const footer = pixelText(this, L.w / 2, L.h - safe.bottom - 10 * u, foot, {
       size: 1,
       outline: true,
       color: COLORS.dim,
     });
+    quietPatch(this, footer);
   }
 
   private resInfo: Phaser.GameObjects.BitmapText | null = null;
+  private resPatch: Phaser.GameObjects.Graphics | null = null;
 
   private buildDna(): void {
     ensureMetaTextures(this);
@@ -325,12 +367,17 @@ export class TitleScene extends Phaser.Scene {
     const latest = mods.at(-1);
     const dna = `DNA x${(1 + 0.25 * meta.resistance).toFixed(2)}`;
     this.resInfo?.setText(
-      !latest
-        ? ""
-        : mods.length === 1
-          ? `${latest.modifier}. ${dna}`
-          : `${latest.modifier} + ${mods.length - 1} more. ${dna}`,
+      meta.resistanceMax <= 0
+        ? "Win a run to unlock Resistance"
+        : !latest
+          ? ""
+          : mods.length === 1
+            ? `${latest.modifier}. ${dna}`
+            : `${latest.modifier} + ${mods.length - 1} more. ${dna}`,
     );
+    if (this.resPatch && this.resInfo) {
+      drawPatch(this.resPatch, this.resInfo);
+    }
   }
 
   private cycleResistance(btn: PixelButton): void {
@@ -338,6 +385,7 @@ export class TitleScene extends Phaser.Scene {
     meta.resistance = meta.resistance >= meta.resistanceMax ? 0 : meta.resistance + 1;
     services.save.save();
     btn.label.setText(resistanceLabel());
+    btn.label.setTint(meta.resistance > 0 ? RES_ON : COLORS.white);
     if (meta.resistance > 0) {
       services.audio.play("sfx.enemy.alert", { volume: 0.5, rate: 0.8 + meta.resistance * 0.08 });
     }

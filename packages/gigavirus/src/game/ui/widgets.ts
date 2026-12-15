@@ -2,8 +2,18 @@ import Phaser from "phaser";
 import { PressGate } from "../input/gesture.ts";
 import { services } from "../services.ts";
 import { FONT, FONT_BOLD, FONT_BOLD_OUTLINE, FONT_OUTLINE } from "./font.ts";
+import { MIN_TOUCH_CSS, unitsFor } from "./touch.ts";
 
 const PRESS_SLOP_CSS = 14;
+
+export function touchUnits(cssPx: number): number {
+  const L = services.layout;
+  return unitsFor(cssPx, L.dpr, L.ui);
+}
+
+export function touchReach(visible: number): number {
+  return Math.max(visible, MIN_TOUCH_CSS * services.layout.dpr);
+}
 
 export interface PressOptions {
   armed?: () => boolean;
@@ -161,6 +171,51 @@ export interface ButtonOptions {
   tag?: string;
   badge?: string;
   color?: number;
+  hold?: number;
+}
+
+const BUTTONS = new WeakSet<Phaser.GameObjects.GameObject>();
+
+function isButton(o: Phaser.GameObjects.GameObject): o is PixelButton {
+  return BUTTONS.has(o);
+}
+
+function isContainer(o: Phaser.GameObjects.GameObject): o is Phaser.GameObjects.Container {
+  return o.type === "Container";
+}
+
+function hasBounds(
+  o: Phaser.GameObjects.GameObject,
+): o is Phaser.GameObjects.GameObject & { getBounds(): Phaser.Geom.Rectangle } {
+  return "getBounds" in o && typeof o.getBounds === "function";
+}
+
+function shown(o: Phaser.GameObjects.GameObject): boolean {
+  return o.active && !("visible" in o && o.visible === false);
+}
+
+function targetAt(
+  o: Phaser.GameObjects.GameObject,
+  self: PixelButton,
+  wx: number,
+  wy: number,
+): boolean {
+  if (o === self || !shown(o)) {
+    return false;
+  }
+  if (o.input?.enabled) {
+    if (isButton(o)) {
+      if (o.faceContains(wx, wy)) {
+        return true;
+      }
+    } else if (hasBounds(o)) {
+      const b = o.getBounds();
+      if (b.contains(wx, wy) && !b.contains(self.x, self.y)) {
+        return true;
+      }
+    }
+  }
+  return isContainer(o) && o.list.some((c) => targetAt(c, self, wx, wy));
 }
 
 export function badgeChip(
@@ -190,6 +245,12 @@ export class PixelButton extends Phaser.GameObjects.Container {
   private pressT = 0;
   private readonly baseTint: number;
   private readonly tag: string;
+  private readonly faceW: number;
+  private readonly faceH: number;
+  private readonly hold: number;
+  private holdT = -1;
+  private holdDone = false;
+  private holdFill: Phaser.GameObjects.Rectangle | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -232,18 +293,113 @@ export class PixelButton extends Phaser.GameObjects.Container {
       lock.x = 4 * u;
       this.add(lock);
     }
-    this.setSize(w * u, h * u);
-    this.setInteractive({ useHandCursor: !this.locked });
+    this.faceW = w * u;
+    this.faceH = h * u;
+    this.hold = this.locked ? 0 : (options.hold ?? 0);
+    this.setSize(this.faceW, this.faceH);
+    const reachW = touchReach(this.faceW);
+    const reachH = touchReach(this.faceH);
+    this.setInteractive({
+      hitArea: new Phaser.Geom.Rectangle(
+        (this.faceW - reachW) / 2,
+        (this.faceH - reachH) / 2,
+        reachW,
+        reachH,
+      ),
+      hitAreaCallback: (area: Phaser.Geom.Rectangle, x: number, y: number) =>
+        this.reaches(area, x, y),
+      useHandCursor: !this.locked,
+    });
     this.on("pointerover", () => this.setFocus(true));
     this.on("pointerout", () => this.setFocus(false));
-    bindPress(this, () => this.activate(), {
+    bindPress(this, () => this.released(), {
       onDown: () => {
         this.pressT = 1;
         this.setScale(0.94);
+        if (this.hold > 0) {
+          this.startHold();
+        }
       },
-      onRelease: () => this.setScale(this.focused ? 1.04 : 1),
+      onRelease: () => {
+        this.setScale(this.focused ? 1.04 : 1);
+        this.stopHold();
+      },
     });
+    BUTTONS.add(this);
     scene.add.existing(this);
+  }
+
+  faceContains(wx: number, wy: number): boolean {
+    const p = this.getWorldTransformMatrix().applyInverse(wx, wy);
+    return Math.abs(p.x) <= this.faceW / 2 && Math.abs(p.y) <= this.faceH / 2;
+  }
+
+  private reaches(area: Phaser.Geom.Rectangle, x: number, y: number): boolean {
+    if (!Phaser.Geom.Rectangle.Contains(area, x, y)) {
+      return false;
+    }
+    if (x >= 0 && x <= this.faceW && y >= 0 && y <= this.faceH) {
+      return true;
+    }
+    const p = this.getWorldTransformMatrix().transformPoint(
+      x - this.displayOriginX,
+      y - this.displayOriginY,
+    );
+    return !this.scene.children.list.some((o) => targetAt(o, this, p.x, p.y));
+  }
+
+  private startHold(): void {
+    this.holdT = 0;
+    this.holdDone = false;
+    if (!this.holdFill) {
+      const u = uiScale();
+      this.holdFill = this.scene.add.rectangle(
+        -this.faceW / 2 + 2 * u,
+        0,
+        0,
+        this.faceH - 5 * u,
+        0xff_ff_ff,
+        0.4,
+      );
+      this.holdFill.setOrigin(0, 0.5);
+      this.addAt(this.holdFill, 1);
+    }
+    this.holdFill.setVisible(true);
+    this.holdFill.setSize(0, this.faceH - 5 * uiScale());
+  }
+
+  private stopHold(): void {
+    this.holdT = -1;
+    this.holdFill?.setVisible(false);
+  }
+
+  private released(): void {
+    if (this.hold <= 0) {
+      this.activate();
+      return;
+    }
+    if (!this.holdDone) {
+      this.note("HOLD TO CONFIRM");
+    }
+    this.holdDone = false;
+  }
+
+  private note(text: string): void {
+    const u = uiScale();
+    const note = pixelText(this.scene, this.x, this.y - this.height / 2 - 4 * u, text, {
+      outline: true,
+      color: COLORS.gold,
+      originY: 1,
+    });
+    note.setDepth(this.depth + 1);
+    this.scene.tweens.add({
+      targets: note,
+      y: note.y - 8 * u,
+      alpha: { from: 1, to: 0 },
+      delay: 500,
+      duration: 500,
+      onComplete: () => note.destroy(),
+    });
   }
 
   setFocus(on: boolean): void {
@@ -273,21 +429,7 @@ export class PixelButton extends Phaser.GameObjects.Container {
         repeat: 2,
       });
       if (this.tag) {
-        const u = uiScale();
-        const note = pixelText(this.scene, this.x, this.y - this.height / 2 - 4 * u, this.tag, {
-          outline: true,
-          color: COLORS.gold,
-          originY: 1,
-        });
-        note.setDepth(this.depth + 1);
-        this.scene.tweens.add({
-          targets: note,
-          y: note.y - 8 * u,
-          alpha: { from: 1, to: 0 },
-          delay: 500,
-          duration: 500,
-          onComplete: () => note.destroy(),
-        });
+        this.note(this.tag);
       }
       return;
     }
@@ -302,9 +444,20 @@ export class PixelButton extends Phaser.GameObjects.Container {
     this.onPress();
   }
 
-  preUpdate(): void {
+  preUpdate(_time: number, delta: number): void {
     if (this.pressT > 0) {
       this.pressT = Math.max(0, this.pressT - 0.1);
+    }
+    if (this.holdT < 0 || !this.holdFill) {
+      return;
+    }
+    this.holdT += delta / this.hold;
+    const u = uiScale();
+    this.holdFill.setSize(Math.min(1, this.holdT) * (this.faceW - 4 * u), this.faceH - 5 * u);
+    if (this.holdT >= 1) {
+      this.stopHold();
+      this.holdDone = true;
+      this.activate();
     }
   }
 }
