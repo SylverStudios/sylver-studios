@@ -181,11 +181,15 @@ export interface RunOutcome {
   score: number;
   seed: number;
   totalStages: number;
+  stagesCleared?: number;
+  apexes?: number;
 }
 
 export interface RunResult {
   ending: RunEnding;
   won: boolean;
+  stagesCleared: number;
+  apexes: number;
   score: number;
   seed: number;
   strain: string;
@@ -307,14 +311,16 @@ export class RunContext {
     if (outcome.ending === "death") {
       t.dead = true;
     }
-    const won = outcome.ending === "victory" && t.stagesCleared >= outcome.totalStages;
+    const cleared = Math.max(t.stagesCleared, outcome.stagesCleared ?? 0);
+    const apexes = Math.max(t.apexes, outcome.apexes ?? 0);
+    const won = outcome.ending === "victory" && cleared >= outcome.totalStages;
     const score = Math.max(0, Math.round(outcome.score));
     const meta = save.meta;
     const stats = save.stats;
     const dna = computeDna({
       score,
-      stagesCleared: t.stagesCleared,
-      apexes: t.apexes,
+      stagesCleared: cleared,
+      apexes,
       victory: won,
       resistance: this.config.resistance,
       splicer: this.mods.splicer,
@@ -341,8 +347,8 @@ export class RunContext {
     stats.bestScore = Math.max(stats.bestScore, score);
     stats.totalEaten += t.eaten;
     stats.bestFrenzy = Math.max(stats.bestFrenzy, t.maxFrenzy);
-    stats.bossesDevoured += t.apexes;
-    stats.stagesCleared += t.stagesCleared;
+    stats.bossesDevoured += apexes;
+    stats.stagesCleared += cleared;
     stats.deaths += t.dead ? 1 : 0;
     stats.wins += won ? 1 : 0;
     stats.dnaEarned += dna.total;
@@ -359,7 +365,7 @@ export class RunContext {
       score,
       strain: this.config.strain,
       resistance: this.config.resistance,
-      stages: t.stagesCleared,
+      stages: cleared,
       victory: won,
       seed: outcome.seed >>> 0,
       dna: dna.total,
@@ -370,6 +376,8 @@ export class RunContext {
     this.result = {
       ending: outcome.ending,
       won,
+      stagesCleared: cleared,
+      apexes,
       score,
       seed: outcome.seed >>> 0,
       strain: this.config.strain,

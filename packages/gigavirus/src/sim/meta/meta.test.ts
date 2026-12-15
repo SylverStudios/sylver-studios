@@ -4,7 +4,7 @@ import type { SimEvent } from "../events.ts";
 import { MUTATIONS } from "../mutations.ts";
 import { defaultSave } from "../save.ts";
 import { Sim } from "../sim.ts";
-import { STAGES } from "../stages.ts";
+import { RUN_STAGES } from "../progression.ts";
 import { TUNING } from "../tuning.ts";
 import { computeDna } from "./dna.ts";
 import { FEATS, lockedMutations, newlyCompleted, EMPTY_FEAT_RUN } from "./feats.ts";
@@ -423,17 +423,22 @@ describe("settling a run", () => {
     expect(res.rank).toBe(0);
   });
 
-  it("wins after the last stage: Prion and Resistance unlock, testable via stage skip", () => {
+  it("wins after three stages: Prion and Resistance unlock, testable via stage skip", () => {
     const save = defaultSave();
     const ctx = beginRun(save);
-    const sim = simFor(ctx);
-    sim.skipStage();
-    feed(ctx, sim, sim.drainEvents());
+    let score = 0;
+    for (let stage = 0; stage < RUN_STAGES; stage++) {
+      const sim = simFor(ctx, 20 + stage);
+      sim.skipStage();
+      feed(ctx, sim, sim.drainEvents());
+      score += sim.score;
+    }
+    expect(ctx.tracker.stagesCleared).toBe(RUN_STAGES);
     const res = ctx.settle(save, {
       ending: "victory",
-      score: sim.score,
-      seed: sim.seed,
-      totalStages: STAGES.length,
+      score,
+      seed: 20,
+      totalStages: RUN_STAGES,
     });
     expect(res.won).toBe(true);
     expect(res.dna.fromVictory).toBe(50);
@@ -454,6 +459,25 @@ describe("settling a run", () => {
     const res = ctx.settle(save, { ending: "victory", score: 10, seed: 1, totalStages: 3 });
     expect(res.won).toBe(false);
     expect(save.meta.resistanceMax).toBe(0);
+    expect(save.meta.strains).not.toContain("prion");
+  });
+
+  it("counts stages carried in from a synthetic arrival", () => {
+    const save = defaultSave();
+    const ctx = beginRun(save);
+    const sim = simFor(ctx);
+    sim.skipStage();
+    feed(ctx, sim, sim.drainEvents());
+    const res = ctx.settle(save, {
+      ending: "victory",
+      score: 10,
+      seed: 1,
+      totalStages: 3,
+      stagesCleared: 3,
+      apexes: 3,
+    });
+    expect(res.won).toBe(true);
+    expect(res.dna.fromStages).toBe(30);
   });
 
   it("unlocks the next Resistance level only by winning at the current maximum", () => {
