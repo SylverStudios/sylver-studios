@@ -28,6 +28,10 @@ export interface BossHost {
   mods?: RunModifiers;
 }
 
+export function bossHaste(host: BossHost): number {
+  return host.mods?.creatureSpeedMult ?? 1;
+}
+
 export interface BossParts {
   left: number;
   total: number;

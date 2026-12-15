@@ -130,7 +130,7 @@ export const lunger: BehaviorFn = (c, ctx, dt, out) => {
   const gap = gapToPlayer(c, ctx);
   const prey = isPrey(c, ctx);
   const windup = p.windup ?? 0.75;
-  const dash = p.dashSpeed ?? 480;
+  const dash = (p.dashSpeed ?? 480) * (ctx.speedMult ?? 1);
   const noticed = pl.r >= c.r * (p.notice ?? 0);
   c.timer2 -= dt;
   if (prey && pl.alive && c.mode !== LG_DASH) {

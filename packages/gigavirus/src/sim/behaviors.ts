@@ -140,7 +140,7 @@ const skittish: BehaviorFn = (c, ctx, dt, out) => {
       const d = len(dx, dy) || 1;
       const jitterAngle = ctx.rng.range(-0.6, 0.6);
       const a = Math.atan2(dy / d, dx / d) + jitterAngle;
-      const burst = p.burstSpeed ?? 220;
+      const burst = (p.burstSpeed ?? 220) * (ctx.speedMult ?? 1);
       c.vx = Math.cos(a) * burst;
       c.vy = Math.sin(a) * burst;
       c.timer = (p.burstCooldown ?? 1.4) * ctx.rng.range(0.8, 1.3);
