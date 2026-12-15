@@ -66,7 +66,7 @@ export type SimEvent =
     }
   | { type: "bossSurge"; id: number }
   | { type: "bossBud"; id: number; count: number; x: number; y: number }
-  | { type: "bossShrink"; id: number; r: number; x: number; y: number }
+  | { type: "bossShrink"; id: number; r: number; x: number; y: number; self?: boolean }
   | { type: "bossSplit"; id: number; x: number; y: number }
   | { type: "bossEdible"; id: number; edible: boolean }
   | { type: "bossDevour"; id: number; x: number; y: number; r: number }

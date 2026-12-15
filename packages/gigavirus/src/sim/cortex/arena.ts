@@ -5,7 +5,7 @@ import { anchorFieldRadius, applyAnchorFields } from "../fields.ts";
 import { clamp, len } from "../math.ts";
 import { Rng } from "../rng.ts";
 import type { StageTwist, TwistHost, Vec2 } from "../twists.ts";
-import type { Creature } from "../types.ts";
+import type { Creature, ViewRect } from "../types.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { CORTEX_STAGE } from "./stage.ts";
 
@@ -44,6 +44,7 @@ export const SYNAPSE = {
   stun: 0.5,
   kick: 140,
   activeScreens: 2.2,
+  previewClear: 1.3,
   maxChargingNear: 3,
   residuePer: 170,
   residueMax: 3,
@@ -150,6 +151,9 @@ export class CortexArena implements StageTwist {
   private regrowTimer: number = SYNAPSE.regrowDelay;
   private readonly settled = new Set<number>();
   private neuronGoal = 0;
+  previewArc = 0;
+  previewShown = 0;
+  previewDone = false;
   target: ArcTarget | null = null;
   playerSlow = 0;
   creatureZaps = 0;
@@ -367,6 +371,7 @@ export class CortexArena implements StageTwist {
     this.regrow(host, dt);
     this.schedule(host);
     this.arcs.update(this.arcHost, dt);
+    this.watchPreview(host);
     for (const c of host.creatures) {
       if (c.alive && c.mode === ARC_LINKED && c.species.behavior === "arclink") {
         if (!this.arcs.busy(c.id)) {
@@ -504,6 +509,11 @@ export class CortexArena implements StageTwist {
         l.next = t + this.rng.range(0.8, 2.4);
         continue;
       }
+      const teaching = !this.previewDone && d < screen * SYNAPSE.previewClear;
+      if (teaching && (this.previewArc || this.previewShown)) {
+        l.next = t + this.rng.range(0.3, 0.9);
+        continue;
+      }
       if (d < screen * 0.8) {
         if (charging < 0) {
           charging = this.chargingNear(host);
@@ -528,10 +538,16 @@ export class CortexArena implements StageTwist {
         fade: SYNAPSE.fade,
         width: SYNAPSE.width,
         shrink: SYNAPSE.shrink,
-        residue: clamp(Math.floor(length / SYNAPSE.residuePer), 1, SYNAPSE.residueMax),
+        residue: teaching
+          ? 0
+          : clamp(Math.floor(length / SYNAPSE.residuePer), 1, SYNAPSE.residueMax),
         seed: this.rng.next() * 1000,
+        harmless: teaching,
       });
       l.arcId = arc.id;
+      if (teaching && this.onScreen(host.view, a.x, a.y, b.x, b.y)) {
+        this.previewArc = arc.id;
+      }
       const [lo, hi] = boss ? SYNAPSE.bossInterval : SYNAPSE.interval;
       l.next =
         t +
@@ -544,6 +560,54 @@ export class CortexArena implements StageTwist {
         }
       }
     }
+  }
+
+  private watchPreview(host: TwistHost): void {
+    if (this.previewDone) {
+      return;
+    }
+    if (host.phase === "boss") {
+      this.previewDone = true;
+      this.previewArc = 0;
+      this.previewShown = 0;
+      return;
+    }
+    if (!this.previewShown) {
+      for (const arc of this.arcs.arcs) {
+        if (
+          arc.owner === 0 &&
+          arc.harmless &&
+          arc.phase === ArcPhase.Fire &&
+          this.onScreen(host.view, arc.ax, arc.ay, arc.bx, arc.by)
+        ) {
+          this.previewShown = arc.id;
+          break;
+        }
+      }
+    }
+    if (this.previewShown && !this.arcs.isActive(this.previewShown)) {
+      this.previewDone = true;
+      this.previewArc = 0;
+      this.previewShown = 0;
+    } else if (this.previewArc && !this.arcs.isActive(this.previewArc)) {
+      this.previewArc = 0;
+    }
+  }
+
+  private onScreen(v: ViewRect, ax: number, ay: number, bx: number, by: number): boolean {
+    for (let u = 0.1; u < 0.95; u += 0.1) {
+      const x = ax + (bx - ax) * u;
+      const y = ay + (by - ay) * u;
+      if (
+        x > v.x + v.w * 0.1 &&
+        x < v.x + v.w * 0.9 &&
+        y > v.y + v.h * 0.1 &&
+        y < v.y + v.h * 0.9
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   botSteer(p: { x: number; y: number; r: number }, out: Vec2): void {
@@ -632,7 +696,7 @@ export class CortexArena implements StageTwist {
     const d = len(dx, dy) || 1;
     c.vx += (dx / d) * SYNAPSE.kick;
     c.vy += (dy / d) * SYNAPSE.kick;
-    if (c.r > host.player.r * 0.5) {
+    if (c.r > host.player.r * 0.5 && !arc.harmless) {
       this.spawnSpark(host, x, y);
     }
   }
