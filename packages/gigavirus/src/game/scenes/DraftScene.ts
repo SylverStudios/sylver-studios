@@ -112,11 +112,11 @@ export class DraftScene extends Phaser.Scene {
     let cw: number;
     let ch: number;
     if (horizontal) {
-      cw = Math.min(96, Math.floor((L.uiW - 24 - (n - 1) * 8) / n));
-      ch = Math.min(124, L.uiH - 70);
+      cw = Math.min(108, Math.floor((L.uiW - 24 - (n - 1) * 8) / n));
+      ch = Math.min(150, L.uiH - 64);
     } else {
-      cw = Math.min(190, L.uiW - 20);
-      ch = Math.min(64, Math.floor((L.uiH - 120) / n) - 6);
+      cw = Math.min(210, L.uiW - 16);
+      ch = Math.min(78, Math.floor((L.uiH - 120) / n) - 6);
     }
     const midY = horizontal ? L.h / 2 + 14 * u : L.h / 2 + 18 * u;
     for (const [i, def] of offers.entries()) {
@@ -143,7 +143,7 @@ export class DraftScene extends Phaser.Scene {
       this.armed = true;
     });
     if (Number.isFinite(services.autoDraft)) {
-      const choice = Math.floor(Math.random() * this.cards.length);
+      const choice = ((run.sim?.seed ?? 0) + (run.sim?.player.level ?? 0)) % this.cards.length;
       this.time.delayedCall(services.autoDraft, () => this.setFocus(choice));
       this.time.delayedCall(services.autoDraft + 450, () => this.pick(choice));
     }
@@ -210,31 +210,39 @@ export class DraftScene extends Phaser.Scene {
         : stacks > 0
           ? ""
           : "NEW";
+    const textColor = 0xd8_f3_ee;
     if (horizontal) {
-      const iconScale = Math.max(1, Math.round((u * Math.min(cw * 0.42, 40)) / 32));
-      icon.setScale(iconScale);
-      icon.setPosition(0, -(ch / 2 - 10) * u + (32 * iconScale) / 2);
-      const nameY = icon.y + (32 * iconScale) / 2 + 8 * u;
-      const name = pixelText(this, 0, nameY, def.name.toUpperCase(), {
-        size: 1,
+      const inner = (cw - 12) * u;
+      const name = pixelText(this, 0, 0, def.name.toUpperCase(), {
         bold: true,
         outline: true,
-        maxWidth: (cw - 10) * u,
-        align: 1,
-      });
-      const rar = pixelText(this, 0, nameY + 11 * u, rarityText, { size: 1, color });
-      const desc = pixelText(this, 0, nameY + 22 * u, def.short, {
-        size: 1,
-        color: 0xd8_f3_ee,
-        maxWidth: (cw - 10) * u,
+        maxWidth: inner,
         align: 1,
         originY: 0,
       });
+      const rar = pixelText(this, 0, 0, rarityText, { color, originY: 0 });
+      const desc = pixelText(this, 0, 0, def.short, {
+        color: textColor,
+        maxWidth: inner,
+        align: 1,
+        originY: 0,
+      });
+      const textH = name.height + 2 * u + rar.height + 6 * u + desc.height;
+      const room = ch * u - 9 * u - 6 * u - 16 * u - textH;
+      const iconScale = Math.max(1, Math.min(Math.round((u * 36) / 32), Math.floor(room / 32)));
+      let y = -(ch / 2) * u + 9 * u;
+      icon.setScale(iconScale);
+      icon.setPosition(0, y + 16 * iconScale);
+      y += 32 * iconScale + 6 * u;
+      name.setY(Math.round(y));
+      y += name.height + 2 * u;
+      rar.setY(Math.round(y));
+      y += rar.height + 6 * u;
+      desc.setY(Math.round(y));
       parts.push(name, rar, desc);
       if (level) {
         parts.push(
           pixelText(this, 0, (ch / 2 - 9) * u, level, {
-            size: 1,
             bold: true,
             outline: true,
             color: level === "NEW" ? COLORS.gold : COLORS.aqua,
@@ -242,31 +250,36 @@ export class DraftScene extends Phaser.Scene {
         );
       }
     } else {
-      const iconScale = Math.max(1, Math.round((u * Math.min(ch * 0.62, 40)) / 32));
+      const iconScale = Math.max(1, Math.round((u * Math.min(ch * 0.55, 36)) / 32));
       icon.setScale(iconScale);
       icon.setPosition(-(cw / 2 - 8) * u + (32 * iconScale) / 2, 0);
       const tx = icon.x + (32 * iconScale) / 2 + 8 * u;
-      const name = pixelText(this, tx, -(ch / 2 - 9) * u, def.name.toUpperCase(), {
-        size: 1,
+      const right = (cw / 2 - 7) * u;
+      const name = pixelText(this, tx, 0, def.name.toUpperCase(), {
         bold: true,
         outline: true,
         originX: 0,
         originY: 0,
+        maxWidth: right - tx,
       });
-      const rar = pixelText(
-        this,
-        (cw / 2 - 7) * u,
-        -(ch / 2 - 9) * u,
-        level ? `${rarityText} ${level}` : rarityText,
-        { size: 1, color, originX: 1, originY: 0 },
-      );
-      const desc = pixelText(this, tx, -(ch / 2 - 22) * u, def.short, {
-        size: 1,
-        color: 0xd8_f3_ee,
-        maxWidth: (cw / 2 - 7) * u - tx,
+      const rar = pixelText(this, tx, 0, level ? `${rarityText}  ${level}` : rarityText, {
+        color,
         originX: 0,
         originY: 0,
       });
+      const desc = pixelText(this, tx, 0, def.short, {
+        color: textColor,
+        maxWidth: right - tx,
+        originX: 0,
+        originY: 0,
+      });
+      const total = name.height + 2 * u + rar.height + 4 * u + desc.height;
+      let y = -total / 2;
+      name.setY(Math.round(y));
+      y += name.height + 2 * u;
+      rar.setY(Math.round(y));
+      y += rar.height + 4 * u;
+      desc.setY(Math.round(y));
       parts.push(name, rar, desc);
     }
     const root = this.add.container(hx, hy + 60 * u, parts);

@@ -12,6 +12,7 @@ export interface HudApi {
   banner(text: string, color: number): void;
   bossCard(name: string, subtitle: string): void;
   bossHurt(): void;
+  clearCallouts(): void;
 }
 
 type Call = (api: HudApi) => void;
@@ -41,6 +42,7 @@ const proxy: HudApi = {
   banner: (...a) => enqueue((h) => h.banner(...a)),
   bossCard: (...a) => enqueue((h) => h.bossCard(...a)),
   bossHurt: () => enqueue((h) => h.bossHurt()),
+  clearCallouts: () => enqueue((h) => h.clearCallouts()),
 };
 
 export function hud(): HudApi {

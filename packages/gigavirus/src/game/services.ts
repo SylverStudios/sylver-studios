@@ -26,6 +26,7 @@ export const services = {
   debug: params.get("debug") === "1",
   seedParam: params.get("seed"),
   bot: params.get("debug") === "1" ? Number.parseFloat(params.get("bot") ?? "") : Number.NaN,
+  godAfterHit: params.get("debug") === "1" && params.get("godafter") === "1",
   autoDraft:
     params.get("debug") === "1" ? Number.parseFloat(params.get("autodraft") ?? "") : Number.NaN,
   hapticsSupported: typeof navigator.vibrate === "function",

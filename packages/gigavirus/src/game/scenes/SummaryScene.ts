@@ -1,9 +1,9 @@
 import Phaser from "phaser";
+import { mutationById } from "../../sim/mutations.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { COLORS, MenuNav, PixelButton, countUp, nine, pixelText } from "../ui/widgets.ts";
-import { mutationRow } from "./PauseScene.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -26,60 +26,74 @@ export class SummaryScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     const win = run.outcome === "victory";
-    const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, win ? 0.5 : 0.7).setOrigin(0, 0);
+    const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, win ? 0.55 : 0.7).setOrigin(0, 0);
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 400 });
-    const portrait = L.portrait;
-    const pw = Math.min(portrait ? 190 : 230, L.uiW - 12);
-    const ph = Math.min(portrait ? 250 : 180, L.uiH - 10);
-    const cy = L.h / 2;
-    const panel = nine(this, "ui.panel", L.w / 2, cy, pw, ph);
-    panel.setScale(u * 0.85).setAlpha(0);
-    this.tweens.add({ targets: panel, scale: u, alpha: 1, duration: 380, ease: "Back.Out" });
-    const top = cy - (ph / 2) * u;
-    const title = pixelText(this, L.w / 2, top + 16 * u, win ? "OUTBREAK!" : "ABSORBED", {
-      size: 3,
-      bold: true,
-      outline: true,
-      color: win ? COLORS.magenta : COLORS.danger,
-    });
-    const sub = pixelText(
-      this,
-      L.w / 2,
-      top + 33 * u,
-      win ? "the dish is yours. the next world awaits..." : "something bigger found you",
-      {
-        size: 1,
-        outline: true,
-        color: win ? COLORS.pink : 0xff_b8_a8,
-        maxWidth: (pw - 16) * u,
-        align: 1,
-      },
-    );
-    const items: Array<Phaser.GameObjects.GameObject> = [title, sub];
-    if (win) {
-      const tbc = pixelText(this, L.w / 2, top + 45 * u, "TO BE CONTINUED", {
-        size: 1,
-        bold: true,
-        outline: true,
-        color: COLORS.gold,
-      });
-      items.push(tbc);
-      this.tweens.add({ targets: tbc, alpha: 0.4, duration: 700, yoyo: true, repeat: -1 });
-    }
     if (!sim) {
       return;
     }
+    const pw = Math.min(L.portrait ? 200 : 236, L.uiW - 12);
+    const inner = (pw - 20) * u;
+    const items: Array<Phaser.GameObjects.Components.Transform & Phaser.GameObjects.GameObject> =
+      [];
+    const place = <
+      T extends Phaser.GameObjects.Components.Transform & Phaser.GameObjects.GameObject,
+    >(
+      o: T,
+    ): T => {
+      items.push(o);
+      return o;
+    };
+    const cx = L.w / 2;
+    let y = 12 * u;
+    const title = place(
+      pixelText(this, cx, y, win ? "OUTBREAK!" : "ABSORBED", {
+        size: 3,
+        bold: true,
+        outline: true,
+        color: win ? COLORS.magenta : COLORS.danger,
+        originY: 0,
+      }),
+    );
+    y += title.height + 4 * u;
+    const sub = place(
+      pixelText(
+        this,
+        cx,
+        y,
+        win ? "the dish is yours. the next world awaits..." : "something bigger found you",
+        {
+          outline: true,
+          color: win ? COLORS.pink : 0xff_b8_a8,
+          maxWidth: inner,
+          align: 1,
+          originY: 0,
+        },
+      ),
+    );
+    y += sub.height + 4 * u;
+    if (win) {
+      const tbc = place(
+        pixelText(this, cx, y, "TO BE CONTINUED", {
+          bold: true,
+          outline: true,
+          color: COLORS.gold,
+          originY: 0,
+        }),
+      );
+      this.tweens.add({ targets: tbc, alpha: 0.4, duration: 700, yoyo: true, repeat: -1 });
+      y += tbc.height + 6 * u;
+    } else {
+      y += 4 * u;
+    }
     const prevBest = run.prevBest;
     const score = Math.round(sim.score);
-    const rowsTop = top + (win ? 62 : 52) * u;
-    const scoreText = pixelText(this, L.w / 2, rowsTop + 4 * u, "0", {
-      size: 3,
-      bold: true,
-      outline: true,
-      color: COLORS.white,
-    });
-    pixelText(this, L.w / 2, rowsTop - 8 * u, "SCORE", { size: 1, color: COLORS.dim });
+    const label = place(pixelText(this, cx, y, "SCORE", { color: COLORS.dim, originY: 0 }));
+    y += label.height + 2 * u;
+    const scoreText = place(
+      pixelText(this, cx, y, "0", { size: 3, bold: true, outline: true, originY: 0 }),
+    );
+    y += scoreText.height + 2 * u;
     let tick = 0;
     this.time.delayedCall(450, () =>
       countUp(this, scoreText, score, 1400, undefined, () => {
@@ -89,20 +103,23 @@ export class SummaryScene extends Phaser.Scene {
         }
       }),
     );
-    if (score > prevBest && score > 0) {
-      const best = pixelText(this, L.w / 2, rowsTop + 20 * u, "NEW BEST!", {
-        size: 1,
+    const best = place(
+      pixelText(this, cx, y, "NEW BEST!", {
         bold: true,
         outline: true,
         color: COLORS.gold,
-      });
-      best.setAlpha(0);
+        originY: 0,
+      }),
+    );
+    best.setAlpha(0);
+    if (score > prevBest && score > 0) {
       this.time.delayedCall(1900, () => {
         best.setAlpha(1).setScale(u * 2);
         this.tweens.add({ targets: best, scale: u, duration: 300, ease: "Back.Out" });
         services.audio.play("sfx.levelup", { volume: 0.6 });
       });
     }
+    y += best.height + 6 * u;
     const r = sim.run;
     const stats: Array<[string, string]> = [
       ["EATEN", `${r.eaten}`],
@@ -112,57 +129,98 @@ export class SummaryScene extends Phaser.Scene {
       ["GRAZES", `${r.grazes}`],
       ["POUNCES", `${r.pounces}`],
     ];
-    const colW = (pw / 2 - 12) * u;
-    const statTop = rowsTop + 32 * u;
-    for (const [i, [label, value]] of stats.entries()) {
-      const col = portrait ? 0 : i % 2;
-      const row = portrait ? i : Math.floor(i / 2);
-      const x0 = portrait
-        ? L.w / 2 - (pw / 2 - 14) * u
-        : L.w / 2 - (pw / 2 - 10) * u + col * (pw / 2) * u;
-      const x1 = portrait ? L.w / 2 + (pw / 2 - 14) * u : x0 + colW;
-      const y = statTop + row * 11 * u;
-      const a = pixelText(this, x0, y, label, { size: 1, color: COLORS.dim, originX: 0 });
-      const b = pixelText(this, x1, y, value, {
-        size: 1,
-        bold: true,
-        color: COLORS.white,
-        originX: 1,
-      });
+    const twoCols = !L.portrait;
+    const colW = twoCols ? inner / 2 - 6 * u : inner;
+    const rowH = 11 * u;
+    for (const [i, [name, value]] of stats.entries()) {
+      const col = twoCols ? i % 2 : 0;
+      const row = twoCols ? Math.floor(i / 2) : i;
+      const x0 = cx - inner / 2 + col * (inner / 2 + 6 * u);
+      const yy = y + row * rowH;
+      const a = place(pixelText(this, x0, yy, name, { color: COLORS.dim, originX: 0, originY: 0 }));
+      const b = place(
+        pixelText(this, x0 + colW, yy, value, { bold: true, originX: 1, originY: 0 }),
+      );
       for (const t of [a, b]) {
         t.setAlpha(0);
         this.tweens.add({ targets: t, alpha: 1, delay: 700 + i * 90, duration: 250 });
       }
     }
-    const statRows = portrait ? stats.length : Math.ceil(stats.length / 2);
-    const mutY = statTop + statRows * 11 * u + 10 * u;
-    const mutH = mutationRow(this, L.w / 2, mutY, (pw - 16) * u);
-    const seedY = Math.min(mutY + mutH + 2 * u, cy + (ph / 2 - 40) * u);
-    pixelText(this, L.w / 2, seedY, `SEED ${formatSeed(sim.seed)}`, { size: 1, color: COLORS.dim });
-    const by = cy + (ph / 2 - 18) * u;
-    const bw = Math.floor(pw / 2) - 12;
+    y += Math.ceil(stats.length / (twoCols ? 2 : 1)) * rowH + 4 * u;
+    const entries = [...sim.stacks.entries()];
+    if (entries.length > 0) {
+      const iconScale = Math.max(1, Math.round(u * 0.35));
+      const cell = 32 * iconScale + 3 * u;
+      const perRow = Math.max(1, Math.floor(inner / cell));
+      for (const [i, [id, n]] of entries.entries()) {
+        const row = Math.floor(i / perRow);
+        const inRow = Math.min(perRow, entries.length - row * perRow);
+        const x = cx - ((inRow - 1) * cell) / 2 + (i % perRow) * cell;
+        const yy = y + row * cell + 16 * iconScale;
+        const icon = place(
+          this.add.image(x, yy, services.art.get(`icon.mut.${id}`).tex).setScale(iconScale),
+        );
+        icon.setAlpha(0);
+        this.tweens.add({ targets: icon, alpha: 1, delay: 1100 + i * 50, duration: 200 });
+        if (mutationById(id).maxStacks > 1 && n > 1) {
+          const t = place(
+            pixelText(this, x + 16 * iconScale, yy + 16 * iconScale, `${n}`, {
+              bold: true,
+              outline: true,
+              originX: 1,
+              originY: 1,
+              color: COLORS.gold,
+            }),
+          );
+          t.setScale(Math.max(1, Math.round(u * 0.5)));
+        }
+      }
+      y += Math.ceil(entries.length / perRow) * cell + 2 * u;
+    }
+    const seed = place(
+      pixelText(this, cx, y, `SEED ${formatSeed(sim.seed)}`, { color: COLORS.dim, originY: 0 }),
+    );
+    y += seed.height + 8 * u;
+    const bw = Math.floor((pw - 26) / 2);
+    const by = y + 9 * u;
     const again = new PixelButton(
       this,
-      L.w / 2 - (bw / 2 + 3) * u,
+      cx - (bw / 2 + 3) * u,
       by,
       "PLAY AGAIN",
       () => this.play?.restart(),
-      { width: bw, color: 0xff_b8_f7 },
+      {
+        width: bw,
+        color: 0xff_b8_f7,
+      },
     );
-    const title2 = new PixelButton(
+    const toTitle = new PixelButton(
       this,
-      L.w / 2 + (bw / 2 + 3) * u,
+      cx + (bw / 2 + 3) * u,
       by,
       "TITLE",
       () => this.play?.quitToTitle(),
-      { width: bw },
+      {
+        width: bw,
+      },
     );
-    for (const b of [again, title2]) {
+    place(again);
+    place(toTitle);
+    y = by + 9 * u + 10 * u;
+    const ph = Math.ceil(y / u);
+    const top = Math.round(Math.max(L.safe.top + 4 * u, L.h / 2 - y / 2));
+    const panel = nine(this, "ui.panel", cx, top + y / 2, pw, ph);
+    panel.setDepth(-1);
+    panel.setScale(u * 0.85).setAlpha(0);
+    this.tweens.add({ targets: panel, scale: u, alpha: 1, duration: 380, ease: "Back.Out" });
+    for (const o of items) {
+      o.y += top;
+    }
+    for (const b of [again, toTitle]) {
       b.setAlpha(0);
       this.tweens.add({ targets: b, alpha: 1, delay: 1200, duration: 300 });
     }
-    new MenuNav(this, [again, title2]);
-    void items;
+    new MenuNav(this, [again, toTitle]);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.input.keyboard?.removeAllListeners(),
     );

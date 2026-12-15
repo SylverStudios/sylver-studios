@@ -51,6 +51,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private debugText: Phaser.GameObjects.BitmapText | null = null;
   private fpsAvg = 60;
   private lungeSide: "left" | "right" = "right";
+  private callouts: Array<Phaser.GameObjects.BitmapText> = [];
 
   constructor() {
     super("Hud");
@@ -62,6 +63,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   create(): void {
     this.pips = [];
+    this.callouts = [];
     this.pops = [];
     this.freePops = [];
     this.marks = [];
@@ -538,6 +540,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const u = L.ui;
     const size = scale >= 1.2 ? 3 : 2;
     const t = pixelText(this, L.w / 2, L.h * 0.3, text, { size, bold: true, outline: true, color });
+    this.callouts.push(t);
+    t.once(Phaser.GameObjects.Events.DESTROY, () => {
+      this.callouts = this.callouts.filter((c) => c !== t);
+    });
     const target = u * size;
     t.setScale(target * 1.8);
     t.setAlpha(0);
@@ -589,12 +595,17 @@ export class HudScene extends Phaser.Scene implements HudApi {
       color: COLORS.dim,
     });
     const big = pixelText(this, L.w / 2, cy, name.toUpperCase(), {
-      size: L.uiW < 220 ? 3 : 4,
+      size: 4,
       bold: true,
       outline: true,
       color: COLORS.lime,
     });
-    const sub = pixelText(this, L.w / 2, cy + 24 * u, subtitle, {
+    const fit = Math.max(
+      u,
+      Math.min(u * 4, Math.floor((L.w * 0.9) / Math.max(1, big.width / big.scaleX))),
+    );
+    big.setScale(fit);
+    const sub = pixelText(this, L.w / 2, cy + big.height / 2 + 14 * u, subtitle, {
       size: 1,
       outline: true,
       color: 0xcf_e9_e3,
@@ -655,6 +666,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
       },
     });
     void u;
+  }
+
+  clearCallouts(): void {
+    for (const t of this.callouts) {
+      this.tweens.killTweensOf(t);
+      this.tweens.add({ targets: t, alpha: 0, duration: 120, onComplete: () => t.destroy() });
+    }
   }
 
   bossHurt(): void {

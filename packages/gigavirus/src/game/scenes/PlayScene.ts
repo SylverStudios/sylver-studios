@@ -560,6 +560,9 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "hit": {
+        if (services.godAfterHit) {
+          this.sim.godMode = true;
+        }
         this.hitStop(80);
         this.camDir.addTrauma(0.6);
         this.flashScreen(0.28, 0xff_ff_ff);
@@ -1072,6 +1075,8 @@ export class PlayScene extends Phaser.Scene {
 
   private onOutbreak(x: number, y: number, r: number): void {
     this.outbreak = true;
+    hud().clearCallouts();
+    hud().prompt("", 0);
     run.outcome = "victory";
     this.slowmo.v = 0.12;
     this.flashScreen(0.95, 0xff_ff_ff);
@@ -1178,6 +1183,11 @@ export class PlayScene extends Phaser.Scene {
     }
     this.ended = true;
     run.outcome = "defeat";
+    hud().prompt("", 0);
+    hud().clearCallouts();
+    if (this.onboardStep !== 99) {
+      this.onboardStep = 99;
+    }
     const p = this.sim.player;
     this.tweens.add({ targets: this.slowmo, v: 0.18, duration: 200 });
     this.tweens.add({ targets: this.desat, v: 1, duration: 1100, ease: "Quad.Out" });

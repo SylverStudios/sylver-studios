@@ -14,8 +14,8 @@ export function mutationRow(scene: Phaser.Scene, cx: number, y: number, maxW: nu
   }
   const u = services.layout.ui;
   const entries = [...sim.stacks.entries()];
-  const iconScale = Math.max(1, Math.round(u * 0.5));
-  const cell = 32 * iconScale + 4 * u;
+  const iconScale = Math.max(1, Math.round(u * 0.35));
+  const cell = 32 * iconScale + 3 * u;
   const perRow = Math.max(1, Math.floor(maxW / cell));
   const rows = Math.ceil(entries.length / perRow);
   for (const [i, [id, n]] of entries.entries()) {
@@ -27,15 +27,15 @@ export function mutationRow(scene: Phaser.Scene, cx: number, y: number, maxW: nu
     const art = services.art.get(`icon.mut.${id}`);
     scene.add.image(x, yy, art.tex).setScale(iconScale);
     const def = mutationById(id);
-    if (def.maxStacks > 1) {
-      pixelText(scene, x + 16 * iconScale, yy + 16 * iconScale, `${n}`, {
-        size: 1,
+    if (def.maxStacks > 1 && n > 1) {
+      const t = pixelText(scene, x + 16 * iconScale, yy + 16 * iconScale, `${n}`, {
         bold: true,
         outline: true,
         originX: 1,
         originY: 1,
         color: COLORS.gold,
       });
+      t.setScale(Math.max(1, Math.round(u * 0.5)));
     }
   }
   return rows * (cell + 2 * u);

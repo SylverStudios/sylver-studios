@@ -44,8 +44,8 @@ export class SettingsScene extends Phaser.Scene {
     const s = services.save.data.settings;
     const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.72).setOrigin(0, 0);
     dim.setInteractive();
-    const pw = Math.min(190, L.uiW - 12);
-    const ph = Math.min(178, L.uiH - 8);
+    const pw = Math.min(224, L.uiW - 10);
+    const ph = Math.min(206, L.uiH - 8);
     const cy = L.h / 2;
     const panel = nine(this, "ui.panel", L.w / 2, cy, pw, ph);
     panel.setScale(u * 0.9);
@@ -107,7 +107,7 @@ export class SettingsScene extends Phaser.Scene {
     const rowH = 19 * u;
     const y0 = top + 36 * u;
     const lx = L.w / 2 - (pw / 2 - 12) * u;
-    const vw = 54;
+    const vw = 58;
     const vx = L.w / 2 + (pw / 2 - 12 - vw / 2) * u;
     for (const [i, row] of rows.entries()) {
       const y = y0 + i * rowH;
@@ -162,7 +162,7 @@ export class SettingsScene extends Phaser.Scene {
     pixelText(
       this,
       L.w / 2,
-      cy + (ph / 2 - 8) * u,
+      cy + (ph / 2 - 14) * u,
       "font: Silkscreen (OFL)   audio: elevenlabs.io, Eleven Music",
       {
         size: 1,
