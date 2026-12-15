@@ -159,11 +159,13 @@ export class SettingsScene extends Phaser.Scene {
     });
     buttons.push(reset, back);
     new MenuNav(this, buttons, () => this.close());
+    const backBottom = resetY + 19 * u + 8 * u;
+    const panelInner = cy + (ph / 2 - 6) * u;
     pixelText(
       this,
       L.w / 2,
-      cy + (ph / 2 - 14) * u,
-      "Font: Ark Pixel (OFL)   Audio: elevenlabs.io, Eleven Music",
+      (backBottom + panelInner) / 2,
+      "Font: Ark Pixel (OFL)\nAudio: elevenlabs.io, Eleven Music",
       {
         size: 1,
         color: 0x4f_7c_76,
