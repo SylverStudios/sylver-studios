@@ -343,9 +343,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
       return;
     }
     const u = services.layout.ui;
-    const k = p.frenzyT / sim.frenzyWindow();
+    const k = sim.frenzyRingFill();
     const r = run.playerScreenR * 1.35 + 4 * u;
-    const color = p.frenzy >= 20 ? COLORS.gold : p.frenzy >= 10 ? COLORS.pink : COLORS.aqua;
+    const tier = p.frenzy >= 20 ? COLORS.gold : p.frenzy >= 10 ? COLORS.pink : COLORS.aqua;
+    const color = sim.mut.hungry ? 0xff_8a_3d : tier;
     g.lineStyle(Math.max(2, u), 0x00_00_00, 0.35);
     g.beginPath();
     g.arc(run.playerScreenX, run.playerScreenY, r, 0, Math.PI * 2);

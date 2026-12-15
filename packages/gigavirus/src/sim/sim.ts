@@ -1434,7 +1434,7 @@ export class Sim {
       this.spawnDrainMote(host, m.latchAcc);
       m.latchAcc = 0;
     }
-    const dist = host.r + p.r * 0.85;
+    const dist = host.r + p.r * 1.55;
     p.x = host.x + Math.cos(m.latchAngle) * dist;
     p.y = host.y + Math.sin(m.latchAngle) * dist;
     const pd = len(p.x, p.y);
@@ -1458,8 +1458,8 @@ export class Sim {
     const r = Math.max(2.4, Math.min(Math.sqrt(area), p.r * 0.7));
     const m = this.spawnCreature(
       SPECIES.mote,
-      host.x + (dx / d) * host.r,
-      host.y + (dy / d) * host.r,
+      p.x - (dx / d) * p.r * 0.8,
+      p.y - (dy / d) * p.r * 0.8,
       r,
       0,
     );
