@@ -929,7 +929,7 @@ export class CortexFx implements StageFx {
     hud().bossDrain(e.x, e.y, e.self ?? false);
     this.zapsShown++;
     if (this.zapsShown === 1) {
-      hud().callout("LIGHTNING SHRINKS IT!", CYAN, 0.9);
+      hud().callout("LIGHTNING SHRINKS IT!", CYAN, 0.9, "flip");
     } else {
       hud().popText(e.x, e.y, "ZAP!", ICE);
     }

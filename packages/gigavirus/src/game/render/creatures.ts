@@ -1,13 +1,14 @@
 import Phaser from "phaser";
 import type { Creature } from "../../sim/types.ts";
 import type { ArtInfo } from "../assets/art.ts";
-import { services } from "../services.ts";
+import { flickerRate, services } from "../services.ts";
 import { COLORS } from "../ui/widgets.ts";
 
 export interface CreatureVisual {
   id: number;
   body: Phaser.GameObjects.Sprite;
   outline: Phaser.GameObjects.Image;
+  sep: Phaser.GameObjects.Image;
   art: ArtInfo;
   edible: boolean;
   pop: number;
@@ -26,6 +27,10 @@ export interface CreatureVisual {
 }
 
 const MIN_OUTLINE_CSS = 2.5;
+const SEPARATOR_CSS = 1.25;
+const MIN_HAZARD_CSS = 5;
+const SEPARATOR_COLOR = 0x08_05_0b;
+const HAZARD_DIM = 0xa8_7a_12;
 
 function lerpColor(a: number, b: number, t: number): number {
   const ar = (a >> 16) & 255;
@@ -47,6 +52,7 @@ export class CreatureRenderer {
   private readonly dying: Array<CreatureVisual> = [];
   private readonly freeBodies: Array<Phaser.GameObjects.Sprite> = [];
   private readonly freeOutlines: Array<Phaser.GameObjects.Image> = [];
+  private readonly freeSeps: Array<Phaser.GameObjects.Image> = [];
   private time = 0;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
@@ -89,14 +95,24 @@ export class CreatureRenderer {
       outline.setVisible(true);
     }
     outline.setAlpha(1);
-    outline.setOrigin(
-      (art.originX * art.fw + art.outlinePad) / (art.fw + art.outlinePad * 2),
-      (art.originY * art.fh + art.outlinePad) / (art.fh + art.outlinePad * 2),
-    );
+    const ox = (art.originX * art.fw + art.outlinePad) / (art.fw + art.outlinePad * 2);
+    const oy = (art.originY * art.fh + art.outlinePad) / (art.fh + art.outlinePad * 2);
+    outline.setOrigin(ox, oy);
+    let sep = this.freeSeps.pop();
+    if (!sep) {
+      sep = this.scene.add.image(0, 0, olTex);
+      this.layer.add(sep);
+    } else {
+      sep.setTexture(olTex);
+    }
+    sep.setVisible(false);
+    sep.setOrigin(ox, oy);
+    sep.setTint(SEPARATOR_COLOR);
     const v: CreatureVisual = {
       id: c.id,
       body,
       outline,
+      sep,
       art,
       edible: c.edible,
       pop: 0,
@@ -121,8 +137,10 @@ export class CreatureRenderer {
     v.body.stop();
     v.body.setVisible(false);
     v.outline.setVisible(false);
+    v.sep.setVisible(false);
     this.freeBodies.push(v.body);
     this.freeOutlines.push(v.outline);
+    this.freeSeps.push(v.sep);
   }
 
   flip(id: number): void {
@@ -161,6 +179,7 @@ export class CreatureRenderer {
     v.dieTo = to;
     v.dissolve = false;
     v.outline.setVisible(false);
+    v.sep.setVisible(false);
     this.dying.push(v);
     return v;
   }
@@ -178,6 +197,7 @@ export class CreatureRenderer {
     v.dieTo = null;
     v.dissolve = true;
     v.outline.setVisible(false);
+    v.sep.setVisible(false);
     this.dying.push(v);
   }
 
@@ -288,7 +308,9 @@ export class CreatureRenderer {
     if (c.stun > 0) {
       v.body.setRotation(v.body.rotation + Math.sin(t * 25) * 0.15);
     }
-    const scale = baseScale * shrinkK;
+    const screenR = (c.r * zoom) / dpr;
+    const floor = c.species.hazard && screenR > 0 ? Math.max(1, MIN_HAZARD_CSS / screenR) : 1;
+    const scale = baseScale * shrinkK * floor;
     v.body.setPosition(c.x, c.y);
     v.body.setScale(scale * sx, scale * sy);
     v.body.setDepth(1000 - c.r);
@@ -305,8 +327,8 @@ export class CreatureRenderer {
       pulse = 1;
       color = lerpColor(COLORS.danger, 0xff_ff_ff, 0.5 + 0.5 * Math.sin(t * 16));
     } else if (c.species.hazard) {
-      const flick = Math.sin(t * 22 + v.phase) > 0.2;
-      color = flick ? COLORS.hazard : 0x3a_34_10;
+      const flick = Math.sin(t * flickerRate(22) + v.phase) > 0.2;
+      color = flick ? COLORS.hazard : HAZARD_DIM;
     } else if (c.species.behavior === "spill") {
       color = 0xff_9e_f2;
       alpha = 0.45 + 0.2 * Math.sin(t * 5 + v.phase);
@@ -320,18 +342,20 @@ export class CreatureRenderer {
       color = lerpColor(0xd6_3a_1f, COLORS.danger, pulse);
       alpha = 0.78 + 0.22 * pulse;
       if (c.telegraph > 0) {
-        color = lerpColor(color, 0xff_ff_ff, 0.5 + 0.5 * Math.sin(t * 30));
+        color = lerpColor(color, 0xff_ff_ff, 0.5 + 0.5 * Math.sin(t * flickerRate(30)));
         pulse = 1;
       }
     }
     if (v.flash > 0) {
       color = lerpColor(color, 0xff_ff_ff, v.flash);
     }
-    const texelCss = (scale * zoom) / dpr;
-    const extraTexels = Math.max(0, MIN_OUTLINE_CSS / Math.max(texelCss, 0.001) - 1);
+    const texelCss = Math.max((scale * zoom) / dpr, 0.001);
+    const separated = !c.edible && c.species.behavior !== "spill";
+    const sepTexels = separated ? Math.max(1, SEPARATOR_CSS / texelCss) : 0;
+    const ringTexels = Math.max(1, MIN_OUTLINE_CSS / texelCss);
     const R = Math.max(1, art.outlineRadius);
-    let k = (R + extraTexels) / R;
-    k *= 1 + v.pop * 0.35 + pulse * 0.03;
+    const grow = 1 + v.pop * 0.35 + pulse * 0.03;
+    const k = ((R - 1 + sepTexels + ringTexels) / R) * grow;
     const o = v.outline;
     o.setPosition(c.x, c.y);
     o.setRotation(v.body.rotation);
@@ -339,6 +363,16 @@ export class CreatureRenderer {
     o.setTint(color);
     o.setAlpha(alpha);
     o.setDepth(1000 - c.r - 0.01);
+    const sep = v.sep;
+    sep.setVisible(separated);
+    if (separated) {
+      const ks = ((R - 1 + sepTexels) / R) * grow;
+      sep.setPosition(c.x, c.y);
+      sep.setRotation(v.body.rotation);
+      sep.setScale(scale * sx * ks, scale * sy * ks);
+      sep.setAlpha(0.9);
+      sep.setDepth(1000 - c.r - 0.005);
+    }
   }
 
   clear(): void {

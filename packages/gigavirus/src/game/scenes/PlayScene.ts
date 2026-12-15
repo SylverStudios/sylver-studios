@@ -35,11 +35,12 @@ import {
   startRun,
 } from "../meta.ts";
 import type { UnlockText } from "../meta.ts";
-import { flashScale, haptic, services } from "../services.ts";
+import { flashScale, flickerRate, haptic, services } from "../services.ts";
 import { hud } from "./hudBus.ts";
 import { createStageFx } from "../stages/stageFx.ts";
 import type { StageFx } from "../stages/stageFx.ts";
 import { transitionTo } from "./TransitionScene.ts";
+import { showUnlockToast } from "../ui/toast.ts";
 
 let active: PlayScene | null = null;
 
@@ -157,6 +158,8 @@ export class PlayScene extends Phaser.Scene {
     resetInput();
     this.hitstop = 0;
     this.slowmo = { v: 1 };
+    this.heldUnlocks = [];
+    this.partHint = false;
     this.draftScale = { v: 1 };
     this.intro = true;
     this.drafting = false;
@@ -827,7 +830,7 @@ export class PlayScene extends Phaser.Scene {
           Math.max(2, p.r * 0.15),
           0.8,
         );
-        hud().callout("DORMANT SPORE!", 0xff_d3_6b, 1.2);
+        hud().callout("DORMANT SPORE!", 0xff_d3_6b, 1.2, "survival");
         break;
       }
       case "heal": {
@@ -911,6 +914,7 @@ export class PlayScene extends Phaser.Scene {
           `FRENZY x${e.stacks}!`,
           e.stacks >= 30 ? 0xff_d3_6b : e.stacks >= 20 ? 0xff_9e_f2 : 0x3d_f5_c8,
           1.1,
+          "score",
         );
         this.camDir.addPunch(0.03);
         haptic([10, 20, 10, 20, 10]);
@@ -1082,6 +1086,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "bossShrink": {
+        this.clearPartHint();
         services.audio.play("sfx.apex.shrink");
         this.camDir.addTrauma(0.35);
         this.camDir.addPunch(0.03);
@@ -1105,14 +1110,15 @@ export class PlayScene extends Phaser.Scene {
         services.audio.play("sfx.apex.roar", { rate: 1.3 });
         this.flashScreen(0.3, 0xe9_f7_74);
         this.camDir.addTrauma(0.6);
-        hud().callout("IT SPLIT!", 0xd3_ef_6a, 1);
+        hud().callout("IT SPLIT!", 0xd3_ef_6a, 1, "flip");
         break;
       }
       case "bossEdible": {
         if (e.edible) {
           services.audio.play("sfx.flip", { rate: 0.7 });
-          hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3);
+          hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3, "flip");
           this.ripple(1.5);
+          this.flipBeat();
         }
         break;
       }
@@ -1131,6 +1137,30 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
     }
+  }
+
+  private flipBeat(): void {
+    const boss = this.sim.bossCreature();
+    if (boss) {
+      this.rings.add({
+        x: boss.x,
+        y: boss.y,
+        r0: boss.r,
+        r1: boss.r * 1.6,
+        width: boss.r * 0.12,
+        color: 0x3d_f5_c8,
+        alpha: 0.9,
+        life: 0.45,
+      });
+    }
+    this.tweens.add({
+      targets: this.slowmo,
+      v: 0.4,
+      duration: 70,
+      hold: 200,
+      yoyo: true,
+      ease: "Quad.Out",
+    });
   }
 
   private ripple(strength: number): void {
@@ -1200,7 +1230,7 @@ export class PlayScene extends Phaser.Scene {
         const len = 300 * 0.6 + boss.r;
         const ex = boss.x + (dx / d) * (len + boss.r);
         const ey = boss.y + (dy / d) * (len + boss.r);
-        const pulse = 0.4 + 0.4 * Math.sin(this.time.now / 40);
+        const pulse = 0.4 + 0.4 * Math.sin((this.time.now / 1000) * flickerRate(25));
         g.lineStyle(boss.r * 1.6, 0xff_4b_2b, 0.08 + pulse * 0.08);
         g.lineBetween(boss.x, boss.y, ex, ey);
         g.lineStyle(Math.max(2, boss.r * 0.06), 0xff_4b_2b, 0.5 + pulse * 0.4);
@@ -1334,6 +1364,13 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  private clearPartHint(): void {
+    if (this.partHint) {
+      this.partHint = false;
+      hud().prompt("", 0);
+    }
+  }
+
   private onCriticalMass(): void {
     services.audio.music("", 1.2);
     services.audio.play("sfx.apex.warning");
@@ -1353,6 +1390,14 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: this.camDir, overrideBlend: 1, duration: 700, ease: "Cubic.Out" });
     this.tweens.add({ targets: this.slowmo, v: 0.25, duration: 300 });
     hud().bossCard(def.title, def.subtitle);
+    if (def.species === "colony") {
+      this.time.delayedCall(700, () => hud().pointParts(7));
+      this.time.delayedCall(2300, () => {
+        this.partHint = true;
+        hud().prompt("Peel the gold buds", 0xf3_f5_6a);
+      });
+      this.time.delayedCall(7500, () => this.clearPartHint());
+    }
     this.time.delayedCall(500, () => {
       services.audio.play("sfx.apex.roar");
       this.camDir.addTrauma(0.7);
@@ -1479,6 +1524,7 @@ export class PlayScene extends Phaser.Scene {
         this.controls.suspend();
         this.scene.launch("Draft", { kind: "evolution" });
         this.scene.bringToTop("Draft");
+        this.releaseUnlocksInto(this.scene.get("Draft"));
       });
     });
   }
@@ -1665,6 +1711,8 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private unlockQueue = 0;
+  private heldUnlocks: Array<UnlockText> = [];
+  private partHint = false;
 
   private checkUnlocks(): void {
     const ctx = run.ctx;
@@ -1683,9 +1731,31 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
+  private releaseUnlocksInto(target: Phaser.Scene): void {
+    const held = this.heldUnlocks.splice(0);
+    if (held.length === 0) {
+      return;
+    }
+    const L = services.layout;
+    const y = L.h - L.safe.bottom - 24 * L.ui;
+    target.events.once(Phaser.Scenes.Events.CREATE, () => {
+      for (const [i, text] of held.entries()) {
+        target.time.delayedCall(900 + i * 2400, () => {
+          sfx("sfx.unlock", "sfx.levelup", { volume: 0.8 });
+          showUnlockToast(target, y, text.kind, text.name.toUpperCase(), text.color, text.icon);
+        });
+      }
+    });
+  }
+
   private showUnlock(text: UnlockText): void {
     if (this.ended) {
       this.unlockQueue = Math.max(0, this.unlockQueue - 1);
+      return;
+    }
+    if (this.sim.phase !== "feed") {
+      this.unlockQueue = Math.max(0, this.unlockQueue - 1);
+      this.heldUnlocks.push(text);
       return;
     }
     if (this.scene.isActive("Draft") || this.scene.isActive("Pause")) {

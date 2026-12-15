@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import type { Sim } from "../../sim/sim.ts";
 import { strainById, strainTierKey } from "../../sim/meta/strains.ts";
-import { services } from "../services.ts";
+import { flickerRate, services } from "../services.ts";
 import { MutationCosmetics } from "./mutationCosmetics.ts";
 
 interface Chain {
@@ -147,7 +147,7 @@ export class PlayerRenderer {
       (1 - this.stretch * 0.55 - gulpWave * 0.8) * base,
     );
     this.body.setRotation(this.spin - moveAngle);
-    const blink = p.invuln > 0 && p.invuln < 99 && Math.sin(t * 38) > 0.2;
+    const blink = p.invuln > 0 && p.invuln < 99 && Math.sin(t * flickerRate(38)) > 0.2;
     this.root.setAlpha(blink ? 0.35 : 1);
     if (this.tierFlash > 0 || this.hurt > 0) {
       this.body.setTintMode(Phaser.TintModes.FILL);

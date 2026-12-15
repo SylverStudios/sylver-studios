@@ -10,7 +10,7 @@ import { VEIN_TELEGRAPH } from "../../sim/veinTelegraph.ts";
 import type { CreatureRenderer } from "./creatures.ts";
 import type { Particles, Rings } from "../fx/particles.ts";
 import { hud } from "../scenes/hudBus.ts";
-import { haptic, services } from "../services.ts";
+import { flickerRate, haptic, services } from "../services.ts";
 import type { PlayOptions } from "../audio/audio.ts";
 import { COLORS } from "../ui/widgets.ts";
 import { sacArrow } from "./sacCue.ts";
@@ -263,7 +263,7 @@ export class VeinFx {
           follow: () => this.sim?.creatureById(e.id) ?? { x: e.x, y: e.y },
         });
         d.particles.burst(e.x, e.y, 24, SPECIES.macrophage.colors, 200, 4, 0.6);
-        hud().callout("OVEREXTENDED!", COLORS.aqua, 1);
+        hud().callout("OVEREXTENDED!", COLORS.aqua, 1, "flip");
         haptic(20);
         break;
       }
@@ -275,7 +275,7 @@ export class VeinFx {
         services.audio.play("sfx.apex.roar", { rate: 1.15 });
         d.flash(0.22, DANGER);
         d.trauma(0.55);
-        hud().callout("IT'S DESPERATE!", DANGER, 1.1);
+        hud().callout("IT'S DESPERATE!", DANGER, 1.1, "survival");
         haptic([40, 30, 60]);
         break;
       }
@@ -325,7 +325,7 @@ export class VeinFx {
           const k = 1 - c.telegraph / total;
           const mx = c.x + Math.cos(c.heading) * c.r * 1.05;
           const my = c.y + Math.sin(c.heading) * c.r * 1.05;
-          const flick = Math.sin(nowMs / 35) > -0.2 ? 1 : 0.45;
+          const flick = Math.sin((nowMs / 1000) * flickerRate(28.6)) > -0.2 ? 1 : 0.45;
           for (let i = 0; i < 3; i++) {
             const a = nowMs / 160 + (i / 3) * Math.PI * 2;
             const rr = c.r * (0.5 - 0.38 * k);
@@ -352,7 +352,7 @@ export class VeinFx {
           const speed = enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed;
           const reach = speed * MACROPHAGE.lungeTime + c.r;
           this.aimBand(g, c, reach, c.r * 1.7, k, nowMs);
-          const pulse = 0.5 + 0.5 * Math.sin(nowMs / 45);
+          const pulse = 0.5 + 0.5 * Math.sin((nowMs / 1000) * flickerRate(22.2));
           g.lineStyle(Math.max(2, c.r * 0.05), DANGER, 0.35 + 0.45 * pulse * k);
           g.beginPath();
           g.arc(c.x, c.y, c.r * 1.08, c.heading - 0.9, c.heading + 0.9);
@@ -362,7 +362,7 @@ export class VeinFx {
         case VEIN_TELEGRAPH.volley: {
           const k = 1 - c.telegraph / MACROPHAGE.volleyTelegraph;
           const shots = c.mode === 1 ? MACROPHAGE.volleyShotsEnraged : MACROPHAGE.volleyShots;
-          const flick = Math.sin(nowMs / 30) > -0.3 ? 1 : 0.4;
+          const flick = Math.sin((nowMs / 1000) * flickerRate(33.3)) > -0.3 ? 1 : 0.4;
           for (let i = 0; i < shots; i++) {
             const a = c.heading + (i / (shots - 1) - 0.5) * MACROPHAGE.volleySpread;
             const ca = Math.cos(a);
@@ -488,7 +488,7 @@ export class VeinFx {
     const dy = Math.sin(c.heading);
     const ex = c.x + dx * reach;
     const ey = c.y + dy * reach;
-    const pulse = 0.4 + 0.4 * Math.sin(nowMs / 40);
+    const pulse = 0.4 + 0.4 * Math.sin((nowMs / 1000) * flickerRate(25));
     g.lineStyle(width, DANGER, 0.05 + 0.09 * k + pulse * 0.05);
     g.lineBetween(c.x + dx * c.r, c.y + dy * c.r, ex, ey);
     g.lineStyle(Math.max(1.5, c.r * 0.06), DANGER, 0.35 + 0.5 * k * (0.6 + pulse));
