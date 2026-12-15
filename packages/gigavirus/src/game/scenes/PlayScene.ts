@@ -1216,6 +1216,7 @@ export class PlayScene extends Phaser.Scene {
   private startDraft(): void {
     this.drafting = true;
     run.hudVisible = false;
+    this.controls.suspend();
     resetInput();
     services.audio.setLowpass(true, 600);
     services.audio.play("sfx.draft.open");
@@ -1242,7 +1243,12 @@ export class PlayScene extends Phaser.Scene {
     this.controls.blockZones = zones;
   }
 
+  resumeControls(): void {
+    this.controls.resume();
+  }
+
   onDraftPicked(id: string, evolution: boolean): void {
+    this.controls.resume();
     if (evolution) {
       this.sim.applyEvolution(id);
       return;
@@ -1277,7 +1283,6 @@ export class PlayScene extends Phaser.Scene {
       ease: "Quad.In",
       onComplete: () => {
         this.drafting = false;
-        resetInput();
       },
     });
   }

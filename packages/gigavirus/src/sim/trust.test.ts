@@ -1,0 +1,288 @@
+import { describe, expect, it } from "vite-plus/test";
+import { viewFor } from "./bot.ts";
+import type { SimEvent } from "./events.ts";
+import { len } from "./math.ts";
+import { OPENING } from "./opening.ts";
+import { Sim } from "./sim.ts";
+import { TUNING } from "./tuning.ts";
+import type { SimInput } from "./types.ts";
+
+const dt = 1 / 60;
+const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
+
+function quietSim(seed = 1): Sim {
+  const sim = new Sim({ seed, view: { x: -150, y: -100, w: 300, h: 200 } });
+  sim.clearCreatures();
+  sim.drainEvents();
+  sim.graceEnabled = false;
+  return sim;
+}
+
+function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
+  const events: Array<SimEvent> = [];
+  for (let i = 0; i < n; i++) {
+    sim.step(dt, input);
+    events.push(...sim.drainEvents());
+  }
+  return events;
+}
+
+function shellOuter(sim: Sim, r: number): number {
+  const p = sim.player;
+  return p.r + r + TUNING.graze.gapBase + TUNING.graze.gapPerRadius * p.r;
+}
+
+interface Pass {
+  events: Array<SimEvent>;
+  inShell: Array<number>;
+}
+
+function spill(sim: Sim, x: number): number {
+  const m = sim.debugSpawn("spill", x, 0, 3);
+  m.age = 1;
+  return m.id;
+}
+
+function openingSnapshot(s: Sim): Array<Array<number>> {
+  return s.openingIds.map((id) => s.creatureById(id)!).map((c) => [c.x, c.y, c.r]);
+}
+
+function pass(sim: Sim, offset: number): Pass {
+  const big = sim.debugSpawn("amoeba", offset, 0, 30);
+  big.stun = 999;
+  const p = sim.player;
+  p.x = 0;
+  p.y = -160;
+  const events: Array<SimEvent> = [];
+  const inShell: Array<number> = [];
+  for (let i = 0; i < 150; i++) {
+    sim.step(dt, { moveX: 0, moveY: 1, lunge: false });
+    const d = len(big.x - p.x, big.y - p.y);
+    if (d < shellOuter(sim, big.r)) {
+      inShell.push(i);
+    }
+    for (const e of sim.drainEvents()) {
+      events.push(e);
+      if (e.type === "graze") {
+        inShell.push(-i);
+      }
+    }
+  }
+  return { events, inShell };
+}
+
+describe("graze settles on exit", () => {
+  it("pays once, only after the player leaves the near-miss shell", () => {
+    const sim = quietSim();
+    const { events, inShell } = pass(sim, 38);
+    const grazes = events.filter((e) => e.type === "graze");
+    expect(grazes).toHaveLength(1);
+    const paidAt = -inShell.find((i) => i < 0)!;
+    const inside = inShell.filter((i) => i > 0);
+    expect(inside.length).toBeGreaterThan(3);
+    expect(paidAt).toBeGreaterThan(Math.max(...inside));
+    expect(events.some((e) => e.type === "hit")).toBe(false);
+  });
+
+  it("cancels unpaid when the same creature hits you (SLOP-19 +7 then damage)", () => {
+    const sim = quietSim();
+    const { events } = pass(sim, 28);
+    expect(events.some((e) => e.type === "hit")).toBe(true);
+    expect(events.filter((e) => e.type === "graze")).toHaveLength(0);
+    expect(sim.run.grazes).toBe(0);
+  });
+
+  it("holds the Frenzy clock while armed and refreshes it on a clean exit", () => {
+    const sim = quietSim();
+    const p = sim.player;
+    const big = sim.debugSpawn("amoeba", 0, 0, 30);
+    big.stun = 999;
+    p.x = 38;
+    p.y = 0;
+    p.vx = 0;
+    p.vy = sim.topSpeed();
+    p.frenzy = 4;
+    p.frenzyT = 0.8;
+    stepN(sim, 1);
+    expect(big.grazeArmed).toBe(true);
+    const held = p.frenzyT;
+    for (let i = 0; i < 40; i++) {
+      p.x = 38;
+      p.y = 0;
+      p.vx = 0;
+      p.vy = 0;
+      stepN(sim, 1);
+    }
+    expect(p.frenzyT).toBeCloseTo(held, 5);
+    p.x = 80;
+    const events = stepN(sim, 1);
+    expect(events.filter((e) => e.type === "graze")).toHaveLength(1);
+    expect(p.frenzyT).toBeGreaterThan(held);
+    expect(p.frenzy).toBe(4);
+  });
+
+  it("cancels unpaid when you end up eating that creature", () => {
+    const sim = quietSim();
+    const p = sim.player;
+    const big = sim.debugSpawn("amoeba", 0, 0, 30);
+    big.stun = 999;
+    p.x = 38;
+    p.y = 0;
+    p.vy = sim.topSpeed();
+    stepN(sim, 1);
+    expect(big.grazeArmed).toBe(true);
+    sim.setPlayerRadius(36);
+    p.x = 20;
+    p.y = 0;
+    const events = stepN(sim, 3);
+    expect(events.some((e) => e.type === "eat" && e.id === big.id)).toBe(true);
+    expect(events.filter((e) => e.type === "graze")).toHaveLength(0);
+  });
+});
+
+describe("spilled motes are self-recovery", () => {
+  it("holds the Frenzy window without adding stacks, pounces or eat progress", () => {
+    const sim = quietSim();
+    const p = sim.player;
+    p.frenzy = 6;
+    p.frenzyT = 0.2;
+    p.lungeActive = 0.1;
+    const id = spill(sim, 0);
+    sim.creatureById(id)!.stun = 999;
+    const eaten = sim.run.eaten;
+    const pounces = sim.run.pounces;
+    const events = stepN(sim, 1);
+    const eat = events.find((e) => e.type === "eat");
+    expect(eat?.type === "eat" && eat.species).toBe("spill");
+    expect(eat?.type === "eat" && eat.pounce).toBe(false);
+    expect(p.frenzy).toBe(6);
+    expect(p.frenzyT).toBeGreaterThan(0.2);
+    expect(sim.run.eaten).toBe(eaten);
+    expect(sim.run.pounces).toBe(pounces);
+    expect(events.some((e) => e.type === "frenzyCallout" || e.type === "frenzy")).toBe(false);
+  });
+
+  it("does not start a chain on its own", () => {
+    const sim = quietSim();
+    const id = spill(sim, 0);
+    sim.creatureById(id)!.stun = 999;
+    stepN(sim, 1);
+    expect(sim.player.frenzy).toBe(0);
+    expect(sim.player.frenzyT).toBe(0);
+  });
+
+  it("drifts back to the player", () => {
+    const sim = quietSim();
+    const id = spill(sim, 120);
+    stepN(sim, 60);
+    const m = sim.creatureById(id);
+    expect(m === undefined || len(m.x, m.y) < 60).toBe(true);
+  });
+
+  it("leaves ordinary shed prey counting toward the chain", () => {
+    const sim = quietSim();
+    const p = sim.player;
+    p.frenzy = 2;
+    p.frenzyT = 1;
+    const mote = sim.debugSpawn("mote", 0, 0, 3);
+    mote.stun = 999;
+    stepN(sim, 1);
+    expect(p.frenzy).toBe(3);
+  });
+});
+
+describe("lunge aim", () => {
+  it("fires along the last deliberate steer, not the drift (SLOP-19 phone case)", () => {
+    const sim = quietSim();
+    stepN(sim, 40, { moveX: -1, moveY: 0, lunge: false });
+    stepN(sim, 4, { moveX: 0, moveY: -1, lunge: false });
+    stepN(sim, 7);
+    const p = sim.player;
+    expect(p.vx).toBeLessThan(0);
+    expect(Math.abs(p.vx)).toBeGreaterThan(Math.abs(p.vy));
+    const events = stepN(sim, 1, { moveX: 0, moveY: 0, lunge: true });
+    const lunge = events.find((e) => e.type === "lunge");
+    expect(lunge).toBeDefined();
+    expect(p.lungeDirY).toBeLessThan(-0.99);
+  });
+
+  it("falls back to velocity once the steer is older than the aim memory", () => {
+    const sim = quietSim();
+    stepN(sim, 40, { moveX: 0, moveY: -1, lunge: false });
+    const p = sim.player;
+    stepN(sim, Math.ceil((TUNING.lunge.aimMemory + 0.05) / dt));
+    p.vx = 120;
+    p.vy = 0;
+    stepN(sim, 1, { moveX: 0, moveY: 0, lunge: true });
+    expect(p.lungeDirX).toBeGreaterThan(0.99);
+  });
+});
+
+describe("the fatal hit", () => {
+  it("names and holds the killer", () => {
+    const sim = quietSim();
+    sim.player.capsid = 1;
+    const big = sim.debugSpawn("amoeba", 25, 0, 30);
+    const events = stepN(sim, 2);
+    const death = events.find((e) => e.type === "death");
+    expect(death?.type === "death" && death.killer).toBe("amoeba");
+    expect(death?.type === "death" && death.killerId).toBe(big.id);
+    expect(big.stun).toBeGreaterThan(TUNING.capsid.killerHold - 0.1);
+  });
+
+  it("names lightning when no creature is the source", () => {
+    const sim = quietSim();
+    sim.player.capsid = 1;
+    sim.hurtPlayer(12, 0);
+    const death = sim.drainEvents().find((e) => e.type === "death");
+    expect(death?.type === "death" && death.killer).toBe("arc");
+  });
+});
+
+describe("opening composition", () => {
+  it("composes 2-3 edible cells and a red foil on screen in both orientations", () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const sim = new Sim({ seed });
+      const pieces = sim.openingIds.map((id) => sim.creatureById(id)!);
+      expect(pieces.length === 3 || pieces.length === 4, `seed ${seed}`).toBe(true);
+      const food = pieces.slice(0, -1);
+      const foil = pieces.at(-1)!;
+      expect(food.every((c) => c.edible)).toBe(true);
+      expect(foil.edible).toBe(false);
+      const p = sim.player;
+      const d0 = len(food[0].x - p.x, food[0].y - p.y);
+      expect(d0).toBeGreaterThanOrEqual(45);
+      expect(d0).toBeLessThanOrEqual(65);
+      const toFirst = Math.atan2(food[0].y - p.y, food[0].x - p.x);
+      const toSecond = Math.atan2(food[1].y - food[0].y, food[1].x - food[0].x);
+      const turn = Math.abs(Math.atan2(Math.sin(toSecond - toFirst), Math.cos(toSecond - toFirst)));
+      expect(turn).toBeLessThan(Math.PI / 4);
+      const far = Math.max(...food.map((c) => len(c.x - p.x, c.y - p.y)));
+      expect(len(foil.x - p.x, foil.y - p.y)).toBeGreaterThan(far);
+      for (const aspect of [390 / 844, 844 / 390, 16 / 10]) {
+        const v = viewFor(sim, aspect);
+        const hudBand = v.h * 0.15;
+        for (const c of pieces) {
+          expect(c.x - c.r > v.x && c.x + c.r < v.x + v.w, `seed ${seed} x`).toBe(true);
+          expect(c.y - c.r > v.y + hudBand && c.y + c.r < v.y + v.h, `seed ${seed} y`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("is deterministic under the run seed and leaves later stages alone", () => {
+    const a = new Sim({ seed: 9 });
+    const b = new Sim({ seed: 9 });
+    expect(openingSnapshot(a)).toEqual(openingSnapshot(b));
+    expect(new Sim({ seed: 9, stageId: "vein" }).openingIds).toHaveLength(0);
+  });
+
+  it("holds through the stage card: nothing moves before the first step", () => {
+    const sim = new Sim({ seed: 4 });
+    const before = sim.openingIds.map((id) => sim.creatureById(id)!).map((c) => [c.x, c.y]);
+    sim.step(0, idle);
+    const after = sim.openingIds.map((id) => sim.creatureById(id)!).map((c) => [c.x, c.y]);
+    expect(after).toEqual(before);
+    expect(OPENING.reach).toBeLessThan(sim.player.r * 12);
+  });
+});

@@ -29,6 +29,7 @@ export const TUNING = {
     knockback: 300,
     spillReturn: 0.85,
     damageHitboxScale: 0.84,
+    killerHold: 1.4,
   },
 
   lunge: {
@@ -37,6 +38,8 @@ export const TUNING = {
     cooldown: 2.5,
     invulnTime: 0.15,
     pounceBonus: 0.25,
+    aimMemory: 0.6,
+    aimDeliberate: 0.3,
   },
 
   frenzy: {

@@ -11,6 +11,7 @@ import type { RunModifiers } from "./meta/modifiers.ts";
 import { newMutationState } from "./mutationState.ts";
 import type { MutationState, VirionState } from "./mutationState.ts";
 import { mutationById, rollDraft, rollEvolutions } from "./mutations.ts";
+import { composeOpening } from "./opening.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
@@ -64,6 +65,9 @@ export interface PlayerState {
   onWall: boolean;
   moveX: number;
   moveY: number;
+  aimX: number;
+  aimY: number;
+  aimT: number;
 }
 
 export interface AllyState {
@@ -126,6 +130,7 @@ function blankCreature(species: SpeciesDef): Creature {
     ty: 0,
     shedAcc: 0,
     lastGraze: 0,
+    grazeArmed: false,
     lastSporeHit: 0,
     lastLysis: 0,
     telegraph: 0,
@@ -198,6 +203,8 @@ export class Sim {
   readonly spores: Array<AllyState> = [];
   godMode = false;
   graceEnabled = true;
+  grazeHolding = false;
+  openingIds: ReadonlyArray<number> = [];
   private prevEdibleR = 0;
   private readonly steer: Steer = { ax: 0, ay: 0, cap: 0 };
   private lastLungePressed = false;
@@ -253,6 +260,9 @@ export class Sim {
       onWall: false,
       moveX: 0,
       moveY: 0,
+      aimX: 0,
+      aimY: -1,
+      aimT: -10,
     };
     this.run.maxRadius = r;
     const twist = this.stage.twist ? TWISTS.get(this.stage.twist) : undefined;
@@ -265,6 +275,17 @@ export class Sim {
     this.prevEdibleR = this.edibleRadius();
     this.twist?.init?.(this.twistHost());
     this.director.populate(this.directorHost());
+    if (!options.carry && this.stage.index === 1) {
+      const rng = new Rng((hashString(`opening:${this.seed}`) ^ this.seed) >>> 0);
+      const opening = composeOpening(
+        {
+          ...this.directorHost(),
+          spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g, rng),
+        },
+        rng,
+      );
+      this.openingIds = opening.map((c) => c.id);
+    }
     this.refreshEdibility(false);
   }
 
@@ -495,6 +516,12 @@ export class Sim {
     const s = this.stats;
     p.moveX = input.moveX;
     p.moveY = input.moveY;
+    const steer = len(input.moveX, input.moveY);
+    if (steer >= TUNING.lunge.aimDeliberate) {
+      p.aimX = input.moveX / steer;
+      p.aimY = input.moveY / steer;
+      p.aimT = this.time;
+    }
     const pressed = input.lunge && !this.lastLungePressed;
     this.lastLungePressed = input.lunge;
     if (pressed && p.lungeCharges > 0 && p.lungeActive <= 0) {
@@ -558,23 +585,23 @@ export class Sim {
     return out;
   }
 
+  lungeAim(): Vec2 {
+    const p = this.player;
+    if (this.time - p.aimT <= TUNING.lunge.aimMemory) {
+      return { x: p.aimX, y: p.aimY };
+    }
+    const v = len(p.vx, p.vy);
+    if (v >= 0.1) {
+      return { x: p.vx / v, y: p.vy / v };
+    }
+    return { x: Math.cos(p.facing), y: Math.sin(p.facing) };
+  }
+
   private startLunge(): void {
     const p = this.player;
-    let dx = p.moveX;
-    let dy = p.moveY;
-    let d = len(dx, dy);
-    if (d < 0.1) {
-      dx = p.vx;
-      dy = p.vy;
-      d = len(dx, dy);
-    }
-    if (d < 0.1) {
-      dx = Math.cos(p.facing);
-      dy = Math.sin(p.facing);
-      d = 1;
-    }
-    p.lungeDirX = dx / d;
-    p.lungeDirY = dy / d;
+    const aim = this.lungeAim();
+    p.lungeDirX = aim.x;
+    p.lungeDirY = aim.y;
     p.lungeActive = TUNING.lunge.duration;
     p.lungeInvuln = TUNING.lunge.invulnTime;
     if (p.lungeCharges === this.stats.lungeCharges) {
@@ -914,6 +941,7 @@ export class Sim {
         : CHEMOTAXIS_BASE_RANGE * p.r + 40;
     const auraRange = 2.2 * p.r;
     const sporeR = this.spores.length > 0 ? this.spores[0].r : 0;
+    this.grazeHolding = false;
     for (const c of this.creatures) {
       if (!c.alive) {
         continue;
@@ -923,6 +951,7 @@ export class Sim {
       const d = len(dx, dy);
       const edible = !c.species.hazard && c.r < edibleR;
       if (edible) {
+        c.grazeArmed = false;
         if (d < p.r + c.r * 0.9 && (c.species.behavior !== "spill" || c.age > SPILL_PICKUP_DELAY)) {
           this.eat(c, false, p.x, p.y);
           if (!p.alive) {
@@ -938,22 +967,26 @@ export class Sim {
       } else {
         const hitDist = (p.r + c.r) * TUNING.capsid.damageHitboxScale;
         if (d < hitDist) {
+          c.grazeArmed = false;
+          c.lastGraze = this.time;
           this.contactDanger(c, d, dx, dy);
           if (!p.alive || this.phase === "dead") {
             return;
           }
-        } else if (d < p.r + c.r + grazeGap && this.time - c.lastGraze > TUNING.graze.cooldown) {
-          const speed = len(p.vx, p.vy);
-          if (speed > this.topSpeed() * 0.35) {
-            c.lastGraze = this.time;
-            const bonus = Math.round(c.r * TUNING.graze.scorePerRadius * this.scoreMultiplier());
-            this.score += bonus;
-            this.run.grazes++;
-            if (p.frenzy > 0) {
-              p.frenzyT = this.frenzyWindow();
-            }
-            this.emit({ type: "graze", id: c.id, x: c.x, y: c.y, score: bonus });
+        } else if (d < p.r + c.r + grazeGap) {
+          if (
+            !c.grazeArmed &&
+            p.invuln <= 0 &&
+            this.time - c.lastGraze > TUNING.graze.cooldown &&
+            len(p.vx, p.vy) > this.topSpeed() * 0.35
+          ) {
+            c.grazeArmed = true;
           }
+          if (c.grazeArmed) {
+            this.grazeHolding = true;
+          }
+        } else if (c.grazeArmed) {
+          this.settleGraze(c);
         }
       }
       if (s.auraRate > 0 && d < auraRange + c.r * 0.5 && c.species.behavior !== "spill") {
@@ -977,6 +1010,19 @@ export class Sim {
         }
       }
     }
+  }
+
+  private settleGraze(c: Creature): void {
+    const p = this.player;
+    c.grazeArmed = false;
+    c.lastGraze = this.time;
+    const bonus = Math.round(c.r * TUNING.graze.scorePerRadius * this.scoreMultiplier());
+    this.score += bonus;
+    this.run.grazes++;
+    if (p.frenzy > 0) {
+      p.frenzyT = this.frenzyWindow();
+    }
+    this.emit({ type: "graze", id: c.id, x: c.x, y: c.y, score: bonus });
   }
 
   private contactDanger(c: Creature, d: number, dx: number, dy: number): void {
@@ -1013,7 +1059,7 @@ export class Sim {
     this.hit(c, nx, ny);
   }
 
-  hurtPlayer(fromX: number, fromY: number): boolean {
+  hurtPlayer(fromX: number, fromY: number, source = "arc"): boolean {
     const p = this.player;
     const active = this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
     if (!p.alive || !active || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
@@ -1022,11 +1068,11 @@ export class Sim {
     const dx = fromX - p.x;
     const dy = fromY - p.y;
     const d = len(dx, dy);
-    this.hit(null, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY);
+    this.hit(null, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY, source);
     return true;
   }
 
-  private hit(c: Creature | null, nx: number, ny: number, fromX = 0, fromY = 0): void {
+  private hit(c: Creature | null, nx: number, ny: number, fromX = 0, fromY = 0, source = ""): void {
     const p = this.player;
     const s = this.stats;
     p.capsid--;
@@ -1101,7 +1147,18 @@ export class Sim {
         p.alive = false;
         p.capsid = 0;
         this.phase = "dead";
-        this.emit({ type: "death", x: p.x, y: p.y });
+        if (c) {
+          c.stun = Math.max(c.stun, TUNING.capsid.killerHold);
+          c.vx = 0;
+          c.vy = 0;
+        }
+        this.emit({
+          type: "death",
+          x: p.x,
+          y: p.y,
+          killer: c ? c.species.id : source,
+          killerId: c ? c.id : 0,
+        });
       }
     }
   }
@@ -1182,19 +1239,25 @@ export class Sim {
     const p = this.player;
     const s = this.stats;
     const f = TUNING.frenzy;
-    if (p.frenzyT > 0) {
-      p.frenzy++;
-      const callouts: ReadonlyArray<number> = f.callouts;
-      if (callouts.includes(p.frenzy)) {
-        this.emit({ type: "frenzyCallout", stacks: p.frenzy });
+    const isSpill = c.species.id === "spill";
+    if (isSpill) {
+      if (p.frenzyT > 0) {
+        p.frenzyT = Math.max(p.frenzyT, this.frenzyWindow());
       }
     } else {
-      p.frenzy = 0;
+      if (p.frenzyT > 0) {
+        p.frenzy++;
+        const callouts: ReadonlyArray<number> = f.callouts;
+        if (callouts.includes(p.frenzy)) {
+          this.emit({ type: "frenzyCallout", stacks: p.frenzy });
+        }
+      } else {
+        p.frenzy = 0;
+      }
+      p.frenzyT = this.frenzyWindow();
+      this.run.maxFrenzy = Math.max(this.run.maxFrenzy, p.frenzy);
     }
-    p.frenzyT = this.frenzyWindow();
-    this.run.maxFrenzy = Math.max(this.run.maxFrenzy, p.frenzy);
-    const pounce = !byClone && p.lungeActive > 0;
-    const isSpill = c.species.id === "spill";
+    const pounce = !byClone && !isSpill && p.lungeActive > 0;
     let gain: number;
     if (isSpill) {
       gain = c.r * c.r * TUNING.capsid.spillReturn;
@@ -1217,7 +1280,9 @@ export class Sim {
     if (!isSpill && !this.growthLocked()) {
       p.xp += gain;
     }
-    this.run.eaten++;
+    if (!isSpill) {
+      this.run.eaten++;
+    }
     if (pounce) {
       this.run.pounces++;
     }
@@ -1244,7 +1309,7 @@ export class Sim {
       this.emit({ type: "cloneEat", x: atX, y: atY });
     }
     this.emit({ type: "grow", r: p.r, prevR });
-    if (p.frenzy > 0) {
+    if (p.frenzy > 0 && !isSpill) {
       this.emit({ type: "frenzy", stacks: p.frenzy });
     }
     if (!isSpill && s.regenEvery > 0) {
@@ -1302,7 +1367,7 @@ export class Sim {
 
   private stepTimers(dt: number): void {
     const p = this.player;
-    if (p.frenzyT > 0) {
+    if (p.frenzyT > 0 && !this.grazeHolding) {
       p.frenzyT -= dt;
       if (p.frenzyT <= 0) {
         p.frenzyT = 0;
@@ -2075,6 +2140,7 @@ export class Sim {
     y: number,
     r: number,
     groupId: number,
+    rng: Rng = this.worldRng,
   ): Creature {
     const c = this.pool.pop() ?? blankCreature(def);
     c.id = this.nextId++;
@@ -2094,6 +2160,7 @@ export class Sim {
     c.groupId = groupId;
     c.shedAcc = 0;
     c.lastGraze = -10;
+    c.grazeArmed = false;
     c.lastSporeHit = -10;
     c.lastLysis = -10;
     c.telegraph = 0;
@@ -2104,7 +2171,7 @@ export class Sim {
     c.parentId = 0;
     c.slot = 0;
     c.vortex = 0;
-    initBehaviorState(c, this.worldRng, this.arenaR);
+    initBehaviorState(c, rng, this.arenaR);
     this.creatures.push(c);
     this.byId.set(c.id, c);
     return c;
