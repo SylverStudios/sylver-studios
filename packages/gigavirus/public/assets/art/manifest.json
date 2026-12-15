@@ -1,0 +1,445 @@
+[
+  {
+    "key": "player.classic.t1",
+    "file": "player.classic.t1.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 10.2
+  },
+  {
+    "key": "player.classic.t2",
+    "file": "player.classic.t2.png",
+    "type": "image",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 15.2
+  },
+  {
+    "key": "player.classic.t3",
+    "file": "player.classic.t3.png",
+    "type": "image",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 32.4
+  },
+  {
+    "key": "player.classic.t4",
+    "file": "player.classic.t4.png",
+    "type": "image",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 44.2
+  },
+  {
+    "key": "mob.dish.amoeba",
+    "file": "mob.dish.amoeba.png",
+    "type": "image",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 32.6
+  },
+  {
+    "key": "mob.dish.bacillus",
+    "file": "mob.dish.bacillus.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 8.0
+  },
+  {
+    "key": "mob.dish.coccus",
+    "file": "mob.dish.coccus.png",
+    "type": "image",
+    "frameWidth": 24,
+    "frameHeight": 24,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 9.8
+  },
+  {
+    "key": "mob.dish.mote",
+    "file": "mob.dish.mote.png",
+    "type": "image",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 5.1
+  },
+  {
+    "key": "mob.dish.paramecium",
+    "file": "mob.dish.paramecium.png",
+    "type": "image",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21.9
+  },
+  {
+    "key": "mob.dish.rotifer",
+    "file": "mob.dish.rotifer.png",
+    "type": "image",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 34.4
+  },
+  {
+    "key": "mob.dish.vibrio",
+    "file": "mob.dish.vibrio.png",
+    "type": "image",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 12.0
+  },
+  {
+    "key": "boss.colony",
+    "file": "boss.colony.png",
+    "type": "image",
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 97.8
+  },
+  {
+    "key": "boss.colony.nodule",
+    "file": "boss.colony.nodule.png",
+    "type": "image",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 14.6
+  },
+  {
+    "key": "bg.dish.base",
+    "file": "bg.dish.base.png",
+    "type": "image",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "bg.dish.particulate",
+    "file": "bg.dish.particulate.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "ui.button",
+    "file": "ui.button.png",
+    "type": "image",
+    "frameWidth": 38,
+    "frameHeight": 16,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "ui.capsid.empty",
+    "file": "ui.capsid.empty.png",
+    "type": "image",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "ui.capsid.full",
+    "file": "ui.capsid.full.png",
+    "type": "image",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "ui.logo",
+    "file": "ui.logo.png",
+    "type": "image",
+    "frameWidth": 252,
+    "frameHeight": 54,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "ui.lunge",
+    "file": "ui.lunge.png",
+    "type": "image",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "ui.panel",
+    "file": "ui.panel.png",
+    "type": "image",
+    "frameWidth": 36,
+    "frameHeight": 36,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.adrenaline",
+    "file": "icon.mut.adrenaline.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.apex",
+    "file": "icon.mut.apex.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.aura",
+    "file": "icon.mut.aura.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.capsid",
+    "file": "icon.mut.capsid.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.chemotaxis",
+    "file": "icon.mut.chemotaxis.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.cilia",
+    "file": "icon.mut.cilia.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.dormant",
+    "file": "icon.mut.dormant.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.enzymes",
+    "file": "icon.mut.enzymes.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.flagella",
+    "file": "icon.mut.flagella.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.gigantism",
+    "file": "icon.mut.gigantism.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.lysis",
+    "file": "icon.mut.lysis.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.metabolism",
+    "file": "icon.mut.metabolism.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.mitosis",
+    "file": "icon.mut.mitosis.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.molt",
+    "file": "icon.mut.molt.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.receptor",
+    "file": "icon.mut.receptor.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.regen",
+    "file": "icon.mut.regen.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.second_wind",
+    "file": "icon.mut.second_wind.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.sense",
+    "file": "icon.mut.sense.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.spores",
+    "file": "icon.mut.spores.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.storm",
+    "file": "icon.mut.storm.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.titan",
+    "file": "icon.mut.titan.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.twitch",
+    "file": "icon.mut.twitch.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  }
+]
