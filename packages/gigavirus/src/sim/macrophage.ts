@@ -1,4 +1,5 @@
 import { antibodyRadius, ANTIBODY, fireAntibody } from "./antibody.ts";
+import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { approachAngle, len, TAU } from "./math.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart } from "./species.ts";
@@ -149,6 +150,7 @@ export class MacrophageBoss implements ApexBoss {
     let tvx = 0;
     let tvy = 0;
     let accel = 220;
+    const haste = bossHaste(host);
     this.stateTimer -= dt;
     this.spin += dt * 0.6;
     if (c.stun > 0) {
@@ -159,8 +161,8 @@ export class MacrophageBoss implements ApexBoss {
     }
     switch (this.state) {
       case State.Arrive: {
-        tvx = (dx / d) * MACROPHAGE.arriveSpeed;
-        tvy = (dy / d) * MACROPHAGE.arriveSpeed;
+        tvx = (dx / d) * MACROPHAGE.arriveSpeed * haste;
+        tvy = (dy / d) * MACROPHAGE.arriveSpeed * haste;
         c.heading = approachAngle(c.heading, toPlayer, 3 * dt);
         if (gap < 240) {
           this.state = State.Pursue;
@@ -168,8 +170,8 @@ export class MacrophageBoss implements ApexBoss {
         break;
       }
       case State.Pursue: {
-        tvx = (dx / d) * MACROPHAGE.pursueSpeed;
-        tvy = (dy / d) * MACROPHAGE.pursueSpeed;
+        tvx = (dx / d) * MACROPHAGE.pursueSpeed * haste;
+        tvy = (dy / d) * MACROPHAGE.pursueSpeed * haste;
         accel = 90;
         c.heading = approachAngle(c.heading, toPlayer, MACROPHAGE.turnRate * dt);
         this.lungeTimer -= dt;
@@ -209,15 +211,15 @@ export class MacrophageBoss implements ApexBoss {
           const ty = host.playerY + host.playerVY * 0.3;
           c.heading = approachAngle(c.heading, Math.atan2(ty - c.y, tx - c.x), 2.6 * dt);
         }
-        tvx = -Math.cos(c.heading) * MACROPHAGE.lungeBack;
-        tvy = -Math.sin(c.heading) * MACROPHAGE.lungeBack;
+        tvx = -Math.cos(c.heading) * MACROPHAGE.lungeBack * haste;
+        tvy = -Math.sin(c.heading) * MACROPHAGE.lungeBack * haste;
         accel = 400;
         if (this.stateTimer <= 0) {
           c.telegraph = 0;
           this.state = State.Lunge;
           this.stateTimer = MACROPHAGE.lungeTime;
           this.connected = false;
-          const sp = this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed;
+          const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
           c.vx = Math.cos(c.heading) * sp;
           c.vy = Math.sin(c.heading) * sp;
           this.lunges++;
@@ -226,7 +228,7 @@ export class MacrophageBoss implements ApexBoss {
         break;
       }
       case State.Lunge: {
-        const sp = this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed;
+        const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
         tvx = Math.cos(c.heading) * sp;
         tvy = Math.sin(c.heading) * sp;
         accel = 3000;
@@ -289,7 +291,7 @@ export class MacrophageBoss implements ApexBoss {
         break;
       }
       case State.Flee: {
-        const speed = host.playerTopSpeed * MACROPHAGE.fleeSpeedFactor;
+        const speed = host.playerTopSpeed * MACROPHAGE.fleeSpeedFactor * haste;
         let ax = -dx / d;
         let ay = -dy / d;
         const toCenter = len(c.x, c.y);
@@ -423,8 +425,8 @@ export class MacrophageBoss implements ApexBoss {
     const dx = c.x - host.playerX;
     const dy = c.y - host.playerY;
     const d = len(dx, dy) || 1;
-    c.vx = (dx / d) * MACROPHAGE.recoilSpeed;
-    c.vy = (dy / d) * MACROPHAGE.recoilSpeed;
+    c.vx = (dx / d) * MACROPHAGE.recoilSpeed * bossHaste(host);
+    c.vy = (dy / d) * MACROPHAGE.recoilSpeed * bossHaste(host);
     c.telegraph = 0;
     host.emit({ type: "bossShrink", id: c.id, r: c.r, x: c.x, y: c.y });
   }

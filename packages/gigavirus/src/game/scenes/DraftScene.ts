@@ -1,6 +1,8 @@
 import Phaser from "phaser";
+import { mutationCardText } from "../../sim/meta/strains.ts";
 import { stackOf } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
+import { runStrain } from "../meta.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
 import { sfx } from "../ui/metaUi.ts";
@@ -481,7 +483,7 @@ export class DraftScene extends Phaser.Scene {
         originY: 0,
       });
       const rar = pixelText(this, 0, 0, rarityText, { color, originY: 0 });
-      const desc = pixelText(this, 0, 0, def.short, {
+      const desc = pixelText(this, 0, 0, mutationCardText(def, runStrain()), {
         color: textColor,
         maxWidth: inner,
         align: 1,
@@ -523,7 +525,7 @@ export class DraftScene extends Phaser.Scene {
         maxWidth: right - tx,
         color: grid && def.rarity !== "common" ? color : COLORS.white,
       });
-      const desc = pixelText(this, tx, 0, def.short, {
+      const desc = pixelText(this, tx, 0, mutationCardText(def, runStrain()), {
         color: textColor,
         maxWidth: right - tx,
         originX: 0,

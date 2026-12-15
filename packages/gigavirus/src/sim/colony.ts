@@ -1,3 +1,4 @@
+import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { approachAngle, len, TAU } from "./math.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
@@ -124,6 +125,7 @@ export class ColonyBoss implements ApexBoss {
     let tvx = 0;
     let tvy = 0;
     let accel = 220;
+    const haste = bossHaste(host);
     this.stateTimer -= dt;
     if (c.stun > 0) {
       c.vx *= Math.exp(-3 * dt);
@@ -133,16 +135,16 @@ export class ColonyBoss implements ApexBoss {
     }
     switch (this.state) {
       case ColonyState.Arrive: {
-        tvx = (dx / d) * COLONY.arriveSpeed;
-        tvy = (dy / d) * COLONY.arriveSpeed;
+        tvx = (dx / d) * COLONY.arriveSpeed * haste;
+        tvy = (dy / d) * COLONY.arriveSpeed * haste;
         if (gap < 220) {
           this.state = ColonyState.Pursue;
         }
         break;
       }
       case ColonyState.Pursue: {
-        tvx = (dx / d) * COLONY.pursueSpeed;
-        tvy = (dy / d) * COLONY.pursueSpeed;
+        tvx = (dx / d) * COLONY.pursueSpeed * haste;
+        tvy = (dy / d) * COLONY.pursueSpeed * haste;
         accel = 90;
         this.budTimer -= dt;
         this.surgeTimer -= dt;
@@ -202,16 +204,16 @@ export class ColonyBoss implements ApexBoss {
           const sx = this.surgeX - c.x;
           const sy = this.surgeY - c.y;
           const sd = len(sx, sy) || 1;
-          c.vx = (sx / sd) * COLONY.surgeSpeed;
-          c.vy = (sy / sd) * COLONY.surgeSpeed;
+          c.vx = (sx / sd) * COLONY.surgeSpeed * haste;
+          c.vy = (sy / sd) * COLONY.surgeSpeed * haste;
           host.emit({ type: "bossSurge", id: c.id });
         }
         break;
       }
       case ColonyState.Surge: {
         const sp = len(c.vx, c.vy) || 1;
-        tvx = (c.vx / sp) * COLONY.surgeSpeed;
-        tvy = (c.vy / sp) * COLONY.surgeSpeed;
+        tvx = (c.vx / sp) * COLONY.surgeSpeed * haste;
+        tvy = (c.vy / sp) * COLONY.surgeSpeed * haste;
         accel = 2000;
         if (this.stateTimer <= 0) {
           this.state = ColonyState.Pursue;
@@ -227,7 +229,7 @@ export class ColonyBoss implements ApexBoss {
         break;
       }
       case ColonyState.Flee: {
-        const speed = host.playerTopSpeed * COLONY.fleeSpeedFactor;
+        const speed = host.playerTopSpeed * COLONY.fleeSpeedFactor * haste;
         let ax = -dx / d;
         let ay = -dy / d;
         const toCenter = len(c.x, c.y);
@@ -312,8 +314,8 @@ export class ColonyBoss implements ApexBoss {
     const dx = c.x - host.playerX;
     const dy = c.y - host.playerY;
     const d = len(dx, dy) || 1;
-    c.vx = (dx / d) * COLONY.recoilSpeed;
-    c.vy = (dy / d) * COLONY.recoilSpeed;
+    c.vx = (dx / d) * COLONY.recoilSpeed * bossHaste(host);
+    c.vy = (dy / d) * COLONY.recoilSpeed * bossHaste(host);
     c.telegraph = 0;
     if (this.state !== ColonyState.Flee) {
       this.state = ColonyState.Recoil;

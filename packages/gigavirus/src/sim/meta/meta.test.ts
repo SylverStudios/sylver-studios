@@ -4,7 +4,7 @@ import type { SimEvent } from "../events.ts";
 import { MUTATIONS } from "../mutations.ts";
 import { defaultSave } from "../save.ts";
 import { Sim } from "../sim.ts";
-import { RUN_STAGES } from "../progression.ts";
+import { RUN_STAGES, nextStage } from "../progression.ts";
 import { TUNING } from "../tuning.ts";
 import { computeDna } from "./dna.ts";
 import { FEATS, lockedMutations, newlyCompleted, EMPTY_FEAT_RUN } from "./feats.ts";
@@ -12,7 +12,7 @@ import { GENES, buyGene, geneLevel, nextCost, totalGeneCost } from "./genes.ts";
 import { buildModifiers } from "./modifiers.ts";
 import { resistanceEffects } from "./resistance.ts";
 import { RunContext, beginRun } from "./run.ts";
-import { STRAINS, strainById } from "./strains.ts";
+import { STRAINS, mutationCardText, strainById } from "./strains.ts";
 
 const dt = 1 / 60;
 
@@ -62,6 +62,7 @@ describe("DNA", () => {
       victory: false,
       resistance: 0,
       splicer: 0,
+      floored: true,
     });
     expect(d.fromScore).toBe(24);
     expect(d.fromStages).toBe(20);
@@ -78,11 +79,47 @@ describe("DNA", () => {
       victory: true,
       resistance: 2,
       splicer: 3,
+      floored: true,
     });
     expect(win.base).toBe(60 + 30 + 75 + 50);
     expect(win.resistanceMult).toBe(1.5);
     expect(win.splicerMult).toBeCloseTo(1.3);
     expect(win.total).toBe(Math.round(215 * 1.5 * 1.3));
+  });
+});
+
+describe("DNA floor", () => {
+  const input = {
+    score: 600,
+    stagesCleared: 0,
+    apexes: 0,
+    victory: false,
+    resistance: 0,
+    splicer: 0,
+    floored: true,
+  };
+
+  it("pays at least 3 DNA for a finished run and nothing extra above it", () => {
+    expect(computeDna(input)).toMatchObject({ fromScore: 1, fromFloor: 2, total: 3 });
+    expect(computeDna({ ...input, score: 0 }).total).toBe(3);
+    expect(computeDna({ ...input, score: 5000 })).toMatchObject({ fromFloor: 0, total: 10 });
+  });
+
+  it("leaves quits at what they reached", () => {
+    expect(computeDna({ ...input, floored: false })).toMatchObject({ fromFloor: 0, total: 1 });
+  });
+
+  it("settles a quick death at the floor and a quick quit at zero", () => {
+    for (const [ending, dna] of [
+      ["death", 3],
+      ["quit", 0],
+    ] as const) {
+      const save = defaultSave();
+      const ctx = new RunContext(save.meta, save.stats, { strain: "classic", resistance: 0 });
+      const result = ctx.settle(save, { ending, score: 120, seed: 1, totalStages: 3 });
+      expect(result.dna.total, ending).toBe(dna);
+      expect(save.meta.dna, ending).toBe(dna);
+    }
   });
 });
 
@@ -236,6 +273,47 @@ describe("sim under run modifiers", () => {
     for (let i = 0; i < 40; i++) {
       expect(sim.rollDraft().some((m) => m.id === "capsid" || m.id === "regen")).toBe(false);
     }
+  });
+
+  it("never offers Prion the Capsid mutations or Hypermutation, and keeps Dormant Spore", () => {
+    const save = defaultSave();
+    save.meta.feats.push(...FEATS.map((f) => f.id));
+    const ctx = new RunContext(save.meta, save.stats, { strain: "prion", resistance: 0 });
+    const sim = simFor(ctx);
+    const excluded = ["capsid", "regen", "symbiosis", "hypermutation"];
+    for (const id of excluded) {
+      expect(ctx.blocked.has(id), id).toBe(true);
+    }
+    for (let i = 0; i < 60; i++) {
+      for (const m of sim.rollDraft()) {
+        expect(excluded, m.id).not.toContain(m.id);
+      }
+    }
+    expect(ctx.blocked.has("dormant")).toBe(false);
+    sim.applyMutation("dormant");
+    sim.clearCreatures();
+    const big = sim.debugSpawn("amoeba", sim.player.x + sim.player.r + 6, sim.player.y, 40);
+    big.stun = 99;
+    let revived = false;
+    for (let i = 0; i < 4 && !revived; i++) {
+      sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+      revived = sim.drainEvents().some((e) => e.type === "revive");
+    }
+    expect(revived).toBe(true);
+    expect(sim.player.alive).toBe(true);
+    expect(sim.player.capsid).toBe(1);
+    expect(sim.player.maxCapsid).toBe(1);
+  });
+
+  it("describes Titan Membrane on Prion without the Capsid", () => {
+    const titan = MUTATIONS.find((m) => m.id === "titan");
+    expect(titan).toBeDefined();
+    if (!titan) {
+      return;
+    }
+    expect(mutationCardText(titan, "classic")).toBe(titan.short);
+    expect(mutationCardText(titan, "prion")).not.toContain("Capsid;");
+    expect(mutationCardText(titan, "prion")).toContain("knocked away and shrunk 30%");
   });
 
   it("refunds Lunge cooldown on eat for Phage", () => {
@@ -515,5 +593,82 @@ describe("settling a run", () => {
       ["prion", "win"],
     ]);
     expect(strainById("nope").id).toBe("classic");
+  });
+});
+
+describe("a real three-stage run", () => {
+  it("ends on The Warden: a win, Prion, Resistance 1, and the Warden counts for Pandemic and Killing Leap", () => {
+    const save = defaultSave();
+    save.stats.bossesDevoured = 2;
+    const ctx = beginRun(save);
+    let sim = new Sim({ seed: 31, stageId: "dish", mods: ctx.mods, blocked: ctx.blocked });
+    for (const id of ["dish", "vein"]) {
+      expect(sim.stage.id).toBe(id);
+      sim.skipStage();
+      feed(ctx, sim, sim.drainEvents());
+      sim.completeStage();
+      const next = nextStage(id);
+      expect(next).toBeDefined();
+      sim = new Sim({
+        seed: 31,
+        stageId: next?.id,
+        carry: sim.carryOut(),
+        mods: ctx.mods,
+        blocked: ctx.blocked,
+      });
+      sim.drainEvents();
+    }
+    expect(sim.stage.id).toBe("cortex");
+    expect(ctx.tracker.stagesCleared).toBe(2);
+    sim.godMode = true;
+    sim.clearCreatures();
+    sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+    let events: Array<SimEvent> = [];
+    for (let i = 0; i < Math.ceil(TUNING.boss.warningTime / dt) + 4; i++) {
+      sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+      events.push(...sim.drainEvents());
+    }
+    feed(ctx, sim, events);
+    const warden = sim.bossCreature();
+    expect(warden?.species.id).toBe("warden");
+    if (!warden) {
+      return;
+    }
+    warden.r = sim.player.r * 0.5;
+    warden.stun = 999;
+    warden.vx = 0;
+    warden.vy = 0;
+    warden.x = sim.player.x + sim.player.r + warden.r + 6;
+    warden.y = sim.player.y;
+    events = [];
+    for (let i = 0; i < 30 && !events.some((e) => e.type === "bossDevour"); i++) {
+      sim.step(dt, { moveX: 1, moveY: 0, lunge: true });
+      events.push(...sim.drainEvents());
+    }
+    feed(ctx, sim, events);
+    const eat = events.find((e) => e.type === "eat" && e.boss);
+    expect(eat).toMatchObject({ species: "warden", pounce: true });
+    expect(ctx.tracker.stagesCleared).toBe(3);
+    expect(ctx.tracker.apexes).toBe(3);
+    sim.completeStage();
+    const res = ctx.settle(save, {
+      ending: "victory",
+      score: sim.score,
+      seed: 31,
+      totalStages: RUN_STAGES,
+    });
+    expect(res.won).toBe(true);
+    expect(save.stats.wins).toBe(1);
+    expect(save.meta.strains).toContain("prion");
+    expect(save.meta.resistanceMax).toBe(1);
+    expect(save.meta.feats).toEqual(expect.arrayContaining(["pandemic", "killing_leap"]));
+    expect(res.unlocks).toEqual(
+      expect.arrayContaining([
+        { kind: "strain", strain: "prion" },
+        { kind: "resistance", level: 1 },
+        expect.objectContaining({ kind: "mutation", mutation: "swarm" }),
+        expect.objectContaining({ kind: "mutation", mutation: "apex" }),
+      ]),
+    );
   });
 });

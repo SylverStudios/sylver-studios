@@ -358,6 +358,9 @@ export class SummaryScene extends Phaser.Scene {
     if (d.splicerMult > 1) {
       lines.push(["SPLICER", `x${d.splicerMult.toFixed(2)}`, 0]);
     }
+    if (d.fromFloor > 0) {
+      lines.push(["MINIMUM", `+${d.fromFloor}`, d.fromFloor]);
+    }
     const lh = (compact ? 11 : 12) * u;
     const start = 2000;
     const step = 260;
