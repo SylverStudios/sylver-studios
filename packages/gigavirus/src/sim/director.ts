@@ -120,11 +120,15 @@ export class Director {
   }
 
   countInView(host: DirectorHost): number {
+    const t = this.tuning(host);
     const v = host.view;
     const mote = host.stage.moteSpecies;
     let n = 0;
     for (const c of host.creatures) {
       if (!c.alive || c.species.spawnWeight <= 0 || c.species.id === mote) {
+        continue;
+      }
+      if (c.r < host.playerR * t.cullSmallRatio) {
         continue;
       }
       if (c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h) {
