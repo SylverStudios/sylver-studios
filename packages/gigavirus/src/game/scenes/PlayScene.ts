@@ -6,6 +6,7 @@ import { botInput } from "../../sim/bot.ts";
 import { bossDef } from "../../sim/bosses.ts";
 import { nextStage, stageIndexOf, syntheticCarry } from "../../sim/progression.ts";
 import type { RunCarry } from "../../sim/progression.ts";
+import { MUTATIONS } from "../../sim/mutations.ts";
 import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
@@ -16,7 +17,9 @@ import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { ChromaticController, registerFilters } from "../render/filters.ts";
+import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
+import { SenseArrows } from "../render/senseArrows.ts";
 import { Particles, Rings } from "../fx/particles.ts";
 import { resetInput, run } from "../run.ts";
 import { flashScale, haptic, services } from "../services.ts";
@@ -30,6 +33,7 @@ export function activePlay(): PlayScene | null {
 }
 
 const MAGENTA = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2a_d6];
+const FLAME = [0xff_b3_47, 0xff_5a_9e, 0xff_e6_b0, 0xff_7a_3d];
 
 export interface PlayData {
   carry?: RunCarry;
@@ -75,6 +79,12 @@ export class PlayScene extends Phaser.Scene {
   private onboardStep = 0;
   private onboardTimer = 0;
   private surgeLine: { x: number; y: number; tx: number; ty: number; t: number } | null = null;
+  private mutFx!: MutationFx;
+  private senseArrows!: SenseArrows;
+  private adrenalineTint!: Phaser.GameObjects.Image;
+  private adrenalineFx = { v: 0 };
+  private adrenalineSlow = { v: 1 };
+  private flameAcc = 0;
   private carry: RunCarry | undefined;
   private stageId: string | undefined;
 
@@ -159,6 +169,7 @@ export class PlayScene extends Phaser.Scene {
     this.rings = new Rings(this, this.worldLayer, 9000);
     this.telegraph = this.add.graphics().setDepth(900);
     this.worldLayer.add(this.telegraph);
+    this.createMutationFx();
     this.bokeh = new ParallaxSpecks(
       this,
       this.overlayLayer,
@@ -216,6 +227,7 @@ export class PlayScene extends Phaser.Scene {
 
     if (services.debug) {
       this.installDebug();
+      this.applyDebugMutations();
     }
     this.scene.launch("Hud");
     this.scene.bringToTop("Hud");
@@ -325,7 +337,7 @@ export class PlayScene extends Phaser.Scene {
     if (this.hitstop > 0) {
       return 0;
     }
-    return this.slowmo.v * this.draftScale.v;
+    return this.slowmo.v * this.draftScale.v * this.adrenalineSlow.v;
   }
 
   update(_time: number, deltaMs: number): void {
@@ -385,6 +397,7 @@ export class PlayScene extends Phaser.Scene {
     run.playerScreenY = (p.y - this.worldCam.midPoint.y) * zoom + h / 2;
     run.playerScreenR = p.r * zoom;
     this.updateVortexAudio();
+    this.updateMutationFx(dt, dtReal);
     if (!this.drafting && !this.ended && !run.paused && sim.pendingLevels > 0 && this.canDraft()) {
       this.startDraft();
     }
@@ -799,6 +812,17 @@ export class PlayScene extends Phaser.Scene {
       case "frenzyEnd":
       case "frenzy":
       case "regenTick":
+        break;
+      case "chainBurst":
+      case "virionHit":
+      case "adrenaline":
+      case "latch":
+      case "unlatch":
+      case "singularity":
+      case "overdrive":
+      case "hungerTick":
+      case "symbiosis":
+        this.handleMutation(e);
         break;
       case "cloneEat": {
         this.particles.burst(
@@ -1398,6 +1422,373 @@ export class PlayScene extends Phaser.Scene {
       this.scene.stop("Summary");
       this.scene.restart();
     });
+  }
+
+  private createMutationFx(): void {
+    this.mutFx = new MutationFx(this, this.worldLayer, this.particles);
+    this.senseArrows = new SenseArrows(this, this.overlayLayer);
+    this.adrenalineTint = this.add
+      .image(0, 0, "fx.vignette")
+      .setOrigin(0, 0)
+      .setTintMode(Phaser.TintModes.FILL)
+      .setTint(0xff_3d_6e)
+      .setAlpha(0)
+      .setDepth(50);
+    this.overlayLayer.add(this.adrenalineTint);
+    this.adrenalineFx = { v: 0 };
+    this.adrenalineSlow = { v: 1 };
+    this.flameAcc = 0;
+  }
+
+  private updateMutationFx(dt: number, dtReal: number): void {
+    const sim = this.sim;
+    const p = sim.player;
+    const visible = this.player.visible && p.alive && !this.outbreak;
+    this.mutFx.update(sim, dt, this.camDir.effectiveZoom, visible);
+    const hudOn = run.hudVisible && run.letterbox < 0.5 && !run.paused && !this.drafting;
+    this.senseArrows.update(sim, this.viewRect(), dtReal, hudOn && visible);
+    const { w, h } = services.layout;
+    if (this.adrenalineTint.displayWidth !== w || this.adrenalineTint.displayHeight !== h) {
+      this.adrenalineTint.setDisplaySize(w, h);
+    }
+    this.adrenalineTint.setAlpha(
+      this.adrenalineFx.v * (0.16 + 0.04 * Math.sin(this.time.now / 70)),
+    );
+    this.emitMutationTrails(dt);
+  }
+
+  private emitMutationTrails(dt: number): void {
+    const sim = this.sim;
+    const p = sim.player;
+    const m = sim.mut;
+    if (dt <= 0 || !p.alive || !this.player.visible || this.outbreak) {
+      return;
+    }
+    const rate = (m.overdrive ? 55 : 0) + (m.hungry ? 10 : 0);
+    if (rate <= 0) {
+      this.flameAcc = 0;
+      return;
+    }
+    this.flameAcc += dt * rate;
+    const speed = Math.hypot(p.vx, p.vy);
+    const dx = speed > 1 ? p.vx / speed : Math.cos(p.facing);
+    const dy = speed > 1 ? p.vy / speed : Math.sin(p.facing);
+    while (this.flameAcc >= 1) {
+      this.flameAcc -= 1;
+      const ember = !m.overdrive || Math.random() < 0.2;
+      const a = Math.random() * Math.PI * 2;
+      const ring = ember ? p.r * 1.35 + 3 : p.r * (0.5 + Math.random() * 0.4);
+      const back = ember ? 0 : p.r * 0.75;
+      this.particles.spawn({
+        x: p.x + Math.cos(a) * ring - dx * back,
+        y: p.y + Math.sin(a) * ring - dy * back,
+        vx: -dx * (40 + p.r * 6) + Math.cos(a) * (ember ? 30 : 14),
+        vy: -dy * (40 + p.r * 6) + Math.sin(a) * (ember ? 30 : 14),
+        life: ember ? 0.5 : 0.34 + Math.random() * 0.14,
+        size: ember ? Math.max(1, p.r * 0.12) : p.r * (0.3 + Math.random() * 0.25),
+        endSize: 0,
+        color: ember ? 0xff_8a_3d : (FLAME[Math.floor(Math.random() * FLAME.length)] ?? 0xff_b3_47),
+        alpha: ember ? 0.9 : 0.95,
+        drag: 2,
+        tex: ember ? "fx.dot4" : "fx.dot8",
+        additive: ember,
+      });
+    }
+  }
+
+  private handleMutation(e: SimEvent): void {
+    const p = this.sim.player;
+    switch (e.type) {
+      case "chainBurst": {
+        services.audio.play("sfx.graze", { rate: 1.5, volume: 0.45 });
+        this.particles.burst(
+          e.x,
+          e.y,
+          10,
+          [0xff_9e_f2, 0xff_ff_ff, 0xe0_3c_ff],
+          150,
+          Math.max(1.2, p.r * 0.08),
+          0.35,
+          {
+            additive: true,
+          },
+        );
+        this.rings.add({
+          x: e.x,
+          y: e.y,
+          r0: p.r * 0.2,
+          r1: p.r * 1.3,
+          width: Math.max(1, p.r * 0.1),
+          color: 0xff_9e_f2,
+          alpha: 0.8,
+          life: 0.3,
+        });
+        haptic(6);
+        break;
+      }
+      case "virionHit": {
+        services.audio.play("sfx.mote", { rate: 1.7, volume: 0.35 });
+        this.particles.burst(
+          e.x,
+          e.y,
+          7,
+          [0xff_ff_ff, 0xff_9e_f2],
+          130,
+          Math.max(1, p.r * 0.07),
+          0.25,
+          {
+            additive: true,
+            stretch: 0.01,
+            tex: "fx.line",
+          },
+        );
+        break;
+      }
+      case "adrenaline": {
+        this.onAdrenaline(e.id, e.x, e.y, e.slow, e.duration);
+        break;
+      }
+      case "latch": {
+        services.audio.play("sfx.eat.big", { rate: 0.6, volume: 0.9 });
+        this.hitStop(30);
+        this.camDir.addTrauma(0.2);
+        this.particles.burst(
+          e.x,
+          e.y,
+          14,
+          [0xc8_3c_ff, 0xff_9e_f2, 0xff_ff_ff],
+          160,
+          Math.max(1.2, p.r * 0.1),
+          0.4,
+        );
+        hud().popText(e.x, e.y - p.r, "Latched", 0xd8_a0_ff);
+        haptic([10, 20, 10]);
+        break;
+      }
+      case "unlatch": {
+        services.audio.play("sfx.mote", { rate: 0.8, volume: 0.7 });
+        this.particles.burst(
+          p.x,
+          p.y,
+          8,
+          [0xc8_3c_ff, 0xff_9e_f2],
+          110,
+          Math.max(1, p.r * 0.08),
+          0.3,
+        );
+        break;
+      }
+      case "singularity": {
+        this.onSingularity(e.count);
+        break;
+      }
+      case "overdrive": {
+        if (e.active) {
+          services.audio.play("sfx.lunge.ready", { rate: 0.75 });
+          hud().callout("OVERDRIVE", 0xff_b3_47, 0.9);
+          this.camDir.addPunch(0.03);
+          this.rings.add({
+            x: p.x,
+            y: p.y,
+            r0: p.r,
+            r1: p.r * 3,
+            width: p.r * 0.25,
+            color: 0xff_8a_3d,
+            alpha: 0.85,
+            life: 0.45,
+            follow: () => this.sim.player,
+          });
+          haptic(12);
+        } else {
+          this.particles.burst(
+            p.x,
+            p.y,
+            8,
+            [0x6a_3a_30, 0xff_8a_3d],
+            70,
+            Math.max(1, p.r * 0.12),
+            0.45,
+          );
+        }
+        break;
+      }
+      case "hungerTick": {
+        services.audio.play("sfx.flip", { rate: 0.55, volume: 0.28 });
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + Math.random();
+          const rr = p.r * 1.35 + 3;
+          this.particles.spawn({
+            x: p.x + Math.cos(a) * rr,
+            y: p.y + Math.sin(a) * rr,
+            vx: Math.cos(a) * 50,
+            vy: Math.sin(a) * 50,
+            life: 0.4,
+            size: Math.max(1, p.r * 0.12),
+            color: 0xff_8a_3d,
+            additive: true,
+            drag: 3,
+          });
+        }
+        break;
+      }
+      case "symbiosis": {
+        this.player.cosmetics.onSymbiosis();
+        for (const [i, color] of [0x7d_ff_b0, 0xff_9e_f2].entries()) {
+          this.rings.add({
+            x: p.x,
+            y: p.y,
+            r0: p.r * (0.6 + i * 0.3),
+            r1: p.r * (3 + i * 1.2),
+            width: p.r * 0.2,
+            color,
+            alpha: 0.85,
+            life: 0.6 + i * 0.15,
+            follow: () => this.sim.player,
+          });
+        }
+        this.particles.burst(
+          p.x,
+          p.y,
+          18,
+          [0x7d_ff_b0, 0xf0_ff_e8, 0xff_9e_f2],
+          120,
+          Math.max(1.2, p.r * 0.1),
+          0.6,
+          {
+            additive: true,
+          },
+        );
+        if (e.healed) {
+          hud().popText(p.x, p.y - p.r * 1.6, "Symbiosis +1", 0x7d_ff_b0);
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  private onAdrenaline(id: number, x: number, y: number, slow: number, duration: number): void {
+    const ms = duration * 1000;
+    if (!this.outbreak && !this.ended) {
+      this.tweens.killTweensOf(this.adrenalineSlow);
+      this.tweens.add({
+        targets: this.adrenalineSlow,
+        v: 1 - slow,
+        duration: 90,
+        hold: Math.max(0, ms - 90),
+        yoyo: true,
+        ease: "Quad.Out",
+        onComplete: () => {
+          this.adrenalineSlow.v = 1;
+        },
+      });
+    }
+    this.tweens.killTweensOf(this.adrenalineFx);
+    this.tweens.add({
+      targets: this.adrenalineFx,
+      v: 1,
+      duration: 110,
+      hold: Math.max(0, ms - 110),
+      yoyo: true,
+      ease: "Quad.Out",
+    });
+    const threat = this.sim.creatureById(id);
+    const pos = { x, y };
+    this.rings.add({
+      x,
+      y,
+      r0: (threat?.r ?? 10) * 1.1,
+      r1: (threat?.r ?? 10) * 1.6,
+      width: Math.max(1.5, (threat?.r ?? 10) * 0.08),
+      color: 0xff_4b_2b,
+      alpha: 0.9,
+      life: duration,
+      follow: () => (threat && threat.alive ? threat : pos),
+    });
+    services.audio.play("sfx.graze", { rate: 0.5, volume: 0.6 });
+    services.audio.setLowpass(true, 1300);
+    this.time.delayedCall(ms, () => {
+      if (!this.drafting && !run.paused && !this.ended) {
+        services.audio.setLowpass(false);
+      }
+    });
+    haptic([25, 90, 35]);
+  }
+
+  private onSingularity(count: number): void {
+    const p = this.sim.player;
+    const v = this.viewRect();
+    const far = Math.hypot(v.w, v.h) * 0.5;
+    services.audio.play("sfx.apex.shrink", { rate: 0.6, volume: 0.9 });
+    hud().callout("SINGULARITY", 0xb0_7c_ff, 0.9);
+    this.player.cosmetics.onSingularity();
+    this.camDir.addKick(0.04);
+    this.camDir.addTrauma(0.25);
+    haptic([20, 40, 60]);
+    const colors = [0xb0_7c_ff, 0x8a_5c_ff, 0xff_ff_ff, 0xd8_c0_ff];
+    for (let i = 0; i < 3; i++) {
+      this.time.delayedCall(i * 130, () => {
+        this.rings.add({
+          x: p.x,
+          y: p.y,
+          r0: far * (1 - i * 0.18),
+          r1: this.sim.player.r,
+          width: this.sim.player.r * (0.35 - i * 0.08),
+          color: colors[i] ?? 0xff_ff_ff,
+          alpha: 0.8,
+          life: 0.55,
+          follow: () => this.sim.player,
+        });
+      });
+    }
+    const n = 50 + Math.min(30, count * 3);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
+      const rad = far * (0.75 + Math.random() * 0.3);
+      const life = 0.5 + Math.random() * 0.15;
+      const sp = rad / life;
+      this.particles.spawn({
+        x: p.x + Math.cos(a) * rad,
+        y: p.y + Math.sin(a) * rad,
+        vx: -Math.cos(a) * sp * 0.9 - Math.sin(a) * sp * 0.45,
+        vy: -Math.sin(a) * sp * 0.9 + Math.cos(a) * sp * 0.45,
+        life,
+        size: Math.max(1.2, p.r * 0.14),
+        color: colors[i % colors.length] ?? 0xff_ff_ff,
+        alpha: 0.85,
+        drag: 0,
+        tex: "fx.line",
+        stretch: 0.004,
+        additive: true,
+      });
+    }
+    this.time.delayedCall(720, () => {
+      const q = this.sim.player;
+      services.audio.play("sfx.eat.big", { rate: 0.75 });
+      this.flashScreen(0.12, 0xd8_c0_ff);
+      this.camDir.addPunch(0.05);
+      this.particles.burst(q.x, q.y, 24, colors, 220 + q.r * 4, Math.max(1.5, q.r * 0.12), 0.45, {
+        additive: true,
+      });
+    });
+  }
+
+  private applyDebugMutations(): void {
+    const text = services.mutParam;
+    if (!text) {
+      return;
+    }
+    for (const raw of text.split(",")) {
+      const [id = "", times = "1"] = raw.trim().split(":");
+      const n = Math.max(1, Math.min(9, Number.parseInt(times, 10) || 1));
+      if (!MUTATIONS.some((m) => m.id === id)) {
+        continue;
+      }
+      for (let i = 0; i < n; i++) {
+        this.sim.applyMutation(id);
+      }
+    }
   }
 
   debugGrant(id: string): void {

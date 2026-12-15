@@ -1,3 +1,4 @@
+import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { stackOf } from "./mutations.ts";
 import type { Stacks } from "./mutations.ts";
 import { TUNING } from "./tuning.ts";
@@ -23,18 +24,33 @@ export interface PlayerStats {
   apex: boolean;
   storm: boolean;
   titan: boolean;
+  chainChance: number;
+  senseStacks: number;
+  senseSpeed: number;
+  adrenalineDuration: number;
+  adrenalineCooldown: number;
+  parasite: boolean;
+  singularity: boolean;
+  draftBonus: number;
+  overdrive: boolean;
+  swarmCount: number;
+  hunger: boolean;
+  symbiosis: boolean;
 }
 
 export function deriveStats(stacks: Stacks): PlayerStats {
   const s = (id: string) => stackOf(stacks, id);
   const regen = s("regen");
   const chemotaxis = s("chemotaxis");
+  const chain = s("chain");
+  const sense = s("sense");
+  const adrenaline = s("adrenaline");
   return {
     topSpeedMult: (1 + 0.12 * s("flagella")) * Math.pow(0.92, s("gigantism")),
     accelMult: 1 + 0.2 * s("cilia"),
     gripMult: 1 + 0.2 * s("cilia"),
     biomassMult: (1 + 0.12 * s("enzymes")) * (1 + 0.2 * s("gigantism")),
-    maxCapsidBonus: s("capsid") + (s("titan") > 0 ? 2 : 0),
+    maxCapsidBonus: s("capsid") + (s("titan") > 0 ? 2 : 0) - s("hypermutation"),
     lungeCooldown: TUNING.lunge.cooldown * Math.pow(0.85, s("twitch")),
     lungeCharges: 1 + s("second_wind"),
     chemotaxisRange: chemotaxis > 0 ? 4.5 * (1 + 0.35 * (chemotaxis - 1)) : 0,
@@ -50,5 +66,21 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     apex: s("apex") > 0,
     storm: s("storm") > 0,
     titan: s("titan") > 0,
+    chainChance: chain > 0 ? MT.chain.chance + MT.chain.chancePerStack * (chain - 1) : 0,
+    senseStacks: sense,
+    senseSpeed: sense > 0 ? MT.sense.speed + MT.sense.speedPerStack * (sense - 1) : 0,
+    adrenalineDuration:
+      adrenaline > 0
+        ? MT.adrenaline.duration + MT.adrenaline.durationPerStack * (adrenaline - 1)
+        : 0,
+    adrenalineCooldown:
+      MT.adrenaline.cooldown + MT.adrenaline.cooldownPerStack * Math.max(0, adrenaline - 1),
+    parasite: s("parasite") > 0,
+    singularity: s("singularity") > 0,
+    draftBonus: s("hypermutation"),
+    overdrive: s("overdrive") > 0,
+    swarmCount: s("swarm") > 0 ? MT.swarm.count : 0,
+    hunger: s("hunger") > 0,
+    symbiosis: s("symbiosis") > 0,
   };
 }
