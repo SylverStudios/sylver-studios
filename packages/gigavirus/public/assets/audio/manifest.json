@@ -1,0 +1,290 @@
+[
+  {
+    "key": "sfx.eat",
+    "files": ["sfx.eat.ogg", "sfx.eat.mp3"],
+    "type": "sfx",
+    "volume": 0.8,
+    "variants": 5,
+    "loop": false
+  },
+  {
+    "key": "sfx.eat.big",
+    "files": ["sfx.eat.big.ogg", "sfx.eat.big.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.grow",
+    "files": ["sfx.grow.ogg", "sfx.grow.mp3"],
+    "type": "sfx",
+    "volume": 0.8,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.tierup",
+    "files": ["sfx.tierup.ogg", "sfx.tierup.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.levelup",
+    "files": ["sfx.levelup.ogg", "sfx.levelup.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.lunge",
+    "files": ["sfx.lunge.ogg", "sfx.lunge.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.lunge.ready",
+    "files": ["sfx.lunge.ready.ogg", "sfx.lunge.ready.mp3"],
+    "type": "sfx",
+    "volume": 0.7,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.hit",
+    "files": ["sfx.hit.ogg", "sfx.hit.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.capsid.break",
+    "files": ["sfx.capsid.break.ogg", "sfx.capsid.break.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.death",
+    "files": ["sfx.death.ogg", "sfx.death.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.graze",
+    "files": ["sfx.graze.ogg", "sfx.graze.mp3"],
+    "type": "sfx",
+    "volume": 0.8,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.flip",
+    "files": ["sfx.flip.ogg", "sfx.flip.mp3"],
+    "type": "sfx",
+    "volume": 0.6,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.frenzy.10",
+    "files": ["sfx.frenzy.10.ogg", "sfx.frenzy.10.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.frenzy.20",
+    "files": ["sfx.frenzy.20.ogg", "sfx.frenzy.20.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.frenzy.30",
+    "files": ["sfx.frenzy.30.ogg", "sfx.frenzy.30.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.mote",
+    "files": ["sfx.mote.ogg", "sfx.mote.mp3"],
+    "type": "sfx",
+    "volume": 0.6,
+    "variants": 3,
+    "loop": false
+  },
+  {
+    "key": "sfx.draft.open",
+    "files": ["sfx.draft.open.ogg", "sfx.draft.open.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.draft.hover",
+    "files": ["sfx.draft.hover.ogg", "sfx.draft.hover.mp3"],
+    "type": "sfx",
+    "volume": 0.6,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.draft.pick.common",
+    "files": ["sfx.draft.pick.common.ogg", "sfx.draft.pick.common.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.draft.pick.rare",
+    "files": ["sfx.draft.pick.rare.ogg", "sfx.draft.pick.rare.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.draft.pick.epic",
+    "files": ["sfx.draft.pick.epic.ogg", "sfx.draft.pick.epic.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.evolution.pick",
+    "files": ["sfx.evolution.pick.ogg", "sfx.evolution.pick.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.apex.warning",
+    "files": ["sfx.apex.warning.ogg", "sfx.apex.warning.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.apex.roar",
+    "files": ["sfx.apex.roar.ogg", "sfx.apex.roar.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.apex.shrink",
+    "files": ["sfx.apex.shrink.ogg", "sfx.apex.shrink.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.apex.devour",
+    "files": ["sfx.apex.devour.ogg", "sfx.apex.devour.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.outbreak",
+    "files": ["sfx.outbreak.ogg", "sfx.outbreak.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.stage.intro",
+    "files": ["sfx.stage.intro.ogg", "sfx.stage.intro.mp3"],
+    "type": "sfx",
+    "volume": 1.0,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.enemy.alert",
+    "files": ["sfx.enemy.alert.ogg", "sfx.enemy.alert.mp3"],
+    "type": "sfx",
+    "volume": 0.8,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.vortex",
+    "files": ["sfx.vortex.ogg", "sfx.vortex.mp3"],
+    "type": "sfx",
+    "volume": 0.7,
+    "variants": 1,
+    "loop": true
+  },
+  {
+    "key": "sfx.ui.click",
+    "files": ["sfx.ui.click.ogg", "sfx.ui.click.mp3"],
+    "type": "sfx",
+    "volume": 0.7,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.ui.back",
+    "files": ["sfx.ui.back.ogg", "sfx.ui.back.mp3"],
+    "type": "sfx",
+    "volume": 0.7,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.ui.deny",
+    "files": ["sfx.ui.deny.ogg", "sfx.ui.deny.mp3"],
+    "type": "sfx",
+    "volume": 0.7,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "music.stage1",
+    "files": ["music.stage1.ogg", "music.stage1.mp3"],
+    "type": "music",
+    "volume": 0.8,
+    "variants": 1,
+    "loop": true
+  },
+  {
+    "key": "music.apex",
+    "files": ["music.apex.ogg", "music.apex.mp3"],
+    "type": "music",
+    "volume": 0.8,
+    "variants": 1,
+    "loop": true
+  },
+  {
+    "key": "music.title",
+    "files": ["music.title.ogg", "music.title.mp3"],
+    "type": "music",
+    "volume": 0.8,
+    "variants": 1,
+    "loop": true
+  }
+]
