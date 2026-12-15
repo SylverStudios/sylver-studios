@@ -1,7 +1,15 @@
 import type Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
 import { clamp01, len, TAU } from "../../sim/math.ts";
-import { C2, C2_FOOD, C2_SPORE, COLONY2, socketAngle } from "../../sim/proto/colony2.ts";
+import {
+  C2,
+  C2_FOOD,
+  C2_SPORE,
+  COLONY2,
+  gateLaneHalf,
+  pxPerUnit,
+  socketAngle,
+} from "../../sim/proto/colony2.ts";
 import type { Colony2Boss } from "../../sim/proto/colony2.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature } from "../../sim/types.ts";
@@ -35,7 +43,10 @@ export class Colony2View {
   private readonly sim: Sim;
   private t = 0;
   private crack: { x: number; y: number; t: number; from: number } | null = null;
-  private taughtGold = false;
+  private bitten = false;
+  private teachClear = -1;
+  private noteAt = -1;
+  private notes: Array<number> = [];
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, sim: Sim, api: Colony2ViewApi) {
     this.sim = sim;
@@ -53,6 +64,14 @@ export class Colony2View {
 
   update(dtReal: number, zoom: number): void {
     this.t += dtReal;
+    if (this.teachClear >= 0 && this.t >= this.teachClear) {
+      this.teachClear = -1;
+      hud().teach("", 0, false);
+    }
+    while (this.notes.length > 0 && this.notes[0] <= this.t) {
+      this.notes.shift();
+      services.audio.play("sfx.flip", { rate: 1.45, volume: 0.7 });
+    }
     const c2 = this.c2;
     for (const g of [this.under, this.mid, this.over, this.top]) {
       g.clear();
@@ -140,7 +159,7 @@ export class Colony2View {
           }
         }
         for (const a of c2.gates) {
-          this.drawGate(g, m, a, c2.gateHalf, c2.memR, px, k);
+          this.drawGate(g, m, a, c2, px, k);
         }
         break;
       }
@@ -189,7 +208,7 @@ export class Colony2View {
         if (!arm) {
           break;
         }
-        const sweep = C2.armRate * C2.armInterval * (C2.armShots - 1);
+        const sweep = c2.armSweep();
         const rr = m.r + 26 * px;
         g.lineStyle(5 * px, DANGER, 0.3 + 0.5 * k);
         g.beginPath();
@@ -259,10 +278,80 @@ export class Colony2View {
         }
         break;
       }
-      case "bloom":
+      case "bloom": {
+        this.drawBloom(g, c2, px, tele, k);
+        break;
+      }
       case "none": {
         break;
       }
+    }
+  }
+
+  private drawBloom(
+    g: Phaser.GameObjects.Graphics,
+    c2: Colony2Boss,
+    px: number,
+    tele: boolean,
+    k: number,
+  ): void {
+    const b = c2.bloom;
+    if (!b) {
+      return;
+    }
+    const nextIdx = b.waves.findIndex((w) => !w.fired);
+    const spawn = COLONY2.twinR * 0.6;
+    const sac = COLONY2.twinR * 0.7;
+    for (const [i, w] of b.waves.entries()) {
+      if (w.fired) {
+        continue;
+      }
+      const next = i === nextIdx;
+      if (!next && b.waves.slice(nextIdx, i).some((o) => o.side === w.side)) {
+        continue;
+      }
+      const a = next ? (tele ? 0.35 + 0.55 * k : 0.85) : 0.3;
+      g.fillStyle(DANGER, a * 0.3);
+      g.fillCircle(w.sx, w.sy, sac);
+      g.lineStyle((next ? 4 : 2) * px, DANGER, a);
+      g.strokeCircle(w.sx, w.sy, sac + (next ? 4 * px * this.pulse(3) : 0));
+      g.lineStyle((next ? 3 : 2) * px, DANGER, a * 0.9);
+      for (const ang of w.angles) {
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
+        g.lineBetween(
+          w.sx + ca * (spawn + 4 * px),
+          w.sy + sa * (spawn + 4 * px),
+          w.sx + ca * (spawn + 60 * px),
+          w.sy + sa * (spawn + 60 * px),
+        );
+      }
+    }
+    const lanes = new Set<number>();
+    g.lineStyle(2 * px, AQUA, tele ? 0.3 + 0.4 * k : 0.55);
+    for (const w of b.waves) {
+      if (w.fired || lanes.has(w.side)) {
+        continue;
+      }
+      lanes.add(w.side);
+      const dx = b.ex - w.sx;
+      const dy = b.ey - w.sy;
+      const d = len(dx, dy) || 1;
+      const ux = dx / d;
+      const uy = dy / d;
+      for (let t = spawn + 20 * px; t < d + 60 * px; t += 26 * px) {
+        g.lineBetween(
+          w.sx + ux * t,
+          w.sy + uy * t,
+          w.sx + ux * (t + 12 * px),
+          w.sy + uy * (t + 12 * px),
+        );
+      }
+    }
+    if (lanes.size > 0) {
+      const pr = 16 * px + 5 * px * this.pulse(2);
+      g.lineStyle(3 * px, AQUA, tele ? 0.45 + 0.45 * k : 0.85);
+      g.strokeCircle(b.ex, b.ey, pr);
     }
   }
 
@@ -270,33 +359,58 @@ export class Colony2View {
     g: Phaser.GameObjects.Graphics,
     m: Creature,
     a: number,
-    half: number,
-    memR: number,
+    c2: Colony2Boss,
     px: number,
     k: number,
   ): void {
     const ca = Math.cos(a);
     const sa = Math.sin(a);
+    const memR = c2.memR;
     g.lineStyle(2 * px, AQUA, 0.2 + 0.4 * k);
     for (let d = m.r + 20; d < memR - 10; d += 34 * px + 10) {
       g.lineBetween(m.x + ca * d, m.y + sa * d, m.x + ca * (d + 12 * px), m.y + sa * (d + 12 * px));
     }
-    const rr = C2.castR;
-    g.lineStyle(4 * px, AQUA, 0.45 + 0.5 * k);
+    const sporeR = c2.def().sporeR;
+    const coreR = this.sim.coreRadius();
+    const grace = C2.laneGraceCss / pxPerUnit(memR);
+    const r0 = C2.castR;
+    const r1 = memR - 4;
+    g.lineStyle(3 * px, AQUA, 0.45 + 0.5 * k);
     for (const side of [-1, 1]) {
-      const e = a + side * half * 0.62;
       g.beginPath();
-      g.arc(m.x, m.y, rr, Math.min(a, e), Math.max(a, e) + 0.0001, false);
-      g.strokePath();
+      let started = false;
+      for (let i = 0; i <= 12; i++) {
+        const r = r0 + ((r1 - r0) * i) / 12;
+        const lane = gateLaneHalf(c2.gateHalf, r, sporeR, coreR, grace);
+        if (lane <= 0) {
+          continue;
+        }
+        const e = a + side * lane;
+        const x = m.x + Math.cos(e) * r;
+        const y = m.y + Math.sin(e) * r;
+        if (started) {
+          g.lineTo(x, y);
+        } else {
+          g.moveTo(x, y);
+          started = true;
+        }
+      }
+      if (started) {
+        g.strokePath();
+      }
     }
-    g.lineStyle(3 * px, 0xff_ff_ff, 0.5 + 0.4 * k);
-    for (const side of [-1, 1]) {
-      const e = a + side * half * 0.62;
-      const x0 = m.x + Math.cos(e) * (rr - 10 * px);
-      const y0 = m.y + Math.sin(e) * (rr - 10 * px);
-      const x1 = m.x + Math.cos(e) * (rr + 10 * px);
-      const y1 = m.y + Math.sin(e) * (rr + 10 * px);
-      g.lineBetween(x0, y0, x1, y1);
+    const lane0 = gateLaneHalf(c2.gateHalf, r0, sporeR, coreR, grace);
+    if (lane0 > 0) {
+      g.lineStyle(3 * px, 0xff_ff_ff, 0.5 + 0.4 * k);
+      for (const side of [-1, 1]) {
+        const e = a + side * lane0;
+        g.lineBetween(
+          m.x + Math.cos(e) * (r0 - 10 * px),
+          m.y + Math.sin(e) * (r0 - 10 * px),
+          m.x + Math.cos(e) * (r0 + 10 * px),
+          m.y + Math.sin(e) * (r0 + 10 * px),
+        );
+      }
     }
   }
 
@@ -531,7 +645,8 @@ export class Colony2View {
     const prot = reach * 0.68;
     const hostX = p.x;
     const hostY = p.y;
-    let locked = false;
+    let lock: Creature | null = null;
+    let best = Infinity;
     for (const n of c2.ripeIds) {
       const t = this.sim.creatureById(n);
       if (!t?.alive || t.mode !== 1) {
@@ -542,28 +657,58 @@ export class Colony2View {
       const d = len(dx, dy);
       const off = Math.abs(Math.atan2(dy, dx) - Math.atan2(aim.y, aim.x));
       const wrapped = Math.min(off, TAU - off);
-      if (d <= reach + p.r + t.r * C2.catchScale && wrapped <= C2.aimAssist) {
-        locked = true;
+      if (d <= reach + p.r + t.r * C2.catchScale && wrapped <= C2.aimAssist && wrapped < best) {
+        best = wrapped;
+        lock = t;
       }
     }
     const ready = p.lungeCharges > 0 || c2.strikeReady;
-    const sx = p.x + aim.x * p.r;
-    const sy = p.y + aim.y * p.r;
-    const color = locked ? GOLD : 0xff_9e_f2;
-    const alpha = ready ? (locked ? 0.95 : 0.45) : 0.2;
-    g.lineStyle((locked ? 6 : 3) * px, INK, alpha * 0.6);
-    g.lineBetween(sx, sy, sx + aim.x * reach, sy + aim.y * reach);
-    g.lineStyle((locked ? 4 : 2) * px, color, alpha);
-    if (locked) {
-      g.lineBetween(sx, sy, sx + aim.x * reach, sy + aim.y * reach);
-    } else {
-      for (let d = 0; d < reach; d += 18 * px + 8) {
-        const e = Math.min(reach, d + 10 * px);
-        g.lineBetween(sx + aim.x * d, sy + aim.y * d, sx + aim.x * e, sy + aim.y * e);
-      }
+    let ax = aim.x;
+    let ay = aim.y;
+    let length = reach;
+    if (lock) {
+      const dx = lock.x - p.x;
+      const dy = lock.y - p.y;
+      const d = len(dx, dy) || 1;
+      ax = dx / d;
+      ay = dy / d;
+      length = Math.max(0, d - p.r - lock.r * 0.9);
     }
-    g.fillStyle(color, alpha);
-    g.fillCircle(sx + aim.x * prot, sy + aim.y * prot, 3 * px);
+    const sx = p.x + ax * p.r;
+    const sy = p.y + ay * p.r;
+    const ex = sx + ax * length;
+    const ey = sy + ay * length;
+    const color = lock ? GOLD : 0xff_9e_f2;
+    const alpha = ready ? (lock ? 0.95 : 0.45) : 0.2;
+    g.lineStyle((lock ? 6 : 3) * px, INK, alpha * 0.6);
+    g.lineBetween(sx, sy, ex, ey);
+    g.lineStyle((lock ? 4 : 2) * px, color, alpha);
+    if (lock) {
+      g.lineBetween(sx, sy, ex, ey);
+      const nx = -ay;
+      const ny = ax;
+      const jaw = 8 * px;
+      g.lineBetween(
+        ex + nx * jaw,
+        ey + ny * jaw,
+        ex - ax * jaw * 0.8 + nx * jaw * 1.4,
+        ey - ay * jaw * 0.8 + ny * jaw * 1.4,
+      );
+      g.lineBetween(
+        ex - nx * jaw,
+        ey - ny * jaw,
+        ex - ax * jaw * 0.8 - nx * jaw * 1.4,
+        ey - ay * jaw * 0.8 - ny * jaw * 1.4,
+      );
+      g.lineBetween(ex + nx * jaw, ey + ny * jaw, ex - nx * jaw, ey - ny * jaw);
+    } else {
+      for (let d = 0; d < length; d += 18 * px + 8) {
+        const e = Math.min(length, d + 10 * px);
+        g.lineBetween(sx + ax * d, sy + ay * d, sx + ax * e, sy + ay * e);
+      }
+      g.fillStyle(color, alpha);
+      g.fillCircle(sx + ax * prot, sy + ay * prot, 3 * px);
+    }
   }
 
   handle(e: SimEvent): boolean {
@@ -583,7 +728,8 @@ export class Colony2View {
         });
         services.audio.play("sfx.apex.roar", { volume: 0.8 });
         api.trauma(0.25);
-        hud().prompt("Only your bright core gets hit", 0xff_f0_fb);
+        hud().teach("Only your bright core gets hit", 0xff_f0_fb, false);
+        this.teachClear = this.t + 4;
         return true;
       }
       case "protoAbsorb": {
@@ -597,9 +743,6 @@ export class Colony2View {
           services.audio.play("sfx.apex.warning", { volume: 0.6, rate: 1.2 });
         } else {
           services.audio.play("sfx.enemy.alert", { rate: 1.15, volume: 0.6 });
-        }
-        if (this.taughtGold) {
-          hud().prompt("", 0);
         }
         return true;
       }
@@ -618,9 +761,10 @@ export class Colony2View {
       }
       case "protoRipe": {
         services.audio.play("sfx.lunge.ready", { rate: 1.3 });
-        if (!this.taughtGold) {
-          this.taughtGold = true;
-          hud().prompt("Aim at gold · Lunge", GOLD);
+        if (!this.bitten) {
+          this.teachClear = -1;
+          const touch = services.layout.touch;
+          hud().teach(touch ? "Tap  >  to Bite the gold" : "Space to Bite the gold", GOLD, touch);
         }
         return true;
       }
@@ -639,8 +783,14 @@ export class Colony2View {
         });
         services.audio.play("sfx.eat.big", { rate: 0.85 });
         haptic([30, 20, 40]);
-        if (c2 && this.taughtGold) {
-          hud().prompt("", 0);
+        if (!this.bitten) {
+          this.bitten = true;
+          if (services.layout.touch) {
+            hud().teach("Or lift and re-tap the stick", AQUA, false);
+            this.teachClear = this.t + 3;
+          } else {
+            hud().teach("", 0, false);
+          }
         }
         return true;
       }
@@ -681,8 +831,11 @@ export class Colony2View {
           alpha: 0.9,
           life: 0.4,
         });
-        services.audio.play("sfx.flip", { rate: 1.2 });
-        services.audio.play("sfx.flip", { rate: 1.45, volume: 0.6 });
+        if (this.t - this.noteAt > 0.3) {
+          this.noteAt = this.t;
+          services.audio.play("sfx.flip", { rate: 1.2 });
+          this.notes.push(this.t + 0.1);
+        }
         return true;
       }
       case "protoTwinEaten": {

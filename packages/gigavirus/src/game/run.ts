@@ -21,6 +21,12 @@ export interface InputState {
   mouseY: number;
 }
 
+export interface ProtoFrame {
+  cx: number;
+  cy: number;
+  r: number;
+}
+
 export interface RunState {
   sim: Sim | null;
   ctx: RunContext | null;
@@ -39,6 +45,7 @@ export interface RunState {
   outcome: "none" | "victory" | "defeat";
   hudVisible: boolean;
   prevBest: number;
+  protoFrame: ProtoFrame | null;
 }
 
 export const run: RunState = {
@@ -75,6 +82,7 @@ export const run: RunState = {
   outcome: "none",
   hudVisible: true,
   prevBest: 0,
+  protoFrame: null,
 };
 
 export function resetInput(): void {

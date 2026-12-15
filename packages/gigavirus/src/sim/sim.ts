@@ -12,7 +12,7 @@ import { newMutationState } from "./mutationState.ts";
 import type { MutationState, VirionState } from "./mutationState.ts";
 import { mutationById, rollDraft, rollEvolutions } from "./mutations.ts";
 import { composeOpening } from "./opening.ts";
-import { C2, C2_FOOD, Colony2Boss, PROTO_BUILD, protoKit } from "./proto/colony2.ts";
+import { C2, C2_FOOD, c2Intensity, Colony2Boss, PROTO_BUILD, protoKit } from "./proto/colony2.ts";
 import type { Colony2Host, ProtoConfig } from "./proto/colony2.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
@@ -327,7 +327,13 @@ export class Sim {
     this.graceEnabled = false;
     this.run.maxRadius = r;
     this.phase = "boss";
-    const boss = new Colony2Boss(this.bossHost(), this.rng.fork("colony2"), cfg.phase, cfg.hold);
+    const boss = new Colony2Boss(
+      this.bossHost(),
+      this.rng.fork("colony2"),
+      cfg.phase,
+      cfg.hold,
+      c2Intensity(cfg.intensity),
+    );
     this.c2 = boss;
     this.boss = boss;
     this.prevEdibleR = this.edibleRadius();
@@ -369,6 +375,8 @@ export class Sim {
       biteFrac: this.proto?.bite ?? 0.04,
       hurt: (c) => this.protoHurt(c),
       knock: (nx, ny, dist, dur) => this.protoKnock(nx, ny, dist, dur),
+      steer: (b, mx, my, dt) =>
+        stepPlayerVelocity(b, mx, my, this.moveStats(), dt, false, C2.releaseDrag),
     };
   }
 
@@ -615,8 +623,20 @@ export class Sim {
     if (pressed && p.lungeCharges > 0 && p.lungeActive <= 0) {
       this.startLunge();
     } else if (pressed && p.lungeActive <= 0 && this.c2?.strikeReady) {
-      this.c2.strikeReady = false;
-      this.startLunge(true);
+      const raw = this.lungeAim();
+      const lock = this.c2.assistAim(
+        this.bossHost(),
+        p.x,
+        p.y,
+        p.r,
+        raw.x,
+        raw.y,
+        this.lungeReach(),
+      );
+      if (lock) {
+        this.c2.strikeReady = false;
+        this.startLunge(true);
+      }
     }
     if (p.lungeActive > 0) {
       p.lungeActive -= dt;
@@ -709,7 +729,7 @@ export class Sim {
     if (this.c2) {
       aim =
         this.c2.assistAim(this.bossHost(), p.x, p.y, p.r, aim.x, aim.y, this.lungeReach()) ?? aim;
-      this.c2.noteLunge();
+      this.c2.noteLunge(free);
     }
     p.lungeDirX = aim.x;
     p.lungeDirY = aim.y;

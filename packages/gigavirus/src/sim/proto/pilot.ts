@@ -1,14 +1,21 @@
-import { clamp, len, wrapAngle } from "../math.ts";
+import { clamp, len, TAU, wrapAngle } from "../math.ts";
+import { Rng } from "../rng.ts";
 import type { Sim } from "../sim.ts";
 import type { Vec2 } from "../twists.ts";
 import type { Creature, SimInput } from "../types.ts";
 import { C2_FOOD, C2_SPORE, socketAngle } from "./colony2.ts";
+import { detour } from "./route.ts";
 
 export interface PilotOptions {
   speed: number;
   reaction: number;
   dodge: boolean;
   bite: boolean;
+  seed: number;
+  wander: number;
+  misread: number;
+  aimError: number;
+  chase: boolean;
 }
 
 export const PILOT_DEFAULTS: PilotOptions = {
@@ -16,6 +23,11 @@ export const PILOT_DEFAULTS: PilotOptions = {
   reaction: 0.25,
   dodge: true,
   bite: true,
+  seed: 1,
+  wander: 0,
+  misread: 0,
+  aimError: 0,
+  chase: true,
 };
 
 interface PilotTarget {
@@ -31,9 +43,17 @@ export class ProtoPilot {
   private moveX = 0;
   private moveY = 0;
   private lungeHeld = false;
+  private readonly rng: Rng;
+  private jitterA = 0;
+  private homeK = 0.55;
+  private slipX = 0;
+  private slipY = 0;
+  private misreadA: number | null = null;
+  private aimTwist = 0;
 
   constructor(opts: Partial<PilotOptions> = {}) {
     this.opts = { ...PILOT_DEFAULTS, ...opts };
+    this.rng = new Rng(this.opts.seed);
   }
 
   input(sim: Sim): SimInput {
@@ -47,13 +67,38 @@ export class ProtoPilot {
     if (key !== this.seenState) {
       this.seenState = key;
       this.seenAt = sim.time;
+      const w = this.opts.wander;
+      if (w > 0) {
+        this.jitterA = this.rng.range(-1, 1) * w * 0.7;
+        this.homeK = this.rng.range(0.4, 0.75);
+        const slip = this.rng.chance(w * 0.5);
+        const a = this.rng.range(0, TAU);
+        this.slipX = slip ? Math.cos(a) * this.opts.speed : 0;
+        this.slipY = slip ? Math.sin(a) * this.opts.speed : 0;
+      }
+      if (c2.state === "telegraph") {
+        this.misreadA = this.rng.chance(this.opts.misread) ? this.rng.range(-1.3, 1.3) : null;
+      } else if (c2.state !== "cast") {
+        this.misreadA = null;
+      }
+      if (c2.state === "window") {
+        this.aimTwist = this.rng.range(-1, 1) * this.opts.aimError;
+      }
     }
     const fresh = sim.time - this.seenAt < this.opts.reaction;
+    if (fresh && (this.slipX !== 0 || this.slipY !== 0) && c2.state !== "window") {
+      this.moveX = this.slipX;
+      this.moveY = this.slipY;
+    }
     let lunge = false;
     if (!fresh || c2.state === "window" || c2.state === "finished") {
       const t = this.target(sim, mother);
-      let tx = t.x - p.x;
-      let ty = t.y - p.y;
+      const way =
+        t.bite || c2.state === "finished"
+          ? t
+          : detour(p.x, p.y, t.x, t.y, mother.x, mother.y, mother.r + sim.coreRadius() + 14);
+      let tx = way.x - p.x;
+      let ty = way.y - p.y;
       const d = len(tx, ty);
       tx /= Math.max(d, 1);
       ty /= Math.max(d, 1);
@@ -70,8 +115,9 @@ export class ProtoPilot {
         const reach = sim.lungeReach() + p.r;
         if (d < reach && !this.lungeHeld && (p.lungeCharges > 0 || c2.strikeReady)) {
           lunge = true;
-          this.moveX = (t.x - p.x) / Math.max(d, 1);
-          this.moveY = (t.y - p.y) / Math.max(d, 1);
+          const a = Math.atan2(t.y - p.y, t.x - p.x) + this.aimTwist;
+          this.moveX = Math.cos(a);
+          this.moveY = Math.sin(a);
         }
       }
     }
@@ -92,7 +138,7 @@ export class ProtoPilot {
     const coreR = sim.coreRadius();
     const home = Math.max(
       mother.r + coreR + 60,
-      Math.min(rho, mother.r + (c2.memR - mother.r) * 0.55),
+      Math.min(rho, mother.r + (c2.memR - mother.r) * this.homeK),
     );
     const at = (a: number, r: number): PilotTarget => ({
       x: mother.x + Math.cos(a) * r,
@@ -102,7 +148,7 @@ export class ProtoPilot {
     if (c2.state === "finished") {
       return { x: mother.x, y: mother.y, bite: false };
     }
-    const twinPrey = this.edibleTwin(sim);
+    const twinPrey = this.opts.chase ? this.edibleTwin(sim) : null;
     if (twinPrey && c2.state !== "window") {
       return { x: twinPrey.x, y: twinPrey.y, bite: false };
     }
@@ -122,6 +168,9 @@ export class ProtoPilot {
       if (best) {
         return { x: best.x, y: best.y, bite: true };
       }
+    }
+    if ((c2.state === "telegraph" || c2.state === "cast") && this.misreadA !== null) {
+      return at(theta + this.misreadA, Math.max(home, rho));
     }
     if (c2.state === "telegraph" || c2.state === "cast") {
       switch (c2.pattern) {
@@ -167,7 +216,10 @@ export class ProtoPilot {
           }
           return { x: p.x, y: p.y, bite: false };
         }
-        case "bloom":
+        case "bloom": {
+          const b = c2.bloom;
+          return b ? { x: b.ex, y: b.ey, bite: false } : at(theta, home);
+        }
         case "none": {
           return at(theta, home);
         }
@@ -186,7 +238,7 @@ export class ProtoPilot {
         nearest = socketAngle(i);
       }
     }
-    return at(nearest, home);
+    return at(nearest + this.jitterA, home);
   }
 
   private edibleTwin(sim: Sim): Creature | null {

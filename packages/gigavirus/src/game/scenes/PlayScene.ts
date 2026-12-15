@@ -13,7 +13,7 @@ import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
-import { C2_SOCKET, C2_SPORE, COLONY2 } from "../../sim/proto/colony2.ts";
+import { C2_SOCKET, C2_SPORE, c2RunRecord, COLONY2 } from "../../sim/proto/colony2.ts";
 import type { ProtoConfig } from "../../sim/proto/colony2.ts";
 import { Colony2View } from "../proto/colony2View.ts";
 import { ProtoPilot } from "../../sim/proto/pilot.ts";
@@ -1928,6 +1928,7 @@ export class PlayScene extends Phaser.Scene {
     cam.overrideX = f.x - (sx - L.w / 2) / zoom;
     cam.overrideY = f.y - (sy - L.h / 2) / zoom;
     cam.overrideBlend = 1;
+    run.protoFrame = { cx: sx, cy: sy, r: f.arenaR * zoom };
     if (snap) {
       cam.zoom = zoom;
       cam.x = cam.overrideX;
@@ -1991,6 +1992,7 @@ export class PlayScene extends Phaser.Scene {
       seed: this.sim.seed,
       hits: this.sim.run.hitsTaken,
       playerR: this.sim.player.r,
+      record: c2RunRecord(c2, cfg, this.sim.seed, won, this.sim.run.timeAlive),
     });
   }
 

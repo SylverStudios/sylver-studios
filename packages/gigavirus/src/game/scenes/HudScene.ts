@@ -142,6 +142,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private bossFlash = 0;
   private drains: Array<Drain> = [];
   private bossGhost = -1;
+  private teachText!: Phaser.GameObjects.BitmapText;
+  private teachPlate!: Phaser.GameObjects.Rectangle;
+  private teachLunge = false;
+  private teachColor = 0xff_ff_ff;
+  private lastFill = -1;
   private ghostHold = 0;
   private debugText: Phaser.GameObjects.BitmapText | null = null;
   private fpsAvg = 60;
@@ -190,6 +195,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.lockT = 0;
     this.locked = false;
     this.bossFlash = 0;
+    this.lastFill = -1;
+    this.teachLunge = false;
+    this.teachColor = 0xff_ff_ff;
     this.drains = [];
     this.bossGhost = -1;
     this.ghostHold = 0;
@@ -238,6 +246,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.promptPlate.setAlpha(0);
     this.promptText = pixelText(this, 0, 0, "", { size: 1, color: COLORS.white });
     this.promptText.setAlpha(0);
+    this.teachPlate = this.add.rectangle(0, 0, 10, 10, 0x02_0b_0c, 0.82).setAlpha(0);
+    this.teachText = pixelText(this, 0, 0, "", { size: 1, color: COLORS.white });
+    this.teachText.setAlpha(0);
     const pauseBg = nine(this, "ui.button", 0, 0, 16, 16);
     const bar1 = this.add.rectangle(-2 * u, 0, 2 * u, 7 * u, 0xff_ff_ff);
     const bar2 = this.add.rectangle(2 * u, 0, 2 * u, 7 * u, 0xff_ff_ff);
@@ -368,6 +379,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.scoreText.setVisible(visible && !proto);
     this.multText.setVisible(visible && !proto);
     this.pauseBtn.setVisible(visible && !proto);
+    if (this.teachText.alpha > 0) {
+      this.placeTeach();
+    }
+    this.teachText.setVisible(visible);
+    this.teachPlate.setVisible(visible);
     const promptOn = this.threatCard.length === 0;
     this.promptText.setVisible(promptOn);
     this.promptPlate.setVisible(promptOn);
@@ -531,9 +547,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const u = L.ui;
     const { x, w, y, h, labelY } = this.contestLayout();
     const def = bossDef(sim.stage.bossSpecies);
-    const span = 2.2;
+    const span = sim.c2 ? 2.8 : 2.2;
     const ratio = boss.r / Math.max(1, sim.edibleRadius());
     const fill = clamp(ratio / span, 0, 1);
+    if (sim.c2 && this.lastFill >= 0 && fill < this.lastFill - 0.004) {
+      this.chunk(x + w * fill, x + w * this.lastFill, y, h, def.barColor);
+    }
+    this.lastFill = fill;
     this.bossGhost = Math.max(this.bossGhost, fill);
     const you = x + Math.round(w / span);
     const end = x + Math.round(w * fill);
@@ -742,6 +762,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
       play?.setLungeZone(b.x, b.y, radius * 1.25);
       b.setAlpha(armed ? 1 : 0.45);
       b.setTint(strike && charges <= 0 ? COLORS.gold : charges > 0 ? 0xff_ff_ff : 0x8a_8a_9a);
+      if (visible && this.teachLunge) {
+        const pulse = 0.5 + 0.5 * Math.sin((this.time.now / 1000) * flickerRate(5));
+        g.lineStyle(Math.max(4, 2 * u), COLORS.gold, 0.55 + 0.4 * pulse);
+        g.strokeCircle(b.x, b.y, radius + (6 + 5 * pulse) * u);
+      }
       if (visible) {
         g.lineStyle(Math.max(3, u), 0x00_00_00, 0.4);
         g.strokeCircle(b.x, b.y, radius + 2 * u);
@@ -1610,6 +1635,74 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   lungeReady(): void {
     this.lungeGlow = 1;
+  }
+
+  private chunk(x0: number, x1: number, y: number, h: number, color: number): void {
+    const u = services.layout.ui;
+    const piece = this.add
+      .rectangle((x0 + x1) / 2, y + h / 2, Math.max(2 * u, x1 - x0), h + 2 * u, color, 1)
+      .setStrokeStyle(u, 0xff_ff_ff, 0.9);
+    this.tweens.add({
+      targets: piece,
+      y: y + h / 2 + 18 * u,
+      x: (x0 + x1) / 2 + 6 * u,
+      angle: 24,
+      alpha: 0,
+      duration: 700,
+      ease: "Quad.In",
+      onComplete: () => piece.destroy(),
+    });
+  }
+
+  teach(text: string, color: number, lunge: boolean): void {
+    const t = this.teachText;
+    const plate = this.teachPlate;
+    this.tweens.killTweensOf([t, plate]);
+    this.teachLunge = lunge && text !== "";
+    if (!text) {
+      this.tweens.add({ targets: [t, plate], alpha: 0, duration: 250 });
+      return;
+    }
+    this.teachColor = color;
+    t.setText(text);
+    t.setTint(color);
+    this.placeTeach();
+    t.setAlpha(0);
+    plate.setAlpha(0);
+    this.tweens.add({ targets: t, alpha: 1, duration: 260 });
+    this.tweens.add({ targets: plate, alpha: 0.85, duration: 260 });
+  }
+
+  private placeTeach(): void {
+    const L = services.layout;
+    const u = L.ui;
+    const t = this.teachText;
+    const f = run.protoFrame;
+    const pad = 8 * u;
+    let x = L.w / 2;
+    let y = Math.round(L.h * 0.7);
+    let maxW = L.w - 2 * pad;
+    if (f) {
+      if (L.portrait) {
+        const thumb = L.h - L.safe.bottom - (L.touch ? 140 : 24) * L.dpr;
+        y = Math.round((f.cy + f.r + thumb) / 2);
+      } else {
+        const left = this.lungeSide === "left" && L.touch;
+        const edge = left ? L.safe.left : L.w - L.safe.right;
+        const inner = left ? f.cx - f.r : f.cx + f.r;
+        x = Math.round((edge + inner) / 2);
+        maxW = Math.max(60 * u, Math.abs(edge - inner) - 2 * pad);
+        y = Math.round(L.h * 0.36);
+      }
+    }
+    t.setMaxWidth(maxW);
+    t.setCenterAlign();
+    t.setOrigin(0.5, 0.5);
+    t.setPosition(x, y);
+    this.teachPlate.setPosition(x, y);
+    this.teachPlate.setSize(t.width + 12 * u, t.height + 8 * u);
+    this.teachPlate.setOrigin(0.5, 0.5);
+    this.teachPlate.setStrokeStyle(u, this.teachColor, 0.9);
   }
 
   prompt(text: string, color: number): void {

@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { formatSeed, randomSeed } from "../../sim/rng.ts";
-import { protoConfig, protoKit } from "../../sim/proto/colony2.ts";
-import type { C2Stats, ProtoConfig } from "../../sim/proto/colony2.ts";
+import { c2Intensity, protoConfig, protoKit } from "../../sim/proto/colony2.ts";
+import type { C2RunRecord, C2Stats, ProtoConfig } from "../../sim/proto/colony2.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { COLORS, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
@@ -15,6 +15,34 @@ export interface ProtoResult {
   seed: number;
   hits: number;
   playerR: number;
+  record: C2RunRecord;
+}
+
+const LOG_KEY = "gigavirus.colony2.log";
+const LOG_MAX = 200;
+
+export function colony2Log(): Array<string> {
+  try {
+    const raw = window.localStorage.getItem(LOG_KEY);
+    const list: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function appendLog(rec: C2RunRecord): void {
+  try {
+    const list = colony2Log();
+    list.push(JSON.stringify(rec));
+    window.localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(-LOG_MAX)));
+  } catch {
+    // storage unavailable: the result card still shows the run
+  }
+}
+
+function pct(v: number): string {
+  return `${Math.round(v * 100)}%`;
 }
 
 const SOURCE_LABEL: ReadonlyMap<string, string> = new Map<string, string>([
@@ -92,7 +120,8 @@ export class ProtoScene extends Phaser.Scene {
     }
     const kit = protoKit(cfg.kit);
     const life = kit.dormancy ? " +LIFE" : "";
-    this.info.setText(`${kit.label} BITE ${Math.round(cfg.bite * 100)}%${life}`);
+    const int = c2Intensity(cfg.intensity).label;
+    this.info.setText(`${kit.label} BITE ${Math.round(cfg.bite * 100)}%${life}  ${int}`);
   }
 
   private togglePanel(): void {
@@ -183,7 +212,8 @@ export class ProtoScene extends Phaser.Scene {
       y += gap;
     };
     const setKit = (id: string): void => {
-      this.draft = protoConfig(id, undefined, this.draft.phase, this.draft.hold);
+      const dr = this.draft;
+      this.draft = protoConfig(id, undefined, dr.phase, dr.hold, dr.intensity);
       this.buildPanel();
     };
     row2(
@@ -259,18 +289,28 @@ export class ProtoScene extends Phaser.Scene {
     const cx = L.w / 2;
     const s = r.stats;
     const kit = protoKit(r.cfg.kit);
-    const hitParts = [...s.hitsBy.entries()].map(([k, v]) => `${SOURCE_LABEL.get(k) ?? k} ${v}`);
+    const rec = r.record;
+    appendLog(rec);
+    const per = rec.perAttack.map(
+      (a) => `${SOURCE_LABEL.get(a.pattern) ?? a.pattern} ${a.hits}/${a.casts}`,
+    );
+    const misc = rec.otherHits.map((a) => `${SOURCE_LABEL.get(a.pattern) ?? a.pattern} ${a.hits}`);
     const lines = [
-      `${kit.label}  BITE ${Math.round(r.cfg.bite * 100)}%  SEED ${formatSeed(r.seed)}`,
-      `TIME ${secs(r.time)}   PHASE ${s.phaseReached + 1}/3`,
+      `${kit.label}  BITE ${Math.round(r.cfg.bite * 100)}%  ${c2Intensity(r.cfg.intensity).label}  SEED ${formatSeed(r.seed)}`,
+      `TIME ${secs(r.time)}   PHASE ${s.phaseReached + 1}/3   SIZE r${r.playerR.toFixed(0)}`,
       `BITES ${s.landed} LANDED / ${s.attempted} TRIED / ${s.opened} OPENED`,
-      `FIRST BITE ${secs(s.firstBite)}   GOLD STRIKES ${s.strikes}`,
-      `TWIN FLIP ${secs(s.firstFlip)}   TWIN EATEN ${secs(s.firstTwinEat)}`,
-      `HITS ${r.hits}${hitParts.length > 0 ? `: ${hitParts.join("  ")}` : ""}`,
-      `SIZE r${r.playerR.toFixed(0)}`,
+      `OPENINGS CONVERTED ${pct(rec.converted)}`,
+      `FREE STRIKES ${s.strikes} GIVEN / ${s.strikesUsed} USED / ${s.strikesLanded} LANDED`,
+      `FIRST BITE ${secs(s.firstBite)}   TWIN FLIP ${secs(s.firstFlip)}`,
+      `TWIN EATEN ${secs(s.firstTwinEat)}   HITS TAKEN ${r.hits}`,
+      `HITS PER ATTACK  ${per.slice(0, 3).join("  ")}`,
+      ...(per.length > 3 || misc.length > 0
+        ? [[...per.slice(3), ...misc.map((o) => `${o} (other)`)].join("  ")]
+        : []),
     ];
     const textH = lines.length * 9 * u;
     const h = 24 * u + textH + 3 * (rowH + 3) * u + 6 * u;
+    let copy: PixelButton | null = null;
     const top = Math.max(L.safe.top + 4 * u, L.h / 2 - h / 2);
     const bg = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.55).setOrigin(0, 0);
     bg.setInteractive();
@@ -312,24 +352,43 @@ export class ProtoScene extends Phaser.Scene {
         `TRY ${protoKit(other).label}`,
         () =>
           activePlay()?.protoRestart(
-            protoConfig(other, undefined, r.cfg.phase, r.cfg.hold),
+            protoConfig(other, undefined, r.cfg.phase, r.cfg.hold, r.cfg.intensity),
             r.seed,
           ),
       ],
       ["TUNE", () => this.openPanel()],
+      ["COPY LOG", () => this.copyLog(copy)],
       ["TITLE", () => activePlay()?.quitToTitle()],
     ];
     for (const [i, [label, fn]] of buttons.entries()) {
       const col = i % 2;
       const row = Math.floor(i / 2);
-      const x = i === 4 ? cx : xs[col];
-      this.panel.push(
-        new PixelButton(this, x, y + row * (rowH + 3) * u, label, fn, {
-          width: half,
-          height: rowH,
-          color: i === 0 ? 0x7d_ff_e0 : 0xa8_c8_c0,
-        }),
-      );
+      const btn = new PixelButton(this, xs[col], y + row * (rowH + 3) * u, label, fn, {
+        width: half,
+        height: rowH,
+        color: i === 0 ? 0x7d_ff_e0 : 0xa8_c8_c0,
+      });
+      if (label === "COPY LOG") {
+        copy = btn;
+      }
+      this.panel.push(btn);
     }
+  }
+
+  private copyLog(btn: PixelButton | null): void {
+    const list = colony2Log();
+    const text = list.join("\n");
+    const done = (label: string): void => {
+      btn?.label.setText(label);
+    };
+    const clip = typeof navigator === "undefined" ? undefined : navigator.clipboard;
+    if (!clip) {
+      done("NO CLIPBOARD");
+      return;
+    }
+    void clip.writeText(text).then(
+      () => done(`COPIED ${list.length}`),
+      () => done("COPY FAILED"),
+    );
   }
 }

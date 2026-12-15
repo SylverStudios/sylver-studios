@@ -40,6 +40,7 @@ export const services = {
   protoBite: Number.parseFloat(params.get("bite") ?? ""),
   protoPhase: Number.parseInt(params.get("phase") ?? "", 10),
   protoHold: params.get("hold") === "1",
+  protoIntensity: params.get("intensity"),
   protoUsed: false,
 };
 
