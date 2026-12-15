@@ -4,6 +4,7 @@ import type { Stacks } from "./mutations.ts";
 import { TUNING } from "./tuning.ts";
 
 export const CHEMOTAXIS_BASE_RANGE = 4.5;
+export const CHEMOTAXIS_REACH = 40;
 
 export interface PlayerStats {
   topSpeedMult: number;

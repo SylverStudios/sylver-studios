@@ -1,12 +1,17 @@
 import { mutationById, stackOf } from "./mutations.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
-import { deriveStats } from "./stats.ts";
+import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
+import { CHEMOTAXIS_REACH, deriveStats } from "./stats.ts";
 import type { PlayerStats } from "./stats.ts";
 
 export interface BuildSource {
   readonly stacks: Stacks;
   readonly mods: { readonly lungeCooldownMult: number; readonly fixedCapsid: number };
-  readonly player: { readonly maxCapsid: number; readonly dormantUsed: boolean };
+  readonly player: {
+    readonly maxCapsid: number;
+    readonly dormantUsed: boolean;
+    readonly r: number;
+  };
   draftChoiceCount(): number;
 }
 
@@ -17,6 +22,7 @@ export interface BuildContext {
   maxCapsid: number;
   choices: number;
   dormantUsed: boolean;
+  radius: number;
 }
 
 type Stat = readonly [label: string, value: string];
@@ -29,6 +35,7 @@ export function buildContext(sim: BuildSource): BuildContext {
     maxCapsid: sim.player.maxCapsid,
     choices: sim.draftChoiceCount(),
     dormantUsed: sim.player.dormantUsed,
+    radius: sim.player.r,
   };
 }
 
@@ -64,10 +71,20 @@ const VALUES = new Map<string, ValueFn>([
   ],
   [
     "chemotaxis",
-    (n) =>
-      n > 0
-        ? [["Pull reach", `${Number(solo("chemotaxis", n).chemotaxisRange.toFixed(1))} radii`]]
-        : [],
+    (n, ctx) => {
+      if (n <= 0) {
+        return [];
+      }
+      const reach = solo("chemotaxis", n).chemotaxisRange + CHEMOTAXIS_REACH / ctx.radius;
+      const out: Array<Stat> = [["Pull reach", `${Number(reach.toFixed(1))} radii`]];
+      if (stackOf(ctx.stacks, "overdrive") > 0) {
+        out.push([
+          "Overdrive",
+          `x${MT.overdrive.chemotaxis} reach at Frenzy ${MT.overdrive.frenzy}+`,
+        ]);
+      }
+      return out;
+    },
   ],
   ["metabolism", (n) => [["Frenzy window", sec(solo("metabolism", n).frenzyWindow)]]],
   ["receptor", (n) => (n > 0 ? [["Edible size", pct(solo("receptor", n).edibleMult, false)]] : [])],

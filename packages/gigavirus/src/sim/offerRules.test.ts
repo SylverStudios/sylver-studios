@@ -13,7 +13,7 @@ import { Rng } from "./rng.ts";
 import { defaultSave } from "./save.ts";
 import { Sim } from "./sim.ts";
 import { deriveStats } from "./stats.ts";
-import type { SimInput } from "./types.ts";
+import type { Creature, SimInput } from "./types.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -64,7 +64,35 @@ function ctxFor(stacks: Record<string, number>, choices = 3, maxCapsid = 3) {
     maxCapsid,
     choices,
     dormantUsed: false,
+    radius: 10,
   };
+}
+
+function stormTick(seed: number, setup: (sim: Sim) => void): Sim {
+  const sim = quietSim(seed);
+  sim.applyMutation("storm");
+  sim.setPlayerRadius(10);
+  setup(sim);
+  sim.drainEvents();
+  sim.player.stormTimer = 0.001;
+  const events = stepN(sim, 1);
+  expect(events.some((e) => e.type === "nova")).toBe(true);
+  return sim;
+}
+
+function pullsAt(stacks: number, distance: number): boolean {
+  const speed = (chemotaxis: number): number => {
+    const sim = quietSim(3);
+    for (let i = 0; i < chemotaxis; i++) {
+      sim.applyMutation("chemotaxis");
+    }
+    sim.setPlayerRadius(10);
+    const prey = sim.debugSpawn("coccus", sim.player.x + distance, sim.player.y, 3);
+    prey.stun = 999;
+    sim.step(dt, idle);
+    return prey.vx;
+  };
+  return speed(stacks) < speed(0) - 1e-6;
 }
 
 describe("dead stacks", () => {
@@ -191,6 +219,59 @@ describe("Cytokine Storm", () => {
     expect(threat.r).toBeCloseTo(24, 3);
     expect(food.alive).toBe(true);
     expect(food.r).toBe(4);
+  });
+
+  it("spares a target that the player outgrows by eating on the nova's own tick", () => {
+    let target: Creature | undefined;
+    const sim = stormTick(9, (s) => {
+      const p = s.player;
+      s.debugSpawn("coccus", p.x + 12, p.y, 8).stun = 999;
+      target = s.debugSpawn("bacillus", p.x + 80, p.y, 10.1);
+      target.stun = 999;
+      expect(target.edible).toBe(false);
+    });
+    expect(sim.player.r).toBeGreaterThan(10.1);
+    expect(target?.r).toBe(10.1);
+  });
+
+  it("taxes a target that stops being edible when a hit shrinks the player on the nova's own tick", () => {
+    let target: Creature | undefined;
+    const sim = stormTick(9, (s) => {
+      const p = s.player;
+      s.debugSpawn("amoeba", p.x + 20, p.y, 16).stun = 999;
+      target = s.debugSpawn("bacillus", p.x - 80, p.y, 9.8);
+      target.stun = 999;
+      expect(target.edible).toBe(true);
+    });
+    expect(sim.player.r).toBeLessThan(9.8);
+    expect(target?.r).toBeCloseTo(9.8 * 0.8, 3);
+  });
+
+  it("spares what a lunging Apex Predator can eat", () => {
+    let target: Creature | undefined;
+    stormTick(9, (s) => {
+      s.applyMutation("apex");
+      s.player.lungeActive = 0.2;
+      target = s.debugSpawn("bacillus", s.player.x - 80, s.player.y, 11);
+      target.stun = 999;
+    });
+    expect(target?.r).toBe(11);
+  });
+});
+
+describe("Chemotaxis reach", () => {
+  it("shows the reach the sim actually pulls at, fixed reach included", () => {
+    const chemotaxis = mutationById("chemotaxis");
+    expect(stackChange(chemotaxis, ctxFor({ chemotaxis: 1 }))).toBe(
+      "Pull reach 8.5 radii -> 10.1 radii",
+    );
+    expect(heldValue("chemotaxis", ctxFor({ chemotaxis: 1, overdrive: 1 }))).toBe(
+      "Pull reach 8.5 radii; Overdrive x2 reach at Frenzy 10+",
+    );
+    expect(pullsAt(1, 84)).toBe(true);
+    expect(pullsAt(1, 86)).toBe(false);
+    expect(pullsAt(2, 100)).toBe(true);
+    expect(pullsAt(2, 101.5)).toBe(false);
   });
 });
 
