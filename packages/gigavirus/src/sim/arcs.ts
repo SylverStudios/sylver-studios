@@ -39,6 +39,7 @@ export interface Arc {
   shrink: number;
   residue: number;
   seed: number;
+  harmless: boolean;
   hits: Array<number>;
   hitPlayer: boolean;
 }
@@ -182,6 +183,7 @@ export class ArcField {
       shrink: 0.25,
       residue: 0,
       seed: 0,
+      harmless: false,
       ...spec,
       phase: ArcPhase.Charge,
       t: 0,
@@ -318,7 +320,7 @@ export class ArcField {
 
   private collide(host: ArcHost, arc: Arc): void {
     const p = host.player;
-    if (p.alive && !arc.hitPlayer) {
+    if (p.alive && !arc.hitPlayer && !arc.harmless) {
       const hit = arcTouches(arc, p.x, p.y, p.r * ARC_HITBOX.player);
       if (hit && host.hurtPlayer(hit.x, hit.y, arc)) {
         arc.hitPlayer = true;

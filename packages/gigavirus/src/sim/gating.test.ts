@@ -81,7 +81,7 @@ describe("threat gating", () => {
       const sim = new Sim({ seed: 9, stageId });
       sim.godMode = true;
       const debuts: Array<number> = [];
-      for (let k = 0; k < 60; k++) {
+      for (let k = 0; k < 120; k++) {
         for (const e of holdAt(sim, 0.9, 0.5)) {
           if (e.type === "threatDebut") {
             debuts.push(sim.time);

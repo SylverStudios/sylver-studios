@@ -8,11 +8,16 @@ export interface PlayOptions {
   volume?: number;
   pan?: number;
   jitter?: number;
+  endIn?: number;
 }
 
 interface Voice {
   src: AudioBufferSourceNode;
   gain: GainNode;
+}
+
+export interface PlayHandle {
+  stop(): void;
 }
 
 const MIME = new Map<string, string>([
@@ -25,6 +30,19 @@ const MIME = new Map<string, string>([
   ["wav", "audio/wav"],
   ["webm", 'audio/webm; codecs="opus"'],
 ]);
+
+export interface ClipWindow {
+  delay: number;
+  offset: number;
+}
+
+export function clipWindow(duration: number, rate: number, endIn?: number): ClipWindow {
+  if (endIn === undefined) {
+    return { delay: 0, offset: 0 };
+  }
+  const lead = endIn - duration / rate;
+  return { delay: Math.max(0, lead), offset: Math.max(0, -lead) * rate };
+}
 
 export function variantFile(file: string, index: number): string {
   const dot = file.lastIndexOf(".");
@@ -317,24 +335,24 @@ export class AudioManager {
     }
   }
 
-  play(key: string, options: PlayOptions = {}): void {
+  play(key: string, options: PlayOptions = {}): PlayHandle | null {
     const e = this.entries.get(key);
     const ctx = this.ctx;
     if (!e || !ctx || !this.sfxBus || ctx.state !== "running") {
-      return;
+      return null;
     }
     const list = this.buffers.get(key);
     if (!list) {
       void this.load(key);
-      return;
+      return null;
     }
     if (list.length === 0) {
-      return;
+      return null;
     }
     const now = ctx.currentTime;
     const last = this.lastPlayed.get(key) ?? -1;
     if (now - last < 0.025) {
-      return;
+      return null;
     }
     this.lastPlayed.set(key, now);
     const active = (this.voices.get(key) ?? []).filter((v) => v.src.buffer !== null);
@@ -348,7 +366,7 @@ export class AudioManager {
     }
     const buffer = list[Math.floor(Math.random() * list.length)];
     if (!buffer) {
-      return;
+      return null;
     }
     const src = ctx.createBufferSource();
     src.buffer = buffer;
@@ -379,7 +397,27 @@ export class AudioManager {
       src.disconnect();
       gain.disconnect();
     });
-    src.start();
+    let live = true;
+    src.addEventListener("ended", () => {
+      live = false;
+    });
+    const { delay, offset } = clipWindow(buffer.duration, src.playbackRate.value, options.endIn);
+    src.start(now + delay, Math.min(offset, buffer.duration));
+    return {
+      stop: () => {
+        if (!live) {
+          return;
+        }
+        live = false;
+        const t = ctx.currentTime;
+        gain.gain.setTargetAtTime(0, t, 0.006);
+        try {
+          src.stop(t + 0.03);
+        } catch {
+          // already stopped
+        }
+      },
+    };
   }
 
   playLadder(key: string, step: number, options: PlayOptions = {}): void {

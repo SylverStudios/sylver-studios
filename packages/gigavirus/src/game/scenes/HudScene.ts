@@ -22,6 +22,19 @@ interface Pop {
   rise: number;
 }
 
+interface Drain {
+  wx: number;
+  wy: number;
+  age: number;
+  self: boolean;
+  seed: number;
+  landed: boolean;
+}
+
+const DRAIN = { travel: 0.42, linger: 0.22, ghostHold: 0.5, ghostRate: 0.4 } as const;
+const DRAIN_HOT = 0xff_f4_c8;
+const DRAIN_RAIL = 0xf5_e6_63;
+
 interface BarLayout {
   x: number;
   w: number;
@@ -80,6 +93,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private lockT = 0;
   private locked = false;
   private bossFlash = 0;
+  private drains: Array<Drain> = [];
+  private bossGhost = -1;
+  private ghostHold = 0;
   private debugText: Phaser.GameObjects.BitmapText | null = null;
   private fpsAvg = 60;
   private lungeSide: "left" | "right" = "right";
@@ -268,6 +284,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.updateKillerTag(dt);
     this.levelFlash = Math.max(0, this.levelFlash - dt * 2);
     this.bossFlash = Math.max(0, this.bossFlash - dt * 3);
+    this.updateDrains(g, dt, visible && sim.phase === "boss");
     if (this.debugText) {
       this.debugText.setText(
         [
@@ -394,6 +411,19 @@ export class HudScene extends Phaser.Scene implements HudApi {
       g.fillRect(x, y, w, h);
       g.fillStyle(boss.edible ? COLORS.aqua : def.barColor, 1);
       g.fillRect(x, y, Math.round(w * fill), h);
+      this.bossGhost = Math.max(this.bossGhost, fill);
+      const ghost = Math.round(w * this.bossGhost) - Math.round(w * fill);
+      if (ghost > 0) {
+        g.fillStyle(DRAIN_RAIL, 1);
+        g.fillRect(x + Math.round(w * fill), y, ghost, h);
+        g.fillStyle(DRAIN_HOT, 0.85);
+        g.fillRect(
+          x + Math.round(w * fill),
+          y + Math.floor(h / 3),
+          ghost,
+          Math.max(1, Math.floor(h / 3)),
+        );
+      }
       g.fillStyle(0xff_ff_ff, 1);
       g.fillRect(x + Math.round(w * mark) - Math.floor(u / 2), y - 2 * u, u, h + 4 * u);
       if (this.bossFlash > 0) {
@@ -1076,6 +1106,69 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   bossHurt(): void {
     this.bossFlash = 1;
+  }
+
+  bossDrain(x: number, y: number, self: boolean): void {
+    this.drains.push({ wx: x, wy: y, age: 0, self, seed: Math.random() * 1000, landed: false });
+    this.ghostHold = Math.max(this.ghostHold, DRAIN.travel + DRAIN.ghostHold);
+  }
+
+  private updateDrains(g: Phaser.GameObjects.Graphics, dt: number, on: boolean): void {
+    if (!on) {
+      this.drains.length = 0;
+      this.bossGhost = -1;
+      this.ghostHold = 0;
+      return;
+    }
+    if (this.ghostHold > 0) {
+      this.ghostHold -= dt;
+    } else if (this.bossGhost > 0) {
+      this.bossGhost -= dt * DRAIN.ghostRate;
+    }
+    const L = services.layout;
+    const u = L.ui;
+    const bars = this.bars();
+    const tx = bars.x + bars.w * Math.max(0, this.bossGhost);
+    const ty = bars.y + 9 * u + 1.5 * u;
+    let w = 0;
+    for (const d of this.drains) {
+      d.age += dt;
+      if (d.age > DRAIN.travel + DRAIN.linger) {
+        continue;
+      }
+      const sx = (d.wx - run.camX) * run.zoom + L.w / 2;
+      const sy = (d.wy - run.camY) * run.zoom + L.h / 2;
+      const k = clamp(d.age / DRAIN.travel, 0, 1);
+      const head = k * k * (3 - 2 * k);
+      const hx = sx + (tx - sx) * head;
+      const hy = sy + (ty - sy) * head;
+      const fade = d.age < DRAIN.travel ? 1 : 1 - (d.age - DRAIN.travel) / DRAIN.linger;
+      const width = (d.self ? 3 : 2) * u;
+      const dx = hx - sx;
+      const dy = hy - sy;
+      const n = 10;
+      const len = Math.hypot(dx, dy) || 1;
+      g.lineStyle(width * 2.2, DRAIN_RAIL, 0.35 * fade);
+      g.lineBetween(sx, sy, hx, hy);
+      g.lineStyle(width, DRAIN_HOT, 0.95 * fade);
+      g.beginPath();
+      g.moveTo(sx, sy);
+      for (let i = 1; i < n; i++) {
+        const t = i / n;
+        const wob = Math.sin(d.seed + i * 2.3 + d.age * 40) * 5 * u * Math.sin(Math.PI * t);
+        g.lineTo(sx + dx * t + (-dy / len) * wob, sy + dy * t + (dx / len) * wob);
+      }
+      g.lineTo(hx, hy);
+      g.strokePath();
+      g.fillStyle(0xff_ff_ff, fade);
+      g.fillCircle(hx, hy, width * 1.6);
+      if (!d.landed && d.age >= DRAIN.travel) {
+        d.landed = true;
+        this.bossFlash = 1;
+      }
+      this.drains[w++] = d;
+    }
+    this.drains.length = w;
   }
 
   levelUp(level: number): void {

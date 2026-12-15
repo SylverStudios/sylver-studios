@@ -1,11 +1,14 @@
 import { ArcPhase, ArcShape } from "../arcs.ts";
 import type { Arc } from "../arcs.ts";
 import type { ApexBoss, BossDef, BossHost } from "../boss.ts";
+import { anchorFieldRadius } from "../fields.ts";
 import { approachAngle, clamp, len, TAU } from "../math.ts";
 import type { TwistHost } from "../twists.ts";
 import type { Creature } from "../types.ts";
 import { cortexArenaOf } from "./arena.ts";
 import type { ArcTarget, CortexArena } from "./arena.ts";
+import { LANE, planRingLane } from "./ringLane.ts";
+import type { LaneDisk, LaneRing, LaneSlow, RingLane } from "./ringLane.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 
 export const WARDEN = {
@@ -128,6 +131,9 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   zaps = 0;
   selfZaps = 0;
   patterns = 0;
+  ringFallbacks = 0;
+  lane: RingLane | null = null;
+  laneArcs: Array<number> = [];
 
   constructor(host: BossHost, x: number, y: number) {
     WARDENS.set(this, this);
@@ -471,45 +477,124 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       return;
     }
     const tier = this.tier(c);
-    const n = WARDEN.ringCount[tier];
     const pr = host.playerR;
     this.ringX = host.playerX + host.playerVX * 0.12;
     this.ringY = host.playerY + host.playerVY * 0.12;
-    const base = pr * WARDEN.ringBase + WARDEN.ringBaseAdd;
-    const spacing = pr * WARDEN.ringSpacing + WARDEN.ringSpacingAdd;
-    let gap = host.rng.angle();
-    let turn = host.rng.sign();
-    for (let i = 0; i < n; i++) {
-      const radius = base + spacing * i;
-      arena.arcs.add({
-        shape: ArcShape.Ring,
-        owner: this.id,
-        cx: this.ringX,
-        cy: this.ringY,
-        radius,
-        closeSpeed: WARDEN.ringClose[tier],
-        minRadius: Math.max(24, pr * 0.3),
-        gapAngle: gap,
-        gapHalf: clamp((pr * WARDEN.ringGapPlayer) / radius, WARDEN.ringGapMin, WARDEN.ringGapMax),
-        charge: WARDEN.ringCharge + WARDEN.ringStagger * i,
-        fire: WARDEN.ringFire * (host.mods?.hazardLifeMult ?? 1),
-        fade: 0.3,
-        width: WARDEN.arcWidth,
-        shrink: 0.25,
-        residue: 2,
-        seed: host.rng.next() * 1000,
-      });
-      gap += turn * host.rng.range(WARDEN.ringGapTurn[0], WARDEN.ringGapTurn[1]);
-      if (host.rng.chance(0.35)) {
-        turn = -turn;
-      }
+    const plan = this.planRings(host, tier);
+    if (!plan) {
+      this.ringFallbacks++;
+      this.nextPattern = "rings";
+      this.startSpokes(host, c);
+      return;
     }
+    this.lane = plan.lane;
+    this.laneArcs = plan.rings.map(
+      (ring) =>
+        arena.arcs.add({
+          shape: ArcShape.Ring,
+          owner: this.id,
+          cx: this.ringX,
+          cy: this.ringY,
+          radius: ring.radius,
+          closeSpeed: WARDEN.ringClose[tier],
+          minRadius: Math.max(24, pr * 0.3),
+          gapAngle: ring.gapAngle,
+          gapHalf: ring.gapHalf,
+          charge: ring.charge,
+          fire: ring.fire,
+          fade: 0.3,
+          width: WARDEN.arcWidth,
+          shrink: 0.25,
+          residue: 2,
+          seed: host.rng.next() * 1000,
+        }).id,
+    );
     this.orbitAngle = Math.atan2(c.y - this.ringY, c.x - this.ringX);
     this.orbitDir = host.rng.sign();
     this.releaseMinions(host, c, this.orbitAngle + Math.PI, 3);
     this.pattern = "rings";
     this.patterns++;
     this.state = State.Rings;
+  }
+
+  private planRings(
+    host: BossHost,
+    tier: number,
+  ): { rings: Array<LaneRing>; lane: RingLane } | null {
+    const pr = host.playerR;
+    const n = WARDEN.ringCount[tier];
+    const base = pr * WARDEN.ringBase + WARDEN.ringBaseAdd;
+    const spacing = pr * WARDEN.ringSpacing + WARDEN.ringSpacingAdd;
+    const fire = WARDEN.ringFire * (host.mods?.hazardLifeMult ?? 1);
+    const blockers: Array<LaneDisk> = [];
+    const slows: Array<LaneSlow> = [];
+    host.forEachCreature((o) => {
+      const p = o.species.params;
+      if (o.species.behavior === "arclink" && p.speed <= 0 && o.r >= host.edibleR) {
+        blockers.push({ x: o.x, y: o.y, r: o.r });
+      } else if (o.species.behavior === "anchor") {
+        slows.push({
+          x: o.x,
+          y: o.y,
+          r: anchorFieldRadius(o) + pr * 0.5,
+          k: 1 - (p.fieldSlow ?? 0.5),
+        });
+      }
+    });
+    const start = host.rng.angle();
+    for (let s = 0; s < LANE.resamples; s++) {
+      const offsets = this.gapOffsets(host, n);
+      for (let k = 0; k < LANE.rotations; k++) {
+        const g0 = start + (k / LANE.rotations) * TAU;
+        const rings = offsets.map((o, i) => {
+          const radius = base + spacing * i;
+          return {
+            radius,
+            gapAngle: g0 + o,
+            gapHalf: clamp(
+              (pr * WARDEN.ringGapPlayer) / radius,
+              WARDEN.ringGapMin,
+              WARDEN.ringGapMax,
+            ),
+            charge: WARDEN.ringCharge + WARDEN.ringStagger * i,
+            fire,
+          };
+        });
+        const lane = planRingLane({
+          cx: this.ringX,
+          cy: this.ringY,
+          px: host.playerX,
+          py: host.playerY,
+          pr,
+          speed: host.playerTopSpeed * LANE.speedFrac,
+          arenaR: host.arenaR,
+          closeSpeed: WARDEN.ringClose[tier],
+          minRadius: Math.max(24, pr * 0.3),
+          width: WARDEN.arcWidth,
+          rings,
+          blockers,
+          slows,
+        });
+        if (lane) {
+          return { rings, lane };
+        }
+      }
+    }
+    return null;
+  }
+
+  private gapOffsets(host: BossHost, n: number): Array<number> {
+    const out = [0];
+    let gap = 0;
+    let turn = host.rng.sign();
+    for (let i = 1; i < n; i++) {
+      gap += turn * host.rng.range(WARDEN.ringGapTurn[0], WARDEN.ringGapTurn[1]);
+      out.push(gap);
+      if (host.rng.chance(0.35)) {
+        turn = -turn;
+      }
+    }
+    return out;
   }
 
   private liveRings(): Array<Arc> {
@@ -577,7 +662,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       this.state = State.Hunt;
       this.huntTimer = Math.min(this.huntTimer, WARDEN.enragedHunt);
     }
-    host.emit({ type: "bossShrink", id: c.id, r: c.r, x, y });
+    host.emit({ type: "bossShrink", id: c.id, r: c.r, x, y, self: arc.owner === this.id });
   }
 
   private shed(host: TwistHost, c: Creature, area: number, x: number, y: number): void {
