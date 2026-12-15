@@ -104,7 +104,7 @@ export const CORTEX_SPECIES = {
     bodyDiameter: 110,
     canvas: 128,
     behavior: "arclink",
-    params: { speed: 0, accel: 0, linkRange: 470 },
+    params: { speed: 0, accel: 0, linkRange: 640 },
     spawnWeight: 0,
     maxAlive: 14,
     colors: [0xcf_c4_ff, 0x8a_7c_f0, 0x8f_f8_ff],

@@ -6,6 +6,7 @@ import type { SimEvent } from "../events.ts";
 import { anchorFieldRadius, applyAnchorFields } from "../fields.ts";
 import type { FieldBody } from "../fields.ts";
 import { len } from "../math.ts";
+import { Rng } from "../rng.ts";
 import { viewFor } from "../bot.ts";
 import { buildModifiers, NEUTRAL_MODS } from "../meta/modifiers.ts";
 import type { RunModifiers } from "../meta/modifiers.ts";
@@ -14,7 +15,15 @@ import { Sim } from "../sim.ts";
 import { STAGES } from "../stages.ts";
 import { TUNING } from "../tuning.ts";
 import type { SimInput } from "../types.ts";
-import { cortexArenaOf, SYNAPSE } from "./arena.ts";
+import {
+  anchorBodies,
+  cortexArenaOf,
+  pairPassageOk,
+  passageWidth,
+  rimPassageOk,
+  SYNAPSE,
+} from "./arena.ts";
+import type { AnchorBody } from "./arena.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { WARDEN, wardenOf } from "./warden.ts";
 
@@ -77,6 +86,31 @@ function neurons(sim: Sim): Array<{ x: number; y: number }> {
   return sim.creatures
     .filter((c) => c.alive && c.species.id === "neuron")
     .map((c) => ({ x: c.x, y: c.y }));
+}
+
+function bodyName(b: AnchorBody): string {
+  return `${b.web ? "web" : "neuron"}#${b.id}`;
+}
+
+function passageFaults(sim: Sim, fresh: ReadonlySet<number>): Array<string> {
+  const bodies = anchorBodies(sim.creatures);
+  const faults: Array<string> = [];
+  for (const b of bodies) {
+    if (!fresh.has(b.id)) {
+      continue;
+    }
+    if (!rimPassageOk(b, TUNING.arenaRadius)) {
+      faults.push(`${bodyName(b)}-rim ${Math.round(TUNING.arenaRadius - len(b.x, b.y) - b.r)}`);
+    }
+    for (const o of bodies) {
+      if (o !== b && !pairPassageOk(b, o)) {
+        faults.push(
+          `${bodyName(b)}-${bodyName(o)} ${Math.round(len(b.x - o.x, b.y - o.y) - b.r - o.r)}`,
+        );
+      }
+    }
+  }
+  return faults;
 }
 
 function wardenFight(seed: number, mods?: RunModifiers): Sim {
@@ -217,19 +251,60 @@ describe("anchor fields", () => {
 
 describe("the cortex arena", () => {
   it("places spaced neurons around a clear start and links them", () => {
-    const sim = cortexSim(7);
-    const placed = neurons(sim);
-    expect(placed).toHaveLength(SYNAPSE.neuronCount);
-    for (const a of placed) {
-      expect(len(a.x, a.y)).toBeGreaterThanOrEqual(SYNAPSE.innerClear);
-      for (const b of placed) {
-        if (a !== b) {
-          expect(len(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(SYNAPSE.minSpacing);
+    expect(passageWidth()).toBe(SYNAPSE.passage * 2 * TUNING.criticalRadius);
+    for (let seed = 1; seed <= 40; seed++) {
+      const sim = cortexSim(seed);
+      const placed = sim.creatures.filter((c) => c.alive && c.species === CORTEX_SPECIES.neuron);
+      expect(placed.length).toBeGreaterThanOrEqual(6);
+      for (const a of placed) {
+        expect(len(a.x, a.y)).toBeGreaterThanOrEqual(SYNAPSE.innerClear);
+      }
+      expect(passageFaults(sim, new Set(placed.map((c) => c.id)))).toEqual([]);
+      stepN(sim, 30);
+      expect(cortexArenaOf(sim.twist)!.linkCount()).toBeGreaterThanOrEqual(placed.length / 2);
+    }
+  });
+
+  it("keeps regrown neurons and astrocyte webs clear of narrow passages", () => {
+    let moved = 0;
+    let kept = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const sim = cortexSim(seed);
+      const goal = sim.creatures.filter((c) => c.species === CORTEX_SPECIES.neuron).length;
+      sim.clearCreatures();
+      const rng = new Rng(seed * 101);
+      const seen = new Set<number>();
+      for (let t = 0; t < 60 * 60; t++) {
+        if (t % 90 === 0) {
+          const a = rng.angle();
+          const d = rng.range(300, TUNING.arenaRadius - 20);
+          const id = sim.debugSpawn("astrocyte", Math.cos(a) * d, Math.sin(a) * d).id;
+          stepN(sim, 1);
+          const web = sim.creatures.find((c) => c.id === id);
+          if (web) {
+            kept++;
+            moved += web.tx === Math.cos(a) * d ? 0 : 1;
+          }
+        } else {
+          stepN(sim, 1);
+        }
+        const fresh = new Set<number>();
+        for (const b of anchorBodies(sim.creatures)) {
+          if (!seen.has(b.id)) {
+            fresh.add(b.id);
+            seen.add(b.id);
+          }
+        }
+        if (fresh.size > 0) {
+          expect(passageFaults(sim, fresh)).toEqual([]);
         }
       }
+      const regrown = sim.creatures.filter((c) => c.alive && c.species === CORTEX_SPECIES.neuron);
+      expect(regrown.length).toBeGreaterThan(0);
+      expect(regrown.length).toBeLessThanOrEqual(goal);
     }
-    stepN(sim, 30);
-    expect(cortexArenaOf(sim.twist)!.linkCount()).toBeGreaterThan(SYNAPSE.neuronCount / 2);
+    expect(kept).toBeGreaterThan(0);
+    expect(moved).toBeGreaterThan(0);
   });
 
   it("is deterministic under the run seed", () => {

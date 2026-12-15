@@ -20,6 +20,7 @@ const WHITE = 0xff_ff_ff;
 const HAZARD = 0xf5_e6_63;
 const VIOLET = 0xb9_a8_ff;
 const PINK = 0xff_5f_b8;
+const DANGER = 0xff_4b_2b;
 const WARDEN_COLORS = [0x8f_7f_e8, 0x5c_e6_ff, 0xc8_fa_ff, 0xff_6f_c0, 0xff_ff_ff];
 
 interface Bolt {
@@ -81,6 +82,7 @@ export class CortexFx implements StageFx {
     if (this.fade > 0) {
       this.drawLinks(view);
       this.drawWebs(view);
+      this.drawSomas(view);
       this.drawArcs(view);
       this.drawWarden();
     }
@@ -125,6 +127,18 @@ export class CortexFx implements StageFx {
       g.lineStyle(w, CYAN, 0.07 * this.fade);
       g.lineBetween(a.x, a.y, b.x, b.y);
     });
+  }
+
+  private drawSomas(view: ViewRect): void {
+    const g = this.over;
+    for (const c of this.api.sim.creatures) {
+      if (!c.alive || c.species.id !== "neuron" || c.edible || !this.inView(view, c.x, c.y, c.r)) {
+        continue;
+      }
+      const pulse = 0.5 + 0.5 * Math.sin(this.time * 7 + c.phase);
+      g.lineStyle(this.px(2.2), DANGER, (0.4 + 0.45 * pulse) * this.fade);
+      g.strokeCircle(c.x, c.y, c.r);
+    }
   }
 
   private drawWebs(view: ViewRect): void {
