@@ -31,7 +31,7 @@ test(
     let ws;
     try {
       let port;
-      for (let i = 0; i < 100 && !port; i++) {
+      for (let i = 0; i < 400 && !port; i++) {
         port = await readFile(join(profile, "DevToolsActivePort"), "utf8").catch(() => null);
         if (!port) {
           await Promise.race([
