@@ -63,7 +63,7 @@ export function pixelText(
     t.setRightAlign();
   }
   if (options.maxWidth) {
-    t.setMaxWidth(Math.floor(options.maxWidth / s));
+    t.setMaxWidth(Math.floor(options.maxWidth));
   }
   t.setTint(options.color ?? COLORS.white);
   return t;

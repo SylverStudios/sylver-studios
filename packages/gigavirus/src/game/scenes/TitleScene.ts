@@ -69,7 +69,7 @@ export class TitleScene extends Phaser.Scene {
     const L = services.layout;
     for (const key of DRIFTERS) {
       const art = services.art.get(key);
-      const scale = Math.max(1, Math.round(L.dpr * (1 + Math.random() * 1.5)));
+      const scale = Math.max(1, Math.round(L.ui * (0.4 + Math.random() * 0.5)));
       const outline = art.outline
         ? this.add
             .image(0, 0, art.outline)
@@ -80,7 +80,7 @@ export class TitleScene extends Phaser.Scene {
         (art.originY * art.fh + art.outlinePad) / (art.fh + art.outlinePad * 2),
       );
       outline?.setAlpha(0.55);
-      const body = this.add.image(0, 0, art.tex).setOrigin(art.originX, art.originY);
+      const body = this.add.image(0, 0, art.tex).setOrigin(art.originX, art.originY).setAlpha(0.75);
       const a = Math.random() * Math.PI * 2;
       const speed = 6 + Math.random() * 10;
       this.drifters.push({
@@ -133,7 +133,8 @@ export class TitleScene extends Phaser.Scene {
     });
 
     const items: Array<PixelButton> = [];
-    const bw = Math.min(110, Math.floor(L.uiW * 0.7));
+    const smallW = Math.min(78, Math.floor((L.uiW - 16) / 2) - 2);
+    const bw = smallW * 2 + 4;
     const startY = portrait ? L.h * 0.52 : logoY + logoH / 2 + 42 * u;
     const gap = 22 * u;
     const play = new PixelButton(this, L.w / 2, startY, "PLAY", () => this.play(), {
@@ -143,7 +144,7 @@ export class TitleScene extends Phaser.Scene {
       color: 0xff_b8_f7,
     });
     items.push(play);
-    const smallW = Math.floor(bw / 2) - 2;
+
     const rowY = startY + gap + 6 * u;
     const off = (smallW / 2 + 2) * u;
     const bank = new PixelButton(this, L.w / 2 - off, rowY, "GENE BANK", () => undefined, {

@@ -142,6 +142,11 @@ export class DraftScene extends Phaser.Scene {
     this.time.delayedCall(420, () => {
       this.armed = true;
     });
+    if (Number.isFinite(services.autoDraft)) {
+      const choice = Math.floor(Math.random() * this.cards.length);
+      this.time.delayedCall(services.autoDraft, () => this.setFocus(choice));
+      this.time.delayedCall(services.autoDraft + 450, () => this.pick(choice));
+    }
     const kb = this.input.keyboard;
     if (kb) {
       kb.on("keydown", (ev: KeyboardEvent) => {

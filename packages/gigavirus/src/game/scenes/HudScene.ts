@@ -18,6 +18,13 @@ interface Pop {
   rise: number;
 }
 
+interface BarLayout {
+  x: number;
+  w: number;
+  y: number;
+  compact: boolean;
+}
+
 interface Mark {
   id: number;
   text: Phaser.GameObjects.BitmapText;
@@ -127,14 +134,32 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
   }
 
+  private bars(): BarLayout {
+    const L = services.layout;
+    const u = L.ui;
+    const compact = L.uiW < 300;
+    const w = (compact ? Math.min(160, L.uiW - 40) : Math.min(110, Math.floor(L.uiW * 0.36))) * u;
+    const y = compact ? L.safe.top + 34 * u : L.safe.top + 8 * u;
+    return { x: Math.round(L.w / 2 - w / 2), w, y, compact };
+  }
+
   private readonly layout = (): void => {
     const L = services.layout;
     const u = L.ui;
     const safe = L.safe;
     const pad = 6 * u;
+    const bars = this.bars();
     this.pauseBtn.setPosition(L.w - safe.right - pad - 9 * u, safe.top + pad + 9 * u);
     this.scoreText.setPosition(L.w - safe.right - pad - 22 * u, safe.top + pad);
-    this.multText.setPosition(L.w - safe.right - pad - 22 * u, safe.top + pad + 18 * u);
+    if (bars.compact) {
+      this.multText.setOrigin(0.5, 0);
+      this.multText.setPosition(L.w / 2, bars.y + 26 * u);
+      this.levelText.setOrigin(0, 1);
+    } else {
+      this.multText.setOrigin(1, 0);
+      this.multText.setPosition(L.w - safe.right - pad - 22 * u, safe.top + pad + 20 * u);
+      this.levelText.setOrigin(1, 0.5);
+    }
     this.promptText.setPosition(L.w / 2, L.h - safe.bottom - (L.touch ? 70 : 40) * u);
     const lungeScale = Math.max(1, Math.round((L.dpr * 76) / 64));
     this.lungeBtn.setScale(lungeScale);
@@ -238,10 +263,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private drawGrowth(g: Phaser.GameObjects.Graphics, progress: number, level: number): void {
     const L = services.layout;
     const u = L.ui;
-    const w = Math.min(110, Math.floor(L.uiW * 0.36)) * u;
+    const { x, w, y, compact } = this.bars();
     const h = 5 * u;
-    const x = Math.round(L.w / 2 - w / 2);
-    const y = L.safe.top + 8 * u;
     g.fillStyle(0x02_0b_0c, 0.85);
     g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
     g.fillStyle(0x2a_10_30, 1);
@@ -256,16 +279,20 @@ export class HudScene extends Phaser.Scene implements HudApi {
       g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
     }
     this.levelText.setText(`LV ${level}`);
-    this.levelText.setPosition(x - 4 * u, y + h / 2);
+    if (compact) {
+      this.levelText.setPosition(x, y - 2 * u);
+    } else {
+      this.levelText.setPosition(x - 4 * u, y + h / 2);
+    }
   }
 
   private drawMeter(g: Phaser.GameObjects.Graphics, sim: NonNullable<typeof run.sim>): void {
     const L = services.layout;
     const u = L.ui;
-    const w = Math.min(110, Math.floor(L.uiW * 0.36)) * u;
+    const bars = this.bars();
+    const { x, w } = bars;
     const h = 3 * u;
-    const x = Math.round(L.w / 2 - w / 2);
-    const y = L.safe.top + 17 * u;
+    const y = bars.y + 9 * u;
     const boss = sim.bossCreature();
     if (sim.phase === "boss" && boss) {
       const ratio = boss.r / Math.max(1, sim.edibleRadius());
@@ -284,9 +311,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
         g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
       }
       const nodules = sim.creatures.filter((c) => c.alive && c.species.id === "nodule").length;
-      this.meterLabel.setText(
-        `${run.bossName}  ${"o".repeat(nodules)}${".".repeat(Math.max(0, 6 - nodules))}`,
-      );
+      this.meterLabel.setText(run.bossName);
+      const lw = this.meterLabel.width;
+      for (let i = 0; i < 6; i++) {
+        g.fillStyle(i < nodules ? 0xf3_f5_6a : 0x3a_44_20, 1);
+        g.fillRect(L.w / 2 + lw / 2 + 4 * u + i * 4 * u, y + h + 4 * u, 3 * u, 3 * u);
+      }
       this.meterLabel.setTint(boss.edible ? COLORS.aqua : 0xd3_ef_6a);
     } else {
       const prog = sim.progress();
@@ -533,13 +563,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
       color,
     });
     t.setLetterSpacing(2);
+    const base = t.width / t.scaleX;
+    const s = Math.max(u, Math.min(u * 4, Math.floor((L.w * 0.92) / Math.max(1, base))));
     t.setAlpha(0);
-    t.setScale(u * 4, u * 0.5);
-    this.tweens.add({ targets: t, scaleY: u * 4, alpha: 1, duration: 260, ease: "Back.Out" });
+    t.setScale(s, s * 0.12);
+    this.tweens.add({ targets: t, scaleY: s, alpha: 1, duration: 260, ease: "Back.Out" });
     this.tweens.add({
       targets: t,
       alpha: 0,
-      scaleX: u * 5,
+      scaleX: s * 1.2,
       delay: 1800,
       duration: 400,
       onComplete: () => t.destroy(),

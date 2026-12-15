@@ -25,6 +25,9 @@ export const services = {
   art: new ArtRegistry(),
   debug: params.get("debug") === "1",
   seedParam: params.get("seed"),
+  bot: params.get("debug") === "1" ? Number.parseFloat(params.get("bot") ?? "") : Number.NaN,
+  autoDraft:
+    params.get("debug") === "1" ? Number.parseFloat(params.get("autodraft") ?? "") : Number.NaN,
   hapticsSupported: typeof navigator.vibrate === "function",
 };
 

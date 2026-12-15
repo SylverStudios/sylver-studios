@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
 import { clamp } from "../../sim/math.ts";
 import { parseSeed, randomSeed } from "../../sim/rng.ts";
+import { botInput } from "../../sim/bot.ts";
 import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
@@ -250,6 +251,9 @@ export class PlayScene extends Phaser.Scene {
     const dtReal = Math.min(deltaMs / 1000, 0.05);
     const sim = this.sim;
     this.controls.update();
+    if (Number.isFinite(services.bot)) {
+      this.applyBot();
+    }
     if (run.input.pauseQueued) {
       run.input.pauseQueued = false;
       if (!run.paused) {
@@ -301,6 +305,28 @@ export class PlayScene extends Phaser.Scene {
     this.updateVortexAudio();
     if (!this.drafting && !this.ended && !run.paused && sim.pendingLevels > 0 && this.canDraft()) {
       this.startDraft();
+    }
+  }
+
+  private applyBot(): void {
+    const i = run.input;
+    if (run.paused || run.frozen || this.drafting) {
+      return;
+    }
+    const b = botInput(this.sim, { skill: services.bot });
+    i.moveX = b.moveX;
+    i.moveY = b.moveY;
+    if (b.lunge) {
+      i.lungeQueued = true;
+    }
+    if (services.layout.touch) {
+      const L = services.layout;
+      const R = this.controls.stickRadius();
+      i.stickActive = true;
+      i.stickOX = L.safe.left + R * 2.2;
+      i.stickOY = L.h - L.safe.bottom - R * 2.6;
+      i.stickX = i.stickOX + b.moveX * R;
+      i.stickY = i.stickOY + b.moveY * R;
     }
   }
 
@@ -624,7 +650,7 @@ export class PlayScene extends Phaser.Scene {
           });
         }
         haptic(10);
-        if (this.onboardStep === 3) {
+        if (this.onboardStep >= 3 && this.onboardStep < 4) {
           this.onboardStep = 4;
         }
         break;
@@ -928,6 +954,7 @@ export class PlayScene extends Phaser.Scene {
 
   private startDraft(): void {
     this.drafting = true;
+    run.hudVisible = false;
     resetInput();
     services.audio.setLowpass(true, 600);
     services.audio.play("sfx.draft.open");
@@ -965,6 +992,7 @@ export class PlayScene extends Phaser.Scene {
       this.sim.applyMutation(id);
     }
     this.sim.consumeLevel();
+    run.hudVisible = true;
     const p = this.sim.player;
     this.sim.shockwave(p.r * 6 + 80, 360);
     this.rings.add({
