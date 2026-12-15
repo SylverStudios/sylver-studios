@@ -17,7 +17,7 @@ import { slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
 import type { RunCarry } from "./progression.ts";
 import { Rng, hashString } from "./rng.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart, speciesById } from "./species.ts";
-import { stageById } from "./stages.ts";
+import { STAGES, stageById } from "./stages.ts";
 import { CHEMOTAXIS_BASE_RANGE, deriveStats } from "./stats.ts";
 import type { PlayerStats } from "./stats.ts";
 import { TUNING } from "./tuning.ts";
@@ -96,6 +96,7 @@ export interface SimOptions {
   carry?: RunCarry;
   mods?: RunModifiers;
   blocked?: ReadonlySet<string>;
+  finalStage?: boolean;
 }
 
 const SPILL_LIFETIME = 14;
@@ -155,6 +156,7 @@ export class Sim {
   readonly rng: Rng;
   readonly mods: RunModifiers;
   readonly blocked: ReadonlySet<string>;
+  finalStage: boolean;
   private readonly worldRng: Rng;
   private readonly draftRng: Rng;
   private readonly director: Director;
@@ -220,6 +222,7 @@ export class Sim {
     this.director = new Director(this.rng.fork("director"));
     this.mods = options.mods ?? NEUTRAL_MODS;
     this.blocked = options.blocked ?? new Set();
+    this.finalStage = options.finalStage ?? STAGES.at(-1)?.id === this.stage.id;
     this.mutRng = new Rng((this.seed ^ hashString("mutations")) >>> 0);
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
@@ -270,7 +273,7 @@ export class Sim {
 
   private applyCarry(carry: RunCarry): void {
     for (const [id, n] of carry.stacks) {
-      this.stacks.set(id, n);
+      this.stacks.set(id, Math.min(n, mutationById(id).maxStacks));
     }
     this.picked.push(...carry.picked);
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
@@ -1013,7 +1016,7 @@ export class Sim {
     this.hit(c, nx, ny);
   }
 
-  hurtPlayer(fromX: number, fromY: number): boolean {
+  hurtPlayer(fromX: number, fromY: number, source = ""): boolean {
     const p = this.player;
     const active = this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
     if (!p.alive || !active || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
@@ -1022,11 +1025,11 @@ export class Sim {
     const dx = fromX - p.x;
     const dy = fromY - p.y;
     const d = len(dx, dy);
-    this.hit(null, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY);
+    this.hit(null, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY, source);
     return true;
   }
 
-  private hit(c: Creature | null, nx: number, ny: number, fromX = 0, fromY = 0): void {
+  private hit(c: Creature | null, nx: number, ny: number, fromX = 0, fromY = 0, source = ""): void {
     const p = this.player;
     const s = this.stats;
     p.capsid--;
@@ -1062,7 +1065,7 @@ export class Sim {
       c.stun = Math.max(c.stun, 0.6);
       this.emit({ type: "titanRepel", id: c.id, x: c.x, y: c.y });
     }
-    if (s.moltStacks > 0) {
+    if (s.molt) {
       const radius = p.r * 5 + 50;
       for (const o of this.creatures) {
         if (!o.alive || o.species.behavior === "spill") {
@@ -1101,7 +1104,7 @@ export class Sim {
         p.alive = false;
         p.capsid = 0;
         this.phase = "dead";
-        this.emit({ type: "death", x: p.x, y: p.y });
+        this.emit({ type: "death", x: p.x, y: p.y, killer: c ? c.species.id : source });
       }
     }
   }
@@ -1329,6 +1332,9 @@ export class Sim {
         continue;
       }
       if (c.x + c.r < v.x || c.x - c.r > v.x + v.w || c.y + c.r < v.y || c.y - c.r > v.y + v.h) {
+        continue;
+      }
+      if (c.edible) {
         continue;
       }
       this.shrinkCreature(c, 0.2, "nova");
@@ -1940,7 +1946,7 @@ export class Sim {
 
   beginEvolution(): Array<MutationDef> {
     this.phase = "evolution";
-    return rollEvolutions(this.draftRng, this.stacks, 3, this.blocked);
+    return rollEvolutions(this.draftRng, this.stacks, 3, this.offerBlocked());
   }
 
   applyEvolution(id: string): void {
@@ -1966,8 +1972,42 @@ export class Sim {
     exclude: ReadonlyArray<string> = [],
     count = this.draftChoiceCount(),
   ): Array<MutationDef> {
-    const blocked = exclude.length > 0 ? new Set([...this.blocked, ...exclude]) : this.blocked;
-    return rollDraft(this.draftRng, this.stacks, this.stage.index, count, blocked);
+    const guarantee = this.firstDraft() && count >= this.draftChoiceCount();
+    const blocked = this.offerBlocked(exclude);
+    return rollDraft(this.draftRng, this.stacks, this.stage.index, count, blocked, guarantee);
+  }
+
+  firstDraft(): boolean {
+    return this.stage.index === 1 && this.player.level - this.pendingLevels <= 1;
+  }
+
+  draftsAhead(): boolean {
+    if (!this.finalStage || this.pendingLevels > 1) {
+      return true;
+    }
+    if (this.phase !== "feed") {
+      return false;
+    }
+    const p = this.player;
+    const room = this.stage.criticalRadius * this.stage.criticalRadius - p.mass;
+    return this.xpForNextLevel() - p.xp <= room;
+  }
+
+  deadOffers(): Set<string> {
+    const dead = new Set<string>();
+    const dormantReady = this.stats.dormant && !this.player.dormantUsed;
+    if (this.mods.fixedCapsid === 1 && !dormantReady) {
+      dead.add("molt");
+      dead.add("titan");
+    }
+    if (!this.draftsAhead()) {
+      dead.add("hypermutation");
+    }
+    return dead;
+  }
+
+  private offerBlocked(exclude: ReadonlyArray<string> = []): Set<string> {
+    return new Set([...this.blocked, ...exclude, ...this.deadOffers()]);
   }
 
   consumeLevel(): void {
@@ -2220,7 +2260,7 @@ export class Sim {
       topSpeed: this.topSpeed(),
       creatureById: (id) => this.byId.get(id),
       shrinkCreature: (c, frac, source) => this.shrinkCreature(c, frac, source),
-      hurtPlayer: (x, y) => this.hurtPlayer(x, y),
+      hurtPlayer: (x, y, source) => this.hurtPlayer(x, y, source),
       mods: this.mods,
     };
   }

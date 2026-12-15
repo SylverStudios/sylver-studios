@@ -211,7 +211,7 @@ describe("modifiers", () => {
     expect(m.biomassMult).toBeCloseTo(1.1);
     expect(m.lungeCooldownMult).toBeCloseTo(Math.pow(0.95, 3));
     expect(m.headStart).toBeCloseTo(1.2);
-    expect(m.rerolls).toBe(3);
+    expect(m.rerolls).toBe(4);
     expect(m.banishes).toBe(1);
     expect(m.draftBonus).toBe(1);
     expect(m.primed).toBe(true);
@@ -313,7 +313,7 @@ describe("sim under run modifiers", () => {
     }
     expect(mutationCardText(titan, "classic")).toBe(titan.short);
     expect(mutationCardText(titan, "prion")).not.toContain("Capsid;");
-    expect(mutationCardText(titan, "prion")).toContain("knocked away and shrunk 30%");
+    expect(mutationCardText(titan, "prion")).toContain("knocked away and shrinks 30% in radius");
   });
 
   it("refunds Lunge cooldown on eat for Phage", () => {
@@ -417,6 +417,7 @@ describe("feats and unlocks", () => {
     const keep = sim.rollDraft().map((m) => m.id);
     const extra = sim.rollDraft(keep, 1);
     expect(keep).not.toContain(extra[0]?.id);
+    expect(ctx.useReroll()).toBe(true);
     expect(ctx.useReroll()).toBe(true);
     expect(ctx.useReroll()).toBe(true);
     expect(ctx.useReroll()).toBe(false);

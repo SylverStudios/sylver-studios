@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { BootScene } from "./scenes/BootScene.ts";
+import { BuildScene } from "./scenes/BuildScene.ts";
 import { CodexScene } from "./scenes/CodexScene.ts";
 import { DraftScene } from "./scenes/DraftScene.ts";
 import { GeneBankScene } from "./scenes/GeneBankScene.ts";
@@ -54,6 +55,7 @@ export function bootGame(): void {
       HudScene,
       DraftScene,
       PauseScene,
+      BuildScene,
       SummaryScene,
       SettingsScene,
       GeneBankScene,

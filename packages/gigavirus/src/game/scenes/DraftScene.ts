@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { mutationCardText } from "../../sim/meta/strains.ts";
 import { stackOf } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
+import { buildContext, stackChange } from "../../sim/mutationText.ts";
 import { runStrain } from "../meta.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
@@ -58,6 +59,7 @@ export class DraftScene extends Phaser.Scene {
   private banishMode = false;
   private rerollBtn: PixelButton | null = null;
   private banishBtn: PixelButton | null = null;
+  private buildBtn: PixelButton | null = null;
   private tools = false;
   private regionTop = 0;
 
@@ -85,6 +87,7 @@ export class DraftScene extends Phaser.Scene {
     this.banishMode = false;
     this.rerollBtn = null;
     this.banishBtn = null;
+    this.buildBtn = null;
     const sim = run.sim;
     const play = this.play;
     if (!sim || !play) {
@@ -105,7 +108,9 @@ export class DraftScene extends Phaser.Scene {
     const u = L.ui;
     const evo = this.kind === "evolution";
     const ctx = run.ctx;
-    this.tools = !evo && ctx !== null && (ctx.mods.rerolls > 0 || ctx.mods.banishes > 0);
+    const reroll = !evo && ctx !== null && ctx.mods.rerolls > 0;
+    const banish = !evo && ctx !== null && ctx.mods.banishes > 0;
+    this.tools = true;
     const n = offers.length;
     const dim = this.add
       .rectangle(0, 0, L.w, L.h, evo ? 0x0b_04_10 : 0x01_07_08, evo ? 0.74 : 0.55)
@@ -145,7 +150,7 @@ export class DraftScene extends Phaser.Scene {
     this.placeCards(offers, 140);
     this.hintText = L.touch
       ? "Tap a card"
-      : `Click, or press 1-${n}${this.tools ? "    R: reroll   B: banish" : ""}`;
+      : `Click, or press 1-${n}${reroll ? "   R: reroll" : ""}${banish ? "   B: banish" : ""}   I: build`;
     const hint = pixelText(this, L.w / 2, L.h - L.safe.bottom - 12 * u, this.hintText, {
       size: 1,
       outline: true,
@@ -154,9 +159,7 @@ export class DraftScene extends Phaser.Scene {
     this.hint = hint;
     this.chrome = [title, sub, hint];
     this.dim = dim;
-    if (this.tools && ctx) {
-      this.buildTools(ctx.mods.rerolls > 0, ctx.mods.banishes > 0);
-    }
+    this.buildTools(reroll, banish);
     hint.setAlpha(0);
     this.tweens.add({ targets: hint, alpha: 0.9, delay: 600, duration: 400 });
     this.time.delayedCall(420, () => {
@@ -193,6 +196,8 @@ export class DraftScene extends Phaser.Scene {
           this.reroll();
         } else if (ev.code === "KeyB" && this.banishBtn) {
           this.toggleBanish();
+        } else if (ev.code === "KeyI") {
+          this.openBuild();
         } else if (ev.code === "Escape" && this.banishMode) {
           this.toggleBanish();
         }
@@ -236,8 +241,8 @@ export class DraftScene extends Phaser.Scene {
         horizontal,
         grid: false,
         gap,
-        cw: Math.min(108, Math.floor((L.uiW - (n >= 4 ? 14 : 24) - (n - 1) * gap) / n)),
-        ch: Math.min(150, Math.floor(regionH)),
+        cw: Math.min(128, Math.floor((L.uiW - (n >= 4 ? 14 : 24) - (n - 1) * gap) / n)),
+        ch: Math.min(176, Math.floor(regionH)),
         midY,
       };
     }
@@ -282,26 +287,31 @@ export class DraftScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     const y = L.h - L.safe.bottom - 27 * u;
-    const both = reroll && banish;
-    const bw = 76;
+    const count = 1 + (reroll ? 1 : 0) + (banish ? 1 : 0);
+    const bw = Math.min(76, Math.floor((L.uiW - 16 - (count - 1) * 6) / count));
+    let slot = 0;
+    const nextX = () => L.w / 2 + (slot++ - (count - 1) / 2) * (bw + 6) * u;
     if (reroll) {
-      const x = both ? L.w / 2 - (bw / 2 + 3) * u : L.w / 2;
-      this.rerollBtn = new PixelButton(this, x, y, "", () => this.reroll(), {
+      this.rerollBtn = new PixelButton(this, nextX(), y, "", () => this.reroll(), {
         width: bw,
         height: 15,
         color: 0xa8_ff_e6,
       });
     }
     if (banish) {
-      const x = both ? L.w / 2 + (bw / 2 + 3) * u : L.w / 2;
-      this.banishBtn = new PixelButton(this, x, y, "", () => this.toggleBanish(), {
+      this.banishBtn = new PixelButton(this, nextX(), y, "", () => this.toggleBanish(), {
         width: bw,
         height: 15,
         color: 0xff_a0_88,
       });
     }
+    this.buildBtn = new PixelButton(this, nextX(), y, "BUILD", () => this.openBuild(), {
+      width: bw,
+      height: 15,
+      color: 0xd8_e8_ff,
+    });
     this.paintTools();
-    for (const b of [this.rerollBtn, this.banishBtn]) {
+    for (const b of [this.rerollBtn, this.banishBtn, this.buildBtn]) {
       if (b) {
         b.setAlpha(0);
         this.tweens.add({ targets: b, alpha: 1, delay: 500, duration: 300 });
@@ -366,6 +376,16 @@ export class DraftScene extends Phaser.Scene {
     this.time.delayedCall(380, () => {
       this.armed = true;
     });
+  }
+
+  private openBuild(): void {
+    if (this.picked || !run.sim) {
+      return;
+    }
+    services.audio.play("sfx.ui.click", { volume: 0.6 });
+    this.scene.launch("Build", { from: "Draft" });
+    this.scene.bringToTop("Build");
+    this.scene.pause();
   }
 
   private toggleBanish(): void {
@@ -473,6 +493,7 @@ export class DraftScene extends Phaser.Scene {
           ? ""
           : "NEW";
     const textColor = 0xd8_f3_ee;
+    const changeText = sim ? stackChange(def, buildContext(sim)) : null;
     if (horizontal) {
       const inner = (cw - 12) * u;
       const name = pixelText(this, 0, 0, def.name.toUpperCase(), {
@@ -485,11 +506,27 @@ export class DraftScene extends Phaser.Scene {
       const rar = pixelText(this, 0, 0, rarityText, { color, originY: 0 });
       const desc = pixelText(this, 0, 0, mutationCardText(def, runStrain()), {
         color: textColor,
+        size: 0.75,
         maxWidth: inner,
         align: 1,
         originY: 0,
       });
-      const textH = name.height + 2 * u + rar.height + 6 * u + desc.height;
+      const change = changeText
+        ? pixelText(this, 0, 0, changeText, {
+            color: COLORS.aqua,
+            size: 0.75,
+            maxWidth: inner,
+            align: 1,
+            originY: 0,
+          })
+        : null;
+      const textH =
+        name.height +
+        2 * u +
+        rar.height +
+        6 * u +
+        desc.height +
+        (change ? change.height + 4 * u : 0);
       const room = ch * u - 9 * u - 6 * u - 16 * u - textH;
       const iconScale = Math.max(1, Math.min(Math.round((u * 36) / 32), Math.floor(room / 32)));
       let y = -(ch / 2) * u + 9 * u;
@@ -502,6 +539,10 @@ export class DraftScene extends Phaser.Scene {
       y += rar.height + 6 * u;
       desc.setY(Math.round(y));
       parts.push(name, rar, desc);
+      if (change) {
+        change.setY(Math.round(y + desc.height + 4 * u));
+        parts.push(change);
+      }
       if (level) {
         parts.push(
           pixelText(this, 0, (ch / 2 - 9) * u, level, {
@@ -527,15 +568,30 @@ export class DraftScene extends Phaser.Scene {
       });
       const desc = pixelText(this, tx, 0, mutationCardText(def, runStrain()), {
         color: textColor,
+        size: grid ? 0.75 : 1,
         maxWidth: right - tx,
         originX: 0,
         originY: 0,
       });
+      const change = changeText
+        ? pixelText(this, tx, 0, changeText, {
+            color: COLORS.aqua,
+            size: grid ? 0.75 : 1,
+            maxWidth: right - tx,
+            originX: 0,
+            originY: 0,
+          })
+        : null;
+      const changeH = change ? change.height + 2 * u : 0;
       if (grid) {
-        const total = name.height + 2 * u + desc.height;
+        const total = name.height + 2 * u + desc.height + changeH;
         name.setY(Math.round(-total / 2));
         desc.setY(Math.round(name.y + name.height + 2 * u));
         parts.push(name, desc);
+        if (change) {
+          change.setY(Math.round(desc.y + desc.height + 2 * u));
+          parts.push(change);
+        }
         if (level) {
           const tint = level === "NEW" ? COLORS.gold : COLORS.aqua;
           parts.push(badgeChip(this, right + 2 * u, -(ch / 2) * u, level, tint));
@@ -546,7 +602,7 @@ export class DraftScene extends Phaser.Scene {
           originX: 0,
           originY: 0,
         });
-        const total = name.height + 2 * u + rar.height + 4 * u + desc.height;
+        const total = name.height + 2 * u + rar.height + 4 * u + desc.height + changeH;
         let y = -total / 2;
         name.setY(Math.round(y));
         y += name.height + 2 * u;
@@ -554,6 +610,10 @@ export class DraftScene extends Phaser.Scene {
         y += rar.height + 4 * u;
         desc.setY(Math.round(y));
         parts.push(name, rar, desc);
+        if (change) {
+          change.setY(Math.round(y + desc.height + 2 * u));
+          parts.push(change);
+        }
       }
     }
     const root = this.add.container(hx, hy + 60 * u, parts);
@@ -633,7 +693,10 @@ export class DraftScene extends Phaser.Scene {
       });
     }
     this.tweens.add({
-      targets: [...this.chrome, ...[this.rerollBtn, this.banishBtn].filter((b) => b !== null)],
+      targets: [
+        ...this.chrome,
+        ...[this.rerollBtn, this.banishBtn, this.buildBtn].filter((b) => b !== null),
+      ],
       alpha: 0,
       duration: 250,
     });

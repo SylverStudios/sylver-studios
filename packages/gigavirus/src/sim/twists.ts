@@ -29,7 +29,7 @@ export interface TwistHost {
   topSpeed: number;
   creatureById(id: number): Creature | undefined;
   shrinkCreature(c: Creature, frac: number, source: string): void;
-  hurtPlayer(fromX: number, fromY: number): boolean;
+  hurtPlayer(fromX: number, fromY: number, source?: string): boolean;
   mods?: RunModifiers;
 }
 

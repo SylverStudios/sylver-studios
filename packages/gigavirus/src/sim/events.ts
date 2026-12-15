@@ -28,7 +28,7 @@ export type SimEvent =
       spilled: number;
       byId: number;
     }
-  | { type: "death"; x: number; y: number }
+  | { type: "death"; x: number; y: number; killer: string }
   | { type: "revive"; x: number; y: number; radius: number }
   | { type: "heal"; capsid: number }
   | { type: "lunge"; dirX: number; dirY: number }

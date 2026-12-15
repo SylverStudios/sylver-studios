@@ -20,7 +20,7 @@ export interface PlayerStats {
   auraRate: number;
   sporeCount: number;
   regenEvery: number;
-  moltStacks: number;
+  molt: boolean;
   cloneCount: number;
   dormant: boolean;
   apex: boolean;
@@ -62,7 +62,7 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     auraRate: 0.04 * s("aura"),
     sporeCount: s("spores"),
     regenEvery: regen > 0 ? 40 - 8 * (regen - 1) : 0,
-    moltStacks: s("molt"),
+    molt: s("molt") > 0,
     cloneCount: s("mitosis"),
     dormant: s("dormant") > 0,
     apex: s("apex") > 0,

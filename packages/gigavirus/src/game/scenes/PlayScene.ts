@@ -130,7 +130,16 @@ export class PlayScene extends Phaser.Scene {
     active = this;
     const ctx = currentRun();
     MAGENTA = runColors();
-    this.sim = new Sim({ seed, stageId, carry, mods: ctx.mods, blocked: ctx.blocked });
+    this.sim = new Sim({
+      seed,
+      stageId,
+      carry,
+      mods: ctx.mods,
+      blocked: ctx.blocked,
+      finalStage:
+        (carry?.run.stagesCleared ?? 0) + 1 >= stagesToWin() ||
+        nextStage(stageId ?? "dish") === undefined,
+    });
     const granted = ctx.applyStart(this.sim);
     run.sim = this.sim;
     run.paused = false;

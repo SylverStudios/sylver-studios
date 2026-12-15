@@ -4,6 +4,8 @@ import { geneLevel } from "./genes.ts";
 import { resistanceEffects } from "./resistance.ts";
 import { strainById } from "./strains.ts";
 
+export const FREE_REROLLS = 1;
+
 export interface RunModifiers {
   strain: string;
   resistance: number;
@@ -76,7 +78,7 @@ export function buildModifiers(
     lungeRefund: strain.lungeRefund,
     headStart: 1 + 0.1 * geneLevel(genes, "headstart"),
     draftBonus: strain.draftBonus + geneLevel(genes, "wider"),
-    rerolls: geneLevel(genes, "reroll"),
+    rerolls: FREE_REROLLS + geneLevel(genes, "reroll"),
     banishes: geneLevel(genes, "banish"),
     primed: geneLevel(genes, "primed") > 0,
     startMutations: strain.startMutations,

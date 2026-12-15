@@ -48,6 +48,7 @@ export class RunTracker {
   timeAlive = 0;
   maxRadius = 0;
   dead = false;
+  killer = "";
   readonly clearedStages: Array<string> = [];
   readonly seen = new Set<string>();
   readonly eatenBy = new Map<string, number>();
@@ -123,6 +124,7 @@ export class RunTracker {
         break;
       case "death":
         this.dead = true;
+        this.killer = e.killer;
         break;
       case "bossDevour": {
         if (this.stageCleared) {
@@ -200,6 +202,7 @@ export interface RunResult {
   newBest: boolean;
   rank: number;
   unlocks: ReadonlyArray<Unlock>;
+  cause: string;
 }
 
 export function selectedConfig(meta: MetaProgress): RunConfig {
@@ -389,6 +392,7 @@ export class RunContext {
       newBest: score > prevBest && score > 0,
       rank: index >= 0 && index < MAX_RECORDS && score > 0 ? index + 1 : 0,
       unlocks: [...this.unlocks],
+      cause: outcome.ending === "death" ? t.killer : "",
     };
     return this.result;
   }
