@@ -11,7 +11,7 @@ export const MACROPHAGE = {
   pursueSpeed: 58,
   turnRate: 1.5,
   lungeRange: 2.6,
-  lungeInterval: 3.6,
+  lungeInterval: 3.2,
   lungeTelegraph: 0.95,
   lungeTelegraphEnraged: 0.72,
   lungeAimLock: 0.3,

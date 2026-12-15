@@ -73,7 +73,7 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
     }
     case AC_CHASE: {
       seek(c, pl.x + pl.vx * 0.3, pl.y + pl.vy * 0.3, p.accel, out);
-      cap = p.chaseSpeed ?? p.speed * 3;
+      cap = (p.chaseSpeed ?? 0.85) * ctx.playerTopSpeed;
       c.timer -= dt;
       if (c.timer <= 0 || gap > sense * 2 || !pl.alive) {
         c.mode = AC_REST;
@@ -94,7 +94,7 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
     case AC_FLEE: {
       flee(c, pl.x, pl.y, p.accel * 0.8, out);
       noise(ctx, (p.jitter ?? 60) * 0.5, dt, out);
-      cap = (p.chaseSpeed ?? p.speed * 3) * 0.72;
+      cap = (p.chaseSpeed ?? 0.85) * ctx.playerTopSpeed * 0.8;
       break;
     }
   }
@@ -152,7 +152,7 @@ export const lunger: BehaviorFn = (c, ctx, dt, out) => {
     case LG_WINDUP: {
       damping(c, 5, out);
       c.timer -= dt;
-      if (c.timer > windup * 0.35) {
+      if (c.timer > windup * 0.45) {
         const tx = pl.x + pl.vx * 0.25;
         const ty = pl.y + pl.vy * 0.25;
         c.heading = approachAngle(c.heading, angleToPlayer(c, tx, ty), 7 * dt);

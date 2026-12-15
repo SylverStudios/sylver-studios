@@ -119,7 +119,7 @@ describe("vein creatures", () => {
   it("lymphocytes alert, hold, then chase", () => {
     const sim = veinSim();
     sim.godMode = true;
-    const c = sim.debugSpawn("lymphocyte", 60, 0, 18);
+    const c = sim.debugSpawn("lymphocyte", 60, 0, sim.player.r * 1.5);
     const events = stepN(sim, 6);
     expect(events.some((e) => e.type === "alert" && e.id === c.id)).toBe(true);
     expect(c.telegraph).toBeGreaterThan(0);
@@ -129,6 +129,16 @@ describe("vein creatures", () => {
     stepN(sim, Math.ceil(0.6 / dt));
     expect(c.mode).toBe(2);
     expect(len(c.x - sim.player.x, c.y - sim.player.y)).toBeLessThan(before);
+  });
+
+  it("lymphocytes ignore a virus too small to notice", () => {
+    const sim = veinSim();
+    sim.godMode = true;
+    const notice = SPECIES.lymphocyte.params.notice ?? 0;
+    const c = sim.debugSpawn("lymphocyte", 60, 0, (sim.player.r / notice) * 1.2);
+    const events = stepN(sim, 60);
+    expect(events.some((e) => e.type === "alert" && e.id === c.id)).toBe(false);
+    expect(c.mode).toBe(0);
   });
 
   it("neutrophils wind up for at least 0.6 s, then dash in a locked direction", () => {
@@ -275,6 +285,7 @@ describe("macrophage", () => {
     const boss = sim.bossCreature()!;
     let volley = 0;
     let recruits = 0;
+    let edibleRecruit = false;
     for (let i = 0; i < 60 * 20; i++) {
       placePlayer(sim, boss.x + boss.r + sim.player.r + 500, boss.y);
       for (const e of stepN(sim, 1)) {
@@ -283,13 +294,14 @@ describe("macrophage", () => {
         }
         if (e.type === "bossBud") {
           recruits += e.count;
+          const rec = sim.creatures.filter((c) => c.species.id === "recruit");
+          edibleRecruit ||= rec.some((c) => c.r < sim.player.r);
         }
       }
     }
     expect(volley).toBe(MACROPHAGE.volleyShots);
     expect(recruits).toBeGreaterThanOrEqual(3);
-    const rec = sim.creatures.filter((c) => c.species.id === "recruit");
-    expect(rec.some((c) => c.r < sim.player.r)).toBe(true);
+    expect(edibleRecruit).toBe(true);
   });
 
   it("flips to edible and flees once smaller, then is devoured into the Outbreak", () => {

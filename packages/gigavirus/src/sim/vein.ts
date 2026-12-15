@@ -12,8 +12,8 @@ export const CURRENT = {
   meanderLobes: 3,
   meanderSpeed: 0.3,
   streamCheck: 0.45,
-  streamTarget: 16,
-  streamLength: [4, 7] as const,
+  streamTarget: 11,
+  streamLength: [3, 6] as const,
   streamSpacing: 2.6,
   streamReachScreens: 1.6,
 } as const;
