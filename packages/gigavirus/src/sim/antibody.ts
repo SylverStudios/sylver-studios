@@ -3,7 +3,7 @@ import type { Creature, SpeciesDef } from "./types.ts";
 
 export const ANTIBODY = {
   speedFactor: 0.8,
-  life: 3,
+  life: 2.6,
   playerSizeRatio: 0.2,
   shooterSizeRatio: 0.3,
   minRadius: 5,
