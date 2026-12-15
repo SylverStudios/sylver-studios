@@ -139,8 +139,10 @@ export class CortexFx implements StageFx {
         continue;
       }
       const inside = p.alive && anchorFieldDepth(c, p.x, p.y, p.r) > 0;
-      const a = (inside ? 0.34 : 0.14) * this.fade;
-      g.lineStyle(this.px(1.2), VIOLET, a);
+      const a = (inside ? 0.42 : 0.22) * this.fade;
+      g.fillStyle(VIOLET, (inside ? 0.09 : 0.05) * this.fade);
+      g.fillCircle(c.x, c.y, R);
+      g.lineStyle(this.px(1.6), VIOLET, a);
       g.strokeCircle(c.x, c.y, R);
       g.lineStyle(this.px(1), VIOLET, a * 0.6);
       g.strokeCircle(c.x, c.y, R * 0.6);

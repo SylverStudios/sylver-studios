@@ -1315,14 +1315,14 @@ export class PlayScene extends Phaser.Scene {
         this.rings.add({
           x: 0,
           y: 0,
-          r0: arena * 0.6,
-          r1: arena * (3 + i * 2.5),
-          width: arena * 0.1,
+          r0: arena * 1.2,
+          r1: arena * (16 + i * 9),
+          width: arena * 0.55,
           color: i % 2 === 0 ? 0xe0_3c_ff : 0xff_9e_f2,
           alpha: 0.85,
-          life: 1.1,
+          life: 1.3,
         });
-        this.particles.burst(0, 0, 50, MAGENTA, arena * (2.4 + i), arena * 0.06, 1.4);
+        this.particles.burst(0, 0, 70, MAGENTA, arena * (14 + i * 8), arena * 0.6, 1.5);
       });
     }
     this.time.delayedCall(2300, () => {
