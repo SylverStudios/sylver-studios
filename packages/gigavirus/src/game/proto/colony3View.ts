@@ -1,0 +1,603 @@
+import type Phaser from "phaser";
+import { len, TAU } from "../../sim/math.ts";
+import { C3 } from "../../sim/proto/colony3.ts";
+import type { C3Body, C3Event, Colony3 } from "../../sim/proto/colony3.ts";
+import { flashScale, flickerRate } from "../services.ts";
+
+export interface C3Insets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+export interface C3Frame {
+  cx: number;
+  cy: number;
+  s: number;
+  k: number;
+  rot: boolean;
+  dpr: number;
+  dishTop: number;
+  dishBottom: number;
+  dishLeft: number;
+  dishRight: number;
+}
+
+const MAX_H: number = C3.dishH[2];
+
+export function c3Frame(cssW: number, cssH: number, dpr: number, safe: C3Insets): C3Frame {
+  const portrait = cssH >= cssW;
+  let s: number;
+  let cx: number;
+  let cy: number;
+  if (portrait) {
+    const top = safe.top + 34;
+    const thumb = Math.max(120, cssH * 0.2) + safe.bottom;
+    const availW = cssW - safe.left - safe.right - 16;
+    const availH = cssH - top - thumb - 8;
+    s = Math.min(1, availW / C3.dishW, availH / MAX_H);
+    cx = safe.left + (cssW - safe.left - safe.right) / 2;
+    cy = top + 4 + availH / 2;
+  } else {
+    const availH = cssH - safe.top - safe.bottom - 24;
+    const availW = cssW - safe.left - safe.right - 2 * 96;
+    s = Math.min(1, availH / C3.dishW, availW / MAX_H);
+    cx = safe.left + (cssW - safe.left - safe.right) / 2;
+    cy = safe.top + 12 + availH / 2;
+  }
+  s = Math.max(0.3, s);
+  const halfShort = (C3.dishW / 2) * s;
+  const halfLong = (MAX_H / 2) * s;
+  const hx = portrait ? halfShort : halfLong;
+  const hy = portrait ? halfLong : halfShort;
+  return {
+    cx: cx * dpr,
+    cy: cy * dpr,
+    s,
+    k: s * dpr,
+    rot: !portrait,
+    dpr,
+    dishTop: (cy - hy) * dpr,
+    dishBottom: (cy + hy) * dpr,
+    dishLeft: (cx - hx) * dpr,
+    dishRight: (cx + hx) * dpr,
+  };
+}
+
+export function coreFloor(f: C3Frame): number {
+  return Math.max(C3.coreD, C3.coreFloorCss / f.s);
+}
+
+const INK = 0x05_0b_0d;
+const BACK = 0x0a_14_18;
+const DISH = 0x10_22_26;
+const RIM = 0x2e_4f_52;
+const NEEDLE = 0xff_7a_52;
+const NEEDLE_TIP = 0xff_f1_d6;
+const LIVING = 0xc8_2c_b4;
+const TEETH = 0xff_7c_f0;
+const EDIBLE = 0x7d_ff_c4;
+const SEAM = 0xff_b5_3a;
+const MOTHER = 0x2a_44_38;
+const RIND = 0x7e_9a_86;
+const VIRUS = 0x3d_f5_c8;
+const DANGER = 0xff_4b_2b;
+
+interface Trail {
+  pts: Array<{ x: number; y: number }>;
+  flipT: number;
+  first: boolean;
+}
+
+interface Burst {
+  x: number;
+  y: number;
+  t: number;
+  dur: number;
+  r0: number;
+  r1: number;
+  color: number;
+  width: number;
+}
+
+export class Colony3View {
+  private readonly back: Phaser.GameObjects.Graphics;
+  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly top: Phaser.GameObjects.Graphics;
+  frame: C3Frame;
+  private t = 0;
+  private trails = new Map<number, Trail>();
+  private bursts: Array<Burst> = [];
+  private hurtFlash = 0;
+  private biteFlash = 0;
+
+  constructor(scene: Phaser.Scene, frame: C3Frame) {
+    this.frame = frame;
+    this.back = scene.add.graphics().setDepth(0);
+    this.g = scene.add.graphics().setDepth(10);
+    this.top = scene.add.graphics().setDepth(20);
+  }
+
+  sx(x: number, y: number): number {
+    const f = this.frame;
+    return f.rot ? f.cx - y * f.k : f.cx + x * f.k;
+  }
+
+  sy(x: number, y: number): number {
+    const f = this.frame;
+    return f.rot ? f.cy + x * f.k : f.cy + y * f.k;
+  }
+
+  sa(a: number): number {
+    return this.frame.rot ? a + Math.PI / 2 : a;
+  }
+
+  toWorldDir(dx: number, dy: number): { x: number; y: number } {
+    return this.frame.rot ? { x: dy, y: -dx } : { x: dx, y: dy };
+  }
+
+  onEvent(e: C3Event, sim: Colony3): void {
+    if (e.type === "bite") {
+      this.burst(e.x, e.y, 0.22, 4, 26, SEAM, 2);
+      this.biteFlash = 1;
+    } else if (e.type === "bump") {
+      this.burst(e.x, e.y, 0.15, 3, 12, RIND, 1.5);
+    } else if (e.type === "hit") {
+      this.hurtFlash = 1;
+      this.burst(e.x, e.y, 0.3, 6, 30, DANGER, 2);
+    } else if (e.type === "flip") {
+      const tr = this.trails.get(this.nearestBody(sim, e.x, e.y));
+      if (tr) {
+        tr.flipT = this.t;
+        tr.first = e.first;
+      }
+      this.burst(
+        e.x,
+        e.y,
+        e.first ? 0.6 : 0.3,
+        C3.daughterD / 2,
+        e.first ? 48 : 24,
+        EDIBLE,
+        e.first ? 3 : 1.5,
+      );
+    } else if (e.type === "eat") {
+      this.burst(
+        e.x,
+        e.y,
+        e.kind === "scrap" ? 0.15 : 0.35,
+        2,
+        e.kind === "scrap" ? 8 : 22,
+        EDIBLE,
+        1.5,
+      );
+    } else if (e.type === "dormant") {
+      this.burst(e.x, e.y, 0.6, 10, 70, VIRUS, 2);
+    }
+  }
+
+  private nearestBody(sim: Colony3, x: number, y: number): number {
+    let best = -1;
+    let bd = Number.POSITIVE_INFINITY;
+    for (const b of sim.bodies) {
+      const d = len(b.x - x, b.y - y);
+      if (d < bd) {
+        bd = d;
+        best = b.id;
+      }
+    }
+    return best;
+  }
+
+  private burst(
+    x: number,
+    y: number,
+    dur: number,
+    r0: number,
+    r1: number,
+    color: number,
+    width: number,
+  ): void {
+    this.bursts.push({ x, y, t: this.t, dur, r0, r1, color, width });
+  }
+
+  update(dt: number, sim: Colony3, aim: { x: number; y: number } | null): void {
+    this.t += dt;
+    this.hurtFlash = Math.max(0, this.hurtFlash - dt * 3);
+    this.biteFlash = Math.max(0, this.biteFlash - dt * 8);
+    for (const b of sim.bodies) {
+      let tr = this.trails.get(b.id);
+      if (!tr) {
+        tr = { pts: [], flipT: -1, first: false };
+        this.trails.set(b.id, tr);
+      }
+      if (b.state === "out" || b.state === "back") {
+        tr.pts.push({ x: b.x, y: b.y });
+        if (tr.pts.length > 16) {
+          tr.pts.shift();
+        }
+      } else if (tr.pts.length > 0) {
+        tr.pts.shift();
+      }
+    }
+    this.drawBack(sim);
+    this.g.clear();
+    this.top.clear();
+    this.drawFood(sim);
+    this.drawMother(sim);
+    this.drawTells(sim);
+    for (const b of sim.bodies) {
+      if (b.alive) {
+        this.drawBody(b, sim.t);
+      }
+    }
+    this.drawShots(sim);
+    this.drawAim(sim, aim);
+    this.drawPlayer(sim);
+    this.drawBursts();
+  }
+
+  private drawBack(sim: Colony3): void {
+    const g = this.back;
+    const f = this.frame;
+    g.clear();
+    g.fillStyle(BACK, 1);
+    g.fillRect(0, 0, 100_000, 100_000);
+    const k = f.k;
+    const hw = sim.hw;
+    const hh = sim.hh;
+    const w = (f.rot ? hh : hw) * 2 * k;
+    const h = (f.rot ? hw : hh) * 2 * k;
+    const r = sim.rc * k;
+    g.fillStyle(DISH, 1);
+    g.fillRoundedRect(f.cx - w / 2, f.cy - h / 2, w, h, r);
+    g.lineStyle(Math.max(1, 2 * f.dpr), RIM, 1);
+    g.strokeRoundedRect(f.cx - w / 2, f.cy - h / 2, w, h, r);
+    if (this.hurtFlash > 0) {
+      g.lineStyle(Math.max(2, 4 * f.dpr), DANGER, 0.5 * this.hurtFlash * flashScale());
+      g.strokeRoundedRect(f.cx - w / 2, f.cy - h / 2, w, h, r);
+    }
+  }
+
+  private px(v: number): number {
+    return v * this.frame.k;
+  }
+
+  private drawFood(sim: Colony3): void {
+    const g = this.g;
+    for (const fd of sim.food) {
+      if (!fd.alive) {
+        continue;
+      }
+      const age = sim.t - fd.t0;
+      const fade = Math.min(1, (fd.life - age) / 0.8);
+      const x = this.sx(fd.x, fd.y);
+      const y = this.sy(fd.x, fd.y);
+      const r = this.px(C3.foodR);
+      g.fillStyle(INK, 0.9 * fade);
+      g.fillCircle(x, y, r + this.px(1));
+      g.fillStyle(EDIBLE, fade);
+      g.fillCircle(x, y, r);
+      g.fillStyle(INK, 0.8 * fade);
+      g.fillCircle(x, y, r * 0.35);
+    }
+  }
+
+  private drawMother(sim: Colony3): void {
+    const g = this.g;
+    const m = sim.mother;
+    const x = this.sx(m.x, m.y);
+    const y = this.sy(m.x, m.y);
+    const r = this.px(m.r);
+    const lw = this.px(1.5);
+    for (const v of sim.volleys) {
+      if (v.anchor !== "lobe" || v.state !== "shown") {
+        continue;
+      }
+      const u = Math.min(1, Math.max(0, 1 - (v.fire - sim.t) / 0.9));
+      const a = this.sa(sim.lobeAngle(v.slot));
+      const bx = x + Math.cos(a) * r * 0.78;
+      const by = y + Math.sin(a) * r * 0.78;
+      g.fillStyle(NEEDLE, 0.35 + 0.5 * u);
+      g.fillCircle(bx, by, r * (0.3 + 0.22 * u));
+      g.lineStyle(lw, INK, 0.9);
+      g.strokeCircle(bx, by, r * (0.3 + 0.22 * u));
+    }
+    g.fillStyle(m.edible ? EDIBLE : MOTHER, 1);
+    g.fillCircle(x, y, r);
+    g.lineStyle(this.px(3), m.edible ? EDIBLE : RIND, 1);
+    g.strokeCircle(x, y, r);
+    g.lineStyle(this.px(1.2), INK, 1);
+    g.strokeCircle(x, y, r + this.px(1.8));
+    if (m.edible) {
+      return;
+    }
+    for (const k of [0, 1]) {
+      const c = this.sa(sim.seamAngle(k));
+      const half = C3.seamHalf;
+      g.lineStyle(this.px(4), SEAM, 1);
+      g.beginPath();
+      g.arc(x, y, r, c - half, c + half, false);
+      g.strokePath();
+      const n = 6;
+      g.fillStyle(SEAM, 1);
+      for (let i = 0; i < n; i++) {
+        const a = c - half + ((i + 0.5) / n) * half * 2;
+        g.fillCircle(x + Math.cos(a) * r, y + Math.sin(a) * r, this.px(2.6));
+      }
+      g.fillStyle(INK, 0.85);
+      for (let i = 0; i < n; i++) {
+        const a = c - half + ((i + 0.5) / n) * half * 2;
+        g.fillCircle(
+          x + Math.cos(a) * (r - this.px(2.2)),
+          y + Math.sin(a) * (r - this.px(2.2)),
+          this.px(1.1),
+        );
+      }
+    }
+    g.fillStyle(INK, 0.5);
+    g.fillCircle(x, y, r * 0.42);
+  }
+
+  private drawTells(sim: Colony3): void {
+    const g = this.g;
+    const tmp = { x: 0, y: 0, vx: 0, vy: 0 };
+    for (const v of sim.volleys) {
+      if (v.state !== "shown") {
+        continue;
+      }
+      const u = Math.min(1, Math.max(0, 1 - (v.fire - sim.t) / 0.65));
+      sim.volleyOrigin(v, sim.t, tmp);
+      const ox = this.sx(tmp.x, tmp.y);
+      const oy = this.sy(tmp.x, tmp.y);
+      const lead = v.anchor === "lobe" ? sim.mother.r * 0.65 : C3.daughterD / 2;
+      const r0 = this.px(lead);
+      const r1 = this.px(lead + 3 + 7 * u);
+      g.lineStyle(this.px(1.6), NEEDLE, 0.3 + 0.6 * u);
+      for (const a0 of v.angles) {
+        const a = this.sa(a0);
+        g.lineBetween(
+          ox + Math.cos(a) * r0,
+          oy + Math.sin(a) * r0,
+          ox + Math.cos(a) * r1,
+          oy + Math.sin(a) * r1,
+        );
+      }
+    }
+  }
+
+  private drawBody(b: C3Body, now: number): void {
+    const g = this.g;
+    const x = this.sx(b.x, b.y);
+    const y = this.sy(b.x, b.y);
+    const tr = this.trails.get(b.id);
+    const flipAge = tr && tr.flipT >= 0 ? this.t - tr.flipT : 99;
+    if (tr && tr.pts.length > 1) {
+      const color = b.edible ? EDIBLE : LIVING;
+      const strong = tr.first && flipAge < 0.8;
+      for (let i = 1; i < tr.pts.length; i++) {
+        const p0 = tr.pts[i - 1];
+        const p1 = tr.pts[i];
+        const a = i / tr.pts.length;
+        g.lineStyle(this.px(strong ? 6 : 3) * a, color, (strong ? 0.9 : 0.35) * a);
+        g.lineBetween(
+          this.sx(p0.x, p0.y),
+          this.sy(p0.x, p0.y),
+          this.sx(p1.x, p1.y),
+          this.sy(p1.x, p1.y),
+        );
+      }
+    }
+    let scale = 1;
+    if (b.state === "swell" && !b.edible) {
+      const u = Math.min(1, Math.max(0, (now - b.swellAt) / (b.launchAt - b.swellAt)));
+      scale = 1 + 0.12 * Math.sin(u * Math.PI * 3) * u;
+    }
+    const r = this.px(b.d / 2) * scale;
+    if (b.edible) {
+      g.fillStyle(INK, 1);
+      g.fillCircle(x, y, r + this.px(1.2));
+      g.fillStyle(EDIBLE, 1);
+      g.fillCircle(x, y, r);
+      g.lineStyle(this.px(1.6), INK, 0.8);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * TAU + this.t * 0.6;
+        g.lineBetween(
+          x + Math.cos(a) * r * 0.92,
+          y + Math.sin(a) * r * 0.92,
+          x + Math.cos(a) * r * 0.55,
+          y + Math.sin(a) * r * 0.55,
+        );
+      }
+      return;
+    }
+    g.fillStyle(INK, 1);
+    g.fillCircle(x, y, r + this.px(1.4));
+    g.fillStyle(LIVING, 1);
+    g.fillCircle(x, y, r);
+    g.lineStyle(this.px(1.6), TEETH, 1);
+    g.strokeCircle(x, y, r - this.px(0.8));
+    g.fillStyle(TEETH, 1);
+    const n = 9;
+    const spin = this.t * 2.2 * (b.slot === 0 ? 1 : -1);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + spin;
+      const w = 0.22;
+      g.fillTriangle(
+        x + Math.cos(a - w) * r * 0.58,
+        y + Math.sin(a - w) * r * 0.58,
+        x + Math.cos(a + w) * r * 0.58,
+        y + Math.sin(a + w) * r * 0.58,
+        x + Math.cos(a) * r * 0.92,
+        y + Math.sin(a) * r * 0.92,
+      );
+    }
+    g.fillStyle(INK, 0.9);
+    g.fillCircle(x, y, r * 0.3);
+    if (b.state === "swell" && Number.isFinite(b.tx)) {
+      const dx = b.fx - b.lx;
+      const dy = b.fy - b.ly;
+      const a = this.sa(Math.atan2(dy, dx));
+      const r0 = r + this.px(3);
+      const r1 = r + this.px(13);
+      g.lineStyle(this.px(2), TEETH, 0.9);
+      g.lineBetween(
+        x + Math.cos(a) * r0,
+        y + Math.sin(a) * r0,
+        x + Math.cos(a) * r1,
+        y + Math.sin(a) * r1,
+      );
+      g.lineBetween(
+        x + Math.cos(a) * r1,
+        y + Math.sin(a) * r1,
+        x + Math.cos(a + 2.6) * this.px(5) + Math.cos(a) * r1,
+        y + Math.sin(a + 2.6) * this.px(5) + Math.sin(a) * r1,
+      );
+      g.lineBetween(
+        x + Math.cos(a) * r1,
+        y + Math.sin(a) * r1,
+        x + Math.cos(a - 2.6) * this.px(5) + Math.cos(a) * r1,
+        y + Math.sin(a - 2.6) * this.px(5) + Math.sin(a) * r1,
+      );
+    }
+  }
+
+  private drawShots(sim: Colony3): void {
+    const g = this.g;
+    const lw = this.px(1.25);
+    for (const s of sim.shots) {
+      if (!s.alive) {
+        continue;
+      }
+      const x = this.sx(s.x, s.y);
+      const y = this.sy(s.x, s.y);
+      const r = this.px(s.r);
+      const left = s.life - (sim.t - s.t0);
+      const fade = left < 0.2 ? Math.max(0.35, left / 0.2) : 1;
+      g.fillStyle(INK, fade);
+      g.fillCircle(x, y, r);
+      g.fillStyle(NEEDLE, fade);
+      g.fillCircle(x, y, r - lw);
+      const a = this.sa(s.a);
+      g.fillStyle(NEEDLE_TIP, fade);
+      g.fillCircle(x + Math.cos(a) * r * 0.42, y + Math.sin(a) * r * 0.42, r * 0.42);
+    }
+  }
+
+  private drawAim(sim: Colony3, aim: { x: number; y: number } | null): void {
+    const p = sim.player;
+    if (!aim || p.lungeT >= 0 || p.charges <= 0 || sim.result !== "none") {
+      return;
+    }
+    const m = sim.mother;
+    const al = len(aim.x, aim.y);
+    if (al < 0.05) {
+      return;
+    }
+    const dx = aim.x / al;
+    const dy = aim.y / al;
+    const seam = sim.seamTarget(p.x, p.y, dx, dy);
+    const g = this.top;
+    if (seam) {
+      g.lineStyle(this.px(1.5), SEAM, 0.75);
+      g.lineBetween(
+        this.sx(p.x, p.y),
+        this.sy(p.x, p.y),
+        this.sx(seam.x, seam.y),
+        this.sy(seam.x, seam.y),
+      );
+      return;
+    }
+    const ox = p.x - m.x;
+    const oy = p.y - m.y;
+    const b = ox * dx + oy * dy;
+    const R = m.r + sim.bodyR;
+    const c = ox * ox + oy * oy - R * R;
+    const disc = b * b - c;
+    if (disc < 0) {
+      return;
+    }
+    const tHit = -b - Math.sqrt(disc);
+    if (tHit <= 0 || tHit > sim.cfg.lungeDist) {
+      return;
+    }
+    const ex = p.x + dx * (tHit + sim.bodyR);
+    const ey = p.y + dy * (tHit + sim.bodyR);
+    g.lineStyle(this.px(1.5), DANGER, 0.6);
+    g.lineBetween(this.sx(p.x, p.y), this.sy(p.x, p.y), this.sx(ex, ey), this.sy(ex, ey));
+  }
+
+  private drawPlayer(sim: Colony3): void {
+    const g = this.top;
+    const p = sim.player;
+    const x = this.sx(p.x, p.y);
+    const y = this.sy(p.x, p.y);
+    const r = this.px(p.d / 2);
+    const hurt = p.recovery > 0 && Math.floor(this.t * flickerRate(14)) % 2 === 0;
+    g.fillStyle(VIRUS, hurt ? 0.12 : 0.22);
+    g.fillCircle(x, y, r);
+    g.lineStyle(this.px(1.5), VIRUS, hurt ? 0.4 : 0.85);
+    g.strokeCircle(x, y, r);
+    const face = Math.atan2(p.faceY, p.faceX);
+    g.fillStyle(VIRUS, hurt ? 0.4 : 0.8);
+    for (let i = 0; i < 6; i++) {
+      const a = this.sa(face) + (i / 6) * TAU;
+      g.fillCircle(x + Math.cos(a) * r, y + Math.sin(a) * r, this.px(1.6));
+    }
+    const max = sim.kit.lungeCharges;
+    const charge = p.charges >= max ? 1 : p.rechargeT / sim.cfg.lungeRecharge;
+    const ringR = r + this.px(3.5);
+    g.lineStyle(this.px(2), SEAM, p.charges > 0 ? 0.95 : 0.4);
+    const start = -Math.PI / 2;
+    if (p.charges > 0) {
+      for (let i = 0; i < p.charges; i++) {
+        const span = TAU / max;
+        g.beginPath();
+        g.arc(x, y, ringR, start + i * span + 0.12, start + (i + 1) * span - 0.12, false);
+        g.strokePath();
+      }
+    }
+    if (p.charges < max) {
+      const span = TAU / max;
+      g.lineStyle(this.px(1.5), SEAM, 0.35);
+      g.beginPath();
+      g.arc(
+        x,
+        y,
+        ringR,
+        start + p.charges * span + 0.12,
+        start + p.charges * span + 0.12 + (span - 0.24) * charge,
+        false,
+      );
+      g.strokePath();
+    }
+    const cr = this.px(sim.coreR);
+    g.fillStyle(INK, 1);
+    g.fillCircle(x, y, cr + Math.max(1, this.px(1.5)));
+    g.fillStyle(hurt ? DANGER : 0xff_ff_ff, 1);
+    g.fillCircle(x, y, cr);
+  }
+
+  private drawBursts(): void {
+    const g = this.top;
+    const keep: Array<Burst> = [];
+    const fs = flashScale();
+    for (const b of this.bursts) {
+      const u = (this.t - b.t) / b.dur;
+      if (u >= 1) {
+        continue;
+      }
+      keep.push(b);
+      const r = this.px(b.r0 + (b.r1 - b.r0) * u);
+      g.lineStyle(this.px(b.width), b.color, (1 - u) * Math.max(0.35, fs));
+      g.strokeCircle(this.sx(b.x, b.y), this.sy(b.x, b.y), r);
+    }
+    this.bursts = keep;
+  }
+
+  destroy(): void {
+    this.back.destroy();
+    this.g.destroy();
+    this.top.destroy();
+  }
+}

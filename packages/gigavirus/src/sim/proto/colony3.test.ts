@@ -1,0 +1,289 @@
+import { describe, expect, test } from "vite-plus/test";
+import { len } from "../math.ts";
+import { DodgePilot, HoldPilot, OrbitPilot, ParkPilot } from "./c3pilot.ts";
+import type { C3Pilot } from "./c3pilot.ts";
+import { dishClamp, dishSd } from "./c3route.ts";
+import { C3, C3_KITS, c3Record, Colony3, colony3Config, growthBudget } from "./colony3.ts";
+import type { C3Input } from "./colony3.ts";
+
+const DT = 1 / 120;
+const IDLE: C3Input = { moveX: 0, moveY: 0, lunge: false };
+
+function run(sim: Colony3, pilot: C3Pilot, until: number): void {
+  while (sim.t < until && sim.result === "none") {
+    sim.step(DT, pilot.input(sim));
+    sim.drainEvents();
+  }
+}
+
+function quiet(sim: Colony3): void {
+  sim.shots = [];
+  sim.volleys = [];
+  for (const b of sim.bodies) {
+    b.alive = false;
+  }
+}
+
+describe("colony3 sheet", () => {
+  test("kits follow the ruling and no dial exists", () => {
+    const byId = new Map(C3_KITS.map((k) => [k.id, k]));
+    expect(byId.get("fresh")).toMatchObject({
+      bite: 0.04,
+      capsid: 3,
+      lungeCharges: 1,
+      dormancy: false,
+    });
+    expect(byId.get("adapted")).toMatchObject({
+      bite: 0.06,
+      capsid: 3,
+      lungeCharges: 1,
+      dormancy: true,
+    });
+    expect(byId.get("evolved")).toMatchObject({
+      bite: 0.09,
+      capsid: 5,
+      lungeCharges: 2,
+      dormancy: true,
+    });
+    expect(colony3Config("nonsense").kit).toBe("fresh");
+  });
+
+  test("scale: 26 px body, 9 px core, 70 px mother, 358x398 dish", () => {
+    const sim = new Colony3(colony3Config("fresh"), 1);
+    expect(sim.player.d).toBe(26);
+    expect(sim.coreD).toBe(9);
+    expect(sim.mother.r * 2).toBe(70);
+    expect(sim.hw * 2).toBe(358);
+    expect(sim.hh * 2).toBe(398);
+    sim.setCoreD(7);
+    expect(sim.coreD).toBe(9);
+    expect(sim.motherR(0.2) * 2).toBeCloseTo(31.3, 1);
+  });
+
+  test("lunge distance and recharge come from the URL config only", () => {
+    const a = colony3Config("fresh");
+    expect(a.lungeDist).toBe(78);
+    expect(a.lungeRecharge).toBe(2.35);
+    const b = colony3Config("fresh", 100, 1.5);
+    expect(b.lungeDist).toBe(100);
+    expect(b.lungeRecharge).toBe(1.5);
+    expect(colony3Config("fresh", Number.NaN, Number.NaN).lungeDist).toBe(78);
+  });
+
+  test("movement reaches ~90% of 195 px/s in 0.1 s", () => {
+    const sim = new Colony3(colony3Config("fresh"), 3);
+    sim.t = 5;
+    quiet(sim);
+    for (let i = 0; i < 12; i++) {
+      sim.step(DT, { moveX: 1, moveY: 0, lunge: false });
+    }
+    expect(len(sim.player.vx, sim.player.vy)).toBeGreaterThan(0.88 * C3.P);
+    for (let i = 0; i < 12; i++) {
+      sim.step(DT, IDLE);
+    }
+    expect(len(sim.player.vx, sim.player.vy)).toBeLessThan(0.12 * C3.P);
+  });
+
+  test("a free lunge covers ~78 px in 0.19 s and spends the one charge", () => {
+    const sim = new Colony3(colony3Config("fresh"), 3);
+    sim.t = 5;
+    quiet(sim);
+    sim.player.x = 0;
+    sim.player.y = 120;
+    sim.step(DT, { moveX: 1, moveY: 0, lunge: true });
+    expect(sim.player.charges).toBe(0);
+    while (sim.player.lungeT >= 0) {
+      sim.step(DT, IDLE);
+    }
+    expect(sim.player.x).toBeGreaterThan(74);
+    expect(sim.player.x).toBeLessThan(84);
+    let t = 0;
+    while (sim.player.charges === 0 && t < 5) {
+      sim.step(DT, IDLE);
+      t += DT;
+    }
+    expect(t).toBeGreaterThan(2.1);
+    expect(t).toBeLessThan(2.4);
+  });
+
+  test("the lunge passes projectiles only in its first 0.105 s", () => {
+    const sim = new Colony3(colony3Config("fresh"), 3);
+    sim.t = 5;
+    quiet(sim);
+    sim.player.x = -60;
+    sim.player.y = 120;
+    sim.step(DT, { moveX: 1, moveY: 0, lunge: true });
+    expect(sim.protectedFromShots).toBe(true);
+    while (sim.player.lungeT >= 0 && sim.player.lungeT < C3.lungePass) {
+      sim.step(DT, IDLE);
+    }
+    expect(sim.player.lungeT < 0 || sim.player.lungeT >= C3.lungePass).toBe(true);
+    if (sim.player.lungeT >= 0) {
+      expect(sim.protectedFromShots).toBe(false);
+    }
+  });
+
+  test("a lunge into a seam bites, kicks out and grants collision grace; hard rind only bumps", () => {
+    const sim = new Colony3(colony3Config("adapted"), 5);
+    sim.t = 6;
+    sim.step(DT, IDLE);
+    quiet(sim);
+    const m = sim.mother;
+    const a = sim.seamAngle(0);
+    sim.player.x = m.x + Math.cos(a) * (m.r + 13 + 50);
+    sim.player.y = m.y + Math.sin(a) * (m.r + 13 + 50);
+    sim.player.vx = 0;
+    sim.player.vy = 0;
+    sim.step(DT, { moveX: -Math.cos(a), moveY: -Math.sin(a), lunge: true });
+    for (let i = 0; i < 40 && sim.metrics.bites === 0; i++) {
+      sim.step(DT, IDLE);
+    }
+    expect(sim.metrics.bites).toBe(1);
+    expect(sim.mother.mass).toBeCloseTo(0.94, 5);
+    expect(sim.player.grace).toBeGreaterThan(0);
+    expect(sim.food.length).toBeGreaterThan(0);
+    const sim2 = new Colony3(colony3Config("fresh"), 5);
+    sim2.t = 6;
+    sim2.step(DT, IDLE);
+    quiet(sim2);
+    const m2 = sim2.mother;
+    const hard = sim2.seamAngle(0) + Math.PI / 2;
+    sim2.player.x = m2.x + Math.cos(hard) * (m2.r + 13 + 40);
+    sim2.player.y = m2.y + Math.sin(hard) * (m2.r + 13 + 40);
+    sim2.step(DT, { moveX: -Math.cos(hard), moveY: -Math.sin(hard), lunge: true });
+    for (let i = 0; i < 40; i++) {
+      sim2.step(DT, IDLE);
+    }
+    expect(sim2.metrics.bites).toBe(0);
+    expect(sim2.metrics.bumps).toBe(1);
+    expect(sim2.mother.mass).toBe(1);
+  });
+
+  test("the mother moves and both seams rotate at 20-35 deg/s whatever the player does", () => {
+    const sim = new Colony3(colony3Config("fresh"), 9);
+    run(sim, new ParkPilot(), 2);
+    const x0 = sim.mother.x;
+    const y0 = sim.mother.y;
+    const a0 = sim.mother.seamA;
+    sim.step(0.5, IDLE);
+    expect(len(sim.mother.x - x0, sim.mother.y - y0)).toBeGreaterThan(10);
+    const turned = Math.abs(sim.mother.seamA - a0) * (180 / Math.PI);
+    expect(turned).toBeGreaterThanOrEqual(10 - 1e-6);
+    expect(turned).toBeLessThanOrEqual(17.5 + 1e-6);
+  });
+
+  test("two rich bites with a full scoop cross 27 px; one does not", () => {
+    expect(growthBudget(0.04)).toBeCloseTo(28, 0);
+    const d1 = Math.sqrt(26 * 26 + Math.min(C3.richCap, growthBudget(0.04)));
+    const d2 = Math.sqrt(26 * 26 + 2 * Math.min(C3.richCap, growthBudget(0.04)));
+    expect(d1).toBeLessThan(27);
+    expect(d2).toBeGreaterThan(27);
+    expect(Math.sqrt(26 * 26 + growthBudget(0.8))).toBeGreaterThanOrEqual(32);
+  });
+
+  test("daughters turn to food on their current paths once outgrown", () => {
+    const sim = new Colony3(colony3Config("fresh"), 11);
+    run(sim, new DodgePilot(), 5.2);
+    const flying = sim.bodies.find((b) => b.state === "out" || b.state === "back");
+    expect(flying?.edible).toBe(false);
+    const before = { x: flying!.x, y: flying!.y };
+    sim.player.food = 60;
+    sim.step(DT, IDLE);
+    expect(sim.bodies.every((b) => !b.alive || b.edible)).toBe(true);
+    expect(sim.metrics.firstReversal).toBeGreaterThan(0);
+    expect(len(flying!.x - before.x, flying!.y - before.y)).toBeLessThan(5);
+  });
+
+  test("missed scraps recirculate into the next bite", () => {
+    const sim = new Colony3(colony3Config("fresh"), 4);
+    sim.t = 6;
+    sim.step(DT, IDLE);
+    quiet(sim);
+    sim.food.push({
+      id: 999,
+      x: 150,
+      y: 150,
+      vx: 0,
+      vy: 0,
+      value: 17,
+      t0: sim.t - 100,
+      life: 1,
+      alive: true,
+    });
+    sim.player.x = -120;
+    sim.player.y = 150;
+    sim.step(DT, IDLE);
+    expect(sim.food.some((f) => f.id === 999)).toBe(false);
+    const m = sim.mother;
+    const a = sim.seamAngle(0);
+    sim.player.x = m.x + Math.cos(a) * (m.r + 13 + 40);
+    sim.player.y = m.y + Math.sin(a) * (m.r + 13 + 40);
+    sim.step(DT, { moveX: -Math.cos(a), moveY: -Math.sin(a), lunge: true });
+    for (let i = 0; i < 40 && sim.metrics.bites === 0; i++) {
+      sim.step(DT, IDLE);
+    }
+    let total = 0;
+    for (const f of sim.food) {
+      total += f.value;
+    }
+    expect(total).toBeGreaterThan(17 + 20);
+  });
+
+  test("the dish clamp keeps a body inside the rounded rectangle", () => {
+    const w = { x: 300, y: 300, vx: 10, vy: 10 };
+    dishClamp(w, 179, 199, 72, 13);
+    expect(dishSd(w.x, w.y, 179, 199, 72)).toBeLessThanOrEqual(-13 + 1e-6);
+  });
+});
+
+describe("colony3 pilots", () => {
+  test("parking, holding one vector and orbiting one way die quickly", () => {
+    const deaths: Array<number> = [];
+    for (const seed of [1, 2, 3]) {
+      for (const pilot of [
+        new ParkPilot(),
+        new HoldPilot(seed),
+        new OrbitPilot(1),
+        new OrbitPilot(-1),
+      ]) {
+        const sim = new Colony3(colony3Config("fresh"), seed);
+        run(sim, pilot, 40);
+        expect(sim.result).toBe("lost");
+        deaths.push(sim.endT);
+      }
+    }
+    expect(Math.max(...deaths)).toBeLessThan(25);
+  });
+
+  test("no forced hit for a steering pilot at 0.25 and 0.35 s reaction without lunging", () => {
+    for (const react of [0.25, 0.35]) {
+      for (const seed of [21, 22]) {
+        const sim = new Colony3(colony3Config("fresh"), seed);
+        run(sim, new DodgePilot({ react }), 30);
+        const hits = Object.values(sim.metrics.hits).reduce((a, b) => a + b, 0);
+        expect(hits).toBe(0);
+      }
+    }
+  });
+
+  test("Bud keeps a moving threat and two independent sources on screen", () => {
+    const sim = new Colony3(colony3Config("fresh"), 31);
+    run(sim, new DodgePilot(), 40);
+    const rec = c3Record(sim, "test", "");
+    expect(rec.noThreatShare).toBeLessThanOrEqual(0.15);
+    expect(rec.twoSourceShare).toBeGreaterThanOrEqual(0.35);
+    const bud = rec.load.find((l) => l.phase === 1);
+    expect(bud?.liveMean).toBeGreaterThanOrEqual(14);
+    expect(bud?.liveMax).toBeLessThanOrEqual(30);
+  });
+
+  test("the same seed and inputs replay identically", () => {
+    const a = new Colony3(colony3Config("evolved"), 77);
+    const b = new Colony3(colony3Config("evolved"), 77);
+    run(a, new DodgePilot({ bite: true }), 12);
+    run(b, new DodgePilot({ bite: true }), 12);
+    expect(a.player.x).toBe(b.player.x);
+    expect(a.mother.mass).toBe(b.mother.mass);
+    expect(a.shots.length).toBe(b.shots.length);
+  });
+});

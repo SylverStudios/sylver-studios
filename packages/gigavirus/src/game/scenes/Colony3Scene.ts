@@ -1,0 +1,643 @@
+import Phaser from "phaser";
+import { formatSeed, parseSeed, randomSeed } from "../../sim/rng.ts";
+import { len } from "../../sim/math.ts";
+import { DodgePilot } from "../../sim/proto/c3pilot.ts";
+import { C3_KITS, c3Kit, c3Record, Colony3, colony3Config } from "../../sim/proto/colony3.ts";
+import type { C3Config, C3Event, C3RunRecord } from "../../sim/proto/colony3.ts";
+import { Controls } from "../input/controls.ts";
+import { RETAP } from "../input/gesture.ts";
+import { c3Frame, Colony3View, coreFloor } from "../proto/colony3View.ts";
+import type { C3Frame } from "../proto/colony3View.ts";
+import { resetInput, run } from "../run.ts";
+import { flashScale, flickerRate, haptic, services } from "../services.ts";
+import { COLORS, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
+import { transitionTo } from "./TransitionScene.ts";
+
+const LOG_KEY = "gigavirus.colony3.log";
+const LOG_MAX = 200;
+const STEP = 1 / 120;
+const GOLD = 0xff_d3_6b;
+
+export function colony3Log(): Array<string> {
+  try {
+    const raw = window.localStorage.getItem(LOG_KEY);
+    const list: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function appendLog(rec: C3RunRecord): void {
+  try {
+    const list = colony3Log();
+    list.push(JSON.stringify(rec));
+    window.localStorage.setItem(LOG_KEY, JSON.stringify(list.slice(-LOG_MAX)));
+  } catch {
+    // storage unavailable: the result card still shows the run
+  }
+}
+
+function pct(v: number): string {
+  return v < 0 ? "-" : `${Math.round(v * 100)}%`;
+}
+
+function secs(t: number): string {
+  return t < 0 ? "-" : `${t.toFixed(1)}s`;
+}
+
+export interface Colony3Data {
+  cfg?: C3Config;
+  seed?: number;
+}
+
+export function colony3Start(): Colony3Data {
+  const s = services;
+  return {
+    cfg: colony3Config(s.protoKit, s.protoLunge, s.protoRecharge),
+    seed: (s.seedParam ? parseSeed(s.seedParam) : undefined) ?? randomSeed(),
+  };
+}
+
+export class Colony3Scene extends Phaser.Scene {
+  sim!: Colony3;
+  private cfg: C3Config = colony3Config("fresh");
+  private seed = 1;
+  private frame!: C3Frame;
+  private view!: Colony3View;
+  private controls!: Controls;
+  private hud!: Phaser.GameObjects.Graphics;
+  private teach: Phaser.GameObjects.BitmapText | null = null;
+  private label!: Phaser.GameObjects.BitmapText;
+  private pauseBtn: PixelButton | null = null;
+  private overlay: Array<Phaser.GameObjects.GameObject> = [];
+  private paused = false;
+  private ended = false;
+  private acc = 0;
+  private stopT = 0;
+  private pilot: DodgePilot | null = null;
+  private wasStick = false;
+  private lift: { x: number; y: number; at: number } | null = null;
+  private lunged = false;
+  private clock = 0;
+  private bar = { x: 0, y: 0, w: 0, h: 0 };
+
+  constructor() {
+    super("Colony3");
+  }
+
+  init(data: Colony3Data): void {
+    const start = data.cfg ? data : colony3Start();
+    this.cfg = start.cfg ?? colony3Config("fresh");
+    this.seed = start.seed ?? randomSeed();
+  }
+
+  create(): void {
+    run.paused = false;
+    resetInput();
+    this.overlay = [];
+    this.paused = false;
+    this.ended = false;
+    this.acc = 0;
+    this.stopT = 0;
+    this.wasStick = false;
+    this.lift = null;
+    this.lunged = false;
+    this.clock = 0;
+    this.teach = null;
+    this.pauseBtn = null;
+    this.frame = this.computeFrame();
+    this.sim = new Colony3(this.cfg, this.seed);
+    this.sim.setCoreD(coreFloor(this.frame));
+    this.view = new Colony3View(this, this.frame);
+    this.controls = new Controls(this);
+    this.hud = this.add.graphics().setDepth(40);
+    this.pilot =
+      services.debug && Number.isFinite(services.bot)
+        ? new DodgePilot({ bite: services.bot > 0 })
+        : null;
+    this.label = pixelText(this, 0, 0, "", {
+      size: 1,
+      outline: true,
+      originX: 0,
+      originY: 0,
+      color: COLORS.dim,
+    }).setDepth(41);
+    this.layoutHud();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
+    this.game.events.on(Phaser.Core.Events.BLUR, this.autoPause, this);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.autoPause, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
+      this.game.events.off(Phaser.Core.Events.BLUR, this.autoPause, this);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, this.autoPause, this);
+      run.paused = false;
+      resetInput();
+    });
+  }
+
+  private computeFrame(): C3Frame {
+    const L = services.layout;
+    const d = L.dpr;
+    return c3Frame(L.cssW, L.cssH, d, {
+      top: L.safe.top / d,
+      right: L.safe.right / d,
+      bottom: L.safe.bottom / d,
+      left: L.safe.left / d,
+    });
+  }
+
+  private readonly onResize = (): void => {
+    this.frame = this.computeFrame();
+    this.view.frame = this.frame;
+    this.sim.setCoreD(coreFloor(this.frame));
+    this.layoutHud();
+  };
+
+  private layoutHud(): void {
+    const L = services.layout;
+    const u = L.ui;
+    const size = touchUnits(44);
+    this.pauseBtn?.destroy();
+    const bx = L.w - L.safe.right - 4 * u - (size * u) / 2;
+    const by = L.safe.top + 4 * u + (size * u) / 2;
+    this.pauseBtn = new PixelButton(this, bx, by, "II", () => this.openPause(), {
+      width: size,
+      height: size,
+      color: 0xa8_c8_c0,
+    });
+    this.pauseBtn.setDepth(45);
+    this.controls.blockZones = [{ x: bx, y: by, r: (size * u) / 2 + 4 * u }];
+    const kit = c3Kit(this.cfg.kit);
+    const life = kit.dormancy ? " +LIFE" : "";
+    const f = this.frame;
+    const d = L.dpr;
+    const pipBottom = L.safe.top + 6 * u + 10 * d;
+    const name = `${kit.label} ${Math.round(kit.bite * 100)}%${life}`;
+    if (f.rot) {
+      const gutter = f.dishLeft - L.safe.left - 12 * u;
+      const w = Math.max(40 * d, Math.min(gutter, 120 * d));
+      this.bar = { x: L.safe.left + 6 * u, y: pipBottom + 8 * d, w, h: 6 * d };
+      this.label.setText(`COLONY V3 BUD\n${name}\n${formatSeed(this.seed)}`);
+      this.label.setPosition(L.safe.left + 6 * u, this.bar.y + this.bar.h + 8 * d);
+    } else {
+      const w = Math.min(180 * d, (f.dishRight - f.dishLeft) * 0.55);
+      this.bar = { x: L.w / 2 - w / 2, y: L.safe.top + 6 * u + 2 * d, w, h: 6 * d };
+      this.label.setText(`COLONY V3 BUD  ${name}  ${formatSeed(this.seed)}`);
+      this.label.setPosition(L.safe.left + 6 * u, L.h - L.safe.bottom - this.label.height - 3 * u);
+    }
+    this.teach?.destroy();
+    this.teach = null;
+    if (!this.lunged) {
+      const text = f.rot
+        ? "DRAG TO\nSTEER\n\nLIFT +\nTAP TO\nBITE"
+        : "DRAG TO STEER    LIFT + TAP TO BITE";
+      const x = f.rot ? (f.dishRight + L.w - L.safe.right) / 2 : L.w / 2;
+      const y = f.rot ? L.h * 0.3 : f.dishBottom + 14 * L.dpr;
+      this.teach = pixelText(this, x, y, text, {
+        size: 1,
+        outline: true,
+        color: GOLD,
+        align: 1,
+      }).setDepth(41);
+    }
+  }
+
+  private readonly autoPause = (): void => {
+    if (!this.paused && !this.ended) {
+      this.openPause();
+    }
+  };
+
+  private worldInput(): { x: number; y: number } {
+    const i = run.input;
+    return this.view.toWorldDir(i.moveX, i.moveY);
+  }
+
+  update(_time: number, deltaMs: number): void {
+    const dtReal = Math.min(deltaMs / 1000, 0.05);
+    this.clock += dtReal;
+    this.controls.update();
+    const i = run.input;
+    if (i.pauseQueued) {
+      i.pauseQueued = false;
+      if (!this.paused && !this.ended) {
+        this.openPause();
+      }
+    }
+    this.trackLift();
+    const sim = this.sim;
+    if (!this.paused) {
+      if (this.stopT > 0) {
+        this.stopT -= dtReal;
+      } else {
+        this.acc += dtReal;
+        let lunge = i.lungeQueued;
+        i.lungeQueued = false;
+        while (this.acc >= STEP) {
+          this.acc -= STEP;
+          const dir = this.pilot ? null : this.worldInput();
+          const input = this.pilot
+            ? this.pilot.input(sim)
+            : { moveX: dir?.x ?? 0, moveY: dir?.y ?? 0, lunge };
+          lunge = false;
+          sim.step(STEP, input);
+          if (this.handleEvents(sim.drainEvents())) {
+            this.acc = 0;
+            break;
+          }
+        }
+      }
+    }
+    const aimDir = this.pilot
+      ? null
+      : i.stickActive || i.mouseSteer || i.scheme === "keyboard"
+        ? this.worldInput()
+        : null;
+    this.view.update(this.paused ? 0 : dtReal, sim, aimDir);
+    const p = sim.player;
+    run.playerScreenX = this.view.sx(p.x, p.y);
+    run.playerScreenY = this.view.sy(p.x, p.y);
+    run.playerScreenR = (p.d / 2) * this.frame.k;
+    this.drawHud();
+    if (sim.result !== "none" && !this.ended) {
+      this.ended = true;
+      this.time.delayedCall(700, () => this.showResult());
+    }
+  }
+
+  private handleEvents(events: ReadonlyArray<C3Event>): boolean {
+    let stop = false;
+    const audio = services.audio;
+    for (const e of events) {
+      this.view.onEvent(e, this.sim);
+      switch (e.type) {
+        case "bite":
+          audio.play("sfx.eat.big", { volume: 0.9 });
+          haptic(18);
+          this.stopT = 0.05;
+          stop = true;
+          break;
+        case "bump":
+          audio.play("sfx.ui.deny", { volume: 0.5 });
+          break;
+        case "lunge":
+          this.lunged = true;
+          if (this.teach) {
+            this.teach.destroy();
+            this.teach = null;
+          }
+          audio.play("sfx.lunge", { volume: 0.6 });
+          break;
+        case "ready":
+          audio.play("sfx.lunge.ready", { volume: 0.35 });
+          break;
+        case "hit":
+          audio.play("sfx.capsid.break", { volume: 0.9 });
+          haptic([30, 40, 30]);
+          break;
+        case "dormant":
+          audio.play("sfx.adrenaline", { volume: 0.8 });
+          break;
+        case "eat":
+          audio.play(e.kind === "scrap" ? "sfx.eat" : "sfx.eat.big", {
+            volume: e.kind === "scrap" ? 0.45 : 0.8,
+            rate: e.kind === "scrap" ? 1.3 : 1,
+          });
+          break;
+        case "flip":
+          audio.play("sfx.flip", { volume: e.first ? 0.9 : 0.4, rate: e.first ? 1 : 1.3 });
+          break;
+        case "fire":
+          break;
+        case "end":
+          audio.play(e.result === "lost" ? "sfx.death" : "sfx.apex.devour", { volume: 0.8 });
+          break;
+      }
+    }
+    return stop;
+  }
+
+  private trackLift(): void {
+    const i = run.input;
+    if (this.wasStick && !i.stickActive) {
+      this.lift = { x: i.stickX, y: i.stickY, at: this.clock };
+    }
+    if (i.stickActive && !this.wasStick) {
+      this.lift = null;
+    }
+    this.wasStick = i.stickActive;
+  }
+
+  private drawHud(): void {
+    const g = this.hud;
+    const L = services.layout;
+    const d = L.dpr;
+    const u = L.ui;
+    const sim = this.sim;
+    g.clear();
+    const p = sim.player;
+    const pipR = 5 * d;
+    const px0 = L.safe.left + 6 * u + pipR;
+    const py0 = L.safe.top + 6 * u + pipR;
+    for (let k = 0; k < p.maxCapsid; k++) {
+      const x = px0 + k * (pipR * 2 + 4 * d);
+      g.fillStyle(0x05_0b_0d, 1);
+      g.fillCircle(x, py0, pipR + 1.5 * d);
+      if (k < p.capsid) {
+        const last = p.capsid === 1 && k === 0;
+        const pulse = last ? 0.6 + 0.4 * Math.sin(this.clock * flickerRate(6)) : 1;
+        g.fillStyle(last ? 0xff_4b_2b : COLORS.aqua, pulse);
+        g.fillCircle(x, py0, pipR);
+      } else {
+        g.lineStyle(1.5 * d, COLORS.dim, 0.6);
+        g.strokeCircle(x, py0, pipR - d);
+      }
+    }
+    if (sim.kit.dormancy) {
+      const x = px0 + p.maxCapsid * (pipR * 2 + 4 * d) + 2 * d;
+      g.lineStyle(1.5 * d, p.dormantUsed ? COLORS.dim : COLORS.aqua, p.dormantUsed ? 0.3 : 0.9);
+      g.lineBetween(x - pipR * 0.7, py0, x + pipR * 0.7, py0);
+      g.lineBetween(x, py0 - pipR * 0.7, x, py0 + pipR * 0.7);
+    }
+    const { x: bx, y: by, w: barW, h: barH } = this.bar;
+    g.fillStyle(0x05_0b_0d, 0.9);
+    g.fillRect(bx - 2 * d, by - 2 * d, barW + 4 * d, barH + 4 * d);
+    g.fillStyle(0xff_b5_3a, 1);
+    g.fillRect(bx, by, barW * sim.mother.mass, barH);
+    g.fillStyle(0xff_ff_ff, 0.9);
+    for (const b of [0.68, 0.36]) {
+      g.fillRect(bx + barW * b - d * 0.75, by - 2 * d, 1.5 * d, barH + 4 * d);
+    }
+    this.drawStick(g);
+    if (!this.lunged && !this.paused && !this.ended && this.clock < 14) {
+      this.drawDemo(g);
+    }
+    if (this.paused) {
+      return;
+    }
+    const flash = this.stopT > 0 ? flashScale() : 0;
+    if (flash > 0) {
+      g.fillStyle(0xff_ff_ff, 0.06 * flash);
+      g.fillRect(0, 0, L.w, L.h);
+    }
+  }
+
+  private drawStick(g: Phaser.GameObjects.Graphics): void {
+    const i = run.input;
+    const L = services.layout;
+    const R = this.controls.stickRadius();
+    const line = Math.max(2, 1.5 * L.dpr);
+    if (i.stickActive && !this.pilot) {
+      g.lineStyle(line, 0xff_ff_ff, 0.28);
+      g.strokeCircle(i.stickOX, i.stickOY, R);
+      const dx = i.stickX - i.stickOX;
+      const dy = i.stickY - i.stickOY;
+      const dl = len(dx, dy);
+      const k = dl > R ? R / dl : 1;
+      g.fillStyle(0xff_ff_ff, 0.35);
+      g.fillCircle(i.stickOX + dx * k, i.stickOY + dy * k, R * 0.32);
+    }
+    const lift = this.lift;
+    if (lift) {
+      const age = (this.clock - lift.at) * 1000;
+      const win = RETAP.windowMs;
+      if (age < win + 250) {
+        const a = age < win ? 0.9 : 0.9 * (1 - (age - win) / 250);
+        g.lineStyle(line, GOLD, a);
+        g.strokeCircle(
+          lift.x,
+          lift.y,
+          RETAP.radius * L.dpr * (age < win ? 1 - (age / win) * 0.4 : 0.6),
+        );
+        g.fillStyle(GOLD, a);
+        g.fillCircle(lift.x, lift.y, 3 * L.dpr);
+      }
+    }
+  }
+
+  private drawDemo(g: Phaser.GameObjects.Graphics): void {
+    const L = services.layout;
+    const sim = this.sim;
+    const f = this.frame;
+    const p = sim.player;
+    const m = sim.mother;
+    let best = 0;
+    let bestD = Number.POSITIVE_INFINITY;
+    for (const k of [0, 1]) {
+      const a = sim.seamAngle(k);
+      const d = len(m.x + Math.cos(a) * m.r - p.x, m.y + Math.sin(a) * m.r - p.y);
+      if (d < bestD) {
+        bestD = d;
+        best = a;
+      }
+    }
+    const tx = m.x + Math.cos(best) * m.r - p.x;
+    const ty = m.y + Math.sin(best) * m.r - p.y;
+    const sa = Math.atan2(
+      this.view.sy(p.x + tx, p.y + ty) - this.view.sy(p.x, p.y),
+      this.view.sx(p.x + tx, p.y + ty) - this.view.sx(p.x, p.y),
+    );
+    const ax = Math.cos(sa);
+    const ay = Math.sin(sa);
+    const ox = f.rot ? (f.dishRight + L.w - L.safe.right) / 2 : L.w * 0.62;
+    const oy = f.rot
+      ? L.h * 0.68
+      : Math.min(L.h - L.safe.bottom - 70 * L.dpr, f.dishBottom + 70 * L.dpr);
+    const R = 30 * L.dpr;
+    const cyc = (this.clock % 2.4) / 2.4;
+    const line = Math.max(2, 1.5 * L.dpr);
+    g.lineStyle(line, GOLD, 0.25);
+    g.strokeCircle(ox, oy, R);
+    if (cyc < 0.45) {
+      const u = cyc / 0.45;
+      g.fillStyle(GOLD, 0.75);
+      g.fillCircle(ox + ax * R * u, oy + ay * R * u, 7 * L.dpr);
+    } else if (cyc < 0.58) {
+      g.lineStyle(line, GOLD, 0.8);
+      g.strokeCircle(ox + ax * R, oy + ay * R, 7 * L.dpr);
+    } else if (cyc < 0.75) {
+      const u = (cyc - 0.58) / 0.17;
+      g.fillStyle(GOLD, 0.9);
+      g.fillCircle(ox + ax * R, oy + ay * R, 7 * L.dpr);
+      g.lineStyle(line, GOLD, 0.9 * (1 - u));
+      g.strokeCircle(ox + ax * R, oy + ay * R, (8 + 16 * u) * L.dpr);
+    }
+  }
+
+  openPause(): void {
+    if (this.paused || this.ended) {
+      return;
+    }
+    this.paused = true;
+    run.paused = true;
+    resetInput();
+    this.controls.suspend();
+    services.audio.play("sfx.ui.click");
+    const L = services.layout;
+    const u = L.ui;
+    const rowH = touchUnits(44);
+    const w = Math.min(L.uiW - 12, 120);
+    const cx = L.w / 2;
+    const top = L.h / 2 - ((rowH + 4) * 3 * u) / 2;
+    const bg = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.6).setOrigin(0, 0).setDepth(60);
+    bg.setInteractive();
+    this.overlay.push(bg);
+    const items: Array<[string, () => void]> = [
+      ["RESUME", () => this.closePause()],
+      ["RESTART", () => this.restart(this.cfg, this.seed)],
+      ["TITLE", () => this.quit()],
+    ];
+    for (const [k, [label, fn]] of items.entries()) {
+      const btn = new PixelButton(this, cx, top + (k * (rowH + 4) + rowH / 2) * u, label, fn, {
+        width: w,
+        height: rowH,
+        color: k === 0 ? 0x7d_ff_e0 : 0xa8_c8_c0,
+      });
+      btn.setDepth(61);
+      this.overlay.push(btn);
+    }
+  }
+
+  private clearOverlay(): void {
+    for (const o of this.overlay) {
+      o.destroy();
+    }
+    this.overlay = [];
+  }
+
+  private closePause(): void {
+    this.clearOverlay();
+    this.paused = false;
+    run.paused = false;
+    resetInput();
+    this.controls.resume();
+  }
+
+  private restart(cfg: C3Config, seed: number): void {
+    this.scene.restart({ cfg, seed });
+  }
+
+  private quit(): void {
+    run.paused = false;
+    transitionTo(this, () => {
+      this.scene.start("Title");
+    });
+  }
+
+  private orient(): string {
+    return this.frame.rot ? "landscape" : "portrait";
+  }
+
+  private showResult(): void {
+    this.clearOverlay();
+    this.controls.suspend();
+    this.teach?.destroy();
+    this.teach = null;
+    const rec = c3Record(this.sim, this.orient(), new Date().toISOString());
+    appendLog(rec);
+    const L = services.layout;
+    const u = L.ui;
+    const rowH = touchUnits(44);
+    const w = Math.min(L.uiW - 12, 210);
+    const cx = L.w / 2;
+    const kit = c3Kit(rec.kit);
+    const hits = Object.entries(rec.hits).map(([k, v]) => `${k.toUpperCase()} ${v}`);
+    const bud = rec.load.find((l) => l.phase === 1);
+    const lines = [
+      `${kit.label} BITE ${Math.round(kit.bite * 100)}%  SEED ${formatSeed(rec.seed)}`,
+      `LUNGE ${rec.lunge}PX / ${rec.recharge}S   ${rec.orient.toUpperCase()}`,
+      `TIME ${secs(rec.duration)}  MASS ${pct(rec.mass)}  SIZE ${rec.size.toFixed(1)}PX`,
+      `BITES ${rec.bites} OF ${rec.lunges} LUNGES  RIND ${rec.bumps}  FIRST ${secs(rec.firstBite)}`,
+      `REVERSAL ${secs(rec.firstReversal)}  DAUGHTERS EATEN ${rec.daughtersEaten}/2`,
+      `HITS ${rec.hitsTotal}${hits.length > 0 ? `: ${hits.join(" ")}` : ""}`,
+      `NO MOVING THREAT ${pct(rec.noThreatShare)}  TWO SOURCES ${pct(rec.twoSourceShare)}`,
+      `CONTESTED BITES ${pct(rec.contestedShare)} (${rec.approaches} APPROACHES)`,
+      bud
+        ? `BUD LIVE ${bud.liveMean.toFixed(1)} MAX ${bud.liveMax}  SHOTS ${bud.mean.toFixed(1)}/${bud.max}`
+        : "BUD LIVE -",
+      `VETO ${rec.veto.rotate + rec.veto.drop + rec.veto.postpone}/${rec.veto.checked} VOLLEYS (${pct(rec.vetoRate)})`,
+    ];
+    const textH = lines.length * 9 * u;
+    const h = 24 * u + textH + 3 * (rowH + 3) * u + 6 * u;
+    const top = Math.max(L.safe.top + 4 * u, L.h / 2 - h / 2);
+    const won = rec.result !== "lost";
+    const bg = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.55).setOrigin(0, 0).setDepth(60);
+    bg.setInteractive();
+    const box = this.add
+      .rectangle(cx, top + h / 2, w * u, h, 0x0b_16_18, 0.96)
+      .setStrokeStyle(u, won ? 0x3d_f5_c8 : 0xff_4b_2b, 0.7)
+      .setDepth(60);
+    const title =
+      rec.result === "won" ? "COLONY DEVOURED" : rec.result === "bud" ? "BUD CLEARED" : "DISSOLVED";
+    this.overlay.push(
+      bg,
+      box,
+      pixelText(this, cx, top + 10 * u, title, {
+        size: 2,
+        bold: true,
+        outline: true,
+        color: won ? COLORS.aqua : 0xff_4b_2b,
+        fit: (w - 12) * u,
+      }).setDepth(61),
+    );
+    let y = top + 22 * u;
+    for (const line of lines) {
+      this.overlay.push(
+        pixelText(this, cx, y, line, {
+          size: 1,
+          outline: true,
+          color: COLORS.white,
+          originY: 0,
+          fit: (w - 8) * u,
+        }).setDepth(61),
+      );
+      y += 9 * u;
+    }
+    y += 4 * u + (rowH * u) / 2;
+    const half = (w - 12) / 2;
+    const xs = [cx - ((half + 2) * u) / 2, cx + ((half + 2) * u) / 2];
+    const at = C3_KITS.findIndex((k) => k.id === this.cfg.kit);
+    const other = C3_KITS[(at + 1) % C3_KITS.length];
+    let copy: PixelButton | null = null;
+    const buttons: Array<[string, () => void]> = [
+      ["RETRY", () => this.restart(this.cfg, this.seed)],
+      ["NEW SEED", () => this.restart(this.cfg, randomSeed())],
+      [`TRY ${other.label}`, () => this.restart({ ...this.cfg, kit: other.id }, this.seed)],
+      ["COPY LOG", () => this.copyLog(copy)],
+      ["TITLE", () => this.quit()],
+    ];
+    for (const [i, [label, fn]] of buttons.entries()) {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const btn = new PixelButton(this, xs[col], y + row * (rowH + 3) * u, label, fn, {
+        width: half,
+        height: rowH,
+        color: i === 0 ? 0x7d_ff_e0 : 0xa8_c8_c0,
+      });
+      btn.setDepth(61);
+      if (label === "COPY LOG") {
+        copy = btn;
+      }
+      this.overlay.push(btn);
+    }
+    this.controls.resume();
+  }
+
+  private copyLog(btn: PixelButton | null): void {
+    const list = colony3Log();
+    const text = list.join("\n");
+    const done = (label: string): void => {
+      btn?.label.setText(label);
+    };
+    const clip = typeof navigator === "undefined" ? undefined : navigator.clipboard;
+    if (!clip) {
+      done("NO CLIPBOARD");
+      return;
+    }
+    void clip.writeText(text).then(
+      () => done(`COPIED ${list.length}`),
+      () => done("COPY FAILED"),
+    );
+  }
+}

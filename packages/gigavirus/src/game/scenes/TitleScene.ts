@@ -11,6 +11,7 @@ import { services } from "../services.ts";
 import { DnaCounter, ensureMetaTextures, goScene, sfx } from "../ui/metaUi.ts";
 import { COLORS, MenuNav, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
 import { TAGLINE, logoScale } from "./PreloadScene.ts";
+import { colony3Start } from "./Colony3Scene.ts";
 import { transitionBusy, transitionTo } from "./TransitionScene.ts";
 
 const DRIFTERS = [
@@ -89,6 +90,11 @@ export class TitleScene extends Phaser.Scene {
     this.drifters = [];
     const stage = STAGES[0];
     if (!stage) {
+      return;
+    }
+    if (services.protoParam === "colony3" && !services.protoUsed) {
+      services.protoUsed = true;
+      this.scene.start("Colony3", colony3Start());
       return;
     }
     if (services.protoParam === "colony2" && !services.protoUsed) {

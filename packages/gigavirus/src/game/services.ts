@@ -42,6 +42,8 @@ export const services = {
   protoHold: params.get("hold") === "1",
   protoIntensity: params.get("intensity"),
   protoCapsid: Number.parseInt(params.get("capsid") ?? "", 10),
+  protoLunge: Number.parseFloat(params.get("lunge") ?? ""),
+  protoRecharge: Number.parseFloat(params.get("recharge") ?? ""),
   protoUsed: false,
 };
 

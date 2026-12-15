@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { BootScene } from "./scenes/BootScene.ts";
 import { BuildScene } from "./scenes/BuildScene.ts";
 import { CodexScene } from "./scenes/CodexScene.ts";
+import { Colony3Scene } from "./scenes/Colony3Scene.ts";
 import { DraftScene } from "./scenes/DraftScene.ts";
 import { GeneBankScene } from "./scenes/GeneBankScene.ts";
 import { HudScene } from "./scenes/HudScene.ts";
@@ -64,6 +65,7 @@ export function bootGame(): void {
       CodexScene,
       TransitionScene,
       ProtoScene,
+      Colony3Scene,
     ],
   });
   if (services.debug) {
