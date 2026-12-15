@@ -1,3 +1,4 @@
+import { HUNTER_BEHAVIORS } from "./behaviors.ts";
 import { clamp, len, lerp } from "./math.ts";
 import type { Rng } from "./rng.ts";
 import { bodyRadius, speciesById } from "./species.ts";
@@ -146,7 +147,7 @@ export class Director {
     }
     const { def, r } = choice;
     const dangerous = r >= host.edibleR;
-    if (dangerous && host.graceR > 0 && def.behavior === "hunt") {
+    if (dangerous && host.graceR > 0 && HUNTER_BEHAVIORS.has(def.behavior)) {
       return;
     }
     const v = host.view;
@@ -317,7 +318,7 @@ export class Director {
     }
     const dangerous = choice.r >= host.edibleR;
     const def = choice.def;
-    const hunterInGrace = dangerous && host.graceR > 0 && def.behavior === "hunt";
+    const hunterInGrace = dangerous && host.graceR > 0 && HUNTER_BEHAVIORS.has(def.behavior);
     const pos = this.findSpawnPoint(host, choice.r, initial, dangerous, hunterInGrace);
     if (!pos) {
       return;

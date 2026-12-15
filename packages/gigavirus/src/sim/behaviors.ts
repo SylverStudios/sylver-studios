@@ -74,6 +74,32 @@ export function flee(c: Creature, fx: number, fy: number, accel: number, out: St
   seek(c, 2 * c.x - fx, 2 * c.y - fy, accel, out);
 }
 
+export const HUNTER_BEHAVIORS: ReadonlySet<BehaviorId> = new Set<BehaviorId>([
+  "hunt",
+  "alertChase",
+  "lunger",
+  "shooter",
+]);
+
+export function graceHold(c: Creature, ctx: BehaviorContext, dt: number, out: Steer): boolean {
+  if (ctx.safeR <= 0 || isPrey(c, ctx)) {
+    return false;
+  }
+  const p = c.species.params;
+  c.mode = 0;
+  c.telegraph = 0;
+  if (len(c.x - ctx.player.x, c.y - ctx.player.y) < ctx.safeR + c.r + 40) {
+    flee(c, ctx.player.x, ctx.player.y, p.accel * 1.3, out);
+    out.cap = p.speed * 0.8;
+  } else {
+    noise(ctx, p.jitter ?? 40, dt, out);
+    damping(c, 0.6, out);
+    out.cap = p.speed * 0.45;
+  }
+  wallBias(c, ctx, out);
+  return true;
+}
+
 export function damping(c: Creature, k: number, out: Steer): void {
   out.ax -= c.vx * k;
   out.ay -= c.vy * k;
@@ -205,18 +231,7 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
   if (!ctx.player.alive) {
     c.mode = HUNT_WANDER;
   }
-  if (ctx.safeR > 0 && !prey) {
-    c.mode = HUNT_WANDER;
-    c.telegraph = 0;
-    if (len(c.x - ctx.player.x, c.y - ctx.player.y) < ctx.safeR + c.r + 40) {
-      flee(c, ctx.player.x, ctx.player.y, p.accel * 1.3, out);
-      cap = p.speed * 0.8;
-    } else {
-      noise(ctx, p.jitter ?? 40, dt, out);
-      damping(c, 0.6, out);
-    }
-    wallBias(c, ctx, out);
-    out.cap = cap;
+  if (graceHold(c, ctx, dt, out)) {
     return;
   }
   if (prey) {

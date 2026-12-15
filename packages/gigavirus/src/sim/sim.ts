@@ -187,6 +187,7 @@ export class Sim {
   readonly clones: Array<AllyState> = [];
   readonly spores: Array<AllyState> = [];
   godMode = false;
+  graceEnabled = true;
   private prevEdibleR = 0;
   private readonly steer: Steer = { ax: 0, ay: 0, cap: 0 };
   private lastLungePressed = false;
@@ -342,7 +343,7 @@ export class Sim {
     const d = this.stage.director;
     const graceTime = d?.graceTime ?? TUNING.director.graceTime;
     const fade = d?.graceFadeTime ?? TUNING.director.graceFadeTime;
-    if (this.phase !== "feed" || this.time >= graceTime + fade) {
+    if (!this.graceEnabled || this.phase !== "feed" || this.time >= graceTime + fade) {
       return 0;
     }
     const k = this.time <= graceTime ? 1 : 1 - (this.time - graceTime) / fade;
