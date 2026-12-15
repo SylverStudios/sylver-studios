@@ -128,6 +128,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.freePops = [];
     this.marks = [];
     this.shownScore = 0;
+    this.lungeGlow = 0;
+    this.levelFlash = 0;
+    this.lockT = 0;
+    this.locked = false;
+    this.bossFlash = 0;
+    this.drains = [];
+    this.bossGhost = -1;
+    this.ghostHold = 0;
+    this.fpsAvg = 60;
     this.g = this.add.graphics();
     const u = services.layout.ui;
     this.scoreText = pixelText(this, 0, 0, "0", {
