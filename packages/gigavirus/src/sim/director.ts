@@ -19,6 +19,7 @@ export interface DirectorHost {
   view: ViewRect;
   bossActive: boolean;
   graceR: number;
+  graceHold: boolean;
   seenThreats: ReadonlySet<string>;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   despawn(c: Creature): void;
@@ -31,7 +32,7 @@ const INTRO_SLACK = 0.12;
 
 function unlocked(host: DirectorHost, def: SpeciesDef, ladder: ReadonlyArray<SpeciesDef>): boolean {
   const gate = def.minProgress ?? 0;
-  if (host.progress < gate) {
+  if (host.progress < gate || (gate > 0 && host.graceHold)) {
     return false;
   }
   if (gate <= 0 || host.progress >= gate + INTRO_SLACK) {

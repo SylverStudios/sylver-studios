@@ -4,6 +4,7 @@ import type { SimEvent } from "./events.ts";
 import { Sim } from "./sim.ts";
 import { speciesById } from "./species.ts";
 import { STAGES, stageById } from "./stages.ts";
+import { TUNING } from "./tuning.ts";
 import type { SimInput, SpeciesDef } from "./types.ts";
 
 const dt = 1 / 60;
@@ -67,6 +68,26 @@ describe("threat gating", () => {
     }
   });
 
+  it("keeps every gated threat out of the opening grace window", () => {
+    for (const stageId of ["dish", "vein"]) {
+      const sim = new Sim({ seed: 6, stageId });
+      sim.godMode = true;
+      const debuts: Array<number> = [];
+      for (let k = 0; k < 60; k++) {
+        for (const e of holdAt(sim, 0.9, 0.5)) {
+          if (e.type === "threatDebut") {
+            debuts.push(sim.time);
+          }
+        }
+        if (sim.inGraceWindow()) {
+          expect(sim.creatures.every((c) => (c.species.minProgress ?? 0) <= 0)).toBe(true);
+        }
+      }
+      expect(debuts.length).toBeGreaterThan(0);
+      expect(Math.min(...debuts)).toBeGreaterThanOrEqual(TUNING.director.graceTime);
+    }
+  });
+
   it("holds a newly unlocked threat back until the one before it has been seen", () => {
     const sim = new Sim({ seed: 3, stageId: "vein" });
     sim.godMode = true;
@@ -86,7 +107,7 @@ describe("threat gating", () => {
     const times: Array<number> = [];
     const debuts: Array<SimEvent> = [];
     for (let k = 0; k < 90; k++) {
-      for (const e of holdAt(sim, 0.4, 1)) {
+      for (const e of holdAt(sim, 0.5, 1)) {
         if (e.type === "threatDebut") {
           debuts.push(e);
           times.push(sim.time);

@@ -343,6 +343,11 @@ export class Sim {
     return lv <= 0 ? 0 : TUNING.growth.levelBase * Math.pow(lv, TUNING.growth.levelExp);
   }
 
+  inGraceWindow(): boolean {
+    const graceTime = this.stage.director?.graceTime ?? TUNING.director.graceTime;
+    return this.graceEnabled && this.time < graceTime;
+  }
+
   graceRadius(): number {
     const d = this.stage.director;
     const graceTime = d?.graceTime ?? TUNING.director.graceTime;
@@ -2095,6 +2100,7 @@ export class Sim {
       view: this.view,
       bossActive: this.phase === "boss",
       graceR: this.graceRadius(),
+      graceHold: this.inGraceWindow(),
       seenThreats: this.seenThreats,
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
