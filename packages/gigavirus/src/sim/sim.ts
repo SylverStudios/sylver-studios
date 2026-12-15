@@ -2087,6 +2087,7 @@ export class Sim {
       view: this.view,
       bossActive: this.phase === "boss",
       graceR: this.graceRadius(),
+      seenThreats: this.seenThreats,
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       newGroupId: () => this.nextGroup++,

@@ -21,13 +21,13 @@ function gate(id: string): number {
   return speciesById(id)?.minProgress ?? 0;
 }
 
-function holdAt(sim: Sim, progress: number, seconds: number): Array<SimEvent> {
+function holdAt(sim: Sim, progress: number, seconds: number, blind = false): Array<SimEvent> {
   const s = sim.stage;
   const r = s.startRadius + (s.criticalRadius - s.startRadius) * progress;
   const events: Array<SimEvent> = [];
   for (let i = 0; i < Math.ceil(seconds / dt); i++) {
     sim.setPlayerRadius(r);
-    sim.setView(viewFor(sim));
+    sim.setView(blind ? { x: 1e5, y: 1e5, w: 10, h: 10 } : viewFor(sim));
     sim.step(dt, idle);
     events.push(...sim.drainEvents());
   }
@@ -65,6 +65,19 @@ describe("threat gating", () => {
       }
       expect(seen).toBeGreaterThan(0);
     }
+  });
+
+  it("holds a newly unlocked threat back until the one before it has been seen", () => {
+    const sim = new Sim({ seed: 3, stageId: "vein" });
+    sim.godMode = true;
+    const p = gate("monocyte") + 0.05;
+    expect(p).toBeLessThan(gate("neutrophil"));
+    holdAt(sim, p, 30, true);
+    const ids = new Set(sim.creatures.map((c) => c.species.id));
+    expect(ids.has("lymphocyte")).toBe(true);
+    expect(ids.has("monocyte")).toBe(false);
+    holdAt(sim, p, 30);
+    expect(sim.creatures.some((c) => c.species.id === "monocyte")).toBe(true);
   });
 
   it("cues each threat once, the first time it enters view", () => {

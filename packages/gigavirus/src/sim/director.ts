@@ -19,6 +19,7 @@ export interface DirectorHost {
   view: ViewRect;
   bossActive: boolean;
   graceR: number;
+  seenThreats: ReadonlySet<string>;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   despawn(c: Creature): void;
   newGroupId(): number;
@@ -26,6 +27,21 @@ export interface DirectorHost {
 
 const VARIANCE_MIN = 0.8;
 const VARIANCE_MAX = 1.25;
+const INTRO_SLACK = 0.12;
+
+function unlocked(host: DirectorHost, def: SpeciesDef, ladder: ReadonlyArray<SpeciesDef>): boolean {
+  const gate = def.minProgress ?? 0;
+  if (host.progress < gate) {
+    return false;
+  }
+  if (gate <= 0 || host.progress >= gate + INTRO_SLACK) {
+    return true;
+  }
+  return ladder.every((d) => {
+    const g = d.minProgress ?? 0;
+    return g <= 0 || g >= gate || host.seenThreats.has(d.id);
+  });
+}
 
 export class Director {
   private spawnBudget = 0;
@@ -247,8 +263,7 @@ export class Director {
       .flatMap((id) => speciesById(id) ?? [])
       .filter((def) => def.id !== host.stage.moteSpecies);
     const open = ladder.filter(
-      (def) =>
-        this.countAlive(host, def.id) < def.maxAlive && host.progress >= (def.minProgress ?? 0),
+      (def) => this.countAlive(host, def.id) < def.maxAlive && unlocked(host, def, ladder),
     );
     if (open.length === 0) {
       return undefined;
