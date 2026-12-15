@@ -190,7 +190,7 @@ export class DraftScene extends Phaser.Scene {
         color: COLORS.dim,
       },
     );
-    this.regionTop = sub.y + sub.height / 2 + (grid ? 4 : 10) * u;
+    this.regionTop = sub.y + sub.height / 2 + (grid ? 7 : 10) * u;
     for (const [i, o] of [title, sub].entries()) {
       const y = o.y;
       o.setAlpha(0);
