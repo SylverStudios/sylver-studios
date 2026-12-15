@@ -76,6 +76,7 @@ export interface TextOptions {
   align?: 0 | 1 | 2;
   maxWidth?: number;
   fit?: number;
+  scale?: number;
 }
 
 export function uiScale(): number {
@@ -101,7 +102,7 @@ export function pixelText(
       ? FONT_OUTLINE
       : FONT;
   const t = scene.add.bitmapText(Math.round(x), Math.round(y), font, text);
-  const s = Math.max(1, Math.round(uiScale() * (options.size ?? 1)));
+  const s = options.scale ?? Math.max(1, Math.round(uiScale() * (options.size ?? 1)));
   t.setScale(s);
   t.setOrigin(options.originX ?? 0.5, options.originY ?? 0.5);
   if (options.align !== undefined) {
@@ -165,20 +166,28 @@ export interface ButtonOptions {
 
 export function badgeChip(
   scene: Phaser.Scene,
-  right: number,
+  x: number,
   y: number,
   text: string,
   color = COLORS.gold,
+  anchor: "left" | "right" = "right",
 ): Phaser.GameObjects.Container {
-  const label = pixelText(scene, 0, 0, text, { size: 0.75, color, originX: 1, outline: true });
+  const left = anchor === "left";
+  const label = pixelText(scene, 0, 0, text, {
+    size: 0.75,
+    color,
+    originX: left ? 0 : 1,
+    outline: true,
+  });
   const s = label.scaleX;
   const chip = scene.add.graphics();
   const w = label.width + 2 * s;
+  const x0 = left ? -s : -w + s;
   chip.fillStyle(0x0b_16_18, 0.94);
-  chip.fillRect(-w + s, -5 * s, w, 10 * s);
+  chip.fillRect(x0, -5 * s, w, 10 * s);
   chip.lineStyle(s, color, 0.8);
-  chip.strokeRect(-w + s, -5 * s, w, 10 * s);
-  return scene.add.container(right, y, [chip, label]);
+  chip.strokeRect(x0, -5 * s, w, 10 * s);
+  return scene.add.container(x, y, [chip, label]);
 }
 
 export class PixelButton extends Phaser.GameObjects.Container {

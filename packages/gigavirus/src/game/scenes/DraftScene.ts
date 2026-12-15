@@ -6,6 +6,7 @@ import { buildContext, stackChange } from "../../sim/mutationText.ts";
 import { runStrain } from "../meta.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
+import { LINE_HEIGHT } from "../ui/font.ts";
 import { sfx } from "../ui/metaUi.ts";
 import {
   COLORS,
@@ -54,6 +55,19 @@ interface Geometry {
   midY: number;
 }
 
+interface CardFace {
+  name: Phaser.GameObjects.BitmapText;
+  body: Array<Phaser.GameObjects.BitmapText>;
+  room: number;
+  gap: number;
+}
+
+const BODY_MIN_CSS_PX = 18;
+
+function bodyFloor(): number {
+  return Math.ceil((BODY_MIN_CSS_PX * services.layout.dpr) / LINE_HEIGHT);
+}
+
 function stackHeight(texts: ReadonlyArray<Phaser.GameObjects.BitmapText>, gap: number): number {
   let h = 0;
   for (const [i, t] of texts.entries()) {
@@ -62,18 +76,16 @@ function stackHeight(texts: ReadonlyArray<Phaser.GameObjects.BitmapText>, gap: n
   return h;
 }
 
-function fitBody(
-  texts: Array<Phaser.GameObjects.BitmapText>,
-  room: number,
-  gap: number,
-): Array<Phaser.GameObjects.BitmapText> {
-  let body = texts;
+function fitBody(face: CardFace): Array<Phaser.GameObjects.BitmapText> {
+  const { room, gap } = face;
+  let body = face.body;
   if (body.length > 1 && stackHeight(body, gap) > room) {
     const [rule, ...rest] = body;
     rule?.destroy();
     body = rest;
   }
-  while (stackHeight(body, gap) > room && body.every((t) => t.scaleX > 1)) {
+  const floor = bodyFloor();
+  while (stackHeight(body, gap) > room && body.every((t) => t.scaleX > floor)) {
     for (const t of body) {
       t.setScale(t.scaleX - 1);
     }
@@ -98,6 +110,8 @@ export class DraftScene extends Phaser.Scene {
   private buildBtn: PixelButton | null = null;
   private tools = false;
   private regionTop = 0;
+  private grid = false;
+  private bodySize = 1;
 
   constructor() {
     super("Draft");
@@ -153,7 +167,8 @@ export class DraftScene extends Phaser.Scene {
       .setOrigin(0, 0);
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 260 });
-    const grid = !evo && this.gridFor(n);
+    this.grid = !evo && L.w / L.h > 1.05 && n >= 4;
+    const grid = this.grid;
     const top = L.safe.top + (grid ? 13 : L.portrait ? 40 : 22) * u;
     const title = pixelText(this, L.w / 2, top, evo ? "EVOLVE" : "MUTATE", {
       size: grid ? 2 : 3,
@@ -244,12 +259,6 @@ export class DraftScene extends Phaser.Scene {
     );
   }
 
-  private gridFor(n: number): boolean {
-    const L = services.layout;
-    const rowW = Math.floor((L.uiW - 14 - (n - 1) * 5) / n);
-    return L.w / L.h > 1.05 && n >= 4 && rowW < 76;
-  }
-
   private geometry(n: number): Geometry {
     const L = services.layout;
     const u = L.ui;
@@ -259,7 +268,7 @@ export class DraftScene extends Phaser.Scene {
     const regionBottom = hintY - (this.tools ? 28 : 16) * u;
     const regionH = Math.max(40 * u, regionBottom - regionTop) / u;
     const midY = Math.round((regionTop + regionBottom) / 2);
-    if (this.gridFor(n)) {
+    if (this.grid) {
       const gap = 4;
       const cols = n >= 5 && Math.floor((L.uiW - 16 - 2 * gap) / 3) >= 100 ? 3 : 2;
       const rows = Math.ceil(n / cols);
@@ -269,7 +278,7 @@ export class DraftScene extends Phaser.Scene {
         cols,
         gap,
         cw: Math.min(170, Math.floor((L.uiW - 16 - (cols - 1) * gap) / cols)),
-        ch: Math.min(cols === 3 ? 72 : 56, Math.floor((regionH - (rows - 1) * gap) / rows)),
+        ch: Math.min(90, Math.floor((regionH - (rows - 1) * gap) / rows)),
         midY,
       };
     }
@@ -317,6 +326,7 @@ export class DraftScene extends Phaser.Scene {
   private placeCards(offers: ReadonlyArray<MutationDef>, delay: number): void {
     const n = offers.length;
     const g = this.geometry(n);
+    this.bodySize = this.dealBodySize(offers, g);
     for (const [i, def] of offers.entries()) {
       const at = this.slot(g, i, n);
       this.cards.push(this.makeCard(def, i, at.x, at.y, g, delay));
@@ -498,6 +508,70 @@ export class DraftScene extends Phaser.Scene {
     });
   }
 
+  private dealBodySize(offers: ReadonlyArray<MutationDef>, g: Geometry): number {
+    const u = services.layout.ui;
+    let size = Math.max(Math.round(u * (g.horizontal || g.grid ? 0.75 : 1)), bodyFloor());
+    for (const def of offers) {
+      const face = this.cardFace(def, g, size);
+      const body = fitBody(face);
+      size = Math.min(size, body[0]?.scaleX ?? size);
+      face.name.destroy();
+      for (const t of body) {
+        t.destroy();
+      }
+    }
+    return size;
+  }
+
+  private cardFace(def: MutationDef, g: Geometry, size: number): CardFace {
+    const u = services.layout.ui;
+    const { cw, ch, grid } = g;
+    const sim = run.sim;
+    const changeText = sim ? stackChange(def, buildContext(sim)) : null;
+    const lines: Array<[string, number]> = [[mutationCardText(def, runStrain()), 0xd8_f3_ee]];
+    if (changeText) {
+      lines.push([changeText, COLORS.aqua]);
+    }
+    if (g.horizontal && !grid) {
+      const inner = (cw - 12) * u;
+      const name = pixelText(this, 0, 0, def.name.toUpperCase(), {
+        bold: true,
+        outline: true,
+        maxWidth: inner,
+        align: 1,
+        originY: 0,
+      });
+      const body = lines.map(([text, color]) =>
+        pixelText(this, 0, 0, text, { color, scale: size, maxWidth: inner, align: 1, originY: 0 }),
+      );
+      return { name, body, room: ch * u - 26 * u - 32 - name.height, gap: 4 * u };
+    }
+    const tx = this.tileTextX(g);
+    const width = (cw / 2 - (grid ? 5 : 7)) * u - tx;
+    const name = pixelText(this, tx, 0, def.name.toUpperCase(), {
+      bold: true,
+      outline: true,
+      originX: 0,
+      originY: 0,
+      maxWidth: width,
+    });
+    const body = lines.map(([text, color]) =>
+      pixelText(this, tx, 0, text, { color, scale: size, maxWidth: width, originX: 0, originY: 0 }),
+    );
+    return { name, body, room: (ch - 8) * u - name.height - 2 * u, gap: 2 * u };
+  }
+
+  private tileIconScale(g: Geometry): number {
+    const u = services.layout.ui;
+    return Math.max(1, Math.round((u * Math.min(g.ch * 0.55, g.grid ? 18 : 36)) / 32));
+  }
+
+  private tileTextX(g: Geometry): number {
+    const u = services.layout.ui;
+    const pad = g.grid ? 5 : 8;
+    return -(g.cw / 2 - 2 * pad) * u + 32 * this.tileIconScale(g);
+  }
+
   private makeCard(
     def: MutationDef,
     i: number,
@@ -508,7 +582,6 @@ export class DraftScene extends Phaser.Scene {
   ): Card {
     const u = services.layout.ui;
     const { cw, ch, grid } = g;
-    const horizontal = g.horizontal && !grid;
     const sim = run.sim;
     const color = RARITY_COLOR[def.rarity];
     const glow = this.add.image(0, 0, "fx.glow").setBlendMode(Phaser.BlendModes.ADD).setTint(color);
@@ -523,7 +596,6 @@ export class DraftScene extends Phaser.Scene {
     const icon = this.add.image(0, 0, services.art.get(`icon.mut.${def.id}`).tex);
     const parts: Array<Phaser.GameObjects.GameObject> = [glow, panel, icon];
     const stacks = sim ? stackOf(sim.stacks, def.id) : 0;
-    const rarityText = def.rarity.toUpperCase();
     const level =
       def.maxStacks > 1
         ? stacks > 0
@@ -532,132 +604,42 @@ export class DraftScene extends Phaser.Scene {
         : stacks > 0
           ? ""
           : "NEW";
-    const textColor = 0xd8_f3_ee;
-    const changeText = sim ? stackChange(def, buildContext(sim)) : null;
-    if (horizontal) {
-      const inner = (cw - 12) * u;
-      const name = pixelText(this, 0, 0, def.name.toUpperCase(), {
-        bold: true,
-        outline: true,
-        maxWidth: inner,
-        align: 1,
-        originY: 0,
-      });
-      const rar = pixelText(this, 0, 0, rarityText, { color, originY: 0 });
-      const desc = pixelText(this, 0, 0, mutationCardText(def, runStrain()), {
-        color: textColor,
-        size: 0.75,
-        maxWidth: inner,
-        align: 1,
-        originY: 0,
-      });
-      const change = changeText
-        ? pixelText(this, 0, 0, changeText, {
-            color: COLORS.aqua,
-            size: 0.75,
-            maxWidth: inner,
-            align: 1,
-            originY: 0,
-          })
-        : null;
-      const texts = change ? [desc, change] : [desc];
-      const spare = ch * u - 31 * u - 32 - name.height - 2 * u;
-      const showRar = stackHeight(texts, 4 * u) <= spare - rar.height - 6 * u;
-      if (!showRar) {
-        rar.destroy();
-      }
-      const head = name.height + 2 * u + (showRar ? rar.height + 6 * u : 4 * u);
-      const body = fitBody(texts, ch * u - 31 * u - 32 - head, 4 * u);
-      const textH = head + stackHeight(body, 4 * u);
-      const room = ch * u - 9 * u - 6 * u - 16 * u - textH;
-      const iconScale = Math.max(1, Math.min(Math.round((u * 36) / 32), Math.floor(room / 32)));
-      let y = -(ch / 2) * u + 9 * u;
+    const face = this.cardFace(def, g, this.bodySize);
+    const { name, gap } = face;
+    const body = fitBody(face);
+    const bodyH = stackHeight(body, gap);
+    let y: number;
+    if (g.horizontal && !grid) {
+      const iconScale = Math.max(
+        1,
+        Math.min(Math.round((u * 36) / 32), Math.floor((face.room + 32 - bodyH) / 32)),
+      );
+      y = -(ch / 2) * u + 9 * u;
       icon.setScale(iconScale);
       icon.setPosition(0, y + 16 * iconScale);
       y += 32 * iconScale + 6 * u;
       name.setY(Math.round(y));
-      y += name.height + 2 * u;
-      parts.push(name);
-      if (showRar) {
-        rar.setY(Math.round(y));
-        y += rar.height + 6 * u;
-        parts.push(rar);
-      } else {
-        y += 4 * u;
-      }
-      for (const t of body) {
-        t.setY(Math.round(y));
-        parts.push(t);
-        y += t.height + 4 * u;
-      }
-      if (level) {
-        parts.push(
-          pixelText(this, 0, (ch / 2 - 9) * u, level, {
-            bold: true,
-            outline: true,
-            color: level === "NEW" ? COLORS.gold : COLORS.aqua,
-          }),
-        );
-      }
+      y += name.height + 4 * u;
     } else {
-      const iconScale = Math.max(1, Math.round((u * Math.min(ch * 0.55, grid ? 18 : 36)) / 32));
+      const iconScale = this.tileIconScale(g);
       icon.setScale(iconScale);
-      icon.setPosition(-(cw / 2 - (grid ? 5 : 8)) * u + (32 * iconScale) / 2, 0);
-      const tx = icon.x + (32 * iconScale) / 2 + (grid ? 5 : 8) * u;
-      const right = (cw / 2 - (grid ? 5 : 7)) * u;
-      const name = pixelText(this, tx, 0, def.name.toUpperCase(), {
-        bold: true,
-        outline: true,
-        originX: 0,
-        originY: 0,
-        maxWidth: right - tx,
-        color: grid && def.rarity !== "common" ? color : COLORS.white,
-      });
-      const swap = grid && changeText !== null;
-      const desc = pixelText(this, tx, 0, swap ? changeText : mutationCardText(def, runStrain()), {
-        color: swap ? COLORS.aqua : textColor,
-        size: grid ? 0.75 : 1,
-        maxWidth: right - tx,
-        originX: 0,
-        originY: 0,
-      });
-      const change =
-        changeText && !grid
-          ? pixelText(this, tx, 0, changeText, {
-              color: COLORS.aqua,
-              size: grid ? 0.75 : 1,
-              maxWidth: right - tx,
-              originX: 0,
-              originY: 0,
-            })
-          : null;
-      const rar = grid
-        ? null
-        : pixelText(this, tx, 0, level ? `${rarityText}  ${level}` : rarityText, {
-            color,
-            originX: 0,
-            originY: 0,
-          });
-      const head = name.height + 2 * u + (rar ? rar.height + 4 * u : 0);
-      const body = fitBody(change ? [desc, change] : [desc], (ch - 8) * u - head, 2 * u);
-      let y = -(head + stackHeight(body, 2 * u)) / 2;
+      icon.setPosition(-(cw / 2 - (grid ? 5 : 8)) * u + 16 * iconScale, 0);
+      y = -(name.height + 2 * u + bodyH) / 2;
       name.setY(Math.round(y));
       y += name.height + 2 * u;
-      parts.push(name);
-      if (rar) {
-        rar.setY(Math.round(y));
-        y += rar.height + 4 * u;
-        parts.push(rar);
-      }
-      for (const t of body) {
-        t.setY(Math.round(y));
-        parts.push(t);
-        y += t.height + 2 * u;
-      }
-      if (grid && level) {
-        const tint = level === "NEW" ? COLORS.gold : COLORS.aqua;
-        parts.push(badgeChip(this, right + 2 * u, -(ch / 2) * u, level, tint));
-      }
+    }
+    parts.push(name);
+    for (const t of body) {
+      t.setY(Math.round(y));
+      parts.push(t);
+      y += t.height + gap;
+    }
+    parts.push(
+      badgeChip(this, -(cw / 2 - 4) * u, -(ch / 2) * u, def.rarity.toUpperCase(), color, "left"),
+    );
+    if (level) {
+      const levelColor = level === "NEW" ? COLORS.gold : COLORS.aqua;
+      parts.push(badgeChip(this, (cw / 2 - 4) * u, -(ch / 2) * u, level, levelColor));
     }
     const root = this.add.container(hx, hy + 60 * u, parts);
     root.setSize(cw * u, ch * u);

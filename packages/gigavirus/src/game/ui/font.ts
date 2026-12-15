@@ -7,7 +7,7 @@ export const FONT_OUTLINE = "px-o";
 export const FONT_BOLD = FONT;
 export const FONT_BOLD_OUTLINE = FONT_OUTLINE;
 export const FONT_SIZE = 10;
-const LINE_HEIGHT = 12;
+export const LINE_HEIGHT = 12;
 const BASELINE = 10;
 const GLYPH_OVERRIDES = new Map<string, ReadonlyArray<string>>([
   ["V", ["#...#", "#...#", "#...#", ".#.#.", ".#.#.", ".#.#.", "..#.."]],
