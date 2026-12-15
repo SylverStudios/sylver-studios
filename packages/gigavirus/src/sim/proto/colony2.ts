@@ -1,6 +1,8 @@
 import type { ApexBoss, BossHost } from "../boss.ts";
-import { clamp01, len, lerp, smoothstep, TAU, wrapAngle } from "../math.ts";
+import { clamp, clamp01, len, lerp, smoothstep, TAU, wrapAngle } from "../math.ts";
+import type { Rng } from "../rng.ts";
 import type { PlayerState } from "../sim.ts";
+import type { Vec2 } from "../twists.ts";
 import type { Creature, SpeciesDef } from "../types.ts";
 
 export type ProtoKitId = "fresh" | "evolved";
@@ -16,7 +18,7 @@ export interface ProtoKit {
 
 export const FRESH_KIT: ProtoKit = {
   id: "fresh",
-  label: "Fresh virus",
+  label: "FRESH",
   bite: 0.04,
   capsid: 3,
   lungeCharges: 1,
@@ -25,7 +27,7 @@ export const FRESH_KIT: ProtoKit = {
 
 export const EVOLVED_KIT: ProtoKit = {
   id: "evolved",
-  label: "Evolved virus",
+  label: "EVOLVED",
   bite: 0.09,
   capsid: 5,
   lungeCharges: 2,
@@ -39,83 +41,178 @@ export function protoKit(id: string | null | undefined): ProtoKit {
 export interface ProtoConfig {
   kit: ProtoKitId;
   bite: number;
+  phase: number;
+  hold: boolean;
 }
 
-export function protoConfig(kit: string | null | undefined, bite?: number): ProtoConfig {
+export function protoConfig(
+  kit: string | null | undefined,
+  bite?: number,
+  phase?: number,
+  hold?: boolean,
+): ProtoConfig {
   const k = protoKit(kit);
   const b = bite !== undefined && Number.isFinite(bite) && bite > 0 ? bite : k.bite;
-  return { kit: k.id, bite: Math.min(0.5, Math.max(0.01, b)) };
+  const ph = phase !== undefined && Number.isFinite(phase) ? Math.round(phase) : 0;
+  return {
+    kit: k.id,
+    bite: Math.min(0.5, Math.max(0.01, b)),
+    phase: clamp(ph, 0, 2),
+    hold: hold ?? false,
+  };
 }
 
-export const PROTO_BUILD: ReadonlyArray<string> = ["flagella", "cilia", "twitch"];
+export const PROTO_BUILD: ReadonlyArray<string> = ["cilia", "metabolism", "chemotaxis"];
+
+export type C2Pattern = "none" | "ring" | "twins" | "pinwheel" | "sweep" | "bloom";
 
 export interface C2PhaseDef {
+  name: string;
   until: number;
   arenaR: number;
-  span: number;
-  wander: number;
+  drift: number;
+  sporeR: number;
+  sporeSpeed: number;
+  targetR: number;
+  twinSpeed: number;
+  twinGap: number;
+  gateSlots: number;
+  tell: number;
+  ripe: number;
+  deck: ReadonlyArray<C2Pattern>;
 }
 
-export const C2_PHASES: ReadonlyArray<C2PhaseDef> = [
-  { until: 0.66, arenaR: 420, span: 800, wander: 50 },
-  { until: 0.33, arenaR: 560, span: 1020, wander: 120 },
-  { until: 0, arenaR: 720, span: 1320, wander: 190 },
-];
+export interface C2Def {
+  title: string;
+  motherR: number;
+  twinR: number;
+  fitCss: number;
+  refCss: number;
+  opener: ReadonlyArray<C2Pattern>;
+  phases: ReadonlyArray<C2PhaseDef>;
+}
+
+export const COLONY2: C2Def = {
+  title: "THE COLONY",
+  motherR: 150,
+  twinR: 58,
+  fitCss: 352,
+  refCss: 390,
+  opener: ["ring", "twins", "ring", "twins"],
+  phases: [
+    {
+      name: "THE COLONY",
+      until: 0.66,
+      arenaR: 420,
+      drift: 12,
+      sporeR: 16,
+      sporeSpeed: 196,
+      targetR: 28,
+      twinSpeed: 124,
+      twinGap: 232,
+      gateSlots: 3,
+      tell: 1.1,
+      ripe: 1,
+      deck: ["ring", "twins"],
+    },
+    {
+      name: "IT HARDENS",
+      until: 0.33,
+      arenaR: 560,
+      drift: 30,
+      sporeR: 16,
+      sporeSpeed: 255,
+      targetR: 36,
+      twinSpeed: 165,
+      twinGap: 252,
+      gateSlots: 3,
+      tell: 1.1,
+      ripe: 2,
+      deck: ["pinwheel", "ring", "sweep", "ring", "twins", "ring"],
+    },
+    {
+      name: "BLOOM",
+      until: 0,
+      arenaR: 720,
+      drift: 30,
+      sporeR: 21,
+      sporeSpeed: 266,
+      targetR: 41,
+      twinSpeed: 200,
+      twinGap: 300,
+      gateSlots: 5,
+      tell: 1.1,
+      ripe: 2,
+      deck: ["ring", "pinwheel", "ring", "sweep"],
+    },
+  ],
+};
 
 export function c2Phase(i: number): C2PhaseDef {
-  return C2_PHASES[Math.max(0, Math.min(C2_PHASES.length - 1, i))];
+  const list = COLONY2.phases;
+  return list[Math.max(0, Math.min(list.length - 1, i))];
+}
+
+export function pxPerUnit(arenaR: number): number {
+  return COLONY2.fitCss / (2 * arenaR);
 }
 
 export const C2 = {
   startArena: 990,
   playerStartY: 300,
-  burstTime: 0.9,
-  motherR: 150,
-  endFrac: 0.78,
-  drift: 26,
-  driftAccel: 40,
-  noduleCount: 6,
-  noduleR: 15,
-  noduleSpin: 0.22,
-  ripeScale: 1.55,
-  ripeOut: 1.15,
-  restOut: 0.3,
-  ripeTime: 3,
-  coreFrac: 0.45,
-  foodReturn: 0.2,
-  preyReturn: 0.12,
-  expireReturn: 0.02,
-  maxPlayerR: 1.6,
-  foodR: 10,
-  foodCount: [6, 9] as const,
-  biteKnock: 1.4,
-  biteInvuln: 0.6,
   arriveTime: 2.6,
-  introTime: 1.5,
-  beatTime: 1.7,
-  telegraph: [0.8, 0.75, 0.62] as const,
-  restTime: [0.45, 0.3, 0.2] as const,
-  ripeCount: [1, 2, 2] as const,
-  ring: { count: 40, gapSlots: 4, speed: 210, sporeR: 9 },
-  volley: {
-    count: 5,
-    spread: 0.26,
-    speed: 175,
-    drag: 0.6,
-    minSpeed: 28,
-    size: [1.08, 1.3] as const,
-    wither: 0.45,
-    life: 7.5,
-  },
-  spiral: { duration: 5, interval: 0.13, spin: 0.72, speed: 190 },
-  sweep: { half: 0.36, telegraph: 0.95, second: 0.6, linger: 0.18 },
-  swarm: { count: 4, r: 9 },
-  bloom: { orbit: 95, spin: 0.85, count: 24, gapSlots: 4, speed: 170, interval: 1.25, satR: 0.42 },
+  introTime: 1.6,
+  burstTime: 0.65,
+  settleTime: 0.4,
+  recoverTime: 0.45,
+  windowTime: 3,
+  dangerCap: 3.4,
+  dangerMin: 0.45,
+  coreFrac: 0.45,
+  coreCap: 32,
+  sockets: 6,
+  castR: 182,
+  ringSlots: 18,
+  sweepHalf: Math.PI / 8,
+  sweepTell: 1.25,
+  sweepSnap: 0.25,
+  sweepSlam: 0.2,
+  armShots: 6,
+  armInterval: 0.32,
+  armRate: (32 * Math.PI) / 180,
+  armTell: 1.2,
+  armSpeed: 0.93,
+  peelTime: 0.5,
+  giftTell: 0.6,
+  giftSpeed: 1.25,
+  giftHold: 0.6,
+  returnTime: 0.9,
+  catchScale: 1.15,
+  aimAssist: (18 * Math.PI) / 180,
+  ejectCss: 40,
+  ejectTime: 0.28,
+  biteGuard: 0.12,
+  richBites: 3,
+  richPods: 3,
+  richMass: 40,
+  richR: 17,
+  scrapReturn: 0.04,
+  scrapR: 12,
+  preyReturn: 0.12,
+  minMass: 625,
   fleeFactor: 0.55,
-  maxSpores: 170,
+  reaction: 0.25,
+  laneFrac: 0.75,
+  releaseDrag: 1,
+  maxPlayerR: 1.6,
+  sporeLife: 12,
+  maxSpores: 60,
 } as const;
 
 export const C2_FOOD = "c2bud";
+export const C2_SPORE = "c2spore";
+export const C2_TWIN = "c2daughter";
+export const C2_SOCKET = "c2socket";
 
 function protoSpecies(
   def: Omit<SpeciesDef, "hazard" | "aware" | "faces" | "wobble"> & Partial<SpeciesDef>,
@@ -131,7 +228,7 @@ export const C2_SPECIES = {
     sizeClass: "Apex",
     bodyDiameter: 240,
     canvas: 256,
-    behavior: "colony",
+    behavior: "projectile",
     params: { speed: 30, accel: 60 },
     aware: true,
     spawnWeight: 0,
@@ -141,41 +238,39 @@ export const C2_SPECIES = {
     shrinkResist: 0,
     scripted: true,
   }),
-  nodule: protoSpecies({
-    id: "c2nodule",
-    name: "Nodule",
+  socket: protoSpecies({
+    id: C2_SOCKET,
+    name: "Gold Bud",
     artKey: "boss.colony.nodule",
     sizeClass: "Part",
     bodyDiameter: 24,
     canvas: 32,
-    behavior: "nodule",
+    behavior: "projectile",
     params: { speed: 0, accel: 0 },
-    faces: true,
     spawnWeight: 0,
     maxAlive: 6,
-    colors: [0xf3_f5_6a, 0xb9_d6_3c, 0xff_ff_c4],
-    wobble: 0.06,
+    colors: [0xf3_d3_4a, 0xb9_8c_2c, 0xff_f4_b0],
+    wobble: 0.04,
     shrinkResist: 0,
     scripted: true,
   }),
-  satellite: protoSpecies({
-    id: "c2satellite",
-    name: "Bloom Daughter",
-    artKey: "boss.colony",
+  twin: protoSpecies({
+    id: C2_TWIN,
+    name: "Daughter Cell",
+    artKey: "mob.dish.coccus",
     sizeClass: "Part",
-    bodyDiameter: 240,
-    canvas: 256,
-    behavior: "nodule",
+    bodyDiameter: 16,
+    canvas: 24,
+    behavior: "projectile",
     params: { speed: 0, accel: 0 },
     spawnWeight: 0,
     maxAlive: 2,
-    colors: [0x9c_cf_3e, 0x5d_8f_2a, 0xe9_f7_74],
+    colors: [0xc6_e8_5a, 0x86_b8_3a, 0xf0_ff_b0],
     wobble: 0.05,
-    shrinkResist: 0,
     scripted: true,
   }),
   spore: protoSpecies({
-    id: "c2spore",
+    id: C2_SPORE,
     name: "Spore",
     artKey: "mob.cortex.spark",
     sizeClass: "Hazard",
@@ -187,21 +282,7 @@ export const C2_SPECIES = {
     spawnWeight: 0,
     maxAlive: 200,
     colors: [0xf5_f0_4a, 0xff_ff_c0, 0xc8_e0_2a],
-    wobble: 0.06,
-  }),
-  daughter: protoSpecies({
-    id: "c2daughter",
-    name: "Daughter Cell",
-    artKey: "mob.dish.coccus",
-    sizeClass: "L",
-    bodyDiameter: 16,
-    canvas: 24,
-    behavior: "projectile",
-    params: { speed: 0, accel: 0 },
-    spawnWeight: 0,
-    maxAlive: 30,
-    colors: [0xc6_e8_5a, 0x86_b8_3a, 0xf0_ff_b0],
-    wobble: 0.05,
+    wobble: 0.02,
   }),
   food: protoSpecies({
     id: C2_FOOD,
@@ -214,52 +295,71 @@ export const C2_SPECIES = {
     params: { speed: 14, accel: 14, jitter: 18 },
     spawnWeight: 0,
     maxAlive: 120,
-    colors: [0xf3_f5_6a, 0xd3_ef_6a, 0xff_ff_c4],
+    colors: [0x7d_ff_e0, 0x3d_f5_c8, 0xe0_ff_f6],
     wobble: 0.04,
-  }),
-  swarmer: protoSpecies({
-    id: "c2swarmer",
-    name: "Swarmer",
-    artKey: "mob.dish.coccus",
-    sizeClass: "S",
-    bodyDiameter: 16,
-    canvas: 24,
-    behavior: "bud",
-    params: { speed: 80, accel: 160, jitter: 200, sense: 400 },
-    aware: true,
-    spawnWeight: 0,
-    maxAlive: 24,
-    colors: [0xc6_e8_5a, 0x86_b8_3a, 0xf0_ff_b0],
   }),
 };
 
-export type C2State = "arrive" | "intro" | "telegraph" | "cast" | "window" | "beat" | "finished";
+export type C2State =
+  | "arrive"
+  | "intro"
+  | "telegraph"
+  | "cast"
+  | "window"
+  | "recover"
+  | "beat"
+  | "finished";
 
-export type C2Pattern = "none" | "ring" | "volley" | "spiral" | "sweep";
+export type C2TwinState = "docked" | "peel" | "flying" | "returning" | "gone";
 
-export const PATTERN_NAMES: ReadonlyMap<C2Pattern, string> = new Map<C2Pattern, string>([
-  ["ring", "SPORE RING"],
-  ["volley", "BUD VOLLEY"],
-  ["spiral", "SPIRAL"],
-  ["sweep", "ROOT SWEEP"],
-]);
+export interface C2Twin {
+  id: number;
+  side: number;
+  state: C2TwinState;
+  t: number;
+  fromX: number;
+  fromY: number;
+  x0: number;
+  y0: number;
+  dx: number;
+  dy: number;
+  speed: number;
+  gift: boolean;
+  pop: number;
+}
 
-export const PHASE_NAMES: ReadonlyArray<string> = ["THE COLONY", "IT HARDENS", "BLOOM"];
+export interface C2Sector {
+  angle: number;
+  half: number;
+}
+
+export interface C2Arm {
+  a0: number;
+  dir: number;
+  fired: number;
+}
+
+export interface C2Polar {
+  rho: number;
+  theta: number;
+}
 
 export interface C2Framing {
   x: number;
   y: number;
   arenaR: number;
-  span: number;
 }
 
-export interface C2Wedge {
-  angle: number;
-  half: number;
-  t: number;
-  dur: number;
-  slammed: boolean;
-  linger: number;
+export interface C2Stats {
+  hitsBy: Map<string, number>;
+  opened: number;
+  attempted: number;
+  landed: number;
+  firstBite: number;
+  firstFlip: number;
+  firstTwinEat: number;
+  phaseReached: number;
+  strikes: number;
 }
 
 export interface Colony2Host extends BossHost {
@@ -267,70 +367,126 @@ export interface Colony2Host extends BossHost {
   coreR: number;
   biteFrac: number;
   hurt(c: Creature): boolean;
+  knock(nx: number, ny: number, dist: number, dur: number): void;
 }
 
-const POOLS: ReadonlyArray<ReadonlyArray<C2Pattern>> = [
-  ["ring", "volley"],
-  ["ring", "volley", "spiral", "sweep"],
-  ["ring", "volley", "spiral", "sweep"],
-];
+export const PATTERN_NAMES: ReadonlyMap<C2Pattern, string> = new Map<C2Pattern, string>([
+  ["ring", "SPORE RING"],
+  ["twins", "TWINS"],
+  ["pinwheel", "PINWHEEL"],
+  ["sweep", "ROOT SWEEP"],
+  ["bloom", "BLOOM"],
+]);
+
+const SOURCE_BY_SLOT: ReadonlyArray<string> = ["spore", "ring", "pinwheel", "bloom"];
+
+export function socketAngle(i: number): number {
+  return (i / C2.sockets) * TAU + TAU / 12;
+}
+
+function angleGap(a: number, b: number): number {
+  return Math.abs(wrapAngle(a - b));
+}
 
 export class Colony2Boss implements ApexBoss {
   readonly id: number;
   readonly centerX: number;
   readonly centerY: number;
+  readonly massStart: number;
   state: C2State = "arrive";
   pattern: C2Pattern = "none";
-  phase = 0;
+  phase: number;
   mass = 1;
   stateT = 0;
   stateDur: number = C2.arriveTime;
   memR: number = C2.startArena;
+  memT = 1;
   private memFrom: number = C2.startArena;
   private memTo: number = C2.startArena;
-  private memT = 1;
-  ringGaps: Array<number> = [];
-  ringGapHalf = 0;
-  aim: Array<number> = [];
-  spiralAngle = 0;
-  spiralDir = 1;
-  readonly wedges: Array<C2Wedge> = [];
-  readonly noduleIds: Array<number> = [];
-  readonly satelliteIds: Array<number> = [];
-  satAngle = 0;
-  bites = 0;
+  gates: Array<number> = [];
+  gateHalf = 0;
+  blocked: Array<number> = [];
+  arm: C2Arm | null = null;
+  armDir = 1;
+  sectors: Array<C2Sector> = [];
+  slamT = -1;
+  readonly twins: Array<C2Twin> = [];
+  readonly socketIds: Array<number> = [];
+  ripeIds: Array<number> = [];
+  strikeReady = false;
   defeated = false;
-  readonly named = new Set<C2Pattern>();
-  private rotation = 0;
-  private emitAcc = 0;
-  private bloomAcc = 0;
-  private bloomSide = 0;
-  private ringBase = 0;
-  private bag: Array<C2Pattern> = [];
+  bites = 0;
+  readonly stats: C2Stats = {
+    hitsBy: new Map<string, number>(),
+    opened: 0,
+    attempted: 0,
+    landed: 0,
+    firstBite: -1,
+    firstFlip: -1,
+    firstTwinEat: -1,
+    phaseReached: 0,
+    strikes: 0,
+  };
+  private readonly deckRng: Rng;
+  private deck: Array<C2Pattern> = [];
+  private readonly opener: Array<C2Pattern>;
   private last: C2Pattern = "none";
   private readonly spores: Array<number> = [];
-  private readonly daughters: Array<number> = [];
-  private readonly startPlayerR: number;
-  private wave2 = false;
+  private castHold = 0;
+  private giftPending = false;
+  private richLeft: number = C2.richBites;
+  private hurtSource = "";
+  private dangerT = 0;
+  private readonly hold: boolean;
+  private time = 0;
 
-  constructor(host: BossHost, x: number, y: number, playerR: number) {
-    this.centerX = x;
-    this.centerY = y;
-    this.startPlayerR = playerR;
-    const c = host.spawnCreature(C2_SPECIES.mother, x, y, C2.motherR * 0.55, 0);
+  constructor(host: BossHost, deckRng: Rng, startPhase: number, hold: boolean) {
+    this.centerX = 0;
+    this.centerY = 0;
+    this.deckRng = deckRng;
+    this.hold = hold;
+    this.phase = startPhase;
+    this.stats.phaseReached = startPhase;
+    this.massStart = COLONY2.motherR * COLONY2.motherR;
+    this.mass = startPhase > 0 ? c2Phase(startPhase - 1).until - 0.001 : 1;
+    this.opener = startPhase === 0 ? [...COLONY2.opener] : [];
+    const r0 = Math.sqrt(this.mass * this.massStart);
+    const c = host.spawnCreature(C2_SPECIES.mother, 0, 0, r0, 0);
     c.noCull = true;
     this.id = c.id;
-    for (let i = 0; i < C2.noduleCount; i++) {
-      const n = host.spawnCreature(C2_SPECIES.nodule, x, y, C2.noduleR, 0);
+    for (let i = 0; i < C2.sockets; i++) {
+      const n = host.spawnCreature(C2_SPECIES.socket, 0, 0, 10, 0);
       n.noCull = true;
       n.parentId = c.id;
       n.slot = i;
       n.mode = 0;
       n.timer2 = 0;
-      this.noduleIds.push(n.id);
+      this.socketIds.push(n.id);
     }
-    this.placeNodules(host, c, 0);
-    host.emit({ type: "bossSpawn", id: c.id, x, y });
+    for (const side of [-1, 1]) {
+      const t = host.spawnCreature(C2_SPECIES.twin, side * r0, 0, 8, 0);
+      t.noCull = true;
+      t.parentId = c.id;
+      t.slot = side;
+      this.twins.push({
+        id: t.id,
+        side,
+        state: "docked",
+        t: 0,
+        fromX: 0,
+        fromY: 0,
+        x0: 0,
+        y0: 0,
+        dx: 0,
+        dy: 1,
+        speed: 0,
+        gift: false,
+        pop: 0,
+      });
+    }
+    this.placeSockets(host, c, 1);
+    this.placeTwins(host, c, 1);
+    host.emit({ type: "bossSpawn", id: c.id, x: 0, y: 0 });
   }
 
   partsLeft(): number {
@@ -341,30 +497,40 @@ export class Colony2Boss implements ApexBoss {
     return 3;
   }
 
-  onPartEaten(): void {}
-
   update(): void {}
 
   stateName(): string {
     return this.state;
   }
 
-  contestRatio(): number {
-    return 0.9 + 1.3 * this.mass;
+  def(): C2PhaseDef {
+    return c2Phase(this.phase);
   }
 
-  targetRadius(playerR: number): number {
-    const end = Math.min(C2.endFrac * this.startPlayerR, playerR * 0.82);
-    return Math.sqrt(end * end + (C2.motherR * C2.motherR - end * end) * clamp01(this.mass));
+  dangerous(): boolean {
+    return (
+      this.state === "telegraph" ||
+      this.state === "cast" ||
+      this.state === "window" ||
+      this.state === "recover"
+    );
   }
 
   telegraphLeft(): number {
     return this.state === "telegraph" ? Math.max(0, this.stateDur - this.stateT) : 0;
   }
 
-  ripeNodules(host: BossHost): Array<Creature> {
+  framing(): C2Framing {
+    return { x: this.centerX, y: this.centerY, arenaR: this.memR };
+  }
+
+  motherRadius(): number {
+    return Math.sqrt(Math.max(0, this.mass) * this.massStart);
+  }
+
+  ripeTargets(host: BossHost): Array<Creature> {
     const out: Array<Creature> = [];
-    for (const id of this.noduleIds) {
+    for (const id of this.ripeIds) {
       const n = host.creatureById(id);
       if (n?.alive && n.mode === 1) {
         out.push(n);
@@ -373,8 +539,73 @@ export class Colony2Boss implements ApexBoss {
     return out;
   }
 
-  coreExposed(): boolean {
-    return this.phase >= 2 && this.state === "window";
+  twinById(id: number): C2Twin | undefined {
+    return this.twins.find((t) => t.id === id);
+  }
+
+  onPartEaten(host: BossHost, part: Creature): void {
+    const t = this.twinById(part.id);
+    if (t && t.state !== "gone") {
+      t.state = "gone";
+      if (this.stats.firstTwinEat < 0) {
+        this.stats.firstTwinEat = this.time;
+      }
+      host.emit({ type: "protoTwinEaten", x: part.x, y: part.y });
+    }
+  }
+
+  noteHit(c: Creature | null): void {
+    let source = this.hurtSource;
+    if (!source) {
+      source = c && c.species.id === C2_SPORE ? (SOURCE_BY_SLOT[c.slot] ?? "spore") : "other";
+    }
+    this.stats.hitsBy.set(source, (this.stats.hitsBy.get(source) ?? 0) + 1);
+  }
+
+  noteLunge(): void {
+    if (this.state === "window") {
+      this.stats.attempted++;
+    }
+  }
+
+  assistAim(
+    host: BossHost,
+    px: number,
+    py: number,
+    pr: number,
+    ax: number,
+    ay: number,
+    reach: number,
+  ): Vec2 | null {
+    if (this.state !== "window") {
+      return null;
+    }
+    let best: Creature | null = null;
+    let bestScore = Infinity;
+    const aim = Math.atan2(ay, ax);
+    for (const n of this.ripeTargets(host)) {
+      const dx = n.x - px;
+      const dy = n.y - py;
+      const d = len(dx, dy);
+      if (d > reach + pr + n.r * C2.catchScale) {
+        continue;
+      }
+      const off = angleGap(Math.atan2(dy, dx), aim);
+      if (off > C2.aimAssist) {
+        continue;
+      }
+      if (off < bestScore) {
+        bestScore = off;
+        best = n;
+      }
+    }
+    if (!best) {
+      return null;
+    }
+    const dx = best.x - px;
+    const dy = best.y - py;
+    const d = len(dx, dy) || 1;
+    return { x: dx / d, y: dy / d };
   }
 
   step(h: Colony2Host, dt: number): void {
@@ -382,98 +613,52 @@ export class Colony2Boss implements ApexBoss {
     if (!c || !c.alive) {
       return;
     }
+    this.time = h.time;
     this.stateT += dt;
-    this.rotation += C2.noduleSpin * dt * (this.phase >= 2 ? 1.5 : 1);
+    this.castHold = Math.max(0, this.castHold - dt);
     if (this.state === "arrive") {
-      const k = clamp01(this.stateT / C2.arriveTime);
-      const sealR = c2Phase(0).arenaR;
-      this.memR = lerp(C2.startArena, sealR, smoothstep(k));
-      this.absorb(h, c, dt, k);
-      c.r = C2.motherR * (0.55 + 0.45 * smoothstep(k));
-      if (this.stateT >= C2.arriveTime) {
-        this.absorb(h, c, dt, 99);
-        this.memR = sealR;
-        this.memFrom = sealR;
-        this.memTo = sealR;
-        this.enter("intro", C2.introTime);
-        h.emit({ type: "protoSeal", x: this.centerX, y: this.centerY, r: sealR });
-      }
+      this.stepArrive(h, c);
     } else if (this.memT < 1) {
       this.memT = Math.min(1, this.memT + dt / C2.burstTime);
       this.memR = lerp(this.memFrom, this.memTo, 1 - Math.pow(1 - this.memT, 3));
     }
-    if (this.state !== "arrive" && this.state !== "finished") {
-      const target = this.targetRadius(h.playerR);
-      c.r += (target - c.r) * (1 - Math.exp(-7 * dt));
+    const target = this.motherRadius();
+    c.r += (target - c.r) * (1 - Math.exp(-14 * dt));
+    this.move(h, c);
+    this.placeSockets(h, c, dt);
+    this.stepTwins(h, c, dt);
+    this.stepSpores(h);
+    if (this.state !== "arrive" && this.state !== "finished" && target < h.edibleR) {
+      this.finish(h, c);
     }
-    this.move(h, c, dt);
-    this.placeNodules(h, c, dt);
-    this.placeSatellites(h, c, dt);
-    this.stepProjectiles(h, dt);
-    this.stepWedges(h, c, dt);
     if (h.playerAlive) {
       this.contact(h, c);
     }
     switch (this.state) {
-      case "intro": {
-        if (this.stateT >= this.stateDur) {
-          this.nextAttack(h, c);
-        }
-        break;
-      }
-      case "telegraph": {
-        c.telegraph = Math.max(0, this.stateDur - this.stateT);
-        if (this.pattern === "spiral") {
-          this.spiralAngle += C2.spiral.spin * this.spiralDir * dt * 0.4;
-        }
-        if (this.stateT >= this.stateDur) {
-          c.telegraph = 0;
-          this.cast(h, c);
-        }
-        break;
-      }
-      case "cast": {
-        if (this.pattern === "spiral") {
-          this.stepSpiral(h, c, dt);
-        } else if (this.pattern === "sweep" && !this.wave2 && this.stateT >= 0.05) {
-          this.wave2 = true;
-          this.addWedges(h, c, Math.PI / 3, C2.sweep.second);
-        }
-        if (this.stateT >= this.stateDur) {
-          this.openWindow(h);
-        }
-        break;
-      }
-      case "window": {
-        this.stepRipe(h, dt);
-        if (this.stateT >= this.stateDur) {
-          this.unripeAll(h);
-          this.nextAttack(h, c);
-        }
-        break;
-      }
+      case "intro":
+      case "recover":
       case "beat": {
         if (this.stateT >= this.stateDur) {
           this.nextAttack(h, c);
         }
         break;
       }
-      case "finished": {
-        const target = Math.min(C2.endFrac * this.startPlayerR, h.playerR * 0.8);
-        c.r += (target - c.r) * (1 - Math.exp(-5 * dt));
-        if (!c.edible && c.r < h.edibleR) {
-          c.edible = true;
-          c.telegraph = 0;
-          h.emit({ type: "bossEdible", id: c.id, edible: true });
-        }
+      case "telegraph": {
+        this.stepTelegraph(h, c);
         break;
       }
+      case "cast": {
+        this.stepCast(h, c, dt);
+        break;
+      }
+      case "window": {
+        this.stepWindow(h);
+        break;
+      }
+      case "finished":
       case "arrive": {
         break;
       }
-    }
-    if (this.phase >= 2 && this.state !== "beat" && this.state !== "finished") {
-      this.stepBloom(h, dt);
     }
   }
 
@@ -483,31 +668,57 @@ export class Colony2Boss implements ApexBoss {
     this.stateDur = dur;
   }
 
-  private absorb(h: Colony2Host, c: Creature, dt: number, k: number): void {
+  private dock(c: Creature, side: number, pop = 0): Vec2 {
+    return { x: c.x + side * (c.r + COLONY2.twinR * lerp(0.35, 1.1, pop)), y: c.y };
+  }
+
+  private stepArrive(h: Colony2Host, c: Creature): void {
+    const k = clamp01(this.stateT / C2.arriveTime);
+    const sealR = this.def().arenaR;
+    this.memR = lerp(C2.startArena, sealR, smoothstep(k));
+    const done = this.stateT >= C2.arriveTime;
+    const docks = [this.dock(c, -1), this.dock(c, 1)];
     h.forEachCreature((o) => {
-      if (o.id === this.id || o.parentId === this.id || o.species.scripted) {
+      if (o.parentId === this.id || o.id === this.id || o.species.id === C2_FOOD) {
         return;
       }
-      const dx = c.x - o.x;
-      const dy = c.y - o.y;
+      const near =
+        len(o.x - docks[0].x, o.y - docks[0].y) < len(o.x - docks[1].x, o.y - docks[1].y);
+      const d0 = near ? docks[0] : docks[1];
+      const dx = d0.x - o.x;
+      const dy = d0.y - o.y;
       const d = len(dx, dy) || 1;
-      if (d < c.r * 0.8 || k > 1) {
+      if (d < 40 || done) {
         h.emit({ type: "protoAbsorb", x: o.x, y: o.y, r: o.r, id: o.id });
         h.despawn(o);
         return;
       }
-      const speed = 120 + 900 * k * k;
-      o.x += (dx / d) * Math.min(d, speed * dt);
-      o.y += (dy / d) * Math.min(d, speed * dt);
-      o.vx *= 0.9;
-      o.vy *= 0.9;
+      const speed = 140 + 900 * k * k;
+      const step = Math.min(d, speed / 60);
+      o.x += (dx / d) * step;
+      o.y += (dy / d) * step;
+      o.vx *= 0.85;
+      o.vy *= 0.85;
     });
+    for (const t of this.twins) {
+      const tc = h.creatureById(t.id);
+      if (tc) {
+        tc.r = lerp(8, COLONY2.twinR, smoothstep(k));
+      }
+    }
+    if (done) {
+      this.memR = sealR;
+      this.memFrom = sealR;
+      this.memTo = sealR;
+      this.enter("intro", C2.introTime);
+      h.emit({ type: "protoSeal", x: this.centerX, y: this.centerY, r: sealR });
+    }
   }
 
-  private move(h: Colony2Host, c: Creature, dt: number): void {
+  private move(h: Colony2Host, c: Creature): void {
     let tvx = 0;
     let tvy = 0;
-    let accel: number = C2.driftAccel;
+    let accel = 40;
     if (this.state === "finished") {
       const dx = h.playerX - c.x;
       const dy = h.playerY - c.y;
@@ -528,24 +739,36 @@ export class Colony2Boss implements ApexBoss {
       tvx = Math.cos(a) * speed;
       tvy = Math.sin(a) * speed;
       accel = 500;
-    } else if (this.state !== "arrive") {
-      const wander = c2Phase(this.phase).wander;
-      const tx = this.centerX + Math.cos(h.time * 0.11) * wander;
-      const ty = this.centerY + Math.sin(h.time * 0.15) * wander * 0.8;
+    } else if (this.state !== "arrive" && this.state !== "telegraph" && this.state !== "cast") {
+      const drift = this.def().drift;
+      const tx = this.centerX + Math.cos(h.time * 0.23) * drift;
+      const ty = this.centerY + Math.sin(h.time * 0.31) * drift * 0.8;
       const dx = tx - c.x;
       const dy = ty - c.y;
       const d = len(dx, dy);
-      const slow = this.state === "cast" || this.state === "telegraph" ? 0.5 : 1;
-      const speed = Math.min(C2.drift * slow, d * 0.5);
-      if (d > 1) {
+      const speed = Math.min(8, d * 0.8);
+      if (d > 0.5) {
         tvx = (dx / d) * speed;
         tvy = (dy / d) * speed;
+      }
+    }
+    const ox = c.x - this.centerX;
+    const oy = c.y - this.centerY;
+    const od = len(ox, oy);
+    const lim = this.memR - c.r - 6;
+    if (od > lim && od > 0) {
+      c.x = this.centerX + (ox / od) * lim;
+      c.y = this.centerY + (oy / od) * lim;
+      const radial = (tvx * ox + tvy * oy) / od;
+      if (radial > 0) {
+        tvx -= (ox / od) * radial;
+        tvy -= (oy / od) * radial;
       }
     }
     const ddx = tvx - c.vx;
     const ddy = tvy - c.vy;
     const dl = len(ddx, ddy);
-    const step = accel * dt;
+    const step = accel / 60;
     if (dl <= step) {
       c.vx = tvx;
       c.vy = tvy;
@@ -555,575 +778,809 @@ export class Colony2Boss implements ApexBoss {
     }
   }
 
-  private placeNodules(host: BossHost, c: Creature, dt: number): void {
-    for (const id of this.noduleIds) {
+  private placeSockets(host: BossHost, c: Creature, dt: number): void {
+    const tr = this.def().targetR;
+    for (const id of this.socketIds) {
       const n = host.creatureById(id);
       if (!n || !n.alive) {
         continue;
       }
       const want = n.mode === 1 ? 1 : 0;
-      n.timer2 += (want - n.timer2) * (1 - Math.exp(-9 * dt));
+      n.timer2 += (want - n.timer2) * (1 - Math.exp(-12 * dt));
       const k = n.timer2;
-      n.r = C2.noduleR * (1 + (C2.ripeScale - 1) * k);
-      const a =
-        this.rotation + (n.slot / C2.noduleCount) * TAU + Math.sin(host.time * 1.3 + n.slot) * 0.05;
-      const ringR = c.r + n.r * lerp(C2.restOut, C2.ripeOut, k);
-      n.x = c.x + Math.cos(a) * ringR;
-      n.y = c.y + Math.sin(a) * ringR;
+      n.r = lerp(tr * 0.55, tr, k);
+      const a = socketAngle(n.slot);
+      const out = c.r + lerp(-n.r * 0.3, tr, k);
+      n.x = c.x + Math.cos(a) * out;
+      n.y = c.y + Math.sin(a) * out;
       n.vx = c.vx;
       n.vy = c.vy;
       n.heading = a;
     }
   }
 
-  private placeSatellites(host: BossHost, c: Creature, dt: number): void {
-    this.satAngle += C2.bloom.spin * dt;
-    for (const [i, id] of this.satelliteIds.entries()) {
-      const s = host.creatureById(id);
-      if (!s || !s.alive) {
+  private placeTwins(host: BossHost, c: Creature, dt: number): void {
+    for (const t of this.twins) {
+      const tc = host.creatureById(t.id);
+      if (!tc || !tc.alive || t.state === "gone") {
         continue;
       }
-      const target = C2.motherR * C2.bloom.satR;
-      s.r += (target - s.r) * (1 - Math.exp(-4 * dt));
-      const a = this.satAngle + i * Math.PI;
-      const orbit = c.r + C2.bloom.orbit;
-      s.x = c.x + Math.cos(a) * orbit;
-      s.y = c.y + Math.sin(a) * orbit;
-      s.vx = c.vx;
-      s.vy = c.vy;
+      t.pop += ((tc.edible ? 1 : 0) - t.pop) * (1 - Math.exp(-6 * dt));
+      if (t.state === "docked" || (t.state === "returning" && t.t >= C2.returnTime / 2)) {
+        const d = this.dock(c, t.side, t.pop);
+        tc.x = d.x;
+        tc.y = d.y;
+      } else if (t.state === "peel") {
+        const k = smoothstep(clamp01(t.t / C2.peelTime));
+        tc.x = lerp(t.fromX, t.x0, k);
+        tc.y = lerp(t.fromY, t.y0, k);
+      } else if (t.state === "flying") {
+        tc.x += t.dx * t.speed * dt;
+        tc.y += t.dy * t.speed * dt;
+      }
+      tc.vx = 0;
+      tc.vy = 0;
     }
   }
 
-  private nextAttack(h: Colony2Host, c: Creature): void {
-    if (this.bag.length === 0) {
-      const pool = [...(POOLS[this.phase] ?? POOLS[0])];
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = h.rng.int(0, i);
-        const t = pool[i];
-        pool[i] = pool[j];
-        pool[j] = t;
-      }
-      if (pool[0] === this.last && pool.length > 1) {
-        const t = pool[0];
-        pool[0] = pool[1];
-        pool[1] = t;
-      }
-      this.bag = pool;
-    }
-    const next = this.bag.shift() ?? "ring";
-    this.pattern = next;
-    this.last = next;
-    const tele = C2.telegraph[this.phase] ?? 0.8;
-    this.enter("telegraph", next === "sweep" ? C2.sweep.telegraph : tele);
-    c.telegraphKind = 3;
-    const toPlayer = Math.atan2(h.playerY - c.y, h.playerX - c.x);
-    switch (next) {
-      case "ring": {
-        const gaps = this.phase === 0 ? 2 : 3;
-        if (this.phase === 0) {
-          this.ringBase = toPlayer + h.rng.range(-0.8, 0.8);
-        } else {
-          this.ringBase += h.rng.range(0.45, 1.0) * h.rng.sign();
+  private stepTwins(h: Colony2Host, c: Creature, dt: number): void {
+    for (const t of this.twins) {
+      const tc = h.creatureById(t.id);
+      if (!tc || !tc.alive) {
+        if (t.state !== "gone") {
+          t.state = "gone";
         }
-        this.ringGaps = [];
-        for (let i = 0; i < gaps; i++) {
-          this.ringGaps.push(wrapAngle(this.ringBase + (i / gaps) * TAU));
-        }
-        this.ringGapHalf = (C2.ring.gapSlots / 2) * (TAU / C2.ring.count);
-        break;
-      }
-      case "volley": {
-        const lead = 0.35;
-        const tx = h.playerX + h.playerVX * lead;
-        const ty = h.playerY + h.playerVY * lead;
-        const base = Math.atan2(ty - c.y, tx - c.x);
-        const half = (C2.volley.count - 1) / 2;
-        this.aim = [];
-        for (let i = 0; i < C2.volley.count; i++) {
-          this.aim.push(base + (i - half) * C2.volley.spread);
-        }
-        break;
-      }
-      case "spiral": {
-        this.spiralDir = -this.spiralDir;
-        this.spiralAngle = toPlayer + Math.PI / 2;
-        break;
-      }
-      case "sweep": {
-        this.wave2 = false;
-        this.addWedges(h, c, 0, C2.sweep.telegraph);
-        break;
-      }
-      case "none": {
-        break;
-      }
-    }
-    h.emit({ type: "protoTelegraph", pattern: next, x: c.x, y: c.y });
-  }
-
-  private addWedges(h: Colony2Host, c: Creature, offset: number, dur: number): void {
-    const toPlayer = Math.atan2(h.playerY - c.y, h.playerX - c.x);
-    const base = this.wedges.length > 0 ? this.wedges[0].angle : toPlayer;
-    for (let i = 0; i < 3; i++) {
-      this.wedges.push({
-        angle: wrapAngle(base + offset + (i / 3) * TAU),
-        half: C2.sweep.half,
-        t: 0,
-        dur,
-        slammed: false,
-        linger: C2.sweep.linger,
-      });
-    }
-  }
-
-  private cast(h: Colony2Host, c: Creature): void {
-    if (!this.named.has(this.pattern)) {
-      this.named.add(this.pattern);
-      h.emit({ type: "protoName", pattern: this.pattern });
-    }
-    h.emit({ type: "protoCast", pattern: this.pattern, x: c.x, y: c.y });
-    switch (this.pattern) {
-      case "ring": {
-        this.spawnRing(
-          h,
-          c.x,
-          c.y,
-          c.r + 6,
-          C2.ring.count,
-          this.ringGaps,
-          C2.ring.gapSlots,
-          C2.ring.speed,
-        );
-        this.enter("cast", 0.35);
-        break;
-      }
-      case "volley": {
-        for (const a of this.aim) {
-          const r = h.playerR * h.rng.range(C2.volley.size[0], C2.volley.size[1]);
-          const x = c.x + Math.cos(a) * (c.r + r * 0.7);
-          const y = c.y + Math.sin(a) * (c.r + r * 0.7);
-          const d = h.spawnCreature(C2_SPECIES.daughter, x, y, r, 0);
-          d.noCull = true;
-          d.vx = c.vx + Math.cos(a) * C2.volley.speed;
-          d.vy = c.vy + Math.sin(a) * C2.volley.speed;
-          d.timer = C2.volley.life;
-          this.daughters.push(d.id);
-        }
-        if (this.phase >= 1) {
-          this.spawnSwarm(h, c);
-        }
-        this.enter("cast", 0.35);
-        break;
-      }
-      case "spiral": {
-        this.emitAcc = 0;
-        this.enter("cast", C2.spiral.duration);
-        break;
-      }
-      case "sweep": {
-        this.enter("cast", C2.sweep.second + C2.sweep.linger + 0.1);
-        break;
-      }
-      case "none": {
-        this.enter("cast", 0.1);
-        break;
-      }
-    }
-  }
-
-  spawnRing(
-    h: Colony2Host,
-    x: number,
-    y: number,
-    from: number,
-    count: number,
-    gaps: ReadonlyArray<number>,
-    gapSlots: number,
-    speed: number,
-  ): void {
-    const step = TAU / count;
-    const gapHalf = (gapSlots / 2) * step;
-    for (let i = 0; i < count; i++) {
-      const a = i * step + (gaps[0] ?? 0) + step / 2;
-      let inGap = false;
-      for (const g of gaps) {
-        if (Math.abs(wrapAngle(a - g)) < gapHalf) {
-          inGap = true;
-          break;
-        }
-      }
-      if (inGap) {
         continue;
       }
-      this.spawnSpore(
-        h,
-        x + Math.cos(a) * from,
-        y + Math.sin(a) * from,
-        Math.cos(a) * speed,
-        Math.sin(a) * speed,
-      );
-    }
-  }
-
-  private spawnSpore(h: Colony2Host, x: number, y: number, vx: number, vy: number): void {
-    if (this.spores.length >= C2.maxSpores) {
-      return;
-    }
-    const s = h.spawnCreature(C2_SPECIES.spore, x, y, C2.ring.sporeR, 0);
-    s.noCull = true;
-    s.vx = vx;
-    s.vy = vy;
-    s.heading = Math.atan2(vy, vx);
-    this.spores.push(s.id);
-  }
-
-  private stepSpiral(h: Colony2Host, c: Creature, dt: number): void {
-    this.spiralAngle += C2.spiral.spin * this.spiralDir * dt;
-    this.emitAcc += dt;
-    while (this.emitAcc >= C2.spiral.interval) {
-      this.emitAcc -= C2.spiral.interval;
-      for (let k = 0; k < 2; k++) {
-        const a = this.spiralAngle + k * Math.PI;
-        this.spawnSpore(
-          h,
-          c.x + Math.cos(a) * (c.r + 6),
-          c.y + Math.sin(a) * (c.r + 6),
-          Math.cos(a) * C2.spiral.speed,
-          Math.sin(a) * C2.spiral.speed,
-        );
-      }
-    }
-  }
-
-  private stepBloom(h: Colony2Host, dt: number): void {
-    if (this.satelliteIds.length === 0) {
-      return;
-    }
-    this.bloomAcc += dt;
-    if (this.bloomAcc < C2.bloom.interval) {
-      return;
-    }
-    this.bloomAcc = 0;
-    const id = this.satelliteIds[this.bloomSide % this.satelliteIds.length];
-    this.bloomSide++;
-    const s = h.creatureById(id);
-    if (!s || !s.alive) {
-      return;
-    }
-    const base = Math.atan2(h.playerY - s.y, h.playerX - s.x) + h.rng.range(-0.5, 0.5);
-    this.spawnRing(
-      h,
-      s.x,
-      s.y,
-      s.r + 4,
-      C2.bloom.count,
-      [base, base + Math.PI],
-      C2.bloom.gapSlots,
-      C2.bloom.speed,
-    );
-    h.emit({ type: "protoCast", pattern: "bloom", x: s.x, y: s.y });
-  }
-
-  private spawnSwarm(h: Colony2Host, c: Creature): void {
-    for (let i = 0; i < C2.swarm.count; i++) {
-      const a = h.rng.angle();
-      const s = h.spawnCreature(
-        C2_SPECIES.swarmer,
-        c.x + Math.cos(a) * (c.r + 12),
-        c.y + Math.sin(a) * (c.r + 12),
-        C2.swarm.r,
-        0,
-      );
-      s.vx = Math.cos(a) * 160;
-      s.vy = Math.sin(a) * 160;
-      s.lifetime = 14;
-    }
-  }
-
-  private stepWedges(h: Colony2Host, c: Creature, dt: number): void {
-    for (let i = this.wedges.length - 1; i >= 0; i--) {
-      const w = this.wedges[i];
-      w.t += dt;
-      if (!w.slammed && w.t >= w.dur) {
-        w.slammed = true;
-        h.emit({
-          type: "protoSlam",
-          x: c.x,
-          y: c.y,
-          angle: w.angle,
-          half: w.half,
-          from: c.r,
-          reach: this.sweepReach(c),
-        });
-      }
-      if (w.slammed) {
-        if (h.playerAlive && this.inWedge(h, c, w)) {
-          h.hurt(c);
+      t.t += dt;
+      if (t.state === "flying") {
+        const od = len(tc.x - this.centerX, tc.y - this.centerY);
+        if (od > this.memR - tc.r * 0.8) {
+          t.state = "returning";
+          t.t = 0;
+          t.gift = false;
         }
-        if (w.t >= w.dur + w.linger) {
-          this.wedges.splice(i, 1);
+      } else if (t.state === "returning" && t.t >= C2.returnTime) {
+        t.state = "docked";
+        t.t = 0;
+      }
+      if (this.state === "arrive") {
+        continue;
+      }
+      const edible = tc.r < h.edibleR;
+      if (edible !== tc.edible) {
+        tc.edible = edible;
+        h.emit({ type: "flip", id: tc.id, edible });
+        if (edible) {
+          if (this.stats.firstFlip < 0) {
+            this.stats.firstFlip = this.time;
+          }
+          this.castHold = Math.max(this.castHold, C2.giftHold);
+          h.emit({ type: "protoTwinFlip", id: tc.id, x: tc.x, y: tc.y });
+          if (t.state === "flying") {
+            const dx = h.playerX - tc.x;
+            const dy = h.playerY - tc.y;
+            const d = len(dx, dy) || 1;
+            t.dx = dx / d;
+            t.dy = dy / d;
+            t.gift = true;
+          } else {
+            this.giftPending = true;
+          }
+        } else if (t.state === "flying" || t.state === "peel") {
+          t.state = "returning";
+          t.t = 0;
         }
       }
     }
+    this.placeTwins(h, c, dt);
   }
 
-  inWedge(h: Colony2Host, c: Creature, w: C2Wedge): boolean {
-    const dx = h.playerX - c.x;
-    const dy = h.playerY - c.y;
-    const d = len(dx, dy);
-    if (d + h.coreR < c.r || d - h.coreR > this.sweepReach(c)) {
-      return false;
-    }
-    const spread = w.half + Math.asin(Math.min(1, h.coreR / Math.max(d, h.coreR)));
-    return Math.abs(wrapAngle(Math.atan2(dy, dx) - w.angle)) < spread;
-  }
-
-  private stepProjectiles(h: Colony2Host, dt: number): void {
-    const limit = this.memR + 30;
+  private stepSpores(h: Colony2Host): void {
     for (let i = this.spores.length - 1; i >= 0; i--) {
       const s = h.creatureById(this.spores[i]);
       if (!s || !s.alive) {
         this.spores.splice(i, 1);
         continue;
       }
-      if (len(s.x - this.centerX, s.y - this.centerY) > limit) {
+      if (len(s.x - this.centerX, s.y - this.centerY) > this.memR - s.r * 0.5) {
+        h.emit({ type: "shrink", id: s.id, x: s.x, y: s.y, amount: 1, source: "expire" });
         h.despawn(s);
         this.spores.splice(i, 1);
       }
     }
-    for (let i = this.daughters.length - 1; i >= 0; i--) {
-      const d = h.creatureById(this.daughters[i]);
-      if (!d || !d.alive) {
-        this.daughters.splice(i, 1);
+  }
+
+  private playerPolar(h: BossHost, c: Creature): C2Polar {
+    const dx = h.playerX - c.x;
+    const dy = h.playerY - c.y;
+    return { rho: len(dx, dy), theta: Math.atan2(dy, dx) };
+  }
+
+  private reachIn(h: Colony2Host, seconds: number): number {
+    return Math.max(0, seconds - C2.reaction) * C2.laneFrac * h.playerTopSpeed;
+  }
+
+  private twinsReady(): boolean {
+    return this.twins.some((t) => t.state === "docked");
+  }
+
+  private drawDeck(): C2Pattern {
+    if (this.deck.length === 0) {
+      const src = this.def().deck;
+      const rings = src.filter((p) => p === "ring").length;
+      const lessons = src.filter((p) => p !== "ring");
+      for (let i = lessons.length - 1; i > 0; i--) {
+        const j = this.deckRng.int(0, i);
+        const tmp = lessons[i];
+        lessons[i] = lessons[j];
+        lessons[j] = tmp;
+      }
+      const out: Array<C2Pattern> = [];
+      let ringFirst = this.last !== "ring";
+      let r = rings;
+      let l = 0;
+      while (r > 0 || l < lessons.length) {
+        if ((ringFirst && r > 0) || l >= lessons.length) {
+          out.push("ring");
+          r--;
+        } else {
+          out.push(lessons[l]);
+          l++;
+        }
+        ringFirst = !ringFirst;
+      }
+      this.deck = out;
+    }
+    return this.deck.shift() ?? "ring";
+  }
+
+  private nextAttack(h: Colony2Host, c: Creature): void {
+    if (this.castHold > 0) {
+      this.enter("recover", this.castHold);
+      return;
+    }
+    let next: C2Pattern = "ring";
+    let gift = false;
+    if (this.giftPending && this.twins.some((t) => t.state === "docked" && this.twinEdible(h, t))) {
+      next = "twins";
+      gift = true;
+    } else {
+      for (let i = 0; i < 8; i++) {
+        next = this.opener.shift() ?? this.drawDeck();
+        if (next !== "twins" || this.twinsReady()) {
+          break;
+        }
+        next = "ring";
+      }
+    }
+    this.giftPending = false;
+    this.pattern = next;
+    this.last = next;
+    this.dangerT = 0;
+    this.gates = [];
+    this.blocked = [];
+    this.sectors = [];
+    this.arm = null;
+    this.slamT = -1;
+    const def = this.def();
+    switch (next) {
+      case "ring": {
+        this.setupRing(h, c);
+        this.enter("telegraph", def.tell);
+        break;
+      }
+      case "twins": {
+        this.setupTwins(h, c, gift);
+        this.enter("telegraph", gift ? C2.giftTell : def.tell);
+        break;
+      }
+      case "pinwheel": {
+        this.setupArm(h, c);
+        this.enter("telegraph", C2.armTell);
+        break;
+      }
+      case "sweep": {
+        this.enter("telegraph", C2.sweepTell);
+        break;
+      }
+      case "bloom":
+      case "none": {
+        this.setupRing(h, c);
+        this.pattern = "ring";
+        this.enter("telegraph", def.tell);
+        break;
+      }
+    }
+    c.telegraphKind = 3;
+    h.emit({ type: "protoTelegraph", pattern: this.pattern, x: c.x, y: c.y });
+  }
+
+  private twinEdible(h: BossHost, t: C2Twin): boolean {
+    const tc = h.creatureById(t.id);
+    return tc !== undefined && tc.alive && tc.r < h.edibleR;
+  }
+
+  private slotStep(): number {
+    return TAU / C2.ringSlots;
+  }
+
+  private setupRing(h: Colony2Host, c: Creature): void {
+    const def = this.def();
+    const step = this.slotStep();
+    this.gateHalf = ((def.gateSlots + 1) / 2) * step;
+    const { theta } = this.playerPolar(h, c);
+    let best = 0;
+    let bestGap = Infinity;
+    for (let i = 0; i < C2.sockets; i++) {
+      const g = angleGap(socketAngle(i), theta);
+      if (g < bestGap) {
+        bestGap = g;
+        best = i;
+      }
+    }
+    let g1 = socketAngle(best);
+    if (!this.ringReachable(h, c, [g1, g1 + Math.PI])) {
+      g1 = theta;
+    }
+    this.gates = [wrapAngle(g1), wrapAngle(g1 + Math.PI)];
+    const half = (def.gateSlots - 1) / 2;
+    for (let k = 0; k < C2.ringSlots; k++) {
+      const off = k <= C2.ringSlots / 2 ? k : k - C2.ringSlots;
+      const fromGate2 = Math.abs(off - C2.ringSlots / 2);
+      if (Math.abs(off) <= half || fromGate2 <= half) {
         continue;
       }
-      const sp = len(d.vx, d.vy);
-      if (sp > C2.volley.minSpeed) {
-        const k = Math.max(C2.volley.minSpeed / sp, Math.exp(-C2.volley.drag * dt));
-        d.vx *= k;
-        d.vy *= k;
-      }
-      const ox = d.x - this.centerX;
-      const oy = d.y - this.centerY;
-      const od = len(ox, oy) || 1;
-      if (od > this.memR - d.r) {
-        d.x = this.centerX + (ox / od) * (this.memR - d.r);
-        d.y = this.centerY + (oy / od) * (this.memR - d.r);
-        const radial = (d.vx * ox + d.vy * oy) / od;
-        if (radial > 0) {
-          d.vx -= (ox / od) * radial * 1.6;
-          d.vy -= (oy / od) * radial * 1.6;
-        }
-      }
-      d.timer -= dt;
-      d.r = d.spawnR * (1 - C2.volley.wither * smoothstep(clamp01(1 - d.timer / C2.volley.life)));
-      if (d.timer <= 0) {
-        this.burstFood(h, d.x, d.y, d.r * d.r * C2.expireReturn, 3, 0, 1, 90);
-        h.emit({ type: "shrink", id: d.id, x: d.x, y: d.y, amount: 1, source: "expire" });
-        h.despawn(d);
-        this.daughters.splice(i, 1);
-      }
+      this.blocked.push(wrapAngle(g1 + k * step));
     }
   }
 
-  private contact(h: Colony2Host, c: Creature): void {
-    const p = h.player;
-    const coreR = h.coreR;
-    if (this.state !== "finished") {
-      for (const id of this.noduleIds) {
-        const n = h.creatureById(id);
-        if (!n || !n.alive) {
+  ringReachable(h: Colony2Host, c: Creature, gates: ReadonlyArray<number>): boolean {
+    const def = this.def();
+    const { rho, theta } = this.playerPolar(h, c);
+    const pad = def.sporeR + h.coreR + 6;
+    if (rho < C2.castR - pad) {
+      return true;
+    }
+    const free = this.gateHalfFor(def) - Math.asin(Math.min(1, pad / Math.max(rho, pad)));
+    let need = Infinity;
+    for (const g of gates) {
+      need = Math.min(need, Math.max(0, angleGap(theta, g) - free) * rho);
+    }
+    const travel = Math.max(0, rho - pad - C2.castR) / def.sporeSpeed;
+    return need <= this.reachIn(h, def.tell + travel);
+  }
+
+  private gateHalfFor(def: C2PhaseDef): number {
+    return ((def.gateSlots + 1) / 2) * this.slotStep();
+  }
+
+  private setupTwins(h: Colony2Host, c: Creature, gift: boolean): void {
+    const def = this.def();
+    let ux = h.playerX - c.x;
+    let uy = h.playerY - c.y;
+    const ul = len(ux, uy);
+    if (ul < 1) {
+      ux = 0;
+      uy = 1;
+    } else {
+      ux /= ul;
+      uy /= ul;
+    }
+    const vx = -uy;
+    const vy = ux;
+    const docked = this.twins.filter((t) => t.state === "docked");
+    const half = def.twinGap / 2;
+    const along = Math.sqrt(Math.max(0, (c.r + COLONY2.twinR * 0.6) ** 2 - half * half));
+    for (const t of docked) {
+      const tc = h.creatureById(t.id);
+      if (!tc) {
+        continue;
+      }
+      const s = (tc.x - c.x) * vx + (tc.y - c.y) * vy >= 0 ? 1 : -1;
+      t.fromX = tc.x;
+      t.fromY = tc.y;
+      t.gift = gift;
+      if (gift) {
+        if (!this.twinEdible(h, t)) {
           continue;
         }
-        const d = len(n.x - p.x, n.y - p.y);
-        if (n.mode === 1) {
-          if (p.lungeActive > 0 && d < p.r + n.r) {
-            this.bite(h, c, n);
-            return;
+        t.x0 = tc.x;
+        t.y0 = tc.y;
+        const dx = h.playerX - tc.x;
+        const dy = h.playerY - tc.y;
+        const d = len(dx, dy) || 1;
+        t.dx = dx / d;
+        t.dy = dy / d;
+        t.speed = def.twinSpeed * C2.giftSpeed;
+      } else {
+        t.x0 = c.x + vx * s * half + ux * along;
+        t.y0 = c.y + vy * s * half + uy * along;
+        t.dx = ux;
+        t.dy = uy;
+        t.speed = def.twinSpeed;
+      }
+      t.state = "peel";
+      t.t = 0;
+    }
+  }
+
+  private setupArm(h: Colony2Host, c: Creature): void {
+    const def = this.def();
+    this.armDir = -this.armDir;
+    const { rho, theta } = this.playerPolar(h, c);
+    const travel = Math.max(0, rho - c.r) / (def.sporeSpeed * C2.armSpeed);
+    const reachAng = this.reachIn(h, C2.armTell + travel) / Math.max(rho, 1);
+    const margin = (h.coreR + def.sporeR + 8) / Math.max(rho, 1);
+    const offset = clamp(reachAng - margin, 0.14, 0.52);
+    this.arm = { a0: theta - this.armDir * offset, dir: this.armDir, fired: 0 };
+  }
+
+  private snapSweep(h: Colony2Host, c: Creature): void {
+    const { rho, theta } = this.playerPolar(h, c);
+    const margin = Math.asin(Math.min(1, h.coreR / Math.max(rho, h.coreR))) + 0.05;
+    const reach = this.reachIn(h, C2.sweepTell - C2.sweepSnap) / Math.max(rho, 1);
+    const need = C2.sweepHalf + margin;
+    let a = theta;
+    if (need > reach) {
+      const p = h.player;
+      const tang = (-(p.y - c.y) * p.vx + (p.x - c.x) * p.vy) / Math.max(rho, 1);
+      const sign = Math.abs(tang) > 20 ? -Math.sign(tang) : this.deckRng.sign();
+      a = theta + sign * (need - reach);
+    }
+    this.sectors = [
+      { angle: wrapAngle(a), half: C2.sweepHalf },
+      { angle: wrapAngle(a + Math.PI), half: C2.sweepHalf },
+    ];
+  }
+
+  private stepTelegraph(h: Colony2Host, c: Creature): void {
+    c.telegraph = Math.max(0, this.stateDur - this.stateT);
+    if (this.pattern === "sweep" && this.sectors.length === 0 && this.stateT >= C2.sweepSnap) {
+      this.snapSweep(h, c);
+    }
+    if (this.stateT >= this.stateDur) {
+      c.telegraph = 0;
+      this.cast(h, c);
+    }
+  }
+
+  private cast(h: Colony2Host, c: Creature): void {
+    h.emit({ type: "protoCast", pattern: this.pattern, x: c.x, y: c.y });
+    this.enter("cast", 0);
+    switch (this.pattern) {
+      case "ring": {
+        this.castRing(h, c);
+        break;
+      }
+      case "twins": {
+        for (const t of this.twins) {
+          if (t.state === "peel") {
+            t.state = "flying";
+            t.t = 0;
+            const tc = h.creatureById(t.id);
+            if (tc) {
+              tc.x = t.x0;
+              tc.y = t.y0;
+            }
           }
-        } else if (d < coreR + n.r) {
-          h.hurt(n);
         }
+        break;
       }
-      if (this.coreExposed() && p.lungeActive > 0 && len(c.x - p.x, c.y - p.y) < p.r + c.r) {
-        this.bite(h, c, null);
-        return;
+      case "sweep": {
+        this.slamT = 0;
+        h.emit({
+          type: "protoSlam",
+          x: c.x,
+          y: c.y,
+          angle: this.sectors[0]?.angle ?? 0,
+          half: C2.sweepHalf,
+          from: c.r,
+          reach: this.memR,
+        });
+        break;
       }
-      for (const id of this.satelliteIds) {
-        const s = h.creatureById(id);
-        if (s?.alive && len(s.x - p.x, s.y - p.y) < coreR + s.r) {
-          h.hurt(s);
-        }
-      }
-      if (len(c.x - p.x, c.y - p.y) < coreR + c.r) {
-        h.hurt(c);
+      case "pinwheel":
+      case "bloom":
+      case "none": {
+        break;
       }
     }
   }
 
-  private openWindow(h: Colony2Host): void {
-    const count = C2.ripeCount[this.phase] ?? 1;
-    const alive = this.noduleIds
-      .map((id) => h.creatureById(id))
-      .filter((n): n is Creature => n !== undefined && n.alive);
-    const picked = new Set<number>();
-    while (picked.size < Math.min(count, alive.length)) {
-      picked.add(h.rng.int(0, alive.length - 1));
-    }
-    for (const i of picked) {
-      const n = alive[i];
-      n.mode = 1;
-      n.timer = C2.ripeTime;
-    }
-    this.enter("window", C2.ripeTime + (C2.restTime[this.phase] ?? 0.3));
-    h.emit({ type: "protoRipe", count: picked.size, exposed: this.coreExposed() });
-  }
-
-  private stepRipe(h: Colony2Host, dt: number): void {
-    let left = 0;
-    for (const id of this.noduleIds) {
-      const n = h.creatureById(id);
-      if (!n || !n.alive || n.mode !== 1) {
+  private castRing(h: Colony2Host, c: Creature): void {
+    const def = this.def();
+    const pad = h.coreR + def.sporeR + 8;
+    for (const a of this.blocked) {
+      const x = c.x + Math.cos(a) * C2.castR;
+      const y = c.y + Math.sin(a) * C2.castR;
+      if (len(x - h.playerX, y - h.playerY) < pad) {
         continue;
       }
-      n.timer -= dt;
-      if (n.timer <= 0) {
-        n.mode = 0;
-      } else {
-        left++;
-      }
-    }
-    if (left === 0 && !this.coreExposed() && this.stateT < this.stateDur - 0.5) {
-      this.stateT = this.stateDur - 0.5;
+      this.spawnSpore(h, x, y, Math.cos(a) * def.sporeSpeed, Math.sin(a) * def.sporeSpeed, 1);
     }
   }
 
-  private unripeAll(h: BossHost): void {
-    for (const id of this.noduleIds) {
+  private spawnSpore(
+    h: Colony2Host,
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    slot: number,
+  ): void {
+    if (this.spores.length >= C2.maxSpores) {
+      return;
+    }
+    const s = h.spawnCreature(C2_SPECIES.spore, x, y, this.def().sporeR, 0);
+    s.noCull = true;
+    s.vx = vx;
+    s.vy = vy;
+    s.heading = Math.atan2(vy, vx);
+    s.lifetime = C2.sporeLife;
+    s.slot = slot;
+    this.spores.push(s.id);
+  }
+
+  private stepCast(h: Colony2Host, c: Creature, dt: number): void {
+    this.dangerT += dt;
+    const def = this.def();
+    let passed = false;
+    switch (this.pattern) {
+      case "ring": {
+        const { rho } = this.playerPolar(h, c);
+        const front = C2.castR + def.sporeSpeed * this.dangerT;
+        passed = front - def.sporeR > rho + h.coreR + 4 || this.spores.length === 0;
+        break;
+      }
+      case "twins": {
+        passed = this.twins.every((t) => {
+          if (t.state !== "flying" || t.gift) {
+            return true;
+          }
+          const tc = h.creatureById(t.id);
+          if (!tc) {
+            return true;
+          }
+          const ahead = (tc.x - h.playerX) * t.dx + (tc.y - h.playerY) * t.dy;
+          return ahead > tc.r + h.coreR + 4;
+        });
+        break;
+      }
+      case "pinwheel": {
+        const arm = this.arm;
+        if (arm) {
+          const due = Math.min(C2.armShots, Math.floor(this.dangerT / C2.armInterval) + 1);
+          while (arm.fired < due) {
+            const a = arm.a0 + arm.dir * C2.armRate * arm.fired * C2.armInterval;
+            const sp = def.sporeSpeed * C2.armSpeed;
+            const from = c.r + def.sporeR + 6;
+            this.spawnSpore(
+              h,
+              c.x + Math.cos(a) * from,
+              c.y + Math.sin(a) * from,
+              Math.cos(a) * sp,
+              Math.sin(a) * sp,
+              2,
+            );
+            arm.fired++;
+          }
+          if (arm.fired >= C2.armShots) {
+            const { rho } = this.playerPolar(h, c);
+            const lastT = (C2.armShots - 1) * C2.armInterval;
+            const front = c.r + def.sporeR + def.sporeSpeed * C2.armSpeed * (this.dangerT - lastT);
+            passed = front - def.sporeR > rho + h.coreR + 4 || this.spores.length === 0;
+          }
+        }
+        break;
+      }
+      case "sweep": {
+        this.slamT += dt;
+        if (this.slamT <= C2.sweepSlam && h.playerAlive) {
+          for (const s of this.sectors) {
+            if (this.inSector(h, c, s)) {
+              this.hurt(h, c, "sweep");
+              break;
+            }
+          }
+        }
+        passed = this.slamT > C2.sweepSlam;
+        break;
+      }
+      case "bloom":
+      case "none": {
+        passed = true;
+        break;
+      }
+    }
+    if ((passed && this.dangerT >= C2.dangerMin) || this.dangerT >= C2.dangerCap) {
+      if (this.pattern === "sweep") {
+        this.sectors = [];
+      }
+      this.openWindow(h, c);
+    }
+  }
+
+  inSector(h: BossHost, c: Creature, s: C2Sector, coreR = 0): boolean {
+    const dx = h.playerX - c.x;
+    const dy = h.playerY - c.y;
+    const d = len(dx, dy);
+    if (d + coreR < c.r || d - coreR > this.memR) {
+      return false;
+    }
+    const spread = s.half + Math.asin(Math.min(1, coreR / Math.max(d, coreR, 1)));
+    return angleGap(Math.atan2(dy, dx), s.angle) < spread;
+  }
+
+  private openWindow(h: Colony2Host, c: Creature): void {
+    const def = this.def();
+    const { theta } = this.playerPolar(h, c);
+    const prefer: Array<number> = [];
+    if (this.pattern === "ring" && this.gates.length > 0) {
+      prefer.push(...(def.ripe > 1 ? this.gates : [this.gates[0]]));
+    } else {
+      prefer.push(theta);
+    }
+    const taken = new Set<number>();
+    const picks: Array<number> = [];
+    const want = def.ripe;
+    for (let i = 0; picks.length < want && i < want + 1; i++) {
+      const aim = prefer[i] ?? prefer[0];
+      let best = -1;
+      let bestGap = Infinity;
+      for (const [slot, id] of this.socketIds.entries()) {
+        if (taken.has(slot)) {
+          continue;
+        }
+        const a = socketAngle(slot);
+        if (this.sectors.some((s) => angleGap(a, s.angle) < s.half)) {
+          continue;
+        }
+        const g = angleGap(a, aim);
+        if (g < bestGap && h.creatureById(id)?.alive) {
+          bestGap = g;
+          best = slot;
+        }
+      }
+      if (best < 0) {
+        break;
+      }
+      taken.add(best);
+      picks.push(this.socketIds[best]);
+    }
+    this.ripeIds = picks;
+    for (const id of picks) {
+      const n = h.creatureById(id);
+      if (n) {
+        n.mode = 1;
+        n.timer = C2.windowTime;
+        this.clearApproach(h, n);
+      }
+    }
+    this.strikeReady = h.player.lungeCharges <= 0;
+    if (this.strikeReady) {
+      this.stats.strikes++;
+    }
+    this.stats.opened++;
+    this.enter("window", C2.windowTime);
+    h.emit({ type: "protoRipe", count: picks.length, exposed: false });
+  }
+
+  private clearApproach(h: Colony2Host, n: Creature): void {
+    const ax = h.playerX;
+    const ay = h.playerY;
+    const bx = n.x;
+    const by = n.y;
+    const lx = bx - ax;
+    const ly = by - ay;
+    const l2 = lx * lx + ly * ly || 1;
+    for (let i = this.spores.length - 1; i >= 0; i--) {
+      const s = h.creatureById(this.spores[i]);
+      if (!s) {
+        continue;
+      }
+      const t = clamp01(((s.x - ax) * lx + (s.y - ay) * ly) / l2);
+      const d = len(s.x - (ax + lx * t), s.y - (ay + ly * t));
+      if (d < s.r + h.coreR + 20) {
+        h.emit({ type: "shrink", id: s.id, x: s.x, y: s.y, amount: 1, source: "expire" });
+        h.despawn(s);
+        this.spores.splice(i, 1);
+      }
+    }
+  }
+
+  private stepWindow(h: Colony2Host): void {
+    if (this.stateT >= this.stateDur) {
+      this.closeWindow(h);
+    }
+  }
+
+  private closeWindow(h: BossHost): void {
+    for (const id of this.socketIds) {
       const n = h.creatureById(id);
       if (n?.alive) {
         n.mode = 0;
       }
     }
+    this.ripeIds = [];
+    this.strikeReady = false;
+    this.enter("recover", C2.recoverTime);
   }
 
-  private bite(h: Colony2Host, c: Creature, n: Creature | null): void {
-    const p = h.player;
-    const prev = this.mass;
-    this.mass = Math.max(0, this.mass - h.biteFrac);
-    this.bites++;
-    const fx = n ? n.x : p.x + ((c.x - p.x) / Math.max(1, len(c.x - p.x, c.y - p.y))) * p.r;
-    const fy = n ? n.y : p.y + ((c.y - p.y) / Math.max(1, len(c.x - p.x, c.y - p.y))) * p.r;
-    if (n) {
-      n.mode = 0;
-      n.timer = 0;
+  private hurt(h: Colony2Host, c: Creature, source: string): void {
+    this.hurtSource = source;
+    h.hurt(c);
+    this.hurtSource = "";
+  }
+
+  private contact(h: Colony2Host, c: Creature): void {
+    if (this.state === "finished" || this.state === "arrive") {
+      return;
     }
-    const ax = p.x - c.x;
-    const ay = p.y - c.y;
-    const ad = len(ax, ay) || 1;
-    const stripped = h.biteFrac * C2.motherR * C2.motherR;
-    this.burstFood(
-      h,
-      fx,
-      fy,
-      stripped * C2.foodReturn,
-      h.rng.int(C2.foodCount[0], C2.foodCount[1]),
-      ax / ad,
-      ay / ad,
-      260,
-    );
-    const knock = h.playerTopSpeed * C2.biteKnock;
-    p.vx = (ax / ad) * knock;
-    p.vy = (ay / ad) * knock;
+    const p = h.player;
+    const coreR = h.coreR;
+    if (p.lungeActive > 0 && this.state === "window") {
+      for (const n of this.ripeTargets(h)) {
+        if (len(n.x - p.x, n.y - p.y) < p.r + n.r * C2.catchScale) {
+          this.bite(h, c, n);
+          return;
+        }
+      }
+    }
+    for (const t of this.twins) {
+      if (t.state === "gone" || t.state === "returning") {
+        continue;
+      }
+      const tc = h.creatureById(t.id);
+      if (tc && !tc.edible && len(tc.x - p.x, tc.y - p.y) < tc.r + coreR) {
+        this.hurt(h, tc, "twins");
+      }
+    }
+    const dx = p.x - c.x;
+    const dy = p.y - c.y;
+    const d = len(dx, dy) || 1;
+    if (d < c.r + coreR - 1) {
+      this.hurt(h, c, "rind");
+    }
+    const solid = c.r + coreR;
+    if (d < solid) {
+      p.x = c.x + (dx / d) * solid;
+      p.y = c.y + (dy / d) * solid;
+      const radial = (p.vx * dx + p.vy * dy) / d;
+      if (radial < 0) {
+        p.vx -= (dx / d) * radial;
+        p.vy -= (dy / d) * radial;
+      }
+      if (p.lungeActive > 0) {
+        p.lungeActive = 0;
+      }
+    }
+  }
+
+  private bite(h: Colony2Host, c: Creature, n: Creature): void {
+    const p = h.player;
+    const prevPhase = this.phase;
+    const before = this.mass;
+    const minMass = C2.minMass / this.massStart;
+    const lowest = this.hold ? Math.max(minMass, this.holdFloor()) : minMass;
+    this.mass = Math.max(lowest, this.mass - h.biteFrac);
+    const removed = (before - this.mass) * this.massStart;
+    this.bites++;
+    this.stats.landed++;
+    if (this.stats.firstBite < 0) {
+      this.stats.firstBite = this.time;
+    }
+    const nx0 = n.x - c.x;
+    const ny0 = n.y - c.y;
+    const nl = len(nx0, ny0) || 1;
+    const nx = nx0 / nl;
+    const ny = ny0 / nl;
     p.lungeActive = 0;
-    p.invuln = Math.max(p.invuln, C2.biteInvuln);
+    p.x = n.x + nx * (n.r + p.r * 0.9);
+    p.y = n.y + ny * (n.r + p.r * 0.9);
+    const eject = C2.ejectCss / pxPerUnit(this.memR);
+    h.knock(nx, ny, eject, C2.ejectTime);
+    p.invuln = Math.max(p.invuln, C2.ejectTime + C2.biteGuard);
+    this.strikeReady = false;
+    if (this.richLeft > 0) {
+      this.richLeft--;
+      this.burstFood(h, n.x, n.y, nx, ny, C2.richPods, C2.richMass, C2.richR, 2);
+    } else {
+      const scraps = removed * C2.scrapReturn;
+      this.burstFood(h, n.x, n.y, nx, ny, 3, scraps / 3, C2.scrapR, 1);
+    }
     h.emit({
       type: "protoBite",
-      x: fx,
-      y: fy,
+      x: n.x,
+      y: n.y,
       mass: this.mass,
       bites: this.bites,
-      core: n === null,
+      core: false,
     });
-    const r = this.targetRadius(h.playerR);
-    h.emit({ type: "bossShrink", id: c.id, r, x: c.x, y: c.y });
-    if (this.mass <= 0) {
+    h.emit({ type: "bossShrink", id: c.id, r: this.motherRadius(), x: c.x, y: c.y });
+    this.closeWindow(h);
+    if (this.motherRadius() < h.edibleR) {
       this.finish(h, c);
       return;
     }
-    const nextPhase = this.phaseFor(this.mass);
-    if (nextPhase > this.phase && this.phaseFor(prev) < nextPhase) {
-      this.beat(h, c, nextPhase);
+    const next = this.phaseFor(this.mass);
+    if (next > prevPhase) {
+      this.beat(h, c, next, n.x, n.y);
     }
   }
 
-  sweepReach(c: Creature): number {
-    return this.memR + len(c.x - this.centerX, c.y - this.centerY) + 20;
+  private holdFloor(): number {
+    return c2Phase(this.phase).until + 0.001;
   }
 
-  framing(): C2Framing {
-    const def = c2Phase(this.phase);
-    const prev = c2Phase(Math.max(0, this.phase - 1));
-    const k = this.memT < 1 ? 1 - Math.pow(1 - this.memT, 3) : 1;
-    return {
-      x: this.centerX,
-      y: this.centerY,
-      arenaR: this.memR,
-      span: lerp(prev.span, def.span, k),
-    };
+  private burstFood(
+    h: Colony2Host,
+    x: number,
+    y: number,
+    nx: number,
+    ny: number,
+    count: number,
+    each: number,
+    r: number,
+    mode: number,
+  ): void {
+    const base = Math.atan2(ny, nx);
+    for (let i = 0; i < count; i++) {
+      const spread = count > 1 ? (i / (count - 1) - 0.5) * 1.3 : 0;
+      const a = base + spread + h.rng.range(-0.12, 0.12);
+      const f = h.spawnCreature(C2_SPECIES.food, x + nx * 10, y + ny * 10, r, 0);
+      const v = h.rng.range(420, 620);
+      f.vx = Math.cos(a) * v;
+      f.vy = Math.sin(a) * v;
+      f.shedAcc = each;
+      f.lifetime = 18;
+      f.mode = mode;
+      f.noCull = true;
+    }
   }
 
   private phaseFor(mass: number): number {
-    for (const [i, def] of C2_PHASES.entries()) {
+    for (const [i, def] of COLONY2.phases.entries()) {
       if (mass > def.until) {
         return i;
       }
     }
-    return C2_PHASES.length - 1;
+    return COLONY2.phases.length - 1;
   }
 
-  private beat(h: Colony2Host, c: Creature, phase: number): void {
+  private beat(h: Colony2Host, c: Creature, phase: number, x: number, y: number): void {
     this.phase = phase;
-    this.bag = [];
+    this.stats.phaseReached = Math.max(this.stats.phaseReached, phase);
     this.pattern = "none";
-    this.wedges.length = 0;
-    this.unripeAll(h);
+    this.arm = null;
+    this.sectors = [];
+    this.gates = [];
+    this.blocked = [];
+    this.deck = [];
+    this.opener.length = 0;
     c.telegraph = 0;
-    this.clearProjectiles(h);
-    if (phase >= 2 && this.satelliteIds.length === 0) {
-      const toPlayer = Math.atan2(h.playerY - c.y, h.playerX - c.x);
-      for (const side of [-1, 1]) {
-        const a = toPlayer + side * (Math.PI / 2);
-        const s = h.spawnCreature(
-          C2_SPECIES.satellite,
-          c.x + Math.cos(a) * (c.r + C2.bloom.orbit),
-          c.y + Math.sin(a) * (c.r + C2.bloom.orbit),
-          8,
-          0,
-        );
-        s.noCull = true;
-        s.parentId = c.id;
-        this.satelliteIds.push(s.id);
+    this.clearSpores(h);
+    for (const t of this.twins) {
+      if (t.state === "flying" || t.state === "peel") {
+        t.state = "returning";
+        t.t = 0;
       }
-      this.satAngle = toPlayer + Math.PI / 2;
-      this.bloomAcc = -C2.beatTime;
-      h.emit({ type: "bossSplit", id: c.id, x: c.x, y: c.y });
     }
     this.memFrom = this.memR;
     this.memTo = c2Phase(phase).arenaR;
     this.memT = 0;
-    this.enter("beat", C2.beatTime);
+    this.enter("beat", C2.burstTime + C2.settleTime);
     h.emit({
       type: "protoPhase",
       phase,
-      name: PHASE_NAMES[phase] ?? "",
-      x: c.x,
-      y: c.y,
-      r: this.memR,
+      name: c2Phase(phase).name,
+      x,
+      y,
+      r: this.memTo,
     });
   }
 
-  private clearProjectiles(h: Colony2Host): void {
+  private clearSpores(h: Colony2Host): void {
     for (const id of this.spores) {
       const s = h.creatureById(id);
       if (s?.alive) {
@@ -1132,58 +1589,38 @@ export class Colony2Boss implements ApexBoss {
       }
     }
     this.spores.length = 0;
-    for (const id of this.daughters) {
-      const d = h.creatureById(id);
-      if (d?.alive) {
-        this.burstFood(h, d.x, d.y, d.r * d.r * C2.expireReturn, 3, 0, 1, 90);
-        h.emit({ type: "shrink", id: d.id, x: d.x, y: d.y, amount: 1, source: "expire" });
-        h.despawn(d);
-      }
-    }
-    this.daughters.length = 0;
   }
 
   private finish(h: Colony2Host, c: Creature): void {
     this.defeated = true;
     this.pattern = "none";
-    this.wedges.length = 0;
+    this.arm = null;
+    this.sectors = [];
+    this.gates = [];
+    this.blocked = [];
+    this.ripeIds = [];
+    this.strikeReady = false;
     c.telegraph = 0;
-    this.clearProjectiles(h);
-    for (const id of [...this.noduleIds, ...this.satelliteIds]) {
+    c.r = this.motherRadius();
+    this.clearSpores(h);
+    for (const id of this.socketIds) {
       const n = h.creatureById(id);
       if (n?.alive) {
         h.emit({ type: "shrink", id: n.id, x: n.x, y: n.y, amount: 1, source: "expire" });
         h.despawn(n);
       }
     }
-    this.satelliteIds.length = 0;
-    this.enter("finished", 0);
-    h.emit({ type: "protoPhase", phase: 3, name: "", x: c.x, y: c.y, r: this.memR });
-  }
-
-  private burstFood(
-    h: Colony2Host,
-    x: number,
-    y: number,
-    payload: number,
-    count: number,
-    dirX: number,
-    dirY: number,
-    speed: number,
-  ): void {
-    const each = payload / Math.max(1, count);
-    const base = Math.atan2(dirY, dirX);
-    const aimed = dirX !== 0 || dirY !== 0;
-    for (let i = 0; i < count; i++) {
-      const a = aimed ? base + h.rng.range(-1.1, 1.1) : h.rng.angle();
-      const f = h.spawnCreature(C2_SPECIES.food, x, y, C2.foodR * h.rng.range(0.85, 1.15), 0);
-      const v = speed * h.rng.range(0.55, 1.1);
-      f.vx = Math.cos(a) * v;
-      f.vy = Math.sin(a) * v;
-      f.shedAcc = each;
-      f.lifetime = 16;
-      f.mode = 1;
+    for (const t of this.twins) {
+      const tc = h.creatureById(t.id);
+      if (tc?.alive && !tc.edible) {
+        h.emit({ type: "shrink", id: tc.id, x: tc.x, y: tc.y, amount: 1, source: "expire" });
+        h.despawn(tc);
+        t.state = "gone";
+      }
     }
+    this.enter("finished", 0);
+    c.edible = true;
+    h.emit({ type: "bossEdible", id: c.id, edible: true });
   }
 
   confine(p: PlayerState): boolean {

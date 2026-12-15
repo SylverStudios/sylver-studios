@@ -1,0 +1,335 @@
+import Phaser from "phaser";
+import { formatSeed, randomSeed } from "../../sim/rng.ts";
+import { protoConfig, protoKit } from "../../sim/proto/colony2.ts";
+import type { C2Stats, ProtoConfig } from "../../sim/proto/colony2.ts";
+import { run } from "../run.ts";
+import { services } from "../services.ts";
+import { COLORS, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
+import { activePlay } from "./PlayScene.ts";
+
+export interface ProtoResult {
+  won: boolean;
+  time: number;
+  stats: C2Stats;
+  cfg: ProtoConfig;
+  seed: number;
+  hits: number;
+  playerR: number;
+}
+
+const SOURCE_LABEL: ReadonlyMap<string, string> = new Map<string, string>([
+  ["ring", "RING"],
+  ["pinwheel", "PINWHEEL"],
+  ["twins", "TWINS"],
+  ["sweep", "SWEEP"],
+  ["rind", "RIND"],
+  ["bloom", "BLOOM"],
+  ["spore", "SPORE"],
+  ["other", "OTHER"],
+]);
+
+function secs(t: number): string {
+  return t < 0 ? "-" : `${t.toFixed(1)}s`;
+}
+
+let activeUi: ProtoScene | null = null;
+
+export function protoUi(): ProtoScene | null {
+  return activeUi;
+}
+
+export class ProtoScene extends Phaser.Scene {
+  private panel: Array<Phaser.GameObjects.GameObject> = [];
+  private draft: ProtoConfig = protoConfig("fresh");
+  private seed = 1;
+  private info!: Phaser.GameObjects.BitmapText;
+  private open = false;
+
+  constructor() {
+    super("Proto");
+  }
+
+  create(): void {
+    activeUi = this;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      if (activeUi === this) {
+        activeUi = null;
+      }
+    });
+    const play = activePlay();
+    this.panel = [];
+    this.open = false;
+    const cfg = play?.protoCfg ?? protoConfig("fresh");
+    this.draft = { ...cfg };
+    this.seed = run.sim?.seed ?? 1;
+    const L = services.layout;
+    const u = L.ui;
+    const size = touchUnits(44);
+    const pipsBottom = L.safe.top + 6 * u + 8 * Math.max(1, Math.round(u * 0.8)) + 4 * u;
+    const bx = L.safe.left + 6 * u + (size * u) / 2;
+    const by = pipsBottom + (size * u) / 2 + 4 * u;
+    new PixelButton(this, bx, by, "TUNE", () => this.togglePanel(), {
+      width: size,
+      height: size,
+      size: 1,
+      color: 0xa8_ff_e6,
+    });
+    this.info = pixelText(this, L.safe.left + 6 * u, by + (size * u) / 2 + 4 * u, "", {
+      size: 1,
+      outline: true,
+      originX: 0,
+      originY: 0,
+      color: COLORS.dim,
+    });
+    this.refreshInfo();
+  }
+
+  private refreshInfo(): void {
+    const play = activePlay();
+    const cfg = play?.protoCfg;
+    if (!cfg) {
+      return;
+    }
+    const kit = protoKit(cfg.kit);
+    const life = kit.dormancy ? " +LIFE" : "";
+    this.info.setText(`${kit.label} BITE ${Math.round(cfg.bite * 100)}%${life}`);
+  }
+
+  private togglePanel(): void {
+    if (this.open) {
+      this.closePanel(true);
+    } else {
+      this.openPanel();
+    }
+  }
+
+  private clearPanel(): void {
+    for (const o of this.panel) {
+      o.destroy();
+    }
+    this.panel = [];
+  }
+
+  private closePanel(resume: boolean): void {
+    this.clearPanel();
+    this.open = false;
+    if (resume) {
+      run.paused = false;
+    }
+  }
+
+  private openPanel(): void {
+    const play = activePlay();
+    if (!play) {
+      return;
+    }
+    this.open = true;
+    run.paused = true;
+    this.buildPanel();
+  }
+
+  private buildPanel(): void {
+    this.clearPanel();
+    const L = services.layout;
+    const u = L.ui;
+    const rowH = touchUnits(44);
+    const w = Math.min(L.uiW - 12, 190);
+    const cx = L.w / 2;
+    const rows = 7;
+    const h = (rows * (rowH + 3) + 26) * u;
+    const top = Math.max(L.safe.top + 4 * u, L.h / 2 - h / 2);
+    const bg = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.7).setOrigin(0, 0);
+    bg.setInteractive();
+    const box = this.add
+      .rectangle(cx, top + h / 2, w * u, h, 0x0b_16_18, 0.96)
+      .setStrokeStyle(u, 0x3d_f5_c8, 0.6);
+    this.panel.push(bg, box);
+    const title = pixelText(this, cx, top + 8 * u, "COLONY v2 TUNING", {
+      size: 1,
+      bold: true,
+      outline: true,
+      color: COLORS.aqua,
+    });
+    this.panel.push(title);
+    const d = this.draft;
+    let y = top + 18 * u + (rowH * u) / 2;
+    const gap = (rowH + 3) * u;
+    const half = (w - 12) / 2;
+    const third = (w - 14) / 3;
+    const row2 = (a: [string, () => void, boolean], b: [string, () => void, boolean]): void => {
+      const xs = [cx - ((half + 2) * u) / 2, cx + ((half + 2) * u) / 2];
+      for (const [i, [label, fn, on]] of [a, b].entries()) {
+        this.panel.push(
+          new PixelButton(this, xs[i], y, label, fn, {
+            width: half,
+            height: rowH,
+            color: on ? 0x7d_ff_e0 : 0x6b_7f_7c,
+          }),
+        );
+      }
+      y += gap;
+    };
+    const row3 = (items: Array<[string, () => void, boolean]>): void => {
+      for (const [i, [label, fn, on]] of items.entries()) {
+        const x = cx + (i - 1) * (third + 2) * u;
+        this.panel.push(
+          new PixelButton(this, x, y, label, fn, {
+            width: third,
+            height: rowH,
+            color: on ? 0x7d_ff_e0 : 0x6b_7f_7c,
+          }),
+        );
+      }
+      y += gap;
+    };
+    const setKit = (id: string): void => {
+      this.draft = protoConfig(id, undefined, this.draft.phase, this.draft.hold);
+      this.buildPanel();
+    };
+    row2(
+      ["FRESH", () => setKit("fresh"), d.kit === "fresh"],
+      ["EVOLVED", () => setKit("evolved"), d.kit === "evolved"],
+    );
+    const bump = (delta: number): void => {
+      const next = Math.round((this.draft.bite + delta) * 100) / 100;
+      this.draft = { ...this.draft, bite: Math.min(0.5, Math.max(0.01, next)) };
+      this.buildPanel();
+    };
+    row3([
+      ["BITE -", () => bump(-0.01), true],
+      [`${Math.round(d.bite * 100)}%`, () => bump(0), false],
+      ["BITE +", () => bump(0.01), true],
+    ]);
+    const setPhase = (p: number): void => {
+      this.draft = { ...this.draft, phase: p };
+      this.buildPanel();
+    };
+    row3([
+      ["PHASE 1", () => setPhase(0), d.phase === 0],
+      ["PHASE 2", () => setPhase(1), d.phase === 1],
+      ["PHASE 3", () => setPhase(2), d.phase === 2],
+    ]);
+    row2(
+      [
+        d.hold ? "HOLD PHASE: ON" : "HOLD PHASE: OFF",
+        () => {
+          this.draft = { ...this.draft, hold: !this.draft.hold };
+          this.buildPanel();
+        },
+        d.hold,
+      ],
+      [
+        `SEED ${formatSeed(this.seed)}`,
+        () => {
+          this.seed = randomSeed();
+          this.buildPanel();
+        },
+        false,
+      ],
+    );
+    row2(
+      ["RESTART FIGHT", () => this.restart(), true],
+      ["RESUME", () => this.closePanel(true), true],
+    );
+    row2(
+      ["QUIT TO TITLE", () => activePlay()?.quitToTitle(), false],
+      ["CLOSE", () => this.closePanel(true), false],
+    );
+    const note = pixelText(this, cx, y - gap / 2 + 4 * u, "Changes apply on RESTART FIGHT", {
+      size: 1,
+      outline: true,
+      color: COLORS.dim,
+      originY: 0,
+    });
+    this.panel.push(note);
+  }
+
+  private restart(): void {
+    const play = activePlay();
+    this.closePanel(false);
+    play?.protoRestart(this.draft, this.seed);
+  }
+
+  showResult(r: ProtoResult): void {
+    this.closePanel(false);
+    const L = services.layout;
+    const u = L.ui;
+    const rowH = touchUnits(44);
+    const w = Math.min(L.uiW - 12, 200);
+    const cx = L.w / 2;
+    const s = r.stats;
+    const kit = protoKit(r.cfg.kit);
+    const hitParts = [...s.hitsBy.entries()].map(([k, v]) => `${SOURCE_LABEL.get(k) ?? k} ${v}`);
+    const lines = [
+      `${kit.label}  BITE ${Math.round(r.cfg.bite * 100)}%  SEED ${formatSeed(r.seed)}`,
+      `TIME ${secs(r.time)}   PHASE ${s.phaseReached + 1}/3`,
+      `BITES ${s.landed} LANDED / ${s.attempted} TRIED / ${s.opened} OPENED`,
+      `FIRST BITE ${secs(s.firstBite)}   GOLD STRIKES ${s.strikes}`,
+      `TWIN FLIP ${secs(s.firstFlip)}   TWIN EATEN ${secs(s.firstTwinEat)}`,
+      `HITS ${r.hits}${hitParts.length > 0 ? `: ${hitParts.join("  ")}` : ""}`,
+      `SIZE r${r.playerR.toFixed(0)}`,
+    ];
+    const textH = lines.length * 9 * u;
+    const h = 24 * u + textH + 3 * (rowH + 3) * u + 6 * u;
+    const top = Math.max(L.safe.top + 4 * u, L.h / 2 - h / 2);
+    const bg = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.55).setOrigin(0, 0);
+    bg.setInteractive();
+    const box = this.add
+      .rectangle(cx, top + h / 2, w * u, h, 0x0b_16_18, 0.96)
+      .setStrokeStyle(u, r.won ? 0x3d_f5_c8 : 0xff_4b_2b, 0.7);
+    this.panel.push(
+      bg,
+      box,
+      pixelText(this, cx, top + 10 * u, r.won ? "COLONY DEVOURED" : "DISSOLVED", {
+        size: 2,
+        bold: true,
+        outline: true,
+        color: r.won ? COLORS.aqua : 0xff_4b_2b,
+        fit: (w - 12) * u,
+      }),
+    );
+    let y = top + 22 * u;
+    for (const line of lines) {
+      this.panel.push(
+        pixelText(this, cx, y, line, {
+          size: 1,
+          outline: true,
+          color: COLORS.white,
+          originY: 0,
+          fit: (w - 8) * u,
+        }),
+      );
+      y += 9 * u;
+    }
+    y += 4 * u + (rowH * u) / 2;
+    const half = (w - 12) / 2;
+    const xs = [cx - ((half + 2) * u) / 2, cx + ((half + 2) * u) / 2];
+    const other = r.cfg.kit === "fresh" ? "evolved" : "fresh";
+    const buttons: Array<[string, () => void]> = [
+      ["RETRY", () => activePlay()?.protoRestart(r.cfg, r.seed)],
+      ["NEW SEED", () => activePlay()?.protoRestart(r.cfg, randomSeed())],
+      [
+        `TRY ${protoKit(other).label}`,
+        () =>
+          activePlay()?.protoRestart(
+            protoConfig(other, undefined, r.cfg.phase, r.cfg.hold),
+            r.seed,
+          ),
+      ],
+      ["TUNE", () => this.openPanel()],
+      ["TITLE", () => activePlay()?.quitToTitle()],
+    ];
+    for (const [i, [label, fn]] of buttons.entries()) {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const x = i === 4 ? cx : xs[col];
+      this.panel.push(
+        new PixelButton(this, x, y + row * (rowH + 3) * u, label, fn, {
+          width: half,
+          height: rowH,
+          color: i === 0 ? 0x7d_ff_e0 : 0xa8_c8_c0,
+        }),
+      );
+    }
+  }
+}

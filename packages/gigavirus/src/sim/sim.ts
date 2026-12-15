@@ -220,6 +220,11 @@ export class Sim {
   speedBoost = 1;
   readonly proto: ProtoConfig | null;
   c2: Colony2Boss | null = null;
+  private knockT = 0;
+  private knockDur = 1;
+  private knockX = 0;
+  private knockY = 0;
+  private knockV = 0;
   private readonly mutRng: Rng;
   private readonly boostedStats: PlayerStats;
 
@@ -322,7 +327,7 @@ export class Sim {
     this.graceEnabled = false;
     this.run.maxRadius = r;
     this.phase = "boss";
-    const boss = new Colony2Boss(this.bossHost(), 0, 0, r);
+    const boss = new Colony2Boss(this.bossHost(), this.rng.fork("colony2"), cfg.phase, cfg.hold);
     this.c2 = boss;
     this.boss = boss;
     this.prevEdibleR = this.edibleRadius();
@@ -330,11 +335,11 @@ export class Sim {
   }
 
   coreRadius(): number {
-    return this.player.r * C2.coreFrac;
+    return Math.min(this.player.r * C2.coreFrac, C2.coreCap);
   }
 
-  contestRatio(boss: Creature): number {
-    return this.c2 ? this.c2.contestRatio() : boss.r / Math.max(1, this.edibleRadius());
+  lungeReach(): number {
+    return this.topSpeed() * TUNING.lunge.speedMult * TUNING.lunge.duration;
   }
 
   private protoHurt(c: Creature): boolean {
@@ -348,6 +353,14 @@ export class Sim {
     return true;
   }
 
+  private protoKnock(nx: number, ny: number, dist: number, dur: number): void {
+    this.knockT = dur;
+    this.knockDur = dur;
+    this.knockX = nx;
+    this.knockY = ny;
+    this.knockV = (2 * dist) / dur;
+  }
+
   private colony2Host(): Colony2Host {
     return {
       ...this.bossHost(),
@@ -355,6 +368,7 @@ export class Sim {
       coreR: this.coreRadius(),
       biteFrac: this.proto?.bite ?? 0.04,
       hurt: (c) => this.protoHurt(c),
+      knock: (nx, ny, dist, dur) => this.protoKnock(nx, ny, dist, dur),
     };
   }
 
@@ -600,6 +614,9 @@ export class Sim {
     this.lastLungePressed = input.lunge;
     if (pressed && p.lungeCharges > 0 && p.lungeActive <= 0) {
       this.startLunge();
+    } else if (pressed && p.lungeActive <= 0 && this.c2?.strikeReady) {
+      this.c2.strikeReady = false;
+      this.startLunge(true);
     }
     if (p.lungeActive > 0) {
       p.lungeActive -= dt;
@@ -626,7 +643,22 @@ export class Sim {
         }
       }
     }
-    stepPlayerVelocity(p, input.moveX, input.moveY, this.moveStats(), dt, p.lungeActive > 0);
+    const knocked = this.knockT > 0;
+    if (knocked) {
+      this.knockT = Math.max(0, this.knockT - dt);
+      const v = this.knockV * (this.knockT / this.knockDur);
+      p.vx = this.knockX * v;
+      p.vy = this.knockY * v;
+    }
+    stepPlayerVelocity(
+      p,
+      input.moveX,
+      input.moveY,
+      this.moveStats(),
+      dt,
+      p.lungeActive > 0 || knocked,
+      this.proto ? C2.releaseDrag : undefined,
+    );
     this.flowAt(p.x, p.y, this.drift);
     p.x += (p.vx + this.drift.x) * dt;
     p.y += (p.vy + this.drift.y) * dt;
@@ -671,17 +703,24 @@ export class Sim {
     return { x: Math.cos(p.facing), y: Math.sin(p.facing) };
   }
 
-  private startLunge(): void {
+  private startLunge(free = false): void {
     const p = this.player;
-    const aim = this.lungeAim();
+    let aim = this.lungeAim();
+    if (this.c2) {
+      aim =
+        this.c2.assistAim(this.bossHost(), p.x, p.y, p.r, aim.x, aim.y, this.lungeReach()) ?? aim;
+      this.c2.noteLunge();
+    }
     p.lungeDirX = aim.x;
     p.lungeDirY = aim.y;
     p.lungeActive = TUNING.lunge.duration;
     p.lungeInvuln = TUNING.lunge.invulnTime;
-    if (p.lungeCharges === this.stats.lungeCharges) {
-      p.lungeCd = this.stats.lungeCooldown;
+    if (!free) {
+      if (p.lungeCharges === this.stats.lungeCharges) {
+        p.lungeCd = this.stats.lungeCooldown;
+      }
+      p.lungeCharges--;
     }
-    p.lungeCharges--;
     this.run.lunges++;
     this.emit({ type: "lunge", dirX: p.lungeDirX, dirY: p.lungeDirY });
   }
@@ -1049,7 +1088,7 @@ export class Sim {
         }
       } else {
         const hitDist = this.proto
-          ? c.r + p.r * C2.coreFrac
+          ? c.r + this.coreRadius()
           : (p.r + c.r) * TUNING.capsid.damageHitboxScale;
         if (d < hitDist) {
           c.grazeArmed = false;
@@ -1141,6 +1180,9 @@ export class Sim {
     if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
       return;
     }
+    if (this.c2 && !this.c2.dangerous()) {
+      return;
+    }
     this.hit(c, nx, ny);
   }
 
@@ -1162,6 +1204,7 @@ export class Sim {
     const s = this.stats;
     p.capsid--;
     this.run.hitsTaken++;
+    this.c2?.noteHit(c);
     const spill = p.mass * TUNING.capsid.spillFraction;
     p.mass -= spill;
     p.r = Math.sqrt(p.mass);

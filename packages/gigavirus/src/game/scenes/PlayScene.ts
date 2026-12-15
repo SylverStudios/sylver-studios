@@ -13,6 +13,11 @@ import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
+import { C2_SOCKET, C2_SPORE, COLONY2 } from "../../sim/proto/colony2.ts";
+import type { ProtoConfig } from "../../sim/proto/colony2.ts";
+import { Colony2View } from "../proto/colony2View.ts";
+import { ProtoPilot } from "../../sim/proto/pilot.ts";
+import { protoUi } from "./ProtoScene.ts";
 import type { ViewRect } from "../../sim/types.ts";
 import { Controls } from "../input/controls.ts";
 import { ParallaxSpecks } from "../render/ambience.ts";
@@ -59,6 +64,8 @@ function swimHint(): string {
 export interface PlayData {
   carry?: RunCarry;
   stageId?: string;
+  proto?: ProtoConfig;
+  seed?: number;
 }
 
 export class PlayScene extends Phaser.Scene {
@@ -111,6 +118,11 @@ export class PlayScene extends Phaser.Scene {
   private veinFx!: VeinFx;
   private readonly camFlow = { x: 0, y: 0 };
   private stageId: string | undefined;
+  protoCfg: ProtoConfig | null = null;
+  private protoSeed: number | undefined;
+  private c2View: Colony2View | null = null;
+  private pilot: ProtoPilot | null = null;
+  private protoDone = false;
 
   constructor() {
     super("Play");
@@ -119,34 +131,44 @@ export class PlayScene extends Phaser.Scene {
   init(data: PlayData | undefined): void {
     this.carry = data?.carry;
     this.stageId = data?.stageId;
+    this.protoCfg = data?.proto ?? null;
+    this.protoSeed = data?.seed;
     this.sys.settings.data = {};
   }
 
   create(): void {
     const seedText = services.seedParam;
-    let carry = this.carry;
-    let stageId = this.stageId;
-    const seed = carry?.seed ?? (seedText ? parseSeed(seedText) : undefined) ?? randomSeed();
-    const debugStage = services.stageParam;
+    const proto = this.protoCfg;
+    let carry = proto ? undefined : this.carry;
+    let stageId = proto ? undefined : this.stageId;
+    const seed = proto
+      ? (this.protoSeed ?? (seedText ? parseSeed(seedText) : undefined) ?? 1)
+      : (carry?.seed ?? (seedText ? parseSeed(seedText) : undefined) ?? randomSeed());
+    const debugStage = proto ? null : services.stageParam;
     if (!carry && !stageId && debugStage && stageIndexOf(debugStage) >= 0) {
       stageId = debugStage;
       carry = syntheticCarry(seed, debugStage);
     }
     const arriving = carry !== undefined;
     active = this;
-    const ctx = currentRun();
+    const ctx = proto ? null : currentRun();
     MAGENTA = runColors();
     this.sim = new Sim({
       seed,
       stageId,
       carry,
-      mods: ctx.mods,
-      blocked: ctx.blocked,
+      mods: ctx?.mods,
+      blocked: ctx?.blocked,
       finalStage:
         (carry?.run.stagesCleared ?? 0) + 1 >= stagesToWin() ||
         nextStage(stageId ?? "dish") === undefined,
+      proto: proto ?? undefined,
     });
-    const granted = ctx.applyStart(this.sim);
+    const granted = ctx ? ctx.applyStart(this.sim) : [];
+    this.pilot = proto
+      ? new ProtoPilot({ speed: Math.min(1, Math.max(0.3, services.bot || 0.75)) })
+      : null;
+    this.protoDone = false;
     run.sim = this.sim;
     run.paused = false;
     run.frozen = true;
@@ -165,7 +187,8 @@ export class PlayScene extends Phaser.Scene {
     this.outbreak = false;
     this.ended = false;
     this.swellR = 0;
-    this.onboardStep = services.save.data.meta.onboardingDone || arriving ? 99 : 0;
+    this.onboardStep =
+      services.save.data.meta.onboardingDone || arriving || proto !== null ? 99 : 0;
     this.onboardTimer = 0;
     this.surgeLine = null;
     this.flash = { v: 0 };
@@ -214,12 +237,22 @@ export class PlayScene extends Phaser.Scene {
       false,
     );
     this.creatures = new CreatureRenderer(this, this.worldLayer);
-    this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
+    this.player = new PlayerRenderer(this, this.worldLayer, ctx?.config.strain ?? "classic");
     this.particles = new Particles(this, this.worldLayer);
     this.rings = new Rings(this, this.worldLayer, 9000);
     this.telegraph = this.add.graphics().setDepth(900);
     this.worldLayer.add(this.telegraph);
     this.createMutationFx();
+    this.c2View = proto
+      ? new Colony2View(this, this.worldLayer, this.sim, {
+          particles: this.particles,
+          rings: this.rings,
+          hitStop: (ms) => this.hitStop(ms),
+          flash: (a, c) => this.flashScreen(a, c),
+          trauma: (v) => this.camDir.addTrauma(v),
+          slow: (v, ms) => this.protoSlow(v, ms),
+        })
+      : null;
     this.veinFx = new VeinFx(this, this.worldLayer, {
       particles: this.particles,
       rings: this.rings,
@@ -261,6 +294,9 @@ export class PlayScene extends Phaser.Scene {
 
     this.camDir = new CameraDirector();
     this.camDir.snapTo({ ...this.sim.player, vx: 0, vy: 0 }, 0);
+    if (proto) {
+      this.frameProto(true);
+    }
     if (arriving) {
       this.arrive();
     }
@@ -306,6 +342,10 @@ export class PlayScene extends Phaser.Scene {
     }
     this.scene.launch("Hud");
     this.scene.bringToTop("Hud");
+    if (proto) {
+      this.startProto();
+      return;
+    }
     const stage = this.sim.stage;
     services.audio.music(services.audio.has(stage.music) ? stage.music : "music.stage1", 1.5);
     void services.audio.preload(["music.victory", "music.defeat"]);
@@ -446,13 +486,15 @@ export class PlayScene extends Phaser.Scene {
       i.lungeQueued = false;
       sim.setView(this.viewRect());
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge });
-      const tracker = run.ctx?.tracker;
+      const tracker = this.protoCfg ? undefined : run.ctx?.tracker;
       tracker?.observe(sim);
       for (const e of sim.drainEvents()) {
         tracker?.onEvent(e, sim);
         this.handle(e);
       }
-      this.checkUnlocks();
+      if (!this.protoCfg) {
+        this.checkUnlocks();
+      }
     }
     this.flipTicks = Math.max(0, this.flipTicks - dtReal * 12);
     this.updateOnboarding(dtReal);
@@ -461,6 +503,7 @@ export class PlayScene extends Phaser.Scene {
     const zoom = this.camDir.effectiveZoom;
     const view = this.viewRect();
     this.creatures.update(sim.creatures, dt, zoom, view, p.lungeActive > 0);
+    this.c2View?.update(dtReal, zoom);
     this.veinFx.update(dt, sim, view, zoom);
     const camFlow = sim.flowAt(this.camDir.x, this.camDir.y, this.camFlow);
     this.specks.driftX = camFlow.x * zoom;
@@ -502,7 +545,7 @@ export class PlayScene extends Phaser.Scene {
       i.stickActive = false;
       return;
     }
-    const b = botInput(this.sim, { skill: services.bot });
+    const b = this.pilot ? this.pilot.input(this.sim) : botInput(this.sim, { skill: services.bot });
     i.moveX = b.moveX;
     i.moveY = b.moveY;
     if (b.lunge) {
@@ -540,8 +583,13 @@ export class PlayScene extends Phaser.Scene {
   private applyCamera(dtReal: number): void {
     const p = this.sim.player;
     const boss = this.sim.bossCreature();
+    if (this.protoCfg) {
+      this.frameProto(false);
+    }
     this.camDir.frame =
-      boss && boss.alive && !this.outbreak ? { x: boss.x, y: boss.y, r: boss.r } : null;
+      boss && boss.alive && !this.outbreak && !this.protoCfg
+        ? { x: boss.x, y: boss.y, r: boss.r }
+        : null;
     if (dtReal > 0) {
       const drift = this.sim.drift;
       this.camDir.update(
@@ -631,6 +679,13 @@ export class PlayScene extends Phaser.Scene {
     if (this.stageFx?.handle(e)) {
       return;
     }
+    if (this.c2View?.handle(e)) {
+      return;
+    }
+    if (this.protoCfg && e.type === "bossSpawn") {
+      run.bossName = COLONY2.title;
+      return;
+    }
     const sim = this.sim;
     const p = sim.player;
     switch (e.type) {
@@ -697,7 +752,9 @@ export class PlayScene extends Phaser.Scene {
           );
         }
         this.camDir.addPunch(0.01 + rel * 0.025);
-        hud().popScore(e.x, e.y, e.score, e.frenzy, e.pounce);
+        if (!this.protoCfg) {
+          hud().popScore(e.x, e.y, e.score, e.frenzy, e.pounce);
+        }
         if (e.pounce && this.sim.run.pounces === 1) {
           hud().popText(
             this.sim.player.x,
@@ -751,7 +808,9 @@ export class PlayScene extends Phaser.Scene {
             follow: () => this.sim.player,
           });
           this.ripple(1.2);
-          hud().callout(`TIER ${e.tier}`, 0xff_9e_f2, 1);
+          if (!this.protoCfg) {
+            hud().callout(`TIER ${e.tier}`, 0xff_9e_f2, 1);
+          }
           haptic([20, 30, 20]);
         }
         break;
@@ -905,10 +964,15 @@ export class PlayScene extends Phaser.Scene {
           0.25,
           { additive: true, stretch: 0.01, tex: "fx.line" },
         );
-        hud().popText(p.x, p.y - p.r, `GRAZE +${e.score}`, 0x9f_ff_f0);
+        if (!this.protoCfg) {
+          hud().popText(p.x, p.y - p.r, `GRAZE +${e.score}`, 0x9f_ff_f0);
+        }
         break;
       }
       case "frenzyCallout": {
+        if (this.protoCfg) {
+          break;
+        }
         services.audio.play(`sfx.frenzy.${e.stacks}`);
         hud().callout(
           `FRENZY x${e.stacks}!`,
@@ -1136,6 +1200,19 @@ export class PlayScene extends Phaser.Scene {
       case "bossRetract":
       case "bossEnrage": {
         this.veinFx.handle(e);
+        break;
+      }
+      case "protoSeal":
+      case "protoAbsorb":
+      case "protoTelegraph":
+      case "protoName":
+      case "protoTwinFlip":
+      case "protoTwinEaten":
+      case "protoCast":
+      case "protoSlam":
+      case "protoRipe":
+      case "protoBite":
+      case "protoPhase": {
         break;
       }
     }
@@ -1431,6 +1508,10 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private onOutbreak(x: number, y: number, r: number): void {
+    if (this.protoCfg) {
+      this.protoOutbreak(x, y, r);
+      return;
+    }
     this.outbreak = true;
     hud().clearCallouts();
     hud().prompt("", 0);
@@ -1758,6 +1839,10 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private finish(outcome: "victory" | "defeat"): void {
+    if (this.protoCfg) {
+      this.showProtoResult(outcome === "victory");
+      return;
+    }
     run.outcome = outcome;
     run.prevBest = services.save.data.stats.bestScore;
     settleRun(this.sim, outcome === "victory" ? "victory" : "death");
@@ -1771,10 +1856,12 @@ export class PlayScene extends Phaser.Scene {
   }
 
   quitTo(key: string): void {
-    if (run.ctx && !run.ctx.settled) {
+    if (run.ctx && !run.ctx.settled && !this.protoCfg) {
       settleRun(this.sim, "quit");
     }
+    run.paused = false;
     transitionTo(this, () => {
+      this.scene.stop("Proto");
       this.scene.stop("Hud");
       this.scene.stop("Pause");
       this.scene.stop("Draft");
@@ -1784,6 +1871,10 @@ export class PlayScene extends Phaser.Scene {
   }
 
   restart(): void {
+    if (this.protoCfg) {
+      this.protoRestart(this.protoCfg, this.sim.seed);
+      return;
+    }
     if (run.ctx && !run.ctx.settled) {
       settleRun(this.sim, "quit");
     }
@@ -1794,6 +1885,122 @@ export class PlayScene extends Phaser.Scene {
       this.scene.stop("Draft");
       this.scene.stop("Summary");
       this.scene.restart();
+    });
+  }
+
+  private startProto(): void {
+    this.onboardStep = 99;
+    run.frozen = false;
+    this.intro = false;
+    run.bossName = COLONY2.title;
+    this.scene.launch("Proto");
+    this.scene.bringToTop("Proto");
+    services.audio.music("music.apex", 0.8);
+    this.creatures.hidden.add(C2_SPORE);
+    this.creatures.plain.add(C2_SOCKET);
+  }
+
+  private frameProto(snap: boolean): void {
+    const c2 = this.sim.c2;
+    if (!c2 || this.outbreak) {
+      return;
+    }
+    const L = services.layout;
+    const d = L.dpr;
+    const f = c2.framing();
+    let left = L.safe.left + 8 * d;
+    let right = L.w - L.safe.right - 8 * d;
+    let top = L.safe.top + 8 * d;
+    let bottom = L.h - L.safe.bottom - 8 * d;
+    if (L.portrait) {
+      top = L.safe.top + 60 * d;
+      bottom = L.h - L.safe.bottom - (L.touch ? 140 : 24) * d;
+    } else {
+      left = Math.max(left, L.w / 2 - (bottom - top) / 2);
+      right = Math.min(right, L.w / 2 + (bottom - top) / 2);
+    }
+    const fit = Math.min(right - left, bottom - top) * (COLONY2.fitCss / COLONY2.refCss);
+    const zoom = fit / (2 * f.arenaR);
+    const sx = (left + right) / 2;
+    const sy = (top + bottom) / 2;
+    const cam = this.camDir;
+    cam.overrideZoom = zoom;
+    cam.overrideX = f.x - (sx - L.w / 2) / zoom;
+    cam.overrideY = f.y - (sy - L.h / 2) / zoom;
+    cam.overrideBlend = 1;
+    if (snap) {
+      cam.zoom = zoom;
+      cam.x = cam.overrideX;
+      cam.y = cam.overrideY;
+    }
+  }
+
+  private protoSlow(v: number, ms: number): void {
+    if (this.outbreak || this.ended) {
+      return;
+    }
+    this.tweens.killTweensOf(this.slowmo);
+    this.slowmo.v = v;
+    this.tweens.add({ targets: this.slowmo, v: 1, delay: ms * 0.5, duration: ms * 0.5 });
+  }
+
+  private protoOutbreak(x: number, y: number, r: number): void {
+    this.outbreak = true;
+    hud().clearCallouts();
+    hud().prompt("", 0);
+    run.outcome = "victory";
+    this.tweens.killTweensOf(this.slowmo);
+    this.slowmo.v = 0.15;
+    this.flashScreen(0.5 * flashScale(), 0xff_7a_e8);
+    this.camDir.addTrauma(0.8);
+    this.hitStop(120);
+    services.audio.music("", 0.4);
+    services.audio.play("sfx.apex.devour");
+    haptic([80, 40, 120]);
+    const colors = [0x9c_cf_3e, 0xe9_f7_74, ...MAGENTA];
+    for (let i = 0; i < 3; i++) {
+      this.particles.burst(x, y, 50, colors, 160 + i * 140, Math.max(3, r * 0.08), 1.6, {
+        drag: 1.2,
+      });
+    }
+    hud().banner("OUTBREAK", 0xe0_3c_ff);
+    this.time.delayedCall(1600, () => {
+      this.tweens.add({ targets: this.slowmo, v: 1, duration: 300 });
+      services.audio.sting("music.victory");
+      this.showProtoResult(true);
+    });
+  }
+
+  protoEnded(): boolean {
+    return this.protoDone;
+  }
+
+  private showProtoResult(won: boolean): void {
+    const c2 = this.sim.c2;
+    const cfg = this.protoCfg;
+    if (!c2 || !cfg || this.protoDone) {
+      return;
+    }
+    this.protoDone = true;
+    this.ended = true;
+    protoUi()?.showResult({
+      won,
+      time: this.sim.run.timeAlive,
+      stats: c2.stats,
+      cfg,
+      seed: this.sim.seed,
+      hits: this.sim.run.hitsTaken,
+      playerR: this.sim.player.r,
+    });
+  }
+
+  protoRestart(cfg: ProtoConfig, seed: number): void {
+    run.paused = false;
+    transitionTo(this, () => {
+      this.scene.stop("Proto");
+      this.scene.stop("Hud");
+      this.scene.stop("Pause");
+      this.scene.restart({ proto: cfg, seed });
     });
   }
 

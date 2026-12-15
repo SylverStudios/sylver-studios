@@ -346,7 +346,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const boss = sim.phase === "boss" && sim.boss ? sim.bossCreature() : undefined;
     if (visible && boss) {
       this.drawContest(g, sim, boss);
-    } else if (visible) {
+    } else if (visible && sim.c2 === null) {
       this.drawGrowth(g, sim.levelProgress(), p.level, sim.growthLocked(), dt);
       this.drawMeter(g, sim);
     }
@@ -361,12 +361,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
         ? row.y + row.h + 2 * services.layout.ui
         : bars.y + 26 * services.layout.ui;
     }
+    const proto = sim.c2 !== null;
     this.youText.setVisible(visible && boss !== undefined);
-    this.levelText.setVisible(visible && !boss);
-    this.meterLabel.setVisible(visible);
-    this.scoreText.setVisible(visible);
-    this.multText.setVisible(visible);
-    this.pauseBtn.setVisible(visible);
+    this.levelText.setVisible(visible && !boss && !proto);
+    this.meterLabel.setVisible(visible && (!proto || boss !== undefined));
+    this.scoreText.setVisible(visible && !proto);
+    this.multText.setVisible(visible && !proto);
+    this.pauseBtn.setVisible(visible && !proto);
     const promptOn = this.threatCard.length === 0;
     this.promptText.setVisible(promptOn);
     this.promptPlate.setVisible(promptOn);
@@ -383,7 +384,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     } else {
       this.multText.setText("");
     }
-    this.drawFrenzyRing(g, sim);
+    if (!proto) {
+      this.drawFrenzyRing(g, sim);
+    }
     this.drawLungeIndicator(g, sim, visible);
     this.drawStick(g);
     this.updatePops(dt);
@@ -715,11 +718,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const L = services.layout;
     const u = L.ui;
     const prog = sim.lungeCooldownProgress();
+    const strike = sim.c2?.strikeReady === true;
     const charges = sim.player.lungeCharges;
+    const armed = charges > 0 || strike;
     const touch = L.touch;
     this.lungeGlow = Math.max(0, this.lungeGlow - 0.05);
     if (visible && sim.player.alive && sim.player.lungeActive <= 0) {
-      this.drawAim(g, sim, charges > 0);
+      this.drawAim(g, sim, armed);
     }
     this.lungeBtn.setVisible(touch && visible);
     const play = this.play;
@@ -735,19 +740,23 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const b = this.lungeBtn;
       const radius = b.scale * 30;
       play?.setLungeZone(b.x, b.y, radius * 1.25);
-      b.setAlpha(charges > 0 ? 1 : 0.45);
-      b.setTint(charges > 0 ? 0xff_ff_ff : 0x8a_8a_9a);
+      b.setAlpha(armed ? 1 : 0.45);
+      b.setTint(strike && charges <= 0 ? COLORS.gold : charges > 0 ? 0xff_ff_ff : 0x8a_8a_9a);
       if (visible) {
         g.lineStyle(Math.max(3, u), 0x00_00_00, 0.4);
         g.strokeCircle(b.x, b.y, radius + 2 * u);
-        g.lineStyle(Math.max(3, u), charges > 0 ? 0xff_9e_f2 : 0xe0_3c_ff, 1);
+        g.lineStyle(
+          Math.max(3, u),
+          strike && charges <= 0 ? COLORS.gold : charges > 0 ? 0xff_9e_f2 : 0xe0_3c_ff,
+          1,
+        );
         g.beginPath();
         g.arc(
           b.x,
           b.y,
           radius + 2 * u,
           -Math.PI / 2,
-          -Math.PI / 2 + Math.PI * 2 * (charges > 0 ? 1 : prog),
+          -Math.PI / 2 + Math.PI * 2 * (armed ? 1 : prog),
         );
         g.strokePath();
         for (let i = 0; i < sim.stats.lungeCharges; i++) {
@@ -761,7 +770,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
       }
     } else {
       play?.setLungeZone(0, 0, 0);
-      if (visible && sim.player.alive && (charges < sim.stats.lungeCharges || this.lungeGlow > 0)) {
+      if (
+        visible &&
+        sim.player.alive &&
+        (charges < sim.stats.lungeCharges || this.lungeGlow > 0 || strike)
+      ) {
         const r = run.playerScreenR + 7 * u;
         g.lineStyle(Math.max(2, Math.round(u * 0.75)), 0x00_00_00, 0.3);
         g.beginPath();
@@ -775,7 +788,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
         g.strokePath();
         g.lineStyle(
           Math.max(2, Math.round(u * 0.75)),
-          this.lungeGlow > 0 ? 0xff_ff_ff : 0xff_9e_f2,
+          strike && charges <= 0 ? COLORS.gold : this.lungeGlow > 0 ? 0xff_ff_ff : 0xff_9e_f2,
           0.85,
         );
         g.beginPath();
@@ -784,7 +797,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
           run.playerScreenY,
           r,
           Math.PI * 0.6,
-          Math.PI * 0.6 + Math.PI * 0.8 * (charges > 0 ? 1 : prog),
+          Math.PI * 0.6 + Math.PI * 0.8 * (armed ? 1 : prog),
         );
         g.strokePath();
       }

@@ -49,6 +49,8 @@ export class CreatureRenderer {
   private readonly scene: Phaser.Scene;
   private readonly layer: Phaser.GameObjects.Layer;
   private readonly views = new Map<number, CreatureVisual>();
+  readonly hidden = new Set<string>();
+  readonly plain = new Set<string>();
   private readonly dying: Array<CreatureVisual> = [];
   private readonly freeBodies: Array<Phaser.GameObjects.Sprite> = [];
   private readonly freeOutlines: Array<Phaser.GameObjects.Image> = [];
@@ -216,7 +218,7 @@ export class CreatureRenderer {
     }
     const margin = 140;
     for (const c of creatures) {
-      if (!c.alive) {
+      if (!c.alive || this.hidden.has(c.species.id)) {
         continue;
       }
       const inView =
@@ -357,6 +359,7 @@ export class CreatureRenderer {
     const grow = 1 + v.pop * 0.35 + pulse * 0.03;
     const k = ((R - 1 + sepTexels + ringTexels) / R) * grow;
     const o = v.outline;
+    o.setVisible(!this.plain.has(c.species.id));
     o.setPosition(c.x, c.y);
     o.setRotation(v.body.rotation);
     o.setScale(scale * sx * k, scale * sy * k);
@@ -364,8 +367,8 @@ export class CreatureRenderer {
     o.setAlpha(alpha);
     o.setDepth(1000 - c.r - 0.01);
     const sep = v.sep;
-    sep.setVisible(separated);
-    if (separated) {
+    sep.setVisible(separated && o.visible);
+    if (separated && o.visible) {
       const ks = ((R - 1 + sepTexels) / R) * grow;
       sep.setPosition(c.x, c.y);
       sep.setRotation(v.body.rotation);

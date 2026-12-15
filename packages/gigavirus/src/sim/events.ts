@@ -74,6 +74,8 @@ export type SimEvent =
   | { type: "protoAbsorb"; id: number; x: number; y: number; r: number }
   | { type: "protoTelegraph"; pattern: string; x: number; y: number }
   | { type: "protoName"; pattern: string }
+  | { type: "protoTwinFlip"; id: number; x: number; y: number }
+  | { type: "protoTwinEaten"; x: number; y: number }
   | { type: "protoCast"; pattern: string; x: number; y: number }
   | {
       type: "protoSlam";
