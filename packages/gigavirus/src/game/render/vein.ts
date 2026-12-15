@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
-import { MACROPHAGE } from "../../sim/macrophage.ts";
+import { biteTargets, MACROPHAGE } from "../../sim/macrophage.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
@@ -13,16 +13,20 @@ import { hud } from "../scenes/hudBus.ts";
 import { haptic, services } from "../services.ts";
 import type { PlayOptions } from "../audio/audio.ts";
 import { COLORS } from "../ui/widgets.ts";
+import { sacArrow } from "./sacCue.ts";
+import type { SacArrow } from "./sacCue.ts";
+import { pickStreakSpot, rideLane } from "./veinLanes.ts";
+import type { LaneSpot } from "./veinLanes.ts";
 
 const STREAM_TINTS = [0xff_e8_c8, 0xff_c8_8a, 0xff_9a_7a, 0xff_f4_e8];
 const HAZARD = COLORS.hazard;
 const DANGER = COLORS.danger;
 const AMBER = 0xff_a8_3a;
+const AQUA = COLORS.aqua;
+const INK = 0x02_0b_0c;
 
-interface Streak {
+interface Streak extends LaneSpot {
   img: Phaser.GameObjects.Image;
-  x: number;
-  y: number;
   age: number;
   life: number;
   dot: boolean;
@@ -57,8 +61,12 @@ export class VeinFx {
   private readonly deps: VeinFxDeps;
   private readonly streaks: Array<Streak> = [];
   private readonly flow: Vec2 = { x: 0, y: 0 };
+  private readonly spot: LaneSpot = { lane: -1, theta: 0, offset: 0, x: 0, y: 0 };
   private spawnAcc = 0;
   private readonly maxStreaks: number;
+  private readonly targets: Array<Creature> = [];
+  private readonly arrow: SacArrow = { tipX: 0, tipY: 0, dirX: 1, dirY: 0 };
+  private zoom = 1;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
     this.scene = scene;
@@ -71,6 +79,7 @@ export class VeinFx {
 
   update(dt: number, sim: Sim, view: ViewRect, zoom: number): void {
     this.sim = sim;
+    this.zoom = zoom;
     if (!sim.twist?.flowAt) {
       return;
     }
@@ -95,9 +104,13 @@ export class VeinFx {
       }
       alive++;
       const f = sim.flowAt(s.x, s.y, this.flow);
-      s.x += f.x * dt;
-      s.y += f.y * dt;
       const sp = Math.hypot(f.x, f.y);
+      if (s.lane >= 0) {
+        rideLane(s, sp, dt, sim.time, sim.arenaR);
+      } else {
+        s.x += f.x * dt;
+        s.y += f.y * dt;
+      }
       const strength = Math.min(1, sp / Math.max(1, peak));
       const k = s.age / s.life;
       const fade = Math.sin(Math.PI * Math.min(1, k)) * s.alpha * (0.15 + 0.85 * strength);
@@ -109,7 +122,7 @@ export class VeinFx {
       } else {
         s.img.setRotation(Math.atan2(f.y, f.x));
         const lenW = Math.max((3 * dpr) / zoom, sp * 0.32 * s.size);
-        const thick = (1.1 * dpr) / zoom;
+        const thick = ((s.lane >= 0 ? 1.5 : 1.1) * dpr) / zoom;
         s.img.setScale(lenW / 16, thick);
       }
     }
@@ -127,13 +140,13 @@ export class VeinFx {
   }
 
   private spawnOne(sim: Sim, view: ViewRect): boolean {
-    const x = view.x + Math.random() * view.w;
-    const y = view.y + Math.random() * view.h;
-    if (Math.hypot(x, y) > sim.arenaR - 6) {
+    const spot = this.spot;
+    if (!pickStreakSpot(view, sim.time, sim.arenaR, Math.random, spot)) {
       return false;
     }
+    const inLane = spot.lane >= 0;
     let s = this.streaks.find((q) => q.life <= 0);
-    const dot = Math.random() < 0.3;
+    const dot = Math.random() < (inLane ? 0.12 : 0.3);
     const tex = dot ? "fx.dot2" : "fx.line";
     if (!s) {
       if (this.streaks.length >= this.maxStreaks) {
@@ -143,17 +156,20 @@ export class VeinFx {
       img.setBlendMode(Phaser.BlendModes.ADD);
       img.setDepth(120);
       this.layer.add(img);
-      s = { img, x, y, age: 0, life: 0, dot, alpha: 0, size: 1 };
+      s = { ...spot, img, age: 0, life: 0, dot, alpha: 0, size: 1 };
       this.streaks.push(s);
     } else {
       s.img.setTexture(tex);
     }
-    s.x = x;
-    s.y = y;
+    s.lane = spot.lane;
+    s.theta = spot.theta;
+    s.offset = spot.offset;
+    s.x = spot.x;
+    s.y = spot.y;
     s.age = 0;
     s.life = 1.1 + Math.random() * 1.6;
     s.dot = dot;
-    s.alpha = dot ? 0.35 + Math.random() * 0.3 : 0.16 + Math.random() * 0.2;
+    s.alpha = dot ? 0.35 + Math.random() * 0.3 : (inLane ? 0.32 : 0.16) + Math.random() * 0.2;
     s.size = dot ? 1.4 + Math.random() * 1.4 : 0.7 + Math.random() * 0.7;
     s.img.setTint(STREAM_TINTS[Math.floor(Math.random() * STREAM_TINTS.length)] ?? 0xff_ff_ff);
     s.img.setVisible(true);
@@ -379,6 +395,85 @@ export class VeinFx {
           break;
       }
     }
+    this.drawSacCues(g, sim, nowMs);
+  }
+
+  private drawSacCues(g: Phaser.GameObjects.Graphics, sim: Sim, nowMs: number): void {
+    const boss = sim.bossCreature();
+    const p = sim.player;
+    if (!boss || !p.alive) {
+      return;
+    }
+    const sacs = biteTargets(sim.creatures, boss, p.x, p.y, this.targets);
+    const nearest = sacs[0];
+    if (!nearest) {
+      return;
+    }
+    const css = services.layout.dpr / Math.max(this.zoom, 1e-3);
+    for (const s of sacs) {
+      for (let i = 0; i < 2; i++) {
+        const q = (nowMs / 650 + i * 0.5) % 1;
+        g.lineStyle(Math.max(3.5 * css, s.r * 0.3), AQUA, 1 - q);
+        g.strokeCircle(s.x, s.y, s.r * (1.2 + 1.6 * q));
+      }
+    }
+    const bob = 0.4 * (0.5 + 0.5 * Math.sin(nowMs / 110));
+    const sr = Math.max(nearest.r, 6 * css);
+    const a = this.arrow;
+    if (!sacArrow(p.x, p.y, p.r, nearest.x, nearest.y, sr, bob, a)) {
+      return;
+    }
+    const size = Math.max(nearest.r * 1.6, 18 * css);
+    const edge = Math.max(1.5 * css, size * 0.12);
+    const bx = a.tipX - a.dirX * size;
+    const by = a.tipY - a.dirY * size;
+    const nx = -a.dirY * size * 0.62;
+    const ny = a.dirX * size * 0.62;
+    const o = 1 + (edge * 2) / size;
+    const ox = bx - a.dirX * edge;
+    const oy = by - a.dirY * edge;
+    g.fillStyle(INK, 0.85);
+    g.fillTriangle(
+      a.tipX + a.dirX * edge * 1.6,
+      a.tipY + a.dirY * edge * 1.6,
+      ox + nx * o,
+      oy + ny * o,
+      ox - nx * o,
+      oy - ny * o,
+    );
+    g.fillStyle(AQUA, 1);
+    g.fillTriangle(a.tipX, a.tipY, bx + nx, by + ny, bx - nx, by - ny);
+    const from = p.r + size * 0.8;
+    const span = (bx - p.x) * a.dirX + (by - p.y) * a.dirY - from - size * 0.4;
+    if (span < size * 1.5) {
+      return;
+    }
+    const steps = Math.min(4, Math.max(1, Math.floor(span / (size * 2.2))));
+    const arm = size * 0.62;
+    for (let i = 0; i < steps; i++) {
+      const t = ((nowMs / 450 + i / steps) % 1) * span;
+      const fade = Math.sin((t / span) * Math.PI);
+      const cx = p.x + a.dirX * (from + t);
+      const cy = p.y + a.dirY * (from + t);
+      this.chevron(g, cx, cy, a.dirX, a.dirY, arm, edge * 2 + size * 0.26, INK, 0.7 * fade);
+      this.chevron(g, cx, cy, a.dirX, a.dirY, arm, size * 0.26, AQUA, fade);
+    }
+  }
+
+  private chevron(
+    g: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    ux: number,
+    uy: number,
+    arm: number,
+    width: number,
+    color: number,
+    alpha: number,
+  ): void {
+    g.lineStyle(width, color, alpha);
+    g.lineBetween(x, y, x - (ux + uy * 0.7) * arm, y - (uy - ux * 0.7) * arm);
+    g.lineBetween(x, y, x - (ux - uy * 0.7) * arm, y - (uy + ux * 0.7) * arm);
   }
 
   private aimBand(

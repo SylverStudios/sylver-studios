@@ -44,6 +44,29 @@ export const MACROPHAGE = {
   intervalEnraged: 0.75,
 } as const;
 
+export function biteTargets(
+  creatures: ReadonlyArray<Creature>,
+  boss: Creature,
+  px: number,
+  py: number,
+  out: Array<Creature>,
+): Array<Creature> {
+  out.length = 0;
+  for (const c of creatures) {
+    if (
+      c.alive &&
+      c.edible &&
+      c.parentId === boss.id &&
+      c.species === SPECIES.lysosome &&
+      len(c.x - boss.x, c.y - boss.y) >= boss.r
+    ) {
+      out.push(c);
+    }
+  }
+  out.sort((a, b) => len(a.x - px, a.y - py) - len(b.x - px, b.y - py));
+  return out;
+}
+
 const enum State {
   Arrive,
   Pursue,
