@@ -231,6 +231,22 @@ describe("the fatal hit", () => {
     expect(big.stun).toBeGreaterThan(TUNING.capsid.killerHold - 0.1);
   });
 
+  it("flags the hit fatal only when Dormant cannot save the player", () => {
+    const sim = quietSim();
+    sim.applyMutation("dormant");
+    sim.player.capsid = 1;
+    sim.hurtPlayer(12, 0);
+    const saved = sim.drainEvents();
+    expect(saved.find((e) => e.type === "hit")).toMatchObject({ fatal: false });
+    expect(saved.some((e) => e.type === "death")).toBe(false);
+    sim.player.invuln = 0;
+    sim.player.capsid = 1;
+    sim.hurtPlayer(12, 0);
+    const spent = sim.drainEvents();
+    expect(spent.find((e) => e.type === "hit")).toMatchObject({ fatal: true });
+    expect(spent.some((e) => e.type === "death")).toBe(true);
+  });
+
   it("names lightning when no creature is the source", () => {
     const sim = quietSim();
     sim.player.capsid = 1;
