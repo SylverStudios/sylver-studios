@@ -58,6 +58,7 @@ export class PlayScene extends Phaser.Scene {
   private desat = { v: 0 };
   private caAmount = { v: 0 };
   private flipTicks = 0;
+  private wakeAcc = 0;
   private outbreak = false;
   private swellR = 0;
   private ended = false;
@@ -286,6 +287,7 @@ export class PlayScene extends Phaser.Scene {
       this.dissolveBySwell();
     }
     this.player.update(sim, dt, zoom, p.x, p.y);
+    this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
       this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
     }
@@ -884,6 +886,40 @@ export class PlayScene extends Phaser.Scene {
       life: 0.7,
       follow: () => this.sim.player,
     });
+  }
+
+  private emitWake(dt: number): void {
+    const p = this.sim.player;
+    const speed = Math.hypot(p.vx, p.vy);
+    const rel = speed / Math.max(1, this.sim.topSpeed());
+    if (dt <= 0 || !p.alive || !this.player.visible || this.outbreak || rel < 0.35) {
+      this.wakeAcc = 0;
+      return;
+    }
+    this.wakeAcc += dt * (10 + rel * 26);
+    const dx = p.vx / speed;
+    const dy = p.vy / speed;
+    while (this.wakeAcc >= 1) {
+      this.wakeAcc -= 1;
+      const side = (Math.random() - 0.5) * p.r * 1.3;
+      const back = p.r * (0.75 + Math.random() * 0.3);
+      const drift = 8 + p.r * 0.6;
+      this.particles.spawn({
+        x: p.x - dx * back - dy * side,
+        y: p.y - dy * back + dx * side,
+        vx: -dx * drift + (Math.random() - 0.5) * drift,
+        vy: -dy * drift + (Math.random() - 0.5) * drift,
+        life: 0.5 + Math.random() * 0.35,
+        size: p.r * (0.35 + Math.random() * 0.2),
+        endSize: p.r * 0.9,
+        color: MAGENTA[1 + Math.floor(Math.random() * 2)] ?? 0xff_ff_ff,
+        alpha: 0.12 + rel * 0.16,
+        fadeIn: 0.06,
+        drag: 3,
+        tex: "fx.glow",
+        additive: true,
+      });
+    }
   }
 
   private drawTelegraphs(dtReal: number): void {
