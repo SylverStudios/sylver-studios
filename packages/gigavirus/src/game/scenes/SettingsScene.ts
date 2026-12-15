@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { LUNGE_BUTTON_SIDES } from "../../sim/save.ts";
 import { applyAudioSettings, haptic, services } from "../services.ts";
-import { COLORS, MenuNav, PixelButton, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, MenuNav, PixelButton, nine, pixelText, touchUnits } from "../ui/widgets.ts";
 
 interface Row {
   label: string;
@@ -44,20 +44,6 @@ export class SettingsScene extends Phaser.Scene {
     const s = services.save.data.settings;
     const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.72).setOrigin(0, 0);
     dim.setInteractive();
-    const pw = Math.min(224, L.uiW - 10);
-    const ph = Math.min(225, L.uiH - 8);
-    const cy = L.h / 2;
-    const panel = nine(this, "ui.panel", L.w / 2, cy, pw, ph);
-    panel.setScale(u * 0.9);
-    this.tweens.add({ targets: panel, scale: u, duration: 240, ease: "Back.Out" });
-    const top = cy - (ph / 2) * u;
-    pixelText(this, L.w / 2, top + 14 * u, "SETTINGS", {
-      size: 2,
-      bold: true,
-      outline: true,
-      color: COLORS.aqua,
-      fit: (pw - 24) * u,
-    });
     const rows: Array<Row> = [
       {
         label: "MUSIC",
@@ -114,14 +100,36 @@ export class SettingsScene extends Phaser.Scene {
         },
       },
     ];
+    const rowTouch = Math.max(15, touchUnits(44));
+    const pitch = Math.max(19, rowTouch + 3);
+    const cols = 36 + (rows.length + 1.5) * pitch + 32 > L.uiH - 8 ? 2 : 1;
+    const perCol = Math.ceil(rows.length / cols);
+    const pw = cols === 2 ? Math.min(420, L.uiW - 10) : Math.min(224, L.uiW - 10);
+    const contentH = 36 + (perCol + (cols === 2 ? 0.5 : 1.5)) * pitch + (cols === 2 ? 40 : 32);
+    const ph = Math.min(cols === 2 ? contentH : Math.max(225, contentH), L.uiH - 8);
+    const cy = L.h / 2;
+    const panel = nine(this, "ui.panel", L.w / 2, cy, pw, ph);
+    panel.setScale(u * 0.9);
+    this.tweens.add({ targets: panel, scale: u, duration: 240, ease: "Back.Out" });
+    const top = cy - (ph / 2) * u;
+    pixelText(this, L.w / 2, top + 14 * u, "SETTINGS", {
+      size: 2,
+      bold: true,
+      outline: true,
+      color: COLORS.aqua,
+      fit: (pw - 24) * u,
+    });
     const buttons: Array<PixelButton> = [];
-    const rowH = 19 * u;
+    const rowH = pitch * u;
     const y0 = top + 36 * u;
-    const lx = L.w / 2 - (pw / 2 - 12) * u;
+    const colW = (pw - 24) / cols;
+    const colLeft = (c: number): number => L.w / 2 - (pw / 2 - 12 - c * colW) * u;
     const vw = 58;
-    const vx = L.w / 2 + (pw / 2 - 12 - vw / 2) * u;
     for (const [i, row] of rows.entries()) {
-      const y = y0 + i * rowH;
+      const c = Math.floor(i / perCol);
+      const y = y0 + (i % perCol) * rowH;
+      const lx = colLeft(c);
+      const vx = lx + (colW - (c < cols - 1 ? 8 : 0) - vw / 2) * u;
       pixelText(this, lx, y, row.label, {
         size: 1,
         bold: true,
@@ -137,13 +145,18 @@ export class SettingsScene extends Phaser.Scene {
           row.change(1);
           btn.label.setText(row.value());
         },
-        { width: vw, height: 15, locked: row.disabled },
+        { width: vw, height: rowTouch, locked: row.disabled },
       );
       buttons.push(btn);
     }
-    const resetY = y0 + rows.length * rowH + 4 * u;
+    const resetY = y0 + perCol * rowH + 4 * u;
     const credits = "Font: Ark Pixel (OFL)\nAudio: elevenlabs.io, Eleven Music";
-    const backBottom = resetY + 19 * u + 8 * u;
+    const backH = Math.max(18, rowTouch);
+    const actW = cols === 2 ? colW - 8 : pw - 24;
+    const resetX = cols === 2 ? colLeft(0) + (actW / 2) * u : L.w / 2;
+    const backX = cols === 2 ? colLeft(1) + (actW / 2 + 8) * u : L.w / 2;
+    const backY = cols === 2 ? resetY : resetY + rowH;
+    const backBottom = backY + (backH / 2 + 4) * u;
     const panelInner = cy + (ph / 2 - 6) * u;
     const footer = pixelText(this, L.w / 2, (backBottom + panelInner) / 2, credits, {
       size: 1,
@@ -155,7 +168,7 @@ export class SettingsScene extends Phaser.Scene {
     let timer: Phaser.Time.TimerEvent | null = null;
     const reset: PixelButton = new PixelButton(
       this,
-      L.w / 2,
+      resetX,
       resetY,
       inRun ? "RESET SAVE (FROM TITLE)" : "RESET SAVE",
       () => {
@@ -191,10 +204,11 @@ export class SettingsScene extends Phaser.Scene {
           this.scene.get(this.from).scene.restart();
         });
       },
-      { width: pw - 24, height: 15, color: 0xff_b0_a0, locked: inRun },
+      { width: actW, height: rowTouch, color: 0xff_b0_a0, locked: inRun },
     );
-    const back = new PixelButton(this, L.w / 2, resetY + 19 * u, "BACK", () => this.close(), {
-      width: pw - 24,
+    const back = new PixelButton(this, backX, backY, "BACK", () => this.close(), {
+      width: actW,
+      height: backH,
       color: 0xb8_ff_f0,
     });
     buttons.push(reset, back);

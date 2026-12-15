@@ -12,6 +12,9 @@ export const COLONY = {
   noduleRadius: 13,
   noduleOrbitSpeed: 0.32,
   noduleMassLoss: 0.2,
+  leadPair: 2,
+  leadOffset: 1.6,
+  restOffset: 0.35,
   splitDaughterMass: 0.12,
   splitMotherKeep: 0.76,
   pursueSpeed: 48,
@@ -271,7 +274,7 @@ export class ColonyBoss implements ApexBoss {
         this.rotation +
         (n.slot / COLONY.noduleCount) * TAU +
         Math.sin(host.time * 1.3 + n.slot) * 0.05;
-      const ringR = c.r + n.r * 0.35;
+      const ringR = c.r + n.r * (n.slot < COLONY.leadPair ? COLONY.leadOffset : COLONY.restOffset);
       n.x = c.x + Math.cos(a) * ringR;
       n.y = c.y + Math.sin(a) * ringR;
       n.vx = c.vx;

@@ -17,6 +17,7 @@ import {
   pixelText,
   titleRoom,
 } from "../ui/widgets.ts";
+import { showUnlockToast } from "../ui/toast.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -214,6 +215,16 @@ export class DraftScene extends Phaser.Scene {
     this.buildTools(reroll, banish);
     hint.setAlpha(0);
     this.tweens.add({ targets: hint, alpha: 0.9, delay: 600, duration: 400 });
+    if (evo) {
+      for (const [i, text] of play.takeHeldUnlocks().entries()) {
+        this.time.delayedCall(900 + i * 2400, () => {
+          sfx("sfx.unlock", "sfx.levelup", { volume: 0.8 });
+          this.tweens.add({ targets: title, alpha: 0, duration: 140 });
+          showUnlockToast(this, title.y, text.kind, text.name.toUpperCase(), text.color, text.icon);
+          this.tweens.add({ targets: title, alpha: 1, delay: 2340, duration: 220 });
+        });
+      }
+    }
     this.time.delayedCall(420, () => {
       this.armed = true;
     });
@@ -406,7 +417,7 @@ export class DraftScene extends Phaser.Scene {
     this.setBanishMode(false);
     this.armed = false;
     this.index = -1;
-    sfx("sfx.draft.reroll", "sfx.draft.hover", { volume: 0.8, rate: 1.5 });
+    sfx("sfx.draft.reroll", "sfx.draft.hover", { volume: 0.8 });
     haptic(15);
     for (const [j, c] of this.cards.entries()) {
       const root = c.root;
@@ -468,7 +479,7 @@ export class DraftScene extends Phaser.Scene {
     this.setBanishMode(false);
     this.armed = false;
     this.index = -1;
-    sfx("sfx.draft.banish", "sfx.draft.hover", { volume: 0.9, rate: 0.55 });
+    sfx("sfx.draft.banish", "sfx.draft.hover", { volume: 0.9 });
     haptic([25, 30, 25]);
     const root = card.root;
     card.panel.setTint(0xff_40_30);

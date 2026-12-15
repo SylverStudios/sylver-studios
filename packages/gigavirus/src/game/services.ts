@@ -60,3 +60,7 @@ export function shakeScale(): number {
 export function flashScale(): number {
   return services.save.data.settings.reducedFlashing ? 0.1 : 1;
 }
+
+export function flickerRate(radPerSecond: number): number {
+  return services.save.data.settings.reducedFlashing ? Math.min(radPerSecond, 5) : radPerSecond;
+}

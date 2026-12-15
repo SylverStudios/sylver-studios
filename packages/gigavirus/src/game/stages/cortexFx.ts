@@ -683,6 +683,7 @@ export class CortexFx implements StageFx {
     if (handle) {
       this.charges.set(arc.id, handle);
     }
+    services.audio.dipMusic(0.25 * near, 0.5);
   }
 
   private onFire(arc: Arc): void {
@@ -698,6 +699,7 @@ export class CortexFx implements StageFx {
       rate: warden ? 0.85 : 1,
       jitter: 0.08,
     });
+    services.audio.dipMusic(0.4 * near, 0.2);
     this.api.cam.addTrauma((warden ? 0.22 : 0.12) * near * near);
     if (near > 0.75) {
       haptic(8);
@@ -929,7 +931,7 @@ export class CortexFx implements StageFx {
     hud().bossDrain(e.x, e.y, e.self ?? false);
     this.zapsShown++;
     if (this.zapsShown === 1) {
-      hud().callout("LIGHTNING SHRINKS IT!", CYAN, 0.9);
+      hud().callout("LIGHTNING SHRINKS IT!", CYAN, 0.9, "flip");
     } else {
       hud().popText(e.x, e.y, "ZAP!", ICE);
     }

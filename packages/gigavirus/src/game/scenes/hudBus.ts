@@ -1,8 +1,16 @@
+export type CalloutKind = "survival" | "flip" | "growth" | "score";
+
 export interface HudApi {
   stageCard(index: number, name: string, subtitle: string, color?: number): void;
   popScore(x: number, y: number, score: number, frenzy: number, pounce: boolean): void;
   popText(x: number, y: number, text: string, color: number): void;
-  callout(text: string, color: number, scale: number): void;
+  callout(
+    text: string,
+    color: number,
+    scale: number,
+    kind?: CalloutKind,
+    interrupt?: boolean,
+  ): void;
   unlockToast(kind: string, name: string, color: number, icon: string): void;
   threatCallout(name: string): void;
   levelUp(level: number): void;
@@ -17,6 +25,7 @@ export interface HudApi {
   bossDrain(x: number, y: number, self: boolean): void;
   clearCallouts(): void;
   fatal(killerId: number, killerName: string, wx: number, wy: number): void;
+  pointParts(seconds: number): void;
 }
 
 type Call = (api: HudApi) => void;
@@ -51,6 +60,7 @@ const proxy: HudApi = {
   bossDrain: (...a) => enqueue((h) => h.bossDrain(...a)),
   clearCallouts: () => enqueue((h) => h.clearCallouts()),
   fatal: (...a) => enqueue((h) => h.fatal(...a)),
+  pointParts: (...a) => enqueue((h) => h.pointParts(...a)),
 };
 
 export function hud(): HudApi {

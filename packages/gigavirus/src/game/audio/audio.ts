@@ -1,7 +1,14 @@
 import { AUDIO_BASE } from "../assets/manifest.ts";
 import type { AudioEntry } from "../assets/manifest.ts";
 
-const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36];
+const LADDER_SEMITONES = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+
+const MAX_RATE = new Map<string, number>([["sfx.dna.tick", Math.pow(2, 5 / 12)]]);
+
+export function ladderRate(step: number): number {
+  const semis = LADDER_SEMITONES[Math.min(LADDER_SEMITONES.length - 1, Math.max(0, step))] ?? 0;
+  return Math.pow(2, semis / 12);
+}
 
 export interface PlayOptions {
   rate?: number;
@@ -57,10 +64,15 @@ export function variantNames(file: string, variants: number): Array<string> {
 
 const DECODE_RATE = 48_000;
 
+const MASTER_GAIN = 0.8;
+
 export class AudioManager {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private musicBus: GainNode | null = null;
+  private duck: GainNode | null = null;
+  private duckUntil = 0;
+  private duckLevel = 1;
   private sfxBus: GainNode | null = null;
   private lowpass: BiquadFilterNode | null = null;
   private readonly entries = new Map<string, AudioEntry>();
@@ -110,14 +122,24 @@ export class AudioManager {
     const ctx = new Ctor({ latencyHint: "interactive" });
     this.ctx = ctx;
     this.master = ctx.createGain();
-    this.master.connect(ctx.destination);
+    this.master.gain.value = MASTER_GAIN;
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -1;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.12;
+    this.master.connect(limiter);
+    limiter.connect(ctx.destination);
     this.lowpass = ctx.createBiquadFilter();
     this.lowpass.type = "lowpass";
     this.lowpass.frequency.value = 20_000;
     this.lowpass.Q.value = 0.8;
     this.musicBus = ctx.createGain();
     this.musicBus.gain.value = this.musicVolume;
-    this.musicBus.connect(this.lowpass);
+    this.duck = ctx.createGain();
+    this.musicBus.connect(this.duck);
+    this.duck.connect(this.lowpass);
     this.lowpass.connect(this.master);
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = this.sfxVolume;
@@ -371,7 +393,8 @@ export class AudioManager {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     const jitter = options.jitter ?? 0.04;
-    src.playbackRate.value = (options.rate ?? 1) * (1 + (Math.random() * 2 - 1) * jitter);
+    const rate = Math.min(MAX_RATE.get(key) ?? Infinity, options.rate ?? 1);
+    src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * jitter);
     const gain = ctx.createGain();
     gain.gain.value = e.volume * (options.volume ?? 1);
     let node: AudioNode = gain;
@@ -421,12 +444,34 @@ export class AudioManager {
   }
 
   playLadder(key: string, step: number, options: PlayOptions = {}): void {
-    const semis = PENTATONIC[Math.min(PENTATONIC.length - 1, Math.max(0, step))] ?? 0;
     this.play(key, {
       ...options,
-      rate: (options.rate ?? 1) * Math.pow(2, semis / 12),
+      rate: (options.rate ?? 1) * ladderRate(step),
       jitter: 0.005,
     });
+  }
+
+  dipMusic(depth: number, hold: number, release = 0.35): void {
+    const ctx = this.ctx;
+    const g = this.duck?.gain;
+    if (!ctx || !g || depth <= 0) {
+      return;
+    }
+    const now = ctx.currentTime;
+    const level = 1 - Math.min(0.9, depth);
+    const active = now < this.duckUntil;
+    if (active && level >= this.duckLevel) {
+      if (now + hold <= this.duckUntil) {
+        return;
+      }
+    } else {
+      this.duckLevel = level;
+    }
+    this.duckUntil = Math.max(active ? this.duckUntil : 0, now + hold);
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.setTargetAtTime(this.duckLevel, now, 0.015);
+    g.setTargetAtTime(1, this.duckUntil, release / 3);
   }
 
   setLoop(key: string, volume: number): void {
@@ -576,7 +621,7 @@ export class AudioManager {
 
   private evictMusic(keep: string): void {
     for (const [key, e] of this.entries) {
-      if (e.type === "music" && key !== keep && this.buffers.has(key)) {
+      if (e.type === "music" && e.loop && key !== keep && this.buffers.has(key)) {
         this.buffers.delete(key);
       }
     }

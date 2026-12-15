@@ -7,7 +7,7 @@ import { MUTATIONS } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
 import { services } from "../services.ts";
 import { MenuBackdrop, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
-import { COLORS, PixelButton, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, PixelButton, nine, pixelText, touchUnits } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
 export type CodexTab = "mutations" | "creatures" | "feats" | "records";
@@ -79,21 +79,22 @@ export class CodexScene extends Phaser.Scene {
     const u = L.ui;
     this.backdrop = new MenuBackdrop(this);
     const header = menuHeader(this, "CODEX", COLORS.aqua, () => this.back(), null);
-    const tabY = header.bottom + 8 * u;
+    const tabH = Math.max(15, touchUnits(44));
+    const tabY = header.bottom + (tabH / 2 + 0.5) * u;
     const perRow = Math.floor((L.uiW - 16 - 3 * 3) / 4) >= 74 ? 4 : 2;
     const tabW = Math.min(80, Math.floor((L.uiW - 16 - (perRow - 1) * 3) / perRow));
     for (const [i, [id, label]] of TABS.entries()) {
       const x = L.w / 2 + ((i % perRow) - (perRow - 1) / 2) * (tabW + 3) * u;
-      const y = tabY + Math.floor(i / perRow) * 17 * u;
+      const y = tabY + Math.floor(i / perRow) * (tabH + 2) * u;
       const b = new PixelButton(this, x, y, label, () => this.showTab(id, true), {
         width: tabW,
-        height: 15,
+        height: tabH,
       });
       this.tabButtons.push(b);
       b.setAlpha(0);
       this.tweens.add({ targets: b, alpha: 1, delay: 100 + i * 50, duration: 260 });
     }
-    const top = tabY + (13 + (TABS.length / perRow - 1) * 17) * u;
+    const top = tabY + (tabH - 2 + (TABS.length / perRow - 1) * (tabH + 2)) * u;
     this.area = {
       x: L.safe.left + 6 * u,
       y: top,

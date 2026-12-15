@@ -3,7 +3,7 @@ import { mutationById } from "../../sim/mutations.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
-import { COLORS, MenuNav, PixelButton, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, MenuNav, PixelButton, nine, pixelText, touchUnits } from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -41,6 +41,8 @@ export function mutationRow(scene: Phaser.Scene, cx: number, y: number, maxW: nu
   return rows * (cell + 2 * u);
 }
 
+const HOLD_MS = 600;
+
 export class PauseScene extends Phaser.Scene {
   private closing = false;
 
@@ -61,7 +63,8 @@ export class PauseScene extends Phaser.Scene {
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 200 });
     const pw = Math.min(150, L.uiW - 16);
-    const ph = 170;
+    const rowH = Math.max(18, touchUnits(44));
+    const ph = 42 + 4 * (rowH + 3) + rowH / 2 + 36;
     const panel = nine(this, "ui.panel", L.w / 2, L.h / 2, pw, ph);
     const title = pixelText(this, L.w / 2, L.h / 2 - (ph / 2 - 16) * u, "PAUSED", {
       size: 2,
@@ -72,21 +75,27 @@ export class PauseScene extends Phaser.Scene {
     });
     const bw = pw - 30;
     const y0 = L.h / 2 - (ph / 2 - 42) * u;
-    const gap = 21 * u;
+    const gap = (rowH + 3) * u;
     const items = [
       new PixelButton(this, L.w / 2, y0, "RESUME", () => this.resume(), {
         width: bw,
+        height: rowH,
         color: 0xb8_ff_f0,
       }),
       new PixelButton(this, L.w / 2, y0 + gap, "YOUR BUILD", () => this.openBuild(), {
         width: bw,
+        height: rowH,
         color: 0xa8_ff_e6,
       }),
       new PixelButton(this, L.w / 2, y0 + gap * 2, "SETTINGS", () => this.openSettings(), {
         width: bw,
+        height: rowH,
       }),
       new PixelButton(this, L.w / 2, y0 + gap * 3, "RESTART", () => this.play?.restart(), {
         width: bw,
+        height: rowH,
+        hold: HOLD_MS,
+        badge: "HOLD",
       }),
       new PixelButton(
         this,
@@ -94,7 +103,7 @@ export class PauseScene extends Phaser.Scene {
         y0 + gap * 4,
         "QUIT TO TITLE",
         () => this.play?.quitToTitle(),
-        { width: bw },
+        { width: bw, height: rowH, hold: HOLD_MS, badge: "HOLD" },
       ),
     ];
     new MenuNav(this, items, () => this.resume());
