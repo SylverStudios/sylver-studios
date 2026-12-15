@@ -1927,6 +1927,7 @@ export class PlayScene extends Phaser.Scene {
         )
       : Math.min(right - left, bottom - top) * (COLONY2.fitCss / COLONY2.refCss);
     const zoom = fit / (2 * f.arenaR);
+    c2.solveCss = Math.min(COLONY2.solveCss, fit / d);
     const sx = (left + right) / 2;
     const sy = (top + bottom) / 2;
     const cam = this.camDir;

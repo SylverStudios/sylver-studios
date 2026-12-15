@@ -7,6 +7,7 @@ import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { COLORS, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
+import { hud } from "./hudBus.ts";
 
 export interface ProtoResult {
   won: boolean;
@@ -162,15 +163,18 @@ export class ProtoScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     const rowH = touchUnits(44);
-    const w = Math.min(L.uiW - 12, 190);
+    const room = L.h - L.safe.top - L.safe.bottom - 8 * u;
+    const wide = (L.w - L.safe.left - L.safe.right) / u - 14;
+    const split = (6 * (rowH + 3) + 34) * u > room && wide / 2 >= 150;
+    const w = split ? Math.min(190, wide / 2) : Math.min(L.uiW - 12, 190);
     const cx = L.w / 2;
-    const rows = 6;
+    const rows = split ? 3 : 6;
     const h = (rows * (rowH + 3) + 34) * u;
     const top = Math.max(L.safe.top + 4 * u, L.h / 2 - h / 2);
     const bg = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.7).setOrigin(0, 0);
     bg.setInteractive();
     const box = this.add
-      .rectangle(cx, top + h / 2, w * u, h, 0x0b_16_18, 0.96)
+      .rectangle(cx, top + h / 2, (split ? 2 * w + 8 : w) * u, h, 0x0b_16_18, 0.96)
       .setStrokeStyle(u, 0x3d_f5_c8, 0.6);
     this.panel.push(bg, box);
     const title = pixelText(this, cx, top + 8 * u, "COLONY v2 TUNING", {
@@ -181,12 +185,14 @@ export class ProtoScene extends Phaser.Scene {
     });
     this.panel.push(title);
     const d = this.draft;
-    let y = top + 18 * u + (rowH * u) / 2;
+    const y0 = top + 18 * u + (rowH * u) / 2;
+    let y = y0;
+    let col = split ? cx - ((w + 8) * u) / 2 : cx;
     const gap = (rowH + 3) * u;
     const half = (w - 12) / 2;
     const third = (w - 14) / 3;
     const row2 = (a: [string, () => void, boolean], b: [string, () => void, boolean]): void => {
-      const xs = [cx - ((half + 2) * u) / 2, cx + ((half + 2) * u) / 2];
+      const xs = [col - ((half + 2) * u) / 2, col + ((half + 2) * u) / 2];
       for (const [i, [label, fn, on]] of [a, b].entries()) {
         this.panel.push(
           new PixelButton(this, xs[i], y, label, fn, {
@@ -200,7 +206,7 @@ export class ProtoScene extends Phaser.Scene {
     };
     const row3 = (items: Array<[string, () => void, boolean]>): void => {
       for (const [i, [label, fn, on]] of items.entries()) {
-        const x = cx + (i - 1) * (third + 2) * u;
+        const x = col + (i - 1) * (third + 2) * u;
         this.panel.push(
           new PixelButton(this, x, y, label, fn, {
             width: third,
@@ -243,6 +249,10 @@ export class ProtoScene extends Phaser.Scene {
       ["PHASE 2", () => setPhase(1), d.phase === 1],
       ["PHASE 3", () => setPhase(2), d.phase === 2],
     ]);
+    if (split) {
+      col = cx + ((w + 8) * u) / 2;
+      y = y0;
+    }
     row2(
       [
         d.hold ? "HOLD PHASE: ON" : "HOLD PHASE: OFF",
@@ -286,6 +296,7 @@ export class ProtoScene extends Phaser.Scene {
 
   showResult(r: ProtoResult): void {
     this.closePanel(false);
+    hud().teach("", 0, false);
     const L = services.layout;
     const u = L.ui;
     const rowH = touchUnits(44);
@@ -297,7 +308,12 @@ export class ProtoScene extends Phaser.Scene {
     const per = rec.perAttack.map(
       (a) => `${SOURCE_LABEL.get(a.pattern) ?? a.pattern} ${a.hits}/${a.casts}`,
     );
-    const misc = rec.otherHits.map((a) => `${SOURCE_LABEL.get(a.pattern) ?? a.pattern} ${a.hits}`);
+    const misc: Array<string> = [];
+    for (const a of rec.otherHits) {
+      if (a.pattern !== "rind") {
+        misc.push(`${SOURCE_LABEL.get(a.pattern) ?? a.pattern} ${a.hits}`);
+      }
+    }
     const lines = [
       `${protoSheetLabel(r.cfg)}  BITE ${Math.round(r.cfg.bite * 100)}%  SEED ${formatSeed(r.seed)}`,
       `TIME ${secs(r.time)}   PHASE ${s.phaseReached + 1}/3   SIZE r${r.playerR.toFixed(0)}`,

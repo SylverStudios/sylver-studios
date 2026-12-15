@@ -318,6 +318,25 @@ describe("colony2 two-beat guide", () => {
   });
 });
 
+describe("colony2 twins arrival", () => {
+  it("does not flip the twins on the tick the player's radius resets at the seal", () => {
+    for (const seed of [35, 58, 94, 122]) {
+      const sim = new Sim({ seed, proto: protoConfig("fresh", undefined, 0, false, null) });
+      let flips = 0;
+      for (let i = 0; i < 60 * 5; i++) {
+        sim.step(1 / 60, { moveX: 0, moveY: 0, lunge: false });
+        for (const e of sim.drainEvents()) {
+          if (e.type === "protoTwinFlip") {
+            flips++;
+          }
+        }
+      }
+      expect(flips).toBe(0);
+      expect(sim.c2?.stats.firstFlip).toBeLessThan(0);
+    }
+  });
+});
+
 describe("colony2 kits", () => {
   it("offers ADAPTED between Fresh and Evolved and sets its sheet on the player", () => {
     expect(protoKit("adapted")).toBe(ADAPTED_KIT);

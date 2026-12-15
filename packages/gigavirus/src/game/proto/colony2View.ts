@@ -7,7 +7,6 @@ import {
   C2_SPORE,
   COLONY2,
   gateLaneHalf,
-  pxPerUnit,
   socketAngle,
 } from "../../sim/proto/colony2.ts";
 import type { Colony2Boss } from "../../sim/proto/colony2.ts";
@@ -470,7 +469,7 @@ export class Colony2View {
     }
     const sporeR = c2.def().sporeR;
     const coreR = this.sim.coreRadius();
-    const grace = C2.laneGraceCss / pxPerUnit(memR);
+    const grace = C2.laneGraceCss / c2.pxPerUnit();
     const r0 = C2.castR;
     const r1 = memR - 4;
     g.lineStyle(3 * px, AQUA, 0.45 + 0.5 * k);
@@ -888,7 +887,7 @@ export class Colony2View {
           this.retapLeft--;
           this.retapLive = true;
           this.teachClear = -1;
-          hud().teach("Or lift your thumb and re-tap the stick", AQUA, false, true);
+          hud().teach("Aim at gold. Lift and tap again here.", AQUA, true, true);
         }
         return true;
       }
@@ -910,7 +909,7 @@ export class Colony2View {
         if (!this.bitten) {
           this.bitten = true;
           if (services.layout.touch) {
-            hud().teach("Next Bite: lift your thumb, re-tap the stick", AQUA, false, true);
+            hud().teach("Next Bite: aim at gold, lift, tap the same spot", AQUA, false, true);
             this.teachClear = this.t + 3.5;
             this.retapLeft = 1;
           } else {

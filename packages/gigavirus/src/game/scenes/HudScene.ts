@@ -11,6 +11,7 @@ import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { COLORS, nine, pixelText, titleRoom, touchReach } from "../ui/widgets.ts";
+import { RETAP } from "../input/gesture.ts";
 import { registerHud } from "./hudBus.ts";
 import type { CalloutKind, HudApi } from "./hudBus.ts";
 import { activePlay } from "./PlayScene.ts";
@@ -148,6 +149,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private teachPlate!: Phaser.GameObjects.Rectangle;
   private teachLunge = false;
   private teachRetap = false;
+  private demoActive = false;
+  private demoTip = { x: 0, y: 0, ox: 0, oy: 0 };
+  private demoLift = { at: Number.NEGATIVE_INFINITY, x: 0, y: 0, ox: 0, oy: 0 };
   private teachColor = 0xff_ff_ff;
   private lastFill = -1;
   private ghostHold = 0;
@@ -201,6 +205,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.lastFill = -1;
     this.teachLunge = false;
     this.teachRetap = false;
+    this.demoActive = false;
+    this.demoTip = { x: 0, y: 0, ox: 0, oy: 0 };
+    this.demoLift = { at: Number.NEGATIVE_INFINITY, x: 0, y: 0, ox: 0, oy: 0 };
     this.teachColor = 0xff_ff_ff;
     this.drains = [];
     this.bossGhost = -1;
@@ -425,7 +432,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.drawLungeIndicator(g, sim, visible);
     this.drawStick(g);
     if (visible && this.teachRetap) {
-      this.drawRetapDemo(g);
+      this.drawRetapDemo(g, sim);
     }
     this.updatePops(dt);
     this.updateMarks(dt);
@@ -900,46 +907,126 @@ export class HudScene extends Phaser.Scene implements HudApi {
     g.fillTriangle(tipX, tipY, cx + px * wide, cy + py * wide, cx - px * wide, cy - py * wide);
   }
 
-  private drawRetapDemo(g: Phaser.GameObjects.Graphics): void {
+  private goldBearing(sim: NonNullable<typeof run.sim>): number {
+    const c2 = sim.c2;
+    const p = sim.player;
+    const mother = c2 ? sim.creatureById(c2.id) : undefined;
+    let best = mother ? Math.atan2(mother.y - p.y, mother.x - p.x) : -Math.PI / 2;
+    let bestD = Infinity;
+    for (const id of c2?.ripeIds ?? []) {
+      const n = sim.creatureById(id);
+      if (n?.alive && n.mode === 1) {
+        const d = Math.hypot(n.x - p.x, n.y - p.y);
+        if (d < bestD) {
+          bestD = d;
+          best = Math.atan2(n.y - p.y, n.x - p.x);
+        }
+      }
+    }
+    return best;
+  }
+
+  private drawRetapDemo(g: Phaser.GameObjects.Graphics, sim: typeof run.sim): void {
+    if (!sim) {
+      return;
+    }
     const L = services.layout;
     const i = run.input;
+    const now = this.time.now;
     const R = 44 * L.dpr;
+    const tol = RETAP.radius * L.dpr;
+    const line = Math.max(2, L.dpr * 1.5);
+    const a = this.goldBearing(sim);
+    const ax = Math.cos(a);
+    const ay = Math.sin(a);
+    if (i.stickActive) {
+      this.demoActive = true;
+      this.demoTip = { x: i.stickX, y: i.stickY, ox: i.stickOX, oy: i.stickOY };
+    } else if (this.demoActive) {
+      this.demoActive = false;
+      this.demoLift = { at: now, ...this.demoTip };
+    }
+    const pulse = (x: number, y: number, k: number): void => {
+      g.lineStyle(line * 1.5, COLORS.gold, 0.9 * (1 - k));
+      g.strokeCircle(x, y, tol * (0.35 + 0.75 * k));
+    };
+    const target = (ox: number, oy: number, alpha: number): void => {
+      g.lineStyle(line, COLORS.gold, alpha);
+      for (let d = R * 0.2; d < R * 0.8; d += R * 0.24) {
+        g.lineBetween(ox + ax * d, oy + ay * d, ox + ax * (d + R * 0.12), oy + ay * (d + R * 0.12));
+      }
+      g.strokeCircle(ox + ax * R, oy + ay * R, R * 0.42);
+    };
+    if (i.stickActive) {
+      target(i.stickOX, i.stickOY, 0.75);
+      const dx = i.stickX - i.stickOX;
+      const dy = i.stickY - i.stickOY;
+      const d = Math.hypot(dx, dy);
+      if (d > R * 0.5 && (dx * ax + dy * ay) / d > Math.cos(Math.PI / 6)) {
+        pulse(i.stickX, i.stickY, ((now / 1000) % 0.8) / 0.8);
+      }
+      return;
+    }
+    const lift = this.demoLift;
+    const since = now - lift.at;
+    if (since < 900) {
+      g.lineStyle(line, COLORS.aqua, 0.4);
+      g.strokeCircle(lift.ox, lift.oy, R);
+      g.fillStyle(COLORS.gold, 0.18);
+      g.fillCircle(lift.x, lift.y, tol);
+      pulse(lift.x, lift.y, (since % 450) / 450);
+      return;
+    }
     const mirror = this.lungeSide === "left";
     let x = L.portrait ? L.w * 0.25 : L.safe.left + 100 * L.dpr;
     if (mirror) {
       x = L.w - x;
     }
-    let y = L.portrait ? L.h - L.safe.bottom - 90 * L.dpr : L.h * 0.7;
-    if (i.stickActive) {
-      x = i.stickOX;
-      y = i.stickOY;
+    let y = L.portrait ? L.h - L.safe.bottom - 72 * L.dpr : L.h * 0.7;
+    if (lift.at > Number.NEGATIVE_INFINITY) {
+      x = lift.ox;
+      y = lift.oy;
     }
-    const t = ((this.time.now / 1000) % 1.4) / 1.4;
-    const line = Math.max(2, L.dpr * 1.5);
+    const tipX = x + ax * R;
+    const tipY = y + ay * R;
+    const t = ((now / 1000) % 1.8) / 1.8;
     g.lineStyle(line, COLORS.aqua, 0.55);
     g.strokeCircle(x, y, R);
-    if (t >= 0.55) {
-      const k = (t - 0.55) / 0.45;
-      g.lineStyle(line * 1.5, COLORS.gold, 0.9 * (1 - k));
-      g.strokeCircle(x, y, R * (0.45 + 0.85 * k));
+    target(x, y, 0.45);
+    if (t >= 0.58) {
+      g.lineStyle(line, COLORS.gold, 0.7);
+      g.strokeCircle(tipX, tipY, tol);
     }
-    if (i.stickActive) {
-      return;
+    if (t >= 0.74) {
+      pulse(tipX, tipY, (t - 0.74) / 0.26);
     }
-    let alpha = 0.7;
-    let scale = 1;
-    let lift = 0;
-    if (t >= 0.25 && t < 0.45) {
-      const k = (t - 0.25) / 0.2;
-      alpha = 0.7 * (1 - k);
-      scale = 1 - 0.3 * k;
-      lift = 14 * L.dpr * k;
-    } else if (t >= 0.45 && t < 0.55) {
-      alpha = 0;
+    let alpha = 0;
+    let gx = x;
+    let gy = y;
+    if (t < 0.12) {
+      alpha = 0.7 * (t / 0.12);
+    } else if (t < 0.42) {
+      const k = (t - 0.12) / 0.3;
+      const e = k * k * (3 - 2 * k);
+      alpha = 0.7;
+      gx = x + ax * R * e;
+      gy = y + ay * R * e;
+    } else if (t < 0.58) {
+      alpha = 0.7;
+      gx = tipX;
+      gy = tipY;
+    } else if (t < 0.66) {
+      alpha = 0.7 * (1 - (t - 0.58) / 0.08);
+      gx = tipX;
+      gy = tipY;
+    } else if (t >= 0.74) {
+      alpha = 0.7;
+      gx = tipX;
+      gy = tipY;
     }
     if (alpha > 0) {
       g.fillStyle(0xff_9e_f2, alpha);
-      g.fillCircle(x, y - lift, R * 0.42 * scale);
+      g.fillCircle(gx, gy, R * 0.42);
     }
   }
 

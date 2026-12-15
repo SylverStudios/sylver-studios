@@ -247,8 +247,8 @@ export function c2Phase(i: number): C2PhaseDef {
   return list[Math.max(0, Math.min(list.length - 1, i))];
 }
 
-export function pxPerUnit(arenaR: number): number {
-  return COLONY2.solveCss / (2 * arenaR);
+export function pxPerUnit(arenaR: number, solveCss: number = COLONY2.solveCss): number {
+  return solveCss / (2 * arenaR);
 }
 
 export const C2 = {
@@ -603,6 +603,7 @@ function angleGap(a: number, b: number): number {
 
 export class Colony2Boss implements ApexBoss {
   readonly id: number;
+  solveCss = COLONY2.solveCss;
   readonly centerX: number;
   readonly centerY: number;
   readonly massStart: number;
@@ -804,6 +805,10 @@ export class Colony2Boss implements ApexBoss {
     );
   }
 
+  pxPerUnit(): number {
+    return pxPerUnit(this.memR, this.solveCss);
+  }
+
   handoffAge(): number {
     return this.time - this.handoffAt;
   }
@@ -925,7 +930,8 @@ export class Colony2Boss implements ApexBoss {
     }
     this.stateT += dt;
     this.castHold = Math.max(0, this.castHold - dt);
-    if (this.state === "arrive") {
+    const arriving = this.state === "arrive";
+    if (arriving) {
       this.stepArrive(h, c);
     } else if (this.memT < 1) {
       this.memT = Math.min(1, this.memT + dt / C2.burstTime);
@@ -935,7 +941,7 @@ export class Colony2Boss implements ApexBoss {
     c.r += (target - c.r) * (1 - Math.exp(-14 * dt));
     this.move(h, c);
     this.placeSockets(h, c, dt);
-    this.stepTwins(h, c, dt);
+    this.stepTwins(h, c, dt, arriving);
     this.stepSpores(h);
     if (this.state !== "arrive" && this.state !== "finished" && target < h.edibleR) {
       this.finish(h, c);
@@ -1143,7 +1149,7 @@ export class Colony2Boss implements ApexBoss {
     }
   }
 
-  private stepTwins(h: Colony2Host, c: Creature, dt: number): void {
+  private stepTwins(h: Colony2Host, c: Creature, dt: number, arriving: boolean): void {
     for (const t of this.twins) {
       const tc = h.creatureById(t.id);
       if (!tc || !tc.alive) {
@@ -1164,7 +1170,7 @@ export class Colony2Boss implements ApexBoss {
         t.state = "docked";
         t.t = 0;
       }
-      if (this.state === "arrive") {
+      if (arriving) {
         continue;
       }
       const edible = tc.r < h.edibleR;
@@ -1417,7 +1423,7 @@ export class Colony2Boss implements ApexBoss {
       my: c.y,
       mr: c.r,
       coreR: h.coreR,
-      inflate: C2.inflateCss / pxPerUnit(this.memR),
+      inflate: C2.inflateCss / this.pxPerUnit(),
       invuln: Math.max(p.invuln, p.lungeInvuln),
       body: { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r },
       steer: (b, mx, my, dt) => h.steer(b, mx, my, dt),
@@ -1457,7 +1463,7 @@ export class Colony2Boss implements ApexBoss {
   private choose(h: Colony2Host, c: Creature, pattern: C2Pattern, tell: number): boolean {
     const world = this.routeWorld(h, c);
     const base = this.ambient(h, pattern === "twins");
-    const k = pxPerUnit(this.memR);
+    const k = this.pxPerUnit();
     const steer =
       (pattern === "ring" && this.ringsCast > 0) || (pattern === "bloom" && this.bloomsCast > 0);
     const refuge = pattern === "bloom" && this.bloomsCast === 0;
@@ -1501,7 +1507,7 @@ export class Colony2Boss implements ApexBoss {
     res: RouteResult | null,
     move = -1,
   ): void {
-    const k = pxPerUnit(this.memR);
+    const k = this.pxPerUnit();
     const scaled = (v: number): number => (v >= ROUTE.far || v < 0 ? -1 : v * k);
     this.stats.casts.push({
       pattern,
@@ -1542,8 +1548,14 @@ export class Colony2Boss implements ApexBoss {
       { dots: [...own.dots, ...amb.dots], sectors: [...own.sectors, ...amb.sectors] },
       this.routeEnough,
     );
+    if (!res.ok || res.passage * this.pxPerUnit() < C2.passageCss) {
+      this.blocked = [];
+      const calm = solveRoute(this.routeWorld(h, c), amb, this.routeEnough);
+      this.logCast("ring", "fallback", 2 * this.memR, calm.ok ? calm : null);
+      return;
+    }
     const width = 2 * rho * Math.sin(open) - 2 * this.def().sporeR;
-    this.logCast("ring", "fallback", width, res.ok ? res : null);
+    this.logCast("ring", "fallback", width, res);
   }
 
   private candidates(
@@ -1689,7 +1701,7 @@ export class Colony2Boss implements ApexBoss {
     half: number,
   ): number {
     const def = this.def();
-    const k = pxPerUnit(this.memR);
+    const k = this.pxPerUnit();
     const { rho, theta } = from;
     const lane = gateLaneHalf(half, rho, def.sporeR, h.coreR, C2.laneGraceCss / k);
     let best = Infinity;
@@ -2124,7 +2136,7 @@ export class Colony2Boss implements ApexBoss {
   private bloomOnPlayer(h: Colony2Host, c: Creature, side: number): Array<[number, number]> {
     const { rho, theta } = this.playerPolar(h, c);
     const p = h.player;
-    const lane = C2.bloomLaneCss / pxPerUnit(this.memR);
+    const lane = C2.bloomLaneCss / this.pxPerUnit();
     const out: Array<[number, number]> = [];
     const sac = this.sacPoint(c, this.bloomSide);
     const d = Math.max(1, len(p.x - sac.x, p.y - sac.y));
@@ -2167,7 +2179,7 @@ export class Colony2Boss implements ApexBoss {
     const hi = Math.max(lo, this.memR - h.playerR - 40);
     const r = def.sporeR;
     const speed = this.sporeSpeed();
-    const lane = (C2.bloomLaneCss / pxPerUnit(this.memR)) * laneScale;
+    const lane = (C2.bloomLaneCss / this.pxPerUnit()) * laneScale;
     const minD = Math.max((lane / 2 + r) / 0.9 + 10, COLONY2.twinR * 0.6 + r + h.coreR + 40);
     const ea = theta + dAngle;
     const er0 = clamp(rho + dRad, lo, hi);
@@ -2229,7 +2241,7 @@ export class Colony2Boss implements ApexBoss {
     const lead = this.leadPolar(h, c);
     const lx = c.x + Math.cos(lead.theta) * lead.rho;
     const ly = c.y + Math.sin(lead.theta) * lead.rho;
-    const k = pxPerUnit(this.memR);
+    const k = this.pxPerUnit();
     return {
       admit,
       move: Math.max(0, (len(ex - lx, ey - ly) - lane / 2 + h.coreR) * k),
@@ -2275,7 +2287,7 @@ export class Colony2Boss implements ApexBoss {
     ];
     const world = this.routeWorld(h, c);
     const amb = this.ambient(h, false);
-    const k = pxPerUnit(this.memR);
+    const k = this.pxPerUnit();
     let narrow: { admit: C2Admit; angles: Array<number>; res: RouteResult } | null = null;
     const take = (admit: C2Admit, angles: Array<number>, res: RouteResult): void => {
       this.sectors = angles.map((a) => ({ angle: wrapAngle(a), half: C2.sweepHalf }));
@@ -2769,7 +2781,7 @@ export class Colony2Boss implements ApexBoss {
     p.lungeActive = 0;
     p.x = n.x + nx * (n.r + p.r * 0.9);
     p.y = n.y + ny * (n.r + p.r * 0.9);
-    const eject = C2.ejectCss / pxPerUnit(this.memR);
+    const eject = C2.ejectCss / this.pxPerUnit();
     h.knock(nx, ny, eject, C2.ejectTime);
     p.invuln = Math.max(p.invuln, C2.ejectTime + C2.biteGuard);
     this.strikeReady = false;
