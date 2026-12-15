@@ -68,6 +68,7 @@ export class PauseScene extends Phaser.Scene {
       bold: true,
       outline: true,
       color: COLORS.aqua,
+      fit: (pw - 24) * u,
     });
     const bw = pw - 30;
     const y0 = L.h / 2 - (ph / 2 - 42) * u;

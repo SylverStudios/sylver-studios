@@ -295,7 +295,7 @@ describe("feats and unlocks", () => {
     expect(lockedMutations(FEATS.map((f) => f.id)).size).toBe(0);
   });
 
-  it("never drafts a locked mutation, including ones not yet implemented", () => {
+  it("never drafts or evolves into a locked mutation", () => {
     const save = defaultSave();
     const ctx = new RunContext(save.meta, save.stats);
     const sim = simFor(ctx);
@@ -310,8 +310,9 @@ describe("feats and unlocks", () => {
         expect(locked.has(m.id), m.id).toBe(false);
       }
     }
-    expect(ctx.blocked.has("chain")).toBe(true);
-    expect(MUTATIONS.find((m) => m.id === "chain")?.implemented).toBe(false);
+    for (const id of locked) {
+      expect(ctx.blocked.has(id), id).toBe(true);
+    }
   });
 
   it("removes a banished mutation for the rest of the run", () => {

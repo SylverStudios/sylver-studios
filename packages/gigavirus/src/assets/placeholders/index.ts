@@ -7,6 +7,7 @@ import { ICONS } from "./icons.ts";
 import { PLAYER } from "./player.ts";
 import { STRAINS } from "./strains.ts";
 import { UI } from "./ui.ts";
+import { VEIN } from "./vein.ts";
 
 export interface PlaceholderArt {
   canvas: HTMLCanvasElement;
@@ -25,6 +26,7 @@ const GENERATORS = new Map<string, () => Sheet>(
     ...CREATURES,
     ...BOSS,
     ...BACKGROUNDS,
+    ...VEIN,
     ...UI,
     ...ICONS,
     ...GENES,

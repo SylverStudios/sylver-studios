@@ -4,7 +4,7 @@ import type { MutationDef, Rarity } from "../../sim/mutations.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
 import { sfx } from "../ui/metaUi.ts";
-import { COLORS, PixelButton, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, PixelButton, nine, pixelText, titleRoom } from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -57,6 +57,7 @@ export class DraftScene extends Phaser.Scene {
   private rerollBtn: PixelButton | null = null;
   private banishBtn: PixelButton | null = null;
   private tools = false;
+  private regionTop = 0;
 
   constructor() {
     super("Draft");
@@ -109,27 +110,29 @@ export class DraftScene extends Phaser.Scene {
       .setOrigin(0, 0);
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 260 });
-    const grid = !evo && this.geometry(n).grid;
+    const grid = !evo && this.gridFor(n);
     const top = L.safe.top + (grid ? 13 : L.portrait ? 40 : 22) * u;
     const title = pixelText(this, L.w / 2, top, evo ? "EVOLVE" : "MUTATE", {
       size: grid ? 2 : 3,
       bold: true,
       outline: true,
       color: evo ? COLORS.evolution : COLORS.pink,
+      fit: titleRoom(),
     });
     const sub = pixelText(
       this,
       L.w / 2,
       top + (grid ? 13 : 20) * u,
       evo
-        ? `pick 1 of ${n} and heal 1 capsid`
-        : `growth level ${sim.player.level - sim.pendingLevels + 1}: pick 1 of ${n}`,
+        ? `Pick 1 of ${n} and heal 1 Capsid`
+        : `Growth level ${sim.player.level - sim.pendingLevels + 1}: pick 1 of ${n}`,
       {
         size: 1,
         outline: true,
         color: COLORS.dim,
       },
     );
+    this.regionTop = sub.y + sub.height / 2 + (grid ? 4 : 10) * u;
     for (const [i, o] of [title, sub].entries()) {
       const y = o.y;
       o.setAlpha(0);
@@ -139,8 +142,8 @@ export class DraftScene extends Phaser.Scene {
 
     this.placeCards(offers, 140);
     this.hintText = L.touch
-      ? "tap a card"
-      : `click, or press ${offers.map((_, i) => i + 1).join(" ")}${this.tools ? "   R reroll  B banish" : ""}`;
+      ? "Tap a card"
+      : `Click, or press 1-${n}${this.tools ? "    R: reroll   B: banish" : ""}`;
     const hint = pixelText(this, L.w / 2, L.h - L.safe.bottom - 12 * u, this.hintText, {
       size: 1,
       outline: true,
@@ -198,24 +201,31 @@ export class DraftScene extends Phaser.Scene {
     );
   }
 
+  private gridFor(n: number): boolean {
+    const L = services.layout;
+    const rowW = Math.floor((L.uiW - 14 - (n - 1) * 5) / n);
+    return L.w / L.h > 1.05 && n >= 4 && rowW < 76;
+  }
+
   private geometry(n: number): Geometry {
     const L = services.layout;
     const u = L.ui;
     const horizontal = L.w / L.h > 1.05;
-    const room = this.tools ? 18 : 0;
-    const rowW = Math.floor((L.uiW - 14 - (n - 1) * 5) / n);
-    if (horizontal && n >= 4 && rowW < 76) {
+    const hintY = L.h - L.safe.bottom - 12 * u;
+    const regionTop = this.regionTop;
+    const regionBottom = hintY - (this.tools ? 28 : 16) * u;
+    const regionH = Math.max(40 * u, regionBottom - regionTop) / u;
+    const midY = Math.round((regionTop + regionBottom) / 2);
+    if (this.gridFor(n)) {
       const rows = Math.ceil(n / 2);
       const gap = 4;
-      const regionTop = L.safe.top + 36 * u;
-      const regionBottom = L.h - L.safe.bottom - (this.tools ? 37 : 20) * u;
       return {
         horizontal,
         grid: true,
         gap,
         cw: Math.min(170, Math.floor((L.uiW - 16 - gap) / 2)),
-        ch: Math.min(56, Math.floor(((regionBottom - regionTop) / u - (rows - 1) * gap) / rows)),
-        midY: (regionTop + regionBottom) / 2,
+        ch: Math.min(56, Math.floor((regionH - (rows - 1) * gap) / rows)),
+        midY,
       };
     }
     if (horizontal) {
@@ -225,17 +235,18 @@ export class DraftScene extends Phaser.Scene {
         grid: false,
         gap,
         cw: Math.min(108, Math.floor((L.uiW - (n >= 4 ? 14 : 24) - (n - 1) * gap) / n)),
-        ch: Math.min(150, L.uiH - 64 - room),
-        midY: L.h / 2 + (14 - room / 2) * u,
+        ch: Math.min(150, Math.floor(regionH)),
+        midY,
       };
     }
+    const gap = n >= 5 ? 5 : 8;
     return {
       horizontal,
       grid: false,
-      gap: 6,
+      gap,
       cw: Math.min(210, L.uiW - 16),
-      ch: Math.min(78, Math.floor((L.uiH - 120 - room) / n) - 6),
-      midY: L.h / 2 + (18 - room / 2) * u,
+      ch: Math.min(96, Math.floor((regionH - (n - 1) * gap) / n)),
+      midY,
     };
   }
 
@@ -369,7 +380,7 @@ export class DraftScene extends Phaser.Scene {
     for (const c of this.cards) {
       c.panel.setTint(on ? 0xff_9a_8a : c.tint);
     }
-    this.hint?.setText(on ? "pick a mutation to banish for this run" : this.hintText);
+    this.hint?.setText(on ? "Pick a mutation to banish for this run" : this.hintText);
     this.hint?.setTint(on ? 0xff_8a_70 : COLORS.dim);
     this.paintTools();
   }

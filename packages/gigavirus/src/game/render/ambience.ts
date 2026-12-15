@@ -19,6 +19,8 @@ export class ParallaxSpecks {
   private readonly factor: number;
   private readonly sizeRange: [number, number];
   private time = 0;
+  driftX = 0;
+  driftY = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -72,8 +74,8 @@ export class ParallaxSpecks {
     const dpr = services.layout.dpr;
     const margin = this.sizeRange[1] * dpr;
     for (const s of this.specks) {
-      s.x = w / 2 + (s.x - w / 2) * zr - dx + s.vx * dt * dpr;
-      s.y = h / 2 + (s.y - h / 2) * zr - dy + s.vy * dt * dpr;
+      s.x = w / 2 + (s.x - w / 2) * zr - dx + s.vx * dt * dpr + this.driftX * f * dt;
+      s.y = h / 2 + (s.y - h / 2) * zr - dy + s.vy * dt * dpr + this.driftY * f * dt;
       const W = w + margin * 2;
       const H = h + margin * 2;
       s.x = ((((s.x + margin) % W) + W) % W) - margin;

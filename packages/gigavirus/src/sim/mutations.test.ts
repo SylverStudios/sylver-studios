@@ -66,9 +66,33 @@ describe("mutation pool", () => {
     expect(counts.epic / 3000).toBeLessThan(0.11);
   });
 
-  it("offers the three implemented evolutions once each", () => {
-    const offer = rollEvolutions(new Rng(3), new Map(), 3);
-    expect(offer.map((m) => m.id).sort()).toEqual(["apex", "storm", "titan"]);
+  it("implements every mutation and evolution", () => {
+    for (const m of MUTATIONS) {
+      expect(m.implemented, m.id).toBe(true);
+    }
+  });
+
+  it("draws 3 distinct evolutions out of all 6, varying between runs", () => {
+    const all = MUTATIONS.filter((m) => m.rarity === "evolution").map((m) => m.id);
+    expect(all).toHaveLength(6);
+    const combos = new Set<string>();
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const offer = rollEvolutions(new Rng(seed), new Map(), 3).map((m) => m.id);
+      expect(offer).toHaveLength(3);
+      expect(new Set(offer).size).toBe(3);
+      combos.add([...offer].sort().join());
+      for (const id of offer) {
+        seen.add(id);
+      }
+    }
+    expect(combos.size).toBeGreaterThan(5);
+    expect([...seen].sort()).toEqual([...all].sort());
+  });
+
+  it("never re-offers an evolution already taken", () => {
+    const offer = rollEvolutions(new Rng(3), new Map([["swarm", 1]]), 3);
+    expect(offer.map((m) => m.id)).not.toContain("swarm");
   });
 
   it("derives stacked stats", () => {
@@ -90,5 +114,25 @@ describe("mutation pool", () => {
     expect(s.maxCapsidBonus).toBe(3);
     expect(s.biomassMult).toBeCloseTo(1.2);
     expect(s.topSpeedMult).toBeCloseTo(0.92);
+  });
+
+  it("derives the phase-2 mutation stats", () => {
+    const s = deriveStats(
+      new Map([
+        ["chain", 2],
+        ["sense", 1],
+        ["adrenaline", 1],
+        ["hypermutation", 1],
+        ["capsid", 1],
+        ["swarm", 1],
+      ]),
+    );
+    expect(s.chainChance).toBeCloseTo(0.45);
+    expect(s.senseSpeed).toBeCloseTo(0.15);
+    expect(s.adrenalineDuration).toBeCloseTo(0.6);
+    expect(s.adrenalineCooldown).toBeCloseTo(6);
+    expect(s.draftBonus).toBe(1);
+    expect(s.maxCapsidBonus).toBe(0);
+    expect(s.swarmCount).toBe(3);
   });
 });

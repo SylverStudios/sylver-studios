@@ -1,7 +1,9 @@
 import { approachAngle, len, TAU } from "./math.ts";
 import type { Rng } from "./rng.ts";
 import type { SimEvent } from "./events.ts";
-import type { BehaviorId, Creature } from "./types.ts";
+import type { Vec2 } from "./twists.ts";
+import type { BehaviorId, Creature, SpeciesDef } from "./types.ts";
+import { alertChase, antibody, lumber, lunger, shooter, stream } from "./veinBehaviors.ts";
 
 export interface PlayerView {
   x: number;
@@ -29,8 +31,12 @@ export interface BehaviorContext {
   time: number;
   player: PlayerView;
   edibleR: number;
+  safeR: number;
   groups: Map<number, GroupInfo>;
+  playerTopSpeed: number;
   emit(event: SimEvent): void;
+  spawn(species: SpeciesDef, x: number, y: number, r: number): Creature;
+  flowAt(x: number, y: number, out: Vec2): Vec2;
 }
 
 export interface Steer {
@@ -39,24 +45,24 @@ export interface Steer {
   cap: number;
 }
 
-type BehaviorFn = (c: Creature, ctx: BehaviorContext, dt: number, out: Steer) => void;
+export type BehaviorFn = (c: Creature, ctx: BehaviorContext, dt: number, out: Steer) => void;
 
-function isPrey(c: Creature, ctx: BehaviorContext): boolean {
+export function isPrey(c: Creature, ctx: BehaviorContext): boolean {
   return c.r < ctx.edibleR;
 }
 
-function gapToPlayer(c: Creature, ctx: BehaviorContext): number {
+export function gapToPlayer(c: Creature, ctx: BehaviorContext): number {
   const p = ctx.player;
   return len(c.x - p.x, c.y - p.y) - c.r - p.r;
 }
 
-function noise(ctx: BehaviorContext, sigma: number, dt: number, out: Steer): void {
+export function noise(ctx: BehaviorContext, sigma: number, dt: number, out: Steer): void {
   const k = sigma / Math.sqrt(Math.max(dt, 1e-4));
   out.ax += ctx.rng.gaussian() * k;
   out.ay += ctx.rng.gaussian() * k;
 }
 
-function seek(c: Creature, tx: number, ty: number, accel: number, out: Steer): void {
+export function seek(c: Creature, tx: number, ty: number, accel: number, out: Steer): void {
   const dx = tx - c.x;
   const dy = ty - c.y;
   const d = len(dx, dy) || 1;
@@ -64,16 +70,42 @@ function seek(c: Creature, tx: number, ty: number, accel: number, out: Steer): v
   out.ay += (dy / d) * accel;
 }
 
-function flee(c: Creature, fx: number, fy: number, accel: number, out: Steer): void {
+export function flee(c: Creature, fx: number, fy: number, accel: number, out: Steer): void {
   seek(c, 2 * c.x - fx, 2 * c.y - fy, accel, out);
 }
 
-function damping(c: Creature, k: number, out: Steer): void {
+export const HUNTER_BEHAVIORS: ReadonlySet<BehaviorId> = new Set<BehaviorId>([
+  "hunt",
+  "alertChase",
+  "lunger",
+  "shooter",
+]);
+
+export function graceHold(c: Creature, ctx: BehaviorContext, dt: number, out: Steer): boolean {
+  if (ctx.safeR <= 0 || isPrey(c, ctx)) {
+    return false;
+  }
+  const p = c.species.params;
+  c.mode = 0;
+  c.telegraph = 0;
+  if (len(c.x - ctx.player.x, c.y - ctx.player.y) < ctx.safeR + c.r + 40) {
+    flee(c, ctx.player.x, ctx.player.y, p.accel * 1.3, out);
+    out.cap = p.speed * 0.8;
+  } else {
+    noise(ctx, p.jitter ?? 40, dt, out);
+    damping(c, 0.6, out);
+    out.cap = p.speed * 0.45;
+  }
+  wallBias(c, ctx, out);
+  return true;
+}
+
+export function damping(c: Creature, k: number, out: Steer): void {
   out.ax -= c.vx * k;
   out.ay -= c.vy * k;
 }
 
-function wallBias(c: Creature, ctx: BehaviorContext, out: Steer): void {
+export function wallBias(c: Creature, ctx: BehaviorContext, out: Steer): void {
   if (c.wallTimer > 0) {
     seek(c, 0, 0, c.species.params.accel * 2.5, out);
   }
@@ -198,6 +230,9 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
   let cap = p.speed * 0.45;
   if (!ctx.player.alive) {
     c.mode = HUNT_WANDER;
+  }
+  if (graceHold(c, ctx, dt, out)) {
+    return;
   }
   if (prey) {
     if (gap < sense * 0.8) {
@@ -331,6 +366,12 @@ export const BEHAVIORS: Record<BehaviorId, BehaviorFn> = {
   nodule: passive,
   colony: passive,
   apex: passive,
+  stream,
+  alertChase,
+  lunger,
+  shooter,
+  lumber,
+  antibody,
 };
 
 export function initBehaviorState(c: Creature, rng: Rng, arenaR: number): void {

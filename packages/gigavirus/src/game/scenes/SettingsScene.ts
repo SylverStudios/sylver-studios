@@ -55,6 +55,7 @@ export class SettingsScene extends Phaser.Scene {
       bold: true,
       outline: true,
       color: COLORS.aqua,
+      fit: (pw - 24) * u,
     });
     const rows: Array<Row> = [
       {
@@ -130,8 +131,10 @@ export class SettingsScene extends Phaser.Scene {
       buttons.push(btn);
     }
     const resetY = y0 + rows.length * rowH + 4 * u;
-    const credits = "font: Silkscreen (OFL)   audio: elevenlabs.io, Eleven Music";
-    const footer = pixelText(this, L.w / 2, cy + (ph / 2 - 14) * u, credits, {
+    const credits = "Font: Ark Pixel (OFL)\nAudio: elevenlabs.io, Eleven Music";
+    const backBottom = resetY + 19 * u + 8 * u;
+    const panelInner = cy + (ph / 2 - 6) * u;
+    const footer = pixelText(this, L.w / 2, (backBottom + panelInner) / 2, credits, {
       size: 1,
       color: 0x4f_7c_76,
       maxWidth: (pw - 10) * u,
@@ -152,7 +155,7 @@ export class SettingsScene extends Phaser.Scene {
           this.confirmReset = true;
           reset.label.setText("ERASE EVERYTHING?");
           reset.bg.setTint(0xff_50_40);
-          footer.setText("erases DNA, genes, strains, feats and records. press again to confirm.");
+          footer.setText("Erases DNA, genes, strains, feats and records.\nPress again to confirm.");
           footer.setTint(0xff_8a_70);
           services.audio.play("sfx.enemy.alert", { volume: 0.5, rate: 0.7 });
           haptic([20, 40, 20]);

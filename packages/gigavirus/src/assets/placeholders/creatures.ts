@@ -29,7 +29,13 @@ const ROTIFER = ramp("#4a2608", "#8a4b0f", "#c47a17", "#eba62a", "#ffd062", "#ff
 
 const LIGHT = [-0.05, 0.35, 0.8] as const;
 
-function shift(r: Raster, x: number, y: number, tones: ReadonlyArray<Color>, d: number): void {
+export function shift(
+  r: Raster,
+  x: number,
+  y: number,
+  tones: ReadonlyArray<Color>,
+  d: number,
+): void {
   const idx = tones.indexOf(r.get(x, y));
   if (idx >= 1) {
     r.set(x, y, tones[clamp(idx + d, 1, tones.length - 1)]);
@@ -44,7 +50,7 @@ function sparkle(r: Raster, x: number, y: number, core: Color, arm: Color): void
   r.set(x, y + 1, arm);
 }
 
-function gloss(
+export function gloss(
   r: Raster,
   x: number,
   y: number,
@@ -293,7 +299,7 @@ function amoebaBody(f: number): Sdf {
   return (x, y) => blob(x, y) + Math.sin(Math.atan2(y - 48, x - 48) * 7 + f * 0.9) * 0.9;
 }
 
-function scatter(
+export function scatter(
   rng: Rng,
   n: number,
   cx: number,

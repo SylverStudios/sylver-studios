@@ -28,6 +28,7 @@ export const services = {
   stageParam: params.get("debug") === "1" ? params.get("stage") : null,
   runStages:
     params.get("debug") === "1" ? Number.parseInt(params.get("runstages") ?? "", 10) || 0 : 0,
+  mutParam: params.get("debug") === "1" ? params.get("mut") : null,
   bot: params.get("debug") === "1" ? Number.parseFloat(params.get("bot") ?? "") : Number.NaN,
   overlay: params.get("overlay") !== "0",
   godAfterHit: params.get("debug") === "1" && params.get("godafter") === "1",
@@ -57,5 +58,5 @@ export function shakeScale(): number {
 }
 
 export function flashScale(): number {
-  return services.save.data.settings.reducedFlashing ? 0.25 : 1;
+  return services.save.data.settings.reducedFlashing ? 0.1 : 1;
 }

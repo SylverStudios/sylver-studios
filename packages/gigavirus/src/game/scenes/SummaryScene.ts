@@ -87,15 +87,16 @@ export class SummaryScene extends Phaser.Scene {
         outline: true,
         color: win ? (complete ? COLORS.gold : COLORS.magenta) : COLORS.danger,
         originY: 0,
+        fit: left.w * 0.9,
       }),
     );
     left.y += title.height + 2 * u;
     const continued = win && !complete && !nextStage(sim.stage.id);
     const subText = complete
-      ? "the host is yours. total outbreak."
+      ? "The host is yours. Total outbreak."
       : win
-        ? `${sim.stage.name.toLowerCase()} is yours. ${continued ? "to be continued..." : "the next world awaits..."}`
-        : "something bigger found you";
+        ? `${sim.stage.name} is yours. ${continued ? "To be continued..." : "The next world awaits..."}`
+        : "Something bigger found you.";
     const sub = this.place(
       pixelText(this, cxL, left.y, subText, {
         outline: true,
@@ -121,12 +122,13 @@ export class SummaryScene extends Phaser.Scene {
 
     const score = Math.round(sim.score);
     const scoreText = this.place(
-      pixelText(this, cxL, left.y, "0", {
+      pixelText(this, cxL, left.y, score.toLocaleString("en-US"), {
         size: compact ? 2 : 3,
         bold: true,
         outline: true,
         originY: 0,
-      }),
+        fit: left.w * 0.9,
+      }).setText("0"),
     );
     left.y += scoreText.height + 1 * u;
     let tick = 0;

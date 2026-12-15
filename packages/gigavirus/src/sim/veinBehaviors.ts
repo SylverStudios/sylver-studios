@@ -1,0 +1,382 @@
+import { antibodyRadius, ANTIBODY, fireAntibody } from "./antibody.ts";
+import type { BehaviorFn } from "./behaviors.ts";
+import {
+  damping,
+  flee,
+  gapToPlayer,
+  graceHold,
+  isPrey,
+  noise,
+  seek,
+  wallBias,
+} from "./behaviors.ts";
+import { approachAngle, len } from "./math.ts";
+import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
+
+const flowTmp = { x: 0, y: 0 };
+
+function angleToPlayer(c: { x: number; y: number }, px: number, py: number): number {
+  return Math.atan2(py - c.y, px - c.x);
+}
+
+export const stream: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  noise(ctx, p.jitter ?? 20, dt, out);
+  damping(c, 1.2, out);
+  wallBias(c, ctx, out);
+  out.cap = p.speed;
+};
+
+const AC_DRIFT = 0;
+const AC_ALERT = 1;
+const AC_CHASE = 2;
+const AC_REST = 3;
+const AC_FLEE = 4;
+
+export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
+  if (graceHold(c, ctx, dt, out)) {
+    return;
+  }
+  const p = c.species.params;
+  const sense = p.sense ?? 180;
+  const pl = ctx.player;
+  const gap = gapToPlayer(c, ctx);
+  const prey = isPrey(c, ctx);
+  const noticed = pl.r >= c.r * (p.notice ?? 0);
+  c.telegraph = 0;
+  if (!pl.alive && c.mode !== AC_REST) {
+    c.mode = AC_DRIFT;
+  }
+  if (prey && pl.alive) {
+    if (gap < sense * 0.85) {
+      c.mode = AC_FLEE;
+    } else if (c.mode !== AC_FLEE || gap > sense * 1.3) {
+      c.mode = c.mode === AC_REST ? AC_REST : AC_DRIFT;
+    }
+  } else if (c.mode === AC_FLEE) {
+    c.mode = AC_DRIFT;
+  }
+  let cap = p.speed;
+  switch (c.mode) {
+    case AC_DRIFT: {
+      noise(ctx, p.jitter ?? 60, dt, out);
+      damping(c, 0.8, out);
+      if (!prey && noticed && pl.alive && gap < sense) {
+        c.mode = AC_ALERT;
+        c.timer = p.alertTime ?? 0.7;
+        c.alert = c.timer;
+        ctx.emit({ type: "alert", id: c.id, x: c.x, y: c.y });
+      }
+      break;
+    }
+    case AC_ALERT: {
+      damping(c, 5, out);
+      c.heading = approachAngle(c.heading, angleToPlayer(c, pl.x, pl.y), 8 * dt);
+      c.timer -= dt;
+      c.telegraph = Math.max(0.001, c.timer);
+      c.telegraphKind = 1;
+      cap = p.speed * 0.25;
+      if (c.timer <= 0) {
+        c.mode = AC_CHASE;
+        c.timer = p.chaseTime ?? 2.5;
+        c.telegraph = 0;
+      }
+      break;
+    }
+    case AC_CHASE: {
+      seek(c, pl.x + pl.vx * 0.3, pl.y + pl.vy * 0.3, p.accel, out);
+      cap = (p.chaseSpeed ?? 0.85) * ctx.playerTopSpeed;
+      c.timer -= dt;
+      if (c.timer <= 0 || gap > sense * 2 || !pl.alive) {
+        c.mode = AC_REST;
+        c.timer = p.restTime ?? 1.5;
+      }
+      break;
+    }
+    case AC_REST: {
+      damping(c, 1.6, out);
+      noise(ctx, (p.jitter ?? 60) * 0.3, dt, out);
+      cap = p.speed * 0.5;
+      c.timer -= dt;
+      if (c.timer <= 0) {
+        c.mode = AC_DRIFT;
+      }
+      break;
+    }
+    case AC_FLEE: {
+      flee(c, pl.x, pl.y, p.accel * 0.8, out);
+      noise(ctx, (p.jitter ?? 60) * 0.5, dt, out);
+      cap = (p.chaseSpeed ?? 0.85) * ctx.playerTopSpeed * 0.8;
+      break;
+    }
+  }
+  wallBias(c, ctx, out);
+  out.cap = cap;
+};
+
+const LG_WANDER = 0;
+const LG_WINDUP = 1;
+const LG_DASH = 2;
+const LG_RECOVER = 3;
+const LG_FLEE = 4;
+
+export const lunger: BehaviorFn = (c, ctx, dt, out) => {
+  if (graceHold(c, ctx, dt, out)) {
+    return;
+  }
+  const p = c.species.params;
+  const sense = p.sense ?? 160;
+  const pl = ctx.player;
+  const gap = gapToPlayer(c, ctx);
+  const prey = isPrey(c, ctx);
+  const windup = p.windup ?? 0.75;
+  const dash = p.dashSpeed ?? 480;
+  const noticed = pl.r >= c.r * (p.notice ?? 0);
+  c.timer2 -= dt;
+  if (prey && pl.alive && c.mode !== LG_DASH) {
+    if (gap < sense * 1.1) {
+      c.mode = LG_FLEE;
+      c.telegraph = 0;
+    } else if (c.mode === LG_FLEE && gap > sense * 1.6) {
+      c.mode = LG_WANDER;
+    }
+  } else if (c.mode === LG_FLEE) {
+    c.mode = LG_WANDER;
+  }
+  let cap = p.speed;
+  switch (c.mode) {
+    case LG_WANDER: {
+      noise(ctx, p.jitter ?? 50, dt, out);
+      damping(c, 0.8, out);
+      c.telegraph = 0;
+      if (!prey && noticed && pl.alive && gap < sense * 2.4) {
+        seek(c, pl.x, pl.y, p.accel * 0.45, out);
+        c.heading = approachAngle(c.heading, angleToPlayer(c, pl.x, pl.y), 3 * dt);
+      } else if (len(c.vx, c.vy) > 6) {
+        c.heading = approachAngle(c.heading, Math.atan2(c.vy, c.vx), 3 * dt);
+      }
+      if (!prey && noticed && pl.alive && gap < sense + pl.r && c.timer2 <= 0) {
+        c.mode = LG_WINDUP;
+        c.timer = windup;
+        c.alert = windup;
+        c.telegraphKind = VEIN_TELEGRAPH.lunge;
+        ctx.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "lunge" });
+      }
+      break;
+    }
+    case LG_WINDUP: {
+      damping(c, 5, out);
+      c.timer -= dt;
+      if (c.timer > windup * 0.45) {
+        const tx = pl.x + pl.vx * 0.25;
+        const ty = pl.y + pl.vy * 0.25;
+        c.heading = approachAngle(c.heading, angleToPlayer(c, tx, ty), 7 * dt);
+      }
+      c.telegraph = Math.max(0.001, c.timer);
+      c.telegraphKind = VEIN_TELEGRAPH.lunge;
+      cap = p.speed * 0.3;
+      if (c.timer <= 0) {
+        c.mode = LG_DASH;
+        c.timer = p.dashTime ?? 0.4;
+        c.telegraph = 0;
+        c.vx = Math.cos(c.heading) * dash;
+        c.vy = Math.sin(c.heading) * dash;
+        ctx.emit({ type: "enemyLunge", id: c.id, x: c.x, y: c.y });
+      }
+      break;
+    }
+    case LG_DASH: {
+      out.ax += (Math.cos(c.heading) * dash - c.vx) * 20;
+      out.ay += (Math.sin(c.heading) * dash - c.vy) * 20;
+      cap = dash;
+      c.timer -= dt;
+      if (c.timer <= 0) {
+        c.mode = LG_RECOVER;
+        c.timer = p.restTime ?? 0.8;
+      }
+      break;
+    }
+    case LG_RECOVER: {
+      damping(c, 3, out);
+      cap = p.speed * 0.4;
+      c.timer -= dt;
+      if (c.timer <= 0) {
+        c.mode = LG_WANDER;
+        c.timer2 = (p.cooldown ?? 2.2) * ctx.rng.range(0.8, 1.2);
+      }
+      break;
+    }
+    case LG_FLEE: {
+      flee(c, pl.x, pl.y, p.accel * 1.2, out);
+      noise(ctx, (p.jitter ?? 50) * 0.5, dt, out);
+      cap = p.speed * 1.6;
+      if (len(c.vx, c.vy) > 6) {
+        c.heading = approachAngle(c.heading, Math.atan2(c.vy, c.vx), 5 * dt);
+      }
+      break;
+    }
+  }
+  if (c.mode !== LG_DASH) {
+    wallBias(c, ctx, out);
+  }
+  out.cap = cap;
+};
+
+const SH_IDLE = 0;
+const SH_ENGAGE = 1;
+const SH_CHARGE = 2;
+const SH_FLEE = 3;
+
+export const shooter: BehaviorFn = (c, ctx, dt, out) => {
+  if (graceHold(c, ctx, dt, out)) {
+    return;
+  }
+  const p = c.species.params;
+  const sense = p.sense ?? 400;
+  const pl = ctx.player;
+  const gap = gapToPlayer(c, ctx);
+  const prey = isPrey(c, ctx);
+  c.timer2 -= dt;
+  if (prey && pl.alive) {
+    if (gap < sense * 0.7) {
+      c.mode = SH_FLEE;
+      c.telegraph = 0;
+    } else if (c.mode !== SH_FLEE || gap > sense) {
+      c.mode = SH_IDLE;
+    }
+  } else if (c.mode === SH_FLEE) {
+    c.mode = SH_IDLE;
+  }
+  if (!pl.alive && c.mode !== SH_FLEE) {
+    c.mode = SH_IDLE;
+    c.telegraph = 0;
+  }
+  let cap = p.speed;
+  const toPlayer = angleToPlayer(c, pl.x, pl.y);
+  switch (c.mode) {
+    case SH_IDLE: {
+      noise(ctx, p.jitter ?? 30, dt, out);
+      damping(c, 0.8, out);
+      if (!prey && pl.alive && gap < sense && pl.r >= c.r * (p.notice ?? 0)) {
+        c.mode = SH_ENGAGE;
+        c.timer2 = Math.max(c.timer2, 0.9);
+        c.turn = ctx.rng.sign();
+      }
+      break;
+    }
+    case SH_ENGAGE: {
+      const want = (p.keepDistance ?? 220) + pl.r * 2;
+      const dx = c.x - pl.x;
+      const dy = c.y - pl.y;
+      const d = len(dx, dy) || 1;
+      const nx = dx / d;
+      const ny = dy / d;
+      const push = gap < want * 0.85 ? 1 : gap > want * 1.2 ? -0.8 : 0;
+      out.ax += nx * p.accel * push - ny * c.turn * p.accel * 0.45;
+      out.ay += ny * p.accel * push + nx * c.turn * p.accel * 0.45;
+      damping(c, 0.6, out);
+      c.heading = approachAngle(c.heading, toPlayer, 4 * dt);
+      if (gap > sense * 1.4) {
+        c.mode = SH_IDLE;
+      } else if (c.timer2 <= 0) {
+        c.mode = SH_CHARGE;
+        c.timer = p.windup ?? 0.8;
+        c.alert = c.timer;
+        c.telegraphKind = VEIN_TELEGRAPH.charge;
+        ctx.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "charge" });
+      }
+      break;
+    }
+    case SH_CHARGE: {
+      damping(c, 4, out);
+      c.heading = approachAngle(c.heading, toPlayer, 6 * dt);
+      c.timer -= dt;
+      c.telegraph = Math.max(0.001, c.timer);
+      c.telegraphKind = VEIN_TELEGRAPH.charge;
+      cap = p.speed * 0.3;
+      if (c.timer <= 0) {
+        c.telegraph = 0;
+        const shots = p.shots ?? 1;
+        const spread = p.spread ?? 0.3;
+        const speed = ctx.playerTopSpeed * ANTIBODY.speedFactor;
+        const r = antibodyRadius(c.r, pl.r);
+        for (let i = 0; i < shots; i++) {
+          const k = shots === 1 ? 0 : i / (shots - 1) - 0.5;
+          const a = c.heading + k * spread;
+          const mx = c.x + Math.cos(a) * (c.r + r + 2);
+          const my = c.y + Math.sin(a) * (c.r + r + 2);
+          fireAntibody((def, sx, sy, sr) => ctx.spawn(def, sx, sy, sr), mx, my, a, speed, r);
+        }
+        ctx.emit({ type: "antibodyFire", id: c.id, x: c.x, y: c.y, count: shots, boss: false });
+        c.mode = SH_ENGAGE;
+        c.timer2 = (p.cooldown ?? 3.4) * ctx.rng.range(0.85, 1.2);
+        c.vx -= Math.cos(c.heading) * 60;
+        c.vy -= Math.sin(c.heading) * 60;
+      }
+      break;
+    }
+    case SH_FLEE: {
+      flee(c, pl.x, pl.y, p.accel * 1.3, out);
+      cap = p.speed * 1.5;
+      if (len(c.vx, c.vy) > 6) {
+        c.heading = approachAngle(c.heading, Math.atan2(c.vy, c.vx), 4 * dt);
+      }
+      break;
+    }
+  }
+  wallBias(c, ctx, out);
+  out.cap = cap;
+};
+
+export const lumber: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  const sense = p.sense ?? 260;
+  const pl = ctx.player;
+  const gap = gapToPlayer(c, ctx);
+  const prey = isPrey(c, ctx);
+  let cap = p.speed;
+  c.timer -= dt;
+  if (c.timer <= 0) {
+    const a = ctx.rng.angle();
+    const d = ctx.rng.range(ctx.arenaR * 0.3, ctx.arenaR * 0.8);
+    c.tx = Math.cos(a) * d;
+    c.ty = Math.sin(a) * d;
+    c.timer = ctx.rng.range(8, 14);
+  }
+  if (prey && pl.alive && gap < sense) {
+    flee(c, pl.x, pl.y, p.accel * 1.2, out);
+    cap = p.speed * 1.4;
+  } else if (!prey && pl.alive && gap < sense) {
+    seek(c, pl.x, pl.y, p.accel * 0.7, out);
+  } else {
+    seek(c, c.tx, c.ty, p.accel * 0.5, out);
+  }
+  noise(ctx, p.jitter ?? 12, dt, out);
+  damping(c, 0.4, out);
+  const f = ctx.flowAt(c.x, c.y, flowTmp);
+  const fl = len(f.x, f.y);
+  const want = fl > 6 ? Math.atan2(-f.y, -f.x) : Math.atan2(c.vy, c.vx);
+  c.heading = approachAngle(c.heading, want, 0.9 * dt);
+  wallBias(c, ctx, out);
+  out.cap = cap;
+};
+
+export const antibody: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  const speed = c.timer2;
+  const pl = ctx.player;
+  if (pl.alive && c.age > 0.12) {
+    const fade = c.lifetime < 0.6 ? c.lifetime / 0.6 : 1;
+    c.heading = approachAngle(
+      c.heading,
+      angleToPlayer(c, pl.x, pl.y),
+      (p.turnRate ?? 1.9) * c.turn * fade * dt,
+    );
+  }
+  out.ax += (Math.cos(c.heading) * speed - c.vx) * 10;
+  out.ay += (Math.sin(c.heading) * speed - c.vy) * 10;
+  out.cap = speed;
+  if (c.wallTimer > 0) {
+    c.lifetime = Math.min(c.lifetime, 0.05);
+  }
+};

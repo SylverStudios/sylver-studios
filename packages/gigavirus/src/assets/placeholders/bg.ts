@@ -6,7 +6,7 @@ const SPECK = rgb("#03111a");
 const TILE = 256;
 const CELLS = 8;
 
-function upsample(fn: (x: number, y: number) => number, step: number): Float32Array {
+export function upsample(fn: (x: number, y: number) => number, step: number): Float32Array {
   const n = TILE / step;
   const coarse = new Float32Array(n * n);
   for (let gy = 0; gy < n; gy++) {
@@ -111,7 +111,7 @@ function base(): Sheet {
   return { frames: [r], fps: 0, loop: false, bodyRadius: 0 };
 }
 
-function bokeh(radius: number, color: Color, peak: number, ring: number): Raster {
+export function bokeh(radius: number, color: Color, peak: number, ring: number): Raster {
   const r = new Raster(16, 16);
   for (let y = 0; y < 16; y++) {
     for (let x = 0; x < 16; x++) {

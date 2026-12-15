@@ -135,12 +135,13 @@ export class TitleScene extends Phaser.Scene {
     const logoH = this.textures.exists("ui.logo")
       ? services.art.get("ui.logo").fh * this.logoBase
       : 30 * u;
-    pixelText(this, L.w / 2, logoY + logoH / 2 + 12 * u, TAGLINE, {
+    pixelText(this, L.w / 2, logoY + logoH / 2 + 5 * u, TAGLINE, {
       size: 1,
       outline: true,
       color: 0xbf_e9_e0,
       maxWidth: Math.min(L.w * 0.86, 260 * u),
       align: 1,
+      originY: 0,
     });
 
     const items: Array<PixelButton> = [];

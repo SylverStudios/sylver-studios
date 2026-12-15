@@ -10,7 +10,13 @@ export type BehaviorId =
   | "spill"
   | "nodule"
   | "colony"
-  | "apex";
+  | "apex"
+  | "stream"
+  | "alertChase"
+  | "lunger"
+  | "shooter"
+  | "lumber"
+  | "antibody";
 
 export type SizeClass =
   | "XS"
@@ -38,6 +44,17 @@ export interface BehaviorParams {
   pullStrength?: number;
   groupMin?: number;
   groupMax?: number;
+  chaseSpeed?: number;
+  chaseTime?: number;
+  restTime?: number;
+  windup?: number;
+  dashSpeed?: number;
+  dashTime?: number;
+  cooldown?: number;
+  keepDistance?: number;
+  shots?: number;
+  spread?: number;
+  notice?: number;
 }
 
 export interface SpeciesDef {
@@ -79,6 +96,8 @@ export interface StageDef {
     caustic: number;
     particulate: number;
     accent: number;
+    speck?: number;
+    bokeh?: number;
   };
   bgBaseKey: string;
   bgParticulateKey: string;
@@ -100,6 +119,13 @@ export interface DirectorTuning {
   cullDistanceScreens: number;
   moteShare: number;
   bossPopulationScale: number;
+  inViewMin: number;
+  inViewMax: number;
+  edgeFillPerSecond: number;
+  graceTime: number;
+  graceSafeScreens: number;
+  graceFadeTime: number;
+  vortexMinProgress: number;
 }
 
 export interface Creature {
