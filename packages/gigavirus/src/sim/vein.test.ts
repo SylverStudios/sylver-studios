@@ -107,6 +107,23 @@ describe("the current", () => {
   });
 });
 
+describe("stage pacing", () => {
+  it("scales feed growth by the stage's feed growth scale and leaves the apex fight alone", () => {
+    const scale = stageById("vein").feedGrowthScale ?? 1;
+    expect(scale).toBeLessThan(1);
+    const dish = new Sim({ seed: 1, stageId: "dish" });
+    const vein = veinSim();
+    dish.setPlayerRadius(20);
+    vein.setPlayerRadius(20);
+    expect(vein.efficiency()).toBeCloseTo(dish.efficiency() * scale, 9);
+    const boss = bossSim();
+    expect(boss.phase).toBe("boss");
+    const ref = new Sim({ seed: 1, stageId: "dish" });
+    ref.setPlayerRadius(boss.player.r);
+    expect(boss.efficiency()).toBeCloseTo(ref.efficiency(), 9);
+  });
+});
+
 describe("vein creatures", () => {
   it("telegraph every attack for at least 0.6 s", () => {
     expect(SPECIES.lymphocyte.params.alertTime).toBeGreaterThanOrEqual(0.6);

@@ -104,6 +104,7 @@ export interface StageDef {
   bgParticulateKey: string;
   twist?: string;
   director?: Partial<DirectorTuning>;
+  feedGrowthScale?: number;
 }
 
 export interface DirectorTuning {
