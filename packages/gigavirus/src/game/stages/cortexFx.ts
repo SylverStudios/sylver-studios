@@ -306,13 +306,16 @@ export class CortexFx implements StageFx {
       const k = clamp(arc.t / arc.charge, 0, 1);
       const flick = 0.6 + 0.4 * hash(arc.seed, 0, this.frame);
       const crawl = this.time * this.px(70) * (warden ? 1.4 : 1);
+      const band = Math.max(arc.width * 2.2, this.px(7)) * (0.7 + 0.5 * k);
+      g.lineStyle(band, HAZARD, (0.07 + 0.16 * k) * f);
+      g.lineBetween(arc.ax, arc.ay, arc.bx, arc.by);
       this.dashed(
         arc.ax,
         arc.ay,
         arc.bx,
         arc.by,
-        this.px(warden ? 1.8 : 1.4),
-        (0.3 + 0.6 * k) * flick * f,
+        this.px(warden ? 2.6 : 2.2),
+        (0.45 + 0.55 * k) * flick * f,
         crawl,
       );
       if (k > 0.5) {
@@ -410,17 +413,19 @@ export class CortexFx implements StageFx {
     for (const side of [-1, 1]) {
       const ang = arc.gapAngle + side * arc.gapHalf;
       const pulse = 0.7 + 0.3 * Math.sin(this.time * 14);
-      const [ix, iy] = this.ringPoint(arc, ang, -this.px(12) - arc.width);
-      const [ox, oy] = this.ringPoint(arc, ang, this.px(12) + arc.width);
-      g.lineStyle(this.px(2.6), WHITE, 0.9 * pulse * f);
+      const [ix, iy] = this.ringPoint(arc, ang, -this.px(18) - arc.width);
+      const [ox, oy] = this.ringPoint(arc, ang, this.px(18) + arc.width);
+      g.lineStyle(this.px(3.4), WHITE, 0.95 * pulse * f);
       g.lineBetween(ix, iy, ox, oy);
       const [gx, gy] = this.ringPoint(arc, ang, 0);
-      g.fillStyle(CYAN, 0.35 * pulse * f);
-      g.fillCircle(gx, gy, arc.width * 1.6 + this.px(3));
+      g.fillStyle(CYAN, 0.4 * pulse * f);
+      g.fillCircle(gx, gy, arc.width * 1.6 + this.px(5));
     }
     if (arc.phase === ArcPhase.Charge) {
       const k = clamp(arc.t / arc.charge, 0, 1);
       const flick = 0.6 + 0.4 * hash(arc.seed, 0, this.frame);
+      const band = Math.max(arc.width * 2.2, this.px(8)) * (0.7 + 0.5 * k);
+      this.ringPath(arc, band, HAZARD, (0.07 + 0.16 * k) * f, 0);
       const span = TAU - arc.gapHalf * 2;
       const start = arc.gapAngle + arc.gapHalf;
       const dash = this.px(10);
@@ -434,7 +439,7 @@ export class CortexFx implements StageFx {
         }
         const [ax, ay] = this.ringPoint(arc, start + span * u0, 0);
         const [bx, by] = this.ringPoint(arc, start + span * u1, 0);
-        g.lineStyle(this.px(1.8), i % 2 === 0 ? HAZARD : ICE, (0.3 + 0.6 * k) * flick * f);
+        g.lineStyle(this.px(2.6), i % 2 === 0 ? HAZARD : ICE, (0.45 + 0.55 * k) * flick * f);
         g.lineBetween(ax, ay, bx, by);
       }
       return;
