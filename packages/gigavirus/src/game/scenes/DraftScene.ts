@@ -560,8 +560,14 @@ export class DraftScene extends Phaser.Scene {
             originY: 0,
           })
         : null;
-      const head = name.height + 2 * u + rar.height + 6 * u;
-      const body = fitBody(change ? [desc, change] : [desc], ch * u - 31 * u - 32 - head, 4 * u);
+      const texts = change ? [desc, change] : [desc];
+      const spare = ch * u - 31 * u - 32 - name.height - 2 * u;
+      const showRar = stackHeight(texts, 4 * u) <= spare - rar.height - 6 * u;
+      if (!showRar) {
+        rar.destroy();
+      }
+      const head = name.height + 2 * u + (showRar ? rar.height + 6 * u : 4 * u);
+      const body = fitBody(texts, ch * u - 31 * u - 32 - head, 4 * u);
       const textH = head + stackHeight(body, 4 * u);
       const room = ch * u - 9 * u - 6 * u - 16 * u - textH;
       const iconScale = Math.max(1, Math.min(Math.round((u * 36) / 32), Math.floor(room / 32)));
@@ -571,9 +577,14 @@ export class DraftScene extends Phaser.Scene {
       y += 32 * iconScale + 6 * u;
       name.setY(Math.round(y));
       y += name.height + 2 * u;
-      rar.setY(Math.round(y));
-      y += rar.height + 6 * u;
-      parts.push(name, rar);
+      parts.push(name);
+      if (showRar) {
+        rar.setY(Math.round(y));
+        y += rar.height + 6 * u;
+        parts.push(rar);
+      } else {
+        y += 4 * u;
+      }
       for (const t of body) {
         t.setY(Math.round(y));
         parts.push(t);

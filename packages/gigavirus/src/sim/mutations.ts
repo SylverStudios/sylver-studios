@@ -80,7 +80,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Chain Lysis",
     "rare",
     3,
-    "30% chance (+15% per stack) eaten prey bursts into 3 homing virions that shrink radius 8%",
+    "30% chance (+15% per stack) a meal bursts into 3 homing virions that shrink radius 8%",
     true,
   ),
   m("second_wind", "Second Wind", "rare", 2, "+1 Lunge charge", true),
