@@ -50,7 +50,7 @@ export function pixelText(
       ? FONT_OUTLINE
       : FONT;
   const t = scene.add.bitmapText(Math.round(x), Math.round(y), font, text);
-  const s = uiScale() * (options.size ?? 1);
+  const s = Math.max(1, Math.round(uiScale() * (options.size ?? 1)));
   t.setScale(s);
   t.setOrigin(options.originX ?? 0.5, options.originY ?? 0.5);
   if (options.align !== undefined) {
@@ -116,6 +116,7 @@ export class PixelButton extends Phaser.GameObjects.Container {
   private focused = false;
   private pressT = 0;
   private readonly baseTint: number;
+  private readonly tag: string;
 
   constructor(
     scene: Phaser.Scene,
@@ -140,14 +141,20 @@ export class PixelButton extends Phaser.GameObjects.Container {
       color: this.locked ? 0x7d_91_8d : COLORS.white,
     });
     this.add([this.bg, this.label]);
-    if (options.tag) {
-      const tag = pixelText(scene, (w / 2) * u - 3 * u, -(h / 2) * u - 1 * u, options.tag, {
-        size: 1,
-        color: COLORS.gold,
-        originX: 1,
-        outline: true,
-      });
-      this.add(tag);
+    this.tag = options.tag ?? "";
+    if (this.locked) {
+      const lock = scene.add.graphics();
+      const lx = -this.label.width / 2 - 9 * u;
+      lock.fillStyle(0x9a_ab_a7, 1);
+      lock.fillRect(lx + u, -4 * u, u, 3 * u);
+      lock.fillRect(lx + 4 * u, -4 * u, u, 3 * u);
+      lock.fillRect(lx + 2 * u, -5 * u, 2 * u, u);
+      lock.fillRect(lx, -u, 6 * u, 5 * u);
+      lock.fillStyle(0x2c_38_36, 1);
+      lock.fillRect(lx + 2 * u + Math.floor(u / 2), 0, u, 2 * u);
+      this.label.x += 4 * u;
+      lock.x = 4 * u;
+      this.add(lock);
     }
     this.setSize(w * u, h * u);
     this.setInteractive({ useHandCursor: !this.locked });
@@ -187,6 +194,23 @@ export class PixelButton extends Phaser.GameObjects.Container {
         yoyo: true,
         repeat: 2,
       });
+      if (this.tag) {
+        const u = uiScale();
+        const note = pixelText(this.scene, this.x, this.y - this.height / 2 - 4 * u, this.tag, {
+          outline: true,
+          color: COLORS.gold,
+          originY: 1,
+        });
+        note.setDepth(this.depth + 1);
+        this.scene.tweens.add({
+          targets: note,
+          y: note.y - 8 * u,
+          alpha: { from: 1, to: 0 },
+          delay: 500,
+          duration: 500,
+          onComplete: () => note.destroy(),
+        });
+      }
       return;
     }
     services.audio.play("sfx.ui.click");

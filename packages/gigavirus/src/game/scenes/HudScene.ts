@@ -47,7 +47,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private freePops: Array<Phaser.GameObjects.BitmapText> = [];
   private marks: Array<Mark> = [];
   private promptText!: Phaser.GameObjects.BitmapText;
+  private promptPlate!: Phaser.GameObjects.Rectangle;
   private levelFlash = 0;
+  private lockT = 0;
+  private locked = false;
   private bossFlash = 0;
   private debugText: Phaser.GameObjects.BitmapText | null = null;
   private fpsAvg = 60;
@@ -100,12 +103,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
       originY: 0,
       color: 0xff_b8_a8,
     });
-    this.promptText = pixelText(this, 0, 0, "", {
-      size: 2,
-      bold: true,
-      outline: true,
-      color: COLORS.aqua,
-    });
+    this.promptPlate = this.add.rectangle(0, 0, 10, 10, 0x03_0c_0e, 0.82);
+    this.promptPlate.setStrokeStyle(u, COLORS.aqua, 1);
+    this.promptPlate.setAlpha(0);
+    this.promptText = pixelText(this, 0, 0, "", { size: 1, color: COLORS.white });
     this.promptText.setAlpha(0);
     const pauseBg = nine(this, "ui.button", 0, 0, 16, 16);
     const bar1 = this.add.rectangle(-2 * u, 0, 2 * u, 7 * u, 0xff_ff_ff);
@@ -163,7 +164,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.multText.setPosition(L.w - safe.right - pad - 22 * u, safe.top + pad + 20 * u);
       this.levelText.setOrigin(1, 0.5);
     }
-    this.promptText.setPosition(L.w / 2, L.h - safe.bottom - (L.touch ? 70 : 40) * u);
+    this.promptText.setPosition(L.w / 2, Math.round(L.h * (L.portrait ? 0.7 : 0.74)));
+    this.fitPromptPlate();
     const lungeScale = Math.max(1, Math.round((L.dpr * 76) / 64));
     this.lungeBtn.setScale(lungeScale);
     this.debugText?.setPosition(safe.left + pad, L.h - safe.bottom - pad);
@@ -194,7 +196,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.drawLetterbox(g);
     this.drawCapsid(sim.player.capsid, sim.player.maxCapsid, visible);
     if (visible) {
-      this.drawGrowth(g, sim.levelProgress(), p.level);
+      this.drawGrowth(g, sim.levelProgress(), p.level, sim.growthLocked(), dt);
       this.drawMeter(g, sim);
     }
     this.levelText.setVisible(visible);
@@ -263,30 +265,70 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
   }
 
-  private drawGrowth(g: Phaser.GameObjects.Graphics, progress: number, level: number): void {
+  private drawGrowth(
+    g: Phaser.GameObjects.Graphics,
+    progress: number,
+    level: number,
+    locked: boolean,
+    dt: number,
+  ): void {
     const L = services.layout;
     const u = L.ui;
     const { x, w, y, compact } = this.bars();
     const h = 5 * u;
+    if (locked && !this.locked) {
+      this.lockT = 0;
+      services.audio.play("sfx.ui.back", { volume: 0.7, rate: 0.6 });
+    }
+    this.locked = locked;
+    this.lockT = locked ? Math.min(1, this.lockT + dt * 2.2) : 0;
     g.fillStyle(0x02_0b_0c, 0.85);
     g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
-    g.fillStyle(0x2a_10_30, 1);
+    g.fillStyle(locked ? 0x1c_1a_22 : 0x2a_10_30, 1);
     g.fillRect(x, y, w, h);
     const fw = Math.round(w * clamp(progress, 0, 1));
-    g.fillStyle(0xe0_3c_ff, 1);
+    g.fillStyle(locked ? 0x5d_55_6b : 0xe0_3c_ff, 1);
     g.fillRect(x, y, fw, h);
-    g.fillStyle(0xff_9e_f2, 1);
+    g.fillStyle(locked ? 0x8a_82_99 : 0xff_9e_f2, 1);
     g.fillRect(x, y, fw, u);
-    if (this.levelFlash > 0) {
-      g.fillStyle(0xff_ff_ff, this.levelFlash);
+    if (locked) {
+      g.fillStyle(0x0a_09_0e, 0.55);
+      for (let sx = x + 2 * u; sx < x + w; sx += 6 * u) {
+        g.fillRect(sx, y, 2 * u, h);
+      }
+      this.drawPadlock(g, x + w + 6 * u, y + h / 2, u);
+    }
+    const lockFlash = locked ? Math.max(0, 1 - this.lockT * 2.5) : 0;
+    const flash = Math.max(this.levelFlash, lockFlash);
+    if (flash > 0) {
+      g.fillStyle(0xff_ff_ff, flash);
       g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
     }
+    this.levelText.setTint(locked ? 0x9a_93_a8 : COLORS.white);
     this.levelText.setText(`LV ${level}`);
     if (compact) {
       this.levelText.setPosition(x, y - 2 * u);
     } else {
       this.levelText.setPosition(x - 4 * u, y + h / 2);
     }
+  }
+
+  private drawPadlock(g: Phaser.GameObjects.Graphics, cx: number, cy: number, u: number): void {
+    const t = this.lockT;
+    const drop = Math.round((1 - Phaser.Math.Easing.Bounce.Out(t)) * -10 * u);
+    const s = u;
+    const bx = Math.round(cx - 3.5 * s);
+    const by = Math.round(cy - 1 * s) + drop;
+    g.fillStyle(0x02_0b_0c, 0.9 * t);
+    g.fillRect(bx - s, by - 5 * s, 9 * s, 10 * s);
+    g.fillStyle(0xc9_c2_d6, t);
+    g.fillRect(bx + s, by - 4 * s, s, 4 * s);
+    g.fillRect(bx + 5 * s, by - 4 * s, s, 4 * s);
+    g.fillRect(bx + 2 * s, by - 5 * s, 3 * s, s);
+    g.fillStyle(0xf3_d6_6b, t);
+    g.fillRect(bx, by, 7 * s, 5 * s);
+    g.fillStyle(0x6b_4e_12, t);
+    g.fillRect(bx + 3 * s, by + s, s, 2 * s);
   }
 
   private drawMeter(g: Phaser.GameObjects.Graphics, sim: NonNullable<typeof run.sim>): void {
@@ -570,7 +612,6 @@ export class HudScene extends Phaser.Scene implements HudApi {
       outline: true,
       color,
     });
-    t.setLetterSpacing(2);
     const base = t.width / t.scaleX;
     const s = Math.max(u, Math.min(u * 4, Math.floor((L.w * 0.92) / Math.max(1, base))));
     t.setAlpha(0);
@@ -731,15 +772,36 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   prompt(text: string, color: number): void {
     const t = this.promptText;
-    this.tweens.killTweensOf(t);
+    const plate = this.promptPlate;
+    this.tweens.killTweensOf([t, plate]);
     if (!text) {
-      this.tweens.add({ targets: t, alpha: 0, duration: 300 });
+      this.tweens.add({ targets: [t, plate], alpha: 0, duration: 250 });
       return;
     }
     t.setText(text);
-    t.setTint(color);
+    this.fitPromptPlate();
+    plate.setStrokeStyle(services.layout.ui, color, 1);
     t.setAlpha(0);
-    this.tweens.add({ targets: t, alpha: 1, duration: 300 });
-    this.tweens.add({ targets: t, alpha: 0.55, duration: 700, yoyo: true, repeat: -1, delay: 300 });
+    plate.setAlpha(0);
+    const y = t.y;
+    t.y = y + 6 * services.layout.ui;
+    this.tweens.add({ targets: [t, plate], alpha: 1, duration: 280 });
+    this.tweens.add({ targets: t, y, duration: 320, ease: "Back.Out" });
+    this.tweens.add({
+      targets: plate,
+      scaleX: 1.04,
+      scaleY: 1.12,
+      duration: 650,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+  }
+
+  private fitPromptPlate(): void {
+    const u = services.layout.ui;
+    const t = this.promptText;
+    this.promptPlate.setPosition(t.x, t.y);
+    this.promptPlate.setSize(t.width + 12 * u, t.height + 6 * u);
   }
 }

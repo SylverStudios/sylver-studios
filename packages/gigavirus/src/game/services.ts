@@ -55,5 +55,5 @@ export function shakeScale(): number {
 }
 
 export function flashScale(): number {
-  return services.save.data.settings.reducedFlashing ? 0.25 : 1;
+  return services.save.data.settings.reducedFlashing ? 0.1 : 1;
 }

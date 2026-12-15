@@ -54,6 +54,8 @@ export class PlayScene extends Phaser.Scene {
   private bokeh!: ParallaxSpecks;
   private vignette!: Phaser.GameObjects.Image;
   private flashRect!: Phaser.GameObjects.Image;
+  private edgeRect!: Phaser.GameObjects.Image;
+  private edge = { v: 0 };
   private telegraph!: Phaser.GameObjects.Graphics;
   private chroma: ChromaticController | null = null;
   private colorMatrix: Phaser.Filters.ColorMatrix | null = null;
@@ -170,7 +172,8 @@ export class PlayScene extends Phaser.Scene {
     );
     this.vignette = this.add.image(0, 0, "fx.vignette").setOrigin(0, 0);
     this.flashRect = this.add.image(0, 0, "fx.px").setOrigin(0, 0).setAlpha(0);
-    this.overlayLayer.add([this.vignette, this.flashRect]);
+    this.edgeRect = this.add.image(0, 0, "fx.edge").setOrigin(0, 0).setAlpha(0);
+    this.overlayLayer.add([this.vignette, this.edgeRect, this.flashRect]);
     this.layoutOverlay();
 
     if (registerFilters(this.renderer)) {
@@ -279,6 +282,7 @@ export class PlayScene extends Phaser.Scene {
   private layoutOverlay(): void {
     const { w, h } = services.layout;
     this.vignette.setDisplaySize(w, h);
+    this.edgeRect.setDisplaySize(w, h);
     this.flashRect.setDisplaySize(w, h);
   }
 
@@ -455,6 +459,7 @@ export class PlayScene extends Phaser.Scene {
   private updatePostFx(dtReal: number): void {
     const f = this.flash.v * flashScale();
     this.flashRect.setAlpha(f);
+    this.edgeRect.setAlpha(this.edge.v * (flashScale() < 1 ? 0.4 : 1));
     if (this.chroma) {
       this.caAmount.v = Math.max(0, this.caAmount.v - dtReal * 0.05);
       this.chroma.amount = this.caAmount.v * flashScale();
@@ -491,6 +496,13 @@ export class PlayScene extends Phaser.Scene {
 
   private hitStop(ms: number): void {
     this.hitstop = Math.max(this.hitstop, ms / 1000);
+  }
+
+  private edgePulse(amount: number, color: number): void {
+    this.edgeRect.setTint(color);
+    this.edge.v = Math.max(this.edge.v, amount);
+    this.tweens.killTweensOf(this.edge);
+    this.tweens.add({ targets: this.edge, v: 0, duration: 380 + amount * 320, ease: "Quad.Out" });
   }
 
   private flashScreen(amount: number, color = 0xff_ff_ff): void {
@@ -649,7 +661,7 @@ export class PlayScene extends Phaser.Scene {
         }
         this.hitStop(80);
         this.camDir.addTrauma(0.6);
-        this.flashScreen(0.28, 0xff_ff_ff);
+        this.edgePulse(0.75, 0xff_4b_2b);
         this.caAmount.v = 0.012;
         this.player.onHit();
         services.audio.play("sfx.hit");
@@ -1055,7 +1067,7 @@ export class PlayScene extends Phaser.Scene {
     this.onboardTimer += dtReal;
     if (this.onboardStep === 0 && this.onboardTimer > 0.4) {
       this.onboardStep = 1;
-      hud().prompt("eat smaller", 0x3d_f5_c8);
+      hud().prompt("Eat smaller things", 0x3d_f5_c8);
     } else if (this.onboardStep === 2) {
       hud().prompt("", 0);
       this.onboardStep = 2.5;
@@ -1063,7 +1075,10 @@ export class PlayScene extends Phaser.Scene {
     } else if (this.onboardStep === 2.5 && this.onboardTimer > 9) {
       this.onboardStep = 3;
     } else if (this.onboardStep === 3) {
-      hud().prompt(services.layout.touch ? "lunge: tap the button" : "lunge: space", 0xff_9e_f2);
+      hud().prompt(
+        services.layout.touch ? "Lunge: tap the button" : "Lunge: Space or Shift",
+        0xff_9e_f2,
+      );
       this.onboardStep = 3.5;
     } else if (this.onboardStep === 4) {
       hud().prompt("", 0);
@@ -1333,7 +1348,8 @@ export class PlayScene extends Phaser.Scene {
     const p = this.sim.player;
     this.tweens.add({ targets: this.slowmo, v: 0.18, duration: 200 });
     this.tweens.add({ targets: this.desat, v: 1, duration: 1100, ease: "Quad.Out" });
-    this.flashScreen(0.5, 0xff_4b_2b);
+    this.edgePulse(1, 0xff_4b_2b);
+    this.flashScreen(0.15, 0xff_4b_2b);
     this.camDir.addTrauma(0.9);
     services.audio.music("", 0.15);
     services.audio.play("sfx.death");

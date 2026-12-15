@@ -306,6 +306,10 @@ export class Sim {
     return lv <= 0 ? 0 : TUNING.growth.levelBase * Math.pow(lv, TUNING.growth.levelExp);
   }
 
+  growthLocked(): boolean {
+    return this.phase !== "feed";
+  }
+
   levelProgress(): number {
     const lo = this.xpForCurrentLevel();
     const hi = this.xpForNextLevel();
@@ -1060,7 +1064,7 @@ export class Sim {
     const prevR = p.r;
     p.mass += gain;
     p.r = Math.sqrt(p.mass);
-    if (!isSpill) {
+    if (!isSpill && !this.growthLocked()) {
       p.xp += gain;
     }
     this.run.eaten++;

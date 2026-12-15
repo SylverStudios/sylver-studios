@@ -163,7 +163,7 @@ export class SettingsScene extends Phaser.Scene {
       this,
       L.w / 2,
       cy + (ph / 2 - 14) * u,
-      "font: Silkscreen (OFL)   audio: elevenlabs.io, Eleven Music",
+      "Font: Ark Pixel (OFL)   Audio: elevenlabs.io, Eleven Music",
       {
         size: 1,
         color: 0x4f_7c_76,

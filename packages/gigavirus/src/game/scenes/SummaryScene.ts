@@ -65,10 +65,10 @@ export class SummaryScene extends Phaser.Scene {
         cx,
         y,
         complete
-          ? "the host is yours. total outbreak."
+          ? "The host is yours. Total outbreak."
           : win
-            ? `${sim.stage.name.toLowerCase()} is yours. the next world awaits...`
-            : "something bigger found you",
+            ? `${sim.stage.name} is yours. The next world awaits...`
+            : "Something bigger found you.",
         {
           outline: true,
           color: win ? COLORS.pink : 0xff_b8_a8,

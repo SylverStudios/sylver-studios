@@ -45,9 +45,9 @@ function disc(d: number, color = "#ffffff"): HTMLCanvasElement {
   return c;
 }
 
-function radial(size: number, stops: Array<[number, string]>): HTMLCanvasElement {
+function radial(size: number, stops: Array<[number, string]>, reach = 1): HTMLCanvasElement {
   const [c, ctx] = canvasOf(size, size);
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, (size / 2) * reach);
   for (const [t, color] of stops) {
     g.addColorStop(t, color);
   }
@@ -87,12 +87,31 @@ export function createProceduralTextures(scene: Phaser.Scene): void {
   add(
     scene,
     "fx.vignette",
-    radial(256, [
-      [0, "rgba(0,0,0,0)"],
-      [0.55, "rgba(0,0,0,0)"],
-      [0.85, "rgba(0,6,8,0.45)"],
-      [1, "rgba(0,4,6,0.82)"],
-    ]),
+    radial(
+      256,
+      [
+        [0, "rgba(0,6,8,0)"],
+        [0.5, "rgba(0,6,8,0)"],
+        [0.78, "rgba(0,6,8,0.12)"],
+        [1, "rgba(0,4,6,0.32)"],
+      ],
+      Math.SQRT2,
+    ),
+    true,
+  );
+  add(
+    scene,
+    "fx.edge",
+    radial(
+      256,
+      [
+        [0, "rgba(255,255,255,0)"],
+        [0.42, "rgba(255,255,255,0)"],
+        [0.72, "rgba(255,255,255,0.38)"],
+        [1, "rgba(255,255,255,1)"],
+      ],
+      Math.SQRT2,
+    ),
     true,
   );
   add(scene, "fx.line", fromRows(["xxxxxxxxxxxxxxxx"], { x: "#ffffff" }));
