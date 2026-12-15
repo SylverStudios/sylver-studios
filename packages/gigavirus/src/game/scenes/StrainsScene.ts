@@ -4,6 +4,7 @@ import type { StrainDef } from "../../sim/meta/strains.ts";
 import { haptic, services } from "../services.ts";
 import { MenuBackdrop, burst, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
 import { COLORS, nine, pixelText } from "../ui/widgets.ts";
+import { transitionBusy } from "./TransitionScene.ts";
 
 interface Card {
   def: StrainDef;
@@ -325,7 +326,7 @@ export class StrainsScene extends Phaser.Scene {
   }
 
   private back(): void {
-    if (this.leaving) {
+    if (this.leaving || transitionBusy()) {
       return;
     }
     this.leaving = true;

@@ -6,6 +6,10 @@ export type TransitionKind = "iris" | "zoom";
 let pending: (() => void) | null = null;
 let busy = false;
 
+export function transitionBusy(): boolean {
+  return busy;
+}
+
 export function transitionTo(
   from: Phaser.Scene,
   run: () => void,

@@ -10,7 +10,7 @@ import { services } from "../services.ts";
 import { DnaCounter, ensureMetaTextures, goScene, sfx } from "../ui/metaUi.ts";
 import { COLORS, MenuNav, PixelButton, pixelText } from "../ui/widgets.ts";
 import { TAGLINE, logoScale } from "./PreloadScene.ts";
-import { transitionTo } from "./TransitionScene.ts";
+import { transitionBusy, transitionTo } from "./TransitionScene.ts";
 
 const DRIFTERS = [
   "mob.dish.coccus",
@@ -331,7 +331,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private go(key: string): void {
-    if (this.leaving) {
+    if (this.leaving || transitionBusy()) {
       return;
     }
     this.leaving = true;
@@ -339,7 +339,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private play(): void {
-    if (this.leaving) {
+    if (this.leaving || transitionBusy()) {
       return;
     }
     this.leaving = true;

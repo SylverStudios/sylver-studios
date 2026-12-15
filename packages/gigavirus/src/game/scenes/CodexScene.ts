@@ -8,6 +8,7 @@ import type { MutationDef, Rarity } from "../../sim/mutations.ts";
 import { services } from "../services.ts";
 import { MenuBackdrop, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
 import { COLORS, PixelButton, nine, pixelText } from "../ui/widgets.ts";
+import { transitionBusy } from "./TransitionScene.ts";
 
 export type CodexTab = "mutations" | "creatures" | "feats" | "records";
 
@@ -669,7 +670,7 @@ export class CodexScene extends Phaser.Scene {
   }
 
   private back(): void {
-    if (this.leaving) {
+    if (this.leaving || transitionBusy()) {
       return;
     }
     this.leaving = true;
