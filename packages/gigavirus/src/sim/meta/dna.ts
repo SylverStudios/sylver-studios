@@ -6,6 +6,7 @@ export const DNA = {
   perApex: 25,
   victory: 50,
   splicerPerLevel: 0.1,
+  floor: 3,
 } as const;
 
 export interface DnaInput {
@@ -15,6 +16,7 @@ export interface DnaInput {
   victory: boolean;
   resistance: number;
   splicer: number;
+  floored: boolean;
 }
 
 export interface DnaBreakdown {
@@ -25,6 +27,7 @@ export interface DnaBreakdown {
   base: number;
   resistanceMult: number;
   splicerMult: number;
+  fromFloor: number;
   total: number;
 }
 
@@ -36,6 +39,8 @@ export function computeDna(input: DnaInput): DnaBreakdown {
   const base = fromScore + fromStages + fromApex + fromVictory;
   const resistanceMult = 1 + RESISTANCE_DNA_PER_LEVEL * clampResistance(input.resistance);
   const splicerMult = 1 + DNA.splicerPerLevel * Math.max(0, Math.floor(input.splicer));
+  const earned = Math.round(base * resistanceMult * splicerMult);
+  const fromFloor = input.floored ? Math.max(0, DNA.floor - earned) : 0;
   return {
     fromScore,
     fromStages,
@@ -44,6 +49,7 @@ export function computeDna(input: DnaInput): DnaBreakdown {
     base,
     resistanceMult,
     splicerMult,
-    total: Math.round(base * resistanceMult * splicerMult),
+    fromFloor,
+    total: earned + fromFloor,
   };
 }

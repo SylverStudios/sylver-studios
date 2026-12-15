@@ -324,6 +324,7 @@ export class RunContext {
       victory: won,
       resistance: this.config.resistance,
       splicer: this.mods.splicer,
+      floored: outcome.ending !== "quit",
     });
     const prevBest = stats.bestScore;
     for (const feat of FEATS) {

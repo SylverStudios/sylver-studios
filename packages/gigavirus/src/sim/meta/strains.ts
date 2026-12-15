@@ -19,6 +19,7 @@ export interface StrainDef {
   draftBonus: number;
   startMutations: ReadonlyArray<string>;
   excluded: ReadonlyArray<string>;
+  cardText: ReadonlyMap<string, string>;
   colors: ReadonlyArray<number>;
 }
 
@@ -37,6 +38,7 @@ export const STRAINS: ReadonlyArray<StrainDef> = [
     draftBonus: 0,
     startMutations: [],
     excluded: [],
+    cardText: new Map(),
     colors: [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2a_d6],
   },
   {
@@ -53,6 +55,7 @@ export const STRAINS: ReadonlyArray<StrainDef> = [
     draftBonus: 0,
     startMutations: [],
     excluded: [],
+    cardText: new Map(),
     colors: [0x2f_6b_ff, 0x8f_b8_ff, 0xff_ff_ff, 0x1a_3c_c8],
   },
   {
@@ -69,6 +72,7 @@ export const STRAINS: ReadonlyArray<StrainDef> = [
     draftBonus: 0,
     startMutations: ["spores"],
     excluded: [],
+    cardText: new Map(),
     colors: [0x9b_6b_ff, 0xd2_c0_ff, 0xff_f1_d6, 0x5a_36_c8],
   },
   {
@@ -84,7 +88,10 @@ export const STRAINS: ReadonlyArray<StrainDef> = [
     lungeRefund: 0,
     draftBonus: 1,
     startMutations: [],
-    excluded: ["capsid", "regen", "symbiosis"],
+    excluded: ["capsid", "regen", "symbiosis", "hypermutation"],
+    cardText: new Map([
+      ["titan", "Attackers are knocked away and shrunk 30% (Prion gains no Capsid)"],
+    ]),
     colors: [0xf4_f0_ff, 0xff_6f_d8, 0xff_ff_ff, 0xbb_b3_d6],
   },
 ];
@@ -93,6 +100,15 @@ const BY_ID = new Map<string, StrainDef>(STRAINS.map((s) => [s.id, s]));
 
 export function strainById(id: string): StrainDef {
   return BY_ID.get(id) ?? STRAINS[0];
+}
+
+export interface CardMutation {
+  id: string;
+  short: string;
+}
+
+export function mutationCardText(def: CardMutation, strain: string): string {
+  return strainById(strain).cardText.get(def.id) ?? def.short;
 }
 
 export function isStrainId(id: string): id is StrainId {
