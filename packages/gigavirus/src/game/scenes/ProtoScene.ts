@@ -1,13 +1,7 @@
 import Phaser from "phaser";
 import { formatSeed, randomSeed } from "../../sim/rng.ts";
-import {
-  C2_INTENSITIES,
-  c2Intensity,
-  PROTO_KITS,
-  protoConfig,
-  protoKit,
-} from "../../sim/proto/colony2.ts";
-import type { C2IntensityId } from "../../sim/proto/colony2.ts";
+import { PROTO_KITS, protoConfig, protoKit, protoSheetLabel } from "../../sim/proto/colony2.ts";
+import type { ProtoKitId } from "../../sim/proto/colony2.ts";
 import type { C2RunRecord, C2Stats, ProtoConfig } from "../../sim/proto/colony2.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
@@ -127,8 +121,7 @@ export class ProtoScene extends Phaser.Scene {
     }
     const kit = protoKit(cfg.kit);
     const life = kit.dormancy ? " +LIFE" : "";
-    const int = c2Intensity(cfg.intensity).label;
-    this.info.setText(`${kit.label} BITE ${Math.round(cfg.bite * 100)}%${life}  ${int}`);
+    this.info.setText(`${protoSheetLabel(cfg)} BITE ${Math.round(cfg.bite * 100)}%${life}`);
   }
 
   private togglePanel(): void {
@@ -171,7 +164,7 @@ export class ProtoScene extends Phaser.Scene {
     const rowH = touchUnits(44);
     const w = Math.min(L.uiW - 12, 190);
     const cx = L.w / 2;
-    const rows = 8;
+    const rows = 6;
     const h = (rows * (rowH + 3) + 26) * u;
     const top = Math.max(L.safe.top + 4 * u, L.h / 2 - h / 2);
     const bg = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.7).setOrigin(0, 0);
@@ -218,9 +211,10 @@ export class ProtoScene extends Phaser.Scene {
       }
       y += gap;
     };
-    const setKit = (id: string): void => {
+    const setKit = (id: ProtoKitId): void => {
       const dr = this.draft;
-      this.draft = protoConfig(id, undefined, dr.phase, dr.hold, dr.intensity);
+      const pips = id === dr.kit ? dr.capsid : null;
+      this.draft = protoConfig(id, undefined, dr.phase, dr.hold, dr.intensity, pips);
       this.buildPanel();
     };
     row3(
@@ -249,17 +243,6 @@ export class ProtoScene extends Phaser.Scene {
       ["PHASE 2", () => setPhase(1), d.phase === 1],
       ["PHASE 3", () => setPhase(2), d.phase === 2],
     ]);
-    const setIntensity = (id: C2IntensityId): void => {
-      this.draft = { ...this.draft, intensity: id };
-      this.buildPanel();
-    };
-    row3(
-      C2_INTENSITIES.map((i): [string, () => void, boolean] => [
-        i.label,
-        () => setIntensity(i.id),
-        d.intensity === i.id,
-      ]),
-    );
     row2(
       [
         d.hold ? "HOLD PHASE: ON" : "HOLD PHASE: OFF",
@@ -309,7 +292,6 @@ export class ProtoScene extends Phaser.Scene {
     const w = Math.min(L.uiW - 12, 200);
     const cx = L.w / 2;
     const s = r.stats;
-    const kit = protoKit(r.cfg.kit);
     const rec = r.record;
     appendLog(rec);
     const per = rec.perAttack.map(
@@ -317,14 +299,14 @@ export class ProtoScene extends Phaser.Scene {
     );
     const misc = rec.otherHits.map((a) => `${SOURCE_LABEL.get(a.pattern) ?? a.pattern} ${a.hits}`);
     const lines = [
-      `${kit.label}  BITE ${Math.round(r.cfg.bite * 100)}%  ${c2Intensity(r.cfg.intensity).label}  SEED ${formatSeed(r.seed)}`,
+      `${protoSheetLabel(r.cfg)}  BITE ${Math.round(r.cfg.bite * 100)}%  SEED ${formatSeed(r.seed)}`,
       `TIME ${secs(r.time)}   PHASE ${s.phaseReached + 1}/3   SIZE r${r.playerR.toFixed(0)}`,
       `BITES ${s.landed} LANDED / ${s.attempted} TRIED / ${s.opened} OPENED`,
       `OPENINGS CONVERTED ${pct(rec.converted)}`,
       `STILL-SAFE CASTS ${rec.stillSafe}/${rec.solved}   RING MOVE ${rec.ringMoveCss < 0 ? "-" : `${rec.ringMoveCss}PX`}`,
       `FREE STRIKES ${s.strikes} GIVEN / ${s.strikesUsed} USED / ${s.strikesLanded} LANDED`,
       `FIRST BITE ${secs(s.firstBite)}   TWIN FLIP ${secs(s.firstFlip)}`,
-      `TWIN EATEN ${secs(s.firstTwinEat)}   HITS TAKEN ${r.hits}`,
+      `TWIN EATEN ${secs(s.firstTwinEat)} (${rec.daughtersCaught}/2)   HITS ${rec.patternHits} + RIND ${rec.rindHits}`,
       `HITS PER ATTACK  ${per.slice(0, 3).join("  ")}`,
       ...(per.length > 3 || misc.length > 0
         ? [[...per.slice(3), ...misc.map((o) => `${o} (other)`)].join("  ")]
@@ -367,15 +349,15 @@ export class ProtoScene extends Phaser.Scene {
     const half = (w - 12) / 2;
     const xs = [cx - ((half + 2) * u) / 2, cx + ((half + 2) * u) / 2];
     const at = PROTO_KITS.findIndex((k) => k.id === r.cfg.kit);
-    const other = PROTO_KITS[(at + 1) % PROTO_KITS.length].id;
+    const other = PROTO_KITS[(at + 1) % PROTO_KITS.length];
     const buttons: Array<[string, () => void]> = [
       ["RETRY", () => activePlay()?.protoRestart(r.cfg, r.seed)],
       ["NEW SEED", () => activePlay()?.protoRestart(r.cfg, randomSeed())],
       [
-        `TRY ${protoKit(other).label}`,
+        `TRY ${other.label}`,
         () =>
           activePlay()?.protoRestart(
-            protoConfig(other, undefined, r.cfg.phase, r.cfg.hold, r.cfg.intensity),
+            protoConfig(other.id, undefined, r.cfg.phase, r.cfg.hold, r.cfg.intensity),
             r.seed,
           ),
       ],

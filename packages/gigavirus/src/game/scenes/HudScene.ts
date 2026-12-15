@@ -366,6 +366,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const visible = run.hudVisible && run.letterbox < 0.5;
     this.drawLetterbox(g);
     this.drawCapsid(sim.player.capsid, sim.player.maxCapsid, visible);
+    if (visible && sim.c2 !== null && p.capsid === 1 && p.maxCapsid > 1) {
+      this.drawLastPip(g);
+    }
     const boss = sim.phase === "boss" && sim.boss ? sim.bossCreature() : undefined;
     if (visible && boss) {
       this.drawContest(g, sim, boss);
@@ -466,9 +469,25 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.pips.forEach((pip, i) => {
       pip.setVisible(visible && i < max);
       pip.setTexture(i < capsid ? full.tex : empty.tex);
+      pip.clearTint();
       pip.setScale(scale);
       pip.setPosition(L.safe.left + pad + i * (full.fw * scale + 2 * u), L.safe.top + pad);
     });
+  }
+
+  private drawLastPip(g: Phaser.GameObjects.Graphics): void {
+    const pip = this.pips.at(0);
+    if (!pip?.visible) {
+      return;
+    }
+    const u = services.layout.ui;
+    const pulse = 0.5 + 0.5 * Math.sin((this.time.now / 1000) * flickerRate(6));
+    const cx = pip.x + pip.displayWidth / 2;
+    const cy = pip.y + pip.displayHeight / 2;
+    const r = Math.max(pip.displayWidth, pip.displayHeight) / 2;
+    g.lineStyle(Math.max(3, 1.5 * u), 0xff_4b_2b, 0.55 + 0.45 * pulse);
+    g.strokeCircle(cx, cy, r + (2 + 3 * pulse) * u);
+    pip.setTint(pulse > 0.5 ? 0xff_ff_ff : 0xff_8a_70);
   }
 
   private drawGrowth(

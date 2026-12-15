@@ -41,6 +41,7 @@ export const services = {
   protoPhase: Number.parseInt(params.get("phase") ?? "", 10),
   protoHold: params.get("hold") === "1",
   protoIntensity: params.get("intensity"),
+  protoCapsid: Number.parseInt(params.get("capsid") ?? "", 10),
   protoUsed: false,
 };
 

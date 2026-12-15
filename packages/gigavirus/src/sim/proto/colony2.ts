@@ -52,6 +52,11 @@ export function protoKit(id: string | null | undefined): ProtoKit {
   return PROTO_KITS.find((k) => k.id === id) ?? FRESH_KIT;
 }
 
+export function protoSheetLabel(cfg: Pick<ProtoConfig, "kit" | "capsid">): string {
+  const k = protoKit(cfg.kit);
+  return cfg.capsid === k.capsid ? k.label : `${k.label} ${cfg.capsid} PIPS`;
+}
+
 export type C2IntensityId = "gentle" | "standard" | "harsh";
 
 export type C2LaneSide = "follow" | "alternate" | "reverse";
@@ -101,11 +106,12 @@ export const C2_INTENSITIES: ReadonlyArray<C2Intensity> = [
 ];
 
 export function c2Intensity(id: string | null | undefined): C2Intensity {
-  return C2_INTENSITIES.find((i) => i.id === id) ?? C2_INTENSITIES[0];
+  return C2_INTENSITIES.find((i) => i.id === (id ?? "harsh")) ?? C2_INTENSITIES[2];
 }
 
 export interface ProtoConfig {
   kit: ProtoKitId;
+  capsid: number;
   bite: number;
   phase: number;
   hold: boolean;
@@ -118,12 +124,15 @@ export function protoConfig(
   phase?: number,
   hold?: boolean,
   intensity?: string | null,
+  capsid?: number | null,
 ): ProtoConfig {
   const k = protoKit(kit);
+  const pips = k.id === "fresh" && (capsid === 2 || capsid === 3) ? capsid : k.capsid;
   const b = bite !== undefined && Number.isFinite(bite) && bite > 0 ? bite : k.bite;
   const ph = phase !== undefined && Number.isFinite(phase) ? Math.round(phase) : 0;
   return {
     kit: k.id,
+    capsid: pips,
     bite: Math.min(0.5, Math.max(0.01, b)),
     phase: clamp(ph, 0, 2),
     hold: hold ?? false,
@@ -159,6 +168,7 @@ export interface C2Def {
   motherR: number;
   twinR: number;
   fitCss: number;
+  solveCss: number;
   portraitCss: number;
   refCss: number;
   opener: ReadonlyArray<C2Pattern>;
@@ -170,6 +180,7 @@ export const COLONY2: C2Def = {
   motherR: 150,
   twinR: 58,
   fitCss: 352,
+  solveCss: 337.6,
   portraitCss: 362,
   refCss: 390,
   opener: ["ring", "twins", "ring", "twins"],
@@ -183,7 +194,7 @@ export const COLONY2: C2Def = {
       sporeSpeed: 196,
       targetR: 28,
       twinSpeed: 124,
-      twinGap: 262,
+      twinGap: 266,
       gateSlots: 3,
       tell: 1.1,
       ripe: 1,
@@ -237,7 +248,7 @@ export function c2Phase(i: number): C2PhaseDef {
 }
 
 export function pxPerUnit(arenaR: number): number {
-  return COLONY2.fitCss / (2 * arenaR);
+  return COLONY2.solveCss / (2 * arenaR);
 }
 
 export const C2 = {
@@ -489,6 +500,16 @@ export interface C2Stats {
   strikes: number;
   strikesUsed: number;
   strikesLanded: number;
+  openings: Array<C2Opening>;
+  twinsEaten: number;
+  entryPips: number;
+}
+
+export type C2OpeningOutcome = "taken" | "missed" | "empty";
+
+export interface C2Opening {
+  t: number;
+  outcome: C2OpeningOutcome;
 }
 
 export interface Colony2Host extends BossHost {
@@ -615,7 +636,12 @@ export class Colony2Boss implements ApexBoss {
     strikes: 0,
     strikesUsed: 0,
     strikesLanded: 0,
+    openings: [],
+    twinsEaten: 0,
+    entryPips: -1,
   };
+  private openingLive = false;
+  private openingTried = false;
   private readonly deckRng: Rng;
   private deck: Array<C2Pattern> = [];
   private readonly opener: Array<C2Pattern>;
@@ -640,6 +666,7 @@ export class Colony2Boss implements ApexBoss {
   waveGap = 0;
   gates2: Array<number> = [];
   blocked2: Array<number> = [];
+  private handoffAt = Number.NEGATIVE_INFINITY;
   paired = false;
   private pairNow = false;
   private castsSincePair = 0;
@@ -665,7 +692,7 @@ export class Colony2Boss implements ApexBoss {
     deckRng: Rng,
     startPhase: number,
     hold: boolean,
-    intensity: C2Intensity = C2_INTENSITIES[0],
+    intensity: C2Intensity = c2Intensity("harsh"),
   ) {
     this.centerX = 0;
     this.centerY = 0;
@@ -764,6 +791,10 @@ export class Colony2Boss implements ApexBoss {
     );
   }
 
+  handoffAge(): number {
+    return this.time - this.handoffAt;
+  }
+
   beatProgress(): number {
     return this.waveGap > 0 ? clamp01(this.dangerT / this.waveGap) : 1;
   }
@@ -806,6 +837,7 @@ export class Colony2Boss implements ApexBoss {
       if (this.stats.firstTwinEat < 0) {
         this.stats.firstTwinEat = this.time;
       }
+      this.stats.twinsEaten++;
       host.emit({ type: "protoTwinEaten", x: part.x, y: part.y });
     }
   }
@@ -821,6 +853,7 @@ export class Colony2Boss implements ApexBoss {
   noteLunge(free: boolean): void {
     if (this.state === "window") {
       this.stats.attempted++;
+      this.openingTried = true;
     }
     if (free) {
       this.stats.strikesUsed++;
@@ -874,6 +907,9 @@ export class Colony2Boss implements ApexBoss {
       return;
     }
     this.time = h.time;
+    if (this.stats.entryPips < 0) {
+      this.stats.entryPips = h.player.capsid;
+    }
     this.stateT += dt;
     this.castHold = Math.max(0, this.castHold - dt);
     if (this.state === "arrive") {
@@ -1253,6 +1289,7 @@ export class Colony2Boss implements ApexBoss {
     this.waveGap = 0;
     this.gates2 = [];
     this.blocked2 = [];
+    this.handoffAt = Number.NEGATIVE_INFINITY;
     this.paired = false;
     this.giftCast = false;
     this.dangerCapNow = C2.dangerCap;
@@ -1341,7 +1378,7 @@ export class Colony2Boss implements ApexBoss {
         this.enter("recover", C2.delayTime);
         return;
       }
-      this.fallback(h, c);
+      this.fallback(h, c, tell);
     }
     this.runCount = this.pattern === this.last ? this.runCount + 1 : 1;
     this.last = this.pattern;
@@ -1410,7 +1447,7 @@ export class Colony2Boss implements ApexBoss {
     const k = pxPerUnit(this.memR);
     const steer =
       (pattern === "ring" && this.ringsCast > 0) || (pattern === "bloom" && this.bloomsCast > 0);
-    let narrow: { cand: C2Candidate; res: RouteResult; own: RouteHazards } | null = null;
+    const refuge = pattern === "bloom" && this.bloomsCast === 0;
     let idle: { cand: C2Candidate; res: RouteResult; own: RouteHazards } | null = null;
     const take = (cand: C2Candidate, res: RouteResult, own: RouteHazards): boolean => {
       cand.commit();
@@ -1425,7 +1462,7 @@ export class Colony2Boss implements ApexBoss {
         { dots: [...own.dots, ...base.dots], sectors: [...own.sectors, ...base.sectors] },
         this.routeEnough,
       );
-      if (!res.ok) {
+      if (!res.ok || (refuge && !res.still)) {
         continue;
       }
       if (res.passage * k >= C2.passageCss) {
@@ -1433,19 +1470,12 @@ export class Colony2Boss implements ApexBoss {
           return take(cand, res, own);
         }
         idle ??= { cand, res, own };
-        continue;
-      }
-      if (!narrow || res.passage > narrow.res.passage) {
-        narrow = { cand, res, own };
       }
     }
     if (idle) {
       return take(idle.cand, idle.res, idle.own);
     }
-    if (!narrow || this.delays < C2.maxDelays) {
-      return false;
-    }
-    return take(narrow.cand, narrow.res, narrow.own);
+    return false;
   }
 
   private logCast(
@@ -1474,8 +1504,8 @@ export class Colony2Boss implements ApexBoss {
     this.delays = 0;
   }
 
-  private fallback(h: Colony2Host, c: Creature): void {
-    const { theta } = this.playerPolar(h, c);
+  private fallback(h: Colony2Host, c: Creature, tell: number): void {
+    const { rho, theta } = this.playerPolar(h, c);
     const step = this.slotStep();
     this.pattern = "ring";
     this.gates = [wrapAngle(theta)];
@@ -1488,7 +1518,16 @@ export class Colony2Boss implements ApexBoss {
       this.blocked.push(wrapAngle(theta + Math.PI + k * step));
     }
     this.waves = 1;
-    this.logCast("ring", "fallback", -1, null);
+    const open = Math.min(Math.PI / 2, Math.PI - 4 * step);
+    const own = this.ringHazards(c, this.blocked, tell);
+    const amb = this.ambient(h, false);
+    const res = solveRoute(
+      this.routeWorld(h, c),
+      { dots: [...own.dots, ...amb.dots], sectors: [...own.sectors, ...amb.sectors] },
+      this.routeEnough,
+    );
+    const width = 2 * rho * Math.sin(open) - 2 * this.def().sporeR;
+    this.logCast("ring", "fallback", width, res.ok ? res : null);
   }
 
   private candidates(
@@ -1558,6 +1597,11 @@ export class Colony2Boss implements ApexBoss {
           [0.45, 40],
           [0.7, 0],
           [0.3, 60],
+          [0.2, 0],
+          [0.3, 0],
+          [0.45, 0],
+          [0.6, 40],
+          [0.2, 40],
         ];
         const moved = [
           ...offsets.map(([da, dr]): [number, number] => [side * da, dr]),
@@ -1567,6 +1611,11 @@ export class Colony2Boss implements ApexBoss {
           this.bloomCandidate(h, c, admit, 0, 0, 1, shots, tell);
         const first = this.bloomsCast === 0;
         const out: Array<C2Candidate> = first ? [center("clear")] : [];
+        if (!first) {
+          for (const [da, dr] of this.bloomOnPlayer(h, c, side)) {
+            out.push(this.bloomCandidate(h, c, "clear", da, dr, 1, shots, tell));
+          }
+        }
         for (const [da, dr] of moved) {
           out.push(this.bloomCandidate(h, c, first ? "rotated" : "clear", da, dr, 1, shots, tell));
         }
@@ -2037,6 +2086,29 @@ export class Colony2Boss implements ApexBoss {
     };
   }
 
+  private bloomOnPlayer(h: Colony2Host, c: Creature, side: number): Array<[number, number]> {
+    const { rho, theta } = this.playerPolar(h, c);
+    const p = h.player;
+    const lane = C2.bloomLaneCss / pxPerUnit(this.memR);
+    const out: Array<[number, number]> = [];
+    const sac = this.sacPoint(c, this.bloomSide);
+    const d = Math.max(1, len(p.x - sac.x, p.y - sac.y));
+    const gh = Math.asin(Math.min(0.95, (lane / 2 + this.def().sporeR) / d));
+    const phi = Math.atan2(p.y - sac.y, p.x - sac.x);
+    for (const sg of [side, -side]) {
+      for (const k of [0, 1]) {
+        const aim = phi - sg * (gh + k * C2.bloomSpacing);
+        const ex = sac.x + Math.cos(aim) * d;
+        const ey = sac.y + Math.sin(aim) * d;
+        out.push([
+          wrapAngle(Math.atan2(ey - c.y, ex - c.x) - theta),
+          len(ex - c.x, ey - c.y) - rho,
+        ]);
+      }
+    }
+    return out;
+  }
+
   sacPoint(c: Creature, side: number): Vec2 {
     if (this.sites.length === 2) {
       return this.sites[side < 0 ? 0 : 1];
@@ -2198,12 +2270,9 @@ export class Colony2Boss implements ApexBoss {
         narrow = { admit, angles, res };
       }
     }
-    if (narrow) {
-      take(narrow.admit, narrow.angles, narrow.res);
-      return;
-    }
     this.sectors = [];
-    this.logCast("sweep", "fallback", -1, null);
+    const calm = solveRoute(world, amb, this.routeEnough);
+    this.logCast("sweep", "fallback", 2 * this.memR, narrow?.res ?? (calm.ok ? calm : null));
   }
 
   private stepTelegraph(h: Colony2Host, c: Creature): void {
@@ -2282,11 +2351,8 @@ export class Colony2Boss implements ApexBoss {
       this.spawnSpore(h, x, y, Math.cos(a) * speed, Math.sin(a) * speed, 1);
     }
     if (this.blocked2.length > 0) {
-      this.gates = this.gates2;
       this.blocked = this.blocked2;
-      this.gates2 = [];
       this.blocked2 = [];
-      h.emit({ type: "protoTelegraph", pattern: "ring2", x: c.x, y: c.y });
     }
   }
 
@@ -2352,6 +2418,13 @@ export class Colony2Boss implements ApexBoss {
           this.castRing(h, c);
         }
         const { rho } = this.playerPolar(h, c);
+        const front1 = C2.castR + this.sporeSpeed() * this.dangerT - def.sporeR;
+        if (this.gates2.length > 0 && this.wavesFired > 0 && front1 > rho + h.coreR + 4) {
+          this.gates = this.gates2;
+          this.gates2 = [];
+          this.handoffAt = this.time;
+          h.emit({ type: "protoTelegraph", pattern: "ring2", x: c.x, y: c.y });
+        }
         const lastT = (this.waves - 1) * this.waveGap;
         const front = C2.castR + this.sporeSpeed() * (this.dangerT - lastT);
         passed =
@@ -2469,6 +2542,10 @@ export class Colony2Boss implements ApexBoss {
 
   private openWindow(h: Colony2Host, c: Creature): void {
     const def = this.def();
+    if (this.gates2.length > 0) {
+      this.gates = this.gates2;
+      this.gates2 = [];
+    }
     const { theta } = this.playerPolar(h, c);
     const prefer: Array<number> = [];
     if (this.giftCast && this.wakeAngle !== null) {
@@ -2522,6 +2599,9 @@ export class Colony2Boss implements ApexBoss {
       this.stats.strikes++;
     }
     this.stats.opened++;
+    this.stats.openings.push({ t: Math.round(this.time * 10) / 10, outcome: "empty" });
+    this.openingLive = true;
+    this.openingTried = false;
     this.enter("window", C2.windowTime);
     h.emit({ type: "protoRipe", count: picks.length, exposed: false });
   }
@@ -2566,6 +2646,11 @@ export class Colony2Boss implements ApexBoss {
     this.strikeReady = false;
     this.strikeLive = false;
     this.rupture = false;
+    const open = this.stats.openings.at(-1);
+    if (this.openingLive && open) {
+      open.outcome = this.openingTried ? "missed" : "empty";
+    }
+    this.openingLive = false;
     this.enter("recover", C2.recoverTime);
   }
 
@@ -2629,6 +2714,11 @@ export class Colony2Boss implements ApexBoss {
     const removed = (before - this.mass) * this.massStart;
     this.bites++;
     this.stats.landed++;
+    const open = this.stats.openings.at(-1);
+    if (this.openingLive && open) {
+      open.outcome = "taken";
+      this.openingLive = false;
+    }
     if (this.strikeLive) {
       this.stats.strikesLanded++;
       this.strikeLive = false;
@@ -2833,13 +2923,21 @@ export interface C2RunRecord {
   v: number;
   seed: number;
   kit: string;
+  capsid: number;
+  entryPips: number;
   bite: number;
   intensity: string;
   startPhase: number;
   won: boolean;
+  result: string;
   time: number;
   phaseReached: number;
   hitsTaken: number;
+  patternHits: number;
+  rindHits: number;
+  reversalSeen: boolean;
+  daughtersCaught: number;
+  openings: Array<C2Opening>;
   perAttack: Array<C2PatternRate>;
   otherHits: Array<C2PatternRate>;
   opened: number;
@@ -2911,17 +3009,26 @@ export function c2RunRecord(
     .slice(1)
     .map((c) => c.moveCss)
     .sort((a, b) => a - b);
+  const rindHits = s.hitsBy.get("rind") ?? 0;
   return {
-    v: 2,
+    v: 3,
     seed,
     kit: cfg.kit,
+    capsid: cfg.capsid,
+    entryPips: s.entryPips,
     bite: cfg.bite,
     intensity: cfg.intensity,
     startPhase: cfg.phase + 1,
     won,
+    result: won ? "devoured" : "dissolved",
     time: Math.round(time * 10) / 10,
     phaseReached: s.phaseReached + 1,
     hitsTaken,
+    patternHits: hitsTaken - rindHits,
+    rindHits,
+    reversalSeen: s.firstFlip >= 0,
+    daughtersCaught: s.twinsEaten,
+    openings: s.openings.map((o) => ({ ...o })),
     perAttack,
     otherHits,
     opened: s.opened,

@@ -228,9 +228,10 @@ export class Colony2View {
         const r0 = m.r + 6 * px;
         const r1 = C2.castR + 26 * px;
         const cue = !tele && c2.wavesFired < c2.waves;
+        const holding = c2.gates2.length > 0 && c2.wavesFired > 0;
         if (tele || cue) {
           const kk = tele ? k : c2.beatProgress();
-          g.lineStyle(3 * px, DANGER, 0.35 + 0.45 * kk);
+          g.lineStyle(3 * px, DANGER, holding ? 0.2 : 0.35 + 0.45 * kk);
           for (const a of c2.blocked) {
             g.lineBetween(
               m.x + Math.cos(a) * r0,
@@ -240,11 +241,12 @@ export class Colony2View {
             );
           }
         }
+        const flash = clamp01(1 - c2.handoffAge() / 0.45);
         for (const a of c2.gates) {
-          this.drawGate(g, m, a, c2, px, cue ? c2.beatProgress() : k);
+          this.drawGate(g, m, a, c2, px, holding ? 1 : cue ? c2.beatProgress() : k, false, flash);
         }
         for (const a of c2.gates2) {
-          this.drawGate(g, m, a, c2, px, 0);
+          this.drawGate(g, m, a, c2, px, 0.5, true, 0);
         }
         break;
       }
@@ -447,6 +449,8 @@ export class Colony2View {
     c2: Colony2Boss,
     px: number,
     k: number,
+    dashed = false,
+    flash = 0,
   ): void {
     const ca = Math.cos(a);
     const sa = Math.sin(a);
@@ -455,17 +459,27 @@ export class Colony2View {
     for (let d = m.r + 20; d < memR - 10; d += 34 * px + 10) {
       g.lineBetween(m.x + ca * d, m.y + sa * d, m.x + ca * (d + 12 * px), m.y + sa * (d + 12 * px));
     }
+    if (flash > 0) {
+      g.lineStyle((4 + 10 * flash) * px, 0xff_ff_ff, 0.55 * flash);
+      g.lineBetween(
+        m.x + ca * (m.r + 20),
+        m.y + sa * (m.r + 20),
+        m.x + ca * (memR - 10),
+        m.y + sa * (memR - 10),
+      );
+    }
     const sporeR = c2.def().sporeR;
     const coreR = this.sim.coreRadius();
     const grace = C2.laneGraceCss / pxPerUnit(memR);
     const r0 = C2.castR;
     const r1 = memR - 4;
     g.lineStyle(3 * px, AQUA, 0.45 + 0.5 * k);
+    const steps = dashed ? 24 : 12;
     for (const side of [-1, 1]) {
       g.beginPath();
       let started = false;
-      for (let i = 0; i <= 12; i++) {
-        const r = r0 + ((r1 - r0) * i) / 12;
+      for (let i = 0; i <= steps; i++) {
+        const r = r0 + ((r1 - r0) * i) / steps;
         const lane = gateLaneHalf(c2.gateHalf, r, sporeR, coreR, grace);
         if (lane <= 0) {
           continue;
@@ -473,7 +487,7 @@ export class Colony2View {
         const e = a + side * lane;
         const x = m.x + Math.cos(e) * r;
         const y = m.y + Math.sin(e) * r;
-        if (started) {
+        if (started && (!dashed || i % 2 === 1)) {
           g.lineTo(x, y);
         } else {
           g.moveTo(x, y);

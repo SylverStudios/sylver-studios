@@ -319,8 +319,8 @@ export class Sim {
     p.x = 0;
     p.y = C2.playerStartY;
     p.facing = -Math.PI / 2;
-    p.maxCapsid = kit.capsid;
-    p.capsid = kit.capsid;
+    p.maxCapsid = cfg.capsid;
+    p.capsid = cfg.capsid;
     p.lungeCharges = kit.lungeCharges;
     p.lungeCd = 0;
     p.dormantUsed = false;

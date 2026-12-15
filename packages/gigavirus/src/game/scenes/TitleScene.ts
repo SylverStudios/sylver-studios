@@ -100,6 +100,7 @@ export class TitleScene extends Phaser.Scene {
         Number.isFinite(s.protoPhase) ? s.protoPhase - 1 : undefined,
         s.protoHold,
         s.protoIntensity,
+        Number.isFinite(s.protoCapsid) ? s.protoCapsid : null,
       );
       this.scene.start("Play", { proto: cfg });
       return;
