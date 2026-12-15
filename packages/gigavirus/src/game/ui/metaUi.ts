@@ -261,8 +261,14 @@ export function menuHeader(
   });
   const counter =
     dna === null ? null : new DnaCounter(scene, L.w - L.safe.right - 8 * u, rowY, dna, 1);
-  if (counter && t.x + t.width / 2 > counter.root.x - counter.width - 6 * u) {
-    t.setX(Math.round((back.x + 20 * u + counter.root.x - counter.width) / 2));
+  const leftEdge = back.x + 28 * u;
+  const rightEdge = counter ? counter.root.x - counter.width - 8 * u : L.w - L.safe.right - 8 * u;
+  let bottom = rowY + 12 * u;
+  if (t.width > rightEdge - leftEdge) {
+    t.setY(rowY + 20 * u);
+    bottom = rowY + 30 * u;
+  } else if (t.x - t.width / 2 < leftEdge || t.x + t.width / 2 > rightEdge) {
+    t.setX(Math.round((leftEdge + rightEdge) / 2));
   }
   for (const [i, o] of [back, t, counter?.root].entries()) {
     if (!o) {
@@ -280,7 +286,7 @@ export function menuHeader(
       ease: "Back.Out",
     });
   }
-  return { back, title: t, dna: counter, bottom: rowY + 12 * u };
+  return { back, title: t, dna: counter, bottom };
 }
 
 export interface SceneData {

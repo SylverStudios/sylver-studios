@@ -262,7 +262,7 @@ export class SummaryScene extends Phaser.Scene {
           ? L.w / 2
           : L.w / 2 + (i === 1 ? -1 : 1) * ((bw + 4) / 2) * u
         : L.w / 2 + (i - 1) * (bw + 4) * u;
-      const y = stacked && i > 0 ? by + 22 * u : by;
+      const y = stacked && i > 0 ? by + 26 * u : by;
       const b = new PixelButton(
         this,
         x,
@@ -278,7 +278,7 @@ export class SummaryScene extends Phaser.Scene {
       this.place(b);
       this.buttons.push(b);
     }
-    const contentH = by + (stacked ? 31 : 9) * u + (compact ? 6 : 9) * u;
+    const contentH = by + (stacked ? 35 : 9) * u + (compact ? 6 : 9) * u;
     const ph = Math.ceil(contentH / u);
     const top = Math.round(Math.max(L.safe.top + 3 * u, L.h / 2 - contentH / 2));
     const panel = nine(this, "ui.panel", L.w / 2, top + contentH / 2, pw, ph);

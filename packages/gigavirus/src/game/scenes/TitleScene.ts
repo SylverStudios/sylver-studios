@@ -227,9 +227,10 @@ export class TitleScene extends Phaser.Scene {
       },
     );
     items.push(strainBtn, resBtn);
-    this.resInfo = pixelText(this, L.w / 2, loadY + 13 * u, "", {
+    this.resInfo = pixelText(this, L.w / 2, loadY + 11 * u, "", {
       size: 1,
       outline: true,
+      originY: 0,
       color: 0xff_a0_88,
       maxWidth: Math.min(L.w * 0.9, 300 * u),
       align: 1,
@@ -307,10 +308,14 @@ export class TitleScene extends Phaser.Scene {
   private updateResInfo(): void {
     const meta = services.save.data.meta;
     const mods = activeModifiers(meta.resistance);
+    const latest = mods.at(-1);
+    const dna = `DNA x${(1 + 0.25 * meta.resistance).toFixed(2)}`;
     this.resInfo?.setText(
-      mods.length > 0
-        ? `${mods.map((m) => m.modifier).join(", ")}. DNA x${(1 + 0.25 * meta.resistance).toFixed(2)}`
-        : "",
+      !latest
+        ? ""
+        : mods.length === 1
+          ? `${latest.modifier}. ${dna}`
+          : `${latest.modifier} + ${mods.length - 1} more. ${dna}`,
     );
   }
 

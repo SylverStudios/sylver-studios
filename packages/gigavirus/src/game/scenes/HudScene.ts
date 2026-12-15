@@ -564,7 +564,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   unlockToast(kind: string, name: string, color: number, icon: string): void {
     const L = services.layout;
     const u = L.ui;
-    const y = L.h - L.safe.bottom - (L.touch ? 100 : 24) * u;
+    const y = L.h - L.safe.bottom - (L.touch && L.portrait ? 100 : 24) * u;
     const head = pixelText(this, 0, -5 * u, kind, { bold: true, outline: true, color });
     const label = pixelText(this, 0, 5 * u, name, { bold: true, outline: true });
     const art = icon ? services.art.get(icon) : null;
