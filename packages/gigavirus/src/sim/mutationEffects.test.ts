@@ -219,6 +219,34 @@ describe("Hypermutation", () => {
   });
 });
 
+describe("run carry", () => {
+  it("keeps Hypermutation's 4 choices and lowered max Capsid in the next stage", () => {
+    const a = new Sim({ seed: 3 });
+    a.applyMutation("hypermutation");
+    const b = new Sim({ seed: 3, carry: a.carryOut() });
+    expect(b.draftChoiceCount()).toBe(4);
+    expect(b.player.maxCapsid).toBe(TUNING.capsid.start - 1);
+    expect(b.rollDraft()).toHaveLength(4);
+  });
+
+  it("does not heal on arrival with Symbiosis, only on the next Growth level", () => {
+    const a = new Sim({ seed: 3 });
+    a.applyMutation("symbiosis");
+    a.player.level = 6;
+    a.player.capsid = 1;
+    const b = new Sim({ seed: 3, carry: a.carryOut() });
+    b.clearCreatures();
+    b.drainEvents();
+    stepN(b, 2);
+    expect(b.player.capsid).toBe(1);
+    b.grantXp(b.xpForNextLevel() - b.player.xp + 0.01);
+    const events = stepN(b, 1);
+    expect(b.player.level).toBe(7);
+    expect(b.player.capsid).toBe(2);
+    expect(events.some((e) => e.type === "symbiosis" && e.healed)).toBe(true);
+  });
+});
+
 describe("Feeding Overdrive", () => {
   it("at Frenzy 10+ gives +25% speed and doubles Chemotaxis range", () => {
     const on = quietSim();

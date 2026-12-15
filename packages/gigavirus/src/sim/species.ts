@@ -124,6 +124,7 @@ export const SPECIES = {
     maxAlive: 1,
     colors: [0x9c_cf_3e, 0x5d_8f_2a, 0xe9_f7_74, 0x3b_6b_26],
     wobble: 0.035,
+    shrinkResist: 0.4,
   }),
   nodule: species({
     id: "nodule",
@@ -174,6 +175,14 @@ const SPECIES_BY_ID = new Map<string, SpeciesDef>(Object.entries(SPECIES));
 
 export function speciesById(id: string): SpeciesDef | undefined {
   return SPECIES_BY_ID.get(id);
+}
+
+export function isApex(def: SpeciesDef): boolean {
+  return def.sizeClass === "Apex";
+}
+
+export function isBossPart(def: SpeciesDef): boolean {
+  return def.sizeClass === "Part";
 }
 
 export function bodyRadius(def: SpeciesDef): number {

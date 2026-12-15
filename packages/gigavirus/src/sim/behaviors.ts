@@ -330,6 +330,7 @@ export const BEHAVIORS: Record<BehaviorId, BehaviorFn> = {
   spill,
   nodule: passive,
   colony: passive,
+  apex: passive,
 };
 
 export function initBehaviorState(c: Creature, rng: Rng, arenaR: number): void {

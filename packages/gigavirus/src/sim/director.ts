@@ -2,7 +2,7 @@ import { clamp, len, lerp } from "./math.ts";
 import type { Rng } from "./rng.ts";
 import { bodyRadius, speciesById } from "./species.ts";
 import { TUNING } from "./tuning.ts";
-import type { Creature, SpeciesDef, StageDef, ViewRect } from "./types.ts";
+import type { Creature, DirectorTuning, SpeciesDef, StageDef, ViewRect } from "./types.ts";
 
 export interface DirectorHost {
   stage: StageDef;
@@ -27,14 +27,22 @@ export class Director {
   private spawnBudget = 0;
   private cullTimer = 0;
   private baseViewArea = 0;
+  private merged: DirectorTuning | null = null;
   readonly rng: Rng;
 
   constructor(rng: Rng) {
     this.rng = rng;
   }
 
+  tuning(host: DirectorHost): DirectorTuning {
+    if (!this.merged) {
+      this.merged = { ...TUNING.director, ...host.stage.director };
+    }
+    return this.merged;
+  }
+
   targetPopulation(host: DirectorHost): number {
-    const t = TUNING.director;
+    const t = this.tuning(host);
     const area = Math.max(1, host.view.w * host.view.h);
     if (this.baseViewArea === 0) {
       this.baseViewArea = area;
@@ -48,7 +56,7 @@ export class Director {
   }
 
   largerShare(host: DirectorHost): number {
-    const t = TUNING.director;
+    const t = this.tuning(host);
     if (host.bossActive) {
       return 0.08;
     }
@@ -64,7 +72,7 @@ export class Director {
   }
 
   update(host: DirectorHost, dt: number, spawning: boolean): void {
-    const t = TUNING.director;
+    const t = this.tuning(host);
     this.cullTimer -= dt;
     if (this.cullTimer <= 0) {
       this.cullTimer = 0.25;
@@ -154,7 +162,7 @@ export class Director {
   }
 
   spawnOne(host: DirectorHost, initial: boolean): void {
-    const t = TUNING.director;
+    const t = this.tuning(host);
     const mote = speciesById(host.stage.moteSpecies);
     if (!mote) {
       return;
@@ -206,7 +214,7 @@ export class Director {
     initial: boolean,
     dangerous: boolean,
   ): { x: number; y: number } | undefined {
-    const t = TUNING.director;
+    const t = this.tuning(host);
     const v = host.view;
     const margin = r + 24;
     const limit = host.arenaR - r - 4;
@@ -239,7 +247,7 @@ export class Director {
   }
 
   ensureEdibleNearby(host: DirectorHost): void {
-    const t = TUNING.director;
+    const t = this.tuning(host);
     const v = host.view;
     const reach = Math.max(v.w, v.h) * (t.guaranteeScreens / 2 + 0.25);
     let count = 0;
@@ -307,7 +315,7 @@ export class Director {
   }
 
   private cull(host: DirectorHost): void {
-    const t = TUNING.director;
+    const t = this.tuning(host);
     const v = host.view;
     const screen = Math.max(v.w, v.h);
     let excess = this.countPopulation(host) - Math.round(this.targetPopulation(host) * 1.1);
