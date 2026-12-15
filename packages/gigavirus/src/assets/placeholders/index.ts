@@ -1,6 +1,7 @@
 import { BACKGROUNDS } from "./bg.ts";
 import { BOSS } from "./boss.ts";
 import type { Sheet } from "./core.ts";
+import { CORTEX } from "./cortex.ts";
 import { CREATURES } from "./creatures.ts";
 import { GENES } from "./genes.ts";
 import { ICONS } from "./icons.ts";
@@ -24,6 +25,7 @@ const GENERATORS = new Map<string, () => Sheet>(
     ...PLAYER,
     ...STRAINS,
     ...CREATURES,
+    ...CORTEX,
     ...BOSS,
     ...BACKGROUNDS,
     ...VEIN,

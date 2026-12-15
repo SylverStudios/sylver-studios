@@ -269,7 +269,10 @@ export class Director {
       .flatMap((id) => speciesById(id) ?? [])
       .filter((def) => def.id !== host.stage.moteSpecies);
     const open = ladder.filter(
-      (def) => this.countAlive(host, def.id) < def.maxAlive && unlocked(host, def, ladder),
+      (def) =>
+        def.spawnWeight > 0 &&
+        this.countAlive(host, def.id) < def.maxAlive &&
+        unlocked(host, def, ladder),
     );
     if (open.length === 0) {
       return undefined;
@@ -301,14 +304,16 @@ export class Director {
   }
 
   chooseHunter(host: DirectorHost): { def: SpeciesDef; r: number } | undefined {
-    const hunters = host.stage.ladder
+    const ladder = host.stage.ladder
       .flatMap((id) => speciesById(id) ?? [])
-      .filter(
-        (def) =>
-          isHunter(def) &&
-          bodyRadius(def) * VARIANCE_MAX > host.edibleR * 1.02 &&
-          this.countAlive(host, def.id) < def.maxAlive,
-      );
+      .filter((def) => def.id !== host.stage.moteSpecies);
+    const hunters = ladder.filter(
+      (def) =>
+        isHunter(def) &&
+        bodyRadius(def) * VARIANCE_MAX > host.edibleR * 1.02 &&
+        this.countAlive(host, def.id) < def.maxAlive &&
+        unlocked(host, def, ladder),
+    );
     if (hunters.length === 0) {
       return undefined;
     }

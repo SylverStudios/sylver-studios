@@ -55,6 +55,12 @@ export function botInput(sim: Sim, options: BotOptions = { skill: 1 }): SimInput
     ax += (-p.x / (len(p.x, p.y) || 1)) * 0.6;
     ay += (-p.y / (len(p.x, p.y) || 1)) * 0.6;
   }
+  if (sim.twist?.botSteer && options.skill > 0.5) {
+    const steer = { x: 0, y: 0 };
+    sim.twist.botSteer(p, steer);
+    ax += steer.x;
+    ay += steer.y;
+  }
   const lunge =
     (target !== undefined && target.d < p.r * 4 && !dangerClose) ||
     (dangerClose && options.skill > 0.8);

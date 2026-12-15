@@ -36,9 +36,19 @@ function countHunters(resistance: number): number {
   let n = 0;
   for (let seed = 1; seed <= 12; seed++) {
     const sim = simFor(ctx, seed);
-    n += sim.creatures.filter((c) =>
-      ["paramecium", "amoeba", "rotifer"].includes(c.species.id),
-    ).length;
+    sim.godMode = true;
+    const r = sim.stage.startRadius + (sim.stage.criticalRadius - sim.stage.startRadius) * 0.6;
+    for (let i = 0; i < 30 * 60; i++) {
+      sim.setPlayerRadius(r);
+      sim.setView(viewFor(sim));
+      sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+      sim.drainEvents();
+      if (i % 30 === 0) {
+        n += sim.creatures.filter(
+          (c) => c.alive && ["paramecium", "amoeba", "rotifer"].includes(c.species.id),
+        ).length;
+      }
+    }
   }
   return n;
 }

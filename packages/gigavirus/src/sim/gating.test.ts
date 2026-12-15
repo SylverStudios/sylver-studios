@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { viewFor } from "./bot.ts";
 import type { SimEvent } from "./events.ts";
+import { buildModifiers } from "./meta/modifiers.ts";
 import { Sim } from "./sim.ts";
 import { speciesById } from "./species.ts";
 import { STAGES, stageById } from "./stages.ts";
@@ -9,7 +10,8 @@ import type { SimInput, SpeciesDef } from "./types.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
-const HARMLESS = new Set(["inert", "drift", "skittish", "school", "stream"]);
+const HARMLESS = new Set(["inert", "drift", "skittish", "school", "stream", "burst"]);
+const RUNS = [undefined, buildModifiers({}, "classic", 5)];
 
 function ladder(stageId: string): Array<SpeciesDef> {
   const stage = stageById(stageId);
@@ -38,7 +40,7 @@ function holdAt(sim: Sim, progress: number, seconds: number, blind = false): Arr
 describe("threat gating", () => {
   it("opens every stage with only harmless species and keeps hunters gated", () => {
     for (const stage of STAGES) {
-      const open = ladder(stage.id).filter((d) => (d.minProgress ?? 0) <= 0);
+      const open = ladder(stage.id).filter((d) => d.spawnWeight > 0 && (d.minProgress ?? 0) <= 0);
       expect(open.length).toBeGreaterThan(0);
       expect(open.every((d) => HARMLESS.has(d.behavior))).toBe(true);
     }
@@ -50,26 +52,32 @@ describe("threat gating", () => {
     expect(gate("neutrophil")).toBeGreaterThan(gate("lymphocyte"));
     expect(gate("bcell")).toBeGreaterThan(gate("neutrophil"));
     expect(Math.max(...ladder("vein").map((d) => d.minProgress ?? 0))).toBe(gate("bcell"));
+    expect(gate("astrocyte")).toBeGreaterThan(0);
+    expect(gate("microglia")).toBeGreaterThan(gate("astrocyte"));
+    expect(gate("interneuron")).toBeGreaterThan(gate("microglia"));
+    expect(Math.max(...ladder("cortex").map((d) => d.minProgress ?? 0))).toBe(gate("interneuron"));
   });
 
-  it("never spawns a species before its minimum progress", () => {
-    for (const stageId of ["dish", "vein"]) {
-      const sim = new Sim({ seed: 4, stageId });
-      sim.godMode = true;
-      let seen = 0;
-      for (let k = 0; k < 6; k++) {
-        holdAt(sim, 0, 5);
-        for (const c of sim.creatures) {
-          expect(c.species.minProgress ?? 0).toBeLessThanOrEqual(sim.progress());
-          seen++;
+  it("never spawns a species before its minimum progress, at any Resistance", () => {
+    for (const mods of RUNS) {
+      for (const stageId of ["dish", "vein", "cortex"]) {
+        const sim = new Sim({ seed: 4, stageId, mods });
+        sim.godMode = true;
+        let seen = 0;
+        for (let k = 0; k < 6; k++) {
+          holdAt(sim, 0, 5);
+          for (const c of sim.creatures) {
+            expect(c.species.minProgress ?? 0).toBeLessThanOrEqual(sim.progress());
+            seen++;
+          }
         }
+        expect(seen).toBeGreaterThan(0);
       }
-      expect(seen).toBeGreaterThan(0);
     }
   });
 
   it("keeps every gated threat out of the opening grace window", () => {
-    for (const stageId of ["dish", "vein"]) {
+    for (const stageId of ["dish", "vein", "cortex"]) {
       const sim = new Sim({ seed: 6, stageId });
       sim.godMode = true;
       const debuts: Array<number> = [];
@@ -85,6 +93,28 @@ describe("threat gating", () => {
       }
       expect(debuts.length).toBeGreaterThan(0);
       expect(Math.min(...debuts)).toBeGreaterThanOrEqual(TUNING.director.graceTime);
+    }
+  });
+
+  it("keeps the opening grace at top Resistance, where more hunters spawn", () => {
+    for (const stageId of ["dish", "vein", "cortex"]) {
+      const sim = new Sim({ seed: 6, stageId, mods: RUNS[1] });
+      sim.godMode = true;
+      let gatedAfterGrace = 0;
+      for (let k = 0; k < 60; k++) {
+        for (const e of holdAt(sim, 0.9, 0.5)) {
+          if (e.type === "threatDebut") {
+            expect(sim.time).toBeGreaterThanOrEqual(TUNING.director.graceTime);
+          }
+        }
+        const gated = sim.creatures.filter((c) => (c.species.minProgress ?? 0) > 0).length;
+        if (sim.inGraceWindow()) {
+          expect(gated).toBe(0);
+        } else {
+          gatedAfterGrace += gated;
+        }
+      }
+      expect(gatedAfterGrace).toBeGreaterThan(0);
     }
   });
 

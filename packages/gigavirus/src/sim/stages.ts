@@ -1,3 +1,4 @@
+import { CORTEX_STAGE } from "./cortex/stage.ts";
 import type { StageDef } from "./types.ts";
 import { TUNING } from "./tuning.ts";
 
@@ -59,6 +60,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
       bossPopulationScale: 0.24,
     },
   },
+  CORTEX_STAGE,
 ];
 
 export function stageById(id: string): StageDef {

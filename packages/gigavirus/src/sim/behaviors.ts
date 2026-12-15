@@ -34,6 +34,7 @@ export interface BehaviorContext {
   safeR: number;
   groups: Map<number, GroupInfo>;
   playerTopSpeed: number;
+  speedMult?: number;
   emit(event: SimEvent): void;
   spawn(species: SpeciesDef, x: number, y: number, r: number): Creature;
   flowAt(x: number, y: number, out: Vec2): Vec2;
@@ -344,6 +345,83 @@ const bud: BehaviorFn = (c, ctx, dt, out) => {
   out.cap = cap;
 };
 
+const burst: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  const top = (p.burstSpeed ?? 200) * (ctx.speedMult ?? 1);
+  noise(ctx, p.jitter ?? 40, dt, out);
+  damping(c, 1.7, out);
+  wallBias(c, ctx, out);
+  c.timer -= dt;
+  if (c.timer <= 0) {
+    const nearWall = c.wallTimer > 0 || len(c.x, c.y) > ctx.arenaR - c.r - 80;
+    const a = nearWall ? Math.atan2(-c.y, -c.x) + ctx.rng.range(-0.8, 0.8) : ctx.rng.angle();
+    const kick = top * ctx.rng.range(0.75, 1.1);
+    c.vx += Math.cos(a) * kick;
+    c.vy += Math.sin(a) * kick;
+    c.timer = (p.burstCooldown ?? 1.6) * ctx.rng.range(0.7, 1.35);
+    c.mode = 1;
+    c.timer2 = 0.3;
+  }
+  c.timer2 -= dt;
+  if (c.timer2 <= 0) {
+    c.mode = 0;
+  }
+  out.cap = top;
+};
+
+const anchor: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  noise(ctx, p.jitter ?? 8, dt, out);
+  out.ax += (c.tx - c.x) * 2.4;
+  out.ay += (c.ty - c.y) * 2.4;
+  damping(c, 2.6, out);
+  out.cap = Math.max(p.speed, 12);
+};
+
+export const ARC_LINKED = 1;
+
+const arclink: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  if (p.speed <= 0) {
+    out.ax += (c.tx - c.x) * 3;
+    out.ay += (c.ty - c.y) * 3;
+    damping(c, 4, out);
+    out.cap = 60;
+    return;
+  }
+  if (c.mode === ARC_LINKED) {
+    damping(c, 6, out);
+    out.cap = p.speed;
+    return;
+  }
+  c.timer -= dt;
+  if (c.timer <= 0 || len(c.tx - c.x, c.ty - c.y) < 50) {
+    const a = ctx.rng.angle();
+    const d = ctx.rng.range(ctx.arenaR * 0.15, ctx.arenaR * 0.82);
+    c.tx = Math.cos(a) * d;
+    c.ty = Math.sin(a) * d;
+    c.timer = ctx.rng.range(4, 8);
+  }
+  let cap = p.speed;
+  if (isPrey(c, ctx) && ctx.player.alive && gapToPlayer(c, ctx) < (p.sense ?? 200)) {
+    flee(c, ctx.player.x, ctx.player.y, p.accel * 1.4, out);
+    cap = p.speed * 1.3;
+  } else {
+    seek(c, c.tx, c.ty, p.accel, out);
+  }
+  noise(ctx, p.jitter ?? 20, dt, out);
+  damping(c, 0.4, out);
+  wallBias(c, ctx, out);
+  out.cap = cap;
+};
+
+const spark: BehaviorFn = (c, ctx, dt, out) => {
+  const p = c.species.params;
+  noise(ctx, p.jitter ?? 60, dt, out);
+  damping(c, 2.2, out);
+  out.cap = Math.max(p.speed, 1);
+};
+
 const spill: BehaviorFn = (c, _ctx, _dt, out) => {
   damping(c, 2.2, out);
   out.cap = 600;
@@ -366,6 +444,10 @@ export const BEHAVIORS: Record<BehaviorId, BehaviorFn> = {
   nodule: passive,
   colony: passive,
   apex: passive,
+  burst,
+  anchor,
+  arclink,
+  spark,
   stream,
   alertChase,
   lunger,
@@ -385,6 +467,10 @@ export function initBehaviorState(c: Creature, rng: Rng, arenaR: number): void {
   const d = rng.range(0, arenaR * 0.7);
   c.tx = Math.cos(a) * d;
   c.ty = Math.sin(a) * d;
+  if (c.species.behavior === "anchor" || c.species.behavior === "arclink") {
+    c.tx = c.x;
+    c.ty = c.y;
+  }
   if (c.species.behavior === "patrol") {
     c.vx = Math.cos(c.heading) * c.species.params.speed;
     c.vy = Math.sin(c.heading) * c.species.params.speed;

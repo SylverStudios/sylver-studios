@@ -11,6 +11,10 @@ export type BehaviorId =
   | "nodule"
   | "colony"
   | "apex"
+  | "burst"
+  | "anchor"
+  | "arclink"
+  | "spark"
   | "stream"
   | "alertChase"
   | "lunger"
@@ -44,6 +48,9 @@ export interface BehaviorParams {
   pullStrength?: number;
   groupMin?: number;
   groupMax?: number;
+  fieldRange?: number;
+  fieldSlow?: number;
+  linkRange?: number;
   chaseSpeed?: number;
   chaseTime?: number;
   restTime?: number;
