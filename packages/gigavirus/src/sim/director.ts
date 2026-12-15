@@ -119,7 +119,10 @@ export class Director {
     const ladder = host.stage.ladder
       .flatMap((id) => speciesById(id) ?? [])
       .filter((def) => def.id !== host.stage.moteSpecies);
-    const open = ladder.filter((def) => this.countAlive(host, def.id) < def.maxAlive);
+    const open = ladder.filter(
+      (def) =>
+        this.countAlive(host, def.id) < def.maxAlive && host.progress >= (def.minProgress ?? 0),
+    );
     if (open.length === 0) {
       return undefined;
     }

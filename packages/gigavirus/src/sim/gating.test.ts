@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vite-plus/test";
+import { viewFor } from "./bot.ts";
+import type { SimEvent } from "./events.ts";
+import { Sim } from "./sim.ts";
+import { speciesById } from "./species.ts";
+import { STAGES, stageById } from "./stages.ts";
+import type { SimInput, SpeciesDef } from "./types.ts";
+
+const dt = 1 / 60;
+const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
+const HARMLESS = new Set(["inert", "drift", "skittish", "school", "stream"]);
+
+function ladder(stageId: string): Array<SpeciesDef> {
+  const stage = stageById(stageId);
+  return stage.ladder
+    .flatMap((id) => speciesById(id) ?? [])
+    .filter((d) => d.id !== stage.moteSpecies);
+}
+
+function gate(id: string): number {
+  return speciesById(id)?.minProgress ?? 0;
+}
+
+function holdAt(sim: Sim, progress: number, seconds: number): Array<SimEvent> {
+  const s = sim.stage;
+  const r = s.startRadius + (s.criticalRadius - s.startRadius) * progress;
+  const events: Array<SimEvent> = [];
+  for (let i = 0; i < Math.ceil(seconds / dt); i++) {
+    sim.setPlayerRadius(r);
+    sim.setView(viewFor(sim));
+    sim.step(dt, idle);
+    events.push(...sim.drainEvents());
+  }
+  return events;
+}
+
+describe("threat gating", () => {
+  it("opens every stage with only harmless species and keeps hunters gated", () => {
+    for (const stage of STAGES) {
+      const open = ladder(stage.id).filter((d) => (d.minProgress ?? 0) <= 0);
+      expect(open.length).toBeGreaterThan(0);
+      expect(open.every((d) => HARMLESS.has(d.behavior))).toBe(true);
+    }
+  });
+
+  it("brings each stage's signature threats in last", () => {
+    expect(Math.max(...ladder("dish").map((d) => d.minProgress ?? 0))).toBe(gate("rotifer"));
+    expect(gate("lymphocyte")).toBeGreaterThan(0);
+    expect(gate("neutrophil")).toBeGreaterThan(gate("lymphocyte"));
+    expect(gate("bcell")).toBeGreaterThan(gate("neutrophil"));
+    expect(Math.max(...ladder("vein").map((d) => d.minProgress ?? 0))).toBe(gate("bcell"));
+  });
+
+  it("never spawns a species before its minimum progress", () => {
+    for (const stageId of ["dish", "vein"]) {
+      const sim = new Sim({ seed: 4, stageId });
+      sim.godMode = true;
+      let seen = 0;
+      for (let k = 0; k < 6; k++) {
+        holdAt(sim, 0, 5);
+        for (const c of sim.creatures) {
+          expect(c.species.minProgress ?? 0).toBeLessThanOrEqual(sim.progress());
+          seen++;
+        }
+      }
+      expect(seen).toBeGreaterThan(0);
+    }
+  });
+
+  it("cues each threat once, the first time it enters view", () => {
+    const sim = new Sim({ seed: 2, stageId: "vein" });
+    sim.godMode = true;
+    const debuts = holdAt(sim, 0.4, 90).filter((e) => e.type === "threatDebut");
+    const ids = debuts.map((e) => (e.type === "threatDebut" ? e.species : ""));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toEqual(expect.arrayContaining(["lymphocyte", "neutrophil", "bcell"]));
+    expect(ids.every((id) => gate(id) > 0)).toBe(true);
+    const harmless = ladder("vein").filter((d) => gate(d.id) <= 0);
+    expect(harmless.some((d) => ids.includes(d.id))).toBe(false);
+  });
+});

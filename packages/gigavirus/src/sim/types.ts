@@ -75,6 +75,7 @@ export interface SpeciesDef {
   wobble: number;
   shrinkResist?: number;
   flowFactor?: number;
+  minProgress?: number;
 }
 
 export interface StageDef {

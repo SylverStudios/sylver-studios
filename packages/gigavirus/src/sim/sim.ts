@@ -174,6 +174,7 @@ export class Sim {
     stagesCleared: 0,
   };
   private events: Array<SimEvent> = [];
+  private readonly seenThreats = new Set<string>();
   view: ViewRect;
   boss: ApexBoss | null = null;
   readonly twist: StageTwist | null;
@@ -414,7 +415,24 @@ export class Sim {
     if (this.twist) {
       this.twist.update(this.twistHost(), dt);
     }
+    if (active && p.alive && this.phase !== "boss") {
+      this.announceThreats();
+    }
     this.compact();
+  }
+
+  private announceThreats(): void {
+    const v = this.view;
+    for (const c of this.creatures) {
+      const def = c.species;
+      if (!c.alive || (def.minProgress ?? 0) <= 0 || this.seenThreats.has(def.id)) {
+        continue;
+      }
+      if (c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h) {
+        this.seenThreats.add(def.id);
+        this.emit({ type: "threatDebut", id: c.id, species: def.id, x: c.x, y: c.y });
+      }
+    }
   }
 
   private stepPlayer(dt: number, input: SimInput): void {
