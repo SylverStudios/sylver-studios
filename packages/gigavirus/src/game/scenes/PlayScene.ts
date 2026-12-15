@@ -40,7 +40,6 @@ import { hud } from "./hudBus.ts";
 import { createStageFx } from "../stages/stageFx.ts";
 import type { StageFx } from "../stages/stageFx.ts";
 import { transitionTo } from "./TransitionScene.ts";
-import { showUnlockToast } from "../ui/toast.ts";
 
 let active: PlayScene | null = null;
 
@@ -1527,7 +1526,6 @@ export class PlayScene extends Phaser.Scene {
         this.controls.suspend();
         this.scene.launch("Draft", { kind: "evolution" });
         this.scene.bringToTop("Draft");
-        this.releaseUnlocksInto(this.scene.get("Draft"));
       });
     });
   }
@@ -1734,21 +1732,8 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
-  private releaseUnlocksInto(target: Phaser.Scene): void {
-    const held = this.heldUnlocks.splice(0);
-    if (held.length === 0) {
-      return;
-    }
-    const L = services.layout;
-    const y = L.h - L.safe.bottom - 24 * L.ui;
-    target.events.once(Phaser.Scenes.Events.CREATE, () => {
-      for (const [i, text] of held.entries()) {
-        target.time.delayedCall(900 + i * 2400, () => {
-          sfx("sfx.unlock", "sfx.levelup", { volume: 0.8 });
-          showUnlockToast(target, y, text.kind, text.name.toUpperCase(), text.color, text.icon);
-        });
-      }
-    });
+  takeHeldUnlocks(): Array<UnlockText> {
+    return this.heldUnlocks.splice(0);
   }
 
   private showUnlock(text: UnlockText): void {

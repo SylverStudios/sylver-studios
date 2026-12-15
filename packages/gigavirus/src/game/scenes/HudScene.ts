@@ -49,6 +49,15 @@ interface BarLayout {
   compact: boolean;
 }
 
+interface ContestLayout {
+  x: number;
+  w: number;
+  y: number;
+  h: number;
+  labelY: number;
+  timerRow: { y: number; h: number };
+}
+
 interface Mark {
   id: number;
   text: Phaser.GameObjects.BitmapText;
@@ -273,6 +282,17 @@ export class HudScene extends Phaser.Scene implements HudApi {
     return { x: Math.round(L.w / 2 - w / 2), w, y, compact };
   }
 
+  private contestLayout(): ContestLayout {
+    const L = services.layout;
+    const u = L.ui;
+    const bar = this.bars();
+    const y = Math.max(bar.y, L.safe.top + 4 * u + this.youText.height);
+    const h = 6 * u;
+    const labelY = y + h + 3 * u;
+    const timerRow = { y: labelY + this.meterLabel.height + 2 * u, h: 9 * u };
+    return { x: bar.x, w: bar.w, y, h, labelY, timerRow };
+  }
+
   private readonly layout = (): void => {
     const L = services.layout;
     const u = L.ui;
@@ -334,6 +354,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.drawBossMarker(g, boss);
     }
     this.drawPartPointers(g, sim, dt);
+    const bars = this.bars();
+    if (bars.compact) {
+      const row = visible && boss ? this.contestLayout().timerRow : null;
+      this.multText.y = row
+        ? row.y + row.h + 2 * services.layout.ui
+        : bars.y + 26 * services.layout.ui;
+    }
     this.youText.setVisible(visible && boss !== undefined);
     this.levelText.setVisible(visible && !boss);
     this.meterLabel.setVisible(visible);
@@ -499,8 +526,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   ): void {
     const L = services.layout;
     const u = L.ui;
-    const { x, w, y } = this.bars();
-    const h = 6 * u;
+    const { x, w, y, h, labelY } = this.contestLayout();
     const def = bossDef(sim.stage.bossSpecies);
     const span = 2.2;
     const ratio = boss.r / Math.max(1, sim.edibleRadius());
@@ -550,11 +576,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const parts = sim.bossParts();
     this.meterLabel.setText(boss.edible ? `${run.bossName}  -  BITE IT` : run.bossName);
     this.meterLabel.setTint(boss.edible ? COLORS.aqua : def.labelColor);
-    this.meterLabel.setPosition(L.w / 2, y + h + 3 * u);
+    this.meterLabel.setPosition(L.w / 2, labelY);
     const lw = this.meterLabel.width;
     for (let i = 0; i < parts.total; i++) {
       g.fillStyle(i < parts.left ? def.partColor : def.partEmptyColor, 1);
-      g.fillRect(L.w / 2 + lw / 2 + 4 * u + i * 4 * u, y + h + 4 * u, 3 * u, 3 * u);
+      g.fillRect(L.w / 2 + lw / 2 + 4 * u + i * 4 * u, labelY + u, 3 * u, 3 * u);
     }
   }
 
