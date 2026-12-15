@@ -1,0 +1,308 @@
+import { describe, expect, it } from "vite-plus/test";
+import type { SimEvent } from "./events.ts";
+import { MACROPHAGE } from "./macrophage.ts";
+import { len } from "./math.ts";
+import { nextStage, syntheticCarry } from "./progression.ts";
+import { Sim } from "./sim.ts";
+import { SPECIES } from "./species.ts";
+import { stageById } from "./stages.ts";
+import { TUNING } from "./tuning.ts";
+import type { SimInput } from "./types.ts";
+import { CURRENT, currentAt, currentProfile } from "./vein.ts";
+
+const dt = 1 / 60;
+const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
+
+function veinSim(seed = 1): Sim {
+  const sim = new Sim({ seed, stageId: "vein", view: { x: -150, y: -100, w: 300, h: 200 } });
+  sim.clearCreatures();
+  sim.drainEvents();
+  return sim;
+}
+
+function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
+  const events: Array<SimEvent> = [];
+  for (let i = 0; i < n; i++) {
+    sim.step(dt, input);
+    events.push(...sim.drainEvents());
+  }
+  return events;
+}
+
+function placePlayer(sim: Sim, x: number, y: number): void {
+  sim.player.x = x;
+  sim.player.y = y;
+  sim.player.vx = 0;
+  sim.player.vy = 0;
+}
+
+describe("the vein stage", () => {
+  it("follows The Dish in the run order and carries the run into it", () => {
+    expect(nextStage("dish")?.id).toBe("vein");
+    const carry = syntheticCarry(4, "vein")!;
+    const sim = new Sim({ seed: 4, stageId: "vein", carry });
+    expect(sim.stage.name).toBe("The Vein");
+    expect(sim.picked.length).toBe(carry.picked.length);
+    expect(sim.player.r).toBe(TUNING.startRadius);
+    expect(sim.creatures.some((c) => stageById("vein").ladder.includes(c.species.id))).toBe(true);
+  });
+});
+
+describe("the current", () => {
+  it("circulates tangentially, strongest in the band and calm at the wall and center", () => {
+    const R = TUNING.arenaRadius;
+    const out = { x: 0, y: 0 };
+    expect(currentProfile(CURRENT.bandCenter)).toBeGreaterThan(0.95);
+    expect(currentProfile(1)).toBe(0);
+    expect(currentProfile(0.05)).toBeLessThan(0.1);
+    currentAt(R * CURRENT.bandCenter, 0, 0, R, out);
+    expect(Math.abs(out.y)).toBeGreaterThan(CURRENT.peak * 0.95);
+    expect(Math.abs(out.x)).toBeLessThan(CURRENT.peak * CURRENT.meander + 1e-6);
+  });
+
+  it("carries an idle player along the vessel", () => {
+    const sim = veinSim();
+    const R = sim.arenaR * CURRENT.bandCenter;
+    placePlayer(sim, R, 0);
+    stepN(sim, 120);
+    const moved = len(sim.player.x - R, sim.player.y);
+    expect(moved).toBeGreaterThan(CURRENT.peak * 1.6);
+    expect(len(sim.drift.x, sim.drift.y)).toBeGreaterThan(CURRENT.peak * 0.8);
+  });
+
+  it("makes riding it fast and fighting it slow, without taking control", () => {
+    const R = TUNING.arenaRadius * CURRENT.bandCenter;
+    const run = (dir: number): number => {
+      const sim = veinSim();
+      placePlayer(sim, R, 0);
+      sim.godMode = true;
+      stepN(sim, 90, { moveX: 0, moveY: dir, lunge: false });
+      return sim.player.y;
+    };
+    const ride = run(1);
+    const fight = run(-1);
+    expect(ride).toBeGreaterThan(0);
+    expect(fight).toBeLessThan(0);
+    expect(ride / -fight).toBeGreaterThan(1.6);
+  });
+
+  it("carries creatures and feeds red-cell streams from upstream, off-screen", () => {
+    const sim = veinSim(3);
+    const R = sim.arenaR * CURRENT.bandCenter;
+    placePlayer(sim, R, 0);
+    sim.godMode = true;
+    stepN(sim, 120);
+    const cells = sim.creatures.filter((c) => c.species.id === "redcell");
+    expect(cells.length).toBeGreaterThanOrEqual(4);
+    const speedAt = (c: (typeof cells)[number]): number => {
+      const f = sim.flowAt(c.x, c.y, { x: 0, y: 0 });
+      return len(f.x, f.y);
+    };
+    const cell = cells.reduce((a, b) => (speedAt(b) > speedAt(a) ? b : a));
+    const x0 = cell.x;
+    const y0 = cell.y;
+    stepN(sim, 30);
+    expect(len(cell.x - x0, cell.y - y0)).toBeGreaterThan(CURRENT.peak * 0.25);
+  });
+});
+
+describe("vein creatures", () => {
+  it("telegraph every attack for at least 0.6 s", () => {
+    expect(SPECIES.lymphocyte.params.alertTime).toBeGreaterThanOrEqual(0.6);
+    expect(SPECIES.neutrophil.params.windup).toBeGreaterThanOrEqual(0.6);
+    expect(SPECIES.bcell.params.windup).toBeGreaterThanOrEqual(0.6);
+    expect(MACROPHAGE.lungeTelegraph).toBeGreaterThanOrEqual(0.6);
+    expect(MACROPHAGE.lungeTelegraphEnraged).toBeGreaterThanOrEqual(0.6);
+    expect(MACROPHAGE.volleyTelegraph).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it("lymphocytes alert, hold, then chase", () => {
+    const sim = veinSim();
+    sim.godMode = true;
+    const c = sim.debugSpawn("lymphocyte", 60, 0, 18);
+    const events = stepN(sim, 6);
+    expect(events.some((e) => e.type === "alert" && e.id === c.id)).toBe(true);
+    expect(c.telegraph).toBeGreaterThan(0);
+    const before = len(c.x - sim.player.x, c.y - sim.player.y);
+    stepN(sim, Math.ceil(0.55 / dt));
+    expect(c.mode).toBe(1);
+    stepN(sim, Math.ceil(0.6 / dt));
+    expect(c.mode).toBe(2);
+    expect(len(c.x - sim.player.x, c.y - sim.player.y)).toBeLessThan(before);
+  });
+
+  it("neutrophils wind up for at least 0.6 s, then dash in a locked direction", () => {
+    const sim = veinSim();
+    sim.godMode = true;
+    sim.setPlayerRadius(16);
+    const c = sim.debugSpawn("neutrophil", 120, 0, 26);
+    let t = 0;
+    let windupAt = -1;
+    let dashAt = -1;
+    for (let i = 0; i < 240 && dashAt < 0; i++) {
+      const ev = stepN(sim, 1);
+      t += dt;
+      if (windupAt < 0 && ev.some((e) => e.type === "enemyWindup" && e.id === c.id)) {
+        windupAt = t;
+      }
+      if (ev.some((e) => e.type === "enemyLunge" && e.id === c.id)) {
+        dashAt = t;
+      }
+    }
+    expect(windupAt).toBeGreaterThan(0);
+    expect(dashAt - windupAt).toBeGreaterThanOrEqual(0.6);
+    expect(len(c.vx, c.vy)).toBeGreaterThan(300);
+  });
+
+  it("B-cells charge, then fire homing antibodies that are never edible and expire", () => {
+    const sim = veinSim();
+    sim.setPlayerRadius(30);
+    sim.godMode = true;
+    const b = sim.debugSpawn("bcell", 260, 0, 38);
+    let fireAt = -1;
+    let windAt = -1;
+    for (let i = 0; i < 60 * 6 && fireAt < 0; i++) {
+      const ev = stepN(sim, 1);
+      if (windAt < 0 && ev.some((e) => e.type === "enemyWindup" && e.id === b.id)) {
+        windAt = sim.time;
+      }
+      if (ev.some((e) => e.type === "antibodyFire" && e.id === b.id)) {
+        fireAt = sim.time;
+      }
+    }
+    expect(fireAt - windAt).toBeGreaterThanOrEqual(0.6);
+    const abs = sim.creatures.filter((c) => c.species.id === "antibody");
+    expect(abs.length).toBe(2);
+    for (const a of abs) {
+      expect(a.species.hazard).toBe(true);
+      expect(a.edible).toBe(false);
+      expect(a.r).toBeLessThan(sim.player.r);
+    }
+    const ids = new Set(abs.map((a) => a.id));
+    const events = stepN(sim, Math.ceil((3 + 0.5) / dt));
+    expect(sim.creatures.some((c) => ids.has(c.id))).toBe(false);
+    expect(events.some((e) => e.type === "shrink" && e.source === "expire" && ids.has(e.id))).toBe(
+      true,
+    );
+  });
+
+  it("antibodies home with a limited turn rate and are spent on a hit", () => {
+    const sim = veinSim();
+    sim.setPlayerRadius(20);
+    const a = sim.debugSpawn("antibody", -200, 0, 5);
+    a.noCull = true;
+    a.heading = Math.PI;
+    a.timer2 = 150;
+    a.turn = 1;
+    a.lifetime = 3;
+    stepN(sim, 6);
+    expect(Math.abs(Math.cos(a.heading) + 1)).toBeLessThan(0.1);
+    a.x = -200;
+    a.y = 0;
+    a.heading = 0.8;
+    a.lifetime = 3;
+    let hit = false;
+    for (let i = 0; i < 60 * 3 && !hit; i++) {
+      hit = stepN(sim, 1).some((e) => e.type === "hit");
+    }
+    expect(hit).toBe(true);
+    expect(a.alive).toBe(false);
+  });
+});
+
+function bossSim(): Sim {
+  const sim = veinSim(2);
+  sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+  stepN(sim, 2);
+  stepN(sim, Math.ceil(TUNING.boss.warningTime / dt) + 2);
+  return sim;
+}
+
+describe("macrophage", () => {
+  it("arrives as the Vein's apex with five lysosomes in reserve", () => {
+    const sim = bossSim();
+    const boss = sim.bossCreature()!;
+    expect(sim.phase).toBe("boss");
+    expect(boss.species.id).toBe("macrophage");
+    expect(boss.r).toBeGreaterThan(sim.player.r);
+    expect(sim.bossParts()).toEqual({ left: 5, total: 5 });
+    expect(sim.creatures.some((c) => c.species.id === "lysosome")).toBe(false);
+  });
+
+  it("overextends after a missed lunge: sheds mass and exposes edible lysosomes", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    placePlayer(sim, boss.x + boss.r + sim.player.r + 120, boss.y);
+    let windup = false;
+    for (let i = 0; i < 60 * 8 && !windup; i++) {
+      const ev = stepN(sim, 1);
+      windup = ev.some((e) => e.type === "enemyWindup" && e.id === boss.id && e.kind === "lunge");
+      if (!windup) {
+        placePlayer(sim, boss.x + boss.r + sim.player.r + 120, boss.y);
+      }
+    }
+    expect(windup).toBe(true);
+    placePlayer(sim, boss.x, boss.y + boss.r + sim.player.r + 400);
+    const r0 = boss.r;
+    let over: SimEvent | undefined;
+    for (let i = 0; i < 120 && !over; i++) {
+      over = stepN(sim, 1).find((e) => e.type === "bossOverextend");
+      sim.player.x = boss.x;
+      sim.player.y = boss.y + boss.r + sim.player.r + 400;
+    }
+    expect(over).toBeDefined();
+    expect(boss.r).toBeLessThan(r0);
+    stepN(sim, Math.ceil(MACROPHAGE.lysosomeEmerge / dt) + 1);
+    const lys = sim.creatures.filter((c) => c.species.id === "lysosome");
+    expect(lys).toHaveLength(5);
+    expect(lys.every((l) => l.edible)).toBe(true);
+    const r1 = boss.r;
+    placePlayer(sim, lys[0].x, lys[0].y);
+    const eaten = stepN(sim, 1);
+    expect(eaten.some((e) => e.type === "bossShrink")).toBe(true);
+    expect(boss.r).toBeCloseTo(r1 * Math.sqrt(1 - MACROPHAGE.lysosomeMassLoss), 3);
+    expect(sim.bossParts().left).toBe(4);
+    placePlayer(sim, boss.x, boss.y + boss.r + sim.player.r + 600);
+    const later = stepN(sim, Math.ceil(MACROPHAGE.overextendTime / dt) + 2);
+    expect(later.some((e) => e.type === "bossRetract")).toBe(true);
+    expect(sim.creatures.some((c) => c.species.id === "lysosome")).toBe(false);
+  });
+
+  it("fires telegraphed antibody volleys and calls recruits that feed you", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    let volley = 0;
+    let recruits = 0;
+    for (let i = 0; i < 60 * 20; i++) {
+      placePlayer(sim, boss.x + boss.r + sim.player.r + 500, boss.y);
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "antibodyFire" && e.boss) {
+          volley = e.count;
+        }
+        if (e.type === "bossBud") {
+          recruits += e.count;
+        }
+      }
+    }
+    expect(volley).toBe(MACROPHAGE.volleyShots);
+    expect(recruits).toBeGreaterThanOrEqual(3);
+    const rec = sim.creatures.filter((c) => c.species.id === "recruit");
+    expect(rec.some((c) => c.r < sim.player.r)).toBe(true);
+  });
+
+  it("flips to edible and flees once smaller, then is devoured into the Outbreak", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    boss.r = sim.player.r * 0.9;
+    const ev = stepN(sim, 2);
+    expect(ev.some((e) => e.type === "bossEdible" && e.edible)).toBe(true);
+    expect(sim.boss!.stateName()).toBe("flee");
+    placePlayer(sim, boss.x, boss.y);
+    const done = stepN(sim, 1);
+    expect(done.some((e) => e.type === "bossDevour")).toBe(true);
+    expect(sim.phase).toBe("outbreak");
+  });
+});

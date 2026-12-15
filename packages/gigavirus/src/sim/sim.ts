@@ -18,7 +18,15 @@ import type { PlayerStats } from "./stats.ts";
 import { TUNING } from "./tuning.ts";
 import { TWISTS } from "./twists.ts";
 import type { StageTwist, TwistHost, Vec2 } from "./twists.ts";
-import type { Creature, SimInput, SpeciesDef, StageDef, StagePhase, ViewRect } from "./types.ts";
+import type {
+  BehaviorId,
+  Creature,
+  SimInput,
+  SpeciesDef,
+  StageDef,
+  StagePhase,
+  ViewRect,
+} from "./types.ts";
 
 export interface PlayerState {
   x: number;
@@ -123,6 +131,13 @@ function blankCreature(species: SpeciesDef): Creature {
   };
 }
 const SPILL_PICKUP_DELAY = 0.55;
+const SELF_HEADING: ReadonlySet<BehaviorId> = new Set<BehaviorId>([
+  "patrol",
+  "lumber",
+  "lunger",
+  "shooter",
+  "antibody",
+]);
 
 export class Sim {
   readonly seed: number;
@@ -294,6 +309,10 @@ export class Sim {
 
   topSpeed(): number {
     return topSpeed(this.player.r, this.stats);
+  }
+
+  baseTopSpeed(): number {
+    return TUNING.player.baseTopSpeed * this.flowScale();
   }
 
   xpForNextLevel(): number {
@@ -509,7 +528,10 @@ export class Sim {
       },
       edibleR: this.currentEdibleRadius(),
       groups: this.groups,
+      playerTopSpeed: this.baseTopSpeed(),
       emit: (e) => this.emit(e),
+      spawn: (def, x, y, r) => this.spawnCreature(def, x, y, r, 0),
+      flowAt: (x, y, out) => this.flowAt(x, y, out),
     };
   }
 
@@ -570,6 +592,9 @@ export class Sim {
       if (c.lifetime < Infinity) {
         c.lifetime -= dt;
         if (c.lifetime <= 0) {
+          if (c.species.hazard) {
+            this.emit({ type: "shrink", id: c.id, x: c.x, y: c.y, amount: 1, source: "expire" });
+          }
           this.despawn(c);
           continue;
         }
@@ -642,7 +667,7 @@ export class Sim {
     }
     if (
       c.species.faces &&
-      c.species.behavior !== "patrol" &&
+      !SELF_HEADING.has(c.species.behavior) &&
       !isBossPart(c.species) &&
       !isApex(c.species)
     ) {
@@ -890,6 +915,10 @@ export class Sim {
     p.vy = -ny * kb;
     p.lungeActive = 0;
     p.invuln = TUNING.capsid.invulnTime;
+    if (c.species.hazard && c.lifetime < Infinity) {
+      this.emit({ type: "shrink", id: c.id, x: c.x, y: c.y, amount: 1, source: "spent" });
+      this.despawn(c);
+    }
     this.emit({
       type: "hit",
       x: p.x + nx * p.r,
@@ -990,7 +1019,7 @@ export class Sim {
   }
 
   private spawnShed(c: Creature, area: number, maxCount: number): void {
-    const def = SPECIES.mote;
+    const def = speciesById(this.stage.moteSpecies) ?? SPECIES.mote;
     const count = clamp(Math.round(area / 30), 1, maxCount);
     const r = Math.max(2.4, Math.min(bodyRadius(def) * 1.2, Math.sqrt(area / count)));
     for (let i = 0; i < count; i++) {
@@ -1458,6 +1487,7 @@ export class Sim {
       playerVX: p.vx,
       playerVY: p.vy,
       playerTopSpeed: this.topSpeed(),
+      playerBaseSpeed: this.baseTopSpeed(),
       playerAlive: p.alive,
       edibleR: this.edibleRadius(),
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),

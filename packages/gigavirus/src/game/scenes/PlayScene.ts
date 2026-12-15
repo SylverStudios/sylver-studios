@@ -9,6 +9,7 @@ import type { RunCarry } from "../../sim/progression.ts";
 import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
+import { CURRENT } from "../../sim/vein.ts";
 import type { ViewRect } from "../../sim/types.ts";
 import { Controls } from "../input/controls.ts";
 import { ParallaxSpecks } from "../render/ambience.ts";
@@ -17,6 +18,7 @@ import { CameraDirector } from "../render/cameraDirector.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { PlayerRenderer } from "../render/player.ts";
+import { VeinFx } from "../render/vein.ts";
 import { Particles, Rings } from "../fx/particles.ts";
 import { resetInput, run } from "../run.ts";
 import { flashScale, haptic, services } from "../services.ts";
@@ -74,6 +76,8 @@ export class PlayScene extends Phaser.Scene {
   private onboardTimer = 0;
   private surgeLine: { x: number; y: number; tx: number; ty: number; t: number } | null = null;
   private carry: RunCarry | undefined;
+  private veinFx!: VeinFx;
+  private readonly camFlow = { x: 0, y: 0 };
   private stageId: string | undefined;
 
   constructor() {
@@ -147,7 +151,7 @@ export class PlayScene extends Phaser.Scene {
       26,
       0.9,
       [5, 12],
-      0xb8_ff_f0,
+      this.sim.stage.palette.speck ?? 0xb8_ff_f0,
       [0.18, 0.45],
       false,
     );
@@ -157,6 +161,13 @@ export class PlayScene extends Phaser.Scene {
     this.rings = new Rings(this, this.worldLayer, 9000);
     this.telegraph = this.add.graphics().setDepth(900);
     this.worldLayer.add(this.telegraph);
+    this.veinFx = new VeinFx(this, this.worldLayer, {
+      particles: this.particles,
+      rings: this.rings,
+      creatures: this.creatures,
+      trauma: (v) => this.camDir.addTrauma(v),
+      flash: (a, c) => this.flashScreen(a, c),
+    });
     this.bokeh = new ParallaxSpecks(
       this,
       this.overlayLayer,
@@ -164,7 +175,7 @@ export class PlayScene extends Phaser.Scene {
       7,
       1.3,
       [60, 150],
-      0x9f_ff_f0,
+      this.sim.stage.palette.bokeh ?? 0x9f_ff_f0,
       [0.03, 0.07],
       true,
     );
@@ -359,6 +370,12 @@ export class PlayScene extends Phaser.Scene {
     const zoom = this.camDir.effectiveZoom;
     const view = this.viewRect();
     this.creatures.update(sim.creatures, dt, zoom, view, p.lungeActive > 0);
+    this.veinFx.update(dt, sim, view, zoom);
+    const camFlow = sim.flowAt(this.camDir.x, this.camDir.y, this.camFlow);
+    this.specks.driftX = camFlow.x * zoom;
+    this.specks.driftY = camFlow.y * zoom;
+    this.bokeh.driftX = camFlow.x * zoom;
+    this.bokeh.driftY = camFlow.y * zoom;
     if (this.outbreak) {
       this.dissolveBySwell();
     }
@@ -450,6 +467,7 @@ export class PlayScene extends Phaser.Scene {
     s.camX = this.worldCam.midPoint.x;
     s.camY = this.worldCam.midPoint.y;
     s.zoom = z;
+    s.flow = this.sim.twist?.flowAt ? CURRENT.peak * this.sim.flowScale() : 0;
   }
 
   private updatePostFx(dtReal: number): void {
@@ -949,6 +967,16 @@ export class PlayScene extends Phaser.Scene {
         this.onOutbreak(e.x, e.y, e.r);
         break;
       }
+      case "enemyWindup":
+      case "enemyLunge":
+      case "antibodyFire":
+      case "bossEngulf":
+      case "bossOverextend":
+      case "bossRetract":
+      case "bossEnrage": {
+        this.veinFx.handle(e);
+        break;
+      }
     }
   }
 
@@ -1046,6 +1074,7 @@ export class PlayScene extends Phaser.Scene {
         }
       }
     }
+    this.veinFx.drawTelegraphs(g, this.sim, this.time.now);
   }
 
   private updateOnboarding(dtReal: number): void {
