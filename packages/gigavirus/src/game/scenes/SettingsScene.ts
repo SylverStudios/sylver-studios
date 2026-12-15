@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { LUNGE_BUTTON_SIDES } from "../../sim/save.ts";
 import { applyAudioSettings, haptic, services } from "../services.ts";
 import { COLORS, MenuNav, PixelButton, nine, pixelText } from "../ui/widgets.ts";
 
@@ -44,7 +45,7 @@ export class SettingsScene extends Phaser.Scene {
     const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.72).setOrigin(0, 0);
     dim.setInteractive();
     const pw = Math.min(224, L.uiW - 10);
-    const ph = Math.min(206, L.uiH - 8);
+    const ph = Math.min(225, L.uiH - 8);
     const cy = L.h / 2;
     const panel = nine(this, "ui.panel", L.w / 2, cy, pw, ph);
     panel.setScale(u * 0.9);
@@ -99,6 +100,16 @@ export class SettingsScene extends Phaser.Scene {
         value: () => (s.reducedFlashing ? "ON" : "OFF"),
         change: () => {
           s.reducedFlashing = !s.reducedFlashing;
+          persist();
+        },
+      },
+      {
+        label: "LUNGE BUTTON",
+        value: () => s.lungeButton.toUpperCase(),
+        change: (d) => {
+          const i = LUNGE_BUTTON_SIDES.indexOf(s.lungeButton);
+          const n = LUNGE_BUTTON_SIDES.length;
+          s.lungeButton = LUNGE_BUTTON_SIDES[(i + d + n) % n] ?? "auto";
           persist();
         },
       },

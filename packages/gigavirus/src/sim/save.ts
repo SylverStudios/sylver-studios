@@ -2,12 +2,21 @@ export const SAVE_VERSION = 2;
 export const SAVE_KEY = "gigavirus.save";
 export const MAX_RECORDS = 5;
 
+export type LungeButtonSide = "auto" | "left" | "right";
+
+export const LUNGE_BUTTON_SIDES: ReadonlyArray<LungeButtonSide> = ["auto", "left", "right"];
+
 export interface Settings {
   musicVolume: number;
   sfxVolume: number;
   shake: number;
   haptics: boolean;
   reducedFlashing: boolean;
+  lungeButton: LungeButtonSide;
+}
+
+function lungeSide(v: string): LungeButtonSide {
+  return LUNGE_BUTTON_SIDES.find((s) => s === v) ?? "auto";
 }
 
 export interface LifetimeStats {
@@ -64,6 +73,7 @@ export function defaultSettings(): Settings {
     shake: 1,
     haptics: true,
     reducedFlashing: false,
+    lungeButton: "auto",
   };
 }
 
@@ -251,6 +261,7 @@ export function parseSave(text: string | null | undefined): SaveData {
       shake: num(settings.shake, base.settings.shake, 0, 1),
       haptics: bool(settings.haptics, base.settings.haptics),
       reducedFlashing: bool(settings.reducedFlashing, base.settings.reducedFlashing),
+      lungeButton: lungeSide(str(settings.lungeButton, "auto")),
     },
     stats: {
       runs: int(stats.runs, 0),

@@ -617,6 +617,7 @@ export class DraftScene extends Phaser.Scene {
     }
     this.picked = true;
     this.index = i;
+    this.input.enabled = false;
     play.resumeControls();
     const evo = this.kind === "evolution";
     const rarity = card.def.rarity;

@@ -1099,6 +1099,7 @@ export class Sim {
       capsid: p.capsid,
       spilled: spill,
       byId: c ? c.id : 0,
+      fatal: p.capsid <= 0 && !(s.dormant && !p.dormantUsed),
     });
     if (s.titan && c) {
       this.shrinkCreature(c, 0.3, "titan");

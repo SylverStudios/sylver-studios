@@ -3,6 +3,7 @@ import { viewFor } from "./bot.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { OPENING } from "./opening.ts";
+import { defaultSave, parseSave, serializeSave } from "./save.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
 import type { SimInput } from "./types.ts";
@@ -284,5 +285,17 @@ describe("opening composition", () => {
     const after = sim.openingIds.map((id) => sim.creatureById(id)!).map((c) => [c.x, c.y]);
     expect(after).toEqual(before);
     expect(OPENING.reach).toBeLessThan(sim.player.r * 12);
+  });
+});
+
+describe("handed lunge button setting", () => {
+  it("defaults to auto, keeps a chosen side and rejects junk", () => {
+    expect(defaultSave().settings.lungeButton).toBe("auto");
+    const data = defaultSave();
+    data.settings.lungeButton = "left";
+    expect(parseSave(serializeSave(data)).settings.lungeButton).toBe("left");
+    expect(
+      parseSave(JSON.stringify({ settings: { lungeButton: "middle" } })).settings.lungeButton,
+    ).toBe("auto");
   });
 });

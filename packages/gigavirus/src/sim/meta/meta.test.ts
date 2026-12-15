@@ -462,7 +462,9 @@ describe("feats and unlocks", () => {
     const save = defaultSave();
     const ctx = new RunContext(save.meta, save.stats);
     const a = simFor(ctx);
-    feed(ctx, a, [{ type: "hit", x: 0, y: 0, fromX: 0, fromY: 0, capsid: 1, spilled: 1, byId: 2 }]);
+    feed(ctx, a, [
+      { type: "hit", x: 0, y: 0, fromX: 0, fromY: 0, capsid: 1, spilled: 1, byId: 2, fatal: false },
+    ]);
     feed(ctx, a, [{ type: "bossDevour", id: 1, x: 0, y: 0, r: 40 }]);
     expect(ctx.tracker.clearedUnhit).toBe(0);
     const b = simFor(ctx, 8);
