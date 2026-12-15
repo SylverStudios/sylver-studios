@@ -306,6 +306,16 @@ export class Sim {
     return lv <= 0 ? 0 : TUNING.growth.levelBase * Math.pow(lv, TUNING.growth.levelExp);
   }
 
+  graceRadius(): number {
+    const d = this.stage.director;
+    const graceTime = d?.graceTime ?? TUNING.director.graceTime;
+    if (this.phase !== "feed" || this.time >= graceTime) {
+      return 0;
+    }
+    const screens = d?.graceSafeScreens ?? TUNING.director.graceSafeScreens;
+    return screens * Math.min(this.view.w, this.view.h) + this.player.r;
+  }
+
   growthLocked(): boolean {
     return this.phase !== "feed";
   }
@@ -512,6 +522,7 @@ export class Sim {
         alive: p.alive && this.phase !== "dead",
       },
       edibleR: this.currentEdibleRadius(),
+      safeR: this.graceRadius(),
       groups: this.groups,
       emit: (e) => this.emit(e),
     };
@@ -560,6 +571,28 @@ export class Sim {
     }
   }
 
+  private keepClear(c: Creature, safeR: number, out: Steer): void {
+    const p = this.player;
+    const fx = c.x - p.x;
+    const fy = c.y - p.y;
+    const fd = len(fx, fy) || 1;
+    const edge = safeR + c.r;
+    if (fd >= edge) {
+      return;
+    }
+    const nx = fx / fd;
+    const ny = fy / fd;
+    const inward = -(c.vx * nx + c.vy * ny);
+    if (inward > 0) {
+      c.vx += nx * inward;
+      c.vy += ny * inward;
+    }
+    const along = out.ax * nx + out.ay * ny;
+    const push = Math.max(0, along) + 120 * (1 - fd / edge);
+    out.ax = out.ax - along * nx + push * nx;
+    out.ay = out.ay - along * ny + push * ny;
+  }
+
   private stepCreatures(dt: number): void {
     const ctx = this.behaviorContext();
     const out = this.steer;
@@ -595,6 +628,9 @@ export class Sim {
         }
         continue;
       }
+      if (ctx.safeR > 0 && c.stun <= 0 && c.species.spawnWeight > 0 && c.r >= ctx.edibleR) {
+        this.keepClear(c, ctx.safeR, out);
+      }
       if (this.phase === "critical" && c.species.spawnWeight > 0) {
         const fx = c.x - p.x;
         const fy = c.y - p.y;
@@ -607,7 +643,7 @@ export class Sim {
       c.vy += out.ay * dt;
       this.integrateCreature(c, dt, out.cap);
       if (c.species.behavior === "vortex" && c.vortex > 0.05 && c.r >= this.edibleRadius()) {
-        this.applyVortex(c, dt, ctx.player.alive);
+        this.applyVortex(c, dt, ctx.player.alive && ctx.safeR <= 0);
       }
     }
   }
@@ -1440,10 +1476,13 @@ export class Sim {
       playerX: p.x,
       playerY: p.y,
       playerR: p.r,
+      playerVX: p.vx,
+      playerVY: p.vy,
       edibleR: this.edibleRadius(),
       progress: this.progress(),
       view: this.view,
       bossActive: this.phase === "boss",
+      graceR: this.graceRadius(),
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       newGroupId: () => this.nextGroup++,

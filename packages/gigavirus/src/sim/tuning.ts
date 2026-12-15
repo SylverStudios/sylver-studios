@@ -15,7 +15,7 @@ export const TUNING = {
   },
 
   growth: {
-    efficiency: 0.12,
+    efficiency: 0.1,
     efficiencySizeExp: 0.5,
     tierRadii: [12.5, 22.2, 37.8],
     levelBase: 120,
@@ -56,10 +56,10 @@ export const TUNING = {
   },
 
   director: {
-    basePopulation: 40,
+    basePopulation: 30,
     populationAreaExp: 0.22,
     maxPopulation: 70,
-    largerShareStart: 0.65,
+    largerShareStart: 0.4,
     largerShareEnd: 0.15,
     guaranteeEdible: 3,
     guaranteeScreens: 1.5,
@@ -69,6 +69,11 @@ export const TUNING = {
     cullDistanceScreens: 2.2,
     moteShare: 0.12,
     bossPopulationScale: 0.2,
+    inViewMin: 8,
+    inViewMax: 14,
+    edgeFillPerSecond: 6,
+    graceTime: 20,
+    graceSafeScreens: 0.5,
   },
 
   boss: {
