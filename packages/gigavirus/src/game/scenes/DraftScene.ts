@@ -54,6 +54,33 @@ interface Geometry {
   midY: number;
 }
 
+function stackHeight(texts: ReadonlyArray<Phaser.GameObjects.BitmapText>, gap: number): number {
+  let h = 0;
+  for (const [i, t] of texts.entries()) {
+    h += t.height + (i > 0 ? gap : 0);
+  }
+  return h;
+}
+
+function fitBody(
+  texts: Array<Phaser.GameObjects.BitmapText>,
+  room: number,
+  gap: number,
+): Array<Phaser.GameObjects.BitmapText> {
+  let body = texts;
+  if (body.length > 1 && stackHeight(body, gap) > room) {
+    const [rule, ...rest] = body;
+    rule?.destroy();
+    body = rest;
+  }
+  while (stackHeight(body, gap) > room && body.every((t) => t.scaleX > 1)) {
+    for (const t of body) {
+      t.setScale(t.scaleX - 1);
+    }
+  }
+  return body;
+}
+
 export class DraftScene extends Phaser.Scene {
   private kind: DraftKind = "draft";
   private cards: Array<Card> = [];
@@ -533,13 +560,9 @@ export class DraftScene extends Phaser.Scene {
             originY: 0,
           })
         : null;
-      const textH =
-        name.height +
-        2 * u +
-        rar.height +
-        6 * u +
-        desc.height +
-        (change ? change.height + 4 * u : 0);
+      const head = name.height + 2 * u + rar.height + 6 * u;
+      const body = fitBody(change ? [desc, change] : [desc], ch * u - 31 * u - 32 - head, 4 * u);
+      const textH = head + stackHeight(body, 4 * u);
       const room = ch * u - 9 * u - 6 * u - 16 * u - textH;
       const iconScale = Math.max(1, Math.min(Math.round((u * 36) / 32), Math.floor(room / 32)));
       let y = -(ch / 2) * u + 9 * u;
@@ -550,11 +573,11 @@ export class DraftScene extends Phaser.Scene {
       y += name.height + 2 * u;
       rar.setY(Math.round(y));
       y += rar.height + 6 * u;
-      desc.setY(Math.round(y));
-      parts.push(name, rar, desc);
-      if (change) {
-        change.setY(Math.round(y + desc.height + 4 * u));
-        parts.push(change);
+      parts.push(name, rar);
+      for (const t of body) {
+        t.setY(Math.round(y));
+        parts.push(t);
+        y += t.height + 4 * u;
       }
       if (level) {
         parts.push(
@@ -597,38 +620,32 @@ export class DraftScene extends Phaser.Scene {
               originY: 0,
             })
           : null;
-      const changeH = change ? change.height + 2 * u : 0;
-      if (grid) {
-        const total = name.height + 2 * u + desc.height + changeH;
-        name.setY(Math.round(-total / 2));
-        desc.setY(Math.round(name.y + name.height + 2 * u));
-        parts.push(name, desc);
-        if (change) {
-          change.setY(Math.round(desc.y + desc.height + 2 * u));
-          parts.push(change);
-        }
-        if (level) {
-          const tint = level === "NEW" ? COLORS.gold : COLORS.aqua;
-          parts.push(badgeChip(this, right + 2 * u, -(ch / 2) * u, level, tint));
-        }
-      } else {
-        const rar = pixelText(this, tx, 0, level ? `${rarityText}  ${level}` : rarityText, {
-          color,
-          originX: 0,
-          originY: 0,
-        });
-        const total = name.height + 2 * u + rar.height + 4 * u + desc.height + changeH;
-        let y = -total / 2;
-        name.setY(Math.round(y));
-        y += name.height + 2 * u;
+      const rar = grid
+        ? null
+        : pixelText(this, tx, 0, level ? `${rarityText}  ${level}` : rarityText, {
+            color,
+            originX: 0,
+            originY: 0,
+          });
+      const head = name.height + 2 * u + (rar ? rar.height + 4 * u : 0);
+      const body = fitBody(change ? [desc, change] : [desc], (ch - 8) * u - head, 2 * u);
+      let y = -(head + stackHeight(body, 2 * u)) / 2;
+      name.setY(Math.round(y));
+      y += name.height + 2 * u;
+      parts.push(name);
+      if (rar) {
         rar.setY(Math.round(y));
         y += rar.height + 4 * u;
-        desc.setY(Math.round(y));
-        parts.push(name, rar, desc);
-        if (change) {
-          change.setY(Math.round(y + desc.height + 2 * u));
-          parts.push(change);
-        }
+        parts.push(rar);
+      }
+      for (const t of body) {
+        t.setY(Math.round(y));
+        parts.push(t);
+        y += t.height + 2 * u;
+      }
+      if (grid && level) {
+        const tint = level === "NEW" ? COLORS.gold : COLORS.aqua;
+        parts.push(badgeChip(this, right + 2 * u, -(ch / 2) * u, level, tint));
       }
     }
     const root = this.add.container(hx, hy + 60 * u, parts);
