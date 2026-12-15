@@ -65,17 +65,22 @@ export class BuildScene extends Phaser.Scene {
     });
     y += title.height + 3 * u;
     if (sim && ctx) {
-      const strain = strainById(runStrain()).name.toUpperCase();
-      const rerolls = run.ctx
-        ? `   ${run.ctx.rerolls} REROLL${run.ctx.rerolls === 1 ? "" : "S"}`
-        : "";
-      const sub = pixelText(
-        this,
-        L.w / 2,
-        y,
-        `${strain}   CAPSID ${sim.player.capsid}/${ctx.maxCapsid}   ${ctx.choices} CHOICES${rerolls}`,
-        { color: COLORS.dim, originY: 0, maxWidth: pw * u, align: 1 },
-      );
+      const parts = [
+        strainById(runStrain()).name.toUpperCase(),
+        `CAPSID ${sim.player.capsid}/${ctx.maxCapsid}`,
+        `${ctx.choices} CHOICES`,
+      ];
+      if (run.ctx) {
+        parts.push(`${run.ctx.rerolls} REROLL${run.ctx.rerolls === 1 ? "" : "S"}`);
+      }
+      const sub = pixelText(this, L.w / 2, y, parts.join("   "), {
+        color: COLORS.dim,
+        originY: 0,
+        align: 1,
+      });
+      if (sub.width > pw * u) {
+        sub.setText(`${parts.slice(0, 2).join("   ")}\n${parts.slice(2).join("   ")}`);
+      }
       y += sub.height + 6 * u;
     }
     const hint = pixelText(
