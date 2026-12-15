@@ -22,7 +22,7 @@ import { nextStage, stageIndexOf } from "../progression.ts";
 import { Sim } from "../sim.ts";
 import { STAGES } from "../stages.ts";
 import { TUNING } from "../tuning.ts";
-import type { SimInput } from "../types.ts";
+import type { SimInput, ViewRect } from "../types.ts";
 import {
   anchorBodies,
   cortexArenaOf,
@@ -46,6 +46,31 @@ function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
     events.push(...sim.drainEvents());
   }
   return events;
+}
+
+function lineVisible(a: Arc, v: ViewRect): boolean {
+  for (let u = 0; u <= 1.001; u += 0.1) {
+    const x = a.ax + (a.bx - a.ax) * u;
+    const y = a.ay + (a.by - a.ay) * u;
+    if (x > v.x && x < v.x + v.w && y > v.y && y < v.y + v.h) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function sweepInput(pattern: number, t: number): SimInput {
+  if (pattern === 0) {
+    return { moveX: Math.cos(0.6 * t), moveY: Math.sin(0.6 * t), lunge: false };
+  }
+  if (pattern === 1) {
+    return { moveX: Math.floor(t / 3) % 2 === 0 ? 1 : -1, moveY: 0, lunge: false };
+  }
+  return {
+    moveX: Math.floor(t / 2) % 2 === 0 ? 1 : -1,
+    moveY: Math.floor(t / 5) % 2 === 0 ? 0.6 : -0.6,
+    lunge: false,
+  };
 }
 
 function cortexSim(seed = 1, mods?: RunModifiers): Sim {
@@ -430,11 +455,12 @@ describe("the cortex arena", () => {
 
   it("teaches with one harmless on-screen link before any other link fires nearby", () => {
     let taught = 0;
-    let previews = 0;
+    let lessons = 0;
     for (let seed = 1; seed <= 60; seed++) {
       const sim = cortexSim(seed);
       const arena = cortexArenaOf(sim.twist)!;
-      let preview: Arc | null = null;
+      const known = new Set<number>();
+      let lesson: Arc | null = null;
       let after: Arc | null = null;
       let hurt = false;
       for (let i = 0; i < 60 * 90 && !after; i++) {
@@ -442,12 +468,16 @@ describe("the cortex arena", () => {
         const v = viewFor(sim);
         const screen = Math.max(v.w, v.h);
         sim.setView(v);
+        const held = arena.previewArc !== 0 || arena.previewShown !== 0;
+        const picked = arena.arcs.arcs.find((a) => a.id === arena.previewArc);
         const pinned =
-          preview !== null && preview.phase !== ArcPhase.Done && preview.t > preview.charge - 0.1;
-        sim.godMode = !pinned;
-        if (preview && preview.phase === ArcPhase.Charge && pinned) {
-          p.x = (preview.ax + preview.bx) / 2;
-          p.y = (preview.ay + preview.by) / 2;
+          picked !== undefined &&
+          picked.phase === ArcPhase.Charge &&
+          picked.t > picked.charge - 0.1;
+        sim.godMode = !pinned && lesson?.phase !== ArcPhase.Fire;
+        if (picked && pinned) {
+          p.x = (picked.ax + picked.bx) / 2;
+          p.y = (picked.ay + picked.by) / 2;
           p.vx = 0;
           p.vy = 0;
           p.invuln = 0;
@@ -457,41 +487,38 @@ describe("the cortex arena", () => {
           moveY: Math.sin(i / 110),
           lunge: false,
         });
-        hurt =
-          hurt ||
-          events.some((e) => e.type === "hit" && e.byId === 0 && preview?.phase === ArcPhase.Fire);
-        if (!preview && arena.previewArc) {
-          preview = arena.arcs.arcs.find((a) => a.id === arena.previewArc) ?? null;
-          expect(preview).not.toBeNull();
-          const { ax, ay, bx, by } = preview!;
-          const visible = [0.1, 0.3, 0.5, 0.7, 0.9].some((u) => {
-            const x = ax + (bx - ax) * u;
-            const y = ay + (by - ay) * u;
-            return x > v.x && x < v.x + v.w && y > v.y && y < v.y + v.h;
-          });
-          expect(preview!.harmless).toBe(true);
-          expect(preview!.residue).toBe(0);
-          expect(visible).toBe(true);
+        hurt ||= events.some(
+          (e) => e.type === "hit" && e.byId === 0 && lesson?.phase === ArcPhase.Fire,
+        );
+        if (!lesson && arena.previewShown) {
+          lesson = arena.arcs.arcs.find((a) => a.id === arena.previewShown) ?? null;
+          expect(lesson).not.toBeNull();
+          expect(lesson!.phase).toBe(ArcPhase.Fire);
+          expect(lesson!.harmless).toBe(true);
+          expect(lesson!.residue).toBe(0);
+          expect(lineVisible(lesson!, v)).toBe(true);
         }
         for (const a of arena.arcs.arcs) {
           if (a.owner !== 0 || a.phase === ArcPhase.Done) {
             continue;
           }
           const d = arcContact(a, p.x, p.y).d;
+          const fresh = !known.has(a.id);
+          known.add(a.id);
           if (!arena.previewDone) {
             if (d < screen * 0.5) {
               expect(a.harmless).toBe(true);
             }
-            if (preview && a.id > preview.id) {
+            if (held && fresh) {
               expect(d).toBeGreaterThan(screen * 0.8);
             }
-          } else if (preview && a.id > preview.id && d < screen * 0.5 && !after) {
+          } else if (lesson && fresh && d < screen * 0.5 && !after) {
             after = a;
           }
         }
       }
-      if (preview) {
-        previews++;
+      if (lesson) {
+        lessons++;
       }
       expect(hurt).toBe(false);
       if (after) {
@@ -499,9 +526,81 @@ describe("the cortex arena", () => {
         taught++;
       }
     }
-    expect(previews).toBeGreaterThanOrEqual(55);
+    expect(lessons).toBeGreaterThanOrEqual(55);
     expect(taught).toBeGreaterThanOrEqual(50);
   });
+
+  it("finishes the preview only on a harmless zap the moving camera shows", () => {
+    let runs = 0;
+    let seen = 0;
+    let harmfulFirst = 0;
+    let doneUnseen = 0;
+    let taught = 0;
+    let overlaps = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      for (const aspect of [16 / 10, 390 / 844]) {
+        for (const pattern of [0, 1, 2]) {
+          const sim = cortexSim(seed);
+          sim.godMode = true;
+          const arena = cortexArenaOf(sim.twist)!;
+          let cx = sim.player.x;
+          let cy = sim.player.y;
+          let first: Arc | null = null;
+          let harmlessSeen = false;
+          let doneAt = -1;
+          let harmfulAfter = false;
+          const known = new Set<number>();
+          for (let i = 0; i < 60 * 45; i++) {
+            const want = viewFor(sim, aspect);
+            cx += (sim.player.x - cx) * (4 * dt);
+            cy += (sim.player.y - cy) * (4 * dt);
+            const v = { x: cx - want.w / 2, y: cy - want.h / 2, w: want.w, h: want.h };
+            sim.setView(v);
+            const held = arena.previewArc !== 0 || arena.previewShown !== 0;
+            stepN(sim, 1, sweepInput(pattern, i * dt));
+            for (const a of arena.arcs.arcs) {
+              if (a.owner === 0 && !known.has(a.id)) {
+                known.add(a.id);
+                const near = arcContact(a, sim.player.x, sim.player.y).d < Math.max(v.w, v.h) * 0.8;
+                if (held && near) {
+                  overlaps++;
+                }
+              }
+            }
+            for (const a of arena.arcs.arcs) {
+              if (a.owner !== 0 || a.phase !== ArcPhase.Fire || !lineVisible(a, v)) {
+                continue;
+              }
+              first ??= a;
+              harmlessSeen ||= a.harmless;
+              harmfulAfter ||= doneAt >= 0 && !a.harmless;
+            }
+            if (arena.previewDone && doneAt < 0) {
+              doneAt = sim.time;
+              if (!harmlessSeen) {
+                doneUnseen++;
+              }
+            }
+          }
+          runs++;
+          if (first) {
+            seen++;
+            if (!first.harmless) {
+              harmfulFirst++;
+            }
+          }
+          if (harmfulAfter) {
+            taught++;
+          }
+        }
+      }
+    }
+    expect(harmfulFirst).toBe(0);
+    expect(doneUnseen).toBe(0);
+    expect(overlaps).toBe(0);
+    expect(seen).toBeGreaterThanOrEqual(runs * 0.85);
+    expect(taught).toBeGreaterThanOrEqual(runs * 0.5);
+  }, 60_000);
 
   it("is deterministic under the run seed", () => {
     expect(neurons(cortexSim(5))).toEqual(neurons(cortexSim(5)));

@@ -24,6 +24,7 @@ const VIOLET = 0xb9_a8_ff;
 const PINK = 0xff_5f_b8;
 const DANGER = 0xff_4b_2b;
 const HOT = 0xff_f4_c8;
+const PRACTICE = { text: "PRACTICE ZAP", band: 0.3 } as const;
 const SEP = 0x14_0c_2a;
 const SAFE = 0x3d_f5_c8;
 const WARDEN_COLORS = [0x8f_7f_e8, 0x5c_e6_ff, 0xc8_fa_ff, 0xff_6f_c0, 0xff_ff_ff];
@@ -52,6 +53,7 @@ export class CortexFx implements StageFx {
   private readonly over: Phaser.GameObjects.Graphics;
   private readonly seen = new Map<number, number>();
   private readonly charges = new Map<number, PlayHandle>();
+  private practiced = false;
   private readonly bolts: Array<Bolt> = [];
   private time = 0;
   private fade = 1;
@@ -222,6 +224,9 @@ export class CortexFx implements StageFx {
       this.seen.set(arc.id, arc.phase);
       if (arc.phase === ArcPhase.Done) {
         continue;
+      }
+      if (!this.practiced && arc.id === arena.previewShown) {
+        this.labelPractice(view, arc);
       }
       if (arc.shape === ArcShape.Ring) {
         if (
@@ -633,6 +638,24 @@ export class CortexFx implements StageFx {
     const screen = Math.max(v.w, v.h);
     const d = arcContact(arc, p.x, p.y).d;
     return clamp(1 - d / (screen * 0.85), 0, 1);
+  }
+
+  private labelPractice(view: ViewRect, arc: Arc): void {
+    this.practiced = true;
+    const vx = view.x + view.w / 2;
+    const vy = view.y + view.h / 2;
+    const dx = arc.bx - arc.ax;
+    const dy = arc.by - arc.ay;
+    const k = clamp(
+      ((vx - arc.ax) * dx + (vy - arc.ay) * dy) / Math.max(dx * dx + dy * dy, 1),
+      0,
+      1,
+    );
+    const bx = view.w * PRACTICE.band;
+    const by = view.h * PRACTICE.band;
+    const x = clamp(arc.ax + dx * k, view.x + bx, view.x + view.w - bx);
+    const y = clamp(arc.ay + dy * k, view.y + by, view.y + view.h - by);
+    hud().popText(x, y, PRACTICE.text, HOT);
   }
 
   private stopCharges(): void {

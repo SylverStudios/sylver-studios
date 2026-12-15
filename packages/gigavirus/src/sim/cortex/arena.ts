@@ -5,7 +5,7 @@ import { anchorFieldRadius, applyAnchorFields } from "../fields.ts";
 import { clamp, len } from "../math.ts";
 import { Rng } from "../rng.ts";
 import type { StageTwist, TwistHost, Vec2 } from "../twists.ts";
-import type { Creature } from "../types.ts";
+import type { Creature, ViewRect } from "../types.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { CORTEX_STAGE } from "./stage.ts";
 
@@ -152,6 +152,7 @@ export class CortexArena implements StageTwist {
   private readonly settled = new Set<number>();
   private neuronGoal = 0;
   previewArc = 0;
+  previewShown = 0;
   previewDone = false;
   target: ArcTarget | null = null;
   playerSlow = 0;
@@ -370,6 +371,7 @@ export class CortexArena implements StageTwist {
     this.regrow(host, dt);
     this.schedule(host);
     this.arcs.update(this.arcHost, dt);
+    this.watchPreview(host);
     for (const c of host.creatures) {
       if (c.alive && c.mode === ARC_LINKED && c.species.behavior === "arclink") {
         if (!this.arcs.busy(c.id)) {
@@ -482,10 +484,6 @@ export class CortexArena implements StageTwist {
     const p = host.player;
     const boss = host.phase === "boss";
     const life = host.mods?.hazardLifeMult ?? 1;
-    if (boss || (this.previewArc && !this.arcs.isActive(this.previewArc))) {
-      this.previewDone = true;
-      this.previewArc = 0;
-    }
     let charging = -1;
     for (const l of this.links.values()) {
       if (l.arcId) {
@@ -512,7 +510,7 @@ export class CortexArena implements StageTwist {
         continue;
       }
       const teaching = !this.previewDone && d < screen * SYNAPSE.previewClear;
-      if (teaching && this.previewArc) {
+      if (teaching && (this.previewArc || this.previewShown)) {
         l.next = t + this.rng.range(0.3, 0.9);
         continue;
       }
@@ -547,7 +545,7 @@ export class CortexArena implements StageTwist {
         harmless: teaching,
       });
       l.arcId = arc.id;
-      if (teaching && this.onScreen(host, a, b)) {
+      if (teaching && this.onScreen(host.view, a.x, a.y, b.x, b.y)) {
         this.previewArc = arc.id;
       }
       const [lo, hi] = boss ? SYNAPSE.bossInterval : SYNAPSE.interval;
@@ -564,11 +562,42 @@ export class CortexArena implements StageTwist {
     }
   }
 
-  private onScreen(host: TwistHost, a: Creature, b: Creature): boolean {
-    const v = host.view;
+  private watchPreview(host: TwistHost): void {
+    if (this.previewDone) {
+      return;
+    }
+    if (host.phase === "boss") {
+      this.previewDone = true;
+      this.previewArc = 0;
+      this.previewShown = 0;
+      return;
+    }
+    if (!this.previewShown) {
+      for (const arc of this.arcs.arcs) {
+        if (
+          arc.owner === 0 &&
+          arc.harmless &&
+          arc.phase === ArcPhase.Fire &&
+          this.onScreen(host.view, arc.ax, arc.ay, arc.bx, arc.by)
+        ) {
+          this.previewShown = arc.id;
+          break;
+        }
+      }
+    }
+    if (this.previewShown && !this.arcs.isActive(this.previewShown)) {
+      this.previewDone = true;
+      this.previewArc = 0;
+      this.previewShown = 0;
+    } else if (this.previewArc && !this.arcs.isActive(this.previewArc)) {
+      this.previewArc = 0;
+    }
+  }
+
+  private onScreen(v: ViewRect, ax: number, ay: number, bx: number, by: number): boolean {
     for (let u = 0.1; u < 0.95; u += 0.1) {
-      const x = a.x + (b.x - a.x) * u;
-      const y = a.y + (b.y - a.y) * u;
+      const x = ax + (bx - ax) * u;
+      const y = ay + (by - ay) * u;
       if (
         x > v.x + v.w * 0.1 &&
         x < v.x + v.w * 0.9 &&
