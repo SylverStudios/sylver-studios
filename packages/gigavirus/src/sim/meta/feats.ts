@@ -30,7 +30,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "frenzy_fiend",
     name: "Frenzy Fiend",
-    desc: "reach Frenzy x20",
+    desc: "Reach Frenzy x20",
     unlocks: "overdrive",
     target: 20,
     scope: "run",
@@ -39,7 +39,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "untouchable",
     name: "Untouchable",
-    desc: "clear a stage unhit",
+    desc: "Clear a stage unhit",
     unlocks: "adrenaline",
     target: 1,
     scope: "run",
@@ -48,7 +48,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "killing_leap",
     name: "Killing Leap",
-    desc: "devour an Apex mid-lunge",
+    desc: "Devour an Apex mid-lunge",
     unlocks: "apex",
     target: 1,
     scope: "run",
@@ -57,7 +57,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "stubborn",
     name: "Stubborn Strain",
-    desc: "be absorbed 3 times",
+    desc: "Be absorbed 3 times",
     unlocks: "dormant",
     target: 3,
     scope: "life",
@@ -66,7 +66,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "glutton",
     name: "Glutton",
-    desc: "eat 200 in one run",
+    desc: "Eat 200 in one run",
     unlocks: "chain",
     target: 200,
     scope: "run",
@@ -75,7 +75,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "close_shave",
     name: "Close Shave",
-    desc: "graze 12 in one run",
+    desc: "Graze 12 in one run",
     unlocks: "sense",
     target: 12,
     scope: "run",
@@ -93,7 +93,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "clinging_on",
     name: "Clinging On",
-    desc: "clear on 1 Capsid",
+    desc: "Clear on 1 Capsid",
     unlocks: "parasite",
     target: 1,
     scope: "run",
@@ -102,7 +102,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "mutagenic",
     name: "Mutagenic",
-    desc: "draft 12 in one run",
+    desc: "Draft 12 in one run",
     unlocks: "hypermutation",
     target: 12,
     scope: "run",
@@ -111,7 +111,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "pandemic",
     name: "Pandemic",
-    desc: "devour 5 Apexes",
+    desc: "Devour 5 Apexes",
     unlocks: "swarm",
     target: 5,
     scope: "life",

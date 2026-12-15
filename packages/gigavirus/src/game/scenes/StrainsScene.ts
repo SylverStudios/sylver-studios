@@ -3,7 +3,7 @@ import { STRAINS, unlockLabel } from "../../sim/meta/strains.ts";
 import type { StrainDef } from "../../sim/meta/strains.ts";
 import { haptic, services } from "../services.ts";
 import { MenuBackdrop, burst, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
-import { COLORS, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, badgeChip, nine, pixelText } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
 interface Card {
@@ -60,7 +60,7 @@ export class StrainsScene extends Phaser.Scene {
       this,
       L.w / 2,
       L.h - L.safe.bottom - 7 * u,
-      L.touch ? "tap a strain to play as it" : "click a strain, or arrows + enter",
+      L.touch ? "Tap a strain to play as it" : "Click a strain, or arrows + Enter",
       { color: COLORS.dim, outline: true },
     );
     hint.setAlpha(0);
@@ -152,7 +152,7 @@ export class StrainsScene extends Phaser.Scene {
     const inner = side ? (cw - 62) * u : (cw - 10) * u;
     const originX = side ? 0 : 0.5;
     const align = side ? 0 : 1;
-    let y = side ? -(ch / 2) * u + 8 * u : bodyY + (art.fh * scale) / 2 + 4 * u;
+    let y = side ? -(ch / 2) * u + 6 * u : bodyY + (art.fh * scale) / 2 + 4 * u;
     const name = pixelText(this, textX, y, unlocked ? def.name.toUpperCase() : "???", {
       bold: true,
       outline: true,
@@ -162,16 +162,18 @@ export class StrainsScene extends Phaser.Scene {
     });
     y += name.height + 1 * u;
     parts.push(name);
-    const tag = pixelText(this, textX, y, unlocked ? def.tagline : "locked", {
+    const tag = pixelText(this, textX, y, unlocked ? def.tagline : "Locked", {
       color: COLORS.dim,
       originX,
       originY: 0,
       maxWidth: inner,
       align,
     });
-    y += tag.height + (side ? 3 : 4) * u;
+    const tagStep = tag.height + (side ? 2 : 4) * u;
+    y += tagStep;
     parts.push(tag);
     if (unlocked) {
+      const lines: Array<Phaser.GameObjects.BitmapText> = [];
       for (const rule of def.rules) {
         const t = pixelText(this, textX, y, rule, {
           color: 0xd8_f3_ee,
@@ -180,11 +182,18 @@ export class StrainsScene extends Phaser.Scene {
           maxWidth: inner,
           align,
         });
-        y += t.height + (side ? 1 : 2) * u;
-        parts.push(t);
+        y += t.height + (side ? 0 : 2) * u;
+        lines.push(t);
       }
+      if (side && y > (ch / 2 - 5) * u) {
+        tag.setVisible(false);
+        for (const t of lines) {
+          t.y -= tagStep;
+        }
+      }
+      parts.push(...lines);
     } else {
-      const t = pixelText(this, textX, y, `unlock: ${unlockLabel(def)}`, {
+      const t = pixelText(this, textX, y, `Unlock: ${unlockLabel(def)}`, {
         color: COLORS.gold,
         originX,
         originY: 0,
@@ -193,19 +202,15 @@ export class StrainsScene extends Phaser.Scene {
       });
       parts.push(t);
     }
-    const badge = pixelText(this, side ? (cw / 2 - 6) * u : 0, (ch / 2 - 9) * u, "", {
+    const badgeY = side ? name.y + name.height / 2 : (ch / 2 - 9) * u;
+    const badge = pixelText(this, side ? (cw / 2 - 6) * u : 0, badgeY, "", {
       bold: true,
       outline: true,
       originX: side ? 1 : 0.5,
     });
     parts.push(badge);
     if (unlocked && !meta.seenUnlocks.includes(`strain:${def.id}`) && def.id !== "classic") {
-      const fresh = pixelText(this, (cw / 2 - 4) * u, -(ch / 2) * u - 1 * u, "NEW", {
-        bold: true,
-        outline: true,
-        color: COLORS.gold,
-        originX: 1,
-      });
+      const fresh = badgeChip(this, (cw / 2 - 4) * u, -(ch / 2) * u, "NEW");
       this.tweens.add({ targets: fresh, alpha: 0.4, duration: 500, yoyo: true, repeat: -1 });
       parts.push(fresh);
     }

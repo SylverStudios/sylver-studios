@@ -275,7 +275,7 @@ export class SummaryScene extends Phaser.Scene {
             fn();
           }
         },
-        { width: full ? bw * 2 + 4 : bw, color, tag },
+        { width: full ? bw * 2 + 4 : bw, color, badge: tag },
       );
       this.place(b);
       this.buttons.push(b);
@@ -506,7 +506,7 @@ export class SummaryScene extends Phaser.Scene {
       align: 1,
     });
     y += detail.height + 5 * u;
-    const hint = pixelText(this, 0, y, L.touch ? "tap" : "press enter", {
+    const hint = pixelText(this, 0, y, L.touch ? "Tap" : "Press Enter", {
       color: COLORS.dim,
       originY: 0,
     });

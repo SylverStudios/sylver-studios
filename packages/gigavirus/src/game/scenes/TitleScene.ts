@@ -114,14 +114,34 @@ export class TitleScene extends Phaser.Scene {
     const portrait = L.portrait;
     const shade = this.add.image(0, 0, "fx.vignette").setOrigin(0, 0).setDisplaySize(L.w, L.h);
     void shade;
-    const logoY = portrait ? L.h * 0.26 : L.h * 0.22 + safe.top;
+    const tagline = pixelText(this, L.w / 2, 0, TAGLINE, {
+      size: 1,
+      outline: true,
+      color: 0xbf_e9_e0,
+      maxWidth: Math.min(L.w * 0.86, 260 * u),
+      align: 1,
+      originY: 0,
+    });
+    const hasLogo = this.textures.exists("ui.logo");
+    const logoFh = hasLogo ? services.art.get("ui.logo").fh : 30 * u;
+    this.logoBase = hasLogo ? logoScale(portrait ? 0.86 : 0.6) : 1;
+    const rowSpace = 6 * u;
+    const blockH = 99 * u + rowSpace * 2;
+    const footTop = L.h - safe.bottom - 16 * u;
+    const spare = (): number =>
+      footTop - safe.top - 4 * u - logoFh * this.logoBase - 7 * u - tagline.height - blockH;
+    while (!portrait && hasLogo && spare() < 0 && this.logoBase > 1) {
+      this.logoBase--;
+    }
+    const logoH = logoFh * this.logoBase;
+    const free = Math.max(0, spare());
+    const logoY = portrait ? L.h * 0.26 : safe.top + 4 * u + free * 0.45 + logoH / 2;
     const glow = this.add.image(L.w / 2, logoY, "fx.glow").setBlendMode(Phaser.BlendModes.ADD);
     glow
       .setTint(COLORS.magenta)
       .setAlpha(0.2)
       .setDisplaySize(Math.min(L.w, 360 * u) * 0.95, 90 * u);
-    if (this.textures.exists("ui.logo")) {
-      this.logoBase = logoScale(portrait ? 0.86 : 0.6);
+    if (hasLogo) {
       this.logo = this.add.image(L.w / 2, logoY, "ui.logo").setScale(this.logoBase);
     } else {
       this.logoBase = u * 4;
@@ -132,23 +152,15 @@ export class TitleScene extends Phaser.Scene {
         color: COLORS.magenta,
       });
     }
-    const logoH = this.textures.exists("ui.logo")
-      ? services.art.get("ui.logo").fh * this.logoBase
-      : 30 * u;
-    pixelText(this, L.w / 2, logoY + logoH / 2 + 5 * u, TAGLINE, {
-      size: 1,
-      outline: true,
-      color: 0xbf_e9_e0,
-      maxWidth: Math.min(L.w * 0.86, 260 * u),
-      align: 1,
-      originY: 0,
-    });
+    tagline.y = Math.round(logoY + logoH / 2 + 5 * u);
+    this.children.bringToTop(tagline);
 
     const items: Array<PixelButton> = [];
     const smallW = Math.min(78, Math.floor((L.uiW - 16) / 2) - 2);
     const bw = smallW * 2 + 4;
-    const startY = portrait ? L.h * 0.52 : logoY + logoH / 2 + 42 * u;
-    const gap = 22 * u;
+    const afterTag = tagline.y + tagline.height + 13 * u;
+    const startY = portrait ? Math.max(L.h * 0.52, afterTag) : afterTag + free * 0.2;
+    const gap = 18 * u + rowSpace;
     const play = new PixelButton(this, L.w / 2, startY, "PLAY", () => this.play(), {
       width: bw,
       height: 22,
@@ -157,7 +169,7 @@ export class TitleScene extends Phaser.Scene {
     });
     items.push(play);
 
-    const rowY = startY + gap + 6 * u;
+    const rowY = startY + 28 * u;
     const off = (smallW / 2 + 2) * u;
     const meta = services.save.data.meta;
     const affordable = affordableGenes(meta);
@@ -173,7 +185,7 @@ export class TitleScene extends Phaser.Scene {
       rowY,
       "GENE BANK",
       () => this.go("GeneBank"),
-      { width: smallW, tag: affordable > 0 ? `${affordable} READY` : undefined },
+      { width: smallW, badge: affordable > 0 ? `${affordable} READY` : undefined },
     );
     const strains = new PixelButton(
       this,
@@ -181,7 +193,7 @@ export class TitleScene extends Phaser.Scene {
       rowY,
       "STRAINS",
       () => this.go("Strains"),
-      { width: smallW, tag: newStrain ? "NEW" : undefined },
+      { width: smallW, badge: newStrain ? "NEW" : undefined },
     );
     const codex = new PixelButton(
       this,
@@ -191,7 +203,7 @@ export class TitleScene extends Phaser.Scene {
       () => this.go("Codex"),
       {
         width: smallW,
-        tag: newMutation ? "NEW" : undefined,
+        badge: newMutation ? "NEW" : undefined,
       },
     );
     const settings = new PixelButton(
@@ -211,7 +223,7 @@ export class TitleScene extends Phaser.Scene {
       loadY,
       strain.name.toUpperCase(),
       () => this.go("Strains"),
-      { width: smallW, color: strain.colors[1] ?? COLORS.pink, tag: "STRAIN" },
+      { width: smallW, color: strain.colors[1] ?? COLORS.pink, badge: "STRAIN" },
     );
     const resLocked = meta.resistanceMax <= 0;
     const resBtn: PixelButton = new PixelButton(
@@ -223,12 +235,13 @@ export class TitleScene extends Phaser.Scene {
       {
         width: smallW,
         locked: resLocked,
-        tag: resLocked ? "WIN A RUN" : "RESISTANCE",
+        tag: resLocked ? "Win a run to unlock" : undefined,
+        badge: resLocked ? "WIN A RUN" : "RESISTANCE",
         color: meta.resistance > 0 ? 0xff_a0_88 : undefined,
       },
     );
     items.push(strainBtn, resBtn);
-    this.resInfo = pixelText(this, L.w / 2, loadY + 11 * u, "", {
+    this.resInfo = pixelText(this, L.w / 2, loadY + 10 * u, "", {
       size: 1,
       outline: true,
       originY: 0,

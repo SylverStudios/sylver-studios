@@ -76,7 +76,7 @@ export function describeUnlock(u: Unlock): UnlockText {
       return {
         kind: "NEW STRAIN",
         name: def.name,
-        detail: def.rules.join(", "),
+        detail: def.rules.join(". "),
         icon: `player.${def.id}.t2`,
         color: def.colors[1] ?? 0xff_ff_ff,
       };
@@ -85,7 +85,7 @@ export function describeUnlock(u: Unlock): UnlockText {
       return {
         kind: "RESISTANCE",
         name: `LEVEL ${u.level} UNLOCKED`,
-        detail: "choose it before a run for more DNA",
+        detail: "Choose it before a run for more DNA",
         icon: "",
         color: 0xff_4b_2b,
       };

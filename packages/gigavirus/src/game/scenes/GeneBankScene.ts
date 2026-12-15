@@ -258,9 +258,9 @@ export class GeneBankScene extends Phaser.Scene {
       cx,
       y,
       cost === null
-        ? `now: ${gene.effect(level)}`
+        ? `Now: ${gene.effect(level)}`
         : level === 0
-          ? `gives: ${gene.effect(1)}`
+          ? `Gives: ${gene.effect(1)}`
           : `${gene.effect(level)}  >  ${gene.effect(level + 1)}`,
       { color: COLORS.aqua, originY: 0, maxWidth: (box.w - 12) * u, align: 1 },
     );

@@ -3,7 +3,7 @@ import { STAGES } from "../../sim/stages.ts";
 import { DishBackground } from "../render/background.ts";
 import { services } from "../services.ts";
 import { transitionTo } from "../scenes/TransitionScene.ts";
-import { COLORS, PixelButton, pixelText } from "./widgets.ts";
+import { COLORS, PixelButton, pixelText, titleRoom } from "./widgets.ts";
 
 interface Glyph {
   rows: ReadonlyArray<string>;
@@ -258,6 +258,7 @@ export function menuHeader(
     bold: true,
     outline: true,
     color,
+    fit: titleRoom(),
   });
   const counter =
     dna === null ? null : new DnaCounter(scene, L.w - L.safe.right - 8 * u, rowY, dna, 1);

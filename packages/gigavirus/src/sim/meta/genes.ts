@@ -27,7 +27,7 @@ export const GENES: ReadonlyArray<GeneDef> = [
     name: "Reinforced Capsid",
     short: "+1 starting Capsid",
     costs: [180],
-    effect: (n) => (n > 0 ? "+1 Capsid" : "no bonus"),
+    effect: (n) => (n > 0 ? "+1 Capsid" : "No bonus"),
   },
   {
     id: "medium",
@@ -76,7 +76,7 @@ export const GENES: ReadonlyArray<GeneDef> = [
     name: "Primed",
     short: "Start each run with a random common mutation",
     costs: [90],
-    effect: (n) => (n > 0 ? "1 free mutation" : "none"),
+    effect: (n) => (n > 0 ? "1 free mutation" : "None"),
   },
   {
     id: "splicer",

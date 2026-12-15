@@ -337,7 +337,7 @@ export class CodexScene extends Phaser.Scene {
             this,
             d.cx,
             yy,
-            `${feat.scope === "run" ? "best" : "so far"} ${prog}/${feat.target}`,
+            `${feat.scope === "run" ? "Best" : "So far"} ${prog}/${feat.target}`,
             {
               color: COLORS.dim,
               originY: 0,
@@ -355,7 +355,7 @@ export class CodexScene extends Phaser.Scene {
           this.detail.add(desc);
           if (feat) {
             this.detail.add(
-              pixelText(this, d.cx, yy, `earned by ${feat.name}`, {
+              pixelText(this, d.cx, yy, `Earned by ${feat.name}`, {
                 color: COLORS.gold,
                 originY: 0,
                 maxWidth: d.w,
@@ -364,7 +364,7 @@ export class CodexScene extends Phaser.Scene {
             );
           } else if (!def.implemented) {
             this.detail.add(
-              pixelText(this, d.cx, yy, "still evolving: not in drafts yet", {
+              pixelText(this, d.cx, yy, "Still evolving: not in drafts yet", {
                 color: COLORS.dim,
                 originY: 0,
                 maxWidth: d.w,
@@ -426,7 +426,7 @@ export class CodexScene extends Phaser.Scene {
         );
         yy += cls.height + 3 * u;
         this.detail.add([big, name, cls]);
-        const text = seen ? creatureBlurb(c.def) : "not yet seen";
+        const text = seen ? creatureBlurb(c.def) : "Not yet seen";
         const blurb = pixelText(this, d.cx, yy, text, {
           color: 0xd8_f3_ee,
           originY: 0,
@@ -492,7 +492,7 @@ export class CodexScene extends Phaser.Scene {
         color: complete ? COLORS.aqua : COLORS.white,
       });
       const prog = featProgress(f, meta.featBest, life);
-      const status = complete ? "done" : `${prog}/${f.target}`;
+      const status = complete ? "Done" : `${prog}/${f.target}`;
       const st = pixelText(this, tx + textW, y + 2 * u, status, {
         originX: 1,
         originY: 0,
@@ -542,7 +542,7 @@ export class CodexScene extends Phaser.Scene {
     y += head.height + 4 * u;
     if (meta.records.length === 0) {
       this.body.add(
-        pixelText(this, leftX + (colW * u) / 2, y, "no runs yet. go eat something.", {
+        pixelText(this, leftX + (colW * u) / 2, y, "No runs yet. Go eat something.", {
           color: COLORS.dim,
           originY: 0,
         }),

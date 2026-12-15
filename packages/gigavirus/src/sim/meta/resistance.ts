@@ -8,11 +8,11 @@ export const MAX_RESISTANCE = 5;
 export const RESISTANCE_DNA_PER_LEVEL = 0.25;
 
 export const RESISTANCE: ReadonlyArray<ResistanceLevel> = [
-  { level: 1, name: "Agile Hosts", modifier: "creatures move 15% faster" },
-  { level: 2, name: "Hunting Season", modifier: "more hunters spawn" },
+  { level: 1, name: "Agile Hosts", modifier: "Creatures move 15% faster" },
+  { level: 2, name: "Hunting Season", modifier: "More hunters spawn" },
   { level: 3, name: "Brittle Shell", modifier: "-1 starting Capsid" },
   { level: 4, name: "Swollen Apex", modifier: "Apex bosses are 20% larger" },
-  { level: 5, name: "Lingering Toxins", modifier: "hazards last 50% longer" },
+  { level: 5, name: "Lingering Toxins", modifier: "Hazards last 50% longer" },
 ];
 
 export interface ResistanceEffects {
