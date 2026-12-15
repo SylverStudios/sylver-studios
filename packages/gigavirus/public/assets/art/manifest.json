@@ -107,7 +107,9 @@
     "frames": 1,
     "fps": 0,
     "loop": false,
-    "bodyRadius": 34.4
+    "bodyRadius": 34.4,
+    "originX": 74.5,
+    "originY": 63.7
   },
   {
     "key": "mob.dish.vibrio",
@@ -170,7 +172,8 @@
     "frameHeight": 16,
     "frames": 1,
     "fps": 0,
-    "loop": false
+    "loop": false,
+    "slice": 8
   },
   {
     "key": "ui.capsid.empty",
@@ -220,7 +223,8 @@
     "frameHeight": 36,
     "frames": 1,
     "fps": 0,
-    "loop": false
+    "loop": false,
+    "slice": 12
   },
   {
     "key": "icon.mut.adrenaline",
