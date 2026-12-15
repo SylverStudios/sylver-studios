@@ -31,6 +31,8 @@ import type {
   ViewRect,
 } from "./types.ts";
 
+const THREAT_DEBUT_GAP = 2.5;
+
 export interface PlayerState {
   x: number;
   y: number;
@@ -178,6 +180,7 @@ export class Sim {
   };
   private events: Array<SimEvent> = [];
   private readonly seenThreats = new Set<string>();
+  private lastDebut = Number.NEGATIVE_INFINITY;
   view: ViewRect;
   boss: ApexBoss | null = null;
   readonly twist: StageTwist | null;
@@ -453,6 +456,9 @@ export class Sim {
   }
 
   private announceThreats(): void {
+    if (this.time - this.lastDebut < THREAT_DEBUT_GAP) {
+      return;
+    }
     const v = this.view;
     for (const c of this.creatures) {
       const def = c.species;
@@ -461,7 +467,9 @@ export class Sim {
       }
       if (c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h) {
         this.seenThreats.add(def.id);
+        this.lastDebut = this.time;
         this.emit({ type: "threatDebut", id: c.id, species: def.id, x: c.x, y: c.y });
+        return;
       }
     }
   }

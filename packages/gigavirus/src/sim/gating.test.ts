@@ -83,7 +83,19 @@ describe("threat gating", () => {
   it("cues each threat once, the first time it enters view", () => {
     const sim = new Sim({ seed: 2, stageId: "vein" });
     sim.godMode = true;
-    const debuts = holdAt(sim, 0.4, 90).filter((e) => e.type === "threatDebut");
+    const times: Array<number> = [];
+    const debuts: Array<SimEvent> = [];
+    for (let k = 0; k < 90; k++) {
+      for (const e of holdAt(sim, 0.4, 1)) {
+        if (e.type === "threatDebut") {
+          debuts.push(e);
+          times.push(sim.time);
+        }
+      }
+    }
+    for (let k = 1; k < times.length; k++) {
+      expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(2);
+    }
     const ids = debuts.map((e) => (e.type === "threatDebut" ? e.species : ""));
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual(expect.arrayContaining(["lymphocyte", "neutrophil", "bcell"]));
