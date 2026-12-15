@@ -12,7 +12,7 @@ export const WARDEN = {
   radius: 120,
   arriveSpeed: 270,
   arriveGap: 320,
-  huntSpeedFactor: 0.9,
+  huntSpeedFactor: 0.84,
   huntSpeedMin: 150,
   huntSpeedMax: 430,
   huntAccel: 560,
@@ -28,6 +28,8 @@ export const WARDEN = {
   pounceDuration: 0.5,
   pounceSpeedFactor: 2.3,
   recoverTime: 0.55,
+  contactRecover: 0.9,
+  recoilSpeed: 260,
   castTelegraph: 0.7,
   spokeCount: [4, 5, 6] as const,
   spokeSpin: 0.42,
@@ -201,6 +203,17 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     let tvx = 0;
     let tvy = 0;
     let accel: number = WARDEN.huntAccel;
+    if (
+      gap < 2 &&
+      (this.state === State.Hunt || this.state === State.Pounce || this.state === State.Recover) &&
+      this.stateTimer < WARDEN.contactRecover - 0.2
+    ) {
+      c.vx = (-dx / d) * WARDEN.recoilSpeed;
+      c.vy = (-dy / d) * WARDEN.recoilSpeed;
+      this.state = State.Recover;
+      this.stateTimer = WARDEN.contactRecover;
+      this.pounceCd = Math.max(this.pounceCd, 1.6);
+    }
     switch (this.state) {
       case State.Arrive: {
         this.heading = Math.atan2(dy, dx);

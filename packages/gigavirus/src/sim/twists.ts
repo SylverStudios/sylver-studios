@@ -42,6 +42,7 @@ export interface StageTwist {
   init?(host: TwistHost): void;
   update(host: TwistHost, dt: number): void;
   flowAt?(x: number, y: number, time: number, out: Vec2): void;
+  botSteer?(player: { x: number; y: number; r: number }, out: Vec2): void;
 }
 
 export type TwistFactory = (arenaR: number) => StageTwist;

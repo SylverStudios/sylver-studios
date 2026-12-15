@@ -24,4 +24,5 @@ export const CORTEX_STAGE: StageDef = {
   bgBaseKey: "bg.cortex.base",
   bgParticulateKey: "bg.cortex.particulate",
   twist: "cortex",
+  director: { largerShareStart: 0.5 },
 };

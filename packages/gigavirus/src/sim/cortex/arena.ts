@@ -1,10 +1,10 @@
-import { ArcField, ArcPhase, ArcShape } from "../arcs.ts";
+import { ArcField, ArcPhase, ArcShape, arcContact } from "../arcs.ts";
 import type { Arc, ArcHost } from "../arcs.ts";
 import { ARC_LINKED } from "../behaviors.ts";
 import { applyAnchorFields } from "../fields.ts";
 import { clamp, len } from "../math.ts";
 import { Rng } from "../rng.ts";
-import type { StageTwist, TwistHost } from "../twists.ts";
+import type { StageTwist, TwistHost, Vec2 } from "../twists.ts";
 import type { Creature } from "../types.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 
@@ -16,6 +16,7 @@ export interface ArcTarget {
 export const SYNAPSE = {
   neuronCount: 13,
   neuronScale: [1.05, 1.3] as const,
+  regrowScale: [0.8, 1.25] as const,
   regrowDelay: 6,
   minSpacing: 300,
   innerClear: 280,
@@ -146,8 +147,8 @@ export class CortexArena implements StageTwist {
         return null;
       }
     }
-    const r =
-      (def.bodyDiameter / 2) * this.rng.range(SYNAPSE.neuronScale[0], SYNAPSE.neuronScale[1]);
+    const scale = offscreen ? SYNAPSE.regrowScale : SYNAPSE.neuronScale;
+    const r = (def.bodyDiameter / 2) * this.rng.range(scale[0], scale[1]);
     const c = host.spawnCreature(def, x, y, r, 0);
     c.noCull = true;
     return c;
@@ -364,6 +365,72 @@ export class CortexArena implements StageTwist {
           n.mode = ARC_LINKED;
         }
       }
+    }
+  }
+
+  botSteer(p: { x: number; y: number; r: number }, out: Vec2): void {
+    out.x = 0;
+    out.y = 0;
+    const host = this.host;
+    if (!host) {
+      return;
+    }
+    let ring: Arc | null = null;
+    for (const arc of this.arcs.arcs) {
+      if (arc.phase === ArcPhase.Fade || arc.phase === ArcPhase.Done) {
+        continue;
+      }
+      const k = arc.phase === ArcPhase.Fire ? 1 : clamp(arc.t / arc.charge, 0, 1);
+      if (arc.shape === ArcShape.Ring) {
+        const d = len(p.x - arc.cx, p.y - arc.cy);
+        if (d < arc.radius && (!ring || arc.radius < ring.radius)) {
+          ring = arc;
+        }
+      }
+      const hit = arcContact(arc, p.x, p.y);
+      const zone = arc.width + p.r * 1.3 + 30;
+      if (hit.d < zone && k > 0.2 && hit.d > 0.001) {
+        const w = Math.pow(1 - hit.d / zone, 2) * 3.2 * k;
+        out.x += ((p.x - hit.x) / hit.d) * w;
+        out.y += ((p.y - hit.y) / hit.d) * w;
+      }
+    }
+    if (ring) {
+      const tx = ring.cx + Math.cos(ring.gapAngle) * (ring.radius + p.r * 2);
+      const ty = ring.cy + Math.sin(ring.gapAngle) * (ring.radius + p.r * 2);
+      const d = len(tx - p.x, ty - p.y) || 1;
+      out.x += ((tx - p.x) / d) * 2.6;
+      out.y += ((ty - p.y) / d) * 2.6;
+    }
+    const boss = this.target ? host.creatureById(this.target.id) : undefined;
+    if (!boss || !boss.alive || boss.r < p.r) {
+      return;
+    }
+    for (const arc of this.arcs.arcs) {
+      if (arc.owner !== 0 || arc.phase !== ArcPhase.Charge || arc.t < arc.charge * 0.25) {
+        continue;
+      }
+      const hb = arcContact(arc, boss.x, boss.y);
+      const hp = arcContact(arc, p.x, p.y);
+      if (hb.d > boss.r * 3 || hp.d > boss.r * 3) {
+        continue;
+      }
+      const nx = hp.x - hb.x;
+      const ny = hp.y - hb.y;
+      const nd = len(nx, ny);
+      if (nd < 1) {
+        continue;
+      }
+      const tx = hp.x + ((p.x - hp.x) / (hp.d || 1)) * (p.r * 2.5 + arc.width);
+      const ty = hp.y + ((p.y - hp.y) / (hp.d || 1)) * (p.r * 2.5 + arc.width);
+      const side = (p.x - hb.x) * (hp.x - hb.x) + (p.y - hb.y) * (hp.y - hb.y);
+      if (side <= 0) {
+        continue;
+      }
+      const d = len(tx - p.x, ty - p.y) || 1;
+      out.x += ((tx - p.x) / d) * 1.4;
+      out.y += ((ty - p.y) / d) * 1.4;
+      return;
     }
   }
 
