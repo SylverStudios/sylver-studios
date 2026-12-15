@@ -5,7 +5,9 @@ export default defineConfig({
   staged: {
     "*": "vp check --fix",
   },
-  fmt: {},
+  fmt: {
+    ignorePatterns: ["packages/trio/trio.html"],
+  },
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,

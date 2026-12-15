@@ -1,0 +1,1280 @@
+import {
+  BEAT,
+  STEP,
+  SUB,
+  S_FLOW,
+  bossPattern,
+  bossWindows,
+  clamp,
+  createEncounter,
+  isLive,
+  laneStatus,
+  roleIds,
+  roles,
+  waves,
+} from "./core.js";
+
+const embedded = (id) => JSON.parse(document.getElementById(id).textContent);
+const skins = embedded("skins");
+const previewFixture = embedded("preview-fixture");
+
+const moveTips = {
+  brace: "Tap: raise · retap ◆",
+  interrupt: "Instant · 10s cooldown",
+  repair: "Tap: gather · retap ✚",
+  amplify: "Instant · 8s cooldown",
+  burst: "Tap: draw · retap ▲",
+  evade: "Instant · 6s cooldown",
+};
+const seatShapes = ["square", "triangle", "circle"];
+const flashMarks = ["◆", "✚", "▲"];
+const RIG_ROT = { tank: [0, -112], support: [0, -38], striker: [0, 0] };
+function rig(role, family) {
+  const sci = family === "scifi";
+  const metal = sci ? "#9fb7c4" : "#cfc6b8",
+    dark = sci ? "#26323c" : "#3a2f2a",
+    skinTone = "#e2b892";
+  const head = sci
+    ? `<rect x="43" y="31" width="14" height="13" rx="4" fill="${metal}"/><rect x="45" y="35" width="10" height="3" rx="1.5" class="glow"/>`
+    : `<circle cx="50" cy="38" r="6" fill="${skinTone}"/>`;
+  const legs = `<path d="M45 70 L42 84 M55 70 L58 84" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>`;
+  if (role === "tank") {
+    return `${legs}
+    <path d="M39 47 Q50 42 61 47 L59 72 L41 72Z" fill="${metal}"/><path d="M46 50 H54 L53 72 H47Z" class="tint"/>
+    ${sci ? head : `<circle cx="50" cy="38" r="6.5" fill="${skinTone}"/><path d="M42.5 39 Q50 25 57.5 39 V41 H42.5Z" fill="${metal}"/><path d="M50 30 V41" stroke="${dark}" stroke-width="1.2"/>`}
+    <path d="M41 50 L35 60" stroke="${metal}" stroke-width="5" stroke-linecap="round"/>
+    ${sci ? `<path d="M27 53 L33 49 L39 53 V62 L33 66 L27 62Z" class="tint" stroke="${metal}" stroke-width="1.4"/>` : `<path d="M27 52 H40 V62 Q33.5 71 27 62Z" class="tint" stroke="${metal}" stroke-width="1.4"/>`}
+    <g class="arm"><path d="M59 50 L67 57" stroke="${metal}" stroke-width="5" stroke-linecap="round"/><circle cx="67.5" cy="57.5" r="2.6" fill="${skinTone}"/>
+      <path d="M64.5 54 L71 61" stroke="${dark}" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M68 57 L86 41" class="${sci ? "glow blade" : "blade"}" stroke-width="${sci ? 3.6 : 3}" stroke-linecap="round"/>
+      <path class="flash" d="M88 32 L93 38.5 L88 45 L83 38.5Z"/></g>`;
+  }
+  if (role === "support") {
+    return `${legs}
+    <path d="M40 48 Q50 43 60 48 L64 76 H36Z" class="tint"/><path d="M47 49 H53 V76 H47Z" fill="${dark}" opacity=".45"/>
+    ${sci ? head : `<circle cx="50" cy="39" r="6" fill="${skinTone}"/><path d="M42 41 Q50 23 58 41 L56 45 Q50 33 44 45Z" class="tint" stroke="${dark}" stroke-width=".8"/>`}
+    <g class="arm"><path d="M41 51 L33 58" stroke="${sci ? metal : "currentColor"}" stroke-width="4.5" stroke-linecap="round"/><circle cx="32.5" cy="58.5" r="2.4" fill="${skinTone}"/></g>
+    <path d="M60 51 L65 60" stroke="${sci ? metal : "currentColor"}" stroke-width="4.5" stroke-linecap="round"/>
+    ${sci ? `<path d="M66 82 L66 37 M62.5 37 H69.5" stroke="${metal}" stroke-width="2.6" stroke-linecap="round"/>` : `<path d="M65 83 Q67 60 66 36" stroke="#8a6a46" stroke-width="2.6" fill="none" stroke-linecap="round"/>`}
+    <circle cx="65.5" cy="60.5" r="2.4" fill="${skinTone}"/>
+    <g class="motes"><circle cx="48" cy="22" r="1.5" class="glow"/><circle cx="83" cy="27" r="1.5" class="glow"/><circle cx="78" cy="44" r="1.3" class="glow"/></g>
+    <g class="orb">${sci ? '<path d="M66 23 L72 26.5 V33.5 L66 37 L60 33.5 V26.5Z" class="glow"/>' : '<circle cx="66" cy="30" r="6.5" class="glow"/>'}</g>
+    <path class="flash" d="M64 21 H68 V28 H75 V32 H68 V39 H64 V32 H57 V28 H64Z"/>`;
+  }
+  return `${legs}
+    <path d="M41 48 Q50 44 59 48 L58 72 H42Z" class="tint"/><path d="M42 49 L58 66" stroke="${dark}" stroke-width="2"/>
+    ${sci ? head : `<circle cx="50" cy="38" r="6" fill="${skinTone}"/><path d="M43 37 Q50 27 57 36 L60 33" stroke="${dark}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`}
+    <path d="M40 50 L34 58" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+    <path d="M58 50 L70 49" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>
+    ${sci ? `<path d="M71 26 L77 34 L76 48 L77 62 L71 70" stroke="${metal}" stroke-width="2.8" fill="none" stroke-linejoin="round"/>` : `<path d="M70 26 Q84 48 70 70" stroke="#8a6a46" stroke-width="2.8" fill="none" stroke-linecap="round"/>`}
+    <circle cx="71" cy="48.5" r="2.5" fill="${skinTone}"/>
+    <polyline class="${sci ? "string glow-line" : "string"}" points="70,26 70,48 70,70" fill="none"/>
+    <g class="draw"><path d="M70 48 H91" stroke="${dark}" stroke-width="1.6"/><path d="M90 45 L95 48 L90 51Z" fill="${metal}"/><circle cx="70" cy="48" r="2.4" fill="${skinTone}"/>
+      <path class="flash" d="M93 39 L99 49 H87Z"/></g>`;
+}
+
+const ui = {};
+for (const el of document.querySelectorAll("[id]")) {
+  ui[el.id] = el;
+}
+const checkKeys = ["A", "H", "L"];
+const defaultTactics = { rally: "Rally Check", focus: "Focused Strike" };
+const checkButtons = roles.map((role, i) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `check ${role.id}`;
+  const label = document.createElement("b"),
+    state = document.createElement("small");
+  label.textContent = role.name;
+  button.append(label, state);
+  button.addEventListener("click", () => bossCommand("rally", i));
+  ui.checks.append(button);
+  return { button, state };
+});
+const focusLine = ui["focus-path"].querySelector("line");
+const units = roles.map((role, i) => {
+  const el = document.createElement("div");
+  el.className = `unit ${role.id}`;
+  el.dataset.seat = seatShapes[i];
+  el.innerHTML = `<div class="unit-head"><b class="seat-tag"><i aria-hidden="true"></i><span></span></b><span>${role.name}</span></div>
+    <div class="rig"><svg class="body" viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="track" cx="50" cy="50" r="46" pathLength="100"/><circle class="window" cx="50" cy="50" r="46" pathLength="100"/>
+      <circle class="progress" cx="50" cy="50" r="46" pathLength="100"/><g class="fighter"></g></svg>
+      <span class="cue" aria-hidden="true"></span><span class="unit-hit" aria-hidden="true" hidden></span><span class="deal" aria-hidden="true" hidden></span></div>
+    <span class="unit-hp"></span><div class="bar" aria-hidden="true"><i></i></div><span class="util"></span>`;
+  ui.party.append(el);
+  const q = (sel) => el.querySelector(sel);
+  return {
+    el,
+    body: q(".body"),
+    fighter: q(".fighter"),
+    badge: q(".seat-tag span"),
+    hit: q(".unit-hit"),
+    deal: q(".deal"),
+    cue: q(".cue"),
+    hp: q(".unit-hp"),
+    bar: q(".bar"),
+    util: q(".util"),
+    window: q(".window"),
+    progress: q(".progress"),
+    stage: "idle",
+    family: null,
+  };
+});
+const deals = roles.map(() => null),
+  timedRelease = roles.map(() => false);
+const ROLE_TICKS = [
+  [
+    [196, 0, 0.12, 0.09],
+    [294, 0.05, 0.1, 0.06],
+  ],
+  [
+    [659, 0, 0.14, 0.07],
+    [880, 0.06, 0.16, 0.05],
+  ],
+  [[988, 0, 0.07, 0.07]],
+];
+const barrages = [false, true].map((heavy) => {
+  const el = document.createElement("div");
+  const heavyMark = `data-heavy="${heavy}"`;
+  el.innerHTML = `<svg class="shot-trail" ${heavyMark} viewBox="0 0 100 100" preserveAspectRatio="none"><line/><line/><line/></svg>${`<i class="shot" ${heavyMark} hidden></i>`.repeat(3)}`;
+  ui.firefield.append(el);
+  return {
+    el,
+    pellets: [...el.querySelectorAll(".shot")],
+    lines: [...el.querySelectorAll("line")],
+    heavy,
+  };
+});
+const cards = roles.map((role, index) => {
+  const el = document.createElement("article");
+  el.className = `lane ${role.id}`;
+  el.dataset.seat = seatShapes[index];
+  el.innerHTML = `<div class="lane-head"><b class="seat-tag"><i aria-hidden="true"></i><span></span></b><h3>${role.name}</h3></div>
+    <div class="actions">${role.moves.map((_, move) => `<button type="button" class="act"><kbd>${role.keys[move]}</kbd><span><strong></strong><small>${moveTips[role.moves[move]]}</small></span></button>`).join("")}</div>
+    <button type="button" class="act response" hidden><kbd></kbd><span><strong></strong><small></small></span></button>
+    <p class="how"></p>`;
+  ui.lanes.append(el);
+  const buttons = [...el.querySelectorAll(".actions .act")];
+  const response = el.querySelector(".response");
+  response.addEventListener("click", () => bossCommand(response.dataset.kind, index));
+  buttons.forEach((button, move) =>
+    button.addEventListener("click", () => {
+      unlock();
+      command(index, move);
+    }),
+  );
+  return {
+    el,
+    badge: el.querySelector(".seat-tag span"),
+    how: el.querySelector(".how"),
+    buttons,
+    response,
+  };
+});
+const steps = [...document.querySelectorAll("[data-step]")];
+const modes = [...document.querySelectorAll("[data-humans]")];
+const held = new Set();
+const NOTE_LOOKAHEAD = 0.085;
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+let g,
+  fight,
+  skin,
+  reel,
+  replayAt = 0,
+  seen = 0,
+  flash = null,
+  humans = 1,
+  soundOn = true,
+  musicOn = true,
+  audio,
+  volume,
+  groove,
+  grooveCursor = null,
+  last = 0,
+  accum = 0;
+const sounding = new Set(),
+  effects = new Set();
+const text = (el, value) => {
+  if (el.textContent !== value) {
+    el.textContent = value;
+  }
+};
+const attr = (el, key, value) => {
+  if (el.getAttribute(key) !== value) {
+    el.setAttribute(key, value);
+  }
+};
+const data = (el, key, value) => {
+  value = String(value);
+  if (el.dataset[key] !== value) {
+    el.dataset[key] = value;
+  }
+};
+const bar = (el, value) => el.style.setProperty("--value", clamp(value, 0, 1).toFixed(3));
+const secs = (n) => `${Math.max(0, n).toFixed(1)}s`;
+const wave = () => waves[g.phase];
+const enemy = () => skin.enemies[wave().id];
+const moveName = (id) => skin.moves[id];
+const tacticName = (id) => skin.tactics?.[id] ?? defaultTactics[id];
+
+function unlock() {
+  if (!soundOn) {
+    return;
+  }
+  try {
+    if (!audio) {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) {
+        return;
+      }
+      audio = new Audio();
+      volume = audio.createGain();
+      volume.gain.value = 0.65;
+      volume.connect(audio.destination);
+      groove = audio.createGain();
+      groove.gain.value = 0.24;
+      groove.connect(volume);
+    }
+    if (audio.state === "suspended") {
+      audio.resume().catch(() => {});
+    }
+  } catch {
+    audio = null;
+  }
+}
+function tone(notes, type = "sine", at, musical = false) {
+  if (!soundOn || audio?.state !== "running") {
+    return;
+  }
+  const now = at ?? audio.currentTime;
+  const voices = musical ? sounding : effects;
+  notes.forEach(([freq, offset, length, amp = 0.12]) => {
+    const o = audio.createOscillator(),
+      v = audio.createGain();
+    const start = Math.max(audio.currentTime, now + offset);
+    o.type = type;
+    o.frequency.setValueAtTime(Array.isArray(freq) ? freq[0] : freq, start);
+    if (Array.isArray(freq)) {
+      o.frequency.exponentialRampToValueAtTime(freq[1], start + length * 0.75);
+    }
+    v.gain.setValueAtTime(0.001, start);
+    v.gain.exponentialRampToValueAtTime(amp, start + Math.min(0.012, length / 3));
+    v.gain.exponentialRampToValueAtTime(0.001, start + length);
+    voices.add(o);
+    o.addEventListener("ended", () => voices.delete(o), { once: true });
+    o.connect(v);
+    v.connect(musical ? groove : volume);
+    o.start(start);
+    o.stop(start + length + 0.01);
+  });
+}
+function stopVoices(voices) {
+  for (const voice of voices) {
+    voice.stop();
+  }
+  voices.clear();
+}
+function stopGroove() {
+  stopVoices(sounding);
+  grooveCursor = null;
+}
+function pauseSound() {
+  stopGroove();
+  stopVoices(effects);
+}
+function syncGroove() {
+  if (!musicOn || !soundOn || g.result || audio?.state !== "running") {
+    return;
+  }
+  const earliest = Math.ceil((g.t - 0.025) / SUB);
+  grooveCursor = Math.max(grooveCursor ?? earliest, earliest);
+  const now = audio.currentTime;
+  while (grooveCursor * SUB <= g.t + NOTE_LOOKAHEAD) {
+    const step = grooveCursor++;
+    const at = now + Math.max(0, step * SUB - g.t);
+    const part = step % 16,
+      off = part % 2;
+    tone([[off ? 1350 : 970, 0, 0.038, off ? 0.075 : 0.14]], "triangle", at, true);
+    if (part === 0 || part === 4 || part === 8 || part === 12) {
+      const root = [98, 82.4, 110, 87.3][Math.floor(step / 16) % 4];
+      tone(
+        [
+          [[79, 38], 0, 0.17, 0.43],
+          [root / 2, 0.015, 0.29, 0.25],
+        ],
+        "sine",
+        at,
+        true,
+      );
+      if (part === 0) {
+        tone(
+          [
+            [root * 2, 0.004, 0.52, 0.11],
+            [root * 2.5, 0.013, 0.47, 0.07],
+            [root * 3, 0.023, 0.42, 0.069],
+          ],
+          "sine",
+          at,
+          true,
+        );
+      }
+    }
+    if (part === 2 || part === 6 || part === 10 || part === 14) {
+      tone(
+        [
+          [[215, 104], 0, 0.099, 0.23],
+          [6800, 0.004, 0.03, 0.04],
+        ],
+        "triangle",
+        at,
+        true,
+      );
+    }
+  }
+}
+function pop(message, color) {
+  if (reduced.matches) {
+    return;
+  }
+  ui.arena.querySelector(".pop")?.remove();
+  const el = document.createElement("span");
+  el.className = "pop";
+  el.textContent = message;
+  el.setAttribute("aria-hidden", "true");
+  el.style.setProperty("--pop", color);
+  ui.arena.append(el);
+  el.addEventListener("animationend", () => el.remove(), { once: true });
+}
+
+const cues = {
+  miss: [[[125, 0, 0.12, 0.08]], "triangle"],
+  early: [
+    [
+      [680, 0, 0.08, 0.07],
+      [1020, 0.045, 0.09, 0.07],
+    ],
+  ],
+  brace: [[[165, 0, 0.09, 0.1]], "triangle"],
+  interrupt: [
+    [
+      [280, 0, 0.11],
+      [440, 0.065, 0.13],
+    ],
+    "triangle",
+  ],
+  "interrupt-spent": [[[145, 0, 0.1, 0.08]], "triangle"],
+  repair: [
+    [
+      [410, 0, 0.095, 0.08],
+      [520, 0.045, 0.1, 0.05],
+    ],
+  ],
+  amplify: [
+    [
+      [392, 0, 0.15],
+      [587, 0.075, 0.18],
+      [784, 0.15, 0.2],
+    ],
+  ],
+  "amplify-spent": [[[330, 0, 0.14, 0.09]]],
+  evade: [[[240, 0, 0.12, 0.08]]],
+  burst: [
+    [
+      [98, 0, 0.23, 0.2],
+      [294, 0, 0.16],
+      [440, 0.08, 0.2],
+      [659, 0.16, 0.29],
+      [880, 0.24, 0.32],
+    ],
+    "triangle",
+  ],
+  strike: [[[198, 0, 0.1, 0.09]], "triangle"],
+  "drill-clear": [
+    [
+      [440, 0, 0.13],
+      [660, 0.12, 0.22],
+    ],
+  ],
+  victory: [
+    [
+      [392, 0, 0.22],
+      [523, 0.12, 0.24],
+      [659, 0.24, 0.3],
+      [784, 0.36, 0.43],
+    ],
+    "triangle",
+  ],
+  defeat: [
+    [
+      [250, 0, 0.24],
+      [163, 0.17, 0.28],
+      [98, 0.36, 0.4],
+    ],
+    "triangle",
+  ],
+  cast: [
+    [
+      [196, 0, 0.16],
+      [155, 0.22, 0.21],
+    ],
+    "triangle",
+  ],
+  "cast-warning": [
+    [
+      [220, 0, 0.1, 0.09],
+      [220, 0.18, 0.1, 0.09],
+      [220, 0.36, 0.1, 0.09],
+    ],
+    "triangle",
+  ],
+  impact: [
+    [
+      [75, 0, 0.25, 0.2],
+      [56, 0.09, 0.3, 0.16],
+    ],
+    "triangle",
+  ],
+  rally: [
+    [
+      [523, 0, 0.13],
+      [660, 0.1, 0.16],
+    ],
+  ],
+  "rally-check": [[[480, 0, 0.13, 0.045]]],
+  windup: [[[262, 0, 0.05, 0.035]]],
+  release: [
+    [
+      [784, 0, 0.08, 0.07],
+      [1046, 0.04, 0.1, 0.05],
+    ],
+  ],
+  focus: [
+    [
+      [160, 0, 0.15],
+      [130, 0.17, 0.22],
+    ],
+    "triangle",
+  ],
+  taunt: [
+    [
+      [250, 0, 0.16],
+      [420, 0.07, 0.13],
+    ],
+    "triangle",
+  ],
+  "focus-result": [[[86, 0, 0.24, 0.18]], "triangle"],
+  pulse: [[[[112, 62], 0, 0.08, 0.1]], "triangle"],
+};
+
+function present(events) {
+  for (const event of events) {
+    if (event.seq <= seen) {
+      continue;
+    }
+    seen = event.seq;
+    const source = roleIds.indexOf(event.source);
+    if (event.type === "release") {
+      timedRelease[source] = true;
+    }
+    const dealt = {
+      brace: (e) => `⚔ ${e.damage}`,
+      strike: (e) => `➶ ${e.damage}`,
+      burst: (e) => `➶ ${e.damage}`,
+      repair: (e) => `✚ ${e.heal}`,
+    }[event.type];
+    if (dealt && source >= 0) {
+      const timed = timedRelease[source];
+      deals[source] = {
+        t: event.t,
+        until: event.t + 0.9,
+        text: `${timed ? ["QUICK ", "BLESSED ", "SNAP "][source] : ""}${dealt(event)}`,
+        timed,
+      };
+      timedRelease[source] = false;
+    }
+    if (event.type === "victory" || event.type === "defeat") {
+      stopGroove();
+      showResult();
+      ui.result.hidden = false;
+      ui.again.focus({ preventScroll: true });
+    }
+    const cue = cues[event.type];
+    if (cue) {
+      tone(cue[0], skin.sound?.[event.type] ?? cue[1]);
+    }
+    if (event.type === "rally-result" && event.count === 3) {
+      tone([
+        [440, 0, 0.19],
+        [660, 0.08, 0.2],
+        [880, 0.16, 0.25],
+      ]);
+    }
+    const flair = {
+      interrupt: ["cut", "INTERRUPTED", "var(--support)"],
+      amplify: ["amp", "AMPLIFIED", "var(--support)"],
+      burst: ["burst", `RELAY COMPLETE / ${event.damage}`, "var(--striker)"],
+      impact: ["danger", skin.enemies[event.source]?.cast.toUpperCase(), "var(--danger)"],
+      "rally-result": event.count === 3 ? ["amp", "TEAM RALLIED", "var(--support)"] : null,
+      "focus-result":
+        event.type === "focus-result"
+          ? [
+              "danger",
+              focusResult(
+                roles.findIndex((r) => r.id === event.targets[0]),
+                event.redirected,
+                event.damage,
+              ),
+              "var(--danger)",
+            ]
+          : null,
+    }[event.type];
+    if (!flair || reduced.matches) {
+      continue;
+    }
+    flash = { kind: flair[0], until: event.t + 0.28 };
+    pop(flair[1], flair[2]);
+  }
+}
+
+function rallyResult(count, heal, flow) {
+  return count
+    ? `${count}/3 · Up to +${heal} HP each · +${flow} Flow`
+    : "0/3 · No bonus. Keep fighting.";
+}
+function focusResult(target, redirected, damage) {
+  return `${redirected ? "Intercepted · " : ""}${roles[target].name} took ${damage}`;
+}
+function signalText(id, ...payload) {
+  const [amount, second, third] = payload;
+  switch (id) {
+    case "ready":
+      return "Save W for the cast.";
+    case "interrupt":
+      return `Interrupted. Support: ${moveName("amplify")}.`;
+    case "spent":
+      return `${moveName("interrupt")} spent out of cast. It won’t expose the target.`;
+    case "amplify":
+      return `Amplified. Striker: ${moveName("burst")}.`;
+    case "no-opening":
+      return `${moveName("amplify")} repaired the crew, but there was no opening to amplify.`;
+    case "burst":
+      return `RELAY COMPLETE · Amplified ${moveName("burst")} hit for ${amount}.`;
+    case "drill-relay":
+      return `Drill clear. Use that relay again against ${skin.enemies.boss.name}.`;
+    case "drill-clear":
+      return `Drill clear. Try the complete relay against ${skin.enemies.boss.name}.`;
+    case "boss":
+      return `Boss incoming. Watch for ${tacticName("rally")}.`;
+    case "rally":
+      return `${tacticName("rally")}. Check your own role box before time runs out.`;
+    case "rally-result":
+      return `${tacticName("rally")}: ${rallyResult(amount, second, third)}`;
+    case "focus":
+      return `${tacticName("focus")}: ${roles[amount].name} targeted. ${amount ? "Tank can Taunt with E." : "No Taunt needed."}`;
+    case "taunt":
+      return `Taunted. Tank will take the hit for ${roles[amount].name}.`;
+    case "focus-result":
+      return `${tacticName("focus")}: ${focusResult(amount, second, third)}.`;
+    case "expired-support":
+      return "Opening closed before Support amplified.";
+    case "expired-striker":
+      return "Opening closed before Striker cashed in.";
+    case "casting":
+      return "Casting. Tank, interrupt with W.";
+    case "impact":
+      return `Cast hit. ${moveName("repair")} the crew.`;
+  }
+}
+
+function showResult() {
+  const { won, grade, reason, flow } = g.result;
+  const relays = `${g.chains} full boss ${g.chains === 1 ? "relay" : "relays"}`;
+  const failure =
+    reason?.type === "fallen"
+      ? `${roles.find((r) => r.id === reason.target).name} lost all HP.`
+      : reason?.type === "timeout"
+        ? `${skin.enemies.boss.name} held out for 82 seconds.`
+        : null;
+  text(ui.grade, grade);
+  text(ui["result-title"], won ? skin.victory : "Crew down");
+  ui.reasons.replaceChildren(
+    ...[
+      failure || `${relays} · S needs 2`,
+      ...(failure ? [relays] : []),
+      `${g.interrupts} boss ${g.interrupts === 1 ? "interrupt" : "interrupts"} · ${g.hits} ${skin.enemies.boss.cast} landed · S allows 1`,
+      `${flow}% average boss flow · S needs ${S_FLOW}%`,
+      `${g.rallies} full rallies · ${g.redirects} strikes intercepted`,
+      `${g.basics} basic attacks landed · ${g.timed} timed releases`,
+    ].map((line) => Object.assign(document.createElement("li"), { textContent: line })),
+  );
+}
+
+const chain = ["interrupt", "amplify", "burst"];
+function clearCosmetics() {
+  flash = null;
+  deals.fill(null);
+  timedRelease.fill(false);
+  ui.arena.querySelector(".pop")?.remove();
+}
+function setSkin(next) {
+  skin = next;
+  ui.skin.value = skin.id;
+  const root = document.documentElement;
+  root.dataset.motion = skin.motion;
+  for (const [key, value] of Object.entries(skin.palette)) {
+    root.style.setProperty(`--${key}`, value);
+  }
+  document.title = `${skin.title} · Trio relay`;
+  text(ui["game-title"], skin.title);
+  text(ui["guide-chain"], chain.map(moveName).join(" → "));
+  text(ui["guide-rally"], `${tacticName("rally")}:`);
+  text(ui["guide-focus"], `${tacticName("focus")}:`);
+  steps.forEach((step, i) =>
+    text(
+      step.querySelector("small"),
+      `${moveName(chain[i])} · ${roles[i].name} [${roles[i].keys[i === 2 ? 0 : 1]}]`,
+    ),
+  );
+  roles.forEach((role, i) => {
+    const family = skin.rig ?? "fantasy";
+    if (units[i].family !== family) {
+      units[i].fighter.innerHTML = rig(role.id, family);
+      units[i].family = family;
+      units[i].el.dataset.rig = family;
+    }
+    text(cards[i].how, howTo(i));
+    cards[i].buttons.forEach((button, j) => {
+      const name = moveName(role.moves[j]);
+      text(button.querySelector("strong"), name);
+      button.setAttribute("aria-label", `${role.name}: ${name} (${role.keys[j]})`);
+    });
+  });
+  clearCosmetics();
+  if (g?.result) {
+    showResult();
+  }
+  if (g) {
+    render();
+  }
+}
+
+function recordPreview({ humans, frames, inputs, seed }) {
+  const run = createEncounter({ humans, seed });
+  let next = 0;
+  return Array.from({ length: frames + 1 }, (_, frame) => {
+    if (frame) {
+      run.tick(STEP);
+    }
+    while (inputs[next]?.[0] === frame) {
+      const [, seat, action] = inputs[next++];
+      if (typeof action === "number") {
+        run.act(seat, action);
+      } else {
+        run.respond(action, seat);
+      }
+    }
+    return { state: run.snapshot(), events: run.drain() };
+  });
+}
+
+function reset(seed = Math.floor(Math.random() * 4_294_967_296)) {
+  last = 0;
+  accum = 0;
+  seen = 0;
+  replayAt = 0;
+  pauseSound();
+  clearCosmetics();
+  if (!reel) {
+    fight = createEncounter({ humans, seed });
+  }
+  g = reel ? reel[0].state : fight.snapshot();
+  modes.forEach((mode, i) => {
+    mode.disabled = Boolean(reel);
+    mode.setAttribute("aria-pressed", String(i + 1 === g.humans));
+  });
+  text(ui.preview, reel ? "Leave preview" : "Watch preview");
+  ui["preview-state"].hidden = !reel;
+  text(ui["preview-state"], reel ? "Recorded preview · combat inputs off" : "");
+  if (reel) {
+    present(reel[0].events);
+  }
+  render();
+}
+
+function advance() {
+  if (reel) {
+    if (replayAt >= reel.length - 1) {
+      return;
+    }
+    const frame = reel[++replayAt];
+    g = frame.state;
+    present(frame.events);
+    if (replayAt === reel.length - 1) {
+      stopGroove();
+      text(ui["preview-state"], "Preview complete · press Retry to replay");
+    }
+    return;
+  }
+  if (g.result) {
+    return;
+  }
+  fight.tick(STEP);
+  g = fight.snapshot();
+  present(fight.drain());
+}
+
+function command(i, move) {
+  if (reel || i >= humans || !isLive(g) || ui.guide.open) {
+    return;
+  }
+  fight.act(i, move);
+  g = fight.snapshot();
+  present(fight.drain());
+  render();
+}
+function bossCommand(kind, i) {
+  if (reel || ui.guide.open || document.hidden || !fight.respond(kind, i)) {
+    return;
+  }
+  unlock();
+  g = fight.snapshot();
+  present(fight.drain());
+  render();
+}
+
+function howTo(i) {
+  const [basic, utility] = roles[i].moves.map(moveName),
+    key = roles[i].keys[0];
+  return (
+    [
+      `Tap ${key}: ${basic} raises the blade and lands by itself. Retap on the ${flashMarks[0]} flash for a quick strike: 4 less damage, ready sooner.`,
+      `Tap ${key}: ${basic} gathers the orb and lands by itself. Retap on the late ${flashMarks[1]} flash: +6 heal on the most hurt ally.`,
+      `Tap ${key}: ${basic} draws the string and looses by itself. Retap on the ${flashMarks[2]} flash to loose early: +1 damage, ready sooner.`,
+    ][i] +
+    (i === 0
+      ? ` ${utility} cuts the windup: during ◆ it also lands the quick strike. Your next ${basic} still waits out the original windup.`
+      : ` ${utility} is instant, even mid-windup.`)
+  );
+}
+function renderEnemyTell() {
+  const event = g.special;
+  const kind = isLive(g) ? (event?.kind ?? (g.cast ? "cast" : null)) : null;
+  data(ui["enemy-scope"], "tell", kind ?? "");
+  ui["enemy-tell"].hidden = !kind;
+  if (!kind) {
+    return;
+  }
+  const left = (event?.until ?? g.cast) - g.t;
+  const cooldown = g.lanes[0].utility - g.t;
+  const label = kind === "cast" ? enemy().cast : tacticName(kind);
+  const prompt =
+    kind === "rally"
+      ? `WARD · Check in ${event.checked.filter(Boolean).length}/3`
+      : kind === "focus"
+        ? `${roles[event.target].name} targeted${event.target === 0 ? "" : " · Taunt [E]"}`
+        : cooldown > 0
+          ? `INTERRUPT · [W] cools in ${secs(cooldown)}`
+          : `INTERRUPT · ${moveName("interrupt")} [W]`;
+  data(ui["enemy-tell"], "kind", kind);
+  text(ui["tell-mark"], { rally: "◇", focus: "◎", cast: "!" }[kind]);
+  text(ui["tell-title"], label);
+  text(ui["tell-prompt"], prompt);
+  text(ui["tell-time"], secs(left));
+  bar(ui["tell-meter"], left / bossWindows[kind]);
+}
+function renderAttack() {
+  const live = isLive(g);
+  const focus = live && g.special?.kind === "focus" ? g.special : null;
+  ui["focus-path"].toggleAttribute("hidden", !focus);
+  if (focus) {
+    const field = ui.firefield.getBoundingClientRect();
+    const source = ui.portrait.getBoundingClientRect();
+    const target = units[focus.target].body.getBoundingClientRect();
+    for (const [key, value] of Object.entries({
+      x1: source.left + source.width / 2 - field.left,
+      y1: source.top + source.height * 0.56 - field.top,
+      x2: target.left + target.width / 2 - field.left,
+      y2: target.top + target.height * 0.45 - field.top,
+    })) {
+      focusLine.setAttribute(key, value);
+    }
+    data(ui["focus-path"], "redirected", focus.target !== focus.original);
+  }
+  const cast = g.cast ? g.cast - g.t : Infinity;
+  const pulse = g.nextPulse - g.t;
+  ui.windup.hidden = !live || !(pulse <= 0.6 || g.cast);
+  const p = g.cast ? clamp(1 - cast / 3, 0, 1) : clamp(1 - pulse / 0.6, 0, 1);
+  ui.windup.style.setProperty("--size", (0.6 + p * 0.8).toFixed(2));
+  ui.windup.style.setProperty("--alpha", (0.27 + p * 0.65).toFixed(2));
+  const visible = live && (pulse <= 0.6 || cast <= 0.54);
+  const field = visible ? ui.firefield.getBoundingClientRect() : null;
+  const points = visible
+    ? units.map(({ body }) => {
+        const r = body.getBoundingClientRect();
+        return [
+          (100 * (r.left + r.width * 0.5 - field.left)) / field.width,
+          (100 * (r.top + r.height * 0.55 - field.top)) / field.height,
+        ];
+      })
+    : [];
+  barrages.forEach(({ el, pellets, lines, heavy }) => {
+    const due = heavy ? cast : pulse,
+      launch = heavy ? 0.45 : 0.28,
+      warn = heavy ? 0.54 : 0.6;
+    el.hidden = !live || due > warn;
+    if (el.hidden) {
+      return;
+    }
+    const travel = clamp(1 - due / launch, 0, 1);
+    pellets.forEach((shot, i) => {
+      const [x, y] = points[i],
+        line = lines[i];
+      for (const [key, value] of Object.entries({ x1: 50, y1: 39, x2: x, y2: y })) {
+        line.setAttribute(key, value);
+      }
+      shot.hidden = due > launch;
+      if (shot.hidden) {
+        return;
+      }
+      shot.style.setProperty("--size", String(heavy ? 1.75 : i === 0 ? 1.06 : 0.55));
+      shot.style.setProperty("--x", `${50 + (x - 50) * travel}%`);
+      shot.style.setProperty("--y", `${39 + (y - 39) * travel}%`);
+    });
+  });
+}
+function renderMechanic() {
+  ui.mechanic.hidden = g.phase === 0 || !isLive(g);
+  const event = g.special || g.specialResult;
+  const active = g.special?.kind;
+  const next = bossPattern[g.bossIndex % bossPattern.length];
+  data(ui.mechanic, "active", active || "");
+  text(ui["mechanic-title"], event ? tacticName(event.kind) : "Boss tactics");
+  text(ui["mechanic-time"], active ? secs(event.until - g.t) : "");
+  let note =
+    g.cast || g.relay ? "Follow the handoff." : `Next: ${tacticName(next) ?? enemy().cast}`;
+  if (active === "rally") {
+    note = reel
+      ? "Recorded check-ins."
+      : g.humans === 1
+        ? "Click your box or use Tab + Enter."
+        : "Click your box or use its role key.";
+  } else if (active === "focus") {
+    note =
+      event.target !== event.original
+        ? `Tank intercepts for ${roles[event.original].name}.`
+        : `Target: ${roles[event.target].name}.${event.target === 0 ? " No Taunt needed." : " Tank can redirect."}`;
+  } else if (g.specialResult) {
+    note =
+      event.kind === "rally"
+        ? rallyResult(event.count, event.heal, event.flow)
+        : focusResult(event.target, event.redirected, event.damage);
+  }
+  text(ui["mechanic-note"], note);
+  ui["mechanic-meter"].hidden = !active;
+  if (active) {
+    bar(ui["mechanic-meter"], (event.until - g.t) / bossWindows[active]);
+  }
+  ui.checks.hidden = event?.kind !== "rally";
+  checkButtons.forEach(({ button, state }, i) => {
+    const human = i < g.humans,
+      done = event?.checked?.[i] ?? false;
+    data(button, "state", done ? "done" : active === "rally" ? "pending" : "miss");
+    button.disabled = Boolean(reel) || !human || ui.checks.hidden;
+    attr(button, "aria-disabled", String(Boolean(reel) || active !== "rally" || done || !human));
+    attr(button, "aria-pressed", String(done));
+    if (human) {
+      attr(button, "aria-keyshortcuts", checkKeys[i]);
+    } else {
+      button.removeAttribute("aria-keyshortcuts");
+    }
+    text(
+      state,
+      done
+        ? "✓ Checked"
+        : active !== "rally"
+          ? "Missed"
+          : !human
+            ? "Bot…"
+            : reel
+              ? "Replay"
+              : `P${i + 1} · ${checkKeys[i]}`,
+    );
+  });
+  ui.taunt.hidden = active !== "focus";
+  attr(
+    ui.taunt,
+    "aria-disabled",
+    String(Boolean(reel) || active !== "focus" || event.target === 0),
+  );
+  text(
+    ui.taunt,
+    active === "focus" && event.target === 0
+      ? event.original === 0
+        ? "Tank targeted · No Taunt needed"
+        : "✓ Taunted · Tank intercepts"
+      : "Taunt [E] · Tank",
+  );
+}
+function render() {
+  renderEnemyTell();
+  data(ui.arena, "phase", g.phase);
+  data(ui.arena, "cast", Boolean(g.cast));
+  data(ui.arena, "flash", !reduced.matches && flash && g.t < flash.until ? flash.kind : "");
+  data(ui.music, "pulse", !g.result && g.t % BEAT < 0.085);
+  text(ui["phase-label"], g.phase === 0 ? "01 / Drill" : "02 / Boss");
+  text(ui["enemy-name"], enemy().name);
+  if (ui.portrait.getAttribute("src") !== enemy().portrait) {
+    ui.portrait.src = enemy().portrait;
+  }
+  const t = Math.floor(g.t);
+  text(
+    ui.clock,
+    `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`,
+  );
+  text(ui["enemy-hp-label"], `${Math.ceil(g.hp)} / ${wave().hp}`);
+  bar(ui["enemy-hp"], g.hp / wave().hp);
+  data(ui.cast, "hot", Boolean(g.cast));
+  const castTitle = g.result
+    ? "Channel closed"
+    : g.interlude
+      ? "Drill clear"
+      : g.cast
+        ? `${enemy().cast.toUpperCase()} CASTING`
+        : g.relay === 1
+          ? "INTERRUPTED · EXPOSED"
+          : g.relay === 2
+            ? "OPENING AMPLIFIED"
+            : g.relay === 3
+              ? "RELAY COMPLETE"
+              : "Next cast";
+  const castTip = g.result
+    ? ""
+    : g.interlude
+      ? `Boss in ${secs(g.interlude - g.t)}`
+      : g.cast
+        ? `Interrupt · ${secs(g.cast - g.t)}`
+        : g.relay === 1
+          ? `${moveName("amplify")} · ${secs(g.relayUntil - g.t)}`
+          : g.relay === 2
+            ? `${moveName("burst")} · ${secs(g.relayUntil - g.t)}`
+            : g.relay === 3
+              ? "Burst confirmed"
+              : Number.isFinite(g.nextCast)
+                ? secs(g.nextCast - g.t)
+                : "After boss tactics";
+  const tactic = isLive(g) ? g.special : null;
+  data(ui.cast, "tactic", tactic?.kind ?? "");
+  const tacticPrompt =
+    tactic?.kind === "focus" ? `${roles[tactic.target].name} targeted` : "Check in";
+  text(ui["cast-name"], tactic ? tacticName(tactic.kind) : castTitle);
+  text(ui["cast-tip"], tactic ? `${tacticPrompt} · ${secs(tactic.until - g.t)}` : castTip);
+  ui["cast-meter"].hidden = !g.cast;
+  bar(ui["cast-meter"], (g.cast - g.t) / 3);
+  text(ui["flow-value"], `${Math.round(g.flow)}%`);
+  attr(ui["flow-gauge"], "aria-valuenow", String(Math.round(g.flow)));
+  bar(ui["flow-gauge"], g.flow / 100);
+  const quiet = roles.filter((_, i) => g.t - g.lanes[i].lastAction > 7.5);
+  text(
+    ui["flow-note"],
+    g.result
+      ? "Boss average in debrief."
+      : g.interlude
+        ? "Health restored for the boss."
+        : quiet.length
+          ? `Fading · ${quiet.map((r) => r.name).join(", ")} quiet`
+          : `+${Math.round(g.flow * 0.18)}% damage`,
+  );
+  text(ui.signal, signalText(...g.signal));
+  renderMechanic();
+  steps.forEach((step, i) => {
+    const active = isLive(g) && (i === 0 ? g.cast > 0 : g.relay === i);
+    const done = g.relay > i;
+    const label = active
+      ? (i >= g.humans ? "BOT · " : "") + (i === 0 ? secs(g.cast - g.t) : secs(g.relayUntil - g.t))
+      : done
+        ? "DONE"
+        : i === 0
+          ? "SAVE"
+          : "WAIT";
+    data(step, "state", active ? "next" : done ? "done" : "wait");
+    text(step.lastElementChild, label);
+  });
+  renderAttack();
+  data(ui.lanes, "humans", g.humans);
+  ui.lanes.style.setProperty("--humans", g.humans);
+  units.forEach((unit, i) => {
+    const l = g.lanes[i],
+      r = roles[i],
+      human = i < g.humans;
+    const hit = Boolean(l.lastHit && g.t < l.lastHit.t + 0.42),
+      guard = g.t < l.guard;
+    data(unit.el, "human", human);
+    data(unit.el, "hit", hit);
+    data(unit.el, "guard", guard);
+    const targeted = isLive(g) && g.special?.kind === "focus" && g.special.target === i;
+    data(unit.el, "target", targeted);
+    data(unit.el, "intercept", targeted && g.special.original !== i);
+    text(unit.badge, human ? (reel ? "REPLAY" : g.humans === 1 ? "YOU" : `P${i + 1}`) : "BOT");
+    text(unit.hp, `HP ${l.hp} / ${r.hp}`);
+    bar(unit.bar, l.hp / r.hp);
+    unit.hit.hidden = !hit;
+    if (hit) {
+      text(unit.hit, `−${l.lastHit.damage}`);
+    }
+    const deal = deals[i] && g.t < deals[i].until && g.t >= deals[i].t ? deals[i] : null;
+    unit.deal.hidden = !deal;
+    if (deal) {
+      text(unit.deal, deal.text);
+      data(unit.deal, "timed", deal.timed);
+    }
+    const live = isLive(g);
+    const [s, raw] = laneStatus(g, i);
+    const stage = !live || s === "ready" ? "idle" : s;
+    const winding = stage === "wind" || stage === "release";
+    const p = !winding ? 0 : reduced.matches ? (raw < 0.34 ? 0.33 : raw < 0.67 ? 0.66 : 1) : raw;
+    const stumble = live && l.recovery?.kind === "whiff" && g.t - l.recovery.start < 0.65;
+    const struck =
+      l.lastRelease && g.t - l.lastRelease.t < 0.32
+        ? l.lastRelease.timed
+          ? "quick"
+          : "strike"
+        : "";
+    data(unit.el, "stage", stage);
+    data(unit.el, "act", struck);
+    data(unit.el, "stumble", stumble);
+    unit.el.style.setProperty("--p", p.toFixed(3));
+    const [rest, full] = RIG_ROT[r.id];
+    unit.el.style.setProperty("--arm", `${(rest + (full - rest) * p).toFixed(1)}deg`);
+    if (r.id === "striker") {
+      const pull = (70 - 15 * p).toFixed(1);
+      attr(unit.fighter.querySelector(".string"), "points", `70,26 ${pull},48 70,70`);
+    }
+    if (l.wind) {
+      const span = l.wind.end - l.wind.start;
+      unit.window.style.setProperty(
+        "stroke-dasharray",
+        `${((100 * (l.wind.close - l.wind.open)) / span).toFixed(2)} 100`,
+      );
+      unit.window.style.setProperty(
+        "stroke-dashoffset",
+        `${((-100 * (l.wind.open - l.wind.start)) / span).toFixed(2)}`,
+      );
+    }
+    unit.progress.style.setProperty(
+      "stroke-dasharray",
+      `${(100 * (stage === "idle" ? 0 : raw)).toFixed(2)} 100`,
+    );
+    text(
+      unit.cue,
+      stage === "release"
+        ? human && !reel
+          ? `${flashMarks[i]} RETAP`
+          : flashMarks[i]
+        : stage === "whiff" || stumble
+          ? "✕ WHIFF"
+          : stage === "cut"
+            ? "‖ RECOVER"
+            : "",
+    );
+    if (stage === "release" && unit.stage !== "release" && human && !reel) {
+      tone(ROLE_TICKS[i], "triangle");
+    }
+    unit.stage = stage;
+    const cooldown = l.utility - g.t;
+    text(unit.util, live && cooldown > 0 ? `${r.keys[1]} ${secs(cooldown)}` : "");
+  });
+  cards.forEach((card, i) => {
+    const l = g.lanes[i],
+      human = i < g.humans;
+    card.el.hidden = !human;
+    if (!human) {
+      return;
+    }
+    const live = isLive(g),
+      recovering = l.recovery?.until > g.t;
+    const event = live ? g.special : null;
+    const response = card.response;
+    const kind =
+      event?.kind === "rally"
+        ? "rally"
+        : event?.kind === "focus" && i === 0 && event.target !== 0
+          ? "focus"
+          : null;
+    response.hidden = !kind;
+    if (kind) {
+      const key = kind === "rally" ? checkKeys[i] : "E";
+      const done = kind === "rally" && event.checked[i];
+      data(response, "kind", kind);
+      data(response, "prime", !reel && !done);
+      attr(response, "aria-disabled", String(Boolean(reel) || done));
+      attr(response, "aria-keyshortcuts", key);
+      text(response.querySelector("kbd"), key);
+      text(response.querySelector("strong"), kind === "rally" ? "Ward check-in" : "Taunt");
+      text(
+        response.querySelector("small"),
+        done
+          ? "✓ Checked"
+          : reel
+            ? "Replay"
+            : kind === "rally"
+              ? "Confirm your seat"
+              : "Take the hit for your ally",
+      );
+    }
+    text(card.badge, reel ? "REPLAY" : g.humans === 1 ? "YOU" : `P${i + 1}`);
+    card.buttons.forEach((button, move) => {
+      const reserve = move === 1 && l.utility > g.t;
+      const locked = move === 0 && recovering;
+      const disabled = Boolean(reel) || !live || reserve || locked;
+      const prime =
+        !disabled &&
+        ((i === 0 && move === 1 && g.cast) ||
+          (i === 1 && move === 1 && g.relay === 1) ||
+          (i === 2 && move === 0 && g.relay === 2));
+      attr(button, "aria-disabled", String(disabled));
+      data(button, "prime", Boolean(prime));
+      text(
+        button.querySelector("small"),
+        locked && live
+          ? `Recover · ${secs(l.recovery.until - g.t)}`
+          : i === 0 && move === 1 && live && g.cast
+            ? reserve
+              ? `Interrupt · cooldown ${secs(l.utility - g.t)}`
+              : "Interrupt now"
+            : moveTips[roles[i].moves[move]],
+      );
+    });
+  });
+  ui.result.hidden = !g.result;
+}
+function loop(now) {
+  const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+  last = now;
+  if (!ui.guide.open && !document.hidden) {
+    accum += dt;
+    while (accum >= STEP) {
+      advance();
+      accum -= STEP;
+    }
+    if (!reel || replayAt < reel.length - 1) {
+      syncGroove();
+    }
+    render();
+  }
+  requestAnimationFrame(loop);
+}
+const keymap = new Map(roles.flatMap((r, i) => r.keys.map((key, j) => [`Key${key}`, [i, j]])));
+const bossKeys = new Map(checkKeys.map((key, i) => [`Key${key}`, i]));
+ui.taunt.addEventListener("click", () => bossCommand("focus", 0));
+window.addEventListener("keydown", (e) => {
+  if (e.repeat && (e.key === "Enter" || e.key === " ") && e.target.closest?.("button")) {
+    e.preventDefault();
+    return;
+  }
+  if (e.altKey || e.metaKey || e.ctrlKey || ui.guide.open) {
+    return;
+  }
+  const move = keymap.get(e.code);
+  const check = bossKeys.get(e.code);
+  if (!move && check === undefined && !["KeyR", "KeyM", "KeyE"].includes(e.code)) {
+    return;
+  }
+
+  e.preventDefault();
+  if (e.repeat || held.has(e.code)) {
+    return;
+  }
+  held.add(e.code);
+  if (e.code === "KeyM") {
+    toggleSound();
+    return;
+  }
+  if (e.code === "KeyE") {
+    bossCommand("focus", 0);
+    return;
+  }
+  if (check !== undefined) {
+    bossCommand("rally", check);
+    return;
+  }
+  unlock();
+  if (e.code === "KeyR") {
+    reset();
+    return;
+  }
+  command(...move);
+});
+window.addEventListener("keyup", (e) => held.delete(e.code));
+window.addEventListener("blur", () => held.clear());
+ui["guide-open"].addEventListener("click", () => {
+  unlock();
+  pauseSound();
+  ui.guide.showModal();
+  ui["guide-close"].focus();
+});
+ui["guide-close"].addEventListener("click", () => ui.guide.close());
+ui.guide.addEventListener("close", () => {
+  last = 0;
+  ui["guide-open"].focus();
+});
+document.addEventListener("visibilitychange", () => {
+  last = 0;
+  if (document.hidden) {
+    pauseSound();
+  }
+});
+function toggleSound() {
+  soundOn = !soundOn;
+  if (volume) {
+    volume.gain.value = soundOn ? 0.65 : 0;
+  }
+  if (soundOn) {
+    unlock();
+  } else {
+    pauseSound();
+  }
+  text(ui.sound, soundOn ? "Mute" : "Unmute");
+  ui.sound.setAttribute("aria-pressed", String(!soundOn));
+}
+ui.sound.addEventListener("click", toggleSound);
+ui.music.addEventListener("click", () => {
+  musicOn = !musicOn;
+  ui.music.setAttribute("aria-pressed", String(musicOn));
+  if (musicOn) {
+    unlock();
+  } else {
+    stopGroove();
+  }
+});
+[ui.retry, ui.again].forEach((button) =>
+  button.addEventListener("click", () => {
+    unlock();
+    reset();
+    ui.retry.focus({ preventScroll: true });
+  }),
+);
+modes.forEach((mode, i) =>
+  mode.addEventListener("click", () => {
+    unlock();
+    if (!reel && humans !== i + 1) {
+      humans = i + 1;
+      reset();
+    }
+  }),
+);
+ui.skin.replaceChildren(...skins.map((pack) => new Option(pack.label, pack.id)));
+ui.skin.addEventListener("change", () => setSkin(skins.find((pack) => pack.id === ui.skin.value)));
+ui.preview.addEventListener("click", () => {
+  unlock();
+  reel = reel ? null : recordPreview(previewFixture);
+  reset();
+});
+reduced.addEventListener("change", () => {
+  if (reduced.matches) {
+    clearCosmetics();
+  }
+});
+setSkin(skins.find((s) => s.id === "fantasy"));
+reset();
+requestAnimationFrame(loop);
