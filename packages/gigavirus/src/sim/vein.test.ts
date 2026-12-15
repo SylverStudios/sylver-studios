@@ -214,7 +214,10 @@ describe("vein creatures", () => {
     a.lifetime = 3;
     let hit = false;
     for (let i = 0; i < 60 * 3 && !hit; i++) {
-      hit = stepN(sim, 1).some((e) => e.type === "hit");
+      for (const c of sim.creatures) {
+        c.alive = c === a;
+      }
+      hit = stepN(sim, 1).some((e) => e.type === "hit" && e.byId === a.id);
     }
     expect(hit).toBe(true);
     expect(a.alive).toBe(false);
