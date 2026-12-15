@@ -29,7 +29,7 @@ export const SYNAPSE = {
   graceTime: 3,
   firstDelay: [0.5, 6] as const,
   interval: [4.5, 8.5] as const,
-  bossInterval: [3, 5.5] as const,
+  bossInterval: [4, 7] as const,
   earlySparse: 2.2,
   sparseUntil: 0.5,
   charge: 1.0,

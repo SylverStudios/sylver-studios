@@ -56,6 +56,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private fpsAvg = 60;
   private lungeSide: "left" | "right" = "right";
   private callouts: Array<Phaser.GameObjects.BitmapText> = [];
+  private threatCard: Array<Phaser.GameObjects.BitmapText> = [];
 
   constructor() {
     super("Hud");
@@ -68,6 +69,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   create(): void {
     this.pips = [];
     this.callouts = [];
+    this.threatCard = [];
     this.pops = [];
     this.freePops = [];
     this.marks = [];
@@ -608,6 +610,48 @@ export class HudScene extends Phaser.Scene implements HudApi {
       ease: "Quad.In",
       onComplete: () => t.destroy(),
     });
+  }
+
+  threatCallout(name: string): void {
+    const L = services.layout;
+    const u = L.ui;
+    for (const o of this.threatCard) {
+      this.tweens.killTweensOf(o);
+      o.destroy();
+    }
+    const y = L.h * 0.78;
+    const label = pixelText(this, L.w / 2, y - 10 * u, "NEW THREAT", {
+      size: 1,
+      bold: true,
+      outline: true,
+      color: 0xff_b8_a8,
+    });
+    const t = pixelText(this, L.w / 2, y + 5 * u, name, {
+      size: 2,
+      bold: true,
+      outline: true,
+      color: COLORS.danger,
+    });
+    this.threatCard = [label, t];
+    for (const o of this.threatCard) {
+      this.callouts.push(o);
+      o.once(Phaser.GameObjects.Events.DESTROY, () => {
+        this.callouts = this.callouts.filter((c) => c !== o);
+        this.threatCard = this.threatCard.filter((c) => c !== o);
+      });
+      const target = o.scaleX;
+      o.setScale(target * 1.6);
+      o.setAlpha(0);
+      this.tweens.add({ targets: o, scale: target, alpha: 1, duration: 200, ease: "Back.Out" });
+      this.tweens.add({
+        targets: o,
+        alpha: 0,
+        delay: 1500,
+        duration: 350,
+        ease: "Quad.In",
+        onComplete: () => o.destroy(),
+      });
+    }
   }
 
   banner(text: string, color: number): void {
