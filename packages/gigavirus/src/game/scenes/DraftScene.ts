@@ -4,7 +4,7 @@ import type { MutationDef, Rarity } from "../../sim/mutations.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
 import { sfx } from "../ui/metaUi.ts";
-import { COLORS, PixelButton, nine, pixelText, titleRoom } from "../ui/widgets.ts";
+import { COLORS, PixelButton, badgeChip, nine, pixelText, titleRoom } from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -515,18 +515,6 @@ export class DraftScene extends Phaser.Scene {
       icon.setPosition(-(cw / 2 - (grid ? 5 : 8)) * u + (32 * iconScale) / 2, 0);
       const tx = icon.x + (32 * iconScale) / 2 + (grid ? 5 : 8) * u;
       const right = (cw / 2 - (grid ? 5 : 7)) * u;
-      const rar = grid
-        ? pixelText(this, right + 2 * u, -(ch / 2 + 1) * u, level, {
-            bold: true,
-            outline: true,
-            color: level === "NEW" ? COLORS.gold : COLORS.aqua,
-            originX: 1,
-          })
-        : pixelText(this, tx, 0, level ? `${rarityText}  ${level}` : rarityText, {
-            color,
-            originX: 0,
-            originY: 0,
-          });
       const name = pixelText(this, tx, 0, def.name.toUpperCase(), {
         bold: true,
         outline: true,
@@ -545,7 +533,17 @@ export class DraftScene extends Phaser.Scene {
         const total = name.height + 2 * u + desc.height;
         name.setY(Math.round(-total / 2));
         desc.setY(Math.round(name.y + name.height + 2 * u));
+        parts.push(name, desc);
+        if (level) {
+          const tint = level === "NEW" ? COLORS.gold : COLORS.aqua;
+          parts.push(badgeChip(this, right + 2 * u, -(ch / 2) * u, level, tint));
+        }
       } else {
+        const rar = pixelText(this, tx, 0, level ? `${rarityText}  ${level}` : rarityText, {
+          color,
+          originX: 0,
+          originY: 0,
+        });
         const total = name.height + 2 * u + rar.height + 4 * u + desc.height;
         let y = -total / 2;
         name.setY(Math.round(y));
@@ -553,8 +551,8 @@ export class DraftScene extends Phaser.Scene {
         rar.setY(Math.round(y));
         y += rar.height + 4 * u;
         desc.setY(Math.round(y));
+        parts.push(name, rar, desc);
       }
-      parts.push(name, rar, desc);
     }
     const root = this.add.container(hx, hy + 60 * u, parts);
     root.setSize(cw * u, ch * u);
