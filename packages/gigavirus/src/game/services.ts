@@ -26,6 +26,8 @@ export const services = {
   debug: params.get("debug") === "1",
   seedParam: params.get("seed"),
   stageParam: params.get("debug") === "1" ? params.get("stage") : null,
+  runStages:
+    params.get("debug") === "1" ? Number.parseInt(params.get("runstages") ?? "", 10) || 0 : 0,
   mutParam: params.get("debug") === "1" ? params.get("mut") : null,
   bot: params.get("debug") === "1" ? Number.parseFloat(params.get("bot") ?? "") : Number.NaN,
   overlay: params.get("overlay") !== "0",

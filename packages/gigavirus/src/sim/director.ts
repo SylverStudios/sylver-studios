@@ -18,12 +18,17 @@ export interface DirectorHost {
   progress: number;
   view: ViewRect;
   bossActive: boolean;
+  hunterBias?: number;
   graceR: number;
   graceHold: boolean;
   seenThreats: ReadonlySet<string>;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   despawn(c: Creature): void;
   newGroupId(): number;
+}
+
+export function isHunter(def: SpeciesDef): boolean {
+  return !def.hazard && def.spawnWeight > 0 && HUNTER_BEHAVIORS.has(def.behavior);
 }
 
 const VARIANCE_MIN = 0.8;
@@ -295,6 +300,31 @@ export class Director {
     return { def, r: b * clamp(variance, VARIANCE_MIN, VARIANCE_MAX) };
   }
 
+  chooseHunter(host: DirectorHost): { def: SpeciesDef; r: number } | undefined {
+    const hunters = host.stage.ladder
+      .flatMap((id) => speciesById(id) ?? [])
+      .filter(
+        (def) =>
+          isHunter(def) &&
+          bodyRadius(def) * VARIANCE_MAX > host.edibleR * 1.02 &&
+          this.countAlive(host, def.id) < def.maxAlive,
+      );
+    if (hunters.length === 0) {
+      return undefined;
+    }
+    const def = this.rng.weighted(hunters, (d) => d.spawnWeight);
+    if (!def) {
+      return undefined;
+    }
+    const b = bodyRadius(def);
+    const r = clamp(
+      b * this.rng.range(VARIANCE_MIN, VARIANCE_MAX),
+      host.edibleR * 1.02,
+      b * VARIANCE_MAX,
+    );
+    return { def, r };
+  }
+
   desiredRadius(host: DirectorHost, larger: boolean): number {
     const pr = host.playerR;
     if (larger) {
@@ -327,7 +357,11 @@ export class Director {
       return;
     }
     const larger = this.rng.chance(this.largerShare(host));
-    const choice = this.chooseSpecies(host, this.desiredRadius(host, larger));
+    const hunter =
+      larger && (host.hunterBias ?? 0) > 0 && this.rng.chance(host.hunterBias ?? 0)
+        ? this.chooseHunter(host)
+        : undefined;
+    const choice = hunter ?? this.chooseSpecies(host, this.desiredRadius(host, larger));
     if (!choice) {
       return;
     }

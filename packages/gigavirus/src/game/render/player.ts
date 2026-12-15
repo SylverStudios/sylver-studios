@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import type { Sim } from "../../sim/sim.ts";
-import { PLAYER_TIERS } from "../assets/keys.ts";
+import { strainById, strainTierKey } from "../../sim/meta/strains.ts";
 import { services } from "../services.ts";
 import { MutationCosmetics } from "./mutationCosmetics.ts";
 
@@ -40,14 +40,18 @@ export class PlayerRenderer {
   private ghostTimer = 0;
   readonly cosmetics: MutationCosmetics;
   visible = true;
+  private readonly strain: string;
+  private readonly colors: ReadonlyArray<number>;
 
-  constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
+  constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, strain = "classic") {
     this.scene = scene;
     this.layer = layer;
+    this.strain = strain;
+    this.colors = strainById(strain).colors;
     this.glow = scene.add
       .image(0, 0, "fx.glow")
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(0xe0_3c_ff);
+      .setTint(this.colors[0] ?? 0xe0_3c_ff);
     this.glow.setDepth(9990);
     this.auraGlow = scene.add
       .image(0, 0, "fx.glow")
@@ -60,7 +64,7 @@ export class PlayerRenderer {
       .setTint(0x8f_f3_ff);
     this.stormGlow.setDepth(10_002).setVisible(false);
     this.seed = scene.add.image(0, 0, "fx.seed").setDepth(10_003).setVisible(false);
-    const art = services.art.get(PLAYER_TIERS[0] ?? "player.classic.t1");
+    const art = services.art.get(strainTierKey(strain, 1));
     this.body = scene.add.sprite(0, 0, art.tex, 0);
     this.root = scene.add.container(0, 0, [this.body]);
     this.root.setDepth(10_000);
@@ -81,8 +85,7 @@ export class PlayerRenderer {
       return;
     }
     this.tier = tier;
-    const key =
-      PLAYER_TIERS[Math.max(0, Math.min(PLAYER_TIERS.length - 1, tier - 1))] ?? "player.classic.t1";
+    const key = strainTierKey(this.strain, tier);
     const art = services.art.get(key);
     this.body.stop();
     this.body.setTexture(art.tex, 0);
@@ -104,7 +107,7 @@ export class PlayerRenderer {
   }
 
   bodyRadiusNative(): number {
-    const key = PLAYER_TIERS[Math.max(0, this.tier - 1)] ?? "player.classic.t1";
+    const key = strainTierKey(this.strain, this.tier);
     return services.art.get(key).bodyRadius;
   }
 
@@ -203,7 +206,13 @@ export class PlayerRenderer {
       const dots: Array<Phaser.GameObjects.Image> = [];
       for (let i = 0; i < FLAGELLA_SEGMENTS; i++) {
         const d = this.img("fx.dot4", 9995);
-        d.setTint(i < 3 ? 0xff_9e_f2 : i < 7 ? 0xe0_3c_ff : 0x8a_2a_a6);
+        d.setTint(
+          i < 3
+            ? (this.colors[1] ?? 0xff_9e_f2)
+            : i < 7
+              ? (this.colors[0] ?? 0xe0_3c_ff)
+              : (this.colors[3] ?? 0x8a_2a_a6),
+        );
         dots.push(d);
       }
       this.flagella.push({ dots, offset: this.flagella.length });
@@ -358,7 +367,7 @@ export class PlayerRenderer {
   }
 
   private updateClones(sim: Sim, t: number): void {
-    const key = PLAYER_TIERS[Math.max(0, Math.min(3, sim.player.tier - 2))] ?? "player.classic.t1";
+    const key = strainTierKey(this.strain, Math.max(1, sim.player.tier - 1));
     const art = services.art.get(key);
     while (this.clones.length < sim.clones.length) {
       const c = this.scene.add.sprite(0, 0, art.tex, 0);
@@ -384,7 +393,7 @@ export class PlayerRenderer {
       c.setScale(s);
       c.setRotation(t * 0.6 + i);
       c.setAlpha(0.82);
-      c.setTint(0xf3_b8_ff);
+      c.setTint(this.strain === "classic" ? 0xf3_b8_ff : (this.colors[1] ?? 0xf3_b8_ff));
     });
   }
 
@@ -399,7 +408,7 @@ export class PlayerRenderer {
       img.setScale(this.root.scaleX * 0.98, this.root.scaleY * 0.98);
       img.setRotation(this.root.rotation + this.body.rotation);
       img.setTintMode(Phaser.TintModes.FILL);
-      img.setTint(0xe0_3c_ff);
+      img.setTint(this.colors[0] ?? 0xe0_3c_ff);
       img.setBlendMode(Phaser.BlendModes.ADD);
       img.setVisible(true);
       if (free) {

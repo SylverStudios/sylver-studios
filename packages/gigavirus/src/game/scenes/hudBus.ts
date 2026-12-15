@@ -3,6 +3,7 @@ export interface HudApi {
   popScore(x: number, y: number, score: number, frenzy: number, pounce: boolean): void;
   popText(x: number, y: number, text: string, color: number): void;
   callout(text: string, color: number, scale: number): void;
+  unlockToast(kind: string, name: string, color: number, icon: string): void;
   threatCallout(name: string): void;
   levelUp(level: number): void;
   capsidLost(capsid: number): void;
@@ -34,6 +35,7 @@ const proxy: HudApi = {
   popScore: (...a) => enqueue((h) => h.popScore(...a)),
   popText: (...a) => enqueue((h) => h.popText(...a)),
   callout: (...a) => enqueue((h) => h.callout(...a)),
+  unlockToast: (...a) => enqueue((h) => h.unlockToast(...a)),
   threatCallout: (...a) => enqueue((h) => h.threatCallout(...a)),
   levelUp: (...a) => enqueue((h) => h.levelUp(...a)),
   capsidLost: (...a) => enqueue((h) => h.capsidLost(...a)),

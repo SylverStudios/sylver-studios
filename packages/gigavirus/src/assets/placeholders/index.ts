@@ -2,8 +2,10 @@ import { BACKGROUNDS } from "./bg.ts";
 import { BOSS } from "./boss.ts";
 import type { Sheet } from "./core.ts";
 import { CREATURES } from "./creatures.ts";
+import { GENES } from "./genes.ts";
 import { ICONS } from "./icons.ts";
 import { PLAYER } from "./player.ts";
+import { STRAINS } from "./strains.ts";
 import { UI } from "./ui.ts";
 import { VEIN } from "./vein.ts";
 
@@ -18,7 +20,17 @@ export interface PlaceholderArt {
 }
 
 const GENERATORS = new Map<string, () => Sheet>(
-  Object.entries({ ...PLAYER, ...CREATURES, ...BOSS, ...BACKGROUNDS, ...VEIN, ...UI, ...ICONS }),
+  Object.entries({
+    ...PLAYER,
+    ...STRAINS,
+    ...CREATURES,
+    ...BOSS,
+    ...BACKGROUNDS,
+    ...VEIN,
+    ...UI,
+    ...ICONS,
+    ...GENES,
+  }),
 );
 
 export const PLACEHOLDER_KEYS: ReadonlyArray<string> = Object.freeze([...GENERATORS.keys()]);

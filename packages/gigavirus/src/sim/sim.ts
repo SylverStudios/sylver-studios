@@ -6,6 +6,8 @@ import { Director } from "./director.ts";
 import type { DirectorHost } from "./director.ts";
 import type { SimEvent } from "./events.ts";
 import { approachAngle, clamp, clamp01, len, TAU } from "./math.ts";
+import { applyRunMods, NEUTRAL_MODS } from "./meta/modifiers.ts";
+import type { RunModifiers } from "./meta/modifiers.ts";
 import { newMutationState } from "./mutationState.ts";
 import type { MutationState, VirionState } from "./mutationState.ts";
 import { mutationById, rollDraft, rollEvolutions } from "./mutations.ts";
@@ -92,6 +94,8 @@ export interface SimOptions {
   stageId?: string;
   view?: ViewRect;
   carry?: RunCarry;
+  mods?: RunModifiers;
+  blocked?: ReadonlySet<string>;
 }
 
 const SPILL_LIFETIME = 14;
@@ -149,6 +153,8 @@ export class Sim {
   readonly stage: StageDef;
   readonly arenaR: number;
   readonly rng: Rng;
+  readonly mods: RunModifiers;
+  readonly blocked: ReadonlySet<string>;
   private readonly worldRng: Rng;
   private readonly draftRng: Rng;
   private readonly director: Director;
@@ -212,10 +218,12 @@ export class Sim {
     this.worldRng = this.rng.fork("world");
     this.draftRng = this.rng.fork("draft");
     this.director = new Director(this.rng.fork("director"));
+    this.mods = options.mods ?? NEUTRAL_MODS;
+    this.blocked = options.blocked ?? new Set();
     this.mutRng = new Rng((this.seed ^ hashString("mutations")) >>> 0);
-    this.stats = deriveStats(this.stacks);
+    this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
-    const r = this.stage.startRadius;
+    const r = this.stage.startRadius * this.mods.headStart;
     this.player = {
       x: 0,
       y: 0,
@@ -224,8 +232,8 @@ export class Sim {
       r,
       mass: r * r,
       alive: true,
-      capsid: TUNING.capsid.start,
-      maxCapsid: TUNING.capsid.start,
+      capsid: this.mods.startCapsid,
+      maxCapsid: this.mods.startCapsid,
       invuln: 0,
       facing: -Math.PI / 2,
       lungeActive: 0,
@@ -264,7 +272,7 @@ export class Sim {
       this.stacks.set(id, n);
     }
     this.picked.push(...carry.picked);
-    this.stats = deriveStats(this.stacks);
+    this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.score = carry.score;
     Object.assign(this.run, carry.run);
     this.run.maxRadius = Math.max(this.run.maxRadius, this.player.r);
@@ -677,7 +685,7 @@ export class Sim {
       c.wallTimer = Math.max(0, c.wallTimer - dt);
       c.alert = Math.max(0, c.alert - dt);
       if (c.lifetime < Infinity) {
-        c.lifetime -= dt;
+        c.lifetime -= c.species.hazard ? dt / this.mods.hazardLifeMult : dt;
         if (c.lifetime <= 0) {
           if (c.species.hazard) {
             this.emit({ type: "shrink", id: c.id, x: c.x, y: c.y, amount: 1, source: "expire" });
@@ -714,9 +722,10 @@ export class Sim {
         out.ay += (fy / fd) * 420;
         out.cap = Math.max(out.cap, c.species.params.speed * 1.6 + 40);
       }
-      c.vx += out.ax * dt;
-      c.vy += out.ay * dt;
-      this.integrateCreature(c, dt, out.cap);
+      const haste = this.mods.creatureSpeedMult;
+      c.vx += out.ax * haste * dt;
+      c.vy += out.ay * haste * dt;
+      this.integrateCreature(c, dt, out.cap * haste);
       if (c.species.behavior === "vortex" && c.vortex > 0.05 && c.r >= this.edibleRadius()) {
         this.applyVortex(c, dt, ctx.player.alive && ctx.safeR <= 0);
       }
@@ -1196,6 +1205,9 @@ export class Sim {
     this.run.eaten++;
     if (pounce) {
       this.run.pounces++;
+    }
+    if (!byClone && !isSpill && this.mods.lungeRefund > 0 && p.lungeCharges < s.lungeCharges) {
+      p.lungeCd = Math.max(0.001, p.lungeCd - s.lungeCooldown * this.mods.lungeRefund);
     }
     this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
     const isBoss = isApex(c.species);
@@ -1905,15 +1917,21 @@ export class Sim {
     }
     this.phase = "boss";
     this.boss = def.create(this.bossHost(), best.x, best.y);
+    const bossBody = this.bossCreature();
+    if (bossBody) {
+      bossBody.r *= this.mods.bossScale;
+    }
   }
 
   beginEvolution(): Array<MutationDef> {
     this.phase = "evolution";
-    return rollEvolutions(this.draftRng, this.stacks, 3);
+    return rollEvolutions(this.draftRng, this.stacks, 3, this.blocked);
   }
 
   applyEvolution(id: string): void {
-    this.applyMutation(id);
+    if (id) {
+      this.applyMutation(id);
+    }
     const p = this.player;
     p.capsid = Math.min(p.maxCapsid, p.capsid + 1);
     this.emit({ type: "heal", capsid: p.capsid });
@@ -1926,11 +1944,15 @@ export class Sim {
   }
 
   draftChoiceCount(): number {
-    return 3 + this.stats.draftBonus;
+    return 3 + this.stats.draftBonus + this.mods.draftBonus;
   }
 
-  rollDraft(): Array<MutationDef> {
-    return rollDraft(this.draftRng, this.stacks, this.stage.index, this.draftChoiceCount());
+  rollDraft(
+    exclude: ReadonlyArray<string> = [],
+    count = this.draftChoiceCount(),
+  ): Array<MutationDef> {
+    const blocked = exclude.length > 0 ? new Set([...this.blocked, ...exclude]) : this.blocked;
+    return rollDraft(this.draftRng, this.stacks, this.stage.index, count, blocked);
   }
 
   consumeLevel(): void {
@@ -1946,10 +1968,10 @@ export class Sim {
     this.stacks.set(id, cur + 1);
     this.picked.push(id);
     const before = this.stats;
-    this.stats = deriveStats(this.stacks);
+    this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     const p = this.player;
     const capsidDelta = this.stats.maxCapsidBonus - before.maxCapsidBonus;
-    if (capsidDelta > 0) {
+    if (capsidDelta > 0 && this.mods.fixedCapsid <= 0) {
       p.maxCapsid += capsidDelta;
       const heal = id === "capsid" ? 1 : capsidDelta;
       p.capsid = Math.min(p.maxCapsid, p.capsid + heal);
@@ -1958,6 +1980,11 @@ export class Sim {
       p.maxCapsid = Math.max(1, p.maxCapsid + capsidDelta);
       p.capsid = Math.min(p.capsid, p.maxCapsid);
     }
+    if (this.mods.fixedCapsid > 0) {
+      p.maxCapsid = this.mods.fixedCapsid;
+    }
+    p.maxCapsid = Math.max(1, p.maxCapsid);
+    p.capsid = Math.min(p.capsid, p.maxCapsid);
     if (this.stats.lungeCharges > before.lungeCharges) {
       p.lungeCharges = Math.min(this.stats.lungeCharges, p.lungeCharges + 1);
     }
@@ -2104,6 +2131,7 @@ export class Sim {
       progress: this.progress(),
       view: this.view,
       bossActive: this.phase === "boss",
+      hunterBias: this.mods.hunterBias,
       graceR: this.graceRadius(),
       graceHold: this.inGraceWindow(),
       seenThreats: this.seenThreats,

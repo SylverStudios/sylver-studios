@@ -1,11 +1,14 @@
 import Phaser from "phaser";
 import { BootScene } from "./scenes/BootScene.ts";
+import { CodexScene } from "./scenes/CodexScene.ts";
 import { DraftScene } from "./scenes/DraftScene.ts";
+import { GeneBankScene } from "./scenes/GeneBankScene.ts";
 import { HudScene } from "./scenes/HudScene.ts";
 import { PauseScene } from "./scenes/PauseScene.ts";
 import { PlayScene } from "./scenes/PlayScene.ts";
 import { PreloadScene } from "./scenes/PreloadScene.ts";
 import { SettingsScene } from "./scenes/SettingsScene.ts";
+import { StrainsScene } from "./scenes/StrainsScene.ts";
 import { SummaryScene } from "./scenes/SummaryScene.ts";
 import { TitleScene } from "./scenes/TitleScene.ts";
 import { TransitionScene } from "./scenes/TransitionScene.ts";
@@ -53,6 +56,9 @@ export function bootGame(): void {
       PauseScene,
       SummaryScene,
       SettingsScene,
+      GeneBankScene,
+      StrainsScene,
+      CodexScene,
       TransitionScene,
     ],
   });

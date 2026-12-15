@@ -1,3 +1,4 @@
+import type { RunContext, RunResult } from "../sim/meta/run.ts";
 import type { Sim } from "../sim/sim.ts";
 
 export type ControlScheme = "keyboard" | "mouse" | "touch";
@@ -22,6 +23,8 @@ export interface InputState {
 
 export interface RunState {
   sim: Sim | null;
+  ctx: RunContext | null;
+  result: RunResult | null;
   playerScreenX: number;
   playerScreenY: number;
   playerScreenR: number;
@@ -40,6 +43,8 @@ export interface RunState {
 
 export const run: RunState = {
   sim: null,
+  ctx: null,
+  result: null,
   playerScreenX: 0,
   playerScreenY: 0,
   playerScreenR: 10,
