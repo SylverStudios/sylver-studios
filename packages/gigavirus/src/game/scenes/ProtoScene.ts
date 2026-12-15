@@ -1,6 +1,12 @@
 import Phaser from "phaser";
 import { formatSeed, randomSeed } from "../../sim/rng.ts";
-import { C2_INTENSITIES, c2Intensity, protoConfig, protoKit } from "../../sim/proto/colony2.ts";
+import {
+  C2_INTENSITIES,
+  c2Intensity,
+  PROTO_KITS,
+  protoConfig,
+  protoKit,
+} from "../../sim/proto/colony2.ts";
 import type { C2IntensityId } from "../../sim/proto/colony2.ts";
 import type { C2RunRecord, C2Stats, ProtoConfig } from "../../sim/proto/colony2.ts";
 import { run } from "../run.ts";
@@ -217,9 +223,12 @@ export class ProtoScene extends Phaser.Scene {
       this.draft = protoConfig(id, undefined, dr.phase, dr.hold, dr.intensity);
       this.buildPanel();
     };
-    row2(
-      ["FRESH", () => setKit("fresh"), d.kit === "fresh"],
-      ["EVOLVED", () => setKit("evolved"), d.kit === "evolved"],
+    row3(
+      PROTO_KITS.map((k): [string, () => void, boolean] => [
+        k.label,
+        () => setKit(k.id),
+        d.kit === k.id,
+      ]),
     );
     const bump = (delta: number): void => {
       const next = Math.round((this.draft.bite + delta) * 100) / 100;
@@ -357,7 +366,8 @@ export class ProtoScene extends Phaser.Scene {
     y += 4 * u + (rowH * u) / 2;
     const half = (w - 12) / 2;
     const xs = [cx - ((half + 2) * u) / 2, cx + ((half + 2) * u) / 2];
-    const other = r.cfg.kit === "fresh" ? "evolved" : "fresh";
+    const at = PROTO_KITS.findIndex((k) => k.id === r.cfg.kit);
+    const other = PROTO_KITS[(at + 1) % PROTO_KITS.length].id;
     const buttons: Array<[string, () => void]> = [
       ["RETRY", () => activePlay()?.protoRestart(r.cfg, r.seed)],
       ["NEW SEED", () => activePlay()?.protoRestart(r.cfg, randomSeed())],

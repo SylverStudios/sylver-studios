@@ -147,6 +147,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private titleScale = 1;
   private teachPlate!: Phaser.GameObjects.Rectangle;
   private teachLunge = false;
+  private teachRetap = false;
   private teachColor = 0xff_ff_ff;
   private lastFill = -1;
   private ghostHold = 0;
@@ -199,6 +200,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.bossFlash = 0;
     this.lastFill = -1;
     this.teachLunge = false;
+    this.teachRetap = false;
     this.teachColor = 0xff_ff_ff;
     this.drains = [];
     this.bossGhost = -1;
@@ -419,6 +421,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     this.drawLungeIndicator(g, sim, visible);
     this.drawStick(g);
+    if (visible && this.teachRetap) {
+      this.drawRetapDemo(g);
+    }
     this.updatePops(dt);
     this.updateMarks(dt);
     this.updateKillerTag(dt);
@@ -874,6 +879,49 @@ export class HudScene extends Phaser.Scene implements HudApi {
       ready ? 0.95 : 0.4,
     );
     g.fillTriangle(tipX, tipY, cx + px * wide, cy + py * wide, cx - px * wide, cy - py * wide);
+  }
+
+  private drawRetapDemo(g: Phaser.GameObjects.Graphics): void {
+    const L = services.layout;
+    const i = run.input;
+    const R = 44 * L.dpr;
+    const mirror = this.lungeSide === "left";
+    let x = L.portrait ? L.w * 0.25 : L.safe.left + 100 * L.dpr;
+    if (mirror) {
+      x = L.w - x;
+    }
+    let y = L.portrait ? L.h - L.safe.bottom - 90 * L.dpr : L.h * 0.7;
+    if (i.stickActive) {
+      x = i.stickOX;
+      y = i.stickOY;
+    }
+    const t = ((this.time.now / 1000) % 1.4) / 1.4;
+    const line = Math.max(2, L.dpr * 1.5);
+    g.lineStyle(line, COLORS.aqua, 0.55);
+    g.strokeCircle(x, y, R);
+    if (t >= 0.55) {
+      const k = (t - 0.55) / 0.45;
+      g.lineStyle(line * 1.5, COLORS.gold, 0.9 * (1 - k));
+      g.strokeCircle(x, y, R * (0.45 + 0.85 * k));
+    }
+    if (i.stickActive) {
+      return;
+    }
+    let alpha = 0.7;
+    let scale = 1;
+    let lift = 0;
+    if (t >= 0.25 && t < 0.45) {
+      const k = (t - 0.25) / 0.2;
+      alpha = 0.7 * (1 - k);
+      scale = 1 - 0.3 * k;
+      lift = 14 * L.dpr * k;
+    } else if (t >= 0.45 && t < 0.55) {
+      alpha = 0;
+    }
+    if (alpha > 0) {
+      g.fillStyle(0xff_9e_f2, alpha);
+      g.fillCircle(x, y - lift, R * 0.42 * scale);
+    }
   }
 
   private drawStick(g: Phaser.GameObjects.Graphics): void {
@@ -1668,11 +1716,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
   }
 
-  teach(text: string, color: number, lunge: boolean): void {
+  teach(text: string, color: number, lunge: boolean, retap = false): void {
     const t = this.teachText;
     const plate = this.teachPlate;
     this.tweens.killTweensOf([t, plate]);
     this.teachLunge = lunge && text !== "";
+    this.teachRetap = retap && text !== "";
     if (!text) {
       this.tweens.add({ targets: [t, plate], alpha: 0, duration: 250 });
       return;

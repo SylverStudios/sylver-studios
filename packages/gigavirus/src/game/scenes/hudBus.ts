@@ -19,7 +19,7 @@ export interface HudApi {
   lungeReady(): void;
   alertMark(id: number): void;
   prompt(text: string, color: number): void;
-  teach(text: string, color: number, lunge: boolean): void;
+  teach(text: string, color: number, lunge: boolean, retap?: boolean): void;
   phaseTitle(text: string, color: number): void;
   banner(text: string, color: number): void;
   bossCard(name: string, subtitle: string, color?: number): void;

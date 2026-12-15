@@ -44,6 +44,8 @@ export class Colony2View {
   private t = 0;
   private crack: { x: number; y: number; t: number; from: number } | null = null;
   private bitten = false;
+  private retapLeft = 0;
+  private retapLive = false;
   private teachClear = -1;
   private noteAt = -1;
   private notes: Array<number> = [];
@@ -834,6 +836,10 @@ export class Colony2View {
         return true;
       }
       case "protoTelegraph": {
+        if (this.retapLive) {
+          this.retapLive = false;
+          hud().teach("", 0, false);
+        }
         if (e.pattern === "twins") {
           services.audio.play("sfx.enemy.alert", { rate: 0.8, volume: 0.8 });
         } else if (e.pattern === "sweep") {
@@ -864,6 +870,11 @@ export class Colony2View {
           this.teachClear = -1;
           const touch = services.layout.touch;
           hud().teach(touch ? "Tap  >  to Bite the gold" : "Space to Bite the gold", GOLD, touch);
+        } else if (this.retapLeft > 0 && services.layout.touch) {
+          this.retapLeft--;
+          this.retapLive = true;
+          this.teachClear = -1;
+          hud().teach("Or lift your thumb and re-tap the stick", AQUA, false, true);
         }
         return true;
       }
@@ -885,11 +896,15 @@ export class Colony2View {
         if (!this.bitten) {
           this.bitten = true;
           if (services.layout.touch) {
-            hud().teach("Or lift and re-tap the stick", AQUA, false);
-            this.teachClear = this.t + 3;
+            hud().teach("Next Bite: lift your thumb, re-tap the stick", AQUA, false, true);
+            this.teachClear = this.t + 3.5;
+            this.retapLeft = 1;
           } else {
             hud().teach("", 0, false);
           }
+        } else if (this.retapLive) {
+          this.retapLive = false;
+          hud().teach("", 0, false);
         }
         return true;
       }

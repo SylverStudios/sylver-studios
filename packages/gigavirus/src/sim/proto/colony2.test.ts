@@ -2,13 +2,16 @@ import { describe, expect, it } from "vite-plus/test";
 import { wrapAngle } from "../math.ts";
 import { Sim } from "../sim.ts";
 import {
+  ADAPTED_KIT,
   C2,
   C2_SPORE,
+  COLONY2,
   c2Intensity,
   c2Phase,
   c2RunRecord,
   gateLaneHalf,
   protoConfig,
+  protoKit,
   pxPerUnit,
 } from "./colony2.ts";
 import type { C2Pattern } from "./colony2.ts";
@@ -207,8 +210,22 @@ describe("colony2 intensity", () => {
   });
 });
 
+describe("colony2 kits", () => {
+  it("offers ADAPTED between Fresh and Evolved and sets its sheet on the player", () => {
+    expect(protoKit("adapted")).toBe(ADAPTED_KIT);
+    expect(ADAPTED_KIT).toMatchObject({ bite: 0.06, capsid: 3, lungeCharges: 1, dormancy: true });
+    const cfg = protoConfig("adapted", undefined, 0, false, "standard");
+    expect(cfg.kit).toBe("adapted");
+    expect(cfg.bite).toBe(0.06);
+    const sim = new Sim({ seed: 1, proto: cfg });
+    expect(sim.player.capsid).toBe(3);
+    expect(sim.stats.lungeCharges).toBe(1);
+    expect(sim.stats.dormant).toBe(true);
+  });
+});
+
 describe("colony2 bursts", () => {
-  it("seeds two separated launch sites past each scar, fires Bloom from them, and tires the mother", () => {
+  it("scars each burst, seeds launch sites at the Bloom burst only, and tires the mother", () => {
     const sim = new Sim({ seed: 2, proto: protoConfig("fresh", undefined, 0, false, "gentle") });
     const pilot = new ProtoPilot({ seed: 2, wander: 0.3 });
     const seen = new Set<number>();
@@ -228,6 +245,10 @@ describe("colony2 bursts", () => {
         const oldR = c2Phase(c2.phase - 1).arenaR;
         const newR = c2Phase(c2.phase).arenaR;
         expect(c2.scars.at(-1)).toBe(oldR);
+        if (!c2Phase(c2.phase).deck.includes("bloom")) {
+          expect(c2.sites).toEqual([]);
+          continue;
+        }
         expect(c2.sites.length).toBe(2);
         for (const s of c2.sites) {
           const d = Math.hypot(s.x - c2.centerX, s.y - c2.centerY);
@@ -243,6 +264,11 @@ describe("colony2 bursts", () => {
           c2.sites.findIndex((s) => s.x === w.sx && s.y === w.sy);
         expect(at(w1)).toBeGreaterThanOrEqual(0);
         expect(at(w2)).toBe(1 - at(w1));
+        const r = c2Phase(c2.phase).sporeR;
+        const clear =
+          (Math.hypot(c2.bloom.ex - w1.sx, c2.bloom.ey - w1.sy) + r - COLONY2.twinR * 0.6) /
+          c2.sporeSpeed();
+        expect(w2.t - w1.t).toBeGreaterThan(clear);
         bloomsChecked++;
       }
       const m = sim.creatureById(c2.id);
@@ -261,6 +287,13 @@ describe("colony2 bursts", () => {
     }
     expect([...seen]).toEqual([1, 2]);
     expect(bloomsChecked).toBeGreaterThan(1);
+    const c2 = sim.c2;
+    if (!c2) {
+      throw new Error("no colony");
+    }
+    const blooms = c2.stats.casts.filter((c) => c.pattern === "bloom");
+    expect(blooms.length).toBe(bloomsChecked);
+    expect(blooms.every((c) => c.phase === 2)).toBe(true);
     expect(early).toBeGreaterThan(0);
     expect(late / early).toBeLessThan(C2.tiredFlee / C2.fleeFactor + 0.05);
   });
