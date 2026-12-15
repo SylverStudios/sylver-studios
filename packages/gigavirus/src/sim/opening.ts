@@ -20,7 +20,7 @@ export const OPENING = {
   turnMax: 0.75,
   foodReach: 86,
   reach: 104,
-  topGuard: 0.8,
+  ceiling: 14,
 };
 
 interface Spot {
@@ -28,11 +28,8 @@ interface Spot {
   y: number;
 }
 
-function nearTop(s: Spot): boolean {
-  const a = Math.atan2(s.y, s.x);
-  return (
-    Math.abs(Math.atan2(Math.sin(a + Math.PI / 2), Math.cos(a + Math.PI / 2))) < OPENING.topGuard
-  );
+function underCard(spots: ReadonlyArray<Spot>, foodR: number, foilR: number): boolean {
+  return spots.some((s, i) => s.y - (i === spots.length - 1 ? foilR : foodR) < -OPENING.ceiling);
 }
 
 function layout(
@@ -88,7 +85,7 @@ export function composeOpening(host: OpeningHost, rng: Rng): Array<Creature> {
   const first = Math.min(rng.range(OPENING.firstMin, OPENING.firstMax), fits - 1);
   let a = rng.angle();
   let spots = layout(a, first, turn, steps, foodR, foilR);
-  for (let i = 0; i < 24 && spots.some(nearTop); i++) {
+  for (let i = 0; i < 24 && underCard(spots, foodR, foilR); i++) {
     a += TAU / 24;
     spots = layout(a, first, turn, steps, foodR, foilR);
   }

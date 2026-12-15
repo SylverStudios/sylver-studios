@@ -878,8 +878,20 @@ export class HudScene extends Phaser.Scene implements HudApi {
       align: 1,
     });
     const parts = [small, big, sub];
-    for (const [i, p] of parts.entries()) {
+    for (const p of parts) {
       p.setAlpha(0);
+    }
+    this.time.delayedCall(0, () => this.showStageCard(small, big, sub));
+  }
+
+  private showStageCard(
+    small: Phaser.GameObjects.BitmapText,
+    big: Phaser.GameObjects.BitmapText,
+    sub: Phaser.GameObjects.BitmapText,
+  ): void {
+    const u = services.layout.ui;
+    this.stackAbovePlayer(small, big, sub);
+    for (const [i, p] of [small, big, sub].entries()) {
       const y = p.y;
       p.y = y + 8 * u;
       this.tweens.add({
@@ -900,6 +912,35 @@ export class HudScene extends Phaser.Scene implements HudApi {
         onComplete: () => p.destroy(),
       });
     }
+  }
+
+  private stackAbovePlayer(
+    small: Phaser.GameObjects.BitmapText,
+    big: Phaser.GameObjects.BitmapText,
+    sub: Phaser.GameObjects.BitmapText,
+  ): void {
+    const L = services.layout;
+    const u = L.ui;
+    const gap = 3 * u;
+    const top = Math.max(this.meterLabel.y + this.meterLabel.height, L.h * 0.12) + 4 * u;
+    const bottom = run.playerScreenY - run.playerScreenR - 8 * u;
+    const stack = (): number => small.height + big.height + sub.height + gap * 2;
+    if (stack() > bottom - top) {
+      sub.setMaxWidth(titleRoom());
+    }
+    const least = Math.max(1, Math.round(big.scaleX / 2));
+    const step = Math.max(1, Math.round(u));
+    while (stack() > bottom - top && big.scaleX > least) {
+      big.setScale(Math.max(least, big.scaleX - step));
+    }
+    if (stack() > bottom - top) {
+      return;
+    }
+    const subY = bottom - sub.height / 2;
+    const bigY = subY - sub.height / 2 - gap - big.height / 2;
+    small.y = bigY - big.height / 2 - gap - small.height / 2;
+    big.y = bigY;
+    sub.y = subY;
   }
 
   bossCard(name: string, subtitle: string, color: number = COLORS.lime): void {

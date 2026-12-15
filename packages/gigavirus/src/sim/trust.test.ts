@@ -260,6 +260,11 @@ describe("opening composition", () => {
       expect(turn).toBeLessThan(Math.PI / 4);
       const far = Math.max(...food.map((c) => len(c.x - p.x, c.y - p.y)));
       expect(len(foil.x - p.x, foil.y - p.y)).toBeGreaterThan(far);
+      for (const c of pieces) {
+        expect(c.y - c.r - p.y, `seed ${seed} rises under the stage card`).toBeGreaterThanOrEqual(
+          -OPENING.ceiling,
+        );
+      }
       for (const aspect of [390 / 844, 844 / 390, 16 / 10]) {
         const v = viewFor(sim, aspect);
         const hudBand = v.h * 0.15;
