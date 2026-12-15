@@ -281,6 +281,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       }
       case State.Recover: {
         accel = 700;
+        this.huntTimer -= dt;
         if (this.stateTimer <= 0) {
           this.pounceCd = WARDEN.pounceCooldown;
           this.state = State.Hunt;
