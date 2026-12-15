@@ -309,6 +309,7 @@ export class PlayScene extends Phaser.Scene {
     this.scene.bringToTop("Hud");
     const stage = this.sim.stage;
     services.audio.music(services.audio.has(stage.music) ? stage.music : "music.stage1", 1.5);
+    void services.audio.preload(["music.victory", "music.defeat"]);
     const cardDelay = arriving ? 1100 : 0;
     this.time.delayedCall(cardDelay, () => {
       services.audio.play("sfx.stage.intro");
@@ -681,7 +682,7 @@ export class PlayScene extends Phaser.Scene {
         }
         this.player.onEat(rel);
         services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 15));
-        if (rel > 0.6) {
+        if (rel > 0.6 && !e.boss) {
           services.audio.play("sfx.eat.big", { volume: 0.8 });
         }
         if (e.pounce) {
@@ -1088,6 +1089,7 @@ export class PlayScene extends Phaser.Scene {
       case "bossShrink": {
         this.clearPartHint();
         services.audio.play("sfx.apex.shrink");
+        services.audio.dipMusic(0.35, 0.25);
         this.camDir.addTrauma(0.35);
         this.camDir.addPunch(0.03);
         this.creatures.shrinkPulse(e.id);
@@ -1116,6 +1118,7 @@ export class PlayScene extends Phaser.Scene {
       case "bossEdible": {
         if (e.edible) {
           services.audio.play("sfx.flip", { rate: 0.7 });
+          services.audio.dipMusic(0.5, 0.45, 0.5);
           hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3, "flip");
           this.ripple(1.5);
           this.flipBeat();

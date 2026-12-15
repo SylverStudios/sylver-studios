@@ -395,7 +395,7 @@ export class DraftScene extends Phaser.Scene {
     this.setBanishMode(false);
     this.armed = false;
     this.index = -1;
-    sfx("sfx.draft.reroll", "sfx.draft.hover", { volume: 0.8, rate: 1.5 });
+    sfx("sfx.draft.reroll", "sfx.draft.hover", { volume: 0.8 });
     haptic(15);
     for (const [j, c] of this.cards.entries()) {
       const root = c.root;
@@ -457,7 +457,7 @@ export class DraftScene extends Phaser.Scene {
     this.setBanishMode(false);
     this.armed = false;
     this.index = -1;
-    sfx("sfx.draft.banish", "sfx.draft.hover", { volume: 0.9, rate: 0.55 });
+    sfx("sfx.draft.banish", "sfx.draft.hover", { volume: 0.9 });
     haptic([25, 30, 25]);
     const root = card.root;
     card.panel.setTint(0xff_40_30);
