@@ -332,7 +332,7 @@ export class Sim {
   }
 
   growthLocked(): boolean {
-    return this.phase !== "feed";
+    return this.phase !== "feed" && this.phase !== "dead";
   }
 
   levelProgress(): number {
