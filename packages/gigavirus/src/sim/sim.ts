@@ -18,7 +18,7 @@ import type { RunCarry } from "./progression.ts";
 import { Rng, hashString } from "./rng.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart, speciesById } from "./species.ts";
 import { stageById } from "./stages.ts";
-import { deriveStats } from "./stats.ts";
+import { CHEMOTAXIS_BASE_RANGE, deriveStats } from "./stats.ts";
 import type { PlayerStats } from "./stats.ts";
 import { TUNING } from "./tuning.ts";
 import { TWISTS } from "./twists.ts";
@@ -904,9 +904,12 @@ export class Sim {
     const s = this.stats;
     const edibleR = this.currentEdibleRadius();
     const grazeGap = TUNING.graze.gapBase + TUNING.graze.gapPerRadius * p.r;
-    const chemoRange =
-      (s.chemotaxisRange * p.r + (s.chemotaxisRange > 0 ? 40 : 0)) *
-      (this.mut.overdrive ? MT.overdrive.chemotaxis : 1);
+    const chemoBase = s.chemotaxisRange > 0 ? s.chemotaxisRange * p.r + 40 : 0;
+    const chemoRange = !this.mut.overdrive
+      ? chemoBase
+      : chemoBase > 0
+        ? chemoBase * MT.overdrive.chemotaxis
+        : CHEMOTAXIS_BASE_RANGE * p.r + 40;
     const auraRange = 2.2 * p.r;
     const sporeR = this.spores.length > 0 ? this.spores[0].r : 0;
     for (const c of this.creatures) {

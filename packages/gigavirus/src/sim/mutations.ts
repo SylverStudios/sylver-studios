@@ -87,7 +87,15 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     true,
     true,
   ),
-  m("overdrive", "Feeding Overdrive", "epic", 1, "At Frenzy 10+, +25% speed", true, true),
+  m(
+    "overdrive",
+    "Feeding Overdrive",
+    "epic",
+    1,
+    "At Frenzy 10+, +25% speed and prey drifts toward you",
+    true,
+    true,
+  ),
   m(
     "apex",
     "Apex Predator",

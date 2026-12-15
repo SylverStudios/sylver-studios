@@ -3,6 +3,8 @@ import { stackOf } from "./mutations.ts";
 import type { Stacks } from "./mutations.ts";
 import { TUNING } from "./tuning.ts";
 
+export const CHEMOTAXIS_BASE_RANGE = 4.5;
+
 export interface PlayerStats {
   topSpeedMult: number;
   accelMult: number;
@@ -53,7 +55,7 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     maxCapsidBonus: s("capsid") + (s("titan") > 0 ? 2 : 0) - s("hypermutation"),
     lungeCooldown: TUNING.lunge.cooldown * Math.pow(0.85, s("twitch")),
     lungeCharges: 1 + s("second_wind"),
-    chemotaxisRange: chemotaxis > 0 ? 4.5 * (1 + 0.35 * (chemotaxis - 1)) : 0,
+    chemotaxisRange: chemotaxis > 0 ? CHEMOTAXIS_BASE_RANGE * (1 + 0.35 * (chemotaxis - 1)) : 0,
     frenzyWindow: TUNING.frenzy.window + 0.5 * s("metabolism"),
     edibleMult: 1 + 0.08 * s("receptor"),
     lysis: s("lysis") > 0,

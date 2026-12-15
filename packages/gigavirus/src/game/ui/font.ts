@@ -122,24 +122,10 @@ function rasterize(outline: boolean): Raster {
     d[i * 4 + 3] = on ? 255 : 0;
   }
   if (outline) {
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
+    for (let y = 1; y < H; y++) {
+      for (let x = 1; x < W; x++) {
         const i = y * W + x;
-        if (solid[i] === 1) {
-          continue;
-        }
-        let near = false;
-        for (let dy = -1; dy <= 1 && !near; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const nx = x + dx;
-            const ny = y + dy;
-            if (nx >= 0 && ny >= 0 && nx < W && ny < H && solid[ny * W + nx] === 1) {
-              near = true;
-              break;
-            }
-          }
-        }
-        if (near) {
+        if (solid[i] === 0 && solid[i - W - 1] === 1) {
           d[i * 4] = 8;
           d[i * 4 + 1] = 14;
           d[i * 4 + 2] = 20;

@@ -1820,7 +1820,11 @@ export class PlayScene extends Phaser.Scene {
       life: duration,
       follow: () => (threat && threat.alive ? threat : pos),
     });
-    services.audio.play("sfx.graze", { rate: 0.5, volume: 0.6 });
+    if (services.audio.has("sfx.adrenaline")) {
+      services.audio.play("sfx.adrenaline");
+    } else {
+      services.audio.play("sfx.graze", { rate: 0.5, volume: 0.6 });
+    }
     services.audio.setLowpass(true, 1300);
     this.time.delayedCall(ms, () => {
       if (!this.drafting && !run.paused && !this.ended) {
