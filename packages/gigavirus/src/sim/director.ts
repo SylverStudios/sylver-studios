@@ -154,11 +154,15 @@ export class Director {
     const sp = len(host.playerVX, host.playerVY);
     const ux = sp > 20 ? host.playerVX / sp : 0;
     const uy = sp > 20 ? host.playerVY / sp : 0;
+    const lean = dangerous ? -2 : 2;
+    const blockAhead = dangerous && host.graceR > 0;
+    const sideWeight = (span: number, dot: number): number =>
+      blockAhead && dot > 0.3 ? 0 : span * (0.3 + Math.max(0, lean * dot));
     const sides = [
-      { w: v.w * (0.3 + Math.max(0, -uy) * 2), side: 0 },
-      { w: v.h * (0.3 + Math.max(0, ux) * 2), side: 1 },
-      { w: v.w * (0.3 + Math.max(0, uy) * 2), side: 2 },
-      { w: v.h * (0.3 + Math.max(0, -ux) * 2), side: 3 },
+      { w: sideWeight(v.w, -uy), side: 0 },
+      { w: sideWeight(v.h, ux), side: 1 },
+      { w: sideWeight(v.w, uy), side: 2 },
+      { w: sideWeight(v.h, -ux), side: 3 },
     ];
     for (let i = 0; i < 12; i++) {
       const side = this.rng.weighted(sides, (o) => o.w)?.side ?? 0;
