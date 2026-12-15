@@ -29,7 +29,13 @@ const ROTIFER = ramp("#4a2608", "#8a4b0f", "#c47a17", "#eba62a", "#ffd062", "#ff
 
 const LIGHT = [-0.05, 0.35, 0.8] as const;
 
-function shift(r: Raster, x: number, y: number, tones: ReadonlyArray<Color>, d: number): void {
+export function shift(
+  r: Raster,
+  x: number,
+  y: number,
+  tones: ReadonlyArray<Color>,
+  d: number,
+): void {
   const idx = tones.indexOf(r.get(x, y));
   if (idx >= 1) {
     r.set(x, y, tones[clamp(idx + d, 1, tones.length - 1)]);

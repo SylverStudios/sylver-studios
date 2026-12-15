@@ -1,7 +1,9 @@
 import { approachAngle, len, TAU } from "./math.ts";
 import type { Rng } from "./rng.ts";
 import type { SimEvent } from "./events.ts";
-import type { BehaviorId, Creature } from "./types.ts";
+import type { Vec2 } from "./twists.ts";
+import type { BehaviorId, Creature, SpeciesDef } from "./types.ts";
+import { alertChase, antibody, lumber, lunger, shooter, stream } from "./veinBehaviors.ts";
 
 export interface PlayerView {
   x: number;
@@ -30,7 +32,10 @@ export interface BehaviorContext {
   player: PlayerView;
   edibleR: number;
   groups: Map<number, GroupInfo>;
+  playerTopSpeed: number;
   emit(event: SimEvent): void;
+  spawn(species: SpeciesDef, x: number, y: number, r: number): Creature;
+  flowAt(x: number, y: number, out: Vec2): Vec2;
 }
 
 export interface Steer {
@@ -39,24 +44,24 @@ export interface Steer {
   cap: number;
 }
 
-type BehaviorFn = (c: Creature, ctx: BehaviorContext, dt: number, out: Steer) => void;
+export type BehaviorFn = (c: Creature, ctx: BehaviorContext, dt: number, out: Steer) => void;
 
-function isPrey(c: Creature, ctx: BehaviorContext): boolean {
+export function isPrey(c: Creature, ctx: BehaviorContext): boolean {
   return c.r < ctx.edibleR;
 }
 
-function gapToPlayer(c: Creature, ctx: BehaviorContext): number {
+export function gapToPlayer(c: Creature, ctx: BehaviorContext): number {
   const p = ctx.player;
   return len(c.x - p.x, c.y - p.y) - c.r - p.r;
 }
 
-function noise(ctx: BehaviorContext, sigma: number, dt: number, out: Steer): void {
+export function noise(ctx: BehaviorContext, sigma: number, dt: number, out: Steer): void {
   const k = sigma / Math.sqrt(Math.max(dt, 1e-4));
   out.ax += ctx.rng.gaussian() * k;
   out.ay += ctx.rng.gaussian() * k;
 }
 
-function seek(c: Creature, tx: number, ty: number, accel: number, out: Steer): void {
+export function seek(c: Creature, tx: number, ty: number, accel: number, out: Steer): void {
   const dx = tx - c.x;
   const dy = ty - c.y;
   const d = len(dx, dy) || 1;
@@ -64,16 +69,16 @@ function seek(c: Creature, tx: number, ty: number, accel: number, out: Steer): v
   out.ay += (dy / d) * accel;
 }
 
-function flee(c: Creature, fx: number, fy: number, accel: number, out: Steer): void {
+export function flee(c: Creature, fx: number, fy: number, accel: number, out: Steer): void {
   seek(c, 2 * c.x - fx, 2 * c.y - fy, accel, out);
 }
 
-function damping(c: Creature, k: number, out: Steer): void {
+export function damping(c: Creature, k: number, out: Steer): void {
   out.ax -= c.vx * k;
   out.ay -= c.vy * k;
 }
 
-function wallBias(c: Creature, ctx: BehaviorContext, out: Steer): void {
+export function wallBias(c: Creature, ctx: BehaviorContext, out: Steer): void {
   if (c.wallTimer > 0) {
     seek(c, 0, 0, c.species.params.accel * 2.5, out);
   }
@@ -412,6 +417,12 @@ export const BEHAVIORS: Record<BehaviorId, BehaviorFn> = {
   anchor,
   arclink,
   spark,
+  stream,
+  alertChase,
+  lunger,
+  shooter,
+  lumber,
+  antibody,
 };
 
 export function initBehaviorState(c: Creature, rng: Rng, arenaR: number): void {

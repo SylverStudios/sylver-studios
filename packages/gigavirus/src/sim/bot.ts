@@ -33,9 +33,10 @@ export function botInput(sim: Sim, options: BotOptions = { skill: 1 }): SimInput
       }
     } else {
       const gap = d - c.r - p.r;
-      const avoid = (p.r * 2.2 + c.r * 0.6 + 30) * options.skill;
+      const alarm = c.telegraph > 0 || c.species.hazard ? 1.8 : 1;
+      const avoid = (p.r * 2.2 + c.r * 0.6 + 30) * options.skill * alarm;
       if (gap < avoid) {
-        const w = Math.pow(1 - Math.max(0, gap) / avoid, 2) * 2.5;
+        const w = Math.pow(1 - Math.max(0, gap) / avoid, 2) * 2.5 * alarm;
         ax -= (dx / (d || 1)) * w;
         ay -= (dy / (d || 1)) * w;
         if (gap < p.r * 1.5) {

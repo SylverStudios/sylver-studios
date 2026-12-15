@@ -14,7 +14,13 @@ export type BehaviorId =
   | "burst"
   | "anchor"
   | "arclink"
-  | "spark";
+  | "spark"
+  | "stream"
+  | "alertChase"
+  | "lunger"
+  | "shooter"
+  | "lumber"
+  | "antibody";
 
 export type SizeClass =
   | "XS"
@@ -45,6 +51,17 @@ export interface BehaviorParams {
   fieldRange?: number;
   fieldSlow?: number;
   linkRange?: number;
+  chaseSpeed?: number;
+  chaseTime?: number;
+  restTime?: number;
+  windup?: number;
+  dashSpeed?: number;
+  dashTime?: number;
+  cooldown?: number;
+  keepDistance?: number;
+  shots?: number;
+  spread?: number;
+  notice?: number;
 }
 
 export interface SpeciesDef {
@@ -86,6 +103,8 @@ export interface StageDef {
     caustic: number;
     particulate: number;
     accent: number;
+    speck?: number;
+    bokeh?: number;
   };
   bgBaseKey: string;
   bgParticulateKey: string;

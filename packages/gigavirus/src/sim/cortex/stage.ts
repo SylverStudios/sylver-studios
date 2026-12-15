@@ -3,7 +3,7 @@ import { TUNING } from "../tuning.ts";
 
 export const CORTEX_STAGE: StageDef = {
   id: "cortex",
-  index: 2,
+  index: 3,
   name: "The Cortex",
   subtitle: "Lightning shrinks whatever it touches. Lead the hunters through it.",
   arenaRadius: TUNING.arenaRadius,
@@ -20,9 +20,11 @@ export const CORTEX_STAGE: StageDef = {
     caustic: 0x5c_c8_ff,
     particulate: 0xb7_a6_ff,
     accent: 0xff_5f_b8,
+    speck: 0xcf_c4_ff,
+    bokeh: 0x7f_c8_ff,
   },
   bgBaseKey: "bg.cortex.base",
   bgParticulateKey: "bg.cortex.particulate",
   twist: "cortex",
-  director: { largerShareStart: 0.5 },
+  director: { largerShareStart: 0.6 },
 };

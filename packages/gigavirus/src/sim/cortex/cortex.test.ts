@@ -319,7 +319,7 @@ describe("The Warden", () => {
     expect(sim.phase).toBe("outbreak");
     expect(nextStage("cortex")).toBeUndefined();
     const cleared = sim.run.stagesCleared;
-    sim.finishStage();
+    sim.completeStage();
     expect(sim.phase).toBe("complete");
     expect(sim.run.stagesCleared).toBe(cleared + 1);
   });

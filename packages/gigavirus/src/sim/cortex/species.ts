@@ -74,8 +74,8 @@ export const CORTEX_SPECIES = {
     params: { speed: 124, accel: 240, jitter: 30, sense: 270, alertTime: 0.75, giveUpTime: 1.6 },
     faces: true,
     aware: true,
-    spawnWeight: 0.5,
-    maxAlive: 4,
+    spawnWeight: 0.6,
+    maxAlive: 5,
     colors: [0xd8_d0_ff, 0x8f_7f_e8, 0x7f_f6_ff],
   }),
   interneuron: species({

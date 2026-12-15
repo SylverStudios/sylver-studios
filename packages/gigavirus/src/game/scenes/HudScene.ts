@@ -649,6 +649,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
       outline: true,
       color,
     });
+    if (t.displayWidth > L.w * 0.9) {
+      t.setScale((t.scaleX * L.w * 0.9) / t.displayWidth);
+    }
     const s = pixelText(this, L.w * 2, y, subtitle.toUpperCase(), {
       size: 1,
       bold: true,

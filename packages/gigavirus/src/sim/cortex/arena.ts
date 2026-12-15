@@ -7,6 +7,7 @@ import { Rng } from "../rng.ts";
 import type { StageTwist, TwistHost, Vec2 } from "../twists.ts";
 import type { Creature } from "../types.ts";
 import { CORTEX_SPECIES } from "./species.ts";
+import { CORTEX_STAGE } from "./stage.ts";
 
 export interface ArcTarget {
   readonly id: number;
@@ -29,6 +30,8 @@ export const SYNAPSE = {
   firstDelay: [0.5, 6] as const,
   interval: [4.5, 8.5] as const,
   bossInterval: [3, 5.5] as const,
+  earlySparse: 2.2,
+  sparseUntil: 0.5,
   charge: 1.0,
   fire: 0.24,
   fade: 0.22,
@@ -268,7 +271,8 @@ export class CortexArena implements StageTwist {
             a: Math.min(n.id, m.id),
             b: Math.max(n.id, m.id),
             next:
-              Math.max(host.time, SYNAPSE.graceTime) + this.rng.range(lo, hi) * (first ? 1 : 0.5),
+              Math.max(host.time, SYNAPSE.graceTime) +
+              this.rng.range(lo, hi) * (first ? 1 : 0.5) * this.sparseness(host),
             arcId: 0,
             seen: true,
           };
@@ -282,6 +286,23 @@ export class CortexArena implements StageTwist {
         this.links.delete(key);
       }
     }
+  }
+
+  private earlyness(host: TwistHost): number {
+    if (host.phase !== "feed") {
+      return 0;
+    }
+    const s = CORTEX_STAGE;
+    const progress = (host.player.r - s.startRadius) / (s.criticalRadius - s.startRadius);
+    return 1 - clamp(progress / SYNAPSE.sparseUntil, 0, 1);
+  }
+
+  private sparseness(host: TwistHost): number {
+    return 1 + (SYNAPSE.earlySparse - 1) * this.earlyness(host);
+  }
+
+  private maxChargingNear(host: TwistHost): number {
+    return Math.max(1, Math.round(SYNAPSE.maxChargingNear - 2 * this.earlyness(host)));
   }
 
   private chargingNear(host: TwistHost): number {
@@ -334,7 +355,7 @@ export class CortexArena implements StageTwist {
         if (charging < 0) {
           charging = this.chargingNear(host);
         }
-        if (charging >= SYNAPSE.maxChargingNear) {
+        if (charging >= this.maxChargingNear(host)) {
           l.next = t + this.rng.range(0.3, 0.9);
           continue;
         }
@@ -359,7 +380,11 @@ export class CortexArena implements StageTwist {
       });
       l.arcId = arc.id;
       const [lo, hi] = boss ? SYNAPSE.bossInterval : SYNAPSE.interval;
-      l.next = t + SYNAPSE.charge + SYNAPSE.fire + this.rng.range(lo, hi);
+      l.next =
+        t +
+        SYNAPSE.charge +
+        SYNAPSE.fire +
+        this.rng.range(lo, hi) * (boss ? 1 : this.sparseness(host));
       for (const n of [a, b]) {
         if (n.species.params.speed > 0) {
           n.mode = ARC_LINKED;

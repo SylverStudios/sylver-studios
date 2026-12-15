@@ -13,6 +13,7 @@ export interface BossHost {
   playerVX: number;
   playerVY: number;
   playerTopSpeed: number;
+  playerBaseSpeed: number;
   playerAlive: boolean;
   edibleR: number;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;

@@ -1,6 +1,7 @@
 import { CortexArena } from "./cortex/arena.ts";
 import type { SimEvent } from "./events.ts";
 import type { Rng } from "./rng.ts";
+import { createCurrent } from "./vein.ts";
 import type { Creature, SpeciesDef, StagePhase, ViewRect } from "./types.ts";
 
 export interface Vec2 {
@@ -48,5 +49,6 @@ export interface StageTwist {
 export type TwistFactory = (arenaR: number) => StageTwist;
 
 export const TWISTS: ReadonlyMap<string, TwistFactory> = new Map<string, TwistFactory>([
+  ["current", createCurrent],
   ["cortex", () => new CortexArena()],
 ]);

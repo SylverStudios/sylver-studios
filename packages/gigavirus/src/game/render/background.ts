@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import type { StageDef } from "../../sim/types.ts";
+import { CURRENT } from "../../sim/vein.ts";
 import { services } from "../services.ts";
 
 const FRAG = `
@@ -19,6 +20,9 @@ uniform vec3 uCaustic;
 uniform float uCrack;
 uniform vec2 uCrackOrigin;
 uniform float uGlow;
+uniform float uFlow;
+uniform vec4 uFlowBand;
+uniform vec3 uFlowMeander;
 varying vec2 outTexCoord;
 
 float hash(vec2 p) {
@@ -52,6 +56,21 @@ float crackLines(vec2 p, vec2 o, float amount) {
   return line * reach * step(0.001, amount);
 }
 
+vec2 flowVel(vec2 p) {
+  float d = length(p);
+  if (d < 0.001) return vec2(0.0);
+  float rho = d / uDish;
+  float u = (rho - uFlowBand.x) / uFlowBand.y;
+  float band = abs(u) < 1.0 ? (1.0 - u * u) * (1.0 - u * u) : 0.0;
+  float wall = clamp((1.0 - rho) / uFlowBand.w, 0.0, 1.0);
+  float core = clamp(rho / 0.12, 0.0, 1.0);
+  float s = (band + uFlowBand.z * core) * wall * uFlow;
+  float th = atan(p.y, p.x);
+  float radial = s * uFlowMeander.x * sin(uFlowMeander.y * th - uFlowMeander.z * uTime);
+  vec2 n = p / d;
+  return vec2(-n.y, n.x) * s + n * radial;
+}
+
 void main() {
   vec2 screen = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uRes;
   vec2 world = uCam + (screen - uRes * 0.5) / uZoom;
@@ -67,7 +86,23 @@ void main() {
     vec3 tile = texture2D(uTile, (floor(tuv * uTileSize) + 0.5) / uTileSize).rgb;
     col = col * 0.55 + tile * 0.62;
     vec2 cp = floor(world / 2.0) * 2.0;
-    float c = caustic(cp, uTime) + 0.6 * caustic(cp * 0.63 + 91.0, uTime * 0.8);
+    float c;
+    if (uFlow > 0.0) {
+      vec2 fv = flowVel(px);
+      float period = 2.4;
+      float ph0 = fract(uTime / period);
+      float ph1 = fract(uTime / period + 0.5);
+      float w1 = abs(ph0 - 0.5) * 2.0;
+      vec2 o0 = fv * ph0 * period;
+      vec2 o1 = fv * ph1 * period;
+      vec2 q0 = floor((world - o0) / 2.0) * 2.0;
+      vec2 q1 = floor((world - o1 + 173.0) / 2.0) * 2.0;
+      float c0 = caustic(q0, uTime) + 0.6 * caustic(q0 * 0.63 + 91.0, uTime * 0.8);
+      float c1 = caustic(q1, uTime) + 0.6 * caustic(q1 * 0.63 + 91.0, uTime * 0.8);
+      c = mix(c0, c1, w1);
+    } else {
+      c = caustic(cp, uTime) + 0.6 * caustic(cp * 0.63 + 91.0, uTime * 0.8);
+    }
     c = floor(c * 4.0) / 4.0;
     col += uCaustic * c * 0.16 * (1.0 - t * 0.55);
     float inner = smoothstep(edge - 26.0, edge, d);
@@ -116,6 +151,7 @@ export interface BackgroundState {
   crackX: number;
   crackY: number;
   glow: number;
+  flow: number;
 }
 
 export class DishBackground {
@@ -128,6 +164,7 @@ export class DishBackground {
     crackX: 0,
     crackY: 0,
     glow: 0,
+    flow: 0,
   };
   private readonly stage: StageDef;
   private readonly scene: Phaser.Scene;
@@ -161,6 +198,14 @@ export class DishBackground {
           setUniform("uCrack", s.crack);
           setUniform("uCrackOrigin", [s.crackX, s.crackY]);
           setUniform("uGlow", s.glow);
+          setUniform("uFlow", s.flow);
+          setUniform("uFlowBand", [
+            CURRENT.bandCenter,
+            CURRENT.bandHalfWidth,
+            CURRENT.background,
+            CURRENT.wallLayer,
+          ]);
+          setUniform("uFlowMeander", [CURRENT.meander, CURRENT.meanderLobes, CURRENT.meanderSpeed]);
         },
       },
       0,
