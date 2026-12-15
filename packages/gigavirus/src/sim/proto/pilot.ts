@@ -16,6 +16,7 @@ export interface PilotOptions {
   misread: number;
   aimError: number;
   chase: boolean;
+  idle: boolean;
 }
 
 export const PILOT_DEFAULTS: PilotOptions = {
@@ -28,6 +29,7 @@ export const PILOT_DEFAULTS: PilotOptions = {
   misread: 0,
   aimError: 0,
   chase: true,
+  idle: false,
 };
 
 interface PilotTarget {
@@ -84,6 +86,14 @@ export class ProtoPilot {
       if (c2.state === "window") {
         this.aimTwist = this.rng.range(-1, 1) * this.opts.aimError;
       }
+    }
+    if (
+      this.opts.idle &&
+      c2.state !== "finished" &&
+      !(c2.state === "window" && sim.time - this.seenAt > 0.4)
+    ) {
+      this.lungeHeld = false;
+      return { moveX: 0, moveY: 0, lunge: false };
     }
     const fresh = sim.time - this.seenAt < this.opts.reaction;
     if (fresh && (this.slipX !== 0 || this.slipY !== 0) && c2.state !== "window") {

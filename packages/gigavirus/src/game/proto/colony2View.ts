@@ -225,8 +225,10 @@ export class Colony2View {
       case "ring": {
         const r0 = m.r + 6 * px;
         const r1 = C2.castR + 26 * px;
-        if (tele) {
-          g.lineStyle(3 * px, DANGER, 0.35 + 0.45 * k);
+        const cue = !tele && c2.wavesFired < c2.waves;
+        if (tele || cue) {
+          const kk = tele ? k : c2.beatProgress();
+          g.lineStyle(3 * px, DANGER, 0.35 + 0.45 * kk);
           for (const a of c2.blocked) {
             g.lineBetween(
               m.x + Math.cos(a) * r0,
@@ -237,7 +239,10 @@ export class Colony2View {
           }
         }
         for (const a of c2.gates) {
-          this.drawGate(g, m, a, c2, px, k);
+          this.drawGate(g, m, a, c2, px, cue ? c2.beatProgress() : k);
+        }
+        for (const a of c2.gates2) {
+          this.drawGate(g, m, a, c2, px, 0);
         }
         break;
       }
@@ -833,6 +838,8 @@ export class Colony2View {
           services.audio.play("sfx.enemy.alert", { rate: 0.8, volume: 0.8 });
         } else if (e.pattern === "sweep") {
           services.audio.play("sfx.apex.warning", { volume: 0.6, rate: 1.2 });
+        } else if (e.pattern === "ring2") {
+          services.audio.play("sfx.enemy.alert", { rate: 1.5, volume: 0.7 });
         } else {
           services.audio.play("sfx.enemy.alert", { rate: 1.15, volume: 0.6 });
         }

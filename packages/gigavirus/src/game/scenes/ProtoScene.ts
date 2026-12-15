@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { formatSeed, randomSeed } from "../../sim/rng.ts";
-import { c2Intensity, protoConfig, protoKit } from "../../sim/proto/colony2.ts";
+import { C2_INTENSITIES, c2Intensity, protoConfig, protoKit } from "../../sim/proto/colony2.ts";
+import type { C2IntensityId } from "../../sim/proto/colony2.ts";
 import type { C2RunRecord, C2Stats, ProtoConfig } from "../../sim/proto/colony2.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
@@ -164,7 +165,7 @@ export class ProtoScene extends Phaser.Scene {
     const rowH = touchUnits(44);
     const w = Math.min(L.uiW - 12, 190);
     const cx = L.w / 2;
-    const rows = 7;
+    const rows = 8;
     const h = (rows * (rowH + 3) + 26) * u;
     const top = Math.max(L.safe.top + 4 * u, L.h / 2 - h / 2);
     const bg = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.7).setOrigin(0, 0);
@@ -239,6 +240,17 @@ export class ProtoScene extends Phaser.Scene {
       ["PHASE 2", () => setPhase(1), d.phase === 1],
       ["PHASE 3", () => setPhase(2), d.phase === 2],
     ]);
+    const setIntensity = (id: C2IntensityId): void => {
+      this.draft = { ...this.draft, intensity: id };
+      this.buildPanel();
+    };
+    row3(
+      C2_INTENSITIES.map((i): [string, () => void, boolean] => [
+        i.label,
+        () => setIntensity(i.id),
+        d.intensity === i.id,
+      ]),
+    );
     row2(
       [
         d.hold ? "HOLD PHASE: ON" : "HOLD PHASE: OFF",

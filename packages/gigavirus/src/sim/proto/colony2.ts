@@ -52,15 +52,7 @@ export interface C2Intensity {
   laneMax: number;
   side: C2LaneSide;
   maxRun: number;
-  speed: number;
-  waves: number;
-  waveGap: number;
-  armShots: number;
-  armInterval: number;
-  recover: number;
-  slams: number;
-  bloomShots: number;
-  bloomCycles: number;
+  pairEvery: number;
 }
 
 export const C2_INTENSITIES: ReadonlyArray<C2Intensity> = [
@@ -71,15 +63,7 @@ export const C2_INTENSITIES: ReadonlyArray<C2Intensity> = [
     laneMax: 28,
     side: "follow",
     maxRun: 2,
-    speed: 1,
-    waves: 1,
-    waveGap: 0.6,
-    armShots: 6,
-    armInterval: 0.32,
-    recover: 0.45,
-    slams: 1,
-    bloomShots: 5,
-    bloomCycles: 1,
+    pairEvery: 0,
   },
   {
     id: "standard",
@@ -88,15 +72,7 @@ export const C2_INTENSITIES: ReadonlyArray<C2Intensity> = [
     laneMax: 40,
     side: "alternate",
     maxRun: 1,
-    speed: 1.12,
-    waves: 2,
-    waveGap: 0.55,
-    armShots: 8,
-    armInterval: 0.28,
-    recover: 0.3,
-    slams: 2,
-    bloomShots: 6,
-    bloomCycles: 1,
+    pairEvery: 0,
   },
   {
     id: "harsh",
@@ -105,15 +81,7 @@ export const C2_INTENSITIES: ReadonlyArray<C2Intensity> = [
     laneMax: 55,
     side: "reverse",
     maxRun: 1,
-    speed: 1.25,
-    waves: 3,
-    waveGap: 0.5,
-    armShots: 10,
-    armInterval: 0.25,
-    recover: 0.18,
-    slams: 2,
-    bloomShots: 6,
-    bloomCycles: 2,
+    pairEvery: 3,
   },
 ];
 
@@ -316,7 +284,11 @@ export const C2 = {
   inflateCss: 4,
   delayTime: 0.3,
   maxDelays: 2,
-  slamTell: 0.75,
+  slamTell: 1.15,
+  pairGap: 0.9,
+  passageCss: 60,
+  aimOnBearing: (4 * Math.PI) / 180,
+  bloomShots: 5,
   bloomSpacing: (13 * Math.PI) / 180,
   bloomLaneCss: 64,
   bloomClear: 0.2,
@@ -481,6 +453,7 @@ export interface C2CastLog {
   tried: number;
   still: boolean;
   moveCss: number;
+  pair: boolean;
 }
 
 export interface C2Stats {
@@ -488,6 +461,7 @@ export interface C2Stats {
   castsBy: Map<string, number>;
   casts: Array<C2CastLog>;
   order: Array<C2Pattern>;
+  pairs: number;
   opened: number;
   attempted: number;
   landed: number;
@@ -613,6 +587,7 @@ export class Colony2Boss implements ApexBoss {
     castsBy: new Map<string, number>(),
     casts: [],
     order: [],
+    pairs: 0,
     opened: 0,
     attempted: 0,
     landed: 0,
@@ -645,7 +620,13 @@ export class Colony2Boss implements ApexBoss {
   bloom: C2Bloom | null = null;
   rupture = false;
   waves = 1;
-  private wavesFired = 0;
+  wavesFired = 0;
+  waveGap = 0;
+  gates2: Array<number> = [];
+  blocked2: Array<number> = [];
+  paired = false;
+  private pairNow = false;
+  private castsSincePair = 0;
   private armShots: number = C2.armShots;
   private armInterval: number = C2.armInterval;
   private slamsLeft = 0;
@@ -759,6 +740,10 @@ export class Colony2Boss implements ApexBoss {
       this.state === "window" ||
       this.state === "recover"
     );
+  }
+
+  beatProgress(): number {
+    return this.waveGap > 0 ? clamp01(this.dangerT / this.waveGap) : 1;
   }
 
   telegraphLeft(): number {
@@ -1176,7 +1161,7 @@ export class Colony2Boss implements ApexBoss {
   }
 
   sporeSpeed(): number {
-    return this.def().sporeSpeed * this.intensity.speed;
+    return this.def().sporeSpeed;
   }
 
   armSweep(): number {
@@ -1243,6 +1228,10 @@ export class Colony2Boss implements ApexBoss {
     this.bloom = null;
     this.waves = 1;
     this.wavesFired = 0;
+    this.waveGap = 0;
+    this.gates2 = [];
+    this.blocked2 = [];
+    this.paired = false;
     this.giftCast = false;
     this.dangerCapNow = C2.dangerCap;
     this.wakeAngle = null;
@@ -1307,13 +1296,21 @@ export class Colony2Boss implements ApexBoss {
     }
     this.resetCast();
     this.pattern = next;
+    const every = this.intensity.pairEvery;
+    this.pairNow =
+      !gift &&
+      every > 0 &&
+      this.ringsCast > 0 &&
+      this.castsSincePair >= every - 1 &&
+      (next === "ring" || next === "sweep");
     const tell = gift ? C2.giftTell : this.tellFor(next);
     if (gift) {
       this.giftCast = true;
       this.giftShift = this.deckRng.sign();
       this.commitTwins(h, this.planTwins(h, c, 1, true, null), true);
     } else if (next === "sweep") {
-      this.slamsLeft = this.intensity.slams;
+      this.slamsLeft = this.pairNow ? 2 : 1;
+      this.paired = this.pairNow;
     } else if (!this.choose(h, c, next, tell)) {
       if (this.delays < C2.maxDelays) {
         this.delays++;
@@ -1327,6 +1324,12 @@ export class Colony2Boss implements ApexBoss {
     this.runCount = this.pattern === this.last ? this.runCount + 1 : 1;
     this.last = this.pattern;
     this.stats.order.push(this.pattern);
+    if (this.paired) {
+      this.castsSincePair = 0;
+      this.stats.pairs++;
+    } else if (!gift) {
+      this.castsSincePair++;
+    }
     this.enter("telegraph", tell);
     c.telegraphKind = 3;
     h.emit({ type: "protoTelegraph", pattern: this.pattern, x: c.x, y: c.y });
@@ -1363,7 +1366,16 @@ export class Colony2Boss implements ApexBoss {
       for (const t of this.twins) {
         const tc = h.creatureById(t.id);
         if (tc?.alive && !tc.edible && t.state !== "gone") {
-          hz.dots.push({ x: tc.x, y: tc.y, vx: 0, vy: 0, r: tc.r, t0: 0, t1: Infinity });
+          hz.dots.push({
+            x: tc.x,
+            y: tc.y,
+            vx: 0,
+            vy: 0,
+            r: tc.r,
+            t0: 0,
+            t1: Infinity,
+            soft: true,
+          });
         }
       }
     }
@@ -1373,6 +1385,17 @@ export class Colony2Boss implements ApexBoss {
   private choose(h: Colony2Host, c: Creature, pattern: C2Pattern, tell: number): boolean {
     const world = this.routeWorld(h, c);
     const base = this.ambient(h, pattern === "twins");
+    const k = pxPerUnit(this.memR);
+    const steer =
+      (pattern === "ring" && this.ringsCast > 0) || (pattern === "bloom" && this.bloomsCast > 0);
+    let narrow: { cand: C2Candidate; res: RouteResult; own: RouteHazards } | null = null;
+    let idle: { cand: C2Candidate; res: RouteResult; own: RouteHazards } | null = null;
+    const take = (cand: C2Candidate, res: RouteResult, own: RouteHazards): boolean => {
+      cand.commit();
+      this.logCast(pattern, cand.admit, cand.gap(), res, cand.move ?? -1);
+      this.dangerCapNow = Math.max(C2.dangerCap, horizon(own) - tell + 0.6);
+      return true;
+    };
     for (const cand of this.candidates(h, c, pattern, tell)) {
       const own = cand.hazards();
       const res = solveRoute(
@@ -1380,14 +1403,27 @@ export class Colony2Boss implements ApexBoss {
         { dots: [...own.dots, ...base.dots], sectors: [...own.sectors, ...base.sectors] },
         this.routeEnough,
       );
-      if (res.ok) {
-        cand.commit();
-        this.logCast(pattern, cand.admit, cand.gap(), res, cand.move ?? -1);
-        this.dangerCapNow = Math.max(C2.dangerCap, horizon(own) - tell + 0.6);
-        return true;
+      if (!res.ok) {
+        continue;
+      }
+      if (res.passage * k >= C2.passageCss) {
+        if (!steer || !res.still) {
+          return take(cand, res, own);
+        }
+        idle ??= { cand, res, own };
+        continue;
+      }
+      if (!narrow || res.passage > narrow.res.passage) {
+        narrow = { cand, res, own };
       }
     }
-    return false;
+    if (idle) {
+      return take(idle.cand, idle.res, idle.own);
+    }
+    if (!narrow || this.delays < C2.maxDelays) {
+      return false;
+    }
+    return take(narrow.cand, narrow.res, narrow.own);
   }
 
   private logCast(
@@ -1411,6 +1447,7 @@ export class Colony2Boss implements ApexBoss {
       tried: res?.tried ?? 0,
       still: res?.still ?? false,
       moveCss: move,
+      pair: this.paired,
     });
     this.delays = 0;
   }
@@ -1457,6 +1494,7 @@ export class Colony2Boss implements ApexBoss {
           return [this.ringCandidate(h, c, "clear", sock, def.gateSlots, false, tell), ...tail];
         }
         return [
+          ...(this.pairNow ? this.pairRings(h, c, tell) : []),
           ...this.placedRings(h, c, tell),
           this.ringCandidate(h, c, "rotated", sock, def.gateSlots, false, tell),
           ...tail,
@@ -1481,7 +1519,7 @@ export class Colony2Boss implements ApexBoss {
         const reachAng = this.reachIn(h, C2.armTell + travel) / Math.max(rho, 1);
         const margin = (h.coreR + def.sporeR + 8) / Math.max(rho, 1);
         const off = clamp(reachAng - margin, 0.14, 0.52);
-        const shots = Math.max(3, this.intensity.armShots - def.armCut);
+        const shots = Math.max(3, C2.armShots - def.armCut);
         return [
           this.armCandidate(c, "clear", theta, dir, off, shots, tell),
           this.armCandidate(c, "rotated", theta, dir, off + 0.2, shots, tell),
@@ -1492,7 +1530,7 @@ export class Colony2Boss implements ApexBoss {
         ];
       }
       case "bloom": {
-        const shots = Math.max(3, this.intensity.bloomShots - def.bloomCut);
+        const shots = Math.max(3, C2.bloomShots - def.bloomCut);
         const side = this.preferredSide(h, c);
         const offsets: Array<[number, number]> = [
           [0.45, 40],
@@ -1554,9 +1592,18 @@ export class Colony2Boss implements ApexBoss {
     gates: ReadonlyArray<number>,
     half: number,
   ): number {
+    return this.laneMoveAt(h, this.leadPolar(h, c), gates, half);
+  }
+
+  private laneMoveAt(
+    h: Colony2Host,
+    from: C2Polar,
+    gates: ReadonlyArray<number>,
+    half: number,
+  ): number {
     const def = this.def();
     const k = pxPerUnit(this.memR);
-    const { rho, theta } = this.leadPolar(h, c);
+    const { rho, theta } = from;
     const lane = gateLaneHalf(half, rho, def.sporeR, h.coreR, C2.laneGraceCss / k);
     let best = Infinity;
     for (const g of gates) {
@@ -1587,15 +1634,45 @@ export class Colony2Boss implements ApexBoss {
 
   private placedRings(h: Colony2Host, c: Creature, tell: number): Array<C2Candidate> {
     const def = this.def();
-    const { theta } = this.leadPolar(h, c);
+    return this.lanePicks(h, this.leadPolar(h, c), this.preferredSide(h, c), this.lastLit)
+      .slice(0, 6)
+      .map((p) => this.ringCandidate(h, c, "clear", p.g, def.gateSlots, false, tell));
+  }
+
+  private pairRings(h: Colony2Host, c: Creature, tell: number): Array<C2Candidate> {
+    const def = this.def();
+    const from = this.leadPolar(h, c);
+    const out: Array<C2Candidate> = [];
+    for (const a of this.lanePicks(h, from, this.preferredSide(h, c), this.lastLit).slice(0, 3)) {
+      const back = -Math.sign(wrapAngle(a.g - from.theta)) || 1;
+      const at = { rho: from.rho, theta: a.g };
+      const slotA = this.nearestSocket(a.g);
+      const half = ((def.gateSlots + 1) / 2) * this.slotStep();
+      const away = this.lanePicks(h, at, back, slotA).filter(
+        (b) => this.laneMoveAt(h, from, [b.g, b.g + Math.PI], half) >= this.intensity.laneMin / 2,
+      );
+      for (const b of away.slice(0, 2)) {
+        out.push(this.ringPairCandidate(h, c, a.g, b.g, def.gateSlots, tell));
+      }
+    }
+    return out;
+  }
+
+  private lanePicks(
+    h: Colony2Host,
+    from: C2Polar,
+    want: number,
+    skip: number,
+  ): Array<{ g: number; rank: number; rot: number; move: number }> {
+    const def = this.def();
+    const { theta } = from;
     const half = ((def.gateSlots + 1) / 2) * this.slotStep();
-    const want = this.preferredSide(h, c);
     const lo = this.intensity.laneMin;
     const hi = this.intensity.laneMax;
     const mid = (lo + hi) / 2;
     const picks: Array<{ g: number; rank: number; rot: number; move: number }> = [];
     for (let s = 0; s < C2.sockets; s++) {
-      if (s === this.lastLit) {
+      if (s === skip) {
         continue;
       }
       for (let deg = -25; deg <= 25; deg += 5) {
@@ -1604,13 +1681,18 @@ export class Colony2Boss implements ApexBoss {
         if (Math.abs(off) > Math.PI / 2) {
           continue;
         }
-        const move = this.laneMoveCss(h, c, [g, g + Math.PI], half);
+        const move = this.laneMoveAt(h, from, [g, g + Math.PI], half);
         if (move < lo / 2 || move > hi + 12) {
           continue;
         }
+        let aim = Math.PI;
+        for (const a of this.ringPlan(g, def.gateSlots, null).blocked) {
+          aim = Math.min(aim, angleGap(a, theta));
+        }
         const rank =
-          (move >= lo && move <= hi ? 0 : 4) +
-          (Math.sign(off) === want ? 0 : 2) +
+          (move >= lo && move <= hi ? 0 : 8) +
+          (Math.sign(off) === want ? 0 : 4) +
+          (aim < C2.aimOnBearing ? 0 : 2) +
           (Math.abs(deg) > 15 ? 1 : 0);
         picks.push({ g, rank, rot: Math.abs(deg), move });
       }
@@ -1618,9 +1700,7 @@ export class Colony2Boss implements ApexBoss {
     picks.sort(
       (a, b) => a.rank - b.rank || a.rot - b.rot || Math.abs(a.move - mid) - Math.abs(b.move - mid),
     );
-    return picks
-      .slice(0, 6)
-      .map((p) => this.ringCandidate(h, c, "clear", p.g, def.gateSlots, false, tell));
+    return picks;
   }
 
   private twinEdible(h: BossHost, t: C2Twin): boolean {
@@ -1686,11 +1766,7 @@ export class Colony2Boss implements ApexBoss {
     tell: number,
   ): C2Candidate {
     const plan = this.ringPlan(g1, slots, omit ? g1 : null);
-    const waves = this.intensity.waves;
-    const gap = this.intensity.waveGap;
-    const speed = this.sporeSpeed();
     const def = this.def();
-    const r = def.sporeR;
     const { theta } = this.playerPolar(h, c);
     return {
       admit,
@@ -1699,29 +1775,69 @@ export class Colony2Boss implements ApexBoss {
         this.gates = plan.gates;
         this.blocked = plan.blocked;
         this.gateHalf = plan.gateHalf;
-        this.waves = waves;
+        this.waves = 1;
         const lit = def.ripe > 1 ? plan.gates : [plan.gates[0]];
         this.litSlots = lit.map((g) => this.nearestSocket(g));
         this.lastLit = this.litSlots[0];
         this.ringSide = Math.sign(wrapAngle(plan.gates[0] - theta)) || this.ringSide;
         this.ringsCast++;
       },
-      hazards: () => {
-        const hz = emptyHazards();
-        for (let w = 0; w < waves; w++) {
-          const t0 = tell + w * gap;
-          for (const a of plan.blocked) {
-            const x = c.x + Math.cos(a) * C2.castR;
-            const y = c.y + Math.sin(a) * C2.castR;
-            const vx = Math.cos(a) * speed;
-            const vy = Math.sin(a) * speed;
-            const t1 = t0 + dotExit(this.centerX, this.centerY, this.memR, x, y, vx, vy, r);
-            hz.dots.push({ x, y, vx, vy, r, t0, t1 });
-          }
-        }
-        return hz;
-      },
+      hazards: () => this.ringHazards(c, plan.blocked, tell),
       gap: () => this.ringGap(plan),
+    };
+  }
+
+  private ringHazards(c: Creature, blocked: ReadonlyArray<number>, t0: number): RouteHazards {
+    const hz = emptyHazards();
+    const speed = this.sporeSpeed();
+    const r = this.def().sporeR;
+    for (const a of blocked) {
+      const x = c.x + Math.cos(a) * C2.castR;
+      const y = c.y + Math.sin(a) * C2.castR;
+      const vx = Math.cos(a) * speed;
+      const vy = Math.sin(a) * speed;
+      const t1 = t0 + dotExit(this.centerX, this.centerY, this.memR, x, y, vx, vy, r);
+      hz.dots.push({ x, y, vx, vy, r, t0, t1 });
+    }
+    return hz;
+  }
+
+  private ringPairCandidate(
+    h: Colony2Host,
+    c: Creature,
+    gA: number,
+    gB: number,
+    slots: number,
+    tell: number,
+  ): C2Candidate {
+    const a = this.ringPlan(gA, slots, null);
+    const b = this.ringPlan(gB, slots, null);
+    const def = this.def();
+    const gap = C2.pairGap;
+    return {
+      admit: "clear",
+      move: this.laneMoveCss(h, c, a.gates, a.gateHalf),
+      commit: () => {
+        this.gates = a.gates;
+        this.blocked = a.blocked;
+        this.gateHalf = a.gateHalf;
+        this.gates2 = b.gates;
+        this.blocked2 = b.blocked;
+        this.waves = 2;
+        this.waveGap = gap;
+        this.paired = true;
+        const lit = def.ripe > 1 ? b.gates : [b.gates[0]];
+        this.litSlots = lit.map((g) => this.nearestSocket(g));
+        this.lastLit = this.litSlots[0];
+        this.ringSide = Math.sign(wrapAngle(b.gates[0] - a.gates[0])) || this.ringSide;
+        this.ringsCast++;
+      },
+      hazards: () => {
+        const one = this.ringHazards(c, a.blocked, tell);
+        const two = this.ringHazards(c, b.blocked, tell + gap);
+        return { dots: [...one.dots, ...two.dots], sectors: [] };
+      },
+      gap: () => Math.min(this.ringGap(a), this.ringGap(b)),
     };
   }
 
@@ -1779,7 +1895,7 @@ export class Colony2Boss implements ApexBoss {
         y0: c.y + vy * s * half + uy * along,
         dx: ux,
         dy: uy,
-        speed: def.twinSpeed * this.intensity.speed,
+        speed: def.twinSpeed,
         r: tc.r,
       });
     }
@@ -1838,7 +1954,16 @@ export class Colony2Boss implements ApexBoss {
         for (const t of this.twins) {
           const tc = h.creatureById(t.id);
           if (tc?.alive && !tc.edible && t.state !== "gone" && !sends.some((s) => s.id === t.id)) {
-            hz.dots.push({ x: tc.x, y: tc.y, vx: 0, vy: 0, r: tc.r, t0: 0, t1: Infinity });
+            hz.dots.push({
+              x: tc.x,
+              y: tc.y,
+              vx: 0,
+              vy: 0,
+              r: tc.r,
+              t0: 0,
+              t1: Infinity,
+              soft: true,
+            });
           }
         }
         return hz;
@@ -1860,7 +1985,7 @@ export class Colony2Boss implements ApexBoss {
     tell: number,
   ): C2Candidate {
     const a0 = theta - dir * off;
-    const interval = this.intensity.armInterval;
+    const interval = C2.armInterval;
     const speed = this.sporeSpeed() * C2.armSpeed;
     const r = this.def().sporeR;
     return {
@@ -1942,9 +2067,7 @@ export class Colony2Boss implements ApexBoss {
     const spawn = COLONY2.twinR * 0.6;
     const first = this.bloomSide;
     const sides: Array<number> = [];
-    for (let i = 0; i < this.intensity.bloomCycles; i++) {
-      sides.push(first, -first);
-    }
+    sides.push(first, -first);
     const waves: Array<C2BloomWave> = [];
     let gapWorst = Infinity;
     let launch = 0;
@@ -2019,6 +2142,13 @@ export class Colony2Boss implements ApexBoss {
     ];
     const world = this.routeWorld(h, c);
     const amb = this.ambient(h, false);
+    const k = pxPerUnit(this.memR);
+    let narrow: { admit: C2Admit; angles: Array<number>; res: RouteResult } | null = null;
+    const take = (admit: C2Admit, angles: Array<number>, res: RouteResult): void => {
+      this.sectors = angles.map((a) => ({ angle: wrapAngle(a), half: C2.sweepHalf }));
+      const open = angles.length > 1 ? Math.PI - 2 * C2.sweepHalf : TAU - 2 * C2.sweepHalf;
+      this.logCast("sweep", admit, 2 * c.r * Math.sin(Math.min(Math.PI, open) / 2), res);
+    };
     for (const [admit, angles] of tries) {
       const sectors = angles.map((a) => ({
         cx: c.x,
@@ -2031,12 +2161,20 @@ export class Colony2Boss implements ApexBoss {
         t1: remain + C2.sweepSlam,
       }));
       const res = solveRoute(world, { dots: amb.dots, sectors }, this.routeEnough);
-      if (res.ok) {
-        this.sectors = sectors.map((s) => ({ angle: s.angle, half: s.half }));
-        const open = angles.length > 1 ? Math.PI - 2 * C2.sweepHalf : TAU - 2 * C2.sweepHalf;
-        this.logCast("sweep", admit, 2 * c.r * Math.sin(Math.min(Math.PI, open) / 2), res);
+      if (!res.ok) {
+        continue;
+      }
+      if (res.passage * k >= C2.passageCss) {
+        take(admit, angles, res);
         return;
       }
+      if (!narrow || res.passage > narrow.res.passage) {
+        narrow = { admit, angles, res };
+      }
+    }
+    if (narrow) {
+      take(narrow.admit, narrow.angles, narrow.res);
+      return;
     }
     this.sectors = [];
     this.logCast("sweep", "fallback", -1, null);
@@ -2117,6 +2255,13 @@ export class Colony2Boss implements ApexBoss {
       }
       this.spawnSpore(h, x, y, Math.cos(a) * speed, Math.sin(a) * speed, 1);
     }
+    if (this.blocked2.length > 0) {
+      this.gates = this.gates2;
+      this.blocked = this.blocked2;
+      this.gates2 = [];
+      this.blocked2 = [];
+      h.emit({ type: "protoTelegraph", pattern: "ring2", x: c.x, y: c.y });
+    }
   }
 
   private spawnSpore(
@@ -2177,14 +2322,11 @@ export class Colony2Boss implements ApexBoss {
     let passed = false;
     switch (this.pattern) {
       case "ring": {
-        while (
-          this.wavesFired < this.waves &&
-          this.dangerT >= this.wavesFired * this.intensity.waveGap
-        ) {
+        while (this.wavesFired < this.waves && this.dangerT >= this.wavesFired * this.waveGap) {
           this.castRing(h, c);
         }
         const { rho } = this.playerPolar(h, c);
-        const lastT = (this.waves - 1) * this.intensity.waveGap;
+        const lastT = (this.waves - 1) * this.waveGap;
         const front = C2.castR + this.sporeSpeed() * (this.dangerT - lastT);
         passed =
           this.wavesFired >= this.waves &&
@@ -2261,6 +2403,7 @@ export class Colony2Boss implements ApexBoss {
           if (!this.snapped && this.slamWait >= C2.sweepSnap) {
             this.snapped = true;
             this.snapSweep(h, c, C2.slamTell - C2.sweepSnap);
+            h.emit({ type: "protoTelegraph", pattern: "sweep", x: c.x, y: c.y });
           }
           if (this.slamWait >= C2.slamTell) {
             this.slamWait = -1;
@@ -2397,7 +2540,7 @@ export class Colony2Boss implements ApexBoss {
     this.strikeReady = false;
     this.strikeLive = false;
     this.rupture = false;
-    this.enter("recover", this.intensity.recover);
+    this.enter("recover", C2.recoverTime);
   }
 
   private hurt(h: Colony2Host, c: Creature, source: string): void {
@@ -2688,6 +2831,7 @@ export interface C2RunRecord {
   ringMoveCss: number;
   longestRun: number;
   chase: number;
+  pairs: number;
 }
 
 const RATE_PATTERNS: ReadonlyArray<C2Pattern> = ["ring", "twins", "pinwheel", "sweep", "bloom"];
@@ -2768,6 +2912,7 @@ export function c2RunRecord(
     solved: solved.length,
     ringMoveCss: moves.length > 0 ? Math.round(moves[Math.floor(moves.length / 2)]) : -1,
     longestRun: longestRun(s.order),
+    pairs: s.pairs,
     chase: won && s.finishAt >= 0 ? Math.round((time - s.finishAt) * 10) / 10 : -1,
   };
 }

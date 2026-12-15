@@ -68,6 +68,8 @@ describe("colony2 route admission", () => {
     );
     const fallbacks = casts.filter((c) => c.admit === "fallback").length;
     expect(fallbacks / casts.length).toBeLessThan(0.02);
+    const passages = casts.flatMap((c) => (c.passageCss >= 0 ? [c.passageCss] : []));
+    expect(passages.filter((v) => v < C2.passageCss).length / passages.length).toBeLessThan(0.01);
   });
 });
 
@@ -98,7 +100,7 @@ function longestRun(order: ReadonlyArray<C2Pattern>, p: C2Pattern): number {
 }
 
 describe("colony2 steering", () => {
-  it("keeps the first Ring stationary-safe, then lights an off-bearing lane and never repeats it", () => {
+  it("keeps the first Ring stationary-safe, then lights an off-bearing lane that standing still cannot use", () => {
     for (const id of ["gentle", "standard", "harsh"]) {
       const intensity = c2Intensity(id);
       for (let seed = 1; seed <= 3; seed++) {
@@ -142,9 +144,66 @@ describe("colony2 steering", () => {
             c.admit === "clear" && c.moveCss >= intensity.laneMin && c.moveCss <= intensity.laneMax,
         );
         expect(asked.length / later.length).toBeGreaterThan(0.75);
+        expect(later.filter((c) => c.still).length / later.length).toBeLessThan(0.05);
         expect(longestRun(c2.stats.order, "ring")).toBeLessThanOrEqual(intensity.maxRun);
       }
     }
+  });
+});
+
+describe("colony2 intensity", () => {
+  it("varies lane distance, direction and two-beat Rings, never spore speed", () => {
+    const speeds = new Map<string, string>();
+    for (const id of ["gentle", "standard", "harsh"]) {
+      const intensity = c2Intensity(id);
+      const sim = new Sim({ seed: 3, proto: protoConfig("fresh", undefined, 0, false, id) });
+      const pilot = new ProtoPilot({ seed: 3, wander: 0.3 });
+      const seen = new Map<number, number>();
+      let beatAt = -1;
+      let beats = 0;
+      for (let i = 0; i < 60 * 150 && sim.phase !== "outbreak" && sim.player.alive; i++) {
+        const before = sim.c2?.wavesFired ?? 0;
+        sim.step(1 / 60, pilot.input(sim));
+        sim.drainEvents();
+        const c2 = sim.c2;
+        if (!c2) {
+          continue;
+        }
+        if (c2.pattern === "ring" && c2.waves === 2 && c2.wavesFired !== before) {
+          if (c2.wavesFired === 1) {
+            beatAt = sim.time;
+          } else if (c2.wavesFired === 2) {
+            expect(sim.time - beatAt).toBeGreaterThanOrEqual(C2.pairGap - 1e-6);
+            beats++;
+          }
+        }
+        for (const s of sim.creatures) {
+          if (s.alive && s.species.id === C2_SPORE && s.slot === 1) {
+            seen.set(c2.phase, Math.round(Math.hypot(s.vx, s.vy)));
+          }
+        }
+      }
+      const c2 = sim.c2;
+      if (!c2) {
+        throw new Error("no colony");
+      }
+      speeds.set(id, JSON.stringify([...seen].sort((a, b) => a[0] - b[0])));
+      const moves = c2.stats.casts
+        .filter((c) => c.pattern === "ring" && c.admit === "clear")
+        .slice(1)
+        .map((c) => c.moveCss)
+        .sort((a, b) => a - b);
+      const mid = moves[Math.floor(moves.length / 2)];
+      expect(mid).toBeGreaterThanOrEqual(intensity.laneMin);
+      expect(mid).toBeLessThanOrEqual(intensity.laneMax);
+      if (intensity.pairEvery > 0) {
+        expect(c2.stats.pairs).toBeGreaterThan(0);
+        expect(beats).toBeGreaterThan(0);
+      } else {
+        expect(c2.stats.pairs).toBe(0);
+      }
+    }
+    expect(new Set(speeds.values()).size).toBe(1);
   });
 });
 

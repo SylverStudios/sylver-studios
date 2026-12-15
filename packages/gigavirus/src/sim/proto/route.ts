@@ -9,6 +9,7 @@ export interface RouteDot {
   r: number;
   t0: number;
   t1: number;
+  soft?: boolean;
 }
 
 export interface RouteSector {
@@ -307,7 +308,7 @@ function runPath(
     const mdy = b.y - w.my;
     const md = len(mdx, mdy) || 1;
     const solid = w.mr + w.coreR;
-    if (armed && md < solid - 1) {
+    if (armed && t >= reaction && md < solid - 1) {
       return { ok: false, clear: md - solid, passage: 0 };
     }
     if (md < solid) {
@@ -334,7 +335,7 @@ function runPath(
       const rvy = d.vy - pvy;
       const rv2 = rvx * rvx + rvy * rvy;
       const tc = rv2 > 1e-9 ? Math.min(te - ts, Math.max(0, -(rx * rvx + ry * rvy) / rv2)) : 0;
-      const gap = len(rx + rvx * tc, ry + rvy * tc) - d.r - reach;
+      const gap = len(rx + rvx * tc, ry + rvy * tc) - d.r - (d.soft ? w.coreR : reach);
       if (gap < 0) {
         return { ok: false, clear: gap, passage: 0 };
       }
