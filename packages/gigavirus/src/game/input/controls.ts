@@ -1,0 +1,218 @@
+import Phaser from "phaser";
+import { run } from "../run.ts";
+import { services } from "../services.ts";
+
+export interface ButtonZone {
+  x: number;
+  y: number;
+  r: number;
+}
+
+export class Controls {
+  private readonly scene: Phaser.Scene;
+  private readonly keys: Record<string, Phaser.Input.Keyboard.Key> = {};
+  lungeZone: ButtonZone = { x: 0, y: 0, r: 0 };
+  blockZones: Array<ButtonZone> = [];
+  private touchTaps = new Map<number, number>();
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+    const kb = scene.input.keyboard;
+    if (kb) {
+      const codes = Phaser.Input.Keyboard.KeyCodes;
+      const map = {
+        up: codes.UP,
+        down: codes.DOWN,
+        left: codes.LEFT,
+        right: codes.RIGHT,
+        w: codes.W,
+        a: codes.A,
+        s: codes.S,
+        d: codes.D,
+        space: codes.SPACE,
+        shift: codes.SHIFT,
+      };
+      for (const [name, code] of Object.entries(map)) {
+        this.keys[name] = kb.addKey(code, true, false);
+      }
+      kb.on("keydown", (ev: KeyboardEvent) => {
+        if (ev.code === "Space" || ev.key === "Shift") {
+          run.input.lungeQueued = true;
+          run.input.scheme = "keyboard";
+        }
+        if (ev.code === "Escape" || ev.code === "KeyP") {
+          run.input.pauseQueued = true;
+        }
+        if (ev.code.startsWith("Arrow") || ["KeyW", "KeyA", "KeyS", "KeyD"].includes(ev.code)) {
+          run.input.scheme = "keyboard";
+        }
+      });
+    }
+    const input = scene.input;
+    input.on("pointerdown", (p: Phaser.Input.Pointer) => this.down(p));
+    input.on("pointermove", (p: Phaser.Input.Pointer) => this.move(p));
+    input.on("pointerup", (p: Phaser.Input.Pointer) => this.up(p));
+    input.on("pointerupoutside", (p: Phaser.Input.Pointer) => this.up(p));
+  }
+
+  private isTouch(p: Phaser.Input.Pointer): boolean {
+    const ev = p.event;
+    return (
+      p.wasTouch ||
+      ev.type.startsWith("touch") ||
+      ("pointerType" in ev && ev.pointerType === "touch")
+    );
+  }
+
+  private inZone(x: number, y: number, z: ButtonZone): boolean {
+    return z.r > 0 && Math.hypot(x - z.x, y - z.y) <= z.r;
+  }
+
+  private down(p: Phaser.Input.Pointer): void {
+    const i = run.input;
+    if (run.paused) {
+      return;
+    }
+    for (const z of this.blockZones) {
+      if (this.inZone(p.x, p.y, z)) {
+        return;
+      }
+    }
+    if (this.isTouch(p)) {
+      services.layout.touch = true;
+      i.scheme = "touch";
+      if (this.inZone(p.x, p.y, this.lungeZone)) {
+        i.lungeQueued = true;
+        return;
+      }
+      if (!i.stickActive) {
+        i.stickActive = true;
+        i.stickId = p.id;
+        i.stickOX = p.x;
+        i.stickOY = p.y;
+        i.stickX = p.x;
+        i.stickY = p.y;
+      } else {
+        this.touchTaps.set(p.id, this.scene.time.now);
+      }
+      return;
+    }
+    i.scheme = "mouse";
+    if (p.rightButtonDown()) {
+      i.lungeQueued = true;
+      return;
+    }
+    if (p.leftButtonDown()) {
+      i.mouseSteer = true;
+      i.mouseX = p.x;
+      i.mouseY = p.y;
+    }
+  }
+
+  private move(p: Phaser.Input.Pointer): void {
+    const i = run.input;
+    if (i.stickActive && p.id === i.stickId) {
+      i.stickX = p.x;
+      i.stickY = p.y;
+      const radius = this.stickRadius();
+      const dx = i.stickX - i.stickOX;
+      const dy = i.stickY - i.stickOY;
+      const d = Math.hypot(dx, dy);
+      if (d > radius * 1.6) {
+        i.stickOX = i.stickX - (dx / d) * radius * 1.6;
+        i.stickOY = i.stickY - (dy / d) * radius * 1.6;
+      }
+      return;
+    }
+    if (!this.isTouch(p)) {
+      i.mouseX = p.x;
+      i.mouseY = p.y;
+      if (i.mouseSteer && !p.leftButtonDown()) {
+        i.mouseSteer = false;
+      }
+    }
+  }
+
+  private up(p: Phaser.Input.Pointer): void {
+    const i = run.input;
+    if (i.stickActive && p.id === i.stickId) {
+      i.stickActive = false;
+      i.stickId = -1;
+      return;
+    }
+    const tapStart = this.touchTaps.get(p.id);
+    if (tapStart !== undefined) {
+      this.touchTaps.delete(p.id);
+      if (this.scene.time.now - tapStart < 350) {
+        i.lungeQueued = true;
+      }
+      return;
+    }
+    if (!this.isTouch(p) && !p.leftButtonDown()) {
+      i.mouseSteer = false;
+    }
+  }
+
+  stickRadius(): number {
+    return 44 * services.layout.dpr;
+  }
+
+  update(): void {
+    const i = run.input;
+    const k = this.keys;
+    let x = 0;
+    let y = 0;
+    if (k.left?.isDown || k.a?.isDown) {
+      x -= 1;
+    }
+    if (k.right?.isDown || k.d?.isDown) {
+      x += 1;
+    }
+    if (k.up?.isDown || k.w?.isDown) {
+      y -= 1;
+    }
+    if (k.down?.isDown || k.s?.isDown) {
+      y += 1;
+    }
+    i.lungeHeld = Boolean(k.space?.isDown || k.shift?.isDown);
+    if (x !== 0 || y !== 0) {
+      const d = Math.hypot(x, y);
+      i.moveX = x / d;
+      i.moveY = y / d;
+      return;
+    }
+    if (i.stickActive) {
+      const dx = i.stickX - i.stickOX;
+      const dy = i.stickY - i.stickOY;
+      const d = Math.hypot(dx, dy);
+      const radius = this.stickRadius();
+      const dead = radius * 0.12;
+      if (d < dead) {
+        i.moveX = 0;
+        i.moveY = 0;
+      } else {
+        const mag = Math.min(1, (d - dead) / (radius - dead));
+        i.moveX = (dx / d) * mag;
+        i.moveY = (dy / d) * mag;
+      }
+      return;
+    }
+    if (i.mouseSteer) {
+      const dx = i.mouseX - run.playerScreenX;
+      const dy = i.mouseY - run.playerScreenY;
+      const d = Math.hypot(dx, dy);
+      const full = Math.max(run.playerScreenR * 2.5, 60 * services.layout.dpr);
+      if (d < run.playerScreenR * 0.4) {
+        i.moveX = 0;
+        i.moveY = 0;
+      } else {
+        const mag = Math.min(1, d / full);
+        i.moveX = (dx / d) * mag;
+        i.moveY = (dy / d) * mag;
+      }
+      return;
+    }
+    i.moveX = 0;
+    i.moveY = 0;
+  }
+}

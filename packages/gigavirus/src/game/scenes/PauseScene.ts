@@ -1,0 +1,133 @@
+import Phaser from "phaser";
+import { mutationById } from "../../sim/mutations.ts";
+import { formatSeed } from "../../sim/rng.ts";
+import { run } from "../run.ts";
+import { services } from "../services.ts";
+import { COLORS, MenuNav, PixelButton, nine, pixelText } from "../ui/widgets.ts";
+import { activePlay } from "./PlayScene.ts";
+import type { PlayScene } from "./PlayScene.ts";
+
+export function mutationRow(scene: Phaser.Scene, cx: number, y: number, maxW: number): number {
+  const sim = run.sim;
+  if (!sim || sim.stacks.size === 0) {
+    return 0;
+  }
+  const u = services.layout.ui;
+  const entries = [...sim.stacks.entries()];
+  const iconScale = Math.max(1, Math.round(u * 0.5));
+  const cell = 32 * iconScale + 4 * u;
+  const perRow = Math.max(1, Math.floor(maxW / cell));
+  const rows = Math.ceil(entries.length / perRow);
+  for (const [i, [id, n]] of entries.entries()) {
+    const row = Math.floor(i / perRow);
+    const inRow = Math.min(perRow, entries.length - row * perRow);
+    const col = i % perRow;
+    const x = cx - ((inRow - 1) * cell) / 2 + col * cell;
+    const yy = y + row * (cell + 2 * u);
+    const art = services.art.get(`icon.mut.${id}`);
+    scene.add.image(x, yy, art.tex).setScale(iconScale);
+    const def = mutationById(id);
+    if (def.maxStacks > 1) {
+      pixelText(scene, x + 16 * iconScale, yy + 16 * iconScale, `${n}`, {
+        size: 1,
+        bold: true,
+        outline: true,
+        originX: 1,
+        originY: 1,
+        color: COLORS.gold,
+      });
+    }
+  }
+  return rows * (cell + 2 * u);
+}
+
+export class PauseScene extends Phaser.Scene {
+  private closing = false;
+
+  constructor() {
+    super("Pause");
+  }
+
+  private get play(): PlayScene | null {
+    return activePlay();
+  }
+
+  create(): void {
+    this.closing = false;
+    const L = services.layout;
+    const u = L.ui;
+    const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.62).setOrigin(0, 0);
+    dim.setInteractive();
+    dim.setAlpha(0);
+    this.tweens.add({ targets: dim, alpha: 1, duration: 200 });
+    const pw = Math.min(150, L.uiW - 16);
+    const ph = 150;
+    const panel = nine(this, "ui.panel", L.w / 2, L.h / 2, pw, ph);
+    const title = pixelText(this, L.w / 2, L.h / 2 - (ph / 2 - 16) * u, "PAUSED", {
+      size: 2,
+      bold: true,
+      outline: true,
+      color: COLORS.aqua,
+    });
+    const bw = pw - 30;
+    const y0 = L.h / 2 - (ph / 2 - 42) * u;
+    const gap = 21 * u;
+    const items = [
+      new PixelButton(this, L.w / 2, y0, "RESUME", () => this.resume(), {
+        width: bw,
+        color: 0xb8_ff_f0,
+      }),
+      new PixelButton(this, L.w / 2, y0 + gap, "SETTINGS", () => this.openSettings(), {
+        width: bw,
+      }),
+      new PixelButton(this, L.w / 2, y0 + gap * 2, "RESTART", () => this.play?.restart(), {
+        width: bw,
+      }),
+      new PixelButton(
+        this,
+        L.w / 2,
+        y0 + gap * 3,
+        "QUIT TO TITLE",
+        () => this.play?.quitToTitle(),
+        { width: bw },
+      ),
+    ];
+    new MenuNav(this, items, () => this.resume());
+    this.input.keyboard?.on("keydown-P", () => this.resume());
+    const seed = run.sim ? formatSeed(run.sim.seed) : "";
+    pixelText(this, L.w / 2, L.h / 2 + (ph / 2 - 12) * u, `SEED ${seed}`, {
+      size: 1,
+      color: COLORS.dim,
+    });
+    const below = L.h / 2 + (ph / 2 + 14) * u;
+    mutationRow(this, L.w / 2, below, Math.min(L.w - 20 * u, 200 * u));
+    const group = [panel, title, ...items];
+    for (const o of group) {
+      if ("setAlpha" in o) {
+        o.setAlpha(0);
+      }
+    }
+    this.tweens.add({ targets: group, alpha: 1, duration: 220 });
+    panel.setScale(u * 0.9);
+    this.tweens.add({ targets: panel, scale: u, duration: 260, ease: "Back.Out" });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.input.keyboard?.removeAllListeners(),
+    );
+  }
+
+  private resume(): void {
+    if (this.closing) {
+      return;
+    }
+    this.closing = true;
+    services.audio.play("sfx.ui.back");
+    this.play?.resumeFromPause();
+    this.scene.stop();
+  }
+
+  private openSettings(): void {
+    this.scene.launch("Settings", { from: "Pause" });
+    this.scene.bringToTop("Settings");
+    this.scene.pause();
+  }
+}

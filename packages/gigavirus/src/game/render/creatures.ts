@@ -1,0 +1,337 @@
+import Phaser from "phaser";
+import type { Creature } from "../../sim/types.ts";
+import type { ArtInfo } from "../assets/art.ts";
+import { services } from "../services.ts";
+import { COLORS } from "../ui/widgets.ts";
+
+export interface CreatureVisual {
+  id: number;
+  body: Phaser.GameObjects.Sprite;
+  outline: Phaser.GameObjects.Image;
+  art: ArtInfo;
+  edible: boolean;
+  pop: number;
+  flash: number;
+  squash: number;
+  phase: number;
+  seen: boolean;
+  dying: number;
+  dieFromX: number;
+  dieFromY: number;
+  dieR: number;
+  dieTo: (() => { x: number; y: number }) | null;
+  dissolve: boolean;
+  shrinkPulse: number;
+}
+
+const MIN_OUTLINE_CSS = 2.5;
+
+function lerpColor(a: number, b: number, t: number): number {
+  const ar = (a >> 16) & 255;
+  const ag = (a >> 8) & 255;
+  const ab = a & 255;
+  const br = (b >> 16) & 255;
+  const bg = (b >> 8) & 255;
+  const bb = b & 255;
+  const r = Math.round(ar + (br - ar) * t);
+  const g = Math.round(ag + (bg - ag) * t);
+  const bl = Math.round(ab + (bb - ab) * t);
+  return (r << 16) | (g << 8) | bl;
+}
+
+export class CreatureRenderer {
+  private readonly scene: Phaser.Scene;
+  private readonly layer: Phaser.GameObjects.Layer;
+  private readonly views = new Map<number, CreatureVisual>();
+  private readonly dying: Array<CreatureVisual> = [];
+  private readonly freeBodies: Array<Phaser.GameObjects.Sprite> = [];
+  private readonly freeOutlines: Array<Phaser.GameObjects.Image> = [];
+  private time = 0;
+
+  constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
+    this.scene = scene;
+    this.layer = layer;
+  }
+
+  get(id: number): CreatureVisual | undefined {
+    return this.views.get(id);
+  }
+
+  private acquire(c: Creature): CreatureVisual {
+    const art = services.art.get(c.species.artKey);
+    let body = this.freeBodies.pop();
+    if (!body) {
+      body = this.scene.add.sprite(0, 0, art.tex, 0);
+      this.layer.add(body);
+    } else {
+      body.setTexture(art.tex, 0);
+      body.setVisible(true);
+    }
+    body.stop();
+    body.setOrigin(art.originX, art.originY);
+    if (art.anim) {
+      body.play({ key: art.anim, startFrame: Math.floor(Math.random() * art.frames) });
+    }
+    body.setAlpha(1);
+    body.setTintMode(Phaser.TintModes.MULTIPLY);
+    body.clearTint();
+    if (c.species.id === "spill") {
+      body.setTint(0xff_7a_f5);
+    }
+    let outline = this.freeOutlines.pop();
+    const olTex = art.outline || art.tex;
+    if (!outline) {
+      outline = this.scene.add.image(0, 0, olTex);
+      this.layer.add(outline);
+    } else {
+      outline.setTexture(olTex);
+      outline.setVisible(true);
+    }
+    outline.setAlpha(1);
+    outline.setOrigin(
+      (art.originX * art.fw + art.outlinePad) / (art.fw + art.outlinePad * 2),
+      (art.originY * art.fh + art.outlinePad) / (art.fh + art.outlinePad * 2),
+    );
+    const v: CreatureVisual = {
+      id: c.id,
+      body,
+      outline,
+      art,
+      edible: c.edible,
+      pop: 0,
+      flash: 0,
+      squash: 0,
+      phase: Math.random() * Math.PI * 2,
+      seen: true,
+      dying: 0,
+      dieFromX: 0,
+      dieFromY: 0,
+      dieR: 0,
+      dieTo: null,
+      dissolve: false,
+      shrinkPulse: 0,
+    };
+    this.views.set(c.id, v);
+    return v;
+  }
+
+  private release(v: CreatureVisual): void {
+    v.body.stop();
+    v.body.setVisible(false);
+    v.outline.setVisible(false);
+    this.freeBodies.push(v.body);
+    this.freeOutlines.push(v.outline);
+  }
+
+  flip(id: number): void {
+    const v = this.views.get(id);
+    if (v) {
+      v.pop = 1;
+      v.flash = 1;
+    }
+  }
+
+  shrinkPulse(id: number): void {
+    const v = this.views.get(id);
+    if (v) {
+      v.shrinkPulse = 1;
+    }
+  }
+
+  eaten(id: number, to: () => { x: number; y: number }): CreatureVisual | undefined {
+    const v = this.views.get(id);
+    if (!v) {
+      return undefined;
+    }
+    this.views.delete(id);
+    v.dying = 0.0001;
+    v.dieFromX = v.body.x;
+    v.dieFromY = v.body.y;
+    v.dieR = v.body.scaleX;
+    v.dieTo = to;
+    v.dissolve = false;
+    v.outline.setVisible(false);
+    this.dying.push(v);
+    return v;
+  }
+
+  dissolve(id: number): void {
+    const v = this.views.get(id);
+    if (!v) {
+      return;
+    }
+    this.views.delete(id);
+    v.dying = 0.0001;
+    v.dieFromX = v.body.x;
+    v.dieFromY = v.body.y;
+    v.dieR = v.body.scaleX;
+    v.dieTo = null;
+    v.dissolve = true;
+    v.outline.setVisible(false);
+    this.dying.push(v);
+  }
+
+  update(
+    creatures: ReadonlyArray<Creature>,
+    dt: number,
+    zoom: number,
+    view: { x: number; y: number; w: number; h: number },
+    pounceWindow: boolean,
+  ): void {
+    this.time += dt;
+    const dpr = services.layout.dpr;
+    const t = this.time;
+    for (const v of this.views.values()) {
+      v.seen = false;
+    }
+    const margin = 140;
+    for (const c of creatures) {
+      if (!c.alive) {
+        continue;
+      }
+      const inView =
+        c.x + c.r + margin > view.x &&
+        c.x - c.r - margin < view.x + view.w &&
+        c.y + c.r + margin > view.y &&
+        c.y - c.r - margin < view.y + view.h;
+      let v = this.views.get(c.id);
+      if (!inView) {
+        if (v) {
+          this.views.delete(c.id);
+          this.release(v);
+        }
+        continue;
+      }
+      if (!v) {
+        v = this.acquire(c);
+      }
+      v.seen = true;
+      this.updateOne(c, v, dt, zoom, dpr, t, pounceWindow);
+    }
+    for (const [id, v] of this.views) {
+      if (!v.seen) {
+        this.views.delete(id);
+        this.release(v);
+      }
+    }
+    let w = 0;
+    for (const v of this.dying) {
+      v.dying += dt;
+      const dur = v.dissolve ? 0.28 : 0.16;
+      const k = v.dying / dur;
+      if (k >= 1) {
+        this.release(v);
+        continue;
+      }
+      const e = k * k;
+      if (v.dieTo) {
+        const to = v.dieTo();
+        v.body.setPosition(
+          v.dieFromX + (to.x - v.dieFromX) * e,
+          v.dieFromY + (to.y - v.dieFromY) * e,
+        );
+      }
+      const s = v.dieR * (1 - e) * (v.dissolve ? 1 + k * 0.4 : 1);
+      v.body.setScale(s, s * (1 - k * 0.3));
+      v.body.setAlpha(v.dissolve ? 1 - k : 1);
+      if (k > 0.45) {
+        v.body.setTintMode(Phaser.TintModes.FILL);
+        v.body.setTint(v.dissolve ? 0xc8_ff_f0 : 0xff_ff_ff);
+      }
+      this.dying[w++] = v;
+    }
+    this.dying.length = w;
+  }
+
+  private updateOne(
+    c: Creature,
+    v: CreatureVisual,
+    dt: number,
+    zoom: number,
+    dpr: number,
+    t: number,
+    pounceWindow: boolean,
+  ): void {
+    const art = v.art;
+    const baseScale = c.r / art.bodyRadius;
+    const speed = Math.hypot(c.vx, c.vy);
+    const wob = c.species.wobble;
+    const ph = v.phase + t * (2.2 + wob * 10);
+    let sx = 1 + Math.sin(ph) * wob;
+    let sy = 1 - Math.sin(ph) * wob;
+    v.squash = Math.max(0, v.squash - dt * 4);
+    v.shrinkPulse = Math.max(0, v.shrinkPulse - dt * 3);
+    const shrinkK = 1 - v.shrinkPulse * 0.12;
+    if (c.species.faces) {
+      const stretch = Math.min(0.18, speed / Math.max(60, c.r * 18));
+      sx *= 1 + stretch;
+      sy *= 1 - stretch * 0.6;
+      v.body.setRotation(c.heading);
+    } else {
+      v.body.setRotation(Math.sin(t * 0.7 + v.phase) * 0.08);
+    }
+    if (c.telegraph > 0) {
+      const q = Math.sin(t * 40) * 0.04 * Math.min(1, c.telegraph * 3);
+      sx *= 1 + q;
+      sy *= 1 - q;
+    }
+    if (c.stun > 0) {
+      v.body.setRotation(v.body.rotation + Math.sin(t * 25) * 0.15);
+    }
+    const scale = baseScale * shrinkK;
+    v.body.setPosition(c.x, c.y);
+    v.body.setScale(scale * sx, scale * sy);
+    v.body.setDepth(1000 - c.r);
+    if (v.edible !== c.edible) {
+      v.edible = c.edible;
+    }
+    v.pop = Math.max(0, v.pop - dt * 4.5);
+    v.flash = Math.max(0, v.flash - dt * 6);
+    let color: number;
+    let alpha = 1;
+    let pulse = 0;
+    if (c.species.hazard) {
+      const flick = Math.sin(t * 22 + v.phase) > 0.2;
+      color = flick ? COLORS.hazard : 0x3a_34_10;
+    } else if (c.edible) {
+      color = COLORS.aqua;
+      alpha = 0.95;
+    } else if (c.pounceable && (pounceWindow || Math.sin(t * 6 + v.phase) > 0.6)) {
+      color = pounceWindow ? COLORS.aqua : lerpColor(COLORS.danger, COLORS.aqua, 0.65);
+    } else {
+      pulse = 0.5 + 0.5 * Math.sin(t * 7 + v.phase);
+      color = lerpColor(0xd6_3a_1f, COLORS.danger, pulse);
+      alpha = 0.78 + 0.22 * pulse;
+      if (c.telegraph > 0) {
+        color = lerpColor(color, 0xff_ff_ff, 0.5 + 0.5 * Math.sin(t * 30));
+        pulse = 1;
+      }
+    }
+    if (v.flash > 0) {
+      color = lerpColor(color, 0xff_ff_ff, v.flash);
+    }
+    const texelCss = (scale * zoom) / dpr;
+    const extraTexels = Math.max(0, MIN_OUTLINE_CSS / Math.max(texelCss, 0.001) - 1);
+    const R = Math.max(1, art.outlineRadius);
+    let k = (R + extraTexels) / R;
+    k *= 1 + v.pop * 0.35 + pulse * 0.03;
+    const o = v.outline;
+    o.setPosition(c.x, c.y);
+    o.setRotation(v.body.rotation);
+    o.setScale(scale * sx * k, scale * sy * k);
+    o.setTint(color);
+    o.setAlpha(alpha);
+    o.setDepth(1000 - c.r - 0.01);
+  }
+
+  clear(): void {
+    for (const v of this.views.values()) {
+      this.release(v);
+    }
+    this.views.clear();
+    for (const v of this.dying) {
+      this.release(v);
+    }
+    this.dying.length = 0;
+  }
+}

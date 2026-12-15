@@ -1,0 +1,1258 @@
+import Phaser from "phaser";
+import type { SimEvent } from "../../sim/events.ts";
+import { clamp } from "../../sim/math.ts";
+import { parseSeed, randomSeed } from "../../sim/rng.ts";
+import { Sim } from "../../sim/sim.ts";
+import { speciesById } from "../../sim/species.ts";
+import { TUNING } from "../../sim/tuning.ts";
+import type { ViewRect } from "../../sim/types.ts";
+import { Controls } from "../input/controls.ts";
+import { ParallaxSpecks } from "../render/ambience.ts";
+import { DishBackground } from "../render/background.ts";
+import { CameraDirector } from "../render/cameraDirector.ts";
+import { CreatureRenderer } from "../render/creatures.ts";
+import { ChromaticController, registerFilters } from "../render/filters.ts";
+import { PlayerRenderer } from "../render/player.ts";
+import { Particles, Rings } from "../fx/particles.ts";
+import { resetInput, run } from "../run.ts";
+import { flashScale, haptic, services } from "../services.ts";
+import { hud } from "./hudBus.ts";
+import { transitionTo } from "./TransitionScene.ts";
+
+let active: PlayScene | null = null;
+
+export function activePlay(): PlayScene | null {
+  return active;
+}
+
+const MAGENTA = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2a_d6];
+
+export class PlayScene extends Phaser.Scene {
+  sim!: Sim;
+  private bg!: DishBackground;
+  private worldLayer!: Phaser.GameObjects.Layer;
+  private bgLayer!: Phaser.GameObjects.Layer;
+  private overlayLayer!: Phaser.GameObjects.Layer;
+  private worldCam!: Phaser.Cameras.Scene2D.Camera;
+  private overlayCam!: Phaser.Cameras.Scene2D.Camera;
+  private creatures!: CreatureRenderer;
+  private player!: PlayerRenderer;
+  private particles!: Particles;
+  private rings!: Rings;
+  private camDir!: CameraDirector;
+  private controls!: Controls;
+  private specks!: ParallaxSpecks;
+  private bokeh!: ParallaxSpecks;
+  private vignette!: Phaser.GameObjects.Image;
+  private flashRect!: Phaser.GameObjects.Image;
+  private telegraph!: Phaser.GameObjects.Graphics;
+  private chroma: ChromaticController | null = null;
+  private colorMatrix: Phaser.Filters.ColorMatrix | null = null;
+  private hitstop = 0;
+  private slowmo = { v: 1 };
+  private draftScale = { v: 1 };
+  private intro = true;
+  private drafting = false;
+  private flash = { v: 0 };
+  private desat = { v: 0 };
+  private caAmount = { v: 0 };
+  private flipTicks = 0;
+  private outbreak = false;
+  private swellR = 0;
+  private ended = false;
+  private onboardStep = 0;
+  private onboardTimer = 0;
+  private surgeLine: { x: number; y: number; tx: number; ty: number; t: number } | null = null;
+
+  constructor() {
+    super("Play");
+  }
+
+  create(): void {
+    const seedText = services.seedParam;
+    const seed = (seedText ? parseSeed(seedText) : undefined) ?? randomSeed();
+    active = this;
+    this.sim = new Sim({ seed });
+    run.sim = this.sim;
+    run.paused = false;
+    run.frozen = true;
+    run.letterbox = 0;
+    run.bossName = "";
+    run.outcome = "none";
+    run.hudVisible = true;
+    resetInput();
+    this.hitstop = 0;
+    this.slowmo = { v: 1 };
+    this.draftScale = { v: 1 };
+    this.intro = true;
+    this.drafting = false;
+    this.outbreak = false;
+    this.ended = false;
+    this.swellR = 0;
+    this.onboardStep = services.save.data.meta.onboardingDone ? 99 : 0;
+    this.onboardTimer = 0;
+    this.surgeLine = null;
+
+    this.bgLayer = this.add.layer();
+    this.worldLayer = this.add.layer();
+    this.overlayLayer = this.add.layer();
+    const main = this.cameras.main;
+    main.setBackgroundColor(0x02_08_09);
+    this.worldCam = this.cameras.add(0, 0, services.layout.w, services.layout.h, false, "world");
+    this.overlayCam = this.cameras.add(
+      0,
+      0,
+      services.layout.w,
+      services.layout.h,
+      false,
+      "overlay",
+    );
+    main.ignore([this.worldLayer, this.overlayLayer]);
+    this.worldCam.ignore([this.bgLayer, this.overlayLayer]);
+    this.overlayCam.ignore([this.bgLayer, this.worldLayer]);
+
+    this.bg = new DishBackground(this, this.sim.stage);
+    this.bgLayer.add(this.bg.shader);
+    const pk = this.sim.stage.bgParticulateKey;
+    this.specks = new ParallaxSpecks(
+      this,
+      this.bgLayer,
+      pk,
+      26,
+      0.9,
+      [5, 12],
+      0xb8_ff_f0,
+      [0.18, 0.45],
+      false,
+    );
+    this.creatures = new CreatureRenderer(this, this.worldLayer);
+    this.player = new PlayerRenderer(this, this.worldLayer);
+    this.particles = new Particles(this, this.worldLayer);
+    this.rings = new Rings(this, this.worldLayer, 9000);
+    this.telegraph = this.add.graphics().setDepth(900);
+    this.worldLayer.add(this.telegraph);
+    this.bokeh = new ParallaxSpecks(
+      this,
+      this.overlayLayer,
+      "fx.glow",
+      7,
+      1.3,
+      [60, 150],
+      0x9f_ff_f0,
+      [0.03, 0.07],
+      true,
+    );
+    this.vignette = this.add.image(0, 0, "fx.vignette").setOrigin(0, 0);
+    this.flashRect = this.add.image(0, 0, "fx.px").setOrigin(0, 0).setAlpha(0);
+    this.overlayLayer.add([this.vignette, this.flashRect]);
+    this.layoutOverlay();
+
+    if (registerFilters(this.renderer)) {
+      Phaser.Actions.AddEffectBloom(this.worldCam, {
+        threshold: 0.62,
+        blurRadius: 3,
+        blurSteps: 4,
+        blurQuality: 0,
+        blendAmount: 0.85,
+      });
+      this.chroma = new ChromaticController(this.worldCam);
+      this.chroma.setActive(false);
+      this.worldCam.filters.external.add(this.chroma);
+      this.colorMatrix = this.worldCam.filters.internal.addColorMatrix();
+      this.colorMatrix.setActive(false);
+    }
+
+    this.camDir = new CameraDirector();
+    this.camDir.snapTo({ ...this.sim.player, vx: 0, vy: 0 }, 0);
+    this.controls = new Controls(this);
+    this.applyCamera(0);
+
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
+    this.game.events.on(Phaser.Core.Events.BLUR, this.autoPause, this);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, this.autoPause, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
+      this.game.events.off(Phaser.Core.Events.BLUR, this.autoPause, this);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, this.autoPause, this);
+      services.audio.stopLoops();
+      services.audio.setLowpass(false);
+      run.sim = null;
+      if (active === this) {
+        active = null;
+      }
+    });
+
+    if (services.debug) {
+      this.installDebug();
+    }
+    this.scene.launch("Hud");
+    this.scene.bringToTop("Hud");
+    services.audio.music(this.sim.stage.music, 1.5);
+    services.audio.play("sfx.stage.intro");
+    hud().stageCard(this.sim.stage.index, this.sim.stage.name, this.sim.stage.subtitle);
+    this.time.delayedCall(2300, () => {
+      run.frozen = false;
+      this.intro = false;
+    });
+    services.save.data.stats.runs++;
+    services.save.save();
+  }
+
+  private layoutOverlay(): void {
+    const { w, h } = services.layout;
+    this.vignette.setDisplaySize(w, h);
+    this.flashRect.setDisplaySize(w, h);
+  }
+
+  private readonly onResize = (): void => {
+    const { w, h } = services.layout;
+    this.worldCam.setSize(w, h);
+    this.overlayCam.setSize(w, h);
+    this.bg.resize();
+    this.layoutOverlay();
+  };
+
+  private readonly autoPause = (): void => {
+    if (!run.paused && !this.ended && !this.outbreak) {
+      this.openPause();
+    }
+  };
+
+  openPause(): void {
+    if (run.paused || this.drafting || this.ended) {
+      return;
+    }
+    run.paused = true;
+    resetInput();
+    services.audio.setLowpass(true, 700);
+    services.audio.play("sfx.ui.click");
+    this.scene.launch("Pause");
+    this.scene.bringToTop("Pause");
+  }
+
+  resumeFromPause(): void {
+    run.paused = false;
+    resetInput();
+    services.audio.setLowpass(false);
+  }
+
+  timeScale(): number {
+    if (run.frozen || run.paused) {
+      return 0;
+    }
+    if (this.hitstop > 0) {
+      return 0;
+    }
+    return this.slowmo.v * this.draftScale.v;
+  }
+
+  update(_time: number, deltaMs: number): void {
+    const dtReal = Math.min(deltaMs / 1000, 0.05);
+    const sim = this.sim;
+    this.controls.update();
+    if (run.input.pauseQueued) {
+      run.input.pauseQueued = false;
+      if (!run.paused) {
+        this.openPause();
+      }
+    }
+    if (this.hitstop > 0) {
+      this.hitstop -= dtReal;
+    }
+    const ts = this.timeScale();
+    const dt = dtReal * ts;
+    if (dt > 0) {
+      const i = run.input;
+      const lunge = i.lungeQueued;
+      i.lungeQueued = false;
+      sim.setView(this.viewRect());
+      sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge });
+      for (const e of sim.drainEvents()) {
+        this.handle(e);
+      }
+    }
+    this.flipTicks = Math.max(0, this.flipTicks - dtReal * 12);
+    this.updateOnboarding(dtReal);
+    this.applyCamera(dtReal);
+    const p = sim.player;
+    const zoom = this.camDir.effectiveZoom;
+    const view = this.viewRect();
+    this.creatures.update(sim.creatures, dt, zoom, view, p.lungeActive > 0);
+    if (this.outbreak) {
+      this.dissolveBySwell();
+    }
+    this.player.update(sim, dt, zoom, p.x, p.y);
+    if (this.outbreak && this.swellR > 0) {
+      this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
+    }
+    this.particles.update(dt + (ts === 0 && this.outbreak ? dtReal * 0.2 : 0));
+    this.rings.update(dt > 0 ? dt : dtReal * 0.15, zoom);
+    this.drawTelegraphs(dtReal);
+    this.specks.update(dtReal, this.camDir.x, this.camDir.y, zoom);
+    this.bokeh.update(dtReal, this.camDir.x, this.camDir.y, zoom);
+    this.updatePostFx(dtReal);
+    const { w, h } = services.layout;
+    run.zoom = zoom;
+    run.camX = this.worldCam.midPoint.x;
+    run.camY = this.worldCam.midPoint.y;
+    run.playerScreenX = (p.x - this.worldCam.midPoint.x) * zoom + w / 2;
+    run.playerScreenY = (p.y - this.worldCam.midPoint.y) * zoom + h / 2;
+    run.playerScreenR = p.r * zoom;
+    this.updateVortexAudio();
+    if (!this.drafting && !this.ended && !run.paused && sim.pendingLevels > 0 && this.canDraft()) {
+      this.startDraft();
+    }
+  }
+
+  private canDraft(): boolean {
+    const ph = this.sim.phase;
+    return (
+      (ph === "feed" || ph === "boss" || ph === "critical") &&
+      this.sim.player.alive &&
+      !run.frozen &&
+      !this.intro
+    );
+  }
+
+  private viewRect(): ViewRect {
+    const z = this.camDir.effectiveZoom;
+    const { w, h } = services.layout;
+    const vw = w / z;
+    const vh = h / z;
+    return { x: this.camDir.x - vw / 2, y: this.camDir.y - vh / 2, w: vw, h: vh };
+  }
+
+  private applyCamera(dtReal: number): void {
+    const p = this.sim.player;
+    const boss = this.sim.bossCreature();
+    this.camDir.frame =
+      boss && boss.alive && !this.outbreak ? { x: boss.x, y: boss.y, r: boss.r } : null;
+    if (dtReal > 0) {
+      this.camDir.update(
+        dtReal,
+        { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r },
+        this.sim.progress(),
+      );
+    }
+    const z = this.camDir.effectiveZoom;
+    this.worldCam.setZoom(z);
+    this.worldCam.centerOn(
+      this.camDir.x + this.camDir.shakeX / z,
+      this.camDir.y + this.camDir.shakeY / z,
+    );
+    const s = this.bg.state;
+    s.camX = this.worldCam.midPoint.x;
+    s.camY = this.worldCam.midPoint.y;
+    s.zoom = z;
+  }
+
+  private updatePostFx(dtReal: number): void {
+    const f = this.flash.v * flashScale();
+    this.flashRect.setAlpha(f);
+    if (this.chroma) {
+      this.caAmount.v = Math.max(0, this.caAmount.v - dtReal * 0.05);
+      this.chroma.amount = this.caAmount.v * flashScale();
+      this.chroma.setActive(this.caAmount.v > 0.0005);
+      const { w, h } = services.layout;
+      this.chroma.centerX = clamp(run.playerScreenX / w, 0, 1);
+      this.chroma.centerY = clamp(1 - run.playerScreenY / h, 0, 1);
+    }
+    if (this.colorMatrix) {
+      const d = this.desat.v;
+      this.colorMatrix.setActive(d > 0.01);
+      if (d > 0.01) {
+        this.colorMatrix.colorMatrix.saturate(-d * 0.9);
+        this.colorMatrix.colorMatrix.brightness(1 - d * 0.25, true);
+      }
+    }
+  }
+
+  private updateVortexAudio(): void {
+    const p = this.sim.player;
+    let best = 0;
+    for (const c of this.sim.creatures) {
+      if (!c.alive || c.species.behavior !== "vortex" || c.vortex < 0.05 || c.edible) {
+        continue;
+      }
+      const range = c.r * (c.species.params.pullRange ?? 4.5);
+      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      if (d < range * 1.4) {
+        best = Math.max(best, (1 - d / (range * 1.4)) * c.vortex);
+      }
+    }
+    services.audio.setLoop("sfx.vortex", run.paused ? 0 : best * 0.8);
+  }
+
+  private hitStop(ms: number): void {
+    this.hitstop = Math.max(this.hitstop, ms / 1000);
+  }
+
+  private flashScreen(amount: number, color = 0xff_ff_ff): void {
+    this.flashRect.setTint(color);
+    this.flash.v = Math.max(this.flash.v, amount);
+    this.tweens.killTweensOf(this.flash);
+    this.tweens.add({ targets: this.flash, v: 0, duration: 260 + amount * 300, ease: "Quad.Out" });
+  }
+
+  private colorsOf(speciesId: string): ReadonlyArray<number> {
+    return speciesById(speciesId)?.colors ?? [0xff_ff_ff];
+  }
+
+  private handle(e: SimEvent): void {
+    const sim = this.sim;
+    const p = sim.player;
+    switch (e.type) {
+      case "eat": {
+        const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
+        const follow = e.byClone
+          ? undefined
+          : () => ({ x: this.sim.player.x, y: this.sim.player.y });
+        if (follow) {
+          this.creatures.eaten(e.id, follow);
+        } else {
+          this.creatures.dissolve(e.id);
+        }
+        const colors = e.species === "spill" ? MAGENTA : this.colorsOf(e.species);
+        const n = Math.round(5 + rel * 16 + (e.boss ? 60 : 0));
+        this.particles.burst(e.x, e.y, n, colors, 60 + e.r * 7, Math.max(1.5, e.r * 0.28), 0.5, {
+          drag: 4,
+        });
+        if (rel > 0.35) {
+          this.particles.burst(
+            e.x,
+            e.y,
+            4 + Math.round(rel * 6),
+            [0xff_ff_ff],
+            90 + e.r * 9,
+            Math.max(1, e.r * 0.12),
+            0.3,
+            {
+              additive: true,
+              stretch: 0.012,
+              tex: "fx.line",
+              drag: 5,
+            },
+          );
+        }
+        if (e.byClone) {
+          services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 14), { volume: 0.45 });
+          break;
+        }
+        if (e.species === "spill") {
+          services.audio.play("sfx.mote", { volume: 0.7 });
+          break;
+        }
+        const stop = rel > 0.3 ? Math.min(60, rel * rel * 60) : 0;
+        if (stop > 0) {
+          this.hitStop(stop);
+        }
+        this.player.onEat(rel);
+        services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 15));
+        if (rel > 0.6) {
+          services.audio.play("sfx.eat.big", { volume: 0.8 });
+        }
+        if (e.pounce) {
+          this.particles.burst(
+            p.x,
+            p.y,
+            6,
+            [0xff_e0_ff, 0xe0_3c_ff],
+            140,
+            Math.max(1, p.r * 0.1),
+            0.25,
+            { additive: true },
+          );
+        }
+        this.camDir.addPunch(0.01 + rel * 0.025);
+        hud().popScore(e.x, e.y, e.score, e.frenzy, e.pounce);
+        haptic(rel > 0.5 ? 14 : 6);
+        if (this.onboardStep === 1) {
+          this.onboardStep = 2;
+        }
+        break;
+      }
+      case "grow": {
+        if (e.r > e.prevR + 0.05) {
+          this.rings.add({
+            x: p.x,
+            y: p.y,
+            r0: p.r,
+            r1: p.r * 1.7,
+            width: Math.max(1, p.r * 0.08),
+            color: 0xff_9e_f2,
+            alpha: 0.55,
+            life: 0.35,
+            follow: () => this.sim.player,
+          });
+        }
+        break;
+      }
+      case "tier": {
+        const up = e.tier > e.prevTier;
+        this.player.setTier(e.tier, up);
+        if (up) {
+          services.audio.play("sfx.tierup");
+          this.flashScreen(0.18, 0xff_d8_ff);
+          this.camDir.addKick(0.05);
+          this.camDir.addTrauma(0.25);
+          this.particles.burst(p.x, p.y, 40, MAGENTA, 200 + p.r * 4, Math.max(2, p.r * 0.14), 0.7, {
+            drag: 3,
+          });
+          this.rings.add({
+            x: p.x,
+            y: p.y,
+            r0: p.r,
+            r1: p.r * 4,
+            width: p.r * 0.25,
+            color: 0xff_ff_ff,
+            alpha: 0.85,
+            life: 0.55,
+            follow: () => this.sim.player,
+          });
+          this.ripple(1.2);
+          hud().callout(`TIER ${e.tier}`, 0xff_9e_f2, 1);
+          haptic([20, 30, 20]);
+        }
+        break;
+      }
+      case "level": {
+        services.audio.play("sfx.levelup");
+        hud().levelUp(e.level);
+        haptic([15, 25, 15]);
+        break;
+      }
+      case "flip": {
+        this.creatures.flip(e.id);
+        if (e.edible && this.flipTicks < 4) {
+          this.flipTicks += 1;
+          services.audio.play("sfx.flip", { volume: 0.5, rate: 1 + this.flipTicks * 0.06 });
+        }
+        break;
+      }
+      case "ripple": {
+        this.ripple(1);
+        break;
+      }
+      case "hit": {
+        this.hitStop(80);
+        this.camDir.addTrauma(0.6);
+        this.flashScreen(0.28, 0xff_ff_ff);
+        this.caAmount.v = 0.012;
+        this.player.onHit();
+        services.audio.play("sfx.hit");
+        services.audio.play("sfx.capsid.break", { volume: 0.8 });
+        this.particles.burst(
+          e.x,
+          e.y,
+          18,
+          [0xff_4b_2b, 0xff_ff_ff, 0xff_b1_99],
+          220,
+          Math.max(1.5, p.r * 0.14),
+          0.45,
+          { additive: true, stretch: 0.01, tex: "fx.line" },
+        );
+        hud().capsidLost(e.capsid);
+        haptic([40, 30, 60]);
+        break;
+      }
+      case "death": {
+        this.onDeath();
+        break;
+      }
+      case "revive": {
+        this.flashScreen(0.6, 0xff_f6_c8);
+        this.camDir.addTrauma(0.7);
+        services.audio.play("sfx.outbreak", { volume: 0.7 });
+        this.rings.add({
+          x: e.x,
+          y: e.y,
+          r0: p.r,
+          r1: e.radius,
+          width: p.r * 0.4,
+          color: 0xff_d3_6b,
+          alpha: 0.9,
+          life: 0.7,
+        });
+        this.particles.burst(
+          e.x,
+          e.y,
+          60,
+          [0xff_d3_6b, 0xff_ff_ff, 0xe0_3c_ff],
+          380,
+          Math.max(2, p.r * 0.15),
+          0.8,
+        );
+        hud().callout("DORMANT SPORE!", 0xff_d3_6b, 1.2);
+        break;
+      }
+      case "heal": {
+        hud().capsidGained(e.capsid);
+        services.audio.play("sfx.grow", { volume: 0.7, rate: 1.3 });
+        this.rings.add({
+          x: p.x,
+          y: p.y,
+          r0: p.r * 0.8,
+          r1: p.r * 2.2,
+          width: p.r * 0.15,
+          color: 0x7d_ff_b0,
+          alpha: 0.8,
+          life: 0.5,
+          follow: () => this.sim.player,
+        });
+        break;
+      }
+      case "lunge": {
+        services.audio.play("sfx.lunge");
+        this.camDir.addKick(0.035);
+        for (let i = 0; i < 10; i++) {
+          const a = Math.atan2(e.dirY, e.dirX) + Math.PI + (Math.random() - 0.5) * 1.2;
+          const off = p.r * (1 + Math.random() * 1.6);
+          const side = (Math.random() - 0.5) * p.r * 3;
+          this.particles.spawn({
+            x: p.x + Math.cos(a) * off - e.dirY * side,
+            y: p.y + Math.sin(a) * off + e.dirX * side,
+            vx: -e.dirX * (300 + p.r * 10),
+            vy: -e.dirY * (300 + p.r * 10),
+            life: 0.22,
+            size: Math.max(1, p.r * 0.09),
+            color: 0xff_ff_ff,
+            alpha: 0.7,
+            tex: "fx.line",
+            stretch: 0.004,
+            drag: 2,
+            additive: true,
+          });
+        }
+        haptic(10);
+        if (this.onboardStep === 3) {
+          this.onboardStep = 4;
+        }
+        break;
+      }
+      case "lungeReady": {
+        services.audio.play("sfx.lunge.ready", { volume: 0.6 });
+        this.rings.add({
+          x: p.x,
+          y: p.y,
+          r0: p.r * 1.05,
+          r1: p.r * 1.5,
+          width: Math.max(1, p.r * 0.06),
+          color: 0xff_ff_ff,
+          alpha: 0.6,
+          life: 0.3,
+          follow: () => this.sim.player,
+        });
+        hud().lungeReady();
+        break;
+      }
+      case "graze": {
+        services.audio.play("sfx.graze", { volume: 0.7 });
+        this.particles.burst(
+          p.x,
+          p.y,
+          6,
+          [0xff_ff_ff, 0x3d_f5_c8],
+          160,
+          Math.max(1, p.r * 0.07),
+          0.25,
+          { additive: true, stretch: 0.01, tex: "fx.line" },
+        );
+        hud().popText(p.x, p.y - p.r, `GRAZE +${e.score}`, 0x9f_ff_f0);
+        break;
+      }
+      case "frenzyCallout": {
+        services.audio.play(`sfx.frenzy.${e.stacks}`);
+        hud().callout(
+          `FRENZY x${e.stacks}!`,
+          e.stacks >= 30 ? 0xff_d3_6b : e.stacks >= 20 ? 0xff_9e_f2 : 0x3d_f5_c8,
+          1.1,
+        );
+        this.camDir.addPunch(0.03);
+        haptic([10, 20, 10, 20, 10]);
+        break;
+      }
+      case "frenzyEnd":
+      case "frenzy":
+      case "regenTick":
+        break;
+      case "cloneEat": {
+        this.particles.burst(
+          e.x,
+          e.y,
+          5,
+          [0xf3_b8_ff, 0xff_ff_ff],
+          60,
+          Math.max(1, p.r * 0.06),
+          0.3,
+        );
+        break;
+      }
+      case "lysisBite": {
+        services.audio.play("sfx.eat.big", { rate: 0.7 });
+        this.camDir.addTrauma(0.25);
+        this.hitStop(40);
+        this.particles.burst(
+          e.x,
+          e.y,
+          14,
+          [0xff_ff_ff, 0xff_9e_f2, 0xb6_ff_6a],
+          200,
+          Math.max(1.5, p.r * 0.12),
+          0.4,
+        );
+        break;
+      }
+      case "shrink": {
+        if (e.amount >= 1) {
+          this.creatures.dissolve(e.id);
+          this.particles.burst(e.x, e.y, 10, [0xb6_ff_6a, 0xff_ff_ff], 80, 2, 0.4);
+        } else {
+          this.creatures.shrinkPulse(e.id);
+          if (e.source !== "aura") {
+            this.particles.burst(e.x, e.y, 5, [0xd6_a8_ff, 0xff_ff_ff], 70, 1.8, 0.3, {
+              additive: true,
+            });
+          }
+        }
+        break;
+      }
+      case "molt": {
+        services.audio.play("sfx.apex.shrink", { rate: 1.4, volume: 0.8 });
+        this.rings.add({
+          x: e.x,
+          y: e.y,
+          r0: p.r,
+          r1: e.radius,
+          width: p.r * 0.3,
+          color: 0xff_ff_ff,
+          alpha: 0.85,
+          life: 0.45,
+        });
+        break;
+      }
+      case "nova": {
+        services.audio.play("sfx.apex.shrink", { rate: 1.1 });
+        this.flashScreen(0.22, 0xbf_f8_ff);
+        this.camDir.addTrauma(0.35);
+        const v = this.viewRect();
+        this.rings.add({
+          x: e.x,
+          y: e.y,
+          r0: p.r,
+          r1: Math.hypot(v.w, v.h) * 0.6,
+          width: p.r * 0.5,
+          color: 0x8f_f3_ff,
+          alpha: 0.9,
+          life: 0.6,
+        });
+        hud().callout("CYTOKINE STORM", 0x8f_f3_ff, 0.8);
+        break;
+      }
+      case "titanRepel": {
+        this.rings.add({
+          x: e.x,
+          y: e.y,
+          r0: 4,
+          r1: p.r * 2,
+          width: p.r * 0.2,
+          color: 0xff_e7_a8,
+          alpha: 0.9,
+          life: 0.35,
+        });
+        break;
+      }
+      case "alert": {
+        services.audio.play("sfx.enemy.alert", { volume: 0.7 });
+        hud().alertMark(e.id);
+        if (this.onboardStep < 3 && this.onboardStep !== 99) {
+          this.onboardStep = 3;
+        }
+        break;
+      }
+      case "criticalMass": {
+        this.onCriticalMass();
+        break;
+      }
+      case "bossSpawn": {
+        this.onBossSpawn(e.x, e.y);
+        break;
+      }
+      case "bossTelegraph": {
+        if (e.kind === "surge") {
+          this.surgeLine = { x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0.85 };
+          services.audio.play("sfx.enemy.alert", { rate: 0.7 });
+        } else {
+          services.audio.play("sfx.enemy.alert", { rate: 1.2, volume: 0.6 });
+        }
+        break;
+      }
+      case "bossSurge": {
+        services.audio.play("sfx.enemy.lunge");
+        this.camDir.addTrauma(0.3);
+        this.surgeLine = null;
+        break;
+      }
+      case "bossBud": {
+        services.audio.play("sfx.mote", { rate: 0.8 });
+        this.particles.burst(e.x, e.y, 14, this.colorsOf("colony"), 120, 3, 0.5);
+        break;
+      }
+      case "bossShrink": {
+        services.audio.play("sfx.apex.shrink");
+        this.camDir.addTrauma(0.35);
+        this.camDir.addPunch(0.03);
+        this.creatures.shrinkPulse(e.id);
+        this.rings.add({
+          x: e.x,
+          y: e.y,
+          r0: e.r,
+          r1: e.r * 1.5,
+          width: e.r * 0.08,
+          color: 0xd3_ef_6a,
+          alpha: 0.8,
+          life: 0.4,
+        });
+        this.particles.burst(e.x, e.y, 26, this.colorsOf("colony"), 220, 4, 0.6);
+        hud().bossHurt();
+        haptic(25);
+        break;
+      }
+      case "bossSplit": {
+        services.audio.play("sfx.apex.roar", { rate: 1.3 });
+        this.flashScreen(0.3, 0xe9_f7_74);
+        this.camDir.addTrauma(0.6);
+        hud().callout("IT SPLIT!", 0xd3_ef_6a, 1);
+        break;
+      }
+      case "bossEdible": {
+        if (e.edible) {
+          services.audio.play("sfx.flip", { rate: 0.7 });
+          hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3);
+          this.ripple(1.5);
+        }
+        break;
+      }
+      case "bossDevour": {
+        this.onOutbreak(e.x, e.y, e.r);
+        break;
+      }
+    }
+  }
+
+  private ripple(strength: number): void {
+    const p = this.sim.player;
+    const v = this.viewRect();
+    const far = Math.hypot(v.w, v.h) * 0.6;
+    this.rings.add({
+      x: p.x,
+      y: p.y,
+      r0: p.r,
+      r1: far,
+      width: p.r * 0.18 * strength,
+      color: 0x3d_f5_c8,
+      alpha: 0.75,
+      life: 0.7,
+      follow: () => this.sim.player,
+    });
+  }
+
+  private drawTelegraphs(dtReal: number): void {
+    const g = this.telegraph;
+    g.clear();
+    const boss = this.sim.bossCreature();
+    if (this.surgeLine && boss) {
+      this.surgeLine.t -= dtReal * Math.max(0.2, this.timeScale());
+      if (this.surgeLine.t <= 0) {
+        this.surgeLine = null;
+      } else {
+        const s = this.surgeLine;
+        const dx = s.tx - boss.x;
+        const dy = s.ty - boss.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const len = 300 * 0.6 + boss.r;
+        const ex = boss.x + (dx / d) * (len + boss.r);
+        const ey = boss.y + (dy / d) * (len + boss.r);
+        const pulse = 0.4 + 0.4 * Math.sin(this.time.now / 40);
+        g.lineStyle(boss.r * 1.6, 0xff_4b_2b, 0.08 + pulse * 0.08);
+        g.lineBetween(boss.x, boss.y, ex, ey);
+        g.lineStyle(Math.max(2, boss.r * 0.06), 0xff_4b_2b, 0.5 + pulse * 0.4);
+        g.lineBetween(boss.x + (dx / d) * boss.r, boss.y + (dy / d) * boss.r, ex, ey);
+      }
+    }
+    for (const c of this.sim.creatures) {
+      if (!c.alive || c.telegraph <= 0) {
+        continue;
+      }
+      if (c.telegraphKind === 1) {
+        g.lineStyle(Math.max(1.5, c.r * 0.08), 0xff_4b_2b, 0.6);
+        g.strokeCircle(c.x, c.y, c.r * (1.25 + c.telegraph * 0.8));
+      } else if (c.telegraphKind === 3) {
+        const k = 1 - c.telegraph / 0.9;
+        g.fillStyle(0xe9_f7_74, 0.15 + 0.2 * k);
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + c.age;
+          g.fillCircle(
+            c.x + Math.cos(a) * c.r * 0.95,
+            c.y + Math.sin(a) * c.r * 0.95,
+            c.r * (0.12 + 0.1 * k),
+          );
+        }
+      }
+    }
+  }
+
+  private updateOnboarding(dtReal: number): void {
+    if (this.onboardStep === 99 || run.frozen) {
+      return;
+    }
+    this.onboardTimer += dtReal;
+    if (this.onboardStep === 0 && this.onboardTimer > 0.4) {
+      this.onboardStep = 1;
+      hud().prompt("eat smaller", 0x3d_f5_c8);
+    } else if (this.onboardStep === 2) {
+      hud().prompt("", 0);
+      this.onboardStep = 2.5;
+      this.onboardTimer = 0;
+    } else if (this.onboardStep === 2.5 && this.onboardTimer > 9) {
+      this.onboardStep = 3;
+    } else if (this.onboardStep === 3) {
+      hud().prompt(services.layout.touch ? "lunge: tap the button" : "lunge: space", 0xff_9e_f2);
+      this.onboardStep = 3.5;
+    } else if (this.onboardStep === 4) {
+      hud().prompt("", 0);
+      this.onboardStep = 99;
+      services.save.data.meta.onboardingDone = true;
+      services.save.save();
+    }
+  }
+
+  private startDraft(): void {
+    this.drafting = true;
+    resetInput();
+    services.audio.setLowpass(true, 600);
+    services.audio.play("sfx.draft.open");
+    this.tweens.add({
+      targets: this.draftScale,
+      v: 0,
+      duration: 380,
+      ease: "Quad.Out",
+      onComplete: () => {
+        this.scene.launch("Draft", { kind: "draft" });
+        this.scene.bringToTop("Draft");
+      },
+    });
+  }
+
+  setLungeZone(x: number, y: number, r: number): void {
+    const z = this.controls.lungeZone;
+    z.x = x;
+    z.y = y;
+    z.r = r;
+  }
+
+  setBlockZones(zones: Array<{ x: number; y: number; r: number }>): void {
+    this.controls.blockZones = zones;
+  }
+
+  onDraftPicked(id: string, evolution: boolean): void {
+    if (evolution) {
+      if (id) {
+        this.sim.applyEvolution(id);
+      }
+      return;
+    }
+    if (id) {
+      this.sim.applyMutation(id);
+    }
+    this.sim.consumeLevel();
+    const p = this.sim.player;
+    this.sim.shockwave(p.r * 6 + 80, 360);
+    this.rings.add({
+      x: p.x,
+      y: p.y,
+      r0: p.r,
+      r1: p.r * 6 + 80,
+      width: p.r * 0.35,
+      color: 0xff_ff_ff,
+      alpha: 0.9,
+      life: 0.5,
+    });
+    this.particles.burst(p.x, p.y, 30, MAGENTA, 260, Math.max(2, p.r * 0.12), 0.6);
+    this.flashScreen(0.2, 0xff_e6_ff);
+    this.camDir.addTrauma(0.3);
+    this.player.onEat(0.8);
+    services.audio.setLowpass(false);
+    this.tweens.add({
+      targets: this.draftScale,
+      v: 1,
+      duration: 520,
+      ease: "Quad.In",
+      onComplete: () => {
+        this.drafting = false;
+        resetInput();
+      },
+    });
+  }
+
+  private onCriticalMass(): void {
+    services.audio.music("", 1.2);
+    services.audio.play("sfx.apex.warning");
+    hud().banner("CRITICAL MASS", 0xff_4b_2b);
+    this.tweens.add({ targets: run, letterbox: 1, duration: 600, ease: "Cubic.Out" });
+    this.camDir.addTrauma(0.3);
+    this.flashScreen(0.15, 0xff_4b_2b);
+    haptic([30, 50, 30, 50, 30]);
+  }
+
+  private onBossSpawn(x: number, y: number): void {
+    run.bossName = "THE COLONY";
+    this.camDir.overrideX = x;
+    this.camDir.overrideY = y;
+    this.camDir.overrideZoom = this.camDir.zoom * 0.8;
+    this.tweens.add({ targets: this.camDir, overrideBlend: 1, duration: 700, ease: "Cubic.Out" });
+    this.tweens.add({ targets: this.slowmo, v: 0.25, duration: 300 });
+    hud().bossCard("THE COLONY", "mother biofilm");
+    this.time.delayedCall(500, () => {
+      services.audio.play("sfx.apex.roar");
+      this.camDir.addTrauma(0.7);
+      haptic([60, 40, 80]);
+    });
+    const tracker = this.time.addEvent({
+      delay: 16,
+      loop: true,
+      callback: () => {
+        const b = this.sim.bossCreature();
+        if (b) {
+          this.camDir.overrideX = b.x;
+          this.camDir.overrideY = b.y;
+        }
+      },
+    });
+    this.time.delayedCall(2300, () => {
+      tracker.remove();
+      this.tweens.add({
+        targets: this.camDir,
+        overrideBlend: 0,
+        duration: 800,
+        ease: "Cubic.InOut",
+      });
+      this.tweens.add({ targets: this.slowmo, v: 1, duration: 500 });
+      this.tweens.add({ targets: run, letterbox: 0, duration: 600, ease: "Cubic.In" });
+      services.audio.music("music.apex", 0.6);
+    });
+  }
+
+  private onOutbreak(x: number, y: number, r: number): void {
+    this.outbreak = true;
+    run.outcome = "victory";
+    this.slowmo.v = 0.12;
+    this.flashScreen(0.95, 0xff_ff_ff);
+    this.camDir.addTrauma(1);
+    this.hitStop(120);
+    services.audio.music("", 0.4);
+    services.audio.play("sfx.apex.devour");
+    haptic([80, 40, 120]);
+    const colors = [...this.colorsOf("colony"), ...MAGENTA];
+    for (let i = 0; i < 4; i++) {
+      this.particles.burst(x, y, 60, colors, 160 + i * 140, Math.max(3, r * 0.06), 2.2, {
+        drag: 1.2,
+      });
+    }
+    hud().banner("OUTBREAK", 0xe0_3c_ff);
+    this.tweens.add({ targets: run, letterbox: 1, duration: 500, ease: "Cubic.Out" });
+    const p = this.sim.player;
+    const arena = this.sim.arenaR;
+    this.time.delayedCall(1400, () => {
+      this.tweens.add({ targets: this.slowmo, v: 1, duration: 300 });
+      services.audio.play("sfx.outbreak");
+      const short = Math.min(services.layout.w, services.layout.h);
+      this.camDir.overrideX = 0;
+      this.camDir.overrideY = 0;
+      this.camDir.overrideZoom = short / (arena * 2.5);
+      this.tweens.add({
+        targets: this.camDir,
+        overrideBlend: 1,
+        duration: 1500,
+        ease: "Cubic.InOut",
+      });
+      const swell = { r: p.r };
+      this.tweens.add({
+        targets: swell,
+        r: arena * 1.02,
+        duration: 1700,
+        ease: "Cubic.In",
+        onUpdate: () => {
+          this.swellR = swell.r;
+          this.camDir.addTrauma(0.03);
+        },
+        onComplete: () => {
+          services.audio.play("sfx.capsid.break", { rate: 0.6 });
+          this.camDir.addTrauma(1);
+          this.flashScreen(0.5, 0xff_e6_ff);
+          this.bg.state.crackX = 0;
+          this.bg.state.crackY = 0;
+          this.tweens.add({ targets: this.bg.state, crack: 1, duration: 700, ease: "Cubic.Out" });
+        },
+      });
+      this.tweens.add({
+        targets: p,
+        x: 0,
+        y: 0,
+        duration: 1500,
+        ease: "Cubic.InOut",
+      });
+    });
+    this.time.delayedCall(3900, () => {
+      const short = Math.min(services.layout.w, services.layout.h);
+      this.camDir.overrideZoom = short / (arena * 2 * 30);
+      this.tweens.add({ targets: this.bg.state, glow: 1, duration: 2000 });
+    });
+    this.time.delayedCall(6100, () => {
+      this.flashScreen(0.8, 0xff_ff_ff);
+      services.audio.play("sfx.eat.big", { rate: 1.6 });
+      this.particles.burst(0, 0, 40, MAGENTA, arena * 2, arena * 0.08, 1.2);
+      this.player.visible = false;
+      this.swellR = 0;
+      this.ended = true;
+      this.time.delayedCall(500, () => {
+        services.audio.setLowpass(true, 900);
+        this.scene.launch("Draft", { kind: "evolution" });
+        this.scene.bringToTop("Draft");
+      });
+    });
+  }
+
+  private dissolveBySwell(): void {
+    if (this.swellR <= 0) {
+      return;
+    }
+    for (const c of this.sim.creatures) {
+      if (!c.alive) {
+        continue;
+      }
+      if (Math.hypot(c.x, c.y) < this.swellR + c.r) {
+        this.particles.burst(c.x, c.y, 4, c.species.colors, 90, Math.max(2, c.r * 0.3), 0.5);
+        this.creatures.dissolve(c.id);
+        c.alive = false;
+      }
+    }
+  }
+
+  evolutionPicked(id: string): void {
+    this.onDraftPicked(id, true);
+    services.audio.setLowpass(false);
+    this.finish("victory");
+  }
+
+  private onDeath(): void {
+    if (this.ended) {
+      return;
+    }
+    this.ended = true;
+    run.outcome = "defeat";
+    const p = this.sim.player;
+    this.tweens.add({ targets: this.slowmo, v: 0.18, duration: 200 });
+    this.tweens.add({ targets: this.desat, v: 1, duration: 1100, ease: "Quad.Out" });
+    this.flashScreen(0.5, 0xff_4b_2b);
+    this.camDir.addTrauma(0.9);
+    services.audio.music("", 0.15);
+    services.audio.play("sfx.death");
+    services.audio.sting("music.defeat");
+    haptic([120, 60, 200]);
+    this.particles.burst(p.x, p.y, 70, MAGENTA, 260 + p.r * 6, Math.max(2, p.r * 0.2), 1.6, {
+      drag: 1.5,
+    });
+    this.player.visible = false;
+    this.time.delayedCall(1900, () => this.finish("defeat"));
+  }
+
+  private finish(outcome: "victory" | "defeat"): void {
+    run.outcome = outcome;
+    const save = services.save.data;
+    run.prevBest = save.stats.bestScore;
+    save.stats.bestScore = Math.max(save.stats.bestScore, Math.round(this.sim.score));
+    save.stats.totalEaten += this.sim.run.eaten;
+    save.stats.bestFrenzy = Math.max(save.stats.bestFrenzy, this.sim.run.maxFrenzy);
+    if (outcome === "defeat") {
+      save.stats.deaths++;
+    } else {
+      save.stats.bossesDevoured += this.sim.run.bossesDevoured;
+    }
+    services.save.save();
+    this.scene.stop("Hud");
+    this.scene.launch("Summary");
+    this.scene.bringToTop("Summary");
+  }
+
+  quitToTitle(): void {
+    transitionTo(this, () => {
+      this.scene.stop("Hud");
+      this.scene.stop("Pause");
+      this.scene.stop("Draft");
+      this.scene.stop("Summary");
+      this.scene.start("Title");
+    });
+  }
+
+  restart(): void {
+    transitionTo(this, () => {
+      this.scene.stop("Hud");
+      this.scene.stop("Pause");
+      this.scene.stop("Draft");
+      this.scene.stop("Summary");
+      this.scene.restart();
+    });
+  }
+
+  debugGrant(id: string): void {
+    this.sim.applyMutation(id);
+  }
+
+  private installDebug(): void {
+    const kb = this.input.keyboard;
+    if (!kb) {
+      return;
+    }
+    const toast = (text: string) =>
+      hud().popText(this.sim.player.x, this.sim.player.y - this.sim.player.r * 2, text, 0xc8_ff_e8);
+    kb.on("keydown", (ev: KeyboardEvent) => {
+      const sim = this.sim;
+      const p = sim.player;
+      switch (ev.key) {
+        case "1":
+          sim.skipStage();
+          toast("SKIP STAGE");
+          break;
+        case "2":
+          if (sim.phase === "feed") {
+            sim.setPlayerRadius(Math.max(p.r, sim.stage.criticalRadius));
+          }
+          toast("BOSS");
+          break;
+        case "3":
+          sim.grantXp(Math.max(1, sim.xpForNextLevel() - p.xp + 0.01));
+          toast("LEVEL");
+          break;
+        case "4":
+          sim.godMode = !sim.godMode;
+          toast(sim.godMode ? "GOD ON" : "GOD OFF");
+          break;
+        case "5":
+          sim.setPlayerRadius(p.r / 1.2);
+          break;
+        case "6":
+          sim.setPlayerRadius(p.r * 1.2);
+          break;
+        case "0":
+          run.hudVisible = !run.hudVisible;
+          break;
+        default:
+          break;
+      }
+    });
+  }
+
+  get stageTuning(): typeof TUNING {
+    return TUNING;
+  }
+}

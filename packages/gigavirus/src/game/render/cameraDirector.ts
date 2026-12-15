@@ -1,0 +1,96 @@
+import { clamp, lerp } from "../../sim/math.ts";
+import { services, shakeScale } from "../services.ts";
+
+export interface CameraTarget {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+}
+
+export class CameraDirector {
+  x = 0;
+  y = 0;
+  zoom = 4;
+  private punch = 0;
+  private kick = 0;
+  private trauma = 0;
+  private time = 0;
+  shakeX = 0;
+  shakeY = 0;
+  overrideZoom: number | null = null;
+  overrideX: number | null = null;
+  overrideY: number | null = null;
+  overrideBlend = 0;
+  frame: { x: number; y: number; r: number } | null = null;
+
+  baseZoom(r: number, progress: number): number {
+    const short = Math.min(services.layout.w, services.layout.h);
+    const k = lerp(12, 5, Math.pow(clamp(progress, 0, 1), 0.9));
+    return short / (2 * r * k);
+  }
+
+  snapTo(t: CameraTarget, progress: number): void {
+    this.x = t.x;
+    this.y = t.y;
+    this.zoom = this.baseZoom(t.r, progress);
+  }
+
+  addPunch(v: number): void {
+    this.punch = Math.min(0.08, this.punch + v);
+  }
+
+  addKick(v: number): void {
+    this.kick = Math.min(0.12, this.kick + v);
+  }
+
+  addTrauma(v: number): void {
+    this.trauma = Math.min(1, this.trauma + v * shakeScale());
+  }
+
+  update(dt: number, t: CameraTarget, progress: number): void {
+    this.time += dt;
+    let zoomTarget = this.baseZoom(t.r, progress);
+    const lead = 0.18;
+    let tx = t.x + t.vx * lead;
+    let ty = t.y + t.vy * lead;
+    if (this.frame) {
+      const { w, h } = services.layout;
+      const dx = this.frame.x - t.x;
+      const dy = this.frame.y - t.y;
+      const needX = (Math.abs(dx) + this.frame.r + 30) * 2;
+      const needY = (Math.abs(dy) + this.frame.r + 30) * 2;
+      const fit = Math.min(w / needX, h / needY) * 1.05;
+      const minZoom = zoomTarget * 0.62;
+      if (fit < zoomTarget) {
+        zoomTarget = Math.max(minZoom, fit);
+        const k = clamp((zoomTarget - fit) / zoomTarget, 0, 0.35);
+        tx = lerp(tx, (t.x + this.frame.x) / 2, 0.5 - k);
+        ty = lerp(ty, (t.y + this.frame.y) / 2, 0.5 - k);
+      }
+    }
+    if (this.overrideBlend > 0) {
+      zoomTarget = lerp(zoomTarget, this.overrideZoom ?? zoomTarget, this.overrideBlend);
+      tx = lerp(tx, this.overrideX ?? tx, this.overrideBlend);
+      ty = lerp(ty, this.overrideY ?? ty, this.overrideBlend);
+    }
+    const posRate = this.overrideBlend > 0 ? 4 : 7;
+    const kx = 1 - Math.exp(-posRate * dt);
+    this.x += (tx - this.x) * kx;
+    this.y += (ty - this.y) * kx;
+    const zk = 1 - Math.exp(-(this.overrideBlend > 0 ? 3 : 2.4) * dt);
+    this.zoom = Math.exp(Math.log(this.zoom) + (Math.log(zoomTarget) - Math.log(this.zoom)) * zk);
+    this.punch *= Math.exp(-9 * dt);
+    this.kick *= Math.exp(-5 * dt);
+    this.trauma = Math.max(0, this.trauma - dt * 1.7);
+    const shake = this.trauma * this.trauma;
+    const amp = shake * Math.min(services.layout.w, services.layout.h) * 0.022;
+    this.shakeX = (Math.sin(this.time * 63.1) + Math.sin(this.time * 37.7) * 0.6) * amp;
+    this.shakeY = (Math.cos(this.time * 57.3) + Math.sin(this.time * 41.9) * 0.6) * amp;
+  }
+
+  get effectiveZoom(): number {
+    return this.zoom * (1 + this.punch - this.kick);
+  }
+}

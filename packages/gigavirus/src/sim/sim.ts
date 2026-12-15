@@ -1210,6 +1210,28 @@ export class Sim {
     this.refreshEdibility(true);
   }
 
+  shockwave(radius: number, strength: number): void {
+    const p = this.player;
+    for (const c of this.creatures) {
+      if (!c.alive || c.species.behavior === "nodule") {
+        continue;
+      }
+      const dx = c.x - p.x;
+      const dy = c.y - p.y;
+      const d = len(dx, dy) || 1;
+      if (d - c.r > radius) {
+        continue;
+      }
+      const k =
+        (1 - Math.max(0, d - c.r) / radius) *
+        strength *
+        (c.species.behavior === "colony" ? 0.25 : 1);
+      c.vx += (dx / d) * k;
+      c.vy += (dy / d) * k;
+      c.stun = Math.max(c.stun, 0.35);
+    }
+  }
+
   setPlayerRadius(r: number): void {
     const p = this.player;
     const prevR = p.r;

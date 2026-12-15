@@ -17,7 +17,7 @@ export const TUNING = {
   growth: {
     efficiency: 0.12,
     efficiencySizeExp: 0.5,
-    tierRadii: [15.5, 25.3, 40.8],
+    tierRadii: [12.5, 22.2, 37.8],
     levelBase: 120,
     levelExp: 1.9,
   },

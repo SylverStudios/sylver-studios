@@ -1,0 +1,57 @@
+export interface HudApi {
+  stageCard(index: number, name: string, subtitle: string): void;
+  popScore(x: number, y: number, score: number, frenzy: number, pounce: boolean): void;
+  popText(x: number, y: number, text: string, color: number): void;
+  callout(text: string, color: number, scale: number): void;
+  levelUp(level: number): void;
+  capsidLost(capsid: number): void;
+  capsidGained(capsid: number): void;
+  lungeReady(): void;
+  alertMark(id: number): void;
+  prompt(text: string, color: number): void;
+  banner(text: string, color: number): void;
+  bossCard(name: string, subtitle: string): void;
+  bossHurt(): void;
+}
+
+type Call = (api: HudApi) => void;
+
+let current: HudApi | null = null;
+const queue: Array<Call> = [];
+
+function enqueue(call: Call): void {
+  if (current) {
+    call(current);
+  } else if (queue.length < 64) {
+    queue.push(call);
+  }
+}
+
+const proxy: HudApi = {
+  stageCard: (...a) => enqueue((h) => h.stageCard(...a)),
+  popScore: (...a) => enqueue((h) => h.popScore(...a)),
+  popText: (...a) => enqueue((h) => h.popText(...a)),
+  callout: (...a) => enqueue((h) => h.callout(...a)),
+  levelUp: (...a) => enqueue((h) => h.levelUp(...a)),
+  capsidLost: (...a) => enqueue((h) => h.capsidLost(...a)),
+  capsidGained: (...a) => enqueue((h) => h.capsidGained(...a)),
+  lungeReady: () => enqueue((h) => h.lungeReady()),
+  alertMark: (...a) => enqueue((h) => h.alertMark(...a)),
+  prompt: (...a) => enqueue((h) => h.prompt(...a)),
+  banner: (...a) => enqueue((h) => h.banner(...a)),
+  bossCard: (...a) => enqueue((h) => h.bossCard(...a)),
+  bossHurt: () => enqueue((h) => h.bossHurt()),
+};
+
+export function hud(): HudApi {
+  return proxy;
+}
+
+export function registerHud(api: HudApi | null): void {
+  current = api;
+  if (api) {
+    for (const call of queue.splice(0)) {
+      call(api);
+    }
+  }
+}
