@@ -1,7 +1,7 @@
 import { GENES } from "../../sim/meta/genes.ts";
 import { strainArtKeys } from "../../sim/meta/strains.ts";
 import { MUTATIONS } from "../../sim/mutations.ts";
-import { SPECIES } from "../../sim/species.ts";
+import { allSpecies } from "../../sim/species.ts";
 import { STAGES } from "../../sim/stages.ts";
 
 export const PLAYER_TIERS = [
@@ -15,7 +15,7 @@ export const TIER_BODY = [24, 40, 64, 104];
 
 export function creatureArtKeys(): Array<string> {
   const keys = new Set<string>();
-  for (const def of Object.values(SPECIES)) {
+  for (const def of allSpecies()) {
     keys.add(def.artKey);
   }
   return [...keys];

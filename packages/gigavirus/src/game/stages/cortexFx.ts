@@ -1,0 +1,834 @@
+import type Phaser from "phaser";
+import { ArcPhase, ArcShape, arcContact } from "../../sim/arcs.ts";
+import type { Arc } from "../../sim/arcs.ts";
+import { bossDef } from "../../sim/bosses.ts";
+import { cortexArenaOf } from "../../sim/cortex/arena.ts";
+import type { CortexArena } from "../../sim/cortex/arena.ts";
+import { WARDEN, WARDEN_TELEGRAPH } from "../../sim/cortex/warden.ts";
+import type { SimEvent } from "../../sim/events.ts";
+import { anchorFieldDepth, anchorFieldRadius } from "../../sim/fields.ts";
+import { clamp, len, TAU } from "../../sim/math.ts";
+import type { Creature, ViewRect } from "../../sim/types.ts";
+import { run } from "../run.ts";
+import { hud } from "../scenes/hudBus.ts";
+import { haptic, services } from "../services.ts";
+import type { StageFx, StageFxApi } from "./stageFx.ts";
+
+const CYAN = 0x5c_e6_ff;
+const ICE = 0xc8_fa_ff;
+const WHITE = 0xff_ff_ff;
+const HAZARD = 0xf5_e6_63;
+const VIOLET = 0xb9_a8_ff;
+const PINK = 0xff_5f_b8;
+const WARDEN_COLORS = [0x8f_7f_e8, 0x5c_e6_ff, 0xc8_fa_ff, 0xff_6f_c0, 0xff_ff_ff];
+
+interface Bolt {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  delay: number;
+  life: number;
+  age: number;
+  seed: number;
+  width: number;
+}
+
+function hash(seed: number, i: number, frame: number): number {
+  const v = Math.sin(seed * 12.9898 + i * 78.233 + frame * 37.719) * 43_758.5453;
+  return v - Math.floor(v);
+}
+
+export class CortexFx implements StageFx {
+  private readonly api: StageFxApi;
+  private readonly arena: CortexArena | null;
+  private readonly under: Phaser.GameObjects.Graphics;
+  private readonly over: Phaser.GameObjects.Graphics;
+  private readonly seen = new Map<number, number>();
+  private readonly bolts: Array<Bolt> = [];
+  private time = 0;
+  private fade = 1;
+  private frame = 0;
+  private zapsShown = 0;
+  private sweep = 0;
+
+  constructor(api: StageFxApi) {
+    this.api = api;
+    this.arena = cortexArenaOf(api.sim.twist);
+    this.under = api.scene.add.graphics().setDepth(700);
+    this.over = api.scene.add.graphics().setDepth(1500);
+    api.layer.add([this.under, this.over]);
+  }
+
+  destroy(): void {
+    this.under.destroy();
+    this.over.destroy();
+  }
+
+  private px(n: number): number {
+    return (n * services.layout.dpr) / Math.max(1e-4, this.api.zoom());
+  }
+
+  update(_dt: number, dtReal: number): void {
+    this.time += dtReal;
+    this.frame = Math.floor(this.time * 24);
+    if (this.api.outbreak()) {
+      this.fade = Math.max(0, this.fade - dtReal * 2.5);
+    }
+    this.under.clear();
+    this.over.clear();
+    const view = this.api.view();
+    if (this.fade > 0) {
+      this.drawLinks(view);
+      this.drawWebs(view);
+      this.drawArcs(view);
+      this.drawWarden();
+    }
+    this.drawBolts(dtReal);
+    this.sweep -= dtReal;
+    if (this.sweep <= 0) {
+      this.sweep = 1;
+      const live = new Set(this.arena?.arcs.arcs.map((a) => a.id) ?? []);
+      for (const id of this.seen.keys()) {
+        if (!live.has(id)) {
+          this.seen.delete(id);
+        }
+      }
+    }
+  }
+
+  private inView(view: ViewRect, x: number, y: number, r: number): boolean {
+    return x + r > view.x && x - r < view.x + view.w && y + r > view.y && y - r < view.y + view.h;
+  }
+
+  private segInView(view: ViewRect, ax: number, ay: number, bx: number, by: number): boolean {
+    const pad = this.px(40);
+    return !(
+      Math.max(ax, bx) < view.x - pad ||
+      Math.min(ax, bx) > view.x + view.w + pad ||
+      Math.max(ay, by) < view.y - pad ||
+      Math.min(ay, by) > view.y + view.h + pad
+    );
+  }
+
+  private drawLinks(view: ViewRect): void {
+    const arena = this.arena;
+    if (!arena) {
+      return;
+    }
+    const g = this.under;
+    const w = this.px(1);
+    arena.forEachLink((a, b) => {
+      if (!a.alive || !b.alive || !this.segInView(view, a.x, a.y, b.x, b.y)) {
+        return;
+      }
+      g.lineStyle(w, CYAN, 0.07 * this.fade);
+      g.lineBetween(a.x, a.y, b.x, b.y);
+    });
+  }
+
+  private drawWebs(view: ViewRect): void {
+    const g = this.under;
+    const p = this.api.sim.player;
+    for (const c of this.api.sim.creatures) {
+      if (!c.alive || c.species.behavior !== "anchor") {
+        continue;
+      }
+      const R = anchorFieldRadius(c);
+      if (!this.inView(view, c.x, c.y, R)) {
+        continue;
+      }
+      const inside = p.alive && anchorFieldDepth(c, p.x, p.y, p.r) > 0;
+      const a = (inside ? 0.42 : 0.22) * this.fade;
+      g.fillStyle(VIOLET, (inside ? 0.09 : 0.05) * this.fade);
+      g.fillCircle(c.x, c.y, R);
+      g.lineStyle(this.px(1.6), VIOLET, a);
+      g.strokeCircle(c.x, c.y, R);
+      g.lineStyle(this.px(1), VIOLET, a * 0.6);
+      g.strokeCircle(c.x, c.y, R * 0.6);
+      const n = 8;
+      for (let i = 0; i < n; i++) {
+        const ang = c.phase + (i / n) * TAU + Math.sin(this.time * 0.7 + i * 1.3) * 0.05;
+        const ca = Math.cos(ang);
+        const sa = Math.sin(ang);
+        const r0 = c.r * 0.85;
+        const mid = (r0 + R) * 0.5;
+        const sag = R * 0.07 * Math.sin(this.time * 0.9 + i);
+        g.lineStyle(this.px(1), VIOLET, a * 0.8);
+        g.beginPath();
+        g.moveTo(c.x + ca * r0, c.y + sa * r0);
+        g.lineTo(c.x + ca * mid - sa * sag, c.y + sa * mid + ca * sag);
+        g.lineTo(c.x + ca * R, c.y + sa * R);
+        g.strokePath();
+      }
+      if (inside) {
+        const dx = p.x - c.x;
+        const dy = p.y - c.y;
+        const d = len(dx, dy) || 1;
+        for (let k = -1; k <= 1; k++) {
+          const ang = Math.atan2(dy, dx) + k * 0.5;
+          const fl = 0.5 + 0.5 * hash(c.id, k + 2, this.frame);
+          g.lineStyle(this.px(1), VIOLET, 0.45 * fl);
+          g.lineBetween(
+            c.x + Math.cos(ang) * c.r,
+            c.y + Math.sin(ang) * c.r,
+            p.x - (dx / d) * p.r * 0.6,
+            p.y - (dy / d) * p.r * 0.6,
+          );
+        }
+      }
+    }
+  }
+
+  private drawArcs(view: ViewRect): void {
+    const arena = this.arena;
+    if (!arena) {
+      return;
+    }
+    for (const arc of arena.arcs.arcs) {
+      const prev = this.seen.get(arc.id);
+      if (prev === undefined) {
+        this.onCharge(arc);
+      }
+      if (prev !== ArcPhase.Fire && arc.phase === ArcPhase.Fire) {
+        this.onFire(arc);
+      }
+      this.seen.set(arc.id, arc.phase);
+      if (arc.phase === ArcPhase.Done) {
+        continue;
+      }
+      if (arc.shape === ArcShape.Ring) {
+        if (
+          !this.inView(view, arc.cx, arc.cy, arc.radius + this.px(20)) ||
+          this.ringOutside(view, arc)
+        ) {
+          continue;
+        }
+        this.drawRing(arc);
+      } else {
+        if (!this.segInView(view, arc.ax, arc.ay, arc.bx, arc.by)) {
+          continue;
+        }
+        this.drawLine(arc);
+      }
+    }
+  }
+
+  private ringOutside(view: ViewRect, arc: Arc): boolean {
+    const cx = clamp(arc.cx, view.x, view.x + view.w);
+    const cy = clamp(arc.cy, view.y, view.y + view.h);
+    const corners = [
+      [view.x, view.y],
+      [view.x + view.w, view.y],
+      [view.x, view.y + view.h],
+      [view.x + view.w, view.y + view.h],
+    ];
+    let far = 0;
+    for (const [x, y] of corners) {
+      far = Math.max(far, len(x - arc.cx, y - arc.cy));
+    }
+    return far < arc.radius - this.px(30) && len(cx - arc.cx, cy - arc.cy) < 1;
+  }
+
+  private jagged(
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+    seed: number,
+    amp: number,
+    width: number,
+    color: number,
+    alpha: number,
+  ): void {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const L = len(dx, dy);
+    if (L < 1 || alpha <= 0.002) {
+      return;
+    }
+    const seg = Math.max(this.px(14), 10);
+    const n = clamp(Math.ceil(L / seg), 2, 90);
+    const nx = -dy / L;
+    const ny = dx / L;
+    const g = this.over;
+    g.lineStyle(width, color, alpha);
+    g.beginPath();
+    g.moveTo(ax, ay);
+    for (let i = 1; i < n; i++) {
+      const u = i / n;
+      const off = (hash(seed, i, this.frame) * 2 - 1) * amp * Math.sin(Math.PI * u);
+      g.lineTo(ax + dx * u + nx * off, ay + dy * u + ny * off);
+    }
+    g.lineTo(bx, by);
+    g.strokePath();
+  }
+
+  private dashed(
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+    width: number,
+    alpha: number,
+    crawl: number,
+  ): void {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const L = len(dx, dy);
+    if (L < 1) {
+      return;
+    }
+    const dash = this.px(9);
+    const gap = this.px(6);
+    const period = dash + gap;
+    const ux = dx / L;
+    const uy = dy / L;
+    const g = this.over;
+    let s = -((crawl % period) + period) % period;
+    let k = 0;
+    while (s < L) {
+      const s0 = Math.max(0, s);
+      const s1 = Math.min(L, s + dash);
+      if (s1 > s0) {
+        g.lineStyle(width, k % 2 === 0 ? HAZARD : ICE, alpha);
+        g.lineBetween(ax + ux * s0, ay + uy * s0, ax + ux * s1, ay + uy * s1);
+      }
+      s += period;
+      k++;
+    }
+  }
+
+  private drawLine(arc: Arc): void {
+    const g = this.over;
+    const f = this.fade;
+    const warden = arc.owner !== 0;
+    if (arc.phase === ArcPhase.Charge) {
+      const k = clamp(arc.t / arc.charge, 0, 1);
+      const flick = 0.6 + 0.4 * hash(arc.seed, 0, this.frame);
+      const crawl = this.time * this.px(70) * (warden ? 1.4 : 1);
+      const band = Math.max(arc.width * 2.2, this.px(7)) * (0.7 + 0.5 * k);
+      g.lineStyle(band, HAZARD, (0.07 + 0.16 * k) * f);
+      g.lineBetween(arc.ax, arc.ay, arc.bx, arc.by);
+      this.dashed(
+        arc.ax,
+        arc.ay,
+        arc.bx,
+        arc.by,
+        this.px(warden ? 2.6 : 2.2),
+        (0.45 + 0.55 * k) * flick * f,
+        crawl,
+      );
+      if (k > 0.5) {
+        this.jagged(
+          arc.ax,
+          arc.ay,
+          arc.bx,
+          arc.by,
+          arc.seed + 3,
+          arc.width * 1.2,
+          this.px(1),
+          ICE,
+          0.35 * ((k - 0.5) / 0.5) * flick * f,
+        );
+      }
+      if (arc.shape === ArcShape.Line) {
+        g.fillStyle(CYAN, (0.1 + 0.35 * k) * flick * f);
+        const gr = this.px(3) + arc.width * (0.6 + 1.6 * k);
+        g.fillCircle(arc.ax, arc.ay, gr);
+        g.fillCircle(arc.bx, arc.by, gr);
+      }
+      return;
+    }
+    const fadeK = arc.phase === ArcPhase.Fade ? 1 - clamp(arc.t / arc.fade, 0, 1) : 1;
+    const amp = Math.max(arc.width * 1.5, this.px(5));
+    const alpha = fadeK * f;
+    this.jagged(arc.ax, arc.ay, arc.bx, arc.by, arc.seed, amp, arc.width * 2.6, CYAN, 0.2 * alpha);
+    this.jagged(
+      arc.ax,
+      arc.ay,
+      arc.bx,
+      arc.by,
+      arc.seed,
+      amp,
+      Math.max(arc.width * 0.9, this.px(2.4)),
+      CYAN,
+      0.85 * alpha,
+    );
+    this.jagged(
+      arc.ax,
+      arc.ay,
+      arc.bx,
+      arc.by,
+      arc.seed,
+      amp,
+      Math.max(arc.width * 0.38, this.px(1.4)),
+      WHITE,
+      alpha,
+    );
+    if (arc.phase === ArcPhase.Fire) {
+      this.jagged(
+        arc.ax,
+        arc.ay,
+        arc.bx,
+        arc.by,
+        arc.seed + 11,
+        amp * 1.6,
+        this.px(1.1),
+        ICE,
+        0.55 * alpha,
+      );
+    }
+  }
+
+  private ringPoint(arc: Arc, ang: number, off: number): [number, number] {
+    const r = arc.radius + off;
+    return [arc.cx + Math.cos(ang) * r, arc.cy + Math.sin(ang) * r];
+  }
+
+  private ringPath(arc: Arc, width: number, color: number, alpha: number, amp: number): void {
+    const span = TAU - arc.gapHalf * 2;
+    const start = arc.gapAngle + arc.gapHalf;
+    const seg = Math.max(this.px(14), 12);
+    const n = clamp(Math.ceil((span * arc.radius) / seg), 8, 220);
+    const g = this.over;
+    g.lineStyle(width, color, alpha);
+    g.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      const edge = Math.min(1, Math.min(i, n - i) / 3);
+      const off = amp > 0 ? (hash(arc.seed, i, this.frame) * 2 - 1) * amp * edge : 0;
+      const [x, y] = this.ringPoint(arc, start + span * u, off);
+      if (i === 0) {
+        g.moveTo(x, y);
+      } else {
+        g.lineTo(x, y);
+      }
+    }
+    g.strokePath();
+  }
+
+  private drawRing(arc: Arc): void {
+    const g = this.over;
+    const f = this.fade;
+    for (const side of [-1, 1]) {
+      const ang = arc.gapAngle + side * arc.gapHalf;
+      const pulse = 0.7 + 0.3 * Math.sin(this.time * 14);
+      const [ix, iy] = this.ringPoint(arc, ang, -this.px(18) - arc.width);
+      const [ox, oy] = this.ringPoint(arc, ang, this.px(18) + arc.width);
+      g.lineStyle(this.px(3.4), WHITE, 0.95 * pulse * f);
+      g.lineBetween(ix, iy, ox, oy);
+      const [gx, gy] = this.ringPoint(arc, ang, 0);
+      g.fillStyle(CYAN, 0.4 * pulse * f);
+      g.fillCircle(gx, gy, arc.width * 1.6 + this.px(5));
+    }
+    if (arc.phase === ArcPhase.Charge) {
+      const k = clamp(arc.t / arc.charge, 0, 1);
+      const flick = 0.6 + 0.4 * hash(arc.seed, 0, this.frame);
+      const band = Math.max(arc.width * 2.2, this.px(8)) * (0.7 + 0.5 * k);
+      this.ringPath(arc, band, HAZARD, (0.07 + 0.16 * k) * f, 0);
+      const span = TAU - arc.gapHalf * 2;
+      const start = arc.gapAngle + arc.gapHalf;
+      const dash = this.px(10);
+      const steps = clamp(Math.floor((span * arc.radius) / (dash * 1.7)), 12, 260);
+      const crawl = (this.time * 0.25) % 1;
+      for (let i = 0; i < steps; i++) {
+        const u0 = (i + crawl) / steps;
+        const u1 = u0 + 1 / (steps * 1.7);
+        if (u1 > 1) {
+          continue;
+        }
+        const [ax, ay] = this.ringPoint(arc, start + span * u0, 0);
+        const [bx, by] = this.ringPoint(arc, start + span * u1, 0);
+        g.lineStyle(this.px(2.6), i % 2 === 0 ? HAZARD : ICE, (0.45 + 0.55 * k) * flick * f);
+        g.lineBetween(ax, ay, bx, by);
+      }
+      return;
+    }
+    const fadeK = arc.phase === ArcPhase.Fade ? 1 - clamp(arc.t / arc.fade, 0, 1) : 1;
+    const amp = Math.max(arc.width * 1.2, this.px(4));
+    const a = fadeK * f;
+    this.ringPath(arc, arc.width * 2.6, CYAN, 0.2 * a, amp);
+    this.ringPath(arc, Math.max(arc.width * 0.9, this.px(2.4)), CYAN, 0.85 * a, amp);
+    this.ringPath(arc, Math.max(arc.width * 0.38, this.px(1.4)), WHITE, a, amp);
+  }
+
+  private drawWarden(): void {
+    const sim = this.api.sim;
+    const c = sim.bossCreature();
+    if (!c || !c.alive || c.species.id !== "warden" || c.telegraph <= 0) {
+      return;
+    }
+    const kind = c.telegraphKind;
+    if (kind !== WARDEN_TELEGRAPH.spokes && kind !== WARDEN_TELEGRAPH.rings) {
+      return;
+    }
+    const k = 1 - clamp(c.telegraph / WARDEN.castTelegraph, 0, 1);
+    const color = kind === WARDEN_TELEGRAPH.spokes ? CYAN : PINK;
+    const g = this.over;
+    for (let i = 0; i < 3; i++) {
+      const t = (k + i / 3) % 1;
+      const r = c.r * (2.4 - 1.3 * t);
+      g.lineStyle(this.px(2) + c.r * 0.04 * t, color, 0.15 + 0.55 * t);
+      g.strokeCircle(c.x, c.y, r);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a0 = hash(c.id, i, this.frame) * TAU;
+      const a1 = a0 + 0.5 + hash(c.id, i + 9, this.frame) * 0.8;
+      const r0 = c.r * (1.02 + 0.1 * hash(c.id, i + 3, this.frame));
+      this.jagged(
+        c.x + Math.cos(a0) * r0,
+        c.y + Math.sin(a0) * r0,
+        c.x + Math.cos(a1) * c.r * 1.25,
+        c.y + Math.sin(a1) * c.r * 1.25,
+        c.id + i,
+        c.r * 0.08,
+        this.px(1.6),
+        i % 2 === 0 ? WHITE : color,
+        0.4 + 0.5 * k,
+      );
+    }
+  }
+
+  private drawBolts(dtReal: number): void {
+    let w = 0;
+    for (const b of this.bolts) {
+      b.age += dtReal;
+      const t = b.age - b.delay;
+      if (t > b.life) {
+        continue;
+      }
+      if (t >= 0) {
+        const k = 1 - t / b.life;
+        const amp = Math.max(b.width * 1.8, this.px(6));
+        this.jagged(b.ax, b.ay, b.bx, b.by, b.seed, amp, b.width * 2.8, CYAN, 0.25 * k);
+        this.jagged(b.ax, b.ay, b.bx, b.by, b.seed, amp, Math.max(b.width, this.px(2.4)), CYAN, k);
+        this.jagged(
+          b.ax,
+          b.ay,
+          b.bx,
+          b.by,
+          b.seed,
+          amp,
+          Math.max(b.width * 0.4, this.px(1.4)),
+          WHITE,
+          k,
+        );
+      }
+      this.bolts[w++] = b;
+    }
+    this.bolts.length = w;
+  }
+
+  private nearArc(arc: Arc): number {
+    const p = this.api.sim.player;
+    const v = this.api.view();
+    const screen = Math.max(v.w, v.h);
+    const d = arcContact(arc, p.x, p.y).d;
+    return clamp(1 - d / (screen * 0.85), 0, 1);
+  }
+
+  private onCharge(arc: Arc): void {
+    const near = this.nearArc(arc);
+    if (near <= 0) {
+      return;
+    }
+    const warden = arc.owner !== 0;
+    services.audio.play("sfx.arc.charge", {
+      volume: (warden ? 0.6 : 0.25) + 0.5 * near,
+      rate: warden ? 0.82 : 1,
+      jitter: 0.05,
+    });
+  }
+
+  private onFire(arc: Arc): void {
+    const near = this.nearArc(arc);
+    if (near <= 0) {
+      return;
+    }
+    const warden = arc.owner !== 0;
+    services.audio.play("sfx.arc.zap", {
+      volume: (warden ? 0.55 : 0.3) + 0.5 * near,
+      rate: warden ? 0.85 : 1,
+      jitter: 0.08,
+    });
+    this.api.cam.addTrauma((warden ? 0.22 : 0.12) * near * near);
+    if (near > 0.75) {
+      haptic(8);
+    }
+    const parts = warden ? 4 : 7;
+    for (let i = 0; i < parts; i++) {
+      let x: number;
+      let y: number;
+      if (arc.shape === ArcShape.Ring) {
+        let a = Math.random() * TAU;
+        if (
+          Math.abs(Math.atan2(Math.sin(a - arc.gapAngle), Math.cos(a - arc.gapAngle))) < arc.gapHalf
+        ) {
+          a += Math.PI;
+        }
+        x = arc.cx + Math.cos(a) * arc.radius;
+        y = arc.cy + Math.sin(a) * arc.radius;
+      } else {
+        const u = Math.random();
+        x = arc.ax + (arc.bx - arc.ax) * u;
+        y = arc.ay + (arc.by - arc.ay) * u;
+      }
+      this.api.particles.burst(
+        x,
+        y,
+        3,
+        [WHITE, CYAN, ICE],
+        120 + arc.width * 10,
+        this.px(2),
+        0.28,
+        {
+          additive: true,
+          stretch: 0.012,
+          tex: "fx.line",
+          drag: 5,
+        },
+      );
+    }
+  }
+
+  private cascade(x: number, y: number, screens: number, width: number, stagger: number): void {
+    const sim = this.api.sim;
+    const v = this.api.view();
+    const reach = Math.max(v.w, v.h) * screens;
+    const nodes: Array<Creature> = [];
+    for (const c of sim.creatures) {
+      if (c.alive && c.species.behavior === "arclink" && len(c.x - x, c.y - y) < reach) {
+        nodes.push(c);
+      }
+    }
+    nodes.sort((a, b) => len(a.x - x, a.y - y) - len(b.x - x, b.y - y));
+    nodes.slice(0, 7).forEach((n, i) => {
+      this.bolts.push({
+        ax: x,
+        ay: y,
+        bx: n.x,
+        by: n.y,
+        delay: i * stagger,
+        life: 0.42,
+        age: 0,
+        seed: Math.random() * 1000,
+        width,
+      });
+    });
+    this.arena?.forEachLink((a, b) => {
+      if (!a.alive || !b.alive) {
+        return;
+      }
+      const d = Math.min(len(a.x - x, a.y - y), len(b.x - x, b.y - y));
+      if (d > reach) {
+        return;
+      }
+      this.bolts.push({
+        ax: a.x,
+        ay: a.y,
+        bx: b.x,
+        by: b.y,
+        delay: 0.12 + d / 1400,
+        life: 0.38,
+        age: 0,
+        seed: Math.random() * 1000,
+        width: width * 0.8,
+      });
+    });
+    const scene = this.api.scene;
+    for (let i = 0; i < 4; i++) {
+      scene.time.delayedCall(i * stagger * 1000 + 40, () => {
+        services.audio.play("sfx.arc.zap", { volume: 0.7, rate: 0.75 + i * 0.12, jitter: 0.05 });
+      });
+    }
+  }
+
+  private intro(x: number, y: number): void {
+    const api = this.api;
+    const def = bossDef("warden");
+    run.bossName = def.title;
+    const cam = api.cam;
+    const scene = api.scene;
+    cam.overrideX = x;
+    cam.overrideY = y;
+    cam.overrideZoom = cam.zoom * 0.72;
+    scene.tweens.add({ targets: cam, overrideBlend: 1, duration: 900, ease: "Cubic.Out" });
+    scene.tweens.add({ targets: api.slowmo, v: 0.18, duration: 300 });
+    api.flash(0.4, ICE);
+    api.ca.v = 0.022;
+    this.cascade(x, y, 1.8, 7, 0.09);
+    scene.time.delayedCall(450, () => hud().bossCard(def.title, def.subtitle, VIOLET));
+    scene.time.delayedCall(550, () => {
+      services.audio.play("sfx.apex.roar", { rate: 0.82 });
+      cam.addTrauma(0.85);
+      haptic([60, 40, 90]);
+      const b = api.sim.bossCreature();
+      const bx = b?.x ?? x;
+      const by = b?.y ?? y;
+      const br = b?.r ?? WARDEN.radius;
+      api.rings.add({
+        x: bx,
+        y: by,
+        r0: br,
+        r1: br * 6,
+        width: br * 0.14,
+        color: CYAN,
+        alpha: 0.9,
+        life: 0.9,
+      });
+      api.particles.burst(bx, by, 50, WARDEN_COLORS, 360, Math.max(3, br * 0.05), 1.1, { drag: 2 });
+    });
+    scene.time.delayedCall(1500, () => {
+      const b = api.sim.bossCreature();
+      api.flash(0.28, CYAN);
+      api.ca.v = 0.018;
+      cam.addTrauma(0.5);
+      this.cascade(b?.x ?? x, b?.y ?? y, 2.2, 8, 0.07);
+    });
+    const tracker = scene.time.addEvent({
+      delay: 16,
+      loop: true,
+      callback: () => {
+        const b = api.sim.bossCreature();
+        if (b) {
+          cam.overrideX = b.x;
+          cam.overrideY = b.y;
+        }
+      },
+    });
+    scene.time.delayedCall(3300, () => {
+      tracker.remove();
+      scene.tweens.add({ targets: cam, overrideBlend: 0, duration: 900, ease: "Cubic.InOut" });
+      scene.tweens.add({ targets: api.slowmo, v: 1, duration: 600 });
+      scene.tweens.add({ targets: run, letterbox: 0, duration: 700, ease: "Cubic.In" });
+      services.audio.music("music.apex", 0.6);
+    });
+  }
+
+  private finale(x: number, y: number, r: number): void {
+    const api = this.api;
+    const scene = api.scene;
+    api.ca.v = 0.035;
+    this.cascade(x, y, 2.6, 10, 0.06);
+    api.particles.burst(x, y, 90, WARDEN_COLORS, 520, Math.max(3, r * 0.08), 2.4, { drag: 1.1 });
+    api.particles.burst(x, y, 40, [WHITE, CYAN], 700, Math.max(2, r * 0.05), 1.2, {
+      additive: true,
+      stretch: 0.02,
+      tex: "fx.line",
+      drag: 1.5,
+    });
+    for (let i = 0; i < 3; i++) {
+      scene.time.delayedCall(260 + i * 380, () => {
+        api.flash(0.5 - i * 0.1, i % 2 === 0 ? ICE : 0xff_d8_ff);
+        api.cam.addTrauma(0.6);
+        api.rings.add({
+          x,
+          y,
+          r0: r,
+          r1: r * (6 + i * 3),
+          width: r * 0.12,
+          color: i % 2 === 0 ? CYAN : PINK,
+          alpha: 0.85,
+          life: 0.8,
+        });
+        this.cascade(x, y, 2.6, 8, 0.05);
+      });
+    }
+  }
+
+  private wardenZapped(e: Extract<SimEvent, { type: "bossShrink" }>): void {
+    const api = this.api;
+    const b = api.sim.bossCreature();
+    const bx = b?.x ?? e.x;
+    const by = b?.y ?? e.y;
+    services.audio.play("sfx.apex.shrink");
+    services.audio.play("sfx.arc.zap", { volume: 1, rate: 0.78 });
+    api.cam.addTrauma(0.5);
+    api.cam.addPunch(0.03);
+    api.hitStop(60);
+    api.flash(0.18, ICE);
+    api.ca.v = Math.max(api.ca.v, 0.012);
+    api.rings.add({
+      x: bx,
+      y: by,
+      r0: e.r,
+      r1: e.r * 1.6,
+      width: e.r * 0.09,
+      color: CYAN,
+      alpha: 0.9,
+      life: 0.45,
+    });
+    api.particles.burst(e.x, e.y, 30, WARDEN_COLORS, 260, 4, 0.7);
+    api.particles.burst(e.x, e.y, 14, [WHITE, CYAN], 340, this.px(2.5), 0.4, {
+      additive: true,
+      stretch: 0.014,
+      tex: "fx.line",
+      drag: 4,
+    });
+    for (let i = 0; i < 4; i++) {
+      const a = Math.random() * TAU;
+      this.bolts.push({
+        ax: e.x,
+        ay: e.y,
+        bx: bx + Math.cos(a) * e.r * 1.1,
+        by: by + Math.sin(a) * e.r * 1.1,
+        delay: i * 0.03,
+        life: 0.25,
+        age: 0,
+        seed: Math.random() * 1000,
+        width: 5,
+      });
+    }
+    hud().bossHurt();
+    this.zapsShown++;
+    if (this.zapsShown === 1) {
+      hud().callout("LIGHTNING SHRINKS IT!", CYAN, 0.9);
+    } else {
+      hud().popText(e.x, e.y, "ZAP!", ICE);
+    }
+    haptic([25, 20, 25]);
+  }
+
+  handle(e: SimEvent): boolean {
+    switch (e.type) {
+      case "bossSpawn":
+        this.intro(e.x, e.y);
+        return true;
+      case "bossShrink": {
+        const b = this.api.sim.bossCreature();
+        if (b && b.id === e.id && b.species.id === "warden") {
+          this.wardenZapped(e);
+          return true;
+        }
+        return false;
+      }
+      case "bossDevour":
+        this.finale(e.x, e.y, e.r);
+        return false;
+      case "shrink":
+        if (e.source === "arc" && e.amount < 1) {
+          this.api.particles.burst(e.x, e.y, 8, [WHITE, CYAN, ICE], 160, this.px(2), 0.3, {
+            additive: true,
+            stretch: 0.012,
+            tex: "fx.line",
+            drag: 5,
+          });
+        }
+        return false;
+      case "hit":
+        if (e.byId === 0) {
+          this.api.particles.burst(e.x, e.y, 16, [WHITE, CYAN, HAZARD], 260, this.px(2.5), 0.4, {
+            additive: true,
+            stretch: 0.014,
+            tex: "fx.line",
+            drag: 4,
+          });
+          services.audio.play("sfx.arc.zap", { volume: 0.9, rate: 1.15 });
+        }
+        return false;
+      default:
+        return false;
+    }
+  }
+}

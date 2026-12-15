@@ -127,7 +127,7 @@ void main() {
       if (out_ < 2.0) col = mix(col, uRim, 0.55);
     } else {
       float shadow = smoothstep(16.0, 110.0, out_);
-      col = mix(uDeep * 0.35, vec3(0.008, 0.024, 0.028), shadow);
+      col = mix(uDeep * 0.35, uDeep * 0.28, shadow);
       col += vec3(hash(floor(world / 3.0)) * 0.012);
       float hl = smoothstep(0.85, 1.0, light) * smoothstep(60.0, 20.0, out_);
       col += uRim * hl * 0.08;

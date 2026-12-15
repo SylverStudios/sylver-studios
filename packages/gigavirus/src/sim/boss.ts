@@ -1,5 +1,7 @@
 import type { Rng } from "./rng.ts";
 import type { SimEvent } from "./events.ts";
+import type { RunModifiers } from "./meta/modifiers.ts";
+import type { StageTwist } from "./twists.ts";
 import type { Creature, SpeciesDef } from "./types.ts";
 
 export interface BossHost {
@@ -22,6 +24,8 @@ export interface BossHost {
   despawn(c: Creature): void;
   shed(c: Creature, area: number, maxCount: number): void;
   emit(event: SimEvent): void;
+  twist: StageTwist | null;
+  mods?: RunModifiers;
 }
 
 export interface BossParts {
