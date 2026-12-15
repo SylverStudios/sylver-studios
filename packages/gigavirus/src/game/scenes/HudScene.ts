@@ -436,7 +436,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   private drawStick(g: Phaser.GameObjects.Graphics): void {
     const i = run.input;
-    if (!i.stickActive) {
+    if (!i.stickActive || !run.hudVisible || run.letterbox > 0.5 || run.paused) {
       return;
     }
     const L = services.layout;

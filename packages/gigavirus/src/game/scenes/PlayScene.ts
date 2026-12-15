@@ -310,7 +310,8 @@ export class PlayScene extends Phaser.Scene {
 
   private applyBot(): void {
     const i = run.input;
-    if (run.paused || run.frozen || this.drafting) {
+    if (run.paused || run.frozen || this.drafting || this.ended || this.outbreak) {
+      i.stickActive = false;
       return;
     }
     const b = botInput(this.sim, { skill: services.bot });

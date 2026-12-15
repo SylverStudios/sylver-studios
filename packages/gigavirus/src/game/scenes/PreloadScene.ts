@@ -59,7 +59,10 @@ export class PreloadScene extends Phaser.Scene {
       duration: 650,
       ease: "Back.Out",
     });
-    const tag = pixelText(this, L.w / 2, L.h * 0.4 + 40 * u, TAGLINE, {
+    const logoH = this.textures.exists("ui.logo")
+      ? this.textures.get("ui.logo").getSourceImage().height * this.logoBase
+      : 32 * u;
+    const tag = pixelText(this, L.w / 2, L.h * 0.4 + logoH / 2 + 14 * u, TAGLINE, {
       size: 1,
       outline: true,
       color: 0xbf_e9_e0,
