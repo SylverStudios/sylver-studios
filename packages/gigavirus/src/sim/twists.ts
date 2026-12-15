@@ -1,5 +1,6 @@
 import { CortexArena } from "./cortex/arena.ts";
 import type { SimEvent } from "./events.ts";
+import type { RunModifiers } from "./meta/modifiers.ts";
 import type { Rng } from "./rng.ts";
 import { createCurrent } from "./vein.ts";
 import type { Creature, SpeciesDef, StagePhase, ViewRect } from "./types.ts";
@@ -29,6 +30,7 @@ export interface TwistHost {
   creatureById(id: number): Creature | undefined;
   shrinkCreature(c: Creature, frac: number, source: string): void;
   hurtPlayer(fromX: number, fromY: number): boolean;
+  mods?: RunModifiers;
 }
 
 export interface TwistBody {

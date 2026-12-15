@@ -1,3 +1,5 @@
+import { GENES } from "../../sim/meta/genes.ts";
+import { strainArtKeys } from "../../sim/meta/strains.ts";
 import { MUTATIONS } from "../../sim/mutations.ts";
 import { allSpecies } from "../../sim/species.ts";
 import { STAGES } from "../../sim/stages.ts";
@@ -37,6 +39,12 @@ export function requiredArtKeys(): Array<string> {
   }
   for (const m of MUTATIONS) {
     keys.add(`icon.mut.${m.id}`);
+  }
+  for (const key of strainArtKeys()) {
+    keys.add(key);
+  }
+  for (const g of GENES) {
+    keys.add(`icon.gene.${g.id}`);
   }
   return [...keys];
 }

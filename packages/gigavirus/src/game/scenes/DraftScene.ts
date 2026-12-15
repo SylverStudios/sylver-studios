@@ -3,7 +3,8 @@ import { stackOf } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
-import { COLORS, nine, pixelText, titleRoom } from "../ui/widgets.ts";
+import { sfx } from "../ui/metaUi.ts";
+import { COLORS, PixelButton, badgeChip, nine, pixelText, titleRoom } from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -24,6 +25,21 @@ interface Card {
   homeX: number;
   homeY: number;
   focus: number;
+  tint: number;
+}
+
+interface Slot {
+  x: number;
+  y: number;
+}
+
+interface Geometry {
+  horizontal: boolean;
+  grid: boolean;
+  cw: number;
+  ch: number;
+  gap: number;
+  midY: number;
 }
 
 export class DraftScene extends Phaser.Scene {
@@ -35,6 +51,13 @@ export class DraftScene extends Phaser.Scene {
   private t = 0;
   private chrome: Array<Phaser.GameObjects.BitmapText> = [];
   private dim: Phaser.GameObjects.Rectangle | null = null;
+  private hint: Phaser.GameObjects.BitmapText | null = null;
+  private hintText = "";
+  private banishMode = false;
+  private rerollBtn: PixelButton | null = null;
+  private banishBtn: PixelButton | null = null;
+  private tools = false;
+  private regionTop = 0;
 
   constructor() {
     super("Draft");
@@ -56,6 +79,10 @@ export class DraftScene extends Phaser.Scene {
     this.t = 0;
     this.chrome = [];
     this.dim = null;
+    this.hint = null;
+    this.banishMode = false;
+    this.rerollBtn = null;
+    this.banishBtn = null;
     const sim = run.sim;
     const play = this.play;
     if (!sim || !play) {
@@ -75,14 +102,18 @@ export class DraftScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     const evo = this.kind === "evolution";
+    const ctx = run.ctx;
+    this.tools = !evo && ctx !== null && (ctx.mods.rerolls > 0 || ctx.mods.banishes > 0);
+    const n = offers.length;
     const dim = this.add
       .rectangle(0, 0, L.w, L.h, evo ? 0x0b_04_10 : 0x01_07_08, evo ? 0.74 : 0.55)
       .setOrigin(0, 0);
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 260 });
-    const top = L.safe.top + (L.portrait ? 40 : 22) * u;
+    const grid = !evo && this.gridFor(n);
+    const top = L.safe.top + (grid ? 13 : L.portrait ? 40 : 22) * u;
     const title = pixelText(this, L.w / 2, top, evo ? "EVOLVE" : "MUTATE", {
-      size: 3,
+      size: grid ? 2 : 3,
       bold: true,
       outline: true,
       color: evo ? COLORS.evolution : COLORS.pink,
@@ -91,16 +122,17 @@ export class DraftScene extends Phaser.Scene {
     const sub = pixelText(
       this,
       L.w / 2,
-      top + 20 * u,
+      top + (grid ? 13 : 20) * u,
       evo
-        ? `Pick 1 of ${offers.length} and heal 1 Capsid`
-        : `Growth level ${sim.player.level - sim.pendingLevels + 1}: pick 1 of ${offers.length}`,
+        ? `Pick 1 of ${n} and heal 1 Capsid`
+        : `Growth level ${sim.player.level - sim.pendingLevels + 1}: pick 1 of ${n}`,
       {
         size: 1,
         outline: true,
         color: COLORS.dim,
       },
     );
+    this.regionTop = sub.y + sub.height / 2 + (grid ? 4 : 10) * u;
     for (const [i, o] of [title, sub].entries()) {
       const y = o.y;
       o.setAlpha(0);
@@ -108,41 +140,21 @@ export class DraftScene extends Phaser.Scene {
       this.tweens.add({ targets: o, alpha: 1, y, delay: i * 80, duration: 300, ease: "Back.Out" });
     }
 
-    const horizontal = L.w / L.h > 1.05;
-    const n = offers.length;
-    const hintY = L.h - L.safe.bottom - 12 * u;
-    const regionTop = sub.y + sub.height / 2 + 10 * u;
-    const regionBottom = hintY - 16 * u;
-    const regionH = Math.max(40 * u, regionBottom - regionTop) / u;
-    const gap = 8;
-    let cw: number;
-    let ch: number;
-    if (horizontal) {
-      cw = Math.min(108, Math.floor((L.uiW - 24 - (n - 1) * gap) / n));
-      ch = Math.min(150, Math.floor(regionH));
-    } else {
-      cw = Math.min(210, L.uiW - 16);
-      ch = Math.min(96, Math.floor((regionH - (n - 1) * gap) / n));
-    }
-    const midY = Math.round((regionTop + regionBottom) / 2);
-    for (const [i, def] of offers.entries()) {
-      const hx = horizontal ? L.w / 2 + (i - (n - 1) / 2) * (cw + gap) * u : L.w / 2;
-      const hy = horizontal ? midY : midY + (i - (n - 1) / 2) * (ch + gap) * u;
-      this.cards.push(this.makeCard(def, i, hx, hy, cw, ch, horizontal));
-    }
-    const hint = pixelText(
-      this,
-      L.w / 2,
-      hintY,
-      L.touch ? "Tap a card" : `Click, or press 1-${n}`,
-      {
-        size: 1,
-        outline: true,
-        color: COLORS.dim,
-      },
-    );
+    this.placeCards(offers, 140);
+    this.hintText = L.touch
+      ? "Tap a card"
+      : `Click, or press 1-${n}${this.tools ? "    R: reroll   B: banish" : ""}`;
+    const hint = pixelText(this, L.w / 2, L.h - L.safe.bottom - 12 * u, this.hintText, {
+      size: 1,
+      outline: true,
+      color: COLORS.dim,
+    });
+    this.hint = hint;
     this.chrome = [title, sub, hint];
     this.dim = dim;
+    if (this.tools && ctx) {
+      this.buildTools(ctx.mods.rerolls > 0, ctx.mods.banishes > 0);
+    }
     hint.setAlpha(0);
     this.tweens.add({ targets: hint, alpha: 0.9, delay: 600, duration: 400 });
     this.time.delayedCall(420, () => {
@@ -175,6 +187,12 @@ export class DraftScene extends Phaser.Scene {
           this.moveFocus(1);
         } else if ((ev.code === "Enter" || ev.code === "Space") && this.index >= 0) {
           this.pick(this.index);
+        } else if (ev.code === "KeyR" && this.rerollBtn) {
+          this.reroll();
+        } else if (ev.code === "KeyB" && this.banishBtn) {
+          this.toggleBanish();
+        } else if (ev.code === "Escape" && this.banishMode) {
+          this.toggleBanish();
         }
       });
     }
@@ -183,27 +201,263 @@ export class DraftScene extends Phaser.Scene {
     );
   }
 
+  private gridFor(n: number): boolean {
+    const L = services.layout;
+    const rowW = Math.floor((L.uiW - 14 - (n - 1) * 5) / n);
+    return L.w / L.h > 1.05 && n >= 4 && rowW < 76;
+  }
+
+  private geometry(n: number): Geometry {
+    const L = services.layout;
+    const u = L.ui;
+    const horizontal = L.w / L.h > 1.05;
+    const hintY = L.h - L.safe.bottom - 12 * u;
+    const regionTop = this.regionTop;
+    const regionBottom = hintY - (this.tools ? 28 : 16) * u;
+    const regionH = Math.max(40 * u, regionBottom - regionTop) / u;
+    const midY = Math.round((regionTop + regionBottom) / 2);
+    if (this.gridFor(n)) {
+      const rows = Math.ceil(n / 2);
+      const gap = 4;
+      return {
+        horizontal,
+        grid: true,
+        gap,
+        cw: Math.min(170, Math.floor((L.uiW - 16 - gap) / 2)),
+        ch: Math.min(56, Math.floor((regionH - (rows - 1) * gap) / rows)),
+        midY,
+      };
+    }
+    if (horizontal) {
+      const gap = n >= 4 ? 5 : 8;
+      return {
+        horizontal,
+        grid: false,
+        gap,
+        cw: Math.min(108, Math.floor((L.uiW - (n >= 4 ? 14 : 24) - (n - 1) * gap) / n)),
+        ch: Math.min(150, Math.floor(regionH)),
+        midY,
+      };
+    }
+    const gap = n >= 5 ? 5 : 8;
+    return {
+      horizontal,
+      grid: false,
+      gap,
+      cw: Math.min(210, L.uiW - 16),
+      ch: Math.min(96, Math.floor((regionH - (n - 1) * gap) / n)),
+      midY,
+    };
+  }
+
+  private slot(g: Geometry, i: number, n: number): Slot {
+    const L = services.layout;
+    const u = L.ui;
+    if (g.grid) {
+      const rows = Math.ceil(n / 2);
+      const row = Math.floor(i / 2);
+      const inRow = Math.min(2, n - row * 2);
+      return {
+        x: L.w / 2 + ((i % 2) - (inRow - 1) / 2) * (g.cw + g.gap) * u,
+        y: g.midY + (row - (rows - 1) / 2) * (g.ch + g.gap) * u,
+      };
+    }
+    return g.horizontal
+      ? { x: L.w / 2 + (i - (n - 1) / 2) * (g.cw + g.gap) * u, y: g.midY }
+      : { x: L.w / 2, y: g.midY + (i - (n - 1) / 2) * (g.ch + g.gap) * u };
+  }
+
+  private placeCards(offers: ReadonlyArray<MutationDef>, delay: number): void {
+    const n = offers.length;
+    const g = this.geometry(n);
+    for (const [i, def] of offers.entries()) {
+      const at = this.slot(g, i, n);
+      this.cards.push(this.makeCard(def, i, at.x, at.y, g, delay));
+    }
+  }
+
+  private buildTools(reroll: boolean, banish: boolean): void {
+    const L = services.layout;
+    const u = L.ui;
+    const y = L.h - L.safe.bottom - 27 * u;
+    const both = reroll && banish;
+    const bw = 76;
+    if (reroll) {
+      const x = both ? L.w / 2 - (bw / 2 + 3) * u : L.w / 2;
+      this.rerollBtn = new PixelButton(this, x, y, "", () => this.reroll(), {
+        width: bw,
+        height: 15,
+        color: 0xa8_ff_e6,
+      });
+    }
+    if (banish) {
+      const x = both ? L.w / 2 + (bw / 2 + 3) * u : L.w / 2;
+      this.banishBtn = new PixelButton(this, x, y, "", () => this.toggleBanish(), {
+        width: bw,
+        height: 15,
+        color: 0xff_a0_88,
+      });
+    }
+    this.paintTools();
+    for (const b of [this.rerollBtn, this.banishBtn]) {
+      if (b) {
+        b.setAlpha(0);
+        this.tweens.add({ targets: b, alpha: 1, delay: 500, duration: 300 });
+      }
+    }
+  }
+
+  private paintTools(): void {
+    const ctx = run.ctx;
+    if (!ctx) {
+      return;
+    }
+    if (this.rerollBtn) {
+      this.rerollBtn.label.setText(`REROLL ${ctx.rerolls}`);
+      this.rerollBtn.label.setTint(ctx.rerolls > 0 ? COLORS.white : 0x7d_91_8d);
+      this.rerollBtn.bg.setTint(ctx.rerolls > 0 ? 0xa8_ff_e6 : 0x5b_6f_6c);
+    }
+    if (this.banishBtn) {
+      this.banishBtn.label.setText(this.banishMode ? "CANCEL" : `BANISH ${ctx.banishes}`);
+      this.banishBtn.label.setTint(ctx.banishes > 0 ? COLORS.white : 0x7d_91_8d);
+      this.banishBtn.bg.setTint(
+        this.banishMode ? 0xff_50_40 : ctx.banishes > 0 ? 0xff_a0_88 : 0x5b_6f_6c,
+      );
+    }
+  }
+
+  private reroll(): void {
+    const ctx = run.ctx;
+    const sim = run.sim;
+    if (!ctx || !sim || !this.armed || this.picked || ctx.rerolls <= 0) {
+      return;
+    }
+    const current = this.cards.map((c) => c.def.id);
+    let fresh = sim.rollDraft(current, Math.max(1, this.cards.length));
+    if (fresh.length === 0) {
+      fresh = sim.rollDraft([], Math.max(1, this.cards.length));
+    }
+    if (fresh.length === 0 || !ctx.useReroll()) {
+      return;
+    }
+    this.setBanishMode(false);
+    this.armed = false;
+    this.index = -1;
+    sfx("sfx.draft.reroll", "sfx.draft.hover", { volume: 0.8, rate: 1.5 });
+    haptic(15);
+    for (const [j, c] of this.cards.entries()) {
+      const root = c.root;
+      this.tweens.add({
+        targets: root,
+        alpha: 0,
+        scale: 0.6,
+        angle: (j - 1) * 14,
+        y: root.y + 30 * services.layout.ui,
+        duration: 200,
+        ease: "Quad.In",
+        onComplete: () => root.destroy(),
+      });
+    }
+    this.cards = [];
+    this.placeCards(fresh, 120);
+    this.paintTools();
+    this.time.delayedCall(380, () => {
+      this.armed = true;
+    });
+  }
+
+  private toggleBanish(): void {
+    const ctx = run.ctx;
+    if (!ctx || this.picked || (!this.banishMode && ctx.banishes <= 0)) {
+      return;
+    }
+    this.setBanishMode(!this.banishMode);
+    services.audio.play("sfx.ui.click", { volume: 0.6, rate: this.banishMode ? 0.8 : 1.1 });
+  }
+
+  private setBanishMode(on: boolean): void {
+    this.banishMode = on;
+    for (const c of this.cards) {
+      c.panel.setTint(on ? 0xff_9a_8a : c.tint);
+    }
+    this.hint?.setText(on ? "Pick a mutation to banish for this run" : this.hintText);
+    this.hint?.setTint(on ? 0xff_8a_70 : COLORS.dim);
+    this.paintTools();
+  }
+
+  private banishCard(i: number): void {
+    const ctx = run.ctx;
+    const sim = run.sim;
+    const card = this.cards[i];
+    if (!ctx || !sim || !card || !ctx.banish(card.def.id)) {
+      return;
+    }
+    this.setBanishMode(false);
+    this.armed = false;
+    this.index = -1;
+    sfx("sfx.draft.banish", "sfx.draft.hover", { volume: 0.9, rate: 0.55 });
+    haptic([25, 30, 25]);
+    const root = card.root;
+    card.panel.setTint(0xff_40_30);
+    this.tweens.add({
+      targets: root,
+      x: root.x + 3 * services.layout.ui,
+      duration: 40,
+      yoyo: true,
+      repeat: 3,
+      onComplete: () => {
+        this.tweens.add({
+          targets: root,
+          scale: 0.1,
+          alpha: 0,
+          angle: -30,
+          duration: 240,
+          ease: "Quad.In",
+          onComplete: () => root.destroy(),
+        });
+      },
+    });
+    const others = this.cards.filter((c) => c !== card).map((c) => c.def.id);
+    const replacement = sim.rollDraft(others, 1)[0];
+    const n = this.cards.length;
+    if (replacement) {
+      const g = this.geometry(n);
+      const at = this.slot(g, i, n);
+      this.cards[i] = this.makeCard(replacement, i, at.x, at.y, g, 380 - i * 110);
+    } else {
+      this.cards.splice(i, 1);
+    }
+    this.time.delayedCall(860, () => {
+      this.armed = true;
+      if (this.cards.length === 0) {
+        this.play?.onDraftPicked("", false);
+        this.scene.stop();
+      }
+    });
+  }
+
   private makeCard(
     def: MutationDef,
     i: number,
     hx: number,
     hy: number,
-    cw: number,
-    ch: number,
-    horizontal: boolean,
+    g: Geometry,
+    delay: number,
   ): Card {
     const u = services.layout.ui;
+    const { cw, ch, grid } = g;
+    const horizontal = g.horizontal && !grid;
     const sim = run.sim;
     const color = RARITY_COLOR[def.rarity];
     const glow = this.add.image(0, 0, "fx.glow").setBlendMode(Phaser.BlendModes.ADD).setTint(color);
     glow.setDisplaySize(cw * u * 1.5, ch * u * 1.5);
     glow.setAlpha(def.rarity === "common" ? 0.12 : 0.32);
     const panel = nine(this, "ui.panel", 0, 0, cw, ch);
-    panel.setTint(
+    const tint =
       def.rarity === "common"
         ? 0xff_ff_ff
-        : Phaser.Display.Color.ValueToColor(color).lighten(25).color,
-    );
+        : Phaser.Display.Color.ValueToColor(color).lighten(25).color;
+    panel.setTint(tint);
     const icon = this.add.image(0, 0, services.art.get(`icon.mut.${def.id}`).tex);
     const parts: Array<Phaser.GameObjects.GameObject> = [glow, panel, icon];
     const stacks = sim ? stackOf(sim.stacks, def.id) : 0;
@@ -256,22 +510,18 @@ export class DraftScene extends Phaser.Scene {
         );
       }
     } else {
-      const iconScale = Math.max(1, Math.round((u * Math.min(ch * 0.55, 36)) / 32));
+      const iconScale = Math.max(1, Math.round((u * Math.min(ch * 0.55, grid ? 18 : 36)) / 32));
       icon.setScale(iconScale);
-      icon.setPosition(-(cw / 2 - 8) * u + (32 * iconScale) / 2, 0);
-      const tx = icon.x + (32 * iconScale) / 2 + 8 * u;
-      const right = (cw / 2 - 7) * u;
+      icon.setPosition(-(cw / 2 - (grid ? 5 : 8)) * u + (32 * iconScale) / 2, 0);
+      const tx = icon.x + (32 * iconScale) / 2 + (grid ? 5 : 8) * u;
+      const right = (cw / 2 - (grid ? 5 : 7)) * u;
       const name = pixelText(this, tx, 0, def.name.toUpperCase(), {
         bold: true,
         outline: true,
         originX: 0,
         originY: 0,
         maxWidth: right - tx,
-      });
-      const rar = pixelText(this, tx, 0, level ? `${rarityText}  ${level}` : rarityText, {
-        color,
-        originX: 0,
-        originY: 0,
+        color: grid && def.rarity !== "common" ? color : COLORS.white,
       });
       const desc = pixelText(this, tx, 0, def.short, {
         color: textColor,
@@ -279,14 +529,30 @@ export class DraftScene extends Phaser.Scene {
         originX: 0,
         originY: 0,
       });
-      const total = name.height + 2 * u + rar.height + 4 * u + desc.height;
-      let y = -total / 2;
-      name.setY(Math.round(y));
-      y += name.height + 2 * u;
-      rar.setY(Math.round(y));
-      y += rar.height + 4 * u;
-      desc.setY(Math.round(y));
-      parts.push(name, rar, desc);
+      if (grid) {
+        const total = name.height + 2 * u + desc.height;
+        name.setY(Math.round(-total / 2));
+        desc.setY(Math.round(name.y + name.height + 2 * u));
+        parts.push(name, desc);
+        if (level) {
+          const tint = level === "NEW" ? COLORS.gold : COLORS.aqua;
+          parts.push(badgeChip(this, right + 2 * u, -(ch / 2) * u, level, tint));
+        }
+      } else {
+        const rar = pixelText(this, tx, 0, level ? `${rarityText}  ${level}` : rarityText, {
+          color,
+          originX: 0,
+          originY: 0,
+        });
+        const total = name.height + 2 * u + rar.height + 4 * u + desc.height;
+        let y = -total / 2;
+        name.setY(Math.round(y));
+        y += name.height + 2 * u;
+        rar.setY(Math.round(y));
+        y += rar.height + 4 * u;
+        desc.setY(Math.round(y));
+        parts.push(name, rar, desc);
+      }
     }
     const root = this.add.container(hx, hy + 60 * u, parts);
     root.setSize(cw * u, ch * u);
@@ -299,7 +565,7 @@ export class DraftScene extends Phaser.Scene {
       alpha: 1,
       scale: 1,
       angle: 0,
-      delay: 140 + i * 110,
+      delay: delay + i * 110,
       duration: 460,
       ease: "Back.Out",
       onStart: () => services.audio.play("sfx.draft.hover", { volume: 0.6, rate: 0.9 + i * 0.12 }),
@@ -308,7 +574,7 @@ export class DraftScene extends Phaser.Scene {
     root.on("pointerover", () => this.setFocus(i));
     root.on("pointerdown", () => this.setFocus(i));
     root.on("pointerup", () => this.pick(i));
-    return { def, root, panel, glow, homeX: hx, homeY: hy, focus: 0 };
+    return { def, root, panel, glow, homeX: hx, homeY: hy, focus: 0, tint };
   }
 
   private moveFocus(d: number): void {
@@ -326,6 +592,10 @@ export class DraftScene extends Phaser.Scene {
 
   private pick(i: number): void {
     if (!this.armed || this.picked) {
+      return;
+    }
+    if (this.banishMode) {
+      this.banishCard(i);
       return;
     }
     const card = this.cards[i];
@@ -361,7 +631,7 @@ export class DraftScene extends Phaser.Scene {
       });
     }
     this.tweens.add({
-      targets: this.chrome,
+      targets: [...this.chrome, ...[this.rerollBtn, this.banishBtn].filter((b) => b !== null)],
       alpha: 0,
       duration: 250,
     });

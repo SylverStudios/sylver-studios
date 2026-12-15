@@ -271,6 +271,30 @@ describe("Feeding Overdrive", () => {
     expect(moteOn === undefined || moteOn.x > -120).toBe(true);
   });
 
+  it("pulls small prey at base Chemotaxis range without Chemotaxis", () => {
+    const on = quietSim();
+    const off = quietSim();
+    const near: Array<number> = [];
+    const far: Array<number> = [];
+    for (const sim of [on, off]) {
+      sim.player.frenzy = 10;
+      sim.player.frenzyT = 30;
+      const a = sim.debugSpawn("mote", -70, 0, 2.5);
+      const b = sim.debugSpawn("mote", 0, 130, 2.5);
+      freeze(sim, a.id);
+      freeze(sim, b.id);
+      near.push(a.id);
+      far.push(b.id);
+    }
+    on.applyMutation("overdrive");
+    stepN(on, 40);
+    stepN(off, 40);
+    const nearOn = on.creatureById(near[0] ?? 0);
+    expect(nearOn === undefined || !nearOn.alive || nearOn.x > -60).toBe(true);
+    expect(off.creatureById(near[1] ?? 0)?.x).toBeCloseTo(-70, 5);
+    expect(on.creatureById(far[0] ?? 0)?.y).toBeCloseTo(130, 5);
+  });
+
   it("switches off when Frenzy drops below 10", () => {
     const sim = quietSim();
     sim.applyMutation("overdrive");

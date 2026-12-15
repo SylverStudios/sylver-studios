@@ -326,6 +326,7 @@ export class CortexArena implements StageTwist {
     const screen = Math.max(v.w, v.h);
     const p = host.player;
     const boss = host.phase === "boss";
+    const life = host.mods?.hazardLifeMult ?? 1;
     let charging = -1;
     for (const l of this.links.values()) {
       if (l.arcId) {
@@ -371,7 +372,7 @@ export class CortexArena implements StageTwist {
         bx: b.x,
         by: b.y,
         charge: SYNAPSE.charge,
-        fire: SYNAPSE.fire,
+        fire: SYNAPSE.fire * life,
         fade: SYNAPSE.fade,
         width: SYNAPSE.width,
         shrink: SYNAPSE.shrink,
@@ -383,7 +384,7 @@ export class CortexArena implements StageTwist {
       l.next =
         t +
         SYNAPSE.charge +
-        SYNAPSE.fire +
+        SYNAPSE.fire * life +
         this.rng.range(lo, hi) * (boss ? 1 : this.sparseness(host));
       for (const n of [a, b]) {
         if (n.species.params.speed > 0) {

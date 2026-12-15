@@ -34,6 +34,7 @@ export interface BehaviorContext {
   safeR: number;
   groups: Map<number, GroupInfo>;
   playerTopSpeed: number;
+  speedMult?: number;
   emit(event: SimEvent): void;
   spawn(species: SpeciesDef, x: number, y: number, r: number): Creature;
   flowAt(x: number, y: number, out: Vec2): Vec2;
@@ -346,7 +347,7 @@ const bud: BehaviorFn = (c, ctx, dt, out) => {
 
 const burst: BehaviorFn = (c, ctx, dt, out) => {
   const p = c.species.params;
-  const top = p.burstSpeed ?? 200;
+  const top = (p.burstSpeed ?? 200) * (ctx.speedMult ?? 1);
   noise(ctx, p.jitter ?? 40, dt, out);
   damping(c, 1.7, out);
   wallBias(c, ctx, out);

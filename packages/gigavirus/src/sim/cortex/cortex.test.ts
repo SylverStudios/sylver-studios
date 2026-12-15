@@ -6,6 +6,9 @@ import type { SimEvent } from "../events.ts";
 import { anchorFieldRadius, applyAnchorFields } from "../fields.ts";
 import type { FieldBody } from "../fields.ts";
 import { len } from "../math.ts";
+import { viewFor } from "../bot.ts";
+import { buildModifiers, NEUTRAL_MODS } from "../meta/modifiers.ts";
+import type { RunModifiers } from "../meta/modifiers.ts";
 import { nextStage, stageIndexOf } from "../progression.ts";
 import { Sim } from "../sim.ts";
 import { STAGES } from "../stages.ts";
@@ -27,8 +30,13 @@ function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
   return events;
 }
 
-function cortexSim(seed = 1): Sim {
-  const sim = new Sim({ seed, stageId: "cortex", view: { x: -150, y: -100, w: 300, h: 200 } });
+function cortexSim(seed = 1, mods?: RunModifiers): Sim {
+  const sim = new Sim({
+    seed,
+    stageId: "cortex",
+    view: { x: -150, y: -100, w: 300, h: 200 },
+    mods,
+  });
   sim.drainEvents();
   return sim;
 }
@@ -71,8 +79,8 @@ function neurons(sim: Sim): Array<{ x: number; y: number }> {
     .map((c) => ({ x: c.x, y: c.y }));
 }
 
-function wardenFight(seed: number): Sim {
-  const sim = cortexSim(seed);
+function wardenFight(seed: number, mods?: RunModifiers): Sim {
+  const sim = cortexSim(seed, mods);
   sim.clearCreatures();
   sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
   let events = stepN(sim, 2);
@@ -328,5 +336,111 @@ describe("The Warden", () => {
     expect(STAGES.at(-1)?.id).toBe("cortex");
     expect(stageIndexOf("cortex")).toBe(STAGES.length - 1);
     expect(bossDef("warden").title).toBe("THE WARDEN");
+  });
+});
+
+function topSpeed(
+  sim: Sim,
+  frames: number,
+  pick: (sim: Sim) => Array<{ vx: number; vy: number }>,
+): number {
+  let top = 0;
+  for (let i = 0; i < frames; i++) {
+    stepN(sim, 1);
+    for (const c of pick(sim)) {
+      top = Math.max(top, len(c.vx, c.vy));
+    }
+  }
+  return top;
+}
+
+function bossBody(sim: Sim): Array<{ vx: number; vy: number }> {
+  return [sim.bossCreature()!];
+}
+
+function typicalSpeed(sim: Sim): number {
+  const speeds: Array<number> = [];
+  for (let i = 0; i < 90; i++) {
+    stepN(sim, 10);
+    for (const c of sim.creatures) {
+      if (c.alive && (c.species.id === "vesicle" || c.species.id === "glia") && c.stun <= 0) {
+        speeds.push(len(c.vx, c.vy));
+      }
+    }
+  }
+  speeds.sort((x, y) => x - y);
+  return speeds[Math.floor(speeds.length / 2)];
+}
+
+describe("Resistance in The Cortex", () => {
+  const maxed = buildModifiers({}, "classic", 5);
+
+  it("scales The Warden and speeds it up", () => {
+    const plain = wardenFight(3);
+    const hard = wardenFight(3, maxed);
+    expect(hard.bossCreature()!.r).toBeCloseTo(plain.bossCreature()!.r * maxed.bossScale, 5);
+    const faster = { ...NEUTRAL_MODS, creatureSpeedMult: maxed.creatureSpeedMult };
+    const a = wardenFight(3);
+    const b = wardenFight(3, faster);
+    a.godMode = true;
+    b.godMode = true;
+    const ratio = topSpeed(b, 60 * 8, bossBody) / topSpeed(a, 60 * 8, bossBody);
+    expect(ratio).toBeGreaterThan(1.1);
+    expect(ratio).toBeLessThan(1.2);
+  });
+
+  it("makes the Warden's and the neurons' arcs last longer", () => {
+    const sim = wardenFight(3, maxed);
+    sim.godMode = true;
+    const arena = cortexArenaOf(sim.twist)!;
+    const w = wardenOf(sim.boss)!;
+    const fires = new Map<string, number>();
+    for (let i = 0; i < 60 * 30; i++) {
+      stepN(sim, 1);
+      for (const a of arena.arcs.arcs) {
+        const kind = a.owner === w.id ? (a.shape === ArcShape.Ring ? "ring" : "spoke") : "neuron";
+        fires.set(kind, a.fire);
+      }
+    }
+    const feed = cortexSim(3, maxed);
+    feed.godMode = true;
+    stepN(feed, 60 * 20);
+    for (const a of cortexArenaOf(feed.twist)!.arcs.arcs) {
+      fires.set("neuron", a.fire);
+    }
+    expect(fires.get("ring")).toBeCloseTo(WARDEN.ringFire * maxed.hazardLifeMult, 5);
+    expect(fires.get("spoke")).toBeCloseTo(WARDEN.spokeFire * maxed.hazardLifeMult, 5);
+    expect(fires.get("neuron")).toBeCloseTo(SYNAPSE.fire * maxed.hazardLifeMult, 5);
+  });
+
+  it("speeds up Cortex creatures", () => {
+    const plain = cortexSim(2);
+    const fast = cortexSim(2, { ...NEUTRAL_MODS, creatureSpeedMult: maxed.creatureSpeedMult });
+    plain.godMode = true;
+    fast.godMode = true;
+    expect(typicalSpeed(fast) / typicalSpeed(plain)).toBeGreaterThan(1.08);
+  });
+
+  it("keeps hunter-biased spawns behind the microglia's gate", () => {
+    const sim = cortexSim(4, maxed);
+    sim.godMode = true;
+    const s = sim.stage;
+    const holdAt = (progress: number, seconds: number) => {
+      const r = s.startRadius + (s.criticalRadius - s.startRadius) * progress;
+      let most = 0;
+      for (let i = 0; i < seconds * 60; i++) {
+        sim.setPlayerRadius(r);
+        sim.setView(viewFor(sim));
+        stepN(sim, 1);
+        most = Math.max(
+          most,
+          sim.creatures.filter((c) => c.alive && c.species.id === "microglia").length,
+        );
+      }
+      return most;
+    };
+    const gate = CORTEX_SPECIES.microglia.minProgress ?? 0;
+    expect(holdAt(gate - 0.08, 60)).toBe(0);
+    expect(holdAt(gate + 0.2, 60)).toBeGreaterThan(0);
   });
 });

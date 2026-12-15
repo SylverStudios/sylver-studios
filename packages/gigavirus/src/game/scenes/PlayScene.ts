@@ -1,9 +1,11 @@
 import Phaser from "phaser";
+import { sfx } from "../ui/metaUi.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { clamp } from "../../sim/math.ts";
 import { parseSeed, randomSeed } from "../../sim/rng.ts";
 import { botInput } from "../../sim/bot.ts";
 import { bossDef } from "../../sim/bosses.ts";
+import { mutationById } from "../../sim/mutations.ts";
 import { nextStage, stageIndexOf, syntheticCarry } from "../../sim/progression.ts";
 import type { RunCarry } from "../../sim/progression.ts";
 import { MUTATIONS } from "../../sim/mutations.ts";
@@ -24,6 +26,15 @@ import { SenseArrows } from "../render/senseArrows.ts";
 import { VeinFx } from "../render/vein.ts";
 import { Particles, Rings } from "../fx/particles.ts";
 import { resetInput, run } from "../run.ts";
+import {
+  currentRun,
+  describeUnlock,
+  runColors,
+  settleRun,
+  stagesToWin,
+  startRun,
+} from "../meta.ts";
+import type { UnlockText } from "../meta.ts";
 import { flashScale, haptic, services } from "../services.ts";
 import { hud } from "./hudBus.ts";
 import { createStageFx } from "../stages/stageFx.ts";
@@ -36,7 +47,7 @@ export function activePlay(): PlayScene | null {
   return active;
 }
 
-const MAGENTA = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2a_d6];
+let MAGENTA: ReadonlyArray<number> = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2a_d6];
 const FLAME = [0xff_b3_47, 0xff_5a_9e, 0xff_e6_b0, 0xff_7a_3d];
 
 export interface PlayData {
@@ -117,7 +128,10 @@ export class PlayScene extends Phaser.Scene {
     }
     const arriving = carry !== undefined;
     active = this;
-    this.sim = new Sim({ seed, stageId, carry });
+    const ctx = currentRun();
+    MAGENTA = runColors();
+    this.sim = new Sim({ seed, stageId, carry, mods: ctx.mods, blocked: ctx.blocked });
+    const granted = ctx.applyStart(this.sim);
     run.sim = this.sim;
     run.paused = false;
     run.frozen = true;
@@ -171,7 +185,7 @@ export class PlayScene extends Phaser.Scene {
       false,
     );
     this.creatures = new CreatureRenderer(this, this.worldLayer);
-    this.player = new PlayerRenderer(this, this.worldLayer);
+    this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
     this.rings = new Rings(this, this.worldLayer, 9000);
     this.telegraph = this.add.graphics().setDepth(900);
@@ -274,9 +288,12 @@ export class PlayScene extends Phaser.Scene {
       run.frozen = false;
       this.intro = false;
     });
-    if (!arriving) {
-      services.save.data.stats.runs++;
-      services.save.save();
+    if (granted.length > 0) {
+      this.time.delayedCall(2500 + cardDelay, () => {
+        const names = granted.map((id) => mutationById(id).name.toUpperCase()).join(" + ");
+        hud().callout(names, 0xff_d3_6b, 0.8);
+        services.audio.play("sfx.draft.pick.common", { volume: 0.7 });
+      });
     }
   }
 
@@ -396,9 +413,13 @@ export class PlayScene extends Phaser.Scene {
       i.lungeQueued = false;
       sim.setView(this.viewRect());
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge });
+      const tracker = run.ctx?.tracker;
+      tracker?.observe(sim);
       for (const e of sim.drainEvents()) {
+        tracker?.onEvent(e, sim);
         this.handle(e);
       }
+      this.checkUnlocks();
     }
     this.flipTicks = Math.max(0, this.flipTicks - dtReal * 12);
     this.updateOnboarding(dtReal);
@@ -1222,13 +1243,12 @@ export class PlayScene extends Phaser.Scene {
 
   onDraftPicked(id: string, evolution: boolean): void {
     if (evolution) {
-      if (id) {
-        this.sim.applyEvolution(id);
-      }
+      this.sim.applyEvolution(id);
       return;
     }
     if (id) {
       this.sim.applyMutation(id);
+      run.ctx?.tracker.onDraftPick();
     }
     this.sim.consumeLevel();
     run.hudVisible = true;
@@ -1449,7 +1469,7 @@ export class PlayScene extends Phaser.Scene {
     this.onDraftPicked(id, true);
     services.audio.setLowpass(false);
     const next = nextStage(this.sim.stage.id);
-    if (next) {
+    if (next && this.sim.run.stagesCleared < stagesToWin()) {
       this.advanceTo(next.id);
     } else {
       this.finish("victory");
@@ -1502,35 +1522,70 @@ export class PlayScene extends Phaser.Scene {
     this.time.delayedCall(1900, () => this.finish("defeat"));
   }
 
-  private finish(outcome: "victory" | "defeat"): void {
-    run.outcome = outcome;
-    const save = services.save.data;
-    run.prevBest = save.stats.bestScore;
-    save.stats.bestScore = Math.max(save.stats.bestScore, Math.round(this.sim.score));
-    save.stats.totalEaten += this.sim.run.eaten;
-    save.stats.bestFrenzy = Math.max(save.stats.bestFrenzy, this.sim.run.maxFrenzy);
-    if (outcome === "defeat") {
-      save.stats.deaths++;
-    } else {
-      save.stats.bossesDevoured += this.sim.run.bossesDevoured;
+  private unlockQueue = 0;
+
+  private checkUnlocks(): void {
+    const ctx = run.ctx;
+    if (!ctx || ctx.settled) {
+      return;
+    }
+    const fresh = ctx.checkUnlocks(services.save.data);
+    if (fresh.length === 0) {
+      return;
     }
     services.save.save();
+    for (const u of fresh) {
+      const text = describeUnlock(u);
+      const delay = 600 + this.unlockQueue++ * 2400;
+      this.time.delayedCall(delay, () => this.showUnlock(text));
+    }
+  }
+
+  private showUnlock(text: UnlockText): void {
+    if (this.ended) {
+      this.unlockQueue = Math.max(0, this.unlockQueue - 1);
+      return;
+    }
+    if (this.scene.isActive("Draft") || this.scene.isActive("Pause")) {
+      this.time.delayedCall(700, () => this.showUnlock(text));
+      return;
+    }
+    this.unlockQueue = Math.max(0, this.unlockQueue - 1);
+    sfx("sfx.unlock", "sfx.levelup", { volume: 0.8 });
+    hud().unlockToast(text.kind, text.name.toUpperCase(), text.color, text.icon);
+  }
+
+  private finish(outcome: "victory" | "defeat"): void {
+    run.outcome = outcome;
+    run.prevBest = services.save.data.stats.bestScore;
+    settleRun(this.sim, outcome === "victory" ? "victory" : "death");
     this.scene.stop("Hud");
     this.scene.launch("Summary");
     this.scene.bringToTop("Summary");
   }
 
   quitToTitle(): void {
+    this.quitTo("Title");
+  }
+
+  quitTo(key: string): void {
+    if (run.ctx && !run.ctx.settled) {
+      settleRun(this.sim, "quit");
+    }
     transitionTo(this, () => {
       this.scene.stop("Hud");
       this.scene.stop("Pause");
       this.scene.stop("Draft");
       this.scene.stop("Summary");
-      this.scene.start("Title");
+      this.scene.start(key);
     });
   }
 
   restart(): void {
+    if (run.ctx && !run.ctx.settled) {
+      settleRun(this.sim, "quit");
+    }
+    startRun();
     transitionTo(this, () => {
       this.scene.stop("Hud");
       this.scene.stop("Pause");
@@ -1822,7 +1877,11 @@ export class PlayScene extends Phaser.Scene {
       life: duration,
       follow: () => (threat && threat.alive ? threat : pos),
     });
-    services.audio.play("sfx.graze", { rate: 0.5, volume: 0.6 });
+    if (services.audio.has("sfx.adrenaline")) {
+      services.audio.play("sfx.adrenaline");
+    } else {
+      services.audio.play("sfx.graze", { rate: 0.5, volume: 0.6 });
+    }
     services.audio.setLowpass(true, 1300);
     this.time.delayedCall(ms, () => {
       if (!this.drafting && !run.paused && !this.ended) {

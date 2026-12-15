@@ -87,7 +87,15 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     true,
     true,
   ),
-  m("overdrive", "Feeding Overdrive", "epic", 1, "At Frenzy 10+, +25% speed", true, true),
+  m(
+    "overdrive",
+    "Feeding Overdrive",
+    "epic",
+    1,
+    "At Frenzy 10+, +25% speed and prey drifts toward you",
+    true,
+    true,
+  ),
   m(
     "apex",
     "Apex Predator",
@@ -150,11 +158,15 @@ export function rollDraft(
   stacks: Stacks,
   stageIndex: number,
   count: number,
+  blocked: ReadonlySet<string> = new Set(),
 ): Array<MutationDef> {
   const weights = rarityWeights(stageIndex);
   const pool = MUTATIONS.filter(
     (def) =>
-      def.implemented && def.rarity !== "evolution" && stackOf(stacks, def.id) < def.maxStacks,
+      def.implemented &&
+      def.rarity !== "evolution" &&
+      !blocked.has(def.id) &&
+      stackOf(stacks, def.id) < def.maxStacks,
   );
   const picks: Array<MutationDef> = [];
   for (let i = 0; i < count && pool.length > 0; i++) {
@@ -171,9 +183,18 @@ export function rollDraft(
   return picks;
 }
 
-export function rollEvolutions(rng: Rng, stacks: Stacks, count: number): Array<MutationDef> {
+export function rollEvolutions(
+  rng: Rng,
+  stacks: Stacks,
+  count: number,
+  blocked: ReadonlySet<string> = new Set(),
+): Array<MutationDef> {
   const pool = MUTATIONS.filter(
-    (def) => def.implemented && def.rarity === "evolution" && stackOf(stacks, def.id) === 0,
+    (def) =>
+      def.implemented &&
+      def.rarity === "evolution" &&
+      !blocked.has(def.id) &&
+      stackOf(stacks, def.id) === 0,
   );
   const picks: Array<MutationDef> = [];
   while (picks.length < count && pool.length > 0) {

@@ -113,7 +113,26 @@ export interface ButtonOptions {
   size?: number;
   locked?: boolean;
   tag?: string;
+  badge?: string;
   color?: number;
+}
+
+export function badgeChip(
+  scene: Phaser.Scene,
+  right: number,
+  y: number,
+  text: string,
+  color = COLORS.gold,
+): Phaser.GameObjects.Container {
+  const label = pixelText(scene, 0, 0, text, { size: 0.75, color, originX: 1, outline: true });
+  const s = label.scaleX;
+  const chip = scene.add.graphics();
+  const w = label.width + 2 * s;
+  chip.fillStyle(0x0b_16_18, 0.94);
+  chip.fillRect(-w + s, -5 * s, w, 10 * s);
+  chip.lineStyle(s, color, 0.8);
+  chip.strokeRect(-w + s, -5 * s, w, 10 * s);
+  return scene.add.container(right, y, [chip, label]);
 }
 
 export class PixelButton extends Phaser.GameObjects.Container {
@@ -150,6 +169,9 @@ export class PixelButton extends Phaser.GameObjects.Container {
     });
     this.add([this.bg, this.label]);
     this.tag = options.tag ?? "";
+    if (options.badge) {
+      this.add(badgeChip(scene, (w / 2) * u - 3 * u, -(h / 2) * u, options.badge));
+    }
     if (this.locked) {
       const lock = scene.add.graphics();
       const lx = -this.label.width / 2 - 9 * u;

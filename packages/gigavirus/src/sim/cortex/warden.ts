@@ -65,6 +65,10 @@ export const WARDEN = {
   tierRatios: [0.8, 0.62] as const,
 } as const;
 
+function haste(host: BossHost): number {
+  return host.mods?.creatureSpeedMult ?? 1;
+}
+
 export const WARDEN_TELEGRAPH = { pounce: 2, spokes: 4, rings: 5 } as const;
 
 const State = {
@@ -160,10 +164,12 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   }
 
   private huntSpeed(host: BossHost): number {
-    return clamp(
-      host.playerTopSpeed * WARDEN.huntSpeedFactor,
-      WARDEN.huntSpeedMin,
-      WARDEN.huntSpeedMax,
+    return (
+      clamp(
+        host.playerTopSpeed * WARDEN.huntSpeedFactor,
+        WARDEN.huntSpeedMin,
+        WARDEN.huntSpeedMax,
+      ) * haste(host)
     );
   }
 
@@ -208,8 +214,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       (this.state === State.Hunt || this.state === State.Pounce || this.state === State.Recover) &&
       this.stateTimer < WARDEN.contactRecover - 0.2
     ) {
-      c.vx = (-dx / d) * WARDEN.recoilSpeed;
-      c.vy = (-dy / d) * WARDEN.recoilSpeed;
+      c.vx = (-dx / d) * WARDEN.recoilSpeed * haste(host);
+      c.vy = (-dy / d) * WARDEN.recoilSpeed * haste(host);
       this.state = State.Recover;
       this.stateTimer = WARDEN.contactRecover;
       this.pounceCd = Math.max(this.pounceCd, 1.6);
@@ -217,8 +223,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     switch (this.state) {
       case State.Arrive: {
         this.heading = Math.atan2(dy, dx);
-        tvx = (dx / d) * WARDEN.arriveSpeed;
-        tvy = (dy / d) * WARDEN.arriveSpeed;
+        tvx = (dx / d) * WARDEN.arriveSpeed * haste(host);
+        tvy = (dy / d) * WARDEN.arriveSpeed * haste(host);
         if (gap < WARDEN.arriveGap) {
           this.enterHunt(host, WARDEN.firstPattern);
         }
@@ -350,7 +356,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         break;
       }
       case State.Flee: {
-        const speed = host.playerTopSpeed * WARDEN.fleeSpeedFactor;
+        const speed = host.playerTopSpeed * WARDEN.fleeSpeedFactor * haste(host);
         let ax = -dx / d;
         let ay = -dy / d;
         const toCenter = len(c.x, c.y) || 1;
@@ -444,7 +450,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         inner: c.r + 10,
         outer: WARDEN.spokeLength,
         charge: WARDEN.spokeCharge,
-        fire: WARDEN.spokeFire,
+        fire: WARDEN.spokeFire * (host.mods?.hazardLifeMult ?? 1),
         fade: 0.3,
         width: WARDEN.arcWidth,
         shrink: 0.25,
@@ -486,7 +492,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         gapAngle: gap,
         gapHalf: clamp((pr * WARDEN.ringGapPlayer) / radius, WARDEN.ringGapMin, WARDEN.ringGapMax),
         charge: WARDEN.ringCharge + WARDEN.ringStagger * i,
-        fire: WARDEN.ringFire,
+        fire: WARDEN.ringFire * (host.mods?.hazardLifeMult ?? 1),
         fade: 0.3,
         width: WARDEN.arcWidth,
         shrink: 0.25,

@@ -3,8 +3,10 @@ import { BOSS } from "./boss.ts";
 import type { Sheet } from "./core.ts";
 import { CORTEX } from "./cortex.ts";
 import { CREATURES } from "./creatures.ts";
+import { GENES } from "./genes.ts";
 import { ICONS } from "./icons.ts";
 import { PLAYER } from "./player.ts";
+import { STRAINS } from "./strains.ts";
 import { UI } from "./ui.ts";
 import { VEIN } from "./vein.ts";
 
@@ -21,6 +23,7 @@ export interface PlaceholderArt {
 const GENERATORS = new Map<string, () => Sheet>(
   Object.entries({
     ...PLAYER,
+    ...STRAINS,
     ...CREATURES,
     ...CORTEX,
     ...BOSS,
@@ -28,6 +31,7 @@ const GENERATORS = new Map<string, () => Sheet>(
     ...VEIN,
     ...UI,
     ...ICONS,
+    ...GENES,
   }),
 );
 

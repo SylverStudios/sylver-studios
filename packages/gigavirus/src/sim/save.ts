@@ -1,5 +1,6 @@
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = "gigavirus.save";
+export const MAX_RECORDS = 5;
 
 export interface Settings {
   musicVolume: number;
@@ -16,31 +17,94 @@ export interface LifetimeStats {
   bossesDevoured: number;
   deaths: number;
   bestFrenzy: number;
+  wins: number;
+  stagesCleared: number;
+  dnaEarned: number;
+}
+
+export type CountMap = Record<string, number>;
+
+export interface RunRecord {
+  score: number;
+  strain: string;
+  resistance: number;
+  stages: number;
+  victory: boolean;
+  seed: number;
+  dna: number;
+}
+
+export interface MetaProgress {
+  dna: number;
+  onboardingDone: boolean;
+  seenSpecies: Array<string>;
+  eaten: CountMap;
+  genes: CountMap;
+  strain: string;
+  strains: Array<string>;
+  resistance: number;
+  resistanceMax: number;
+  feats: Array<string>;
+  featBest: CountMap;
+  seenUnlocks: Array<string>;
+  records: Array<RunRecord>;
 }
 
 export interface SaveData {
   version: number;
   settings: Settings;
   stats: LifetimeStats;
-  meta: {
-    dna: number;
-    onboardingDone: boolean;
-    seenSpecies: Array<string>;
+  meta: MetaProgress;
+}
+
+export function defaultSettings(): Settings {
+  return {
+    musicVolume: 0.7,
+    sfxVolume: 0.85,
+    shake: 1,
+    haptics: true,
+    reducedFlashing: false,
+  };
+}
+
+export function defaultStats(): LifetimeStats {
+  return {
+    runs: 0,
+    bestScore: 0,
+    totalEaten: 0,
+    bossesDevoured: 0,
+    deaths: 0,
+    bestFrenzy: 0,
+    wins: 0,
+    stagesCleared: 0,
+    dnaEarned: 0,
+  };
+}
+
+export function defaultMeta(): MetaProgress {
+  return {
+    dna: 0,
+    onboardingDone: false,
+    seenSpecies: [],
+    eaten: {},
+    genes: {},
+    strain: "classic",
+    strains: ["classic"],
+    resistance: 0,
+    resistanceMax: 0,
+    feats: [],
+    featBest: {},
+    seenUnlocks: [],
+    records: [],
   };
 }
 
 export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
-    settings: {
-      musicVolume: 0.7,
-      sfxVolume: 0.85,
-      shake: 1,
-      haptics: true,
-      reducedFlashing: false,
-    },
-    stats: { runs: 0, bestScore: 0, totalEaten: 0, bossesDevoured: 0, deaths: 0, bestFrenzy: 0 },
-    meta: { dna: 0, onboardingDone: false, seenSpecies: [] },
+    settings: defaultSettings(),
+    stats: defaultStats(),
+    meta: defaultMeta(),
   };
 }
 
@@ -57,17 +121,81 @@ function num(v: JsonValue | undefined, fallback: number, lo = -Infinity, hi = In
   return typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
 }
 
+function int(v: JsonValue | undefined, fallback: number, lo = 0, hi = Infinity): number {
+  return Math.floor(num(v, fallback, lo, hi));
+}
+
 function bool(v: JsonValue | undefined, fallback: boolean): boolean {
   return typeof v === "boolean" ? v : fallback;
+}
+
+function str(v: JsonValue | undefined, fallback: string): string {
+  return typeof v === "string" && v.length > 0 && v.length < 64 ? v : fallback;
 }
 
 function obj(v: JsonValue | undefined): JsonObject {
   return typeof v === "object" && v !== null && !Array.isArray(v) ? v : {};
 }
 
+function strings(v: JsonValue | undefined): Array<string> {
+  if (!Array.isArray(v)) {
+    return [];
+  }
+  return [...new Set(v.filter((s): s is string => typeof s === "string" && s.length < 64))];
+}
+
+function counts(v: JsonValue | undefined) {
+  const out: CountMap = {};
+  for (const [k, value] of Object.entries(obj(v))) {
+    const n = int(value, 0);
+    if (n > 0 && k.length < 64) {
+      out[k] = n;
+    }
+  }
+  return out;
+}
+
+function records(v: JsonValue | undefined): Array<RunRecord> {
+  if (!Array.isArray(v)) {
+    return [];
+  }
+  const out: Array<RunRecord> = [];
+  for (const item of v) {
+    if (!isJsonObject(item)) {
+      continue;
+    }
+    out.push({
+      score: int(item.score, 0),
+      strain: str(item.strain, "classic"),
+      resistance: int(item.resistance, 0, 0, 5),
+      stages: int(item.stages, 0, 0, 99),
+      victory: bool(item.victory, false),
+      seed: int(item.seed, 0, 0, 0xff_ff_ff_ff),
+      dna: int(item.dna, 0),
+    });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, MAX_RECORDS);
+}
+
 type Migration = (raw: JsonObject) => JsonObject;
 
-const MIGRATIONS: ReadonlyArray<Migration> = [(raw) => ({ ...raw, version: 1 })];
+const MIGRATIONS: ReadonlyArray<Migration> = [
+  (raw) => ({ ...raw, version: 1 }),
+  (raw) => {
+    const stats = obj(raw.stats);
+    const meta = obj(raw.meta);
+    const strains: Array<JsonValue> = ["classic"];
+    if (num(stats.bossesDevoured, 0) > 0) {
+      strains.push("phage");
+    }
+    return {
+      ...raw,
+      version: 2,
+      stats: { ...stats, stagesCleared: num(stats.bossesDevoured, 0, 0) },
+      meta: { ...meta, strains },
+    };
+  },
+];
 
 export function migrate(raw: JsonObject): JsonObject {
   let data = raw;
@@ -109,7 +237,12 @@ export function parseSave(text: string | null | undefined): SaveData {
   const settings = obj(data.settings);
   const stats = obj(data.stats);
   const meta = obj(data.meta);
-  const seen = meta.seenSpecies;
+  const strains = strings(meta.strains);
+  if (!strains.includes("classic")) {
+    strains.unshift("classic");
+  }
+  const strain = str(meta.strain, "classic");
+  const resistanceMax = int(meta.resistanceMax, 0, 0, 5);
   return {
     version: SAVE_VERSION,
     settings: {
@@ -120,19 +253,30 @@ export function parseSave(text: string | null | undefined): SaveData {
       reducedFlashing: bool(settings.reducedFlashing, base.settings.reducedFlashing),
     },
     stats: {
-      runs: num(stats.runs, 0, 0),
+      runs: int(stats.runs, 0),
       bestScore: num(stats.bestScore, 0, 0),
-      totalEaten: num(stats.totalEaten, 0, 0),
-      bossesDevoured: num(stats.bossesDevoured, 0, 0),
-      deaths: num(stats.deaths, 0, 0),
-      bestFrenzy: num(stats.bestFrenzy, 0, 0),
+      totalEaten: int(stats.totalEaten, 0),
+      bossesDevoured: int(stats.bossesDevoured, 0),
+      deaths: int(stats.deaths, 0),
+      bestFrenzy: int(stats.bestFrenzy, 0),
+      wins: int(stats.wins, 0),
+      stagesCleared: int(stats.stagesCleared, 0),
+      dnaEarned: int(stats.dnaEarned, 0),
     },
     meta: {
-      dna: num(meta.dna, 0, 0),
+      dna: int(meta.dna, 0),
       onboardingDone: bool(meta.onboardingDone, false),
-      seenSpecies: Array.isArray(seen)
-        ? seen.filter((v): v is string => typeof v === "string")
-        : [],
+      seenSpecies: strings(meta.seenSpecies),
+      eaten: counts(meta.eaten),
+      genes: counts(meta.genes),
+      strain: strains.includes(strain) ? strain : "classic",
+      strains,
+      resistance: Math.min(resistanceMax, int(meta.resistance, 0, 0, 5)),
+      resistanceMax,
+      feats: strings(meta.feats),
+      featBest: counts(meta.featBest),
+      seenUnlocks: strings(meta.seenUnlocks),
+      records: records(meta.records),
     },
   };
 }
@@ -179,5 +323,11 @@ export class SaveStore {
     } catch {
       return;
     }
+  }
+
+  resetProgress(): void {
+    const settings = this.data.settings;
+    this.data = { ...defaultSave(), settings };
+    this.save();
   }
 }
