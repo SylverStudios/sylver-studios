@@ -50,10 +50,14 @@ describe("threat gating", () => {
     expect(gate("neutrophil")).toBeGreaterThan(gate("lymphocyte"));
     expect(gate("bcell")).toBeGreaterThan(gate("neutrophil"));
     expect(Math.max(...ladder("vein").map((d) => d.minProgress ?? 0))).toBe(gate("bcell"));
+    expect(gate("astrocyte")).toBeGreaterThan(0);
+    expect(gate("microglia")).toBeGreaterThan(gate("astrocyte"));
+    expect(gate("interneuron")).toBeGreaterThan(gate("microglia"));
+    expect(Math.max(...ladder("cortex").map((d) => d.minProgress ?? 0))).toBe(gate("interneuron"));
   });
 
   it("never spawns a species before its minimum progress", () => {
-    for (const stageId of ["dish", "vein"]) {
+    for (const stageId of ["dish", "vein", "cortex"]) {
       const sim = new Sim({ seed: 4, stageId });
       sim.godMode = true;
       let seen = 0;
@@ -69,7 +73,7 @@ describe("threat gating", () => {
   });
 
   it("keeps every gated threat out of the opening grace window", () => {
-    for (const stageId of ["dish", "vein"]) {
+    for (const stageId of ["dish", "vein", "cortex"]) {
       const sim = new Sim({ seed: 6, stageId });
       sim.godMode = true;
       const debuts: Array<number> = [];
