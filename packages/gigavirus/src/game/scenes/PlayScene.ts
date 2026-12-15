@@ -1118,7 +1118,7 @@ export class PlayScene extends Phaser.Scene {
         if (e.edible) {
           services.audio.play("sfx.flip", { rate: 0.7 });
           services.audio.dipMusic(0.5, 0.45, 0.5);
-          hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3, "flip");
+          hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3, "flip", true);
           this.ripple(1.5);
           this.flipBeat();
         }
@@ -1435,6 +1435,7 @@ export class PlayScene extends Phaser.Scene {
     hud().clearCallouts();
     hud().prompt("", 0);
     run.outcome = "victory";
+    this.tweens.killTweensOf(this.slowmo);
     this.slowmo.v = 0.12;
     this.flashScreen(0.6, 0xff_7a_e8);
     this.camDir.addTrauma(1);
@@ -1623,6 +1624,7 @@ export class PlayScene extends Phaser.Scene {
       this.onboardStep = 99;
     }
     const p = this.sim.player;
+    this.tweens.killTweensOf(this.slowmo);
     this.tweens.add({ targets: this.slowmo, v: 0.18, duration: 200 });
     this.tweens.add({ targets: this.desat, v: 1, duration: 1100, ease: "Quad.Out" });
     this.edgePulse(1, 0xff_4b_2b);

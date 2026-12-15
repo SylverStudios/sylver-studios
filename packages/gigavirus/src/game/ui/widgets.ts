@@ -86,6 +86,7 @@ export interface TextOptions {
   align?: 0 | 1 | 2;
   maxWidth?: number;
   fit?: number;
+  scale?: number;
 }
 
 export function uiScale(): number {
@@ -111,7 +112,7 @@ export function pixelText(
       ? FONT_OUTLINE
       : FONT;
   const t = scene.add.bitmapText(Math.round(x), Math.round(y), font, text);
-  const s = Math.max(1, Math.round(uiScale() * (options.size ?? 1)));
+  const s = options.scale ?? Math.max(1, Math.round(uiScale() * (options.size ?? 1)));
   t.setScale(s);
   t.setOrigin(options.originX ?? 0.5, options.originY ?? 0.5);
   if (options.align !== undefined) {
@@ -220,20 +221,28 @@ function targetAt(
 
 export function badgeChip(
   scene: Phaser.Scene,
-  right: number,
+  x: number,
   y: number,
   text: string,
   color = COLORS.gold,
+  anchor: "left" | "right" = "right",
 ): Phaser.GameObjects.Container {
-  const label = pixelText(scene, 0, 0, text, { size: 0.75, color, originX: 1, outline: true });
+  const left = anchor === "left";
+  const label = pixelText(scene, 0, 0, text, {
+    size: 0.75,
+    color,
+    originX: left ? 0 : 1,
+    outline: true,
+  });
   const s = label.scaleX;
   const chip = scene.add.graphics();
   const w = label.width + 2 * s;
+  const x0 = left ? -s : -w + s;
   chip.fillStyle(0x0b_16_18, 0.94);
-  chip.fillRect(-w + s, -5 * s, w, 10 * s);
+  chip.fillRect(x0, -5 * s, w, 10 * s);
   chip.lineStyle(s, color, 0.8);
-  chip.strokeRect(-w + s, -5 * s, w, 10 * s);
-  return scene.add.container(right, y, [chip, label]);
+  chip.strokeRect(x0, -5 * s, w, 10 * s);
+  return scene.add.container(x, y, [chip, label]);
 }
 
 export class PixelButton extends Phaser.GameObjects.Container {
@@ -250,6 +259,7 @@ export class PixelButton extends Phaser.GameObjects.Container {
   private readonly hold: number;
   private holdT = -1;
   private holdDone = false;
+  private keyHolding = false;
   private holdFill: Phaser.GameObjects.Rectangle | null = null;
 
   constructor(
@@ -373,6 +383,43 @@ export class PixelButton extends Phaser.GameObjects.Container {
     this.holdFill?.setVisible(false);
   }
 
+  keyDown(): void {
+    if (this.hold <= 0) {
+      this.activate();
+      return;
+    }
+    if (this.keyHolding) {
+      return;
+    }
+    this.keyHolding = true;
+    this.holdDone = false;
+    this.setScale(0.94);
+    this.startHold();
+  }
+
+  keyUp(): void {
+    if (!this.keyHolding) {
+      return;
+    }
+    this.keyHolding = false;
+    this.stopHold();
+    this.setScale(this.focused ? 1.04 : 1);
+    if (!this.holdDone) {
+      this.note("HOLD TO CONFIRM");
+    }
+    this.holdDone = false;
+  }
+
+  cancelHold(): void {
+    if (!this.keyHolding) {
+      return;
+    }
+    this.keyHolding = false;
+    this.holdDone = false;
+    this.stopHold();
+    this.setScale(this.focused ? 1.04 : 1);
+  }
+
   private released(): void {
     if (this.hold <= 0) {
       this.activate();
@@ -457,6 +504,7 @@ export class PixelButton extends Phaser.GameObjects.Container {
     if (this.holdT >= 1) {
       this.stopHold();
       this.holdDone = true;
+      this.keyHolding = false;
       this.activate();
     }
   }
@@ -472,10 +520,12 @@ export class MenuNav {
     if (!kb) {
       return;
     }
+    const cancel = () => this.items[this.index]?.cancelHold();
     const move = (d: number) => {
       if (this.items.length === 0) {
         return;
       }
+      cancel();
       this.items[this.index]?.setFocus(false);
       this.index = (this.index + d + this.items.length) % this.items.length;
       this.items[this.index]?.setFocus(true);
@@ -486,8 +536,25 @@ export class MenuNav {
     kb.on("keydown-DOWN", () => move(1));
     kb.on("keydown-S", () => move(1));
     kb.on("keydown-RIGHT", () => move(1));
-    kb.on("keydown-ENTER", () => this.items[this.index]?.activate());
-    kb.on("keydown-SPACE", () => this.items[this.index]?.activate());
+    const down = (e: KeyboardEvent) => {
+      if (!e.repeat) {
+        this.items[this.index]?.keyDown();
+      }
+    };
+    const up = () => this.items[this.index]?.keyUp();
+    kb.on("keydown-ENTER", down);
+    kb.on("keydown-SPACE", down);
+    kb.on("keyup-ENTER", up);
+    kb.on("keyup-SPACE", up);
+    scene.game.events.on(Phaser.Core.Events.BLUR, cancel);
+    scene.game.events.on(Phaser.Core.Events.HIDDEN, cancel);
+    scene.events.on(Phaser.Scenes.Events.PAUSE, cancel);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      cancel();
+      scene.game.events.off(Phaser.Core.Events.BLUR, cancel);
+      scene.game.events.off(Phaser.Core.Events.HIDDEN, cancel);
+      scene.events.off(Phaser.Scenes.Events.PAUSE, cancel);
+    });
     if (onBack) {
       kb.on("keydown-ESC", onBack);
     }
