@@ -148,6 +148,11 @@ export class DnaCounter {
     return this.text.width + this.icon.displayWidth + 3 * services.layout.ui;
   }
 
+  setLabel(label: string): void {
+    this.text.setText(label);
+    this.layout();
+  }
+
   set(value: number, duration = 0, onTick?: () => void): void {
     this.tween?.stop();
     if (duration <= 0) {

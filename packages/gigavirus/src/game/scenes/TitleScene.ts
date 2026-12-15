@@ -35,6 +35,11 @@ interface Drifter {
   scale: number;
 }
 
+function resistanceLabel(): string {
+  const meta = services.save.data.meta;
+  return meta.resistance > 0 ? `LEVEL ${meta.resistance}/${meta.resistanceMax}` : "OFF";
+}
+
 export class TitleScene extends Phaser.Scene {
   private bg!: DishBackground;
   private drifters: Array<Drifter> = [];
@@ -212,12 +217,12 @@ export class TitleScene extends Phaser.Scene {
       this,
       L.w / 2 + off,
       loadY,
-      resLocked ? "RESISTANCE" : `RESISTANCE ${meta.resistance}`,
+      resLocked ? "RESISTANCE" : resistanceLabel(),
       () => this.cycleResistance(resBtn),
       {
         width: smallW,
         locked: resLocked,
-        tag: resLocked ? "WIN A RUN" : `MAX ${meta.resistanceMax}`,
+        tag: resLocked ? "WIN A RUN" : "RESISTANCE",
         color: meta.resistance > 0 ? 0xff_a0_88 : undefined,
       },
     );
@@ -313,7 +318,7 @@ export class TitleScene extends Phaser.Scene {
     const meta = services.save.data.meta;
     meta.resistance = meta.resistance >= meta.resistanceMax ? 0 : meta.resistance + 1;
     services.save.save();
-    btn.label.setText(`RESISTANCE ${meta.resistance}`);
+    btn.label.setText(resistanceLabel());
     if (meta.resistance > 0) {
       services.audio.play("sfx.enemy.alert", { volume: 0.5, rate: 0.8 + meta.resistance * 0.08 });
     }

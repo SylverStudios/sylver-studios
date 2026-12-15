@@ -30,7 +30,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "frenzy_fiend",
     name: "Frenzy Fiend",
-    desc: "reach Frenzy x20 in one run",
+    desc: "reach Frenzy x20",
     unlocks: "overdrive",
     target: 20,
     scope: "run",
@@ -39,7 +39,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "untouchable",
     name: "Untouchable",
-    desc: "clear a stage without taking a hit",
+    desc: "clear a stage unhit",
     unlocks: "adrenaline",
     target: 1,
     scope: "run",
@@ -48,7 +48,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "killing_leap",
     name: "Killing Leap",
-    desc: "devour an Apex while lunging",
+    desc: "devour an Apex mid-lunge",
     unlocks: "apex",
     target: 1,
     scope: "run",
@@ -66,7 +66,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "glutton",
     name: "Glutton",
-    desc: "eat 200 creatures in one run",
+    desc: "eat 200 in one run",
     unlocks: "chain",
     target: 200,
     scope: "run",
@@ -75,7 +75,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "close_shave",
     name: "Close Shave",
-    desc: "graze 12 bigger creatures in one run",
+    desc: "graze 12 in one run",
     unlocks: "sense",
     target: 12,
     scope: "run",
@@ -84,7 +84,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "pouncer",
     name: "Pouncer",
-    desc: "eat 30 creatures mid-lunge in one run",
+    desc: "30 pounces in one run",
     unlocks: "second_wind",
     target: 30,
     scope: "run",
@@ -93,7 +93,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "clinging_on",
     name: "Clinging On",
-    desc: "clear a stage with 1 Capsid left",
+    desc: "clear on 1 Capsid",
     unlocks: "parasite",
     target: 1,
     scope: "run",
@@ -102,7 +102,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
   {
     id: "mutagenic",
     name: "Mutagenic",
-    desc: "draft 12 mutations in one run",
+    desc: "draft 12 in one run",
     unlocks: "hypermutation",
     target: 12,
     scope: "run",

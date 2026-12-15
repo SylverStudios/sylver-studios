@@ -561,6 +561,37 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
   }
 
+  unlockToast(kind: string, name: string, color: number, icon: string): void {
+    const L = services.layout;
+    const u = L.ui;
+    const y = L.h - L.safe.bottom - (L.touch ? 100 : 24) * u;
+    const head = pixelText(this, 0, -5 * u, kind, { bold: true, outline: true, color });
+    const label = pixelText(this, 0, 5 * u, name, { bold: true, outline: true });
+    const art = icon ? services.art.get(icon) : null;
+    const textW = Math.max(head.width, label.width) / u;
+    const w = Math.ceil(textW + (art ? 34 : 16));
+    const panel = nine(this, "ui.panel", 0, 0, w, 26);
+    const parts: Array<Phaser.GameObjects.GameObject> = [panel, head, label];
+    if (art) {
+      const s = Math.max(1, Math.floor((u * 18) / Math.max(art.fw, art.fh)));
+      const img = this.add.sprite(-(w / 2 - 13) * u, 0, art.tex, 0).setScale(s);
+      parts.push(img);
+      head.x += 9 * u;
+      label.x += 9 * u;
+    }
+    const box = this.add.container(L.w / 2, y + 20 * u, parts).setAlpha(0);
+    this.tweens.add({ targets: box, y, alpha: 1, duration: 320, ease: "Back.Out" });
+    this.tweens.add({
+      targets: box,
+      y: y + 16 * u,
+      alpha: 0,
+      delay: 2000,
+      duration: 320,
+      ease: "Quad.In",
+      onComplete: () => box.destroy(),
+    });
+  }
+
   banner(text: string, color: number): void {
     const L = services.layout;
     const u = L.ui;

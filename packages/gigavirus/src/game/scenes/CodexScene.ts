@@ -79,10 +79,12 @@ export class CodexScene extends Phaser.Scene {
     this.backdrop = new MenuBackdrop(this);
     const header = menuHeader(this, "CODEX", COLORS.aqua, () => this.back(), null);
     const tabY = header.bottom + 8 * u;
-    const tabW = Math.min(64, Math.floor((L.uiW - 16 - 3 * 3) / 4));
+    const perRow = Math.floor((L.uiW - 16 - 3 * 3) / 4) >= 74 ? 4 : 2;
+    const tabW = Math.min(80, Math.floor((L.uiW - 16 - (perRow - 1) * 3) / perRow));
     for (const [i, [id, label]] of TABS.entries()) {
-      const x = L.w / 2 + (i - 1.5) * (tabW + 3) * u;
-      const b = new PixelButton(this, x, tabY, label, () => this.showTab(id, true), {
+      const x = L.w / 2 + ((i % perRow) - (perRow - 1) / 2) * (tabW + 3) * u;
+      const y = tabY + Math.floor(i / perRow) * 17 * u;
+      const b = new PixelButton(this, x, y, label, () => this.showTab(id, true), {
         width: tabW,
         height: 15,
       });
@@ -90,7 +92,7 @@ export class CodexScene extends Phaser.Scene {
       b.setAlpha(0);
       this.tweens.add({ targets: b, alpha: 1, delay: 100 + i * 50, duration: 260 });
     }
-    const top = tabY + 13 * u;
+    const top = tabY + (13 + (TABS.length / perRow - 1) * 17) * u;
     this.area = {
       x: L.safe.left + 6 * u,
       y: top,
@@ -473,7 +475,7 @@ export class CodexScene extends Phaser.Scene {
         .image(x + 7 * u, y + (rowH / 2) * u, complete ? "fx.check" : "fx.lock")
         .setScale(u);
       const iconKey = services.art.get(`icon.mut.${f.unlocks}`).tex;
-      const iconScale = Math.max(1, Math.floor(((rowH - 4) * u) / 32));
+      const iconScale = Math.max(1, Math.floor((Math.min(rowH - 4, 18) * u) / 32));
       const icon = this.add
         .image(x + colW * u - 3 * u - 16 * iconScale, y + (rowH / 2) * u, iconKey)
         .setScale(iconScale);
@@ -503,7 +505,7 @@ export class CodexScene extends Phaser.Scene {
       });
       const barW = textW;
       const items: Array<Phaser.GameObjects.GameObject> = [bg, mark, icon, name, st, desc];
-      if (!complete && rowH >= 24) {
+      if (!complete && desc.y + desc.height <= y + (rowH - 5) * u) {
         const by = y + (rowH - 3) * u;
         items.push(
           this.add.rectangle(tx, by, barW, u, 0x1c_3a_38).setOrigin(0, 0.5),
@@ -526,7 +528,7 @@ export class CodexScene extends Phaser.Scene {
     const meta = services.save.data.meta;
     const s = services.save.data.stats;
     const wide = a.w / u >= 330;
-    const colW = Math.min(wide ? 210 : 230, a.w / u);
+    const colW = Math.min(wide ? 210 : 230, wide ? Math.floor((a.w / u - 12) / 2) : a.w / u);
     const leftX = wide ? a.x + (a.w / 2 - (colW + 6) * u) : a.x + (a.w - colW * u) / 2;
     let y = a.y + 2 * u;
     const head = pixelText(this, leftX + (colW * u) / 2, y, "BEST RUNS", {
@@ -568,7 +570,7 @@ export class CodexScene extends Phaser.Scene {
           this,
           leftX + colW * u - 4 * u,
           mid,
-          `${strain.name.toUpperCase()}  ${r.victory ? "WIN" : `S${r.stages + 1}`}${r.resistance > 0 ? `  R${r.resistance}` : ""}`,
+          `${strain.name.toUpperCase()} ${r.victory ? "WIN" : `S${r.stages + 1}`}${r.resistance > 0 ? ` R${r.resistance}` : ""}`,
           { originX: 1, color: r.victory ? COLORS.aqua : (strain.colors[1] ?? COLORS.dim) },
         ),
       ];

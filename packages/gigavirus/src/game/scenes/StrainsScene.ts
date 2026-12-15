@@ -36,15 +36,16 @@ export class StrainsScene extends Phaser.Scene {
     this.backdrop = new MenuBackdrop(this);
     const header = menuHeader(this, "STRAINS", COLORS.pink, () => this.back(), null);
     const meta = services.save.data.meta;
-    const wide = L.w > L.h;
-    const cols = wide ? 4 : 2;
+    const cols = L.uiW >= 440 ? 4 : 2;
     const rows = Math.ceil(STRAINS.length / cols);
     const gap = 5;
     const top = header.bottom + 6 * u;
     const bottom = L.h - L.safe.bottom - 14 * u;
     const availH = Math.floor((bottom - top) / u);
-    const cw = Math.min(wide ? 112 : 112, Math.floor((L.uiW - 12 - (cols - 1) * gap) / cols));
-    const ch = Math.min(176, Math.floor((availH - (rows - 1) * gap) / rows));
+    const fitH = Math.floor((availH - (rows - 1) * gap) / rows);
+    const side = fitH < 130;
+    const cw = Math.min(side ? 176 : 112, Math.floor((L.uiW - 12 - (cols - 1) * gap) / cols));
+    const ch = Math.min(side ? 100 : 176, fitH);
     const gx = L.w / 2 - ((cols * cw + (cols - 1) * gap) * u) / 2;
     const gy = top + Math.max(0, (bottom - top - (rows * ch + (rows - 1) * gap) * u) / 2);
     for (const [i, def] of STRAINS.entries()) {
@@ -52,7 +53,7 @@ export class StrainsScene extends Phaser.Scene {
       const row = Math.floor(i / cols);
       const x = gx + (col * (cw + gap) + cw / 2) * u;
       const y = gy + (row * (ch + gap) + ch / 2) * u;
-      this.cards.push(this.makeCard(def, i, x, y, cw, ch, meta.strains.includes(def.id)));
+      this.cards.push(this.makeCard(def, i, x, y, cw, ch, meta.strains.includes(def.id), side));
     }
     const hint = pixelText(
       this,
@@ -116,6 +117,7 @@ export class StrainsScene extends Phaser.Scene {
     cw: number,
     ch: number,
     unlocked: boolean,
+    side: boolean,
   ): Card {
     const u = services.layout.ui;
     const meta = services.save.data.meta;
@@ -128,61 +130,73 @@ export class StrainsScene extends Phaser.Scene {
       .setTint(def.colors[0] ?? COLORS.magenta)
       .setAlpha(unlocked ? 0.35 : 0.05);
     const art = services.art.get(`player.${def.id}.t2`);
-    const bodyPx = Math.min(56, ch * 0.32);
+    const bodyPx = side ? Math.min(44, ch * 0.5) : Math.min(56, ch * 0.32);
     const scale = Math.max(1, Math.round((bodyPx * u) / art.fh));
     const body = this.add.sprite(0, 0, art.tex, 0).setScale(scale);
     if (art.anim) {
       body.play(art.anim);
     }
-    let y = -(ch / 2) * u + 6 * u + (art.fh * scale) / 2;
-    body.setY(y);
-    glow.setY(y).setDisplaySize(art.fh * scale * 1.9, art.fh * scale * 1.9);
+    const bodyX = side ? -(cw / 2) * u + 28 * u : 0;
+    const bodyY = side ? -6 * u : -(ch / 2) * u + 6 * u + (art.fh * scale) / 2;
+    body.setPosition(bodyX, bodyY);
+    glow.setPosition(bodyX, bodyY).setDisplaySize(art.fh * scale * 1.9, art.fh * scale * 1.9);
     parts.push(glow, body);
     if (!unlocked) {
       body.setTintMode(Phaser.TintModes.FILL).setTint(0x08_14_14);
       body.setAlpha(0.9);
-      const lock = this.add.image(0, y, "fx.lock").setScale(u * 2);
+      const lock = this.add.image(bodyX, bodyY, "fx.lock").setScale(u * 2);
       parts.push(lock);
     }
-    y += (art.fh * scale) / 2 + 4 * u;
-    const inner = (cw - 10) * u;
-    const name = pixelText(this, 0, y, unlocked ? def.name.toUpperCase() : "???", {
+    const textX = side ? -(cw / 2) * u + 56 * u : 0;
+    const inner = side ? (cw - 62) * u : (cw - 10) * u;
+    const originX = side ? 0 : 0.5;
+    const align = side ? 0 : 1;
+    let y = side ? -(ch / 2) * u + 8 * u : bodyY + (art.fh * scale) / 2 + 4 * u;
+    const name = pixelText(this, textX, y, unlocked ? def.name.toUpperCase() : "???", {
       bold: true,
       outline: true,
       color: unlocked ? accent : COLORS.dim,
+      originX,
       originY: 0,
     });
     y += name.height + 1 * u;
     parts.push(name);
-    const tag = pixelText(this, 0, y, unlocked ? def.tagline : "locked", {
+    const tag = pixelText(this, textX, y, unlocked ? def.tagline : "locked", {
       color: COLORS.dim,
+      originX,
       originY: 0,
       maxWidth: inner,
-      align: 1,
+      align,
     });
-    y += tag.height + 4 * u;
+    y += tag.height + (side ? 3 : 4) * u;
     parts.push(tag);
     if (unlocked) {
       for (const rule of def.rules) {
-        const t = pixelText(this, 0, y, rule, {
+        const t = pixelText(this, textX, y, rule, {
           color: 0xd8_f3_ee,
+          originX,
           originY: 0,
           maxWidth: inner,
-          align: 1,
+          align,
         });
-        y += t.height + 2 * u;
+        y += t.height + (side ? 1 : 2) * u;
         parts.push(t);
       }
     } else {
-      const t = pixelText(this, 0, y, `unlock: ${unlockLabel(def)}`, {
+      const t = pixelText(this, textX, y, `unlock: ${unlockLabel(def)}`, {
         color: COLORS.gold,
+        originX,
         originY: 0,
         maxWidth: inner,
-        align: 1,
+        align,
       });
       parts.push(t);
     }
-    const badge = pixelText(this, 0, (ch / 2 - 9) * u, "", { bold: true, outline: true });
+    const badge = pixelText(this, side ? (cw / 2 - 6) * u : 0, (ch / 2 - 9) * u, "", {
+      bold: true,
+      outline: true,
+      originX: side ? 1 : 0.5,
+    });
     parts.push(badge);
     if (unlocked && !meta.seenUnlocks.includes(`strain:${def.id}`) && def.id !== "classic") {
       const fresh = pixelText(this, (cw / 2 - 4) * u, -(ch / 2) * u - 1 * u, "NEW", {

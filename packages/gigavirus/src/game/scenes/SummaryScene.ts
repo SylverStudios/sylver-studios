@@ -168,7 +168,7 @@ export class SummaryScene extends Phaser.Scene {
     const r = sim.run;
     const stats: Array<[string, string]> = [
       ["EATEN", `${r.eaten}`],
-      ["BEST FRENZY", `x${r.maxFrenzy}`],
+      ["FRENZY", `x${r.maxFrenzy}`],
       ["STAGES", `${result?.stagesCleared ?? r.stagesCleared}`],
       ["TIME", clock(r.timeAlive)],
       ["GRAZES", `${r.grazes}`],
@@ -196,7 +196,7 @@ export class SummaryScene extends Phaser.Scene {
 
     const entries = [...sim.stacks.entries()];
     if (entries.length > 0) {
-      const iconScale = Math.max(1, Math.round(u * (compact ? 0.3 : 0.35)));
+      const iconScale = Math.max(1, Math.round(u * (compact ? 0.4 : 0.5)));
       const cell = 32 * iconScale + 2 * u;
       const perRow = Math.max(1, Math.floor(left.w / cell));
       const rows = Math.min(2, Math.ceil(entries.length / perRow));
@@ -241,8 +241,9 @@ export class SummaryScene extends Phaser.Scene {
     right.y += seed.height + (compact ? 4 : 6) * u;
 
     const bottom = Math.max(left.y, right.y);
+    const stacked = (pw - 20 - 8) / 3 < 76;
     const by = bottom + 9 * u;
-    const bw = Math.floor((pw - 20 - 8) / 3);
+    const bw = stacked ? Math.floor((pw - 20 - 4) / 2) : Math.floor((pw - 20 - 8) / 3);
     const affordable = affordableGenes(services.save.data.meta);
     const defs: Array<[string, () => void, number | undefined, string | undefined]> = [
       ["PLAY AGAIN", () => this.play?.restart(), 0xff_b8_f7, undefined],
@@ -255,23 +256,29 @@ export class SummaryScene extends Phaser.Scene {
       ["TITLE", () => this.play?.quitToTitle(), undefined, undefined],
     ];
     for (const [i, [label, fn, color, tag]] of defs.entries()) {
-      const x = L.w / 2 + (i - 1) * (bw + 4) * u;
+      const full = stacked && i === 0;
+      const x = stacked
+        ? full
+          ? L.w / 2
+          : L.w / 2 + (i === 1 ? -1 : 1) * ((bw + 4) / 2) * u
+        : L.w / 2 + (i - 1) * (bw + 4) * u;
+      const y = stacked && i > 0 ? by + 22 * u : by;
       const b = new PixelButton(
         this,
         x,
-        by,
+        y,
         label,
         () => {
           if (!this.revealing) {
             fn();
           }
         },
-        { width: bw, color, tag },
+        { width: full ? bw * 2 + 4 : bw, color, tag },
       );
       this.place(b);
       this.buttons.push(b);
     }
-    const contentH = by + 9 * u + (compact ? 6 : 9) * u;
+    const contentH = by + (stacked ? 31 : 9) * u + (compact ? 6 : 9) * u;
     const ph = Math.ceil(contentH / u);
     const top = Math.round(Math.max(L.safe.top + 3 * u, L.h / 2 - contentH / 2));
     const panel = nine(this, "ui.panel", L.w / 2, top + contentH / 2, pw, ph);
@@ -377,7 +384,7 @@ export class SummaryScene extends Phaser.Scene {
     col.y += lines.length * lh + 3 * u;
     const totalY = col.y + 7 * u;
     const counter = new DnaCounter(this, 0, totalY, 0, compact ? 1 : 2);
-    counter.text.setText("+0");
+    counter.setLabel("+0");
     const placeCounter = () => {
       counter.root.x = Math.round(cx + counter.width / 2);
     };
@@ -407,7 +414,7 @@ export class SummaryScene extends Phaser.Scene {
           const n = Math.round(state.v);
           if (n !== last) {
             last = n;
-            counter.text.setText(`+${formatDna(n)}`);
+            counter.setLabel(`+${formatDna(n)}`);
             placeCounter();
             counter.root.setScale(1.08);
             sfx("sfx.dna.tick", "sfx.mote", {
@@ -455,41 +462,33 @@ export class SummaryScene extends Phaser.Scene {
     const shade = this.add.rectangle(0, 0, L.w, L.h, 0x02_05_06, 0.78).setOrigin(0, 0);
     shade.setInteractive();
     const cw = Math.min(180, L.uiW - 24);
-    const ch = Math.min(120, L.uiH - 24);
     const cx = L.w / 2;
     const cy = L.h / 2;
-    const rays = this.add
-      .image(cx, cy, "fx.glow")
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(text.color)
-      .setDisplaySize(cw * u * 2.2, cw * u * 2.2)
-      .setAlpha(0.45);
     const card = this.add.container(cx, cy);
-    const panel = nine(this, "ui.panel", 0, 0, cw, ch);
-    panel.setTint(0xff_f0_d0);
-    const kind = pixelText(this, 0, -(ch / 2 - 10) * u, text.kind, {
+    let y = 8 * u;
+    const kind = pixelText(this, 0, y, text.kind, {
       bold: true,
       outline: true,
       color: text.color,
+      originY: 0,
     });
-    const parts: Array<Phaser.GameObjects.GameObject> = [panel, kind];
-    let iconBottom = -(ch / 2 - 20) * u;
-    if (text.icon) {
-      const art = services.art.get(text.icon);
-      const s = Math.max(1, Math.floor((u * 34) / Math.max(art.fw, art.fh)));
-      const icon = this.add.sprite(0, iconBottom + (art.fh * s) / 2, art.tex, 0).setScale(s);
-      if (art.anim) {
-        icon.play(art.anim);
-      }
-      parts.push(icon);
-      iconBottom += art.fh * s + 4 * u;
-      this.tweens.add({ targets: icon, angle: 360, duration: 6000, repeat: -1 });
-    } else {
-      const skull = this.add.image(0, iconBottom + 12 * u, "fx.skull").setScale(u * 3);
-      parts.push(skull);
-      iconBottom += 26 * u;
+    y += kind.height + 5 * u;
+    const parts: Array<Phaser.GameObjects.Components.Transform & Phaser.GameObjects.GameObject> = [
+      kind,
+    ];
+    const iconKey = text.icon || "fx.skull";
+    const art = text.icon ? services.art.get(text.icon) : null;
+    const tex = art ? art.tex : iconKey;
+    const fh = art ? art.fh : 8;
+    const fw = art ? art.fw : 8;
+    const s = Math.max(1, Math.floor((u * 30) / Math.max(fw, fh)));
+    const icon = this.add.sprite(0, y + (fh * s) / 2, tex, 0).setScale(s);
+    if (art?.anim) {
+      icon.play(art.anim);
     }
-    const name = pixelText(this, 0, iconBottom, text.name.toUpperCase(), {
+    parts.push(icon);
+    y += fh * s + 5 * u;
+    const name = pixelText(this, 0, y, text.name.toUpperCase(), {
       size: 2,
       bold: true,
       outline: true,
@@ -497,17 +496,43 @@ export class SummaryScene extends Phaser.Scene {
       maxWidth: (cw - 12) * u,
       align: 1,
     });
-    const detail = pixelText(this, 0, iconBottom + name.height + 3 * u, text.detail, {
+    y += name.height + 3 * u;
+    const detail = pixelText(this, 0, y, text.detail, {
       color: 0xd8_f3_ee,
       originY: 0,
       maxWidth: (cw - 14) * u,
       align: 1,
     });
-    const hint = pixelText(this, 0, (ch / 2 - 7) * u, L.touch ? "tap" : "press enter", {
+    y += detail.height + 5 * u;
+    const hint = pixelText(this, 0, y, L.touch ? "tap" : "press enter", {
       color: COLORS.dim,
+      originY: 0,
     });
     hint.setAlpha(0);
+    y += hint.height + 6 * u;
     parts.push(name, detail, hint);
+    const ch = Math.min(L.uiH - 12, Math.max(96, Math.ceil(y / u)));
+    for (const o of parts) {
+      o.y -= (ch / 2) * u;
+    }
+    this.tweens.add({
+      targets: icon,
+      y: icon.y - 2 * u,
+      angle: 6,
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: "Sine.InOut",
+    });
+    const panel = nine(this, "ui.panel", 0, 0, cw, ch);
+    panel.setTint(0xff_f0_d0);
+    const rays = this.add
+      .image(cx, cy, "fx.glow")
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(text.color)
+      .setDisplaySize(cw * u * 2.2, cw * u * 2.2)
+      .setAlpha(0.45);
+    card.add(panel);
     card.add(parts);
     layer.add([shade, rays, card]);
     card.setScale(0.2).setAngle(-12);

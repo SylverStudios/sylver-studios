@@ -3,7 +3,8 @@ import { stackOf } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
-import { COLORS, nine, pixelText } from "../ui/widgets.ts";
+import { sfx } from "../ui/metaUi.ts";
+import { COLORS, PixelButton, nine, pixelText } from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -24,6 +25,15 @@ interface Card {
   homeX: number;
   homeY: number;
   focus: number;
+  tint: number;
+}
+
+interface Geometry {
+  horizontal: boolean;
+  cw: number;
+  ch: number;
+  gap: number;
+  midY: number;
 }
 
 export class DraftScene extends Phaser.Scene {
@@ -35,6 +45,12 @@ export class DraftScene extends Phaser.Scene {
   private t = 0;
   private chrome: Array<Phaser.GameObjects.BitmapText> = [];
   private dim: Phaser.GameObjects.Rectangle | null = null;
+  private hint: Phaser.GameObjects.BitmapText | null = null;
+  private hintText = "";
+  private banishMode = false;
+  private rerollBtn: PixelButton | null = null;
+  private banishBtn: PixelButton | null = null;
+  private tools = false;
 
   constructor() {
     super("Draft");
@@ -56,6 +72,10 @@ export class DraftScene extends Phaser.Scene {
     this.t = 0;
     this.chrome = [];
     this.dim = null;
+    this.hint = null;
+    this.banishMode = false;
+    this.rerollBtn = null;
+    this.banishBtn = null;
     const sim = run.sim;
     const play = this.play;
     if (!sim || !play) {
@@ -75,6 +95,9 @@ export class DraftScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     const evo = this.kind === "evolution";
+    const ctx = run.ctx;
+    this.tools = !evo && ctx !== null && (ctx.mods.rerolls > 0 || ctx.mods.banishes > 0);
+    const n = offers.length;
     const dim = this.add
       .rectangle(0, 0, L.w, L.h, evo ? 0x0b_04_10 : 0x01_07_08, evo ? 0.74 : 0.55)
       .setOrigin(0, 0);
@@ -92,8 +115,8 @@ export class DraftScene extends Phaser.Scene {
       L.w / 2,
       top + 20 * u,
       evo
-        ? "pick 1 of 3 and heal 1 capsid"
-        : `growth level ${sim.player.level - sim.pendingLevels + 1}: pick 1 of 3`,
+        ? `pick 1 of ${n} and heal 1 capsid`
+        : `growth level ${sim.player.level - sim.pendingLevels + 1}: pick 1 of ${n}`,
       {
         size: 1,
         outline: true,
@@ -107,36 +130,21 @@ export class DraftScene extends Phaser.Scene {
       this.tweens.add({ targets: o, alpha: 1, y, delay: i * 80, duration: 300, ease: "Back.Out" });
     }
 
-    const horizontal = L.w / L.h > 1.05;
-    const n = offers.length;
-    let cw: number;
-    let ch: number;
-    if (horizontal) {
-      cw = Math.min(108, Math.floor((L.uiW - 24 - (n - 1) * 8) / n));
-      ch = Math.min(150, L.uiH - 64);
-    } else {
-      cw = Math.min(210, L.uiW - 16);
-      ch = Math.min(78, Math.floor((L.uiH - 120) / n) - 6);
-    }
-    const midY = horizontal ? L.h / 2 + 14 * u : L.h / 2 + 18 * u;
-    for (const [i, def] of offers.entries()) {
-      const hx = horizontal ? L.w / 2 + (i - (n - 1) / 2) * (cw + 8) * u : L.w / 2;
-      const hy = horizontal ? midY : midY + (i - (n - 1) / 2) * (ch + 6) * u;
-      this.cards.push(this.makeCard(def, i, hx, hy, cw, ch, horizontal));
-    }
-    const hint = pixelText(
-      this,
-      L.w / 2,
-      L.h - L.safe.bottom - 12 * u,
-      L.touch ? "tap a card" : "click, or press 1 2 3",
-      {
-        size: 1,
-        outline: true,
-        color: COLORS.dim,
-      },
-    );
+    this.placeCards(offers, 140);
+    this.hintText = L.touch
+      ? "tap a card"
+      : `click, or press ${offers.map((_, i) => i + 1).join(" ")}${this.tools ? "   R reroll  B banish" : ""}`;
+    const hint = pixelText(this, L.w / 2, L.h - L.safe.bottom - 12 * u, this.hintText, {
+      size: 1,
+      outline: true,
+      color: COLORS.dim,
+    });
+    this.hint = hint;
     this.chrome = [title, sub, hint];
     this.dim = dim;
+    if (this.tools && ctx) {
+      this.buildTools(ctx.mods.rerolls > 0, ctx.mods.banishes > 0);
+    }
     hint.setAlpha(0);
     this.tweens.add({ targets: hint, alpha: 0.9, delay: 600, duration: 400 });
     this.time.delayedCall(420, () => {
@@ -169,12 +177,228 @@ export class DraftScene extends Phaser.Scene {
           this.moveFocus(1);
         } else if ((ev.code === "Enter" || ev.code === "Space") && this.index >= 0) {
           this.pick(this.index);
+        } else if (ev.code === "KeyR" && this.rerollBtn) {
+          this.reroll();
+        } else if (ev.code === "KeyB" && this.banishBtn) {
+          this.toggleBanish();
+        } else if (ev.code === "Escape" && this.banishMode) {
+          this.toggleBanish();
         }
       });
     }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.input.keyboard?.removeAllListeners(),
     );
+  }
+
+  private geometry(n: number): Geometry {
+    const L = services.layout;
+    const u = L.ui;
+    const horizontal = L.w / L.h > 1.05;
+    const room = this.tools ? 18 : 0;
+    if (horizontal) {
+      const gap = n >= 4 ? 5 : 8;
+      return {
+        horizontal,
+        gap,
+        cw: Math.min(108, Math.floor((L.uiW - (n >= 4 ? 14 : 24) - (n - 1) * gap) / n)),
+        ch: Math.min(150, L.uiH - 64 - room),
+        midY: L.h / 2 + (14 - room / 2) * u,
+      };
+    }
+    return {
+      horizontal,
+      gap: 6,
+      cw: Math.min(210, L.uiW - 16),
+      ch: Math.min(78, Math.floor((L.uiH - 120 - room) / n) - 6),
+      midY: L.h / 2 + (18 - room / 2) * u,
+    };
+  }
+
+  private slot(g: Geometry, i: number, n: number): { x: number; y: number } {
+    const L = services.layout;
+    const u = L.ui;
+    return g.horizontal
+      ? { x: L.w / 2 + (i - (n - 1) / 2) * (g.cw + g.gap) * u, y: g.midY }
+      : { x: L.w / 2, y: g.midY + (i - (n - 1) / 2) * (g.ch + g.gap) * u };
+  }
+
+  private placeCards(offers: ReadonlyArray<MutationDef>, delay: number): void {
+    const n = offers.length;
+    const g = this.geometry(n);
+    for (const [i, def] of offers.entries()) {
+      const at = this.slot(g, i, n);
+      this.cards.push(this.makeCard(def, i, at.x, at.y, g.cw, g.ch, g.horizontal, delay));
+    }
+  }
+
+  private buildTools(reroll: boolean, banish: boolean): void {
+    const L = services.layout;
+    const u = L.ui;
+    const y = L.h - L.safe.bottom - 27 * u;
+    const both = reroll && banish;
+    const bw = 76;
+    if (reroll) {
+      const x = both ? L.w / 2 - (bw / 2 + 3) * u : L.w / 2;
+      this.rerollBtn = new PixelButton(this, x, y, "", () => this.reroll(), {
+        width: bw,
+        height: 15,
+        color: 0xa8_ff_e6,
+      });
+    }
+    if (banish) {
+      const x = both ? L.w / 2 + (bw / 2 + 3) * u : L.w / 2;
+      this.banishBtn = new PixelButton(this, x, y, "", () => this.toggleBanish(), {
+        width: bw,
+        height: 15,
+        color: 0xff_a0_88,
+      });
+    }
+    this.paintTools();
+    for (const b of [this.rerollBtn, this.banishBtn]) {
+      if (b) {
+        b.setAlpha(0);
+        this.tweens.add({ targets: b, alpha: 1, delay: 500, duration: 300 });
+      }
+    }
+  }
+
+  private paintTools(): void {
+    const ctx = run.ctx;
+    if (!ctx) {
+      return;
+    }
+    if (this.rerollBtn) {
+      this.rerollBtn.label.setText(`REROLL ${ctx.rerolls}`);
+      this.rerollBtn.label.setTint(ctx.rerolls > 0 ? COLORS.white : 0x7d_91_8d);
+      this.rerollBtn.bg.setTint(ctx.rerolls > 0 ? 0xa8_ff_e6 : 0x5b_6f_6c);
+    }
+    if (this.banishBtn) {
+      this.banishBtn.label.setText(this.banishMode ? "CANCEL" : `BANISH ${ctx.banishes}`);
+      this.banishBtn.label.setTint(ctx.banishes > 0 ? COLORS.white : 0x7d_91_8d);
+      this.banishBtn.bg.setTint(
+        this.banishMode ? 0xff_50_40 : ctx.banishes > 0 ? 0xff_a0_88 : 0x5b_6f_6c,
+      );
+    }
+  }
+
+  private reroll(): void {
+    const ctx = run.ctx;
+    const sim = run.sim;
+    if (!ctx || !sim || !this.armed || this.picked || ctx.rerolls <= 0) {
+      return;
+    }
+    const current = this.cards.map((c) => c.def.id);
+    let fresh = sim.rollDraft(current, Math.max(1, this.cards.length));
+    if (fresh.length === 0) {
+      fresh = sim.rollDraft([], Math.max(1, this.cards.length));
+    }
+    if (fresh.length === 0 || !ctx.useReroll()) {
+      return;
+    }
+    this.setBanishMode(false);
+    this.armed = false;
+    this.index = -1;
+    sfx("sfx.draft.reroll", "sfx.draft.hover", { volume: 0.8, rate: 1.5 });
+    haptic(15);
+    for (const [j, c] of this.cards.entries()) {
+      const root = c.root;
+      this.tweens.add({
+        targets: root,
+        alpha: 0,
+        scale: 0.6,
+        angle: (j - 1) * 14,
+        y: root.y + 30 * services.layout.ui,
+        duration: 200,
+        ease: "Quad.In",
+        onComplete: () => root.destroy(),
+      });
+    }
+    this.cards = [];
+    this.placeCards(fresh, 120);
+    this.paintTools();
+    this.time.delayedCall(380, () => {
+      this.armed = true;
+    });
+  }
+
+  private toggleBanish(): void {
+    const ctx = run.ctx;
+    if (!ctx || this.picked || (!this.banishMode && ctx.banishes <= 0)) {
+      return;
+    }
+    this.setBanishMode(!this.banishMode);
+    services.audio.play("sfx.ui.click", { volume: 0.6, rate: this.banishMode ? 0.8 : 1.1 });
+  }
+
+  private setBanishMode(on: boolean): void {
+    this.banishMode = on;
+    for (const c of this.cards) {
+      c.panel.setTint(on ? 0xff_9a_8a : c.tint);
+    }
+    this.hint?.setText(on ? "pick a mutation to banish for this run" : this.hintText);
+    this.hint?.setTint(on ? 0xff_8a_70 : COLORS.dim);
+    this.paintTools();
+  }
+
+  private banishCard(i: number): void {
+    const ctx = run.ctx;
+    const sim = run.sim;
+    const card = this.cards[i];
+    if (!ctx || !sim || !card || !ctx.banish(card.def.id)) {
+      return;
+    }
+    this.setBanishMode(false);
+    this.armed = false;
+    this.index = -1;
+    sfx("sfx.draft.banish", "sfx.draft.hover", { volume: 0.9, rate: 0.55 });
+    haptic([25, 30, 25]);
+    const root = card.root;
+    card.panel.setTint(0xff_40_30);
+    this.tweens.add({
+      targets: root,
+      x: root.x + 3 * services.layout.ui,
+      duration: 40,
+      yoyo: true,
+      repeat: 3,
+      onComplete: () => {
+        this.tweens.add({
+          targets: root,
+          scale: 0.1,
+          alpha: 0,
+          angle: -30,
+          duration: 240,
+          ease: "Quad.In",
+          onComplete: () => root.destroy(),
+        });
+      },
+    });
+    const others = this.cards.filter((c) => c !== card).map((c) => c.def.id);
+    const replacement = sim.rollDraft(others, 1)[0];
+    const n = this.cards.length;
+    if (replacement) {
+      const g = this.geometry(n);
+      const at = this.slot(g, i, n);
+      this.cards[i] = this.makeCard(
+        replacement,
+        i,
+        at.x,
+        at.y,
+        g.cw,
+        g.ch,
+        g.horizontal,
+        140 - i * 110,
+      );
+    } else {
+      this.cards.splice(i, 1);
+    }
+    this.time.delayedCall(620, () => {
+      this.armed = true;
+      if (this.cards.length === 0) {
+        this.play?.onDraftPicked("", false);
+        this.scene.stop();
+      }
+    });
   }
 
   private makeCard(
@@ -185,6 +409,7 @@ export class DraftScene extends Phaser.Scene {
     cw: number,
     ch: number,
     horizontal: boolean,
+    delay: number,
   ): Card {
     const u = services.layout.ui;
     const sim = run.sim;
@@ -193,11 +418,11 @@ export class DraftScene extends Phaser.Scene {
     glow.setDisplaySize(cw * u * 1.5, ch * u * 1.5);
     glow.setAlpha(def.rarity === "common" ? 0.12 : 0.32);
     const panel = nine(this, "ui.panel", 0, 0, cw, ch);
-    panel.setTint(
+    const tint =
       def.rarity === "common"
         ? 0xff_ff_ff
-        : Phaser.Display.Color.ValueToColor(color).lighten(25).color,
-    );
+        : Phaser.Display.Color.ValueToColor(color).lighten(25).color;
+    panel.setTint(tint);
     const icon = this.add.image(0, 0, services.art.get(`icon.mut.${def.id}`).tex);
     const parts: Array<Phaser.GameObjects.GameObject> = [glow, panel, icon];
     const stacks = sim ? stackOf(sim.stacks, def.id) : 0;
@@ -293,7 +518,7 @@ export class DraftScene extends Phaser.Scene {
       alpha: 1,
       scale: 1,
       angle: 0,
-      delay: 140 + i * 110,
+      delay: delay + i * 110,
       duration: 460,
       ease: "Back.Out",
       onStart: () => services.audio.play("sfx.draft.hover", { volume: 0.6, rate: 0.9 + i * 0.12 }),
@@ -302,7 +527,7 @@ export class DraftScene extends Phaser.Scene {
     root.on("pointerover", () => this.setFocus(i));
     root.on("pointerdown", () => this.setFocus(i));
     root.on("pointerup", () => this.pick(i));
-    return { def, root, panel, glow, homeX: hx, homeY: hy, focus: 0 };
+    return { def, root, panel, glow, homeX: hx, homeY: hy, focus: 0, tint };
   }
 
   private moveFocus(d: number): void {
@@ -320,6 +545,10 @@ export class DraftScene extends Phaser.Scene {
 
   private pick(i: number): void {
     if (!this.armed || this.picked) {
+      return;
+    }
+    if (this.banishMode) {
+      this.banishCard(i);
       return;
     }
     const card = this.cards[i];
@@ -355,7 +584,7 @@ export class DraftScene extends Phaser.Scene {
       });
     }
     this.tweens.add({
-      targets: this.chrome,
+      targets: [...this.chrome, ...[this.rerollBtn, this.banishBtn].filter((b) => b !== null)],
       alpha: 0,
       duration: 250,
     });

@@ -1,6 +1,5 @@
 import Phaser from "phaser";
-import { defaultSave } from "../../sim/save.ts";
-import { applyAudioSettings, services } from "../services.ts";
+import { applyAudioSettings, haptic, services } from "../services.ts";
 import { COLORS, MenuNav, PixelButton, nine, pixelText } from "../ui/widgets.ts";
 
 interface Row {
@@ -131,27 +130,54 @@ export class SettingsScene extends Phaser.Scene {
       buttons.push(btn);
     }
     const resetY = y0 + rows.length * rowH + 4 * u;
+    const credits = "font: Silkscreen (OFL)   audio: elevenlabs.io, Eleven Music";
+    const footer = pixelText(this, L.w / 2, cy + (ph / 2 - 14) * u, credits, {
+      size: 1,
+      color: 0x4f_7c_76,
+      maxWidth: (pw - 10) * u,
+      align: 1,
+    });
+    const inRun = this.from !== "Title";
+    let timer: Phaser.Time.TimerEvent | null = null;
     const reset: PixelButton = new PixelButton(
       this,
       L.w / 2,
       resetY,
-      "RESET SAVE",
+      inRun ? "RESET SAVE (FROM TITLE)" : "RESET SAVE",
       () => {
-        if (!this.confirmReset) {
-          this.confirmReset = true;
-          reset.label.setText("SURE? TAP AGAIN");
-          reset.label.setTint(COLORS.danger);
+        if (inRun) {
           return;
         }
-        const fresh = defaultSave();
-        services.save.data.stats = fresh.stats;
-        services.save.data.meta = fresh.meta;
-        services.save.data.settings = fresh.settings;
-        services.save.save();
+        if (!this.confirmReset) {
+          this.confirmReset = true;
+          reset.label.setText("ERASE EVERYTHING?");
+          reset.bg.setTint(0xff_50_40);
+          footer.setText("erases DNA, genes, strains, feats and records. press again to confirm.");
+          footer.setTint(0xff_8a_70);
+          services.audio.play("sfx.enemy.alert", { volume: 0.5, rate: 0.7 });
+          haptic([20, 40, 20]);
+          timer = this.time.delayedCall(5000, () => {
+            this.confirmReset = false;
+            reset.label.setText("RESET SAVE");
+            reset.label.setTint(COLORS.white);
+            reset.bg.setTint(0xff_b0_a0);
+            footer.setText(credits);
+            footer.setTint(0x4f_7c_76);
+          });
+          return;
+        }
+        timer?.remove();
+        services.save.resetProgress();
         applyAudioSettings();
-        this.scene.restart({ from: this.from });
+        services.audio.play("sfx.death", { volume: 0.6 });
+        const flash = this.add.rectangle(0, 0, L.w, L.h, 0xff_ff_ff, 0.6).setOrigin(0, 0);
+        this.tweens.add({ targets: flash, alpha: 0, duration: 400 });
+        this.time.delayedCall(260, () => {
+          this.scene.stop();
+          this.scene.get(this.from).scene.restart();
+        });
       },
-      { width: pw - 24, height: 15, color: 0xff_b0_a0 },
+      { width: pw - 24, height: 15, color: 0xff_b0_a0, locked: inRun },
     );
     const back = new PixelButton(this, L.w / 2, resetY + 19 * u, "BACK", () => this.close(), {
       width: pw - 24,
@@ -159,18 +185,6 @@ export class SettingsScene extends Phaser.Scene {
     });
     buttons.push(reset, back);
     new MenuNav(this, buttons, () => this.close());
-    pixelText(
-      this,
-      L.w / 2,
-      cy + (ph / 2 - 14) * u,
-      "font: Silkscreen (OFL)   audio: elevenlabs.io, Eleven Music",
-      {
-        size: 1,
-        color: 0x4f_7c_76,
-        maxWidth: (pw - 10) * u,
-        align: 1,
-      },
-    );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.input.keyboard?.removeAllListeners(),
     );

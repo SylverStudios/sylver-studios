@@ -75,7 +75,7 @@ export const STRAINS: ReadonlyArray<StrainDef> = [
     id: "prion",
     name: "Prion",
     tagline: "one hit, huge appetite",
-    rules: ["always exactly 1 Capsid", "+50% biomass", "+1 draft choice"],
+    rules: ["always 1 Capsid", "+50% biomass", "+1 draft choice"],
     unlock: { kind: "win" },
     speedMult: 1,
     capsidDelta: 0,

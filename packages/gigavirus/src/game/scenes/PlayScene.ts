@@ -1,10 +1,10 @@
 import Phaser from "phaser";
+import { sfx } from "../ui/metaUi.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { clamp } from "../../sim/math.ts";
 import { parseSeed, randomSeed } from "../../sim/rng.ts";
 import { botInput } from "../../sim/bot.ts";
 import { bossDef } from "../../sim/bosses.ts";
-import { describeUnlock } from "../meta.ts";
 import { mutationById } from "../../sim/mutations.ts";
 import { nextStage, stageIndexOf, syntheticCarry } from "../../sim/progression.ts";
 import type { RunCarry } from "../../sim/progression.ts";
@@ -21,7 +21,15 @@ import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { PlayerRenderer } from "../render/player.ts";
 import { Particles, Rings } from "../fx/particles.ts";
 import { resetInput, run } from "../run.ts";
-import { currentRun, runColors, settleRun, startRun } from "../meta.ts";
+import {
+  currentRun,
+  describeUnlock,
+  runColors,
+  settleRun,
+  stagesToWin,
+  startRun,
+} from "../meta.ts";
+import type { UnlockText } from "../meta.ts";
 import { flashScale, haptic, services } from "../services.ts";
 import { hud } from "./hudBus.ts";
 import { transitionTo } from "./TransitionScene.ts";
@@ -1306,7 +1314,7 @@ export class PlayScene extends Phaser.Scene {
     this.onDraftPicked(id, true);
     services.audio.setLowpass(false);
     const next = nextStage(this.sim.stage.id);
-    if (next) {
+    if (next && this.sim.run.stagesCleared < stagesToWin()) {
       this.advanceTo(next.id);
     } else {
       this.finish("victory");
@@ -1372,16 +1380,23 @@ export class PlayScene extends Phaser.Scene {
     services.save.save();
     for (const u of fresh) {
       const text = describeUnlock(u);
-      const delay = this.unlockQueue++ * 1400;
-      this.time.delayedCall(delay, () => {
-        this.unlockQueue = Math.max(0, this.unlockQueue - 1);
-        if (this.ended) {
-          return;
-        }
-        services.audio.play("sfx.unlock", { volume: 0.8 });
-        hud().callout(`${text.kind}: ${text.name.toUpperCase()}`, text.color, 0.7);
-      });
+      const delay = 600 + this.unlockQueue++ * 2400;
+      this.time.delayedCall(delay, () => this.showUnlock(text));
     }
+  }
+
+  private showUnlock(text: UnlockText): void {
+    if (this.ended) {
+      this.unlockQueue = Math.max(0, this.unlockQueue - 1);
+      return;
+    }
+    if (this.scene.isActive("Draft") || this.scene.isActive("Pause")) {
+      this.time.delayedCall(700, () => this.showUnlock(text));
+      return;
+    }
+    this.unlockQueue = Math.max(0, this.unlockQueue - 1);
+    sfx("sfx.unlock", "sfx.levelup", { volume: 0.8 });
+    hud().unlockToast(text.kind, text.name.toUpperCase(), text.color, text.icon);
   }
 
   private finish(outcome: "victory" | "defeat"): void {
