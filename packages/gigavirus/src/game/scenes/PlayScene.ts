@@ -949,6 +949,31 @@ export class PlayScene extends Phaser.Scene {
         });
         break;
       }
+      case "threatDebut": {
+        const c = this.sim.creatureById(e.id);
+        const name = speciesById(e.species)?.name ?? e.species;
+        hud().threatCallout(name.toUpperCase());
+        hud().alertMark(e.id);
+        services.audio.play("sfx.enemy.alert", { volume: 0.85, rate: 0.8 });
+        const r = c?.r ?? 20;
+        for (const k of [1.1, 1.4]) {
+          this.rings.add({
+            x: e.x,
+            y: e.y,
+            r0: r * k,
+            r1: r * 2.6,
+            width: r * 0.18,
+            color: 0xff_6a_3d,
+            alpha: 0.85,
+            life: 0.9,
+            follow: () => {
+              const t = this.sim.creatureById(e.id);
+              return t ? { x: t.x, y: t.y } : { x: e.x, y: e.y };
+            },
+          });
+        }
+        break;
+      }
       case "alert": {
         services.audio.play("sfx.enemy.alert", { volume: 0.7 });
         hud().alertMark(e.id);

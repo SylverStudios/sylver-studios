@@ -33,6 +33,8 @@ import type {
   ViewRect,
 } from "./types.ts";
 
+const THREAT_DEBUT_GAP = 2.5;
+
 export interface PlayerState {
   x: number;
   y: number;
@@ -183,6 +185,8 @@ export class Sim {
     stagesCleared: 0,
   };
   private events: Array<SimEvent> = [];
+  private readonly seenThreats = new Set<string>();
+  private lastDebut = Number.NEGATIVE_INFINITY;
   view: ViewRect;
   boss: ApexBoss | null = null;
   readonly twist: StageTwist | null;
@@ -347,6 +351,11 @@ export class Sim {
     return lv <= 0 ? 0 : TUNING.growth.levelBase * Math.pow(lv, TUNING.growth.levelExp);
   }
 
+  inGraceWindow(): boolean {
+    const graceTime = this.stage.director?.graceTime ?? TUNING.director.graceTime;
+    return this.graceEnabled && this.time < graceTime;
+  }
+
   graceRadius(): number {
     const d = this.stage.director;
     const graceTime = d?.graceTime ?? TUNING.director.graceTime;
@@ -371,8 +380,10 @@ export class Sim {
 
   efficiency(): number {
     const g = TUNING.growth;
+    const stageScale = this.phase === "feed" ? (this.stage.feedGrowthScale ?? 1) : 1;
     return (
       g.efficiency *
+      stageScale *
       Math.pow(
         TUNING.startRadius / Math.max(this.player.r, TUNING.startRadius),
         g.efficiencySizeExp,
@@ -453,7 +464,29 @@ export class Sim {
     if (this.twist) {
       this.twist.update(this.twistHost(), dt);
     }
+    if (active && p.alive && this.phase !== "boss") {
+      this.announceThreats();
+    }
     this.compact();
+  }
+
+  private announceThreats(): void {
+    if (this.time - this.lastDebut < THREAT_DEBUT_GAP) {
+      return;
+    }
+    const v = this.view;
+    for (const c of this.creatures) {
+      const def = c.species;
+      if (!c.alive || (def.minProgress ?? 0) <= 0 || this.seenThreats.has(def.id)) {
+        continue;
+      }
+      if (c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h) {
+        this.seenThreats.add(def.id);
+        this.lastDebut = this.time;
+        this.emit({ type: "threatDebut", id: c.id, species: def.id, x: c.x, y: c.y });
+        return;
+      }
+    }
   }
 
   private stepPlayer(dt: number, input: SimInput): void {
@@ -2097,6 +2130,8 @@ export class Sim {
       bossActive: this.phase === "boss",
       hunterBias: this.mods.hunterBias,
       graceR: this.graceRadius(),
+      graceHold: this.inGraceWindow(),
+      seenThreats: this.seenThreats,
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       newGroupId: () => this.nextGroup++,
