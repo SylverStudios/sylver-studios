@@ -20,6 +20,7 @@ export interface HudApi {
   alertMark(id: number): void;
   prompt(text: string, color: number): void;
   teach(text: string, color: number, lunge: boolean): void;
+  phaseTitle(text: string, color: number): void;
   banner(text: string, color: number): void;
   bossCard(name: string, subtitle: string, color?: number): void;
   bossHurt(): void;
@@ -56,6 +57,7 @@ const proxy: HudApi = {
   alertMark: (...a) => enqueue((h) => h.alertMark(...a)),
   prompt: (...a) => enqueue((h) => h.prompt(...a)),
   teach: (...a) => enqueue((h) => h.teach(...a)),
+  phaseTitle: (...a) => enqueue((h) => h.phaseTitle(...a)),
   banner: (...a) => enqueue((h) => h.banner(...a)),
   bossCard: (...a) => enqueue((h) => h.bossCard(...a)),
   bossHurt: () => enqueue((h) => h.bossHurt()),

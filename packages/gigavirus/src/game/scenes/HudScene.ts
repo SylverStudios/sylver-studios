@@ -143,6 +143,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private drains: Array<Drain> = [];
   private bossGhost = -1;
   private teachText!: Phaser.GameObjects.BitmapText;
+  private titleText!: Phaser.GameObjects.BitmapText;
+  private titleScale = 1;
   private teachPlate!: Phaser.GameObjects.Rectangle;
   private teachLunge = false;
   private teachColor = 0xff_ff_ff;
@@ -249,6 +251,14 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.teachPlate = this.add.rectangle(0, 0, 10, 10, 0x02_0b_0c, 0.82).setAlpha(0);
     this.teachText = pixelText(this, 0, 0, "", { size: 1, color: COLORS.white });
     this.teachText.setAlpha(0);
+    this.titleText = pixelText(this, 0, 0, "", {
+      size: 2,
+      bold: true,
+      outline: true,
+      color: COLORS.white,
+    });
+    this.titleText.setAlpha(0);
+    this.titleScale = this.titleText.scaleX;
     const pauseBg = nine(this, "ui.button", 0, 0, 16, 16);
     const bar1 = this.add.rectangle(-2 * u, 0, 2 * u, 7 * u, 0xff_ff_ff);
     const bar2 = this.add.rectangle(2 * u, 0, 2 * u, 7 * u, 0xff_ff_ff);
@@ -384,6 +394,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     this.teachText.setVisible(visible);
     this.teachPlate.setVisible(visible);
+    if (this.titleText.alpha > 0) {
+      this.placeTitle();
+    }
+    this.titleText.setVisible(visible);
     const promptOn = this.threatCard.length === 0;
     this.promptText.setVisible(promptOn);
     this.promptPlate.setVisible(promptOn);
@@ -1671,6 +1685,46 @@ export class HudScene extends Phaser.Scene implements HudApi {
     plate.setAlpha(0);
     this.tweens.add({ targets: t, alpha: 1, duration: 260 });
     this.tweens.add({ targets: plate, alpha: 0.85, duration: 260 });
+  }
+
+  phaseTitle(text: string, color: number): void {
+    const t = this.titleText;
+    this.tweens.killTweensOf(t);
+    t.setText(text);
+    t.setTint(color);
+    this.placeTitle();
+    t.setAlpha(0);
+    t.setScale(this.titleScale * 1.25);
+    this.tweens.add({
+      targets: t,
+      alpha: 1,
+      scale: this.titleScale,
+      duration: 220,
+      ease: "Back.Out",
+    });
+    this.tweens.add({ targets: t, alpha: 0, delay: 1700, duration: 450 });
+  }
+
+  private placeTitle(): void {
+    const L = services.layout;
+    const t = this.titleText;
+    const f = run.protoFrame;
+    let x = L.w / 2;
+    let y = Math.round(L.h * 0.3);
+    if (f) {
+      if (L.portrait) {
+        const top = L.safe.top + 100 * L.dpr;
+        y = Math.round((top + f.cy - f.r) / 2);
+      } else {
+        const left = this.lungeSide === "left" && L.touch;
+        const edge = left ? L.w - L.safe.right : L.safe.left;
+        const inner = left ? f.cx + f.r : f.cx - f.r;
+        x = Math.round((edge + inner) / 2);
+        y = Math.round(L.h * 0.36);
+      }
+    }
+    t.setOrigin(0.5, 0.5);
+    t.setPosition(x, y);
   }
 
   private placeTeach(): void {

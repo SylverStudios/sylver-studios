@@ -5,6 +5,7 @@ import {
   C2,
   C2_SPORE,
   c2Intensity,
+  c2Phase,
   c2RunRecord,
   gateLaneHalf,
   protoConfig,
@@ -147,6 +148,65 @@ describe("colony2 steering", () => {
   });
 });
 
+describe("colony2 bursts", () => {
+  it("seeds two separated launch sites past each scar, fires Bloom from them, and tires the mother", () => {
+    const sim = new Sim({ seed: 2, proto: protoConfig("fresh", undefined, 0, false, "gentle") });
+    const pilot = new ProtoPilot({ seed: 2, wander: 0.3 });
+    const seen = new Set<number>();
+    let bloomsChecked = 0;
+    let early = -1;
+    let late = -1;
+    for (let i = 0; i < 60 * 200 && sim.phase !== "outbreak" && sim.player.alive; i++) {
+      const c2 = sim.c2;
+      const finished = c2?.state === "finished";
+      sim.step(1 / 60, finished ? { moveX: 0, moveY: 0, lunge: false } : pilot.input(sim));
+      sim.drainEvents();
+      if (!c2) {
+        continue;
+      }
+      if (c2.phase > 0 && !seen.has(c2.phase)) {
+        seen.add(c2.phase);
+        const oldR = c2Phase(c2.phase - 1).arenaR;
+        const newR = c2Phase(c2.phase).arenaR;
+        expect(c2.scars.at(-1)).toBe(oldR);
+        expect(c2.sites.length).toBe(2);
+        for (const s of c2.sites) {
+          const d = Math.hypot(s.x - c2.centerX, s.y - c2.centerY);
+          expect(d).toBeGreaterThan(oldR);
+          expect(d).toBeLessThan(newR);
+        }
+        const [a, b] = c2.sites;
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(newR);
+      }
+      if (c2.pattern === "bloom" && c2.state === "telegraph" && c2.bloom && c2.stateT < 1 / 60) {
+        const [w1, w2] = c2.bloom.waves;
+        const at = (w: { sx: number; sy: number }): number =>
+          c2.sites.findIndex((s) => s.x === w.sx && s.y === w.sy);
+        expect(at(w1)).toBeGreaterThanOrEqual(0);
+        expect(at(w2)).toBe(1 - at(w1));
+        bloomsChecked++;
+      }
+      const m = sim.creatureById(c2.id);
+      if (finished && m) {
+        const v = Math.hypot(m.vx, m.vy);
+        if (c2.stateT > 0.6 && c2.stateT < 0.8) {
+          early = Math.max(early, v);
+        }
+        if (c2.stateT > 3 && c2.stateT < 3.2) {
+          late = Math.max(late, v);
+        }
+        if (c2.stateT > 3.3) {
+          break;
+        }
+      }
+    }
+    expect([...seen]).toEqual([1, 2]);
+    expect(bloomsChecked).toBeGreaterThan(1);
+    expect(early).toBeGreaterThan(0);
+    expect(late / early).toBeLessThan(C2.tiredFlee / C2.fleeFactor + 0.05);
+  });
+});
+
 describe("colony2 ring gates", () => {
   it("never fires a spore into either drawn lane, at three radii in every phase", () => {
     let gatesChecked = 0;
@@ -168,7 +228,7 @@ describe("colony2 ring gates", () => {
             const coreR = sim.coreRadius();
             const grace = C2.laneGraceCss / pxPerUnit(c2.memR);
             const fired = sim.creatures
-              .filter((s) => s.alive && s.species.id === C2_SPORE)
+              .filter((s) => s.alive && s.species.id === C2_SPORE && s.slot === 1)
               .map((s) => Math.atan2(s.vy, s.vx));
             expect(fired.length).toBeGreaterThan(0);
             for (const g of c2.gates) {

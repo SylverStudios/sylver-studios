@@ -108,16 +108,21 @@ export class Colony2View {
     g.strokeCircle(c2.centerX, c2.centerY, R + 3 * px);
     g.lineStyle(2.5 * px, MEMBRANE, 0.75);
     g.strokeCircle(c2.centerX, c2.centerY, R);
+    this.drawScars(c2, px);
+    this.drawSites(c2, px);
     if (this.crack) {
       const k = this.crack;
       k.t += dt;
       const life = C2.burstTime + 0.4;
       const a = 1 - clamp01(k.t / life);
-      if (a <= 0) {
+      const fade = 1 - clamp01(k.t / 2.6);
+      if (fade <= 0) {
         this.crack = null;
       } else {
-        g.lineStyle(2 * px, MEMBRANE, 0.6 * a);
+        g.lineStyle(2 * px, MEMBRANE, 0.6 * fade);
         g.strokeCircle(c2.centerX, c2.centerY, k.from);
+      }
+      if (a > 0) {
         const base = Math.atan2(k.y - c2.centerY, k.x - c2.centerX);
         g.lineStyle(2.5 * px, 0xff_ff_ff, 0.8 * a);
         for (let i = 0; i < 7; i++) {
@@ -132,6 +137,79 @@ export class Colony2View {
           );
         }
       }
+    }
+  }
+
+  private drawScars(c2: Colony2Boss, px: number): void {
+    const g = this.under;
+    const cx = c2.centerX;
+    const cy = c2.centerY;
+    for (const [i, sr] of c2.scars.entries()) {
+      if (sr >= c2.memR - 1) {
+        continue;
+      }
+      g.lineStyle(9 * px, MEMBRANE, 0.06);
+      g.strokeCircle(cx, cy, sr);
+      g.lineStyle(2 * px, MEMBRANE, 0.42);
+      const steps = 120;
+      let pen = false;
+      g.beginPath();
+      for (let j = 0; j <= steps; j++) {
+        const a = (j / steps) * TAU;
+        const torn = Math.sin(a * 7 + i * 1.7) + Math.sin(a * 13 + i * 3.1) > 1.25;
+        if (torn) {
+          if (pen) {
+            g.strokePath();
+            g.beginPath();
+            pen = false;
+          }
+          continue;
+        }
+        const rr = sr + Math.sin(a * 29 + i) * 3 * px;
+        const x = cx + Math.cos(a) * rr;
+        const y = cy + Math.sin(a) * rr;
+        if (pen) {
+          g.lineTo(x, y);
+        } else {
+          g.moveTo(x, y);
+          pen = true;
+        }
+      }
+      if (pen) {
+        g.strokePath();
+      }
+    }
+  }
+
+  private drawSites(c2: Colony2Boss, px: number): void {
+    const g = this.under;
+    const reveal = clamp01(c2.memT);
+    const pod = COLONY2.twinR * 0.45 * (0.3 + 0.7 * reveal);
+    for (const [i, s] of c2.sites.entries()) {
+      const base = Math.atan2(s.y - c2.centerY, s.x - c2.centerX);
+      g.lineStyle(3 * px, MEMBRANE, 0.35);
+      for (const [da, l] of [
+        [0, 1.25],
+        [0.55, 1.05],
+        [-0.55, 1.05],
+        [Math.PI + 0.35, 0.8],
+        [Math.PI - 0.35, 0.8],
+      ]) {
+        const a = base + da;
+        g.lineBetween(
+          s.x + Math.cos(a) * pod * 0.6,
+          s.y + Math.sin(a) * pod * 0.6,
+          s.x + Math.cos(a + 0.2) * pod * (1 + l),
+          s.y + Math.sin(a + 0.2) * pod * (1 + l),
+        );
+      }
+      const beat = this.pulse(1.2 + i * 0.3);
+      g.fillStyle(0x2a_44_18, 0.95);
+      g.fillCircle(s.x, s.y, pod);
+      g.lineStyle(3 * px, MEMBRANE, 0.55 + 0.2 * beat);
+      g.strokeCircle(s.x, s.y, pod);
+      g.fillStyle(MEMBRANE, 0.25 + 0.2 * beat);
+      g.fillCircle(s.x, s.y, pod * 0.38);
     }
   }
 
@@ -830,7 +908,7 @@ export class Colony2View {
         }
         services.audio.play("sfx.apex.roar", { rate: 1.15 });
         services.audio.play("sfx.capsid.break", { rate: 0.6, volume: 0.6 });
-        hud().callout(e.name, 0xd3_ef_6a, 1.2, "flip");
+        hud().phaseTitle(e.name, 0xd3_ef_6a);
         return true;
       }
       case "protoTwinFlip": {

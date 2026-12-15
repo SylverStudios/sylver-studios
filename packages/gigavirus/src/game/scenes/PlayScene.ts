@@ -295,6 +295,7 @@ export class PlayScene extends Phaser.Scene {
     this.camDir = new CameraDirector();
     this.camDir.snapTo({ ...this.sim.player, vx: 0, vy: 0 }, 0);
     if (proto) {
+      this.bg.state.rimless = true;
       this.frameProto(true);
     }
     if (arriving) {
@@ -1919,7 +1920,12 @@ export class PlayScene extends Phaser.Scene {
       left = Math.max(left, L.w / 2 - (bottom - top) / 2);
       right = Math.min(right, L.w / 2 + (bottom - top) / 2);
     }
-    const fit = Math.min(right - left, bottom - top) * (COLONY2.fitCss / COLONY2.refCss);
+    const fit = L.portrait
+      ? Math.min(
+          (L.w - L.safe.left - L.safe.right) * (COLONY2.portraitCss / COLONY2.refCss),
+          bottom - top,
+        )
+      : Math.min(right - left, bottom - top) * (COLONY2.fitCss / COLONY2.refCss);
     const zoom = fit / (2 * f.arenaR);
     const sx = (left + right) / 2;
     const sy = (top + bottom) / 2;
