@@ -176,7 +176,7 @@ export class SummaryScene extends Phaser.Scene {
       ["GRAZES", `${r.grazes}`],
       ["POUNCES", `${r.pounces}`],
     ];
-    const rowH = (compact ? 9 : 10) * u;
+    const rowH = (compact ? 11 : 12) * u;
     const half = left.w / 2 - 4 * u;
     for (const [i, [name, value]] of stats.entries()) {
       const col = i % 2;
@@ -358,7 +358,7 @@ export class SummaryScene extends Phaser.Scene {
     if (d.splicerMult > 1) {
       lines.push(["SPLICER", `x${d.splicerMult.toFixed(2)}`, 0]);
     }
-    const lh = (compact ? 8 : 9) * u;
+    const lh = (compact ? 11 : 12) * u;
     const start = 2000;
     const step = 260;
     for (const [i, [label, value, amount]] of lines.entries()) {
