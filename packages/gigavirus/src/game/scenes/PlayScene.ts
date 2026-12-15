@@ -115,7 +115,7 @@ export class PlayScene extends Phaser.Scene {
     this.outbreak = false;
     this.ended = false;
     this.swellR = 0;
-    this.onboardStep = services.save.data.meta.onboardingDone ? 99 : 0;
+    this.onboardStep = services.save.data.meta.onboardingDone || arriving ? 99 : 0;
     this.onboardTimer = 0;
     this.surgeLine = null;
 
@@ -245,6 +245,8 @@ export class PlayScene extends Phaser.Scene {
     cam.x = 0;
     cam.y = 0;
     this.tweens.add({ targets: cam, overrideBlend: 0, duration: 1900, ease: "Cubic.InOut" });
+    run.letterbox = 1;
+    this.tweens.add({ targets: run, letterbox: 0, delay: 700, duration: 600, ease: "Cubic.In" });
     this.flashRect.setTint(0xff_ff_ff);
     this.flash.v = 1;
     this.tweens.add({ targets: this.flash, v: 0, duration: 1100, ease: "Quad.Out" });
