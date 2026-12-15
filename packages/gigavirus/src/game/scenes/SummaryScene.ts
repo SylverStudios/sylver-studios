@@ -45,17 +45,18 @@ export class SummaryScene extends Phaser.Scene {
       return o;
     };
     const cx = L.w / 2;
-    let y = 12 * u;
+    const compact = L.uiH < 300;
+    let y = (compact ? 9 : 12) * u;
     const title = place(
       pixelText(this, cx, y, win ? "OUTBREAK!" : "ABSORBED", {
-        size: 3,
+        size: compact ? 2 : 3,
         bold: true,
         outline: true,
         color: win ? COLORS.magenta : COLORS.danger,
         originY: 0,
       }),
     );
-    y += title.height + 4 * u;
+    y += title.height + (compact ? 3 : 4) * u;
     const sub = place(
       pixelText(
         this,
@@ -71,7 +72,7 @@ export class SummaryScene extends Phaser.Scene {
         },
       ),
     );
-    y += sub.height + 4 * u;
+    y += sub.height + (compact ? 2 : 4) * u;
     if (win) {
       const tbc = place(
         pixelText(this, cx, y, "TO BE CONTINUED", {
@@ -82,16 +83,18 @@ export class SummaryScene extends Phaser.Scene {
         }),
       );
       this.tweens.add({ targets: tbc, alpha: 0.4, duration: 700, yoyo: true, repeat: -1 });
-      y += tbc.height + 6 * u;
+      y += tbc.height + (compact ? 4 : 6) * u;
     } else {
-      y += 4 * u;
+      y += (compact ? 2 : 4) * u;
     }
     const prevBest = run.prevBest;
     const score = Math.round(sim.score);
-    const label = place(pixelText(this, cx, y, "SCORE", { color: COLORS.dim, originY: 0 }));
-    y += label.height + 2 * u;
+    if (!compact) {
+      const label = place(pixelText(this, cx, y, "SCORE", { color: COLORS.dim, originY: 0 }));
+      y += label.height + 2 * u;
+    }
     const scoreText = place(
-      pixelText(this, cx, y, "0", { size: 3, bold: true, outline: true, originY: 0 }),
+      pixelText(this, cx, y, "0", { size: compact ? 2 : 3, bold: true, outline: true, originY: 0 }),
     );
     y += scoreText.height + 2 * u;
     let tick = 0;
@@ -119,7 +122,7 @@ export class SummaryScene extends Phaser.Scene {
         services.audio.play("sfx.levelup", { volume: 0.6 });
       });
     }
-    y += best.height + 6 * u;
+    y += best.height + (compact ? 3 : 6) * u;
     const r = sim.run;
     const stats: Array<[string, string]> = [
       ["EATEN", `${r.eaten}`],
@@ -131,7 +134,7 @@ export class SummaryScene extends Phaser.Scene {
     ];
     const twoCols = !L.portrait;
     const colW = twoCols ? inner / 2 - 6 * u : inner;
-    const rowH = 11 * u;
+    const rowH = (compact ? 10 : 11) * u;
     for (const [i, [name, value]] of stats.entries()) {
       const col = twoCols ? i % 2 : 0;
       const row = twoCols ? Math.floor(i / 2) : i;
@@ -180,7 +183,7 @@ export class SummaryScene extends Phaser.Scene {
     const seed = place(
       pixelText(this, cx, y, `SEED ${formatSeed(sim.seed)}`, { color: COLORS.dim, originY: 0 }),
     );
-    y += seed.height + 8 * u;
+    y += seed.height + (compact ? 5 : 8) * u;
     const bw = Math.floor((pw - 26) / 2);
     const by = y + 9 * u;
     const again = new PixelButton(
@@ -206,7 +209,7 @@ export class SummaryScene extends Phaser.Scene {
     );
     place(again);
     place(toTitle);
-    y = by + 9 * u + 10 * u;
+    y = by + 9 * u + (compact ? 7 : 10) * u;
     const ph = Math.ceil(y / u);
     const top = Math.round(Math.max(L.safe.top + 4 * u, L.h / 2 - y / 2));
     const panel = nine(this, "ui.panel", cx, top + y / 2, pw, ph);

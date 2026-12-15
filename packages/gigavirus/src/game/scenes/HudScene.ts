@@ -118,7 +118,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
     this.pauseBtn.on("pointerup", () => this.pauseBtn.setScale(1));
     this.lungeBtn = this.add.image(0, 0, services.art.get("ui.lunge").tex);
-    if (services.debug) {
+    if (services.debug && services.overlay) {
       this.debugText = pixelText(this, 0, 0, "", {
         size: 1,
         outline: true,
