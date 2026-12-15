@@ -1,6 +1,6 @@
 import { HUNTER_BEHAVIORS } from "./behaviors.ts";
 import { clamp, len, lerp } from "./math.ts";
-import { HUNTING_SEASON } from "./meta/resistance.ts";
+import { HUNTING_SEASON_CAP } from "./meta/resistance.ts";
 import type { Rng } from "./rng.ts";
 import { bodyRadius, speciesById } from "./species.ts";
 import { TUNING } from "./tuning.ts";
@@ -34,7 +34,7 @@ export function isHunter(def: SpeciesDef): boolean {
 
 function aliveCap(host: DirectorHost, def: SpeciesDef): number {
   return (host.hunterBias ?? 0) > 0 && isHunter(def)
-    ? Math.ceil(def.maxAlive * HUNTING_SEASON.capMult)
+    ? Math.ceil(def.maxAlive * HUNTING_SEASON_CAP)
     : def.maxAlive;
 }
 
@@ -368,9 +368,11 @@ export class Director {
       }
       return;
     }
-    const bias = host.hunterBias ?? 0;
-    const hunter = bias > 0 && this.rng.chance(bias) ? this.chooseHunter(host) : undefined;
-    const larger = hunter !== undefined || this.rng.chance(this.largerShare(host));
+    const larger = this.rng.chance(this.largerShare(host));
+    const hunter =
+      larger && (host.hunterBias ?? 0) > 0 && this.rng.chance(host.hunterBias ?? 0)
+        ? this.chooseHunter(host)
+        : undefined;
     const choice = hunter ?? this.chooseSpecies(host, this.desiredRadius(host, larger));
     if (!choice) {
       return;

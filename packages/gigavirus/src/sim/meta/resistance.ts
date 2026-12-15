@@ -15,10 +15,7 @@ export const RESISTANCE: ReadonlyArray<ResistanceLevel> = [
   { level: 5, name: "Lingering Toxins", modifier: "Hazards last 50% longer" },
 ];
 
-export const HUNTING_SEASON = {
-  share: 0.12,
-  capMult: 1.25,
-};
+export const HUNTING_SEASON_CAP = 1.25;
 
 export interface ResistanceEffects {
   creatureSpeedMult: number;
@@ -37,7 +34,7 @@ export function resistanceEffects(levelRaw: number): ResistanceEffects {
   const level = clampResistance(levelRaw);
   return {
     creatureSpeedMult: level >= 1 ? 1.15 : 1,
-    hunterBias: level >= 2 ? HUNTING_SEASON.share : 0,
+    hunterBias: level >= 2 ? 0.35 : 0,
     capsidDelta: level >= 3 ? -1 : 0,
     bossScale: level >= 4 ? 1.2 : 1,
     hazardLifeMult: level >= 5 ? 1.5 : 1,
