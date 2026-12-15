@@ -3,7 +3,7 @@ import { stackOf } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
-import { COLORS, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, nine, pixelText, titleRoom } from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -86,14 +86,15 @@ export class DraftScene extends Phaser.Scene {
       bold: true,
       outline: true,
       color: evo ? COLORS.evolution : COLORS.pink,
+      fit: titleRoom(),
     });
     const sub = pixelText(
       this,
       L.w / 2,
       top + 20 * u,
       evo
-        ? "pick 1 of 3 and heal 1 capsid"
-        : `growth level ${sim.player.level - sim.pendingLevels + 1}: pick 1 of 3`,
+        ? `Pick 1 of ${offers.length} and heal 1 Capsid`
+        : `Growth level ${sim.player.level - sim.pendingLevels + 1}: pick 1 of ${offers.length}`,
       {
         size: 1,
         outline: true,
@@ -109,26 +110,31 @@ export class DraftScene extends Phaser.Scene {
 
     const horizontal = L.w / L.h > 1.05;
     const n = offers.length;
+    const hintY = L.h - L.safe.bottom - 12 * u;
+    const regionTop = sub.y + sub.height / 2 + 10 * u;
+    const regionBottom = hintY - 16 * u;
+    const regionH = Math.max(40 * u, regionBottom - regionTop) / u;
+    const gap = 8;
     let cw: number;
     let ch: number;
     if (horizontal) {
-      cw = Math.min(108, Math.floor((L.uiW - 24 - (n - 1) * 8) / n));
-      ch = Math.min(150, L.uiH - 64);
+      cw = Math.min(108, Math.floor((L.uiW - 24 - (n - 1) * gap) / n));
+      ch = Math.min(150, Math.floor(regionH));
     } else {
       cw = Math.min(210, L.uiW - 16);
-      ch = Math.min(78, Math.floor((L.uiH - 120) / n) - 6);
+      ch = Math.min(96, Math.floor((regionH - (n - 1) * gap) / n));
     }
-    const midY = horizontal ? L.h / 2 + 14 * u : L.h / 2 + 18 * u;
+    const midY = Math.round((regionTop + regionBottom) / 2);
     for (const [i, def] of offers.entries()) {
-      const hx = horizontal ? L.w / 2 + (i - (n - 1) / 2) * (cw + 8) * u : L.w / 2;
-      const hy = horizontal ? midY : midY + (i - (n - 1) / 2) * (ch + 6) * u;
+      const hx = horizontal ? L.w / 2 + (i - (n - 1) / 2) * (cw + gap) * u : L.w / 2;
+      const hy = horizontal ? midY : midY + (i - (n - 1) / 2) * (ch + gap) * u;
       this.cards.push(this.makeCard(def, i, hx, hy, cw, ch, horizontal));
     }
     const hint = pixelText(
       this,
       L.w / 2,
-      L.h - L.safe.bottom - 12 * u,
-      L.touch ? "tap a card" : "click, or press 1 2 3",
+      hintY,
+      L.touch ? "Tap a card" : `Click, or press 1-${n}`,
       {
         size: 1,
         outline: true,

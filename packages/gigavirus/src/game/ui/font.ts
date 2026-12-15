@@ -1,24 +1,24 @@
 import Phaser from "phaser";
 
 export const FONT_FAMILY = "GigaPixel";
-export const FONT_URL = "fonts/Silkscreen-Regular.ttf";
-export const FONT_BOLD_URL = "fonts/Silkscreen-Bold.ttf";
+export const FONT_URL = "fonts/ArkPixel-10px-latin.woff2";
 export const FONT = "px";
 export const FONT_OUTLINE = "px-o";
-export const FONT_BOLD = "pxb";
-export const FONT_BOLD_OUTLINE = "pxb-o";
-export const FONT_SIZE = 8;
-const LINE_HEIGHT = 10;
+export const FONT_BOLD = FONT;
+export const FONT_BOLD_OUTLINE = FONT_OUTLINE;
+export const FONT_SIZE = 10;
+const LINE_HEIGHT = 12;
+const BASELINE = 10;
+const GLYPH_OVERRIDES = new Map<string, ReadonlyArray<string>>([
+  ["V", ["#...#", "#...#", "#...#", ".#.#.", ".#.#.", ".#.#.", "..#.."]],
+]);
 const CHARSET =
-  " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~×•…·";
+  " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 
 export async function loadFonts(): Promise<boolean> {
   try {
-    const regular = new FontFace(FONT_FAMILY, `url(${FONT_URL})`, { weight: "400" });
-    const bold = new FontFace(FONT_FAMILY, `url(${FONT_BOLD_URL})`, { weight: "700" });
-    const [r, b] = await Promise.all([regular.load(), bold.load()]);
-    document.fonts.add(r);
-    document.fonts.add(b);
+    const face = new FontFace(FONT_FAMILY, `url(${FONT_URL})`);
+    document.fonts.add(await face.load());
     return true;
   } catch {
     return false;
@@ -47,13 +47,13 @@ function chars(text: string): Array<string> {
   return out;
 }
 
-function rasterize(weight: number, outline: boolean): Raster {
+function rasterize(outline: boolean): Raster {
   const pad = outline ? 1 : 0;
   const measure = document.createElement("canvas").getContext("2d");
   if (!measure) {
     throw new Error("2d canvas unavailable");
   }
-  measure.font = `${weight} ${FONT_SIZE}px ${FONT_FAMILY}, monospace`;
+  measure.font = `${FONT_SIZE}px ${FONT_FAMILY}, monospace`;
   const cellH = LINE_HEIGHT + pad * 2;
   const cols = 16;
   const advances = chars(CHARSET).map((ch) =>
@@ -77,8 +77,15 @@ function rasterize(weight: number, outline: boolean): Raster {
     const row = Math.floor(i / cols);
     const x = col * cellW;
     const y = row * cellH;
-    ctx.fillText(ch, x + pad + 1, y + pad + FONT_SIZE);
-    glyphs.push({ code: ch.charCodeAt(0), x, y, w: cellW, h: cellH, advance: advances[i] ?? 4 });
+    ctx.fillText(ch, x + pad + 1, y + pad + BASELINE);
+    glyphs.push({
+      code: ch.charCodeAt(0),
+      x,
+      y,
+      w: cellW,
+      h: cellH,
+      advance: advances[i] ?? 4,
+    });
   });
   const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const d = img.data;
@@ -87,6 +94,25 @@ function rasterize(weight: number, outline: boolean): Raster {
   const solid = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) {
     solid[i] = (d[i * 4 + 3] ?? 0) >= 110 ? 1 : 0;
+  }
+  for (const g of glyphs) {
+    const rows = GLYPH_OVERRIDES.get(String.fromCharCode(g.code));
+    if (!rows) {
+      continue;
+    }
+    for (let yy = 0; yy < g.h; yy++) {
+      for (let xx = 0; xx < g.w; xx++) {
+        solid[(g.y + yy) * W + g.x + xx] = 0;
+      }
+    }
+    const top = g.y + pad + BASELINE - rows.length;
+    rows.forEach((row, ry) => {
+      for (let rx = 0; rx < row.length; rx++) {
+        if (row.charAt(rx) === "#") {
+          solid[(top + ry) * W + g.x + pad + 1 + rx] = 1;
+        }
+      }
+    });
   }
   for (let i = 0; i < W * H; i++) {
     const on = solid[i] === 1;
@@ -126,11 +152,11 @@ function rasterize(weight: number, outline: boolean): Raster {
   return { canvas, glyphs };
 }
 
-function register(scene: Phaser.Scene, key: string, weight: number, outline: boolean): void {
+function register(scene: Phaser.Scene, key: string, outline: boolean): void {
   if (scene.cache.bitmapFont.exists(key)) {
     return;
   }
-  const { canvas, glyphs } = rasterize(weight, outline);
+  const { canvas, glyphs } = rasterize(outline);
   const texKey = `__font_${key}`;
   const tex = scene.textures.addCanvas(texKey, canvas);
   if (!tex) {
@@ -158,7 +184,7 @@ function register(scene: Phaser.Scene, key: string, weight: number, outline: boo
       data: {},
       kerning: {},
     };
-    chars[g.code] = Object.assign(entry, { xAdvance: g.advance + (weight > 500 ? 1 : 0) });
+    chars[g.code] = Object.assign(entry, { xAdvance: g.advance });
     tex.add(String.fromCharCode(g.code), 0, g.x, g.y, g.w, g.h);
   }
   const data: Phaser.Types.GameObjects.BitmapText.BitmapFontData = {
@@ -172,8 +198,6 @@ function register(scene: Phaser.Scene, key: string, weight: number, outline: boo
 }
 
 export function registerBitmapFonts(scene: Phaser.Scene): void {
-  register(scene, FONT, 400, false);
-  register(scene, FONT_OUTLINE, 400, true);
-  register(scene, FONT_BOLD, 700, false);
-  register(scene, FONT_BOLD_OUTLINE, 700, true);
+  register(scene, FONT, false);
+  register(scene, FONT_OUTLINE, true);
 }

@@ -15,6 +15,7 @@ const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
 
 function veinSim(seed = 1): Sim {
   const sim = new Sim({ seed, stageId: "vein", view: { x: -150, y: -100, w: 300, h: 200 } });
+  sim.graceEnabled = false;
   sim.clearCreatures();
   sim.drainEvents();
   return sim;
@@ -217,6 +218,29 @@ describe("vein creatures", () => {
     }
     expect(hit).toBe(true);
     expect(a.alive).toBe(false);
+  });
+
+  it("holds lymphocytes, neutrophils and B-cells off during the opening grace", () => {
+    const sim = veinSim();
+    sim.graceEnabled = true;
+    expect(sim.graceRadius()).toBeGreaterThan(0);
+    const hunters = [
+      sim.debugSpawn("lymphocyte", 60, 0, sim.player.r * 1.5),
+      sim.debugSpawn("neutrophil", -120, 0, 26),
+      sim.debugSpawn("bcell", 0, 160, 38),
+    ];
+    const ids = new Set(hunters.map((c) => c.id));
+    const events = stepN(sim, 60 * 3);
+    const engaged = events.filter(
+      (e) =>
+        e.type === "hit" ||
+        ((e.type === "alert" || e.type === "enemyWindup" || e.type === "antibodyFire") &&
+          ids.has(e.id)),
+    );
+    expect(engaged).toEqual([]);
+    for (const c of hunters) {
+      expect(len(c.x - sim.player.x, c.y - sim.player.y) - c.r).toBeGreaterThan(sim.player.r + 20);
+    }
   });
 });
 

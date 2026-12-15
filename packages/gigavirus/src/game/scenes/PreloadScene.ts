@@ -16,6 +16,7 @@ export class PreloadScene extends Phaser.Scene {
   private progress = 0;
   private shown = 0;
   private bar!: Phaser.GameObjects.Graphics;
+  private barY = 0;
   private logo: Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText | null = null;
   private logoBase = 1;
   private t = 0;
@@ -62,13 +63,18 @@ export class PreloadScene extends Phaser.Scene {
     const logoH = this.textures.exists("ui.logo")
       ? this.textures.get("ui.logo").getSourceImage().height * this.logoBase
       : 32 * u;
-    const tag = pixelText(this, L.w / 2, L.h * 0.4 + logoH / 2 + 14 * u, TAGLINE, {
+    const tag = pixelText(this, L.w / 2, L.h * 0.4 + logoH / 2 + 6 * u, TAGLINE, {
       size: 1,
       outline: true,
       color: 0xbf_e9_e0,
       maxWidth: Math.min(L.w * 0.86, 240 * u),
       align: 1,
+      originY: 0,
     });
+    this.barY = Math.min(
+      L.h - L.safe.bottom - 8 * u,
+      Math.max(Math.round(L.h * 0.72), Math.round(tag.y + tag.height + 12 * u)),
+    );
     tag.setAlpha(0);
     this.tweens.add({ targets: tag, alpha: 1, delay: 500, duration: 600 });
     this.bar = this.add.graphics();
@@ -114,7 +120,7 @@ export class PreloadScene extends Phaser.Scene {
     const w = Math.min(L.w * 0.5, 120 * u);
     const h = 3 * u;
     const x = Math.round(L.w / 2 - w / 2);
-    const y = Math.round(L.h * 0.72);
+    const y = this.barY;
     g.fillStyle(0x0c_2b_2a, 1);
     g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
     g.fillStyle(this.done ? COLORS.aqua : COLORS.magenta, 1);

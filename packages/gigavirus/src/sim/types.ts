@@ -120,6 +120,12 @@ export interface DirectorTuning {
   cullDistanceScreens: number;
   moteShare: number;
   bossPopulationScale: number;
+  inViewMin: number;
+  inViewMax: number;
+  edgeFillPerSecond: number;
+  graceTime: number;
+  graceSafeScreens: number;
+  graceFadeTime: number;
 }
 
 export interface Creature {
