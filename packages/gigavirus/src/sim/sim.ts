@@ -1,0 +1,1388 @@
+import { BEHAVIORS, initBehaviorState } from "./behaviors.ts";
+import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
+import { ColonyBoss, COLONY } from "./colony.ts";
+import type { BossHost } from "./colony.ts";
+import { Director } from "./director.ts";
+import type { DirectorHost } from "./director.ts";
+import type { SimEvent } from "./events.ts";
+import { approachAngle, clamp, clamp01, len, TAU } from "./math.ts";
+import { mutationById, rollDraft, rollEvolutions } from "./mutations.ts";
+import type { MutationDef, Stacks } from "./mutations.ts";
+import { slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
+import { Rng } from "./rng.ts";
+import { SPECIES, bodyRadius, speciesById } from "./species.ts";
+import { stageById } from "./stages.ts";
+import { deriveStats } from "./stats.ts";
+import type { PlayerStats } from "./stats.ts";
+import { TUNING } from "./tuning.ts";
+import type { Creature, SimInput, SpeciesDef, StageDef, StagePhase, ViewRect } from "./types.ts";
+
+export interface PlayerState {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  mass: number;
+  alive: boolean;
+  capsid: number;
+  maxCapsid: number;
+  invuln: number;
+  facing: number;
+  lungeActive: number;
+  lungeInvuln: number;
+  lungeCharges: number;
+  lungeCd: number;
+  lungeDirX: number;
+  lungeDirY: number;
+  xp: number;
+  level: number;
+  tier: number;
+  frenzy: number;
+  frenzyT: number;
+  eatsSinceRegen: number;
+  dormantUsed: boolean;
+  stormTimer: number;
+  onWall: boolean;
+  moveX: number;
+  moveY: number;
+}
+
+export interface AllyState {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  targetId: number;
+  angle: number;
+}
+
+export interface RunStats {
+  eaten: number;
+  maxFrenzy: number;
+  grazes: number;
+  hitsTaken: number;
+  lunges: number;
+  pounces: number;
+  maxRadius: number;
+  bossesDevoured: number;
+  timeAlive: number;
+  stagesCleared: number;
+}
+
+export interface SimOptions {
+  seed: number;
+  stageId?: string;
+  view?: ViewRect;
+}
+
+const SPILL_LIFETIME = 14;
+
+function blankCreature(species: SpeciesDef): Creature {
+  return {
+    id: 0,
+    species,
+    alive: false,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    r: 1,
+    spawnR: 1,
+    heading: 0,
+    age: 0,
+    stun: 0,
+    edible: false,
+    pounceable: false,
+    mode: 0,
+    timer: 0,
+    timer2: 0,
+    turn: 0,
+    wallTimer: 0,
+    groupId: 0,
+    tx: 0,
+    ty: 0,
+    shedAcc: 0,
+    lastGraze: 0,
+    lastSporeHit: 0,
+    lastLysis: 0,
+    telegraph: 0,
+    telegraphKind: 0,
+    alert: 0,
+    lifetime: Infinity,
+    noCull: false,
+    parentId: 0,
+    slot: 0,
+    phase: 0,
+    vortex: 0,
+  };
+}
+const SPILL_PICKUP_DELAY = 0.55;
+
+export class Sim {
+  readonly seed: number;
+  readonly stage: StageDef;
+  readonly arenaR: number;
+  readonly rng: Rng;
+  private readonly worldRng: Rng;
+  private readonly draftRng: Rng;
+  private readonly director: Director;
+  time = 0;
+  phase: StagePhase = "feed";
+  phaseTimer = 0;
+  readonly creatures: Array<Creature> = [];
+  private readonly pool: Array<Creature> = [];
+  private readonly byId = new Map<number, Creature>();
+  private nextId = 1;
+  private nextGroup = 1;
+  private readonly groups = new Map<number, GroupInfo>();
+  readonly player: PlayerState;
+  readonly stacks: Stacks = new Map();
+  stats: PlayerStats;
+  readonly picked: Array<string> = [];
+  score = 0;
+  readonly run: RunStats = {
+    eaten: 0,
+    maxFrenzy: 0,
+    grazes: 0,
+    hitsTaken: 0,
+    lunges: 0,
+    pounces: 0,
+    maxRadius: 0,
+    bossesDevoured: 0,
+    timeAlive: 0,
+    stagesCleared: 0,
+  };
+  private events: Array<SimEvent> = [];
+  view: ViewRect;
+  boss: ColonyBoss | null = null;
+  pendingLevels = 0;
+  readonly clones: Array<AllyState> = [];
+  readonly spores: Array<AllyState> = [];
+  godMode = false;
+  private prevEdibleR = 0;
+  private readonly steer: Steer = { ax: 0, ay: 0, cap: 0 };
+  private lastLungePressed = false;
+
+  constructor(options: SimOptions) {
+    this.seed = options.seed >>> 0;
+    this.stage = stageById(options.stageId ?? "dish");
+    this.arenaR = this.stage.arenaRadius;
+    this.rng = new Rng(this.seed);
+    this.worldRng = this.rng.fork("world");
+    this.draftRng = this.rng.fork("draft");
+    this.director = new Director(this.rng.fork("director"));
+    this.stats = deriveStats(this.stacks);
+    const r = this.stage.startRadius;
+    this.player = {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      r,
+      mass: r * r,
+      alive: true,
+      capsid: TUNING.capsid.start,
+      maxCapsid: TUNING.capsid.start,
+      invuln: 0,
+      facing: -Math.PI / 2,
+      lungeActive: 0,
+      lungeInvuln: 0,
+      lungeCharges: 1,
+      lungeCd: 0,
+      lungeDirX: 1,
+      lungeDirY: 0,
+      xp: 0,
+      level: 1,
+      tier: 1,
+      frenzy: 0,
+      frenzyT: 0,
+      eatsSinceRegen: 0,
+      dormantUsed: false,
+      stormTimer: 20,
+      onWall: false,
+      moveX: 0,
+      moveY: 0,
+    };
+    this.run.maxRadius = r;
+    this.view = options.view ?? { x: -200, y: -130, w: 400, h: 260 };
+    this.prevEdibleR = this.edibleRadius();
+    this.director.populate(this.directorHost());
+    this.refreshEdibility(false);
+  }
+
+  drainEvents(): Array<SimEvent> {
+    const out = this.events;
+    this.events = [];
+    return out;
+  }
+
+  emit(event: SimEvent): void {
+    this.events.push(event);
+  }
+
+  setView(view: ViewRect): void {
+    this.view = view;
+  }
+
+  progress(): number {
+    const s = this.stage;
+    return clamp01((this.player.r - s.startRadius) / (s.criticalRadius - s.startRadius));
+  }
+
+  edibleRadius(): number {
+    return this.player.r * this.stats.edibleMult;
+  }
+
+  pounceRadius(): number {
+    return this.stats.apex
+      ? this.player.r * Math.max(1.3, this.stats.edibleMult)
+      : this.edibleRadius();
+  }
+
+  currentEdibleRadius(): number {
+    return this.player.lungeActive > 0 ? this.pounceRadius() : this.edibleRadius();
+  }
+
+  topSpeed(): number {
+    return topSpeed(this.player.r, this.stats);
+  }
+
+  xpForNextLevel(): number {
+    return TUNING.growth.levelBase * Math.pow(this.player.level, TUNING.growth.levelExp);
+  }
+
+  xpForCurrentLevel(): number {
+    const lv = this.player.level - 1;
+    return lv <= 0 ? 0 : TUNING.growth.levelBase * Math.pow(lv, TUNING.growth.levelExp);
+  }
+
+  levelProgress(): number {
+    const lo = this.xpForCurrentLevel();
+    const hi = this.xpForNextLevel();
+    return clamp01((this.player.xp - lo) / (hi - lo));
+  }
+
+  efficiency(): number {
+    const g = TUNING.growth;
+    return (
+      g.efficiency *
+      Math.pow(
+        TUNING.startRadius / Math.max(this.player.r, TUNING.startRadius),
+        g.efficiencySizeExp,
+      )
+    );
+  }
+
+  frenzyWindow(): number {
+    return this.stats.frenzyWindow;
+  }
+
+  scoreMultiplier(): number {
+    const f = TUNING.frenzy;
+    return Math.min(f.scoreCap, 1 + f.scorePerStack * this.player.frenzy);
+  }
+
+  creatureById(id: number): Creature | undefined {
+    return this.byId.get(id);
+  }
+
+  bossCreature(): Creature | undefined {
+    return this.boss ? this.byId.get(this.boss.id) : undefined;
+  }
+
+  lungeCooldownProgress(): number {
+    const p = this.player;
+    if (p.lungeCharges >= this.stats.lungeCharges) {
+      return 1;
+    }
+    return clamp01(1 - p.lungeCd / this.stats.lungeCooldown);
+  }
+
+  step(dtRaw: number, input: SimInput): void {
+    const dt = clamp(dtRaw, 0, 1 / 20);
+    if (dt <= 0) {
+      return;
+    }
+    this.time += dt;
+    const p = this.player;
+    const active = this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
+    if (active && p.alive) {
+      this.run.timeAlive += dt;
+      this.stepPlayer(dt, input);
+    } else {
+      p.vx *= Math.exp(-4 * dt);
+      p.vy *= Math.exp(-4 * dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+    if (this.phase === "outbreak" || this.phase === "evolution" || this.phase === "complete") {
+      return;
+    }
+    this.updateGroups(dt);
+    this.stepCreatures(dt);
+    if (this.boss) {
+      this.boss.update(this.bossHost(), dt);
+    }
+    if (active && p.alive) {
+      this.stepAllies(dt);
+      this.stepInteractions(dt);
+      this.stepTimers(dt);
+    }
+    this.refreshEdibility(true);
+    this.stepPhase(dt);
+    this.director.update(
+      this.directorHost(),
+      dt,
+      this.phase === "feed" || (this.phase === "boss" && this.boss !== null),
+    );
+    this.compact();
+  }
+
+  private stepPlayer(dt: number, input: SimInput): void {
+    const p = this.player;
+    const s = this.stats;
+    p.moveX = input.moveX;
+    p.moveY = input.moveY;
+    const pressed = input.lunge && !this.lastLungePressed;
+    this.lastLungePressed = input.lunge;
+    if (pressed && p.lungeCharges > 0 && p.lungeActive <= 0) {
+      this.startLunge();
+    }
+    if (p.lungeActive > 0) {
+      p.lungeActive -= dt;
+      const sp = this.topSpeed() * TUNING.lunge.speedMult;
+      p.vx = p.lungeDirX * sp;
+      p.vy = p.lungeDirY * sp;
+      if (p.lungeActive <= 0) {
+        p.lungeActive = 0;
+        const k = 1.15;
+        p.vx = p.lungeDirX * this.topSpeed() * k;
+        p.vy = p.lungeDirY * this.topSpeed() * k;
+      }
+    }
+    p.lungeInvuln = Math.max(0, p.lungeInvuln - dt);
+    if (p.lungeCharges < s.lungeCharges) {
+      p.lungeCd -= dt;
+      if (p.lungeCd <= 0) {
+        p.lungeCharges++;
+        this.emit({ type: "lungeReady", charges: p.lungeCharges });
+        if (p.lungeCharges < s.lungeCharges) {
+          p.lungeCd += s.lungeCooldown;
+        } else {
+          p.lungeCd = 0;
+        }
+      }
+    }
+    stepPlayerVelocity(p, input.moveX, input.moveY, s, dt, p.lungeActive > 0);
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.onWall = slideOnDish(p, this.arenaR, TUNING.player.wallFriction, dt);
+    const sp = len(p.vx, p.vy);
+    if (sp > 4) {
+      p.facing = approachAngle(p.facing, Math.atan2(p.vy, p.vx), 10 * dt);
+    }
+    p.invuln = Math.max(0, p.invuln - dt);
+  }
+
+  private startLunge(): void {
+    const p = this.player;
+    let dx = p.moveX;
+    let dy = p.moveY;
+    let d = len(dx, dy);
+    if (d < 0.1) {
+      dx = p.vx;
+      dy = p.vy;
+      d = len(dx, dy);
+    }
+    if (d < 0.1) {
+      dx = Math.cos(p.facing);
+      dy = Math.sin(p.facing);
+      d = 1;
+    }
+    p.lungeDirX = dx / d;
+    p.lungeDirY = dy / d;
+    p.lungeActive = TUNING.lunge.duration;
+    p.lungeInvuln = TUNING.lunge.invulnTime;
+    if (p.lungeCharges === this.stats.lungeCharges) {
+      p.lungeCd = this.stats.lungeCooldown;
+    }
+    p.lungeCharges--;
+    this.run.lunges++;
+    this.emit({ type: "lunge", dirX: p.lungeDirX, dirY: p.lungeDirY });
+  }
+
+  private behaviorContext(): BehaviorContext {
+    const p = this.player;
+    return {
+      rng: this.worldRng,
+      arenaR: this.arenaR,
+      time: this.time,
+      player: {
+        x: p.x,
+        y: p.y,
+        vx: p.vx,
+        vy: p.vy,
+        r: p.r,
+        alive: p.alive && this.phase !== "dead",
+      },
+      edibleR: this.currentEdibleRadius(),
+      groups: this.groups,
+      emit: (e) => this.emit(e),
+    };
+  }
+
+  private updateGroups(dt: number): void {
+    for (const g of this.groups.values()) {
+      g.cx = 0;
+      g.cy = 0;
+      g.vx = 0;
+      g.vy = 0;
+      g.n = 0;
+    }
+    for (const c of this.creatures) {
+      if (!c.alive || c.groupId === 0) {
+        continue;
+      }
+      let g = this.groups.get(c.groupId);
+      if (!g) {
+        g = { cx: 0, cy: 0, vx: 0, vy: 0, n: 0, tx: c.tx, ty: c.ty, timer: 0 };
+        this.groups.set(c.groupId, g);
+      }
+      g.cx += c.x;
+      g.cy += c.y;
+      g.vx += c.vx;
+      g.vy += c.vy;
+      g.n++;
+    }
+    for (const [id, g] of this.groups) {
+      if (g.n === 0) {
+        this.groups.delete(id);
+        continue;
+      }
+      g.cx /= g.n;
+      g.cy /= g.n;
+      g.vx /= g.n;
+      g.vy /= g.n;
+      g.timer -= dt;
+      if (g.timer <= 0 || len(g.tx - g.cx, g.ty - g.cy) < 60) {
+        const a = this.worldRng.angle();
+        const d = this.worldRng.range(0, this.arenaR * 0.8);
+        g.tx = Math.cos(a) * d;
+        g.ty = Math.sin(a) * d;
+        g.timer = this.worldRng.range(3, 7);
+      }
+    }
+  }
+
+  private stepCreatures(dt: number): void {
+    const ctx = this.behaviorContext();
+    const out = this.steer;
+    const p = this.player;
+    for (const c of this.creatures) {
+      if (!c.alive) {
+        continue;
+      }
+      c.age += dt;
+      c.wallTimer = Math.max(0, c.wallTimer - dt);
+      c.alert = Math.max(0, c.alert - dt);
+      if (c.lifetime < Infinity) {
+        c.lifetime -= dt;
+        if (c.lifetime <= 0) {
+          this.despawn(c);
+          continue;
+        }
+      }
+      out.ax = 0;
+      out.ay = 0;
+      out.cap = c.species.params.speed;
+      if (c.stun > 0) {
+        c.stun -= dt;
+        out.ax = -c.vx * 3;
+        out.ay = -c.vy * 3;
+        out.cap = 1e6;
+      } else {
+        BEHAVIORS[c.species.behavior](c, ctx, dt, out);
+      }
+      if (c.species.behavior === "nodule" || c.species.behavior === "colony") {
+        if (c.species.behavior === "colony") {
+          this.integrateCreature(c, dt, 1e6);
+        }
+        continue;
+      }
+      if (this.phase === "critical" && c.species.spawnWeight > 0) {
+        const fx = c.x - p.x;
+        const fy = c.y - p.y;
+        const fd = len(fx, fy) || 1;
+        out.ax += (fx / fd) * 420;
+        out.ay += (fy / fd) * 420;
+        out.cap = Math.max(out.cap, c.species.params.speed * 1.6 + 40);
+      }
+      c.vx += out.ax * dt;
+      c.vy += out.ay * dt;
+      this.integrateCreature(c, dt, out.cap);
+      if (c.species.behavior === "vortex" && c.vortex > 0.05 && c.r >= this.edibleRadius()) {
+        this.applyVortex(c, dt, ctx.player.alive);
+      }
+    }
+  }
+
+  private integrateCreature(c: Creature, dt: number, cap: number): void {
+    const sp = len(c.vx, c.vy);
+    if (sp > cap) {
+      const k = Math.max(cap / sp, Math.exp(-5 * dt));
+      c.vx *= k;
+      c.vy *= k;
+    }
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    const d = len(c.x, c.y);
+    const limit = this.arenaR - c.r;
+    if (d > limit && d > 0) {
+      const nx = c.x / d;
+      const ny = c.y / d;
+      c.x = nx * limit;
+      c.y = ny * limit;
+      const radial = c.vx * nx + c.vy * ny;
+      if (radial > 0) {
+        c.vx -= nx * radial * 1.6;
+        c.vy -= ny * radial * 1.6;
+      }
+      c.wallTimer = 0.12;
+      if (c.species.behavior === "patrol") {
+        c.heading = Math.atan2(-c.y, -c.x) + this.worldRng.range(-0.6, 0.6);
+      }
+    }
+    if (c.species.faces && c.species.behavior !== "patrol" && c.species.behavior !== "nodule") {
+      const s2 = len(c.vx, c.vy);
+      if (s2 > 6) {
+        c.heading = approachAngle(c.heading, Math.atan2(c.vy, c.vx), 5 * dt);
+      }
+    }
+  }
+
+  private applyVortex(rot: Creature, dt: number, playerAlive: boolean): void {
+    const range = rot.r * (rot.species.params.pullRange ?? 4.5);
+    const strength = (rot.species.params.pullStrength ?? 250) * rot.vortex;
+    const mx = rot.x + Math.cos(rot.heading) * rot.r * 0.85;
+    const my = rot.y + Math.sin(rot.heading) * rot.r * 0.85;
+    const p = this.player;
+    if (playerAlive && p.r < rot.r) {
+      const dx = mx - p.x;
+      const dy = my - p.y;
+      const d = len(dx, dy);
+      if (d < range && d > 1) {
+        const f = strength * (1 - d / range) * (0.55 + 0.45 * (1 - p.r / rot.r));
+        p.vx += (dx / d) * f * dt;
+        p.vy += (dy / d) * f * dt;
+      }
+    }
+    for (const c of this.creatures) {
+      if (!c.alive || c === rot || c.r >= rot.r * 0.7 || c.species.behavior === "nodule") {
+        continue;
+      }
+      if (c.species.behavior === "colony") {
+        continue;
+      }
+      const dx = mx - c.x;
+      const dy = my - c.y;
+      const d = len(dx, dy);
+      if (d < range && d > rot.r * 0.3) {
+        const f = strength * 1.2 * (1 - d / range);
+        c.vx += (dx / d) * f * dt;
+        c.vy += (dy / d) * f * dt;
+      }
+    }
+  }
+
+  private stepAllies(dt: number): void {
+    const p = this.player;
+    const s = this.stats;
+    while (this.spores.length < s.sporeCount) {
+      this.spores.push({ x: p.x, y: p.y, vx: 0, vy: 0, r: 3, targetId: 0, angle: 0 });
+    }
+    const sporeOrbit = p.r * 2 + 6;
+    for (let i = 0; i < this.spores.length; i++) {
+      const sp = this.spores[i];
+      sp.angle = this.time * 2.4 + (i / this.spores.length) * TAU;
+      sp.r = Math.max(3, p.r * 0.22);
+      sp.x = p.x + Math.cos(sp.angle) * sporeOrbit;
+      sp.y = p.y + Math.sin(sp.angle) * sporeOrbit;
+    }
+    while (this.clones.length < s.cloneCount) {
+      const a = this.worldRng.angle();
+      this.clones.push({
+        x: p.x + Math.cos(a) * p.r * 2,
+        y: p.y + Math.sin(a) * p.r * 2,
+        vx: 0,
+        vy: 0,
+        r: p.r * 0.5,
+        targetId: 0,
+        angle: (this.clones.length * Math.PI) / Math.max(1, s.cloneCount) + Math.PI * 0.75,
+      });
+    }
+    const top = this.topSpeed();
+    for (let i = 0; i < this.clones.length; i++) {
+      const cl = this.clones[i];
+      cl.r = p.r * 0.5;
+      let target = cl.targetId ? this.byId.get(cl.targetId) : undefined;
+      if (
+        target &&
+        (!target.alive || target.r >= cl.r || len(target.x - p.x, target.y - p.y) > p.r * 9)
+      ) {
+        target = undefined;
+        cl.targetId = 0;
+      }
+      if (!target) {
+        let best = p.r * 6.5;
+        for (const c of this.creatures) {
+          if (!c.alive || c.r >= cl.r || c.species.hazard || c.parentId) {
+            continue;
+          }
+          if (c.species.behavior === "colony") {
+            continue;
+          }
+          const d = len(c.x - cl.x, c.y - cl.y);
+          if (d < best) {
+            best = d;
+            target = c;
+          }
+        }
+        cl.targetId = target ? target.id : 0;
+      }
+      let tx: number;
+      let ty: number;
+      if (target) {
+        tx = target.x;
+        ty = target.y;
+      } else {
+        const a = p.facing + Math.PI + (i === 0 ? -0.9 : 0.9);
+        tx = p.x + Math.cos(a) * p.r * 2.1;
+        ty = p.y + Math.sin(a) * p.r * 2.1;
+      }
+      const dx = tx - cl.x;
+      const dy = ty - cl.y;
+      const d = len(dx, dy) || 1;
+      const want = Math.min(top * (target ? 1.05 : 1.2), d * 6);
+      const tvx = (dx / d) * want;
+      const tvy = (dy / d) * want;
+      const k = 1 - Math.exp(-8 * dt);
+      cl.vx += (tvx - cl.vx) * k;
+      cl.vy += (tvy - cl.vy) * k;
+      cl.x += cl.vx * dt;
+      cl.y += cl.vy * dt;
+      const cd = len(cl.x, cl.y);
+      if (cd > this.arenaR - cl.r) {
+        cl.x *= (this.arenaR - cl.r) / cd;
+        cl.y *= (this.arenaR - cl.r) / cd;
+      }
+      if (target && len(target.x - cl.x, target.y - cl.y) < cl.r + target.r * 0.8) {
+        this.eat(target, true, cl.x, cl.y);
+        cl.targetId = 0;
+      }
+    }
+  }
+
+  private stepInteractions(dt: number): void {
+    const p = this.player;
+    const s = this.stats;
+    const edibleR = this.currentEdibleRadius();
+    const grazeGap = TUNING.graze.gapBase + TUNING.graze.gapPerRadius * p.r;
+    const chemoRange = s.chemotaxisRange * p.r + (s.chemotaxisRange > 0 ? 40 : 0);
+    const auraRange = 2.2 * p.r;
+    const sporeR = this.spores.length > 0 ? this.spores[0].r : 0;
+    for (const c of this.creatures) {
+      if (!c.alive) {
+        continue;
+      }
+      const dx = c.x - p.x;
+      const dy = c.y - p.y;
+      const d = len(dx, dy);
+      const edible = !c.species.hazard && c.r < edibleR;
+      if (edible) {
+        if (d < p.r + c.r * 0.9 && (c.species.behavior !== "spill" || c.age > SPILL_PICKUP_DELAY)) {
+          this.eat(c, false, p.x, p.y);
+          if (!p.alive) {
+            return;
+          }
+          continue;
+        }
+        if (chemoRange > 0 && c.r < p.r * 0.4 && d < chemoRange && d > 1) {
+          const f = (520 + 2 * p.r) * (1 - (d / chemoRange) * 0.6);
+          c.vx -= (dx / d) * f * dt;
+          c.vy -= (dy / d) * f * dt;
+        }
+      } else {
+        const hitDist = (p.r + c.r) * TUNING.capsid.damageHitboxScale;
+        if (d < hitDist) {
+          this.contactDanger(c, d, dx, dy);
+          if (!p.alive || this.phase === "dead") {
+            return;
+          }
+        } else if (d < p.r + c.r + grazeGap && this.time - c.lastGraze > TUNING.graze.cooldown) {
+          const speed = len(p.vx, p.vy);
+          if (speed > this.topSpeed() * 0.35) {
+            c.lastGraze = this.time;
+            const bonus = Math.round(c.r * TUNING.graze.scorePerRadius * this.scoreMultiplier());
+            this.score += bonus;
+            this.run.grazes++;
+            if (p.frenzy > 0) {
+              p.frenzyT = this.frenzyWindow();
+            }
+            this.emit({ type: "graze", id: c.id, x: c.x, y: c.y, score: bonus });
+          }
+        }
+      }
+      if (s.auraRate > 0 && d < auraRange + c.r * 0.5 && c.species.behavior !== "spill") {
+        this.auraDrain(c, dt);
+      }
+      if (sporeR > 0 && !edible) {
+        for (const sp of this.spores) {
+          if (this.time - c.lastSporeHit < 0.8) {
+            break;
+          }
+          if (len(c.x - sp.x, c.y - sp.y) < sporeR + c.r) {
+            c.lastSporeHit = this.time;
+            this.shrinkCreature(c, 0.1, "spore");
+            const kx = c.x - p.x;
+            const ky = c.y - p.y;
+            const kd = len(kx, ky) || 1;
+            const kick = c.species.behavior === "colony" ? 60 : 220;
+            c.vx += (kx / kd) * kick;
+            c.vy += (ky / kd) * kick;
+          }
+        }
+      }
+    }
+  }
+
+  private contactDanger(c: Creature, d: number, dx: number, dy: number): void {
+    const p = this.player;
+    const s = this.stats;
+    const nx = d > 0 ? dx / d : 1;
+    const ny = d > 0 ? dy / d : 0;
+    if (s.lysis && p.lungeActive > 0 && !c.species.hazard) {
+      if (this.time - c.lastLysis < 0.4) {
+        return;
+      }
+      c.lastLysis = this.time;
+      const frac = c.species.behavior === "colony" ? 0.15 * COLONY.shrinkResist : 0.15;
+      const lost = c.r * c.r * frac;
+      c.r = Math.sqrt(c.r * c.r - lost);
+      this.spawnShed(c, lost, 4);
+      p.lungeActive = 0;
+      const bounce = this.topSpeed() * 1.1;
+      p.vx = -nx * bounce;
+      p.vy = -ny * bounce;
+      p.invuln = Math.max(p.invuln, 0.35);
+      this.emit({ type: "lysisBite", id: c.id, x: p.x + nx * p.r, y: p.y + ny * p.r });
+      return;
+    }
+    if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
+      return;
+    }
+    this.hit(c, nx, ny);
+  }
+
+  private hit(c: Creature, nx: number, ny: number): void {
+    const p = this.player;
+    const s = this.stats;
+    p.capsid--;
+    this.run.hitsTaken++;
+    const spill = p.mass * TUNING.capsid.spillFraction;
+    p.mass -= spill;
+    p.r = Math.sqrt(p.mass);
+    this.spawnSpill(spill);
+    const kb = TUNING.capsid.knockback * Math.pow(p.r / TUNING.startRadius, 0.5);
+    p.vx = -nx * kb;
+    p.vy = -ny * kb;
+    p.lungeActive = 0;
+    p.invuln = TUNING.capsid.invulnTime;
+    this.emit({
+      type: "hit",
+      x: p.x + nx * p.r,
+      y: p.y + ny * p.r,
+      fromX: c.x,
+      fromY: c.y,
+      capsid: p.capsid,
+      spilled: spill,
+      byId: c.id,
+    });
+    if (s.titan) {
+      this.shrinkCreature(c, 0.3, "titan");
+      const kick = c.species.behavior === "colony" ? 140 : 420;
+      c.vx = nx * kick;
+      c.vy = ny * kick;
+      c.stun = Math.max(c.stun, 0.6);
+      this.emit({ type: "titanRepel", id: c.id, x: c.x, y: c.y });
+    }
+    if (s.moltStacks > 0) {
+      const radius = p.r * 5 + 50;
+      for (const o of this.creatures) {
+        if (!o.alive || o.species.behavior === "spill") {
+          continue;
+        }
+        if (len(o.x - p.x, o.y - p.y) - o.r < radius) {
+          this.shrinkCreature(o, 0.25, "molt");
+          o.stun = Math.max(o.stun, 1.5);
+        }
+      }
+      this.emit({ type: "molt", x: p.x, y: p.y, radius });
+    }
+    if (p.capsid <= 0) {
+      if (s.dormant && !p.dormantUsed) {
+        p.dormantUsed = true;
+        p.capsid = 1;
+        p.invuln = 2.2;
+        const radius = p.r * 8 + 120;
+        for (const o of this.creatures) {
+          if (!o.alive || o.species.behavior === "spill") {
+            continue;
+          }
+          const ox = o.x - p.x;
+          const oy = o.y - p.y;
+          const od = len(ox, oy) || 1;
+          if (od - o.r < radius) {
+            this.shrinkCreature(o, 0.3, "dormant");
+            const kick = o.species.behavior === "colony" ? 220 : 600;
+            o.vx = (ox / od) * kick;
+            o.vy = (oy / od) * kick;
+            o.stun = Math.max(o.stun, 1);
+          }
+        }
+        this.emit({ type: "revive", x: p.x, y: p.y, radius });
+      } else {
+        p.alive = false;
+        p.capsid = 0;
+        this.phase = "dead";
+        this.emit({ type: "death", x: p.x, y: p.y });
+      }
+    }
+  }
+
+  private auraDrain(c: Creature, dt: number): void {
+    const resist = c.species.behavior === "colony" ? COLONY.shrinkResist : 1;
+    const lost = c.r * c.r * this.stats.auraRate * resist * dt;
+    c.r = Math.sqrt(Math.max(0, c.r * c.r - lost));
+    c.shedAcc += lost;
+    const moteR = Math.max(2.5, Math.min(5, c.r * 0.3));
+    if (c.shedAcc >= moteR * moteR) {
+      this.spawnShed(c, c.shedAcc, 1);
+      c.shedAcc = 0;
+    }
+    if (c.r < 2.2) {
+      this.dissolve(c, "aura");
+    }
+  }
+
+  shrinkCreature(c: Creature, frac: number, source: string): void {
+    if (!c.alive) {
+      return;
+    }
+    const resist = c.species.behavior === "colony" ? COLONY.shrinkResist : 1;
+    const f = frac * resist;
+    c.r *= 1 - f;
+    this.emit({ type: "shrink", id: c.id, x: c.x, y: c.y, amount: f, source });
+    if (c.r < 2.2) {
+      this.dissolve(c, source);
+    }
+  }
+
+  private dissolve(c: Creature, source: string): void {
+    if (c.species.behavior === "colony") {
+      c.r = 2.3;
+      return;
+    }
+    this.emit({ type: "shrink", id: c.id, x: c.x, y: c.y, amount: 1, source });
+    this.despawn(c);
+  }
+
+  private spawnShed(c: Creature, area: number, maxCount: number): void {
+    const def = SPECIES.mote;
+    const count = clamp(Math.round(area / 30), 1, maxCount);
+    const r = Math.max(2.4, Math.min(bodyRadius(def) * 1.2, Math.sqrt(area / count)));
+    for (let i = 0; i < count; i++) {
+      const a = this.worldRng.angle();
+      const m = this.spawnCreature(def, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, r, 0);
+      m.vx = c.vx + Math.cos(a) * this.worldRng.range(60, 140);
+      m.vy = c.vy + Math.sin(a) * this.worldRng.range(60, 140);
+      m.lifetime = 20;
+      m.mode = 1;
+    }
+  }
+
+  private spawnSpill(area: number): void {
+    const p = this.player;
+    const def = SPECIES.spill;
+    const count = clamp(Math.round(area / 24), 4, 14);
+    const r = Math.sqrt(area / count);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * TAU + this.worldRng.range(-0.3, 0.3);
+      const speed = this.worldRng.range(140, 320) * Math.pow(p.r / TUNING.startRadius, 0.4);
+      const m = this.spawnCreature(
+        def,
+        p.x + Math.cos(a) * p.r * 0.8,
+        p.y + Math.sin(a) * p.r * 0.8,
+        r,
+        0,
+      );
+      m.vx = Math.cos(a) * speed + p.vx * 0.3;
+      m.vy = Math.sin(a) * speed + p.vy * 0.3;
+      m.lifetime = SPILL_LIFETIME;
+    }
+  }
+
+  private eat(c: Creature, byClone: boolean, atX: number, atY: number): void {
+    const p = this.player;
+    const s = this.stats;
+    const f = TUNING.frenzy;
+    if (p.frenzyT > 0) {
+      p.frenzy++;
+      const callouts: ReadonlyArray<number> = f.callouts;
+      if (callouts.includes(p.frenzy)) {
+        this.emit({ type: "frenzyCallout", stacks: p.frenzy });
+      }
+    } else {
+      p.frenzy = 0;
+    }
+    p.frenzyT = this.frenzyWindow();
+    this.run.maxFrenzy = Math.max(this.run.maxFrenzy, p.frenzy);
+    const pounce = !byClone && p.lungeActive > 0;
+    const isSpill = c.species.id === "spill";
+    let gain: number;
+    if (isSpill) {
+      gain = c.r * c.r * TUNING.capsid.spillReturn;
+    } else {
+      const frenzyBonus = Math.min(f.biomassCap, f.biomassPerStack * p.frenzy);
+      gain =
+        c.r *
+        c.r *
+        this.efficiency() *
+        s.biomassMult *
+        (1 + frenzyBonus) *
+        (pounce ? 1 + TUNING.lunge.pounceBonus : 1) *
+        (byClone ? 0.85 : 1);
+    }
+    const points = isSpill ? 0 : c.r * this.scoreMultiplier();
+    this.score += points;
+    const prevR = p.r;
+    p.mass += gain;
+    p.r = Math.sqrt(p.mass);
+    if (!isSpill) {
+      p.xp += gain;
+    }
+    this.run.eaten++;
+    if (pounce) {
+      this.run.pounces++;
+    }
+    this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
+    const isBoss = c.species.behavior === "colony";
+    this.emit({
+      type: "eat",
+      id: c.id,
+      species: c.species.id,
+      x: c.x,
+      y: c.y,
+      r: c.r,
+      score: Math.round(points),
+      gain,
+      pounce,
+      frenzy: p.frenzy,
+      byClone,
+      boss: isBoss,
+    });
+    if (byClone) {
+      this.emit({ type: "cloneEat", x: atX, y: atY });
+    }
+    this.emit({ type: "grow", r: p.r, prevR });
+    if (p.frenzy > 0) {
+      this.emit({ type: "frenzy", stacks: p.frenzy });
+    }
+    if (!isSpill && s.regenEvery > 0) {
+      p.eatsSinceRegen++;
+      if (p.eatsSinceRegen >= s.regenEvery) {
+        p.eatsSinceRegen = 0;
+        if (p.capsid < p.maxCapsid) {
+          p.capsid++;
+          this.emit({ type: "heal", capsid: p.capsid });
+        }
+        this.emit({ type: "regenTick" });
+      }
+    }
+    const parentId = c.parentId;
+    this.despawn(c);
+    if (parentId && this.boss && parentId === this.boss.id) {
+      this.boss.onNoduleEaten(this.bossHost());
+    }
+    if (isBoss) {
+      this.run.bossesDevoured++;
+      this.phase = "outbreak";
+      this.phaseTimer = 0;
+      p.invuln = 99;
+      this.emit({ type: "bossDevour", id: c.id, x: c.x, y: c.y, r: c.r });
+    }
+    this.checkGrowth();
+  }
+
+  private checkGrowth(): void {
+    const p = this.player;
+    while (p.xp >= this.xpForNextLevel()) {
+      p.level++;
+      this.pendingLevels++;
+      this.emit({ type: "level", level: p.level });
+    }
+    this.updateTier();
+  }
+
+  private updateTier(): void {
+    const p = this.player;
+    const radii = TUNING.growth.tierRadii;
+    let tier = 1;
+    for (const tr of radii) {
+      if (p.r >= tr) {
+        tier++;
+      }
+    }
+    if (tier !== p.tier) {
+      const prev = p.tier;
+      p.tier = tier;
+      this.emit({ type: "tier", tier, prevTier: prev });
+    }
+  }
+
+  private stepTimers(dt: number): void {
+    const p = this.player;
+    if (p.frenzyT > 0) {
+      p.frenzyT -= dt;
+      if (p.frenzyT <= 0) {
+        p.frenzyT = 0;
+        if (p.frenzy > 0) {
+          this.emit({ type: "frenzyEnd", stacks: p.frenzy });
+        }
+        p.frenzy = 0;
+      }
+    }
+    if (this.stats.storm) {
+      p.stormTimer -= dt;
+      if (p.stormTimer <= 0) {
+        p.stormTimer = 20;
+        this.nova();
+      }
+    }
+  }
+
+  private nova(): void {
+    const v = this.view;
+    const p = this.player;
+    for (const c of this.creatures) {
+      if (!c.alive || c.species.behavior === "spill") {
+        continue;
+      }
+      if (c.x + c.r < v.x || c.x - c.r > v.x + v.w || c.y + c.r < v.y || c.y - c.r > v.y + v.h) {
+        continue;
+      }
+      this.shrinkCreature(c, 0.2, "nova");
+    }
+    this.emit({ type: "nova", x: p.x, y: p.y });
+  }
+
+  private refreshEdibility(emitFlips: boolean): void {
+    const edibleR = this.edibleRadius();
+    const pounceR = this.pounceRadius();
+    const grew = edibleR > this.prevEdibleR + 1e-6;
+    let flipsToEdible = 0;
+    for (const c of this.creatures) {
+      if (!c.alive) {
+        continue;
+      }
+      const edible = !c.species.hazard && c.r < edibleR;
+      const pounceable = !edible && !c.species.hazard && this.stats.apex && c.r < pounceR;
+      if (edible !== c.edible) {
+        c.edible = edible;
+        if (emitFlips && c.age > 0.05) {
+          this.emit({ type: "flip", id: c.id, edible });
+          if (edible && grew) {
+            flipsToEdible++;
+          }
+        }
+      }
+      c.pounceable = pounceable;
+    }
+    if (flipsToEdible >= 3) {
+      this.emit({ type: "ripple", count: flipsToEdible });
+    }
+    this.prevEdibleR = edibleR;
+  }
+
+  private stepPhase(dt: number): void {
+    const p = this.player;
+    if (this.phase === "feed" && p.r >= this.stage.criticalRadius) {
+      this.phase = "critical";
+      this.phaseTimer = TUNING.boss.warningTime;
+      this.emit({ type: "criticalMass" });
+    } else if (this.phase === "critical") {
+      this.phaseTimer -= dt;
+      if (this.phaseTimer <= 0) {
+        this.spawnBoss();
+      }
+    }
+  }
+
+  spawnBoss(): void {
+    if (this.boss) {
+      return;
+    }
+    const p = this.player;
+    const v = this.view;
+    const dist = Math.hypot(v.w, v.h) / 2 + COLONY.radius + 30;
+    let best = { x: 0, y: 0 };
+    let bestScore = -Infinity;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * TAU;
+      const x = p.x + Math.cos(a) * dist;
+      const y = p.y + Math.sin(a) * dist;
+      const fromCenter = len(x, y);
+      const score =
+        -Math.max(0, fromCenter - (this.arenaR - COLONY.radius - 20)) * 10 - fromCenter * 0.1;
+      if (score > bestScore) {
+        bestScore = score;
+        best = { x, y };
+      }
+    }
+    const fc = len(best.x, best.y);
+    const lim = this.arenaR - COLONY.radius - 10;
+    if (fc > lim) {
+      best.x *= lim / fc;
+      best.y *= lim / fc;
+    }
+    this.phase = "boss";
+    this.boss = new ColonyBoss(this.bossHost(), best.x, best.y);
+  }
+
+  beginEvolution(): Array<MutationDef> {
+    this.phase = "evolution";
+    return rollEvolutions(this.draftRng, this.stacks, 3);
+  }
+
+  applyEvolution(id: string): void {
+    this.applyMutation(id);
+    const p = this.player;
+    p.capsid = Math.min(p.maxCapsid, p.capsid + 1);
+    this.emit({ type: "heal", capsid: p.capsid });
+    this.run.stagesCleared++;
+    this.phase = "complete";
+  }
+
+  draftChoiceCount(): number {
+    return 3;
+  }
+
+  rollDraft(): Array<MutationDef> {
+    return rollDraft(this.draftRng, this.stacks, this.stage.index, this.draftChoiceCount());
+  }
+
+  consumeLevel(): void {
+    this.pendingLevels = Math.max(0, this.pendingLevels - 1);
+  }
+
+  applyMutation(id: string): void {
+    const def = mutationById(id);
+    const cur = this.stacks.get(id) ?? 0;
+    if (cur >= def.maxStacks) {
+      return;
+    }
+    this.stacks.set(id, cur + 1);
+    this.picked.push(id);
+    const before = this.stats;
+    this.stats = deriveStats(this.stacks);
+    const p = this.player;
+    const capsidDelta = this.stats.maxCapsidBonus - before.maxCapsidBonus;
+    if (capsidDelta > 0) {
+      p.maxCapsid += capsidDelta;
+      const heal = id === "capsid" ? 1 : capsidDelta;
+      p.capsid = Math.min(p.maxCapsid, p.capsid + heal);
+      this.emit({ type: "heal", capsid: p.capsid });
+    }
+    if (this.stats.lungeCharges > before.lungeCharges) {
+      p.lungeCharges = Math.min(this.stats.lungeCharges, p.lungeCharges + 1);
+    }
+    this.refreshEdibility(true);
+  }
+
+  shockwave(radius: number, strength: number): void {
+    const p = this.player;
+    for (const c of this.creatures) {
+      if (!c.alive || c.species.behavior === "nodule") {
+        continue;
+      }
+      const dx = c.x - p.x;
+      const dy = c.y - p.y;
+      const d = len(dx, dy) || 1;
+      if (d - c.r > radius) {
+        continue;
+      }
+      const k =
+        (1 - Math.max(0, d - c.r) / radius) *
+        strength *
+        (c.species.behavior === "colony" ? 0.25 : 1);
+      c.vx += (dx / d) * k;
+      c.vy += (dy / d) * k;
+      c.stun = Math.max(c.stun, 0.35);
+    }
+  }
+
+  setPlayerRadius(r: number): void {
+    const p = this.player;
+    const prevR = p.r;
+    p.r = Math.max(2, r);
+    p.mass = p.r * p.r;
+    this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
+    this.emit({ type: "grow", r: p.r, prevR });
+    this.updateTier();
+  }
+
+  grantXp(amount: number): void {
+    this.player.xp += amount;
+    this.checkGrowth();
+  }
+
+  skipStage(): void {
+    if (this.phase === "outbreak" || this.phase === "evolution" || this.phase === "complete") {
+      return;
+    }
+    if (!this.boss) {
+      this.spawnBoss();
+    }
+    const boss = this.bossCreature();
+    if (boss) {
+      boss.r = Math.min(boss.r, this.player.r * 0.8);
+      this.eat(boss, false, this.player.x, this.player.y);
+    }
+  }
+
+  debugSpawn(speciesId: string, x: number, y: number, r?: number): Creature {
+    const def = speciesById(speciesId);
+    if (!def) {
+      throw new Error(`Unknown species ${speciesId}`);
+    }
+    return this.spawnCreature(def, x, y, r ?? bodyRadius(def), 0);
+  }
+
+  clearCreatures(): void {
+    for (const c of this.creatures) {
+      this.despawn(c);
+    }
+    this.compact();
+  }
+
+  private spawnCreature(
+    def: SpeciesDef,
+    x: number,
+    y: number,
+    r: number,
+    groupId: number,
+  ): Creature {
+    const c = this.pool.pop() ?? blankCreature(def);
+    c.id = this.nextId++;
+    c.species = def;
+    c.alive = true;
+    c.x = x;
+    c.y = y;
+    c.vx = 0;
+    c.vy = 0;
+    c.r = r;
+    c.spawnR = r;
+    c.age = 0;
+    c.stun = 0;
+    c.edible = !def.hazard && r < this.edibleRadius();
+    c.pounceable = false;
+    c.wallTimer = 0;
+    c.groupId = groupId;
+    c.shedAcc = 0;
+    c.lastGraze = -10;
+    c.lastSporeHit = -10;
+    c.lastLysis = -10;
+    c.telegraph = 0;
+    c.telegraphKind = 0;
+    c.alert = 0;
+    c.lifetime = Infinity;
+    c.noCull = false;
+    c.parentId = 0;
+    c.slot = 0;
+    c.vortex = 0;
+    initBehaviorState(c, this.worldRng, this.arenaR);
+    this.creatures.push(c);
+    this.byId.set(c.id, c);
+    return c;
+  }
+
+  private despawn(c: Creature): void {
+    if (!c.alive) {
+      return;
+    }
+    c.alive = false;
+    this.byId.delete(c.id);
+  }
+
+  private compact(): void {
+    let w = 0;
+    for (let i = 0; i < this.creatures.length; i++) {
+      const c = this.creatures[i];
+      if (c.alive) {
+        this.creatures[w++] = c;
+      } else {
+        this.pool.push(c);
+      }
+    }
+    this.creatures.length = w;
+  }
+
+  private directorHost(): DirectorHost {
+    const p = this.player;
+    return {
+      stage: this.stage,
+      arenaR: this.arenaR,
+      creatures: this.creatures,
+      playerX: p.x,
+      playerY: p.y,
+      playerR: p.r,
+      edibleR: this.edibleRadius(),
+      progress: this.progress(),
+      view: this.view,
+      bossActive: this.phase === "boss",
+      spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
+      despawn: (c) => this.despawn(c),
+      newGroupId: () => this.nextGroup++,
+    };
+  }
+
+  private bossHost(): BossHost {
+    const p = this.player;
+    return {
+      rng: this.worldRng,
+      arenaR: this.arenaR,
+      time: this.time,
+      playerX: p.x,
+      playerY: p.y,
+      playerR: p.r,
+      playerVX: p.vx,
+      playerVY: p.vy,
+      playerTopSpeed: this.topSpeed(),
+      playerAlive: p.alive,
+      edibleR: this.edibleRadius(),
+      spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
+      creatureById: (id) => this.byId.get(id),
+      countAlive: (speciesId) => {
+        let n = 0;
+        for (const c of this.creatures) {
+          if (c.alive && c.species.id === speciesId) {
+            n++;
+          }
+        }
+        return n;
+      },
+      emit: (e) => this.emit(e),
+    };
+  }
+}

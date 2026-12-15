@@ -1,0 +1,743 @@
+import Phaser from "phaser";
+import { clamp } from "../../sim/math.ts";
+import { formatSeed } from "../../sim/rng.ts";
+import { run } from "../run.ts";
+import { services } from "../services.ts";
+import { COLORS, nine, pixelText } from "../ui/widgets.ts";
+import { registerHud } from "./hudBus.ts";
+import type { HudApi } from "./hudBus.ts";
+import { activePlay } from "./PlayScene.ts";
+import type { PlayScene } from "./PlayScene.ts";
+
+interface Pop {
+  text: Phaser.GameObjects.BitmapText;
+  wx: number;
+  wy: number;
+  age: number;
+  life: number;
+  rise: number;
+}
+
+interface BarLayout {
+  x: number;
+  w: number;
+  y: number;
+  compact: boolean;
+}
+
+interface Mark {
+  id: number;
+  text: Phaser.GameObjects.BitmapText;
+  age: number;
+}
+
+export class HudScene extends Phaser.Scene implements HudApi {
+  private g!: Phaser.GameObjects.Graphics;
+  private pips: Array<Phaser.GameObjects.Image> = [];
+  private scoreText!: Phaser.GameObjects.BitmapText;
+  private multText!: Phaser.GameObjects.BitmapText;
+  private levelText!: Phaser.GameObjects.BitmapText;
+  private meterLabel!: Phaser.GameObjects.BitmapText;
+  private pauseBtn!: Phaser.GameObjects.Container;
+  private lungeBtn!: Phaser.GameObjects.Image;
+  private lungeGlow = 0;
+  private shownScore = 0;
+  private pops: Array<Pop> = [];
+  private freePops: Array<Phaser.GameObjects.BitmapText> = [];
+  private marks: Array<Mark> = [];
+  private promptText!: Phaser.GameObjects.BitmapText;
+  private levelFlash = 0;
+  private bossFlash = 0;
+  private debugText: Phaser.GameObjects.BitmapText | null = null;
+  private fpsAvg = 60;
+  private lungeSide: "left" | "right" = "right";
+  private callouts: Array<Phaser.GameObjects.BitmapText> = [];
+
+  constructor() {
+    super("Hud");
+  }
+
+  private get play(): PlayScene | null {
+    return activePlay();
+  }
+
+  create(): void {
+    this.pips = [];
+    this.callouts = [];
+    this.pops = [];
+    this.freePops = [];
+    this.marks = [];
+    this.shownScore = 0;
+    this.g = this.add.graphics();
+    const u = services.layout.ui;
+    this.scoreText = pixelText(this, 0, 0, "0", {
+      size: 2,
+      bold: true,
+      outline: true,
+      originX: 1,
+      originY: 0,
+    });
+    this.multText = pixelText(this, 0, 0, "", {
+      size: 1,
+      bold: true,
+      outline: true,
+      originX: 1,
+      originY: 0,
+      color: COLORS.aqua,
+    });
+    this.levelText = pixelText(this, 0, 0, "LV 1", {
+      size: 1,
+      bold: true,
+      outline: true,
+      originX: 1,
+      originY: 0.5,
+    });
+    this.meterLabel = pixelText(this, 0, 0, "CRITICAL MASS", {
+      size: 1,
+      outline: true,
+      originX: 0.5,
+      originY: 0,
+      color: 0xff_b8_a8,
+    });
+    this.promptText = pixelText(this, 0, 0, "", {
+      size: 2,
+      bold: true,
+      outline: true,
+      color: COLORS.aqua,
+    });
+    this.promptText.setAlpha(0);
+    const pauseBg = nine(this, "ui.button", 0, 0, 16, 16);
+    const bar1 = this.add.rectangle(-2 * u, 0, 2 * u, 7 * u, 0xff_ff_ff);
+    const bar2 = this.add.rectangle(2 * u, 0, 2 * u, 7 * u, 0xff_ff_ff);
+    this.pauseBtn = this.add.container(0, 0, [pauseBg, bar1, bar2]);
+    this.pauseBtn.setSize(18 * u, 18 * u);
+    this.pauseBtn.setInteractive({ useHandCursor: true });
+    this.pauseBtn.on("pointerdown", () => {
+      this.pauseBtn.setScale(0.9);
+      this.play?.openPause();
+    });
+    this.pauseBtn.on("pointerup", () => this.pauseBtn.setScale(1));
+    this.lungeBtn = this.add.image(0, 0, services.art.get("ui.lunge").tex);
+    if (services.debug && services.overlay) {
+      this.debugText = pixelText(this, 0, 0, "", {
+        size: 1,
+        outline: true,
+        originX: 0,
+        originY: 1,
+        color: 0xc8_ff_e8,
+      });
+    }
+    this.layout();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
+    registerHud(this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      registerHud(null);
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+    });
+  }
+
+  private bars(): BarLayout {
+    const L = services.layout;
+    const u = L.ui;
+    const compact = L.uiW < 300;
+    const w = (compact ? Math.min(160, L.uiW - 40) : Math.min(110, Math.floor(L.uiW * 0.36))) * u;
+    const y = compact ? L.safe.top + 34 * u : L.safe.top + 8 * u;
+    return { x: Math.round(L.w / 2 - w / 2), w, y, compact };
+  }
+
+  private readonly layout = (): void => {
+    const L = services.layout;
+    const u = L.ui;
+    const safe = L.safe;
+    const pad = 6 * u;
+    const bars = this.bars();
+    this.pauseBtn.setPosition(L.w - safe.right - pad - 9 * u, safe.top + pad + 9 * u);
+    this.scoreText.setPosition(L.w - safe.right - pad - 22 * u, safe.top + pad);
+    if (bars.compact) {
+      this.multText.setOrigin(0.5, 0);
+      this.multText.setPosition(L.w / 2, bars.y + 26 * u);
+      this.levelText.setOrigin(0, 1);
+    } else {
+      this.multText.setOrigin(1, 0);
+      this.multText.setPosition(L.w - safe.right - pad - 22 * u, safe.top + pad + 20 * u);
+      this.levelText.setOrigin(1, 0.5);
+    }
+    this.promptText.setPosition(L.w / 2, L.h - safe.bottom - (L.touch ? 70 : 40) * u);
+    const lungeScale = Math.max(1, Math.round((L.dpr * 76) / 64));
+    this.lungeBtn.setScale(lungeScale);
+    this.debugText?.setPosition(safe.left + pad, L.h - safe.bottom - pad);
+    this.positionLunge();
+    this.play?.setBlockZones([{ x: this.pauseBtn.x, y: this.pauseBtn.y, r: 16 * u }]);
+  };
+
+  private positionLunge(): void {
+    const L = services.layout;
+    const s = this.lungeBtn.scale * 32;
+    const margin = 26 * L.dpr + s;
+    const x = this.lungeSide === "right" ? L.w - L.safe.right - margin : L.safe.left + margin;
+    const y = L.h - L.safe.bottom - margin;
+    this.lungeBtn.setPosition(x, y);
+  }
+
+  update(_t: number, deltaMs: number): void {
+    const dt = Math.min(0.05, deltaMs / 1000);
+    const sim = run.sim;
+    const g = this.g;
+    g.clear();
+    if (!sim) {
+      return;
+    }
+    const p = sim.player;
+    this.fpsAvg = this.fpsAvg * 0.95 + (1 / Math.max(dt, 1 / 240)) * 0.05;
+    const visible = run.hudVisible && run.letterbox < 0.5;
+    this.drawLetterbox(g);
+    this.drawCapsid(sim.player.capsid, sim.player.maxCapsid, visible);
+    if (visible) {
+      this.drawGrowth(g, sim.levelProgress(), p.level);
+      this.drawMeter(g, sim);
+    }
+    this.levelText.setVisible(visible);
+    this.meterLabel.setVisible(visible);
+    this.scoreText.setVisible(visible);
+    this.multText.setVisible(visible);
+    this.pauseBtn.setVisible(visible);
+    this.shownScore += (sim.score - this.shownScore) * Math.min(1, dt * 10);
+    if (Math.abs(sim.score - this.shownScore) < 1) {
+      this.shownScore = sim.score;
+    }
+    this.scoreText.setText(Math.round(this.shownScore).toLocaleString("en-US"));
+    if (p.frenzy > 0) {
+      this.multText.setText(`FRENZY ${p.frenzy}  x${sim.scoreMultiplier().toFixed(1)}`);
+      this.multText.setTint(
+        p.frenzy >= 20 ? COLORS.gold : p.frenzy >= 10 ? COLORS.pink : COLORS.aqua,
+      );
+    } else {
+      this.multText.setText("");
+    }
+    this.drawFrenzyRing(g, sim);
+    this.drawLungeIndicator(g, sim, visible);
+    this.drawStick(g);
+    this.updatePops(dt);
+    this.updateMarks(dt);
+    this.levelFlash = Math.max(0, this.levelFlash - dt * 2);
+    this.bossFlash = Math.max(0, this.bossFlash - dt * 3);
+    if (this.debugText) {
+      this.debugText.setText(
+        [
+          `fps ${this.fpsAvg.toFixed(0)}  seed ${formatSeed(sim.seed)}  ${sim.phase}`,
+          `r ${p.r.toFixed(1)} zoom ${run.zoom.toFixed(2)} ents ${sim.creatures.length} lv ${p.level} xp ${Math.round(p.xp)}`,
+          `t ${sim.run.timeAlive.toFixed(1)}s prog ${(sim.progress() * 100).toFixed(0)}% mut ${sim.picked.join(",")}`,
+        ].join("\n"),
+      );
+    }
+  }
+
+  private drawLetterbox(g: Phaser.GameObjects.Graphics): void {
+    const L = services.layout;
+    const lb = run.letterbox;
+    if (lb <= 0.001) {
+      return;
+    }
+    const h = Math.round(L.h * 0.11 * lb);
+    g.fillStyle(0x01_04_05, 1);
+    g.fillRect(0, 0, L.w, h);
+    g.fillRect(0, L.h - h, L.w, h);
+  }
+
+  private drawCapsid(capsid: number, max: number, visible: boolean): void {
+    const L = services.layout;
+    const u = L.ui;
+    const full = services.art.get("ui.capsid.full");
+    const empty = services.art.get("ui.capsid.empty");
+    const scale = Math.max(1, Math.round(u * 0.8));
+    while (this.pips.length < max) {
+      this.pips.push(this.add.image(0, 0, full.tex).setOrigin(0, 0));
+    }
+    const pad = 6 * u;
+    this.pips.forEach((pip, i) => {
+      pip.setVisible(visible && i < max);
+      pip.setTexture(i < capsid ? full.tex : empty.tex);
+      pip.setScale(scale);
+      pip.setPosition(L.safe.left + pad + i * (full.fw * scale + 2 * u), L.safe.top + pad);
+    });
+  }
+
+  private drawGrowth(g: Phaser.GameObjects.Graphics, progress: number, level: number): void {
+    const L = services.layout;
+    const u = L.ui;
+    const { x, w, y, compact } = this.bars();
+    const h = 5 * u;
+    g.fillStyle(0x02_0b_0c, 0.85);
+    g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
+    g.fillStyle(0x2a_10_30, 1);
+    g.fillRect(x, y, w, h);
+    const fw = Math.round(w * clamp(progress, 0, 1));
+    g.fillStyle(0xe0_3c_ff, 1);
+    g.fillRect(x, y, fw, h);
+    g.fillStyle(0xff_9e_f2, 1);
+    g.fillRect(x, y, fw, u);
+    if (this.levelFlash > 0) {
+      g.fillStyle(0xff_ff_ff, this.levelFlash);
+      g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
+    }
+    this.levelText.setText(`LV ${level}`);
+    if (compact) {
+      this.levelText.setPosition(x, y - 2 * u);
+    } else {
+      this.levelText.setPosition(x - 4 * u, y + h / 2);
+    }
+  }
+
+  private drawMeter(g: Phaser.GameObjects.Graphics, sim: NonNullable<typeof run.sim>): void {
+    const L = services.layout;
+    const u = L.ui;
+    const bars = this.bars();
+    const { x, w } = bars;
+    const h = 3 * u;
+    const y = bars.y + 9 * u;
+    const boss = sim.bossCreature();
+    if (sim.phase === "boss" && boss) {
+      const ratio = boss.r / Math.max(1, sim.edibleRadius());
+      const fill = clamp(ratio / 2.2, 0, 1);
+      const mark = clamp(1 / 2.2, 0, 1);
+      g.fillStyle(0x02_0b_0c, 0.85);
+      g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
+      g.fillStyle(0x1b_2a_10, 1);
+      g.fillRect(x, y, w, h);
+      g.fillStyle(boss.edible ? COLORS.aqua : 0xb6_d6_3c, 1);
+      g.fillRect(x, y, Math.round(w * fill), h);
+      g.fillStyle(0xff_ff_ff, 1);
+      g.fillRect(x + Math.round(w * mark) - Math.floor(u / 2), y - 2 * u, u, h + 4 * u);
+      if (this.bossFlash > 0) {
+        g.fillStyle(0xff_ff_ff, this.bossFlash);
+        g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
+      }
+      const nodules = sim.creatures.filter((c) => c.alive && c.species.id === "nodule").length;
+      this.meterLabel.setText(run.bossName);
+      const lw = this.meterLabel.width;
+      for (let i = 0; i < 6; i++) {
+        g.fillStyle(i < nodules ? 0xf3_f5_6a : 0x3a_44_20, 1);
+        g.fillRect(L.w / 2 + lw / 2 + 4 * u + i * 4 * u, y + h + 4 * u, 3 * u, 3 * u);
+      }
+      this.meterLabel.setTint(boss.edible ? COLORS.aqua : 0xd3_ef_6a);
+    } else {
+      const prog = sim.progress();
+      g.fillStyle(0x02_0b_0c, 0.85);
+      g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
+      g.fillStyle(0x2a_0f_0a, 1);
+      g.fillRect(x, y, w, h);
+      const pulse = prog > 0.85 ? 0.6 + 0.4 * Math.sin(this.time.now / 90) : 1;
+      g.fillStyle(0xff_4b_2b, pulse);
+      g.fillRect(x, y, Math.round(w * prog), h);
+      this.meterLabel.setText(sim.phase === "critical" ? "THE APEX APPROACHES" : "CRITICAL MASS");
+      this.meterLabel.setTint(0xff_b8_a8);
+    }
+    this.meterLabel.setPosition(L.w / 2, y + h + 2 * u);
+  }
+
+  private drawFrenzyRing(g: Phaser.GameObjects.Graphics, sim: NonNullable<typeof run.sim>): void {
+    const p = sim.player;
+    if (p.frenzyT <= 0 || p.frenzy <= 0 || !p.alive) {
+      return;
+    }
+    const u = services.layout.ui;
+    const k = p.frenzyT / sim.frenzyWindow();
+    const r = run.playerScreenR * 1.35 + 4 * u;
+    const color = p.frenzy >= 20 ? COLORS.gold : p.frenzy >= 10 ? COLORS.pink : COLORS.aqua;
+    g.lineStyle(Math.max(2, u), 0x00_00_00, 0.35);
+    g.beginPath();
+    g.arc(run.playerScreenX, run.playerScreenY, r, 0, Math.PI * 2);
+    g.strokePath();
+    g.lineStyle(Math.max(2, u), color, 0.9);
+    g.beginPath();
+    g.arc(run.playerScreenX, run.playerScreenY, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
+    g.strokePath();
+  }
+
+  private drawLungeIndicator(
+    g: Phaser.GameObjects.Graphics,
+    sim: NonNullable<typeof run.sim>,
+    visible: boolean,
+  ): void {
+    const L = services.layout;
+    const u = L.ui;
+    const prog = sim.lungeCooldownProgress();
+    const charges = sim.player.lungeCharges;
+    const touch = L.touch;
+    this.lungeGlow = Math.max(0, this.lungeGlow - 0.05);
+    this.lungeBtn.setVisible(touch && visible);
+    const play = this.play;
+    if (touch) {
+      if (run.input.stickActive) {
+        const side = run.input.stickOX < L.w / 2 ? "right" : "left";
+        if (side !== this.lungeSide) {
+          this.lungeSide = side;
+          this.positionLunge();
+        }
+      }
+      const b = this.lungeBtn;
+      const radius = b.scale * 30;
+      play?.setLungeZone(b.x, b.y, radius * 1.25);
+      b.setAlpha(charges > 0 ? 1 : 0.45);
+      b.setTint(charges > 0 ? 0xff_ff_ff : 0x8a_8a_9a);
+      if (visible) {
+        g.lineStyle(Math.max(3, u), 0x00_00_00, 0.4);
+        g.strokeCircle(b.x, b.y, radius + 2 * u);
+        g.lineStyle(Math.max(3, u), charges > 0 ? 0xff_9e_f2 : 0xe0_3c_ff, 1);
+        g.beginPath();
+        g.arc(
+          b.x,
+          b.y,
+          radius + 2 * u,
+          -Math.PI / 2,
+          -Math.PI / 2 + Math.PI * 2 * (charges > 0 ? 1 : prog),
+        );
+        g.strokePath();
+        for (let i = 0; i < sim.stats.lungeCharges; i++) {
+          g.fillStyle(i < charges ? 0xff_ff_ff : 0x4a_2a_55, 1);
+          g.fillRect(b.x - radius + i * 4 * u, b.y - radius - 6 * u, 3 * u, 3 * u);
+        }
+        if (this.lungeGlow > 0) {
+          g.lineStyle(Math.max(2, u), 0xff_ff_ff, this.lungeGlow);
+          g.strokeCircle(b.x, b.y, radius + (4 + (1 - this.lungeGlow) * 10) * u);
+        }
+      }
+    } else {
+      play?.setLungeZone(0, 0, 0);
+      if (visible && sim.player.alive && (charges < sim.stats.lungeCharges || this.lungeGlow > 0)) {
+        const r = run.playerScreenR + 7 * u;
+        g.lineStyle(Math.max(2, Math.round(u * 0.75)), 0x00_00_00, 0.3);
+        g.beginPath();
+        g.arc(
+          run.playerScreenX,
+          run.playerScreenY,
+          r,
+          Math.PI * 0.6,
+          Math.PI * 0.6 + Math.PI * 0.8,
+        );
+        g.strokePath();
+        g.lineStyle(
+          Math.max(2, Math.round(u * 0.75)),
+          this.lungeGlow > 0 ? 0xff_ff_ff : 0xff_9e_f2,
+          0.85,
+        );
+        g.beginPath();
+        g.arc(
+          run.playerScreenX,
+          run.playerScreenY,
+          r,
+          Math.PI * 0.6,
+          Math.PI * 0.6 + Math.PI * 0.8 * (charges > 0 ? 1 : prog),
+        );
+        g.strokePath();
+      }
+    }
+  }
+
+  private drawStick(g: Phaser.GameObjects.Graphics): void {
+    const i = run.input;
+    if (!i.stickActive || !run.hudVisible || run.letterbox > 0.5 || run.paused) {
+      return;
+    }
+    const L = services.layout;
+    const R = 44 * L.dpr;
+    g.lineStyle(Math.max(2, L.dpr * 1.5), 0xff_ff_ff, 0.35);
+    g.strokeCircle(i.stickOX, i.stickOY, R);
+    g.fillStyle(0xff_ff_ff, 0.08);
+    g.fillCircle(i.stickOX, i.stickOY, R);
+    const dx = i.stickX - i.stickOX;
+    const dy = i.stickY - i.stickOY;
+    const d = Math.hypot(dx, dy);
+    const k = d > R ? R / d : 1;
+    g.fillStyle(0xff_9e_f2, 0.55);
+    g.fillCircle(i.stickOX + dx * k, i.stickOY + dy * k, R * 0.42);
+  }
+
+  private acquirePop(): Phaser.GameObjects.BitmapText {
+    const t =
+      this.freePops.pop() ?? pixelText(this, 0, 0, "", { size: 1, bold: true, outline: true });
+    t.setVisible(true);
+    t.setAlpha(1);
+    return t;
+  }
+
+  popScore(x: number, y: number, score: number, frenzy: number, pounce: boolean): void {
+    if (score <= 0) {
+      return;
+    }
+    const t = this.acquirePop();
+    t.setText(`+${score}${pounce ? "!" : ""}`);
+    const u = services.layout.ui;
+    const size = score >= 60 ? 2 : 1;
+    t.setScale(u * size);
+    t.setTint(
+      pounce ? COLORS.pink : frenzy >= 20 ? COLORS.gold : frenzy >= 10 ? 0xff_c8_f4 : 0xff_ff_ff,
+    );
+    this.pops.push({ text: t, wx: x, wy: y, age: 0, life: 0.9, rise: 26 * u });
+  }
+
+  popText(x: number, y: number, text: string, color: number): void {
+    const t = this.acquirePop();
+    t.setText(text);
+    t.setScale(services.layout.ui);
+    t.setTint(color);
+    this.pops.push({ text: t, wx: x, wy: y, age: 0, life: 0.8, rise: 18 * services.layout.ui });
+  }
+
+  private updatePops(dt: number): void {
+    const L = services.layout;
+    let w = 0;
+    for (const pop of this.pops) {
+      pop.age += dt;
+      if (pop.age >= pop.life) {
+        pop.text.setVisible(false);
+        this.freePops.push(pop.text);
+        continue;
+      }
+      const k = pop.age / pop.life;
+      const sx = (pop.wx - run.camX) * run.zoom + L.w / 2;
+      const sy = (pop.wy - run.camY) * run.zoom + L.h / 2;
+      const ease = 1 - Math.pow(1 - k, 3);
+      pop.text.setPosition(Math.round(sx), Math.round(sy - pop.rise * ease));
+      pop.text.setAlpha(k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
+      this.pops[w++] = pop;
+    }
+    this.pops.length = w;
+  }
+
+  alertMark(id: number): void {
+    const t = pixelText(this, 0, 0, "!", {
+      size: 2,
+      bold: true,
+      outline: true,
+      color: COLORS.danger,
+    });
+    this.marks.push({ id, text: t, age: 0 });
+  }
+
+  private updateMarks(dt: number): void {
+    const L = services.layout;
+    let w = 0;
+    for (const m of this.marks) {
+      m.age += dt;
+      const c = run.sim?.creatureById(m.id);
+      if (!c || m.age > 0.9) {
+        m.text.destroy();
+        continue;
+      }
+      const sx = (c.x - run.camX) * run.zoom + L.w / 2;
+      const sy = (c.y - c.r * 1.3 - run.camY) * run.zoom + L.h / 2;
+      const bounce = m.age < 0.15 ? (1 - m.age / 0.15) * 8 * L.ui : 0;
+      m.text.setPosition(Math.round(sx), Math.round(sy - bounce));
+      m.text.setVisible(Math.sin(m.age * 30) > -0.3);
+      this.marks[w++] = m;
+    }
+    this.marks.length = w;
+  }
+
+  callout(text: string, color: number, scale: number): void {
+    const L = services.layout;
+    const u = L.ui;
+    const size = scale >= 1.2 ? 3 : 2;
+    const t = pixelText(this, L.w / 2, L.h * 0.3, text, { size, bold: true, outline: true, color });
+    this.callouts.push(t);
+    t.once(Phaser.GameObjects.Events.DESTROY, () => {
+      this.callouts = this.callouts.filter((c) => c !== t);
+    });
+    const target = u * size;
+    t.setScale(target * 1.8);
+    t.setAlpha(0);
+    this.tweens.add({ targets: t, scale: target, alpha: 1, duration: 220, ease: "Back.Out" });
+    this.tweens.add({
+      targets: t,
+      y: t.y - 10 * u,
+      alpha: 0,
+      delay: 900 * scale,
+      duration: 380,
+      ease: "Quad.In",
+      onComplete: () => t.destroy(),
+    });
+  }
+
+  banner(text: string, color: number): void {
+    const L = services.layout;
+    const u = L.ui;
+    const t = pixelText(this, L.w / 2, L.h / 2, text, {
+      size: 4,
+      bold: true,
+      outline: true,
+      color,
+    });
+    t.setLetterSpacing(2);
+    const base = t.width / t.scaleX;
+    const s = Math.max(u, Math.min(u * 4, Math.floor((L.w * 0.92) / Math.max(1, base))));
+    t.setAlpha(0);
+    t.setScale(s, s * 0.12);
+    this.tweens.add({ targets: t, scaleY: s, alpha: 1, duration: 260, ease: "Back.Out" });
+    this.tweens.add({
+      targets: t,
+      alpha: 0,
+      scaleX: s * 1.2,
+      delay: 1800,
+      duration: 400,
+      onComplete: () => t.destroy(),
+    });
+  }
+
+  stageCard(index: number, name: string, subtitle: string): void {
+    const L = services.layout;
+    const u = L.ui;
+    const cy = L.h * 0.42;
+    const small = pixelText(this, L.w / 2, cy - 22 * u, `STAGE ${index}`, {
+      size: 1,
+      bold: true,
+      outline: true,
+      color: COLORS.dim,
+    });
+    const big = pixelText(this, L.w / 2, cy, name.toUpperCase(), {
+      size: 4,
+      bold: true,
+      outline: true,
+      color: COLORS.lime,
+    });
+    const fit = Math.max(
+      u,
+      Math.min(u * 4, Math.floor((L.w * 0.9) / Math.max(1, big.width / big.scaleX))),
+    );
+    big.setScale(fit);
+    const sub = pixelText(this, L.w / 2, cy + big.height / 2 + 14 * u, subtitle, {
+      size: 1,
+      outline: true,
+      color: 0xcf_e9_e3,
+      maxWidth: Math.min(L.w * 0.86, 220 * u),
+      align: 1,
+    });
+    const parts = [small, big, sub];
+    for (const [i, p] of parts.entries()) {
+      p.setAlpha(0);
+      const y = p.y;
+      p.y = y + 8 * u;
+      this.tweens.add({
+        targets: p,
+        alpha: 1,
+        y,
+        delay: 150 + i * 140,
+        duration: 320,
+        ease: "Cubic.Out",
+      });
+      this.tweens.add({
+        targets: p,
+        alpha: 0,
+        y: y - 8 * u,
+        delay: 1850 + i * 60,
+        duration: 320,
+        ease: "Cubic.In",
+        onComplete: () => p.destroy(),
+      });
+    }
+  }
+
+  bossCard(name: string, subtitle: string): void {
+    const L = services.layout;
+    const u = L.ui;
+    const y = L.h - L.h * 0.11 * 0.5;
+    const t = pixelText(this, -L.w, L.h * 0.11 * 0.5, name, {
+      size: 3,
+      bold: true,
+      outline: true,
+      color: COLORS.lime,
+    });
+    const s = pixelText(this, L.w * 2, y, subtitle.toUpperCase(), {
+      size: 1,
+      bold: true,
+      outline: true,
+      color: 0xff_b8_a8,
+    });
+    this.tweens.add({ targets: t, x: L.w / 2, duration: 420, ease: "Back.Out", delay: 250 });
+    this.tweens.add({ targets: s, x: L.w / 2, duration: 420, ease: "Back.Out", delay: 400 });
+    this.tweens.add({
+      targets: [t, s],
+      alpha: 0,
+      delay: 2300,
+      duration: 300,
+      onComplete: () => {
+        t.destroy();
+        s.destroy();
+      },
+    });
+    void u;
+  }
+
+  clearCallouts(): void {
+    for (const t of this.callouts) {
+      this.tweens.killTweensOf(t);
+      this.tweens.add({ targets: t, alpha: 0, duration: 120, onComplete: () => t.destroy() });
+    }
+  }
+
+  bossHurt(): void {
+    this.bossFlash = 1;
+  }
+
+  levelUp(level: number): void {
+    this.levelFlash = 1;
+    void level;
+  }
+
+  capsidLost(capsid: number): void {
+    const pip = this.pips[capsid];
+    if (!pip) {
+      return;
+    }
+    const L = services.layout;
+    for (let i = 0; i < 6; i++) {
+      const shard = this.add.image(
+        pip.x + pip.displayWidth / 2,
+        pip.y + pip.displayHeight / 2,
+        "fx.square",
+      );
+      shard.setScale(L.ui);
+      shard.setTint(i % 2 ? 0xff_9e_f2 : 0xff_ff_ff);
+      const a = Math.random() * Math.PI * 2;
+      this.tweens.add({
+        targets: shard,
+        x: shard.x + Math.cos(a) * 24 * L.ui,
+        y: shard.y + Math.sin(a) * 24 * L.ui + 10 * L.ui,
+        alpha: 0,
+        angle: 180,
+        duration: 520,
+        ease: "Quad.Out",
+        onComplete: () => shard.destroy(),
+      });
+    }
+    this.tweens.add({ targets: pip, x: pip.x + 2 * L.ui, duration: 40, yoyo: true, repeat: 3 });
+  }
+
+  capsidGained(capsid: number): void {
+    const pip = this.pips[capsid - 1];
+    if (!pip) {
+      return;
+    }
+    const s = pip.scale;
+    pip.setScale(s * 1.6);
+    this.tweens.add({ targets: pip, scale: s, duration: 300, ease: "Back.Out" });
+  }
+
+  lungeReady(): void {
+    this.lungeGlow = 1;
+  }
+
+  prompt(text: string, color: number): void {
+    const t = this.promptText;
+    this.tweens.killTweensOf(t);
+    if (!text) {
+      this.tweens.add({ targets: t, alpha: 0, duration: 300 });
+      return;
+    }
+    t.setText(text);
+    t.setTint(color);
+    t.setAlpha(0);
+    this.tweens.add({ targets: t, alpha: 1, duration: 300 });
+    this.tweens.add({ targets: t, alpha: 0.55, duration: 700, yoyo: true, repeat: -1, delay: 300 });
+  }
+}

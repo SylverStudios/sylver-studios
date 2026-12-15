@@ -1,0 +1,327 @@
+import { describe, expect, it } from "vite-plus/test";
+import { botInput, viewFor } from "./bot.ts";
+import type { SimEvent } from "./events.ts";
+import { len } from "./math.ts";
+import { Sim } from "./sim.ts";
+import { TUNING } from "./tuning.ts";
+import type { SimInput } from "./types.ts";
+
+const dt = 1 / 60;
+
+function run(seed: number): Array<string | number> {
+  const sim = new Sim({ seed });
+  for (let i = 0; i < 900; i++) {
+    sim.setView(viewFor(sim));
+    sim.step(dt, botInput(sim));
+    while (sim.pendingLevels > 0) {
+      sim.applyMutation(sim.rollDraft()[0].id);
+      sim.consumeLevel();
+    }
+    sim.drainEvents();
+  }
+  return [
+    sim.player.r,
+    sim.score,
+    sim.creatures.length,
+    sim.creatures.map((c) => c.species.id).join(),
+  ];
+}
+const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
+
+function quietSim(seed = 1): Sim {
+  const sim = new Sim({ seed, view: { x: -150, y: -100, w: 300, h: 200 } });
+  sim.clearCreatures();
+  sim.drainEvents();
+  return sim;
+}
+
+function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
+  const events: Array<SimEvent> = [];
+  for (let i = 0; i < n; i++) {
+    sim.step(dt, input);
+    events.push(...sim.drainEvents());
+  }
+  return events;
+}
+
+function freeze(sim: Sim, id: number): void {
+  const c = sim.creatureById(id)!;
+  c.stun = 999;
+}
+
+describe("size rule", () => {
+  it("eats strictly smaller creatures and grows by area", () => {
+    const sim = quietSim();
+    const prey = sim.debugSpawn("coccus", 14, 0, 6);
+    freeze(sim, prey.id);
+    const before = sim.player.mass;
+    const events = stepN(sim, 2);
+    const eat = events.find((e) => e.type === "eat");
+    expect(eat).toBeDefined();
+    expect(sim.player.mass).toBeGreaterThan(before);
+    expect(sim.player.mass - before).toBeCloseTo(36 * sim.efficiency() * 1, 0);
+    expect(sim.creatureById(prey.id)).toBeUndefined();
+  });
+
+  it("treats an equal-radius creature as dangerous", () => {
+    const sim = quietSim();
+    const c = sim.debugSpawn("coccus", 15, 0, sim.player.r);
+    freeze(sim, c.id);
+    const events = stepN(sim, 2);
+    expect(c.edible).toBe(false);
+    expect(events.some((e) => e.type === "hit")).toBe(true);
+    expect(sim.player.capsid).toBe(TUNING.capsid.start - 1);
+  });
+
+  it("spills 12% of mass as recollectable motes and grants invulnerability", () => {
+    const sim = quietSim();
+    const mass = sim.player.mass;
+    const big = sim.debugSpawn("amoeba", 30, 0, 30);
+    freeze(sim, big.id);
+    const events = stepN(sim, 2);
+    const hit = events.find((e) => e.type === "hit");
+    expect(hit).toBeDefined();
+    expect(sim.player.mass).toBeCloseTo(mass * (1 - TUNING.capsid.spillFraction), 5);
+    expect(sim.creatures.filter((c) => c.species.id === "spill").length).toBeGreaterThanOrEqual(4);
+    expect(sim.player.invuln).toBeGreaterThan(1);
+    const second = stepN(sim, 10);
+    expect(second.filter((e) => e.type === "hit")).toHaveLength(0);
+  });
+
+  it("dies at zero capsid", () => {
+    const sim = quietSim();
+    sim.player.capsid = 1;
+    const big = sim.debugSpawn("amoeba", 30, 0, 30);
+    freeze(sim, big.id);
+    const events = stepN(sim, 2);
+    expect(events.some((e) => e.type === "death")).toBe(true);
+    expect(sim.phase).toBe("dead");
+  });
+
+  it("flips outlines when growth makes something edible and ripples on many flips", () => {
+    const sim = quietSim();
+    const ids = [0, 1, 2, 3].map((i) => sim.debugSpawn("coccus", 200 + i * 30, 200, 10.5).id);
+    for (const id of ids) {
+      freeze(sim, id);
+    }
+    stepN(sim, 6);
+    for (const id of ids) {
+      expect(sim.creatureById(id)!.edible).toBe(false);
+    }
+    sim.setPlayerRadius(12);
+    const events = stepN(sim, 1);
+    expect(events.filter((e) => e.type === "flip" && e.edible && ids.includes(e.id)).length).toBe(
+      4,
+    );
+    expect(events.some((e) => e.type === "ripple")).toBe(true);
+  });
+
+  it("widens the edible threshold with Wide Receptor", () => {
+    const sim = quietSim();
+    const c = sim.debugSpawn("coccus", 200, 200, 10.5);
+    stepN(sim, 1);
+    expect(c.edible).toBe(false);
+    sim.applyMutation("receptor");
+    expect(c.edible).toBe(true);
+  });
+});
+
+describe("frenzy and score", () => {
+  it("chains eats within the window and multiplies score", () => {
+    const sim = quietSim();
+    for (let i = 0; i < 4; i++) {
+      const m = sim.debugSpawn("mote", 0, 0, 4);
+      freeze(sim, m.id);
+      stepN(sim, 6);
+    }
+    expect(sim.player.frenzy).toBe(3);
+    expect(sim.scoreMultiplier()).toBeCloseTo(1.3);
+    stepN(sim, Math.ceil((TUNING.frenzy.window + 0.1) / dt));
+    expect(sim.player.frenzy).toBe(0);
+  });
+
+  it("awards graze bonus once per creature per cooldown", () => {
+    const sim = quietSim();
+    const big = sim.debugSpawn("amoeba", 0, 0, 20);
+    freeze(sim, big.id);
+    sim.player.x = -40;
+    sim.player.y = 32;
+    sim.player.vx = sim.topSpeed();
+    const events = stepN(sim, 30, { moveX: 1, moveY: 0, lunge: false });
+    expect(events.filter((e) => e.type === "graze")).toHaveLength(1);
+    expect(events.some((e) => e.type === "hit")).toBe(false);
+  });
+});
+
+describe("lunge", () => {
+  it("bursts at 2.6x top speed, then recharges after the cooldown", () => {
+    const sim = quietSim();
+    const events = stepN(sim, 2, { moveX: 1, moveY: 0, lunge: true });
+    expect(events.some((e) => e.type === "lunge")).toBe(true);
+    expect(len(sim.player.vx, sim.player.vy)).toBeCloseTo(
+      sim.topSpeed() * TUNING.lunge.speedMult,
+      3,
+    );
+    expect(sim.player.lungeCharges).toBe(0);
+    const later = stepN(sim, Math.ceil(TUNING.lunge.cooldown / dt) + 2);
+    expect(later.some((e) => e.type === "lungeReady")).toBe(true);
+    expect(sim.player.lungeCharges).toBe(1);
+  });
+
+  it("gives pounce bonus biomass on eats during the burst", () => {
+    const a = quietSim();
+    const b = quietSim();
+    for (const sim of [a, b]) {
+      const m = sim.debugSpawn("coccus", 30, 0, 6);
+      freeze(sim, m.id);
+    }
+    stepN(a, 20, { moveX: 1, moveY: 0, lunge: true });
+    b.player.vx = b.topSpeed();
+    stepN(b, 40, { moveX: 1, moveY: 0, lunge: false });
+    const gainA = a.player.mass - 100;
+    const gainB = b.player.mass - 100;
+    expect(gainA / gainB).toBeCloseTo(1 + TUNING.lunge.pounceBonus, 2);
+  });
+});
+
+describe("mutations in play", () => {
+  it("Lysis Lunge bites bigger creatures instead of hurting", () => {
+    const sim = quietSim();
+    sim.applyMutation("lysis");
+    const big = sim.debugSpawn("amoeba", 40, 0, 20);
+    freeze(sim, big.id);
+    const events = stepN(sim, 20, { moveX: 1, moveY: 0, lunge: true });
+    expect(events.some((e) => e.type === "lysisBite")).toBe(true);
+    expect(events.some((e) => e.type === "hit")).toBe(false);
+    expect(big.r).toBeLessThan(20);
+  });
+
+  it("Titan Membrane shrinks and repels attackers", () => {
+    const sim = quietSim();
+    sim.applyMutation("titan");
+    expect(sim.player.maxCapsid).toBe(TUNING.capsid.start + 2);
+    const big = sim.debugSpawn("amoeba", 25, 0, 20);
+    freeze(sim, big.id);
+    stepN(sim, 2);
+    expect(big.r).toBeCloseTo(14, 5);
+  });
+
+  it("Dormant Spore revives once with a clearing blast", () => {
+    const sim = quietSim();
+    sim.applyMutation("dormant");
+    sim.player.capsid = 1;
+    const big = sim.debugSpawn("amoeba", 25, 0, 20);
+    freeze(sim, big.id);
+    const events = stepN(sim, 2);
+    expect(events.some((e) => e.type === "revive")).toBe(true);
+    expect(sim.player.alive).toBe(true);
+    expect(sim.player.capsid).toBe(1);
+  });
+
+  it("Mitosis clones eat and feed the player", () => {
+    const sim = quietSim();
+    sim.applyMutation("mitosis");
+    const m = sim.debugSpawn("mote", 0, 60, 3);
+    freeze(sim, m.id);
+    const before = sim.player.mass;
+    const events = stepN(sim, 90);
+    expect(events.some((e) => e.type === "cloneEat")).toBe(true);
+    expect(sim.player.mass).toBeGreaterThan(before);
+  });
+
+  it("Toxin Aura drains nearby creatures", () => {
+    const sim = quietSim();
+    sim.applyMutation("aura");
+    const c = sim.debugSpawn("amoeba", 21, 0, 15);
+    freeze(sim, c.id);
+    sim.godMode = true;
+    stepN(sim, 60);
+    expect(c.r).toBeLessThan(15 * Math.sqrt(1 - 0.035));
+  });
+
+  it("Cytokine Storm shrinks on-screen creatures every 20 s", () => {
+    const sim = quietSim();
+    sim.applyMutation("storm");
+    sim.godMode = true;
+    const c = sim.debugSpawn("amoeba", 100, 0, 30);
+    freeze(sim, c.id);
+    const events = stepN(sim, Math.ceil(20.05 / dt));
+    expect(events.some((e) => e.type === "nova")).toBe(true);
+    expect(c.r).toBeCloseTo(24, 3);
+  });
+});
+
+describe("stage flow", () => {
+  it("reaches critical mass, spawns The Colony, and devours it", () => {
+    const sim = quietSim();
+    sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+    let events = stepN(sim, 2);
+    expect(events.some((e) => e.type === "criticalMass")).toBe(true);
+    events = stepN(sim, Math.ceil(TUNING.boss.warningTime / dt) + 2);
+    expect(events.some((e) => e.type === "bossSpawn")).toBe(true);
+    expect(sim.phase).toBe("boss");
+    const boss = sim.bossCreature()!;
+    expect(boss.r).toBeGreaterThan(sim.player.r);
+    expect(sim.creatures.filter((c) => c.species.id === "nodule")).toHaveLength(6);
+    sim.godMode = true;
+    const nodules = sim.creatures.filter((c) => c.species.id === "nodule");
+    const r0 = boss.r;
+    let split = false;
+    for (const n of nodules) {
+      sim.player.x = n.x;
+      sim.player.y = n.y;
+      const ev = stepN(sim, 1);
+      if (ev.some((e) => e.type === "bossSplit")) {
+        split = true;
+      }
+    }
+    expect(split).toBe(true);
+    expect(boss.r).toBeLessThan(r0 * 0.6);
+    expect(boss.edible).toBe(true);
+    sim.player.x = boss.x;
+    sim.player.y = boss.y;
+    events = stepN(sim, 1);
+    expect(events.some((e) => e.type === "bossDevour")).toBe(true);
+    expect(sim.phase).toBe("outbreak");
+    const evo = sim.beginEvolution();
+    expect(evo).toHaveLength(3);
+    const capsid = sim.player.capsid;
+    sim.applyEvolution(evo[0].id);
+    expect(sim.phase).toBe("complete");
+    expect(sim.player.capsid).toBeGreaterThanOrEqual(Math.min(capsid + 1, sim.player.maxCapsid));
+  });
+});
+
+describe("spawn director", () => {
+  it("keeps the target population off-screen with edible prey nearby", () => {
+    const sim = new Sim({ seed: 42 });
+    for (let i = 0; i < 600; i++) {
+      sim.setView(viewFor(sim));
+      sim.step(dt, idle);
+      sim.drainEvents();
+    }
+    const v = sim.view;
+    const p = sim.player;
+    const pop = sim.creatures.filter((c) => c.species.spawnWeight > 0).length;
+    expect(pop).toBeGreaterThanOrEqual(TUNING.director.basePopulation * 0.85);
+    const nearEdible = sim.creatures.filter(
+      (c) => c.r < sim.edibleRadius() && len(c.x - p.x, c.y - p.y) < Math.max(v.w, v.h),
+    );
+    expect(nearEdible.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("starts with most creatures larger than the player", () => {
+    const sim = new Sim({ seed: 9 });
+    const pop = sim.creatures.filter((c) => c.species.spawnWeight > 0 && c.species.id !== "mote");
+    const larger = pop.filter((c) => c.r >= sim.player.r).length;
+    expect(larger / pop.length).toBeGreaterThan(0.5);
+    for (const c of sim.creatures) {
+      expect(len(c.x, c.y)).toBeLessThanOrEqual(sim.arenaR - c.r + 1e-6);
+    }
+  });
+
+  it("is deterministic under the run seed", () => {
+    expect(run(77)).toEqual(run(77));
+    expect(run(77)).not.toEqual(run(78));
+  });
+});

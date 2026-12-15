@@ -1,0 +1,86 @@
+export const TUNING = {
+  arenaRadius: 1000,
+  startRadius: 10,
+  criticalRadius: 56,
+
+  player: {
+    baseTopSpeed: 150,
+    topSpeedSizeExp: 0.55,
+    accelTime: 0.4,
+    releaseDragFactor: 0.5,
+    reverseAccelFactor: 2,
+    gripFactor: 1.35,
+    overspeedDecay: 7,
+    wallFriction: 0.8,
+  },
+
+  growth: {
+    efficiency: 0.12,
+    efficiencySizeExp: 0.5,
+    tierRadii: [12.5, 22.2, 37.8],
+    levelBase: 120,
+    levelExp: 1.9,
+  },
+
+  capsid: {
+    start: 3,
+    spillFraction: 0.12,
+    invulnTime: 1.2,
+    knockback: 300,
+    spillReturn: 0.85,
+    damageHitboxScale: 0.84,
+  },
+
+  lunge: {
+    speedMult: 2.6,
+    duration: 0.22,
+    cooldown: 2.5,
+    invulnTime: 0.15,
+    pounceBonus: 0.25,
+  },
+
+  frenzy: {
+    window: 2.0,
+    scorePerStack: 0.1,
+    scoreCap: 3,
+    biomassPerStack: 0.02,
+    biomassCap: 0.5,
+    callouts: [10, 20, 30],
+  },
+
+  graze: {
+    gapBase: 3,
+    gapPerRadius: 0.28,
+    cooldown: 2,
+    scorePerRadius: 0.6,
+  },
+
+  director: {
+    basePopulation: 40,
+    populationAreaExp: 0.22,
+    maxPopulation: 70,
+    largerShareStart: 0.65,
+    largerShareEnd: 0.15,
+    guaranteeEdible: 3,
+    guaranteeScreens: 1.5,
+    spawnPerSecond: 14,
+    cullSmallRatio: 0.26,
+    staleAge: 24,
+    cullDistanceScreens: 2.2,
+    moteShare: 0.12,
+    bossPopulationScale: 0.2,
+  },
+
+  boss: {
+    warningTime: 2.6,
+    introTime: 2.4,
+  },
+
+  outbreak: {
+    slowmoTime: 1.4,
+    swellTime: 1.6,
+    pullTime: 2.2,
+  },
+} as const;
+
+export type Tuning = typeof TUNING;

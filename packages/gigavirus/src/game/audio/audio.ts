@@ -1,0 +1,546 @@
+import { AUDIO_BASE } from "../assets/manifest.ts";
+import type { AudioEntry } from "../assets/manifest.ts";
+
+const PENTATONIC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36];
+
+export interface PlayOptions {
+  rate?: number;
+  volume?: number;
+  pan?: number;
+  jitter?: number;
+}
+
+interface Voice {
+  src: AudioBufferSourceNode;
+  gain: GainNode;
+}
+
+const MIME = new Map<string, string>([
+  ["ogg", 'audio/ogg; codecs="vorbis"'],
+  ["oga", "audio/ogg"],
+  ["opus", 'audio/ogg; codecs="opus"'],
+  ["mp3", "audio/mpeg"],
+  ["m4a", "audio/mp4"],
+  ["aac", "audio/aac"],
+  ["wav", "audio/wav"],
+  ["webm", 'audio/webm; codecs="opus"'],
+]);
+
+export function variantFile(file: string, index: number): string {
+  const dot = file.lastIndexOf(".");
+  return dot < 0 ? `${file}_${index}` : `${file.slice(0, dot)}_${index}${file.slice(dot)}`;
+}
+
+export function variantNames(file: string, variants: number): Array<string> {
+  return variants > 1
+    ? Array.from({ length: variants }, (_, i) => variantFile(file, i + 1))
+    : [file];
+}
+
+const DECODE_RATE = 48_000;
+
+export class AudioManager {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private sfxBus: GainNode | null = null;
+  private lowpass: BiquadFilterNode | null = null;
+  private readonly entries = new Map<string, AudioEntry>();
+  private readonly buffers = new Map<string, Array<AudioBuffer>>();
+  private readonly loading = new Map<string, Promise<Array<AudioBuffer>>>();
+  private readonly lastPlayed = new Map<string, number>();
+  private readonly voices = new Map<string, Array<Voice>>();
+  private readonly loops = new Map<string, Voice>();
+  private musicKey = "";
+  private musicVoice: Voice | null = null;
+  private musicVolume = 0.7;
+  private sfxVolume = 0.85;
+  private lowpassOn = false;
+  private unlocked = false;
+  private hidden = false;
+  private probe: HTMLAudioElement | null = null;
+  private decoder: BaseAudioContext | null = null;
+  private wantMusic = "";
+  private musicFade = 1.2;
+
+  setEntries(entries: Array<AudioEntry>): void {
+    for (const e of entries) {
+      this.entries.set(e.key, e);
+    }
+  }
+
+  has(key: string): boolean {
+    return this.entries.has(key);
+  }
+
+  get keyCount(): number {
+    return this.entries.size;
+  }
+
+  get isUnlocked(): boolean {
+    return this.unlocked;
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (this.ctx) {
+      return this.ctx;
+    }
+    const Ctor = window.AudioContext;
+    if (typeof Ctor !== "function") {
+      return null;
+    }
+    const ctx = new Ctor({ latencyHint: "interactive" });
+    this.ctx = ctx;
+    this.master = ctx.createGain();
+    this.master.connect(ctx.destination);
+    this.lowpass = ctx.createBiquadFilter();
+    this.lowpass.type = "lowpass";
+    this.lowpass.frequency.value = 20_000;
+    this.lowpass.Q.value = 0.8;
+    this.musicBus = ctx.createGain();
+    this.musicBus.gain.value = this.musicVolume;
+    this.musicBus.connect(this.lowpass);
+    this.lowpass.connect(this.master);
+    this.sfxBus = ctx.createGain();
+    this.sfxBus.gain.value = this.sfxVolume;
+    this.sfxBus.connect(this.master);
+    ctx.addEventListener("statechange", () => {
+      if (ctx.state !== "running" && this.unlocked && !this.hidden) {
+        void this.resume();
+      }
+    });
+    return ctx;
+  }
+
+  install(): void {
+    const unlock = () => {
+      void this.unlock();
+    };
+    for (const type of ["pointerdown", "pointerup", "touchend", "keydown", "mousedown"]) {
+      window.addEventListener(type, unlock, { capture: true, passive: true });
+    }
+    document.addEventListener("visibilitychange", () => {
+      this.hidden = document.visibilityState === "hidden";
+      if (this.hidden) {
+        void this.ctx?.suspend();
+      } else if (this.unlocked) {
+        void this.resume();
+      }
+    });
+    window.addEventListener("pageshow", () => {
+      if (this.unlocked) {
+        void this.resume();
+      }
+    });
+    window.addEventListener("focus", () => {
+      if (this.unlocked && !this.hidden) {
+        void this.resume();
+      }
+    });
+  }
+
+  async unlock(): Promise<void> {
+    const ctx = this.ensureContext();
+    if (!ctx) {
+      return;
+    }
+    if (!this.unlocked) {
+      const buf = ctx.createBuffer(1, 1, 22_050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    }
+    await this.resume();
+    if (ctx.state === "running" && !this.unlocked) {
+      this.unlocked = true;
+      if (this.wantMusic && !this.musicVoice) {
+        this.musicKey = "";
+        this.music(this.wantMusic, this.musicFade);
+      }
+    }
+  }
+
+  private async resume(): Promise<void> {
+    if (!this.ctx || this.hidden) {
+      return;
+    }
+    try {
+      await this.ctx.resume();
+    } catch {
+      return;
+    }
+  }
+
+  setVolumes(music: number, sfx: number): void {
+    this.musicVolume = music;
+    this.sfxVolume = sfx;
+    const ctx = this.ctx;
+    if (!ctx) {
+      return;
+    }
+    this.musicBus?.gain.setTargetAtTime(music, ctx.currentTime, 0.05);
+    this.sfxBus?.gain.setTargetAtTime(sfx, ctx.currentTime, 0.05);
+  }
+
+  setLowpass(on: boolean, frequency = 520): void {
+    if (this.lowpassOn === on) {
+      return;
+    }
+    this.lowpassOn = on;
+    const ctx = this.ctx;
+    if (!ctx || !this.lowpass) {
+      return;
+    }
+    const f = this.lowpass.frequency;
+    f.cancelScheduledValues(ctx.currentTime);
+    f.setValueAtTime(f.value, ctx.currentTime);
+    f.exponentialRampToValueAtTime(on ? frequency : 20_000, ctx.currentTime + (on ? 0.35 : 0.5));
+  }
+
+  preload(keys?: Array<string>): Promise<void> {
+    const list: Array<Promise<Array<AudioBuffer>>> = [];
+    for (const key of keys ?? [...this.entries.keys()]) {
+      const e = this.entries.get(key);
+      if (e && (keys || e.type === "sfx")) {
+        list.push(this.load(key));
+      }
+    }
+    return Promise.all(list).then(() => undefined);
+  }
+
+  buffer(key: string, index = 0): AudioBuffer | undefined {
+    return this.buffers.get(key)?.[index];
+  }
+
+  variantCount(key: string): number {
+    return this.buffers.get(key)?.length ?? 0;
+  }
+
+  get context(): AudioContext | null {
+    return this.ctx;
+  }
+
+  private orderedFiles(files: Array<string>): Array<string> {
+    if (!this.probe) {
+      this.probe = document.createElement("audio");
+    }
+    const probe = this.probe;
+    const rank = (f: string): number => {
+      const mime = MIME.get(f.split(".").pop()?.toLowerCase() ?? "");
+      if (!mime) {
+        return 1;
+      }
+      const v = probe.canPlayType(mime);
+      return v === "probably" ? 0 : v === "maybe" ? 1 : 2;
+    };
+    const ranked: Array<{ f: string; i: number; r: number }> = [];
+    for (const [i, f] of files.entries()) {
+      const r = rank(f);
+      if (r < 2) {
+        ranked.push({ f, i, r });
+      }
+    }
+    ranked.sort((a, b) => a.r - b.r || a.i - b.i);
+    return ranked.map((x) => x.f);
+  }
+
+  private decodeContext(): BaseAudioContext | null {
+    if (this.ctx) {
+      return this.ctx;
+    }
+    if (this.decoder) {
+      return this.decoder;
+    }
+    const Offline = window.OfflineAudioContext;
+    if (typeof Offline !== "function") {
+      return this.ensureContext();
+    }
+    this.decoder = new Offline(2, 1, DECODE_RATE);
+    return this.decoder;
+  }
+
+  private load(key: string): Promise<Array<AudioBuffer>> {
+    const cached = this.buffers.get(key);
+    if (cached) {
+      return Promise.resolve(cached);
+    }
+    const inflight = this.loading.get(key);
+    if (inflight) {
+      return inflight;
+    }
+    const e = this.entries.get(key);
+    const ctx = this.decodeContext();
+    if (!e || !ctx) {
+      return Promise.resolve([]);
+    }
+    const formats = this.orderedFiles(e.files);
+    if (formats.length === 0) {
+      return Promise.resolve([]);
+    }
+    const variant = async (index: number): Promise<AudioBuffer | null> => {
+      for (const file of formats) {
+        const name = e.variants > 1 ? variantFile(file, index + 1) : file;
+        const buffer = await this.decode(ctx, AUDIO_BASE + name);
+        if (buffer) {
+          return buffer;
+        }
+      }
+      return null;
+    };
+    const task = Promise.all(Array.from({ length: e.variants }, (_, i) => variant(i))).then(
+      (list) => {
+        const ok = list.filter((b): b is AudioBuffer => b !== null);
+        this.buffers.set(key, ok);
+        this.loading.delete(key);
+        return ok;
+      },
+    );
+    this.loading.set(key, task);
+    return task;
+  }
+
+  private async decode(ctx: BaseAudioContext, url: string): Promise<AudioBuffer | null> {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        return null;
+      }
+      const type = res.headers.get("content-type") ?? "";
+      if (type.includes("text/html")) {
+        return null;
+      }
+      const data = await res.arrayBuffer();
+      return await ctx.decodeAudioData(data);
+    } catch {
+      return null;
+    }
+  }
+
+  play(key: string, options: PlayOptions = {}): void {
+    const e = this.entries.get(key);
+    const ctx = this.ctx;
+    if (!e || !ctx || !this.sfxBus || ctx.state !== "running") {
+      return;
+    }
+    const list = this.buffers.get(key);
+    if (!list) {
+      void this.load(key);
+      return;
+    }
+    if (list.length === 0) {
+      return;
+    }
+    const now = ctx.currentTime;
+    const last = this.lastPlayed.get(key) ?? -1;
+    if (now - last < 0.025) {
+      return;
+    }
+    this.lastPlayed.set(key, now);
+    const active = (this.voices.get(key) ?? []).filter((v) => v.src.buffer !== null);
+    if (active.length >= 6) {
+      const old = active.shift();
+      try {
+        old?.src.stop();
+      } catch {
+        // already stopped
+      }
+    }
+    const buffer = list[Math.floor(Math.random() * list.length)];
+    if (!buffer) {
+      return;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const jitter = options.jitter ?? 0.04;
+    src.playbackRate.value = (options.rate ?? 1) * (1 + (Math.random() * 2 - 1) * jitter);
+    const gain = ctx.createGain();
+    gain.gain.value = e.volume * (options.volume ?? 1);
+    let node: AudioNode = gain;
+    if (options.pan !== undefined && typeof ctx.createStereoPanner === "function") {
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = Math.max(-1, Math.min(1, options.pan));
+      gain.connect(pan);
+      node = pan;
+    }
+    src.connect(gain);
+    node.connect(this.sfxBus);
+    const voice = { src, gain };
+    active.push(voice);
+    this.voices.set(key, active);
+    src.addEventListener("ended", () => {
+      const arr = this.voices.get(key);
+      if (arr) {
+        const idx = arr.indexOf(voice);
+        if (idx >= 0) {
+          arr.splice(idx, 1);
+        }
+      }
+      src.disconnect();
+      gain.disconnect();
+    });
+    src.start();
+  }
+
+  playLadder(key: string, step: number, options: PlayOptions = {}): void {
+    const semis = PENTATONIC[Math.min(PENTATONIC.length - 1, Math.max(0, step))] ?? 0;
+    this.play(key, {
+      ...options,
+      rate: (options.rate ?? 1) * Math.pow(2, semis / 12),
+      jitter: 0.005,
+    });
+  }
+
+  setLoop(key: string, volume: number): void {
+    const e = this.entries.get(key);
+    const ctx = this.ctx;
+    if (!e || !ctx || !this.sfxBus) {
+      return;
+    }
+    const existing = this.loops.get(key);
+    if (volume <= 0.001) {
+      if (existing) {
+        existing.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
+      }
+      return;
+    }
+    if (existing) {
+      existing.gain.gain.setTargetAtTime(volume * e.volume, ctx.currentTime, 0.15);
+      return;
+    }
+    const list = this.buffers.get(key);
+    if (!list) {
+      void this.load(key);
+      return;
+    }
+    const buffer = list[0];
+    if (!buffer || ctx.state !== "running") {
+      return;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(volume * e.volume, ctx.currentTime, 0.2);
+    src.connect(gain);
+    gain.connect(this.sfxBus);
+    src.start();
+    this.loops.set(key, { src, gain });
+  }
+
+  stopLoops(): void {
+    const ctx = this.ctx;
+    for (const [key, v] of this.loops) {
+      if (ctx) {
+        v.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+      }
+      const src = v.src;
+      window.setTimeout(() => {
+        try {
+          src.stop();
+        } catch {
+          // already stopped
+        }
+      }, 600);
+      this.loops.delete(key);
+    }
+  }
+
+  music(key: string, fade = 1.2): void {
+    this.wantMusic = key;
+    this.musicFade = fade;
+    if (!this.unlocked) {
+      if (key) {
+        void this.load(key);
+      }
+      return;
+    }
+    if (key === this.musicKey) {
+      return;
+    }
+    this.musicKey = key;
+    const ctx = this.ctx;
+    if (!ctx || !this.musicBus) {
+      return;
+    }
+    const old = this.musicVoice;
+    this.musicVoice = null;
+    if (old) {
+      old.gain.gain.cancelScheduledValues(ctx.currentTime);
+      old.gain.gain.setValueAtTime(old.gain.gain.value, ctx.currentTime);
+      old.gain.gain.linearRampToValueAtTime(0, ctx.currentTime + fade);
+      const src = old.src;
+      window.setTimeout(
+        () => {
+          try {
+            src.stop();
+          } catch {
+            // already stopped
+          }
+        },
+        fade * 1000 + 100,
+      );
+    }
+    const e = this.entries.get(key);
+    if (!e) {
+      return;
+    }
+    void this.load(key).then((list) => {
+      const buffer = list[0];
+      if (!buffer || this.musicKey !== key || !this.musicBus || !this.ctx) {
+        return;
+      }
+      const c = this.ctx;
+      const src = c.createBufferSource();
+      src.buffer = buffer;
+      src.loop = e.loop;
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0, c.currentTime);
+      gain.gain.linearRampToValueAtTime(e.volume, c.currentTime + fade);
+      src.connect(gain);
+      gain.connect(this.musicBus);
+      src.start();
+      this.musicVoice = { src, gain };
+      this.evictMusic(key);
+    });
+  }
+
+  sting(key: string): void {
+    this.music("", 0.25);
+    const e = this.entries.get(key);
+    if (!e) {
+      return;
+    }
+    if (e.type !== "music") {
+      this.play(key);
+      return;
+    }
+    void this.load(key).then((list) => {
+      const buffer = list[0];
+      const c = this.ctx;
+      if (!buffer || !c || !this.musicBus || c.state !== "running") {
+        return;
+      }
+      const src = c.createBufferSource();
+      src.buffer = buffer;
+      const gain = c.createGain();
+      gain.gain.value = e.volume;
+      src.connect(gain);
+      gain.connect(this.musicBus);
+      src.start();
+    });
+  }
+
+  get currentMusic(): string {
+    return this.musicKey;
+  }
+
+  private evictMusic(keep: string): void {
+    for (const [key, e] of this.entries) {
+      if (e.type === "music" && key !== keep && this.buffers.has(key)) {
+        this.buffers.delete(key);
+      }
+    }
+  }
+}

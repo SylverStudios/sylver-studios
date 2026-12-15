@@ -1,0 +1,269 @@
+import Phaser from "phaser";
+import { services } from "../services.ts";
+import { FONT, FONT_BOLD, FONT_BOLD_OUTLINE, FONT_OUTLINE } from "./font.ts";
+
+export const COLORS = {
+  aqua: 0x3d_f5_c8,
+  danger: 0xff_4b_2b,
+  hazard: 0xf5_e6_63,
+  magenta: 0xe0_3c_ff,
+  pink: 0xff_9e_f2,
+  white: 0xff_ff_ff,
+  ink: 0x06_1a_1c,
+  panel: 0x0c_2b_2a,
+  dim: 0x7f_b7_ae,
+  gold: 0xff_d3_6b,
+  common: 0x9f_e8_de,
+  rare: 0x52_a8_ff,
+  epic: 0xd3_6b_ff,
+  evolution: 0xff_c9_4d,
+  lime: 0xd3_ef_6a,
+};
+
+export interface TextOptions {
+  size?: number;
+  bold?: boolean;
+  outline?: boolean;
+  color?: number;
+  originX?: number;
+  originY?: number;
+  align?: 0 | 1 | 2;
+  maxWidth?: number;
+}
+
+export function uiScale(): number {
+  return services.layout.ui;
+}
+
+export function pixelText(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  text: string,
+  options: TextOptions = {},
+): Phaser.GameObjects.BitmapText {
+  const font = options.bold
+    ? options.outline
+      ? FONT_BOLD_OUTLINE
+      : FONT_BOLD
+    : options.outline
+      ? FONT_OUTLINE
+      : FONT;
+  const t = scene.add.bitmapText(Math.round(x), Math.round(y), font, text);
+  const s = uiScale() * (options.size ?? 1);
+  t.setScale(s);
+  t.setOrigin(options.originX ?? 0.5, options.originY ?? 0.5);
+  if (options.align !== undefined) {
+    t.setCenterAlign();
+  }
+  if (options.align === 0) {
+    t.setLeftAlign();
+  }
+  if (options.align === 2) {
+    t.setRightAlign();
+  }
+  if (options.maxWidth) {
+    t.setMaxWidth(Math.floor(options.maxWidth));
+  }
+  t.setTint(options.color ?? COLORS.white);
+  return t;
+}
+
+export function snap(v: number): number {
+  return Math.round(v);
+}
+
+export function nine(
+  scene: Phaser.Scene,
+  key: string,
+  x: number,
+  y: number,
+  wUi: number,
+  hUi: number,
+): Phaser.GameObjects.NineSlice {
+  const info = services.art.get(key);
+  const [l, t, r, b] = info.slice;
+  const ns = scene.add.nineslice(
+    snap(x),
+    snap(y),
+    info.tex,
+    0,
+    Math.max(wUi, l + r + 1),
+    Math.max(hUi, t + b + 1),
+    l,
+    r,
+    t,
+    b,
+  );
+  ns.setScale(uiScale());
+  return ns;
+}
+
+export interface ButtonOptions {
+  width?: number;
+  height?: number;
+  size?: number;
+  locked?: boolean;
+  tag?: string;
+  color?: number;
+}
+
+export class PixelButton extends Phaser.GameObjects.Container {
+  readonly bg: Phaser.GameObjects.NineSlice;
+  readonly label: Phaser.GameObjects.BitmapText;
+  private readonly onPress: () => void;
+  readonly locked: boolean;
+  private focused = false;
+  private pressT = 0;
+  private readonly baseTint: number;
+
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    text: string,
+    onPress: () => void,
+    options: ButtonOptions = {},
+  ) {
+    super(scene, snap(x), snap(y));
+    const u = uiScale();
+    const w = options.width ?? 96;
+    const h = options.height ?? 18;
+    this.locked = options.locked ?? false;
+    this.onPress = onPress;
+    this.bg = nine(scene, "ui.button", 0, 0, w, h);
+    this.baseTint = this.locked ? 0x5b_6f_6c : (options.color ?? 0xff_ff_ff);
+    this.bg.setTint(this.baseTint);
+    this.label = pixelText(scene, 0, -u * 0.5, text, {
+      size: options.size ?? 1,
+      bold: true,
+      color: this.locked ? 0x7d_91_8d : COLORS.white,
+    });
+    this.add([this.bg, this.label]);
+    if (options.tag) {
+      const tag = pixelText(scene, (w / 2) * u - 3 * u, -(h / 2) * u - 1 * u, options.tag, {
+        size: 1,
+        color: COLORS.gold,
+        originX: 1,
+        outline: true,
+      });
+      this.add(tag);
+    }
+    this.setSize(w * u, h * u);
+    this.setInteractive({ useHandCursor: !this.locked });
+    this.on("pointerover", () => this.setFocus(true));
+    this.on("pointerout", () => this.setFocus(false));
+    this.on("pointerdown", () => {
+      this.pressT = 1;
+      this.setScale(0.94);
+    });
+    this.on("pointerup", () => this.activate());
+    scene.add.existing(this);
+  }
+
+  setFocus(on: boolean): void {
+    if (this.focused === on) {
+      return;
+    }
+    this.focused = on;
+    if (on && !this.locked) {
+      services.audio.play("sfx.draft.hover", { volume: 0.5 });
+    }
+    this.bg.setTint(on && !this.locked ? 0xc8_ff_f2 : this.baseTint);
+    if (!on) {
+      this.setScale(1);
+    } else {
+      this.setScale(1.04);
+    }
+  }
+
+  activate(): void {
+    if (this.locked) {
+      services.audio.play("sfx.ui.deny");
+      this.scene.tweens.add({
+        targets: this,
+        x: this.x + 3 * uiScale(),
+        duration: 40,
+        yoyo: true,
+        repeat: 2,
+      });
+      return;
+    }
+    services.audio.play("sfx.ui.click");
+    this.scene.tweens.add({
+      targets: this,
+      scaleX: { from: 0.9, to: 1 },
+      scaleY: { from: 1.08, to: 1 },
+      duration: 160,
+      ease: "Back.Out",
+    });
+    this.onPress();
+  }
+
+  preUpdate(): void {
+    if (this.pressT > 0) {
+      this.pressT = Math.max(0, this.pressT - 0.1);
+    }
+  }
+}
+
+export class MenuNav {
+  private index = 0;
+  private readonly items: Array<PixelButton>;
+
+  constructor(scene: Phaser.Scene, items: Array<PixelButton>, onBack?: () => void) {
+    this.items = items;
+    const kb = scene.input.keyboard;
+    if (!kb) {
+      return;
+    }
+    const move = (d: number) => {
+      if (this.items.length === 0) {
+        return;
+      }
+      this.items[this.index]?.setFocus(false);
+      this.index = (this.index + d + this.items.length) % this.items.length;
+      this.items[this.index]?.setFocus(true);
+    };
+    kb.on("keydown-UP", () => move(-1));
+    kb.on("keydown-W", () => move(-1));
+    kb.on("keydown-LEFT", () => move(-1));
+    kb.on("keydown-DOWN", () => move(1));
+    kb.on("keydown-S", () => move(1));
+    kb.on("keydown-RIGHT", () => move(1));
+    kb.on("keydown-ENTER", () => this.items[this.index]?.activate());
+    kb.on("keydown-SPACE", () => this.items[this.index]?.activate());
+    if (onBack) {
+      kb.on("keydown-ESC", onBack);
+    }
+  }
+}
+
+export function countUp(
+  scene: Phaser.Scene,
+  text: Phaser.GameObjects.BitmapText,
+  to: number,
+  duration: number,
+  format: (n: number) => string = (n) => Math.round(n).toLocaleString("en-US"),
+  onTick?: () => void,
+): void {
+  const state = { v: 0 };
+  let last = -1;
+  scene.tweens.add({
+    targets: state,
+    v: to,
+    duration,
+    ease: "Cubic.Out",
+    onUpdate: () => {
+      const s = format(state.v);
+      if (s !== text.text) {
+        text.setText(s);
+        const now = Math.floor(state.v / Math.max(1, to / 20));
+        if (now !== last) {
+          last = now;
+          onTick?.();
+        }
+      }
+    },
+  });
+}

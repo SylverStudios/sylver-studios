@@ -1,0 +1,184 @@
+import Phaser from "phaser";
+import { defaultSave } from "../../sim/save.ts";
+import { applyAudioSettings, services } from "../services.ts";
+import { COLORS, MenuNav, PixelButton, nine, pixelText } from "../ui/widgets.ts";
+
+interface Row {
+  label: string;
+  value: () => string;
+  change: (dir: number) => void;
+  disabled?: boolean;
+}
+
+const SHAKE_STEPS = [0, 0.5, 1];
+
+function pct(v: number): string {
+  return `${Math.round(v * 100)}%`;
+}
+
+function persist(): void {
+  services.save.save();
+  applyAudioSettings();
+}
+
+function step(v: number, dir: number): number {
+  return Math.min(1, Math.max(0, Math.round((v + dir * 0.1) * 10) / 10));
+}
+
+export class SettingsScene extends Phaser.Scene {
+  private from = "Title";
+  private confirmReset = false;
+
+  constructor() {
+    super("Settings");
+  }
+
+  init(data: { from?: string }): void {
+    this.from = data.from ?? "Title";
+    this.confirmReset = false;
+  }
+
+  create(): void {
+    const L = services.layout;
+    const u = L.ui;
+    const s = services.save.data.settings;
+    const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.72).setOrigin(0, 0);
+    dim.setInteractive();
+    const pw = Math.min(224, L.uiW - 10);
+    const ph = Math.min(206, L.uiH - 8);
+    const cy = L.h / 2;
+    const panel = nine(this, "ui.panel", L.w / 2, cy, pw, ph);
+    panel.setScale(u * 0.9);
+    this.tweens.add({ targets: panel, scale: u, duration: 240, ease: "Back.Out" });
+    const top = cy - (ph / 2) * u;
+    pixelText(this, L.w / 2, top + 14 * u, "SETTINGS", {
+      size: 2,
+      bold: true,
+      outline: true,
+      color: COLORS.aqua,
+    });
+    const rows: Array<Row> = [
+      {
+        label: "MUSIC",
+        value: () => pct(s.musicVolume),
+        change: (d) => {
+          s.musicVolume = step(s.musicVolume, d);
+          persist();
+        },
+      },
+      {
+        label: "SFX",
+        value: () => pct(s.sfxVolume),
+        change: (d) => {
+          s.sfxVolume = step(s.sfxVolume, d);
+          persist();
+          services.audio.play("sfx.eat");
+        },
+      },
+      {
+        label: "SCREEN SHAKE",
+        value: () => (s.shake <= 0 ? "OFF" : s.shake < 1 ? "LOW" : "FULL"),
+        change: (d) => {
+          const i = SHAKE_STEPS.findIndex((v) => Math.abs(v - s.shake) < 0.01);
+          s.shake =
+            SHAKE_STEPS[(Math.max(0, i) + d + SHAKE_STEPS.length) % SHAKE_STEPS.length] ?? 1;
+          persist();
+        },
+      },
+      {
+        label: "HAPTICS",
+        value: () => (services.hapticsSupported ? (s.haptics ? "ON" : "OFF") : "N/A"),
+        change: () => {
+          s.haptics = !s.haptics;
+          persist();
+        },
+        disabled: !services.hapticsSupported,
+      },
+      {
+        label: "REDUCED FLASHING",
+        value: () => (s.reducedFlashing ? "ON" : "OFF"),
+        change: () => {
+          s.reducedFlashing = !s.reducedFlashing;
+          persist();
+        },
+      },
+    ];
+    const buttons: Array<PixelButton> = [];
+    const rowH = 19 * u;
+    const y0 = top + 36 * u;
+    const lx = L.w / 2 - (pw / 2 - 12) * u;
+    const vw = 58;
+    const vx = L.w / 2 + (pw / 2 - 12 - vw / 2) * u;
+    for (const [i, row] of rows.entries()) {
+      const y = y0 + i * rowH;
+      pixelText(this, lx, y, row.label, {
+        size: 1,
+        bold: true,
+        color: row.disabled ? 0x5b_6f_6c : COLORS.white,
+        originX: 0,
+      });
+      const btn: PixelButton = new PixelButton(
+        this,
+        vx,
+        y,
+        row.value(),
+        () => {
+          row.change(1);
+          btn.label.setText(row.value());
+        },
+        { width: vw, height: 15, locked: row.disabled },
+      );
+      buttons.push(btn);
+    }
+    const resetY = y0 + rows.length * rowH + 4 * u;
+    const reset: PixelButton = new PixelButton(
+      this,
+      L.w / 2,
+      resetY,
+      "RESET SAVE",
+      () => {
+        if (!this.confirmReset) {
+          this.confirmReset = true;
+          reset.label.setText("SURE? TAP AGAIN");
+          reset.label.setTint(COLORS.danger);
+          return;
+        }
+        const fresh = defaultSave();
+        services.save.data.stats = fresh.stats;
+        services.save.data.meta = fresh.meta;
+        services.save.data.settings = fresh.settings;
+        services.save.save();
+        applyAudioSettings();
+        this.scene.restart({ from: this.from });
+      },
+      { width: pw - 24, height: 15, color: 0xff_b0_a0 },
+    );
+    const back = new PixelButton(this, L.w / 2, resetY + 19 * u, "BACK", () => this.close(), {
+      width: pw - 24,
+      color: 0xb8_ff_f0,
+    });
+    buttons.push(reset, back);
+    new MenuNav(this, buttons, () => this.close());
+    pixelText(
+      this,
+      L.w / 2,
+      cy + (ph / 2 - 14) * u,
+      "font: Silkscreen (OFL)   audio: elevenlabs.io, Eleven Music",
+      {
+        size: 1,
+        color: 0x4f_7c_76,
+        maxWidth: (pw - 10) * u,
+        align: 1,
+      },
+    );
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.input.keyboard?.removeAllListeners(),
+    );
+  }
+
+  private close(): void {
+    services.audio.play("sfx.ui.back");
+    this.scene.stop();
+    this.scene.resume(this.from);
+  }
+}
