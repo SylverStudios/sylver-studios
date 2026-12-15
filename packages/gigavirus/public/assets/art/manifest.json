@@ -2,46 +2,184 @@
   {
     "key": "player.classic.t1",
     "file": "player.classic.t1.png",
-    "type": "image",
+    "type": "sheet",
     "frameWidth": 32,
     "frameHeight": 32,
-    "frames": 1,
-    "fps": 0,
-    "loop": false,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
     "bodyRadius": 10.2
   },
   {
     "key": "player.classic.t2",
     "file": "player.classic.t2.png",
-    "type": "image",
+    "type": "sheet",
     "frameWidth": 48,
     "frameHeight": 48,
-    "frames": 1,
-    "fps": 0,
-    "loop": false,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
     "bodyRadius": 15.2
   },
   {
     "key": "player.classic.t3",
     "file": "player.classic.t3.png",
-    "type": "image",
+    "type": "sheet",
     "frameWidth": 96,
     "frameHeight": 96,
-    "frames": 1,
-    "fps": 0,
-    "loop": false,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
     "bodyRadius": 32.4
   },
   {
     "key": "player.classic.t4",
     "file": "player.classic.t4.png",
-    "type": "image",
+    "type": "sheet",
     "frameWidth": 128,
     "frameHeight": 128,
-    "frames": 1,
-    "fps": 0,
-    "loop": false,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
     "bodyRadius": 44.2
+  },
+  {
+    "key": "player.phage.t1",
+    "file": "player.phage.t1.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 9.2
+  },
+  {
+    "key": "player.phage.t2",
+    "file": "player.phage.t2.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 12.4
+  },
+  {
+    "key": "player.phage.t3",
+    "file": "player.phage.t3.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 24.6
+  },
+  {
+    "key": "player.phage.t4",
+    "file": "player.phage.t4.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 33.3
+  },
+  {
+    "key": "player.spore.t1",
+    "file": "player.spore.t1.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 14.0
+  },
+  {
+    "key": "player.spore.t2",
+    "file": "player.spore.t2.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 20.4
+  },
+  {
+    "key": "player.spore.t3",
+    "file": "player.spore.t3.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 41.4
+  },
+  {
+    "key": "player.spore.t4",
+    "file": "player.spore.t4.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 55.0
+  },
+  {
+    "key": "player.prion.t1",
+    "file": "player.prion.t1.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 10.9
+  },
+  {
+    "key": "player.prion.t2",
+    "file": "player.prion.t2.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 16.7,
+    "originX": 24.2,
+    "originY": 26.4
+  },
+  {
+    "key": "player.prion.t3",
+    "file": "player.prion.t3.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 32.9,
+    "originX": 48.5,
+    "originY": 53.0
+  },
+  {
+    "key": "player.prion.t4",
+    "file": "player.prion.t4.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 45.5,
+    "originX": 63.8,
+    "originY": 68.9
   },
   {
     "key": "mob.dish.amoeba",
@@ -52,7 +190,7 @@
     "frames": 1,
     "fps": 0,
     "loop": false,
-    "bodyRadius": 32.6
+    "bodyRadius": 35.8
   },
   {
     "key": "mob.dish.bacillus",
@@ -79,12 +217,12 @@
   {
     "key": "mob.dish.mote",
     "file": "mob.dish.mote.png",
-    "type": "image",
+    "type": "sheet",
     "frameWidth": 16,
     "frameHeight": 16,
-    "frames": 1,
-    "fps": 0,
-    "loop": false,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
     "bodyRadius": 5.1
   },
   {
@@ -123,26 +261,239 @@
     "bodyRadius": 12.0
   },
   {
-    "key": "boss.colony",
-    "file": "boss.colony.png",
+    "key": "mob.vein.antibody",
+    "file": "mob.vein.antibody.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 6.0
+  },
+  {
+    "key": "mob.vein.bcell",
+    "file": "mob.vein.bcell.png",
     "type": "image",
-    "frameWidth": 256,
-    "frameHeight": 256,
+    "frameWidth": 96,
+    "frameHeight": 96,
     "frames": 1,
     "fps": 0,
     "loop": false,
-    "bodyRadius": 97.8
+    "bodyRadius": 37.7
   },
   {
-    "key": "boss.colony.nodule",
-    "file": "boss.colony.nodule.png",
+    "key": "mob.vein.clot",
+    "file": "mob.vein.clot.png",
+    "type": "image",
+    "frameWidth": 24,
+    "frameHeight": 24,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 8.8
+  },
+  {
+    "key": "mob.vein.lymphocyte",
+    "file": "mob.vein.lymphocyte.png",
     "type": "image",
     "frameWidth": 48,
     "frameHeight": 48,
     "frames": 1,
     "fps": 0,
     "loop": false,
+    "bodyRadius": 18.8
+  },
+  {
+    "key": "mob.vein.monocyte",
+    "file": "mob.vein.monocyte.png",
+    "type": "image",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 47.7
+  },
+  {
+    "key": "mob.vein.neutrophil",
+    "file": "mob.vein.neutrophil.png",
+    "type": "image",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 24.9
+  },
+  {
+    "key": "mob.vein.platelet",
+    "file": "mob.vein.platelet.png",
+    "type": "image",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 6.5
+  },
+  {
+    "key": "mob.vein.redcell",
+    "file": "mob.vein.redcell.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 12.8
+  },
+  {
+    "key": "mob.cortex.astrocyte",
+    "file": "mob.cortex.astrocyte.png",
+    "type": "image",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 12.9
+  },
+  {
+    "key": "mob.cortex.glia",
+    "file": "mob.cortex.glia.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 11.9
+  },
+  {
+    "key": "mob.cortex.interneuron",
+    "file": "mob.cortex.interneuron.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 30.3
+  },
+  {
+    "key": "mob.cortex.microglia",
+    "file": "mob.cortex.microglia.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 15.4,
+    "originX": 38.7,
+    "originY": 32.4
+  },
+  {
+    "key": "mob.cortex.neuron",
+    "file": "mob.cortex.neuron.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 39.5
+  },
+  {
+    "key": "mob.cortex.spark",
+    "file": "mob.cortex.spark.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 6.3
+  },
+  {
+    "key": "mob.cortex.transmitter",
+    "file": "mob.cortex.transmitter.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 5.0
+  },
+  {
+    "key": "mob.cortex.vesicle",
+    "file": "mob.cortex.vesicle.png",
+    "type": "image",
+    "frameWidth": 24,
+    "frameHeight": 24,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 9.0
+  },
+  {
+    "key": "boss.colony",
+    "file": "boss.colony.png",
+    "type": "sheet",
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 97.8
+  },
+  {
+    "key": "boss.colony.nodule",
+    "file": "boss.colony.nodule.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
     "bodyRadius": 14.6
+  },
+  {
+    "key": "boss.macrophage",
+    "file": "boss.macrophage.png",
+    "type": "sheet",
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 96.6,
+    "originX": 122.9,
+    "originY": 130.7
+  },
+  {
+    "key": "boss.macrophage.lysosome",
+    "file": "boss.macrophage.lysosome.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 11.9
+  },
+  {
+    "key": "boss.warden",
+    "file": "boss.warden.png",
+    "type": "sheet",
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 92.2
   },
   {
     "key": "bg.dish.base",
@@ -157,6 +508,46 @@
   {
     "key": "bg.dish.particulate",
     "file": "bg.dish.particulate.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "bg.vein.base",
+    "file": "bg.vein.base.png",
+    "type": "image",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "bg.vein.particulate",
+    "file": "bg.vein.particulate.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "bg.cortex.base",
+    "file": "bg.cortex.base.png",
+    "type": "image",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "bg.cortex.particulate",
+    "file": "bg.cortex.particulate.png",
     "type": "image",
     "frameWidth": 32,
     "frameHeight": 32,
@@ -267,6 +658,16 @@
     "loop": false
   },
   {
+    "key": "icon.mut.chain",
+    "file": "icon.mut.chain.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "icon.mut.chemotaxis",
     "file": "icon.mut.chemotaxis.png",
     "type": "image",
@@ -327,6 +728,26 @@
     "loop": false
   },
   {
+    "key": "icon.mut.hunger",
+    "file": "icon.mut.hunger.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.hypermutation",
+    "file": "icon.mut.hypermutation.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "icon.mut.lysis",
     "file": "icon.mut.lysis.png",
     "type": "image",
@@ -359,6 +780,26 @@
   {
     "key": "icon.mut.molt",
     "file": "icon.mut.molt.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.overdrive",
+    "file": "icon.mut.overdrive.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.parasite",
+    "file": "icon.mut.parasite.png",
     "type": "image",
     "frameWidth": 32,
     "frameHeight": 32,
@@ -407,6 +848,16 @@
     "loop": false
   },
   {
+    "key": "icon.mut.singularity",
+    "file": "icon.mut.singularity.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "icon.mut.spores",
     "file": "icon.mut.spores.png",
     "type": "image",
@@ -427,6 +878,26 @@
     "loop": false
   },
   {
+    "key": "icon.mut.swarm",
+    "file": "icon.mut.swarm.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.symbiosis",
+    "file": "icon.mut.symbiosis.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "icon.mut.titan",
     "file": "icon.mut.titan.png",
     "type": "image",
@@ -439,6 +910,96 @@
   {
     "key": "icon.mut.twitch",
     "file": "icon.mut.twitch.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.gene.banish",
+    "file": "icon.gene.banish.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.gene.headstart",
+    "file": "icon.gene.headstart.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.gene.medium",
+    "file": "icon.gene.medium.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.gene.primed",
+    "file": "icon.gene.primed.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.gene.quick",
+    "file": "icon.gene.quick.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.gene.reinforced",
+    "file": "icon.gene.reinforced.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.gene.reroll",
+    "file": "icon.gene.reroll.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.gene.splicer",
+    "file": "icon.gene.splicer.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.gene.wider",
+    "file": "icon.gene.wider.png",
     "type": "image",
     "frameWidth": 32,
     "frameHeight": 32,
