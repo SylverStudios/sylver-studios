@@ -140,10 +140,10 @@ export class GeneBankScene extends Phaser.Scene {
     const panel = nine(this, "ui.panel", 0, 0, CELL_W, CELL_H);
     const art = services.art.get(`icon.gene.${gene.id}`);
     const iconScale = Math.max(1, Math.floor((u * 26) / 32));
-    const icon = this.add.image(0, -11 * u, art.tex).setScale(iconScale);
+    const icon = this.add.image(0, -12 * u, art.tex).setScale(iconScale);
     const level = geneLevel(services.save.data.meta.genes, gene.id);
-    const row = pips(this, 0, 6 * u, level, maxLevel(gene), maxLevel(gene) > 3 ? 4 : 5);
-    const cost = pixelText(this, 0, 15 * u, "", { bold: true, outline: true });
+    const row = pips(this, 0, 5 * u, level, maxLevel(gene), maxLevel(gene) > 3 ? 4 : 5);
+    const cost = pixelText(this, 0, 14 * u, "", { bold: true, outline: true });
     const root = this.add.container(x, y, [panel, icon, ...row, cost]);
     root.setSize(CELL_W * u, CELL_H * u);
     root.setInteractive({ useHandCursor: true });

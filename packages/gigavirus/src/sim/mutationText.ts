@@ -70,10 +70,7 @@ const VALUES = new Map<string, ValueFn>([
         : [],
   ],
   ["metabolism", (n) => [["Frenzy window", sec(solo("metabolism", n).frenzyWindow)]]],
-  [
-    "receptor",
-    (n) => [["Eats up to", `${pct(solo("receptor", n).edibleMult, false)} of your size`]],
-  ],
+  ["receptor", (n) => (n > 0 ? [["Edible size", pct(solo("receptor", n).edibleMult, false)]] : [])],
   [
     "aura",
     (n) => (n > 0 ? [["Drain", `${pct(solo("aura", n).auraRate, false)} of mass per s`]] : []),

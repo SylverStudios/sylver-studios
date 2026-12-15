@@ -566,22 +566,24 @@ export class DraftScene extends Phaser.Scene {
         maxWidth: right - tx,
         color: grid && def.rarity !== "common" ? color : COLORS.white,
       });
-      const desc = pixelText(this, tx, 0, mutationCardText(def, runStrain()), {
-        color: textColor,
+      const swap = grid && changeText !== null;
+      const desc = pixelText(this, tx, 0, swap ? changeText : mutationCardText(def, runStrain()), {
+        color: swap ? COLORS.aqua : textColor,
         size: grid ? 0.75 : 1,
         maxWidth: right - tx,
         originX: 0,
         originY: 0,
       });
-      const change = changeText
-        ? pixelText(this, tx, 0, changeText, {
-            color: COLORS.aqua,
-            size: grid ? 0.75 : 1,
-            maxWidth: right - tx,
-            originX: 0,
-            originY: 0,
-          })
-        : null;
+      const change =
+        changeText && !grid
+          ? pixelText(this, tx, 0, changeText, {
+              color: COLORS.aqua,
+              size: grid ? 0.75 : 1,
+              maxWidth: right - tx,
+              originX: 0,
+              originY: 0,
+            })
+          : null;
       const changeH = change ? change.height + 2 * u : 0;
       if (grid) {
         const total = name.height + 2 * u + desc.height + changeH;
