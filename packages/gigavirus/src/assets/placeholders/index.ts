@@ -5,6 +5,7 @@ import { CREATURES } from "./creatures.ts";
 import { ICONS } from "./icons.ts";
 import { PLAYER } from "./player.ts";
 import { UI } from "./ui.ts";
+import { VEIN } from "./vein.ts";
 
 export interface PlaceholderArt {
   canvas: HTMLCanvasElement;
@@ -17,7 +18,7 @@ export interface PlaceholderArt {
 }
 
 const GENERATORS = new Map<string, () => Sheet>(
-  Object.entries({ ...PLAYER, ...CREATURES, ...BOSS, ...BACKGROUNDS, ...UI, ...ICONS }),
+  Object.entries({ ...PLAYER, ...CREATURES, ...BOSS, ...BACKGROUNDS, ...VEIN, ...UI, ...ICONS }),
 );
 
 export const PLACEHOLDER_KEYS: ReadonlyArray<string> = Object.freeze([...GENERATORS.keys()]);

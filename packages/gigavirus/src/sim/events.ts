@@ -77,4 +77,11 @@ export type SimEvent =
   | { type: "singularity"; x: number; y: number; count: number }
   | { type: "overdrive"; active: boolean }
   | { type: "hungerTick"; stacks: number }
-  | { type: "symbiosis"; x: number; y: number; healed: boolean };
+  | { type: "symbiosis"; x: number; y: number; healed: boolean }
+  | { type: "enemyWindup"; id: number; x: number; y: number; kind: "lunge" | "charge" }
+  | { type: "enemyLunge"; id: number; x: number; y: number }
+  | { type: "antibodyFire"; id: number; x: number; y: number; count: number; boss: boolean }
+  | { type: "bossEngulf"; id: number; preyId: number; x: number; y: number }
+  | { type: "bossOverextend"; id: number; x: number; y: number; exposed: number }
+  | { type: "bossRetract"; id: number }
+  | { type: "bossEnrage"; id: number; x: number; y: number };
