@@ -957,7 +957,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.marks.length = w;
   }
 
-  callout(text: string, color: number, scale: number, kind: CalloutKind = "growth"): void {
+  callout(
+    text: string,
+    color: number,
+    scale: number,
+    kind: CalloutKind = "growth",
+    interrupt = false,
+  ): void {
     if (this.fatalHold) {
       return;
     }
@@ -979,7 +985,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     const family = calloutFamily(text);
     this.calloutQueue = this.calloutQueue.filter((c) => calloutFamily(c.text) !== family);
-    const at = this.calloutQueue.findIndex((c) => rank(c.kind) < rank(kind));
+    const at = interrupt ? 0 : this.calloutQueue.findIndex((c) => rank(c.kind) < rank(kind));
     this.calloutQueue.splice(at < 0 ? this.calloutQueue.length : at, 0, req);
     if (this.calloutQueue.length > 2) {
       this.calloutQueue.length = 2;
@@ -992,15 +998,24 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (rank(kind) < rank(slot.kind)) {
       return;
     }
+    if (interrupt) {
+      slot.exit.remove();
+      const old = slot.text;
+      this.calloutSlot = null;
+      this.tweens.killTweensOf(old);
+      this.tweens.add({ targets: old, alpha: 0, duration: 80, onComplete: () => old.destroy() });
+      this.showNextCallout();
+      return;
+    }
     const now = this.time.now;
-    const exitAt =
-      rank(kind) > rank(slot.kind) ? now : Math.max(now, slot.shownAt + CALLOUT_MIN_HOLD);
+    const cut = rank(kind) > rank(slot.kind);
+    const exitAt = cut ? now : Math.max(now, slot.shownAt + CALLOUT_MIN_HOLD);
     if (now >= slot.exitAt || exitAt >= slot.exitAt) {
       return;
     }
     slot.exit.remove();
     slot.exitAt = exitAt;
-    slot.exit = this.calloutExit(slot.text, exitAt - now, rank(kind) > rank(slot.kind) ? 120 : 200);
+    slot.exit = this.calloutExit(slot.text, exitAt - now, cut ? 120 : 200);
   }
 
   private centreBusy(): boolean {
