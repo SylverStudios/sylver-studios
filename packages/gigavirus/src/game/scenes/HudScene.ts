@@ -735,7 +735,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.tweens.killTweensOf(o);
       o.destroy();
     }
-    const y = Math.min(L.h * 0.78, this.toastY() - 34 * u);
+    const y = Math.min(L.h * 0.78, this.toastY() - 38 * u);
     const label = pixelText(this, L.w / 2, y - 10 * u, "NEW THREAT", {
       size: 1,
       bold: true,
