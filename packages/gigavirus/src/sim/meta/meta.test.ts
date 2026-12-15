@@ -4,7 +4,7 @@ import type { SimEvent } from "../events.ts";
 import { MUTATIONS } from "../mutations.ts";
 import { defaultSave } from "../save.ts";
 import { Sim } from "../sim.ts";
-import { RUN_STAGES } from "../progression.ts";
+import { RUN_STAGES, nextStage } from "../progression.ts";
 import { TUNING } from "../tuning.ts";
 import { computeDna } from "./dna.ts";
 import { FEATS, lockedMutations, newlyCompleted, EMPTY_FEAT_RUN } from "./feats.ts";
@@ -593,5 +593,82 @@ describe("settling a run", () => {
       ["prion", "win"],
     ]);
     expect(strainById("nope").id).toBe("classic");
+  });
+});
+
+describe("a real three-stage run", () => {
+  it("ends on The Warden: a win, Prion, Resistance 1, and the Warden counts for Pandemic and Killing Leap", () => {
+    const save = defaultSave();
+    save.stats.bossesDevoured = 2;
+    const ctx = beginRun(save);
+    let sim = new Sim({ seed: 31, stageId: "dish", mods: ctx.mods, blocked: ctx.blocked });
+    for (const id of ["dish", "vein"]) {
+      expect(sim.stage.id).toBe(id);
+      sim.skipStage();
+      feed(ctx, sim, sim.drainEvents());
+      sim.completeStage();
+      const next = nextStage(id);
+      expect(next).toBeDefined();
+      sim = new Sim({
+        seed: 31,
+        stageId: next?.id,
+        carry: sim.carryOut(),
+        mods: ctx.mods,
+        blocked: ctx.blocked,
+      });
+      sim.drainEvents();
+    }
+    expect(sim.stage.id).toBe("cortex");
+    expect(ctx.tracker.stagesCleared).toBe(2);
+    sim.godMode = true;
+    sim.clearCreatures();
+    sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+    let events: Array<SimEvent> = [];
+    for (let i = 0; i < Math.ceil(TUNING.boss.warningTime / dt) + 4; i++) {
+      sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+      events.push(...sim.drainEvents());
+    }
+    feed(ctx, sim, events);
+    const warden = sim.bossCreature();
+    expect(warden?.species.id).toBe("warden");
+    if (!warden) {
+      return;
+    }
+    warden.r = sim.player.r * 0.5;
+    warden.stun = 999;
+    warden.vx = 0;
+    warden.vy = 0;
+    warden.x = sim.player.x + sim.player.r + warden.r + 6;
+    warden.y = sim.player.y;
+    events = [];
+    for (let i = 0; i < 30 && !events.some((e) => e.type === "bossDevour"); i++) {
+      sim.step(dt, { moveX: 1, moveY: 0, lunge: true });
+      events.push(...sim.drainEvents());
+    }
+    feed(ctx, sim, events);
+    const eat = events.find((e) => e.type === "eat" && e.boss);
+    expect(eat).toMatchObject({ species: "warden", pounce: true });
+    expect(ctx.tracker.stagesCleared).toBe(3);
+    expect(ctx.tracker.apexes).toBe(3);
+    sim.completeStage();
+    const res = ctx.settle(save, {
+      ending: "victory",
+      score: sim.score,
+      seed: 31,
+      totalStages: RUN_STAGES,
+    });
+    expect(res.won).toBe(true);
+    expect(save.stats.wins).toBe(1);
+    expect(save.meta.strains).toContain("prion");
+    expect(save.meta.resistanceMax).toBe(1);
+    expect(save.meta.feats).toEqual(expect.arrayContaining(["pandemic", "killing_leap"]));
+    expect(res.unlocks).toEqual(
+      expect.arrayContaining([
+        { kind: "strain", strain: "prion" },
+        { kind: "resistance", level: 1 },
+        expect.objectContaining({ kind: "mutation", mutation: "swarm" }),
+        expect.objectContaining({ kind: "mutation", mutation: "apex" }),
+      ]),
+    );
   });
 });
