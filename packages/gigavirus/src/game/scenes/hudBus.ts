@@ -15,7 +15,7 @@ export interface HudApi {
   bossCard(name: string, subtitle: string, color?: number): void;
   bossHurt(): void;
   clearCallouts(): void;
-  fatal(killerId: number, killerName: string): void;
+  fatal(killerId: number, killerName: string, wx: number, wy: number): void;
 }
 
 type Call = (api: HudApi) => void;

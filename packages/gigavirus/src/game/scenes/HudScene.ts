@@ -1,9 +1,12 @@
 import Phaser from "phaser";
 import { bossDef } from "../../sim/bosses.ts";
 import { clamp } from "../../sim/math.ts";
+import { OPENING } from "../../sim/opening.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
+import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
+import type { CardInput } from "../ui/cardLayout.ts";
 import { COLORS, nine, pixelText, titleRoom } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
 import type { HudApi } from "./hudBus.ts";
@@ -30,6 +33,11 @@ interface Mark {
   id: number;
   text: Phaser.GameObjects.BitmapText;
   age: number;
+}
+
+interface KillerTag extends Mark {
+  wx: number;
+  wy: number;
 }
 
 interface CalloutReq {
@@ -79,7 +87,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private threatCard: Array<Phaser.GameObjects.BitmapText> = [];
   private calloutSlot: CalloutSlot | null = null;
   private toasts: Array<Phaser.GameObjects.Container> = [];
-  private killerTag: Mark | null = null;
+  private killerTag: KillerTag | null = null;
   private fatalHold = false;
   private calloutQueue: Array<CalloutReq> = [];
 
@@ -839,6 +847,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
       color,
       fit: L.w * 0.78,
     });
+    this.callouts.push(t);
+    t.once(Phaser.GameObjects.Events.DESTROY, () => {
+      this.callouts = this.callouts.filter((c) => c !== t);
+    });
     const s = t.scaleX;
     t.setAlpha(0);
     t.setScale(s, s * 0.12);
@@ -890,8 +902,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     sub: Phaser.GameObjects.BitmapText,
   ): void {
     const u = services.layout.ui;
-    this.stackAbovePlayer(small, big, sub);
-    for (const [i, p] of [small, big, sub].entries()) {
+    for (const [i, p] of this.stackAbovePlayer(small, big, sub).entries()) {
       const y = p.y;
       p.y = y + 8 * u;
       this.tweens.add({
@@ -918,29 +929,41 @@ export class HudScene extends Phaser.Scene implements HudApi {
     small: Phaser.GameObjects.BitmapText,
     big: Phaser.GameObjects.BitmapText,
     sub: Phaser.GameObjects.BitmapText,
-  ): void {
+  ): Array<Phaser.GameObjects.BitmapText> {
     const L = services.layout;
     const u = L.ui;
     const gap = 3 * u;
     const top = Math.max(this.meterLabel.y + this.meterLabel.height, L.h * 0.12) + 4 * u;
-    const bottom = run.playerScreenY - run.playerScreenR - 8 * u;
-    const stack = (): number => small.height + big.height + sub.height + gap * 2;
-    if (stack() > bottom - top) {
+    const bottom = cardFloor(
+      run.playerScreenY,
+      run.playerScreenR,
+      OPENING.ceiling * run.zoom,
+      8 * u,
+    );
+    const input = (): CardInput => ({
+      top,
+      bottom,
+      gap,
+      small: small.height,
+      big: big.height,
+      bigScale: big.scaleX,
+      bigLeast: Math.max(1, Math.round(big.scaleX / 2)),
+      bigStep: Math.max(1, Math.round(u)),
+      sub: sub.height,
+    });
+    if (small.height + big.height + sub.height + gap * 2 > bottom - top) {
       sub.setMaxWidth(titleRoom());
     }
-    const least = Math.max(1, Math.round(big.scaleX / 2));
-    const step = Math.max(1, Math.round(u));
-    while (stack() > bottom - top && big.scaleX > least) {
-      big.setScale(Math.max(least, big.scaleX - step));
+    const card = layoutStageCard(input());
+    big.setScale(card.bigScale);
+    big.y = card.bigY;
+    sub.y = card.subY;
+    if (card.smallY === null) {
+      small.destroy();
+      return [big, sub];
     }
-    if (stack() > bottom - top) {
-      return;
-    }
-    const subY = bottom - sub.height / 2;
-    const bigY = subY - sub.height / 2 - gap - big.height / 2;
-    small.y = bigY - big.height / 2 - gap - small.height / 2;
-    big.y = bigY;
-    sub.y = subY;
+    small.y = card.smallY;
+    return [small, big, sub];
   }
 
   bossCard(name: string, subtitle: string, color: number = COLORS.lime): void {
@@ -975,30 +998,41 @@ export class HudScene extends Phaser.Scene implements HudApi {
     void u;
   }
 
-  fatal(killerId: number, killerName: string): void {
+  fatal(killerId: number, killerName: string, wx: number, wy: number): void {
     this.fatalHold = true;
-    this.clearCallouts();
+    this.calloutQueue = [];
+    this.calloutSlot = null;
+    const shown = this.callouts;
+    this.callouts = [];
+    this.threatCard = [];
+    for (const t of shown) {
+      this.tweens.killTweensOf(t);
+      t.destroy();
+    }
     for (const pop of this.pops) {
       pop.text.setVisible(false);
       this.freePops.push(pop.text);
     }
     this.pops.length = 0;
-    for (const box of this.toasts) {
+    const toasts = this.toasts;
+    this.toasts = [];
+    for (const box of toasts) {
       this.tweens.killTweensOf(box);
-      this.tweens.add({ targets: box, alpha: 0, duration: 120, onComplete: () => box.destroy() });
+      box.destroy();
     }
     for (const m of this.marks) {
       m.text.destroy();
     }
     this.marks.length = 0;
-    if (killerId > 0 && killerName) {
+    if (killerName) {
       const t = pixelText(this, 0, 0, killerName.toUpperCase(), {
         size: 1,
         bold: true,
         outline: true,
         color: COLORS.danger,
       });
-      this.killerTag = { id: killerId, text: t, age: 0 };
+      this.killerTag = { id: killerId, text: t, age: 0, wx, wy };
+      this.updateKillerTag(0);
     }
   }
 
@@ -1009,8 +1043,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     const L = services.layout;
     m.age += dt;
-    const c = run.sim?.creatureById(m.id);
-    if (!c || m.age > 1.8) {
+    const c = m.id > 0 ? run.sim?.creatureById(m.id) : undefined;
+    if (c?.alive) {
+      m.wx = c.x;
+      m.wy = c.y - c.r;
+    }
+    if (m.age > 1.8) {
       this.tweens.add({
         targets: m.text,
         alpha: 0,
@@ -1020,8 +1058,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.killerTag = null;
       return;
     }
-    const sx = (c.x - run.camX) * run.zoom + L.w / 2;
-    const sy = (c.y - c.r - run.camY) * run.zoom + L.h / 2;
+    const sx = (m.wx - run.camX) * run.zoom + L.w / 2;
+    const sy = (m.wy - run.camY) * run.zoom + L.h / 2;
     const pop = m.age < 0.18 ? 1 + (1 - m.age / 0.18) * 0.6 : 1;
     m.text.setScale(L.ui * pop);
     m.text.setPosition(Math.round(sx), Math.round(sy - 8 * L.ui));

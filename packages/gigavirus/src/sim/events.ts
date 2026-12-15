@@ -29,7 +29,16 @@ export type SimEvent =
       byId: number;
       fatal: boolean;
     }
-  | { type: "death"; x: number; y: number; killer: string; killerId: number }
+  | {
+      type: "death";
+      x: number;
+      y: number;
+      killer: string;
+      killerId: number;
+      killerX: number;
+      killerY: number;
+      killerR: number;
+    }
   | { type: "revive"; x: number; y: number; radius: number }
   | { type: "heal"; capsid: number }
   | { type: "lunge"; dirX: number; dirY: number }

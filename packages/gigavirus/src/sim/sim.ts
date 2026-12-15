@@ -1159,6 +1159,9 @@ export class Sim {
           y: p.y,
           killer: c ? c.species.id : source,
           killerId: c ? c.id : 0,
+          killerX: c ? c.x : fromX,
+          killerY: c ? c.y : fromY,
+          killerR: c ? c.r : 0,
         });
       }
     }

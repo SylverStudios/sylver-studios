@@ -247,12 +247,25 @@ describe("the fatal hit", () => {
     expect(spent.some((e) => e.type === "death")).toBe(true);
   });
 
+  it("keeps where a spent hazard killed the player", () => {
+    const sim = quietSim();
+    sim.player.capsid = 1;
+    const ab = sim.debugSpawn("antibody", sim.player.r * 0.5, 0);
+    ab.lifetime = 5;
+    const at = { x: ab.x, y: ab.y, r: ab.r };
+    const death = stepN(sim, 2).find((e) => e.type === "death");
+    expect(death).toMatchObject({ killer: "antibody", killerId: ab.id, killerR: at.r });
+    expect(death?.type === "death" && Math.abs(death.killerX - at.x)).toBeLessThan(2);
+    expect(sim.creatureById(ab.id)?.alive ?? false).toBe(false);
+  });
+
   it("names lightning when no creature is the source", () => {
     const sim = quietSim();
     sim.player.capsid = 1;
     sim.hurtPlayer(12, 0);
     const death = sim.drainEvents().find((e) => e.type === "death");
     expect(death?.type === "death" && death.killer).toBe("arc");
+    expect(death).toMatchObject({ killerId: 0, killerX: 12, killerY: 0, killerR: 0 });
   });
 });
 

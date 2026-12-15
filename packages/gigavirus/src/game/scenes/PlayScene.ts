@@ -780,7 +780,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "death": {
-        this.onDeath(e.killer, e.killerId);
+        this.onDeath(e);
         break;
       }
       case "revive": {
@@ -1536,15 +1536,21 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
-  private onDeath(killer: string, killerId: number): void {
+  private onDeath(e: Extract<SimEvent, { type: "death" }>): void {
     if (this.ended) {
       return;
     }
     this.ended = true;
     run.outcome = "defeat";
     hud().prompt("", 0);
-    hud().fatal(killerId, killer === "arc" ? "Lightning" : (speciesById(killer)?.name ?? ""));
-    this.markKiller(killerId);
+    const name = e.killer === "arc" ? "Lightning" : (speciesById(e.killer)?.name ?? "");
+    const live = e.killerId > 0 && this.sim.creatureById(e.killerId)?.alive === true;
+    hud().fatal(live ? e.killerId : 0, name, e.killerX, e.killerY - e.killerR);
+    if (live) {
+      this.markKiller(e.killerId);
+    } else {
+      this.markFallenKiller(e);
+    }
     if (this.onboardStep !== 99) {
       this.onboardStep = 99;
     }
@@ -1591,6 +1597,50 @@ export class PlayScene extends Phaser.Scene {
       });
     }
     this.creatures.highlight(id, TUNING.capsid.killerHold);
+  }
+
+  private markFallenKiller(e: Extract<SimEvent, { type: "death" }>): void {
+    const def = speciesById(e.killer);
+    const r = e.killerR > 0 ? e.killerR : this.sim.player.r * 0.6;
+    if (def) {
+      const art = services.art.get(def.artKey);
+      const ghost = this.add.image(e.killerX, e.killerY, art.tex, 0);
+      this.worldLayer.add(ghost);
+      ghost.setOrigin(art.originX, art.originY);
+      ghost.setScale(r / art.bodyRadius);
+      ghost.setDepth(1500);
+      ghost.setTintMode(Phaser.TintModes.FILL);
+      ghost.setTint(0xff_4b_2b);
+      this.tweens.add({
+        targets: ghost,
+        alpha: { from: 1, to: 0.55 },
+        duration: 190,
+        yoyo: true,
+        repeat: 3,
+        onComplete: () => {
+          this.tweens.add({
+            targets: ghost,
+            alpha: 0,
+            duration: 300,
+            onComplete: () => ghost.destroy(),
+          });
+        },
+      });
+    }
+    for (let i = 0; i < 3; i++) {
+      this.time.delayedCall(i * 380, () => {
+        this.rings.add({
+          x: e.killerX,
+          y: e.killerY,
+          r0: r * 1.05,
+          r1: r * 1.6 + 6,
+          width: Math.max(1.5, r * 0.12),
+          color: 0xff_4b_2b,
+          alpha: 0.9,
+          life: 0.45,
+        });
+      });
+    }
   }
 
   private unlockQueue = 0;
