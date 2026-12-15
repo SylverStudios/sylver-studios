@@ -460,6 +460,7 @@ export const BEHAVIORS: Record<BehaviorId, BehaviorFn> = {
   shooter,
   lumber,
   antibody,
+  projectile: passive,
 };
 
 export function initBehaviorState(c: Creature, rng: Rng, arenaR: number): void {

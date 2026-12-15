@@ -70,6 +70,23 @@ export type SimEvent =
   | { type: "bossSplit"; id: number; x: number; y: number }
   | { type: "bossEdible"; id: number; edible: boolean }
   | { type: "bossDevour"; id: number; x: number; y: number; r: number }
+  | { type: "protoSeal"; x: number; y: number; r: number }
+  | { type: "protoAbsorb"; id: number; x: number; y: number; r: number }
+  | { type: "protoTelegraph"; pattern: string; x: number; y: number }
+  | { type: "protoName"; pattern: string }
+  | { type: "protoCast"; pattern: string; x: number; y: number }
+  | {
+      type: "protoSlam";
+      x: number;
+      y: number;
+      angle: number;
+      half: number;
+      from: number;
+      reach: number;
+    }
+  | { type: "protoRipe"; count: number; exposed: boolean }
+  | { type: "protoBite"; x: number; y: number; mass: number; bites: number; core: boolean }
+  | { type: "protoPhase"; phase: number; name: string; x: number; y: number; r: number }
   | { type: "regenTick" }
   | { type: "cloneEat"; x: number; y: number }
   | { type: "chainBurst"; x: number; y: number; count: number }

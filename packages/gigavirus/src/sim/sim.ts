@@ -12,6 +12,8 @@ import { newMutationState } from "./mutationState.ts";
 import type { MutationState, VirionState } from "./mutationState.ts";
 import { mutationById, rollDraft, rollEvolutions } from "./mutations.ts";
 import { composeOpening } from "./opening.ts";
+import { C2, C2_FOOD, Colony2Boss, PROTO_BUILD, protoKit } from "./proto/colony2.ts";
+import type { Colony2Host, ProtoConfig } from "./proto/colony2.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
@@ -101,6 +103,7 @@ export interface SimOptions {
   mods?: RunModifiers;
   blocked?: ReadonlySet<string>;
   finalStage?: boolean;
+  proto?: ProtoConfig;
 }
 
 const SPILL_LIFETIME = 14;
@@ -215,6 +218,8 @@ export class Sim {
   readonly swarm: Array<AllyState> = [];
   readonly pullIds: Array<number> = [];
   speedBoost = 1;
+  readonly proto: ProtoConfig | null;
+  c2: Colony2Boss | null = null;
   private readonly mutRng: Rng;
   private readonly boostedStats: PlayerStats;
 
@@ -230,6 +235,7 @@ export class Sim {
     this.mods = options.mods ?? NEUTRAL_MODS;
     this.blocked = options.blocked ?? new Set();
     this.finalStage = options.finalStage ?? STAGES.at(-1)?.id === this.stage.id;
+    this.proto = options.proto ?? null;
     this.mutRng = new Rng((this.seed ^ hashString("mutations")) >>> 0);
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
@@ -278,7 +284,7 @@ export class Sim {
     this.prevEdibleR = this.edibleRadius();
     this.twist?.init?.(this.twistHost());
     this.director.populate(this.directorHost());
-    if (!options.carry && this.stage.index === 1) {
+    if (!options.carry && this.stage.index === 1 && !this.proto) {
       const rng = new Rng((hashString(`opening:${this.seed}`) ^ this.seed) >>> 0);
       const opening = composeOpening(
         {
@@ -290,6 +296,66 @@ export class Sim {
       this.openingIds = opening.map((c) => c.id);
     }
     this.refreshEdibility(false);
+    if (this.proto) {
+      this.setupProto(this.proto);
+    }
+  }
+
+  private setupProto(cfg: ProtoConfig): void {
+    const kit = protoKit(cfg.kit);
+    for (const id of PROTO_BUILD) {
+      this.applyMutation(id);
+    }
+    this.stats = { ...this.stats, lungeCharges: kit.lungeCharges, dormant: kit.dormancy };
+    const p = this.player;
+    const r = this.stage.criticalRadius;
+    p.r = r;
+    p.mass = r * r;
+    p.x = 0;
+    p.y = C2.playerStartY;
+    p.facing = -Math.PI / 2;
+    p.maxCapsid = kit.capsid;
+    p.capsid = kit.capsid;
+    p.lungeCharges = kit.lungeCharges;
+    p.lungeCd = 0;
+    p.dormantUsed = false;
+    this.graceEnabled = false;
+    this.run.maxRadius = r;
+    this.phase = "boss";
+    const boss = new Colony2Boss(this.bossHost(), 0, 0, r);
+    this.c2 = boss;
+    this.boss = boss;
+    this.prevEdibleR = this.edibleRadius();
+    this.refreshEdibility(false);
+  }
+
+  coreRadius(): number {
+    return this.player.r * C2.coreFrac;
+  }
+
+  contestRatio(boss: Creature): number {
+    return this.c2 ? this.c2.contestRatio() : boss.r / Math.max(1, this.edibleRadius());
+  }
+
+  private protoHurt(c: Creature): boolean {
+    const p = this.player;
+    if (!p.alive || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
+      return false;
+    }
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    this.contactDanger(c, len(dx, dy), dx, dy);
+    return true;
+  }
+
+  private colony2Host(): Colony2Host {
+    return {
+      ...this.bossHost(),
+      player: this.player,
+      coreR: this.coreRadius(),
+      biteFrac: this.proto?.bite ?? 0.04,
+      hurt: (c) => this.protoHurt(c),
+    };
   }
 
   private applyCarry(carry: RunCarry): void {
@@ -459,6 +525,7 @@ export class Sim {
     if (active && p.alive) {
       this.run.timeAlive += dt;
       this.stepPlayer(dt, input);
+      this.c2?.confine(p);
     } else {
       p.vx *= Math.exp(-4 * dt);
       p.vy *= Math.exp(-4 * dt);
@@ -470,7 +537,9 @@ export class Sim {
     }
     this.updateGroups(dt);
     this.stepCreatures(dt);
-    if (this.boss) {
+    if (this.c2) {
+      this.c2.step(this.colony2Host(), dt);
+    } else if (this.boss) {
       this.boss.update(this.bossHost(), dt);
     }
     if (active && p.alive) {
@@ -481,11 +550,13 @@ export class Sim {
     }
     this.refreshEdibility(true);
     this.stepPhase(dt);
-    this.director.update(
-      this.directorHost(),
-      dt,
-      this.phase === "feed" || (this.phase === "boss" && this.boss !== null),
-    );
+    if (!this.proto) {
+      this.director.update(
+        this.directorHost(),
+        dt,
+        this.phase === "feed" || (this.phase === "boss" && this.boss !== null),
+      );
+    }
     if (this.twist) {
       this.twist.update(this.twistHost(), dt);
     }
@@ -952,6 +1023,15 @@ export class Sim {
       const dx = c.x - p.x;
       const dy = c.y - p.y;
       const d = len(dx, dy);
+      if (c.species.scripted) {
+        if (c.edible && d < p.r + c.r * 0.9) {
+          this.eat(c, false, p.x, p.y);
+          if (!p.alive) {
+            return;
+          }
+        }
+        continue;
+      }
       const edible = !c.species.hazard && c.r < edibleR;
       if (edible) {
         c.grazeArmed = false;
@@ -968,7 +1048,9 @@ export class Sim {
           c.vy -= (dy / d) * f * dt;
         }
       } else {
-        const hitDist = (p.r + c.r) * TUNING.capsid.damageHitboxScale;
+        const hitDist = this.proto
+          ? c.r + p.r * C2.coreFrac
+          : (p.r + c.r) * TUNING.capsid.damageHitboxScale;
         if (d < hitDist) {
           c.grazeArmed = false;
           c.lastGraze = this.time;
@@ -1268,6 +1350,10 @@ export class Sim {
     let gain: number;
     if (isSpill) {
       gain = c.r * c.r * TUNING.capsid.spillReturn;
+    } else if (this.proto && c.species.id === C2_FOOD) {
+      gain = c.shedAcc * (1 + Math.min(f.biomassCap, f.biomassPerStack * p.frenzy));
+    } else if (this.proto && !isApex(c.species)) {
+      gain = c.r * c.r * C2.preyReturn;
     } else {
       const frenzyBonus = Math.min(f.biomassCap, f.biomassPerStack * p.frenzy);
       gain =
@@ -1283,6 +1369,10 @@ export class Sim {
     this.score += points;
     const prevR = p.r;
     p.mass += gain;
+    if (this.proto && !isApex(c.species)) {
+      const cap = this.stage.criticalRadius * C2.maxPlayerR;
+      p.mass = Math.min(p.mass, Math.max(prevR * prevR, cap * cap));
+    }
     p.r = Math.sqrt(p.mass);
     if (!isSpill && !this.growthLocked()) {
       p.xp += gain;
@@ -1348,7 +1438,7 @@ export class Sim {
 
   private checkGrowth(): void {
     const p = this.player;
-    while (p.xp >= this.xpForNextLevel()) {
+    while (!this.proto && p.xp >= this.xpForNextLevel()) {
       p.level++;
       this.pendingLevels++;
       this.emit({ type: "level", level: p.level });
@@ -1942,7 +2032,7 @@ export class Sim {
     const grew = edibleR > this.prevEdibleR + 1e-6;
     let flipsToEdible = 0;
     for (const c of this.creatures) {
-      if (!c.alive) {
+      if (!c.alive || c.species.scripted) {
         continue;
       }
       const edible = !c.species.hazard && c.r < edibleR;
@@ -2199,7 +2289,7 @@ export class Sim {
     c.spawnR = r;
     c.age = 0;
     c.stun = 0;
-    c.edible = !def.hazard && r < this.edibleRadius();
+    c.edible = !def.hazard && !def.scripted && r < this.edibleRadius();
     c.pounceable = false;
     c.wallTimer = 0;
     c.groupId = groupId;
