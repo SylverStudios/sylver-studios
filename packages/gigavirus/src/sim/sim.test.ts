@@ -252,6 +252,65 @@ describe("mutations in play", () => {
 });
 
 describe("stage flow", () => {
+  it("freezes Growth XP once critical mass is reached", () => {
+    const sim = quietSim();
+    sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+    stepN(sim, 2);
+    expect(sim.growthLocked()).toBe(true);
+    const xp = sim.player.xp;
+    const mass = sim.player.mass;
+    const prey = sim.debugSpawn("coccus", sim.player.r + 4, 0, 8);
+    freeze(sim, prey.id);
+    const events = stepN(sim, 3);
+    expect(events.some((e) => e.type === "eat")).toBe(true);
+    expect(sim.player.mass).toBeGreaterThan(mass);
+    expect(sim.player.xp).toBe(xp);
+    expect(events.some((e) => e.type === "level")).toBe(false);
+  });
+
+  it("keeps larger creatures from closing in during the opening grace", () => {
+    const sim = quietSim();
+    expect(sim.graceRadius()).toBeGreaterThan(0);
+    const hunter = sim.debugSpawn("amoeba", 140, 0, 24);
+    const drifter = sim.debugSpawn("coccus", -130, 0, 20);
+    hunter.vx = -120;
+    drifter.vx = 120;
+    let closest = Infinity;
+    const events: Array<SimEvent> = [];
+    for (let i = 0; i < 600; i++) {
+      events.push(...stepN(sim, 1));
+      const p = sim.player;
+      closest = Math.min(
+        closest,
+        len(hunter.x - p.x, hunter.y - p.y) - hunter.r,
+        len(drifter.x - p.x, drifter.y - p.y) - drifter.r,
+      );
+    }
+    expect(closest).toBeGreaterThan(sim.player.r + 20);
+    expect(events.some((e) => e.type === "alert" || e.type === "hit")).toBe(false);
+  });
+
+  it("refills the view from the edges when it runs empty", () => {
+    const sim = quietSim();
+    for (let i = 0; i < 180; i++) {
+      sim.setView(viewFor(sim));
+      sim.step(dt, idle);
+      sim.drainEvents();
+    }
+    const v = sim.view;
+    const inView = sim.creatures.filter(
+      (c) =>
+        c.alive &&
+        c.species.spawnWeight > 0 &&
+        c.species.id !== "mote" &&
+        c.x + c.r > v.x &&
+        c.x - c.r < v.x + v.w &&
+        c.y + c.r > v.y &&
+        c.y - c.r < v.y + v.h,
+    );
+    expect(inView.length).toBeGreaterThanOrEqual(4);
+  });
+
   it("reaches critical mass, spawns The Colony, and devours it", () => {
     const sim = quietSim();
     sim.setPlayerRadius(TUNING.criticalRadius + 0.5);

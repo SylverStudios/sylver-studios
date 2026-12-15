@@ -1,0 +1,57 @@
+export const MUTATION_TUNING = {
+  chain: {
+    chance: 0.3,
+    chancePerStack: 0.15,
+    virions: 3,
+    shrink: 0.08,
+    speedMult: 2.2,
+    homing: 7,
+    life: 2.2,
+    rangeScreens: 0.75,
+    maxLive: 30,
+  },
+  sense: {
+    speed: 0.15,
+    speedPerStack: 0.05,
+    closingDot: 0.6,
+    minSpeed: 0.3,
+    rangeScreens: 1,
+  },
+  adrenaline: {
+    slow: 0.35,
+    duration: 0.6,
+    durationPerStack: 0.3,
+    cooldown: 6,
+    cooldownPerStack: -1,
+    lookahead: 0.32,
+    gapRadii: 3,
+  },
+  parasite: {
+    cooldown: 12,
+    drain: 0.2,
+    latchTime: 0.9,
+    releaseInvuln: 0.6,
+    minChunks: 3,
+    maxChunks: 6,
+  },
+  singularity: {
+    every: 10,
+    pullTime: 0.85,
+  },
+  overdrive: {
+    frenzy: 10,
+    speed: 0.25,
+    chemotaxis: 2,
+  },
+  swarm: {
+    count: 3,
+    size: 0.3,
+    orbit: 2.4,
+    range: 5,
+  },
+  hunger: {
+    step: 1,
+    fastSpeed: 0.6,
+  },
+  speedBoostRate: 8,
+} as const;

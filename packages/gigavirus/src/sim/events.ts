@@ -61,11 +61,27 @@ export type SimEvent =
   | { type: "bossEdible"; id: number; edible: boolean }
   | { type: "bossDevour"; id: number; x: number; y: number; r: number }
   | { type: "regenTick" }
+  | { type: "cloneEat"; x: number; y: number }
+  | { type: "chainBurst"; x: number; y: number; count: number }
+  | { type: "virionHit"; id: number; x: number; y: number }
+  | {
+      type: "adrenaline";
+      id: number;
+      x: number;
+      y: number;
+      slow: number;
+      duration: number;
+    }
+  | { type: "latch"; id: number; x: number; y: number }
+  | { type: "unlatch"; id: number; x: number; y: number }
+  | { type: "singularity"; x: number; y: number; count: number }
+  | { type: "overdrive"; active: boolean }
+  | { type: "hungerTick"; stacks: number }
+  | { type: "symbiosis"; x: number; y: number; healed: boolean }
   | { type: "enemyWindup"; id: number; x: number; y: number; kind: "lunge" | "charge" }
   | { type: "enemyLunge"; id: number; x: number; y: number }
   | { type: "antibodyFire"; id: number; x: number; y: number; count: number; boss: boolean }
   | { type: "bossEngulf"; id: number; preyId: number; x: number; y: number }
   | { type: "bossOverextend"; id: number; x: number; y: number; exposed: number }
   | { type: "bossRetract"; id: number }
-  | { type: "bossEnrage"; id: number; x: number; y: number }
-  | { type: "cloneEat"; x: number; y: number };
+  | { type: "bossEnrage"; id: number; x: number; y: number };
