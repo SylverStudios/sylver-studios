@@ -165,7 +165,7 @@ export class ProtoScene extends Phaser.Scene {
     const w = Math.min(L.uiW - 12, 190);
     const cx = L.w / 2;
     const rows = 6;
-    const h = (rows * (rowH + 3) + 26) * u;
+    const h = (rows * (rowH + 3) + 34) * u;
     const top = Math.max(L.safe.top + 4 * u, L.h / 2 - h / 2);
     const bg = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.7).setOrigin(0, 0);
     bg.setInteractive();

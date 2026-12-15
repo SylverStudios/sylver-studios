@@ -280,6 +280,42 @@ describe("colony2 two-beat guide", () => {
     }
     expect(handoffs).toBeGreaterThan(3);
   });
+
+  it("times the second wave so a player who follows the handoff reaches the next lane", () => {
+    let pairs = 0;
+    let late = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const sim = new Sim({ seed, proto: protoConfig("fresh", undefined, 0, false, null) });
+      sim.player.capsid = 99;
+      sim.player.maxCapsid = 99;
+      const pilot = new ProtoPilot({ seed, reaction: 0.25, speed: 0.75, wander: 0.3 });
+      let counted = false;
+      let hits = 0;
+      for (let i = 0; i < 60 * 70 && sim.phase !== "outbreak"; i++) {
+        sim.step(1 / 60, pilot.input(sim));
+        sim.drainEvents();
+        const c2 = sim.c2;
+        if (!c2 || c2.pattern !== "ring" || c2.waves !== 2 || c2.state !== "cast") {
+          counted = false;
+          continue;
+        }
+        if (!counted) {
+          counted = true;
+          pairs++;
+          hits = c2.stats.hitsBy.get("ring") ?? 0;
+          expect(c2.waveGap).toBeGreaterThanOrEqual(C2.pairGap);
+          expect(c2.waveGap).toBeLessThanOrEqual(C2.pairGapMax + 1e-6);
+        }
+        const now = c2.stats.hitsBy.get("ring") ?? 0;
+        if (now > hits && c2.gates2.length === 0 && c2.handoffAge() < 3) {
+          late++;
+        }
+        hits = now;
+      }
+    }
+    expect(pairs).toBeGreaterThan(5);
+    expect(late).toBe(0);
+  });
 });
 
 describe("colony2 kits", () => {

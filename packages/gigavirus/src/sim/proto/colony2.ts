@@ -5,8 +5,8 @@ import type { PlayerState } from "../sim.ts";
 import type { PlayerBody } from "../player.ts";
 import type { Vec2 } from "../twists.ts";
 import type { Creature, SpeciesDef } from "../types.ts";
-import { dotExit, emptyHazards, horizon, ROUTE, solveRoute } from "./route.ts";
-import type { RouteHazards, RouteResult, RouteWorld } from "./route.ts";
+import { dotExit, emptyHazards, guideRoute, horizon, ROUTE, solveRoute } from "./route.ts";
+import type { Goal, RouteHazards, RouteResult, RouteWorld } from "./route.ts";
 
 export type ProtoKitId = "fresh" | "adapted" | "evolved";
 
@@ -312,6 +312,8 @@ export const C2 = {
   maxDelays: 2,
   slamTell: 1.15,
   pairGap: 0.9,
+  pairGapMax: 1.8,
+  pairGapStep: 0.15,
   passageCss: 60,
   aimOnBearing: (4 * Math.PI) / 180,
   bloomShots: 5,
@@ -552,12 +554,23 @@ export interface C2Bloom {
   waves: Array<C2BloomWave>;
 }
 
+function nearestAngle(angles: ReadonlyArray<number>, to: number): number {
+  let best = angles[0] ?? to;
+  for (const a of angles) {
+    if (Math.abs(wrapAngle(a - to)) < Math.abs(wrapAngle(best - to))) {
+      best = a;
+    }
+  }
+  return best;
+}
+
 interface C2Candidate {
   admit: C2Admit;
   move?: number;
   commit(): void;
   hazards(): RouteHazards;
   gap(): number;
+  guide?(w: RouteWorld, base: RouteHazards): boolean;
 }
 
 export const PATTERN_NAMES: ReadonlyMap<C2Pattern, string> = new Map<C2Pattern, string>([
@@ -1456,6 +1469,9 @@ export class Colony2Boss implements ApexBoss {
       return true;
     };
     for (const cand of this.candidates(h, c, pattern, tell)) {
+      if (cand.guide && !cand.guide(world, base)) {
+        continue;
+      }
       const own = cand.hazards();
       const res = solveRoute(
         world,
@@ -1884,7 +1900,12 @@ export class Colony2Boss implements ApexBoss {
     const a = this.ringPlan(gA, slots, null);
     const b = this.ringPlan(gB, slots, null);
     const def = this.def();
-    const gap = C2.pairGap;
+    let gap = C2.pairGap;
+    const waves = (wait: number): RouteHazards => {
+      const one = this.ringHazards(c, a.blocked, tell);
+      const two = this.ringHazards(c, b.blocked, tell + wait);
+      return { dots: [...one.dots, ...two.dots], sectors: [] };
+    };
     return {
       admit: "clear",
       move: this.laneMoveCss(h, c, a.gates, a.gateHalf),
@@ -1903,12 +1924,26 @@ export class Colony2Boss implements ApexBoss {
         this.ringSide = Math.sign(wrapAngle(b.gates[0] - a.gates[0])) || this.ringSide;
         this.ringsCast++;
       },
-      hazards: () => {
-        const one = this.ringHazards(c, a.blocked, tell);
-        const two = this.ringHazards(c, b.blocked, tell + gap);
-        return { dots: [...one.dots, ...two.dots], sectors: [] };
-      },
+      hazards: () => waves(gap),
       gap: () => Math.min(this.ringGap(a), this.ringGap(b)),
+      guide: (w, base) => {
+        const { rho, theta } = this.playerPolar(h, c);
+        const lo = c.r + h.coreR + 10;
+        const hi = this.memR - h.player.r - 2 - len(c.x - this.centerX, c.y - this.centerY);
+        const r = clamp(rho, lo, Math.max(lo, hi));
+        const ga = nearestAngle(a.gates, theta);
+        const gb = nearestAngle(b.gates, ga);
+        const at = (g: number): Goal => ({ x: c.x + Math.cos(g) * r, y: c.y + Math.sin(g) * r });
+        for (let wait = C2.pairGap; wait <= C2.pairGapMax + 1e-6; wait += C2.pairGapStep) {
+          const own = waves(wait);
+          const hz = { dots: [...own.dots, ...base.dots], sectors: base.sectors };
+          if (guideRoute(w, hz, at(ga), { goal: at(gb), split: a.blocked.length })) {
+            gap = wait;
+            return true;
+          }
+        }
+        return false;
+      },
     };
   }
 

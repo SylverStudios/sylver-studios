@@ -74,6 +74,11 @@ interface PathRun {
   passage: number;
 }
 
+export interface RouteHandoff {
+  goal: Goal;
+  split: number;
+}
+
 export function detour(
   px: number,
   py: number,
@@ -254,8 +259,10 @@ function runPath(
   reaction: number,
   until: number,
   measure: boolean,
+  handoff: RouteHandoff | null = null,
 ): PathRun {
   const b: PlayerBody = { ...w.body };
+  let switchAt = Infinity;
   const vmax = Math.max(1, len(b.vx, b.vy));
   const holdX = b.vx / Math.max(vmax, 1);
   const holdY = b.vy / Math.max(vmax, 1);
@@ -271,13 +278,17 @@ function runPath(
     const py0 = b.y;
     let mx = 0;
     let my = 0;
+    if (handoff && switchAt === Infinity && waveBehind(w, hz, handoff.split, t, b.x, b.y)) {
+      switchAt = t + reaction;
+    }
+    const aim = t >= switchAt && handoff ? handoff.goal : goal;
     if (t < reaction) {
       if (hold) {
         mx = holdX;
         my = holdY;
       }
     } else {
-      const way = detour(b.x, b.y, goal.x, goal.y, w.mx, w.my, w.mr + w.coreR + 12);
+      const way = detour(b.x, b.y, aim.x, aim.y, w.mx, w.my, w.mr + w.coreR + 12);
       const gx = way.x - b.x;
       const gy = way.y - b.y;
       const gd = len(gx, gy);
@@ -365,6 +376,47 @@ function runPath(
   }
   const passage = measure && tightT >= 0 ? passageAt(w, hz, tightT, tightX, tightY) : ROUTE.far;
   return { ok: true, clear: Number.isFinite(clear) ? clear : ROUTE.far, passage };
+}
+
+function waveBehind(
+  w: RouteWorld,
+  hz: RouteHazards,
+  split: number,
+  t: number,
+  x: number,
+  y: number,
+): boolean {
+  const rho = len(x - w.mx, y - w.my);
+  for (let i = 0; i < Math.min(split, hz.dots.length); i++) {
+    const d = hz.dots[i];
+    if (t < d.t0) {
+      return false;
+    }
+    if (t > d.t1) {
+      continue;
+    }
+    const hx = d.x + d.vx * (t - d.t0) - w.mx;
+    const hy = d.y + d.vy * (t - d.t0) - w.my;
+    if (len(hx, hy) - d.r <= rho + w.coreR + 4) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function guideRoute(
+  w: RouteWorld,
+  hz: RouteHazards,
+  first: Goal,
+  handoff: RouteHandoff,
+): boolean {
+  const until = horizon(hz);
+  for (const reaction of [ROUTE.reaction, ROUTE.reaction + ROUTE.slack]) {
+    if (!runPath(w, hz, first, reaction, until, false, handoff).ok) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function solveRoute(
