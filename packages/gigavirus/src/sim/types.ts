@@ -105,6 +105,8 @@ export interface DirectorTuning {
   edgeFillPerSecond: number;
   graceTime: number;
   graceSafeScreens: number;
+  graceFadeTime: number;
+  vortexMinProgress: number;
 }
 
 export interface Creature {

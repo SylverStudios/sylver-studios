@@ -237,7 +237,11 @@ export class Director {
     const ladder = host.stage.ladder
       .flatMap((id) => speciesById(id) ?? [])
       .filter((def) => def.id !== host.stage.moteSpecies);
-    const open = ladder.filter((def) => this.countAlive(host, def.id) < def.maxAlive);
+    const vortexOk = host.progress >= this.tuning(host).vortexMinProgress;
+    const open = ladder.filter(
+      (def) =>
+        this.countAlive(host, def.id) < def.maxAlive && (vortexOk || def.behavior !== "vortex"),
+    );
     if (open.length === 0) {
       return undefined;
     }

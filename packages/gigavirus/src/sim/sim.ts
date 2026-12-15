@@ -322,11 +322,13 @@ export class Sim {
   graceRadius(): number {
     const d = this.stage.director;
     const graceTime = d?.graceTime ?? TUNING.director.graceTime;
-    if (this.phase !== "feed" || this.time >= graceTime) {
+    const fade = d?.graceFadeTime ?? TUNING.director.graceFadeTime;
+    if (this.phase !== "feed" || this.time >= graceTime + fade) {
       return 0;
     }
+    const k = this.time <= graceTime ? 1 : 1 - (this.time - graceTime) / fade;
     const screens = d?.graceSafeScreens ?? TUNING.director.graceSafeScreens;
-    return screens * Math.min(this.view.w, this.view.h) + this.player.r;
+    return k * (screens * Math.min(this.view.w, this.view.h) + this.player.r);
   }
 
   growthLocked(): boolean {

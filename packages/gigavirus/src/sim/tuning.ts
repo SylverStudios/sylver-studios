@@ -15,7 +15,7 @@ export const TUNING = {
   },
 
   growth: {
-    efficiency: 0.1,
+    efficiency: 0.095,
     efficiencySizeExp: 0.5,
     tierRadii: [12.5, 22.2, 37.8],
     levelBase: 120,
@@ -74,6 +74,8 @@ export const TUNING = {
     edgeFillPerSecond: 6,
     graceTime: 20,
     graceSafeScreens: 0.5,
+    graceFadeTime: 15,
+    vortexMinProgress: 0.25,
   },
 
   boss: {
