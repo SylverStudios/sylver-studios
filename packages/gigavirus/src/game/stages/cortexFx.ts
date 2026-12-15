@@ -1,4 +1,4 @@
-import Phaser from "phaser";
+import type Phaser from "phaser";
 import { ArcPhase, ArcShape, arcContact } from "../../sim/arcs.ts";
 import type { Arc } from "../../sim/arcs.ts";
 import { bossDef } from "../../sim/bosses.ts";
@@ -57,7 +57,6 @@ export class CortexFx implements StageFx {
     this.arena = cortexArenaOf(api.sim.twist);
     this.under = api.scene.add.graphics().setDepth(700);
     this.over = api.scene.add.graphics().setDepth(1500);
-    this.over.setBlendMode(Phaser.BlendModes.ADD);
     api.layer.add([this.under, this.over]);
   }
 
