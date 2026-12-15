@@ -151,7 +151,7 @@ export class CortexArena implements StageTwist {
   private regrowTimer: number = SYNAPSE.regrowDelay;
   private readonly settled = new Set<number>();
   private neuronGoal = 0;
-  private previewArc = 0;
+  previewArc = 0;
   previewDone = false;
   target: ArcTarget | null = null;
   playerSlow = 0;
@@ -511,13 +511,10 @@ export class CortexArena implements StageTwist {
         l.next = t + this.rng.range(0.8, 2.4);
         continue;
       }
-      let preview = false;
-      if (!this.previewDone && d < screen * SYNAPSE.previewClear) {
-        if (this.previewArc || !this.onScreen(host, a, b)) {
-          l.next = t + this.rng.range(0.3, 0.9);
-          continue;
-        }
-        preview = true;
+      const teaching = !this.previewDone && d < screen * SYNAPSE.previewClear;
+      if (teaching && this.previewArc) {
+        l.next = t + this.rng.range(0.3, 0.9);
+        continue;
       }
       if (d < screen * 0.8) {
         if (charging < 0) {
@@ -543,14 +540,14 @@ export class CortexArena implements StageTwist {
         fade: SYNAPSE.fade,
         width: SYNAPSE.width,
         shrink: SYNAPSE.shrink,
-        residue: preview
+        residue: teaching
           ? 0
           : clamp(Math.floor(length / SYNAPSE.residuePer), 1, SYNAPSE.residueMax),
         seed: this.rng.next() * 1000,
-        harmless: preview,
+        harmless: teaching,
       });
       l.arcId = arc.id;
-      if (preview) {
+      if (teaching && this.onScreen(host, a, b)) {
         this.previewArc = arc.id;
       }
       const [lo, hi] = boss ? SYNAPSE.bossInterval : SYNAPSE.interval;
@@ -569,11 +566,19 @@ export class CortexArena implements StageTwist {
 
   private onScreen(host: TwistHost, a: Creature, b: Creature): boolean {
     const v = host.view;
-    const mx = (a.x + b.x) / 2;
-    const my = (a.y + b.y) / 2;
-    return (
-      mx > v.x + v.w * 0.1 && mx < v.x + v.w * 0.9 && my > v.y + v.h * 0.1 && my < v.y + v.h * 0.9
-    );
+    for (let u = 0.1; u < 0.95; u += 0.1) {
+      const x = a.x + (b.x - a.x) * u;
+      const y = a.y + (b.y - a.y) * u;
+      if (
+        x > v.x + v.w * 0.1 &&
+        x < v.x + v.w * 0.9 &&
+        y > v.y + v.h * 0.1 &&
+        y < v.y + v.h * 0.9
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   botSteer(p: { x: number; y: number; r: number }, out: Vec2): void {

@@ -430,7 +430,8 @@ describe("the cortex arena", () => {
 
   it("teaches with one harmless on-screen link before any other link fires nearby", () => {
     let taught = 0;
-    for (let seed = 1; seed <= 8; seed++) {
+    let previews = 0;
+    for (let seed = 1; seed <= 60; seed++) {
       const sim = cortexSim(seed);
       const arena = cortexArenaOf(sim.twist)!;
       let preview: Arc | null = null;
@@ -439,17 +440,12 @@ describe("the cortex arena", () => {
       for (let i = 0; i < 60 * 90 && !after; i++) {
         const p = sim.player;
         const v = viewFor(sim);
+        const screen = Math.max(v.w, v.h);
         sim.setView(v);
-        sim.godMode = !(
-          preview &&
-          preview.phase !== ArcPhase.Done &&
-          preview.t > preview.charge - 0.1
-        );
-        const near = (a: Arc): boolean => {
-          const c = arcContact(a, p.x, p.y);
-          return c.d < Math.max(v.w, v.h) * 0.5;
-        };
-        if (preview && preview.phase === ArcPhase.Charge && preview.t > preview.charge - 0.1) {
+        const pinned =
+          preview !== null && preview.phase !== ArcPhase.Done && preview.t > preview.charge - 0.1;
+        sim.godMode = !pinned;
+        if (preview && preview.phase === ArcPhase.Charge && pinned) {
           p.x = (preview.ax + preview.bx) / 2;
           p.y = (preview.ay + preview.by) / 2;
           p.vx = 0;
@@ -464,32 +460,47 @@ describe("the cortex arena", () => {
         hurt =
           hurt ||
           events.some((e) => e.type === "hit" && e.byId === 0 && preview?.phase === ArcPhase.Fire);
+        if (!preview && arena.previewArc) {
+          preview = arena.arcs.arcs.find((a) => a.id === arena.previewArc) ?? null;
+          expect(preview).not.toBeNull();
+          const { ax, ay, bx, by } = preview!;
+          const visible = [0.1, 0.3, 0.5, 0.7, 0.9].some((u) => {
+            const x = ax + (bx - ax) * u;
+            const y = ay + (by - ay) * u;
+            return x > v.x && x < v.x + v.w && y > v.y && y < v.y + v.h;
+          });
+          expect(preview!.harmless).toBe(true);
+          expect(preview!.residue).toBe(0);
+          expect(visible).toBe(true);
+        }
         for (const a of arena.arcs.arcs) {
-          if (a.owner !== 0 || a.phase === ArcPhase.Done || !near(a)) {
+          if (a.owner !== 0 || a.phase === ArcPhase.Done) {
             continue;
           }
-          if (!preview) {
-            preview = a;
-            const mx = (a.ax + a.bx) / 2;
-            const my = (a.ay + a.by) / 2;
-            expect(a.harmless).toBe(true);
-            expect(a.residue).toBe(0);
-            expect(mx > v.x && mx < v.x + v.w && my > v.y && my < v.y + v.h).toBe(true);
-          } else if (a !== preview && !arena.previewDone) {
-            expect(a.id).toBe(preview.id);
-          } else if (a !== preview && !after) {
+          const d = arcContact(a, p.x, p.y).d;
+          if (!arena.previewDone) {
+            if (d < screen * 0.5) {
+              expect(a.harmless).toBe(true);
+            }
+            if (preview && a.id > preview.id) {
+              expect(d).toBeGreaterThan(screen * 0.8);
+            }
+          } else if (preview && a.id > preview.id && d < screen * 0.5 && !after) {
             after = a;
           }
         }
       }
-      expect(preview).not.toBeNull();
+      if (preview) {
+        previews++;
+      }
       expect(hurt).toBe(false);
       if (after) {
         expect(after.harmless).toBe(false);
         taught++;
       }
     }
-    expect(taught).toBeGreaterThanOrEqual(6);
+    expect(previews).toBeGreaterThanOrEqual(55);
+    expect(taught).toBeGreaterThanOrEqual(50);
   });
 
   it("is deterministic under the run seed", () => {

@@ -12,6 +12,7 @@ import { clamp, len, TAU } from "../../sim/math.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
 import { run } from "../run.ts";
 import { hud } from "../scenes/hudBus.ts";
+import type { PlayHandle } from "../audio/audio.ts";
 import { haptic, services } from "../services.ts";
 import type { StageFx, StageFxApi } from "./stageFx.ts";
 
@@ -50,6 +51,7 @@ export class CortexFx implements StageFx {
   private readonly under: Phaser.GameObjects.Graphics;
   private readonly over: Phaser.GameObjects.Graphics;
   private readonly seen = new Map<number, number>();
+  private readonly charges = new Map<number, PlayHandle>();
   private readonly bolts: Array<Bolt> = [];
   private time = 0;
   private fade = 1;
@@ -66,6 +68,10 @@ export class CortexFx implements StageFx {
   }
 
   destroy(): void {
+    for (const handle of this.charges.values()) {
+      handle.stop();
+    }
+    this.charges.clear();
     this.under.destroy();
     this.over.destroy();
   }
@@ -82,6 +88,7 @@ export class CortexFx implements StageFx {
     }
     this.under.clear();
     this.over.clear();
+    this.stopCharges();
     const view = this.api.view();
     if (this.fade > 0) {
       this.drawLinks(view);
@@ -628,20 +635,36 @@ export class CortexFx implements StageFx {
     return clamp(1 - d / (screen * 0.85), 0, 1);
   }
 
+  private stopCharges(): void {
+    for (const [id, handle] of this.charges) {
+      const arc = this.arena?.arcs.get(id);
+      if (!arc || arc.phase !== ArcPhase.Charge) {
+        handle.stop();
+        this.charges.delete(id);
+      }
+    }
+  }
+
   private onCharge(arc: Arc): void {
     const near = this.nearArc(arc);
     if (near <= 0) {
       return;
     }
     const warden = arc.owner !== 0;
-    services.audio.play("sfx.arc.charge", {
+    const handle = services.audio.play("sfx.arc.charge", {
       volume: (warden ? 0.6 : 0.25) + 0.5 * near,
-      rate: warden ? 0.82 : 1,
-      jitter: 0.05,
+      rate: 1,
+      jitter: 0,
+      endIn: arc.charge - arc.t,
     });
+    if (handle) {
+      this.charges.set(arc.id, handle);
+    }
   }
 
   private onFire(arc: Arc): void {
+    this.charges.get(arc.id)?.stop();
+    this.charges.delete(arc.id);
     const near = this.nearArc(arc);
     if (near <= 0) {
       return;
