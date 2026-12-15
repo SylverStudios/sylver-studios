@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { viewFor } from "../bot.ts";
+import { isHunter } from "../director.ts";
 import type { SimEvent } from "../events.ts";
 import { MUTATIONS } from "../mutations.ts";
 import { defaultSave } from "../save.ts";
@@ -29,24 +30,21 @@ function feed(ctx: RunContext, sim: Sim, events: Array<SimEvent>): void {
   }
 }
 
-function countHunters(resistance: number): number {
-  const save = defaultSave();
-  save.meta.resistanceMax = 5;
-  const ctx = new RunContext(save.meta, save.stats, { strain: "classic", resistance });
+function hunterCount(stageId: string, resistance: number): number {
+  const mods = buildModifiers({}, "classic", resistance);
   let n = 0;
-  for (let seed = 1; seed <= 12; seed++) {
-    const sim = simFor(ctx, seed);
+  for (let seed = 1; seed <= 48; seed++) {
+    const sim = new Sim({ seed, stageId, mods });
     sim.godMode = true;
-    const r = sim.stage.startRadius + (sim.stage.criticalRadius - sim.stage.startRadius) * 0.6;
-    for (let i = 0; i < 30 * 60; i++) {
+    sim.graceEnabled = false;
+    const r = sim.stage.startRadius + (sim.stage.criticalRadius - sim.stage.startRadius) * 0.5;
+    for (let i = 0; i < 10 * 60; i++) {
       sim.setPlayerRadius(r);
       sim.setView(viewFor(sim));
       sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
       sim.drainEvents();
       if (i % 30 === 0) {
-        n += sim.creatures.filter(
-          (c) => c.alive && ["paramecium", "amoeba", "rotifer"].includes(c.species.id),
-        ).length;
+        n += sim.creatures.filter((c) => c.alive && isHunter(c.species)).length;
       }
     }
   }
@@ -359,9 +357,12 @@ describe("sim under run modifiers", () => {
     expect(sim.mods.hazardLifeMult).toBeCloseTo(1.5);
   });
 
-  it("spawns more hunters at Resistance 2", () => {
-    expect(countHunters(2)).toBeGreaterThan(countHunters(0) * 1.15);
-  });
+  it.each(["dish", "vein", "cortex"])(
+    "spawns clearly more hunters at Resistance 2 in %s, pooled over 48 seeds",
+    (stageId) => {
+      expect(hunterCount(stageId, 2)).toBeGreaterThan(hunterCount(stageId, 0) * 1.15);
+    },
+  );
 });
 
 describe("feats and unlocks", () => {

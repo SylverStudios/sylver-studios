@@ -39,6 +39,7 @@ interface Slot {
 interface Geometry {
   horizontal: boolean;
   grid: boolean;
+  cols: number;
   cw: number;
   ch: number;
   gap: number;
@@ -224,14 +225,16 @@ export class DraftScene extends Phaser.Scene {
     const regionH = Math.max(40 * u, regionBottom - regionTop) / u;
     const midY = Math.round((regionTop + regionBottom) / 2);
     if (this.gridFor(n)) {
-      const rows = Math.ceil(n / 2);
       const gap = 4;
+      const cols = n >= 5 && Math.floor((L.uiW - 16 - 2 * gap) / 3) >= 100 ? 3 : 2;
+      const rows = Math.ceil(n / cols);
       return {
         horizontal,
         grid: true,
+        cols,
         gap,
-        cw: Math.min(170, Math.floor((L.uiW - 16 - gap) / 2)),
-        ch: Math.min(56, Math.floor((regionH - (rows - 1) * gap) / rows)),
+        cw: Math.min(170, Math.floor((L.uiW - 16 - (cols - 1) * gap) / cols)),
+        ch: Math.min(cols === 3 ? 72 : 56, Math.floor((regionH - (rows - 1) * gap) / rows)),
         midY,
       };
     }
@@ -240,6 +243,7 @@ export class DraftScene extends Phaser.Scene {
       return {
         horizontal,
         grid: false,
+        cols: n,
         gap,
         cw: Math.min(128, Math.floor((L.uiW - (n >= 4 ? 14 : 24) - (n - 1) * gap) / n)),
         ch: Math.min(176, Math.floor(regionH)),
@@ -250,6 +254,7 @@ export class DraftScene extends Phaser.Scene {
     return {
       horizontal,
       grid: false,
+      cols: 1,
       gap,
       cw: Math.min(210, L.uiW - 16),
       ch: Math.min(96, Math.floor((regionH - (n - 1) * gap) / n)),
@@ -261,11 +266,11 @@ export class DraftScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     if (g.grid) {
-      const rows = Math.ceil(n / 2);
-      const row = Math.floor(i / 2);
-      const inRow = Math.min(2, n - row * 2);
+      const rows = Math.ceil(n / g.cols);
+      const row = Math.floor(i / g.cols);
+      const inRow = Math.min(g.cols, n - row * g.cols);
       return {
-        x: L.w / 2 + ((i % 2) - (inRow - 1) / 2) * (g.cw + g.gap) * u,
+        x: L.w / 2 + ((i % g.cols) - (inRow - 1) / 2) * (g.cw + g.gap) * u,
         y: g.midY + (row - (rows - 1) / 2) * (g.ch + g.gap) * u,
       };
     }
