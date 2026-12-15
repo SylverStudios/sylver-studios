@@ -300,6 +300,7 @@ export class ProtoScene extends Phaser.Scene {
       `TIME ${secs(r.time)}   PHASE ${s.phaseReached + 1}/3   SIZE r${r.playerR.toFixed(0)}`,
       `BITES ${s.landed} LANDED / ${s.attempted} TRIED / ${s.opened} OPENED`,
       `OPENINGS CONVERTED ${pct(rec.converted)}`,
+      `STILL-SAFE CASTS ${rec.stillSafe}/${rec.solved}   RING MOVE ${rec.ringMoveCss < 0 ? "-" : `${rec.ringMoveCss}PX`}`,
       `FREE STRIKES ${s.strikes} GIVEN / ${s.strikesUsed} USED / ${s.strikesLanded} LANDED`,
       `FIRST BITE ${secs(s.firstBite)}   TWIN FLIP ${secs(s.firstFlip)}`,
       `TWIN EATEN ${secs(s.firstTwinEat)}   HITS TAKEN ${r.hits}`,

@@ -448,6 +448,8 @@ export class Colony2View {
 
   private drawSockets(c2: Colony2Boss, px: number): void {
     const g = this.mid;
+    const live = c2.state === "telegraph" || c2.state === "cast";
+    const lit = new Set(live ? c2.litSlots : []);
     for (const id of c2.socketIds) {
       const n = this.sim.creatureById(id);
       if (!n?.alive) {
@@ -461,6 +463,18 @@ export class Colony2View {
         g.strokeCircle(n.x, n.y, n.r * 0.7);
         g.lineStyle(1.5 * px, 0x6f_8f_3a, 0.8);
         g.lineBetween(n.x - n.r * 0.35, n.y, n.x + n.r * 0.35, n.y);
+        if (lit.has(n.slot)) {
+          const beat = this.pulse(4);
+          const a = socketAngle(n.slot);
+          g.fillStyle(GOLD, 0.12 + 0.12 * beat);
+          g.fillCircle(n.x, n.y, n.r * (1.9 + 0.3 * beat));
+          g.fillStyle(GOLD, 0.55 + 0.3 * beat);
+          g.fillCircle(n.x, n.y, n.r * 0.55);
+          g.lineStyle(5 * px, INK, 0.6);
+          this.hex(g, n.x, n.y, n.r * (1.35 + 0.2 * beat), a);
+          g.lineStyle(3 * px, GOLD, 0.65 + 0.35 * beat);
+          this.hex(g, n.x, n.y, n.r * (1.35 + 0.2 * beat), a);
+        }
         continue;
       }
       const a = socketAngle(n.slot);

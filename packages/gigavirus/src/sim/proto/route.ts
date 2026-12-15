@@ -43,6 +43,7 @@ export interface RouteWorld {
 
 export interface RouteResult {
   ok: boolean;
+  still: boolean;
   clear: number;
   passage: number;
   safe: number;
@@ -375,7 +376,8 @@ export function solveRoute(
   let best: PathRun | null = null;
   let bestGoal: Goal | null = null;
   let safe = 0;
-  for (const g of list) {
+  let still = false;
+  for (const [i, g] of list.entries()) {
     const a = runPath(w, hz, g, ROUTE.reaction, until, false);
     if (!a.ok) {
       continue;
@@ -383,6 +385,9 @@ export function solveRoute(
     const b = runPath(w, hz, g, ROUTE.reaction + ROUTE.slack, until, false);
     if (!b.ok) {
       continue;
+    }
+    if (i === 0) {
+      still = true;
     }
     safe++;
     const clear = Math.min(a.clear, b.clear);
@@ -395,8 +400,8 @@ export function solveRoute(
     }
   }
   if (!best || !bestGoal) {
-    return { ok: false, clear: 0, passage: 0, safe: 0, tried: list.length };
+    return { ok: false, still: false, clear: 0, passage: 0, safe: 0, tried: list.length };
   }
   const m = runPath(w, hz, bestGoal, ROUTE.reaction, until, true);
-  return { ok: true, clear: best.clear, passage: m.passage, safe, tried: list.length };
+  return { ok: true, still, clear: best.clear, passage: m.passage, safe, tried: list.length };
 }

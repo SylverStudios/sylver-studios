@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
 import { wrapAngle } from "../math.ts";
 import { Sim } from "../sim.ts";
-import { C2, C2_SPORE, c2RunRecord, gateLaneHalf, protoConfig, pxPerUnit } from "./colony2.ts";
+import {
+  C2,
+  C2_SPORE,
+  c2Intensity,
+  c2RunRecord,
+  gateLaneHalf,
+  protoConfig,
+  pxPerUnit,
+} from "./colony2.ts";
+import type { C2Pattern } from "./colony2.ts";
 import type { C2CastLog, C2RunRecord } from "./colony2.ts";
 import { ProtoPilot } from "./pilot.ts";
 
@@ -72,6 +81,67 @@ describe("colony2 dodger", () => {
       expect(record.perAttack.map((a) => a.pattern)).toContain("bloom");
       for (const a of record.perAttack) {
         expect(a.rate).toBe(a.casts > 0 ? a.hits / a.casts : 0);
+      }
+    }
+  });
+});
+
+function longestRun(order: ReadonlyArray<C2Pattern>, p: C2Pattern): number {
+  let best = 0;
+  let run = 0;
+  for (const q of order) {
+    run = q === p ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
+describe("colony2 steering", () => {
+  it("keeps the first Ring stationary-safe, then lights an off-bearing lane and never repeats it", () => {
+    for (const id of ["gentle", "standard", "harsh"]) {
+      const intensity = c2Intensity(id);
+      for (let seed = 1; seed <= 3; seed++) {
+        const sim = new Sim({ seed, proto: protoConfig("fresh", undefined, 0, false, id) });
+        const pilot = new ProtoPilot({ seed, wander: 0.3 });
+        let prev = "";
+        let lit: Array<number> = [];
+        let litChecked = 0;
+        for (let i = 0; i < 60 * 150 && sim.phase !== "outbreak" && sim.player.alive; i++) {
+          sim.step(1 / 60, pilot.input(sim));
+          sim.drainEvents();
+          const c2 = sim.c2;
+          if (!c2) {
+            continue;
+          }
+          const now = `${c2.state}:${c2.pattern}`;
+          if (now === "telegraph:ring" && prev !== now) {
+            lit = [...c2.litSlots];
+            expect(lit.length).toBeGreaterThan(0);
+          }
+          if (c2.state === "window" && prev === "cast:ring") {
+            const slots = c2.ripeIds.map((rid) => sim.creatureById(rid)?.slot ?? -1);
+            expect(slots).toEqual(lit);
+            litChecked++;
+          }
+          prev = now;
+        }
+        const c2 = sim.c2;
+        if (!c2) {
+          throw new Error("no colony");
+        }
+        expect(litChecked).toBeGreaterThan(4);
+        const rings = c2.stats.casts.filter((c) => c.pattern === "ring");
+        expect(rings[0].admit).toBe("clear");
+        expect(rings[0].moveCss).toBe(0);
+        expect(rings[0].still).toBe(true);
+        const later = rings.slice(1);
+        expect(later.length).toBeGreaterThan(4);
+        const asked = later.filter(
+          (c) =>
+            c.admit === "clear" && c.moveCss >= intensity.laneMin && c.moveCss <= intensity.laneMax,
+        );
+        expect(asked.length / later.length).toBeGreaterThan(0.75);
+        expect(longestRun(c2.stats.order, "ring")).toBeLessThanOrEqual(intensity.maxRun);
       }
     }
   });
