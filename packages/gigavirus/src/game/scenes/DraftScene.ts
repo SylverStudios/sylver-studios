@@ -138,6 +138,7 @@ export class DraftScene extends Phaser.Scene {
     this.rerollBtn = null;
     this.banishBtn = null;
     this.buildBtn = null;
+    this.bodySize = 1;
     const sim = run.sim;
     const play = this.play;
     if (!sim || !play) {
