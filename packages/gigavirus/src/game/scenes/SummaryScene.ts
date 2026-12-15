@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { mutationById } from "../../sim/mutations.ts";
+import { isRunComplete } from "../../sim/progression.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
@@ -26,6 +27,7 @@ export class SummaryScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     const win = run.outcome === "victory";
+    const complete = win && sim !== null && isRunComplete(sim.run.stagesCleared);
     const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, win ? 0.55 : 0.7).setOrigin(0, 0);
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 400 });
@@ -48,7 +50,7 @@ export class SummaryScene extends Phaser.Scene {
     const compact = L.uiH < 300;
     let y = (compact ? 9 : 12) * u;
     const title = place(
-      pixelText(this, cx, y, win ? "OUTBREAK!" : "ABSORBED", {
+      pixelText(this, cx, y, complete ? "VICTORY!" : win ? "OUTBREAK!" : "ABSORBED", {
         size: compact ? 2 : 3,
         bold: true,
         outline: true,
@@ -62,7 +64,11 @@ export class SummaryScene extends Phaser.Scene {
         this,
         cx,
         y,
-        win ? "the dish is yours. the next world awaits..." : "something bigger found you",
+        complete
+          ? "the host is yours. total outbreak."
+          : win
+            ? `${sim.stage.name.toLowerCase()} is yours. the next world awaits...`
+            : "something bigger found you",
         {
           outline: true,
           color: win ? COLORS.pink : 0xff_b8_a8,
@@ -73,7 +79,7 @@ export class SummaryScene extends Phaser.Scene {
       ),
     );
     y += sub.height + (compact ? 2 : 4) * u;
-    if (win) {
+    if (win && !complete) {
       const tbc = place(
         pixelText(this, cx, y, "TO BE CONTINUED", {
           bold: true,

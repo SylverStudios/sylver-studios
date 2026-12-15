@@ -1,7 +1,7 @@
 import { BEHAVIORS, initBehaviorState } from "./behaviors.ts";
 import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
-import { ColonyBoss, COLONY } from "./colony.ts";
-import type { BossHost } from "./colony.ts";
+import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
+import { bossDef } from "./bosses.ts";
 import { Director } from "./director.ts";
 import type { DirectorHost } from "./director.ts";
 import type { SimEvent } from "./events.ts";
@@ -9,12 +9,15 @@ import { approachAngle, clamp, clamp01, len, TAU } from "./math.ts";
 import { mutationById, rollDraft, rollEvolutions } from "./mutations.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
+import type { RunCarry } from "./progression.ts";
 import { Rng } from "./rng.ts";
-import { SPECIES, bodyRadius, speciesById } from "./species.ts";
+import { SPECIES, bodyRadius, isApex, isBossPart, speciesById } from "./species.ts";
 import { stageById } from "./stages.ts";
 import { deriveStats } from "./stats.ts";
 import type { PlayerStats } from "./stats.ts";
 import { TUNING } from "./tuning.ts";
+import { TWISTS } from "./twists.ts";
+import type { StageTwist, TwistHost, Vec2 } from "./twists.ts";
 import type { Creature, SimInput, SpeciesDef, StageDef, StagePhase, ViewRect } from "./types.ts";
 
 export interface PlayerState {
@@ -75,6 +78,7 @@ export interface SimOptions {
   seed: number;
   stageId?: string;
   view?: ViewRect;
+  carry?: RunCarry;
 }
 
 const SPILL_LIFETIME = 14;
@@ -156,7 +160,11 @@ export class Sim {
   };
   private events: Array<SimEvent> = [];
   view: ViewRect;
-  boss: ColonyBoss | null = null;
+  boss: ApexBoss | null = null;
+  readonly twist: StageTwist | null;
+  readonly drift: Vec2 = { x: 0, y: 0 };
+  private readonly flowTmp: Vec2 = { x: 0, y: 0 };
+  private levelOffset = 0;
   pendingLevels = 0;
   readonly clones: Array<AllyState> = [];
   readonly spores: Array<AllyState> = [];
@@ -169,7 +177,8 @@ export class Sim {
     this.seed = options.seed >>> 0;
     this.stage = stageById(options.stageId ?? "dish");
     this.arenaR = this.stage.arenaRadius;
-    this.rng = new Rng(this.seed);
+    this.rng =
+      this.stage.index > 1 ? new Rng(this.seed).fork(`stage:${this.stage.id}`) : new Rng(this.seed);
     this.worldRng = this.rng.fork("world");
     this.draftRng = this.rng.fork("draft");
     this.director = new Director(this.rng.fork("director"));
@@ -206,10 +215,48 @@ export class Sim {
       moveY: 0,
     };
     this.run.maxRadius = r;
+    const twist = this.stage.twist ? TWISTS.get(this.stage.twist) : undefined;
+    this.twist = twist ? twist(this.arenaR) : null;
+    if (options.carry) {
+      this.applyCarry(options.carry);
+    }
     this.view = options.view ?? { x: -200, y: -130, w: 400, h: 260 };
     this.prevEdibleR = this.edibleRadius();
     this.director.populate(this.directorHost());
     this.refreshEdibility(false);
+  }
+
+  private applyCarry(carry: RunCarry): void {
+    for (const [id, n] of carry.stacks) {
+      this.stacks.set(id, n);
+    }
+    this.picked.push(...carry.picked);
+    this.stats = deriveStats(this.stacks);
+    this.score = carry.score;
+    Object.assign(this.run, carry.run);
+    this.run.maxRadius = Math.max(this.run.maxRadius, this.player.r);
+    const p = this.player;
+    p.maxCapsid = carry.maxCapsid;
+    p.capsid = clamp(carry.capsid, 1, carry.maxCapsid);
+    p.dormantUsed = carry.dormantUsed;
+    p.lungeCharges = this.stats.lungeCharges;
+    p.level = carry.level;
+    this.levelOffset = carry.level - 1;
+  }
+
+  carryOut(): RunCarry {
+    const p = this.player;
+    return {
+      seed: this.seed,
+      stacks: [...this.stacks.entries()],
+      picked: [...this.picked],
+      score: this.score,
+      run: { ...this.run },
+      capsid: p.capsid,
+      maxCapsid: p.maxCapsid,
+      dormantUsed: p.dormantUsed,
+      level: p.level,
+    };
   }
 
   drainEvents(): Array<SimEvent> {
@@ -250,11 +297,12 @@ export class Sim {
   }
 
   xpForNextLevel(): number {
-    return TUNING.growth.levelBase * Math.pow(this.player.level, TUNING.growth.levelExp);
+    const lv = this.player.level - this.levelOffset;
+    return TUNING.growth.levelBase * Math.pow(lv, TUNING.growth.levelExp);
   }
 
   xpForCurrentLevel(): number {
-    const lv = this.player.level - 1;
+    const lv = this.player.level - this.levelOffset - 1;
     return lv <= 0 ? 0 : TUNING.growth.levelBase * Math.pow(lv, TUNING.growth.levelExp);
   }
 
@@ -286,6 +334,13 @@ export class Sim {
 
   creatureById(id: number): Creature | undefined {
     return this.byId.get(id);
+  }
+
+  bossParts(): BossParts {
+    if (!this.boss) {
+      return { left: 0, total: 0 };
+    }
+    return { left: this.boss.partsLeft(this.bossHost()), total: this.boss.totalParts() };
   }
 
   bossCreature(): Creature | undefined {
@@ -337,6 +392,9 @@ export class Sim {
       dt,
       this.phase === "feed" || (this.phase === "boss" && this.boss !== null),
     );
+    if (this.twist) {
+      this.twist.update(this.twistHost(), dt);
+    }
     this.compact();
   }
 
@@ -376,14 +434,36 @@ export class Sim {
       }
     }
     stepPlayerVelocity(p, input.moveX, input.moveY, s, dt, p.lungeActive > 0);
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
+    this.flowAt(p.x, p.y, this.drift);
+    p.x += (p.vx + this.drift.x) * dt;
+    p.y += (p.vy + this.drift.y) * dt;
     p.onWall = slideOnDish(p, this.arenaR, TUNING.player.wallFriction, dt);
     const sp = len(p.vx, p.vy);
     if (sp > 4) {
       p.facing = approachAngle(p.facing, Math.atan2(p.vy, p.vx), 10 * dt);
     }
     p.invuln = Math.max(0, p.invuln - dt);
+  }
+
+  flowScale(): number {
+    const t = TUNING.player;
+    return Math.pow(
+      Math.max(this.player.r, TUNING.startRadius) / TUNING.startRadius,
+      t.topSpeedSizeExp,
+    );
+  }
+
+  flowAt(x: number, y: number, out: Vec2): Vec2 {
+    if (!this.twist?.flowAt) {
+      out.x = 0;
+      out.y = 0;
+      return out;
+    }
+    this.twist.flowAt(x, y, this.time, out);
+    const k = this.flowScale();
+    out.x *= k;
+    out.y *= k;
+    return out;
   }
 
   private startLunge(): void {
@@ -505,8 +585,8 @@ export class Sim {
       } else {
         BEHAVIORS[c.species.behavior](c, ctx, dt, out);
       }
-      if (c.species.behavior === "nodule" || c.species.behavior === "colony") {
-        if (c.species.behavior === "colony") {
+      if (isBossPart(c.species) || isApex(c.species)) {
+        if (isApex(c.species)) {
           this.integrateCreature(c, dt, 1e6);
         }
         continue;
@@ -537,6 +617,12 @@ export class Sim {
     }
     c.x += c.vx * dt;
     c.y += c.vy * dt;
+    if (this.twist?.flowAt) {
+      const f = this.flowAt(c.x, c.y, this.flowTmp);
+      const k = (c.species.flowFactor ?? 1) * dt;
+      c.x += f.x * k;
+      c.y += f.y * k;
+    }
     const d = len(c.x, c.y);
     const limit = this.arenaR - c.r;
     if (d > limit && d > 0) {
@@ -554,7 +640,12 @@ export class Sim {
         c.heading = Math.atan2(-c.y, -c.x) + this.worldRng.range(-0.6, 0.6);
       }
     }
-    if (c.species.faces && c.species.behavior !== "patrol" && c.species.behavior !== "nodule") {
+    if (
+      c.species.faces &&
+      c.species.behavior !== "patrol" &&
+      !isBossPart(c.species) &&
+      !isApex(c.species)
+    ) {
       const s2 = len(c.vx, c.vy);
       if (s2 > 6) {
         c.heading = approachAngle(c.heading, Math.atan2(c.vy, c.vx), 5 * dt);
@@ -579,10 +670,10 @@ export class Sim {
       }
     }
     for (const c of this.creatures) {
-      if (!c.alive || c === rot || c.r >= rot.r * 0.7 || c.species.behavior === "nodule") {
+      if (!c.alive || c === rot || c.r >= rot.r * 0.7 || isBossPart(c.species)) {
         continue;
       }
-      if (c.species.behavior === "colony") {
+      if (isApex(c.species)) {
         continue;
       }
       const dx = mx - c.x;
@@ -640,7 +731,7 @@ export class Sim {
           if (!c.alive || c.r >= cl.r || c.species.hazard || c.parentId) {
             continue;
           }
-          if (c.species.behavior === "colony") {
+          if (isApex(c.species)) {
             continue;
           }
           const d = len(c.x - cl.x, c.y - cl.y);
@@ -748,7 +839,7 @@ export class Sim {
             const kx = c.x - p.x;
             const ky = c.y - p.y;
             const kd = len(kx, ky) || 1;
-            const kick = c.species.behavior === "colony" ? 60 : 220;
+            const kick = isApex(c.species) ? 60 : 220;
             c.vx += (kx / kd) * kick;
             c.vy += (ky / kd) * kick;
           }
@@ -767,7 +858,7 @@ export class Sim {
         return;
       }
       c.lastLysis = this.time;
-      const frac = c.species.behavior === "colony" ? 0.15 * COLONY.shrinkResist : 0.15;
+      const frac = 0.15 * (c.species.shrinkResist ?? 1);
       const lost = c.r * c.r * frac;
       c.r = Math.sqrt(c.r * c.r - lost);
       this.spawnShed(c, lost, 4);
@@ -811,7 +902,7 @@ export class Sim {
     });
     if (s.titan) {
       this.shrinkCreature(c, 0.3, "titan");
-      const kick = c.species.behavior === "colony" ? 140 : 420;
+      const kick = isApex(c.species) ? 140 : 420;
       c.vx = nx * kick;
       c.vy = ny * kick;
       c.stun = Math.max(c.stun, 0.6);
@@ -845,7 +936,7 @@ export class Sim {
           const od = len(ox, oy) || 1;
           if (od - o.r < radius) {
             this.shrinkCreature(o, 0.3, "dormant");
-            const kick = o.species.behavior === "colony" ? 220 : 600;
+            const kick = isApex(o.species) ? 220 : 600;
             o.vx = (ox / od) * kick;
             o.vy = (oy / od) * kick;
             o.stun = Math.max(o.stun, 1);
@@ -862,7 +953,7 @@ export class Sim {
   }
 
   private auraDrain(c: Creature, dt: number): void {
-    const resist = c.species.behavior === "colony" ? COLONY.shrinkResist : 1;
+    const resist = c.species.shrinkResist ?? 1;
     const lost = c.r * c.r * this.stats.auraRate * resist * dt;
     c.r = Math.sqrt(Math.max(0, c.r * c.r - lost));
     c.shedAcc += lost;
@@ -880,7 +971,7 @@ export class Sim {
     if (!c.alive) {
       return;
     }
-    const resist = c.species.behavior === "colony" ? COLONY.shrinkResist : 1;
+    const resist = c.species.shrinkResist ?? 1;
     const f = frac * resist;
     c.r *= 1 - f;
     this.emit({ type: "shrink", id: c.id, x: c.x, y: c.y, amount: f, source });
@@ -890,7 +981,7 @@ export class Sim {
   }
 
   private dissolve(c: Creature, source: string): void {
-    if (c.species.behavior === "colony") {
+    if (isApex(c.species)) {
       c.r = 2.3;
       return;
     }
@@ -977,7 +1068,7 @@ export class Sim {
       this.run.pounces++;
     }
     this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
-    const isBoss = c.species.behavior === "colony";
+    const isBoss = isApex(c.species);
     this.emit({
       type: "eat",
       id: c.id,
@@ -1013,7 +1104,7 @@ export class Sim {
     const parentId = c.parentId;
     this.despawn(c);
     if (parentId && this.boss && parentId === this.boss.id) {
-      this.boss.onNoduleEaten(this.bossHost());
+      this.boss.onPartEaten(this.bossHost(), c);
     }
     if (isBoss) {
       this.run.bossesDevoured++;
@@ -1135,7 +1226,8 @@ export class Sim {
     }
     const p = this.player;
     const v = this.view;
-    const dist = Math.hypot(v.w, v.h) / 2 + COLONY.radius + 30;
+    const def = bossDef(this.stage.bossSpecies);
+    const dist = Math.hypot(v.w, v.h) / 2 + def.radius + 30;
     let best = { x: 0, y: 0 };
     let bestScore = -Infinity;
     for (let i = 0; i < 24; i++) {
@@ -1144,20 +1236,20 @@ export class Sim {
       const y = p.y + Math.sin(a) * dist;
       const fromCenter = len(x, y);
       const score =
-        -Math.max(0, fromCenter - (this.arenaR - COLONY.radius - 20)) * 10 - fromCenter * 0.1;
+        -Math.max(0, fromCenter - (this.arenaR - def.radius - 20)) * 10 - fromCenter * 0.1;
       if (score > bestScore) {
         bestScore = score;
         best = { x, y };
       }
     }
     const fc = len(best.x, best.y);
-    const lim = this.arenaR - COLONY.radius - 10;
+    const lim = this.arenaR - def.radius - 10;
     if (fc > lim) {
       best.x *= lim / fc;
       best.y *= lim / fc;
     }
     this.phase = "boss";
-    this.boss = new ColonyBoss(this.bossHost(), best.x, best.y);
+    this.boss = def.create(this.bossHost(), best.x, best.y);
   }
 
   beginEvolution(): Array<MutationDef> {
@@ -1213,7 +1305,7 @@ export class Sim {
   shockwave(radius: number, strength: number): void {
     const p = this.player;
     for (const c of this.creatures) {
-      if (!c.alive || c.species.behavior === "nodule") {
+      if (!c.alive || isBossPart(c.species)) {
         continue;
       }
       const dx = c.x - p.x;
@@ -1222,10 +1314,7 @@ export class Sim {
       if (d - c.r > radius) {
         continue;
       }
-      const k =
-        (1 - Math.max(0, d - c.r) / radius) *
-        strength *
-        (c.species.behavior === "colony" ? 0.25 : 1);
+      const k = (1 - Math.max(0, d - c.r) / radius) * strength * (isApex(c.species) ? 0.25 : 1);
       c.vx += (dx / d) * k;
       c.vy += (dy / d) * k;
       c.stun = Math.max(c.stun, 0.35);
@@ -1373,15 +1462,45 @@ export class Sim {
       edibleR: this.edibleRadius(),
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       creatureById: (id) => this.byId.get(id),
-      countAlive: (speciesId) => {
-        let n = 0;
+      countAlive: (speciesId) => this.countAlive(speciesId),
+      forEachCreature: (fn) => {
         for (const c of this.creatures) {
-          if (c.alive && c.species.id === speciesId) {
-            n++;
+          if (c.alive) {
+            fn(c);
           }
         }
-        return n;
       },
+      despawn: (c) => this.despawn(c),
+      shed: (c, area, maxCount) => this.spawnShed(c, area, maxCount),
+      emit: (e) => this.emit(e),
+    };
+  }
+
+  private countAlive(speciesId: string): number {
+    let n = 0;
+    for (const c of this.creatures) {
+      if (c.alive && c.species.id === speciesId) {
+        n++;
+      }
+    }
+    return n;
+  }
+
+  private twistHost(): TwistHost {
+    const p = this.player;
+    return {
+      rng: this.worldRng,
+      arenaR: this.arenaR,
+      time: this.time,
+      phase: this.phase,
+      player: { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r, alive: p.alive },
+      edibleR: this.edibleRadius(),
+      view: this.view,
+      creatures: this.creatures,
+      spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
+      despawn: (c) => this.despawn(c),
+      countAlive: (speciesId) => this.countAlive(speciesId),
+      newGroupId: () => this.nextGroup++,
       emit: (e) => this.emit(e),
     };
   }

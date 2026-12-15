@@ -1,0 +1,50 @@
+import type { Rng } from "./rng.ts";
+import type { SimEvent } from "./events.ts";
+import type { Creature, SpeciesDef } from "./types.ts";
+
+export interface BossHost {
+  rng: Rng;
+  arenaR: number;
+  time: number;
+  playerX: number;
+  playerY: number;
+  playerR: number;
+  playerVX: number;
+  playerVY: number;
+  playerTopSpeed: number;
+  playerAlive: boolean;
+  edibleR: number;
+  spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
+  creatureById(id: number): Creature | undefined;
+  countAlive(speciesId: string): number;
+  forEachCreature(fn: (c: Creature) => void): void;
+  despawn(c: Creature): void;
+  shed(c: Creature, area: number, maxCount: number): void;
+  emit(event: SimEvent): void;
+}
+
+export interface BossParts {
+  left: number;
+  total: number;
+}
+
+export interface ApexBoss {
+  readonly id: number;
+  update(host: BossHost, dt: number): void;
+  onPartEaten(host: BossHost, part: Creature): void;
+  partsLeft(host: BossHost): number;
+  totalParts(): number;
+  stateName(): string;
+}
+
+export interface BossDef {
+  species: string;
+  title: string;
+  subtitle: string;
+  radius: number;
+  barColor: number;
+  labelColor: number;
+  partColor: number;
+  partEmptyColor: number;
+  create(host: BossHost, x: number, y: number): ApexBoss;
+}
