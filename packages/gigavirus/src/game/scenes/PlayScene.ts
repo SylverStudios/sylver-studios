@@ -21,6 +21,8 @@ import { Particles, Rings } from "../fx/particles.ts";
 import { resetInput, run } from "../run.ts";
 import { flashScale, haptic, services } from "../services.ts";
 import { hud } from "./hudBus.ts";
+import { createStageFx } from "../stages/stageFx.ts";
+import type { StageFx } from "../stages/stageFx.ts";
 import { transitionTo } from "./TransitionScene.ts";
 
 let active: PlayScene | null = null;
@@ -73,6 +75,7 @@ export class PlayScene extends Phaser.Scene {
   private onboardStep = 0;
   private onboardTimer = 0;
   private surgeLine: { x: number; y: number; tx: number; ty: number; t: number } | null = null;
+  private stageFx: StageFx | null = null;
   private carry: RunCarry | undefined;
   private stageId: string | undefined;
 
@@ -193,6 +196,22 @@ export class PlayScene extends Phaser.Scene {
     if (arriving) {
       this.arrive();
     }
+    this.stageFx = createStageFx(this.sim.stage.id, {
+      scene: this,
+      sim: this.sim,
+      layer: this.worldLayer,
+      particles: this.particles,
+      rings: this.rings,
+      cam: this.camDir,
+      bg: this.bg.state,
+      slowmo: this.slowmo,
+      ca: this.caAmount,
+      flash: (amount, color) => this.flashScreen(amount, color),
+      hitStop: (ms) => this.hitStop(ms),
+      view: () => this.viewRect(),
+      zoom: () => this.camDir.effectiveZoom,
+      outbreak: () => this.outbreak,
+    });
     this.controls = new Controls(this);
     this.applyCamera(0);
 
@@ -206,6 +225,8 @@ export class PlayScene extends Phaser.Scene {
       services.audio.stopLoops();
       services.audio.setLowpass(false);
       run.sim = null;
+      this.stageFx?.destroy();
+      this.stageFx = null;
       if (active === this) {
         active = null;
       }
@@ -359,6 +380,7 @@ export class PlayScene extends Phaser.Scene {
     const zoom = this.camDir.effectiveZoom;
     const view = this.viewRect();
     this.creatures.update(sim.creatures, dt, zoom, view, p.lungeActive > 0);
+    this.stageFx?.update(dt, dtReal);
     if (this.outbreak) {
       this.dissolveBySwell();
     }
@@ -509,6 +531,9 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private handle(e: SimEvent): void {
+    if (this.stageFx?.handle(e)) {
+      return;
+    }
     const sim = this.sim;
     const p = sim.player;
     switch (e.type) {
@@ -1214,7 +1239,9 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: run, letterbox: 1, duration: 500, ease: "Cubic.Out" });
     const p = this.sim.player;
     const arena = this.sim.arenaR;
-    this.time.delayedCall(1400, () => {
+    const final = nextStage(this.sim.stage.id) === undefined;
+    const hold = final ? 2400 : 1400;
+    this.time.delayedCall(hold, () => {
       this.tweens.add({ targets: this.slowmo, v: 1, duration: 300 });
       services.audio.play("sfx.outbreak");
       const short = Math.min(services.layout.w, services.layout.h);
@@ -1254,23 +1281,53 @@ export class PlayScene extends Phaser.Scene {
         ease: "Cubic.InOut",
       });
     });
-    this.time.delayedCall(3900, () => {
+    this.time.delayedCall(hold + 2500, () => {
       const short = Math.min(services.layout.w, services.layout.h);
       this.camDir.overrideZoom = short / (arena * 2 * 30);
       this.tweens.add({ targets: this.bg.state, glow: 1, duration: 2000 });
     });
-    this.time.delayedCall(6100, () => {
+    this.time.delayedCall(hold + 4700, () => {
       this.flashScreen(0.8, 0xff_ff_ff);
       services.audio.play("sfx.eat.big", { rate: 1.6 });
       this.particles.burst(0, 0, 40, MAGENTA, arena * 2, arena * 0.08, 1.2);
       this.player.visible = false;
       this.swellR = 0;
       this.ended = true;
+      if (final) {
+        this.finalVictory(arena);
+        return;
+      }
       this.time.delayedCall(500, () => {
         services.audio.setLowpass(true, 900);
         this.scene.launch("Draft", { kind: "evolution" });
         this.scene.bringToTop("Draft");
       });
+    });
+  }
+
+  private finalVictory(arena: number): void {
+    services.audio.sting("music.victory");
+    this.camDir.addTrauma(0.8);
+    hud().banner("TOTAL OUTBREAK", 0xe0_3c_ff);
+    for (let i = 0; i < 3; i++) {
+      this.time.delayedCall(250 + i * 420, () => {
+        this.flashScreen(0.45, i % 2 === 0 ? 0xff_d8_ff : 0xc8_fa_ff);
+        this.rings.add({
+          x: 0,
+          y: 0,
+          r0: arena * 0.6,
+          r1: arena * (3 + i * 2.5),
+          width: arena * 0.1,
+          color: i % 2 === 0 ? 0xe0_3c_ff : 0xff_9e_f2,
+          alpha: 0.85,
+          life: 1.1,
+        });
+        this.particles.burst(0, 0, 50, MAGENTA, arena * (2.4 + i), arena * 0.06, 1.4);
+      });
+    }
+    this.time.delayedCall(2300, () => {
+      this.sim.finishStage();
+      this.finish("victory");
     });
   }
 

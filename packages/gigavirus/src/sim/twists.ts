@@ -1,3 +1,4 @@
+import { CortexArena } from "./cortex/arena.ts";
 import type { SimEvent } from "./events.ts";
 import type { Rng } from "./rng.ts";
 import type { Creature, SpeciesDef, StagePhase, ViewRect } from "./types.ts";
@@ -21,13 +22,30 @@ export interface TwistHost {
   countAlive(speciesId: string): number;
   newGroupId(): number;
   emit(event: SimEvent): void;
+  playerBody: TwistBody;
+  allies: ReadonlyArray<TwistBody>;
+  topSpeed: number;
+  creatureById(id: number): Creature | undefined;
+  shrinkCreature(c: Creature, frac: number, source: string): void;
+  hurtPlayer(fromX: number, fromY: number): boolean;
+}
+
+export interface TwistBody {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
 }
 
 export interface StageTwist {
+  init?(host: TwistHost): void;
   update(host: TwistHost, dt: number): void;
   flowAt?(x: number, y: number, time: number, out: Vec2): void;
 }
 
 export type TwistFactory = (arenaR: number) => StageTwist;
 
-export const TWISTS: ReadonlyMap<string, TwistFactory> = new Map<string, TwistFactory>([]);
+export const TWISTS: ReadonlyMap<string, TwistFactory> = new Map<string, TwistFactory>([
+  ["cortex", () => new CortexArena()],
+]);

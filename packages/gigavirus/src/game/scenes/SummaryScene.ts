@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { mutationById } from "../../sim/mutations.ts";
-import { isRunComplete } from "../../sim/progression.ts";
+import { isRunComplete, nextStage } from "../../sim/progression.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
@@ -27,7 +27,10 @@ export class SummaryScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     const win = run.outcome === "victory";
-    const complete = win && sim !== null && isRunComplete(sim.run.stagesCleared);
+    const complete =
+      win &&
+      sim !== null &&
+      (isRunComplete(sim.run.stagesCleared) || nextStage(sim.stage.id) === undefined);
     const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, win ? 0.55 : 0.7).setOrigin(0, 0);
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 400 });

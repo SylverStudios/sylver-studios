@@ -10,7 +10,11 @@ export type BehaviorId =
   | "spill"
   | "nodule"
   | "colony"
-  | "apex";
+  | "apex"
+  | "burst"
+  | "anchor"
+  | "arclink"
+  | "spark";
 
 export type SizeClass =
   | "XS"
@@ -38,6 +42,9 @@ export interface BehaviorParams {
   pullStrength?: number;
   groupMin?: number;
   groupMax?: number;
+  fieldRange?: number;
+  fieldSlow?: number;
+  linkRange?: number;
 }
 
 export interface SpeciesDef {

@@ -10,7 +10,7 @@ export interface HudApi {
   alertMark(id: number): void;
   prompt(text: string, color: number): void;
   banner(text: string, color: number): void;
-  bossCard(name: string, subtitle: string): void;
+  bossCard(name: string, subtitle: string, color?: number): void;
   bossHurt(): void;
   clearCallouts(): void;
 }

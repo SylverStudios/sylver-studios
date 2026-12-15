@@ -1,3 +1,4 @@
+import { CORTEX_SPECIES } from "./cortex/species.ts";
 import type { SpeciesDef } from "./types.ts";
 
 function species(
@@ -171,7 +172,14 @@ export const SPECIES = {
   }),
 } satisfies Record<string, SpeciesDef>;
 
-const SPECIES_BY_ID = new Map<string, SpeciesDef>(Object.entries(SPECIES));
+const SPECIES_BY_ID = new Map<string, SpeciesDef>([
+  ...Object.entries(SPECIES),
+  ...Object.entries(CORTEX_SPECIES),
+]);
+
+export function allSpecies(): Array<SpeciesDef> {
+  return [...SPECIES_BY_ID.values()];
+}
 
 export function speciesById(id: string): SpeciesDef | undefined {
   return SPECIES_BY_ID.get(id);

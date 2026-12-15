@@ -222,6 +222,7 @@ export class Sim {
     }
     this.view = options.view ?? { x: -200, y: -130, w: 400, h: 260 };
     this.prevEdibleR = this.edibleRadius();
+    this.twist?.init?.(this.twistHost());
     this.director.populate(this.directorHost());
     this.refreshEdibility(false);
   }
@@ -876,7 +877,20 @@ export class Sim {
     this.hit(c, nx, ny);
   }
 
-  private hit(c: Creature, nx: number, ny: number): void {
+  hurtPlayer(fromX: number, fromY: number): boolean {
+    const p = this.player;
+    const active = this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
+    if (!p.alive || !active || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
+      return false;
+    }
+    const dx = fromX - p.x;
+    const dy = fromY - p.y;
+    const d = len(dx, dy);
+    this.hit(null, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY);
+    return true;
+  }
+
+  private hit(c: Creature | null, nx: number, ny: number, fromX = 0, fromY = 0): void {
     const p = this.player;
     const s = this.stats;
     p.capsid--;
@@ -894,13 +908,13 @@ export class Sim {
       type: "hit",
       x: p.x + nx * p.r,
       y: p.y + ny * p.r,
-      fromX: c.x,
-      fromY: c.y,
+      fromX: c ? c.x : fromX,
+      fromY: c ? c.y : fromY,
       capsid: p.capsid,
       spilled: spill,
-      byId: c.id,
+      byId: c ? c.id : 0,
     });
-    if (s.titan) {
+    if (s.titan && c) {
       this.shrinkCreature(c, 0.3, "titan");
       const kick = isApex(c.species) ? 140 : 420;
       c.vx = nx * kick;
@@ -990,7 +1004,7 @@ export class Sim {
   }
 
   private spawnShed(c: Creature, area: number, maxCount: number): void {
-    const def = SPECIES.mote;
+    const def = speciesById(this.stage.moteSpecies) ?? SPECIES.mote;
     const count = clamp(Math.round(area / 30), 1, maxCount);
     const r = Math.max(2.4, Math.min(bodyRadius(def) * 1.2, Math.sqrt(area / count)));
     for (let i = 0; i < count; i++) {
@@ -1266,6 +1280,11 @@ export class Sim {
     this.phase = "complete";
   }
 
+  finishStage(): void {
+    this.run.stagesCleared++;
+    this.phase = "complete";
+  }
+
   draftChoiceCount(): number {
     return 3;
   }
@@ -1473,6 +1492,7 @@ export class Sim {
       despawn: (c) => this.despawn(c),
       shed: (c, area, maxCount) => this.spawnShed(c, area, maxCount),
       emit: (e) => this.emit(e),
+      twist: this.twist,
     };
   }
 
@@ -1502,6 +1522,12 @@ export class Sim {
       countAlive: (speciesId) => this.countAlive(speciesId),
       newGroupId: () => this.nextGroup++,
       emit: (e) => this.emit(e),
+      playerBody: p,
+      allies: this.clones,
+      topSpeed: this.topSpeed(),
+      creatureById: (id) => this.byId.get(id),
+      shrinkCreature: (c, frac, source) => this.shrinkCreature(c, frac, source),
+      hurtPlayer: (x, y) => this.hurtPlayer(x, y),
     };
   }
 }

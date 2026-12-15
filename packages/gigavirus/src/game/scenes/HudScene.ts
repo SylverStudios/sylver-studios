@@ -639,7 +639,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   }
 
-  bossCard(name: string, subtitle: string): void {
+  bossCard(name: string, subtitle: string, color: number = COLORS.lime): void {
     const L = services.layout;
     const u = L.ui;
     const y = L.h - L.h * 0.11 * 0.5;
@@ -647,7 +647,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       size: 3,
       bold: true,
       outline: true,
-      color: COLORS.lime,
+      color,
     });
     const s = pixelText(this, L.w * 2, y, subtitle.toUpperCase(), {
       size: 1,

@@ -1,3 +1,4 @@
+import { CORTEX_STAGE } from "./cortex/stage.ts";
 import type { StageDef } from "./types.ts";
 import { TUNING } from "./tuning.ts";
 
@@ -25,6 +26,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     bgBaseKey: "bg.dish.base",
     bgParticulateKey: "bg.dish.particulate",
   },
+  CORTEX_STAGE,
 ];
 
 export function stageById(id: string): StageDef {

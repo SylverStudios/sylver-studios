@@ -1,0 +1,460 @@
+import { ArcField, ArcPhase, ArcShape } from "../arcs.ts";
+import type { Arc, ArcHost } from "../arcs.ts";
+import { ARC_LINKED } from "../behaviors.ts";
+import { applyAnchorFields } from "../fields.ts";
+import { clamp, len } from "../math.ts";
+import { Rng } from "../rng.ts";
+import type { StageTwist, TwistHost } from "../twists.ts";
+import type { Creature } from "../types.ts";
+import { CORTEX_SPECIES } from "./species.ts";
+
+export interface ArcTarget {
+  readonly id: number;
+  onArcHit(host: TwistHost, c: Creature, arc: Arc, x: number, y: number): void;
+}
+
+export const SYNAPSE = {
+  neuronCount: 13,
+  neuronScale: [1.05, 1.3] as const,
+  regrowDelay: 6,
+  minSpacing: 300,
+  innerClear: 280,
+  rimMargin: 110,
+  maxDegree: 3,
+  interneuronDegree: 2,
+  minRimGap: 50,
+  relinkInterval: 0.5,
+  graceTime: 3,
+  firstDelay: [0.5, 6] as const,
+  interval: [4.5, 8.5] as const,
+  bossInterval: [3, 5.5] as const,
+  charge: 1.0,
+  fire: 0.24,
+  fade: 0.22,
+  width: 6,
+  shrink: 0.25,
+  stun: 0.5,
+  kick: 140,
+  activeScreens: 2.2,
+  maxChargingNear: 3,
+  residuePer: 170,
+  residueMax: 3,
+  sparkLife: [1.2, 1.8] as const,
+  sparkScreens: 1.4,
+} as const;
+
+interface Link {
+  a: number;
+  b: number;
+  next: number;
+  arcId: number;
+  seen: boolean;
+}
+
+function linkKey(a: number, b: number): number {
+  return a < b ? a * 4_194_304 + b : b * 4_194_304 + a;
+}
+
+export function isArcNode(c: Creature): boolean {
+  return c.alive && c.species.behavior === "arclink";
+}
+
+function arcImmune(c: Creature): boolean {
+  const b = c.species.behavior;
+  return b === "arclink" || b === "spill" || b === "nodule";
+}
+
+const ARENAS = new WeakMap<StageTwist, CortexArena>();
+
+export function cortexArenaOf(twist: StageTwist | null): CortexArena | null {
+  return (twist && ARENAS.get(twist)) ?? null;
+}
+
+export class CortexArena implements StageTwist {
+  readonly arcs = new ArcField();
+  rng = new Rng(1);
+  private readonly links = new Map<number, Link>();
+  private relinkTimer = 0;
+  private regrowTimer: number = SYNAPSE.regrowDelay;
+  target: ArcTarget | null = null;
+  playerSlow = 0;
+  creatureZaps = 0;
+  private readonly nodes: Array<Creature> = [];
+  private host: TwistHost | null = null;
+  private readonly arcHost: ArcHost;
+
+  constructor() {
+    ARENAS.set(this, this);
+    const self = this;
+    this.arcHost = {
+      get player() {
+        return self.requireHost().player;
+      },
+      get creatures() {
+        return self.requireHost().creatures;
+      },
+      get allies() {
+        return self.requireHost().allies;
+      },
+      creatureById: (id) => this.requireHost().creatureById(id),
+      arcImmune,
+      hurtPlayer: (x, y) => this.requireHost().hurtPlayer(x, y),
+      onCreatureHit: (c, arc, x, y) => this.onCreatureHit(c, arc, x, y),
+      onFireEnd: (arc) => this.onFireEnd(arc),
+    };
+  }
+
+  private requireHost(): TwistHost {
+    if (!this.host) {
+      throw new Error("CortexArena used outside update");
+    }
+    return this.host;
+  }
+
+  placeNeurons(host: TwistHost): Array<Creature> {
+    const placed: Array<Creature> = [];
+    for (let tries = 0; placed.length < SYNAPSE.neuronCount && tries < 900; tries++) {
+      const c = this.tryNeuron(host, placed, false);
+      if (c) {
+        placed.push(c);
+      }
+    }
+    return placed;
+  }
+
+  private tryNeuron(
+    host: TwistHost,
+    others: ReadonlyArray<Creature>,
+    offscreen: boolean,
+  ): Creature | null {
+    const def = CORTEX_SPECIES.neuron;
+    const outer = host.arenaR - SYNAPSE.rimMargin;
+    const inner = SYNAPSE.innerClear;
+    const a = this.rng.angle();
+    const d = Math.sqrt(this.rng.range(inner * inner, outer * outer));
+    const x = Math.cos(a) * d;
+    const y = Math.sin(a) * d;
+    for (const n of others) {
+      if (n.alive && len(n.x - x, n.y - y) < SYNAPSE.minSpacing) {
+        return null;
+      }
+    }
+    if (offscreen) {
+      const v = host.view;
+      const m = 140;
+      if (x > v.x - m && x < v.x + v.w + m && y > v.y - m && y < v.y + v.h + m) {
+        return null;
+      }
+    }
+    const r =
+      (def.bodyDiameter / 2) * this.rng.range(SYNAPSE.neuronScale[0], SYNAPSE.neuronScale[1]);
+    const c = host.spawnCreature(def, x, y, r, 0);
+    c.noCull = true;
+    return c;
+  }
+
+  private regrow(host: TwistHost, dt: number): void {
+    let alive = 0;
+    for (const c of host.creatures) {
+      if (c.alive && c.species === CORTEX_SPECIES.neuron) {
+        alive++;
+      }
+    }
+    if (alive >= SYNAPSE.neuronCount) {
+      this.regrowTimer = SYNAPSE.regrowDelay;
+      return;
+    }
+    this.regrowTimer -= dt;
+    if (this.regrowTimer > 0) {
+      return;
+    }
+    const others = host.creatures.filter((c) => c.alive && c.species === CORTEX_SPECIES.neuron);
+    for (let tries = 0; tries < 40; tries++) {
+      if (this.tryNeuron(host, others, true)) {
+        this.regrowTimer = SYNAPSE.regrowDelay;
+        return;
+      }
+    }
+  }
+
+  linkCount(): number {
+    return this.links.size;
+  }
+
+  forEachLink(fn: (a: Creature, b: Creature) => void): void {
+    const host = this.host;
+    if (!host) {
+      return;
+    }
+    for (const l of this.links.values()) {
+      const a = host.creatureById(l.a);
+      const b = host.creatureById(l.b);
+      if (a && b) {
+        fn(a, b);
+      }
+    }
+  }
+
+  init(host: TwistHost): void {
+    this.host = host;
+    this.rng = host.rng.fork("cortex");
+    this.placeNeurons(host);
+  }
+
+  update(host: TwistHost, dt: number): void {
+    this.host = host;
+    this.relinkTimer -= dt;
+    if (this.relinkTimer <= 0) {
+      this.relinkTimer = SYNAPSE.relinkInterval;
+      this.relink(host);
+    }
+    this.regrow(host, dt);
+    this.schedule(host);
+    this.arcs.update(this.arcHost, dt);
+    for (const c of host.creatures) {
+      if (c.alive && c.mode === ARC_LINKED && c.species.behavior === "arclink") {
+        if (!this.arcs.busy(c.id)) {
+          c.mode = 0;
+        }
+      }
+    }
+    const active =
+      host.player.alive &&
+      (host.phase === "feed" || host.phase === "critical" || host.phase === "boss");
+    this.playerSlow = applyAnchorFields(
+      host.creatures,
+      active ? host.playerBody : null,
+      host.topSpeed,
+      dt,
+    );
+  }
+
+  private relink(host: TwistHost): void {
+    const nodes = this.nodes;
+    nodes.length = 0;
+    for (const c of host.creatures) {
+      if (isArcNode(c)) {
+        nodes.push(c);
+      }
+    }
+    for (const l of this.links.values()) {
+      l.seen = false;
+    }
+    const near: Array<{ c: Creature; d: number }> = [];
+    for (const n of nodes) {
+      near.length = 0;
+      const range = n.species.params.linkRange ?? 420;
+      for (const m of nodes) {
+        if (m === n) {
+          continue;
+        }
+        const d = len(m.x - n.x, m.y - n.y);
+        const reach = Math.min(range, m.species.params.linkRange ?? 420);
+        if (d < reach && d - n.r - m.r > SYNAPSE.minRimGap) {
+          near.push({ c: m, d });
+        }
+      }
+      near.sort((p, q) => p.d - q.d);
+      const degree = n.species.params.speed > 0 ? SYNAPSE.interneuronDegree : SYNAPSE.maxDegree;
+      for (let i = 0; i < Math.min(degree, near.length); i++) {
+        const m = near[i].c;
+        const key = linkKey(n.id, m.id);
+        let link = this.links.get(key);
+        if (!link) {
+          const first = host.time < SYNAPSE.graceTime;
+          const [lo, hi] = first ? SYNAPSE.firstDelay : SYNAPSE.interval;
+          link = {
+            a: Math.min(n.id, m.id),
+            b: Math.max(n.id, m.id),
+            next:
+              Math.max(host.time, SYNAPSE.graceTime) + this.rng.range(lo, hi) * (first ? 1 : 0.5),
+            arcId: 0,
+            seen: true,
+          };
+          this.links.set(key, link);
+        }
+        link.seen = true;
+      }
+    }
+    for (const [key, l] of this.links) {
+      if (!l.seen && !(l.arcId && this.arcs.isActive(l.arcId))) {
+        this.links.delete(key);
+      }
+    }
+  }
+
+  private chargingNear(host: TwistHost): number {
+    const v = host.view;
+    const reach = Math.max(v.w, v.h) * 0.75;
+    let n = 0;
+    for (const a of this.arcs.arcs) {
+      if (a.owner !== 0 || a.phase !== ArcPhase.Charge) {
+        continue;
+      }
+      if (segDist(a.ax, a.ay, a.bx, a.by, host.player.x, host.player.y) < reach) {
+        n++;
+      }
+    }
+    return n;
+  }
+
+  private schedule(host: TwistHost): void {
+    const t = host.time;
+    const v = host.view;
+    const screen = Math.max(v.w, v.h);
+    const p = host.player;
+    const boss = host.phase === "boss";
+    let charging = -1;
+    for (const l of this.links.values()) {
+      if (l.arcId) {
+        if (this.arcs.isActive(l.arcId)) {
+          continue;
+        }
+        l.arcId = 0;
+      }
+      if (t < l.next || !l.seen) {
+        continue;
+      }
+      const a = host.creatureById(l.a);
+      const b = host.creatureById(l.b);
+      if (!a || !b) {
+        continue;
+      }
+      if (this.arcs.busy(a.id) || this.arcs.busy(b.id)) {
+        l.next = t + 0.35;
+        continue;
+      }
+      const d = segDist(a.x, a.y, b.x, b.y, p.x, p.y);
+      if (d > screen * SYNAPSE.activeScreens) {
+        l.next = t + this.rng.range(0.8, 2.4);
+        continue;
+      }
+      if (d < screen * 0.8) {
+        if (charging < 0) {
+          charging = this.chargingNear(host);
+        }
+        if (charging >= SYNAPSE.maxChargingNear) {
+          l.next = t + this.rng.range(0.3, 0.9);
+          continue;
+        }
+        charging++;
+      }
+      const length = len(b.x - a.x, b.y - a.y);
+      const arc = this.arcs.add({
+        shape: ArcShape.Line,
+        aId: a.id,
+        bId: b.id,
+        ax: a.x,
+        ay: a.y,
+        bx: b.x,
+        by: b.y,
+        charge: SYNAPSE.charge,
+        fire: SYNAPSE.fire,
+        fade: SYNAPSE.fade,
+        width: SYNAPSE.width,
+        shrink: SYNAPSE.shrink,
+        residue: clamp(Math.floor(length / SYNAPSE.residuePer), 1, SYNAPSE.residueMax),
+        seed: this.rng.next() * 1000,
+      });
+      l.arcId = arc.id;
+      const [lo, hi] = boss ? SYNAPSE.bossInterval : SYNAPSE.interval;
+      l.next = t + SYNAPSE.charge + SYNAPSE.fire + this.rng.range(lo, hi);
+      for (const n of [a, b]) {
+        if (n.species.params.speed > 0) {
+          n.mode = ARC_LINKED;
+        }
+      }
+    }
+  }
+
+  private onCreatureHit(c: Creature, arc: Arc, x: number, y: number): void {
+    const host = this.requireHost();
+    if (this.target && c.id === this.target.id) {
+      this.target.onArcHit(host, c, arc, x, y);
+      return;
+    }
+    if (c.species.sizeClass === "Apex") {
+      return;
+    }
+    this.creatureZaps++;
+    host.shrinkCreature(c, arc.shrink, "arc");
+    if (!c.alive) {
+      return;
+    }
+    c.stun = Math.max(c.stun, SYNAPSE.stun);
+    const dx = c.x - x;
+    const dy = c.y - y;
+    const d = len(dx, dy) || 1;
+    c.vx += (dx / d) * SYNAPSE.kick;
+    c.vy += (dy / d) * SYNAPSE.kick;
+    if (c.r > host.player.r * 0.5) {
+      this.spawnSpark(host, x, y);
+    }
+  }
+
+  private onFireEnd(arc: Arc): void {
+    const host = this.requireHost();
+    for (let i = 0; i < arc.residue; i++) {
+      const u = this.rng.range(0.15, 0.85);
+      let x: number;
+      let y: number;
+      if (arc.shape === ArcShape.Ring) {
+        let a = this.rng.angle();
+        if (
+          Math.abs(Math.atan2(Math.sin(a - arc.gapAngle), Math.cos(a - arc.gapAngle))) < arc.gapHalf
+        ) {
+          a += Math.PI;
+        }
+        x = arc.cx + Math.cos(a) * arc.radius;
+        y = arc.cy + Math.sin(a) * arc.radius;
+      } else {
+        x = arc.ax + (arc.bx - arc.ax) * u;
+        y = arc.ay + (arc.by - arc.ay) * u;
+      }
+      this.spawnSpark(host, x, y);
+    }
+  }
+
+  spawnSpark(host: TwistHost, x: number, y: number): Creature | null {
+    const def = CORTEX_SPECIES.spark;
+    const v = host.view;
+    const screen = Math.max(v.w, v.h);
+    const p = host.player;
+    if (len(x - p.x, y - p.y) > screen * SYNAPSE.sparkScreens) {
+      return null;
+    }
+    let alive = 0;
+    for (const c of host.creatures) {
+      if (c.alive && c.species === def) {
+        alive++;
+      }
+    }
+    if (alive >= def.maxAlive) {
+      return null;
+    }
+    const r = (def.bodyDiameter / 2) * clamp(p.r / 22, 1, 1.9);
+    const s = host.spawnCreature(def, x, y, r, 0);
+    const a = this.rng.angle();
+    const speed = this.rng.range(15, 45);
+    s.vx = Math.cos(a) * speed;
+    s.vy = Math.sin(a) * speed;
+    s.lifetime = this.rng.range(SYNAPSE.sparkLife[0], SYNAPSE.sparkLife[1]);
+    return s;
+  }
+}
+
+export function segDist(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  x: number,
+  y: number,
+): number {
+  const vx = bx - ax;
+  const vy = by - ay;
+  const l2 = vx * vx + vy * vy;
+  let t = l2 > 0 ? ((x - ax) * vx + (y - ay) * vy) / l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return len(x - ax - vx * t, y - ay - vy * t);
+}
