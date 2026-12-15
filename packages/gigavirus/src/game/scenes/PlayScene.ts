@@ -707,6 +707,16 @@ export class PlayScene extends Phaser.Scene {
       case "frenzy":
       case "regenTick":
         break;
+      case "chainBurst":
+      case "virionHit":
+      case "adrenaline":
+      case "latch":
+      case "unlatch":
+      case "singularity":
+      case "overdrive":
+      case "hungerTick":
+      case "symbiosis":
+        break;
       case "cloneEat": {
         this.particles.burst(
           e.x,

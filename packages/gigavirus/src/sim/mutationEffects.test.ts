@@ -1,0 +1,345 @@
+import { describe, expect, it } from "vite-plus/test";
+import type { SimEvent } from "./events.ts";
+import { len } from "./math.ts";
+import { Sim } from "./sim.ts";
+import { TUNING } from "./tuning.ts";
+import type { SimInput } from "./types.ts";
+
+const dt = 1 / 60;
+const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
+const right: SimInput = { moveX: 1, moveY: 0, lunge: false };
+
+function quietSim(seed = 1): Sim {
+  const sim = new Sim({ seed, view: { x: -150, y: -100, w: 300, h: 200 } });
+  sim.clearCreatures();
+  sim.drainEvents();
+  return sim;
+}
+
+function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
+  const events: Array<SimEvent> = [];
+  for (let i = 0; i < n; i++) {
+    sim.step(dt, input);
+    events.push(...sim.drainEvents());
+  }
+  return events;
+}
+
+function freeze(sim: Sim, id: number): void {
+  sim.creatureById(id)!.stun = 999;
+}
+
+function feedAtPlayer(sim: Sim, species = "mote", r = 3): Array<SimEvent> {
+  const m = sim.debugSpawn(species, sim.player.x, sim.player.y, r);
+  freeze(sim, m.id);
+  return stepN(sim, 1);
+}
+
+describe("Chain Lysis", () => {
+  it("bursts eaten prey into 3 homing virions that each shrink a target 8%", () => {
+    const sim = quietSim(5);
+    sim.godMode = true;
+    for (let i = 0; i < 3; i++) {
+      sim.applyMutation("chain");
+    }
+    expect(sim.stats.chainChance).toBeCloseTo(0.6);
+    const big = sim.debugSpawn("amoeba", 110, 0, 30);
+    freeze(sim, big.id);
+    const events: Array<SimEvent> = [];
+    for (let i = 0; i < 30 && !events.some((e) => e.type === "chainBurst"); i++) {
+      events.push(...feedAtPlayer(sim, "coccus", 5));
+    }
+    const burst = events.find((e) => e.type === "chainBurst");
+    expect(burst).toMatchObject({ count: 3 });
+    expect(sim.virions.length).toBeGreaterThanOrEqual(3);
+    const later = stepN(sim, 120);
+    const hits = later.filter((e) => e.type === "virionHit" && e.id === big.id).length;
+    expect(hits).toBeGreaterThanOrEqual(1);
+    expect(big.r).toBeCloseTo(30 * Math.pow(0.92, hits), 5);
+  });
+
+  it("never bursts from motes or spilled mass", () => {
+    const sim = quietSim(5);
+    for (let i = 0; i < 3; i++) {
+      sim.applyMutation("chain");
+    }
+    const events: Array<SimEvent> = [];
+    for (let i = 0; i < 20; i++) {
+      events.push(...feedAtPlayer(sim, "mote", 3));
+    }
+    expect(events.filter((e) => e.type === "eat")).toHaveLength(20);
+    expect(events.some((e) => e.type === "chainBurst")).toBe(false);
+  });
+});
+
+describe("Predator Sense", () => {
+  it("adds 15% speed while closing on prey, and none while moving away", () => {
+    const toward = quietSim();
+    const away = quietSim();
+    for (const sim of [toward, away]) {
+      sim.setView({ x: -600, y: -400, w: 1200, h: 800 });
+      sim.applyMutation("sense");
+      const prey = sim.debugSpawn("coccus", 260, 0, 5);
+      freeze(sim, prey.id);
+    }
+    const base = toward.topSpeed();
+    toward.player.vx = base;
+    away.player.vx = -base;
+    stepN(toward, 40, right);
+    stepN(away, 40, { moveX: -1, moveY: 0, lunge: false });
+    expect(toward.mut.senseClosing).toBe(true);
+    expect(toward.speedBoost).toBeCloseTo(1.15, 2);
+    expect(len(toward.player.vx, toward.player.vy)).toBeGreaterThan(base * 1.12);
+    expect(away.mut.senseClosing).toBe(false);
+    expect(away.speedBoost).toBe(1);
+  });
+
+  it("scales the bonus with stacks", () => {
+    const sim = quietSim();
+    for (let i = 0; i < 3; i++) {
+      sim.applyMutation("sense");
+    }
+    expect(sim.stats.senseStacks).toBe(3);
+    expect(sim.stats.senseSpeed).toBeCloseTo(0.25);
+  });
+});
+
+describe("Adrenaline", () => {
+  it("warns before a larger creature touches you, then cools down for 6 s", () => {
+    const sim = quietSim();
+    sim.applyMutation("adrenaline");
+    const big = sim.debugSpawn("amoeba", 60, 0, 20);
+    freeze(sim, big.id);
+    sim.player.vx = sim.topSpeed();
+    const events = stepN(sim, 40, right);
+    const ai = events.findIndex((e) => e.type === "adrenaline");
+    const hi = events.findIndex((e) => e.type === "hit");
+    expect(ai).toBeGreaterThanOrEqual(0);
+    expect(hi).toBeGreaterThan(ai);
+    expect(events[ai]).toMatchObject({ id: big.id, slow: 0.35, duration: 0.6 });
+    expect(events.filter((e) => e.type === "adrenaline")).toHaveLength(1);
+    expect(sim.mut.adrenalineCd).toBeGreaterThan(5);
+    expect(sim.mut.adrenalineCd).toBeLessThanOrEqual(6);
+  });
+
+  it("lasts longer and recharges faster at 2 stacks", () => {
+    const sim = quietSim();
+    sim.applyMutation("adrenaline");
+    sim.applyMutation("adrenaline");
+    expect(sim.stats.adrenalineDuration).toBeCloseTo(0.9);
+    expect(sim.stats.adrenalineCooldown).toBeCloseTo(5);
+  });
+});
+
+describe("Parasitic Bond", () => {
+  it("latches onto a larger creature, drains 20% of it, and does not hurt", () => {
+    const sim = quietSim();
+    sim.applyMutation("parasite");
+    const big = sim.debugSpawn("amoeba", 25, 0, 20);
+    freeze(sim, big.id);
+    const mass = sim.player.mass;
+    const events = stepN(sim, 75);
+    expect(events.some((e) => e.type === "latch" && e.id === big.id)).toBe(true);
+    expect(events.some((e) => e.type === "unlatch")).toBe(true);
+    expect(events.some((e) => e.type === "hit")).toBe(false);
+    expect(sim.player.capsid).toBe(TUNING.capsid.start);
+    expect(big.r).toBeCloseTo(Math.sqrt(400 * 0.8), 3);
+    expect(events.filter((e) => e.type === "eat" && e.species === "mote").length).toBeGreaterThan(
+      2,
+    );
+    expect(sim.player.mass).toBeGreaterThan(mass);
+    expect(sim.mut.latchId).toBe(0);
+  });
+
+  it("only latches once per 12 s", () => {
+    const sim = quietSim();
+    sim.applyMutation("parasite");
+    const big = sim.debugSpawn("amoeba", 25, 0, 20);
+    freeze(sim, big.id);
+    stepN(sim, 120);
+    expect(sim.mut.parasiteCd).toBeGreaterThan(9);
+    sim.player.x = big.x - big.r;
+    sim.player.y = big.y;
+    const events = stepN(sim, 2);
+    expect(events.some((e) => e.type === "latch")).toBe(false);
+    expect(events.some((e) => e.type === "hit")).toBe(true);
+  });
+});
+
+describe("Singularity Gut", () => {
+  it("every 10th eat pulls in everything edible on screen", () => {
+    const sim = quietSim();
+    sim.applyMutation("singularity");
+    const field = [
+      [110, 60],
+      [-120, 70],
+      [130, -80],
+      [-100, -75],
+      [60, 90],
+      [-140, 10],
+    ].map(([x, y]) => {
+      const m = sim.debugSpawn("mote", x, y, 3);
+      freeze(sim, m.id);
+      return m.id;
+    });
+    const offscreen = sim.debugSpawn("mote", 400, 0, 3);
+    freeze(sim, offscreen.id);
+    const events: Array<SimEvent> = [];
+    for (let i = 0; i < 9; i++) {
+      events.push(...feedAtPlayer(sim));
+    }
+    expect(events.some((e) => e.type === "singularity")).toBe(false);
+    expect(sim.mut.singularityCount).toBe(9);
+    const tenth = feedAtPlayer(sim);
+    const imp = tenth.find((e) => e.type === "singularity");
+    expect(imp).toBeDefined();
+    expect(imp?.type === "singularity" && imp.count).toBeGreaterThanOrEqual(field.length);
+    stepN(sim, 60);
+    for (const id of field) {
+      expect(sim.creatureById(id), `mote ${id}`).toBeUndefined();
+    }
+    expect(sim.creatureById(offscreen.id)).toBeDefined();
+    expect(sim.mut.singularityCount).toBe(0);
+  });
+});
+
+describe("Hypermutation", () => {
+  it("offers 4 draft choices and costs 1 max Capsid", () => {
+    const sim = quietSim();
+    expect(sim.draftChoiceCount()).toBe(3);
+    sim.applyMutation("hypermutation");
+    expect(sim.draftChoiceCount()).toBe(4);
+    const offer = sim.rollDraft();
+    expect(offer).toHaveLength(4);
+    expect(new Set(offer.map((m) => m.id)).size).toBe(4);
+    expect(sim.player.maxCapsid).toBe(TUNING.capsid.start - 1);
+    expect(sim.player.capsid).toBe(TUNING.capsid.start - 1);
+    sim.applyMutation("capsid");
+    expect(sim.player.maxCapsid).toBe(TUNING.capsid.start);
+  });
+});
+
+describe("Feeding Overdrive", () => {
+  it("at Frenzy 10+ gives +25% speed and doubles Chemotaxis range", () => {
+    const on = quietSim();
+    const off = quietSim();
+    for (const sim of [on, off]) {
+      sim.applyMutation("chemotaxis");
+      sim.player.frenzy = 10;
+      sim.player.frenzyT = 30;
+      const m = sim.debugSpawn("mote", -130, 0, 2.5);
+      freeze(sim, m.id);
+    }
+    on.applyMutation("overdrive");
+    const events = stepN(on, 40);
+    stepN(off, 40);
+    expect(events.some((e) => e.type === "overdrive" && e.active)).toBe(true);
+    expect(on.mut.overdrive).toBe(true);
+    expect(on.speedBoost).toBeCloseTo(1.25, 2);
+    expect(off.speedBoost).toBe(1);
+    const moteOn = on.creatures.find((c) => c.species.id === "mote");
+    const moteOff = off.creatures.find((c) => c.species.id === "mote");
+    expect(moteOff?.x).toBeCloseTo(-130, 5);
+    expect(moteOn === undefined || moteOn.x > -120).toBe(true);
+  });
+
+  it("switches off when Frenzy drops below 10", () => {
+    const sim = quietSim();
+    sim.applyMutation("overdrive");
+    sim.player.frenzy = 12;
+    sim.player.frenzyT = 0.2;
+    const events = stepN(sim, 60);
+    expect(events.some((e) => e.type === "overdrive" && e.active)).toBe(true);
+    expect(events.some((e) => e.type === "overdrive" && !e.active)).toBe(true);
+    expect(sim.mut.overdrive).toBe(false);
+    expect(sim.speedBoost).toBeCloseTo(1, 2);
+  });
+});
+
+describe("Viral Swarm", () => {
+  it("three small clones orbit and eat motes and S-class prey only", () => {
+    const sim = quietSim();
+    sim.godMode = true;
+    sim.applyMutation("swarm");
+    stepN(sim, 1);
+    expect(sim.swarm).toHaveLength(3);
+    for (const sw of sim.swarm) {
+      expect(sw.r).toBeLessThan(sim.player.r * 0.5);
+    }
+    const [mote, coccus, bacillus] = [
+      sim.debugSpawn("mote", 0, 45, 3),
+      sim.debugSpawn("coccus", -45, 0, 5),
+      sim.debugSpawn("bacillus", 45, 0, 5),
+    ].map((c) => {
+      freeze(sim, c.id);
+      return c.id;
+    });
+    const events = stepN(sim, 150);
+    expect(sim.creatureById(mote)).toBeUndefined();
+    expect(sim.creatureById(coccus)).toBeUndefined();
+    expect(sim.creatureById(bacillus)?.species.id).toBe("bacillus");
+    expect(events.filter((e) => e.type === "cloneEat").length).toBeGreaterThanOrEqual(2);
+    for (const sw of sim.swarm) {
+      expect(len(sw.x - sim.player.x, sw.y - sim.player.y)).toBeLessThan(sim.player.r * 4);
+    }
+  });
+});
+
+describe("Endless Hunger", () => {
+  it("decays Frenzy one stack per second while moving fast instead of expiring", () => {
+    const sim = quietSim();
+    sim.applyMutation("hunger");
+    sim.player.vx = sim.topSpeed();
+    sim.player.frenzy = 5;
+    sim.player.frenzyT = 0.05;
+    const first = stepN(sim, 6, right);
+    expect(first.some((e) => e.type === "hungerTick" && e.stacks === 4)).toBe(true);
+    expect(first.some((e) => e.type === "frenzyEnd")).toBe(false);
+    expect(sim.mut.hungry).toBe(true);
+    expect(sim.frenzyRingFill()).toBeGreaterThan(0.85);
+    stepN(sim, 60, right);
+    expect(sim.player.frenzy).toBe(3);
+    const eat = feedAtPlayer(sim);
+    expect(eat.some((e) => e.type === "eat" && e.frenzy === 4)).toBe(true);
+    expect(sim.mut.hungry).toBe(false);
+  });
+
+  it("still expires when you stop moving", () => {
+    const sim = quietSim();
+    sim.applyMutation("hunger");
+    sim.player.frenzy = 5;
+    sim.player.frenzyT = 0.05;
+    const events = stepN(sim, 6);
+    expect(events.some((e) => e.type === "frenzyEnd")).toBe(true);
+    expect(sim.player.frenzy).toBe(0);
+  });
+});
+
+describe("Symbiosis", () => {
+  it("heals 1 Capsid on every Growth level", () => {
+    const sim = quietSim();
+    sim.applyMutation("symbiosis");
+    sim.player.capsid = 1;
+    sim.grantXp(sim.xpForNextLevel() - sim.player.xp + 0.01);
+    const events = stepN(sim, 1);
+    expect(sim.player.capsid).toBe(2);
+    expect(events.some((e) => e.type === "symbiosis" && e.healed)).toBe(true);
+    expect(events.some((e) => e.type === "heal")).toBe(true);
+    sim.grantXp(sim.xpForNextLevel() - sim.player.xp + 0.01);
+    stepN(sim, 1);
+    expect(sim.player.capsid).toBe(3);
+    sim.grantXp(sim.xpForNextLevel() - sim.player.xp + 0.01);
+    const full = stepN(sim, 1);
+    expect(sim.player.capsid).toBe(3);
+    expect(full.some((e) => e.type === "symbiosis" && !e.healed)).toBe(true);
+  });
+
+  it("does not heal without the evolution", () => {
+    const sim = quietSim();
+    sim.player.capsid = 1;
+    sim.grantXp(sim.xpForNextLevel() - sim.player.xp + 0.01);
+    const events = stepN(sim, 1);
+    expect(sim.player.capsid).toBe(1);
+    expect(events.some((e) => e.type === "symbiosis")).toBe(false);
+  });
+});
