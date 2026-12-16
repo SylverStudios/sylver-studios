@@ -84,13 +84,13 @@ describe("Vein wall and late supply", () => {
     expect(moved(140)).toBe(0);
   });
 
-  it("recycle a distant red monocyte every 2 s after 50% when fewer than two larger bodies show", () => {
+  it("recycle a distant red monocyte every 1.5 s after 50% when fewer than three larger bodies show", () => {
     const t = tuning();
     expect([t.recycleSpecies, t.recycleFrom, t.recycleEvery, t.recycleRedInView]).toEqual([
       "monocyte",
       0.5,
-      2,
-      2,
+      1.5,
+      3,
     ]);
   });
 
@@ -135,5 +135,38 @@ describe("Vein wall and late supply", () => {
     expect(rim.moved).toBeGreaterThan(200);
     const open = rimRun(false);
     expect(open.gap).toBeGreaterThan(200);
+  });
+
+  it("leave the rim neutrophil its full recovery after a lunge", () => {
+    const sim = veinAt(0.3, { x: -200, y: -300, w: 400, h: 600 });
+    const p = sim.player;
+    p.x = sim.arenaR - p.r - 40;
+    p.y = 0;
+    const n = sim.debugSpawn("neutrophil", p.x - 500, -400, 30);
+    n.age = 10;
+    const rest = n.species.params.restTime ?? 0;
+    const dash = n.species.params.dashTime ?? 0;
+    let lunged = -1;
+    let fastest = 0;
+    for (let i = 0; i < 1800; i++) {
+      sim.setView(around(sim));
+      sim.step(dt, { moveX: 0, moveY: 1, lunge: false });
+      for (const e of sim.drainEvents()) {
+        if (e.type === "enemyLunge" && e.id === n.id && lunged < 0) {
+          lunged = sim.time;
+        }
+      }
+      if (lunged >= 0) {
+        const t = sim.time - lunged;
+        if (t > dash + rest - 0.3 && t < dash + rest - 0.05) {
+          fastest = Math.max(fastest, len(n.vx, n.vy));
+        }
+        if (t > dash + rest) {
+          break;
+        }
+      }
+    }
+    expect(lunged).toBeGreaterThan(0);
+    expect(fastest).toBeLessThan(n.species.params.speed * 0.4 + 1);
   });
 });

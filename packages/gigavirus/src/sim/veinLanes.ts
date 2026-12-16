@@ -5,10 +5,10 @@ import { touchesView } from "./threatGate.ts";
 import type { ThreatHost } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
 import type { Creature } from "./types.ts";
-import { veinCommitted, veinTelling } from "./veinBehaviors.ts";
+import { veinCommitted, veinRecovering, veinTelling } from "./veinBehaviors.ts";
 
 export const VEIN_LANES = {
-  rimReach: 220,
+  rimReach: 120,
   rollReach: 1000,
   rollLead: 1.3,
   rollInset: 12,
@@ -64,7 +64,7 @@ export class VeinLanes {
     }
     if (c.id === this.sentry) {
       this.hold(c, host, out);
-    } else if (c.id === this.roller && !veinTelling(c) && !veinCommitted(c)) {
+    } else if (c.id === this.roller && !veinTelling(c) && !veinCommitted(c) && !veinRecovering(c)) {
       this.roll(c, host, out);
     }
   }
