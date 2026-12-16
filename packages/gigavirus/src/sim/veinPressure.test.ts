@@ -120,6 +120,29 @@ describe("Vein size windows", () => {
     expect(aliveCap({ bossActive: true }, SPECIES.amoeba)).toBe(SPECIES.amoeba.maxAlive);
   });
 
+  it.each([52, 92])(
+    "space an idle player's first looks 3 s apart once the late monocyte supply starts (seed %i)",
+    (seed) => {
+      const sim = new Sim({ seed, stageId: "vein" });
+      sim.godMode = true;
+      const looks = new Map<string, number>();
+      holdAt(sim, 0.5, 35, () => {
+        const v = sim.view;
+        for (const c of sim.creatures) {
+          const inside = c.x > v.x && c.x < v.x + v.w && c.y > v.y && c.y < v.y + v.h;
+          if (c.alive && (c.species.minProgress ?? 0) > 0 && inside && !looks.has(c.species.id)) {
+            looks.set(c.species.id, sim.time);
+          }
+        }
+      });
+      const times = [...looks.values()].sort((a, b) => a - b);
+      expect(times.length).toBeGreaterThanOrEqual(2);
+      for (let k = 1; k < times.length; k++) {
+        expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(3 - 1e-9);
+      }
+    },
+  );
+
   it.each([2, 5, 9])(
     "introduce one new species at a time, 3 s after the last first look, and never attack before its callout (seed %i)",
     (seed) => {

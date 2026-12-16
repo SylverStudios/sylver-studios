@@ -94,6 +94,40 @@ describe("Vein wall and late supply", () => {
     ]);
   });
 
+  it("count a stationed monocyte in view toward the three-body guard", () => {
+    for (const stationed of [true, false]) {
+      const sim = veinAt(0.6, { x: -200, y: -300, w: 400, h: 600 });
+      const spots = stationed
+        ? [
+            [0, 220],
+            [-120, -200],
+            [120, -200],
+          ]
+        : [
+            [-120, -200],
+            [120, -200],
+          ];
+      const shown = spots.map(([x, y], i) => {
+        const c = sim.debugSpawn("monocyte", x, y, 60);
+        c.noCull = stationed && i === 0;
+        return c;
+      });
+      const donor = sim.debugSpawn("monocyte", 650, 0, 60);
+      for (const c of [...shown, donor]) {
+        c.age = 10;
+      }
+      step(sim, 2);
+      const before = shown.filter((c) => c.alive && c.r >= sim.edibleRadius()).length;
+      step(sim, Math.ceil(tuning().recycleEvery / dt) + 2);
+      const recycled = sim.creatures.some((c) => c.alive && c.recycled);
+      expect(before, stationed ? "stationed" : "plain").toBe(spots.length);
+      expect(recycled, stationed ? "stationed" : "plain").toBe(!stationed);
+      if (stationed) {
+        expect(donor.alive).toBe(true);
+      }
+    }
+  });
+
   it("station one newborn red monocyte on the outer shoulder, out of view, drifting against the stream", () => {
     const sim = veinAt(0.4, { x: -200, y: -300, w: 400, h: 600 });
     const R = sim.arenaR;

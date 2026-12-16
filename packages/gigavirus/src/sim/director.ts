@@ -242,13 +242,7 @@ export class Director {
     let far: Creature | undefined;
     let farD = 0;
     for (const c of host.creatures) {
-      if (
-        !c.alive ||
-        c.r < host.edibleR ||
-        c.species.spawnWeight <= 0 ||
-        c.lifetime !== Infinity ||
-        c.noCull
-      ) {
+      if (!c.alive || c.r < host.edibleR || c.species.spawnWeight <= 0 || c.lifetime !== Infinity) {
         continue;
       }
       const gx = Math.max(v.x - c.x - c.r, c.x - c.r - v.x - v.w, 0);
@@ -258,21 +252,21 @@ export class Director {
         continue;
       }
       const d = len(c.x - host.playerX, c.y - host.playerY);
-      if (c.species.id === t.recycleSpecies && len(gx, gy) > gap && d > farD) {
+      if (!c.noCull && c.species.id === t.recycleSpecies && len(gx, gy) > gap && d > farD) {
         farD = d;
         far = c;
       }
     }
-    if (red >= t.recycleRedInView) {
+    const def = speciesById(t.recycleSpecies);
+    if (red >= t.recycleRedInView || !def || !introducible(host, def, t.introGap)) {
       return;
     }
     if (far) {
       this.spawnAtEdge(host, { def: far.species, r: far.r, from: far });
       return;
     }
-    const def = speciesById(t.recycleSpecies);
     const low = Math.max(t.reserveMin, host.edibleR * 1.02);
-    if (def && t.reserveMax >= low && this.countAlive(host, def.id) < aliveCap(host, def)) {
+    if (t.reserveMax >= low && this.countAlive(host, def.id) < aliveCap(host, def)) {
       this.spawnAtEdge(host, { def, r: this.rng.range(low, t.reserveMax) });
     }
   }
