@@ -272,6 +272,62 @@
     "loop": false
   },
   {
+    "key": "sfx.lymphocyte.gather",
+    "files": ["sfx.lymphocyte.gather.ogg", "sfx.lymphocyte.gather.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.lymphocyte.chase",
+    "files": ["sfx.lymphocyte.chase.ogg", "sfx.lymphocyte.chase.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.neutrophil.bunch",
+    "files": ["sfx.neutrophil.bunch.ogg", "sfx.neutrophil.bunch.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.neutrophil.cut",
+    "files": ["sfx.neutrophil.cut.ogg", "sfx.neutrophil.cut.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.bcell.bristle",
+    "files": ["sfx.bcell.bristle.ogg", "sfx.bcell.bristle.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.monocyte.brace",
+    "files": ["sfx.monocyte.brace.ogg", "sfx.monocyte.brace.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.monocyte.reach",
+    "files": ["sfx.monocyte.reach.ogg", "sfx.monocyte.reach.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.antibody.fire",
     "files": ["sfx.antibody.fire.ogg", "sfx.antibody.fire.mp3"],
     "type": "sfx",
