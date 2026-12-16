@@ -1,11 +1,13 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
 import { DishThreats, THREAT } from "./dishThreats.ts";
 import type { ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
-import { wrapAngle } from "./math.ts";
+import { len, wrapAngle } from "./math.ts";
+import { topSpeed } from "./player.ts";
 import { syntheticCarry } from "./progression.ts";
 import { Sim } from "./sim.ts";
+import { TUNING } from "./tuning.ts";
 import type { ViewRect, ViewZone } from "./types.ts";
 
 const dt = 1 / 60;
@@ -80,7 +82,7 @@ describe("Dish body-read attacks", () => {
     for (let t = shown; t < shown + 2; t += dt) {
       threats.update(hostAt(sim, t, view), dt);
       const ok = threats.allowHit(big, hostAt(sim, t, view));
-      expect(ok).toBe(t - shown >= THREAT.visibleBudget);
+      expect(ok).toBe(t - shown >= threats.budget);
     }
   });
 
@@ -102,7 +104,7 @@ describe("Dish body-read attacks", () => {
     for (let t = shown; t < shown + 2; t += dt) {
       threats.update(hostAt(sim, t, view), dt);
       const ok = threats.allowHit(big, hostAt(sim, t, view));
-      expect(ok).toBe(t - shown >= THREAT.visibleBudget);
+      expect(ok).toBe(t - shown >= threats.budget);
     }
   });
 
@@ -122,7 +124,7 @@ describe("Dish body-read attacks", () => {
     const resumed = t;
     for (; t < resumed + 2; t += dt) {
       threats.update(hostAt(sim, t, view), dt);
-      expect(threats.allowHit(big, hostAt(sim, t, view))).toBe(t - resumed >= THREAT.visibleBudget);
+      expect(threats.allowHit(big, hostAt(sim, t, view))).toBe(t - resumed >= threats.budget);
     }
   });
 
@@ -188,7 +190,7 @@ describe("Dish body-read attacks", () => {
     }
   });
 
-  it("let a body the player drives into hit as before, cue or not", () => {
+  it("hold a still body the player drives into until its full warning budget has run", () => {
     const sim = quietDish();
     const threats = sim.threats!;
     const idle = sim.debugSpawn("amoeba", 60, 0, sim.player.r * 3);
@@ -197,8 +199,77 @@ describe("Dish body-read attacks", () => {
     idle.vy = 0;
     const view: ViewRect = { x: -150, y: -100, w: 300, h: 200 };
     sim.recueThreats();
+    for (let t = 0; t < 2; t += dt) {
+      threats.update(hostAt(sim, t, view), dt);
+      expect(threats.allowHit(idle, hostAt(sim, t, view))).toBe(t >= threats.budget);
+    }
+  });
+
+  it("give a body born in view no free hit", () => {
+    const sim = quietDish();
+    const threats = sim.threats!;
+    const young = sim.debugSpawn("amoeba", 60, 0, sim.player.r * 3);
+    young.age = 0;
+    young.vx = -sim.topSpeed();
+    young.vy = 0;
+    const view: ViewRect = { x: -150, y: -100, w: 300, h: 200 };
     threats.update(hostAt(sim, 0, view), dt);
-    expect(threats.allowHit(idle, hostAt(sim, 0, view))).toBe(true);
+    expect(threats.allowHit(young, hostAt(sim, 0, view))).toBe(false);
+  });
+
+  describe("a swimmer who lifts her thumb and coasts into a still red body", () => {
+    const handlings = [
+      { name: "today's handling", accelTime: 0.4, reversal: 0.5625, x: 200 },
+      { name: "the heavy-start trial's handling", accelTime: 0.4 / 0.85, reversal: 0.6583, x: 224 },
+    ];
+    for (const { name, accelTime, reversal, x } of handlings) {
+      it(`take no hit before the full warning clock has run, with ${name}`, () => {
+        const player = TUNING.player as { accelTime: number };
+        const was = player.accelTime;
+        player.accelTime = accelTime;
+        onTestFinished(() => {
+          player.accelTime = was;
+        });
+        const sim = new Sim({ seed: 2, stageId: "dish" });
+        sim.clearCreatures();
+        sim.time = 45;
+        const p = sim.player;
+        p.r = 30;
+        p.mass = 900;
+        p.x = 0;
+        p.y = 0;
+        p.vx = topSpeed(p.r, sim.stats);
+        p.vy = 0;
+        p.invuln = 0;
+        sim.setControlZones(PHONE_CONTROLS);
+        sim.setView(viewFor(sim, 390 / 844));
+        const rotifer = sim.debugSpawn("rotifer", x, 0, 55);
+        rotifer.age = 3;
+        rotifer.vx = 0;
+        rotifer.vy = 0;
+        sim.recueThreats();
+        const threats = sim.threats!;
+        expect(sim.threatHost().reversal).toBeCloseTo(reversal, 4);
+        const capsid = p.capsid;
+        let touched = -1;
+        let hit = -1;
+        for (let f = 0; f < 120 && hit < 0; f++) {
+          sim.setView(viewFor(sim, 390 / 844));
+          sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+          const cue = threats.gate.age(rotifer.id, sim.time);
+          const reach = (p.r + rotifer.r) * TUNING.capsid.damageHitboxScale;
+          if (p.capsid < capsid) {
+            hit = cue;
+          }
+          if (touched < 0 && (hit >= 0 || len(rotifer.x - p.x, rotifer.y - p.y) < reach)) {
+            touched = cue;
+          }
+        }
+        expect(touched).toBeGreaterThan(0);
+        expect(touched).toBeLessThan(threats.budget);
+        expect(hit).toBeGreaterThanOrEqual(threats.budget);
+      });
+    }
   });
 
   it("hold a recycled body the player drives into until its full warning budget has run", () => {
@@ -482,7 +553,7 @@ describe("Dish body-read attacks", () => {
       }
       const host = sim.threatHost();
       expect(host.topSpeed).toBe(150);
-      expect(host.reversal).toBeCloseTo(0.5625, 4);
+      expect(host.reversal).toBeCloseTo(0.6583, 4);
       const curl: Parameters<typeof DishThreats.routeClear>[2] = {
         kind: "curl",
         role: "meal",
@@ -504,12 +575,12 @@ describe("Dish body-read attacks", () => {
 
     it("re-measure the reversal when handling changes through a draft or a carry", () => {
       const sim = new Sim({ seed: 9, stageId: "dish" });
-      expect(sim.threatHost().reversal).toBeCloseTo(0.5625, 4);
+      expect(sim.threatHost().reversal).toBeCloseTo(0.6583, 4);
       sim.applyMutation("cilia");
-      expect(sim.threatHost().reversal).toBeCloseTo(0.4667, 3);
+      expect(sim.threatHost().reversal).toBeCloseTo(0.5458, 3);
       sim.applyMutation("cilia");
       const drafted = sim.threatHost().reversal;
-      expect(drafted).toBeLessThan(0.4667);
+      expect(drafted).toBeLessThan(0.5458);
       const carry = {
         ...syntheticCarry(9, "vein")!,
         stacks: [["cilia", 2]] as Array<[string, number]>,

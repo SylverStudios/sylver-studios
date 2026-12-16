@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
+import { reactionBudget } from "./camera/reaction.ts";
 import { COLONY, colonyOf } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
 import { len, wrapAngle } from "./math.ts";
@@ -787,6 +788,26 @@ describe("the Colony feed fight", () => {
     expect(col.meterSpan()).toBeGreaterThan(2.2);
   });
 
+  it("clocks a leftover Dish hazard through her fight and leaves her own attacks to her", () => {
+    const sim = colonySim();
+    fightStarted(sim);
+    const p = sim.player;
+    p.invuln = 0;
+    const n = sim.debugSpawn("needle", p.x + p.r * 0.5, p.y, 4);
+    n.age = 10;
+    n.lifetime = 3;
+    n.vx = -120;
+    n.vy = 0;
+    const events = watchN(sim, 1);
+    expect(sim.phase).toBe("boss");
+    expect(colonyOf(sim.boss)!.owns(n.id)).toBe(false);
+    expect(events.some((e) => e.type === "heldBack" && e.id === n.id)).toBe(true);
+    expect(events.some((e) => e.type === "hit" && e.byId === n.id)).toBe(false);
+    const shot = alive(sim, "pollen")[0] ?? alive(sim, "daughter")[0];
+    expect(colonyOf(sim.boss)!.owns(shot.id)).toBe(true);
+    expect(sim.stageThreats!.gate.age(shot.id, sim.time)).toBe(0);
+  });
+
   it("stops ordinary respawns while she is in the dish", () => {
     const sim = colonySim();
     sim.godMode = true;
@@ -964,15 +985,28 @@ describe("the Colony feed fight", () => {
       catchOne(sim);
     }
     const p = sim.player;
+    const R = sim.threatHost().reversal;
+    const live =
+      COLONY.scarBlush +
+      COLONY.scarLock +
+      Math.max(COLONY.scarWarnMin, COLONY.scarReact + R + COLONY.scarWarnPad);
+    const budget = Math.max(COLONY.visibleBudget, reactionBudget(R));
     const outcomes: Array<string> = [];
     let t0 = -1;
+    const boss = sim.bossCreature()!;
     for (let i = 0; i < 9000 && outcomes.length < 2; i++) {
+      const d = len(p.x - boss.x, p.y - boss.y) || 1;
+      const keep = boss.r + p.r + 420;
+      p.x = boss.x + ((p.x - boss.x) / d) * keep;
+      p.y = boss.y + ((p.y - boss.y) / d) * keep;
+      p.vx = 0;
+      p.vy = 0;
       const since = sim.time - t0;
       const hide =
         t0 >= 0 &&
         outcomes.length === 0 &&
         since > COLONY.scarRead + 0.05 &&
-        since < COLONY.scarRead + 0.35;
+        since < live - budget + 0.05;
       if (hide) {
         sim.setView({ x: p.x + 20_000, y: p.y + 20_000, w: 2800, h: 2800 });
       } else {

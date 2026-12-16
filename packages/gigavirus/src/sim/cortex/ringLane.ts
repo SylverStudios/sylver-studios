@@ -5,6 +5,7 @@ import type { Vec2 } from "../twists.ts";
 export const LANE = {
   speedFrac: 0.75,
   reaction: 0.25,
+  restart: 0.36,
   margin: 4,
   depths: 7,
   step: 24,
@@ -37,6 +38,7 @@ export interface LaneInput {
   py: number;
   pr: number;
   speed: number;
+  reversal: number;
   arenaR: number;
   closeSpeed: number;
   minRadius: number;
@@ -158,9 +160,13 @@ function candidates(input: LaneInput, ring: LaneRing, clear: number): Array<Cand
   return out;
 }
 
+function restart(input: LaneInput): number {
+  return LANE.restart * input.reversal;
+}
+
 function first(input: LaneInput, start: Vec2, c: Cand): Node | null {
   const path = [start, { x: c.x, y: c.y }];
-  const slack = c.arrive - LANE.reaction - walk(input, path);
+  const slack = c.arrive - LANE.reaction - restart(input) - walk(input, path);
   return slack >= 0 ? { slack, prev: -1, path } : null;
 }
 
@@ -181,7 +187,7 @@ function link(
     for (const dir of [1, -1]) {
       const path = around(input, p.d, input.rings[i - 1].gapAngle, input.rings[i].gapAngle, dir);
       path.push({ x: c.x, y: c.y });
-      const slack = Math.min(from.slack, c.arrive - p.leave - walk(input, path));
+      const slack = Math.min(from.slack, c.arrive - p.leave - restart(input) - walk(input, path));
       if (slack >= 0 && (!best || slack > best.slack)) {
         best = { slack, prev: j, path };
       }

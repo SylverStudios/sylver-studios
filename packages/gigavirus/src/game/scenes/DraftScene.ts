@@ -60,6 +60,7 @@ interface Geometry {
 interface CardFace {
   name: Phaser.GameObjects.BitmapText;
   body: Array<Phaser.GameObjects.BitmapText>;
+  change: string | null;
   room: number;
   gap: number;
 }
@@ -78,9 +79,23 @@ function stackHeight(texts: ReadonlyArray<Phaser.GameObjects.BitmapText>, gap: n
   return h;
 }
 
+function wholeStats(t: Phaser.GameObjects.BitmapText, text: string): void {
+  t.setText(text);
+  if (/[^;]\n/.test(t.getTextBounds().wrappedText)) {
+    t.setText(text.split("; ").join(";\n"));
+  }
+}
+
 function fitBody(face: CardFace): Array<Phaser.GameObjects.BitmapText> {
-  const { room, gap } = face;
+  const { room, gap, change } = face;
   let body = face.body;
+  const stats = change ? body.at(-1) : undefined;
+  const settle = (): void => {
+    if (stats && change) {
+      wholeStats(stats, change);
+    }
+  };
+  settle();
   if (body.length > 1 && stackHeight(body, gap) > room) {
     const [rule, ...rest] = body;
     rule?.destroy();
@@ -91,6 +106,7 @@ function fitBody(face: CardFace): Array<Phaser.GameObjects.BitmapText> {
     for (const t of body) {
       t.setScale(t.scaleX - 1);
     }
+    settle();
   }
   return body;
 }
@@ -564,7 +580,13 @@ export class DraftScene extends Phaser.Scene {
       const body = lines.map(([text, color]) =>
         pixelText(this, 0, 0, text, { color, scale: size, maxWidth: inner, align: 1, originY: 0 }),
       );
-      return { name, body, room: ch * u - 26 * u - 32 - name.height, gap: 4 * u };
+      return {
+        name,
+        body,
+        change: changeText,
+        room: ch * u - 26 * u - 32 - name.height,
+        gap: 4 * u,
+      };
     }
     const tx = this.tileTextX(g);
     const width = (cw / 2 - (grid ? 5 : 7)) * u - tx;
@@ -578,7 +600,13 @@ export class DraftScene extends Phaser.Scene {
     const body = lines.map(([text, color]) =>
       pixelText(this, tx, 0, text, { color, scale: size, maxWidth: width, originX: 0, originY: 0 }),
     );
-    return { name, body, room: (ch - 8) * u - name.height - 2 * u, gap: 2 * u };
+    return {
+      name,
+      body,
+      change: changeText,
+      room: (ch - 8) * u - name.height - 2 * u,
+      gap: 2 * u,
+    };
   }
 
   private tileIconScale(g: Geometry): number {
