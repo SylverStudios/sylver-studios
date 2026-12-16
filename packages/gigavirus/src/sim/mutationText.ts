@@ -28,7 +28,7 @@ export interface BuildContext {
   radius: number;
 }
 
-type Stat = readonly [label: string, value: string];
+type Stat = readonly [label: string, value: string, unit?: string];
 
 export function buildContext(sim: BuildSource): BuildContext {
   return {
@@ -55,6 +55,10 @@ function sec(v: number): string {
   return `${Number(v.toFixed(2))} s`;
 }
 
+function withUnit(value: string, unit: string | undefined): string {
+  return unit ? `${value} ${unit}` : value;
+}
+
 function ciliaTurning(n: number): ReadonlyArray<Stat> {
   const stats = solo("cilia", n);
   const r = TUNING.startRadius;
@@ -75,8 +79,8 @@ function ciliaTurning(n: number): ReadonlyArray<Stat> {
     turn += dt;
   }
   return [
-    ["Turn", `${turn.toFixed(2)} s`],
-    ["Reverse", `${reverse.toFixed(2)} s`],
+    ["Turn", turn.toFixed(2), "s"],
+    ["Reverse", reverse.toFixed(2), "s"],
   ];
 }
 
@@ -185,10 +189,10 @@ export function stackChange(def: MutationDef, ctx: BuildContext): string | null 
     return null;
   }
   const parts: Array<string> = [];
-  for (const [i, [label, value]] of after.entries()) {
+  for (const [i, [label, value, unit]] of after.entries()) {
     const prev = before[i];
     if (prev && prev[1] !== value) {
-      parts.push(`${label} ${prev[1]} -> ${value}`);
+      parts.push(`${label} ${prev[1]} -> ${withUnit(value, unit)}`);
     }
   }
   return parts.length > 0 ? parts.join("; ") : null;
@@ -201,7 +205,9 @@ export function heldValue(id: string, ctx: BuildContext): string | null {
     return null;
   }
   const stats = fn(held, ctx);
-  return stats.length > 0 ? stats.map(([label, value]) => `${label} ${value}`).join("; ") : null;
+  return stats.length > 0
+    ? stats.map(([label, value, unit]) => `${label} ${withUnit(value, unit)}`).join("; ")
+    : null;
 }
 
 export interface HeldMutation {
