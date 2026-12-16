@@ -26,6 +26,7 @@ export interface ThreatHost {
   progress: number;
   graceR: number;
   active: boolean;
+  debuted?: ReadonlySet<string>;
   creatures: ReadonlyArray<Creature>;
   byId(id: number): Creature | undefined;
   spawn(def: SpeciesDef, x: number, y: number, r: number): Creature;

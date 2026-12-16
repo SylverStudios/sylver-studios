@@ -74,6 +74,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
       graceTime: 12,
       graceFadeTime: 7,
       debutGap: 3,
+      introGap: 3,
     },
   },
   CORTEX_STAGE,

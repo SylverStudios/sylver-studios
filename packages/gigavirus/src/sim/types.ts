@@ -83,6 +83,7 @@ export interface SpeciesDef {
   shrinkResist?: number;
   flowFactor?: number;
   minProgress?: number;
+  bossMaxAlive?: number;
 }
 
 export interface StageDef {
@@ -150,6 +151,7 @@ export interface DirectorTuning {
   graceSafeScreens: number;
   graceFadeTime: number;
   debutGap: number;
+  introGap: number;
   rimFoodBand: number;
   rimFoodKeep: number;
   rimFoodShiftMin: number;

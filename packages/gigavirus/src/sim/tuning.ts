@@ -79,6 +79,7 @@ export const TUNING = {
     graceSafeScreens: 0.5,
     graceFadeTime: 15,
     debutGap: 2.5,
+    introGap: 0,
     rimFoodBand: 100,
     rimFoodKeep: 1,
     rimFoodShiftMin: 120,
