@@ -11,7 +11,7 @@ import type { CreatureRenderer } from "./creatures.ts";
 import type { Particles, Rings } from "../fx/particles.ts";
 import { hud } from "../scenes/hudBus.ts";
 import { flickerRate, haptic, services } from "../services.ts";
-import type { PlayOptions } from "../audio/audio.ts";
+import type { PlayHandle, PlayOptions } from "../audio/audio.ts";
 import { COLORS } from "../ui/widgets.ts";
 import { sacArrow } from "./sacCue.ts";
 import type { SacArrow } from "./sacCue.ts";
@@ -67,6 +67,7 @@ export class VeinFx {
   private readonly targets: Array<Creature> = [];
   private readonly arrow: SacArrow = { tipX: 0, tipY: 0, dirX: 1, dirY: 0 };
   private zoom = 1;
+  private bossWindup: PlayHandle | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
     this.scene = scene;
@@ -184,7 +185,10 @@ export class VeinFx {
       case "enemyWindup": {
         const boss = sim?.boss?.id === e.id;
         if (boss) {
-          services.audio.play("sfx.enemy.alert", { rate: e.kind === "lunge" ? 0.7 : 0.9 });
+          this.bossWindup?.stop();
+          this.bossWindup = services.audio.play("sfx.enemy.alert", {
+            rate: e.kind === "lunge" ? 0.7 : 0.9,
+          });
           d.trauma(0.12);
         } else {
           services.audio.play("sfx.enemy.alert", {
@@ -192,6 +196,13 @@ export class VeinFx {
             volume: 0.6,
           });
           hud().alertMark(e.id);
+        }
+        break;
+      }
+      case "tellCancel": {
+        if (sim?.boss?.id === e.id) {
+          this.bossWindup?.stop();
+          this.bossWindup = null;
         }
         break;
       }

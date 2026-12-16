@@ -6,7 +6,7 @@ export const TUNING = {
   player: {
     baseTopSpeed: 150,
     topSpeedSizeExp: 0.55,
-    accelTime: 0.4,
+    accelTime: 0.4 / 0.85,
     releaseDragFactor: 0.5,
     reverseAccelFactor: 2,
     gripFactor: 1.35,

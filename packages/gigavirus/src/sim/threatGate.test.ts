@@ -193,10 +193,24 @@ describe("threat gate", () => {
     expect(events.filter((e) => e.type === "heldBack")).toHaveLength(2);
   });
 
-  it("never hold outside an active feed", () => {
+  it("keep holding through critical and the boss, and never once the fight is over", () => {
     const { sim, gate, board } = setup();
     const c = body(sim);
-    expect(gate.allowHit(c, { ...hostAt(sim, 0), active: false }, board)).toBe(true);
+    expect(gate.allowHit(c, { ...hostAt(sim, 0), active: false, armed: true }, board)).toBe(false);
+    expect(gate.allowHit(c, { ...hostAt(sim, 0), active: false, armed: false }, board)).toBe(true);
+  });
+
+  it("leave a body the boss owns to the boss", () => {
+    const { sim, gate, board } = setup();
+    const c = body(sim);
+    board.sights.set(c.id, "seen");
+    const owned = { ...hostAt(sim, 0), bossOwns: (id: number) => id === c.id };
+    gate.update(owned, board);
+    gate.update({ ...owned, time: 5 }, board);
+    expect(gate.age(c.id, 5)).toBe(0);
+    gate.update({ ...hostAt(sim, 6) }, board);
+    gate.update({ ...hostAt(sim, 8) }, board);
+    expect(gate.age(c.id, 8)).toBe(2);
   });
 
   it("raise both budgets with the player's reversal time but never below the stage floors", () => {

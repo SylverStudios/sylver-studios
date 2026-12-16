@@ -1312,6 +1312,7 @@ export class PlayScene extends Phaser.Scene {
       }
       case "tellCancel": {
         hud().clearMark(e.id);
+        this.veinFx.handle(e);
         break;
       }
       case "bossSpawn": {

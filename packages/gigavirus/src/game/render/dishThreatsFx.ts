@@ -375,7 +375,9 @@ export class DishRail {
     g.clear();
     this.time += dt;
     const threats = sim.stageThreats;
-    if (!threats || !visible || !sim.player.alive || sim.phase !== "feed") {
+    const phase = sim.phase;
+    const live = phase === "feed" || phase === "critical" || phase === "boss";
+    if (!threats || !visible || !sim.player.alive || !live) {
       return;
     }
     const sources = threats.railSources(sim.threatHost());
