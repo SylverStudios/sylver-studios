@@ -525,6 +525,14 @@ export class Sim {
       p.aimY = input.moveY / steer;
       p.aimT = this.time;
     }
+    const aimX = input.aimX ?? 0;
+    const aimY = input.aimY ?? 0;
+    const aim = len(aimX, aimY);
+    if (aim > 1e-6) {
+      p.aimX = aimX / aim;
+      p.aimY = aimY / aim;
+      p.aimT = this.time;
+    }
     const pressed = input.lunge && !this.lastLungePressed;
     this.lastLungePressed = input.lunge;
     if (pressed && p.lungeCharges > 0 && p.lungeActive <= 0) {

@@ -207,6 +207,18 @@ describe("lunge aim", () => {
     expect(p.lungeDirY).toBeLessThan(-0.99);
   });
 
+  it("an explicit aim (the desktop cursor) wins over the steer, at any angle", () => {
+    const sim = quietSim();
+    stepN(sim, 40, { moveX: 1, moveY: 0, lunge: false });
+    const p = sim.player;
+    const speed = TUNING.lunge.speedMult;
+    stepN(sim, 1, { moveX: 1, moveY: 0, lunge: true, aimX: -3, aimY: 4 });
+    expect(p.lungeDirX).toBeCloseTo(-0.6, 6);
+    expect(p.lungeDirY).toBeCloseTo(0.8, 6);
+    expect(TUNING.lunge.speedMult).toBe(speed);
+    expect(len(p.vx, p.vy)).toBeCloseTo(sim.topSpeed() * speed, 3);
+  });
+
   it("falls back to velocity once the steer is older than the aim memory", () => {
     const sim = quietSim();
     stepN(sim, 40, { moveX: 0, moveY: -1, lunge: false });
@@ -319,6 +331,32 @@ describe("opening composition", () => {
     const after = sim.openingIds.map((id) => sim.creatureById(id)!).map((c) => [c.x, c.y]);
     expect(after).toEqual(before);
     expect(OPENING.reach).toBeLessThan(sim.player.r * 12);
+  });
+});
+
+describe("touch control settings", () => {
+  it("defaults to the stick with lift-and-tap off, and the DASH lesson not yet passed", () => {
+    const d = defaultSave();
+    expect(d.settings.touchSteer).toBe("stick");
+    expect(d.settings.liftTap).toBe(false);
+    expect(d.meta.dashed).toBe(false);
+    d.settings.touchSteer = "drag";
+    d.settings.liftTap = true;
+    d.meta.dashed = true;
+    const back = parseSave(serializeSave(d));
+    expect([back.settings.touchSteer, back.settings.liftTap, back.meta.dashed]).toEqual([
+      "drag",
+      true,
+      true,
+    ]);
+    const junk = parseSave(JSON.stringify({ settings: { touchSteer: "tilt", liftTap: "yes" } }));
+    expect([junk.settings.touchSteer, junk.settings.liftTap]).toEqual(["stick", false]);
+  });
+
+  it("an existing save that finished onboarding still has to dash once", () => {
+    const old = parseSave(JSON.stringify({ version: 2, meta: { onboardingDone: true } }));
+    expect(old.meta.onboardingDone).toBe(true);
+    expect(old.meta.dashed).toBe(false);
   });
 });
 

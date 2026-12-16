@@ -38,6 +38,13 @@ export interface TouchDashHost {
   simTime(): number;
   charge(): DashCharge;
   place(side: DashSide, r: number): DashSpot | null;
+  padRadius?(): number;
+}
+
+export const PAD_ART_R = 30;
+
+export function padArtScale(dpr: number): number {
+  return Math.max(2, Math.round((46 * dpr) / PAD_ART_R));
 }
 
 export interface Handling {
@@ -135,7 +142,9 @@ export class TouchDash {
   side: DashSide;
   btn: ButtonZone = { x: 0, y: 0, r: 0 };
   dashedOnce = false;
+  showLabel = true;
   private sideSet: boolean;
+  private fixedSide: boolean;
   private label: Phaser.GameObjects.BitmapText | null = null;
   private clock = 0;
   private stickPid = -1;
@@ -149,13 +158,14 @@ export class TouchDash {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    readonly variant: C3ControlVariant,
+    public variant: C3ControlVariant,
     private readonly host: TouchDashHost,
     simCurve: number,
     hand: DashSide | null,
   ) {
     this.side = hand ?? "right";
     this.sideSet = hand !== null;
+    this.fixedSide = hand !== null;
     scene.game.canvas.addEventListener("pointerdown", this.domDown, { passive: true });
     scene.input.on("pointerdown", this.noteDown, this);
     scene.input.on("pointerup", this.noteUp, this);
@@ -178,10 +188,39 @@ export class TouchDash {
     return dashHow(this.variant);
   }
 
+  setVariant(v: C3ControlVariant): void {
+    const pad = this.variant.pad;
+    this.variant = v;
+    this.controls.setRetap(v.retap ? TOUCH_RETAP : null);
+    if (v.pad !== pad) {
+      this.relayout();
+    }
+  }
+
+  setHand(hand: DashSide | null): void {
+    if (!hand) {
+      if (this.fixedSide) {
+        this.fixedSide = false;
+        this.sideSet = false;
+      }
+      return;
+    }
+    this.fixedSide = true;
+    this.sideSet = true;
+    if (hand !== this.side) {
+      this.side = hand;
+      this.relayout();
+    }
+  }
+
+  flashAge(): number {
+    return this.clock - this.padFlashAt;
+  }
+
   relayout(): void {
     this.label?.destroy();
     this.label = null;
-    const r = DASH_R * services.layout.dpr;
+    const r = (this.host.padRadius?.() ?? DASH_R) * services.layout.dpr;
     const spot = this.variant.pad ? this.host.place(this.side, r) : null;
     if (!spot) {
       this.btn = { x: 0, y: 0, r: 0 };
@@ -190,6 +229,9 @@ export class TouchDash {
     }
     this.btn = { x: spot.x, y: spot.y, r };
     this.controls.lungeZone = { x: spot.x, y: spot.y, r: r + 6 * services.layout.dpr };
+    if (!this.showLabel) {
+      return;
+    }
     this.label = pixelText(this.scene, spot.x, spot.y, "DASH", {
       size: 1,
       outline: true,
@@ -437,7 +479,7 @@ export class TouchDash {
     this.label?.setAlpha(ready ? 1 : 0.45);
   }
 
-  private drawStick(g: Phaser.GameObjects.Graphics, showStick: boolean): void {
+  drawStick(g: Phaser.GameObjects.Graphics, showStick: boolean): void {
     const i = run.input;
     const L = services.layout;
     const R = this.controls.stickRadius();

@@ -90,7 +90,23 @@ export class SettingsScene extends Phaser.Scene {
         },
       },
       {
-        label: "LUNGE BUTTON",
+        label: "TOUCH STEER",
+        value: () => s.touchSteer.toUpperCase(),
+        change: () => {
+          s.touchSteer = s.touchSteer === "stick" ? "drag" : "stick";
+          persist();
+        },
+      },
+      {
+        label: "LIFT + TAP DASH",
+        value: () => (s.liftTap ? "ON" : "OFF"),
+        change: () => {
+          s.liftTap = !s.liftTap;
+          persist();
+        },
+      },
+      {
+        label: "DASH BUTTON",
         value: () => s.lungeButton.toUpperCase(),
         change: (d) => {
           const i = LUNGE_BUTTON_SIDES.indexOf(s.lungeButton);
