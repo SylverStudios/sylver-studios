@@ -1911,8 +1911,10 @@ export class Dish3 {
     const vis = this.visible().length;
     const short = vis < D3.visMin;
     let sp: D3Species | null = null;
+    let meal = false;
     if (opts < D3.localEdible || visOpts < D3.visEdible) {
       sp = this.foodSpecies();
+      meal = true;
     } else {
       for (const w of this.wantHostile()) {
         const n = have.get(w) ?? 0;
@@ -1928,6 +1930,7 @@ export class Dish3 {
       }
       if (!sp && (short || (local.length < D3.localWant && vis < D3.visMax))) {
         sp = this.foodSpecies();
+        meal = true;
       }
     }
     if (!sp) {
@@ -1948,7 +1951,7 @@ export class Dish3 {
       drop.state = "gone";
       drop.goneAt = this.t;
     }
-    if (this.bud(sp, short)) {
+    if (this.bud(sp, short, meal)) {
       this.nextBud = this.t + (short ? D3.budGapShort : D3.budGap);
       if (sp === "teacher") {
         this.teacherSpawned = true;
@@ -1970,9 +1973,9 @@ export class Dish3 {
     return "coccus";
   }
 
-  private bud(sp: D3Species, short = false): boolean {
+  private bud(sp: D3Species, short = false, meal = false): boolean {
     const p = this.player;
-    const food = sp === "vibrio" && this.edibleOptions() < D3.localEdible;
+    const food = sp === "vibrio" && (meal || this.edibleOptions() < D3.localEdible);
     const d = food ? Math.max(19, Math.floor(p.d - 2)) : this.sizeFor(sp);
     const kd = D3_KINDS[sp];
     const pad = kd.half * d + kd.rad * d + 6;

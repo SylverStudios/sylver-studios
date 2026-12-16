@@ -56,12 +56,19 @@ export interface Dish3Data {
 }
 
 export interface BossHandoff extends Colony3Data {
-  carry: D3Carry;
+  dish: D3Carry;
   from: "dish3";
 }
 
 export function bossHandoff(sim: Dish3, cfg: C3Config): BossHandoff {
-  return { cfg: colony3UrlConfig(cfg.kit), seed: sim.seed, carry: sim.carry(), from: "dish3" };
+  const dish = sim.carry();
+  return {
+    cfg: colony3UrlConfig(cfg.kit),
+    seed: sim.seed,
+    carry: { capsid: dish.capsid, charges: dish.charges },
+    dish,
+    from: "dish3",
+  };
 }
 
 function emptyDashLog(): C3DashLog {

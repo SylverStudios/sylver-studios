@@ -89,7 +89,11 @@ describe("dish3 fairness", () => {
   test("a steering pilot at 0.30 s reaches 26 untouched, and no hit lands inside its cue budget", () => {
     for (const seed of [1, 2, 3, 4]) {
       const sim = new Dish3(feedCfg(), seed);
-      play(sim, new D3FeedPilot({ react: 0.3, every: 0.1 }), 240);
+      let hostileMax = 0;
+      play(sim, new D3FeedPilot({ react: 0.3, every: 0.1 }), 240, () => {
+        hostileMax = Math.max(hostileMax, sim.local().filter((b) => sim.hostile(b)).length);
+      });
+      expect(hostileMax).toBeLessThanOrEqual(3);
       const rec = d3Record(sim, "portrait", "test");
       expect(rec.result).toBe("admit");
       expect(rec.hitsTotal).toBe(0);
