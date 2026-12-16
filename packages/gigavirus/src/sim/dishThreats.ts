@@ -1,6 +1,7 @@
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import type { SimEvent } from "./events.ts";
 import type { Steer } from "./behaviors.ts";
+import { DISH_PRESSURE, huntersAllowed, vortexRange } from "./dishPressure.ts";
 import { approachAngle, clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
 import type { Rng } from "./rng.ts";
 import { SPECIES } from "./species.ts";
@@ -17,6 +18,7 @@ const DISH_TELL = {
   inhale: 1,
 } as const;
 
+const HUNT_ALERT = 1;
 const HUNT_CHASE = 2;
 
 export const THREAT = {
@@ -265,6 +267,7 @@ export class DishThreats {
   private lastCommit = Number.NEGATIVE_INFINITY;
   private resumedAt = Number.NEGATIVE_INFINITY;
   private lastDebut = Number.NEGATIVE_INFINITY;
+  private lastAlert = Number.NEGATIVE_INFINITY;
   private travelX = 0;
   private travelY = 0;
   private travelSteady = 0;
@@ -492,7 +495,7 @@ export class DishThreats {
         continue;
       }
       const visible = touchesView(v, c.x, c.y, c.r);
-      const covered = visible && !c.species.hazard && underControl(v, host.zones, c.x, c.y);
+      const covered = visible && underControl(v, host.zones, c.x, c.y);
       if (visible && !covered) {
         if (c.age <= THREAT.bornAge && !this.cueOwner.has(c.id) && !this.seen.has(c.id)) {
           this.born.add(c.id);
@@ -799,7 +802,7 @@ export class DishThreats {
     if (!inView(host.view, c.x, c.y, c.r) || this.cue.age(c.id, t) < THREAT.seenBefore) {
       return undefined;
     }
-    if (!this.clearOfControls(c, kind, host)) {
+    if (!this.clearOfControls(c, tellFor(kind, c), host)) {
       return undefined;
     }
     if (kind === "fan" && c.groupId !== 0) {
@@ -818,7 +821,36 @@ export class DishThreats {
     return kind;
   }
 
-  private clearOfControls(c: Creature, kind: DishAttackKind, host: ThreatHost): boolean {
+  admitAlert(c: Creature, host: ThreatHost): boolean {
+    const t = host.time;
+    if (t - this.lastAlert < DISH_PRESSURE.alertGap) {
+      return false;
+    }
+    if (!inView(host.view, c.x, c.y, c.r) || this.cue.age(c.id, t) < THREAT.seenBefore) {
+      return false;
+    }
+    if (!this.clearOfControls(c, c.species.params.alertTime ?? 0.75, host)) {
+      return false;
+    }
+    let hunters = 0;
+    for (const o of host.creatures) {
+      if (
+        o.alive &&
+        o.species.behavior === "hunt" &&
+        o.r >= host.edibleR &&
+        (o.mode === HUNT_ALERT || o.mode === HUNT_CHASE || this.attacks.has(o.id))
+      ) {
+        hunters++;
+      }
+    }
+    if (hunters >= huntersAllowed(host.progress)) {
+      return false;
+    }
+    this.lastAlert = t;
+    return true;
+  }
+
+  private clearOfControls(c: Creature, tell: number, host: ThreatHost): boolean {
     if (host.zones.length === 0) {
       return true;
     }
@@ -826,7 +858,6 @@ export class DishThreats {
     const p = host.player;
     const sp = len(p.vx, p.vy);
     const k = sp > host.topSpeed ? host.topSpeed / sp : 1;
-    const tell = tellFor(kind, c);
     const n = Math.ceil(tell / THREAT.zoneStep);
     for (let i = 0; i <= n; i++) {
       const tau = (tell * i) / n;
@@ -1005,7 +1036,7 @@ export class DishThreats {
     const mx = c.x + Math.cos(aim) * c.r * 0.85;
     const my = c.y + Math.sin(aim) * c.r * 0.85;
     const dm = len(o.x - mx, o.y - my);
-    const range = c.r * (c.species.params.pullRange ?? 4.5);
+    const range = vortexRange(c);
     if (dm > range * THREAT.inhaleReach || dm < c.r * 0.6) {
       return undefined;
     }
