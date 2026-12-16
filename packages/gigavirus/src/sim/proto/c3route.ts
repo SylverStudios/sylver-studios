@@ -1,3 +1,4 @@
+import { steerFactors, steerRate } from "../player/hands.ts";
 export interface RouteOpts {
   hw: number;
   hh: number;
@@ -6,6 +7,7 @@ export interface RouteOpts {
   speed: number;
   accel: number;
   brake?: number;
+  grip?: number;
   react: number;
 }
 
@@ -184,32 +186,13 @@ export function routeHeads(): ReadonlyArray<readonly [number, number]> {
   return HEADS;
 }
 
-export function steerRate(
-  vx: number,
-  vy: number,
-  tx: number,
-  ty: number,
-  accel: number,
-  brake: number,
-): number {
-  if (accel === brake) {
-    return accel;
-  }
-  const sp = Math.sqrt(vx * vx + vy * vy);
-  const tl = Math.sqrt(tx * tx + ty * ty);
-  return tl < sp - 1 || tx * vx + ty * vy < 0.7 * tl * sp ? brake : accel;
-}
+export { steerRate };
 
-function steer(s: Walker, tx: number, ty: number, a: number, b: number): void {
-  const k = steerRate(s.vx, s.vy, tx, ty, a, b);
-  s.vx += (tx - s.vx) * k;
-  s.vy += (ty - s.vy) * k;
-}
-
-function rates(f: C3Field, o: RouteOpts): [number, number] {
+function rates(f: C3Field, o: RouteOpts): [number, number, number] {
   const a = 1 - Math.exp(-o.accel * f.dt);
   const b = o.brake === undefined ? a : 1 - Math.exp(-o.brake * f.dt);
-  return [a, b];
+  const g = o.grip === undefined ? 0 : 1 - Math.exp(-o.grip * f.dt);
+  return [a, b, g];
 }
 
 export function walk(
@@ -221,10 +204,10 @@ export function walk(
   ty: number,
   o: RouteOpts,
 ): boolean {
-  const [a, b] = rates(f, o);
+  const [a, b, g] = rates(f, o);
   const end = Math.min(k1, f.steps - 1);
   for (let k = k0; k < end; k++) {
-    steer(s, tx, ty, a, b);
+    steerFactors(s, tx, ty, a, b, g);
     s.x += s.vx * f.dt;
     s.y += s.vy * f.dt;
     dishClamp(s, o.hw, o.hh, o.rc, o.bodyR);
@@ -244,11 +227,11 @@ export function walkGap(
   ty: number,
   o: RouteOpts,
 ): number {
-  const [a, b] = rates(f, o);
+  const [a, b, gr] = rates(f, o);
   const end = Math.min(k1, f.steps - 1);
   let best = Number.POSITIVE_INFINITY;
   for (let k = k0; k < end; k++) {
-    steer(s, tx, ty, a, b);
+    steerFactors(s, tx, ty, a, b, gr);
     s.x += s.vx * f.dt;
     s.y += s.vy * f.dt;
     dishClamp(s, o.hw, o.hh, o.rc, o.bodyR);
@@ -307,6 +290,7 @@ interface Touch {
   reach2: number;
   a: number;
   b: number;
+  g: number;
   tmp: Walker;
 }
 
@@ -332,7 +316,7 @@ function walkTouch(
       vx = (dx / l) * o.speed;
       vy = (dy / l) * o.speed;
     }
-    steer(s, vx, vy, t.a, t.b);
+    steerFactors(s, vx, vy, t.a, t.b, t.g);
     s.x += s.vx * f.dt;
     s.y += s.vy * f.dt;
     dishClamp(s, o.hw, o.hh, o.rc, o.bodyR);
@@ -375,8 +359,8 @@ export function interceptStep(
   if (!f.safe(0, start.x, start.y)) {
     return -1;
   }
-  const [a, b] = rates(f, o);
-  const t: Touch = { target, reach2: reach * reach, a, b, tmp: { x: 0, y: 0, vx: 0, vy: 0 } };
+  const [a, b, g] = rates(f, o);
+  const t: Touch = { target, reach2: reach * reach, a, b, g, tmp: { x: 0, y: 0, vx: 0, vy: 0 } };
   const s0: Walker = { ...start };
   if (target(0, t.tmp) && (t.tmp.x - s0.x) ** 2 + (t.tmp.y - s0.y) ** 2 <= t.reach2) {
     return exitOk(f, s0, 0, exitSteps, o) ? 0 : -1;
