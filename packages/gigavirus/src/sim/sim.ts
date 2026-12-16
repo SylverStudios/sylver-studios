@@ -683,6 +683,14 @@ export class Sim {
           }
         : undefined,
       admitAlert: hunting ? (c) => hunting.admitAlert(c, this.threatHost()) : undefined,
+      rimFollow:
+        hunting && DISH_PRESSURE.followBand > 0
+          ? {
+              band: DISH_PRESSURE.followBand,
+              reach: DISH_PRESSURE.followReach,
+              ahead: DISH_PRESSURE.followAhead,
+            }
+          : undefined,
       emit: (e) => this.emit(e),
       spawn: (def, x, y, r) => this.spawnCreature(def, x, y, r, 0),
       flowAt: (x, y, out) => this.flowAt(x, y, out),

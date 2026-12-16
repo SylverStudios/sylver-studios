@@ -36,6 +36,7 @@ export interface BehaviorContext {
   playerTopSpeed: number;
   speedMult?: number;
   pursuit?: HuntPursuit;
+  rimFollow?: RimFollow;
   admitAlert?(c: Creature): boolean;
   emit(event: SimEvent): void;
   spawn(species: SpeciesDef, x: number, y: number, r: number): Creature;
@@ -50,6 +51,12 @@ export interface HuntPursuit {
   wallLane: number;
 }
 
+export interface RimFollow {
+  band: number;
+  reach: number;
+  ahead: number;
+}
+
 export interface Steer {
   ax: number;
   ay: number;
@@ -58,7 +65,7 @@ export interface Steer {
 
 export type BehaviorFn = (c: Creature, ctx: BehaviorContext, dt: number, out: Steer) => void;
 
-export function isPrey(c: Creature, ctx: BehaviorContext): boolean {
+export function isPrey(c: Creature, ctx: Pick<BehaviorContext, "edibleR">): boolean {
   return c.r < ctx.edibleR;
 }
 
@@ -219,7 +226,10 @@ const patrol: BehaviorFn = (c, ctx, dt, out) => {
   }
   let desired = c.heading + c.turn * dt;
   const distC = len(c.x, c.y);
-  if (distC > ctx.arenaR - c.r - 140) {
+  const follow = rimFollowPoint(c, ctx);
+  if (follow) {
+    desired = approachAngle(c.heading, Math.atan2(follow.y - c.y, follow.x - c.x), 2.4 * dt);
+  } else if (distC > ctx.arenaR - c.r - 140) {
     const inward = Math.atan2(-c.y, -c.x);
     desired = approachAngle(c.heading, inward, 2.4 * dt);
   }
@@ -268,6 +278,32 @@ export function chaseTarget(
   return CHASE_TO;
 }
 
+const FOLLOW_TO = { x: 0, y: 0 };
+
+export function rimFollowPoint(
+  c: Creature,
+  ctx: Pick<BehaviorContext, "arenaR" | "player" | "edibleR" | "rimFollow">,
+): Vec2 | undefined {
+  const f = ctx.rimFollow;
+  const pl = ctx.player;
+  if (!f || !pl.alive || isPrey(c, ctx)) {
+    return undefined;
+  }
+  const d = len(pl.x, pl.y);
+  if (d <= 0 || ctx.arenaR - d - pl.r > f.band || len(c.x - pl.x, c.y - pl.y) > f.reach) {
+    return undefined;
+  }
+  const nx = pl.x / d;
+  const ny = pl.y / d;
+  const along = (pl.vy * nx - pl.vx * ny) * f.ahead;
+  const x = pl.x - ny * along;
+  const y = pl.y + nx * along;
+  const k = (ctx.arenaR - c.r) / Math.max(1, len(x, y));
+  FOLLOW_TO.x = x * k;
+  FOLLOW_TO.y = y * k;
+  return FOLLOW_TO;
+}
+
 const HUNT_WANDER = 0;
 const HUNT_ALERT = 1;
 export const HUNT_CHASE = 2;
@@ -300,6 +336,11 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
     case HUNT_WANDER: {
       noise(ctx, p.jitter ?? 40, dt, out);
       damping(c, 0.6, out);
+      const follow = rimFollowPoint(c, ctx);
+      if (follow) {
+        seek(c, follow.x, follow.y, p.accel * 0.6, out);
+        cap = p.speed;
+      }
       if (!prey && ctx.player.alive && gap < reach && (ctx.admitAlert?.(c) ?? true)) {
         c.mode = HUNT_ALERT;
         c.timer = p.alertTime ?? 0.7;
@@ -364,7 +405,8 @@ const vortex: BehaviorFn = (c, ctx, dt, out) => {
     out.cap = p.speed * 1.4;
     c.vortex = Math.max(0, c.vortex - dt * 2);
   } else {
-    seek(c, c.tx, c.ty, p.accel, out);
+    const follow = rimFollowPoint(c, ctx);
+    seek(c, follow?.x ?? c.tx, follow?.y ?? c.ty, p.accel, out);
     out.cap = p.speed;
     c.vortex = Math.min(1, c.vortex + dt * 0.8);
   }

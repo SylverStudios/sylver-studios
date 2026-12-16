@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { HUNT_CHASE, chaseTarget } from "./behaviors.ts";
+import { HUNT_CHASE, chaseTarget, rimFollowPoint } from "./behaviors.ts";
 import { rimFoodSpot } from "./director.ts";
 import { DISH_PRESSURE, setDishPressure } from "./dishPressure.ts";
 import { feedPaceGain } from "./feedPace.ts";
@@ -127,5 +127,30 @@ describe("Dish arena, rim and feeding pace", () => {
     const far = chaseTarget(hunter, ctx, 0.35, 80);
     expect(far.x).toBeCloseTo(105);
     expect(far.y).toBeCloseTo(-(R - 200) - 28);
+  });
+
+  it("draw red bodies near a wall runner toward the wall line ahead of her, and only there", () => {
+    const R = 1300;
+    const player = { x: 0, y: -(R - 30), vx: 300, vy: 0, r: 20, alive: true };
+    const ctx = {
+      arenaR: R,
+      player,
+      edibleR: 20,
+      rimFollow: { band: 160, reach: 900, ahead: 1.2 },
+    };
+    const sim = new Sim({ seed: 3, stageId: "dish" });
+    const red = sim.debugSpawn("paramecium", 300, -(R - 500), 30);
+    const at = rimFollowPoint(red, ctx);
+    const k = (R - 30) / Math.hypot(360, R - 30);
+    expect(at?.x).toBeCloseTo(360 * k);
+    expect(at?.y).toBeCloseTo(-(R - 30) * k);
+    const prey = sim.debugSpawn("bacillus", 300, -(R - 500), 12);
+    expect(rimFollowPoint(prey, ctx)).toBeUndefined();
+    const far = sim.debugSpawn("paramecium", -900, 0, 30);
+    expect(rimFollowPoint(far, ctx)).toBeUndefined();
+    player.y = -(R - 300);
+    expect(rimFollowPoint(red, ctx)).toBeUndefined();
+    player.y = -(R - 30);
+    expect(rimFollowPoint(red, { ...ctx, rimFollow: undefined })).toBeUndefined();
   });
 });
