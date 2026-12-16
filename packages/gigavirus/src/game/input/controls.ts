@@ -9,8 +9,17 @@ export interface ButtonZone {
   r: number;
 }
 
+export type InputDevice = "touch" | "mouse+keys";
+
+export interface ControlsOptions {
+  cursorAim?: boolean;
+}
+
 export class Controls {
   private readonly scene: Phaser.Scene;
+  private readonly cursorAim: boolean;
+  readonly devices = new Set<InputDevice>();
+  cursorSeen = false;
   private readonly keys: Record<string, Phaser.Input.Keyboard.Key> = {};
   lungeZone: ButtonZone = { x: 0, y: 0, r: 0 };
   blockZones: Array<ButtonZone> = [];
@@ -21,8 +30,9 @@ export class Controls {
   private lastStickX = 0;
   private lastStickY = 0;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, opts: ControlsOptions = {}) {
     this.scene = scene;
+    this.cursorAim = opts.cursorAim ?? false;
     const kb = scene.input.keyboard;
     if (kb) {
       const codes = Phaser.Input.Keyboard.KeyCodes;
@@ -45,12 +55,14 @@ export class Controls {
         if (ev.code === "Space" || ev.key === "Shift") {
           run.input.lungeQueued = true;
           run.input.scheme = "keyboard";
+          this.devices.add("mouse+keys");
         }
         if (ev.code === "Escape" || ev.code === "KeyP") {
           run.input.pauseQueued = true;
         }
         if (ev.code.startsWith("Arrow") || ["KeyW", "KeyA", "KeyS", "KeyD"].includes(ev.code)) {
           run.input.scheme = "keyboard";
+          this.devices.add("mouse+keys");
         }
       });
     }
@@ -104,6 +116,7 @@ export class Controls {
     if (this.isTouch(p)) {
       services.layout.touch = true;
       i.scheme = "touch";
+      this.devices.add("touch");
       if (this.inZone(p.x, p.y, this.lungeZone)) {
         i.lungeQueued = true;
         return;
@@ -126,6 +139,16 @@ export class Controls {
       return;
     }
     i.scheme = "mouse";
+    this.devices.add("mouse+keys");
+    if (this.cursorAim) {
+      this.cursorSeen = true;
+      i.mouseX = p.x;
+      i.mouseY = p.y;
+      if (p.leftButtonDown() || p.rightButtonDown()) {
+        i.lungeQueued = true;
+      }
+      return;
+    }
     if (p.rightButtonDown()) {
       i.lungeQueued = true;
       return;
@@ -158,6 +181,10 @@ export class Controls {
     if (!this.isTouch(p)) {
       i.mouseX = p.x;
       i.mouseY = p.y;
+      if (this.cursorAim) {
+        this.cursorSeen = true;
+        this.devices.add("mouse+keys");
+      }
       if (i.mouseSteer && !p.leftButtonDown()) {
         i.mouseSteer = false;
       }

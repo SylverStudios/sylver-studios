@@ -63,10 +63,10 @@ describe("colony3 sheet", () => {
   test("lunge distance and recharge come from the URL config only", () => {
     const a = colony3Config("fresh");
     expect(a.lungeDist).toBe(78);
-    expect(a.lungeRecharge).toBe(2.35);
-    const b = colony3Config("fresh", 100, 1.5);
+    expect(a.lungeRecharge).toBe(1.5);
+    const b = colony3Config("fresh", 100, 2.35);
     expect(b.lungeDist).toBe(100);
-    expect(b.lungeRecharge).toBe(1.5);
+    expect(b.lungeRecharge).toBe(2.35);
     expect(colony3Config("fresh", Number.NaN, Number.NaN).lungeDist).toBe(78);
   });
 
@@ -102,8 +102,24 @@ describe("colony3 sheet", () => {
       sim.step(DT, IDLE);
       t += DT;
     }
-    expect(t).toBeGreaterThan(2.1);
-    expect(t).toBeLessThan(2.4);
+    expect(t).toBeGreaterThan(1.25);
+    expect(t).toBeLessThan(1.55);
+  });
+
+  test("a cursor aim steers the lunge at any angle, ahead of the movement keys", () => {
+    const sim = new Colony3(colony3Config("fresh"), 3);
+    sim.t = 5;
+    quiet(sim);
+    sim.player.x = -100;
+    sim.player.y = 120;
+    const a = 0.37;
+    sim.step(DT, { moveX: 1, moveY: 0, lunge: true, aimX: Math.cos(a), aimY: Math.sin(a) });
+    while (sim.player.lungeT >= 0) {
+      sim.step(DT, IDLE);
+    }
+    const ang = Math.atan2(sim.player.y - 120, sim.player.x + 100);
+    expect(Math.abs(ang - a)).toBeLessThan(0.08);
+    expect(sim.metrics.freeLunges).toBe(1);
   });
 
   test("the lunge passes projectiles only in its first 0.105 s", () => {
@@ -172,12 +188,10 @@ describe("colony3 sheet", () => {
     expect(turned).toBeLessThanOrEqual(17.5 + 1e-6);
   });
 
-  test("two rich bites with a full scoop cross 27 px; one does not", () => {
-    expect(growthBudget(0.04)).toBeCloseTo(28, 0);
-    const d1 = Math.sqrt(26 * 26 + Math.min(C3.richCap, growthBudget(0.04)));
-    const d2 = Math.sqrt(26 * 26 + 2 * Math.min(C3.richCap, growthBudget(0.04)));
-    expect(d1).toBeLessThan(27);
-    expect(d2).toBeGreaterThan(27);
+  test("two Bites with 9 of 10 scraps cross 27 px; auto pickup alone does not", () => {
+    const each = C3.richValue / C3.scrapBits;
+    expect(Math.sqrt(26 * 26 + 9 * each)).toBeGreaterThan(27);
+    expect(Math.sqrt(26 * 26 + 2 * C3.scrapAuto * each)).toBeLessThan(27);
     expect(Math.sqrt(26 * 26 + growthBudget(0.8))).toBeGreaterThanOrEqual(32);
   });
 
@@ -205,6 +219,11 @@ describe("colony3 sheet", () => {
       y: 150,
       vx: 0,
       vy: 0,
+      sx: 150,
+      sy: 150,
+      tx: 150,
+      ty: 150,
+      readyAt: 0,
       value: 17,
       t0: sim.t - 100,
       life: 1,
@@ -218,15 +237,16 @@ describe("colony3 sheet", () => {
     const a = sim.seamAngle(0);
     sim.player.x = m.x + Math.cos(a) * (m.r + 13 + 40);
     sim.player.y = m.y + Math.sin(a) * (m.r + 13 + 40);
+    const before = sim.player.food;
     sim.step(DT, { moveX: -Math.cos(a), moveY: -Math.sin(a), lunge: true });
     for (let i = 0; i < 40 && sim.metrics.bites === 0; i++) {
       sim.step(DT, IDLE);
     }
-    let total = 0;
+    let total = sim.player.food - before;
     for (const f of sim.food) {
       total += f.value;
     }
-    expect(total).toBeGreaterThan(17 + 20);
+    expect(total).toBeCloseTo(17 + C3.richValue, 5);
   });
 
   test("the dish clamp keeps a body inside the rounded rectangle", () => {
@@ -285,5 +305,120 @@ describe("colony3 pilots", () => {
     expect(a.player.x).toBe(b.player.x);
     expect(a.mother.mass).toBe(b.mother.mass);
     expect(a.shots.length).toBe(b.shots.length);
+  });
+});
+
+function biteOnce(
+  sim: Colony3,
+  steer: { x: number; y: number } | null,
+): { nx: number; ny: number } {
+  sim.t = 6;
+  sim.step(DT, IDLE);
+  quiet(sim);
+  const m = sim.mother;
+  const a = sim.seamAngle(0);
+  sim.player.x = m.x + Math.cos(a) * (m.r + 13 + 30);
+  sim.player.y = m.y + Math.sin(a) * (m.r + 13 + 30);
+  sim.player.vx = 0;
+  sim.player.vy = 0;
+  sim.step(DT, { moveX: -Math.cos(a), moveY: -Math.sin(a), lunge: true });
+  let n = { nx: 0, ny: 0 };
+  for (let i = 0; i < 60 && sim.metrics.bites === 0; i++) {
+    sim.step(DT, steer ? { moveX: steer.x, moveY: steer.y, lunge: false } : IDLE);
+    for (const e of sim.drainEvents()) {
+      if (e.type === "bite") {
+        n = { nx: e.nx, ny: e.ny };
+      }
+    }
+  }
+  return n;
+}
+
+describe("colony3 bud fixes", () => {
+  test("a Bite auto-collects 3 scraps and drops 2 loose ones beside the kick line, ready after 0.22 s", () => {
+    const sim = new Colony3(colony3Config("fresh"), 41);
+    const before = sim.player.food;
+    biteOnce(sim, null);
+    const each = C3.richValue / C3.scrapBits;
+    expect(sim.player.food - before).toBeCloseTo(3 * each, 5);
+    expect(sim.food.length).toBe(2);
+    const loose = sim.food.map((f) => ({ id: f.id, ready: f.readyAt }));
+    for (let i = 0; i < 12; i++) {
+      sim.step(DT, IDLE);
+    }
+    expect(sim.food.length).toBe(2);
+    while (sim.t < loose[0].ready + 0.05) {
+      sim.step(DT, IDLE);
+    }
+    for (const f of sim.food) {
+      const gap = len(f.x - sim.player.x, f.y - sim.player.y);
+      expect(gap).toBeGreaterThan(sim.bodyR + C3.feedPad + C3.foodR);
+      expect(gap).toBeLessThan(70);
+    }
+  });
+
+  test("docked and swelling daughters do not hurt; flying ones do", () => {
+    const sim = new Colony3(colony3Config("fresh"), 42);
+    run(sim, new ParkPilot(), 1.5);
+    sim.shots = [];
+    sim.volleys = [];
+    const d = sim.bodies[0];
+    expect(d.state).toBe("dock");
+    sim.player.x = d.x;
+    sim.player.y = d.y + 1;
+    sim.step(DT, IDLE);
+    expect(sim.player.capsid).toBe(3);
+    expect(sim.armed(d, sim.t)).toBe(false);
+  });
+
+  test("the aim preview and the launch agree on seam, rind and miss", () => {
+    let agree = 0;
+    let total = 0;
+    let seams = 0;
+    for (let k = 0; k < 80; k++) {
+      const sim = new Colony3(colony3Config("fresh"), 100 + k);
+      sim.t = 6 + (k % 7) * 0.37;
+      sim.step(DT, IDLE);
+      quiet(sim);
+      const m = sim.mother;
+      const a = (k * 0.71) % (Math.PI * 2);
+      const dist = m.r + 13 + 40 + (k % 9) * 6;
+      sim.player.x = m.x + Math.cos(a) * dist;
+      sim.player.y = m.y + Math.sin(a) * dist;
+      sim.player.vx = 0;
+      sim.player.vy = 0;
+      const aim = sim.aimPreview(sim.player.x, sim.player.y, -Math.cos(a), -Math.sin(a));
+      sim.step(DT, { moveX: -Math.cos(a), moveY: -Math.sin(a), lunge: true });
+      for (let i = 0; i < 40; i++) {
+        sim.step(DT, IDLE);
+      }
+      const got = sim.metrics.bites > 0 ? "seam" : sim.metrics.bumps > 0 ? "rind" : "none";
+      total++;
+      if (got === aim.kind) {
+        agree++;
+      }
+      if (aim.kind === "seam") {
+        seams++;
+      }
+    }
+    expect(seams).toBeGreaterThan(10);
+    expect(agree / total).toBeGreaterThanOrEqual(0.95);
+  });
+
+  test("the thumb steers the Bite recoil by at most 40 degrees", () => {
+    const sim = new Colony3(colony3Config("fresh"), 43);
+    const n0 = biteOnce(sim, null);
+    const tangent = { x: -n0.ny, y: n0.nx };
+    const sim2 = new Colony3(colony3Config("fresh"), 43);
+    const n = biteOnce(sim2, tangent);
+    const p = sim2.player;
+    const ka = Math.atan2(p.kickY, p.kickX);
+    const na = Math.atan2(n.ny, n.nx);
+    let rel = Math.abs(ka - na);
+    if (rel > Math.PI) {
+      rel = Math.PI * 2 - rel;
+    }
+    expect(rel).toBeGreaterThan(0.6);
+    expect(rel).toBeLessThanOrEqual(C3.kickSteer + 1e-6);
   });
 });

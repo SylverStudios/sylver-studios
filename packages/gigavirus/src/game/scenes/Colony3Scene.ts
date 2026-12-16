@@ -78,7 +78,7 @@ export class Colony3Scene extends Phaser.Scene {
   private pilot: DodgePilot | null = null;
   private wasStick = false;
   private lift: { x: number; y: number; at: number } | null = null;
-  private lunged = false;
+  private bitten = false;
   private clock = 0;
   private bar = { x: 0, y: 0, w: 0, h: 0 };
 
@@ -102,7 +102,7 @@ export class Colony3Scene extends Phaser.Scene {
     this.stopT = 0;
     this.wasStick = false;
     this.lift = null;
-    this.lunged = false;
+    this.bitten = false;
     this.clock = 0;
     this.teach = null;
     this.pauseBtn = null;
@@ -110,7 +110,7 @@ export class Colony3Scene extends Phaser.Scene {
     this.sim = new Colony3(this.cfg, this.seed);
     this.sim.setCoreD(coreFloor(this.frame));
     this.view = new Colony3View(this, this.frame);
-    this.controls = new Controls(this);
+    this.controls = new Controls(this, { cursorAim: true });
     this.hud = this.add.graphics().setDepth(40);
     this.pilot =
       services.debug && Number.isFinite(services.bot)
@@ -188,7 +188,7 @@ export class Colony3Scene extends Phaser.Scene {
     }
     this.teach?.destroy();
     this.teach = null;
-    if (!this.lunged) {
+    if (!this.bitten) {
       const text = f.rot
         ? "DRAG TO\nSTEER\n\nLIFT +\nTAP TO\nBITE"
         : "DRAG TO STEER    LIFT + TAP TO BITE";
@@ -214,6 +214,29 @@ export class Colony3Scene extends Phaser.Scene {
     return this.view.toWorldDir(i.moveX, i.moveY);
   }
 
+  private desktop(): boolean {
+    return run.input.scheme !== "touch" && this.controls.devices.has("mouse+keys");
+  }
+
+  private cursorAim(): { x: number; y: number } | null {
+    const i = run.input;
+    if (!this.desktop() || !this.controls.cursorSeen) {
+      return null;
+    }
+    const p = this.sim.player;
+    const dx = i.mouseX - this.view.sx(p.x, p.y);
+    const dy = i.mouseY - this.view.sy(p.x, p.y);
+    const dl = len(dx, dy);
+    if (dl < 1) {
+      return null;
+    }
+    return this.view.toWorldDir(dx / dl, dy / dl);
+  }
+
+  private inputDevice(): string {
+    return [...this.controls.devices].join("/") || "none";
+  }
+
   update(_time: number, deltaMs: number): void {
     const dtReal = Math.min(deltaMs / 1000, 0.05);
     this.clock += dtReal;
@@ -237,9 +260,10 @@ export class Colony3Scene extends Phaser.Scene {
         while (this.acc >= STEP) {
           this.acc -= STEP;
           const dir = this.pilot ? null : this.worldInput();
+          const aim = this.pilot ? null : this.cursorAim();
           const input = this.pilot
             ? this.pilot.input(sim)
-            : { moveX: dir?.x ?? 0, moveY: dir?.y ?? 0, lunge };
+            : { moveX: dir?.x ?? 0, moveY: dir?.y ?? 0, lunge, aimX: aim?.x, aimY: aim?.y };
           lunge = false;
           sim.step(STEP, input);
           if (this.handleEvents(sim.drainEvents())) {
@@ -249,12 +273,17 @@ export class Colony3Scene extends Phaser.Scene {
         }
       }
     }
-    const aimDir = this.pilot
-      ? null
-      : i.stickActive || i.mouseSteer || i.scheme === "keyboard"
-        ? this.worldInput()
-        : null;
-    this.view.update(this.paused ? 0 : dtReal, sim, aimDir);
+    const desk = !this.pilot && this.desktop();
+    let aimDir: { x: number; y: number } | null = null;
+    if (desk) {
+      const move = this.worldInput();
+      aimDir =
+        this.cursorAim() ??
+        (len(move.x, move.y) > 0.02 ? move : { x: sim.player.lastMoveX, y: sim.player.lastMoveY });
+    } else if (!this.pilot && i.stickActive) {
+      aimDir = this.worldInput();
+    }
+    this.view.update(this.paused ? 0 : dtReal, sim, aimDir, desk);
     const p = sim.player;
     run.playerScreenX = this.view.sx(p.x, p.y);
     run.playerScreenY = this.view.sy(p.x, p.y);
@@ -277,16 +306,16 @@ export class Colony3Scene extends Phaser.Scene {
           haptic(18);
           this.stopT = 0.05;
           stop = true;
+          this.bitten = true;
+          if (this.teach) {
+            this.teach.destroy();
+            this.teach = null;
+          }
           break;
         case "bump":
           audio.play("sfx.ui.deny", { volume: 0.5 });
           break;
         case "lunge":
-          this.lunged = true;
-          if (this.teach) {
-            this.teach.destroy();
-            this.teach = null;
-          }
           audio.play("sfx.lunge", { volume: 0.6 });
           break;
         case "ready":
@@ -309,6 +338,10 @@ export class Colony3Scene extends Phaser.Scene {
           audio.play("sfx.flip", { volume: e.first ? 0.9 : 0.4, rate: e.first ? 1 : 1.3 });
           break;
         case "fire":
+        case "phase":
+          break;
+        case "tired":
+          audio.play("sfx.apex.shrink", { volume: 0.7 });
           break;
         case "end":
           audio.play(e.result === "lost" ? "sfx.death" : "sfx.apex.devour", { volume: 0.8 });
@@ -370,7 +403,7 @@ export class Colony3Scene extends Phaser.Scene {
       g.fillRect(bx + barW * b - d * 0.75, by - 2 * d, 1.5 * d, barH + 4 * d);
     }
     this.drawStick(g);
-    if (!this.lunged && !this.paused && !this.ended && this.clock < 14) {
+    if (!this.bitten && !this.paused && !this.ended && !run.input.stickActive) {
       this.drawDemo(g);
     }
     if (this.paused) {
@@ -445,23 +478,27 @@ export class Colony3Scene extends Phaser.Scene {
       ? L.h * 0.68
       : Math.min(L.h - L.safe.bottom - 70 * L.dpr, f.dishBottom + 70 * L.dpr);
     const R = 30 * L.dpr;
-    const cyc = (this.clock % 2.4) / 2.4;
+    const cyc = this.clock % 2.2;
     const line = Math.max(2, 1.5 * L.dpr);
+    const drag = 0.9;
+    const gap = 0.11;
     g.lineStyle(line, GOLD, 0.25);
     g.strokeCircle(ox, oy, R);
-    if (cyc < 0.45) {
-      const u = cyc / 0.45;
+    const gx = ox + ax * R;
+    const gy = oy + ay * R;
+    if (cyc < drag) {
+      const u = cyc / drag;
       g.fillStyle(GOLD, 0.75);
       g.fillCircle(ox + ax * R * u, oy + ay * R * u, 7 * L.dpr);
-    } else if (cyc < 0.58) {
+    } else if (cyc < drag + gap) {
       g.lineStyle(line, GOLD, 0.8);
-      g.strokeCircle(ox + ax * R, oy + ay * R, 7 * L.dpr);
-    } else if (cyc < 0.75) {
-      const u = (cyc - 0.58) / 0.17;
-      g.fillStyle(GOLD, 0.9);
-      g.fillCircle(ox + ax * R, oy + ay * R, 7 * L.dpr);
+      g.strokeCircle(gx, gy, 7 * L.dpr);
+    } else if (cyc < drag + gap + 0.35) {
+      const u = (cyc - drag - gap) / 0.35;
+      g.fillStyle(GOLD, 0.9 * (1 - u * 0.5));
+      g.fillCircle(gx, gy, 7 * L.dpr);
       g.lineStyle(line, GOLD, 0.9 * (1 - u));
-      g.strokeCircle(ox + ax * R, oy + ay * R, (8 + 16 * u) * L.dpr);
+      g.strokeCircle(gx, gy, (8 + 16 * u) * L.dpr);
     }
   }
 
@@ -534,7 +571,12 @@ export class Colony3Scene extends Phaser.Scene {
     this.controls.suspend();
     this.teach?.destroy();
     this.teach = null;
-    const rec = c3Record(this.sim, this.orient(), new Date().toISOString());
+    const rec = c3Record(
+      this.sim,
+      this.orient(),
+      new Date().toISOString(),
+      this.pilot ? "bot" : this.inputDevice(),
+    );
     appendLog(rec);
     const L = services.layout;
     const u = L.ui;
@@ -546,7 +588,7 @@ export class Colony3Scene extends Phaser.Scene {
     const bud = rec.load.find((l) => l.phase === 1);
     const lines = [
       `${kit.label} BITE ${Math.round(kit.bite * 100)}%  SEED ${formatSeed(rec.seed)}`,
-      `LUNGE ${rec.lunge}PX / ${rec.recharge}S   ${rec.orient.toUpperCase()}`,
+      `LUNGE ${rec.lunge}PX / ${rec.recharge}S   ${rec.orient.toUpperCase()}  ${rec.input.toUpperCase()}`,
       `TIME ${secs(rec.duration)}  MASS ${pct(rec.mass)}  SIZE ${rec.size.toFixed(1)}PX`,
       `BITES ${rec.bites} OF ${rec.lunges} LUNGES  RIND ${rec.bumps}  FIRST ${secs(rec.firstBite)}`,
       `REVERSAL ${secs(rec.firstReversal)}  DAUGHTERS EATEN ${rec.daughtersEaten}/2`,

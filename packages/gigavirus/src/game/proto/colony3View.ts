@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { len, TAU } from "../../sim/math.ts";
 import { C3 } from "../../sim/proto/colony3.ts";
+import { shotHeading } from "../../sim/proto/colony3.ts";
 import type { C3Body, C3Event, Colony3 } from "../../sim/proto/colony3.ts";
 import { flashScale, flickerRate } from "../services.ts";
 
@@ -83,6 +84,7 @@ const MOTHER = 0x2a_44_38;
 const RIND = 0x7e_9a_86;
 const VIRUS = 0x3d_f5_c8;
 const DANGER = 0xff_4b_2b;
+const BUMP = 0xb8_c4_c0;
 
 interface Trail {
   pts: Array<{ x: number; y: number }>;
@@ -110,6 +112,7 @@ export class Colony3View {
   private trails = new Map<number, Trail>();
   private bursts: Array<Burst> = [];
   private hurtFlash = 0;
+  private arcs: Array<{ x: number; y: number; nx: number; ny: number; t: number }> = [];
   private biteFlash = 0;
 
   constructor(scene: Phaser.Scene, frame: C3Frame) {
@@ -142,7 +145,7 @@ export class Colony3View {
       this.burst(e.x, e.y, 0.22, 4, 26, SEAM, 2);
       this.biteFlash = 1;
     } else if (e.type === "bump") {
-      this.burst(e.x, e.y, 0.15, 3, 12, RIND, 1.5);
+      this.arcs.push({ x: e.x, y: e.y, nx: e.nx, ny: e.ny, t: this.t });
     } else if (e.type === "hit") {
       this.hurtFlash = 1;
       this.burst(e.x, e.y, 0.3, 6, 30, DANGER, 2);
@@ -201,7 +204,7 @@ export class Colony3View {
     this.bursts.push({ x, y, t: this.t, dur, r0, r1, color, width });
   }
 
-  update(dt: number, sim: Colony3, aim: { x: number; y: number } | null): void {
+  update(dt: number, sim: Colony3, aim: { x: number; y: number } | null, reach = false): void {
     this.t += dt;
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 3);
     this.biteFlash = Math.max(0, this.biteFlash - dt * 8);
@@ -232,7 +235,7 @@ export class Colony3View {
       }
     }
     this.drawShots(sim);
-    this.drawAim(sim, aim);
+    this.drawAim(sim, aim, reach);
     this.drawPlayer(sim);
     this.drawBursts();
   }
@@ -346,11 +349,19 @@ export class Colony3View {
       if (v.state !== "shown") {
         continue;
       }
+      if (v.anchor === "glide" || v.fam === "nurse") {
+        continue;
+      }
       const u = Math.min(1, Math.max(0, 1 - (v.fire - sim.t) / 0.65));
-      sim.volleyOrigin(v, sim.t, tmp);
+      sim.anchorAt(v.anchor, v.slot, sim.t, tmp);
       const ox = this.sx(tmp.x, tmp.y);
       const oy = this.sy(tmp.x, tmp.y);
-      const lead = v.anchor === "lobe" ? sim.mother.r * 0.65 : C3.daughterD / 2;
+      const lead =
+        v.anchor === "lobe"
+          ? sim.mother.r * v.lead
+          : v.anchor === "socket"
+            ? C3.daughterD / 2
+            : v.lead;
       const r0 = this.px(lead);
       const r1 = this.px(lead + 3 + 7 * u);
       g.lineStyle(this.px(1.6), NEEDLE, 0.3 + 0.6 * u);
@@ -474,57 +485,64 @@ export class Colony3View {
       const r = this.px(s.r);
       const left = s.life - (sim.t - s.t0);
       const fade = left < 0.2 ? Math.max(0.35, left / 0.2) : 1;
+      const a = this.sa(shotHeading(s, sim.t));
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const tip = r + this.px(2);
+      const half = r * 0.5;
       g.fillStyle(INK, fade);
-      g.fillCircle(x, y, r);
+      g.fillCircle(x, y, r + lw);
+      g.fillTriangle(
+        x + ca * (tip + lw),
+        y + sa * (tip + lw),
+        x - sa * (half + lw),
+        y + ca * (half + lw),
+        x + sa * (half + lw),
+        y - ca * (half + lw),
+      );
       g.fillStyle(NEEDLE, fade);
-      g.fillCircle(x, y, r - lw);
-      const a = this.sa(s.a);
+      g.fillCircle(x, y, r);
       g.fillStyle(NEEDLE_TIP, fade);
-      g.fillCircle(x + Math.cos(a) * r * 0.42, y + Math.sin(a) * r * 0.42, r * 0.42);
+      g.fillTriangle(
+        x + ca * tip,
+        y + sa * tip,
+        x - sa * half * 0.8,
+        y + ca * half * 0.8,
+        x + sa * half * 0.8,
+        y - ca * half * 0.8,
+      );
     }
   }
 
-  private drawAim(sim: Colony3, aim: { x: number; y: number } | null): void {
+  private drawAim(sim: Colony3, aim: { x: number; y: number } | null, reach: boolean): void {
     const p = sim.player;
-    if (!aim || p.lungeT >= 0 || p.charges <= 0 || sim.result !== "none") {
+    if (!aim || p.lungeT >= 0 || (p.charges <= 0 && !reach) || sim.result !== "none") {
       return;
     }
-    const m = sim.mother;
     const al = len(aim.x, aim.y);
     if (al < 0.05) {
       return;
     }
-    const dx = aim.x / al;
-    const dy = aim.y / al;
-    const seam = sim.seamTarget(p.x, p.y, dx, dy);
+    const hit = sim.aimPreview(p.x, p.y, aim.x / al, aim.y / al);
+    if (hit.kind === "none" && !reach) {
+      return;
+    }
     const g = this.top;
-    if (seam) {
-      g.lineStyle(this.px(1.5), SEAM, 0.75);
-      g.lineBetween(
-        this.sx(p.x, p.y),
-        this.sy(p.x, p.y),
-        this.sx(seam.x, seam.y),
-        this.sy(seam.x, seam.y),
+    if (hit.kind === "none" || p.charges <= 0) {
+      g.lineStyle(this.px(1.2), VIRUS, 0.4);
+    } else {
+      g.lineStyle(
+        this.px(1.5),
+        hit.kind === "seam" ? SEAM : DANGER,
+        hit.kind === "seam" ? 0.75 : 0.6,
       );
-      return;
     }
-    const ox = p.x - m.x;
-    const oy = p.y - m.y;
-    const b = ox * dx + oy * dy;
-    const R = m.r + sim.bodyR;
-    const c = ox * ox + oy * oy - R * R;
-    const disc = b * b - c;
-    if (disc < 0) {
-      return;
-    }
-    const tHit = -b - Math.sqrt(disc);
-    if (tHit <= 0 || tHit > sim.cfg.lungeDist) {
-      return;
-    }
-    const ex = p.x + dx * (tHit + sim.bodyR);
-    const ey = p.y + dy * (tHit + sim.bodyR);
-    g.lineStyle(this.px(1.5), DANGER, 0.6);
-    g.lineBetween(this.sx(p.x, p.y), this.sy(p.x, p.y), this.sx(ex, ey), this.sy(ex, ey));
+    g.lineBetween(
+      this.sx(p.x, p.y),
+      this.sy(p.x, p.y),
+      this.sx(hit.x, hit.y),
+      this.sy(hit.x, hit.y),
+    );
   }
 
   private drawPlayer(sim: Colony3): void {
@@ -580,6 +598,22 @@ export class Colony3View {
 
   private drawBursts(): void {
     const g = this.top;
+    this.arcs = this.arcs.filter((a) => this.t - a.t < 0.15);
+    for (const a of this.arcs) {
+      const u = (this.t - a.t) / 0.15;
+      const ang = this.sa(Math.atan2(a.ny, a.nx));
+      const cx = this.sx(a.x, a.y) + Math.cos(ang) * this.px(2);
+      const cy = this.sy(a.x, a.y) + Math.sin(ang) * this.px(2);
+      const rr = this.px(7 + 7 * u);
+      g.lineStyle(this.px(5), INK, 0.8 * (1 - u));
+      g.beginPath();
+      g.arc(cx, cy, rr, ang - 1.1, ang + 1.1, false);
+      g.strokePath();
+      g.lineStyle(this.px(2.5), BUMP, 1 - u);
+      g.beginPath();
+      g.arc(cx, cy, rr, ang - 1.1, ang + 1.1, false);
+      g.strokePath();
+    }
     const keep: Array<Burst> = [];
     const fs = flashScale();
     for (const b of this.bursts) {

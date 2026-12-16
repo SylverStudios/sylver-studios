@@ -140,7 +140,7 @@ export class DodgePilot implements C3Pilot {
   private decide(sim: Colony3): void {
     const t0 = sim.t;
     const o = sim.routeOpts();
-    const f = sim.field(t0, this.o.horizon, [], []);
+    const f = sim.field(t0, this.o.horizon);
     const p = sim.player;
     const start: Walker = { x: p.x, y: p.y, vx: p.vx, vy: p.vy };
     const kr = Math.round(this.o.react / f.dt);
@@ -200,14 +200,9 @@ export class DodgePilot implements C3Pilot {
       const dl = len(dx, dy) || 1;
       const seam = sim.seamTarget(at.x, at.y, dx / dl, dy / dl);
       if (seam) {
-        const sx = seam.x - at.x;
-        const sy = seam.y - at.y;
-        const sl = len(sx, sy) || 1;
-        if (sl - sim.bodyR < sim.cfg.lungeDist * 0.95) {
-          lunge = true;
-          lx = sx / sl;
-          ly = sy / sl;
-        }
+        lunge = true;
+        lx = seam.dx;
+        ly = seam.dy;
       }
     }
     this.queue.push({ t: t0 + this.o.react, x: lx, y: ly, lunge });
