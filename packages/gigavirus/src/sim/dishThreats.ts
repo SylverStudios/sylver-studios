@@ -1,18 +1,23 @@
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import type { SimEvent } from "./events.ts";
+import type { Steer } from "./behaviors.ts";
 import { approachAngle, clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
 import type { Rng } from "./rng.ts";
 import { SPECIES } from "./species.ts";
-import type { Creature, SpeciesDef, ViewRect } from "./types.ts";
+import type { Creature, SpeciesDef, ViewRect, ViewZone } from "./types.ts";
 
-export type DishAttackKind = "curl" | "fan" | "bow";
+export type DishAttackKind = "curl" | "fan" | "bow" | "claim" | "inhale";
 export type DishAttackRole = "meal" | "exit" | "show";
 
 const DISH_TELL = {
   curl: 31,
   fan: 32,
   bow: 33,
+  claim: 1,
+  inhale: 1,
 } as const;
+
+const HUNT_CHASE = 2;
 
 export const THREAT = {
   visibleBudget: 1.14,
@@ -62,12 +67,31 @@ export const THREAT = {
   heldGap: 0.5,
   bornAge: 0.1,
   openAt: 4,
+  claimAhead: 3.2,
+  claimLate: 0.8,
+  claimHold: 1.6,
+  claimFirst: 0.6,
+  inhaleTell: 0.8,
+  inhaleEta: 0.6,
+  inhaleHold: 2.4,
+  inhaleReach: 1,
+  inhaleTurn: 2.6,
+  inhalePad: 1.5,
+  routeStep: 0.05,
+  routeHorizon: 3,
+  routeMargin: 0.5,
+  routeAlts: 6,
+  tellReach: 2,
+  zoneSlack: 0.5,
+  zoneStep: 0.05,
 } as const;
 
 const KIND_OF = new Map<string, DishAttackKind>([
   ["bacillus", "curl"],
   ["vibrio", "fan"],
   ["paramecium", "bow"],
+  ["amoeba", "claim"],
+  ["rotifer", "inhale"],
 ]);
 
 export interface ThreatPlayer {
@@ -82,6 +106,7 @@ export interface ThreatPlayer {
 export interface ThreatHost {
   time: number;
   view: ViewRect;
+  zones: ReadonlyArray<ViewZone>;
   arenaR: number;
   player: ThreatPlayer;
   edibleR: number;
@@ -119,6 +144,8 @@ interface Attack {
   needleV: number;
   fired: boolean;
   seen: boolean;
+  mx: number;
+  my: number;
 }
 
 export interface DishTellView {
@@ -182,6 +209,10 @@ function touchesView(v: ViewRect, x: number, y: number, r: number): boolean {
   return x + r > v.x && x - r < v.x + v.w && y + r > v.y && y - r < v.y + v.h;
 }
 
+function underControl(v: ViewRect, zones: ReadonlyArray<ViewZone>, x: number, y: number): boolean {
+  return zones.some((z) => len(x - v.x - z.x * v.w, y - v.y - z.y * v.h) < z.r * v.w);
+}
+
 interface Meal {
   c: Creature;
   eta: number;
@@ -205,6 +236,22 @@ interface Plan {
 }
 
 const TMP = { x: 0, y: 0, h: 0 };
+const BODY = { x: 0, y: 0, h: 0 };
+
+function tellFor(kind: DishAttackKind, c: Creature): number {
+  switch (kind) {
+    case "curl":
+      return THREAT.curlTell;
+    case "fan":
+      return THREAT.fanTell;
+    case "bow":
+      return THREAT.bowTell;
+    case "claim":
+      return c.species.params.alertTime ?? 0.75;
+    case "inhale":
+      return THREAT.inhaleTell;
+  }
+}
 
 export class DishThreats {
   private readonly rng: Rng;
@@ -224,12 +271,12 @@ export class DishThreats {
   budget: number = THREAT.visibleBudget;
   hidden: number = THREAT.edgeBudget;
   readonly metrics: ThreatMetrics = {
-    tells: { curl: 0, fan: 0, bow: 0 },
-    fired: { curl: 0, fan: 0, bow: 0 },
+    tells: { curl: 0, fan: 0, bow: 0, claim: 0, inhale: 0 },
+    fired: { curl: 0, fan: 0, bow: 0, claim: 0, inhale: 0 },
     cancelled: 0,
     heldBack: 0,
     roles: { meal: 0, exit: 0, show: 0 },
-    firstAt: { curl: -1, fan: -1, bow: -1 },
+    firstAt: { curl: -1, fan: -1, bow: -1, claim: -1, inhale: -1 },
   };
 
   constructor(rng: Rng) {
@@ -267,7 +314,7 @@ export class DishThreats {
 
   steer(c: Creature, host: ThreatHost, dt: number): boolean {
     const a = this.attacks.get(c.id);
-    if (!a) {
+    if (!a || a.kind === "claim" || a.kind === "inhale") {
       return false;
     }
     const t = host.time;
@@ -301,6 +348,52 @@ export class DishThreats {
     return true;
   }
 
+  drive(c: Creature, host: ThreatHost, dt: number, out: Steer): boolean {
+    const a = this.attacks.get(c.id);
+    if (!a || (a.kind !== "claim" && a.kind !== "inhale")) {
+      return false;
+    }
+    const t = host.time;
+    const telling = t < a.fireAt;
+    c.telegraph = telling ? Math.max(0.001, a.fireAt - t) : 0;
+    c.telegraphKind = telling ? DISH_TELL[a.kind] : 0;
+    out.ax = -c.vx * 4;
+    out.ay = -c.vy * 4;
+    const meal = host.byId(a.meal);
+    if (a.kind === "inhale") {
+      if (meal?.alive) {
+        a.qx = meal.x;
+        a.qy = meal.y;
+      }
+      a.aim = Math.atan2(a.qy - c.y, a.qx - c.x);
+      c.heading = approachAngle(c.heading, a.aim, THREAT.inhaleTurn * dt);
+      if (!telling) {
+        c.vortex = Math.min(1, c.vortex + dt * 2);
+      }
+      out.cap = 4;
+      return true;
+    }
+    const sp = c.species.params;
+    if (meal?.alive) {
+      a.qx += meal.x - a.mx;
+      a.qy += meal.y - a.my;
+      a.mx = meal.x;
+      a.my = meal.y;
+    }
+    const dx = a.qx - c.x;
+    const dy = a.qy - c.y;
+    const d = len(dx, dy);
+    if (telling || d < 1) {
+      out.cap = telling ? sp.speed * 0.2 : sp.speed;
+      return true;
+    }
+    const v = Math.min(sp.speed, Math.sqrt(2 * sp.accel * d));
+    out.ax = ((dx / d) * v - c.vx) * 3;
+    out.ay = ((dy / d) * v - c.vy) * 3;
+    out.cap = sp.speed;
+    return true;
+  }
+
   update(host: ThreatHost, dt: number): void {
     this.updateCues(host);
     this.advance(host);
@@ -319,7 +412,8 @@ export class DishThreats {
         continue;
       }
       const flipped = c.r < host.edibleR || c.stun > 0 || !host.active;
-      if (!a.fired && flipped) {
+      const contest = a.kind === "claim" || a.kind === "inhale";
+      if (!a.fired && (flipped || (contest && !host.byId(a.meal)?.alive))) {
         this.attacks.delete(id);
         c.telegraph = 0;
         c.telegraphKind = 0;
@@ -333,6 +427,10 @@ export class DishThreats {
       if (a.fired && flipped && a.kind !== "fan" && t < a.endAt) {
         a.endAt = t;
         a.restUntil = t;
+      }
+      if (a.fired && contest && !host.byId(a.meal)?.alive) {
+        a.endAt = Math.min(a.endAt, t);
+        a.restUntil = Math.min(a.restUntil, t);
       }
       if (a.fired && t >= a.restUntil) {
         this.attacks.delete(id);
@@ -394,7 +492,8 @@ export class DishThreats {
         continue;
       }
       const visible = touchesView(v, c.x, c.y, c.r);
-      if (visible) {
+      const covered = visible && !c.species.hazard && underControl(v, host.zones, c.x, c.y);
+      if (visible && !covered) {
         if (c.age <= THREAT.bornAge && !this.cueOwner.has(c.id) && !this.seen.has(c.id)) {
           this.born.add(c.id);
         }
@@ -403,7 +502,7 @@ export class DishThreats {
         continue;
       }
       this.born.delete(c.id);
-      const flagged = this.railFlag(c, host, cx, cy, reach, p);
+      const flagged = !covered && this.railFlag(c, host, cx, cy, reach, p);
       this.cue.update(c.id, t, flagged);
     }
   }
@@ -582,19 +681,24 @@ export class DishThreats {
       const p = host.player;
       for (let mi = 0; mi < meals.length; mi++) {
         const meal = meals[mi];
-        if (active.some((a) => a.meal === meal.c.id)) {
+        const on = active.filter((a) => a.meal === meal.c.id);
+        if (on.some((a) => a.kind !== "claim" || !a.fired)) {
           continue;
         }
         for (const c of host.creatures) {
           const kind = this.eligible(c, host);
-          if (!kind) {
+          if (!kind || (on.length > 0 && kind !== "inhale")) {
             continue;
           }
           const plan = this.planFor(c, kind, meal, host);
           if (!plan) {
             continue;
           }
-          if (active.length > 0) {
+          plan.score += mi * 0.25;
+          if (best && plan.score >= best.plan.score) {
+            continue;
+          }
+          if (active.length > 0 && on.length === 0) {
             const b0 = Math.atan2(plan.qy - p.y, plan.qx - p.x);
             const apart = active.every(
               (a) =>
@@ -604,8 +708,7 @@ export class DishThreats {
               continue;
             }
           }
-          plan.score += mi * 0.25;
-          if (!best || plan.score < best.plan.score) {
+          if (this.openRoute(c, plan, meal, host)) {
             best = { c, plan };
           }
         }
@@ -680,6 +783,12 @@ export class DishThreats {
     if (kind === "bow" && host.progress < THREAT.bowAt) {
       return undefined;
     }
+    if ((kind === "claim" || kind === "inhale") && host.graceR > 0) {
+      return undefined;
+    }
+    if (kind === "claim" && c.mode === HUNT_CHASE) {
+      return undefined;
+    }
     const t = host.time;
     if ((this.cool.get(c.id) ?? Number.NEGATIVE_INFINITY) > t) {
       return undefined;
@@ -688,6 +797,9 @@ export class DishThreats {
       return undefined;
     }
     if (!inView(host.view, c.x, c.y, c.r) || this.cue.age(c.id, t) < THREAT.seenBefore) {
+      return undefined;
+    }
+    if (!this.clearOfControls(c, kind, host)) {
       return undefined;
     }
     if (kind === "fan" && c.groupId !== 0) {
@@ -706,6 +818,30 @@ export class DishThreats {
     return kind;
   }
 
+  private clearOfControls(c: Creature, kind: DishAttackKind, host: ThreatHost): boolean {
+    if (host.zones.length === 0) {
+      return true;
+    }
+    const v = host.view;
+    const p = host.player;
+    const sp = len(p.vx, p.vy);
+    const k = sp > host.topSpeed ? host.topSpeed / sp : 1;
+    const tell = tellFor(kind, c);
+    const n = Math.ceil(tell / THREAT.zoneStep);
+    for (let i = 0; i <= n; i++) {
+      const tau = (tell * i) / n;
+      const x = c.x - p.vx * k * tau;
+      const y = c.y - p.vy * k * tau;
+      const keep = c.r * THREAT.tellReach + THREAT.zoneSlack * host.topSpeed * tau;
+      for (const z of host.zones) {
+        if (len(x - v.x - z.x * v.w, y - v.y - z.y * v.h) < z.r * v.w + keep) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
   private planFor(
     c: Creature,
     kind: DishAttackKind,
@@ -717,6 +853,12 @@ export class DishThreats {
     const u = p.r;
     if (kind === "fan") {
       return this.planFan(c, meal, host);
+    }
+    if (kind === "claim") {
+      return this.planClaim(c, meal, host);
+    }
+    if (kind === "inhale") {
+      return this.planInhale(c, meal);
     }
     const role: DishAttackRole = show ? "show" : kind === "bow" ? "exit" : "meal";
     let qx = meal.c.x;
@@ -774,9 +916,6 @@ export class DishThreats {
         if (!this.arcValid(c, h0, k, total, v, tell, host)) {
           continue;
         }
-        if (role !== "show" && !this.leavesMeal(c, meal, h0, k, total, host)) {
-          continue;
-        }
         const score = Math.abs(tArr - tWant) + (1 - cross) * 0.4 + this.rng.next() * 0.05;
         if (!best || score < best.score) {
           best = { kind, role, meal: meal.c.id, h0, k, v, len: total, aim: h0, qx, qy, score };
@@ -820,28 +959,180 @@ export class DishThreats {
     return true;
   }
 
-  private leavesMeal(
+  private planClaim(c: Creature, meal: Meal, host: ThreatHost): Plan | undefined {
+    const p = host.player;
+    const u = p.r;
+    const sp = Math.max(len(p.vx, p.vy), host.topSpeed * 0.5);
+    const near = meal.c.r + u + c.r;
+    const far = meal.c.r + THREAT.claimAhead * u + c.r;
+    const along = (c.x - meal.c.x) * meal.dirX + (c.y - meal.c.y) * meal.dirY;
+    const s0 = clamp(along, near, far);
+    const qx = meal.c.x + meal.dirX * s0;
+    const qy = meal.c.y + meal.dirY * s0;
+    const D = len(qx - c.x, qy - c.y);
+    const tell = tellFor("claim", c);
+    const v = c.species.params.speed * 0.85;
+    const tArr = tell + Math.max(0, D - c.r * 0.5) / v;
+    const tWant = meal.eta + (s0 - meal.c.r - c.r) / sp;
+    if (tArr > tWant + THREAT.claimLate) {
+      return undefined;
+    }
+    const h0 = Math.atan2(qy - c.y, qx - c.x);
+    if (!this.arcValid(c, h0, 0, D, v, tell, host)) {
+      return undefined;
+    }
+    return {
+      kind: "claim",
+      role: "exit",
+      meal: meal.c.id,
+      h0,
+      k: 0,
+      v,
+      len: D,
+      aim: h0,
+      qx,
+      qy,
+      score: Math.max(0, tArr - tWant) - THREAT.claimFirst + this.rng.next() * 0.05,
+    };
+  }
+
+  private planInhale(c: Creature, meal: Meal): Plan | undefined {
+    const o = meal.c;
+    if (o.r >= c.r * 0.7 || meal.eta < THREAT.inhaleEta) {
+      return undefined;
+    }
+    const aim = Math.atan2(o.y - c.y, o.x - c.x);
+    const mx = c.x + Math.cos(aim) * c.r * 0.85;
+    const my = c.y + Math.sin(aim) * c.r * 0.85;
+    const dm = len(o.x - mx, o.y - my);
+    const range = c.r * (c.species.params.pullRange ?? 4.5);
+    if (dm > range * THREAT.inhaleReach || dm < c.r * 0.6) {
+      return undefined;
+    }
+    const px = (mx - o.x) / dm;
+    const py = (my - o.y) / dm;
+    const cross = Math.abs(px * meal.dirY - py * meal.dirX);
+    if (cross < Math.sin(THREAT.crossAngle) || px * meal.dirX + py * meal.dirY < -0.2) {
+      return undefined;
+    }
+    return {
+      kind: "inhale",
+      role: "meal",
+      meal: o.id,
+      h0: aim,
+      k: 0,
+      v: 1,
+      len: 0,
+      aim,
+      qx: o.x,
+      qy: o.y,
+      score:
+        Math.abs(meal.eta - THREAT.inhaleTell - 0.6) * 0.3 +
+        (1 - cross) * 0.4 +
+        this.rng.next() * 0.05,
+    };
+  }
+
+  private bodyAt(c: Creature, plan: Plan, t: number, tell: number, u: number): number {
+    if (plan.kind === "inhale") {
+      BODY.x = c.x;
+      BODY.y = c.y;
+      return c.r + THREAT.inhalePad * u;
+    }
+    if (t < tell || plan.kind === "fan") {
+      BODY.x = c.x;
+      BODY.y = c.y;
+      return c.r;
+    }
+    arcPoint(c.x, c.y, plan.h0, plan.k, Math.min(plan.len, (t - tell) * plan.v), BODY);
+    return c.r;
+  }
+
+  private openRoute(c: Creature, plan: Plan, meal: Meal, host: ThreatHost): boolean {
+    const p = host.player;
+    const u = p.r;
+    const reach = host.topSpeed * THREAT.routeHorizon;
+    const alts: Array<{ o: Creature; d: number }> = [];
+    const blockers: Array<Creature> = [];
+    for (const o of host.creatures) {
+      if (!o.alive || o === c || o === meal.c) {
+        continue;
+      }
+      const d = len(o.x - p.x, o.y - p.y);
+      if (this.edibleOnScreen(host, o) && o.r >= u * 0.18) {
+        alts.push({ o, d });
+      } else if ((o.species.hazard || o.r >= host.edibleR) && d < reach + o.r + u) {
+        blockers.push(o);
+      }
+    }
+    alts.sort((a, b) => a.d - b.d);
+    const n = Math.min(alts.length, THREAT.routeAlts);
+    for (let i = 0; i < n; i++) {
+      if (this.routeClear(alts[i].o, c, plan, blockers, host)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private routeClear(
+    o: Creature,
     c: Creature,
-    meal: Meal,
-    h0: number,
-    k: number,
-    total: number,
+    plan: Plan,
+    blockers: ReadonlyArray<Creature>,
     host: ThreatHost,
   ): boolean {
     const p = host.player;
-    const clear = c.r + p.r * THREAT.altClear;
-    for (const o of host.creatures) {
-      if (o === meal.c || !this.edibleOnScreen(host, o) || o.r < p.r * 0.18) {
-        continue;
+    const u = p.r;
+    const top = host.topSpeed;
+    const step = THREAT.routeStep;
+    const accel = ((1.9 * top) / Math.max(0.2, host.reversal)) * step;
+    const margin = THREAT.routeMargin * u;
+    const tell = tellFor(plan.kind, c);
+    const needleR = Math.max(THREAT.needleMin, u * THREAT.needleR);
+    const vn = THREAT.fanSpeed * top;
+    let x = p.x;
+    let y = p.y;
+    let vx = p.vx;
+    let vy = p.vy;
+    for (let t = step; t <= THREAT.routeHorizon; t += step) {
+      const ox = o.x + o.vx * t * 0.5;
+      const oy = o.y + o.vy * t * 0.5;
+      const d = len(ox - x, oy - y) || 1;
+      let wx = ((ox - x) / d) * top - vx;
+      let wy = ((oy - y) / d) * top - vy;
+      const w = len(wx, wy);
+      if (w > accel) {
+        wx *= accel / w;
+        wy *= accel / w;
       }
-      let ok = true;
-      for (let i = 0; i <= 10 && ok; i++) {
-        arcPoint(c.x, c.y, h0, k, (total * i) / 10, TMP);
-        if (len(TMP.x - o.x, TMP.y - o.y) < clear) {
-          ok = false;
+      vx += wx;
+      vy += wy;
+      x += vx * step;
+      y += vy * step;
+      const br = this.bodyAt(c, plan, t, tell, u);
+      if (len(BODY.x - x, BODY.y - y) < u + br + margin) {
+        return false;
+      }
+      if (plan.kind === "fan" && t >= tell) {
+        const mx = c.x + Math.cos(plan.aim) * c.r * 0.9;
+        const my = c.y + Math.sin(plan.aim) * c.r * 0.9;
+        const s = (t - tell) * vn;
+        for (const off of [-THREAT.fanSpread, 0, THREAT.fanSpread]) {
+          const nx = mx + Math.cos(plan.aim + off) * s;
+          const ny = my + Math.sin(plan.aim + off) * s;
+          if (len(nx - x, ny - y) < u + needleR + margin) {
+            return false;
+          }
         }
       }
-      if (ok) {
+      const tb = Math.min(t, 1);
+      for (const b of blockers) {
+        if (len(b.x + b.vx * tb - x, b.y + b.vy * tb - y) < u + b.r + margin) {
+          return false;
+        }
+      }
+      if (len(ox - x, oy - y) < u + o.r) {
         return true;
       }
     }
@@ -908,16 +1199,6 @@ export class DishThreats {
     ) {
       return undefined;
     }
-    const others = host.creatures.some((o) => {
-      if (o === meal.c || !this.edibleOnScreen(host, o) || o.r < u * 0.18) {
-        return false;
-      }
-      const a = Math.atan2(o.y - c.y, o.x - c.x);
-      return Math.abs(wrapAngle(a - aim)) > THREAT.fanSpread * 2;
-    });
-    if (!others) {
-      return undefined;
-    }
     const score = Math.abs(tArr - meal.eta) + this.rng.next() * 0.05;
     return {
       kind: "fan",
@@ -937,14 +1218,17 @@ export class DishThreats {
   private commit(c: Creature, plan: Plan, host: ThreatHost): void {
     const t = host.time;
     const p = host.player;
-    const tell =
-      plan.kind === "curl"
-        ? THREAT.curlTell
-        : plan.kind === "fan"
-          ? THREAT.fanTell
-          : THREAT.bowTell;
+    const tell = tellFor(plan.kind, c);
     const rest = plan.kind === "curl" ? THREAT.curlRest : plan.kind === "bow" ? THREAT.bowRest : 0;
-    const sweep = plan.kind === "fan" ? 0 : plan.len / plan.v;
+    const sweep =
+      plan.kind === "fan"
+        ? 0
+        : plan.kind === "claim"
+          ? Math.min(plan.len / plan.v, THREAT.routeHorizon) + THREAT.claimHold
+          : plan.kind === "inhale"
+            ? THREAT.inhaleHold
+            : plan.len / plan.v;
+    const meal = host.byId(plan.meal);
     const a: Attack = {
       id: c.id,
       kind: plan.kind,
@@ -968,7 +1252,13 @@ export class DishThreats {
       needleV: THREAT.fanSpeed * host.topSpeed,
       fired: false,
       seen: this.seen.has(c.id),
+      mx: meal?.x ?? plan.qx,
+      my: meal?.y ?? plan.qy,
     };
+    if (plan.kind === "claim") {
+      c.mode = 0;
+      c.timer = 0;
+    }
     this.attacks.set(c.id, a);
     this.lastCommit = t;
     if (this.metrics.firstAt[plan.kind] < 0) {
