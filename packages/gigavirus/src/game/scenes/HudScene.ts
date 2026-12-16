@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import { bossDef } from "../../sim/bosses.ts";
-import { COLONY } from "../../sim/colony.ts";
 import { clamp } from "../../sim/math.ts";
 import { OPENING } from "../../sim/opening.ts";
 import { formatSeed } from "../../sim/rng.ts";
@@ -548,7 +547,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const { x, w, y, h, labelY } = this.contestLayout();
     const def = bossDef(sim.stage.bossSpecies);
     const span = 2.2;
-    const ratio = boss.r / Math.max(1, sim.edibleRadius());
+    const ratio = boss.r / Math.max(1, sim.bossEdibleRadius());
     const fill = clamp(ratio / span, 0, 1);
     this.bossGhost = Math.max(this.bossGhost, fill);
     const you = x + Math.round(w / span);
@@ -593,7 +592,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.youText.setPosition(you, y - 3 * u);
     this.youText.setTint(boss.edible ? COLORS.aqua : COLORS.white);
     const parts = sim.bossParts();
-    this.meterLabel.setText(boss.edible ? `${run.bossName}  -  BITE IT` : run.bossName);
+    const cue = def.cue ? `${run.bossName}  -  ${def.cue}` : run.bossName;
+    this.meterLabel.setText(boss.edible ? (def.devourCue ?? `${run.bossName}  -  BITE IT`) : cue);
     this.meterLabel.setTint(boss.edible ? COLORS.aqua : def.labelColor);
     this.meterLabel.setPosition(L.w / 2, labelY);
     const lw = this.meterLabel.width;
@@ -617,10 +617,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     this.partPointer -= dt;
     const boss = sim.bossCreature();
-    const lead = boss
-      ? sim.creatures.filter((c) => c.alive && c.parentId === boss.id && c.slot < COLONY.leadPair)
-      : [];
-    if (lead.length < 2) {
+    const lead = boss ? sim.creatures.filter((c) => c.alive && c.parentId === boss.id) : [];
+    if (lead.length < 1) {
       this.partPointer = 0;
       return;
     }

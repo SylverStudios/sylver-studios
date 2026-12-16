@@ -1153,11 +1153,22 @@ export class PlayScene extends Phaser.Scene {
         haptic(25);
         break;
       }
-      case "bossSplit": {
-        services.audio.play("sfx.apex.roar", { rate: 1.3 });
+      case "bossSplit":
+      case "bossBloom": {
+        services.audio.play("sfx.apex.roar", { rate: e.type === "bossSplit" ? 1.3 : 1.5 });
         this.flashScreen(0.3, 0xe9_f7_74);
         this.camDir.addTrauma(0.6);
-        hud().callout("IT SPLIT!", 0xd3_ef_6a, 1, "flip");
+        hud().callout(e.type === "bossSplit" ? "IT SPLIT!" : "IT BLOOMS!", 0xd3_ef_6a, 1, "flip");
+        break;
+      }
+      case "bossSeeds": {
+        services.audio.play("sfx.mote", { rate: 1.25 });
+        this.particles.burst(e.x, e.y, 10, this.bossColors(), 140, 3, 0.45);
+        hud().pointParts(1.6);
+        break;
+      }
+      case "bossReabsorb": {
+        this.particles.burst(e.x, e.y, 6, this.bossColors(), 60, 2, 0.4);
         break;
       }
       case "bossEdible": {
@@ -1436,10 +1447,9 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: this.slowmo, v: 0.25, duration: 300 });
     hud().bossCard(def.title, def.subtitle);
     if (def.species === "colony") {
-      this.time.delayedCall(700, () => hud().pointParts(7));
       this.time.delayedCall(2300, () => {
         this.partHint = true;
-        hud().prompt("Peel the gold buds", 0xf3_f5_6a);
+        hud().prompt("Catch her golden seeds", 0xf3_f5_6a);
       });
       this.time.delayedCall(7500, () => this.clearPartHint());
     }
