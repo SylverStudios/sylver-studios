@@ -45,6 +45,7 @@ export const services = {
   protoHandling: Number.parseFloat(params.get("handling") ?? ""),
   protoBrake: Number.parseFloat(params.get("brake") ?? ""),
   protoUsed: false,
+  fadeShots: params.get("fadeshots") === "1",
 };
 
 export function haptic(pattern: number | Array<number>): void {

@@ -34,6 +34,7 @@ export const COLONY = {
   surgeSpeed: 300,
   surgeRange: 3.2,
   surgeGapCap: 384,
+  surgeBrake: 900,
   fleeSpeedFactor: 0.56,
   fleeAccel: 520,
   fleeLook: 0.45,
@@ -320,6 +321,15 @@ function blocked(f: Field, k: number, x: number, y: number, pr: number): boolean
 interface Walker {
   x: number;
   y: number;
+  vx: number;
+  vy: number;
+}
+
+interface Stride {
+  speed: number;
+  acc: number;
+  pr: number;
+  lim: number;
 }
 
 function walk(
@@ -327,52 +337,73 @@ function walk(
   w: Walker,
   k0: number,
   k1: number,
-  vx: number,
-  vy: number,
-  pr: number,
-  lim: number,
+  hx: number,
+  hy: number,
+  s: Stride,
 ): boolean {
+  const dt = COLONY.vetoDt;
+  const step = s.acc * dt;
   for (let k = k0 + 1; k <= k1; k++) {
-    w.x += vx * COLONY.vetoDt;
-    w.y += vy * COLONY.vetoDt;
-    const d = len(w.x, w.y);
-    if (d > lim) {
-      w.x *= lim / d;
-      w.y *= lim / d;
+    const dx = hx * s.speed - w.vx;
+    const dy = hy * s.speed - w.vy;
+    const dl = len(dx, dy);
+    if (dl <= step) {
+      w.vx = hx * s.speed;
+      w.vy = hy * s.speed;
+    } else {
+      w.vx += (dx / dl) * step;
+      w.vy += (dy / dl) * step;
     }
-    if (blocked(f, k, w.x, w.y, pr)) {
+    w.x += w.vx * dt;
+    w.y += w.vy * dt;
+    const d = len(w.x, w.y);
+    if (d > s.lim) {
+      w.x *= s.lim / d;
+      w.y *= s.lim / d;
+    }
+    if (blocked(f, k, w.x, w.y, s.pr)) {
       return false;
     }
   }
   return true;
 }
 
-function escapes(
-  f: Field,
-  x: number,
-  y: number,
-  vx: number,
-  vy: number,
-  speed: number,
-  pr: number,
-  lim: number,
-): boolean {
-  const start: Walker = { x, y };
+function coast(f: Field, w: Walker, k1: number, s: Stride): boolean {
+  const dt = COLONY.vetoDt;
+  for (let k = 1; k <= k1; k++) {
+    w.x += w.vx * dt;
+    w.y += w.vy * dt;
+    const d = len(w.x, w.y);
+    if (d > s.lim) {
+      w.x *= s.lim / d;
+      w.y *= s.lim / d;
+    }
+    if (blocked(f, k, w.x, w.y, s.pr)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function escapes(f: Field, from: Walker, s: Stride): boolean {
+  const start: Walker = { ...from };
   const kr = Math.min(f.steps, Math.round(COLONY.vetoReact / COLONY.vetoDt));
-  if (!walk(f, start, 0, kr, vx, vy, pr, lim)) {
+  if (!coast(f, start, kr, s)) {
     return false;
   }
   if (kr >= f.steps) {
     return true;
   }
-  const a: Walker = { x: 0, y: 0 };
-  const b: Walker = { x: 0, y: 0 };
+  const a: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
+  const b: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
   for (const [hx, hy] of HEADS) {
     for (const leg of COLONY.vetoLegs) {
       a.x = start.x;
       a.y = start.y;
+      a.vx = start.vx;
+      a.vy = start.vy;
       const k1 = Math.min(f.steps, kr + Math.round(leg / COLONY.vetoDt));
-      if (!walk(f, a, kr, k1, hx * speed, hy * speed, pr, lim)) {
+      if (!walk(f, a, kr, k1, hx, hy, s)) {
         continue;
       }
       if (k1 >= f.steps) {
@@ -381,7 +412,9 @@ function escapes(
       for (const [gx, gy] of HEADS) {
         b.x = a.x;
         b.y = a.y;
-        if (walk(f, b, k1, f.steps, gx * speed, gy * speed, pr, lim)) {
+        b.vx = a.vx;
+        b.vy = a.vy;
+        if (walk(f, b, k1, f.steps, gx, gy, s)) {
           return true;
         }
       }
@@ -566,7 +599,7 @@ export class ColonyBoss implements ApexBoss {
       case ColonyState.Pursue: {
         tvx = (dx / d) * COLONY.pursueSpeed * haste;
         tvy = (dy / d) * COLONY.pursueSpeed * haste;
-        accel = 90;
+        accel = len(c.vx, c.vy) > COLONY.pursueSpeed * haste * 1.5 ? COLONY.surgeBrake : 90;
         this.surgeTimer -= dt;
         if (!host.playerAlive) {
           break;
@@ -2104,7 +2137,7 @@ export class ColonyBoss implements ApexBoss {
     const r = c.r;
     let vx = c.vx;
     let vy = c.vy;
-    let wait = 0;
+    let wait = Number.POSITIVE_INFINITY;
     let dur = 0;
     let sx = 0;
     let sy = 0;
@@ -2117,17 +2150,22 @@ export class ColonyBoss implements ApexBoss {
       sx = (dx / d) * COLONY.surgeSpeed;
       sy = (dy / d) * COLONY.surgeSpeed;
     } else if (this.state === ColonyState.Surge) {
+      wait = 0;
       dur = Math.max(0, this.stateTimer);
       sx = vx;
       sy = vy;
       vx = 0;
       vy = 0;
     }
+    const sp = len(sx, sy);
+    const stop = sp / COLONY.surgeBrake;
     return (tau, out) => {
       const a = Math.min(tau, wait);
       const b = clamp(tau - wait, 0, dur);
-      out.x = x + vx * a + sx * b;
-      out.y = y + vy * a + sy * b;
+      const q = clamp(tau - wait - dur, 0, stop);
+      const tail = sp > 0 ? q - (0.5 * COLONY.surgeBrake * q * q) / sp : 0;
+      out.x = x + vx * a + sx * (b + tail);
+      out.y = y + vy * a + sy * (b + tail);
       out.r = r;
       return true;
     };
@@ -2143,10 +2181,15 @@ export class ColonyBoss implements ApexBoss {
   ): boolean {
     const horizon = extraBand ? lead : clamp(lead + 1.4, 1.6, 2);
     const f = this.buildField(host, c, horizon, extra, extraBand, skip);
-    const pr = host.playerR * TUNING.capsid.damageHitboxScale + COLONY.vetoMargin;
-    const speed = COLONY.vetoSpeed * Math.max(1, host.playerSwimSpeed);
-    const lim = host.arenaR - host.playerR;
-    return escapes(f, host.playerX, host.playerY, host.playerVX, host.playerVY, speed, pr, lim);
+    const top = Math.max(1, host.playerSwimSpeed);
+    const stride: Stride = {
+      speed: COLONY.vetoSpeed * top,
+      acc: (1.9 * top) / Math.max(0.1, host.reversal),
+      pr: host.playerR * TUNING.capsid.damageHitboxScale + COLONY.vetoMargin,
+      lim: host.arenaR - host.playerR,
+    };
+    const from: Walker = { x: host.playerX, y: host.playerY, vx: host.playerVX, vy: host.playerVY };
+    return escapes(f, from, stride);
   }
 
   private buildField(

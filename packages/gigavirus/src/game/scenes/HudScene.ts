@@ -549,7 +549,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const u = L.ui;
     const { x, w, y, h, labelY } = this.contestLayout();
     const def = bossDef(sim.stage.bossSpecies);
-    const span = 2.2;
+    const span = sim.boss?.meterSpan?.() ?? 2.2;
     const ratio = boss.r / Math.max(1, sim.bossEdibleRadius());
     const fill = clamp(ratio / span, 0, 1);
     this.bossGhost = Math.max(this.bossGhost, fill);
@@ -639,7 +639,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     this.partPointer -= dt;
     const boss = sim.bossCreature();
-    const lead = boss ? sim.creatures.filter((c) => c.alive && c.parentId === boss.id) : [];
+    const lead: Array<Creature> = [];
+    for (const c of sim.creatures) {
+      if (boss && c.alive && c.parentId === boss.id && c.species.id === "nodule") {
+        lead.push(c);
+      }
+    }
     if (lead.length < 1) {
       this.partPointer = 0;
       return;

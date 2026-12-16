@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { COLONY } from "./colony.ts";
+import { COLONY, colonyOf } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { topSpeed } from "./player.ts";
@@ -27,7 +27,43 @@ function colonySim(muts: ReadonlyArray<string> = []): Sim {
 
 function seeds(sim: Sim): Array<Creature> {
   const boss = sim.bossCreature();
-  return boss ? sim.creatures.filter((c) => c.alive && c.parentId === boss.id) : [];
+  const out: Array<Creature> = [];
+  for (const c of sim.creatures) {
+    if (boss && c.alive && c.parentId === boss.id && c.species.id === "nodule") {
+      out.push(c);
+    }
+  }
+  return out;
+}
+
+function alive(sim: Sim, species: string): Array<Creature> {
+  const out: Array<Creature> = [];
+  for (const c of sim.creatures) {
+    if (c.alive && c.species.id === species) {
+      out.push(c);
+    }
+  }
+  return out;
+}
+
+function watch(sim: Sim): void {
+  const p = sim.player;
+  sim.setView({ x: p.x - 1400, y: p.y - 1400, w: 2800, h: 2800 });
+}
+
+function watchN(sim: Sim, n: number): Array<SimEvent> {
+  const out: Array<SimEvent> = [];
+  for (let i = 0; i < n; i++) {
+    watch(sim);
+    out.push(...stepN(sim, 1));
+  }
+  return out;
+}
+
+function fightStarted(sim: Sim): void {
+  for (let i = 0; i < 900 && alive(sim, "daughter").length === 0; i++) {
+    watchN(sim, 1);
+  }
 }
 
 const seen: Array<SimEvent> = [];
@@ -81,7 +117,7 @@ describe("the Colony feed fight", () => {
     }
   });
 
-  it("each catch takes 5% of her starting area and grants 2% of the entry area, scaled by biomass", () => {
+  it("each catch takes 3% of her starting area and grants 1.4% of the entry area, scaled by biomass", () => {
     const sim = colonySim(["enzymes"]);
     sim.godMode = true;
     const boss = sim.bossCreature()!;
@@ -143,8 +179,8 @@ describe("the Colony feed fight", () => {
       }
     }
     expect(order).toEqual(["bossSplit", "bossBloom", "bossEdible"]);
-    expect(catches).toBeGreaterThanOrEqual(11);
-    expect(catches).toBeLessThanOrEqual(16);
+    expect(catches).toBeGreaterThanOrEqual(26);
+    expect(catches).toBeLessThanOrEqual(34);
   });
 
   it("the Hunt runs straight away at 0.56x swim speed, slides on the wall and fires nothing new", () => {
@@ -157,8 +193,11 @@ describe("the Colony feed fight", () => {
     const p = sim.player;
     p.x = boss.x - boss.r - p.r * 3;
     p.y = boss.y;
+    const before = new Set(alive(sim, "pollen").map((c) => c.id));
     const ev = stepN(sim, 60);
     expect(ev.some((e) => e.type === "bossTelegraph" || e.type === "bossSurge")).toBe(false);
+    expect(ev.some((e) => e.type === "colonyAttack" && e.phase !== "cancel")).toBe(false);
+    expect(alive(sim, "pollen").some((c) => !before.has(c.id))).toBe(false);
     expect(ev.some((e) => e.type === "bossSeeds")).toBe(false);
     const swim = topSpeed(p.r, sim.stats);
     expect(len(boss.vx, boss.vy)).toBeCloseTo(swim * COLONY.fleeSpeedFactor, 0);
@@ -195,6 +234,201 @@ describe("the Colony feed fight", () => {
     expect(p.capsid).toBe(capsid);
     expect(p.alive).toBe(true);
     expect(red.stun).toBeGreaterThan(0);
+  });
+
+  it("starts her at radius 210 with two daughters riding her skin, larger than the player", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const entry = sim.player.r;
+    expect(boss.r).toBeCloseTo(COLONY.radius, 6);
+    fightStarted(sim);
+    const kids = alive(sim, "daughter");
+    expect(kids).toHaveLength(2);
+    for (const d of kids) {
+      expect(d.r).toBeCloseTo(entry * COLONY.daughterRatio, 6);
+      expect(d.r).toBeGreaterThan(sim.player.r);
+      expect(d.edible).toBe(false);
+      expect(d.parentId).toBe(boss.id);
+      expect(len(d.x - boss.x, d.y - boss.y)).toBeLessThan(boss.r + d.r);
+    }
+  });
+
+  it("rings Pollen from her skin: 9 shots first, then 10 or 11, at 0.42x entry swim speed", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const P =
+      TUNING.player.baseTopSpeed *
+      Math.pow(sim.player.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
+    fightStarted(sim);
+    const counts: Array<number> = [];
+    for (let i = 0; i < 1800 && counts.length < 3; i++) {
+      const before = new Set(alive(sim, "pollen").map((c) => c.id));
+      const out = len(boss.x, boss.y) || 1;
+      sim.player.x = boss.x - (boss.x / out) * (boss.r + 320);
+      sim.player.y = boss.y - (boss.y / out) * (boss.r + 320);
+      sim.player.vx = 0;
+      sim.player.vy = 0;
+      const ev = watchN(sim, 1);
+      if (!ev.some((e) => e.type === "colonyAttack" && e.kind === "pollen" && e.phase === "fire")) {
+        continue;
+      }
+      const fresh = alive(sim, "pollen").filter((c) => !before.has(c.id) && c.age < 0.05);
+      const ring = fresh.filter((c) => len(c.x - boss.x, c.y - boss.y) < boss.r + c.r * 2);
+      counts.push(ring.length);
+      for (const c of ring) {
+        expect(len(c.vx, c.vy)).toBeCloseTo(P * COLONY.pollenSpeed, 0);
+        expect(c.r).toBeCloseTo(sim.player.r * COLONY.shotRatio, 0);
+      }
+    }
+    expect(counts.length).toBe(3);
+    expect(counts[0]).toBeLessThanOrEqual(COLONY.pollenFirstShots);
+    expect(counts[0]).toBeGreaterThanOrEqual(COLONY.pollenFirstShots - 1);
+    for (const n of counts.slice(1)) {
+      expect(n).toBeGreaterThanOrEqual(COLONY.pollenShots[0] - 1);
+      expect(n).toBeLessThanOrEqual(COLONY.pollenShots[1]);
+    }
+  });
+
+  it("holds back a hit from a shot that was never cued and lands one that was", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    fightStarted(sim);
+    let shot: Creature | undefined;
+    for (let i = 0; i < 1200 && !shot; i++) {
+      watchN(sim, 1);
+      shot = alive(sim, "pollen").find((c) => c.age > 0.2 && c.lifetime > 1.2);
+    }
+    expect(shot).toBeDefined();
+    sim.godMode = false;
+    const p = sim.player;
+    p.invuln = 0;
+    sim.recueThreats();
+    const capsid = p.capsid;
+    const held: Array<SimEvent> = [];
+    for (let i = 0; i < 5; i++) {
+      sim.setView({ x: shot!.x + 3000, y: shot!.y + 3000, w: 300, h: 300 });
+      p.x = shot!.x;
+      p.y = shot!.y;
+      p.vx = 0;
+      p.vy = 0;
+      held.push(...stepN(sim, 1));
+    }
+    expect(held.some((e) => e.type === "heldBack" && e.id === shot!.id)).toBe(true);
+    expect(held.some((e) => e.type === "hit")).toBe(false);
+    expect(p.capsid).toBe(capsid);
+    let hit = false;
+    for (let i = 0; i < 120 && !hit && shot!.alive; i++) {
+      sim.setView({ x: shot!.x - 400, y: shot!.y - 400, w: 800, h: 800 });
+      p.x = shot!.x;
+      p.y = shot!.y;
+      hit = stepN(sim, 1).some((e) => e.type === "hit");
+    }
+    expect(hit).toBe(true);
+  });
+
+  it("the flip cancels her unfired attacks and lets shots in flight finish unless they fade", () => {
+    for (const fade of [false, true]) {
+      const sim = colonySim();
+      sim.godMode = true;
+      sim.fadeShots = fade;
+      const boss = sim.bossCreature()!;
+      fightStarted(sim);
+      let guard = 0;
+      while (!boss.edible && guard++ < 60) {
+        watchN(sim, 30);
+        const s = seeds(sim)[0];
+        if (s) {
+          sim.player.x = s.x;
+          sim.player.y = s.y;
+          watchN(sim, 1);
+        }
+        if (alive(sim, "pollen").length > 0 && seeds(sim).length > 0 && !boss.edible) {
+          const r = boss.r * boss.r;
+          if (r < sim.player.r * sim.player.r * 1.08) {
+            break;
+          }
+        }
+      }
+      while (!boss.edible) {
+        const s = seeds(sim)[0];
+        if (!s) {
+          watchN(sim, 1);
+          continue;
+        }
+        const inFlight = alive(sim, "pollen").length;
+        sim.player.x = s.x;
+        sim.player.y = s.y;
+        const ev = watchN(sim, 1);
+        if (boss.edible) {
+          const after = alive(sim, "pollen").length;
+          if (fade) {
+            expect(after).toBe(0);
+          } else if (inFlight > 0) {
+            expect(after).toBeGreaterThan(0);
+          }
+          expect(alive(sim, "daughter").every((d) => !d.alive || d.telegraph === 0)).toBe(true);
+          expect(ev.some((e) => e.type === "bossEdible" && e.edible)).toBe(true);
+        }
+      }
+      const later = watchN(sim, 90);
+      expect(later.some((e) => e.type === "colonyAttack" && e.phase !== "cancel")).toBe(false);
+      expect(colonyOf(sim.boss)?.volleyView(sim.time)).toBeNull();
+      expect(colonyOf(sim.boss)?.bandView(sim.time, boss)).toBeNull();
+    }
+  });
+
+  it("keeps the Scar band for Split and Bloom and warns for its full charge before it sweeps", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const col = colonyOf(sim.boss)!;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const charges: Array<{ t: number; lead: number; phase: number }> = [];
+    const fires: Array<number> = [];
+    let guard = 0;
+    while (!boss.edible && guard++ < 4000) {
+      const s = seeds(sim)[0];
+      if (s && guard % 40 === 0) {
+        sim.player.x = s.x;
+        sim.player.y = s.y;
+      }
+      for (const e of watchN(sim, 1)) {
+        if (e.type === "colonyAttack" && e.kind === "scar" && e.phase === "charge") {
+          charges.push({ t: sim.time, lead: e.lead, phase: col.phase() });
+        }
+        if (e.type === "colonyAttack" && e.kind === "scar" && e.phase === "fire") {
+          fires.push(sim.time);
+        }
+      }
+    }
+    expect(charges.length).toBeGreaterThan(0);
+    for (const c of charges) {
+      expect(c.phase).toBeGreaterThanOrEqual(1);
+      expect(c.lead).toBeGreaterThanOrEqual(
+        COLONY.scarBlush + COLONY.scarLock + COLONY.scarWarnMin - 1e-6,
+      );
+    }
+    for (const f of fires) {
+      const c = charges.filter((x) => x.t <= f).pop()!;
+      expect(f - c.t).toBeGreaterThanOrEqual(c.lead - 1e-6);
+    }
+  });
+
+  it("widens the fight camera from 720 to 1,050 and sizes the meter to her entry ratio", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const col = colonyOf(sim.boss)!;
+    const boss = sim.bossCreature()!;
+    const entry = sim.player.r;
+    stepN(sim, 1);
+    expect(col.viewShort()).toBeLessThan(760);
+    fightStarted(sim);
+    watchN(sim, 300);
+    expect(col.viewShort()).toBeGreaterThan(1000);
+    expect(col.meterSpan()).toBeCloseTo(Math.max(2.2, (1.08 * boss.r) / entry), 6);
+    expect(col.meterSpan()).toBeGreaterThan(2.2);
   });
 
   it("stops ordinary respawns while she is in the dish", () => {

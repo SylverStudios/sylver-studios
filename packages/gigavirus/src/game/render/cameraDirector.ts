@@ -1,3 +1,4 @@
+import { colonyFocus } from "../../sim/colony.ts";
 import { clamp, lerp } from "../../sim/math.ts";
 import { services, shakeScale } from "../services.ts";
 
@@ -24,6 +25,7 @@ export class CameraDirector {
   overrideY: number | null = null;
   overrideBlend = 0;
   frame: { x: number; y: number; r: number } | null = null;
+  fixedShort: number | null = null;
 
   baseZoom(r: number, progress: number): number {
     const short = Math.min(services.layout.w, services.layout.h);
@@ -55,7 +57,13 @@ export class CameraDirector {
     const lead = 0.18;
     let tx = t.x + t.vx * lead;
     let ty = t.y + t.vy * lead;
-    if (this.frame) {
+    if (this.frame && this.fixedShort !== null) {
+      const { w, h } = services.layout;
+      zoomTarget = Math.min(w, h) / this.fixedShort;
+      const k = colonyFocus(t.x, t.y, this.frame.x, this.frame.y, this.frame.r, this.fixedShort);
+      tx = lerp(tx, this.frame.x, k);
+      ty = lerp(ty, this.frame.y, k);
+    } else if (this.frame) {
       const { w, h } = services.layout;
       const dx = this.frame.x - t.x;
       const dy = this.frame.y - t.y;
