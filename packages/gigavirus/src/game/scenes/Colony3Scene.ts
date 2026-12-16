@@ -3,7 +3,6 @@ import { formatSeed, parseSeed, randomSeed } from "../../sim/rng.ts";
 import { len } from "../../sim/math.ts";
 import { DodgePilot } from "../../sim/proto/c3pilot.ts";
 import {
-  C3,
   C3_KITS,
   c3Kit,
   c3Record,
@@ -410,12 +409,6 @@ export class Colony3Scene extends Phaser.Scene {
           stop = true;
           this.layoutHud();
           break;
-        case "swallow":
-          audio.play("sfx.eat.big", { volume: 0.9, rate: e.meal === 1 ? 0.9 : 0.8 });
-          haptic([20, 20, 30]);
-          this.stopT = 0.06;
-          stop = true;
-          break;
         case "devour":
           this.label.setVisible(false);
           haptic([40, 30, 60]);
@@ -504,9 +497,7 @@ export class Colony3Scene extends Phaser.Scene {
       g.lineBetween(x - pipR * 0.7, py0, x + pipR * 0.7, py0);
       g.lineBetween(x, py0 - pipR * 0.7, x, py0 + pipR * 0.7);
     }
-    if (sim.hunt) {
-      this.drawMeals(g, sim);
-    } else {
+    if (!sim.hunt) {
       const { x: bx, y: by, w: barW, h: barH } = this.bar;
       g.fillStyle(0x05_0b_0d, 0.9);
       g.fillRect(bx - 2 * d, by - 2 * d, barW + 4 * d, barH + 4 * d);
@@ -528,33 +519,6 @@ export class Colony3Scene extends Phaser.Scene {
     if (flash > 0) {
       g.fillStyle(0xff_ff_ff, 0.06 * flash);
       g.fillRect(0, 0, L.w, L.h);
-    }
-  }
-
-  private drawMeals(g: Phaser.GameObjects.Graphics, sim: Colony3): void {
-    const L = services.layout;
-    const d = L.dpr;
-    const b = this.label.getBounds();
-    const k = 0.5 * d;
-    const rs = C3.huntMealD.map((m) => (m / 2) * k);
-    const gap = 5 * d;
-    let x = this.frame.rot ? b.left + rs[0] : b.right + 10 * d + rs[0];
-    const y = this.frame.rot ? b.bottom + 8 * d + rs[0] : b.centerY;
-    for (const [i, r] of rs.entries()) {
-      const eaten = i < sim.huntMeal || (i === sim.huntMeal && sim.result === "won");
-      const cur = i === sim.huntMeal && !eaten;
-      g.fillStyle(0x05_0b_0d, 0.9);
-      g.fillCircle(x, y, r + 1.5 * d);
-      if (eaten) {
-        g.fillStyle(HUNT_TINT, 0.35);
-        g.fillCircle(x, y, r);
-      } else if (cur) {
-        g.fillStyle(HUNT_TINT, 1);
-        g.fillCircle(x, y, r);
-      }
-      g.lineStyle(1.5 * d, HUNT_TINT, cur ? 1 : 0.55);
-      g.strokeCircle(x, y, r);
-      x += r + gap + (rs[i + 1] ?? 0);
     }
   }
 
@@ -766,12 +730,10 @@ export class Colony3Scene extends Phaser.Scene {
             `DAUGHTERS ${rec.daughtersEaten}/2  PODS ${rec.podsEaten}  REVERSAL ${secs(rec.firstReversal)}`,
             `HITS ${rec.hitsTotal}${hits.length > 0 ? `: ${hits.join(" ")}` : ""}`,
             hu
-              ? `HUNT ${secs(hu.duration)}  MEALS ${hu.meals}/3  ${hu.mealT.map((m) => m.toFixed(1)).join("/") || "-"}s`
+              ? `HUNT ${secs(hu.duration)}  CAUGHT ${hu.caught ? hu.caught.toUpperCase() : "-"}  TUMBLES ${hu.tumbles}`
               : "HUNT -",
             ...(hu
-              ? [
-                  `NEW ${hu.mealHitsNew.join("/")}  CARRIED ${hu.mealHitsCarried.join("/")}  BROADSIDES ${hu.broadsides}`,
-                ]
+              ? [`NEW ${hu.hitsNew}  CARRIED ${hu.hitsCarried}  OPEN TUMBLES ${hu.broadsides}`]
               : []),
             `NO MOVING THREAT ${pct(rec.noThreatShare)}  TWO SOURCES ${pct(rec.twoSourceShare)}`,
             ...(loads.length > 0 ? loads : ["LIVE -"]),

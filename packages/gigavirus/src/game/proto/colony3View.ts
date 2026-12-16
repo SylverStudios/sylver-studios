@@ -3,14 +3,7 @@ import { len, TAU } from "../../sim/math.ts";
 import { dishSd } from "../../sim/proto/c3route.ts";
 import { C3 } from "../../sim/proto/colony3.ts";
 import { shotHeading } from "../../sim/proto/colony3.ts";
-import type {
-  C3Band,
-  C3Body,
-  C3Event,
-  C3HuntLeg,
-  C3Volley,
-  Colony3,
-} from "../../sim/proto/colony3.ts";
+import type { C3Band, C3Body, C3Event, C3SwimPose, Colony3 } from "../../sim/proto/colony3.ts";
 import { seedAt } from "../../sim/proto/c3feed.ts";
 import type { C3Seed } from "../../sim/proto/c3feed.ts";
 import { flashScale, flickerRate } from "../services.ts";
@@ -103,6 +96,11 @@ interface Trail {
   first: boolean;
 }
 
+interface Heading {
+  a: number;
+  s: number;
+}
+
 interface Burst {
   x: number;
   y: number;
@@ -122,7 +120,7 @@ export class Colony3View {
   private t = 0;
   private trails = new Map<number, Trail>();
   private bursts: Array<Burst> = [];
-  private budTrails: Array<{ x0: number; y0: number; x1: number; y1: number; t: number }> = [];
+  private wake: Array<{ x: number; y: number; t: number }> = [];
   private motes: Array<{ x0: number; y0: number; x1: number; y1: number; t: number }> = [];
   private hurtFlash = 0;
   private arcs: Array<{ x: number; y: number; nx: number; ny: number; t: number }> = [];
@@ -192,12 +190,6 @@ export class Colony3View {
       this.burst(e.x, e.y, 0.3, C3.seedD / 2, 2, EDIBLE, 1);
     } else if (e.type === "hunt") {
       this.burst(sim.mother.x, sim.mother.y, 0.8, sim.mother.r, sim.mother.r + 60, EDIBLE, 4);
-      this.biteFlash = 1;
-    } else if (e.type === "swallow") {
-      const p = sim.player;
-      this.burst(e.x, e.y, 0.45, 6, 46, EDIBLE, 3);
-      this.burst(p.x, p.y, 0.4, p.d / 2, p.d / 2 + 16, VIRUS, 2.5);
-      this.budTrails.push({ x0: e.x, y0: e.y, x1: e.bx, y1: e.by, t: this.t });
       this.biteFlash = 1;
     } else if (e.type === "devour") {
       for (const m of e.motes) {
@@ -400,99 +392,183 @@ export class Colony3View {
     const g = this.g;
     const m = sim.mother;
     if (!m.edible) {
+      const v = this.motherVel(sim);
+      const e = 1 + 0.12 * Math.min(1, v.s / C3.P);
+      const a = this.sa(v.a);
       g.fillStyle(HOSTILE, 1);
-      g.fillCircle(x, y, r);
+      this.trace(this.cell(x, y, r, a, e, 0, 0));
+      g.fillPath();
       g.lineStyle(this.px(3), DANGER, 1);
-      g.strokeCircle(x, y, r);
+      this.trace(this.cell(x, y, r, a, e, 0, 0));
+      g.strokePath();
       g.lineStyle(this.px(1.2), INK, 1);
-      g.strokeCircle(x, y, r + this.px(1.8));
+      this.trace(this.cell(x, y, r + this.px(1.8), a, e, 0, 0));
+      g.strokePath();
       g.fillStyle(INK, 0.45);
-      g.fillCircle(x, y, r * 0.42);
+      this.trace(this.cell(x, y, r * 0.42, a, e, 0, 0));
+      g.fillPath();
       return;
     }
-    const pulse = 0.5 + 0.5 * Math.sin(this.t * flickerRate(9));
+    const pose = sim.swimPose(sim.t) ?? this.drift(sim);
+    const tell = pose.mode === "tell";
+    const tumble = pose.mode === "tumble";
+    const a = this.sa(pose.h);
+    const round = tumble ? Math.sin(Math.min(1, pose.k * 2.5) * Math.PI * 0.5) : 0;
+    const e = tumble
+      ? 1 + 0.06 * (1 - round)
+      : tell
+        ? 1.06 + 0.04 * pose.u - 0.06 * pose.k
+        : 1.04 + 0.16 * pose.u;
+    const wob = tumble ? 0.07 * round : 0;
+    const ph = this.t * (tumble ? 11 : 4);
+    this.drawWake(sim);
+    this.drawCilia(pose, x, y, r, a, e);
+    const pulse = 0.5 + 0.5 * Math.sin(this.t * flickerRate(tell ? 22 : 9));
     g.fillStyle(INK, 1);
-    g.fillCircle(x, y, r + this.px(2.4));
+    this.trace(this.cell(x, y, r + this.px(2.4), a, e, wob, ph));
+    g.fillPath();
     g.fillStyle(EDIBLE, 1);
-    g.fillCircle(x, y, r);
-    g.lineStyle(this.px(2), 0xff_ff_ff, 0.5 + 0.4 * pulse);
-    g.strokeCircle(x, y, r + this.px(4));
+    this.trace(this.cell(x, y, r, a, e, wob, ph));
+    g.fillPath();
+    g.lineStyle(this.px(tell ? 2.8 : 2), 0xff_ff_ff, (tell ? 0.7 : 0.5) + 0.3 * pulse);
+    this.trace(this.cell(x, y, r + this.px(4), a, e, wob, ph));
+    g.strokePath();
     g.lineStyle(this.px(1.6), INK, 0.8);
+    const ca = Math.cos(a);
+    const sn = Math.sin(a);
+    const spin = this.t * (tumble ? 2.4 : 0.8);
     for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * TAU - this.t * 0.8;
+      const t0 = (i / 10) * TAU - spin;
+      const lx = Math.cos(t0) * e;
+      const ly = Math.sin(t0) / e;
       g.lineBetween(
-        x + Math.cos(a) * r * 0.9,
-        y + Math.sin(a) * r * 0.9,
-        x + Math.cos(a) * r * 0.5,
-        y + Math.sin(a) * r * 0.5,
+        x + (lx * ca - ly * sn) * r * 0.9,
+        y + (lx * sn + ly * ca) * r * 0.9,
+        x + (lx * ca - ly * sn) * r * 0.5,
+        y + (lx * sn + ly * ca) * r * 0.5,
       );
     }
-    if (sim.hunt) {
-      this.drawBuds(sim, x, y, r);
-    }
-    const leg = sim.huntPlant(sim.t);
-    if (leg && sim.t < leg.t1) {
-      const u = Math.min(1, Math.max(0, (sim.t - leg.lean) / Math.max(0.05, leg.t1 - leg.lean)));
-      const px = this.sx(leg.bx, leg.by);
-      const py = this.sy(leg.bx, leg.by);
-      const pr = r * (1.9 - 0.9 * u) + this.px(3);
-      g.lineStyle(this.px(4), INK, 0.7);
-      g.strokeCircle(px, py, pr);
-      g.lineStyle(this.px(2), EDIBLE, 0.5 + 0.5 * u);
-      g.strokeCircle(px, py, pr);
-      const v = this.plantVolley(sim, leg);
-      if (v) {
-        const r0 = pr + this.px(2);
-        const r1 = pr + this.px(5 + 5 * u);
-        for (const [w, color, alpha] of [
-          [this.px(4.4), INK, 0.85],
-          [this.px(2), SEAM, 0.6 + 0.4 * u],
-        ] as const) {
-          g.lineStyle(w, color, alpha);
-          for (const a0 of v.angles) {
-            const a = this.sa(a0);
-            g.lineBetween(
-              px + Math.cos(a) * r0,
-              py + Math.sin(a) * r0,
-              px + Math.cos(a) * r1,
-              py + Math.sin(a) * r1,
-            );
-          }
-        }
-      }
-    }
+    this.drawSwellings(sim, x, y, r);
   }
 
-  private drawBuds(sim: Colony3, x: number, y: number, r: number): void {
+  private drift(sim: Colony3): C3SwimPose {
+    const v = this.motherVel(sim);
+    return { h: v.a, v: v.s / C3.P, u: 0.5, mode: "run", k: 0 };
+  }
+
+  private motherVel(sim: Colony3): Heading {
+    const w0 = { x: 0, y: 0, vx: 0, vy: 0 };
+    const w1 = { x: 0, y: 0, vx: 0, vy: 0 };
+    sim.motherAt(sim.t - 0.03, w0);
+    sim.motherAt(sim.t + 0.03, w1);
+    const dx = w1.x - w0.x;
+    const dy = w1.y - w0.y;
+    return { a: Math.atan2(dy, dx), s: len(dx, dy) / 0.06 };
+  }
+
+  private trace(pts: ReadonlyArray<{ x: number; y: number }>): void {
     const g = this.g;
-    const outer = sim.huntMealR();
-    let cx = x;
-    let cy = y;
-    for (let k = sim.huntMeal + 1; k < C3.huntMealD.length; k++) {
-      const br = (r * sim.huntMealR(k)) / outer;
-      const wob = flickerRate(5);
-      const a = this.t * wob + k * 2.1;
-      const off = (r - br) * 0.3;
-      cx += Math.cos(a) * off;
-      cy += Math.sin(a) * off;
-      const sq = 1 + 0.12 * Math.sin(this.t * wob * 1.7 + k);
-      g.fillStyle(MOTHER, 0.45);
-      g.fillEllipse(cx, cy, br * 2 * sq, (br * 2) / sq);
-      g.lineStyle(this.px(2), INK, 0.9);
-      g.strokeEllipse(cx, cy, br * 2 * sq, (br * 2) / sq);
+    g.beginPath();
+    g.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      g.lineTo(pts[i].x, pts[i].y);
+    }
+    g.closePath();
+  }
+
+  private cell(
+    x: number,
+    y: number,
+    r: number,
+    a: number,
+    e: number,
+    wob: number,
+    ph: number,
+  ): Array<{ x: number; y: number }> {
+    const out: Array<{ x: number; y: number }> = [];
+    const ca = Math.cos(a);
+    const sn = Math.sin(a);
+    const n = 28;
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * TAU;
+      const rr = r * (1 + wob * Math.sin(3 * t + ph) + wob * 0.5 * Math.sin(5 * t - ph * 1.3));
+      const lx = Math.cos(t) * rr * e;
+      const ly = (Math.sin(t) * rr) / e;
+      out.push({ x: x + lx * ca - ly * sn, y: y + lx * sn + ly * ca });
+    }
+    return out;
+  }
+
+  private drawWake(sim: Colony3): void {
+    const g = this.g;
+    const m = sim.mother;
+    const last = this.wake.at(-1);
+    if (last && (sim.t < last.t || sim.t - last.t > 0.5)) {
+      this.wake = [];
+    }
+    if (!last || sim.t - last.t >= 1 / 60) {
+      this.wake.push({ x: m.x, y: m.y, t: sim.t });
+    }
+    this.wake = this.wake.filter((w) => sim.t - w.t < 0.5);
+    const n = this.wake.length;
+    for (let i = 1; i < n; i++) {
+      const w0 = this.wake[i - 1];
+      const w1 = this.wake[i];
+      const u = 1 - (sim.t - w1.t) / 0.5;
+      g.lineStyle(this.px(1 + 9 * u), EDIBLE, 0.22 * u);
+      g.lineBetween(
+        this.sx(w0.x, w0.y),
+        this.sy(w0.x, w0.y),
+        this.sx(w1.x, w1.y),
+        this.sy(w1.x, w1.y),
+      );
     }
   }
 
-  private plantVolley(sim: Colony3, leg: C3HuntLeg): C3Volley | null {
-    if (leg.recoil) {
-      return null;
+  private drawCilia(pose: C3SwimPose, x: number, y: number, r: number, a: number, e: number): void {
+    const g = this.g;
+    const tell = pose.mode === "tell";
+    const tumble = pose.mode === "tumble";
+    const rate = tumble ? 3.2 : tell ? 2.4 : 1.25;
+    const amp = tumble ? 0.25 : tell ? 0.3 : 0.75;
+    const reach = this.px(tumble ? 3 : tell ? 4 : 6 + 4 * pose.u);
+    const ca = Math.cos(a);
+    const sn = Math.sin(a);
+    g.lineStyle(this.px(1.6), EDIBLE, 0.85);
+    const n = 14;
+    for (let i = 0; i < n; i++) {
+      const t = Math.PI * 0.45 + (i / (n - 1)) * Math.PI * 1.1;
+      const lx = Math.cos(t) * r * e;
+      const ly = (Math.sin(t) * r) / e;
+      const bx = x + lx * ca - ly * sn;
+      const by = y + lx * sn + ly * ca;
+      const out = Math.atan2(lx * sn + ly * ca, lx * ca - ly * sn);
+      const sway =
+        amp * Math.sin(this.t * rate * TAU - i * 0.6) + (tumble ? 0 : 0.5 * Math.sign(Math.sin(t)));
+      const da = out + sway;
+      g.lineBetween(bx, by, bx + Math.cos(da) * reach, by + Math.sin(da) * reach);
     }
+  }
+
+  private drawSwellings(sim: Colony3, x: number, y: number, r: number): void {
+    const g = this.g;
     for (const v of sim.volleys) {
-      if (v.fam === "hunt" && v.state === "shown" && Math.abs(v.fire - leg.t1) < 1e-6) {
-        return v;
+      if (v.state !== "shown" || v.anchor !== "mother" || (v.fam !== "hunt" && v.fam !== "trail")) {
+        continue;
+      }
+      const span = Math.max(0.05, v.fire - v.show);
+      const u = Math.min(1, Math.max(0, 1 - (v.fire - sim.t) / span));
+      const sr = r * (v.fam === "trail" ? 0.08 + 0.06 * u : 0.1 + 0.1 * u);
+      for (const a0 of v.angles) {
+        const a = this.sa(a0);
+        const bx = x + Math.cos(a) * (r - sr * 0.2);
+        const by = y + Math.sin(a) * (r - sr * 0.2);
+        g.fillStyle(INK, 0.9);
+        g.fillCircle(bx, by, sr + this.px(1.6));
+        g.fillStyle(NEEDLE, 0.65 + 0.35 * u);
+        g.fillCircle(bx, by, sr);
       }
     }
-    return null;
   }
 
   private drawSeeds(sim: Colony3): void {
@@ -762,12 +838,11 @@ export class Colony3View {
       if (v.anchor === "glide" || v.fam === "nurse") {
         continue;
       }
-      const leg = v.fam === "hunt" ? sim.huntPlant(sim.t) : null;
-      if (leg && this.plantVolley(sim, leg) === v) {
+      if (v.anchor === "mother" && (v.fam === "hunt" || v.fam === "trail") && sim.cfg.feed) {
         continue;
       }
       const u = Math.min(1, Math.max(0, 1 - (v.fire - sim.t) / 0.65));
-      sim.volleyAt(v, sim.t, tmp);
+      sim.anchorAt(v.anchor, v.slot, sim.t, tmp);
       const ox = this.sx(tmp.x, tmp.y);
       const oy = this.sy(tmp.x, tmp.y);
       const lead =
@@ -1033,17 +1108,6 @@ export class Colony3View {
       g.beginPath();
       g.arc(cx, cy, rr, ang - 1.1, ang + 1.1, false);
       g.strokePath();
-    }
-    this.budTrails = this.budTrails.filter((b) => this.t - b.t < 0.35);
-    for (const b of this.budTrails) {
-      const u = (this.t - b.t) / 0.35;
-      g.lineStyle(this.px(5 * (1 - u) + 1), EDIBLE, 0.7 * (1 - u));
-      g.lineBetween(
-        this.sx(b.x0, b.y0),
-        this.sy(b.x0, b.y0),
-        this.sx(b.x1, b.y1),
-        this.sy(b.x1, b.y1),
-      );
     }
     this.motes = this.motes.filter((m) => this.t - m.t < 0.5);
     for (const m of this.motes) {

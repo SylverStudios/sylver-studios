@@ -4,7 +4,7 @@ import { DodgePilot, HoldPilot, OrbitPilot, ParkPilot } from "./c3pilot.ts";
 import type { C3Pilot } from "./c3pilot.ts";
 import { dishClamp, dishSd } from "./c3route.ts";
 import { C3, C3_KITS, c3Record, Colony3, colony3Config, growthBudget } from "./colony3.ts";
-import type { C3Band, C3Input, C3Volley } from "./colony3.ts";
+import type { C3Band, C3Input } from "./colony3.ts";
 import type { C3Seed } from "./c3feed.ts";
 
 const DT = 1 / 120;
@@ -499,6 +499,24 @@ function untilSet(sim: Colony3, pilot: C3Pilot = new ParkPilot(), flown = 0): vo
   }
 }
 
+function startedHunt(): Colony3 {
+  const sim = feedSim(7, 2);
+  sim.player.capsid = 999;
+  untilSet(sim, new ParkPilot(), 1.2);
+  sim.mother.mass = 0.2 + 0.03;
+  sim.mother.r = sim.motherR();
+  const s = farSeed(sim);
+  expect(s).toBeDefined();
+  if (s) {
+    sim.player.x = s.x;
+    sim.player.y = s.y;
+  }
+  sim.step(DT, IDLE);
+  expect(sim.hunt).not.toBeNull();
+  sim.drainEvents();
+  return sim;
+}
+
 function farSeed(sim: Colony3): C3Seed | undefined {
   const p = sim.player;
   const m = sim.mother;
@@ -714,102 +732,106 @@ describe("colony3 feed", () => {
     expect(len(sim.player.vx, sim.player.vy)).toBeLessThanOrEqual(C3.P + 1e-6);
   });
 
-  test("the final flip retires the set and starts a three-meal Hunt won by touch", () => {
-    const sim = feedSim(7, 2);
-    sim.player.capsid = 999;
-    untilSet(sim, new ParkPilot(), 1.2);
-    sim.mother.mass = 0.2 + 0.03;
-    sim.mother.r = sim.motherR();
-    const s = farSeed(sim);
-    expect(s).toBeDefined();
-    if (!s) {
-      return;
-    }
-    sim.player.x = s.x;
-    sim.player.y = s.y;
-    sim.step(DT, IDLE);
+  test("the final flip starts a run-and-tumble Hunt that one touch ends", () => {
+    const sim = startedHunt();
     expect(sim.mother.edible).toBe(true);
-    expect(sim.hunt).not.toBeNull();
     expect(sim.seeds.every((q) => q.state !== "fly" && q.state !== "wait")).toBe(true);
     expect(sim.bodies.some((b) => b.alive)).toBe(false);
-    expect(sim.huntLegs.length).toBeGreaterThan(0);
-    const [recoil, ...plants] = sim.huntLegs;
-    expect(recoil.recoil).toBe(true);
-    expect(recoil.t1 - recoil.t0).toBeCloseTo(C3.huntRecoil, 6);
-    expect(plants.length).toBeGreaterThan(0);
-    for (const leg of plants) {
-      const chord = len(leg.bx - leg.ax, leg.by - leg.ay);
-      const leanD = Math.min(chord, (C3.huntSpeeds[0] * C3.P * C3.huntLean) / 2);
-      expect(leg.t1 - leg.lean).toBeCloseTo(C3.huntLean, 6);
-      expect(leg.t2 - leg.t1).toBeCloseTo(C3.huntPlant, 6);
-      expect(chord).toBeLessThanOrEqual(C3.huntLegMax + 1e-6);
-      expect((chord - leanD) / Math.max(1e-6, leg.lean - leg.t0)).toBeCloseTo(
-        C3.huntSpeeds[0] * C3.P,
-        3,
-      );
-    }
-    let bursts = 0;
     const start = sim.hunt?.start ?? sim.t;
+    const first = sim.tumbles[0];
+    expect(first.runAt).toBeCloseTo(start, 6);
+    expect(first.at - first.runAt).toBeCloseTo(C3.swimFirstRun, 6);
+    let bursts = 0;
+    let trails = 0;
+    const runV: Array<number> = [];
+    const tumbleV: Array<number> = [];
+    const o = { x: 0, y: 0, vx: 0, vy: 0 };
+    let prevA: number | null = null;
+    let maxTurn = 0;
+    let step = 0;
+    const w = { x: 0, y: 0, vx: 0, vy: 0 };
     const flee = new HoldPilot(Math.PI / 2);
-    while (sim.t < start + 4 && sim.result === "none") {
+    while (sim.t < start + 8 && sim.result === "none") {
+      const m = sim.mother;
+      const mode = sim.swimMode(sim.t);
+      sim.motherAt(sim.t + DT, o);
+      const v = len(o.x - m.x, o.y - m.y) / DT;
+      if (mode === "run" && sim.t >= first.end) {
+        runV.push(v);
+        if (step++ % 4 === 0) {
+          sim.motherAt(sim.t, o);
+          sim.motherAt(sim.t + 4 * DT, w);
+          const a = Math.atan2(w.y - o.y, w.x - o.x);
+          if (prevA !== null) {
+            const da = Math.abs(Math.atan2(Math.sin(a - prevA), Math.cos(a - prevA)));
+            maxTurn = Math.max(maxTurn, da / (4 * DT));
+          }
+          prevA = a;
+        }
+      } else {
+        prevA = null;
+        step = 0;
+      }
+      const tb = sim.nextTumble(sim.t);
+      if (mode === "tumble" && tb && sim.t > tb.at + 0.3 && sim.t + DT < tb.end) {
+        tumbleV.push(v);
+      }
       sim.step(DT, flee.input());
       for (const e of sim.drainEvents()) {
         if (e.type === "fire" && e.fam === "hunt") {
           bursts++;
         }
+        if (e.type === "fire" && e.fam === "trail") {
+          trails++;
+        }
       }
-      for (const v of sim.volleys) {
-        if (v.fam === "hunt") {
-          expect(v.angles.length).toBeLessThanOrEqual(6);
+      for (const vo of sim.volleys) {
+        if (vo.fam === "hunt") {
+          expect(vo.angles.length).toBeLessThanOrEqual(6);
+        }
+        if (vo.fam === "trail") {
+          expect(vo.angles.length).toBeLessThanOrEqual(3);
         }
       }
     }
+    expect(sim.result).toBe("none");
     expect(bursts).toBeGreaterThan(0);
-    const sizes: Array<number> = [];
-    const firstSite = { x: 0, y: 0 };
-    let firstWake: Array<C3Volley> = [];
-    for (let meal = 0; meal < 3 && sim.result === "none"; meal++) {
-      expect(sim.huntMeal).toBe(meal);
-      sizes.push(sim.mother.r * 2);
-      const m = sim.mother;
-      const cl = len(m.x, m.y) || 1;
-      sim.player.x = m.x - (m.x / cl) * (m.r + sim.bodyR - 6);
-      sim.player.y = m.y - (m.y / cl) * (m.r + sim.bodyR - 6);
-      sim.step(DT, IDLE);
-      if (meal === 0) {
-        for (const e of sim.drainEvents()) {
-          if (e.type === "swallow") {
-            firstSite.x = e.x;
-            firstSite.y = e.y;
-          }
-        }
-        firstWake = sim.volleys.filter((v) => v.fam === "wake");
-        expect(firstWake.length).toBeGreaterThan(0);
-      }
-      if (meal === 1) {
-        const o = { x: 0, y: 0, vx: 0, vy: 0 };
-        for (const v of firstWake) {
-          sim.volleyAt(v, sim.t, o);
-          expect(len(o.x - firstSite.x, o.y - firstSite.y)).toBeLessThan(1e-6);
-        }
-      }
-      if (meal < 2) {
-        expect(sim.result).toBe("none");
-        expect(sim.huntMeal).toBe(meal + 1);
-        const gap = len(sim.player.x - sim.mother.x, sim.player.y - sim.mother.y);
-        expect(gap).toBeGreaterThan(sim.huntMealR() + sim.bodyR);
-        for (let k = 0; k < 30; k++) {
-          sim.step(DT, IDLE);
-        }
+    expect(trails).toBeGreaterThan(0);
+    const mean = runV.reduce((x, y) => x + y, 0) / runV.length;
+    expect(mean).toBeGreaterThan(0.95 * C3.P);
+    expect(mean).toBeLessThan(1.15 * C3.P);
+    expect(Math.max(...runV)).toBeLessThan(1.3 * C3.P);
+    expect(Math.max(...runV)).toBeGreaterThan(1.15 * C3.P);
+    expect(Math.min(...runV)).toBeGreaterThan(0.25 * C3.P);
+    expect(Math.max(...tumbleV)).toBeLessThan(0.45 * C3.P);
+    expect(maxTurn).toBeLessThanOrEqual(
+      (C3.swimTurnMax * (C3.swimMid + C3.swimAmp)) / C3.swimMid + 0.2,
+    );
+    const done = sim.tumbles.filter((tb) => tb.end <= sim.t);
+    expect(done.length).toBeGreaterThanOrEqual(2);
+    for (const [i, tb] of done.entries()) {
+      const span = tb.end - tb.at;
+      expect(span).toBeGreaterThanOrEqual(C3.swimTumble[0] - 1e-6);
+      expect(span).toBeLessThanOrEqual(C3.swimLong[1] + Math.max(...C3.swimHolds) + 1e-6);
+      const next = sim.tumbles[i + 1];
+      if (i > 0 && next && !next.inside) {
+        expect(next.at - tb.at).toBeLessThanOrEqual(
+          C3.swimEvery[1] + Math.max(...C3.swimHolds) + 1e-6,
+        );
       }
     }
+    const m = sim.mother;
+    const cl = len(m.x, m.y) || 1;
+    sim.player.x = m.x - (m.x / cl) * (m.r + sim.bodyR - 6);
+    sim.player.y = m.y - (m.y / cl) * (m.r + sim.bodyR - 6);
+    sim.step(DT, IDLE);
     expect(sim.result).toBe("won");
     expect(sim.devoured).toBe(true);
-    expect(sizes[1]).toBeLessThan(sizes[0]);
-    expect(sizes[2]).toBeLessThan(sizes[1]);
+    expect(sim.shots.length).toBe(0);
+    expect(sim.volleys.length).toBe(0);
     const rec = c3Record(sim, "portrait", "t").hunt;
-    expect(rec?.meals).toBe(3);
-    expect(rec?.mealT.length).toBe(3);
+    expect(rec?.tumbles).toBeGreaterThan(0);
+    expect(["run", "tell", "tumble"]).toContain(rec?.caught);
     expect(rec?.duration).toBeGreaterThan(0);
   });
 
@@ -862,46 +884,59 @@ describe("colony3 feed", () => {
     }
   });
 
-  test("one dash through a meal swallows it once and never reaches the escaping bud", () => {
-    const sim = feedSim(7, 2);
-    sim.player.capsid = 999;
-    untilSet(sim, new ParkPilot(), 1.2);
-    sim.mother.mass = 0.2 + 0.03;
-    sim.mother.r = sim.motherR();
-    const s = farSeed(sim);
-    expect(s).toBeDefined();
-    if (!s) {
-      return;
+  test("a clean dash into her mid-run eats her in one touch, without growing the virus", () => {
+    const sim = startedHunt();
+    const d0 = sim.player.d;
+    while (sim.swimMode(sim.t) !== "run" || sim.t < (sim.hunt?.start ?? 0) + 1.6) {
+      sim.step(DT, IDLE);
+      sim.drainEvents();
     }
-    sim.player.x = s.x;
-    sim.player.y = s.y;
-    sim.step(DT, IDLE);
-    expect(sim.hunt).not.toBeNull();
-    for (let meal = 0; meal < 2; meal++) {
-      for (let k = 0; k < 90; k++) {
-        sim.step(DT, IDLE);
-      }
-      sim.shots = [];
-      sim.queued = [];
-      sim.volleys = [];
-      const m = sim.mother;
-      const cl = len(m.x, m.y) || 1;
-      const ux = -m.x / cl;
-      const uy = -m.y / cl;
-      const p = sim.player;
-      p.x = m.x + ux * (m.r + sim.bodyR + 20);
-      p.y = m.y + uy * (m.r + sim.bodyR + 20);
-      p.vx = 0;
-      p.vy = 0;
-      p.charges = 3;
-      sim.step(DT, { moveX: -ux, moveY: -uy, lunge: true });
-      while (p.lungeT >= 0 && p.lungeT < C3.lungeTime && sim.result === "none") {
-        sim.step(DT, { moveX: -ux, moveY: -uy, lunge: false });
-      }
-      expect(sim.result).toBe("none");
-      expect(sim.huntMeal).toBe(meal + 1);
+    sim.shots = [];
+    sim.queued = [];
+    sim.volleys = [];
+    const m = sim.mother;
+    const o = { x: 0, y: 0, vx: 0, vy: 0 };
+    sim.motherAt(sim.t + 0.1, o);
+    const cl = len(o.x, o.y) || 1;
+    const ux = -o.x / cl;
+    const uy = -o.y / cl;
+    const p = sim.player;
+    p.x = o.x + ux * (m.r + sim.bodyR + 20);
+    p.y = o.y + uy * (m.r + sim.bodyR + 20);
+    p.vx = 0;
+    p.vy = 0;
+    p.charges = 3;
+    sim.step(DT, { moveX: -ux, moveY: -uy, lunge: true, aimX: o.x - p.x, aimY: o.y - p.y });
+    while (p.lungeT >= 0 && p.lungeT < C3.lungeTime && sim.result === "none") {
+      sim.step(DT, { moveX: -ux, moveY: -uy, lunge: false });
     }
-    expect(sim.player.d).toBeLessThanOrEqual(C3.huntBodyCap[2]);
+    expect(sim.result).toBe("won");
+    expect(sim.hunt?.caught).toBe("run");
+    expect(sim.player.d).toBe(d0);
+  });
+
+  test("the swimmer keeps a no-Lunge touch in reach, stays off the walls and gets caught", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const sim = feedSim(seed, 2);
+      sim.player.capsid = 999;
+      const pilot = new DodgePilot({ feed: "careful", hunt: "lead", careful: true });
+      let corner = 0;
+      let huntT = 0;
+      while (sim.t < 120 && sim.result === "none") {
+        sim.step(DT, pilot.input(sim));
+        sim.drainEvents();
+        if (sim.hunt) {
+          const m = sim.mother;
+          huntT += DT;
+          if (Math.abs(m.x) > sim.hw - m.r - 50 && Math.abs(m.y) > sim.hh - m.r - 50) {
+            corner += DT;
+          }
+        }
+      }
+      expect(sim.result).toBe("won");
+      expect(sim.hunt?.unsolved ?? 99).toBeLessThanOrEqual(1);
+      expect(corner / Math.max(1e-6, huntT)).toBeLessThan(0.1);
+    }
   });
 
   test("a devour resolves the tick: no hit lands on the same step", () => {
@@ -920,9 +955,7 @@ describe("colony3 feed", () => {
     sim.step(DT, IDLE);
     expect(sim.hunt).not.toBeNull();
     sim.drainEvents();
-    sim.huntMeal = 2;
     const m = sim.mother;
-    m.r = sim.huntMealR();
     const cl = len(m.x, m.y) || 1;
     sim.player.x = m.x - (m.x / cl) * (m.r + sim.bodyR - 4);
     sim.player.y = m.y - (m.y / cl) * (m.r + sim.bodyR - 4);
