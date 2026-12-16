@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import type { PlayHandle } from "../audio/audio.ts";
+import { CatchMask } from "../audio/catchMask.ts";
 import { coverZones } from "../ui/coverZones.ts";
 import { sfx } from "../ui/metaUi.ts";
 import type { DishAttackKind } from "../../sim/dishThreats.ts";
@@ -141,8 +142,7 @@ export class PlayScene extends Phaser.Scene {
   private dishRail!: DishRail;
   private colonyFx!: ColonyFx;
   private readonly colonyCues = new Map<string, PlayHandle>();
-  private pollenChargeAt = Number.NEGATIVE_INFINITY;
-  private lastCatch: { at: number; handle: PlayHandle | null } | null = null;
+  private readonly catchMask = new CatchMask();
   private dishTells!: DishTells;
   private readonly windUps = new Map<number, PlayHandle>();
   private readonly camFlow = { x: 0, y: 0 };
@@ -194,8 +194,7 @@ export class PlayScene extends Phaser.Scene {
     resetInput();
     this.stopWindUps();
     this.stopColonyCues();
-    this.pollenChargeAt = Number.NEGATIVE_INFINITY;
-    this.lastCatch = null;
+    this.catchMask.reset();
     this.hitstop = 0;
     this.slowmo = { v: 1 };
     this.heldUnlocks = [];
@@ -733,11 +732,7 @@ export class PlayScene extends Phaser.Scene {
     switch (e.kind) {
       case "pollen": {
         if (e.phase === "charge") {
-          this.pollenChargeAt = this.sim.time;
-          if (this.lastCatch && this.sim.time - this.lastCatch.at < 0.4) {
-            this.lastCatch.handle?.stop();
-            this.lastCatch = null;
-          }
+          this.catchMask.charge(this.sim.time);
           this.colonyCue("pollen", "sfx.colony.pollen.charge", "sfx.enemy.alert");
         } else if (e.phase === "fire") {
           this.colonyCues.delete("pollen");
@@ -749,13 +744,22 @@ export class PlayScene extends Phaser.Scene {
       }
       case "sling":
       case "pod": {
+        const slot = `swell:${e.id}`;
         if (e.phase === "tell") {
-          services.audio.play("sfx.colony.sling", { jitter: 0, rate: e.kind === "pod" ? 0.85 : 1 });
+          const own = e.kind === "sling" || services.audio.has("sfx.colony.pod");
+          const key = e.kind === "sling" ? "sfx.colony.sling" : "sfx.colony.pod";
+          this.colonyCue(slot, own ? key : "sfx.colony.sling", "sfx.colony.sling", own ? 1 : 0.85);
+        } else if (e.phase === "cancel") {
+          this.cutColonyCue(slot);
         }
         break;
       }
       case "fan": {
-        services.audio.play("sfx.colony.pollen", { volume: 0.6, rate: 1.15 });
+        if (services.audio.has("sfx.colony.fan")) {
+          services.audio.play("sfx.colony.fan", { volume: 0.6, jitter: 0 });
+        } else {
+          services.audio.play("sfx.colony.pollen", { volume: 0.6, rate: 1.15 });
+        }
         break;
       }
       case "scar": {
@@ -892,11 +896,8 @@ export class PlayScene extends Phaser.Scene {
           if (rel > 0.6 && !e.boss) {
             services.audio.play("sfx.eat.big", { volume: 0.8 });
           }
-        } else if (!this.flipNow && this.sim.time - this.pollenChargeAt >= 0.4) {
-          this.lastCatch = {
-            at: this.sim.time,
-            handle: services.audio.play("sfx.colony.seed.catch"),
-          };
+        } else if (!this.flipNow) {
+          this.catchMask.play(this.sim.time, () => services.audio.play("sfx.colony.seed.catch"));
         }
         if (e.pounce) {
           this.particles.burst(
