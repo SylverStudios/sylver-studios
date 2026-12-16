@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { sfx } from "../ui/metaUi.ts";
 import type { SimEvent } from "../../sim/events.ts";
-import { clamp, len } from "../../sim/math.ts";
+import { clamp } from "../../sim/math.ts";
 import { parseSeed, randomSeed } from "../../sim/rng.ts";
 import { botInput } from "../../sim/bot.ts";
 import { bossDef } from "../../sim/bosses.ts";
@@ -13,14 +13,9 @@ import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
-import type { Settings } from "../../sim/save.ts";
 import type { ViewRect } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
-import { DragSteer } from "../input/dragSteer.ts";
-import type { DragMove } from "../input/dragSteer.ts";
-import { PAD_ART_R, TouchDash, padArtScale } from "../input/touchDash.ts";
-import type { DashCharge, DashSide, DashSpot } from "../input/touchDash.ts";
-import { playVariant } from "../input/touchVariant.ts";
+import { PlayControls } from "../input/playControls.ts";
 import { ParallaxSpecks } from "../render/ambience.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
@@ -64,14 +59,6 @@ function swimHint(): string {
     : "WASD or arrows to swim. Eat what is smaller than you.";
 }
 
-function handSetting(s: Settings): DashSide | null {
-  return s.lungeButton === "auto" ? null : s.lungeButton;
-}
-
-function screenToWorld(dx: number, dy: number): DragMove {
-  return { x: dx, y: dy };
-}
-
 export interface PlayData {
   carry?: RunCarry;
   stageId?: string;
@@ -91,9 +78,7 @@ export class PlayScene extends Phaser.Scene {
   private rings!: Rings;
   private camDir!: CameraDirector;
   private controls!: Controls;
-  dash!: TouchDash;
-  private drag: DragSteer | null = null;
-  private dragMove: DragMove = { x: 0, y: 0 };
+  playInput!: PlayControls;
   private specks!: ParallaxSpecks;
   private bokeh!: ParallaxSpecks;
   private vignette!: Phaser.GameObjects.Image;
@@ -300,24 +285,12 @@ export class PlayScene extends Phaser.Scene {
       zoom: () => this.camDir.effectiveZoom,
       outbreak: () => this.outbreak,
     });
-    const settings = services.save.data.settings;
-    this.dash = new TouchDash(
-      this,
-      playVariant(settings),
-      {
-        blocked: () => run.paused || run.frozen || this.drafting || this.ended,
-        simTime: () => this.sim.time,
-        charge: () => this.dashCharge(),
-        place: (side, r) => this.placeDash(side, r),
-        padRadius: () => (padArtScale(services.layout.dpr) * PAD_ART_R) / services.layout.dpr,
-      },
-      1,
-      handSetting(settings),
-    );
-    this.dash.showLabel = false;
-    this.controls = this.dash.controls;
-    this.drag = this.dash.variant.drag ? new DragSteer(1) : null;
-    this.dragMove = { x: 0, y: 0 };
+    this.playInput = new PlayControls(this, {
+      sim: () => this.sim,
+      zoom: () => this.camDir.effectiveZoom,
+      blocked: () => run.paused || run.frozen || this.drafting || this.ended,
+    });
+    this.controls = this.playInput.controls;
     this.applyCamera(0);
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
@@ -423,7 +396,7 @@ export class PlayScene extends Phaser.Scene {
     this.overlayCam.setSize(w, h);
     this.bg.resize();
     this.layoutOverlay();
-    this.dash.relayout();
+    this.playInput.dash.relayout();
   };
 
   private readonly autoPause = (): void => {
@@ -448,105 +421,7 @@ export class PlayScene extends Phaser.Scene {
     run.paused = false;
     resetInput();
     services.audio.setLowpass(false);
-    this.applyControlSettings();
-  }
-
-  private applyControlSettings(): void {
-    const s = services.save.data.settings;
-    const v = playVariant(s);
-    this.dash.setVariant(v);
-    this.dash.setHand(handSetting(s));
-    if (Boolean(v.drag) !== (this.drag !== null)) {
-      this.drag = v.drag ? new DragSteer(1) : null;
-      this.dragMove = { x: 0, y: 0 };
-    }
-  }
-
-  private dashCharge(): DashCharge {
-    const p = this.sim.player;
-    const cd = this.sim.stats.lungeCooldown;
-    return {
-      charges: p.lungeCharges,
-      max: this.sim.stats.lungeCharges,
-      lungeT: p.lungeActive > 0 ? p.lungeActive : -1,
-      rechargeT: Math.max(0, cd - p.lungeCd),
-      recharge: cd,
-    };
-  }
-
-  private placeDash(side: DashSide, r: number): DashSpot | null {
-    const L = services.layout;
-    if (!L.touch) {
-      return null;
-    }
-    const margin = 28 * L.dpr + r;
-    const x = side === "right" ? L.w - L.safe.right - margin : L.safe.left + margin;
-    return { x, y: L.h - L.safe.bottom - margin };
-  }
-
-  dragMode(): boolean {
-    return this.drag !== null && run.input.scheme === "touch";
-  }
-
-  dragRing(): DragMove | null {
-    const d = this.drag;
-    if (!d?.active) {
-      return null;
-    }
-    const z = this.camDir.effectiveZoom;
-    return { x: run.playerScreenX + d.ox * z, y: run.playerScreenY + d.oy * z };
-  }
-
-  schemeLabel(): string {
-    const i = run.input;
-    const touch =
-      i.scheme === "touch" || (services.layout.touch && !this.controls.devices.has("mouse+keys"));
-    if (!touch) {
-      return "KEYS STEER + MOUSE AIMS";
-    }
-    const v = playVariant(services.save.data.settings);
-    return `TOUCH: ${v.drag ? "DRAG" : "STICK"}${v.retap ? " + LIFT-TAP" : ""}`;
-  }
-
-  private stepDrag(dt: number): void {
-    const drag = this.drag;
-    if (!drag) {
-      return;
-    }
-    const i = run.input;
-    const p = this.sim.player;
-    const L = services.layout;
-    this.dragMove = drag.update(dt, {
-      active: !run.paused && !run.frozen && !this.drafting && i.scheme === "touch" && i.stickActive,
-      fingerX: i.stickX,
-      fingerY: i.stickY,
-      dpr: L.dpr,
-      cssPerWorld: this.camDir.effectiveZoom / L.dpr,
-      playerX: p.x,
-      playerY: p.y,
-      toWorld: screenToWorld,
-    });
-    if (drag.active) {
-      i.moveX = this.dragMove.x;
-      i.moveY = this.dragMove.y;
-    }
-  }
-
-  private aimInput(): DragMove | null {
-    const i = run.input;
-    if (i.scheme === "touch") {
-      if (!this.drag) {
-        return null;
-      }
-      const p = this.sim.player;
-      return len(p.vx, p.vy) > 5 ? { x: p.vx, y: p.vy } : null;
-    }
-    if (!this.controls.cursorSeen || !this.controls.devices.has("mouse+keys")) {
-      return null;
-    }
-    const dx = i.mouseX - run.playerScreenX;
-    const dy = i.mouseY - run.playerScreenY;
-    return len(dx, dy) < 1 ? null : { x: dx, y: dy };
+    this.playInput.applySettings();
   }
 
   timeScale(): number {
@@ -562,13 +437,10 @@ export class PlayScene extends Phaser.Scene {
   update(_time: number, deltaMs: number): void {
     const dtReal = Math.min(deltaMs / 1000, 0.05);
     const sim = this.sim;
-    this.controls.update();
-    this.dash.update(dtReal);
     const bot = Number.isFinite(services.bot);
+    this.playInput.update(dtReal, bot);
     if (bot) {
       this.applyBot();
-    } else {
-      this.stepDrag(dtReal);
     }
     if (run.input.pauseQueued) {
       run.input.pauseQueued = false;
@@ -585,7 +457,7 @@ export class PlayScene extends Phaser.Scene {
       const i = run.input;
       const lunge = i.lungeQueued;
       i.lungeQueued = false;
-      const aim = bot ? null : this.aimInput();
+      const aim = bot ? null : this.playInput.aim();
       sim.setView(this.viewRect());
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
       const tracker = run.ctx?.tracker;
@@ -1014,7 +886,7 @@ export class PlayScene extends Phaser.Scene {
           });
         }
         haptic(10);
-        this.dash.noteLunge(true);
+        this.playInput.dash.noteLunge(true);
         if (!services.save.data.meta.dashed) {
           services.save.data.meta.dashed = true;
           services.save.save();
@@ -1427,7 +1299,9 @@ export class PlayScene extends Phaser.Scene {
       this.onboardStep = 4;
     } else if (this.onboardStep === 3) {
       hud().prompt(
-        this.dash.btn.r > 0 ? "Tap DASH to pounce" : "Click or Space: pounce at the cursor",
+        this.playInput.dash.btn.r > 0
+          ? "Tap DASH to pounce"
+          : "Click or Space: pounce at the cursor",
         0xff_9e_f2,
       );
       this.onboardStep = 3.5;

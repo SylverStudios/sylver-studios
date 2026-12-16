@@ -116,7 +116,7 @@ export class PauseScene extends Phaser.Scene {
     const showScheme = (): void => {
       const s = Math.max(1, Math.round(u));
       scheme.setScale(s);
-      scheme.setText(this.play?.schemeLabel() ?? "");
+      scheme.setText(this.play?.playInput.schemeLabel() ?? "");
       const fit = (pw - 14) * u;
       if (scheme.width > fit) {
         scheme.setScale(Math.max(1, Math.floor((fit / scheme.width) * s)));

@@ -720,7 +720,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (visible && sim.player.alive && sim.player.lungeActive <= 0) {
       this.drawAim(g, sim, charges > 0);
     }
-    const dash = this.play?.dash;
+    const dash = this.play?.playInput.dash;
     const b = dash?.btn;
     const pad = touch && b !== undefined && b.r > 0;
     this.lungeBtn.setVisible(pad && visible);
@@ -877,9 +877,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     const L = services.layout;
     const play = this.play;
-    play?.dash.drawStick(g, false);
-    if (play?.dragMode()) {
-      const ring = play.dragRing();
+    play?.playInput.dash.drawStick(g, false);
+    if (play?.playInput.dragMode()) {
+      const ring = play.playInput.dragRing();
       if (ring) {
         g.lineStyle(Math.max(2, 1.5 * L.dpr), 0xff_ff_ff, 0.85);
         g.strokeCircle(ring.x, ring.y, 6 * L.dpr);
