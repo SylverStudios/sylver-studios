@@ -157,7 +157,7 @@ describe("stage pacing", () => {
     const vein = veinSim();
     dish.setPlayerRadius(20);
     vein.setPlayerRadius(20);
-    expect(vein.efficiency()).toBeCloseTo(unpaced(dish) * scale, 9);
+    expect(unpaced(vein)).toBeCloseTo(unpaced(dish) * scale, 9);
     const boss = bossSim();
     expect(boss.phase).toBe("boss");
     const ref = new Sim({ seed: 1, stageId: "dish" });
