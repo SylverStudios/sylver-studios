@@ -2,6 +2,7 @@ import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import { huntersAllowed } from "./dishPressure.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
+import type { Vec2 } from "./twists.ts";
 import type { Creature, HunterSlots, SpeciesDef, ViewRect, ViewZone } from "./types.ts";
 
 export interface ThreatPlayer {
@@ -29,6 +30,7 @@ export interface ThreatHost {
   byId(id: number): Creature | undefined;
   spawn(def: SpeciesDef, x: number, y: number, r: number): Creature;
   emit(e: SimEvent): void;
+  flowAt(x: number, y: number, out: Vec2): Vec2;
 }
 
 export type Sight = "seen" | "covered" | "hidden";
@@ -68,6 +70,7 @@ export interface StageThreats {
   update(host: ThreatHost, dt: number): void;
   allowHit(c: Creature, host: ThreatHost): boolean;
   admitAlert(c: Creature, host: ThreatHost): boolean;
+  releaseTell?(c: Creature, host: ThreatHost): boolean;
   railSources(host: ThreatHost): Array<RailSource>;
   recue(time: number): void;
   updateBudgets(reversal: number): void;
@@ -199,6 +202,11 @@ export class ThreatGate {
     }
     this.heldAt.set(c.id, t);
     return false;
+  }
+
+  heldRecently(id: number, t: number): boolean {
+    const last = this.heldAt.get(id);
+    return last !== undefined && t - last <= this.numbers.heldGap;
   }
 
   adopt(child: number, parent: number, since?: number): void {

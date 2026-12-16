@@ -1188,6 +1188,10 @@ export class PlayScene extends Phaser.Scene {
       case "heldBack": {
         break;
       }
+      case "tellCancel": {
+        hud().clearMark(e.id);
+        break;
+      }
       case "bossSpawn": {
         this.onBossSpawn(e.x, e.y);
         break;

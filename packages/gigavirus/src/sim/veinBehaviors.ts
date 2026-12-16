@@ -11,6 +11,7 @@ import {
   wallBias,
 } from "./behaviors.ts";
 import { approachAngle, len } from "./math.ts";
+import type { Creature } from "./types.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 
 const flowTmp = { x: 0, y: 0 };
@@ -76,7 +77,7 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
       c.telegraph = Math.max(0.001, c.timer);
       c.telegraphKind = 1;
       cap = p.speed * 0.25;
-      if (c.timer <= 0) {
+      if (c.timer <= 0 && (ctx.releaseTell?.(c) ?? true)) {
         c.mode = AC_CHASE;
         c.timer = p.chaseTime ?? 2.5;
         c.telegraph = 0;
@@ -182,7 +183,7 @@ export const lunger: BehaviorFn = (c, ctx, dt, out) => {
       c.telegraph = Math.max(0.001, c.timer);
       c.telegraphKind = VEIN_TELEGRAPH.lunge;
       cap = p.speed * 0.3;
-      if (c.timer <= 0) {
+      if (c.timer <= 0 && (ctx.releaseTell?.(c) ?? true)) {
         c.mode = LG_DASH;
         c.timer = p.dashTime ?? 0.4;
         c.telegraph = 0;
@@ -233,6 +234,56 @@ const SH_IDLE = 0;
 const SH_ENGAGE = 1;
 const SH_CHARGE = 2;
 const SH_FLEE = 3;
+
+export function veinTelling(c: Creature): boolean {
+  switch (c.species.behavior) {
+    case "alertChase":
+      return c.mode === AC_ALERT;
+    case "lunger":
+      return c.mode === LG_WINDUP;
+    case "shooter":
+      return c.mode === SH_CHARGE;
+    default:
+      return false;
+  }
+}
+
+export function veinCommitted(c: Creature): boolean {
+  switch (c.species.behavior) {
+    case "alertChase":
+      return c.mode === AC_ALERT || c.mode === AC_CHASE;
+    case "lunger":
+      return c.mode === LG_WINDUP || c.mode === LG_DASH;
+    case "shooter":
+      return c.mode === SH_CHARGE;
+    default:
+      return false;
+  }
+}
+
+export function cancelVeinTell(c: Creature, rest: number): boolean {
+  if (!veinTelling(c)) {
+    return false;
+  }
+  switch (c.species.behavior) {
+    case "alertChase":
+      c.mode = AC_REST;
+      c.timer = rest;
+      break;
+    case "lunger":
+      c.mode = LG_WANDER;
+      c.timer2 = rest;
+      break;
+    default:
+      c.mode = SH_ENGAGE;
+      c.timer2 = rest;
+      break;
+  }
+  c.telegraph = 0;
+  c.telegraphKind = 0;
+  c.alert = 0;
+  return true;
+}
 
 export const shooter: BehaviorFn = (c, ctx, dt, out) => {
   if (graceHold(c, ctx, dt, out)) {
@@ -301,7 +352,7 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
       c.telegraph = Math.max(0.001, c.timer);
       c.telegraphKind = VEIN_TELEGRAPH.charge;
       cap = p.speed * 0.3;
-      if (c.timer <= 0) {
+      if (c.timer <= 0 && (ctx.releaseTell?.(c) ?? true)) {
         c.telegraph = 0;
         const shots = p.shots ?? 1;
         const spread = p.spread ?? 0.3;
@@ -312,7 +363,15 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
           const a = c.heading + k * spread;
           const mx = c.x + Math.cos(a) * (c.r + r + 2);
           const my = c.y + Math.sin(a) * (c.r + r + 2);
-          fireAntibody((def, sx, sy, sr) => ctx.spawn(def, sx, sy, sr), mx, my, a, speed, r);
+          const shot = fireAntibody(
+            (def, sx, sy, sr) => ctx.spawn(def, sx, sy, sr),
+            mx,
+            my,
+            a,
+            speed,
+            r,
+          );
+          shot.parentId = c.id;
         }
         ctx.emit({ type: "antibodyFire", id: c.id, x: c.x, y: c.y, count: shots, boss: false });
         c.mode = SH_ENGAGE;
