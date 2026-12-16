@@ -146,7 +146,16 @@ const skittish: BehaviorFn = (c, ctx, dt, out) => {
       c.timer = (p.burstCooldown ?? 1.4) * ctx.rng.range(0.8, 1.3);
       c.mode = 1;
       c.timer2 = 0.35;
+      c.turn = (p.turnRate ?? 0) * ctx.rng.sign();
     }
+  }
+  if (c.mode === 1 && c.turn !== 0) {
+    const a = c.turn * dt;
+    const cs = Math.cos(a);
+    const sn = Math.sin(a);
+    const vx = c.vx;
+    c.vx = vx * cs - c.vy * sn;
+    c.vy = vx * sn + c.vy * cs;
   }
   c.timer2 -= dt;
   if (c.timer2 <= 0) {

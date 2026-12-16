@@ -4,6 +4,18 @@ import type { ArtInfo } from "../assets/art.ts";
 import { flickerRate, services } from "../services.ts";
 import { COLORS } from "../ui/widgets.ts";
 
+export interface CreatureBend {
+  coil: number;
+  bow: number;
+  k: number;
+}
+
+interface BendRopes {
+  outline: Phaser.GameObjects.Rope;
+  sep: Phaser.GameObjects.Rope;
+  body: Phaser.GameObjects.Rope;
+}
+
 export interface CreatureVisual {
   id: number;
   body: Phaser.GameObjects.Sprite;
@@ -24,6 +36,15 @@ export interface CreatureVisual {
   dissolve: boolean;
   shrinkPulse: number;
   hold: number;
+  ropes: BendRopes | null;
+}
+
+export const TELL_CSS = 4.6;
+export const BEND = { start: -0.25, coil: 0.5, bow: 0.16 } as const;
+const ROPE_POINTS = 9;
+
+function ropePoints(): Array<{ x: number; y: number }> {
+  return Array.from({ length: ROPE_POINTS }, (_, i) => ({ x: i, y: 0 }));
 }
 
 const MIN_OUTLINE_CSS = 2.5;
@@ -53,7 +74,9 @@ export class CreatureRenderer {
   private readonly freeBodies: Array<Phaser.GameObjects.Sprite> = [];
   private readonly freeOutlines: Array<Phaser.GameObjects.Image> = [];
   private readonly freeSeps: Array<Phaser.GameObjects.Image> = [];
+  private readonly freeRopes: Array<BendRopes> = [];
   private time = 0;
+  bendOf: ((c: Creature) => CreatureBend | undefined) | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
     this.scene = scene;
@@ -128,12 +151,14 @@ export class CreatureRenderer {
       dissolve: false,
       shrinkPulse: 0,
       hold: 0,
+      ropes: null,
     };
     this.views.set(c.id, v);
     return v;
   }
 
   private release(v: CreatureVisual): void {
+    this.dropRopes(v);
     v.body.stop();
     v.body.setVisible(false);
     v.outline.setVisible(false);
@@ -178,6 +203,8 @@ export class CreatureRenderer {
     v.dieR = v.body.scaleX;
     v.dieTo = to;
     v.dissolve = false;
+    this.dropRopes(v);
+    v.body.setVisible(true);
     v.outline.setVisible(false);
     v.sep.setVisible(false);
     this.dying.push(v);
@@ -196,6 +223,8 @@ export class CreatureRenderer {
     v.dieR = v.body.scaleX;
     v.dieTo = null;
     v.dissolve = true;
+    this.dropRopes(v);
+    v.body.setVisible(true);
     v.outline.setVisible(false);
     v.sep.setVisible(false);
     this.dying.push(v);
@@ -365,14 +394,104 @@ export class CreatureRenderer {
     o.setDepth(1000 - c.r - 0.01);
     const sep = v.sep;
     sep.setVisible(separated);
+    const ks = ((R - 1 + sepTexels) / R) * grow;
     if (separated) {
-      const ks = ((R - 1 + sepTexels) / R) * grow;
       sep.setPosition(c.x, c.y);
       sep.setRotation(v.body.rotation);
       sep.setScale(scale * sx * ks, scale * sy * ks);
       sep.setAlpha(0.9);
       sep.setDepth(1000 - c.r - 0.005);
     }
+    const bend = this.bendOf?.(c);
+    if (!bend || (bend.coil === 0 && bend.bow === 0 && bend.k === 0)) {
+      if (v.ropes) {
+        this.dropRopes(v);
+        v.body.setVisible(true);
+        o.setVisible(true);
+      }
+      return;
+    }
+    const ropes = v.ropes ?? this.takeRopes(v);
+    const tellTex = TELL_CSS / texelCss;
+    const half = art.fw / 2;
+    const coil = bend.coil * Math.max(half * BEND.coil, tellTex);
+    const bow = bend.bow * Math.max(art.fh * BEND.bow, tellTex);
+    const kTex = bend.k * scale;
+    const spine = (lx: number, out: { x: number; y: number }): void => {
+      const s0 = half * BEND.start;
+      const f = lx > s0 ? Math.min(1.2, (lx - s0) / (half - s0)) : 0;
+      const q = 1 - Math.min(1, (lx / half) ** 2);
+      out.x = lx - Math.abs(coil) * 0.35 * f * f;
+      out.y = coil * f * f + bow * q + (kTex * lx * lx) / 2;
+    };
+    const place = (
+      rope: Phaser.GameObjects.Rope,
+      width: number,
+      rx: number,
+      ry: number,
+      depth: number,
+    ): void => {
+      const pts = rope.points;
+      for (let i = 0; i < pts.length; i++) {
+        spine(-width / 2 + (width * i) / (pts.length - 1), pts[i]);
+      }
+      rope.setDirty();
+      rope.setPosition(c.x, c.y);
+      rope.setRotation(v.body.rotation);
+      rope.setScale(rx, ry);
+      rope.setDepth(depth);
+      rope.setVisible(true);
+    };
+    v.body.setVisible(false);
+    o.setVisible(false);
+    sep.setVisible(false);
+    const olW = art.fw + art.outlinePad * 2;
+    place(ropes.outline, olW, scale * sx * k, scale * sy * k, 1000 - c.r - 0.01);
+    ropes.outline.setColors(color);
+    ropes.outline.setAlpha(alpha);
+    ropes.sep.setVisible(separated);
+    if (separated) {
+      place(ropes.sep, olW, scale * sx * ks, scale * sy * ks, 1000 - c.r - 0.005);
+      ropes.sep.setColors(SEPARATOR_COLOR);
+      ropes.sep.setAlpha(0.9);
+    }
+    place(ropes.body, art.fw, scale * sx, scale * sy, 1000 - c.r);
+    ropes.body.setAlpha(v.body.alpha);
+  }
+
+  private takeRopes(v: CreatureVisual): BendRopes {
+    const art = v.art;
+    const olTex = art.outline || art.tex;
+    let r = this.freeRopes.pop();
+    if (!r) {
+      const mk = (): Phaser.GameObjects.Rope => {
+        const rope = this.scene.add.rope(0, 0, art.tex, 0, ropePoints(), true);
+        this.layer.add(rope);
+        return rope;
+      };
+      r = { outline: mk(), sep: mk(), body: mk() };
+    }
+    r.outline.setTexture(olTex);
+    r.outline.setPoints(ropePoints());
+    r.sep.setTexture(olTex);
+    r.sep.setPoints(ropePoints());
+    r.body.setTexture(art.tex, v.body.frame.name);
+    r.body.setPoints(ropePoints());
+    r.body.setColors(0xff_ff_ff);
+    v.ropes = r;
+    return r;
+  }
+
+  private dropRopes(v: CreatureVisual): void {
+    const r = v.ropes;
+    if (!r) {
+      return;
+    }
+    r.outline.setVisible(false);
+    r.sep.setVisible(false);
+    r.body.setVisible(false);
+    this.freeRopes.push(r);
+    v.ropes = null;
   }
 
   clear(): void {

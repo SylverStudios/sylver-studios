@@ -3,6 +3,8 @@ import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
 import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
 import { bossDef } from "./bosses.ts";
 import { Director } from "./director.ts";
+import { DishThreats, reversalOf } from "./dishThreats.ts";
+import type { ThreatHost } from "./dishThreats.ts";
 import type { DirectorHost } from "./director.ts";
 import type { SimEvent } from "./events.ts";
 import { approachAngle, clamp, clamp01, len, TAU } from "./math.ts";
@@ -215,6 +217,9 @@ export class Sim {
   readonly swarm: Array<AllyState> = [];
   readonly pullIds: Array<number> = [];
   speedBoost = 1;
+  readonly threats: DishThreats | null;
+  private threatHostCache: ThreatHost | null = null;
+  private reversalAt = Number.NEGATIVE_INFINITY;
   private readonly mutRng: Rng;
   private readonly boostedStats: PlayerStats;
 
@@ -231,6 +236,10 @@ export class Sim {
     this.blocked = options.blocked ?? new Set();
     this.finalStage = options.finalStage ?? STAGES.at(-1)?.id === this.stage.id;
     this.mutRng = new Rng((this.seed ^ hashString("mutations")) >>> 0);
+    this.threats =
+      this.stage.id === "dish"
+        ? new DishThreats(new Rng((this.seed ^ hashString("threats")) >>> 0))
+        : null;
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
     const r = this.stage.startRadius * this.mods.headStart;
@@ -470,6 +479,9 @@ export class Sim {
     }
     this.updateGroups(dt);
     this.stepCreatures(dt);
+    if (this.threats) {
+      this.threats.update(this.threatHost(), dt);
+    }
     if (this.boss) {
       this.boss.update(this.bossHost(), dt);
     }
@@ -742,6 +754,8 @@ export class Sim {
         out.ax = -c.vx * 3;
         out.ay = -c.vy * 3;
         out.cap = 1e6;
+      } else if (this.threats?.steer(c, this.threatHost(), dt)) {
+        continue;
       } else {
         BEHAVIORS[c.species.behavior](c, ctx, dt, out);
       }
@@ -1065,6 +1079,9 @@ export class Sim {
       return;
     }
     if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
+      return;
+    }
+    if (this.threats && !this.threats.allowHit(c, this.threatHost())) {
       return;
     }
     this.hit(c, nx, ny);
@@ -2236,6 +2253,63 @@ export class Sim {
     }
     c.alive = false;
     this.byId.delete(c.id);
+    this.threats?.forget(c.id);
+  }
+
+  recueThreats(): void {
+    this.threats?.recue(this.time);
+  }
+
+  threatHost(): ThreatHost {
+    const p = this.player;
+    if (this.time - this.reversalAt >= 1 && this.threats) {
+      this.reversalAt = this.time;
+      const stats = this.moveStats();
+      const body = { x: 0, y: 0, vx: 0, vy: 0, r: p.r };
+      const top = topSpeed(p.r, stats);
+      this.threats.updateBudgets(
+        reversalOf((vx, dt) => {
+          body.vx = vx;
+          body.vy = 0;
+          stepPlayerVelocity(body, 1, 0, stats, dt, false);
+          return body.vx;
+        }, top),
+      );
+    }
+    let h = this.threatHostCache;
+    if (!h) {
+      h = {
+        time: 0,
+        view: this.view,
+        arenaR: this.arenaR,
+        player: { x: 0, y: 0, vx: 0, vy: 0, r: 0, alive: false },
+        edibleR: 0,
+        topSpeed: 0,
+        reversal: 0,
+        progress: 0,
+        graceR: 0,
+        active: false,
+        creatures: this.creatures,
+        byId: (id) => this.byId.get(id),
+        spawn: (def, x, y, r) => this.spawnCreature(def, x, y, r, 0),
+        emit: (e) => this.emit(e),
+      };
+      this.threatHostCache = h;
+    }
+    h.time = this.time;
+    h.view = this.view;
+    h.player.x = p.x;
+    h.player.y = p.y;
+    h.player.vx = p.vx;
+    h.player.vy = p.vy;
+    h.player.r = p.r;
+    h.player.alive = p.alive && this.phase !== "dead";
+    h.edibleR = this.edibleRadius();
+    h.topSpeed = this.topSpeed();
+    h.progress = this.progress();
+    h.graceR = this.graceRadius();
+    h.active = this.phase === "feed" && p.alive;
+    return h;
   }
 
   private compact(): void {

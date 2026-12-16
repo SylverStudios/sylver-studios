@@ -25,6 +25,7 @@ const VIBRIO = ramp("#0c2f45", "#145f80", "#1c8fb6", "#2fbcdc", "#7fe2f2", "#dcf
 const PARAMECIUM = ramp("#2a4a1d", "#58863a", "#86b65a", "#b2db82", "#d8f3b0", "#f6ffe8");
 const AMOEBA = ramp("#1c4419", "#3a7a2c", "#5ea83f", "#88cd5c", "#b6ea8a", "#e4ffcc");
 const FOOD = ramp("#58863a", "#6f7a2a", "#9a9a3c", "#c4c070", "#e8e6b0");
+const NEEDLE = ramp("#4a1606", "#9c3a0c", "#d9661a", "#ffa035", "#ffd685", "#fff4d6");
 const ROTIFER = ramp("#4a2608", "#8a4b0f", "#c47a17", "#eba62a", "#ffd062", "#fff0b4");
 
 const LIGHT = [-0.05, 0.35, 0.8] as const;
@@ -521,6 +522,22 @@ function rotifer(): Sheet {
   return animated(frames, 10, 55);
 }
 
+function needle(): Sheet {
+  const r = new Raster(16, 16);
+  const body = smoothUnion(0.8, capsule(3, 8, 10, 8, 1.7), capsule(10, 8, 14, 8, 0.7));
+  shade(r, body, {
+    ramp: NEEDLE,
+    bounds: [1, 5, 16, 11],
+    toneLo: 1,
+    steps: LIGHT,
+    rim: NEEDLE[4],
+  });
+  r.set(13, 8, NEEDLE[5]);
+  r.set(5, 7, NEEDLE[4]);
+  outline(r, NEEDLE[0]);
+  return still(r, 4);
+}
+
 export const CREATURES = {
   "mob.dish.mote": mote,
   "mob.dish.coccus": coccus,
@@ -529,4 +546,5 @@ export const CREATURES = {
   "mob.dish.paramecium": paramecium,
   "mob.dish.amoeba": amoeba,
   "mob.dish.rotifer": rotifer,
+  "mob.dish.needle": needle,
 } satisfies Record<string, () => Sheet>;
