@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { COLONY, POSE_KIND } from "../../sim/colony.ts";
+import { PULSE, PULSE_TELL } from "../../sim/rotiferPulse.ts";
 import type { Creature } from "../../sim/types.ts";
 import type { ArtInfo } from "../assets/art.ts";
 import { flickerRate, services } from "../services.ts";
@@ -67,6 +68,11 @@ export function poseScale(c: Creature): number {
   }
   const u = Math.min(1, Math.max(0, 1 - c.telegraph / COLONY.podSwell));
   return 0.35 + 0.65 * u * u * (3 - 2 * u);
+}
+
+export function gapeOpen(telegraph: number): number {
+  const u = Math.min(1, Math.max(0, (PULSE.gape - telegraph) / (PULSE.gape - PULSE.lock)));
+  return u * u * (3 - 2 * u);
 }
 
 function lerpColor(a: number, b: number, t: number): number {
@@ -359,6 +365,11 @@ export class CreatureRenderer {
       const q = Math.sin(t * 40) * 0.04 * Math.min(1, c.telegraph * 3);
       sx *= 1 + q;
       sy *= 1 - q;
+    }
+    if (c.telegraphKind === PULSE_TELL && c.telegraph > 0) {
+      const g = gapeOpen(c.telegraph);
+      sx *= 1 - 0.06 * g;
+      sy *= 1 + 0.14 * g;
     }
     if (c.stun > 0) {
       v.body.setRotation(v.body.rotation + Math.sin(t * 25) * 0.15);

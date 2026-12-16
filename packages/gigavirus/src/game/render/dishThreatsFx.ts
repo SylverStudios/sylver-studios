@@ -2,13 +2,14 @@ import Phaser from "phaser";
 import { clamp01 } from "../../sim/math.ts";
 import { THREAT } from "../../sim/dishThreats.ts";
 import type { DishTellView } from "../../sim/dishThreats.ts";
+import { PULSE, pulseReach } from "../../sim/rotiferPulse.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
 import { drawRail } from "../camera/edgeRail.ts";
 import type { RailMark, RailRect } from "../camera/edgeRail.ts";
 import { services } from "../services.ts";
 import { COLORS } from "../ui/widgets.ts";
-import { BEND, TELL_CSS } from "./creatures.ts";
+import { BEND, gapeOpen, TELL_CSS } from "./creatures.ts";
 import type { CreatureBend } from "./creatures.ts";
 
 const INK = 0x05_0b_0d;
@@ -133,6 +134,91 @@ function drawNeedlePips(
   }
 }
 
+const GAPE_CILIA = 11;
+const GAPE_FAN = 0.95;
+const GAPE_RIM = 0.4;
+const GAPE_WAVES = 3;
+const GAPE_WAVE_RATE = 1.6;
+const GAPE_ARC = 7;
+
+function gapeAmount(tv: DishTellView): number {
+  if (tv.phase === "tell") {
+    return gapeOpen((1 - tv.u) * PULSE.gape);
+  }
+  if (tv.phase === "sweep") {
+    return 1;
+  }
+  return 1 - smooth((tv.since - PULSE.pull) / PULSE.slack);
+}
+
+function drawGape(
+  g: Phaser.GameObjects.Graphics,
+  c: Creature,
+  tv: DishTellView,
+  css: number,
+  time: number,
+): void {
+  const open = gapeAmount(tv);
+  if (open <= 0) {
+    return;
+  }
+  const hx = Math.cos(c.heading);
+  const hy = Math.sin(c.heading);
+  const mx = c.x + hx * c.r * PULSE.mouth;
+  const my = c.y + hy * c.r * PULSE.mouth;
+  const locked = tv.phase !== "tell" || tv.u >= 1 - PULSE.lock / PULSE.gape;
+  const w = Math.max(1.3 * css, c.r * 0.03);
+  const shiver = locked && tv.phase === "tell" ? 1 + 0.08 * Math.sin(time * 42) : 1;
+  const reach = c.r * (0.1 + 0.3 * open) * shiver;
+  for (let i = 0; i < GAPE_CILIA; i++) {
+    const s = (2 * i) / (GAPE_CILIA - 1) - 1;
+    const bx = mx - hy * c.r * GAPE_RIM * s;
+    const by = my + hx * c.r * GAPE_RIM * s;
+    const a = c.heading + s * GAPE_FAN * open;
+    const ex = bx + Math.cos(a) * reach;
+    const ey = by + Math.sin(a) * reach;
+    g.lineStyle(w + 2 * css, INK, 0.85 * open);
+    g.lineBetween(bx, by, ex, ey);
+    g.lineStyle(w, COLORS.danger, open);
+    g.lineBetween(bx, by, ex, ey);
+  }
+  if (!locked) {
+    return;
+  }
+  const far = pulseReach(c);
+  const edge = tv.phase === "tell" ? 0.45 : 0.3;
+  g.lineStyle(w, COLORS.danger, edge * open);
+  for (const side of [-1, 1]) {
+    const a = tv.aim + side * PULSE.cone;
+    g.lineBetween(
+      mx + Math.cos(a) * c.r * 0.3,
+      my + Math.sin(a) * c.r * 0.3,
+      mx + Math.cos(a) * far * 0.4,
+      my + Math.sin(a) * far * 0.4,
+    );
+  }
+  if (tv.phase !== "sweep") {
+    return;
+  }
+  for (let k = 0; k < GAPE_WAVES; k++) {
+    const f = (time * GAPE_WAVE_RATE + k / GAPE_WAVES) % 1;
+    const d = far * (1 - f) * 0.9 + c.r * 0.3;
+    g.lineStyle(w, COLORS.danger, 0.45 * f * open);
+    g.beginPath();
+    for (let j = 0; j < GAPE_ARC; j++) {
+      const a = tv.aim + PULSE.cone * 0.85 * ((2 * j) / (GAPE_ARC - 1) - 1);
+      const x = mx + Math.cos(a) * d;
+      const y = my + Math.sin(a) * d;
+      if (j === 0) {
+        g.moveTo(x, y);
+      } else {
+        g.lineTo(x, y);
+      }
+    }
+    g.strokePath();
+  }
+}
+
 interface Cheek {
   body: Phaser.GameObjects.Image;
   rim: Array<Phaser.GameObjects.Image>;
@@ -207,6 +293,8 @@ export class DishTells {
           drawNeedlePips(g, c, tv, css);
         } else if (tv.kind === "bow") {
           drawBow(g, c, tv, dishBend(sim, c), css);
+        } else if (tv.kind === "inhale") {
+          drawGape(g, c, tv, css, sim.time);
         }
       }
     }

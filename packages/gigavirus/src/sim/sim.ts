@@ -7,7 +7,7 @@ import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { VeinThreats } from "./veinThreats.ts";
 import { feedPaceGain } from "./feedPace.ts";
-import { underControl } from "./threatGate.ts";
+import { touchesView, underControl } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
 import type { SimEvent } from "./events.ts";
@@ -21,6 +21,8 @@ import { composeOpening } from "./opening.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
+import { coneAccel, mouthOf, playerPulseCap, PULSE, pulseReach } from "./rotiferPulse.ts";
+import type { PulseVec } from "./rotiferPulse.ts";
 import type { RunCarry } from "./progression.ts";
 import { Rng, hashString } from "./rng.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart, speciesById } from "./species.ts";
@@ -159,6 +161,9 @@ const SELF_HEADING: ReadonlySet<BehaviorId> = new Set<BehaviorId>([
   "shooter",
   "antibody",
 ]);
+
+const PULSE_MOUTH: PulseVec = { x: 0, y: 0 };
+const PULSE_PULL: PulseVec = { x: 0, y: 0 };
 
 export class Sim {
   readonly seed: number;
@@ -869,8 +874,14 @@ export class Sim {
       c.vx += out.ax * haste * dt;
       c.vy += out.ay * haste * dt;
       this.integrateCreature(c, dt, out.cap * haste);
-      if (c.species.behavior === "vortex" && c.vortex > 0.05 && c.r >= this.edibleRadius()) {
-        this.applyVortex(c, dt, ctx.player.alive && ctx.safeR <= 0);
+      if (c.species.behavior === "vortex" && c.r >= this.edibleRadius()) {
+        const hold = ctx.player.alive && ctx.safeR <= 0;
+        const pulse = this.threats?.pull(c, this.time);
+        if (pulse) {
+          this.applyPulse(c, pulse.aim, pulse.prey, hold ? pulse.player : 0, dt);
+        } else if (c.vortex > 0.05) {
+          this.applyVortex(c, dt, hold && !this.threats?.pulling(this.time));
+        }
       }
     }
   }
@@ -940,7 +951,8 @@ export class Sim {
       const dy = my - p.y;
       const d = len(dx, dy);
       if (d < range && d > 1) {
-        const f = strength * (1 - d / range) * (0.55 + 0.45 * (1 - p.r / rot.r));
+        const f =
+          strength * DISH_PRESSURE.pullPlayer * (1 - d / range) * (0.55 + 0.45 * (1 - p.r / rot.r));
         p.vx += (dx / d) * f * dt;
         p.vy += (dy / d) * f * dt;
       }
@@ -960,6 +972,36 @@ export class Sim {
         c.vx += (dx / d) * f * dt;
         c.vy += (dy / d) * f * dt;
       }
+    }
+  }
+
+  private applyPulse(rot: Creature, aim: number, prey: number, player: number, dt: number): void {
+    const m = mouthOf(rot, rot.heading, PULSE_MOUTH);
+    const reach = pulseReach(rot);
+    const p = this.player;
+    if (player > 0 && p.r < rot.r) {
+      coneAccel(m.x, m.y, aim, reach, p.x, p.y, playerPulseCap(p.r) * player, PULSE_PULL);
+      p.vx += PULSE_PULL.x * dt;
+      p.vy += PULSE_PULL.y * dt;
+    }
+    const edible = this.edibleRadius();
+    const strength = DISH_PRESSURE.pullStrength * PULSE.prey * prey;
+    for (const c of this.creatures) {
+      if (!c.alive || c === rot || c.r >= rot.r * PULSE.preyRatio || c.r >= edible) {
+        continue;
+      }
+      if (c.species.hazard || c.species.behavior === "spill" || isBossPart(c.species)) {
+        continue;
+      }
+      if (isApex(c.species) || !touchesView(this.view, c.x, c.y, c.r)) {
+        continue;
+      }
+      coneAccel(m.x, m.y, aim, reach, c.x, c.y, strength, PULSE_PULL);
+      c.vx += PULSE_PULL.x * dt;
+      c.vy += PULSE_PULL.y * dt;
+    }
+    if (rot.vortex > 0.05) {
+      this.applyVortex(rot, dt, false);
     }
   }
 
@@ -2434,6 +2476,7 @@ export class Sim {
         emit: (e) => this.emit(e),
         flowAt: (x, y, out) => this.flowAt(x, y, out),
         debuted: this.seenThreats,
+        steer: (body, mx, my, dt) => stepPlayerVelocity(body, mx, my, this.moveStats(), dt, false),
       };
       this.threatHostCache = h;
     }
