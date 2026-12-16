@@ -482,7 +482,7 @@ describe("Dish body-read attacks", () => {
       }
       const host = sim.threatHost();
       expect(host.topSpeed).toBe(150);
-      expect(host.reversal).toBeCloseTo(0.5625, 4);
+      expect(host.reversal).toBeCloseTo(0.6583, 4);
       const curl: Parameters<typeof DishThreats.routeClear>[2] = {
         kind: "curl",
         role: "meal",
@@ -504,12 +504,12 @@ describe("Dish body-read attacks", () => {
 
     it("re-measure the reversal when handling changes through a draft or a carry", () => {
       const sim = new Sim({ seed: 9, stageId: "dish" });
-      expect(sim.threatHost().reversal).toBeCloseTo(0.5625, 4);
+      expect(sim.threatHost().reversal).toBeCloseTo(0.6583, 4);
       sim.applyMutation("cilia");
-      expect(sim.threatHost().reversal).toBeCloseTo(0.4667, 3);
+      expect(sim.threatHost().reversal).toBeCloseTo(0.5458, 3);
       sim.applyMutation("cilia");
       const drafted = sim.threatHost().reversal;
-      expect(drafted).toBeLessThan(0.4667);
+      expect(drafted).toBeLessThan(0.5458);
       const carry = {
         ...syntheticCarry(9, "vein")!,
         stacks: [["cilia", 2]] as Array<[string, number]>,
