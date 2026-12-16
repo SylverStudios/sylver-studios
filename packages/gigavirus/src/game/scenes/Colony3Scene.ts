@@ -58,20 +58,26 @@ export interface Colony3Data {
   seed?: number;
 }
 
+export function colony3UrlConfig(kit: string | null): C3Config {
+  const s = services;
+  return colony3Config(
+    kit,
+    s.protoLunge,
+    s.protoRecharge,
+    Number.isFinite(s.protoPhase) ? s.protoPhase - 1 : undefined,
+    !s.protoBud,
+    {
+      feed: !s.protoSeams,
+      handling: Number.isFinite(s.protoHandling) ? s.protoHandling : undefined,
+      brake: Number.isFinite(s.protoBrake) ? s.protoBrake : undefined,
+    },
+  );
+}
+
 export function colony3Start(): Colony3Data {
   const s = services;
   return {
-    cfg: colony3Config(
-      s.protoKit,
-      s.protoLunge,
-      s.protoRecharge,
-      Number.isFinite(s.protoPhase) ? s.protoPhase - 1 : undefined,
-      !s.protoBud,
-      {
-        feed: !s.protoSeams,
-        handling: Number.isFinite(s.protoHandling) ? s.protoHandling : undefined,
-      },
-    ),
+    cfg: colony3UrlConfig(s.protoKit),
     seed: (s.seedParam ? parseSeed(s.seedParam) : undefined) ?? randomSeed(),
   };
 }
@@ -96,6 +102,7 @@ export class Colony3Scene extends Phaser.Scene {
   private wasStick = false;
   private lift: { x: number; y: number; at: number } | null = null;
   private bitten = false;
+  private teachDesk = false;
   private clock = 0;
   private bar = { x: 0, y: 0, w: 0, h: 0 };
 
@@ -211,15 +218,18 @@ export class Colony3Scene extends Phaser.Scene {
     }
     this.teach?.destroy();
     this.teach = null;
+    this.teachDesk = this.deskTeach();
     if (!this.bitten) {
       const feed = this.cfg.feed;
-      const text = f.rot
-        ? feed
-          ? "DRAG TO\nSTEER\n\nCATCH\nMINT\nSEEDS\n\nLIFT +\nTAP TO\nDASH"
-          : "DRAG TO\nSTEER\n\nLIFT +\nTAP TO\nBITE"
-        : feed
-          ? "DRAG TO STEER    LIFT + TAP TO DASH\nCATCH THE MINT SEEDS"
-          : "DRAG TO STEER    LIFT + TAP TO BITE";
+      const act = feed ? "DASH" : "BITE";
+      const seeds = feed ? (f.rot ? "\n\nCATCH\nMINT\nSEEDS" : "\nCATCH THE MINT SEEDS") : "";
+      const text = this.teachDesk
+        ? f.rot
+          ? `WASD /\nARROWS\nTO STEER\n\nAIM +\nCLICK TO\n${act}${seeds}`
+          : `WASD / ARROWS TO STEER    AIM + CLICK TO ${act}${seeds}`
+        : f.rot
+          ? `DRAG TO\nSTEER${seeds}\n\nLIFT +\nTAP TO\n${act}`
+          : `DRAG TO STEER    LIFT + TAP TO ${act}${seeds}`;
       const x = f.rot ? (f.dishRight + L.w - L.safe.right) / 2 : L.w / 2;
       const y = f.rot ? L.h * 0.3 : f.dishBottom + 14 * L.dpr;
       this.teach = pixelText(this, x, y, text, {
@@ -269,6 +279,9 @@ export class Colony3Scene extends Phaser.Scene {
     const dtReal = Math.min(deltaMs / 1000, 0.05);
     this.clock += dtReal;
     this.controls.update();
+    if (!this.bitten && !this.ended && this.deskTeach() !== this.teachDesk) {
+      this.layoutHud();
+    }
     const i = run.input;
     if (i.pauseQueued) {
       i.pauseQueued = false;
@@ -407,6 +420,14 @@ export class Colony3Scene extends Phaser.Scene {
     return stop;
   }
 
+  private deskTeach(): boolean {
+    const d = this.controls.devices;
+    if (d.has("mouse+keys") && run.input.scheme !== "touch") {
+      return true;
+    }
+    return !d.has("touch") && !services.layout.touch;
+  }
+
   private clearTeach(): void {
     this.bitten = true;
     if (this.teach) {
@@ -467,7 +488,7 @@ export class Colony3Scene extends Phaser.Scene {
       g.fillRect(bx + barW * b - d * 0.75, by - 2 * d, 1.5 * d, barH + 4 * d);
     }
     this.drawStick(g);
-    if (!this.bitten && !this.paused && !this.ended && !run.input.stickActive) {
+    if (!this.bitten && !this.paused && !this.ended && !run.input.stickActive && !this.teachDesk) {
       this.drawDemo(g);
     }
     if (this.paused) {
@@ -758,7 +779,7 @@ export class Colony3Scene extends Phaser.Scene {
     const buttons: Array<[string, () => void]> = [
       ["RETRY", () => this.restart(this.cfg, this.seed)],
       ["NEW SEED", () => this.restart(this.cfg, randomSeed())],
-      [`TRY ${other.label}`, () => this.restart({ ...this.cfg, kit: other.id }, this.seed)],
+      [`TRY ${other.label}`, () => this.restart(colony3UrlConfig(other.id), this.seed)],
       ["COPY LOG", () => this.copyLog(copy)],
       ["TITLE", () => this.quit()],
     ];

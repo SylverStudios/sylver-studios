@@ -536,6 +536,25 @@ describe("colony3 feed", () => {
     expect(seams.accelT).toBeCloseTo(Math.LN10 / 23, 6);
   });
 
+  test("&brake sets the release time on its own, after &handling", () => {
+    const heavy = colony3Config("fresh", undefined, undefined, undefined, true, {
+      feed: true,
+      brake: 0.3,
+    });
+    expect(heavy.accelT).toBeCloseTo(0.45, 6);
+    expect(heavy.brakeT).toBeCloseTo(0.3, 6);
+    const both = colony3Config("adapted", undefined, undefined, undefined, true, {
+      feed: true,
+      handling: 0.34,
+      brake: 0.3,
+    });
+    expect(both.accelT).toBeCloseTo(0.34, 6);
+    expect(both.brakeT).toBeCloseTo(0.3, 6);
+    const adapted = colony3Config("adapted", undefined, undefined, undefined, true, { feed: true });
+    expect(adapted.accelT).toBeCloseTo(0.3, 6);
+    expect(adapted.brakeT).toBeCloseTo(0.26, 6);
+  });
+
   test("Fresh reaches 90% of 195 px/s in 0.45 s from rest", () => {
     const sim = feedSim();
     quiet(sim);
@@ -748,6 +767,52 @@ describe("colony3 feed", () => {
     }
     expect(sim.result).toBe("won");
     expect(c3Record(sim, "portrait", "t").hunt?.duration).toBeGreaterThan(0);
+  });
+
+  test("a devour resolves the tick: no hit lands on the same step", () => {
+    const sim = feedSim(7, 2);
+    sim.player.capsid = 999;
+    untilSet(sim, new ParkPilot(), 1.2);
+    sim.mother.mass = 0.2 + 0.03;
+    sim.mother.r = sim.motherR();
+    const s = farSeed(sim);
+    expect(s).toBeDefined();
+    if (!s) {
+      return;
+    }
+    sim.player.x = s.x;
+    sim.player.y = s.y;
+    sim.step(DT, IDLE);
+    expect(sim.hunt).not.toBeNull();
+    sim.drainEvents();
+    const m = sim.mother;
+    const cl = len(m.x, m.y) || 1;
+    sim.player.x = m.x - (m.x / cl) * (m.r + sim.bodyR - 4);
+    sim.player.y = m.y - (m.y / cl) * (m.r + sim.bodyR - 4);
+    sim.player.grace = 0;
+    sim.player.recovery = 0;
+    const p = sim.player;
+    sim.shots.push({
+      id: 9999,
+      fam: "pollen",
+      x0: p.x,
+      y0: p.y,
+      a: 0,
+      v: 0,
+      turn: 0,
+      t0: sim.t,
+      life: 5,
+      r: 4,
+      x: p.x,
+      y: p.y,
+      alive: true,
+    });
+    const pips = sim.player.capsid;
+    sim.step(DT, IDLE);
+    const types = sim.drainEvents().map((e) => e.type);
+    expect(sim.result).toBe("won");
+    expect(types).not.toContain("hit");
+    expect(sim.player.capsid).toBe(pips);
   });
 
   test("parked, one-vector and one-way orbit pilots die and a parked pilot catches nothing", () => {

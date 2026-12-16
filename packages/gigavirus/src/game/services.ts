@@ -47,6 +47,7 @@ export const services = {
   protoBud: params.get("bud") === "1",
   protoSeams: params.get("seams") === "1",
   protoHandling: Number.parseFloat(params.get("handling") ?? ""),
+  protoBrake: Number.parseFloat(params.get("brake") ?? ""),
   protoUsed: false,
 };
 

@@ -7,7 +7,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-1";
+export const PROTO3_BUILD = "c3-feed-2";
 
 export const C3 = {
   P: 195,
@@ -280,6 +280,7 @@ export interface C3Options {
   feed?: boolean;
   kitHandling?: boolean;
   handling?: number;
+  brake?: number;
 }
 
 export function colony3Config(
@@ -301,6 +302,9 @@ export function colony3Config(
     const h = clamp(opts.handling, 0.05, 1.5);
     brakeT = h * (k.brakeT / k.accelT);
     accelT = h;
+  }
+  if (opts.brake !== undefined && Number.isFinite(opts.brake)) {
+    brakeT = clamp(opts.brake, 0.05, 1.5);
   }
   return {
     kit: k.id,
@@ -1281,6 +1285,9 @@ export class Colony3 {
     this.stepFood(dt);
     this.checkGrowth();
     this.feed();
+    if (this.result !== "none") {
+      return;
+    }
     this.checkHits();
     this.measure(dt);
   }
