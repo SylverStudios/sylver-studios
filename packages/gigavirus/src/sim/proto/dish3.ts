@@ -9,7 +9,7 @@ import { dishHands, newHands, stepDishHands } from "./d3hands.ts";
 import { reversalTime } from "../player/hands.ts";
 import { C3Field, dishSd, routeExists } from "./c3route.ts";
 import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
-import { C3, c3Kit, shotAt } from "./colony3.ts";
+import { C3, c3Kit, gripArm, shotAt } from "./colony3.ts";
 import type { C3Config, C3Input, C3Kit, C3Player, C3Shot } from "./colony3.ts";
 
 const DEG = Math.PI / 180;
@@ -3101,6 +3101,7 @@ export class Dish3 {
       speed: D3.vetoSpeed * C3.P,
       accel: Math.LN10 / this.cfg.accelT,
       brake: Math.LN10 / this.cfg.brakeT,
+      grip: this.cfg.gripT > 0 ? Math.LN10 / this.cfg.gripT : undefined,
       react: D3.vetoReact,
     };
   }
@@ -3324,7 +3325,7 @@ export interface D3RunRecord {
   at: string;
   seed: number;
   kit: string;
-  handling: { accel: number; brake: number };
+  handling: { accel: number; brake: number; grip: number; arm: string };
   lunge: number;
   recharge: number;
   orient: string;
@@ -3424,7 +3425,12 @@ export function d3Record(
     at,
     seed: sim.seed,
     kit: sim.cfg.kit,
-    handling: { accel: r2(sim.cfg.accelT), brake: r2(sim.cfg.brakeT) },
+    handling: {
+      accel: r2(sim.cfg.accelT),
+      brake: r2(sim.cfg.brakeT),
+      grip: r2(sim.cfg.gripT),
+      arm: gripArm(sim.cfg),
+    },
     lunge: sim.cfg.lungeDist,
     recharge: sim.cfg.lungeRecharge,
     orient,

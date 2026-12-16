@@ -63,7 +63,12 @@ export function bossHandoff(sim: Dish3, cfg: C3Config): BossHandoff {
   return {
     cfg: colony3UrlConfig(cfg.kit),
     seed: sim.seed,
-    carry: { capsid: dish.capsid, charges: dish.charges, dormantUsed: dish.dormantUsed },
+    carry: {
+      capsid: dish.capsid,
+      charges: dish.charges,
+      dormantUsed: dish.dormantUsed,
+      rechargeT: dish.rechargeT,
+    },
     dish,
     from: "dish3",
   };

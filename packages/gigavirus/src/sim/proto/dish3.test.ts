@@ -87,7 +87,12 @@ describe("dish3 fairness", () => {
   test("cue budgets come from the shared reaction model", () => {
     const sim = new Dish3(feedCfg(), 1);
     const rev = reversalTime(dishHands(sim.cfg, sim.kit));
-    expect(rev).toBeCloseTo((sim.cfg.accelT * Math.log(20)) / Math.LN10, 9);
+    const noGrip = (sim.cfg.accelT * Math.log(20)) / Math.LN10;
+    if (sim.cfg.gripT > 0) {
+      expect(rev).toBeLessThan(noGrip);
+    } else {
+      expect(rev).toBeCloseTo(noGrip, 9);
+    }
     expect(sim.budget).toBeCloseTo(reactionBudget(rev), 9);
     expect(sim.budget).toBeGreaterThanOrEqual(1);
     expect(sim.hiddenNeed).toBeCloseTo(hiddenBudget(rev), 9);
