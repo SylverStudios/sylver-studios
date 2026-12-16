@@ -788,6 +788,26 @@ describe("the Colony feed fight", () => {
     expect(col.meterSpan()).toBeGreaterThan(2.2);
   });
 
+  it("clocks a leftover Dish hazard through her fight and leaves her own attacks to her", () => {
+    const sim = colonySim();
+    fightStarted(sim);
+    const p = sim.player;
+    p.invuln = 0;
+    const n = sim.debugSpawn("needle", p.x + p.r * 0.5, p.y, 4);
+    n.age = 10;
+    n.lifetime = 3;
+    n.vx = -120;
+    n.vy = 0;
+    const events = watchN(sim, 1);
+    expect(sim.phase).toBe("boss");
+    expect(colonyOf(sim.boss)!.owns(n.id)).toBe(false);
+    expect(events.some((e) => e.type === "heldBack" && e.id === n.id)).toBe(true);
+    expect(events.some((e) => e.type === "hit" && e.byId === n.id)).toBe(false);
+    const shot = alive(sim, "pollen")[0] ?? alive(sim, "daughter")[0];
+    expect(colonyOf(sim.boss)!.owns(shot.id)).toBe(true);
+    expect(sim.stageThreats!.gate.age(shot.id, sim.time)).toBe(0);
+  });
+
   it("stops ordinary respawns while she is in the dish", () => {
     const sim = colonySim();
     sim.godMode = true;

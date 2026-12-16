@@ -1038,7 +1038,7 @@ export class ColonyBoss implements ApexBoss {
     return out;
   }
 
-  private owns(id: number): boolean {
+  owns(id: number): boolean {
     return id === this.id || this.shots.includes(id) || this.escorts.some((e) => e.id === id);
   }
 
