@@ -805,7 +805,7 @@ describe("colony3 feed", () => {
     expect(Math.min(...runV)).toBeGreaterThan(0.25 * C3.P);
     expect(Math.max(...tumbleV)).toBeLessThan(0.45 * C3.P);
     expect(maxTurn).toBeLessThanOrEqual(
-      (C3.swimTurnMax * (C3.swimMid + C3.swimAmp)) / C3.swimMid + 0.2,
+      ((C3.swimTurnMax * (C3.swimMid + C3.swimAmp)) / C3.swimMid) * (1 + C3.swimWallCap) + 0.2,
     );
     const done = sim.tumbles.filter((tb) => tb.end <= sim.t);
     expect(done.length).toBeGreaterThanOrEqual(2);

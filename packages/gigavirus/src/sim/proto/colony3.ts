@@ -7,7 +7,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-7";
+export const PROTO3_BUILD = "c3-feed-7b";
 
 export const C3 = {
   P: 195,
@@ -204,7 +204,11 @@ export const C3 = {
   swimTumbleV: 0.3,
   swimTurnLo: 60 * DEG,
   swimTurnHi: 150 * DEG,
-  swimTurnFrom: 0.6,
+  swimPivot: 0.25,
+  swimClear: 150,
+  swimWallCap: 0.6,
+  swimBlocked: 300,
+  swimOffTurn: 30,
   swimTell: 0.4,
   swimTellAmp: 0.35,
   swimTellMid: 0.95,
@@ -219,7 +223,7 @@ export const C3 = {
   swimWall: 3.4,
   swimLook: 80,
   swimLookT: 0.7,
-  swimFeel: 35 * DEG,
+  swimHeadOn: 160 * DEG,
   swimHug: 40,
   swimEdge: 6,
   swimRay: 220,
@@ -732,7 +736,6 @@ export interface C3Tumble {
   end: number;
   kind: number;
   inside: boolean;
-  h0: number;
   x: number;
   y: number;
   shown: boolean;
@@ -783,10 +786,17 @@ interface SwimOpts {
   inside: boolean;
   hold: number;
   startle: boolean;
+  pivot: number;
+}
+
+interface TurnPick {
+  sign: number;
+  turn: number;
 }
 
 interface SwimSeg {
   t0: number;
+  runAt: number;
   at: number;
   end: number;
   x: number;
@@ -4009,14 +4019,12 @@ export class Colony3 {
       return null;
     }
     const k = clamp(Math.round((t - w.t0) / w.dt), 0, w.xs.length - 1);
-    let h = w.hs[k];
+    const h = w.hs[k];
     const v = w.vs[k] / C3.P;
     let tb: C3Tumble | null = null;
-    let next: C3Tumble | null = null;
-    for (const [i, b] of this.tumbles.entries()) {
+    for (const b of this.tumbles) {
       if (b.runAt <= t + 1e-9) {
         tb = b;
-        next = this.tumbles[i + 1] ?? null;
       }
     }
     if (!tb) {
@@ -4030,10 +4038,6 @@ export class Colony3 {
     }
     const span = Math.max(1e-3, tb.end - tb.at);
     const q = clamp((t - tb.at) / span, 0, 1);
-    if (next) {
-      const turn = smooth(clamp((q - C3.swimTurnFrom) / (1 - C3.swimTurnFrom), 0, 1));
-      h += wrapPi(next.h0 - h) * turn;
-    }
     return { h, v, u: 0, mode: "tumble", k: q };
   }
 
@@ -4145,15 +4149,22 @@ export class Colony3 {
       inside,
       hold: 0,
       startle: !cur,
+      pivot: cur ? C3.swimPivot : 0,
     };
-    base.sign = cur ? this.turnSign(s0, base.turn) : 1;
+    if (cur) {
+      const tp = this.turnPick(s0, base.turn);
+      base.sign = tp.sign;
+      base.turn = tp.turn;
+    }
     const tries: Array<SwimOpts> = [base];
     if (cur) {
       const b1 = C3.swimBend[0];
       const b2 = C3.swimBend[1];
       const [l1, l2] = C3.swimLong;
+      const flip = this.turnPick(s0, base.turn, -base.sign);
+      const open = this.ray(s0.x, s0.y, s0.h + flip.sign * flip.turn) >= C3.swimClear;
       const alt: Array<Partial<SwimOpts>> = [
-        { sign: -base.sign },
+        open ? { sign: flip.sign, turn: flip.turn } : {},
         { bias: b1 },
         { bias: -b1 },
         { run: run * C3.swimShort },
@@ -4200,8 +4211,8 @@ export class Colony3 {
       h.unsolved++;
       pick = this.swimPath(s0, base);
     }
-    if (cur && pick.t0 > cur.end) {
-      cur.end = pick.t0;
+    if (cur && pick.runAt > cur.end) {
+      cur.end = pick.runAt;
     }
     if (broad) {
       h.broadsides++;
@@ -4216,20 +4227,26 @@ export class Colony3 {
     this.commitSwim(pick, broad);
   }
 
-  private turnSign(s0: SwimState, turn: number): number {
+  private turnPick(s0: SwimState, turn: number, only = 0): TurnPick {
     const q = this.pursuerAt(s0);
     const away = Math.atan2(s0.y - q.y, s0.x - q.x);
-    let best = 1;
+    let best: TurnPick = { sign: 1, turn };
     let bestS = Number.NEGATIVE_INFINITY;
-    for (const sign of [1, -1]) {
-      const h = s0.h + sign * turn;
-      const s =
-        Math.cos(wrapPi(h - away)) * C3.swimAwayW +
-        this.ray(s0.x, s0.y, h) +
-        this.rng.range(0, C3.swimJitter);
-      if (s > bestS) {
-        bestS = s;
-        best = sign;
+    const mid = (C3.swimTurnLo + C3.swimTurnHi) / 2;
+    for (const mag of [turn, C3.swimTurnLo, mid, C3.swimTurnHi]) {
+      for (const sign of only === 0 ? [1, -1] : [only]) {
+        const h = s0.h + sign * mag;
+        const room = this.ray(s0.x, s0.y, h);
+        const s =
+          Math.cos(wrapPi(h - away)) * C3.swimAwayW +
+          room -
+          (room < C3.swimClear ? C3.swimBlocked : 0) -
+          (mag === turn ? 0 : C3.swimOffTurn) +
+          this.rng.range(0, C3.swimJitter);
+        if (s > bestS) {
+          bestS = s;
+          best = { sign, turn: mag };
+        }
       }
     }
     return best;
@@ -4280,12 +4297,11 @@ export class Colony3 {
     }
     const tb: C3Tumble = {
       id: this.tumbles.length,
-      runAt: seg.t0,
+      runAt: seg.runAt,
       at: seg.at,
       end: seg.end,
       kind,
       inside: seg.inside,
-      h0: seg.path.hs[0],
       x: seg.x,
       y: seg.y,
       shown: false,
@@ -4295,7 +4311,7 @@ export class Colony3 {
     this.tumbles.push(tb);
     this.moves.push(seg.move);
     this.swimPrev = seg.path;
-    this.swimEnd = this.pathState(seg.path, seg.end);
+    this.swimEnd = this.pathState(seg.path, seg.end - C3.swimPivot);
     for (const [n, ts] of seg.strokes.entries()) {
       this.planTrail(ts, n);
     }
@@ -4313,7 +4329,7 @@ export class Colony3 {
     const P = C3.P;
     const r = this.mother.r;
     const p = this.player;
-    const n = Math.ceil((o.run + o.tumble + C3.swimTail) / dt) + 1;
+    const n = Math.ceil((o.pivot + o.run + o.tumble + C3.swimTail) / dt) + 1;
     const xs = new Float64Array(n);
     const ys = new Float64Array(n);
     const hs = new Float64Array(n);
@@ -4322,16 +4338,20 @@ export class Colony3 {
     const w: Walker = { x: s0.x, y: s0.y, vx: 0, vy: 0 };
     const q = this.pursuerAt(s0);
     const contact = r + this.bodyR;
-    let h = s0.h + o.sign * o.turn;
+    const h0 = s0.h;
+    const turnTo = o.sign * o.turn;
+    let h = o.pivot > 0 ? h0 : h0 + turnTo;
     let v = s0.v;
     let ph = C3.swimPush;
     let u = 0;
-    let at = s0.t + o.run;
+    const runAt = s0.t + o.pivot;
+    let at = runAt + o.run;
     let travelled = 0;
     const strokes: Array<number> = [];
     let side = 0;
     if (o.inside) {
-      side = (s0.x - p.x) * Math.sin(h) - (s0.y - p.y) * Math.cos(h) >= 0 ? 1 : -1;
+      const hn = h0 + turnTo;
+      side = (s0.x - p.x) * Math.sin(hn) - (s0.y - p.y) * Math.cos(hn) >= 0 ? 1 : -1;
     }
     const pass = contact + C3.huntInsideGap;
     for (let i = 0; i < n; i++) {
@@ -4347,7 +4367,11 @@ export class Colony3 {
       const qs = Math.min(C3.swimChase * P * dt, Math.max(0, qd - contact));
       q.x += (qx / qd) * qs;
       q.y += (qy / qd) * qs;
-      if (tt < at) {
+      if (tt < runAt) {
+        u = 0;
+        v += (C3.swimTumbleV * P - v) * Math.min(1, dt / C3.swimSlow);
+        h = h0 + turnTo * smooth(Math.min(1, (tt + dt - s0.t) / o.pivot));
+      } else if (tt < at) {
         const tell = tt >= at - C3.swimTell;
         const before = ph;
         ph += (dt / o.stroke) * (tell ? C3.swimTellRate : 1);
@@ -4358,7 +4382,7 @@ export class Colony3 {
         const mid = tell ? C3.swimTellMid : C3.swimMid;
         const amp = C3.swimAmp * (tell ? C3.swimTellAmp : 1);
         const startle = o.startle
-          ? 1 + C3.swimStartle * Math.exp(-(tt - s0.t) / C3.swimStartleT)
+          ? 1 + C3.swimStartle * Math.exp(-(tt - runAt) / C3.swimStartleT)
           : 1;
         const target = P * (mid - amp + 2 * amp * u) * startle;
         v += (target - v) * Math.min(1, dt / C3.swimEase);
@@ -4381,8 +4405,9 @@ export class Colony3 {
           turn += C3.swimFlee * (1 - qd / C3.swimFleeR) * Math.sin(wrapPi(Math.atan2(qy, qx) - h));
         }
         const wall = this.wallTurn(w.x, w.y, h, r, v);
-        turn = turn * (1 - Math.min(1, Math.abs(wall) / C3.swimWall)) + wall;
-        const cap = C3.swimTurnMax * Math.max(1, v / (C3.swimMid * P));
+        const urg = Math.min(1, Math.abs(wall) / C3.swimWall);
+        turn = turn * (1 - urg) + wall;
+        const cap = C3.swimTurnMax * Math.max(1, v / (C3.swimMid * P)) * (1 + C3.swimWallCap * urg);
         h += clamp(turn, -cap, cap) * dt;
       } else {
         u = 0;
@@ -4399,6 +4424,7 @@ export class Colony3 {
     const path: SwimPath = { t0: s0.t, dt, xs, ys, hs, vs, us };
     return {
       t0: s0.t,
+      runAt,
       at,
       end,
       x: xs[mid],
@@ -4442,9 +4468,14 @@ export class Colony3 {
       return 0;
     }
     const urg = Math.min(2, (C3.swimHug - ahead) / C3.swimHug + 0.25);
-    const right = room(h + C3.swimFeel) + room(h + 2 * C3.swimFeel);
-    const left = room(h - C3.swimFeel) + room(h - 2 * C3.swimFeel);
-    const sign = right >= left ? 1 : -1;
+    const lx = x + Math.cos(h) * look;
+    const ly = y + Math.sin(h) * look;
+    const sd = (ax: number, ay: number): number => dishSd(ax, ay, this.hw, this.hh, this.rc);
+    const gx = sd(lx + 1, ly) - sd(lx - 1, ly);
+    const gy = sd(lx, ly + 1) - sd(lx, ly - 1);
+    const diff = wrapPi(Math.atan2(-gy, -gx) - h);
+    const side = this.ray(x, y, h + Math.PI / 2) - this.ray(x, y, h - Math.PI / 2);
+    const sign = Math.sign(Math.abs(diff) < C3.swimHeadOn ? diff : side) || 1;
     return C3.swimWall * urg * sign;
   }
 
