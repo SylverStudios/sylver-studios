@@ -12,6 +12,7 @@ import {
   PHASE_NAMES,
 } from "../../sim/proto/colony3.ts";
 import type {
+  C3Carry,
   C3Config,
   C3ControlVariant,
   C3DashLog,
@@ -96,6 +97,7 @@ function secs(t: number): string {
 export interface Colony3Data {
   cfg?: C3Config;
   seed?: number;
+  carry?: C3Carry;
 }
 
 function gripParam(search = window.location.search): number | "kit" | undefined {
@@ -140,6 +142,7 @@ export class Colony3Scene extends Phaser.Scene {
   sim!: Colony3;
   private cfg: C3Config = colony3Config("fresh");
   private seed = 1;
+  private carry: C3Carry | null = null;
   private frame!: C3Frame;
   private view!: Colony3View;
   private controls!: Controls;
@@ -182,6 +185,7 @@ export class Colony3Scene extends Phaser.Scene {
     const start = data.cfg ? data : colony3Start();
     this.cfg = start.cfg ?? colony3Config("fresh");
     this.seed = start.seed ?? randomSeed();
+    this.carry = data.carry ?? null;
   }
 
   create(): void {
@@ -210,7 +214,7 @@ export class Colony3Scene extends Phaser.Scene {
     this.dashSideSet = hand !== null;
     this.variant = controlVariant();
     this.frame = this.computeFrame();
-    this.sim = new Colony3({ ...this.cfg }, this.seed);
+    this.sim = new Colony3({ ...this.cfg }, this.seed, this.carry);
     this.fitCamera();
     this.view = new Colony3View(this, this.frame);
     this.padFlashAt = Number.NEGATIVE_INFINITY;
@@ -1126,7 +1130,7 @@ export class Colony3Scene extends Phaser.Scene {
   }
 
   private restart(cfg: C3Config, seed: number): void {
-    this.scene.restart({ cfg, seed });
+    this.scene.restart({ cfg, seed, carry: this.carry ?? undefined } satisfies Colony3Data);
   }
 
   private quit(): void {
@@ -1182,6 +1186,11 @@ export class Colony3Scene extends Phaser.Scene {
             `${kit.label} YIELD ${Math.round(rec.yield * 100)}%  SEED ${formatSeed(rec.seed)}`,
             `HANDLING ${rec.handling.accel}S / ${rec.handling.brake}S  GRIP ${rec.handling.grip > 0 ? `${rec.handling.grip}S` : "OFF"}  LUNGE ${rec.lunge}PX / ${rec.recharge}S`,
             `${rec.orient.toUpperCase()}  ${rec.input.toUpperCase()}`,
+            ...(rec.entry.carried
+              ? [
+                  `ENTERED WITH ${rec.entry.capsid}/${kit.capsid} PIPS  ${rec.entry.charges}/${kit.lungeCharges} DASH`,
+                ]
+              : []),
             `TIME ${secs(rec.duration)}  MASS ${pct(rec.mass)}  SIZE ${rec.size.toFixed(1)}PX`,
             `SEEDS ${mo.eaten}/${mo.thrown} (${pct(Math.max(0, mo.catchRate))})  FADED ${mo.reabsorbed}  CONTESTED ${pct(Math.max(0, mo.contestedShare))}`,
             `LUNGES ${rec.lunges}  ON FOOD ${pct(Math.max(0, rec.lungeFoodShare))}  RIND ${rec.bumps}`,

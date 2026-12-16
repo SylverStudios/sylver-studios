@@ -25,7 +25,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-10";
+export const PROTO3_BUILD = "c3-feed-10b";
 
 export const C3 = {
   P: 195,
@@ -638,6 +638,32 @@ export interface C3Mother {
   tiredAt: number;
 }
 
+export interface C3Carry {
+  capsid: number;
+  charges: number;
+}
+
+export interface C3Entry {
+  capsid: number;
+  charges: number;
+  carried: boolean;
+}
+
+function carryCount(v: number, lo: number, hi: number): number {
+  return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : hi;
+}
+
+export function c3Entry(kit: C3Kit, carry: C3Carry | null): C3Entry {
+  if (!carry) {
+    return { capsid: kit.capsid, charges: kit.lungeCharges, carried: false };
+  }
+  return {
+    capsid: carryCount(carry.capsid, 1, kit.capsid),
+    charges: carryCount(carry.charges, 0, kit.lungeCharges),
+    carried: true,
+  };
+}
+
 export interface C3Player {
   x: number;
   y: number;
@@ -1058,6 +1084,7 @@ export class Colony3 {
   readonly cfg: C3Config;
   readonly kit: C3Kit;
   readonly seed: number;
+  readonly entry: C3Entry;
   private readonly rng: Rng;
   t = 0;
   phase = 0;
@@ -1146,10 +1173,11 @@ export class Colony3 {
   private absentAt = -1;
   rail: Array<C3RailCue> = [];
 
-  constructor(cfg: C3Config, seed: number) {
+  constructor(cfg: C3Config, seed: number, carry: C3Carry | null = null) {
     this.cfg = cfg;
     this.kit = c3Kit(cfg.kit);
     this.seed = seed;
+    this.entry = c3Entry(this.kit, carry);
     this.rng = new Rng(seed);
     this.cam = new FollowCamera(cfg.camera);
     const dir = this.rng.chance(0.5) ? 1 : -1;
@@ -1191,9 +1219,9 @@ export class Colony3 {
       vy: 0,
       d: C3.bodyD,
       food: 0,
-      capsid: this.kit.capsid,
+      capsid: this.entry.capsid,
       maxCapsid: this.kit.capsid,
-      charges: this.kit.lungeCharges,
+      charges: this.entry.charges,
       rechargeT: 0,
       recovery: 0,
       grace: 0,
@@ -5486,6 +5514,7 @@ export interface C3RunRecord {
   mass: number;
   size: number;
   capsid: number;
+  entry: C3Entry;
   hitsTotal: number;
   hits: Record<string, number>;
   bites: number;
@@ -5636,6 +5665,7 @@ export function c3Record(
     mass: r2(sim.mother.mass),
     size: r2(sim.player.d),
     capsid: sim.player.capsid,
+    entry: { ...sim.entry },
     hitsTotal,
     hits: { ...m.hits },
     bites: m.bites,
