@@ -25,6 +25,8 @@ export interface DirectorHost {
   graceR: number;
   graceHold: boolean;
   seenThreats: ReadonlySet<string>;
+  time?: number;
+  introduced?: ReadonlyMap<string, number>;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   despawn(c: Creature): void;
   newGroupId(): number;
@@ -34,8 +36,11 @@ export function isHunter(def: SpeciesDef): boolean {
   return !def.hazard && def.spawnWeight > 0 && HUNTER_BEHAVIORS.has(def.behavior);
 }
 
-function aliveCap(host: DirectorHost, def: SpeciesDef): number {
-  const cap = host.capOf?.(def) ?? def.maxAlive;
+export function aliveCap(
+  host: Pick<DirectorHost, "bossActive" | "capOf" | "hunterBias">,
+  def: SpeciesDef,
+): number {
+  const cap = host.capOf?.(def) ?? (host.bossActive ? def.bossMaxAlive : undefined) ?? def.maxAlive;
   return (host.hunterBias ?? 0) > 0 && isHunter(def) ? Math.ceil(cap * HUNTING_SEASON_CAP) : cap;
 }
 
@@ -64,9 +69,38 @@ export function rimFoodSpot(
   return { x: (x / d) * nd, y: (y / d) * nd };
 }
 
-function unlocked(host: DirectorHost, def: SpeciesDef, ladder: ReadonlyArray<SpeciesDef>): boolean {
+function introducible(host: DirectorHost, def: SpeciesDef, gap: number): boolean {
+  const introduced = host.introduced;
+  if (gap <= 0 || host.bossActive || !introduced || introduced.has(def.id)) {
+    return true;
+  }
+  let last = Number.NEGATIVE_INFINITY;
+  for (const at of introduced.values()) {
+    last = Math.max(last, at);
+  }
+  if ((host.time ?? 0) - last < gap) {
+    return false;
+  }
+  return !host.creatures.some(
+    (c) =>
+      c.alive &&
+      c.species !== def &&
+      (c.species.minProgress ?? 0) > 0 &&
+      !introduced.has(c.species.id),
+  );
+}
+
+function unlocked(
+  host: DirectorHost,
+  def: SpeciesDef,
+  ladder: ReadonlyArray<SpeciesDef>,
+  introGap: number,
+): boolean {
   const gate = def.minProgress ?? 0;
   if (host.progress < gate || (gate > 0 && host.graceHold)) {
+    return false;
+  }
+  if (gate > 0 && !introducible(host, def, introGap)) {
     return false;
   }
   if (gate <= 0 || host.progress >= gate + INTRO_SLACK) {
@@ -235,6 +269,16 @@ export class Director {
     this.spawnAtEdge(host, { def: far.species, r: far.r, from: far });
   }
 
+  private introducing(host: DirectorHost, def: SpeciesDef): boolean {
+    return (
+      this.tuning(host).introGap > 0 &&
+      !host.bossActive &&
+      (def.minProgress ?? 0) > 0 &&
+      host.introduced !== undefined &&
+      !host.introduced.has(def.id)
+    );
+  }
+
   private onPlayerPath(host: DirectorHost, x: number, y: number, r: number): boolean {
     const vx = host.playerVX;
     const vy = host.playerVY;
@@ -245,24 +289,27 @@ export class Director {
     return len(host.playerX + vx * u - x, host.playerY + vy * u - y) < r + host.playerR * 2;
   }
 
-  spawnAtEdge(host: DirectorHost, slot?: { def: SpeciesDef; r: number; from: Creature }): void {
+  spawnAtEdge(
+    host: DirectorHost,
+    slot?: { def: SpeciesDef; r: number; from?: Creature },
+  ): Creature | undefined {
     const choice =
       slot ??
       this.chooseSpecies(host, this.desiredRadius(host, this.rng.chance(this.largerShare(host))));
     if (!choice) {
-      return;
+      return undefined;
     }
     const { def, r } = choice;
     const dangerous = r >= host.edibleR;
     if (dangerous && host.graceR > 0 && HUNTER_BEHAVIORS.has(def.behavior)) {
-      return;
+      return undefined;
     }
     const v = host.view;
     const m = r + 6;
     const sp = len(host.playerVX, host.playerVY);
     const ux = sp > 20 ? host.playerVX / sp : 0;
     const uy = sp > 20 ? host.playerVY / sp : 0;
-    const behind = dangerous && !slot;
+    const behind = dangerous && !slot?.from;
     const lean = behind ? -2 : 2;
     const blockAhead = dangerous && host.graceR > 0;
     const sideWeight = (span: number, dot: number): number =>
@@ -321,15 +368,16 @@ export class Director {
         ? inward + this.rng.sign() * this.rng.range(1.75, 2.1)
         : inward + this.rng.range(-0.7, 0.7);
       const speed = def.params.speed * this.rng.range(0.6, 1);
-      if (slot) {
+      if (slot?.from) {
         host.despawn(slot.from);
       }
       const placed = this.placeGroup(host, def, r, x, y, heading, speed);
-      if (slot && placed) {
+      if (slot?.from && placed) {
         placed.recycled = true;
       }
-      return;
+      return placed;
     }
+    return undefined;
   }
 
   private placeGroup(
@@ -386,7 +434,7 @@ export class Director {
       (def) =>
         def.spawnWeight > 0 &&
         this.countAlive(host, def.id) < aliveCap(host, def) &&
-        unlocked(host, def, ladder),
+        unlocked(host, def, ladder, this.tuning(host).introGap),
     );
     if (open.length === 0) {
       return undefined;
@@ -426,7 +474,7 @@ export class Director {
         isHunter(def) &&
         bodyRadius(def) * VARIANCE_MAX > host.edibleR * 1.02 &&
         this.countAlive(host, def.id) < aliveCap(host, def) &&
-        unlocked(host, def, ladder),
+        unlocked(host, def, ladder, this.tuning(host).introGap),
     );
     if (hunters.length === 0) {
       return undefined;
@@ -482,6 +530,9 @@ export class Director {
         : undefined;
     const choice = hunter ?? this.chooseSpecies(host, this.desiredRadius(host, larger));
     if (!choice) {
+      return;
+    }
+    if (!initial && this.introducing(host, choice.def) && this.spawnAtEdge(host, choice)) {
       return;
     }
     const dangerous = choice.r >= host.edibleR;

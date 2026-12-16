@@ -24,6 +24,10 @@ function gate(id: string): number {
   return speciesById(id)?.minProgress ?? 0;
 }
 
+function graceOf(stageId: string): number {
+  return stageById(stageId).director?.graceTime ?? TUNING.director.graceTime;
+}
+
 function holdAt(sim: Sim, progress: number, seconds: number, blind = false): Array<SimEvent> {
   const s = sim.stage;
   const r = s.startRadius + (s.criticalRadius - s.startRadius) * progress;
@@ -92,7 +96,7 @@ describe("threat gating", () => {
         }
       }
       expect(debuts.length).toBeGreaterThan(0);
-      expect(Math.min(...debuts)).toBeGreaterThanOrEqual(TUNING.director.graceTime);
+      expect(Math.min(...debuts)).toBeGreaterThanOrEqual(graceOf(stageId));
     }
   });
 
@@ -104,7 +108,7 @@ describe("threat gating", () => {
       for (let k = 0; k < 60; k++) {
         for (const e of holdAt(sim, 0.9, 0.5)) {
           if (e.type === "threatDebut") {
-            expect(sim.time).toBeGreaterThanOrEqual(TUNING.director.graceTime);
+            expect(sim.time).toBeGreaterThanOrEqual(graceOf(stageId));
           }
         }
         const gated = sim.creatures.filter((c) => (c.species.minProgress ?? 0) > 0).length;
@@ -121,14 +125,14 @@ describe("threat gating", () => {
   it("holds a newly unlocked threat back until the one before it has been seen", () => {
     const sim = new Sim({ seed: 3, stageId: "vein" });
     sim.godMode = true;
-    const p = gate("monocyte") + 0.05;
-    expect(p).toBeLessThan(gate("neutrophil"));
+    const p = gate("neutrophil") + 0.05;
+    expect(p).toBeLessThan(gate("monocyte"));
     holdAt(sim, p, 30, true);
     const ids = new Set(sim.creatures.map((c) => c.species.id));
     expect(ids.has("lymphocyte")).toBe(true);
-    expect(ids.has("monocyte")).toBe(false);
+    expect(ids.has("neutrophil")).toBe(false);
     holdAt(sim, p, 30);
-    expect(sim.creatures.some((c) => c.species.id === "monocyte")).toBe(true);
+    expect(sim.creatures.some((c) => c.species.id === "neutrophil")).toBe(true);
   });
 
   it("cues each threat once, the first time it enters view", () => {

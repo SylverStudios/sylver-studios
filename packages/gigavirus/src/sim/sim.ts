@@ -7,6 +7,7 @@ import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { VeinThreats } from "./veinThreats.ts";
 import { feedPaceGain } from "./feedPace.ts";
+import { underControl } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
 import type { SimEvent } from "./events.ts";
@@ -39,8 +40,6 @@ import type {
   ViewRect,
   ViewZone,
 } from "./types.ts";
-
-const THREAT_DEBUT_GAP = 2.5;
 
 export interface PlayerState {
   x: number;
@@ -200,6 +199,7 @@ export class Sim {
   };
   private events: Array<SimEvent> = [];
   private readonly seenThreats = new Set<string>();
+  private readonly introduced = new Map<string, number>();
   private lastDebut = Number.NEGATIVE_INFINITY;
   view: ViewRect;
   private controlZones: ReadonlyArray<ViewZone> = [];
@@ -523,14 +523,30 @@ export class Sim {
     if (this.twist) {
       this.twist.update(this.twistHost(), dt);
     }
+    this.trackIntroductions();
     if (active && p.alive && this.phase !== "boss") {
       this.announceThreats();
     }
     this.compact();
   }
 
+  private trackIntroductions(): void {
+    const v = this.view;
+    for (const c of this.creatures) {
+      const def = c.species;
+      if (!c.alive || (def.minProgress ?? 0) <= 0 || this.introduced.has(def.id)) {
+        continue;
+      }
+      const inside = c.x > v.x && c.x < v.x + v.w && c.y > v.y && c.y < v.y + v.h;
+      if (inside && !underControl(v, this.controlZones, c.x, c.y)) {
+        this.introduced.set(def.id, this.time);
+      }
+    }
+  }
+
   private announceThreats(): void {
-    if (this.time - this.lastDebut < THREAT_DEBUT_GAP) {
+    const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
+    if (this.time - this.lastDebut < gap) {
       return;
     }
     const v = this.view;
@@ -2351,6 +2367,7 @@ export class Sim {
         spawn: (def, x, y, r) => this.spawnCreature(def, x, y, r, 0),
         emit: (e) => this.emit(e),
         flowAt: (x, y, out) => this.flowAt(x, y, out),
+        debuted: this.seenThreats,
       };
       this.threatHostCache = h;
     }
@@ -2404,6 +2421,8 @@ export class Sim {
       graceR: this.graceRadius(),
       graceHold: this.inGraceWindow(),
       seenThreats: this.seenThreats,
+      time: this.time,
+      introduced: this.introduced,
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       newGroupId: () => this.nextGroup++,
