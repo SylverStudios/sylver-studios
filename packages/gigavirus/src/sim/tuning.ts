@@ -78,6 +78,16 @@ export const TUNING = {
     graceTime: 20,
     graceSafeScreens: 0.5,
     graceFadeTime: 15,
+    rimFoodBand: 100,
+    rimFoodKeep: 1,
+    rimFoodShiftMin: 120,
+    rimFoodShiftMax: 200,
+    recycleSpecies: "",
+    recycleFrom: 0.75,
+    recycleRedInView: 1.6,
+    recycleGap: 0.5,
+    recycleClear: 1.25,
+    recycleEvery: 1.5,
   },
 
   boss: {

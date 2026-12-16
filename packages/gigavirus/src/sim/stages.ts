@@ -8,7 +8,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     index: 1,
     name: "The Dish",
     subtitle: "Hit things smaller than you and avoid things larger than you. Godspeed.",
-    arenaRadius: TUNING.arenaRadius,
+    arenaRadius: 1300,
     startRadius: TUNING.startRadius,
     criticalRadius: TUNING.criticalRadius,
     ladder: ["mote", "coccus", "bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
@@ -25,6 +25,12 @@ export const STAGES: ReadonlyArray<StageDef> = [
     },
     bgBaseKey: "bg.dish.base",
     bgParticulateKey: "bg.dish.particulate",
+    director: { rimFoodKeep: 0.7, recycleSpecies: "rotifer" },
+    feedPace: {
+      edges: [15, 22.5, 32.5, 47.5],
+      gains: [0.78, 0.87, 1.09, 1.7, 0.57],
+      blend: 1,
+    },
   },
   {
     id: "vein",
