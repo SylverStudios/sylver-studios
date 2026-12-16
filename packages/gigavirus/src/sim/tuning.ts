@@ -82,6 +82,11 @@ export const TUNING = {
     rimFoodKeep: 1,
     rimFoodShiftMin: 120,
     rimFoodShiftMax: 200,
+    recycleSpecies: "",
+    recycleFrom: 0.75,
+    recycleRedInView: 1.6,
+    recycleGap: 0.5,
+    recycleEvery: 1.5,
   },
 
   boss: {

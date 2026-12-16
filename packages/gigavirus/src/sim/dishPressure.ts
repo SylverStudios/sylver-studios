@@ -65,7 +65,7 @@ export const DISH_PRESSURE: DishPressure = {
   pullRange: 4.9,
   wallLane: 80,
   followBand: 200,
-  followReach: 1100,
+  followReach: 1400,
   followAhead: 1.4,
 };
 

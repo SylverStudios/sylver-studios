@@ -25,7 +25,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     },
     bgBaseKey: "bg.dish.base",
     bgParticulateKey: "bg.dish.particulate",
-    director: { rimFoodKeep: 0.7 },
+    director: { rimFoodKeep: 0.7, recycleSpecies: "rotifer" },
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
       gains: [0.78, 0.87, 1.09, 1.55, 0.53],

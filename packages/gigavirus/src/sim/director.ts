@@ -82,6 +82,7 @@ export class Director {
   private spawnBudget = 0;
   private edgeBudget = 0;
   private cullTimer = 0;
+  private recycleTimer = 0;
   private baseViewArea = 0;
   private merged: DirectorTuning | null = null;
   readonly rng: Rng;
@@ -137,6 +138,7 @@ export class Director {
     if (!spawning) {
       return;
     }
+    this.recycleLarger(host, dt);
     this.ensureEdibleNearby(host);
     const inView = host.bossActive ? t.inViewMin : this.countInView(host);
     if (inView < t.inViewMin) {
@@ -190,9 +192,56 @@ export class Director {
     return n;
   }
 
-  spawnAtEdge(host: DirectorHost): void {
-    const larger = this.rng.chance(this.largerShare(host));
-    const choice = this.chooseSpecies(host, this.desiredRadius(host, larger));
+  private recycleLarger(host: DirectorHost, dt: number): void {
+    const t = this.tuning(host);
+    if (!t.recycleSpecies || host.progress < t.recycleFrom || host.bossActive || host.graceR > 0) {
+      return;
+    }
+    this.recycleTimer -= dt;
+    if (this.recycleTimer > 0) {
+      return;
+    }
+    this.recycleTimer = t.recycleEvery;
+    const v = host.view;
+    const gap = Math.min(v.w, v.h) * t.recycleGap;
+    let red = 0;
+    let far: Creature | undefined;
+    let farD = 0;
+    for (const c of host.creatures) {
+      if (
+        !c.alive ||
+        c.r < host.edibleR ||
+        c.species.spawnWeight <= 0 ||
+        c.lifetime !== Infinity ||
+        c.noCull
+      ) {
+        continue;
+      }
+      const gx = Math.max(v.x - c.x - c.r, c.x - c.r - v.x - v.w, 0);
+      const gy = Math.max(v.y - c.y - c.r, c.y - c.r - v.y - v.h, 0);
+      if (gx === 0 && gy === 0) {
+        red++;
+        continue;
+      }
+      const d = len(c.x - host.playerX, c.y - host.playerY);
+      if (c.species.id === t.recycleSpecies && len(gx, gy) > gap && d > farD) {
+        farD = d;
+        far = c;
+      }
+    }
+    if (red >= t.recycleRedInView || !far) {
+      return;
+    }
+    const def = far.species;
+    const r = far.r;
+    host.despawn(far);
+    this.spawnAtEdge(host, { def, r });
+  }
+
+  spawnAtEdge(host: DirectorHost, slot?: { def: SpeciesDef; r: number }): void {
+    const choice =
+      slot ??
+      this.chooseSpecies(host, this.desiredRadius(host, this.rng.chance(this.largerShare(host))));
     if (!choice) {
       return;
     }
@@ -206,7 +255,8 @@ export class Director {
     const sp = len(host.playerVX, host.playerVY);
     const ux = sp > 20 ? host.playerVX / sp : 0;
     const uy = sp > 20 ? host.playerVY / sp : 0;
-    const lean = dangerous ? -2 : 2;
+    const behind = dangerous && !slot;
+    const lean = behind ? -2 : 2;
     const blockAhead = dangerous && host.graceR > 0;
     const sideWeight = (span: number, dot: number): number =>
       blockAhead && dot > 0.3 ? 0 : span * (0.3 + Math.max(0, lean * dot));
@@ -257,7 +307,7 @@ export class Director {
           y = spot.y;
         }
       }
-      const heading = dangerous
+      const heading = behind
         ? inward + this.rng.sign() * this.rng.range(1.75, 2.1)
         : inward + this.rng.range(-0.7, 0.7);
       const speed = def.params.speed * this.rng.range(0.6, 1);

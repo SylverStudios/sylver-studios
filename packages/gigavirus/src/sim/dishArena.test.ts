@@ -153,4 +153,24 @@ describe("Dish arena, rim and feeding pace", () => {
     player.y = -(R - 30);
     expect(rimFollowPoint(red, { ...ctx, rimFollow: undefined })).toBeUndefined();
   });
+
+  it("brings a distant larger rotifer back to the screen edge late in the feed", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish", view: { x: -300, y: -200, w: 600, h: 400 } });
+    sim.clearCreatures();
+    sim.graceEnabled = false;
+    sim.godMode = true;
+    sim.setPlayerRadius(50);
+    expect(sim.progress()).toBeGreaterThan(0.75);
+    const far = sim.debugSpawn("rotifer", 1000, 0, 60);
+    let near = false;
+    for (let t = 0; t < 2 && !near; t += dt) {
+      sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+      sim.drainEvents();
+      near = sim.creatures.some(
+        (c) => c.alive && c.species.id === "rotifer" && Math.hypot(c.x, c.y) < 600,
+      );
+    }
+    expect(far.alive).toBe(false);
+    expect(near).toBe(true);
+  });
 });
