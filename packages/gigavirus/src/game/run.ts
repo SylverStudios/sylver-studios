@@ -7,6 +7,7 @@ export interface InputState {
   moveX: number;
   moveY: number;
   lungeQueued: boolean;
+  lungeAtCursor: boolean;
   lungeHeld: boolean;
   pauseQueued: boolean;
   scheme: ControlScheme;
@@ -55,6 +56,7 @@ export const run: RunState = {
     moveX: 0,
     moveY: 0,
     lungeQueued: false,
+    lungeAtCursor: false,
     lungeHeld: false,
     pauseQueued: false,
     scheme: "keyboard",
@@ -82,6 +84,7 @@ export function resetInput(): void {
   i.moveX = 0;
   i.moveY = 0;
   i.lungeQueued = false;
+  i.lungeAtCursor = false;
   i.lungeHeld = false;
   i.pauseQueued = false;
   i.stickActive = false;
