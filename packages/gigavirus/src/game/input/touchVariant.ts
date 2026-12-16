@@ -1,5 +1,6 @@
 import type { C3ControlVariant } from "../../sim/proto/colony3.ts";
 import { clamp } from "../../sim/math.ts";
+import type { Settings } from "../../sim/save.ts";
 import type { RetapTuning } from "./gesture.ts";
 
 export const STICK_R = 44;
@@ -45,6 +46,27 @@ export function controlVariant(search = window.location.search): C3ControlVarian
     v.gain = urlNum(q, "gain", 0.25, 4, 1);
   }
   return v;
+}
+
+export function dragParam(search = window.location.search): boolean | null {
+  const q = new URLSearchParams(search);
+  return q.has("drag") ? urlFlag(q, "drag") : null;
+}
+
+export function playVariant(s: Settings, search = window.location.search): C3ControlVariant {
+  return {
+    drag: dragParam(search) ?? s.touchSteer === "drag",
+    gain: 1,
+    throw: STICK_R,
+    dead: STICK_DEAD,
+    curve: STICK_CURVE,
+    follow: STICK_FOLLOW,
+    touchHandling: -1,
+    pad: true,
+    finger: true,
+    retap: s.liftTap,
+    hand: s.lungeButton,
+  };
 }
 
 function onOff(v: boolean): string {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
+import { defaultSettings } from "../../sim/save.ts";
 import {
   controlVariant,
+  playVariant,
   STICK_CURVE,
   STICK_DEAD,
   STICK_FOLLOW,
@@ -72,5 +74,33 @@ describe("touch control variant", () => {
     expect(v.follow).toBe(0);
     expect(v.touchHandling).toBe(-1);
     expect(variantLines(v)[0]).toContain("FOLLOW OFF");
+  });
+});
+
+describe("full-game controls", () => {
+  it("uses the colony3 stick, the DASH pad and a second finger, with lift-and-tap off", () => {
+    const v = playVariant(defaultSettings(), "");
+    expect(v).toEqual({
+      drag: false,
+      gain: 1,
+      throw: STICK_R,
+      dead: STICK_DEAD,
+      curve: STICK_CURVE,
+      follow: STICK_FOLLOW,
+      touchHandling: -1,
+      pad: true,
+      finger: true,
+      retap: false,
+      hand: "auto",
+    });
+  });
+
+  it("reads Drag, lift-and-tap and the pad side from Settings; ?drag= overrides the setting", () => {
+    const s = { ...defaultSettings(), touchSteer: "drag" as const, liftTap: true };
+    s.lungeButton = "left";
+    const v = playVariant(s, "");
+    expect([v.drag, v.retap, v.hand, v.pad]).toEqual([true, true, "left", true]);
+    expect(playVariant(defaultSettings(), "?drag=1").drag).toBe(true);
+    expect(playVariant(s, "?drag=0").drag).toBe(false);
   });
 });

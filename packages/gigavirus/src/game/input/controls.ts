@@ -35,7 +35,7 @@ export class Controls {
   private touchTaps = new Map<number, number>();
   private readonly quarantine = new Set<number>();
   private suspended = false;
-  private readonly retap: RetapDetector | null;
+  private retap: RetapDetector | null;
   private readonly stickCss: number;
   private readonly deadCss: number;
   private readonly curve: number;
@@ -115,6 +115,10 @@ export class Controls {
 
   resume(): void {
     this.suspended = false;
+  }
+
+  setRetap(tuning: RetapTuning | null): void {
+    this.retap = tuning ? new RetapDetector(tuning) : null;
   }
 
   private inZone(x: number, y: number, z: ButtonZone): boolean {

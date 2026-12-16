@@ -14,7 +14,8 @@ import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import type { ViewRect } from "../../sim/types.ts";
-import { Controls } from "../input/controls.ts";
+import type { Controls } from "../input/controls.ts";
+import { PlayControls } from "../input/playControls.ts";
 import { ParallaxSpecks } from "../render/ambience.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
@@ -50,10 +51,12 @@ export function activePlay(): PlayScene | null {
 let MAGENTA: ReadonlyArray<number> = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2a_d6];
 const FLAME = [0xff_b3_47, 0xff_5a_9e, 0xff_e6_b0, 0xff_7a_3d];
 
+const DASH_PROMPT_S = 4;
+
 function swimHint(): string {
   return services.layout.touch
     ? "Drag anywhere to swim. Eat what is smaller than you."
-    : "Hold the mouse or use WASD to swim. Eat what is smaller than you.";
+    : "WASD moves, mouse aims, click or Space dashes. Eat what is smaller than you.";
 }
 
 export interface PlayData {
@@ -75,6 +78,7 @@ export class PlayScene extends Phaser.Scene {
   private rings!: Rings;
   private camDir!: CameraDirector;
   private controls!: Controls;
+  playInput!: PlayControls;
   private specks!: ParallaxSpecks;
   private bokeh!: ParallaxSpecks;
   private vignette!: Phaser.GameObjects.Image;
@@ -165,7 +169,8 @@ export class PlayScene extends Phaser.Scene {
     this.outbreak = false;
     this.ended = false;
     this.swellR = 0;
-    this.onboardStep = services.save.data.meta.onboardingDone || arriving ? 99 : 0;
+    const meta = services.save.data.meta;
+    this.onboardStep = meta.onboardingDone || arriving ? (meta.dashed ? 99 : 2.5) : 0;
     this.onboardTimer = 0;
     this.surgeLine = null;
     this.flash = { v: 0 };
@@ -280,7 +285,12 @@ export class PlayScene extends Phaser.Scene {
       zoom: () => this.camDir.effectiveZoom,
       outbreak: () => this.outbreak,
     });
-    this.controls = new Controls(this);
+    this.playInput = new PlayControls(this, {
+      sim: () => this.sim,
+      zoom: () => this.camDir.effectiveZoom,
+      blocked: () => run.paused || run.frozen || this.drafting || this.ended,
+    });
+    this.controls = this.playInput.controls;
     this.applyCamera(0);
 
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
@@ -386,6 +396,7 @@ export class PlayScene extends Phaser.Scene {
     this.overlayCam.setSize(w, h);
     this.bg.resize();
     this.layoutOverlay();
+    this.playInput.dash.relayout();
   };
 
   private readonly autoPause = (): void => {
@@ -410,6 +421,7 @@ export class PlayScene extends Phaser.Scene {
     run.paused = false;
     resetInput();
     services.audio.setLowpass(false);
+    this.playInput.applySettings();
   }
 
   timeScale(): number {
@@ -425,8 +437,9 @@ export class PlayScene extends Phaser.Scene {
   update(_time: number, deltaMs: number): void {
     const dtReal = Math.min(deltaMs / 1000, 0.05);
     const sim = this.sim;
-    this.controls.update();
-    if (Number.isFinite(services.bot)) {
+    const bot = Number.isFinite(services.bot);
+    this.playInput.update(dtReal, bot);
+    if (bot) {
       this.applyBot();
     }
     if (run.input.pauseQueued) {
@@ -444,8 +457,9 @@ export class PlayScene extends Phaser.Scene {
       const i = run.input;
       const lunge = i.lungeQueued;
       i.lungeQueued = false;
+      const aim = bot ? null : this.playInput.aim();
       sim.setView(this.viewRect());
-      sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge });
+      sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
       const tracker = run.ctx?.tracker;
       tracker?.observe(sim);
       for (const e of sim.drainEvents()) {
@@ -872,7 +886,12 @@ export class PlayScene extends Phaser.Scene {
           });
         }
         haptic(10);
-        if (this.onboardStep >= 3 && this.onboardStep < 4) {
+        this.playInput.dash.noteLunge(true);
+        if (!services.save.data.meta.dashed) {
+          services.save.data.meta.dashed = true;
+          services.save.save();
+        }
+        if (this.onboardStep >= 2.5 && this.onboardStep < 4) {
           this.onboardStep = 4;
         }
         break;
@@ -1274,13 +1293,15 @@ export class PlayScene extends Phaser.Scene {
       hud().prompt("", 0);
       this.onboardStep = 2.5;
       this.onboardTimer = 0;
-    } else if (this.onboardStep === 2.5 && this.onboardTimer > 9) {
+    } else if (this.onboardStep === 2.5 && this.onboardTimer > DASH_PROMPT_S) {
       this.onboardStep = 3;
+    } else if (this.onboardStep === 3 && services.save.data.meta.dashed) {
+      this.onboardStep = 4;
     } else if (this.onboardStep === 3) {
       hud().prompt(
-        run.input.scheme === "touch" || services.layout.touch
-          ? "Quick re-tap to pounce"
-          : "Pounce: Space or Shift",
+        this.playInput.dash.btn.r > 0
+          ? "Tap DASH to pounce"
+          : "Click or Space: pounce at the cursor",
         0xff_9e_f2,
       );
       this.onboardStep = 3.5;
@@ -1309,13 +1330,6 @@ export class PlayScene extends Phaser.Scene {
         this.scene.bringToTop("Draft");
       },
     });
-  }
-
-  setLungeZone(x: number, y: number, r: number): void {
-    const z = this.controls.lungeZone;
-    z.x = x;
-    z.y = y;
-    z.r = r;
   }
 
   setBlockZones(zones: Array<{ x: number; y: number; r: number }>): void {

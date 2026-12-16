@@ -6,6 +6,8 @@ export type LungeButtonSide = "auto" | "left" | "right";
 
 export const LUNGE_BUTTON_SIDES: ReadonlyArray<LungeButtonSide> = ["auto", "left", "right"];
 
+export type TouchSteer = "stick" | "drag";
+
 export interface Settings {
   musicVolume: number;
   sfxVolume: number;
@@ -13,6 +15,8 @@ export interface Settings {
   haptics: boolean;
   reducedFlashing: boolean;
   lungeButton: LungeButtonSide;
+  touchSteer: TouchSteer;
+  liftTap: boolean;
 }
 
 function lungeSide(v: string): LungeButtonSide {
@@ -46,6 +50,7 @@ export interface RunRecord {
 export interface MetaProgress {
   dna: number;
   onboardingDone: boolean;
+  dashed: boolean;
   seenSpecies: Array<string>;
   eaten: CountMap;
   genes: CountMap;
@@ -74,6 +79,8 @@ export function defaultSettings(): Settings {
     haptics: true,
     reducedFlashing: false,
     lungeButton: "auto",
+    touchSteer: "stick",
+    liftTap: false,
   };
 }
 
@@ -95,6 +102,7 @@ export function defaultMeta(): MetaProgress {
   return {
     dna: 0,
     onboardingDone: false,
+    dashed: false,
     seenSpecies: [],
     eaten: {},
     genes: {},
@@ -262,6 +270,8 @@ export function parseSave(text: string | null | undefined): SaveData {
       haptics: bool(settings.haptics, base.settings.haptics),
       reducedFlashing: bool(settings.reducedFlashing, base.settings.reducedFlashing),
       lungeButton: lungeSide(str(settings.lungeButton, "auto")),
+      touchSteer: str(settings.touchSteer, "stick") === "drag" ? "drag" : "stick",
+      liftTap: bool(settings.liftTap, base.settings.liftTap),
     },
     stats: {
       runs: int(stats.runs, 0),
@@ -277,6 +287,7 @@ export function parseSave(text: string | null | undefined): SaveData {
     meta: {
       dna: int(meta.dna, 0),
       onboardingDone: bool(meta.onboardingDone, false),
+      dashed: bool(meta.dashed, false),
       seenSpecies: strings(meta.seenSpecies),
       eaten: counts(meta.eaten),
       genes: counts(meta.genes),

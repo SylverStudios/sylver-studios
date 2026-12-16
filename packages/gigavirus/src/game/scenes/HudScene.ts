@@ -5,6 +5,7 @@ import { clamp } from "../../sim/math.ts";
 import { OPENING } from "../../sim/opening.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import type { Creature } from "../../sim/types.ts";
+import { padArtScale } from "../input/touchDash.ts";
 import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
@@ -119,6 +120,24 @@ function calloutFamily(text: string): string {
   return text.replaceAll(/[0-9]+/g, "#");
 }
 
+function padCovers(
+  sim: NonNullable<typeof run.sim>,
+  b: { x: number; y: number; r: number },
+): boolean {
+  const L = services.layout;
+  for (const c of sim.creatures) {
+    if (!c.alive) {
+      continue;
+    }
+    const sx = (c.x - run.camX) * run.zoom + L.w / 2;
+    const sy = (c.y - run.camY) * run.zoom + L.h / 2;
+    if (Math.hypot(sx - b.x, sy - b.y) < b.r * 0.8 + c.r * run.zoom) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export class HudScene extends Phaser.Scene implements HudApi {
   private g!: Phaser.GameObjects.Graphics;
   private pips: Array<Phaser.GameObjects.Image> = [];
@@ -129,6 +148,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private youText!: Phaser.GameObjects.BitmapText;
   private pauseBtn!: Phaser.GameObjects.Container;
   private lungeBtn!: Phaser.GameObjects.Image;
+  private padDim = 0;
+  private padG!: Phaser.GameObjects.Graphics;
+  private dashLabel!: Phaser.GameObjects.BitmapText;
   private lungeGlow = 0;
   private shownScore = 0;
   private pops: Array<Pop> = [];
@@ -145,7 +167,6 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private ghostHold = 0;
   private debugText: Phaser.GameObjects.BitmapText | null = null;
   private fpsAvg = 60;
-  private lungeSide: "left" | "right" = "right";
   private callouts: Array<Phaser.GameObjects.BitmapText> = [];
   private threatCard: Array<Phaser.GameObjects.BitmapText> = [];
   private calloutSlot: CalloutSlot | null = null;
@@ -186,6 +207,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.marks = [];
     this.shownScore = 0;
     this.lungeGlow = 0;
+    this.padDim = 0;
     this.levelFlash = 0;
     this.lockT = 0;
     this.locked = false;
@@ -255,6 +277,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
     this.pauseBtn.on("pointerup", () => this.pauseBtn.setScale(1));
     this.lungeBtn = this.add.image(0, 0, services.art.get("ui.lunge").tex);
+    this.padG = this.add.graphics();
+    this.dashLabel = pixelText(this, 0, 0, "DASH", {
+      size: 1,
+      bold: true,
+      outline: true,
+      originY: 1,
+    });
     if (services.debug && services.overlay) {
       this.debugText = pixelText(this, 0, 0, "", {
         size: 1,
@@ -312,29 +341,19 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     this.promptText.setPosition(L.w / 2, Math.round(L.h * (L.portrait ? 0.7 : 0.74)));
     this.fitPromptPlate();
-    const lungeScale = Math.max(1, Math.round((L.dpr * 76) / 64));
-    this.lungeBtn.setScale(lungeScale);
+    this.lungeBtn.setScale(padArtScale(L.dpr));
     this.debugText?.setPosition(safe.left + pad, L.h - safe.bottom - pad);
-    this.positionLunge();
     this.play?.setBlockZones([
       { x: this.pauseBtn.x, y: this.pauseBtn.y, r: Math.max(16 * u, pauseReach() + 2 * u) },
     ]);
   };
-
-  private positionLunge(): void {
-    const L = services.layout;
-    const s = this.lungeBtn.scale * 32;
-    const margin = 26 * L.dpr + s;
-    const x = this.lungeSide === "right" ? L.w - L.safe.right - margin : L.safe.left + margin;
-    const y = L.h - L.safe.bottom - margin;
-    this.lungeBtn.setPosition(x, y);
-  }
 
   update(_t: number, deltaMs: number): void {
     const dt = Math.min(0.05, deltaMs / 1000);
     const sim = run.sim;
     const g = this.g;
     g.clear();
+    this.padG.clear();
     if (!sim) {
       return;
     }
@@ -367,7 +386,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.scoreText.setVisible(visible);
     this.multText.setVisible(visible);
     this.pauseBtn.setVisible(visible);
-    const promptOn = this.threatCard.length === 0;
+    const promptOn = this.threatCard.length === 0 && !run.paused;
     this.promptText.setVisible(promptOn);
     this.promptPlate.setVisible(promptOn);
     this.shownScore += (sim.score - this.shownScore) * Math.min(1, dt * 10);
@@ -721,23 +740,30 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (visible && sim.player.alive && sim.player.lungeActive <= 0) {
       this.drawAim(g, sim, charges > 0);
     }
-    this.lungeBtn.setVisible(touch && visible);
-    const play = this.play;
+    const dash = this.play?.playInput.dash;
+    const b = dash?.btn;
+    const pad = touch && b !== undefined && b.r > 0;
+    this.lungeBtn.setVisible(pad && visible);
+    this.dashLabel.setVisible(pad && visible);
     if (touch) {
-      const fixed = services.save.data.settings.lungeButton;
-      if (fixed !== "auto" || run.input.stickActive) {
-        const side = fixed !== "auto" ? fixed : run.input.stickOX < L.w / 2 ? "right" : "left";
-        if (side !== this.lungeSide) {
-          this.lungeSide = side;
-          this.positionLunge();
-        }
+      if (!dash || !b || b.r <= 0) {
+        return;
       }
-      const b = this.lungeBtn;
-      const radius = b.scale * 30;
-      play?.setLungeZone(b.x, b.y, radius * 1.25);
-      b.setAlpha(charges > 0 ? 1 : 0.45);
-      b.setTint(charges > 0 ? 0xff_ff_ff : 0x8a_8a_9a);
+      const radius = b.r;
+      const ready = charges > 0;
+      this.padDim += ((visible && padCovers(sim, b) ? 1 : 0) - this.padDim) * 0.25;
+      this.lungeBtn.setPosition(b.x, b.y);
+      this.lungeBtn.setAlpha((ready ? 1 : 0.45) * (1 - 0.75 * this.padDim));
+      this.lungeBtn.setTint(ready ? 0xff_ff_ff : 0x8a_8a_9a);
       if (visible) {
+        this.drawPadFx(
+          b,
+          ready ? 1 : prog,
+          dash.flashAge(),
+          sim.stats.lungeCharges,
+          charges,
+          1 - 0.75 * this.padDim,
+        );
         g.lineStyle(Math.max(3, u), 0x00_00_00, 0.4);
         g.strokeCircle(b.x, b.y, radius + 2 * u);
         g.lineStyle(Math.max(3, u), charges > 0 ? 0xff_9e_f2 : 0xe0_3c_ff, 1);
@@ -750,17 +776,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
           -Math.PI / 2 + Math.PI * 2 * (charges > 0 ? 1 : prog),
         );
         g.strokePath();
-        for (let i = 0; i < sim.stats.lungeCharges; i++) {
-          g.fillStyle(i < charges ? 0xff_ff_ff : 0x4a_2a_55, 1);
-          g.fillRect(b.x - radius + i * 4 * u, b.y - radius - 6 * u, 3 * u, 3 * u);
-        }
         if (this.lungeGlow > 0) {
           g.lineStyle(Math.max(2, u), 0xff_ff_ff, this.lungeGlow);
           g.strokeCircle(b.x, b.y, radius + (4 + (1 - this.lungeGlow) * 10) * u);
         }
       }
     } else {
-      play?.setLungeZone(0, 0, 0);
       if (visible && sim.player.alive && (charges < sim.stats.lungeCharges || this.lungeGlow > 0)) {
         const r = run.playerScreenR + 7 * u;
         g.lineStyle(Math.max(2, Math.round(u * 0.75)), 0x00_00_00, 0.3);
@@ -824,12 +845,79 @@ export class HudScene extends Phaser.Scene implements HudApi {
     g.fillTriangle(tipX, tipY, cx + px * wide, cy + py * wide, cx - px * wide, cy - py * wide);
   }
 
+  private drawPadFx(
+    b: { x: number; y: number; r: number },
+    fill: number,
+    flashAge: number,
+    max: number,
+    charges: number,
+    face: number,
+  ): void {
+    const u = services.layout.ui;
+    const pg = this.padG;
+    if (fill < 1) {
+      pg.fillStyle(0xff_9e_f2, 0.4 * face);
+      pg.slice(b.x, b.y, b.r * 0.9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fill, false);
+      pg.fillPath();
+    }
+    const flash = 1 - flashAge / 0.16;
+    if (flash > 0) {
+      pg.fillStyle(0xff_ff_ff, 0.55 * flash);
+      pg.fillCircle(b.x, b.y, b.r);
+    }
+    const pipX = b.x - ((max * 4 - 1) * u) / 2;
+    for (let i = 0; i < max; i++) {
+      pg.fillStyle(i < charges ? 0xff_ff_ff : 0x4a_2a_55, 1);
+      pg.fillRect(pipX + i * 4 * u, b.y + b.r + 4 * u, 3 * u, 3 * u);
+    }
+    const label = this.dashLabel;
+    label.setPosition(b.x, b.y - b.r - 4 * u);
+    label.setAlpha(fill >= 1 ? 1 : 0.6);
+    const teach = !services.save.data.meta.dashed;
+    label.setTint(teach ? COLORS.gold : COLORS.white);
+    if (!teach) {
+      return;
+    }
+    const t = this.time.now / 1000;
+    for (let k = 0; k < 2; k++) {
+      const w = (t * 0.9 + k * 0.5) % 1;
+      pg.lineStyle(Math.max(2, u), COLORS.gold, 0.85 * (1 - w));
+      pg.strokeCircle(b.x, b.y, b.r * (1.08 + 0.55 * w));
+    }
+    const bob = 0.5 + 0.5 * Math.sin(t * flickerRate(6));
+    const tipY = label.y - label.displayHeight - (3 + 3 * bob) * u;
+    pg.fillStyle(0x00_00_00, 0.45);
+    pg.fillTriangle(
+      b.x + u,
+      tipY + u,
+      b.x - 5 * u + u,
+      tipY - 6 * u + u,
+      b.x + 6 * u,
+      tipY - 5 * u,
+    );
+    pg.fillStyle(COLORS.gold, 1);
+    pg.fillTriangle(b.x, tipY, b.x - 5 * u, tipY - 6 * u, b.x + 5 * u, tipY - 6 * u);
+  }
+
   private drawStick(g: Phaser.GameObjects.Graphics): void {
     const i = run.input;
-    if (!i.stickActive || !run.hudVisible || run.letterbox > 0.5 || run.paused) {
+    if (!run.hudVisible || run.letterbox > 0.5 || run.paused) {
       return;
     }
     const L = services.layout;
+    const play = this.play;
+    play?.playInput.dash.drawStick(g, false);
+    if (play?.playInput.dragMode()) {
+      const ring = play.playInput.dragRing();
+      if (ring) {
+        g.lineStyle(Math.max(2, 1.5 * L.dpr), 0xff_ff_ff, 0.85);
+        g.strokeCircle(ring.x, ring.y, 6 * L.dpr);
+      }
+      return;
+    }
+    if (!i.stickActive) {
+      return;
+    }
     const R = 44 * L.dpr;
     g.lineStyle(Math.max(2, L.dpr * 1.5), 0xff_ff_ff, 0.35);
     g.strokeCircle(i.stickOX, i.stickOY, R);

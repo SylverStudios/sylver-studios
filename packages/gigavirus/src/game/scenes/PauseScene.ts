@@ -64,7 +64,7 @@ export class PauseScene extends Phaser.Scene {
     this.tweens.add({ targets: dim, alpha: 1, duration: 200 });
     const pw = Math.min(150, L.uiW - 16);
     const rowH = Math.max(18, touchUnits(44));
-    const ph = 42 + 4 * (rowH + 3) + rowH / 2 + 36;
+    const ph = 42 + 4 * (rowH + 3) + rowH / 2 + 46;
     const panel = nine(this, "ui.panel", L.w / 2, L.h / 2, pw, ph);
     const title = pixelText(this, L.w / 2, L.h / 2 - (ph / 2 - 16) * u, "PAUSED", {
       size: 2,
@@ -109,6 +109,24 @@ export class PauseScene extends Phaser.Scene {
     new MenuNav(this, items, () => this.resume());
     this.input.keyboard?.on("keydown-P", () => this.resume());
     const seed = run.sim ? formatSeed(run.sim.seed) : "";
+    const scheme = pixelText(this, L.w / 2, L.h / 2 + (ph / 2 - 22) * u, "", {
+      size: 1,
+      color: COLORS.aqua,
+    });
+    const showScheme = (): void => {
+      const s = Math.max(1, Math.round(u));
+      scheme.setScale(s);
+      scheme.setText(this.play?.playInput.schemeLabel() ?? "");
+      const fit = (pw - 14) * u;
+      if (scheme.width > fit) {
+        scheme.setScale(Math.max(1, Math.floor((fit / scheme.width) * s)));
+      }
+    };
+    showScheme();
+    this.events.on(Phaser.Scenes.Events.RESUME, showScheme);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.events.off(Phaser.Scenes.Events.RESUME, showScheme),
+    );
     pixelText(this, L.w / 2, L.h / 2 + (ph / 2 - 12) * u, `SEED ${seed}`, {
       size: 1,
       color: COLORS.dim,

@@ -179,6 +179,8 @@ export interface SimInput {
   moveX: number;
   moveY: number;
   lunge: boolean;
+  aimX?: number;
+  aimY?: number;
 }
 
 export interface ViewRect {
