@@ -227,9 +227,8 @@ export class Sim {
   readonly threats: DishThreats | null;
   readonly stageThreats: StageThreats | null;
   private threatHostCache: ThreatHost | null = null;
-  private reversalAt = Number.NEGATIVE_INFINITY;
-  private bossReversalAt = Number.NEGATIVE_INFINITY;
-  private bossReversal = 0;
+  private reversal = 0;
+  private reversalStale = true;
   private readonly mutRng: Rng;
   private readonly boostedStats: PlayerStats;
 
@@ -325,6 +324,7 @@ export class Sim {
     }
     this.picked.push(...carry.picked);
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
+    this.reversalStale = true;
     this.score = carry.score;
     Object.assign(this.run, carry.run);
     this.run.maxRadius = Math.max(this.run.maxRadius, this.player.r);
@@ -2248,6 +2248,7 @@ export class Sim {
     this.picked.push(id);
     const before = this.stats;
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
+    this.reversalStale = true;
     const p = this.player;
     const capsidDelta = this.stats.maxCapsidBonus - before.maxCapsidBonus;
     if (capsidDelta > 0 && this.mods.fixedCapsid <= 0) {
@@ -2392,39 +2393,27 @@ export class Sim {
   }
 
   private playerReversal(): number {
-    if (this.time - this.bossReversalAt >= 1) {
-      this.bossReversalAt = this.time;
-      const stats = this.moveStats();
-      const body = { x: 0, y: 0, vx: 0, vy: 0, r: this.player.r };
-      this.bossReversal = reversalOf(
+    if (this.reversalStale) {
+      this.reversalStale = false;
+      const stats = this.stats;
+      const body = { x: 0, y: 0, vx: 0, vy: 0, r: TUNING.startRadius };
+      this.reversal = reversalOf(
         (vx, dt) => {
           body.vx = vx;
           body.vy = 0;
           stepPlayerVelocity(body, 1, 0, stats, dt, false);
           return body.vx;
         },
-        topSpeed(this.player.r, stats),
+        topSpeed(body.r, stats),
       );
+      this.stageThreats?.updateBudgets(this.reversal);
     }
-    return this.bossReversal;
+    return this.reversal;
   }
 
   threatHost(): ThreatHost {
     const p = this.player;
-    if (this.time - this.reversalAt >= 1 && this.stageThreats) {
-      this.reversalAt = this.time;
-      const stats = this.moveStats();
-      const body = { x: 0, y: 0, vx: 0, vy: 0, r: p.r };
-      const top = topSpeed(p.r, stats);
-      this.stageThreats.updateBudgets(
-        reversalOf((vx, dt) => {
-          body.vx = vx;
-          body.vy = 0;
-          stepPlayerVelocity(body, 1, 0, stats, dt, false);
-          return body.vx;
-        }, top),
-      );
-    }
+    const reversal = this.playerReversal();
     let h = this.threatHostCache;
     if (!h) {
       h = {
@@ -2459,6 +2448,7 @@ export class Sim {
     h.player.alive = p.alive && this.phase !== "dead";
     h.edibleR = this.edibleRadius();
     h.topSpeed = this.topSpeed();
+    h.reversal = reversal;
     h.progress = this.progress();
     h.graceR = this.graceRadius();
     h.active = this.phase === "feed" && p.alive;
