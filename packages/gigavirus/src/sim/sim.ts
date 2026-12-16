@@ -211,7 +211,7 @@ export class Sim {
   readonly clones: Array<AllyState> = [];
   readonly spores: Array<AllyState> = [];
   godMode = false;
-  fadeShots = false;
+  fadeShots = true;
   graceEnabled = true;
   grazeHolding = false;
   openingIds: ReadonlyArray<number> = [];

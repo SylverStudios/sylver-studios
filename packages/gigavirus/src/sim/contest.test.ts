@@ -122,7 +122,7 @@ describe("the Colony feed fight", () => {
     }
   });
 
-  it("each catch takes 3.2% of her starting area and grants 1.4% of the entry area, scaled by biomass", () => {
+  it("each catch takes 4.5% of her starting area and grants 1.4% of the entry area, scaled by biomass", () => {
     const sim = colonySim(["enzymes"]);
     sim.godMode = true;
     const boss = sim.bossCreature()!;
@@ -184,11 +184,11 @@ describe("the Colony feed fight", () => {
       }
     }
     expect(order).toEqual(["bossSplit", "bossBloom", "bossEdible"]);
-    expect(catches).toBeGreaterThanOrEqual(26);
-    expect(catches).toBeLessThanOrEqual(34);
+    expect(catches).toBeGreaterThanOrEqual(18);
+    expect(catches).toBeLessThanOrEqual(24);
   });
 
-  it("the Hunt runs straight away at 0.56x swim speed, slides on the wall and fires nothing new", () => {
+  it("the Hunt runs straight away at 0.5x swim speed, slides on the wall and fires nothing new", () => {
     const sim = colonySim();
     sim.godMode = true;
     const boss = sim.bossCreature()!;
@@ -333,7 +333,8 @@ describe("the Colony feed fight", () => {
     expect(hit).toBe(true);
   });
 
-  it("the flip cancels her unfired attacks and lets shots in flight finish unless they fade", () => {
+  it("the flip cancels her unfired attacks and fades shots in flight unless fading is switched off", () => {
+    expect(new Sim({ seed: 1 }).fadeShots).toBe(true);
     for (const fade of [false, true]) {
       const sim = colonySim();
       sim.godMode = true;
@@ -382,6 +383,50 @@ describe("the Colony feed fight", () => {
       expect(colonyOf(sim.boss)?.volleyView(sim.time)).toBeNull();
       expect(colonyOf(sim.boss)?.bandView(sim.time, boss)).toBeNull();
     }
+  });
+
+  it("disarms her shots on the step she turns edible, before the flip settles", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    sim.fadeShots = false;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const p = sim.player;
+    let pair: Array<Creature> = [];
+    for (let i = 0; i < 1800 && pair.length < 2; i++) {
+      watchN(sim, 1);
+      pair = alive(sim, "pollen")
+        .filter((c) => c.lifetime > 2.3)
+        .slice(0, 2);
+    }
+    expect(pair).toHaveLength(2);
+    const [a, b] = pair;
+    const look = (): void => {
+      sim.setView({ x: boss.x - 1400, y: boss.y - 1400, w: 2800, h: 2800 });
+    };
+    for (let i = 0; i < 80 || (i < 140 && len(b.x - boss.x, b.y - boss.y) < boss.r * 2 + 20); i++) {
+      look();
+      stepN(sim, 1);
+    }
+    expect(len(b.x - boss.x, b.y - boss.y)).toBeGreaterThan(boss.r * 2 + 20);
+    const touch = (c: Creature): Array<SimEvent> => {
+      look();
+      p.x = c.x;
+      p.y = c.y;
+      p.vx = 0;
+      p.vy = 0;
+      return stepN(sim, 1);
+    };
+    sim.godMode = false;
+    p.invuln = 0;
+    expect(touch(a).some((e) => e.type === "hit")).toBe(true);
+    p.invuln = 0;
+    p.lungeInvuln = 0;
+    sim.setPlayerRadius(boss.r + 1);
+    expect(b.alive).toBe(true);
+    const ev = touch(b);
+    expect(ev.some((e) => e.type === "bossEdible" && e.edible)).toBe(true);
+    expect(ev.some((e) => e.type === "hit")).toBe(false);
   });
 
   it("keeps the Scar band for Split and Bloom and warns for its full charge before it sweeps", () => {

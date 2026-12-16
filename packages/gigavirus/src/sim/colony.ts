@@ -14,7 +14,7 @@ const DEG = Math.PI / 180;
 export const COLONY = {
   radius: 210,
   seedSets: [3, 4, 5] as const,
-  seedLoss: 0.032,
+  seedLoss: 0.045,
   seedGain: 0.014,
   seedRatio: 0.3,
   seedFlight: 0.55,
@@ -23,7 +23,7 @@ export const COLONY = {
   firstGap: [0.55, 0.85] as const,
   seedGap: [0.5, 0.75] as const,
   seedTurn: 0.6,
-  setPause: 1.3,
+  setPause: 0.8,
   firstSet: 1.2,
   phaseCuts: [1 / 3, 2 / 3] as const,
   pursueSpeed: 48,
@@ -35,7 +35,7 @@ export const COLONY = {
   surgeRange: 3.2,
   surgeGapCap: 384,
   surgeBrake: 900,
-  fleeSpeedFactor: 0.56,
+  fleeSpeedFactor: 0.5,
   fleeAccel: 520,
   fleeLook: 0.45,
   scatterKick: 220,
@@ -678,7 +678,18 @@ export class ColonyBoss implements ApexBoss {
     if (!this.owns(c.id)) {
       return true;
     }
+    if (c.id !== this.id && this.disarmed(host)) {
+      return false;
+    }
     return this.allowId(c.id, c.x, c.y, host);
+  }
+
+  private disarmed(host: BossHost): boolean {
+    if (this.state === ColonyState.Flee) {
+      return true;
+    }
+    const m = host.creatureById(this.id);
+    return m !== undefined && m.alive && m.r < host.playerR;
   }
 
   recue(time: number): void {
@@ -2023,7 +2034,7 @@ export class ColonyBoss implements ApexBoss {
         lead: 0,
       });
     }
-    if (b.hit || !host.playerAlive) {
+    if (b.hit || !host.playerAlive || this.disarmed(host)) {
       return;
     }
     SEG.x0 = c.x + Math.cos(a) * c.r;
