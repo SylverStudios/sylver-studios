@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { COLONY } from "../../sim/colony.ts";
+import { COLONY, POSE_KIND } from "../../sim/colony.ts";
 import type { Creature } from "../../sim/types.ts";
 import type { ArtInfo } from "../assets/art.ts";
 import { flickerRate, services } from "../services.ts";
@@ -350,7 +350,7 @@ export class CreatureRenderer {
     const screenR = (c.r * zoom) / dpr;
     const floor = c.species.hazard && screenR > 0 ? Math.max(1, MIN_HAZARD_CSS / screenR) : 1;
     let pose = 1;
-    if (c.species.id === "pod" && c.telegraphKind === 1 && c.telegraph > 0) {
+    if (c.telegraphKind === POSE_KIND && c.telegraph > 0) {
       const u = Math.min(1, Math.max(0, 1 - c.telegraph / COLONY.podSwell));
       pose = 0.35 + 0.65 * u * u * (3 - 2 * u);
     }

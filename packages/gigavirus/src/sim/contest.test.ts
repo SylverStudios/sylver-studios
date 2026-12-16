@@ -504,6 +504,167 @@ describe("the Colony feed fight", () => {
     expect(fans).toHaveLength(0);
   });
 
+  it("a fan primes for its own wind-up and its shots borrow only that priming", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    fightStarted(sim);
+    const p = sim.player;
+    const wide = (): void => {
+      sim.setView({ x: p.x - 1400, y: p.y - 1400, w: 2800, h: 2800 });
+    };
+    let tellAt = -1;
+    let parent = 0;
+    let firedAt = -1;
+    for (let i = 0; i < 2400 && firedAt < 0; i++) {
+      wide();
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "colonyAttack" && e.kind === "fan" && e.phase === "tell") {
+          tellAt = sim.time;
+          parent = e.id;
+          expect(e.lead).toBeCloseTo(COLONY.fanWind, 1);
+        }
+        if (
+          e.type === "colonyAttack" &&
+          e.kind === "fan" &&
+          e.phase === "fire" &&
+          e.id === parent
+        ) {
+          firedAt = sim.time;
+        }
+      }
+    }
+    expect(firedAt).toBeGreaterThan(0);
+    expect(firedAt - tellAt).toBeGreaterThanOrEqual(COLONY.fanWind - dt);
+    const shot = alive(sim, "pollen").find((c) => c.age <= 2 * dt);
+    expect(shot).toBeDefined();
+    sim.godMode = false;
+    p.invuln = 0;
+    sim.setPlayerRadius(8);
+    p.x = shot!.x;
+    p.y = shot!.y;
+    p.vx = 0;
+    p.vy = 0;
+    wide();
+    const ev = stepN(sim, 1);
+    expect(ev.some((e) => e.type === "heldBack" && e.id === shot!.id)).toBe(true);
+    expect(ev.some((e) => e.type === "hit")).toBe(false);
+  });
+
+  it("a shot that stays under a control zone earns no warning credit", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    fightStarted(sim);
+    const p = sim.player;
+    let shot: Creature | undefined;
+    for (let i = 0; i < 1800 && !shot; i++) {
+      watchN(sim, 1);
+      shot = alive(sim, "pollen").find((c) => c.age > 0.05 && c.lifetime > 2.2);
+    }
+    expect(shot).toBeDefined();
+    const v = { x: shot!.x - 1400, y: shot!.y - 1400, w: 2800, h: 2800 };
+    const cx = shot!.x + Math.cos(shot!.heading) * 140;
+    const cy = shot!.y + Math.sin(shot!.heading) * 140;
+    sim.setView(v);
+    sim.setControlZones([{ x: (cx - v.x) / v.w, y: (cy - v.y) / v.h, r: 420 / v.w }]);
+    sim.recueThreats();
+    for (let i = 0; i < 90; i++) {
+      p.x = shot!.x + 600;
+      p.y = shot!.y + 600;
+      stepN(sim, 1);
+    }
+    expect(len(shot!.x - cx, shot!.y - cy)).toBeLessThan(420);
+    sim.godMode = false;
+    p.invuln = 0;
+    sim.setPlayerRadius(8);
+    p.x = shot!.x;
+    p.y = shot!.y;
+    p.vx = 0;
+    p.vy = 0;
+    const ev = stepN(sim, 1);
+    expect(ev.some((e) => e.type === "heldBack" && e.id === shot!.id)).toBe(true);
+    expect(ev.some((e) => e.type === "hit")).toBe(false);
+  });
+
+  it("starts no tell whose origin is only a sliver at the side of the screen", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const pollenTells = (inset: number, frames: number): number => {
+      let n = 0;
+      for (let i = 0; i < frames; i++) {
+        const p = sim.player;
+        const d = len(boss.x, boss.y) || 1;
+        const ux = -boss.x / d;
+        const uy = -boss.y / d;
+        p.x = boss.x + ux * (boss.r + 320);
+        p.y = boss.y + uy * (boss.r + 320);
+        p.vx = 0;
+        p.vy = 0;
+        const sx = boss.x + ux * boss.r;
+        const sy = boss.y + uy * boss.r;
+        const w = 1400;
+        const h = 1400;
+        const right = Math.abs(ux) >= Math.abs(uy);
+        const vx = right ? (ux > 0 ? sx - inset : sx + inset - w) : p.x - w / 2;
+        const vy = right ? p.y - h / 2 : uy > 0 ? sy - inset : sy + inset - h;
+        sim.setView({ x: vx, y: vy, w, h });
+        n += stepN(sim, 1).filter(pollenTell).length;
+      }
+      return n;
+    };
+    expect(pollenTells(-6, 600)).toBe(0);
+    expect(pollenTells(60, 300)).toBeGreaterThan(0);
+  });
+
+  it("a Surge waits for a readable shoulder and hits only on its own fresh clock", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const p = sim.player;
+    const surges = (covered: boolean, frames: number): number => {
+      let n = 0;
+      for (let i = 0; i < frames; i++) {
+        const d = len(p.x - boss.x, p.y - boss.y) || 1;
+        const ux = (p.x - boss.x) / d;
+        const uy = (p.y - boss.y) / d;
+        p.x = boss.x + ux * (boss.r + 200);
+        p.y = boss.y + uy * (boss.r + 200);
+        p.vx = 0;
+        p.vy = 0;
+        const v = { x: p.x - 1400, y: p.y - 1400, w: 2800, h: 2800 };
+        sim.setView(v);
+        const sx = boss.x + ux * boss.r;
+        const sy = boss.y + uy * boss.r;
+        sim.setControlZones(
+          covered ? [{ x: (sx - v.x) / v.w, y: (sy - v.y) / v.h, r: 160 / v.w }] : [],
+        );
+        for (const e of stepN(sim, 1)) {
+          if (e.type === "bossTelegraph" && e.kind === "surge") {
+            n++;
+          }
+        }
+        if (!covered && n > 0) {
+          return n;
+        }
+      }
+      return n;
+    };
+    expect(surges(true, 900)).toBe(0);
+    expect(surges(false, 900)).toBeGreaterThan(0);
+    stepN(sim, 12);
+    sim.godMode = false;
+    p.invuln = 0;
+    p.x = boss.x;
+    p.y = boss.y;
+    p.vx = 0;
+    p.vy = 0;
+    const ev = stepN(sim, 1);
+    expect(ev.some((e) => e.type === "heldBack" && e.id < 0)).toBe(true);
+    expect(ev.some((e) => e.type === "hit")).toBe(false);
+  });
+
   it("keeps the Scar band for Split and Bloom and warns for its full charge before it sweeps", () => {
     const sim = colonySim();
     sim.godMode = true;
