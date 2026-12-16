@@ -97,6 +97,7 @@ export const THREAT = {
   railHorizon: 1.25,
   heldGap: 0.5,
   bornAge: -1,
+  soloR: 15,
   openAt: 4,
   claimAhead: 3.2,
   claimLate: 0.8,
@@ -611,6 +612,9 @@ export class DishThreats implements StageThreats, ThreatReader {
     if (t < THREAT.openAt || t - this.lastCommit < this.gap(host.progress)) {
       return;
     }
+    if (this.crowded(host)) {
+      return;
+    }
     const active = [...this.attacks.values()].filter((a) => !a.fired || t < a.endAt);
     const cap = host.progress >= THREAT.overlapAt ? 2 : 1;
     if (active.filter((a) => a.kind !== "inhale").length >= cap) {
@@ -781,11 +785,30 @@ export class DishThreats implements StageThreats, ThreatReader {
         hunters++;
       }
     }
-    if (!this.slots.room(hunters, host.progress)) {
+    if (!this.slots.room(hunters, host.progress) || this.crowded(host)) {
       return false;
     }
     this.slots.take(t);
     return true;
+  }
+
+  private crowded(host: ThreatHost): boolean {
+    if (host.player.r > THREAT.soloR) {
+      return false;
+    }
+    const t = host.time;
+    for (const a of this.attacks.values()) {
+      if (!a.fired || t < a.endAt) {
+        return true;
+      }
+    }
+    return host.creatures.some(
+      (o) =>
+        o.alive &&
+        o.species.behavior === "hunt" &&
+        o.r >= host.edibleR &&
+        (o.mode === HUNT_ALERT || o.mode === HUNT_CHASE),
+    );
   }
 
   pull(c: Creature, t: number): PulseState | undefined {
@@ -818,6 +841,9 @@ export class DishThreats implements StageThreats, ThreatReader {
       if (a.kind === "inhale" && a.endAt > t + PULSE.gape) {
         return;
       }
+    }
+    if (this.crowded(host)) {
+      return;
     }
     const seen = Math.max(THREAT.seenBefore, this.gate.budget - PULSE.gape);
     for (const c of host.creatures) {

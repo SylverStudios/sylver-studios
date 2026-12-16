@@ -165,6 +165,12 @@ export interface DirectorTuning {
   recycleEvery: number;
   reserveMin: number;
   reserveMax: number;
+  residents: Readonly<Record<string, number>>;
+  residentNear: readonly [number, number];
+  residentFar: number;
+  residentApart: number;
+  floors: boolean;
+  debutClear: boolean;
 }
 
 export interface Creature {
