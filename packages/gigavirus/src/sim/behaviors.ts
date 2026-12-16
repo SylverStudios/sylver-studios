@@ -35,9 +35,18 @@ export interface BehaviorContext {
   groups: Map<number, GroupInfo>;
   playerTopSpeed: number;
   speedMult?: number;
+  pursuit?: HuntPursuit;
+  admitAlert?(c: Creature): boolean;
   emit(event: SimEvent): void;
   spawn(species: SpeciesDef, x: number, y: number, r: number): Creature;
   flowAt(x: number, y: number, out: Vec2): Vec2;
+}
+
+export interface HuntPursuit {
+  speed: number;
+  accel: number;
+  sense: number;
+  giveUp: number;
 }
 
 export interface Steer {
@@ -235,6 +244,8 @@ const HUNT_FLEE = 3;
 const hunt: BehaviorFn = (c, ctx, dt, out) => {
   const p = c.species.params;
   const sense = p.sense ?? 280;
+  const chase = ctx.pursuit;
+  const reach = chase?.sense ?? sense;
   const gap = gapToPlayer(c, ctx);
   const prey = isPrey(c, ctx);
   let cap = p.speed * 0.45;
@@ -257,7 +268,7 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
     case HUNT_WANDER: {
       noise(ctx, p.jitter ?? 40, dt, out);
       damping(c, 0.6, out);
-      if (!prey && ctx.player.alive && gap < sense) {
+      if (!prey && ctx.player.alive && gap < reach && (ctx.admitAlert?.(c) ?? true)) {
         c.mode = HUNT_ALERT;
         c.timer = p.alertTime ?? 0.7;
         c.alert = c.timer;
@@ -284,14 +295,14 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
         c,
         ctx.player.x + ctx.player.vx * lead,
         ctx.player.y + ctx.player.vy * lead,
-        p.accel,
+        chase?.accel ?? p.accel,
         out,
       );
       noise(ctx, (p.jitter ?? 40) * 0.5, dt, out);
-      cap = p.speed;
-      if (gap > sense * 1.5) {
+      cap = chase?.speed ?? p.speed;
+      if (gap > reach * 1.5) {
         c.timer2 += dt;
-        if (c.timer2 > (p.giveUpTime ?? 2.4)) {
+        if (c.timer2 > (chase?.giveUp ?? p.giveUpTime ?? 2.4)) {
           c.mode = HUNT_WANDER;
         }
       } else {

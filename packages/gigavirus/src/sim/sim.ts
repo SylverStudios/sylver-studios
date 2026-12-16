@@ -3,6 +3,7 @@ import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
 import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
 import { bossDef } from "./bosses.ts";
 import { Director } from "./director.ts";
+import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import type { ThreatHost } from "./dishThreats.ts";
 import type { DirectorHost } from "./director.ts";
@@ -227,7 +228,14 @@ export class Sim {
 
   constructor(options: SimOptions) {
     this.seed = options.seed >>> 0;
-    this.stage = stageById(options.stageId ?? "dish");
+    const stage = stageById(options.stageId ?? "dish");
+    this.stage =
+      stage.id === "dish"
+        ? {
+            ...stage,
+            director: { ...stage.director, largerShareEnd: DISH_PRESSURE.largerShareEnd },
+          }
+        : stage;
     this.arenaR = this.stage.arenaRadius;
     this.rng =
       this.stage.index > 1 ? new Rng(this.seed).fork(`stage:${this.stage.id}`) : new Rng(this.seed);
@@ -664,6 +672,7 @@ export class Sim {
 
   private behaviorContext(): BehaviorContext {
     const p = this.player;
+    const hunting = this.phase === "feed" ? this.threats : null;
     return {
       rng: this.worldRng,
       arenaR: this.arenaR,
@@ -681,6 +690,15 @@ export class Sim {
       groups: this.groups,
       playerTopSpeed: this.baseTopSpeed(),
       speedMult: this.mods.creatureSpeedMult,
+      pursuit: hunting
+        ? {
+            speed: chaseSpeed(this.progress()),
+            accel: DISH_PRESSURE.chaseAccel,
+            sense: DISH_PRESSURE.chaseSense,
+            giveUp: DISH_PRESSURE.chaseGiveUp,
+          }
+        : undefined,
+      admitAlert: hunting ? (c) => hunting.admitAlert(c, this.threatHost()) : undefined,
       emit: (e) => this.emit(e),
       spawn: (def, x, y, r) => this.spawnCreature(def, x, y, r, 0),
       flowAt: (x, y, out) => this.flowAt(x, y, out),
@@ -859,8 +877,8 @@ export class Sim {
   }
 
   private applyVortex(rot: Creature, dt: number, playerAlive: boolean): void {
-    const range = rot.r * (rot.species.params.pullRange ?? 4.5);
-    const strength = (rot.species.params.pullStrength ?? 250) * rot.vortex;
+    const range = vortexRange(rot);
+    const strength = DISH_PRESSURE.pullStrength * rot.vortex;
     const mx = rot.x + Math.cos(rot.heading) * rot.r * 0.85;
     const my = rot.y + Math.sin(rot.heading) * rot.r * 0.85;
     const p = this.player;
@@ -2395,6 +2413,7 @@ export class Sim {
       view: this.view,
       bossActive: this.phase === "boss",
       hunterBias: this.mods.hunterBias,
+      capOf: this.threats ? (def) => dishCap(def.id) : undefined,
       graceR: this.graceRadius(),
       graceHold: this.inGraceWindow(),
       seenThreats: this.seenThreats,

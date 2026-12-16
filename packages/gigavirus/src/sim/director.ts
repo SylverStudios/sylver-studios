@@ -20,6 +20,7 @@ export interface DirectorHost {
   view: ViewRect;
   bossActive: boolean;
   hunterBias?: number;
+  capOf?(def: SpeciesDef): number | undefined;
   graceR: number;
   graceHold: boolean;
   seenThreats: ReadonlySet<string>;
@@ -33,9 +34,8 @@ export function isHunter(def: SpeciesDef): boolean {
 }
 
 function aliveCap(host: DirectorHost, def: SpeciesDef): number {
-  return (host.hunterBias ?? 0) > 0 && isHunter(def)
-    ? Math.ceil(def.maxAlive * HUNTING_SEASON_CAP)
-    : def.maxAlive;
+  const cap = host.capOf?.(def) ?? def.maxAlive;
+  return (host.hunterBias ?? 0) > 0 && isHunter(def) ? Math.ceil(cap * HUNTING_SEASON_CAP) : cap;
 }
 
 const VARIANCE_MIN = 0.8;
