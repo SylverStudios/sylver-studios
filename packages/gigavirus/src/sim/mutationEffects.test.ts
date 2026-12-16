@@ -3,7 +3,7 @@ import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
-import type { SimInput } from "./types.ts";
+import type { Creature, SimInput } from "./types.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -27,6 +27,13 @@ function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
 
 function freeze(sim: Sim, id: number): void {
   sim.creatureById(id)!.stun = 999;
+}
+
+function warned(sim: Sim, c: Creature): Creature {
+  const gate = sim.stageThreats!.gate;
+  gate.cue.start(c.id, sim.time - gate.hidden);
+  gate.seen.add(c.id);
+  return c;
 }
 
 function feedAtPlayer(sim: Sim, species = "mote", r = 3): Array<SimEvent> {
@@ -108,7 +115,7 @@ describe("Adrenaline", () => {
   it("warns before a larger creature touches you, then cools down for 6 s", () => {
     const sim = quietSim();
     sim.applyMutation("adrenaline");
-    const big = sim.debugSpawn("amoeba", 60, 0, 20);
+    const big = warned(sim, sim.debugSpawn("amoeba", 60, 0, 20));
     freeze(sim, big.id);
     sim.player.vx = sim.topSpeed();
     const events = stepN(sim, 40, right);
