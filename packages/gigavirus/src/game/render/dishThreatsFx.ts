@@ -186,16 +186,17 @@ function drawGape(
     return;
   }
   const far = pulseReach(c);
-  const edge = tv.phase === "tell" ? 0.45 : 0.3;
-  g.lineStyle(w, COLORS.danger, edge * open);
+  const edge = tv.phase === "tell" ? 0.8 : 0.55;
   for (const side of [-1, 1]) {
     const a = tv.aim + side * PULSE.cone;
-    g.lineBetween(
-      mx + Math.cos(a) * c.r * 0.3,
-      my + Math.sin(a) * c.r * 0.3,
-      mx + Math.cos(a) * far * 0.4,
-      my + Math.sin(a) * far * 0.4,
-    );
+    const x0 = mx + Math.cos(a) * c.r * 0.3;
+    const y0 = my + Math.sin(a) * c.r * 0.3;
+    const x1 = mx + Math.cos(a) * far * 0.45;
+    const y1 = my + Math.sin(a) * far * 0.45;
+    g.lineStyle(w + 2 * css, INK, 0.6 * edge * open);
+    g.lineBetween(x0, y0, x1, y1);
+    g.lineStyle(w, COLORS.danger, edge * open);
+    g.lineBetween(x0, y0, x1, y1);
   }
   if (tv.phase !== "sweep") {
     return;
@@ -203,19 +204,24 @@ function drawGape(
   for (let k = 0; k < GAPE_WAVES; k++) {
     const f = (time * GAPE_WAVE_RATE + k / GAPE_WAVES) % 1;
     const d = far * (1 - f) * 0.9 + c.r * 0.3;
-    g.lineStyle(w, COLORS.danger, 0.45 * f * open);
-    g.beginPath();
-    for (let j = 0; j < GAPE_ARC; j++) {
-      const a = tv.aim + PULSE.cone * 0.85 * ((2 * j) / (GAPE_ARC - 1) - 1);
-      const x = mx + Math.cos(a) * d;
-      const y = my + Math.sin(a) * d;
-      if (j === 0) {
-        g.moveTo(x, y);
-      } else {
-        g.lineTo(x, y);
+    for (const [lw, color, alpha] of [
+      [w + 2 * css, INK, 0.45],
+      [w, COLORS.danger, 0.75],
+    ] as const) {
+      g.lineStyle(lw, color, alpha * f * open);
+      g.beginPath();
+      for (let j = 0; j < GAPE_ARC; j++) {
+        const a = tv.aim + PULSE.cone * 0.85 * ((2 * j) / (GAPE_ARC - 1) - 1);
+        const x = mx + Math.cos(a) * d;
+        const y = my + Math.sin(a) * d;
+        if (j === 0) {
+          g.moveTo(x, y);
+        } else {
+          g.lineTo(x, y);
+        }
       }
+      g.strokePath();
     }
-    g.strokePath();
   }
 }
 
