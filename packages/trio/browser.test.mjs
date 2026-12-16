@@ -200,7 +200,7 @@ test(
 
       const audio = await evaluate(`(async()=>{
       reset(); unlock(); await audio.resume();
-      syncGroove();
+      syncSound(0);
       const cursor=grooveCursor, playing=sounding.size>0;
       ui.skin.value='fantasy';
       ui.skin.dispatchEvent(new Event('change'));
@@ -214,6 +214,84 @@ test(
       return {playing,stable,mute,cuesOnly};
     })()`);
       assert.deepEqual(audio, { playing: true, stable: true, mute: true, cuesOnly: true });
+
+      const metronome = await evaluate(`(async()=>{
+        reset(5);
+        await audio.resume();
+        const clicks=[];
+        const original=tone;
+        let schedulingAt=0;
+        tone=(notes,type,at,voices)=>{
+          if(voices===clicking) clicks.push(schedulingAt+at-audio.currentTime);
+          original(notes,type,at,voices);
+        };
+        const sync=(t)=>{ schedulingAt=t; syncSound(t); };
+        try {
+          for(let frame=0;frame<210;frame++) {
+            sync(g.t);
+            if(frame===104) command(0,0);
+            advance();
+          }
+          const steady=clicks.length===8&&clicks.every((t,i)=>Math.abs(t-i*BEAT)<0.004);
+          const independent=!musicOn&&sounding.size===0&&clicking.size>0;
+          ui['guide-open'].click();
+          const before=clicks.length;
+          const pausedAt=g.t;
+          loop(1000);loop(1100);sync(g.t);
+          const paused=g.t===pausedAt&&clicks.length===before&&clicking.size===0&&ui.beat.dataset.pulse==='false';
+          ui['guide-close'].click();
+          sync(g.t);
+          const resumed=clicks.length===before+1&&Math.abs(clicks.at(-1)-3.5)<0.004;
+          ui.sound.click();
+          const mutedBefore=clicks.length;
+          sync(4);
+          const muted=clicking.size===0&&clicks.length===mutedBefore;
+          ui.sound.click();
+          await audio.resume();
+          ui.retry.click();
+          sync(g.t);
+          render();
+          const retry=g.t===0&&!musicOn&&Math.abs(clicks.at(-1))<0.004&&ui.beat.dataset.pulse==='true';
+          return {steady,independent,paused,resumed,muted,retry};
+        } finally { tone=original; pauseSound(); }
+      })()`);
+      for (const [key, passed] of Object.entries(metronome)) {
+        assert.equal(passed, true, `metronome: ${key}`);
+      }
+
+      const stations = await evaluate(`(()=>{
+        const lit=()=>({
+          rings:floorRings.filter(e=>e.dataset.lit==='true').map(e=>e.dataset.ring).join(''),
+          seats:actionVisuals.map(({pad})=>Number(pad.dataset.lit==='true')).join('')
+        });
+        humans=3; reset(5);
+        command(1,1);
+        const support=lit();
+        command(2,0);
+        const shared=lit();
+        command(0,0);
+        const tank=lit();
+        for(let i=0;i<15;i++) advance();
+        command(1,1);
+        const rejected=lit();
+        command(0,0);
+        const whiff=lit();
+        while(!g.lanes[2].lastRelease) advance();
+        render();
+        const released=lit();
+        reset(6);
+        const cleared=lit();
+        return {support,shared,tank,rejected,whiff,released,cleared};
+      })()`);
+      assert.deepEqual(stations, {
+        support: { rings: "3", seats: "010" },
+        shared: { rings: "3", seats: "011" },
+        tank: { rings: "13", seats: "111" },
+        rejected: { rings: "", seats: "000" },
+        whiff: { rings: "", seats: "000" },
+        released: { rings: "3", seats: "001" },
+        cleared: { rings: "", seats: "000" },
+      });
 
       const windups = await evaluate(`(()=>{
       const key=(code,type,repeat=false)=>window.dispatchEvent(new KeyboardEvent(type,{ code, repeat }));
@@ -297,6 +375,7 @@ test(
       for (const [count, skinId, width, height] of [
         [1, "fantasy", 1280, 900],
         [2, "sci-fi", 390, 844],
+        [2, "sci-fi", 320, 800],
         [3, "fantasy", 1280, 900],
         [3, "sci-fi", 1280, 900],
       ]) {
@@ -327,11 +406,14 @@ test(
         return {name:ui['tell-title'].textContent,shape:ui['tell-mark'].textContent,prompt:ui['tell-prompt'].textContent,
           value:Number(ui['tell-meter'].style.getPropertyValue('--value')),
           underBoss:ui['enemy-tell'].closest('.scope')!==null,
-          gap:ui.party.getBoundingClientRect().top-box.bottom,
+          clear:units.every(u=>{
+            const r=u.body.getBoundingClientRect();
+            return r.left>=box.right||r.right<=box.left||r.top>=box.bottom||r.bottom<=box.top;
+          }),
           buttons:cards.filter(c=>!c.el.hidden&&!c.response.hidden).map(c=>c.response.querySelector('kbd').textContent)};
       })()`);
         assert.equal(ward.underBoss, true);
-        assert.ok(ward.gap >= 0, `${width}: ward tell clears the fighters (gap ${ward.gap}px)`);
+        assert.ok(ward.clear, `${width}: ward tell clears the fighters`);
         assert.equal(ward.shape, "◇");
         assert.match(ward.prompt, /WARD · Check in 0\/3/);
         assert.deepEqual(ward.buttons, ["A", "H", "L"].slice(0, count));
@@ -361,8 +443,25 @@ test(
         assert.ok(await evaluate(`playUntil(()=>g.special?.kind==='focus')`));
         assert.equal(await evaluate(`g.rallies`), 1);
         assert.equal(await evaluate(`ui['tell-mark'].textContent`), "◎");
+        const aimedAt = async () =>
+          evaluate(`(()=>{
+            render();
+            const field=ui.firefield.getBoundingClientRect();
+            const source=ui.portrait.getBoundingClientRect();
+            const target=units[g.special.target].body.getBoundingClientRect();
+            const close=(attr,value)=>Math.abs(Number(focusLine.getAttribute(attr))-value)<1;
+            return !ui['focus-path'].hasAttribute('hidden')&&close('x1',source.left+source.width/2-field.left)
+              &&close('y1',source.top+source.height*.53-field.top)&&close('x2',target.left+target.width/2-field.left)
+              &&close('y2',target.top+target.height*.53-field.top);
+          })()`);
+        assert.equal(
+          await aimedAt(),
+          true,
+          `${width}: focus aim starts at boss and ends at target`,
+        );
         await click(".lane.tank .response");
         assert.equal(await evaluate(`g.special.target`), 0);
+        assert.equal(await aimedAt(), true, `${width}: Taunt redirects arena arrow to tank`);
         assert.ok(await evaluate(`playUntil(()=>g.phase===1&&g.cast)`));
         assert.equal(await evaluate(`ui['tell-mark'].textContent`), "!");
         assert.notEqual(await evaluate(`ui['tell-title'].textContent`), ward.name);
@@ -409,7 +508,9 @@ test(
 
       for (const [width, height] of [
         [1280, 800],
+        [768, 900],
         [390, 844],
+        [320, 720],
       ]) {
         await cdp("Emulation.setDeviceMetricsOverride", {
           width,
@@ -420,19 +521,52 @@ test(
         const layout = await evaluate(`(()=>{
         humans=3; reset(5); for (let i=0;i<30;i++) advance(); command(0,0); command(1,0); command(2,0);
         for (let i=0;i<50;i++) advance(); render();
-        const boxes=units.map(u=>u.body.getBoundingClientRect());
-        const overlap=boxes.some((a,i)=>boxes.slice(i+1).some(b=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1));
+        const boxes=units.map(u=>u.el.querySelector('.rig').getBoundingClientRect());
+        const vitals=units.map(u=>u.el.querySelector('.vitals').getBoundingClientRect());
         const tags=units.map(u=>u.badge.textContent+':'+getComputedStyle(u.el.querySelector('.seat-tag i'),null).clipPath+':'+getComputedStyle(u.el.querySelector('.seat-tag i')).borderRadius);
-        return {overflow:document.documentElement.scrollWidth>innerWidth,overlap,tags,boss:ui.portrait.getBoundingClientRect().bottom<=Math.min(...boxes.map(b=>b.top))+8};
+        const pads=[...floor.querySelectorAll('.station')];
+        const pad=actionVisuals.map(({pad})=>pad.getBoundingClientRect());
+        const cx=(r)=>(r.left+r.right)/2;
+        const cy=(r)=>(r.top+r.bottom)/2;
+        const overlap=boxes.some((a,i)=>boxes.slice(i+1).some(b=>Math.hypot(cx(a)-cx(b),cy(a)-cy(b))<(a.width+b.width)*.46));
+        const center=floor.querySelector('.enemy-pad').getBoundingClientRect();
+        const boss=ui.portrait.getBoundingClientRect();
+        const feet=boxes.every((r,i)=>Math.abs(cx(r)-cx(pad[i]))<1&&Math.abs(r.top+0.84*r.height-cy(pad[i]))<1);
+        const formation=Math.abs(cx(center)-cx(boss))<1&&cy(pad[0])>cy(center)&&cx(pad[1])<cx(center)&&cx(pad[2])>cx(center)
+          &&pad[0].top>pad[2].top&&pads.length===12&&floor.querySelectorAll('.station[data-ring="2"][data-occupant]').length===0;
+        const contained=vitals.every(r=>r.left>=ui.arena.getBoundingClientRect().left&&r.right<=ui.arena.getBoundingClientRect().right&&r.bottom<ui.cast.getBoundingClientRect().top);
+        return {overflow:document.documentElement.scrollWidth>innerWidth,overlap,tags,feet,formation,contained};
       })()`);
         assert.equal(layout.overflow, false, `${width}: horizontal overflow`);
         assert.equal(layout.overlap, false, `${width}: fighters overlap`);
-        assert.equal(layout.boss, true, `${width}: boss clears fighters`);
+        assert.equal(layout.feet, true, `${width}: fighters stand on projected stations`);
+        assert.equal(layout.formation, true, `${width}: boss and fixed ring formation`);
+        assert.equal(layout.contained, true, `${width}: vitals clear the floor HUD`);
         assert.deepEqual(
           layout.tags.map((t) => t.split(":")[0]),
           ["P1", "P2", "P3"],
         );
         assert.equal(new Set(layout.tags).size, 3, "seat shapes differ");
+        assert.equal(
+          await evaluate(`(()=>{
+            reset(20);
+            for(let n=0;n<300&&g.nextPulse-g.t>.17;n++) advance();
+            render();
+            const field=ui.firefield.getBoundingClientRect();
+            const enemy=ui.portrait.getBoundingClientRect();
+            const {el,lines,pellets}=barrages[0];
+            return !el.hidden&&lines.every((line,i)=>{
+              const target=units[i].body.getBoundingClientRect();
+              const reads=(name,value)=>Math.abs(Number(line.getAttribute(name))-value)<1;
+              return !pellets[i].hidden&&reads('x1',enemy.left+enemy.width/2-field.left)
+                &&reads('y1',enemy.top+enemy.height*.53-field.top)
+                &&reads('x2',target.left+target.width/2-field.left)
+                &&reads('y2',target.top+target.height*.53-field.top);
+            });
+          })()`),
+          true,
+          `${width}: projectile trails start at the enemy and land on fighters`,
+        );
       }
       await cdp("Emulation.clearDeviceMetricsOverride");
 
@@ -446,9 +580,18 @@ test(
       const warning=!ui['enemy-tell'].hidden&&ui['tell-prompt'].textContent.includes('INTERRUPT')&&!ui['cast-meter'].hidden;
       command(0,1);
       return {warning,still:getComputedStyle(ui.portrait).animationName==='none',
-        noPop:!ui.arena.querySelector('.pop'),interrupt:ui['cast-name'].textContent.includes('INTERRUPTED')};
+        noPop:!ui.arena.querySelector('.pop'),interrupt:ui['cast-name'].textContent.includes('INTERRUPTED'),
+        beatStill:ui.beat.dataset.pulse==='false',
+        calmRing:floorRings[0].dataset.lit==='true'&&getComputedStyle(floorRings[0]).filter==='none'};
     })()`);
-      assert.deepEqual(reduced, { warning: true, still: true, noPop: true, interrupt: true });
+      assert.deepEqual(reduced, {
+        warning: true,
+        still: true,
+        noPop: true,
+        interrupt: true,
+        beatStill: true,
+        calmRing: true,
+      });
       const calm = await evaluate(`(()=>{
       reset(3); command(0,0);
       while (laneStatus(g,0)[0]!=='release') advance();
