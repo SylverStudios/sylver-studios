@@ -6,11 +6,12 @@ import { Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { VeinThreats } from "./veinThreats.ts";
+import { CortexThreats } from "./cortex/threats.ts";
 import { feedPaceGain } from "./feedPace.ts";
 import { touchesView, underControl } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
-import type { SimEvent } from "./events.ts";
+import type { HitCredit, SimEvent } from "./events.ts";
 import { approachAngle, clamp, clamp01, len, TAU } from "./math.ts";
 import { applyRunMods, NEUTRAL_MODS } from "./meta/modifiers.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
@@ -261,7 +262,13 @@ export class Sim {
       this.stage.threats === "dish"
         ? new DishThreats(new Rng((this.seed ^ hashString("threats")) >>> 0))
         : null;
-    this.stageThreats = this.threats ?? (this.stage.threats === "vein" ? new VeinThreats() : null);
+    this.stageThreats =
+      this.threats ??
+      (this.stage.threats === "vein"
+        ? new VeinThreats()
+        : this.stage.threats === "cortex"
+          ? new CortexThreats()
+          : null);
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
     const r = this.stage.startRadius * this.mods.headStart;
@@ -738,8 +745,8 @@ export class Sim {
             wallLane: DISH_PRESSURE.wallLane,
           }
         : undefined,
-      admitAlert: gate
-        ? (c) => (hunting ? hunting.admitAlert(c, this.threatHost()) : false)
+      admitAlert: gate?.admitAlert
+        ? (c) => (hunting?.admitAlert ? hunting.admitAlert(c, this.threatHost()) : false)
         : undefined,
       releaseTell: gate?.releaseTell
         ? (c) => gate.releaseTell?.(c, this.threatHost()) ?? true
@@ -1279,14 +1286,19 @@ export class Sim {
     if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
       return;
     }
+    let credit: HitCredit | undefined;
     if (this.boss?.owns?.(c.id) ?? false) {
       if (this.boss?.allowHit && !this.boss.allowHit(c, this.bossHost())) {
         return;
       }
-    } else if (this.stageThreats && !this.stageThreats.allowHit(c, this.threatHost())) {
-      return;
+    } else if (this.stageThreats) {
+      const host = this.threatHost();
+      if (!this.stageThreats.allowHit(c, host)) {
+        return;
+      }
+      credit = this.stageThreats.credit?.(c, host);
     }
-    this.hit(c, nx, ny);
+    this.hit(c, nx, ny, 0, 0, "", credit);
   }
 
   hurtPlayer(fromX: number, fromY: number, source = "arc"): boolean {
@@ -1302,7 +1314,15 @@ export class Sim {
     return true;
   }
 
-  private hit(c: Creature | null, nx: number, ny: number, fromX = 0, fromY = 0, source = ""): void {
+  private hit(
+    c: Creature | null,
+    nx: number,
+    ny: number,
+    fromX = 0,
+    fromY = 0,
+    source = "",
+    credit?: HitCredit,
+  ): void {
     const p = this.player;
     const s = this.stats;
     p.capsid--;
@@ -1329,8 +1349,9 @@ export class Sim {
       capsid: p.capsid,
       spilled: spill,
       byId: c ? c.id : 0,
-      bySpecies: c ? c.species.id : "",
+      bySpecies: c ? c.species.id : source,
       fatal: p.capsid <= 0 && !(s.dormant && !p.dormantUsed),
+      ...credit,
     });
     if (s.titan && c) {
       this.shrinkCreature(c, 0.3, "titan");
@@ -2472,6 +2493,7 @@ export class Sim {
   recueThreats(): void {
     this.stageThreats?.recue(this.time);
     this.boss?.recue?.(this.time);
+    this.twist?.recue?.(this.time);
   }
 
   private playerReversal(): number {
@@ -2642,6 +2664,8 @@ export class Sim {
       player: { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r, alive: p.alive },
       edibleR: this.edibleRadius(),
       view: this.view,
+      zones: this.controlZones,
+      reversal: this.playerReversal(),
       creatures: this.creatures,
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
