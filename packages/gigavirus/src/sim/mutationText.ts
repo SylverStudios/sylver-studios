@@ -1,8 +1,11 @@
+import { reversalOf } from "./dishThreats.ts";
 import { mutationById, stackOf } from "./mutations.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
+import { stepPlayerVelocity, topSpeed } from "./player.ts";
 import { CHEMOTAXIS_REACH, deriveStats } from "./stats.ts";
 import type { PlayerStats } from "./stats.ts";
+import { TUNING } from "./tuning.ts";
 
 export interface BuildSource {
   readonly stacks: Stacks;
@@ -52,11 +55,36 @@ function sec(v: number): string {
   return `${Number(v.toFixed(2))} s`;
 }
 
+function ciliaTurning(n: number): ReadonlyArray<Stat> {
+  const stats = solo("cilia", n);
+  const r = TUNING.startRadius;
+  const top = topSpeed(r, stats);
+  const body = { x: 0, y: 0, vx: 0, vy: 0, r };
+  const reverse = reversalOf((vx, dt) => {
+    body.vx = vx;
+    body.vy = 0;
+    stepPlayerVelocity(body, 1, 0, stats, dt, false);
+    return body.vx;
+  }, top);
+  const dt = 1 / 240;
+  body.vx = top;
+  body.vy = 0;
+  let turn = 0;
+  while (body.vy < 0.9 * top && turn < 5) {
+    stepPlayerVelocity(body, 0, 1, stats, dt, false);
+    turn += dt;
+  }
+  return [
+    ["Turn", sec(turn)],
+    ["Reverse", sec(reverse)],
+  ];
+}
+
 type ValueFn = (n: number, ctx: BuildContext) => ReadonlyArray<Stat>;
 
 const VALUES = new Map<string, ValueFn>([
   ["flagella", (n) => (n > 0 ? [["Top speed", pct(solo("flagella", n).topSpeedMult - 1)]] : [])],
-  ["cilia", (n) => (n > 0 ? [["Acceleration and grip", pct(solo("cilia", n).accelMult - 1)]] : [])],
+  ["cilia", ciliaTurning],
   ["enzymes", (n) => (n > 0 ? [["Biomass", pct(solo("enzymes", n).biomassMult - 1)]] : [])],
   [
     "capsid",
