@@ -84,7 +84,7 @@ function dominant(input) {
       most = v;
     }
   }
-  return best === "touch" ? "touch" : best ? "mouse/keys" : "?";
+  return best === "touch" ? "touch" : best ? "mouse/keys" : "unknown";
 }
 
 export function tester(run) {
