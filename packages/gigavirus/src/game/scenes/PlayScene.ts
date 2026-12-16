@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import type { PlayHandle } from "../audio/audio.ts";
-import { CatchMask } from "../audio/catchMask.ts";
+import { isWindUp, RewardGroup } from "../audio/rewardGroup.ts";
 import { coverZones } from "../ui/coverZones.ts";
 import { sfx } from "../ui/metaUi.ts";
 import type { DishAttackKind } from "../../sim/dishThreats.ts";
@@ -142,7 +142,7 @@ export class PlayScene extends Phaser.Scene {
   private dishRail!: DishRail;
   private colonyFx!: ColonyFx;
   private readonly colonyCues = new Map<string, PlayHandle>();
-  private readonly catchMask = new CatchMask();
+  private readonly rewards = new RewardGroup();
   private dishTells!: DishTells;
   private readonly windUps = new Map<number, PlayHandle>();
   private readonly camFlow = { x: 0, y: 0 };
@@ -194,7 +194,7 @@ export class PlayScene extends Phaser.Scene {
     resetInput();
     this.stopWindUps();
     this.stopColonyCues();
-    this.catchMask.reset();
+    this.rewards.reset();
     this.hitstop = 0;
     this.slowmo = { v: 1 };
     this.heldUnlocks = [];
@@ -732,7 +732,6 @@ export class PlayScene extends Phaser.Scene {
     switch (e.kind) {
       case "pollen": {
         if (e.phase === "charge") {
-          this.catchMask.charge(this.sim.time);
           this.colonyCue("pollen", "sfx.colony.pollen.charge", "sfx.enemy.alert");
         } else if (e.phase === "fire") {
           this.colonyCues.delete("pollen");
@@ -844,6 +843,10 @@ export class PlayScene extends Phaser.Scene {
     }
     const sim = this.sim;
     const p = sim.player;
+    const colony = sim.boss?.kind === "colony";
+    if (colony && isWindUp(e)) {
+      this.rewards.onset(sim.time);
+    }
     switch (e.type) {
       case "eat": {
         const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
@@ -897,7 +900,7 @@ export class PlayScene extends Phaser.Scene {
             services.audio.play("sfx.eat.big", { volume: 0.8 });
           }
         } else if (!this.flipNow) {
-          this.catchMask.play(this.sim.time, () => services.audio.play("sfx.colony.seed.catch"));
+          this.rewards.play(this.sim.time, () => services.audio.play("sfx.colony.seed.catch"));
         }
         if (e.pounce) {
           this.particles.burst(
@@ -1339,7 +1342,11 @@ export class PlayScene extends Phaser.Scene {
       }
       case "bossShrink": {
         this.clearPartHint();
-        if (!this.flipNow) {
+        if (colony) {
+          if (!this.flipNow) {
+            this.rewards.play(sim.time, () => services.audio.play("sfx.apex.shrink"));
+          }
+        } else {
           services.audio.play("sfx.apex.shrink");
         }
         services.audio.dipMusic(0.35, 0.25);
