@@ -1,3 +1,4 @@
+import type { Steer } from "./behaviors.ts";
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import { huntersAllowed } from "./dishPressure.ts";
 import type { SimEvent } from "./events.ts";
@@ -72,6 +73,7 @@ export interface StageThreats {
   allowHit(c: Creature, host: ThreatHost): boolean;
   admitAlert(c: Creature, host: ThreatHost): boolean;
   releaseTell?(c: Creature, host: ThreatHost): boolean;
+  guide?(c: Creature, host: ThreatHost, out: Steer): void;
   railSources(host: ThreatHost): Array<RailSource>;
   recue(time: number): void;
   updateBudgets(reversal: number): void;

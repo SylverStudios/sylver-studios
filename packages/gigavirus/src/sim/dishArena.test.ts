@@ -100,10 +100,10 @@ describe("Dish arena, rim and feeding pace", () => {
     expect(half.moved).toBeGreaterThan(0.12);
     expect(half.moved).toBeLessThan(0.18);
     expect(trial(100).moved).toBe(0);
-    const vein = new Rng(5);
+    const cortex = new Rng(5);
     const before = new Rng(5).next();
-    expect(rimFoodSpot(vein, tuningOf("vein"), R, R - r, 0, r)).toEqual({ x: R - r, y: 0 });
-    expect(vein.next()).toBe(before);
+    expect(rimFoodSpot(cortex, tuningOf("cortex"), R, R - r, 0, r)).toEqual({ x: R - r, y: 0 });
+    expect(cortex.next()).toBe(before);
   });
 
   it("let a pursuing hunter slide along the wall instead of bouncing off it", () => {

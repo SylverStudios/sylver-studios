@@ -1,3 +1,4 @@
+import type { Steer } from "./behaviors.ts";
 import { len } from "./math.ts";
 import { clearOfControls, CommitSlots, inView, ThreatGate, underControl } from "./threatGate.ts";
 import type {
@@ -11,6 +12,7 @@ import type {
 import type { Vec2 } from "./twists.ts";
 import type { Creature, HunterSlots } from "./types.ts";
 import { cancelVeinTell, veinCommitted, veinTelling } from "./veinBehaviors.ts";
+import { VeinLanes } from "./veinLanes.ts";
 
 export const VEIN_THREAT = {
   visibleBudget: 1.14,
@@ -54,6 +56,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
     },
     this.metrics,
   );
+  readonly lanes = new VeinLanes();
   private readonly slots = new CommitSlots(VEIN_SLOTS);
   private readonly tells = new Map<number, number>();
   private readonly full = new Map<number, number>();
@@ -74,6 +77,11 @@ export class VeinThreats implements StageThreats, ThreatReader {
     this.trackFull(host);
     this.adoptShots(host);
     this.watchTells(host);
+    this.lanes.update(host);
+  }
+
+  guide(c: Creature, host: ThreatHost, out: Steer): void {
+    this.lanes.guide(c, host, out);
   }
 
   tracked(c: Creature, host: ThreatHost): boolean {
@@ -155,6 +163,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
   }
 
   forget(id: number): void {
+    this.lanes.forget(id);
     this.gate.forget(id);
     this.tells.delete(id);
     this.released.delete(id);

@@ -790,6 +790,7 @@ export class Sim {
     const ctx = this.behaviorContext();
     const out = this.steer;
     const p = this.player;
+    const guide = this.phase === "feed" && this.stageThreats?.guide ? this.threatHost() : null;
     for (const c of this.creatures) {
       if (!c.alive) {
         continue;
@@ -819,6 +820,9 @@ export class Sim {
         continue;
       } else if (!this.threats?.drive(c, this.threatHost(), dt, out)) {
         BEHAVIORS[c.species.behavior](c, ctx, dt, out);
+        if (guide) {
+          this.stageThreats?.guide?.(c, guide, out);
+        }
       }
       if (isBossPart(c.species) || isApex(c.species)) {
         if (isApex(c.species)) {

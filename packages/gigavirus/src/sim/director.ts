@@ -263,10 +263,28 @@ export class Director {
         far = c;
       }
     }
-    if (red >= t.recycleRedInView || !far) {
+    if (red >= t.recycleRedInView) {
       return;
     }
-    this.spawnAtEdge(host, { def: far.species, r: far.r, from: far });
+    if (far) {
+      this.spawnAtEdge(host, { def: far.species, r: far.r, from: far });
+      return;
+    }
+    const def = speciesById(t.recycleSpecies);
+    const low = Math.max(t.reserveMin, host.edibleR * 1.02);
+    if (def && t.reserveMax >= low && this.countAlive(host, def.id) < aliveCap(host, def)) {
+      this.spawnAtEdge(host, { def, r: this.rng.range(low, t.reserveMax) });
+    }
+  }
+
+  private reserved(host: DirectorHost, def: SpeciesDef): number {
+    const t = this.tuning(host);
+    const late = host.progress >= t.recycleFrom && !host.bossActive;
+    return t.reserveMax > 0 && late && def.id === t.recycleSpecies ? 1 : 0;
+  }
+
+  private rimTaper(host: DirectorHost): boolean {
+    return !host.bossActive || this.tuning(host).rimFoodInBoss;
   }
 
   private introducing(host: DirectorHost, def: SpeciesDef): boolean {
@@ -348,7 +366,7 @@ export class Director {
       if (slot && this.onPlayerPath(host, x, y, r)) {
         continue;
       }
-      if (!dangerous) {
+      if (!dangerous && this.rimTaper(host)) {
         const spot = rimFoodSpot(this.rng, this.tuning(host), host.arenaR, x, y, r);
         if (spot.x !== x || spot.y !== y) {
           const pad = r + 6;
@@ -433,7 +451,7 @@ export class Director {
     const open = ladder.filter(
       (def) =>
         def.spawnWeight > 0 &&
-        this.countAlive(host, def.id) < aliveCap(host, def) &&
+        this.countAlive(host, def.id) < aliveCap(host, def) - this.reserved(host, def) &&
         unlocked(host, def, ladder, this.tuning(host).introGap),
     );
     if (open.length === 0) {
@@ -473,7 +491,7 @@ export class Director {
       (def) =>
         isHunter(def) &&
         bodyRadius(def) * VARIANCE_MAX > host.edibleR * 1.02 &&
-        this.countAlive(host, def.id) < aliveCap(host, def) &&
+        this.countAlive(host, def.id) < aliveCap(host, def) - this.reserved(host, def) &&
         unlocked(host, def, ladder, this.tuning(host).introGap),
     );
     if (hunters.length === 0) {
@@ -544,7 +562,7 @@ export class Director {
       initial,
       dangerous,
       hunterInGrace,
-      !initial && !dangerous,
+      !initial && !dangerous && this.rimTaper(host),
     );
     if (!pos) {
       return;
