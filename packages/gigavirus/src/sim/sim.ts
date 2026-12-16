@@ -5,6 +5,7 @@ import { bossDef } from "./bosses.ts";
 import { Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
+import { VeinThreats } from "./veinThreats.ts";
 import { feedPaceGain } from "./feedPace.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
@@ -253,7 +254,7 @@ export class Sim {
       this.stage.threats === "dish"
         ? new DishThreats(new Rng((this.seed ^ hashString("threats")) >>> 0))
         : null;
-    this.stageThreats = this.threats;
+    this.stageThreats = this.threats ?? (this.stage.threats === "vein" ? new VeinThreats() : null);
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
     const r = this.stage.startRadius * this.mods.headStart;
@@ -708,6 +709,9 @@ export class Sim {
           }
         : undefined,
       admitAlert: hunting ? (c) => hunting.admitAlert(c, this.threatHost()) : undefined,
+      releaseTell: hunting?.releaseTell
+        ? (c) => hunting.releaseTell?.(c, this.threatHost()) ?? true
+        : undefined,
       rimFollow:
         dish && DISH_PRESSURE.followBand > 0
           ? {
@@ -2391,6 +2395,7 @@ export class Sim {
         byId: (id) => this.byId.get(id),
         spawn: (def, x, y, r) => this.spawnCreature(def, x, y, r, 0),
         emit: (e) => this.emit(e),
+        flowAt: (x, y, out) => this.flowAt(x, y, out),
       };
       this.threatHostCache = h;
     }

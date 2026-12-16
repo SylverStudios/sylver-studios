@@ -7,6 +7,7 @@ import { stageById } from "./stages.ts";
 import { CommitSlots, clearOfControls, ThreatGate } from "./threatGate.ts";
 import type { Sight, ThreatHost, ThreatReader } from "./threatGate.ts";
 import type { Creature, ViewRect } from "./types.ts";
+import { VeinThreats } from "./veinThreats.ts";
 
 const dt = 1 / 60;
 const VIEW: ViewRect = { x: -150, y: -100, w: 300, h: 200 };
@@ -59,18 +60,20 @@ function hostAt(sim: Sim, time: number, events: Array<SimEvent> = []): ThreatHos
 }
 
 describe("stage threat hosts", () => {
-  it("give the Dish its planner as the stage host and leave the Vein and Cortex without one", () => {
+  it("give the Dish its planner as the stage host, the Vein its own host and the Cortex none", () => {
     expect(stageById("dish").threats).toBe("dish");
     const dish = new Sim({ seed: 1, stageId: "dish" });
     expect(dish.threats).toBeInstanceOf(DishThreats);
     expect(dish.stageThreats).toBe(dish.threats);
     expect(dish.threats?.gate).toBeInstanceOf(ThreatGate);
-    for (const id of ["vein", "cortex"]) {
-      expect(stageById(id).threats).toBeUndefined();
-      const sim = new Sim({ seed: 1, stageId: id });
-      expect(sim.stageThreats).toBeNull();
-      expect(sim.threats).toBeNull();
-    }
+    expect(stageById("vein").threats).toBe("vein");
+    const vein = new Sim({ seed: 1, stageId: "vein" });
+    expect(vein.stageThreats).toBeInstanceOf(VeinThreats);
+    expect(vein.threats).toBeNull();
+    expect(stageById("cortex").threats).toBeUndefined();
+    const cortex = new Sim({ seed: 1, stageId: "cortex" });
+    expect(cortex.stageThreats).toBeNull();
+    expect(cortex.threats).toBeNull();
   });
 
   it("build the Dish gate from the Dish numbers", () => {

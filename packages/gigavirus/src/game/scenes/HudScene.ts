@@ -1049,6 +1049,18 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.marks.push({ id, text: t, age: 0 });
   }
 
+  clearMark(id: number): void {
+    let w = 0;
+    for (const m of this.marks) {
+      if (m.id === id) {
+        m.text.destroy();
+        continue;
+      }
+      this.marks[w++] = m;
+    }
+    this.marks.length = w;
+  }
+
   private updateMarks(dt: number): void {
     const L = services.layout;
     let w = 0;

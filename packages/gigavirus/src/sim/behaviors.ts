@@ -38,6 +38,7 @@ export interface BehaviorContext {
   pursuit?: HuntPursuit;
   rimFollow?: RimFollow;
   admitAlert?(c: Creature): boolean;
+  releaseTell?(c: Creature): boolean;
   emit(event: SimEvent): void;
   spawn(species: SpeciesDef, x: number, y: number, r: number): Creature;
   flowAt(x: number, y: number, out: Vec2): Vec2;
