@@ -40,8 +40,6 @@ import type {
   ViewZone,
 } from "./types.ts";
 
-const THREAT_DEBUT_GAP = 2.5;
-
 export interface PlayerState {
   x: number;
   y: number;
@@ -530,7 +528,8 @@ export class Sim {
   }
 
   private announceThreats(): void {
-    if (this.time - this.lastDebut < THREAT_DEBUT_GAP) {
+    const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
+    if (this.time - this.lastDebut < gap) {
       return;
     }
     const v = this.view;

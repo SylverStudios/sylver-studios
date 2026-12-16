@@ -149,6 +149,7 @@ export interface DirectorTuning {
   graceTime: number;
   graceSafeScreens: number;
   graceFadeTime: number;
+  debutGap: number;
   rimFoodBand: number;
   rimFoodKeep: number;
   rimFoodShiftMin: number;
