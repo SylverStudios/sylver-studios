@@ -47,6 +47,7 @@ import { flashScale, flickerRate, haptic, services } from "../services.ts";
 import { hud } from "./hudBus.ts";
 import { createStageFx } from "../stages/stageFx.ts";
 import type { StageFx } from "../stages/stageFx.ts";
+import { telemetry } from "../telemetry/index.ts";
 import { transitionTo } from "./TransitionScene.ts";
 
 let active: PlayScene | null = null;
@@ -184,6 +185,10 @@ export class PlayScene extends Phaser.Scene {
     });
     this.sim.fadeShots = services.fadeShots;
     const granted = ctx.applyStart(this.sim);
+    if (!arriving) {
+      telemetry.startRun(this.sim, granted);
+    }
+    telemetry.startStage(this.sim);
     run.sim = this.sim;
     run.paused = false;
     run.frozen = true;
@@ -507,7 +512,8 @@ export class PlayScene extends Phaser.Scene {
       i.lungeAtCursor = false;
       const aim = bot ? null : this.playInput.aim(atCursor);
       sim.setView(this.viewRect());
-      sim.setControlZones(this.controlZones());
+      const zones = this.controlZones();
+      sim.setControlZones(zones);
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
       const tracker = run.ctx?.tracker;
       tracker?.observe(sim);
@@ -522,6 +528,7 @@ export class PlayScene extends Phaser.Scene {
         tracker?.onEvent(e, sim);
         this.handle(e);
       }
+      telemetry.frame(sim, events, deltaMs, zones);
       this.checkUnlocks();
     }
     this.flipTicks = Math.max(0, this.flipTicks - dtReal * 12);
@@ -1615,6 +1622,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   onDraftPicked(id: string, evolution: boolean): void {
+    telemetry.event("pick", { id, evolution });
     this.controls.resume();
     if (evolution) {
       this.sim.applyEvolution(id);

@@ -1247,7 +1247,7 @@ export class Sim {
       capsid: p.capsid,
       spilled: spill,
       byId: c ? c.id : 0,
-      bySpecies: c ? c.species.id : "",
+      bySpecies: c ? c.species.id : source,
       fatal: p.capsid <= 0 && !(s.dormant && !p.dormantUsed),
     });
     if (s.titan && c) {

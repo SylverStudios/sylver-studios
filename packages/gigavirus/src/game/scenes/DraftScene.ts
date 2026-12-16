@@ -6,6 +6,7 @@ import { buildContext, stackChange } from "../../sim/mutationText.ts";
 import { runStrain } from "../meta.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
+import { telemetry } from "../telemetry/index.ts";
 import { LINE_HEIGHT } from "../ui/font.ts";
 import { sfx } from "../ui/metaUi.ts";
 import {
@@ -156,6 +157,11 @@ export class DraftScene extends Phaser.Scene {
       this.scene.stop();
       return;
     }
+    telemetry.event("draft", {
+      kind: this.kind,
+      offered: offers.map((o) => o.id),
+      level: sim.player.level,
+    });
     const L = services.layout;
     const u = L.ui;
     const evo = this.kind === "evolution";
@@ -414,6 +420,7 @@ export class DraftScene extends Phaser.Scene {
     if (fresh.length === 0 || !ctx.useReroll()) {
       return;
     }
+    telemetry.event("reroll", { offered: fresh.map((o) => o.id) });
     this.setBanishMode(false);
     this.armed = false;
     this.index = -1;
@@ -476,6 +483,7 @@ export class DraftScene extends Phaser.Scene {
     if (!ctx || !sim || !card || !ctx.banish(card.def.id)) {
       return;
     }
+    telemetry.event("banish", { id: card.def.id });
     this.setBanishMode(false);
     this.armed = false;
     this.index = -1;
