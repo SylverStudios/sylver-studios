@@ -3,8 +3,18 @@ import { len } from "../../sim/math.ts";
 import { formatSeed, parseSeed, randomSeed } from "../../sim/rng.ts";
 import { C3, C3_KITS, c3Kit } from "../../sim/proto/colony3.ts";
 import type { C3Config } from "../../sim/proto/colony3.ts";
-import { D3FeedPilot } from "../../sim/proto/d3pilot.ts";
-import { D3, DISH3_BUILD, Dish3, d3Record, dish3Camera, tuneD3 } from "../../sim/proto/dish3.ts";
+import { c3Frame } from "../proto/colony3View.ts";
+import { stageGallery } from "../proto/dish3Gallery.ts";
+import { D3DodgePilot } from "../../sim/proto/d3pilot.ts";
+import {
+  D3,
+  DISH3_BUILD,
+  Dish3,
+  colonyCarry,
+  d3Record,
+  dish3Camera,
+  tuneD3,
+} from "../../sim/proto/dish3.ts";
 import type {
   D3Camera,
   D3CameraParams,
@@ -63,12 +73,7 @@ export function bossHandoff(sim: Dish3, cfg: C3Config): BossHandoff {
   return {
     cfg: colony3UrlConfig(cfg.kit),
     seed: sim.seed,
-    carry: {
-      capsid: dish.capsid,
-      charges: dish.charges,
-      dormantUsed: dish.dormantUsed,
-      rechargeT: dish.rechargeT,
-    },
+    carry: colonyCarry(dish),
     dish,
     from: "dish3",
   };
@@ -93,6 +98,10 @@ export function dish3UrlCamera(search = window.location.search): D3Camera {
     }
   }
   return dish3Camera(o);
+}
+
+function dish3Slow(search = window.location.search): number {
+  return num(new URLSearchParams(search), "slow") ?? 1;
 }
 
 export function dish3UrlWorld(search = window.location.search): D3Overrides {
@@ -192,7 +201,9 @@ export class Dish3Scene extends Phaser.Scene {
   private acc = 0;
   private stopT = 0;
   private clock = 0;
-  private pilot: D3FeedPilot | null = null;
+  private pilot: D3DodgePilot | null = null;
+  private slow = 1;
+  private gallery = false;
   private ate = false;
   private sawLunge = false;
   private bar = { x: 0, y: 0, w: 0, h: 0 };
@@ -216,6 +227,8 @@ export class Dish3Scene extends Phaser.Scene {
     this.paused = false;
     this.ended = false;
     this.acc = 0;
+    this.slow = services.debug ? Math.min(1, Math.max(0.05, dish3Slow())) : 1;
+    this.gallery = services.debug && new URLSearchParams(window.location.search).has("gallery");
     this.stopT = 0;
     this.clock = 0;
     this.ate = false;
@@ -227,7 +240,7 @@ export class Dish3Scene extends Phaser.Scene {
     this.view = new Dish3View(this, this.rect, services.layout.dpr);
     this.pilot =
       services.debug && Number.isFinite(services.bot)
-        ? new D3FeedPilot({ react: services.bot > 0 ? 0.3 : 0.45, every: 0.1 })
+        ? new D3DodgePilot(services.bot > 0 ? {} : { react: 0.45, every: 0.2 })
         : null;
     this.dash = new TouchDash(
       this,
@@ -275,39 +288,27 @@ export class Dish3Scene extends Phaser.Scene {
   private computeRect(): void {
     const L = services.layout;
     const d = L.dpr;
-    const W = L.cssW;
-    const H = L.cssH;
-    const sl = L.safe.left / d;
-    const sr = L.safe.right / d;
-    const st = L.safe.top / d;
-    const sb = L.safe.bottom / d;
-    this.land = W > H;
-    let x: number;
-    let y: number;
-    let w: number;
-    let h: number;
-    if (this.land) {
-      const gutter = Math.min(110, Math.max(84, W * 0.12));
-      x = sl + gutter;
-      w = W - sl - sr - 2 * gutter;
-      y = st + 10;
-      h = H - st - sb - 20;
-    } else {
-      const top = st + 34;
-      const thumb = Math.max(120, H * 0.2) + sb;
-      x = sl + 16;
-      w = W - sl - sr - 32;
-      y = top;
-      h = H - top - thumb - 8;
-    }
-    w = Math.max(120, w);
-    h = Math.max(120, h);
-    this.rect = { x: x * d, y: y * d, w: w * d, h: h * d };
+    const f = c3Frame(L.cssW, L.cssH, d, {
+      top: L.safe.top / d,
+      right: L.safe.right / d,
+      bottom: L.safe.bottom / d,
+      left: L.safe.left / d,
+    });
+    this.land = f.rot;
+    this.rect = {
+      x: f.dishLeft,
+      y: f.dishTop,
+      w: f.dishRight - f.dishLeft,
+      h: f.dishBottom - f.dishTop,
+    };
   }
 
   private fitSim(): void {
     const d = services.layout.dpr;
     this.sim.setScreen(this.rect.w / d, this.rect.h / d);
+    if (this.gallery) {
+      stageGallery(this.sim);
+    }
     this.sim.setCoreD(Math.max(C3.coreD, C3.coreFloorCss / Math.max(0.1, this.cam.zoom26)));
   }
 
@@ -364,7 +365,7 @@ export class Dish3Scene extends Phaser.Scene {
             this.land ? "\n\nEAT MINT\nDODGE\nMAGENTA" : "\nEAT MINT    DODGE MAGENTA",
           );
       const x = this.land ? (r.x + r.w + L.w - L.safe.right) / 2 : L.w / 2;
-      const y = this.land ? L.h * 0.3 : r.y + r.h + 8 * d;
+      const y = this.land ? L.h * 0.3 : r.y + r.h + 14 * d;
       this.teach = pixelText(this, x, y, text, {
         size: 1,
         outline: true,
@@ -455,11 +456,11 @@ export class Dish3Scene extends Phaser.Scene {
     }
     this.applyHandling();
     const sim = this.sim;
-    if (!this.paused) {
+    if (!this.paused && !this.gallery) {
       if (this.stopT > 0) {
         this.stopT -= dtReal;
       } else {
-        this.acc += dtReal;
+        this.acc += dtReal * this.slow;
         let lunge = i.lungeQueued;
         if (lunge && this.acc >= STEP) {
           i.lungeQueued = false;
@@ -500,7 +501,7 @@ export class Dish3Scene extends Phaser.Scene {
     } else if (!this.pilot && i.stickActive) {
       aimDir = { x: i.moveX, y: i.moveY };
     }
-    this.view.update(this.paused ? 0 : dtReal, sim, aimDir, desk);
+    this.view.update(this.paused ? 0 : dtReal * this.slow, sim, aimDir, desk);
     const p = sim.player;
     run.playerScreenX = this.view.sx(p.x);
     run.playerScreenY = this.view.sy(p.y);

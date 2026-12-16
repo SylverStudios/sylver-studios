@@ -14,7 +14,17 @@ import {
   D3ParkPilot,
 } from "./d3pilot.ts";
 import type { D3Pilot } from "./d3pilot.ts";
-import { D3, D3_CAMERA, Dish3, d3Record, dish3Camera, growthOf, grownBy, tuneD3 } from "./dish3.ts";
+import {
+  D3,
+  D3_CAMERA,
+  Dish3,
+  colonyCarry,
+  d3Record,
+  dish3Camera,
+  growthOf,
+  grownBy,
+  tuneD3,
+} from "./dish3.ts";
 import type { D3AttackKind } from "./dish3.ts";
 
 const DT = 1 / 120;
@@ -254,6 +264,20 @@ describe("dish3 run", () => {
     const rec = d3Record(sim, "portrait", "x");
     expect(rec.entry).toMatchObject({ pips: c.capsid, size: D3.endD, charges: c.charges });
     expect(rec.boss).toBeNull();
+  });
+
+  test("a spent life and a half-charged dash stay spent in the Colony", () => {
+    const sim = new Dish3(feedCfg("adapted"), 4);
+    play(sim, new D3DodgePilot(), 3);
+    const p = sim.player;
+    p.capsid = 1;
+    p.dormantUsed = true;
+    p.charges = 0;
+    p.rechargeT = sim.cfg.lungeRecharge * 0.6;
+    const fight = new Colony3(colony3Config("adapted"), sim.seed, colonyCarry(sim.carry()));
+    expect(fight.entry).toMatchObject({ capsid: 1, charges: 0, dormantUsed: true, carried: true });
+    expect(fight.player.dormantUsed).toBe(true);
+    expect(fight.player.rechargeT).toBeCloseTo(sim.cfg.lungeRecharge * 0.6, 6);
   });
 
   test("world numbers tune from overrides and ignore unknown keys", () => {

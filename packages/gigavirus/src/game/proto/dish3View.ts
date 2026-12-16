@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { clamp, len, TAU } from "../../sim/math.ts";
 import { seedAt } from "../../sim/proto/c3feed.ts";
-import type { C3Seed } from "../../sim/proto/c3feed.ts";
+import type { C3Seed, Vec } from "../../sim/proto/c3feed.ts";
 import { C3, shotHeading } from "../../sim/proto/colony3.ts";
 import { D3 } from "../../sim/proto/dish3.ts";
 import type { D3Body, D3Event, D3Pose, D3Rail, Dish3 } from "../../sim/proto/dish3.ts";
@@ -18,6 +18,10 @@ const INK = 0x05_0b_0d;
 const BACK = 0x07_10_13;
 const DISH = 0x10_22_26;
 const SPECK = 0x1b_36_3a;
+const POOL = 0x14_2a_2f;
+const POOL_RIM = 0x2b_4c_52;
+const SCRATCH = 0x07_12_15;
+const SCRATCH_LIT = 0x23_41_47;
 const RIM = 0x2e_4f_52;
 const NEEDLE = 0xff_7a_52;
 const NEEDLE_TIP = 0xff_f1_d6;
@@ -29,6 +33,7 @@ const VIRUS = 0x3d_f5_c8;
 const DANGER = 0xff_4b_2b;
 const HOSTILE = 0x5a_1c_1c;
 const GUTTER = 0x0a_14_18;
+const TELL_CSS = 4.6;
 
 interface RailPoint {
   x: number;
@@ -70,6 +75,7 @@ export class Dish3View {
   private cy = 0;
   private camX = 0;
   private camY = 0;
+  private css = 1;
 
   constructor(scene: Phaser.Scene, rect: D3Rect, dpr: number) {
     this.rect = rect;
@@ -94,6 +100,7 @@ export class Dish3View {
   private sync(sim: Dish3): void {
     const r = this.rect;
     this.k = sim.ppu * this.dpr;
+    this.css = Math.max(0.1, sim.ppu);
     this.cx = r.x + r.w / 2;
     this.cy = r.y + r.h / 2;
     this.camX = sim.camX;
@@ -154,6 +161,63 @@ export class Dish3View {
     this.drawRail(sim);
   }
 
+  private drawPatches(sim: Dish3): void {
+    const g = this.g;
+    const seed = sim.seed >>> 0;
+    const a0 = hash(seed & 0xff_ff, seed >>> 16) * TAU;
+    const pool = { x: Math.cos(a0) * sim.R * 0.42, y: Math.sin(a0) * sim.R * 0.42 };
+    const a1 = a0 + Math.PI * (0.75 + 0.5 * hash(seed >>> 8, 17));
+    const cut = { x: Math.cos(a1) * sim.R * 0.55, y: Math.sin(a1) * sim.R * 0.55 };
+    if (this.near(pool.x, pool.y, 110)) {
+      const lobes = 7;
+      g.fillStyle(POOL, 1);
+      for (let i = 0; i < lobes; i++) {
+        const a = (i / lobes) * TAU + a0;
+        const rr = 34 + 14 * hash(seed + i, 5);
+        g.fillCircle(
+          this.sx(pool.x + Math.cos(a) * 38),
+          this.sy(pool.y + Math.sin(a) * 38),
+          this.px(rr),
+        );
+      }
+      g.fillCircle(this.sx(pool.x), this.sy(pool.y), this.px(52));
+      g.lineStyle(this.px(3), POOL_RIM, 0.55);
+      for (let i = 0; i < lobes; i++) {
+        const a = (i / lobes) * TAU + a0;
+        const rr = 34 + 14 * hash(seed + i, 5);
+        const cx = this.sx(pool.x + Math.cos(a) * 38);
+        const cy = this.sy(pool.y + Math.sin(a) * 38);
+        g.beginPath();
+        g.arc(cx, cy, this.px(rr), a - 0.9, a + 0.9);
+        g.strokePath();
+      }
+    }
+    if (this.near(cut.x, cut.y, 160)) {
+      const h = a1 + Math.PI / 2 + (hash(seed, 99) - 0.5);
+      const bendK = (hash(seed, 7) - 0.5) * 0.006;
+      for (const [off, col, w, al] of [
+        [0, SCRATCH, 3, 0.9],
+        [3.5, SCRATCH_LIT, 1.5, 0.7],
+        [16, SCRATCH, 2, 0.6],
+      ] as const) {
+        g.lineStyle(this.px(w), col, al);
+        g.beginPath();
+        for (let i = 0; i <= 16; i++) {
+          const s = -130 + (260 * i) / 16;
+          const ly = off + bendK * s * s;
+          const x = cut.x + Math.cos(h) * s - Math.sin(h) * ly;
+          const y = cut.y + Math.sin(h) * s + Math.cos(h) * ly;
+          if (i === 0) {
+            g.moveTo(this.sx(x), this.sy(y));
+          } else {
+            g.lineTo(this.sx(x), this.sy(y));
+          }
+        }
+        g.strokePath();
+      }
+    }
+  }
+
   private near(x: number, y: number, pad: number): boolean {
     const r = this.rect;
     const X = this.sx(x);
@@ -190,6 +254,7 @@ export class Dish3View {
         g.fillCircle(this.sx(wx), this.sy(wy), this.px(1.2 + 2.2 * s));
       }
     }
+    this.drawPatches(sim);
     g.lineStyle(Math.max(2, this.px(3)), RIM, 1);
     g.strokeCircle(ox, oy, this.px(sim.R));
     if (this.hurtFlash > 0) {
@@ -428,29 +493,64 @@ export class Dish3View {
     return wig;
   }
 
-  private spine(b: D3Body, kappa: number, grow: number): Array<{ x: number; y: number }> {
+  private spine(b: D3Body, kappa: number, grow: number, coil = 0): Array<{ x: number; y: number }> {
     const n = 7;
     const out: Array<{ x: number; y: number }> = [];
     const half = b.half * grow;
+    const s0 = half / 3;
     const ca = Math.cos(b.h);
     const sa = Math.sin(b.h);
     for (let i = 0; i < n; i++) {
       const s = -half + (2 * half * i) / (n - 1);
-      const lx = s;
-      const ly = (kappa * s * s) / 2;
+      let lx = s;
+      let ly = (kappa * s * s) / 2;
+      if (coil !== 0 && s > s0) {
+        const f = (s - s0) / (half - s0);
+        ly += coil * f * f;
+        lx -= Math.abs(coil) * 0.35 * f * f;
+      }
       out.push({ x: b.x + lx * ca - ly * sa, y: b.y + lx * sa + ly * ca });
     }
     return out;
   }
 
+  private tellAmp(sim: Dish3, b: D3Body, kind: "curl" | "bow"): number {
+    const a = b.atk;
+    if (!a || b.edible || a.kind !== kind) {
+      return 0;
+    }
+    if (!a.fired) {
+      const u = smoothU(this.tellU(sim, b));
+      const shiver = a.armed && u >= 1 ? 1 + 0.08 * Math.sin(this.t * 31) : 1;
+      return u * shiver;
+    }
+    return 1 - smoothU((sim.t - a.fireAt) / 0.28);
+  }
+
   private drawRod(sim: Dish3, b: D3Body, alpha: number, grow: number, hostile: boolean): void {
     const g = this.g;
     const kappa = this.bend(sim, b);
-    const pts = this.spine(b, kappa, grow);
+    const sign = b.atk && b.atk.sign !== 0 ? b.atk.sign : 1;
+    const curl = b.sp === "bacillus" ? this.tellAmp(sim, b, "curl") : 0;
+    const bow = b.sp === "para" ? this.tellAmp(sim, b, "bow") : 0;
+    const coil = sign * curl * Math.max(0.55 * b.rad, TELL_CSS / this.css);
+    const pts = this.spine(b, kappa, grow, coil);
     const rad = b.rad * grow;
     const tellU = hostile ? this.tellU(sim, b) : 0;
     const ca = Math.cos(b.h);
     const sa = Math.sin(b.h);
+    const nrm = pts.map((_, i) => {
+      const a = pts[Math.max(0, i - 1)];
+      const c = pts[Math.min(pts.length - 1, i + 1)];
+      const tl = len(c.x - a.x, c.y - a.y) || 1;
+      return {
+        tx: (c.x - a.x) / tl,
+        ty: (c.y - a.y) / tl,
+        nx: -(c.y - a.y) / tl,
+        ny: (c.x - a.x) / tl,
+      };
+    });
+    const flat = (bow * TELL_CSS) / this.css / 2;
     const tail = pts[0];
     if (b.sp !== "para") {
       const beat = this.t * (b.sp === "vibrio" ? 14 : 9) * (1 + 1.5 * tellU) + b.phase;
@@ -473,49 +573,62 @@ export class Dish3View {
       g.lineStyle(this.px(1), hostile ? TEETH : EDIBLE, 0.7 * alpha);
       for (let i = 0; i < pts.length; i++) {
         const p = pts[i];
+        const q = nrm[i];
         for (const side of [-1, 1]) {
-          const nx = -sa * side;
-          const ny = ca * side;
-          const sway = Math.sin(shimmer + i * 0.8) * 0.5;
-          const r0 = rad + 0.5;
-          const r1 = rad + 3.5 + 2 * tellU * (side === Math.sign(kappa || 1) ? 0 : 1);
-          const dx = nx + ca * sway;
-          const dy = ny + sa * sway;
+          const nx = q.nx * side;
+          const ny = q.ny * side;
+          const near = side === sign;
+          const fold = near ? bow : 0;
+          const sway = Math.sin(shimmer + i * 0.8) * 0.5 * (1 - fold) - 1.1 * fold;
+          const r0 = rad + 0.5 - (near ? 2 * flat : 0);
+          const r1 = near
+            ? r0 + 3 * (1 - 0.75 * fold)
+            : rad + 3.5 + 2 * tellU * (side === Math.sign(kappa || 1) ? 0 : 1);
+          const dx = nx * (1 - 0.6 * fold) + q.tx * sway;
+          const dy = ny * (1 - 0.6 * fold) + q.ty * sway;
           g.lineBetween(
             this.sx(p.x + nx * r0),
             this.sy(p.y + ny * r0),
-            this.sx(p.x + dx * r1),
-            this.sy(p.y + dy * r1),
+            this.sx(p.x + dx * (r1 - r0) + nx * r0),
+            this.sy(p.y + dy * (r1 - r0) + ny * r0),
           );
         }
       }
     }
+    const shift = (i: number): Vec => ({
+      x: pts[i].x - nrm[i].nx * sign * flat,
+      y: pts[i].y - nrm[i].ny * sign * flat,
+    });
     g.fillStyle(INK, alpha);
-    for (const p of pts) {
-      g.fillCircle(this.sx(p.x), this.sy(p.y), this.px(rad + 1.4));
+    for (let i = 0; i < pts.length; i++) {
+      const p = shift(i);
+      g.fillCircle(this.sx(p.x), this.sy(p.y), this.px(rad - flat + 1.4));
     }
     const fill = hostile ? LIVING : EDIBLE;
     g.fillStyle(fill, alpha);
-    for (const p of pts) {
-      g.fillCircle(this.sx(p.x), this.sy(p.y), this.px(rad));
+    for (let i = 0; i < pts.length; i++) {
+      const p = shift(i);
+      g.fillCircle(this.sx(p.x), this.sy(p.y), this.px(rad - flat));
     }
     if (hostile) {
       g.fillStyle(TEETH, alpha);
       for (let i = 1; i < pts.length - 1; i += 1) {
-        const p = pts[i];
+        const p = shift(i);
+        const q = nrm[i];
         for (const side of [-1, 1]) {
-          const nx = -sa * side;
-          const ny = ca * side;
-          const bx = p.x + nx * rad * 0.55;
-          const by = p.y + ny * rad * 0.55;
-          const tx = p.x + nx * rad * 0.95;
-          const ty = p.y + ny * rad * 0.95;
-          const w = rad * 0.22;
+          const nx = q.nx * side;
+          const ny = q.ny * side;
+          const rr = rad - flat;
+          const bx = p.x + nx * rr * 0.55;
+          const by = p.y + ny * rr * 0.55;
+          const tx = p.x + nx * rr * 0.95;
+          const ty = p.y + ny * rr * 0.95;
+          const w = rr * 0.22;
           g.fillTriangle(
-            this.sx(bx - ca * w),
-            this.sy(by - sa * w),
-            this.sx(bx + ca * w),
-            this.sy(by + sa * w),
+            this.sx(bx - q.tx * w),
+            this.sy(by - q.ty * w),
+            this.sx(bx + q.tx * w),
+            this.sy(by + q.ty * w),
             this.sx(tx),
             this.sy(ty),
           );
@@ -523,7 +636,12 @@ export class Dish3View {
       }
       g.fillStyle(INK, 0.85 * alpha);
       const mid = pts[3];
-      g.fillCircle(this.sx(mid.x), this.sy(mid.y), this.px(rad * 0.35));
+      const sweep = bow * Math.min(0.4 * rad, TELL_CSS / this.css) * sign;
+      g.fillCircle(
+        this.sx(mid.x + nrm[3].nx * sweep),
+        this.sy(mid.y + nrm[3].ny * sweep),
+        this.px(rad * 0.35),
+      );
     } else {
       g.fillStyle(INK, 0.5 * alpha);
       const mid = pts[3];

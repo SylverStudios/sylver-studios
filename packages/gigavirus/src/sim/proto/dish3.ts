@@ -10,7 +10,7 @@ import { reversalTime } from "../player/hands.ts";
 import { C3Field, dishSd, routeExists } from "./c3route.ts";
 import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 import { C3, c3Kit, gripArm, shotAt } from "./colony3.ts";
-import type { C3Config, C3Input, C3Kit, C3Player, C3Shot } from "./colony3.ts";
+import type { C3Carry, C3Config, C3Input, C3Kit, C3Player, C3Shot } from "./colony3.ts";
 
 const DEG = Math.PI / 180;
 
@@ -447,6 +447,15 @@ export interface D3Carry {
   y: number;
   vx: number;
   vy: number;
+}
+
+export function colonyCarry(c: D3Carry): C3Carry {
+  return {
+    capsid: c.capsid,
+    charges: c.charges,
+    dormantUsed: c.dormantUsed,
+    rechargeT: c.rechargeT,
+  };
 }
 
 interface Target {
