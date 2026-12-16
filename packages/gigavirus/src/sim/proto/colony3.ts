@@ -25,7 +25,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-10b";
+export const PROTO3_BUILD = "c3-feed-10c";
 
 export const C3 = {
   P: 195,
@@ -641,11 +641,13 @@ export interface C3Mother {
 export interface C3Carry {
   capsid: number;
   charges: number;
+  dormantUsed?: boolean;
 }
 
 export interface C3Entry {
   capsid: number;
   charges: number;
+  dormantUsed: boolean;
   carried: boolean;
 }
 
@@ -655,11 +657,12 @@ function carryCount(v: number, lo: number, hi: number): number {
 
 export function c3Entry(kit: C3Kit, carry: C3Carry | null): C3Entry {
   if (!carry) {
-    return { capsid: kit.capsid, charges: kit.lungeCharges, carried: false };
+    return { capsid: kit.capsid, charges: kit.lungeCharges, dormantUsed: false, carried: false };
   }
   return {
     capsid: carryCount(carry.capsid, 1, kit.capsid),
     charges: carryCount(carry.charges, 0, kit.lungeCharges),
+    dormantUsed: carry.dormantUsed === true,
     carried: true,
   };
 }
@@ -1237,7 +1240,7 @@ export class Colony3 {
       kickSteer: false,
       faceX: 0,
       faceY: -1,
-      dormantUsed: false,
+      dormantUsed: this.entry.dormantUsed,
       lastMoveX: 0,
       lastMoveY: -1,
     };

@@ -312,14 +312,31 @@ describe("colony3 pilots", () => {
     const plain = new Colony3(colony3Config("fresh"), 7);
     expect(plain.player.capsid).toBe(3);
     expect(plain.player.charges).toBe(1);
-    expect(c3Record(plain, "test", "").entry).toEqual({ capsid: 3, charges: 1, carried: false });
+    expect(c3Record(plain, "test", "").entry).toEqual({
+      capsid: 3,
+      charges: 1,
+      dormantUsed: false,
+      carried: false,
+    });
     const hurt = new Colony3(colony3Config("evolved"), 7, { capsid: 2, charges: 0 });
     expect(hurt.player.capsid).toBe(2);
     expect(hurt.player.maxCapsid).toBe(5);
     expect(hurt.player.charges).toBe(0);
-    expect(c3Record(hurt, "test", "").entry).toEqual({ capsid: 2, charges: 0, carried: true });
+    expect(c3Record(hurt, "test", "").entry).toEqual({
+      capsid: 2,
+      charges: 0,
+      dormantUsed: false,
+      carried: true,
+    });
     const odd = new Colony3(colony3Config("fresh"), 7, { capsid: 9, charges: -1 });
-    expect(odd.entry).toEqual({ capsid: 3, charges: 0, carried: true });
+    expect(odd.entry).toEqual({ capsid: 3, charges: 0, dormantUsed: false, carried: true });
+    const spent = new Colony3(colony3Config("adapted"), 7, {
+      capsid: 1,
+      charges: 1,
+      dormantUsed: true,
+    });
+    expect(spent.player.dormantUsed).toBe(true);
+    expect(spent.entry.dormantUsed).toBe(true);
     expect(new Colony3(colony3Config("fresh"), 7, { capsid: 0, charges: 1 }).entry.capsid).toBe(1);
     while (hurt.t < C3.entrance + hurt.cfg.lungeRecharge + 0.5) {
       hurt.step(DT, IDLE);
