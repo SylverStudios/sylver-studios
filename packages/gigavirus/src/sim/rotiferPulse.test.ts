@@ -1,12 +1,24 @@
 import { describe, expect, it } from "vite-plus/test";
+import { coverZones } from "../game/ui/coverZones.ts";
 import { DISH_PRESSURE, setDishPressure } from "./dishPressure.ts";
 import type { ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len, wrapAngle } from "./math.ts";
-import { coneAccel, plainAccel, playerPulseCap, PULSE, PULSE_TELL } from "./rotiferPulse.ts";
+import {
+  coneAccel,
+  coneWeight,
+  mouthOf,
+  plainAccel,
+  playerPulseCap,
+  PULSE,
+  PULSE_TELL,
+  pulseReach,
+} from "./rotiferPulse.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES } from "./species.ts";
-import type { Creature, ViewRect, ViewZone } from "./types.ts";
+import { inView, underControl } from "./threatGate.ts";
+import { TUNING } from "./tuning.ts";
+import type { Creature, SimInput, ViewRect, ViewZone } from "./types.ts";
 
 const dt = 1 / 60;
 const WIDE: ViewRect = { x: -600, y: -350, w: 1200, h: 700 };
@@ -345,5 +357,265 @@ describe("Rotifer pulse", () => {
     expect(inside.pull).toBeGreaterThan(0);
     expect(inside.pull).toBeLessThanOrEqual(playerPulseCap(33) + 1e-6);
     expect(pullGain(160).pull).toBe(0);
+  });
+});
+
+const PORTRAIT: ViewRect = { x: -240, y: -520, w: 480, h: 1040 };
+const PROMPT = coverZones({ x: 142, y: 258, w: 106, h: 74 }, 390, 844);
+
+interface Frame {
+  step: number;
+  phase: string | undefined;
+  locked: boolean;
+  force: boolean;
+  lip: boolean;
+  heading: number;
+  aim: number | undefined;
+  pvx: number;
+  pvy: number;
+  px: number;
+  py: number;
+}
+
+interface Replay {
+  frames: Array<Frame>;
+  told: number;
+  fired: boolean;
+}
+
+interface Scene {
+  sim: Sim;
+  rot: Creature;
+  keep: Set<Creature>;
+}
+
+function scene(r = 30, rotR = 55, y = -195): Scene {
+  const sim = new Sim({ seed: 7, stageId: "dish", view: PORTRAIT });
+  sim.clearCreatures();
+  sim.graceEnabled = false;
+  sim.time = 45;
+  sim.setPlayerRadius(r);
+  sim.setView(PORTRAIT);
+  Object.assign(sim.player, { x: 0, y: 0, vx: 0, vy: 0 });
+  const rot = rotifer(sim, 0, y, Math.PI / 2);
+  rot.r = rotR;
+  return { sim, rot, keep: new Set([rot]) };
+}
+
+function lipShown(rot: Creature, view: ViewRect, zones: ReadonlyArray<ViewZone>): boolean {
+  const m = mouthOf(rot, rot.heading, { x: 0, y: 0 });
+  return inView(view, m.x, m.y, 0) && !underControl(view, zones, m.x, m.y);
+}
+
+function replay(
+  s: Scene,
+  steps: number,
+  after: (step: number, told: number) => Partial<SimInput> | void,
+  speed = 0.4,
+): Replay {
+  const { sim, rot } = s;
+  const th = sim.threats!;
+  const p = sim.player;
+  const frames: Array<Frame> = [];
+  let told = -1;
+  let fired = false;
+  for (let i = 0; i < steps; i++) {
+    let input: SimInput = { moveX: 0, moveY: 0, lunge: false };
+    if (told < 0) {
+      Object.assign(p, { x: 0, y: 0, vx: 0, vy: -speed * sim.topSpeed() });
+      input = { moveX: 0, moveY: -speed, lunge: false };
+    } else {
+      input = { ...input, ...after(i - told, told) };
+    }
+    sim.step(dt, input);
+    for (const c of sim.creatures) {
+      if (!s.keep.has(c)) {
+        c.alive = false;
+      }
+    }
+    for (const e of sim.drainEvents()) {
+      if (e.type === "dishTell" && e.id === rot.id && told < 0) {
+        told = i;
+      }
+      if (e.type === "dishFire" && e.id === rot.id) {
+        fired = true;
+      }
+    }
+    const tv = th.tellOf(rot, sim.time);
+    const pull = th.pull(rot, sim.time);
+    frames.push({
+      step: i,
+      phase: tv?.phase,
+      locked: tv?.locked ?? false,
+      force: (pull?.live ?? false) && (pull?.player ?? 0) > 0,
+      lip: lipShown(rot, sim.view, sim.threatHost().zones),
+      heading: rot.heading,
+      aim: tv?.aim,
+      pvx: p.vx,
+      pvy: p.vy,
+      px: p.x,
+      py: p.y,
+    });
+  }
+  return { frames, told, fired };
+}
+
+describe("Rotifer pulse read and force", () => {
+  it("pulls the swimmer in the isolated repro when nothing hides the mouth", () => {
+    const run = replay(scene(), 160, () => {});
+    expect(run.told).toBeGreaterThanOrEqual(0);
+    expect(run.fired).toBe(true);
+    expect(run.frames.filter((f) => f.force).length).toBeGreaterThan(30);
+  });
+
+  it("cancels the gape when a prompt box covers the mouth 20 steps after the tell", () => {
+    const s = scene();
+    const run = replay(s, 160, (k) => {
+      if (k === 20) {
+        s.sim.setControlZones(PROMPT);
+      }
+    });
+    expect(run.told).toBeGreaterThanOrEqual(0);
+    expect(run.fired).toBe(false);
+    expect(run.frames.filter((f) => f.force).length).toBe(0);
+    expect(s.sim.threats!.metrics.cancelled).toBe(1);
+  });
+
+  it("cancels the gape when the view loses the mouth 20 steps after the tell", () => {
+    const s = scene();
+    const run = replay(s, 160, (k) => {
+      if (k === 20) {
+        s.sim.setView({ ...PORTRAIT, y: -100 });
+      }
+    });
+    expect(run.told).toBeGreaterThanOrEqual(0);
+    expect(run.fired).toBe(false);
+    expect(run.frames.filter((f) => f.force).length).toBe(0);
+  });
+
+  it("stops the pull on the frame the mouth is covered or the view re-cues", () => {
+    for (const how of ["cover", "recue"] as const) {
+      const s = scene();
+      let at = -1;
+      const run = replay(s, 160, (k) => {
+        const fire = Math.round((PULSE.gape + 0.2) / dt);
+        if (k === fire) {
+          at = k;
+          if (how === "cover") {
+            s.sim.setControlZones(PROMPT);
+          } else {
+            s.sim.recueThreats();
+          }
+        }
+      });
+      expect(run.fired).toBe(true);
+      const force = run.frames.filter((f) => f.force).map((f) => f.step - run.told);
+      expect(force.length).toBeGreaterThan(0);
+      expect(Math.max(...force)).toBeLessThan(at);
+      expect(s.sim.threats!.metrics.cut).toBe(1);
+    }
+  });
+
+  it("re-cue during the gape cancels it before any force", () => {
+    const s = scene();
+    const run = replay(s, 160, (k) => {
+      if (k === 49) {
+        s.sim.recueThreats();
+      }
+    });
+    expect(run.fired).toBe(false);
+    expect(run.frames.filter((f) => f.force).length).toBe(0);
+  });
+
+  it("never pulls with the mouth hidden or covered", () => {
+    for (const k of [5, 20, 35, 49, 60, 75, 90]) {
+      for (const how of ["cover", "view"] as const) {
+        const s = scene();
+        const run = replay(s, 170, (step) => {
+          if (step === k) {
+            if (how === "cover") {
+              s.sim.setControlZones(PROMPT);
+            } else {
+              s.sim.setView({ ...PORTRAIT, y: -100 });
+            }
+          }
+        });
+        expect(run.frames.filter((f) => f.force && !f.lip).length).toBe(0);
+      }
+    }
+  });
+
+  it("replaces the ambient pull instead of adding to it", () => {
+    const s = scene();
+    const side = rotifer(s.sim, 200, 0, Math.PI);
+    side.r = 55;
+    side.stun = 1e6;
+    side.vortex = 1;
+    s.keep.add(side);
+    const run = replay(s, 260, () => {});
+    expect(run.fired).toBe(true);
+    const sweep = run.frames.filter((f) => f.force);
+    const tell = run.frames.filter((f) => f.phase === "tell");
+    expect(sweep.length).toBeGreaterThan(30);
+    expect(Math.max(...tell.map((f) => f.pvx))).toBeGreaterThan(0.1);
+    for (const f of sweep) {
+      expect(f.pvx).toBeLessThanOrEqual(1e-9);
+    }
+  });
+
+  it("holds one bearing for mouth, cone and force from lock through the pull", () => {
+    const s = scene();
+    s.rot.vx = 45;
+    s.rot.heading = Math.PI / 2 + 0.9;
+    const run = replay(s, 170, (k) => ({ moveX: k < 30 ? 0.9 : -0.9 }));
+    expect(run.fired).toBe(true);
+    const held = run.frames.filter((f) => f.locked && (f.phase === "tell" || f.phase === "sweep"));
+    expect(held.length).toBeGreaterThanOrEqual(Math.floor((PULSE.lock + PULSE.pull) / dt) - 2);
+    const h0 = held[0].heading;
+    for (const f of [...run.frames.filter((g) => g.phase === "tell"), ...held]) {
+      expect(Math.abs(wrapAngle(f.heading - (f.aim ?? Number.NaN)))).toBeLessThan(1e-9);
+    }
+    for (const f of held) {
+      expect(f.heading).toBe(h0);
+    }
+    const m = mouthOf(s.rot, h0, { x: 0, y: 0 });
+    const drawn = run.frames.filter(
+      (g) => g.force && coneWeight(m.x, m.y, h0, pulseReach(s.rot), g.px, g.py) > 0,
+    );
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const f of drawn) {
+      const off = wrapAngle(Math.atan2(f.py - m.y, f.px - m.x) - f.heading);
+      expect(Math.abs(off)).toBeLessThan(PULSE.cone);
+    }
+  });
+
+  it("vetoes the lock when an active lunge carries a heavy small swimmer into the mouth", () => {
+    const player = TUNING.player as { accelTime: number };
+    const before = player.accelTime;
+    player.accelTime = 0.4 / 0.85;
+    try {
+      const outcome = (dash: boolean) => {
+        const run = replay(
+          scene(15, 55, -225),
+          150,
+          (k) => {
+            if (k < 29) {
+              return { moveY: -0.35 };
+            }
+            return dash && k === 29 ? { lunge: true, aimX: 0, aimY: -1 } : {};
+          },
+          0.35,
+        );
+        return { told: run.told, fired: run.fired };
+      };
+      const calm = outcome(false);
+      const lunged = outcome(true);
+      expect(calm.told).toBeGreaterThanOrEqual(0);
+      expect(calm.fired).toBe(true);
+      expect(lunged.told).toBe(calm.told);
+      expect(lunged.fired).toBe(false);
+    } finally {
+      player.accelTime = before;
+    }
   });
 });

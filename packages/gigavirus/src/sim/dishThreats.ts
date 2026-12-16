@@ -436,7 +436,11 @@ export class DishThreats implements StageThreats, ThreatReader {
       const unread = a.kind === "inhale" && t < a.endAt && !this.lipRead(c, a.aim, a.t0, host);
       const lost =
         unread ||
-        (a.kind === "inhale" && !a.fired && !a.locked && t >= a.lockAt && this.lockPulse(c, a, host));
+        (a.kind === "inhale" &&
+          !a.fired &&
+          !a.locked &&
+          t >= a.lockAt &&
+          this.lockPulse(c, a, host));
       if (!a.fired && (flipped || lost || (contest && !host.byId(a.meal)?.alive))) {
         this.attacks.delete(id);
         c.telegraph = 0;
