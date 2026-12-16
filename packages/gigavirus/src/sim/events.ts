@@ -118,6 +118,7 @@ export type SimEvent =
       y: number;
     }
   | { type: "heldBack"; id: number; x: number; y: number; species: string }
+  | { type: "tellCancel"; id: number }
   | { type: "threatDebut"; id: number; species: string; x: number; y: number }
   | { type: "enemyLunge"; id: number; x: number; y: number }
   | { type: "antibodyFire"; id: number; x: number; y: number; count: number; boss: boolean }

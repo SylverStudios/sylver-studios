@@ -18,6 +18,7 @@ export interface HudApi {
   capsidGained(capsid: number): void;
   lungeReady(): void;
   alertMark(id: number): void;
+  clearMark(id: number): void;
   prompt(text: string, color: number): void;
   banner(text: string, color: number): void;
   bossCard(name: string, subtitle: string, color?: number): void;
@@ -53,6 +54,7 @@ const proxy: HudApi = {
   capsidGained: (...a) => enqueue((h) => h.capsidGained(...a)),
   lungeReady: () => enqueue((h) => h.lungeReady()),
   alertMark: (...a) => enqueue((h) => h.alertMark(...a)),
+  clearMark: (...a) => enqueue((h) => h.clearMark(...a)),
   prompt: (...a) => enqueue((h) => h.prompt(...a)),
   banner: (...a) => enqueue((h) => h.banner(...a)),
   bossCard: (...a) => enqueue((h) => h.bossCard(...a)),
