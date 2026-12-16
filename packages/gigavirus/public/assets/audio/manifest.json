@@ -480,6 +480,22 @@
     "loop": false
   },
   {
+    "key": "sfx.colony.surge.charge",
+    "files": ["sfx.colony.surge.charge.ogg", "sfx.colony.surge.charge.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.surge",
+    "files": ["sfx.colony.surge.ogg", "sfx.colony.surge.mp3"],
+    "type": "sfx",
+    "volume": 0.95,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.colony.sling",
     "files": ["sfx.colony.sling.ogg", "sfx.colony.sling.mp3"],
     "type": "sfx",
