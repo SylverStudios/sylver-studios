@@ -17,19 +17,20 @@ function tuningOf(stageId: string): DirectorTuning {
 }
 
 function wallRun() {
-  const sim = new Sim({ seed: 3, stageId: "dish", view: { x: -300, y: -1450, w: 600, h: 400 } });
+  const sim = new Sim({ seed: 3, stageId: "dish" });
+  const R = sim.arenaR;
+  sim.setView({ x: -300, y: -(R + 150), w: 600, h: 400 });
   sim.clearCreatures();
   sim.graceEnabled = false;
   sim.godMode = true;
   sim.setPlayerRadius(20);
-  const R = sim.arenaR;
   const p = sim.player;
   p.x = 0;
   p.y = -(R - p.r);
   p.vx = 300;
   p.vy = 0;
   const cr = 40;
-  const hx = -160;
+  const hx = -60;
   const h = sim.debugSpawn("amoeba", hx, -Math.sqrt((R - cr) ** 2 - hx * hx), cr);
   h.age = 10;
   let wallTimed = false;
