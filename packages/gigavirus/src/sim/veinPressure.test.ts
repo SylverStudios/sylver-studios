@@ -44,17 +44,23 @@ describe("Vein size windows", () => {
     const sim = new Sim({ seed: 8, stageId: "vein" });
     sim.godMode = true;
     const most: Record<string, number> = {};
-    holdAt(sim, 0.6, 60, () => {
-      const n: Record<string, number> = {};
-      for (const c of sim.creatures) {
-        if (c.alive) {
-          n[c.species.id] = (n[c.species.id] ?? 0) + 1;
+    holdAt(
+      sim,
+      0.6,
+      60,
+      () => {
+        const n: Record<string, number> = {};
+        for (const c of sim.creatures) {
+          if (c.alive) {
+            n[c.species.id] = (n[c.species.id] ?? 0) + 1;
+          }
         }
-      }
-      for (const [id, k] of Object.entries(n)) {
-        most[id] = Math.max(most[id] ?? 0, k);
-      }
-    });
+        for (const [id, k] of Object.entries(n)) {
+          most[id] = Math.max(most[id] ?? 0, k);
+        }
+      },
+      true,
+    );
     for (const d of [SPECIES.lymphocyte, SPECIES.neutrophil, SPECIES.monocyte, SPECIES.bcell]) {
       expect(most[d.id] ?? 0).toBeLessThanOrEqual(d.maxAlive);
     }
@@ -88,13 +94,19 @@ describe("Vein size windows", () => {
     const sim = new Sim({ seed: 2, stageId: "vein" });
     sim.godMode = true;
     const times: Array<number> = [];
-    holdAt(sim, 0.5, 60, () => {
-      for (const e of sim.drainEvents()) {
-        if (e.type === "threatDebut") {
-          times.push(sim.time);
+    holdAt(
+      sim,
+      0.5,
+      60,
+      () => {
+        for (const e of sim.drainEvents()) {
+          if (e.type === "threatDebut") {
+            times.push(sim.time);
+          }
         }
-      }
-    });
+      },
+      true,
+    );
     expect(times.length).toBeGreaterThanOrEqual(3);
     for (let k = 1; k < times.length; k++) {
       expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(3 - 1e-9);
@@ -107,6 +119,29 @@ describe("Vein size windows", () => {
     expect(hunters.map((d) => aliveCap({ bossActive: true }, d))).toEqual([10, 4, 2, 3]);
     expect(aliveCap({ bossActive: true }, SPECIES.amoeba)).toBe(SPECIES.amoeba.maxAlive);
   });
+
+  it.each([52, 92])(
+    "space an idle player's first looks 3 s apart once the late monocyte supply starts (seed %i)",
+    (seed) => {
+      const sim = new Sim({ seed, stageId: "vein" });
+      sim.godMode = true;
+      const looks = new Map<string, number>();
+      holdAt(sim, 0.5, 35, () => {
+        const v = sim.view;
+        for (const c of sim.creatures) {
+          const inside = c.x > v.x && c.x < v.x + v.w && c.y > v.y && c.y < v.y + v.h;
+          if (c.alive && (c.species.minProgress ?? 0) > 0 && inside && !looks.has(c.species.id)) {
+            looks.set(c.species.id, sim.time);
+          }
+        }
+      });
+      const times = [...looks.values()].sort((a, b) => a - b);
+      expect(times.length).toBeGreaterThanOrEqual(2);
+      for (let k = 1; k < times.length; k++) {
+        expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(3 - 1e-9);
+      }
+    },
+  );
 
   it.each([2, 5, 9])(
     "introduce one new species at a time, 3 s after the last first look, and never attack before its callout (seed %i)",

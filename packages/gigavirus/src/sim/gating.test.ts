@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { viewFor } from "./bot.ts";
+import { botInput, viewFor } from "./bot.ts";
 import type { SimEvent } from "./events.ts";
 import { buildModifiers } from "./meta/modifiers.ts";
 import { Sim } from "./sim.ts";
@@ -28,14 +28,20 @@ function graceOf(stageId: string): number {
   return stageById(stageId).director?.graceTime ?? TUNING.director.graceTime;
 }
 
-function holdAt(sim: Sim, progress: number, seconds: number, blind = false): Array<SimEvent> {
+function holdAt(
+  sim: Sim,
+  progress: number,
+  seconds: number,
+  blind = false,
+  swim = false,
+): Array<SimEvent> {
   const s = sim.stage;
   const r = s.startRadius + (s.criticalRadius - s.startRadius) * progress;
   const events: Array<SimEvent> = [];
   for (let i = 0; i < Math.ceil(seconds / dt); i++) {
     sim.setPlayerRadius(r);
     sim.setView(blind ? { x: 1e5, y: 1e5, w: 10, h: 10 } : viewFor(sim));
-    sim.step(dt, idle);
+    sim.step(dt, swim ? botInput(sim, { skill: 1 }) : idle);
     events.push(...sim.drainEvents());
   }
   return events;
@@ -142,7 +148,7 @@ describe("threat gating", () => {
     const times: Array<number> = [];
     const debuts: Array<SimEvent> = [];
     for (let k = 0; k < 90; k++) {
-      for (const e of holdAt(sim, top, 1)) {
+      for (const e of holdAt(sim, top, 1, false, true)) {
         if (e.type === "threatDebut") {
           debuts.push(e);
           times.push(sim.time);

@@ -248,6 +248,10 @@ export function veinTelling(c: Creature): boolean {
   }
 }
 
+export function veinRecovering(c: Creature): boolean {
+  return c.species.behavior === "lunger" && c.mode === LG_RECOVER;
+}
+
 export function veinCommitted(c: Creature): boolean {
   switch (c.species.behavior) {
     case "alertChase":

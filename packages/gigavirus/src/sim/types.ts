@@ -156,12 +156,15 @@ export interface DirectorTuning {
   rimFoodKeep: number;
   rimFoodShiftMin: number;
   rimFoodShiftMax: number;
+  rimFoodInBoss: boolean;
   recycleSpecies: string;
   recycleFrom: number;
   recycleRedInView: number;
   recycleGap: number;
   recycleClear: number;
   recycleEvery: number;
+  reserveMin: number;
+  reserveMax: number;
 }
 
 export interface Creature {
