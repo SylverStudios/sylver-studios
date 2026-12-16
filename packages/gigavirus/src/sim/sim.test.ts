@@ -88,6 +88,14 @@ describe("size rule", () => {
     expect(second.filter((e) => e.type === "hit")).toHaveLength(0);
   });
 
+  it("names the species that hit the player", () => {
+    const sim = quietSim();
+    const big = sim.debugSpawn("amoeba", 30, 0, 30);
+    freeze(sim, big.id);
+    const hit = stepN(sim, 2).find((e) => e.type === "hit");
+    expect(hit?.type === "hit" ? hit.bySpecies : undefined).toBe("amoeba");
+  });
+
   it("dies at zero capsid", () => {
     const sim = quietSim();
     sim.player.capsid = 1;
