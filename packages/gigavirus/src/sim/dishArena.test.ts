@@ -173,4 +173,33 @@ describe("Dish arena, rim and feeding pace", () => {
     expect(far.alive).toBe(false);
     expect(near).toBe(true);
   });
+
+  it("never recycles a rotifer onto the line a dashing player is committed to", () => {
+    let placements = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const sim = new Sim({ seed, stageId: "dish", view: { x: -300, y: -200, w: 600, h: 400 } });
+      sim.clearCreatures();
+      sim.graceEnabled = false;
+      sim.godMode = true;
+      sim.setPlayerRadius(50);
+      sim.debugSpawn("rotifer", -1000, 0, 60);
+      const p = sim.player;
+      for (let t = 0; t < 2; t += dt) {
+        p.x = 0;
+        p.y = 0;
+        p.vx = 600;
+        p.vy = 0;
+        sim.step(dt, { moveX: 1, moveY: 0, lunge: false });
+        sim.drainEvents();
+        const back = sim.creatures.find((c) => c.alive && c.recycled);
+        if (back) {
+          placements++;
+          const along = Math.min(Math.max(back.x, 0), 600 * 1.25);
+          expect(Math.hypot(back.x - along, back.y)).toBeGreaterThan(back.r + 2 * p.r - 10);
+          break;
+        }
+      }
+    }
+    expect(placements).toBeGreaterThan(8);
+  });
 });

@@ -507,12 +507,19 @@ export class DishThreats {
         }
         this.seen.add(c.id);
         this.cue.update(c.id, t, true);
-        continue;
+      } else {
+        this.born.delete(c.id);
+        const flagged = !covered && this.railFlag(c, host, cx, cy, reach, p);
+        this.cue.update(c.id, t, flagged);
       }
-      this.born.delete(c.id);
-      const flagged = !covered && this.railFlag(c, host, cx, cy, reach, p);
-      this.cue.update(c.id, t, flagged);
+      if (c.recycled && this.warned(c, t)) {
+        c.recycled = false;
+      }
     }
+  }
+
+  private warned(c: Creature, t: number): boolean {
+    return this.cue.age(c.id, t) >= (this.seen.has(c.id) ? this.budget : this.hidden);
   }
 
   private railFlag(
@@ -582,8 +589,7 @@ export class DishThreats {
       return true;
     }
     const t = host.time;
-    const need = this.seen.has(c.id) ? this.budget : this.hidden;
-    if (this.born.has(c.id) || this.cue.age(c.id, t) >= need || !this.incoming(c, host)) {
+    if (this.warned(c, t) || (!c.recycled && (this.born.has(c.id) || !this.incoming(c, host)))) {
       return true;
     }
     const last = this.heldAt.get(c.id);

@@ -149,6 +149,7 @@ export interface DirectorTuning {
   recycleFrom: number;
   recycleRedInView: number;
   recycleGap: number;
+  recycleClear: number;
   recycleEvery: number;
 }
 
@@ -185,6 +186,7 @@ export interface Creature {
   alert: number;
   lifetime: number;
   noCull: boolean;
+  recycled: boolean;
   parentId: number;
   slot: number;
   phase: number;

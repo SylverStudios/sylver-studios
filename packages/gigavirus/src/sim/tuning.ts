@@ -86,6 +86,7 @@ export const TUNING = {
     recycleFrom: 0.75,
     recycleRedInView: 1.6,
     recycleGap: 0.5,
+    recycleClear: 1.25,
     recycleEvery: 1.5,
   },
 

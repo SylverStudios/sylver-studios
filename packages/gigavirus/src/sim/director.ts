@@ -232,13 +232,20 @@ export class Director {
     if (red >= t.recycleRedInView || !far) {
       return;
     }
-    const def = far.species;
-    const r = far.r;
-    host.despawn(far);
-    this.spawnAtEdge(host, { def, r });
+    this.spawnAtEdge(host, { def: far.species, r: far.r, from: far });
   }
 
-  spawnAtEdge(host: DirectorHost, slot?: { def: SpeciesDef; r: number }): void {
+  private onPlayerPath(host: DirectorHost, x: number, y: number, r: number): boolean {
+    const vx = host.playerVX;
+    const vy = host.playerVY;
+    const vv = vx * vx + vy * vy;
+    const ahead = this.tuning(host).recycleClear;
+    const u =
+      vv > 0 ? clamp(((x - host.playerX) * vx + (y - host.playerY) * vy) / vv, 0, ahead) : 0;
+    return len(host.playerX + vx * u - x, host.playerY + vy * u - y) < r + host.playerR * 2;
+  }
+
+  spawnAtEdge(host: DirectorHost, slot?: { def: SpeciesDef; r: number; from: Creature }): void {
     const choice =
       slot ??
       this.chooseSpecies(host, this.desiredRadius(host, this.rng.chance(this.largerShare(host))));
@@ -291,6 +298,9 @@ export class Director {
       if (len(x, y) > host.arenaR - r - 4) {
         continue;
       }
+      if (slot && this.onPlayerPath(host, x, y, r)) {
+        continue;
+      }
       if (!dangerous) {
         const spot = rimFoodSpot(this.rng, this.tuning(host), host.arenaR, x, y, r);
         if (spot.x !== x || spot.y !== y) {
@@ -311,7 +321,13 @@ export class Director {
         ? inward + this.rng.sign() * this.rng.range(1.75, 2.1)
         : inward + this.rng.range(-0.7, 0.7);
       const speed = def.params.speed * this.rng.range(0.6, 1);
-      this.placeGroup(host, def, r, x, y, heading, speed);
+      if (slot) {
+        host.despawn(slot.from);
+      }
+      const placed = this.placeGroup(host, def, r, x, y, heading, speed);
+      if (slot && placed) {
+        placed.recycled = true;
+      }
       return;
     }
   }
@@ -324,7 +340,8 @@ export class Director {
     y: number,
     heading: number,
     speed: number,
-  ): void {
+  ): Creature | undefined {
+    let last: Creature | undefined;
     const school = def.behavior === "school";
     const p = def.params;
     const count = school ? this.rng.int(p.groupMin ?? 3, p.groupMax ?? 5) : 1;
@@ -342,7 +359,9 @@ export class Director {
         c.vx = Math.cos(heading) * speed;
         c.vy = Math.sin(heading) * speed;
       }
+      last = c;
     }
+    return last;
   }
 
   private awayHeading(host: DirectorHost, x: number, y: number): number {

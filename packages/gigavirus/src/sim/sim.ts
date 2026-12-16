@@ -144,6 +144,7 @@ function blankCreature(species: SpeciesDef): Creature {
     alert: 0,
     lifetime: Infinity,
     noCull: false,
+    recycled: false,
     parentId: 0,
     slot: 0,
     phase: 0,
@@ -2285,6 +2286,7 @@ export class Sim {
     c.alert = 0;
     c.lifetime = Infinity;
     c.noCull = false;
+    c.recycled = false;
     c.parentId = 0;
     c.slot = 0;
     c.vortex = 0;
