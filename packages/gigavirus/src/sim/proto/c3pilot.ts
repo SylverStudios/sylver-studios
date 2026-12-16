@@ -1,6 +1,7 @@
 import { len } from "../math.ts";
 import { C3 } from "./colony3.ts";
 import type { C3Aim, C3Input, Colony3 } from "./colony3.ts";
+import { seedAt } from "./c3feed.ts";
 import { routeHeads, walkGap } from "./c3route.ts";
 import type { C3Field, RouteOpts, Walker } from "./c3route.ts";
 
@@ -72,6 +73,10 @@ interface Command {
   lunge: boolean;
 }
 
+export type FeedStyle = "off" | "careful" | "selective" | "greedy";
+
+export type HuntStyle = "lead" | "chase";
+
 export interface DodgeOpts {
   react: number;
   every: number;
@@ -79,6 +84,9 @@ export interface DodgeOpts {
   speed: number;
   horizon: number;
   careful: boolean;
+  feed: FeedStyle;
+  hunt: HuntStyle;
+  chaseLunge: number;
 }
 
 export class DodgePilot implements C3Pilot {
@@ -96,6 +104,9 @@ export class DodgePilot implements C3Pilot {
       speed: o.speed ?? 1,
       horizon: o.horizon ?? 1.6,
       careful: o.careful ?? false,
+      feed: o.feed ?? "off",
+      hunt: o.hunt ?? "lead",
+      chaseLunge: o.chaseLunge ?? 45,
     };
   }
 
@@ -124,7 +135,70 @@ export class DodgePilot implements C3Pilot {
     return c;
   }
 
-  private goal(sim: Colony3): Walker | null {
+  private feedGoal(sim: Colony3, f: C3Field, o: RouteOpts): Walker | null {
+    const p = sim.player;
+    const w: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
+    if (sim.mother.edible) {
+      sim.motherAt(this.o.hunt === "chase" ? sim.t : sim.t + 0.3, w);
+      return w;
+    }
+    const cands: Array<{ x: number; y: number; tau: number }> = [];
+    const reachS = sim.bodyR + C3.seedD / 2;
+    const see = (at: (t: number) => boolean, reach: number): void => {
+      for (let tau = 0; tau <= 3; tau += 0.1) {
+        if (!at(sim.t + tau)) {
+          continue;
+        }
+        const d = len(w.x - p.x, w.y - p.y) - reach;
+        if (d <= C3.P * 0.8 * Math.max(0, tau - 0.15)) {
+          cands.push({ x: w.x, y: w.y, tau });
+          return;
+        }
+      }
+    };
+    for (const s of sim.seeds) {
+      if (s.state === "fly" || s.state === "wait") {
+        see((t) => {
+          const u = t - s.t0;
+          if (u < 0 || u > s.life - 0.15) {
+            return false;
+          }
+          seedAt(s.segs, u, w);
+          return true;
+        }, reachS);
+      }
+    }
+    for (const b of sim.bodies) {
+      if (b.alive && b.edible) {
+        see(
+          (t) => {
+            sim.bodyAt(b, t, w);
+            return true;
+          },
+          sim.bodyR + b.d / 2,
+        );
+      }
+    }
+    cands.sort((a, b) => a.tau - b.tau);
+    for (const c of cands) {
+      if (this.o.feed === "selective") {
+        const dl = len(c.x - p.x, c.y - p.y) || 1;
+        const s: Walker = { x: p.x, y: p.y, vx: p.vx, vy: p.vy };
+        const k1 = Math.min(f.steps - 1, Math.round(Math.max(0.3, c.tau + 0.2) / f.dt));
+        const sp = C3.P;
+        if (walkGap(f, s, 0, k1, ((c.x - p.x) / dl) * sp, ((c.y - p.y) / dl) * sp, o) < 3) {
+          continue;
+        }
+      }
+      return { x: c.x, y: c.y, vx: 0, vy: 0 };
+    }
+    return null;
+  }
+
+  private goal(sim: Colony3, f: C3Field, o: RouteOpts): Walker | null {
+    if (this.o.feed !== "off") {
+      return this.feedGoal(sim, f, o);
+    }
     if (!this.o.bite) {
       return null;
     }
@@ -166,7 +240,9 @@ export class DodgePilot implements C3Pilot {
       const g = walkGap(f, s0, k, k + 1, c.x * speed, c.y * speed, o);
       pre = Math.min(pre, g);
     }
-    const goal = this.goal(sim);
+    const goal = this.goal(sim, f, o);
+    const pull =
+      this.o.feed === "greedy" ? 0.3 : this.o.feed !== "off" && sim.mother.edible ? 0.25 : 0.08;
     let bestScore = Number.NEGATIVE_INFINITY;
     let bestX = 0;
     let bestY = 0;
@@ -191,7 +267,9 @@ export class DodgePilot implements C3Pilot {
           }
           score -= this.wallPenalty(s2, sim, o);
           if (goal) {
-            score -= len(s1.x - goal.x, s1.y - goal.y) * 0.08;
+            const d1 = len(s1.x - goal.x, s1.y - goal.y);
+            const d2 = this.o.feed === "off" ? d1 : len(s2.x - goal.x, s2.y - goal.y);
+            score -= Math.min(d1, d2) * pull;
           } else {
             score -= len(s2.x, s2.y - 40) * 0.02;
           }
@@ -206,6 +284,28 @@ export class DodgePilot implements C3Pilot {
     let lunge = false;
     let lx = bestX;
     let ly = bestY;
+    if (this.o.feed !== "off") {
+      if (goal && p.charges > 0 && p.lungeT < 0) {
+        const at = this.predictAt(sim, f, kr, o, speed);
+        const dx = goal.x - at.x;
+        const dy = goal.y - at.y;
+        const dl = len(dx, dy) || 1;
+        const reach = sim.mother.edible
+          ? sim.mother.r + sim.bodyR - 4
+          : sim.bodyR + C3.seedD / 2 - 3;
+        const ok =
+          this.o.feed === "greedy" || this.dashSafe(f, kr, at, dx / dl, dy / dl, sim, o, speed);
+        const range =
+          sim.mother.edible && this.o.hunt === "chase" ? this.o.chaseLunge : sim.cfg.lungeDist;
+        if (dl - reach <= range && dl - reach > 10 && ok) {
+          lunge = true;
+          lx = dx / dl;
+          ly = dy / dl;
+        }
+      }
+      this.queue.push({ t: t0 + this.o.react, x: lx, y: ly, lunge });
+      return;
+    }
     if (goal && p.charges > 0 && p.lungeT < 0 && pre > 4) {
       const at = this.predictAt(sim, f, kr, o, speed);
       const m = sim.mother;
@@ -245,6 +345,42 @@ export class DodgePilot implements C3Pilot {
     for (const [hx, hy] of routeHeads()) {
       const s: Walker = { x: aim.x + nx * out, y: aim.y + ny * out, vx: 0, vy: 0 };
       if (walkGap(f, s, k0, k1, hx * speed, hy * speed, o) >= 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private dashSafe(
+    f: C3Field,
+    kr: number,
+    at: Walker,
+    dx: number,
+    dy: number,
+    sim: Colony3,
+    o: RouteOpts,
+    speed: number,
+  ): boolean {
+    const T = C3.lungeTime;
+    const v0 = (2 * sim.cfg.lungeDist) / T;
+    const s: Walker = { x: at.x, y: at.y, vx: 0, vy: 0 };
+    let k = kr;
+    for (let tau = f.dt; tau <= T + 1e-9 && k < f.steps - 1; tau += f.dt) {
+      k++;
+      const d = v0 * (tau - (tau * tau) / (2 * T));
+      s.x = at.x + dx * d;
+      s.y = at.y + dy * d;
+      if (tau > C3.lungePass && !f.safe(k, s.x, s.y)) {
+        return false;
+      }
+    }
+    const k1 = Math.min(f.steps - 1, k + Math.round(0.5 / f.dt));
+    if (k1 <= k) {
+      return true;
+    }
+    for (const [hx, hy] of routeHeads()) {
+      const w: Walker = { ...s };
+      if (walkGap(f, w, k, k1, hx * speed, hy * speed, o) >= 0) {
         return true;
       }
     }

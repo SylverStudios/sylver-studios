@@ -5,6 +5,7 @@ import type { C3Pilot } from "./c3pilot.ts";
 import { dishClamp, dishSd } from "./c3route.ts";
 import { C3, C3_KITS, c3Record, Colony3, colony3Config, growthBudget } from "./colony3.ts";
 import type { C3Input } from "./colony3.ts";
+import type { C3Seed } from "./c3feed.ts";
 
 const DT = 1 / 120;
 const IDLE: C3Input = { moveX: 0, moveY: 0, lunge: false };
@@ -480,5 +481,303 @@ describe("colony3 split and bloom", () => {
       expect(sim.phase).toBe(start);
       expect(pollen).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+function feedSim(seed = 1, phase?: number, handling?: number): Colony3 {
+  return new Colony3(
+    colony3Config("fresh", undefined, undefined, phase, true, { feed: true, handling }),
+    seed,
+  );
+}
+
+function untilSet(sim: Colony3, pilot: C3Pilot = new ParkPilot(), flown = 0): void {
+  const ready = (): boolean => sim.seeds.some((s) => s.state === "fly" && sim.t - s.t0 >= flown);
+  while (sim.t < 30 && sim.result === "none" && !ready()) {
+    sim.step(DT, pilot.input(sim));
+    sim.drainEvents();
+  }
+}
+
+function farSeed(sim: Colony3): C3Seed | undefined {
+  const p = sim.player;
+  const m = sim.mother;
+  let best: C3Seed | undefined;
+  for (const s of sim.seeds) {
+    if (s.state !== "fly" || len(s.x - m.x, s.y - m.y) < m.r + 60) {
+      continue;
+    }
+    const near = sim.seeds.some(
+      (o) => o !== s && o.state === "fly" && len(o.x - s.x, o.y - s.y) < 40,
+    );
+    if (!near && (!best || len(s.x - p.x, s.y - p.y) < len(best.x - p.x, best.y - p.y))) {
+      best = s;
+    }
+  }
+  return best;
+}
+
+describe("colony3 feed", () => {
+  test("feed takes the kit handling, and &handling scales the brake in proportion", () => {
+    const fresh = colony3Config("fresh", undefined, undefined, undefined, true, { feed: true });
+    expect(fresh.feed).toBe(true);
+    expect(fresh.accelT).toBeCloseTo(0.45, 6);
+    expect(fresh.brakeT).toBeCloseTo(0.4, 6);
+    const light = colony3Config("fresh", undefined, undefined, undefined, true, {
+      feed: true,
+      handling: 0.24,
+    });
+    expect(light.accelT).toBeCloseTo(0.24, 6);
+    expect(light.brakeT).toBeCloseTo((0.24 * 0.4) / 0.45, 6);
+    const evolved = colony3Config("evolved", undefined, undefined, undefined, true, { feed: true });
+    expect(evolved.accelT).toBeCloseTo(0.1, 6);
+    const seams = colony3Config("fresh");
+    expect(seams.feed).toBe(false);
+    expect(seams.accelT).toBeCloseTo(Math.LN10 / 23, 6);
+  });
+
+  test("Fresh reaches 90% of 195 px/s in 0.45 s from rest", () => {
+    const sim = feedSim();
+    quiet(sim);
+    sim.t = 5;
+    const hold = { moveX: 1, moveY: 0, lunge: false };
+    while (sim.t < 5.45 - 1e-9) {
+      sim.step(DT, hold);
+    }
+    expect(sim.player.vx / C3.P).toBeGreaterThan(0.88);
+    expect(sim.player.vx / C3.P).toBeLessThan(0.92);
+  });
+
+  test("the first set tells at 2.6 s and throws three 12 px seeds from separate rim points at 3.0 s", () => {
+    const sim = feedSim(3);
+    let tell = -1;
+    while (sim.t < 3.2) {
+      sim.step(DT, IDLE);
+      for (const e of sim.drainEvents()) {
+        if (e.type === "set" && tell < 0) {
+          tell = sim.t;
+        }
+      }
+    }
+    expect(tell).toBeGreaterThan(2.55);
+    expect(tell).toBeLessThan(2.65);
+    expect(sim.seeds.length).toBe(3);
+    for (const s of sim.seeds) {
+      expect(s.r * 2).toBe(12);
+      expect(s.t0).toBeGreaterThanOrEqual(2.99);
+      expect(s.t0).toBeLessThanOrEqual(3.6);
+    }
+    const as = sim.seeds.map((s) => s.a);
+    for (let i = 0; i < as.length; i++) {
+      for (let j = i + 1; j < as.length; j++) {
+        const d = Math.abs(Math.atan2(Math.sin(as[i] - as[j]), Math.cos(as[i] - as[j])));
+        expect(d).toBeGreaterThanOrEqual(C3.seedApart - 1e-6);
+      }
+    }
+  });
+
+  test("seeds fly at 0.5 P to one rebound, slow to 0.3 P and dissolve back after 6 s", () => {
+    const sim = feedSim(2);
+    untilSet(sim);
+    let bounced = 0;
+    for (const s of sim.seeds) {
+      expect(len(s.segs[0].vx, s.segs[0].vy)).toBeCloseTo(0.5 * C3.P, 6);
+      for (const g of s.segs.slice(1)) {
+        expect(len(g.vx, g.vy)).toBeCloseTo(0.3 * C3.P, 6);
+        bounced++;
+      }
+    }
+    expect(bounced).toBeGreaterThan(0);
+    const last = Math.max(...sim.seeds.map((s) => s.t0 + s.life));
+    let faded = 0;
+    while (sim.t < last + 0.6) {
+      sim.step(DT, IDLE);
+      for (const e of sim.drainEvents()) {
+        if (e.type === "reabsorb") {
+          faded++;
+        }
+      }
+      if (sim.result !== "none") {
+        break;
+      }
+    }
+    expect(faded + sim.metrics.morsels.eaten).toBeGreaterThan(0);
+    expect(sim.metrics.sets[0].thrown).toBe(3);
+  });
+
+  test("no thrown path crosses the stationary pickup disk at the snapshot", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const sim = feedSim(seed, seed % 3);
+      sim.player.capsid = 999;
+      let checked = 0;
+      while (sim.t < 25 && sim.result === "none") {
+        sim.step(DT, IDLE);
+        for (const e of sim.drainEvents()) {
+          if (e.type === "set" && sim.set) {
+            const set = sim.set;
+            const reach = sim.bodyR + C3.seedD / 2;
+            for (const s of sim.seeds) {
+              if (s.set !== set.id) {
+                continue;
+              }
+              checked++;
+              const w = { x: 0, y: 0, vx: 0, vy: 0 };
+              for (let tau = 0; tau <= s.life; tau += 1 / 60) {
+                const g = s.segs.filter((q) => q.t <= tau).at(-1) ?? s.segs[0];
+                w.x = g.x + g.vx * (tau - g.t);
+                w.y = g.y + g.vy * (tau - g.t);
+                expect(len(w.x - set.snapX, w.y - set.snapY)).toBeGreaterThan(reach);
+              }
+            }
+          }
+        }
+      }
+      expect(checked).toBeGreaterThan(0);
+    }
+  });
+
+  test("a catch removes YIELD of starting mass; daughters credit one seed, pods nothing", () => {
+    const sim = feedSim(4);
+    sim.player.capsid = 999;
+    untilSet(sim, new ParkPilot(), 1.2);
+    const s = farSeed(sim);
+    expect(s).toBeDefined();
+    if (!s) {
+      return;
+    }
+    const m0 = sim.mother.mass;
+    sim.player.x = s.x;
+    sim.player.y = s.y;
+    sim.step(DT, IDLE);
+    expect(sim.mother.mass).toBeCloseTo(m0 - 0.04, 6);
+    expect(sim.player.food).toBeCloseTo(growthBudget(1 - sim.mother.mass), 6);
+    const d = sim.bodies.find((b) => b.kind === "daughter" && b.alive);
+    if (d) {
+      d.edible = true;
+      const m1 = sim.mother.mass;
+      sim.player.x = d.x;
+      sim.player.y = d.y;
+      sim.step(DT, IDLE);
+      expect(sim.metrics.daughtersEaten).toBe(1);
+      expect(sim.mother.mass).toBeCloseTo(m1 - 0.04, 6);
+    }
+  });
+
+  test("touching her rind while she is larger costs a pip and pushes away", () => {
+    const sim = feedSim(5);
+    quiet(sim);
+    sim.t = 4;
+    sim.step(DT, IDLE);
+    const m = sim.mother;
+    sim.player.x = m.x;
+    sim.player.y = m.y + m.r + sim.bodyR + 4;
+    const cap = sim.player.capsid;
+    for (let i = 0; i < 30; i++) {
+      sim.step(DT, { moveX: 0, moveY: -1, lunge: false });
+    }
+    expect(sim.player.capsid).toBe(cap - 1);
+    expect(sim.metrics.hits.mother).toBe(1);
+    expect(len(sim.player.x - m.x, sim.player.y - m.y)).toBeGreaterThanOrEqual(m.r + sim.bodyR);
+  });
+
+  test("the feed Lunge is a plain dash with no seam snap and no dash-speed drift after", () => {
+    const sim = feedSim(6);
+    quiet(sim);
+    sim.t = 4;
+    sim.player.x = -100;
+    sim.player.y = 120;
+    sim.step(DT, { moveX: 0, moveY: 0, lunge: true, aimX: 1, aimY: 0.2 });
+    expect(sim.player.lungeSeam).toBe(false);
+    expect(sim.player.lungeY / sim.player.lungeX).toBeCloseTo(0.2, 6);
+    while (sim.player.lungeT >= 0) {
+      sim.step(DT, IDLE);
+    }
+    expect(len(sim.player.vx, sim.player.vy)).toBeLessThanOrEqual(C3.P + 1e-6);
+  });
+
+  test("the final flip retires the set and starts a Hunt she can lose by touch", () => {
+    const sim = feedSim(7, 2);
+    sim.player.capsid = 999;
+    untilSet(sim, new ParkPilot(), 1.2);
+    sim.mother.mass = 0.2 + 0.03;
+    sim.mother.r = sim.motherR();
+    const s = farSeed(sim);
+    expect(s).toBeDefined();
+    if (!s) {
+      return;
+    }
+    sim.player.x = s.x;
+    sim.player.y = s.y;
+    sim.step(DT, IDLE);
+    expect(sim.mother.edible).toBe(true);
+    expect(sim.hunt).not.toBeNull();
+    expect(sim.seeds.every((q) => q.state !== "fly" && q.state !== "wait")).toBe(true);
+    expect(sim.bodies.some((b) => b.alive)).toBe(false);
+    expect(sim.huntLegs.length).toBeGreaterThan(0);
+    for (const leg of sim.huntLegs) {
+      const dur = leg.t1 - leg.t0;
+      expect(leg.t0 - leg.lean).toBeCloseTo(C3.huntLean, 6);
+      expect(len(leg.bx - leg.ax, leg.by - leg.ay) / Math.max(1e-6, dur)).toBeCloseTo(
+        0.8 * C3.P,
+        3,
+      );
+    }
+    let bursts = 0;
+    const start = sim.hunt?.start ?? sim.t;
+    const flee = new HoldPilot(Math.PI / 2);
+    while (sim.t < start + 4 && sim.result === "none") {
+      sim.step(DT, flee.input());
+      for (const e of sim.drainEvents()) {
+        if (e.type === "fire" && e.fam === "hunt") {
+          bursts++;
+        }
+      }
+      for (const v of sim.volleys) {
+        if (v.fam === "hunt") {
+          expect(v.angles.length).toBeLessThanOrEqual(6);
+        }
+      }
+    }
+    expect(bursts).toBeGreaterThan(0);
+    if (sim.result === "none") {
+      const m = sim.mother;
+      const cl = len(m.x, m.y) || 1;
+      sim.player.x = m.x - (m.x / cl) * (m.r + sim.bodyR - 6);
+      sim.player.y = m.y - (m.y / cl) * (m.r + sim.bodyR - 6);
+      sim.step(DT, IDLE);
+    }
+    expect(sim.result).toBe("won");
+    expect(c3Record(sim, "portrait", "t").hunt?.duration).toBeGreaterThan(0);
+  });
+
+  test("parked, one-vector and one-way orbit pilots die and a parked pilot catches nothing", () => {
+    for (const make of [
+      () => new ParkPilot(),
+      () => new HoldPilot(Math.PI / 2),
+      () => new OrbitPilot(1, 110),
+    ]) {
+      for (const seed of [1, 2, 3]) {
+        const sim = feedSim(seed);
+        run(sim, make(), 60);
+        expect(sim.result).toBe("lost");
+      }
+    }
+    const park = feedSim(9);
+    run(park, new ParkPilot(), 60);
+    expect(park.metrics.morsels.eaten).toBe(0);
+  });
+
+  test("the v6 log carries the feed fields", () => {
+    const sim = feedSim(8);
+    run(sim, new DodgePilot({ feed: "careful", careful: true }), 20);
+    const rec = c3Record(sim, "portrait", "now", "touch");
+    expect(rec.v).toBe(6);
+    expect(rec.model).toBe("feed");
+    expect(rec.handling).toEqual({ accel: 0.45, brake: 0.4 });
+    expect(rec.yield).toBe(0.04);
+    expect(rec.morsels.thrown).toBeGreaterThan(0);
+    expect(rec.sets.length).toBeGreaterThan(0);
+    expect(rec.sets[0]).toMatchObject({ phase: 1, n: 3 });
+    expect(rec.input).toBe("touch");
   });
 });

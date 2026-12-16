@@ -67,6 +67,10 @@ export function colony3Start(): Colony3Data {
       s.protoRecharge,
       Number.isFinite(s.protoPhase) ? s.protoPhase - 1 : undefined,
       !s.protoBud,
+      {
+        feed: !s.protoSeams,
+        handling: Number.isFinite(s.protoHandling) ? s.protoHandling : undefined,
+      },
     ),
     seed: (s.seedParam ? parseSeed(s.seedParam) : undefined) ?? randomSeed(),
   };
@@ -127,7 +131,11 @@ export class Colony3Scene extends Phaser.Scene {
     this.hud = this.add.graphics().setDepth(40);
     this.pilot =
       services.debug && Number.isFinite(services.bot)
-        ? new DodgePilot({ bite: services.bot > 0 })
+        ? new DodgePilot(
+            this.cfg.feed
+              ? { feed: services.bot > 0 ? "careful" : "off", careful: true }
+              : { bite: services.bot > 0 },
+          )
         : null;
     this.label = pixelText(this, 0, 0, "", {
       size: 1,
@@ -186,7 +194,9 @@ export class Colony3Scene extends Phaser.Scene {
     const f = this.frame;
     const d = L.dpr;
     const pipBottom = L.safe.top + 6 * u + 10 * d;
-    const name = `${kit.label} ${Math.round(kit.bite * 100)}%${life}`;
+    const name = this.cfg.feed
+      ? `${kit.label} YIELD ${Math.round(kit.bite * 100)}%${life}`
+      : `${kit.label} ${Math.round(kit.bite * 100)}%${life}`;
     if (f.rot) {
       const gutter = f.dishLeft - L.safe.left - 12 * u;
       const w = Math.max(40 * d, Math.min(gutter, 120 * d));
@@ -202,9 +212,14 @@ export class Colony3Scene extends Phaser.Scene {
     this.teach?.destroy();
     this.teach = null;
     if (!this.bitten) {
+      const feed = this.cfg.feed;
       const text = f.rot
-        ? "DRAG TO\nSTEER\n\nLIFT +\nTAP TO\nBITE"
-        : "DRAG TO STEER    LIFT + TAP TO BITE";
+        ? feed
+          ? "DRAG TO\nSTEER\n\nCATCH\nMINT\nSEEDS\n\nLIFT +\nTAP TO\nDASH"
+          : "DRAG TO\nSTEER\n\nLIFT +\nTAP TO\nBITE"
+        : feed
+          ? "DRAG TO STEER    LIFT + TAP TO DASH\nCATCH THE MINT SEEDS"
+          : "DRAG TO STEER    LIFT + TAP TO BITE";
       const x = f.rot ? (f.dishRight + L.w - L.safe.right) / 2 : L.w / 2;
       const y = f.rot ? L.h * 0.3 : f.dishBottom + 14 * L.dpr;
       this.teach = pixelText(this, x, y, text, {
@@ -342,13 +357,37 @@ export class Colony3Scene extends Phaser.Scene {
           audio.play("sfx.adrenaline", { volume: 0.8 });
           break;
         case "eat":
-          audio.play(e.kind === "scrap" ? "sfx.eat" : "sfx.eat.big", {
-            volume: e.kind === "scrap" ? 0.45 : 0.8,
-            rate: e.kind === "scrap" ? 1.3 : 1,
+          audio.play(e.kind === "scrap" || e.kind === "morsel" ? "sfx.eat" : "sfx.eat.big", {
+            volume: e.kind === "scrap" ? 0.45 : e.kind === "morsel" ? 0.6 : 0.8,
+            rate: e.kind === "scrap" || e.kind === "morsel" ? 1.3 : 1,
           });
+          if (this.cfg.feed && e.kind === "morsel") {
+            haptic(10);
+            this.clearTeach();
+          }
           break;
         case "flip":
+          if (this.cfg.feed) {
+            audio.play("sfx.flip", { volume: 1 });
+            audio.play("sfx.eat.big", { volume: 0.5, rate: 0.8 });
+            haptic([25, 20, 40]);
+            this.stopT = 0.07;
+            stop = true;
+            break;
+          }
           audio.play("sfx.flip", { volume: e.first ? 0.9 : 0.4, rate: e.first ? 1 : 1.3 });
+          break;
+        case "hunt":
+          audio.play("sfx.apex.shrink", { volume: 0.8, rate: 0.8 });
+          haptic([30, 30, 30]);
+          this.stopT = 0.08;
+          stop = true;
+          break;
+        case "set":
+          audio.play("sfx.lunge.ready", { volume: 0.25, rate: 1.5 });
+          break;
+        case "throw":
+        case "reabsorb":
           break;
         case "fire":
           break;
@@ -366,6 +405,14 @@ export class Colony3Scene extends Phaser.Scene {
       }
     }
     return stop;
+  }
+
+  private clearTeach(): void {
+    this.bitten = true;
+    if (this.teach) {
+      this.teach.destroy();
+      this.teach = null;
+    }
   }
 
   private trackLift(): void {
@@ -472,18 +519,35 @@ export class Colony3Scene extends Phaser.Scene {
     const f = this.frame;
     const p = sim.player;
     const m = sim.mother;
-    let best = 0;
-    let bestD = Number.POSITIVE_INFINITY;
-    for (const k of [0, 1]) {
-      const a = sim.seamAngle(k);
-      const d = len(m.x + Math.cos(a) * m.r - p.x, m.y + Math.sin(a) * m.r - p.y);
-      if (d < bestD) {
-        bestD = d;
-        best = a;
+    let tx = 0;
+    let ty = 0;
+    if (this.cfg.feed) {
+      let bestD = Number.POSITIVE_INFINITY;
+      for (const s of sim.seeds) {
+        const d = len(s.x - p.x, s.y - p.y);
+        if (s.state === "fly" && d < bestD) {
+          bestD = d;
+          tx = s.x - p.x;
+          ty = s.y - p.y;
+        }
       }
+      if (!Number.isFinite(bestD)) {
+        return;
+      }
+    } else {
+      let best = 0;
+      let bestD = Number.POSITIVE_INFINITY;
+      for (const k of [0, 1]) {
+        const a = sim.seamAngle(k);
+        const d = len(m.x + Math.cos(a) * m.r - p.x, m.y + Math.sin(a) * m.r - p.y);
+        if (d < bestD) {
+          bestD = d;
+          best = a;
+        }
+      }
+      tx = m.x + Math.cos(best) * m.r - p.x;
+      ty = m.y + Math.sin(best) * m.r - p.y;
     }
-    const tx = m.x + Math.cos(best) * m.r - p.x;
-    const ty = m.y + Math.sin(best) * m.r - p.y;
     const sa = Math.atan2(
       this.view.sy(p.x + tx, p.y + ty) - this.view.sy(p.x, p.y),
       this.view.sx(p.x + tx, p.y + ty) - this.view.sx(p.x, p.y),
@@ -610,26 +674,52 @@ export class Colony3Scene extends Phaser.Scene {
       (l) =>
         `${PHASE_NAMES[l.phase - 1] ?? "?"} ${secs(l.time)} LIVE ${l.liveMean.toFixed(1)} MAX ${l.liveMax}`,
     );
-    const lines = [
-      `${kit.label} BITE ${Math.round(kit.bite * 100)}%  SEED ${formatSeed(rec.seed)}`,
-      `LUNGE ${rec.lunge}PX / ${rec.recharge}S   ${rec.orient.toUpperCase()}  ${rec.input.toUpperCase()}`,
-      `TIME ${secs(rec.duration)}  MASS ${pct(rec.mass)}  SIZE ${rec.size.toFixed(1)}PX`,
-      `BITES ${rec.bites} OF ${rec.lunges} LUNGES  RIND ${rec.bumps}  FIRST ${secs(rec.firstBite)}`,
-      `REVERSAL ${secs(rec.firstReversal)}  DAUGHTERS EATEN ${rec.daughtersEaten}/2`,
-      `HITS ${rec.hitsTotal}${hits.length > 0 ? `: ${hits.join(" ")}` : ""}`,
-      `NO MOVING THREAT ${pct(rec.noThreatShare)}  TWO SOURCES ${pct(rec.twoSourceShare)}`,
-      `CONTESTED BITES ${pct(rec.contestedShare)} (${rec.approaches} APPROACHES)`,
-      ...(loads.length > 0 ? loads : ["LIVE -"]),
-      `VETO ${rec.veto.rotate + rec.veto.drop + rec.veto.postpone}/${rec.veto.checked} VOLLEYS (${pct(rec.vetoRate)})`,
-    ];
-    const textH = lines.length * 9 * u;
-    const h = 24 * u + textH + 3 * (rowH + 3) * u + 6 * u;
+    const mo = rec.morsels;
+    const hu = rec.hunt;
+    const lines =
+      rec.model === "feed"
+        ? [
+            `${kit.label} YIELD ${Math.round(rec.yield * 100)}%  SEED ${formatSeed(rec.seed)}`,
+            `HANDLING ${rec.handling.accel}S / ${rec.handling.brake}S  LUNGE ${rec.lunge}PX / ${rec.recharge}S`,
+            `${rec.orient.toUpperCase()}  ${rec.input.toUpperCase()}`,
+            `TIME ${secs(rec.duration)}  MASS ${pct(rec.mass)}  SIZE ${rec.size.toFixed(1)}PX`,
+            `SEEDS ${mo.eaten}/${mo.thrown} (${pct(Math.max(0, mo.catchRate))})  FADED ${mo.reabsorbed}  CONTESTED ${pct(Math.max(0, mo.contestedShare))}`,
+            `LUNGES ${rec.lunges}  ON FOOD ${pct(Math.max(0, rec.lungeFoodShare))}  RIND ${rec.bumps}`,
+            `DAUGHTERS ${rec.daughtersEaten}/2  PODS ${rec.podsEaten}  REVERSAL ${secs(rec.firstReversal)}`,
+            `HITS ${rec.hitsTotal}${hits.length > 0 ? `: ${hits.join(" ")}` : ""}`,
+            hu
+              ? `HUNT ${secs(hu.duration)}  HITS ${hu.hits}  BURSTS ${hu.bursts}  ${hu.byLunge ? "DASH CATCH" : "BODY CATCH"}`
+              : "HUNT -",
+            `NO MOVING THREAT ${pct(rec.noThreatShare)}  TWO SOURCES ${pct(rec.twoSourceShare)}`,
+            ...(loads.length > 0 ? loads : ["LIVE -"]),
+            `VETO ${rec.veto.rotate + rec.veto.drop + rec.veto.postpone}/${rec.veto.checked} VOLLEYS (${pct(rec.vetoRate)})`,
+          ]
+        : [
+            `${kit.label} BITE ${Math.round(kit.bite * 100)}%  SEED ${formatSeed(rec.seed)}`,
+            `LUNGE ${rec.lunge}PX / ${rec.recharge}S   ${rec.orient.toUpperCase()}  ${rec.input.toUpperCase()}`,
+            `TIME ${secs(rec.duration)}  MASS ${pct(rec.mass)}  SIZE ${rec.size.toFixed(1)}PX`,
+            `BITES ${rec.bites} OF ${rec.lunges} LUNGES  RIND ${rec.bumps}  FIRST ${secs(rec.firstBite)}`,
+            `REVERSAL ${secs(rec.firstReversal)}  DAUGHTERS EATEN ${rec.daughtersEaten}/2`,
+            `HITS ${rec.hitsTotal}${hits.length > 0 ? `: ${hits.join(" ")}` : ""}`,
+            `NO MOVING THREAT ${pct(rec.noThreatShare)}  TWO SOURCES ${pct(rec.twoSourceShare)}`,
+            `CONTESTED BITES ${pct(rec.contestedShare)} (${rec.approaches} APPROACHES)`,
+            ...(loads.length > 0 ? loads : ["LIVE -"]),
+            `VETO ${rec.veto.rotate + rec.veto.drop + rec.veto.postpone}/${rec.veto.checked} VOLLEYS (${pct(rec.vetoRate)})`,
+          ];
+    const half = (w - 12) / 2;
+    const textH = 24 * u + lines.length * 9 * u;
+    const stackH = textH + 3 * (rowH + 3) * u + 6 * u;
+    const room = L.h - L.safe.top - L.safe.bottom - 8 * u;
+    const side = stackH > room && L.uiW - 12 >= w + half + 10;
+    const boxW = side ? w + half + 10 : w;
+    const h = side ? Math.max(textH + 6 * u, 5 * (rowH + 3) * u + 11 * u) : stackH;
     const top = Math.max(L.safe.top + 4 * u, L.h / 2 - h / 2);
+    const tx = side ? cx - (boxW * u) / 2 + (w * u) / 2 : cx;
     const won = rec.result !== "lost";
     const bg = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.55).setOrigin(0, 0).setDepth(60);
     bg.setInteractive();
     const box = this.add
-      .rectangle(cx, top + h / 2, w * u, h, 0x0b_16_18, 0.96)
+      .rectangle(cx, top + h / 2, boxW * u, h, 0x0b_16_18, 0.96)
       .setStrokeStyle(u, won ? 0x3d_f5_c8 : 0xff_4b_2b, 0.7)
       .setDepth(60);
     const title =
@@ -637,7 +727,7 @@ export class Colony3Scene extends Phaser.Scene {
     this.overlay.push(
       bg,
       box,
-      pixelText(this, cx, top + 10 * u, title, {
+      pixelText(this, tx, top + 10 * u, title, {
         size: 2,
         bold: true,
         outline: true,
@@ -648,7 +738,7 @@ export class Colony3Scene extends Phaser.Scene {
     let y = top + 22 * u;
     for (const line of lines) {
       this.overlay.push(
-        pixelText(this, cx, y, line, {
+        pixelText(this, tx, y, line, {
           size: 1,
           outline: true,
           color: COLORS.white,
@@ -658,9 +748,10 @@ export class Colony3Scene extends Phaser.Scene {
       );
       y += 9 * u;
     }
-    y += 4 * u + (rowH * u) / 2;
-    const half = (w - 12) / 2;
-    const xs = [cx - ((half + 2) * u) / 2, cx + ((half + 2) * u) / 2];
+    y = side ? top + 7 * u + (rowH * u) / 2 : y + 4 * u + (rowH * u) / 2;
+    const xs = side
+      ? [cx + (boxW * u) / 2 - (half / 2 + 5) * u]
+      : [cx - ((half + 2) * u) / 2, cx + ((half + 2) * u) / 2];
     const at = C3_KITS.findIndex((k) => k.id === this.cfg.kit);
     const other = C3_KITS[(at + 1) % C3_KITS.length];
     let copy: PixelButton | null = null;
@@ -672,8 +763,8 @@ export class Colony3Scene extends Phaser.Scene {
       ["TITLE", () => this.quit()],
     ];
     for (const [i, [label, fn]] of buttons.entries()) {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
+      const col = i % xs.length;
+      const row = Math.floor(i / xs.length);
       const btn = new PixelButton(this, xs[col], y + row * (rowH + 3) * u, label, fn, {
         width: half,
         height: rowH,

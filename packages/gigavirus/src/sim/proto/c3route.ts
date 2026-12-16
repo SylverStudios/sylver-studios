@@ -5,6 +5,7 @@ export interface RouteOpts {
   bodyR: number;
   speed: number;
   accel: number;
+  brake?: number;
   react: number;
 }
 
@@ -183,6 +184,34 @@ export function routeHeads(): ReadonlyArray<readonly [number, number]> {
   return HEADS;
 }
 
+export function steerRate(
+  vx: number,
+  vy: number,
+  tx: number,
+  ty: number,
+  accel: number,
+  brake: number,
+): number {
+  if (accel === brake) {
+    return accel;
+  }
+  const sp = Math.sqrt(vx * vx + vy * vy);
+  const tl = Math.sqrt(tx * tx + ty * ty);
+  return tl < sp - 1 || tx * vx + ty * vy < 0.7 * tl * sp ? brake : accel;
+}
+
+function steer(s: Walker, tx: number, ty: number, a: number, b: number): void {
+  const k = steerRate(s.vx, s.vy, tx, ty, a, b);
+  s.vx += (tx - s.vx) * k;
+  s.vy += (ty - s.vy) * k;
+}
+
+function rates(f: C3Field, o: RouteOpts): [number, number] {
+  const a = 1 - Math.exp(-o.accel * f.dt);
+  const b = o.brake === undefined ? a : 1 - Math.exp(-o.brake * f.dt);
+  return [a, b];
+}
+
 export function walk(
   f: C3Field,
   s: Walker,
@@ -192,11 +221,10 @@ export function walk(
   ty: number,
   o: RouteOpts,
 ): boolean {
-  const a = 1 - Math.exp(-o.accel * f.dt);
+  const [a, b] = rates(f, o);
   const end = Math.min(k1, f.steps - 1);
   for (let k = k0; k < end; k++) {
-    s.vx += (tx - s.vx) * a;
-    s.vy += (ty - s.vy) * a;
+    steer(s, tx, ty, a, b);
     s.x += s.vx * f.dt;
     s.y += s.vy * f.dt;
     dishClamp(s, o.hw, o.hh, o.rc, o.bodyR);
@@ -216,12 +244,11 @@ export function walkGap(
   ty: number,
   o: RouteOpts,
 ): number {
-  const a = 1 - Math.exp(-o.accel * f.dt);
+  const [a, b] = rates(f, o);
   const end = Math.min(k1, f.steps - 1);
   let best = Number.POSITIVE_INFINITY;
   for (let k = k0; k < end; k++) {
-    s.vx += (tx - s.vx) * a;
-    s.vy += (ty - s.vy) * a;
+    steer(s, tx, ty, a, b);
     s.x += s.vx * f.dt;
     s.y += s.vy * f.dt;
     dishClamp(s, o.hw, o.hh, o.rc, o.bodyR);
@@ -271,4 +298,150 @@ export function routeExists(f: C3Field, start: Walker, o: RouteOpts): boolean {
     }
   }
   return false;
+}
+
+export type TargetAt = (k: number, out: Walker) => boolean;
+
+interface Touch {
+  target: TargetAt;
+  reach2: number;
+  a: number;
+  b: number;
+  tmp: Walker;
+}
+
+function walkTouch(
+  f: C3Field,
+  s: Walker,
+  k0: number,
+  k1: number,
+  tx: number,
+  ty: number,
+  pursue: boolean,
+  o: RouteOpts,
+  t: Touch,
+): number {
+  const end = Math.min(k1, f.steps - 1);
+  for (let k = k0; k < end; k++) {
+    let vx = tx;
+    let vy = ty;
+    if (pursue && t.target(k, t.tmp)) {
+      const dx = t.tmp.x - s.x;
+      const dy = t.tmp.y - s.y;
+      const l = Math.sqrt(dx * dx + dy * dy) || 1;
+      vx = (dx / l) * o.speed;
+      vy = (dy / l) * o.speed;
+    }
+    steer(s, vx, vy, t.a, t.b);
+    s.x += s.vx * f.dt;
+    s.y += s.vy * f.dt;
+    dishClamp(s, o.hw, o.hh, o.rc, o.bodyR);
+    if (!f.safe(k + 1, s.x, s.y)) {
+      return -2;
+    }
+    if (t.target(k + 1, t.tmp)) {
+      const dx = t.tmp.x - s.x;
+      const dy = t.tmp.y - s.y;
+      if (dx * dx + dy * dy <= t.reach2) {
+        return k + 1;
+      }
+    }
+  }
+  return -1;
+}
+
+function exitOk(f: C3Field, s: Walker, k: number, steps: number, o: RouteOpts): boolean {
+  const end = Math.min(k + steps, f.steps - 1);
+  if (steps <= 0 || end <= k) {
+    return true;
+  }
+  for (const [hx, hy] of HEADS) {
+    const w: Walker = { ...s };
+    if (walk(f, w, k, end, hx * o.speed, hy * o.speed, o)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function interceptStep(
+  f: C3Field,
+  start: Walker,
+  o: RouteOpts,
+  target: TargetAt,
+  reach: number,
+  exitSteps: number,
+): number {
+  if (!f.safe(0, start.x, start.y)) {
+    return -1;
+  }
+  const [a, b] = rates(f, o);
+  const t: Touch = { target, reach2: reach * reach, a, b, tmp: { x: 0, y: 0, vx: 0, vy: 0 } };
+  const s0: Walker = { ...start };
+  if (target(0, t.tmp) && (t.tmp.x - s0.x) ** 2 + (t.tmp.y - s0.y) ** 2 <= t.reach2) {
+    return exitOk(f, s0, 0, exitSteps, o) ? 0 : -1;
+  }
+  const kr = Math.round(o.react / f.dt);
+  const r0 = walkTouch(f, s0, 0, kr, start.vx, start.vy, false, o, t);
+  if (r0 === -2) {
+    return -1;
+  }
+  if (r0 >= 0) {
+    return exitOk(f, s0, r0, exitSteps, o) ? r0 : -1;
+  }
+  const last = f.steps - 1;
+  if (kr >= last) {
+    return -1;
+  }
+  const legs = [kr + Math.round(0.35 / f.dt), kr + Math.round(0.7 / f.dt)];
+  const heads: Array<readonly [number, number] | null> = [null, ...HEADS];
+  for (const h1 of heads) {
+    const s1: Walker = { ...s0 };
+    let k = kr;
+    for (const k1 of legs) {
+      const stop = Math.min(k1, last);
+      const r1 = walkTouch(
+        f,
+        s1,
+        k,
+        stop,
+        (h1?.[0] ?? 0) * o.speed,
+        (h1?.[1] ?? 0) * o.speed,
+        h1 === null,
+        o,
+        t,
+      );
+      if (r1 === -2) {
+        break;
+      }
+      if (r1 >= 0) {
+        if (exitOk(f, s1, r1, exitSteps, o)) {
+          return r1;
+        }
+        break;
+      }
+      k = stop;
+      if (k >= last) {
+        break;
+      }
+      for (const h2 of heads) {
+        const s2: Walker = { ...s1 };
+        const r2 = walkTouch(
+          f,
+          s2,
+          k,
+          last,
+          (h2?.[0] ?? 0) * o.speed,
+          (h2?.[1] ?? 0) * o.speed,
+          h2 === null,
+          o,
+          t,
+        );
+        if (r2 >= 0 && exitOk(f, s2, r2, exitSteps, o)) {
+          return r2;
+        }
+      }
+    }
+  }
+  return -1;
 }

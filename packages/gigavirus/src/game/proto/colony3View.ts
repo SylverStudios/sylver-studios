@@ -86,6 +86,7 @@ const RIND = 0x7e_9a_86;
 const VIRUS = 0x3d_f5_c8;
 const DANGER = 0xff_4b_2b;
 const BUMP = 0xb8_c4_c0;
+const HOSTILE = 0x5a_1c_1c;
 
 interface Trail {
   pts: Array<{ x: number; y: number }>;
@@ -156,6 +157,11 @@ export class Colony3View {
         tr.flipT = this.t;
         tr.first = e.first;
       }
+      if (sim.cfg.feed) {
+        this.burst(e.x, e.y, 0.9, C3.daughterD / 2, 78, EDIBLE, 4);
+        this.burst(e.x, e.y, 0.55, C3.daughterD / 2, 40, 0xff_ff_ff, 2.5);
+        this.biteFlash = 1;
+      }
       this.burst(
         e.x,
         e.y,
@@ -165,6 +171,17 @@ export class Colony3View {
         EDIBLE,
         e.first ? 3 : 1.5,
       );
+    } else if (e.type === "eat" && sim.cfg.feed && e.kind !== "pod") {
+      this.burst(e.x, e.y, 0.3, 4, 20, EDIBLE, 2);
+      const p = sim.player;
+      this.burst(p.x, p.y, 0.35, p.d / 2, p.d / 2 + 10, VIRUS, 2);
+      const m = sim.mother;
+      this.burst(m.x, m.y, 0.4, m.r + 8, m.r, DANGER, 2.5);
+    } else if (e.type === "reabsorb") {
+      this.burst(e.x, e.y, 0.3, C3.seedD / 2, 2, EDIBLE, 1);
+    } else if (e.type === "hunt") {
+      this.burst(sim.mother.x, sim.mother.y, 0.8, sim.mother.r, sim.mother.r + 60, EDIBLE, 4);
+      this.biteFlash = 1;
     } else if (e.type === "eat") {
       this.burst(
         e.x,
@@ -233,6 +250,7 @@ export class Colony3View {
     this.drawFood(sim);
     this.drawGlides(sim);
     this.drawMother(sim);
+    this.drawSeeds(sim);
     this.drawTells(sim);
     this.drawBands(sim);
     for (const b of sim.bodies) {
@@ -312,6 +330,10 @@ export class Colony3View {
       g.lineStyle(lw, INK, 0.9);
       g.strokeCircle(bx, by, r * (0.3 + 0.22 * u));
     }
+    if (sim.cfg.feed) {
+      this.drawFeedMother(sim, x, y, r);
+      return;
+    }
     g.fillStyle(m.edible ? EDIBLE : MOTHER, 1);
     g.fillCircle(x, y, r);
     g.lineStyle(this.px(3), m.edible ? EDIBLE : RIND, 1);
@@ -346,6 +368,116 @@ export class Colony3View {
     }
     g.fillStyle(INK, 0.5);
     g.fillCircle(x, y, r * 0.42);
+  }
+
+  private drawFeedMother(sim: Colony3, x: number, y: number, r: number): void {
+    const g = this.g;
+    const m = sim.mother;
+    if (!m.edible) {
+      g.fillStyle(HOSTILE, 1);
+      g.fillCircle(x, y, r);
+      g.lineStyle(this.px(3), DANGER, 1);
+      g.strokeCircle(x, y, r);
+      g.lineStyle(this.px(1.2), INK, 1);
+      g.strokeCircle(x, y, r + this.px(1.8));
+      g.fillStyle(INK, 0.45);
+      g.fillCircle(x, y, r * 0.42);
+      return;
+    }
+    const pulse = 0.5 + 0.5 * Math.sin(this.t * flickerRate(9));
+    g.fillStyle(INK, 1);
+    g.fillCircle(x, y, r + this.px(2.4));
+    g.fillStyle(EDIBLE, 1);
+    g.fillCircle(x, y, r);
+    g.lineStyle(this.px(2), 0xff_ff_ff, 0.5 + 0.4 * pulse);
+    g.strokeCircle(x, y, r + this.px(4));
+    g.lineStyle(this.px(1.6), INK, 0.8);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * TAU - this.t * 0.8;
+      g.lineBetween(
+        x + Math.cos(a) * r * 0.9,
+        y + Math.sin(a) * r * 0.9,
+        x + Math.cos(a) * r * 0.5,
+        y + Math.sin(a) * r * 0.5,
+      );
+    }
+    for (const leg of sim.huntLegs) {
+      if (sim.t < leg.lean - 0.05 || sim.t >= leg.t0) {
+        continue;
+      }
+      const u = Math.min(1, Math.max(0, (sim.t - leg.lean) / Math.max(0.05, leg.t0 - leg.lean)));
+      const a = this.sa(Math.atan2(leg.dy, leg.dx));
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const r0 = r + this.px(5);
+      const r1 = r + this.px(12 + 8 * u);
+      g.lineStyle(this.px(3), INK, 0.8);
+      g.lineBetween(x + ca * r0, y + sa * r0, x + ca * r1, y + sa * r1);
+      g.lineStyle(this.px(2), EDIBLE, 0.6 + 0.4 * u);
+      g.lineBetween(x + ca * r0, y + sa * r0, x + ca * r1, y + sa * r1);
+      for (const s of [2.5, -2.5]) {
+        g.lineBetween(
+          x + ca * r1,
+          y + sa * r1,
+          x + ca * r1 + Math.cos(a + s) * this.px(6),
+          y + sa * r1 + Math.sin(a + s) * this.px(6),
+        );
+      }
+    }
+  }
+
+  private drawSeeds(sim: Colony3): void {
+    const g = this.g;
+    const sr = this.px(C3.seedD / 2);
+    const lw = this.px(2.2);
+    const m = sim.mother;
+    for (const s of sim.seeds) {
+      if (s.state === "wait") {
+        const set = sim.set;
+        const from = set ? set.tellAt : s.t0 - C3.setWind;
+        const u = Math.min(1, Math.max(0, (sim.t - from) / Math.max(0.05, s.t0 - from)));
+        const ox = s.route === 0 ? m.x + Math.cos(s.a) * (m.r + C3.seedD / 2 + 1) : s.ox;
+        const oy = s.route === 0 ? m.y + Math.sin(s.a) * (m.r + C3.seedD / 2 + 1) : s.oy;
+        const x = this.sx(ox, oy);
+        const y = this.sy(ox, oy);
+        const a = this.sa(s.a);
+        const rr = sr * (0.4 + 0.6 * u);
+        g.lineStyle(lw + this.px(1.6), INK, 0.8);
+        g.strokeCircle(x, y, rr);
+        g.lineStyle(lw, EDIBLE, 0.5 + 0.5 * u);
+        g.strokeCircle(x, y, rr);
+        const l0 = rr + this.px(2);
+        const l1 = rr + this.px(4 + 8 * u);
+        g.lineStyle(this.px(1.6), EDIBLE, 0.4 + 0.5 * u);
+        g.lineBetween(
+          x + Math.cos(a) * l0,
+          y + Math.sin(a) * l0,
+          x + Math.cos(a) * l1,
+          y + Math.sin(a) * l1,
+        );
+        continue;
+      }
+      const x = this.sx(s.x, s.y);
+      const y = this.sy(s.x, s.y);
+      if (s.state === "dissolve") {
+        const u = Math.min(1, (sim.t - s.doneAt) / C3.setDissolve);
+        g.lineStyle(this.px(1.4), EDIBLE, 0.7 * (1 - u));
+        g.strokeCircle(x, y, sr * (0.55 - 0.35 * u));
+        continue;
+      }
+      if (s.state !== "fly") {
+        continue;
+      }
+      const fade = sim.seedFade(s, sim.t);
+      const pulse = fade > 0 ? 0.5 + 0.5 * Math.sin(this.t * flickerRate(22)) : 0;
+      const rr = sr * (1 - 0.35 * fade) * (1 + 0.12 * pulse);
+      g.lineStyle(lw + this.px(2), INK, 0.9);
+      g.strokeCircle(x, y, rr);
+      g.fillStyle(EDIBLE, 0.12);
+      g.fillCircle(x, y, rr);
+      g.lineStyle(lw, EDIBLE, 1 - 0.4 * fade * pulse);
+      g.strokeCircle(x, y, rr);
+    }
   }
 
   private drawSites(sim: Colony3): void {
@@ -655,7 +787,13 @@ export class Colony3View {
       return;
     }
     const g = this.top;
-    if (hit.kind === "none" || p.charges <= 0) {
+    if (sim.cfg.feed) {
+      g.lineStyle(
+        this.px(1.3),
+        hit.kind === "rind" ? DANGER : VIRUS,
+        p.charges > 0 ? (hit.kind === "rind" ? 0.6 : 0.45) : 0.2,
+      );
+    } else if (hit.kind === "none" || p.charges <= 0) {
       g.lineStyle(this.px(1.2), VIRUS, 0.4);
     } else {
       g.lineStyle(
