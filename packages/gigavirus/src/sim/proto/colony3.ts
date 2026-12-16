@@ -25,7 +25,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-10c";
+export const PROTO3_BUILD = "c3-feed-11";
 
 export const C3 = {
   P: 195,
@@ -415,16 +415,13 @@ export function colony3Config(
   if (opts.brake !== undefined && Number.isFinite(opts.brake)) {
     brakeT = clamp(opts.brake, 0.05, 1.5);
   }
+  const grip = opts.grip ?? (kitHandling ? "kit" : 0);
   return {
     kit: k.id,
     camera: { ...C3_CAMERA, ...opts.camera },
     feed,
     gripT:
-      opts.grip === "kit"
-        ? k.gripT
-        : opts.grip !== undefined && Number.isFinite(opts.grip) && opts.grip > 0
-          ? clamp(opts.grip, 0.03, 1.5)
-          : 0,
+      grip === "kit" ? k.gripT : Number.isFinite(grip) && grip > 0 ? clamp(grip, 0.03, 1.5) : 0,
     accelT,
     brakeT,
     lungeDist: lunge !== undefined && Number.isFinite(lunge) ? clamp(lunge, 30, 200) : C3.lungeDist,
@@ -642,11 +639,13 @@ export interface C3Carry {
   capsid: number;
   charges: number;
   dormantUsed?: boolean;
+  rechargeT?: number;
 }
 
 export interface C3Entry {
   capsid: number;
   charges: number;
+  rechargeT: number;
   dormantUsed: boolean;
   carried: boolean;
 }
@@ -655,13 +654,25 @@ function carryCount(v: number, lo: number, hi: number): number {
   return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : hi;
 }
 
-export function c3Entry(kit: C3Kit, carry: C3Carry | null): C3Entry {
+export function c3Entry(kit: C3Kit, carry: C3Carry | null, recharge: number): C3Entry {
   if (!carry) {
-    return { capsid: kit.capsid, charges: kit.lungeCharges, dormantUsed: false, carried: false };
+    return {
+      capsid: kit.capsid,
+      charges: kit.lungeCharges,
+      rechargeT: 0,
+      dormantUsed: false,
+      carried: false,
+    };
   }
+  const charges = carryCount(carry.charges, 0, kit.lungeCharges);
+  const part = carry.rechargeT ?? 0;
   return {
     capsid: carryCount(carry.capsid, 1, kit.capsid),
-    charges: carryCount(carry.charges, 0, kit.lungeCharges),
+    charges,
+    rechargeT:
+      charges < kit.lungeCharges && Number.isFinite(part)
+        ? clamp(part, 0, Math.max(0, recharge - 1e-3))
+        : 0,
     dormantUsed: carry.dormantUsed === true,
     carried: true,
   };
@@ -751,6 +762,7 @@ export interface C3RailCue {
   y: number;
   key: number;
   edible: boolean;
+  sweep?: number;
 }
 
 export interface C3CamLog {
@@ -1180,7 +1192,7 @@ export class Colony3 {
     this.cfg = cfg;
     this.kit = c3Kit(cfg.kit);
     this.seed = seed;
-    this.entry = c3Entry(this.kit, carry);
+    this.entry = c3Entry(this.kit, carry, cfg.lungeRecharge);
     this.rng = new Rng(seed);
     this.cam = new FollowCamera(cfg.camera);
     const dir = this.rng.chance(0.5) ? 1 : -1;
@@ -1225,7 +1237,7 @@ export class Colony3 {
       capsid: this.entry.capsid,
       maxCapsid: this.kit.capsid,
       charges: this.entry.charges,
-      rechargeT: 0,
+      rechargeT: this.entry.rechargeT,
       recovery: 0,
       grace: 0,
       lungeT: -1,
@@ -1429,7 +1441,8 @@ export class Colony3 {
     }
     for (const b of this.bands) {
       if (b.alive && t >= b.blushAt && t < b.endAt && !cam.inside(b.px, b.py, -C3.scarWidth)) {
-        rail.push({ kind: "sweep", x: b.px, y: b.py, key: b.id, edible: false });
+        const sweep = this.bandAngle(b, t) + (b.dir * Math.PI) / 2;
+        rail.push({ kind: "sweep", x: b.px, y: b.py, key: b.id, edible: false, sweep });
         keys.add(b.id);
       }
     }
@@ -5498,6 +5511,20 @@ export interface C3HuntRecord {
   liveMax: number;
 }
 
+export interface C3HandlingRecord {
+  accel: number;
+  brake: number;
+  grip: number;
+  arm: "kit" | "off" | "custom";
+}
+
+export function gripArm(cfg: C3Config): "kit" | "off" | "custom" {
+  if (cfg.gripT <= 0) {
+    return "off";
+  }
+  return cfg.gripT === c3Kit(cfg.kit).gripT ? "kit" : "custom";
+}
+
 export interface C3RunRecord {
   v: 6;
   proto: "colony3";
@@ -5505,7 +5532,7 @@ export interface C3RunRecord {
   kit: C3KitId;
   seed: number;
   model: "feed" | "seams";
-  handling: { accel: number; brake: number; grip: number };
+  handling: C3HandlingRecord;
   yield: number;
   lunge: number;
   recharge: number;
@@ -5656,7 +5683,12 @@ export function c3Record(
     kit: sim.kit.id,
     seed: sim.seed,
     model: sim.cfg.feed ? "feed" : "seams",
-    handling: { accel: r2(sim.cfg.accelT), brake: r2(sim.cfg.brakeT), grip: r2(sim.cfg.gripT) },
+    handling: {
+      accel: r2(sim.cfg.accelT),
+      brake: r2(sim.cfg.brakeT),
+      grip: r2(sim.cfg.gripT),
+      arm: gripArm(sim.cfg),
+    },
     yield: sim.kit.bite,
     lunge: sim.cfg.lungeDist,
     recharge: sim.cfg.lungeRecharge,
@@ -5668,7 +5700,7 @@ export function c3Record(
     mass: r2(sim.mother.mass),
     size: r2(sim.player.d),
     capsid: sim.player.capsid,
-    entry: { ...sim.entry },
+    entry: { ...sim.entry, rechargeT: r2(sim.entry.rechargeT) },
     hitsTotal,
     hits: { ...m.hits },
     bites: m.bites,

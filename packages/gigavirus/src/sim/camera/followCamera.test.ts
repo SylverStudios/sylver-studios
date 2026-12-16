@@ -46,6 +46,52 @@ describe("follow camera", () => {
     expect(cam.inside(170, 0)).toBe(false);
   });
 
+  it("never snaps when the arena starts to fit: the wall allowance fades out", () => {
+    const tune: CameraTuning = {
+      ...TUNE,
+      knots: [
+        { body: 26, zoom: 1.36, past: 24 },
+        { body: 28.3, zoom: 1.22, past: 12 },
+        { body: 30.3, zoom: 1.1, past: 0 },
+        { body: 32, zoom: 1.02, past: 0 },
+      ],
+    };
+    for (const hh of [199, 227, 254]) {
+      for (const [ax, ay] of [
+        [0, 1],
+        [0, -1],
+        [1, 0],
+        [-1, 0],
+      ]) {
+        const bounds = { hw: 179, hh };
+        const cam = new FollowCamera(tune);
+        let body = 26;
+        let u = 0;
+        const at = () => ({
+          x: ax * (bounds.hw - 16) + ay * 40 * Math.sin(u),
+          y: ay * (hh - 16) + ax * 40 * Math.sin(u),
+          vx: ay * 40 * Math.cos(u),
+          vy: ax * 40 * Math.cos(u),
+          body,
+          dash: false,
+        });
+        cam.reset(at(), bounds);
+        let worst = 0;
+        for (let i = 0; i < 120 * 10; i++) {
+          if (i % 30 === 0) {
+            body = Math.min(32, body + 0.25);
+          }
+          u += 1 / 120;
+          const px = cam.x;
+          const py = cam.y;
+          cam.step(1 / 120, at(), bounds);
+          worst = Math.max(worst, Math.hypot(cam.x - px, cam.y - py));
+        }
+        expect(worst).toBeLessThan(1);
+      }
+    }
+  });
+
   it("eases toward a focus point by at most the bias share of the view width", () => {
     const cam = new FollowCamera({ ...TUNE, knots: [{ body: 26, zoom: 2, past: 500 }] });
     const bounds = { hw: 500, hh: 500 };

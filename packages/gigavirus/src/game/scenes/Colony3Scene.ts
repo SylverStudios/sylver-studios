@@ -71,8 +71,11 @@ function gripParam(search = window.location.search): number | "kit" | undefined 
   if (v === "kit" || v === "on") {
     return "kit";
   }
+  if (v === "off") {
+    return 0;
+  }
   const n = Number.parseFloat(v);
-  return Number.isFinite(n) && n > 0 ? n : undefined;
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
 export function colony3UrlConfig(kit: string | null): C3Config {
@@ -788,7 +791,7 @@ export class Colony3Scene extends Phaser.Scene {
       rec.model === "feed"
         ? [
             `${kit.label} YIELD ${Math.round(rec.yield * 100)}%  SEED ${formatSeed(rec.seed)}`,
-            `HANDLING ${rec.handling.accel}S / ${rec.handling.brake}S  GRIP ${rec.handling.grip > 0 ? `${rec.handling.grip}S` : "OFF"}  LUNGE ${rec.lunge}PX / ${rec.recharge}S`,
+            `HANDLING BUILD ${rec.handling.accel}S / STOP ${rec.handling.grip > 0 ? rec.handling.grip : rec.handling.brake}S  GRIP ${rec.handling.arm.toUpperCase()}  LUNGE ${rec.lunge}PX / ${rec.recharge}S`,
             `${rec.orient.toUpperCase()}  ${rec.input.toUpperCase()}`,
             ...(rec.entry.carried
               ? [

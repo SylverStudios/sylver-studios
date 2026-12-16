@@ -62,12 +62,19 @@ describe("hands: steering models", () => {
     );
     expect(colony3Config("fresh", undefined, undefined, 0, true, { grip: 0.2 }).gripT).toBe(0.2);
     expect(colony3Config("fresh").gripT).toBe(0);
+    expect(colony3Config("fresh", undefined, undefined, 0, true, { feed: true }).gripT).toBe(0.2);
+    expect(colony3Config("evolved", undefined, undefined, 0, true, { feed: true }).gripT).toBe(
+      0.08,
+    );
+    expect(
+      colony3Config("fresh", undefined, undefined, 0, true, { feed: true, grip: 0 }).gripT,
+    ).toBe(0);
   });
 });
 
 describe("hands: stepHands matches Colony3's own player step", () => {
-  for (const grip of [undefined, 0.2] as const) {
-    it(`away from the mother, grip ${grip ?? "off"}`, () => {
+  for (const grip of [0, 0.2] as const) {
+    it(`away from the mother, grip ${grip > 0 ? grip : "off"}`, () => {
       const sim = new Colony3(
         colony3Config("fresh", undefined, undefined, 0, true, { feed: true, grip }),
         3,

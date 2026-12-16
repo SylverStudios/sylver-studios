@@ -315,6 +315,7 @@ describe("colony3 pilots", () => {
     expect(c3Record(plain, "test", "").entry).toEqual({
       capsid: 3,
       charges: 1,
+      rechargeT: 0,
       dormantUsed: false,
       carried: false,
     });
@@ -325,11 +326,22 @@ describe("colony3 pilots", () => {
     expect(c3Record(hurt, "test", "").entry).toEqual({
       capsid: 2,
       charges: 0,
+      rechargeT: 0,
       dormantUsed: false,
       carried: true,
     });
-    const odd = new Colony3(colony3Config("fresh"), 7, { capsid: 9, charges: -1 });
-    expect(odd.entry).toEqual({ capsid: 3, charges: 0, dormantUsed: false, carried: true });
+    const odd = new Colony3(colony3Config("fresh"), 7, { capsid: 9, charges: -1, rechargeT: 99 });
+    expect(odd.entry).toEqual({
+      capsid: 3,
+      charges: 0,
+      rechargeT: odd.cfg.lungeRecharge - 1e-3,
+      dormantUsed: false,
+      carried: true,
+    });
+    const part = new Colony3(colony3Config("fresh"), 7, { capsid: 3, charges: 0, rechargeT: 1.1 });
+    expect(part.player.rechargeT).toBe(1.1);
+    const full = new Colony3(colony3Config("fresh"), 7, { capsid: 3, charges: 1, rechargeT: 1.1 });
+    expect(full.player.rechargeT).toBe(0);
     const spent = new Colony3(colony3Config("adapted"), 7, {
       capsid: 1,
       charges: 1,
@@ -1045,7 +1057,7 @@ describe("colony3 feed", () => {
     const rec = c3Record(sim, "portrait", "now", "touch");
     expect(rec.v).toBe(6);
     expect(rec.model).toBe("feed");
-    expect(rec.handling).toEqual({ accel: 0.45, brake: 0.4, grip: 0 });
+    expect(rec.handling).toEqual({ accel: 0.45, brake: 0.4, grip: 0.2, arm: "kit" });
     expect(rec.yield).toBe(0.04);
     expect(rec.morsels.thrown).toBeGreaterThan(0);
     expect(rec.sets.length).toBeGreaterThan(0);
@@ -1072,6 +1084,31 @@ describe("follow camera", () => {
       expect(cam.maxAbsence).toBeLessThanOrEqual(1.5);
       expect(cam.blind).toBe(0);
       expect(sim.cam.zoom).toBeLessThan(1.03);
+    }
+  });
+
+  test("never jumps the field: off-dash camera steps stay under 3 units through every arena fit", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const sim = new Colony3(
+        colony3Config("fresh", undefined, undefined, 0, true, { feed: true }),
+        seed,
+      );
+      sim.player.capsid = 99;
+      const pilot = new DodgePilot({ feed: "careful", hunt: "lead", careful: true });
+      let px = sim.cam.x;
+      let py = sim.cam.y;
+      let worst = 0;
+      while (sim.t < 200 && sim.result === "none") {
+        sim.step(DT, pilot.input(sim));
+        sim.drainEvents();
+        const p = sim.player;
+        if (p.lungeT < 0 && p.kickT < 0) {
+          worst = Math.max(worst, len(sim.cam.x - px, sim.cam.y - py));
+        }
+        px = sim.cam.x;
+        py = sim.cam.y;
+      }
+      expect(worst).toBeLessThan(3);
     }
   });
 

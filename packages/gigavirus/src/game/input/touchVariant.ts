@@ -28,15 +28,16 @@ export function controlVariant(search = window.location.search): C3ControlVarian
   const throwPx = urlNum(q, "throw", 15, 90, STICK_R);
   const follow = urlNum(q, "follow", 0, 4, STICK_FOLLOW);
   const th = Number.parseFloat(q.get("touchhandling") ?? "");
+  const pad = urlFlag(q, "pad");
   return {
     throw: throwPx,
     dead: urlNum(q, "dead", 0, throwPx / 2, Math.min(STICK_DEAD, throwPx / 2)),
     curve: urlNum(q, "curve", 0.3, 4, STICK_CURVE),
     follow,
     touchHandling: Number.isFinite(th) && th > 0 ? clamp(th, 0.05, 1.5) : -1,
-    pad: urlFlag(q, "pad"),
+    pad,
     finger: urlFlag(q, "finger"),
-    retap: urlFlag(q, "retap"),
+    retap: q.has("retap") ? urlFlag(q, "retap") : !pad,
     hand: handParam(search) ?? "auto",
   };
 }
