@@ -113,7 +113,7 @@ export const SPECIES = {
     bodyDiameter: 110,
     canvas: 128,
     behavior: "vortex",
-    params: { speed: 24, accel: 30, jitter: 20, pullRange: 4.6, pullStrength: 270, sense: 260 },
+    params: { speed: 24, accel: 30, jitter: 20, sense: 260 },
     faces: true,
     aware: true,
     spawnWeight: 0.45,

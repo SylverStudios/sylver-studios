@@ -1,0 +1,105 @@
+import type { Creature } from "./types.ts";
+
+export interface DishPressure {
+  largerShareEnd: number;
+  amoebaCap: number;
+  rotiferCap: number;
+  chaseSpeed: number;
+  chaseSpeedEarly: number;
+  chaseRampFrom: number;
+  chaseRampTo: number;
+  chaseAccel: number;
+  chaseSense: number;
+  chaseGiveUp: number;
+  huntersEarly: number;
+  huntersLate: number;
+  huntersLateAt: number;
+  alertGap: number;
+  pullStrength: number;
+  pullRange: number;
+}
+
+export const DISH_PRESSURE_OFF: Readonly<DishPressure> = {
+  largerShareEnd: 0.15,
+  amoebaCap: 4,
+  rotiferCap: 2,
+  chaseSpeed: 64,
+  chaseSpeedEarly: 64,
+  chaseRampFrom: 0.25,
+  chaseRampTo: 0.5,
+  chaseAccel: 90,
+  chaseSense: 300,
+  chaseGiveUp: 2.4,
+  huntersEarly: 99,
+  huntersLate: 99,
+  huntersLateAt: 1,
+  alertGap: 0,
+  pullStrength: 270,
+  pullRange: 4.6,
+};
+
+export const DISH_PRESSURE: DishPressure = {
+  largerShareEnd: 0.34,
+  amoebaCap: 5,
+  rotiferCap: 3,
+  chaseSpeed: 140,
+  chaseSpeedEarly: 140,
+  chaseRampFrom: 0.25,
+  chaseRampTo: 0.5,
+  chaseAccel: 300,
+  chaseSense: 440,
+  chaseGiveUp: 1.4,
+  huntersEarly: 1,
+  huntersLate: 2,
+  huntersLateAt: 0.65,
+  alertGap: 1.5,
+  pullStrength: 340,
+  pullRange: 4.9,
+};
+
+export function setDishPressure(over: Partial<DishPressure>): void {
+  Object.assign(DISH_PRESSURE, over);
+}
+
+function isKey(key: string): key is keyof DishPressure {
+  return Object.hasOwn(DISH_PRESSURE_OFF, key);
+}
+
+export function parseDishPressure(spec: string): Partial<DishPressure> {
+  const out: Partial<DishPressure> = {};
+  for (const part of spec.split(",")) {
+    const [key = "", raw = ""] = part.split(":").map((s) => s.trim());
+    if (key === "off") {
+      Object.assign(out, DISH_PRESSURE_OFF);
+      continue;
+    }
+    const v = Number.parseFloat(raw);
+    if (isKey(key) && Number.isFinite(v) && v >= 0) {
+      out[key] = v;
+    }
+  }
+  return out;
+}
+
+export function dishCap(speciesId: string): number | undefined {
+  if (speciesId === "amoeba") {
+    return DISH_PRESSURE.amoebaCap;
+  }
+  return speciesId === "rotifer" ? DISH_PRESSURE.rotiferCap : undefined;
+}
+
+export function vortexRange(c: Creature): number {
+  return c.r * DISH_PRESSURE.pullRange;
+}
+
+export function chaseSpeed(progress: number): number {
+  const p = DISH_PRESSURE;
+  const span = Math.max(1e-6, p.chaseRampTo - p.chaseRampFrom);
+  const u = Math.min(1, Math.max(0, (progress - p.chaseRampFrom) / span));
+  return p.chaseSpeedEarly + (p.chaseSpeed - p.chaseSpeedEarly) * u;
+}
+
+export function huntersAllowed(progress: number): number {
+  const p = DISH_PRESSURE;
+  return progress < p.huntersLateAt ? p.huntersEarly : p.huntersLate;
+}
