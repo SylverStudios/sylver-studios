@@ -206,6 +206,11 @@ export class ThreatGate {
     if (this.warned(c, t) || (!c.recycled && (this.born.has(c.id) || !reader.incoming(c, host)))) {
       return true;
     }
+    return this.hold(c, host);
+  }
+
+  hold(c: Creature, host: ThreatHost): false {
+    const t = host.time;
     const last = this.heldAt.get(c.id);
     if (last === undefined || t - last > this.numbers.heldGap) {
       this.counts.heldBack++;
