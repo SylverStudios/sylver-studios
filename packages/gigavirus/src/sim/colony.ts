@@ -14,7 +14,7 @@ const DEG = Math.PI / 180;
 export const COLONY = {
   radius: 210,
   seedSets: [3, 4, 5] as const,
-  seedLoss: 0.03,
+  seedLoss: 0.032,
   seedGain: 0.014,
   seedRatio: 0.3,
   seedFlight: 0.55,
@@ -46,7 +46,7 @@ export const COLONY = {
   pollenTurn: 21 * DEG,
   pollenSpeed: 0.42,
   pollenLife: [2.5, 3.1] as const,
-  pollenEvery: [1.7, 2.1, 1.9] as const,
+  pollenEvery: [2.2, 2.7, 2.5] as const,
   pollenWind: 0.75,
   pollenFirstWind: 1,
   pollenFirst: 1.6,

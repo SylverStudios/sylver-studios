@@ -117,7 +117,7 @@ describe("the Colony feed fight", () => {
     }
   });
 
-  it("each catch takes 3% of her starting area and grants 1.4% of the entry area, scaled by biomass", () => {
+  it("each catch takes 3.2% of her starting area and grants 1.4% of the entry area, scaled by biomass", () => {
     const sim = colonySim(["enzymes"]);
     sim.godMode = true;
     const boss = sim.bossCreature()!;
