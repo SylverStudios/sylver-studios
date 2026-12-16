@@ -6,7 +6,7 @@ import { Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { feedPaceGain } from "./feedPace.ts";
-import type { ThreatHost } from "./dishThreats.ts";
+import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
 import type { SimEvent } from "./events.ts";
 import { approachAngle, clamp, clamp01, len, TAU } from "./math.ts";
@@ -152,7 +152,6 @@ function blankCreature(species: SpeciesDef): Creature {
   };
 }
 const SPILL_PICKUP_DELAY = 0.55;
-const NO_ZONES: ReadonlyArray<ViewZone> = [];
 const SELF_HEADING: ReadonlySet<BehaviorId> = new Set<BehaviorId>([
   "patrol",
   "lumber",
@@ -224,6 +223,7 @@ export class Sim {
   readonly pullIds: Array<number> = [];
   speedBoost = 1;
   readonly threats: DishThreats | null;
+  readonly stageThreats: StageThreats | null;
   private threatHostCache: ThreatHost | null = null;
   private reversalAt = Number.NEGATIVE_INFINITY;
   private readonly mutRng: Rng;
@@ -249,9 +249,11 @@ export class Sim {
     this.blocked = options.blocked ?? new Set();
     this.finalStage = options.finalStage ?? STAGES.at(-1)?.id === this.stage.id;
     this.mutRng = new Rng((this.seed ^ hashString("mutations")) >>> 0);
-    this.threats = this.stage.threats
-      ? new DishThreats(new Rng((this.seed ^ hashString("threats")) >>> 0), this.stage.threats)
-      : null;
+    this.threats =
+      this.stage.threats === "dish"
+        ? new DishThreats(new Rng((this.seed ^ hashString("threats")) >>> 0))
+        : null;
+    this.stageThreats = this.threats;
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
     const r = this.stage.startRadius * this.mods.headStart;
@@ -498,8 +500,8 @@ export class Sim {
     }
     this.updateGroups(dt);
     this.stepCreatures(dt);
-    if (this.threats) {
-      this.threats.update(this.threatHost(), dt);
+    if (this.stageThreats) {
+      this.stageThreats.update(this.threatHost(), dt);
     }
     if (this.boss) {
       this.boss.update(this.bossHost(), dt);
@@ -656,8 +658,8 @@ export class Sim {
 
   private behaviorContext(): BehaviorContext {
     const p = this.player;
-    const hunting = this.phase === "feed" ? this.threats : null;
-    const dish = hunting?.rules.attacks ? hunting : null;
+    const hunting = this.phase === "feed" ? this.stageThreats : null;
+    const dish = this.phase === "feed" ? this.threats : null;
     return {
       rng: this.worldRng,
       arenaR: this.arenaR,
@@ -684,9 +686,7 @@ export class Sim {
             wallLane: DISH_PRESSURE.wallLane,
           }
         : undefined,
-      admitAlert: hunting?.rules.slots
-        ? (c) => hunting.admitAlert(c, this.threatHost())
-        : undefined,
+      admitAlert: hunting ? (c) => hunting.admitAlert(c, this.threatHost()) : undefined,
       rimFollow:
         dish && DISH_PRESSURE.followBand > 0
           ? {
@@ -853,7 +853,7 @@ export class Sim {
       const slide =
         this.phase === "feed" &&
         DISH_PRESSURE.wallLane > 0 &&
-        this.threats?.rules.attacks === true &&
+        this.threats !== null &&
         c.species.behavior === "hunt" &&
         c.mode === HUNT_CHASE;
       if (radial > 0) {
@@ -1131,7 +1131,7 @@ export class Sim {
     if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
       return;
     }
-    if (this.threats && !this.threats.allowHit(c, this.threatHost())) {
+    if (this.stageThreats && !this.stageThreats.allowHit(c, this.threatHost())) {
       return;
     }
     this.hit(c, nx, ny);
@@ -2305,21 +2305,21 @@ export class Sim {
     }
     c.alive = false;
     this.byId.delete(c.id);
-    this.threats?.forget(c.id);
+    this.stageThreats?.forget(c.id);
   }
 
   recueThreats(): void {
-    this.threats?.recue(this.time);
+    this.stageThreats?.recue(this.time);
   }
 
   threatHost(): ThreatHost {
     const p = this.player;
-    if (this.time - this.reversalAt >= 1 && this.threats) {
+    if (this.time - this.reversalAt >= 1 && this.stageThreats) {
       this.reversalAt = this.time;
       const stats = this.moveStats();
       const body = { x: 0, y: 0, vx: 0, vy: 0, r: p.r };
       const top = topSpeed(p.r, stats);
-      this.threats.updateBudgets(
+      this.stageThreats.updateBudgets(
         reversalOf((vx, dt) => {
           body.vx = vx;
           body.vy = 0;
@@ -2333,7 +2333,7 @@ export class Sim {
       h = {
         time: 0,
         view: this.view,
-        zones: NO_ZONES,
+        zones: this.controlZones,
         arenaR: this.arenaR,
         player: { x: 0, y: 0, vx: 0, vy: 0, r: 0, alive: false },
         edibleR: 0,
@@ -2351,7 +2351,7 @@ export class Sim {
     }
     h.time = this.time;
     h.view = this.view;
-    h.zones = this.threats?.rules.cover ? this.controlZones : NO_ZONES;
+    h.zones = this.controlZones;
     h.player.x = p.x;
     h.player.y = p.y;
     h.player.vx = p.vx;
@@ -2395,7 +2395,7 @@ export class Sim {
       view: this.view,
       bossActive: this.phase === "boss",
       hunterBias: this.mods.hunterBias,
-      capOf: this.threats?.rules.attacks ? (def) => dishCap(def.id) : undefined,
+      capOf: this.threats ? (def) => dishCap(def.id) : undefined,
       graceR: this.graceRadius(),
       graceHold: this.inGraceWindow(),
       seenThreats: this.seenThreats,

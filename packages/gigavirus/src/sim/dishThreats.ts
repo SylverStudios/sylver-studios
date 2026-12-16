@@ -1,13 +1,28 @@
-import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
-import type { SimEvent } from "./events.ts";
-import { HUNTER_BEHAVIORS } from "./behaviors.ts";
 import type { Steer } from "./behaviors.ts";
-import { DISH_PRESSURE, huntersAllowed, vortexRange } from "./dishPressure.ts";
+import { DISH_PRESSURE, vortexRange } from "./dishPressure.ts";
 import { approachAngle, clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
 import type { Rng } from "./rng.ts";
 import { SPECIES } from "./species.ts";
-import type { Creature, SpeciesDef, ThreatRules, ViewRect, ViewZone } from "./types.ts";
-import { AC_ALERT, AC_CHASE, LG_DASH, LG_WINDUP, SH_CHARGE } from "./veinBehaviors.ts";
+import {
+  clearOfControls,
+  CommitSlots,
+  inView,
+  ThreatGate,
+  touchesView,
+  underControl,
+} from "./threatGate.ts";
+import type {
+  CoverNumbers,
+  RailKind,
+  RailSource,
+  Sight,
+  StageThreats,
+  ThreatHost,
+  ThreatReader,
+} from "./threatGate.ts";
+import type { Creature } from "./types.ts";
+
+export type { ThreatHost, ThreatPlayer } from "./threatGate.ts";
 
 export type DishAttackKind = "curl" | "fan" | "bow" | "claim" | "inhale";
 export type DishAttackRole = "meal" | "exit" | "show";
@@ -90,29 +105,6 @@ export const THREAT = {
   zoneStep: 0.05,
 } as const;
 
-export const DISH_THREAT_RULES: ThreatRules = {
-  attacks: true,
-  gate: { visible: THREAT.visibleBudget, edge: THREAT.edgeBudget },
-  cover: true,
-  rail: true,
-  slots: DISH_PRESSURE,
-};
-
-function pursuing(c: Creature): boolean {
-  switch (c.species.behavior) {
-    case "hunt":
-      return c.mode === HUNT_ALERT || c.mode === HUNT_CHASE;
-    case "alertChase":
-      return c.mode === AC_ALERT || c.mode === AC_CHASE;
-    case "lunger":
-      return c.mode === LG_WINDUP || c.mode === LG_DASH;
-    case "shooter":
-      return c.mode === SH_CHARGE;
-    default:
-      return false;
-  }
-}
-
 const KIND_OF = new Map<string, DishAttackKind>([
   ["bacillus", "curl"],
   ["vibrio", "fan"],
@@ -120,33 +112,6 @@ const KIND_OF = new Map<string, DishAttackKind>([
   ["amoeba", "claim"],
   ["rotifer", "inhale"],
 ]);
-
-export interface ThreatPlayer {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  r: number;
-  alive: boolean;
-}
-
-export interface ThreatHost {
-  time: number;
-  view: ViewRect;
-  zones: ReadonlyArray<ViewZone>;
-  arenaR: number;
-  player: ThreatPlayer;
-  edibleR: number;
-  topSpeed: number;
-  reversal: number;
-  progress: number;
-  graceR: number;
-  active: boolean;
-  creatures: ReadonlyArray<Creature>;
-  byId(id: number): Creature | undefined;
-  spawn(def: SpeciesDef, x: number, y: number, r: number): Creature;
-  emit(e: SimEvent): void;
-}
 
 interface Attack {
   id: number;
@@ -185,14 +150,6 @@ export interface DishTellView {
   since: number;
 }
 
-interface RailSource {
-  id: number;
-  x: number;
-  y: number;
-  kind: "mother" | "volley" | "sweep";
-  heading: number;
-}
-
 interface ThreatMetrics {
   tells: Record<DishAttackKind, number>;
   fired: Record<DishAttackKind, number>;
@@ -228,23 +185,6 @@ function arcPoint(
   return out;
 }
 
-function inView(v: ViewRect, x: number, y: number, r: number, inset = 0): boolean {
-  return (
-    x - r > v.x + inset &&
-    x + r < v.x + v.w - inset &&
-    y - r > v.y + inset &&
-    y + r < v.y + v.h - inset
-  );
-}
-
-function touchesView(v: ViewRect, x: number, y: number, r: number): boolean {
-  return x + r > v.x && x - r < v.x + v.w && y + r > v.y && y - r < v.y + v.h;
-}
-
-function underControl(v: ViewRect, zones: ReadonlyArray<ViewZone>, x: number, y: number): boolean {
-  return zones.some((z) => len(x - v.x - z.x * v.w, y - v.y - z.y * v.h) < z.r * v.w);
-}
-
 interface Meal {
   c: Creature;
   eta: number;
@@ -268,6 +208,11 @@ interface Plan {
 }
 
 const TMP = { x: 0, y: 0, h: 0 };
+const COVER: CoverNumbers = {
+  reach: THREAT.tellReach,
+  slack: THREAT.zoneSlack,
+  step: THREAT.zoneStep,
+};
 const BODY = { x: 0, y: 0, h: 0 };
 
 function tellFor(kind: DishAttackKind, c: Creature): number {
@@ -285,25 +230,16 @@ function tellFor(kind: DishAttackKind, c: Creature): number {
   }
 }
 
-export class DishThreats {
+export class DishThreats implements StageThreats, ThreatReader {
   private readonly rng: Rng;
   private readonly attacks = new Map<number, Attack>();
   private readonly cool = new Map<number, number>();
-  private readonly cue = new CueClock();
-  private readonly seen = new Set<number>();
-  private readonly born = new Set<number>();
-  private readonly heldAt = new Map<number, number>();
-  private readonly cueOwner = new Map<number, number>();
+  private readonly slots = new CommitSlots(DISH_PRESSURE);
   private lastCommit = Number.NEGATIVE_INFINITY;
-  private resumedAt = Number.NEGATIVE_INFINITY;
   private lastDebut = Number.NEGATIVE_INFINITY;
-  private lastAlert = Number.NEGATIVE_INFINITY;
   private travelX = 0;
   private travelY = 0;
   private travelSteady = 0;
-  readonly rules: ThreatRules;
-  budget: number;
-  hidden: number;
   readonly metrics: ThreatMetrics = {
     tells: { curl: 0, fan: 0, bow: 0, claim: 0, inhale: 0 },
     fired: { curl: 0, fan: 0, bow: 0, claim: 0, inhale: 0 },
@@ -313,11 +249,26 @@ export class DishThreats {
     firstAt: { curl: -1, fan: -1, bow: -1, claim: -1, inhale: -1 },
   };
 
-  constructor(rng: Rng, rules: ThreatRules) {
+  readonly gate: ThreatGate = new ThreatGate(
+    {
+      visible: THREAT.visibleBudget,
+      edge: THREAT.edgeBudget,
+      bornAge: THREAT.bornAge,
+      heldGap: THREAT.heldGap,
+    },
+    this.metrics,
+  );
+
+  constructor(rng: Rng) {
     this.rng = rng;
-    this.rules = rules;
-    this.budget = rules.gate?.visible ?? THREAT.visibleBudget;
-    this.hidden = rules.gate?.edge ?? THREAT.edgeBudget;
+  }
+
+  get budget(): number {
+    return this.gate.budget;
+  }
+
+  get hidden(): number {
+    return this.gate.hidden;
   }
 
   tellOf(c: Creature, time: number): DishTellView | undefined {
@@ -338,16 +289,11 @@ export class DishThreats {
   }
 
   recue(time: number): void {
-    this.resumedAt = time;
-    this.cue.clear();
-    this.heldAt.clear();
-    this.born.clear();
+    this.gate.recue(time);
   }
 
   updateBudgets(reversal: number): void {
-    const gate = this.rules.gate;
-    this.budget = Math.max(gate?.visible ?? THREAT.visibleBudget, reactionBudget(reversal));
-    this.hidden = Math.max(gate?.edge ?? THREAT.edgeBudget, hiddenBudget(reversal));
+    this.gate.updateBudgets(reversal);
   }
 
   steer(c: Creature, host: ThreatHost, dt: number): boolean {
@@ -433,10 +379,7 @@ export class DishThreats {
   }
 
   update(host: ThreatHost, dt: number): void {
-    this.updateCues(host);
-    if (!this.rules.attacks) {
-      return;
-    }
+    this.gate.update(host, this);
     this.advance(host);
     if (host.active && host.player.alive) {
       this.trackChase(host, dt);
@@ -500,11 +443,7 @@ export class DishThreats {
         n.lifetime = THREAT.fanLife;
         n.noCull = true;
         n.parentId = c.id;
-        if (a.seen) {
-          this.cue.start(n.id, Math.max(a.t0, this.resumedAt));
-          this.seen.add(n.id);
-        }
-        this.cueOwner.set(n.id, c.id);
+        this.gate.adopt(n.id, c.id, a.seen ? a.t0 : undefined);
       }
       a.endAt = host.time;
       a.restUntil = host.time + 0.45;
@@ -515,59 +454,25 @@ export class DishThreats {
     host.emit({ type: "dishFire", id: c.id, kind: a.kind, x: c.x, y: c.y });
   }
 
-  private updateCues(host: ThreatHost): void {
+  tracked(c: Creature, host: ThreatHost): boolean {
+    return c.species.hazard || (c.r >= host.edibleR && c.species.spawnWeight > 0);
+  }
+
+  sight(c: Creature, host: ThreatHost): Sight {
     const v = host.view;
-    const t = host.time;
-    const p = host.player;
-    const cx = v.x + v.w / 2;
-    const cy = v.y + v.h / 2;
-    const reach = Math.max(v.w, v.h) * THREAT.railScreens;
-    for (const c of host.creatures) {
-      if (!c.alive) {
-        continue;
-      }
-      if (!c.species.hazard && (c.r < host.edibleR || c.species.spawnWeight <= 0)) {
-        this.cue.forget(c.id);
-        this.seen.delete(c.id);
-        this.born.delete(c.id);
-        continue;
-      }
-      const visible = touchesView(v, c.x, c.y, c.r);
-      const covered = visible && underControl(v, host.zones, c.x, c.y);
-      if (visible && !covered) {
-        if (c.age <= THREAT.bornAge && !this.cueOwner.has(c.id) && !this.seen.has(c.id)) {
-          this.born.add(c.id);
-        }
-        this.seen.add(c.id);
-        this.cue.update(c.id, t, true);
-      } else {
-        this.born.delete(c.id);
-        const flagged = !covered && this.rules.rail && this.railFlag(c, host, cx, cy, reach, p);
-        this.cue.update(c.id, t, flagged);
-      }
-      if (c.recycled && this.warned(c, t)) {
-        c.recycled = false;
-      }
+    if (!touchesView(v, c.x, c.y, c.r)) {
+      return "hidden";
     }
+    return underControl(v, host.zones, c.x, c.y) ? "covered" : "seen";
   }
 
-  private warned(c: Creature, t: number): boolean {
-    return this.cue.age(c.id, t) >= (this.seen.has(c.id) ? this.budget : this.hidden);
-  }
-
-  private railFlag(
-    c: Creature,
-    host: ThreatHost,
-    cx: number,
-    cy: number,
-    reach: number,
-    p: ThreatPlayer,
-  ): boolean {
+  railed(c: Creature, host: ThreatHost): boolean {
     const v = host.view;
+    const p = host.player;
     const ex = Math.max(v.x - c.x, 0, c.x - (v.x + v.w));
     const ey = Math.max(v.y - c.y, 0, c.y - (v.y + v.h));
     const out = len(ex, ey) - c.r;
-    if (out > reach) {
+    if (out > Math.max(v.w, v.h) * THREAT.railScreens) {
       return false;
     }
     if (this.attacks.has(c.id)) {
@@ -577,6 +482,8 @@ export class DishThreats {
     const dy = p.y - c.y;
     const d = len(dx, dy) || 1;
     if (c.species.hazard) {
+      const cx = v.x + v.w / 2;
+      const cy = v.y + v.h / 2;
       const toView = (c.vx * (cx - c.x) + c.vy * (cy - c.y)) / (len(cx - c.x, cy - c.y) || 1);
       return toView > 0;
     }
@@ -588,56 +495,7 @@ export class DishThreats {
     return closing > 0 && out < closing * THREAT.railHorizon;
   }
 
-  railSources(host: ThreatHost): Array<RailSource> {
-    if (!this.rules.rail) {
-      return [];
-    }
-    const v = host.view;
-    const cx = v.x + v.w / 2;
-    const cy = v.y + v.h / 2;
-    const reach = Math.max(v.w, v.h) * THREAT.railScreens;
-    const out: Array<RailSource> = [];
-    for (const c of host.creatures) {
-      if (!c.alive || touchesView(v, c.x, c.y, c.r)) {
-        continue;
-      }
-      if (!c.species.hazard && (c.r < host.edibleR || c.species.spawnWeight <= 0)) {
-        continue;
-      }
-      if (!this.railFlag(c, host, cx, cy, reach, host.player)) {
-        continue;
-      }
-      const a = this.attacks.get(c.id);
-      const kind = c.species.hazard
-        ? "volley"
-        : a && a.kind !== "fan"
-          ? "sweep"
-          : a
-            ? "volley"
-            : "mother";
-      out.push({ id: c.id, x: c.x, y: c.y, kind, heading: c.heading });
-    }
-    return out;
-  }
-
-  allowHit(c: Creature, host: ThreatHost): boolean {
-    if (!host.active || !this.rules.gate) {
-      return true;
-    }
-    const t = host.time;
-    if (this.warned(c, t) || (!c.recycled && (this.born.has(c.id) || !this.incoming(c, host)))) {
-      return true;
-    }
-    const last = this.heldAt.get(c.id);
-    if (last === undefined || t - last > THREAT.heldGap) {
-      this.metrics.heldBack++;
-      host.emit({ type: "heldBack", id: c.id, x: c.x, y: c.y, species: c.species.id });
-    }
-    this.heldAt.set(c.id, t);
-    return false;
-  }
-
-  private incoming(c: Creature, host: ThreatHost): boolean {
+  incoming(c: Creature, host: ThreatHost): boolean {
     if (c.species.hazard || this.attacks.has(c.id)) {
       return true;
     }
@@ -647,12 +505,21 @@ export class DishThreats {
     return own >= host.topSpeed * THREAT.railOwn;
   }
 
+  railSources(host: ThreatHost): Array<RailSource> {
+    return this.gate.railSources(host, this, (c) => this.railKind(c));
+  }
+
+  private railKind(c: Creature): RailKind {
+    const a = this.attacks.get(c.id);
+    return c.species.hazard ? "volley" : a && a.kind !== "fan" ? "sweep" : a ? "volley" : "mother";
+  }
+
+  allowHit(c: Creature, host: ThreatHost): boolean {
+    return this.gate.allowHit(c, host, this);
+  }
+
   forget(id: number): void {
-    this.cue.forget(id);
-    this.seen.delete(id);
-    this.born.delete(id);
-    this.heldAt.delete(id);
-    this.cueOwner.delete(id);
+    this.gate.forget(id);
     this.cool.delete(id);
   }
 
@@ -846,10 +713,10 @@ export class DishThreats {
     if (this.metrics.firstAt[kind] < 0 && t - this.lastDebut < THREAT.debutGap) {
       return undefined;
     }
-    if (!inView(host.view, c.x, c.y, c.r) || this.cue.age(c.id, t) < THREAT.seenBefore) {
+    if (!inView(host.view, c.x, c.y, c.r) || this.gate.age(c.id, t) < THREAT.seenBefore) {
       return undefined;
     }
-    if (!this.clearOfControls(c, tellFor(kind, c), host)) {
+    if (!clearOfControls(c, tellFor(kind, c), host, COVER)) {
       return undefined;
     }
     if (kind === "fan" && c.groupId !== 0) {
@@ -869,59 +736,31 @@ export class DishThreats {
   }
 
   admitAlert(c: Creature, host: ThreatHost): boolean {
-    const slots = this.rules.slots;
-    if (!slots) {
-      return true;
-    }
     const t = host.time;
-    if (t - this.lastAlert < slots.alertGap) {
+    if (!this.slots.ready(t)) {
       return false;
     }
-    if (!inView(host.view, c.x, c.y, c.r) || this.cue.age(c.id, t) < THREAT.seenBefore) {
+    if (!inView(host.view, c.x, c.y, c.r) || this.gate.age(c.id, t) < THREAT.seenBefore) {
       return false;
     }
-    const p = c.species.params;
-    if (!this.clearOfControls(c, p.alertTime ?? p.windup ?? 0.75, host)) {
+    if (!clearOfControls(c, c.species.params.alertTime ?? 0.75, host, COVER)) {
       return false;
     }
     let hunters = 0;
     for (const o of host.creatures) {
       if (
         o.alive &&
-        HUNTER_BEHAVIORS.has(o.species.behavior) &&
+        o.species.behavior === "hunt" &&
         o.r >= host.edibleR &&
-        (pursuing(o) || this.attacks.has(o.id))
+        (o.mode === HUNT_ALERT || o.mode === HUNT_CHASE || this.attacks.has(o.id))
       ) {
         hunters++;
       }
     }
-    if (hunters >= huntersAllowed(slots, host.progress)) {
+    if (!this.slots.room(hunters, host.progress)) {
       return false;
     }
-    this.lastAlert = t;
-    return true;
-  }
-
-  private clearOfControls(c: Creature, tell: number, host: ThreatHost): boolean {
-    if (host.zones.length === 0) {
-      return true;
-    }
-    const v = host.view;
-    const p = host.player;
-    const sp = len(p.vx, p.vy);
-    const k = sp > host.topSpeed ? host.topSpeed / sp : 1;
-    const n = Math.ceil(tell / THREAT.zoneStep);
-    for (let i = 0; i <= n; i++) {
-      const tau = (tell * i) / n;
-      const x = c.x - p.vx * k * tau;
-      const y = c.y - p.vy * k * tau;
-      const keep = c.r * THREAT.tellReach + THREAT.zoneSlack * host.topSpeed * tau;
-      for (const z of host.zones) {
-        if (len(x - v.x - z.x * v.w, y - v.y - z.y * v.h) < z.r * v.w + keep) {
-          return false;
-        }
-      }
-    }
+    this.slots.take(t);
     return true;
   }
 
@@ -1365,7 +1204,7 @@ export class DishThreats {
       needleR: Math.max(THREAT.needleMin, p.r * THREAT.needleR),
       needleV: THREAT.fanSpeed * host.topSpeed,
       fired: false,
-      seen: this.seen.has(c.id),
+      seen: this.gate.seen.has(c.id),
       mx: meal?.x ?? plan.qx,
       my: meal?.y ?? plan.qy,
     };
