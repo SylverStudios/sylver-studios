@@ -4,6 +4,8 @@ import { dishSd } from "../../sim/proto/c3route.ts";
 import { C3 } from "../../sim/proto/colony3.ts";
 import { shotHeading } from "../../sim/proto/colony3.ts";
 import type { C3Band, C3Body, C3Event, Colony3 } from "../../sim/proto/colony3.ts";
+import { seedAt } from "../../sim/proto/c3feed.ts";
+import type { C3Seed } from "../../sim/proto/c3feed.ts";
 import { flashScale, flickerRate } from "../services.ts";
 
 export interface C3Insets {
@@ -401,26 +403,23 @@ export class Colony3View {
         y + Math.sin(a) * r * 0.5,
       );
     }
-    for (const leg of sim.huntLegs) {
-      if (sim.t < leg.lean - 0.05 || sim.t >= leg.t0) {
-        continue;
-      }
-      const u = Math.min(1, Math.max(0, (sim.t - leg.lean) / Math.max(0.05, leg.t0 - leg.lean)));
-      const a = this.sa(Math.atan2(leg.dy, leg.dx));
-      const ca = Math.cos(a);
-      const sa = Math.sin(a);
-      const r0 = r + this.px(5);
-      const r1 = r + this.px(12 + 8 * u);
-      g.lineStyle(this.px(3), INK, 0.8);
-      g.lineBetween(x + ca * r0, y + sa * r0, x + ca * r1, y + sa * r1);
-      g.lineStyle(this.px(2), EDIBLE, 0.6 + 0.4 * u);
-      g.lineBetween(x + ca * r0, y + sa * r0, x + ca * r1, y + sa * r1);
-      for (const s of [2.5, -2.5]) {
+    const leg = sim.huntPlant(sim.t);
+    if (leg && sim.t < leg.t1) {
+      const u = Math.min(1, Math.max(0, (sim.t - leg.lean) / Math.max(0.05, leg.t1 - leg.lean)));
+      const px = this.sx(leg.bx, leg.by);
+      const py = this.sy(leg.bx, leg.by);
+      const pr = r * (1.9 - 0.9 * u) + this.px(3);
+      g.lineStyle(this.px(4), INK, 0.7);
+      g.strokeCircle(px, py, pr);
+      g.lineStyle(this.px(2), EDIBLE, 0.5 + 0.5 * u);
+      g.strokeCircle(px, py, pr);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * TAU + Math.PI / 4;
         g.lineBetween(
-          x + ca * r1,
-          y + sa * r1,
-          x + ca * r1 + Math.cos(a + s) * this.px(6),
-          y + sa * r1 + Math.sin(a + s) * this.px(6),
+          px + Math.cos(a) * pr,
+          py + Math.sin(a) * pr,
+          px + Math.cos(a) * (pr + this.px(6)),
+          py + Math.sin(a) * (pr + this.px(6)),
         );
       }
     }
@@ -468,6 +467,7 @@ export class Colony3View {
       if (s.state !== "fly") {
         continue;
       }
+      this.drawSeedTrail(sim, s);
       const fade = sim.seedFade(s, sim.t);
       const pulse = fade > 0 ? 0.5 + 0.5 * Math.sin(this.t * flickerRate(22)) : 0;
       const rr = sr * (1 - 0.35 * fade) * (1 + 0.12 * pulse);
@@ -477,6 +477,50 @@ export class Colony3View {
       g.fillCircle(x, y, rr);
       g.lineStyle(lw, EDIBLE, 1 - 0.4 * fade * pulse);
       g.strokeCircle(x, y, rr);
+    }
+  }
+
+  private drawSeedTrail(sim: Colony3, s: C3Seed): void {
+    const g = this.g;
+    const tau = sim.t - s.t0;
+    const w = { x: 0, y: 0, vx: 0, vy: 0 };
+    const pts: Array<{ x: number; y: number }> = [{ x: s.x, y: s.y }];
+    let run = 0;
+    let lx = s.x;
+    let ly = s.y;
+    const trail = C3.seedD / 2 + C3.seedTrail;
+    for (let k = 1; k <= 16 && run < trail; k++) {
+      seedAt(s.segs, Math.max(0, tau - k * 0.02), w);
+      run += len(w.x - lx, w.y - ly);
+      lx = w.x;
+      ly = w.y;
+      pts.push({ x: w.x, y: w.y });
+      if (tau - k * 0.02 <= 0) {
+        break;
+      }
+    }
+    for (let i = 1; i < pts.length; i++) {
+      const f = 1 - i / pts.length;
+      g.lineStyle(this.px(1 + 2.4 * f), EDIBLE, 0.55 * f);
+      g.lineBetween(
+        this.sx(pts[i - 1].x, pts[i - 1].y),
+        this.sy(pts[i - 1].x, pts[i - 1].y),
+        this.sx(pts[i].x, pts[i].y),
+        this.sy(pts[i].x, pts[i].y),
+      );
+    }
+    for (const seg of s.segs.slice(1)) {
+      const age = tau - seg.t;
+      if (age < 0 || age > C3.seedBankFlash) {
+        continue;
+      }
+      const u = age / C3.seedBankFlash;
+      const x = this.sx(seg.x, seg.y);
+      const y = this.sy(seg.x, seg.y);
+      g.lineStyle(this.px(1.8), EDIBLE, 0.9 * (1 - u) * flashScale());
+      g.strokeCircle(x, y, this.px(C3.seedD / 2 + 3 + 10 * u));
+      g.fillStyle(NEEDLE_TIP, 0.5 * (1 - u) * flashScale());
+      g.fillCircle(x, y, this.px(3 * (1 - u)));
     }
   }
 
@@ -560,6 +604,45 @@ export class Colony3View {
     return { x: b.px + Math.cos(a) * d, y: b.py + Math.sin(a) * d };
   }
 
+  private drawSweepChevrons(b: C3Band, e: { x: number; y: number }, u: number): void {
+    const g = this.top;
+    const dx = e.x - b.px;
+    const dy = e.y - b.py;
+    const l = len(dx, dy);
+    if (l < 30) {
+      return;
+    }
+    const tx = dx / l;
+    const ty = dy / l;
+    const nx = -ty * b.dir;
+    const ny = tx * b.dir;
+    const arm = 6;
+    for (const [k, at] of [0.5, 0.88].entries()) {
+      const phase = (this.t * C3.chevronRate + k * 0.5) % 1;
+      const off = 4 + 10 * phase;
+      const cx = b.px + tx * l * at + nx * off;
+      const cy = b.py + ty * l * at + ny * off;
+      const pts = [
+        { x: cx - nx * arm + tx * arm, y: cy - ny * arm + ty * arm },
+        { x: cx, y: cy },
+        { x: cx - nx * arm - tx * arm, y: cy - ny * arm - ty * arm },
+      ];
+      g.lineStyle(this.px(2.2), DANGER, (0.55 + 0.4 * u) * (1 - 0.5 * phase));
+      g.lineBetween(
+        this.sx(pts[0].x, pts[0].y),
+        this.sy(pts[0].x, pts[0].y),
+        this.sx(cx, cy),
+        this.sy(cx, cy),
+      );
+      g.lineBetween(
+        this.sx(cx, cy),
+        this.sy(cx, cy),
+        this.sx(pts[2].x, pts[2].y),
+        this.sy(pts[2].x, pts[2].y),
+      );
+    }
+  }
+
   private drawBands(sim: Colony3): void {
     const g = this.top;
     const t = sim.t;
@@ -582,6 +665,7 @@ export class Colony3View {
           g.beginPath();
           g.arc(x0, y0, this.px(20), this.sa(b.a0), sweep, b.dir < 0);
           g.strokePath();
+          this.drawSweepChevrons(b, e, u);
         }
         continue;
       }

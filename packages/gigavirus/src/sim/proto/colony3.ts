@@ -1,13 +1,13 @@
 import { clamp, len, TAU } from "../math.ts";
 import { Rng } from "../rng.ts";
 import { seedAt, seedPath, segPointDist } from "./c3feed.ts";
-import type { C3Seed, SeedFlight, SeedSeg } from "./c3feed.ts";
+import type { C3Seed, SeedFlight, SeedSeg, Vec } from "./c3feed.ts";
 import { C3Field, dishClamp, dishSd, interceptStep, routeExists, steerRate } from "./c3route.ts";
 import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-2";
+export const PROTO3_BUILD = "c3-feed-3";
 
 export const C3 = {
   P: 195,
@@ -178,35 +178,44 @@ export const C3 = {
   pieceCut: [100, 140, 0.6, 1],
   pieceFar: [130, 160, 1.2, 3.5],
   pieceBank: [50, 140, 3, 5],
+  seedTrail: 10,
+  rebankNear: 60,
+  rebankLane: 30 * DEG,
+  rebankSocketPen: 30,
+  seedBankFlash: 0.18,
+  chevronRate: 1.4,
   pieceRoute: [90, 150, 1.8, 3.2],
   gateSpan: 4.4,
   gateExit: 0.5,
   gateTurns: [8, -8, 16, -16],
   lungeFoodAfter: 0.15,
-  huntSpeed: 0.8,
+  huntSpeed: 1.15,
   huntLean: 0.4,
-  huntLeanSpeed: 0.75,
-  huntAwayMin: 70 * DEG,
-  huntInside: 105 * DEG,
-  huntLegLo: 1,
-  huntLegHi: 1.35,
-  huntInset: 14,
-  huntWallBand: 60,
-  huntTurnLo: 35 * DEG,
-  huntTurnHi: 145 * DEG,
-  huntFirstBurst: 0.55,
-  huntEvery: 1.6,
+  huntRecoil: 0.6,
+  huntRecoilSep: 220,
+  huntPlant: 0.7,
+  huntWall: 60,
+  huntLegMin: 140,
+  huntLegMax: 210,
+  huntLegShort: 70,
+  huntAway: 100 * DEG,
+  huntLateral: 75 * DEG,
+  huntDepart: 135 * DEG,
+  huntPass: 24,
+  huntJitter: 30,
+  huntFlee: 0.15,
+  huntTries: 8,
+  huntFaced: 220,
+  huntCrossFirst: 2.5,
+  huntCrossEvery: 6,
+  huntGuardTurns: [8, -8, 15, -15],
+  huntGuardRing: [15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 120, -120, 150, -150, 180],
   huntTell: 0.35,
-  huntTellLong: 0.5,
   huntCueMin: 0.6,
-  huntTurnGap: 0.4,
   huntFan: [0, 34 * DEG, -34 * DEG, 68 * DEG, -68 * DEG],
   huntSpray: [55 * DEG, 77 * DEG, 99 * DEG],
   huntShotSpeed: 0.65,
   huntLife: 2,
-  huntSpan: 4,
-  huntDelay: 0.25,
-  huntTries: 4,
 } as const;
 
 export const PHASE_NAMES: ReadonlyArray<string> = ["BUD", "SPLIT", "BLOOM"];
@@ -482,7 +491,7 @@ export interface C3Volley {
   slot: number;
   show: number;
   fire: number;
-  state: "planned" | "shown";
+  state: "planned" | "shown" | "dropped";
   postponed: boolean;
   angles: Array<number>;
   lead: number;
@@ -600,7 +609,7 @@ export interface C3Metrics {
   sets: Array<C3SetLog>;
   hunt: C3HuntLog | null;
   phaseHits: Array<number>;
-  feedGate: { checked: number; rotated: number; sealed: number };
+  feedGate: { checked: number; rotated: number; sealed: number; rebanked: number };
 }
 
 export interface C3SetLog {
@@ -620,13 +629,15 @@ export interface C3HuntLog {
   bursts: number;
   lunges: number;
   byLunge: boolean;
-  checks: number;
-  vetoed: number;
-  opened: number;
-  delayed: number;
-  bent: number;
-  unsolved: number;
+  faced: number;
   legs: number;
+  plants: number;
+  reachable: number;
+  firstReach: number;
+  fallback: number;
+  firstFallback: boolean;
+  unsolved: number;
+  thinned: number;
   time: number;
   liveSum: number;
   liveMax: number;
@@ -644,19 +655,24 @@ export interface C3Set {
 }
 
 export interface C3HuntLeg {
-  lean: number;
   t0: number;
+  lean: number;
   t1: number;
-  lx: number;
-  ly: number;
+  t2: number;
   ax: number;
   ay: number;
   bx: number;
   by: number;
-  dx: number;
-  dy: number;
-  inside: boolean;
-  wall: boolean;
+  recoil: boolean;
+  planned: boolean;
+  relaxed: boolean;
+}
+
+interface PlantCand {
+  x: number;
+  y: number;
+  tier: number;
+  score: number;
 }
 
 interface PieceSpec {
@@ -666,6 +682,7 @@ interface PieceSpec {
   tHi: number;
   side: number;
   bank: boolean;
+  socket?: boolean;
 }
 
 interface PiecePick {
@@ -681,6 +698,7 @@ interface PiecePick {
   ex: number;
   ey: number;
   pen: number;
+  bank?: boolean;
 }
 
 export interface C3Input {
@@ -835,13 +853,13 @@ export class Colony3 {
   };
   private setNext: number = C3.setFirst;
   private setCount = 0;
+  private budSets = 0;
+  private lastCatches: Array<Vec> = [];
   private easySide = 1;
   private hist: Array<{ t: number; x: number; y: number }> = [];
   private lungeFed = false;
   private lungeEndT = Number.NEGATIVE_INFINITY;
-  private huntBurst = -1;
   private huntKind = 0;
-  private huntBend = false;
   private prevX = 0;
   private prevY = 0;
 
@@ -942,7 +960,7 @@ export class Colony3 {
       sets: [],
       hunt: null,
       phaseHits: [0, 0, 0],
-      feedGate: { checked: 0, rotated: 0, sealed: 0 },
+      feedGate: { checked: 0, rotated: 0, sealed: 0, rebanked: 0 },
     };
     if (cfg.feed) {
       this.easySide = this.rng.chance(0.5) ? 1 : -1;
@@ -1791,6 +1809,7 @@ export class Colony3 {
     const t = this.t;
     if (this.hunt) {
       this.scheduleHunt(t);
+      this.scheduleHuntFire(t);
       return;
     }
     if (this.mother.edible) {
@@ -1835,6 +1854,17 @@ export class Colony3 {
         this.planGlide("stitch", t);
         this.glideNext = -1;
       }
+    }
+  }
+
+  private scheduleHuntFire(t: number): void {
+    if (t >= this.nextPollen - C3.pollenWind) {
+      this.planPollen(this.nextPollen, C3.pollenWind);
+      this.nextPollen += C3.pollenEvery[2];
+    }
+    if (this.crossNext >= 0 && t >= this.crossNext - C3.crossWind) {
+      this.planCross(this.crossNext, true);
+      this.crossNext += C3.huntCrossEvery;
     }
   }
 
@@ -1956,7 +1986,13 @@ export class Colony3 {
     this.pollenCount++;
     const slots = C3.pollenSlots;
     const gap = slots - n;
-    const start = this.rng.int(0, slots - 1);
+    let start = this.rng.int(0, slots - 1);
+    if (this.hunt) {
+      this.motherAt(fire, this.tmp);
+      const b = Math.atan2(this.player.y - this.tmp.y, this.player.x - this.tmp.x);
+      const k = Math.round((wrapPi(b - this.ringA) / TAU) * slots - (gap - 1) / 2);
+      start = (((k + this.rng.int(-1, 1)) % slots) + slots) % slots;
+    }
     const angles: Array<number> = [];
     for (let i = 0; i < slots; i++) {
       if ((i - start + slots) % slots < gap) {
@@ -1996,14 +2032,16 @@ export class Colony3 {
     });
   }
 
-  private planCross(fire: number): void {
+  private planCross(fire: number, hunt = false): void {
     const s = this.crossSide;
     this.crossSide = 1 - s;
     const p = this.player;
-    this.snapX = p.x;
-    this.snapY = p.y;
-    this.snapNext = fire + C3.crossGap + C3.snapAfter;
-    this.glideNext = fire + C3.glideAfter;
+    if (!hunt) {
+      this.snapX = p.x;
+      this.snapY = p.y;
+      this.snapNext = fire + C3.crossGap + C3.snapAfter;
+      this.glideNext = fire + C3.glideAfter;
+    }
     const m = this.mother;
     const spin = (p.x - m.x) * p.vy - (p.y - m.y) * p.vx >= 0 ? 1 : -1;
     const px = p.x + p.vx * C3.crossLead;
@@ -2274,11 +2312,18 @@ export class Colony3 {
       if (v.state === "planned" && t >= v.show) {
         this.showVolley(v);
       }
+      if (v.state === "dropped") {
+        continue;
+      }
       if (v.state === "shown" && t >= v.fire) {
+        this.anchorAt(v.anchor, v.slot, t, this.tmp);
         if (v.fam === "hunt" && this.hunt) {
           this.hunt.bursts++;
+          const p = this.player;
+          if (len(p.x - this.tmp.x, p.y - this.tmp.y) <= C3.huntFaced) {
+            this.hunt.faced++;
+          }
         }
-        this.anchorAt(v.anchor, v.slot, t, this.tmp);
         this.emit({ type: "fire", fam: v.fam, x: this.tmp.x, y: this.tmp.y });
         continue;
       }
@@ -2347,12 +2392,14 @@ export class Colony3 {
         }
       }
     }
-    if (v.fam === "hunt") {
-      const g = this.huntGate(v, pick);
-      if (!g) {
+    if (this.hunt && (v.fam === "pollen" || v.fam === "cross")) {
+      const kept = this.huntGuard(v, pick, horizon);
+      if (!kept) {
+        v.state = "dropped";
+        this.hunt.thinned++;
         return;
       }
-      pick = g;
+      pick = kept;
     }
     v.state = "shown";
     if (v.rot !== 0) {
@@ -2362,6 +2409,27 @@ export class Colony3 {
       v.gy = Math.sin(ga);
     }
     this.accept(pick);
+  }
+
+  private huntGuard(v: C3Volley, pick: C3Cand, horizon: number): C3Cand | null {
+    for (const leg of this.huntLegs.filter((l) => l.t2 > this.t + 0.1).slice(0, 2)) {
+      if (!this.touchBy(leg.t2)) {
+        continue;
+      }
+      if (this.touchBy(leg.t2, pick)) {
+        return pick;
+      }
+      for (const d of v.fam === "pollen" ? C3.huntGuardRing : C3.huntGuardTurns) {
+        const rot = v.rot + d * DEG;
+        const c = v.make(rot, -1);
+        if (this.routeOk(horizon, c) && this.touchBy(leg.t2, c)) {
+          v.rot = rot;
+          return c;
+        }
+      }
+      return v.fam === "pollen" ? pick : null;
+    }
+    return pick;
   }
 
   private accept(c: C3Cand): void {
@@ -3008,7 +3076,17 @@ export class Colony3 {
     };
     let picks = this.pickPieces(set, side);
     if (this.phase === 0) {
+      if (this.budSets === 1) {
+        picks = this.rebank(set, side, picks);
+      }
+      this.budSets++;
       picks = this.gateBud(set, picks);
+    }
+    this.lastCatches = [];
+    for (const pk of picks) {
+      if (!pk.bank) {
+        this.lastCatches.push({ x: pk.qx, y: pk.qy });
+      }
     }
     this.set = set;
     this.metrics.sets.push(set.log);
@@ -3061,6 +3139,7 @@ export class Colony3 {
     }
     const far = this.bestPiece(spec(C3.pieceFar, -side, true), set, ax, ay, -1, C3.setOffsets, out);
     if (far) {
+      far.bank = true;
       out.push(far);
     }
     const extra = set.n - 3;
@@ -3079,6 +3158,50 @@ export class Colony3 {
       }
     }
     return out;
+  }
+
+  private rebank(set: C3Set, side: number, picks: Array<PiecePick>): Array<PiecePick> {
+    const i = picks.findIndex((pk) => pk.bank);
+    const last = picks[i];
+    if (!last || !this.easyBank(set, last)) {
+      return picks;
+    }
+    this.motherAt(set.releaseAt, this.tmp);
+    const al = len(set.snapX - this.tmp.x, set.snapY - this.tmp.y) || 1;
+    const ax = (set.snapX - this.tmp.x) / al;
+    const ay = (set.snapY - this.tmp.y) / al;
+    const rest = picks.filter((_, k) => k !== i);
+    const alt = this.bestPiece(
+      { ...spec(C3.pieceFar, side, true), socket: true },
+      set,
+      ax,
+      ay,
+      -1,
+      C3.setOffsets,
+      rest,
+    );
+    if (!alt || this.easyBank(set, alt)) {
+      return picks;
+    }
+    this.metrics.feedGate.rebanked++;
+    alt.bank = true;
+    const out = [...picks];
+    out[i] = alt;
+    return out;
+  }
+
+  private easyBank(set: C3Set, pk: PiecePick): boolean {
+    const t = set.releaseAt + pk.tq;
+    for (const b of this.bodies) {
+      if (!b.alive || !b.edible || b.kind !== "daughter") {
+        continue;
+      }
+      this.bodyAt(b, t, this.tmp);
+      if (len(this.tmp.x - pk.qx, this.tmp.y - pk.qy) < C3.rebankNear) {
+        return true;
+      }
+    }
+    return this.lastCatches.some((q) => len(q.x - pk.qx, q.y - pk.qy) < C3.rebankNear);
   }
 
   private seedOrigin(slot: number, a: number, t0: number, out: Walker): void {
@@ -3222,6 +3345,9 @@ export class Colony3 {
     if (dishSd(px, py, this.hw, this.hh, this.rc) > -28) {
       pen += 20;
     }
+    if (spec.socket && !this.acrossSocket(px, py, set.releaseAt + pt, sx, sy)) {
+      pen += C3.rebankSocketPen;
+    }
     seedAt(segs, life, w);
     const ex = w.x;
     const ey = w.y;
@@ -3238,6 +3364,18 @@ export class Colony3 {
     }
     pen += this.ridePenalty(segs, t0) + this.rng.range(0, 6);
     return { a: 0, ox: 0, oy: 0, off, segs, route: 0, qx: px, qy: py, tq: pt, ex, ey, pen };
+  }
+
+  private acrossSocket(x: number, y: number, t: number, sx: number, sy: number): boolean {
+    for (const slot of [0, 1]) {
+      this.socketAt(slot, t, C3.daughterD, this.tmp);
+      const lane = Math.atan2(sy - this.tmp.y, sx - this.tmp.x);
+      const to = Math.atan2(y - this.tmp.y, x - this.tmp.x);
+      if (Math.abs(wrapPi(to - lane)) < C3.rebankLane) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private ridePenalty(segs: Array<SeedSeg>, t0: number): number {
@@ -3446,15 +3584,17 @@ export class Colony3 {
       end: -1,
       hits: 0,
       bursts: 0,
+      faced: 0,
       lunges: 0,
       byLunge: false,
-      checks: 0,
-      vetoed: 0,
-      opened: 0,
-      delayed: 0,
-      bent: 0,
-      unsolved: 0,
       legs: 0,
+      plants: 0,
+      reachable: 0,
+      firstReach: -1,
+      fallback: 0,
+      firstFallback: false,
+      unsolved: 0,
+      thinned: 0,
       time: 0,
       liveSum: 0,
       liveMax: 0,
@@ -3477,117 +3617,266 @@ export class Colony3 {
         this.emit({ type: "reabsorb", x: b.x, y: b.y });
       }
     }
+    this.snapNext = -1;
+    this.glideNext = -1;
+    this.nurseNext = -1;
+    this.crossNext = t + C3.huntCrossFirst;
+    if (this.nextPollen < t + C3.pollenWind) {
+      this.nextPollen = t + C3.pollenWind;
+    }
     this.motherAt(t, this.tmp);
     const x0 = this.tmp.x;
     const y0 = this.tmp.y;
-    this.motherAt(t + 0.05, this.tmp);
-    let dx = (this.tmp.x - x0) / 0.05;
-    let dy = (this.tmp.y - y0) / 0.05;
-    if (len(dx, dy) < 1) {
-      dx = x0 - this.player.x;
-      dy = y0 - this.player.y;
-    }
-    const dl = len(dx, dy) || 1;
     this.moves = this.moves.filter((mv) => mv.t0 <= t);
     this.huntLegs = [];
-    this.huntBurst = t + C3.huntFirstBurst;
     this.huntKind = 0;
-    this.huntBend = false;
-    this.addLeg(t, x0, y0, dx / dl, dy / dl);
+    const end = this.recoilPoint(x0, y0);
+    const leg: C3HuntLeg = {
+      t0: t,
+      lean: t + Math.max(0, C3.huntRecoil - C3.huntLean),
+      t1: t + C3.huntRecoil,
+      t2: t + C3.huntRecoil + C3.huntPlant,
+      ax: x0,
+      ay: y0,
+      bx: end.x,
+      by: end.y,
+      recoil: true,
+      planned: true,
+      relaxed: false,
+    };
+    this.moves.push(...this.legMoves(leg));
+    this.huntLegs.push(leg);
+    this.hunt.legs++;
+    const fire = t + C3.huntTell;
+    this.motherAt(fire, this.tmp);
+    const p = this.player;
+    const bearing = Math.atan2(p.y - this.tmp.y, p.x - this.tmp.x);
+    const angles: Array<number> = [];
+    for (const s of C3.huntSpray) {
+      angles.push(bearing + s, bearing - s);
+    }
+    this.huntFan(t, fire, angles);
+    this.chooseNext(leg);
     this.emit({ type: "hunt", x: m.x, y: m.y });
   }
 
-  private scheduleHunt(t: number): void {
-    const last = this.huntLegs.at(-1);
-    if (last && t >= last.lean) {
-      this.addLeg(last.t1, last.bx, last.by, last.dx, last.dy);
+  huntPlant(t: number): C3HuntLeg | null {
+    for (const leg of this.huntLegs) {
+      if (t >= leg.lean && t < leg.t2) {
+        return leg;
+      }
     }
-    if (t >= this.huntBurst - C3.huntTell) {
-      this.planHuntBurst(this.huntBurst);
-      this.huntBurst += C3.huntEvery;
+    return null;
+  }
+
+  private third(y: number): number {
+    return y < -this.hh / 3 ? 0 : y > this.hh / 3 ? 2 : 1;
+  }
+
+  private plantWater(x: number, y: number): boolean {
+    return dishSd(x, y, this.hw, this.hh, this.rc) <= -(this.mother.r + C3.huntWall);
+  }
+
+  private recoilPoint(x0: number, y0: number): Vec {
+    const p = this.player;
+    const clear = this.mother.r + this.bodyR + C3.huntPass;
+    const ax = x0 - p.x;
+    const ay = y0 - p.y;
+    const al = len(ax, ay) || 1;
+    let best: Vec | null = null;
+    let bestS = Number.NEGATIVE_INFINITY;
+    for (const strict of [true, false]) {
+      for (let x = -this.hw; x <= this.hw; x += 12) {
+        for (let y = -this.hh; y <= this.hh; y += 12) {
+          if (!this.plantWater(x, y)) {
+            continue;
+          }
+          if (strict && (segPointDist(x0, y0, x, y, p.x, p.y).d < clear || !this.hasExit(x, y))) {
+            continue;
+          }
+          const sep = len(x - p.x, y - p.y);
+          const side = Math.abs(((x - p.x) * ay - (y - p.y) * ax) / al);
+          const s = Math.min(sep, C3.huntRecoilSep) + side * 0.5 - len(x - x0, y - y0) * 0.1;
+          if (s > bestS) {
+            bestS = s;
+            best = { x, y };
+          }
+        }
+      }
+      if (best) {
+        return best;
+      }
     }
+    return { x: x0, y: y0 };
+  }
+
+  private hasExit(ax: number, ay: number): boolean {
+    const p = this.player;
+    const from = this.third(ay);
+    const clear = this.mother.r + this.bodyR + C3.huntPass;
+    const px = p.x - ax;
+    const py = p.y - ay;
+    const pl = len(px, py) || 1;
+    for (let x = -this.hw; x <= this.hw; x += 24) {
+      for (let y = -this.hh; y <= this.hh; y += 24) {
+        if (!this.plantWater(x, y) || this.third(y) === from) {
+          continue;
+        }
+        const d = len(x - ax, y - ay);
+        if (d < C3.huntLegShort || d > C3.huntLegMax) {
+          continue;
+        }
+        if (((x - ax) * px + (y - ay) * py) / (d * pl) > Math.cos(C3.huntLateral)) {
+          continue;
+        }
+        if (segPointDist(ax, ay, x, y, p.x, p.y).d >= clear) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   private legMoves(leg: C3HuntLeg): Array<Move> {
+    if (leg.recoil) {
+      return [
+        {
+          t0: leg.t0,
+          t1: leg.t1,
+          drift: null,
+          ax: leg.ax,
+          ay: leg.ay,
+          bx: leg.bx,
+          by: leg.by,
+          ease: "out",
+        },
+      ];
+    }
+    const dx = leg.bx - leg.ax;
+    const dy = leg.by - leg.ay;
+    const dl = len(dx, dy) || 1;
+    const leanD = Math.min(dl, (C3.huntSpeed * C3.P * C3.huntLean) / 2);
+    const lx = leg.bx - (dx / dl) * leanD;
+    const ly = leg.by - (dy / dl) * leanD;
     return [
       {
-        t0: leg.lean,
-        t1: leg.t0,
-        drift: null,
-        ax: leg.lx,
-        ay: leg.ly,
-        bx: leg.ax,
-        by: leg.ay,
-        ease: "lin",
-      },
-      {
         t0: leg.t0,
-        t1: leg.t1,
+        t1: leg.lean,
         drift: null,
         ax: leg.ax,
         ay: leg.ay,
+        bx: lx,
+        by: ly,
+        ease: "lin",
+      },
+      {
+        t0: leg.lean,
+        t1: leg.t1,
+        drift: null,
+        ax: lx,
+        ay: ly,
         bx: leg.bx,
         by: leg.by,
-        ease: "lin",
+        ease: "out",
       },
     ];
   }
 
-  private projectHunt(c: C3Cand): boolean {
-    const f = this.field(this.t, C3.huntSpan, c);
+  private makeLeg(prev: C3HuntLeg, c: PlantCand): C3HuntLeg {
+    const v = C3.huntSpeed * C3.P;
+    const dl = len(c.x - prev.bx, c.y - prev.by);
+    const leanD = Math.min(dl, (v * C3.huntLean) / 2);
+    const run = (dl - leanD) / v;
+    const t = prev.t2;
+    return {
+      t0: t,
+      lean: t + run,
+      t1: t + run + C3.huntLean,
+      t2: t + run + C3.huntLean + C3.huntPlant,
+      ax: prev.bx,
+      ay: prev.by,
+      bx: c.x,
+      by: c.y,
+      recoil: false,
+      planned: false,
+      relaxed: c.tier >= 3,
+    };
+  }
+
+  private scheduleHunt(t: number): void {
+    for (const leg of this.huntLegs) {
+      if (!leg.planned && t >= leg.lean) {
+        leg.planned = true;
+        this.planPlantBurst(leg);
+      }
+    }
+    const last = this.huntLegs.at(-1);
+    if (
+      last &&
+      t >= last.lean &&
+      !this.volleys.some((v) => v.fam === "hunt" && v.state === "planned")
+    ) {
+      this.notePlant(last);
+      this.chooseNext(last);
+    }
+  }
+
+  private notePlant(leg: C3HuntLeg): void {
+    const h = this.hunt;
+    if (!h) {
+      return;
+    }
+    h.plants++;
+    if (this.touchBy(leg.t2)) {
+      h.reachable++;
+      if (h.firstReach < 0) {
+        h.firstReach = leg.t1 - h.start;
+      }
+    }
+  }
+
+  private touchBy(end: number, cand: C3Cand = emptyCand()): boolean {
+    const t = this.t;
+    if (end <= t) {
+      return false;
+    }
+    const f = this.field(t, end - t, cand);
     const o: RouteOpts = { ...this.routeOpts(), speed: C3.P };
-    const p = this.player;
     const target = (k: number, out: Walker): boolean => {
       out.x = f.mx[k];
       out.y = f.my[k];
       return true;
     };
+    const p = this.player;
     const start: Walker = { x: p.x, y: p.y, vx: p.vx, vy: p.vy };
     return interceptStep(f, start, o, target, this.mother.r + this.bodyR, 0) >= 0;
   }
 
-  private addLeg(lean: number, lx: number, ly: number, pdx: number, pdy: number): void {
+  private chooseNext(prev: C3HuntLeg): void {
     const h = this.hunt;
     if (!h) {
       return;
     }
-    const inside = this.huntLegs.length % 2 === 1 || this.huntBend;
-    this.huntBend = false;
-    const ranked = this.legOptions(lean, lx, ly, pdx, pdy, inside);
-    const tryLeg = (leg: C3HuntLeg): boolean => {
-      const c = emptyCand();
-      c.moves = this.legMoves(leg);
-      return this.projectHunt(c);
-    };
-    h.checks++;
+    const cands = this.plantCands(prev.bx, prev.by);
     let pick: C3HuntLeg | null = null;
-    const primary = ranked.at(0) ?? this.fallbackLeg(lean, lx, ly);
-    if (tryLeg(primary)) {
-      pick = primary;
-    } else {
-      h.vetoed++;
-      const late: C3HuntLeg = {
-        ...primary,
-        t0: primary.t0 + C3.huntDelay,
-        t1: primary.t1 + C3.huntDelay,
-      };
-      if (tryLeg(late)) {
-        pick = late;
-        h.delayed++;
+    for (const c of cands.slice(0, C3.huntTries)) {
+      const leg = this.makeLeg(prev, c);
+      const cand = emptyCand();
+      cand.moves = this.legMoves(leg);
+      if (this.touchBy(leg.t2, cand)) {
+        pick = leg;
+        break;
       }
-      if (!pick) {
-        const inner = inside ? ranked.slice(1) : this.legOptions(lean, lx, ly, pdx, pdy, true);
-        for (const leg of inner.slice(0, C3.huntTries)) {
-          if (tryLeg(leg)) {
-            pick = leg;
-            h.bent++;
-            break;
-          }
-        }
-      }
-      if (!pick) {
-        h.unsolved++;
-        pick = primary;
+    }
+    if (!pick) {
+      h.unsolved++;
+      const c = cands.at(0) ?? { x: prev.bx, y: prev.by, tier: 3, score: 0 };
+      pick = this.makeLeg(prev, c);
+    }
+    if (pick.relaxed) {
+      h.fallback++;
+      if (prev.recoil) {
+        h.firstFallback = true;
       }
     }
     this.moves.push(...this.legMoves(pick));
@@ -3595,262 +3884,103 @@ export class Colony3 {
     h.legs++;
   }
 
-  private fallbackLeg(lean: number, lx: number, ly: number): C3HuntLeg {
-    const dl = len(lx, ly) || 1;
-    const dx = -lx / dl;
-    const dy = -ly / dl;
-    const dur = Math.max(0.2, Math.min(C3.huntLegLo, dl / (C3.huntSpeed * C3.P)));
-    const t0 = lean + C3.huntLean;
-    const d = C3.huntSpeed * C3.P * dur;
-    return {
-      lean,
-      t0,
-      t1: t0 + dur,
-      lx,
-      ly,
-      ax: lx,
-      ay: ly,
-      bx: lx + dx * d,
-      by: ly + dy * d,
-      dx,
-      dy,
-      inside: false,
-      wall: false,
-    };
-  }
-
-  private turnClear(at: number): boolean {
-    for (let k = -1; k <= 3; k++) {
-      if (Math.abs(at - (this.huntBurst + k * C3.huntEvery)) < C3.huntTurnGap) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private wallParallel(
-    ax: number,
-    ay: number,
-    bx: number,
-    by: number,
-    dx: number,
-    dy: number,
-  ): boolean {
-    const mx = (ax + bx) / 2;
-    const my = (ay + by) / 2;
-    if (dishSd(mx, my, this.hw, this.hh, this.rc) < -(this.mother.r + C3.huntWallBand)) {
-      return false;
-    }
-    const e = 0.5;
-    const gx =
-      dishSd(mx + e, my, this.hw, this.hh, this.rc) - dishSd(mx - e, my, this.hw, this.hh, this.rc);
-    const gy =
-      dishSd(mx, my + e, this.hw, this.hh, this.rc) - dishSd(mx, my - e, this.hw, this.hh, this.rc);
-    const gl = len(gx, gy) || 1;
-    return Math.abs((dx * gx + dy * gy) / gl) < 0.5;
-  }
-
-  private legOptions(
-    lean: number,
-    lx: number,
-    ly: number,
-    pdx: number,
-    pdy: number,
-    inside: boolean,
-    loose = false,
-  ): Array<C3HuntLeg> {
-    const m = this.mother;
+  private plantCands(ax: number, ay: number): Array<PlantCand> {
     const p = this.player;
-    const v = C3.huntSpeed * C3.P;
-    const chord = v * C3.huntLeanSpeed * C3.huntLean;
-    const t0 = lean + C3.huntLean;
-    const first = this.huntLegs.length === 0;
-    const prevWall = this.huntLegs.at(-1)?.wall ?? false;
-    const inset = m.r + C3.huntInset + chord;
-    const pref = this.rng.range(C3.huntLegLo, C3.huntLegHi);
-    const durs: Array<number> = [];
-    for (let d = C3.huntLegLo; d <= C3.huntLegHi + 1e-9; d += 0.05) {
-      durs.push(d);
-    }
-    durs.sort((a, b) => Math.abs(a - pref) - Math.abs(b - pref));
-    const base = this.rng.range(0, 15 * DEG);
-    const scored: Array<{ leg: C3HuntLeg; score: number }> = [];
-    for (let i = 0; i < 24; i++) {
-      const a = base + i * 15 * DEG;
-      const dx = Math.cos(a);
-      const dy = Math.sin(a);
-      const turn = Math.acos(clamp(dx * pdx + dy * pdy, -1, 1));
-      if (!first && !loose && (turn < C3.huntTurnLo || turn > C3.huntTurnHi)) {
-        continue;
-      }
-      let cx = pdx + dx;
-      let cy = pdy + dy;
-      const cl = len(cx, cy);
-      if (cl < 0.2) {
-        cx = dx;
-        cy = dy;
-      } else {
-        cx /= cl;
-        cy /= cl;
-      }
-      const ax = lx + cx * chord;
-      const ay = ly + cy * chord;
-      if (dishSd(ax, ay, this.hw, this.hh, this.rc) > -(m.r + 6)) {
-        continue;
-      }
-      const gx = ax - p.x;
-      const gy = ay - p.y;
-      const gl = len(gx, gy) || 1;
-      const run = Math.min(Math.max(0, gl - m.r - this.bodyR), C3.P * Math.max(0, t0 - this.t));
-      const qx = p.x + (gx / gl) * run;
-      const qy = p.y + (gy / gl) * run;
-      const tpx = qx - ax;
-      const tpy = qy - ay;
-      const tpl = len(tpx, tpy) || 1;
-      const toward = Math.acos(clamp((dx * tpx + dy * tpy) / tpl, -1, 1));
-      if (toward < C3.huntAwayMin) {
-        continue;
-      }
-      let dur = -1;
-      let soft = -1;
-      for (const d of durs) {
-        if (dishSd(ax + dx * v * d, ay + dy * v * d, this.hw, this.hh, this.rc) > -inset) {
+    const from = this.third(ay);
+    const clear = this.mother.r + this.bodyR + C3.huntPass;
+    const px = p.x - ax;
+    const py = p.y - ay;
+    const pl = len(px, py) || 1;
+    const out: Array<PlantCand> = [];
+    for (let x = -this.hw; x <= this.hw; x += 12) {
+      for (let y = -this.hh; y <= this.hh; y += 12) {
+        if (!this.plantWater(x, y) || this.third(y) === from) {
           continue;
         }
-        if (soft < 0) {
-          soft = d;
+        const d = len(x - ax, y - ay);
+        if (d < C3.huntLegShort || d > C3.huntLegMax) {
+          continue;
         }
-        if (this.turnClear(t0 + d)) {
-          dur = d;
-          break;
+        if (segPointDist(ax, ay, x, y, p.x, p.y).d < clear) {
+          continue;
         }
-      }
-      if (dur < 0) {
-        dur = soft;
-      }
-      if (dur < 0) {
-        continue;
-      }
-      const bx = ax + dx * v * dur;
-      const by = ay + dy * v * dur;
-      const wall = this.wallParallel(ax, ay, bx, by, dx, dy);
-      if (prevWall && wall) {
-        continue;
-      }
-      let score = this.rng.range(0, 12);
-      const room = -dishSd(bx, by, this.hw, this.hh, this.rc) - inset;
-      score -= Math.max(0, 60 - room) * 0.6 + len(bx, by) * 0.12;
-      if (Math.abs(bx) > this.hw - this.rc && Math.abs(by) > this.hh - this.rc) {
-        score -= 40;
-      }
-      if (inside) {
-        const pside = pdx * tpy - pdy * tpx >= 0 ? 1 : -1;
-        const bend = pdx * dy - pdy * dx >= 0 ? 1 : -1;
-        if (!first && bend !== pside) {
-          score -= 80;
+        const dep = Math.acos(clamp(((x - ax) * px + (y - ay) * py) / (d * pl), -1, 1));
+        let tier =
+          d >= C3.huntLegMin && dep >= C3.huntAway
+            ? 0
+            : dep >= C3.huntAway
+              ? 1
+              : dep >= C3.huntLateral
+                ? 2
+                : 3;
+        if (tier < 3 && !this.hasExit(x, y)) {
+          tier = 2.5;
         }
-        score -= (Math.abs(toward - C3.huntInside) / DEG) * 0.8;
-        if (len(bx - qx, by - qy) < m.r + this.bodyR + 30) {
-          score -= 200;
-        }
-      } else {
-        score += len(bx - qx, by - qy) * 0.4;
+        const score =
+          len(x - p.x, y - p.y) * C3.huntFlee -
+          (Math.abs(dep - C3.huntDepart) / DEG) * 0.8 +
+          this.rng.range(0, C3.huntJitter);
+        out.push({ x, y, tier, score });
       }
-      scored.push({
-        leg: { lean, t0, t1: t0 + dur, lx, ly, ax, ay, bx, by, dx, dy, inside, wall },
-        score,
-      });
     }
-    if (scored.length === 0 && !loose) {
-      return this.legOptions(lean, lx, ly, pdx, pdy, inside, true);
-    }
-    scored.sort((a, b) => b.score - a.score);
-    const out: Array<C3HuntLeg> = [];
-    for (const s of scored) {
-      out.push(s.leg);
-    }
+    out.sort((a, b) => a.tier - b.tier || b.score - a.score);
     return out;
   }
 
-  private planHuntBurst(fire: number): void {
-    const t = this.t;
+  private planPlantBurst(leg: C3HuntLeg): void {
+    if (leg.recoil) {
+      return;
+    }
     const p = this.player;
     const m = this.mother;
-    const rx = p.x - m.x;
-    const ry = p.y - m.y;
+    const bearing = Math.atan2(p.y - leg.by, p.x - leg.bx);
+    const rx = p.x - leg.bx;
+    const ry = p.y - leg.by;
     const rl = len(rx, ry) || 1;
-    const bearing = Math.atan2(ry, rx);
-    const dist = Math.max(0, rl - (m.r + 2) - this.coreR - C3.needleD / 2);
     const vt = Math.max(0, -(p.vx * rx + p.vy * ry) / rl);
-    const travel = dist / (C3.huntShotSpeed * C3.P + vt);
-    let kind = this.huntKind;
+    const need = C3.huntCueMin + this.reverseTime();
+    const lead = m.r + 2;
+    const hit = this.coreR + C3.needleD / 2 + C3.vetoMargin;
+    const speed = C3.huntShotSpeed * C3.P;
+    const cue = leg.t1 - this.t;
+    const pick = (offs: ReadonlyArray<number>): Array<number> => {
+      const out: Array<number> = [];
+      for (const o of offs) {
+        const a = bearing + o;
+        const sx = leg.bx + Math.cos(a) * lead;
+        const sy = leg.by + Math.sin(a) * lead;
+        const u = Math.max(0, (p.x - sx) * Math.cos(a) + (p.y - sy) * Math.sin(a));
+        const d = len(p.x - sx - Math.cos(a) * u, p.y - sy - Math.sin(a) * u);
+        if (d < hit && cue + u / (speed + vt) < need) {
+          continue;
+        }
+        out.push(a);
+      }
+      return out;
+    };
+    const kind = this.huntKind;
     this.huntKind = 1 - kind;
-    let tell: number = C3.huntTell;
-    let offs: Array<number> = [];
-    if (kind === 0) {
-      offs = [...C3.huntFan];
-      if (tell + travel < C3.huntCueMin) {
-        tell = C3.huntTellLong;
-      }
-      if (tell + travel < C3.huntCueMin) {
-        offs = offs.slice(1);
-      }
-      if (tell + travel < C3.huntCueMin - 0.1) {
-        kind = 1;
-      }
+    const spray: Array<number> = [];
+    for (const s of C3.huntSpray) {
+      spray.push(s, -s);
     }
-    if (kind === 1) {
-      offs = [];
-      for (const s of C3.huntSpray) {
-        offs.push(s, -s);
-      }
+    let angles = pick(kind === 0 ? C3.huntFan : spray);
+    if (kind === 0 && angles.length < C3.huntFan.length - 1) {
+      angles = pick(spray);
     }
-    const angles: Array<number> = [];
-    for (const o of offs) {
-      angles.push(bearing + o);
+    if (angles.length > 0) {
+      this.huntFan(this.t, leg.t1, angles);
     }
-    const show = Math.max(t, fire - tell);
-    this.planFan("hunt", "mother", 0, show, show + tell, angles, {
+  }
+
+  private huntFan(show: number, fire: number, angles: Array<number>): void {
+    this.planFan("hunt", "mother", 0, show, fire, angles, {
       speed: C3.huntShotSpeed * C3.P,
       life: C3.huntLife,
       r: C3.needleD / 2,
-      lead: m.r + 2,
+      lead: this.mother.r + 2,
       turns: [10, -10, 20, -20],
     });
-  }
-
-  private huntGate(v: C3Volley, pick: C3Cand): C3Cand | null {
-    const h = this.hunt;
-    if (!h) {
-      return pick;
-    }
-    h.checks++;
-    if (this.projectHunt(pick)) {
-      return pick;
-    }
-    h.vetoed++;
-    if (!this.projectHunt(emptyCand())) {
-      this.huntBend = true;
-      h.bent++;
-      return pick;
-    }
-    for (const i of this.dropOrder(pick)) {
-      const c = v.make(v.rot, i);
-      if (this.projectHunt(c)) {
-        h.opened++;
-        return c;
-      }
-    }
-    if (!v.postponed) {
-      v.postponed = true;
-      v.show += C3.huntDelay;
-      v.fire += C3.huntDelay;
-      h.delayed++;
-      return null;
-    }
-    this.huntBend = true;
-    h.unsolved++;
-    return pick;
   }
 
   bodyVel(b: C3Body): Walker {
@@ -4168,13 +4298,15 @@ export interface C3HuntRecord {
   bursts: number;
   lunges: number;
   byLunge: boolean;
+  faced: number;
   legs: number;
-  checks: number;
-  vetoed: number;
-  opened: number;
-  delayed: number;
-  bent: number;
+  plants: number;
+  reachable: number;
+  firstReach: number;
+  fallback: number;
+  firstFallback: boolean;
   unsolved: number;
+  thinned: number;
   liveMean: number;
   liveMax: number;
 }
@@ -4227,7 +4359,7 @@ export interface C3RunRecord {
   bloomHitsPerSec: number;
   sets: Array<C3SetLog>;
   hunt: C3HuntRecord | null;
-  feedGate: { checked: number; rotated: number; sealed: number };
+  feedGate: { checked: number; rotated: number; sealed: number; rebanked: number };
   orient: string;
   input: string;
   at: string;
@@ -4275,13 +4407,15 @@ export function c3Record(sim: Colony3, orient: string, at: string, input = "sim"
       bursts: h.bursts,
       lunges: h.lunges,
       byLunge: h.byLunge,
+      faced: h.faced,
       legs: h.legs,
-      checks: h.checks,
-      vetoed: h.vetoed,
-      opened: h.opened,
-      delayed: h.delayed,
-      bent: h.bent,
+      plants: h.plants,
+      reachable: h.reachable,
+      firstReach: r2(h.firstReach),
+      fallback: h.fallback,
+      firstFallback: h.firstFallback,
       unsolved: h.unsolved,
+      thinned: h.thinned,
       liveMean: h.time > 0 ? r2(h.liveSum / h.time) : 0,
       liveMax: h.liveMax,
     };

@@ -733,11 +733,18 @@ describe("colony3 feed", () => {
     expect(sim.seeds.every((q) => q.state !== "fly" && q.state !== "wait")).toBe(true);
     expect(sim.bodies.some((b) => b.alive)).toBe(false);
     expect(sim.huntLegs.length).toBeGreaterThan(0);
-    for (const leg of sim.huntLegs) {
-      const dur = leg.t1 - leg.t0;
-      expect(leg.t0 - leg.lean).toBeCloseTo(C3.huntLean, 6);
-      expect(len(leg.bx - leg.ax, leg.by - leg.ay) / Math.max(1e-6, dur)).toBeCloseTo(
-        0.8 * C3.P,
+    const [recoil, ...plants] = sim.huntLegs;
+    expect(recoil.recoil).toBe(true);
+    expect(recoil.t1 - recoil.t0).toBeCloseTo(C3.huntRecoil, 6);
+    expect(plants.length).toBeGreaterThan(0);
+    for (const leg of plants) {
+      const chord = len(leg.bx - leg.ax, leg.by - leg.ay);
+      const leanD = Math.min(chord, (C3.huntSpeed * C3.P * C3.huntLean) / 2);
+      expect(leg.t1 - leg.lean).toBeCloseTo(C3.huntLean, 6);
+      expect(leg.t2 - leg.t1).toBeCloseTo(C3.huntPlant, 6);
+      expect(chord).toBeLessThanOrEqual(C3.huntLegMax + 1e-6);
+      expect((chord - leanD) / Math.max(1e-6, leg.lean - leg.t0)).toBeCloseTo(
+        C3.huntSpeed * C3.P,
         3,
       );
     }

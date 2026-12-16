@@ -139,6 +139,12 @@ export class DodgePilot implements C3Pilot {
     const p = sim.player;
     const w: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
     if (sim.mother.edible) {
+      const plant = this.o.hunt === "lead" ? sim.huntPlant(sim.t) : null;
+      if (plant) {
+        w.x = plant.bx;
+        w.y = plant.by;
+        return w;
+      }
       sim.motherAt(this.o.hunt === "chase" ? sim.t : sim.t + 0.3, w);
       return w;
     }
