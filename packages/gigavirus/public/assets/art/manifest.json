@@ -1123,5 +1123,89 @@
     "frames": 5,
     "fps": 0,
     "loop": false
+  },
+  {
+    "key": "fx.colony.shoulder",
+    "file": "fx.colony.shoulder.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 4,
+    "fps": 0,
+    "loop": false,
+    "originX": 64,
+    "originY": 48
+  },
+  {
+    "key": "fx.colony.lip",
+    "file": "fx.colony.lip.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 5,
+    "fps": 0,
+    "loop": false,
+    "originX": 64,
+    "originY": 48
+  },
+  {
+    "key": "fx.colony.pore",
+    "file": "fx.colony.pore.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 4,
+    "fps": 0,
+    "loop": false,
+    "originX": 32,
+    "originY": 24
+  },
+  {
+    "key": "fx.colony.port",
+    "file": "fx.colony.port.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 4,
+    "fps": 0,
+    "loop": false,
+    "originX": 32,
+    "originY": 24
+  },
+  {
+    "key": "boss.colony.scar",
+    "file": "boss.colony.scar.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 32,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "originX": 0,
+    "originY": 16
+  },
+  {
+    "key": "fx.colony.fan.cheek",
+    "file": "fx.colony.fan.cheek.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 4,
+    "fps": 0,
+    "loop": false,
+    "originX": 64,
+    "originY": 48
+  },
+  {
+    "key": "fx.colony.fan.tip",
+    "file": "fx.colony.fan.tip.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 4,
+    "fps": 0,
+    "loop": false,
+    "originX": 16,
+    "originY": 16
   }
 ]
