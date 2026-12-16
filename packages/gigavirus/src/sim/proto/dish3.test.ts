@@ -1,23 +1,13 @@
 import { describe, expect, test } from "vite-plus/test";
 import { len } from "../math.ts";
 import { hiddenBudget, reactionBudget } from "../camera/reaction.ts";
-import { newHands, stepHands } from "./c3hands.ts";
+import { reversalTime } from "../player/hands.ts";
+import { dishHands, newHands, stepDishHands } from "./d3hands.ts";
 import { C3, Colony3, colony3Config } from "./colony3.ts";
 import type { C3Config, C3Input } from "./colony3.ts";
 import { D3FeedPilot, D3HoldPilot, D3OrbitPilot, D3ParkPilot } from "./d3pilot.ts";
 import type { D3Pilot } from "./d3pilot.ts";
-import {
-  D3,
-  D3_CAMERA,
-  Dish3,
-  d3Record,
-  dish3Camera,
-  growthOf,
-  grownBy,
-  reactBudget,
-  reversalOf,
-  tuneD3,
-} from "./dish3.ts";
+import { D3, D3_CAMERA, Dish3, d3Record, dish3Camera, growthOf, grownBy, tuneD3 } from "./dish3.ts";
 
 const DT = 1 / 120;
 
@@ -88,9 +78,9 @@ describe("dish3 camera", () => {
 describe("dish3 fairness", () => {
   test("cue budgets come from the shared reaction model", () => {
     const sim = new Dish3(feedCfg(), 1);
-    const rev = reversalOf(sim.cfg.accelT);
+    const rev = reversalTime(dishHands(sim.cfg, sim.kit));
+    expect(rev).toBeCloseTo((sim.cfg.accelT * Math.log(20)) / Math.LN10, 9);
     expect(sim.budget).toBeCloseTo(reactionBudget(rev), 9);
-    expect(sim.budget).toBeCloseTo(reactBudget(sim.cfg.accelT), 9);
     expect(sim.budget).toBeGreaterThanOrEqual(1);
     expect(sim.hiddenNeed).toBeCloseTo(hiddenBudget(rev), 9);
     expect(sim.hiddenNeed).toBeGreaterThanOrEqual(1.25);
@@ -169,8 +159,8 @@ describe("dish3 run", () => {
   });
 });
 
-describe("c3hands parity", () => {
-  test("steer and Lunge match Colony3 movement step for step", () => {
+describe("dish hands parity", () => {
+  test("the shared hands with the Dish clamp match Colony3 movement step for step", () => {
     const sim = new Colony3(feedCfg(), 5);
     const p = structuredClone(sim.player);
     const twin = newHands(sim.kit, p.x, p.y, p.d);
@@ -194,7 +184,7 @@ describe("c3hands parity", () => {
         const dish = { hw: sim.hw, hh: sim.hh, rc: sim.rc };
         sim.step(DT, step);
         sim.drainEvents();
-        stepHands(p, step, sim.cfg, sim.kit, DT, dish, sim.t >= C3.entrance);
+        stepDishHands(p, step, dishHands(sim.cfg, sim.kit), DT, dish, sim.t >= C3.entrance);
         const q = sim.player;
         maxErr = Math.max(maxErr, len(q.x - p.x, q.y - p.y), len(q.vx - p.vx, q.vy - p.vy));
         expect(p.lungeT).toBe(q.lungeT);

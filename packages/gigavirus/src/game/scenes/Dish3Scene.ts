@@ -14,6 +14,7 @@ import type {
   D3RunRecord,
 } from "../../sim/proto/dish3.ts";
 import { Controls } from "../input/controls.ts";
+import { pressTick } from "../input/tick.ts";
 import { controlVariant, handParam, TOUCH_RETAP, variantLines } from "../input/touchVariant.ts";
 import { Dish3View } from "../proto/dish3View.ts";
 import type { D3Rect } from "../proto/dish3View.ts";
@@ -76,6 +77,7 @@ function emptyDashLog(): C3DashLog {
     far: 0,
     short: 0,
     accidental: 0,
+    haptic: "",
     tries: [],
   };
 }
@@ -257,6 +259,7 @@ export class Dish3Scene extends Phaser.Scene {
     this.sim = new Dish3({ ...this.cfg }, this.seed, this.cam);
     this.fitSim();
     this.view = new Dish3View(this, this.rect, services.layout.dpr);
+    this.game.canvas.addEventListener("pointerdown", this.domDown, { passive: true });
     this.input.on("pointerdown", this.noteDown, this);
     this.input.on("pointerup", this.noteUp, this);
     this.input.on("pointerupoutside", this.noteUp, this);
@@ -287,6 +290,7 @@ export class Dish3Scene extends Phaser.Scene {
     this.game.events.on(Phaser.Core.Events.BLUR, this.autoPause, this);
     this.game.events.on(Phaser.Core.Events.HIDDEN, this.autoPause, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.canvas.removeEventListener("pointerdown", this.domDown);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
       this.game.events.off(Phaser.Core.Events.BLUR, this.autoPause, this);
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.autoPause, this);
@@ -490,6 +494,26 @@ export class Dish3Scene extends Phaser.Scene {
       acc: false,
     });
   }
+
+  private readonly domDown = (e: PointerEvent): void => {
+    if (e.pointerType !== "touch" || run.paused || this.paused || this.ended) {
+      return;
+    }
+    const z = this.controls.lungeZone;
+    if (z.r <= 0) {
+      return;
+    }
+    const c = this.game.canvas;
+    const r = c.getBoundingClientRect();
+    const x = ((e.clientX - r.left) * c.width) / Math.max(1, r.width);
+    const y = ((e.clientY - r.top) * c.height) / Math.max(1, r.height);
+    if (len(x - z.x, y - z.y) <= z.r) {
+      const kind = pressTick();
+      if (this.dashes.haptic.length < 12) {
+        this.dashes.haptic += kind[0] ?? "";
+      }
+    }
+  };
 
   private readonly noteDown = (p: Phaser.Input.Pointer): void => {
     if (run.paused || this.paused || this.ended || !touchPointer(p) || this.inBlock(p)) {

@@ -5,7 +5,8 @@ import type { CameraBounds, CameraTarget, CameraTuning } from "../camera/followC
 import { CueClock, hiddenBudget, reactionBudget } from "../camera/reaction.ts";
 import { seedAt, seedPath, segPointDist } from "./c3feed.ts";
 import type { C3Seed, Dish, SeedFlight, Vec } from "./c3feed.ts";
-import { newHands, stepHands } from "./c3hands.ts";
+import { dishHands, newHands, stepDishHands } from "./d3hands.ts";
+import { reversalTime } from "../player/hands.ts";
 import { C3Field, dishSd, routeExists } from "./c3route.ts";
 import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 import { C3, c3Kit, shotAt } from "./colony3.ts";
@@ -200,14 +201,6 @@ export function tuneD3(over: Readonly<Record<string, number>>): D3Overrides {
     }
   }
   return { ...D3_TUNED };
-}
-
-export function reversalOf(accelT: number): number {
-  return accelT * Math.log10(20);
-}
-
-export function reactBudget(accelT: number): number {
-  return reactionBudget(reversalOf(accelT));
 }
 
 export function d3Tuning(c: D3Camera): CameraTuning {
@@ -628,8 +621,9 @@ export class Dish3 {
     this.camera = new FollowCamera(d3Tuning(cam));
     this.playW = cam.refW;
     this.playH = cam.refH;
-    this.budget = reactBudget(cfg.accelT);
-    this.hiddenNeed = hiddenBudget(reversalOf(cfg.accelT));
+    const rev = reversalTime(dishHands(cfg, this.kit));
+    this.budget = reactionBudget(rev);
+    this.hiddenNeed = hiddenBudget(rev);
     const a0 = this.rng.angle();
     const r0 = this.R * this.rng.range(0.15, 0.35);
     this.player = newHands(this.kit, Math.cos(a0) * r0, Math.sin(a0) * r0, D3.startD);
@@ -959,7 +953,14 @@ export class Dish3 {
       return;
     }
     const p = this.player;
-    const hs = stepHands(p, input, this.cfg, this.kit, dt, this.dish, this.t >= D3.lungeAfter);
+    const hs = stepDishHands(
+      p,
+      input,
+      dishHands(this.cfg, this.kit),
+      dt,
+      this.dish,
+      this.t >= D3.lungeAfter,
+    );
     if (hs.ready) {
       this.emit({ type: "ready" });
     }
