@@ -5,9 +5,17 @@ import { reversalTime } from "../player/hands.ts";
 import { dishHands, newHands, stepDishHands } from "./d3hands.ts";
 import { C3, Colony3, colony3Config } from "./colony3.ts";
 import type { C3Config, C3Input } from "./colony3.ts";
-import { D3FeedPilot, D3HoldPilot, D3OrbitPilot, D3ParkPilot } from "./d3pilot.ts";
+import {
+  D3ChasePilot,
+  D3DodgePilot,
+  D3FeedPilot,
+  D3HoldPilot,
+  D3OrbitPilot,
+  D3ParkPilot,
+} from "./d3pilot.ts";
 import type { D3Pilot } from "./d3pilot.ts";
 import { D3, D3_CAMERA, Dish3, d3Record, dish3Camera, growthOf, grownBy, tuneD3 } from "./dish3.ts";
+import type { D3AttackKind } from "./dish3.ts";
 
 const DT = 1 / 120;
 
@@ -125,6 +133,98 @@ describe("dish3 fairness", () => {
         expect(sim.result).not.toBe("admit");
       }
     }
+  });
+});
+
+describe("dish3 contest", () => {
+  test("chasing the nearest mint without reading is not the safe route; reading it is", () => {
+    let chaseHits = 0;
+    let chaseUnhurt = 0;
+    let readHits = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const a = new Dish3(feedCfg(), seed);
+      play(a, new D3ChasePilot(), 240);
+      chaseHits += a.metrics.hits.length;
+      if (a.result === "admit" && a.metrics.hits.length === 0) {
+        chaseUnhurt++;
+      }
+      const b = new Dish3(feedCfg(), seed);
+      play(b, new D3DodgePilot(), 240);
+      expect(b.result).toBe("admit");
+      readHits += b.metrics.hits.length;
+    }
+    expect(chaseHits).toBeGreaterThanOrEqual(5);
+    expect(chaseUnhurt).toBeLessThanOrEqual(4);
+    expect(readHits).toBeLessThanOrEqual(2);
+  });
+
+  test("every attack keeps its full tell, including a coiled guard that waits", () => {
+    const tells = {
+      curl: D3.curlTell,
+      bow: D3.bowTell,
+      fan: D3.fanTell,
+      ring: D3.ringTell,
+    } satisfies Record<D3AttackKind, number>;
+    let waited = 0;
+    for (const seed of [1, 2, 3, 4]) {
+      const sim = new Dish3(feedCfg(), seed);
+      const done = new Set<number>();
+      play(sim, new D3DodgePilot(), 240, () => {
+        for (const b of sim.bodies) {
+          const a = b.atk;
+          if (a && a.fired && !done.has(a.id)) {
+            done.add(a.id);
+            expect(sim.t - a.tellAt).toBeGreaterThanOrEqual(tells[a.kind] - DT);
+            if (sim.t - a.tellAt > tells[a.kind] + 0.2) {
+              waited++;
+            }
+          }
+        }
+      });
+    }
+    expect(waited).toBeGreaterThan(0);
+  });
+
+  test("the juvenile shows a ring on screen before the player outgrows her", () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const sim = new Dish3(feedCfg(), seed);
+      play(sim, new D3DodgePilot(), 240);
+      expect(sim.metrics.teacher.spawns).toBeGreaterThan(0);
+      if (sim.metrics.teacher.seenAt >= 0) {
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThanOrEqual(6);
+  });
+
+  test("no new body buds once the player reaches 26", () => {
+    for (const seed of [1, 2]) {
+      const sim = new Dish3(feedCfg(), seed);
+      const pilot = new D3DodgePilot();
+      let full = false;
+      let late = 0;
+      while (sim.t < 240 && sim.result === "none") {
+        sim.step(DT, pilot.input(sim));
+        for (const e of sim.drainEvents()) {
+          if (e.type === "full") {
+            full = true;
+          } else if (e.type === "bud" && full) {
+            late++;
+          }
+        }
+      }
+      expect(full).toBe(true);
+      expect(late).toBe(0);
+    }
+  });
+
+  test("late catches split danger from turning for prey", () => {
+    const sim = new Dish3(feedCfg(), 3);
+    play(sim, new D3ChasePilot(), 240);
+    const late = d3Record(sim, "portrait", "x").catches.lastThird;
+    expect(late.danger + late.preyTurn).toBeLessThanOrEqual(late.total);
+    expect(late.danger).toBeGreaterThanOrEqual(Math.max(late.near, late.exit, late.dodge));
   });
 });
 

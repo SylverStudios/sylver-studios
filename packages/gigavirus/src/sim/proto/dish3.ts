@@ -25,12 +25,14 @@ export const D3 = {
   minCueCss: 1,
   visMin: 6,
   visMax: 10,
-  visEdible: 3,
+  visEdible: 2,
   localWant: 11,
   localMax: 14,
-  localEdible: 4,
+  localEdible: 3,
   region: 1.4,
   recycle: 2.4,
+  hostileRecycle: 2.4,
+  demandRegion: 2.4,
   catchUpSpeed: 0.7,
   pursueSpeed: 0.5,
   offLo: 48,
@@ -47,9 +49,19 @@ export const D3 = {
   twoBearings: 0.33,
   lastThird: 0.67,
   paraAt: 0.25,
-  teacherAt: 0.5,
+  teacherAt: 0.4,
+  teacherUntil: 23,
   attackersMax: 2,
   castSpan: 0.65,
+  castInset: 0,
+  cutCheck: 1,
+  bigFood: [0.25, 0.4],
+  armMax: 1,
+  armR: 150,
+  armNear: 60,
+  armHold: 2.4,
+  armTurn: 0.15,
+  armTol: 0.45,
   idleForce: 2.4,
   activeCap: [1, 2],
   cooldown: [3.4, 2.0],
@@ -97,6 +109,19 @@ export const D3 = {
   contestPad: 16,
   contestWindow: 0.5,
   turnAngle: 50 * DEG,
+  chaseCone: 35 * DEG,
+  chaseMinSpeed: 40,
+  leadMin: 0.5,
+  guardAhead: 8,
+  guardOff: 95,
+  guardFood: 6,
+  guardClear: 100,
+  guardFace: 0,
+  swimClear: 30,
+  swimLook: 0.9,
+  dangerLook: 0.5,
+  dodgeAngle: 30 * DEG,
+  dodgeWindow: 1,
   threatShot: 110,
   threatBody: 70,
   threatAim: 120,
@@ -227,7 +252,7 @@ export function d3Tuning(c: D3Camera): CameraTuning {
 export type D3Species = "coccus" | "bacillus" | "vibrio" | "para" | "teacher";
 export type D3State = "bud" | "swim" | "tell" | "attack" | "rest" | "flee" | "withdraw" | "gone";
 export type D3AttackKind = "curl" | "fan" | "bow" | "ring";
-export type D3Role = "approach" | "exit" | "ambient" | "demo";
+export type D3Role = "approach" | "exit" | "ambient" | "demo" | "teach";
 export type D3Result = "none" | "lost" | "admit";
 
 interface Kind {
@@ -293,6 +318,7 @@ export interface D3Attack {
   meal: string;
   seen: boolean;
   hidden: boolean;
+  armed: boolean;
 }
 
 export interface D3Body {
@@ -359,6 +385,7 @@ export interface D3Meal {
   near: boolean;
   exit: boolean;
   turned: boolean;
+  dodge: boolean;
   director: boolean;
 }
 
@@ -399,6 +426,8 @@ export interface D3Metrics {
   lunges: number;
   attacks: Record<string, number>;
   contests: { approach: number; exit: number; targets: number };
+  armed: { armed: number; released: number; disarmed: number };
+  teacher: { spawns: number; rings: number; seenAt: number; seeds: number; eatenAt: number };
   veto: D3Veto;
   suppressed: number;
   offscreenFire: number;
@@ -596,7 +625,7 @@ export class Dish3 {
   private nextId = 1;
   private nextDirect = 0;
   private nextBud = 0;
-  private teacherSpawned = false;
+  private teacherSeen = false;
   private readonly shotOwner = new Map<number, number>();
   private readonly shotCue = new CueClock();
   private readonly bodyCue = new CueClock();
@@ -606,6 +635,10 @@ export class Dish3 {
   private lastThreat = 0;
   private headHist: Array<{ t: number; a: number }> = [];
   private nearMissAt = Number.NEGATIVE_INFINITY;
+  private route: Array<Vec> | null = null;
+  private dangerAt = -1;
+  private dangerH = 0;
+  private dodgeAt = Number.NEGATIVE_INFINITY;
   private nextSample = 0;
   private readonly dish: Dish;
   private readonly tmp: D3Pose = { x: 0, y: 0, h: 0 };
@@ -650,6 +683,8 @@ export class Dish3 {
       lunges: 0,
       attacks: {},
       contests: { approach: 0, exit: 0, targets: 0 },
+      armed: { armed: 0, released: 0, disarmed: 0 },
+      teacher: { spawns: 0, rings: 0, seenAt: -1, seeds: 0, eatenAt: -1 },
       veto: { checked: 0, rotated: 0, dropped: 0, capped: 0 },
       suppressed: 0,
       offscreenFire: 0,
@@ -940,6 +975,9 @@ export class Dish3 {
     this.bodies.push(b);
     if (bud) {
       this.emit({ type: "bud", id: b.id, x, y, rim });
+      if (sp === "teacher") {
+        this.metrics.teacher.spawns++;
+      }
     }
     return b;
   }
@@ -1057,7 +1095,7 @@ export class Dish3 {
             a.seen = false;
           }
         }
-        if (!a.fired && t >= a.fireAt) {
+        if (!a.fired && !a.armed && t >= a.fireAt) {
           this.fire(b, a);
         }
         if (t >= a.endAt) {
@@ -1132,6 +1170,7 @@ export class Dish3 {
   ): boolean {
     const offs = [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.6, -2.6, Math.PI];
     const pad = this.pad(b);
+    const shy = !b.edible && b.sp !== "coccus";
     for (const o of offs) {
       const h = want + o;
       const turn = wrapPi(h - from.h);
@@ -1140,14 +1179,14 @@ export class Dish3 {
         const mid: D3Pose = { x: 0, y: 0, h: 0 };
         strokeAt(tS, t0 + 0.25, mid);
         const s2 = stroke(t0 + 0.25, T, mid, dist, k, 0, ease, n, h);
-        if (this.inside(s2, pad)) {
+        if (this.inside(s2, pad) && (!shy || this.wide(b, s2))) {
           b.plan.push(tS, s2);
           return true;
         }
         continue;
       }
       const s = stroke(t0, T, from, dist, k, 0, ease, n, h);
-      if (this.inside(s, pad)) {
+      if (this.inside(s, pad) && (!shy || this.wide(b, s))) {
         b.plan.push(s);
         return true;
       }
@@ -1155,8 +1194,37 @@ export class Dish3 {
     return false;
   }
 
+  private wide(b: D3Body, s: D3Stroke): boolean {
+    const p = this.player;
+    const w: D3Pose = { x: 0, y: 0, h: 0 };
+    const clear = this.coreR + b.rad + D3.swimClear;
+    for (let i = 0; i <= 8; i++) {
+      const t = s.t0 + (s.T * i) / 8;
+      strokeAt(s, t, w);
+      const u = clamp(t - this.t, 0, D3.swimLook);
+      if (this.capsuleDist(b, w, p.x + p.vx * u, p.y + p.vy * u) < clear) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   private patrol(b: D3Body): Vec {
     const p = this.player;
+    const v = clamp(len(p.vx, p.vy), D3.vetoSpeed * C3.P, C3.P);
+    for (const leg of this.mealRoute(v).toReversed()) {
+      const m = leg.tg;
+      if (len(m.x - b.x, m.y - b.y) <= this.castR + 60) {
+        const ab = Math.atan2(b.y - m.y, b.x - m.x);
+        const ap = Math.atan2(p.y - m.y, p.x - m.x);
+        const a = ab + wrapPi(ap - ab) * D3.guardFace;
+        const gx = m.x + Math.cos(a) * D3.guardOff;
+        const gy = m.y + Math.sin(a) * D3.guardOff;
+        if (len(gx - p.x, gy - p.y) >= D3.guardClear) {
+          return { x: gx, y: gy };
+        }
+      }
+    }
     let best: { x: number; y: number } | null = null;
     let bd = Number.POSITIVE_INFINITY;
     for (const o of this.bodies) {
@@ -1323,6 +1391,12 @@ export class Dish3 {
     a.fired = true;
     if (!this.onScreen(b.x, b.y, 4)) {
       this.metrics.offscreenFire++;
+    } else if (a.kind === "ring" && a.seen && !a.hidden) {
+      this.teacherSeen = true;
+      this.metrics.teacher.seenAt = r2(this.t);
+    }
+    if (a.kind === "ring") {
+      this.metrics.teacher.rings++;
     }
     if (a.kind === "fan" || a.kind === "ring") {
       for (const s of a.shots) {
@@ -1567,6 +1641,11 @@ export class Dish3 {
       p.d = grownBy(p.d, d);
     }
     this.meals++;
+    if (sp === "seed") {
+      this.metrics.teacher.seeds++;
+    } else if (sp === "teacher") {
+      this.metrics.teacher.eatenAt = r2(this.t);
+    }
     const exit = this.exitCrossed();
     const near = this.t - this.nearMissAt <= D3.contestWindow;
     this.metrics.meals.push({
@@ -1577,6 +1656,7 @@ export class Dish3 {
       near,
       exit,
       turned: this.turned(),
+      dodge: this.t - this.dodgeAt <= D3.dodgeWindow,
       director: this.contested.has(key),
     });
     this.metrics.growth.push([r2(this.t), r2(p.d)]);
@@ -1818,15 +1898,41 @@ export class Dish3 {
 
   private direct(): void {
     this.recycle();
-    if (this.withdrawAt >= 0) {
+    if (this.withdrawAt >= 0 || this.full) {
       return;
     }
+    this.watchDanger();
     this.populate();
-    if (this.full) {
-      return;
-    }
     this.contest();
     this.ambient();
+  }
+
+  private watchDanger(): void {
+    const p = this.player;
+    const t = this.t;
+    const sp = len(p.vx, p.vy);
+    const h = Math.atan2(p.vy, p.vx);
+    const look = D3.dangerLook;
+    const ahead =
+      sp > D3.chaseMinSpeed &&
+      this.crossed(p.x, p.y, p.x + p.vx * look, p.y + p.vy * look, t, look);
+    if (this.dangerAt >= 0 && t - this.dangerAt > D3.dodgeWindow) {
+      this.dangerAt = -1;
+    }
+    if (ahead) {
+      if (this.dangerAt < 0) {
+        this.dangerAt = t;
+        this.dangerH = h;
+      }
+      return;
+    }
+    if (
+      this.dangerAt >= 0 &&
+      (sp <= D3.chaseMinSpeed || Math.abs(wrapPi(h - this.dangerH)) >= D3.dodgeAngle)
+    ) {
+      this.dodgeAt = t;
+      this.dangerAt = -1;
+    }
   }
 
   private recycle(): void {
@@ -1834,7 +1940,9 @@ export class Dish3 {
       if (b.state === "gone" || b.atk || b.state === "withdraw") {
         continue;
       }
-      if (!this.inRegion(b.x, b.y, D3.recycle) && (b.edible || b.sp === "coccus")) {
+      const far =
+        this.hostile(b) && b.sp !== "teacher" && !this.inRegion(b.x, b.y, D3.hostileRecycle);
+      if ((far || !this.inRegion(b.x, b.y, D3.recycle)) && !this.railed(b.id)) {
         b.state = "gone";
         b.goneAt = this.t;
       }
@@ -1895,16 +2003,21 @@ export class Dish3 {
     const p = this.player;
     const local = this.local();
     let opts = this.edibleOptions();
-    let visOpts = this.edibleOptions(true);
+    const visOpts = this.edibleOptions(true);
     for (const b of local) {
       if (b.state === "bud" && p.d > b.d) {
         opts++;
-        visOpts++;
       }
     }
     const have = new Map<D3Species, number>();
     for (const b of this.bodies) {
-      if (b.state !== "gone" && b.state !== "withdraw" && b.d >= p.d && b.sp !== "teacher") {
+      if (
+        b.state !== "gone" &&
+        b.state !== "withdraw" &&
+        b.d >= p.d &&
+        b.sp !== "teacher" &&
+        this.inRegion(b.x, b.y, D3.demandRegion)
+      ) {
         have.set(b.sp, (have.get(b.sp) ?? 0) + 1);
       }
     }
@@ -1912,7 +2025,9 @@ export class Dish3 {
     const short = vis < D3.visMin;
     let sp: D3Species | null = null;
     let meal = false;
-    if (opts < D3.localEdible || visOpts < D3.visEdible) {
+    if (this.wantTeacher()) {
+      sp = "teacher";
+    } else if (opts < D3.localEdible || visOpts < D3.visEdible) {
       sp = this.foodSpecies();
       meal = true;
     } else {
@@ -1924,9 +2039,6 @@ export class Dish3 {
         }
         sp = w;
         break;
-      }
-      if (!sp && this.growth >= D3.teacherAt && !this.teacherSpawned && p.d < 24) {
-        sp = "teacher";
       }
       if (!sp && (short || (local.length < D3.localWant && vis < D3.visMax))) {
         sp = this.foodSpecies();
@@ -1953,21 +2065,48 @@ export class Dish3 {
     }
     if (this.bud(sp, short, meal)) {
       this.nextBud = this.t + (short ? D3.budGapShort : D3.budGap);
-      if (sp === "teacher") {
-        this.teacherSpawned = true;
-      }
     } else {
       this.nextBud = this.t + 0.2;
     }
   }
 
+  private wantTeacher(): boolean {
+    if (this.teacherSeen || this.growth < D3.teacherAt || this.player.d >= D3.teacherUntil) {
+      return false;
+    }
+    return !this.bodies.some((b) => b.sp === "teacher" && b.state !== "gone" && !b.edible);
+  }
+
+  teacherPending(): D3Body | null {
+    if (this.teacherSeen) {
+      return null;
+    }
+    for (const b of this.bodies) {
+      if (b.sp === "teacher" && this.hostile(b) && this.inRegion(b.x, b.y, 1)) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  private teach(): void {
+    const b = this.teacherPending();
+    if (!b || b.atk || b.state !== "swim" || this.t < b.readyAt || this.t < b.liveAt) {
+      return;
+    }
+    if (!this.onScreen(b.x, b.y, -(b.rad + 4))) {
+      return;
+    }
+    this.commitRing(b, "teach", "");
+  }
+
   private foodSpecies(): D3Species {
     const d = this.player.d;
     const r = this.rng.next();
-    if (d >= 17 && r < 0.25) {
+    if (d >= 17 && r < D3.bigFood[0]) {
       return "bacillus";
     }
-    if (d >= 21 && r < 0.4) {
+    if (d >= 21 && r < D3.bigFood[1]) {
       return "vibrio";
     }
     return "coccus";
@@ -2017,6 +2156,14 @@ export class Dish3 {
       const h = Math.atan2(p.y - y, p.x - x);
       cands.push({ x, y, h, rim, w: 1 });
     }
+    const pv = len(p.vx, p.vy);
+    const guard = d >= p.d && sp !== "coccus" && pv > D3.chaseMinSpeed;
+    const guards =
+      d < p.d && D3.guardFood > 1
+        ? this.bodies.filter(
+            (b) => this.hostile(b) && b.sp !== "coccus" && this.inRegion(b.x, b.y, 1),
+          )
+        : [];
     for (const c of cands) {
       for (const b of this.bodies) {
         if (b.state !== "gone" && len(b.x - c.x, b.y - c.y) < 50) {
@@ -2024,7 +2171,17 @@ export class Dish3 {
         }
       }
       const ahead = (c.x - p.x) * p.vx + (c.y - p.y) * p.vy;
-      if (ahead > 0) {
+      for (const g of guards) {
+        const dg = len(g.x - c.x, g.y - c.y);
+        if (dg >= 50 && dg <= this.castR) {
+          c.w *= D3.guardFood;
+          break;
+        }
+      }
+      if (guard) {
+        const cos = ahead / ((len(c.x - p.x, c.y - p.y) || 1) * pv);
+        c.w *= 1 + D3.guardAhead * Math.max(0, cos) ** 2;
+      } else if (ahead > 0) {
         c.w *= short ? 4 : 1.6;
       }
       if (c.rim && this.onScreen(c.x, c.y)) {
@@ -2068,89 +2225,313 @@ export class Dish3 {
         !b.atk &&
         b.sp !== "coccus" &&
         this.t >= b.liveAt &&
-        this.onScreen(b.x, b.y, -(b.rad + b.half)) &&
+        this.onScreen(b.x, b.y, -(b.rad + b.half) * D3.castInset) &&
         len(b.x - p.x, b.y - p.y) <= this.castR,
     );
   }
 
   private contest(): void {
-    if (this.meals < D3.openMeals || this.activeAttacks() >= this.activeCap()) {
-      return;
-    }
-    const tg = this.pickMeal();
-    if (!tg) {
+    if (this.meals < D3.openMeals) {
       return;
     }
     const p = this.player;
-    const dx = tg.x - p.x;
-    const dy = tg.y - p.y;
-    const dl = len(dx, dy) || 1;
-    const ux = dx / dl;
-    const uy = dy / dl;
-    const reach = this.bodyR + tg.r;
-    const qd = Math.max(dl * 0.55, dl - reach - 10);
-    const qx = p.x + ux * qd;
-    const qy = p.y + uy * qd;
-    const v = D3.vetoSpeed * C3.P;
-    const tQ = Math.max(qd / v, D3.contestAfter);
-    const used: Array<D3Body> = [];
-    const a1 = this.contestAt(qx, qy, tQ, Math.atan2(uy, ux), "approach", tg.key, used);
-    let a2: D3Body | null = null;
-    if (this.growth >= D3.twoBearings && this.activeAttacks() < this.activeCap()) {
-      const xd = this.bodyR + 36;
-      const ex = tg.x + ux * xd;
-      const ey = tg.y + uy * xd;
-      const tX = Math.max((dl - reach) / v + 0.35, D3.contestAfter + 0.3);
-      a2 = this.contestAt(ex, ey, tX, Math.atan2(uy, ux), "exit", tg.key, used);
-    }
-    if (a1 || a2) {
-      this.contested.add(tg.key);
-      this.metrics.contests.targets++;
-      if (a1) {
-        this.metrics.contests.approach++;
+    const sp = len(p.vx, p.vy);
+    const v = clamp(sp, D3.vetoSpeed * C3.P, C3.P);
+    const legs = this.mealRoute(v);
+    this.route = legs.map((l) => ({ x: l.tg.x, y: l.tg.y }));
+    try {
+      this.release(legs, v);
+      this.teach();
+      if (this.activeAttacks() >= this.activeCap()) {
+        return;
       }
-      if (a2) {
-        this.metrics.contests.exit++;
+      this.arm(legs);
+      if (this.activeAttacks() < this.activeCap()) {
+        this.contestRoute(legs, v);
+      }
+    } finally {
+      this.route = null;
+    }
+  }
+
+  private armedCount(): number {
+    let n = 0;
+    for (const b of this.bodies) {
+      if (b.atk && b.atk.armed && b.state !== "gone") {
+        n++;
+      }
+    }
+    return n;
+  }
+
+  private arm(legs: Array<{ tg: Target; x: number; y: number; t0: number }>): void {
+    if (D3.armMax <= 0 || this.armedCount() >= D3.armMax || legs.length === 0) {
+      return;
+    }
+    const p = this.player;
+    const t = this.t;
+    for (const b of this.attackers()) {
+      if (t < b.readyAt || (b.sp !== "bacillus" && b.sp !== "para")) {
+        continue;
+      }
+      for (const leg of legs) {
+        const m = leg.tg;
+        const dm = len(m.x - b.x, m.y - b.y);
+        if (dm > D3.armR || dm < b.rad + b.half + 12) {
+          continue;
+        }
+        if (len(m.x - p.x, m.y - p.y) < D3.armNear && leg.t0 === 0) {
+          continue;
+        }
+        const tell = b.sp === "bacillus" ? D3.curlTell : D3.bowTell;
+        const face = Math.atan2(m.y - b.y, m.x - b.x);
+        const cross = (m.x - b.x) * (p.y - b.y) - (m.y - b.y) * (p.x - b.x);
+        const a = this.newAttack(
+          b,
+          b.sp === "bacillus" ? "curl" : "bow",
+          "approach",
+          m.key,
+          t + tell,
+          t + tell + D3.armHold,
+          m.x,
+          m.y,
+          face,
+        );
+        a.armed = true;
+        a.sign = cross >= 0 ? 1 : -1;
+        b.plan = b.plan.filter((s) => s.t0 < t);
+        b.plan.push(
+          stroke(
+            t,
+            Math.min(0.4, tell),
+            { x: b.x, y: b.y, h: b.h },
+            0,
+            0,
+            wrapPi(face - b.h),
+            1,
+            1,
+          ),
+        );
+        b.atk = a;
+        this.noteAttack(b, a);
+        this.metrics.armed.armed++;
+        return;
       }
     }
   }
 
-  private pickMeal(): Target | null {
-    const p = this.player;
-    const sp = len(p.vx, p.vy);
-    const hx = sp > 30 ? p.vx / sp : 0;
-    const hy = sp > 30 ? p.vy / sp : 0;
-    let best: Target | null = null;
-    let bs = 0;
-    const see = (key: string, x: number, y: number, r: number, d: number): void => {
-      if (this.contested.has(key) || !this.onScreen(x, y)) {
-        return;
-      }
-      const dx = x - p.x;
-      const dy = y - p.y;
-      const dl = len(dx, dy) || 1;
-      const gap = dl - this.bodyR - r;
-      if (gap < D3.contestNear || gap > D3.contestFar) {
-        return;
-      }
-      const c = (dx * hx + dy * hy) / dl;
-      const score = ((d * d) / (gap + 60)) * (c > 0.7 ? 1.6 : 1);
-      if (score > bs) {
-        bs = score;
-        best = { key, x, y, r, dist: gap, eta: gap / (D3.vetoSpeed * C3.P) };
-      }
-    };
+  private release(legs: Array<{ tg: Target; x: number; y: number; t0: number }>, v: number): void {
+    const t = this.t;
     for (const b of this.bodies) {
-      if (b.edible && this.active(b)) {
-        see("b" + b.id, b.x, b.y, b.rad, b.d);
+      const a = b.atk;
+      if (!a || !a.armed || b.state === "gone" || b.edible) {
+        continue;
+      }
+      if (t >= a.endAt - 1e-6) {
+        a.armed = false;
+        b.atk = null;
+        b.state = "swim";
+        b.readyAt = t + D3.contestCool;
+        b.nextAtk = t + D3.cooldown[1];
+        this.replan(b);
+        this.metrics.armed.disarmed++;
+        continue;
+      }
+      if (t < a.fireAt) {
+        continue;
+      }
+      const curl = a.kind === "curl";
+      const va = (curl ? D3.curlSpeed : D3.bowSpeed) * C3.P;
+      const turn = D3.armTurn;
+      for (const leg of legs) {
+        const m = leg.tg;
+        if (len(m.x - b.x, m.y - b.y) > D3.armR + 40) {
+          continue;
+        }
+        const dx = m.x - leg.x;
+        const dy = m.y - leg.y;
+        const dl = len(dx, dy) || 1;
+        const ux = dx / dl;
+        const uy = dy / dl;
+        const reach = Math.max(0, dl - this.bodyR - m.r);
+        const qs: Array<[number, number, number]> = [];
+        for (const f of [0.35, 0.55, 0.75, 0.95]) {
+          qs.push([leg.x + ux * reach * f, leg.y + uy * reach * f, leg.t0 + (reach * f) / v]);
+        }
+        const xd = this.bodyR + 36;
+        qs.push([m.x + ux * xd, m.y + uy * xd, leg.t0 + reach / v + 0.35]);
+        for (const [qx, qy, tq] of qs) {
+          if (tq < turn + 0.2) {
+            continue;
+          }
+          const arc = this.arcThrough(
+            b,
+            qx,
+            qy,
+            curl ? D3.curlR : D3.bowR,
+            va,
+            turn,
+            curl ? D3.curlOver : D3.bowOver,
+            curl ? D3.curlMax : D3.bowMax,
+            Math.atan2(uy, ux),
+            tq,
+            D3.armTol,
+            a.sign,
+          );
+          if (!arc) {
+            continue;
+          }
+          const plan = this.bodyAttackPlan(
+            b,
+            arc,
+            turn,
+            va,
+            curl ? D3.curlRest : D3.bowRest,
+            curl ? 4 : 1,
+          );
+          const cand = { body: b.id, plan, shots: [] };
+          if (!this.vetoOk(cand, turn) || !this.cuts(cand, turn, "approach")) {
+            continue;
+          }
+          b.plan = b.plan.filter((s) => s.t0 < t);
+          b.plan.push(...plan);
+          const atkS = plan[1];
+          a.armed = false;
+          a.fireAt = t + turn;
+          a.endAt = atkS.t0 + atkS.T + plan[2].T;
+          a.aimX = qx;
+          a.aimY = qy;
+          a.heading = arc.h0;
+          a.sign = Math.sign(arc.k);
+          a.meal = m.key;
+          this.contested.add(m.key);
+          this.metrics.armed.released++;
+          this.metrics.contests.targets++;
+          this.metrics.contests.approach++;
+          break;
+        }
+        if (!a.armed) {
+          break;
+        }
+      }
+    }
+  }
+
+  private contestRoute(
+    legs: Array<{ tg: Target; x: number; y: number; t0: number }>,
+    v: number,
+  ): void {
+    for (const leg of legs) {
+      const tg = leg.tg;
+      if (this.contested.has(tg.key)) {
+        continue;
+      }
+      const dx = tg.x - leg.x;
+      const dy = tg.y - leg.y;
+      const dl = len(dx, dy) || 1;
+      const ux = dx / dl;
+      const uy = dy / dl;
+      const reach = this.bodyR + tg.r;
+      const qd = Math.max(dl * 0.55, dl - reach - 10);
+      const tQ = leg.t0 + qd / v;
+      const tX = leg.t0 + Math.max(0, dl - reach) / v + 0.35;
+      if (tX < D3.leadMin) {
+        continue;
+      }
+      const used: Array<D3Body> = [];
+      let a1: D3Body | null = null;
+      if (tQ >= D3.leadMin) {
+        const qx = leg.x + ux * qd;
+        const qy = leg.y + uy * qd;
+        a1 = this.contestAt(qx, qy, tQ, Math.atan2(uy, ux), "approach", tg.key, used);
+      }
+      let a2: D3Body | null = null;
+      if (this.growth >= D3.twoBearings && this.activeAttacks() < this.activeCap()) {
+        const xd = this.bodyR + 36;
+        a2 = this.contestAt(
+          tg.x + ux * xd,
+          tg.y + uy * xd,
+          tX,
+          Math.atan2(uy, ux),
+          "exit",
+          tg.key,
+          used,
+        );
+      }
+      if (a1 || a2) {
+        this.contested.add(tg.key);
+        this.metrics.contests.targets++;
+        if (a1) {
+          this.metrics.contests.approach++;
+        }
+        if (a2) {
+          this.metrics.contests.exit++;
+        }
+        return;
+      }
+    }
+  }
+
+  private visibleMeals(): Array<Target> {
+    const out: Array<Target> = [];
+    for (const b of this.bodies) {
+      if (b.edible && this.active(b) && this.onScreen(b.x, b.y)) {
+        out.push({ key: "b" + b.id, x: b.x, y: b.y, r: b.rad, dist: 0, eta: 0 });
       }
     }
     for (const s of this.seeds) {
-      if (s.state === "fly") {
-        see("s" + s.id, s.x, s.y, s.r, D3.seedD);
+      if (s.state === "fly" && this.onScreen(s.x, s.y)) {
+        out.push({ key: "s" + s.id, x: s.x, y: s.y, r: s.r, dist: 0, eta: 0 });
+      }
+    }
+    return out;
+  }
+
+  chased(): Target | null {
+    const p = this.player;
+    const sp = len(p.vx, p.vy);
+    let best: Target | null = null;
+    let bg = Number.POSITIVE_INFINITY;
+    for (const m of this.visibleMeals()) {
+      const dx = m.x - p.x;
+      const dy = m.y - p.y;
+      const dl = len(dx, dy) || 1;
+      const gap = dl - this.bodyR - m.r;
+      if (sp > D3.chaseMinSpeed && (dx * p.vx + dy * p.vy) / (dl * sp) < Math.cos(D3.chaseCone)) {
+        continue;
+      }
+      if (gap < bg) {
+        bg = gap;
+        best = { ...m, dist: Math.max(0, gap) };
       }
     }
     return best;
+  }
+
+  private mealRoute(v: number): Array<{ tg: Target; x: number; y: number; t0: number }> {
+    const p = this.player;
+    const a = this.chased();
+    if (!a) {
+      return [];
+    }
+    const legs = [{ tg: a, x: p.x, y: p.y, t0: 0 }];
+    const t1 = a.dist / v;
+    let best: Target | null = null;
+    let bd = Number.POSITIVE_INFINITY;
+    for (const m of this.visibleMeals()) {
+      if (m.key === a.key) {
+        continue;
+      }
+      const d = len(m.x - a.x, m.y - a.y);
+      if (d < bd) {
+        bd = d;
+        best = m;
+      }
+    }
+    if (best) {
+      legs.push({ tg: best, x: a.x, y: a.y, t0: t1 });
+    }
+    return legs;
   }
 
   private contestAt(
@@ -2196,6 +2577,9 @@ export class Dish3 {
     const t = this.t;
     const p = this.player;
     const idle = t - this.lastThreat > D3.idleForce;
+    if (!idle && this.meals >= D3.openMeals && this.chased()) {
+      return;
+    }
     for (const b of this.attackers()) {
       if (this.activeAttacks() >= this.activeCap()) {
         return;
@@ -2265,6 +2649,8 @@ export class Dish3 {
     maxL: number,
     across: number,
     tWant: number | null,
+    tol = 0.5,
+    sign = 0,
   ): ArcPick | null {
     const p = this.player;
     const bx = b.x;
@@ -2338,9 +2724,12 @@ export class Dish3 {
             continue;
           }
           const arrive = tell + sQ / v;
-          const score = tWant === null ? Math.abs(sQ - 110) / 60 : Math.abs(arrive - tWant);
-          if (tWant !== null && score > 0.5) {
+          let score = tWant === null ? Math.abs(sQ - 110) / 60 : Math.abs(arrive - tWant);
+          if (tWant !== null && score > tol) {
             continue;
+          }
+          if (sign !== 0 && sg !== sign) {
+            score += tol;
           }
           if (!best || score < best.score) {
             best = { h0, k, dist: L, sQ, score };
@@ -2405,6 +2794,7 @@ export class Dish3 {
       meal,
       seen: true,
       hidden: false,
+      armed: false,
     };
   }
 
@@ -2421,6 +2811,9 @@ export class Dish3 {
   ): boolean {
     if (!this.vetoOk({ body: b.id, plan, shots: [] }, tell)) {
       this.metrics.veto.dropped++;
+      return false;
+    }
+    if (!this.cuts({ body: b.id, plan, shots: [] }, tell, role)) {
       return false;
     }
     const t = this.t;
@@ -2551,6 +2944,10 @@ export class Dish3 {
       return false;
     }
     const fireAt = t + D3.fanTell;
+    const tp = this.teacherPending();
+    if (tp && this.onScreen(tp.x, tp.y, 40) && !tp.atk) {
+      return false;
+    }
     if (!this.needleRoom(3, fireAt)) {
       this.metrics.veto.capped++;
       return false;
@@ -2578,6 +2975,9 @@ export class Dish3 {
       const p1: D3Pose = { x: b.x, y: b.y, h: hb };
       plan.push(stroke(fireAt, 0.4, p1, 12, 0, 0, 3, 1, a + Math.PI));
       if (!this.vetoOk({ body: b.id, plan, shots }, D3.fanTell)) {
+        continue;
+      }
+      if (!this.cuts({ body: b.id, plan, shots }, D3.fanTell, role)) {
         continue;
       }
       if (rot !== 0) {
@@ -2614,8 +3014,14 @@ export class Dish3 {
       const y = b.y + Math.sin(a) * 120;
       return -dishSd(x, y, this.R, this.R, this.R);
     };
-    const sides = room(aP + 2.36) > room(aP - 2.36) ? [1, -1] : [-1, 1];
     const step = TAU / D3.ringSlots;
+    let sides = room(aP + 2.36) > room(aP - 2.36) ? [1, -1] : [-1, 1];
+    const next = this.route?.at(-1);
+    if (next) {
+      const am = Math.atan2(next.y - b.y, next.x - b.x);
+      const off = (sg: number): number => Math.abs(wrapPi(aP + sg * 3 * step - am));
+      sides = off(1) <= off(-1) ? [1, -1] : [-1, 1];
+    }
     const v = D3.ringSpeed * C3.P;
     for (const sg of sides) {
       for (const rot of [0, 8 * DEG, -8 * DEG]) {
@@ -2699,7 +3105,13 @@ export class Dish3 {
     };
   }
 
-  field(t0: number, horizon: number, cand: Cand | null = null, dt: number = D3.vetoDt): C3Field {
+  field(
+    t0: number,
+    horizon: number,
+    cand: Cand | null = null,
+    dt: number = D3.vetoDt,
+    armedPad = 0,
+  ): C3Field {
     const hz: Array<FieldHazard> = [];
     const margin = this.coreR + D3.vetoMargin;
     const addShot = (s: C3Shot): void => {
@@ -2740,9 +3152,10 @@ export class Dish3 {
         return pose;
       };
       const offs = b.half > 0 ? [-1, 0, 1] : [0];
+      const pad = b.atk && b.atk.armed ? armedPad : 0;
       for (const o of offs) {
         hz.push({
-          clear: b.rad + margin,
+          clear: b.rad + margin + pad,
           at: (t, out) => {
             const q = where(t);
             out.x = q.x + Math.cos(q.h) * b.half * o;
@@ -2764,6 +3177,43 @@ export class Dish3 {
       },
       0,
     );
+  }
+
+  private cuts(cand: Cand, lead: number, role: D3Role): boolean {
+    const route = this.route;
+    if (!route || D3.cutCheck <= 0 || (role !== "approach" && role !== "exit")) {
+      return true;
+    }
+    const p = this.player;
+    const horizon = clamp(lead + 1.4, 1.6, 2.4);
+    const f1 = this.field(this.t, horizon, cand);
+    const f0 = this.field(this.t, horizon);
+    const v = clamp(len(p.vx, p.vy), D3.vetoSpeed * C3.P, C3.P);
+    const pts: Array<Vec> = [{ x: p.x, y: p.y }, ...route];
+    let seg = 0;
+    let x = p.x;
+    let y = p.y;
+    for (let k = 1; k < f1.steps; k++) {
+      let step = v * f1.dt;
+      while (step > 0 && seg < pts.length - 1) {
+        const q = pts[seg + 1];
+        const dl = len(q.x - x, q.y - y);
+        if (dl <= step) {
+          x = q.x;
+          y = q.y;
+          step -= dl;
+          seg++;
+        } else {
+          x += ((q.x - x) / dl) * step;
+          y += ((q.y - y) / dl) * step;
+          step = 0;
+        }
+      }
+      if (f1.gap(k, x, y) < 0 && f0.gap(k, x, y) >= 0) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private vetoOk(cand: Cand, lead: number): boolean {
@@ -2903,7 +3353,15 @@ export interface D3RunRecord {
     contested: number;
     share: number;
     director: number;
-    lastThird: { total: number; turnOrTimed: number; share: number };
+    lastThird: {
+      total: number;
+      near: number;
+      exit: number;
+      dodge: number;
+      danger: number;
+      preyTurn: number;
+      share: number;
+    };
   };
   idleMax: number;
   idleAt: number;
@@ -2922,6 +3380,8 @@ export interface D3RunRecord {
   lunges: number;
   attacks: Record<string, number>;
   contests: { approach: number; exit: number; targets: number };
+  armed: { armed: number; released: number; disarmed: number };
+  teacher: { spawns: number; rings: number; seenAt: number; seeds: number; eatenAt: number };
   veto: D3Veto;
   offscreenFire: number;
   entry: {
@@ -2952,7 +3412,8 @@ export function d3Record(
   }
   const contested = mt.meals.filter((m) => m.near || m.exit).length;
   const late = mt.meals.filter((m) => m.g >= D3.lastThird);
-  const lateHard = late.filter((m) => m.near || m.exit || m.turned).length;
+  const danger = late.filter((m) => m.near || m.exit || m.dodge).length;
+  const preyTurn = late.filter((m) => m.turned && !m.near && !m.exit && !m.dodge).length;
   const time = mt.fullAt >= 0 ? mt.fullAt : sim.endT >= 0 ? sim.endT : sim.t;
   const p = sim.player;
   const near = [...mt.nearest].sort((a, b) => a - b);
@@ -2994,8 +3455,12 @@ export function d3Record(
       director: mt.meals.filter((m) => m.director).length,
       lastThird: {
         total: late.length,
-        turnOrTimed: lateHard,
-        share: late.length > 0 ? r2(lateHard / late.length) : -1,
+        near: late.filter((m) => m.near).length,
+        exit: late.filter((m) => m.exit).length,
+        dodge: late.filter((m) => m.dodge).length,
+        danger,
+        preyTurn,
+        share: late.length > 0 ? r2(danger / late.length) : -1,
       },
     },
     idleMax: r2(mt.idleMax),
@@ -3019,6 +3484,8 @@ export function d3Record(
     lunges: mt.lunges,
     attacks: mt.attacks,
     contests: mt.contests,
+    armed: mt.armed,
+    teacher: mt.teacher,
     veto: mt.veto,
     offscreenFire: mt.offscreenFire,
     entry:
