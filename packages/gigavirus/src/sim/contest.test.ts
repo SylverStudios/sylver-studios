@@ -416,6 +416,36 @@ describe("the Colony feed fight", () => {
     }
   });
 
+  it("withholds her tells while their origin sits under a thumb zone", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const tells: Array<SimEvent> = [];
+    for (let i = 0; i < 600; i++) {
+      const p = sim.player;
+      const out = len(boss.x, boss.y) || 1;
+      p.x = boss.x - (boss.x / out) * (boss.r + 320);
+      p.y = boss.y - (boss.y / out) * (boss.r + 320);
+      p.vx = 0;
+      p.vy = 0;
+      const v = { x: p.x - 1400, y: p.y - 1400, w: 2800, h: 2800 };
+      sim.setView(v);
+      sim.setControlZones([
+        { x: (boss.x - v.x) / v.w, y: (boss.y - v.y) / v.h, r: (boss.r + 260) / v.w },
+      ]);
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "colonyAttack" && e.phase === "tell") {
+          tells.push(e);
+        }
+      }
+    }
+    expect(tells).toHaveLength(0);
+    sim.setControlZones([]);
+    const later = watchN(sim, 240);
+    expect(later.some((e) => e.type === "colonyAttack" && e.phase === "tell")).toBe(true);
+  });
+
   it("widens the fight camera from 720 to 1,050 and sizes the meter to her entry ratio", () => {
     const sim = colonySim();
     sim.godMode = true;

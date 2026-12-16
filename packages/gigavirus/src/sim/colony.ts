@@ -52,6 +52,8 @@ export const COLONY = {
   pollenFirst: 1.6,
   pollenNudge: [0, 5 * DEG, -5 * DEG, 10 * DEG, -10 * DEG] as const,
   seedClear: 12 * DEG,
+  pollenAfterSet: 0.9,
+  pollenBeforeSet: 0.3,
   shotRatio: 0.25,
   daughterRatio: 1.08,
   daughterSpread: 75 * DEG,
@@ -1614,6 +1616,10 @@ export class ColonyBoss implements ApexBoss {
     const t = host.time;
     const first = this.volleys === 0;
     const wind = first ? COLONY.pollenFirstWind : COLONY.pollenWind;
+    if (t + wind < this.lastSet + COLONY.pollenAfterSet) {
+      this.nextVolley = this.lastSet + COLONY.pollenAfterSet - wind;
+      return;
+    }
     const toP = Math.atan2(host.playerY - c.y, host.playerX - c.x);
     const sx = c.x + Math.cos(toP) * c.r;
     const sy = c.y + Math.sin(toP) * c.r;
@@ -2316,6 +2322,9 @@ export class ColonyBoss implements ApexBoss {
     }
     this.setTimer -= dt;
     if (this.setTimer > 0 || !host.playerAlive || this.band !== null) {
+      return;
+    }
+    if (this.volley && this.volley.at - host.time < COLONY.pollenBeforeSet) {
       return;
     }
     this.throwSet(host, c, COLONY.seedSets[this.phaseIdx]);
