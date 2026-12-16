@@ -61,7 +61,7 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
     case AC_DRIFT: {
       noise(ctx, p.jitter ?? 60, dt, out);
       damping(c, 0.8, out);
-      if (!prey && noticed && pl.alive && gap < sense) {
+      if (!prey && noticed && pl.alive && gap < sense && (ctx.admitAlert?.(c) ?? true)) {
         c.mode = AC_ALERT;
         c.timer = p.alertTime ?? 0.7;
         c.alert = c.timer;
@@ -155,7 +155,14 @@ export const lunger: BehaviorFn = (c, ctx, dt, out) => {
       } else if (len(c.vx, c.vy) > 6) {
         c.heading = approachAngle(c.heading, Math.atan2(c.vy, c.vx), 3 * dt);
       }
-      if (!prey && noticed && pl.alive && gap < sense + pl.r && c.timer2 <= 0) {
+      if (
+        !prey &&
+        noticed &&
+        pl.alive &&
+        gap < sense + pl.r &&
+        c.timer2 <= 0 &&
+        (ctx.admitAlert?.(c) ?? true)
+      ) {
         c.mode = LG_WINDUP;
         c.timer = windup;
         c.alert = windup;
@@ -278,7 +285,7 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
       c.heading = approachAngle(c.heading, toPlayer, 4 * dt);
       if (gap > sense * 1.4) {
         c.mode = SH_IDLE;
-      } else if (c.timer2 <= 0) {
+      } else if (c.timer2 <= 0 && (ctx.admitAlert?.(c) ?? true)) {
         c.mode = SH_CHARGE;
         c.timer = p.windup ?? 0.8;
         c.alert = c.timer;

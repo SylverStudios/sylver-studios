@@ -1,4 +1,4 @@
-import type { Creature } from "./types.ts";
+import type { Creature, HunterSlots } from "./types.ts";
 
 export interface DishPressure {
   largerShareEnd: number;
@@ -111,7 +111,6 @@ export function chaseSpeed(progress: number): number {
   return p.chaseSpeedEarly + (p.chaseSpeed - p.chaseSpeedEarly) * u;
 }
 
-export function huntersAllowed(progress: number): number {
-  const p = DISH_PRESSURE;
-  return progress < p.huntersLateAt ? p.huntersEarly : p.huntersLate;
+export function huntersAllowed(slots: HunterSlots, progress: number): number {
+  return progress < slots.huntersLateAt ? slots.huntersEarly : slots.huntersLate;
 }
