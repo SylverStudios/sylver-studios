@@ -384,6 +384,22 @@ describe("card text", () => {
     expect(buildContext(sim).choices).toBe(4);
   });
 
+  it("sells Cilia by the turn and reversal it measures", () => {
+    const cilia = mutationById("cilia");
+    expect(stackChange(cilia, ctxFor({}))).toBe("Turn 0.36 -> 0.30 s; Reverse 0.56 -> 0.47 s");
+    expect(stackChange(cilia, ctxFor({ cilia: 4 }))).toBe(
+      "Turn 0.20 -> 0.18 s; Reverse 0.31 -> 0.28 s",
+    );
+    for (let n = 1; n <= cilia.maxStacks; n++) {
+      const sim = new Sim({ seed: 1 });
+      for (let i = 0; i < n; i++) {
+        sim.applyMutation("cilia");
+      }
+      const reverse = `Reverse ${sim.threatHost().reversal.toFixed(2)} s`;
+      expect(heldValue("cilia", buildContext(sim)), `cilia ${n}`).toContain(reverse);
+    }
+  });
+
   it("names units and conditions", () => {
     for (const id of ["spores", "molt", "chain", "storm", "titan"]) {
       expect(mutationById(id).short, id).toContain("radius");

@@ -3,6 +3,7 @@ import type { Sim } from "../../sim/sim.ts";
 import { strainById, strainTierKey } from "../../sim/meta/strains.ts";
 import { flickerRate, services } from "../services.ts";
 import { MutationCosmetics } from "./mutationCosmetics.ts";
+import { TurnLag } from "./turnLag.ts";
 
 interface Chain {
   dots: Array<Phaser.GameObjects.Image>;
@@ -30,6 +31,7 @@ export class PlayerRenderer {
   private hurt = 0;
   private time = 0;
   private lean = 0;
+  private readonly lag = new TurnLag();
   private stretch = 0;
   private readonly flagella: Array<Chain> = [];
   private readonly cilia: Array<Phaser.GameObjects.Image> = [];
@@ -125,7 +127,9 @@ export class PlayerRenderer {
     const speed = Math.hypot(p.vx, p.vy);
     const top = sim.topSpeed();
     const moveAngle = speed > 3 ? Math.atan2(p.vy, p.vx) : this.lean;
+    this.lag.update(moveAngle - this.lean, dt);
     this.lean = moveAngle;
+    const axis = moveAngle - this.lag.axisLag();
     const targetStretch = Math.min(
       0.22,
       (speed / Math.max(top, 1)) * 0.1 + (p.lungeActive > 0 ? 0.16 : 0),
@@ -141,12 +145,12 @@ export class PlayerRenderer {
     const gig = 1 + 0.04 * (sim.stacks.get("gigantism") ?? 0);
     const base = (p.r / this.bodyRadiusNative()) * breathe * gig;
     this.root.setPosition(x, y);
-    this.root.setRotation(moveAngle);
+    this.root.setRotation(axis);
     this.root.setScale(
       (1 + this.stretch + gulpWave) * base,
       (1 - this.stretch * 0.55 - gulpWave * 0.8) * base,
     );
-    this.body.setRotation(this.spin - moveAngle);
+    this.body.setRotation(this.spin - axis);
     const blink = p.invuln > 0 && p.invuln < 99 && Math.sin(t * flickerRate(38)) > 0.2;
     this.root.setAlpha(blink ? 0.35 : 1);
     if (this.tierFlash > 0 || this.hurt > 0) {
@@ -225,6 +229,7 @@ export class PlayerRenderer {
     }
     const back = angle + Math.PI;
     const wave = 4 + (speed / Math.max(top, 1)) * 10;
+    const lag = this.lag.tip;
     this.flagella.forEach((f, idx) => {
       const spread = n > 1 ? (idx / (n - 1) - 0.5) * 1.3 : 0;
       const a0 = back + spread;
@@ -235,10 +240,11 @@ export class PlayerRenderer {
           return;
         }
         const k = i / FLAGELLA_SEGMENTS;
+        const a = a0 - lag * k;
         const len = r * (0.85 + k * 1.5);
         const sway = Math.sin(t * wave - i * 0.75 + idx * 1.3) * r * 0.22 * k;
-        const px = x + Math.cos(a0) * len + Math.cos(a0 + Math.PI / 2) * sway;
-        const py = y + Math.sin(a0) * len + Math.sin(a0 + Math.PI / 2) * sway;
+        const px = x + Math.cos(a) * len + Math.cos(a + Math.PI / 2) * sway;
+        const py = y + Math.sin(a) * len + Math.sin(a + Math.PI / 2) * sway;
         d.setPosition(px, py);
         d.setScale(Math.max(0.35, (r * 0.2 * (1 - k * 0.65)) / 4));
       });
