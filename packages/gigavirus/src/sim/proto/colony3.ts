@@ -725,6 +725,8 @@ export interface C3RailCue {
 }
 
 export interface C3CamLog {
+  suppressed: number;
+  deferred: number;
   pre: number;
   off: number;
   phasePre: Array<number>;
@@ -743,6 +745,8 @@ export interface C3CamLog {
 
 export interface C3CamRecord {
   mode: "follow" | "fixed";
+  suppressed: number;
+  deferred: number;
   phaseOff: Array<number>;
   shotOff: number;
   seedOff: number;
@@ -1211,6 +1215,8 @@ export class Colony3 {
     };
     this.metrics = {
       cam: {
+        suppressed: 0,
+        deferred: 0,
         pre: 0,
         off: 0,
         phasePre: [0, 0, 0, 0],
@@ -1380,13 +1386,12 @@ export class Colony3 {
       keys.add(key);
     }
     for (const b of this.bodies) {
-      if (
-        b.alive &&
-        !b.edible &&
-        b.state === "out" &&
-        this.armed(b, t) &&
-        !cam.inside(b.x, b.y, -b.d / 2)
-      ) {
+      if (!b.alive || b.edible || !this.armed(b, t) || cam.inside(b.x, b.y, -b.d / 2)) {
+        continue;
+      }
+      const gx = Math.max(0, rect.x0 - b.x, b.x - rect.x1);
+      const gy = Math.max(0, rect.y0 - b.y, b.y - rect.y1);
+      if (b.state === "out" || len(gx, gy) <= C3.lungeDist + b.d) {
         rail.push({ kind: "volley", x: b.x, y: b.y, key: b.id, edible: false });
         keys.add(b.id);
       }
@@ -1447,9 +1452,17 @@ export class Colony3 {
       }
     }
     for (const s of this.shots) {
-      if (s.alive) {
-        shot(s, cam.inside(s.x, s.y, -s.r) || railed.has(this.railKey(s)));
+      if (!s.alive) {
+        continue;
       }
+      const seen = cam.inside(s.x, s.y, -s.r);
+      const cued = railed.has(this.railKey(s));
+      if (!seen && !cued && this.cfg.camera.follow && this.liveRisk(s)) {
+        s.alive = false;
+        this.metrics.cam.suppressed++;
+        continue;
+      }
+      shot(s, seen || cued);
     }
     for (const b of this.bodies) {
       if (b.alive && !b.edible) {
@@ -2955,6 +2968,23 @@ export class Colony3 {
   }
 
   private showVolley(v: C3Volley): void {
+    if (v.fam === "hunt" && this.cfg.camera.follow && !this.devoured) {
+      const m = this.mother;
+      if (!this.cam.inside(m.x, m.y, m.r * 0.5)) {
+        this.metrics.cam.deferred++;
+        if (!v.postponed) {
+          v.postponed = true;
+          v.show += C3.vetoPostpone;
+          v.fire += C3.vetoPostpone;
+        } else {
+          v.state = "dropped";
+          if (this.hunt) {
+            this.hunt.burstCut++;
+          }
+        }
+        return;
+      }
+    }
     const veto = this.metrics.veto;
     if (!v.postponed) {
       veto.checked++;
@@ -3068,6 +3098,22 @@ export class Colony3 {
     }
     this.metrics.veto.hidden += c.shots.length - keep.length;
     return { ...c, shots: keep };
+  }
+
+  private liveRisk(s: C3Shot): boolean {
+    const need = reactionBudget(this.reverseTime());
+    const p = this.player;
+    const reach = this.coreR + s.r + C3.lungeDist;
+    const w: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
+    for (let tau = 0; tau < need; tau += 0.04) {
+      if (
+        shotAt(s, this.t + tau, w) &&
+        len(w.x - (p.x + p.vx * tau), w.y - (p.y + p.vy * tau)) <= reach
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private blindRisk(s: C3Shot): boolean {
@@ -5486,6 +5532,8 @@ function camRecord(sim: Colony3): C3CamRecord {
   const c = sim.metrics.cam;
   return {
     mode: sim.cfg.camera.follow ? "follow" : "fixed",
+    suppressed: c.suppressed,
+    deferred: c.deferred,
     phaseOff: c.phasePre.map((pre, i) => (pre > 0 ? r2((c.phaseOff[i] ?? 0) / pre) : -1)),
     shotOff: c.shotN > 0 ? r2(c.shotOff / c.shotN) : 0,
     seedOff: c.seedN > 0 ? r2(c.seedOff / c.seedN) : 0,
