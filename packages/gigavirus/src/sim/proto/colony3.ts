@@ -7,7 +7,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-8";
+export const PROTO3_BUILD = "c3-feed-8b";
 
 export const C3 = {
   P: 195,

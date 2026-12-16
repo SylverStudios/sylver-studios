@@ -3,6 +3,7 @@ import { formatSeed, parseSeed, randomSeed } from "../../sim/rng.ts";
 import { len } from "../../sim/math.ts";
 import { DodgePilot } from "../../sim/proto/c3pilot.ts";
 import {
+  C3,
   C3_KITS,
   c3Kit,
   c3Record,
@@ -202,7 +203,7 @@ export class Colony3Scene extends Phaser.Scene {
       retap: v.retap ? TOUCH_RETAP : null,
       stickRadius: v.throw,
       stickDead: v.dead,
-      stickCurve: v.curve,
+      stickCurve: v.curve / C3.stickCurve,
       stickFollow: v.follow,
       finger: v.finger ? "down" : "off",
     });

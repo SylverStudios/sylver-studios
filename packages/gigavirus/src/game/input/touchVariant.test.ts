@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { C3 } from "../../sim/proto/colony3.ts";
 import { controlVariant, STICK_DEAD, STICK_FOLLOW, STICK_R, variantLines } from "./touchVariant.ts";
 
 describe("touch control variant", () => {
@@ -7,7 +8,7 @@ describe("touch control variant", () => {
     expect(v).toEqual({
       throw: STICK_R,
       dead: STICK_DEAD,
-      curve: 1,
+      curve: C3.stickCurve,
       follow: STICK_FOLLOW,
       touchHandling: -1,
       pad: true,
