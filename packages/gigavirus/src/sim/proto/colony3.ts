@@ -8,15 +8,24 @@ import type {
 import { CueClock, hiddenBudget, reactionBudget } from "../camera/reaction.ts";
 import type { CueHit } from "../camera/reaction.ts";
 import { clamp, len, TAU } from "../math.ts";
+import {
+  lungeDir,
+  lungeStep,
+  rechargeStep,
+  reversalTime,
+  steerHands,
+  stickTarget,
+} from "../player/hands.ts";
+import type { HandsTuning } from "../player/hands.ts";
 import { Rng } from "../rng.ts";
 import { seedAt, seedPath, segPointDist } from "./c3feed.ts";
 import type { C3Seed, SeedFlight, SeedSeg, Vec } from "./c3feed.ts";
-import { C3Field, dishClamp, dishSd, interceptStep, routeExists, steerRate } from "./c3route.ts";
+import { C3Field, dishClamp, dishSd, interceptStep, routeExists } from "./c3route.ts";
 import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-9";
+export const PROTO3_BUILD = "c3-feed-10";
 
 export const C3 = {
   P: 195,
@@ -293,6 +302,7 @@ export interface C3Kit {
   dormancy: boolean;
   accelT: number;
   brakeT: number;
+  gripT: number;
 }
 
 export const C3_FRESH: C3Kit = {
@@ -304,6 +314,7 @@ export const C3_FRESH: C3Kit = {
   dormancy: false,
   accelT: 0.45,
   brakeT: 0.4,
+  gripT: 0.2,
 };
 
 export const C3_KITS: ReadonlyArray<C3Kit> = [
@@ -317,6 +328,7 @@ export const C3_KITS: ReadonlyArray<C3Kit> = [
     dormancy: true,
     accelT: 0.3,
     brakeT: 0.26,
+    gripT: 0.15,
   },
   {
     id: "evolved",
@@ -327,6 +339,7 @@ export const C3_KITS: ReadonlyArray<C3Kit> = [
     dormancy: true,
     accelT: 0.1,
     brakeT: 0.08,
+    gripT: 0.08,
   },
 ];
 
@@ -341,10 +354,10 @@ export const C3_CAMERA: CameraTuning = {
   viewW: C3.dishW,
   viewH: C3.dishH[2],
   knots: [
-    { body: 26, zoom: 1.16, past: 24 },
-    { body: 28.3, zoom: 1.095, past: 12 },
-    { body: 30.3, zoom: 1.04, past: 0 },
-    { body: 32, zoom: 1.01, past: 0 },
+    { body: 26, zoom: 1.36, past: 24 },
+    { body: 28.3, zoom: 1.22, past: 12 },
+    { body: 30.3, zoom: 1.1, past: 0 },
+    { body: 32, zoom: 1.02, past: 0 },
   ],
   zoomEase: 0.25,
   lag: 0.09,
@@ -367,10 +380,12 @@ export interface C3Config {
   feed: boolean;
   accelT: number;
   brakeT: number;
+  gripT: number;
 }
 
 export interface C3Options {
   camera?: Partial<CameraTuning>;
+  grip?: number | "kit";
   feed?: boolean;
   kitHandling?: boolean;
   handling?: number;
@@ -404,6 +419,12 @@ export function colony3Config(
     kit: k.id,
     camera: { ...C3_CAMERA, ...opts.camera },
     feed,
+    gripT:
+      opts.grip === "kit"
+        ? k.gripT
+        : opts.grip !== undefined && Number.isFinite(opts.grip) && opts.grip > 0
+          ? clamp(opts.grip, 0.03, 1.5)
+          : 0,
     accelT,
     brakeT,
     lungeDist: lunge !== undefined && Number.isFinite(lunge) ? clamp(lunge, 30, 200) : C3.lungeDist,
@@ -706,6 +727,13 @@ export interface C3RailCue {
 export interface C3CamLog {
   pre: number;
   off: number;
+  phasePre: Array<number>;
+  phaseOff: Array<number>;
+  shotN: number;
+  shotOff: number;
+  seedN: number;
+  seedOff: number;
+  setHidden: number;
   absences: number;
   maxAbsence: number;
   offHits: number;
@@ -715,6 +743,11 @@ export interface C3CamLog {
 
 export interface C3CamRecord {
   mode: "follow" | "fixed";
+  phaseOff: Array<number>;
+  shotOff: number;
+  seedOff: number;
+  setHidden: number;
+  withheld: number;
   knots: Array<number>;
   past: Array<number>;
   lag: number;
@@ -1177,7 +1210,22 @@ export class Colony3 {
       lastMoveY: -1,
     };
     this.metrics = {
-      cam: { pre: 0, off: 0, absences: 0, maxAbsence: 0, offHits: 0, blind: 0, hits: [] },
+      cam: {
+        pre: 0,
+        off: 0,
+        phasePre: [0, 0, 0, 0],
+        phaseOff: [0, 0, 0, 0],
+        shotN: 0,
+        shotOff: 0,
+        seedN: 0,
+        seedOff: 0,
+        setHidden: 0,
+        absences: 0,
+        maxAbsence: 0,
+        offHits: 0,
+        blind: 0,
+        hits: [],
+      },
       measured: 0,
       noThreat: 0,
       twoSrc: 0,
@@ -1415,12 +1463,39 @@ export class Colony3 {
     }
     const m = this.mother;
     const mc = this.metrics.cam;
-    if (!this.hunt && !m.edible && t >= this.measureFrom()) {
+    const ph = this.hunt ? 3 : this.phase;
+    const counted = t >= this.measureFrom();
+    if (counted) {
+      mc.phasePre[ph] = (mc.phasePre[ph] ?? 0) + dt;
+      if (!this.devoured && !cam.inside(m.x, m.y)) {
+        mc.phaseOff[ph] = (mc.phaseOff[ph] ?? 0) + dt;
+      }
+      for (const s of this.shots) {
+        if (s.alive) {
+          mc.shotN++;
+          mc.shotOff += cam.inside(s.x, s.y, -s.r) ? 0 : 1;
+        }
+      }
+      let flying = 0;
+      let hiddenSeeds = 0;
+      for (const sd of this.seeds) {
+        if (sd.state === "fly") {
+          flying++;
+          hiddenSeeds += cam.inside(sd.x, sd.y) ? 0 : 1;
+        }
+      }
+      mc.seedN += flying;
+      mc.seedOff += hiddenSeeds;
+      if (flying > 0 && hiddenSeeds === flying) {
+        mc.setHidden += dt;
+      }
+    }
+    if (!this.hunt && !m.edible && counted) {
       mc.pre += dt;
     }
     if (!this.hunt && !m.edible) {
       const seen = cam.inside(m.x, m.y);
-      if (!seen && t >= this.measureFrom()) {
+      if (!seen && counted) {
         mc.off += dt;
       }
       if (!seen && this.absentAt < 0) {
@@ -1901,29 +1976,16 @@ export class Colony3 {
     this.prevY = p.y;
     p.recovery = Math.max(0, p.recovery - dt);
     p.grace = Math.max(0, p.grace - dt);
-    if (p.charges < this.kit.lungeCharges) {
-      p.rechargeT += dt;
-      if (p.rechargeT >= this.cfg.lungeRecharge) {
-        p.rechargeT = 0;
-        p.charges++;
-        this.emit({ type: "ready" });
-      }
+    const h = this.hands();
+    if (rechargeStep(p, h, dt)) {
+      this.emit({ type: "ready" });
     }
     if (input.lunge && p.lungeT < 0 && p.charges > 0 && this.t >= C3.entrance) {
       this.startLunge(input);
     }
     if (p.lungeT >= 0) {
       const T = C3.lungeTime;
-      const v0 = (2 * this.cfg.lungeDist) / T;
-      const a = p.lungeT;
-      const b = Math.min(T, a + dt);
-      const d = v0 * (b - a - (b * b - a * a) / (2 * T));
-      p.x += p.lungeX * d;
-      p.y += p.lungeY * d;
-      p.lungeT = b;
-      const v = v0 * (1 - b / T);
-      p.vx = p.lungeX * v;
-      p.vy = p.lungeY * v;
+      lungeStep(p, h, dt);
       if (dishClamp(p, this.hw, this.hh, this.rc, this.bodyR)) {
         p.lungeT = T;
       }
@@ -1942,19 +2004,8 @@ export class Colony3 {
         this.endLunge();
       }
     } else {
-      const speed = C3.P * Math.pow(mag, C3.stickCurve);
-      const tx = mag > 0 ? (input.moveX / mag) * speed : 0;
-      const ty = mag > 0 ? (input.moveY / mag) * speed : 0;
-      const k = steerRate(
-        p.vx,
-        p.vy,
-        tx,
-        ty,
-        1 - Math.exp((-Math.LN10 / this.cfg.accelT) * dt),
-        1 - Math.exp((-Math.LN10 / this.cfg.brakeT) * dt),
-      );
-      p.vx += (tx - p.vx) * k;
-      p.vy += (ty - p.vy) * k;
+      const tgt = stickTarget(input, h);
+      steerHands(p, tgt.x, tgt.y, h, dt);
       p.x += p.vx * dt;
       p.y += p.vy * dt;
     }
@@ -2026,17 +2077,9 @@ export class Colony3 {
 
   private startLunge(input: C3Input): void {
     const p = this.player;
-    const aim = len(input.aimX ?? 0, input.aimY ?? 0);
-    const mag = len(input.moveX, input.moveY);
-    let dx = p.lastMoveX;
-    let dy = p.lastMoveY;
-    if (aim > 1e-6) {
-      dx = (input.aimX ?? 0) / aim;
-      dy = (input.aimY ?? 0) / aim;
-    } else if (mag > 0.02) {
-      dx = input.moveX / mag;
-      dy = input.moveY / mag;
-    }
+    const dir = lungeDir(p, input);
+    let dx = dir.x;
+    let dy = dir.y;
     if (this.cfg.feed) {
       p.lungeT = 0;
       p.lungeX = dx;
@@ -2786,8 +2829,23 @@ export class Colony3 {
     return Math.atan2(my + Math.sin(best) * rr - oy, mx + Math.cos(best) * rr - ox);
   }
 
+  hands(): HandsTuning {
+    const c = this.cfg;
+    return {
+      speed: C3.P,
+      curve: C3.stickCurve,
+      accelT: c.accelT,
+      brakeT: c.brakeT,
+      gripT: c.gripT,
+      lungeTime: C3.lungeTime,
+      lungeDist: c.lungeDist,
+      recharge: c.lungeRecharge,
+      charges: this.kit.lungeCharges,
+    };
+  }
+
   reverseTime(): number {
-    return (this.cfg.accelT * Math.log(20)) / Math.LN10;
+    return reversalTime(this.hands());
   }
 
   scarLead(): number {
@@ -5206,6 +5264,7 @@ export class Colony3 {
       speed: C3.vetoSpeed * C3.P,
       accel: Math.LN10 / this.cfg.accelT,
       brake: Math.LN10 / this.cfg.brakeT,
+      grip: this.cfg.gripT > 0 ? Math.LN10 / this.cfg.gripT : undefined,
       react: C3.vetoReact,
     };
   }
@@ -5334,6 +5393,7 @@ export interface C3DashLog {
   far: number;
   short: number;
   accidental: number;
+  haptic: string;
   tries: Array<C3DashTry>;
 }
 
@@ -5368,7 +5428,7 @@ export interface C3RunRecord {
   kit: C3KitId;
   seed: number;
   model: "feed" | "seams";
-  handling: { accel: number; brake: number };
+  handling: { accel: number; brake: number; grip: number };
   yield: number;
   lunge: number;
   recharge: number;
@@ -5426,6 +5486,11 @@ function camRecord(sim: Colony3): C3CamRecord {
   const c = sim.metrics.cam;
   return {
     mode: sim.cfg.camera.follow ? "follow" : "fixed",
+    phaseOff: c.phasePre.map((pre, i) => (pre > 0 ? r2((c.phaseOff[i] ?? 0) / pre) : -1)),
+    shotOff: c.shotN > 0 ? r2(c.shotOff / c.shotN) : 0,
+    seedOff: c.seedN > 0 ? r2(c.seedOff / c.seedN) : 0,
+    setHidden: r2(c.setHidden),
+    withheld: sim.metrics.veto.hidden,
     knots: sim.cfg.camera.knots.map((k) => k.zoom),
     past: sim.cfg.camera.knots.map((k) => k.past),
     lag: sim.cfg.camera.lag,
@@ -5511,7 +5576,7 @@ export function c3Record(
     kit: sim.kit.id,
     seed: sim.seed,
     model: sim.cfg.feed ? "feed" : "seams",
-    handling: { accel: r2(sim.cfg.accelT), brake: r2(sim.cfg.brakeT) },
+    handling: { accel: r2(sim.cfg.accelT), brake: r2(sim.cfg.brakeT), grip: r2(sim.cfg.gripT) },
     yield: sim.kit.bite,
     lunge: sim.cfg.lungeDist,
     recharge: sim.cfg.lungeRecharge,
