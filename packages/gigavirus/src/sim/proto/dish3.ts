@@ -175,6 +175,32 @@ export function dish3Camera(o: D3CameraParams = {}): D3Camera {
   };
 }
 
+type D3Num = { [K in keyof typeof D3]: (typeof D3)[K] extends number ? K : never }[keyof typeof D3];
+
+export type D3Overrides = Partial<Record<D3Num, number>>;
+
+const D3_MUT: Record<D3Num, number> = D3;
+const D3_NUM_KEYS = new Set(
+  Object.entries(D3)
+    .filter(([, v]) => typeof v === "number")
+    .map(([k]) => k),
+);
+const D3_TUNED: D3Overrides = {};
+
+function isD3Num(k: string): k is D3Num {
+  return D3_NUM_KEYS.has(k);
+}
+
+export function tuneD3(over: Readonly<Record<string, number>>): D3Overrides {
+  for (const [k, v] of Object.entries(over)) {
+    if (Number.isFinite(v) && isD3Num(k)) {
+      D3_MUT[k] = v;
+      D3_TUNED[k] = v;
+    }
+  }
+  return { ...D3_TUNED };
+}
+
 export function reversalOf(accelT: number): number {
   return accelT * Math.log10(20);
 }
@@ -2846,6 +2872,7 @@ export interface D3RunRecord {
   input: string;
   control: unknown;
   camera: D3Camera;
+  world: D3Overrides;
   budget: number;
   hiddenBudget: number;
   result: string;
@@ -2934,6 +2961,7 @@ export function d3Record(
     input,
     control,
     camera: sim.cam,
+    world: { ...D3_TUNED },
     budget: r2(sim.budget),
     hiddenBudget: r2(sim.hiddenNeed),
     result: sim.result,
