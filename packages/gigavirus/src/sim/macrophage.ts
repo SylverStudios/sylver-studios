@@ -292,7 +292,7 @@ export class MacrophageBoss implements ApexBoss {
         tvy = -Math.sin(c.heading) * MACROPHAGE.lungeBack * haste;
         accel = 400;
         const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
-        if (this.stateTimer <= 0 && this.tellBroken) {
+        if (this.stateTimer <= 0 && !this.frontHeld(host, c)) {
           this.cancelTell(host, c);
           this.state = State.Pursue;
           this.lungeTimer = MACROPHAGE.tellPostpone;
@@ -356,7 +356,7 @@ export class MacrophageBoss implements ApexBoss {
         accel = 300;
         const shotR = antibodyRadius(c.r, host.playerR) * 1.15;
         const shotV = host.playerBaseSpeed * ANTIBODY.speedFactor;
-        if (this.stateTimer <= 0 && this.tellBroken) {
+        if (this.stateTimer <= 0 && !this.frontHeld(host, c)) {
           this.cancelTell(host, c);
           this.state = State.Pursue;
           this.volleyTimer = MACROPHAGE.tellPostpone;
@@ -485,6 +485,16 @@ export class MacrophageBoss implements ApexBoss {
     return this.cue.age(this.tellCue, host.time) + reach >= this.budget;
   }
 
+  private front(host: BossHost, c: Creature): boolean {
+    const x = c.x + Math.cos(c.heading) * c.r;
+    const y = c.y + Math.sin(c.heading) * c.r;
+    return readable(host.view, host.zones, x, y, 0);
+  }
+
+  private frontHeld(host: BossHost, c: Creature): boolean {
+    return !this.tellBroken && this.front(host, c);
+  }
+
   private tellOpen(host: BossHost, c: Creature, tell: number): boolean {
     const v = host.view;
     const x = c.x + Math.cos(c.heading) * c.r;
@@ -523,13 +533,7 @@ export class MacrophageBoss implements ApexBoss {
       }
     }
     if (this.tellCue !== 0) {
-      const ok = readable(
-        v,
-        z,
-        c.x + Math.cos(c.heading) * c.r,
-        c.y + Math.sin(c.heading) * c.r,
-        0,
-      );
+      const ok = this.front(host, c);
       this.mark(this.tellCue, t, ok);
       if (!ok && this.telling()) {
         this.tellBroken = true;

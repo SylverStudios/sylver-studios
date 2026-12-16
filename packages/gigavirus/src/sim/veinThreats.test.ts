@@ -422,6 +422,65 @@ function volley(sim: Sim) {
   return { tellAt, firedAt: -1, shots: [] };
 }
 
+const HANDLINGS = [
+  { name: "today's handling", accelTime: 0.4, reversal: 0.5625 },
+  { name: "the heavy-start trial's handling", accelTime: 0.4 / 0.85, reversal: 0.6583 },
+];
+
+function withAccelTime(accelTime: number, run: () => void): void {
+  const player = TUNING.player as { accelTime: number };
+  const was = player.accelTime;
+  player.accelTime = accelTime;
+  try {
+    run();
+  } finally {
+    player.accelTime = was;
+  }
+}
+
+function coverLip(sim: Sim): void {
+  const boss = sim.bossCreature()!;
+  const x = boss.x + Math.cos(boss.heading) * boss.r;
+  const y = boss.y + Math.sin(boss.heading) * boss.r;
+  sim.setControlZones([
+    { x: (x - ARENA.x) / ARENA.w, y: (y - ARENA.y) / ARENA.h, r: (boss.r * 0.3) / ARENA.w },
+  ]);
+}
+
+function tellOutcome(kind: "charge" | "lunge", gap: number, coverStep: number) {
+  const sim = fight();
+  const boss = sim.bossCreature()!;
+  const release = kind === "charge" ? "antibodyFire" : "bossSurge";
+  let tell = -1;
+  let tellAt = -1;
+  let released = -1;
+  let cancelled = -1;
+  for (let i = 0; i < 60 * 20 && released < 0 && cancelled < 0; i++) {
+    boss.x = -300;
+    boss.y = 0;
+    hold(sim, i === 0 ? 100 : gap);
+    const covered = tell >= 0 && i - tell === coverStep;
+    if (covered) {
+      coverLip(sim);
+    }
+    const events = stepN(sim, 1);
+    if (covered) {
+      sim.setControlZones([]);
+    }
+    for (const e of events) {
+      if (e.type === "enemyWindup" && e.id === boss.id && e.kind === kind && tell < 0) {
+        tell = i;
+        tellAt = sim.time;
+      } else if (tell >= 0 && e.type === "tellCancel" && e.id === boss.id) {
+        cancelled = i - tell;
+      } else if (tell >= 0 && e.type === release && e.id === boss.id) {
+        released = i - tell;
+      }
+    }
+  }
+  return { sim, tellAt, released, cancelled };
+}
+
 describe("through critical and the Macrophage fight", () => {
   it("keeps an ambient body on the stage's clock through critical and the boss", () => {
     const sim = critical();
@@ -510,6 +569,52 @@ describe("through critical and the Macrophage fight", () => {
     expect(events.some((e) => e.type === "tellCancel" && e.id === boss.id)).toBe(true);
     expect(events.some((e) => e.type === "bossSurge")).toBe(false);
   });
+
+  for (const { name, accelTime, reversal } of HANDLINGS) {
+    for (const [kind, attack, gap] of [
+      ["charge", "volley", 330],
+      ["lunge", "lunge", 200],
+      ["lunge", "held lunge", 12],
+    ] as const) {
+      it(`reads her front on the release step itself before a ${attack}, with ${name}`, () => {
+        withAccelTime(accelTime, () => {
+          const clear = tellOutcome(kind, gap, -1);
+          expect(clear.sim.bossHost().reversal).toBeCloseTo(reversal, 3);
+          expect(clear.cancelled).toBe(-1);
+          expect(clear.released).toBeGreaterThan(0);
+          const k = clear.released;
+          const held = Math.round(
+            (MACROPHAGE[kind === "charge" ? "volleyTelegraph" : "lungeTelegraph"] + 0.05) / dt,
+          );
+          expect(k > held).toBe(attack === "held lunge");
+          for (const step of attack === "held lunge" ? [k] : [k - 1, k]) {
+            const covered = tellOutcome(kind, gap, step);
+            expect(covered.released).toBe(-1);
+            expect(covered.cancelled).toBe(k);
+          }
+        });
+      });
+    }
+
+    it(`credits a retried volley only from its own tell, with ${name}`, () => {
+      withAccelTime(accelTime, () => {
+        const first = tellOutcome("charge", 330, -1);
+        const { sim, cancelled } = tellOutcome("charge", 330, first.released);
+        expect(cancelled).toBe(first.released);
+        const mac = macrophage(sim);
+        expect(
+          sim.creatures.some((c) => c.alive && mac.owns(c.id) && c.species.id === "antibody"),
+        ).toBe(false);
+        const { tellAt, firedAt, shots } = volley(sim);
+        expect(shots).toHaveLength(MACROPHAGE.volleyShots);
+        expect(tellAt).toBeGreaterThan(0);
+        const budget = Math.max(MACROPHAGE.visibleBudget, reactionBudget(sim.bossHost().reversal));
+        for (const shot of shots) {
+          expect(mac.allowHit(shot, sim.bossHost())).toBe(firedAt - tellAt >= budget);
+        }
+      });
+    });
+  }
 
   it("starts no tell while her front is off screen or under a thumb", () => {
     const sim = fight();
