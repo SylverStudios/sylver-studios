@@ -6,7 +6,7 @@ import { Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { feedPaceGain } from "./feedPace.ts";
-import type { ThreatHost } from "./dishThreats.ts";
+import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
 import type { SimEvent } from "./events.ts";
 import { approachAngle, clamp, clamp01, len, TAU } from "./math.ts";
@@ -224,6 +224,7 @@ export class Sim {
   readonly pullIds: Array<number> = [];
   speedBoost = 1;
   readonly threats: DishThreats | null;
+  readonly stageThreats: StageThreats | null;
   private threatHostCache: ThreatHost | null = null;
   private reversalAt = Number.NEGATIVE_INFINITY;
   private bossReversalAt = Number.NEGATIVE_INFINITY;
@@ -252,9 +253,10 @@ export class Sim {
     this.finalStage = options.finalStage ?? STAGES.at(-1)?.id === this.stage.id;
     this.mutRng = new Rng((this.seed ^ hashString("mutations")) >>> 0);
     this.threats =
-      this.stage.id === "dish"
+      this.stage.threats === "dish"
         ? new DishThreats(new Rng((this.seed ^ hashString("threats")) >>> 0))
         : null;
+    this.stageThreats = this.threats;
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
     const r = this.stage.startRadius * this.mods.headStart;
@@ -522,8 +524,8 @@ export class Sim {
     }
     this.updateGroups(dt);
     this.stepCreatures(dt);
-    if (this.threats) {
-      this.threats.update(this.threatHost(), dt);
+    if (this.stageThreats) {
+      this.stageThreats.update(this.threatHost(), dt);
     }
     if (this.boss) {
       this.boss.update(this.bossHost(), dt);
@@ -680,7 +682,8 @@ export class Sim {
 
   private behaviorContext(): BehaviorContext {
     const p = this.player;
-    const hunting = this.phase === "feed" ? this.threats : null;
+    const hunting = this.phase === "feed" ? this.stageThreats : null;
+    const dish = this.phase === "feed" ? this.threats : null;
     return {
       rng: this.worldRng,
       arenaR: this.arenaR,
@@ -698,7 +701,7 @@ export class Sim {
       groups: this.groups,
       playerTopSpeed: this.baseTopSpeed(),
       speedMult: this.mods.creatureSpeedMult,
-      pursuit: hunting
+      pursuit: dish
         ? {
             speed: chaseSpeed(this.progress()),
             accel: DISH_PRESSURE.chaseAccel,
@@ -709,7 +712,7 @@ export class Sim {
         : undefined,
       admitAlert: hunting ? (c) => hunting.admitAlert(c, this.threatHost()) : undefined,
       rimFollow:
-        hunting && DISH_PRESSURE.followBand > 0
+        dish && DISH_PRESSURE.followBand > 0
           ? {
               band: DISH_PRESSURE.followBand,
               reach: DISH_PRESSURE.followReach,
@@ -1171,7 +1174,7 @@ export class Sim {
     if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
       return;
     }
-    if (this.threats && !this.threats.allowHit(c, this.threatHost())) {
+    if (this.stageThreats && !this.stageThreats.allowHit(c, this.threatHost())) {
       return;
     }
     if (this.boss?.allowHit && !this.boss.allowHit(c, this.bossHost())) {
@@ -2356,11 +2359,11 @@ export class Sim {
     }
     c.alive = false;
     this.byId.delete(c.id);
-    this.threats?.forget(c.id);
+    this.stageThreats?.forget(c.id);
   }
 
   recueThreats(): void {
-    this.threats?.recue(this.time);
+    this.stageThreats?.recue(this.time);
     this.boss?.recue?.(this.time);
   }
 
@@ -2384,12 +2387,12 @@ export class Sim {
 
   threatHost(): ThreatHost {
     const p = this.player;
-    if (this.time - this.reversalAt >= 1 && this.threats) {
+    if (this.time - this.reversalAt >= 1 && this.stageThreats) {
       this.reversalAt = this.time;
       const stats = this.moveStats();
       const body = { x: 0, y: 0, vx: 0, vy: 0, r: p.r };
       const top = topSpeed(p.r, stats);
-      this.threats.updateBudgets(
+      this.stageThreats.updateBudgets(
         reversalOf((vx, dt) => {
           body.vx = vx;
           body.vy = 0;
