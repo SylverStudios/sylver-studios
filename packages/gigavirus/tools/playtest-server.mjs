@@ -427,26 +427,33 @@ const CSV_COLUMNS = [
   "wall_slide_s",
 ];
 
-/** One record per run, with its stage and boss summaries, for runs.jsonl and runs.csv. */
+/**
+ * One record per run, with its stage and boss summaries, for runs.jsonl and
+ * runs.csv. A stage that never sent stageEnd (the tab was closed) uses its last
+ * stagePart.
+ */
 export function runRecords(db) {
   const runs = db.prepare("SELECT * FROM runs ORDER BY started_at").all();
   const detail = db.prepare(
-    "SELECT type, stage, data FROM events WHERE run = ? AND type IN ('stageEnd', 'bossEnd', 'death') ORDER BY id",
+    "SELECT type, stage, data FROM events WHERE run = ? AND type IN ('stageEnd', 'stagePart', 'bossEnd', 'death') ORDER BY id",
   );
   return runs.map((r) => {
-    const stages = [];
+    const byStage = new Map();
     const bosses = [];
     let death = null;
     for (const row of detail.all(r.id)) {
       const d = JSON.parse(row.data);
-      if (row.type === "stageEnd") {
-        stages.push(d);
+      if (row.type === "stageEnd" || row.type === "stagePart") {
+        if (byStage.get(row.stage)?.type !== "stageEnd") {
+          byStage.set(row.stage, d);
+        }
       } else if (row.type === "bossEnd") {
         bosses.push(d);
       } else {
         death = d;
       }
     }
+    const stages = [...byStage.values()];
     const sum = (k) => stages.reduce((a, s) => a + (num(s[k]) ?? 0), 0);
     return {
       run: r.id,

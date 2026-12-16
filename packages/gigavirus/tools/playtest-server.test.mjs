@@ -10,6 +10,7 @@ import {
   openStore,
   rateLimiter,
   restore,
+  runRecords,
   snapshot,
   validateBatch,
 } from "./playtest-server.mjs";
@@ -88,6 +89,10 @@ function runEvents() {
       wallClockS: 9.5,
     },
   ];
+}
+
+function stagePart(at, dashes) {
+  return { type: "stagePart", at, run: RUN, stage: "dish", t: at / 1000, dashes, hits: 0, eats: 3 };
 }
 
 /** A GET that sends the path exactly as written, without fetch's normalising. */
@@ -285,6 +290,21 @@ describe("playtest snapshot and restore", () => {
     const back = openStore(live);
     expect(count(back, "runs")).toBe(1);
     back.close();
+  });
+
+  it("sums a closed tab's run from its last stagePart, and a stageEnd wins over any stagePart", () => {
+    const db = openStore(":memory:");
+    const events = runEvents().filter((e) => e.type !== "stageEnd" && e.type !== "runEnd");
+    ingest(db, validateBatch(batch(0, [...events, stagePart(6000, 2), stagePart(7000, 3)])).batch);
+    expect(runRecords(db)[0]).toMatchObject({
+      result: "abandoned",
+      dashes: 3,
+      eats: 3,
+      stages: [{ dashes: 3 }],
+    });
+    ingest(db, validateBatch(batch(1, runEvents().slice(-2))).batch);
+    ingest(db, validateBatch(batch(2, [stagePart(9500, 9)])).batch);
+    expect(runRecords(db)[0]).toMatchObject({ result: "death", dashes: 4, eats: 20 });
   });
 });
 
