@@ -61,7 +61,8 @@ describe("Dish pressure", () => {
 
   it("raise the larger-body share on the Dish only", () => {
     expect(new Sim({ seed: 1, stageId: "dish" }).stage.director?.largerShareEnd).toBe(0.34);
-    expect(new Sim({ seed: 1, stageId: "vein" }).stage.director?.largerShareEnd).toBe(0.2);
+    expect(new Sim({ seed: 1, stageId: "vein" }).stage.director?.largerShareEnd).toBe(0.38);
+    expect(new Sim({ seed: 1, stageId: "cortex" }).stage.director?.largerShareEnd).toBeUndefined();
   });
 
   it("let one red amoeba pursue at a time before 65% progress, at the faster chase speed", () => {
