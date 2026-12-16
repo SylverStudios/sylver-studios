@@ -177,6 +177,11 @@ interface ThreatMetrics {
   firstAt: Record<DishAttackKind, number>;
 }
 
+function insideWall(x: number, y: number, lim: number): { x: number; y: number } {
+  const d = len(x, y);
+  return d > lim && d > 0 ? { x: (x / d) * lim, y: (y / d) * lim } : { x, y };
+}
+
 function arcPoint(
   x0: number,
   y0: number,
@@ -502,12 +507,19 @@ export class DishThreats {
         }
         this.seen.add(c.id);
         this.cue.update(c.id, t, true);
-        continue;
+      } else {
+        this.born.delete(c.id);
+        const flagged = !covered && this.railFlag(c, host, cx, cy, reach, p);
+        this.cue.update(c.id, t, flagged);
       }
-      this.born.delete(c.id);
-      const flagged = !covered && this.railFlag(c, host, cx, cy, reach, p);
-      this.cue.update(c.id, t, flagged);
+      if (c.recycled && this.warned(c, t)) {
+        c.recycled = false;
+      }
     }
+  }
+
+  private warned(c: Creature, t: number): boolean {
+    return this.cue.age(c.id, t) >= (this.seen.has(c.id) ? this.budget : this.hidden);
   }
 
   private railFlag(
@@ -577,8 +589,7 @@ export class DishThreats {
       return true;
     }
     const t = host.time;
-    const need = this.seen.has(c.id) ? this.budget : this.hidden;
-    if (this.born.has(c.id) || this.cue.age(c.id, t) >= need || !this.incoming(c, host)) {
+    if (this.warned(c, t) || (!c.recycled && (this.born.has(c.id) || !this.incoming(c, host)))) {
       return true;
     }
     const last = this.heldAt.get(c.id);
@@ -904,6 +915,12 @@ export class DishThreats {
     if (role === "show" && len(qx - p.x, qy - p.y) < host.graceR + c.r + THREAT.graceMargin * u) {
       return undefined;
     }
+    const toWall = DISH_PRESSURE.wallLane > 0;
+    if (toWall) {
+      const q = insideWall(qx, qy, host.arenaR - c.r - 7);
+      qx = q.x;
+      qy = q.y;
+    }
     const tell = kind === "curl" ? THREAT.curlTell : THREAT.bowTell;
     const radii = kind === "curl" ? THREAT.curlR : THREAT.bowR;
     const speeds = kind === "curl" ? THREAT.curlSpeed : THREAT.bowSpeed;
@@ -944,16 +961,36 @@ export class DishThreats {
         if (role !== "show" && cross < Math.sin(THREAT.crossAngle)) {
           continue;
         }
-        if (!this.arcValid(c, h0, k, total, v, tell, host)) {
+        const reach = toWall ? this.wallStop(c, h0, k, L, total, host) : total;
+        if (!this.arcValid(c, h0, k, reach, v, tell, host)) {
           continue;
         }
         const score = Math.abs(tArr - tWant) + (1 - cross) * 0.4 + this.rng.next() * 0.05;
         if (!best || score < best.score) {
-          best = { kind, role, meal: meal.c.id, h0, k, v, len: total, aim: h0, qx, qy, score };
+          best = { kind, role, meal: meal.c.id, h0, k, v, len: reach, aim: h0, qx, qy, score };
         }
       }
     }
     return best;
+  }
+
+  private wallStop(
+    c: Creature,
+    h0: number,
+    k: number,
+    from: number,
+    total: number,
+    host: ThreatHost,
+  ): number {
+    const limit = host.arenaR - c.r - 6;
+    const step = Math.max(2, host.player.r * 0.25);
+    for (let s = from; s <= total; s += step) {
+      arcPoint(c.x, c.y, h0, k, s, TMP);
+      if (len(TMP.x, TMP.y) > limit) {
+        return Math.max(from, s - step);
+      }
+    }
+    return total;
   }
 
   private arcValid(
@@ -998,8 +1035,13 @@ export class DishThreats {
     const far = meal.c.r + THREAT.claimAhead * u + c.r;
     const along = (c.x - meal.c.x) * meal.dirX + (c.y - meal.c.y) * meal.dirY;
     const s0 = clamp(along, near, far);
-    const qx = meal.c.x + meal.dirX * s0;
-    const qy = meal.c.y + meal.dirY * s0;
+    let qx = meal.c.x + meal.dirX * s0;
+    let qy = meal.c.y + meal.dirY * s0;
+    if (DISH_PRESSURE.wallLane > 0) {
+      const q = insideWall(qx, qy, host.arenaR - c.r - 7);
+      qx = q.x;
+      qy = q.y;
+    }
     const D = len(qx - c.x, qy - c.y);
     const tell = tellFor("claim", c);
     const v = c.species.params.speed * 0.85;

@@ -17,6 +17,10 @@ export interface DishPressure {
   alertGap: number;
   pullStrength: number;
   pullRange: number;
+  wallLane: number;
+  followBand: number;
+  followReach: number;
+  followAhead: number;
 }
 
 export const DISH_PRESSURE_OFF: Readonly<DishPressure> = {
@@ -36,12 +40,16 @@ export const DISH_PRESSURE_OFF: Readonly<DishPressure> = {
   alertGap: 0,
   pullStrength: 270,
   pullRange: 4.6,
+  wallLane: 0,
+  followBand: 0,
+  followReach: 0,
+  followAhead: 0,
 };
 
 export const DISH_PRESSURE: DishPressure = {
   largerShareEnd: 0.34,
-  amoebaCap: 5,
-  rotiferCap: 3,
+  amoebaCap: 6,
+  rotiferCap: 4,
   chaseSpeed: 140,
   chaseSpeedEarly: 140,
   chaseRampFrom: 0.25,
@@ -55,6 +63,10 @@ export const DISH_PRESSURE: DishPressure = {
   alertGap: 1.5,
   pullStrength: 340,
   pullRange: 4.9,
+  wallLane: 80,
+  followBand: 200,
+  followReach: 1400,
+  followAhead: 1.4,
 };
 
 export function setDishPressure(over: Partial<DishPressure>): void {
