@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import type { PlayHandle } from "../audio/audio.ts";
+import { fanBurst, isWindUp, RewardGroup } from "../audio/rewardGroup.ts";
 import { coverZones } from "../ui/coverZones.ts";
 import { sfx } from "../ui/metaUi.ts";
 import type { DishAttackKind } from "../../sim/dishThreats.ts";
@@ -23,6 +24,7 @@ import { PlayControls } from "../input/playControls.ts";
 import { ParallaxSpecks } from "../render/ambience.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
+import { ColonyFx, colonyPose } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { DishRail, DishTells, dishBend } from "../render/dishThreatsFx.ts";
 import { ChromaticController, registerFilters } from "../render/filters.ts";
@@ -138,6 +140,9 @@ export class PlayScene extends Phaser.Scene {
   private carry: RunCarry | undefined;
   private veinFx!: VeinFx;
   private dishRail!: DishRail;
+  private colonyFx!: ColonyFx;
+  private readonly colonyCues = new Map<string, PlayHandle>();
+  private readonly rewards = new RewardGroup();
   private dishTells!: DishTells;
   private readonly windUps = new Map<number, PlayHandle>();
   private readonly camFlow = { x: 0, y: 0 };
@@ -177,6 +182,7 @@ export class PlayScene extends Phaser.Scene {
         (carry?.run.stagesCleared ?? 0) + 1 >= stagesToWin() ||
         nextStage(stageId ?? "dish") === undefined,
     });
+    this.sim.fadeShots = services.fadeShots;
     const granted = ctx.applyStart(this.sim);
     run.sim = this.sim;
     run.paused = false;
@@ -187,6 +193,8 @@ export class PlayScene extends Phaser.Scene {
     run.hudVisible = true;
     resetInput();
     this.stopWindUps();
+    this.stopColonyCues();
+    this.rewards.reset();
     this.hitstop = 0;
     this.slowmo = { v: 1 };
     this.heldUnlocks = [];
@@ -252,6 +260,7 @@ export class PlayScene extends Phaser.Scene {
     );
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
+    this.creatures.poseOf = (c) => colonyPose(this.sim, c);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -282,6 +291,7 @@ export class PlayScene extends Phaser.Scene {
     this.edgeRect = this.add.image(0, 0, "fx.edge").setOrigin(0, 0).setAlpha(0);
     this.overlayLayer.add([this.vignette, this.edgeRect, this.flashRect]);
     this.dishRail = new DishRail(this, this.overlayLayer);
+    this.colonyFx = new ColonyFx(this, this.worldLayer, this.overlayLayer);
     this.layoutOverlay();
 
     if (registerFilters(this.renderer)) {
@@ -540,6 +550,7 @@ export class PlayScene extends Phaser.Scene {
     this.rings.update(dt > 0 ? dt : dtReal * 0.15, zoom);
     this.drawTelegraphs(dtReal);
     this.dishRail.update(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
+    this.colonyFx.updateRail(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.specks.update(dtReal, this.camDir.x, this.camDir.y, zoom);
     this.bokeh.update(dtReal, this.camDir.x, this.camDir.y, zoom);
     this.updatePostFx(dtReal);
@@ -642,6 +653,7 @@ export class PlayScene extends Phaser.Scene {
     const boss = this.sim.bossCreature();
     this.camDir.frame =
       boss && boss.alive && !this.outbreak ? { x: boss.x, y: boss.y, r: boss.r } : null;
+    this.camDir.fixedShort = this.camDir.frame ? (this.sim.boss?.viewShort?.() ?? null) : null;
     if (dtReal > 0) {
       const drift = this.sim.drift;
       this.camDir.update(
@@ -691,6 +703,90 @@ export class PlayScene extends Phaser.Scene {
       if (!c?.alive || this.sim.threats?.tellOf(c, this.sim.time)?.phase !== "tell") {
         windUp.stop();
         this.windUps.delete(id);
+      }
+    }
+  }
+
+  private stopColonyCues(): void {
+    for (const h of this.colonyCues.values()) {
+      h.stop();
+    }
+    this.colonyCues.clear();
+  }
+
+  private colonyCue(slot: string, key: string, fallback: string, rate = 1): void {
+    this.colonyCues.get(slot)?.stop();
+    const h = services.audio.play(services.audio.has(key) ? key : fallback, { jitter: 0, rate });
+    if (h) {
+      this.colonyCues.set(slot, h);
+    } else {
+      this.colonyCues.delete(slot);
+    }
+  }
+
+  private cutColonyCue(slot: string): void {
+    this.colonyCues.get(slot)?.stop();
+    this.colonyCues.delete(slot);
+  }
+
+  private onColonyAttack(e: Extract<SimEvent, { type: "colonyAttack" }>): void {
+    switch (e.kind) {
+      case "pollen": {
+        if (e.phase === "charge") {
+          this.colonyCue("pollen", "sfx.colony.pollen.charge", "sfx.enemy.alert");
+        } else if (e.phase === "fire") {
+          this.colonyCues.delete("pollen");
+          services.audio.play("sfx.colony.pollen");
+        } else if (e.phase === "cancel") {
+          this.cutColonyCue("pollen");
+        }
+        break;
+      }
+      case "sling":
+      case "pod": {
+        const slot = `swell:${e.id}`;
+        if (e.phase === "tell") {
+          const own = e.kind === "sling" || services.audio.has("sfx.colony.pod");
+          const key = e.kind === "sling" ? "sfx.colony.sling" : "sfx.colony.pod";
+          this.colonyCue(slot, own ? key : "sfx.colony.sling", "sfx.colony.sling", own ? 1 : 0.85);
+        } else if (e.phase === "cancel") {
+          this.cutColonyCue(slot);
+        }
+        break;
+      }
+      case "surge": {
+        if (e.phase === "cancel") {
+          this.cutColonyCue("surge");
+        }
+        break;
+      }
+      case "fan": {
+        if (!fanBurst(e)) {
+          break;
+        }
+        if (services.audio.has("sfx.colony.fan")) {
+          services.audio.play("sfx.colony.fan", { volume: 0.6, jitter: 0 });
+        } else {
+          services.audio.play("sfx.colony.pollen", { volume: 0.6, rate: 1.15 });
+        }
+        break;
+      }
+      case "scar": {
+        if (e.phase === "charge") {
+          this.colonyCue(
+            "scar",
+            "sfx.colony.scar.charge",
+            "sfx.enemy.alert",
+            1.65 / Math.max(0.5, e.lead),
+          );
+        } else if (e.phase === "fire") {
+          this.colonyCues.delete("scar");
+          services.audio.play("sfx.colony.scar", { jitter: 0 });
+          this.camDir.addTrauma(0.25);
+        } else if (e.phase === "cancel") {
+          this.cutColonyCue("scar");
+        }
+        break;
       }
     }
   }
@@ -757,6 +853,10 @@ export class PlayScene extends Phaser.Scene {
     }
     const sim = this.sim;
     const p = sim.player;
+    const colony = sim.boss?.kind === "colony";
+    if (colony && isWindUp(e)) {
+      this.rewards.onset(sim.time);
+    }
     switch (e.type) {
       case "eat": {
         const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
@@ -810,7 +910,7 @@ export class PlayScene extends Phaser.Scene {
             services.audio.play("sfx.eat.big", { volume: 0.8 });
           }
         } else if (!this.flipNow) {
-          services.audio.play("sfx.colony.seed.catch");
+          this.rewards.play(this.sim.time, () => services.audio.play("sfx.colony.seed.catch"));
         }
         if (e.pounce) {
           this.particles.burst(
@@ -1218,8 +1318,18 @@ export class PlayScene extends Phaser.Scene {
         this.onBossSpawn(e.x, e.y);
         break;
       }
+      case "colonyAttack": {
+        this.onColonyAttack(e);
+        break;
+      }
       case "bossTelegraph": {
-        if (e.kind === "surge") {
+        if (e.kind === "surge" && this.sim.boss?.feeds) {
+          if (services.audio.has("sfx.colony.surge.charge")) {
+            this.colonyCue("surge", "sfx.colony.surge.charge", "sfx.colony.surge.charge");
+          } else {
+            services.audio.play("sfx.enemy.alert", { rate: 0.7 });
+          }
+        } else if (e.kind === "surge") {
           this.surgeLine = { x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0.85 };
           services.audio.play("sfx.enemy.alert", { rate: 0.7 });
         } else {
@@ -1228,7 +1338,12 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "bossSurge": {
-        services.audio.play("sfx.enemy.lunge");
+        this.colonyCues.delete("surge");
+        if (this.sim.boss?.feeds && services.audio.has("sfx.colony.surge")) {
+          this.colonyCue("surgeGo", "sfx.colony.surge", "sfx.colony.surge");
+        } else {
+          services.audio.play("sfx.enemy.lunge");
+        }
         this.camDir.addTrauma(0.3);
         this.surgeLine = null;
         break;
@@ -1240,7 +1355,11 @@ export class PlayScene extends Phaser.Scene {
       }
       case "bossShrink": {
         this.clearPartHint();
-        if (!this.flipNow) {
+        if (colony) {
+          if (!this.flipNow) {
+            this.rewards.play(sim.time, () => services.audio.play("sfx.apex.shrink"));
+          }
+        } else {
           services.audio.play("sfx.apex.shrink");
         }
         services.audio.dipMusic(0.35, 0.25);
@@ -1286,6 +1405,7 @@ export class PlayScene extends Phaser.Scene {
         this.fleeCue = e.edible;
         if (e.edible) {
           this.surgeLine = null;
+          this.stopColonyCues();
           hud().pointParts(0);
           services.audio.play("sfx.colony.flip", { jitter: 0 });
           services.audio.dipMusic(0.5, 0.45, 0.5);
@@ -1431,6 +1551,7 @@ export class PlayScene extends Phaser.Scene {
       }
     }
     this.dishTells.draw(this.sim, this.camDir.effectiveZoom);
+    this.colonyFx.draw(this.sim, this.camDir.effectiveZoom);
     this.veinFx.drawTelegraphs(g, this.sim, this.time.now);
   }
 
