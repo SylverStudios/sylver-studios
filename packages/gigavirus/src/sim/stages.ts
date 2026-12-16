@@ -60,6 +60,11 @@ export const STAGES: ReadonlyArray<StageDef> = [
     twist: "current",
     threats: "vein",
     feedGrowthScale: 0.51,
+    feedPace: {
+      edges: [15, 22.5, 32.5, 47.5],
+      gains: [0.95, 0.82, 1.25, 1.55, 0.68],
+      blend: 1,
+    },
     director: {
       basePopulation: 44,
       maxPopulation: 74,
