@@ -58,7 +58,7 @@ const THUMB_CSS = 24;
 function swimHint(): string {
   return services.layout.touch
     ? "Drag anywhere to swim. Eat what is smaller than you."
-    : "WASD moves, mouse aims, click or Space dashes. Eat what is smaller than you.";
+    : "WASD moves, Space dashes ahead, click dashes at the mouse. Eat what is smaller than you.";
 }
 
 export interface PlayData {
@@ -466,8 +466,10 @@ export class PlayScene extends Phaser.Scene {
     if (dt > 0) {
       const i = run.input;
       const lunge = i.lungeQueued;
+      const atCursor = lunge && i.lungeAtCursor;
       i.lungeQueued = false;
-      const aim = bot ? null : this.playInput.aim();
+      i.lungeAtCursor = false;
+      const aim = bot ? null : this.playInput.aim(atCursor);
       sim.setView(this.viewRect());
       sim.setControlZones(this.controlZones());
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
@@ -1380,7 +1382,7 @@ export class PlayScene extends Phaser.Scene {
       hud().prompt(
         this.playInput.dash.btn.r > 0
           ? "Tap DASH to pounce"
-          : "Click or Space: pounce at the cursor",
+          : "Space pounces ahead, click at the cursor",
         0xff_9e_f2,
       );
       this.onboardStep = 3.5;
