@@ -1,11 +1,11 @@
-import { C3 } from "../../sim/proto/colony3.ts";
 import type { C3ControlVariant } from "../../sim/proto/colony3.ts";
 import { clamp } from "../../sim/math.ts";
 import type { RetapTuning } from "./gesture.ts";
 
-export const STICK_R = 35;
+export const STICK_R = 44;
 export const STICK_DEAD = 5.3;
-export const STICK_FOLLOW = 1.6;
+export const STICK_FOLLOW = 1;
+export const STICK_CURVE = 1;
 export const TOUCH_RETAP: RetapTuning = { windowMs: 220, radius: 48, minHoldMs: 150 };
 
 export function handParam(search = window.location.search): "left" | "right" | null {
@@ -31,8 +31,8 @@ export function controlVariant(search = window.location.search): C3ControlVarian
   return {
     throw: throwPx,
     dead: urlNum(q, "dead", 0, throwPx / 2, Math.min(STICK_DEAD, throwPx / 2)),
-    curve: urlNum(q, "curve", 0.3, 4, C3.stickCurve),
-    follow: follow < 1 ? 0 : follow,
+    curve: urlNum(q, "curve", 0.3, 4, STICK_CURVE),
+    follow,
     touchHandling: Number.isFinite(th) && th > 0 ? clamp(th, 0.05, 1.5) : -1,
     pad: urlFlag(q, "pad"),
     finger: urlFlag(q, "finger"),

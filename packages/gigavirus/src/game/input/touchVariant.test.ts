@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vite-plus/test";
-import { C3 } from "../../sim/proto/colony3.ts";
-import { controlVariant, STICK_DEAD, STICK_FOLLOW, STICK_R, variantLines } from "./touchVariant.ts";
+import {
+  controlVariant,
+  STICK_CURVE,
+  STICK_DEAD,
+  STICK_FOLLOW,
+  STICK_R,
+  variantLines,
+} from "./touchVariant.ts";
 
 describe("touch control variant", () => {
-  it("defaults to the pad, second finger and re-tap on a 35 px stick", () => {
+  it("defaults to rim-follow, a linear 44 px stick, and every dash input", () => {
+    expect([STICK_R, STICK_FOLLOW, STICK_CURVE]).toEqual([44, 1, 1]);
     const v = controlVariant("?proto=colony3");
     expect(v).toEqual({
       throw: STICK_R,
       dead: STICK_DEAD,
-      curve: C3.stickCurve,
+      curve: STICK_CURVE,
       follow: STICK_FOLLOW,
       touchHandling: -1,
       pad: true,
@@ -36,8 +43,10 @@ describe("touch control variant", () => {
     expect(variantLines(v).join(" ")).toContain("TOUCH 0.3S");
   });
 
-  it("clamps out-of-range values and treats a short leash as a fixed origin", () => {
-    const v = controlVariant("?throw=500&dead=90&curve=0&follow=0.5&touchhandling=-2");
+  it("clamps out-of-range values; follow takes any multiple, 0 is a fixed origin", () => {
+    expect(controlVariant("?follow=0.5").follow).toBe(0.5);
+    expect(controlVariant("?follow=1.6&curve=0.75").curve).toBe(0.75);
+    const v = controlVariant("?throw=500&dead=90&curve=0&follow=0&touchhandling=-2");
     expect(v.throw).toBe(90);
     expect(v.dead).toBe(45);
     expect(v.curve).toBe(0.3);
