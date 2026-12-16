@@ -344,6 +344,190 @@
     "loop": false
   },
   {
+    "key": "sfx.bacillus.coil",
+    "files": ["sfx.bacillus.coil.ogg", "sfx.bacillus.coil.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.bacillus.sweep",
+    "files": ["sfx.bacillus.sweep.ogg", "sfx.bacillus.sweep.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.vibrio.puff",
+    "files": ["sfx.vibrio.puff.ogg", "sfx.vibrio.puff.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.needle.fire",
+    "files": ["sfx.needle.fire.ogg", "sfx.needle.fire.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.needle.hit",
+    "files": ["sfx.needle.hit.ogg", "sfx.needle.hit.mp3"],
+    "type": "sfx",
+    "volume": 1,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.paramecium.bow",
+    "files": ["sfx.paramecium.bow.ogg", "sfx.paramecium.bow.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.paramecium.sweep",
+    "files": ["sfx.paramecium.sweep.ogg", "sfx.paramecium.sweep.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.amoeba.claim",
+    "files": ["sfx.amoeba.claim.ogg", "sfx.amoeba.claim.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.amoeba.lunge",
+    "files": ["sfx.amoeba.lunge.ogg", "sfx.amoeba.lunge.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.rotifer.charge",
+    "files": ["sfx.rotifer.charge.ogg", "sfx.rotifer.charge.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.rotifer.inhale",
+    "files": ["sfx.rotifer.inhale.ogg", "sfx.rotifer.inhale.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.seed.throw",
+    "files": ["sfx.colony.seed.throw.ogg", "sfx.colony.seed.throw.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.seed.catch",
+    "files": ["sfx.colony.seed.catch.ogg", "sfx.colony.seed.catch.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.split",
+    "files": ["sfx.colony.split.ogg", "sfx.colony.split.mp3"],
+    "type": "sfx",
+    "volume": 1,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.bloom",
+    "files": ["sfx.colony.bloom.ogg", "sfx.colony.bloom.mp3"],
+    "type": "sfx",
+    "volume": 1,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.pollen.charge",
+    "files": ["sfx.colony.pollen.charge.ogg", "sfx.colony.pollen.charge.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.pollen",
+    "files": ["sfx.colony.pollen.ogg", "sfx.colony.pollen.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.sling",
+    "files": ["sfx.colony.sling.ogg", "sfx.colony.sling.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.scar.charge",
+    "files": ["sfx.colony.scar.charge.ogg", "sfx.colony.scar.charge.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.scar",
+    "files": ["sfx.colony.scar.ogg", "sfx.colony.scar.mp3"],
+    "type": "sfx",
+    "volume": 0.95,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.flip",
+    "files": ["sfx.colony.flip.ogg", "sfx.colony.flip.mp3"],
+    "type": "sfx",
+    "volume": 0.95,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.flee",
+    "files": ["sfx.colony.flee.ogg", "sfx.colony.flee.mp3"],
+    "type": "sfx",
+    "volume": 0.7,
+    "variants": 1,
+    "loop": true
+  },
+  {
+    "key": "sfx.colony.devour",
+    "files": ["sfx.colony.devour.ogg", "sfx.colony.devour.mp3"],
+    "type": "sfx",
+    "volume": 1,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "music.stage1",
     "files": ["music.stage1.ogg", "music.stage1.mp3"],
     "type": "music",
