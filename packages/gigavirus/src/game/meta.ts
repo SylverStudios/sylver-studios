@@ -7,6 +7,7 @@ import { RUN_STAGES } from "../sim/progression.ts";
 import type { Sim } from "../sim/sim.ts";
 import { run } from "./run.ts";
 import { services } from "./services.ts";
+import { telemetry } from "./telemetry/index.ts";
 
 export function stagesToWin(): number {
   return services.runStages > 0 ? services.runStages : RUN_STAGES;
@@ -47,6 +48,7 @@ export function settleRun(sim: Sim, ending: RunEnding): RunResult | null {
   });
   services.save.save();
   run.result = result;
+  telemetry.endRun(sim, result);
   return result;
 }
 

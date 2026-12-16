@@ -1,0 +1,503 @@
+import type { SimEvent } from "../../sim/events.ts";
+import type { Sim } from "../../sim/sim.ts";
+import { speciesById } from "../../sim/species.ts";
+import { underControl } from "../../sim/threatGate.ts";
+import type { ViewZone } from "../../sim/types.ts";
+import { AttackLedger } from "./attacks.ts";
+import { BossTracker } from "./boss.ts";
+import type { Counts, EventFields, EventName, StageSummary } from "./schema.ts";
+
+export type Emit = <K extends EventName>(type: K, fields: EventFields[K]) => void;
+
+export type TrackedSim = Pick<
+  Sim,
+  | "time"
+  | "phase"
+  | "arenaR"
+  | "stage"
+  | "player"
+  | "creatures"
+  | "view"
+  | "boss"
+  | "picked"
+  | "stacks"
+  | "creatureById"
+>;
+
+/** Sim seconds between `sample` events. */
+export const SAMPLE_EVERY = 3;
+/** World units between the player's edge and the dish wall that count as "at the rim". */
+export const RIM_BAND = 150;
+/** Edible bodies at least this fraction of the player's radius count as useful food. */
+export const USEFUL_FOOD = 0.3;
+/** Feed-band edges for stages without their own feed pace (the Dish's ladder radii). */
+export const DEFAULT_EDGES: ReadonlyArray<number> = [15, 22.5, 32.5, 47.5];
+
+interface Exposure {
+  [key: string]: number;
+  visMs: number;
+  redMs: number;
+  redBodyMs: number;
+}
+
+interface Band {
+  band: number;
+  t0: number;
+  rIn: number;
+  pipsIn: number;
+  activeS: number;
+  firstMeal: number | null;
+  meals: number;
+  gain: number;
+  noFoodS: number;
+  rimS: number;
+  lunges: number;
+  hits: number;
+  input: Counts;
+  seen: Map<string, Exposure>;
+}
+
+interface Frame {
+  red: number;
+}
+
+function add(counts: Counts, key: string, n: number): void {
+  counts[key] = (counts[key] ?? 0) + n;
+}
+
+function active(phase: string): boolean {
+  return phase === "feed" || phase === "critical" || phase === "boss";
+}
+
+function inView(v: { x: number; y: number; w: number; h: number }, x: number, y: number): boolean {
+  return x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h;
+}
+
+/** A body that touched the player outside a proven attack; projectiles and creature-less sources stay unknown. */
+function contact(byId: number, src: string): string | null {
+  return byId > 0 && speciesById(src)?.hazard !== true ? "contact" : null;
+}
+
+/**
+ * Turns one stage of a running Sim, and the events it drains each frame, into
+ * telemetry events. It only reads the sim, so it cannot change play.
+ */
+export class PlaytestTracker {
+  private readonly emit: Emit;
+  private readonly attacks: AttackLedger;
+  private readonly boss: BossTracker;
+  private edges: ReadonlyArray<number> = DEFAULT_EDGES;
+  private band: Band | null = null;
+  /** The furthest feed band reached this stage; hits, dashes and deaths report it. */
+  private reached = 0;
+  private spdIn = 0;
+  private readonly firstSight = new Map<string, number>();
+  private readonly frameSeen = new Map<string, Frame>();
+  private lastTime = 0;
+  private nextSample = SAMPLE_EVERY;
+  private frames = 0;
+  private frameTime = 0;
+  private lastDash = Number.NEGATIVE_INFINITY;
+  private scheme = "";
+  private livePhase = "feed";
+  private eats = 0;
+  private pounces = 0;
+  private dashes = 0;
+  private hits = 0;
+  private rimHits = 0;
+  private feedS = 0;
+  private bossS = 0;
+  private wallS = 0;
+  private rimS = 0;
+  private input: Counts = {};
+  private open = false;
+
+  constructor(emit: Emit) {
+    this.emit = emit;
+    this.attacks = new AttackLedger(emit);
+    this.boss = new BossTracker(emit);
+  }
+
+  get stageOpen(): boolean {
+    return this.open;
+  }
+
+  begin(sim: TrackedSim): void {
+    const p = sim.player;
+    this.edges = sim.stage.feedPace?.edges ?? DEFAULT_EDGES;
+    this.attacks.reset();
+    this.boss.reset();
+    this.firstSight.clear();
+    this.lastTime = sim.time;
+    this.nextSample = sim.time + SAMPLE_EVERY;
+    this.frames = 0;
+    this.frameTime = 0;
+    this.lastDash = Number.NEGATIVE_INFINITY;
+    this.livePhase = sim.phase;
+    this.eats = 0;
+    this.pounces = 0;
+    this.dashes = 0;
+    this.hits = 0;
+    this.rimHits = 0;
+    this.feedS = 0;
+    this.bossS = 0;
+    this.wallS = 0;
+    this.rimS = 0;
+    this.input = {};
+    this.spdIn = Math.hypot(p.vx, p.vy);
+    this.open = true;
+    this.emit("stageStart", {
+      index: sim.stage.index,
+      arenaR: sim.arenaR,
+      r: p.r,
+      edges: [...this.edges],
+      critical: sim.stage.criticalRadius,
+      level: p.level,
+      pips: p.capsid,
+      maxPips: p.maxCapsid,
+      mut: Object.fromEntries(sim.stacks),
+    });
+    this.reached = this.bandOf(p.r);
+    this.band = this.newBand(sim, this.reached);
+  }
+
+  frame(
+    sim: TrackedSim,
+    events: ReadonlyArray<SimEvent>,
+    realDt: number,
+    scheme: string,
+    zones: ReadonlyArray<ViewZone> = [],
+  ): void {
+    if (!this.open) {
+      return;
+    }
+    const p = sim.player;
+    const dt = Math.max(0, sim.time - this.lastTime);
+    this.lastTime = sim.time;
+    this.scheme = scheme;
+    if (active(sim.phase) && p.alive) {
+      const rim = this.edge(sim) <= RIM_BAND;
+      if (sim.phase === "boss") {
+        this.bossS += dt;
+      } else {
+        this.feedS += dt;
+      }
+      this.wallS += p.onWall ? dt : 0;
+      this.rimS += rim ? dt : 0;
+      add(this.input, scheme, dt);
+      const band = this.band;
+      if (band) {
+        band.activeS += dt;
+        band.rimS += rim ? dt : 0;
+        add(band.input, scheme, dt);
+        this.look(sim, band, dt, zones);
+      }
+    }
+    this.attacks.frame(sim, dt, zones);
+    this.boss.frame(sim, dt);
+    for (const e of events) {
+      this.attacks.onEvent(e, sim);
+      this.boss.onEvent(e, sim);
+      this.onEvent(e, sim);
+    }
+    if (sim.phase === "feed" && this.band && this.bandOf(p.r) > this.band.band) {
+      this.reached = this.bandOf(p.r);
+      this.endBand(sim, "grew");
+      this.band = this.newBand(sim, this.reached);
+    }
+    this.frames++;
+    this.frameTime += realDt;
+    if (this.open && active(sim.phase) && sim.time >= this.nextSample) {
+      while (this.nextSample <= sim.time) {
+        this.nextSample += SAMPLE_EVERY;
+      }
+      this.emit("sample", {
+        ...this.where(sim),
+        r: p.r,
+        dc: Math.hypot(p.x, p.y) / sim.arenaR,
+        big: this.largerInView(sim),
+        fps: this.frameTime > 0 ? this.frames / this.frameTime : 0,
+      });
+      this.frames = 0;
+      this.frameTime = 0;
+    }
+    if (active(sim.phase)) {
+      this.livePhase = sim.phase;
+    }
+    this.spdIn = Math.hypot(p.vx, p.vy);
+  }
+
+  /** Closes the stage if nothing in the sim closed it yet (quit, page left, restart). */
+  end(sim: TrackedSim, result: string): void {
+    if (!this.open) {
+      return;
+    }
+    this.endBand(sim, result);
+    this.boss.end(sim, result);
+    this.close(sim, result);
+  }
+
+  private onEvent(e: SimEvent, sim: TrackedSim): void {
+    const p = sim.player;
+    switch (e.type) {
+      case "eat": {
+        if (e.species === "spill" || e.byClone) {
+          break;
+        }
+        this.eats++;
+        this.pounces += e.pounce ? 1 : 0;
+        const band = this.band;
+        if (band) {
+          band.meals++;
+          band.gain += e.gain;
+          band.firstMeal ??= sim.time - band.t0;
+        }
+        break;
+      }
+      case "lunge": {
+        this.dashes++;
+        this.lastDash = sim.time;
+        if (this.band) {
+          this.band.lunges++;
+        }
+        this.emit("dash", { ...this.where(sim), r: p.r, left: p.lungeCharges });
+        break;
+      }
+      case "heldBack": {
+        const band = this.band;
+        if (band) {
+          let ex = band.seen.get(e.species);
+          if (!ex) {
+            ex = { visMs: 0, redMs: 0, redBodyMs: 0 };
+            band.seen.set(e.species, ex);
+          }
+          ex.held = (ex.held ?? 0) + 1;
+        }
+        break;
+      }
+      case "hit": {
+        const src = e.bySpecies || "unknown";
+        const link = this.attacks.link(e.byId, sim.time);
+        const edge = this.edge(sim);
+        this.hits++;
+        this.rimHits += edge <= RIM_BAND ? 1 : 0;
+        if (this.band) {
+          this.band.hits++;
+        }
+        this.boss.hit(link?.kind ?? src);
+        this.emit("hit", {
+          ...this.where(sim),
+          src,
+          atk: link?.kind ?? contact(e.byId, src),
+          atkId: link?.id ?? null,
+          tellS: link?.tellS ?? null,
+          readMs: link?.readMs ?? null,
+          r: p.r,
+          spill: e.spilled,
+          pips: e.capsid,
+          fatal: e.fatal,
+          edge,
+          spdIn: this.spdIn,
+          steer: Math.hypot(p.moveX, p.moveY),
+          dashAgo: Number.isFinite(this.lastDash) ? sim.time - this.lastDash : null,
+          left: p.lungeCharges,
+          input: this.scheme,
+          mut: Object.fromEntries(sim.stacks),
+        });
+        break;
+      }
+      case "death": {
+        const cause = e.killer || "unknown";
+        const link = this.attacks.link(e.killerId, sim.time);
+        this.emit("death", {
+          ...this.where(sim),
+          cause,
+          atk: link?.kind ?? contact(e.killerId, cause),
+          atkId: link?.id ?? null,
+          r: p.r,
+          edge: this.edge(sim),
+          killerR: e.killerR,
+          input: this.scheme,
+        });
+        this.end(sim, "death");
+        break;
+      }
+      case "criticalMass":
+        this.endBand(sim, "critical");
+        this.emit("critical", { r: p.r });
+        break;
+      case "bossDevour":
+        this.close(sim, "clear");
+        break;
+      default:
+        break;
+    }
+  }
+
+  private newBand(sim: TrackedSim, band: number): Band {
+    return {
+      band,
+      t0: sim.time,
+      rIn: sim.player.r,
+      pipsIn: sim.player.capsid,
+      activeS: 0,
+      firstMeal: null,
+      meals: 0,
+      gain: 0,
+      noFoodS: 0,
+      rimS: 0,
+      lunges: 0,
+      hits: 0,
+      input: {},
+      seen: new Map(),
+    };
+  }
+
+  private endBand(sim: TrackedSim, end: string): void {
+    const b = this.band;
+    if (!b) {
+      return;
+    }
+    this.band = null;
+    const p = sim.player;
+    this.emit("bandEnd", {
+      band: b.band,
+      end,
+      t0: b.t0,
+      rIn: b.rIn,
+      rOut: p.r,
+      activeS: b.activeS,
+      firstMeal: b.firstMeal,
+      meals: b.meals,
+      gain: b.gain,
+      noFoodS: b.noFoodS,
+      rimS: b.rimS,
+      lunges: b.lunges,
+      hits: b.hits,
+      pipsIn: b.pipsIn,
+      pips: p.capsid,
+      input: b.input,
+      mut: Object.fromEntries(sim.stacks),
+    });
+    if (b.seen.size > 0) {
+      this.emit("exposure", { band: b.band, species: Object.fromEntries(b.seen) });
+    }
+  }
+
+  /**
+   * Per frame: what the player can read on screen, by species (bodies under a thumb
+   * zone do not count), and whether any food is worth eating.
+   */
+  private look(sim: TrackedSim, band: Band, dt: number, zones: ReadonlyArray<ViewZone>): void {
+    const v = sim.view;
+    const p = sim.player;
+    const seen = this.frameSeen;
+    seen.clear();
+    let food = false;
+    for (const c of sim.creatures) {
+      if (!c.alive || !inView(v, c.x, c.y)) {
+        continue;
+      }
+      const id = c.species.id;
+      if (c.edible) {
+        food ||= id !== "spill" && !c.species.hazard && c.r >= p.r * USEFUL_FOOD;
+      }
+      if (id === "spill" || id === sim.stage.moteSpecies || c.species.hazard) {
+        continue;
+      }
+      if (zones.length > 0 && underControl(v, zones, c.x, c.y)) {
+        continue;
+      }
+      let f = seen.get(id);
+      if (!f) {
+        f = { red: 0 };
+        seen.set(id, f);
+      }
+      f.red += c.edible ? 0 : 1;
+    }
+    band.noFoodS += food ? 0 : dt;
+    const ms = dt * 1000;
+    for (const [id, f] of seen) {
+      let ex = band.seen.get(id);
+      if (!ex) {
+        ex = { visMs: 0, redMs: 0, redBodyMs: 0 };
+        band.seen.set(id, ex);
+      }
+      if (!this.firstSight.has(id)) {
+        this.firstSight.set(id, sim.time);
+        ex.first = sim.time;
+      }
+      ex.visMs += ms;
+      ex.redMs += f.red > 0 ? ms : 0;
+      ex.redBodyMs += f.red * ms;
+    }
+  }
+
+  private close(sim: TrackedSim, result: string): void {
+    if (!this.open) {
+      return;
+    }
+    this.endBand(sim, result);
+    this.attacks.closeAll(sim);
+    this.open = false;
+    this.emit("stageEnd", this.summary(sim, result));
+  }
+
+  /** Sends the open stage's summary so far (the page is being hidden and may never return). */
+  part(sim: TrackedSim): void {
+    if (this.open) {
+      this.emit("stagePart", this.summary(sim, "open"));
+    }
+  }
+
+  private summary(sim: TrackedSim, result: string): StageSummary {
+    return {
+      result,
+      dur: sim.time,
+      feedS: this.feedS,
+      bossS: this.bossS,
+      r: sim.player.r,
+      level: sim.player.level,
+      eats: this.eats,
+      pounces: this.pounces,
+      dashes: this.dashes,
+      hits: this.hits,
+      wallS: this.wallS,
+      rimS: this.rimS,
+      rimHits: this.rimHits,
+      input: { ...this.input },
+      mut: Object.fromEntries(sim.stacks),
+    };
+  }
+
+  private bandOf(r: number): number {
+    let band = 0;
+    for (const e of this.edges) {
+      if (r >= e) {
+        band++;
+      }
+    }
+    return band;
+  }
+
+  /** Where the player is; a fatal hit reports the phase it happened in, not "dead". */
+  private where(sim: TrackedSim) {
+    const phase = active(sim.phase) ? sim.phase : this.livePhase;
+    return { phase, band: this.reached };
+  }
+
+  private edge(sim: TrackedSim): number {
+    const p = sim.player;
+    return Math.max(0, sim.arenaR - Math.hypot(p.x, p.y) - p.r);
+  }
+
+  private largerInView(sim: TrackedSim): number {
+    let n = 0;
+    for (const c of sim.creatures) {
+      if (c.alive && !c.edible && !c.species.hazard && inView(sim.view, c.x, c.y)) {
+        n++;
+      }
+    }
+    return n;
+  }
+}
