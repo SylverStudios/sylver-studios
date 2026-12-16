@@ -113,6 +113,22 @@ export interface StageDef {
   director?: Partial<DirectorTuning>;
   feedGrowthScale?: number;
   feedPace?: FeedPace;
+  threats?: ThreatRules;
+}
+
+export interface HunterSlots {
+  huntersEarly: number;
+  huntersLate: number;
+  huntersLateAt: number;
+  alertGap: number;
+}
+
+export interface ThreatRules {
+  attacks: boolean;
+  gate?: { visible: number; edge: number };
+  cover: boolean;
+  rail: boolean;
+  slots?: HunterSlots;
 }
 
 export interface FeedPace {

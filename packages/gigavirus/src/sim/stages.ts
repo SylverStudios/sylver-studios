@@ -1,4 +1,5 @@
 import { CORTEX_STAGE } from "./cortex/stage.ts";
+import { DISH_THREAT_RULES } from "./dishThreats.ts";
 import type { StageDef } from "./types.ts";
 import { TUNING } from "./tuning.ts";
 
@@ -26,6 +27,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     bgBaseKey: "bg.dish.base",
     bgParticulateKey: "bg.dish.particulate",
     director: { rimFoodKeep: 0.7, recycleSpecies: "rotifer" },
+    threats: DISH_THREAT_RULES,
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
       gains: [0.78, 0.87, 1.09, 1.7, 0.57],

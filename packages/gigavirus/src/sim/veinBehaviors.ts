@@ -28,8 +28,8 @@ export const stream: BehaviorFn = (c, ctx, dt, out) => {
 };
 
 const AC_DRIFT = 0;
-const AC_ALERT = 1;
-const AC_CHASE = 2;
+export const AC_ALERT = 1;
+export const AC_CHASE = 2;
 const AC_REST = 3;
 const AC_FLEE = 4;
 
@@ -61,7 +61,7 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
     case AC_DRIFT: {
       noise(ctx, p.jitter ?? 60, dt, out);
       damping(c, 0.8, out);
-      if (!prey && noticed && pl.alive && gap < sense) {
+      if (!prey && noticed && pl.alive && gap < sense && (ctx.admitAlert?.(c) ?? true)) {
         c.mode = AC_ALERT;
         c.timer = p.alertTime ?? 0.7;
         c.alert = c.timer;
@@ -115,8 +115,8 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
 };
 
 const LG_WANDER = 0;
-const LG_WINDUP = 1;
-const LG_DASH = 2;
+export const LG_WINDUP = 1;
+export const LG_DASH = 2;
 const LG_RECOVER = 3;
 const LG_FLEE = 4;
 
@@ -155,7 +155,14 @@ export const lunger: BehaviorFn = (c, ctx, dt, out) => {
       } else if (len(c.vx, c.vy) > 6) {
         c.heading = approachAngle(c.heading, Math.atan2(c.vy, c.vx), 3 * dt);
       }
-      if (!prey && noticed && pl.alive && gap < sense + pl.r && c.timer2 <= 0) {
+      if (
+        !prey &&
+        noticed &&
+        pl.alive &&
+        gap < sense + pl.r &&
+        c.timer2 <= 0 &&
+        (ctx.admitAlert?.(c) ?? true)
+      ) {
         c.mode = LG_WINDUP;
         c.timer = windup;
         c.alert = windup;
@@ -224,7 +231,7 @@ export const lunger: BehaviorFn = (c, ctx, dt, out) => {
 
 const SH_IDLE = 0;
 const SH_ENGAGE = 1;
-const SH_CHARGE = 2;
+export const SH_CHARGE = 2;
 const SH_FLEE = 3;
 
 export const shooter: BehaviorFn = (c, ctx, dt, out) => {
@@ -278,7 +285,7 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
       c.heading = approachAngle(c.heading, toPlayer, 4 * dt);
       if (gap > sense * 1.4) {
         c.mode = SH_IDLE;
-      } else if (c.timer2 <= 0) {
+      } else if (c.timer2 <= 0 && (ctx.admitAlert?.(c) ?? true)) {
         c.mode = SH_CHARGE;
         c.timer = p.windup ?? 0.8;
         c.alert = c.timer;

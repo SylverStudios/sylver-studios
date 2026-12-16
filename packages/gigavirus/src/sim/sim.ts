@@ -152,6 +152,7 @@ function blankCreature(species: SpeciesDef): Creature {
   };
 }
 const SPILL_PICKUP_DELAY = 0.55;
+const NO_ZONES: ReadonlyArray<ViewZone> = [];
 const SELF_HEADING: ReadonlySet<BehaviorId> = new Set<BehaviorId>([
   "patrol",
   "lumber",
@@ -248,10 +249,9 @@ export class Sim {
     this.blocked = options.blocked ?? new Set();
     this.finalStage = options.finalStage ?? STAGES.at(-1)?.id === this.stage.id;
     this.mutRng = new Rng((this.seed ^ hashString("mutations")) >>> 0);
-    this.threats =
-      this.stage.id === "dish"
-        ? new DishThreats(new Rng((this.seed ^ hashString("threats")) >>> 0))
-        : null;
+    this.threats = this.stage.threats
+      ? new DishThreats(new Rng((this.seed ^ hashString("threats")) >>> 0), this.stage.threats)
+      : null;
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
     const r = this.stage.startRadius * this.mods.headStart;
@@ -657,6 +657,7 @@ export class Sim {
   private behaviorContext(): BehaviorContext {
     const p = this.player;
     const hunting = this.phase === "feed" ? this.threats : null;
+    const dish = hunting?.rules.attacks ? hunting : null;
     return {
       rng: this.worldRng,
       arenaR: this.arenaR,
@@ -674,7 +675,7 @@ export class Sim {
       groups: this.groups,
       playerTopSpeed: this.baseTopSpeed(),
       speedMult: this.mods.creatureSpeedMult,
-      pursuit: hunting
+      pursuit: dish
         ? {
             speed: chaseSpeed(this.progress()),
             accel: DISH_PRESSURE.chaseAccel,
@@ -683,9 +684,11 @@ export class Sim {
             wallLane: DISH_PRESSURE.wallLane,
           }
         : undefined,
-      admitAlert: hunting ? (c) => hunting.admitAlert(c, this.threatHost()) : undefined,
+      admitAlert: hunting?.rules.slots
+        ? (c) => hunting.admitAlert(c, this.threatHost())
+        : undefined,
       rimFollow:
-        hunting && DISH_PRESSURE.followBand > 0
+        dish && DISH_PRESSURE.followBand > 0
           ? {
               band: DISH_PRESSURE.followBand,
               reach: DISH_PRESSURE.followReach,
@@ -850,7 +853,7 @@ export class Sim {
       const slide =
         this.phase === "feed" &&
         DISH_PRESSURE.wallLane > 0 &&
-        this.threats !== null &&
+        this.threats?.rules.attacks === true &&
         c.species.behavior === "hunt" &&
         c.mode === HUNT_CHASE;
       if (radial > 0) {
@@ -2330,7 +2333,7 @@ export class Sim {
       h = {
         time: 0,
         view: this.view,
-        zones: this.controlZones,
+        zones: NO_ZONES,
         arenaR: this.arenaR,
         player: { x: 0, y: 0, vx: 0, vy: 0, r: 0, alive: false },
         edibleR: 0,
@@ -2348,7 +2351,7 @@ export class Sim {
     }
     h.time = this.time;
     h.view = this.view;
-    h.zones = this.controlZones;
+    h.zones = this.threats?.rules.cover ? this.controlZones : NO_ZONES;
     h.player.x = p.x;
     h.player.y = p.y;
     h.player.vx = p.vx;
@@ -2392,7 +2395,7 @@ export class Sim {
       view: this.view,
       bossActive: this.phase === "boss",
       hunterBias: this.mods.hunterBias,
-      capOf: this.threats ? (def) => dishCap(def.id) : undefined,
+      capOf: this.threats?.rules.attacks ? (def) => dishCap(def.id) : undefined,
       graceR: this.graceRadius(),
       graceHold: this.inGraceWindow(),
       seenThreats: this.seenThreats,
