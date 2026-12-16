@@ -14,7 +14,7 @@ import type { C3Config, C3Input, C3Kit, C3Player, C3Shot } from "./colony3.ts";
 
 const DEG = Math.PI / 180;
 
-export const DISH3_BUILD = "d3-2";
+export const DISH3_BUILD = "d3-3";
 
 export const D3 = {
   startD: 14,
