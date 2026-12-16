@@ -429,6 +429,81 @@ describe("the Colony feed fight", () => {
     expect(ev.some((e) => e.type === "hit")).toBe(false);
   });
 
+  it("sizes her nurse pods once from the player at Split, red at launch and never chasing growth", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    let rSplit = 0;
+    for (let i = 0; i < 40 && rSplit === 0; i++) {
+      if (catchOne(sim).some((e) => e.type === "bossSplit")) {
+        rSplit = sim.player.r;
+      }
+    }
+    expect(rSplit).toBeGreaterThan(0);
+    const sizes: Array<number> = [];
+    let grown = false;
+    for (let i = 0; i < 1800 && sizes.length < 2; i++) {
+      for (const e of watchN(sim, 1)) {
+        if (e.type === "colonyAttack" && e.kind === "pod" && e.phase === "fire") {
+          const pod = sim.creatureById(e.id)!;
+          expect(pod.r).toBeGreaterThan(sim.edibleRadius());
+          sizes.push(pod.r);
+          if (!grown) {
+            grown = true;
+            sim.setPlayerRadius(sim.player.r + 3);
+          }
+        }
+      }
+    }
+    expect(sizes).toHaveLength(2);
+    for (const r of sizes) {
+      expect(r).toBeCloseTo(rSplit * COLONY.nurseRatio, 6);
+    }
+  });
+
+  it("an attached nurse is a pose, not a collider, and a green nurse never fires", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const col = colonyOf(sim.boss)!;
+    for (let i = 0; i < 40 && col.phase() < 1; i++) {
+      catchOne(sim);
+    }
+    let pod: Creature | undefined;
+    for (let i = 0; i < 1800 && !pod; i++) {
+      for (const e of watchN(sim, 1)) {
+        if (e.type === "colonyAttack" && e.kind === "pod" && e.phase === "tell") {
+          pod = sim.creatureById(e.id);
+        }
+      }
+    }
+    expect(pod).toBeDefined();
+    expect(col.intangible(pod!)).toBe(true);
+    sim.setPlayerRadius(Math.min(pod!.r * 1.3, boss.r - 4));
+    sim.player.x = pod!.x;
+    sim.player.y = pod!.y;
+    const touch = stepN(sim, 1);
+    expect(touch.some((e) => e.type === "eat" && e.id === pod!.id)).toBe(false);
+    expect(pod!.alive).toBe(true);
+    const fans: Array<SimEvent> = [];
+    let launched = false;
+    for (let i = 0; i < 600 && pod!.alive; i++) {
+      const away = Math.atan2(boss.y - pod!.y, boss.x - pod!.x);
+      sim.player.x = boss.x + Math.cos(away) * (boss.r + 600);
+      sim.player.y = boss.y + Math.sin(away) * (boss.r + 600);
+      for (const e of watchN(sim, 1)) {
+        if (e.type === "colonyAttack" && e.id === pod!.id && e.kind === "fan") {
+          fans.push(e);
+        }
+        if (e.type === "colonyAttack" && e.id === pod!.id && e.phase === "fire") {
+          launched = true;
+          expect(col.intangible(pod!)).toBe(false);
+        }
+      }
+    }
+    expect(launched).toBe(true);
+    expect(fans).toHaveLength(0);
+  });
+
   it("keeps the Scar band for Split and Bloom and warns for its full charge before it sweeps", () => {
     const sim = colonySim();
     sim.godMode = true;

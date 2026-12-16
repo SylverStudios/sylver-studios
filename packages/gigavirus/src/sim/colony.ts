@@ -58,7 +58,7 @@ export const COLONY = {
   daughterRatio: 1.08,
   daughterSpread: 75 * DEG,
   daughterTurn: 0.9,
-  podRatio: [1.13, 1.17] as const,
+  nurseRatio: 1.08,
   slingFirst: 2.5,
   slingStagger: [1, 0.85] as const,
   slingSwell: 0.65,
@@ -461,6 +461,7 @@ export class ColonyBoss implements ApexBoss {
   private escorts: Array<Escort> = [];
   private nextPod = Number.POSITIVE_INFINITY;
   private podTries = 0;
+  private nurseR = 0;
   private podSide = 1;
   private band: Band | null = null;
   private nextScar = Number.POSITIVE_INFINITY;
@@ -682,6 +683,15 @@ export class ColonyBoss implements ApexBoss {
       return false;
     }
     return this.allowId(c.id, c.x, c.y, host);
+  }
+
+  intangible(c: Creature): boolean {
+    return (
+      c.parentId === this.id &&
+      c.species.id === SPECIES.pod.id &&
+      c.telegraphKind === 1 &&
+      c.telegraph > 0
+    );
   }
 
   private disarmed(host: BossHost): boolean {
@@ -1061,6 +1071,7 @@ export class ColonyBoss implements ApexBoss {
         }
       }
       this.retireResting(host);
+      this.nurseR = host.playerR * COLONY.nurseRatio;
       this.nextPod = t + COLONY.podFirst;
       this.nextScar = t + COLONY.scarFirst;
     }
@@ -1212,10 +1223,6 @@ export class ColonyBoss implements ApexBoss {
         return true;
       }
       case "swell": {
-        const u = clamp01((t - e.since) / Math.max(0.01, e.launchAt - e.since));
-        if (e.kind === "pod") {
-          n.r = e.r * lerp(0.35, 1, ease(u));
-        }
         this.pin(c, e, n, pt, dt);
         n.telegraph = Math.max(0, e.launchAt - t);
         n.telegraphKind = 1;
@@ -1442,7 +1449,7 @@ export class ColonyBoss implements ApexBoss {
     const speed = this.plain * (pod ? COLONY.podFanSpeed : COLONY.slingFanSpeed);
     const life = pod ? COLONY.podFanLife : COLONY.slingFanLife;
     const c = host.creatureById(this.id);
-    if (!c) {
+    if (!c || n.r < host.edibleR) {
       return;
     }
     const base = Math.atan2(host.playerY - n.y, host.playerX - n.x);
@@ -1805,7 +1812,10 @@ export class ColonyBoss implements ApexBoss {
     const side = this.podSide;
     const toP = Math.atan2(host.playerY - c.y, host.playerX - c.x);
     const bearing = toP + side * COLONY.podBearing + host.rng.range(-12, 12) * DEG;
-    const r = this.entryR * COLONY.podRatio[Math.min(1, this.phaseIdx - 1)];
+    if (this.nurseR <= 0) {
+      this.nurseR = host.playerR * COLONY.nurseRatio;
+    }
+    const r = this.nurseR;
     const off = c.r + r * 0.55;
     const ox = c.x + Math.cos(bearing) * off;
     const oy = c.y + Math.sin(bearing) * off;
@@ -1857,7 +1867,8 @@ export class ColonyBoss implements ApexBoss {
     this.podSide = -side;
     const reach = reachFor(pick);
     const n = this.spawnEscort(host, SPECIES.pod, c, bearing, r);
-    n.r = r * 0.35;
+    n.telegraph = COLONY.podSwell;
+    n.telegraphKind = 1;
     const edible = r < host.edibleR;
     const launchAt = t + COLONY.podSwell;
     const e: Escort = {

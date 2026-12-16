@@ -49,6 +49,7 @@ export interface ApexBoss {
   readonly feeds?: boolean;
   partGain?(part: Creature): number;
   allowHit?(c: Creature, host: BossHost): boolean;
+  intangible?(c: Creature): boolean;
   recue?(time: number): void;
   meterSpan?(): number;
   viewShort?(): number;

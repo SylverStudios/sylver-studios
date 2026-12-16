@@ -1038,8 +1038,9 @@ export class Sim {
     const auraRange = 2.2 * p.r;
     const sporeR = this.spores.length > 0 ? this.spores[0].r : 0;
     this.grazeHolding = false;
+    const boss = this.boss;
     for (const c of this.creatures) {
-      if (!c.alive) {
+      if (!c.alive || boss?.intangible?.(c)) {
         continue;
       }
       const dx = c.x - p.x;
