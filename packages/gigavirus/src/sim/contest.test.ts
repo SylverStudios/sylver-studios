@@ -6,7 +6,7 @@ import { len, wrapAngle } from "./math.ts";
 import { topSpeed } from "./player.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
-import type { Creature } from "./types.ts";
+import type { Creature, ViewRect } from "./types.ts";
 
 const dt = 1 / 60;
 const idle = { moveX: 0, moveY: 0, lunge: false };
@@ -68,6 +68,10 @@ function fightStarted(sim: Sim): void {
 }
 
 const seen: Array<SimEvent> = [];
+
+function inside(v: ViewRect, x: number, y: number): boolean {
+  return x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h;
+}
 
 function pollenTell(e: SimEvent): boolean {
   return e.type === "colonyAttack" && e.kind === "pollen" && e.phase === "tell";
@@ -884,5 +888,187 @@ describe("the Colony feed fight", () => {
     expect(read).toBe(true);
     expect(fired).toBeGreaterThan(0);
     expect(fired - (charged + COLONY.scarRead)).toBeGreaterThanOrEqual(COLONY.visibleBudget);
+  });
+  it("primes a fan only with its cheek and every tip readable, and cancels one covered at release", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const col = colonyOf(sim.boss)!;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const p = sim.player;
+    const modes = ["hidden", "covered", "open"] as const;
+    const tells = [0, 0, 0];
+    const ends = { cancel: 0, fire: 0 };
+    let mode = 0;
+    let id = -1;
+    let at = -1;
+    let primed = false;
+    for (let i = 0; i < 12_000 && mode < modes.length; i++) {
+      const d = len(p.x - boss.x, p.y - boss.y) || 1;
+      p.x = boss.x + ((p.x - boss.x) / d) * (boss.r + 200);
+      p.y = boss.y + ((p.y - boss.y) / d) * (boss.r + 200);
+      p.vx = 0;
+      p.vy = 0;
+      const hide = id >= 0 && modes[mode] === "hidden";
+      const v = hide
+        ? { x: p.x + 20_000, y: p.y + 20_000, w: 2800, h: 2800 }
+        : { x: p.x - 1400, y: p.y - 1400, w: 2800, h: 2800 };
+      sim.setView(v);
+      const n = id >= 0 ? sim.creatureById(id) : undefined;
+      const cover = n && (modes[mode] === "covered" || primed);
+      sim.setControlZones(
+        cover ? [{ x: (n.x - v.x) / v.w, y: (n.y - v.y) / v.h, r: (n.r * 3) / v.w }] : [],
+      );
+      for (const e of stepN(sim, 1)) {
+        if (e.type !== "colonyAttack") {
+          continue;
+        }
+        if (e.kind === "sling" && e.phase === "fire" && id < 0) {
+          id = e.id;
+          at = sim.time;
+        } else if (e.kind === "fan" && e.id === id && e.phase === "tell") {
+          tells[mode]++;
+          primed = true;
+          const f = col.fanViews(sim, sim.time).find((x) => x.id === e.id)!;
+          const cheek = f.r * COLONY.fanCheekAt;
+          expect(inside(v, f.x + Math.cos(f.aim) * cheek, f.y + Math.sin(f.aim) * cheek)).toBe(
+            true,
+          );
+          for (const a of f.angles) {
+            const tip = f.r * COLONY.fanTipAt;
+            expect(inside(v, f.x + Math.cos(a) * tip, f.y + Math.sin(a) * tip)).toBe(true);
+          }
+        } else if (e.kind === "fan" && e.id === id && primed && e.phase !== "charge") {
+          ends[e.phase === "fire" ? "fire" : "cancel"]++;
+          primed = false;
+          id = -1;
+          mode++;
+        }
+      }
+      if (id >= 0 && !primed && sim.time - at > 1.6) {
+        id = -1;
+        mode += modes[mode] === "open" ? 0 : 1;
+      }
+    }
+    expect(mode).toBe(modes.length);
+    expect(tells).toEqual([0, 0, 1]);
+    expect(ends).toEqual({ cancel: 1, fire: 0 });
+  });
+
+  it("cancels a Scar that lost its direction read and fires one read without a break", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const col = colonyOf(sim.boss)!;
+    fightStarted(sim);
+    for (let i = 0; i < 40 && col.phase() < 1; i++) {
+      catchOne(sim);
+    }
+    const p = sim.player;
+    const outcomes: Array<string> = [];
+    let t0 = -1;
+    for (let i = 0; i < 9000 && outcomes.length < 2; i++) {
+      const since = sim.time - t0;
+      const hide =
+        t0 >= 0 &&
+        outcomes.length === 0 &&
+        since > COLONY.scarRead + 0.05 &&
+        since < COLONY.scarRead + 0.35;
+      if (hide) {
+        sim.setView({ x: p.x + 20_000, y: p.y + 20_000, w: 2800, h: 2800 });
+      } else {
+        watch(sim);
+      }
+      for (const e of stepN(sim, 1)) {
+        if (e.type !== "colonyAttack" || e.kind !== "scar") {
+          continue;
+        }
+        if (e.phase === "charge") {
+          t0 = sim.time;
+        } else if (t0 >= 0 && (e.phase === "fire" || e.phase === "cancel")) {
+          outcomes.push(e.phase);
+          t0 = -1;
+        }
+      }
+    }
+    expect(outcomes).toEqual(["cancel", "fire"]);
+  });
+
+  it("cancels a Surge whose shoulder read broke during its tell", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const p = sim.player;
+    let cover: { x: number; y: number } | null = null;
+    let coverFor = 0;
+    const seenEv: Array<string> = [];
+    for (let i = 0; i < 3600 && !seenEv.includes("cancel"); i++) {
+      const d = len(p.x - boss.x, p.y - boss.y) || 1;
+      p.x = boss.x + ((p.x - boss.x) / d) * (boss.r + 200);
+      p.y = boss.y + ((p.y - boss.y) / d) * (boss.r + 200);
+      p.vx = 0;
+      p.vy = 0;
+      const v = { x: p.x - 1400, y: p.y - 1400, w: 2800, h: 2800 };
+      sim.setView(v);
+      sim.setControlZones(
+        cover && coverFor > 0
+          ? [{ x: (cover.x - v.x) / v.w, y: (cover.y - v.y) / v.h, r: 160 / v.w }]
+          : [],
+      );
+      coverFor--;
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "bossTelegraph" && e.kind === "surge") {
+          seenEv.push("tell");
+          const a = Math.atan2(e.ty - e.y, e.tx - e.x);
+          cover = { x: boss.x + Math.cos(a) * boss.r, y: boss.y + Math.sin(a) * boss.r };
+          coverFor = 8;
+        }
+        if (e.type === "bossSurge" && seenEv.length > 0) {
+          seenEv.push("surge");
+        }
+        if (e.type === "colonyAttack" && e.kind === "surge" && e.phase === "cancel") {
+          seenEv.push("cancel");
+        }
+      }
+    }
+    expect(seenEv.slice(0, 2)).toEqual(["tell", "cancel"]);
+  });
+
+  it("cancels a sling or nurse pod whose lean was lost during its swell", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const col = colonyOf(sim.boss)!;
+    fightStarted(sim);
+    const p = sim.player;
+    const lost = (kind: "sling" | "pod"): Array<string> => {
+      const out: Array<string> = [];
+      let id = -1;
+      let at = -1;
+      for (let i = 0; i < 3600 && out.length < 2; i++) {
+        if (id >= 0 && sim.time - at > 0.1 && sim.time - at < 0.2) {
+          sim.setView({ x: p.x + 20_000, y: p.y + 20_000, w: 2800, h: 2800 });
+        } else {
+          watch(sim);
+        }
+        for (const e of stepN(sim, 1)) {
+          if (e.type !== "colonyAttack" || e.kind !== kind) {
+            continue;
+          }
+          if (e.phase === "tell" && id < 0) {
+            id = e.id;
+            at = sim.time;
+            out.push("tell");
+          } else if (e.id === id && (e.phase === "fire" || e.phase === "cancel")) {
+            out.push(e.phase);
+          }
+        }
+      }
+      return out;
+    };
+    expect(lost("sling")).toEqual(["tell", "cancel"]);
+    for (let i = 0; i < 40 && col.phase() < 1; i++) {
+      catchOne(sim);
+    }
+    expect(lost("pod")).toEqual(["tell", "cancel"]);
   });
 });

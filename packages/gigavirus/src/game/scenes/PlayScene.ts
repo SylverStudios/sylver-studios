@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import type { PlayHandle } from "../audio/audio.ts";
-import { isWindUp, RewardGroup } from "../audio/rewardGroup.ts";
+import { fanBurst, isWindUp, RewardGroup } from "../audio/rewardGroup.ts";
 import { coverZones } from "../ui/coverZones.ts";
 import { sfx } from "../ui/metaUi.ts";
 import type { DishAttackKind } from "../../sim/dishThreats.ts";
@@ -754,7 +754,16 @@ export class PlayScene extends Phaser.Scene {
         }
         break;
       }
+      case "surge": {
+        if (e.phase === "cancel") {
+          this.cutColonyCue("surge");
+        }
+        break;
+      }
       case "fan": {
+        if (!fanBurst(e)) {
+          break;
+        }
         if (services.audio.has("sfx.colony.fan")) {
           services.audio.play("sfx.colony.fan", { volume: 0.6, jitter: 0 });
         } else {

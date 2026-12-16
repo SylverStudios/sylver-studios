@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "../../sim/events.ts";
 import type { PlayHandle } from "./audio.ts";
-import { isWindUp, REWARD_QUIET_S, RewardGroup } from "./rewardGroup.ts";
+import { fanBurst, isWindUp, REWARD_QUIET_S, RewardGroup } from "./rewardGroup.ts";
 
 const CATCH_S = 0.38;
 const SHRINK_S = 1.05;
@@ -169,5 +169,16 @@ describe("the Colony reward group never masks a wind-up", () => {
     expect(isWindUp({ type: "colonyAttack", kind: "pollen", phase: "fire", ...base })).toBe(false);
     expect(isWindUp({ type: "colonyAttack", kind: "fan", phase: "fire", ...base })).toBe(false);
     expect(isWindUp({ type: "bossEdible", id: 1, edible: false })).toBe(false);
+  });
+
+  it("plays the fan burst once for a fan that fires and never for one that is cancelled", () => {
+    const base = { id: 7, x: 0, y: 0, lead: 0 };
+    const tell: SimEvent = { type: "colonyAttack", kind: "fan", phase: "tell", ...base, lead: 0.5 };
+    const fire: SimEvent = { type: "colonyAttack", kind: "fan", phase: "fire", ...base };
+    const cancel: SimEvent = { type: "colonyAttack", kind: "fan", phase: "cancel", ...base };
+    expect([tell, cancel].filter(fanBurst)).toHaveLength(0);
+    expect([tell, fire].filter(fanBurst)).toHaveLength(1);
+    expect(isWindUp(tell)).toBe(true);
+    expect(isWindUp(cancel)).toBe(false);
   });
 });

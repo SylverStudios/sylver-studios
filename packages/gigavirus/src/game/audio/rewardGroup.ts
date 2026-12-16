@@ -14,6 +14,10 @@ export function isWindUp(e: SimEvent): boolean {
   return e.type === "bossEdible" && e.edible;
 }
 
+export function fanBurst(e: SimEvent): boolean {
+  return e.type === "colonyAttack" && e.kind === "fan" && e.phase === "fire";
+}
+
 export class RewardGroup {
   private onsetAt = Number.NEGATIVE_INFINITY;
   private readonly live: Array<{ at: number; handle: PlayHandle }> = [];

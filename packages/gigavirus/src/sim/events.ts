@@ -76,7 +76,7 @@ export type SimEvent =
   | {
       type: "colonyAttack";
       id: number;
-      kind: "pollen" | "sling" | "pod" | "scar" | "fan";
+      kind: "pollen" | "sling" | "pod" | "scar" | "fan" | "surge";
       phase: "tell" | "charge" | "fire" | "cancel";
       x: number;
       y: number;

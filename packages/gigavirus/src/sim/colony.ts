@@ -63,6 +63,9 @@ export const COLONY = {
   daughterTurn: 0.9,
   nurseRatio: 1.08,
   fanWind: 0.5,
+  fanDefer: 0.5,
+  fanCheekAt: 0.895,
+  fanTipAt: 1.35,
   shoulderRatio: 0.25,
   viewInset: 0.25,
   slingFirst: 2.5,
@@ -95,6 +98,7 @@ export const COLONY = {
   scarEvery: [6, 7] as const,
   scarBlush: 0.7,
   scarRead: 0.45,
+  scarInset: 0.2,
   scarLock: 0.15,
   scarWarnMin: 0.8,
   scarWarnPad: 0.25,
@@ -175,6 +179,8 @@ interface Escort {
   primeAim: number;
   primeDrop: number;
   primeSince: number;
+  primeWait: number;
+  broken: boolean;
 }
 
 interface FanShape {
@@ -483,6 +489,7 @@ export class ColonyBoss implements ApexBoss {
   private surgeUntil = Number.NEGATIVE_INFINITY;
   private surgeAim = 0;
   private surgeEndAt = Number.NEGATIVE_INFINITY;
+  private surgeBroken = false;
   private wasEdible = false;
   private seeds: Array<Seed> = [];
   private setTimer: number = COLONY.firstSet;
@@ -672,6 +679,10 @@ export class ColonyBoss implements ApexBoss {
         accel = 400;
         if (this.stateTimer <= 0) {
           c.telegraph = 0;
+          if (this.surgeBroken) {
+            this.cancelSurge(host, c);
+            break;
+          }
           this.state = ColonyState.Surge;
           this.stateTimer = COLONY.surgeDuration;
           const sx = this.surgeX - c.x;
@@ -766,6 +777,7 @@ export class ColonyBoss implements ApexBoss {
       return false;
     }
     c.telegraphKind = 2;
+    this.surgeBroken = false;
     if (this.surgeCue !== 0) {
       this.forget(this.surgeCue);
     }
@@ -785,6 +797,27 @@ export class ColonyBoss implements ApexBoss {
     return true;
   }
 
+  private cancelSurge(host: BossHost, c: Creature): void {
+    this.state = ColonyState.Pursue;
+    this.surgeTimer = COLONY.vetoPostpone;
+    this.surgeBroken = false;
+    c.telegraph = 0;
+    c.telegraphKind = 0;
+    if (this.surgeCue !== 0) {
+      this.forget(this.surgeCue);
+      this.surgeCue = 0;
+    }
+    host.emit({
+      type: "colonyAttack",
+      id: c.id,
+      kind: "surge",
+      phase: "cancel",
+      x: c.x,
+      y: c.y,
+      lead: 0,
+    });
+  }
+
   private surging(t: number): boolean {
     return (
       this.state === ColonyState.SurgeTelegraph ||
@@ -799,6 +832,48 @@ export class ColonyBoss implements ApexBoss {
         ? Math.atan2(this.surgeY - c.y, this.surgeX - c.x)
         : Math.atan2(c.vy, c.vx);
     return readable(host.view, host.zones, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, 0);
+  }
+
+  private escortRead(host: BossHost, n: Creature, aim: number): boolean {
+    const v = host.view;
+    const z = host.zones;
+    return (
+      readable(v, z, n.x, n.y, n.r * COLONY.viewInset) &&
+      readable(v, z, n.x + Math.cos(aim) * n.r, n.y + Math.sin(aim) * n.r, 0)
+    );
+  }
+
+  private scarClear(host: BossHost, c: Creature, a: number, width: number, tell: number): boolean {
+    const x = c.x + Math.cos(a) * c.r;
+    const y = c.y + Math.sin(a) * c.r;
+    const m = Math.max(width, c.r * COLONY.scarInset);
+    if (!insideView(host.view, x, y, m) || !this.tellClear(host, x, y, width, tell)) {
+      return false;
+    }
+    const top = host.playerTopSpeed;
+    const sp = len(host.playerVX, host.playerVY);
+    const k = sp > top ? top / sp : 1;
+    const rvx = c.vx - host.playerVX * k;
+    const rvy = c.vy - host.playerVY * k;
+    const n = Math.ceil(tell / COLONY.zoneStep);
+    for (let i = 1; i <= n; i++) {
+      const tau = (tell * i) / n;
+      if (!readable(host.view, host.zones, x + rvx * tau, y + rvy * tau, m)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private scarRead(host: BossHost, c: Creature, b: Band): boolean {
+    const v = host.view;
+    const z = host.zones;
+    const m = Math.max(b.width, c.r * COLONY.scarInset);
+    const a1 = b.a0 + b.sweep;
+    return (
+      readable(v, z, c.x + Math.cos(b.a0) * c.r, c.y + Math.sin(b.a0) * c.r, m) &&
+      readable(v, z, c.x + Math.cos(a1) * c.r, c.y + Math.sin(a1) * c.r, m)
+    );
   }
 
   private disarmed(host: BossHost): boolean {
@@ -1029,11 +1104,14 @@ export class ColonyBoss implements ApexBoss {
       const m = n.r * COLONY.viewInset;
       mark(n, n.x, n.y, m, e.state !== "rest" && e.state !== "swell");
       if (e.prime >= 0) {
-        if (!readable(v, z, n.x, n.y, m)) {
+        if (!this.fanSeen(host, e, n, e.primeAim, e.primeDrop, 0)) {
           e.primeSince = -1;
         } else if (e.primeSince < 0) {
           e.primeSince = t;
         }
+      }
+      if (e.state === "swell" && !this.escortRead(host, n, e.aim)) {
+        e.broken = true;
       }
     }
     const vol = this.volley;
@@ -1049,11 +1127,14 @@ export class ColonyBoss implements ApexBoss {
     }
     const b = this.band;
     if (b) {
+      const live = t >= b.liveAt;
       const a = this.bandAngle(b, t);
-      const ok =
-        t - b.t0 >= COLONY.scarRead &&
-        readable(v, z, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, 0);
-      this.cue.update(b.id, t, ok);
+      const ok = live
+        ? readable(v, z, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, 0)
+        : t - b.t0 >= COLONY.scarRead && this.scarRead(host, c, b);
+      if (ok || !live) {
+        this.cue.update(b.id, t, ok);
+      }
       if (ok) {
         this.seen.add(b.id);
       }
@@ -1067,6 +1148,8 @@ export class ColonyBoss implements ApexBoss {
       this.cue.update(this.surgeCue, t, ok);
       if (ok) {
         this.seen.add(this.surgeCue);
+      } else if (this.state === ColonyState.SurgeTelegraph) {
+        this.surgeBroken = true;
       }
     }
   }
@@ -1152,6 +1235,7 @@ export class ColonyBoss implements ApexBoss {
       e.fans.length = 0;
       e.prime = -1;
       e.primeSince = -1;
+      e.primeWait = -1;
       n.telegraph = 0;
       n.telegraphKind = 0;
       const ax = n.x - host.playerX;
@@ -1327,6 +1411,8 @@ export class ColonyBoss implements ApexBoss {
         primeAim: 0,
         primeDrop: -1,
         primeSince: -1,
+        primeWait: -1,
+        broken: false,
       });
     }
   }
@@ -1412,6 +1498,25 @@ export class ColonyBoss implements ApexBoss {
           n.r = e.r;
           n.telegraph = 0;
           n.telegraphKind = 0;
+          if (e.broken || !this.escortRead(host, n, e.aim)) {
+            host.emit({
+              type: "colonyAttack",
+              id: n.id,
+              kind: e.kind === "pod" ? "pod" : "sling",
+              phase: "cancel",
+              x: n.x,
+              y: n.y,
+              lead: 0,
+            });
+            if (e.kind === "pod") {
+              return false;
+            }
+            e.state = "rest";
+            e.since = t;
+            e.next = t + COLONY.vetoPostpone;
+            e.broken = false;
+            return true;
+          }
           if (e.kind === "daughter") {
             e.ox = n.x;
             e.oy = n.y;
@@ -1496,6 +1601,8 @@ export class ColonyBoss implements ApexBoss {
           e.state = "rest";
           e.since = t;
           e.next = t + COLONY.slingRest;
+          e.fans.length = 0;
+          e.primeWait = -1;
           this.stagger(e);
           n.x = pt.x;
           n.y = pt.y;
@@ -1600,8 +1707,16 @@ export class ColonyBoss implements ApexBoss {
       }
       return;
     }
+    const shoulder = n.r * COLONY.shoulderRatio;
+    const sx = n.x + Math.cos(pick) * n.r;
+    const sy = n.y + Math.sin(pick) * n.r;
+    if (!this.tellClear(host, sx, sy, shoulder, COLONY.slingSwell)) {
+      e.next = t + COLONY.vetoPostpone;
+      return;
+    }
     e.tries = 0;
     e.aim = pick;
+    e.broken = false;
     const tgt = this.slingTarget(host, n.x, n.y, n.r, pick);
     e.tx = tgt.x;
     e.ty = tgt.y;
@@ -1635,6 +1750,7 @@ export class ColonyBoss implements ApexBoss {
     e.ty = n.y + Math.sin(e.aim) * dist;
     e.dur = dist / Math.max(1, e.speed);
     e.fans = [host.time + e.dur * COLONY.slingFanAt];
+    e.primeWait = -1;
   }
 
   private fanShape(e: Escort): FanShape {
@@ -1657,8 +1773,48 @@ export class ColonyBoss implements ApexBoss {
       return;
     }
     if (e.fans.length > 0 && t >= e.fans[0] - COLONY.fanWind) {
+      if (e.primeWait < 0) {
+        e.primeWait = t;
+      }
       e.fans[0] = Math.max(e.fans[0], t + COLONY.fanWind);
       this.primeFan(host, e, n);
+    }
+  }
+
+  private fanSeen(
+    host: BossHost,
+    e: Escort,
+    n: Creature,
+    aim: number,
+    drop: number,
+    tell: number,
+  ): boolean {
+    const v = host.view;
+    const z = host.zones;
+    const at = (a: number, k: number, r: number): boolean => {
+      const x = n.x + Math.cos(a) * n.r * k;
+      const y = n.y + Math.sin(a) * n.r * k;
+      return tell > 0
+        ? this.tellClear(host, x, y, r, tell)
+        : readable(v, z, x, y, r * COLONY.viewInset);
+    };
+    if (!at(aim, 0, n.r) || !at(aim, COLONY.fanCheekAt, n.r * COLONY.shoulderRatio)) {
+      return false;
+    }
+    const { offs, spread } = this.fanShape(e);
+    for (let i = 0; i < offs.length; i++) {
+      if (i !== drop && !at(aim + offs[i] * spread, COLONY.fanTipAt, this.shotR)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private deferFan(host: BossHost, e: Escort): void {
+    if (host.time - e.primeWait >= COLONY.fanDefer) {
+      e.fans.shift();
+      e.primeWait = -1;
+      this.metrics.vetoed++;
     }
   }
 
@@ -1666,6 +1822,7 @@ export class ColonyBoss implements ApexBoss {
     const c = host.creatureById(this.id);
     if (!c || n.r < host.edibleR) {
       e.fans.shift();
+      e.primeWait = -1;
       return;
     }
     const { offs, spread, speed, life } = this.fanShape(e);
@@ -1673,6 +1830,10 @@ export class ColonyBoss implements ApexBoss {
     const rx = n.x + n.vx * lead;
     const ry = n.y + n.vy * lead;
     const base = Math.atan2(host.playerY - ry, host.playerX - rx);
+    if (!this.fanSeen(host, e, n, base, -1, lead)) {
+      this.deferFan(host, e);
+      return;
+    }
     const from = n.r + this.shotR;
     const shotsFor = (aim: number, drop: number): Array<DiscTrack> => {
       const out: Array<DiscTrack> = [];
@@ -1710,13 +1871,19 @@ export class ColonyBoss implements ApexBoss {
     if (!ok) {
       this.metrics.vetoed++;
       e.fans.shift();
+      e.primeWait = -1;
+      return;
+    }
+    if (!this.fanSeen(host, e, n, aim, drop, lead)) {
+      this.deferFan(host, e);
       return;
     }
     const t = host.time;
     e.prime = t;
+    e.primeWait = -1;
     e.primeAim = aim;
     e.primeDrop = drop;
-    e.primeSince = readable(host.view, host.zones, n.x, n.y, n.r * COLONY.viewInset) ? t : -1;
+    e.primeSince = t;
     n.telegraph = lead;
     n.telegraphKind = TELL_KIND;
     host.emit({
@@ -1739,7 +1906,12 @@ export class ColonyBoss implements ApexBoss {
     n.telegraphKind = 0;
     const v = host.view;
     const c = host.creatureById(this.id);
-    if (!c || n.r < host.edibleR || !readable(v, host.zones, n.x, n.y, n.r * COLONY.viewInset)) {
+    if (
+      !c ||
+      n.r < host.edibleR ||
+      since < 0 ||
+      !this.fanSeen(host, e, n, e.primeAim, e.primeDrop, 0)
+    ) {
       host.emit({
         type: "colonyAttack",
         id: n.id,
@@ -2126,6 +2298,12 @@ export class ColonyBoss implements ApexBoss {
       }
       return;
     }
+    const px = ox + Math.cos(pick) * r;
+    const py = oy + Math.sin(pick) * r;
+    if (!this.tellClear(host, px, py, r * COLONY.shoulderRatio, COLONY.podSwell)) {
+      this.nextPod = t + COLONY.vetoPostpone;
+      return;
+    }
     this.podTries = 0;
     this.podSide = -side;
     const reach = reachFor(pick);
@@ -2158,6 +2336,8 @@ export class ColonyBoss implements ApexBoss {
       primeAim: 0,
       primeDrop: -1,
       primeSince: -1,
+      primeWait: -1,
+      broken: false,
     };
     e.tx = ox + Math.cos(pick) * reach;
     e.ty = oy + Math.sin(pick) * reach;
@@ -2211,9 +2391,7 @@ export class ColonyBoss implements ApexBoss {
     const baseA = phi - sweep * startK;
     const length = COLONY.scarLen * P;
     const width = COLONY.scarWidth * this.entryR;
-    const rootX = c.x + Math.cos(baseA) * c.r;
-    const rootY = c.y + Math.sin(baseA) * c.r;
-    if (!this.tellClear(host, rootX, rootY, width, tell)) {
+    if (!this.scarClear(host, c, baseA, width, tell)) {
       this.nextScar = t + COLONY.vetoPostpone;
       return;
     }
@@ -2257,7 +2435,10 @@ export class ColonyBoss implements ApexBoss {
     }
     const pickX = c.x + Math.cos(pick) * c.r;
     const pickY = c.y + Math.sin(pick) * c.r;
-    if (pick !== baseA && !this.tellClear(host, pickX, pickY, width, tell)) {
+    if (
+      (pick !== baseA && !this.scarClear(host, c, pick, width, tell)) ||
+      !this.scarClear(host, c, pick + sweep, width, tell)
+    ) {
       this.metrics.vetoed++;
       this.nextScar = t + COLONY.vetoPostpone;
       return;
@@ -2308,7 +2489,7 @@ export class ColonyBoss implements ApexBoss {
     if (!b.fired) {
       const rx = c.x + Math.cos(a) * c.r;
       const ry = c.y + Math.sin(a) * c.r;
-      if (!readable(host.view, host.zones, rx, ry, 0)) {
+      if (this.cue.age(b.id, t) < this.budget || !readable(host.view, host.zones, rx, ry, 0)) {
         host.emit({
           type: "colonyAttack",
           id: c.id,
