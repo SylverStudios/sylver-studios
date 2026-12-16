@@ -699,6 +699,7 @@ describe("The Warden", () => {
       py: 0,
       pr: 56,
       speed: 300,
+      reversal: 0.5625,
       arenaR: 1000,
       closeSpeed: 80,
       minRadius: 24,
