@@ -6,7 +6,7 @@ import { OPENING } from "./opening.ts";
 import { defaultSave, parseSave, serializeSave } from "./save.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
-import type { SimInput } from "./types.ts";
+import type { Creature, SimInput } from "./types.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -26,6 +26,13 @@ function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
     events.push(...sim.drainEvents());
   }
   return events;
+}
+
+function warned(sim: Sim, c: Creature): Creature {
+  const gate = sim.stageThreats!.gate;
+  gate.cue.start(c.id, sim.time - gate.hidden);
+  gate.seen.add(c.id);
+  return c;
 }
 
 function shellOuter(sim: Sim, r: number): number {
@@ -235,7 +242,7 @@ describe("the fatal hit", () => {
   it("names and holds the killer", () => {
     const sim = quietSim();
     sim.player.capsid = 1;
-    const big = sim.debugSpawn("amoeba", 25, 0, 30);
+    const big = warned(sim, sim.debugSpawn("amoeba", 25, 0, 30));
     const events = stepN(sim, 2);
     const death = events.find((e) => e.type === "death");
     expect(death?.type === "death" && death.killer).toBe("amoeba");
@@ -262,7 +269,7 @@ describe("the fatal hit", () => {
   it("keeps where a spent hazard killed the player", () => {
     const sim = quietSim();
     sim.player.capsid = 1;
-    const ab = sim.debugSpawn("antibody", sim.player.r * 0.5, 0);
+    const ab = warned(sim, sim.debugSpawn("antibody", sim.player.r * 0.5, 0));
     ab.lifetime = 5;
     const at = { x: ab.x, y: ab.y, r: ab.r };
     const death = stepN(sim, 2).find((e) => e.type === "death");
