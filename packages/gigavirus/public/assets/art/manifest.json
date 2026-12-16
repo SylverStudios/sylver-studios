@@ -450,6 +450,58 @@
     "bodyRadius": 9.0
   },
   {
+    "key": "fx.vein.lymphocyte.pursuit",
+    "file": "fx.vein.lymphocyte.pursuit.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 5,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 18.8,
+    "originX": 24,
+    "originY": 24
+  },
+  {
+    "key": "fx.vein.neutrophil.cutoff",
+    "file": "fx.vein.neutrophil.cutoff.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 7,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 24.9,
+    "originX": 32,
+    "originY": 32
+  },
+  {
+    "key": "fx.vein.bcell.fork",
+    "file": "fx.vein.bcell.fork.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 6,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 37.7,
+    "originX": 48,
+    "originY": 48
+  },
+  {
+    "key": "fx.vein.monocyte.reach",
+    "file": "fx.vein.monocyte.reach.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 7,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 47.7,
+    "originX": 64,
+    "originY": 64
+  },
+  {
     "key": "boss.colony",
     "file": "boss.colony.png",
     "type": "sheet",
