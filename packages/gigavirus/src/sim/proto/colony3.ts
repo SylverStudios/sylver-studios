@@ -25,7 +25,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-12";
+export const PROTO3_BUILD = "c3-feed-13";
 
 export const C3 = {
   P: 195,
@@ -5640,7 +5640,17 @@ export interface C3DashTry {
   acc: boolean;
 }
 
+export interface C3DragLog {
+  gain: number;
+  grabs: number;
+  activeT: number;
+  leashT: number;
+  offset: number;
+}
+
 export interface C3ControlVariant {
+  drag?: boolean;
+  gain?: number;
   throw: number;
   dead: number;
   curve: number;
@@ -5666,6 +5676,7 @@ export interface C3DashLog {
   accidental: number;
   haptic: string;
   tries: Array<C3DashTry>;
+  drag?: C3DragLog;
 }
 
 export interface C3HuntRecord {

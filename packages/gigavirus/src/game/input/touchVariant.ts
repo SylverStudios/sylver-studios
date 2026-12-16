@@ -29,7 +29,7 @@ export function controlVariant(search = window.location.search): C3ControlVarian
   const follow = urlNum(q, "follow", 0, 4, STICK_FOLLOW);
   const th = Number.parseFloat(q.get("touchhandling") ?? "");
   const pad = urlFlag(q, "pad");
-  return {
+  const v: C3ControlVariant = {
     throw: throwPx,
     dead: urlNum(q, "dead", 0, throwPx / 2, Math.min(STICK_DEAD, throwPx / 2)),
     curve: urlNum(q, "curve", 0.3, 4, STICK_CURVE),
@@ -40,6 +40,11 @@ export function controlVariant(search = window.location.search): C3ControlVarian
     retap: q.has("retap") ? urlFlag(q, "retap") : !pad,
     hand: handParam(search) ?? "auto",
   };
+  if (q.has("drag") && urlFlag(q, "drag")) {
+    v.drag = true;
+    v.gain = urlNum(q, "gain", 0.25, 4, 1);
+  }
+  return v;
 }
 
 function onOff(v: boolean): string {
@@ -48,6 +53,7 @@ function onOff(v: boolean): string {
 
 export function variantLines(v: C3ControlVariant): Array<string> {
   return [
+    ...(v.drag ? [`DRAG TO POINT  GAIN ${v.gain ?? 1}X  LEASH 48PX  FULL 40PX`] : []),
     `STICK ${v.throw}PX  DEAD ${v.dead}PX  CURVE ${v.curve}  FOLLOW ${v.follow > 0 ? v.follow : "OFF"}  TOUCH ${v.touchHandling > 0 ? `${v.touchHandling}S` : "KIT"}`,
     `DASH PAD ${onOff(v.pad)}  2ND FINGER ${onOff(v.finger)}  RE-TAP ${onOff(v.retap)}  PAD SIDE ${v.hand.toUpperCase()}`,
   ];
