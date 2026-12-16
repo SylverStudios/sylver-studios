@@ -122,6 +122,8 @@ export class Colony3View {
   private t = 0;
   private trails = new Map<number, Trail>();
   private bursts: Array<Burst> = [];
+  private budTrails: Array<{ x0: number; y0: number; x1: number; y1: number; t: number }> = [];
+  private motes: Array<{ x0: number; y0: number; x1: number; y1: number; t: number }> = [];
   private hurtFlash = 0;
   private arcs: Array<{ x: number; y: number; nx: number; ny: number; t: number }> = [];
   private biteFlash = 0;
@@ -190,6 +192,18 @@ export class Colony3View {
       this.burst(e.x, e.y, 0.3, C3.seedD / 2, 2, EDIBLE, 1);
     } else if (e.type === "hunt") {
       this.burst(sim.mother.x, sim.mother.y, 0.8, sim.mother.r, sim.mother.r + 60, EDIBLE, 4);
+      this.biteFlash = 1;
+    } else if (e.type === "swallow") {
+      const p = sim.player;
+      this.burst(e.x, e.y, 0.45, 6, 46, EDIBLE, 3);
+      this.burst(p.x, p.y, 0.4, p.d / 2, p.d / 2 + 16, VIRUS, 2.5);
+      this.budTrails.push({ x0: e.x, y0: e.y, x1: e.bx, y1: e.by, t: this.t });
+      this.biteFlash = 1;
+    } else if (e.type === "devour") {
+      for (const m of e.motes) {
+        this.motes.push({ x0: m.x, y0: m.y, x1: e.x, y1: e.y, t: this.t });
+      }
+      this.burst(e.x, e.y, 0.7, 4, 70, EDIBLE, 4);
       this.biteFlash = 1;
     } else if (e.type === "eat") {
       this.burst(
@@ -410,6 +424,9 @@ export class Colony3View {
         y + Math.sin(a) * r * 0.5,
       );
     }
+    if (sim.hunt) {
+      this.drawBuds(sim, x, y, r);
+    }
     const leg = sim.huntPlant(sim.t);
     if (leg && sim.t < leg.t1) {
       const u = Math.min(1, Math.max(0, (sim.t - leg.lean) / Math.max(0.05, leg.t1 - leg.lean)));
@@ -440,6 +457,26 @@ export class Colony3View {
           }
         }
       }
+    }
+  }
+
+  private drawBuds(sim: Colony3, x: number, y: number, r: number): void {
+    const g = this.g;
+    const outer = sim.huntMealR();
+    let cx = x;
+    let cy = y;
+    for (let k = sim.huntMeal + 1; k < C3.huntMealD.length; k++) {
+      const br = (r * sim.huntMealR(k)) / outer;
+      const wob = flickerRate(5);
+      const a = this.t * wob + k * 2.1;
+      const off = (r - br) * 0.3;
+      cx += Math.cos(a) * off;
+      cy += Math.sin(a) * off;
+      const sq = 1 + 0.12 * Math.sin(this.t * wob * 1.7 + k);
+      g.fillStyle(MOTHER, 0.45);
+      g.fillEllipse(cx, cy, br * 2 * sq, (br * 2) / sq);
+      g.lineStyle(this.px(2), INK, 0.9);
+      g.strokeEllipse(cx, cy, br * 2 * sq, (br * 2) / sq);
     }
   }
 
@@ -996,6 +1033,26 @@ export class Colony3View {
       g.beginPath();
       g.arc(cx, cy, rr, ang - 1.1, ang + 1.1, false);
       g.strokePath();
+    }
+    this.budTrails = this.budTrails.filter((b) => this.t - b.t < 0.35);
+    for (const b of this.budTrails) {
+      const u = (this.t - b.t) / 0.35;
+      g.lineStyle(this.px(5 * (1 - u) + 1), EDIBLE, 0.7 * (1 - u));
+      g.lineBetween(
+        this.sx(b.x0, b.y0),
+        this.sy(b.x0, b.y0),
+        this.sx(b.x1, b.y1),
+        this.sy(b.x1, b.y1),
+      );
+    }
+    this.motes = this.motes.filter((m) => this.t - m.t < 0.5);
+    for (const m of this.motes) {
+      const u = (this.t - m.t) / 0.5;
+      const e = u * u;
+      const mx = m.x0 + (m.x1 - m.x0) * e;
+      const my = m.y0 + (m.y1 - m.y0) * e;
+      g.fillStyle(EDIBLE, 0.85 * (1 - u * 0.6));
+      g.fillCircle(this.sx(mx, my), this.sy(mx, my), this.px(2.6 * (1 - u * 0.5)));
     }
     const keep: Array<Burst> = [];
     const fs = flashScale();

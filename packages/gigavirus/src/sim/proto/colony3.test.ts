@@ -714,7 +714,7 @@ describe("colony3 feed", () => {
     expect(len(sim.player.vx, sim.player.vy)).toBeLessThanOrEqual(C3.P + 1e-6);
   });
 
-  test("the final flip retires the set and starts a Hunt she can lose by touch", () => {
+  test("the final flip retires the set and starts a three-meal Hunt won by touch", () => {
     const sim = feedSim(7, 2);
     sim.player.capsid = 999;
     untilSet(sim, new ParkPilot(), 1.2);
@@ -739,12 +739,12 @@ describe("colony3 feed", () => {
     expect(plants.length).toBeGreaterThan(0);
     for (const leg of plants) {
       const chord = len(leg.bx - leg.ax, leg.by - leg.ay);
-      const leanD = Math.min(chord, (C3.huntSpeed * C3.P * C3.huntLean) / 2);
+      const leanD = Math.min(chord, (C3.huntSpeeds[0] * C3.P * C3.huntLean) / 2);
       expect(leg.t1 - leg.lean).toBeCloseTo(C3.huntLean, 6);
       expect(leg.t2 - leg.t1).toBeCloseTo(C3.huntPlant, 6);
       expect(chord).toBeLessThanOrEqual(C3.huntLegMax + 1e-6);
       expect((chord - leanD) / Math.max(1e-6, leg.lean - leg.t0)).toBeCloseTo(
-        C3.huntSpeed * C3.P,
+        C3.huntSpeeds[0] * C3.P,
         3,
       );
     }
@@ -765,15 +765,74 @@ describe("colony3 feed", () => {
       }
     }
     expect(bursts).toBeGreaterThan(0);
-    if (sim.result === "none") {
+    const sizes: Array<number> = [];
+    for (let meal = 0; meal < 3 && sim.result === "none"; meal++) {
+      expect(sim.huntMeal).toBe(meal);
+      sizes.push(sim.mother.r * 2);
       const m = sim.mother;
       const cl = len(m.x, m.y) || 1;
       sim.player.x = m.x - (m.x / cl) * (m.r + sim.bodyR - 6);
       sim.player.y = m.y - (m.y / cl) * (m.r + sim.bodyR - 6);
       sim.step(DT, IDLE);
+      if (meal < 2) {
+        expect(sim.result).toBe("none");
+        expect(sim.huntMeal).toBe(meal + 1);
+        const gap = len(sim.player.x - sim.mother.x, sim.player.y - sim.mother.y);
+        expect(gap).toBeGreaterThan(sim.huntMealR() + sim.bodyR);
+        for (let k = 0; k < 30; k++) {
+          sim.step(DT, IDLE);
+        }
+      }
     }
     expect(sim.result).toBe("won");
-    expect(c3Record(sim, "portrait", "t").hunt?.duration).toBeGreaterThan(0);
+    expect(sizes[1]).toBeLessThan(sizes[0]);
+    expect(sizes[2]).toBeLessThan(sizes[1]);
+    const rec = c3Record(sim, "portrait", "t").hunt;
+    expect(rec?.meals).toBe(3);
+    expect(rec?.mealT.length).toBe(3);
+    expect(rec?.duration).toBeGreaterThan(0);
+  });
+
+  test("one dash through a meal swallows it once and never reaches the escaping bud", () => {
+    const sim = feedSim(7, 2);
+    sim.player.capsid = 999;
+    untilSet(sim, new ParkPilot(), 1.2);
+    sim.mother.mass = 0.2 + 0.03;
+    sim.mother.r = sim.motherR();
+    const s = farSeed(sim);
+    expect(s).toBeDefined();
+    if (!s) {
+      return;
+    }
+    sim.player.x = s.x;
+    sim.player.y = s.y;
+    sim.step(DT, IDLE);
+    expect(sim.hunt).not.toBeNull();
+    for (let meal = 0; meal < 2; meal++) {
+      for (let k = 0; k < 90; k++) {
+        sim.step(DT, IDLE);
+      }
+      sim.shots = [];
+      sim.queued = [];
+      sim.volleys = [];
+      const m = sim.mother;
+      const cl = len(m.x, m.y) || 1;
+      const ux = -m.x / cl;
+      const uy = -m.y / cl;
+      const p = sim.player;
+      p.x = m.x + ux * (m.r + sim.bodyR + 20);
+      p.y = m.y + uy * (m.r + sim.bodyR + 20);
+      p.vx = 0;
+      p.vy = 0;
+      p.charges = 3;
+      sim.step(DT, { moveX: -ux, moveY: -uy, lunge: true });
+      while (p.lungeT >= 0 && p.lungeT < C3.lungeTime && sim.result === "none") {
+        sim.step(DT, { moveX: -ux, moveY: -uy, lunge: false });
+      }
+      expect(sim.result).toBe("none");
+      expect(sim.huntMeal).toBe(meal + 1);
+    }
+    expect(sim.player.d).toBeLessThanOrEqual(C3.huntBodyCap[2]);
   });
 
   test("a devour resolves the tick: no hit lands on the same step", () => {
@@ -792,7 +851,9 @@ describe("colony3 feed", () => {
     sim.step(DT, IDLE);
     expect(sim.hunt).not.toBeNull();
     sim.drainEvents();
+    sim.huntMeal = 2;
     const m = sim.mother;
+    m.r = sim.huntMealR();
     const cl = len(m.x, m.y) || 1;
     sim.player.x = m.x - (m.x / cl) * (m.r + sim.bodyR - 4);
     sim.player.y = m.y - (m.y / cl) * (m.r + sim.bodyR - 4);
