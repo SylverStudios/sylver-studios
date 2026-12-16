@@ -1,6 +1,6 @@
 import { len } from "../math.ts";
 import { C3 } from "./colony3.ts";
-import type { C3Input, Colony3 } from "./colony3.ts";
+import type { C3Aim, C3Input, Colony3 } from "./colony3.ts";
 import { routeHeads, walkGap } from "./c3route.ts";
 import type { C3Field, RouteOpts, Walker } from "./c3route.ts";
 
@@ -28,13 +28,17 @@ export class HoldPilot implements C3Pilot {
   }
 }
 
+export type Retap = "none" | "tangent" | "mother";
+
 export class OrbitPilot implements C3Pilot {
   private readonly dir: number;
   private readonly radius: number;
+  private readonly retap: Retap;
 
-  constructor(dir: number, radius = 110) {
+  constructor(dir: number, radius = 110, retap: Retap = "none") {
     this.dir = dir;
     this.radius = radius;
+    this.retap = retap;
   }
 
   input(sim: Colony3): C3Input {
@@ -49,7 +53,15 @@ export class OrbitPilot implements C3Pilot {
     const mx = tx + (dx / d) * pull;
     const my = ty + (dy / d) * pull;
     const m = len(mx, my) || 1;
-    return { moveX: mx / m, moveY: my / m, lunge: false };
+    const out: C3Input = { moveX: mx / m, moveY: my / m, lunge: false };
+    if (this.retap !== "none" && p.charges > 0 && p.lungeT < 0) {
+      out.lunge = true;
+      if (this.retap === "mother") {
+        out.aimX = sim.mother.x - p.x;
+        out.aimY = sim.mother.y - p.y;
+      }
+    }
+    return out;
   }
 }
 
@@ -66,6 +78,7 @@ export interface DodgeOpts {
   bite: boolean;
   speed: number;
   horizon: number;
+  careful: boolean;
 }
 
 export class DodgePilot implements C3Pilot {
@@ -82,6 +95,7 @@ export class DodgePilot implements C3Pilot {
       bite: o.bite ?? false,
       speed: o.speed ?? 1,
       horizon: o.horizon ?? 1.6,
+      careful: o.careful ?? false,
     };
   }
 
@@ -199,13 +213,42 @@ export class DodgePilot implements C3Pilot {
       const dy = m.y - at.y;
       const dl = len(dx, dy) || 1;
       const seam = sim.seamTarget(at.x, at.y, dx / dl, dy / dl);
-      if (seam) {
+      if (seam && (!this.o.careful || this.exitSafe(sim, f, kr, seam, o, speed))) {
         lunge = true;
         lx = seam.dx;
         ly = seam.dy;
       }
     }
     this.queue.push({ t: t0 + this.o.react, x: lx, y: ly, lunge });
+  }
+
+  private exitSafe(
+    sim: Colony3,
+    f: C3Field,
+    kr: number,
+    aim: C3Aim,
+    o: RouteOpts,
+    speed: number,
+  ): boolean {
+    const ki = kr + Math.round(aim.tau / f.dt);
+    const mo: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
+    sim.motherAt(f.t0 + ki * f.dt, mo);
+    const nl = len(aim.x - mo.x, aim.y - mo.y) || 1;
+    const nx = (aim.x - mo.x) / nl;
+    const ny = (aim.y - mo.y) / nl;
+    const k0 = ki + Math.round(C3.kickTime / f.dt);
+    const k1 = Math.min(f.steps - 1, k0 + Math.round(0.6 / f.dt));
+    if (k0 >= k1) {
+      return true;
+    }
+    const out = sim.bodyR + C3.kick;
+    for (const [hx, hy] of routeHeads()) {
+      const s: Walker = { x: aim.x + nx * out, y: aim.y + ny * out, vx: 0, vy: 0 };
+      if (walkGap(f, s, k0, k1, hx * speed, hy * speed, o) >= 0) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private predictAt(sim: Colony3, f: C3Field, kr: number, o: RouteOpts, speed: number): Walker {

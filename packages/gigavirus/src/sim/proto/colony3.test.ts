@@ -321,9 +321,10 @@ function biteOnce(
   sim.player.y = m.y + Math.sin(a) * (m.r + 13 + 30);
   sim.player.vx = 0;
   sim.player.vy = 0;
+  const before = sim.metrics.bites;
   sim.step(DT, { moveX: -Math.cos(a), moveY: -Math.sin(a), lunge: true });
   let n = { nx: 0, ny: 0 };
-  for (let i = 0; i < 60 && sim.metrics.bites === 0; i++) {
+  for (let i = 0; i < 60 && sim.metrics.bites === before; i++) {
     sim.step(DT, steer ? { moveX: steer.x, moveY: steer.y, lunge: false } : IDLE);
     for (const e of sim.drainEvents()) {
       if (e.type === "bite") {
@@ -420,5 +421,64 @@ describe("colony3 bud fixes", () => {
     }
     expect(rel).toBeGreaterThan(0.6);
     expect(rel).toBeLessThanOrEqual(C3.kickSteer + 1e-6);
+  });
+});
+
+describe("colony3 split and bloom", () => {
+  test("crossing a mass line starts the next phase on that Bite with its first attack already shown", () => {
+    for (const next of [1, 2]) {
+      const sim = new Colony3(colony3Config("fresh", undefined, undefined, next - 1, true), 5);
+      sim.mother.mass = C3.breaks[next - 1] + 0.01;
+      const bites = sim.metrics.bites;
+      biteOnce(sim, null);
+      expect(sim.metrics.bites).toBe(bites + 1);
+      expect(sim.phase).toBe(next);
+      expect(sim.result).toBe("none");
+      const entered = sim.metrics.phases[next].enteredAt;
+      expect(sim.t - entered).toBeLessThan(0.6);
+      while (sim.t < entered + 0.05) {
+        sim.step(DT, IDLE);
+      }
+      const shown = sim.volleys.filter((v) => v.state === "shown").map((v) => v.fam);
+      expect(shown).toContain(next === 1 ? "rake" : "cross");
+    }
+  });
+
+  test("Bud alone still ends on the first mass line", () => {
+    const sim = new Colony3(colony3Config("fresh"), 5);
+    sim.mother.mass = C3.breaks[0] + 0.01;
+    biteOnce(sim, null);
+    expect(sim.result).toBe("bud");
+  });
+
+  test("an orbit pilot that re-taps on every recharge loses in Split and Bloom", () => {
+    for (const start of [1, 2]) {
+      for (const seed of [1, 2, 3]) {
+        for (const retap of ["tangent", "mother"] as const) {
+          const sim = new Colony3(colony3Config("fresh", undefined, undefined, start, true), seed);
+          run(sim, new OrbitPilot(1, 110, retap), 60);
+          expect(sim.result).toBe("lost");
+        }
+      }
+    }
+  });
+
+  test("Pollen keeps firing through Split and Bloom", () => {
+    for (const start of [1, 2]) {
+      const sim = new Colony3(colony3Config("fresh", undefined, undefined, start, true), 9);
+      sim.player.capsid = 99;
+      const pilot = new DodgePilot({ react: 0.3 });
+      let pollen = 0;
+      while (sim.t < 9) {
+        sim.step(DT, pilot.input(sim));
+        for (const e of sim.drainEvents()) {
+          if (e.type === "fire" && e.fam === "pollen") {
+            pollen++;
+          }
+        }
+      }
+      expect(sim.phase).toBe(start);
+      expect(pollen).toBeGreaterThanOrEqual(3);
+    }
   });
 });

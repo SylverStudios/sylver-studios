@@ -2,7 +2,14 @@ import Phaser from "phaser";
 import { formatSeed, parseSeed, randomSeed } from "../../sim/rng.ts";
 import { len } from "../../sim/math.ts";
 import { DodgePilot } from "../../sim/proto/c3pilot.ts";
-import { C3_KITS, c3Kit, c3Record, Colony3, colony3Config } from "../../sim/proto/colony3.ts";
+import {
+  C3_KITS,
+  c3Kit,
+  c3Record,
+  Colony3,
+  colony3Config,
+  PHASE_NAMES,
+} from "../../sim/proto/colony3.ts";
 import type { C3Config, C3Event, C3RunRecord } from "../../sim/proto/colony3.ts";
 import { Controls } from "../input/controls.ts";
 import { RETAP } from "../input/gesture.ts";
@@ -54,7 +61,13 @@ export interface Colony3Data {
 export function colony3Start(): Colony3Data {
   const s = services;
   return {
-    cfg: colony3Config(s.protoKit, s.protoLunge, s.protoRecharge),
+    cfg: colony3Config(
+      s.protoKit,
+      s.protoLunge,
+      s.protoRecharge,
+      Number.isFinite(s.protoPhase) ? s.protoPhase - 1 : undefined,
+      !s.protoBud,
+    ),
     seed: (s.seedParam ? parseSeed(s.seedParam) : undefined) ?? randomSeed(),
   };
 }
@@ -178,12 +191,12 @@ export class Colony3Scene extends Phaser.Scene {
       const gutter = f.dishLeft - L.safe.left - 12 * u;
       const w = Math.max(40 * d, Math.min(gutter, 120 * d));
       this.bar = { x: L.safe.left + 6 * u, y: pipBottom + 8 * d, w, h: 6 * d };
-      this.label.setText(`COLONY V3 BUD\n${name}\n${formatSeed(this.seed)}`);
+      this.label.setText(`COLONY V3 ${this.phaseName()}\n${name}\n${formatSeed(this.seed)}`);
       this.label.setPosition(L.safe.left + 6 * u, this.bar.y + this.bar.h + 8 * d);
     } else {
       const w = Math.min(180 * d, (f.dishRight - f.dishLeft) * 0.55);
       this.bar = { x: L.w / 2 - w / 2, y: L.safe.top + 6 * u + 2 * d, w, h: 6 * d };
-      this.label.setText(`COLONY V3 BUD  ${name}  ${formatSeed(this.seed)}`);
+      this.label.setText(`COLONY V3 ${this.phaseName()}  ${name}  ${formatSeed(this.seed)}`);
       this.label.setPosition(L.safe.left + 6 * u, L.h - L.safe.bottom - this.label.height - 3 * u);
     }
     this.teach?.destroy();
@@ -338,7 +351,11 @@ export class Colony3Scene extends Phaser.Scene {
           audio.play("sfx.flip", { volume: e.first ? 0.9 : 0.4, rate: e.first ? 1 : 1.3 });
           break;
         case "fire":
+          break;
         case "phase":
+          audio.play("sfx.apex.shrink", { volume: 0.5, rate: 1.4 });
+          haptic([20, 30, 20]);
+          this.layoutHud();
           break;
         case "tired":
           audio.play("sfx.apex.shrink", { volume: 0.7 });
@@ -562,6 +579,10 @@ export class Colony3Scene extends Phaser.Scene {
     });
   }
 
+  private phaseName(): string {
+    return PHASE_NAMES[this.sim.phase] ?? "";
+  }
+
   private orient(): string {
     return this.frame.rot ? "landscape" : "portrait";
   }
@@ -585,7 +606,10 @@ export class Colony3Scene extends Phaser.Scene {
     const cx = L.w / 2;
     const kit = c3Kit(rec.kit);
     const hits = Object.entries(rec.hits).map(([k, v]) => `${k.toUpperCase()} ${v}`);
-    const bud = rec.load.find((l) => l.phase === 1);
+    const loads = rec.load.map(
+      (l) =>
+        `${PHASE_NAMES[l.phase - 1] ?? "?"} ${secs(l.time)} LIVE ${l.liveMean.toFixed(1)} MAX ${l.liveMax}`,
+    );
     const lines = [
       `${kit.label} BITE ${Math.round(kit.bite * 100)}%  SEED ${formatSeed(rec.seed)}`,
       `LUNGE ${rec.lunge}PX / ${rec.recharge}S   ${rec.orient.toUpperCase()}  ${rec.input.toUpperCase()}`,
@@ -595,9 +619,7 @@ export class Colony3Scene extends Phaser.Scene {
       `HITS ${rec.hitsTotal}${hits.length > 0 ? `: ${hits.join(" ")}` : ""}`,
       `NO MOVING THREAT ${pct(rec.noThreatShare)}  TWO SOURCES ${pct(rec.twoSourceShare)}`,
       `CONTESTED BITES ${pct(rec.contestedShare)} (${rec.approaches} APPROACHES)`,
-      bud
-        ? `BUD LIVE ${bud.liveMean.toFixed(1)} MAX ${bud.liveMax}  SHOTS ${bud.mean.toFixed(1)}/${bud.max}`
-        : "BUD LIVE -",
+      ...(loads.length > 0 ? loads : ["LIVE -"]),
       `VETO ${rec.veto.rotate + rec.veto.drop + rec.veto.postpone}/${rec.veto.checked} VOLLEYS (${pct(rec.vetoRate)})`,
     ];
     const textH = lines.length * 9 * u;
