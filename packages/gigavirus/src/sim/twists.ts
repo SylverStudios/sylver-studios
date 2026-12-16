@@ -3,7 +3,7 @@ import type { SimEvent } from "./events.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
 import type { Rng } from "./rng.ts";
 import { createCurrent } from "./vein.ts";
-import type { Creature, SpeciesDef, StagePhase, ViewRect } from "./types.ts";
+import type { Creature, SpeciesDef, StagePhase, ViewRect, ViewZone } from "./types.ts";
 
 export interface Vec2 {
   x: number;
@@ -18,6 +18,8 @@ export interface TwistHost {
   player: { x: number; y: number; vx: number; vy: number; r: number; alive: boolean };
   edibleR: number;
   view: ViewRect;
+  zones: ReadonlyArray<ViewZone>;
+  reversal: number;
   creatures: ReadonlyArray<Creature>;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   despawn(c: Creature): void;
@@ -44,6 +46,7 @@ export interface TwistBody {
 export interface StageTwist {
   init?(host: TwistHost): void;
   update(host: TwistHost, dt: number): void;
+  recue?(time: number): void;
   flowAt?(x: number, y: number, time: number, out: Vec2): void;
   botSteer?(player: { x: number; y: number; r: number }, out: Vec2): void;
 }
