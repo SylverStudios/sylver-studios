@@ -1008,11 +1008,42 @@ describe("colony3 feed", () => {
     const rec = c3Record(sim, "portrait", "now", "touch");
     expect(rec.v).toBe(6);
     expect(rec.model).toBe("feed");
-    expect(rec.handling).toEqual({ accel: 0.45, brake: 0.4 });
+    expect(rec.handling).toEqual({ accel: 0.45, brake: 0.4, grip: 0 });
     expect(rec.yield).toBe(0.04);
     expect(rec.morsels.thrown).toBeGreaterThan(0);
     expect(rec.sets.length).toBeGreaterThan(0);
     expect(rec.sets[0]).toMatchObject({ phase: 1, n: 3 });
     expect(rec.input).toBe("touch");
+  });
+});
+
+describe("follow camera", () => {
+  test("frames the fight: mother off-screen at most ~12% of Bud, never in the Hunt, no blind hits", () => {
+    for (const seed of [1, 2, 3]) {
+      const sim = new Colony3(
+        colony3Config("fresh", undefined, undefined, 0, true, { feed: true }),
+        seed,
+      );
+      sim.player.capsid = 99;
+      expect(sim.cam.zoom).toBeCloseTo(1.36, 2);
+      const pilot = new DodgePilot({ feed: "careful", hunt: "lead", careful: true });
+      run(sim, pilot, 200);
+      const cam = c3Record(sim, "portrait", "x").camera;
+      expect(cam.mode).toBe("follow");
+      expect(cam.phaseOff[0]).toBeLessThanOrEqual(0.12);
+      expect(cam.phaseOff[3]).toBe(0);
+      expect(cam.maxAbsence).toBeLessThanOrEqual(1.5);
+      expect(cam.blind).toBe(0);
+      expect(sim.cam.zoom).toBeLessThan(1.03);
+    }
+  });
+
+  test("camera=fixed keeps the whole arena in view", () => {
+    const cfg = colony3Config("fresh", undefined, undefined, 0, true, { feed: true });
+    const sim = new Colony3({ ...cfg, camera: { ...cfg.camera, follow: false } }, 1);
+    run(sim, new DodgePilot({ feed: "careful", careful: true }), 20);
+    expect([sim.cam.x, sim.cam.y, sim.cam.zoom]).toEqual([0, 0, 1]);
+    expect(sim.rail).toEqual([]);
+    expect(sim.cam.inside(sim.hw, C3.dishH[2] / 2)).toBe(true);
   });
 });

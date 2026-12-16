@@ -18,7 +18,9 @@ import type {
   C3Event,
   C3RunRecord,
 } from "../../sim/proto/colony3.ts";
+import { cameraFromUrl, cameraLine } from "../camera/cameraUrl.ts";
 import { Controls } from "../input/controls.ts";
+import { pressTick } from "../input/tick.ts";
 import { controlVariant, handParam, TOUCH_RETAP, variantLines } from "../input/touchVariant.ts";
 import { c3Frame, Colony3View, coreFloor } from "../proto/colony3View.ts";
 import type { C3Frame } from "../proto/colony3View.ts";
@@ -51,6 +53,7 @@ function emptyDashLog(): C3DashLog {
     far: 0,
     short: 0,
     accidental: 0,
+    haptic: "",
     tries: [],
   };
 }
@@ -95,9 +98,21 @@ export interface Colony3Data {
   seed?: number;
 }
 
+function gripParam(search = window.location.search): number | "kit" | undefined {
+  const v = new URLSearchParams(search).get("grip");
+  if (v === null) {
+    return undefined;
+  }
+  if (v === "kit" || v === "on") {
+    return "kit";
+  }
+  const n = Number.parseFloat(v);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
 export function colony3UrlConfig(kit: string | null): C3Config {
   const s = services;
-  return colony3Config(
+  const cfg = colony3Config(
     kit,
     s.protoLunge,
     s.protoRecharge,
@@ -107,8 +122,10 @@ export function colony3UrlConfig(kit: string | null): C3Config {
       feed: !s.protoSeams,
       handling: Number.isFinite(s.protoHandling) ? s.protoHandling : undefined,
       brake: Number.isFinite(s.protoBrake) ? s.protoBrake : undefined,
+      grip: gripParam(),
     },
   );
+  return { ...cfg, camera: cameraFromUrl(cfg.camera) };
 }
 
 export function colony3Start(): Colony3Data {
@@ -154,6 +171,8 @@ export class Colony3Scene extends Phaser.Scene {
   private lastLift = { x: 0, y: 0, at: Number.NEGATIVE_INFINITY, hold: 0, throw: 0, a: 0 };
   private regrip: { at: number; a: number; idx: number } | null = null;
   private variant: C3ControlVariant = controlVariant("");
+  private padFlashAt = Number.NEGATIVE_INFINITY;
+  private readyAt = Number.NEGATIVE_INFINITY;
 
   constructor() {
     super("Colony3");
@@ -192,8 +211,11 @@ export class Colony3Scene extends Phaser.Scene {
     this.variant = controlVariant();
     this.frame = this.computeFrame();
     this.sim = new Colony3({ ...this.cfg }, this.seed);
-    this.sim.setCoreD(coreFloor(this.frame));
+    this.fitCamera();
     this.view = new Colony3View(this, this.frame);
+    this.padFlashAt = Number.NEGATIVE_INFINITY;
+    this.readyAt = Number.NEGATIVE_INFINITY;
+    this.game.canvas.addEventListener("pointerdown", this.domDown, { passive: true });
     this.input.on("pointerdown", this.noteDown, this);
     this.input.on("pointerup", this.noteUp, this);
     this.input.on("pointerupoutside", this.noteUp, this);
@@ -231,6 +253,7 @@ export class Colony3Scene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.onResize, this);
       this.game.events.off(Phaser.Core.Events.BLUR, this.autoPause, this);
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.autoPause, this);
+      this.game.canvas.removeEventListener("pointerdown", this.domDown);
       run.paused = false;
       resetInput();
     });
@@ -247,10 +270,19 @@ export class Colony3Scene extends Phaser.Scene {
     });
   }
 
+  private fitCamera(): void {
+    if (this.sim.cfg.camera.follow) {
+      this.sim.setCoreD(C3.coreD);
+      this.sim.setViewFloor(1 / this.frame.s);
+    } else {
+      this.sim.setCoreD(coreFloor(this.frame));
+    }
+  }
+
   private readonly onResize = (): void => {
     this.frame = this.computeFrame();
-    this.view.frame = this.frame;
-    this.sim.setCoreD(coreFloor(this.frame));
+    this.view.base = this.frame;
+    this.fitCamera();
     this.layoutHud();
   };
 
@@ -432,6 +464,26 @@ export class Colony3Scene extends Phaser.Scene {
     return list.length - 1;
   }
 
+  private readonly domDown = (e: PointerEvent): void => {
+    if (e.pointerType !== "touch" || run.paused || this.paused || this.ended) {
+      return;
+    }
+    const z = this.controls.lungeZone;
+    if (z.r <= 0) {
+      return;
+    }
+    const c = this.game.canvas;
+    const r = c.getBoundingClientRect();
+    const x = ((e.clientX - r.left) * c.width) / Math.max(1, r.width);
+    const y = ((e.clientY - r.top) * c.height) / Math.max(1, r.height);
+    if (len(x - z.x, y - z.y) <= z.r) {
+      const kind = pressTick();
+      if (this.dashes.haptic.length < 12) {
+        this.dashes.haptic += kind[0] ?? "";
+      }
+    }
+  };
+
   private readonly noteDown = (p: Phaser.Input.Pointer): void => {
     if (run.paused || this.paused || this.ended || !touchPointer(p) || this.inBlock(p)) {
       return;
@@ -439,6 +491,7 @@ export class Colony3Scene extends Phaser.Scene {
     const now = this.time.now;
     const i = run.input;
     if (this.inDash(p)) {
+      this.padFlashAt = this.clock;
       this.dashes.pad++;
       this.noteTry("pad", -1, -1, this.stickThrow(), "");
       return;
@@ -665,6 +718,7 @@ export class Colony3Scene extends Phaser.Scene {
           break;
         case "ready":
           audio.play("sfx.lunge.ready", { volume: 0.35 });
+          this.readyAt = this.clock;
           break;
         case "hit":
           audio.play("sfx.capsid.break", { volume: 0.9 });
@@ -856,6 +910,22 @@ export class Colony3Scene extends Phaser.Scene {
     g.fillCircle(b.x, b.y, b.r + 2 * d);
     g.fillStyle(GOLD, ready ? 0.22 + 0.18 * pulse : 0.08);
     g.fillCircle(b.x, b.y, b.r);
+    if (!ready && p.charges <= 0) {
+      const u = Math.min(1, p.rechargeT / this.sim.cfg.lungeRecharge);
+      g.fillStyle(GOLD, 0.28);
+      g.slice(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2, false);
+      g.fillPath();
+    }
+    const flash = 1 - (this.clock - this.padFlashAt) / 0.16;
+    if (flash > 0) {
+      g.fillStyle(0xff_ff_ff, 0.55 * flash);
+      g.fillCircle(b.x, b.y, b.r);
+    }
+    const glow = 1 - (this.clock - this.readyAt) / 0.3;
+    if (glow > 0) {
+      g.lineStyle(3 * d, GOLD, glow);
+      g.strokeCircle(b.x, b.y, b.r + (2 + 8 * (1 - glow)) * d);
+    }
     g.lineStyle(2 * d, ready ? GOLD : COLORS.dim, ready ? 0.9 : 0.5);
     g.strokeCircle(b.x, b.y, b.r);
     if (teach) {
@@ -1110,11 +1180,13 @@ export class Colony3Scene extends Phaser.Scene {
       rec.model === "feed"
         ? [
             `${kit.label} YIELD ${Math.round(rec.yield * 100)}%  SEED ${formatSeed(rec.seed)}`,
-            `HANDLING ${rec.handling.accel}S / ${rec.handling.brake}S  LUNGE ${rec.lunge}PX / ${rec.recharge}S`,
+            `HANDLING ${rec.handling.accel}S / ${rec.handling.brake}S  GRIP ${rec.handling.grip > 0 ? `${rec.handling.grip}S` : "OFF"}  LUNGE ${rec.lunge}PX / ${rec.recharge}S`,
             `${rec.orient.toUpperCase()}  ${rec.input.toUpperCase()}`,
             `TIME ${secs(rec.duration)}  MASS ${pct(rec.mass)}  SIZE ${rec.size.toFixed(1)}PX`,
             `SEEDS ${mo.eaten}/${mo.thrown} (${pct(Math.max(0, mo.catchRate))})  FADED ${mo.reabsorbed}  CONTESTED ${pct(Math.max(0, mo.contestedShare))}`,
             `LUNGES ${rec.lunges}  ON FOOD ${pct(Math.max(0, rec.lungeFoodShare))}  RIND ${rec.bumps}`,
+            cameraLine(this.cfg.camera),
+            `MOTHER OFF-SCREEN ${pct(rec.camera.offShare)}  LONGEST ${secs(rec.camera.maxAbsence)}  OFF-SCREEN HITS ${rec.camera.offHits}  BLIND ${rec.camera.blind}`,
             ...(rec.controls && rec.input.includes("touch") ? variantLines(rec.controls) : []),
             ...(rec.dash
               ? [

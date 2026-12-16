@@ -1,3 +1,4 @@
+import { drawRail } from "../camera/edgeRail.ts";
 import type Phaser from "phaser";
 import { len, TAU } from "../../sim/math.ts";
 import { dishSd } from "../../sim/proto/c3route.ts";
@@ -116,7 +117,9 @@ export class Colony3View {
   private readonly back: Phaser.GameObjects.Graphics;
   private readonly g: Phaser.GameObjects.Graphics;
   private readonly top: Phaser.GameObjects.Graphics;
+  private readonly cover: Phaser.GameObjects.Graphics;
   frame: C3Frame;
+  base: C3Frame;
   private t = 0;
   private trails = new Map<number, Trail>();
   private bursts: Array<Burst> = [];
@@ -128,9 +131,53 @@ export class Colony3View {
 
   constructor(scene: Phaser.Scene, frame: C3Frame) {
     this.frame = frame;
+    this.base = frame;
     this.back = scene.add.graphics().setDepth(0);
     this.g = scene.add.graphics().setDepth(10);
     this.top = scene.add.graphics().setDepth(20);
+    this.cover = scene.add.graphics().setDepth(30);
+  }
+
+  private applyCam(sim: Colony3): void {
+    const b = this.base;
+    const cam = sim.cam;
+    const k = b.k * cam.zoom;
+    this.frame = {
+      ...b,
+      s: b.s * cam.zoom,
+      k,
+      cx: b.rot ? b.cx + cam.y * k : b.cx - cam.x * k,
+      cy: b.rot ? b.cy - cam.x * k : b.cy - cam.y * k,
+    };
+  }
+
+  private drawCover(sim: Colony3): void {
+    const g = this.cover;
+    g.clear();
+    if (!sim.cfg.camera.follow) {
+      return;
+    }
+    const b = this.base;
+    const W = 100_000;
+    g.fillStyle(BACK, 1);
+    g.fillRect(0, 0, W, b.dishTop);
+    g.fillRect(0, b.dishBottom, W, W);
+    g.fillRect(0, b.dishTop, b.dishLeft, b.dishBottom - b.dishTop);
+    g.fillRect(b.dishRight, b.dishTop, W, b.dishBottom - b.dishTop);
+    g.lineStyle(Math.max(1, b.dpr), RIM, 0.5);
+    g.strokeRect(b.dishLeft, b.dishTop, b.dishRight - b.dishLeft, b.dishBottom - b.dishTop);
+    drawRail(
+      g,
+      { left: b.dishLeft, top: b.dishTop, right: b.dishRight, bottom: b.dishBottom },
+      sim.rail.map((c) => ({
+        kind: c.kind,
+        sx: this.sx(c.x, c.y),
+        sy: this.sy(c.x, c.y),
+        edible: c.edible,
+      })),
+      this.t,
+      b.dpr,
+    );
   }
 
   sx(x: number, y: number): number {
@@ -241,6 +288,7 @@ export class Colony3View {
 
   update(dt: number, sim: Colony3, aim: { x: number; y: number } | null, reach = false): void {
     this.t += dt;
+    this.applyCam(sim);
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 3);
     this.biteFlash = Math.max(0, this.biteFlash - dt * 8);
     for (const b of sim.bodies) {
@@ -277,6 +325,7 @@ export class Colony3View {
     this.drawAim(sim, aim, reach);
     this.drawPlayer(sim);
     this.drawBursts();
+    this.drawCover(sim);
   }
 
   private drawBack(sim: Colony3): void {
