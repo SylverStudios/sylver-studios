@@ -1,3 +1,12 @@
+import { entryPoint, FollowCamera } from "../camera/followCamera.ts";
+import type {
+  CameraFocus,
+  CameraStepOptions,
+  CameraTarget,
+  CameraTuning,
+} from "../camera/followCamera.ts";
+import { CueClock, hiddenBudget, reactionBudget } from "../camera/reaction.ts";
+import type { CueHit } from "../camera/reaction.ts";
 import { clamp, len, TAU } from "../math.ts";
 import { Rng } from "../rng.ts";
 import { seedAt, seedPath, segPointDist } from "./c3feed.ts";
@@ -7,7 +16,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-8b";
+export const PROTO3_BUILD = "c3-feed-9";
 
 export const C3 = {
   P: 195,
@@ -327,8 +336,30 @@ export function c3Kit(id: string | null | undefined): C3Kit {
   return C3_KITS.find((k) => k.id === id) ?? C3_FRESH;
 }
 
+export const C3_CAMERA: CameraTuning = {
+  follow: true,
+  viewW: C3.dishW,
+  viewH: C3.dishH[2],
+  knots: [
+    { body: 26, zoom: 1.16, past: 24 },
+    { body: 28.3, zoom: 1.095, past: 12 },
+    { body: 30.3, zoom: 1.04, past: 0 },
+    { body: 32, zoom: 1.01, past: 0 },
+  ],
+  zoomEase: 0.25,
+  lag: 0.09,
+  lead: 0.14,
+  leadMax: 26,
+  leadDecay: 0.18,
+  velTau: 0.1,
+  dashLag: 0.2,
+  bias: 0.1,
+  biasEase: 0.3,
+};
+
 export interface C3Config {
   kit: C3KitId;
+  camera: CameraTuning;
   lungeDist: number;
   lungeRecharge: number;
   startPhase: number;
@@ -339,6 +370,7 @@ export interface C3Config {
 }
 
 export interface C3Options {
+  camera?: Partial<CameraTuning>;
   feed?: boolean;
   kitHandling?: boolean;
   handling?: number;
@@ -370,6 +402,7 @@ export function colony3Config(
   }
   return {
     kit: k.id,
+    camera: { ...C3_CAMERA, ...opts.camera },
     feed,
     accelT,
     brakeT,
@@ -399,6 +432,10 @@ export type C3Result = "none" | "won" | "lost" | "bud";
 export interface C3Shot {
   id: number;
   fam: C3Family;
+  shownAt?: number;
+  vol?: number;
+  cueAt?: number;
+  hid?: boolean;
   x0: number;
   y0: number;
   a: number;
@@ -653,9 +690,48 @@ export interface C3Veto {
   postpone: number;
   unsolved: number;
   capTrim: number;
+  hidden: number;
+}
+
+export type C3RailKind = "mother" | "food" | "volley" | "sweep";
+
+export interface C3RailCue {
+  kind: C3RailKind;
+  x: number;
+  y: number;
+  key: number;
+  edible: boolean;
+}
+
+export interface C3CamLog {
+  pre: number;
+  off: number;
+  absences: number;
+  maxAbsence: number;
+  offHits: number;
+  blind: number;
+  hits: Array<CueHit>;
+}
+
+export interface C3CamRecord {
+  mode: "follow" | "fixed";
+  knots: Array<number>;
+  past: Array<number>;
+  lag: number;
+  lead: number;
+  bias: number;
+  zoom: number;
+  offShare: number;
+  absences: number;
+  maxAbsence: number;
+  offHits: number;
+  blind: number;
+  minCue: number;
+  hits: Array<CueHit>;
 }
 
 export interface C3Metrics {
+  cam: C3CamLog;
   measured: number;
   noThreat: number;
   twoSrc: number;
@@ -1027,12 +1103,18 @@ export class Colony3 {
   private lungeEndT = Number.NEGATIVE_INFINITY;
   private prevX = 0;
   private prevY = 0;
+  readonly cam: FollowCamera;
+  private readonly cues = new CueClock();
+  private readonly hidden = new Set<number>();
+  private absentAt = -1;
+  rail: Array<C3RailCue> = [];
 
   constructor(cfg: C3Config, seed: number) {
     this.cfg = cfg;
     this.kit = c3Kit(cfg.kit);
     this.seed = seed;
     this.rng = new Rng(seed);
+    this.cam = new FollowCamera(cfg.camera);
     const dir = this.rng.chance(0.5) ? 1 : -1;
     this.home = {
       cx: 0,
@@ -1095,6 +1177,7 @@ export class Colony3 {
       lastMoveY: -1,
     };
     this.metrics = {
+      cam: { pre: 0, off: 0, absences: 0, maxAbsence: 0, offHits: 0, blind: 0, hits: [] },
       measured: 0,
       noThreat: 0,
       twoSrc: 0,
@@ -1119,7 +1202,16 @@ export class Colony3 {
       podsEaten: 0,
       firstReversal: -1,
       firstBite: -1,
-      veto: { checked: 0, pinned: 0, rotate: 0, drop: 0, postpone: 0, unsolved: 0, capTrim: 0 },
+      veto: {
+        checked: 0,
+        pinned: 0,
+        rotate: 0,
+        drop: 0,
+        postpone: 0,
+        unsolved: 0,
+        capTrim: 0,
+        hidden: 0,
+      },
       morsels: { thrown: 0, eaten: 0, reabsorbed: 0, contested: 0 },
       lungeFood: 0,
       sets: [],
@@ -1143,6 +1235,230 @@ export class Colony3 {
     this.motherAt(0, this.tmp);
     this.mother.x = this.tmp.x;
     this.mother.y = this.tmp.y;
+    this.cam.reset(this.camTarget(), this);
+  }
+  setViewFloor(zoom: number): void {
+    this.cam.floor = zoom;
+    this.cam.reset(this.camTarget(), this);
+  }
+
+  private camTarget(): CameraTarget {
+    const p = this.player;
+    return {
+      x: p.x,
+      y: p.y,
+      vx: p.vx,
+      vy: p.vy,
+      body: p.d,
+      dash: p.lungeT >= 0 || p.kickT >= 0,
+    };
+  }
+
+  private stepCamera(dt: number): void {
+    const m = this.mother;
+    const opts: CameraStepOptions = {};
+    if (this.hunt) {
+      if (!this.devoured) {
+        const framed = this.cam.inside(m.x, m.y, m.r);
+        opts.focus = [{ x: m.x, y: m.y, margin: m.r }];
+        if (!framed) {
+          opts.zoom = 1;
+          opts.noLead = true;
+        }
+      }
+    } else if (!m.edible) {
+      const focus: Array<CameraFocus> = [{ x: m.x, y: m.y, margin: 4 }];
+      if (this.setCount <= 1) {
+        const p = this.player;
+        let best: C3Seed | null = null;
+        for (const sd of this.seeds) {
+          if (
+            sd.state === "fly" &&
+            (!best || len(sd.x - p.x, sd.y - p.y) < len(best.x - p.x, best.y - p.y))
+          ) {
+            best = sd;
+          }
+        }
+        if (best) {
+          focus.push({ x: best.x, y: best.y, margin: 6 });
+        }
+      }
+      opts.focus = focus;
+    }
+    this.cam.step(dt, this.camTarget(), this, opts);
+  }
+
+  private railKey(s: C3Shot): number {
+    return s.vol ?? -Math.round(s.t0 * 1000) - 1;
+  }
+
+  private buildRail(): Set<number> {
+    const cam = this.cam;
+    const t = this.t;
+    const rect = cam.rect();
+    const rail: Array<C3RailCue> = [];
+    const keys = new Set<number>();
+    const best = new Map<number, { x: number; y: number; time: number }>();
+    const consider = (s: C3Shot, x: number, y: number, a: number): void => {
+      if (cam.inside(x, y, -s.r)) {
+        return;
+      }
+      const e = entryPoint(rect, x, y, Math.cos(a), Math.sin(a));
+      if (!e) {
+        return;
+      }
+      const time = Math.max(0, s.t0 - t) + e.u / Math.max(1, s.v);
+      if (time > s.t0 + s.life - t) {
+        return;
+      }
+      const key = this.railKey(s);
+      const cur = best.get(key);
+      if (!cur || time < cur.time) {
+        best.set(key, { x: e.x, y: e.y, time });
+      }
+    };
+    for (const s of this.queued) {
+      if (s.shownAt !== undefined && s.shownAt <= t) {
+        consider(s, s.x0, s.y0, s.a);
+      }
+    }
+    for (const s of this.shots) {
+      if (s.alive) {
+        consider(s, s.x, s.y, s.a + s.turn * (t - s.t0));
+      }
+    }
+    for (const [key, e] of best) {
+      rail.push({ kind: "volley", x: e.x, y: e.y, key, edible: false });
+      keys.add(key);
+    }
+    for (const b of this.bodies) {
+      if (
+        b.alive &&
+        !b.edible &&
+        b.state === "out" &&
+        this.armed(b, t) &&
+        !cam.inside(b.x, b.y, -b.d / 2)
+      ) {
+        rail.push({ kind: "volley", x: b.x, y: b.y, key: b.id, edible: false });
+        keys.add(b.id);
+      }
+    }
+    for (const b of this.bands) {
+      if (b.alive && t >= b.blushAt && t < b.endAt && !cam.inside(b.px, b.py, -C3.scarWidth)) {
+        rail.push({ kind: "sweep", x: b.px, y: b.py, key: b.id, edible: false });
+        keys.add(b.id);
+      }
+    }
+    const m = this.mother;
+    if (!this.devoured && !cam.inside(m.x, m.y, -m.r * 0.4)) {
+      rail.push({ kind: "mother", x: m.x, y: m.y, key: 0, edible: m.edible });
+    }
+    const p = this.player;
+    let near: C3Seed | null = null;
+    let all = true;
+    for (const sd of this.seeds) {
+      if (sd.state !== "fly") {
+        continue;
+      }
+      if (cam.inside(sd.x, sd.y)) {
+        all = false;
+        break;
+      }
+      if (!near || len(sd.x - p.x, sd.y - p.y) < len(near.x - p.x, near.y - p.y)) {
+        near = sd;
+      }
+    }
+    if (all && near) {
+      rail.push({ kind: "food", x: near.x, y: near.y, key: near.id, edible: true });
+    }
+    this.rail = rail;
+    return keys;
+  }
+
+  private trackCues(dt: number): void {
+    const cam = this.cam;
+    const t = this.t;
+    const railed = this.buildRail();
+    const note = (id: number, seen: boolean): void => {
+      this.cues.update(id, t, seen);
+      if (!seen) {
+        this.hidden.add(id);
+      }
+    };
+    const shot = (s: C3Shot, seen: boolean): void => {
+      if (!seen) {
+        s.cueAt = undefined;
+        s.hid = true;
+      } else if (s.cueAt === undefined) {
+        s.cueAt = t;
+      }
+    };
+    for (const s of this.queued) {
+      if (s.shownAt !== undefined && s.shownAt <= t) {
+        shot(s, cam.inside(s.x0, s.y0, -s.r - 4) || railed.has(this.railKey(s)));
+      }
+    }
+    for (const s of this.shots) {
+      if (s.alive) {
+        shot(s, cam.inside(s.x, s.y, -s.r) || railed.has(this.railKey(s)));
+      }
+    }
+    for (const b of this.bodies) {
+      if (b.alive && !b.edible) {
+        note(b.id, cam.inside(b.x, b.y, -b.d / 2) || railed.has(b.id));
+      }
+    }
+    for (const b of this.bands) {
+      if (b.alive && t >= b.blushAt) {
+        note(b.id, cam.inside(b.px, b.py, -C3.scarWidth) || railed.has(b.id));
+      }
+    }
+    const m = this.mother;
+    const mc = this.metrics.cam;
+    if (!this.hunt && !m.edible && t >= this.measureFrom()) {
+      mc.pre += dt;
+    }
+    if (!this.hunt && !m.edible) {
+      const seen = cam.inside(m.x, m.y);
+      if (!seen && t >= this.measureFrom()) {
+        mc.off += dt;
+      }
+      if (!seen && this.absentAt < 0) {
+        this.absentAt = t;
+        mc.absences++;
+      } else if (seen && this.absentAt >= 0) {
+        mc.maxAbsence = Math.max(mc.maxAbsence, r2(t - this.absentAt));
+        this.absentAt = -1;
+      }
+    } else if (this.absentAt >= 0) {
+      mc.maxAbsence = Math.max(mc.maxAbsence, r2(t - this.absentAt));
+      this.absentAt = -1;
+    }
+  }
+
+  private noteCue(id: number, src: string, aimed: boolean): void {
+    if (this.hidden.has(id)) {
+      this.noteCueAge(this.cues.age(id, this.t), src, aimed);
+    }
+  }
+
+  private noteShotCue(s: C3Shot, src: string): void {
+    if (s.hid) {
+      this.noteCueAge(s.cueAt === undefined ? 0 : this.t - s.cueAt, src, false);
+    }
+  }
+
+  private noteCueAge(cue: number, src: string, aimed: boolean): void {
+    const mc = this.metrics.cam;
+    const rev = this.reverseTime();
+    const need = aimed ? hiddenBudget(rev) : reactionBudget(rev);
+    mc.offHits++;
+    if (cue < need) {
+      mc.blind++;
+    }
+    if (mc.hits.length < 40) {
+      mc.hits.push({ t: r2(this.t), src, cue: r2(cue), need: r2(need) });
+    }
   }
 
   private skipTo(phase: number): void {
@@ -1477,6 +1793,7 @@ export class Colony3 {
     if (this.result !== "none") {
       return;
     }
+    this.stepCamera(dt);
     this.schedule();
     this.stepVolleys();
     this.stepBands();
@@ -1490,6 +1807,7 @@ export class Colony3 {
     if (this.result !== "none") {
       return;
     }
+    this.trackCues(dt);
     this.checkHits();
     this.measure(dt);
   }
@@ -2637,6 +2955,11 @@ export class Colony3 {
       pick = kept;
     }
     v.state = "shown";
+    pick = this.withholdHidden(pick);
+    for (const sh of pick.shots) {
+      sh.shownAt = this.t;
+      sh.vol = v.id;
+    }
     if (v.rot !== 0) {
       v.angles = v.angles.map((a) => a + v.rot);
       const ga = Math.atan2(v.gy, v.gx) + v.rot;
@@ -2675,6 +2998,34 @@ export class Colony3 {
       }
     }
     return null;
+  }
+
+  private withholdHidden(c: C3Cand): C3Cand {
+    if (!this.cfg.camera.follow || c.shots.length === 0) {
+      return c;
+    }
+    const keep = c.shots.filter((s) => !this.blindRisk(s));
+    if (keep.length === c.shots.length) {
+      return c;
+    }
+    this.metrics.veto.hidden += c.shots.length - keep.length;
+    return { ...c, shots: keep };
+  }
+
+  private blindRisk(s: C3Shot): boolean {
+    if (this.cam.inside(s.x0, s.y0, -s.r - 4)) {
+      return false;
+    }
+    const need = reactionBudget(this.reverseTime());
+    const p = this.player;
+    const reach = this.coreR + s.r;
+    const w: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
+    for (let tau = Math.max(0, s.t0 - this.t); tau < need; tau += 0.02) {
+      if (shotAt(s, this.t + tau, w) && len(w.x - p.x, w.y - p.y) - reach <= C3.P * tau) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private accept(c: C3Cand): void {
@@ -4658,6 +5009,7 @@ export class Colony3 {
       for (const s of this.shots) {
         if (s.alive && len(s.x - p.x, s.y - p.y) < cr + s.r) {
           s.alive = false;
+          this.noteShotCue(s, this.hitSource(s.fam));
           this.hurt(this.hitSource(s.fam), s.carried === true);
           return;
         }
@@ -4669,6 +5021,7 @@ export class Colony3 {
           this.bandSegDist(b, p.x, p.y) < cr + C3.scarWidth / 2
         ) {
           b.spent = true;
+          this.noteCue(b.id, "scar band", true);
           this.metrics.scarHits.push({
             t: r2(this.t),
             warn: r2(b.liveAt - b.lockAt),
@@ -4687,6 +5040,7 @@ export class Colony3 {
         this.armed(b, this.t) &&
         len(b.x - p.x, b.y - p.y) < cr + b.d / 2
       ) {
+        this.noteCue(b.id, b.kind, false);
         this.hurt(b.kind);
         return;
       }
@@ -5060,11 +5414,32 @@ export interface C3RunRecord {
   input: string;
   dash: C3DashLog | null;
   controls: C3ControlVariant | null;
+  camera: C3CamRecord;
   at: string;
 }
 
 function r2(v: number): number {
   return Math.round(v * 100) / 100;
+}
+
+function camRecord(sim: Colony3): C3CamRecord {
+  const c = sim.metrics.cam;
+  return {
+    mode: sim.cfg.camera.follow ? "follow" : "fixed",
+    knots: sim.cfg.camera.knots.map((k) => k.zoom),
+    past: sim.cfg.camera.knots.map((k) => k.past),
+    lag: sim.cfg.camera.lag,
+    lead: sim.cfg.camera.lead,
+    bias: sim.cfg.camera.bias,
+    zoom: r2(sim.cam.zoom),
+    offShare: c.pre > 0 ? r2(c.off / c.pre) : 0,
+    absences: c.absences,
+    maxAbsence: c.maxAbsence,
+    offHits: c.offHits,
+    blind: c.blind,
+    minCue: c.hits.length > 0 ? Math.min(...c.hits.map((h) => h.cue)) : -1,
+    hits: c.hits.map((h) => ({ ...h })),
+  };
 }
 
 export function c3Record(
@@ -5182,6 +5557,7 @@ export function c3Record(
     input,
     dash: dash ? { ...dash, tries: dash.tries.map((x) => ({ ...x })) } : null,
     controls: controls ? { ...controls } : null,
+    camera: camRecord(sim),
     at,
   };
 }

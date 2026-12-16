@@ -188,10 +188,10 @@ export class FollowCamera {
       const oy = f.y - ay;
       const ex = Math.abs(ox) - (hw - f.margin);
       const ey = Math.abs(oy) - (hh - f.margin);
-      if (ex > 0) {
+      if (ex > 0 && ex > Math.abs(nbx)) {
         nbx = clamp(Math.sign(ox) * ex, -maxB, maxB);
       }
-      if (ey > 0) {
+      if (ey > 0 && ey > Math.abs(nby)) {
         nby = clamp(Math.sign(oy) * ey, -maxB, maxB);
       }
     }

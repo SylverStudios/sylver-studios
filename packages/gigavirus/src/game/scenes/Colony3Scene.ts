@@ -18,6 +18,7 @@ import type {
   C3Event,
   C3RunRecord,
 } from "../../sim/proto/colony3.ts";
+import { cameraFromUrl, cameraLine } from "../camera/cameraUrl.ts";
 import { Controls } from "../input/controls.ts";
 import { controlVariant, handParam, TOUCH_RETAP, variantLines } from "../input/touchVariant.ts";
 import { c3Frame, Colony3View, coreFloor } from "../proto/colony3View.ts";
@@ -97,7 +98,7 @@ export interface Colony3Data {
 
 export function colony3UrlConfig(kit: string | null): C3Config {
   const s = services;
-  return colony3Config(
+  const cfg = colony3Config(
     kit,
     s.protoLunge,
     s.protoRecharge,
@@ -109,6 +110,7 @@ export function colony3UrlConfig(kit: string | null): C3Config {
       brake: Number.isFinite(s.protoBrake) ? s.protoBrake : undefined,
     },
   );
+  return { ...cfg, camera: cameraFromUrl(cfg.camera) };
 }
 
 export function colony3Start(): Colony3Data {
@@ -192,7 +194,7 @@ export class Colony3Scene extends Phaser.Scene {
     this.variant = controlVariant();
     this.frame = this.computeFrame();
     this.sim = new Colony3({ ...this.cfg }, this.seed);
-    this.sim.setCoreD(coreFloor(this.frame));
+    this.fitCamera();
     this.view = new Colony3View(this, this.frame);
     this.input.on("pointerdown", this.noteDown, this);
     this.input.on("pointerup", this.noteUp, this);
@@ -247,10 +249,19 @@ export class Colony3Scene extends Phaser.Scene {
     });
   }
 
+  private fitCamera(): void {
+    if (this.sim.cfg.camera.follow) {
+      this.sim.setCoreD(C3.coreD);
+      this.sim.setViewFloor(1 / this.frame.s);
+    } else {
+      this.sim.setCoreD(coreFloor(this.frame));
+    }
+  }
+
   private readonly onResize = (): void => {
     this.frame = this.computeFrame();
-    this.view.frame = this.frame;
-    this.sim.setCoreD(coreFloor(this.frame));
+    this.view.base = this.frame;
+    this.fitCamera();
     this.layoutHud();
   };
 
@@ -1115,6 +1126,8 @@ export class Colony3Scene extends Phaser.Scene {
             `TIME ${secs(rec.duration)}  MASS ${pct(rec.mass)}  SIZE ${rec.size.toFixed(1)}PX`,
             `SEEDS ${mo.eaten}/${mo.thrown} (${pct(Math.max(0, mo.catchRate))})  FADED ${mo.reabsorbed}  CONTESTED ${pct(Math.max(0, mo.contestedShare))}`,
             `LUNGES ${rec.lunges}  ON FOOD ${pct(Math.max(0, rec.lungeFoodShare))}  RIND ${rec.bumps}`,
+            cameraLine(this.cfg.camera),
+            `MOTHER OFF-SCREEN ${pct(rec.camera.offShare)}  LONGEST ${secs(rec.camera.maxAbsence)}  OFF-SCREEN HITS ${rec.camera.offHits}  BLIND ${rec.camera.blind}`,
             ...(rec.controls && rec.input.includes("touch") ? variantLines(rec.controls) : []),
             ...(rec.dash
               ? [
