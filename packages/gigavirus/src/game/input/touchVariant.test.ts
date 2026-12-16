@@ -50,6 +50,18 @@ describe("touch control variant", () => {
     expect(variantLines(v).join(" ")).toContain("TOUCH 0.3S");
   });
 
+  it("&drag=1 turns on drag-to-point with a clamped gain; without it the stick record is unchanged", () => {
+    expect(controlVariant("?proto=colony3").drag).toBeUndefined();
+    expect(controlVariant("?drag=0").drag).toBeUndefined();
+    const v = controlVariant("?drag=1");
+    expect(v.drag).toBe(true);
+    expect(v.gain).toBe(1);
+    expect(controlVariant("?drag=1&gain=9").gain).toBe(4);
+    expect(variantLines(controlVariant("?drag=1&gain=1.5"))[0]).toContain(
+      "DRAG TO POINT  GAIN 1.5X",
+    );
+  });
+
   it("clamps out-of-range values; follow takes any multiple, 0 is a fixed origin", () => {
     expect(controlVariant("?follow=0.5").follow).toBe(0.5);
     expect(controlVariant("?follow=1.6&curve=0.75").curve).toBe(0.75);

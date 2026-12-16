@@ -25,7 +25,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-11";
+export const PROTO3_BUILD = "c3-feed-14";
 
 export const C3 = {
   P: 195,
@@ -268,8 +268,14 @@ export const C3 = {
   huntMissFar: 75,
   huntBroadside: 1,
   huntStopsMissed: 3,
-  huntInsideMax: 110,
-  huntInsideGap: 50,
+  huntRescueSlow: 0.8,
+  pollenPuffGap: 0.225,
+  cueLead: 1,
+  cueDrift: 1,
+  huntInsideMax: [110, 210],
+  huntInsideGap: [50, 15],
+  huntInsideLead: [0, 0.6],
+  huntInsideLinger: [0, 1],
   offsetGap: 0.45,
   offsetSpeed: 0.55,
   offsetLife: 1.8,
@@ -282,6 +288,8 @@ export const C3 = {
   huntGuardTurns: [8, -8, 15, -15],
   huntGuardRing: [15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 120, -120, 150, -150, 180],
   huntTell: 0.35,
+  huntSprayShift: 0.5,
+  huntSprayPad: 0.02,
   huntCueMin: 0.6,
   huntFan: [0, 34 * DEG, -34 * DEG, 68 * DEG, -68 * DEG],
   huntSpray: [55 * DEG, 77 * DEG, 99 * DEG],
@@ -366,6 +374,8 @@ export const C3_CAMERA: CameraTuning = {
   leadDecay: 0.18,
   velTau: 0.1,
   dashLag: 0.2,
+  cueLead: C3.cueLead,
+  cueDrift: C3.cueDrift,
   bias: 0.1,
   biasEase: 0.3,
 };
@@ -454,6 +464,8 @@ export interface C3Shot {
   vol?: number;
   cueAt?: number;
   hid?: boolean;
+  watch?: boolean;
+  held?: boolean;
   x0: number;
   y0: number;
   a: number;
@@ -767,6 +779,8 @@ export interface C3RailCue {
 
 export interface C3CamLog {
   suppressed: number;
+  held: number;
+  heldMarks: number;
   deferred: number;
   pre: number;
   off: number;
@@ -787,6 +801,10 @@ export interface C3CamLog {
 export interface C3CamRecord {
   mode: "follow" | "fixed";
   suppressed: number;
+  held: number;
+  heldMarks: number;
+  cueLead: number;
+  cueDrift: number;
   deferred: number;
   phaseOff: Array<number>;
   shotOff: number;
@@ -847,7 +865,22 @@ export interface C3SetLog {
   firstCatch: number;
 }
 
+export interface C3HuntReach {
+  firstOpen: number;
+  rescued: number;
+  insideFirst: number;
+  insideOpen: number;
+  trailSkipped: number;
+  pollenShifted: number;
+  sprayShifted: number;
+  spraySkipped: number;
+  pressed: number;
+  admitted: number;
+  lost: number;
+}
+
 export interface C3HuntLog {
+  reach: C3HuntReach;
   start: number;
   end: number;
   hits: number;
@@ -890,6 +923,7 @@ export interface C3Tumble {
   end: number;
   kind: number;
   inside: boolean;
+  turnIn: number;
   x: number;
   y: number;
   shown: boolean;
@@ -927,6 +961,7 @@ export interface C3SwimPose {
   u: number;
   mode: "run" | "tell" | "tumble";
   k: number;
+  turn: number;
 }
 
 interface SwimOpts {
@@ -941,6 +976,13 @@ interface SwimOpts {
   hold: number;
   startle: boolean;
   pivot: number;
+  slow: number;
+  press: number;
+}
+
+interface RailKeys {
+  path: Set<number>;
+  held: Set<number>;
 }
 
 interface TurnPick {
@@ -956,6 +998,7 @@ interface SwimSeg {
   x: number;
   y: number;
   inside: boolean;
+  turn: number;
   strokes: Array<number>;
   path: SwimPath;
   move: Move;
@@ -1163,7 +1206,9 @@ export class Colony3 {
   private huntMisses = 0;
   private broadsideNext = false;
   private insideNext = false;
+  private insideMissed = 0;
   private tumblesMissed = 0;
+  private sprayAt = -1;
   private swimPrev: SwimPath | null = null;
   readonly flight: SeedFlight = {
     v0: C3.seedSpeed * C3.P,
@@ -1259,6 +1304,8 @@ export class Colony3 {
     this.metrics = {
       cam: {
         suppressed: 0,
+        held: 0,
+        heldMarks: 0,
         deferred: 0,
         pre: 0,
         off: 0,
@@ -1389,12 +1436,13 @@ export class Colony3 {
     return s.vol ?? -Math.round(s.t0 * 1000) - 1;
   }
 
-  private buildRail(): Set<number> {
+  private buildRail(): RailKeys {
     const cam = this.cam;
     const t = this.t;
     const rect = cam.rect();
     const rail: Array<C3RailCue> = [];
     const keys = new Set<number>();
+    const held = new Set<number>();
     const best = new Map<number, { x: number; y: number; time: number }>();
     const consider = (s: C3Shot, x: number, y: number, a: number): void => {
       if (cam.inside(x, y, -s.r)) {
@@ -1427,6 +1475,28 @@ export class Colony3 {
     for (const [key, e] of best) {
       rail.push({ kind: "volley", x: e.x, y: e.y, key, edible: false });
       keys.add(key);
+    }
+    const lead = this.cfg.camera.cueLead ?? C3.cueLead;
+    const drift = this.cfg.camera.cueDrift ?? C3.cueDrift;
+    if (this.cfg.camera.follow && lead > 0) {
+      const look = reactionBudget(this.reverseTime()) + lead;
+      for (const s of this.shots) {
+        const key = this.railKey(s);
+        if (!s.alive || keys.has(key) || cam.inside(s.x, s.y, -s.r)) {
+          s.watch = false;
+          continue;
+        }
+        if (held.has(key)) {
+          continue;
+        }
+        s.watch = this.riskTau(s, s.watch ? look + lead : look, drift) >= 0;
+        if (s.watch) {
+          held.add(key);
+          const x = clamp(s.x, rect.x0, rect.x1);
+          const y = clamp(s.y, rect.y0, rect.y1);
+          rail.push({ kind: "volley", x, y, key, edible: false });
+        }
+      }
     }
     for (const b of this.bodies) {
       if (!b.alive || b.edible || !this.armed(b, t) || cam.inside(b.x, b.y, -b.d / 2)) {
@@ -1469,7 +1539,7 @@ export class Colony3 {
       rail.push({ kind: "food", x: near.x, y: near.y, key: near.id, edible: true });
     }
     this.rail = rail;
-    return keys;
+    return { path: keys, held };
   }
 
   private trackCues(dt: number): void {
@@ -1492,30 +1562,42 @@ export class Colony3 {
     };
     for (const s of this.queued) {
       if (s.shownAt !== undefined && s.shownAt <= t) {
-        shot(s, cam.inside(s.x0, s.y0, -s.r - 4) || railed.has(this.railKey(s)));
+        shot(s, cam.inside(s.x0, s.y0, -s.r - 4) || railed.path.has(this.railKey(s)));
       }
     }
+    const need = reactionBudget(this.reverseTime());
     for (const s of this.shots) {
       if (!s.alive) {
         continue;
       }
       const seen = cam.inside(s.x, s.y, -s.r);
-      const cued = railed.has(this.railKey(s));
-      if (!seen && !cued && this.cfg.camera.follow && this.liveRisk(s)) {
-        s.alive = false;
-        this.metrics.cam.suppressed++;
-        continue;
+      const key = this.railKey(s);
+      const cued = railed.path.has(key);
+      const held = railed.held.has(key);
+      if (!seen && !cued && this.cfg.camera.follow) {
+        const tau = this.riskTau(s, need);
+        if (tau >= 0) {
+          const age = held && s.cueAt !== undefined ? t - s.cueAt : 0;
+          if (age + tau < need) {
+            this.dropHidden(s);
+            continue;
+          }
+          if (!s.held) {
+            s.held = true;
+            this.metrics.cam.held++;
+          }
+        }
       }
-      shot(s, seen || cued);
+      shot(s, seen || cued || held);
     }
     for (const b of this.bodies) {
       if (b.alive && !b.edible) {
-        note(b.id, cam.inside(b.x, b.y, -b.d / 2) || railed.has(b.id));
+        note(b.id, cam.inside(b.x, b.y, -b.d / 2) || railed.path.has(b.id));
       }
     }
     for (const b of this.bands) {
       if (b.alive && t >= b.blushAt) {
-        note(b.id, cam.inside(b.px, b.py, -C3.scarWidth) || railed.has(b.id));
+        note(b.id, cam.inside(b.px, b.py, -C3.scarWidth) || railed.path.has(b.id));
       }
     }
     const m = this.mother;
@@ -1523,6 +1605,7 @@ export class Colony3 {
     const ph = this.hunt ? 3 : this.phase;
     const counted = t >= this.measureFrom();
     if (counted) {
+      mc.heldMarks += railed.held.size * dt;
       mc.phasePre[ph] = (mc.phasePre[ph] ?? 0) + dt;
       if (!this.devoured && !cam.inside(m.x, m.y)) {
         mc.phaseOff[ph] = (mc.phaseOff[ph] ?? 0) + dt;
@@ -2461,7 +2544,7 @@ export class Colony3 {
 
   private scheduleHuntFire(t: number): void {
     if (t >= this.nextPollen - C3.pollenWind) {
-      this.planPollen(this.nextPollen, C3.pollenWind);
+      this.planPollen(this.puffClear(this.nextPollen), C3.pollenWind);
       this.nextPollen += C3.pollenEvery[2];
     }
     if (this.crossNext >= 0 && t >= this.crossNext - C3.crossWind) {
@@ -2581,6 +2664,33 @@ export class Colony3 {
       make,
       rot: 0,
     });
+  }
+
+  private puffClear(fire: number): number {
+    const h = this.hunt;
+    if (!h) {
+      return fire;
+    }
+    const puffs: Array<number> = this.sprayAt >= 0 ? [this.sprayAt] : [];
+    for (const tb of this.tumbles) {
+      const p0 = tb.at + C3.swimPuffDelay;
+      puffs.push(p0);
+      if (tb.kind === 2) {
+        puffs.push(p0 + C3.offsetGap);
+      }
+    }
+    let at = fire;
+    for (let k = 0; k < 4; k++) {
+      const hit = puffs.find((pf) => Math.abs(at - pf) < C3.pollenPuffGap);
+      if (hit === undefined) {
+        break;
+      }
+      at = hit + C3.pollenPuffGap;
+    }
+    if (at !== fire) {
+      h.reach.pollenShifted++;
+    }
+    return at;
   }
 
   private planPollen(fire: number, wind: number): void {
@@ -3073,8 +3183,20 @@ export class Colony3 {
         }
       }
     }
-    if (this.hunt && (v.fam === "pollen" || v.fam === "cross" || v.fam === "hunt")) {
-      const kept = this.huntGuard(v, pick, horizon);
+    let watch: Array<C3Span> | null = null;
+    if (
+      this.hunt &&
+      (v.fam === "pollen" || v.fam === "cross" || v.fam === "hunt" || v.fam === "trail")
+    ) {
+      const wins = this.tumbleWindows(this.t + 0.1);
+      watch = wins.length > 0 && this.touchIn(wins) ? wins : null;
+      const kept = watch ? this.huntGuard(v, pick, horizon, watch) : pick;
+      if (kept === "delay") {
+        v.postponed = true;
+        v.show += C3.vetoPostpone;
+        v.fire += C3.vetoPostpone;
+        return;
+      }
       if (!kept) {
         v.state = "dropped";
         if (v.fam === "hunt") {
@@ -3099,17 +3221,25 @@ export class Colony3 {
       v.gy = Math.sin(ga);
     }
     this.accept(pick);
+    if (watch && this.hunt) {
+      this.hunt.reach.admitted++;
+      if (!this.touchIn(watch)) {
+        this.hunt.reach.lost++;
+      }
+    }
   }
 
-  private huntGuard(v: C3Volley, pick: C3Cand, horizon: number): C3Cand | null {
-    const wins = this.tumbleWindows(this.t + 0.1);
-    if (wins.length === 0 || !this.touchIn(wins)) {
-      return pick;
-    }
+  private huntGuard(
+    v: C3Volley,
+    pick: C3Cand,
+    horizon: number,
+    wins: ReadonlyArray<C3Span>,
+  ): C3Cand | "delay" | null {
     if (this.touchIn(wins, pick)) {
       return pick;
     }
-    const turns = v.fam === "pollen" ? C3.huntGuardRing : C3.huntGuardTurns;
+    const turns =
+      v.fam === "pollen" ? C3.huntGuardRing : v.fam === "trail" ? v.turns : C3.huntGuardTurns;
     for (const d of turns) {
       const rot = v.rot + d * DEG;
       const c = v.make(rot, -1);
@@ -3118,16 +3248,16 @@ export class Colony3 {
         return c;
       }
     }
-    if (v.fam === "pollen") {
-      return pick;
-    }
-    if (v.fam === "hunt") {
+    if (v.fam !== "cross") {
       for (const i of this.dropOrder(pick)) {
         const c = v.make(v.rot, i);
         if (this.routeOk(horizon, c) && this.touchIn(wins, c)) {
           return c;
         }
       }
+    }
+    if (v.fam === "pollen") {
+      return v.postponed ? pick : "delay";
     }
     return null;
   }
@@ -3144,20 +3274,29 @@ export class Colony3 {
     return { ...c, shots: keep };
   }
 
-  private liveRisk(s: C3Shot): boolean {
-    const need = reactionBudget(this.reverseTime());
+  private dropHidden(s: C3Shot): void {
+    s.alive = false;
+    this.metrics.cam.suppressed++;
+  }
+
+  private riskTau(s: C3Shot, horizon: number, drift = 0): number {
     const p = this.player;
     const reach = this.coreR + s.r + C3.lungeDist;
+    const free = drift * C3.P;
+    const close = (Math.abs(s.v) + len(p.vx, p.vy) + free) * horizon + reach;
+    if (len(s.x - p.x, s.y - p.y) > close) {
+      return -1;
+    }
     const w: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
-    for (let tau = 0; tau < need; tau += 0.04) {
+    for (let tau = 0; tau < horizon; tau += 0.04) {
       if (
         shotAt(s, this.t + tau, w) &&
-        len(w.x - (p.x + p.vx * tau), w.y - (p.y + p.vy * tau)) <= reach
+        len(w.x - (p.x + p.vx * tau), w.y - (p.y + p.vy * tau)) <= reach + free * tau
       ) {
-        return true;
+        return tau;
       }
     }
-    return false;
+    return -1;
   }
 
   private blindRisk(s: C3Shot): boolean {
@@ -4367,6 +4506,19 @@ export class Colony3 {
     const t = this.t;
     const m = this.mother;
     this.hunt = {
+      reach: {
+        firstOpen: 0,
+        rescued: 0,
+        insideFirst: -1,
+        insideOpen: 0,
+        trailSkipped: 0,
+        pollenShifted: 0,
+        sprayShifted: 0,
+        spraySkipped: 0,
+        pressed: 0,
+        admitted: 0,
+        lost: 0,
+      },
       start: t,
       end: -1,
       hits: 0,
@@ -4395,6 +4547,7 @@ export class Colony3 {
     this.huntMisses = 0;
     this.broadsideNext = false;
     this.insideNext = false;
+    this.insideMissed = 0;
     this.tumblesMissed = 0;
     this.puffKind = 0;
     this.volleys = this.volleys.filter((v) => v.state === "shown");
@@ -4440,15 +4593,58 @@ export class Colony3 {
       phase: 0,
     };
     this.planSwim();
-    const fire = t + C3.huntTell;
-    this.motherAt(fire, this.tmp);
-    const bearing = Math.atan2(p.y - this.tmp.y, p.x - this.tmp.x);
-    const angles: Array<number> = [];
-    for (const s of C3.huntSpray) {
-      angles.push(bearing + s, bearing - s);
+    const fire = this.openingFire(t);
+    this.sprayAt = fire;
+    if (fire >= 0) {
+      this.motherAt(fire, this.tmp);
+      const bearing = Math.atan2(p.y - this.tmp.y, p.x - this.tmp.x);
+      const angles: Array<number> = [];
+      for (const s of C3.huntSpray) {
+        angles.push(bearing + s, bearing - s);
+      }
+      this.huntFan(t, fire, angles, C3.huntShotSpeed, C3.huntLife);
     }
-    this.huntFan(t, fire, angles, C3.huntShotSpeed, C3.huntLife);
     this.emit({ type: "hunt", x: m.x, y: m.y });
+  }
+
+  private openingFire(t: number): number {
+    const busy: Array<number> = [];
+    for (const v of this.volleys) {
+      if (v.fam === "pollen" && v.fire > t) {
+        busy.push(v.fire);
+      }
+    }
+    for (const s of this.queued) {
+      if (s.fam === "pollen" && s.t0 > t) {
+        busy.push(s.t0);
+      }
+    }
+    const tb = this.tumbles[0];
+    if (tb) {
+      const p0 = tb.at + C3.swimPuffDelay;
+      busy.push(p0);
+      if (tb.kind === 2) {
+        busy.push(p0 + C3.offsetGap);
+      }
+    }
+    const gap = C3.pollenPuffGap + C3.huntSprayPad;
+    const lo = t + C3.huntTell;
+    const hi = lo + C3.huntSprayShift;
+    const at = [lo, ...busy.map((b) => b + gap)]
+      .filter((x) => x >= lo && x <= hi)
+      .sort((a, b) => a - b)
+      .find((x) => busy.every((b) => Math.abs(x - b) >= gap - 1e-6));
+    const h = this.hunt;
+    if (at === undefined) {
+      if (h) {
+        h.reach.spraySkipped++;
+      }
+      return -1;
+    }
+    if (at > lo && h) {
+      h.reach.sprayShifted++;
+    }
+    return at;
   }
 
   private trackMisses(): void {
@@ -4506,14 +4702,18 @@ export class Colony3 {
     return "run";
   }
 
-  swimPose(t: number): C3SwimPose | null {
+  private swimMove(t: number): SwimPath | null {
     let mv: Move | null = null;
     for (const m of this.moves) {
       if (m.t0 <= t && (!mv || m.t0 >= mv.t0)) {
         mv = m;
       }
     }
-    const w = mv?.path;
+    return mv?.path ?? null;
+  }
+
+  swimPose(t: number): C3SwimPose | null {
+    const w = this.swimMove(t);
     if (!this.hunt || !w) {
       return null;
     }
@@ -4526,18 +4726,16 @@ export class Colony3 {
         tb = b;
       }
     }
-    if (!tb) {
-      return { h, v, u: w.us[k], mode: "run", k: 0 };
+    if (!tb || t < tb.at - C3.swimTell) {
+      return { h, v, u: w.us[k], mode: "run", k: 0, turn: 0 };
     }
-    if (t < tb.at - C3.swimTell) {
-      return { h, v, u: w.us[k], mode: "run", k: 0 };
-    }
+    const turn = t < tb.at ? 0 : (this.tumbles[tb.id + 1]?.turnIn ?? 0);
     if (t < tb.at) {
-      return { h, v, u: w.us[k], mode: "tell", k: 1 - (tb.at - t) / C3.swimTell };
+      return { h, v, u: w.us[k], mode: "tell", k: 1 - (tb.at - t) / C3.swimTell, turn };
     }
     const span = Math.max(1e-3, tb.end - tb.at);
     const q = clamp((t - tb.at) / span, 0, 1);
-    return { h, v, u: 0, mode: "tumble", k: q };
+    return { h, v, u: 0, mode: "tumble", k: q, turn };
   }
 
   private tumbleWindows(from: number): Array<C3Span> {
@@ -4573,6 +4771,9 @@ export class Colony3 {
       }
       if (!tb.counted && t >= tb.end) {
         tb.counted = true;
+        if (tb.inside) {
+          this.insideMissed++;
+        }
         this.tumblesMissed++;
         if (this.tumblesMissed >= C3.huntStopsMissed) {
           this.tumblesMissed = 0;
@@ -4627,10 +4828,12 @@ export class Colony3 {
     if (!h) {
       return;
     }
-    const t = this.t;
     const cur = this.tumbles.at(-1) ?? null;
-    const broad = cur !== null && (this.insideNext || this.broadsideNext);
-    const inside = broad && this.insideNext;
+    const missed = this.tumblesMissed + (cur && !cur.counted ? 1 : 0);
+    const due = cur !== null && (this.insideNext || missed >= C3.huntStopsMissed);
+    const broad = cur !== null && (due || this.broadsideNext);
+    const inside = broad && due;
+    const press = inside ? Math.min(this.insideMissed, C3.huntInsideGap.length - 1) : 0;
     const s0 = this.swimEnd;
     const run = !cur
       ? C3.swimFirstRun
@@ -4639,7 +4842,9 @@ export class Colony3 {
         : this.rng.range(C3.swimEvery[0], C3.swimEvery[1]) - (cur.end - cur.at);
     const base: SwimOpts = {
       run,
-      tumble: broad ? C3.huntBroadside : this.rng.range(C3.swimTumble[0], C3.swimTumble[1]),
+      tumble: broad
+        ? C3.huntBroadside + C3.huntInsideLinger[press]
+        : this.rng.range(C3.swimTumble[0], C3.swimTumble[1]),
       stroke: this.rng.range(C3.swimStroke[0], C3.swimStroke[1]),
       turn: cur ? this.rng.range(C3.swimTurnLo, C3.swimTurnHi) : 0,
       sign: 1,
@@ -4649,56 +4854,44 @@ export class Colony3 {
       hold: 0,
       startle: !cur,
       pivot: cur ? C3.swimPivot : 0,
+      slow: 1,
+      press,
     };
+    const b1 = C3.swimBend[0];
+    const b2 = C3.swimBend[1];
+    const [l1, l2] = C3.swimLong;
+    const alt: Array<Partial<SwimOpts>> = [];
     if (cur) {
       const tp = this.turnPick(s0, base.turn);
       base.sign = tp.sign;
       base.turn = tp.turn;
-    }
-    const tries: Array<SwimOpts> = [base];
-    if (cur) {
-      const b1 = C3.swimBend[0];
-      const b2 = C3.swimBend[1];
-      const [l1, l2] = C3.swimLong;
       const flip = this.turnPick(s0, base.turn, -base.sign);
       const open = this.ray(s0.x, s0.y, s0.h + flip.sign * flip.turn) >= C3.swimClear;
-      const alt: Array<Partial<SwimOpts>> = [
-        open ? { sign: flip.sign, turn: flip.turn } : {},
-        { bias: b1 },
-        { bias: -b1 },
-        { run: run * C3.swimShort },
-        { bias: b2 },
-        { bias: -b2 },
-        { run: run * C3.swimShort, bias: b1 },
-        { run: run * C3.swimShort, bias: -b1 },
-        { tumble: Math.max(base.tumble, l1) },
-        { tumble: Math.max(base.tumble, l2), bias: b1 },
-        { tumble: Math.max(base.tumble, l2), bias: -b1 },
-      ];
+      alt.push(open ? { sign: flip.sign, turn: flip.turn } : {});
+    }
+    alt.push(
+      { bias: b1 },
+      { bias: -b1 },
+      { run: run * C3.swimShort },
+      { bias: b2 },
+      { bias: -b2 },
+      { run: run * C3.swimShort, bias: b1 },
+      { run: run * C3.swimShort, bias: -b1 },
+      { tumble: Math.max(base.tumble, l1) },
+      { tumble: Math.max(base.tumble, l2), bias: b1 },
+      { tumble: Math.max(base.tumble, l2), bias: -b1 },
+    );
+    if (cur) {
       for (const hold of C3.swimHolds) {
         alt.push({ hold }, { hold, tumble: Math.max(base.tumble, l2) });
       }
-      for (const a of alt) {
-        tries.push({ ...base, ...a });
-      }
     }
+    const tries: Array<SwimOpts> = [base, ...alt.map((a) => ({ ...base, ...a }))];
     let pick: SwimSeg | null = null;
     for (const o of tries) {
       const start = o.hold > 0 && this.swimPrev ? this.pathState(this.swimPrev, s0.t + o.hold) : s0;
       const seg = this.swimPath(start, o);
-      if (!cur) {
-        pick = seg;
-        break;
-      }
-      const wins: Array<C3Span> = [];
-      if (cur.end + o.hold > t) {
-        wins.push({ t0: Math.max(t, cur.at), t1: cur.end + o.hold });
-      }
-      wins.push({ t0: seg.at, t1: seg.end });
-      const cand = emptyCand();
-      cand.moves = [seg.move];
-      cand.shots = this.trailShots(seg);
-      if (this.touchIn(wins, cand)) {
+      if (this.legReaches(cur, seg, o.hold)) {
         pick = seg;
         if (o.hold > 0) {
           h.holds++;
@@ -4706,9 +4899,27 @@ export class Colony3 {
         break;
       }
     }
+    const passed = pick !== null;
     if (!pick) {
-      h.unsolved++;
-      pick = this.swimPath(s0, base);
+      const rescue = this.swimPath(s0, {
+        ...base,
+        inside: true,
+        run: Math.min(run, C3.swimInsideRun) * C3.swimShort,
+        slow: C3.huntRescueSlow,
+        startle: false,
+      });
+      const open = this.legReaches(cur, rescue, 0);
+      if (open) {
+        h.reach.rescued++;
+      } else if (cur) {
+        h.unsolved++;
+      }
+      pick = open || cur ? rescue : this.swimPath(s0, base);
+      if (!cur) {
+        h.reach.firstOpen = open ? 1 : 0;
+      }
+    } else if (!cur) {
+      h.reach.firstOpen = 1;
     }
     if (cur && pick.runAt > cur.end) {
       cur.end = pick.runAt;
@@ -4719,11 +4930,35 @@ export class Colony3 {
       this.huntMisses = 0;
       if (inside) {
         h.insideCuts++;
+        if (h.reach.insideFirst < 0) {
+          h.reach.insideFirst = this.tumbles.length + 1;
+        }
+        if (passed) {
+          h.reach.insideOpen++;
+        }
+        if (press > 0) {
+          h.reach.pressed++;
+        }
         this.insideNext = false;
         this.tumblesMissed = 0;
+        if (cur) {
+          cur.counted = true;
+        }
       }
     }
     this.commitSwim(pick, broad);
+  }
+
+  private legReaches(cur: C3Tumble | null, seg: SwimSeg, hold: number): boolean {
+    const wins: Array<C3Span> = [];
+    if (cur && cur.end + hold > this.t) {
+      wins.push({ t0: Math.max(this.t, cur.at), t1: cur.end + hold });
+    }
+    wins.push({ t0: seg.at, t1: seg.end });
+    const cand = emptyCand();
+    cand.moves = [seg.move];
+    cand.shots = this.trailShots(seg);
+    return this.touchIn(wins, cand);
   }
 
   private turnPick(s0: SwimState, turn: number, only = 0): TurnPick {
@@ -4801,6 +5036,7 @@ export class Colony3 {
       end: seg.end,
       kind,
       inside: seg.inside,
+      turnIn: seg.turn,
       x: seg.x,
       y: seg.y,
       shown: false,
@@ -4812,6 +5048,12 @@ export class Colony3 {
     this.swimPrev = seg.path;
     this.swimEnd = this.pathState(seg.path, seg.end - C3.swimPivot);
     for (const [n, ts] of seg.strokes.entries()) {
+      if (ts - C3.trailWarn < this.t) {
+        if (this.hunt) {
+          this.hunt.reach.trailSkipped++;
+        }
+        continue;
+      }
       this.planTrail(ts, n);
     }
   }
@@ -4848,11 +5090,15 @@ export class Colony3 {
     let travelled = 0;
     const strokes: Array<number> = [];
     let side = 0;
+    const lead = C3.huntInsideLead[o.press];
+    const px = p.x + p.vx * lead;
+    const py = p.y + p.vy * lead;
     if (o.inside) {
       const hn = h0 + turnTo;
-      side = (s0.x - p.x) * Math.sin(hn) - (s0.y - p.y) * Math.cos(hn) >= 0 ? 1 : -1;
+      side = (s0.x - px) * Math.sin(hn) - (s0.y - py) * Math.cos(hn) >= 0 ? 1 : -1;
     }
-    const pass = contact + C3.huntInsideGap;
+    const pass = contact + C3.huntInsideGap[o.press];
+    const reach = C3.huntInsideMax[o.press];
     for (let i = 0; i < n; i++) {
       const tt = s0.t + i * dt;
       xs[i] = w.x;
@@ -4883,20 +5129,20 @@ export class Colony3 {
         const startle = o.startle
           ? 1 + C3.swimStartle * Math.exp(-(tt - runAt) / C3.swimStartleT)
           : 1;
-        const target = P * (mid - amp + 2 * amp * u) * startle;
+        const target = P * (mid - amp + 2 * amp * u) * startle * o.slow;
         v += (target - v) * Math.min(1, dt / C3.swimEase);
         let turn =
           C3.swimWander * Math.sin(TAU * C3.swimWanderHz * (tt - s0.t) + o.wander) + o.bias;
         if (o.inside) {
-          const dx = w.x - p.x;
-          const dy = w.y - p.y;
+          const dx = w.x - px;
+          const dy = w.y - py;
           const d = len(dx, dy) || 1;
-          const gx = p.x - (dy / d) * pass * side - w.x;
-          const gy = p.y + (dx / d) * pass * side - w.y;
+          const gx = px - (dy / d) * pass * side - w.x;
+          const gy = py + (dx / d) * pass * side - w.y;
           turn += C3.swimSeek * Math.sin(wrapPi(Math.atan2(gy, gx) - h));
           if (
             at > tt + C3.swimTell + dt &&
-            (len(gx, gy) < C3.swimTell * C3.swimTellMid * P || travelled >= C3.huntInsideMax)
+            (len(gx, gy) < C3.swimTell * C3.swimTellMid * P || travelled >= reach)
           ) {
             at = tt + C3.swimTell;
           }
@@ -4929,6 +5175,7 @@ export class Colony3 {
       x: xs[mid],
       y: ys[mid],
       inside: o.inside,
+      turn: o.pivot > 0 ? turnTo : 0,
       strokes,
       path,
       move: {
@@ -4982,6 +5229,9 @@ export class Colony3 {
     const out: Array<C3Shot> = [];
     const w = seg.path;
     for (const [n, ts] of seg.strokes.entries()) {
+      if (ts - C3.trailWarn < this.t) {
+        continue;
+      }
       const k = clamp(Math.round((ts - w.t0) / w.dt), 0, w.xs.length - 1);
       for (const a of this.trailAngles(w.hs[k], n)) {
         const lead = this.mother.r + 2;
@@ -5459,7 +5709,17 @@ export interface C3DashTry {
   acc: boolean;
 }
 
+export interface C3DragLog {
+  gain: number;
+  grabs: number;
+  activeT: number;
+  leashT: number;
+  offset: number;
+}
+
 export interface C3ControlVariant {
+  drag?: boolean;
+  gain?: number;
   throw: number;
   dead: number;
   curve: number;
@@ -5485,9 +5745,11 @@ export interface C3DashLog {
   accidental: number;
   haptic: string;
   tries: Array<C3DashTry>;
+  drag?: C3DragLog;
 }
 
 export interface C3HuntRecord {
+  reach: C3HuntReach;
   duration: number;
   hits: number;
   hitsPerSec: number;
@@ -5592,6 +5854,16 @@ function camRecord(sim: Colony3): C3CamRecord {
   return {
     mode: sim.cfg.camera.follow ? "follow" : "fixed",
     suppressed: c.suppressed,
+    held: c.held,
+    heldMarks: r2(
+      c.heldMarks /
+        Math.max(
+          1e-6,
+          c.phasePre.reduce((a, b) => a + b, 0),
+        ),
+    ),
+    cueLead: sim.cfg.camera.cueLead ?? C3.cueLead,
+    cueDrift: sim.cfg.camera.cueDrift ?? C3.cueDrift,
     deferred: c.deferred,
     phaseOff: c.phasePre.map((pre, i) => (pre > 0 ? r2((c.phaseOff[i] ?? 0) / pre) : -1)),
     shotOff: c.shotN > 0 ? r2(c.shotOff / c.shotN) : 0,
@@ -5653,6 +5925,7 @@ export function c3Record(
   if (h) {
     const dur = (h.end >= 0 ? h.end : sim.t) - h.start;
     hunt = {
+      reach: { ...h.reach },
       duration: r2(dur),
       hits: h.hits,
       hitsPerSec: dur > 0 ? r2(h.hits / dur) : 0,

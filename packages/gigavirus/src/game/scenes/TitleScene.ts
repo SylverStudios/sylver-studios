@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import { STAGES } from "../../sim/stages.ts";
-import { protoConfig } from "../../sim/proto/colony2.ts";
 import { DishBackground } from "../render/background.ts";
 import { affordableGenes } from "../../sim/meta/genes.ts";
 import { FEATS } from "../../sim/meta/feats.ts";
@@ -101,20 +100,6 @@ export class TitleScene extends Phaser.Scene {
     if (services.protoParam === "colony3" && !services.protoUsed) {
       services.protoUsed = true;
       this.scene.start("Colony3", colony3Start());
-      return;
-    }
-    if (services.protoParam === "colony2" && !services.protoUsed) {
-      services.protoUsed = true;
-      const s = services;
-      const cfg = protoConfig(
-        s.protoKit,
-        Number.isFinite(s.protoBite) ? s.protoBite / (s.protoBite > 1 ? 100 : 1) : undefined,
-        Number.isFinite(s.protoPhase) ? s.protoPhase - 1 : undefined,
-        s.protoHold,
-        s.protoIntensity,
-        Number.isFinite(s.protoCapsid) ? s.protoCapsid : null,
-      );
-      this.scene.start("Play", { proto: cfg });
       return;
     }
     this.bg = new DishBackground(this, stage);
@@ -331,15 +316,6 @@ export class TitleScene extends Phaser.Scene {
       });
     }
     new MenuNav(this, items);
-    const protoW = Math.min(84, Math.floor(L.uiW * 0.4));
-    new PixelButton(
-      this,
-      safe.left + 4 * u + (protoW * u) / 2,
-      safe.top + 4 * u + (rowH * u) / 2,
-      "COLONY v2",
-      () => this.playProto(),
-      { width: protoW, height: rowH, color: 0xd3_ef_6a, badge: "PROTOTYPE" },
-    );
     this.input.keyboard?.on("keydown-ENTER", () => {
       if (!services.audio.isUnlocked) {
         this.play();
@@ -443,15 +419,6 @@ export class TitleScene extends Phaser.Scene {
     this.leaving = true;
     services.audio.play("sfx.stage.intro", { volume: 0.4, rate: 1.4 });
     transitionTo(this, () => this.scene.start("Play"));
-  }
-
-  private playProto(): void {
-    if (this.leaving || transitionBusy()) {
-      return;
-    }
-    this.leaving = true;
-    services.audio.play("sfx.stage.intro", { volume: 0.4, rate: 1.1 });
-    transitionTo(this, () => this.scene.start("Play", { proto: protoConfig("fresh") }));
   }
 
   private openSettings(): void {

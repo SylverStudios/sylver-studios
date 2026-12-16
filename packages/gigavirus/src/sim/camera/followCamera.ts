@@ -21,6 +21,8 @@ export interface CameraTuning {
   bias: number;
   biasEase: number;
   pastFade?: number;
+  cueLead?: number;
+  cueDrift?: number;
 }
 
 export const PAST_FADE = 24;

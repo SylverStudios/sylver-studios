@@ -20,8 +20,7 @@ export type BehaviorId =
   | "lunger"
   | "shooter"
   | "lumber"
-  | "antibody"
-  | "projectile";
+  | "antibody";
 
 export type SizeClass =
   | "XS"
@@ -84,7 +83,6 @@ export interface SpeciesDef {
   shrinkResist?: number;
   flowFactor?: number;
   minProgress?: number;
-  scripted?: boolean;
 }
 
 export interface StageDef {

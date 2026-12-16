@@ -35,6 +35,8 @@ export function cameraFromUrl(base: CameraTuning, search = window.location.searc
     dashLag: num(q, "camdash", 0.05, 0.5, base.dashLag),
     bias: num(q, "cambias", 0, 0.5, base.bias),
     pastFade: num(q, "camfade", 0, 200, base.pastFade ?? PAST_FADE),
+    cueLead: base.cueLead === undefined ? undefined : num(q, "cuelead", 0, 3, base.cueLead),
+    cueDrift: base.cueDrift === undefined ? undefined : num(q, "cuedrift", 0, 2, base.cueDrift),
   };
 }
 
@@ -44,5 +46,6 @@ export function cameraLine(c: CameraTuning): string {
   }
   const z = c.knots.map((k) => k.zoom).join("/");
   const p = c.knots.map((k) => k.past).join("/");
-  return `CAMERA FOLLOW ZOOM ${z} PAST ${p} FADE ${c.pastFade ?? PAST_FADE} LAG ${c.lag}S LEAD ${c.lead}S BIAS ${c.bias}`;
+  const cue = c.cueLead === undefined ? "" : ` CUE ${c.cueLead}S/${c.cueDrift ?? 0}`;
+  return `CAMERA FOLLOW ZOOM ${z} PAST ${p} FADE ${c.pastFade ?? PAST_FADE} LAG ${c.lag}S LEAD ${c.lead}S BIAS ${c.bias}${cue}`;
 }

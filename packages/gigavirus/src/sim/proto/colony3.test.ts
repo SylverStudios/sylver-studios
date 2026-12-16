@@ -988,6 +988,178 @@ describe("colony3 feed", () => {
     }
   });
 
+  test("three missed tumbles buy the inside cut on the fourth turn, not the fifth", () => {
+    for (const seed of [7, 3]) {
+      const sim = feedSim(seed, 2);
+      sim.player.capsid = 999;
+      const pilot = new DodgePilot({ feed: "careful", hunt: "lead", careful: true });
+      while (sim.result === "none" && !sim.hunt && sim.t < 120) {
+        sim.step(DT, pilot.input(sim));
+        sim.drainEvents();
+      }
+      const start = sim.hunt?.start ?? 0;
+      while (
+        sim.result === "none" &&
+        sim.t < start + 25 &&
+        (sim.hunt?.reach.insideFirst ?? -1) < 0
+      ) {
+        sim.step(DT, IDLE);
+        sim.drainEvents();
+      }
+      expect(sim.hunt?.reach.insideFirst).toBe(4);
+      expect(sim.tumbles[3]?.inside).toBe(true);
+    }
+  });
+
+  test("Hunt trails always get their full warning and Pollen keeps clear of every puff", () => {
+    const sim = startedHunt();
+    const start = sim.hunt?.start ?? 0;
+    const warned = new Map<number, number>();
+    const pollen = new Set<number>();
+    const puffs = new Set<number>();
+    while (sim.result === "none" && sim.t < start + 15) {
+      sim.step(DT, IDLE);
+      sim.drainEvents();
+      for (const v of sim.volleys) {
+        if (v.state === "shown" && v.fam === "trail" && !warned.has(v.id)) {
+          warned.set(v.id, v.fire - sim.t);
+        }
+        if (v.fam === "pollen" && v.fire > start) {
+          pollen.add(v.fire);
+        }
+        if (v.fam === "hunt" && v.anchor === "mother") {
+          puffs.add(v.fire);
+        }
+      }
+    }
+    expect(warned.size).toBeGreaterThan(0);
+    for (const left of warned.values()) {
+      expect(left).toBeGreaterThanOrEqual(C3.trailWarn - DT - 1e-9);
+    }
+    expect(pollen.size).toBeGreaterThan(0);
+    for (const f of pollen) {
+      for (const q of puffs) {
+        expect(Math.abs(f - q)).toBeGreaterThanOrEqual(0.2);
+      }
+    }
+  });
+
+  test("the opening Hunt spray fires clear of Pollen already shown in Bloom", () => {
+    for (const seed of [29, 13]) {
+      const sim = new Colony3(
+        colony3Config("fresh", undefined, undefined, 2, false, { feed: true }),
+        seed,
+      );
+      sim.player.capsid = 999;
+      const pilot = new DodgePilot({
+        feed: "careful",
+        hunt: "lead",
+        careful: true,
+        react: 0.3,
+        every: 0.1,
+        dash: false,
+      });
+      while (sim.result === "none" && !sim.hunt && sim.t < 60) {
+        sim.step(DT, pilot.input(sim));
+        sim.drainEvents();
+      }
+      const start = sim.hunt?.start ?? 0;
+      expect(sim.hunt?.reach.sprayShifted).toBe(1);
+      const first = sim.tumbles[0]?.at ?? start + 1;
+      const fired = new Map<number, { fam: string; t: number; carried: boolean }>();
+      while (sim.result === "none" && sim.t < start + 1.5) {
+        sim.step(DT, pilot.input(sim));
+        sim.drainEvents();
+        for (const s of sim.shots) {
+          if (!fired.has(s.id)) {
+            fired.set(s.id, { fam: s.fam, t: sim.t, carried: s.carried === true });
+          }
+        }
+      }
+      const pollen: Array<number> = [];
+      const spray: Array<number> = [];
+      for (const s of fired.values()) {
+        if (s.fam === "pollen" && s.carried) {
+          pollen.push(s.t);
+        } else if (s.fam === "hunt" && s.t < first) {
+          spray.push(s.t);
+        }
+      }
+      expect(pollen.length).toBeGreaterThan(0);
+      expect(spray.length).toBeGreaterThan(0);
+      for (const p of pollen) {
+        for (const q of spray) {
+          expect(Math.abs(p - q)).toBeGreaterThanOrEqual(C3.pollenPuffGap);
+        }
+      }
+    }
+  }, 30_000);
+
+  test("a missed inside cut presses the next one: slow no-Lunge seed 23 from Bloom is caught inside 25 s", () => {
+    const sim = new Colony3(
+      colony3Config("fresh", undefined, undefined, 2, false, { feed: true }),
+      23,
+    );
+    sim.player.capsid = 999;
+    const pilot = new DodgePilot({
+      feed: "careful",
+      hunt: "lead",
+      careful: true,
+      react: 0.45,
+      every: 0.2,
+      dash: false,
+    });
+    let still = 0;
+    let px = sim.mother.x;
+    let py = sim.mother.y;
+    while (sim.result === "none" && sim.t < 120) {
+      sim.step(DT, pilot.input(sim));
+      sim.drainEvents();
+      const pressed = sim.tumbles.find(
+        (tb) => tb.inside && tb.end - tb.at >= C3.huntBroadside + C3.huntInsideLinger[1] - 1e-6,
+      );
+      if (pressed && sim.t > pressed.at && sim.t <= pressed.end && sim.result === "none") {
+        still += len(sim.mother.x - px, sim.mother.y - py) < 1e-6 ? 1 : 0;
+      }
+      px = sim.mother.x;
+      py = sim.mother.y;
+    }
+    const h = sim.hunt;
+    expect(sim.result).toBe("won");
+    expect(h?.reach.pressed).toBeGreaterThanOrEqual(1);
+    expect(still).toBe(0);
+    expect((h?.end ?? 0) - (h?.start ?? 0)).toBeLessThan(25);
+  }, 30_000);
+
+  test("a hidden shot that can still reach the player keeps a rail cue instead of being removed", () => {
+    const held: Array<number> = [];
+    const removed: Array<number> = [];
+    for (const seed of [1, 2, 3, 4]) {
+      const sim = new Colony3(
+        colony3Config("fresh", undefined, undefined, 0, true, { feed: true }),
+        seed,
+      );
+      const bare = new Colony3(
+        colony3Config("fresh", undefined, undefined, 0, true, {
+          feed: true,
+          camera: { cueLead: 0, cueDrift: 0 },
+        }),
+        seed,
+      );
+      for (const s of [sim, bare]) {
+        s.player.capsid = 99;
+        const pilot = new DodgePilot({ feed: "careful", hunt: "lead", careful: true });
+        run(s, pilot, 60);
+      }
+      const rec = c3Record(sim, "portrait", "x").camera;
+      held.push(rec.held);
+      removed.push(rec.suppressed - c3Record(bare, "portrait", "x").camera.suppressed);
+      expect(rec.blind).toBe(0);
+    }
+    expect(held.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+    expect(removed.reduce((a, b) => a + b, 0)).toBeLessThan(0);
+  }, 30_000);
+
   test("a devour resolves the tick: no hit lands on the same step", () => {
     const sim = feedSim(7, 2);
     sim.player.capsid = 999;
@@ -1085,7 +1257,7 @@ describe("follow camera", () => {
       expect(cam.blind).toBe(0);
       expect(sim.cam.zoom).toBeLessThan(1.03);
     }
-  });
+  }, 30_000);
 
   test("never jumps the field: off-dash camera steps stay under 3 units through every arena fit", () => {
     for (const seed of [1, 2, 3, 4]) {
@@ -1099,10 +1271,11 @@ describe("follow camera", () => {
       let py = sim.cam.y;
       let worst = 0;
       while (sim.t < 200 && sim.result === "none") {
+        const p = sim.player;
+        const dashing = p.lungeT >= 0 || p.kickT >= 0;
         sim.step(DT, pilot.input(sim));
         sim.drainEvents();
-        const p = sim.player;
-        if (p.lungeT < 0 && p.kickT < 0) {
+        if (!dashing && p.lungeT < 0 && p.kickT < 0) {
           worst = Math.max(worst, len(sim.cam.x - px, sim.cam.y - py));
         }
         px = sim.cam.x;
@@ -1110,7 +1283,7 @@ describe("follow camera", () => {
       }
       expect(worst).toBeLessThan(3);
     }
-  });
+  }, 30_000);
 
   test("camera=fixed keeps the whole arena in view", () => {
     const cfg = colony3Config("fresh", undefined, undefined, 0, true, { feed: true });

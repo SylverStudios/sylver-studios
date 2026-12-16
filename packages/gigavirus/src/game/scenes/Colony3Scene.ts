@@ -14,6 +14,8 @@ import {
 import type { C3Carry, C3Config, C3Event, C3RunRecord } from "../../sim/proto/colony3.ts";
 import { cameraFromUrl, cameraLine } from "../camera/cameraUrl.ts";
 import type { Controls } from "../input/controls.ts";
+import { DragSteer } from "../input/dragSteer.ts";
+import type { DragMove } from "../input/dragSteer.ts";
 import { TouchDash, touchHandling, touchTeach } from "../input/touchDash.ts";
 import type { DashSide, DashSpot } from "../input/touchDash.ts";
 import { controlVariant, handParam, variantLines } from "../input/touchVariant.ts";
@@ -127,6 +129,8 @@ export class Colony3Scene extends Phaser.Scene {
   private clock = 0;
   private bar = { x: 0, y: 0, w: 0, h: 0 };
   private dash!: TouchDash;
+  private drag: DragSteer | null = null;
+  private dragMove: DragMove = { x: 0, y: 0 };
   private sawLunge = false;
 
   constructor() {
@@ -178,6 +182,8 @@ export class Colony3Scene extends Phaser.Scene {
       handParam(),
     );
     this.controls = this.dash.controls;
+    this.drag = this.dash.variant.drag ? new DragSteer(this.dash.variant.gain ?? 1) : null;
+    this.dragMove = { x: 0, y: 0 };
     this.hud = this.add.graphics().setDepth(40);
     this.pilot =
       services.debug && Number.isFinite(services.bot)
@@ -348,7 +354,45 @@ export class Colony3Scene extends Phaser.Scene {
 
   private worldInput(): { x: number; y: number } {
     const i = run.input;
+    if (this.dragging()) {
+      return this.dragMove;
+    }
     return this.view.toWorldDir(i.moveX, i.moveY);
+  }
+
+  private dragging(): boolean {
+    const i = run.input;
+    return this.drag !== null && i.scheme === "touch" && i.stickActive;
+  }
+
+  private dragAim(): { x: number; y: number } | null {
+    if (!this.drag || run.input.scheme !== "touch") {
+      return null;
+    }
+    const p = this.sim.player;
+    if (len(p.vx, p.vy) > 5) {
+      return { x: p.vx, y: p.vy };
+    }
+    return len(this.dragMove.x, this.dragMove.y) > 0 ? this.dragMove : null;
+  }
+
+  private stepDrag(dt: number): void {
+    const drag = this.drag;
+    if (!drag) {
+      return;
+    }
+    const i = run.input;
+    const p = this.sim.player;
+    this.dragMove = drag.update(dt, {
+      active: !this.paused && !this.pilot && i.scheme === "touch" && i.stickActive,
+      fingerX: i.stickX,
+      fingerY: i.stickY,
+      dpr: services.layout.dpr,
+      cssPerWorld: this.view.frame.s,
+      playerX: p.x,
+      playerY: p.y,
+      toWorld: (dx, dy) => this.view.toWorldDir(dx, dy),
+    });
   }
 
   private desktop(): boolean {
@@ -389,6 +433,7 @@ export class Colony3Scene extends Phaser.Scene {
       }
     }
     this.dash.update(dtReal);
+    this.stepDrag(dtReal);
     this.applyHandling();
     const sim = this.sim;
     if (!this.paused) {
@@ -410,7 +455,7 @@ export class Colony3Scene extends Phaser.Scene {
         while (this.acc >= STEP) {
           this.acc -= STEP;
           const dir = this.pilot ? null : this.worldInput();
-          const aim = this.pilot ? null : this.cursorAim();
+          const aim = this.pilot ? null : (this.cursorAim() ?? this.dragAim());
           const input = this.pilot
             ? this.pilot.input(sim)
             : { moveX: dir?.x ?? 0, moveY: dir?.y ?? 0, lunge, aimX: aim?.x, aimY: aim?.y };
@@ -557,6 +602,9 @@ export class Colony3Scene extends Phaser.Scene {
   }
 
   private teachDone(): boolean {
+    if (this.cfg.feed && this.sim.hunt) {
+      return true;
+    }
     return this.bitten && (!this.cfg.feed || this.dash.dashedOnce || this.deskTeach());
   }
 
@@ -621,7 +669,14 @@ export class Colony3Scene extends Phaser.Scene {
         g.fillRect(bx + barW * b - d * 0.75, by - 2 * d, 1.5 * d, barH + 4 * d);
       }
     }
-    this.dash.draw(g, !this.dash.dashedOnce && !this.ended, !this.pilot);
+    this.dash.draw(g, !this.dash.dashedOnce && !this.ended, !this.pilot && !this.drag);
+    if (this.drag?.active && !this.paused) {
+      const pl = sim.player;
+      const cx = this.view.sx(pl.x + this.drag.ox, pl.y + this.drag.oy);
+      const cy = this.view.sy(pl.x + this.drag.ox, pl.y + this.drag.oy);
+      g.lineStyle(1.5 * d, 0xff_ff_ff, 0.85);
+      g.strokeCircle(cx, cy, 6 * d);
+    }
     if (
       !this.teachDone() &&
       !this.paused &&
@@ -765,6 +820,9 @@ export class Colony3Scene extends Phaser.Scene {
     this.controls.suspend();
     this.teach?.destroy();
     this.teach = null;
+    if (this.drag) {
+      this.dash.log.drag = { ...this.drag.log };
+    }
     const rec = c3Record(
       this.sim,
       this.orient(),
@@ -808,6 +866,11 @@ export class Colony3Scene extends Phaser.Scene {
               ? [
                   `DASHES ${rec.dash.accepted}  PAD ${rec.dash.pad}  2ND FINGER ${rec.dash.finger}  RE-TAP ${rec.dash.retap}  KEYS ${rec.dash.keys + rec.dash.mouse}  NO CHARGE ${rec.dash.dry}`,
                   `RE-TAP MISSES LATE ${rec.dash.late}  OFF TIP ${rec.dash.far}  SHORT HOLD ${rec.dash.short}  REGRIP ${rec.dash.accidental}`,
+                ]
+              : []),
+            ...(rec.dash?.drag
+              ? [
+                  `DRAG GRABS ${rec.dash.drag.grabs}  ACTIVE ${secs(rec.dash.drag.activeT)}  AT LEASH ${secs(rec.dash.drag.leashT)}  MEAN OFFSET ${rec.dash.drag.offset}PX`,
                 ]
               : []),
             `DAUGHTERS ${rec.daughtersEaten}/2  PODS ${rec.podsEaten}  REVERSAL ${secs(rec.firstReversal)}`,
