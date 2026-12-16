@@ -84,7 +84,7 @@ export const THREAT = {
   railOwn: 0.35,
   railHorizon: 1.25,
   heldGap: 0.5,
-  bornAge: 0.1,
+  bornAge: -1,
   openAt: 4,
   claimAhead: 3.2,
   claimLate: 0.8,
@@ -495,14 +495,8 @@ export class DishThreats implements StageThreats, ThreatReader {
     return closing > 0 && out < closing * THREAT.railHorizon;
   }
 
-  incoming(c: Creature, host: ThreatHost): boolean {
-    if (c.species.hazard || this.attacks.has(c.id)) {
-      return true;
-    }
-    const p = host.player;
-    const d = len(p.x - c.x, p.y - c.y) || 1;
-    const own = (c.vx * (p.x - c.x) + c.vy * (p.y - c.y)) / d;
-    return own >= host.topSpeed * THREAT.railOwn;
+  incoming(_c: Creature, _host: ThreatHost): boolean {
+    return true;
   }
 
   railSources(host: ThreatHost): Array<RailSource> {

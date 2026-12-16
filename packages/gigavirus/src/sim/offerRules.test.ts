@@ -35,6 +35,13 @@ function stepN(sim: Sim, n: number): Array<SimEvent> {
   return events;
 }
 
+function warned(sim: Sim, c: Creature): Creature {
+  const gate = sim.stageThreats!.gate;
+  gate.cue.start(c.id, sim.time - gate.hidden);
+  gate.seen.add(c.id);
+  return c;
+}
+
 function changesPlay(offer: ReadonlyArray<MutationDef>): boolean {
   return offer.some((def) => CHANGES_PLAY.has(def.id));
 }
@@ -238,7 +245,7 @@ describe("Cytokine Storm", () => {
     let target: Creature | undefined;
     const sim = stormTick(9, (s) => {
       const p = s.player;
-      s.debugSpawn("amoeba", p.x + 20, p.y, 16).stun = 999;
+      warned(s, s.debugSpawn("amoeba", p.x + 20, p.y, 16)).stun = 999;
       target = s.debugSpawn("bacillus", p.x - 80, p.y, 9.8);
       target.stun = 999;
       expect(target.edible).toBe(true);
@@ -281,7 +288,7 @@ describe("cause of death", () => {
     const ctx = new RunContext(save.meta, save.stats);
     const sim = quietSim();
     sim.player.capsid = 1;
-    const big = sim.debugSpawn("amoeba", 30, 0, 30);
+    const big = warned(sim, sim.debugSpawn("amoeba", 30, 0, 30));
     big.stun = 999;
     const events = stepN(sim, 2);
     const death = events.find((e) => e.type === "death");

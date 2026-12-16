@@ -7,6 +7,7 @@ import { defaultSave } from "../save.ts";
 import { Sim } from "../sim.ts";
 import { RUN_STAGES, nextStage } from "../progression.ts";
 import { TUNING } from "../tuning.ts";
+import type { Creature } from "../types.ts";
 import { computeDna } from "./dna.ts";
 import { FEATS, lockedMutations, newlyCompleted, EMPTY_FEAT_RUN } from "./feats.ts";
 import { GENES, buyGene, geneLevel, nextCost, totalGeneCost } from "./genes.ts";
@@ -21,6 +22,13 @@ function simFor(ctx: RunContext, seed = 7): Sim {
   const sim = new Sim({ seed, mods: ctx.mods, blocked: ctx.blocked });
   sim.setView(viewFor(sim));
   return sim;
+}
+
+function warned(sim: Sim, c: Creature): Creature {
+  const gate = sim.stageThreats!.gate;
+  gate.cue.start(c.id, sim.time - gate.hidden);
+  gate.seen.add(c.id);
+  return c;
 }
 
 function feed(ctx: RunContext, sim: Sim, events: Array<SimEvent>): void {
@@ -290,7 +298,10 @@ describe("sim under run modifiers", () => {
     expect(ctx.blocked.has("dormant")).toBe(false);
     sim.applyMutation("dormant");
     sim.clearCreatures();
-    const big = sim.debugSpawn("amoeba", sim.player.x + sim.player.r + 6, sim.player.y, 40);
+    const big = warned(
+      sim,
+      sim.debugSpawn("amoeba", sim.player.x + sim.player.r + 6, sim.player.y, 40),
+    );
     big.stun = 99;
     let revived = false;
     for (let i = 0; i < 4 && !revived; i++) {
