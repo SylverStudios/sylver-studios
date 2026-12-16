@@ -35,6 +35,16 @@ export const services = {
   autoDraft:
     params.get("debug") === "1" ? Number.parseFloat(params.get("autodraft") ?? "") : Number.NaN,
   hapticsSupported: typeof navigator.vibrate === "function",
+  protoParam: params.get("proto"),
+  protoKit: params.get("kit"),
+  protoPhase: Number.parseInt(params.get("phase") ?? "", 10),
+  protoLunge: Number.parseFloat(params.get("lunge") ?? ""),
+  protoRecharge: Number.parseFloat(params.get("recharge") ?? ""),
+  protoBud: params.get("bud") === "1",
+  protoSeams: params.get("seams") === "1",
+  protoHandling: Number.parseFloat(params.get("handling") ?? ""),
+  protoBrake: Number.parseFloat(params.get("brake") ?? ""),
+  protoUsed: false,
 };
 
 export function haptic(pattern: number | Array<number>): void {
