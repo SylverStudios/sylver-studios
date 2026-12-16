@@ -1,7 +1,7 @@
 import type { Steer } from "./behaviors.ts";
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import { huntersAllowed } from "./dishPressure.ts";
-import type { SimEvent } from "./events.ts";
+import type { HitCredit, SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import type { Vec2 } from "./twists.ts";
 import type { Creature, HunterSlots, SpeciesDef, ViewRect, ViewZone } from "./types.ts";
@@ -73,8 +73,9 @@ export interface StageThreats {
   readonly gate: ThreatGate;
   update(host: ThreatHost, dt: number): void;
   allowHit(c: Creature, host: ThreatHost): boolean;
-  admitAlert(c: Creature, host: ThreatHost): boolean;
+  admitAlert?(c: Creature, host: ThreatHost): boolean;
   releaseTell?(c: Creature, host: ThreatHost): boolean;
+  credit?(c: Creature, host: ThreatHost): HitCredit;
   guide?(c: Creature, host: ThreatHost, out: Steer): void;
   railSources(host: ThreatHost): Array<RailSource>;
   recue(time: number): void;

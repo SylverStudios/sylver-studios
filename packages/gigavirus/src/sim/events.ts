@@ -1,3 +1,11 @@
+export interface HitCredit {
+  attackId: number;
+  cue: "visible" | "edge";
+  creditMs: number;
+  needMs: number;
+  reversalS: number;
+}
+
 export type SimEvent =
   | {
       type: "eat";
@@ -29,6 +37,11 @@ export type SimEvent =
       byId: number;
       bySpecies: string;
       fatal: boolean;
+      attackId?: number;
+      cue?: HitCredit["cue"];
+      creditMs?: number;
+      needMs?: number;
+      reversalS?: number;
     }
   | {
       type: "death";
