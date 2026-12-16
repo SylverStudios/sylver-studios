@@ -47,6 +47,7 @@ export interface HuntPursuit {
   accel: number;
   sense: number;
   giveUp: number;
+  wallLane: number;
 }
 
 export interface Steer {
@@ -236,9 +237,40 @@ const patrol: BehaviorFn = (c, ctx, dt, out) => {
   out.cap = cap;
 };
 
+const CHASE_TO = { x: 0, y: 0 };
+
+export function chaseTarget(
+  c: Creature,
+  ctx: Pick<BehaviorContext, "arenaR" | "player">,
+  lead: number,
+  lane: number,
+): Vec2 {
+  const pl = ctx.player;
+  CHASE_TO.x = pl.x + pl.vx * lead;
+  CHASE_TO.y = pl.y + pl.vy * lead;
+  const d = len(pl.x, pl.y);
+  if (lane <= 0 || d <= 0 || ctx.arenaR - d - pl.r >= lane) {
+    return CHASE_TO;
+  }
+  const nx = pl.x / d;
+  const ny = pl.y / d;
+  const along = (pl.vy * nx - pl.vx * ny) * lead;
+  let x = pl.x - ny * along;
+  let y = pl.y + nx * along;
+  const lim = ctx.arenaR - c.r;
+  const td = len(x, y);
+  if (td > lim) {
+    x *= lim / td;
+    y *= lim / td;
+  }
+  CHASE_TO.x = x;
+  CHASE_TO.y = y;
+  return CHASE_TO;
+}
+
 const HUNT_WANDER = 0;
 const HUNT_ALERT = 1;
-const HUNT_CHASE = 2;
+export const HUNT_CHASE = 2;
 const HUNT_FLEE = 3;
 
 const hunt: BehaviorFn = (c, ctx, dt, out) => {
@@ -291,13 +323,8 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
     }
     case HUNT_CHASE: {
       const lead = 0.35;
-      seek(
-        c,
-        ctx.player.x + ctx.player.vx * lead,
-        ctx.player.y + ctx.player.vy * lead,
-        chase?.accel ?? p.accel,
-        out,
-      );
+      const to = chaseTarget(c, ctx, lead, chase?.wallLane ?? 0);
+      seek(c, to.x, to.y, chase?.accel ?? p.accel, out);
       noise(ctx, (p.jitter ?? 40) * 0.5, dt, out);
       cap = chase?.speed ?? p.speed;
       if (gap > reach * 1.5) {

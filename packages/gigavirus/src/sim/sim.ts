@@ -1,10 +1,11 @@
-import { BEHAVIORS, initBehaviorState } from "./behaviors.ts";
+import { BEHAVIORS, HUNT_CHASE, initBehaviorState } from "./behaviors.ts";
 import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
 import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
 import { bossDef } from "./bosses.ts";
 import { Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
+import { feedPaceGain } from "./feedPace.ts";
 import type { ThreatHost } from "./dishThreats.ts";
 import type { DirectorHost } from "./director.ts";
 import type { SimEvent } from "./events.ts";
@@ -428,7 +429,10 @@ export class Sim {
 
   efficiency(): number {
     const g = TUNING.growth;
-    const stageScale = this.phase === "feed" ? (this.stage.feedGrowthScale ?? 1) : 1;
+    const stageScale =
+      this.phase === "feed"
+        ? (this.stage.feedGrowthScale ?? 1) * feedPaceGain(this.stage.feedPace, this.player.r)
+        : 1;
     return (
       g.efficiency *
       stageScale *
@@ -675,6 +679,7 @@ export class Sim {
             accel: DISH_PRESSURE.chaseAccel,
             sense: DISH_PRESSURE.chaseSense,
             giveUp: DISH_PRESSURE.chaseGiveUp,
+            wallLane: DISH_PRESSURE.wallLane,
           }
         : undefined,
       admitAlert: hunting ? (c) => hunting.admitAlert(c, this.threatHost()) : undefined,
@@ -833,11 +838,20 @@ export class Sim {
       c.x = nx * limit;
       c.y = ny * limit;
       const radial = c.vx * nx + c.vy * ny;
+      const slide =
+        this.phase === "feed" &&
+        DISH_PRESSURE.wallLane > 0 &&
+        this.threats !== null &&
+        c.species.behavior === "hunt" &&
+        c.mode === HUNT_CHASE;
       if (radial > 0) {
-        c.vx -= nx * radial * 1.6;
-        c.vy -= ny * radial * 1.6;
+        const k = slide ? 1 : 1.6;
+        c.vx -= nx * radial * k;
+        c.vy -= ny * radial * k;
       }
-      c.wallTimer = 0.12;
+      if (!slide) {
+        c.wallTimer = 0.12;
+      }
       if (c.species.behavior === "patrol") {
         c.heading = Math.atan2(-c.y, -c.x) + this.worldRng.range(-0.6, 0.6);
       }

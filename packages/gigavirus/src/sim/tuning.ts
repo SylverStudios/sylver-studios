@@ -78,6 +78,10 @@ export const TUNING = {
     graceTime: 20,
     graceSafeScreens: 0.5,
     graceFadeTime: 15,
+    rimFoodBand: 100,
+    rimFoodKeep: 1,
+    rimFoodShiftMin: 120,
+    rimFoodShiftMax: 200,
   },
 
   boss: {

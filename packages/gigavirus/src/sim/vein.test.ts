@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
+import { feedPaceGain } from "./feedPace.ts";
 import { biteTargets, MACROPHAGE } from "./macrophage.ts";
 import { len, TAU } from "./math.ts";
 import { nextStage, syntheticCarry } from "./progression.ts";
@@ -144,6 +145,10 @@ describe("current lanes", () => {
   });
 });
 
+function unpaced(s: Sim): number {
+  return s.efficiency() / feedPaceGain(s.stage.feedPace, s.player.r);
+}
+
 describe("stage pacing", () => {
   it("scales feed growth by the stage's feed growth scale and leaves the apex fight alone", () => {
     const scale = stageById("vein").feedGrowthScale ?? 1;
@@ -152,12 +157,12 @@ describe("stage pacing", () => {
     const vein = veinSim();
     dish.setPlayerRadius(20);
     vein.setPlayerRadius(20);
-    expect(vein.efficiency()).toBeCloseTo(dish.efficiency() * scale, 9);
+    expect(vein.efficiency()).toBeCloseTo(unpaced(dish) * scale, 9);
     const boss = bossSim();
     expect(boss.phase).toBe("boss");
     const ref = new Sim({ seed: 1, stageId: "dish" });
     ref.setPlayerRadius(boss.player.r);
-    expect(boss.efficiency()).toBeCloseTo(ref.efficiency(), 9);
+    expect(boss.efficiency()).toBeCloseTo(unpaced(ref), 9);
   });
 });
 

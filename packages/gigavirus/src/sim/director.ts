@@ -1,9 +1,10 @@
 import { HUNTER_BEHAVIORS } from "./behaviors.ts";
-import { clamp, len, lerp } from "./math.ts";
+import { clamp, clamp01, len, lerp } from "./math.ts";
 import { HUNTING_SEASON_CAP } from "./meta/resistance.ts";
 import type { Rng } from "./rng.ts";
 import { bodyRadius, speciesById } from "./species.ts";
 import { TUNING } from "./tuning.ts";
+import type { Vec2 } from "./twists.ts";
 import type { Creature, DirectorTuning, SpeciesDef, StageDef, ViewRect } from "./types.ts";
 
 export interface DirectorHost {
@@ -41,6 +42,27 @@ function aliveCap(host: DirectorHost, def: SpeciesDef): number {
 const VARIANCE_MIN = 0.8;
 const VARIANCE_MAX = 1.25;
 const INTRO_SLACK = 0.12;
+
+export function rimFoodSpot(
+  rng: Rng,
+  t: DirectorTuning,
+  arenaR: number,
+  x: number,
+  y: number,
+  r: number,
+): Vec2 {
+  const d = len(x, y);
+  const room = arenaR - r - d;
+  if (t.rimFoodKeep >= 1 || room >= t.rimFoodBand || d <= 0) {
+    return { x, y };
+  }
+  const keep = lerp(t.rimFoodKeep, 1, clamp01(room / t.rimFoodBand));
+  if (rng.next() < keep) {
+    return { x, y };
+  }
+  const nd = Math.max(0, d - rng.range(t.rimFoodShiftMin, t.rimFoodShiftMax));
+  return { x: (x / d) * nd, y: (y / d) * nd };
+}
 
 function unlocked(host: DirectorHost, def: SpeciesDef, ladder: ReadonlyArray<SpeciesDef>): boolean {
   const gate = def.minProgress ?? 0;
@@ -219,6 +241,22 @@ export class Director {
       if (len(x, y) > host.arenaR - r - 4) {
         continue;
       }
+      if (!dangerous) {
+        const spot = rimFoodSpot(this.rng, this.tuning(host), host.arenaR, x, y, r);
+        if (spot.x !== x || spot.y !== y) {
+          const pad = r + 6;
+          if (
+            spot.x > v.x - pad &&
+            spot.x < v.x + v.w + pad &&
+            spot.y > v.y - pad &&
+            spot.y < v.y + v.h + pad
+          ) {
+            continue;
+          }
+          x = spot.x;
+          y = spot.y;
+        }
+      }
       const heading = dangerous
         ? inward + this.rng.sign() * this.rng.range(1.75, 2.1)
         : inward + this.rng.range(-0.7, 0.7);
@@ -380,7 +418,14 @@ export class Director {
     const dangerous = choice.r >= host.edibleR;
     const def = choice.def;
     const hunterInGrace = dangerous && host.graceR > 0 && HUNTER_BEHAVIORS.has(def.behavior);
-    const pos = this.findSpawnPoint(host, choice.r, initial, dangerous, hunterInGrace);
+    const pos = this.findSpawnPoint(
+      host,
+      choice.r,
+      initial,
+      dangerous,
+      hunterInGrace,
+      !initial && !dangerous,
+    );
     if (!pos) {
       return;
     }
@@ -396,6 +441,7 @@ export class Director {
     initial: boolean,
     dangerous: boolean,
     keepClear = false,
+    rimTaper = false,
   ): { x: number; y: number } | undefined {
     const t = this.tuning(host);
     const v = host.view;
@@ -413,10 +459,15 @@ export class Director {
     for (let i = 0; i < 40; i++) {
       const a = this.rng.angle();
       const d = Math.sqrt(lerp(inner * inner, outer * outer, this.rng.next()));
-      const x = host.playerX + Math.cos(a) * d;
-      const y = host.playerY + Math.sin(a) * d;
+      let x = host.playerX + Math.cos(a) * d;
+      let y = host.playerY + Math.sin(a) * d;
       if (len(x, y) > limit || d < clear) {
         continue;
+      }
+      if (rimTaper) {
+        const spot = rimFoodSpot(this.rng, t, host.arenaR, x, y, r);
+        x = spot.x;
+        y = spot.y;
       }
       if (!initial) {
         const inView =
