@@ -514,7 +514,12 @@ export class MenuNav {
   private index = 0;
   private readonly items: Array<PixelButton>;
 
-  constructor(scene: Phaser.Scene, items: Array<PixelButton>, onBack?: () => void) {
+  constructor(
+    scene: Phaser.Scene,
+    items: Array<PixelButton>,
+    onBack?: () => void,
+    onMove?: (index: number) => void,
+  ) {
     this.items = items;
     const kb = scene.input.keyboard;
     if (!kb) {
@@ -528,6 +533,7 @@ export class MenuNav {
       cancel();
       this.items[this.index]?.setFocus(false);
       this.index = (this.index + d + this.items.length) % this.items.length;
+      onMove?.(this.index);
       this.items[this.index]?.setFocus(true);
     };
     kb.on("keydown-UP", () => move(-1));

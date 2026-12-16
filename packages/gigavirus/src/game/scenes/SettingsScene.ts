@@ -118,15 +118,40 @@ export class SettingsScene extends Phaser.Scene {
     ];
     const rowTouch = Math.max(15, touchUnits(44));
     const pitch = Math.max(19, rowTouch + 3);
-    const cols = 36 + (rows.length + 1.5) * pitch + 32 > L.uiH - 8 ? 2 : 1;
+    const vw = 58;
+    const inRun = this.from !== "Title";
+    const resetText = inRun ? "RESET SAVE (FROM TITLE)" : "RESET SAVE";
+    const labels = rows.map((row) =>
+      pixelText(this, 0, 0, row.label, {
+        size: 1,
+        bold: true,
+        color: row.disabled ? 0x5b_6f_6c : COLORS.white,
+        originX: 0,
+      }),
+    );
+    const labelW = Math.max(...labels.map((t) => t.width)) / u;
+    const probe = pixelText(this, 0, 0, inRun ? resetText : "ERASE EVERYTHING?", { bold: true });
+    const resetW = probe.width / u + (inRun ? 13 : 0);
+    probe.destroy();
+    const room = L.uiH - 8;
+    const wideCol = (Math.min(420, L.uiW - 10) - 24) / 2;
+    const fitsWide = labelW + 4 + vw + 8 <= wideCol && resetW + 12 <= wideCol - 8;
+    const tallH = 36 + (rows.length + 1.5) * pitch + 32;
+    const cols = tallH > room && fitsWide ? 2 : 1;
     const perCol = Math.ceil(rows.length / cols);
     const pw = cols === 2 ? Math.min(420, L.uiW - 10) : Math.min(224, L.uiW - 10);
-    const contentH = 36 + (perCol + (cols === 2 ? 0.5 : 1.5)) * pitch + (cols === 2 ? 40 : 32);
-    const ph = Math.min(cols === 2 ? contentH : Math.max(225, contentH), L.uiH - 8);
+    const lines = cols === 2 ? perCol : rows.length + 1;
+    const tail = pitch / 2 + (cols === 2 ? 40 : 32);
+    const contentH = 36 + lines * pitch + tail;
+    const ph = Math.min(cols === 2 ? contentH : Math.max(225, contentH), room);
+    const shown = Math.max(1, Math.min(lines, Math.floor((ph - 36 - tail) / pitch)));
     const cy = L.h / 2;
     const panel = nine(this, "ui.panel", L.w / 2, cy, pw, ph);
     panel.setScale(u * 0.9);
     this.tweens.add({ targets: panel, scale: u, duration: 240, ease: "Back.Out" });
+    for (const t of labels) {
+      this.children.bringToTop(t);
+    }
     const top = cy - (ph / 2) * u;
     pixelText(this, L.w / 2, top + 14 * u, "SETTINGS", {
       size: 2,
@@ -140,22 +165,17 @@ export class SettingsScene extends Phaser.Scene {
     const y0 = top + 36 * u;
     const colW = (pw - 24) / cols;
     const colLeft = (c: number): number => L.w / 2 - (pw / 2 - 12 - c * colW) * u;
-    const vw = 58;
+    const listed: Array<Array<Phaser.GameObjects.Container | Phaser.GameObjects.BitmapText>> = [];
     for (const [i, row] of rows.entries()) {
       const c = Math.floor(i / perCol);
-      const y = y0 + (i % perCol) * rowH;
       const lx = colLeft(c);
       const vx = lx + (colW - (c < cols - 1 ? 8 : 0) - vw / 2) * u;
-      pixelText(this, lx, y, row.label, {
-        size: 1,
-        bold: true,
-        color: row.disabled ? 0x5b_6f_6c : COLORS.white,
-        originX: 0,
-      });
+      const label = labels[i];
+      label.x = Math.round(lx);
       const btn: PixelButton = new PixelButton(
         this,
         vx,
-        y,
+        y0,
         row.value(),
         () => {
           row.change(1);
@@ -164,14 +184,14 @@ export class SettingsScene extends Phaser.Scene {
         { width: vw, height: rowTouch, locked: row.disabled },
       );
       buttons.push(btn);
+      (listed[i % perCol] ??= []).push(label, btn);
     }
-    const resetY = y0 + perCol * rowH + 4 * u;
     const credits = "Font: Ark Pixel (OFL)\nAudio: elevenlabs.io, Eleven Music";
     const backH = Math.max(18, rowTouch);
     const actW = cols === 2 ? colW - 8 : pw - 24;
     const resetX = cols === 2 ? colLeft(0) + (actW / 2) * u : L.w / 2;
     const backX = cols === 2 ? colLeft(1) + (actW / 2 + 8) * u : L.w / 2;
-    const backY = cols === 2 ? resetY : resetY + rowH;
+    const backY = y0 + shown * rowH + 4 * u;
     const backBottom = backY + (backH / 2 + 4) * u;
     const panelInner = cy + (ph / 2 - 6) * u;
     const footer = pixelText(this, L.w / 2, (backBottom + panelInner) / 2, credits, {
@@ -180,13 +200,12 @@ export class SettingsScene extends Phaser.Scene {
       maxWidth: (pw - 10) * u,
       align: 1,
     });
-    const inRun = this.from !== "Title";
     let timer: Phaser.Time.TimerEvent | null = null;
     const reset: PixelButton = new PixelButton(
       this,
       resetX,
-      resetY,
-      inRun ? "RESET SAVE (FROM TITLE)" : "RESET SAVE",
+      backY,
+      resetText,
       () => {
         if (inRun) {
           return;
@@ -228,7 +247,84 @@ export class SettingsScene extends Phaser.Scene {
       color: 0xb8_ff_f0,
     });
     buttons.push(reset, back);
-    new MenuNav(this, buttons, () => this.close());
+    if (cols === 1) {
+      listed.push([reset]);
+    }
+    const lineOf = (i: number): number => (i < rows.length ? i % perCol : lines - 1);
+    const more = this.add.graphics();
+    let first = 0;
+    const place = (): void => {
+      for (const [i, line] of listed.entries()) {
+        const slot = i - first;
+        const vis = slot >= 0 && slot < shown;
+        const y = Math.round(y0 + slot * rowH + (i === rows.length ? 4 * u : 0));
+        for (const o of line) {
+          o.y = y;
+          o.setVisible(vis);
+          if (o.input) {
+            o.input.enabled = vis;
+          }
+        }
+      }
+      more.clear();
+      if (lines <= shown) {
+        return;
+      }
+      const trackTop = y0 - (rowTouch / 2) * u;
+      const trackH = (shown - 1) * rowH + rowTouch * u;
+      const gx = L.w / 2 + (pw / 2 - 9) * u;
+      more.fillStyle(0x1b_4a_46, 1);
+      more.fillRect(gx, trackTop, 2 * u, trackH);
+      more.fillStyle(COLORS.aqua, 1);
+      more.fillRect(
+        gx,
+        trackTop + (trackH * first) / lines,
+        2 * u,
+        Math.max(4 * u, (trackH * shown) / lines),
+      );
+      if (first + shown < lines) {
+        const ay = y0 + (shown - 0.5) * rowH + u;
+        more.fillTriangle(L.w / 2 - 4 * u, ay, L.w / 2 + 4 * u, ay, L.w / 2, ay + 3 * u);
+      }
+    };
+    const scrollTo = (n: number): void => {
+      const next = Math.max(0, Math.min(lines - shown, n));
+      if (next !== first) {
+        first = next;
+        place();
+      }
+    };
+    place();
+    if (lines > shown) {
+      let dragY: number | null = null;
+      this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
+        dragY = p.y;
+      });
+      this.input.on("pointerup", () => {
+        dragY = null;
+      });
+      this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
+        if (dragY === null || !p.isDown || Math.abs(dragY - p.y) < rowH * 0.6) {
+          return;
+        }
+        scrollTo(first + Math.sign(dragY - p.y));
+        dragY = p.y;
+      });
+      this.input.on("wheel", (_p: unknown, _o: unknown, _dx: number, dy: number) => {
+        scrollTo(first + Math.sign(dy));
+      });
+    }
+    new MenuNav(
+      this,
+      buttons,
+      () => this.close(),
+      (i) => {
+        const line = lineOf(i);
+        if (i < rows.length || (cols === 1 && i === rows.length)) {
+          scrollTo(line < first ? line : line >= first + shown ? line - shown + 1 : first);
+        }
+      },
+    );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.input.keyboard?.removeAllListeners(),
     );

@@ -58,6 +58,22 @@ describe("drag to point", () => {
     expect(d.log.grabs).toBe(2);
   });
 
+  test("a Lunge carries the cursor with the virus instead of leaving it behind", () => {
+    const d = new DragSteer(1);
+    d.update(1 / 60, frame());
+    d.update(1 / 60, frame({ fingerX: 140 }));
+    for (let x = 50; x <= 300; x += 50) {
+      d.update(1 / 60, frame({ fingerX: 140, playerX: x, carry: true }));
+    }
+    expect(d.ox).toBeCloseTo(10);
+    const m = d.update(1 / 60, frame({ fingerX: 140, playerX: 300 }));
+    expect(m.x).toBeGreaterThan(0);
+    const still = new DragSteer(1);
+    still.update(1 / 60, frame());
+    const back = still.update(1 / 60, frame({ playerX: 280 }));
+    expect(back.x).toBeLessThan(0);
+  });
+
   test("screen drags map through the view rotation in landscape", () => {
     const d = new DragSteer(1);
     d.update(1 / 60, frame({ toWorld: rot }));

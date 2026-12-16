@@ -45,6 +45,7 @@ export class PlayControls {
   readonly controls: Controls;
   private drag: DragSteer | null;
   private dragMove: DragMove = { x: 0, y: 0 };
+  private lunged = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -71,6 +72,9 @@ export class PlayControls {
 
   update(dt: number, bot: boolean): void {
     this.controls.update();
+    if (run.frozen) {
+      run.input.lungeQueued = false;
+    }
     this.dash.update(dt);
     if (!bot) {
       this.stepDrag(dt);
@@ -150,6 +154,9 @@ export class PlayControls {
     const i = run.input;
     const p = this.host.sim().player;
     const L = services.layout;
+    const lunging = p.lungeActive > 0;
+    const carry = lunging || this.lunged;
+    this.lunged = lunging;
     this.dragMove = drag.update(dt, {
       active: !this.host.blocked() && i.scheme === "touch" && i.stickActive,
       fingerX: i.stickX,
@@ -158,6 +165,7 @@ export class PlayControls {
       cssPerWorld: this.host.zoom() / L.dpr,
       playerX: p.x,
       playerY: p.y,
+      carry,
       toWorld: screenToWorld,
     });
     if (drag.active) {

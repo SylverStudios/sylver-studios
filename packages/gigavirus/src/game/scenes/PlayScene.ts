@@ -56,7 +56,7 @@ const DASH_PROMPT_S = 4;
 function swimHint(): string {
   return services.layout.touch
     ? "Drag anywhere to swim. Eat what is smaller than you."
-    : "WASD or arrows to swim. Eat what is smaller than you.";
+    : "WASD moves, mouse aims, click or Space dashes. Eat what is smaller than you.";
 }
 
 export interface PlayData {

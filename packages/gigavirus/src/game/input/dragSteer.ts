@@ -12,6 +12,7 @@ export interface DragFrame {
   cssPerWorld: number;
   playerX: number;
   playerY: number;
+  carry?: boolean;
   toWorld: (dx: number, dy: number) => { x: number; y: number };
 }
 
@@ -60,8 +61,9 @@ export class DragSteer {
     const w = f.toWorld((f.fingerX - this.fx) / f.dpr, (f.fingerY - this.fy) / f.dpr);
     this.fx = f.fingerX;
     this.fy = f.fingerY;
-    this.ox += (w.x * this.gain) / scale - (f.playerX - this.px);
-    this.oy += (w.y * this.gain) / scale - (f.playerY - this.py);
+    const keep = f.carry ? 0 : 1;
+    this.ox += (w.x * this.gain) / scale - keep * (f.playerX - this.px);
+    this.oy += (w.y * this.gain) / scale - keep * (f.playerY - this.py);
     this.px = f.playerX;
     this.py = f.playerY;
     const leash = DRAG_LEASH / scale;

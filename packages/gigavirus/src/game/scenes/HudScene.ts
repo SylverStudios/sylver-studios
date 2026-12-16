@@ -120,6 +120,24 @@ function calloutFamily(text: string): string {
   return text.replaceAll(/[0-9]+/g, "#");
 }
 
+function padCovers(
+  sim: NonNullable<typeof run.sim>,
+  b: { x: number; y: number; r: number },
+): boolean {
+  const L = services.layout;
+  for (const c of sim.creatures) {
+    if (!c.alive) {
+      continue;
+    }
+    const sx = (c.x - run.camX) * run.zoom + L.w / 2;
+    const sy = (c.y - run.camY) * run.zoom + L.h / 2;
+    if (Math.hypot(sx - b.x, sy - b.y) < b.r * 0.8 + c.r * run.zoom) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export class HudScene extends Phaser.Scene implements HudApi {
   private g!: Phaser.GameObjects.Graphics;
   private pips: Array<Phaser.GameObjects.Image> = [];
@@ -130,6 +148,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private youText!: Phaser.GameObjects.BitmapText;
   private pauseBtn!: Phaser.GameObjects.Container;
   private lungeBtn!: Phaser.GameObjects.Image;
+  private padDim = 0;
   private padG!: Phaser.GameObjects.Graphics;
   private dashLabel!: Phaser.GameObjects.BitmapText;
   private lungeGlow = 0;
@@ -188,6 +207,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.marks = [];
     this.shownScore = 0;
     this.lungeGlow = 0;
+    this.padDim = 0;
     this.levelFlash = 0;
     this.lockT = 0;
     this.locked = false;
@@ -731,11 +751,19 @@ export class HudScene extends Phaser.Scene implements HudApi {
       }
       const radius = b.r;
       const ready = charges > 0;
+      this.padDim += ((visible && padCovers(sim, b) ? 1 : 0) - this.padDim) * 0.25;
       this.lungeBtn.setPosition(b.x, b.y);
-      this.lungeBtn.setAlpha(ready ? 1 : 0.45);
+      this.lungeBtn.setAlpha((ready ? 1 : 0.45) * (1 - 0.75 * this.padDim));
       this.lungeBtn.setTint(ready ? 0xff_ff_ff : 0x8a_8a_9a);
       if (visible) {
-        this.drawPadFx(b, ready ? 1 : prog, dash.flashAge(), sim.stats.lungeCharges, charges);
+        this.drawPadFx(
+          b,
+          ready ? 1 : prog,
+          dash.flashAge(),
+          sim.stats.lungeCharges,
+          charges,
+          1 - 0.75 * this.padDim,
+        );
         g.lineStyle(Math.max(3, u), 0x00_00_00, 0.4);
         g.strokeCircle(b.x, b.y, radius + 2 * u);
         g.lineStyle(Math.max(3, u), charges > 0 ? 0xff_9e_f2 : 0xe0_3c_ff, 1);
@@ -823,11 +851,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
     flashAge: number,
     max: number,
     charges: number,
+    face: number,
   ): void {
     const u = services.layout.ui;
     const pg = this.padG;
     if (fill < 1) {
-      pg.fillStyle(0xff_9e_f2, 0.4);
+      pg.fillStyle(0xff_9e_f2, 0.4 * face);
       pg.slice(b.x, b.y, b.r * 0.9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fill, false);
       pg.fillPath();
     }
