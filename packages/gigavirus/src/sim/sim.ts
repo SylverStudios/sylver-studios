@@ -2398,6 +2398,7 @@ export class Sim {
   recueThreats(): void {
     this.stageThreats?.recue(this.time);
     this.boss?.recue?.(this.time);
+    this.twist?.recue?.(this.time);
   }
 
   private playerReversal(): number {
@@ -2566,6 +2567,8 @@ export class Sim {
       player: { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r, alive: p.alive },
       edibleR: this.edibleRadius(),
       view: this.view,
+      zones: this.controlZones,
+      reversal: this.playerReversal(),
       creatures: this.creatures,
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),

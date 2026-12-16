@@ -9,8 +9,8 @@ export const LANE = {
   margin: 4,
   depths: 7,
   step: 24,
-  rotations: 12,
-  resamples: 3,
+  rotations: 24,
+  resamples: 12,
 } as const;
 
 export interface LaneRing {
