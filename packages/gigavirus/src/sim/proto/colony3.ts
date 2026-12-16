@@ -7,7 +7,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-7b";
+export const PROTO3_BUILD = "c3-feed-8";
 
 export const C3 = {
   P: 195,
@@ -4946,6 +4946,43 @@ export interface C3PhaseRecord {
   twoSource: number;
 }
 
+export interface C3DashTry {
+  k: string;
+  t: number;
+  gap: number;
+  tip: number;
+  throw: number;
+  why: string;
+  acc: boolean;
+}
+
+export interface C3ControlVariant {
+  throw: number;
+  dead: number;
+  curve: number;
+  follow: number;
+  touchHandling: number;
+  pad: boolean;
+  finger: boolean;
+  retap: boolean;
+  hand: string;
+}
+
+export interface C3DashLog {
+  accepted: number;
+  dry: number;
+  pad: number;
+  finger: number;
+  retap: number;
+  keys: number;
+  mouse: number;
+  late: number;
+  far: number;
+  short: number;
+  accidental: number;
+  tries: Array<C3DashTry>;
+}
+
 export interface C3HuntRecord {
   duration: number;
   hits: number;
@@ -5021,6 +5058,8 @@ export interface C3RunRecord {
   feedGate: { checked: number; rotated: number; sealed: number; rebanked: number };
   orient: string;
   input: string;
+  dash: C3DashLog | null;
+  controls: C3ControlVariant | null;
   at: string;
 }
 
@@ -5028,7 +5067,14 @@ function r2(v: number): number {
   return Math.round(v * 100) / 100;
 }
 
-export function c3Record(sim: Colony3, orient: string, at: string, input = "sim"): C3RunRecord {
+export function c3Record(
+  sim: Colony3,
+  orient: string,
+  at: string,
+  input = "sim",
+  dash: C3DashLog | null = null,
+  controls: C3ControlVariant | null = null,
+): C3RunRecord {
   sim.flushApproaches();
   const m = sim.metrics;
   const meas = Math.max(1e-6, m.measured);
@@ -5134,6 +5180,8 @@ export function c3Record(sim: Colony3, orient: string, at: string, input = "sim"
     feedGate: { ...m.feedGate },
     orient,
     input,
+    dash: dash ? { ...dash, tries: dash.tries.map((x) => ({ ...x })) } : null,
+    controls: controls ? { ...controls } : null,
     at,
   };
 }

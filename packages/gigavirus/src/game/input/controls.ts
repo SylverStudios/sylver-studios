@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { RETAP, RetapDetector } from "./gesture.ts";
+import type { RetapTuning } from "./gesture.ts";
 
 export interface ButtonZone {
   x: number;
@@ -11,8 +12,16 @@ export interface ButtonZone {
 
 export type InputDevice = "touch" | "mouse+keys";
 
+export type FingerDash = "release" | "down" | "off";
+
 export interface ControlsOptions {
   cursorAim?: boolean;
+  retap?: RetapTuning | null;
+  stickRadius?: number;
+  stickDead?: number;
+  stickCurve?: number;
+  stickFollow?: number;
+  finger?: FingerDash;
 }
 
 export class Controls {
@@ -26,13 +35,24 @@ export class Controls {
   private touchTaps = new Map<number, number>();
   private readonly quarantine = new Set<number>();
   private suspended = false;
-  private readonly retap = new RetapDetector(RETAP);
+  private readonly retap: RetapDetector | null;
+  private readonly stickCss: number;
+  private readonly deadCss: number;
+  private readonly curve: number;
+  private readonly follow: number;
+  private readonly finger: FingerDash;
   private lastStickX = 0;
   private lastStickY = 0;
 
   constructor(scene: Phaser.Scene, opts: ControlsOptions = {}) {
     this.scene = scene;
     this.cursorAim = opts.cursorAim ?? false;
+    this.retap = opts.retap === null ? null : new RetapDetector(opts.retap ?? RETAP);
+    this.stickCss = opts.stickRadius ?? 44;
+    this.deadCss = opts.stickDead ?? this.stickCss * 0.12;
+    this.curve = opts.stickCurve ?? 1;
+    this.follow = opts.stickFollow ?? 1.6;
+    this.finger = opts.finger ?? "release";
     const kb = scene.input.keyboard;
     if (kb) {
       const codes = Phaser.Input.Keyboard.KeyCodes;
@@ -85,7 +105,7 @@ export class Controls {
   suspend(): void {
     this.suspended = true;
     this.touchTaps.clear();
-    this.retap.reset();
+    this.retap?.reset();
     for (const p of this.scene.input.manager.pointers) {
       if (p.isDown) {
         this.quarantine.add(p.id);
@@ -123,7 +143,7 @@ export class Controls {
       }
       if (!i.stickActive) {
         const dpr = services.layout.dpr;
-        const retap = this.retap.retouch(this.scene.time.now, p.x / dpr, p.y / dpr);
+        const retap = this.retap?.retouch(this.scene.time.now, p.x / dpr, p.y / dpr) ?? false;
         i.stickActive = true;
         i.stickId = p.id;
         i.stickOX = retap ? p.x - this.lastStickX : p.x;
@@ -133,7 +153,9 @@ export class Controls {
         if (retap) {
           i.lungeQueued = true;
         }
-      } else {
+      } else if (this.finger === "down") {
+        i.lungeQueued = true;
+      } else if (this.finger === "release") {
         this.touchTaps.set(p.id, this.scene.time.now);
       }
       return;
@@ -172,9 +194,10 @@ export class Controls {
       const dx = i.stickX - i.stickOX;
       const dy = i.stickY - i.stickOY;
       const d = Math.hypot(dx, dy);
-      if (d > radius * 1.6) {
-        i.stickOX = i.stickX - (dx / d) * radius * 1.6;
-        i.stickOY = i.stickY - (dy / d) * radius * 1.6;
+      const leash = radius * this.follow;
+      if (leash > 0 && d > leash) {
+        i.stickOX = i.stickX - (dx / d) * leash;
+        i.stickOY = i.stickY - (dy / d) * leash;
       }
       return;
     }
@@ -200,7 +223,7 @@ export class Controls {
       const dpr = services.layout.dpr;
       this.lastStickX = i.stickX - i.stickOX;
       this.lastStickY = i.stickY - i.stickOY;
-      this.retap.lift(this.scene.time.now, i.stickX / dpr, i.stickY / dpr);
+      this.retap?.lift(this.scene.time.now, i.stickX / dpr, i.stickY / dpr);
       i.stickActive = false;
       i.stickId = -1;
       return;
@@ -219,7 +242,7 @@ export class Controls {
   }
 
   stickRadius(): number {
-    return 44 * services.layout.dpr;
+    return this.stickCss * services.layout.dpr;
   }
 
   update(): void {
@@ -251,12 +274,12 @@ export class Controls {
       const dy = i.stickY - i.stickOY;
       const d = Math.hypot(dx, dy);
       const radius = this.stickRadius();
-      const dead = radius * 0.12;
+      const dead = this.deadCss * services.layout.dpr;
       if (d < dead) {
         i.moveX = 0;
         i.moveY = 0;
       } else {
-        const mag = Math.min(1, (d - dead) / (radius - dead));
+        const mag = Math.min(1, (d - dead) / (radius - dead)) ** this.curve;
         i.moveX = (dx / d) * mag;
         i.moveY = (dy / d) * mag;
       }
