@@ -13,7 +13,7 @@ import type { C3Config, C3Input, C3Kit, C3Player, C3Shot } from "./colony3.ts";
 
 const DEG = Math.PI / 180;
 
-export const DISH3_BUILD = "d3-1";
+export const DISH3_BUILD = "d3-2";
 
 export const D3 = {
   startD: 14,
@@ -37,6 +37,7 @@ export const D3 = {
   budAway: 140,
   budTime: 0.9,
   budGap: 0.35,
+  budGapShort: 0.2,
   inStrokes: 2,
   inSpeed: 0.2,
   needleD: 8,
@@ -839,8 +840,10 @@ export class Dish3 {
   private opening(): void {
     const p = this.player;
     const away = Math.atan2(-p.y, -p.x) + this.rng.range(-0.6, 0.6);
-    const bx = p.x + Math.cos(away) * 120;
-    const by = p.y + Math.sin(away) * 120;
+    const near = Math.min(this.viewW, this.viewH);
+    const bd = Math.min(120, 0.85 * near);
+    const bx = p.x + Math.cos(away) * bd;
+    const by = p.y + Math.sin(away) * bd;
     const bac = this.addBody("bacillus", 16, bx, by, away + Math.PI / 2, false);
     bac.nextAtk = 2.4;
     const c = Math.cos(away);
@@ -869,7 +872,7 @@ export class Dish3 {
     ];
     for (const [off, r] of rings) {
       const a = away + off + this.rng.range(-0.2, 0.2);
-      const rr = r * this.rng.range(0.9, 1.1);
+      const rr = Math.min(r, 0.9 * near) * this.rng.range(0.9, 1.1);
       const x = p.x + Math.cos(a) * rr;
       const y = p.y + Math.sin(a) * rr;
       if (dishSd(x, y, this.R, this.R, this.R) < -20) {
@@ -1904,6 +1907,8 @@ export class Dish3 {
         have.set(b.sp, (have.get(b.sp) ?? 0) + 1);
       }
     }
+    const vis = this.visible().length;
+    const short = vis < D3.visMin;
     let sp: D3Species | null = null;
     if (opts < D3.localEdible || visOpts < D3.visEdible) {
       sp = this.foodSpecies();
@@ -1920,7 +1925,7 @@ export class Dish3 {
       if (!sp && this.growth >= D3.teacherAt && !this.teacherSpawned && p.d < 24) {
         sp = "teacher";
       }
-      if (!sp && local.length < D3.localWant) {
+      if (!sp && (short || (local.length < D3.localWant && vis < D3.visMax))) {
         sp = this.foodSpecies();
       }
     }
@@ -1928,7 +1933,7 @@ export class Dish3 {
       return;
     }
     if (local.length >= D3.localMax) {
-      if (opts >= D3.localEdible && visOpts >= D3.visEdible) {
+      if (opts >= D3.localEdible && visOpts >= D3.visEdible && !short) {
         return;
       }
       const drop = local
@@ -1942,8 +1947,8 @@ export class Dish3 {
       drop.state = "gone";
       drop.goneAt = this.t;
     }
-    if (this.bud(sp)) {
-      this.nextBud = this.t + D3.budGap;
+    if (this.bud(sp, short)) {
+      this.nextBud = this.t + (short ? D3.budGapShort : D3.budGap);
       if (sp === "teacher") {
         this.teacherSpawned = true;
       }
@@ -1964,7 +1969,7 @@ export class Dish3 {
     return "coccus";
   }
 
-  private bud(sp: D3Species): boolean {
+  private bud(sp: D3Species, short = false): boolean {
     const p = this.player;
     const food = sp === "vibrio" && this.edibleOptions() < D3.localEdible;
     const d = food ? Math.max(19, Math.floor(p.d - 2)) : this.sizeFor(sp);
@@ -1975,7 +1980,7 @@ export class Dish3 {
     const hy = this.viewH;
     for (let i = 0; i < 40; i++) {
       const side = this.rng.int(0, 3);
-      const off = this.rng.range(D3.offLo, D3.offHi);
+      const off = this.rng.range(D3.offLo, short ? (D3.offLo + D3.offHi) / 2 : D3.offHi);
       let x = this.camX;
       let y = this.camY;
       if (side === 0) {
@@ -2016,7 +2021,7 @@ export class Dish3 {
       }
       const ahead = (c.x - p.x) * p.vx + (c.y - p.y) * p.vy;
       if (ahead > 0) {
-        c.w *= 1.6;
+        c.w *= short ? 4 : 1.6;
       }
       if (c.rim && this.onScreen(c.x, c.y)) {
         c.w *= 0.7;
