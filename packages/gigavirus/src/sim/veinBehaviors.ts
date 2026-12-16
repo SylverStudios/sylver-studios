@@ -28,8 +28,8 @@ export const stream: BehaviorFn = (c, ctx, dt, out) => {
 };
 
 const AC_DRIFT = 0;
-export const AC_ALERT = 1;
-export const AC_CHASE = 2;
+const AC_ALERT = 1;
+const AC_CHASE = 2;
 const AC_REST = 3;
 const AC_FLEE = 4;
 
@@ -115,8 +115,8 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
 };
 
 const LG_WANDER = 0;
-export const LG_WINDUP = 1;
-export const LG_DASH = 2;
+const LG_WINDUP = 1;
+const LG_DASH = 2;
 const LG_RECOVER = 3;
 const LG_FLEE = 4;
 
@@ -231,7 +231,7 @@ export const lunger: BehaviorFn = (c, ctx, dt, out) => {
 
 const SH_IDLE = 0;
 const SH_ENGAGE = 1;
-export const SH_CHARGE = 2;
+const SH_CHARGE = 2;
 const SH_FLEE = 3;
 
 export const shooter: BehaviorFn = (c, ctx, dt, out) => {
