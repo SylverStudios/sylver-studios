@@ -27,6 +27,7 @@ export type SimEvent =
       capsid: number;
       spilled: number;
       byId: number;
+      bySpecies: string;
       fatal: boolean;
     }
   | {
