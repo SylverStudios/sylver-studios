@@ -25,7 +25,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-13";
+export const PROTO3_BUILD = "c3-feed-14";
 
 export const C3 = {
   P: 195,
@@ -272,8 +272,10 @@ export const C3 = {
   pollenPuffGap: 0.225,
   cueLead: 1,
   cueDrift: 1,
-  huntInsideMax: 110,
-  huntInsideGap: 50,
+  huntInsideMax: [110, 210],
+  huntInsideGap: [50, 15],
+  huntInsideLead: [0, 0.6],
+  huntInsideLinger: [0, 1],
   offsetGap: 0.45,
   offsetSpeed: 0.55,
   offsetLife: 1.8,
@@ -286,6 +288,8 @@ export const C3 = {
   huntGuardTurns: [8, -8, 15, -15],
   huntGuardRing: [15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 120, -120, 150, -150, 180],
   huntTell: 0.35,
+  huntSprayShift: 0.5,
+  huntSprayPad: 0.02,
   huntCueMin: 0.6,
   huntFan: [0, 34 * DEG, -34 * DEG, 68 * DEG, -68 * DEG],
   huntSpray: [55 * DEG, 77 * DEG, 99 * DEG],
@@ -868,6 +872,9 @@ export interface C3HuntReach {
   insideOpen: number;
   trailSkipped: number;
   pollenShifted: number;
+  sprayShifted: number;
+  spraySkipped: number;
+  pressed: number;
   admitted: number;
   lost: number;
 }
@@ -970,6 +977,7 @@ interface SwimOpts {
   startle: boolean;
   pivot: number;
   slow: number;
+  press: number;
 }
 
 interface RailKeys {
@@ -1198,6 +1206,7 @@ export class Colony3 {
   private huntMisses = 0;
   private broadsideNext = false;
   private insideNext = false;
+  private insideMissed = 0;
   private tumblesMissed = 0;
   private sprayAt = -1;
   private swimPrev: SwimPath | null = null;
@@ -4504,6 +4513,9 @@ export class Colony3 {
         insideOpen: 0,
         trailSkipped: 0,
         pollenShifted: 0,
+        sprayShifted: 0,
+        spraySkipped: 0,
+        pressed: 0,
         admitted: 0,
         lost: 0,
       },
@@ -4535,6 +4547,7 @@ export class Colony3 {
     this.huntMisses = 0;
     this.broadsideNext = false;
     this.insideNext = false;
+    this.insideMissed = 0;
     this.tumblesMissed = 0;
     this.puffKind = 0;
     this.volleys = this.volleys.filter((v) => v.state === "shown");
@@ -4580,16 +4593,58 @@ export class Colony3 {
       phase: 0,
     };
     this.planSwim();
-    const fire = t + C3.huntTell;
+    const fire = this.openingFire(t);
     this.sprayAt = fire;
-    this.motherAt(fire, this.tmp);
-    const bearing = Math.atan2(p.y - this.tmp.y, p.x - this.tmp.x);
-    const angles: Array<number> = [];
-    for (const s of C3.huntSpray) {
-      angles.push(bearing + s, bearing - s);
+    if (fire >= 0) {
+      this.motherAt(fire, this.tmp);
+      const bearing = Math.atan2(p.y - this.tmp.y, p.x - this.tmp.x);
+      const angles: Array<number> = [];
+      for (const s of C3.huntSpray) {
+        angles.push(bearing + s, bearing - s);
+      }
+      this.huntFan(t, fire, angles, C3.huntShotSpeed, C3.huntLife);
     }
-    this.huntFan(t, fire, angles, C3.huntShotSpeed, C3.huntLife);
     this.emit({ type: "hunt", x: m.x, y: m.y });
+  }
+
+  private openingFire(t: number): number {
+    const busy: Array<number> = [];
+    for (const v of this.volleys) {
+      if (v.fam === "pollen" && v.fire > t) {
+        busy.push(v.fire);
+      }
+    }
+    for (const s of this.queued) {
+      if (s.fam === "pollen" && s.t0 > t) {
+        busy.push(s.t0);
+      }
+    }
+    const tb = this.tumbles[0];
+    if (tb) {
+      const p0 = tb.at + C3.swimPuffDelay;
+      busy.push(p0);
+      if (tb.kind === 2) {
+        busy.push(p0 + C3.offsetGap);
+      }
+    }
+    const gap = C3.pollenPuffGap + C3.huntSprayPad;
+    const lo = t + C3.huntTell;
+    const hi = lo + C3.huntSprayShift;
+    const at = [lo, ...busy.map((b) => b + gap)]
+      .filter((x) => x >= lo && x <= hi)
+      .sort((a, b) => a - b)
+      .find((x) => busy.every((b) => Math.abs(x - b) >= gap - 1e-6));
+    const h = this.hunt;
+    if (at === undefined) {
+      if (h) {
+        h.reach.spraySkipped++;
+      }
+      return -1;
+    }
+    if (at > lo && h) {
+      h.reach.sprayShifted++;
+    }
+    return at;
   }
 
   private trackMisses(): void {
@@ -4716,6 +4771,9 @@ export class Colony3 {
       }
       if (!tb.counted && t >= tb.end) {
         tb.counted = true;
+        if (tb.inside) {
+          this.insideMissed++;
+        }
         this.tumblesMissed++;
         if (this.tumblesMissed >= C3.huntStopsMissed) {
           this.tumblesMissed = 0;
@@ -4775,6 +4833,7 @@ export class Colony3 {
     const due = cur !== null && (this.insideNext || missed >= C3.huntStopsMissed);
     const broad = cur !== null && (due || this.broadsideNext);
     const inside = broad && due;
+    const press = inside ? Math.min(this.insideMissed, C3.huntInsideGap.length - 1) : 0;
     const s0 = this.swimEnd;
     const run = !cur
       ? C3.swimFirstRun
@@ -4783,7 +4842,9 @@ export class Colony3 {
         : this.rng.range(C3.swimEvery[0], C3.swimEvery[1]) - (cur.end - cur.at);
     const base: SwimOpts = {
       run,
-      tumble: broad ? C3.huntBroadside : this.rng.range(C3.swimTumble[0], C3.swimTumble[1]),
+      tumble: broad
+        ? C3.huntBroadside + C3.huntInsideLinger[press]
+        : this.rng.range(C3.swimTumble[0], C3.swimTumble[1]),
       stroke: this.rng.range(C3.swimStroke[0], C3.swimStroke[1]),
       turn: cur ? this.rng.range(C3.swimTurnLo, C3.swimTurnHi) : 0,
       sign: 1,
@@ -4794,6 +4855,7 @@ export class Colony3 {
       startle: !cur,
       pivot: cur ? C3.swimPivot : 0,
       slow: 1,
+      press,
     };
     const b1 = C3.swimBend[0];
     const b2 = C3.swimBend[1];
@@ -4873,6 +4935,9 @@ export class Colony3 {
         }
         if (passed) {
           h.reach.insideOpen++;
+        }
+        if (press > 0) {
+          h.reach.pressed++;
         }
         this.insideNext = false;
         this.tumblesMissed = 0;
@@ -5025,11 +5090,15 @@ export class Colony3 {
     let travelled = 0;
     const strokes: Array<number> = [];
     let side = 0;
+    const lead = C3.huntInsideLead[o.press];
+    const px = p.x + p.vx * lead;
+    const py = p.y + p.vy * lead;
     if (o.inside) {
       const hn = h0 + turnTo;
-      side = (s0.x - p.x) * Math.sin(hn) - (s0.y - p.y) * Math.cos(hn) >= 0 ? 1 : -1;
+      side = (s0.x - px) * Math.sin(hn) - (s0.y - py) * Math.cos(hn) >= 0 ? 1 : -1;
     }
-    const pass = contact + C3.huntInsideGap;
+    const pass = contact + C3.huntInsideGap[o.press];
+    const reach = C3.huntInsideMax[o.press];
     for (let i = 0; i < n; i++) {
       const tt = s0.t + i * dt;
       xs[i] = w.x;
@@ -5065,15 +5134,15 @@ export class Colony3 {
         let turn =
           C3.swimWander * Math.sin(TAU * C3.swimWanderHz * (tt - s0.t) + o.wander) + o.bias;
         if (o.inside) {
-          const dx = w.x - p.x;
-          const dy = w.y - p.y;
+          const dx = w.x - px;
+          const dy = w.y - py;
           const d = len(dx, dy) || 1;
-          const gx = p.x - (dy / d) * pass * side - w.x;
-          const gy = p.y + (dx / d) * pass * side - w.y;
+          const gx = px - (dy / d) * pass * side - w.x;
+          const gy = py + (dx / d) * pass * side - w.y;
           turn += C3.swimSeek * Math.sin(wrapPi(Math.atan2(gy, gx) - h));
           if (
             at > tt + C3.swimTell + dt &&
-            (len(gx, gy) < C3.swimTell * C3.swimTellMid * P || travelled >= C3.huntInsideMax)
+            (len(gx, gy) < C3.swimTell * C3.swimTellMid * P || travelled >= reach)
           ) {
             at = tt + C3.swimTell;
           }

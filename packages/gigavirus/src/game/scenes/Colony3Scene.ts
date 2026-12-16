@@ -602,6 +602,9 @@ export class Colony3Scene extends Phaser.Scene {
   }
 
   private teachDone(): boolean {
+    if (this.cfg.feed && this.sim.hunt) {
+      return true;
+    }
     return this.bitten && (!this.cfg.feed || this.dash.dashedOnce || this.deskTeach());
   }
 
