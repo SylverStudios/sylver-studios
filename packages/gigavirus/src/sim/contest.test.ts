@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
+import { reactionBudget } from "./camera/reaction.ts";
 import { COLONY, colonyOf } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
 import { len, wrapAngle } from "./math.ts";
@@ -964,15 +965,28 @@ describe("the Colony feed fight", () => {
       catchOne(sim);
     }
     const p = sim.player;
+    const R = sim.threatHost().reversal;
+    const live =
+      COLONY.scarBlush +
+      COLONY.scarLock +
+      Math.max(COLONY.scarWarnMin, COLONY.scarReact + R + COLONY.scarWarnPad);
+    const budget = Math.max(COLONY.visibleBudget, reactionBudget(R));
     const outcomes: Array<string> = [];
     let t0 = -1;
+    const boss = sim.bossCreature()!;
     for (let i = 0; i < 9000 && outcomes.length < 2; i++) {
+      const d = len(p.x - boss.x, p.y - boss.y) || 1;
+      const keep = boss.r + p.r + 420;
+      p.x = boss.x + ((p.x - boss.x) / d) * keep;
+      p.y = boss.y + ((p.y - boss.y) / d) * keep;
+      p.vx = 0;
+      p.vy = 0;
       const since = sim.time - t0;
       const hide =
         t0 >= 0 &&
         outcomes.length === 0 &&
         since > COLONY.scarRead + 0.05 &&
-        since < COLONY.scarRead + 0.35;
+        since < live - budget + 0.05;
       if (hide) {
         sim.setView({ x: p.x + 20_000, y: p.y + 20_000, w: 2800, h: 2800 });
       } else {

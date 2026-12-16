@@ -73,7 +73,7 @@ describe("Dish body-read attacks", () => {
     for (let t = shown; t < shown + 2; t += dt) {
       threats.update(hostAt(sim, t, view), dt);
       const ok = threats.allowHit(big, hostAt(sim, t, view));
-      expect(ok).toBe(t - shown >= THREAT.visibleBudget);
+      expect(ok).toBe(t - shown >= threats.budget);
     }
   });
 
@@ -95,7 +95,7 @@ describe("Dish body-read attacks", () => {
     for (let t = shown; t < shown + 2; t += dt) {
       threats.update(hostAt(sim, t, view), dt);
       const ok = threats.allowHit(big, hostAt(sim, t, view));
-      expect(ok).toBe(t - shown >= THREAT.visibleBudget);
+      expect(ok).toBe(t - shown >= threats.budget);
     }
   });
 
@@ -115,7 +115,7 @@ describe("Dish body-read attacks", () => {
     const resumed = t;
     for (; t < resumed + 2; t += dt) {
       threats.update(hostAt(sim, t, view), dt);
-      expect(threats.allowHit(big, hostAt(sim, t, view))).toBe(t - resumed >= THREAT.visibleBudget);
+      expect(threats.allowHit(big, hostAt(sim, t, view))).toBe(t - resumed >= threats.budget);
     }
   });
 
