@@ -74,6 +74,7 @@ export class Controls {
       kb.on("keydown", (ev: KeyboardEvent) => {
         if (ev.code === "Space" || ev.key === "Shift") {
           run.input.lungeQueued = true;
+          run.input.lungeAtCursor = false;
           run.input.scheme = "keyboard";
           this.devices.add("mouse+keys");
         }
@@ -172,6 +173,7 @@ export class Controls {
       i.mouseY = p.y;
       if (p.leftButtonDown() || p.rightButtonDown()) {
         i.lungeQueued = true;
+        i.lungeAtCursor = true;
       }
       return;
     }
