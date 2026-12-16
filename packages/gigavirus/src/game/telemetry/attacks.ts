@@ -27,8 +27,13 @@ interface Attack {
 export interface AttackLink {
   id: number;
   kind: string;
-  tellS: number;
-  readMs: number;
+  tellS: number | null;
+  readMs: number | null;
+}
+
+/** A tell that really ran before its release; a release with no tell has none to measure. */
+function told(a: Attack): a is Attack & { rel: number } {
+  return a.rel !== null && a.rel > a.start;
 }
 
 /**
@@ -131,15 +136,15 @@ export class AttackLedger {
         found = a;
       }
     }
-    if (!found || found.rel === null) {
+    if (!found) {
       return null;
     }
     found.hit = true;
     return {
       id: found.no,
       kind: found.kind,
-      tellS: found.rel - found.start,
-      readMs: found.readMs,
+      tellS: told(found) ? found.rel - found.start : null,
+      readMs: told(found) ? found.readMs : null,
     };
   }
 
@@ -214,8 +219,8 @@ export class AttackLedger {
       rel: a.rel,
       end: sim.time,
       out,
-      readMs: a.readMs,
-      covMs: a.covMs,
+      readMs: told(a) ? a.readMs : null,
+      covMs: told(a) ? a.covMs : null,
       gap: Number.isFinite(a.gap) ? a.gap : null,
     });
   }

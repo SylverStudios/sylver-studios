@@ -71,7 +71,74 @@ function seeded() {
   return db;
 }
 
+/** The first E2E run's stage totals and a few attacks, ingested through the real validator. */
+function e2eRun() {
+  const db = openStore(":memory:");
+  const attack = (n, fields) => ({
+    type: "attack",
+    ...at(10 + n),
+    t: 100 + n,
+    id: n,
+    actor: "rotifer",
+    kind: "inhale",
+    end: 100 + n,
+    out: "nohit",
+    gap: 10,
+    ...fields,
+  });
+  const events = [
+    { type: "runStart", ...at(1), t: 0, seed: 5, attempt: 1, tier: 0, debug: false, bot: false },
+    { type: "stageStart", ...at(2), t: 0 },
+    attack(1, { start: 10, rel: 11.5, readMs: 600, covMs: 0 }),
+    attack(2, { start: 20, rel: 20.6, readMs: 400, covMs: 0 }),
+    attack(3, { start: 30, rel: null, readMs: null, covMs: null, out: "gone" }),
+    attack(4, { start: 40, rel: null, readMs: 13_833, covMs: 0, out: "gone" }),
+    attack(5, { start: 50, rel: 50, readMs: 0, covMs: 0 }),
+    {
+      type: "stageEnd",
+      ...at(90),
+      t: 175.23,
+      result: "death",
+      dur: 175.23,
+      feedS: 114.64,
+      bossS: 60.58,
+      dashes: 44,
+      hits: 4,
+      rimS: 36.38,
+      wallS: 10.87,
+      rimHits: 2,
+      input: { touch: 175.22 },
+    },
+  ];
+  const checked = validateBatch({
+    v: 1,
+    sid: "session0001",
+    iid: "install0001",
+    build: "d9ecf24",
+    who: "E2E",
+    seq: 0,
+    events,
+  });
+  ingest(db, checked.batch);
+  return { db, rejected: checked.rejected };
+}
+
 describe("playtest report", () => {
+  it("measures wall and rim time against feed and boss time together", () => {
+    const { db, rejected } = e2eRun();
+    expect(rejected).toBe(0);
+    const opts = parseArgs(["--db", ":memory:", "--only", "all"]);
+    const md = render(load(db, opts), opts, ":memory:", new Date(0));
+    expect(md).toContain("| dish | 21% | 6% | 3.30 | 0.86 |");
+  });
+
+  it("reports tell length and readable tell only for tells that ran before a real release", () => {
+    const { db } = e2eRun();
+    const opts = parseArgs(["--db", ":memory:", "--only", "all"]);
+    const md = render(load(db, opts), opts, ":memory:", new Date(0));
+    expect(md).toContain("| dish | rotifer | inhale | 5 | 0% | 60% | 40% | 1.05 | 500 |");
+  });
+
   it("summarises runs per build and per tester", () => {
     const opts = parseArgs(["--db", ":memory:"]);
     const md = render(load(seeded(), opts), opts, ":memory:", new Date(0));

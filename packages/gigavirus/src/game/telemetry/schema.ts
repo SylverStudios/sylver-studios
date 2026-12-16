@@ -158,9 +158,12 @@ export interface EventFields {
     rel: number | null;
     end: number;
     out: string;
-    /** Tell time (start to release) the actor was on screen and clear of the thumb zones. */
-    readMs: number;
-    covMs: number;
+    /**
+     * Tell time (start to release) the actor's centre was on screen and clear of the
+     * thumb zones, and under one; null unless a tell really ran before a release.
+     */
+    readMs: number | null;
+    covMs: number | null;
     gap: number | null;
     target?: string; // waiting: meal or lane the attack aims at
     lock?: number; // waiting: time the aim locked
@@ -407,8 +410,8 @@ export const EVENT_SPECS = {
     rel: "num?",
     end: "num",
     out: "tok",
-    readMs: "num",
-    covMs: "num",
+    readMs: "num?",
+    covMs: "num?",
     gap: "num?",
     target: "tok",
     lock: "num",

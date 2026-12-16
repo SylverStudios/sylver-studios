@@ -318,8 +318,8 @@ function wallSection(runs) {
       if (s.rimS === undefined) {
         continue;
       }
-      const e = by.get(s.stage) ?? { feed: 0, rim: 0, wall: 0, hits: 0, rimHits: 0 };
-      e.feed += s.feedS ?? 0;
+      const e = by.get(s.stage) ?? { active: 0, rim: 0, wall: 0, hits: 0, rimHits: 0 };
+      e.active += (s.feedS ?? 0) + (s.bossS ?? 0);
       e.rim += s.rimS ?? 0;
       e.wall += s.wallS ?? 0;
       e.hits += s.hits ?? 0;
@@ -330,11 +330,11 @@ function wallSection(runs) {
   const rows = [...by]
     .toSorted(([a], [b]) => stageOrder(a, b))
     .map(([st, e]) => {
-      const inner = Math.max(0, e.feed - e.rim);
+      const inner = Math.max(0, e.active - e.rim);
       return [
         st,
-        pct(e.rim, e.feed),
-        pct(e.wall, e.feed),
+        pct(e.rim, e.active),
+        pct(e.wall, e.active),
         fmt(e.rimHits / ((e.rim || Number.NaN) / 60), 2),
         fmt((e.hits - e.rimHits) / ((inner || Number.NaN) / 60), 2),
       ];
@@ -344,7 +344,7 @@ function wallSection(runs) {
       ["Stage", "Time at the rim", "Sliding on the wall", "Hits/min at rim", "Hits/min inside"],
       rows,
     ) +
-    "\nRim: the player's edge within 150 units of the dish wall. Shares are of all active stage time; boss time included.\n"
+    "\nRim: the player's edge within 150 units of the dish wall. Shares and rates are of all active stage time, feed and boss together; for Dish-only pacing use the band rows.\n"
   );
 }
 
@@ -391,10 +391,15 @@ function bossSection(runs) {
       "Median Hunt s",
       "Caught/offered",
       "Expired",
-      "Hits by attack",
+      "Hits by source / linked body",
     ],
     rows,
   );
+}
+
+/** Only a tell that ran before a real release has a length or a readable time to report. */
+function toldBeforeRelease(a) {
+  return Number.isFinite(a.rel) && Number.isFinite(a.start) && a.rel > a.start;
 }
 
 function attackSection(runs) {
@@ -405,10 +410,12 @@ function attackSection(runs) {
       const e = by.get(key) ?? { n: 0, hit: 0, nohit: 0, cancel: 0, warn: [], read: [] };
       e.n++;
       e[a.out === "hit" ? "hit" : a.out === "nohit" ? "nohit" : "cancel"]++;
-      if (a.rel !== null && a.rel !== undefined) {
+      if (toldBeforeRelease(a)) {
         e.warn.push(a.rel - a.start);
+        if (Number.isFinite(a.readMs)) {
+          e.read.push(a.readMs);
+        }
       }
-      e.read.push(a.readMs);
       by.set(key, e);
     }
   }
@@ -433,15 +440,15 @@ function attackSection(runs) {
         "Actor",
         "Attack",
         "Count",
-        "Body hit",
-        "No body hit",
+        "Body contact ≤2 s",
+        "No body contact",
         "Cancelled/other",
         "Median tell s",
         "Median readable tell ms",
       ],
       rows,
     ) +
-    "\nBody hit: the attacker's own body touched the player within 2 s of release. Projectile attacks show no body hits until the sim names the attack behind each projectile. Readable tell: time from tell to release the attacker was on screen and clear of the thumb zones (not necessarily uninterrupted).\n"
+    "\nBody contact ≤2 s: the attacker's own body touched the player within 2 s of the release. That is a time window, not proof the attack caused the hit. Projectile and hazard attacks (fans, pollen, volleys, scars) can never show one until the sim names the attack behind each projectile, so their No body contact share does not measure evasion. Tell and readable tell come only from tells that ran before a real release (cancelled, unresolved and tell-less releases are left out); readable tell is time the attacker's centre was on screen and clear of the thumb zones, not continuous warning credit.\n"
   );
 }
 

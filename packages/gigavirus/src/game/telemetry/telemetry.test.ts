@@ -550,6 +550,33 @@ describe("telemetry boss fight", () => {
     expect(of(rows, "hit")[0]).toMatchObject({ src: "needle", atk: null, atkId: null });
     expect(of(rows, "attack")[0]).toMatchObject({ kind: "fan", out: "nohit" });
   });
+
+  it("gives no tell length or readable time to a tell that never released, or a release with no tell", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const rotifer = sim.debugSpawn("rotifer", 40, 0, 20);
+    const vibrio = sim.debugSpawn("vibrio", 60, 0, 20);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "dishTell", id: rotifer.id, kind: "inhale", x: 40, y: 0, side: 1 }]);
+    for (let i = 0; i < 30; i++) {
+      frame([]);
+    }
+    frame([{ type: "dishFire", id: vibrio.id, kind: "curl", x: 60, y: 0 }]);
+    frame([hitBy(sim, vibrio.id, "vibrio")]);
+    tracker.end(sim, "quit");
+    const attacks = of(rows, "attack");
+    expect(attacks.find((a) => a.kind === "inhale")).toMatchObject({
+      rel: null,
+      readMs: null,
+      covMs: null,
+    });
+    expect(attacks.find((a) => a.kind === "curl")).toMatchObject({ out: "hit", readMs: null });
+    expect(of(rows, "hit")[0]).toMatchObject({ atk: "curl", tellS: null, readMs: null });
+  });
 });
 
 function hitBy(sim: Sim, byId: number, bySpecies: string): SimEvent {
