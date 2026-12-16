@@ -1,6 +1,16 @@
 import { Raster, animated, clamp, fractal, makeRng, ramp, still } from "./core.ts";
 import type { Color, Sheet } from "./core.ts";
-import { around, capsule, circle, despeckle, outline, shade } from "./shade.ts";
+import {
+  around,
+  capsule,
+  circle,
+  despeckle,
+  ellipse,
+  outline,
+  shade,
+  smoothUnion,
+  union,
+} from "./shade.ts";
 
 const SIZE = 256;
 const MID = SIZE / 2;
@@ -28,6 +38,9 @@ const FAMILIES = [
 const POCKET = ramp("#2c3a0d", "#7e9c1c", "#c3e33a", "#ecfc78", "#ffffd2", "#ffffff");
 const NODULE = ramp("#2f3d0e", "#7b981c", "#b4d630", "#e0f458", "#f7ffa6", "#ffffe8");
 const STALK = ramp("#1a2309", "#34440f", "#4f6418", "#6c8424");
+const HUSK = ramp("#4a4630", "#8e8a5e", "#cfcaa0", "#eeead0", "#fffff2");
+const HONEY = ramp("#6a3c0c", "#b06a14", "#e8a030", "#ffd070", "#fff0b8");
+const SPROUT = ramp("#24401e", "#4e8a40", "#8ed070", "#c8f4a8", "#efffe0");
 
 interface Lobe {
   x: number;
@@ -237,7 +250,40 @@ function nodule(): Sheet {
   return still(r, 12);
 }
 
+function seed(): Sheet {
+  const r = new Raster(32, 32);
+  const sprout = union(
+    capsule(16, 13, 16.6, 6.5, 1.3, 1),
+    ellipse(12.6, 6, 3.6, 1.9, -0.45),
+    ellipse(20.2, 5.4, 3.8, 2, 0.4),
+  );
+  shade(r, sprout, {
+    ramp: SPROUT,
+    bounds: [7, 1, 26, 15],
+    toneLo: 1,
+    steps: [0.2, 0.6],
+    rim: SPROUT[4],
+  });
+  shade(r, smoothUnion(1.2, circle(11.4, 19.5, 6.8), circle(20.6, 19.5, 6.8)), {
+    ramp: HUSK,
+    bounds: [3, 10, 29, 28],
+    toneLo: 1,
+    steps: [0.15, 0.55],
+    rim: HUSK[4],
+  });
+  shade(r, circle(16, 19.8, 3.4), {
+    ramp: HONEY,
+    bounds: around(16, 19.8, 4.4),
+    toneLo: 1,
+    steps: [0.25, 0.65],
+  });
+  r.set(15, 18, HONEY[4]);
+  outline(r, (c: Color) => (SPROUT.includes(c) ? SPROUT[0] : HUSK[0]));
+  return still(r, 11);
+}
+
 export const BOSS = {
   "boss.colony": colony,
   "boss.colony.nodule": nodule,
+  "boss.colony.seed": seed,
 } satisfies Record<string, () => Sheet>;

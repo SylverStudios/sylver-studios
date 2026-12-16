@@ -100,6 +100,8 @@ export class PlayScene extends Phaser.Scene {
   private controls!: Controls;
   playInput!: PlayControls;
   private thumb: { x: number; y: number } | null = null;
+  private flipNow = false;
+  private fleeCue = false;
   private promptBox: ViewRect | null = null;
   private specks!: ParallaxSpecks;
   private bokeh!: ParallaxSpecks;
@@ -200,6 +202,8 @@ export class PlayScene extends Phaser.Scene {
     this.onboardTimer = 0;
     this.surgeLine = null;
     this.thumb = null;
+    this.flipNow = false;
+    this.fleeCue = false;
     this.promptBox = null;
     this.flash = { v: 0 };
     this.edge = { v: 0 };
@@ -497,7 +501,14 @@ export class PlayScene extends Phaser.Scene {
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
       const tracker = run.ctx?.tracker;
       tracker?.observe(sim);
-      for (const e of sim.drainEvents()) {
+      const events = sim.drainEvents();
+      const bossId = sim.boss?.feeds ? sim.boss.id : 0;
+      this.flipNow = events.some(
+        (e) =>
+          (e.type === "bossEdible" && e.edible) ||
+          (e.type === "flip" && e.edible && e.id === bossId),
+      );
+      for (const e of events) {
         tracker?.onEvent(e, sim);
         this.handle(e);
       }
@@ -705,6 +716,13 @@ export class PlayScene extends Phaser.Scene {
       }
     }
     services.audio.setLoop("sfx.vortex", run.paused ? 0 : best * 0.8);
+    const fleeing =
+      this.fleeCue &&
+      !run.paused &&
+      !this.outbreak &&
+      this.sim.player.alive &&
+      this.sim.huntActive();
+    services.audio.setLoop("sfx.colony.flee", fleeing ? 1 : 0);
   }
 
   private hitStop(ms: number): void {
@@ -786,9 +804,13 @@ export class PlayScene extends Phaser.Scene {
           this.hitStop(stop);
         }
         this.player.onEat(rel);
-        services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 15));
-        if (rel > 0.6 && !e.boss) {
-          services.audio.play("sfx.eat.big", { volume: 0.8 });
+        if (e.species !== "nodule") {
+          services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 15));
+          if (rel > 0.6 && !e.boss) {
+            services.audio.play("sfx.eat.big", { volume: 0.8 });
+          }
+        } else if (!this.flipNow) {
+          services.audio.play("sfx.colony.seed.catch");
         }
         if (e.pounce) {
           this.particles.burst(
@@ -870,7 +892,7 @@ export class PlayScene extends Phaser.Scene {
       }
       case "flip": {
         this.creatures.flip(e.id);
-        if (e.edible && this.flipTicks < 4) {
+        if (e.edible && this.flipTicks < 4 && !this.flipNow) {
           this.flipTicks += 1;
           services.audio.play("sfx.flip", { volume: 0.5, rate: 1 + this.flipTicks * 0.06 });
         }
@@ -1218,7 +1240,9 @@ export class PlayScene extends Phaser.Scene {
       }
       case "bossShrink": {
         this.clearPartHint();
-        services.audio.play("sfx.apex.shrink");
+        if (!this.flipNow) {
+          services.audio.play("sfx.apex.shrink");
+        }
         services.audio.dipMusic(0.35, 0.25);
         this.camDir.addTrauma(0.35);
         this.camDir.addPunch(0.03);
@@ -1238,16 +1262,32 @@ export class PlayScene extends Phaser.Scene {
         haptic(25);
         break;
       }
-      case "bossSplit": {
-        services.audio.play("sfx.apex.roar", { rate: 1.3 });
+      case "bossSplit":
+      case "bossBloom": {
+        services.audio.play(e.type === "bossSplit" ? "sfx.colony.split" : "sfx.colony.bloom", {
+          jitter: 0,
+        });
         this.flashScreen(0.3, 0xe9_f7_74);
         this.camDir.addTrauma(0.6);
-        hud().callout("IT SPLIT!", 0xd3_ef_6a, 1, "flip");
+        hud().callout(e.type === "bossSplit" ? "IT SPLIT!" : "IT BLOOMS!", 0xd3_ef_6a, 1, "flip");
+        break;
+      }
+      case "bossSeeds": {
+        services.audio.play("sfx.colony.seed.throw");
+        this.particles.burst(e.x, e.y, 10, this.bossColors(), 140, 3, 0.45);
+        hud().pointParts(1.6);
+        break;
+      }
+      case "bossReabsorb": {
+        this.particles.burst(e.x, e.y, 6, this.bossColors(), 60, 2, 0.4);
         break;
       }
       case "bossEdible": {
+        this.fleeCue = e.edible;
         if (e.edible) {
-          services.audio.play("sfx.flip", { rate: 0.7 });
+          this.surgeLine = null;
+          hud().pointParts(0);
+          services.audio.play("sfx.colony.flip", { jitter: 0 });
           services.audio.dipMusic(0.5, 0.45, 0.5);
           hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3, "flip", true);
           this.ripple(1.5);
@@ -1521,10 +1561,9 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: this.slowmo, v: 0.25, duration: 300 });
     hud().bossCard(def.title, def.subtitle);
     if (def.species === "colony") {
-      this.time.delayedCall(700, () => hud().pointParts(7));
       this.time.delayedCall(2300, () => {
         this.partHint = true;
-        hud().prompt("Peel the gold buds", 0xf3_f5_6a);
+        hud().prompt("Catch her seeds", 0x3d_f5_c8);
       });
       this.time.delayedCall(7500, () => this.clearPartHint());
     }
@@ -1569,7 +1608,8 @@ export class PlayScene extends Phaser.Scene {
     this.camDir.addTrauma(1);
     this.hitStop(120);
     services.audio.music("", 0.4);
-    services.audio.play("sfx.apex.devour");
+    services.audio.setLoop("sfx.colony.flee", 0);
+    services.audio.play(this.sim.boss?.feeds ? "sfx.colony.devour" : "sfx.apex.devour");
     haptic([80, 40, 120]);
     const colors = [...this.bossColors(), ...MAGENTA];
     for (let i = 0; i < 4; i++) {

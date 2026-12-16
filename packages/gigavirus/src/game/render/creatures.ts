@@ -329,6 +329,15 @@ export class CreatureRenderer {
     } else {
       v.body.setRotation(Math.sin(t * 0.7 + v.phase) * 0.08);
     }
+    if (c.edible && c.species.id === "colony") {
+      const k = Math.min(1, speed / 120);
+      const flutter = Math.sin(t * 38 + v.phase) * 0.035;
+      sx = (1 + 0.16 * k) * (1 + flutter);
+      sy = (1 - 0.18 * k) * (1 - flutter * 1.5);
+      if (speed > 6) {
+        v.body.setRotation(Math.atan2(c.vy, c.vx));
+      }
+    }
     if (c.telegraph > 0) {
       const q = Math.sin(t * 40) * 0.04 * Math.min(1, c.telegraph * 3);
       sx *= 1 + q;

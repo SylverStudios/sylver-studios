@@ -15,6 +15,7 @@ export interface BossHost {
   playerVY: number;
   playerTopSpeed: number;
   playerBaseSpeed: number;
+  playerSwimSpeed: number;
   playerAlive: boolean;
   edibleR: number;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
@@ -39,6 +40,8 @@ export interface BossParts {
 
 export interface ApexBoss {
   readonly id: number;
+  readonly feeds?: boolean;
+  partGain?(): number;
   update(host: BossHost, dt: number): void;
   onPartEaten(host: BossHost, part: Creature): void;
   partsLeft(host: BossHost): number;
@@ -55,5 +58,7 @@ export interface BossDef {
   labelColor: number;
   partColor: number;
   partEmptyColor: number;
+  cue?: string;
+  devourCue?: string;
   create(host: BossHost, x: number, y: number): ApexBoss;
 }

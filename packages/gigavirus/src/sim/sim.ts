@@ -471,6 +471,27 @@ export class Sim {
     return this.boss ? this.byId.get(this.boss.id) : undefined;
   }
 
+  fedBoss(c: Creature): boolean {
+    return this.boss?.feeds === true && c.id === this.boss.id;
+  }
+
+  private fedPart(c: Creature): boolean {
+    return this.boss?.feeds === true && c.parentId !== 0 && c.parentId === this.boss.id;
+  }
+
+  huntActive(): boolean {
+    const b = this.boss;
+    if (!b?.feeds || this.phase !== "boss") {
+      return false;
+    }
+    const m = this.byId.get(b.id);
+    return m !== undefined && m.alive && m.r < this.player.r;
+  }
+
+  bossEdibleRadius(): number {
+    return this.boss?.feeds ? this.player.r : this.edibleRadius();
+  }
+
   lungeCooldownProgress(): number {
     const p = this.player;
     if (p.lungeCharges >= this.stats.lungeCharges) {
@@ -518,7 +539,7 @@ export class Sim {
     this.director.update(
       this.directorHost(),
       dt,
-      this.phase === "feed" || (this.phase === "boss" && this.boss !== null),
+      this.phase === "feed" || (this.phase === "boss" && this.boss !== null && !this.boss.feeds),
     );
     if (this.twist) {
       this.twist.update(this.twistHost(), dt);
@@ -1048,7 +1069,7 @@ export class Sim {
       const dx = c.x - p.x;
       const dy = c.y - p.y;
       const d = len(dx, dy);
-      const edible = !c.species.hazard && c.r < edibleR;
+      const edible = !c.species.hazard && c.r < (this.fedBoss(c) ? p.r : edibleR);
       if (edible) {
         c.grazeArmed = false;
         if (d < p.r + c.r * 0.9 && (c.species.behavior !== "spill" || c.age > SPILL_PICKUP_DELAY)) {
@@ -1058,7 +1079,13 @@ export class Sim {
           }
           continue;
         }
-        if (chemoRange > 0 && c.r < p.r * 0.4 && d < chemoRange && d > 1) {
+        if (
+          chemoRange > 0 &&
+          c.r < p.r * 0.4 &&
+          d < chemoRange &&
+          d > 1 &&
+          !isBossPart(c.species)
+        ) {
           const f = (520 + 2 * p.r) * (1 - (d / chemoRange) * 0.6);
           c.vx -= (dx / d) * f * dt;
           c.vy -= (dy / d) * f * dt;
@@ -1088,10 +1115,15 @@ export class Sim {
           this.settleGraze(c);
         }
       }
-      if (s.auraRate > 0 && d < auraRange + c.r * 0.5 && c.species.behavior !== "spill") {
+      if (
+        s.auraRate > 0 &&
+        d < auraRange + c.r * 0.5 &&
+        c.species.behavior !== "spill" &&
+        !this.fedBoss(c)
+      ) {
         this.auraDrain(c, dt);
       }
-      if (sporeR > 0 && !edible) {
+      if (sporeR > 0 && !edible && !this.fedBoss(c)) {
         for (const sp of this.spores) {
           if (this.time - c.lastSporeHit < 0.8) {
             break;
@@ -1132,7 +1164,14 @@ export class Sim {
     if (c.id === this.mut.latchId) {
       return;
     }
-    if (s.lysis && p.lungeActive > 0 && !c.species.hazard) {
+    if (!c.species.hazard && this.huntActive() && !this.fedBoss(c)) {
+      const push = Math.max(len(c.vx, c.vy), this.topSpeed() * 0.8);
+      c.vx = nx * push;
+      c.vy = ny * push;
+      c.stun = Math.max(c.stun, 0.35);
+      return;
+    }
+    if (s.lysis && p.lungeActive > 0 && !c.species.hazard && !this.fedBoss(c)) {
       if (this.time - c.lastLysis < 0.4) {
         return;
       }
@@ -1286,7 +1325,7 @@ export class Sim {
   }
 
   shrinkCreature(c: Creature, frac: number, source: string): void {
-    if (!c.alive) {
+    if (!c.alive || this.fedBoss(c)) {
       return;
     }
     const resist = c.species.shrinkResist ?? 1;
@@ -1370,10 +1409,9 @@ export class Sim {
       gain = c.r * c.r * TUNING.capsid.spillReturn;
     } else {
       const frenzyBonus = Math.min(f.biomassCap, f.biomassPerStack * p.frenzy);
+      const base = this.fedPart(c) ? (this.boss?.partGain?.() ?? 0) : c.r * c.r * this.efficiency();
       gain =
-        c.r *
-        c.r *
-        this.efficiency() *
+        base *
         s.biomassMult *
         (1 + frenzyBonus) *
         (pounce ? 1 + TUNING.lunge.pounceBonus : 1) *
@@ -1633,7 +1671,7 @@ export class Sim {
     let best: Creature | undefined;
     let bestScore = Infinity;
     for (const c of this.creatures) {
-      if (!c.alive || c.edible || c.species.behavior === "spill") {
+      if (!c.alive || c.edible || c.species.behavior === "spill" || this.fedBoss(c)) {
         continue;
       }
       const d = len(c.x - v.x, c.y - v.y);
@@ -1698,7 +1736,13 @@ export class Sim {
     const p = this.player;
     const m = this.mut;
     const t = MT.parasite;
-    if (!this.stats.parasite || m.parasiteCd > 0 || m.latchId !== 0 || c.species.hazard) {
+    if (
+      !this.stats.parasite ||
+      m.parasiteCd > 0 ||
+      m.latchId !== 0 ||
+      c.species.hazard ||
+      this.fedBoss(c)
+    ) {
       return false;
     }
     if (p.invuln > 0 || p.lungeInvuln > 0) {
@@ -2045,8 +2089,9 @@ export class Sim {
       if (!c.alive) {
         continue;
       }
-      const edible = !c.species.hazard && c.r < edibleR;
-      const pounceable = !edible && !c.species.hazard && this.stats.apex && c.r < pounceR;
+      const fed = this.fedBoss(c);
+      const edible = !c.species.hazard && c.r < (fed ? this.player.r : edibleR);
+      const pounceable = !fed && !edible && !c.species.hazard && this.stats.apex && c.r < pounceR;
       if (edible !== c.edible) {
         c.edible = edible;
         if (emitFlips && c.age > 0.05) {
@@ -2446,6 +2491,7 @@ export class Sim {
       playerVY: p.vy,
       playerTopSpeed: this.topSpeed(),
       playerBaseSpeed: this.baseTopSpeed(),
+      playerSwimSpeed: topSpeed(p.r, this.stats),
       playerAlive: p.alive,
       edibleR: this.edibleRadius(),
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),

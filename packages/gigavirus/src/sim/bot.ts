@@ -25,7 +25,7 @@ export function botInput(sim: Sim, options: BotOptions = { skill: 1 }): SimInput
     if (d > sense) {
       continue;
     }
-    if (c.r < edibleR && !c.species.hazard) {
+    if (c.r < (sim.fedBoss(c) ? p.r : edibleR) && !c.species.hazard) {
       const value = (c.r * c.r) / Math.pow(d + 20, 1.35);
       if (value > bestScore) {
         bestScore = value;
