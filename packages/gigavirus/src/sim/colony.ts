@@ -12,6 +12,7 @@ export type { BossHost } from "./boss.ts";
 const DEG = Math.PI / 180;
 
 export const POSE_KIND = 4;
+export const TELL_KIND = 5;
 
 export const COLONY = {
   radius: 210,
@@ -93,6 +94,7 @@ export const COLONY = {
   scarFirst: 2.5,
   scarEvery: [6, 7] as const,
   scarBlush: 0.7,
+  scarRead: 0.45,
   scarLock: 0.15,
   scarWarnMin: 0.8,
   scarWarnPad: 0.25,
@@ -213,6 +215,28 @@ export interface ColonyVolleyView {
   first: boolean;
 }
 
+export interface ColonySurgeView {
+  phase: "tell" | "drive" | "after";
+  el: number;
+  aim: number;
+}
+
+export interface ColonyLean {
+  aim: number;
+  u: number;
+  after: number;
+}
+
+export interface ColonyFanView {
+  id: number;
+  x: number;
+  y: number;
+  r: number;
+  aim: number;
+  angles: ReadonlyArray<number>;
+  el: number;
+}
+
 export interface ColonyBandView {
   phase: "blush" | "lock" | "lead" | "live";
   u: number;
@@ -224,16 +248,7 @@ export interface ColonyBandView {
   angle: number;
   a0: number;
   sweep: number;
-}
-
-export interface ColonySlingView {
-  x: number;
-  y: number;
-  r: number;
-  aim: number;
-  reach: number;
-  u: number;
-  pod: boolean;
+  since: number;
 }
 
 export interface ColonyRailSource {
@@ -466,6 +481,8 @@ export class ColonyBoss implements ApexBoss {
   private surgeY = 0;
   private surgeCue = 0;
   private surgeUntil = Number.NEGATIVE_INFINITY;
+  private surgeAim = 0;
+  private surgeEndAt = Number.NEGATIVE_INFINITY;
   private wasEdible = false;
   private seeds: Array<Seed> = [];
   private setTimer: number = COLONY.firstSet;
@@ -662,6 +679,7 @@ export class ColonyBoss implements ApexBoss {
           const sd = len(sx, sy) || 1;
           c.vx = (sx / sd) * COLONY.surgeSpeed * haste;
           c.vy = (sy / sd) * COLONY.surgeSpeed * haste;
+          this.surgeAim = Math.atan2(sy, sx);
           host.emit({ type: "bossSurge", id: c.id });
         }
         break;
@@ -673,6 +691,7 @@ export class ColonyBoss implements ApexBoss {
         accel = 2000;
         if (this.stateTimer <= 0) {
           this.state = ColonyState.Pursue;
+          this.surgeEndAt = host.time;
           this.surgeUntil = host.time + len(c.vx, c.vy) / COLONY.surgeBrake;
           this.surgeTimer = COLONY.surgeInterval[this.phaseIdx] * host.rng.range(0.85, 1.2);
         }
@@ -811,6 +830,67 @@ export class ColonyBoss implements ApexBoss {
     };
   }
 
+  surgeView(time: number, c: Creature): ColonySurgeView | null {
+    if (this.state === ColonyState.SurgeTelegraph) {
+      return {
+        phase: "tell",
+        el: COLONY.surgeTelegraph - Math.max(0, this.stateTimer),
+        aim: Math.atan2(this.surgeY - c.y, this.surgeX - c.x),
+      };
+    }
+    if (this.state === ColonyState.Surge) {
+      return {
+        phase: "drive",
+        el: COLONY.surgeDuration - Math.max(0, this.stateTimer),
+        aim: this.surgeAim,
+      };
+    }
+    if (this.state === ColonyState.Pursue && time >= this.surgeEndAt) {
+      return { phase: "after", el: time - this.surgeEndAt, aim: this.surgeAim };
+    }
+    return null;
+  }
+
+  leanOf(id: number, time: number): ColonyLean | null {
+    const e = this.escorts.find((x) => x.id === id);
+    if (!e) {
+      return null;
+    }
+    if (e.state === "swell") {
+      return {
+        aim: e.aim,
+        u: clamp01((time - e.since) / Math.max(0.01, e.launchAt - e.since)),
+        after: -1,
+      };
+    }
+    return e.state === "out" ? { aim: e.aim, u: 1, after: time - e.since } : null;
+  }
+
+  fanViews(
+    host: { creatureById(id: number): Creature | undefined },
+    time: number,
+  ): Array<ColonyFanView> {
+    const out: Array<ColonyFanView> = [];
+    for (const e of this.escorts) {
+      if (e.prime < 0) {
+        continue;
+      }
+      const n = host.creatureById(e.id);
+      if (!n || !n.alive) {
+        continue;
+      }
+      const { offs, spread } = this.fanShape(e);
+      const angles: Array<number> = [];
+      for (let i = 0; i < offs.length; i++) {
+        if (i !== e.primeDrop) {
+          angles.push(e.primeAim + offs[i] * spread);
+        }
+      }
+      out.push({ id: n.id, x: n.x, y: n.y, r: n.r, aim: e.primeAim, angles, el: time - e.prime });
+    }
+    return out;
+  }
+
   bandView(time: number, c: Creature): ColonyBandView | null {
     const b = this.band;
     if (!b) {
@@ -838,33 +918,8 @@ export class ColonyBoss implements ApexBoss {
       angle: this.bandAngle(b, time),
       a0: b.a0,
       sweep: b.sweep,
+      since: time - b.t0,
     };
-  }
-
-  slingViews(
-    host: { creatureById(id: number): Creature | undefined },
-    time: number,
-  ): Array<ColonySlingView> {
-    const out: Array<ColonySlingView> = [];
-    for (const e of this.escorts) {
-      if (e.state !== "swell") {
-        continue;
-      }
-      const n = host.creatureById(e.id);
-      if (!n) {
-        continue;
-      }
-      out.push({
-        x: n.x,
-        y: n.y,
-        r: n.r,
-        aim: e.aim,
-        reach: len(e.tx - n.x, e.ty - n.y),
-        u: clamp01((time - e.since) / Math.max(0.01, e.launchAt - e.since)),
-        pod: e.kind === "pod",
-      });
-    }
-    return out;
   }
 
   railSources(host: {
@@ -995,7 +1050,9 @@ export class ColonyBoss implements ApexBoss {
     const b = this.band;
     if (b) {
       const a = this.bandAngle(b, t);
-      const ok = readable(v, z, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, 0);
+      const ok =
+        t - b.t0 >= COLONY.scarRead &&
+        readable(v, z, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, 0);
       this.cue.update(b.id, t, ok);
       if (ok) {
         this.seen.add(b.id);
@@ -1350,7 +1407,7 @@ export class ColonyBoss implements ApexBoss {
       case "swell": {
         this.pin(c, e, n, pt, dt);
         n.telegraph = Math.max(0, e.launchAt - t);
-        n.telegraphKind = e.kind === "pod" ? POSE_KIND : 1;
+        n.telegraphKind = e.kind === "pod" ? POSE_KIND : TELL_KIND;
         if (t >= e.launchAt) {
           n.r = e.r;
           n.telegraph = 0;
@@ -1593,7 +1650,7 @@ export class ColonyBoss implements ApexBoss {
   private stepFans(host: BossHost, e: Escort, n: Creature, t: number): void {
     if (e.prime >= 0) {
       n.telegraph = Math.max(0, e.fans[0] - t);
-      n.telegraphKind = 1;
+      n.telegraphKind = TELL_KIND;
       if (t >= e.fans[0]) {
         this.releaseFan(host, e, n);
       }
@@ -1661,7 +1718,7 @@ export class ColonyBoss implements ApexBoss {
     e.primeDrop = drop;
     e.primeSince = readable(host.view, host.zones, n.x, n.y, n.r * COLONY.viewInset) ? t : -1;
     n.telegraph = lead;
-    n.telegraphKind = 1;
+    n.telegraphKind = TELL_KIND;
     host.emit({
       type: "colonyAttack",
       id: n.id,
@@ -2220,8 +2277,6 @@ export class ColonyBoss implements ApexBoss {
       fired: false,
     };
     this.band = b;
-    this.cue.start(b.id, Math.max(t, this.resumedAt));
-    this.seen.add(b.id);
     this.metrics.scars++;
     this.nextScar = t + host.rng.range(COLONY.scarEvery[0], COLONY.scarEvery[1]);
     host.emit({

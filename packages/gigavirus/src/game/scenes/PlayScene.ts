@@ -24,7 +24,7 @@ import { PlayControls } from "../input/playControls.ts";
 import { ParallaxSpecks } from "../render/ambience.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
-import { ColonyFx } from "../render/colonyFx.ts";
+import { ColonyFx, colonyPose } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { DishRail, DishTells, dishBend } from "../render/dishThreatsFx.ts";
 import { ChromaticController, registerFilters } from "../render/filters.ts";
@@ -260,6 +260,7 @@ export class PlayScene extends Phaser.Scene {
     );
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
+    this.creatures.poseOf = (c) => colonyPose(this.sim, c);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -290,7 +291,7 @@ export class PlayScene extends Phaser.Scene {
     this.edgeRect = this.add.image(0, 0, "fx.edge").setOrigin(0, 0).setAlpha(0);
     this.overlayLayer.add([this.vignette, this.edgeRect, this.flashRect]);
     this.dishRail = new DishRail(this, this.overlayLayer);
-    this.colonyFx = new ColonyFx(this, this.overlayLayer);
+    this.colonyFx = new ColonyFx(this, this.worldLayer, this.overlayLayer);
     this.layoutOverlay();
 
     if (registerFilters(this.renderer)) {
@@ -1310,7 +1311,6 @@ export class PlayScene extends Phaser.Scene {
       }
       case "bossTelegraph": {
         if (e.kind === "surge" && this.sim.boss?.feeds) {
-          this.surgeLine = { x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0.85 };
           if (services.audio.has("sfx.colony.surge.charge")) {
             this.colonyCue("surge", "sfx.colony.surge.charge", "sfx.colony.surge.charge");
           } else {
@@ -1538,7 +1538,7 @@ export class PlayScene extends Phaser.Scene {
       }
     }
     this.dishTells.draw(this.sim, this.camDir.effectiveZoom);
-    this.colonyFx.drawTells(g, this.sim, this.camDir.effectiveZoom);
+    this.colonyFx.draw(this.sim, this.camDir.effectiveZoom);
     this.veinFx.drawTelegraphs(g, this.sim, this.time.now);
   }
 

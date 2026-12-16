@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
 import { COLONY, colonyOf } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
-import { len } from "./math.ts";
+import { len, wrapAngle } from "./math.ts";
 import { topSpeed } from "./player.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
@@ -793,5 +793,96 @@ describe("the Colony feed fight", () => {
     }
     const after = sim.creatures.filter((c) => c.alive && c.species.spawnWeight > 0).length;
     expect(after).toBeLessThanOrEqual(before);
+  });
+  it("poses her body for each attack on its committed bearing", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const col = colonyOf(sim.boss)!;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const p = sim.player;
+    let aim = Number.NaN;
+    const seenPose = { drive: false, after: false, lean: false, recoil: false, fan: false };
+    const done = (): boolean => Object.values(seenPose).every(Boolean);
+    for (let i = 0; i < 3600 && !done(); i++) {
+      const d = len(p.x - boss.x, p.y - boss.y) || 1;
+      p.x = boss.x + ((p.x - boss.x) / d) * (boss.r + 200);
+      p.y = boss.y + ((p.y - boss.y) / d) * (boss.r + 200);
+      p.vx = 0;
+      p.vy = 0;
+      for (const e of watchN(sim, 1)) {
+        if (e.type === "bossTelegraph" && e.kind === "surge") {
+          const s = col.surgeView(sim.time, boss)!;
+          expect(s.phase).toBe("tell");
+          expect(s.el).toBeLessThan(2 * dt);
+          expect(Math.abs(wrapAngle(s.aim - Math.atan2(e.ty - e.y, e.tx - e.x)))).toBeLessThan(
+            0.05,
+          );
+          aim = s.aim;
+        }
+        if (e.type === "bossSurge" && !Number.isNaN(aim)) {
+          const s = col.surgeView(sim.time, boss)!;
+          expect(s.phase).toBe("drive");
+          expect(Math.abs(wrapAngle(s.aim - aim))).toBeLessThan(0.2);
+          seenPose.drive = true;
+        }
+        if (e.type === "colonyAttack" && e.kind === "sling" && e.phase === "tell") {
+          const l = col.leanOf(e.id, sim.time)!;
+          expect(l.after).toBe(-1);
+          expect(l.u).toBeLessThan(0.05);
+          seenPose.lean = true;
+        }
+        if (e.type === "colonyAttack" && e.kind === "sling" && e.phase === "fire") {
+          const l = col.leanOf(e.id, sim.time)!;
+          expect(l.after).toBeGreaterThanOrEqual(0);
+          expect(l.after).toBeLessThan(2 * dt);
+          seenPose.recoil = true;
+        }
+        if (e.type === "colonyAttack" && e.kind === "fan" && e.phase === "tell") {
+          const f = col.fanViews(sim, sim.time).find((x) => x.id === e.id)!;
+          expect(f.el).toBeLessThan(2 * dt);
+          expect(f.angles.length).toBeGreaterThanOrEqual(2);
+          seenPose.fan = true;
+        }
+      }
+      const s = col.surgeView(sim.time, boss);
+      if (seenPose.drive && !seenPose.after && s?.phase === "after") {
+        expect(s.el).toBeLessThan(2 * dt);
+        seenPose.after = true;
+      }
+    }
+    expect(seenPose).toEqual({ drive: true, after: true, lean: true, recoil: true, fan: true });
+  });
+
+  it("starts the Scar's warning clock once its direction reads, with the visible budget still to run", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const col = colonyOf(sim.boss)!;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    for (let i = 0; i < 40 && col.phase() < 1; i++) {
+      catchOne(sim);
+    }
+    let charged = -1;
+    let read = false;
+    let fired = -1;
+    for (let i = 0; i < 2400 && fired < 0; i++) {
+      for (const e of watchN(sim, 1)) {
+        if (e.type === "colonyAttack" && e.kind === "scar" && e.phase === "charge") {
+          charged = sim.time;
+        }
+        if (e.type === "colonyAttack" && e.kind === "scar" && e.phase === "fire" && charged >= 0) {
+          fired = sim.time;
+        }
+      }
+      const b = col.bandView(sim.time, boss);
+      if (b && b.phase !== "live") {
+        expect(b.since).toBeGreaterThanOrEqual(0);
+        read ||= b.since >= COLONY.scarRead;
+      }
+    }
+    expect(read).toBe(true);
+    expect(fired).toBeGreaterThan(0);
+    expect(fired - (charged + COLONY.scarRead)).toBeGreaterThanOrEqual(COLONY.visibleBudget);
   });
 });
