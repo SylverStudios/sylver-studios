@@ -9,7 +9,7 @@ import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
-import { buildEvent, PLAYTEST_PATH } from "./schema.ts";
+import { buildEvent, ID_PATTERN, PLAYTEST_PATH, PROBE_TIMEOUT_MS } from "./schema.ts";
 import type { EventFields, EventName } from "./schema.ts";
 import { PlaytestTracker } from "./tracker.ts";
 
@@ -37,45 +37,75 @@ function newId(): string {
   return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function stored(key: string, fallback: () => string): string {
+function readKey(key: string): string {
   try {
-    const v = localStorage.getItem(key);
-    if (v) {
-      return v;
-    }
-    const fresh = fallback();
-    if (fresh) {
-      localStorage.setItem(key, fresh);
-    }
-    return fresh;
+    return localStorage.getItem(key) ?? "";
   } catch {
-    return fallback();
+    return "";
   }
 }
 
-/** ?who=Name names the tester and is remembered on this device; ?who=- forgets it. */
-function tester(param: string | null): string {
-  if (param === "-") {
-    try {
-      localStorage.removeItem(WHO_KEY);
-    } catch {
-      return "";
+function writeKey(key: string, value: string): void {
+  try {
+    if (value) {
+      localStorage.setItem(key, value);
+    } else {
+      localStorage.removeItem(key);
     }
-    return "";
+  } catch {
+    // Private mode or storage off: the values only last for this page.
+  }
+}
+
+/**
+ * The tester alias from ?who=Alias, else the one this device remembers; ?who=-
+ * forgets it at once. Nothing is stored until the playtest server answers.
+ */
+interface Alias {
+  who: string;
+  /** A new alias from the URL, to remember once the server answers. */
+  keep: boolean;
+}
+
+function alias(param: string | null): Alias {
+  if (param === "-") {
+    writeKey(WHO_KEY, "");
+    return { who: "", keep: false };
   }
   const name = (param ?? "")
     .replaceAll(/[^\w .-]/g, "")
     .trim()
     .slice(0, 24);
-  if (name) {
-    try {
-      localStorage.setItem(WHO_KEY, name);
-    } catch {
-      return name;
-    }
-    return name;
-  }
-  return stored(WHO_KEY, () => "");
+  return name ? { who: name, keep: true } : { who: readKey(WHO_KEY), keep: false };
+}
+
+/** Platform and browser family only, such as "android-chrome". */
+function device(): string {
+  const ua = navigator.userAgent;
+  const os =
+    /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+      ? "ios"
+      : /Android/.test(ua)
+        ? "android"
+        : /CrOS/.test(ua)
+          ? "chromeos"
+          : /Windows/.test(ua)
+            ? "windows"
+            : /Macintosh|Mac OS X/.test(ua)
+              ? "mac"
+              : /Linux/.test(ua)
+                ? "linux"
+                : "other";
+  const browser = /Edg\//.test(ua)
+    ? "edge"
+    : /Firefox\/|FxiOS/.test(ua)
+      ? "firefox"
+      : /Chrome\/|CriOS/.test(ua)
+        ? "chrome"
+        : /Safari\//.test(ua)
+          ? "safari"
+          : "other";
+  return `${os}-${browser}`;
 }
 
 function hash(text: string): string {
@@ -95,14 +125,27 @@ async function reply(r: Response): Promise<Reply> {
   return { ok: r.ok, status: r.status, text: await r.text() };
 }
 
+async function probe(url: string): Promise<Reply> {
+  const abort = new AbortController();
+  const timer = window.setTimeout(() => abort.abort(), PROBE_TIMEOUT_MS);
+  try {
+    return await reply(
+      await fetch(url, { cache: "no-store", redirect: "error", signal: abort.signal }),
+    );
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 function browser(): Transport {
   return {
-    get: async (url) => reply(await fetch(url, { cache: "no-store" })),
+    get: probe,
     post: async (url, body) =>
       reply(
         await fetch(url, {
           method: "POST",
           body,
+          redirect: "error",
           keepalive: body.length < 60_000,
           headers: { "content-type": "application/json" },
         }),
@@ -110,6 +153,13 @@ function browser(): Transport {
     beacon: (url, body) =>
       typeof navigator.sendBeacon === "function" &&
       navigator.sendBeacon(url, new Blob([body], { type: "text/plain;charset=UTF-8" })),
+    defer: (work) => {
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(work, { timeout: 1000 });
+      } else {
+        window.setTimeout(work, 0);
+      }
+    },
     now,
   };
 }
@@ -132,7 +182,7 @@ function emit<K extends EventName>(type: K, fields: EventFields[K]): void {
     }),
   );
   if (type === "stageEnd" || type === "runEnd") {
-    void c.flush();
+    c.soon();
   }
 }
 
@@ -144,32 +194,39 @@ function startSession(): void {
   if (client || typeof window === "undefined") {
     return;
   }
-  const params = new URLSearchParams(window.location.search);
-  const who = tester(params.get("who"));
-  params.delete("who");
+  const url = new URL(PLAYTEST_PATH, document.baseURI);
+  if (url.origin !== window.location.origin) {
+    return;
+  }
+  const { who, keep } = alias(new URLSearchParams(window.location.search).get("who"));
   tuning = hash(JSON.stringify({ TUNING, DISH_PRESSURE, STAGES }));
-  const url = new URL(PLAYTEST_PATH, document.baseURI).href;
-  const iid = stored(IID_KEY, newId);
-  client = new PlaytestClient(url, { sid: newId(), iid, build: BUILD, who }, browser());
+  client = new PlaytestClient(url.href, { sid: newId(), build: BUILD }, browser());
   tracker = new PlaytestTracker(emit);
   emit("session", {
     build: BUILD,
     tuning,
     bundle: bundle(),
     who,
-    ua: navigator.userAgent,
+    device: device(),
     vw: window.innerWidth,
     vh: window.innerHeight,
     dpr: window.devicePixelRatio || 1,
     touch: services.layout.touch,
     input: inputMode(),
     settings: { ...services.save.data.settings },
-    params: params.toString(),
     debug: services.debug,
     bot: Number.isFinite(services.bot),
     started: new Date().toISOString(),
   });
-  void client.probe();
+  void client.probe(() => {
+    const known = readKey(IID_KEY);
+    const iid = ID_PATTERN.test(known) ? known : newId();
+    writeKey(IID_KEY, iid);
+    if (keep) {
+      writeKey(WHO_KEY, who);
+    }
+    return { iid, who };
+  });
   window.setInterval(() => void live()?.flush(), FLUSH_MS);
   window.addEventListener("pagehide", () => live()?.beacon());
   document.addEventListener("visibilitychange", () => {

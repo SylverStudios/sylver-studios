@@ -5,13 +5,18 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import {
+  checkPaths,
+  clientKey,
   createHandler,
+  csvCell,
   ingest,
   openStore,
   rateLimiter,
   restore,
   runRecords,
+  sameOrigin,
   snapshot,
+  snapshotTimer,
   validateBatch,
 } from "./playtest-server.mjs";
 
@@ -30,7 +35,7 @@ function runEvents() {
       at: 5,
       build: "abc1234",
       tuning: "deadbeef",
-      ua: "phone",
+      device: "ios-safari",
       vw: 390,
       vh: 844,
       dpr: 3,
@@ -108,12 +113,20 @@ function rawStatus(base, rawPath) {
   });
 }
 
+function peerReq(peer, headers) {
+  return { socket: { remoteAddress: peer }, headers };
+}
+
+function pageReq(headers) {
+  return { headers: { host: "localhost:4193", ...headers } };
+}
+
 function count(db, table) {
   return db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n;
 }
 
 describe("playtest batch validation", () => {
-  it("accepts a well-formed batch and drops malformed events", () => {
+  it("accepts a well-formed batch and drops events the schema does not allow", () => {
     const out = validateBatch(
       batch(0, [
         { type: "page", at: 1, state: "hidden" },
@@ -121,10 +134,15 @@ describe("playtest batch validation", () => {
         { type: "page", at: "soon" },
         { type: "page", at: 1, run: "../../x" },
         { type: "page", at: 1, data: "x".repeat(5000) },
+        { type: "madeUp", at: 1 },
+        { type: "page", at: 1, state: { nested: true } },
+        { type: "hit", at: 1, src: "=HYPERLINK(1)" },
+        { type: "dash", at: 1, r: 1e20 },
       ]),
     );
-    expect(out.rejected).toBe(4);
+    expect(out.rejected).toBe(8);
     expect(out.batch.events.map((e) => e.idx)).toEqual([0]);
+    expect(out.problems).toMatchObject({ "unknown type": 2, "unknown field data": 1 });
   });
 
   it("rejects bad envelopes", () => {
@@ -141,9 +159,12 @@ describe("playtest batch validation", () => {
     expect(validateBatch(batch(0, many)).error).toBe("bad event list");
   });
 
-  it("strips anything but plain name characters from the tester name", () => {
-    const out = validateBatch(batch(0, [{ type: "page", at: 1 }], { who: "<b>Mo</b>" }));
-    expect(out.batch.who).toBe("bMob");
+  it("refuses a tester alias or build with anything but plain name characters", () => {
+    const one = [{ type: "page", at: 1 }];
+    expect(validateBatch(batch(0, one, { who: "<b>Mo</b>" })).error).toBe("bad tester alias");
+    expect(validateBatch(batch(0, one, { who: "x".repeat(25) })).error).toBe("bad tester alias");
+    expect(validateBatch(batch(0, one, { build: "abc;rm" })).error).toBe("bad build");
+    expect(validateBatch(batch(0, one, { who: " Mo " })).batch.who).toBe("Mo");
   });
 });
 
@@ -151,15 +172,17 @@ describe("playtest ingestion", () => {
   it("writes the session, the run and every event, keeping raw JSON", () => {
     const db = openStore(":memory:");
     const out = ingest(db, validateBatch(batch(0, runEvents())).batch);
-    expect(out).toEqual({ stored: 6, duplicates: 0, runEnded: true });
+    expect(out).toEqual({ stored: 6, duplicates: 0, foreign: 0, runEnded: true });
     expect(
-      db.prepare("SELECT install, who, build, tuning, ua, vw, touch, events FROM sessions").get(),
+      db
+        .prepare("SELECT install, who, build, tuning, device, vw, touch, events FROM sessions")
+        .get(),
     ).toEqual({
       install: IID,
       who: "RJ",
       build: "abc1234",
       tuning: "deadbeef",
-      ua: "phone",
+      device: "ios-safari",
       vw: 390,
       touch: 1,
       events: 6,
@@ -213,7 +236,7 @@ describe("playtest ingestion", () => {
     const db = openStore(":memory:");
     const b = validateBatch(batch(0, runEvents())).batch;
     ingest(db, b);
-    expect(ingest(db, b)).toEqual({ stored: 0, duplicates: 6, runEnded: false });
+    expect(ingest(db, b)).toEqual({ stored: 0, duplicates: 6, foreign: 0, runEnded: false });
     expect(count(db, "events")).toBe(6);
     expect(db.prepare("SELECT events FROM sessions").get().events).toBe(6);
   });
@@ -226,6 +249,20 @@ describe("playtest ingestion", () => {
       result: null,
       reached: "dish",
     });
+  });
+
+  it("keeps a run with the session that opened it, and a session with its install", () => {
+    const db = openStore(":memory:");
+    ingest(db, validateBatch(batch(0, runEvents())).batch);
+    const other = validateBatch(
+      batch(0, [{ type: "page", at: 2, run: RUN, stage: "dish", state: "hidden" }], {
+        sid: "session0002",
+      }),
+    ).batch;
+    expect(ingest(db, other)).toMatchObject({ stored: 0, foreign: 1 });
+    expect(count(db, "events")).toBe(6);
+    const stolen = validateBatch(batch(9, [{ type: "page", at: 3 }], { iid: "install0002" })).batch;
+    expect(ingest(db, stolen)).toMatchObject({ status: 409 });
   });
 
   it("refuses a session that has used its quota", () => {
@@ -248,6 +285,37 @@ describe("playtest rate limit", () => {
     now += 2000;
     expect(limit.take("a")).toBe(true);
     expect(limit.take("a")).toBe(false);
+  });
+
+  it("trusts a client-address header only from a local or private proxy", () => {
+    expect(clientKey(peerReq("10.12.14.222", { "x-real-ip": "67.213.120.5" }))).toBe(
+      "67.213.120.5",
+    );
+    expect(clientKey(peerReq("::ffff:127.0.0.1", { "x-real-ip": "1.2.3.4" }))).toBe("1.2.3.4");
+    expect(clientKey(peerReq("8.8.8.8", { "x-real-ip": "1.2.3.4" }))).toBe("8.8.8.8");
+    expect(clientKey(peerReq("10.0.0.2", { "x-real-ip": "not an ip" }))).toBe("10.0.0.2");
+    expect(clientKey(peerReq("10.0.0.2", { "x-forwarded-for": "6.6.6.6, 5.5.5.5" }))).toBe(
+      "10.0.0.2",
+    );
+    expect(
+      clientKey(peerReq("10.0.0.2", { "x-forwarded-for": "6.6.6.6, 5.5.5.5" }), "x-forwarded-for"),
+    ).toBe("5.5.5.5");
+    expect(clientKey(peerReq("10.0.0.2", { "x-real-ip": "1.2.3.4" }), "")).toBe("10.0.0.2");
+  });
+
+  it("takes browser writes only from the game's own pages", () => {
+    expect(sameOrigin(pageReq({}))).toBe(true);
+    expect(sameOrigin(pageReq({ "sec-fetch-site": "same-origin" }))).toBe(true);
+    expect(
+      sameOrigin(pageReq({ "sec-fetch-site": "cross-site", origin: "http://localhost:4193" })),
+    ).toBe(false);
+    expect(sameOrigin(pageReq({ "sec-fetch-site": "same-site" }))).toBe(false);
+    expect(sameOrigin(pageReq({ origin: "https://evil.example" }))).toBe(false);
+    expect(sameOrigin(pageReq({ origin: "null" }))).toBe(false);
+    expect(sameOrigin(pageReq({ origin: "http://localhost:4193" }))).toBe(true);
+    const preview = "https://4193-abc.capysandbox.net";
+    expect(sameOrigin(pageReq({ origin: preview }))).toBe(false);
+    expect(sameOrigin(pageReq({ origin: preview }), new Set([preview]))).toBe(true);
   });
 });
 
@@ -282,6 +350,10 @@ describe("playtest snapshot and restore", () => {
     const csv = fs.readFileSync(path.join(exportDir, "runs.csv"), "utf8").trim().split("\n");
     expect(csv[0]?.startsWith("run,session,who,install,build")).toBe(true);
     expect(csv[1]?.startsWith(`${RUN},${SID},RJ,${IID},abc1234`)).toBe(true);
+    expect(csvCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
+    expect(csvCell("-2+3")).toBe("'-2+3");
+    expect(csvCell(-2)).toBe("-2");
+    expect(csvCell('a,"b"')).toBe('"a,""b"""');
     expect(fs.readdirSync(exportDir).filter((f) => f.endsWith(".part"))).toEqual([]);
 
     expect(restore(live, exportDir)).toBe(false);
@@ -290,6 +362,66 @@ describe("playtest snapshot and restore", () => {
     const back = openStore(live);
     expect(count(back, "runs")).toBe(1);
     back.close();
+  });
+
+  it("snapshots 15 s after the last run end, and within 10 min however often runs end", () => {
+    let now = 0;
+    const pending = new Map();
+    let next = 1;
+    const timers = {
+      setTimeout: (fn, ms) => {
+        pending.set(next, { fn, at: now + ms });
+        return next++;
+      },
+      clearTimeout: (id) => pending.delete(id),
+    };
+    const advance = (ms) => {
+      now += ms;
+      for (const [id, t] of pending) {
+        if (t.at <= now) {
+          pending.delete(id);
+          t.fn();
+        }
+      }
+    };
+    const saves = [];
+    const timer = snapshotTimer(
+      (why) => {
+        saves.push([now, why]);
+        return true;
+      },
+      { clock: () => now, timers },
+    );
+    timer.runEnd();
+    advance(15_000);
+    expect(saves).toEqual([[15_000, "run end"]]);
+    for (let i = 0; i < 70; i++) {
+      timer.runEnd();
+      advance(10_000);
+      timer.tick();
+    }
+    expect(saves.length).toBeGreaterThanOrEqual(2);
+    expect(saves[1]?.[1]).toBe("max delay");
+    expect(Number(saves[1]?.[0]) - 15_000).toBeLessThanOrEqual(10 * 60_000 + 10_000);
+    advance(20_000);
+    expect(saves.at(-1)?.[1]).toBe("run end");
+    const before = saves.length;
+    timer.write();
+    advance(9 * 60_000);
+    timer.tick();
+    expect(saves).toHaveLength(before);
+    advance(60_000);
+    timer.tick();
+    expect(saves.at(-1)?.[1]).toBe("max delay");
+  });
+
+  it("refuses to keep the database or exports inside the served folder", () => {
+    const dist = path.join(dir, "dist");
+    expect(() => checkPaths({ dist, db: path.join(dist, "p.sqlite"), exportDir: dir })).toThrow();
+    expect(() => checkPaths({ dist, db: path.join(dir, "p.sqlite"), exportDir: dist })).toThrow();
+    expect(() =>
+      checkPaths({ dist, db: path.join(dir, "p.sqlite"), exportDir: path.join(dir, "x") }),
+    ).not.toThrow();
   });
 
   it("sums a closed tab's run from its last stagePart, and a stageEnd wins over any stagePart", () => {
@@ -316,10 +448,12 @@ describe("playtest server", () => {
   beforeAll(async () => {
     outer = fs.mkdtempSync(path.join(os.tmpdir(), "playtest-dist-"));
     dir = path.join(outer, "dist");
-    fs.mkdirSync(path.join(dir, "assets"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "assets", "art"), { recursive: true });
     fs.writeFileSync(path.join(outer, "secret.txt"), "no");
     fs.writeFileSync(path.join(dir, "index.html"), "<!doctype html><title>Gigavirus</title>");
-    fs.writeFileSync(path.join(dir, "assets", "index-abc.js"), "console.log(1);".repeat(200));
+    fs.writeFileSync(path.join(dir, "assets", "index-Cg78u_VM.js"), "console.log(1);".repeat(200));
+    fs.writeFileSync(path.join(dir, "assets", "art", "manifest.json"), "{}");
+    fs.writeFileSync(path.join(dir, "assets", "art", "cell-membrane.png"), "png");
     const handler = createHandler({
       db: openStore(":memory:"),
       dbFile: ":memory:",
@@ -342,9 +476,14 @@ describe("playtest server", () => {
     expect(page.status).toBe(200);
     expect(page.headers.get("content-type")).toContain("text/html");
     expect(page.headers.get("cache-control")).toBe("no-cache");
-    const js = await fetch(`${base}/assets/index-abc.js`);
+    const js = await fetch(`${base}/assets/index-Cg78u_VM.js`);
     expect(js.headers.get("cache-control")).toContain("immutable");
     expect(js.headers.get("content-encoding")).toBe("gzip");
+    for (const stable of ["/assets/art/manifest.json", "/assets/art/cell-membrane.png"]) {
+      const res = await fetch(`${base}${stable}`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("no-cache");
+    }
     const again = await fetch(`${base}/`, {
       headers: { "if-none-match": page.headers.get("etag") },
     });
@@ -366,13 +505,51 @@ describe("playtest server", () => {
 
   it("answers the probe and stores posted batches, then rate-limits a flood", async () => {
     const probe = await fetch(`${base}/api/playtest`);
-    expect(await probe.json()).toEqual({ ok: true, v: 1 });
-    const post = (body) => fetch(`${base}/api/playtest`, { method: "POST", body });
-    const ok = await post(JSON.stringify(batch(0, runEvents())));
-    expect(await ok.json()).toEqual({ ok: true, stored: 6, duplicates: 0, rejected: 0 });
+    expect(await probe.json()).toEqual({ service: "gigavirus-playtest", v: 1 });
+    const post = (body, headers = {}) =>
+      fetch(`${base}/api/playtest`, { method: "POST", body, headers });
+    const cross = await post(JSON.stringify(batch(0, runEvents())), {
+      "sec-fetch-site": "cross-site",
+    });
+    expect(cross.status).toBe(403);
+    const foreign = await post(JSON.stringify(batch(0, runEvents())), {
+      origin: "https://evil.example",
+    });
+    expect(foreign.status).toBe(403);
+    const ok = await post(JSON.stringify(batch(0, runEvents())), {
+      "sec-fetch-site": "same-origin",
+    });
+    expect(await ok.json()).toEqual({
+      ok: true,
+      stored: 6,
+      duplicates: 0,
+      rejected: 0,
+      problems: {},
+    });
     expect((await post("{not json")).status).toBe(400);
     expect((await post("x".repeat(70 * 1024))).status).toBe(413);
     expect((await post(JSON.stringify(batch(1, [{ type: "page", at: 1 }])))).status).toBe(200);
     expect((await post(JSON.stringify(batch(2, [{ type: "page", at: 1 }])))).status).toBe(429);
+  });
+
+  it("caps writes from everyone together", async () => {
+    const handler = createHandler({
+      db: openStore(":memory:"),
+      dbFile: ":memory:",
+      dist: dir,
+      everyone: rateLimiter({ burst: 2, refillPerS: 0 }),
+    });
+    const capped = createServer((req, res) => void handler(req, res));
+    await new Promise((resolve) => {
+      capped.listen(0, "127.0.0.1", resolve);
+    });
+    const url = `http://127.0.0.1:${capped.address().port}/api/playtest`;
+    const statuses = [];
+    for (let i = 0; i < 3; i++) {
+      const body = JSON.stringify(batch(i, [{ type: "page", at: 1 }], { sid: `session000${i}` }));
+      statuses.push((await fetch(url, { method: "POST", body })).status);
+    }
+    capped.close();
+    expect(statuses).toEqual([200, 200, 429]);
   });
 });

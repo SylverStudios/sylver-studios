@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseArgs, render, load } from "./playtest-report.mjs";
+import { load, md as mdEscape, parseArgs, render } from "./playtest-report.mjs";
 import { ingest, openStore, validateBatch } from "./playtest-server.mjs";
 
 const RUN = "run00000001";
@@ -25,7 +25,8 @@ function seeded() {
       bot: false,
     },
     { type: "stageStart", ...at(2), t: 0 },
-    { type: "bandEnd", ...at(3), t: 20, band: 0, activeS: 20 },
+    { type: "bandEnd", ...at(3), t: 20, band: 0, end: "grew", activeS: 20 },
+    { type: "bandEnd", ...at(3), t: 40, band: 1, end: "death", activeS: 20 },
     { type: "dash", ...at(4), t: 21, phase: "feed", band: 1 },
     { type: "hit", ...at(5), t: 30, src: "amoeba", phase: "feed", band: 1 },
     { type: "death", ...at(6), t: 40, cause: "amoeba", atk: "claim", phase: "feed", band: 1 },
@@ -80,6 +81,15 @@ describe("playtest report", () => {
     expect(md).toContain("| dish | amoeba | 1 | 1.50 |");
     expect(md).toContain("| dish | touch | 1 | 1.50 | 1/1 |");
     expect(md).toContain("| dish | 25% | 5% | 0.00 | 2.00 |");
+    expect(md).toContain("| dish | 20.0 (1) | –, 1 cut short | – | – | – |");
+  });
+
+  it("escapes text from the database before it reaches the Markdown", () => {
+    expect(mdEscape("a|b")).toBe(String.raw`a\|b`);
+    expect(mdEscape("<img src=x>")).toBe(String.raw`\<img src=x\>`);
+    expect(mdEscape("[x](http://y)")).toBe(String.raw`\[x\](http://y)`);
+    expect(mdEscape("two\nlines")).toBe("two lines");
+    expect(mdEscape(4.5)).toBe("4.5");
   });
 
   it("leaves bot and debug runs out unless asked", () => {

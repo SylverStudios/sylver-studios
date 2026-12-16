@@ -3,20 +3,21 @@ import { underControl } from "../../sim/threatGate.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import type { Emit, TrackedSim } from "./tracker.ts";
 
-/** How long after its release an attack can still be credited with a hit. */
+/** How long after its last release an attack can still be credited with a hit by its actor. */
 export const ATTACK_WINDOW = 2;
 /** Repeat releases this close together are one volley, not a new attack. */
 const VOLLEY_GAP = 1;
-/** Attacks that hit through projectiles rather than the attacker's own body. */
-const PROJECTILE_KINDS: ReadonlySet<string> = new Set(["fan", "pollen", "volley"]);
 
 interface Attack {
-  seq: number;
+  no: number;
   id: number;
   actor: string;
   kind: string;
   start: number;
+  /** First release; null while the attack is still in its tell. */
   rel: number | null;
+  /** Latest release of a volley, which the credit window runs from. */
+  last: number;
   readMs: number;
   covMs: number;
   gap: number;
@@ -24,21 +25,23 @@ interface Attack {
 }
 
 export interface AttackLink {
-  seq: number;
+  id: number;
   kind: string;
-  warn: number;
-  seen: boolean;
+  tellS: number;
+  readMs: number;
 }
 
 /**
  * Follows every attack from its tell to its release or cancel, and for a short
- * window after release, then emits one `attack` record per attack. Hits look up
- * the attack they belong to here.
+ * window after release, then emits one `attack` record per attack. A hit is
+ * credited to an attack only when it is proven: the attacker's own body touched
+ * the player inside that window. Projectile hits stay unlinked until the sim
+ * names the attack that fired them.
  */
 export class AttackLedger {
   private readonly emit: Emit;
   private live: Array<Attack> = [];
-  private seq = 0;
+  private no = 0;
 
   constructor(emit: Emit) {
     this.emit = emit;
@@ -46,7 +49,7 @@ export class AttackLedger {
 
   reset(): void {
     this.live = [];
-    this.seq = 0;
+    this.no = 0;
   }
 
   onEvent(e: SimEvent, sim: TrackedSim): void {
@@ -102,7 +105,7 @@ export class AttackLedger {
     for (const a of this.live) {
       const c = sim.creatureById(a.id);
       if (c?.alive) {
-        if (c.x >= v.x && c.x <= v.x + v.w && c.y >= v.y && c.y <= v.y + v.h) {
+        if (a.rel === null && c.x >= v.x && c.x <= v.x + v.w && c.y >= v.y && c.y <= v.y + v.h) {
           if (underControl(v, zones, c.x, c.y)) {
             a.covMs += ms;
           } else {
@@ -114,36 +117,29 @@ export class AttackLedger {
         this.resolve(sim, a, "gone");
         continue;
       }
-      if (a.rel !== null && sim.time - a.rel > ATTACK_WINDOW) {
-        this.resolve(sim, a, a.hit ? "hit" : "dodged");
+      if (a.rel !== null && sim.time - a.last > ATTACK_WINDOW) {
+        this.resolve(sim, a, a.hit ? "hit" : "nohit");
       }
     }
   }
 
-  /** The attack a hit belongs to: the attacker's own, or for a projectile the latest volley. */
-  link(byId: number, projectile: boolean, now: number): AttackLink | null {
+  /** The released attack whose own actor made this contact, if any. */
+  link(byId: number, now: number): AttackLink | null {
     let found: Attack | undefined;
     for (const a of this.live) {
-      if (byId > 0 && a.id === byId) {
+      if (byId > 0 && a.id === byId && a.rel !== null && now - a.last <= ATTACK_WINDOW) {
         found = a;
       }
     }
-    if (!found && projectile) {
-      for (const a of this.live) {
-        if (a.rel !== null && PROJECTILE_KINDS.has(a.kind) && now - a.rel <= ATTACK_WINDOW) {
-          found = a;
-        }
-      }
-    }
-    if (!found) {
+    if (!found || found.rel === null) {
       return null;
     }
     found.hit = true;
     return {
-      seq: found.seq,
+      id: found.no,
       kind: found.kind,
-      warn: now - found.start,
-      seen: found.readMs + found.covMs > 0,
+      tellS: found.rel - found.start,
+      readMs: found.readMs,
     };
   }
 
@@ -165,19 +161,19 @@ export class AttackLedger {
       this.resolve(sim, prev, "restart");
     }
     const c = sim.creatureById(id);
-    const a: Attack = {
-      seq: ++this.seq,
+    this.live.push({
+      no: ++this.no,
       id,
       actor: c?.species.id ?? "unknown",
       kind,
       start: sim.time,
       rel: null,
+      last: sim.time,
       readMs: 0,
       covMs: 0,
       gap: Number.POSITIVE_INFINITY,
       hit: false,
-    };
-    this.live.push(a);
+    });
   }
 
   /** A release ends the actor's tell of the same kind, or its generic "charge" wind-up. */
@@ -185,14 +181,15 @@ export class AttackLedger {
     const a = this.telling(id, kind) ?? this.telling(id, "charge");
     if (a) {
       a.rel = sim.time;
+      a.last = sim.time;
       a.kind = kind;
       return;
     }
     const recent = this.live.find(
-      (x) => x.id === id && x.rel !== null && x.kind === kind && sim.time - x.rel <= VOLLEY_GAP,
+      (x) => x.id === id && x.rel !== null && x.kind === kind && sim.time - x.last <= VOLLEY_GAP,
     );
     if (recent) {
-      recent.rel = sim.time;
+      recent.last = sim.time;
       return;
     }
     this.start(sim, id, kind);
@@ -210,7 +207,7 @@ export class AttackLedger {
   private resolve(sim: TrackedSim, a: Attack, out: string): void {
     this.live = this.live.filter((x) => x !== a);
     this.emit("attack", {
-      seq: a.seq,
+      id: a.no,
       actor: a.actor,
       kind: a.kind,
       start: a.start,

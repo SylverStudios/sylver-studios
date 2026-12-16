@@ -2,14 +2,17 @@
 // tools/playtest-server.mjs (which imports this file through Node's type stripping,
 // so keep it to plain constants, types and pure functions).
 //
-// Adding an event: add one line to EventFields below, then call
-// telemetry.event("name", { ...fields }) where it happens. The server stores any
-// well-formed event type without changes; tools/playtest-report.mjs only reads the
-// events it knows.
+// Adding an event or a field: add it to EventFields and to EVENT_SPECS below (the
+// compiler checks that the two agree), then call telemetry.event("name", {...})
+// where it happens. The server rejects any event type, field or value the specs
+// do not allow; tools/playtest-report.mjs only reads the events it knows.
 
 export const SCHEMA_VERSION = 1;
 
 export const PLAYTEST_PATH = "api/playtest";
+/** What the server's GET answers with; the client sends nothing to anything else. */
+export const PLAYTEST_SERVICE = "gigavirus-playtest";
+export const PROBE_TIMEOUT_MS = 4000;
 
 export const LIMITS = {
   batchBytes: 64 * 1024,
@@ -22,11 +25,17 @@ export const LIMITS = {
 } as const;
 
 export const ID_PATTERN = /^[A-Za-z0-9_-]{6,64}$/;
-export const TYPE_PATTERN = /^[a-z][A-Za-z0-9]{1,31}$/;
+export const STAGE_PATTERN = /^[a-z0-9-]{1,24}$/;
+/** Tester alias: letters, digits, space, dot, dash and underscore. */
+export const NAME_PATTERN = /^[\w .-]{0,24}$/;
+const TOKEN_PATTERN = /^[\w.:+-]{0,64}$/;
+const KEY_PATTERN = /^[\w.:+-]{1,32}$/;
+const MAX_NUMBER = 1e12;
+const NESTED_KEYS = 12;
 
 export type Counts = Record<string, number>;
 
-/** Stage phase plus feed band: band 0 runs from the start radius to the first edge. */
+/** Stage phase plus feed band: the furthest band reached, 0 from the start radius to the first edge. */
 interface Where {
   phase: string;
   band: number;
@@ -54,9 +63,10 @@ export interface StageSummary {
  * Every event also carries `type`, `at` (ms since the page loaded), and, inside a
  * run, `run` (the run id), `stage` and `t` (sim seconds since the stage began).
  * Build, tuning, seed, attempt, save tier, viewport and input live once on the
- * session and run rows and join on `run`; `mut` is the mutation stacks.
+ * session and run rows and join on `run`; `mut` is the mutation stacks. Masses
+ * are in the sim's units (radius squared). A null is "not measured", never zero.
  * Fields marked "waiting" have no sim event to read yet and stay absent until a
- * builder adds one (README, "Waiting on the sim").
+ * builder adds one (PLAYTEST.md, "Fields waiting on the sim").
  */
 export interface EventFields {
   session: {
@@ -64,14 +74,14 @@ export interface EventFields {
     tuning: string;
     bundle: string;
     who: string;
-    ua: string;
+    /** Coarse platform and browser, such as "ios-safari"; never the user agent. */
+    device: string;
     vw: number;
     vh: number;
     dpr: number;
     touch: boolean;
     input: string;
     settings: object;
-    params: string;
     debug: boolean;
     bot: boolean;
     started: string;
@@ -94,6 +104,7 @@ export interface EventFields {
     dashed: boolean;
     onboarded: boolean;
     granted: Array<string>;
+    /** Input mode and viewport when the run started. */
     input: string;
     vw: number;
     vh: number;
@@ -121,7 +132,7 @@ export interface EventFields {
     activeS: number;
     firstMeal: number | null;
     meals: number;
-    area: number;
+    gain: number;
     noFoodS: number;
     rimS: number;
     lunges: number;
@@ -133,60 +144,57 @@ export interface EventFields {
   };
   exposure: {
     band: number;
-    species: Record<
-      string,
-      {
-        visMs: number;
-        redMs: number;
-        redBodyMs: number;
-        busyMs: number;
-        first?: number;
-        held?: number;
-      }
-    >;
-    declined?: Counts; // waiting: attack-declined sim event with a reason
+    /** Per species: visMs, redMs, redBodyMs (thumb-covered bodies excluded), first, held. */
+    species: Record<string, Counts>;
+    declined?: Counts; // waiting: attack-declined sim event with its first blocker
   };
   critical: { r: number };
   attack: {
-    seq: number;
+    /** Stage-local attack number; hits and deaths name it in `atkId`. */
+    id: number;
     actor: string;
     kind: string;
     start: number;
     rel: number | null;
     end: number;
     out: string;
+    /** Tell time (start to release) the actor was on screen and clear of the thumb zones. */
     readMs: number;
     covMs: number;
     gap: number | null;
     target?: string; // waiting: meal or lane the attack aims at
     lock?: number; // waiting: time the aim locked
     reason?: string; // waiting: why a tell was cancelled
-    routes?: number; // waiting: escape routes left open
-    abandoned?: boolean; // waiting: player gave up the meal
+    routes?: number; // waiting: escape routes counted by a route solver
   };
   hit: Where & {
     src: string;
-    atk: string;
-    seq: number;
-    warn: number | null;
-    need?: number; // waiting: warning the gate required (budget times measured reversal)
-    reversal?: number; // waiting: the sim's measured reversal R
-    origin: string;
+    /** The attack proven to have hit: its kind, "contact" for a body touch outside one, null when unproven. */
+    atk: string | null;
+    atkId: number | null;
+    tellS: number | null;
+    readMs: number | null;
     r: number;
+    spill: number;
     pips: number;
     fatal: boolean;
     edge: number;
-    spd: number;
+    /** Player speed entering the frame of the hit, before knockback. */
+    spdIn: number;
     steer: number;
     dashAgo: number | null;
     left: number;
     input: string;
     mut: Counts;
+    creditMs?: number; // waiting: uninterrupted warning the sim credited
+    need?: number; // waiting: warning the gate required, max(floor, 0.55 + R)
+    reversal?: number; // waiting: the sim's measured reversal R
   };
   dash: Where & { r: number; left: number };
   death: Where & {
     cause: string;
-    atk: string;
+    atk: string | null;
+    atkId: number | null;
     r: number;
     edge: number;
     killerR: number;
@@ -199,14 +207,15 @@ export interface EventFields {
   bossStart: {
     boss: string;
     r: number;
-    area: number;
+    mass: number;
     bossR: number;
-    bossArea: number;
-    roster: number;
-    rosterArea: number;
+    bossMass: number;
+    /** Edible, non-hazard bodies alive at the start, and their summed r². */
+    food: number;
+    foodMass: number;
   };
   bossPhase: { boss: string; name: string; ft: number };
-  bossMeal: { boss: string; who: string; species: string; gain: number }; // who "boss": waiting
+  bossMeal: { boss: string; who: string; prey: number; species: string; gain: number }; // who "boss": waiting
   bossSet: {
     boss: string;
     set: number;
@@ -215,7 +224,8 @@ export interface EventFields {
     caught: number;
     expired: number;
     left: number;
-    gap: number | null;
+    /** Mean distance from the boss's skin when each part was caught or reabsorbed. */
+    settleGap: number | null;
     dur: number;
     planned?: number; // waiting: planned crossing time for the set
     crossed?: number; // waiting: actual crossing time
@@ -255,6 +265,249 @@ export interface EventFields {
 
 export type EventName = keyof EventFields;
 
+/** How the server checks one field. A trailing "?" also allows null. */
+export type Kind =
+  | "bool"
+  | "num"
+  | "num?"
+  | "tok"
+  | "tok?"
+  | "name"
+  | "toks"
+  | "nums"
+  | "counts"
+  | "nested"
+  | "settings";
+
+type KindFor<V> = [V] extends [boolean]
+  ? "bool"
+  : [V] extends [number]
+    ? "num"
+    : [V] extends [number | null]
+      ? "num?"
+      : [V] extends [string]
+        ? "tok" | "name"
+        : [V] extends [string | null]
+          ? "tok?"
+          : [V] extends [ReadonlyArray<string>]
+            ? "toks"
+            : [V] extends [ReadonlyArray<number>]
+              ? "nums"
+              : [V] extends [Counts]
+                ? "counts"
+                : [V] extends [Record<string, Counts>]
+                  ? "nested"
+                  : "settings";
+
+type Specs = {
+  [K in EventName]: {
+    [F in keyof EventFields[K]]-?: KindFor<Exclude<EventFields[K][F], undefined>>;
+  };
+};
+
+const WHERE = { phase: "tok", band: "num" } as const;
+const SUMMARY = {
+  result: "tok",
+  dur: "num",
+  feedS: "num",
+  bossS: "num",
+  r: "num",
+  level: "num",
+  eats: "num",
+  pounces: "num",
+  dashes: "num",
+  hits: "num",
+  wallS: "num",
+  rimS: "num",
+  rimHits: "num",
+  input: "counts",
+  mut: "counts",
+} as const;
+
+/** The server-side shape of every event; anything else is rejected. */
+export const EVENT_SPECS = {
+  session: {
+    build: "tok",
+    tuning: "tok",
+    bundle: "tok",
+    who: "name",
+    device: "tok",
+    vw: "num",
+    vh: "num",
+    dpr: "num",
+    touch: "bool",
+    input: "tok",
+    settings: "settings",
+    debug: "bool",
+    bot: "bool",
+    started: "tok",
+  },
+  runStart: {
+    seed: "num",
+    tuning: "tok",
+    strain: "tok",
+    resistance: "num",
+    attempt: "num",
+    tier: "num",
+    deaths: "num",
+    wins: "num",
+    cleared: "num",
+    best: "num",
+    dna: "num",
+    genes: "counts",
+    strains: "num",
+    feats: "num",
+    dashed: "bool",
+    onboarded: "bool",
+    granted: "toks",
+    input: "tok",
+    vw: "num",
+    vh: "num",
+    settings: "settings",
+    debug: "bool",
+    bot: "bool",
+  },
+  stageStart: {
+    index: "num",
+    arenaR: "num",
+    r: "num",
+    edges: "nums",
+    critical: "num",
+    level: "num",
+    pips: "num",
+    maxPips: "num",
+    mut: "counts",
+  },
+  bandEnd: {
+    band: "num",
+    end: "tok",
+    t0: "num",
+    rIn: "num",
+    rOut: "num",
+    activeS: "num",
+    firstMeal: "num?",
+    meals: "num",
+    gain: "num",
+    noFoodS: "num",
+    rimS: "num",
+    lunges: "num",
+    hits: "num",
+    pipsIn: "num",
+    pips: "num",
+    input: "counts",
+    mut: "counts",
+  },
+  exposure: { band: "num", species: "nested", declined: "counts" },
+  critical: { r: "num" },
+  attack: {
+    id: "num",
+    actor: "tok",
+    kind: "tok",
+    start: "num",
+    rel: "num?",
+    end: "num",
+    out: "tok",
+    readMs: "num",
+    covMs: "num",
+    gap: "num?",
+    target: "tok",
+    lock: "num",
+    reason: "tok",
+    routes: "num",
+  },
+  hit: {
+    ...WHERE,
+    src: "tok",
+    atk: "tok?",
+    atkId: "num?",
+    tellS: "num?",
+    readMs: "num?",
+    r: "num",
+    spill: "num",
+    pips: "num",
+    fatal: "bool",
+    edge: "num",
+    spdIn: "num",
+    steer: "num",
+    dashAgo: "num?",
+    left: "num",
+    input: "tok",
+    mut: "counts",
+    creditMs: "num",
+    need: "num",
+    reversal: "num",
+  },
+  dash: { ...WHERE, r: "num", left: "num" },
+  death: {
+    ...WHERE,
+    cause: "tok",
+    atk: "tok?",
+    atkId: "num?",
+    r: "num",
+    edge: "num",
+    killerR: "num",
+    input: "tok",
+  },
+  draft: { kind: "tok", offered: "toks", level: "num" },
+  reroll: { offered: "toks" },
+  banish: { id: "tok" },
+  pick: { id: "tok", evolution: "bool" },
+  bossStart: {
+    boss: "tok",
+    r: "num",
+    mass: "num",
+    bossR: "num",
+    bossMass: "num",
+    food: "num",
+    foodMass: "num",
+  },
+  bossPhase: { boss: "tok", name: "tok", ft: "num" },
+  bossMeal: { boss: "tok", who: "tok", prey: "num", species: "tok", gain: "num" },
+  bossSet: {
+    boss: "tok",
+    set: "num",
+    size: "num",
+    phase: "tok",
+    caught: "num",
+    expired: "num",
+    left: "num",
+    settleGap: "num?",
+    dur: "num",
+    planned: "num",
+    crossed: "num",
+  },
+  bossEnd: {
+    boss: "tok",
+    result: "tok",
+    dur: "num",
+    flipT: "num?",
+    huntS: "num",
+    offered: "num",
+    caught: "num",
+    missed: "num",
+    meals: "num",
+    gain: "num",
+    hits: "counts",
+    states: "counts",
+    mut: "counts",
+  },
+  sample: { ...WHERE, r: "num", dc: "num", big: "num", fps: "num" },
+  stageEnd: SUMMARY,
+  stagePart: SUMMARY,
+  runEnd: {
+    result: "tok",
+    score: "num",
+    cleared: "num",
+    reached: "tok",
+    cause: "tok",
+    dna: "num",
+    simS: "num",
+    wallClockS: "num",
+    mut: "counts",
+  },
+  page: { state: "tok" },
+} as const satisfies Specs;
+
 export interface EventContext {
   t: number;
   at: number;
@@ -278,6 +531,25 @@ export interface Batch {
   who: string;
   seq: number;
   events: Array<TelemetryEvent>;
+}
+
+/** UTF-8 length of a string, without allocating. */
+export function utf8Bytes(s: string): number {
+  let n = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x80) {
+      n += 1;
+    } else if (c < 0x8_00) {
+      n += 2;
+    } else if (c >= 0xd8_00 && c <= 0xdb_ff && i + 1 < s.length) {
+      n += 4;
+      i++;
+    } else {
+      n += 3;
+    }
+  }
+  return n;
 }
 
 export function round(n: number, places = 2): number | null {
@@ -343,7 +615,7 @@ export function buildEvent<K extends EventName>(
     event.stage = ctx.stage;
     event.t = round(ctx.t);
   }
-  if (JSON.stringify(event).length <= LIMITS.eventBytes) {
+  if (utf8Bytes(JSON.stringify(event)) <= LIMITS.eventBytes) {
     return event;
   }
   const cut: TelemetryEvent = { type, at: event.at, truncated: true };
@@ -351,4 +623,125 @@ export function buildEvent<K extends EventName>(
     cut.run = ctx.run;
   }
   return cut;
+}
+
+function isNumber(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MAX_NUMBER;
+}
+
+function isToken(v: unknown): v is string {
+  return typeof v === "string" && TOKEN_PATTERN.test(v);
+}
+
+interface JsonRecord {
+  [key: string]: Json | undefined;
+}
+
+function isRecord(v: unknown): v is JsonRecord {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function isEventName(type: string): type is EventName {
+  return Object.hasOwn(EVENT_SPECS, type);
+}
+
+function isMap(v: unknown, maxKeys: number, item: (x: unknown) => boolean): boolean {
+  if (!isRecord(v)) {
+    return false;
+  }
+  const keys = Object.keys(v);
+  return keys.length <= maxKeys && keys.every((k) => KEY_PATTERN.test(k) && item(v[k]));
+}
+
+function isList(v: unknown, item: (x: unknown) => boolean): boolean {
+  return Array.isArray(v) && v.length <= LIMITS.arrayItems && v.every(item);
+}
+
+function isCounts(v: unknown, maxKeys: number = LIMITS.objectKeys): boolean {
+  return isMap(v, maxKeys, isNumber);
+}
+
+function isSetting(v: unknown): boolean {
+  return typeof v === "boolean" || isNumber(v) || isToken(v);
+}
+
+export function validValue(kind: Kind, v: unknown): boolean {
+  switch (kind) {
+    case "bool":
+      return typeof v === "boolean";
+    case "num":
+      return isNumber(v);
+    case "num?":
+      return v === null || isNumber(v);
+    case "tok":
+      return isToken(v);
+    case "tok?":
+      return v === null || isToken(v);
+    case "name":
+      return typeof v === "string" && NAME_PATTERN.test(v);
+    case "toks":
+      return isList(v, isToken);
+    case "nums":
+      return isList(v, isNumber);
+    case "counts":
+      return isCounts(v);
+    case "nested":
+      return isMap(v, LIMITS.objectKeys, (x) => isCounts(x, NESTED_KEYS));
+    case "settings":
+      return isMap(v, LIMITS.objectKeys, isSetting);
+    default:
+      return false;
+  }
+}
+
+const ENVELOPE: ReadonlySet<string> = new Set(["type", "at", "run", "stage", "t"]);
+
+/** Why an event fails the schema, or null when it passes. The server stores only passing events. */
+export function eventProblem(e: unknown): string | null {
+  if (!isRecord(e)) {
+    return "not an object";
+  }
+  const type = e.type;
+  if (typeof type !== "string" || !isEventName(type)) {
+    return "unknown type";
+  }
+  if (!isNumber(e.at) || e.at < 0) {
+    return "bad at";
+  }
+  if (e.run !== undefined && (typeof e.run !== "string" || !ID_PATTERN.test(e.run))) {
+    return "bad run";
+  }
+  if (e.stage !== undefined && (typeof e.stage !== "string" || !STAGE_PATTERN.test(e.stage))) {
+    return "bad stage";
+  }
+  if (e.t !== undefined && e.t !== null && !isNumber(e.t)) {
+    return "bad t";
+  }
+  const spec: Readonly<Record<string, Kind>> = EVENT_SPECS[type];
+  const truncated = e.truncated === true;
+  for (const [key, v] of Object.entries(e)) {
+    if (ENVELOPE.has(key)) {
+      continue;
+    }
+    if (key === "truncated") {
+      if (v !== true) {
+        return "bad truncated";
+      }
+      continue;
+    }
+    if (truncated) {
+      return "truncated event with fields";
+    }
+    const kind = Object.hasOwn(spec, key) ? spec[key] : undefined;
+    if (!kind) {
+      return `unknown field ${key.slice(0, 32)}`;
+    }
+    if (!validValue(kind, v)) {
+      return `bad ${key}`;
+    }
+  }
+  if (utf8Bytes(JSON.stringify(e)) > LIMITS.eventBytes) {
+    return "too large";
+  }
+  return null;
 }

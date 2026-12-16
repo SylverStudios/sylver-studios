@@ -5,7 +5,14 @@ import { Sim } from "../../sim/sim.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import { FLUSH_AT, PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
-import { LIMITS, SCHEMA_VERSION, buildEvent, clean } from "./schema.ts";
+import {
+  LIMITS,
+  PLAYTEST_SERVICE,
+  SCHEMA_VERSION,
+  buildEvent,
+  clean,
+  eventProblem,
+} from "./schema.ts";
 import type { Batch, EventFields, EventName, TelemetryEvent } from "./schema.ts";
 import { PlaytestTracker, SAMPLE_EVERY } from "./tracker.ts";
 
@@ -30,14 +37,18 @@ interface Flight {
 }
 
 /** Flies the skill-1 bot through the Dish, taking the first card at each level. */
-function fly(seed: number, seconds: number, opts: { track: boolean; god?: boolean }): Flight {
+function fly(
+  seed: number,
+  seconds: number,
+  opts: { track: boolean; god?: boolean; zones?: Array<ViewZone> },
+): Flight {
   const sim = new Sim({ seed, stageId: "dish" });
   sim.godMode = opts.god ?? false;
   const { rows, tracker } = tracked(sim);
   if (opts.track) {
     tracker.begin(sim);
   }
-  const zones: Array<ViewZone> = [{ x: 0.8, y: 0.85, r: 0.12 }];
+  const zones: Array<ViewZone> = opts.zones ?? [{ x: 0.8, y: 0.85, r: 0.12 }];
   const stream: Array<string> = [];
   const events: Array<SimEvent> = [];
   for (let i = 0; i < seconds * 60; i++) {
@@ -106,13 +117,13 @@ describe("telemetry event builder", () => {
   it("replaces an event that is still too large with a truncated marker", () => {
     const species = Object.fromEntries(
       Array.from({ length: 40 }, (_, i) => [
-        `species${i}`,
+        `species-with-a-long-name-${i}`,
         {
           visMs: 123_456.78,
           redMs: 123_456.78,
           redBodyMs: 123_456.78,
-          busyMs: 123_456.78,
           first: 99.99,
+          held: 3,
         },
       ]),
     );
@@ -133,8 +144,15 @@ function parseBatch(text: string): Batch {
   return v;
 }
 
+interface ProbeAnswer {
+  ok?: boolean;
+  service?: string;
+  v?: number;
+}
+
 class FakeServer implements Transport {
   up = true;
+  answer: ProbeAnswer = { service: PLAYTEST_SERVICE, v: SCHEMA_VERSION };
   status = 200;
   clock = 0;
   readonly posts: Array<Batch> = [];
@@ -145,7 +163,7 @@ class FakeServer implements Transport {
       ? Promise.resolve({
           ok: true,
           status: 200,
-          text: JSON.stringify({ ok: true, v: SCHEMA_VERSION }),
+          text: JSON.stringify(this.answer),
         })
       : Promise.resolve({ ok: false, status: 404, text: "<!doctype html>" });
   }
@@ -164,6 +182,10 @@ class FakeServer implements Transport {
     return true;
   }
 
+  defer(work: () => void): void {
+    setTimeout(work, 0);
+  }
+
   now(): number {
     return this.clock;
   }
@@ -173,7 +195,11 @@ function ev(i: number): TelemetryEvent {
   return buildEvent("page", { state: `s${i}` }, { t: 0, at: i, run: "", stage: "" });
 }
 
-const id = { sid: "session01", iid: "install01", build: "abc1234", who: "RJ" };
+const base = { sid: "session01", build: "abc1234" };
+
+function ready() {
+  return { iid: "install01", who: "RJ" };
+}
 
 function settle(): Promise<void> {
   return new Promise((resolve) => {
@@ -185,9 +211,16 @@ describe("telemetry client", () => {
   it("turns itself off and drops everything when there is no playtest server", async () => {
     const io = new FakeServer();
     io.up = false;
-    const c = new PlaytestClient("/api/playtest", id, io);
+    const c = new PlaytestClient("/api/playtest", base, io);
     c.record(ev(1));
-    expect(await c.probe()).toBe(false);
+    let asked = false;
+    expect(
+      await c.probe(() => {
+        asked = true;
+        return ready();
+      }),
+    ).toBe(false);
+    expect(asked).toBe(false);
     c.record(ev(2));
     await c.flush();
     c.beacon();
@@ -197,14 +230,44 @@ describe("telemetry client", () => {
     expect(io.beacons).toHaveLength(0);
   });
 
+  it("takes only the playtest server's own answer at this schema version as permission", async () => {
+    for (const answer of [
+      { ok: true },
+      { ok: true, v: SCHEMA_VERSION },
+      { service: PLAYTEST_SERVICE, v: SCHEMA_VERSION + 1 },
+      { service: "something-else", v: SCHEMA_VERSION },
+    ]) {
+      const io = new FakeServer();
+      io.answer = answer;
+      const c = new PlaytestClient("/api/playtest", base, io);
+      c.record(ev(1));
+      expect(await c.probe(ready)).toBe(false);
+      expect(c.state).toBe("off");
+      expect(io.posts).toHaveLength(0);
+    }
+  });
+
+  it("flushes a full queue outside the frame that filled it", async () => {
+    const io = new FakeServer();
+    const c = new PlaytestClient("/api/playtest", base, io);
+    await c.probe(ready);
+    for (let i = 0; i < FLUSH_AT; i++) {
+      c.record(ev(i));
+    }
+    expect(io.posts).toHaveLength(0);
+    await settle();
+    await settle();
+    expect(io.posts.map((b) => b.events.length)).toEqual([FLUSH_AT]);
+  });
+
   it("holds events until the probe answers, then sends them in sequenced batches", async () => {
     const io = new FakeServer();
-    const c = new PlaytestClient("/api/playtest", id, io);
+    const c = new PlaytestClient("/api/playtest", base, io);
     for (let i = 0; i < FLUSH_AT + 5; i++) {
       c.record(ev(i));
     }
     expect(io.posts).toHaveLength(0);
-    await c.probe();
+    await c.probe(ready);
     expect(io.posts.map((b) => b.events.length)).toEqual([FLUSH_AT + 5]);
     const b = io.posts[0];
     expect(b).toMatchObject({
@@ -219,6 +282,7 @@ describe("telemetry client", () => {
       c.record(ev(i));
     }
     await settle();
+    await settle();
     await c.flush();
     const later = io.posts.slice(1);
     expect(later.map((x) => x.seq)).toEqual(later.map((_, i) => i + 1));
@@ -229,8 +293,8 @@ describe("telemetry client", () => {
 
   it("retries a failed batch with the same sequence number after a backoff, and drops a rejected one", async () => {
     const io = new FakeServer();
-    const c = new PlaytestClient("/api/playtest", id, io);
-    await c.probe();
+    const c = new PlaytestClient("/api/playtest", base, io);
+    await c.probe(ready);
     io.status = 503;
     c.record(ev(1));
     await c.flush();
@@ -253,8 +317,8 @@ describe("telemetry client", () => {
 
   it("sends what is left with sendBeacon when the page goes away", async () => {
     const io = new FakeServer();
-    const c = new PlaytestClient("/api/playtest", id, io);
-    await c.probe();
+    const c = new PlaytestClient("/api/playtest", base, io);
+    await c.probe(ready);
     c.record(ev(1));
     c.record(ev(2));
     c.beacon();
@@ -281,6 +345,7 @@ describe("telemetry tracker", () => {
 
   it("closes each feed band once, in order, with radius in and out", () => {
     const bands = of(rows, "bandEnd");
+    const edges = [15, 22.5, 32.5, 47.5];
     expect(bands.length).toBeGreaterThanOrEqual(3);
     expect(bands.map((b) => b.band)).toEqual(bands.map((_, i) => i));
     for (const [i, b] of bands.entries()) {
@@ -288,8 +353,33 @@ describe("telemetry tracker", () => {
       if (i > 0) {
         expect(b.t0).toBeCloseTo(Number(bands[i - 1]?.t), 6);
       }
+      if (b.end === "grew") {
+        expect(Number(b.rOut)).toBeGreaterThanOrEqual(edges[i] ?? 0);
+      }
     }
     expect(of(rows, "exposure").length).toBeGreaterThan(0);
+  });
+
+  it("charges the meal that crosses an edge to the band it closes", () => {
+    const later = of(rows, "bandEnd").slice(1);
+    expect(later.length).toBeGreaterThanOrEqual(2);
+    for (const b of later) {
+      expect(b.firstMeal === null || Number(b.firstMeal) > 0).toBe(true);
+    }
+  });
+
+  it("reports hits in the band they were counted in", () => {
+    for (const b of of(rows, "bandEnd")) {
+      const inBand = of(rows, "hit").filter((h) => h.phase === "feed" && h.band === b.band);
+      expect(inBand).toHaveLength(Number(b.hits));
+    }
+  });
+
+  it("produces only events the server's schema accepts", () => {
+    const problems = rows
+      .map((r) => [r.type, eventProblem(r)])
+      .filter(([, problem]) => problem !== null);
+    expect(problems).toEqual([]);
   });
 
   it("records every hit and DASH the sim reports", () => {
@@ -300,9 +390,18 @@ describe("telemetry tracker", () => {
     const end = of(rows, "stageEnd")[0];
     expect(end?.hits).toBe(hits.length);
     expect(end?.dashes).toBe(lunges.length);
+    const attacks = of(rows, "attack");
     for (const h of of(rows, "hit")) {
       expect(typeof h.src).toBe("string");
-      expect(["screen", "edge", "unknown"]).toContain(h.origin);
+      if (h.atkId === null) {
+        expect([null, "contact"]).toContain(h.atk);
+        expect(h.tellS).toBeNull();
+      } else {
+        expect(attacks.find((a) => a.id === h.atkId)).toMatchObject({ kind: h.atk, out: "hit" });
+      }
+      if (["pollen", "needle", "antibody"].includes(String(h.src))) {
+        expect(h.atk).toBeNull();
+      }
     }
   });
 
@@ -320,10 +419,22 @@ describe("telemetry tracker", () => {
   it("records each attack once with an outcome", () => {
     const attacks = of(rows, "attack");
     expect(attacks.length).toBeGreaterThan(0);
-    const seqs = attacks.map((a) => a.seq);
-    expect(new Set(seqs).size).toBe(seqs.length);
+    const ids = attacks.map((a) => a.id);
+    expect(new Set(ids).size).toBe(ids.length);
     for (const a of attacks) {
-      expect(["hit", "dodged", "cancel", "gone", "restart", "end"]).toContain(a.out);
+      expect(["hit", "nohit", "cancel", "gone", "restart", "end"]).toContain(a.out);
+    }
+  });
+
+  it("counts nothing under a thumb zone as readable", () => {
+    const covered = fly(11, 40, { track: true, zones: [{ x: 0.5, y: 0.5, r: 3 }] });
+    const exposure = of(covered.rows, "exposure");
+    for (const e of exposure) {
+      const species = Object.values(Object(e.species));
+      expect(species.every((x) => Object(x).visMs === 0)).toBe(true);
+    }
+    for (const a of of(covered.rows, "attack")) {
+      expect(a.readMs).toBe(0);
     }
   });
 });
@@ -376,6 +487,7 @@ describe("telemetry boss fight", () => {
     frame([{ type: "bossReabsorb", id: c.id, x: c.x, y: 0 }]);
     frame([{ type: "bossEdible", id: 900, edible: true }]);
     frame([{ type: "bossDevour", id: 900, x: 0, y: 0, r: 30 }]);
+    expect(of(rows, "bossStart")[0]).toMatchObject({ boss: "colony", r: 10, mass: 100 });
     expect(of(rows, "bossSet")).toEqual([
       expect.objectContaining({ set: 1, size: 3, caught: 2, expired: 1, left: 0, phase: "fight" }),
     ]);
@@ -390,44 +502,105 @@ describe("telemetry boss fight", () => {
     expect(of(rows, "stageEnd")[0]).toMatchObject({ result: "clear" });
   });
 
-  it("credits a hit to the attack whose release came just before it", () => {
+  it("credits a hit only to the released attack of the creature that touched the player", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const { rows, tracker } = tracked(sim);
     tracker.begin(sim);
     const vibrio = sim.debugSpawn("vibrio", 60, 0, 20);
-    const p = sim.player;
-    const hit: SimEvent = {
-      type: "hit",
-      x: p.x,
-      y: p.y,
-      fromX: vibrio.x,
-      fromY: 0,
-      capsid: 2,
-      spilled: 1,
-      byId: vibrio.id,
-      bySpecies: "vibrio",
-      fatal: false,
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
     };
-    tracker.frame(
-      sim,
-      [{ type: "dishTell", id: vibrio.id, kind: "curl", x: 60, y: 0, side: 1 }],
-      dt,
-      "touch",
-    );
-    tracker.frame(
-      sim,
-      [{ type: "dishFire", id: vibrio.id, kind: "curl", x: 60, y: 0 }],
-      dt,
-      "touch",
-    );
-    tracker.frame(sim, [hit], dt, "touch");
+    frame([{ type: "dishTell", id: vibrio.id, kind: "curl", x: 60, y: 0, side: 1 }]);
+    frame([hitBy(sim, vibrio.id, "vibrio")]);
+    frame([{ type: "dishFire", id: vibrio.id, kind: "curl", x: 60, y: 0 }]);
+    const tellRead = Number(of(rows, "attack").length);
+    for (let i = 0; i < 10; i++) {
+      frame([]);
+    }
+    frame([hitBy(sim, vibrio.id, "vibrio")]);
     tracker.end(sim, "quit");
-    expect(of(rows, "hit")[0]).toMatchObject({ src: "vibrio", atk: "curl", seq: 1 });
-    expect(of(rows, "attack")[0]).toMatchObject({
-      seq: 1,
-      actor: "vibrio",
-      kind: "curl",
-      out: "hit",
-    });
+    const hits = of(rows, "hit");
+    expect(hits[0]).toMatchObject({ src: "vibrio", atk: "contact", atkId: null, tellS: null });
+    expect(hits[1]).toMatchObject({ src: "vibrio", atk: "curl", atkId: 1 });
+    expect(Number(hits[1]?.tellS)).toBeCloseTo(2 * dt, 2);
+    const attack = of(rows, "attack")[0];
+    expect(tellRead).toBe(0);
+    expect(attack).toMatchObject({ id: 1, actor: "vibrio", kind: "curl", out: "hit" });
+    expect(Number(attack?.readMs)).toBeLessThanOrEqual(Math.round(2 * dt * 1000 * 100) / 100);
+  });
+
+  it("leaves projectile hits unlinked and calls an expired window no hit, not a dodge", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const vibrio = sim.debugSpawn("vibrio", 60, 0, 20);
+    const needle = sim.debugSpawn("needle", 20, 0, 3);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "dishTell", id: vibrio.id, kind: "fan", x: 60, y: 0, side: 1 }]);
+    frame([{ type: "dishFire", id: vibrio.id, kind: "fan", x: 60, y: 0 }]);
+    frame([hitBy(sim, needle.id, "needle")]);
+    for (let i = 0; i < 3 * 60; i++) {
+      frame([]);
+    }
+    tracker.end(sim, "quit");
+    expect(of(rows, "hit")[0]).toMatchObject({ src: "needle", atk: null, atkId: null });
+    expect(of(rows, "attack")[0]).toMatchObject({ kind: "fan", out: "nohit" });
+  });
+});
+
+function hitBy(sim: Sim, byId: number, bySpecies: string): SimEvent {
+  const p = sim.player;
+  return {
+    type: "hit",
+    x: p.x,
+    y: p.y,
+    fromX: p.x + 10,
+    fromY: p.y,
+    capsid: 2,
+    spilled: 1,
+    byId,
+    bySpecies,
+    fatal: false,
+  };
+}
+
+describe("telemetry schema check", () => {
+  const ok = buildEvent("dash", { phase: "feed", band: 1, r: 12, left: 0 }, ctx);
+
+  it("accepts a well-formed event", () => {
+    expect(eventProblem(ok)).toBeNull();
+    expect(eventProblem({ type: "page", at: 3, state: "hidden" })).toBeNull();
+    expect(eventProblem({ type: "exposure", at: 1, run: "run000001", truncated: true })).toBeNull();
+  });
+
+  it("rejects unknown events and fields, wrong types and oversized values", () => {
+    expect(eventProblem({ ...ok, type: "telemetryHack" })).toBe("unknown type");
+    expect(eventProblem({ ...ok, type: "toString" })).toBe("unknown type");
+    expect(eventProblem({ ...ok, extra: 1 })).toBe("unknown field extra");
+    expect(eventProblem({ ...ok, r: "12" })).toBe("bad r");
+    expect(eventProblem({ ...ok, r: 1e15 })).toBe("bad r");
+    expect(eventProblem({ ...ok, phase: "=cmd()|x" })).toBe("bad phase");
+    expect(eventProblem({ ...ok, run: "../x" })).toBe("bad run");
+    expect(eventProblem({ ...ok, at: -1 })).toBe("bad at");
+    expect(eventProblem({ type: "page", at: 1, state: "x", truncated: true })).toBe(
+      "truncated event with fields",
+    );
+    const offered = Array.from({ length: LIMITS.arrayItems + 1 }, (_, i) => `m${i}`);
+    expect(eventProblem({ type: "reroll", at: 1, offered })).toBe("bad offered");
+    expect(eventProblem({ type: "session", at: 1, who: "<b>RJ</b>" })).toBe("bad who");
+  });
+
+  it("measures event size in UTF-8 bytes", () => {
+    const keys = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`k${i}`, 1]));
+    const nested = Object.fromEntries(
+      Array.from({ length: 40 }, (_, i) => [`species-${"x".repeat(20)}-${i}`, keys]),
+    );
+    expect(eventProblem({ type: "exposure", at: 1, band: 0, species: nested })).not.toBeNull();
+    const wide = { type: "session", at: 1, who: "é".repeat(24) };
+    expect(eventProblem(wide)).toBe("bad who");
   });
 });

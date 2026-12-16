@@ -105,7 +105,13 @@ export class BossTracker {
         ) {
           f.meals++;
           f.gain += e.gain;
-          this.emit("bossMeal", { boss: f.boss, who: "player", species: e.species, gain: e.gain });
+          this.emit("bossMeal", {
+            boss: f.boss,
+            who: "player",
+            prey: e.id,
+            species: e.species,
+            gain: e.gain,
+          });
         }
         break;
       }
@@ -188,12 +194,19 @@ export class BossTracker {
     this.reset();
     const p = sim.player;
     const boss = sim.creatureById(id);
-    let roster = 0;
-    let rosterArea = 0;
+    let food = 0;
+    let foodMass = 0;
     for (const c of sim.creatures) {
-      if (c.alive && c.id !== id && c.species.id !== "spill") {
-        roster++;
-        rosterArea += Math.PI * c.r * c.r;
+      if (
+        c.alive &&
+        c.edible &&
+        c.id !== id &&
+        !c.species.hazard &&
+        c.species.id !== "spill" &&
+        !PART_SPECIES.has(c.species.id)
+      ) {
+        food++;
+        foodMass += c.r * c.r;
       }
     }
     this.fight = {
@@ -215,11 +228,11 @@ export class BossTracker {
     this.emit("bossStart", {
       boss: sim.stage.bossSpecies,
       r: p.r,
-      area: Math.PI * p.r * p.r,
+      mass: p.r * p.r,
       bossR: boss?.r ?? 0,
-      bossArea: boss ? Math.PI * boss.r * boss.r : 0,
-      roster,
-      rosterArea,
+      bossMass: boss ? boss.r * boss.r : 0,
+      food,
+      foodMass,
     });
   }
 
@@ -283,7 +296,7 @@ export class BossTracker {
       caught: set.caught,
       expired: set.expired,
       left: set.open.size,
-      gap: gaps.length > 0 ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null,
+      settleGap: gaps.length > 0 ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null,
       dur: sim.time - set.t,
     });
   }

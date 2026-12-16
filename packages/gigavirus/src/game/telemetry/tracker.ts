@@ -1,6 +1,7 @@
 import type { SimEvent } from "../../sim/events.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
+import { underControl } from "../../sim/threatGate.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import { AttackLedger } from "./attacks.ts";
 import { BossTracker } from "./boss.ts";
@@ -33,12 +34,10 @@ export const USEFUL_FOOD = 0.3;
 export const DEFAULT_EDGES: ReadonlyArray<number> = [15, 22.5, 32.5, 47.5];
 
 interface Exposure {
+  [key: string]: number;
   visMs: number;
   redMs: number;
   redBodyMs: number;
-  busyMs: number;
-  first?: number;
-  held?: number;
 }
 
 interface Band {
@@ -49,7 +48,7 @@ interface Band {
   activeS: number;
   firstMeal: number | null;
   meals: number;
-  area: number;
+  gain: number;
   noFoodS: number;
   rimS: number;
   lunges: number;
@@ -59,9 +58,7 @@ interface Band {
 }
 
 interface Frame {
-  any: boolean;
   red: number;
-  busy: boolean;
 }
 
 function add(counts: Counts, key: string, n: number): void {
@@ -76,6 +73,11 @@ function inView(v: { x: number; y: number; w: number; h: number }, x: number, y:
   return x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h;
 }
 
+/** A body that touched the player outside a proven attack; projectiles and creature-less sources stay unknown. */
+function contact(byId: number, src: string): string | null {
+  return byId > 0 && speciesById(src)?.hazard !== true ? "contact" : null;
+}
+
 /**
  * Turns one stage of a running Sim, and the events it drains each frame, into
  * telemetry events. It only reads the sim, so it cannot change play.
@@ -86,6 +88,9 @@ export class PlaytestTracker {
   private readonly boss: BossTracker;
   private edges: ReadonlyArray<number> = DEFAULT_EDGES;
   private band: Band | null = null;
+  /** The furthest feed band reached this stage; hits, dashes and deaths report it. */
+  private reached = 0;
+  private spdIn = 0;
   private readonly firstSight = new Map<string, number>();
   private readonly frameSeen = new Map<string, Frame>();
   private lastTime = 0;
@@ -139,6 +144,7 @@ export class PlaytestTracker {
     this.wallS = 0;
     this.rimS = 0;
     this.input = {};
+    this.spdIn = Math.hypot(p.vx, p.vy);
     this.open = true;
     this.emit("stageStart", {
       index: sim.stage.index,
@@ -151,7 +157,8 @@ export class PlaytestTracker {
       maxPips: p.maxCapsid,
       mut: Object.fromEntries(sim.stacks),
     });
-    this.band = this.newBand(sim, this.bandOf(p.r));
+    this.reached = this.bandOf(p.r);
+    this.band = this.newBand(sim, this.reached);
   }
 
   frame(
@@ -183,13 +190,8 @@ export class PlaytestTracker {
         band.activeS += dt;
         band.rimS += rim ? dt : 0;
         add(band.input, scheme, dt);
-        this.look(sim, band, dt);
+        this.look(sim, band, dt, zones);
       }
-    }
-    if (sim.phase === "feed" && this.band && this.bandOf(p.r) > this.band.band) {
-      const next = this.bandOf(p.r);
-      this.endBand(sim, "grew");
-      this.band = this.newBand(sim, next);
     }
     this.attacks.frame(sim, dt, zones);
     this.boss.frame(sim, dt);
@@ -197,6 +199,11 @@ export class PlaytestTracker {
       this.attacks.onEvent(e, sim);
       this.boss.onEvent(e, sim);
       this.onEvent(e, sim);
+    }
+    if (sim.phase === "feed" && this.band && this.bandOf(p.r) > this.band.band) {
+      this.reached = this.bandOf(p.r);
+      this.endBand(sim, "grew");
+      this.band = this.newBand(sim, this.reached);
     }
     this.frames++;
     this.frameTime += realDt;
@@ -217,6 +224,7 @@ export class PlaytestTracker {
     if (active(sim.phase)) {
       this.livePhase = sim.phase;
     }
+    this.spdIn = Math.hypot(p.vx, p.vy);
   }
 
   /** Closes the stage if nothing in the sim closed it yet (quit, page left, restart). */
@@ -241,7 +249,7 @@ export class PlaytestTracker {
         const band = this.band;
         if (band) {
           band.meals++;
-          band.area += Math.PI * e.r * e.r;
+          band.gain += e.gain;
           band.firstMeal ??= sim.time - band.t0;
         }
         break;
@@ -256,16 +264,20 @@ export class PlaytestTracker {
         break;
       }
       case "heldBack": {
-        const ex = this.band?.seen.get(e.species);
-        if (ex) {
+        const band = this.band;
+        if (band) {
+          let ex = band.seen.get(e.species);
+          if (!ex) {
+            ex = { visMs: 0, redMs: 0, redBodyMs: 0 };
+            band.seen.set(e.species, ex);
+          }
           ex.held = (ex.held ?? 0) + 1;
         }
         break;
       }
       case "hit": {
         const src = e.bySpecies || "unknown";
-        const by = e.byId > 0 ? sim.creatureById(e.byId) : undefined;
-        const link = this.attacks.link(e.byId, speciesById(src)?.hazard === true, sim.time);
+        const link = this.attacks.link(e.byId, sim.time);
         const edge = this.edge(sim);
         this.hits++;
         this.rimHits += edge <= RIM_BAND ? 1 : 0;
@@ -276,15 +288,16 @@ export class PlaytestTracker {
         this.emit("hit", {
           ...this.where(sim),
           src,
-          atk: link?.kind ?? "",
-          seq: link?.seq ?? 0,
-          warn: link ? link.warn : null,
-          origin: this.origin(sim, link?.seen, by),
+          atk: link?.kind ?? contact(e.byId, src),
+          atkId: link?.id ?? null,
+          tellS: link?.tellS ?? null,
+          readMs: link?.readMs ?? null,
           r: p.r,
+          spill: e.spilled,
           pips: e.capsid,
           fatal: e.fatal,
           edge,
-          spd: Math.hypot(p.vx, p.vy),
+          spdIn: this.spdIn,
           steer: Math.hypot(p.moveX, p.moveY),
           dashAgo: Number.isFinite(this.lastDash) ? sim.time - this.lastDash : null,
           left: p.lungeCharges,
@@ -294,12 +307,13 @@ export class PlaytestTracker {
         break;
       }
       case "death": {
+        const cause = e.killer || "unknown";
+        const link = this.attacks.link(e.killerId, sim.time);
         this.emit("death", {
           ...this.where(sim),
-          cause: e.killer || "unknown",
-          atk:
-            this.attacks.link(e.killerId, speciesById(e.killer)?.hazard === true, sim.time)?.kind ??
-            "",
+          cause,
+          atk: link?.kind ?? contact(e.killerId, cause),
+          atkId: link?.id ?? null,
           r: p.r,
           edge: this.edge(sim),
           killerR: e.killerR,
@@ -329,7 +343,7 @@ export class PlaytestTracker {
       activeS: 0,
       firstMeal: null,
       meals: 0,
-      area: 0,
+      gain: 0,
       noFoodS: 0,
       rimS: 0,
       lunges: 0,
@@ -355,7 +369,7 @@ export class PlaytestTracker {
       activeS: b.activeS,
       firstMeal: b.firstMeal,
       meals: b.meals,
-      area: b.area,
+      gain: b.gain,
       noFoodS: b.noFoodS,
       rimS: b.rimS,
       lunges: b.lunges,
@@ -370,8 +384,11 @@ export class PlaytestTracker {
     }
   }
 
-  /** Per frame: what the player can see, by species, and whether any food is worth eating. */
-  private look(sim: TrackedSim, band: Band, dt: number): void {
+  /**
+   * Per frame: what the player can read on screen, by species (bodies under a thumb
+   * zone do not count), and whether any food is worth eating.
+   */
+  private look(sim: TrackedSim, band: Band, dt: number, zones: ReadonlyArray<ViewZone>): void {
     const v = sim.view;
     const p = sim.player;
     const seen = this.frameSeen;
@@ -388,21 +405,22 @@ export class PlaytestTracker {
       if (id === "spill" || id === sim.stage.moteSpecies || c.species.hazard) {
         continue;
       }
+      if (zones.length > 0 && underControl(v, zones, c.x, c.y)) {
+        continue;
+      }
       let f = seen.get(id);
       if (!f) {
-        f = { any: false, red: 0, busy: false };
+        f = { red: 0 };
         seen.set(id, f);
       }
-      f.any = true;
       f.red += c.edible ? 0 : 1;
-      f.busy ||= c.telegraph > 0 || c.alert > 0 || c.vortex > 0.05;
     }
     band.noFoodS += food ? 0 : dt;
     const ms = dt * 1000;
     for (const [id, f] of seen) {
       let ex = band.seen.get(id);
       if (!ex) {
-        ex = { visMs: 0, redMs: 0, redBodyMs: 0, busyMs: 0 };
+        ex = { visMs: 0, redMs: 0, redBodyMs: 0 };
         band.seen.set(id, ex);
       }
       if (!this.firstSight.has(id)) {
@@ -412,7 +430,6 @@ export class PlaytestTracker {
       ex.visMs += ms;
       ex.redMs += f.red > 0 ? ms : 0;
       ex.redBodyMs += f.red * ms;
-      ex.busyMs += f.busy ? ms : 0;
     }
   }
 
@@ -453,20 +470,6 @@ export class PlaytestTracker {
     };
   }
 
-  private origin(
-    sim: TrackedSim,
-    seen: boolean | undefined,
-    by?: { x: number; y: number },
-  ): string {
-    if (seen !== undefined) {
-      return seen ? "screen" : "edge";
-    }
-    if (!by) {
-      return "unknown";
-    }
-    return inView(sim.view, by.x, by.y) ? "screen" : "edge";
-  }
-
   private bandOf(r: number): number {
     let band = 0;
     for (const e of this.edges) {
@@ -480,7 +483,7 @@ export class PlaytestTracker {
   /** Where the player is; a fatal hit reports the phase it happened in, not "dead". */
   private where(sim: TrackedSim) {
     const phase = active(sim.phase) ? sim.phase : this.livePhase;
-    return { phase, band: this.bandOf(sim.player.r) };
+    return { phase, band: this.reached };
   }
 
   private edge(sim: TrackedSim): number {

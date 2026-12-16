@@ -1,5 +1,5 @@
 import type { Batch, TelemetryEvent } from "./schema.ts";
-import { LIMITS, SCHEMA_VERSION } from "./schema.ts";
+import { LIMITS, PLAYTEST_SERVICE, SCHEMA_VERSION, utf8Bytes } from "./schema.ts";
 
 export interface Reply {
   ok: boolean;
@@ -11,6 +11,8 @@ export interface Transport {
   get(url: string): Promise<Reply>;
   post(url: string, body: string): Promise<Reply>;
   beacon(url: string, body: string): boolean;
+  /** Runs work outside the current frame (idle callback or a new task). */
+  defer(work: () => void): void;
   now(): number;
 }
 
@@ -30,10 +32,18 @@ export const FLUSH_AT = 60;
 const MAX_BACKOFF_MS = 60_000;
 const ENVELOPE_BYTES = 400;
 
-function serverReady(text: string): boolean {
+/** Only the playtest server's own answer, at this schema version, turns the client on. */
+export function isPlaytestServer(text: string): boolean {
   try {
     const body: unknown = JSON.parse(text);
-    return typeof body === "object" && body !== null && "ok" in body && body.ok === true;
+    return (
+      typeof body === "object" &&
+      body !== null &&
+      "service" in body &&
+      body.service === PLAYTEST_SERVICE &&
+      "v" in body &&
+      body.v === SCHEMA_VERSION
+    );
   } catch {
     return false;
   }
@@ -41,9 +51,10 @@ function serverReady(text: string): boolean {
 
 /**
  * Batches events to the playtest server. It probes the endpoint once and turns
- * itself off for good when there is no server, so static hosting and tests send
- * nothing. Failed batches keep their sequence number so the server can drop
- * duplicates when a retry repeats one that did land.
+ * itself off for good unless the playtest server answers, so static hosting and
+ * tests send nothing. The install id and tester name are only known (and kept)
+ * once the probe succeeds. Failed batches keep their sequence number so the
+ * server can drop duplicates when a retry repeats one that did land.
  */
 export class PlaytestClient {
   state: ClientState = "probing";
@@ -54,13 +65,14 @@ export class PlaytestClient {
   private queue: Array<TelemetryEvent> = [];
   private retry: Batch | null = null;
   private busy = false;
+  private scheduled = false;
   private seq = 0;
   private failures = 0;
   private nextTry = 0;
 
-  constructor(url: string, id: Identity, io: Transport) {
+  constructor(url: string, base: { sid: string; build: string }, io: Transport) {
     this.url = url;
-    this.id = id;
+    this.id = { ...base, iid: "", who: "" };
     this.io = io;
   }
 
@@ -68,18 +80,21 @@ export class PlaytestClient {
     return this.queue.length + (this.retry?.events.length ?? 0);
   }
 
-  async probe(): Promise<boolean> {
+  /** Probes once; on success `ready` supplies (and may store) the install id and tester name. */
+  async probe(ready: () => { iid: string; who: string }): Promise<boolean> {
     const on = await this.io.get(this.url).then(
-      (reply) => reply.ok && serverReady(reply.text),
+      (reply) => reply.ok && isPlaytestServer(reply.text),
       () => false,
     );
-    this.state = on ? "on" : "off";
-    if (on) {
-      await this.flush();
-    } else {
+    if (!on) {
+      this.state = "off";
       this.queue = [];
+      return false;
     }
-    return on;
+    Object.assign(this.id, ready());
+    this.state = "on";
+    await this.flush();
+    return true;
   }
 
   record(event: TelemetryEvent): void {
@@ -91,8 +106,20 @@ export class PlaytestClient {
       this.queue.splice(0, this.queue.length - MAX_QUEUE);
     }
     if (this.queue.length >= FLUSH_AT) {
-      void this.flush();
+      this.soon();
     }
+  }
+
+  /** Flushes outside the current frame. */
+  soon(): void {
+    if (this.state !== "on" || this.scheduled) {
+      return;
+    }
+    this.scheduled = true;
+    this.io.defer(() => {
+      this.scheduled = false;
+      void this.flush();
+    });
   }
 
   async flush(): Promise<void> {
@@ -149,7 +176,7 @@ export class PlaytestClient {
     let bytes = ENVELOPE_BYTES;
     let n = 0;
     while (n < this.queue.length && n < LIMITS.batchEvents) {
-      const size = JSON.stringify(this.queue[n]).length + 1;
+      const size = utf8Bytes(JSON.stringify(this.queue[n])) + 1;
       if (n > 0 && bytes + size > LIMITS.batchBytes) {
         break;
       }

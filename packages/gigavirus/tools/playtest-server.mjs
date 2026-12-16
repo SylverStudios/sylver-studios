@@ -9,6 +9,8 @@
 //   PLAYTEST_DIST        built game to serve (default packages/gigavirus/dist)
 //   PLAYTEST_DB          live database (default ~/.capy/work/playtests/playtests.sqlite)
 //   PLAYTEST_EXPORT_DIR  snapshot + runs.jsonl + runs.csv (default ~/.capy/work/playtests/export)
+//   PLAYTEST_ORIGINS     extra page origins allowed to post, comma-separated (optional)
+//   PLAYTEST_IP_HEADER   client-address header a local or private proxy sets (default x-real-ip)
 
 import fs from "node:fs";
 import { createServer } from "node:http";
@@ -17,25 +19,44 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
 import {
+  eventProblem,
   ID_PATTERN,
   LIMITS,
+  NAME_PATTERN,
   PLAYTEST_PATH,
+  PLAYTEST_SERVICE,
   SCHEMA_VERSION,
-  TYPE_PATTERN,
 } from "../src/game/telemetry/schema.ts";
 
 const API = `/${PLAYTEST_PATH}`;
 const SNAPSHOT = "playtests.sqlite";
-const STAGE_PATTERN = /^[a-z0-9-]{1,24}$/;
+const BUILD_PATTERN = /^[\w.+-]{0,40}$/;
+/** Vite's content-hashed bundles; nothing else may be cached as immutable. */
+const FINGERPRINTED = /^\/assets\/[^/]+-[\w-]{8,}\.(?:js|mjs|css|map)$/;
+const PRIVATE_PEER = [
+  /^127\./,
+  /^10\./,
+  /^192\.168\./,
+  /^172\.(?:1[6-9]|2\d|3[01])\./,
+  /^::1$/,
+  /^f[cd][0-9a-f]{2}:/i,
+  /^fe80:/i,
+];
+const IP_PATTERN = /^[0-9a-f:.]{2,45}$/i;
 
 export const QUOTAS = {
   /** Requests per client: a bucket of this many, refilled at `refillPerS`. */
   burst: 30,
   refillPerS: 0.5,
+  /** Requests from everyone together. */
+  globalBurst: 120,
+  globalRefillPerS: 4,
   sessionEvents: 50_000,
   dbBytes: 1024 * 1024 * 1024,
   snapshotDebounceMs: 15_000,
+  /** Unsaved data never waits longer than this for a snapshot. */
   snapshotEveryMs: 10 * 60_000,
+  snapshotCheckMs: 30_000,
 };
 
 const DB_SCHEMA = `
@@ -47,7 +68,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   build TEXT NOT NULL DEFAULT '',
   schema INTEGER NOT NULL,
   tuning TEXT,
-  ua TEXT,
+  device TEXT,
   vw INTEGER,
   vh INTEGER,
   dpr REAL,
@@ -134,7 +155,26 @@ export function config(env = process.env) {
     dist: path.resolve(env.PLAYTEST_DIST || path.join(import.meta.dirname, "..", "dist")),
     db: path.resolve(env.PLAYTEST_DB || path.join(work, "playtests.sqlite")),
     exportDir: path.resolve(env.PLAYTEST_EXPORT_DIR || path.join(work, "export")),
+    origins: new Set(
+      (env.PLAYTEST_ORIGINS ?? "")
+        .split(",")
+        .map((o) => o.trim().replace(/\/+$/, ""))
+        .filter(Boolean),
+    ),
+    ipHeader: (env.PLAYTEST_IP_HEADER ?? "x-real-ip").trim().toLowerCase(),
   };
+}
+
+function inside(child, parent) {
+  const rel = path.relative(parent, child);
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+/** The database and its exports must never be served as part of the game. */
+export function checkPaths(cfg) {
+  if (inside(cfg.db, cfg.dist) || inside(cfg.exportDir, cfg.dist)) {
+    throw new Error("keep PLAYTEST_DB and PLAYTEST_EXPORT_DIR outside PLAYTEST_DIST");
+  }
 }
 
 export function openStore(file) {
@@ -171,13 +211,16 @@ function flag(v) {
   return typeof v === "boolean" ? Number(v) : null;
 }
 
-/** Checks one posted batch. Malformed events are dropped; a malformed envelope fails. */
+/**
+ * Checks one posted batch against the shared schema. Events of unknown types, with
+ * unknown fields or values outside their bounds are dropped; a bad envelope fails.
+ */
 export function validateBatch(body) {
   if (!isObject(body)) {
     return { error: "batch must be an object" };
   }
-  const { v, sid, iid, seq, events } = body;
-  if (!Number.isInteger(v) || v < 1 || v > SCHEMA_VERSION) {
+  const { v, sid, iid, seq, events, build, who } = body;
+  if (v !== SCHEMA_VERSION) {
     return { error: "unsupported schema version" };
   }
   if (typeof sid !== "string" || !ID_PATTERN.test(sid)) {
@@ -189,41 +232,30 @@ export function validateBatch(body) {
   if (!Number.isInteger(seq) || seq < 0 || seq > 1_000_000) {
     return { error: "bad sequence number" };
   }
+  if (typeof build !== "string" || !BUILD_PATTERN.test(build)) {
+    return { error: "bad build" };
+  }
+  if (typeof who !== "string" || !NAME_PATTERN.test(who)) {
+    return { error: "bad tester alias" };
+  }
   if (!Array.isArray(events) || events.length === 0 || events.length > LIMITS.batchEvents) {
     return { error: "bad event list" };
   }
   const kept = [];
+  const problems = {};
   for (const [idx, e] of events.entries()) {
-    if (validEvent(e)) {
+    const problem = eventProblem(e);
+    if (problem === null) {
       kept.push({ idx, e });
+    } else {
+      problems[problem] = (problems[problem] ?? 0) + 1;
     }
   }
   return {
-    batch: {
-      v,
-      sid,
-      iid,
-      seq,
-      build: text(body.build, 40),
-      who: text(body.who, 24).replaceAll(/[^\w .-]/g, ""),
-      events: kept,
-    },
+    batch: { v, sid, iid, seq, build, who: who.trim(), events: kept },
     rejected: events.length - kept.length,
+    problems,
   };
-}
-
-function validEvent(e) {
-  return (
-    isObject(e) &&
-    typeof e.type === "string" &&
-    TYPE_PATTERN.test(e.type) &&
-    typeof e.at === "number" &&
-    Number.isFinite(e.at) &&
-    (e.run === undefined || (typeof e.run === "string" && ID_PATTERN.test(e.run))) &&
-    (e.stage === undefined || (typeof e.stage === "string" && STAGE_PATTERN.test(e.stage))) &&
-    (e.t === undefined || e.t === null || num(e.t) !== null) &&
-    JSON.stringify(e).length <= LIMITS.eventBytes
-  );
 }
 
 function statements(db) {
@@ -234,10 +266,11 @@ function statements(db) {
       ON CONFLICT (id) DO UPDATE SET
         last_seen = excluded.last_seen,
         who = CASE WHEN excluded.who <> '' THEN excluded.who ELSE sessions.who END`),
-    sessionCount: db.prepare("SELECT events FROM sessions WHERE id = ?"),
+    sessionCount: db.prepare("SELECT events, install FROM sessions WHERE id = ?"),
+    runOwner: db.prepare("SELECT session FROM runs WHERE id = ?"),
     sessionAdd: db.prepare("UPDATE sessions SET events = events + ? WHERE id = ?"),
     sessionInfo: db.prepare(`
-      UPDATE sessions SET tuning = ?, ua = ?, vw = ?, vh = ?, dpr = ?, touch = ?, input = ?,
+      UPDATE sessions SET tuning = ?, device = ?, vw = ?, vh = ?, dpr = ?, touch = ?, input = ?,
         debug = ?, bot = ?, raw = ? WHERE id = ?`),
     event: db.prepare(`
       INSERT OR IGNORE INTO events (session, run, seq, idx, type, stage, t, at, received_at, data)
@@ -260,7 +293,9 @@ const prepared = new WeakMap();
 
 /**
  * Stores one validated batch in a single transaction. Events already stored
- * (a retried batch) are skipped by their (session, seq, idx) key.
+ * (a retried batch) are skipped by their (session, seq, idx) key. A session
+ * stays with the install that opened it, and a run with the session that
+ * opened it; events claiming someone else's run are refused.
  */
 export function ingest(db, batch, now = new Date()) {
   let q = prepared.get(db);
@@ -269,17 +304,32 @@ export function ingest(db, batch, now = new Date()) {
     prepared.set(db, q);
   }
   const at = now.toISOString();
-  const used = q.sessionCount.get(batch.sid)?.events ?? 0;
-  if (used + batch.events.length > QUOTAS.sessionEvents) {
+  const known = q.sessionCount.get(batch.sid);
+  if (known && known.install !== batch.iid) {
+    return { error: "session belongs to another install", status: 409 };
+  }
+  if ((known?.events ?? 0) + batch.events.length > QUOTAS.sessionEvents) {
     return { error: "session quota reached", status: 429 };
   }
   let stored = 0;
   let duplicates = 0;
+  let foreign = 0;
   let runEnded = false;
+  const owners = new Map();
+  const ownedHere = (run) => {
+    if (!owners.has(run)) {
+      owners.set(run, q.runOwner.get(run)?.session ?? batch.sid);
+    }
+    return owners.get(run) === batch.sid;
+  };
   db.exec("BEGIN IMMEDIATE");
   try {
     q.session.run(batch.sid, batch.iid, batch.who, batch.build, batch.v, at, at);
     for (const { idx, e } of batch.events) {
+      if (e.run && !ownedHere(e.run)) {
+        foreign++;
+        continue;
+      }
       const data = JSON.stringify(e);
       const res = q.event.run(
         batch.sid,
@@ -305,7 +355,7 @@ export function ingest(db, batch, now = new Date()) {
         case "session":
           q.sessionInfo.run(
             text(e.tuning, 16),
-            text(e.ua, 160),
+            text(e.device, 32),
             int(e.vw),
             int(e.vh),
             num(e.dpr),
@@ -362,7 +412,7 @@ export function ingest(db, batch, now = new Date()) {
     db.exec("ROLLBACK");
     throw error;
   }
-  return { stored, duplicates, runEnded };
+  return { stored, duplicates, foreign, runEnded };
 }
 
 /** A token bucket per client address. */
@@ -495,12 +545,16 @@ export function runRecords(db) {
   });
 }
 
-function csvCell(v) {
+/** A CSV cell; text that a spreadsheet would run as a formula is quoted out first. */
+export function csvCell(v) {
   if (v === null || v === undefined) {
     return "";
   }
-  const s = String(v);
-  return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  let s = String(v);
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) {
+    s = `'${s}`;
+  }
+  return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 function writeAtomic(file, data) {
@@ -588,10 +642,53 @@ function json(res, status, body) {
   });
 }
 
-function clientKey(req) {
-  const fwd = req.headers["x-forwarded-for"];
-  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
-  return first || req.socket.remoteAddress || "unknown";
+function header(req, name) {
+  const v = req.headers[name];
+  return Array.isArray(v) ? v.at(-1) : v;
+}
+
+/**
+ * Who a request comes from, for rate limits. A proxy on a loopback or private
+ * address (the Capy preview proxy sets X-Real-IP) is trusted to name the client;
+ * anyone else is their socket address. For X-Forwarded-For only the entry the
+ * nearest proxy appended counts, never the first.
+ */
+export function clientKey(req, ipHeader = "x-real-ip") {
+  const peer = req.socket?.remoteAddress ?? "unknown";
+  const bare = peer.replace(/^::ffff:/, "");
+  if (ipHeader && PRIVATE_PEER.some((re) => re.test(bare))) {
+    const named = header(req, ipHeader)?.split(",").at(-1)?.trim();
+    if (named && IP_PATTERN.test(named)) {
+      return named;
+    }
+  }
+  return peer;
+}
+
+/**
+ * Browser writes must come from the game's own pages. Fetch metadata decides when
+ * the browser sends it; otherwise the Origin must be an allowed origin or name
+ * the host the request reached. Requests with neither header are not from a
+ * browser page and fall to the limits and the schema like everything else.
+ */
+export function sameOrigin(req, origins = new Set()) {
+  const site = header(req, "sec-fetch-site");
+  if (site) {
+    return site === "same-origin";
+  }
+  const origin = header(req, "origin");
+  if (!origin) {
+    return true;
+  }
+  if (origins.has(origin)) {
+    return true;
+  }
+  try {
+    const host = new URL(origin).host;
+    return host === header(req, "host") || host === header(req, "x-forwarded-host");
+  } catch {
+    return false;
+  }
 }
 
 function readBody(req, limit) {
@@ -630,7 +727,17 @@ function dbBytes(file) {
 }
 
 /** The HTTP handler: static files from dist plus the playtest API. */
-export function createHandler({ db, dbFile, dist, onRunEnd = () => {}, limiter = rateLimiter() }) {
+export function createHandler({
+  db,
+  dbFile,
+  dist,
+  onRunEnd = () => {},
+  onWrite = () => {},
+  limiter = rateLimiter(),
+  everyone = rateLimiter({ burst: QUOTAS.globalBurst, refillPerS: QUOTAS.globalRefillPerS }),
+  origins = new Set(),
+  ipHeader = "x-real-ip",
+}) {
   const root = path.resolve(dist);
   const gz = new Map();
   let tooBig = false;
@@ -646,14 +753,18 @@ export function createHandler({ db, dbFile, dist, onRunEnd = () => {}, limiter =
     const route = url.pathname.replace(/\/+$/, "");
     if (route === API) {
       if (req.method === "GET" || req.method === "HEAD") {
-        json(res, 200, { ok: true, v: SCHEMA_VERSION });
+        json(res, 200, { service: PLAYTEST_SERVICE, v: SCHEMA_VERSION });
         return;
       }
       if (req.method !== "POST") {
         send(res, 405, "method not allowed", { allow: "GET, HEAD, POST" });
         return;
       }
-      if (!limiter.take(clientKey(req))) {
+      if (!sameOrigin(req, origins)) {
+        json(res, 403, { ok: false, error: "cross-origin write" });
+        return;
+      }
+      if (!limiter.take(clientKey(req, ipHeader)) || !everyone.take("all")) {
         json(res, 429, { ok: false, error: "rate limited" });
         return;
       }
@@ -687,6 +798,9 @@ export function createHandler({ db, dbFile, dist, onRunEnd = () => {}, limiter =
           json(res, out.status, { ok: false, error: out.error });
           return;
         }
+        if (out.stored > 0) {
+          onWrite();
+        }
         if (out.runEnded) {
           onRunEnd();
         }
@@ -694,7 +808,11 @@ export function createHandler({ db, dbFile, dist, onRunEnd = () => {}, limiter =
           ok: true,
           stored: out.stored,
           duplicates: out.duplicates,
-          rejected: checked.rejected,
+          rejected: checked.rejected + out.foreign,
+          problems:
+            out.foreign > 0
+              ? { ...checked.problems, "foreign run": out.foreign }
+              : checked.problems,
         });
       } catch (error) {
         process.stderr.write(`playtest: ingest failed: ${error.message}\n`);
@@ -740,9 +858,7 @@ export function createHandler({ db, dbFile, dist, onRunEnd = () => {}, limiter =
     const ext = path.extname(file).toLowerCase();
     const headers = {
       "content-type": TYPES[ext] ?? "application/octet-stream",
-      "cache-control": rel.startsWith("/assets/")
-        ? "public, max-age=31536000, immutable"
-        : "no-cache",
+      "cache-control": FINGERPRINTED.test(rel) ? "public, max-age=31536000, immutable" : "no-cache",
       etag,
     };
     if (req.headers["if-none-match"] === etag) {
@@ -781,60 +897,99 @@ function log(line) {
   process.stdout.write(`${new Date().toISOString()} playtest: ${line}\n`);
 }
 
+/**
+ * When to snapshot: 15 s after the latest run end, and never more than 10 min
+ * after the first write that is not in a snapshot yet, however often runs end.
+ */
+export function snapshotTimer(
+  save,
+  { quota = QUOTAS, clock = Date.now, timers = globalThis } = {},
+) {
+  let since = 0;
+  let timer = null;
+  const fire = (why) => {
+    if (timer) {
+      timers.clearTimeout(timer);
+      timer = null;
+    }
+    if (save(why)) {
+      since = 0;
+    }
+  };
+  const write = () => {
+    since ||= clock();
+  };
+  return {
+    write,
+    runEnd() {
+      write();
+      if (clock() - since >= quota.snapshotEveryMs) {
+        fire("max delay");
+        return;
+      }
+      if (timer) {
+        timers.clearTimeout(timer);
+      }
+      timer = timers.setTimeout(() => {
+        timer = null;
+        fire("run end");
+      }, quota.snapshotDebounceMs);
+    },
+    tick() {
+      if (since && clock() - since >= quota.snapshotEveryMs) {
+        fire("max delay");
+      }
+    },
+    flush(why) {
+      if (since) {
+        fire(why);
+      }
+    },
+  };
+}
+
 export function start(cfg = config()) {
   if (!fs.existsSync(path.join(cfg.dist, "index.html"))) {
     throw new Error(`no built game at ${cfg.dist} (run vp build first)`);
   }
+  checkPaths(cfg);
   if (restore(cfg.db, cfg.exportDir)) {
     log(`restored ${cfg.db} from ${path.join(cfg.exportDir, SNAPSHOT)}`);
   }
   const db = openStore(cfg.db);
-  let dirty = false;
-  let timer = null;
-  const save = (why) => {
-    timer = null;
+  const snapshots = snapshotTimer((why) => {
     try {
       const runs = snapshot(db, cfg.db, cfg.exportDir);
-      dirty = false;
       log(`snapshot (${why}): ${runs} runs -> ${cfg.exportDir}`);
+      return true;
     } catch (error) {
       process.stderr.write(`playtest: snapshot failed: ${error.message}\n`);
+      return false;
     }
-  };
+  });
   const limiter = rateLimiter();
+  const everyone = rateLimiter({ burst: QUOTAS.globalBurst, refillPerS: QUOTAS.globalRefillPerS });
   const handler = createHandler({
     db,
     dbFile: cfg.db,
     dist: cfg.dist,
     limiter,
-    onRunEnd: () => {
-      dirty = true;
-      if (timer) {
-        clearTimeout(timer);
-      }
-      timer = setTimeout(() => save("run end"), QUOTAS.snapshotDebounceMs);
-    },
+    everyone,
+    origins: cfg.origins,
+    ipHeader: cfg.ipHeader,
+    onWrite: () => snapshots.write(),
+    onRunEnd: () => snapshots.runEnd(),
   });
   const server = createServer((req, res) => {
-    if (req.method === "POST") {
-      dirty = true;
-    }
     void handler(req, res);
   });
   const periodic = setInterval(() => {
     limiter.prune();
-    if (dirty && !timer) {
-      save("periodic");
-    }
-  }, QUOTAS.snapshotEveryMs);
+    snapshots.tick();
+  }, QUOTAS.snapshotCheckMs);
   const stop = (signal) => {
     clearInterval(periodic);
-    if (timer) {
-      clearTimeout(timer);
-    }
-    if (dirty) {
-      save(signal);
-    }
+    snapshots.flush(signal);
     server.close();
     db.close();
     process.exit(0);

@@ -54,8 +54,15 @@ function pct(a, b) {
   return b > 0 ? `${Math.round((100 * a) / b)}%` : "–";
 }
 
+/** Text from the database is untrusted: escape anything that could change the Markdown around it. */
+export function md(text) {
+  return String(text)
+    .replaceAll(/[\\`*_[\]<>|#~]/g, String.raw`\$&`)
+    .replaceAll(/[\r\n]+/g, " ");
+}
+
 function line(cells) {
-  return `| ${cells.map((c) => String(c).replaceAll("|", "/")).join(" | ")} |`;
+  return `| ${cells.map(md).join(" | ")} |`;
 }
 
 function table(head, rows) {
@@ -95,7 +102,7 @@ export function tester(run) {
 export function load(db, opts) {
   const runs = db
     .prepare(
-      `SELECT r.*, s.ua, s.vw AS svw, s.vh AS svh, s.touch FROM runs r
+      `SELECT r.*, s.device, s.vw AS svw, s.vh AS svh, s.touch FROM runs r
        LEFT JOIN sessions s ON s.id = r.session ORDER BY r.started_at`,
     )
     .all()
@@ -191,7 +198,7 @@ function deathsSection(runs) {
   const by = new Map();
   for (const r of runs) {
     for (const d of r.ev.death ?? []) {
-      inc(by, [bandLabel(d.stage, d), d.cause, d.atk || "contact"].join("\u0000"));
+      inc(by, [bandLabel(d.stage, d), d.cause, d.atk ?? "unproven"].join("\u0000"));
     }
   }
   const rows = [...by]
@@ -202,19 +209,30 @@ function deathsSection(runs) {
         a[0].localeCompare(b[0]) ||
         b[3] - a[3],
     );
-  return table(["Where", "Cause", "Attack", "Deaths"], rows);
+  return (
+    table(["Where", "Cause", "Attack", "Deaths"], rows) +
+    "\nAttack: the released attack whose own body landed the blow, `contact` for a touch outside one, `unproven` for projectiles and sources the sim does not tie to an attack yet. Band: the furthest feed band reached.\n"
+  );
+}
+
+/** A band is a completed split only when the player grew out of it (or reached critical mass). */
+function completed(b) {
+  return b.end === "grew" || b.end === "critical";
 }
 
 function splitsSection(runs) {
   const by = new Map();
   for (const r of runs) {
     for (const b of r.ev.bandEnd ?? []) {
-      const key = b.stage;
-      const e = by.get(key) ?? new Map();
-      const list = e.get(b.band) ?? [];
-      list.push(b.activeS);
-      e.set(b.band, list);
-      by.set(key, e);
+      const e = by.get(b.stage) ?? new Map();
+      const cell = e.get(b.band) ?? { done: [], cut: 0 };
+      if (completed(b)) {
+        cell.done.push(b.activeS);
+      } else {
+        cell.cut++;
+      }
+      e.set(b.band, cell);
+      by.set(b.stage, e);
     }
   }
   const bands = [0, 1, 2, 3, 4];
@@ -223,13 +241,17 @@ function splitsSection(runs) {
     .map(([st, e]) => [
       st,
       ...bands.map((i) => {
-        const l = e.get(i) ?? [];
-        return l.length ? `${fmt(median(l))} (${l.length})` : "–";
+        const c = e.get(i);
+        if (!c) {
+          return "–";
+        }
+        const done = c.done.length ? `${fmt(median(c.done))} (${c.done.length})` : "–";
+        return c.cut ? `${done}, ${c.cut} cut short` : done;
       }),
     ]);
   return (
     table(["Stage", "b0 10→15", "b1 →22.5", "b2 →32.5", "b3 →47.5", "b4 →critical"], rows) +
-    "\nMedian active seconds per feed band (bands the player finished or left), with the count.\n"
+    "\nMedian active seconds to grow out of each feed band, with the count. Bands that ended in a death, quit or closed tab are counted as cut short and left out of the times.\n"
   );
 }
 
@@ -380,9 +402,9 @@ function attackSection(runs) {
   for (const r of runs) {
     for (const a of r.ev.attack ?? []) {
       const key = [a.stage, a.actor, a.kind].join("\u0000");
-      const e = by.get(key) ?? { n: 0, hit: 0, dodged: 0, cancel: 0, warn: [], read: [] };
+      const e = by.get(key) ?? { n: 0, hit: 0, nohit: 0, cancel: 0, warn: [], read: [] };
       e.n++;
-      e[a.out === "hit" ? "hit" : a.out === "dodged" ? "dodged" : "cancel"]++;
+      e[a.out === "hit" ? "hit" : a.out === "nohit" ? "nohit" : "cancel"]++;
       if (a.rel !== null && a.rel !== undefined) {
         e.warn.push(a.rel - a.start);
       }
@@ -399,24 +421,27 @@ function attackSection(runs) {
       ...k.split("\u0000"),
       e.n,
       pct(e.hit, e.n),
-      pct(e.dodged, e.n),
+      pct(e.nohit, e.n),
       pct(e.cancel, e.n),
       fmt(median(e.warn), 2),
       fmt(median(e.read), 0),
     ]);
-  return table(
-    [
-      "Stage",
-      "Actor",
-      "Attack",
-      "Count",
-      "Hit",
-      "Dodged",
-      "Cancelled/other",
-      "Median tell s",
-      "Median readable ms",
-    ],
-    rows,
+  return (
+    table(
+      [
+        "Stage",
+        "Actor",
+        "Attack",
+        "Count",
+        "Body hit",
+        "No body hit",
+        "Cancelled/other",
+        "Median tell s",
+        "Median readable tell ms",
+      ],
+      rows,
+    ) +
+    "\nBody hit: the attacker's own body touched the player within 2 s of release. Projectile attacks show no body hits until the sim names the attack behind each projectile. Readable tell: time from tell to release the attacker was on screen and clear of the thumb zones (not necessarily uninterrupted).\n"
   );
 }
 
@@ -460,7 +485,7 @@ export function render(runs, opts, dbPath, now = new Date()) {
   const builds = groupBy(runs, (r) => r.build || "unknown");
   out.push(
     "# GIGAVIRUS playtest report\n",
-    `Database \`${dbPath}\`, generated ${now.toISOString()}. ${runs.length} runs, ${sessions.size} sessions, ${testers.size} testers, ${builds.size} builds${opts.bots ? " (bot and debug runs included)" : " (bot and debug runs left out; --bots includes them)"}.\n`,
+    `Database \`${String(dbPath).replaceAll("`", "'")}\`, generated ${now.toISOString()}. ${runs.length} runs, ${sessions.size} sessions, ${testers.size} testers, ${builds.size} builds${opts.bots ? " (bot and debug runs included)" : " (bot and debug runs left out; --bots includes them)"}.\n`,
   );
   if (runs.length === 0) {
     out.push("No runs match.\n");
@@ -481,12 +506,13 @@ export function render(runs, opts, dbPath, now = new Date()) {
     ),
     "## Testers\n",
     table(
-      ["Tester", "Runs", "Builds", "Viewport", "Input", "Best stage", "Attempts"],
+      ["Tester", "Runs", "Builds", "Device", "Initial viewport", "Input", "Best stage", "Attempts"],
       [...testers].map(([t, rs]) => [
         t,
         rs.length,
         new Set(rs.map((r) => r.build)).size,
-        [...new Set(rs.map((r) => `${r.svw ?? r.vw}×${r.svh ?? r.vh}`))].join(", "),
+        [...new Set(rs.map((r) => r.device || "unknown"))].join(", "),
+        [...new Set(rs.map((r) => `${r.vw ?? r.svw}×${r.vh ?? r.svh}`))].join(", "),
         [...new Set(rs.map((r) => (r.touch ? "touch" : "mouse/keys")))].join(", "),
         rs
           .map((r) => r.reached ?? "")
@@ -501,12 +527,12 @@ export function render(runs, opts, dbPath, now = new Date()) {
   }
   if (!opts.only || opts.only === "builds") {
     for (const [b, rs] of builds) {
-      out.push(group(`Build ${b} (${rs.length} runs)`, rs));
+      out.push(group(`Build ${md(b)} (${rs.length} runs)`, rs));
     }
   }
   if (!opts.only || opts.only === "testers") {
     for (const [t, rs] of testers) {
-      out.push(group(`Tester ${t} (${rs.length} runs)`, rs));
+      out.push(group(`Tester ${md(t)} (${rs.length} runs)`, rs));
     }
   }
   return out.join("\n");
