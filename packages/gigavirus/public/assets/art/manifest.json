@@ -261,6 +261,17 @@
     "bodyRadius": 12.0
   },
   {
+    "key": "mob.dish.needle",
+    "file": "mob.dish.needle.png",
+    "type": "image",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 4.5
+  },
+  {
     "key": "mob.vein.antibody",
     "file": "mob.vein.antibody.png",
     "type": "sheet",
@@ -442,12 +453,12 @@
     "key": "boss.colony",
     "file": "boss.colony.png",
     "type": "sheet",
-    "frameWidth": 256,
-    "frameHeight": 256,
+    "frameWidth": 512,
+    "frameHeight": 512,
     "frames": 8,
     "fps": 6,
     "loop": true,
-    "bodyRadius": 97.8
+    "bodyRadius": 209.8
   },
   {
     "key": "boss.colony.nodule",
@@ -459,6 +470,50 @@
     "fps": 6,
     "loop": true,
     "bodyRadius": 14.6
+  },
+  {
+    "key": "boss.colony.seed",
+    "file": "boss.colony.seed.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 12.9
+  },
+  {
+    "key": "boss.colony.daughter",
+    "file": "boss.colony.daughter.png",
+    "type": "image",
+    "frameWidth": 120,
+    "frameHeight": 120,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 45.7
+  },
+  {
+    "key": "boss.colony.pod",
+    "file": "boss.colony.pod.png",
+    "type": "image",
+    "frameWidth": 120,
+    "frameHeight": 120,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 45.7
+  },
+  {
+    "key": "boss.colony.pollen",
+    "file": "boss.colony.pollen.png",
+    "type": "image",
+    "frameWidth": 40,
+    "frameHeight": 40,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 12.4
   },
   {
     "key": "boss.macrophage",
@@ -1004,6 +1059,16 @@
     "frameWidth": 32,
     "frameHeight": 32,
     "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "fx.dish.vibrio.cheek",
+    "file": "fx.dish.vibrio.cheek.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 8,
+    "frames": 5,
     "fps": 0,
     "loop": false
   }
