@@ -1,5 +1,7 @@
 import Phaser from "phaser";
+import type { PlayHandle } from "../audio/audio.ts";
 import { sfx } from "../ui/metaUi.ts";
+import type { DishAttackKind } from "../../sim/dishThreats.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { clamp } from "../../sim/math.ts";
 import { parseSeed, randomSeed } from "../../sim/rng.ts";
@@ -54,6 +56,20 @@ let MAGENTA: ReadonlyArray<number> = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2
 const FLAME = [0xff_b3_47, 0xff_5a_9e, 0xff_e6_b0, 0xff_7a_3d];
 
 const DASH_PROMPT_S = 4;
+const DISH_WIND_UP: Readonly<Record<DishAttackKind, string>> = {
+  curl: "sfx.bacillus.coil",
+  fan: "sfx.vibrio.puff",
+  bow: "sfx.paramecium.bow",
+  claim: "sfx.amoeba.claim",
+  inhale: "sfx.rotifer.charge",
+};
+const DISH_RELEASE: Readonly<Record<DishAttackKind, string>> = {
+  curl: "sfx.bacillus.sweep",
+  fan: "sfx.needle.fire",
+  bow: "sfx.paramecium.sweep",
+  claim: "sfx.amoeba.lunge",
+  inhale: "sfx.rotifer.inhale",
+};
 const THUMB_CSS = 24;
 
 function swimHint(): string {
@@ -119,6 +135,7 @@ export class PlayScene extends Phaser.Scene {
   private veinFx!: VeinFx;
   private dishRail!: DishRail;
   private dishTells!: DishTells;
+  private readonly windUps = new Map<number, PlayHandle>();
   private readonly camFlow = { x: 0, y: 0 };
   private stageId: string | undefined;
 
@@ -165,6 +182,7 @@ export class PlayScene extends Phaser.Scene {
     run.outcome = "none";
     run.hudVisible = true;
     resetInput();
+    this.stopWindUps();
     this.hitstop = 0;
     this.slowmo = { v: 1 };
     this.heldUnlocks = [];
@@ -519,6 +537,7 @@ export class PlayScene extends Phaser.Scene {
     run.playerScreenY = (p.y - this.worldCam.midPoint.y) * zoom + h / 2;
     run.playerScreenR = p.r * zoom;
     this.updateVortexAudio();
+    this.updateWindUps();
     this.updateMutationFx(dt, dtReal);
     if (!this.drafting && !this.ended && !run.paused && sim.pendingLevels > 0 && this.canDraft()) {
       this.startDraft();
@@ -637,6 +656,23 @@ export class PlayScene extends Phaser.Scene {
         this.colorMatrix.colorMatrix.brightness(1 - d * 0.25, true);
       }
     }
+  }
+
+  private updateWindUps(): void {
+    for (const [id, windUp] of this.windUps) {
+      const c = this.sim.creatureById(id);
+      if (!c?.alive || this.sim.threats?.tellOf(c, this.sim.time)?.phase !== "tell") {
+        windUp.stop();
+        this.windUps.delete(id);
+      }
+    }
+  }
+
+  private stopWindUps(): void {
+    for (const windUp of this.windUps.values()) {
+      windUp.stop();
+    }
+    this.windUps.clear();
   }
 
   private updateVortexAudio(): void {
@@ -840,7 +876,7 @@ export class PlayScene extends Phaser.Scene {
         if (e.fatal) {
           services.audio.play("sfx.capsid.break", { volume: 0.45 });
         } else {
-          services.audio.play("sfx.hit");
+          services.audio.play(e.bySpecies === "needle" ? "sfx.needle.hit" : "sfx.hit");
           services.audio.play("sfx.capsid.break", { volume: 0.8 });
         }
         this.particles.burst(
@@ -1121,28 +1157,16 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "dishTell": {
-        const rate =
-          e.kind === "curl"
-            ? 1.5
-            : e.kind === "fan"
-              ? 1.3
-              : e.kind === "claim"
-                ? 0.9
-                : e.kind === "inhale"
-                  ? 0.7
-                  : 1.05;
-        services.audio.play("sfx.enemy.alert", { rate, volume: 0.55 });
+        this.windUps.get(e.id)?.stop();
+        const windUp = services.audio.play(DISH_WIND_UP[e.kind], { jitter: 0 });
+        if (windUp) {
+          this.windUps.set(e.id, windUp);
+        }
         break;
       }
       case "dishFire": {
-        if (e.kind === "fan") {
-          services.audio.play("sfx.antibody.fire", { volume: 0.6, rate: 1.25 });
-        } else if (e.kind !== "inhale") {
-          services.audio.play("sfx.enemy.lunge", {
-            volume: 0.55,
-            rate: e.kind === "curl" ? 1.3 : 1,
-          });
-        }
+        this.windUps.delete(e.id);
+        services.audio.play(DISH_RELEASE[e.kind]);
         break;
       }
       case "heldBack": {

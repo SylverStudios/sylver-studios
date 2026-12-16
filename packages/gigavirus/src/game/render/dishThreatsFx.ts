@@ -1,4 +1,4 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import { clamp01 } from "../../sim/math.ts";
 import { THREAT } from "../../sim/dishThreats.ts";
 import type { DishTellView } from "../../sim/dishThreats.ts";
@@ -12,9 +12,19 @@ import { BEND, TELL_CSS } from "./creatures.ts";
 import type { CreatureBend } from "./creatures.ts";
 
 const INK = 0x05_0b_0d;
-const NEEDLE_TIP = 0xff_b8_4a;
-const CHEEK = { fill: 0x5f_cf_f7, light: 0xd3_f7_f4, ink: 0x00_09_2d };
-const CHEEK_AT = { x: 12.5, y: -9.5, tx: Math.SQRT1_2, ty: Math.SQRT1_2 };
+const NEEDLE_TIP = 0xff_62_46;
+const CHEEK_KEY = "fx.dish.vibrio.cheek";
+const CHEEK_AT = { x: 12.5, y: -9.5, nx: Math.SQRT1_2, ny: -Math.SQRT1_2 };
+const CHEEK_SEAT = 1;
+const CHEEK_FULL_AT = 0.8;
+const CHEEK_TURN = Math.PI / 4;
+const CHEEK_RIM: ReadonlyArray<readonly [number, number]> = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [-1, -1],
+  [1, -1],
+];
 const VIBRIO_MOUTH = 16;
 const CILIA = 0xa8_ec_cc;
 const PARAMECIUM = { cx: 1.5, halfLen: 25.5, halfWidth: 16 };
@@ -91,68 +101,21 @@ function at(f: Frame, lx: number, ly: number): Pt {
   };
 }
 
-function steppedDome(f: Frame, unit: number, width: number, height: number): Array<Pt> {
-  const s = unit / f.tex;
-  const half = width / 2;
-  const rows: Array<number> = [];
-  for (let j = 0; j < height; j++) {
-    rows.push(Math.max(1, Math.round(half * Math.sqrt(1 - ((j + 0.5) / height) ** 2))));
-  }
-  const pts: Array<Pt> = [];
-  const put = (a: number, b: number): void => {
-    pts.push(
-      at(
-        f,
-        CHEEK_AT.x + (CHEEK_AT.tx * a + CHEEK_AT.ty * b) * s,
-        CHEEK_AT.y + (CHEEK_AT.ty * a - CHEEK_AT.tx * b) * s,
-      ),
-    );
-  };
-  put(-half, -1.5);
-  for (let j = 0; j < height; j++) {
-    put(-rows[j], j);
-    put(-rows[j], j + 1);
-  }
-  for (let j = height - 1; j >= 0; j--) {
-    put(rows[j], j + 1);
-    put(rows[j], j);
-  }
-  put(half, -1.5);
-  return pts;
+function cheekFrame(tv: DishTellView, frames: number): number {
+  return Math.min(frames - 1, Math.floor((tv.u / CHEEK_FULL_AT) * frames));
 }
 
-function fillPoly(g: Phaser.GameObjects.Graphics, pts: Array<Pt>): void {
-  g.beginPath();
-  g.moveTo(pts[0].x, pts[0].y);
-  for (let i = 1; i < pts.length; i++) {
-    g.lineTo(pts[i].x, pts[i].y);
-  }
-  g.closePath();
-  g.fillPath();
-}
-
-function drawFan(g: Phaser.GameObjects.Graphics, c: Creature, tv: DishTellView, css: number): void {
-  const f = frameOf(c);
-  const unit = Math.max(f.tex, 1.4 * css);
-  const e = easeOut(tv.u);
-  const width = Math.round(4 + 5 * e);
-  const height = Math.max(1, Math.round(1 + 4 * e));
-  g.fillStyle(COLORS.danger, 1);
-  fillPoly(g, steppedDome(f, unit, width + 4, height + 2));
-  g.fillStyle(CHEEK.ink, 1);
-  fillPoly(g, steppedDome(f, unit, width + 2, height + 1));
-  g.fillStyle(CHEEK.fill, 1);
-  fillPoly(g, steppedDome(f, unit, width, height));
-  if (height >= 3) {
-    g.fillStyle(CHEEK.light, 0.9);
-    fillPoly(g, steppedDome(f, unit, Math.max(2, width - 4), height - 1));
-    g.fillStyle(CHEEK.fill, 1);
-    fillPoly(g, steppedDome(f, unit, Math.max(2, width - 4), height - 2));
-  }
+function drawNeedlePips(
+  g: Phaser.GameObjects.Graphics,
+  c: Creature,
+  tv: DishTellView,
+  css: number,
+): void {
   const v = clamp01((tv.u - 0.3) / 0.5);
   if (v <= 0) {
     return;
   }
+  const f = frameOf(c);
   const mouth = at(f, VIBRIO_MOUTH, 0);
   const r = Math.max(1.2 * f.tex, 1.9 * css) * (0.7 + 0.3 * v);
   const back = Math.max(0.8 * f.tex, 1.2 * css);
@@ -168,6 +131,12 @@ function drawFan(g: Phaser.GameObjects.Graphics, c: Creature, tv: DishTellView, 
     g.fillStyle(NEEDLE_TIP, 0.7 + 0.3 * v);
     g.fillCircle(tx, ty, r);
   }
+}
+
+interface Cheek {
+  body: Phaser.GameObjects.Image;
+  rim: Array<Phaser.GameObjects.Image>;
+  stamp: number;
 }
 
 function drawBow(
@@ -207,8 +176,13 @@ function drawBow(
 
 export class DishTells {
   private readonly g: Phaser.GameObjects.Graphics;
+  private readonly cheeks = new Map<number, Cheek>();
+  private stamp = 0;
 
-  constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly layer: Phaser.GameObjects.Layer,
+  ) {
     this.g = scene.add.graphics().setDepth(1001);
     layer.add(this.g);
   }
@@ -216,25 +190,79 @@ export class DishTells {
   draw(sim: Sim, zoom: number): void {
     const g = this.g;
     g.clear();
+    this.stamp++;
     const threats = sim.threats;
-    if (!threats) {
+    if (threats) {
+      const css = services.layout.dpr / Math.max(zoom, 1e-3);
+      for (const c of sim.creatures) {
+        if (!c.alive) {
+          continue;
+        }
+        const tv = threats.tellOf(c, sim.time);
+        if (!tv) {
+          continue;
+        }
+        if (tv.kind === "fan" && tv.phase === "tell") {
+          this.drawCheek(c, tv, css);
+          drawNeedlePips(g, c, tv, css);
+        } else if (tv.kind === "bow") {
+          drawBow(g, c, tv, dishBend(sim, c), css);
+        }
+      }
+    }
+    for (const [id, cheek] of this.cheeks) {
+      if (cheek.stamp !== this.stamp) {
+        cheek.body.destroy();
+        for (const r of cheek.rim) {
+          r.destroy();
+        }
+        this.cheeks.delete(id);
+      }
+    }
+  }
+
+  private drawCheek(c: Creature, tv: DishTellView, css: number): void {
+    if (!services.art.has(CHEEK_KEY)) {
       return;
     }
-    const css = services.layout.dpr / Math.max(zoom, 1e-3);
-    for (const c of sim.creatures) {
-      if (!c.alive) {
-        continue;
-      }
-      const tv = threats.tellOf(c, sim.time);
-      if (!tv) {
-        continue;
-      }
-      if (tv.kind === "fan" && tv.phase === "tell") {
-        drawFan(g, c, tv, css);
-      } else if (tv.kind === "bow") {
-        drawBow(g, c, tv, dishBend(sim, c), css);
-      }
+    const art = services.art.get(CHEEK_KEY);
+    const f = frameOf(c);
+    const unit = Math.max(f.tex, 1.4 * css);
+    const seat = (CHEEK_SEAT * unit) / f.tex;
+    const base = at(f, CHEEK_AT.x - CHEEK_AT.nx * seat, CHEEK_AT.y - CHEEK_AT.ny * seat);
+    const rot = c.heading + CHEEK_TURN;
+    const frame = cheekFrame(tv, art.frames);
+    const cos = Math.cos(rot) * unit;
+    const sin = Math.sin(rot) * unit;
+    const cheek = this.cheekFor(c.id, art.tex);
+    cheek.stamp = this.stamp;
+    for (let i = 0; i < CHEEK_RIM.length; i++) {
+      const [dx, dy] = CHEEK_RIM[i];
+      cheek.rim[i]
+        .setFrame(frame)
+        .setPosition(base.x + dx * cos - dy * sin, base.y + dx * sin + dy * cos)
+        .setRotation(rot)
+        .setScale(unit);
     }
+    cheek.body.setFrame(frame).setPosition(base.x, base.y).setRotation(rot).setScale(unit);
+  }
+
+  private cheekFor(id: number, tex: string): Cheek {
+    const have = this.cheeks.get(id);
+    if (have) {
+      return have;
+    }
+    const make = (depth: number): Phaser.GameObjects.Image => {
+      const img = this.scene.add.image(0, 0, tex, 0).setOrigin(0.5, 1).setDepth(depth);
+      this.layer.add(img);
+      return img;
+    };
+    const rim = CHEEK_RIM.map(() =>
+      make(1000.9).setTint(COLORS.danger).setTintMode(Phaser.TintModes.FILL),
+    );
+    const cheek = { body: make(1000.95), rim, stamp: 0 };
+    this.cheeks.set(id, cheek);
+    return cheek;
   }
 }
 
