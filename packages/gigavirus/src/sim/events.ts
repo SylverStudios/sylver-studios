@@ -72,6 +72,22 @@ export type SimEvent =
   | { type: "bossBloom"; id: number; x: number; y: number }
   | { type: "bossSeeds"; id: number; count: number; x: number; y: number }
   | { type: "bossReabsorb"; id: number; x: number; y: number }
+  | {
+      type: "partSet";
+      boss: number;
+      set: number;
+      size: number;
+      parts: Array<{ id: number; plannedCrossMs?: number }>;
+    }
+  | { type: "partLand"; id: number; set: number; landMs: number; skinGap: number }
+  | {
+      type: "partEnd";
+      id: number;
+      set: number;
+      how: "caught" | "expired" | "early";
+      atMs: number;
+      crossedMs?: number;
+    }
   | { type: "bossEdible"; id: number; edible: boolean }
   | {
       type: "colonyAttack";

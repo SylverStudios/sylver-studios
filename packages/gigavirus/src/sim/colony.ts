@@ -143,6 +143,8 @@ const enum ColonyState {
 
 interface Seed {
   id: number;
+  set: number;
+  at: number;
   ox: number;
   oy: number;
   x: number;
@@ -304,6 +306,10 @@ const DISC: Disc = { x: 0, y: 0, r: 0 };
 const SEG: Seg = { x0: 0, y0: 0, x1: 0, y1: 0, hw: 0 };
 const POD_FAN: ReadonlyArray<number> = [-1, -1 / 3, 1 / 3, 1];
 const SLING_FAN: ReadonlyArray<number> = [-1, 0, 1];
+
+function ms(s: number): number {
+  return Math.round(s * 1000);
+}
 
 function ease(u: number): number {
   const k = 1 - clamp(u, 0, 1);
@@ -508,6 +514,7 @@ export class ColonyBoss implements ApexBoss {
   private closing = false;
   private fightT = -1;
   private lastSet = Number.NEGATIVE_INFINITY;
+  private setSeq = 0;
   private volley: Volley | null = null;
   private nextVolley = Number.POSITIVE_INFINITY;
   private volleyTries = 0;
@@ -599,6 +606,16 @@ export class ColonyBoss implements ApexBoss {
       this.escorts.splice(escort, 1);
       this.forget(part.id);
       return;
+    }
+    const seed = this.seeds.find((s) => s.id === part.id);
+    if (seed) {
+      host.emit({
+        type: "partEnd",
+        id: seed.id,
+        set: seed.set,
+        how: seed.t >= seed.flight ? "caught" : "early",
+        atMs: ms(host.time - seed.at),
+      });
     }
     this.seeds = this.seeds.filter((s) => s.id !== part.id);
     const c = host.creatureById(this.id);
@@ -2785,8 +2802,18 @@ export class ColonyBoss implements ApexBoss {
       if (!n || !n.alive) {
         continue;
       }
+      const flying = s.t < s.flight;
       s.t += dt;
       const u = s.t / s.flight;
+      if (flying && u >= 1) {
+        host.emit({
+          type: "partLand",
+          id: s.id,
+          set: s.set,
+          landMs: ms(host.time - s.at),
+          skinGap: Math.round(len(s.x - c.x, s.y - c.y) - c.r),
+        });
+      }
       if (u < 1) {
         const k = ease(u);
         n.x = s.ox + (s.x - s.ox) * k;
@@ -2795,6 +2822,13 @@ export class ColonyBoss implements ApexBoss {
         n.x = s.x;
         n.y = s.y + Math.sin(host.time * 2.1 + s.id) * n.r * 0.06;
         if (s.t - s.flight > s.life) {
+          host.emit({
+            type: "partEnd",
+            id: s.id,
+            set: s.set,
+            how: "expired",
+            atMs: ms(host.time - s.at),
+          });
           host.emit({ type: "bossReabsorb", id: n.id, x: n.x, y: n.y });
           host.despawn(n);
           continue;
@@ -2879,6 +2913,7 @@ export class ColonyBoss implements ApexBoss {
       heading = toward + this.side * (Math.PI / 2);
     }
     const chosen: Array<Seed> = [];
+    const set = ++this.setSeq;
     for (let i = 0; i < count; i++) {
       const span = i === 0 ? COLONY.firstGap : COLONY.seedGap;
       const gap = rng.range(span[0], span[1]) * this.swim;
@@ -2917,6 +2952,8 @@ export class ColonyBoss implements ApexBoss {
       n.slot = i;
       const seed: Seed = {
         id: n.id,
+        set,
+        at: host.time,
         ox,
         oy,
         x: px,
@@ -2940,6 +2977,15 @@ export class ColonyBoss implements ApexBoss {
     this.seeds.push(...chosen);
     this.lastSet = host.time;
     host.emit({ type: "bossSeeds", id: c.id, count: chosen.length, x: c.x, y: c.y });
+    if (chosen.length > 0) {
+      host.emit({
+        type: "partSet",
+        boss: c.id,
+        set,
+        size: chosen.length,
+        parts: chosen.map((s) => ({ id: s.id })),
+      });
+    }
   }
 
   isSurging(): boolean {

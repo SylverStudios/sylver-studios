@@ -1166,6 +1166,9 @@ export class PlayScene extends Phaser.Scene {
       case "frenzyEnd":
       case "frenzy":
       case "regenTick":
+      case "partSet":
+      case "partLand":
+      case "partEnd":
         break;
       case "chainBurst":
       case "virionHit":
