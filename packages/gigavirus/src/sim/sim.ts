@@ -208,6 +208,7 @@ export class Sim {
   readonly clones: Array<AllyState> = [];
   readonly spores: Array<AllyState> = [];
   godMode = false;
+  fadeShots = false;
   graceEnabled = true;
   grazeHolding = false;
   openingIds: ReadonlyArray<number> = [];
@@ -222,6 +223,8 @@ export class Sim {
   readonly threats: DishThreats | null;
   private threatHostCache: ThreatHost | null = null;
   private reversalAt = Number.NEGATIVE_INFINITY;
+  private bossReversalAt = Number.NEGATIVE_INFINITY;
+  private bossReversal = 0;
   private readonly mutRng: Rng;
   private readonly boostedStats: PlayerStats;
 
@@ -1129,6 +1132,9 @@ export class Sim {
     if (this.threats && !this.threats.allowHit(c, this.threatHost())) {
       return;
     }
+    if (this.boss?.allowHit && !this.boss.allowHit(c, this.bossHost())) {
+      return;
+    }
     this.hit(c, nx, ny);
   }
 
@@ -1340,7 +1346,9 @@ export class Sim {
       gain = c.r * c.r * TUNING.capsid.spillReturn;
     } else {
       const frenzyBonus = Math.min(f.biomassCap, f.biomassPerStack * p.frenzy);
-      const base = this.fedPart(c) ? (this.boss?.partGain?.() ?? 0) : c.r * c.r * this.efficiency();
+      const base = this.fedPart(c)
+        ? (this.boss?.partGain?.(c) ?? 0)
+        : c.r * c.r * this.efficiency();
       gain =
         base *
         s.biomassMult *
@@ -2309,6 +2317,25 @@ export class Sim {
 
   recueThreats(): void {
     this.threats?.recue(this.time);
+    this.boss?.recue?.(this.time);
+  }
+
+  private playerReversal(): number {
+    if (this.time - this.bossReversalAt >= 1) {
+      this.bossReversalAt = this.time;
+      const stats = this.moveStats();
+      const body = { x: 0, y: 0, vx: 0, vy: 0, r: this.player.r };
+      this.bossReversal = reversalOf(
+        (vx, dt) => {
+          body.vx = vx;
+          body.vy = 0;
+          stepPlayerVelocity(body, 1, 0, stats, dt, false);
+          return body.vx;
+        },
+        topSpeed(this.player.r, stats),
+      );
+    }
+    return this.bossReversal;
   }
 
   threatHost(): ThreatHost {
@@ -2419,6 +2446,11 @@ export class Sim {
       playerSwimSpeed: topSpeed(p.r, this.stats),
       playerAlive: p.alive,
       edibleR: this.edibleRadius(),
+      view: this.view,
+      zones: this.controlZones,
+      reversal: this.playerReversal(),
+      fadeShots: this.fadeShots,
+      hurt: (x, y, source) => this.hurtPlayer(x, y, source),
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       creatureById: (id) => this.byId.get(id),
       countAlive: (speciesId) => this.countAlive(speciesId),
