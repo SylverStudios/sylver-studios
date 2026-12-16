@@ -4,7 +4,7 @@ import type { Steer } from "./behaviors.ts";
 import { approachAngle, clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
 import type { Rng } from "./rng.ts";
 import { SPECIES } from "./species.ts";
-import type { Creature, SpeciesDef, ViewRect } from "./types.ts";
+import type { Creature, SpeciesDef, ViewRect, ViewZone } from "./types.ts";
 
 export type DishAttackKind = "curl" | "fan" | "bow" | "claim" | "inhale";
 export type DishAttackRole = "meal" | "exit" | "show";
@@ -81,6 +81,9 @@ export const THREAT = {
   routeHorizon: 3,
   routeMargin: 0.5,
   routeAlts: 6,
+  tellReach: 2,
+  zoneSlack: 0.5,
+  zoneStep: 0.05,
 } as const;
 
 const KIND_OF = new Map<string, DishAttackKind>([
@@ -103,6 +106,7 @@ export interface ThreatPlayer {
 export interface ThreatHost {
   time: number;
   view: ViewRect;
+  zones: ReadonlyArray<ViewZone>;
   arenaR: number;
   player: ThreatPlayer;
   edibleR: number;
@@ -203,6 +207,10 @@ function inView(v: ViewRect, x: number, y: number, r: number, inset = 0): boolea
 
 function touchesView(v: ViewRect, x: number, y: number, r: number): boolean {
   return x + r > v.x && x - r < v.x + v.w && y + r > v.y && y - r < v.y + v.h;
+}
+
+function underControl(v: ViewRect, zones: ReadonlyArray<ViewZone>, x: number, y: number): boolean {
+  return zones.some((z) => len(x - v.x - z.x * v.w, y - v.y - z.y * v.h) < z.r * v.w);
 }
 
 interface Meal {
@@ -404,7 +412,8 @@ export class DishThreats {
         continue;
       }
       const flipped = c.r < host.edibleR || c.stun > 0 || !host.active;
-      if (!a.fired && flipped) {
+      const contest = a.kind === "claim" || a.kind === "inhale";
+      if (!a.fired && (flipped || (contest && !host.byId(a.meal)?.alive))) {
         this.attacks.delete(id);
         c.telegraph = 0;
         c.telegraphKind = 0;
@@ -419,7 +428,7 @@ export class DishThreats {
         a.endAt = t;
         a.restUntil = t;
       }
-      if (a.fired && (a.kind === "claim" || a.kind === "inhale") && !host.byId(a.meal)?.alive) {
+      if (a.fired && contest && !host.byId(a.meal)?.alive) {
         a.endAt = Math.min(a.endAt, t);
         a.restUntil = Math.min(a.restUntil, t);
       }
@@ -483,7 +492,8 @@ export class DishThreats {
         continue;
       }
       const visible = touchesView(v, c.x, c.y, c.r);
-      if (visible) {
+      const covered = visible && !c.species.hazard && underControl(v, host.zones, c.x, c.y);
+      if (visible && !covered) {
         if (c.age <= THREAT.bornAge && !this.cueOwner.has(c.id) && !this.seen.has(c.id)) {
           this.born.add(c.id);
         }
@@ -492,7 +502,7 @@ export class DishThreats {
         continue;
       }
       this.born.delete(c.id);
-      const flagged = this.railFlag(c, host, cx, cy, reach, p);
+      const flagged = !covered && this.railFlag(c, host, cx, cy, reach, p);
       this.cue.update(c.id, t, flagged);
     }
   }
@@ -789,6 +799,9 @@ export class DishThreats {
     if (!inView(host.view, c.x, c.y, c.r) || this.cue.age(c.id, t) < THREAT.seenBefore) {
       return undefined;
     }
+    if (!this.clearOfControls(c, kind, host)) {
+      return undefined;
+    }
     if (kind === "fan" && c.groupId !== 0) {
       for (const a of this.attacks.values()) {
         const o = host.byId(a.id);
@@ -803,6 +816,30 @@ export class DishThreats {
       return undefined;
     }
     return kind;
+  }
+
+  private clearOfControls(c: Creature, kind: DishAttackKind, host: ThreatHost): boolean {
+    if (host.zones.length === 0) {
+      return true;
+    }
+    const v = host.view;
+    const p = host.player;
+    const sp = len(p.vx, p.vy);
+    const k = sp > host.topSpeed ? host.topSpeed / sp : 1;
+    const tell = tellFor(kind, c);
+    const n = Math.ceil(tell / THREAT.zoneStep);
+    for (let i = 0; i <= n; i++) {
+      const tau = (tell * i) / n;
+      const x = c.x - p.vx * k * tau;
+      const y = c.y - p.vy * k * tau;
+      const keep = c.r * THREAT.tellReach + THREAT.zoneSlack * host.topSpeed * tau;
+      for (const z of host.zones) {
+        if (len(x - v.x - z.x * v.w, y - v.y - z.y * v.h) < z.r * v.w + keep) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   private planFor(

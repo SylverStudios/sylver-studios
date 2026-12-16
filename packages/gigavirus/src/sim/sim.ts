@@ -34,6 +34,7 @@ import type {
   StageDef,
   StagePhase,
   ViewRect,
+  ViewZone,
 } from "./types.ts";
 
 const THREAT_DEBUT_GAP = 2.5;
@@ -197,6 +198,7 @@ export class Sim {
   private readonly seenThreats = new Set<string>();
   private lastDebut = Number.NEGATIVE_INFINITY;
   view: ViewRect;
+  private controlZones: ReadonlyArray<ViewZone> = [];
   boss: ApexBoss | null = null;
   readonly twist: StageTwist | null;
   readonly drift: Vec2 = { x: 0, y: 0 };
@@ -346,6 +348,10 @@ export class Sim {
 
   setView(view: ViewRect): void {
     this.view = view;
+  }
+
+  setControlZones(zones: ReadonlyArray<ViewZone>): void {
+    this.controlZones = zones;
   }
 
   progress(): number {
@@ -2281,6 +2287,7 @@ export class Sim {
       h = {
         time: 0,
         view: this.view,
+        zones: this.controlZones,
         arenaR: this.arenaR,
         player: { x: 0, y: 0, vx: 0, vy: 0, r: 0, alive: false },
         edibleR: 0,
@@ -2298,6 +2305,7 @@ export class Sim {
     }
     h.time = this.time;
     h.view = this.view;
+    h.zones = this.controlZones;
     h.player.x = p.x;
     h.player.y = p.y;
     h.player.vx = p.vx;

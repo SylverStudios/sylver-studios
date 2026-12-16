@@ -5,10 +5,14 @@ import type { ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { wrapAngle } from "./math.ts";
 import { Sim } from "./sim.ts";
-import type { ViewRect } from "./types.ts";
+import type { ViewRect, ViewZone } from "./types.ts";
 
 const dt = 1 / 60;
 const FAR: ViewRect = { x: 5000, y: 5000, w: 300, h: 200 };
+const PHONE_CONTROLS: ReadonlyArray<ViewZone> = [
+  { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
+  { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
+];
 
 function quietDish(): Sim {
   const sim = new Sim({ seed: 7, stageId: "dish", view: { x: -150, y: -100, w: 300, h: 200 } });
@@ -21,8 +25,24 @@ function hostAt(sim: Sim, time: number, view: ViewRect): ThreatHost {
   return { ...sim.threatHost(), time, view };
 }
 
-function playDish(seed: number, seconds: number, each: (sim: Sim) => boolean | void): Sim {
+function spawnAmoeba(sim: Sim): void {
+  sim.debugSpawn("amoeba", 330, 70, 45).age = 10;
+}
+
+function spawnRotifer(sim: Sim): void {
+  const r = sim.debugSpawn("rotifer", 250, 170, 60);
+  r.age = 10;
+  r.heading = Math.PI / 2;
+}
+
+function playDish(
+  seed: number,
+  seconds: number,
+  each: (sim: Sim) => boolean | void,
+  zones: ReadonlyArray<ViewZone> = [],
+): Sim {
   const sim = new Sim({ seed, stageId: "dish" });
+  sim.setControlZones(zones);
   while (sim.time < seconds && sim.phase === "feed" && sim.player.alive) {
     sim.setView(viewFor(sim, 0.46));
     sim.step(dt, botInput(sim, { skill: 1 }));
@@ -54,6 +74,28 @@ describe("Dish body-read attacks", () => {
     for (let t = 0; t < 3; t += dt) {
       threats.update(hostAt(sim, t, FAR), dt);
       expect(threats.allowHit(big, hostAt(sim, t, FAR))).toBe(false);
+    }
+    const shown = 3;
+    for (let t = shown; t < shown + 2; t += dt) {
+      threats.update(hostAt(sim, t, view), dt);
+      const ok = threats.allowHit(big, hostAt(sim, t, view));
+      expect(ok).toBe(t - shown >= THREAT.visibleBudget);
+    }
+  });
+
+  it("not count time a body spends under a touch control as visible warning", () => {
+    const sim = quietDish();
+    const threats = sim.threats!;
+    const big = sim.debugSpawn("paramecium", 60, 0, sim.player.r * 3);
+    big.age = 10;
+    big.vx = -sim.topSpeed();
+    big.vy = 0;
+    const view: ViewRect = { x: -150, y: -100, w: 300, h: 200 };
+    const thumb: ReadonlyArray<ViewZone> = [{ x: 0.7, y: 0.5, r: 0.15 }];
+    for (let t = 0; t < 3; t += dt) {
+      const host = { ...hostAt(sim, t, view), zones: thumb };
+      threats.update(host, dt);
+      expect(threats.allowHit(big, host)).toBe(false);
     }
     const shown = 3;
     for (let t = shown; t < shown + 2; t += dt) {
@@ -185,6 +227,52 @@ describe("Dish body-read attacks", () => {
     ]);
   });
 
+  it("never start a tell where a touch control covers the body before it fires", () => {
+    const covered = (zones: ReadonlyArray<ViewZone>) => {
+      const kinds = new Set<string>();
+      const telling = new Map<number, number>();
+      let under = 0;
+      for (let seed = 1; seed <= 4; seed++) {
+        playDish(
+          seed,
+          150,
+          (sim) => {
+            for (const e of sim.drainEvents()) {
+              if (e.type === "dishTell") {
+                kinds.add(e.kind);
+                telling.set(e.id, sim.time + 0.85);
+              }
+            }
+            const v = sim.view;
+            for (const [id, until] of telling) {
+              const c = sim.creatureById(id);
+              const tv = c && sim.threats!.tellOf(c, sim.time);
+              if (!c || tv?.phase !== "tell" || sim.time > until) {
+                telling.delete(id);
+                continue;
+              }
+              for (const z of PHONE_CONTROLS) {
+                const d = Math.hypot(c.x - v.x - z.x * v.w, c.y - v.y - z.y * v.h);
+                if (d < z.r * v.w + c.r) {
+                  under++;
+                  telling.delete(id);
+                  break;
+                }
+              }
+            }
+          },
+          zones,
+        );
+      }
+      return { under, kinds: [...kinds].sort() };
+    };
+    expect(covered([]).under).toBeGreaterThan(0);
+    expect(covered(PHONE_CONTROLS)).toEqual({
+      under: 0,
+      kinds: ["bow", "claim", "curl", "fan", "inhale"],
+    });
+  });
+
   it("cancel an unfired attack when its owner turns edible", () => {
     let checked = 0;
     for (let seed = 1; seed <= 6 && checked === 0; seed++) {
@@ -228,7 +316,12 @@ describe("Dish body-read attacks", () => {
       return { sim, meal };
     }
 
-    function run(sim: Sim, seconds: number, view: ViewRect = WIDE): Array<SimEvent> {
+    function run(
+      sim: Sim,
+      seconds: number,
+      view: ViewRect = WIDE,
+      until: () => boolean = () => false,
+    ): Array<SimEvent> {
       const threats = sim.threats!;
       const p = sim.player;
       const events: Array<SimEvent> = [];
@@ -240,8 +333,23 @@ describe("Dish body-read attacks", () => {
         p.x += p.vx * dt;
         threats.update({ ...hostAt(sim, t, view), progress: 0.6 }, dt);
         events.push(...sim.drainEvents());
+        if (until()) {
+          break;
+        }
       }
       return events;
+    }
+
+    function zoneAt(x: number, y: number): ViewZone {
+      return { x: (x - WIDE.x) / WIDE.w, y: (y - WIDE.y) / WIDE.h, r: 10 / WIDE.w };
+    }
+
+    function contestTells(spawn: (sim: Sim) => void, zones: ReadonlyArray<ViewZone>): number {
+      const { sim } = approach();
+      spawn(sim);
+      sim.debugSpawn("coccus", -200, -260, 12).age = 10;
+      sim.setControlZones(zones);
+      return run(sim, 1.5).filter((e) => e.type === "dishTell").length;
     }
 
     it("give a red amoeba first claim on the rich meal's exit, told with its alert ring", () => {
@@ -278,6 +386,30 @@ describe("Dish body-read attacks", () => {
       expect(Math.abs(wrapAngle(rotifer.heading - toMeal))).toBeLessThan(0.05);
     });
 
+    it("cancel a claim or inhale wind-up when its meal disappears and clear the ring", () => {
+      for (const spawn of [spawnAmoeba, spawnRotifer]) {
+        const { sim, meal } = approach();
+        spawn(sim);
+        sim.debugSpawn("coccus", -200, -260, 12).age = 10;
+        const threats = sim.threats!;
+        const owner = sim.creatures.find((c) => c.species.id !== "coccus")!;
+        run(sim, 1.5, WIDE, () => threats.tellOf(owner, sim.threatHost().time) !== undefined);
+        const t = sim.threatHost().time;
+        expect(threats.tellOf(owner, t)?.phase).toBe("tell");
+        meal.alive = false;
+        threats.update({ ...hostAt(sim, t + dt, WIDE), progress: 0.6 }, dt);
+        expect(threats.tellOf(owner, t + dt)).toBeUndefined();
+        expect(owner.telegraph).toBe(0);
+        expect(owner.telegraphKind).toBe(0);
+        const out = { ax: 0, ay: 0, cap: 0 };
+        expect(threats.drive(owner, hostAt(sim, t + 2 * dt, WIDE), dt, out)).toBe(false);
+        for (let k = 2; k < 90; k++) {
+          threats.update({ ...hostAt(sim, t + k * dt, WIDE), progress: 0.6 }, dt);
+          expect(sim.drainEvents().some((e) => e.type === "dishFire")).toBe(false);
+        }
+      }
+    });
+
     it("hold every contest when no other meal has an unobstructed steering route", () => {
       for (const blocked of [false, true]) {
         const { sim } = approach();
@@ -289,6 +421,15 @@ describe("Dish body-read attacks", () => {
         const tells = run(sim, 1.5).filter((e) => e.type === "dishTell");
         expect(tells.length, blocked ? "blocked" : "open").toBe(blocked ? 0 : 1);
       }
+    });
+
+    it("hold a claim or inhale whose tell would start or drift under a touch control", () => {
+      expect(contestTells(spawnAmoeba, [zoneAt(330, 70)]), "claim under").toBe(0);
+      expect(contestTells(spawnAmoeba, [zoneAt(190, 70)]), "claim drifts under").toBe(0);
+      expect(contestTells(spawnAmoeba, [zoneAt(470, 70)]), "claim drifts away").toBe(1);
+      expect(contestTells(spawnRotifer, [zoneAt(250, 170)]), "inhale under").toBe(0);
+      expect(contestTells(spawnRotifer, [zoneAt(90, 170)]), "inhale drifts under").toBe(0);
+      expect(contestTells(spawnRotifer, [zoneAt(410, 170)]), "inhale drifts away").toBe(1);
     });
 
     it("start attacks after halfway in ordinary bot runs", () => {

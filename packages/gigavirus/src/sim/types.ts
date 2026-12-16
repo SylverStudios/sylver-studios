@@ -190,6 +190,12 @@ export interface ViewRect {
   h: number;
 }
 
+export interface ViewZone {
+  x: number;
+  y: number;
+  r: number;
+}
+
 export type StagePhase =
   | "feed"
   | "critical"
