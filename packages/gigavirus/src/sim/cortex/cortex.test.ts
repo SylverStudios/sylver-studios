@@ -864,6 +864,80 @@ function longLine(field: ArcField, charge: number): Arc {
   });
 }
 
+interface Thumb {
+  x: number;
+  y: number;
+  on: boolean;
+}
+
+function thumbHost(
+  view: ViewRect,
+  thumb: Thumb,
+  player: { x: number; y: number },
+): ArcHost & { hurts: number; hurtAt: Array<number>; frame: number } {
+  const r = (view.w * 68) / 390;
+  const host = {
+    ...fakeHost(),
+    hurtAt: [] as Array<number>,
+    frame: 0,
+    budget: 1.14,
+    player: { x: player.x, y: player.y, r: 56, alive: true },
+    readable: (x: number, y: number) =>
+      x >= view.x &&
+      x <= view.x + view.w &&
+      y >= view.y &&
+      y <= view.y + view.h &&
+      !(thumb.on && len(x - thumb.x, y - thumb.y) < r),
+  };
+  host.hurtPlayer = () => {
+    host.hurts++;
+    host.hurtAt.push(host.frame);
+    return true;
+  };
+  return host;
+}
+
+function closingRing(field: ArcField, gapAngle: number): Arc {
+  return field.add({
+    shape: ArcShape.Ring,
+    cx: 0,
+    cy: 0,
+    radius: 259.2,
+    closeSpeed: 72,
+    minRadius: 24,
+    width: 9,
+    charge: 1.20833,
+    fire: 7,
+    gapAngle,
+    gapHalf: 145.6 / 259.2,
+  });
+}
+
+const RING_VIEW: ViewRect = { x: -122, y: -606, w: 560, h: 1212 };
+
+function closingRingHits(covered: boolean): Array<number> {
+  const field = new ArcField();
+  const host = thumbHost(RING_VIEW, { x: 112.9, y: 0, on: covered }, { x: 158, y: 0 });
+  closingRing(field, Math.PI);
+  for (host.frame = 1; host.frame <= 240 && host.hurts === 0; host.frame++) {
+    field.update(host, dt);
+  }
+  return host.hurtAt;
+}
+
+function gapCrossingHits(covered: boolean): Array<number> {
+  const field = new ArcField();
+  const thumb = { x: 96, y: 132, on: covered };
+  const host = thumbHost(RING_VIEW, thumb, { x: 83, y: 0 });
+  closingRing(field, 0);
+  for (host.frame = 1; host.frame <= 240 && host.hurts === 0; host.frame++) {
+    host.player.y = 0.4 * (host.frame - 206.5);
+    thumb.on = covered && host.frame <= 206;
+    field.update(host, dt);
+  }
+  return host.hurtAt;
+}
+
 function pounceOutcome(gap: number, coverStep: number) {
   const sim = wardenFight(3);
   sim.godMode = true;
@@ -941,6 +1015,48 @@ describe("the Cortex warning clock", () => {
     again.recue();
     const after = firstHurt(again, recued);
     expect(after).toBeGreaterThanOrEqual(1 + 1.2 - dt);
+  });
+
+  it("reads a closing ring at the radius it will hit with, not the radius it had", () => {
+    expect(closingRingHits(false)).toEqual([114]);
+    expect(closingRingHits(true)).toEqual([]);
+  });
+
+  it("keeps a separate clock on each lip of a ring's gap, so crossing it carries no credit", () => {
+    expect(gapCrossingHits(false)).toEqual([207]);
+    expect(gapCrossingHits(true)).toEqual([]);
+  });
+
+  it("restarts a ring's read when the player crosses its centre onto a side they had not seen", () => {
+    const field = new ArcField();
+    const seen = { left: false };
+    const host = {
+      ...fakeHost(),
+      budget: 1.14,
+      player: { x: 5, y: 0, r: 56, alive: true },
+      readable: (x: number) => x > 0 || seen.left,
+    };
+    const ring = field.add({
+      shape: ArcShape.Ring,
+      cx: 0,
+      cy: 0,
+      radius: 200,
+      width: 9,
+      charge: 5,
+      fire: 1,
+    });
+    for (let t = 0; t < 1.5; t += dt) {
+      field.update(host, dt);
+    }
+    expect(field.warned(host, ring)).toBe(true);
+    seen.left = true;
+    host.player.x = -5;
+    field.update(host, dt);
+    expect(field.warned(host, ring)).toBe(false);
+    for (let t = 0; t < 1.2; t += dt) {
+      field.update(host, dt);
+    }
+    expect(field.warned(host, ring)).toBe(true);
   });
 
   for (const { name, accelTime, budget } of HANDLINGS) {
