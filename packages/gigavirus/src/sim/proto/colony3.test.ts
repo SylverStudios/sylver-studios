@@ -307,6 +307,26 @@ describe("colony3 pilots", () => {
     expect(a.mother.mass).toBe(b.mother.mass);
     expect(a.shots.length).toBe(b.shots.length);
   });
+
+  test("carry: entry pips and charges come in as handed over, clamped and logged", () => {
+    const plain = new Colony3(colony3Config("fresh"), 7);
+    expect(plain.player.capsid).toBe(3);
+    expect(plain.player.charges).toBe(1);
+    expect(c3Record(plain, "test", "").entry).toEqual({ capsid: 3, charges: 1, carried: false });
+    const hurt = new Colony3(colony3Config("evolved"), 7, { capsid: 2, charges: 0 });
+    expect(hurt.player.capsid).toBe(2);
+    expect(hurt.player.maxCapsid).toBe(5);
+    expect(hurt.player.charges).toBe(0);
+    expect(c3Record(hurt, "test", "").entry).toEqual({ capsid: 2, charges: 0, carried: true });
+    const odd = new Colony3(colony3Config("fresh"), 7, { capsid: 9, charges: -1 });
+    expect(odd.entry).toEqual({ capsid: 3, charges: 0, carried: true });
+    expect(new Colony3(colony3Config("fresh"), 7, { capsid: 0, charges: 1 }).entry.capsid).toBe(1);
+    while (hurt.t < C3.entrance + hurt.cfg.lungeRecharge + 0.5) {
+      hurt.step(DT, IDLE);
+      hurt.drainEvents();
+    }
+    expect(hurt.player.charges).toBeGreaterThanOrEqual(1);
+  });
 });
 
 function biteOnce(
