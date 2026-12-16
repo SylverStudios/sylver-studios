@@ -986,7 +986,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     };
   }
 
-  private bodyAt(c: Creature, plan: Plan, t: number, tell: number, u: number): number {
+  private static bodyAt(c: Creature, plan: Plan, t: number, tell: number, u: number): number {
     if (plan.kind === "inhale") {
       BODY.x = c.x;
       BODY.y = c.y;
@@ -1021,14 +1021,14 @@ export class DishThreats implements StageThreats, ThreatReader {
     alts.sort((a, b) => a.d - b.d);
     const n = Math.min(alts.length, THREAT.routeAlts);
     for (let i = 0; i < n; i++) {
-      if (this.routeClear(alts[i].o, c, plan, blockers, host)) {
+      if (DishThreats.routeClear(alts[i].o, c, plan, blockers, host)) {
         return true;
       }
     }
     return false;
   }
 
-  private routeClear(
+  static routeClear(
     o: Creature,
     c: Creature,
     plan: Plan,
@@ -1063,7 +1063,7 @@ export class DishThreats implements StageThreats, ThreatReader {
       vy += wy;
       x += vx * step;
       y += vy * step;
-      const br = this.bodyAt(c, plan, t, tell, u);
+      const br = DishThreats.bodyAt(c, plan, t, tell, u);
       if (len(BODY.x - x, BODY.y - y) < u + br + margin) {
         return false;
       }

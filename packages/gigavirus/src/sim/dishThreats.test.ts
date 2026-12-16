@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
-import { THREAT } from "./dishThreats.ts";
+import { DishThreats, THREAT } from "./dishThreats.ts";
 import type { ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { wrapAngle } from "./math.ts";
+import { syntheticCarry } from "./progression.ts";
 import { Sim } from "./sim.ts";
 import type { ViewRect, ViewZone } from "./types.ts";
 
@@ -460,6 +461,61 @@ describe("Dish body-read attacks", () => {
         });
       }
       expect(late).toBeGreaterThan(0);
+    });
+  });
+
+  describe("route model", () => {
+    it("steer the fallback route with the player's measured reversal, not a 0.2 s floor", () => {
+      const sim = quietDish();
+      sim.setPlayerRadius(10);
+      const p = sim.player;
+      p.x = 0;
+      p.y = 0;
+      p.vx = 150;
+      p.vy = 0;
+      const bacillus = sim.debugSpawn("bacillus", 31, 0, 11);
+      const fallback = sim.debugSpawn("coccus", -88, 0, 4);
+      for (const c of [bacillus, fallback]) {
+        c.age = 10;
+        c.vx = 0;
+        c.vy = 0;
+      }
+      const host = sim.threatHost();
+      expect(host.topSpeed).toBe(150);
+      expect(host.reversal).toBeCloseTo(0.5625, 4);
+      const curl: Parameters<typeof DishThreats.routeClear>[2] = {
+        kind: "curl",
+        role: "meal",
+        meal: 0,
+        h0: Math.PI,
+        k: 0,
+        v: 0,
+        len: 0,
+        aim: Math.PI,
+        qx: bacillus.x,
+        qy: bacillus.y,
+        score: 0,
+      };
+      expect(DishThreats.routeClear(fallback, bacillus, curl, [], host)).toBe(false);
+      expect(DishThreats.routeClear(fallback, bacillus, curl, [], { ...host, reversal: 0 })).toBe(
+        true,
+      );
+    });
+
+    it("re-measure the reversal when handling changes through a draft or a carry", () => {
+      const sim = new Sim({ seed: 9, stageId: "dish" });
+      expect(sim.threatHost().reversal).toBeCloseTo(0.5625, 4);
+      sim.applyMutation("cilia");
+      expect(sim.threatHost().reversal).toBeCloseTo(0.4667, 3);
+      sim.applyMutation("cilia");
+      const drafted = sim.threatHost().reversal;
+      expect(drafted).toBeLessThan(0.4667);
+      const carry = {
+        ...syntheticCarry(9, "vein")!,
+        stacks: [["cilia", 2]] as Array<[string, number]>,
+      };
+      const carried = new Sim({ seed: 9, stageId: "dish", carry });
+      expect(carried.threatHost().reversal).toBe(drafted);
     });
   });
 });
