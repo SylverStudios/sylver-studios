@@ -40,7 +40,7 @@ function bowFold(tv: DishTellView): number {
 
 export function dishBend(sim: Sim, c: Creature): CreatureBend | undefined {
   const tv = sim.threats?.tellOf(c, sim.time);
-  if (!tv || tv.kind === "fan") {
+  if (!tv || (tv.kind !== "curl" && tv.kind !== "bow")) {
     return undefined;
   }
   let amt: number;

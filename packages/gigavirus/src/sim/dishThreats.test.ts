@@ -2,6 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
 import { THREAT } from "./dishThreats.ts";
 import type { ThreatHost } from "./dishThreats.ts";
+import type { SimEvent } from "./events.ts";
+import { wrapAngle } from "./math.ts";
 import { Sim } from "./sim.ts";
 import type { ViewRect } from "./types.ts";
 
@@ -176,7 +178,11 @@ describe("Dish body-read attacks", () => {
       });
     }
     expect(fires).toBeGreaterThan(0);
-    expect([...kinds].sort()).toEqual(["bow", "curl", "fan"]);
+    expect([...kinds].filter((k) => k !== "claim" && k !== "inhale").sort()).toEqual([
+      "bow",
+      "curl",
+      "fan",
+    ]);
   });
 
   it("cancel an unfired attack when its owner turns edible", () => {
@@ -203,5 +209,100 @@ describe("Dish body-read attacks", () => {
       });
     }
     expect(checked).toBe(1);
+  });
+
+  describe("back half", () => {
+    const WIDE: ViewRect = { x: -600, y: -350, w: 1200, h: 700 };
+
+    interface Approach {
+      sim: Sim;
+      meal: ReturnType<Sim["debugSpawn"]>;
+    }
+
+    function approach(): Approach {
+      const sim = quietDish();
+      sim.setPlayerRadius(33);
+      sim.setView(WIDE);
+      const meal = sim.debugSpawn("coccus", 200, 0, 12);
+      meal.age = 10;
+      return { sim, meal };
+    }
+
+    function run(sim: Sim, seconds: number, view: ViewRect = WIDE): Array<SimEvent> {
+      const threats = sim.threats!;
+      const p = sim.player;
+      const events: Array<SimEvent> = [];
+      p.x = -560;
+      p.y = 0;
+      p.vx = sim.topSpeed() * 0.6;
+      p.vy = 0;
+      for (let t = 4; t < 4 + seconds; t += dt) {
+        p.x += p.vx * dt;
+        threats.update({ ...hostAt(sim, t, view), progress: 0.6 }, dt);
+        events.push(...sim.drainEvents());
+      }
+      return events;
+    }
+
+    it("give a red amoeba first claim on the rich meal's exit, told with its alert ring", () => {
+      const { sim, meal } = approach();
+      const amoeba = sim.debugSpawn("amoeba", 330, 70, 45);
+      amoeba.age = 10;
+      sim.debugSpawn("coccus", -200, -260, 12).age = 10;
+      const tells = run(sim, 1.5).filter((e) => e.type === "dishTell");
+      expect(tells.map((e) => e.type === "dishTell" && e.kind)).toEqual(["claim"]);
+      const tv = sim.threats!.tellOf(amoeba, sim.threatHost().time);
+      expect(tv?.kind).toBe("claim");
+      expect(amoeba.telegraphKind).toBe(1);
+      const out = { ax: 0, ay: 0, cap: 0 };
+      const host = { ...hostAt(sim, 20, WIDE), progress: 0.6 };
+      expect(sim.threats!.drive(amoeba, host, dt, out)).toBe(true);
+      expect(out.ay).toBeLessThan(0);
+      expect(Math.abs(meal.y)).toBeLessThan(1);
+    });
+
+    it("let an eligible rotifer turn its mouth to inhale the meal across the approach", () => {
+      const { sim, meal } = approach();
+      const rotifer = sim.debugSpawn("rotifer", 250, 170, 60);
+      rotifer.age = 10;
+      rotifer.heading = Math.PI / 2;
+      sim.debugSpawn("coccus", -200, -260, 12).age = 10;
+      const tells = run(sim, 1.5).filter((e) => e.type === "dishTell");
+      expect(tells.map((e) => e.type === "dishTell" && e.kind)).toEqual(["inhale"]);
+      const out = { ax: 0, ay: 0, cap: 0 };
+      const host = { ...hostAt(sim, 20, WIDE), progress: 0.6 };
+      for (let i = 0; i < 90; i++) {
+        sim.threats!.drive(rotifer, host, dt, out);
+      }
+      const toMeal = Math.atan2(meal.y - rotifer.y, meal.x - rotifer.x);
+      expect(Math.abs(wrapAngle(rotifer.heading - toMeal))).toBeLessThan(0.05);
+    });
+
+    it("hold every contest when no other meal has an unobstructed steering route", () => {
+      for (const blocked of [false, true]) {
+        const { sim } = approach();
+        sim.debugSpawn("amoeba", 330, 70, 45).age = 10;
+        sim.debugSpawn("coccus", -200, -260, 12).age = 10;
+        if (blocked) {
+          sim.debugSpawn("rotifer", -330, -150, 80).age = 10;
+        }
+        const tells = run(sim, 1.5).filter((e) => e.type === "dishTell");
+        expect(tells.length, blocked ? "blocked" : "open").toBe(blocked ? 0 : 1);
+      }
+    });
+
+    it("start attacks after halfway in ordinary bot runs", () => {
+      let late = 0;
+      for (let seed = 1; seed <= 6; seed++) {
+        playDish(seed, 150, (sim) => {
+          for (const e of sim.drainEvents()) {
+            if (e.type === "dishTell" && sim.progress() >= 0.5) {
+              late++;
+            }
+          }
+        });
+      }
+      expect(late).toBeGreaterThan(0);
+    });
   });
 });

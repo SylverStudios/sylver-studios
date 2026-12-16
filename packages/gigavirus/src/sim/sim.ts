@@ -756,7 +756,7 @@ export class Sim {
         out.cap = 1e6;
       } else if (this.threats?.steer(c, this.threatHost(), dt)) {
         continue;
-      } else {
+      } else if (!this.threats?.drive(c, this.threatHost(), dt, out)) {
         BEHAVIORS[c.species.behavior](c, ctx, dt, out);
       }
       if (isBossPart(c.species) || isApex(c.species)) {

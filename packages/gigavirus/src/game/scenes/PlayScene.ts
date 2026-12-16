@@ -1089,14 +1089,23 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "dishTell": {
-        const rate = e.kind === "curl" ? 1.5 : e.kind === "fan" ? 1.3 : 1.05;
+        const rate =
+          e.kind === "curl"
+            ? 1.5
+            : e.kind === "fan"
+              ? 1.3
+              : e.kind === "claim"
+                ? 0.9
+                : e.kind === "inhale"
+                  ? 0.7
+                  : 1.05;
         services.audio.play("sfx.enemy.alert", { rate, volume: 0.55 });
         break;
       }
       case "dishFire": {
         if (e.kind === "fan") {
           services.audio.play("sfx.antibody.fire", { volume: 0.6, rate: 1.25 });
-        } else {
+        } else if (e.kind !== "inhale") {
           services.audio.play("sfx.enemy.lunge", {
             volume: 0.55,
             rate: e.kind === "curl" ? 1.3 : 1,
