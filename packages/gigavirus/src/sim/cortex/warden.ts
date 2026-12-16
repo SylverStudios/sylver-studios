@@ -567,6 +567,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           py: host.playerY,
           pr,
           speed: host.playerTopSpeed * LANE.speedFrac,
+          reversal: host.reversal,
           arenaR: host.arenaR,
           closeSpeed: WARDEN.ringClose[tier],
           minRadius: Math.max(24, pr * 0.3),
