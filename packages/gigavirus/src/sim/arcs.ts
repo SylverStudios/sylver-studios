@@ -43,10 +43,27 @@ export interface Arc {
   hits: Array<number>;
   hitPlayer: boolean;
   read: number;
+  readA: number;
+  readB: number;
+  near: number;
+  bearing: number;
 }
 
 export type ArcSpec = Partial<
-  Omit<Arc, "id" | "phase" | "t" | "age" | "hits" | "hitPlayer" | "read">
+  Omit<
+    Arc,
+    | "id"
+    | "phase"
+    | "t"
+    | "age"
+    | "hits"
+    | "hitPlayer"
+    | "read"
+    | "readA"
+    | "readB"
+    | "near"
+    | "bearing"
+  >
 > & {
   shape: ArcShape;
   charge: number;
@@ -125,6 +142,17 @@ export function spokeEnds(arc: Arc): void {
   arc.by = arc.cy + s * arc.outer;
 }
 
+const UNSEEN = 2;
+const JUMP = Math.PI / 2;
+
+function ringSide(arc: Arc, angle: number): number {
+  const diff = wrapAngle(angle - arc.gapAngle);
+  if (Math.abs(diff) >= arc.gapHalf) {
+    return 0;
+  }
+  return diff < 0 ? -1 : 1;
+}
+
 export function inRingGap(arc: Arc, angle: number): boolean {
   return Math.abs(wrapAngle(angle - arc.gapAngle)) < arc.gapHalf;
 }
@@ -196,6 +224,10 @@ export class ArcField {
       hits: [],
       hitPlayer: false,
       read: -1,
+      readA: -1,
+      readB: -1,
+      near: UNSEEN,
+      bearing: 0,
     };
     if (arc.shape === ArcShape.Spoke) {
       spokeEnds(arc);
@@ -247,14 +279,17 @@ export class ArcField {
   recue(): void {
     for (const a of this.arcs) {
       a.read = -1;
+      a.readA = -1;
+      a.readB = -1;
+      a.near = UNSEEN;
     }
   }
 
-  warned(host: ArcHost, arc: Arc): boolean {
+  warned(host: ArcHost, arc: Arc, read: number = arc.read): boolean {
     if (host.budget === undefined) {
       return true;
     }
-    return arc.read >= 0 && arc.age - arc.read >= host.budget - 1e-9;
+    return read >= 0 && arc.age - read >= host.budget - 1e-9;
   }
 
   update(host: ArcHost, dt: number): void {
@@ -273,6 +308,9 @@ export class ArcField {
         arc.angle += arc.spin * dt;
         spokeEnds(arc);
       }
+      if (arc.shape === ArcShape.Ring && arc.phase === ArcPhase.Fire) {
+        arc.radius = Math.max(arc.minRadius, arc.radius - arc.closeSpeed * dt);
+      }
       this.watch(host, arc);
       switch (arc.phase) {
         case ArcPhase.Charge:
@@ -284,9 +322,6 @@ export class ArcField {
           }
           break;
         case ArcPhase.Fire: {
-          if (arc.shape === ArcShape.Ring) {
-            arc.radius = Math.max(arc.minRadius, arc.radius - arc.closeSpeed * dt);
-          }
           const closed = arc.shape === ArcShape.Ring && arc.radius <= arc.minRadius;
           if (arc.t >= arc.fire || closed) {
             arc.phase = ArcPhase.Fade;
@@ -343,19 +378,59 @@ export class ArcField {
       return;
     }
     const p = host.player;
+    let side = 0;
+    let jump = false;
+    if (arc.shape === ArcShape.Ring) {
+      if (arc.gapHalf > 0) {
+        arc.readA = this.lip(host, arc, -1, arc.readA);
+        arc.readB = this.lip(host, arc, 1, arc.readB);
+      }
+      const bearing = Math.atan2(p.y - arc.cy, p.x - arc.cx);
+      side = ringSide(arc, bearing);
+      jump =
+        arc.near !== UNSEEN &&
+        (Math.abs(wrapAngle(bearing - arc.bearing)) > JUMP ||
+          (side !== 0 && arc.near !== 0 && side !== arc.near));
+      arc.bearing = bearing;
+      arc.near = side;
+    }
     const near = arcContact(arc, p.x, p.y);
     if (!host.readable(near.x, near.y)) {
       arc.read = -1;
+    } else if (jump) {
+      arc.read = side < 0 ? arc.readA : side > 0 ? arc.readB : arc.age;
     } else if (arc.read < 0) {
       arc.read = arc.age;
     }
+  }
+
+  private lip(host: ArcHost, arc: Arc, side: number, read: number): number {
+    const a = arc.gapAngle + side * arc.gapHalf;
+    const x = arc.cx + Math.cos(a) * arc.radius;
+    const y = arc.cy + Math.sin(a) * arc.radius;
+    if (!host.readable!(x, y)) {
+      return -1;
+    }
+    return read < 0 ? arc.age : read;
+  }
+
+  private contactRead(arc: Arc, x: number, y: number): number {
+    if (arc.shape !== ArcShape.Ring || arc.gapHalf <= 0) {
+      return arc.read;
+    }
+    const side = ringSide(arc, Math.atan2(y - arc.cy, x - arc.cx));
+    return side < 0 ? arc.readA : side > 0 ? arc.readB : arc.read;
   }
 
   private collide(host: ArcHost, arc: Arc): void {
     const p = host.player;
     if (p.alive && !arc.hitPlayer && !arc.harmless) {
       const hit = arcTouches(arc, p.x, p.y, p.r * ARC_HITBOX.player);
-      if (hit && this.warned(host, arc) && host.hurtPlayer(hit.x, hit.y, arc)) {
+      if (
+        hit &&
+        this.warned(host, arc, this.contactRead(arc, p.x, p.y)) &&
+        host.hurtPlayer(hit.x, hit.y, arc)
+      ) {
         arc.hitPlayer = true;
       }
     }
