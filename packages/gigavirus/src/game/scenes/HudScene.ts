@@ -389,6 +389,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const promptOn = this.threatCard.length === 0 && !run.paused;
     this.promptText.setVisible(promptOn);
     this.promptPlate.setVisible(promptOn);
+    const plate = promptOn && this.promptPlate.alpha > 0 ? this.promptPlate.getBounds() : null;
+    this.play?.setPromptBox(
+      plate ? { x: plate.x, y: plate.y, w: plate.width, h: plate.height } : null,
+    );
     this.shownScore += (sim.score - this.shownScore) * Math.min(1, dt * 10);
     if (Math.abs(sim.score - this.shownScore) < 1) {
       this.shownScore = sim.score;
