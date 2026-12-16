@@ -200,6 +200,22 @@ describe("Dish body-read attacks", () => {
     expect(threats.allowHit(idle, hostAt(sim, 0, view))).toBe(true);
   });
 
+  it("hold a recycled body the player drives into until its full warning budget has run", () => {
+    const sim = quietDish();
+    const threats = sim.threats!;
+    const back = sim.debugSpawn("rotifer", 60, 0, sim.player.r * 3);
+    back.vx = 0;
+    back.vy = 0;
+    back.recycled = true;
+    const view: ViewRect = { x: -150, y: -100, w: 300, h: 200 };
+    sim.recueThreats();
+    for (let t = 0; t < 2; t += dt) {
+      threats.update(hostAt(sim, t, view), dt);
+      expect(threats.allowHit(back, hostAt(sim, t, view))).toBe(t >= threats.budget);
+    }
+    expect(back.recycled).toBe(false);
+  });
+
   it("show every attack on the creature's own body for at least 0.6 s before it moves", () => {
     const told = new Map<number, number>();
     const kinds = new Set<string>();

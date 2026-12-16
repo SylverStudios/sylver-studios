@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import type { PlayHandle } from "../audio/audio.ts";
+import { coverZones } from "../ui/coverZones.ts";
 import { sfx } from "../ui/metaUi.ts";
 import type { DishAttackKind } from "../../sim/dishThreats.ts";
 import type { SimEvent } from "../../sim/events.ts";
@@ -102,6 +103,7 @@ export class PlayScene extends Phaser.Scene {
   private thumb: { x: number; y: number } | null = null;
   private flipNow = false;
   private fleeCue = false;
+  private promptBox: ViewRect | null = null;
   private specks!: ParallaxSpecks;
   private bokeh!: ParallaxSpecks;
   private vignette!: Phaser.GameObjects.Image;
@@ -211,6 +213,7 @@ export class PlayScene extends Phaser.Scene {
     this.thumb = null;
     this.flipNow = false;
     this.fleeCue = false;
+    this.promptBox = null;
     this.flash = { v: 0 };
     this.edge = { v: 0 };
     this.desat = { v: 0 };
@@ -599,7 +602,20 @@ export class PlayScene extends Phaser.Scene {
     );
   }
 
+  setPromptBox(box: ViewRect | null): void {
+    this.promptBox = box;
+  }
+
   private controlZones(): Array<ViewZone> {
+    const zones = this.touchZones();
+    if (this.promptBox) {
+      const L = services.layout;
+      zones.push(...coverZones(this.promptBox, L.w, L.h));
+    }
+    return zones;
+  }
+
+  private touchZones(): Array<ViewZone> {
     const L = services.layout;
     const i = run.input;
     if (i.scheme !== "touch" && (!L.touch || this.controls.devices.has("mouse+keys"))) {

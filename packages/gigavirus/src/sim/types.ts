@@ -112,6 +112,13 @@ export interface StageDef {
   twist?: string;
   director?: Partial<DirectorTuning>;
   feedGrowthScale?: number;
+  feedPace?: FeedPace;
+}
+
+export interface FeedPace {
+  edges: ReadonlyArray<number>;
+  gains: ReadonlyArray<number>;
+  blend: number;
 }
 
 export interface DirectorTuning {
@@ -134,6 +141,16 @@ export interface DirectorTuning {
   graceTime: number;
   graceSafeScreens: number;
   graceFadeTime: number;
+  rimFoodBand: number;
+  rimFoodKeep: number;
+  rimFoodShiftMin: number;
+  rimFoodShiftMax: number;
+  recycleSpecies: string;
+  recycleFrom: number;
+  recycleRedInView: number;
+  recycleGap: number;
+  recycleClear: number;
+  recycleEvery: number;
 }
 
 export interface Creature {
@@ -169,6 +186,7 @@ export interface Creature {
   alert: number;
   lifetime: number;
   noCull: boolean;
+  recycled: boolean;
   parentId: number;
   slot: number;
   phase: number;
