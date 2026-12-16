@@ -1,9 +1,11 @@
 import { ArcField, ArcPhase, ArcShape, arcContact } from "../arcs.ts";
 import type { Arc, ArcHost } from "../arcs.ts";
 import { ARC_LINKED } from "../behaviors.ts";
+import { reactionBudget } from "../camera/reaction.ts";
 import { anchorFieldRadius, applyAnchorFields } from "../fields.ts";
 import { clamp, len } from "../math.ts";
 import { Rng } from "../rng.ts";
+import { underControl } from "../threatGate.ts";
 import type { StageTwist, TwistHost, Vec2 } from "../twists.ts";
 import type { Creature, ViewRect } from "../types.ts";
 import { CORTEX_SPECIES } from "./species.ts";
@@ -37,6 +39,7 @@ export const SYNAPSE = {
   earlySparse: 2.2,
   sparseUntil: 0.5,
   charge: 1.0,
+  visibleBudget: 1.14,
   fire: 0.24,
   fade: 0.22,
   width: 6,
@@ -74,6 +77,10 @@ export interface AnchorBody {
   y: number;
   r: number;
   web: boolean;
+}
+
+export function arcBudget(host: { reversal: number }): number {
+  return Math.max(SYNAPSE.visibleBudget, reactionBudget(host.reversal));
 }
 
 export function passageWidth(): number {
@@ -177,6 +184,20 @@ export class CortexArena implements StageTwist {
       creatureById: (id) => this.requireHost().creatureById(id),
       arcImmune,
       hurtPlayer: (x, y) => this.requireHost().hurtPlayer(x, y),
+      readable: (x, y) => {
+        const h = self.requireHost();
+        const v = h.view;
+        return (
+          x >= v.x &&
+          x <= v.x + v.w &&
+          y >= v.y &&
+          y <= v.y + v.h &&
+          !underControl(v, h.zones, x, y)
+        );
+      },
+      get budget() {
+        return arcBudget(self.requireHost());
+      },
       onCreatureHit: (c, arc, x, y) => this.onCreatureHit(c, arc, x, y),
       onFireEnd: (arc) => this.onFireEnd(arc),
     };
@@ -360,6 +381,10 @@ export class CortexArena implements StageTwist {
     this.neuronGoal = this.placeNeurons(host).length;
   }
 
+  recue(): void {
+    this.arcs.recue();
+  }
+
   update(host: TwistHost, dt: number): void {
     this.host = host;
     this.relinkTimer -= dt;
@@ -525,6 +550,7 @@ export class CortexArena implements StageTwist {
         charging++;
       }
       const length = len(b.x - a.x, b.y - a.y);
+      const charge = Math.max(SYNAPSE.charge, arcBudget(host));
       const arc = this.arcs.add({
         shape: ArcShape.Line,
         aId: a.id,
@@ -533,7 +559,7 @@ export class CortexArena implements StageTwist {
         ay: a.y,
         bx: b.x,
         by: b.y,
-        charge: SYNAPSE.charge,
+        charge,
         fire: SYNAPSE.fire * life,
         fade: SYNAPSE.fade,
         width: SYNAPSE.width,
@@ -551,7 +577,7 @@ export class CortexArena implements StageTwist {
       const [lo, hi] = boss ? SYNAPSE.bossInterval : SYNAPSE.interval;
       l.next =
         t +
-        SYNAPSE.charge +
+        charge +
         SYNAPSE.fire * life +
         this.rng.range(lo, hi) * (boss ? 1 : this.sparseness(host));
       for (const n of [a, b]) {

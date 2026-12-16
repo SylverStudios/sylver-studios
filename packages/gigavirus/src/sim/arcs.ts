@@ -42,9 +42,12 @@ export interface Arc {
   harmless: boolean;
   hits: Array<number>;
   hitPlayer: boolean;
+  read: number;
 }
 
-export type ArcSpec = Partial<Omit<Arc, "id" | "phase" | "t" | "age" | "hits" | "hitPlayer">> & {
+export type ArcSpec = Partial<
+  Omit<Arc, "id" | "phase" | "t" | "age" | "hits" | "hitPlayer" | "read">
+> & {
   shape: ArcShape;
   charge: number;
   fire: number;
@@ -72,6 +75,8 @@ export interface ArcHost {
   creatureById(id: number): Creature | undefined;
   arcImmune(c: Creature): boolean;
   hurtPlayer(fromX: number, fromY: number, arc: Arc): boolean;
+  readable?(x: number, y: number): boolean;
+  budget?: number;
   onCreatureHit(c: Creature, arc: Arc, x: number, y: number): void;
   onFire?(arc: Arc): void;
   onFireEnd?(arc: Arc): void;
@@ -190,6 +195,7 @@ export class ArcField {
       age: 0,
       hits: [],
       hitPlayer: false,
+      read: -1,
     };
     if (arc.shape === ArcShape.Spoke) {
       spokeEnds(arc);
@@ -238,6 +244,19 @@ export class ArcField {
     this.arcs.length = 0;
   }
 
+  recue(): void {
+    for (const a of this.arcs) {
+      a.read = -1;
+    }
+  }
+
+  warned(host: ArcHost, arc: Arc): boolean {
+    if (host.budget === undefined) {
+      return true;
+    }
+    return arc.read >= 0 && arc.age - arc.read >= host.budget - 1e-9;
+  }
+
   update(host: ArcHost, dt: number): void {
     for (const arc of this.arcs) {
       if (arc.phase === ArcPhase.Done) {
@@ -254,6 +273,7 @@ export class ArcField {
         arc.angle += arc.spin * dt;
         spokeEnds(arc);
       }
+      this.watch(host, arc);
       switch (arc.phase) {
         case ArcPhase.Charge:
           if (arc.t >= arc.charge) {
@@ -318,11 +338,24 @@ export class ArcField {
     return true;
   }
 
+  private watch(host: ArcHost, arc: Arc): void {
+    if (!host.readable) {
+      return;
+    }
+    const p = host.player;
+    const near = arcContact(arc, p.x, p.y);
+    if (!host.readable(near.x, near.y)) {
+      arc.read = -1;
+    } else if (arc.read < 0) {
+      arc.read = arc.age;
+    }
+  }
+
   private collide(host: ArcHost, arc: Arc): void {
     const p = host.player;
     if (p.alive && !arc.hitPlayer && !arc.harmless) {
       const hit = arcTouches(arc, p.x, p.y, p.r * ARC_HITBOX.player);
-      if (hit && host.hurtPlayer(hit.x, hit.y, arc)) {
+      if (hit && this.warned(host, arc) && host.hurtPlayer(hit.x, hit.y, arc)) {
         arc.hitPlayer = true;
       }
     }

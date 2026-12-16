@@ -130,6 +130,7 @@ export class PlayScene extends Phaser.Scene {
   private onboardStep = 0;
   private onboardTimer = 0;
   private surgeLine: { x: number; y: number; tx: number; ty: number; t: number } | null = null;
+  private bossAlert: PlayHandle | null = null;
   private stageFx: StageFx | null = null;
   private mutFx!: MutationFx;
   private senseArrows!: SenseArrows;
@@ -209,6 +210,8 @@ export class PlayScene extends Phaser.Scene {
     this.onboardStep = meta.onboardingDone || arriving ? (meta.dashed ? 99 : 2.5) : 0;
     this.onboardTimer = 0;
     this.surgeLine = null;
+    this.bossAlert?.stop();
+    this.bossAlert = null;
     this.thumb = null;
     this.flipNow = false;
     this.fleeCue = false;
@@ -1313,6 +1316,11 @@ export class PlayScene extends Phaser.Scene {
       case "tellCancel": {
         hud().clearMark(e.id);
         this.veinFx.handle(e);
+        if (e.id === this.sim.boss?.id) {
+          this.bossAlert?.stop();
+          this.bossAlert = null;
+          this.surgeLine = null;
+        }
         break;
       }
       case "bossSpawn": {
@@ -1332,7 +1340,8 @@ export class PlayScene extends Phaser.Scene {
           }
         } else if (e.kind === "surge") {
           this.surgeLine = { x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0.85 };
-          services.audio.play("sfx.enemy.alert", { rate: 0.7 });
+          this.bossAlert?.stop();
+          this.bossAlert = services.audio.play("sfx.enemy.alert", { rate: 0.7 });
         } else {
           services.audio.play("sfx.enemy.alert", { rate: 1.2, volume: 0.6 });
         }

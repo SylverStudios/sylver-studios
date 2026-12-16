@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import {
   ARC_HITBOX,
   ArcField,
@@ -25,6 +25,7 @@ import { TUNING } from "../tuning.ts";
 import type { SimInput, ViewRect } from "../types.ts";
 import {
   anchorBodies,
+  arcBudget,
   cortexArenaOf,
   pairPassageOk,
   passageWidth,
@@ -32,7 +33,7 @@ import {
   SYNAPSE,
 } from "./arena.ts";
 import type { AnchorBody } from "./arena.ts";
-import { planRingLane } from "./ringLane.ts";
+import { laneClearance, planRingLane } from "./ringLane.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { WARDEN, wardenOf } from "./warden.ts";
 
@@ -813,6 +814,280 @@ function typicalSpeed(sim: Sim): number {
   speeds.sort((x, y) => x - y);
   return speeds[Math.floor(speeds.length / 2)];
 }
+
+const HANDLINGS = [
+  { name: "today's handling", accelTime: 0.4, budget: 1.14 },
+  { name: "the heavy-start trial's handling", accelTime: 0.4 / 0.85, budget: 0.55 + 0.6583 },
+];
+
+function pinAccelTime(accelTime: number): void {
+  const player = TUNING.player as { accelTime: number };
+  const was = player.accelTime;
+  player.accelTime = accelTime;
+  onTestFinished(() => {
+    player.accelTime = was;
+  });
+}
+
+const ARENA_VIEW: ViewRect = { x: -1100, y: -1100, w: 2200, h: 2200 };
+
+function readHost(budget: number): ArcHost & { hurts: number; seen: boolean } {
+  const host = { ...fakeHost(), budget, seen: true, readable: () => host.seen };
+  host.hurtPlayer = () => {
+    host.hurts++;
+    return true;
+  };
+  return host;
+}
+
+function firstHurt(field: ArcField, host: ArcHost & { hurts: number }, until = 4): number {
+  for (let t = dt; t <= until; t += dt) {
+    field.update(host, dt);
+    if (host.hurts > 0) {
+      return field.arcs[0]?.age ?? t;
+    }
+  }
+  return -1;
+}
+
+function longLine(field: ArcField, charge: number): Arc {
+  return field.add({
+    shape: ArcShape.Line,
+    ax: 0,
+    ay: 0,
+    bx: 100,
+    by: 0,
+    charge,
+    fire: 3,
+    fade: SYNAPSE.fade,
+    width: SYNAPSE.width,
+  });
+}
+
+function pounceOutcome(gap: number, coverStep: number) {
+  const sim = wardenFight(3);
+  sim.godMode = true;
+  sim.setView(ARENA_VIEW);
+  const boss = sim.bossCreature()!;
+  let tell = -1;
+  let tellAt = -1;
+  let released = -1;
+  let cancelled = -1;
+  for (let i = 0; i < 60 * 12 && released < 0 && cancelled < 0; i++) {
+    boss.x = -300;
+    boss.y = 0;
+    sim.player.x = boss.x + boss.r + sim.player.r + gap;
+    sim.player.y = 0;
+    sim.player.vx = 0;
+    sim.player.vy = 0;
+    const covered = tell >= 0 && i - tell === coverStep;
+    if (covered) {
+      const x = boss.x + Math.cos(boss.heading) * boss.r;
+      const y = boss.y + Math.sin(boss.heading) * boss.r;
+      sim.setControlZones([
+        {
+          x: (x - ARENA_VIEW.x) / ARENA_VIEW.w,
+          y: (y - ARENA_VIEW.y) / ARENA_VIEW.h,
+          r: (boss.r * 0.3) / ARENA_VIEW.w,
+        },
+      ]);
+    }
+    const events = stepN(sim, 1);
+    if (covered) {
+      sim.setControlZones([]);
+    }
+    for (const e of events) {
+      if (e.type === "bossTelegraph" && e.id === boss.id && e.kind === "surge" && tell < 0) {
+        tell = i;
+        tellAt = sim.time;
+      } else if (tell >= 0 && e.type === "tellCancel" && e.id === boss.id) {
+        cancelled = i - tell;
+      } else if (tell >= 0 && e.type === "bossSurge" && e.id === boss.id) {
+        released = i - tell;
+      }
+    }
+  }
+  return { sim, tellAt, released, cancelled };
+}
+
+describe("the Cortex warning clock", () => {
+  it("lets an arc hurt only once its nearest point has been read for the reaction budget", () => {
+    const field = new ArcField();
+    const host = readHost(1.2);
+    longLine(field, 0.5);
+    const at = firstHurt(field, host);
+    expect(at).toBeGreaterThanOrEqual(1.2);
+    expect(at).toBeLessThan(1.2 + 3 * dt);
+  });
+
+  it("restarts an arc's read when it leaves the screen or goes under a thumb, and on re-cue", () => {
+    const field = new ArcField();
+    const host = readHost(1.2);
+    longLine(field, 0.5);
+    host.seen = false;
+    for (let t = 0; t < 0.9; t += dt) {
+      field.update(host, dt);
+    }
+    host.seen = true;
+    const hidden = firstHurt(field, host);
+    expect(host.hurts).toBe(1);
+    expect(hidden).toBeGreaterThanOrEqual(0.9 + 1.2 - dt);
+    const again = new ArcField();
+    const recued = readHost(1.2);
+    longLine(again, 0.5);
+    for (let t = 0; t < 1; t += dt) {
+      again.update(recued, dt);
+    }
+    again.recue();
+    const after = firstHurt(again, recued);
+    expect(after).toBeGreaterThanOrEqual(1 + 1.2 - dt);
+  });
+
+  for (const { name, accelTime, budget } of HANDLINGS) {
+    it(`charges every Cortex arc for at least the live reaction budget, with ${name}`, () => {
+      pinAccelTime(accelTime);
+      const sim = cortexSim(4);
+      expect(arcBudget(sim.bossHost())).toBeCloseTo(budget, 3);
+      const charged = new Map<number, number>();
+      const watch = (s: Sim) => {
+        for (const a of cortexArenaOf(s.twist)!.arcs.arcs) {
+          if (!charged.has(a.id)) {
+            charged.set(a.id, a.charge);
+          }
+        }
+      };
+      for (let i = 0; i < 60 * 30; i++) {
+        sim.godMode = true;
+        stepN(sim, 1, { moveX: Math.cos(i / 90), moveY: Math.sin(i / 70), lunge: false });
+        watch(sim);
+      }
+      const synapses = charged.size;
+      expect(synapses).toBeGreaterThan(5);
+      const fight = wardenFight(3);
+      fight.godMode = true;
+      const w = wardenOf(fight.boss)!;
+      let owned = 0;
+      for (let i = 0; i < 60 * 30; i++) {
+        stepN(fight, 1);
+        for (const a of cortexArenaOf(fight.twist)!.arcs.arcs) {
+          if (a.owner === w.id && !charged.has(a.id + 1e6)) {
+            charged.set(a.id + 1e6, a.charge);
+            owned++;
+          }
+        }
+      }
+      expect(owned).toBeGreaterThan(3);
+      expect(charged.size).toBe(synapses + owned);
+      for (const charge of charged.values()) {
+        expect(charge).toBeGreaterThanOrEqual(budget - 1e-3);
+      }
+    });
+
+    it(`plans each ring lane with the charge its rings actually get, with ${name}`, () => {
+      pinAccelTime(accelTime);
+      for (const seed of [2, 5, 8]) {
+        const cast = holdForRings(seed, 500, 0);
+        const w = wardenOf(cast.sim.boss)!;
+        const arena = cortexArenaOf(cast.sim.twist)!;
+        const rings = w.laneArcs.map((id) => arena.arcs.arcs.find((a) => a.id === id)!);
+        expect(rings.length).toBeGreaterThan(0);
+        const clear = laneClearance(TUNING.criticalRadius, WARDEN.arcWidth);
+        rings.forEach((ring, i) => {
+          expect(ring.phase).toBe(ArcPhase.Charge);
+          expect(ring.charge).toBeGreaterThanOrEqual(budget - 1e-3);
+          const stop = w.lane!.stops[i];
+          const cross = ring.charge + (ring.radius - stop.d) / ring.closeSpeed;
+          expect((stop.arrive + stop.pass) / 2).toBeCloseTo(cross, 6);
+          expect(stop.pass - stop.arrive).toBeCloseTo((2 * clear) / ring.closeSpeed, 1);
+        });
+      }
+    });
+
+    it(`starts no pounce tell while her front is off screen or under a thumb, with ${name}`, () => {
+      pinAccelTime(accelTime);
+      const sim = wardenFight(3);
+      sim.godMode = true;
+      const boss = sim.bossCreature()!;
+      const hold = () => {
+        boss.x = -300;
+        boss.y = 0;
+        sim.player.x = boss.x + boss.r + sim.player.r + 150;
+        sim.player.y = 0;
+        sim.player.vx = 0;
+        sim.player.vy = 0;
+      };
+      const tells = (n: number) => {
+        let told = false;
+        for (let i = 0; i < n; i++) {
+          hold();
+          told ||= stepN(sim, 1).some(
+            (e) => e.type === "bossTelegraph" && e.id === boss.id && e.kind === "surge",
+          );
+        }
+        return told;
+      };
+      sim.setView({ x: 2000, y: 2000, w: 300, h: 200 });
+      expect(tells(60 * 3)).toBe(false);
+      sim.setView(ARENA_VIEW);
+      expect(tells(30)).toBe(true);
+      const covered = wardenFight(3);
+      covered.godMode = true;
+      covered.setView(ARENA_VIEW);
+      const body = covered.bossCreature()!;
+      covered.setControlZones([
+        {
+          x: (-300 - ARENA_VIEW.x) / ARENA_VIEW.w,
+          y: (0 - ARENA_VIEW.y) / ARENA_VIEW.h,
+          r: (body.r * 2.5) / ARENA_VIEW.w,
+        },
+      ]);
+      let told = false;
+      for (let i = 0; i < 60 * 3; i++) {
+        body.x = -300;
+        body.y = 0;
+        covered.player.x = body.x + body.r + covered.player.r + 150;
+        covered.player.y = 0;
+        covered.player.vx = 0;
+        covered.player.vy = 0;
+        told ||= stepN(covered, 1).some(
+          (e) => e.type === "bossTelegraph" && e.id === body.id && e.kind === "surge",
+        );
+      }
+      expect(told).toBe(false);
+    });
+
+    for (const gap of [200, 20]) {
+      it(`holds a pounce from ${gap} units until her read covers the budget, and reads her front on the release step itself, with ${name}`, () => {
+        pinAccelTime(accelTime);
+        const clear = pounceOutcome(gap, -1);
+        expect(clear.cancelled).toBe(-1);
+        expect(clear.released).toBeGreaterThan(Math.round((WARDEN.pounceTelegraph + 0.05) / dt));
+        const k = clear.released;
+        for (const step of [k, k - 1]) {
+          const covered = pounceOutcome(gap, step);
+          expect(covered.released).toBe(-1);
+          expect(covered.cancelled).toBe(step);
+        }
+        const early = pounceOutcome(gap, 10);
+        expect(early.released).toBe(-1);
+        expect(early.cancelled).toBeGreaterThanOrEqual(Math.floor(WARDEN.pounceTelegraph / dt) - 1);
+        expect(early.cancelled).toBeLessThan(k);
+      });
+    }
+
+    it(`clocks a pounce's contact from its own readable tell, and re-cues it, with ${name}`, () => {
+      pinAccelTime(accelTime);
+      const { sim, tellAt, released } = pounceOutcome(20, -1);
+      expect(released).toBeGreaterThan(0);
+      const w = wardenOf(sim.boss)!;
+      const boss = sim.bossCreature()!;
+      const host = sim.bossHost();
+      expect(w.allowHit(boss, host)).toBe(sim.time - tellAt >= budget - 1e-9);
+      sim.recueThreats();
+      expect(w.allowHit(boss, host)).toBe(false);
+    });
+  }
+});
 
 describe("Resistance in The Cortex", () => {
   const maxed = buildModifiers({}, "classic", 5);
