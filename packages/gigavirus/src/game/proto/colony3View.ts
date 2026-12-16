@@ -174,6 +174,8 @@ export class Colony3View {
         sx: this.sx(c.x, c.y),
         sy: this.sy(c.x, c.y),
         edible: c.edible,
+        key: c.key,
+        sweep: c.sweep === undefined ? undefined : this.sa(c.sweep),
       })),
       this.t,
       b.dpr,

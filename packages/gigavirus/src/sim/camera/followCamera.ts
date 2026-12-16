@@ -20,7 +20,10 @@ export interface CameraTuning {
   dashLag: number;
   bias: number;
   biasEase: number;
+  pastFade?: number;
 }
+
+export const PAST_FADE = 24;
 
 export interface CameraBounds {
   hw: number;
@@ -91,12 +94,12 @@ function ease(dt: number, tau: number): number {
   return tau <= 0 ? 1 : 1 - Math.exp(-dt / tau);
 }
 
-function clampAxis(c: number, arena: number, view: number, past: number): number {
-  if (arena <= view) {
+export function axisLimit(arena: number, view: number, past: number, fade: number): number {
+  const room = arena - view;
+  if (room <= 0) {
     return 0;
   }
-  const lim = Math.max(0, arena + past - view);
-  return clamp(c, -lim, lim);
+  return room + past * (fade > 0 ? Math.min(1, room / fade) : 1);
 }
 
 export class FollowCamera {
@@ -156,7 +159,7 @@ export class FollowCamera {
       this.past = 0;
       return;
     }
-    this.past = knotAt(tu.knots, target.body).past;
+    this.past += (knotAt(tu.knots, target.body).past - this.past) * ease(dt, tu.zoomEase);
     if (!target.dash) {
       const k = ease(dt, tu.velTau);
       this.fvx += (target.vx - this.fvx) * k;
@@ -216,8 +219,11 @@ export class FollowCamera {
   }
 
   private clampTo(b: CameraBounds): void {
-    this.x = clampAxis(this.x, b.hw, this.halfW, this.past);
-    this.y = clampAxis(this.y, b.hh, this.halfH, this.past);
+    const fade = this.tuning.pastFade ?? PAST_FADE;
+    const lx = axisLimit(b.hw, this.halfW, this.past, fade);
+    const ly = axisLimit(b.hh, this.halfH, this.past, fade);
+    this.x = clamp(this.x, -lx, lx);
+    this.y = clamp(this.y, -ly, ly);
   }
 
   rect(): ViewRect {

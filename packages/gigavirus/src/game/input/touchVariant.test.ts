@@ -9,7 +9,7 @@ import {
 } from "./touchVariant.ts";
 
 describe("touch control variant", () => {
-  it("defaults to rim-follow, a linear 44 px stick, and every dash input", () => {
+  it("defaults to rim-follow, a linear 44 px stick, the DASH pad and a second finger", () => {
     expect([STICK_R, STICK_FOLLOW, STICK_CURVE]).toEqual([44, 1, 1]);
     const v = controlVariant("?proto=colony3");
     expect(v).toEqual({
@@ -20,9 +20,16 @@ describe("touch control variant", () => {
       touchHandling: -1,
       pad: true,
       finger: true,
-      retap: true,
+      retap: false,
       hand: "auto",
     });
+  });
+
+  it("re-tap is off while the pad is on, on with &retap=1 or without the pad", () => {
+    expect(controlVariant("?retap=1").retap).toBe(true);
+    expect(controlVariant("?pad=0").retap).toBe(true);
+    expect(controlVariant("?pad=0&retap=0").retap).toBe(false);
+    expect(controlVariant("?pad=1&retap=off").retap).toBe(false);
   });
 
   it("reads each switch from the URL", () => {

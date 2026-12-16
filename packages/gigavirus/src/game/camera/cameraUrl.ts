@@ -1,3 +1,4 @@
+import { PAST_FADE } from "../../sim/camera/followCamera.ts";
 import type { CameraTuning, ZoomKnot } from "../../sim/camera/followCamera.ts";
 
 function nums(v: string | null): Array<number> {
@@ -33,6 +34,7 @@ export function cameraFromUrl(base: CameraTuning, search = window.location.searc
     leadMax: num(q, "camleadmax", 0, 200, base.leadMax),
     dashLag: num(q, "camdash", 0.05, 0.5, base.dashLag),
     bias: num(q, "cambias", 0, 0.5, base.bias),
+    pastFade: num(q, "camfade", 0, 200, base.pastFade ?? PAST_FADE),
   };
 }
 
@@ -42,5 +44,5 @@ export function cameraLine(c: CameraTuning): string {
   }
   const z = c.knots.map((k) => k.zoom).join("/");
   const p = c.knots.map((k) => k.past).join("/");
-  return `CAMERA FOLLOW ZOOM ${z} PAST ${p} LAG ${c.lag}S LEAD ${c.lead}S BIAS ${c.bias}`;
+  return `CAMERA FOLLOW ZOOM ${z} PAST ${p} FADE ${c.pastFade ?? PAST_FADE} LAG ${c.lag}S LEAD ${c.lead}S BIAS ${c.bias}`;
 }
