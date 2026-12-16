@@ -81,6 +81,68 @@ describe("Dish body-read attacks", () => {
     }
   });
 
+  it("never let a fan carry warning time from before a pause or draft", () => {
+    for (const seed of [14, 24]) {
+      const sim = new Sim({ seed, stageId: "dish" });
+      const tellAt = new Map<number, number>();
+      let paused = 0;
+      let armed = 0;
+      const still = { moveX: 0, moveY: 0, lunge: false };
+      const advance = (input: typeof still): void => {
+        sim.setView(viewFor(sim, 0.46));
+        sim.step(dt, input);
+        while (sim.pendingLevels > 0) {
+          sim.applyMutation(sim.rollDraft()[0].id);
+          sim.consumeLevel();
+        }
+      };
+      while (sim.time < 120 && sim.phase === "feed" && sim.player.alive) {
+        advance(botInput(sim, { skill: 1 }));
+        for (const e of sim.drainEvents()) {
+          if (e.type === "dishTell" && e.kind === "fan") {
+            tellAt.set(e.id, sim.time);
+          }
+        }
+        for (const [id, at] of tellAt) {
+          if (at + THREAT.fanTell - sim.time > dt + 1e-6) {
+            continue;
+          }
+          tellAt.delete(id);
+          sim.recueThreats();
+          paused++;
+          const resumed = sim.time;
+          const needles = new Set<number>();
+          while (
+            sim.time < resumed + THREAT.visibleBudget + dt &&
+            sim.phase === "feed" &&
+            sim.player.alive
+          ) {
+            advance(still);
+            for (const e of sim.drainEvents()) {
+              if (e.type === "hit" && needles.has(e.byId)) {
+                expect(sim.time - resumed, `seed ${seed}`).toBeGreaterThanOrEqual(
+                  THREAT.visibleBudget,
+                );
+              }
+            }
+            const early = sim.time - resumed < THREAT.visibleBudget - 1e-6;
+            for (const c of sim.creatures) {
+              if (c.alive && c.species.id === "needle") {
+                needles.add(c.id);
+                if (early) {
+                  armed++;
+                  expect(sim.threats!.allowHit(c, sim.threatHost())).toBe(false);
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(paused).toBeGreaterThan(0);
+      expect(armed).toBeGreaterThan(0);
+    }
+  });
+
   it("let a body the player drives into hit as before, cue or not", () => {
     const sim = quietDish();
     const threats = sim.threats!;

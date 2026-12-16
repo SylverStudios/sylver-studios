@@ -40,6 +40,7 @@ export interface CreatureVisual {
 }
 
 export const TELL_CSS = 4.6;
+export const BEND = { start: -0.25, coil: 0.5, bow: 0.16 } as const;
 const ROPE_POINTS = 9;
 
 function ropePoints(): Array<{ x: number; y: number }> {
@@ -413,11 +414,11 @@ export class CreatureRenderer {
     const ropes = v.ropes ?? this.takeRopes(v);
     const tellTex = TELL_CSS / texelCss;
     const half = art.fw / 2;
-    const coil = bend.coil * Math.max(half * 0.4, tellTex);
-    const bow = bend.bow * Math.max(art.fh * 0.1, tellTex);
+    const coil = bend.coil * Math.max(half * BEND.coil, tellTex);
+    const bow = bend.bow * Math.max(art.fh * BEND.bow, tellTex);
     const kTex = bend.k * scale;
     const spine = (lx: number, out: { x: number; y: number }): void => {
-      const s0 = half / 3;
+      const s0 = half * BEND.start;
       const f = lx > s0 ? Math.min(1.2, (lx - s0) / (half - s0)) : 0;
       const q = 1 - Math.min(1, (lx / half) ** 2);
       out.x = lx - Math.abs(coil) * 0.35 * f * f;

@@ -2249,7 +2249,7 @@ export class Sim {
   }
 
   recueThreats(): void {
-    this.threats?.recue();
+    this.threats?.recue(this.time);
   }
 
   threatHost(): ThreatHost {

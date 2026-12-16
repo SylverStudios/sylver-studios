@@ -19,7 +19,7 @@ import { ParallaxSpecks } from "../render/ambience.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
-import { DishFans, DishRail, dishBend } from "../render/dishThreatsFx.ts";
+import { DishRail, DishTells, dishBend } from "../render/dishThreatsFx.ts";
 import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
@@ -111,7 +111,7 @@ export class PlayScene extends Phaser.Scene {
   private carry: RunCarry | undefined;
   private veinFx!: VeinFx;
   private dishRail!: DishRail;
-  private dishFans!: DishFans;
+  private dishTells!: DishTells;
   private readonly camFlow = { x: 0, y: 0 };
   private stageId: string | undefined;
 
@@ -218,7 +218,7 @@ export class PlayScene extends Phaser.Scene {
     );
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
-    this.dishFans = new DishFans(this, this.worldLayer);
+    this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
     this.rings = new Rings(this, this.worldLayer, 9000);
@@ -1286,7 +1286,7 @@ export class PlayScene extends Phaser.Scene {
         }
       }
     }
-    this.dishFans.draw(this.sim, this.camDir.effectiveZoom);
+    this.dishTells.draw(this.sim, this.camDir.effectiveZoom);
     this.veinFx.drawTelegraphs(g, this.sim, this.time.now);
   }
 

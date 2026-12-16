@@ -216,6 +216,7 @@ export class DishThreats {
   private readonly heldAt = new Map<number, number>();
   private readonly cueOwner = new Map<number, number>();
   private lastCommit = Number.NEGATIVE_INFINITY;
+  private resumedAt = Number.NEGATIVE_INFINITY;
   private lastDebut = Number.NEGATIVE_INFINITY;
   private travelX = 0;
   private travelY = 0;
@@ -252,7 +253,8 @@ export class DishThreats {
     };
   }
 
-  recue(): void {
+  recue(time: number): void {
+    this.resumedAt = time;
     this.cue.clear();
     this.heldAt.clear();
     this.born.clear();
@@ -360,7 +362,7 @@ export class DishThreats {
         n.noCull = true;
         n.parentId = c.id;
         if (a.seen) {
-          this.cue.start(n.id, a.t0);
+          this.cue.start(n.id, Math.max(a.t0, this.resumedAt));
           this.seen.add(n.id);
         }
         this.cueOwner.set(n.id, c.id);
