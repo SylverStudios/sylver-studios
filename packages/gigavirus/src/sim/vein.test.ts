@@ -309,6 +309,7 @@ describe("vein creatures", () => {
 
 function bossSim(): Sim {
   const sim = veinSim(2);
+  sim.setView({ x: -1200, y: -1200, w: 2400, h: 2400 });
   sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
   stepN(sim, 2);
   stepN(sim, Math.ceil(TUNING.boss.warningTime / dt) + 2);

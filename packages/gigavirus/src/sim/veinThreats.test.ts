@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
+import { reactionBudget } from "./camera/reaction.ts";
 import type { SimEvent } from "./events.ts";
+import type { MacrophageBoss } from "./macrophage.ts";
+import { MACROPHAGE, macrophageOf } from "./macrophage.ts";
 import { Sim } from "./sim.ts";
 import type { StageThreats } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
@@ -364,15 +367,185 @@ describe("Vein threat host", () => {
     stepN(sim, 1);
     expect(gate.age(shot.id, sim.time)).toBe(0);
   });
+});
 
-  it("leaves the Macrophage fight ungated", () => {
-    const sim = veinSim();
-    sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
-    stepN(sim, 2);
+const ARENA: ViewRect = { x: -1200, y: -1200, w: 2400, h: 2400 };
+
+function critical(view: ViewRect = ARENA): Sim {
+  const sim = veinSim(view);
+  sim.godMode = true;
+  sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+  stepN(sim, 2);
+  return sim;
+}
+
+function fight(view: ViewRect = ARENA): Sim {
+  const sim = critical(view);
+  stepN(sim, Math.ceil(TUNING.boss.warningTime / dt) + 2);
+  return sim;
+}
+
+function macrophage(sim: Sim): MacrophageBoss {
+  const boss = macrophageOf(sim.boss);
+  if (!boss) {
+    throw new Error("the Macrophage is not in the Vein");
+  }
+  return boss;
+}
+
+function hold(sim: Sim, gap: number): void {
+  const boss = sim.bossCreature()!;
+  sim.player.x = boss.x + boss.r + sim.player.r + gap;
+  sim.player.y = boss.y;
+  sim.player.vx = 0;
+  sim.player.vy = 0;
+}
+
+function volley(sim: Sim) {
+  const boss = sim.bossCreature()!;
+  let tellAt = -1;
+  for (let i = 0; i < 60 * 20; i++) {
+    hold(sim, 500);
+    const before = new Set(sim.creatures.map((c) => c.id));
+    for (const e of stepN(sim, 1)) {
+      if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "charge") {
+        tellAt = sim.time;
+      }
+      if (e.type === "antibodyFire" && e.boss) {
+        const shots = sim.creatures.filter(
+          (c) => c.alive && c.species.id === "antibody" && !before.has(c.id),
+        );
+        return { tellAt, firedAt: sim.time, shots };
+      }
+    }
+  }
+  return { tellAt, firedAt: -1, shots: [] };
+}
+
+describe("through critical and the Macrophage fight", () => {
+  it("keeps an ambient body on the stage's clock through critical and the boss", () => {
+    const sim = critical();
+    expect(sim.phase).toBe("critical");
+    const r = sim.player.r * 1.4;
+    const gap = sim.player.r + r + 30;
+    const a = sim.debugSpawn("monocyte", sim.player.x + gap, sim.player.y, r);
+    a.age = 10;
+    stepN(sim, 1);
+    expect(host(sim).allowHit(a, sim.threatHost())).toBe(false);
     stepN(sim, Math.ceil(TUNING.boss.warningTime / dt) + 2);
     expect(sim.phase).toBe("boss");
-    const shot = sim.debugSpawn("antibody", sim.player.x + 5, sim.player.y, 5);
-    shot.age = 0;
-    expect(host(sim).allowHit(shot, sim.threatHost())).toBe(true);
+    const b = sim.debugSpawn("monocyte", sim.player.x - gap, sim.player.y, r);
+    b.age = 10;
+    stepN(sim, 2);
+    expect(host(sim).gate.age(b.id, sim.time)).toBeGreaterThan(0);
+    expect(host(sim).allowHit(b, sim.threatHost())).toBe(false);
+    stepN(sim, Math.ceil(host(sim).gate.budget / dt) + 1);
+    expect(b.alive).toBe(true);
+    expect(host(sim).allowHit(b, sim.threatHost())).toBe(true);
+  });
+
+  it("starts no ambient wind-up once the feed has ended", () => {
+    const sim = fight();
+    const n = sim.debugSpawn("neutrophil", sim.player.x + 110, sim.player.y, 26);
+    n.age = 10;
+    const events = stepN(sim, 60 * 3);
+    expect(events.some((e) => e.type === "enemyWindup" && e.id === n.id)).toBe(false);
+  });
+
+  it("hands her antibodies to her own clock, credited from her readable tell through the hit", () => {
+    const sim = fight();
+    const mac = macrophage(sim);
+    const { tellAt, firedAt, shots } = volley(sim);
+    expect(shots).toHaveLength(MACROPHAGE.volleyShots);
+    expect(firedAt - tellAt).toBeGreaterThanOrEqual(MACROPHAGE.volleyTelegraph - dt);
+    const budget = Math.max(MACROPHAGE.visibleBudget, reactionBudget(sim.bossHost().reversal));
+    const shot = shots[0];
+    expect(mac.owns(shot.id)).toBe(true);
+    expect(host(sim).gate.age(shot.id, sim.time)).toBe(0);
+    expect(mac.allowHit(shot, sim.bossHost())).toBe(firedAt - tellAt >= budget);
+    while (sim.time - tellAt < budget - 1e-9) {
+      stepN(sim, 1);
+    }
+    expect(shot.alive).toBe(true);
+    expect(mac.allowHit(shot, sim.bossHost())).toBe(true);
+    sim.recueThreats();
+    expect(mac.allowHit(shot, sim.bossHost())).toBe(false);
+  });
+
+  it("holds a close lunge until its read covers the reaction budget", () => {
+    const sim = fight();
+    const boss = sim.bossCreature()!;
+    let tellAt = -1;
+    let releasedAt = -1;
+    for (let i = 0; i < 60 * 12 && releasedAt < 0; i++) {
+      hold(sim, 12);
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "lunge") {
+          tellAt = sim.time;
+        }
+        if (e.type === "bossSurge" && e.id === boss.id && tellAt >= 0) {
+          releasedAt = sim.time;
+        }
+      }
+    }
+    const budget = Math.max(MACROPHAGE.visibleBudget, reactionBudget(sim.bossHost().reversal));
+    expect(releasedAt).toBeGreaterThan(0);
+    expect(releasedAt - tellAt).toBeGreaterThan(MACROPHAGE.lungeTelegraph + 0.1);
+    expect(releasedAt - tellAt + 12 / MACROPHAGE.lungeSpeed).toBeGreaterThanOrEqual(budget - dt);
+  });
+
+  it("cancels a lunge whose front leaves the screen, with no release", () => {
+    const sim = fight();
+    const boss = sim.bossCreature()!;
+    let wound = false;
+    for (let i = 0; i < 60 * 12 && !wound; i++) {
+      hold(sim, 120);
+      wound = stepN(sim, 1).some(
+        (e) => e.type === "enemyWindup" && e.id === boss.id && e.kind === "lunge",
+      );
+    }
+    expect(wound).toBe(true);
+    sim.setView({ x: boss.x + 3000, y: boss.y + 3000, w: 300, h: 200 });
+    const events = stepN(sim, Math.ceil(1.5 / dt));
+    expect(events.some((e) => e.type === "tellCancel" && e.id === boss.id)).toBe(true);
+    expect(events.some((e) => e.type === "bossSurge")).toBe(false);
+  });
+
+  it("starts no tell while her front is off screen or under a thumb", () => {
+    const sim = fight();
+    const boss = sim.bossCreature()!;
+    sim.setView({ x: boss.x + 3000, y: boss.y + 3000, w: 300, h: 200 });
+    const off = stepN(sim, 60 * 10);
+    expect(off.some((e) => e.type === "enemyWindup" && e.id === boss.id)).toBe(false);
+    sim.setView(ARENA);
+    const fx = (boss.x - ARENA.x) / ARENA.w;
+    const fy = (boss.y - ARENA.y) / ARENA.h;
+    sim.setControlZones([{ x: fx, y: fy, r: (boss.r * 2.5) / ARENA.w }]);
+    let covered = false;
+    for (let i = 0; i < 60 * 10; i++) {
+      hold(sim, 120);
+      covered ||= stepN(sim, 1).some((e) => e.type === "enemyWindup" && e.id === boss.id);
+      sim.setControlZones([
+        {
+          x: (boss.x - ARENA.x) / ARENA.w,
+          y: (boss.y - ARENA.y) / ARENA.h,
+          r: (boss.r * 2.5) / ARENA.w,
+        },
+      ]);
+    }
+    expect(covered).toBe(false);
+  });
+
+  it("disarms and fades her antibodies the moment she turns edible", () => {
+    const sim = fight();
+    const mac = macrophage(sim);
+    const boss = sim.bossCreature()!;
+    const { shots } = volley(sim);
+    expect(shots.length).toBeGreaterThan(0);
+    boss.r = sim.edibleRadius() * 0.9;
+    const events = stepN(sim, 1);
+    expect(events.some((e) => e.type === "bossEdible" && e.edible)).toBe(true);
+    expect(shots.every((s) => !s.alive)).toBe(true);
+    expect(shots.some((s) => mac.owns(s.id))).toBe(false);
   });
 });

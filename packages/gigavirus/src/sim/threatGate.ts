@@ -27,6 +27,8 @@ export interface ThreatHost {
   progress: number;
   graceR: number;
   active: boolean;
+  armed: boolean;
+  bossOwns(id: number): boolean;
   debuted?: ReadonlySet<string>;
   creatures: ReadonlyArray<Creature>;
   byId(id: number): Creature | undefined;
@@ -160,7 +162,7 @@ export class ThreatGate {
       if (!c.alive) {
         continue;
       }
-      if (!reader.tracked(c, host)) {
+      if (!this.watches(c, host, reader)) {
         this.cue.forget(c.id);
         this.seen.delete(c.id);
         this.born.delete(c.id);
@@ -183,6 +185,10 @@ export class ThreatGate {
     }
   }
 
+  private watches(c: Creature, host: ThreatHost, reader: ThreatReader): boolean {
+    return reader.tracked(c, host) && !host.bossOwns(c.id);
+  }
+
   warned(c: Creature, t: number): boolean {
     return this.cue.age(c.id, t) >= (this.seen.has(c.id) ? this.budget : this.hidden);
   }
@@ -192,7 +198,7 @@ export class ThreatGate {
   }
 
   allowHit(c: Creature, host: ThreatHost, reader: ThreatReader): boolean {
-    if (!host.active) {
+    if (!host.armed) {
       return true;
     }
     const t = host.time;
@@ -227,7 +233,7 @@ export class ThreatGate {
   ): Array<RailSource> {
     const out: Array<RailSource> = [];
     for (const c of host.creatures) {
-      if (!c.alive || reader.sight(c, host) !== "hidden" || !reader.tracked(c, host)) {
+      if (!c.alive || reader.sight(c, host) !== "hidden" || !this.watches(c, host, reader)) {
         continue;
       }
       if (!reader.railed(c, host)) {

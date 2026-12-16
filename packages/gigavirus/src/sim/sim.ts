@@ -510,7 +510,7 @@ export class Sim {
     }
     this.time += dt;
     const p = this.player;
-    const active = this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
+    const active = this.fighting();
     if (active && p.alive) {
       this.run.timeAlive += dt;
       this.stepPlayer(dt, input);
@@ -697,9 +697,14 @@ export class Sim {
     this.emit({ type: "lunge", dirX: p.lungeDirX, dirY: p.lungeDirY });
   }
 
+  private fighting(): boolean {
+    return this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
+  }
+
   private behaviorContext(): BehaviorContext {
     const p = this.player;
-    const hunting = this.phase === "feed" ? this.stageThreats : null;
+    const gate = this.fighting() ? this.stageThreats : null;
+    const hunting = this.phase === "feed" ? gate : null;
     const dish = this.phase === "feed" ? this.threats : null;
     return {
       rng: this.worldRng,
@@ -727,9 +732,11 @@ export class Sim {
             wallLane: DISH_PRESSURE.wallLane,
           }
         : undefined,
-      admitAlert: hunting ? (c) => hunting.admitAlert(c, this.threatHost()) : undefined,
-      releaseTell: hunting?.releaseTell
-        ? (c) => hunting.releaseTell?.(c, this.threatHost()) ?? true
+      admitAlert: gate
+        ? (c) => (hunting ? hunting.admitAlert(c, this.threatHost()) : false)
+        : undefined,
+      releaseTell: gate?.releaseTell
+        ? (c) => gate.releaseTell?.(c, this.threatHost()) ?? true
         : undefined,
       rimFollow:
         dish && DISH_PRESSURE.followBand > 0
@@ -1198,10 +1205,11 @@ export class Sim {
     if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
       return;
     }
-    if (this.stageThreats && !this.stageThreats.allowHit(c, this.threatHost())) {
-      return;
-    }
-    if (this.boss?.allowHit && !this.boss.allowHit(c, this.bossHost())) {
+    if (this.boss?.owns?.(c.id) ?? false) {
+      if (this.boss?.allowHit && !this.boss.allowHit(c, this.bossHost())) {
+        return;
+      }
+    } else if (this.stageThreats && !this.stageThreats.allowHit(c, this.threatHost())) {
       return;
     }
     this.hit(c, nx, ny);
@@ -1209,7 +1217,7 @@ export class Sim {
 
   hurtPlayer(fromX: number, fromY: number, source = "arc"): boolean {
     const p = this.player;
-    const active = this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
+    const active = this.fighting();
     if (!p.alive || !active || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
       return false;
     }
@@ -2428,6 +2436,8 @@ export class Sim {
         progress: 0,
         graceR: 0,
         active: false,
+        armed: false,
+        bossOwns: (id) => this.boss?.owns?.(id) ?? false,
         creatures: this.creatures,
         byId: (id) => this.byId.get(id),
         spawn: (def, x, y, r) => this.spawnCreature(def, x, y, r, 0),
@@ -2452,6 +2462,7 @@ export class Sim {
     h.progress = this.progress();
     h.graceR = this.graceRadius();
     h.active = this.phase === "feed" && p.alive;
+    h.armed = p.alive && this.fighting();
     return h;
   }
 
@@ -2496,7 +2507,7 @@ export class Sim {
     };
   }
 
-  private bossHost(): BossHost {
+  bossHost(): BossHost {
     const p = this.player;
     return {
       rng: this.worldRng,
