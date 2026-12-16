@@ -15,6 +15,7 @@ import { SummaryScene } from "./scenes/SummaryScene.ts";
 import { TitleScene } from "./scenes/TitleScene.ts";
 import { TransitionScene } from "./scenes/TransitionScene.ts";
 import { applyAudioSettings, services } from "./services.ts";
+import { parseDishPressure, setDishPressure } from "../sim/dishPressure.ts";
 
 declare global {
   interface Window {
@@ -24,6 +25,9 @@ declare global {
 
 export function bootGame(): void {
   document.title = "Gigavirus";
+  setDishPressure(
+    parseDishPressure(new URLSearchParams(window.location.search).get("pressure") ?? ""),
+  );
   const layout = services.layout;
   layout.update();
   services.audio.install();

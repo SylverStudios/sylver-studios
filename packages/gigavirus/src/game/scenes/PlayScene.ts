@@ -15,6 +15,7 @@ import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
+import { vortexRange } from "../../sim/dishPressure.ts";
 import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
@@ -775,7 +776,7 @@ export class PlayScene extends Phaser.Scene {
       if (!c.alive || c.species.behavior !== "vortex" || c.vortex < 0.05 || c.edible) {
         continue;
       }
-      const range = c.r * (c.species.params.pullRange ?? 4.5);
+      const range = vortexRange(c);
       const d = Math.hypot(c.x - p.x, c.y - p.y);
       if (d < range * 1.4) {
         best = Math.max(best, (1 - d / (range * 1.4)) * c.vortex);
