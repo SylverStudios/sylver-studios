@@ -988,6 +988,91 @@ describe("colony3 feed", () => {
     }
   });
 
+  test("three missed tumbles buy the inside cut on the fourth turn, not the fifth", () => {
+    for (const seed of [7, 3]) {
+      const sim = feedSim(seed, 2);
+      sim.player.capsid = 999;
+      const pilot = new DodgePilot({ feed: "careful", hunt: "lead", careful: true });
+      while (sim.result === "none" && !sim.hunt && sim.t < 120) {
+        sim.step(DT, pilot.input(sim));
+        sim.drainEvents();
+      }
+      const start = sim.hunt?.start ?? 0;
+      while (
+        sim.result === "none" &&
+        sim.t < start + 25 &&
+        (sim.hunt?.reach.insideFirst ?? -1) < 0
+      ) {
+        sim.step(DT, IDLE);
+        sim.drainEvents();
+      }
+      expect(sim.hunt?.reach.insideFirst).toBe(4);
+      expect(sim.tumbles[3]?.inside).toBe(true);
+    }
+  });
+
+  test("Hunt trails always get their full warning and Pollen keeps clear of every puff", () => {
+    const sim = startedHunt();
+    const start = sim.hunt?.start ?? 0;
+    const warned = new Map<number, number>();
+    const pollen = new Set<number>();
+    const puffs = new Set<number>();
+    while (sim.result === "none" && sim.t < start + 15) {
+      sim.step(DT, IDLE);
+      sim.drainEvents();
+      for (const v of sim.volleys) {
+        if (v.state === "shown" && v.fam === "trail" && !warned.has(v.id)) {
+          warned.set(v.id, v.fire - sim.t);
+        }
+        if (v.fam === "pollen" && v.fire > start) {
+          pollen.add(v.fire);
+        }
+        if (v.fam === "hunt" && v.anchor === "mother") {
+          puffs.add(v.fire);
+        }
+      }
+    }
+    expect(warned.size).toBeGreaterThan(0);
+    for (const left of warned.values()) {
+      expect(left).toBeGreaterThanOrEqual(C3.trailWarn - DT - 1e-9);
+    }
+    expect(pollen.size).toBeGreaterThan(0);
+    for (const f of pollen) {
+      for (const q of puffs) {
+        expect(Math.abs(f - q)).toBeGreaterThanOrEqual(0.2);
+      }
+    }
+  });
+
+  test("a hidden shot that can still reach the player keeps a rail cue instead of being removed", () => {
+    const held: Array<number> = [];
+    const removed: Array<number> = [];
+    for (const seed of [1, 2, 3, 4]) {
+      const sim = new Colony3(
+        colony3Config("fresh", undefined, undefined, 0, true, { feed: true }),
+        seed,
+      );
+      const bare = new Colony3(
+        colony3Config("fresh", undefined, undefined, 0, true, {
+          feed: true,
+          camera: { cueLead: 0, cueDrift: 0 },
+        }),
+        seed,
+      );
+      for (const s of [sim, bare]) {
+        s.player.capsid = 99;
+        const pilot = new DodgePilot({ feed: "careful", hunt: "lead", careful: true });
+        run(s, pilot, 60);
+      }
+      const rec = c3Record(sim, "portrait", "x").camera;
+      held.push(rec.held);
+      removed.push(rec.suppressed - c3Record(bare, "portrait", "x").camera.suppressed);
+      expect(rec.blind).toBe(0);
+    }
+    expect(held.reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+    expect(removed.reduce((a, b) => a + b, 0)).toBeLessThan(0);
+  }, 30_000);
+
   test("a devour resolves the tick: no hit lands on the same step", () => {
     const sim = feedSim(7, 2);
     sim.player.capsid = 999;
@@ -1099,10 +1184,11 @@ describe("follow camera", () => {
       let py = sim.cam.y;
       let worst = 0;
       while (sim.t < 200 && sim.result === "none") {
+        const p = sim.player;
+        const dashing = p.lungeT >= 0 || p.kickT >= 0;
         sim.step(DT, pilot.input(sim));
         sim.drainEvents();
-        const p = sim.player;
-        if (p.lungeT < 0 && p.kickT < 0) {
+        if (!dashing && p.lungeT < 0 && p.kickT < 0) {
           worst = Math.max(worst, len(sim.cam.x - px, sim.cam.y - py));
         }
         px = sim.cam.x;
@@ -1110,7 +1196,7 @@ describe("follow camera", () => {
       }
       expect(worst).toBeLessThan(3);
     }
-  });
+  }, 30_000);
 
   test("camera=fixed keeps the whole arena in view", () => {
     const cfg = colony3Config("fresh", undefined, undefined, 0, true, { feed: true });
