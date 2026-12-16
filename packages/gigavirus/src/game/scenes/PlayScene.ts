@@ -19,6 +19,7 @@ import { ParallaxSpecks } from "../render/ambience.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
+import { DishFans, DishRail, dishBend } from "../render/dishThreatsFx.ts";
 import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
@@ -109,6 +110,8 @@ export class PlayScene extends Phaser.Scene {
   private flameAcc = 0;
   private carry: RunCarry | undefined;
   private veinFx!: VeinFx;
+  private dishRail!: DishRail;
+  private dishFans!: DishFans;
   private readonly camFlow = { x: 0, y: 0 };
   private stageId: string | undefined;
 
@@ -214,6 +217,8 @@ export class PlayScene extends Phaser.Scene {
       false,
     );
     this.creatures = new CreatureRenderer(this, this.worldLayer);
+    this.creatures.bendOf = (c) => dishBend(this.sim, c);
+    this.dishFans = new DishFans(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
     this.rings = new Rings(this, this.worldLayer, 9000);
@@ -242,6 +247,7 @@ export class PlayScene extends Phaser.Scene {
     this.flashRect = this.add.image(0, 0, "fx.px").setOrigin(0, 0).setAlpha(0);
     this.edgeRect = this.add.image(0, 0, "fx.edge").setOrigin(0, 0).setAlpha(0);
     this.overlayLayer.add([this.vignette, this.edgeRect, this.flashRect]);
+    this.dishRail = new DishRail(this, this.overlayLayer);
     this.layoutOverlay();
 
     if (registerFilters(this.renderer)) {
@@ -408,6 +414,7 @@ export class PlayScene extends Phaser.Scene {
 
   resumeFromPause(): void {
     run.paused = false;
+    this.sim.recueThreats();
     resetInput();
     services.audio.setLowpass(false);
   }
@@ -479,6 +486,7 @@ export class PlayScene extends Phaser.Scene {
     this.particles.update(dt + (ts === 0 && this.outbreak ? dtReal * 0.2 : 0));
     this.rings.update(dt > 0 ? dt : dtReal * 0.15, zoom);
     this.drawTelegraphs(dtReal);
+    this.dishRail.update(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.specks.update(dtReal, this.camDir.x, this.camDir.y, zoom);
     this.bokeh.update(dtReal, this.camDir.x, this.camDir.y, zoom);
     this.updatePostFx(dtReal);
@@ -1061,6 +1069,25 @@ export class PlayScene extends Phaser.Scene {
         this.onCriticalMass();
         break;
       }
+      case "dishTell": {
+        const rate = e.kind === "curl" ? 1.5 : e.kind === "fan" ? 1.3 : 1.05;
+        services.audio.play("sfx.enemy.alert", { rate, volume: 0.55 });
+        break;
+      }
+      case "dishFire": {
+        if (e.kind === "fan") {
+          services.audio.play("sfx.antibody.fire", { volume: 0.6, rate: 1.25 });
+        } else {
+          services.audio.play("sfx.enemy.lunge", {
+            volume: 0.55,
+            rate: e.kind === "curl" ? 1.3 : 1,
+          });
+        }
+        break;
+      }
+      case "heldBack": {
+        break;
+      }
       case "bossSpawn": {
         this.onBossSpawn(e.x, e.y);
         break;
@@ -1259,6 +1286,7 @@ export class PlayScene extends Phaser.Scene {
         }
       }
     }
+    this.dishFans.draw(this.sim, this.camDir.effectiveZoom);
     this.veinFx.drawTelegraphs(g, this.sim, this.time.now);
   }
 
@@ -1337,6 +1365,7 @@ export class PlayScene extends Phaser.Scene {
       run.ctx?.tracker.onDraftPick();
     }
     this.sim.consumeLevel();
+    this.sim.recueThreats();
     run.hudVisible = true;
     const p = this.sim.player;
     this.sim.shockwave(p.r * 6 + 80, 360);

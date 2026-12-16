@@ -89,6 +89,16 @@ export type SimEvent =
   | { type: "hungerTick"; stacks: number }
   | { type: "symbiosis"; x: number; y: number; healed: boolean }
   | { type: "enemyWindup"; id: number; x: number; y: number; kind: "lunge" | "charge" }
+  | {
+      type: "dishTell";
+      id: number;
+      kind: "curl" | "fan" | "bow";
+      x: number;
+      y: number;
+      side: number;
+    }
+  | { type: "dishFire"; id: number; kind: "curl" | "fan" | "bow"; x: number; y: number }
+  | { type: "heldBack"; id: number; x: number; y: number; species: string }
   | { type: "threatDebut"; id: number; species: string; x: number; y: number }
   | { type: "enemyLunge"; id: number; x: number; y: number }
   | { type: "antibodyFire"; id: number; x: number; y: number; count: number; boss: boolean }
