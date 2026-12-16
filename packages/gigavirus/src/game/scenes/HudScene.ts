@@ -11,7 +11,6 @@ import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { COLORS, nine, pixelText, titleRoom, touchReach } from "../ui/widgets.ts";
-import { RETAP } from "../input/gesture.ts";
 import { registerHud } from "./hudBus.ts";
 import type { CalloutKind, HudApi } from "./hudBus.ts";
 import { activePlay } from "./PlayScene.ts";
@@ -143,17 +142,6 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private bossFlash = 0;
   private drains: Array<Drain> = [];
   private bossGhost = -1;
-  private teachText!: Phaser.GameObjects.BitmapText;
-  private titleText!: Phaser.GameObjects.BitmapText;
-  private titleScale = 1;
-  private teachPlate!: Phaser.GameObjects.Rectangle;
-  private teachLunge = false;
-  private teachRetap = false;
-  private demoActive = false;
-  private demoTip = { x: 0, y: 0, ox: 0, oy: 0 };
-  private demoLift = { at: Number.NEGATIVE_INFINITY, x: 0, y: 0, ox: 0, oy: 0 };
-  private teachColor = 0xff_ff_ff;
-  private lastFill = -1;
   private ghostHold = 0;
   private debugText: Phaser.GameObjects.BitmapText | null = null;
   private fpsAvg = 60;
@@ -202,13 +190,6 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.lockT = 0;
     this.locked = false;
     this.bossFlash = 0;
-    this.lastFill = -1;
-    this.teachLunge = false;
-    this.teachRetap = false;
-    this.demoActive = false;
-    this.demoTip = { x: 0, y: 0, ox: 0, oy: 0 };
-    this.demoLift = { at: Number.NEGATIVE_INFINITY, x: 0, y: 0, ox: 0, oy: 0 };
-    this.teachColor = 0xff_ff_ff;
     this.drains = [];
     this.bossGhost = -1;
     this.ghostHold = 0;
@@ -257,17 +238,6 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.promptPlate.setAlpha(0);
     this.promptText = pixelText(this, 0, 0, "", { size: 1, color: COLORS.white });
     this.promptText.setAlpha(0);
-    this.teachPlate = this.add.rectangle(0, 0, 10, 10, 0x02_0b_0c, 0.82).setAlpha(0);
-    this.teachText = pixelText(this, 0, 0, "", { size: 1, color: COLORS.white });
-    this.teachText.setAlpha(0);
-    this.titleText = pixelText(this, 0, 0, "", {
-      size: 2,
-      bold: true,
-      outline: true,
-      color: COLORS.white,
-    });
-    this.titleText.setAlpha(0);
-    this.titleScale = this.titleText.scaleX;
     const pauseBg = nine(this, "ui.button", 0, 0, 16, 16);
     const bar1 = this.add.rectangle(-2 * u, 0, 2 * u, 7 * u, 0xff_ff_ff);
     const bar2 = this.add.rectangle(2 * u, 0, 2 * u, 7 * u, 0xff_ff_ff);
@@ -373,13 +343,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const visible = run.hudVisible && run.letterbox < 0.5;
     this.drawLetterbox(g);
     this.drawCapsid(sim.player.capsid, sim.player.maxCapsid, visible);
-    if (visible && sim.c2 !== null && p.capsid === 1 && p.maxCapsid > 1) {
-      this.drawLastPip(g);
-    }
     const boss = sim.phase === "boss" && sim.boss ? sim.bossCreature() : undefined;
     if (visible && boss) {
       this.drawContest(g, sim, boss);
-    } else if (visible && sim.c2 === null) {
+    } else if (visible) {
       this.drawGrowth(g, sim.levelProgress(), p.level, sim.growthLocked(), dt);
       this.drawMeter(g, sim);
     }
@@ -394,22 +361,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
         ? row.y + row.h + 2 * services.layout.ui
         : bars.y + 26 * services.layout.ui;
     }
-    const proto = sim.c2 !== null;
     this.youText.setVisible(visible && boss !== undefined);
-    this.levelText.setVisible(visible && !boss && !proto);
-    this.meterLabel.setVisible(visible && (!proto || boss !== undefined));
-    this.scoreText.setVisible(visible && !proto);
-    this.multText.setVisible(visible && !proto);
-    this.pauseBtn.setVisible(visible && !proto);
-    if (this.teachText.alpha > 0) {
-      this.placeTeach();
-    }
-    this.teachText.setVisible(visible);
-    this.teachPlate.setVisible(visible);
-    if (this.titleText.alpha > 0) {
-      this.placeTitle();
-    }
-    this.titleText.setVisible(visible);
+    this.levelText.setVisible(visible && !boss);
+    this.meterLabel.setVisible(visible);
+    this.scoreText.setVisible(visible);
+    this.multText.setVisible(visible);
+    this.pauseBtn.setVisible(visible);
     const promptOn = this.threatCard.length === 0;
     this.promptText.setVisible(promptOn);
     this.promptPlate.setVisible(promptOn);
@@ -426,14 +383,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     } else {
       this.multText.setText("");
     }
-    if (!proto) {
-      this.drawFrenzyRing(g, sim);
-    }
+    this.drawFrenzyRing(g, sim);
     this.drawLungeIndicator(g, sim, visible);
     this.drawStick(g);
-    if (visible && this.teachRetap) {
-      this.drawRetapDemo(g, sim);
-    }
     this.updatePops(dt);
     this.updateMarks(dt);
     this.updateKillerTag(dt);
@@ -476,25 +428,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.pips.forEach((pip, i) => {
       pip.setVisible(visible && i < max);
       pip.setTexture(i < capsid ? full.tex : empty.tex);
-      pip.clearTint();
       pip.setScale(scale);
       pip.setPosition(L.safe.left + pad + i * (full.fw * scale + 2 * u), L.safe.top + pad);
     });
-  }
-
-  private drawLastPip(g: Phaser.GameObjects.Graphics): void {
-    const pip = this.pips.at(0);
-    if (!pip?.visible) {
-      return;
-    }
-    const u = services.layout.ui;
-    const pulse = 0.5 + 0.5 * Math.sin((this.time.now / 1000) * flickerRate(6));
-    const cx = pip.x + pip.displayWidth / 2;
-    const cy = pip.y + pip.displayHeight / 2;
-    const r = Math.max(pip.displayWidth, pip.displayHeight) / 2;
-    g.lineStyle(Math.max(3, 1.5 * u), 0xff_4b_2b, 0.55 + 0.45 * pulse);
-    g.strokeCircle(cx, cy, r + (2 + 3 * pulse) * u);
-    pip.setTint(pulse > 0.5 ? 0xff_ff_ff : 0xff_8a_70);
   }
 
   private drawGrowth(
@@ -592,13 +528,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const u = L.ui;
     const { x, w, y, h, labelY } = this.contestLayout();
     const def = bossDef(sim.stage.bossSpecies);
-    const span = sim.c2 ? 2.8 : 2.2;
+    const span = 2.2;
     const ratio = boss.r / Math.max(1, sim.edibleRadius());
     const fill = clamp(ratio / span, 0, 1);
-    if (sim.c2 && this.lastFill >= 0 && fill < this.lastFill - 0.004) {
-      this.chunk(x + w * fill, x + w * this.lastFill, y, h, def.barColor);
-    }
-    this.lastFill = fill;
     this.bossGhost = Math.max(this.bossGhost, fill);
     const you = x + Math.round(w / span);
     const end = x + Math.round(w * fill);
@@ -783,13 +715,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const L = services.layout;
     const u = L.ui;
     const prog = sim.lungeCooldownProgress();
-    const strike = sim.c2?.strikeReady === true;
     const charges = sim.player.lungeCharges;
-    const armed = charges > 0 || strike;
     const touch = L.touch;
     this.lungeGlow = Math.max(0, this.lungeGlow - 0.05);
     if (visible && sim.player.alive && sim.player.lungeActive <= 0) {
-      this.drawAim(g, sim, armed);
+      this.drawAim(g, sim, charges > 0);
     }
     this.lungeBtn.setVisible(touch && visible);
     const play = this.play;
@@ -805,28 +735,19 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const b = this.lungeBtn;
       const radius = b.scale * 30;
       play?.setLungeZone(b.x, b.y, radius * 1.25);
-      b.setAlpha(armed ? 1 : 0.45);
-      b.setTint(strike && charges <= 0 ? COLORS.gold : charges > 0 ? 0xff_ff_ff : 0x8a_8a_9a);
-      if (visible && this.teachLunge) {
-        const pulse = 0.5 + 0.5 * Math.sin((this.time.now / 1000) * flickerRate(5));
-        g.lineStyle(Math.max(4, 2 * u), COLORS.gold, 0.55 + 0.4 * pulse);
-        g.strokeCircle(b.x, b.y, radius + (6 + 5 * pulse) * u);
-      }
+      b.setAlpha(charges > 0 ? 1 : 0.45);
+      b.setTint(charges > 0 ? 0xff_ff_ff : 0x8a_8a_9a);
       if (visible) {
         g.lineStyle(Math.max(3, u), 0x00_00_00, 0.4);
         g.strokeCircle(b.x, b.y, radius + 2 * u);
-        g.lineStyle(
-          Math.max(3, u),
-          strike && charges <= 0 ? COLORS.gold : charges > 0 ? 0xff_9e_f2 : 0xe0_3c_ff,
-          1,
-        );
+        g.lineStyle(Math.max(3, u), charges > 0 ? 0xff_9e_f2 : 0xe0_3c_ff, 1);
         g.beginPath();
         g.arc(
           b.x,
           b.y,
           radius + 2 * u,
           -Math.PI / 2,
-          -Math.PI / 2 + Math.PI * 2 * (armed ? 1 : prog),
+          -Math.PI / 2 + Math.PI * 2 * (charges > 0 ? 1 : prog),
         );
         g.strokePath();
         for (let i = 0; i < sim.stats.lungeCharges; i++) {
@@ -840,11 +761,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       }
     } else {
       play?.setLungeZone(0, 0, 0);
-      if (
-        visible &&
-        sim.player.alive &&
-        (charges < sim.stats.lungeCharges || this.lungeGlow > 0 || strike)
-      ) {
+      if (visible && sim.player.alive && (charges < sim.stats.lungeCharges || this.lungeGlow > 0)) {
         const r = run.playerScreenR + 7 * u;
         g.lineStyle(Math.max(2, Math.round(u * 0.75)), 0x00_00_00, 0.3);
         g.beginPath();
@@ -858,7 +775,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
         g.strokePath();
         g.lineStyle(
           Math.max(2, Math.round(u * 0.75)),
-          strike && charges <= 0 ? COLORS.gold : this.lungeGlow > 0 ? 0xff_ff_ff : 0xff_9e_f2,
+          this.lungeGlow > 0 ? 0xff_ff_ff : 0xff_9e_f2,
           0.85,
         );
         g.beginPath();
@@ -867,7 +784,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
           run.playerScreenY,
           r,
           Math.PI * 0.6,
-          Math.PI * 0.6 + Math.PI * 0.8 * (armed ? 1 : prog),
+          Math.PI * 0.6 + Math.PI * 0.8 * (charges > 0 ? 1 : prog),
         );
         g.strokePath();
       }
@@ -905,129 +822,6 @@ export class HudScene extends Phaser.Scene implements HudApi {
       ready ? 0.95 : 0.4,
     );
     g.fillTriangle(tipX, tipY, cx + px * wide, cy + py * wide, cx - px * wide, cy - py * wide);
-  }
-
-  private goldBearing(sim: NonNullable<typeof run.sim>): number {
-    const c2 = sim.c2;
-    const p = sim.player;
-    const mother = c2 ? sim.creatureById(c2.id) : undefined;
-    let best = mother ? Math.atan2(mother.y - p.y, mother.x - p.x) : -Math.PI / 2;
-    let bestD = Infinity;
-    for (const id of c2?.ripeIds ?? []) {
-      const n = sim.creatureById(id);
-      if (n?.alive && n.mode === 1) {
-        const d = Math.hypot(n.x - p.x, n.y - p.y);
-        if (d < bestD) {
-          bestD = d;
-          best = Math.atan2(n.y - p.y, n.x - p.x);
-        }
-      }
-    }
-    return best;
-  }
-
-  private drawRetapDemo(g: Phaser.GameObjects.Graphics, sim: typeof run.sim): void {
-    if (!sim) {
-      return;
-    }
-    const L = services.layout;
-    const i = run.input;
-    const now = this.time.now;
-    const R = 44 * L.dpr;
-    const tol = RETAP.radius * L.dpr;
-    const line = Math.max(2, L.dpr * 1.5);
-    const a = this.goldBearing(sim);
-    const ax = Math.cos(a);
-    const ay = Math.sin(a);
-    if (i.stickActive) {
-      this.demoActive = true;
-      this.demoTip = { x: i.stickX, y: i.stickY, ox: i.stickOX, oy: i.stickOY };
-    } else if (this.demoActive) {
-      this.demoActive = false;
-      this.demoLift = { at: now, ...this.demoTip };
-    }
-    const pulse = (x: number, y: number, k: number): void => {
-      g.lineStyle(line * 1.5, COLORS.gold, 0.9 * (1 - k));
-      g.strokeCircle(x, y, tol * (0.35 + 0.75 * k));
-    };
-    const target = (ox: number, oy: number, alpha: number): void => {
-      g.lineStyle(line, COLORS.gold, alpha);
-      for (let d = R * 0.2; d < R * 0.8; d += R * 0.24) {
-        g.lineBetween(ox + ax * d, oy + ay * d, ox + ax * (d + R * 0.12), oy + ay * (d + R * 0.12));
-      }
-      g.strokeCircle(ox + ax * R, oy + ay * R, R * 0.42);
-    };
-    if (i.stickActive) {
-      target(i.stickOX, i.stickOY, 0.75);
-      const dx = i.stickX - i.stickOX;
-      const dy = i.stickY - i.stickOY;
-      const d = Math.hypot(dx, dy);
-      if (d > R * 0.5 && (dx * ax + dy * ay) / d > Math.cos(Math.PI / 6)) {
-        pulse(i.stickX, i.stickY, ((now / 1000) % 0.8) / 0.8);
-      }
-      return;
-    }
-    const lift = this.demoLift;
-    const since = now - lift.at;
-    if (since < 900) {
-      g.lineStyle(line, COLORS.aqua, 0.4);
-      g.strokeCircle(lift.ox, lift.oy, R);
-      g.fillStyle(COLORS.gold, 0.18);
-      g.fillCircle(lift.x, lift.y, tol);
-      pulse(lift.x, lift.y, (since % 450) / 450);
-      return;
-    }
-    const mirror = this.lungeSide === "left";
-    let x = L.portrait ? L.w * 0.25 : L.safe.left + 100 * L.dpr;
-    if (mirror) {
-      x = L.w - x;
-    }
-    let y = L.portrait ? L.h - L.safe.bottom - 72 * L.dpr : L.h * 0.7;
-    if (lift.at > Number.NEGATIVE_INFINITY) {
-      x = lift.ox;
-      y = lift.oy;
-    }
-    const tipX = x + ax * R;
-    const tipY = y + ay * R;
-    const t = ((now / 1000) % 1.8) / 1.8;
-    g.lineStyle(line, COLORS.aqua, 0.55);
-    g.strokeCircle(x, y, R);
-    target(x, y, 0.45);
-    if (t >= 0.58) {
-      g.lineStyle(line, COLORS.gold, 0.7);
-      g.strokeCircle(tipX, tipY, tol);
-    }
-    if (t >= 0.74) {
-      pulse(tipX, tipY, (t - 0.74) / 0.26);
-    }
-    let alpha = 0;
-    let gx = x;
-    let gy = y;
-    if (t < 0.12) {
-      alpha = 0.7 * (t / 0.12);
-    } else if (t < 0.42) {
-      const k = (t - 0.12) / 0.3;
-      const e = k * k * (3 - 2 * k);
-      alpha = 0.7;
-      gx = x + ax * R * e;
-      gy = y + ay * R * e;
-    } else if (t < 0.58) {
-      alpha = 0.7;
-      gx = tipX;
-      gy = tipY;
-    } else if (t < 0.66) {
-      alpha = 0.7 * (1 - (t - 0.58) / 0.08);
-      gx = tipX;
-      gy = tipY;
-    } else if (t >= 0.74) {
-      alpha = 0.7;
-      gx = tipX;
-      gy = tipY;
-    }
-    if (alpha > 0) {
-      g.fillStyle(0xff_9e_f2, alpha);
-      g.fillCircle(gx, gy, R * 0.42);
-    }
   }
 
   private drawStick(g: Phaser.GameObjects.Graphics): void {
@@ -1803,115 +1597,6 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   lungeReady(): void {
     this.lungeGlow = 1;
-  }
-
-  private chunk(x0: number, x1: number, y: number, h: number, color: number): void {
-    const u = services.layout.ui;
-    const piece = this.add
-      .rectangle((x0 + x1) / 2, y + h / 2, Math.max(2 * u, x1 - x0), h + 2 * u, color, 1)
-      .setStrokeStyle(u, 0xff_ff_ff, 0.9);
-    this.tweens.add({
-      targets: piece,
-      y: y + h / 2 + 18 * u,
-      x: (x0 + x1) / 2 + 6 * u,
-      angle: 24,
-      alpha: 0,
-      duration: 700,
-      ease: "Quad.In",
-      onComplete: () => piece.destroy(),
-    });
-  }
-
-  teach(text: string, color: number, lunge: boolean, retap = false): void {
-    const t = this.teachText;
-    const plate = this.teachPlate;
-    this.tweens.killTweensOf([t, plate]);
-    this.teachLunge = lunge && text !== "";
-    this.teachRetap = retap && text !== "";
-    if (!text) {
-      this.tweens.add({ targets: [t, plate], alpha: 0, duration: 250 });
-      return;
-    }
-    this.teachColor = color;
-    t.setText(text);
-    t.setTint(color);
-    this.placeTeach();
-    t.setAlpha(0);
-    plate.setAlpha(0);
-    this.tweens.add({ targets: t, alpha: 1, duration: 260 });
-    this.tweens.add({ targets: plate, alpha: 0.85, duration: 260 });
-  }
-
-  phaseTitle(text: string, color: number): void {
-    const t = this.titleText;
-    this.tweens.killTweensOf(t);
-    t.setText(text);
-    t.setTint(color);
-    this.placeTitle();
-    t.setAlpha(0);
-    t.setScale(this.titleScale * 1.25);
-    this.tweens.add({
-      targets: t,
-      alpha: 1,
-      scale: this.titleScale,
-      duration: 220,
-      ease: "Back.Out",
-    });
-    this.tweens.add({ targets: t, alpha: 0, delay: 1700, duration: 450 });
-  }
-
-  private placeTitle(): void {
-    const L = services.layout;
-    const t = this.titleText;
-    const f = run.protoFrame;
-    let x = L.w / 2;
-    let y = Math.round(L.h * 0.3);
-    if (f) {
-      if (L.portrait) {
-        const top = L.safe.top + 100 * L.dpr;
-        y = Math.round((top + f.cy - f.r) / 2);
-      } else {
-        const left = this.lungeSide === "left" && L.touch;
-        const edge = left ? L.w - L.safe.right : L.safe.left;
-        const inner = left ? f.cx + f.r : f.cx - f.r;
-        x = Math.round((edge + inner) / 2);
-        y = Math.round(L.h * 0.36);
-      }
-    }
-    t.setOrigin(0.5, 0.5);
-    t.setPosition(x, y);
-  }
-
-  private placeTeach(): void {
-    const L = services.layout;
-    const u = L.ui;
-    const t = this.teachText;
-    const f = run.protoFrame;
-    const pad = 8 * u;
-    let x = L.w / 2;
-    let y = Math.round(L.h * 0.7);
-    let maxW = L.w - 2 * pad;
-    if (f) {
-      if (L.portrait) {
-        const thumb = L.h - L.safe.bottom - (L.touch ? 140 : 24) * L.dpr;
-        y = Math.round((f.cy + f.r + thumb) / 2);
-      } else {
-        const left = this.lungeSide === "left" && L.touch;
-        const edge = left ? L.safe.left : L.w - L.safe.right;
-        const inner = left ? f.cx - f.r : f.cx + f.r;
-        x = Math.round((edge + inner) / 2);
-        maxW = Math.max(60 * u, Math.abs(edge - inner) - 2 * pad);
-        y = Math.round(L.h * 0.36);
-      }
-    }
-    t.setMaxWidth(maxW);
-    t.setCenterAlign();
-    t.setOrigin(0.5, 0.5);
-    t.setPosition(x, y);
-    this.teachPlate.setPosition(x, y);
-    this.teachPlate.setSize(t.width + 12 * u, t.height + 8 * u);
-    this.teachPlate.setOrigin(0.5, 0.5);
-    this.teachPlate.setStrokeStyle(u, this.teachColor, 0.9);
   }
 
   prompt(text: string, color: number): void {

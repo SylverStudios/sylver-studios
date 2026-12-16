@@ -30,7 +30,6 @@ export function stepPlayerVelocity(
   stats: PlayerStats,
   dt: number,
   lunging: boolean,
-  releaseDrag: number = TUNING.player.releaseDragFactor,
 ): void {
   const t = TUNING.player;
   const vmax = topSpeed(p.r, stats);
@@ -46,7 +45,7 @@ export function stepPlayerVelocity(
     return;
   }
   if (mag < 0.01) {
-    const drop = accel * releaseDrag * dt;
+    const drop = accel * t.releaseDragFactor * dt;
     const k = speed > drop ? (speed - drop) / speed : 0;
     p.vx *= k;
     p.vy *= k;
@@ -62,7 +61,8 @@ export function stepPlayerVelocity(
       const rate = along < 0 ? accel * t.reverseAccelFactor : accel;
       newAlong = Math.min(target, along + rate * dt);
     } else if (along > target) {
-      const decay = along > vmax ? t.overspeedDecay * (along - vmax) + accel : accel * releaseDrag;
+      const decay =
+        along > vmax ? t.overspeedDecay * (along - vmax) + accel : accel * t.releaseDragFactor;
       newAlong = Math.max(target, along - decay * dt);
     }
     const perpLen = len(perpX, perpY);

@@ -9,7 +9,6 @@ import { HudScene } from "./scenes/HudScene.ts";
 import { PauseScene } from "./scenes/PauseScene.ts";
 import { PlayScene } from "./scenes/PlayScene.ts";
 import { PreloadScene } from "./scenes/PreloadScene.ts";
-import { ProtoScene } from "./scenes/ProtoScene.ts";
 import { SettingsScene } from "./scenes/SettingsScene.ts";
 import { StrainsScene } from "./scenes/StrainsScene.ts";
 import { SummaryScene } from "./scenes/SummaryScene.ts";
@@ -64,7 +63,6 @@ export function bootGame(): void {
       StrainsScene,
       CodexScene,
       TransitionScene,
-      ProtoScene,
       Colony3Scene,
     ],
   });

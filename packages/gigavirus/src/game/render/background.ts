@@ -12,7 +12,6 @@ uniform vec2 uRes;
 uniform vec2 uCam;
 uniform float uZoom;
 uniform float uDish;
-uniform float uEdge;
 uniform float uTime;
 uniform vec3 uDeep;
 uniform vec3 uMid;
@@ -84,9 +83,9 @@ void main() {
   vec2 px = floor(world) + 0.5;
   float d = length(px);
   vec3 col;
-  float edge = uEdge;
+  float edge = uDish;
   if (d < edge) {
-    float t = min(d / uDish, 1.0);
+    float t = d / edge;
     col = mix(uMid, uDeep, smoothstep(0.15, 1.0, t));
     vec2 deep = floor(uCam * 0.82 + (screen - uRes * 0.5) / (uZoom * 0.9)) + 0.5;
     vec2 tuv = fract(deep / uTileSize);
@@ -192,7 +191,6 @@ export interface BackgroundState {
   glow: number;
   flow: number;
   next: number;
-  rimless: boolean;
 }
 
 export class DishBackground {
@@ -207,7 +205,6 @@ export class DishBackground {
     glow: 0,
     flow: 0,
     next: 0,
-    rimless: false,
   };
   private readonly stage: StageDef;
   private readonly scene: Phaser.Scene;
@@ -242,7 +239,6 @@ export class DishBackground {
           setUniform("uCam", [s.camX, s.camY]);
           setUniform("uZoom", s.zoom);
           setUniform("uDish", this.stage.arenaRadius);
-          setUniform("uEdge", s.rimless ? 1e6 : this.stage.arenaRadius);
           setUniform("uTime", this.scene.time.now / 1000);
           setUniform("uTileSize", [tile.fw, tile.fh]);
           setUniform("uCrack", s.crack);
