@@ -2,7 +2,7 @@ import type { Rng } from "./rng.ts";
 import type { SimEvent } from "./events.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
 import type { StageTwist } from "./twists.ts";
-import type { Creature, SpeciesDef } from "./types.ts";
+import type { Creature, SpeciesDef, ViewRect, ViewZone } from "./types.ts";
 
 export interface BossHost {
   rng: Rng;
@@ -18,6 +18,11 @@ export interface BossHost {
   playerSwimSpeed: number;
   playerAlive: boolean;
   edibleR: number;
+  view: ViewRect;
+  zones: ReadonlyArray<ViewZone>;
+  reversal: number;
+  fadeShots: boolean;
+  hurt(fromX: number, fromY: number, source: string): boolean;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   creatureById(id: number): Creature | undefined;
   countAlive(speciesId: string): number;
@@ -40,8 +45,14 @@ export interface BossParts {
 
 export interface ApexBoss {
   readonly id: number;
+  readonly kind?: string;
   readonly feeds?: boolean;
-  partGain?(): number;
+  partGain?(part: Creature): number;
+  allowHit?(c: Creature, host: BossHost): boolean;
+  intangible?(c: Creature): boolean;
+  recue?(time: number): void;
+  meterSpan?(): number;
+  viewShort?(): number;
   update(host: BossHost, dt: number): void;
   onPartEaten(host: BossHost, part: Creature): void;
   partsLeft(host: BossHost): number;

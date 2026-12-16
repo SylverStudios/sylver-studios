@@ -73,6 +73,15 @@ export type SimEvent =
   | { type: "bossSeeds"; id: number; count: number; x: number; y: number }
   | { type: "bossReabsorb"; id: number; x: number; y: number }
   | { type: "bossEdible"; id: number; edible: boolean }
+  | {
+      type: "colonyAttack";
+      id: number;
+      kind: "pollen" | "sling" | "pod" | "scar" | "fan" | "surge";
+      phase: "tell" | "charge" | "fire" | "cancel";
+      x: number;
+      y: number;
+      lead: number;
+    }
   | { type: "bossDevour"; id: number; x: number; y: number; r: number }
   | { type: "regenTick" }
   | { type: "cloneEat"; x: number; y: number }

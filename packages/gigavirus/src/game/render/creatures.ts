@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { COLONY, POSE_KIND } from "../../sim/colony.ts";
 import type { Creature } from "../../sim/types.ts";
 import type { ArtInfo } from "../assets/art.ts";
 import { flickerRate, services } from "../services.ts";
@@ -8,6 +9,13 @@ export interface CreatureBend {
   coil: number;
   bow: number;
   k: number;
+}
+
+export interface CreaturePose {
+  aim: number;
+  offset: number;
+  axial: number;
+  transverse: number;
 }
 
 interface BendRopes {
@@ -53,6 +61,14 @@ const MIN_HAZARD_CSS = 5;
 const SEPARATOR_COLOR = 0x08_05_0b;
 const HAZARD_DIM = 0xa8_7a_12;
 
+export function poseScale(c: Creature): number {
+  if (c.telegraphKind !== POSE_KIND || c.telegraph <= 0) {
+    return 1;
+  }
+  const u = Math.min(1, Math.max(0, 1 - c.telegraph / COLONY.podSwell));
+  return 0.35 + 0.65 * u * u * (3 - 2 * u);
+}
+
 function lerpColor(a: number, b: number, t: number): number {
   const ar = (a >> 16) & 255;
   const ag = (a >> 8) & 255;
@@ -77,6 +93,7 @@ export class CreatureRenderer {
   private readonly freeRopes: Array<BendRopes> = [];
   private time = 0;
   bendOf: ((c: Creature) => CreatureBend | undefined) | null = null;
+  poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
     this.scene = scene;
@@ -348,7 +365,8 @@ export class CreatureRenderer {
     }
     const screenR = (c.r * zoom) / dpr;
     const floor = c.species.hazard && screenR > 0 ? Math.max(1, MIN_HAZARD_CSS / screenR) : 1;
-    const scale = baseScale * shrinkK * floor;
+    const attached = c.telegraphKind === POSE_KIND && c.telegraph > 0;
+    const scale = baseScale * shrinkK * floor * poseScale(c);
     v.body.setPosition(c.x, c.y);
     v.body.setScale(scale * sx, scale * sy);
     v.body.setDepth(1000 - c.r);
@@ -395,6 +413,7 @@ export class CreatureRenderer {
     const grow = 1 + v.pop * 0.35 + pulse * 0.03;
     const k = ((R - 1 + sepTexels + ringTexels) / R) * grow;
     const o = v.outline;
+    o.setVisible(!attached);
     o.setPosition(c.x, c.y);
     o.setRotation(v.body.rotation);
     o.setScale(scale * sx * k, scale * sy * k);
@@ -402,7 +421,7 @@ export class CreatureRenderer {
     o.setAlpha(alpha);
     o.setDepth(1000 - c.r - 0.01);
     const sep = v.sep;
-    sep.setVisible(separated);
+    sep.setVisible(separated && !attached);
     const ks = ((R - 1 + sepTexels) / R) * grow;
     if (separated) {
       sep.setPosition(c.x, c.y);
@@ -411,12 +430,17 @@ export class CreatureRenderer {
       sep.setAlpha(0.9);
       sep.setDepth(1000 - c.r - 0.005);
     }
+    const pose = this.poseOf?.(c);
+    if (pose) {
+      this.placePose(c, v, pose, scale, sx, sy, k, ks, attached, separated, color, alpha);
+      return;
+    }
     const bend = this.bendOf?.(c);
     if (!bend || (bend.coil === 0 && bend.bow === 0 && bend.k === 0)) {
       if (v.ropes) {
         this.dropRopes(v);
         v.body.setVisible(true);
-        o.setVisible(true);
+        o.setVisible(!attached);
       }
       return;
     }
@@ -465,6 +489,71 @@ export class CreatureRenderer {
       ropes.sep.setAlpha(0.9);
     }
     place(ropes.body, art.fw, scale * sx, scale * sy, 1000 - c.r);
+    ropes.body.setAlpha(v.body.alpha);
+  }
+
+  private placePose(
+    c: Creature,
+    v: CreatureVisual,
+    pose: CreaturePose,
+    scale: number,
+    sx: number,
+    sy: number,
+    k: number,
+    ks: number,
+    bare: boolean,
+    separated: boolean,
+    color: number,
+    alpha: number,
+  ): void {
+    const art = v.art;
+    const ropes = v.ropes ?? this.takeRopes(v);
+    if (ropes.body.frame.name !== v.body.frame.name) {
+      ropes.body.setFrame(v.body.frame.name);
+      ropes.body.updateUVs();
+    }
+    const rot = v.body.rotation;
+    const phi = rot - pose.aim;
+    const x = c.x + Math.cos(pose.aim) * pose.offset;
+    const y = c.y + Math.sin(pose.aim) * pose.offset;
+    const stretch = sx / Math.max(1e-3, sy);
+    const place = (
+      rope: Phaser.GameObjects.Rope,
+      width: number,
+      s: number,
+      depth: number,
+    ): void => {
+      const pts = rope.points;
+      const w = width * stretch;
+      const cx = Math.cos(phi);
+      const cy = Math.sin(phi);
+      for (let i = 0; i < pts.length; i++) {
+        const d = -w / 2 + (w * i) / (pts.length - 1);
+        pts[i].x = cx * d;
+        pts[i].y = cy * d;
+      }
+      rope.setDirty();
+      rope.setPosition(x, y);
+      rope.setRotation(pose.aim);
+      rope.setScale(s * sy * pose.axial, s * sy * pose.transverse);
+      rope.setDepth(depth);
+      rope.setVisible(true);
+    };
+    v.body.setVisible(false);
+    v.outline.setVisible(false);
+    v.sep.setVisible(false);
+    const olW = art.fw + art.outlinePad * 2;
+    place(ropes.outline, olW, scale * k, 1000 - c.r - 0.01);
+    ropes.outline.setVisible(!bare);
+    ropes.outline.setColors(color);
+    ropes.outline.setAlpha(alpha);
+    ropes.sep.setVisible(separated && !bare);
+    if (separated && !bare) {
+      place(ropes.sep, olW, scale * ks, 1000 - c.r - 0.005);
+      ropes.sep.setColors(SEPARATOR_COLOR);
+      ropes.sep.setAlpha(0.9);
+    }
+    place(ropes.body, art.fw, scale, 1000 - c.r);
     ropes.body.setAlpha(v.body.alpha);
   }
 
