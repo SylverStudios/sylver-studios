@@ -280,7 +280,7 @@ export class DishRail {
     const g = this.g;
     g.clear();
     this.time += dt;
-    const threats = sim.threats;
+    const threats = sim.stageThreats;
     if (!threats || !visible || !sim.player.alive || sim.phase !== "feed") {
       return;
     }

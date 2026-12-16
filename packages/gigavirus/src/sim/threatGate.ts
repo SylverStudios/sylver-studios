@@ -1,0 +1,274 @@
+import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
+import { huntersAllowed } from "./dishPressure.ts";
+import type { SimEvent } from "./events.ts";
+import { len } from "./math.ts";
+import type { Creature, HunterSlots, SpeciesDef, ViewRect, ViewZone } from "./types.ts";
+
+export interface ThreatPlayer {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  alive: boolean;
+}
+
+export interface ThreatHost {
+  time: number;
+  view: ViewRect;
+  zones: ReadonlyArray<ViewZone>;
+  arenaR: number;
+  player: ThreatPlayer;
+  edibleR: number;
+  topSpeed: number;
+  reversal: number;
+  progress: number;
+  graceR: number;
+  active: boolean;
+  creatures: ReadonlyArray<Creature>;
+  byId(id: number): Creature | undefined;
+  spawn(def: SpeciesDef, x: number, y: number, r: number): Creature;
+  emit(e: SimEvent): void;
+}
+
+export type Sight = "seen" | "covered" | "hidden";
+
+export interface ThreatReader {
+  tracked(c: Creature, host: ThreatHost): boolean;
+  sight(c: Creature, host: ThreatHost): Sight;
+  railed(c: Creature, host: ThreatHost): boolean;
+  incoming(c: Creature, host: ThreatHost): boolean;
+}
+
+export type RailKind = "mother" | "volley" | "sweep";
+
+export interface RailSource {
+  id: number;
+  x: number;
+  y: number;
+  kind: RailKind;
+  heading: number;
+}
+
+export interface GateNumbers {
+  visible: number;
+  edge: number;
+  bornAge: number;
+  heldGap: number;
+}
+
+export interface CoverNumbers {
+  reach: number;
+  slack: number;
+  step: number;
+}
+
+export interface StageThreats {
+  readonly gate: ThreatGate;
+  update(host: ThreatHost, dt: number): void;
+  allowHit(c: Creature, host: ThreatHost): boolean;
+  admitAlert(c: Creature, host: ThreatHost): boolean;
+  railSources(host: ThreatHost): Array<RailSource>;
+  recue(time: number): void;
+  updateBudgets(reversal: number): void;
+  forget(id: number): void;
+}
+
+export function inView(v: ViewRect, x: number, y: number, r: number, inset = 0): boolean {
+  return (
+    x - r > v.x + inset &&
+    x + r < v.x + v.w - inset &&
+    y - r > v.y + inset &&
+    y + r < v.y + v.h - inset
+  );
+}
+
+export function touchesView(v: ViewRect, x: number, y: number, r: number): boolean {
+  return x + r > v.x && x - r < v.x + v.w && y + r > v.y && y - r < v.y + v.h;
+}
+
+export function underControl(
+  v: ViewRect,
+  zones: ReadonlyArray<ViewZone>,
+  x: number,
+  y: number,
+): boolean {
+  return zones.some((z) => len(x - v.x - z.x * v.w, y - v.y - z.y * v.h) < z.r * v.w);
+}
+
+export function clearOfControls(
+  c: Creature,
+  tell: number,
+  host: ThreatHost,
+  n: CoverNumbers,
+): boolean {
+  if (host.zones.length === 0) {
+    return true;
+  }
+  const v = host.view;
+  const p = host.player;
+  const sp = len(p.vx, p.vy);
+  const k = sp > host.topSpeed ? host.topSpeed / sp : 1;
+  const steps = Math.ceil(tell / n.step);
+  for (let i = 0; i <= steps; i++) {
+    const tau = (tell * i) / steps;
+    const x = c.x - p.vx * k * tau;
+    const y = c.y - p.vy * k * tau;
+    const keep = c.r * n.reach + n.slack * host.topSpeed * tau;
+    for (const z of host.zones) {
+      if (len(x - v.x - z.x * v.w, y - v.y - z.y * v.h) < z.r * v.w + keep) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+export class ThreatGate {
+  readonly cue = new CueClock();
+  readonly seen = new Set<number>();
+  readonly born = new Set<number>();
+  private readonly heldAt = new Map<number, number>();
+  private readonly owner = new Map<number, number>();
+  private resumedAt = Number.NEGATIVE_INFINITY;
+  readonly numbers: GateNumbers;
+  private readonly counts: { heldBack: number };
+  budget: number;
+  hidden: number;
+
+  constructor(numbers: GateNumbers, counts: { heldBack: number }) {
+    this.numbers = numbers;
+    this.counts = counts;
+    this.budget = numbers.visible;
+    this.hidden = numbers.edge;
+  }
+
+  get resumed(): number {
+    return this.resumedAt;
+  }
+
+  update(host: ThreatHost, reader: ThreatReader): void {
+    const t = host.time;
+    for (const c of host.creatures) {
+      if (!c.alive) {
+        continue;
+      }
+      if (!reader.tracked(c, host)) {
+        this.cue.forget(c.id);
+        this.seen.delete(c.id);
+        this.born.delete(c.id);
+        continue;
+      }
+      const sight = reader.sight(c, host);
+      if (sight === "seen") {
+        if (c.age <= this.numbers.bornAge && !this.owner.has(c.id) && !this.seen.has(c.id)) {
+          this.born.add(c.id);
+        }
+        this.seen.add(c.id);
+        this.cue.update(c.id, t, true);
+      } else {
+        this.born.delete(c.id);
+        this.cue.update(c.id, t, sight === "hidden" && reader.railed(c, host));
+      }
+      if (c.recycled && this.warned(c, t)) {
+        c.recycled = false;
+      }
+    }
+  }
+
+  warned(c: Creature, t: number): boolean {
+    return this.cue.age(c.id, t) >= (this.seen.has(c.id) ? this.budget : this.hidden);
+  }
+
+  age(id: number, t: number): number {
+    return this.cue.age(id, t);
+  }
+
+  allowHit(c: Creature, host: ThreatHost, reader: ThreatReader): boolean {
+    if (!host.active) {
+      return true;
+    }
+    const t = host.time;
+    if (this.warned(c, t) || (!c.recycled && (this.born.has(c.id) || !reader.incoming(c, host)))) {
+      return true;
+    }
+    const last = this.heldAt.get(c.id);
+    if (last === undefined || t - last > this.numbers.heldGap) {
+      this.counts.heldBack++;
+      host.emit({ type: "heldBack", id: c.id, x: c.x, y: c.y, species: c.species.id });
+    }
+    this.heldAt.set(c.id, t);
+    return false;
+  }
+
+  adopt(child: number, parent: number, since?: number): void {
+    if (since !== undefined) {
+      this.cue.start(child, Math.max(since, this.resumedAt));
+      this.seen.add(child);
+    }
+    this.owner.set(child, parent);
+  }
+
+  ownerOf(id: number): number | undefined {
+    return this.owner.get(id);
+  }
+
+  railSources(
+    host: ThreatHost,
+    reader: ThreatReader,
+    kindOf: (c: Creature) => RailKind,
+  ): Array<RailSource> {
+    const out: Array<RailSource> = [];
+    for (const c of host.creatures) {
+      if (!c.alive || reader.sight(c, host) !== "hidden" || !reader.tracked(c, host)) {
+        continue;
+      }
+      if (!reader.railed(c, host)) {
+        continue;
+      }
+      out.push({ id: c.id, x: c.x, y: c.y, kind: kindOf(c), heading: c.heading });
+    }
+    return out;
+  }
+
+  recue(time: number): void {
+    this.resumedAt = time;
+    this.cue.clear();
+    this.heldAt.clear();
+    this.born.clear();
+  }
+
+  updateBudgets(reversal: number): void {
+    this.budget = Math.max(this.numbers.visible, reactionBudget(reversal));
+    this.hidden = Math.max(this.numbers.edge, hiddenBudget(reversal));
+  }
+
+  forget(id: number): void {
+    this.cue.forget(id);
+    this.seen.delete(id);
+    this.born.delete(id);
+    this.heldAt.delete(id);
+    this.owner.delete(id);
+  }
+}
+
+export class CommitSlots {
+  private readonly slots: HunterSlots;
+  private last = Number.NEGATIVE_INFINITY;
+
+  constructor(slots: HunterSlots) {
+    this.slots = slots;
+  }
+
+  ready(t: number): boolean {
+    return t - this.last >= this.slots.alertGap;
+  }
+
+  room(live: number, progress: number): boolean {
+    return live < huntersAllowed(this.slots, progress);
+  }
+
+  take(t: number): void {
+    this.last = t;
+  }
+}

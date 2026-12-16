@@ -113,6 +113,14 @@ export interface StageDef {
   director?: Partial<DirectorTuning>;
   feedGrowthScale?: number;
   feedPace?: FeedPace;
+  threats?: "dish";
+}
+
+export interface HunterSlots {
+  huntersEarly: number;
+  huntersLate: number;
+  huntersLateAt: number;
+  alertGap: number;
 }
 
 export interface FeedPace {
