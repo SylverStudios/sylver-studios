@@ -94,13 +94,19 @@ describe("Vein size windows", () => {
     const sim = new Sim({ seed: 2, stageId: "vein" });
     sim.godMode = true;
     const times: Array<number> = [];
-    holdAt(sim, 0.5, 60, () => {
-      for (const e of sim.drainEvents()) {
-        if (e.type === "threatDebut") {
-          times.push(sim.time);
+    holdAt(
+      sim,
+      0.5,
+      60,
+      () => {
+        for (const e of sim.drainEvents()) {
+          if (e.type === "threatDebut") {
+            times.push(sim.time);
+          }
         }
-      }
-    });
+      },
+      true,
+    );
     expect(times.length).toBeGreaterThanOrEqual(3);
     for (let k = 1; k < times.length; k++) {
       expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(3 - 1e-9);
