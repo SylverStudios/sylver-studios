@@ -1,8 +1,8 @@
 import { clamp, wrapAngle } from "../../sim/math.ts";
 
-const AXIS_FOLLOW = 0.06;
+const AXIS_FOLLOW = 0.08;
 const AXIS_LAG_CAP = (12 * Math.PI) / 180;
-const TIP_FOLLOW = 0.1;
+const TIP_FOLLOW = 0.14;
 const SNAP = Math.PI / 2;
 
 function wrapAxis(a: number): number {

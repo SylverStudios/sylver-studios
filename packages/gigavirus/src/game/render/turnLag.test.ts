@@ -31,6 +31,10 @@ function at(rows: Array<Sample>, t: number): Sample {
   return row;
 }
 
+function steady(settle: number): number {
+  return ((300 * settle) / 3) * (1 - Math.exp((-3 * 0.2) / settle));
+}
+
 function sameAtEveryRate(heading: (t: number) => number): Array<Array<Sample>> {
   const runs = RATES.map((hz) => drive(hz, 0.5, heading));
   for (let n = 1; n <= 15; n++) {
@@ -45,17 +49,17 @@ function sameAtEveryRate(heading: (t: number) => number): Array<Array<Sample>> {
 
 describe("turn lag", () => {
   it("is the same at 30, 60 and 120 Hz through a steady turn", () => {
-    const runs = sameAtEveryRate((t) => Math.min(t, 0.2) * 450 * DEG);
+    const runs = sameAtEveryRate((t) => Math.min(t, 0.2) * 300 * DEG);
     const end = at(runs[0], 0.2);
-    expect(end.axis / DEG).toBeCloseTo(450 * 0.02, 2);
-    expect(end.tip / DEG).toBeCloseTo((450 * 0.1) / 3, 1);
-    expect(Math.abs(at(runs[0], 0.3).tip / DEG)).toBeLessThan(0.05 * 15);
+    expect(end.axis / DEG).toBeCloseTo(steady(0.08), 6);
+    expect(end.tip / DEG).toBeCloseTo(steady(0.14), 6);
+    expect(at(runs[0], 0.3).tip / DEG).toBeCloseTo(steady(0.14) * Math.exp(-0.3 / 0.14), 6);
   });
 
   it("is the same at 30, 60 and 120 Hz after a snap the sim made at a frame start", () => {
     const runs = sameAtEveryRate((t) => (t > 0.1 + 1e-9 ? -120 * DEG : 0));
-    expect(at(runs[0], 0.2).axis / DEG).toBeCloseTo(60 * Math.exp(-5), 6);
-    expect(at(runs[0], 0.2).tip / DEG).toBeCloseTo(-120 * Math.exp(-3), 6);
+    expect(at(runs[0], 0.2).axis / DEG).toBeCloseTo(60 * Math.exp(-0.3 / 0.08), 6);
+    expect(at(runs[0], 0.2).tip / DEG).toBeCloseTo(-120 * Math.exp(-0.3 / 0.14), 6);
     expect(at(runs[2], 0.1 + 1 / 60).axis / DEG).toBeCloseTo(12, 9);
   });
 
@@ -72,6 +76,6 @@ describe("turn lag", () => {
     const lag = new TurnLag();
     lag.update(Math.PI, 1 / 60);
     expect(lag.axisLag()).toBeCloseTo(0, 12);
-    expect(lag.tip / DEG).toBeCloseTo(180 * Math.exp(-0.5), 6);
+    expect(lag.tip / DEG).toBeCloseTo(180 * Math.exp(-3 / 0.14 / 60), 6);
   });
 });

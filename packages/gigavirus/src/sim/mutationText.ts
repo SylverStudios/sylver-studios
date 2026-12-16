@@ -75,8 +75,8 @@ function ciliaTurning(n: number): ReadonlyArray<Stat> {
     turn += dt;
   }
   return [
-    ["Turn", sec(turn)],
-    ["Reverse", sec(reverse)],
+    ["Turn", `${turn.toFixed(2)} s`],
+    ["Reverse", `${reverse.toFixed(2)} s`],
   ];
 }
 
