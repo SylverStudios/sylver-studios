@@ -7,7 +7,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-5";
+export const PROTO3_BUILD = "c3-feed-6";
 
 export const C3 = {
   P: 195,
@@ -121,6 +121,10 @@ export const C3 = {
   scarGap: 0.7,
   scarRest: 0.4,
   bandLen: 560,
+  scarSpeedCap: 0.55,
+  scarWarnMin: 0.8,
+  scarWarnPad: 0.25,
+  scarAfterSet: 1.7,
   crossEvery: 3,
   crossGap: 0.65,
   crossWind: 0.5,
@@ -452,6 +456,16 @@ export interface C3Band {
   locked: boolean;
   postponed: boolean;
   alive: boolean;
+  sweep: number;
+  spent: boolean;
+  measured: boolean;
+}
+
+export interface C3ScarHit {
+  t: number;
+  warn: number;
+  after: number;
+  dist: number;
 }
 
 export interface C3Food {
@@ -638,6 +652,9 @@ export interface C3Metrics {
   hunt: C3HuntLog | null;
   phaseHits: Array<number>;
   feedGate: { checked: number; rotated: number; sealed: number; rebanked: number };
+  scarHits: Array<C3ScarHit>;
+  scarSpeeds: Array<number>;
+  scarInCatch: number;
 }
 
 export interface C3SetLog {
@@ -922,6 +939,7 @@ export class Colony3 {
     steep: C3.seedSteep,
   };
   private setNext: number = C3.setFirst;
+  private lastRelease = -1;
   private setCount = 0;
   private budSets = 0;
   private lastCatches: Array<Vec> = [];
@@ -1031,6 +1049,9 @@ export class Colony3 {
       hunt: null,
       phaseHits: [0, 0, 0],
       feedGate: { checked: 0, rotated: 0, sealed: 0, rebanked: 0 },
+      scarHits: [],
+      scarSpeeds: [],
+      scarInCatch: 0,
     };
     if (cfg.feed) {
       this.easySide = this.rng.chance(0.5) ? 1 : -1;
@@ -1225,7 +1246,7 @@ export class Colony3 {
 
   bandAngle(b: C3Band, t: number): number {
     const u = clamp((t - b.liveAt) / C3.scarDur, 0, 1);
-    return b.a0 + b.dir * C3.scarSweep * u;
+    return b.a0 + b.dir * b.sweep * u;
   }
 
   bandLive(b: C3Band, t: number): boolean {
@@ -1906,8 +1927,8 @@ export class Colony3 {
         this.planGlide("rake", t);
         this.splitNext = t + C3.rakeFlex + C3.rakeGlide + C3.rakeRest;
       } else {
-        this.planScar(t);
-        this.splitNext = t + C3.scarGap + C3.scarLock + this.scarLead() + C3.scarRest;
+        const blush = this.planScar(t);
+        this.splitNext = blush + C3.scarLock + this.scarLead() + C3.scarRest;
       }
       this.splitCycle++;
     }
@@ -2354,29 +2375,66 @@ export class Colony3 {
   }
 
   scarLead(): number {
-    return Math.max(C3.scarBlush - C3.scarLock, C3.vetoReact + this.reverseTime());
+    return Math.max(C3.scarWarnMin, C3.vetoReact + this.reverseTime() + C3.scarWarnPad);
   }
 
-  private planScar(t: number): void {
-    const first = this.rng.chance(0.5) ? 0 : 1;
+  private scarClearAt(live: number, end: number): number {
+    const quiet = (rel: number): boolean => end < rel || live >= rel + C3.scarAfterSet;
+    let at = live;
+    if (this.lastRelease >= 0 && !quiet(this.lastRelease)) {
+      at = Math.max(at, this.lastRelease + C3.scarAfterSet);
+    }
+    const next = this.set ? -1 : Math.max(this.t, this.setNext) + C3.setWind;
+    if (Number.isFinite(next) && next >= 0 && !quiet(next)) {
+      at = Math.max(at, next + C3.scarAfterSet);
+    }
+    return at;
+  }
+
+  private planScar(t: number): number {
+    if (this.bands.some((b) => b.alive)) {
+      return t;
+    }
+    const slot = this.rng.chance(0.5) ? 0 : 1;
     const hh = C3.dishH[this.phase] / 2;
-    for (const [i, slot] of [first, 1 - first].entries()) {
-      const blush = t + i * C3.scarGap;
-      this.bands.push({
-        id: this.nextId++,
-        slot,
-        px: (slot === 0 ? -1 : 1) * this.hw,
-        py: clamp(this.player.y + this.rng.range(-60, 60), -hh + 60, hh - 60),
-        a0: 0,
-        dir: this.rng.chance(0.5) ? 1 : -1,
-        blushAt: blush,
-        lockAt: blush + C3.scarLock,
-        liveAt: blush + C3.scarLock + this.scarLead(),
-        endAt: blush + C3.scarLock + this.scarLead() + C3.scarDur,
-        locked: false,
-        postponed: false,
-        alive: true,
-      });
+    const lead = C3.scarLock + this.scarLead();
+    const live = this.scarClearAt(t + lead, t + lead + C3.scarDur);
+    const blush = live - lead;
+    this.bands.push({
+      id: this.nextId++,
+      slot,
+      px: (slot === 0 ? -1 : 1) * this.hw,
+      py: clamp(this.player.y + this.rng.range(-60, 60), -hh + 60, hh - 60),
+      a0: 0,
+      dir: this.rng.chance(0.5) ? 1 : -1,
+      blushAt: blush,
+      lockAt: blush + C3.scarLock,
+      liveAt: live,
+      endAt: live + C3.scarDur,
+      locked: false,
+      postponed: false,
+      alive: true,
+      sweep: C3.scarSweep,
+      spent: false,
+      measured: false,
+    });
+    return blush;
+  }
+
+  private holdScarsFor(rel: number): void {
+    const t = this.t;
+    const until = rel + C3.scarAfterSet;
+    for (const b of this.bands) {
+      if (!b.alive || t >= b.liveAt || b.liveAt >= until || b.endAt < rel) {
+        continue;
+      }
+      const d = until - b.liveAt;
+      if (t < b.blushAt) {
+        b.blushAt += d;
+        b.lockAt += d;
+      }
+      b.liveAt += d;
+      b.endAt += d;
     }
   }
 
@@ -2591,6 +2649,20 @@ export class Colony3 {
       if (b.alive && !b.locked && t >= b.lockAt) {
         this.lockBand(b);
       }
+      if (b.alive && b.locked && !b.measured && t >= b.liveAt) {
+        b.measured = true;
+        const p = this.player;
+        const r = Math.max(1, len(p.x - b.px, p.y - b.py));
+        b.sweep = Math.min(b.sweep, (C3.scarSpeedCap * C3.P * C3.scarDur) / r);
+        this.metrics.scarSpeeds.push(r2(((b.sweep / C3.scarDur) * r) / C3.P));
+        if (
+          this.lastRelease >= 0 &&
+          t >= this.lastRelease &&
+          t < this.lastRelease + C3.scarAfterSet
+        ) {
+          this.metrics.scarInCatch++;
+        }
+      }
       if (b.alive && t > b.endAt) {
         b.alive = false;
       }
@@ -2602,6 +2674,8 @@ export class Colony3 {
     const veto = this.metrics.veto;
     const p = this.player;
     b.a0 = Math.atan2(p.y - b.py, p.x - b.px);
+    const reach = Math.max(1, len(p.x - b.px, p.y - b.py));
+    b.sweep = Math.min(C3.scarSweep, (C3.scarSpeedCap * C3.P * C3.scarDur) / reach);
     if (!b.postponed) {
       veto.checked++;
     }
@@ -3227,6 +3301,14 @@ export class Colony3 {
         x: pk.ox,
         y: pk.oy,
       });
+    }
+    let rel = Number.POSITIVE_INFINITY;
+    for (const pk of picks) {
+      rel = Math.min(rel, tr + pk.off);
+    }
+    if (Number.isFinite(rel)) {
+      this.lastRelease = rel;
+      this.holdScarsFor(rel);
     }
     this.motherAt(t, this.tmp);
     this.emit({ type: "set", x: this.tmp.x, y: this.tmp.y });
@@ -4586,7 +4668,18 @@ export class Colony3 {
         }
       }
       for (const b of this.bands) {
-        if (this.bandLive(b, this.t) && this.bandSegDist(b, p.x, p.y) < cr + C3.scarWidth / 2) {
+        if (
+          !b.spent &&
+          this.bandLive(b, this.t) &&
+          this.bandSegDist(b, p.x, p.y) < cr + C3.scarWidth / 2
+        ) {
+          b.spent = true;
+          this.metrics.scarHits.push({
+            t: r2(this.t),
+            warn: r2(b.liveAt - b.lockAt),
+            after: r2(this.t - b.liveAt),
+            dist: Math.round(len(p.x - b.px, p.y - b.py)),
+          });
           this.hurt("scar band", true);
           return;
         }
@@ -4811,7 +4904,7 @@ export class Colony3 {
         }
       }
     }
-    const bands = [...this.bands.filter((b) => b.alive && b.locked), ...cand.bands];
+    const bands = [...this.bands.filter((b) => b.alive && b.locked && !b.spent), ...cand.bands];
     for (const b of bands) {
       for (let dist = 8; dist < C3.bandLen; dist += 12) {
         hz.push({

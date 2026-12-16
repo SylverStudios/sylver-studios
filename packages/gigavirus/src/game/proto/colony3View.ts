@@ -671,43 +671,48 @@ export class Colony3View {
     return { x: b.px + Math.cos(a) * d, y: b.py + Math.sin(a) * d };
   }
 
-  private drawSweepChevrons(b: C3Band, e: { x: number; y: number }, u: number): void {
+  private drawWedge(sim: Colony3, b: C3Band, u: number): void {
     const g = this.top;
-    const dx = e.x - b.px;
-    const dy = e.y - b.py;
-    const l = len(dx, dy);
-    if (l < 30) {
-      return;
+    const x0 = this.sx(b.px, b.py);
+    const y0 = this.sy(b.px, b.py);
+    const steps = 14;
+    g.fillStyle(DANGER, 0.1 + 0.12 * u);
+    g.beginPath();
+    g.moveTo(x0, y0);
+    for (let i = 0; i <= steps; i++) {
+      const e = this.bandEnd(sim, b, b.a0 + (b.dir * b.sweep * i) / steps);
+      g.lineTo(this.sx(e.x, e.y), this.sy(e.x, e.y));
     }
-    const tx = dx / l;
-    const ty = dy / l;
-    const nx = -ty * b.dir;
-    const ny = tx * b.dir;
+    g.closePath();
+    g.fillPath();
+    const far = this.bandEnd(sim, b, b.a0 + b.dir * b.sweep);
+    g.lineStyle(this.px(1), DANGER, 0.35 + 0.2 * u);
+    g.lineBetween(x0, y0, this.sx(far.x, far.y), this.sy(far.x, far.y));
     const arm = 6;
-    for (const [k, at] of [0.5, 0.88].entries()) {
-      const phase = (this.t * C3.chevronRate + k * 0.5) % 1;
-      const off = 4 + 10 * phase;
-      const cx = b.px + tx * l * at + nx * off;
-      const cy = b.py + ty * l * at + ny * off;
-      const pts = [
-        { x: cx - nx * arm + tx * arm, y: cy - ny * arm + ty * arm },
-        { x: cx, y: cy },
-        { x: cx - nx * arm - tx * arm, y: cy - ny * arm - ty * arm },
-      ];
-      g.lineStyle(this.px(2.2), DANGER, (0.55 + 0.4 * u) * (1 - 0.5 * phase));
-      g.lineBetween(
-        this.sx(pts[0].x, pts[0].y),
-        this.sy(pts[0].x, pts[0].y),
-        this.sx(cx, cy),
-        this.sy(cx, cy),
-      );
-      g.lineBetween(
-        this.sx(cx, cy),
-        this.sy(cx, cy),
-        this.sx(pts[2].x, pts[2].y),
-        this.sy(pts[2].x, pts[2].y),
-      );
+    for (const frac of [0.3, 0.55, 0.8]) {
+      for (let k = 0; k < 2; k++) {
+        const phase = (this.t * C3.chevronRate + k * 0.5 + frac) % 1;
+        const a = b.a0 + b.dir * b.sweep * phase;
+        const e = this.bandEnd(sim, b, a);
+        const l = len(e.x - b.px, e.y - b.py) * frac;
+        const tx = Math.cos(a);
+        const ty = Math.sin(a);
+        const nx = -ty * b.dir;
+        const ny = tx * b.dir;
+        const cx = b.px + tx * l;
+        const cy = b.py + ty * l;
+        const ax = cx - nx * arm + tx * arm;
+        const ay = cy - ny * arm + ty * arm;
+        const bx = cx - nx * arm - tx * arm;
+        const by = cy - ny * arm - ty * arm;
+        g.lineStyle(this.px(2.2), DANGER, (0.5 + 0.45 * u) * (1 - 0.6 * Math.abs(phase - 0.5)));
+        g.lineBetween(this.sx(ax, ay), this.sy(ax, ay), this.sx(cx, cy), this.sy(cx, cy));
+        g.lineBetween(this.sx(cx, cy), this.sy(cx, cy), this.sx(bx, by), this.sy(bx, by));
+      }
     }
+    const e0 = this.bandEnd(sim, b, b.a0);
+    g.lineStyle(this.px(2.6), DANGER, 0.7 + 0.3 * u);
+    g.lineBetween(x0, y0, this.sx(e0.x, e0.y), this.sy(e0.x, e0.y));
   }
 
   private drawBands(sim: Colony3): void {
@@ -724,15 +729,7 @@ export class Colony3View {
         g.fillStyle(DANGER, 0.2 + 0.45 * u);
         g.fillCircle(x0, y0, this.px(8 + 8 * u));
         if (b.locked) {
-          const e = this.bandEnd(sim, b, b.a0);
-          g.lineStyle(this.px(1.2), DANGER, 0.55);
-          g.lineBetween(x0, y0, this.sx(e.x, e.y), this.sy(e.x, e.y));
-          const sweep = this.sa(b.a0) + b.dir * 0.35;
-          g.lineStyle(this.px(2), DANGER, 0.7);
-          g.beginPath();
-          g.arc(x0, y0, this.px(20), this.sa(b.a0), sweep, b.dir < 0);
-          g.strokePath();
-          this.drawSweepChevrons(b, e, u);
+          this.drawWedge(sim, b, u);
         }
         continue;
       }

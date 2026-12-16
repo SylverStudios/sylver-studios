@@ -4,7 +4,7 @@ import { DodgePilot, HoldPilot, OrbitPilot, ParkPilot } from "./c3pilot.ts";
 import type { C3Pilot } from "./c3pilot.ts";
 import { dishClamp, dishSd } from "./c3route.ts";
 import { C3, C3_KITS, c3Record, Colony3, colony3Config, growthBudget } from "./colony3.ts";
-import type { C3Input } from "./colony3.ts";
+import type { C3Band, C3Input } from "./colony3.ts";
 import type { C3Seed } from "./c3feed.ts";
 
 const DT = 1 / 120;
@@ -791,6 +791,55 @@ describe("colony3 feed", () => {
     expect(rec?.meals).toBe(3);
     expect(rec?.mealT.length).toBe(3);
     expect(rec?.duration).toBeGreaterThan(0);
+  });
+
+  test("Scar shows one band at a time, warns by handling, caps its sweep and spares the catch", () => {
+    for (const handling of [undefined, 0.1]) {
+      const sim = feedSim(3, 1, handling);
+      sim.player.capsid = 999;
+      const releases: Array<number> = [];
+      const lockR = new Map<number, number>();
+      const hitsBy = new Map<number, number>();
+      const seen: Array<C3Band> = [];
+      const lead = Math.max(0.8, 0.3 + sim.reverseTime() + 0.25);
+      while (sim.t < 70 && sim.phase === 1 && sim.result === "none") {
+        sim.step(DT, IDLE);
+        const shown = sim.bands.filter((b) => b.alive && sim.t >= b.blushAt);
+        expect(shown.length).toBeLessThanOrEqual(1);
+        for (const b of sim.bands) {
+          if (b.locked && !lockR.has(b.id)) {
+            lockR.set(b.id, len(sim.player.x - b.px, sim.player.y - b.py));
+            seen.push(b);
+          }
+        }
+        for (const e of sim.drainEvents()) {
+          if (e.type === "set" && sim.set) {
+            const id = sim.set.id;
+            releases.push(Math.min(...sim.seeds.filter((q) => q.set === id).map((q) => q.t0)));
+          }
+          if (e.type === "hit" && e.src === "scar band") {
+            const live = sim.bands.find((b) => sim.bandLive(b, sim.t));
+            expect(live).toBeDefined();
+            if (live) {
+              hitsBy.set(live.id, (hitsBy.get(live.id) ?? 0) + 1);
+            }
+          }
+        }
+      }
+      expect(seen.length).toBeGreaterThan(3);
+      for (const b of seen) {
+        expect(b.liveAt - b.lockAt).toBeGreaterThanOrEqual(lead - 1e-9);
+        const r = lockR.get(b.id) ?? 0;
+        expect((b.sweep / C3.scarDur) * r).toBeLessThanOrEqual(0.55 * C3.P + 1e-6);
+        for (const rel of releases) {
+          expect(b.endAt < rel || b.liveAt >= rel + 1.7 - 1e-9).toBe(true);
+        }
+      }
+      expect(sim.metrics.scarHits.length).toBeGreaterThan(0);
+      for (const n of hitsBy.values()) {
+        expect(n).toBe(1);
+      }
+    }
   });
 
   test("one dash through a meal swallows it once and never reaches the escaping bud", () => {

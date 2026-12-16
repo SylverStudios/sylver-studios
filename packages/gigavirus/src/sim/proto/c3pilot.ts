@@ -87,6 +87,7 @@ export interface DodgeOpts {
   feed: FeedStyle;
   hunt: HuntStyle;
   chaseLunge: number;
+  dash: boolean;
 }
 
 export class DodgePilot implements C3Pilot {
@@ -107,6 +108,7 @@ export class DodgePilot implements C3Pilot {
       feed: o.feed ?? "off",
       hunt: o.hunt ?? "lead",
       chaseLunge: o.chaseLunge ?? 45,
+      dash: o.dash ?? true,
     };
   }
 
@@ -291,7 +293,7 @@ export class DodgePilot implements C3Pilot {
     let lx = bestX;
     let ly = bestY;
     if (this.o.feed !== "off") {
-      if (goal && p.charges > 0 && p.lungeT < 0) {
+      if (this.o.dash && goal && p.charges > 0 && p.lungeT < 0) {
         const at = this.predictAt(sim, f, kr, o, speed);
         const dx = goal.x - at.x;
         const dy = goal.y - at.y;
