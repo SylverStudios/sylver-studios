@@ -49,6 +49,10 @@ export function requiredArtKeys(): Array<string> {
   return [...keys];
 }
 
+export function poseStrip(key: string): boolean {
+  return key.startsWith("fx.vein.");
+}
+
 export function wantsOutline(key: string): boolean {
-  return key.startsWith("mob.") || key.startsWith("boss.");
+  return key.startsWith("mob.") || key.startsWith("boss.") || poseStrip(key);
 }

@@ -45,6 +45,13 @@ export interface CreatureVisual {
   shrinkPulse: number;
   hold: number;
   ropes: BendRopes | null;
+  strip: string;
+  stripFrame: number;
+}
+
+export interface CreatureStrip {
+  key: string;
+  frame: number;
 }
 
 export const TELL_CSS = 4.6;
@@ -94,6 +101,7 @@ export class CreatureRenderer {
   private time = 0;
   bendOf: ((c: Creature) => CreatureBend | undefined) | null = null;
   poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
+  stripOf: ((c: Creature) => CreatureStrip | undefined) | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
     this.scene = scene;
@@ -169,6 +177,8 @@ export class CreatureRenderer {
       shrinkPulse: 0,
       hold: 0,
       ropes: null,
+      strip: "",
+      stripFrame: 0,
     };
     this.views.set(c.id, v);
     return v;
@@ -329,6 +339,7 @@ export class CreatureRenderer {
     pounceWindow: boolean,
   ): void {
     const art = v.art;
+    this.wearStrip(v, this.stripOf?.(c));
     const baseScale = c.r / art.bodyRadius;
     const speed = Math.hypot(c.vx, c.vy);
     const wob = c.species.wobble;
@@ -490,6 +501,22 @@ export class CreatureRenderer {
     }
     place(ropes.body, art.fw, scale * sx, scale * sy, 1000 - c.r);
     ropes.body.setAlpha(v.body.alpha);
+  }
+
+  private wearStrip(v: CreatureVisual, s: CreatureStrip | undefined): void {
+    const key = s && services.art.has(s.key) ? s.key : "";
+    const frame = s && key ? s.frame : 0;
+    if (key === v.strip && frame === v.stripFrame) {
+      return;
+    }
+    v.strip = key;
+    v.stripFrame = frame;
+    const art = key ? services.art.get(key) : v.art;
+    v.body.setTexture(art.tex, frame);
+    const ol = art.outline || art.tex;
+    const olFrame = key && art.outline ? frame : undefined;
+    v.outline.setTexture(ol, olFrame);
+    v.sep.setTexture(ol, olFrame);
   }
 
   private placePose(

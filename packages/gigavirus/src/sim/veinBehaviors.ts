@@ -10,7 +10,7 @@ import {
   seek,
   wallBias,
 } from "./behaviors.ts";
-import { approachAngle, len } from "./math.ts";
+import { approachAngle, clamp01, len } from "./math.ts";
 import type { Creature } from "./types.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 
@@ -262,6 +262,32 @@ export function veinCommitted(c: Creature): boolean {
       return c.mode === SH_CHARGE;
     default:
       return false;
+  }
+}
+
+export interface VeinTellState {
+  phase: "tell" | "release" | "recover";
+  u: number;
+}
+
+export function veinTellState(c: Creature): VeinTellState | undefined {
+  const p = c.species.params;
+  switch (c.species.behavior) {
+    case "alertChase":
+      if (c.mode === AC_ALERT) {
+        return { phase: "tell", u: clamp01(1 - c.timer / (p.alertTime ?? 0.7)) };
+      }
+      return c.mode === AC_CHASE ? { phase: "release", u: 1 } : undefined;
+    case "lunger":
+      if (c.mode === LG_WINDUP) {
+        return { phase: "tell", u: clamp01(1 - c.timer / (p.windup ?? 0.75)) };
+      }
+      if (c.mode === LG_DASH) {
+        return { phase: "release", u: 1 };
+      }
+      return c.mode === LG_RECOVER ? { phase: "recover", u: 1 } : undefined;
+    default:
+      return undefined;
   }
 }
 

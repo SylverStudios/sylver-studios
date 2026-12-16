@@ -32,6 +32,7 @@ import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
 import { SenseArrows } from "../render/senseArrows.ts";
 import { VeinFx } from "../render/vein.ts";
+import { veinPose } from "../render/veinPoses.ts";
 import { Particles, Rings } from "../fx/particles.ts";
 import { resetInput, run } from "../run.ts";
 import {
@@ -261,6 +262,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
+    this.creatures.stripOf = (c) => veinPose(c);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -347,6 +349,7 @@ export class PlayScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.autoPause, this);
       services.audio.stopLoops();
       services.audio.setLowpass(false);
+      this.veinFx.stopWindUps();
       run.sim = null;
       this.stageFx?.destroy();
       this.stageFx = null;
@@ -1283,8 +1286,10 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "alert": {
-        services.audio.play("sfx.enemy.alert", { volume: 0.7 });
-        hud().alertMark(e.id);
+        if (!this.veinFx.tell(e.id)) {
+          services.audio.play("sfx.enemy.alert", { volume: 0.7 });
+          hud().alertMark(e.id);
+        }
         if (this.onboardStep < 3 && this.onboardStep !== 99) {
           this.onboardStep = 3;
         }
@@ -1312,6 +1317,7 @@ export class PlayScene extends Phaser.Scene {
       }
       case "tellCancel": {
         hud().clearMark(e.id);
+        this.veinFx.cancel(e.id);
         break;
       }
       case "bossSpawn": {

@@ -66,6 +66,9 @@ const DECODE_RATE = 48_000;
 
 const MASTER_GAIN = 0.8;
 
+export const EAT_KEYS: ReadonlySet<string> = new Set(["sfx.eat", "sfx.eat.big"]);
+export const EAT_DUCK_DB = -8;
+
 export class AudioManager {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -74,6 +77,8 @@ export class AudioManager {
   private duckUntil = 0;
   private duckLevel = 1;
   private sfxBus: GainNode | null = null;
+  private eatBus: GainNode | null = null;
+  private eatsDucked = false;
   private lowpass: BiquadFilterNode | null = null;
   private readonly entries = new Map<string, AudioEntry>();
   private readonly buffers = new Map<string, Array<AudioBuffer>>();
@@ -144,6 +149,9 @@ export class AudioManager {
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = this.sfxVolume;
     this.sfxBus.connect(this.master);
+    this.eatBus = ctx.createGain();
+    this.eatBus.gain.value = this.eatsDucked ? Math.pow(10, EAT_DUCK_DB / 20) : 1;
+    this.eatBus.connect(this.sfxBus);
     ctx.addEventListener("statechange", () => {
       if (ctx.state !== "running" && this.unlocked && !this.hidden) {
         void this.resume();
@@ -405,7 +413,7 @@ export class AudioManager {
       node = pan;
     }
     src.connect(gain);
-    node.connect(this.sfxBus);
+    node.connect(EAT_KEYS.has(key) && this.eatBus ? this.eatBus : this.sfxBus);
     const voice = { src, gain };
     active.push(voice);
     this.voices.set(key, active);
@@ -449,6 +457,17 @@ export class AudioManager {
       rate: (options.rate ?? 1) * ladderRate(step),
       jitter: 0.005,
     });
+  }
+
+  duckEats(on: boolean): void {
+    if (on === this.eatsDucked) {
+      return;
+    }
+    this.eatsDucked = on;
+    const g = this.eatBus?.gain;
+    if (g && this.ctx) {
+      g.setTargetAtTime(on ? Math.pow(10, EAT_DUCK_DB / 20) : 1, this.ctx.currentTime, 0.01);
+    }
   }
 
   dipMusic(depth: number, hold: number, release = 0.35): void {

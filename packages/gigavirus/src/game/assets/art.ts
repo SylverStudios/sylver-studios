@@ -3,7 +3,7 @@ import { drawPlaceholder } from "../../assets/placeholders/index.ts";
 import { ART_BASE } from "./manifest.ts";
 import type { ArtEntry } from "./manifest.ts";
 import { buildOutline } from "./outline.ts";
-import { requiredArtKeys, wantsOutline } from "./keys.ts";
+import { poseStrip, requiredArtKeys, wantsOutline } from "./keys.ts";
 
 export interface ArtInfo {
   key: string;
@@ -156,12 +156,20 @@ export class ArtRegistry {
       info.anim = animKey;
     }
     if (wantsOutline(info.key)) {
-      const ol = buildOutline(source, info.fw, info.fh, info.frames);
+      const framed = poseStrip(info.key);
+      const ol = buildOutline(source, info.fw, info.fh, info.frames, framed);
       const olKey = `${info.key}@ol`;
       if (scene.textures.exists(olKey)) {
         scene.textures.remove(olKey);
       }
-      scene.textures.addCanvas(olKey, ol.canvas);
+      const olTex = scene.textures.addCanvas(olKey, ol.canvas);
+      if (framed && olTex) {
+        const ow = info.fw + ol.pad * 2;
+        const oh = info.fh + ol.pad * 2;
+        for (let i = 0; i < info.frames; i++) {
+          olTex.add(i, 0, i * ow, 0, ow, oh);
+        }
+      }
       info.outline = olKey;
       info.outlinePad = ol.pad;
       info.outlineRadius = ol.radius;

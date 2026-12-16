@@ -6,17 +6,20 @@ import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
 import type { Vec2 } from "../../sim/twists.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
+import { veinTellState } from "../../sim/veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "../../sim/veinTelegraph.ts";
 import type { CreatureRenderer } from "./creatures.ts";
 import type { Particles, Rings } from "../fx/particles.ts";
 import { hud } from "../scenes/hudBus.ts";
 import { flickerRate, haptic, services } from "../services.ts";
-import type { PlayOptions } from "../audio/audio.ts";
+import type { PlayHandle, PlayOptions } from "../audio/audio.ts";
 import { COLORS } from "../ui/widgets.ts";
 import { sacArrow } from "./sacCue.ts";
 import type { SacArrow } from "./sacCue.ts";
 import { pickStreakSpot, rideLane } from "./veinLanes.ts";
 import type { LaneSpot } from "./veinLanes.ts";
+import { veinStrip } from "./veinPoses.ts";
+import type { VeinStrip } from "./veinPoses.ts";
 
 const STREAM_TINTS = [0xff_e8_c8, 0xff_c8_8a, 0xff_9a_7a, 0xff_f4_e8];
 const HAZARD = COLORS.hazard;
@@ -24,6 +27,11 @@ const DANGER = COLORS.danger;
 const AMBER = 0xff_a8_3a;
 const AQUA = COLORS.aqua;
 const INK = 0x02_0b_0c;
+
+interface WindUp {
+  strip: VeinStrip;
+  handle: PlayHandle | null;
+}
 
 interface Streak extends LaneSpot {
   img: Phaser.GameObjects.Image;
@@ -67,12 +75,14 @@ export class VeinFx {
   private readonly targets: Array<Creature> = [];
   private readonly arrow: SacArrow = { tipX: 0, tipY: 0, dirX: 1, dirY: 0 };
   private zoom = 1;
+  private readonly windUps = new Map<number, WindUp>();
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
     this.scene = scene;
     this.layer = layer;
     this.deps = deps;
     this.maxStreaks = services.layout.touch ? 90 : 130;
+    services.audio.duckEats(false);
   }
 
   private sim: Sim | null = null;
@@ -80,6 +90,7 @@ export class VeinFx {
   update(dt: number, sim: Sim, view: ViewRect, zoom: number): void {
     this.sim = sim;
     this.zoom = zoom;
+    this.trackWindUps(sim);
     if (!sim.twist?.flowAt) {
       return;
     }
@@ -177,6 +188,64 @@ export class VeinFx {
     return true;
   }
 
+  posed(c: Creature): VeinStrip | undefined {
+    const strip = veinStrip(c);
+    return strip && services.art.has(strip.key) ? strip : undefined;
+  }
+
+  tell(id: number): boolean {
+    const c = this.sim?.creatureById(id);
+    const strip = c ? this.posed(c) : undefined;
+    if (!strip) {
+      return false;
+    }
+    this.windUps.get(id)?.handle?.stop();
+    const handle = services.audio.play(strip.windUp, { volume: strip.windUpVolume, jitter: 0 });
+    this.windUps.set(id, { strip, handle });
+    services.audio.duckEats(true);
+    return true;
+  }
+
+  cancel(id: number): void {
+    const w = this.windUps.get(id);
+    if (!w) {
+      return;
+    }
+    w.handle?.stop();
+    this.windUps.delete(id);
+    services.audio.duckEats(this.windUps.size > 0);
+  }
+
+  stopWindUps(): void {
+    for (const w of this.windUps.values()) {
+      w.handle?.stop();
+    }
+    this.windUps.clear();
+    services.audio.duckEats(false);
+  }
+
+  private fire(id: number): void {
+    const w = this.windUps.get(id);
+    if (!w) {
+      return;
+    }
+    this.windUps.delete(id);
+    services.audio.play(w.strip.fire, { volume: w.strip.fireVolume });
+    services.audio.duckEats(this.windUps.size > 0);
+  }
+
+  private trackWindUps(sim: Sim): void {
+    for (const id of this.windUps.keys()) {
+      const c = sim.creatureById(id);
+      const state = c?.alive ? veinTellState(c) : undefined;
+      if (!state) {
+        this.cancel(id);
+      } else if (state.phase !== "tell") {
+        this.fire(id);
+      }
+    }
+  }
+
   handle(e: SimEvent): void {
     const sim = this.sim;
     const d = this.deps;
@@ -186,7 +255,7 @@ export class VeinFx {
         if (boss) {
           services.audio.play("sfx.enemy.alert", { rate: e.kind === "lunge" ? 0.7 : 0.9 });
           d.trauma(0.12);
-        } else {
+        } else if (!this.tell(e.id)) {
           services.audio.play("sfx.enemy.alert", {
             rate: e.kind === "lunge" ? 1.12 : 1.4,
             volume: 0.6,
@@ -196,8 +265,12 @@ export class VeinFx {
         break;
       }
       case "enemyLunge": {
-        playOr("sfx.enemy.lunge", "sfx.lunge", { volume: 0.75 }, { volume: 0.6, rate: 0.72 });
         const c = sim?.creatureById(e.id);
+        if (this.windUps.has(e.id)) {
+          this.fire(e.id);
+        } else if (!c || !this.posed(c)) {
+          playOr("sfx.enemy.lunge", "sfx.lunge", { volume: 0.75 }, { volume: 0.6, rate: 0.72 });
+        }
         if (c) {
           this.speedLines(c, 8, 0xff_d8_c0);
         }
@@ -313,6 +386,9 @@ export class VeinFx {
       }
       switch (c.telegraphKind) {
         case VEIN_TELEGRAPH.lunge: {
+          if (this.posed(c)) {
+            break;
+          }
           const p = c.species.params;
           const total = p.windup ?? 0.75;
           const k = 1 - c.telegraph / total;
