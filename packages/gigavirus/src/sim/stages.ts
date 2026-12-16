@@ -76,7 +76,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
       debutGap: 3,
       introGap: 3,
       rimFoodBand: 140,
-      rimFoodKeep: 0.62,
+      rimFoodKeep: 0.5,
       rimFoodInBoss: false,
       recycleSpecies: "monocyte",
       recycleFrom: 0.5,

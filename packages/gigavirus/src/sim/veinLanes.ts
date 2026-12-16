@@ -144,13 +144,23 @@ export class VeinLanes {
     const pr = len(p.x, p.y) || 1;
     const f = host.flowAt(p.x, p.y, FLOW);
     const lap = (p.x * (p.vy + f.y) - p.y * (p.vx + f.x)) / pr;
-    const a = Math.atan2(p.y, p.x) + (lap * VEIN_LANES.rollLead) / R;
-    const d = R - c.r - VEIN_LANES.rollInset;
-    const dx = d * Math.cos(a) - c.x;
-    const dy = d * Math.sin(a) - c.y;
-    const n = len(dx, dy) || 1;
-    out.ax = ((dx / n) * VEIN_LANES.rollSpeed - c.vx) * VEIN_LANES.steer;
-    out.ay = ((dy / n) * VEIN_LANES.rollSpeed - c.vy) * VEIN_LANES.steer;
+    const lead = Math.atan2(p.y, p.x) + (lap * VEIN_LANES.rollLead) / R;
+    const d = len(c.x, c.y) || 1;
+    const nx = c.x / d;
+    const ny = c.y / d;
+    const off = R - d - c.r - VEIN_LANES.rollInset;
+    let ux = nx;
+    let uy = ny;
+    if (off < VEIN_LANES.rollInset * 2) {
+      const turn = lead - Math.atan2(c.y, c.x);
+      const along = clamp((Math.atan2(Math.sin(turn), Math.cos(turn)) * R) / 30, -1, 1);
+      const radial = clamp(off / 20, -1, 1);
+      ux = -ny * along + nx * radial;
+      uy = nx * along + ny * radial;
+    }
+    const n = len(ux, uy) || 1;
+    out.ax = ((ux / n) * VEIN_LANES.rollSpeed - c.vx) * VEIN_LANES.steer;
+    out.ay = ((uy / n) * VEIN_LANES.rollSpeed - c.vy) * VEIN_LANES.steer;
     out.cap = VEIN_LANES.rollSpeed;
   }
 

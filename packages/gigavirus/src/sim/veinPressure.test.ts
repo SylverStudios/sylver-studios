@@ -44,17 +44,23 @@ describe("Vein size windows", () => {
     const sim = new Sim({ seed: 8, stageId: "vein" });
     sim.godMode = true;
     const most: Record<string, number> = {};
-    holdAt(sim, 0.6, 60, () => {
-      const n: Record<string, number> = {};
-      for (const c of sim.creatures) {
-        if (c.alive) {
-          n[c.species.id] = (n[c.species.id] ?? 0) + 1;
+    holdAt(
+      sim,
+      0.6,
+      60,
+      () => {
+        const n: Record<string, number> = {};
+        for (const c of sim.creatures) {
+          if (c.alive) {
+            n[c.species.id] = (n[c.species.id] ?? 0) + 1;
+          }
         }
-      }
-      for (const [id, k] of Object.entries(n)) {
-        most[id] = Math.max(most[id] ?? 0, k);
-      }
-    });
+        for (const [id, k] of Object.entries(n)) {
+          most[id] = Math.max(most[id] ?? 0, k);
+        }
+      },
+      true,
+    );
     for (const d of [SPECIES.lymphocyte, SPECIES.neutrophil, SPECIES.monocyte, SPECIES.bcell]) {
       expect(most[d.id] ?? 0).toBeLessThanOrEqual(d.maxAlive);
     }

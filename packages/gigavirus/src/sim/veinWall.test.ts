@@ -50,15 +50,15 @@ function rimRun(rim: boolean) {
   const n = sim.debugSpawn("neutrophil", p.x - 500, -400, 30);
   n.age = 10;
   const before = len(n.x, n.y);
-  step(sim, 60, { moveX: 0, moveY: 1, lunge: false });
+  step(sim, 360, { moveX: 0, moveY: 1, lunge: false });
   return { gap: R - len(n.x, n.y) - n.r, moved: len(n.x, n.y) - before };
 }
 
 describe("Vein wall and late supply", () => {
-  it("thin new rich food toward 62% over the last 140 units, in the feed only", () => {
+  it("thin new rich food toward 50% over the last 140 units, in the feed only", () => {
     const t = tuning();
     expect(t.rimFoodBand).toBe(140);
-    expect(t.rimFoodKeep).toBe(0.62);
+    expect(t.rimFoodKeep).toBe(0.5);
     expect(t.rimFoodInBoss).toBe(false);
     expect(TUNING.director.rimFoodInBoss).toBe(true);
     const rng = new Rng(7);
@@ -77,10 +77,10 @@ describe("Vein wall and late supply", () => {
       }
       return n / 4000;
     };
-    expect(moved(0)).toBeGreaterThan(0.34);
-    expect(moved(0)).toBeLessThan(0.42);
-    expect(moved(70)).toBeGreaterThan(0.15);
-    expect(moved(70)).toBeLessThan(0.23);
+    expect(moved(0)).toBeGreaterThan(0.46);
+    expect(moved(0)).toBeLessThan(0.54);
+    expect(moved(70)).toBeGreaterThan(0.21);
+    expect(moved(70)).toBeLessThan(0.29);
     expect(moved(140)).toBe(0);
   });
 
@@ -131,8 +131,8 @@ describe("Vein wall and late supply", () => {
 
   it("send one red neutrophil along the rim ahead of a lapping player, and none in open water", () => {
     const rim = rimRun(true);
-    expect(rim.gap).toBeLessThan(VEIN_LANES.rollInset + 40);
-    expect(rim.moved).toBeGreaterThan(40);
+    expect(rim.gap).toBeLessThan(VEIN_LANES.rollInset + 30);
+    expect(rim.moved).toBeGreaterThan(200);
     const open = rimRun(false);
     expect(open.gap).toBeGreaterThan(200);
   });
