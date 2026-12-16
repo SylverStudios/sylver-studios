@@ -329,20 +329,24 @@ describe("stage flow", () => {
     expect(sim.phase).toBe("boss");
     const boss = sim.bossCreature()!;
     expect(boss.r).toBeGreaterThan(sim.player.r);
-    expect(sim.creatures.filter((c) => c.species.id === "nodule")).toHaveLength(6);
+    expect(boss.edible).toBe(false);
     sim.godMode = true;
-    const nodules = sim.creatures.filter((c) => c.species.id === "nodule");
     const r0 = boss.r;
     let split = false;
-    for (const n of nodules) {
-      sim.player.x = n.x;
-      sim.player.y = n.y;
-      const ev = stepN(sim, 1);
-      if (ev.some((e) => e.type === "bossSplit")) {
-        split = true;
+    let caught = 0;
+    for (let i = 0; i < 60 * 60 && !boss.edible; i++) {
+      const seed = sim.creatures.find((c) => c.alive && c.parentId === boss.id);
+      if (seed) {
+        sim.player.x = seed.x;
+        sim.player.y = seed.y;
+      }
+      for (const e of stepN(sim, 1)) {
+        split ||= e.type === "bossSplit";
+        caught += e.type === "eat" && e.species === "nodule" ? 1 : 0;
       }
     }
     expect(split).toBe(true);
+    expect(caught).toBeGreaterThan(8);
     expect(boss.r).toBeLessThan(r0 * 0.6);
     expect(boss.edible).toBe(true);
     sim.player.x = boss.x;

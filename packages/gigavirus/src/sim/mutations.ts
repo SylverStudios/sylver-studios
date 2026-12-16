@@ -39,7 +39,14 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     true,
   ),
   m("metabolism", "Metabolism", "common", 5, "Frenzy window +0.5 s per stack", true),
-  m("receptor", "Wide Receptor", "rare", 3, "Eat things up to 108/116/124% of your size", true),
+  m(
+    "receptor",
+    "Wide Receptor",
+    "rare",
+    3,
+    "Eat things up to 108/116/124% of your size (not the Colony)",
+    true,
+  ),
   m(
     "lysis",
     "Lysis Lunge",
