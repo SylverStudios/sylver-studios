@@ -74,6 +74,7 @@ export class PlayControls {
     this.controls.update();
     if (run.frozen) {
       run.input.lungeQueued = false;
+      run.input.lungeAtCursor = false;
     }
     this.dash.update(dt);
     if (!bot) {
@@ -92,7 +93,7 @@ export class PlayControls {
     }
   }
 
-  aim(): DragMove | null {
+  aim(cursorLunge: boolean): DragMove | null {
     const i = run.input;
     if (i.scheme === "touch") {
       if (!this.drag) {
@@ -101,7 +102,7 @@ export class PlayControls {
       const p = this.host.sim().player;
       return len(p.vx, p.vy) > 5 ? { x: p.vx, y: p.vy } : null;
     }
-    if (!this.controls.cursorSeen || !this.controls.devices.has("mouse+keys")) {
+    if (!cursorLunge || !this.controls.cursorSeen || !this.controls.devices.has("mouse+keys")) {
       return null;
     }
     const dx = i.mouseX - run.playerScreenX;
@@ -127,7 +128,7 @@ export class PlayControls {
       run.input.scheme === "touch" ||
       (services.layout.touch && !this.controls.devices.has("mouse+keys"));
     if (!touch) {
-      return "KEYS STEER + MOUSE AIMS";
+      return "KEYS STEER, CLICK AIMS";
     }
     const v = playVariant(services.save.data.settings);
     return `TOUCH: ${v.drag ? "DRAG" : "STICK"}${v.retap ? " + LIFT-TAP" : ""}`;
