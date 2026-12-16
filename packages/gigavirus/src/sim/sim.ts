@@ -457,6 +457,15 @@ export class Sim {
     return this.boss?.feeds === true && c.parentId !== 0 && c.parentId === this.boss.id;
   }
 
+  huntActive(): boolean {
+    const b = this.boss;
+    if (!b?.feeds || this.phase !== "boss") {
+      return false;
+    }
+    const m = this.byId.get(b.id);
+    return m !== undefined && m.alive && m.r < this.player.r;
+  }
+
   bossEdibleRadius(): number {
     return this.boss?.feeds ? this.player.r : this.edibleRadius();
   }
@@ -1079,6 +1088,13 @@ export class Sim {
     const nx = d > 0 ? dx / d : 1;
     const ny = d > 0 ? dy / d : 0;
     if (c.id === this.mut.latchId) {
+      return;
+    }
+    if (!c.species.hazard && this.huntActive() && !this.fedBoss(c)) {
+      const push = Math.max(len(c.vx, c.vy), this.topSpeed() * 0.8);
+      c.vx = nx * push;
+      c.vy = ny * push;
+      c.stun = Math.max(c.stun, 0.35);
       return;
     }
     if (s.lysis && p.lungeActive > 0 && !c.species.hazard && !this.fedBoss(c)) {

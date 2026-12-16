@@ -1173,6 +1173,8 @@ export class PlayScene extends Phaser.Scene {
       }
       case "bossEdible": {
         if (e.edible) {
+          this.surgeLine = null;
+          hud().pointParts(0);
           services.audio.play("sfx.flip", { rate: 0.7 });
           services.audio.dipMusic(0.5, 0.45, 0.5);
           hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3, "flip", true);
@@ -1449,7 +1451,7 @@ export class PlayScene extends Phaser.Scene {
     if (def.species === "colony") {
       this.time.delayedCall(2300, () => {
         this.partHint = true;
-        hud().prompt("Catch her golden seeds", 0xf3_f5_6a);
+        hud().prompt("Catch her seeds", 0x3d_f5_c8);
       });
       this.time.delayedCall(7500, () => this.clearPartHint());
     }

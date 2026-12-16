@@ -1,7 +1,7 @@
 import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { clamp, len } from "./math.ts";
-import { SPECIES, bodyRadius } from "./species.ts";
+import { SPECIES, bodyRadius, isBossPart } from "./species.ts";
 import type { Vec2 } from "./twists.ts";
 import type { Creature } from "./types.ts";
 
@@ -289,7 +289,14 @@ export class ColonyBoss implements ApexBoss {
 
   private scatter(host: BossHost): void {
     host.forEachCreature((b) => {
-      if (!b.alive || b.species.id !== SPECIES.bud.id) {
+      const escort = b.species.id === SPECIES.bud.id;
+      if (
+        !b.alive ||
+        b.id === this.id ||
+        b.species.hazard ||
+        isBossPart(b.species) ||
+        (!escort && b.r < host.edibleR)
+      ) {
         return;
       }
       const ax = b.x - host.playerX;

@@ -16,7 +16,7 @@ const BLURBS = new Map<string, string>([
   ["paramecium", "A fast patroller that sweeps in wide arcs"],
   ["amoeba", "A slow, relentless hunter"],
   ["rotifer", "A vortex that pulls smaller things into its mouth"],
-  ["colony", "A mother biofilm ringed by nodules; strip them and it splits"],
+  ["colony", "Catch her seeds to outgrow her. Touch her once she flees"],
 ]);
 
 const BEHAVIOR_BLURBS = new Map<string, string>([

@@ -175,6 +175,28 @@ describe("the Colony feed fight", () => {
     expect(stepN(sim, 1).some((e) => e.type === "bossDevour")).toBe(true);
   });
 
+  it("bodies still bigger than the player yield during the Hunt instead of ending the run", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    while (!boss.edible) {
+      catchOne(sim);
+    }
+    sim.godMode = false;
+    const p = sim.player;
+    p.invuln = 0;
+    p.x = boss.x - boss.r - p.r * 6;
+    p.y = boss.y;
+    const capsid = p.capsid;
+    const red = sim.debugSpawn("rotifer", p.x - p.r * 1.2, p.y, p.r * 1.4);
+    expect(sim.huntActive()).toBe(true);
+    const ev = stepN(sim, 30);
+    expect(ev.some((e) => e.type === "hit" || e.type === "death")).toBe(false);
+    expect(p.capsid).toBe(capsid);
+    expect(p.alive).toBe(true);
+    expect(red.stun).toBeGreaterThan(0);
+  });
+
   it("stops ordinary respawns while she is in the dish", () => {
     const sim = colonySim();
     sim.godMode = true;

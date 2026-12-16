@@ -401,6 +401,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     } else {
       this.multText.setText("");
     }
+    if (!bars.compact) {
+      this.placeChain(visible && boss !== undefined);
+    }
     this.drawFrenzyRing(g, sim);
     this.drawLungeIndicator(g, sim, visible);
     this.drawStick(g);
@@ -603,6 +606,25 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   }
 
+  private placeChain(contest: boolean): void {
+    const L = services.layout;
+    const u = L.ui;
+    const m = this.multText;
+    const label = this.meterLabel;
+    m.y = L.safe.top + 28 * u;
+    if (!contest || m.text === "") {
+      return;
+    }
+    const gap = 4 * u;
+    const apart =
+      m.x - m.displayWidth > label.x + label.displayWidth / 2 + gap ||
+      m.y > label.y + label.displayHeight + gap ||
+      m.y + m.displayHeight < label.y - gap;
+    if (!apart) {
+      m.y = label.y + label.displayHeight + 3 * u;
+    }
+  }
+
   pointParts(seconds: number): void {
     this.partPointer = seconds;
   }
@@ -633,7 +655,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const h = 6 * u;
       g.fillStyle(0x02_0b_0c, 0.8 * fade);
       g.fillTriangle(sx - w - u, sy - h - u, sx + w + u, sy - h - u, sx, sy + u);
-      g.fillStyle(0xf3_f5_6a, fade);
+      g.fillStyle(COLORS.aqua, fade);
       g.fillTriangle(sx - w, sy - h, sx + w, sy - h, sx, sy);
     }
   }
