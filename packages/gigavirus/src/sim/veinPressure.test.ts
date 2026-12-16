@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { viewFor } from "./bot.ts";
+import { botInput, viewFor } from "./bot.ts";
+import { aliveCap } from "./director.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES } from "./species.ts";
 import { stageById } from "./stages.ts";
@@ -9,13 +10,19 @@ import type { SimInput } from "./types.ts";
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
 
-function holdAt(sim: Sim, progress: number, seconds: number, each: () => void = () => {}): void {
+function holdAt(
+  sim: Sim,
+  progress: number,
+  seconds: number,
+  each: () => void = () => {},
+  swim = false,
+): void {
   const s = sim.stage;
   const r = s.startRadius + (s.criticalRadius - s.startRadius) * progress;
   for (let t = 0; t < seconds; t += dt) {
     sim.setPlayerRadius(r);
     sim.setView(viewFor(sim, 0.46));
-    sim.step(dt, idle);
+    sim.step(dt, swim ? botInput(sim, { skill: 1 }) : idle);
     each();
   }
 }
@@ -93,4 +100,57 @@ describe("Vein size windows", () => {
       expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(3 - 1e-9);
     }
   });
+
+  it("keep the Macrophage's supporting caps at 10/4/2/3 and the new caps in the feed", () => {
+    const hunters = [SPECIES.lymphocyte, SPECIES.neutrophil, SPECIES.monocyte, SPECIES.bcell];
+    expect(hunters.map((d) => aliveCap({ bossActive: false }, d))).toEqual([10, 6, 5, 4]);
+    expect(hunters.map((d) => aliveCap({ bossActive: true }, d))).toEqual([10, 4, 2, 3]);
+    expect(aliveCap({ bossActive: true }, SPECIES.amoeba)).toBe(SPECIES.amoeba.maxAlive);
+  });
+
+  it.each([2, 5, 9])(
+    "introduce one new species at a time, 3 s after the last first look, and never attack before its callout (seed %i)",
+    (seed) => {
+      const sim = new Sim({ seed, stageId: "vein" });
+      sim.godMode = true;
+      const looks = new Map<string, number>();
+      const debuts = new Map<string, number>();
+      const attacks = new Map<string, number>();
+      holdAt(
+        sim,
+        0.55,
+        90,
+        () => {
+          for (const e of sim.drainEvents()) {
+            if (e.type === "threatDebut") {
+              debuts.set(e.species, sim.time);
+            }
+            if (e.type === "alert" || e.type === "enemyWindup") {
+              const kind = sim.creatureById(e.id)?.species.id;
+              if (kind && !attacks.has(kind)) {
+                attacks.set(kind, sim.time);
+              }
+            }
+          }
+          const v = sim.view;
+          for (const c of sim.creatures) {
+            const inside = c.x > v.x && c.x < v.x + v.w && c.y > v.y && c.y < v.y + v.h;
+            if (c.alive && (c.species.minProgress ?? 0) > 0 && inside && !looks.has(c.species.id)) {
+              looks.set(c.species.id, sim.time);
+            }
+          }
+        },
+        true,
+      );
+      const times = [...looks.values()].sort((a, b) => a - b);
+      expect(times.length).toBeGreaterThanOrEqual(3);
+      for (let k = 1; k < times.length; k++) {
+        expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(3 - 1e-9);
+      }
+      expect(attacks.size).toBeGreaterThan(0);
+      for (const [kind, at] of attacks) {
+        expect(debuts.get(kind) ?? Infinity).toBeLessThanOrEqual(at);
+      }
+    },
+  );
 });

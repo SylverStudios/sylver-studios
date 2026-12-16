@@ -273,6 +273,7 @@ export const SPECIES = {
     spawnWeight: 0.8,
     minProgress: 0.17,
     maxAlive: 6,
+    bossMaxAlive: 4,
     colors: [0xf0_c0_7a, 0xb8_3a_3a, 0xff_ec_c4],
   }),
   bcell: species({
@@ -300,6 +301,7 @@ export const SPECIES = {
     spawnWeight: 0.7,
     minProgress: 0.39,
     maxAlive: 4,
+    bossMaxAlive: 3,
     colors: [0xf6_dc_a0, 0xd8_9a_48, 0xff_f4_d8],
     wobble: 0.06,
   }),
@@ -317,6 +319,7 @@ export const SPECIES = {
     spawnWeight: 0.5,
     minProgress: 0.27,
     maxAlive: 5,
+    bossMaxAlive: 2,
     colors: [0xd8_c8_c0, 0x9a_6a_70, 0xf8_ee_e8],
     wobble: 0.04,
     flowFactor: 0.15,
