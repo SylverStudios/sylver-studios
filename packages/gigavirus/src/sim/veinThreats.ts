@@ -117,6 +117,9 @@ export class VeinThreats implements StageThreats, ThreatReader {
     if (!this.slots.ready(t)) {
       return false;
     }
+    if ((c.species.minProgress ?? 0) > 0 && host.debuted && !host.debuted.has(c.species.id)) {
+      return false;
+    }
     const since = this.full.get(c.id);
     if (since === undefined || t - since < VEIN_THREAT.seenBefore || !this.fullySeen(c, host)) {
       return false;
