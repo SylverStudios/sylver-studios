@@ -3,7 +3,14 @@ import { len, TAU } from "../../sim/math.ts";
 import { dishSd } from "../../sim/proto/c3route.ts";
 import { C3 } from "../../sim/proto/colony3.ts";
 import { shotHeading } from "../../sim/proto/colony3.ts";
-import type { C3Band, C3Body, C3Event, Colony3 } from "../../sim/proto/colony3.ts";
+import type {
+  C3Band,
+  C3Body,
+  C3Event,
+  C3HuntLeg,
+  C3Volley,
+  Colony3,
+} from "../../sim/proto/colony3.ts";
 import { seedAt } from "../../sim/proto/c3feed.ts";
 import type { C3Seed } from "../../sim/proto/c3feed.ts";
 import { flashScale, flickerRate } from "../services.ts";
@@ -413,16 +420,39 @@ export class Colony3View {
       g.strokeCircle(px, py, pr);
       g.lineStyle(this.px(2), EDIBLE, 0.5 + 0.5 * u);
       g.strokeCircle(px, py, pr);
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * TAU + Math.PI / 4;
-        g.lineBetween(
-          px + Math.cos(a) * pr,
-          py + Math.sin(a) * pr,
-          px + Math.cos(a) * (pr + this.px(6)),
-          py + Math.sin(a) * (pr + this.px(6)),
-        );
+      const v = this.plantVolley(sim, leg);
+      if (v) {
+        const r0 = pr + this.px(2);
+        const r1 = pr + this.px(5 + 5 * u);
+        for (const [w, color, alpha] of [
+          [this.px(4.4), INK, 0.85],
+          [this.px(2), SEAM, 0.6 + 0.4 * u],
+        ] as const) {
+          g.lineStyle(w, color, alpha);
+          for (const a0 of v.angles) {
+            const a = this.sa(a0);
+            g.lineBetween(
+              px + Math.cos(a) * r0,
+              py + Math.sin(a) * r0,
+              px + Math.cos(a) * r1,
+              py + Math.sin(a) * r1,
+            );
+          }
+        }
       }
     }
+  }
+
+  private plantVolley(sim: Colony3, leg: C3HuntLeg): C3Volley | null {
+    if (leg.recoil) {
+      return null;
+    }
+    for (const v of sim.volleys) {
+      if (v.fam === "hunt" && v.state === "shown" && Math.abs(v.fire - leg.t1) < 1e-6) {
+        return v;
+      }
+    }
+    return null;
   }
 
   private drawSeeds(sim: Colony3): void {
@@ -693,6 +723,10 @@ export class Colony3View {
         continue;
       }
       if (v.anchor === "glide" || v.fam === "nurse") {
+        continue;
+      }
+      const leg = v.fam === "hunt" ? sim.huntPlant(sim.t) : null;
+      if (leg && this.plantVolley(sim, leg) === v) {
         continue;
       }
       const u = Math.min(1, Math.max(0, 1 - (v.fire - sim.t) / 0.65));

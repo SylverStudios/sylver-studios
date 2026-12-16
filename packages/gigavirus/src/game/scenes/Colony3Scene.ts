@@ -24,6 +24,7 @@ const LOG_KEY = "gigavirus.colony3.log";
 const LOG_MAX = 200;
 const STEP = 1 / 120;
 const GOLD = 0xff_d3_6b;
+const HUNT_TINT = 0x7d_ff_c4;
 
 export function colony3Log(): Array<string> {
   try {
@@ -204,18 +205,28 @@ export class Colony3Scene extends Phaser.Scene {
     const name = this.cfg.feed
       ? `${kit.label} YIELD ${Math.round(kit.bite * 100)}%${life}`
       : `${kit.label} ${Math.round(kit.bite * 100)}%${life}`;
+    const hunt = this.sim.hunt !== null;
     if (f.rot) {
       const gutter = f.dishLeft - L.safe.left - 12 * u;
       const w = Math.max(40 * d, Math.min(gutter, 120 * d));
       this.bar = { x: L.safe.left + 6 * u, y: pipBottom + 8 * d, w, h: 6 * d };
-      this.label.setText(`COLONY V3 ${this.phaseName()}\n${name}\n${formatSeed(this.seed)}`);
-      this.label.setPosition(L.safe.left + 6 * u, this.bar.y + this.bar.h + 8 * d);
+      this.label.setText(
+        hunt
+          ? "HUNT -\nTOUCH TO\nDEVOUR"
+          : `COLONY V3 ${this.phaseName()}\n${name}\n${formatSeed(this.seed)}`,
+      );
+      this.label.setPosition(L.safe.left + 6 * u, this.bar.y + (hunt ? 0 : this.bar.h + 8 * d));
     } else {
       const w = Math.min(180 * d, (f.dishRight - f.dishLeft) * 0.55);
       this.bar = { x: L.w / 2 - w / 2, y: L.safe.top + 6 * u + 2 * d, w, h: 6 * d };
-      this.label.setText(`COLONY V3 ${this.phaseName()}  ${name}  ${formatSeed(this.seed)}`);
+      this.label.setText(
+        hunt
+          ? "HUNT - TOUCH TO DEVOUR"
+          : `COLONY V3 ${this.phaseName()}  ${name}  ${formatSeed(this.seed)}`,
+      );
       this.label.setPosition(L.safe.left + 6 * u, L.h - L.safe.bottom - this.label.height - 3 * u);
     }
+    this.label.setTint(hunt ? HUNT_TINT : COLORS.dim);
     this.teach?.destroy();
     this.teach = null;
     this.teachDesk = this.deskTeach();
@@ -395,6 +406,7 @@ export class Colony3Scene extends Phaser.Scene {
           haptic([30, 30, 30]);
           this.stopT = 0.08;
           stop = true;
+          this.layoutHud();
           break;
         case "set":
           audio.play("sfx.lunge.ready", { volume: 0.25, rate: 1.5 });
@@ -478,14 +490,16 @@ export class Colony3Scene extends Phaser.Scene {
       g.lineBetween(x - pipR * 0.7, py0, x + pipR * 0.7, py0);
       g.lineBetween(x, py0 - pipR * 0.7, x, py0 + pipR * 0.7);
     }
-    const { x: bx, y: by, w: barW, h: barH } = this.bar;
-    g.fillStyle(0x05_0b_0d, 0.9);
-    g.fillRect(bx - 2 * d, by - 2 * d, barW + 4 * d, barH + 4 * d);
-    g.fillStyle(0xff_b5_3a, 1);
-    g.fillRect(bx, by, barW * sim.mother.mass, barH);
-    g.fillStyle(0xff_ff_ff, 0.9);
-    for (const b of [0.68, 0.36]) {
-      g.fillRect(bx + barW * b - d * 0.75, by - 2 * d, 1.5 * d, barH + 4 * d);
+    if (!sim.hunt) {
+      const { x: bx, y: by, w: barW, h: barH } = this.bar;
+      g.fillStyle(0x05_0b_0d, 0.9);
+      g.fillRect(bx - 2 * d, by - 2 * d, barW + 4 * d, barH + 4 * d);
+      g.fillStyle(0xff_b5_3a, 1);
+      g.fillRect(bx, by, barW * sim.mother.mass, barH);
+      g.fillStyle(0xff_ff_ff, 0.9);
+      for (const b of [0.68, 0.36]) {
+        g.fillRect(bx + barW * b - d * 0.75, by - 2 * d, 1.5 * d, barH + 4 * d);
+      }
     }
     this.drawStick(g);
     if (!this.bitten && !this.paused && !this.ended && !run.input.stickActive && !this.teachDesk) {
@@ -709,7 +723,7 @@ export class Colony3Scene extends Phaser.Scene {
             `DAUGHTERS ${rec.daughtersEaten}/2  PODS ${rec.podsEaten}  REVERSAL ${secs(rec.firstReversal)}`,
             `HITS ${rec.hitsTotal}${hits.length > 0 ? `: ${hits.join(" ")}` : ""}`,
             hu
-              ? `HUNT ${secs(hu.duration)}  HITS ${hu.hits}  BURSTS ${hu.bursts}  ${hu.byLunge ? "DASH CATCH" : "BODY CATCH"}`
+              ? `HUNT ${secs(hu.duration)}  HITS ${hu.hitsCarried} CARRIED ${hu.hitsNew} NEW  BURSTS ${hu.bursts}  ${hu.byLunge ? "DASH" : "BODY"}`
               : "HUNT -",
             `NO MOVING THREAT ${pct(rec.noThreatShare)}  TWO SOURCES ${pct(rec.twoSourceShare)}`,
             ...(loads.length > 0 ? loads : ["LIVE -"]),

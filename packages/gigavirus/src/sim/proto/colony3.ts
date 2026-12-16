@@ -7,7 +7,7 @@ import type { FieldHazard, RouteOpts, Walker } from "./c3route.ts";
 
 const DEG = Math.PI / 180;
 
-export const PROTO3_BUILD = "c3-feed-3";
+export const PROTO3_BUILD = "c3-feed-4";
 
 export const C3 = {
   P: 195,
@@ -209,6 +209,12 @@ export const C3 = {
   huntCrossFirst: 2.5,
   huntCrossEvery: 6,
   huntGuardTurns: [8, -8, 15, -15],
+  huntFirstStop: 0.35,
+  huntLongStops: [0.85, 1],
+  huntTriesLong: 4,
+  huntHold: 0.15,
+  huntHoldMax: 0.45,
+  huntHoldRetry: 0.1,
   huntGuardRing: [15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 120, -120, 150, -150, 180],
   huntTell: 0.35,
   huntCueMin: 0.6,
@@ -356,6 +362,7 @@ export interface C3Shot {
   x: number;
   y: number;
   alive: boolean;
+  carried?: boolean;
 }
 
 export function shotAt(s: C3Shot, t: number, out: Walker): boolean {
@@ -638,6 +645,12 @@ export interface C3HuntLog {
   firstFallback: boolean;
   unsolved: number;
   thinned: number;
+  openReach: number;
+  firstStop: number;
+  holds: number;
+  burstCut: number;
+  hitsCarried: number;
+  hitsNew: number;
   time: number;
   liveSum: number;
   liveMax: number;
@@ -665,12 +678,14 @@ export interface C3HuntLeg {
   by: number;
   recoil: boolean;
   planned: boolean;
+  noted: boolean;
   relaxed: boolean;
 }
 
 interface PlantCand {
   x: number;
   y: number;
+  d: number;
   tier: number;
   score: number;
 }
@@ -774,7 +789,22 @@ function shot(
   r: number,
   turn = 0,
 ): C3Shot {
-  return { id: 0, fam, x0, y0, a, v, turn, t0, life, r, x: x0, y: y0, alive: false };
+  return {
+    id: 0,
+    fam,
+    x0,
+    y0,
+    a,
+    v,
+    turn,
+    t0,
+    life,
+    r,
+    x: x0,
+    y: y0,
+    alive: false,
+    carried: false,
+  };
 }
 
 function spec(q: ReadonlyArray<number>, side: number, bank: boolean, shift = 0): PieceSpec {
@@ -845,6 +875,7 @@ export class Colony3 {
   set: C3Set | null = null;
   hunt: C3HuntLog | null = null;
   huntLegs: Array<C3HuntLeg> = [];
+  private huntRetry = -1;
   readonly flight: SeedFlight = {
     v0: C3.seedSpeed * C3.P,
     v1: C3.seedRebound * C3.P,
@@ -2392,11 +2423,15 @@ export class Colony3 {
         }
       }
     }
-    if (this.hunt && (v.fam === "pollen" || v.fam === "cross")) {
+    if (this.hunt && (v.fam === "pollen" || v.fam === "cross" || v.fam === "hunt")) {
       const kept = this.huntGuard(v, pick, horizon);
       if (!kept) {
         v.state = "dropped";
-        this.hunt.thinned++;
+        if (v.fam === "hunt") {
+          this.hunt.burstCut++;
+        } else {
+          this.hunt.thinned++;
+        }
         return;
       }
       pick = kept;
@@ -2419,7 +2454,8 @@ export class Colony3 {
       if (this.touchBy(leg.t2, pick)) {
         return pick;
       }
-      for (const d of v.fam === "pollen" ? C3.huntGuardRing : C3.huntGuardTurns) {
+      const turns = v.fam === "pollen" ? C3.huntGuardRing : C3.huntGuardTurns;
+      for (const d of turns) {
         const rot = v.rot + d * DEG;
         const c = v.make(rot, -1);
         if (this.routeOk(horizon, c) && this.touchBy(leg.t2, c)) {
@@ -2427,7 +2463,18 @@ export class Colony3 {
           return c;
         }
       }
-      return v.fam === "pollen" ? pick : null;
+      if (v.fam === "pollen") {
+        return pick;
+      }
+      if (v.fam === "hunt") {
+        for (const i of this.dropOrder(pick)) {
+          const c = v.make(v.rot, i);
+          if (this.routeOk(horizon, c) && this.touchBy(leg.t2, c)) {
+            return c;
+          }
+        }
+      }
+      return null;
     }
     return pick;
   }
@@ -2435,7 +2482,7 @@ export class Colony3 {
   private accept(c: C3Cand): void {
     this.moves.push(...c.moves);
     for (const s of [...c.shots].sort((a, b) => a.t0 - b.t0)) {
-      if (this.projectedLive(s.t0) >= C3.cap) {
+      if (!this.capRoom(s)) {
         this.metrics.veto.capTrim++;
         continue;
       }
@@ -2446,11 +2493,29 @@ export class Colony3 {
     this.bands.push(...c.bands);
   }
 
+  private capRoom(s: C3Shot): boolean {
+    const w: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
+    const checks = [s.t0];
+    for (const q of this.queued) {
+      if (q.t0 > s.t0 && q.t0 <= s.t0 + s.life) {
+        checks.push(q.t0);
+      }
+    }
+    for (const t of checks) {
+      const alive =
+        shotAt(s, t, w) && (t - s.t0 <= 0.3 || dishSd(w.x, w.y, this.hw, this.hh, this.rc) <= s.r);
+      if (alive && this.projectedLive(t) >= C3.cap) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   private projectedLive(t: number): number {
     let n = 0;
     const w: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
     for (const s of [...this.shots, ...this.queued]) {
-      if (s.t0 > t + 1e-9 || (s.t0 <= this.t && !s.alive)) {
+      if (s.t0 > t + 1e-9 || (s.id !== 0 && !s.alive)) {
         continue;
       }
       if (
@@ -2721,13 +2786,11 @@ export class Colony3 {
         b.fanDone = true;
         const fire = !b.edible;
         if (fire) {
-          let room = C3.cap - this.projectedLive(t);
           for (const s of this.fanShots(b)) {
-            if (room <= 0) {
+            if (!this.capRoom(s)) {
               this.metrics.veto.capTrim++;
               continue;
             }
-            room--;
             s.id = this.nextId++;
             s.alive = true;
             this.shots.push(s);
@@ -3595,12 +3658,21 @@ export class Colony3 {
       firstFallback: false,
       unsolved: 0,
       thinned: 0,
+      openReach: -1,
+      firstStop: C3.huntPlant,
+      holds: 0,
+      burstCut: 0,
+      hitsCarried: 0,
+      hitsNew: 0,
       time: 0,
       liveSum: 0,
       liveMax: 0,
     };
     this.metrics.hunt = this.hunt;
     this.volleys = this.volleys.filter((v) => v.state === "shown");
+    for (const s of [...this.shots, ...this.queued]) {
+      s.carried = true;
+    }
     this.bands = this.bands.filter((b) => b.locked);
     for (const s of this.seeds) {
       if (s.state === "wait") {
@@ -3642,11 +3714,13 @@ export class Colony3 {
       by: end.y,
       recoil: true,
       planned: true,
+      noted: false,
       relaxed: false,
     };
     this.moves.push(...this.legMoves(leg));
     this.huntLegs.push(leg);
     this.hunt.legs++;
+    this.huntRetry = -1;
     const fire = t + C3.huntTell;
     this.motherAt(fire, this.tmp);
     const p = this.player;
@@ -3656,7 +3730,15 @@ export class Colony3 {
       angles.push(bearing + s, bearing - s);
     }
     this.huntFan(t, fire, angles);
-    this.chooseNext(leg);
+    leg.t2 = leg.t1 + C3.huntFirstStop;
+    const quick = this.pickNext(leg);
+    if (quick) {
+      this.hunt.firstStop = C3.huntFirstStop;
+      this.commitLeg(quick);
+    } else {
+      leg.t2 = leg.t1 + C3.huntPlant;
+      this.chooseNext(leg);
+    }
     this.emit({ type: "hunt", x: m.x, y: m.y });
   }
 
@@ -3782,7 +3864,7 @@ export class Colony3 {
     ];
   }
 
-  private makeLeg(prev: C3HuntLeg, c: PlantCand): C3HuntLeg {
+  private makeLeg(prev: C3HuntLeg, c: PlantCand, stop: number = C3.huntPlant): C3HuntLeg {
     const v = C3.huntSpeed * C3.P;
     const dl = len(c.x - prev.bx, c.y - prev.by);
     const leanD = Math.min(dl, (v * C3.huntLean) / 2);
@@ -3792,13 +3874,14 @@ export class Colony3 {
       t0: t,
       lean: t + run,
       t1: t + run + C3.huntLean,
-      t2: t + run + C3.huntLean + C3.huntPlant,
+      t2: t + run + C3.huntLean + stop,
       ax: prev.bx,
       ay: prev.by,
       bx: c.x,
       by: c.y,
       recoil: false,
       planned: false,
+      noted: false,
       relaxed: c.tier >= 3,
     };
   }
@@ -3810,13 +3893,18 @@ export class Colony3 {
         this.planPlantBurst(leg);
       }
     }
+    const pending = this.volleys.some((v) => v.fam === "hunt" && v.state === "planned");
+    if (pending) {
+      return;
+    }
+    for (const leg of this.huntLegs) {
+      if (!leg.noted && t >= leg.lean) {
+        leg.noted = true;
+        this.notePlant(leg);
+      }
+    }
     const last = this.huntLegs.at(-1);
-    if (
-      last &&
-      t >= last.lean &&
-      !this.volleys.some((v) => v.fam === "hunt" && v.state === "planned")
-    ) {
-      this.notePlant(last);
+    if (last && t >= last.lean && t >= this.huntRetry) {
       this.chooseNext(last);
     }
   }
@@ -3826,8 +3914,13 @@ export class Colony3 {
     if (!h) {
       return;
     }
+    const ok = this.touchBy(leg.t2);
+    if (leg.recoil) {
+      h.openReach = ok ? 1 : 0;
+      return;
+    }
     h.plants++;
-    if (this.touchBy(leg.t2)) {
+    if (ok) {
       h.reachable++;
       if (h.firstReach < 0) {
         h.firstReach = leg.t1 - h.start;
@@ -3857,31 +3950,95 @@ export class Colony3 {
     if (!h) {
       return;
     }
-    const cands = this.plantCands(prev.bx, prev.by);
-    let pick: C3HuntLeg | null = null;
-    for (const c of cands.slice(0, C3.huntTries)) {
-      const leg = this.makeLeg(prev, c);
-      const cand = emptyCand();
-      cand.moves = this.legMoves(leg);
-      if (this.touchBy(leg.t2, cand)) {
-        pick = leg;
-        break;
-      }
+    const pick = this.pickNext(prev);
+    if (pick) {
+      this.huntRetry = -1;
+      this.commitLeg(pick);
+      return;
     }
-    if (!pick) {
-      h.unsolved++;
-      const c = cands.at(0) ?? { x: prev.bx, y: prev.by, tier: 3, score: 0 };
-      pick = this.makeLeg(prev, c);
+    if (prev.t2 - prev.t1 + C3.huntHold <= C3.huntPlant + C3.huntHoldMax + 1e-9) {
+      prev.t2 += C3.huntHold;
+      h.holds++;
+      this.huntRetry = this.t + C3.huntHoldRetry;
+      return;
     }
-    if (pick.relaxed) {
+    h.unsolved++;
+    this.huntRetry = -1;
+    const c = this.plantCands(prev.bx, prev.by).at(0) ?? {
+      x: prev.bx,
+      y: prev.by,
+      d: 0,
+      tier: 3,
+      score: 0,
+    };
+    this.commitLeg(this.makeLeg(prev, c));
+  }
+
+  private commitLeg(leg: C3HuntLeg): void {
+    const h = this.hunt;
+    if (!h) {
+      return;
+    }
+    if (leg.relaxed) {
       h.fallback++;
-      if (prev.recoil) {
+      if (this.huntLegs.length === 1) {
         h.firstFallback = true;
       }
     }
-    this.moves.push(...this.legMoves(pick));
-    this.huntLegs.push(pick);
+    this.moves.push(...this.legMoves(leg));
+    this.huntLegs.push(leg);
     h.legs++;
+  }
+
+  private pickNext(prev: C3HuntLeg): C3HuntLeg | null {
+    const cands = this.plantCands(prev.bx, prev.by);
+    const tries: Array<[PlantCand, number]> = [];
+    for (const c of cands.slice(0, C3.huntTries)) {
+      tries.push([c, C3.huntPlant]);
+    }
+    const near = cands.filter((c) => c.tier < 3 && c.d < C3.huntLegMin).sort((a, b) => a.d - b.d);
+    for (const c of near.slice(0, C3.huntTries)) {
+      tries.push([c, C3.huntPlant]);
+    }
+    for (const stop of C3.huntLongStops) {
+      for (const c of cands.slice(0, C3.huntTriesLong)) {
+        tries.push([c, stop]);
+      }
+    }
+    for (const [c, stop] of tries) {
+      const leg = this.makeLeg(prev, c, stop);
+      const cand = emptyCand();
+      cand.moves = this.legMoves(leg);
+      cand.shots = this.plantShots(leg);
+      if (this.touchBy(leg.t2, cand)) {
+        return leg;
+      }
+    }
+    return null;
+  }
+
+  private plantShots(leg: C3HuntLeg): Array<C3Shot> {
+    const pending = this.huntLegs.filter((l) => !l.planned).length;
+    const kind = (this.huntKind + pending) % 2;
+    const angles = this.plantAngles(leg, kind);
+    const speed = C3.huntShotSpeed * C3.P;
+    const lead = this.mother.r + 2;
+    const out: Array<C3Shot> = [];
+    for (const a of angles) {
+      out.push(
+        shot(
+          "hunt",
+          leg.bx + Math.cos(a) * lead,
+          leg.by + Math.sin(a) * lead,
+          a,
+          speed,
+          leg.t1,
+          C3.huntLife,
+          C3.needleD / 2,
+        ),
+      );
+    }
+    return out;
   }
 
   private plantCands(ax: number, ay: number): Array<PlantCand> {
@@ -3920,7 +4077,7 @@ export class Colony3 {
           len(x - p.x, y - p.y) * C3.huntFlee -
           (Math.abs(dep - C3.huntDepart) / DEG) * 0.8 +
           this.rng.range(0, C3.huntJitter);
-        out.push({ x, y, tier, score });
+        out.push({ x, y, d, tier, score });
       }
     }
     out.sort((a, b) => a.tier - b.tier || b.score - a.score);
@@ -3931,6 +4088,15 @@ export class Colony3 {
     if (leg.recoil) {
       return;
     }
+    const kind = this.huntKind;
+    this.huntKind = 1 - kind;
+    const angles = this.plantAngles(leg, kind);
+    if (angles.length > 0) {
+      this.huntFan(this.t, leg.t1, angles);
+    }
+  }
+
+  private plantAngles(leg: C3HuntLeg, kind: number): Array<number> {
     const p = this.player;
     const m = this.mother;
     const bearing = Math.atan2(p.y - leg.by, p.x - leg.bx);
@@ -3958,19 +4124,15 @@ export class Colony3 {
       }
       return out;
     };
-    const kind = this.huntKind;
-    this.huntKind = 1 - kind;
     const spray: Array<number> = [];
-    for (const s of C3.huntSpray) {
-      spray.push(s, -s);
+    for (const sp of C3.huntSpray) {
+      spray.push(sp, -sp);
     }
     let angles = pick(kind === 0 ? C3.huntFan : spray);
     if (kind === 0 && angles.length < C3.huntFan.length - 1) {
       angles = pick(spray);
     }
-    if (angles.length > 0) {
-      this.huntFan(this.t, leg.t1, angles);
-    }
+    return angles;
   }
 
   private huntFan(show: number, fire: number, angles: Array<number>): void {
@@ -4019,13 +4181,13 @@ export class Colony3 {
       for (const s of this.shots) {
         if (s.alive && len(s.x - p.x, s.y - p.y) < cr + s.r) {
           s.alive = false;
-          this.hurt(this.hitSource(s.fam));
+          this.hurt(this.hitSource(s.fam), s.carried === true);
           return;
         }
       }
       for (const b of this.bands) {
         if (this.bandLive(b, this.t) && this.bandSegDist(b, p.x, p.y) < cr + C3.scarWidth / 2) {
-          this.hurt("scar band");
+          this.hurt("scar band", true);
           return;
         }
       }
@@ -4043,13 +4205,18 @@ export class Colony3 {
     }
   }
 
-  private hurt(src: string): void {
+  private hurt(src: string, carried = false): void {
     const p = this.player;
     p.capsid--;
     p.recovery = C3.recovery;
     this.metrics.hits[src] = (this.metrics.hits[src] ?? 0) + 1;
     if (this.hunt) {
       this.hunt.hits++;
+      if (carried) {
+        this.hunt.hitsCarried++;
+      } else {
+        this.hunt.hitsNew++;
+      }
     } else {
       this.metrics.phaseHits[this.phase]++;
     }
@@ -4307,6 +4474,12 @@ export interface C3HuntRecord {
   firstFallback: boolean;
   unsolved: number;
   thinned: number;
+  openReach: number;
+  firstStop: number;
+  holds: number;
+  burstCut: number;
+  hitsCarried: number;
+  hitsNew: number;
   liveMean: number;
   liveMax: number;
 }
@@ -4416,6 +4589,12 @@ export function c3Record(sim: Colony3, orient: string, at: string, input = "sim"
       firstFallback: h.firstFallback,
       unsolved: h.unsolved,
       thinned: h.thinned,
+      openReach: h.openReach,
+      firstStop: h.firstStop,
+      holds: h.holds,
+      burstCut: h.burstCut,
+      hitsCarried: h.hitsCarried,
+      hitsNew: h.hitsNew,
       liveMean: h.time > 0 ? r2(h.liveSum / h.time) : 0,
       liveMax: h.liveMax,
     };
