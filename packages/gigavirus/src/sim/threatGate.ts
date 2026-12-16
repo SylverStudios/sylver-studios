@@ -14,6 +14,7 @@ export interface ThreatPlayer {
   vy: number;
   r: number;
   alive: boolean;
+  lunge?: number;
 }
 
 export interface ThreatHost {

@@ -26,7 +26,7 @@ import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
-import { DishRail, DishTells, dishBend } from "../render/dishThreatsFx.ts";
+import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
 import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
@@ -261,6 +261,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
+    this.creatures.skinOf = (c) => rotiferSkin(this.sim, c);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -1311,6 +1312,8 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "tellCancel": {
+        this.windUps.get(e.id)?.stop();
+        this.windUps.delete(e.id);
         hud().clearMark(e.id);
         this.veinFx.handle(e);
         break;

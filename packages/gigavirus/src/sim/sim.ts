@@ -533,6 +533,7 @@ export class Sim {
     if (this.stageThreats) {
       this.stageThreats.update(this.threatHost(), dt);
     }
+    this.pullPlayer(dt);
     if (this.boss) {
       this.boss.update(this.bossHost(), dt);
     }
@@ -624,7 +625,7 @@ export class Sim {
       p.vy = p.lungeDirY * sp;
       if (p.lungeActive <= 0) {
         p.lungeActive = 0;
-        const k = 1.15;
+        const k = TUNING.lunge.exitMult;
         p.vx = p.lungeDirX * this.topSpeed() * k;
         p.vy = p.lungeDirY * this.topSpeed() * k;
       }
@@ -882,12 +883,11 @@ export class Sim {
       c.vy += out.ay * haste * dt;
       this.integrateCreature(c, dt, out.cap * haste);
       if (c.species.behavior === "vortex" && c.r >= this.edibleRadius()) {
-        const hold = ctx.player.alive && ctx.safeR <= 0;
         const pulse = this.threats?.pull(c, this.time);
         if (pulse) {
-          this.applyPulse(c, pulse.aim, pulse.prey, hold ? pulse.player : 0, dt);
+          this.applyPulse(c, pulse.aim, pulse.prey, dt);
         } else if (c.vortex > 0.05) {
-          this.applyVortex(c, dt, hold && !this.threats?.pulling(this.time));
+          this.applyVortex(c, dt);
         }
       }
     }
@@ -938,7 +938,8 @@ export class Sim {
       c.species.faces &&
       !SELF_HEADING.has(c.species.behavior) &&
       !isBossPart(c.species) &&
-      !isApex(c.species)
+      !isApex(c.species) &&
+      !this.threats?.holdsHeading(c)
     ) {
       const s2 = len(c.vx, c.vy);
       if (s2 > 6) {
@@ -947,23 +948,60 @@ export class Sim {
     }
   }
 
-  private applyVortex(rot: Creature, dt: number, playerAlive: boolean): void {
-    const range = vortexRange(rot);
-    const strength = DISH_PRESSURE.pullStrength * rot.vortex;
-    const mx = rot.x + Math.cos(rot.heading) * rot.r * 0.85;
-    const my = rot.y + Math.sin(rot.heading) * rot.r * 0.85;
+  private pullPlayer(dt: number): void {
     const p = this.player;
-    if (playerAlive && p.r < rot.r) {
+    if (!p.alive || this.phase === "dead" || this.graceRadius() > 0) {
+      return;
+    }
+    const edible = this.edibleRadius();
+    for (const rot of this.creatures) {
+      if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible) {
+        continue;
+      }
+      const pulse = this.threats?.pull(rot, this.time);
+      if (!pulse?.live) {
+        continue;
+      }
+      if (pulse.player > 0 && p.r < rot.r) {
+        const m = mouthOf(rot, pulse.aim, PULSE_MOUTH);
+        const cap = playerPulseCap(p.r) * pulse.player;
+        coneAccel(m.x, m.y, pulse.aim, pulseReach(rot), p.x, p.y, cap, PULSE_PULL);
+        p.vx += PULSE_PULL.x * dt;
+        p.vy += PULSE_PULL.y * dt;
+      }
+      return;
+    }
+    for (const rot of this.creatures) {
+      if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible || p.r >= rot.r) {
+        continue;
+      }
+      if (rot.vortex <= 0.05 || this.threats?.pull(rot, this.time)) {
+        continue;
+      }
+      const range = vortexRange(rot);
+      const mx = rot.x + Math.cos(rot.heading) * rot.r * 0.85;
+      const my = rot.y + Math.sin(rot.heading) * rot.r * 0.85;
       const dx = mx - p.x;
       const dy = my - p.y;
       const d = len(dx, dy);
       if (d < range && d > 1) {
         const f =
-          strength * DISH_PRESSURE.pullPlayer * (1 - d / range) * (0.55 + 0.45 * (1 - p.r / rot.r));
+          DISH_PRESSURE.pullStrength *
+          rot.vortex *
+          DISH_PRESSURE.pullPlayer *
+          (1 - d / range) *
+          (0.55 + 0.45 * (1 - p.r / rot.r));
         p.vx += (dx / d) * f * dt;
         p.vy += (dy / d) * f * dt;
       }
     }
+  }
+
+  private applyVortex(rot: Creature, dt: number): void {
+    const range = vortexRange(rot);
+    const strength = DISH_PRESSURE.pullStrength * rot.vortex;
+    const mx = rot.x + Math.cos(rot.heading) * rot.r * 0.85;
+    const my = rot.y + Math.sin(rot.heading) * rot.r * 0.85;
     for (const c of this.creatures) {
       if (!c.alive || c === rot || c.r >= rot.r * 0.7 || isBossPart(c.species)) {
         continue;
@@ -982,15 +1020,9 @@ export class Sim {
     }
   }
 
-  private applyPulse(rot: Creature, aim: number, prey: number, player: number, dt: number): void {
-    const m = mouthOf(rot, rot.heading, PULSE_MOUTH);
+  private applyPulse(rot: Creature, aim: number, prey: number, dt: number): void {
+    const m = mouthOf(rot, aim, PULSE_MOUTH);
     const reach = pulseReach(rot);
-    const p = this.player;
-    if (player > 0 && p.r < rot.r) {
-      coneAccel(m.x, m.y, aim, reach, p.x, p.y, playerPulseCap(p.r) * player, PULSE_PULL);
-      p.vx += PULSE_PULL.x * dt;
-      p.vy += PULSE_PULL.y * dt;
-    }
     const edible = this.edibleRadius();
     const strength = DISH_PRESSURE.pullStrength * PULSE.prey * prey;
     for (const c of this.creatures) {
@@ -1008,7 +1040,7 @@ export class Sim {
       c.vy += PULSE_PULL.y * dt;
     }
     if (rot.vortex > 0.05) {
-      this.applyVortex(rot, dt, false);
+      this.applyVortex(rot, dt);
     }
   }
 
@@ -2498,6 +2530,7 @@ export class Sim {
     h.player.vx = p.vx;
     h.player.vy = p.vy;
     h.player.r = p.r;
+    h.player.lunge = p.lungeActive;
     h.player.alive = p.alive && this.phase !== "dead";
     h.edibleR = this.edibleRadius();
     h.topSpeed = this.topSpeed();
