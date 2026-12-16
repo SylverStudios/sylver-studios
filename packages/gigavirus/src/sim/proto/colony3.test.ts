@@ -4,7 +4,7 @@ import { DodgePilot, HoldPilot, OrbitPilot, ParkPilot } from "./c3pilot.ts";
 import type { C3Pilot } from "./c3pilot.ts";
 import { dishClamp, dishSd } from "./c3route.ts";
 import { C3, C3_KITS, c3Record, Colony3, colony3Config, growthBudget } from "./colony3.ts";
-import type { C3Band, C3Input } from "./colony3.ts";
+import type { C3Band, C3Input, C3Volley } from "./colony3.ts";
 import type { C3Seed } from "./c3feed.ts";
 
 const DT = 1 / 120;
@@ -766,6 +766,8 @@ describe("colony3 feed", () => {
     }
     expect(bursts).toBeGreaterThan(0);
     const sizes: Array<number> = [];
+    const firstSite = { x: 0, y: 0 };
+    let firstWake: Array<C3Volley> = [];
     for (let meal = 0; meal < 3 && sim.result === "none"; meal++) {
       expect(sim.huntMeal).toBe(meal);
       sizes.push(sim.mother.r * 2);
@@ -774,6 +776,23 @@ describe("colony3 feed", () => {
       sim.player.x = m.x - (m.x / cl) * (m.r + sim.bodyR - 6);
       sim.player.y = m.y - (m.y / cl) * (m.r + sim.bodyR - 6);
       sim.step(DT, IDLE);
+      if (meal === 0) {
+        for (const e of sim.drainEvents()) {
+          if (e.type === "swallow") {
+            firstSite.x = e.x;
+            firstSite.y = e.y;
+          }
+        }
+        firstWake = sim.volleys.filter((v) => v.fam === "wake");
+        expect(firstWake.length).toBeGreaterThan(0);
+      }
+      if (meal === 1) {
+        const o = { x: 0, y: 0, vx: 0, vy: 0 };
+        for (const v of firstWake) {
+          sim.volleyAt(v, sim.t, o);
+          expect(len(o.x - firstSite.x, o.y - firstSite.y)).toBeLessThan(1e-6);
+        }
+      }
       if (meal < 2) {
         expect(sim.result).toBe("none");
         expect(sim.huntMeal).toBe(meal + 1);
@@ -785,6 +804,7 @@ describe("colony3 feed", () => {
       }
     }
     expect(sim.result).toBe("won");
+    expect(sim.devoured).toBe(true);
     expect(sizes[1]).toBeLessThan(sizes[0]);
     expect(sizes[2]).toBeLessThan(sizes[1]);
     const rec = c3Record(sim, "portrait", "t").hunt;

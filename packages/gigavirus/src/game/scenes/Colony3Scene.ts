@@ -228,6 +228,7 @@ export class Colony3Scene extends Phaser.Scene {
       this.label.setPosition(L.safe.left + 6 * u, L.h - L.safe.bottom - this.label.height - 3 * u);
     }
     this.label.setTint(hunt ? HUNT_TINT : COLORS.dim);
+    this.label.setVisible(!this.sim.devoured);
     this.teach?.destroy();
     this.teach = null;
     this.teachDesk = this.deskTeach();
@@ -416,6 +417,7 @@ export class Colony3Scene extends Phaser.Scene {
           stop = true;
           break;
         case "devour":
+          this.label.setVisible(false);
           haptic([40, 30, 60]);
           this.stopT = 0.1;
           stop = true;

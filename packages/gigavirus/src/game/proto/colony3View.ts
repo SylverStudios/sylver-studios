@@ -334,6 +334,9 @@ export class Colony3View {
   }
 
   private drawMother(sim: Colony3): void {
+    if (sim.devoured) {
+      return;
+    }
     const g = this.g;
     const m = sim.mother;
     const x = this.sx(m.x, m.y);
@@ -764,7 +767,7 @@ export class Colony3View {
         continue;
       }
       const u = Math.min(1, Math.max(0, 1 - (v.fire - sim.t) / 0.65));
-      sim.anchorAt(v.anchor, v.slot, sim.t, tmp);
+      sim.volleyAt(v, sim.t, tmp);
       const ox = this.sx(tmp.x, tmp.y);
       const oy = this.sy(tmp.x, tmp.y);
       const lead =
