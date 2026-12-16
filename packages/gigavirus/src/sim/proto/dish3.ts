@@ -1,5 +1,8 @@
 import { clamp, len, TAU } from "../math.ts";
 import { Rng } from "../rng.ts";
+import { FollowCamera, knotAt } from "../camera/followCamera.ts";
+import type { CameraBounds, CameraTarget, CameraTuning } from "../camera/followCamera.ts";
+import { CueClock, hiddenBudget, reactionBudget } from "../camera/reaction.ts";
 import { seedAt, seedPath, segPointDist } from "./c3feed.ts";
 import type { C3Seed, Dish, SeedFlight, Vec } from "./c3feed.ts";
 import { newHands, stepHands } from "./c3hands.ts";
@@ -54,8 +57,6 @@ export const D3 = {
   vetoSpeed: 0.8,
   vetoDt: 1 / 30,
   pointBlank: 40,
-  cueMin: 1,
-  cuePad: 0.55,
   railBand: 70,
   railVolley: 260,
   railMerge: 12 * DEG,
@@ -121,6 +122,7 @@ export interface D3Camera {
   lead: number;
   leadMax: number;
   leadDecay: number;
+  velTau: number;
   dashLag: number;
   wallAllow: number;
   refW: number;
@@ -137,6 +139,7 @@ export const D3_CAMERA: D3Camera = {
   lead: 0.14,
   leadMax: 26,
   leadDecay: 0.18,
+  velTau: 0.1,
   dashLag: 0.2,
   wallAllow: 24,
   refW: 358,
@@ -163,6 +166,7 @@ export function dish3Camera(o: D3CameraParams = {}): D3Camera {
     lead: pick(o.lead, c.lead, 0, 1.5),
     leadMax: pick(o.leadMax, c.leadMax, 0, 200),
     leadDecay: pick(o.leadDecay, c.leadDecay, 0.01, 3),
+    velTau: pick(o.velTau, c.velTau, 0.005, 3),
     dashLag: pick(o.dashLag, c.dashLag, 0.02, 1),
     wallAllow: pick(o.wallAllow, c.wallAllow, -200, 400),
     refW: pick(o.refW, c.refW, 100, 2000),
@@ -171,8 +175,33 @@ export function dish3Camera(o: D3CameraParams = {}): D3Camera {
   };
 }
 
+export function reversalOf(accelT: number): number {
+  return accelT * Math.log10(20);
+}
+
 export function reactBudget(accelT: number): number {
-  return Math.max(D3.cueMin, D3.cuePad + (accelT * Math.log(20)) / Math.LN10);
+  return reactionBudget(reversalOf(accelT));
+}
+
+export function d3Tuning(c: D3Camera): CameraTuning {
+  return {
+    follow: !c.fixed,
+    viewW: c.refW,
+    viewH: c.refH,
+    knots: [
+      { body: D3.startD, zoom: c.zoom14, past: c.wallAllow },
+      { body: D3.endD, zoom: c.zoom26, past: c.wallAllow },
+    ],
+    zoomEase: c.zoomEase,
+    lag: c.lag,
+    lead: c.lead,
+    leadMax: c.leadMax,
+    leadDecay: c.leadDecay,
+    velTau: c.velTau,
+    dashLag: c.dashLag,
+    bias: 0,
+    biasEase: 0.3,
+  };
 }
 
 export type D3Species = "coccus" | "bacillus" | "vibrio" | "para" | "teacher";
@@ -243,6 +272,7 @@ export interface D3Attack {
   fired: boolean;
   meal: string;
   seen: boolean;
+  hidden: boolean;
 }
 
 export interface D3Body {
@@ -272,7 +302,6 @@ export interface D3Body {
   startleAt: number;
   phase: number;
   attacks: number;
-  cueAt: number;
   suppressAt: number;
 }
 
@@ -527,9 +556,7 @@ export class Dish3 {
   events: Array<D3Event> = [];
   rail: Array<D3Rail> = [];
   readonly metrics: D3Metrics;
-  camX = 0;
-  camY = 0;
-  zoom: number;
+  readonly camera: FollowCamera;
   ppu = 1;
   viewW = 0;
   viewH = 0;
@@ -545,14 +572,15 @@ export class Dish3 {
   killCue = -1;
   meals = 0;
   readonly budget: number;
-  private fvX = 0;
-  private fvY = 0;
+  readonly hiddenNeed: number;
   private nextId = 1;
   private nextDirect = 0;
   private nextBud = 0;
   private teacherSpawned = false;
   private readonly shotOwner = new Map<number, number>();
-  private readonly shotCue = new Map<number, number>();
+  private readonly shotCue = new CueClock();
+  private readonly bodyCue = new CueClock();
+  private readonly shotNeed = new Map<number, number>();
   private readonly shotAtk = new Map<number, number>();
   private readonly contested = new Set<string>();
   private lastThreat = 0;
@@ -570,10 +598,11 @@ export class Dish3 {
     this.rng = new Rng(seed ^ 0x0d_15_83);
     this.R = cam.dish / 2;
     this.dish = { hw: this.R, hh: this.R, rc: this.R };
-    this.zoom = cam.zoom14;
+    this.camera = new FollowCamera(d3Tuning(cam));
     this.playW = cam.refW;
     this.playH = cam.refH;
     this.budget = reactBudget(cfg.accelT);
+    this.hiddenNeed = hiddenBudget(reversalOf(cfg.accelT));
     const a0 = this.rng.angle();
     const r0 = this.R * this.rng.range(0.15, 0.35);
     this.player = newHands(this.kit, Math.cos(a0) * r0, Math.sin(a0) * r0, D3.startD);
@@ -608,9 +637,24 @@ export class Dish3 {
       lastThirdAt: -1,
     };
     this.view();
-    this.camX = this.player.x;
-    this.camY = this.player.y;
+    this.camera.reset(this.camTarget(), this.bounds());
+    if (cam.fixed) {
+      this.camera.zoom = this.fixedZoom();
+    }
+    this.view();
     this.opening();
+  }
+
+  get camX(): number {
+    return this.camera.x;
+  }
+
+  get camY(): number {
+    return this.camera.y;
+  }
+
+  get zoom(): number {
+    return this.camera.zoom;
   }
 
   get bodyR(): number {
@@ -644,22 +688,45 @@ export class Dish3 {
   }
 
   zoomTarget(d: number = this.player.d): number {
-    const u = clamp((d - D3.startD) / (D3.endD - D3.startD), 0, 1);
-    return this.cam.zoom14 + (this.cam.zoom26 - this.cam.zoom14) * u;
+    return knotAt(this.camera.tuning.knots, d).zoom;
   }
 
-  private view(): void {
+  private fit(): number {
     const land = this.playW > this.playH;
     const rw = land ? this.cam.refH : this.cam.refW;
     const rh = land ? this.cam.refW : this.cam.refH;
-    const fit = Math.min(this.playW / rw, this.playH / rh);
-    if (this.cam.fixed) {
-      this.ppu = Math.min(this.playW, this.playH) / (this.cam.dish + 24);
-    } else {
-      this.ppu = Math.max(this.zoom * fit, D3.minVirusCss / this.player.d, D3.minCueCss);
+    return Math.min(this.playW / rw, this.playH / rh);
+  }
+
+  private fixedZoom(): number {
+    return Math.min(this.playW, this.playH) / (this.cam.dish + 24) / this.fit();
+  }
+
+  private bounds(): CameraBounds {
+    return { hw: this.R, hh: this.R };
+  }
+
+  private camTarget(): CameraTarget {
+    const p = this.player;
+    let x = p.x;
+    let y = p.y;
+    if (this.chamberAt >= 0) {
+      const u = smooth((this.t - this.chamberAt) / D3.withdrawTime);
+      x += (this.chamberX - x) * u;
+      y += (this.chamberY - y) * u;
     }
-    this.viewW = this.playW / 2 / this.ppu;
-    this.viewH = this.playH / 2 / this.ppu;
+    return { x, y, vx: p.vx, vy: p.vy, body: p.d, dash: p.lungeT >= 0 };
+  }
+
+  private view(): void {
+    const fit = this.fit();
+    const cam = this.camera;
+    cam.tuning.viewW = this.playW / fit;
+    cam.tuning.viewH = this.playH / fit;
+    cam.floor = this.cam.fixed ? 0 : Math.max(D3.minVirusCss / this.player.d, D3.minCueCss) / fit;
+    this.ppu = cam.zoom * fit;
+    this.viewW = cam.halfW;
+    this.viewH = cam.halfH;
   }
 
   onScreen(x: number, y: number, pad = 0): boolean {
@@ -839,7 +906,6 @@ export class Dish3 {
       startleAt: Number.NEGATIVE_INFINITY,
       phase: this.rng.range(0, TAU),
       attacks: 0,
-      cueAt: Number.NaN,
       suppressAt: Number.NEGATIVE_INFINITY,
     };
     if (!bud) {
@@ -896,51 +962,20 @@ export class Dish3 {
   }
 
   private stepCam(dt: number): void {
-    const c = this.cam;
-    const p = this.player;
-    this.zoom += (this.zoomTarget() - this.zoom) * (1 - Math.exp(-dt / c.zoomEase));
-    this.view();
-    if (c.fixed) {
-      this.camX = 0;
-      this.camY = 0;
+    const cam = this.camera;
+    if (this.cam.fixed) {
+      cam.step(dt, this.camTarget(), this.bounds(), { zoom: this.fixedZoom() });
+      this.view();
       return;
     }
-    if (p.lungeT < 0) {
-      const kf = 1 - Math.exp(-dt / c.leadDecay);
-      this.fvX += (p.vx - this.fvX) * kf;
-      this.fvY += (p.vy - this.fvY) * kf;
-    }
-    let lx = this.fvX * c.lead;
-    let ly = this.fvY * c.lead;
-    const ll = len(lx, ly);
-    if (ll > c.leadMax) {
-      lx *= c.leadMax / ll;
-      ly *= c.leadMax / ll;
-    }
-    let tx = p.x + lx;
-    let ty = p.y + ly;
-    if (this.chamberAt >= 0) {
-      const u = smooth((this.t - this.chamberAt) / D3.withdrawTime);
-      tx += (this.chamberX - tx) * u;
-      ty += (this.chamberY - ty) * u;
-    }
-    const k = 1 - Math.exp(-dt / c.lag);
-    this.camX += (tx - this.camX) * k;
-    this.camY += (ty - this.camY) * k;
-    const lagMax = c.dashLag * this.shortSpan;
-    const dx = p.x - this.camX;
-    const dy = p.y - this.camY;
-    const dl = len(dx, dy);
-    if (dl > lagMax && this.chamberAt < 0) {
-      this.camX = p.x - (dx / dl) * lagMax;
-      this.camY = p.y - (dy / dl) * lagMax;
-    }
-    const lim = this.R - Math.min(this.viewW, this.viewH) + c.wallAllow;
-    const cr = len(this.camX, this.camY);
+    cam.step(dt, this.camTarget(), this.bounds(), { noLead: this.chamberAt >= 0 });
+    const lim = this.R - Math.min(cam.halfW, cam.halfH) + this.cam.wallAllow;
+    const cr = len(cam.x, cam.y);
     if (lim > 0 && cr > lim) {
-      this.camX *= lim / cr;
-      this.camY *= lim / cr;
+      cam.x *= lim / cr;
+      cam.y *= lim / cr;
     }
+    this.view();
   }
 
   private stepBodies(): void {
@@ -985,8 +1020,12 @@ export class Dish3 {
       b.h = this.tmp.h;
       const a = b.atk;
       if (a) {
-        if (!a.fired && !this.onScreen(b.x, b.y, 4) && !this.railed(b.id)) {
-          a.seen = false;
+        if (!a.fired && !this.onScreen(b.x, b.y, 4)) {
+          if (this.railed(b.id)) {
+            a.hidden = true;
+          } else {
+            a.seen = false;
+          }
         }
         if (!a.fired && t >= a.fireAt) {
           this.fire(b, a);
@@ -1258,8 +1297,9 @@ export class Dish3 {
     if (a.kind === "fan" || a.kind === "ring") {
       for (const s of a.shots) {
         this.queued.push(s);
+        this.shotNeed.set(s.id, a.hidden || !a.seen ? this.hiddenNeed : this.budget);
         if (a.seen) {
-          this.shotCue.set(s.id, a.tellAt);
+          this.shotCue.start(s.id, a.tellAt);
         }
       }
       for (const s of a.seeds) {
@@ -1306,7 +1346,8 @@ export class Dish3 {
       for (const k of this.shotOwner.keys()) {
         if (!ids.has(k) && !this.queued.some((q) => q.id === k) && !this.pendingShot(k)) {
           this.shotOwner.delete(k);
-          this.shotCue.delete(k);
+          this.shotCue.forget(k);
+          this.shotNeed.delete(k);
           this.shotAtk.delete(k);
         }
       }
@@ -1439,28 +1480,12 @@ export class Dish3 {
       }
       const owner = this.shotOwner.get(s.id) ?? -s.id;
       const vis = this.onScreen(s.x, s.y, s.r) || this.cueIds.has(-1000 - owner);
-      const cur = this.shotCue.get(s.id);
-      if (vis) {
-        if (cur === undefined || Number.isNaN(cur)) {
-          this.shotCue.set(s.id, t);
-        }
-      } else {
-        this.shotCue.set(s.id, Number.NaN);
-      }
+      this.shotCue.update(s.id, t, vis);
     }
     for (const b of this.bodies) {
-      if (!this.active(b)) {
-        b.cueAt = Number.NaN;
-        continue;
-      }
-      const vis = this.onScreen(b.x, b.y, b.rad + b.half) || this.cueIds.has(b.id);
-      if (vis) {
-        if (Number.isNaN(b.cueAt)) {
-          b.cueAt = t;
-        }
-      } else {
-        b.cueAt = Number.NaN;
-      }
+      const vis =
+        this.active(b) && (this.onScreen(b.x, b.y, b.rad + b.half) || this.cueIds.has(b.id));
+      this.bodyCue.update(b.id, t, vis);
     }
     this.cueIds.clear();
   }
@@ -1606,8 +1631,8 @@ export class Dish3 {
       for (const s of this.shots) {
         if (s.alive && len(s.x - p.x, s.y - p.y) < cr + s.r) {
           s.alive = false;
-          const cue = t - (this.shotCue.get(s.id) ?? Number.NaN);
-          if (!(cue >= this.budget)) {
+          const cue = this.shotCue.age(s.id, t);
+          if (cue < (this.shotNeed.get(s.id) ?? this.hiddenNeed)) {
             this.metrics.suppressed++;
             continue;
           }
@@ -1626,8 +1651,9 @@ export class Dish3 {
       pose.y = b.y;
       pose.h = b.h;
       if (this.capsuleDist(b, pose, p.x, p.y) < cr + b.rad) {
-        const cue = t - b.cueAt;
-        if (!(cue >= this.budget)) {
+        const cue = this.bodyCue.age(b.id, t);
+        const need = b.atk && (b.atk.hidden || !b.atk.seen) ? this.hiddenNeed : this.budget;
+        if (cue < need) {
           if (t - b.suppressAt > C3.recovery) {
             this.metrics.suppressed++;
           }
@@ -2343,6 +2369,7 @@ export class Dish3 {
       fired: false,
       meal,
       seen: true,
+      hidden: false,
     };
   }
 
@@ -2820,6 +2847,7 @@ export interface D3RunRecord {
   control: unknown;
   camera: D3Camera;
   budget: number;
+  hiddenBudget: number;
   result: string;
   killedBy: string;
   killCue: number;
@@ -2907,6 +2935,7 @@ export function d3Record(
     control,
     camera: sim.cam,
     budget: r2(sim.budget),
+    hiddenBudget: r2(sim.hiddenNeed),
     result: sim.result,
     killedBy: sim.killedBy,
     killCue: sim.killCue,
