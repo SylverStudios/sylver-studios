@@ -504,6 +504,22 @@
     "loop": false
   },
   {
+    "key": "sfx.colony.pod",
+    "files": ["sfx.colony.pod.ogg", "sfx.colony.pod.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.colony.fan",
+    "files": ["sfx.colony.fan.ogg", "sfx.colony.fan.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.colony.scar.charge",
     "files": ["sfx.colony.scar.charge.ogg", "sfx.colony.scar.charge.mp3"],
     "type": "sfx",
