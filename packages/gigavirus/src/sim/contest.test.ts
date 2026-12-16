@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { coverZones } from "../game/ui/coverZones.ts";
 import { COLONY, colonyOf } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
@@ -67,6 +68,10 @@ function fightStarted(sim: Sim): void {
 }
 
 const seen: Array<SimEvent> = [];
+
+function pollenTell(e: SimEvent): boolean {
+  return e.type === "colonyAttack" && e.kind === "pollen" && e.phase === "tell";
+}
 
 function stepN(sim: Sim, n: number): Array<SimEvent> {
   const out: Array<SimEvent> = [];
@@ -444,6 +449,42 @@ describe("the Colony feed fight", () => {
     sim.setControlZones([]);
     const later = watchN(sim, 240);
     expect(later.some((e) => e.type === "colonyAttack" && e.phase === "tell")).toBe(true);
+  });
+
+  it("treats the onboarding prompt plate as covered screen for her Pollen tell", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const W = 780;
+    const H = 1688;
+    const plate = { x: 210, y: 1155, w: 360, h: 48 };
+    const zones = coverZones(plate, W, H);
+    const fx = (plate.x + plate.w / 2) / W;
+    const fy = (plate.y + plate.h / 2) / H;
+    const hold = (covered: boolean, frames: number): Array<SimEvent> => {
+      const out: Array<SimEvent> = [];
+      for (let i = 0; i < frames; i++) {
+        const p = sim.player;
+        const d = len(boss.x, boss.y) || 1;
+        const ux = -boss.x / d;
+        const uy = -boss.y / d;
+        p.x = boss.x + ux * (boss.r + 320);
+        p.y = boss.y + uy * (boss.r + 320);
+        p.vx = 0;
+        p.vy = 0;
+        const w = 1050;
+        const h = (w * H) / W;
+        const sx = boss.x + ux * boss.r;
+        const sy = boss.y + uy * boss.r;
+        sim.setView({ x: sx - fx * w, y: sy - fy * h, w, h });
+        sim.setControlZones(covered ? zones : []);
+        out.push(...stepN(sim, 1));
+      }
+      return out;
+    };
+    expect(hold(true, 600).some(pollenTell)).toBe(false);
+    expect(hold(false, 300).some(pollenTell)).toBe(true);
   });
 
   it("widens the fight camera from 720 to 1,050 and sizes the meter to her entry ratio", () => {
