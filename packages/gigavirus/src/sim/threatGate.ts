@@ -95,8 +95,9 @@ export function underControl(
   zones: ReadonlyArray<ViewZone>,
   x: number,
   y: number,
+  r = 0,
 ): boolean {
-  return zones.some((z) => len(x - v.x - z.x * v.w, y - v.y - z.y * v.h) < z.r * v.w);
+  return zones.some((z) => len(x - v.x - z.x * v.w, y - v.y - z.y * v.h) < z.r * v.w + r);
 }
 
 export function clearOfControls(
@@ -202,11 +203,6 @@ export class ThreatGate {
     }
     this.heldAt.set(c.id, t);
     return false;
-  }
-
-  heldRecently(id: number, t: number): boolean {
-    const last = this.heldAt.get(id);
-    return last !== undefined && t - last <= this.numbers.heldGap;
   }
 
   adopt(child: number, parent: number, since?: number): void {

@@ -1,4 +1,3 @@
-import { REACT_BASE } from "./camera/reaction.ts";
 import { len } from "./math.ts";
 import { clearOfControls, CommitSlots, inView, ThreatGate, underControl } from "./threatGate.ts";
 import type {
@@ -18,8 +17,6 @@ export const VEIN_THREAT = {
   edgeBudget: 1.25,
   heldGap: 0.5,
   seenBefore: 0.25,
-  freshRead: REACT_BASE,
-  incomingClose: 0.1,
   railScreens: 0.9,
   railClose: 0.1,
   railHorizon: 1.25,
@@ -61,6 +58,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
   private readonly tells = new Map<number, number>();
   private readonly full = new Map<number, number>();
   private readonly volleys = new Set<number>();
+  private readonly released = new Set<number>();
   private recuedAt = Number.NEGATIVE_INFINITY;
 
   get budget(): number {
@@ -106,21 +104,8 @@ export class VeinThreats implements StageThreats, ThreatReader {
     );
   }
 
-  incoming(c: Creature, host: ThreatHost): boolean {
-    if (c.species.hazard || veinCommitted(c)) {
-      return true;
-    }
-    const t = host.time;
-    if (
-      !this.gate.seen.has(c.id) ||
-      this.gate.age(c.id, t) < VEIN_THREAT.freshRead ||
-      this.gate.heldRecently(c.id, t)
-    ) {
-      return true;
-    }
-    const p = host.player;
-    const fp = host.flowAt(p.x, p.y, FLOW_A);
-    return this.closing(c, host, fp.x, fp.y) >= host.topSpeed * VEIN_THREAT.incomingClose;
+  incoming(_c: Creature, _host: ThreatHost): boolean {
+    return true;
   }
 
   allowHit(c: Creature, host: ThreatHost): boolean {
@@ -169,6 +154,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
   forget(id: number): void {
     this.gate.forget(id);
     this.tells.delete(id);
+    this.released.delete(id);
     this.full.delete(id);
   }
 
@@ -192,7 +178,8 @@ export class VeinThreats implements StageThreats, ThreatReader {
 
   private fullySeen(c: Creature, host: ThreatHost): boolean {
     return (
-      inView(host.view, c.x, c.y, c.r, VEIN_THREAT.readInset) && this.sight(c, host) === "seen"
+      inView(host.view, c.x, c.y, c.r, VEIN_THREAT.readInset) &&
+      !underControl(host.view, host.zones, c.x, c.y, c.r)
     );
   }
 
@@ -218,6 +205,14 @@ export class VeinThreats implements StageThreats, ThreatReader {
       host.emit({ type: "tellCancel", id: c.id });
     }
     this.tells.delete(c.id);
+  }
+
+  private abandon(c: Creature, host: ThreatHost): void {
+    c.telegraph = 0;
+    c.telegraphKind = 0;
+    c.alert = 0;
+    this.metrics.cancelled++;
+    host.emit({ type: "tellCancel", id: c.id });
   }
 
   private trackFull(host: ThreatHost): void {
@@ -255,13 +250,19 @@ export class VeinThreats implements StageThreats, ThreatReader {
       const c = host.byId(id);
       if (!c || !c.alive) {
         this.tells.delete(id);
+        this.released.delete(id);
         continue;
       }
       if (veinTelling(c)) {
         if (this.unread(c, host, start)) {
           this.cancel(c, host);
         }
-      } else if (!veinCommitted(c) && !this.volleys.has(id)) {
+      } else if (veinCommitted(c) || this.volleys.has(id)) {
+        this.released.add(id);
+      } else {
+        if (!this.released.delete(id)) {
+          this.abandon(c, host);
+        }
         this.tells.delete(id);
       }
     }

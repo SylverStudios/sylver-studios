@@ -3,7 +3,9 @@ import type { SimEvent } from "./events.ts";
 import { Sim } from "./sim.ts";
 import type { StageThreats } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
+import { viewFor } from "./bot.ts";
 import type { SimInput, ViewRect } from "./types.ts";
+import { veinCommitted } from "./veinBehaviors.ts";
 import { VEIN_SLOTS, VEIN_THREAT, VeinThreats } from "./veinThreats.ts";
 
 const dt = 1 / 60;
@@ -115,12 +117,46 @@ describe("Vein threat host", () => {
     expect(firstHit).toBeGreaterThanOrEqual(VEIN_THREAT.visibleBudget);
   });
 
-  it("lets a red body the player has seen and swims into hit at once", () => {
+  it.each([
+    [1, "monocyte", 25, 48, 90, 45],
+    [4, "redcell", 14, 15, 38, 40],
+  ] as const)(
+    "holds an idle player's drift into a fresh body until its full read (seed %i, %s)",
+    (seed, kind, pr, cr, d, deg) => {
+      const sim = new Sim({ seed, stageId: "vein" });
+      sim.graceEnabled = false;
+      sim.clearCreatures();
+      sim.setPlayerRadius(pr);
+      sim.drainEvents();
+      sim.player.x = 600;
+      sim.player.y = 0;
+      const a = (deg * Math.PI) / 180;
+      const c = sim.debugSpawn(kind, 600 + d * Math.cos(a), d * Math.sin(a), cr);
+      let firstHit = -1;
+      let held = 0;
+      for (let i = 0; i < 92 && firstHit < 0; i++) {
+        for (const e of stepN(sim, 1, idle, () => viewFor(sim, 0.46))) {
+          if (e.type === "hit" && e.byId === c.id) {
+            firstHit = sim.time;
+          }
+          if (e.type === "heldBack" && e.id === c.id) {
+            held++;
+          }
+        }
+      }
+      expect(held).toBeGreaterThan(0);
+      if (firstHit >= 0) {
+        expect(firstHit).toBeGreaterThanOrEqual(host(sim).gate.budget);
+      }
+    },
+  );
+
+  it("lets a red body that has had its full read hit the player who swims into it", () => {
     const sim = veinSim();
     sim.setPlayerRadius(14);
     const c = sim.debugSpawn("redcell", 70, 0, 26);
     c.age = 10;
-    stepN(sim, Math.ceil((VEIN_THREAT.freshRead + 0.1) / dt), idle, () => around(sim));
+    stepN(sim, Math.ceil((VEIN_THREAT.visibleBudget + 0.1) / dt), idle, () => around(sim));
     c.x = sim.player.x + 70;
     c.y = sim.player.y;
     c.vx = 0;
@@ -134,7 +170,7 @@ describe("Vein threat host", () => {
       }
     }
     expect(hitAt).toBeGreaterThan(0);
-    expect(hitAt).toBeLessThan(VEIN_THREAT.visibleBudget - VEIN_THREAT.freshRead);
+    expect(hitAt).toBeLessThan(0.5);
   });
 
   it("gives a newborn red body no free contact", () => {
@@ -199,6 +235,65 @@ describe("Vein threat host", () => {
     expect(n.telegraph).toBe(0);
     expect(events.filter((e) => e.type === "tellCancel")).toHaveLength(1);
   });
+
+  it("counts the lead-in only while the whole body is clear of the controls", () => {
+    const sim = veinSim({ x: -150, y: -100, w: 300, h: 200 });
+    sim.godMode = true;
+    sim.setPlayerRadius(16);
+    const n = sim.debugSpawn("neutrophil", 170, 0, 26);
+    n.age = 10;
+    const events = stepN(sim, 60);
+    const view: ViewRect = { x: -100, y: -100, w: 300, h: 200 };
+    sim.setView(view);
+    for (let i = 0; i < 60; i++) {
+      const y = (n.y + 26 - view.y) / view.h;
+      sim.setControlZones([{ x: (n.x - view.x) / view.w, y, r: 0.05 }]);
+      events.push(...stepN(sim, 1));
+    }
+    expect(events.some((e) => e.type === "enemyWindup" && e.id === n.id)).toBe(false);
+    sim.setControlZones([]);
+    const shown = sim.time;
+    let windAt = -1;
+    for (let i = 0; i < 120 && windAt < 0; i++) {
+      if (stepN(sim, 1).some((e) => e.type === "enemyWindup" && e.id === n.id)) {
+        windAt = sim.time;
+      }
+    }
+    expect(windAt - shown).toBeGreaterThanOrEqual(VEIN_THREAT.seenBefore);
+  });
+
+  it.each([
+    ["lymphocyte", 16, 90, 22, "alert", 30],
+    ["neutrophil", 16, 110, 26, "enemyWindup", 34],
+    ["bcell", 30, 300, 38, "enemyWindup", 50],
+  ] as const)(
+    "cancels a %s tell and clears its mark when it becomes edible",
+    (kind, pr, x, cr, start, grown) => {
+      const sim = veinSim();
+      sim.godMode = true;
+      sim.setPlayerRadius(pr);
+      const c = sim.debugSpawn(kind, x, 0, cr);
+      c.age = 10;
+      let told = false;
+      for (let i = 0; i < 60 * 3 && !told; i++) {
+        told = stepN(sim, 1).some((e) => e.type === start && e.id === c.id);
+      }
+      expect(told).toBe(true);
+      expect(c.alert).toBeGreaterThan(0);
+      sim.setPlayerRadius(grown);
+      expect(c.r).toBeLessThan(sim.edibleRadius());
+      const events = stepN(sim, 2);
+      expect(events.filter((e) => e.type === "tellCancel" && e.id === c.id)).toHaveLength(1);
+      expect(c.alert).toBe(0);
+      expect(c.telegraph).toBe(0);
+      expect(veinCommitted(c)).toBe(false);
+      const later = stepN(sim, 90);
+      expect(
+        later.some((e) => (e.type === "enemyLunge" || e.type === "antibodyFire") && e.id === c.id),
+      ).toBe(false);
+      expect(later.some((e) => e.type === "tellCancel" && e.id === c.id)).toBe(false);
+    },
+  );
 
   it("cancels a wind-up that a pause or draft interrupted", () => {
     const sim = veinSim();
