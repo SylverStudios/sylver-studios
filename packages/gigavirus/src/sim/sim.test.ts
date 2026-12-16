@@ -4,7 +4,7 @@ import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
-import type { SimInput } from "./types.ts";
+import type { Creature, SimInput } from "./types.ts";
 
 const dt = 1 / 60;
 
@@ -49,6 +49,13 @@ function freeze(sim: Sim, id: number): void {
   c.stun = 999;
 }
 
+function warned(sim: Sim, c: Creature): Creature {
+  const gate = sim.stageThreats!.gate;
+  gate.cue.start(c.id, sim.time - gate.hidden);
+  gate.seen.add(c.id);
+  return c;
+}
+
 describe("size rule", () => {
   it("eats strictly smaller creatures and grows by area", () => {
     const sim = quietSim();
@@ -65,7 +72,7 @@ describe("size rule", () => {
 
   it("treats an equal-radius creature as dangerous", () => {
     const sim = quietSim();
-    const c = sim.debugSpawn("coccus", 15, 0, sim.player.r);
+    const c = warned(sim, sim.debugSpawn("coccus", 15, 0, sim.player.r));
     freeze(sim, c.id);
     const events = stepN(sim, 2);
     expect(c.edible).toBe(false);
@@ -76,7 +83,7 @@ describe("size rule", () => {
   it("spills 12% of mass as recollectable motes and grants invulnerability", () => {
     const sim = quietSim();
     const mass = sim.player.mass;
-    const big = sim.debugSpawn("amoeba", 30, 0, 30);
+    const big = warned(sim, sim.debugSpawn("amoeba", 30, 0, 30));
     freeze(sim, big.id);
     const events = stepN(sim, 2);
     const hit = events.find((e) => e.type === "hit");
@@ -90,7 +97,7 @@ describe("size rule", () => {
 
   it("names the species that hit the player", () => {
     const sim = quietSim();
-    const big = sim.debugSpawn("amoeba", 30, 0, 30);
+    const big = warned(sim, sim.debugSpawn("amoeba", 30, 0, 30));
     freeze(sim, big.id);
     const hit = stepN(sim, 2).find((e) => e.type === "hit");
     expect(hit?.type === "hit" ? hit.bySpecies : undefined).toBe("amoeba");
@@ -99,7 +106,7 @@ describe("size rule", () => {
   it("dies at zero capsid", () => {
     const sim = quietSim();
     sim.player.capsid = 1;
-    const big = sim.debugSpawn("amoeba", 30, 0, 30);
+    const big = warned(sim, sim.debugSpawn("amoeba", 30, 0, 30));
     freeze(sim, big.id);
     const events = stepN(sim, 2);
     expect(events.some((e) => e.type === "death")).toBe(true);
@@ -208,7 +215,7 @@ describe("mutations in play", () => {
     const sim = quietSim();
     sim.applyMutation("titan");
     expect(sim.player.maxCapsid).toBe(TUNING.capsid.start + 2);
-    const big = sim.debugSpawn("amoeba", 25, 0, 20);
+    const big = warned(sim, sim.debugSpawn("amoeba", 25, 0, 20));
     freeze(sim, big.id);
     stepN(sim, 2);
     expect(big.r).toBeCloseTo(14, 5);
@@ -218,7 +225,7 @@ describe("mutations in play", () => {
     const sim = quietSim();
     sim.applyMutation("dormant");
     sim.player.capsid = 1;
-    const big = sim.debugSpawn("amoeba", 25, 0, 20);
+    const big = warned(sim, sim.debugSpawn("amoeba", 25, 0, 20));
     freeze(sim, big.id);
     const events = stepN(sim, 2);
     expect(events.some((e) => e.type === "revive")).toBe(true);
