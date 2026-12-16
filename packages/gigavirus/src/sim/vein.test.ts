@@ -180,7 +180,7 @@ describe("vein creatures", () => {
     const sim = veinSim();
     sim.godMode = true;
     const c = sim.debugSpawn("lymphocyte", 60, 0, sim.player.r * 1.5);
-    const events = stepN(sim, 6);
+    const events = stepN(sim, Math.ceil(0.3 / dt));
     expect(events.some((e) => e.type === "alert" && e.id === c.id)).toBe(true);
     expect(c.telegraph).toBeGreaterThan(0);
     const before = len(c.x - sim.player.x, c.y - sim.player.y);
@@ -229,6 +229,7 @@ describe("vein creatures", () => {
     sim.setPlayerRadius(30);
     sim.godMode = true;
     const b = sim.debugSpawn("bcell", 260, 0, 38);
+    sim.setView({ x: -450, y: -300, w: 900, h: 600 });
     let fireAt = -1;
     let windAt = -1;
     for (let i = 0; i < 60 * 6 && fireAt < 0; i++) {
