@@ -13,7 +13,7 @@ import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
-import type { ViewRect } from "../../sim/types.ts";
+import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
 import { ParallaxSpecks } from "../render/ambience.ts";
@@ -53,6 +53,7 @@ let MAGENTA: ReadonlyArray<number> = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2
 const FLAME = [0xff_b3_47, 0xff_5a_9e, 0xff_e6_b0, 0xff_7a_3d];
 
 const DASH_PROMPT_S = 4;
+const THUMB_CSS = 24;
 
 function swimHint(): string {
   return services.layout.touch
@@ -80,6 +81,7 @@ export class PlayScene extends Phaser.Scene {
   private camDir!: CameraDirector;
   private controls!: Controls;
   playInput!: PlayControls;
+  private thumb: { x: number; y: number } | null = null;
   private specks!: ParallaxSpecks;
   private bokeh!: ParallaxSpecks;
   private vignette!: Phaser.GameObjects.Image;
@@ -176,6 +178,7 @@ export class PlayScene extends Phaser.Scene {
     this.onboardStep = meta.onboardingDone || arriving ? (meta.dashed ? 99 : 2.5) : 0;
     this.onboardTimer = 0;
     this.surgeLine = null;
+    this.thumb = null;
     this.flash = { v: 0 };
     this.edge = { v: 0 };
     this.desat = { v: 0 };
@@ -466,6 +469,7 @@ export class PlayScene extends Phaser.Scene {
       i.lungeQueued = false;
       const aim = bot ? null : this.playInput.aim();
       sim.setView(this.viewRect());
+      sim.setControlZones(this.controlZones());
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
       const tracker = run.ctx?.tracker;
       tracker?.observe(sim);
@@ -549,6 +553,31 @@ export class PlayScene extends Phaser.Scene {
       !run.frozen &&
       !this.intro
     );
+  }
+
+  private controlZones(): Array<ViewZone> {
+    const L = services.layout;
+    const i = run.input;
+    if (i.scheme !== "touch" && (!L.touch || this.controls.devices.has("mouse+keys"))) {
+      return [];
+    }
+    if (i.stickActive) {
+      this.thumb = this.playInput.dragMode()
+        ? { x: i.stickX, y: i.stickY }
+        : { x: i.stickOX, y: i.stickOY };
+    }
+    const reach = THUMB_CSS * L.dpr;
+    const pad = this.controls.lungeZone;
+    const zones: Array<ViewZone> = [];
+    if (pad.r > 0) {
+      zones.push({ x: pad.x / L.w, y: pad.y / L.h, r: (pad.r + reach) / L.w });
+    }
+    const stick = this.thumb ?? (pad.r > 0 ? { x: L.w - pad.x, y: pad.y } : null);
+    if (stick) {
+      const r = this.controls.stickRadius() + reach;
+      zones.push({ x: stick.x / L.w, y: stick.y / L.h, r: r / L.w });
+    }
+    return zones;
   }
 
   private viewRect(): ViewRect {
@@ -1089,14 +1118,23 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "dishTell": {
-        const rate = e.kind === "curl" ? 1.5 : e.kind === "fan" ? 1.3 : 1.05;
+        const rate =
+          e.kind === "curl"
+            ? 1.5
+            : e.kind === "fan"
+              ? 1.3
+              : e.kind === "claim"
+                ? 0.9
+                : e.kind === "inhale"
+                  ? 0.7
+                  : 1.05;
         services.audio.play("sfx.enemy.alert", { rate, volume: 0.55 });
         break;
       }
       case "dishFire": {
         if (e.kind === "fan") {
           services.audio.play("sfx.antibody.fire", { volume: 0.6, rate: 1.25 });
-        } else {
+        } else if (e.kind !== "inhale") {
           services.audio.play("sfx.enemy.lunge", {
             volume: 0.55,
             rate: e.kind === "curl" ? 1.3 : 1,

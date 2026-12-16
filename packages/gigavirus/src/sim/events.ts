@@ -95,12 +95,18 @@ export type SimEvent =
   | {
       type: "dishTell";
       id: number;
-      kind: "curl" | "fan" | "bow";
+      kind: "curl" | "fan" | "bow" | "claim" | "inhale";
       x: number;
       y: number;
       side: number;
     }
-  | { type: "dishFire"; id: number; kind: "curl" | "fan" | "bow"; x: number; y: number }
+  | {
+      type: "dishFire";
+      id: number;
+      kind: "curl" | "fan" | "bow" | "claim" | "inhale";
+      x: number;
+      y: number;
+    }
   | { type: "heldBack"; id: number; x: number; y: number; species: string }
   | { type: "threatDebut"; id: number; species: string; x: number; y: number }
   | { type: "enemyLunge"; id: number; x: number; y: number }
