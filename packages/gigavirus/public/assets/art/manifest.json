@@ -428,6 +428,19 @@
     "bodyRadius": 6.3
   },
   {
+    "key": "mob.cortex.spark.arm",
+    "file": "mob.cortex.spark.arm.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 6,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 6.3,
+    "originX": 8,
+    "originY": 8
+  },
+  {
     "key": "mob.cortex.transmitter",
     "file": "mob.cortex.transmitter.png",
     "type": "sheet",
