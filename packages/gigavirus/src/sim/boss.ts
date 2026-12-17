@@ -1,5 +1,6 @@
 import type { Rng } from "./rng.ts";
 import type { HitCredit, SimEvent } from "./events.ts";
+import type { ExitRules, ExitWorld } from "./exitTest.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
 import type { StageTwist, Vec2 } from "./twists.ts";
 import type { Creature, SpeciesDef, ViewRect, ViewZone } from "./types.ts";
@@ -22,6 +23,8 @@ export interface BossHost {
   view: ViewRect;
   zones: ReadonlyArray<ViewZone>;
   reversal: number;
+  /** The swimmer steers by touch, so her reaction is the slower touch one. */
+  touch?: boolean;
   fadeShots: boolean;
   hurt(fromX: number, fromY: number, source: string): boolean;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
@@ -42,6 +45,18 @@ export interface BossHost {
   exitClear?(path: VeinExitPath, since: number): boolean;
   /** How many of a route's points, in order, an ordinary no-DASH swimmer takes and gets clear of. */
   routeTaken?(route: VeinRoute, path: VeinExitPath): number;
+  /**
+   * The shared exit test against a world the boss describes itself, for a swimmer who has
+   * already had `since` seconds to read it.
+   */
+  exitWorld?(world: ExitWorld, rules: Omit<ExitRules, "reactLeft">, since: number): boolean;
+  /** The planned swim through a world the boss describes, for a swimmer who has already had `since` seconds to read it. */
+  rideWorld?(
+    world: ExitWorld,
+    plan: (x: number, y: number, t: number, out: Vec2) => void,
+    rules: Pick<ExitRules, "end" | "clearance">,
+    since: number,
+  ): boolean;
 }
 
 export function bossHaste(host: BossHost): number {

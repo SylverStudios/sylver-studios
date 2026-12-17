@@ -3,15 +3,24 @@ import type { Arc } from "../arcs.ts";
 import type { ApexBoss, BossDef, BossHost } from "../boss.ts";
 import { CueClock, reactionBudget } from "../camera/reaction.ts";
 import { anchorFieldRadius } from "../fields.ts";
-import { approachAngle, clamp, len, TAU } from "../math.ts";
+import { approachAngle, clamp, len, TAU, wrapAngle } from "../math.ts";
 import { underControl } from "../threatGate.ts";
 import type { TwistHost } from "../twists.ts";
+import { VEIN_EXIT } from "../veinExit.ts";
+import type { VeinExitPath } from "../veinExit.ts";
 import type { Creature, ViewRect, ViewZone } from "../types.ts";
 import { arcBudget, cortexArenaOf } from "./arena.ts";
 import type { ArcTarget, CortexArena } from "./arena.ts";
 import { LANE, planRingLane } from "./ringLane.ts";
 import type { LaneDisk, LaneRing, LaneSlow, RingLane } from "./ringLane.ts";
 import { CORTEX_SPECIES } from "./species.ts";
+import { liveBurns, wardenExitClear, wardenRideClear } from "./wardenExit.ts";
+
+const EXIT_HORIZON = 2.6;
+const EXIT_AFTER = 0.3;
+/** The longest stretch of her own path a proof follows, in seconds. */
+const PATH_SPAN = 9;
+import type { ArcGeom, Burn } from "./wardenExit.ts";
 
 export const WARDEN = {
   radius: 120,
@@ -73,7 +82,20 @@ export const WARDEN = {
   tellPostpone: 0.22,
   zoneSlack: 0.5,
   zoneStep: 0.05,
+  /** Seconds before a pounce's release that its aim freezes and its way out is proven fresh. */
+  pounceLock: 0.4,
+  /** Fans tried around the swimmer before a spoke cast stands down. */
+  spokeTries: 6,
+  /** The fastest a pocket may turn where the swimmer rides it, as a fraction of her top speed. */
+  pocketPace: 0.7,
+  /** The boss bar's band at the top of the view, as a fraction of its height. */
+  hudTop: 0.16,
+  /** Margin past a part's edge that has to be shown, as a fraction of the view's width. */
+  shownPad: 0.015,
+  pathStep: 1 / 60,
 } as const;
+
+type WardenAttack = "pounce" | WardenPattern;
 
 function readable(v: ViewRect, zones: ReadonlyArray<ViewZone>, x: number, y: number): boolean {
   return x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h && !underControl(v, zones, x, y);
@@ -154,6 +176,16 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   private tellCue = 0;
   private tellBroken = false;
   private serial = 0;
+  /** The current attack's cast number, shared by its tell, lock, fire and every hit it lands. */
+  cast = 0;
+  private locked = false;
+  private lockedAt = 0;
+  private lockWait = 0;
+  /** The cast whose pounce last landed: each pounce pays at most once, and her body never hurts outside one. */
+  private paid = 0;
+  private readonly counts: Record<string, number> = {};
+  private readonly pathX = new Float64Array(Math.ceil(PATH_SPAN / WARDEN.pathStep) + 1);
+  private readonly pathY = new Float64Array(Math.ceil(PATH_SPAN / WARDEN.pathStep) + 1);
 
   constructor(host: BossHost, x: number, y: number) {
     WARDENS.set(this, this);
@@ -179,6 +211,18 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   }
 
   onPartEaten(): void {}
+
+  /** Proofs and cover checks each attack failed, by attack and reason, for the fight record. */
+  vetoes(): Readonly<Record<string, number>> {
+    return this.counts;
+  }
+
+  /** Counts a failed check; true when the attack has to act on it. */
+  private refuse(kind: WardenAttack, why: string): boolean {
+    const key = `${kind}:${why}`;
+    this.counts[key] = (this.counts[key] ?? 0) + 1;
+    return true;
+  }
 
   stateName(): string {
     return STATE_NAMES[this.state] ?? "?";
@@ -215,6 +259,9 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         this.cancelPounce(host, c);
         this.endTell();
         this.arena?.arcs.cancelOwned(this.id, true);
+        if (this.casting) {
+          this.castCancel(host, this.casting, "interrupted");
+        }
         this.casting = null;
         this.state = State.Flee;
       } else if (this.state === State.Flee) {
@@ -222,6 +269,13 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       }
     }
     if (this.pattern && this.arena && this.arena.arcs.countOwned(this.id) === 0) {
+      host.emit({
+        type: "bossCast",
+        id: this.id,
+        kind: this.pattern,
+        phase: "end",
+        cast: this.cast,
+      });
       this.pattern = null;
     }
     if (c.stun > 0) {
@@ -275,7 +329,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           break;
         }
         if (this.huntTimer <= 0 && this.arena) {
-          this.startCast(c, this.nextPattern);
+          this.startCast(host, c, this.nextPattern);
         } else if (this.pounceCd <= 0 && gap < c.r * WARDEN.pounceRange) {
           if (!this.startPounce(host, c, WARDEN.pounceTelegraph)) {
             this.pounceCd = WARDEN.tellPostpone;
@@ -286,27 +340,46 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       case State.PounceTelegraph: {
         c.telegraph = Math.max(0.001, this.stateTimer);
         accel = 1100;
-        this.heading = approachAngle(
-          this.heading,
-          Math.atan2(this.pounceY - c.y, this.pounceX - c.x),
-          6 * dt,
-        );
         const speed = this.huntSpeed(host) * WARDEN.pounceSpeedFactor;
+        if (!this.locked && this.stateTimer > WARDEN.pounceLock) {
+          this.heading = approachAngle(
+            this.heading,
+            Math.atan2(this.pounceY - c.y, this.pounceX - c.x),
+            6 * dt,
+          );
+        } else if (!this.locked) {
+          this.locked = true;
+          this.lockedAt = host.time;
+          const wait = Math.max(0, this.stateTimer, this.holdLeft(host, gap, speed));
+          this.lockWait = wait;
+          if (
+            !this.pounceExit(host, c, this.heading, wait, 0, speed) &&
+            this.refuse("pounce", "lock")
+          ) {
+            this.blockPounce(host, c);
+            break;
+          }
+          host.emit({ type: "attackLock", id: c.id });
+        }
         if (this.stateTimer <= 0 && (this.tellBroken || !this.front(host, c))) {
           this.cancelPounce(host, c);
           this.enterHunt(host, Math.max(this.huntTimer, WARDEN.tellPostpone));
           this.pounceCd = WARDEN.tellPostpone;
         } else if (this.stateTimer <= 0 && this.ready(host, gap, speed)) {
+          if (
+            host.time - this.lockedAt > this.lockWait + WARDEN.pathStep &&
+            !this.pounceExit(host, c, this.heading, 0, host.time - this.lockedAt, speed) &&
+            this.refuse("pounce", "late")
+          ) {
+            this.blockPounce(host, c);
+            break;
+          }
           c.telegraph = 0;
-          const sx = this.pounceX - c.x;
-          const sy = this.pounceY - c.y;
-          const sd = len(sx, sy) || 1;
-          this.heading = Math.atan2(sy, sx);
-          c.vx = (sx / sd) * speed;
-          c.vy = (sy / sd) * speed;
+          c.vx = Math.cos(this.heading) * speed;
+          c.vy = Math.sin(this.heading) * speed;
           this.state = State.Pounce;
           this.stateTimer = WARDEN.pounceDuration;
-          host.emit({ type: "bossSurge", id: c.id });
+          host.emit({ type: "bossSurge", id: c.id, kind: "pounce", cast: this.cast });
         }
         break;
       }
@@ -434,10 +507,14 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     if (c.id !== this.id) {
       return true;
     }
+    if (this.state !== State.Pounce || this.paid === this.cast) {
+      return false;
+    }
     const t = host.time;
     const pouncing = this.state === State.Pounce && this.tellCue !== 0;
     const id = pouncing ? this.tellCue : c.id;
     if (this.cue.age(id, t) >= this.budget) {
+      this.paid = this.cast;
       return true;
     }
     const last = this.heldAt.get(id);
@@ -476,14 +553,32 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     return readable(host.view, host.zones, x, y);
   }
 
+  /** How much longer `ready` will hold the release, with the gap as it is now. */
+  private holdLeft(host: BossHost, gap: number, speed: number): number {
+    const reach = Math.max(0, gap) / Math.max(1, speed);
+    return this.budget - reach - this.cue.age(this.tellCue, host.time);
+  }
+
   private ready(host: BossHost, gap: number, speed: number): boolean {
     const reach = Math.max(0, gap) / Math.max(1, speed);
     return this.cue.age(this.tellCue, host.time) + reach >= this.budget;
   }
 
+  /** Whether a part at (x, y), `b` past its edge, is shown: on screen, clear of the thumbs and the boss bar. */
+  private shown(host: BossHost, x: number, y: number, b: number): boolean {
+    const v = host.view;
+    return (
+      x - b >= v.x &&
+      x + b <= v.x + v.w &&
+      y + b <= v.y + v.h &&
+      y - b >= v.y + v.h * WARDEN.hudTop &&
+      !underControl(v, host.zones, x, y, b)
+    );
+  }
+
   private tellOpen(host: BossHost, x: number, y: number, tell: number): boolean {
     const v = host.view;
-    if (!readable(v, host.zones, x, y)) {
+    if (!this.shown(host, x, y, WARDEN.shownPad * v.w)) {
       return false;
     }
     if (host.zones.length === 0) {
@@ -513,7 +608,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     this.tellBroken = false;
   }
 
-  private cancelPounce(host: BossHost, c: Creature): void {
+  private cancelPounce(host: BossHost, c: Creature, reason?: "blocked"): void {
     if (this.state !== State.PounceTelegraph) {
       return;
     }
@@ -521,7 +616,130 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     this.cancelled++;
     c.telegraph = 0;
     c.telegraphKind = 0;
-    host.emit({ type: "tellCancel", id: c.id });
+    host.emit(reason ? { type: "tellCancel", id: c.id, reason } : { type: "tellCancel", id: c.id });
+  }
+
+  /** A pounce whose way out no longer proves stands down and comes back soon, proven again. */
+  private blockPounce(host: BossHost, c: Creature): void {
+    this.cancelPounce(host, c, "blocked");
+    this.enterHunt(host, Math.max(this.huntTimer, WARDEN.tellPostpone));
+    this.pounceCd = WARDEN.tellPostpone;
+  }
+
+  private castCancel(
+    host: BossHost,
+    kind: WardenPattern,
+    reason: "blocked" | "covered" | "interrupted",
+  ): void {
+    host.emit({ type: "bossCast", id: this.id, kind, phase: "cancel", cast: this.cast, reason });
+  }
+
+  /**
+   * Her body from now: it brakes at `accel` for `wait` seconds, then (when `dash` is set) rushes
+   * on `heading` for the pounce and brakes out of it, else keeps braking or orbits. Returned as
+   * a path for the exit test, `horizon` seconds long, that strikes only while she pounces: her
+   * body does no harm outside one.
+   */
+  private bodyPath(
+    c: Creature,
+    wait: number,
+    accel: number,
+    dash: { heading: number; speed: number } | null,
+    horizon: number,
+    orbit?: {
+      cx: number;
+      cy: number;
+      r: number;
+      angle: number;
+      dir: number;
+      speed: number;
+      lim: number;
+    },
+  ): VeinExitPath {
+    const dt = WARDEN.pathStep;
+    const xs = this.pathX;
+    const ys = this.pathY;
+    let x = c.x;
+    let y = c.y;
+    let vx = c.vx;
+    let vy = c.vy;
+    const n = Math.min(xs.length, Math.ceil(horizon / dt));
+    for (let i = 0; i < n; i++) {
+      const t = (i + 1) * dt;
+      let tx = 0;
+      let ty = 0;
+      let a = accel;
+      if (dash && t > wait && t <= wait + WARDEN.pounceDuration) {
+        tx = Math.cos(dash.heading) * dash.speed;
+        ty = Math.sin(dash.heading) * dash.speed;
+        a = t - dt <= wait ? Number.POSITIVE_INFINITY : 4000;
+      } else if (dash && t > wait) {
+        a = 700;
+      } else if (orbit) {
+        const g = orbit.angle + orbit.dir * WARDEN.orbitSpeed * t;
+        let ox = orbit.cx + Math.cos(g) * orbit.r;
+        let oy = orbit.cy + Math.sin(g) * orbit.r;
+        const od = len(ox, oy);
+        if (od > orbit.lim) {
+          ox *= orbit.lim / od;
+          oy *= orbit.lim / od;
+        }
+        const td = len(ox - x, oy - y);
+        const sp = Math.min(orbit.speed, td * 2.6);
+        tx = td > 0 ? ((ox - x) / td) * sp : 0;
+        ty = td > 0 ? ((oy - y) / td) * sp : 0;
+      }
+      const ddx = tx - vx;
+      const ddy = ty - vy;
+      const dl = len(ddx, ddy);
+      const step = a * dt;
+      if (dl <= step) {
+        vx = tx;
+        vy = ty;
+      } else {
+        vx += (ddx / dl) * step;
+        vy += (ddy / dl) * step;
+      }
+      x += vx * dt;
+      y += vy * dt;
+      xs[i] = x;
+      ys[i] = y;
+    }
+    const from = dash ? wait : Number.POSITIVE_INFINITY;
+    const to = from + WARDEN.pounceDuration;
+    return {
+      skip: c.id,
+      r: c.r,
+      horizon: n * dt,
+      at: (t, out) => {
+        const i = clamp(Math.round(t / dt) - 1, 0, n - 1);
+        const strikes = t >= from - dt && t <= to + dt && n > 0;
+        out.x = strikes ? xs[i] : Number.POSITIVE_INFINITY;
+        out.y = strikes ? ys[i] : Number.POSITIVE_INFINITY;
+      },
+    };
+  }
+
+  /**
+   * Whether the swimmer has a way out of a pounce on `heading` released `wait` seconds from
+   * now, read for `since` seconds already, with every live arc on the floor in the test.
+   */
+  private pounceExit(
+    host: BossHost,
+    c: Creature,
+    heading: number,
+    wait: number,
+    since: number,
+    speed: number,
+  ): boolean {
+    const path = this.bodyPath(
+      c,
+      wait,
+      1100,
+      { heading, speed },
+      wait + WARDEN.pounceDuration + WARDEN.recoverTime,
+    );
+    return wardenExitClear(host, this.arena ? liveBurns(this.arena.arcs.arcs) : [], path, since);
   }
 
   private rollHunt(host: BossHost): number {
@@ -542,10 +760,21 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     const px = host.playerX + host.playerVX * 0.25;
     const py = host.playerY + host.playerVY * 0.25;
     const a = Math.atan2(py - c.y, px - c.x);
-    if (!this.tellOpen(host, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, telegraph)) {
+    if (
+      !this.tellOpen(host, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, telegraph) &&
+      this.refuse("pounce", "covered")
+    ) {
+      return false;
+    }
+    const speed = this.huntSpeed(host) * WARDEN.pounceSpeedFactor;
+    const gap = len(host.playerX - c.x, host.playerY - c.y) - c.r - host.playerR;
+    const wait = Math.max(telegraph, this.budget - Math.max(0, gap) / Math.max(1, speed));
+    if (!this.pounceExit(host, c, a, wait, 0, speed) && this.refuse("pounce", "tell")) {
       return false;
     }
     this.state = State.PounceTelegraph;
+    this.locked = false;
+    this.cast++;
     this.stateTimer = telegraph;
     this.pounceX = px;
     this.pounceY = py;
@@ -563,11 +792,15 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       y: c.y,
       tx: this.pounceX,
       ty: this.pounceY,
+      attack: "pounce",
+      cast: this.cast,
     });
     return true;
   }
 
-  private startCast(c: Creature, pattern: WardenPattern): void {
+  private startCast(host: BossHost, c: Creature, pattern: WardenPattern): void {
+    this.cast++;
+    host.emit({ type: "bossCast", id: c.id, kind: pattern, phase: "tell", cast: this.cast });
     this.state = State.CastTelegraph;
     this.stateTimer = WARDEN.castTelegraph;
     this.casting = pattern;
@@ -576,7 +809,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     this.nextPattern = pattern === "spokes" ? "rings" : "spokes";
   }
 
-  private startSpokes(host: BossHost, c: Creature): void {
+  private startSpokes(host: BossHost, c: Creature, from?: WardenPattern): void {
     const arena = this.arena;
     if (!arena) {
       this.enterHunt(host, this.rollHunt(host));
@@ -584,31 +817,213 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
     const n = WARDEN.spokeCount[this.tier(c)];
     const toPlayer = Math.atan2(host.playerY - c.y, host.playerX - c.x);
-    this.spinDir = this.patterns % 2 === 0 ? 1 : -1;
+    const charge = Math.max(WARDEN.spokeCharge, arcBudget(host));
+    const fire = WARDEN.spokeFire * (host.mods?.hazardLifeMult ?? 1);
+    const turn = this.patterns % 2 === 0 ? 1 : -1;
+    const fan = this.spokeFan(host, c, n, toPlayer + Math.PI / n, turn, charge, fire);
+    if (!fan) {
+      this.castCancel(host, from ?? "spokes", "blocked");
+      this.enterHunt(host, WARDEN.enragedHunt);
+      this.nextPattern = from ?? "spokes";
+      return;
+    }
+    this.spinDir = fan.spin;
+    const ids: Array<number> = [];
     for (let i = 0; i < n; i++) {
-      arena.arcs.add({
-        shape: ArcShape.Spoke,
-        owner: this.id,
-        immune: this.id,
-        cx: c.x,
-        cy: c.y,
-        angle: toPlayer + Math.PI / n + (i / n) * TAU,
-        spin: this.spinDir * WARDEN.spokeSpin,
-        inner: c.r + 10,
-        outer: WARDEN.spokeLength,
-        charge: Math.max(WARDEN.spokeCharge, arcBudget(host)),
-        fire: WARDEN.spokeFire * (host.mods?.hazardLifeMult ?? 1),
-        fade: 0.3,
-        width: WARDEN.arcWidth,
-        shrink: 0.25,
-        residue: 1,
-        seed: host.rng.next() * 1000,
-      });
+      ids.push(
+        arena.arcs.add({
+          shape: ArcShape.Spoke,
+          owner: this.id,
+          immune: this.id,
+          cx: c.x,
+          cy: c.y,
+          angle: fan.angle + (i / n) * TAU,
+          spin: this.spinDir * WARDEN.spokeSpin,
+          inner: c.r + 10,
+          outer: WARDEN.spokeLength,
+          charge,
+          fire,
+          fade: 0.3,
+          width: WARDEN.arcWidth,
+          shrink: 0.25,
+          residue: 1,
+          seed: host.rng.next() * 1000,
+        }).id,
+      );
     }
     this.releaseMinions(host, c, toPlayer + Math.PI / n, n);
     this.pattern = "spokes";
     this.patterns++;
     this.state = State.Spokes;
+    host.emit({
+      type: "bossCast",
+      id: c.id,
+      kind: "spokes",
+      phase: "fire",
+      cast: this.cast,
+      ...(from && from !== "spokes" ? { from } : null),
+      arcs: ids,
+    });
+  }
+
+  /**
+   * The fan to cast: the one aimed between the swimmer's spokes when its way out proves fresh
+   * and the spokes near her are shown, else the first other turn of it that does. Null when
+   * none does.
+   */
+  private spokeFan(
+    host: BossHost,
+    c: Creature,
+    n: number,
+    aim: number,
+    turn: number,
+    charge: number,
+    fire: number,
+  ): { angle: number; spin: number } | null {
+    const live = liveBurns(this.arena ? this.arena.arcs.arcs : []);
+    const path = this.bodyPath(c, 0, 900, null, EXIT_HORIZON);
+    const wedge = TAU / n;
+    const steps = WARDEN.spokeTries;
+    let refused = false;
+    for (const spin of [turn, -turn]) {
+      for (let k = 0; k < steps; k++) {
+        const j = k % 2 === 0 ? k / 2 : -(k + 1) / 2;
+        const angle = aim + (j / steps) * wedge;
+        const why = this.spokeVerdict(host, c, n, angle, spin, charge, fire, live, path);
+        if (why === null) {
+          if (k > 0 || spin !== turn) {
+            this.refuse("spokes", "retried");
+          }
+          return { angle, spin };
+        }
+        if (!refused) {
+          refused = true;
+          if (!this.refuse("spokes", why)) {
+            return { angle, spin };
+          }
+        }
+      }
+    }
+    this.refuse("spokes", "vetoed");
+    return null;
+  }
+
+  private spokeVerdict(
+    host: BossHost,
+    c: Creature,
+    n: number,
+    angle: number,
+    spin: number,
+    charge: number,
+    fire: number,
+    live: ReadonlyArray<Burn>,
+    path: VeinExitPath,
+  ): "covered" | "tell" | null {
+    const burns = live.slice();
+    const bearing = Math.atan2(host.playerY - c.y, host.playerX - c.x);
+    let lo: ArcGeom | null = null;
+    let hi: ArcGeom | null = null;
+    let loD = Number.POSITIVE_INFINITY;
+    let hiD = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < n; i++) {
+      const arc: ArcGeom = {
+        shape: ArcShape.Spoke,
+        ax: 0,
+        ay: 0,
+        bx: 0,
+        by: 0,
+        cx: c.x,
+        cy: c.y,
+        angle: angle + (i / n) * TAU,
+        spin: spin * WARDEN.spokeSpin,
+        inner: c.r + 10,
+        outer: WARDEN.spokeLength,
+        radius: 0,
+        closeSpeed: 0,
+        minRadius: 0,
+        gapAngle: 0,
+        gapHalf: 0,
+        width: WARDEN.arcWidth,
+      };
+      burns.push({ arc, from: charge, to: charge + fire });
+      const diff = wrapAngle(arc.angle + arc.spin * charge - bearing);
+      if (diff >= 0 && diff < hiD) {
+        hiD = diff;
+        hi = arc;
+      } else if (diff < 0 && -diff < loD) {
+        loD = -diff;
+        lo = arc;
+      }
+    }
+    const reach = host.playerTopSpeed * (charge + WARDEN.pounceLock) + host.playerR;
+    const pad = WARDEN.arcWidth + WARDEN.shownPad * host.view.w;
+    for (const arc of [lo, hi]) {
+      if (!arc) {
+        continue;
+      }
+      const g = arc.angle + arc.spin * charge;
+      const u = clamp(
+        (host.playerX - c.x) * Math.cos(g) + (host.playerY - c.y) * Math.sin(g),
+        arc.inner,
+        arc.outer,
+      );
+      const x = c.x + Math.cos(g) * u;
+      const y = c.y + Math.sin(g) * u;
+      if (len(x - host.playerX, y - host.playerY) < reach && !this.shown(host, x, y, pad)) {
+        return "covered";
+      }
+    }
+    return this.pocketRide(host, c, n, angle, spin * WARDEN.spokeSpin, charge + fire, burns, path)
+      ? null
+      : "tell";
+  }
+
+  /**
+   * Whether the swimmer, after a fresh reaction, can ride one of the fan's pockets through its
+   * whole charge and fire: she swims to the pocket's middle at some distance from the hub and
+   * turns with it, never faster than she can swim, clear of every spoke, her body and the rest.
+   */
+  private pocketRide(
+    host: BossHost,
+    c: Creature,
+    n: number,
+    angle: number,
+    spin: number,
+    until: number,
+    burns: ReadonlyArray<Burn>,
+    path: VeinExitPath,
+  ): boolean {
+    const pr = host.playerR;
+    const top = host.playerTopSpeed;
+    const hubD = len(c.x, c.y);
+    const d0 = len(host.playerX - c.x, host.playerY - c.y);
+    const radii = [d0, c.r + pr * 2.5, c.r + pr * 4, c.r + pr * 6].filter(
+      (rho) =>
+        rho >= c.r + pr * 1.5 &&
+        Math.abs(spin) * rho <= top * WARDEN.pocketPace &&
+        hubD + rho <= host.arenaR - pr,
+    );
+    const bearing = Math.atan2(host.playerY - c.y, host.playerX - c.x);
+    const pockets: Array<number> = [];
+    for (let k = 0; k < n; k++) {
+      pockets.push(angle + ((k + 0.5) / n) * TAU);
+    }
+    pockets.sort((a, b) => Math.abs(wrapAngle(a - bearing)) - Math.abs(wrapAngle(b - bearing)));
+    for (const phi0 of pockets) {
+      for (const rho of radii) {
+        const plan = (x: number, y: number, t: number, out: { x: number; y: number }): void => {
+          const phi = phi0 + spin * t;
+          const px = c.x + Math.cos(phi) * rho;
+          const py = c.y + Math.sin(phi) * rho;
+          out.x = (-Math.sin(phi) * rho * spin + (px - x) * 3) / top;
+          out.y = (Math.cos(phi) * rho * spin + (py - y) * 3) / top;
+        };
+        if (wardenRideClear(host, burns, path, plan, until + EXIT_AFTER, 0)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   private startRings(host: BossHost, c: Creature): void {
@@ -621,11 +1036,11 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     const pr = host.playerR;
     this.ringX = host.playerX + host.playerVX * 0.12;
     this.ringY = host.playerY + host.playerVY * 0.12;
-    const plan = this.planRings(host, tier);
+    const plan = this.planRings(host, c, tier);
     if (!plan) {
       this.ringFallbacks++;
       this.nextPattern = "rings";
-      this.startSpokes(host, c);
+      this.startSpokes(host, c, "rings");
       return;
     }
     this.lane = plan.lane;
@@ -656,10 +1071,121 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     this.pattern = "rings";
     this.patterns++;
     this.state = State.Rings;
+    host.emit({
+      type: "bossCast",
+      id: c.id,
+      kind: "rings",
+      phase: "fire",
+      cast: this.cast,
+      arcs: this.laneArcs.slice(),
+    });
+  }
+
+  /**
+   * Whether a ring set may open: its first gap shown, and the lane's swim proven fresh: after
+   * a touch reaction the swimmer heads for each gap, waits in it until its ring has passed,
+   * and swims on, clear of every ring, her orbit either way round, and every live arc.
+   */
+  private ringVerdict(
+    host: BossHost,
+    c: Creature,
+    tier: number,
+    rings: ReadonlyArray<LaneRing>,
+    lane: RingLane,
+  ): "covered" | "tell" | null {
+    const first = rings[0];
+    const pad = WARDEN.arcWidth + WARDEN.shownPad * host.view.w;
+    if (
+      first &&
+      !this.shown(
+        host,
+        this.ringX + Math.cos(first.gapAngle) * first.radius,
+        this.ringY + Math.sin(first.gapAngle) * first.radius,
+        pad,
+      )
+    ) {
+      return "covered";
+    }
+    const burns = liveBurns(this.arena ? this.arena.arcs.arcs : []);
+    let outer = 0;
+    for (const ring of rings) {
+      outer = Math.max(outer, ring.radius);
+      burns.push({
+        arc: {
+          shape: ArcShape.Ring,
+          ax: 0,
+          ay: 0,
+          bx: 0,
+          by: 0,
+          cx: this.ringX,
+          cy: this.ringY,
+          angle: 0,
+          spin: 0,
+          inner: 0,
+          outer: 0,
+          radius: ring.radius,
+          closeSpeed: WARDEN.ringClose[tier],
+          minRadius: Math.max(24, host.playerR * 0.3),
+          gapAngle: ring.gapAngle,
+          gapHalf: ring.gapHalf,
+          width: WARDEN.arcWidth,
+        },
+        from: ring.charge,
+        to: ring.charge + ring.fire,
+      });
+    }
+    const last = lane.stops.at(-1);
+    const until = Math.min(PATH_SPAN, (last?.pass ?? 0) + WARDEN.pounceLock);
+    const orbit = {
+      cx: this.ringX,
+      cy: this.ringY,
+      r: outer + c.r + WARDEN.orbitGap,
+      angle: Math.atan2(c.y - this.ringY, c.x - this.ringX),
+      dir: 1,
+      speed: this.huntSpeed(host),
+      lim: host.arenaR - c.r - 6,
+    };
+    const top = host.playerTopSpeed;
+    const near = host.playerR * 0.5;
+    for (const dir of [1, -1]) {
+      orbit.dir = dir;
+      const path = this.bodyPath(c, 0, 700, null, until, orbit);
+      let at = 1;
+      let stop = 0;
+      const plan = (x: number, y: number, t: number, out: { x: number; y: number }): void => {
+        let q = lane.path[Math.min(at, lane.path.length - 1)];
+        const s0 = lane.stops[stop];
+        const atStop = s0 !== undefined && len(q.x - s0.x, q.y - s0.y) < 0.5;
+        if (len(q.x - x, q.y - y) < near) {
+          if (atStop && t < s0.pass) {
+            q = { x: s0.x, y: s0.y };
+          } else {
+            if (atStop) {
+              stop++;
+            }
+            at = Math.min(at + 1, lane.path.length - 1);
+            q = lane.path[at];
+          }
+        }
+        const dx = q.x - x;
+        const dy = q.y - y;
+        const d = len(dx, dy);
+        const k = d > 1e-6 ? Math.min(1, d / (top * 0.15)) / d : 0;
+        out.x = dx * k;
+        out.y = dy * k;
+      };
+      if (
+        !wardenRideClear(host, burns, path, plan, until, 0, (LANE.margin * 0.75) / host.playerR)
+      ) {
+        return "tell";
+      }
+    }
+    return null;
   }
 
   private planRings(
     host: BossHost,
+    c: Creature,
     tier: number,
   ): { rings: Array<LaneRing>; lane: RingLane } | null {
     const pr = host.playerR;
@@ -683,6 +1209,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       }
     });
     const start = host.rng.angle();
+    let refused = false;
     for (let s = 0; s < LANE.resamples; s++) {
       const offsets = this.gapOffsets(host, n);
       for (let k = 0; k < LANE.rotations; k++) {
@@ -709,6 +1236,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           pr,
           speed: host.playerTopSpeed * LANE.speedFrac,
           reversal: host.reversal,
+          reaction: host.touch ? VEIN_EXIT.reactTouch : LANE.reaction,
           arenaR: host.arenaR,
           closeSpeed: WARDEN.ringClose[tier],
           minRadius: Math.max(24, pr * 0.3),
@@ -717,10 +1245,26 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           blockers,
           slows,
         });
-        if (lane) {
+        if (!lane) {
+          continue;
+        }
+        const why = this.ringVerdict(host, c, tier, rings, lane);
+        if (why === null) {
+          if (refused) {
+            this.refuse("rings", "retried");
+          }
           return { rings, lane };
         }
+        if (!refused) {
+          refused = true;
+          if (!this.refuse("rings", why)) {
+            return { rings, lane };
+          }
+        }
       }
+    }
+    if (refused) {
+      this.refuse("rings", "vetoed");
     }
     return null;
   }
@@ -801,6 +1345,12 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       this.state === State.Pounce ||
       this.state === State.Recover
     ) {
+      if (this.state === State.PounceTelegraph) {
+        this.endTell();
+        this.cancelled++;
+        c.telegraphKind = 0;
+        host.emit({ type: "tellCancel", id: c.id, reason: "stunned" });
+      }
       this.state = State.Hunt;
       this.huntTimer = Math.min(this.huntTimer, WARDEN.enragedHunt);
     }

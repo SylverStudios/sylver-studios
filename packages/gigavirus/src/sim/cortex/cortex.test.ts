@@ -267,9 +267,14 @@ function followLane(sim: Sim): number {
   return touched;
 }
 
+const ARENA_VIEW: ViewRect = { x: -1100, y: -1100, w: 2200, h: 2200 };
+/** What a 393x681 phone shows of the Cortex around a swimmer at the critical radius. */
+const PHONE_VIEW: ViewRect = { x: -280, y: -485, w: 560, h: 970 };
+
 function wardenFight(seed: number, mods?: RunModifiers): Sim {
   const sim = cortexSim(seed, mods);
   sim.clearCreatures();
+  sim.setView(PHONE_VIEW);
   sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
   let events = stepN(sim, 2);
   expect(events.some((e) => e.type === "criticalMass")).toBe(true);
@@ -864,8 +869,10 @@ describe("The Warden", () => {
     for (let i = 0; i < 60 * 20 && !cast; i++) {
       const p = sim.player;
       if (w.stateName() === "cast-telegraph") {
-        for (let k = 0; k < 10; k++) {
-          const a = (k / 10) * Math.PI * 2;
+        const boss = sim.bossCreature()!;
+        const away = Math.atan2(p.y - boss.y, p.x - boss.x);
+        for (let k = 0; k < 9; k++) {
+          const a = away + (k / 8 - 0.5) * ((Math.PI * 4) / 3);
           sim.debugSpawn("neuron", p.x + Math.cos(a) * 170, p.y + Math.sin(a) * 170, 60);
         }
         stepN(sim, Math.ceil(WARDEN.castTelegraph / dt) + 2);
@@ -974,8 +981,6 @@ function pinAccelTime(accelTime: number): void {
     player.accelTime = was;
   });
 }
-
-const ARENA_VIEW: ViewRect = { x: -1100, y: -1100, w: 2200, h: 2200 };
 
 function readHost(budget: number): ArcHost & { hurts: number; seen: boolean } {
   const host = { ...fakeHost(), budget, seen: true, readable: () => host.seen };
