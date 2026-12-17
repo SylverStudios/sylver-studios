@@ -19,6 +19,9 @@ const flowTmp = { x: 0, y: 0 };
 /** The last stretch of a lunge or volley tell, in seconds, during which its aim is frozen. */
 export const VEIN_LOCK = 0.4;
 
+/** How Vein attackers aim: turn rates in rad/s, and how far ahead a pursuit leads, in seconds. */
+export const VEIN_AIM = { alertTurn: 8, lungeTurn: 7, volleyTurn: 6, chaseLead: 0.3 } as const;
+
 function angleToPlayer(c: { x: number; y: number }, px: number, py: number): number {
   return Math.atan2(py - c.y, px - c.x);
 }
@@ -82,7 +85,7 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
     }
     case AC_ALERT: {
       damping(c, 5, out);
-      c.heading = approachAngle(c.heading, angleToPlayer(c, pl.x, pl.y), 8 * dt);
+      c.heading = approachAngle(c.heading, angleToPlayer(c, pl.x, pl.y), VEIN_AIM.alertTurn * dt);
       c.timer -= dt;
       c.telegraph = Math.max(0.001, c.timer);
       c.telegraphKind = 1;
@@ -96,7 +99,7 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
       break;
     }
     case AC_CHASE: {
-      seek(c, pl.x + pl.vx * 0.3, pl.y + pl.vy * 0.3, p.accel, out);
+      seek(c, pl.x + pl.vx * VEIN_AIM.chaseLead, pl.y + pl.vy * VEIN_AIM.chaseLead, p.accel, out);
       cap = (p.chaseSpeed ?? 0.85) * ctx.playerTopSpeed;
       c.timer -= dt;
       if (c.timer <= 0 || gap > sense * 2 || !pl.alive) {
@@ -189,7 +192,7 @@ export const lunger: BehaviorFn = (c, ctx, dt, out) => {
       c.timer -= dt;
       if (c.timer > VEIN_LOCK) {
         const eta = c.timer + Math.min(p.dashTime ?? 0.4, Math.max(0, gap) / dash);
-        c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), 7 * dt);
+        c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), VEIN_AIM.lungeTurn * dt);
       } else if (was > VEIN_LOCK && !(ctx.lockTell?.(c) ?? true)) {
         break;
       }
@@ -397,7 +400,7 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
       if (c.timer > VEIN_LOCK) {
         const flight = Math.max(0, gap) / Math.max(1, ctx.playerTopSpeed * ANTIBODY.speedFactor);
         const eta = c.timer + Math.min(ANTIBODY.life, flight);
-        c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), 6 * dt);
+        c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), VEIN_AIM.volleyTurn * dt);
       } else if (was > VEIN_LOCK && !(ctx.lockTell?.(c) ?? true)) {
         break;
       }
@@ -483,8 +486,8 @@ export const antibody: BehaviorFn = (c, ctx, dt, out) => {
   const p = c.species.params;
   const speed = c.timer2;
   const pl = ctx.player;
-  if (pl.alive && c.age > 0.12) {
-    const fade = c.lifetime < 0.6 ? c.lifetime / 0.6 : 1;
+  if (pl.alive && c.age > ANTIBODY.straight) {
+    const fade = c.lifetime < ANTIBODY.fade ? c.lifetime / ANTIBODY.fade : 1;
     c.heading = approachAngle(
       c.heading,
       angleToPlayer(c, pl.x, pl.y),

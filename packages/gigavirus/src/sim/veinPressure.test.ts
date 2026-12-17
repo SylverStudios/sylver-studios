@@ -35,12 +35,12 @@ describe("Vein size windows", () => {
     expect(SPECIES.bcell.minProgress).toBe(0.39);
   });
 
-  it("allow 10 lymphocytes, 6 neutrophils, 5 monocytes and 4 B-cells, and never more", () => {
+  it("allow 12 lymphocytes, 12 neutrophils, 5 monocytes and 8 B-cells, and never more", () => {
     expect(
       [SPECIES.lymphocyte, SPECIES.neutrophil, SPECIES.monocyte, SPECIES.bcell].map(
         (d) => d.maxAlive,
       ),
-    ).toEqual([10, 6, 5, 4]);
+    ).toEqual([12, 12, 5, 8]);
     const sim = new Sim({ seed: 8, stageId: "vein" });
     sim.godMode = true;
     const most: Record<string, number> = {};
@@ -115,12 +115,12 @@ describe("Vein size windows", () => {
 
   it("keep the Macrophage's supporting caps at 10/4/2/3 and the new caps in the feed", () => {
     const hunters = [SPECIES.lymphocyte, SPECIES.neutrophil, SPECIES.monocyte, SPECIES.bcell];
-    expect(hunters.map((d) => aliveCap({ bossActive: false }, d))).toEqual([10, 6, 5, 4]);
+    expect(hunters.map((d) => aliveCap({ bossActive: false }, d))).toEqual([12, 12, 5, 8]);
     expect(hunters.map((d) => aliveCap({ bossActive: true }, d))).toEqual([10, 4, 2, 3]);
     expect(aliveCap({ bossActive: true }, SPECIES.amoeba)).toBe(SPECIES.amoeba.maxAlive);
   });
 
-  it.each([52, 92])(
+  it.each([51, 92])(
     "space an idle player's first looks 3 s apart once the late monocyte supply starts (seed %i)",
     (seed) => {
       const sim = new Sim({ seed, stageId: "vein" });

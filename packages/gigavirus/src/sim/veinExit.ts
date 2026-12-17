@@ -5,30 +5,24 @@ import { approachAngle, clamp, len } from "./math.ts";
 import type { PlayerBody } from "./player.ts";
 import { SPECIES } from "./species.ts";
 import type { ThreatHost } from "./threatGate.ts";
+import type { Vec2 } from "./twists.ts";
 import type { Creature } from "./types.ts";
-import { VEIN_LOCK, veinAttack } from "./veinBehaviors.ts";
+import { VEIN_AIM, VEIN_LOCK, veinAttack } from "./veinBehaviors.ts";
 
 /** The Vein's inputs to the shared exit test. */
 export const VEIN_EXIT = {
-  /** Reaction from the first actionable cue: keyboard and mouse, then touch. */
+  /** Reaction from the newest actionable cue: keyboard and mouse, then touch. */
   react: 0.23,
   reactTouch: 0.4,
   /** Clearance past every damage boundary, in player radii. */
   clearance: 0.25,
   rimBand: 120,
   inward: 0.3,
-  /** How far ahead a pursuing lymphocyte aims, in seconds of the swimmer's motion. */
-  chaseLead: 0.3,
-  /** Turn rates of an aiming tell, rad/s: neutrophil, then B-cell. */
-  lungeTurn: 7,
-  volleyTurn: 6,
-  /** Antibodies fly straight this long before they home. */
-  straight: 0.12,
+  /** A body that is not attacking keeps its velocity this long, then holds. */
+  bodyCoast: 1,
 } as const;
 
-export type VeinAttackKind = "lunge" | "volley" | "chase";
-
-type MoverKind = VeinAttackKind | "shot" | "body";
+type MoverKind = "lunge" | "volley" | "chase" | "shot" | "body";
 
 interface Mover {
   c: Creature;
@@ -39,48 +33,53 @@ interface Mover {
   vx: number;
   vy: number;
   h: number;
-  /** Seconds of tell left (lunge, volley, chase), counted from the start of the rollout. */
+  /** Seconds of tell left. */
   wait: number;
-  /** Seconds of action left after the tell: dash, chase. For a shot, its life. */
+  /** Seconds of action after the tell (dash or chase); for a shot, its life left. */
   act: number;
   age: number;
-  /** Drift from the current, constant over the rollout. */
-  fx: number;
-  fy: number;
+  speed: number;
+  turn: number;
+  flow: number;
   fired: boolean;
 }
 
-const FLOW = { x: 0, y: 0 };
+interface Track {
+  r: number;
+  xy: Float64Array;
+}
+
+const F: Vec2 = { x: 0, y: 0 };
+const FB: Vec2 = { x: 0, y: 0 };
 
 export function veinReact(host: ThreatHost): number {
   return host.touch ? VEIN_EXIT.reactTouch : VEIN_EXIT.react;
 }
 
+/** The full tell of a Vein attacker, in seconds. */
+export function veinTell(c: Creature): number {
+  const p = c.species.params;
+  return c.species.behavior === "alertChase" ? (p.alertTime ?? 0.7) : (p.windup ?? 0.75);
+}
+
 /**
- * The shared exit test for a Vein attack: the candidate is rolled out as it will
- * actually move (a lunge aims at the swimmer until its lock, then dashes; a volley
- * aims, then two homing antibodies fly; a pursuit waits out its alert, then chases),
- * together with every other committed attack, every live antibody and every body
- * the swimmer cannot eat. No future DASH.
+ * The shared exit test with every Vein attack in it: each committed lunge aims at the
+ * swimmer until its lock and then dashes, each volley aims and then looses homing
+ * antibodies, each pursuit waits out its alert and chases, every live antibody flies
+ * until it is spent, and every body the swimmer cannot eat drifts on. `fresh` is an
+ * attacker about to start its whole tell. No DASH counts as the exit.
  */
-export function veinExitHolds(
-  cand: Creature,
-  kind: VeinAttackKind,
-  host: ThreatHost,
-  reactLeft: number,
-): boolean {
+export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creature): boolean {
   const p = host.player;
   const u = p.r;
-  const top = host.topSpeed;
-  const shotV = top * ANTIBODY.speedFactor;
-  const shotR = (c: Creature): number => antibodyRadius(c.r, u);
+  const base = host.baseTop ?? host.topSpeed;
+  const shotV = base * ANTIBODY.speedFactor;
+  const shotR = antibodyRadius;
   const movers: Array<Mover> = [];
-  const add = (c: Creature, k: MoverKind, wait: number, act: number): void => {
-    const k0 = c.species.flowFactor ?? 1;
-    host.flowAt(c.x, c.y, FLOW);
-    movers.push({
+  const add = (c: Creature, kind: MoverKind, wait: number, act: number): Mover => {
+    const m: Mover = {
       c,
-      kind: k,
+      kind,
       r: c.r,
       x: c.x,
       y: c.y,
@@ -90,77 +89,91 @@ export function veinExitHolds(
       wait,
       act,
       age: c.age,
-      fx: FLOW.x * k0,
-      fy: FLOW.y * k0,
+      speed: kind === "shot" ? c.timer2 || len(c.vx, c.vy) : 0,
+      turn: kind === "shot" ? c.turn : 0,
+      flow: c.species.flowFactor ?? 1,
       fired: false,
-    });
+    };
+    movers.push(m);
+    return m;
   };
-  let last = 0;
-  const horizon = (m: Mover): number => {
-    switch (m.kind) {
-      case "lunge":
-      case "chase":
-        return m.wait + m.act;
-      case "volley":
-        return (
-          m.wait + Math.min(ANTIBODY.life, (len(m.x - p.x, m.y - p.y) + top * EXIT.max) / shotV)
-        );
-      case "shot":
-        return m.act;
-      default:
-        return 0;
+  const addAttack = (
+    c: Creature,
+    kind: "lunge" | "volley" | "chase",
+    telling: boolean,
+    left: number,
+  ): void => {
+    const q = c.species.params;
+    if (kind === "lunge") {
+      add(c, kind, telling ? left : 0, telling ? (q.dashTime ?? 0.4) : left);
+    } else if (kind === "volley") {
+      add(c, kind, left, 0);
+    } else {
+      add(c, kind, telling ? left : 0, telling ? (q.chaseTime ?? 2.5) : left);
     }
   };
-  const params = cand.species.params;
-  if (kind === "lunge") {
-    add(cand, "lunge", params.windup ?? 0.75, params.dashTime ?? 0.4);
-  } else if (kind === "volley") {
-    add(cand, "volley", params.windup ?? 0.8, 0);
-  } else {
-    add(cand, "chase", params.alertTime ?? 0.7, params.chaseTime ?? 2.5);
+  if (fresh) {
+    const b = fresh.species.behavior;
+    addAttack(
+      fresh,
+      b === "lunger" ? "lunge" : b === "shooter" ? "volley" : "chase",
+      true,
+      veinTell(fresh),
+    );
   }
   for (const o of host.creatures) {
-    if (!o.alive || o === cand || (!o.species.hazard && o.r < host.edibleR)) {
+    if (!o.alive || o === fresh || (!o.species.hazard && o.r < host.edibleR)) {
+      continue;
+    }
+    if (o.species.hazard) {
+      add(o, "shot", 0, Math.max(0, o.lifetime));
       continue;
     }
     const a = veinAttack(o);
-    const q = o.species.params;
-    if (o.species.hazard) {
-      add(o, "shot", 0, Math.max(0, o.lifetime));
-    } else if (a?.kind === "lunge") {
-      add(o, "lunge", a.telling ? a.left : 0, a.telling ? (q.dashTime ?? 0.4) : a.left);
-    } else if (a?.kind === "volley") {
-      add(o, "volley", a.left, 0);
-    } else if (a?.kind === "chase") {
-      add(o, "chase", a.telling ? a.left : 0, a.telling ? (q.chaseTime ?? 2.5) : a.left);
+    if (a) {
+      addAttack(o, a.kind, a.telling, a.left);
     } else {
       add(o, "body", 0, 0);
     }
   }
+  let last = 0;
   for (const m of movers) {
-    last = Math.max(last, horizon(m));
+    last = Math.max(last, horizon(m, p, base, shotV));
   }
   const end = clamp(last + EXIT.after, EXIT.min, EXIT.max);
-  const reach = top * 1.5 * end + u;
-  const near = movers.filter((m) => {
+  const reach = host.topSpeed * 1.5 * end + u;
+  const fixed: Array<Track> = [];
+  const live: Array<Mover> = [];
+  const steps = Math.floor(end / EXIT.step + 1e-9);
+  for (const m of movers) {
     const q = m.c.species.params;
+    host.flowAt(m.x, m.y, F);
+    const drift = len(F.x, F.y) * m.flow * end;
     const pace =
       m.kind === "lunge"
-        ? (q.dashSpeed ?? 480)
+        ? (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1)
         : m.kind === "volley" || m.kind === "shot"
-          ? shotV
+          ? Math.max(shotV, m.speed)
           : m.kind === "chase"
-            ? (q.chaseSpeed ?? 0.85) * top
-            : len(m.vx, m.vy) + len(m.fx, m.fy);
-    return m.c === cand || len(m.x - p.x, m.y - p.y) < reach + m.r + pace * end + 2 * shotV * 0.2;
-  });
+            ? Math.max((q.chaseSpeed ?? 0.85) * base, len(m.vx, m.vy))
+            : len(m.vx, m.vy) * Math.min(1, VEIN_EXIT.bodyCoast / end);
+    const far = len(m.x - p.x, m.y - p.y) - m.r - u - shotR(m.r, u) * 2;
+    if (m.c !== fresh && far > reach + pace * end + drift) {
+      continue;
+    }
+    if (m.kind === "body" || (m.kind === "lunge" && m.wait <= VEIN_LOCK)) {
+      fixed.push({ r: m.r, xy: trackOf(m, host, steps) });
+    } else {
+      live.push(m);
+    }
+  }
+  const init = live.map((m) => ({ ...m }));
   const shots: Array<Mover> = [];
-  const init = near.map((m) => ({ ...m }));
   const world: ExitWorld = {
     start: () => {
       shots.length = 0;
-      for (let i = 0; i < near.length; i++) {
-        Object.assign(near[i], init[i]);
+      for (let i = 0; i < live.length; i++) {
+        Object.assign(live[i], init[i]);
       }
     },
     pull: (_x, _y, _t, out) => {
@@ -168,9 +181,16 @@ export function veinExitHolds(
       out.y = 0;
     },
     struck: (body, t, keep) => {
-      const dt = EXIT.step;
-      for (const m of near) {
-        if (stepMover(m, body, t, dt, top, shots, shotR(m.c), shotV)) {
+      const i = Math.round(t / EXIT.step) - 1;
+      for (const f of fixed) {
+        const k = Math.min(i, steps - 1) * 2;
+        if (len(f.xy[k] - body.x, f.xy[k + 1] - body.y) - f.r - u < keep) {
+          return true;
+        }
+      }
+      host.flowAt(body.x, body.y, FB);
+      for (const m of live) {
+        if (!stepLive(m, body, t, host, shots, shotV, shotR(m.r, u))) {
           continue;
         }
         if (len(m.x - body.x, m.y - body.y) - m.r - u < keep) {
@@ -178,8 +198,7 @@ export function veinExitHolds(
         }
       }
       for (const s of shots) {
-        stepShot(s, body, dt);
-        if (s.act > 0 && len(s.x - body.x, s.y - body.y) - s.r - u < keep) {
+        if (stepShot(s, body, host) && len(s.x - body.x, s.y - body.y) - s.r - u < keep) {
           return true;
         }
       }
@@ -196,43 +215,100 @@ export function veinExitHolds(
   });
 }
 
-function aimAt(m: Mover, body: PlayerBody, eta: number): number {
-  return Math.atan2(body.y + body.vy * eta - m.y, body.x + body.vx * eta - m.x);
+function horizon(m: Mover, p: { x: number; y: number }, base: number, shotV: number): number {
+  switch (m.kind) {
+    case "lunge":
+    case "chase":
+      return m.wait + m.act;
+    case "volley":
+      return (
+        m.wait + Math.min(ANTIBODY.life, (len(m.x - p.x, m.y - p.y) + base * EXIT.max) / shotV)
+      );
+    case "shot":
+      return m.act;
+    default:
+      return 0;
+  }
 }
 
-/** Advances one mover one step; true when it has nothing left that can hurt (a spent shot). */
-function stepMover(
+/** The path of a mover that no longer answers the swimmer: a body coasting, or a lunge whose aim is frozen. */
+function trackOf(m: Mover, host: ThreatHost, steps: number): Float64Array {
+  const xy = new Float64Array(steps * 2);
+  const dt = EXIT.step;
+  const q = m.c.species.params;
+  const dash = (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1);
+  let { x, y, vx, vy } = m;
+  for (let i = 0; i < steps; i++) {
+    const t = (i + 1) * dt;
+    if (m.kind === "lunge") {
+      if (t <= m.wait) {
+        vx *= Math.exp(-5 * dt);
+        vy *= Math.exp(-5 * dt);
+      } else if (t <= m.wait + m.act) {
+        vx = Math.cos(m.h) * dash;
+        vy = Math.sin(m.h) * dash;
+      } else {
+        vx *= Math.exp(-8 * dt);
+        vy *= Math.exp(-8 * dt);
+      }
+      x += vx * dt;
+      y += vy * dt;
+    } else if (t <= VEIN_EXIT.bodyCoast) {
+      x += vx * dt;
+      y += vy * dt;
+    }
+    host.flowAt(x, y, F);
+    x += F.x * m.flow * dt;
+    y += F.y * m.flow * dt;
+    xy[i * 2] = x;
+    xy[i * 2 + 1] = y;
+  }
+  return xy;
+}
+
+function leadAt(m: Mover, body: PlayerBody, eta: number): number {
+  return Math.atan2(body.y + (body.vy + FB.y) * eta - m.y, body.x + (body.vx + FB.x) * eta - m.x);
+}
+
+/** One step of a mover that answers the swimmer; false once it can no longer hurt her. */
+function stepLive(
   m: Mover,
   body: PlayerBody,
   t: number,
-  dt: number,
-  top: number,
+  host: ThreatHost,
   shots: Array<Mover>,
-  shotR: number,
   shotV: number,
+  shotR: number,
 ): boolean {
+  const dt = EXIT.step;
   const q = m.c.species.params;
+  const base = host.baseTop ?? host.topSpeed;
   switch (m.kind) {
     case "lunge": {
-      const dash = q.dashSpeed ?? 480;
+      const dash = (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1);
       if (t <= m.wait) {
         if (m.wait - t > VEIN_LOCK) {
           const gap = Math.max(0, len(body.x - m.x, body.y - m.y) - m.r - body.r);
           const eta = m.wait - t + Math.min(q.dashTime ?? 0.4, gap / dash);
-          m.h = approachAngle(m.h, aimAt(m, body, eta), VEIN_EXIT.lungeTurn * dt);
+          m.h = approachAngle(m.h, leadAt(m, body, eta), VEIN_AIM.lungeTurn * dt);
         }
+        m.vx *= Math.exp(-5 * dt);
+        m.vy *= Math.exp(-5 * dt);
       } else if (t <= m.wait + m.act) {
-        m.x += Math.cos(m.h) * dash * dt;
-        m.y += Math.sin(m.h) * dash * dt;
+        m.vx = Math.cos(m.h) * dash;
+        m.vy = Math.sin(m.h) * dash;
+      } else {
+        m.vx *= Math.exp(-8 * dt);
+        m.vy *= Math.exp(-8 * dt);
       }
-      return false;
+      break;
     }
     case "volley": {
       if (t <= m.wait) {
         if (m.wait - t > VEIN_LOCK) {
           const flight = Math.max(0, len(body.x - m.x, body.y - m.y) - m.r - body.r) / shotV;
           const eta = m.wait - t + Math.min(ANTIBODY.life, flight);
-          m.h = approachAngle(m.h, aimAt(m, body, eta), VEIN_EXIT.volleyTurn * dt);
+          m.h = approachAngle(m.h, leadAt(m, body, eta), VEIN_AIM.volleyTurn * dt);
         }
       } else if (!m.fired) {
         m.fired = true;
@@ -254,69 +330,72 @@ function stepMover(
             wait: 0,
             act: ANTIBODY.life,
             age: 0,
-            fx: m.fx * ((SPECIES.antibody.flowFactor ?? 1) / (m.c.species.flowFactor ?? 1)),
-            fy: m.fy * ((SPECIES.antibody.flowFactor ?? 1) / (m.c.species.flowFactor ?? 1)),
+            speed: shotV,
+            turn: 1,
+            flow: SPECIES.antibody.flowFactor ?? 1,
             fired: true,
           });
         }
       }
-      return false;
+      m.vx *= Math.exp(-4 * dt);
+      m.vy *= Math.exp(-4 * dt);
+      break;
     }
     case "chase": {
       if (t <= m.wait) {
         m.vx *= Math.exp(-5 * dt);
         m.vy *= Math.exp(-5 * dt);
       } else if (t <= m.wait + m.act) {
-        const tx = body.x + body.vx * VEIN_EXIT.chaseLead - m.x;
-        const ty = body.y + body.vy * VEIN_EXIT.chaseLead - m.y;
+        const tx = body.x + body.vx * VEIN_AIM.chaseLead - m.x;
+        const ty = body.y + body.vy * VEIN_AIM.chaseLead - m.y;
         const d = len(tx, ty) || 1;
-        const cap = (q.chaseSpeed ?? 0.85) * top;
-        let ax = (tx / d) * cap - m.vx;
-        let ay = (ty / d) * cap - m.vy;
-        const most = (q.accel ?? 300) * dt;
-        const a = len(ax, ay);
-        if (a > most) {
-          ax *= most / a;
-          ay *= most / a;
+        m.vx += (tx / d) * q.accel * dt;
+        m.vy += (ty / d) * q.accel * dt;
+        const cap = (q.chaseSpeed ?? 0.85) * base;
+        const sp = len(m.vx, m.vy);
+        if (sp > cap) {
+          const k = Math.max(cap / sp, Math.exp(-5 * dt));
+          m.vx *= k;
+          m.vy *= k;
         }
-        m.vx += ax;
-        m.vy += ay;
       } else {
         m.vx *= Math.exp(-1.6 * dt);
         m.vy *= Math.exp(-1.6 * dt);
       }
-      m.x += (m.vx + m.fx) * dt;
-      m.y += (m.vy + m.fy) * dt;
-      return false;
+      break;
     }
     case "shot":
-      stepShot(m, body, dt);
-      return m.act <= 0;
-    default: {
-      if (t <= 1) {
-        m.x += (m.vx + m.fx) * dt;
-        m.y += (m.vy + m.fy) * dt;
-      }
-      return false;
-    }
+      return stepShot(m, body, host);
+    default:
+      break;
   }
+  m.x += m.vx * dt;
+  m.y += m.vy * dt;
+  host.flowAt(m.x, m.y, F);
+  m.x += F.x * m.flow * dt;
+  m.y += F.y * m.flow * dt;
+  return true;
 }
 
-/** One step of an antibody: straight at first, then homing on the swimmer, fading over its last .6 s. */
-function stepShot(s: Mover, body: PlayerBody, dt: number): void {
+/** One step of an antibody: straight, then homing at its own turn rate, fading out at the end of its life. */
+function stepShot(s: Mover, body: PlayerBody, host: ThreatHost): boolean {
   if (s.act <= 0) {
-    return;
+    return false;
   }
+  const dt = EXIT.step;
   s.age += dt;
   s.act -= dt;
-  const speed = len(s.vx, s.vy);
-  if (s.age > VEIN_EXIT.straight) {
-    const fade = s.act < 0.6 ? Math.max(0, s.act) / 0.6 : 1;
-    const turn = (SPECIES.antibody.params.turnRate ?? 1.9) * (s.c.turn || 1) * fade;
+  if (s.age > ANTIBODY.straight) {
+    const fade = s.act < ANTIBODY.fade ? Math.max(0, s.act) / ANTIBODY.fade : 1;
+    const turn = (SPECIES.antibody.params.turnRate ?? 1.6) * s.turn * fade;
     s.h = approachAngle(s.h, Math.atan2(body.y - s.y, body.x - s.x), turn * dt);
   }
-  s.vx = Math.cos(s.h) * speed;
-  s.vy = Math.sin(s.h) * speed;
-  s.x += (s.vx + s.fx) * dt;
-  s.y += (s.vy + s.fy) * dt;
+  s.vx = Math.cos(s.h) * s.speed;
+  s.vy = Math.sin(s.h) * s.speed;
+  s.x += s.vx * dt;
+  s.y += s.vy * dt;
+  host.flowAt(s.x, s.y, F);
+  s.x += F.x * s.flow * dt;
+  s.y += F.y * s.flow * dt;
+  return s.act > 0;
 }

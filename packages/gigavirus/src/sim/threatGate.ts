@@ -28,6 +28,9 @@ export interface ThreatHost {
   player: ThreatPlayer;
   edibleR: number;
   topSpeed: number;
+  /** The base top speed hostile pursuits and antibodies are scaled from, and the run's creature speed. */
+  baseTop?: number;
+  creatureSpeed?: number;
   reversal: number;
   progress: number;
   graceR: number;

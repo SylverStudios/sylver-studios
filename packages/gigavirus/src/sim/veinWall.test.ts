@@ -49,6 +49,7 @@ function rimRun(rim: boolean) {
   p.y = 0;
   const n = sim.debugSpawn("neutrophil", p.x - 500, -400, 30);
   n.age = 10;
+  n.noCull = true;
   const before = len(n.x, n.y);
   step(sim, 360, { moveX: 0, moveY: 1, lunge: false });
   return { gap: R - len(n.x, n.y) - n.r, moved: len(n.x, n.y) - before };

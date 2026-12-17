@@ -646,6 +646,32 @@ describe("telemetry boss fight", () => {
   });
 });
 
+describe("Vein attack ledger", () => {
+  it("records a lymphocyte's pursuit from its alert to its chase", () => {
+    const sim = new Sim({ seed: 5, stageId: "vein" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const l = sim.debugSpawn("lymphocyte", 60, 0, 22);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "alert", id: l.id, x: 60, y: 0 }]);
+    const alertAt = sim.time;
+    for (let i = 0; i < 42; i++) {
+      frame([]);
+    }
+    frame([{ type: "huntChase", id: l.id }]);
+    const chaseAt = sim.time;
+    tracker.end(sim, "quit");
+    const chase = of(rows, "attack").find((a) => a.kind === "chase");
+    expect(chase).toMatchObject({ actor: "lymphocyte", out: "end" });
+    expect(Number(chase?.start)).toBeCloseTo(alertAt, 2);
+    expect(Number(chase?.rel)).toBeCloseTo(chaseAt, 2);
+    expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
+  });
+});
+
 function tell(id: number): SimEvent {
   return { type: "dishTell", id, kind: "inhale", x: 0, y: 0, side: 1, target: "lane" };
 }

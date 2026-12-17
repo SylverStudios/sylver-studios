@@ -2609,6 +2609,8 @@ export class Sim {
     h.player.alive = p.alive && this.phase !== "dead";
     h.edibleR = this.edibleRadius();
     h.topSpeed = this.topSpeed();
+    h.baseTop = this.baseTopSpeed();
+    h.creatureSpeed = this.mods.creatureSpeedMult;
     h.reversal = reversal;
     h.progress = this.progress();
     h.graceR = this.graceRadius();
