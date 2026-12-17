@@ -3,7 +3,7 @@ import { RUN_STAGES, stageIndexOf } from "../progression.ts";
 import type { SaveData } from "../save.ts";
 import { speciesById } from "../species.ts";
 import { FEATS, featProgress } from "./feats.ts";
-import { GENES, geneLevel, nextCost } from "./genes.ts";
+import { GENES, defaultGene, geneLevel } from "./genes.ts";
 import { STRAINS } from "./strains.ts";
 
 export interface RunReach {
@@ -71,19 +71,19 @@ export function goalCandidates(save: SaveData, reach: RunReach | null): Array<Ne
       progress: Math.min(0.95, value / feat.target),
     });
   }
-  let gene: { name: string; cost: number } | null = null;
-  for (const g of GENES) {
-    const cost = nextCost(g, geneLevel(meta.genes, g.id));
-    if (cost !== null && cost > meta.dna && (!gene || cost < gene.cost)) {
-      gene = { name: g.name, cost };
-    }
-  }
-  if (gene) {
+  const pick = defaultGene(meta);
+  const gene = GENES[pick.index];
+  if (gene && pick.cost !== null) {
+    const level = geneLevel(meta.genes, gene.id) + 1;
+    const does = `${gene.name} ${level}: ${gene.short.replace(/ per level/, "")}`;
+    const ready = pick.cost <= meta.dna;
     goals.push({
       kind: "gene",
-      id: gene.name,
-      text: `${gene.cost - meta.dna} more DNA buys ${gene.name} (${gene.cost})`,
-      progress: Math.min(0.95, meta.dna / gene.cost),
+      id: gene.id,
+      text: ready
+        ? `Ready in the Gene Bank (${pick.cost} DNA). ${does}`
+        : `${pick.cost - meta.dna} more DNA buys ${does}`,
+      progress: ready ? 1 : Math.min(0.95, meta.dna / pick.cost),
     });
   }
   return goals;

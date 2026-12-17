@@ -44,7 +44,7 @@ export function requiredArtKeys(): Array<string> {
     keys.add(key);
   }
   for (const g of GENES) {
-    keys.add(`icon.gene.${g.id}`);
+    keys.add(g.icon);
   }
   return [...keys];
 }
