@@ -15,12 +15,13 @@ describe("Vein feed pace", () => {
     expect(feedPaceGain(pace, 32.5)).toBeCloseTo((1.25 + 2.25) / 2);
   });
 
-  it("multiplies the Vein's .51 feed growth scale", () => {
+  it("multiplies the Vein's .72 feed growth scale", () => {
     const vein = new Sim({ seed: 1, stageId: "vein" });
     const dish = new Sim({ seed: 1, stageId: "dish" });
     vein.setPlayerRadius(40);
     dish.setPlayerRadius(40);
-    const unpaced = dish.efficiency() / feedPaceGain(dish.stage.feedPace, 40);
-    expect(vein.efficiency()).toBeCloseTo(unpaced * 0.51 * 2.25, 9);
+    const unpaced =
+      dish.efficiency() / feedPaceGain(dish.stage.feedPace, 40) / (dish.stage.feedGrowthScale ?? 1);
+    expect(vein.efficiency()).toBeCloseTo(unpaced * 0.72 * 2.25, 9);
   });
 });

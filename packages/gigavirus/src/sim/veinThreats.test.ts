@@ -5,6 +5,7 @@ import type { MacrophageBoss } from "./macrophage.ts";
 import { MACROPHAGE, macrophageOf } from "./macrophage.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES } from "./species.ts";
+import { stageById } from "./stages.ts";
 import type { StageThreats } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
 import { botInput, viewFor } from "./bot.ts";
@@ -767,6 +768,12 @@ describe("Vein feed proofs hold the stick she holds", () => {
   ];
 
   it("refuses lymphocyte 129's paired alert when she pushes into it (SLOP-19's seed 8, tick 2336, 38.950 s)", () => {
+    const vein = stageById("vein");
+    const scale = vein.feedGrowthScale;
+    vein.feedGrowthScale = 0.51;
+    onTestFinished(() => {
+      vein.feedGrowthScale = scale;
+    });
     const sim = new Sim({ seed: 8, stageId: "vein" });
     sim.setTouchInput(true);
     const push: SimInput = { moveX: Math.cos(-0.65), moveY: Math.sin(-0.65), lunge: false };
