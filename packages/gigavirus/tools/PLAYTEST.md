@@ -303,5 +303,5 @@ the meaning of an existing field, and make the report read both versions.
 4. Serve the preview with `vp preview` again.
 
 The one sim change made for telemetry is harmless to keep: `hit.bySpecies` now
-names the source for hits with no creature behind them (Colony `scar`, Cortex
+names the source for hits with no creature behind them (Colony `lash`, Cortex
 `arc`).

@@ -63,7 +63,9 @@ export class VeinLanes {
       return;
     }
     if (c.id === this.sentry) {
-      this.hold(c, host, out);
+      if (!veinCommitted(c)) {
+        this.hold(c, host, out);
+      }
     } else if (c.id === this.roller && !veinTelling(c) && !veinCommitted(c) && !veinRecovering(c)) {
       this.roll(c, host, out);
     }
