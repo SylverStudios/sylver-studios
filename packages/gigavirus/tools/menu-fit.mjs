@@ -37,7 +37,7 @@ export const SIZES = {
 };
 
 const VETERAN = {
-  version: 2,
+  version: 3,
   stats: {
     runs: 14,
     bestScore: 182_340,
@@ -66,6 +66,24 @@ const VETERAN = {
 
 const POOR = { ...VETERAN, meta: { ...VETERAN.meta, dna: 5 } };
 
+const FIRST_LOSS = {
+  version: 3,
+  stats: { runs: 1, deaths: 1, totalEaten: 120 },
+  meta: {
+    dna: 20,
+    onboardingDone: true,
+    dashed: true,
+    genes: {},
+    seenSpecies: ["mote", "coccus", "bacillus"],
+  },
+};
+
+const FRESH = {
+  ...FIRST_LOSS,
+  stats: { runs: 0, deaths: 0 },
+  meta: { ...FIRST_LOSS.meta, dna: 0 },
+};
+
 const G = "window.__gigavirus";
 const PLAY = `(async () => {
   const g = ${G};
@@ -74,6 +92,22 @@ const PLAY = `(async () => {
   await new Promise((r) => setTimeout(r, 3000));
 })()`;
 const PAUSE = `${G}.scene.getScene("Play").autoPause()`;
+
+const SUMMARY = [
+  PLAY,
+  `${G}.scene.getScene("Play").finish("defeat")`,
+  `(async () => {
+      const end = Date.now() + 12000;
+      while (Date.now() < end) {
+        const s = ${G}.scene.getScene("Summary");
+        if (s && s.sys.isActive()) {
+          s.revealQueue = [];
+          if (s.revealing && s.advanceReveal) s.advanceReveal();
+        }
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    })()`,
+];
 
 // Each menu: the save it needs and the page-side steps that open it from a settled title.
 export const MENUS = {
@@ -105,6 +139,7 @@ export const MENUS = {
     ],
   },
   "genebank-next": { save: POOR, steps: [`${G}.scene.getScene("Title").go("GeneBank")`] },
+  "genebank-first": { save: FIRST_LOSS, steps: [`${G}.scene.getScene("Title").go("GeneBank")`] },
   "genebank-long": {
     save: VETERAN,
     steps: [
@@ -140,25 +175,8 @@ export const MENUS = {
     steps: [PLAY, `${G}.scene.getScene("Play").scene.launch("Draft", { kind: "evolution" })`],
     settle: 2500,
   },
-  summary: {
-    save: VETERAN,
-    steps: [
-      PLAY,
-      `${G}.scene.getScene("Play").finish("defeat")`,
-      `(async () => {
-        const end = Date.now() + 12000;
-        while (Date.now() < end) {
-          const s = ${G}.scene.getScene("Summary");
-          if (s && s.sys.isActive()) {
-            s.revealQueue = [];
-            if (s.revealing && s.advanceReveal) s.advanceReveal();
-          }
-          await new Promise((r) => setTimeout(r, 250));
-        }
-      })()`,
-    ],
-    settle: 1500,
-  },
+  summary: { save: VETERAN, steps: SUMMARY, settle: 1500 },
+  "summary-first": { save: FRESH, steps: SUMMARY, settle: 1500 },
   "summary-unlock": {
     save: VETERAN,
     steps: [

@@ -37,7 +37,7 @@ export const GENES: ReadonlyArray<GeneDef> = [
   {
     id: "agility",
     name: "Agility",
-    short: "Tighter turning: +15% grip and acceleration per level",
+    short: "+15% grip and acceleration per level, for tighter turns",
     icon: "icon.gene.agility",
     costs: [20, 40, 70],
     effect: (n) => `+${pct(AGILITY_PER_LEVEL * n)} grip and acceleration`,

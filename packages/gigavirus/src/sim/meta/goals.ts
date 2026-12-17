@@ -75,7 +75,7 @@ export function goalCandidates(save: SaveData, reach: RunReach | null): Array<Ne
   const gene = GENES[pick.index];
   if (gene && pick.cost !== null) {
     const level = geneLevel(meta.genes, gene.id) + 1;
-    const does = `${gene.name} ${level}: ${gene.short}`;
+    const does = `${gene.name} ${level}: ${gene.short.replace(/ per level/, "")}`;
     const ready = pick.cost <= meta.dna;
     goals.push({
       kind: "gene",
