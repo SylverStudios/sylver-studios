@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
-import { biteTargets, MACROPHAGE } from "../../sim/macrophage.ts";
+import { biteTargets, MACROPHAGE, macrophageOf } from "../../sim/macrophage.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
@@ -25,6 +25,55 @@ const DANGER = COLORS.danger;
 const AMBER = 0xff_a8_3a;
 const AQUA = COLORS.aqua;
 const INK = 0x02_0b_0c;
+const ENGULF = "boss.macrophage.engulf";
+const EXPOSE = "boss.macrophage.expose";
+const VOLLEY = "boss.macrophage.volley";
+const ENRAGE = "boss.macrophage.enrage";
+const BUD = "boss.macrophage.bud";
+const CLOSE = 0.3;
+const ENRAGE_FPS = 6;
+
+function frameAt(u: number, frames: number): number {
+  return Math.min(frames - 1, Math.max(0, Math.floor(u * frames)));
+}
+
+/**
+ * The Macrophage's shipped poses: the jaw gapes through the engulf tell, snaps on the
+ * rush and closes in recovery; the flanks split to spit the sacs and seal as she
+ * retracts; the throat swells through a volley tell; the enraged body otherwise.
+ */
+export function macrophageSkin(sim: Sim, c: Creature): CreatureSkin | undefined {
+  const mac = macrophageOf(sim.boss);
+  if (!mac || c.id !== mac.id) {
+    return undefined;
+  }
+  const left = mac.stateLeft();
+  switch (mac.stateName()) {
+    case "lunge-telegraph": {
+      const tell = mac.isEnraged() ? MACROPHAGE.lungeTelegraphEnraged : MACROPHAGE.lungeTelegraph;
+      return { key: ENGULF, frame: frameAt(1 - left / tell, 6) };
+    }
+    case "lunge":
+      return { key: ENGULF, frame: 6 };
+    case "recover":
+      return { key: ENGULF, frame: 7 };
+    case "overextend": {
+      if (left < CLOSE) {
+        return { key: EXPOSE, frame: left < CLOSE / 2 ? 0 : 1 };
+      }
+      const open = (MACROPHAGE.overextendTime - left) / MACROPHAGE.sacTravel;
+      return { key: EXPOSE, frame: frameAt(open, 5) };
+    }
+    case "volley-telegraph":
+      return { key: VOLLEY, frame: frameAt(1 - left / MACROPHAGE.volleyTelegraph, 5) };
+    case "flee":
+      return undefined;
+    default:
+      return mac.isEnraged()
+        ? { key: ENRAGE, frame: Math.floor(sim.time * ENRAGE_FPS) % 4 }
+        : undefined;
+  }
+}
 
 interface Streak extends LaneSpot {
   img: Phaser.GameObjects.Image;
@@ -62,17 +111,15 @@ export function monocyteSkin(c: Creature): CreatureSkin | undefined {
   return { key: DAM_KEY, frame };
 }
 
-function playOr(
+export function playOr(
   key: string,
   fallback: string,
   options: PlayOptions = {},
   fbOptions = options,
-): void {
-  if (services.audio.has(key)) {
-    services.audio.play(key, options);
-  } else {
-    services.audio.play(fallback, fbOptions);
-  }
+): PlayHandle | null {
+  return services.audio.has(key)
+    ? services.audio.play(key, options)
+    : services.audio.play(fallback, fbOptions);
 }
 
 export class VeinFx {
@@ -88,6 +135,7 @@ export class VeinFx {
   private readonly arrow: SacArrow = { tipX: 0, tipY: 0, dirX: 1, dirY: 0 };
   private zoom = 1;
   private bossWindup: PlayHandle | null = null;
+  private readonly buds: Array<Phaser.GameObjects.Image> = [];
   private readonly windups = new Map<number, PlayHandle>();
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
@@ -102,6 +150,7 @@ export class VeinFx {
   update(dt: number, sim: Sim, view: ViewRect, zoom: number): void {
     this.sim = sim;
     this.zoom = zoom;
+    this.placeBuds(sim);
     if (!sim.twist?.flowAt) {
       return;
     }
@@ -207,9 +256,12 @@ export class VeinFx {
         const boss = sim?.boss?.id === e.id;
         if (boss) {
           this.bossWindup?.stop();
-          this.bossWindup = services.audio.play("sfx.enemy.alert", {
-            rate: e.kind === "lunge" ? 0.7 : 0.9,
-          });
+          this.bossWindup = playOr(
+            e.kind === "lunge" ? "sfx.macrophage.jaw.charge" : "sfx.macrophage.volley.charge",
+            "sfx.enemy.alert",
+            {},
+            { rate: e.kind === "lunge" ? 0.7 : 0.9 },
+          );
           d.trauma(0.12);
         } else {
           const tell = WIND_UP[e.kind];
@@ -245,6 +297,12 @@ export class VeinFx {
         }
         break;
       }
+      case "bossSurge": {
+        this.bossWindup?.stop();
+        this.bossWindup = null;
+        playOr("sfx.macrophage.jaw.snap", "sfx.enemy.lunge");
+        break;
+      }
       case "enemyLunge": {
         playOr("sfx.enemy.lunge", "sfx.lunge", { volume: 0.75 }, { volume: 0.6, rate: 0.72 });
         const c = sim?.creatureById(e.id);
@@ -254,8 +312,14 @@ export class VeinFx {
         break;
       }
       case "antibodyFire": {
+        if (e.boss) {
+          this.bossWindup?.stop();
+          this.bossWindup = null;
+        }
         playOr(
-          "sfx.antibody.fire",
+          e.boss && services.audio.has("sfx.macrophage.volley.fire")
+            ? "sfx.macrophage.volley.fire"
+            : "sfx.antibody.fire",
           "sfx.mote",
           { volume: e.boss ? 0.9 : 0.7 },
           { volume: e.boss ? 0.8 : 0.6, rate: e.boss ? 1.35 : 1.7 },
@@ -296,8 +360,12 @@ export class VeinFx {
         break;
       }
       case "bossOverextend": {
-        services.audio.play("sfx.apex.shrink", { rate: 0.85 });
-        services.audio.play("sfx.flip", { rate: 0.8, volume: 0.8 });
+        if (services.audio.has("sfx.macrophage.expose")) {
+          services.audio.play("sfx.macrophage.expose");
+        } else {
+          services.audio.play("sfx.apex.shrink", { rate: 0.85 });
+          services.audio.play("sfx.flip", { rate: 0.8, volume: 0.8 });
+        }
         d.trauma(0.3);
         const boss = sim?.creatureById(e.id);
         const r = boss?.r ?? MACROPHAGE.radius;
@@ -318,11 +386,11 @@ export class VeinFx {
         break;
       }
       case "bossRetract": {
-        services.audio.play("sfx.flip", { rate: 0.55, volume: 0.5 });
+        playOr("sfx.macrophage.retract", "sfx.flip", {}, { rate: 0.55, volume: 0.5 });
         break;
       }
       case "bossEnrage": {
-        services.audio.play("sfx.apex.roar", { rate: 1.15 });
+        playOr("sfx.macrophage.enrage", "sfx.apex.roar", {}, { rate: 1.15 });
         d.flash(0.22, DANGER);
         d.trauma(0.55);
         hud().callout("IT'S DESPERATE!", DANGER, 1.1, "survival");
@@ -331,6 +399,36 @@ export class VeinFx {
       }
       default:
         break;
+    }
+  }
+
+  private placeBuds(sim: Sim): void {
+    const mac = macrophageOf(sim.boss);
+    const c = sim.bossCreature();
+    const angles = mac && c && services.art.has(BUD) ? mac.budAngles() : [];
+    for (let i = 0; i < Math.max(angles.length, this.buds.length); i++) {
+      const a = angles[i];
+      if (a === undefined || !mac || !c) {
+        this.buds[i]?.setVisible(false);
+        continue;
+      }
+      const art = services.art.get(BUD);
+      let img = this.buds[i];
+      if (!img) {
+        img = this.scene.add.image(0, 0, art.tex, 0);
+        img.setOrigin(art.originX, art.originY);
+        this.layer.add(img);
+        this.buds[i] = img;
+      }
+      const u = Math.min(1, Math.max(0, 1 - mac.stateLeft() / MACROPHAGE.recruitTelegraph));
+      const r = sim.player.r * (MACROPHAGE.recruitRatio[0] + MACROPHAGE.recruitRatio[1]) * 0.5;
+      const k = (r / art.bodyRadius) * (0.45 + 0.55 * u);
+      img.setFrame(frameAt(u, art.frames));
+      img.setPosition(c.x + Math.cos(a) * (c.r + r * 0.2), c.y + Math.sin(a) * (c.r + r * 0.2));
+      img.setRotation(a);
+      img.setScale(k);
+      img.setDepth(1000 - c.r - 0.02);
+      img.setVisible(true);
     }
   }
 

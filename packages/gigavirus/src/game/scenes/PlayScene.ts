@@ -37,7 +37,7 @@ import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
 import { SenseArrows } from "../render/senseArrows.ts";
-import { monocyteSkin, VeinFx } from "../render/vein.ts";
+import { macrophageSkin, monocyteSkin, playOr, VeinFx } from "../render/vein.ts";
 import { Particles, Rings } from "../fx/particles.ts";
 import { resetInput, run } from "../run.ts";
 import {
@@ -282,7 +282,8 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
-    this.creatures.skinOf = (c) => rotiferSkin(this.sim, c) ?? monocyteSkin(c);
+    this.creatures.skinOf = (c) =>
+      rotiferSkin(this.sim, c) ?? monocyteSkin(c) ?? macrophageSkin(this.sim, c);
     this.feastFold = new FeastFold(this, this.worldLayer, this.creatures);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
@@ -539,7 +540,7 @@ export class PlayScene extends Phaser.Scene {
       const tracker = run.ctx?.tracker;
       tracker?.observe(sim);
       const events = sim.drainEvents();
-      const bossId = sim.boss?.feeds ? sim.boss.id : 0;
+      const bossId = sim.boss?.kind === "colony" ? sim.boss.id : 0;
       this.flipNow = events.some(
         (e) =>
           (e.type === "bossEdible" && e.edible) ||
@@ -879,6 +880,7 @@ export class PlayScene extends Phaser.Scene {
       !run.paused &&
       !this.outbreak &&
       this.sim.player.alive &&
+      this.sim.boss?.kind === "colony" &&
       this.sim.huntActive();
     services.audio.setLoop("sfx.colony.flee", fleeing ? 1 : 0);
   }
@@ -1396,7 +1398,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "bossTelegraph": {
-        if (e.kind === "surge" && this.sim.boss?.feeds) {
+        if (e.kind === "surge" && colony) {
           if (services.audio.has("sfx.colony.surge.charge")) {
             this.colonyCue("surge", "sfx.colony.surge.charge", "sfx.colony.surge.charge");
           } else {
@@ -1406,6 +1408,8 @@ export class PlayScene extends Phaser.Scene {
           this.surgeLine = { x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0.85 };
           this.bossAlert?.stop();
           this.bossAlert = services.audio.play("sfx.enemy.alert", { rate: 0.7 });
+        } else if (e.kind === "bud") {
+          playOr("sfx.macrophage.bud.charge", "sfx.enemy.alert", {}, { rate: 1.2, volume: 0.6 });
         } else {
           services.audio.play("sfx.enemy.alert", { rate: 1.2, volume: 0.6 });
         }
@@ -1413,8 +1417,10 @@ export class PlayScene extends Phaser.Scene {
       }
       case "bossSurge": {
         this.colonyCues.delete("surge");
-        if (this.sim.boss?.feeds && services.audio.has("sfx.colony.surge")) {
+        if (colony && services.audio.has("sfx.colony.surge")) {
           this.colonyCue("surgeGo", "sfx.colony.surge", "sfx.colony.surge");
+        } else if (sim.boss?.kind === "macrophage") {
+          this.veinFx.handle(e);
         } else {
           services.audio.play("sfx.enemy.lunge");
         }
@@ -1423,7 +1429,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "bossBud": {
-        services.audio.play("sfx.mote", { rate: 0.8 });
+        playOr("sfx.macrophage.bud.release", "sfx.mote", {}, { rate: 0.8 });
         this.particles.burst(e.x, e.y, 14, this.bossColors(), 120, 3, 0.5);
         break;
       }
@@ -1433,6 +1439,8 @@ export class PlayScene extends Phaser.Scene {
           if (!this.flipNow) {
             this.rewards.play(sim.time, () => services.audio.play("sfx.apex.shrink"));
           }
+        } else if (sim.boss?.kind === "macrophage") {
+          playOr("sfx.macrophage.catch", "sfx.apex.shrink");
         } else {
           services.audio.play("sfx.apex.shrink");
         }
@@ -1492,7 +1500,11 @@ export class PlayScene extends Phaser.Scene {
           this.surgeLine = null;
           this.stopColonyCues();
           hud().pointParts(0);
-          services.audio.play("sfx.colony.flip", { jitter: 0 });
+          playOr(
+            sim.boss?.kind === "macrophage" ? "sfx.macrophage.flip" : "sfx.colony.flip",
+            "sfx.colony.flip",
+            { jitter: 0 },
+          );
           services.audio.dipMusic(0.5, 0.45, 0.5);
           hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3, "flip", true);
           this.ripple(1.5);
@@ -1776,7 +1788,11 @@ export class PlayScene extends Phaser.Scene {
       this.time.delayedCall(7500, () => this.clearPartHint());
     }
     this.time.delayedCall(500, () => {
-      services.audio.play("sfx.apex.roar");
+      if (def.species === "macrophage") {
+        playOr("sfx.macrophage.arrive", "sfx.apex.roar");
+      } else {
+        services.audio.play("sfx.apex.roar");
+      }
       this.camDir.addTrauma(0.7);
       haptic([60, 40, 80]);
     });
@@ -1817,7 +1833,7 @@ export class PlayScene extends Phaser.Scene {
     this.hitStop(120);
     services.audio.music("", 0.4);
     services.audio.setLoop("sfx.colony.flee", 0);
-    services.audio.play(this.sim.boss?.feeds ? "sfx.colony.devour" : "sfx.apex.devour");
+    services.audio.play(this.sim.boss?.kind === "colony" ? "sfx.colony.devour" : "sfx.apex.devour");
     haptic([80, 40, 120]);
     const colors = [...this.bossColors(), ...MAGENTA];
     for (let i = 0; i < 4; i++) {

@@ -5,6 +5,7 @@ import { bossDef } from "./bosses.ts";
 import { Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
+import { veinExitClear, veinReact } from "./veinExit.ts";
 import { VeinThreats } from "./veinThreats.ts";
 import { CortexThreats } from "./cortex/threats.ts";
 import { Feast } from "./feast.ts";
@@ -2779,6 +2780,11 @@ export class Sim {
       twist: this.twist,
       mods: this.mods,
       feastPrey: (id) => this.feast?.has(id) ?? false,
+      flowAt: (x, y, out) => this.flowAt(x, y, out),
+      exitClear: (path, since) => {
+        const h = this.threatHost();
+        return veinExitClear(h, Math.max(0, veinReact(h) - since), undefined, path);
+      },
     };
   }
 

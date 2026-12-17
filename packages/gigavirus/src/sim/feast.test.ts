@@ -116,15 +116,28 @@ describe("the boss feast", () => {
     sim.spawnBoss();
     const t0 = sim.time;
     const boss = sim.bossCreature()!;
+    const bx = boss.x;
+    const by = boss.y;
+    const pinned = (seconds: number): Array<SimEvent> => {
+      const out: Array<SimEvent> = [];
+      for (let i = 0; i < Math.round(seconds / dt); i++) {
+        boss.x = bx;
+        boss.y = by;
+        boss.vx = 0;
+        boss.vy = 0;
+        out.push(...run(sim, dt));
+      }
+      return out;
+    };
     const plain = plainAt(sim.player.r);
     expect(sim.feastLeft()).toBe(8);
-    const early = run(sim, FEAST.headStart - 0.1);
+    const early = pinned(FEAST.headStart - 0.1);
     expect(early.some((e) => e.type === "bossEat")).toBe(false);
     for (const c of live(sim, prey)) {
       expect(len(c.vx, c.vy)).toBeLessThanOrEqual(FEAST.drift * plain * 1.02);
     }
     for (const at of [2, FEAST.ramp]) {
-      run(sim, t0 + FEAST.headStart + at - sim.time);
+      pinned(t0 + FEAST.headStart + at - sim.time);
       const t = sim.time;
       const k = Math.min(1, (t - t0 - FEAST.headStart) / FEAST.ramp);
       const speed = plain * (FEAST.flow[0] + (FEAST.flow[1] - FEAST.flow[0]) * k);
