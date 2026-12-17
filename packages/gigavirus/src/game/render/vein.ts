@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
-import { biteTargets, MACROPHAGE, macrophageOf } from "../../sim/macrophage.ts";
+import { MACROPHAGE, macrophageOf } from "../../sim/macrophage.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
@@ -14,8 +14,6 @@ import { hud } from "../scenes/hudBus.ts";
 import { flickerRate, haptic, services } from "../services.ts";
 import type { PlayHandle, PlayOptions } from "../audio/audio.ts";
 import { COLORS } from "../ui/widgets.ts";
-import { sacArrow } from "./sacCue.ts";
-import type { SacArrow } from "./sacCue.ts";
 import { pickStreakSpot, rideLane } from "./veinLanes.ts";
 import type { LaneSpot } from "./veinLanes.ts";
 
@@ -23,14 +21,16 @@ const STREAM_TINTS = [0xff_e8_c8, 0xff_c8_8a, 0xff_9a_7a, 0xff_f4_e8];
 const HAZARD = COLORS.hazard;
 const DANGER = COLORS.danger;
 const AMBER = 0xff_a8_3a;
-const AQUA = COLORS.aqua;
-const INK = 0x02_0b_0c;
+/** Stand-in for fx.macrophage.pinch: the desaturated shoulder that stretches into the dodged bank. */
+const PINCH = 0xb8_96_8f;
+const PINCH_EDGE = 0x3a_0d_16;
 const ENGULF = "boss.macrophage.engulf";
 const EXPOSE = "boss.macrophage.expose";
 const VOLLEY = "boss.macrophage.volley";
 const ENRAGE = "boss.macrophage.enrage";
 const BUD = "boss.macrophage.bud";
 const CLOSE = 0.3;
+const EXPOSE_OPEN = 0.62;
 const ENRAGE_FPS = 6;
 
 function frameAt(u: number, frames: number): number {
@@ -61,7 +61,7 @@ export function macrophageSkin(sim: Sim, c: Creature): CreatureSkin | undefined 
       if (left < CLOSE) {
         return { key: EXPOSE, frame: left < CLOSE / 2 ? 0 : 1 };
       }
-      const open = (MACROPHAGE.overextendTime - left) / MACROPHAGE.sacTravel;
+      const open = (MACROPHAGE.overextendTime - left) / EXPOSE_OPEN;
       return { key: EXPOSE, frame: frameAt(open, 5) };
     }
     case "volley-telegraph":
@@ -130,9 +130,6 @@ export class VeinFx {
   private readonly spot: LaneSpot = { lane: -1, theta: 0, offset: 0, x: 0, y: 0 };
   private spawnAcc = 0;
   private readonly maxStreaks: number;
-  private readonly targets: Array<Creature> = [];
-  private readonly arrow: SacArrow = { tipX: 0, tipY: 0, dirX: 1, dirY: 0 };
-  private zoom = 1;
   private bossWindup: PlayHandle | null = null;
   private readonly buds: Array<Phaser.GameObjects.Image> = [];
   private readonly windups = new Map<number, PlayHandle>();
@@ -148,7 +145,6 @@ export class VeinFx {
 
   update(dt: number, sim: Sim, view: ViewRect, zoom: number): void {
     this.sim = sim;
-    this.zoom = zoom;
     this.placeBuds(sim);
     if (!sim.twist?.flowAt) {
       return;
@@ -373,6 +369,15 @@ export class VeinFx {
       }
       case "bossRetract": {
         playOr("sfx.macrophage.retract", "sfx.flip", {}, { rate: 0.55, volume: 0.5 });
+        const home = this.sim?.creatureById(e.id);
+        const hx = home?.x ?? 0;
+        const hy = home?.y ?? 0;
+        for (const id of e.ids ?? []) {
+          d.creatures.eaten(id, () => {
+            const b = this.sim?.creatureById(e.id);
+            return b ? { x: b.x, y: b.y } : { x: hx, y: hy };
+          });
+        }
         break;
       }
       case "bossEnrage": {
@@ -483,85 +488,40 @@ export class VeinFx {
           break;
       }
     }
-    this.drawSacCues(g, sim, nowMs);
+    this.drawPinch(g, sim);
   }
 
-  private drawSacCues(g: Phaser.GameObjects.Graphics, sim: Sim, nowMs: number): void {
-    const boss = sim.bossCreature();
-    const p = sim.player;
-    if (!boss || !p.alive) {
+  /**
+   * Stand-in for fx.macrophage.pinch: after a clean miss, a desaturated neck of her
+   * shoulder reaches from her rim toward the first part of the trail, thinning as it
+   * goes, until it breaks into the parts. It is art only: nothing to eat, nothing to hit.
+   */
+  private drawPinch(g: Phaser.GameObjects.Graphics, sim: Sim): void {
+    const mac = macrophageOf(sim.boss);
+    const c = sim.bossCreature();
+    const trail = mac?.pendingTrail();
+    if (!mac || !c || !trail || trail.points.length === 0) {
       return;
     }
-    const sacs = biteTargets(sim.creatures, boss, p.x, p.y, this.targets);
-    const nearest = sacs[0];
-    if (!nearest) {
-      return;
-    }
-    const css = services.layout.dpr / Math.max(this.zoom, 1e-3);
-    for (const s of sacs) {
-      for (let i = 0; i < 2; i++) {
-        const q = (nowMs / 650 + i * 0.5) % 1;
-        g.lineStyle(Math.max(3.5 * css, s.r * 0.3), AQUA, 1 - q);
-        g.strokeCircle(s.x, s.y, s.r * (1.2 + 1.6 * q));
+    const k = Math.min(1, mac.missAge() / MACROPHAGE.splitAt);
+    const ox = c.x + Math.cos(trail.bearing) * c.r * 0.92;
+    const oy = c.y + Math.sin(trail.bearing) * c.r * 0.92;
+    const q = trail.points[0];
+    const ex = ox + (q.x - ox) * k;
+    const ey = oy + (q.y - oy) * k;
+    const root = c.r * 0.24 * (1 - 0.4 * k);
+    const tip = Math.max(c.r * 0.04, root * (1 - k) * 0.7);
+    const steps = 8;
+    for (const [color, pad, alpha] of [
+      [PINCH_EDGE, c.r * 0.03, 0.75],
+      [PINCH, 0, 0.8],
+    ] as const) {
+      g.fillStyle(color, alpha);
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        g.fillCircle(ox + (ex - ox) * u, oy + (ey - oy) * u, root + (tip - root) * u + pad);
       }
     }
-    const bob = 0.4 * (0.5 + 0.5 * Math.sin(nowMs / 110));
-    const sr = Math.max(nearest.r, 6 * css);
-    const a = this.arrow;
-    if (!sacArrow(p.x, p.y, p.r, nearest.x, nearest.y, sr, bob, a)) {
-      return;
-    }
-    const size = Math.max(nearest.r * 1.6, 18 * css);
-    const edge = Math.max(1.5 * css, size * 0.12);
-    const bx = a.tipX - a.dirX * size;
-    const by = a.tipY - a.dirY * size;
-    const nx = -a.dirY * size * 0.62;
-    const ny = a.dirX * size * 0.62;
-    const o = 1 + (edge * 2) / size;
-    const ox = bx - a.dirX * edge;
-    const oy = by - a.dirY * edge;
-    g.fillStyle(INK, 0.85);
-    g.fillTriangle(
-      a.tipX + a.dirX * edge * 1.6,
-      a.tipY + a.dirY * edge * 1.6,
-      ox + nx * o,
-      oy + ny * o,
-      ox - nx * o,
-      oy - ny * o,
-    );
-    g.fillStyle(AQUA, 1);
-    g.fillTriangle(a.tipX, a.tipY, bx + nx, by + ny, bx - nx, by - ny);
-    const from = p.r + size * 0.8;
-    const span = (bx - p.x) * a.dirX + (by - p.y) * a.dirY - from - size * 0.4;
-    if (span < size * 1.5) {
-      return;
-    }
-    const steps = Math.min(4, Math.max(1, Math.floor(span / (size * 2.2))));
-    const arm = size * 0.62;
-    for (let i = 0; i < steps; i++) {
-      const t = ((nowMs / 450 + i / steps) % 1) * span;
-      const fade = Math.sin((t / span) * Math.PI);
-      const cx = p.x + a.dirX * (from + t);
-      const cy = p.y + a.dirY * (from + t);
-      this.chevron(g, cx, cy, a.dirX, a.dirY, arm, edge * 2 + size * 0.26, INK, 0.7 * fade);
-      this.chevron(g, cx, cy, a.dirX, a.dirY, arm, size * 0.26, AQUA, fade);
-    }
-  }
-
-  private chevron(
-    g: Phaser.GameObjects.Graphics,
-    x: number,
-    y: number,
-    ux: number,
-    uy: number,
-    arm: number,
-    width: number,
-    color: number,
-    alpha: number,
-  ): void {
-    g.lineStyle(width, color, alpha);
-    g.lineBetween(x, y, x - (ux + uy * 0.7) * arm, y - (uy - ux * 0.7) * arm);
-    g.lineBetween(x, y, x - (ux - uy * 0.7) * arm, y - (uy + ux * 0.7) * arm);
   }
 
   private aimBand(

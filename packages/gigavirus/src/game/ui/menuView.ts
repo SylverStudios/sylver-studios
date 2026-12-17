@@ -1,12 +1,13 @@
 import Phaser from "phaser";
 import { services } from "../services.ts";
-import { EPS, IDENTITY, minUnit, planFit } from "./fitPlan.ts";
+import { EPS, IDENTITY, minUnit, planFit, wholeScale } from "./fitPlan.ts";
 import type { Box, FitPlan } from "./fitPlan.ts";
 import { isPixelButton } from "./widgets.ts";
 
 type GO = Phaser.GameObjects.GameObject;
 type Fill = Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image;
 type Moving = GO & Phaser.GameObjects.Components.Transform & Bounded;
+type Crisp = Phaser.GameObjects.BitmapText | Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
 
 const SLOP_CSS = 14;
 
@@ -161,6 +162,35 @@ function settleTweens(scene: Phaser.Scene, o: GO, saved: Array<[Moving, string, 
   }
 }
 
+function restingScale(scene: Phaser.Scene, o: GO & { scaleX: number }): number {
+  for (const tween of scene.tweens.getTweensOf(o)) {
+    if (tween.loop !== 0) {
+      continue;
+    }
+    for (const td of tween.data) {
+      if (
+        "getEndValue" in td &&
+        (td.key === "scale" || td.key === "scaleX") &&
+        !td.yoyo &&
+        td.repeat === 0 &&
+        tween.targets[td.targetIndex] === o
+      ) {
+        const end = td.getEndValue(o, td.key, o.scaleX, td.targetIndex, tween.totalTargets, tween);
+        if (Number.isFinite(end)) {
+          return end;
+        }
+      }
+    }
+  }
+  return o.scaleX;
+}
+
+function isCrisp(o: GO): o is Crisp {
+  return o.type === "BitmapText" || ((o.type === "Image" || o.type === "Sprite") && !isGlow(o));
+}
+
+const snapped = new WeakMap<Crisp, { base: number; set: number }>();
+
 function restingBounds(scene: Phaser.Scene, o: GO & Bounded): Phaser.Geom.Rectangle | null {
   const saved: Array<[Moving, string, number]> = [];
   settleTweens(scene, o, saved);
@@ -193,10 +223,12 @@ export class MenuView {
   private plan: FitPlan = IDENTITY;
   private content: Box = { x: 0, y: 0, w: 0, h: 0 };
   private recentre = false;
+  private readonly anchor: boolean;
   private drag: { id: number; y: number; scroll: number; active: boolean } | null = null;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, opts: { anchor?: boolean } = {}) {
     this.scene = scene;
+    this.anchor = opts.anchor ?? false;
     this.backdrop = new Set(scene.children.list);
     scene.data.set("menuView", this);
   }
@@ -234,8 +266,7 @@ export class MenuView {
       this.install();
     }
     const L = services.layout;
-    this.content = this.measure();
-    this.apply(
+    const plan = (maxUnit: number | undefined): FitPlan =>
       planFit({
         content: this.content,
         avail: this.avail(),
@@ -244,9 +275,17 @@ export class MenuView {
         minUnit: minUnit(L.ui, L.dpr, coarsePointer()),
         pad: 2 * L.ui,
         recentre: this.recentre,
-        maxUnit: keep,
-      }),
-    );
+        maxUnit,
+        anchor: this.anchor,
+      });
+    this.crisp(1);
+    this.content = this.measure();
+    this.apply(plan(keep));
+    if (this.plan.zoom < 1) {
+      this.crisp(this.plan.zoom);
+      this.content = this.measure();
+      this.apply(plan(Math.round(this.plan.zoom * L.ui)));
+    }
   }
 
   scrollTo(y: number): void {
@@ -284,6 +323,41 @@ export class MenuView {
       this.scrollTo(top);
     } else if (cam.scrollY < bottom) {
       this.scrollTo(bottom);
+    }
+  }
+
+  /**
+   * Pixel type and pixel art stay on whole device pixels through the zoom step: each
+   * resting text, and each image meant to sit at a whole scale, is set to the largest
+   * whole effective scale (local x containers x zoom) not above the one it was laid out
+   * at, so nothing grows into its neighbours. A zoom of 1 restores the laid-out scales.
+   */
+  private crisp(zoom: number): void {
+    const visit = (o: GO, parent: number): void => {
+      if (isContainer(o)) {
+        for (const child of o.list) {
+          visit(child, parent * restingScale(this.scene, o));
+        }
+        return;
+      }
+      if (!isCrisp(o) || restingScale(this.scene, o) !== o.scaleX) {
+        return;
+      }
+      const prev = snapped.get(o);
+      const base = prev && prev.set === o.scaleX ? prev.base : o.scaleX;
+      if (o.type !== "BitmapText" && !Number.isInteger(base)) {
+        return;
+      }
+      const local = zoom === 1 ? base : wholeScale(base, parent * zoom);
+      snapped.set(o, { base, set: local });
+      if (local !== o.scaleX) {
+        o.setScale(local);
+      }
+    };
+    for (const o of this.scene.children.list) {
+      if (this.isContent(o) && !(isFill(o) && this.fills.has(o))) {
+        visit(o, 1);
+      }
     }
   }
 
@@ -393,6 +467,9 @@ export class MenuView {
         this.fills.add(o);
         this.placeFill(o);
       }
+    }
+    if (this.plan.zoom < 1) {
+      this.crisp(this.plan.zoom);
     }
   };
 

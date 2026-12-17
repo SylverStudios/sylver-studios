@@ -1,23 +1,26 @@
 import Phaser from "phaser";
 
-export const FONT_FAMILY = "GigaPixel";
-export const FONT_URL = "fonts/ArkPixel-10px-latin.woff2";
+interface Face {
+  family: string;
+  url: string;
+}
+
+const FACE: Face = { family: "GigaPixel", url: "fonts/Galmuri11-Bold-ascii.woff2" };
 export const FONT = "px";
 export const FONT_OUTLINE = "px-o";
 export const FONT_BOLD = FONT;
 export const FONT_BOLD_OUTLINE = FONT_OUTLINE;
-export const FONT_SIZE = 10;
-export const LINE_HEIGHT = 12;
-const BASELINE = 10;
-const GLYPH_OVERRIDES = new Map<string, ReadonlyArray<string>>([
-  ["V", ["#...#", "#...#", "#...#", ".#.#.", ".#.#.", ".#.#.", "..#.."]],
-]);
+export const FONT_SIZE = 12;
+export const LINE_HEIGHT = 15;
+export const TEXT_PITCH = 12 / LINE_HEIGHT;
+const BASELINE = 13;
+const DIGITS = "0123456789";
 const CHARSET =
   " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 
 export async function loadFonts(): Promise<boolean> {
   try {
-    const face = new FontFace(FONT_FAMILY, `url(${FONT_URL})`);
+    const face = new FontFace(FACE.family, `url(${FACE.url})`);
     document.fonts.add(await face.load());
     return true;
   } catch {
@@ -47,18 +50,19 @@ function chars(text: string): Array<string> {
   return out;
 }
 
-function rasterize(outline: boolean): Raster {
+function rasterize(face: Face, outline: boolean): Raster {
   const pad = outline ? 1 : 0;
   const measure = document.createElement("canvas").getContext("2d");
   if (!measure) {
     throw new Error("2d canvas unavailable");
   }
-  measure.font = `${FONT_SIZE}px ${FONT_FAMILY}, monospace`;
+  measure.font = `${FONT_SIZE}px ${face.family}, monospace`;
   const cellH = LINE_HEIGHT + pad * 2;
   const cols = 16;
   const advances = chars(CHARSET).map((ch) =>
     Math.max(1, Math.round(measure.measureText(ch).width)),
   );
+  const tab = Math.max(...chars(DIGITS).map((ch) => advances[CHARSET.indexOf(ch)] ?? 1));
   const cellW = Math.max(...advances) + pad * 2 + 2;
   const rows = Math.ceil(CHARSET.length / cols);
   const canvas = document.createElement("canvas");
@@ -77,14 +81,17 @@ function rasterize(outline: boolean): Raster {
     const row = Math.floor(i / cols);
     const x = col * cellW;
     const y = row * cellH;
-    ctx.fillText(ch, x + pad + 1, y + pad + BASELINE);
+    const digit = DIGITS.includes(ch);
+    const advance = digit ? tab : (advances[i] ?? 4);
+    const dx = digit ? Math.floor((tab - (advances[i] ?? tab)) / 2) : 0;
+    ctx.fillText(ch, x + pad + 1 + dx, y + pad + BASELINE);
     glyphs.push({
       code: ch.charCodeAt(0),
       x,
       y,
       w: cellW,
       h: cellH,
-      advance: advances[i] ?? 4,
+      advance,
     });
   });
   const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -94,25 +101,6 @@ function rasterize(outline: boolean): Raster {
   const solid = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) {
     solid[i] = (d[i * 4 + 3] ?? 0) >= 110 ? 1 : 0;
-  }
-  for (const g of glyphs) {
-    const rows = GLYPH_OVERRIDES.get(String.fromCharCode(g.code));
-    if (!rows) {
-      continue;
-    }
-    for (let yy = 0; yy < g.h; yy++) {
-      for (let xx = 0; xx < g.w; xx++) {
-        solid[(g.y + yy) * W + g.x + xx] = 0;
-      }
-    }
-    const top = g.y + pad + BASELINE - rows.length;
-    rows.forEach((row, ry) => {
-      for (let rx = 0; rx < row.length; rx++) {
-        if (row.charAt(rx) === "#") {
-          solid[(top + ry) * W + g.x + pad + 1 + rx] = 1;
-        }
-      }
-    });
   }
   for (let i = 0; i < W * H; i++) {
     const on = solid[i] === 1;
@@ -138,11 +126,11 @@ function rasterize(outline: boolean): Raster {
   return { canvas, glyphs };
 }
 
-function register(scene: Phaser.Scene, key: string, outline: boolean): void {
+function register(scene: Phaser.Scene, key: string, face: Face, outline: boolean): void {
   if (scene.cache.bitmapFont.exists(key)) {
     return;
   }
-  const { canvas, glyphs } = rasterize(outline);
+  const { canvas, glyphs } = rasterize(face, outline);
   const texKey = `__font_${key}`;
   const tex = scene.textures.addCanvas(texKey, canvas);
   if (!tex) {
@@ -184,6 +172,6 @@ function register(scene: Phaser.Scene, key: string, outline: boolean): void {
 }
 
 export function registerBitmapFonts(scene: Phaser.Scene): void {
-  register(scene, FONT, false);
-  register(scene, FONT_OUTLINE, true);
+  register(scene, FONT, FACE, false);
+  register(scene, FONT_OUTLINE, FACE, true);
 }

@@ -144,11 +144,20 @@ export class SettingsScene extends Phaser.Scene {
     const cols = tallH > room && fitsWide ? 2 : 1;
     const perCol = Math.ceil(rows.length / cols);
     const pw = cols === 2 ? Math.min(420, L.uiW - 10) : Math.min(224, L.uiW - 10);
+    const heading = pixelText(this, L.w / 2, 0, "SETTINGS", {
+      size: 2,
+      bold: true,
+      outline: true,
+      color: COLORS.aqua,
+      fit: (pw - 24) * u,
+    });
+    const inkBottom = 14 * u + heading.height / 2 - 2 * heading.scaleY;
+    const head = Math.max(36, Math.ceil(inkBottom / u + 1 + rowTouch / 2));
     const lines = cols === 2 ? perCol : rows.length + 1;
     const tail = pitch / 2 + (cols === 2 ? 40 : 32);
-    const contentH = 36 + lines * pitch + tail;
+    const contentH = head + lines * pitch + tail;
     const ph = Math.min(cols === 2 ? contentH : Math.max(225, contentH), room);
-    const shown = Math.max(1, Math.min(lines, Math.floor((ph - 36 - tail) / pitch)));
+    const shown = Math.max(1, Math.min(lines, Math.floor((ph - head - tail) / pitch)));
     const cy = L.h / 2;
     const panel = nine(this, "ui.panel", L.w / 2, cy, pw, ph);
     panel.setScale(u * 0.9);
@@ -157,16 +166,11 @@ export class SettingsScene extends Phaser.Scene {
       this.children.bringToTop(t);
     }
     const top = cy - (ph / 2) * u;
-    pixelText(this, L.w / 2, top + 14 * u, "SETTINGS", {
-      size: 2,
-      bold: true,
-      outline: true,
-      color: COLORS.aqua,
-      fit: (pw - 24) * u,
-    });
+    heading.setY(top + 14 * u);
+    this.children.bringToTop(heading);
     const buttons: Array<PixelButton> = [];
     const rowH = pitch * u;
-    const y0 = top + 36 * u;
+    const y0 = top + head * u;
     const colW = (pw - 24) / cols;
     const colLeft = (c: number): number => L.w / 2 - (pw / 2 - 12 - c * colW) * u;
     const listed: Array<Array<Phaser.GameObjects.Container | Phaser.GameObjects.BitmapText>> = [];
@@ -190,7 +194,7 @@ export class SettingsScene extends Phaser.Scene {
       buttons.push(btn);
       (listed[i % perCol] ??= []).push(label, btn);
     }
-    const credits = "Font: Ark Pixel (OFL)\nAudio: elevenlabs.io, Eleven Music";
+    const credits = "Font: Galmuri (OFL)\nAudio: elevenlabs.io, Eleven Music";
     const backH = Math.max(18, rowTouch);
     const actW = cols === 2 ? colW - 8 : pw - 24;
     const resetX = cols === 2 ? colLeft(0) + (actW / 2) * u : L.w / 2;
