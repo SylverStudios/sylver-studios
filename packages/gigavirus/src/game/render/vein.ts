@@ -68,6 +68,7 @@ export class VeinFx {
   private readonly arrow: SacArrow = { tipX: 0, tipY: 0, dirX: 1, dirY: 0 };
   private zoom = 1;
   private bossWindup: PlayHandle | null = null;
+  private readonly windups = new Map<number, PlayHandle>();
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
     this.scene = scene;
@@ -191,10 +192,13 @@ export class VeinFx {
           });
           d.trauma(0.12);
         } else {
-          services.audio.play("sfx.enemy.alert", {
+          const h = services.audio.play("sfx.enemy.alert", {
             rate: e.kind === "lunge" ? 1.12 : 1.4,
             volume: 0.6,
           });
+          if (h) {
+            this.windups.set(e.id, h);
+          }
           hud().alertMark(e.id);
         }
         break;
@@ -204,6 +208,8 @@ export class VeinFx {
           this.bossWindup?.stop();
           this.bossWindup = null;
         }
+        this.windups.get(e.id)?.stop();
+        this.windups.delete(e.id);
         break;
       }
       case "enemyLunge": {
@@ -527,5 +533,6 @@ export class VeinFx {
       s.img.destroy();
     }
     this.streaks.length = 0;
+    this.windups.clear();
   }
 }
