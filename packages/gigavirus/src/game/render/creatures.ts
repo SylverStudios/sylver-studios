@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { COLONY, POSE_KIND } from "../../sim/colony.ts";
+import { CORTEX_AIM, INTERCEPT_TELL } from "../../sim/cortex/aim.ts";
 import type { Creature } from "../../sim/types.ts";
 import type { ArtInfo } from "../assets/art.ts";
 import { flickerRate, services } from "../services.ts";
@@ -408,6 +409,11 @@ export class CreatureRenderer {
       const q = Math.sin(t * 40) * 0.04 * Math.min(1, c.telegraph * 3);
       sx *= 1 + q;
       sy *= 1 - q;
+    }
+    if (c.telegraphKind === INTERCEPT_TELL && c.telegraph > 0) {
+      const k = Math.min(1, Math.max(0, 1 - c.telegraph / CORTEX_AIM.bunch));
+      sx *= 1 - 0.2 * k;
+      sy *= 1 + 0.12 * k;
     }
     if (skinned) {
       sx = 1;

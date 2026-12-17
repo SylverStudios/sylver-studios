@@ -620,6 +620,7 @@ describe("the cortex arena", () => {
     sim.clearCreatures();
     const arena = cortexArenaOf(sim.twist)!;
     arena.previewDone = true;
+    arena.aim = null;
     const p = sim.player;
     const a = sim.debugSpawn("neuron", -150, 60, 40);
     const b = sim.debugSpawn("neuron", 150, 60, 40);

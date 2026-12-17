@@ -6,7 +6,8 @@ import { Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { VeinThreats } from "./veinThreats.ts";
-import { CortexThreats } from "./cortex/threats.ts";
+import { cortexArenaOf } from "./cortex/arena.ts";
+import { CortexThreats, cortexThreatsOf } from "./cortex/threats.ts";
 import { Feast } from "./feast.ts";
 import { feedPaceGain } from "./feedPace.ts";
 import { touchesView, underControl } from "./threatGate.ts";
@@ -279,7 +280,7 @@ export class Sim {
       (this.stage.threats === "vein"
         ? new VeinThreats()
         : this.stage.threats === "cortex"
-          ? new CortexThreats()
+          ? new CortexThreats(new Rng((this.seed ^ hashString("cortex-aim")) >>> 0))
           : null);
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
@@ -321,6 +322,10 @@ export class Sim {
     this.run.maxRadius = r;
     const twist = this.stage.twist ? TWISTS.get(this.stage.twist) : undefined;
     this.twist = twist ? twist(this.arenaR) : null;
+    const cortexArena = cortexArenaOf(this.twist);
+    if (cortexArena) {
+      cortexThreatsOf(this.stageThreats)?.attach(cortexArena);
+    }
     if (options.carry) {
       this.applyCarry(options.carry);
     }

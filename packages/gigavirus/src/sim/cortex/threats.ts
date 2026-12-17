@@ -1,10 +1,14 @@
+import type { Steer } from "../behaviors.ts";
 import { reactionBudget } from "../camera/reaction.ts";
 import { len } from "../math.ts";
 import { ThreatGate, underControl } from "../threatGate.ts";
 import { TUNING } from "../tuning.ts";
 import type { RailSource, Sight, StageThreats, ThreatHost, ThreatReader } from "../threatGate.ts";
 import type { HitCredit } from "../events.ts";
+import type { Rng } from "../rng.ts";
 import type { Creature } from "../types.ts";
+import { CortexAim } from "./aim.ts";
+import type { AimArena } from "./aim.ts";
 
 export const CORTEX_THREAT = {
   visibleBudget: 1.14,
@@ -48,9 +52,15 @@ export class CortexThreats implements StageThreats, ThreatReader {
   );
   private readonly live = new Set<number>();
   private readonly pressed = new Set<number>();
+  readonly aim: CortexAim;
 
-  constructor() {
+  constructor(rng?: Rng) {
     CORTEX.set(this, this);
+    this.aim = new CortexAim(rng);
+  }
+
+  attach(arena: AimArena): void {
+    this.aim.attach(arena);
   }
 
   get budget(): number {
@@ -61,8 +71,9 @@ export class CortexThreats implements StageThreats, ThreatReader {
     return this.gate.hidden;
   }
 
-  update(host: ThreatHost, _dt: number): void {
+  update(host: ThreatHost, dt: number): void {
     this.gate.update(host, this);
+    this.aim.update(host, this.gate, dt);
     const p = host.player;
     const t = host.time;
     for (const c of host.creatures) {
@@ -81,6 +92,15 @@ export class CortexThreats implements StageThreats, ThreatReader {
         this.live.delete(c.id);
       }
     }
+  }
+
+  guide(c: Creature, host: ThreatHost, out: Steer): void {
+    this.aim.guide(c, host, out);
+  }
+
+  /** Cortex microglia never chase on their own: the aim brings each one in as a cut-off. */
+  admitAlert(c: Creature, _host: ThreatHost): boolean {
+    return c.species.behavior !== "hunt";
   }
 
   sparkArm(c: Creature, t: number): SparkArm | undefined {
@@ -155,6 +175,7 @@ export class CortexThreats implements StageThreats, ThreatReader {
   recue(time: number): void {
     this.gate.recue(time);
     this.live.clear();
+    this.aim.recue();
   }
 
   updateBudgets(reversal: number): void {
@@ -162,6 +183,7 @@ export class CortexThreats implements StageThreats, ThreatReader {
   }
 
   forget(id: number): void {
+    this.aim.forget(id);
     this.gate.forget(id);
     this.live.delete(id);
     this.pressed.delete(id);

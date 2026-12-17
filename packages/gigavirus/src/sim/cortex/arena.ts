@@ -8,6 +8,8 @@ import { Rng } from "../rng.ts";
 import { underControl } from "../threatGate.ts";
 import type { StageTwist, TwistHost, Vec2 } from "../twists.ts";
 import type { Creature, ViewRect } from "../types.ts";
+import type { SimEvent } from "../events.ts";
+import type { AimArena, LinkTarget, LinkTiming } from "./aim.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { CORTEX_STAGE } from "./stage.ts";
 import { CORTEX_THREAT, cortexBudget } from "./threats.ts";
@@ -55,6 +57,7 @@ export const SYNAPSE = {
   residuePer: 170,
   residueMax: 3,
   sparkScreens: 1.4,
+  aimClear: 0.8,
 } as const;
 
 interface Link {
@@ -156,7 +159,7 @@ export function cortexArenaOf(twist: StageTwist | null): CortexArena | null {
   return (twist && ARENAS.get(twist)) ?? null;
 }
 
-export class CortexArena implements StageTwist {
+export class CortexArena implements StageTwist, AimArena {
   readonly arcs = new ArcField();
   rng = new Rng(1);
   private readonly links = new Map<number, Link>();
@@ -171,6 +174,7 @@ export class CortexArena implements StageTwist {
   target: ArcTarget | null = null;
   playerSlow = 0;
   creatureZaps = 0;
+  aim: { luring(id: number): boolean } | null = null;
   private readonly told = new Map<number, boolean>();
   private readonly nodes: Array<Creature> = [];
   private host: TwistHost | null = null;
@@ -582,6 +586,10 @@ export class CortexArena implements StageTwist {
         l.next = t + this.rng.range(0.3, 0.9);
         continue;
       }
+      if (!teaching && this.aim && host.phase === "feed" && d < screen * SYNAPSE.aimClear) {
+        l.next = t + this.rng.range(0.3, 0.9);
+        continue;
+      }
       if (d < screen * 0.8) {
         if (charging < 0) {
           charging = this.chargingNear(host);
@@ -592,55 +600,130 @@ export class CortexArena implements StageTwist {
         }
         charging++;
       }
-      const length = len(b.x - a.x, b.y - a.y);
-      const charge = Math.max(SYNAPSE.charge, arcBudget(host));
-      const arc = this.arcs.add({
-        shape: ArcShape.Line,
-        aId: a.id,
-        bId: b.id,
-        ax: a.x,
-        ay: a.y,
-        bx: b.x,
-        by: b.y,
-        charge,
-        fire: SYNAPSE.fire * life,
-        fade: SYNAPSE.fade,
-        width: SYNAPSE.width,
-        shrink: SYNAPSE.shrink,
-        residue: teaching
-          ? 0
-          : clamp(Math.floor(length / SYNAPSE.residuePer), 1, SYNAPSE.residueMax),
-        seed: this.rng.next() * 1000,
-        harmless: teaching,
-      });
+      const arc = this.spawnLink(host, a, b, teaching);
       l.arcId = arc.id;
-      if (host.phase === "feed" || host.phase === "critical") {
-        this.told.set(arc.id, false);
-        host.emit({
-          type: "linkTell",
-          arc: arc.id,
-          actor: b.species.params.speed > 0 ? b.id : a.id,
-          a: a.id,
-          b: b.id,
-          width: arc.width,
-          harmless: teaching,
-        });
-      }
-      if (teaching && this.onScreen(host.view, a.x, a.y, b.x, b.y)) {
-        this.previewArc = arc.id;
-      }
       const [lo, hi] = boss ? SYNAPSE.bossInterval : SYNAPSE.interval;
       l.next =
         t +
-        charge +
+        arc.charge +
         SYNAPSE.fire * life +
         this.rng.range(lo, hi) * (boss ? 1 : this.sparseness(host));
-      for (const n of [a, b]) {
-        if (n.species.params.speed > 0) {
-          n.mode = ARC_LINKED;
-        }
+    }
+  }
+
+  /** The charge, fire and width every link gets: the full local reaction budget, at least. */
+  linkTiming(): LinkTiming {
+    const host = this.requireHost();
+    return {
+      charge: Math.max(SYNAPSE.charge, arcBudget(host)),
+      fire: SYNAPSE.fire * (host.mods?.hazardLifeMult ?? 1),
+      width: SYNAPSE.width,
+    };
+  }
+
+  /** Linked, idle pairs of red nodes the feed's aim may fire across the player's route. */
+  aimPairs(edibleR: number, interneurons: boolean): Array<[Creature, Creature]> {
+    const host = this.host;
+    const out: Array<[Creature, Creature]> = [];
+    if (!host) {
+      return out;
+    }
+    for (const l of this.links.values()) {
+      if (!l.seen || (l.arcId && this.arcs.isActive(l.arcId))) {
+        continue;
+      }
+      const a = host.creatureById(l.a);
+      const b = host.creatureById(l.b);
+      if (!a?.alive || !b?.alive || a.r < edibleR || b.r < edibleR) {
+        continue;
+      }
+      const neurons = a.species === CORTEX_SPECIES.neuron && b.species === CORTEX_SPECIES.neuron;
+      if ((!interneurons && !neurons) || this.arcs.busy(a.id) || this.arcs.busy(b.id)) {
+        continue;
+      }
+      out.push([a, b]);
+    }
+    return out;
+  }
+
+  /** Charges one link now, aimed by the feed: a crossing of her route, or a rim rider's lane. */
+  fireAimed(
+    a: Creature,
+    b: Creature,
+    target: LinkTarget,
+    charge: number,
+    time: number,
+  ): Arc | null {
+    const host = this.host;
+    if (!host || host.phase !== "feed" || this.arcs.busy(a.id) || this.arcs.busy(b.id)) {
+      return null;
+    }
+    const arc = this.spawnLink(host, a, b, false, target, charge);
+    const l = this.links.get(linkKey(a.id, b.id));
+    if (l) {
+      l.arcId = arc.id;
+      l.next =
+        time +
+        arc.charge +
+        arc.fire +
+        this.rng.range(SYNAPSE.interval[0], SYNAPSE.interval[1]) * this.sparseness(host);
+    }
+    return arc;
+  }
+
+  private spawnLink(
+    host: TwistHost,
+    a: Creature,
+    b: Creature,
+    teaching: boolean,
+    target?: LinkTarget,
+    hold = 0,
+  ): Arc {
+    const length = len(b.x - a.x, b.y - a.y);
+    const timing = this.linkTiming();
+    timing.charge = Math.max(timing.charge, hold);
+    const arc = this.arcs.add({
+      shape: ArcShape.Line,
+      aId: a.id,
+      bId: b.id,
+      ax: a.x,
+      ay: a.y,
+      bx: b.x,
+      by: b.y,
+      charge: timing.charge,
+      fire: timing.fire,
+      fade: SYNAPSE.fade,
+      width: timing.width,
+      shrink: SYNAPSE.shrink,
+      residue: teaching ? 0 : clamp(Math.floor(length / SYNAPSE.residuePer), 1, SYNAPSE.residueMax),
+      seed: this.rng.next() * 1000,
+      harmless: teaching,
+    });
+    if (host.phase === "feed" || host.phase === "critical") {
+      this.told.set(arc.id, false);
+      const tell: Extract<SimEvent, { type: "linkTell" }> = {
+        type: "linkTell",
+        arc: arc.id,
+        actor: b.species.params.speed > 0 ? b.id : a.id,
+        a: a.id,
+        b: b.id,
+        width: arc.width,
+        harmless: teaching,
+      };
+      if (target) {
+        tell.target = target;
+      }
+      host.emit(tell);
+    }
+    if (teaching && this.onScreen(host.view, a.x, a.y, b.x, b.y)) {
+      this.previewArc = arc.id;
+    }
+    for (const n of [a, b]) {
+      if (n.species.params.speed > 0) {
+        n.mode = ARC_LINKED;
       }
     }
+    return arc;
   }
 
   private watchPreview(host: TwistHost): void {
@@ -787,7 +870,8 @@ export class CortexArena implements StageTwist {
     }
     this.creatureZaps++;
     const red = c.r >= host.edibleR;
-    const lured = c.species.behavior === "hunt" && c.mode === HUNT_CHASE;
+    const lured =
+      (c.species.behavior === "hunt" && c.mode === HUNT_CHASE) || this.aim?.luring(c.id) === true;
     host.shrinkCreature(c, arc.shrink, "arc");
     if (red && this.told.has(arc.id)) {
       host.emit({
