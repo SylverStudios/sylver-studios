@@ -249,7 +249,6 @@ export class PlayScene extends Phaser.Scene {
     this.worldLayer = this.add.layer();
     this.overlayLayer = this.add.layer();
     const main = this.cameras.main;
-    main.setBackgroundColor(0x02_08_09);
     this.worldCam = this.cameras.add(0, 0, services.layout.w, services.layout.h, false, "world");
     this.overlayCam = this.cameras.add(
       0,
