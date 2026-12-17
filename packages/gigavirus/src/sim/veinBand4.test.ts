@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
+import { ANTIBODY } from "./antibody.ts";
 import { Sim } from "./sim.ts";
 import { bodyRadius, paramsOf, SPECIES } from "./species.ts";
 import { stageById, viewSpan } from "./stages.ts";
-import type { SimInput, ViewRect } from "./types.ts";
+import type { Creature, SimInput, ViewRect } from "./types.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -49,21 +50,66 @@ function recycledSpecies(sim: Sim, frames: number): Set<string> {
   return seen;
 }
 
+/** The antibodies of the first volley a B-cell fires at her, sized `r` as its tell starts and `after` once it has. */
+function volley(r: number, after = r): Array<Creature> {
+  const sim = new Sim({ seed: 5, stageId: "vein", view: { x: -700, y: -500, w: 1400, h: 1000 } });
+  sim.graceEnabled = false;
+  sim.clearCreatures();
+  sim.godMode = true;
+  sim.setPlayerRadius(r);
+  const b = sim.debugSpawn("bcell", 300, -60, 46);
+  b.age = 10;
+  sim.drainEvents();
+  for (let i = 0; i < 900; i++) {
+    sim.step(dt, idle);
+    for (const e of sim.drainEvents()) {
+      if (e.type === "enemyWindup" && e.id === b.id) {
+        sim.setPlayerRadius(after);
+      }
+      if (e.type === "antibodyFire" && e.id === b.id) {
+        return sim.creatures.filter((c) => c.alive && c.parentId === b.id);
+      }
+    }
+  }
+  return [];
+}
+
 describe("Vein band 4: B-cell pressure", () => {
-  it("never moves a B-cell's tell, volley or shot life, only how it ranges and rests from r32.5", () => {
+  it("keeps a B-cell's tell and volley from r32.5, and changes only its range, rest and shot life", () => {
     const base = SPECIES.bcell.params;
     const late = SPECIES.bcell.late!;
     expect(late.fromR).toBe(32.5);
-    for (const k of ["windup", "shots", "spread", "shotLife", "notice"] as const) {
+    for (const k of ["windup", "shots", "spread", "notice"] as const) {
       expect(late.params[k]).toBe(base[k]);
     }
-    expect(late.params).toMatchObject({ sense: 560, keepDistance: 135, cooldown: 0.85 });
-    expect(base.shotLife).toBe(1.55);
+    expect(late.params).toMatchObject({
+      sense: 560,
+      keepDistance: 135,
+      cooldown: 0.85,
+      shotLife: 1.55,
+    });
+    expect(base.shotLife).toBeUndefined();
     const sim = veinAt(30);
     const b = sim.debugSpawn("bcell", 400, 0, 40);
     expect(paramsOf(b, 32.4)).toBe(base);
     expect(paramsOf(b, 32.5)).toBe(late.params);
     expect(paramsOf(sim.debugSpawn("neutrophil", -400, 0), 40)).toBe(SPECIES.neutrophil.params);
+  });
+
+  it("fires 1.55 s antibodies in band 4 and 2.6 s ones before it, fixed as the tell starts", () => {
+    const band4 = volley(36);
+    const band3 = volley(30);
+    const shrunk = volley(36, 30);
+    const grew = volley(30, 36);
+    for (const shots of [band4, band3, shrunk, grew]) {
+      expect(shots).toHaveLength(2);
+    }
+    for (const l of [...band4, ...shrunk].map((s) => s.lifetime)) {
+      expect(l).toBeCloseTo(1.55, 1);
+    }
+    for (const l of [...band3, ...grew].map((s) => s.lifetime)) {
+      expect(l).toBeCloseTo(ANTIBODY.life, 1);
+    }
   });
 
   it("recycles native-size B-cells, not monocytes, through band 4", () => {
@@ -79,7 +125,7 @@ describe("Vein band 4: B-cell pressure", () => {
     expect(VEIN.director?.nativeRecycle).toMatchObject({
       species: "bcell",
       every: 0.4,
-      redInView: 4,
+      redInView: 3,
     });
     expect(VEIN.director?.nativeRecycle?.from).toBeCloseTo(progressAt(32.5), 9);
     expect(VEIN.director?.nativeRecycle?.until).toBeCloseTo(progressAt(47.5), 9);

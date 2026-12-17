@@ -95,7 +95,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
         from: at(32.5),
         until: at(47.5),
         every: 0.4,
-        redInView: 4,
+        redInView: 3,
       },
     },
     viewFloor: { from: at(32.5), span: 16 },

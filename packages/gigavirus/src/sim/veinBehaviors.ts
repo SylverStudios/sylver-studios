@@ -446,6 +446,7 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
         c.mode = SH_IDLE;
       } else if (c.timer2 <= 0 && (ctx.admitAlert?.(c) ?? true)) {
         c.mode = SH_CHARGE;
+        c.shotLife = p.shotLife ?? ANTIBODY.life;
         c.timer = p.windup ?? 0.8;
         c.alert = c.timer;
         c.telegraphKind = VEIN_TELEGRAPH.charge;
@@ -459,7 +460,7 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
       c.timer -= dt;
       if (c.timer > VEIN_LOCK) {
         const flight = Math.max(0, gap) / Math.max(1, ctx.playerTopSpeed * ANTIBODY.speedFactor);
-        const eta = c.timer + Math.min(p.shotLife ?? ANTIBODY.life, flight);
+        const eta = c.timer + Math.min(c.shotLife, flight);
         c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), VEIN_AIM.volleyTurn * dt);
       } else if (was > VEIN_LOCK && !(ctx.lockTell?.(c) ?? true)) {
         break;
@@ -486,7 +487,7 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
             speed,
             r,
             1,
-            p.shotLife ?? ANTIBODY.life,
+            c.shotLife,
           );
           shot.parentId = c.id;
         }

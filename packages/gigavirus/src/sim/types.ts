@@ -62,7 +62,7 @@ export interface BehaviorParams {
   shots?: number;
   spread?: number;
   notice?: number;
-  /** Seconds an antibody from this shooter lives. */
+  /** Seconds an antibody from this shooter lives (default: the antibody's own life). */
   shotLife?: number;
 }
 
@@ -86,7 +86,7 @@ export interface SpeciesDef {
   flowFactor?: number;
   minProgress?: number;
   bossMaxAlive?: number;
-  /** Params the species moves and paces its attacks by once she has grown to `fromR`; the attack itself (tell, shots, their life) stays `params`'. */
+  /** Params the species fights by once she has grown to `fromR`, in place of `params`. */
   late?: { fromR: number; params: BehaviorParams };
 }
 
@@ -220,6 +220,8 @@ export interface Creature {
   lifetime: number;
   noCull: boolean;
   recycled: boolean;
+  /** Seconds the antibodies of the volley this body is telling will live, fixed as its tell starts. */
+  shotLife: number;
   parentId: number;
   slot: number;
   phase: number;

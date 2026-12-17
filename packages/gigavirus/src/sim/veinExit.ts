@@ -3,7 +3,7 @@ import { EXIT, exitClear } from "./exitTest.ts";
 import type { ExitWorld } from "./exitTest.ts";
 import { approachAngle, clamp, len } from "./math.ts";
 import type { PlayerBody } from "./player.ts";
-import { SPECIES } from "./species.ts";
+import { paramsOf, SPECIES } from "./species.ts";
 import type { ThreatHost } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
 import type { Creature } from "./types.ts";
@@ -36,7 +36,7 @@ interface Mover {
   h: number;
   /** Seconds of tell left. */
   wait: number;
-  /** Seconds of action after the tell (dash or chase); for a shot, its life left. */
+  /** Seconds of action after the tell (dash or chase); for a shot, its life left; for a volley, its shots' life. */
   act: number;
   age: number;
   speed: number;
@@ -110,7 +110,7 @@ export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creat
     } else if (kind === "lunge") {
       add(c, kind, telling ? left : 0, telling ? (q.dashTime ?? 0.4) : left);
     } else if (kind === "volley") {
-      add(c, kind, left, 0);
+      add(c, kind, left, c === fresh ? (paramsOf(c, p.r).shotLife ?? ANTIBODY.life) : c.shotLife);
     } else {
       add(c, kind, telling ? left : 0, telling ? (q.chaseTime ?? 2.5) : left);
     }
@@ -231,13 +231,7 @@ function horizon(m: Mover, p: { x: number; y: number }, base: number, shotV: num
     case "dam":
       return m.wait + m.act;
     case "volley":
-      return (
-        m.wait +
-        Math.min(
-          m.c.species.params.shotLife ?? ANTIBODY.life,
-          (len(m.x - p.x, m.y - p.y) + base * EXIT.max) / shotV,
-        )
-      );
+      return m.wait + Math.min(m.act, (len(m.x - p.x, m.y - p.y) + base * EXIT.max) / shotV);
     case "shot":
       return m.act;
     default:
@@ -341,7 +335,7 @@ function stepLive(
       if (t <= m.wait) {
         if (m.wait - t > VEIN_LOCK) {
           const flight = Math.max(0, len(body.x - m.x, body.y - m.y) - m.r - body.r) / shotV;
-          const eta = m.wait - t + Math.min(q.shotLife ?? ANTIBODY.life, flight);
+          const eta = m.wait - t + Math.min(m.act, flight);
           m.h = approachAngle(m.h, leadAt(m, body, eta), VEIN_AIM.volleyTurn * dt);
         }
       } else if (!m.fired) {
@@ -362,7 +356,7 @@ function stepLive(
             vy: Math.sin(a) * shotV,
             h: a,
             wait: 0,
-            act: q.shotLife ?? ANTIBODY.life,
+            act: m.act,
             age: 0,
             speed: shotV,
             turn: 1,

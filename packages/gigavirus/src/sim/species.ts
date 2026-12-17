@@ -18,7 +18,6 @@ const BCELL: BehaviorParams = {
   shots: 2,
   spread: 0.6,
   notice: 0.42,
-  shotLife: 1.55,
 };
 
 export const SPECIES = {
@@ -344,7 +343,7 @@ export const SPECIES = {
     params: BCELL,
     late: {
       fromR: 32.5,
-      params: { ...BCELL, sense: 560, keepDistance: 135, cooldown: 0.85 },
+      params: { ...BCELL, sense: 560, keepDistance: 135, cooldown: 0.85, shotLife: 1.55 },
     },
     faces: true,
     aware: true,
