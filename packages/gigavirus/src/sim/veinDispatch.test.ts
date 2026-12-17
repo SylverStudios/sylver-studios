@@ -45,9 +45,9 @@ function threats(sim: Sim): VeinThreats {
   return t;
 }
 
-/** A Vein run at radius `r`, its threats of `ids` already introduced and the arena cleared. */
-function veinAt(r: number, ids: ReadonlyArray<string>): Sim {
-  const sim = new Sim({ seed: 7, stageId: "vein" });
+/** A Vein run at radius `r` (seed `seed`), its threats of `ids` already introduced and the arena cleared. */
+function veinAt(r: number, ids: ReadonlyArray<string>, seed = 7): Sim {
+  const sim = new Sim({ seed, stageId: "vein" });
   sim.graceEnabled = false;
   sim.godMode = true;
   sim.setPlayerRadius(r);
@@ -245,5 +245,50 @@ describe("Vein dispatch's band-5 keeper", () => {
     );
     expect(run).toMatchObject({ over: 0, keepers: 1 });
     expect(run.kept).toBeGreaterThan(300);
+  });
+
+  it("leaves a keeper it cannot place untouched: its size, place and edibility", () => {
+    const sim = veinAt(51.3, ["bcell", "monocyte"], 129);
+    sim.applyMutation("receptor");
+    const d = threats(sim).dispatch;
+    for (let i = 0; i < 40 * 60 && d.keeperId === 0; i++) {
+      sim.setPlayerRadius(51.3);
+      sim.setView(phone(sim));
+      sim.step(dt, lap(sim));
+      sim.drainEvents();
+    }
+    const k = sim.creatures.find((c) => c.id === d.keeperId)!;
+    expect(k).toBeDefined();
+    for (const c of sim.creatures) {
+      c.alive = c === k;
+    }
+    k.r *= 0.7;
+    k.mode = 0;
+    k.telegraph = 0;
+    const p = sim.player;
+    p.x = 870;
+    p.y = 0;
+    p.vx = 360;
+    p.vy = 0;
+    sim.setView(phone(sim));
+    k.x = sim.view.x - k.r - 6.01;
+    k.y = 0;
+    k.vx = 0;
+    k.vy = 0;
+    sim.time += 10;
+    const state = () => ({
+      r: k.r,
+      spawnR: k.spawnR,
+      x: k.x,
+      y: k.y,
+      edible: k.edible,
+      red: k.r >= sim.edibleRadius(),
+      seen: touchesView(sim.view, k.x, k.y, k.r),
+    });
+    const before = state();
+    expect(before).toMatchObject({ red: false, seen: false });
+    d.update(sim.threatHost(), false, new Set());
+    expect(d.hunterId).toBe(0);
+    expect(state()).toEqual(before);
   });
 });

@@ -358,13 +358,17 @@ export class VeinDispatch {
         pick = c;
       }
     }
-    pick ??= this.reuse(host, roster, red, skip);
+    const kept = pick ? undefined : this.reuse(host, roster, skip);
+    pick ??= kept;
     const ready = pick ?? (stage ? undefined : onScreen);
     const spare = ready ? undefined : this.reserve(host, roster, red);
-    const template = ready ?? spare;
-    if (!template) {
+    const found = ready ?? spare;
+    if (!found) {
       return;
     }
+    const template = kept
+      ? { species: kept.species, r: this.keptSize(kept, host, red), id: kept.id }
+      : found;
     const side = this.pickSide(host, template);
     if (side === 0) {
       return;
@@ -372,11 +376,15 @@ export class VeinDispatch {
     this.side = side;
     this.shoulder(template, host, side, spot);
     if (pick) {
-      if (!this.entry(host, spot, pick.r, door)) {
+      if (!this.entry(host, spot, template.r, door)) {
         return;
       }
       pick.x = door.x;
       pick.y = door.y;
+      if (pick === kept) {
+        pick.r = template.r;
+        pick.spawnR = template.r;
+      }
       pick.vx = 0;
       pick.vy = 0;
       pick.heading = Math.atan2(spot.y - door.y, spot.x - door.x);
@@ -442,11 +450,10 @@ export class VeinDispatch {
     return (def.minProgress ?? 0) <= 0 || !host.debuted || host.debuted.has(def.id);
   }
 
-  /** The keeper, off screen and free but no longer red: sized back up out of sight to be sent again. */
+  /** The keeper, off screen and free but no longer red, to be sized back up out of sight and sent again. */
   private reuse(
     host: ThreatHost,
     roster: ReadonlyArray<string>,
-    red: number,
     skip: ReadonlySet<number>,
   ): Creature | undefined {
     const c = this.keeper ? host.byId(this.keeper) : undefined;
@@ -461,11 +468,14 @@ export class VeinDispatch {
     ) {
       return undefined;
     }
-    if (c.r < red) {
-      c.r = Math.max(bodyRadius(c.species), host.edibleR * VEIN_DISPATCH.keep.above);
-      c.spawnR = c.r;
-    }
     return c;
+  }
+
+  /** The size the keeper is sent at: as it is while still red, else back up to the keeper's size. */
+  private keptSize(c: Creature, host: ThreatHost, red: number): number {
+    return c.r >= red
+      ? c.r
+      : Math.max(bodyRadius(c.species), host.edibleR * VEIN_DISPATCH.keep.above);
   }
 
   /** A body to bring in when none of the roster is red and free: a native size that is still red, or band 5's keeper while none lives. */
