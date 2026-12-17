@@ -69,6 +69,7 @@ export const MACROPHAGE = {
   sacLoss: 0.019,
   sacGain: 0.014,
   flipFloor: 0.8,
+  /** TEMPORARY (was 7): pressure until PR 3 Burst replaces the homing volley; revisit there. */
   volleyInterval: 4.8,
   volleyTelegraph: 0.85,
   volleyShots: 3,

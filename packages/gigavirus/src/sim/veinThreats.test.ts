@@ -816,12 +816,13 @@ describe("through critical and the Macrophage fight", () => {
 
   it("holds a close lunge until its read covers the reaction budget", () => {
     const sim = fight();
+    const gap = 160;
     const boss = sim.bossCreature()!;
     let tellAt = -1;
     let resumedAt = -1;
     let releasedAt = -1;
     for (let i = 0; i < 60 * 12 && releasedAt < 0; i++) {
-      hold(sim, CLOSE);
+      hold(sim, gap);
       if (tellAt >= 0 && resumedAt < 0 && sim.time - tellAt >= RECUE * dt - 1e-9) {
         sim.recueThreats();
         resumedAt = sim.time;
@@ -838,7 +839,7 @@ describe("through critical and the Macrophage fight", () => {
     const budget = Math.max(MACROPHAGE.visibleBudget, reactionBudget(sim.bossHost().reversal));
     expect(releasedAt).toBeGreaterThan(0);
     expect(releasedAt - tellAt).toBeGreaterThan(MACROPHAGE.lungeTelegraph + 0.1);
-    expect(releasedAt - resumedAt + CLOSE / MACROPHAGE.lungeSpeed).toBeGreaterThanOrEqual(
+    expect(releasedAt - resumedAt + gap / MACROPHAGE.lungeSpeed).toBeGreaterThanOrEqual(
       budget - dt,
     );
   });
