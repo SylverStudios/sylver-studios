@@ -1,9 +1,11 @@
 import Phaser from "phaser";
 import { COLONY, POSE_KIND } from "../../sim/colony.ts";
+import { CORTEX_AIM, INTERCEPT_TELL } from "../../sim/cortex/aim.ts";
 import type { Creature } from "../../sim/types.ts";
 import type { ArtInfo } from "../assets/art.ts";
 import { flickerRate, services } from "../services.ts";
 import { COLORS } from "../ui/widgets.ts";
+import { drawsBody } from "./drawn.ts";
 
 export interface CreatureBend {
   coil: number;
@@ -128,6 +130,7 @@ export class CreatureRenderer {
   tuckOf: ((c: Creature) => boolean) | null = null;
   armOf: ((c: Creature) => CreatureArm | undefined) | null = null;
   skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
+  veiled: ((c: Creature) => boolean) | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
     this.scene = scene;
@@ -305,18 +308,12 @@ export class CreatureRenderer {
     for (const v of this.views.values()) {
       v.seen = false;
     }
-    const margin = 140;
     for (const c of creatures) {
       if (!c.alive) {
         continue;
       }
-      const inView =
-        c.x + c.r + margin > view.x &&
-        c.x - c.r - margin < view.x + view.w &&
-        c.y + c.r + margin > view.y &&
-        c.y - c.r - margin < view.y + view.h;
       let v = this.views.get(c.id);
-      if (!inView) {
+      if (!drawsBody(c, view, this.veiled)) {
         if (v) {
           this.views.delete(c.id);
           this.release(v);
@@ -412,6 +409,11 @@ export class CreatureRenderer {
       const q = Math.sin(t * 40) * 0.04 * Math.min(1, c.telegraph * 3);
       sx *= 1 + q;
       sy *= 1 - q;
+    }
+    if (c.telegraphKind === INTERCEPT_TELL && c.telegraph > 0) {
+      const k = Math.min(1, Math.max(0, 1 - c.telegraph / CORTEX_AIM.bunch));
+      sx *= 1 - 0.2 * k;
+      sy *= 1 + 0.12 * k;
     }
     if (skinned) {
       sx = 1;

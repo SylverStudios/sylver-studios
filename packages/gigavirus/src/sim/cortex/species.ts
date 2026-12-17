@@ -77,7 +77,7 @@ export const CORTEX_SPECIES = {
     aware: true,
     spawnWeight: 0.6,
     maxAlive: 5,
-    minProgress: 0.24,
+    minProgress: 0.16,
     colors: [0xd8_d0_ff, 0x8f_7f_e8, 0x7f_f6_ff],
   }),
   interneuron: species({
@@ -92,7 +92,7 @@ export const CORTEX_SPECIES = {
     aware: true,
     spawnWeight: 0.55,
     maxAlive: 4,
-    minProgress: 0.36,
+    minProgress: 0.3,
     colors: [0x7f_6c_ff, 0x4a_3b_bf, 0x7f_f6_ff],
     wobble: 0.04,
   }),

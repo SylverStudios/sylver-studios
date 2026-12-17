@@ -7,7 +7,8 @@ import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { veinExitClear, veinReact } from "./veinExit.ts";
 import { VeinThreats } from "./veinThreats.ts";
-import { CortexThreats } from "./cortex/threats.ts";
+import { cortexArenaOf } from "./cortex/arena.ts";
+import { CortexThreats, cortexThreatsOf } from "./cortex/threats.ts";
 import { Feast } from "./feast.ts";
 import { feedPaceGain } from "./feedPace.ts";
 import { touchesView, underControl } from "./threatGate.ts";
@@ -281,7 +282,7 @@ export class Sim {
       (this.stage.threats === "vein"
         ? new VeinThreats()
         : this.stage.threats === "cortex"
-          ? new CortexThreats()
+          ? new CortexThreats(new Rng((this.seed ^ hashString("cortex-aim")) >>> 0))
           : null);
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
@@ -323,6 +324,10 @@ export class Sim {
     this.run.maxRadius = r;
     const twist = this.stage.twist ? TWISTS.get(this.stage.twist) : undefined;
     this.twist = twist ? twist(this.arenaR) : null;
+    const cortexArena = cortexArenaOf(this.twist);
+    if (cortexArena) {
+      cortexThreatsOf(this.stageThreats)?.attach(cortexArena);
+    }
     if (options.carry) {
       this.applyCarry(options.carry);
     }
@@ -584,6 +589,16 @@ export class Sim {
     this.compact();
   }
 
+  /** A feed swimmer the stage calls out before showing stays veiled until its species' own callout: nothing of it is drawn, not even an edge mark. */
+  veiled(c: Creature): boolean {
+    return (
+      this.phase === "feed" &&
+      (c.species.minProgress ?? 0) > 0 &&
+      !this.seenThreats.has(c.species.id) &&
+      this.twist?.debutsFirst?.(c) === true
+    );
+  }
+
   patrolling(c: Creature, safeR = this.graceRadius()): boolean {
     const d = this.stage.director;
     if (!d?.patrolAccel || this.phase !== "feed" || safeR > 0 || !this.player.alive) {
@@ -622,12 +637,14 @@ export class Sim {
   }
 
   private trackIntroductions(): void {
+    const v = this.view;
     for (const c of this.creatures) {
       const def = c.species;
       if (!c.alive || (def.minProgress ?? 0) <= 0 || this.introduced.has(def.id)) {
         continue;
       }
-      if (this.clearlyShown(c)) {
+      const inside = c.x > v.x && c.x < v.x + v.w && c.y > v.y && c.y < v.y + v.h;
+      if (inside ? !underControl(v, this.controlZones, c.x, c.y) : this.twist?.waivesIntro?.(c)) {
         this.introduced.set(def.id, this.time);
       }
     }
@@ -638,6 +655,18 @@ export class Sim {
     if (this.time - this.lastDebut < gap) {
       return;
     }
+    const twist = this.twist;
+    const c =
+      (twist?.debutsFirst && this.debutInView((d) => twist.debutsFirst?.(d) === true)) ||
+      this.debutInView(null);
+    if (c) {
+      this.seenThreats.add(c.species.id);
+      this.lastDebut = this.time;
+      this.emit({ type: "threatDebut", id: c.id, species: c.species.id, x: c.x, y: c.y });
+    }
+  }
+
+  private debutInView(only: ((c: Creature) => boolean) | null): Creature | undefined {
     const clear = this.stage.director?.debutClear ?? TUNING.director.debutClear;
     const v = this.view;
     for (const c of this.creatures) {
@@ -645,16 +674,17 @@ export class Sim {
       if (!c.alive || (def.minProgress ?? 0) <= 0 || this.seenThreats.has(def.id)) {
         continue;
       }
+      if (only && !only(c)) {
+        continue;
+      }
       const shown = clear
         ? this.clearlyShown(c)
         : c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
       if (shown) {
-        this.seenThreats.add(def.id);
-        this.lastDebut = this.time;
-        this.emit({ type: "threatDebut", id: c.id, species: def.id, x: c.x, y: c.y });
-        return;
+        return c;
       }
     }
+    return undefined;
   }
 
   private stepPlayer(dt: number, input: SimInput): void {
@@ -2718,6 +2748,7 @@ export class Sim {
         flowAt: (x, y, out) => this.flowAt(x, y, out),
         debuted: this.seenThreats,
         unannounced: (id) => this.director.resident(id) && !this.seenThreats.has(id),
+        veiled: (c) => this.veiled(c),
         steer: (body, mx, my, dt) => stepPlayerVelocity(body, mx, my, this.moveStats(), dt, false),
       };
       this.threatHostCache = h;
@@ -2871,6 +2902,8 @@ export class Sim {
       shrinkCreature: (c, frac, source) => this.shrinkCreature(c, frac, source),
       hurtPlayer: (x, y, arcId) => this.hurtPlayer(x, y, "arc", arcId),
       mods: this.mods,
+      debuted: this.seenThreats,
+      debutAt: this.lastDebut,
     };
   }
 }

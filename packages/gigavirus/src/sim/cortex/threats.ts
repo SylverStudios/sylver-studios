@@ -1,10 +1,14 @@
+import type { Steer } from "../behaviors.ts";
 import { reactionBudget } from "../camera/reaction.ts";
 import { len } from "../math.ts";
-import { ThreatGate, underControl } from "../threatGate.ts";
+import { ThreatGate, touchesView, underControl } from "../threatGate.ts";
 import { TUNING } from "../tuning.ts";
 import type { RailSource, Sight, StageThreats, ThreatHost, ThreatReader } from "../threatGate.ts";
 import type { HitCredit } from "../events.ts";
+import type { Rng } from "../rng.ts";
 import type { Creature } from "../types.ts";
+import { CortexAim } from "./aim.ts";
+import type { AimArena } from "./aim.ts";
 
 export const CORTEX_THREAT = {
   visibleBudget: 1.14,
@@ -48,9 +52,15 @@ export class CortexThreats implements StageThreats, ThreatReader {
   );
   private readonly live = new Set<number>();
   private readonly pressed = new Set<number>();
+  readonly aim: CortexAim;
 
-  constructor() {
+  constructor(rng?: Rng) {
     CORTEX.set(this, this);
+    this.aim = new CortexAim(rng);
+  }
+
+  attach(arena: AimArena): void {
+    this.aim.attach(arena);
   }
 
   get budget(): number {
@@ -61,8 +71,9 @@ export class CortexThreats implements StageThreats, ThreatReader {
     return this.gate.hidden;
   }
 
-  update(host: ThreatHost, _dt: number): void {
+  update(host: ThreatHost, dt: number): void {
     this.gate.update(host, this);
+    this.aim.update(host, this.gate, dt);
     const p = host.player;
     const t = host.time;
     for (const c of host.creatures) {
@@ -83,6 +94,15 @@ export class CortexThreats implements StageThreats, ThreatReader {
     }
   }
 
+  guide(c: Creature, host: ThreatHost, out: Steer): void {
+    this.aim.guide(c, host, out);
+  }
+
+  /** A Cortex microglia chases only from r20, on a read and a tempo slot the aim grants it. */
+  admitAlert(c: Creature, host: ThreatHost): boolean {
+    return c.species.behavior !== "hunt" || this.aim.admitChase(c, host, this.gate);
+  }
+
   sparkArm(c: Creature, t: number): SparkArm | undefined {
     if (!isSpark(c)) {
       return undefined;
@@ -93,8 +113,15 @@ export class CortexThreats implements StageThreats, ThreatReader {
     };
   }
 
+  /**
+   * A veiled swimmer is tracked only once it is in view, the step its callout lands (or it is taken back), so its
+   * warning clock never runs on the hidden rail.
+   */
   tracked(c: Creature, host: ThreatHost): boolean {
-    return c.species.hazard || c.r >= host.edibleR;
+    if (!c.species.hazard && c.r < host.edibleR) {
+      return false;
+    }
+    return host.veiled?.(c) !== true || touchesView(host.view, c.x, c.y, c.r);
   }
 
   sight(c: Creature, host: ThreatHost): Sight {
@@ -155,6 +182,7 @@ export class CortexThreats implements StageThreats, ThreatReader {
   recue(time: number): void {
     this.gate.recue(time);
     this.live.clear();
+    this.aim.recue();
   }
 
   updateBudgets(reversal: number): void {
@@ -162,6 +190,7 @@ export class CortexThreats implements StageThreats, ThreatReader {
   }
 
   forget(id: number): void {
+    this.aim.forget(id);
     this.gate.forget(id);
     this.live.delete(id);
     this.pressed.delete(id);
