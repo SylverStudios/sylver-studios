@@ -470,7 +470,7 @@ async function gateCheck(opts) {
       try {
         await page.s("Page.navigate", { url: `${opts.url}/?debug=1&overlay=0` });
         await page.waitFor(
-          `${G} && ${G}.scene.isActive("Preload") && ${G}.scene.getScene("Preload").prompt`,
+          `!!(${G} && ${G}.scene.isActive("Preload") && ${G}.scene.getScene("Preload").prompt)`,
         );
         await sleep(2500);
         r.titleBeforeInput = await page.evaluate(`${G}.scene.isActive("Title")`);
