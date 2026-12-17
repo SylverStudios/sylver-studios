@@ -198,7 +198,7 @@ export class TitleScene extends Phaser.Scene {
       }
     }
     probe.destroy();
-    const noteH = Math.max(10 * u, noteText - 2 * u);
+    const noteH = Math.max(10 * u, noteText);
     const blockH =
       playH * u +
       rowSpace +

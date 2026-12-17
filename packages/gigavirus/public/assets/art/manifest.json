@@ -618,6 +618,55 @@
     "originY": 130.7
   },
   {
+    "key": "boss.macrophage.reach",
+    "file": "boss.macrophage.reach.png",
+    "type": "sheet",
+    "frameWidth": 256,
+    "frameHeight": 256,
+    "frames": 7,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 96.6,
+    "originX": 122.9,
+    "originY": 130.7
+  },
+  {
+    "key": "fx.macrophage.reach.root",
+    "file": "fx.macrophage.reach.root.png",
+    "type": "image",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "originX": 8,
+    "originY": 32
+  },
+  {
+    "key": "fx.macrophage.reach.span",
+    "file": "fx.macrophage.reach.span.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 32,
+    "frames": 2,
+    "fps": 0,
+    "loop": false,
+    "originX": 0,
+    "originY": 16
+  },
+  {
+    "key": "fx.macrophage.reach.tip",
+    "file": "fx.macrophage.reach.tip.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4,
+    "fps": 0,
+    "loop": false,
+    "originX": 16,
+    "originY": 32
+  },
+  {
     "key": "boss.macrophage.expose",
     "file": "boss.macrophage.expose.png",
     "type": "sheet",
@@ -666,6 +715,17 @@
     "fps": 0,
     "loop": false,
     "bodyRadius": 13
+  },
+  {
+    "key": "fx.macrophage.burst.drop",
+    "file": "fx.macrophage.burst.drop.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 4,
+    "fps": 8,
+    "loop": true,
+    "bodyRadius": 11
   },
   {
     "key": "boss.macrophage.lobe",
@@ -1255,16 +1315,6 @@
   {
     "key": "icon.gene.reroll",
     "file": "icon.gene.reroll.png",
-    "type": "image",
-    "frameWidth": 32,
-    "frameHeight": 32,
-    "frames": 1,
-    "fps": 0,
-    "loop": false
-  },
-  {
-    "key": "icon.gene.splicer",
-    "file": "icon.gene.splicer.png",
     "type": "image",
     "frameWidth": 32,
     "frameHeight": 32,

@@ -16,6 +16,9 @@ export interface ThreatPlayer {
   alive: boolean;
   lunge?: number;
   dash?: boolean;
+  /** The stick she is holding now, which a reaction keeps until it ends. */
+  moveX?: number;
+  moveY?: number;
   flowX?: number;
   flowY?: number;
 }
@@ -40,6 +43,10 @@ export interface ThreatHost {
   bossOwns(id: number): boolean;
   debuted?: ReadonlySet<string>;
   unannounced?(speciesId: string): boolean;
+  /** A body that must not threaten yet: no attack, alert or pull is admitted for it. */
+  calm?(c: Creature): boolean;
+  /** A body that has shown no danger yet: no warning is banked while it stays quiet. */
+  quiet?(c: Creature): boolean;
   /** A swimmer drawn nowhere until its callout; the gate banks no warning for it. */
   veiled?(c: Creature): boolean;
   creatures: ReadonlyArray<Creature>;
@@ -88,6 +95,7 @@ export interface StageThreats {
   allowHit(c: Creature, host: ThreatHost): boolean;
   admitAlert?(c: Creature, host: ThreatHost): boolean;
   lockTell?(c: Creature, host: ThreatHost): boolean;
+  holdLock?(c: Creature, host: ThreatHost): boolean;
   releaseTell?(c: Creature, host: ThreatHost): boolean;
   credit?(c: Creature, host: ThreatHost): HitCredit;
   guide?(c: Creature, host: ThreatHost, out: Steer): void;

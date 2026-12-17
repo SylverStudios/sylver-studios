@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EXIT, exitClear } from "./exitTest.ts";
+import { EXIT, exitClear, rideClear } from "./exitTest.ts";
 import type { ExitRules, ExitWorld } from "./exitTest.ts";
 import { Sim } from "./sim.ts";
 
@@ -35,7 +35,49 @@ function world(struck: ExitWorld["struck"]): ExitWorld & { starts: number } {
   return w;
 }
 
+function east(_x: number, _y: number, _t: number, out: { x: number; y: number }): void {
+  out.x = 1;
+  out.y = 0;
+}
+
+function west(_x: number, _y: number, _t: number, out: { x: number; y: number }): void {
+  out.x = -1;
+  out.y = 0;
+}
+
 describe("shared exit test", () => {
+  it("keeps the stick she holds through her reaction, not her heading", () => {
+    const sim = open();
+    const p = sim.player;
+    const y0 = p.y;
+    const rules = { ...RULES, reactLeft: 0.4, stick: true };
+    const behind = world((b, t) => t <= rules.reactLeft && b.y < y0);
+    p.vx = 0;
+    p.vy = 40;
+    p.moveX = 0;
+    p.moveY = -1;
+    expect(exitClear(sim.threatHost(), behind, rules)).toBe(false);
+    p.moveY = 1;
+    expect(exitClear(sim.threatHost(), behind, rules)).toBe(true);
+    p.moveY = -1;
+    expect(rideClear(sim.threatHost(), behind, east, rules)).toBe(false);
+    p.moveY = 1;
+    expect(rideClear(sim.threatHost(), behind, east, rules)).toBe(true);
+  });
+
+  it("lets an active DASH run out before a planned swim steers", () => {
+    const sim = open();
+    const p = sim.player;
+    const x0 = p.x;
+    p.vx = sim.topSpeed() * 3;
+    p.vy = 0;
+    p.moveX = -1;
+    p.moveY = 0;
+    p.lungeActive = 0.2;
+    const slowed = world((b, t) => t > 0.1 && t <= 0.2 && b.x < x0 + p.vx * t * 0.95);
+    expect(rideClear(sim.threatHost(), slowed, west, { ...RULES, reactLeft: 0 })).toBe(true);
+  });
+
   it("passes in open water and starts the world once per heading and throw", () => {
     const sim = open();
     const w = world(() => false);

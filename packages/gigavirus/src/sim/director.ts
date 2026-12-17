@@ -29,6 +29,8 @@ export interface DirectorHost {
   introduced?: ReadonlyMap<string, number>;
   spared?(id: number): boolean;
   shown?(c: Creature): boolean;
+  /** Attacker species the stage threats want one of brought in ahead of the player, once per call. */
+  callHunter?(): ReadonlyArray<string> | undefined;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   despawn(c: Creature): void;
   newGroupId(): number;
@@ -53,8 +55,29 @@ export function aliveCap(
 const VARIANCE_MIN = 0.8;
 const VARIANCE_MAX = 1.25;
 const INTRO_SLACK = 0.12;
+const BRING_RED = 1.08;
+const BRING_SHOULDER = [0.35, 0.9] as const;
+const BRING_NEAR = [0.12, 0.35] as const;
+/** The giants encounter: one unseen resident giant at a time is routed across the player's food route. */
+export const GIANT_ROUTE = { on: true };
+const GIANT_LOOK = 1;
+const GIANT_GAP = 0.5;
+const GIANT_GIVE_UP = 2.5;
+const GIANT_REACH = 0.8;
+const GIANT_LANE = 8;
+const GIANT_LEAVE = 3;
+/** A giant arming swells first and stays harmless for a fresh touch reaction plus the turn to escape. */
+const GIANT_ARM_LEAD = 0.65;
+const GIANT_AHEAD = 0.55;
+const GIANT_SHOULDER = [0.25, 0.55] as const;
+const BRING_AIM = 1.2;
 /** A new native-recycle body: at most this far above her size and her edibility, in a band this wide below that. */
 const NATIVE_ABOVE = { player: 1.1, edible: 1.07, band: 1.5 };
+
+function insideDish(x: number, y: number, lim: number): Vec2 {
+  const d = len(x, y);
+  return d > lim ? { x: (x / d) * lim, y: (y / d) * lim } : { x, y };
+}
 
 export function rimFoodSpot(
   rng: Rng,
@@ -130,6 +153,14 @@ export class Director {
   private readonly unseen = new Set<string>();
   private readonly placed = new Set<string>();
   private residentsPlaced = false;
+  private readonly looks = new Map<string, number>();
+  private readonly calm = new Map<number, number>();
+  private readonly swell = new Map<number, number>();
+  private route:
+    | { id: number; x: number; y: number; side: number; at: number; away: boolean; leaveAt: number }
+    | undefined;
+  private readonly routeTries = new Map<string, number>();
+  private lastRoute = Number.NEGATIVE_INFINITY;
   readonly rng: Rng;
 
   constructor(rng: Rng) {
@@ -174,17 +205,65 @@ export class Director {
   }
 
   patrols(c: Creature): boolean {
-    return isGiant(c.species) && this.unseen.has(c.species.id);
+    if (!GIANT_ROUTE.on) {
+      return isGiant(c.species) && this.unseen.has(c.species.id);
+    }
+    const r = this.route;
+    return isGiant(c.species) && r?.id === c.id && (this.unseen.has(c.species.id) || r.away);
+  }
+
+  /** A giant still under its unseen protection, or one routed or met before his look, cannot hurt on contact until 3 s after that look and clear of him. */
+  harmless(c: Creature): boolean {
+    return isGiant(c.species) && (this.guarded(c.species.id) || this.calm.has(c.id));
+  }
+
+  /** A harmless giant not yet swelling to arm: mouth turned away, rim dimmed, and no warning banked for it. */
+  quiet(c: Creature): boolean {
+    return this.harmless(c) && !this.swell.has(c.id);
+  }
+
+  /** A giant swelling to arm: still harmless, its rim back, until a fresh reaction has passed with room to escape. */
+  arming(c: Creature): boolean {
+    return this.swell.has(c.id);
+  }
+
+  /** An unseen resident giant, or the routed one, keeps its own speed whatever its size. */
+  unscaled(c: Creature): boolean {
+    return isGiant(c.species) && (this.unseen.has(c.species.id) || this.route?.id === c.id);
+  }
+
+  /** The routed giant is swimming clear of the player: it keeps doing so even while on screen. */
+  yields(c: Creature): boolean {
+    return this.route?.id === c.id && this.route.away;
+  }
+
+  /** Where the one routed giant is swimming: its crossing beside the player's line, or clear of him. */
+  routeOf(c: Creature): Readonly<Vec2> | undefined {
+    return this.route?.id === c.id ? this.route : undefined;
+  }
+
+  /** The crossing point the routed unseen giant swims to, beside the player's line ahead with a lane left open. */
+  crossingOf(c: Creature): Readonly<Vec2> | undefined {
+    return this.route?.id === c.id && !this.route.away ? this.route : undefined;
   }
 
   resident(speciesId: string): boolean {
     return this.placed.has(speciesId);
   }
 
+  /** A resident giant keeps its unseen protection until the player has had a sustained look at its species. */
+  guarded(speciesId: string): boolean {
+    return this.placed.has(speciesId) && this.unseen.has(speciesId) && this.looks.has(speciesId);
+  }
+
   dropResidents(): void {
     this.residentsPlaced = true;
     this.unseen.clear();
     this.placed.clear();
+    this.looks.clear();
+    this.calm.clear();
+    this.swell.clear();
+    this.route = undefined;
   }
 
   update(host: DirectorHost, dt: number, spawning: boolean): void {
@@ -193,7 +272,9 @@ export class Director {
       this.residentsPlaced = true;
       this.placeResidents(host);
     }
-    this.markSeen(host);
+    this.markSeen(host, dt);
+    this.routeGiant(host);
+    this.settleCalm(host);
     this.cullTimer -= dt;
     if (this.cullTimer <= 0) {
       this.cullTimer = 0.25;
@@ -201,6 +282,10 @@ export class Director {
     }
     if (!spawning) {
       return;
+    }
+    const call = host.callHunter?.();
+    if (call) {
+      this.bringHunter(host, call);
     }
     this.recycleLarger(host, dt);
     this.ensureEdibleNearby(host);
@@ -322,6 +407,109 @@ export class Director {
         aim: native ? n.place : undefined,
       });
     }
+  }
+
+  /** Brings the smallest still-red attacker in at the view edge ahead of the player, off a shoulder of his line, recycling the farthest one when the species is at its cap. */
+  bringHunter(host: DirectorHost, ids: ReadonlyArray<string>): Creature | undefined {
+    const t = this.tuning(host);
+    if (host.bossActive || host.graceR > 0) {
+      return undefined;
+    }
+    const ladder = host.stage.ladder
+      .flatMap((id) => speciesById(id) ?? [])
+      .filter((def) => def.id !== host.stage.moteSpecies);
+    const low = host.edibleR * BRING_RED;
+    const defs = ids
+      .flatMap((id) => speciesById(id) ?? [])
+      .filter(
+        (def) =>
+          def.spawnWeight > 0 &&
+          bodyRadius(def) * VARIANCE_MAX > low &&
+          !this.unseen.has(def.id) &&
+          unlocked(host, def, ladder, t.introGap),
+      )
+      .sort((a, b) => bodyRadius(a) - bodyRadius(b));
+    const def = defs[0];
+    if (!def) {
+      return undefined;
+    }
+    const b = bodyRadius(def);
+    const r = clamp(b * this.rng.range(0.95, VARIANCE_MAX), low, b * VARIANCE_MAX);
+    let from: Creature | undefined;
+    if (this.countAlive(host, def.id) >= aliveCap(host, def)) {
+      const v = host.view;
+      let far = 0;
+      for (const c of host.creatures) {
+        if (!c.alive || c.species !== def || c.noCull || host.spared?.(c.id)) {
+          continue;
+        }
+        const m = c.r + 40;
+        if (c.x > v.x - m && c.x < v.x + v.w + m && c.y > v.y - m && c.y < v.y + v.h + m) {
+          continue;
+        }
+        const dx = c.x - host.playerX;
+        const dy = c.y - host.playerY;
+        const d =
+          len(dx, dy) -
+          (dx * host.playerVX + dy * host.playerVY) / (len(host.playerVX, host.playerVY) || 1);
+        if (d > far) {
+          far = d;
+          from = c;
+        }
+      }
+      if (!from) {
+        return undefined;
+      }
+    }
+    const pos = this.aheadEdge(host, r, def.behavior === "vortex" ? BRING_NEAR : BRING_SHOULDER);
+    if (!pos) {
+      return undefined;
+    }
+    if (from) {
+      host.despawn(from);
+    }
+    const c = this.placeGroup(host, def, r, pos.x, pos.y, pos.heading, def.params.speed);
+    if (c) {
+      c.recycled = true;
+    }
+    return c;
+  }
+
+  private aheadEdge(
+    host: DirectorHost,
+    r: number,
+    span: readonly [number, number],
+  ): { x: number; y: number; heading: number } | undefined {
+    const sp = len(host.playerVX, host.playerVY);
+    if (sp < 20) {
+      return undefined;
+    }
+    const v = host.view;
+    const ux = host.playerVX / sp;
+    const uy = host.playerVY / sp;
+    const cx = v.x + v.w / 2;
+    const cy = v.y + v.h / 2;
+    const m = r + 6;
+    for (let i = 0; i < 12; i++) {
+      const lat = this.rng.sign() * this.rng.range(span[0], span[1]);
+      let dx = ux - uy * lat;
+      let dy = uy + ux * lat;
+      const dl = len(dx, dy);
+      dx /= dl;
+      dy /= dl;
+      const tx = dx > 0 ? (v.x + v.w + m - cx) / dx : dx < 0 ? (v.x - m - cx) / dx : Infinity;
+      const ty = dy > 0 ? (v.y + v.h + m - cy) / dy : dy < 0 ? (v.y - m - cy) / dy : Infinity;
+      const k = Math.min(tx, ty);
+      const x = cx + dx * k;
+      const y = cy + dy * k;
+      if (len(x, y) > host.arenaR - r - 4 || this.onPlayerPath(host, x, y, r)) {
+        continue;
+      }
+      const ax = host.playerX + host.playerVX * BRING_AIM - x;
+      const ay = host.playerY + host.playerVY * BRING_AIM - y;
+      return { x, y, heading: Math.atan2(ay, ax) + this.rng.range(-0.3, 0.3) };
+    }
+    return undefined;
   }
 
   private reserved(host: DirectorHost, def: SpeciesDef): number {
@@ -545,19 +733,207 @@ export class Director {
         if ((def.minProgress ?? 0) > 0) {
           this.placed.add(def.id);
         }
+        if (giant && GIANT_ROUTE.on) {
+          this.looks.set(def.id, 0);
+        }
       }
     }
   }
 
-  private markSeen(host: DirectorHost): void {
+  private markSeen(host: DirectorHost, dt: number): void {
     if (this.unseen.size === 0 || !host.shown) {
       return;
     }
+    const shown = new Set<string>();
     for (const c of host.creatures) {
       if (c.alive && this.unseen.has(c.species.id) && host.shown(c)) {
-        this.unseen.delete(c.species.id);
+        shown.add(c.species.id);
       }
     }
+    for (const id of this.unseen) {
+      if (!this.looks.has(id)) {
+        if (shown.has(id)) {
+          this.unseen.delete(id);
+        }
+        continue;
+      }
+      const look = shown.has(id) ? (this.looks.get(id) ?? 0) + dt : 0;
+      this.looks.set(id, look);
+      if (look >= GIANT_LOOK) {
+        this.unseen.delete(id);
+        this.looks.delete(id);
+        for (const c of host.creatures) {
+          if (c.alive && c.species.id === id && (this.calm.get(c.id) ?? -1) < 0) {
+            this.calm.set(c.id, host.time ?? 0);
+          }
+        }
+      }
+    }
+  }
+
+  private settleCalm(host: DirectorHost): void {
+    const now = host.time ?? 0;
+    for (const [id, at] of this.calm) {
+      const c = host.creatures.find((o) => o.id === id);
+      if (!c?.alive) {
+        this.calm.delete(id);
+        this.swell.delete(id);
+        continue;
+      }
+      if (at < 0 || now - at < GIANT_LEAVE) {
+        continue;
+      }
+      const dx = host.playerX - c.x;
+      const dy = host.playerY - c.y;
+      const d = len(dx, dy) || 1;
+      const gap = d - c.r - host.playerR;
+      const start = this.swell.get(id);
+      if (start === undefined) {
+        if (gap > 0) {
+          this.swell.set(id, now);
+        }
+        continue;
+      }
+      const closing = ((c.vx - host.playerVX) * dx + (c.vy - host.playerVY) * dy) / d;
+      const room = Math.max(host.playerR, Math.max(0, closing) * GIANT_ARM_LEAD);
+      if (now - start >= GIANT_ARM_LEAD && gap >= room) {
+        this.calm.delete(id);
+        this.swell.delete(id);
+      }
+    }
+  }
+
+  private routeGiant(host: DirectorHost): void {
+    const t = this.tuning(host);
+    const now = host.time ?? 0;
+    if (!t.patrolAccel || host.bossActive || host.graceR > 0 || host.graceHold) {
+      this.route = undefined;
+      return;
+    }
+    const sp = len(host.playerVX, host.playerVY);
+    const r = this.route;
+    if (r) {
+      const c = host.creatures.find((o) => o.id === r.id);
+      const seen = !this.unseen.has(c?.species.id ?? "");
+      if (c?.alive && seen && r.leaveAt < 0) {
+        r.leaveAt = now;
+      }
+      const gone = r.leaveAt >= 0 ? now - r.leaveAt > GIANT_LEAVE : now - r.at > GIANT_GIVE_UP;
+      if (!c?.alive || gone) {
+        this.route = undefined;
+        this.lastRoute = now;
+        return;
+      }
+      const gx = c.x - host.playerX;
+      const gy = c.y - host.playerY;
+      const gd = len(gx, gy) || 1;
+      const v = host.view;
+      const shown =
+        c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+      r.away = r.leaveAt >= 0 || gd - c.r - host.playerR < host.playerR * GIANT_LANE;
+      if (r.away) {
+        const q = insideDish(
+          c.x + (gx / gd) * c.r * 2,
+          c.y + (gy / gd) * c.r * 2,
+          host.arenaR - c.r - 8,
+        );
+        r.x = q.x;
+        r.y = q.y;
+      } else if (sp > 20 && !shown) {
+        const q = this.crossing(host, c, r.side);
+        r.x = q.x;
+        r.y = q.y;
+      }
+      return;
+    }
+    if (now - this.lastRoute < GIANT_GAP || sp < 20) {
+      return;
+    }
+    let pick: Creature | undefined;
+    let near = Number.POSITIVE_INFINITY;
+    for (const c of host.creatures) {
+      if (!c.alive || !isGiant(c.species) || !this.looks.has(c.species.id)) {
+        continue;
+      }
+      const d =
+        len(c.x - host.playerX, c.y - host.playerY) +
+        (this.routeTries.get(c.species.id) ?? 0) * 1e5;
+      if (d < near) {
+        near = d;
+        pick = c;
+      }
+    }
+    if (pick) {
+      near = len(pick.x - host.playerX, pick.y - host.playerY);
+      this.routeTries.set(pick.species.id, (this.routeTries.get(pick.species.id) ?? 0) + 1);
+    }
+    if (!pick) {
+      return;
+    }
+    const v = host.view;
+    const ahead = (pick.x - host.playerX) * host.playerVX + (pick.y - host.playerY) * host.playerVY;
+    if (ahead <= 0 || near > Math.max(v.w, v.h) * GIANT_REACH) {
+      pick = this.bringGiant(host, pick.species);
+    }
+    if (!pick) {
+      return;
+    }
+    const nx = -host.playerVY / sp;
+    const ny = host.playerVX / sp;
+    const side = Math.sign((pick.x - host.playerX) * nx + (pick.y - host.playerY) * ny) || 1;
+    const q = this.crossing(host, pick, side);
+    this.route = { id: pick.id, x: q.x, y: q.y, side, at: now, away: false, leaveAt: -1 };
+    if (!this.calm.has(pick.id)) {
+      this.calm.set(pick.id, -1);
+    }
+  }
+
+  private crossing(host: DirectorHost, c: Creature, side: number): Vec2 {
+    const v = host.view;
+    const sp = len(host.playerVX, host.playerVY) || 1;
+    const ux = host.playerVX / sp;
+    const uy = host.playerVY / sp;
+    const along = (Math.abs(ux) * v.w + Math.abs(uy) * v.h) / 2;
+    const across = (Math.abs(uy) * v.w + Math.abs(ux) * v.h) / 2;
+    const lane = c.r + host.playerR * GIANT_LANE;
+    const lat = Math.min(lane, Math.max(across - c.r * 0.5, c.r));
+    const x = host.playerX + ux * along * GIANT_AHEAD - uy * side * lat;
+    const y = host.playerY + uy * along * GIANT_AHEAD + ux * side * lat;
+    return insideDish(x, y, host.arenaR - c.r - 8);
+  }
+
+  private bringGiant(host: DirectorHost, def: SpeciesDef): Creature | undefined {
+    const v = host.view;
+    let from: Creature | undefined;
+    let far = -1;
+    for (const c of host.creatures) {
+      if (!c.alive || c.species !== def || host.spared?.(c.id)) {
+        continue;
+      }
+      const m = c.r + 40;
+      if (c.x > v.x - m && c.x < v.x + v.w + m && c.y > v.y - m && c.y < v.y + v.h + m) {
+        continue;
+      }
+      const d = len(c.x - host.playerX, c.y - host.playerY);
+      if (d > far) {
+        far = d;
+        from = c;
+      }
+    }
+    if (!from) {
+      return undefined;
+    }
+    const pos = this.aheadEdge(host, from.r, GIANT_SHOULDER);
+    if (!pos) {
+      return undefined;
+    }
+    const r = from.r;
+    host.despawn(from);
+    const c = this.placeGroup(host, def, r, pos.x, pos.y, pos.heading, def.params.speed);
+    if (c) {
+      c.recycled = true;
+    }
+    return c;
   }
 
   private residentSpot(

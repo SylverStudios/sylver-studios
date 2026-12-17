@@ -1,6 +1,6 @@
 import type { Steer } from "./behaviors.ts";
 import type { HitCredit } from "./events.ts";
-import { len } from "./math.ts";
+import { len, wrapAngle } from "./math.ts";
 import { clearOfControls, CommitSlots, inView, ThreatGate, underControl } from "./threatGate.ts";
 import type {
   CoverNumbers,
@@ -48,6 +48,15 @@ export const VEIN_THREAT = {
 } as const;
 
 /**
+ * A lunge or volley locks only once its visible lane has held steady for a full reaction:
+ * while its aim, seen on screen, has swung more than `swing` within the last reaction time,
+ * the same tell keeps winding up with its aim held still, so it locks one reaction later.
+ */
+export const VEIN_STEADY = {
+  swing: 0.25,
+};
+
+/**
  * Where a monocyte may dam: from band 4, at the far end of red cells a swimmer is swimming
  * through, or ahead of her rim lap from the outer shoulder; beside her path (clear of it
  * now, across it after the reach), and only while a meal waits on her other shoulder.
@@ -90,6 +99,8 @@ export interface VeinThreatMetrics {
   /** Close pairs re-proven at a lock, and tells retimed there because the proof failed. */
   lockProofs: number;
   retimed: number;
+  /** Locks put off because the tell's visible lane had not yet held steady. */
+  lockHolds: number;
 }
 
 /** A volley group: reserved at its tell, live from release until its last shot is gone. */
@@ -119,6 +130,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
     soloRefused: 0,
     lockProofs: 0,
     retimed: 0,
+    lockHolds: 0,
   };
   readonly gate: ThreatGate = new ThreatGate(
     {
@@ -138,6 +150,9 @@ export class VeinThreats implements StageThreats, ThreatReader {
   private readonly groups = new Map<number, VolleyGroup>();
   private readonly released = new Map<number, number>();
   private readonly retryAt = new Map<number, number>();
+  /** Each aimed tell's heading while it is read on screen: time, heading. */
+  private readonly aims = new Map<number, Array<number>>();
+  private readonly holding = new Set<number>();
   /** Bodies whose tell a lock of dispatch's own retimed: their retry owes the same fresh proof until it releases. */
   private readonly owed = new Set<number>();
   private recuedAt = Number.NEGATIVE_INFINITY;
@@ -155,6 +170,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
     this.trackFull(host);
     this.trackGroups(host);
     this.watchTells(host);
+    this.watchAims(host);
     this.lanes.update(host);
     this.steered.clear();
     this.steered.add(this.lanes.sentryId);
@@ -273,12 +289,37 @@ export class VeinThreats implements StageThreats, ThreatReader {
   }
 
   /**
+   * Whether an aimed tell at its lock must keep winding up: its visible lane swung more than
+   * VEIN_STEADY.swing within the last reaction time, so shown tell time cannot count as read.
+   */
+  holdLock(c: Creature, host: ThreatHost): boolean {
+    const t = host.time;
+    const react = veinReact(host);
+    const seen = this.aims.get(c.id) ?? [];
+    let swing = 0;
+    for (let i = 0; i < seen.length; i += 2) {
+      if (t - seen[i] <= react + 1e-6) {
+        swing = Math.max(swing, Math.abs(wrapAngle(seen[i + 1] - c.heading)));
+      }
+    }
+    if (swing <= VEIN_STEADY.swing) {
+      this.holding.delete(c.id);
+      return false;
+    }
+    if (!this.holding.has(c.id)) {
+      this.holding.add(c.id);
+      this.metrics.lockHolds++;
+    }
+    return true;
+  }
+
+  /**
    * As a tell enters its last .40 s: a lunge or volley freezes its aim there, a pursuit's
    * alert keeps tracking. When another body's attack lands
    * within the pair gap of this one, both must still be beatable by one swim response
    * from the newest cue; if not, the newest tell is retimed (cancelled to come again).
-   * A lone tell that needs its own proof (see soloProof) is re-proven too, and cancelled
-   * if it fails. Dispatch's own attack locking while any other attack is live owes a fresh
+   * A lone tell that needs its own proof (see soloProof), or that locks while any other
+   * attack is live, is re-proven too, and cancelled if it fails. Dispatch's own attack locking while any other attack is live owes a fresh
    * reaction from now, with no credit for tell time already shown, and so does the retry of
    * a partner one of its locks retimed, until that partner releases.
    */
@@ -289,13 +330,14 @@ export class VeinThreats implements StageThreats, ThreatReader {
     }
     const t = host.time;
     const release = t + Math.max(0, c.timer);
-    const fresh = this.owesFresh(c, host);
+    const live = this.overLive(c, host);
+    const fresh = live && (this.dispatch.owns(c.id) || this.owed.has(c.id));
     const owed = (from: number) =>
       fresh ? veinReact(host) : Math.max(0, veinReact(host) - (t - from));
     for (;;) {
       const close = this.partners(c.id, release, host);
       if (close.length === 0) {
-        if (fresh || this.soloProof(c, host)) {
+        if (live || this.soloProof(c, host)) {
           this.metrics.lockProofs++;
           if (!veinExitClear(host, owed(start))) {
             this.metrics.retimed++;
@@ -352,6 +394,8 @@ export class VeinThreats implements StageThreats, ThreatReader {
     this.released.delete(id);
     this.retryAt.delete(id);
     this.full.delete(id);
+    this.aims.delete(id);
+    this.holding.delete(id);
     this.owed.delete(id);
     if (this.groups.get(id)?.firedAt === undefined) {
       this.groups.delete(id);
@@ -373,15 +417,8 @@ export class VeinThreats implements StageThreats, ThreatReader {
     return len(c.x - p.x, c.y - p.y) - c.r - p.r < dash;
   }
 
-  /**
-   * Whether this lock owes a fresh reaction: dispatch's own attack, or a partner one of its
-   * locks retimed and that has not released since, locking while any other attack is live:
-   * a tell, a commit or a volley in flight, however recently begun.
-   */
-  private owesFresh(c: Creature, host: ThreatHost): boolean {
-    if (!this.dispatch.owns(c.id) && !this.owed.has(c.id)) {
-      return false;
-    }
+  /** Whether any other attack is live as this one locks: a tell, a commit or a volley in flight, however recently begun. */
+  private overLive(c: Creature, host: ThreatHost): boolean {
     for (const o of host.creatures) {
       if (!o.alive || o.id === c.id) {
         continue;
@@ -621,6 +658,37 @@ export class VeinThreats implements StageThreats, ThreatReader {
       }
       if (g.shots.size === 0 && host.time > g.firedAt) {
         this.groups.delete(id);
+      }
+    }
+  }
+
+  private watchAims(host: ThreatHost): void {
+    const t = host.time;
+    const keep = veinReact(host) + 0.1;
+    for (const [id, seen] of this.aims) {
+      const c = host.byId(id);
+      if (!c?.alive || !veinTelling(c)) {
+        this.aims.delete(id);
+        this.holding.delete(id);
+        continue;
+      }
+      while (seen.length > 0 && t - seen[0] > keep) {
+        seen.splice(0, 2);
+      }
+    }
+    for (const id of this.tells.keys()) {
+      const c = host.byId(id);
+      const b = c?.species.behavior;
+      if (!c?.alive || (b !== "lunger" && b !== "shooter") || !veinTelling(c)) {
+        continue;
+      }
+      if (this.readable(c, host)) {
+        let seen = this.aims.get(id);
+        if (!seen) {
+          seen = [];
+          this.aims.set(id, seen);
+        }
+        seen.push(t, c.heading);
       }
     }
   }

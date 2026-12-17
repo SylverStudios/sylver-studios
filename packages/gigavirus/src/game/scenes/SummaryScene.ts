@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { DEPTH_LABEL, DNA, DNA_MAX_BEFORE_RESISTANCE } from "../../sim/meta/dna.ts";
 import { affordableGenes } from "../../sim/meta/genes.ts";
 import { causeOfDeath, nextGoal } from "../../sim/meta/goals.ts";
 import type { RunResult, Unlock } from "../../sim/meta/run.ts";
@@ -11,7 +12,15 @@ import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
 import { DnaCounter, burst, ensureMetaTextures, formatDna, sfx } from "../ui/metaUi.ts";
 import { MenuView } from "../ui/menuView.ts";
-import { COLORS, MenuNav, PixelButton, countUp, nine, pixelText } from "../ui/widgets.ts";
+import {
+  COLORS,
+  MenuNav,
+  PixelButton,
+  badgeRise,
+  countUp,
+  nine,
+  pixelText,
+} from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -278,9 +287,9 @@ export class SummaryScene extends Phaser.Scene {
 
     const bottom = Math.max(left.y, right.y);
     const stacked = (pw - 20 - 8) / 3 < 76;
-    const by = bottom + 9 * u;
-    const bw = stacked ? Math.floor((pw - 20 - 4) / 2) : Math.floor((pw - 20 - 8) / 3);
     const affordable = affordableGenes(services.save.data.meta);
+    const by = bottom + (9 + (affordable > 0 && !stacked ? badgeRise() : 0)) * u;
+    const bw = stacked ? Math.floor((pw - 20 - 4) / 2) : Math.floor((pw - 20 - 8) / 3);
     const defs: Array<[string, () => void, number | undefined, string | undefined]> = [
       ["PLAY AGAIN", () => this.play?.restart(), 0xff_b8_f7, undefined],
       [
@@ -375,26 +384,19 @@ export class SummaryScene extends Phaser.Scene {
       }),
     );
     col.y += head.height + 3 * u;
-    const lines: Array<[string, string, number]> = [
-      [`SCORE / 500`, `+${d.fromScore}`, d.fromScore],
-    ];
-    if (d.fromStages > 0) {
-      lines.push([`STAGES x${result.stagesCleared}`, `+${d.fromStages}`, d.fromStages]);
+    const lines: Array<[string, string, number]> = [];
+    if (d.fromBase > 0) {
+      lines.push(
+        ["SETTLED RUN", `+${d.fromBase}`, d.fromBase],
+        [`MUTATIONS ${d.picks}/${DNA.maxPicks}`, `+${d.fromPicks}`, d.fromPicks],
+      );
     }
-    if (d.fromApex > 0) {
-      lines.push([`APEX x${result.apexes}`, `+${d.fromApex}`, d.fromApex]);
-    }
-    if (d.fromVictory > 0) {
-      lines.push(["VICTORY", `+${d.fromVictory}`, d.fromVictory]);
-    }
+    lines.push([DEPTH_LABEL[d.depth], `+${d.fromDepth}`, d.fromDepth]);
     if (d.resistanceMult > 1) {
       lines.push([`RESISTANCE ${result.resistance}`, `x${d.resistanceMult.toFixed(2)}`, 0]);
     }
-    if (d.splicerMult > 1) {
-      lines.push(["SPLICER", `x${d.splicerMult.toFixed(2)}`, 0]);
-    }
     if (d.fromFloor > 0) {
-      lines.push(["MINIMUM", `+${d.fromFloor}`, d.fromFloor]);
+      lines.push(["FIRST LOSS", `+${d.fromFloor}`, d.fromFloor]);
     }
     const lh = (compact ? 11 : 12) * u;
     const start = 2000;
@@ -439,7 +441,17 @@ export class SummaryScene extends Phaser.Scene {
         originY: 0,
       }),
     );
-    col.y += bank.height + 4 * u;
+    col.y += bank.height + 2 * u;
+    const cap = this.place(
+      pixelText(this, cx, col.y, `MAX ${DNA_MAX_BEFORE_RESISTANCE} BEFORE RESISTANCE`, {
+        color: COLORS.dim,
+        originY: 0,
+        maxWidth: col.w,
+        align: 1,
+      }),
+    );
+    cap.setAlpha(0.7);
+    col.y += cap.height + 4 * u;
     const totalAt = start + lines.length * step + 150;
     const countMs = Math.min(1400, 500 + d.total * 6);
     this.time.delayedCall(totalAt, () => {

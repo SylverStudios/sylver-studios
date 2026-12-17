@@ -281,6 +281,8 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
     this.creatures.tuckOf = (c) => colonyTucked(this.sim, c);
+    this.creatures.calmOf = (c) => this.sim.giantQuiet(c);
+    this.creatures.armingOf = (c) => this.sim.giantArming(c);
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
     this.creatures.skinOf = (c) =>
@@ -1363,6 +1365,7 @@ export class PlayScene extends Phaser.Scene {
       case "heldBack":
       case "huntChase":
       case "attackLock":
+      case "bossCast":
       case "linkTell":
       case "linkFire":
       case "linkEnd":
