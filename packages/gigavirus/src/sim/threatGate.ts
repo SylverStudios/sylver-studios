@@ -40,6 +40,8 @@ export interface ThreatHost {
   bossOwns(id: number): boolean;
   debuted?: ReadonlySet<string>;
   unannounced?(speciesId: string): boolean;
+  /** A swimmer drawn nowhere until its callout; the gate banks no warning for it. */
+  veiled?(c: Creature): boolean;
   creatures: ReadonlyArray<Creature>;
   byId(id: number): Creature | undefined;
   spawn(def: SpeciesDef, x: number, y: number, r: number): Creature;

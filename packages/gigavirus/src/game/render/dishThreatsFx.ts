@@ -11,6 +11,7 @@ import { services } from "../services.ts";
 import { COLORS } from "../ui/widgets.ts";
 import { BEND, TELL_CSS } from "./creatures.ts";
 import type { CreatureBend, CreatureSkin } from "./creatures.ts";
+import { threatRailMarks } from "./drawn.ts";
 
 const INK = 0x05_0b_0d;
 const NEEDLE_TIP = 0xff_62_46;
@@ -301,8 +302,8 @@ export class DishRail {
     if (!threats || !visible || !sim.player.alive || !live) {
       return;
     }
-    const sources = threats.railSources(sim.threatHost());
-    if (sources.length === 0) {
+    const marks = threatRailMarks(sim, view, zoom, this.marks);
+    if (marks.length === 0) {
       return;
     }
     const L = services.layout;
@@ -314,17 +315,6 @@ export class DishRail {
       right: L.w - L.safe.right - inset,
       bottom: L.h - L.safe.bottom - inset,
     };
-    this.marks.length = 0;
-    for (const s of sources) {
-      this.marks.push({
-        kind: s.kind,
-        sx: (s.x - view.x) * zoom,
-        sy: (s.y - view.y) * zoom,
-        edible: false,
-        key: s.id,
-        sweep: s.kind === "sweep" ? s.heading : undefined,
-      });
-    }
-    drawRail(g, rect, this.marks, this.time, dpr);
+    drawRail(g, rect, marks, this.time, dpr);
   }
 }
