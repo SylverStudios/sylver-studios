@@ -4,8 +4,10 @@
 //
 // Adding an event or a field: add it to EventFields and to EVENT_SPECS below (the
 // compiler checks that the two agree), then call telemetry.event("name", {...})
-// where it happens. The server rejects any event type, field or value the specs
-// do not allow; tools/playtest-report.mjs only reads the events it knows.
+// where it happens. The server rejects any event type or value the specs do not
+// allow, and drops fields they do not know (see knownFields), so a client one field
+// ahead of the server still lands its events; tools/playtest-report.mjs only reads
+// the events it knows.
 
 export const SCHEMA_VERSION = 1;
 
@@ -189,9 +191,14 @@ export interface EventFields {
     left: number;
     input: string;
     mut: Counts;
-    creditMs?: number; // waiting: uninterrupted warning the sim credited
-    need?: number; // waiting: warning the gate required, max(floor, 0.55 + R)
-    reversal?: number; // waiting: the sim's measured reversal R
+    /** The stage gate's credit for a gated body contact (Vein and Cortex); absent elsewhere. */
+    cue?: string; // "visible" for a body seen this approach, "edge" for edge-rail only
+    creditMs?: number; // uninterrupted warning the gate credited
+    need?: number; // ms of warning the gate required: max(floor, 0.55 + R), edge-only max(1.25, 0.55 + R)
+    visibleMs?: number; // the body's current continuous on-screen streak
+    railMs?: number; // edge-rail time inside the credited streak
+    inheritMs?: number; // credit a shot took from its shooter's tell, before the shot existed
+    reversal?: number; // the sim's measured reversal R, in seconds
   };
   dash: Where & { r: number; left: number };
   death: Where & {
@@ -436,8 +443,12 @@ export const EVENT_SPECS = {
     left: "num",
     input: "tok",
     mut: "counts",
+    cue: "tok",
     creditMs: "num",
     need: "num",
+    visibleMs: "num",
+    railMs: "num",
+    inheritMs: "num",
     reversal: "num",
   },
   dash: { ...WHERE, r: "num", left: "num" },
@@ -747,4 +758,30 @@ export function eventProblem(e: unknown): string | null {
     return "too large";
   }
   return null;
+}
+
+/** An event with the fields its spec does not know taken out, and their names. */
+export interface KnownFields {
+  event: unknown;
+  dropped: Array<string>;
+}
+
+/**
+ * The event without the fields its type's spec does not know, and the names of those
+ * fields. The server checks and stores what is left, so a client that ships a new
+ * field before the server learns it loses only that field, never the event.
+ */
+export function knownFields(e: unknown): KnownFields {
+  if (!isRecord(e) || typeof e.type !== "string" || !isEventName(e.type)) {
+    return { event: e, dropped: [] };
+  }
+  const spec: Readonly<Record<string, Kind>> = EVENT_SPECS[e.type];
+  const dropped = Object.keys(e).filter(
+    (key) => !ENVELOPE.has(key) && key !== "truncated" && !Object.hasOwn(spec, key),
+  );
+  if (dropped.length === 0) {
+    return { event: e, dropped };
+  }
+  const event = Object.fromEntries(Object.entries(e).filter(([key]) => !dropped.includes(key)));
+  return { event, dropped };
 }

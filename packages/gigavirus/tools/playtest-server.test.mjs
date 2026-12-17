@@ -140,9 +140,53 @@ describe("playtest batch validation", () => {
         { type: "dash", at: 1, r: 1e20 },
       ]),
     );
-    expect(out.rejected).toBe(8);
-    expect(out.batch.events.map((e) => e.idx)).toEqual([0]);
-    expect(out.problems).toMatchObject({ "unknown type": 2, "unknown field data": 1 });
+    expect(out.rejected).toBe(7);
+    expect(out.batch.events.map((e) => e.idx)).toEqual([0, 4]);
+    expect(out.batch.events[1].e).toEqual({ type: "page", at: 1 });
+    expect(out.problems).toEqual({
+      "unknown type": 2,
+      "bad at": 1,
+      "bad run": 1,
+      "bad state": 1,
+      "bad src": 1,
+      "bad r": 1,
+    });
+    expect(out.dropped).toEqual({ "page.data": 1 });
+  });
+
+  it("keeps a newer client's events and drops only the fields this server does not know", () => {
+    const hit = {
+      type: "hit",
+      at: 5,
+      run: "run000001",
+      stage: "vein",
+      t: 30,
+      src: "neutrophil",
+      phase: "feed",
+      band: 1,
+    };
+    const out = validateBatch(
+      batch(0, [
+        {
+          ...hit,
+          cue: "visible",
+          creditMs: 1300,
+          need: 1208,
+          visibleMs: 600,
+          railMs: 700,
+          inheritMs: 0,
+        },
+        { ...hit, laterField: 3, cue: "visible" },
+        { ...hit, laterField: 3, r: "12" },
+        hit,
+      ]),
+    );
+    expect(out.rejected).toBe(1);
+    expect(out.problems).toEqual({ "bad r": 1 });
+    expect(out.batch.events.map((e) => e.idx)).toEqual([0, 1, 3]);
+    expect(out.batch.events[0].e).toMatchObject({ visibleMs: 600, railMs: 700, inheritMs: 0 });
+    expect(out.batch.events[1].e).toEqual({ ...hit, cue: "visible" });
+    expect(out.dropped).toEqual({ "hit.laterField": 1 });
   });
 
   it("rejects bad envelopes", () => {

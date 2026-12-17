@@ -1,4 +1,5 @@
 import type { Steer } from "./behaviors.ts";
+import type { HitCredit } from "./events.ts";
 import { len } from "./math.ts";
 import { clearOfControls, CommitSlots, inView, ThreatGate, underControl } from "./threatGate.ts";
 import type {
@@ -118,6 +119,10 @@ export class VeinThreats implements StageThreats, ThreatReader {
 
   allowHit(c: Creature, host: ThreatHost): boolean {
     return this.gate.allowHit(c, host, this);
+  }
+
+  credit(c: Creature, host: ThreatHost): HitCredit {
+    return this.gate.credit(c, host);
   }
 
   admitAlert(c: Creature, host: ThreatHost): boolean {
