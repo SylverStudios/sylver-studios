@@ -20,6 +20,7 @@ import {
   pips,
   sfx,
 } from "../ui/metaUi.ts";
+import { wholeScale } from "../ui/fitPlan.ts";
 import { MenuView } from "../ui/menuView.ts";
 import { COLORS, PixelButton, bindPress, nine, pixelText } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
@@ -342,9 +343,10 @@ export class GeneBankScene extends Phaser.Scene {
     this.detail.add(panel);
     const texts = this.detailText(cx, box.y, box.w, gene, level);
     const iconScale = texts.iconScale;
+    const shown = wholeScale(iconScale, this.view.zoom);
     const icon = this.add
       .image(cx, box.y + 8 * u + 16 * iconScale, cell.icon.texture.key)
-      .setScale(iconScale);
+      .setScale(shown);
     this.detail.add([icon, ...texts.parts]);
     const by = box.y + (box.h - (this.compact ? 14 : 11)) * u;
     if (cost === null) {
@@ -371,8 +373,14 @@ export class GeneBankScene extends Phaser.Scene {
     if (animate) {
       this.detail.setAlpha(0);
       this.tweens.add({ targets: this.detail, alpha: 1, duration: 160 });
-      icon.setScale(iconScale * 0.6);
-      this.tweens.add({ targets: icon, scale: iconScale, duration: 280, ease: "Back.Out" });
+      icon.setScale(shown * 0.6);
+      this.tweens.add({
+        targets: icon,
+        scale: shown,
+        duration: 280,
+        ease: "Back.Out",
+        onComplete: () => icon.setScale(wholeScale(iconScale, this.view.zoom)),
+      });
     }
   }
 
