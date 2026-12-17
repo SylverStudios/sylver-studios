@@ -2,18 +2,19 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
 import { Director, GIANT_ROUTE } from "./director.ts";
 import type { DirectorHost } from "./director.ts";
-import { DISPATCH, DishThreats, THREAT } from "./dishThreats.ts";
-import type { ExitProof, ThreatHost } from "./dishThreats.ts";
+import { DISPATCH, DishThreats, HELD_STICK, THREAT } from "./dishThreats.ts";
+import type { Attack, ExitCandidate, ExitProof, ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { topSpeed } from "./player.ts";
 import { syntheticCarry } from "./progression.ts";
+import { Rng } from "./rng.ts";
 import { PULSE } from "./rotiferPulse.ts";
 import { Sim } from "./sim.ts";
 import { stageById } from "./stages.ts";
 import { underControl } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
-import type { Creature, ViewRect, ViewZone } from "./types.ts";
+import type { Creature, SimInput, ViewRect, ViewZone } from "./types.ts";
 
 const dt = 1 / 60;
 const FAR: ViewRect = { x: 5000, y: 5000, w: 300, h: 200 };
@@ -779,7 +780,7 @@ function crowdedProofs(seed: number, touch: boolean): Array<ExitProof> {
 
 function lockLeft(react: number, left: number): boolean {
   const most = Math.max(0, react - (PULSE.gape - PULSE.lock));
-  return left <= most + 1e-9 && left >= Math.max(0, most - 2 * dt);
+  return left <= react + 1e-9 && left >= Math.max(0, most - 2 * dt);
 }
 
 describe("Shared exit proof by input", () => {
@@ -1034,5 +1035,162 @@ describe("Dish dispatch", () => {
     }
     expect(threats.watched(fresh)).toBe(false);
     expect(threats.admitAlert(fresh, hostAt(sim, t, view))).toBe(true);
+  });
+});
+
+class LockProbe extends DishThreats {
+  passes: (left: number) => boolean = () => true;
+
+  protected override exitRollout(_cand: ExitCandidate, _host: ThreatHost, left: number): boolean {
+    return this.passes(left);
+  }
+
+  lock(c: Creature, a: Attack, host: ThreatHost): boolean {
+    this.stepDt = dt;
+    return this.lockPulse(c, a, host);
+  }
+}
+
+function windInhale(swungAgo: number | null, passes: (left: number, shown: number) => boolean) {
+  const sim = quietDish();
+  sim.setTouchInput(true);
+  const probe = new LockProbe(new Rng(1));
+  const c = sim.debugSpawn("rotifer", 200, 0, sim.player.r * 3);
+  c.age = 10;
+  const lockAt = 50;
+  const t0 = lockAt - (PULSE.gape - PULSE.lock);
+  const aim = Math.PI;
+  const a: Attack = {
+    id: c.id,
+    kind: "inhale",
+    role: "lane",
+    meal: -1,
+    t0,
+    fireAt: lockAt + PULSE.lock,
+    endAt: lockAt + PULSE.lock + 0.5,
+    restUntil: lockAt + PULSE.lock + 0.5 + PULSE.slack,
+    side: 1,
+    x0: c.x,
+    y0: c.y,
+    h0: aim,
+    k: 0,
+    v: 0,
+    len: 0,
+    aim,
+    qx: 0,
+    qy: 0,
+    needleR: 0,
+    needleV: 0,
+    fired: false,
+    seen: true,
+    mx: 0,
+    my: 0,
+    lockAt,
+    locked: false,
+    first: false,
+    goal: aim,
+    trail: swungAgo === null ? [t0, aim] : [t0, aim + 1, lockAt - swungAgo, aim],
+    hold: 0,
+  };
+  const start = { ...a };
+  let t = lockAt;
+  probe.passes = (left) => passes(left, Math.max(0, PULSE.reactTouch - (t - a.t0)));
+  const proofs: Array<ExitProof> = [];
+  probe.observe = (p) => proofs.push(p);
+  let blocked = false;
+  for (; t < lockAt + 1; t += dt) {
+    blocked = probe.lock(c, a, hostAt(sim, t, WIDE));
+    if (a.locked) {
+      break;
+    }
+  }
+  return { a, start, proofs, blocked, lockedAt: t };
+}
+
+describe("Inhale keep-winding", () => {
+  it("locks at once, with no hold, when the lane has been steady since the gape opened", () => {
+    const { a, start, proofs, blocked } = windInhale(null, (left, shown) => left <= shown + 1e-9);
+    expect(a.locked).toBe(true);
+    expect(blocked).toBe(false);
+    expect(a.hold).toBe(0);
+    expect(a.fireAt).toBe(start.fireAt);
+    expect(proofs).toHaveLength(1);
+    expect(proofs[0].left).toBeCloseTo(PULSE.reactTouch - (PULSE.gape - PULSE.lock), 9);
+  });
+
+  it("keeps a credit-only gape winding until the steady lane covers a fresh window, retiming lock, fire, end and rest together", () => {
+    const credit = PULSE.reactTouch - (PULSE.gape - PULSE.lock);
+    const swungAgo = 0.1;
+    const { a, start, proofs, blocked, lockedAt } = windInhale(
+      swungAgo,
+      (left) => left <= credit + 1e-9,
+    );
+    expect(a.locked).toBe(true);
+    expect(blocked).toBe(false);
+    const need = PULSE.gape - PULSE.lock - swungAgo;
+    expect(a.hold).toBeGreaterThanOrEqual(need - 1e-9);
+    expect(a.hold).toBeLessThan(need + dt + 1e-9);
+    expect(a.hold).toBeLessThan(PULSE.holdCap);
+    for (const k of ["lockAt", "fireAt", "endAt", "restUntil"] as const) {
+      expect(a[k] - start[k]).toBeCloseTo(a.hold, 9);
+    }
+    expect(a.fireAt - a.lockAt).toBeCloseTo(PULSE.lock, 9);
+    expect(lockedAt - start.lockAt).toBeCloseTo(a.hold, 9);
+    expect(proofs).toHaveLength(1);
+    expect(proofs[0].ok).toBe(true);
+    expect(proofs[0].left).toBeGreaterThan(PULSE.reactTouch - (lockedAt - start.t0) + 1e-6);
+  });
+
+  it(`never holds past the ${PULSE.holdCap} s cap, then locks on the ordinary credited proof`, () => {
+    const { a, start, proofs } = windInhale(0, (left, shown) => Math.abs(left - shown) < 1e-9);
+    expect(a.locked).toBe(true);
+    expect(a.hold).toBeLessThanOrEqual(PULSE.holdCap + 1e-9);
+    expect(a.hold).toBeGreaterThan(PULSE.holdCap - dt - 1e-9);
+    expect(a.fireAt - start.fireAt).toBeCloseTo(a.hold, 9);
+    expect(proofs).toHaveLength(1);
+    expect(proofs[0].ok).toBe(true);
+  });
+});
+
+/**
+ * SLOP-19's seed-34 phone replay: the skill-1 bot sampled on ticks 1, 10, 19, ... and held
+ * between, lunge off, first card each level. Exit proofs hold her heading at her pace until
+ * `stickFrom`, then the stick she holds. Returns the ticks Vibrio 223 opened a fan on.
+ */
+function seed34Fans(stickFrom: number): Array<number> {
+  const sim = new Sim({ seed: 34, stageId: "dish" });
+  sim.setTouchInput(true);
+  HELD_STICK.on = false;
+  onTestFinished(() => {
+    HELD_STICK.on = true;
+  });
+  let input: SimInput = { moveX: 0, moveY: 0, lunge: false };
+  const fans: Array<number> = [];
+  for (let tick = 1; tick <= 6720 && sim.player.alive; tick++) {
+    while (sim.pendingLevels > 0) {
+      sim.applyMutation(sim.rollDraft()[0].id);
+      sim.consumeLevel();
+    }
+    sim.setView(viewFor(sim, 0.46));
+    sim.setControlZones(PHONE_CONTROLS);
+    if ((tick - 1) % 9 === 0) {
+      input = { ...botInput(sim, { skill: 1 }), lunge: false };
+    }
+    HELD_STICK.on = tick >= stickFrom;
+    sim.step(dt, input);
+    for (const e of sim.drainEvents()) {
+      if (e.type === "dishTell" && e.id === 223 && e.kind === "fan") {
+        fans.push(tick);
+      }
+    }
+  }
+  return fans;
+}
+
+describe("Dish exit proofs hold the stick", () => {
+  it("opens no fan for Vibrio 223 at 111.95 s on seed 34, where the held stick runs into incumbent Vibrio 280", () => {
+    expect(HELD_STICK.on).toBe(true);
+    expect(seed34Fans(Number.POSITIVE_INFINITY)).toContain(6717);
+    expect(seed34Fans(6717)).not.toContain(6717);
   });
 });

@@ -145,6 +145,9 @@ export const THREAT = {
 /** The Dish dispatch: one still-red hunter at a time closes on the player ahead of his next meal. */
 export const DISPATCH = { on: true };
 
+/** Dish exit proofs hold the stick the swimmer holds through her reaction, not her heading at her pace. */
+export const HELD_STICK = { on: true };
+
 function announced(c: Creature, host: ThreatHost): boolean {
   return !(host.unannounced?.(c.species.id) ?? false) && !(host.calm?.(c) ?? false);
 }
@@ -156,7 +159,7 @@ const KIND_OF = new Map<string, DishAttackKind>([
   ["amoeba", "claim"],
 ]);
 
-interface Attack {
+export interface Attack {
   id: number;
   kind: DishAttackKind;
   role: DishAttackRole;
@@ -280,7 +283,7 @@ const COVER: CoverNumbers = {
 };
 const BODY = { x: 0, y: 0, h: 0 };
 
-interface ExitCandidate {
+export interface ExitCandidate {
   c: Creature;
   plan?: Plan;
   pulse?: { aim: number; fireAt: number; endAt: number };
@@ -389,7 +392,7 @@ export class DishThreats implements StageThreats, ThreatReader {
   private sendBandAt = Number.POSITIVE_INFINITY;
   private sent: Sent | undefined;
   private readonly sendCool = new Map<number, number>();
-  private stepDt = 0;
+  protected stepDt = 0;
   private call: ReadonlyArray<string> | undefined;
   private lastCall = Number.NEGATIVE_INFINITY;
   private readonly chasing = new Set<number>();
@@ -1730,7 +1733,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     return ok;
   }
 
-  private exitRollout(
+  protected exitRollout(
     cand: ExitCandidate,
     host: ThreatHost,
     reactLeft: number,
@@ -1877,6 +1880,7 @@ export class DishThreats implements StageThreats, ThreatReader {
       clearance: PULSE.clearance,
       rimBand: PULSE.rimBand,
       inward: PULSE.inward,
+      stick: HELD_STICK.on,
     });
   }
 
@@ -1985,7 +1989,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     });
   }
 
-  private lockPulse(c: Creature, a: Attack, host: ThreatHost): boolean {
+  protected lockPulse(c: Creature, a: Attack, host: ThreatHost): boolean {
     const pulse = { aim: a.aim, fireAt: a.fireAt, endAt: a.endAt };
     const react = reactTime(host);
     const dash = dashExit(host);

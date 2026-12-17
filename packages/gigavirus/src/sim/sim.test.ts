@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
 import { GIANT_ROUTE } from "./director.ts";
-import { DISPATCH } from "./dishThreats.ts";
+import { DISPATCH, HELD_STICK } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
@@ -909,7 +909,12 @@ describe("spawn director", () => {
     });
     const sim = new Sim({ seed: 326, stageId: "dish" });
     let k = 1;
+    HELD_STICK.on = false;
+    onTestFinished(() => {
+      HELD_STICK.on = true;
+    });
     const alerts = phoneFlight(sim, 103.65, 336, () => {
+      HELD_STICK.on = sim.time >= 103.6 - 2 * dt;
       const c = sim.creatureById(336);
       if (c && Math.abs(sim.time - (103.6 - dt)) < dt / 2) {
         k = sim.sizeSpeed(c);
@@ -931,18 +936,24 @@ describe("spawn director", () => {
       pace.gains = gains;
     });
     const sim = new Sim({ seed: 3, stageId: "dish" });
+    HELD_STICK.on = false;
+    onTestFinished(() => {
+      HELD_STICK.on = true;
+    });
     const sizeSpeed = sim.sizeSpeed.bind(sim);
     let k = 1;
     vi.spyOn(sim, "sizeSpeed").mockImplementation((c) => {
       if (c.id === 200 && k === 1 && Math.abs(sim.time - 104.833333) < dt / 2) {
         expect([c.vx, c.vy]).toEqual([expect.closeTo(-11.09794, 4), expect.closeTo(46.80528, 4)]);
-        c.x = -438.4071825985864;
+        c.x = -414.4071825985864;
         c.y = -89.67654114876596;
         k = sizeSpeed(c);
       }
       return sizeSpeed(c);
     });
-    const alerts = phoneFlight(sim, 104.85, 200);
+    const alerts = phoneFlight(sim, 104.85, 200, () => {
+      HELD_STICK.on = sim.time >= 104.833333 - 2 * dt;
+    });
     expect(k).toBeCloseTo(1.077195, 5);
     expect(alerts.filter((t) => Math.abs(t - 104.833333) < dt / 2)).toEqual([]);
   });
