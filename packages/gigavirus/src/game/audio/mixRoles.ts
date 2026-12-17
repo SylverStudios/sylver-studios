@@ -20,6 +20,7 @@ export const MIX_ROLES = {
   "sfx.tierup": REWARD,
   "sfx.flip": REWARD,
   "sfx.apex.shrink": REWARD,
+  "sfx.apex.feed": REWARD,
   "sfx.colony.seed.catch": REWARD,
   "sfx.macrophage.catch": REWARD,
 
