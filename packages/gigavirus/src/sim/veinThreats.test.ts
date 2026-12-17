@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { reactionBudget } from "./camera/reaction.ts";
 import type { SimEvent } from "./events.ts";
 import type { MacrophageBoss } from "./macrophage.ts";
@@ -119,6 +119,42 @@ describe("Vein threat host", () => {
     expect(held).toBeGreaterThan(0);
     expect(firstHit).toBeGreaterThanOrEqual(VEIN_THREAT.visibleBudget);
   });
+
+  for (const [name, accelTime, budget] of [
+    ["accelTime 0.4", 0.4, 1.14],
+    ["accelTime 0.4/0.85", 0.4 / 0.85, 0.55 + 0.6583],
+  ] as const) {
+    it(`reports the gate's credit on a body hit, with ${name}`, () => {
+      const player = TUNING.player as { accelTime: number };
+      const was = player.accelTime;
+      player.accelTime = accelTime;
+      onTestFinished(() => {
+        player.accelTime = was;
+      });
+      const sim = veinSim();
+      sim.setPlayerRadius(14);
+      const m = sim.debugSpawn("monocyte", sim.player.x + 30, sim.player.y, 40);
+      m.age = 10;
+      m.stun = 999;
+      let hit: Extract<SimEvent, { type: "hit" }> | undefined;
+      for (let i = 0; i < 60 * 3 && !hit; i++) {
+        for (const e of stepN(sim, 1, idle, () => around(sim))) {
+          if (e.type === "hit" && e.byId === m.id) {
+            hit = e;
+          }
+        }
+      }
+      expect(hit).toMatchObject({
+        attackId: 0,
+        cue: "visible",
+        needMs: Math.round(budget * 1000),
+        railMs: 0,
+      });
+      expect(hit!.creditMs).toBeGreaterThanOrEqual(hit!.needMs!);
+      expect(hit!.visibleMs).toBe(hit!.creditMs);
+      expect(hit!.reversalS).toBeCloseTo(budget - 0.55 > 0.59 ? 0.6583 : 0.5625, 3);
+    });
+  }
 
   it.each([
     [1, "monocyte", 25, 48, 90, 45],

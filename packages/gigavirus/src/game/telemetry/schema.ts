@@ -189,9 +189,13 @@ export interface EventFields {
     left: number;
     input: string;
     mut: Counts;
-    creditMs?: number; // waiting: uninterrupted warning the sim credited
-    need?: number; // waiting: warning the gate required, max(floor, 0.55 + R)
-    reversal?: number; // waiting: the sim's measured reversal R
+    /** The stage gate's credit for a gated body contact (Vein and Cortex); absent elsewhere. */
+    cue?: string; // "visible" for a body seen this approach, "edge" for edge-rail only
+    creditMs?: number; // uninterrupted warning the gate credited
+    need?: number; // ms of warning the gate required: max(floor, 0.55 + R), edge-only max(1.25, 0.55 + R)
+    visibleMs?: number; // the body's current continuous on-screen streak
+    railMs?: number; // edge-rail time inside the credited streak
+    reversal?: number; // the sim's measured reversal R, in seconds
   };
   dash: Where & { r: number; left: number };
   death: Where & {
@@ -436,8 +440,11 @@ export const EVENT_SPECS = {
     left: "num",
     input: "tok",
     mut: "counts",
+    cue: "tok",
     creditMs: "num",
     need: "num",
+    visibleMs: "num",
+    railMs: "num",
     reversal: "num",
   },
   dash: { ...WHERE, r: "num", left: "num" },

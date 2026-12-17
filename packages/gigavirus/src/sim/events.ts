@@ -3,6 +3,8 @@ export interface HitCredit {
   cue: "visible" | "edge";
   creditMs: number;
   needMs: number;
+  visibleMs: number;
+  railMs: number;
   reversalS: number;
 }
 
@@ -41,6 +43,8 @@ export type SimEvent =
       cue?: HitCredit["cue"];
       creditMs?: number;
       needMs?: number;
+      visibleMs?: number;
+      railMs?: number;
       reversalS?: number;
     }
   | {

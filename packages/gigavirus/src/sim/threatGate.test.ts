@@ -224,6 +224,42 @@ describe("threat gate", () => {
     expect(gate.hidden).toBeCloseTo(1.55);
   });
 
+  it("split a hit's credit into on-screen streak and edge-rail time without changing the clock", () => {
+    const { sim, gate, board } = setup();
+    const c = body(sim);
+    board.rails.add(c.id);
+    let t = 0;
+    for (; t < 0.6; t += dt) {
+      gate.update(hostAt(sim, t), board);
+    }
+    const seenAt = t;
+    board.sights.set(c.id, "seen");
+    for (; t < 1.4; t += dt) {
+      gate.update(hostAt(sim, t), board);
+    }
+    const last = t - dt;
+    const credit = gate.credit(c, hostAt(sim, last));
+    expect(credit).toMatchObject({ attackId: 0, cue: "visible", needMs: 1140 });
+    expect(credit.creditMs).toBe(Math.round(gate.age(c.id, last) * 1000));
+    expect(credit.railMs).toBe(Math.round(seenAt * 1000));
+    expect(credit.visibleMs).toBe(Math.round((last - seenAt) * 1000));
+    expect(Math.abs(credit.railMs + credit.visibleMs - credit.creditMs)).toBeLessThanOrEqual(1);
+    expect(gate.allowHit(c, hostAt(sim, last), board)).toBe(true);
+    board.sights.set(c.id, "covered");
+    gate.update(hostAt(sim, t), board);
+    expect(gate.credit(c, hostAt(sim, t))).toMatchObject({ creditMs: 0, visibleMs: 0, railMs: 0 });
+
+    const edge = body(sim);
+    board.rails.add(edge.id);
+    let u = 2;
+    for (; u < 3.3; u += dt) {
+      gate.update(hostAt(sim, u), board);
+    }
+    const e = gate.credit(edge, hostAt(sim, u - dt));
+    expect(e).toMatchObject({ cue: "edge", visibleMs: 0, needMs: 1250 });
+    expect(e.railMs).toBe(e.creditMs);
+  });
+
   it("publish rail sources only for hidden, railed bodies", () => {
     const { sim, gate, board } = setup();
     const seen = body(sim);

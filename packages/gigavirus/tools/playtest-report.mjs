@@ -281,6 +281,52 @@ function hitsSection(runs) {
   );
 }
 
+function creditSection(runs) {
+  const by = new Map();
+  for (const r of runs) {
+    for (const h of r.ev.hit ?? []) {
+      if (typeof h.cue !== "string" || !Number.isFinite(h.need)) {
+        continue;
+      }
+      const e = by.get(h.stage) ?? { gated: 0, edge: 0, reads: [] };
+      e.gated++;
+      if (h.cue === "edge") {
+        e.edge++;
+      } else if ((h.visibleMs ?? 0) < h.need && (h.railMs ?? 0) > 0) {
+        e.reads.push(h.visibleMs ?? 0);
+      }
+      by.set(h.stage, e);
+    }
+  }
+  if (by.size === 0) {
+    return "No hits carry the gate's credit.\n";
+  }
+  const rows = [...by]
+    .toSorted(([a], [b]) => stageOrder(a, b))
+    .map(([st, e]) => [
+      st,
+      e.gated,
+      e.edge,
+      e.reads.length,
+      fmt(Math.min(...e.reads) / 1000, 2),
+      fmt(median(e.reads) / 1000, 2),
+    ]);
+  return (
+    table(
+      [
+        "Stage",
+        "Gated hits",
+        "Edge only",
+        "Rail-credited",
+        "Min on screen s",
+        "Median on screen s",
+      ],
+      rows,
+    ) +
+    "\nGated hits are body contacts the stage gate let through, with its credit (Vein and Cortex). Rail-credited: the body was on screen for less than the gate's need and edge-rail time made up the rest.\n"
+  );
+}
+
 function dashSection(runs) {
   const by = new Map();
   for (const r of runs) {
@@ -465,6 +511,8 @@ function group(title, runs) {
     splitsSection(runs),
     `### Hits per minute by source\n`,
     hitsSection(runs),
+    `### Gate credit on body hits\n`,
+    creditSection(runs),
     `### DASH use\n`,
     dashSection(runs),
     `### Wall versus interior\n`,

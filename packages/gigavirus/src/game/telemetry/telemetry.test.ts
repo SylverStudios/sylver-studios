@@ -551,6 +551,43 @@ describe("telemetry boss fight", () => {
     expect(of(rows, "attack")[0]).toMatchObject({ kind: "fan", out: "nohit" });
   });
 
+  it("carries the gate's credit on a gated body hit and passes the schema", () => {
+    const sim = new Sim({ seed: 5, stageId: "vein" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const glia = sim.debugSpawn("monocyte", 60, 0, 40);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([
+      {
+        ...hitBy(sim, glia.id, "monocyte"),
+        attackId: 0,
+        cue: "visible",
+        creditMs: 1300,
+        needMs: 1140,
+        visibleMs: 600,
+        railMs: 700,
+        reversalS: 0.5625,
+      },
+    ]);
+    frame([hitBy(sim, glia.id, "monocyte")]);
+    tracker.end(sim, "quit");
+    const [gated, plain] = of(rows, "hit");
+    expect(gated).toMatchObject({
+      cue: "visible",
+      creditMs: 1300,
+      need: 1140,
+      visibleMs: 600,
+      railMs: 700,
+      reversal: 0.56,
+    });
+    expect(plain).not.toHaveProperty("cue");
+    expect(plain).not.toHaveProperty("visibleMs");
+    expect([gated, plain].map((r) => eventProblem(r))).toEqual([null, null]);
+  });
+
   it("gives no tell length or readable time to a tell that never released, or a release with no tell", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const { rows, tracker } = tracked(sim);
@@ -611,7 +648,7 @@ function tell(id: number): SimEvent {
   return { type: "dishTell", id, kind: "inhale", x: 0, y: 0, side: 1, target: "lane" };
 }
 
-function hitBy(sim: Sim, byId: number, bySpecies: string): SimEvent {
+function hitBy(sim: Sim, byId: number, bySpecies: string): Extract<SimEvent, { type: "hit" }> {
   const p = sim.player;
   return {
     type: "hit",
