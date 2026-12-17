@@ -140,7 +140,14 @@ export interface StageDef {
   feedGrowthScale?: number;
   feedPace?: FeedPace;
   feedSpill?: number;
+  sizeSpeed?: SizeSpeed;
   threats?: "dish" | "vein" | "cortex";
+}
+
+export interface SizeSpeed {
+  pow: number;
+  min: number;
+  max: number;
 }
 
 export interface HunterSlots {

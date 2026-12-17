@@ -1,4 +1,4 @@
-import { BEHAVIORS, HUNT_CHASE, initBehaviorState } from "./behaviors.ts";
+import { BEHAVIORS, HUNT_ALERT, HUNT_CHASE, initBehaviorState } from "./behaviors.ts";
 import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
 import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
 import { bossDef } from "./bosses.ts";
@@ -228,6 +228,8 @@ export class Sim {
   readonly twist: StageTwist | null;
   readonly drift: Vec2 = { x: 0, y: 0 };
   readonly pulseFlow: Vec2 = { x: 0, y: 0 };
+  private scaledBody: Creature | null = null;
+  private scaledK = 1;
   /** The rotifer whose inhale last fed `pulseFlow`, and the one whose vortex pulls the player this step. */
   private pulseFrom = 0;
   private vortexFrom = 0;
@@ -618,6 +620,34 @@ export class Sim {
     return this.director.patrols(c);
   }
 
+  /** Runs a gate callback with a creature's velocity in world units, even mid-behaviour while it is size-scaled. */
+  private inWorldUnits<T>(c: Creature, read: () => T): T {
+    const k = c === this.scaledBody ? this.scaledK : 1;
+    if (k === 1) {
+      return read();
+    }
+    const vx = c.vx;
+    const vy = c.vy;
+    c.vx = vx * k;
+    c.vy = vy * k;
+    const out = read();
+    c.vx = vx;
+    c.vy = vy;
+    return out;
+  }
+
+  sizeSpeed(c: Creature): number {
+    const s = this.stage.sizeSpeed;
+    const def = c.species;
+    if (!s || def.hazard || isBossPart(def) || isApex(def) || this.director.patrols(c)) {
+      return 1;
+    }
+    if (def.behavior === "hunt" && (c.mode === HUNT_ALERT || c.mode === HUNT_CHASE)) {
+      return 1;
+    }
+    return clamp(Math.pow(c.r / bodyRadius(def), s.pow), s.min, s.max);
+  }
+
   private patrol(c: Creature, out: Steer): void {
     const d = this.stage.director;
     const p = this.player;
@@ -843,7 +873,7 @@ export class Sim {
           }
         : undefined,
       admitAlert: gate?.admitAlert
-        ? (c) => (hunting?.admitAlert ? hunting.admitAlert(c, this.threatHost()) : false)
+        ? (c) => this.inWorldUnits(c, () => hunting?.admitAlert?.(c, this.threatHost()) ?? false)
         : undefined,
       releaseTell: gate?.releaseTell
         ? (c) => gate.releaseTell?.(c, this.threatHost()) ?? true
@@ -963,7 +993,19 @@ export class Sim {
       } else if (this.threats?.steer(c, this.threatHost(), dt)) {
         continue;
       } else if (!this.threats?.drive(c, this.threatHost(), dt, out)) {
+        const k = this.sizeSpeed(c);
+        c.vx /= k;
+        c.vy /= k;
+        this.scaledBody = c;
+        this.scaledK = k;
         BEHAVIORS[c.species.behavior](c, ctx, dt, out);
+        this.scaledBody = null;
+        this.scaledK = 1;
+        c.vx *= k;
+        c.vy *= k;
+        out.ax *= k;
+        out.ay *= k;
+        out.cap *= k;
         if (guide) {
           this.stageThreats?.guide?.(c, guide, out);
         }
