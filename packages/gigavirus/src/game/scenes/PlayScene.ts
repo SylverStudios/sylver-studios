@@ -122,6 +122,7 @@ export class PlayScene extends Phaser.Scene {
   private flipNow = false;
   private fleeCue = false;
   private promptBox: ViewRect | null = null;
+  private zonesNow: Array<ViewZone> = [];
   private specks!: ParallaxSpecks;
   private flecks!: FleckSprites;
   private readonly reachFlecks = new ReachFlecks();
@@ -242,6 +243,7 @@ export class PlayScene extends Phaser.Scene {
     this.flipNow = false;
     this.fleeCue = false;
     this.promptBox = null;
+    this.zonesNow = [];
     this.flash = { v: 0 };
     this.edge = { v: 0 };
     this.desat = { v: 0 };
@@ -540,6 +542,7 @@ export class PlayScene extends Phaser.Scene {
       const aim = bot ? null : (take.aim ?? this.playInput.aim(take.atCursor));
       sim.setView(this.viewRect());
       const zones = this.controlZones();
+      this.zonesNow = zones;
       sim.setControlZones(zones);
       sim.setTouchInput(this.touchInput());
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
@@ -663,6 +666,11 @@ export class PlayScene extends Phaser.Scene {
       !run.frozen &&
       !this.intro
     );
+  }
+
+  /** The touch control zones (stick, DASH, prompt) as of the last simulated frame, in screen fractions. */
+  controlZonesNow(): ReadonlyArray<ViewZone> {
+    return this.zonesNow;
   }
 
   setPromptBox(box: ViewRect | null): void {
@@ -1342,7 +1350,7 @@ export class PlayScene extends Phaser.Scene {
           break;
         }
         const name = speciesById(e.species)?.name ?? e.species;
-        hud().threatCallout(name.toUpperCase());
+        hud().threatCallout(name.toUpperCase(), e.id);
         hud().alertMark(e.id);
         services.audio.play("sfx.enemy.alert", { volume: 0.85, rate: 0.8 });
         break;

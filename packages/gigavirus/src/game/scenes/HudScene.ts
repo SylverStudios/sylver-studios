@@ -8,6 +8,7 @@ import { padArtScale } from "../input/touchDash.ts";
 import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
 import { planBankedPips } from "../ui/bankedPips.ts";
+import { planThreatCard } from "../ui/threatCard.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import type { Box } from "../ui/fitPlan.ts";
@@ -1489,7 +1490,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
   }
 
-  threatCallout(name: string): void {
+  threatCallout(name: string, id?: number): void {
     if (this.fatalHold) {
       return;
     }
@@ -1499,19 +1500,40 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.tweens.killTweensOf(o);
       o.destroy();
     }
-    const y = Math.min(L.h * 0.78, this.toastY() - 38 * u);
-    const label = pixelText(this, L.w / 2, y - 10 * u, "NEW THREAT", {
+    const view = {
+      x: L.safe.left,
+      y: L.safe.top,
+      w: L.w - L.safe.left - L.safe.right,
+      h: L.h - L.safe.top - L.safe.bottom,
+    };
+    const label = pixelText(this, L.w / 2, 0, "NEW THREAT", {
       size: 1,
       bold: true,
       outline: true,
       color: 0xff_b8_a8,
     });
-    const t = pixelText(this, L.w / 2, y + 5 * u, name, {
+    const t = pixelText(this, L.w / 2, 0, name, {
       size: 2,
       bold: true,
       outline: true,
       color: COLORS.danger,
+      fit: view.w - 12 * u,
     });
+    const lh = label.displayHeight;
+    const nh = t.displayHeight;
+    const plan = planThreatCard({
+      u,
+      view,
+      hudBottom: this.hudBottom(),
+      card: {
+        w: Math.max(label.displayWidth, t.displayWidth),
+        h: lh / 2 + 15 * u + nh / 2 + lh / 2,
+      },
+      keep: this.cardKeep(id),
+      controls: this.controlBoxes(),
+    });
+    label.setY(Math.round(plan.y + lh / 2));
+    t.setY(Math.round(plan.y + lh / 2 + 15 * u));
     this.threatCard = [label, t];
     for (const o of this.threatCard) {
       this.callouts.push(o);
@@ -1532,6 +1554,49 @@ export class HudScene extends Phaser.Scene implements HudApi {
         onComplete: () => o.destroy(),
       });
     }
+  }
+
+  private hudBottom(): number {
+    const f = this.hudFit ?? this.fitTop();
+    const boss = run.sim?.phase === "boss";
+    const mult = f.multHidden ? null : boss ? f.mult.boss : f.mult.feed;
+    const rows = [f.capsid, f.label, f.score, ...(boss ? f.boss : f.feed), ...(mult ? [mult] : [])];
+    return Math.max(...rows.map((b) => (b.w > 0 ? b.y + b.h : 0)));
+  }
+
+  /** The swimmer with her heading cue and, when known, the announced body with its "!". */
+  private cardKeep(id: number | undefined): Array<Box> {
+    const u = services.layout.ui;
+    const L = services.layout;
+    const r = run.playerScreenR + 9 * u;
+    const keep: Array<Box> = [
+      { x: run.playerScreenX - r, y: run.playerScreenY - r, w: 2 * r, h: 2 * r },
+    ];
+    const c = id === undefined ? undefined : run.sim?.creatureById(id);
+    if (c) {
+      const sx = (c.x - run.camX) * run.zoom + L.w / 2;
+      const sy = (c.y - run.camY) * run.zoom + L.h / 2;
+      const cr = c.r * run.zoom;
+      const mark = 15 * textScale(2) + 4 * u;
+      const top = sy - cr * 1.3 - mark;
+      const half = Math.max(cr, 6 * u);
+      keep.push({ x: sx - half, y: top, w: 2 * half, h: sy + cr - top });
+    }
+    return keep;
+  }
+
+  /** The DASH pad and the stick zone, as boxes. */
+  private controlBoxes(): Array<Box> {
+    const L = services.layout;
+    const out: Array<Box> = [];
+    if (this.lungeBtn.visible) {
+      out.push(box(this.lungeBtn));
+    }
+    for (const z of this.play?.controlZonesNow() ?? []) {
+      const r = z.r * L.w;
+      out.push({ x: z.x * L.w - r, y: z.y * L.h - r, w: 2 * r, h: 2 * r });
+    }
+    return out;
   }
 
   banner(text: string, color: number): void {

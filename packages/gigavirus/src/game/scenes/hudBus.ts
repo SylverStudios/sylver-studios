@@ -12,7 +12,7 @@ export interface HudApi {
     interrupt?: boolean,
   ): void;
   unlockToast(kind: string, name: string, color: number, icon: string): void;
-  threatCallout(name: string): void;
+  threatCallout(name: string, id?: number): void;
   levelUp(level: number): void;
   capsidLost(capsid: number): void;
   capsidGained(capsid: number): void;
