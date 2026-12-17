@@ -215,6 +215,7 @@ const LASH = {
   crop: [1, 1, 62, 30] as const,
   tipCrop: [1, 5, 46, 30] as const,
   tipLen: 46,
+  tipCss: 30,
   sub: 8,
   baseTexels: 78,
   baseRatio: 180,
@@ -224,15 +225,23 @@ const LASH = {
   slackAt: 0.45,
   slack: 0.7,
   minCss: 0.75,
-  rise: 0.7,
   lead: 0.55,
   trail: 0.5,
+  foldCss: 120,
+  foldRate: 2,
+  foldIn: 0.3,
+  foldShift: 0.25,
+  foldSqueeze: 0.3,
+  foldShade: 0.45,
+  pinch: 0.4,
+  pinchCss: 26,
   shade: {
     curl: [0xd8, 0x8c],
     lock: [0xb4, 0x6e],
     live: [0xff, 0x9a],
-    reel: [0x88, 0x66],
+    reel: [0x74, 0x56],
   } as const,
+  cancelShade: 0.85,
   buckleCss: 5.6,
   pattern: [1, 2, 1, 1, 2] as const,
   beat: 0.15,
@@ -560,7 +569,8 @@ export class ColonyFx {
     }
     const P = this.path;
     P.clear();
-    const shaftEnd = Math.max(0, zEnd - Math.min(LASH.tipLen, zEnd / 2));
+    const tipLen = Math.max(LASH.tipLen, LASH.tipCss * css);
+    const shaftEnd = Math.max(0, zEnd - Math.min(tipLen, zEnd / 2));
     const marks: Array<number> = [];
     for (let i = 0; i < l.n && l.z[i] < zEnd; i++) {
       marks.push(l.z[i]);
@@ -586,7 +596,15 @@ export class ColonyFx {
     }
     const count = P.z.length;
     const tight = smoothstep((l.el - (l.lead - COLONY.lashLock)) / COLONY.lashSettle);
-    const grow = smoothstep((l.el - COLONY.lashFoldFrom) / COLONY.lashFoldFor);
+    const telling = l.phase === "payout" || l.phase === "curl";
+    const foldAmp =
+      telling || l.phase === "lock"
+        ? smoothstep(l.el / LASH.foldIn) * (l.phase === "lock" ? 1 - tight : 1)
+        : 0;
+    const foldLen = LASH.foldCss * css;
+    const foldAt = l.el * LASH.foldRate;
+    const snap = l.phase === "lock" ? tight : l.phase === "live" ? 1 : 0;
+    const pinchLen = LASH.pinchCss * css;
     const S0 = LASH.shade;
     const shade =
       l.phase === "live"
@@ -596,8 +614,7 @@ export class ColonyFx {
           : l.phase === "lock"
             ? ([lerp(S0.curl[0], S0.lock[0], tight), lerp(S0.curl[1], S0.lock[1], tight)] as const)
             : S0.curl;
-    const lit = gray(shade[0]);
-    const dark = gray(shade[1]);
+    const dim = l.cancelled ? LASH.cancelShade : 1;
     const ahead = l.sign > 0;
     const floor = LASH.minCss * css;
     const fold: Array<number> = [];
@@ -605,26 +622,27 @@ export class ColonyFx {
       const hw = lashAt(l, z, PT);
       P.x.push(PT.x);
       P.y.push(PT.y);
-      const q = z / LASH.repeat - Math.floor(z / LASH.repeat);
-      const bump =
-        q < LASH.rise
-          ? smoothstep(q / LASH.rise)
-          : 1 - smoothstep((q - LASH.rise) / (1 - LASH.rise));
-      const curl = LASH.lead + (1 - LASH.lead) * bump;
+      const phase = 2 * Math.PI * (z / foldLen - foldAt);
+      const shift = foldAmp * LASH.foldShift * Math.sin(phase);
+      const squeeze = 1 + foldAmp * LASH.foldSqueeze * Math.cos(phase);
       let lead = hw;
       let trail = hw;
-      if (l.phase === "payout" || l.phase === "curl") {
-        lead = hw * lerp(LASH.lead, curl, grow);
-        trail = hw * LASH.trail;
+      if (telling) {
+        lead = hw * (LASH.lead + shift) * squeeze;
+        trail = hw * (LASH.trail - shift) * squeeze;
       } else if (l.phase === "lock") {
-        lead = hw * curl;
-        trail = hw * lerp(LASH.trail, 1, tight);
+        lead = hw * lerp((LASH.lead + shift) * squeeze, 1, tight);
+        trail = hw * lerp((LASH.trail - shift) * squeeze, 1, tight);
       } else if (l.phase !== "live") {
         lead = hw * LASH.slack;
         trail = lead;
       }
-      lead = Math.min(hw, Math.max(lead, floor));
-      trail = Math.min(hw, Math.max(trail, floor));
+      const pinch = 1 - LASH.pinch * snap * (1 - smoothstep(z / pinchLen));
+      lead = Math.min(hw, Math.max(lead * pinch, floor));
+      trail = Math.min(hw, Math.max(trail * pinch, floor));
+      const glow = dim * (1 + foldAmp * LASH.foldShade * Math.sin(phase));
+      const lit = gray(shade[0] * glow);
+      const dark = gray(shade[1] * glow);
       P.e.push({
         hp: ahead ? lead : trail,
         hm: ahead ? trail : lead,

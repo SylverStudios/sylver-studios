@@ -78,3 +78,10 @@ export function planFit(i: FitInput): FitPlan {
 export function minUnit(ui: number, dpr: number, coarse: boolean): number {
   return coarse ? ui : Math.min(ui, Math.max(ui - 1, 2, Math.ceil(2 * dpr)));
 }
+
+export function wholeScale(base: number, factor: number): number {
+  if (factor === 1 || Number.isInteger(base * factor)) {
+    return base;
+  }
+  return Math.max(1, Math.floor(base * factor + 1e-6)) / factor;
+}

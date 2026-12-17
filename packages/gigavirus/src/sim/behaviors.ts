@@ -310,7 +310,7 @@ export function rimFollowPoint(
 }
 
 const HUNT_WANDER = 0;
-const HUNT_ALERT = 1;
+export const HUNT_ALERT = 1;
 export const HUNT_CHASE = 2;
 const HUNT_FLEE = 3;
 

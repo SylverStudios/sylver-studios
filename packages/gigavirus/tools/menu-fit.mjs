@@ -4,7 +4,8 @@
 // the safe viewport (for a scrolling menu: when it can never be scrolled fully into view),
 // when text is cut off by it, or when text overlaps other text, sits under a control it is
 // not part of, runs out of the card that holds it, or is covered by a scene drawn on top
-// (the HUD over a draft).
+// (the HUD over a draft), and when text or whole-scale pixel art lands on a fractional
+// number of device pixels per source pixel (local scale x containers x camera zoom).
 // It also checks the first-input gate: a cold load without autoplay permission waits on
 // the gate, one key press brings the title with its music already started, and a tab
 // switch suspends and resumes the music without starting it twice.
@@ -243,10 +244,18 @@ const PROBE = `((safe) => {
     const p1 = m.transformPoint(o.width / 2, o.height / 2);
     return toScreen(cam, o, { x: Math.min(p0.x, p1.x), y: Math.min(p0.y, p1.y), right: Math.max(p0.x, p1.x), bottom: Math.max(p0.y, p1.y) });
   };
+  // Device pixels per font or art pixel: local scale x container scales x camera zoom.
+  // The canvas is already at device resolution, so DPR is inside the local scale.
+  const effective = (cam, o) => {
+    let k = cam.zoom;
+    for (let p = o; p; p = p.parentContainer) k *= p.scaleX;
+    return k;
+  };
   const collect = (scene, art = false) => {
     const items = [];
     const texts = [];
     const pics = [];
+    const scales = [];
     let id = 0;
     const visit = (o, owner) => {
       if (!visible(o)) return;
@@ -265,15 +274,19 @@ const PROBE = `((safe) => {
           const tail = /[gjpqy,]/.test(o.text) ? 0 : 2;
           const ink = { x: b.x, y: b.y + 2 * o.scaleY, right: b.right - o.scaleX, bottom: b.bottom - tail * o.scaleY };
           texts.push({ label: o.text.slice(0, 32), owner, ...toScreen(cam, o, b), ink: toScreen(cam, o, ink) });
+          scales.push({ label: o.text.slice(0, 32), k: effective(cam, o) });
         } else if (art && (o.type === "Image" || o.type === "Sprite") && o.blendMode !== 1) {
           const s = toScreen(cam, o, o.getBounds());
           if (s.w > 0 && s.h > 0 && !(s.w >= W * 0.98 && s.h >= H * 0.98)) pics.push({ label: o.texture.key, ...s });
+        }
+        if ((o.type === "Image" || o.type === "Sprite" || o.type === "NineSlice") && o.blendMode !== 1 && Number.isInteger(o.scaleX) && o.texture) {
+          scales.push({ label: o.texture.key, k: effective(cam, o) });
         }
       }
       if (o.list) for (const c of o.list) visit(c, inner);
     };
     for (const o of scene.children.list) visit(o, null);
-    return { items, texts, pics };
+    return { items, texts, pics, scales };
   };
   // Text that overlaps other text, sits under a control it does not belong to, or runs out
   // of the bottom or sides of the card that holds it. Text is measured by its ink (the line
@@ -301,7 +314,7 @@ const PROBE = `((safe) => {
     });
     return found;
   };
-  const out = { W, H, scenes: [], views: [], items: [], texts: [], overlaps: [] };
+  const out = { W, H, scenes: [], views: [], items: [], texts: [], overlaps: [], fractional: [] };
   for (const scene of g.scene.getScenes(true)) {
     const key = scene.sys.settings.key;
     out.scenes.push(key);
@@ -326,6 +339,11 @@ const PROBE = `((safe) => {
       if (stop !== null) view.scrollTo(stop);
       const found = collect(scene);
       if (n === 0) for (const o of overlaps(found)) out.overlaps.push({ scene: key, ...o });
+      if (n === 0 && key !== "Play") {
+        for (const x of found.scales) {
+          if (Math.abs(x.k - Math.round(x.k)) > 0.01) out.fractional.push({ scene: key, label: x.label, k: Math.round(x.k * 1000) / 1000 });
+        }
+      }
       found.items.forEach(keep(seen));
       found.texts.forEach(keep(seenText));
     }
@@ -614,6 +632,7 @@ async function runMenu(browser, opts, sizeKey, menuKey) {
       bad: probe.items.filter((i) => !i.ok),
       clipped: probe.texts.filter((i) => !i.ok),
       overlaps: probe.overlaps,
+      fractional: probe.fractional,
       errors: page.errors.filter((e) => !NOISE.test(e)),
     };
   } finally {
@@ -688,7 +707,7 @@ function describe(r) {
     .map((v) => `${v.scene} zoom ${v.zoom.toFixed(2)}${v.scrollable ? " scroll" : ""}`)
     .join(", ");
   const lines = [
-    `${r.size} ${r.menu}: ${r.items} targets, ${r.bad.length} outside, ${r.clipped.length} clipped texts, ${r.overlaps.length} overlaps` +
+    `${r.size} ${r.menu}: ${r.items} targets, ${r.bad.length} outside, ${r.clipped.length} clipped texts, ${r.overlaps.length} overlaps, ${r.fractional.length} fractional` +
       (views ? ` [${views}]` : "") +
       (r.errors.length ? `, errors: ${r.errors.slice(0, 2).join(" | ")}` : ""),
   ];
@@ -706,6 +725,9 @@ function describe(r) {
     lines.push(
       `   ${x.kind.toUpperCase()} ${x.scene} ${JSON.stringify(x.a)} / ${JSON.stringify(x.b)}`,
     );
+  }
+  for (const x of r.fractional) {
+    lines.push(`   FRACTIONAL ${x.scene} ${JSON.stringify(x.label)} x${x.k}`);
   }
   return lines.join("\n");
 }
@@ -764,6 +786,7 @@ async function main() {
       r.bad.length > 0 ||
       r.clipped.length > 0 ||
       r.overlaps.length > 0 ||
+      r.fractional.length > 0 ||
       r.errors.length > 0,
   );
   const gateFailed = gate.filter((g) => !g.ok);
