@@ -5,6 +5,7 @@ export interface HitCredit {
   needMs: number;
   visibleMs: number;
   railMs: number;
+  inheritMs: number;
   reversalS: number;
 }
 
@@ -45,6 +46,7 @@ export type SimEvent =
       needMs?: number;
       visibleMs?: number;
       railMs?: number;
+      inheritMs?: number;
       reversalS?: number;
     }
   | {

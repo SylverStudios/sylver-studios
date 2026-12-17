@@ -311,6 +311,7 @@ export class PlaytestTracker {
                 need: e.needMs,
                 visibleMs: e.visibleMs,
                 railMs: e.railMs,
+                inheritMs: e.inheritMs,
                 reversal: e.reversalS,
               }),
         });

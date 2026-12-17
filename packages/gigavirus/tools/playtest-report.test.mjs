@@ -8,7 +8,7 @@ function at(n) {
   return { at: n, run: RUN, stage: "dish" };
 }
 
-function gatedHit(t, cue, creditMs, need, visibleMs, railMs) {
+function gatedHit(t, cue, creditMs, need, visibleMs, railMs, inheritMs = 0) {
   return {
     type: "hit",
     ...at(5),
@@ -21,6 +21,7 @@ function gatedHit(t, cue, creditMs, need, visibleMs, railMs) {
     need,
     visibleMs,
     railMs,
+    inheritMs,
     reversal: 0.5625,
   };
 }
@@ -150,17 +151,27 @@ describe("playtest report", () => {
     expect(md).toContain("| dish | 21% | 6% | 3.30 | 0.86 |");
   });
 
-  it("counts rail-credited body hits from the gate's credit", () => {
+  it("counts every short on-screen read among measured gated hits and names what else was credited", () => {
+    const { inheritMs: _, ...older } = gatedHit(36, "visible", 1300, 1140, 100, 1200);
     const db = seeded([
       gatedHit(31, "visible", 1300, 1140, 600, 700),
       gatedHit(32, "visible", 1200, 1140, 1200, 0),
       gatedHit(33, "edge", 1300, 1250, 0, 1300),
+      gatedHit(34, "visible", 1217, 1208, 417, 0, 800),
+      gatedHit(35, "visible", 1300, 1140, 500, 300),
+      older,
     ]);
     const opts = parseArgs(["--db", ":memory:", "--only", "all"]);
     const md = render(load(db, opts), opts, ":memory:", new Date(0));
-    expect(md).toContain("| dish | 3 | 1 | 1 | 0.60 | 0.60 |");
+    expect(md).toContain("| dish | 5 | 4 | 80% | 1 | 2 | 1 |");
+    expect(md).toContain("| dish | edge rail only | 1 | 0.00 | 1.30 | 0.00 / 1.30 / 1.30 / 1.25 |");
+    expect(md).toContain("| dish | rail | 1 | 0.60 | 0.70 | 0.60 / 0.70 / 1.30 / 1.14 |");
+    expect(md).toContain(
+      "| dish | rail + earlier sight | 1 | 0.50 | 0.30 | 0.50 / 0.30 / 1.30 / 1.14 |",
+    );
+    expect(md).toContain("| dish | shooter's tell | 1 | 0.42 | 0.00 | 0.42 / 0.00 / 1.22 / 1.21 |");
     const plain = render(load(seeded(), opts), opts, ":memory:", new Date(0));
-    expect(plain).toContain("No hits carry the gate's credit.");
+    expect(plain).toContain("No hits carry the gate's measured credit.");
   });
 
   it("reports tell length and readable tell only for tells that ran before a real release", () => {

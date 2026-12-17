@@ -569,6 +569,7 @@ describe("telemetry boss fight", () => {
         needMs: 1140,
         visibleMs: 600,
         railMs: 700,
+        inheritMs: 0,
         reversalS: 0.5625,
       },
     ]);
@@ -581,6 +582,7 @@ describe("telemetry boss fight", () => {
       need: 1140,
       visibleMs: 600,
       railMs: 700,
+      inheritMs: 0,
       reversal: 0.56,
     });
     expect(plain).not.toHaveProperty("cue");

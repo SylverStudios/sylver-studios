@@ -230,13 +230,16 @@ export class ThreatGate {
     const t = host.time;
     const seen = this.seen.has(c.id);
     const body = this.bodyAt.get(c.id);
+    const age = this.cue.age(c.id, t);
+    const owner = this.owner.get(c.id);
     return {
-      attackId: this.owner.get(c.id) ?? 0,
+      attackId: owner ?? 0,
       cue: seen ? "visible" : "edge",
-      creditMs: Math.round(this.cue.age(c.id, t) * 1000),
+      creditMs: Math.round(age * 1000),
       needMs: Math.round((seen ? this.budget : this.hidden) * 1000),
       visibleMs: body === undefined ? 0 : Math.round((t - body) * 1000),
       railMs: Math.round((this.railS.get(c.id) ?? 0) * 1000),
+      inheritMs: owner === undefined ? 0 : Math.round(Math.max(0, age - c.age) * 1000),
       reversalS: host.reversal,
     };
   }

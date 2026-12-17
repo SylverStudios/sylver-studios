@@ -177,10 +177,19 @@ describe("threat gate", () => {
     board.sights.set(child.id, "seen");
     gate.update(hostAt(sim, 1.5), board);
     expect(gate.born.has(child.id)).toBe(false);
+    child.age = 0.2;
+    expect(gate.credit(child, hostAt(sim, 1.5))).toMatchObject({
+      attackId: 99,
+      creditMs: 500,
+      visibleMs: 0,
+      railMs: 0,
+      inheritMs: 300,
+    });
     const blind = body(sim, 0);
     gate.adopt(blind.id, 99);
     expect(gate.seen.has(blind.id)).toBe(false);
     expect(gate.age(blind.id, 3)).toBe(0);
+    expect(gate.credit(blind, hostAt(sim, 3))).toMatchObject({ attackId: 99, inheritMs: 0 });
   });
 
   it("report a held body once per held gap", () => {
@@ -239,7 +248,7 @@ describe("threat gate", () => {
     }
     const last = t - dt;
     const credit = gate.credit(c, hostAt(sim, last));
-    expect(credit).toMatchObject({ attackId: 0, cue: "visible", needMs: 1140 });
+    expect(credit).toMatchObject({ attackId: 0, cue: "visible", needMs: 1140, inheritMs: 0 });
     expect(credit.creditMs).toBe(Math.round(gate.age(c.id, last) * 1000));
     expect(credit.railMs).toBe(Math.round(seenAt * 1000));
     expect(credit.visibleMs).toBe(Math.round((last - seenAt) * 1000));

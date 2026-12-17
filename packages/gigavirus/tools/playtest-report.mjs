@@ -281,49 +281,104 @@ function hitsSection(runs) {
   );
 }
 
+const MEASURED = ["creditMs", "need", "visibleMs", "railMs", "inheritMs"];
+/** Credit beyond on-screen, rail and inherited time smaller than this is rounding, not a source. */
+const FRAME_MS = 17;
+
+/** What else sat in a short read's credited stretch; present, not proof it supplied the rest. */
+function creditSources(h) {
+  if (h.cue === "edge") {
+    return "edge rail only";
+  }
+  const from = [];
+  if (h.railMs > 0) {
+    from.push("rail");
+  }
+  if (h.inheritMs > 0) {
+    from.push("shooter's tell");
+  }
+  if (h.creditMs - h.visibleMs - h.railMs - h.inheritMs >= FRAME_MS) {
+    from.push("earlier sight");
+  }
+  return from.length > 0 ? from.join(" + ") : "unexplained";
+}
+
 function creditSection(runs) {
   const by = new Map();
+  const reads = new Map();
   for (const r of runs) {
     for (const h of r.ev.hit ?? []) {
-      if (typeof h.cue !== "string" || !Number.isFinite(h.need)) {
+      if (typeof h.cue !== "string" || !MEASURED.every((k) => Number.isFinite(h[k]))) {
         continue;
       }
-      const e = by.get(h.stage) ?? { gated: 0, edge: 0, reads: [] };
+      const e = by.get(h.stage) ?? { gated: 0, short: 0, edge: 0, rail: 0, other: 0 };
       e.gated++;
+      by.set(h.stage, e);
+      if (h.cue !== "edge" && h.visibleMs >= h.need) {
+        continue;
+      }
+      e.short++;
       if (h.cue === "edge") {
         e.edge++;
-      } else if ((h.visibleMs ?? 0) < h.need && (h.railMs ?? 0) > 0) {
-        e.reads.push(h.visibleMs ?? 0);
+      } else if (h.railMs > 0) {
+        e.rail++;
+      } else {
+        e.other++;
       }
-      by.set(h.stage, e);
+      const key = h.stage + "\u0000" + creditSources(h);
+      const list = reads.get(key) ?? [];
+      list.push(h);
+      reads.set(key, list);
     }
   }
   if (by.size === 0) {
-    return "No hits carry the gate's credit.\n";
+    return "No hits carry the gate's measured credit.\n";
   }
-  const rows = [...by]
+  const totals = [...by]
     .toSorted(([a], [b]) => stageOrder(a, b))
-    .map(([st, e]) => [
-      st,
-      e.gated,
-      e.edge,
-      e.reads.length,
-      fmt(Math.min(...e.reads) / 1000, 2),
-      fmt(median(e.reads) / 1000, 2),
-    ]);
+    .map(([st, e]) => [st, e.gated, e.short, pct(e.short, e.gated), e.edge, e.rail, e.other]);
+  const sources = [...reads]
+    .map(([key, hs]) => [...key.split("\u0000"), hs])
+    .toSorted(([a, x], [b, y]) => stageOrder(a, b) || x.localeCompare(y))
+    .map(([st, from, hs]) => {
+      const worst = hs.toSorted((a, b) => a.visibleMs - b.visibleMs || a.creditMs - b.creditMs)[0];
+      return [
+        st,
+        from,
+        hs.length,
+        fmt(median(hs.map((h) => h.visibleMs)) / 1000, 2),
+        fmt(median(hs.map((h) => h.railMs)) / 1000, 2),
+        [worst.visibleMs, worst.railMs, worst.creditMs, worst.need]
+          .map((ms) => fmt(ms / 1000, 2))
+          .join(" / "),
+      ];
+    });
   return (
     table(
       [
         "Stage",
-        "Gated hits",
+        "Measured gated hits",
+        "Short on screen",
+        "Share",
         "Edge only",
-        "Rail-credited",
-        "Min on screen s",
-        "Median on screen s",
+        "Seen, short, with rail",
+        "Seen, short, no rail",
       ],
-      rows,
+      totals,
     ) +
-    "\nGated hits are body contacts the stage gate let through, with its credit (Vein and Cortex). Rail-credited: the body was on screen for less than the gate's need and edge-rail time made up the rest.\n"
+    "\nGated hits are body contacts the stage gate let through (Vein and Cortex), counted only when the hit carries every measured credit field. Short on screen: the body's last unbroken on-screen stretch before the hit was shorter than the gate's need, or it was never on screen (edge only).\n\n" +
+    table(
+      [
+        "Stage",
+        "Rest of the credit from",
+        "Short hits",
+        "Median on screen s",
+        "Median rail s",
+        "Shortest: on screen / rail / credit / need s",
+      ],
+      sources,
+    ) +
+    "\nRail is edge-rail time inside the credited stretch. Shooter's tell is credit a shot took from the tell that fired it, before the shot existed. Earlier sight is an earlier on-screen stretch inside the same credited stretch. Each source is named because it was present, not as proof that it supplied the whole difference.\n"
   );
 }
 
