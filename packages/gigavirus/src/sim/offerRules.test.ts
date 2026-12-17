@@ -333,13 +333,18 @@ describe("next goal", () => {
     expect(goal?.text).toBe("Clear The Dish to unlock the Phage strain");
   });
 
-  it("names the DNA still missing for the cheapest gene", () => {
+  it("names the DNA still missing for the next gene and what it does", () => {
     const save = defaultSave();
     save.meta.strains.push("phage");
-    save.meta.dna = 20;
+    save.meta.dna = 12;
     const goal = nextGoal(save, { stage: "dish", progress: 0.2 });
     expect(goal).toMatchObject({ kind: "gene" });
-    expect(goal?.text).toBe("5 more DNA buys Rich Medium (25)");
+    expect(goal?.text).toBe("8 more DNA buys Membrane 1: +1 starting Capsid");
+    save.meta.genes.membrane = 1;
+    save.meta.dna = 20;
+    expect(nextGoal(save, { stage: "dish", progress: 0.2 })?.text).toBe(
+      "Ready in the Gene Bank (20 DNA). Agility 1: +15% grip and acceleration, for tighter turns",
+    );
   });
 
   it("prefers a nearly finished feat", () => {
@@ -351,16 +356,21 @@ describe("next goal", () => {
 });
 
 describe("Gene Bank default", () => {
-  it("selects the cheapest affordable gene, else the cheapest gene as the next target", () => {
+  it("selects the first buys in order, then the cheapest affordable gene, else the cheapest", () => {
     expect(defaultGene({ dna: 0, genes: {} })).toEqual({
-      index: GENES.findIndex((g) => g.id === "medium"),
-      cost: 25,
+      index: GENES.findIndex((g) => g.id === "membrane"),
+      cost: 20,
     });
-    expect(defaultGene({ dna: 37, genes: { medium: 1 } })).toEqual({
+    const started = { membrane: 2, agility: 1 };
+    expect(defaultGene({ dna: 0, genes: { ...started } })).toEqual({
       index: GENES.findIndex((g) => g.id === "reroll"),
-      cost: 30,
+      cost: 15,
     });
-    expect(defaultGene({ dna: 500, genes: { medium: 1 } }).cost).toBe(30);
+    expect(defaultGene({ dna: 37, genes: { ...started, reroll: 1 } })).toEqual({
+      index: GENES.findIndex((g) => g.id === "medium"),
+      cost: 20,
+    });
+    expect(defaultGene({ dna: 500, genes: { ...started, reroll: 1 } }).cost).toBe(20);
   });
 });
 

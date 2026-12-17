@@ -1453,6 +1453,7 @@ export class CortexAim {
       clearance: CORTEX_AIM.clearance,
       rimBand: CORTEX_AIM.rimBand,
       inward: CORTEX_AIM.inward,
+      stick: true,
     });
   }
 }

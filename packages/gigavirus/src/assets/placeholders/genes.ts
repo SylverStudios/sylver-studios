@@ -263,7 +263,27 @@ const splicer = gene((g) => {
   g.dot(21, 16, ROSE[3]);
 });
 
+const agility = gene((g) => {
+  stamp(g, arc(16, 17, 6.5, 9.5, -Math.PI * 0.95, Math.PI * 0.35), CREAM);
+  stamp(
+    g,
+    polygon([
+      [19.5, 26.5],
+      [27, 22],
+      [20, 18.5],
+    ]),
+    GOLD,
+  );
+});
+
+const repair = gene((g) => {
+  stamp(g, ring(16, 17, 7.5, 10.5), GOLD);
+  stamp(g, union(box(14.5, 11, 17.5, 23), box(10, 15.5, 22, 18.5)), CREAM);
+});
+
 export const GENES = {
+  "icon.gene.agility": agility,
+  "icon.gene.repair": repair,
   "icon.gene.reinforced": reinforced,
   "icon.gene.medium": medium,
   "icon.gene.quick": quick,
