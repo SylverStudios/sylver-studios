@@ -73,7 +73,11 @@ export const CORTEX_AIM = {
   rimRide: 2,
   rimLane: 160,
   rimTangent: 0.6,
-  rimAhead: [0.2, 1.1] as const,
+  rimAhead: [0.4, 1.8] as const,
+  rimLink: 380,
+  rimSpare: 1.2,
+  rimStep: 0.05,
+  rimHorizon: 3,
   rimInset: 16,
 } as const;
 
@@ -239,6 +243,39 @@ export function linkCrossing(
     return null;
   }
   return { tau, x: ax + ex * s, y: ay + ey * s };
+}
+
+/**
+ * Where a rim rider, carried round the dish at her present turn rate, meets the link e
+ * or the interneuron at its wall end, which she has to swing in around.
+ */
+export function rimCrossing(
+  px: number,
+  py: number,
+  vx: number,
+  vy: number,
+  e: Ends,
+  ends: number,
+): Crossing | null {
+  const d2 = px * px + py * py || 1;
+  const w = (px * vy - py * vx) / d2;
+  const ex = e.bx - e.ax;
+  const ey = e.by - e.ay;
+  const l2 = ex * ex + ey * ey || 1;
+  let prev = (px - e.ax) * ey - (py - e.ay) * ex;
+  for (let tau = CORTEX_AIM.rimStep; tau <= CORTEX_AIM.rimHorizon; tau += CORTEX_AIM.rimStep) {
+    const c = Math.cos(w * tau);
+    const s = Math.sin(w * tau);
+    const x = px * c - py * s;
+    const y = px * s + py * c;
+    const side = (x - e.ax) * ey - (y - e.ay) * ex;
+    if (side === 0 || Math.sign(side) !== Math.sign(prev)) {
+      const u = ((x - e.ax) * ex + (y - e.ay) * ey) / l2;
+      return u <= 1 - ends ? { tau, x, y } : null;
+    }
+    prev = side;
+  }
+  return null;
 }
 
 function isMicroglia(c: Creature): boolean {
@@ -625,37 +662,13 @@ export class CortexAim {
       c.alive && isInterneuron(c) && c.r >= host.edibleR && c.stun <= 0 && !arena.arcs.busy(c.id);
     let rim = keep.find((m) => m.kind === "rim");
     if (!rim && this.ride >= CORTEX_AIM.rimRide && route) {
-      const pa = Math.atan2(p.y, p.x);
-      const turn = Math.sign(p.x * p.vy - p.y * p.vx);
-      let best: Creature | undefined;
-      let bestD = Number.POSITIVE_INFINITY;
-      for (const c of host.creatures) {
-        if (!free(c) || len(c.x - p.x, c.y - p.y) > screen * CORTEX_AIM.moverScreens) {
-          continue;
-        }
-        const ahead =
-          Math.atan2(Math.sin(Math.atan2(c.y, c.x) - pa), Math.cos(Math.atan2(c.y, c.x) - pa)) *
-          turn;
-        if (ahead < CORTEX_AIM.rimAhead[0] || ahead > CORTEX_AIM.rimAhead[1]) {
-          continue;
-        }
-        const d = host.arenaR - len(c.x, c.y);
-        if (d < bestD) {
-          bestD = d;
-          best = c;
-        }
-      }
-      if (best) {
-        rim = { id: best.id, kind: "rim", x: 0, y: 0 };
-      }
+      rim = this.pickRider(host, free, route.sp);
     }
     if (rim) {
-      const c = host.byId(rim.id)!;
-      const a = Math.atan2(c.y, c.x);
-      const d = host.arenaR - c.r - CORTEX_AIM.rimInset;
-      rim.x = Math.cos(a) * d;
-      rim.y = Math.sin(a) * d;
       this.movers.push(rim);
+    }
+    if (this.ride > 0) {
+      return;
     }
     if (band < CORTEX_AIM.moverBands[0] || band > CORTEX_AIM.moverBands[1] || !route) {
       return;
@@ -705,6 +718,53 @@ export class CortexAim {
       cross.y = sy;
       this.movers.push(cross);
     }
+  }
+
+  /**
+   * A rim rider's charge: an inward node ahead of her near enough to the wall, and the
+   * free interneuron that can reach the wall beside it before she does. The link
+   * between them crosses her lane and leaves every inward way open.
+   */
+  private pickRider(
+    host: ThreatHost,
+    free: (c: Creature) => boolean,
+    sp: number,
+  ): Mover | undefined {
+    const p = host.player;
+    const R = host.arenaR;
+    const pa = Math.atan2(p.y, p.x);
+    const turn = Math.sign(p.x * p.vy - p.y * p.vx);
+    const swim = (host.baseTop ?? plainSwim(p.r)) * CORTEX_AIM.moverPlain;
+    let best: Mover | undefined;
+    let bestT = Number.POSITIVE_INFINITY;
+    for (const n of host.creatures) {
+      if (!n.alive || n.species !== CORTEX_SPECIES.neuron || n.r < host.edibleR) {
+        continue;
+      }
+      const na = Math.atan2(n.y, n.x);
+      const ahead = Math.atan2(Math.sin(na - pa), Math.cos(na - pa)) * turn;
+      if (ahead < CORTEX_AIM.rimAhead[0] || ahead > CORTEX_AIM.rimAhead[1]) {
+        continue;
+      }
+      const arrive = (ahead * R) / sp;
+      for (const c of host.creatures) {
+        if (!free(c)) {
+          continue;
+        }
+        const d = R - c.r - CORTEX_AIM.rimInset;
+        const sx = Math.cos(na) * d;
+        const sy = Math.sin(na) * d;
+        if (len(sx - n.x, sy - n.y) > CORTEX_AIM.rimLink) {
+          continue;
+        }
+        const t = len(sx - c.x, sy - c.y) / swim;
+        if (t < arrive - CORTEX_AIM.rimSpare && t < bestT) {
+          bestT = t;
+          best = { id: c.id, kind: "rim", x: sx, y: sy };
+        }
+      }
+    }
+    return best;
   }
 
   private station(c: Creature, m: Mover, host: ThreatHost, out: Steer): void {
@@ -886,7 +946,9 @@ export class CortexAim {
         }
         continue;
       }
-      const x = linkCrossing(p.x, p.y, route.wx, route.wy, a, b, CORTEX_AIM.crossEnds);
+      const x = rider
+        ? rimCrossing(p.x, p.y, route.wx, route.wy, e, CORTEX_AIM.crossEnds)
+        : linkCrossing(p.x, p.y, route.wx, route.wy, a, b, CORTEX_AIM.crossEnds);
       if (!x) {
         continue;
       }

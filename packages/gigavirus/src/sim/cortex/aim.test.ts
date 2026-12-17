@@ -241,4 +241,43 @@ describe("the Cortex aim", () => {
     expect(walled.refused).toBeGreaterThan(0);
     expect(rimRun(false).intercepts).toBe(1);
   });
+
+  it("sends an interneuron ahead of a rim rider to the wall and links it inward across her lane", () => {
+    const sim = openSim();
+    sim.setPlayerRadius(28);
+    const arena = cortexArenaOf(sim.twist)!;
+    arena.previewDone = true;
+    const p = sim.player;
+    const R = sim.arenaR;
+    p.x = Math.cos(-0.9) * (R - p.r - 4);
+    p.y = Math.sin(-0.9) * (R - p.r - 4);
+    const inter = sim.debugSpawn("interneuron", Math.cos(0.45) * 870, Math.sin(0.45) * 870, 40);
+    const node = sim.debugSpawn("neuron", Math.cos(0.5) * 620, Math.sin(0.5) * 620, 60);
+    inter.noCull = true;
+    node.noCull = true;
+    const budget = arena.linkTiming().charge;
+    let rim: Extract<SimEvent, { type: "linkTell" }> | undefined;
+    let charge = 0;
+    let wall = 0;
+    for (let i = 0; i < 60 * 6 && !rim; i++) {
+      follow(sim);
+      const a = Math.atan2(p.y, p.x);
+      sim.step(dt, {
+        moveX: -Math.sin(a) + Math.cos(a) * 0.3,
+        moveY: Math.cos(a) + Math.sin(a) * 0.3,
+        lunge: false,
+      });
+      for (const e of sim.drainEvents()) {
+        if (e.type === "linkTell") {
+          rim = e;
+          charge = arena.arcs.arcs.find((x) => x.id === e.arc)!.charge;
+          wall = R - len(inter.x, inter.y) - inter.r;
+        }
+      }
+    }
+    expect(rim).toMatchObject({ target: "rim", actor: inter.id, harmless: false });
+    expect(charge).toBeGreaterThanOrEqual(budget - 1e-9);
+    expect(wall).toBeLessThan(p.r * 2);
+    expect(cortexThreatsOf(sim.stageThreats)!.aim.metrics.rims).toBe(1);
+  });
 });
