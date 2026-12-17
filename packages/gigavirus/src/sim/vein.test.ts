@@ -548,6 +548,83 @@ describe("macrophage", () => {
     expect(seen.some((e) => e.type === "bossSurge")).toBe(false);
   });
 
+  it("proves a fresh reaction at the lock when her aim tracked the swimmer through the tell", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const mac = macrophageOf(sim.boss)!;
+    expect(windUp(sim)).toBe(true);
+    const d0 = len(sim.player.x - boss.x, sim.player.y - boss.y);
+    const a0 = Math.atan2(sim.player.y - boss.y, sim.player.x - boss.x) + 0.35;
+    placePlayer(sim, boss.x + Math.cos(a0) * d0, boss.y + Math.sin(a0) * d0);
+    const seen: Array<SimEvent> = [];
+    let placed = false;
+    for (let i = 0; i < 90 && mac.stateName() === "lunge-telegraph"; i++) {
+      if (!placed && mac.stateLeft() <= MACROPHAGE.lungeLock + dt * 1.5) {
+        placed = true;
+        const p = sim.player;
+        const hx = Math.cos(boss.heading);
+        const hy = Math.sin(boss.heading);
+        const side = boss.r + p.r * 1.6;
+        placePlayer(
+          sim,
+          boss.x + hx * (boss.r + 60) - hy * side,
+          boss.y + hy * (boss.r + 60) + hx * side,
+        );
+        p.vx = hy * sim.topSpeed();
+        p.vy = -hx * sim.topSpeed();
+      }
+      seen.push(...stepN(sim, 1));
+    }
+    expect(placed).toBe(true);
+    expect(mac.vetoed).toBe(1);
+    expect(seen).toContainEqual({ type: "tellCancel", id: boss.id, reason: "blocked" });
+    expect(seen.some((e) => e.type === "attackLock" || e.type === "bossSurge")).toBe(false);
+  });
+
+  it("logs the lock of every cast that goes on to rush", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const seen: Array<SimEvent> = [];
+    expect(missLunge(sim, seen)?.type).toBe("bossOverextend");
+    const lock = seen.findIndex((e) => e.type === "attackLock" && e.id === boss.id);
+    const surge = seen.findIndex((e) => e.type === "bossSurge" && e.id === boss.id);
+    expect(lock).toBeGreaterThanOrEqual(0);
+    expect(surge).toBeGreaterThan(lock);
+  });
+
+  it("checks each part again at the split: one under a thumb never opens and the proof count is redone", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const mac = macrophageOf(sim.boss)!;
+    const seen: Array<SimEvent> = [];
+    let covered: { x: number; y: number } | null = null;
+    const over = missLunge(sim, seen, (ev) => {
+      const trail = mac.pendingTrail();
+      if (!covered && trail && ev.some((e) => e.type === "bossRush")) {
+        const q = trail.points[0];
+        covered = { x: q.x, y: q.y };
+        const v = { x: -1200, y: -1200, w: 2400, h: 2400 };
+        sim.setControlZones([{ x: (q.x - v.x) / v.w, y: (q.y - v.y) / v.h, r: 0.03 }]);
+      }
+    });
+    expect(over?.type).toBe("bossOverextend");
+    if (over?.type !== "bossOverextend" || !covered) {
+      return;
+    }
+    const at = covered as { x: number; y: number };
+    const set = parts(sim);
+    expect(set.length).toBe(MACROPHAGE.sacSets[0] - 1);
+    expect(over.ids).toEqual(set.map((c) => c.id));
+    for (const c of set) {
+      expect(len(c.x - at.x, c.y - at.y)).toBeGreaterThan(sim.player.r);
+    }
+    expect(over.proved).toBeLessThanOrEqual(set.length);
+    expect(boss.alive).toBe(true);
+  });
+
   it("renews a set on every miss, two sacs, then three from seven catches and four from fourteen", () => {
     const sim = bossSim();
     sim.godMode = true;
