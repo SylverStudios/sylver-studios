@@ -10,7 +10,7 @@ import { flickerRate, services } from "../services.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import { showUnlockToast } from "../ui/toast.ts";
-import { COLORS, nine, pixelText, titleRoom, touchReach } from "../ui/widgets.ts";
+import { COLORS, nine, pixelText, textScale, titleRoom, touchReach } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
 import type { CalloutKind, HudApi } from "./hudBus.ts";
 import { activePlay } from "./PlayScene.ts";
@@ -1018,7 +1018,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     t.setText(`+${score}${pounce ? "!" : ""}`);
     const u = services.layout.ui;
     const size = score >= 60 ? 2 : 1;
-    t.setScale(u * size);
+    t.setScale(textScale(size));
     t.setTint(
       pounce ? COLORS.pink : frenzy >= 20 ? COLORS.gold : frenzy >= 10 ? 0xff_c8_f4 : 0xff_ff_ff,
     );
@@ -1031,7 +1031,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     const t = this.acquirePop();
     t.setText(text);
-    t.setScale(services.layout.ui);
+    t.setScale(textScale());
     t.setTint(color);
     this.pops.push({ text: t, wx: x, wy: y, age: 0, life: 0.8, rise: 18 * services.layout.ui });
   }
@@ -1612,7 +1612,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const sx = (m.wx - run.camX) * run.zoom + L.w / 2;
     const sy = (m.wy - run.camY) * run.zoom + L.h / 2;
     const pop = m.age < 0.18 ? 1 + (1 - m.age / 0.18) * 0.6 : 1;
-    m.text.setScale(L.ui * pop);
+    m.text.setScale(textScale() * pop);
     m.text.setPosition(Math.round(sx), Math.round(sy - 8 * L.ui));
   }
 

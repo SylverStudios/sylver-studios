@@ -163,8 +163,9 @@ export class SummaryScene extends Phaser.Scene {
     }
     best.setAlpha(0);
     this.time.delayedCall(1850, () => {
-      best.setAlpha(1).setScale(u * 2);
-      this.tweens.add({ targets: best, scale: u, duration: 300, ease: "Back.Out" });
+      const s = best.scaleX;
+      best.setAlpha(1).setScale(s * 2);
+      this.tweens.add({ targets: best, scale: s, duration: 300, ease: "Back.Out" });
       if (result?.newBest || (result && result.rank > 0)) {
         services.audio.play("sfx.levelup", { volume: 0.6 });
         burst(this, best.x, best.y + best.height / 2, [COLORS.gold, 0xff_ff_ff], 16, 120);
@@ -409,8 +410,9 @@ export class SummaryScene extends Phaser.Scene {
       b.setAlpha(0);
       this.time.delayedCall(start + i * step, () => {
         a.setAlpha(1);
-        b.setAlpha(1).setScale(u * 1.6);
-        this.tweens.add({ targets: b, scale: u, duration: 220, ease: "Back.Out" });
+        const s = b.scaleX;
+        b.setAlpha(1).setScale(s * 1.6);
+        this.tweens.add({ targets: b, scale: s, duration: 220, ease: "Back.Out" });
         sfx("sfx.dna.tick", "sfx.mote", { volume: 0.4, rate: 1.1 + i * 0.08 });
       });
     }
