@@ -275,7 +275,7 @@ const PHONE_VIEW: ViewRect = { x: -280, y: -485, w: 560, h: 970 };
  * Walls the swimmer in with still glia too big to eat 170 units out (neurons are harmless scenery in her fight), over `span` radians turned away from
  * the Warden, while she tells a cast, and reports what she casts.
  */
-function castInCage(span: number) {
+function castInCage(span: number, boost = 0) {
   const sim = wardenFight(3);
   sim.godMode = true;
   const w = wardenOf(sim.boss)!;
@@ -294,6 +294,9 @@ function castInCage(span: number) {
         const x = p.x + Math.cos(a) * 170;
         const y = p.y + Math.sin(a) * 170;
         wall.push({ c: sim.debugSpawn("wardenGlia", x, y, 60), x, y });
+      }
+      if (boost > 0) {
+        sim.speedBoost = boost;
       }
       for (let k = 0; k < Math.ceil(WARDEN.castTelegraph / dt) + 2; k++) {
         for (const b of wall) {
@@ -1012,11 +1015,13 @@ describe("The Warden", () => {
   });
 
   it("casts neither rings nor spokes for a swimmer caged all round", () => {
-    const shut = castInCage(Math.PI * 2);
-    expect(shut.cast).toBe(true);
-    expect(shut.fallbacks).toBeGreaterThanOrEqual(1);
-    expect(shut.spokes).toBe(false);
-    expect(shut.vetoes["spokes:vetoed"]).toBeGreaterThanOrEqual(1);
+    for (const boost of [0, 1.1081]) {
+      const shut = castInCage(Math.PI * 2, boost);
+      expect(shut.cast).toBe(true);
+      expect(shut.fallbacks).toBeGreaterThanOrEqual(1);
+      expect(shut.spokes).toBe(false);
+      expect(shut.vetoes["spokes:vetoed"]).toBeGreaterThanOrEqual(1);
+    }
   });
 
   it("shrinks only when her rush misses across her own crossing line, flees when edible, and ends the run", () => {
@@ -1448,7 +1453,11 @@ interface RingRun {
   hit: boolean;
 }
 
-function ringRun(seed: number, x: number, err: number): RingRun {
+/**
+ * One ring cast against a swimmer pinned at (x, 0). With `boost`, the swimmer has a timed speed
+ * boost at the cast that then fades as it really does.
+ */
+function ringRun(seed: number, x: number, err: number, boost = 0): RingRun {
   const sim = new Sim({ seed, stageId: "cortex" });
   sim.drainEvents();
   sim.godMode = true;
@@ -1459,6 +1468,9 @@ function ringRun(seed: number, x: number, err: number): RingRun {
     sim.player.y = 0;
     sim.player.vx = 0;
     sim.player.vy = 0;
+    if (boost > 0) {
+      sim.speedBoost = boost;
+    }
     sim.setView(viewFor(sim));
     sim.step(dt, idle);
     sim.drainEvents();
@@ -1509,6 +1521,8 @@ describe("the Warden's opening", () => {
         });
         if (o.offer >= 0) {
           lit.push(o.offer);
+        }
+        if (o.offer >= 0 && o.offer < WARDEN.firstPattern) {
           for (const cast of o.casts) {
             expect(cast.t).toBeGreaterThan(o.offer);
           }
@@ -1543,6 +1557,59 @@ describe("the Warden's opening", () => {
     expect(casts).toBeGreaterThanOrEqual(18);
     expect(hits).toEqual([]);
   }, 120_000);
+
+  it("admits rings only if they clear both under a fading speed boost and without it", () => {
+    const hits: Array<string> = [];
+    let casts = 0;
+    for (const x of [0, 500]) {
+      for (let seed = 1; seed <= 4; seed++) {
+        for (const err of [0, -WARDEN.ringAim, WARDEN.ringAim]) {
+          const run = ringRun(seed, x, err, 1.1081);
+          casts += run.cast ? 1 : 0;
+          if (run.hit) {
+            hits.push(`${seed}@${x}${err > 0 ? "+" : err < 0 ? "-" : ""}`);
+          }
+        }
+      }
+    }
+    expect(casts).toBeGreaterThanOrEqual(6);
+    expect(hits).toEqual([]);
+  }, 120_000);
+
+  it("fades her own live arcs when she turns edible, so a flip is never taken back by them", () => {
+    const sim = wardenFight(2);
+    sim.godMode = true;
+    const w = wardenOf(sim.boss)!;
+    const arena = cortexArenaOf(sim.twist)!;
+    const hers = (): Array<Arc> =>
+      arena.arcs.arcs.filter(
+        (a) => a.owner === w.id && (a.phase === ArcPhase.Fire || a.phase === ArcPhase.Charge),
+      );
+    for (let i = 0; i < 60 * 40 && !hers().some((a) => a.phase === ArcPhase.Fire); i++) {
+      sim.setView(viewFor(sim));
+      stepN(sim, 1);
+    }
+    const live = hers().filter((a) => a.phase === ArcPhase.Fire);
+    expect(live.length).toBeGreaterThan(0);
+    sim.godMode = false;
+    sim.player.invuln = 0;
+    const m = sim.bossCreature()!;
+    m.r = sim.edibleRadius() * 0.8;
+    stepN(sim, 1);
+    expect(hers()).toEqual([]);
+    const a = live[0];
+    const hits: Array<string> = [];
+    for (let i = 0; i < 30; i++) {
+      sim.player.x = (a.ax + a.bx) / 2;
+      sim.player.y = (a.ay + a.by) / 2;
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "hit") {
+          hits.push(String(e.byId));
+        }
+      }
+    }
+    expect(hits).toEqual([]);
+  });
 
   it("does the swimmer no harm with neuron or link-node bodies in her fight", () => {
     const sim = wardenFight(4);
@@ -1940,12 +2007,14 @@ describe("the Cortex warning clock", () => {
         for (const step of [k, k - 1]) {
           const covered = pounceOutcome(gap, step);
           expect(covered.released).toBe(-1);
-          expect(covered.cancelled).toBe(step);
+          expect(covered.cancelled).toBe(
+            Math.max(step, Math.round((WARDEN.crossTrack + WARDEN.crossLock) / dt)),
+          );
         }
         const early = pounceOutcome(gap, 10);
         expect(early.released).toBe(-1);
         expect(early.cancelled).toBeGreaterThanOrEqual(Math.floor(WARDEN.pounceTelegraph / dt) - 1);
-        expect(early.cancelled).toBeLessThan(k);
+        expect(early.cancelled).toBeLessThanOrEqual(k);
       });
     }
 

@@ -26,6 +26,8 @@ export interface BossHost {
   playerInvuln?: number;
   edibleR: number;
   view: ViewRect;
+  /** The short side, in world units, of the follow camera's own view before it frames a boss. */
+  viewBase?: number;
   zones: ReadonlyArray<ViewZone>;
   reversal: number;
   /** The swimmer steers by touch, so her reaction is the slower touch one. */
@@ -72,7 +74,7 @@ export interface BossHost {
   rideWorld?(
     world: ExitWorld,
     plan: (x: number, y: number, t: number, out: Vec2) => void,
-    rules: Pick<ExitRules, "end" | "clearance">,
+    rules: Pick<ExitRules, "end" | "clearance" | "unboosted">,
     since: number,
   ): boolean;
 }
@@ -104,6 +106,11 @@ export interface ApexBoss {
   recue?(time: number): void;
   meterSpan?(): number;
   viewShort?(): number;
+  /**
+   * While she duels, the camera rests this far (ox, oy) from the swimmer at `k` of its own zoom,
+   * so both whole bodies stay in the usable view.
+   */
+  duelFrame?(): { ox: number; oy: number; k: number } | null;
   update(host: BossHost, dt: number): void;
   onPartEaten(host: BossHost, part: Creature): void;
   /** The swimmer grew mid-step, after this boss moved: what it keeps clear of her stays clear at her new size. */

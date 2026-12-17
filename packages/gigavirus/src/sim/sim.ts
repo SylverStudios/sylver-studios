@@ -38,7 +38,7 @@ import type { PulseVec } from "./rotiferPulse.ts";
 import type { RunCarry } from "./progression.ts";
 import { Rng, hashString } from "./rng.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart, speciesById } from "./species.ts";
-import { STAGES, stageById } from "./stages.ts";
+import { STAGES, stageById, viewSpan } from "./stages.ts";
 import { CHEMOTAXIS_BASE_RANGE, CHEMOTAXIS_REACH, deriveStats } from "./stats.ts";
 import type { PlayerStats } from "./stats.ts";
 import { TUNING } from "./tuning.ts";
@@ -264,6 +264,7 @@ export class Sim {
   readonly swarm: Array<AllyState> = [];
   readonly pullIds: Array<number> = [];
   speedBoost = 1;
+  private proofBoost = true;
   readonly threats: DishThreats | null;
   readonly stageThreats: StageThreats | null;
   private threatHostCache: ThreatHost | null = null;
@@ -477,6 +478,11 @@ export class Sim {
 
   topSpeed(): number {
     return topSpeed(this.player.r, this.stats) * this.speedBoost;
+  }
+
+  /** The short side, in world units, of the follow camera's own view at this size and progress. */
+  cameraShort(): number {
+    return this.player.r * viewSpan(this.progress(), this.stage.viewFloor);
   }
 
   baseTopSpeed(): number {
@@ -3387,7 +3393,15 @@ export class Sim {
         calm: (c) => this.director.harmless(c),
         quiet: (c) => this.director.quiet(c),
         veiled: (c) => this.veiled(c),
-        steer: (body, mx, my, dt) => stepPlayerVelocity(body, mx, my, this.moveStats(), dt, false),
+        steer: (body, mx, my, dt) =>
+          stepPlayerVelocity(
+            body,
+            mx,
+            my,
+            this.proofBoost ? this.moveStats() : this.stats,
+            dt,
+            false,
+          ),
       };
       this.threatHostCache = h;
     }
@@ -3493,6 +3507,7 @@ export class Sim {
       playerInvuln: Math.max(p.invuln, p.lungeInvuln),
       edibleR: this.edibleRadius(),
       view: this.view,
+      viewBase: this.cameraShort(),
       zones: this.controlZones,
       reversal: this.playerReversal(),
       touch: this.touchInput,
@@ -3535,16 +3550,40 @@ export class Sim {
           h.player.moveX = 0;
           h.player.moveY = 0;
         }
-        return exitClear(h, world, { ...rules, reactLeft: Math.max(0, veinReact(h) - since) });
+        return this.proofUnboosted(rules.unboosted, h, () =>
+          exitClear(h, world, { ...rules, reactLeft: Math.max(0, veinReact(h) - since) }),
+        );
       },
       rideWorld: (world, plan, rules, since) => {
         const h = this.threatHost();
-        return rideClear(h, world, plan, {
-          ...rules,
-          reactLeft: Math.max(0, veinReact(h) - since),
-        });
+        return this.proofUnboosted(rules.unboosted, h, () =>
+          rideClear(h, world, plan, {
+            ...rules,
+            reactLeft: Math.max(0, veinReact(h) - since),
+          }),
+        );
       },
     };
+  }
+
+  /** Runs `proof` with the swimmer steering at its unboosted speed when `unboosted` is set. */
+  private proofUnboosted(
+    unboosted: boolean | undefined,
+    h: ThreatHost,
+    proof: () => boolean,
+  ): boolean {
+    if (!unboosted) {
+      return proof();
+    }
+    const top = h.topSpeed;
+    this.proofBoost = false;
+    h.topSpeed = topSpeed(this.player.r, this.stats);
+    try {
+      return proof();
+    } finally {
+      this.proofBoost = true;
+      h.topSpeed = top;
+    }
   }
 
   private countAlive(speciesId: string): number {

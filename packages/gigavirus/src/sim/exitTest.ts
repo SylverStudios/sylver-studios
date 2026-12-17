@@ -45,6 +45,8 @@ export interface ExitRules {
    * where a stage's proofs still hold her heading.
    */
   stick?: boolean;
+  /** Steer without any speed boost the swimmer has now: a timed boost may fade inside the rollout. */
+  unboosted?: boolean;
 }
 
 /**

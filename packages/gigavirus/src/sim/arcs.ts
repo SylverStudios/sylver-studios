@@ -281,6 +281,16 @@ export class ArcField {
     }
   }
 
+  /** Every live arc of `owner`, charging or firing, fades out from now and hurts no one. */
+  fadeOwned(owner: number): void {
+    for (const a of this.arcs) {
+      if (a.owner === owner && (a.phase === ArcPhase.Charge || a.phase === ArcPhase.Fire)) {
+        a.phase = ArcPhase.Fade;
+        a.t = 0;
+      }
+    }
+  }
+
   clear(): void {
     this.arcs.length = 0;
   }

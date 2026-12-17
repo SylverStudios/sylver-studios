@@ -1,6 +1,7 @@
 import { colonyFocus } from "../../sim/colony.ts";
+import { frameBoss } from "../../sim/camera/frame.ts";
 import { CAMERA_LEAD } from "../../sim/camera/reaction.ts";
-import { clamp, lerp } from "../../sim/math.ts";
+import { lerp } from "../../sim/math.ts";
 import { viewSpan } from "../../sim/stages.ts";
 import type { StageDef } from "../../sim/types.ts";
 import { services, shakeScale } from "../services.ts";
@@ -29,6 +30,7 @@ export class CameraDirector {
   overrideBlend = 0;
   frame: { x: number; y: number; r: number } | null = null;
   fixedShort: number | null = null;
+  duel: { ox: number; oy: number; k: number } | null = null;
   viewFloor: StageDef["viewFloor"];
 
   baseZoom(r: number, progress: number): number {
@@ -68,18 +70,15 @@ export class CameraDirector {
       ty = lerp(ty, this.frame.y, k);
     } else if (this.frame) {
       const { w, h } = services.layout;
-      const dx = this.frame.x - t.x;
-      const dy = this.frame.y - t.y;
-      const needX = (Math.abs(dx) + this.frame.r + 30) * 2;
-      const needY = (Math.abs(dy) + this.frame.r + 30) * 2;
-      const fit = Math.min(w / needX, h / needY) * 1.05;
-      const minZoom = zoomTarget * 0.62;
-      if (fit < zoomTarget) {
-        zoomTarget = Math.max(minZoom, fit);
-        const k = clamp((zoomTarget - fit) / zoomTarget, 0, 0.35);
-        tx = lerp(tx, (t.x + this.frame.x) / 2, 0.5 - k);
-        ty = lerp(ty, (t.y + this.frame.y) / 2, 0.5 - k);
-      }
+      const f = frameBoss(t.x, t.y, tx, ty, zoomTarget, w, h, this.frame);
+      zoomTarget = f.zoom;
+      tx = f.x;
+      ty = f.y;
+    }
+    if (this.duel && this.frame) {
+      zoomTarget = this.baseZoom(t.r, progress) * this.duel.k;
+      tx = t.x + t.vx * lead + this.duel.ox;
+      ty = t.y + t.vy * lead + this.duel.oy;
     }
     if (this.overrideBlend > 0) {
       zoomTarget = lerp(zoomTarget, this.overrideZoom ?? zoomTarget, this.overrideBlend);
