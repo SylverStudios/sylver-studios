@@ -1,11 +1,24 @@
 import { CORTEX_SPECIES } from "./cortex/species.ts";
-import type { SpeciesDef } from "./types.ts";
+import type { BehaviorParams, Creature, SpeciesDef } from "./types.ts";
 
 function species(
   def: Omit<SpeciesDef, "hazard" | "aware" | "faces" | "wobble"> & Partial<SpeciesDef>,
 ): SpeciesDef {
   return { hazard: false, aware: false, faces: false, wobble: 0.05, ...def };
 }
+
+const BCELL: BehaviorParams = {
+  speed: 62,
+  accel: 130,
+  jitter: 30,
+  sense: 420,
+  keepDistance: 230,
+  windup: 0.9,
+  cooldown: 1.6,
+  shots: 2,
+  spread: 0.6,
+  notice: 0.42,
+};
 
 export const SPECIES = {
   mote: species({
@@ -327,17 +340,18 @@ export const SPECIES = {
     bodyDiameter: 76,
     canvas: 96,
     behavior: "shooter",
-    params: {
-      speed: 62,
-      accel: 130,
-      jitter: 30,
-      sense: 420,
-      keepDistance: 230,
-      windup: 0.9,
-      cooldown: 1.6,
-      shots: 2,
-      spread: 0.6,
-      notice: 0.42,
+    params: BCELL,
+    late: {
+      fromR: 32.5,
+      params: {
+        ...BCELL,
+        sense: 560,
+        keepDistance: 260,
+        cooldown: 0.85,
+        shotLife: 1.55,
+        rimBand: 450,
+        rimAngle: 0.6,
+      },
     },
     faces: true,
     aware: true,
@@ -476,6 +490,12 @@ export function isApex(def: SpeciesDef): boolean {
 
 export function isBossPart(def: SpeciesDef): boolean {
   return def.sizeClass === "Part";
+}
+
+/** The params a body fights by: its species' own, or its species' late set once she has grown to it. */
+export function paramsOf(c: Creature, playerR: number): BehaviorParams {
+  const late = c.species.late;
+  return late && playerR >= late.fromR ? late.params : c.species.params;
 }
 
 export function bodyRadius(def: SpeciesDef): number {

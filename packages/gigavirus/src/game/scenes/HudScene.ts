@@ -951,10 +951,19 @@ export class HudScene extends Phaser.Scene implements HudApi {
       }
       return;
     }
+    const R = 44 * L.dpr;
+    const base = play?.playInput.fixedBase() ?? null;
     if (!i.stickActive) {
+      if (base) {
+        g.lineStyle(Math.max(2, L.dpr * 1.5), 0xff_ff_ff, 0.22);
+        g.strokeCircle(base.x, base.y, R);
+        g.fillStyle(0xff_ff_ff, 0.05);
+        g.fillCircle(base.x, base.y, R);
+        g.fillStyle(0xff_9e_f2, 0.22);
+        g.fillCircle(base.x, base.y, R * 0.42);
+      }
       return;
     }
-    const R = 44 * L.dpr;
     g.lineStyle(Math.max(2, L.dpr * 1.5), 0xff_ff_ff, 0.35);
     g.strokeCircle(i.stickOX, i.stickOY, R);
     g.fillStyle(0xff_ff_ff, 0.08);

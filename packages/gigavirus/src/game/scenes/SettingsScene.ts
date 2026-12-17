@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { LUNGE_BUTTON_SIDES } from "../../sim/save.ts";
+import { LUNGE_BUTTON_SIDES, TOUCH_STEERS } from "../../sim/save.ts";
 import { applyAudioSettings, haptic, services } from "../services.ts";
 import { MenuView } from "../ui/menuView.ts";
 import { COLORS, MenuNav, PixelButton, nine, pixelText, touchUnits } from "../ui/widgets.ts";
@@ -94,8 +94,10 @@ export class SettingsScene extends Phaser.Scene {
       {
         label: "TOUCH STEER",
         value: () => s.touchSteer.toUpperCase(),
-        change: () => {
-          s.touchSteer = s.touchSteer === "stick" ? "drag" : "stick";
+        change: (d) => {
+          const i = TOUCH_STEERS.indexOf(s.touchSteer);
+          const n = TOUCH_STEERS.length;
+          s.touchSteer = TOUCH_STEERS[(i + d + n) % n] ?? "stick";
           persist();
         },
       },

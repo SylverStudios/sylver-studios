@@ -1,8 +1,10 @@
 import Phaser from "phaser";
-import { run } from "../run.ts";
+import { queueLunge, run } from "../run.ts";
 import { services } from "../services.ts";
 import { RETAP, RetapDetector } from "./gesture.ts";
 import type { RetapTuning } from "./gesture.ts";
+import { grabsBase, retapLands, stickOrigin, stickVector } from "./stickMath.ts";
+import type { StickSpot } from "./stickMath.ts";
 
 export interface ButtonZone {
   x: number;
@@ -14,6 +16,31 @@ export type InputDevice = "touch" | "mouse+keys";
 
 export type FingerDash = "release" | "down" | "off";
 
+export interface FixedStick {
+  base(): StickSpot | null;
+  catchCss: number;
+  retapOuterCss: number;
+}
+
+export interface ControlsPointer {
+  id: number;
+  x: number;
+  y: number;
+  wasTouch: boolean;
+  event: { type: string; pointerType?: string };
+  leftButtonDown(): boolean;
+  rightButtonDown(): boolean;
+}
+
+export interface ControlsScene {
+  input: {
+    keyboard: Phaser.Input.Keyboard.KeyboardPlugin | null;
+    manager: { pointers: ReadonlyArray<{ id: number; isDown: boolean }> };
+    on(event: string, fn: (p: ControlsPointer) => void): void;
+  };
+  time: { now: number };
+}
+
 export interface ControlsOptions {
   cursorAim?: boolean;
   retap?: RetapTuning | null;
@@ -22,10 +49,11 @@ export interface ControlsOptions {
   stickCurve?: number;
   stickFollow?: number;
   finger?: FingerDash;
+  fixed?: FixedStick | null;
 }
 
 export class Controls {
-  private readonly scene: Phaser.Scene;
+  private readonly scene: ControlsScene;
   private readonly cursorAim: boolean;
   readonly devices = new Set<InputDevice>();
   cursorSeen = false;
@@ -39,12 +67,13 @@ export class Controls {
   private readonly stickCss: number;
   private readonly deadCss: number;
   private readonly curve: number;
-  private readonly follow: number;
+  private follow: number;
   private readonly finger: FingerDash;
+  private fixed: FixedStick | null;
   private lastStickX = 0;
   private lastStickY = 0;
 
-  constructor(scene: Phaser.Scene, opts: ControlsOptions = {}) {
+  constructor(scene: ControlsScene, opts: ControlsOptions = {}) {
     this.scene = scene;
     this.cursorAim = opts.cursorAim ?? false;
     this.retap = opts.retap === null ? null : new RetapDetector(opts.retap ?? RETAP);
@@ -53,6 +82,7 @@ export class Controls {
     this.curve = opts.stickCurve ?? 1;
     this.follow = opts.stickFollow ?? 1.6;
     this.finger = opts.finger ?? "release";
+    this.fixed = opts.fixed ?? null;
     const kb = scene.input.keyboard;
     if (kb) {
       const codes = Phaser.Input.Keyboard.KeyCodes;
@@ -73,7 +103,7 @@ export class Controls {
       }
       kb.on("keydown", (ev: KeyboardEvent) => {
         if (ev.code === "Space" || ev.key === "Shift") {
-          run.input.lungeQueued = true;
+          queueLunge(run.input, "keys");
           run.input.lungeAtCursor = false;
           run.input.scheme = "keyboard";
           this.devices.add("mouse+keys");
@@ -88,13 +118,13 @@ export class Controls {
       });
     }
     const input = scene.input;
-    input.on("pointerdown", (p: Phaser.Input.Pointer) => this.down(p));
-    input.on("pointermove", (p: Phaser.Input.Pointer) => this.move(p));
-    input.on("pointerup", (p: Phaser.Input.Pointer) => this.up(p));
-    input.on("pointerupoutside", (p: Phaser.Input.Pointer) => this.up(p));
+    input.on("pointerdown", (p: ControlsPointer) => this.down(p));
+    input.on("pointermove", (p: ControlsPointer) => this.move(p));
+    input.on("pointerup", (p: ControlsPointer) => this.up(p));
+    input.on("pointerupoutside", (p: ControlsPointer) => this.up(p));
   }
 
-  private isTouch(p: Phaser.Input.Pointer): boolean {
+  private isTouch(p: ControlsPointer): boolean {
     const ev = p.event;
     return (
       p.wasTouch ||
@@ -122,11 +152,33 @@ export class Controls {
     this.retap = tuning ? new RetapDetector(tuning) : null;
   }
 
+  setFixed(fixed: FixedStick | null, follow: number): void {
+    this.fixed = fixed;
+    this.follow = follow;
+  }
+
+  fixedBase(): StickSpot | null {
+    return this.fixed?.base() ?? null;
+  }
+
+  catchRadius(): number {
+    return (this.fixed?.catchCss ?? 0) * services.layout.dpr;
+  }
+
+  grabs(x: number, y: number): boolean {
+    return grabsBase(this.fixedBase(), x, y, this.catchRadius());
+  }
+
+  retapLands(x: number, y: number): boolean {
+    const dpr = services.layout.dpr;
+    return retapLands(this.fixedBase(), x, y, (this.fixed?.retapOuterCss ?? 0) * dpr);
+  }
+
   private inZone(x: number, y: number, z: ButtonZone): boolean {
     return z.r > 0 && Math.hypot(x - z.x, y - z.y) <= z.r;
   }
 
-  private down(p: Phaser.Input.Pointer): void {
+  private down(p: ControlsPointer): void {
     const i = run.input;
     if (run.paused || this.suspended) {
       this.quarantine.add(p.id);
@@ -143,23 +195,29 @@ export class Controls {
       i.scheme = "touch";
       this.devices.add("touch");
       if (this.inZone(p.x, p.y, this.lungeZone)) {
-        i.lungeQueued = true;
+        queueLunge(i, "pad");
         return;
       }
       if (!i.stickActive) {
+        const base = this.fixedBase();
+        if (base && !this.grabs(p.x, p.y)) {
+          return;
+        }
         const dpr = services.layout.dpr;
-        const retap = this.retap?.retouch(this.scene.time.now, p.x / dpr, p.y / dpr) ?? false;
+        const timed = this.retap?.retouch(this.scene.time.now, p.x / dpr, p.y / dpr) ?? false;
+        const retap = timed && this.retapLands(p.x, p.y);
+        const o = stickOrigin(base, p.x, p.y, retap, { x: this.lastStickX, y: this.lastStickY });
         i.stickActive = true;
         i.stickId = p.id;
-        i.stickOX = retap ? p.x - this.lastStickX : p.x;
-        i.stickOY = retap ? p.y - this.lastStickY : p.y;
+        i.stickOX = o.x;
+        i.stickOY = o.y;
         i.stickX = p.x;
         i.stickY = p.y;
         if (retap) {
-          i.lungeQueued = true;
+          queueLunge(i, "retap", base ? p.x - base.x : 0, base ? p.y - base.y : 0);
         }
       } else if (this.finger === "down") {
-        i.lungeQueued = true;
+        queueLunge(i, "finger");
       } else if (this.finger === "release") {
         this.touchTaps.set(p.id, this.scene.time.now);
       }
@@ -172,13 +230,13 @@ export class Controls {
       i.mouseX = p.x;
       i.mouseY = p.y;
       if (p.leftButtonDown() || p.rightButtonDown()) {
-        i.lungeQueued = true;
+        queueLunge(i, "mouse");
         i.lungeAtCursor = true;
       }
       return;
     }
     if (p.rightButtonDown()) {
-      i.lungeQueued = true;
+      queueLunge(i, "mouse");
       return;
     }
     if (p.leftButtonDown()) {
@@ -188,7 +246,7 @@ export class Controls {
     }
   }
 
-  private move(p: Phaser.Input.Pointer): void {
+  private move(p: ControlsPointer): void {
     const i = run.input;
     if (this.quarantine.has(p.id)) {
       return;
@@ -200,7 +258,7 @@ export class Controls {
       const dx = i.stickX - i.stickOX;
       const dy = i.stickY - i.stickOY;
       const d = Math.hypot(dx, dy);
-      const leash = radius * this.follow;
+      const leash = this.fixed ? 0 : radius * this.follow;
       if (leash > 0 && d > leash) {
         i.stickOX = i.stickX - (dx / d) * leash;
         i.stickOY = i.stickY - (dy / d) * leash;
@@ -220,7 +278,7 @@ export class Controls {
     }
   }
 
-  private up(p: Phaser.Input.Pointer): void {
+  private up(p: ControlsPointer): void {
     const i = run.input;
     if (this.quarantine.delete(p.id)) {
       return;
@@ -238,7 +296,7 @@ export class Controls {
     if (tapStart !== undefined) {
       this.touchTaps.delete(p.id);
       if (this.scene.time.now - tapStart < 350) {
-        i.lungeQueued = true;
+        queueLunge(i, "finger");
       }
       return;
     }
@@ -276,19 +334,15 @@ export class Controls {
       return;
     }
     if (i.stickActive) {
-      const dx = i.stickX - i.stickOX;
-      const dy = i.stickY - i.stickOY;
-      const d = Math.hypot(dx, dy);
-      const radius = this.stickRadius();
-      const dead = this.deadCss * services.layout.dpr;
-      if (d < dead) {
-        i.moveX = 0;
-        i.moveY = 0;
-      } else {
-        const mag = Math.min(1, (d - dead) / (radius - dead)) ** this.curve;
-        i.moveX = (dx / d) * mag;
-        i.moveY = (dy / d) * mag;
-      }
+      const v = stickVector(
+        i.stickX - i.stickOX,
+        i.stickY - i.stickOY,
+        this.stickRadius(),
+        this.deadCss * services.layout.dpr,
+        this.curve,
+      );
+      i.moveX = v.x;
+      i.moveY = v.y;
       return;
     }
     if (i.mouseSteer) {

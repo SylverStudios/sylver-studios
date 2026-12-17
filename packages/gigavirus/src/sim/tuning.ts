@@ -103,6 +103,7 @@ export const TUNING = {
     patrolAccel: 0,
     patrolSpeed: 0,
     debutClear: false,
+    nativeRecycle: null,
   },
 
   boss: {

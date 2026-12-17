@@ -10,9 +10,9 @@ describe("Vein feed pace", () => {
     expect(feedPaceGain(pace, 12)).toBeCloseTo(0.95);
     expect(feedPaceGain(pace, 18)).toBeCloseTo(0.82);
     expect(feedPaceGain(pace, 27)).toBeCloseTo(1.25);
-    expect(feedPaceGain(pace, 40)).toBeCloseTo(1.55);
+    expect(feedPaceGain(pace, 40)).toBeCloseTo(2.25);
     expect(feedPaceGain(pace, 52)).toBeCloseTo(0.68);
-    expect(feedPaceGain(pace, 32.5)).toBeCloseTo((1.25 + 1.55) / 2);
+    expect(feedPaceGain(pace, 32.5)).toBeCloseTo((1.25 + 2.25) / 2);
   });
 
   it("multiplies the Vein's .51 feed growth scale", () => {
@@ -21,6 +21,6 @@ describe("Vein feed pace", () => {
     vein.setPlayerRadius(40);
     dish.setPlayerRadius(40);
     const unpaced = dish.efficiency() / feedPaceGain(dish.stage.feedPace, 40);
-    expect(vein.efficiency()).toBeCloseTo(unpaced * 0.51 * 1.55, 9);
+    expect(vein.efficiency()).toBeCloseTo(unpaced * 0.51 * 2.25, 9);
   });
 });
