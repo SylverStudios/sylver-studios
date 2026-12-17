@@ -22,6 +22,7 @@ import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
 import { ParallaxSpecks } from "../render/ambience.ts";
+import { ReachSpecks } from "../render/reachSpecks.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose } from "../render/colonyFx.ts";
@@ -107,6 +108,7 @@ export class PlayScene extends Phaser.Scene {
   private fleeCue = false;
   private promptBox: ViewRect | null = null;
   private specks!: ParallaxSpecks;
+  private readonly reachSpecks = new ReachSpecks();
   private bokeh!: ParallaxSpecks;
   private vignette!: Phaser.GameObjects.Image;
   private flashRect!: Phaser.GameObjects.Image;
@@ -563,6 +565,18 @@ export class PlayScene extends Phaser.Scene {
     this.dishRail.update(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.colonyFx.updateRail(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.specks.update(dtReal, this.camDir.x, this.camDir.y, zoom);
+    this.reachSpecks.update(
+      sim,
+      this.specks,
+      {
+        x: this.camDir.x + this.camDir.shakeX / zoom,
+        y: this.camDir.y + this.camDir.shakeY / zoom,
+        zoom,
+        w: services.layout.w,
+        h: services.layout.h,
+      },
+      dt,
+    );
     this.bokeh.update(dtReal, this.camDir.x, this.camDir.y, zoom);
     this.updatePostFx(dtReal);
     const { w, h } = services.layout;
