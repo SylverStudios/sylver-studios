@@ -790,7 +790,7 @@ describe("Shared exit proof by input", () => {
       ...crowdedProofs(3, true),
       ...crowdedProofs(7, true),
       ...crowdedProofs(13, true),
-      ...crowdedProofs(17, true),
+      ...crowdedProofs(24, true),
     ];
     expect(calls.some((c) => c.reads === 2 && c.ready)).toBe(true);
     expect(calls.some((c) => c.reads === 3 && c.ready)).toBe(true);
@@ -816,7 +816,7 @@ describe("Shared exit proof by input", () => {
 
   it("on keyboard and mouse never counts a DASH that is still recharging, at the 1.5 s recharge", () => {
     expect(TUNING.lunge.cooldown).toBe(1.5);
-    const calls = [...proofCalls(7, false, 150, true), ...proofCalls(9, false, 150, true)];
+    const calls = [...proofCalls(7, false, 150, true), ...proofCalls(6, false, 150, true)];
     const spent = calls.filter((c) => !c.ready);
     expect(spent.length).toBeGreaterThan(0);
     expect(calls.some((c) => c.dash && c.ready)).toBe(true);
