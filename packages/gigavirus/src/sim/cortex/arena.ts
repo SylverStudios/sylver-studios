@@ -10,6 +10,7 @@ import type { StageTwist, TwistHost, Vec2 } from "../twists.ts";
 import type { Creature, ViewRect } from "../types.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { CORTEX_STAGE } from "./stage.ts";
+import { CORTEX_THREAT, cortexBudget } from "./threats.ts";
 
 export interface ArcTarget {
   readonly id: number;
@@ -51,7 +52,6 @@ export const SYNAPSE = {
   maxChargingNear: 3,
   residuePer: 170,
   residueMax: 3,
-  sparkLife: [1.2, 1.8] as const,
   sparkScreens: 1.4,
 } as const;
 
@@ -773,7 +773,9 @@ export class CortexArena implements StageTwist {
     const speed = this.rng.range(15, 45);
     s.vx = Math.cos(a) * speed;
     s.vy = Math.sin(a) * speed;
-    s.lifetime = this.rng.range(SYNAPSE.sparkLife[0], SYNAPSE.sparkLife[1]);
+    s.lifetime =
+      cortexBudget(host.reversal) +
+      this.rng.range(CORTEX_THREAT.sparkLive[0], CORTEX_THREAT.sparkLive[1]);
     return s;
   }
 }

@@ -1,5 +1,7 @@
+import { reactionBudget } from "../camera/reaction.ts";
 import { len } from "../math.ts";
 import { ThreatGate, underControl } from "../threatGate.ts";
+import { TUNING } from "../tuning.ts";
 import type { RailSource, Sight, StageThreats, ThreatHost, ThreatReader } from "../threatGate.ts";
 import type { HitCredit } from "../events.ts";
 import type { Creature } from "../types.ts";
@@ -11,7 +13,27 @@ export const CORTEX_THREAT = {
   railScreens: 0.9,
   railClose: 0.1,
   railHorizon: 1.25,
+  sparkLive: [0.6, 1.2],
 } as const;
+
+export interface SparkArm {
+  build: number;
+  live: boolean;
+}
+
+export function cortexBudget(reversal: number): number {
+  return Math.max(CORTEX_THREAT.visibleBudget, reactionBudget(reversal));
+}
+
+const CORTEX = new WeakMap<StageThreats, CortexThreats>();
+
+export function cortexThreatsOf(threats: StageThreats | null): CortexThreats | null {
+  return (threats && CORTEX.get(threats)) ?? null;
+}
+
+function isSpark(c: Creature): boolean {
+  return c.species.id === "spark";
+}
 
 export class CortexThreats implements StageThreats, ThreatReader {
   readonly metrics = { heldBack: 0 };
@@ -24,6 +46,12 @@ export class CortexThreats implements StageThreats, ThreatReader {
     },
     this.metrics,
   );
+  private readonly live = new Set<number>();
+  private readonly pressed = new Set<number>();
+
+  constructor() {
+    CORTEX.set(this, this);
+  }
 
   get budget(): number {
     return this.gate.budget;
@@ -35,6 +63,34 @@ export class CortexThreats implements StageThreats, ThreatReader {
 
   update(host: ThreatHost, _dt: number): void {
     this.gate.update(host, this);
+    const p = host.player;
+    const t = host.time;
+    for (const c of host.creatures) {
+      if (!c.alive || !isSpark(c)) {
+        continue;
+      }
+      const reach = (p.r + c.r) * TUNING.capsid.damageHitboxScale;
+      if (!p.alive || len(c.x - p.x, c.y - p.y) >= reach) {
+        this.pressed.delete(c.id);
+      } else if (!this.live.has(c.id)) {
+        this.pressed.add(c.id);
+      }
+      if (this.gate.warned(c, t) && !this.pressed.has(c.id)) {
+        this.live.add(c.id);
+      } else {
+        this.live.delete(c.id);
+      }
+    }
+  }
+
+  sparkArm(c: Creature, t: number): SparkArm | undefined {
+    if (!isSpark(c)) {
+      return undefined;
+    }
+    return {
+      build: Math.min(1, this.gate.age(c.id, t) / this.gate.budget),
+      live: this.live.has(c.id),
+    };
   }
 
   tracked(c: Creature, host: ThreatHost): boolean {
@@ -56,6 +112,9 @@ export class CortexThreats implements StageThreats, ThreatReader {
   }
 
   railed(c: Creature, host: ThreatHost): boolean {
+    if (isSpark(c)) {
+      return false;
+    }
     const v = host.view;
     const ex = Math.max(v.x - c.x, 0, c.x - (v.x + v.w));
     const ey = Math.max(v.y - c.y, 0, c.y - (v.y + v.h));
@@ -79,6 +138,9 @@ export class CortexThreats implements StageThreats, ThreatReader {
   }
 
   allowHit(c: Creature, host: ThreatHost): boolean {
+    if (host.armed && this.pressed.has(c.id)) {
+      return this.gate.hold(c, host);
+    }
     return this.gate.allowHit(c, host, this);
   }
 
@@ -99,6 +161,7 @@ export class CortexThreats implements StageThreats, ThreatReader {
 
   recue(time: number): void {
     this.gate.recue(time);
+    this.live.clear();
   }
 
   updateBudgets(reversal: number): void {
@@ -107,5 +170,7 @@ export class CortexThreats implements StageThreats, ThreatReader {
 
   forget(id: number): void {
     this.gate.forget(id);
+    this.live.delete(id);
+    this.pressed.delete(id);
   }
 }

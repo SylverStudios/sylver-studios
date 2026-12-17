@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
 import { reactionBudget } from "./camera/reaction.ts";
-import { COLONY, colonyOf } from "./colony.ts";
+import { COLONY, colonyFocus, colonyOf } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
 import { len, wrapAngle } from "./math.ts";
 import { topSpeed } from "./player.ts";
@@ -720,6 +720,226 @@ describe("the Colony feed fight", () => {
       const c = charges.filter((x) => x.t <= f).pop()!;
       expect(f - c.t).toBeGreaterThanOrEqual(c.lead - 1e-6);
     }
+  });
+
+  it("throws from her near side: 0.40-0.95 plain off her skin, first near the swimmer's way in, then 0.45-0.65 swims apart", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const p = sim.player;
+    const plain =
+      TUNING.player.baseTopSpeed *
+      Math.pow(p.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
+    const swim = topSpeed(p.r, sim.stats);
+    fightStarted(sim);
+    const bearing = openWater(sim);
+    const lo = Math.max(COLONY.landGap[0] * plain, p.r * 1.5 + 40);
+    const hi = COLONY.landGap[1] * plain;
+    let sets = 0;
+    let first: { x: number; y: number; face: number; ri: number; bx: number; by: number } | null =
+      null;
+    const landed = new Map<number, { x: number; y: number; slot: number }>();
+    for (let i = 0; i < 3600 && sets < 6; i++) {
+      openWater(sim, bearing);
+      for (const e of watchN(sim, 1)) {
+        if (e.type === "partSet") {
+          const ri = boss.r + Math.min(hi, Math.max(lo, len(p.x - boss.x, p.y - boss.y) - boss.r));
+          const face = Math.atan2(p.y - boss.y, p.x - boss.x);
+          first = { x: p.x, y: p.y, face, ri, bx: boss.x, by: boss.y };
+          landed.clear();
+          sets++;
+        }
+        if (e.type === "partLand" && first) {
+          expect(e.skinGap).toBeGreaterThanOrEqual(lo - 30);
+          expect(e.skinGap).toBeLessThanOrEqual(hi + 30);
+          const n = sim.creatureById(e.id)!;
+          const a = Math.atan2(n.y - boss.y, n.x - boss.x);
+          expect(Math.abs(wrapAngle(a - first.face))).toBeLessThanOrEqual(COLONY.seedArc + 0.15);
+          expect(len(n.x - first.x, n.y - first.y)).toBeGreaterThan(p.r + n.r);
+          landed.set(n.slot, { x: n.x, y: n.y, slot: n.slot });
+          if (n.slot === 0) {
+            const ix = first.bx + Math.cos(first.face) * first.ri;
+            const iy = first.by + Math.sin(first.face) * first.ri;
+            expect(len(n.x - ix, n.y - iy)).toBeLessThanOrEqual(COLONY.firstReach[1] * swim + 30);
+          } else {
+            const prev = landed.get(n.slot - 1)!;
+            const chord = len(n.x - prev.x, n.y - prev.y);
+            expect(chord).toBeGreaterThanOrEqual(COLONY.seedChord[0] * swim - 3);
+            expect(chord).toBeLessThanOrEqual(COLONY.seedChord[1] * swim + 3);
+          }
+        }
+      }
+    }
+    expect(sets).toBe(6);
+  });
+
+  it("never brings a seed to rest under a thumb: SLOP-19's seed 12 replay with a side stick", () => {
+    const steer =
+      "UVVWWWWWWVVVWWXXACCBWWEFFFFFFFGGHHHHHMNNNNNNNNNNOTUUUUUVVWWWUNNMLLLLMWWWWWWWWWAGKFDDDPPPPOOOJNNNMLFFGGGABUUUUUTWVWWWWVVSPPOOJJJKOOJIIIWVVVVVVWWWWVOOOOONNNL";
+    const sim = new Sim({ seed: 12, view: { x: -320, y: -640, w: 640, h: 1280 } });
+    sim.clearCreatures();
+    sim.setPlayerRadius(57.5);
+    sim.spawnBoss();
+    const zones = [
+      { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
+      { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+    ];
+    sim.setControlZones(zones);
+    const p = sim.player;
+    let cx = p.x;
+    let cy = p.y;
+    let short = 575;
+    const seedR = p.r * COLONY.seedRatio * 1.08;
+    let lands = 0;
+    for (let i = 0; i < steer.length * 9 && p.alive; i++) {
+      const m = sim.bossCreature()!;
+      const fixed = colonyOf(sim.boss)!.viewShort();
+      const k = colonyFocus(p.x, p.y, m.x, m.y, m.r, fixed);
+      const tx = p.x + p.vx * 0.18;
+      const ty = p.y + p.vy * 0.18;
+      const ease = 1 - Math.exp(-7 * dt);
+      cx += (tx + (m.x - tx) * k - cx) * ease;
+      cy += (ty + (m.y - ty) * k - cy) * ease;
+      short = Math.exp(Math.log(short) + Math.log(fixed / short) * (1 - Math.exp(-2.4 * dt)));
+      const v = {
+        x: cx - short / 2,
+        y: cy - (short * 844) / 780,
+        w: short,
+        h: (short * 844) / 390,
+      };
+      sim.setView(v);
+      const a = ((steer.charCodeAt(Math.floor(i / 9)) - 65) * 15 * Math.PI) / 180;
+      sim.step(dt, { moveX: Math.cos(a), moveY: Math.sin(a), lunge: false });
+      for (const e of sim.drainEvents()) {
+        if (e.type === "partLand") {
+          lands++;
+          for (const z of zones) {
+            const gap = len(e.x - v.x - z.x * v.w, e.y - v.y - z.y * v.h) - z.r * v.w - seedR;
+            expect(gap).toBeGreaterThan(0);
+          }
+        }
+      }
+    }
+    const stats = colonyOf(sim.boss)!.stats();
+    expect(lands).toBeGreaterThanOrEqual(12);
+    expect(stats.hops + stats.withdrawn).toBeGreaterThan(0);
+  });
+
+  it("re-aims a seed whose landing a thumb covers mid-flight, or withdraws it and owes it to the next set", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const colony = colonyOf(sim.boss)!;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const bearing = openWater(sim);
+    let zone: { x: number; y: number; r: number } | null = null;
+    let until = 0;
+    let sets = 0;
+    let rested = 0;
+    const sizes: Array<number> = [];
+    for (let i = 0; i < 3600 && sets < 6; i++) {
+      openWater(sim, bearing);
+      const p = sim.player;
+      const v = { x: p.x - 1400, y: p.y - 1400, w: 2800, h: 2800 };
+      sim.setView(v);
+      if (zone && sim.time > until) {
+        zone = null;
+      }
+      const z = zone;
+      sim.setControlZones(z ? [{ x: (z.x - v.x) / v.w, y: (z.y - v.y) / v.h, r: z.r / v.w }] : []);
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "partSet") {
+          sets++;
+          sizes.push(e.size);
+          const a = Math.atan2(p.y - boss.y, p.x - boss.x);
+          zone =
+            sets <= 3
+              ? {
+                  x: boss.x + Math.cos(a) * (boss.r + 260),
+                  y: boss.y + Math.sin(a) * (boss.r + 260),
+                  r: 230,
+                }
+              : { x: boss.x, y: boss.y, r: boss.r + 520 };
+          until = sim.time + 1.5;
+        }
+        if (e.type === "partLand" && z) {
+          expect(len(e.x - z.x, e.y - z.y)).toBeGreaterThan(z.r + p.r * COLONY.seedRatio);
+          rested++;
+        }
+      }
+    }
+    expect(sets).toBe(6);
+    expect(rested).toBeGreaterThan(0);
+    expect(colony.stats().hops).toBeGreaterThan(0);
+    expect(colony.stats().withdrawn).toBeGreaterThan(0);
+    expect(Math.max(...sizes.slice(4))).toBeGreaterThan(COLONY.seedSets[0]);
+  });
+
+  it("advances on a swimmer orbiting far off and still throws into her own water", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const p = sim.player;
+    const plain =
+      TUNING.player.baseTopSpeed *
+      Math.pow(p.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
+    fightStarted(sim);
+    let fastest = 0;
+    const gaps: Array<number> = [];
+    for (let i = 0; i < 1200; i++) {
+      const a = Math.atan2(-boss.y, -boss.x) + i * 0.002;
+      const out = boss.r + p.r + 1000;
+      p.x = boss.x + Math.cos(a) * out;
+      p.y = boss.y + Math.sin(a) * out;
+      p.vx = 0;
+      p.vy = 0;
+      for (const e of watchN(sim, 1)) {
+        if (e.type === "partLand") {
+          gaps.push(e.skinGap);
+        }
+      }
+      fastest = Math.max(fastest, len(boss.vx, boss.vy));
+    }
+    expect(fastest).toBeGreaterThan(COLONY.pursueSpeed * 1.5);
+    expect(gaps.length).toBeGreaterThan(0);
+    for (const g of gaps) {
+      expect(g).toBeLessThanOrEqual(COLONY.landGap[1] * plain + 30);
+    }
+  });
+
+  it("backs off and comes again when a held thumb keeps her contact covered, never hitting through it", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const colony = colonyOf(sim.boss)!;
+    for (let i = 0; i < 40 && colony.phase() < 1; i++) {
+      catchOne(sim);
+    }
+    expect(colony.phase()).toBe(1);
+    sim.godMode = false;
+    const boss = sim.bossCreature()!;
+    const p = sim.player;
+    sim.setControlZones([
+      { x: 0.5, y: 0.5, r: 68 / 390 },
+      { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+    ]);
+    const backs = colony.stats().repositions;
+    let run = 0;
+    let longest = 0;
+    let fires = 0;
+    for (let i = 0; i < 40 / dt; i++) {
+      sim.setView({ x: p.x - 525, y: p.y - 1136, w: 1050, h: 2272 });
+      for (const e of stepN(sim, 1)) {
+        expect(e.type === "hit" && e.byId === boss.id).toBe(false);
+        if (e.type === "colonyAttack" && e.phase === "fire") {
+          fires++;
+        }
+      }
+      run = len(boss.x - p.x, boss.y - p.y) < boss.r + p.r ? run + dt : 0;
+      longest = Math.max(longest, run);
+    }
+    expect(colony.stats().repositions - backs).toBeGreaterThanOrEqual(3);
+    expect(longest).toBeLessThan(COLONY.stallAfter + 2.5);
+    expect(fires).toBeGreaterThan(0);
   });
 
   it("withholds her tells while their origin sits under a thumb zone", () => {

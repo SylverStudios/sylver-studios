@@ -6,7 +6,7 @@ import { TUNING } from "../tuning.ts";
 import type { StageThreats } from "../threatGate.ts";
 import type { Creature, SimInput, ViewRect } from "../types.ts";
 import { cortexArenaOf, SYNAPSE } from "./arena.ts";
-import { CORTEX_THREAT, CortexThreats } from "./threats.ts";
+import { CORTEX_THREAT, CortexThreats, cortexThreatsOf } from "./threats.ts";
 import { wardenOf } from "./warden.ts";
 
 const dt = 1 / 60;
@@ -20,7 +20,6 @@ const HANDLINGS = [
 ];
 
 const BODIES = [
-  ["spark", 8],
   ["vesicle", 18],
   ["glia", 18],
   ["astrocyte", 24],
@@ -70,7 +69,42 @@ interface Contact {
   hit: Extract<SimEvent, { type: "hit" }> | undefined;
 }
 
-function contact(sim: Sim, c: Creature, view: () => ViewRect = () => VIEW, until = 3): Contact {
+function cortex(sim: Sim): CortexThreats {
+  return cortexThreatsOf(sim.stageThreats)!;
+}
+
+function touch(sim: Sim, c: Creature): void {
+  c.x = sim.player.x + 0.6 * (sim.player.r + c.r);
+  c.y = sim.player.y;
+}
+
+function clear(sim: Sim, c: Creature): void {
+  c.x = sim.player.x + 3 * (sim.player.r + c.r);
+  c.y = sim.player.y;
+}
+
+interface Approach extends Contact {
+  liveAt: number;
+}
+
+function approach(sim: Sim, c: Creature, view: () => ViewRect = () => VIEW, until = 3): Approach {
+  let liveAt = -1;
+  const base = contact(sim, c, view, until, () => {
+    if (liveAt < 0 && cortex(sim).sparkArm(c, sim.time)!.live) {
+      liveAt = sim.time;
+      touch(sim, c);
+    }
+  });
+  return { ...base, liveAt };
+}
+
+function contact(
+  sim: Sim,
+  c: Creature,
+  view: () => ViewRect = () => VIEW,
+  until = 3,
+  after?: () => void,
+): Contact {
   let shownAt = -1;
   let held = 0;
   let hit: Extract<SimEvent, { type: "hit" }> | undefined;
@@ -81,6 +115,7 @@ function contact(sim: Sim, c: Creature, view: () => ViewRect = () => VIEW, until
     if (shownAt < 0 && v === VIEW) {
       shownAt = sim.time;
     }
+    after?.();
     for (const e of sim.drainEvents()) {
       if (e.type === "heldBack" && e.id === c.id) {
         held++;
@@ -131,7 +166,6 @@ describe("Cortex ordinary contact", () => {
       for (const [kind, r] of [
         ["glia", 18],
         ["neuron", 60],
-        ["spark", 8],
       ] as const) {
         const off = quietCortex();
         const a = pinned(off, kind, r);
@@ -204,6 +238,178 @@ describe("Cortex ordinary contact", () => {
       expect(born.size).toBe(3);
       expect(hits.every((id) => id !== 0)).toBe(true);
     });
+
+    it(`gives each spark its own seen clock and a life of that budget plus .6 to 1.2 s, with ${name}`, () => {
+      pinAccelTime(accelTime);
+      const sim = quietCortex();
+      const arena = cortexArenaOf(sim.twist)!;
+      const p = sim.player;
+      arena.arcs.add({
+        shape: ArcShape.Line,
+        ax: p.x + 60,
+        ay: p.y - 120,
+        bx: p.x + 220,
+        by: p.y + 120,
+        charge: 0.3,
+        fire: SYNAPSE.fire,
+        fade: SYNAPSE.fade,
+        width: SYNAPSE.width,
+        residue: 20,
+      });
+      const t = cortex(sim);
+      const lives: Array<number> = [];
+      const seen = new Set<number>();
+      for (let i = 0; i < 1.5 / dt; i++) {
+        sim.setView(VIEW);
+        sim.step(dt, idle);
+        for (const c of sim.creatures) {
+          if (c.alive && c.species.id === "spark" && !seen.has(c.id)) {
+            seen.add(c.id);
+            lives.push(c.lifetime);
+            expect(t.sparkArm(c, sim.time)).toEqual({ build: 0, live: false });
+          }
+        }
+      }
+      expect(t.gate.budget).toBeCloseTo(budget, 3);
+      expect(lives.length).toBeGreaterThanOrEqual(10);
+      for (const life of lives) {
+        expect(life).toBeGreaterThanOrEqual(budget + CORTEX_THREAT.sparkLive[0] - 1e-9);
+        expect(life).toBeLessThanOrEqual(budget + CORTEX_THREAT.sparkLive[1] + 1e-9);
+      }
+    });
+
+    it(`lights a spark only after a full budget in sight and hurts on the next touch, with ${name}`, () => {
+      pinAccelTime(accelTime);
+      const sim = quietCortex();
+      const s = pinned(sim, "spark", 8, 3 * (sim.player.r + 8));
+      const t = cortex(sim);
+      const builds: Array<number> = [];
+      const got = approach(sim, s, () => VIEW, 3);
+      expect(got.liveAt - got.shownAt).toBeGreaterThanOrEqual(budget - 1e-9);
+      expect(got.liveAt - got.shownAt).toBeLessThan(budget + dt + 1e-9);
+      expect(got.hitAt - got.liveAt).toBeLessThanOrEqual(dt + 1e-9);
+      expect(got.hit).toMatchObject({
+        attackId: 0,
+        cue: "visible",
+        needMs: Math.round(budget * 1000),
+      });
+      expect(got.hit!.creditMs).toBeGreaterThanOrEqual(got.hit!.needMs!);
+      expect(s.alive).toBe(false);
+
+      const b = quietCortex();
+      const c = pinned(b, "spark", 8, 3 * (b.player.r + 8));
+      for (let i = 0; i < Math.ceil(budget / dt) + 2; i++) {
+        b.setView(VIEW);
+        b.step(dt, idle);
+        builds.push(cortex(b).sparkArm(c, b.time)!.build);
+      }
+      for (let i = 1; i < builds.length; i++) {
+        expect(builds[i]).toBeGreaterThanOrEqual(builds[i - 1]);
+      }
+      expect(builds.at(-1)).toBe(1);
+      expect(cortex(b).sparkArm(c, b.time)!.live).toBe(true);
+      expect(t.sparkArm(pinned(sim, "glia", 18, 200), sim.time)).toBeUndefined();
+    });
+
+    it(`counts no spark time off screen, under a thumb, or before a re-cue, and restarts when lost, with ${name}`, () => {
+      pinAccelTime(accelTime);
+      const off = quietCortex();
+      const a = pinned(off, "spark", 8, 3 * (off.player.r + 8));
+      let frames = 0;
+      const hidden = approach(off, a, () => (frames++ < 60 ? AWAY : VIEW));
+      expect(hidden.shownAt).toBeGreaterThan(0.9);
+      expect(hidden.liveAt - hidden.shownAt).toBeGreaterThanOrEqual(budget - 1e-9);
+      expect(hidden.hitAt - hidden.shownAt).toBeGreaterThanOrEqual(budget - 1e-9);
+
+      const thumb = quietCortex();
+      const b = pinned(thumb, "spark", 8, 3 * (thumb.player.r + 8));
+      const nx = b.x - b.r - VIEW.x;
+      for (let i = 0; i < 90; i++) {
+        thumb.setControlZones([{ x: nx / VIEW.w, y: (b.y - VIEW.y) / VIEW.h, r: 6 / VIEW.w }]);
+        thumb.step(dt, idle);
+        expect(cortex(thumb).sparkArm(b, thumb.time)).toEqual({ build: 0, live: false });
+      }
+      thumb.setControlZones([]);
+      const freed = thumb.time;
+      const covered = approach(thumb, b);
+      expect(covered.liveAt - freed).toBeGreaterThanOrEqual(budget - 1e-9);
+      expect(covered.hitAt - freed).toBeGreaterThanOrEqual(budget - 1e-9);
+
+      const recue = quietCortex();
+      const c = pinned(recue, "spark", 8, 3 * (recue.player.r + 8));
+      for (let i = 0; i < 60; i++) {
+        recue.step(dt, idle);
+      }
+      recue.recueThreats();
+      expect(cortex(recue).sparkArm(c, recue.time)).toEqual({ build: 0, live: false });
+      const resumed = recue.time;
+      const after = approach(recue, c);
+      expect(after.liveAt - resumed).toBeGreaterThanOrEqual(budget - 1e-9);
+
+      const lost = quietCortex();
+      const d = pinned(lost, "spark", 8, 3 * (lost.player.r + 8));
+      for (let i = 0; i < Math.ceil(budget / dt) + 2; i++) {
+        lost.setView(VIEW);
+        lost.step(dt, idle);
+      }
+      expect(cortex(lost).sparkArm(d, lost.time)!.live).toBe(true);
+      lost.setView(AWAY);
+      lost.step(dt, idle);
+      expect(cortex(lost).sparkArm(d, lost.time)).toEqual({ build: 0, live: false });
+      const back = approach(lost, d);
+      expect(back.liveAt - back.shownAt).toBeGreaterThanOrEqual(budget - 1e-9);
+      expect(back.hitAt - back.shownAt).toBeGreaterThanOrEqual(budget - 1e-9);
+    });
+
+    it(`keeps a spark that would light on top of her dark until they part, with ${name}`, () => {
+      pinAccelTime(accelTime);
+      const sim = quietCortex();
+      const s = pinned(sim, "spark", 8);
+      const t = cortex(sim);
+      const shown = sim.time;
+      let held = 0;
+      for (let i = 0; i < (budget + 0.5) / dt; i++) {
+        sim.setView(VIEW);
+        sim.step(dt, idle);
+        for (const e of sim.drainEvents()) {
+          expect(e.type === "hit" && e.byId === s.id).toBe(false);
+          if (e.type === "heldBack" && e.id === s.id) {
+            held++;
+          }
+        }
+      }
+      expect(sim.time - shown).toBeGreaterThan(budget + 0.4);
+      expect(held).toBeGreaterThan(0);
+      expect(t.sparkArm(s, sim.time)).toEqual({ build: 1, live: false });
+      clear(sim, s);
+      sim.step(dt, idle);
+      expect(t.sparkArm(s, sim.time)!.live).toBe(true);
+      expect(sim.drainEvents().some((e) => e.type === "hit")).toBe(false);
+      touch(sim, s);
+      sim.step(dt, idle);
+      const hit = sim.drainEvents().find((e) => e.type === "hit");
+      expect(hit).toMatchObject({ byId: s.id, cue: "visible", needMs: Math.round(budget * 1000) });
+    });
+
+    it(`lets an unlit spark expire on its own life, with ${name}`, () => {
+      pinAccelTime(accelTime);
+      const sim = quietCortex();
+      const s = pinned(sim, "spark", 8, 3 * (sim.player.r + 8));
+      s.lifetime = budget + 0.6;
+      let expired = -1;
+      for (let i = 0; i < 3 / dt && expired < 0; i++) {
+        sim.setView(AWAY);
+        sim.step(dt, idle);
+        expect(cortex(sim).sparkArm(s, sim.time)?.live ?? false).toBe(false);
+        for (const e of sim.drainEvents()) {
+          if (e.type === "shrink" && e.id === s.id && e.source === "expire") {
+            expired = sim.time;
+          }
+        }
+      }
+      expect(expired).toBeGreaterThan(budget + 0.6 - dt);
+      expect(s.alive).toBe(false);
+    });
   }
 
   it("draws an edge mark for a body closing from off screen and none for one that is not", () => {
@@ -219,11 +425,12 @@ describe("Cortex ordinary contact", () => {
     const t = new CortexThreats();
     expect(t.sight(glia, host)).toBe("hidden");
     expect(t.railed(glia, host)).toBe(true);
-    expect(t.railed(spark, host)).toBe(true);
+    expect(t.sight(spark, host)).toBe("hidden");
+    expect(t.railed(spark, host)).toBe(false);
     expect(t.railed(neuron, host)).toBe(false);
     const kinds = new Map(t.railSources(host).map((s) => [s.id, s.kind]));
     expect(kinds.get(glia.id)).toBe("mother");
-    expect(kinds.get(spark.id)).toBe("volley");
+    expect(kinds.has(spark.id)).toBe(false);
     expect(kinds.has(neuron.id)).toBe(false);
     sim.player.vx = -sim.topSpeed();
     expect(t.railed(neuron, sim.threatHost())).toBe(true);
@@ -248,7 +455,7 @@ describe("Cortex ordinary contact", () => {
     const boss = sim.bossCreature()!;
     expect(wardenOf(sim.boss)).not.toBeNull();
     const g = pinned(sim, "wardenGlia", 70, -(sim.player.r + 70) * 0.6);
-    const s = pinned(sim, "spark", 12, 0);
+    const s = pinned(sim, "spark", 12, sim.player.r + 40);
     sim.player.invuln = 1;
     sim.step(dt, idle);
     sim.step(dt, idle);
