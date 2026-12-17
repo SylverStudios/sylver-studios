@@ -30,6 +30,8 @@ export interface Arc {
   gapAngle: number;
   gapHalf: number;
   phase: ArcPhase;
+  /** False until the arc has been drawn for a frame: its clocks start after the frame it appears in. */
+  shown: boolean;
   t: number;
   age: number;
   charge: number;
@@ -54,6 +56,7 @@ export type ArcSpec = Partial<
     Arc,
     | "id"
     | "phase"
+    | "shown"
     | "t"
     | "age"
     | "hits"
@@ -221,6 +224,7 @@ export class ArcField {
       harmless: false,
       ...spec,
       phase: ArcPhase.Charge,
+      shown: false,
       t: 0,
       age: 0,
       hits: [],
@@ -299,19 +303,21 @@ export class ArcField {
       if (arc.phase === ArcPhase.Done) {
         continue;
       }
-      arc.t += dt;
-      arc.age += dt;
+      const step = arc.shown ? dt : 0;
+      arc.shown = true;
+      arc.t += step;
+      arc.age += step;
       if (!this.track(host, arc)) {
         arc.phase = arc.phase === ArcPhase.Charge ? ArcPhase.Done : ArcPhase.Fade;
         arc.t = 0;
         continue;
       }
       if (arc.shape === ArcShape.Spoke) {
-        arc.angle += arc.spin * dt;
+        arc.angle += arc.spin * step;
         spokeEnds(arc);
       }
       if (arc.shape === ArcShape.Ring && arc.phase === ArcPhase.Fire) {
-        arc.radius = Math.max(arc.minRadius, arc.radius - arc.closeSpeed * dt);
+        arc.radius = Math.max(arc.minRadius, arc.radius - arc.closeSpeed * step);
       }
       this.watch(host, arc);
       switch (arc.phase) {

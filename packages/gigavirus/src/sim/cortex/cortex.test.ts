@@ -1083,6 +1083,38 @@ function gapCrossingHits(covered: boolean): Array<number> {
   return host.hurtAt;
 }
 
+interface DrawnCheck {
+  short: Array<string>;
+  checked: Record<string, number>;
+}
+
+/** Every arc whose charge showed for less than the budget or its own charge, counted from the first frame it shows to the frame it fires. */
+function drawnShort(sim: Sim, frames: number, input: (i: number) => SimInput): DrawnCheck {
+  const arena = cortexArenaOf(sim.twist)!;
+  const born = new Map<number, { frame: number; budget: number; kind: string }>();
+  const checked: Record<string, number> = {};
+  const short: Array<string> = [];
+  for (let i = 0; i < frames; i++) {
+    sim.godMode = true;
+    stepN(sim, 1, input(i));
+    for (const a of arena.arcs.arcs) {
+      const b = born.get(a.id);
+      if (!b) {
+        const kind = a.owner === 0 ? "link" : a.shape === ArcShape.Ring ? "ring" : "spoke";
+        born.set(a.id, { frame: i, budget: arcBudget(sim.threatHost()), kind });
+      } else if (a.phase === ArcPhase.Fire && b.frame >= 0) {
+        const drawn = (i - b.frame) * dt;
+        checked[b.kind] = (checked[b.kind] ?? 0) + 1;
+        if (drawn < Math.max(b.budget, a.charge) - 1e-9) {
+          short.push(`${b.kind} ${a.id} drew ${drawn.toFixed(4)} of ${a.charge.toFixed(4)}`);
+        }
+        b.frame = -1;
+      }
+    }
+  }
+  return { short, checked };
+}
+
 function pounceOutcome(gap: number, coverStep: number) {
   const sim = wardenFight(3);
   sim.godMode = true;
@@ -1130,6 +1162,41 @@ function pounceOutcome(gap: number, coverStep: number) {
 }
 
 describe("the Cortex warning clock", () => {
+  it("draws an arc's whole charge after the frame it appears in, at any frame rate", () => {
+    for (const frame of [1 / 30, 1 / 60, 1 / 144]) {
+      const field = new ArcField();
+      const host = fakeHost();
+      const arc = longLine(field, 1.14);
+      field.update(host, frame);
+      let drawn = 0;
+      while (arc.phase === ArcPhase.Charge) {
+        drawn += frame;
+        field.update(host, frame);
+      }
+      expect(drawn).toBeGreaterThanOrEqual(arc.charge - 1e-9);
+      expect(drawn).toBeLessThan(arc.charge + frame + 1e-9);
+    }
+  });
+
+  it("draws every link's and every Warden arc's charge for at least the reaction budget", () => {
+    const feed = drawnShort(cortexSim(4), 60 * 40, (i) => ({
+      moveX: Math.cos(i / 90),
+      moveY: Math.sin(i / 70),
+      lunge: false,
+    }));
+    expect(feed.short).toEqual([]);
+    expect(feed.checked.link).toBeGreaterThan(5);
+    const boss = drawnShort(wardenFight(3), 60 * 40, (i) => ({
+      moveX: Math.cos(i / 50),
+      moveY: Math.sin(i / 40),
+      lunge: false,
+    }));
+    expect(boss.short).toEqual([]);
+    expect(boss.checked.link).toBeGreaterThan(5);
+    expect(boss.checked.spoke).toBeGreaterThanOrEqual(WARDEN.spokeCount[0]);
+    expect(boss.checked.ring).toBeGreaterThanOrEqual(1);
+  });
+
   it("lets an arc hurt only once its nearest point has been read for the reaction budget", () => {
     const field = new ArcField();
     const host = readHost(1.2);
@@ -1163,12 +1230,12 @@ describe("the Cortex warning clock", () => {
   });
 
   it("reads a closing ring at the radius it will hit with, not the radius it had", () => {
-    expect(closingRingHits(false)).toEqual([114]);
+    expect(closingRingHits(false)).toEqual([115]);
     expect(closingRingHits(true)).toEqual([]);
   });
 
   it("keeps a separate clock on each lip of a ring's gap, so crossing it carries no credit", () => {
-    expect(gapCrossingHits(false)).toEqual([207]);
+    expect(gapCrossingHits(false)).toEqual([208]);
     expect(gapCrossingHits(true)).toEqual([]);
   });
 
