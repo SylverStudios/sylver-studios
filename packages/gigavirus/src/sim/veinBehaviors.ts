@@ -345,6 +345,15 @@ export function veinAttack(c: Creature): VeinAttackState | undefined {
   }
 }
 
+/** Readies a shooter to start its tell as soon as its read allows: engaged, with no settling or cooldown left. */
+export function veinPrime(c: Creature): void {
+  if (c.species.behavior === "shooter" && (c.mode === SH_IDLE || c.mode === SH_ENGAGE)) {
+    c.mode = SH_ENGAGE;
+    c.timer2 = 0;
+    c.turn = c.turn || 1;
+  }
+}
+
 export function veinRecovering(c: Creature): boolean {
   return c.species.behavior === "lunger" && c.mode === LG_RECOVER;
 }

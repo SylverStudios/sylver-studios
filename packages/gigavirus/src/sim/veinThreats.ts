@@ -138,6 +138,8 @@ export class VeinThreats implements StageThreats, ThreatReader {
   private readonly groups = new Map<number, VolleyGroup>();
   private readonly released = new Map<number, number>();
   private readonly retryAt = new Map<number, number>();
+  /** Bodies whose tell a lock of dispatch's own retimed: their retry owes the same fresh proof until it releases. */
+  private readonly owed = new Set<number>();
   private recuedAt = Number.NEGATIVE_INFINITY;
 
   get budget(): number {
@@ -276,7 +278,9 @@ export class VeinThreats implements StageThreats, ThreatReader {
    * within the pair gap of this one, both must still be beatable by one swim response
    * from the newest cue; if not, the newest tell is retimed (cancelled to come again).
    * A lone tell that needs its own proof (see soloProof) is re-proven too, and cancelled
-   * if it fails.
+   * if it fails. Dispatch's own attack locking while any other attack is live owes a fresh
+   * reaction from now, with no credit for tell time already shown, and so does the retry of
+   * a partner one of its locks retimed, until that partner releases.
    */
   lockTell(c: Creature, host: ThreatHost): boolean {
     const start = this.tells.get(c.id);
@@ -285,12 +289,15 @@ export class VeinThreats implements StageThreats, ThreatReader {
     }
     const t = host.time;
     const release = t + Math.max(0, c.timer);
+    const fresh = this.owesFresh(c, host);
+    const owed = (from: number) =>
+      fresh ? veinReact(host) : Math.max(0, veinReact(host) - (t - from));
     for (;;) {
       const close = this.partners(c.id, release, host);
       if (close.length === 0) {
-        if (this.soloProof(c, host)) {
+        if (fresh || this.soloProof(c, host)) {
           this.metrics.lockProofs++;
-          if (!veinExitClear(host, Math.max(0, veinReact(host) - (t - start)))) {
+          if (!veinExitClear(host, owed(start))) {
             this.metrics.retimed++;
             this.cancel(c, host, "blocked");
             return false;
@@ -300,7 +307,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
       }
       this.metrics.lockProofs++;
       const newest = Math.max(start, ...close.map((q) => q.start));
-      if (veinExitClear(host, Math.max(0, veinReact(host) - (t - newest)))) {
+      if (veinExitClear(host, owed(newest))) {
         break;
       }
       let latest: Partner | undefined;
@@ -313,6 +320,9 @@ export class VeinThreats implements StageThreats, ThreatReader {
       if (!latest?.c) {
         this.cancel(c, host, "blocked");
         return false;
+      }
+      if (this.dispatch.owns(c.id)) {
+        this.owed.add(latest.c.id);
       }
       this.cancel(latest.c, host, "blocked");
     }
@@ -342,6 +352,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
     this.released.delete(id);
     this.retryAt.delete(id);
     this.full.delete(id);
+    this.owed.delete(id);
     if (this.groups.get(id)?.firedAt === undefined) {
       this.groups.delete(id);
     }
@@ -360,6 +371,26 @@ export class VeinThreats implements StageThreats, ThreatReader {
     const q = c.species.params;
     const dash = (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1) * (q.dashTime ?? 0.4);
     return len(c.x - p.x, c.y - p.y) - c.r - p.r < dash;
+  }
+
+  /**
+   * Whether this lock owes a fresh reaction: dispatch's own attack, or a partner one of its
+   * locks retimed and that has not released since, locking while any other attack is live:
+   * a tell, a commit or a volley in flight, however recently begun.
+   */
+  private owesFresh(c: Creature, host: ThreatHost): boolean {
+    if (!this.dispatch.owns(c.id) && !this.owed.has(c.id)) {
+      return false;
+    }
+    for (const o of host.creatures) {
+      if (!o.alive || o.id === c.id) {
+        continue;
+      }
+      if (o.species.id === "antibody" ? o.parentId !== c.id : veinTelling(o) || veinCommitted(o)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Whether this monocyte stands where a dam would close a real exit (see DAM_SPOT). */
@@ -492,6 +523,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
       return false;
     }
     this.released.set(c.id, host.time);
+    this.owed.delete(c.id);
     const g = this.groups.get(c.id);
     if (g && g.firedAt === undefined) {
       g.firedAt = host.time;
