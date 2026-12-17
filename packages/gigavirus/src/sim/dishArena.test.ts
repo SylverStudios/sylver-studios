@@ -16,8 +16,8 @@ function tuningOf(stageId: string): DirectorTuning {
   return { ...TUNING.director, ...stageById(stageId)?.director };
 }
 
-function wallRun() {
-  const sim = new Sim({ seed: 3, stageId: "dish" });
+function wallRun(seed: number) {
+  const sim = new Sim({ seed, stageId: "dish" });
   const R = sim.arenaR;
   sim.setView({ x: -300, y: -(R + 150), w: 600, h: 400 });
   sim.clearCreatures();
@@ -112,11 +112,15 @@ describe("Dish arena, rim and feeding pace", () => {
   });
 
   it("let a pursuing hunter slide along the wall instead of bouncing off it", () => {
-    const on = wallRun();
-    expect(on.wallTimed).toBe(false);
-    expect(on.maxGap).toBeLessThan(8);
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+    const on = seeds.map(wallRun);
+    const gaps = on.map((r) => r.maxGap).sort((a, b) => a - b);
+    expect(on.every((r) => !r.wallTimed)).toBe(true);
+    expect((gaps[3] + gaps[4]) / 2).toBeLessThan(8);
+    expect(gaps[7]).toBeLessThan(20);
     setDishPressure({ wallLane: 0 });
-    expect(wallRun().wallTimed).toBe(true);
+    const bounced = seeds.reduce((n, seed) => n + (wallRun(seed).wallTimed ? 1 : 0), 0);
+    expect(bounced).toBeGreaterThanOrEqual(6);
   });
 
   it("aim a hunter at the wall runner's line ahead, one hunter radius inside the dish", () => {

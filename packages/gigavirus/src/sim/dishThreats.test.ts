@@ -633,6 +633,7 @@ describe("Shared exit proof by input", () => {
       ...proofCalls(5, true, 150),
       ...proofCalls(6, true, 150),
       ...crowdedProofs(3, true),
+      ...crowdedProofs(7, true),
     ];
     expect(calls.some((c) => c.reads === 2 && c.ready)).toBe(true);
     expect(calls.some((c) => c.reads === 3 && c.ready)).toBe(true);

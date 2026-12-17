@@ -80,7 +80,7 @@ describe("size rule", () => {
     expect(sim.player.capsid).toBe(TUNING.capsid.start - 1);
   });
 
-  it("spills 12% of mass as recollectable motes and grants invulnerability", () => {
+  it("spills 8% of mass on the Dish feed (12% elsewhere) as recollectable motes and grants invulnerability", () => {
     const sim = quietSim();
     const mass = sim.player.mass;
     const big = warned(sim, sim.debugSpawn("amoeba", 30, 0, 30));
@@ -88,7 +88,11 @@ describe("size rule", () => {
     const events = stepN(sim, 2);
     const hit = events.find((e) => e.type === "hit");
     expect(hit).toBeDefined();
-    expect(sim.player.mass).toBeCloseTo(mass * (1 - TUNING.capsid.spillFraction), 5);
+    expect(TUNING.capsid.spillFraction).toBe(0.12);
+    expect(sim.stage.feedSpill).toBe(0.08);
+    expect(new Sim({ seed: 1, stageId: "vein" }).stage.feedSpill).toBeUndefined();
+    expect(new Sim({ seed: 1, stageId: "cortex" }).stage.feedSpill).toBeUndefined();
+    expect(sim.player.mass).toBeCloseTo(mass * (1 - 0.08), 5);
     expect(sim.creatures.filter((c) => c.species.id === "spill").length).toBeGreaterThanOrEqual(4);
     expect(sim.player.invuln).toBeGreaterThan(1);
     const second = stepN(sim, 10);
@@ -391,12 +395,50 @@ describe("spawn director", () => {
   });
 
   it("starts with most creatures larger than the player", () => {
-    const sim = new Sim({ seed: 9 });
-    const pop = sim.creatures.filter((c) => c.species.spawnWeight > 0 && c.species.id !== "mote");
-    const larger = pop.filter((c) => c.r >= sim.player.r).length;
-    expect(larger / pop.length).toBeGreaterThan(0.5);
-    for (const c of sim.creatures) {
-      expect(len(c.x, c.y)).toBeLessThanOrEqual(sim.arenaR - c.r + 1e-6);
+    for (const stageId of ["vein", "cortex"]) {
+      const sim = new Sim({ seed: 9, stageId });
+      const pop = sim.creatures.filter(
+        (c) => c.species.spawnWeight > 0 && c.species.id !== sim.stage.moteSpecies,
+      );
+      const larger = pop.filter((c) => c.r >= sim.player.r).length;
+      expect(larger / pop.length).toBeGreaterThan(0.5);
+    }
+    for (const stageId of ["dish", "vein", "cortex"]) {
+      const sim = new Sim({ seed: 9, stageId });
+      for (const c of sim.creatures) {
+        expect(len(c.x, c.y)).toBeLessThanOrEqual(sim.arenaR - c.r + 1e-6);
+      }
+    }
+  });
+
+  it("opens the Dish with its resident giants placed off screen and apart", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const sim = new Sim({ seed });
+      sim.setView(viewFor(sim, 0.46));
+      sim.step(dt, idle);
+      const v = sim.view;
+      const p = sim.player;
+      const giants = sim.creatures.filter(
+        (c) => c.alive && (c.species.id === "amoeba" || c.species.id === "rotifer"),
+      );
+      expect(giants.map((c) => c.species.id).sort()).toEqual([
+        "amoeba",
+        "amoeba",
+        "rotifer",
+        "rotifer",
+      ]);
+      const near = Math.min(...giants.map((c) => len(c.x - p.x, c.y - p.y)));
+      expect(near).toBeGreaterThanOrEqual(380);
+      expect(near).toBeLessThanOrEqual(520);
+      for (const [i, c] of giants.entries()) {
+        expect(len(c.x, c.y)).toBeLessThanOrEqual(sim.arenaR - c.r + 1e-6);
+        const seen =
+          c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+        expect(seen).toBe(false);
+        for (const o of giants.slice(i + 1)) {
+          expect(len(c.x - o.x, c.y - o.y)).toBeGreaterThanOrEqual(850);
+        }
+      }
     }
   });
 

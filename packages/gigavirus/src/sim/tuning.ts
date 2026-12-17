@@ -95,6 +95,11 @@ export const TUNING = {
     recycleEvery: 1.5,
     reserveMin: 0,
     reserveMax: 0,
+    residents: {},
+    residentNear: [380, 520],
+    residentFar: 1100,
+    residentApart: 850,
+    debutClear: false,
   },
 
   boss: {

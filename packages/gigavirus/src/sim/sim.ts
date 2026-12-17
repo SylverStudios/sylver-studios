@@ -601,13 +601,21 @@ export class Sim {
     if (this.time - this.lastDebut < gap) {
       return;
     }
+    const clear = this.stage.director?.debutClear ?? TUNING.director.debutClear;
     const v = this.view;
     for (const c of this.creatures) {
       const def = c.species;
       if (!c.alive || (def.minProgress ?? 0) <= 0 || this.seenThreats.has(def.id)) {
         continue;
       }
-      if (c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h) {
+      const shown = clear
+        ? c.x > v.x &&
+          c.x < v.x + v.w &&
+          c.y > v.y &&
+          c.y < v.y + v.h &&
+          !underControl(v, this.controlZones, c.x, c.y)
+        : c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+      if (shown) {
         this.seenThreats.add(def.id);
         this.lastDebut = this.time;
         this.emit({ type: "threatDebut", id: c.id, species: def.id, x: c.x, y: c.y });
@@ -1381,7 +1389,8 @@ export class Sim {
     const s = this.stats;
     p.capsid--;
     this.run.hitsTaken++;
-    const spill = p.mass * TUNING.capsid.spillFraction;
+    const fraction = this.phase === "feed" ? this.stage.feedSpill : undefined;
+    const spill = p.mass * (fraction ?? TUNING.capsid.spillFraction);
     p.mass -= spill;
     p.r = Math.sqrt(p.mass);
     this.spawnSpill(spill);
@@ -2557,6 +2566,7 @@ export class Sim {
   }
 
   clearCreatures(): void {
+    this.director.dropResidents();
     for (const c of this.creatures) {
       this.despawn(c);
     }

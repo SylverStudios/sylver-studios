@@ -33,6 +33,10 @@ export interface DirectorHost {
   newGroupId(): number;
 }
 
+function isGiant(def: SpeciesDef): boolean {
+  return def.behavior === "hunt" || def.behavior === "vortex";
+}
+
 export function isHunter(def: SpeciesDef): boolean {
   return !def.hazard && def.spawnWeight > 0 && HUNTER_BEHAVIORS.has(def.behavior);
 }
@@ -120,6 +124,8 @@ export class Director {
   private recycleTimer = 0;
   private baseViewArea = 0;
   private merged: DirectorTuning | null = null;
+  private readonly residents = new Set<number>();
+  private residentsPlaced = false;
   readonly rng: Rng;
 
   constructor(rng: Rng) {
@@ -163,8 +169,17 @@ export class Director {
     }
   }
 
+  dropResidents(): void {
+    this.residentsPlaced = true;
+    this.residents.clear();
+  }
+
   update(host: DirectorHost, dt: number, spawning: boolean): void {
     const t = this.tuning(host);
+    if (!this.residentsPlaced && !host.bossActive) {
+      this.residentsPlaced = true;
+      this.placeResidents(host);
+    }
     this.cullTimer -= dt;
     if (this.cullTimer <= 0) {
       this.cullTimer = 0.25;
@@ -423,6 +438,72 @@ export class Director {
       last = c;
     }
     return last;
+  }
+
+  private placeResidents(host: DirectorHost): void {
+    const t = this.tuning(host);
+    const giants: Array<Vec2> = [];
+    for (const [id, count] of Object.entries(t.residents)) {
+      const def = speciesById(id);
+      if (!def) {
+        continue;
+      }
+      const giant = isGiant(def);
+      for (let n = this.countAlive(host, id); n < count; n++) {
+        const r = bodyRadius(def) * this.rng.range(0.9, 1.1);
+        const pos = this.residentSpot(host, r, giant, giants);
+        if (!pos) {
+          break;
+        }
+        if (giant) {
+          giants.push(pos);
+        }
+        const c = this.placeGroup(
+          host,
+          def,
+          r,
+          pos.x,
+          pos.y,
+          this.rng.angle(),
+          def.params.speed * 0.6,
+        );
+        if (c) {
+          this.residents.add(c.id);
+        }
+      }
+    }
+  }
+
+  private residentSpot(
+    host: DirectorHost,
+    r: number,
+    giant: boolean,
+    giants: ReadonlyArray<Vec2>,
+  ): Vec2 | undefined {
+    const t = this.tuning(host);
+    const v = host.view;
+    const limit = host.arenaR - r - 4;
+    const first = giant && giants.length === 0;
+    const near = t.residentNear[0];
+    const far = first ? t.residentNear[1] : t.residentFar;
+    for (let i = 0; i < 80; i++) {
+      const a = this.rng.angle();
+      const d = this.rng.range(near, far);
+      const x = host.playerX + Math.cos(a) * d;
+      const y = host.playerY + Math.sin(a) * d;
+      if (len(x, y) > limit) {
+        continue;
+      }
+      if (x + r > v.x && x - r < v.x + v.w && y + r > v.y && y - r < v.y + v.h) {
+        continue;
+      }
+      const apart = giant ? t.residentApart : r * 4;
+      if (giants.some((g) => len(g.x - x, g.y - y) < apart)) {
+        continue;
+      }
+      return { x, y };
+    }
+    return undefined;
   }
 
   private awayHeading(host: DirectorHost, x: number, y: number): number {
@@ -697,6 +778,13 @@ export class Director {
         c.x < v.x + v.w + margin &&
         c.y > v.y - margin &&
         c.y < v.y + v.h + margin;
+      if (this.residents.has(c.id)) {
+        if (inView || this.countAlive(host, c.species.id) > 1) {
+          this.residents.delete(c.id);
+        } else {
+          continue;
+        }
+      }
       if (inView) {
         continue;
       }
