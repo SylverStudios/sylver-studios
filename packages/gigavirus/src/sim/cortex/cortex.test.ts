@@ -815,6 +815,67 @@ describe("the Cortex feed clocks", () => {
 });
 
 describe("The Warden", () => {
+  it("changes size only by her own payment: no mutation proc, contact or remote effect shrinks, stuns or knocks her", () => {
+    const sim = wardenFight(3);
+    const kit = {
+      cilia: 3,
+      flagella: 3,
+      enzymes: 3,
+      chain: 1,
+      regen: 1,
+      hunger: 1,
+      capsid: 1,
+      overdrive: 1,
+      titan: 1,
+      mitosis: 1,
+      lysis: 1,
+      storm: 1,
+      singularity: 1,
+      molt: 1,
+      spores: 1,
+      parasite: 1,
+    };
+    for (const [id, n] of Object.entries(kit)) {
+      for (let i = 0; i < n; i++) {
+        sim.applyMutation(id);
+      }
+    }
+    sim.setPlayerRadius(63.51);
+    const m = sim.bossCreature()!;
+    const rng = new Rng(11);
+    for (let i = 0; i < 40; i++) {
+      const a = rng.range(0, Math.PI * 2);
+      const d = rng.range(160, 700);
+      sim.debugSpawn("glia", sim.player.x + Math.cos(a) * d, sim.player.y + Math.sin(a) * d, 12);
+    }
+    let r = m.r;
+    const stray: Array<string> = [];
+    for (let i = 0; i < 60 * 10; i++) {
+      const input = botInput(sim, { skill: 1 });
+      const near = len(m.x - sim.player.x, m.y - sim.player.y) - m.r - sim.player.r < 120;
+      sim.step(dt, { ...input, lunge: near || input.lunge });
+      for (const e of sim.drainEvents()) {
+        if (e.type === "bossShrink" && e.id === m.id) {
+          r = e.r;
+        }
+        if (
+          (e.type === "shrink" || e.type === "virionHit" || e.type === "titanRepel") &&
+          e.id === m.id
+        ) {
+          stray.push(e.type);
+        }
+      }
+      if (m.r !== r) {
+        stray.push(`radius ${r.toFixed(1)} -> ${m.r.toFixed(1)}`);
+        r = m.r;
+      }
+      if (!m.alive || m.edible) {
+        break;
+      }
+    }
+    expect(stray).toEqual([]);
+  });
+
   it("casts rings and spokes that always leave room to escape", () => {
     const sim = wardenFight(3);
     sim.godMode = true;

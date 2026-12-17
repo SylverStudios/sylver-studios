@@ -522,6 +522,14 @@ export class Sim {
     return this.boss?.feeds === true && c.id === this.boss.id;
   }
 
+  /**
+   * The stage boss's own body: only her intended payment changes her size, so no mutation,
+   * contact or remote effect shrinks, drains, latches, stuns or knocks her.
+   */
+  private bossBody(c: Creature): boolean {
+    return this.boss !== null && c.id === this.boss.id;
+  }
+
   private fedPart(c: Creature): boolean {
     return this.boss?.feeds === true && c.parentId !== 0 && c.parentId === this.boss.id;
   }
@@ -1448,11 +1456,11 @@ export class Sim {
         s.auraRate > 0 &&
         d < auraRange + c.r * 0.5 &&
         c.species.behavior !== "spill" &&
-        !this.fedBoss(c)
+        !this.bossBody(c)
       ) {
         this.auraDrain(c, dt);
       }
-      if (sporeR > 0 && !edible && !this.fedBoss(c)) {
+      if (sporeR > 0 && !edible && !this.bossBody(c)) {
         for (const sp of this.spores) {
           if (this.time - c.lastSporeHit < 0.8) {
             break;
@@ -1493,14 +1501,14 @@ export class Sim {
     if (c.id === this.mut.latchId) {
       return;
     }
-    if (!c.species.hazard && this.huntActive() && !this.fedBoss(c)) {
+    if (!c.species.hazard && this.huntActive() && !this.bossBody(c)) {
       const push = Math.max(len(c.vx, c.vy), this.topSpeed() * 0.8);
       c.vx = nx * push;
       c.vy = ny * push;
       c.stun = Math.max(c.stun, 0.35);
       return;
     }
-    if (s.lysis && p.lungeActive > 0 && !c.species.hazard && !this.fedBoss(c)) {
+    if (s.lysis && p.lungeActive > 0 && !c.species.hazard && !this.bossBody(c)) {
       if (this.time - c.lastLysis < 0.4) {
         return;
       }
@@ -1637,7 +1645,7 @@ export class Sim {
       ...credit,
       ...(arcId === undefined ? null : { arcId }),
     });
-    if (s.titan && c) {
+    if (s.titan && c && !this.bossBody(c)) {
       this.shrinkCreature(c, 0.3, "titan");
       const kick = isApex(c.species) ? 140 : 420;
       c.vx = nx * kick;
@@ -1648,7 +1656,7 @@ export class Sim {
     if (s.molt) {
       const radius = p.r * 5 + 50;
       for (const o of this.creatures) {
-        if (!o.alive || o.species.behavior === "spill") {
+        if (!o.alive || o.species.behavior === "spill" || this.bossBody(o)) {
           continue;
         }
         if (len(o.x - p.x, o.y - p.y) - o.r < radius) {
@@ -1665,7 +1673,7 @@ export class Sim {
         p.invuln = 2.2;
         const radius = p.r * 8 + 120;
         for (const o of this.creatures) {
-          if (!o.alive || o.species.behavior === "spill") {
+          if (!o.alive || o.species.behavior === "spill" || this.bossBody(o)) {
             continue;
           }
           const ox = o.x - p.x;
@@ -1719,7 +1727,7 @@ export class Sim {
   }
 
   shrinkCreature(c: Creature, frac: number, source: string): void {
-    if (!c.alive || this.fedBoss(c)) {
+    if (!c.alive || this.bossBody(c)) {
       return;
     }
     const resist = c.species.shrinkResist ?? 1;
@@ -2074,7 +2082,7 @@ export class Sim {
     let best: Creature | undefined;
     let bestScore = Infinity;
     for (const c of this.creatures) {
-      if (!c.alive || c.edible || c.species.behavior === "spill" || this.fedBoss(c)) {
+      if (!c.alive || c.edible || c.species.behavior === "spill" || this.bossBody(c)) {
         continue;
       }
       const d = len(c.x - v.x, c.y - v.y);
@@ -2144,7 +2152,7 @@ export class Sim {
       m.parasiteCd > 0 ||
       m.latchId !== 0 ||
       c.species.hazard ||
-      this.fedBoss(c)
+      this.bossBody(c)
     ) {
       return false;
     }
@@ -2494,7 +2502,8 @@ export class Sim {
       }
       const fed = this.fedBoss(c);
       const edible = !c.species.hazard && c.r < (fed ? this.player.r : edibleR);
-      const pounceable = !fed && !edible && !c.species.hazard && this.stats.apex && c.r < pounceR;
+      const pounceable =
+        !this.bossBody(c) && !edible && !c.species.hazard && this.stats.apex && c.r < pounceR;
       if (edible !== c.edible) {
         c.edible = edible;
         if (emitFlips && c.age > 0.05) {
