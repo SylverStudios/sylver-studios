@@ -158,6 +158,8 @@ export interface EventFields {
     /** Stage-local attack number; hits and deaths name it in `atkId`. */
     id: number;
     actor: string;
+    /** The actor's creature id, so a hit row's `by` can be matched to it; absent for a Cortex link. */
+    actorId?: number;
     kind: string;
     start: number;
     rel: number | null;
@@ -188,8 +190,12 @@ export interface EventFields {
     atkId: number | null;
     tellS: number | null;
     readMs: number | null;
-    /** ms the striking body itself (a needle, not its fan) was on screen clear of the thumbs before contact. */
-    seenMs: number | null;
+    /** The striking body itself (a needle, not its fan) at contact; null without a body. */
+    by: number | null; // its creature id, as in an attack row's actorId
+    seenMs: number | null; // its unbroken streak on screen, clear of the thumbs, ending at contact
+    spdBy: number | null; // its speed
+    closeIn: number | null; // the player's speed toward it entering the frame, before knockback
+    closeBy: number | null; // its speed toward the player
     r: number;
     spill: number;
     pips: number;
@@ -216,6 +222,8 @@ export interface EventFields {
     cause: string;
     atk: string | null;
     atkId: number | null;
+    /** The killer's creature id, as in an attack row's actorId; null without a body. */
+    by: number | null;
     r: number;
     edge: number;
     killerR: number;
@@ -433,6 +441,7 @@ export const EVENT_SPECS = {
   attack: {
     id: "num",
     actor: "tok",
+    actorId: "num",
     kind: "tok",
     start: "num",
     rel: "num?",
@@ -456,7 +465,11 @@ export const EVENT_SPECS = {
     atkId: "num?",
     tellS: "num?",
     readMs: "num?",
+    by: "num?",
     seenMs: "num?",
+    spdBy: "num?",
+    closeIn: "num?",
+    closeBy: "num?",
     r: "num",
     spill: "num",
     pips: "num",
@@ -482,6 +495,7 @@ export const EVENT_SPECS = {
     cause: "tok",
     atk: "tok?",
     atkId: "num?",
+    by: "num?",
     r: "num",
     edge: "num",
     killerR: "num",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "../../sim/events.ts";
+import { HUNT_CHASE } from "../../sim/behaviors.ts";
 import { botInput, viewFor } from "../../sim/bot.ts";
 import { defaultSave, parseSave, serializeSave } from "../../sim/save.ts";
 import type { SaveData } from "../../sim/save.ts";
@@ -769,6 +770,54 @@ describe("telemetry boss fight", () => {
     expect(of(rows, "attack")[0]).toMatchObject({ kind: "fan", out: "nohit" });
   });
 
+  it("credits a hunter's contact to its chase while it chases and for two seconds after", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const amoeba = sim.debugSpawn("amoeba", 60, 0, 40);
+    sim.player.vx = 30;
+    sim.player.vy = 0;
+    amoeba.vx = -50;
+    amoeba.vy = 0;
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "alert", id: amoeba.id, x: 60, y: 0 }]);
+    frame([{ type: "huntChase", id: amoeba.id }]);
+    amoeba.mode = HUNT_CHASE;
+    for (let i = 0; i < 3 * 60; i++) {
+      frame([]);
+    }
+    frame([hitBy(sim, amoeba.id, "amoeba")]);
+    amoeba.mode = 0;
+    for (let i = 0; i < 66; i++) {
+      frame([]);
+    }
+    frame([hitBy(sim, amoeba.id, "amoeba")]);
+    for (let i = 0; i < 2 * 60; i++) {
+      frame([]);
+    }
+    frame([hitBy(sim, amoeba.id, "amoeba")]);
+    tracker.end(sim, "quit");
+    const [during, after, late] = of(rows, "hit");
+    expect(during).toMatchObject({
+      atk: "chase",
+      atkId: 1,
+      by: amoeba.id,
+      spdBy: 50,
+      closeIn: 30,
+      closeBy: 50,
+    });
+    expect(Number(during?.seenMs)).toBeGreaterThan(3000);
+    expect(after).toMatchObject({ atk: "chase", atkId: 1 });
+    expect(late).toMatchObject({ atk: "contact", atkId: null });
+    expect(of(rows, "attack")).toMatchObject([
+      { id: 1, actorId: amoeba.id, kind: "chase", out: "hit" },
+    ]);
+    expect([during, after, late].map((r) => eventProblem(r))).toEqual([null, null, null]);
+  });
+
   it("samples how many frames missed a vsync and how long the game's own frame work took", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const { rows, tracker } = tracked(sim);
@@ -847,7 +896,12 @@ describe("telemetry boss fight", () => {
     expect(Number(hit?.tellS)).toBeCloseTo(43 * dt, 2);
     expect(Number(hit?.seenMs)).toBeGreaterThan(0);
     expect(Number(hit?.seenMs)).toBeLessThanOrEqual(177 * dt * 1000 + 0.01);
-    expect(of(rows, "death")[0]).toMatchObject({ cause: "needle", atk: "fan", atkId: 1 });
+    expect(of(rows, "death")[0]).toMatchObject({
+      cause: "needle",
+      atk: "fan",
+      atkId: 1,
+      by: needle.id,
+    });
     expect(of(rows, "attack")[0]).toMatchObject({ id: 1, kind: "fan", out: "hit" });
     expect([hit, of(rows, "death")[0]].map((r) => eventProblem(r))).toEqual([null, null]);
     tracker.end(sim, "quit");

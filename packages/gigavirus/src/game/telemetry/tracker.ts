@@ -10,6 +10,9 @@ import type { Counts, EventFields, EventName, StageSummary } from "./schema.ts";
 
 export type Emit = <K extends EventName>(type: K, fields: EventFields[K]) => void;
 
+/** What a hit row says about the body that struck. */
+type StrikerFields = Pick<EventFields["hit"], "by" | "seenMs" | "spdBy" | "closeIn" | "closeBy">;
+
 /** The browser's view of one frame: its raw interval and the game's own work inside it, both in ms. */
 export interface FrameClock {
   rawMs: number;
@@ -106,10 +109,12 @@ export class PlaytestTracker {
   /** The furthest feed band reached this stage; hits, dashes and deaths report it. */
   private reached = 0;
   private spdIn = 0;
+  private readonly vIn = { x: 0, y: 0 };
+  private lookNo = 0;
   private readonly firstSight = new Map<string, number>();
   private readonly frameSeen = new Map<string, Frame>();
-  /** Per body: ms it has been on screen and clear of the thumbs, so a hit can say how long its striker showed. */
-  private readonly shownMs = new Map<number, number>();
+  /** Per body: its current unbroken streak on screen and clear of the thumbs, and the look that last saw it. */
+  private readonly shown = new Map<number, { ms: number; at: number }>();
   private lastTime = 0;
   private nextSample = SAMPLE_EVERY;
   private frames = 0;
@@ -148,7 +153,7 @@ export class PlaytestTracker {
     this.attacks.reset();
     this.boss.reset();
     this.fatalLink = null;
-    this.shownMs.clear();
+    this.shown.clear();
     this.firstSight.clear();
     this.lastTime = sim.time;
     this.nextSample = sim.time + SAMPLE_EVERY;
@@ -167,6 +172,8 @@ export class PlaytestTracker {
     this.rimS = 0;
     this.input = {};
     this.spdIn = Math.hypot(p.vx, p.vy);
+    this.vIn.x = p.vx;
+    this.vIn.y = p.vy;
     this.open = true;
     this.emit("stageStart", {
       index: sim.stage.index,
@@ -255,6 +262,36 @@ export class PlaytestTracker {
       this.livePhase = sim.phase;
     }
     this.spdIn = Math.hypot(p.vx, p.vy);
+    this.vIn.x = p.vx;
+    this.vIn.y = p.vy;
+  }
+
+  /**
+   * The striking body at contact: its unbroken uncovered streak on screen, its speed, and who
+   * was closing (the player's speed toward it entering the frame, and its speed toward her).
+   */
+  private striker(sim: TrackedSim, e: Extract<SimEvent, { type: "hit" }>): StrikerFields {
+    const c = e.byId > 0 ? sim.creatureById(e.byId) : undefined;
+    if (!c) {
+      return {
+        by: e.byId > 0 ? e.byId : null,
+        seenMs: null,
+        spdBy: null,
+        closeIn: null,
+        closeBy: null,
+      };
+    }
+    const s = this.shown.get(c.id);
+    const dx = e.fromX - e.x;
+    const dy = e.fromY - e.y;
+    const d = Math.hypot(dx, dy) || 1;
+    return {
+      by: c.id,
+      seenMs: s && s.at === this.lookNo ? hundredths(s.ms) : 0,
+      spdBy: hundredths(Math.hypot(c.vx, c.vy)),
+      closeIn: hundredths((this.vIn.x * dx + this.vIn.y * dy) / d),
+      closeBy: hundredths(-(c.vx * dx + c.vy * dy) / d),
+    };
   }
 
   private clockFields(): { late: number; work: number; workHi: number } | null {
@@ -338,7 +375,7 @@ export class PlaytestTracker {
           atkId: link?.id ?? null,
           tellS: link?.tellS ?? null,
           readMs: link?.readMs ?? null,
-          seenMs: e.byId > 0 ? Math.round((this.shownMs.get(e.byId) ?? 0) * 100) / 100 : null,
+          ...this.striker(sim, e),
           r: p.r,
           spill: e.spilled,
           pips: e.capsid,
@@ -372,6 +409,7 @@ export class PlaytestTracker {
           cause,
           atk: link?.kind ?? contact(e.killerId, cause),
           atkId: link?.id ?? null,
+          by: e.killerId > 0 ? e.killerId : null,
           r: p.r,
           edge: this.edge(sim),
           killerR: e.killerR,
@@ -447,6 +485,7 @@ export class PlaytestTracker {
    * zone do not count), and whether any food is worth eating.
    */
   private look(sim: TrackedSim, band: Band, dt: number, zones: ReadonlyArray<ViewZone>): void {
+    this.lookNo++;
     const v = sim.view;
     const p = sim.player;
     const seen = this.frameSeen;
@@ -466,7 +505,13 @@ export class PlaytestTracker {
       if (zones.length > 0 && underControl(v, zones, c.x, c.y)) {
         continue;
       }
-      this.shownMs.set(c.id, (this.shownMs.get(c.id) ?? 0) + dt * 1000);
+      const s = this.shown.get(c.id);
+      if (s && s.at === this.lookNo - 1) {
+        s.ms += dt * 1000;
+        s.at = this.lookNo;
+      } else {
+        this.shown.set(c.id, { ms: dt * 1000, at: this.lookNo });
+      }
       let f = seen.get(id);
       if (!f) {
         f = { red: 0 };
@@ -475,10 +520,10 @@ export class PlaytestTracker {
       f.red += c.edible ? 0 : 1;
     }
     band.noFoodS += food ? 0 : dt;
-    if (this.shownMs.size > SHOWN_KEEP) {
-      for (const id of this.shownMs.keys()) {
-        if (!sim.creatureById(id)?.alive) {
-          this.shownMs.delete(id);
+    if (this.shown.size > SHOWN_KEEP) {
+      for (const [id, s] of this.shown) {
+        if (s.at !== this.lookNo) {
+          this.shown.delete(id);
         }
       }
     }

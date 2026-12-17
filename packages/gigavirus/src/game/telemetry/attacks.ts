@@ -1,4 +1,5 @@
 import { ARC_INSET } from "../../sim/arcs.ts";
+import { HUNT_CHASE } from "../../sim/behaviors.ts";
 import { THREAT } from "../../sim/dishThreats.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { underControl } from "../../sim/threatGate.ts";
@@ -6,7 +7,7 @@ import type { ViewZone } from "../../sim/types.ts";
 import type { EventFields } from "./schema.ts";
 import type { Emit, TrackedSim } from "./tracker.ts";
 
-/** How long after its last release an attack can still be credited with a hit by its actor. */
+/** How long after its last release (for a chase, after the chase ends) an attack can still be credited with a hit by its actor. */
 export const ATTACK_WINDOW = 2;
 
 /** A fan stays open as long as its needles can fly, so a needle hit is credited to it. */
@@ -205,6 +206,14 @@ export class AttackLedger {
       }
       const c = sim.creatureById(a.id);
       if (c?.alive) {
+        if (
+          a.rel !== null &&
+          a.kind === "chase" &&
+          c.species.behavior === "hunt" &&
+          c.mode === HUNT_CHASE
+        ) {
+          a.last = sim.time;
+        }
         if (a.rel === null && c.x >= v.x && c.x <= v.x + v.w && c.y >= v.y && c.y <= v.y + v.h) {
           if (underControl(v, zones, c.x, c.y)) {
             a.covMs += ms;
@@ -403,6 +412,7 @@ export class AttackLedger {
     const record: EventFields["attack"] = {
       id: a.no,
       actor: a.actor,
+      ...(a.bolt ? null : { actorId: a.id }),
       kind: a.kind,
       start: a.start,
       rel: a.rel,
