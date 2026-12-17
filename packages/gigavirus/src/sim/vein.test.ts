@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { BossHost } from "./boss.ts";
 import type { SimEvent } from "./events.ts";
 import { feedPaceGain } from "./feedPace.ts";
 import { MACROPHAGE, macrophageOf } from "./macrophage.ts";
@@ -623,6 +624,33 @@ describe("macrophage", () => {
     }
     expect(over.proved).toBeLessThanOrEqual(set.length);
     expect(boss.alive).toBe(true);
+  });
+
+  it("grows in the room food she eats only once her trail is gone, never into a live part", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const mac = macrophageOf(sim.boss)!;
+    expect(missLunge(sim)?.type).toBe("bossOverextend");
+    const r0 = boss.r;
+    const host: BossHost = sim["bossHost"]();
+    mac.feed(host, r0 * r0 * 0.2);
+    for (let i = 0; i < 30; i++) {
+      stepN(sim, 1);
+      for (const c of parts(sim)) {
+        expect(len(c.x - boss.x, c.y - boss.y)).toBeGreaterThanOrEqual(
+          boss.r + MACROPHAGE.trailClear * sim.player.r - 1e-6,
+        );
+      }
+    }
+    expect(boss.r).toBeCloseTo(r0, 6);
+    for (let i = 0; i < 60 * 3 && mac.stateName() === "overextend"; i++) {
+      stepN(sim, 1);
+    }
+    const d = len(boss.x, boss.y) || 1;
+    placePlayer(sim, (-boss.x / d) * (sim.arenaR * 0.8), (-boss.y / d) * (sim.arenaR * 0.8));
+    stepN(sim, 2);
+    expect(boss.r * boss.r).toBeCloseTo(r0 * r0 * 1.2, 0);
   });
 
   it("renews a set on every miss, two sacs, then three from seven catches and four from fourteen", () => {

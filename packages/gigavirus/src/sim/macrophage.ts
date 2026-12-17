@@ -2,6 +2,7 @@ import { antibodyRadius, ANTIBODY, fireAntibody } from "./antibody.ts";
 import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
+import { FEAST } from "./feast.ts";
 import { approachAngle, clamp, len, lerp, wrapAngle } from "./math.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart } from "./species.ts";
 import { underControl } from "./threatGate.ts";
@@ -200,6 +201,7 @@ export class MacrophageBoss implements ApexBoss {
   private readonly pathY = new Float64Array(MACROPHAGE.pathSteps);
   private locked = false;
   private tellAim = 0;
+  private owed = 0;
   private readonly cue = new CueClock();
   private readonly seen = new Set<number>();
   private readonly heldAt = new Map<number, number>();
@@ -272,6 +274,29 @@ export class MacrophageBoss implements ApexBoss {
     return this.state === State.Overextend ? this.exposeAge : 0;
   }
 
+  /** Room food she eats grows her now, or is owed until no trail is planned or out. */
+  feed(host: BossHost, area: number): void {
+    this.owed += area;
+    const c = host.creatureById(this.id);
+    if (c?.alive) {
+      this.grow(host, c);
+    }
+  }
+
+  /** Grows in what she ate, but never while a trail is planned or out, and never onto the swimmer. */
+  private grow(host: BossHost, c: Creature): void {
+    if (this.owed <= 0 || this.trail || this.exposed.length > 0) {
+      return;
+    }
+    const r = Math.sqrt(c.r * c.r + this.owed);
+    const gap = len(host.playerX - c.x, host.playerY - c.y) - c.r - host.playerR;
+    if (gap - (r - c.r) < host.playerR * FEAST.growGap) {
+      return;
+    }
+    c.r = r;
+    this.owed = 0;
+  }
+
   vetoes() {
     return {
       exit: this.refused,
@@ -315,6 +340,7 @@ export class MacrophageBoss implements ApexBoss {
       return;
     }
     this.measure(c, host);
+    this.grow(host, c);
     this.budget = Math.max(MACROPHAGE.visibleBudget, reactionBudget(host.reversal));
     this.hidden = Math.max(MACROPHAGE.edgeBudget, hiddenBudget(host.reversal));
     this.trackShots(host);
