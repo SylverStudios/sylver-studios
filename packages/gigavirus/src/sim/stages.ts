@@ -29,7 +29,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     threats: "dish",
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
-      gains: [0.415, 0.535, 0.7, 1.2, 0.435],
+      gains: [0.415, 0.55, 0.603, 0.79, 0.345],
       blend: 1,
     },
   },
