@@ -85,19 +85,15 @@ describe("Vein wall and late supply", () => {
     expect(moved(140)).toBe(0);
   });
 
-  it("recycle a distant red monocyte every 1.5 s after 50% when fewer than three larger bodies show", () => {
+  it("recycle a distant red monocyte every 1.5 s from band 5 when fewer than three larger bodies show", () => {
     const t = tuning();
-    expect([t.recycleSpecies, t.recycleFrom, t.recycleEvery, t.recycleRedInView]).toEqual([
-      "monocyte",
-      0.5,
-      1.5,
-      3,
-    ]);
+    expect([t.recycleSpecies, t.recycleEvery, t.recycleRedInView]).toEqual(["monocyte", 1.5, 3]);
+    expect(radiusAt(t.recycleFrom)).toBeCloseTo(47.5, 9);
   });
 
   it("count a stationed monocyte in view toward the three-body guard", () => {
     for (const stationed of [true, false]) {
-      const sim = veinAt(0.6, { x: -200, y: -300, w: 400, h: 600 });
+      const sim = veinAt(0.85, { x: -200, y: -300, w: 400, h: 600 });
       const spots = stationed
         ? [
             [0, 220],
