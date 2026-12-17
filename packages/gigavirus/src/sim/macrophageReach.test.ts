@@ -57,8 +57,27 @@ function startReach(sim: Sim): { mac: MacrophageBoss; at: number } | null {
 
 describe("macrophage reach", () => {
   it("straightens to its full length in .32 s, then scoops 45 degrees about its planted root", () => {
-    const arm: Arm = { side: 1, root: 0, aim: 0.3, len: 300, half: 26, tip: 35, face: 0, mirror: false };
-    const q: ArmPose = { ax: 0, ay: 0, bx: 0, by: 0, half: 0, tip: 0, side: 0, k: 0, phase: "reach" };
+    const arm: Arm = {
+      side: 1,
+      root: 0,
+      aim: 0.3,
+      len: 300,
+      half: 26,
+      tip: 35,
+      face: 0,
+      mirror: false,
+    };
+    const q: ArmPose = {
+      ax: 0,
+      ay: 0,
+      bx: 0,
+      by: 0,
+      half: 0,
+      tip: 0,
+      side: 0,
+      k: 0,
+      phase: "reach",
+    };
     armAt(arm, 0, 0, 200, 0, q);
     expect(len(q.bx - q.ax, q.by - q.ay)).toBeCloseTo(0, 6);
     expect(q.ax).toBeCloseTo(200 * MACROPHAGE.reachRoot, 6);
