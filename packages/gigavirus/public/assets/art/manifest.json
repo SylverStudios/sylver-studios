@@ -701,6 +701,18 @@
     "bodyRadius": 92.2
   },
   {
+    "key": "fx.apex.feed",
+    "file": "fx.apex.feed.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 5,
+    "fps": 0,
+    "loop": false,
+    "originX": 48,
+    "originY": 32
+  },
+  {
     "key": "bg.dish.base",
     "file": "bg.dish.base.png",
     "type": "image",

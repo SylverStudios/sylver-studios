@@ -208,6 +208,14 @@
     "loop": false
   },
   {
+    "key": "sfx.apex.feed",
+    "files": ["sfx.apex.feed.ogg", "sfx.apex.feed.mp3"],
+    "type": "sfx",
+    "volume": 0.75,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.outbreak",
     "files": ["sfx.outbreak.ogg", "sfx.outbreak.mp3"],
     "type": "sfx",
