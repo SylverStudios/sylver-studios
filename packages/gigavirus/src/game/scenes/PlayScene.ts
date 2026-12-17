@@ -25,8 +25,8 @@ import { PULSE } from "../../sim/rotiferPulse.ts";
 import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
-import { ParallaxSpecks } from "../render/ambience.ts";
-import { ReachSpecks } from "../render/reachSpecks.ts";
+import { FleckSprites, ParallaxSpecks } from "../render/ambience.ts";
+import { REACH_FLECKS, ReachFlecks } from "../render/reachFlecks.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose } from "../render/colonyFx.ts";
@@ -112,7 +112,8 @@ export class PlayScene extends Phaser.Scene {
   private fleeCue = false;
   private promptBox: ViewRect | null = null;
   private specks!: ParallaxSpecks;
-  private readonly reachSpecks = new ReachSpecks();
+  private flecks!: FleckSprites;
+  private readonly reachFlecks = new ReachFlecks();
   private bokeh!: ParallaxSpecks;
   private vignette!: Phaser.GameObjects.Image;
   private flashRect!: Phaser.GameObjects.Image;
@@ -273,6 +274,7 @@ export class PlayScene extends Phaser.Scene {
       [0.18, 0.45],
       false,
     );
+    this.flecks = new FleckSprites(this, this.bgLayer, REACH_FLECKS.max);
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
@@ -573,15 +575,16 @@ export class PlayScene extends Phaser.Scene {
     this.dishRail.update(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.colonyFx.updateRail(sim, view, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.specks.update(dtReal, this.camDir.x, this.camDir.y, zoom);
-    this.reachSpecks.update(
+    this.reachFlecks.update(
       sim,
-      this.specks,
+      this.flecks,
       {
         x: this.camDir.x + this.camDir.shakeX / zoom,
         y: this.camDir.y + this.camDir.shakeY / zoom,
         zoom,
         w: services.layout.w,
         h: services.layout.h,
+        dpr: services.layout.dpr,
       },
       dt,
     );
@@ -1310,28 +1313,10 @@ export class PlayScene extends Phaser.Scene {
         if (this.outbreak) {
           break;
         }
-        const c = this.sim.creatureById(e.id);
         const name = speciesById(e.species)?.name ?? e.species;
         hud().threatCallout(name.toUpperCase());
         hud().alertMark(e.id);
         services.audio.play("sfx.enemy.alert", { volume: 0.85, rate: 0.8 });
-        const r = c?.r ?? 20;
-        for (const k of e.species === "rotifer" ? [] : [1.1, 1.4]) {
-          this.rings.add({
-            x: e.x,
-            y: e.y,
-            r0: r * k,
-            r1: r * 2.6,
-            width: r * 0.18,
-            color: 0xff_6a_3d,
-            alpha: 0.85,
-            life: 0.9,
-            follow: () => {
-              const t = this.sim.creatureById(e.id);
-              return t ? { x: t.x, y: t.y } : { x: e.x, y: e.y };
-            },
-          });
-        }
         break;
       }
       case "alert": {
