@@ -288,7 +288,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
     for (;;) {
       const close = this.partners(c.id, release, host);
       if (close.length === 0) {
-        if (this.soloProof(c, host)) {
+        if (this.soloProof(c, host) || this.overAmbient(c, host)) {
           this.metrics.lockProofs++;
           if (!veinExitClear(host, Math.max(0, veinReact(host) - (t - start)))) {
             this.metrics.retimed++;
@@ -360,6 +360,22 @@ export class VeinThreats implements StageThreats, ThreatReader {
     const q = c.species.params;
     const dash = (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1) * (q.dashTime ?? 0.4);
     return len(c.x - p.x, c.y - p.y) - c.r - p.r < dash;
+  }
+
+  /** Whether this is dispatch's own attack locking while any other attack is live: a tell, a commit or a volley in flight. */
+  private overAmbient(c: Creature, host: ThreatHost): boolean {
+    if (!this.dispatch.owns(c.id)) {
+      return false;
+    }
+    for (const o of host.creatures) {
+      if (!o.alive || o.id === c.id) {
+        continue;
+      }
+      if (o.species.id === "antibody" ? o.parentId !== c.id : veinTelling(o) || veinCommitted(o)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Whether this monocyte stands where a dam would close a real exit (see DAM_SPOT). */

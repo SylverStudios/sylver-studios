@@ -361,4 +361,33 @@ describe("Vein dispatch's band-5 keeper", () => {
     expect(waits.length).toBeGreaterThan(3);
     expect(Math.max(...waits)).toBeLessThan(0.6);
   });
+
+  it("exit-proves its own volley at lock whenever another attack is live", () => {
+    const sim = veinAt(52, ["bcell", "monocyte"]);
+    const t = threats(sim);
+    const d = t.dispatch;
+    let stray = sim.debugSpawn("antibody", 0, -900, 8);
+    let locks = 0;
+    let unproven = 0;
+    for (let i = 0; i < 40 * 60; i++) {
+      if (!stray.alive) {
+        stray = sim.debugSpawn("antibody", 0, -900, 8);
+      }
+      stray.lifetime = Number.POSITIVE_INFINITY;
+      stray.vx = 0;
+      stray.vy = 0;
+      sim.setPlayerRadius(52);
+      sim.setView(phone(sim));
+      const before = t.metrics.lockProofs;
+      sim.step(dt, lap(sim));
+      for (const e of sim.drainEvents()) {
+        if (e.type === "attackLock" && d.owns(e.id)) {
+          locks++;
+          unproven += t.metrics.lockProofs === before ? 1 : 0;
+        }
+      }
+    }
+    expect(locks).toBeGreaterThan(3);
+    expect(unproven).toBe(0);
+  });
 });

@@ -84,6 +84,11 @@ export class VeinDispatch {
     return this.keepers;
   }
 
+  /** Whether this body's attack is dispatch's own: the hunter out now or last sent, or a keeper. */
+  owns(id: number): boolean {
+    return id !== 0 && (id === this.id || id === this.last || this.keepers.includes(id));
+  }
+
   /** `busy`: a tell, lunge, dam or pursuit is in play. `skip`: bodies another rule already steers. */
   update(host: ThreatHost, busy: boolean, skip: ReadonlySet<number>): void {
     const t = host.time;
