@@ -34,7 +34,8 @@ let runId = "";
 let runStartedAt = 0;
 let tuning = "";
 let stepAt = 0;
-const clock = { rawMs: 0, workMs: 0 };
+let draws = 0;
+const clock = { rawMs: 0, workMs: 0, draws: 0 };
 
 function now(): number {
   return performance.now();
@@ -447,22 +448,54 @@ function frame(
   }
 }
 
+type DrawCall = (...args: Array<never>) => void;
+
+/** The WebGL renderer's two draw entry points; every batch and filter pass goes through them. */
+interface DrawCalls {
+  type: number;
+  drawElements?: DrawCall;
+  drawInstancedArrays?: DrawCall;
+}
+
 interface FrameLoop {
   events: { on(event: "prestep" | "postrender", fn: () => void): void };
   loop: { rawDelta: number };
+  renderer?: DrawCalls | null;
 }
 
 /** Times each frame from the game loop's step to the end of its render, so samples can tell a slow frame from a capped one. */
 function watchFrames(game: FrameLoop): void {
+  let counting = false;
   game.events.on("prestep", () => {
     stepAt = performance.now();
     clock.rawMs = game.loop.rawDelta;
+    if (!counting && game.renderer) {
+      countDraws(game.renderer);
+      counting = true;
+    }
   });
   game.events.on("postrender", () => {
+    clock.draws = draws;
+    draws = 0;
     if (stepAt > 0) {
       clock.workMs = performance.now() - stepAt;
     }
   });
+}
+
+function counted(renderer: DrawCalls, draw: DrawCall | undefined): DrawCall | undefined {
+  return (
+    draw &&
+    ((...args) => {
+      draws++;
+      draw.apply(renderer, args);
+    })
+  );
+}
+
+function countDraws(renderer: DrawCalls): void {
+  renderer.drawElements = counted(renderer, renderer.drawElements);
+  renderer.drawInstancedArrays = counted(renderer, renderer.drawInstancedArrays);
 }
 
 function event<K extends EventName>(type: K, fields: EventFields[K]): void {
