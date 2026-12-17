@@ -484,6 +484,9 @@ describe("Dish body-read attacks", () => {
     size.pow = 0;
     DISPATCH.on = false;
     GIANT_ROUTE.on = false;
+    const pace = stageById("dish").feedPace!;
+    const gains = pace.gains;
+    pace.gains = [0.43, 0.55, 0.603, 0.81, 0.32];
     try {
       playDish(
         27,
@@ -504,6 +507,7 @@ describe("Dish body-read attacks", () => {
       );
     } finally {
       size.pow = pow;
+      pace.gains = gains;
       DISPATCH.on = true;
       GIANT_ROUTE.on = true;
     }
@@ -786,7 +790,7 @@ describe("Shared exit proof by input", () => {
       ...crowdedProofs(3, true),
       ...crowdedProofs(7, true),
       ...crowdedProofs(13, true),
-      ...crowdedProofs(15, true),
+      ...crowdedProofs(17, true),
     ];
     expect(calls.some((c) => c.reads === 2 && c.ready)).toBe(true);
     expect(calls.some((c) => c.reads === 3 && c.ready)).toBe(true);
@@ -848,8 +852,8 @@ function steadyHost(sim: Sim, t: number): ThreatHost {
 }
 
 describe("Dish dispatch", () => {
-  it("sends one still-red hunter to a clear shoulder ahead of his next meal, from the second band", () => {
-    const { sim, threats, p, meal, hunter } = sendScene(16);
+  it("sends one still-red hunter to a clear shoulder ahead of his next meal, from the third band", () => {
+    const { sim, threats, p, meal, hunter } = sendScene(24);
     let t = SEND_AT;
     threats.update(steadyHost(sim, t), dt);
     const sent = threats.dispatched;
@@ -873,7 +877,7 @@ describe("Dish dispatch", () => {
   });
 
   it("closes in the hunter's own gait: no faster than its species speed, turning at a finite rate", () => {
-    const { sim, threats, hunter } = sendScene(16);
+    const { sim, threats, hunter } = sendScene(24);
     const t = SEND_AT;
     threats.update(steadyHost(sim, t), dt);
     const sent = threats.dispatched!;
@@ -893,22 +897,24 @@ describe("Dish dispatch", () => {
     );
   });
 
-  it("sends nobody until the intro after he first reaches the second band is up", () => {
-    const { sim, threats, hunter } = sendScene(16);
+  it("sends nobody until the intro after he first reaches the third band is up", () => {
+    const { sim, threats, hunter } = sendScene(24);
     threats.update(steadyHost(sim, SEND_AT - dt), dt);
     expect(threats.dispatched).toBeUndefined();
     threats.update(steadyHost(sim, SEND_AT), dt);
     expect(threats.dispatched?.id).toBe(hunter.id);
   });
 
-  it("sends nobody in the opening band or while the opening grace still holds", () => {
-    const early = sendScene(10);
-    for (let t = SEND_AT; t < SEND_AT + 3; t += dt) {
-      early.threats.update(steadyHost(early.sim, t), dt);
-      expect(early.threats.dispatched).toBeUndefined();
-      expect(early.threats.takeCall()).toBeUndefined();
+  it("sends nobody in the first two bands or while the opening grace still holds", () => {
+    for (const r of [10, 16]) {
+      const early = sendScene(r);
+      for (let t = SEND_AT; t < SEND_AT + 3; t += dt) {
+        early.threats.update(steadyHost(early.sim, t), dt);
+        expect(early.threats.dispatched).toBeUndefined();
+        expect(early.threats.takeCall()).toBeUndefined();
+      }
     }
-    const grace = sendScene(16);
+    const grace = sendScene(24);
     for (let t = SEND_AT; t < SEND_AT + 3; t += dt) {
       grace.threats.update({ ...steadyHost(grace.sim, t), graceR: 80 }, dt);
       expect(grace.threats.dispatched).toBeUndefined();
@@ -916,7 +922,7 @@ describe("Dish dispatch", () => {
   });
 
   it("waits for a quiet spell after an alert before sending the next hunter", () => {
-    const { sim, threats, hunter } = sendScene(16);
+    const { sim, threats, hunter } = sendScene(24);
     const amoeba = sim.debugSpawn("amoeba", -260, -150, sim.player.r * 3);
     amoeba.mode = 1;
     let t = SEND_AT;

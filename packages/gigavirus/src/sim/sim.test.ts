@@ -6,9 +6,11 @@ import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
-import { STAGES } from "./stages.ts";
+import { STAGES, stageById } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, SimInput, ViewZone } from "./types.ts";
+
+const SLOP19_DISH_GAINS = [0.43, 0.55, 0.603, 0.81, 0.32];
 
 const dt = 1 / 60;
 
@@ -699,9 +701,13 @@ describe("spawn director", () => {
   it("shows the alert gate a hunter's world velocity, not its scaled one: SLOP-19's natural seed 326", () => {
     DISPATCH.on = false;
     GIANT_ROUTE.on = false;
+    const pace = stageById("dish").feedPace!;
+    const gains = pace.gains;
+    pace.gains = SLOP19_DISH_GAINS;
     onTestFinished(() => {
       DISPATCH.on = true;
       GIANT_ROUTE.on = true;
+      pace.gains = gains;
     });
     const sim = new Sim({ seed: 326, stageId: "dish" });
     let k = 1;
@@ -718,9 +724,13 @@ describe("spawn director", () => {
   it("refuses an alert the exit proof fails at world velocity: SLOP-19's staged seed 3", () => {
     DISPATCH.on = false;
     GIANT_ROUTE.on = false;
+    const pace = stageById("dish").feedPace!;
+    const gains = pace.gains;
+    pace.gains = SLOP19_DISH_GAINS;
     onTestFinished(() => {
       DISPATCH.on = true;
       GIANT_ROUTE.on = true;
+      pace.gains = gains;
     });
     const sim = new Sim({ seed: 3, stageId: "dish" });
     const sizeSpeed = sim.sizeSpeed.bind(sim);
