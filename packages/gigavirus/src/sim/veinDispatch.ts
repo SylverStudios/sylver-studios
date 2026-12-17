@@ -13,7 +13,8 @@ import { VEIN_DAM, veinCommitted, veinRecovering, veinTelling } from "./veinBeha
  * off-screen one is moved to the screen's edge on that side, and it closes there, so its own
  * tell starts under every usual read rule, lock and exit proof. An approach that fails (it
  * falls behind her, turns to food or runs past `giveUp`) is dropped, and the next dispatch
- * repositions. From band 5 a red attacker is kept on hand when every native one has become food.
+ * repositions. From band 5 one red attacker is kept on hand when every native one has become food:
+ * a single keeper, the only body ever sized past its species, reused off screen for as long as it lives.
  */
 export const VEIN_DISPATCH = {
   quiet: 2,
@@ -39,7 +40,7 @@ export const VEIN_DISPATCH = {
   /** Approach speed, as a multiple of the hunter's own top speed. */
   pace: 1.8,
   steer: 3,
-  /** Band 5's kept attacker: sized this far above her edible radius, at least its native size. */
+  /** Band 5's keeper: sized this far above her edible radius, at least its native size. */
   keep: { fromR: 47.5, species: "bcell", above: 1.12 },
 } as const;
 
@@ -59,14 +60,19 @@ export class VeinDispatch {
   private id = 0;
   private staged = 0;
   private stagedAt = 0;
+  private keeper = 0;
   private since = 0;
   private side = 1;
   private busyAt = Number.NEGATIVE_INFINITY;
   private firstAt = Number.NEGATIVE_INFINITY;
-  readonly metrics = { sent: 0, moved: 0, spawned: 0, dropped: 0 };
+  readonly metrics = { sent: 0, moved: 0, spawned: 0, dropped: 0, keepers: 0 };
 
   get hunterId(): number {
     return this.id;
+  }
+
+  get keeperId(): number {
+    return this.keeper;
   }
 
   /** `busy`: a tell, lunge, dam or pursuit is in play. `skip`: bodies another rule already steers. */
@@ -97,7 +103,7 @@ export class VeinDispatch {
     const staged = this.staged ? host.byId(this.staged) : undefined;
     if (this.staged && (!staged || !this.waits(staged, host))) {
       if (staged) {
-        staged.noCull = false;
+        staged.noCull = staged.id === this.keeper;
       }
       this.staged = 0;
     }
@@ -167,6 +173,9 @@ export class VeinDispatch {
     if (id === this.staged) {
       this.staged = 0;
     }
+    if (id === this.keeper) {
+      this.keeper = 0;
+    }
   }
 
   private holds(c: Creature, host: ThreatHost): boolean {
@@ -188,7 +197,7 @@ export class VeinDispatch {
   private drop(host: ThreatHost): void {
     const c = this.id ? host.byId(this.id) : undefined;
     if (c) {
-      c.noCull = false;
+      c.noCull = c.id === this.keeper;
     }
     this.id = 0;
   }
@@ -349,7 +358,10 @@ export class VeinDispatch {
         pick = c;
       }
     }
-    const template = pick ?? (stage ? undefined : onScreen) ?? this.reserve(host, roster, red);
+    pick ??= this.reuse(host, roster, red, skip);
+    const ready = pick ?? (stage ? undefined : onScreen);
+    const spare = ready ? undefined : this.reserve(host, roster, red);
+    const template = ready ?? spare;
     if (!template) {
       return;
     }
@@ -386,6 +398,10 @@ export class VeinDispatch {
     born.heading = Math.atan2(spot.y - door.y, spot.x - door.x);
     born.noCull = true;
     this.metrics.spawned++;
+    if (spare?.keep) {
+      this.keeper = born.id;
+      this.metrics.keepers++;
+    }
     this.begin(born, host, stage);
   }
 
@@ -426,12 +442,38 @@ export class VeinDispatch {
     return (def.minProgress ?? 0) <= 0 || !host.debuted || host.debuted.has(def.id);
   }
 
-  /** A body to bring in when none of the roster is red and free: a native size that is still red, or band 5's kept attacker. */
+  /** The keeper, off screen and free but no longer red: sized back up out of sight to be sent again. */
+  private reuse(
+    host: ThreatHost,
+    roster: ReadonlyArray<string>,
+    red: number,
+    skip: ReadonlySet<number>,
+  ): Creature | undefined {
+    const c = this.keeper ? host.byId(this.keeper) : undefined;
+    if (
+      !c?.alive ||
+      !roster.includes(c.species.id) ||
+      skip.has(c.id) ||
+      touchesView(host.view, c.x, c.y, c.r + 6) ||
+      veinTelling(c) ||
+      veinCommitted(c) ||
+      veinRecovering(c)
+    ) {
+      return undefined;
+    }
+    if (c.r < red) {
+      c.r = Math.max(bodyRadius(c.species), host.edibleR * VEIN_DISPATCH.keep.above);
+      c.spawnR = c.r;
+    }
+    return c;
+  }
+
+  /** A body to bring in when none of the roster is red and free: a native size that is still red, or band 5's keeper while none lives. */
   private reserve(
     host: ThreatHost,
     roster: ReadonlyArray<string>,
     red: number,
-  ): { species: SpeciesDef; r: number } | undefined {
+  ): { species: SpeciesDef; r: number; keep?: boolean } | undefined {
     const p = host.player;
     for (const id of roster) {
       const def = speciesById(id);
@@ -449,17 +491,17 @@ export class VeinDispatch {
     }
     const k = VEIN_DISPATCH.keep;
     const def = speciesById(k.species);
-    if (p.r >= k.fromR && def && this.alive(host, def.id, red) < (def.maxAlive ?? Infinity)) {
-      return { species: def, r: Math.max(bodyRadius(def), host.edibleR * k.above) };
+    if (p.r >= k.fromR && def && !(this.keeper && host.byId(this.keeper)?.alive)) {
+      return { species: def, r: Math.max(bodyRadius(def), host.edibleR * k.above), keep: true };
     }
     return undefined;
   }
 
-  /** Live bodies of a species, of at least radius `least`. */
-  private alive(host: ThreatHost, id: string, least = 0): number {
+  /** Live bodies of a species. */
+  private alive(host: ThreatHost, id: string): number {
     let n = 0;
     for (const c of host.creatures) {
-      if (c.alive && c.species.id === id && c.r >= least) {
+      if (c.alive && c.species.id === id) {
         n++;
       }
     }

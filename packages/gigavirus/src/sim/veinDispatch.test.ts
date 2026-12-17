@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
+import { bodyRadius, SPECIES } from "./species.ts";
 import { touchesView } from "./threatGate.ts";
 import type { StageThreats } from "./threatGate.ts";
 import type { SimInput, ViewRect } from "./types.ts";
@@ -122,6 +123,57 @@ function dispatches(sim: Sim, seconds: number): Array<Sent> {
   return sent;
 }
 
+const NATIVE_MAX = bodyRadius(SPECIES.bcell) * 1.25;
+
+interface Kept {
+  /** Frames with more oversized red B-cells than the one keeper, or one that is not the keeper. */
+  over: number;
+  /** Frames with the keeper oversized and red to her. */
+  kept: number;
+  /** Distinct keepers over the run. */
+  keepers: number;
+}
+
+/** Runs `seconds` with her radius set to `radius(t)` each frame, counting oversized red B-cells against the keeper. */
+function keepRun(
+  sim: Sim,
+  seconds: number,
+  radius: (t: number) => number,
+  steer: (sim: Sim, t: number) => SimInput,
+): Kept {
+  const d = threats(sim).dispatch;
+  const keepers = new Set<number>();
+  let over = 0;
+  let kept = 0;
+  for (let i = 0; i < seconds * 60; i++) {
+    const t = i / 60;
+    sim.setPlayerRadius(radius(t));
+    sim.setView(phone(sim));
+    sim.step(dt, steer(sim, t));
+    sim.drainEvents();
+    const er = sim.edibleRadius();
+    const big = sim.creatures.filter(
+      (c) => c.alive && c.species.id === "bcell" && c.r > NATIVE_MAX + 1e-6 && c.r >= er,
+    );
+    if (big.length > 1 || big.some((c) => c.id !== d.keeperId)) {
+      over++;
+    }
+    if (big.length === 1) {
+      kept++;
+    }
+    if (d.keeperId !== 0) {
+      keepers.add(d.keeperId);
+    }
+  }
+  return { over, kept, keepers: keepers.size };
+}
+
+/** Her edible radius in the seed-129 arrival as it staged second and third keepers on the old dispatch. */
+const seed129 = (t: number) => (t < 9.5 ? 51.9 : t < 12.9 ? 54.56 : 57.91);
+
+const ramp = (from: number, to: number, seconds: number) => (t: number) =>
+  from + (to - from) * Math.min(1, t / seconds);
+
 describe("Vein dispatch", () => {
   it("sends one red hunter, after two quiet seconds, from off screen to a shoulder ahead of her, and it tells", () => {
     const sent = dispatches(veinAt(20, ["neutrophil"]), 30);
@@ -147,5 +199,51 @@ describe("Vein dispatch", () => {
     const sent = dispatches(veinAt(52, ["bcell", "monocyte"]), 20);
     expect(sent.length).toBeGreaterThan(2);
     expect(sent.every((s) => s.red)).toBe(true);
+  });
+});
+
+describe("Vein dispatch's band-5 keeper", () => {
+  it("stays one body through rapid reversals", () => {
+    const sim = veinAt(52, ["bcell", "monocyte"]);
+    const run = keepRun(
+      sim,
+      40,
+      () => 52,
+      (_s, t) => ({
+        moveX: 0,
+        moveY: Math.floor(t / 0.8) % 2 === 0 ? 1 : -1,
+        lunge: false,
+      }),
+    );
+    expect(run).toMatchObject({ over: 0, keepers: 1 });
+    expect(run.kept).toBeGreaterThan(600);
+  });
+
+  it("is reused rather than replaced while she grows past it", () => {
+    const sim = veinAt(48, ["bcell", "monocyte"]);
+    const run = keepRun(sim, 40, ramp(48, 55.5, 36), (s) => lap(s));
+    expect(run.over).toBe(0);
+    expect(run.kept).toBeGreaterThan(600);
+  });
+
+  it("never lets a spill re-red a second oversized body", () => {
+    const sim = veinAt(55.5, ["bcell", "monocyte"]);
+    const run = keepRun(sim, 40, ramp(55.5, 48, 36), (s) => lap(s));
+    expect(run.over).toBe(0);
+    expect(run.kept).toBeGreaterThan(600);
+  });
+
+  it("holds one keeper through the seed-129 growth (edible 51.9, then 54.56, then 57.91)", () => {
+    const sim = veinAt(48, ["bcell", "monocyte"]);
+    sim.applyMutation("receptor");
+    const m = sim.edibleRadius() / sim.player.r;
+    const run = keepRun(
+      sim,
+      20,
+      (t) => seed129(t) / m,
+      (s) => lap(s),
+    );
+    expect(run).toMatchObject({ over: 0, keepers: 1 });
+    expect(run.kept).toBeGreaterThan(300);
   });
 });
