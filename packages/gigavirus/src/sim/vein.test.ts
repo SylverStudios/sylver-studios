@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
 import { feedPaceGain } from "./feedPace.ts";
-import { biteTargets, MACROPHAGE } from "./macrophage.ts";
+import { biteTargets, MACROPHAGE, macrophageOf } from "./macrophage.ts";
 import { len, TAU } from "./math.ts";
 import { nextStage, syntheticCarry } from "./progression.ts";
 import { Sim } from "./sim.ts";
@@ -316,55 +316,99 @@ function bossSim(): Sim {
   return sim;
 }
 
+function inward(sim: Sim, gap: number): void {
+  const boss = sim.bossCreature()!;
+  const d = len(boss.x, boss.y);
+  const ux = d > 1 ? -boss.x / d : 1;
+  const uy = d > 1 ? -boss.y / d : 0;
+  const k = boss.r + sim.player.r + gap;
+  placePlayer(sim, boss.x + ux * k, boss.y + uy * k);
+}
+
+function missLunge(sim: Sim): SimEvent | undefined {
+  const boss = sim.bossCreature()!;
+  inward(sim, 200);
+  let windup = false;
+  for (let i = 0; i < 60 * 12 && !windup; i++) {
+    windup = stepN(sim, 1).some(
+      (e) => e.type === "enemyWindup" && e.id === boss.id && e.kind === "lunge",
+    );
+    if (!windup) {
+      inward(sim, 200);
+    }
+  }
+  if (!windup) {
+    return undefined;
+  }
+  for (let i = 0; i < 180; i++) {
+    const d = boss.r + sim.player.r + 160;
+    const sx = -Math.sin(boss.heading) * d;
+    const sy = Math.cos(boss.heading) * d;
+    const k = len(boss.x + sx, boss.y + sy) <= len(boss.x - sx, boss.y - sy) ? 1 : -1;
+    placePlayer(sim, boss.x + sx * k, boss.y + sy * k);
+    const over = stepN(sim, 1).find((e) => e.type === "bossOverextend");
+    if (over) {
+      return over;
+    }
+  }
+  return undefined;
+}
+
 describe("macrophage", () => {
-  it("arrives as the Vein's apex with five lysosomes in reserve", () => {
+  it("arrives much larger than the swimmer, a feeding boss with no sacs out", () => {
     const sim = bossSim();
     const boss = sim.bossCreature()!;
     expect(sim.phase).toBe("boss");
     expect(boss.species.id).toBe("macrophage");
-    expect(boss.r).toBeGreaterThan(sim.player.r);
-    expect(sim.bossParts()).toEqual({ left: 5, total: 5 });
+    expect(boss.r).toBe(MACROPHAGE.radius);
+    expect(boss.r).toBeGreaterThan(sim.player.r * 3);
+    expect(sim.boss!.feeds).toBe(true);
+    expect(sim.bossParts()).toEqual({ left: 0, total: 0 });
     expect(sim.creatures.some((c) => c.species.id === "lysosome")).toBe(false);
   });
 
-  it("overextends after a missed lunge: sheds mass and exposes edible lysosomes", () => {
+  it("a missed lunge costs her nothing and puts two sacs out into open water on her flanks", () => {
     const sim = bossSim();
     sim.godMode = true;
     const boss = sim.bossCreature()!;
-    placePlayer(sim, boss.x + boss.r + sim.player.r + 120, boss.y);
-    let windup = false;
-    for (let i = 0; i < 60 * 8 && !windup; i++) {
-      const ev = stepN(sim, 1);
-      windup = ev.some((e) => e.type === "enemyWindup" && e.id === boss.id && e.kind === "lunge");
-      if (!windup) {
-        placePlayer(sim, boss.x + boss.r + sim.player.r + 120, boss.y);
-      }
-    }
-    expect(windup).toBe(true);
-    placePlayer(sim, boss.x, boss.y + boss.r + sim.player.r + 400);
-    const r0 = boss.r;
-    let over: SimEvent | undefined;
-    for (let i = 0; i < 120 && !over; i++) {
-      over = stepN(sim, 1).find((e) => e.type === "bossOverextend");
-      sim.player.x = boss.x;
-      sim.player.y = boss.y + boss.r + sim.player.r + 400;
-    }
+    const mac = macrophageOf(sim.boss)!;
+    const A = boss.r * boss.r;
+    const P = sim.player.r * sim.player.r;
+    const over = missLunge(sim);
     expect(over).toBeDefined();
-    expect(boss.r).toBeLessThan(r0);
-    stepN(sim, Math.ceil(MACROPHAGE.lysosomeEmerge / dt) + 1);
-    const lys = sim.creatures.filter((c) => c.species.id === "lysosome");
-    expect(lys).toHaveLength(5);
-    expect(lys.every((l) => l.edible)).toBe(true);
+    expect(boss.r * boss.r).toBeCloseTo(A, 6);
+    const sacs = sim.creatures.filter((c) => c.alive && c.species.id === "lysosome");
+    expect(sacs).toHaveLength(MACROPHAGE.sacSets[0]);
+    expect(sim.bossParts()).toEqual({ left: 2, total: 2 });
+    expect(sacs.every((c) => mac.intangible(c))).toBe(true);
+    const bearings = sacs.map((c) => {
+      const a = Math.atan2(c.y - boss.y, c.x - boss.x) - boss.heading;
+      return Math.abs(((a + Math.PI * 3) % TAU) - Math.PI);
+    });
+    for (const b of bearings) {
+      expect(b).toBeCloseTo((MACROPHAGE.sacFans[0][0] * Math.PI) / 180, 1);
+    }
+    stepN(sim, Math.ceil(MACROPHAGE.sacTravel / dt) + 1);
+    for (const c of sacs) {
+      expect(mac.intangible(c)).toBe(false);
+      expect(c.edible).toBe(true);
+      expect(c.r).toBeCloseTo(sim.player.r * MACROPHAGE.sacRadius, 0);
+      expect(len(c.x - boss.x, c.y - boss.y) - boss.r).toBeGreaterThan(sim.player.r);
+    }
     const r1 = boss.r;
-    placePlayer(sim, lys[0].x, lys[0].y);
+    placePlayer(sim, sacs[0].x, sacs[0].y);
     const eaten = stepN(sim, 1);
+    const eat = eaten.find((e) => e.type === "eat" && e.id === sacs[0].id);
+    expect(eat?.type === "eat" && eat.gain).toBeCloseTo(MACROPHAGE.sacGain * P, 3);
     expect(eaten.some((e) => e.type === "bossShrink")).toBe(true);
-    expect(boss.r).toBeCloseTo(r1 * Math.sqrt(1 - MACROPHAGE.lysosomeMassLoss), 3);
-    expect(sim.bossParts().left).toBe(4);
-    placePlayer(sim, boss.x, boss.y + boss.r + sim.player.r + 600);
+    expect(boss.r * boss.r).toBeCloseTo(r1 * r1 - MACROPHAGE.sacLoss * A, 3);
+    expect(mac.sacsCaught()).toBe(1);
+    expect(sim.bossParts()).toEqual({ left: 1, total: 2 });
+    inward(sim, 500);
     const later = stepN(sim, Math.ceil(MACROPHAGE.overextendTime / dt) + 2);
     expect(later.some((e) => e.type === "bossRetract")).toBe(true);
     expect(sim.creatures.some((c) => c.species.id === "lysosome")).toBe(false);
+    expect(sim.bossParts()).toEqual({ left: 0, total: 0 });
   });
 
   it("points OVEREXTENDED! at the edible gold sacs outside the body, nearest first", () => {
@@ -374,28 +418,11 @@ describe("macrophage", () => {
     const targets: Array<Creature> = [];
     const aim = () => biteTargets(sim.creatures, boss, sim.player.x, sim.player.y, targets);
     expect(aim()).toHaveLength(0);
-    placePlayer(sim, boss.x + boss.r + sim.player.r + 120, boss.y);
-    let windup = false;
-    for (let i = 0; i < 60 * 8 && !windup; i++) {
-      const ev = stepN(sim, 1);
-      windup = ev.some((e) => e.type === "enemyWindup" && e.id === boss.id && e.kind === "lunge");
-      if (!windup) {
-        placePlayer(sim, boss.x + boss.r + sim.player.r + 120, boss.y);
-      }
-    }
-    expect(windup).toBe(true);
-    let over = false;
-    for (let i = 0; i < 120 && !over; i++) {
-      placePlayer(sim, boss.x + 90, boss.y + boss.r + sim.player.r + 400);
-      over = stepN(sim, 1).some((e) => e.type === "bossOverextend");
-    }
-    expect(over).toBe(true);
-    expect(sim.creatures.filter((c) => c.species.id === "lysosome")).toHaveLength(5);
-    expect(aim()).toHaveLength(0);
-    stepN(sim, Math.ceil(MACROPHAGE.lysosomeEmerge / dt) + 1);
+    expect(missLunge(sim)).toBeDefined();
+    stepN(sim, Math.ceil(MACROPHAGE.sacTravel / dt) + 1);
     const p = sim.player;
     const sacs = [...aim()];
-    expect(sacs).toHaveLength(5);
+    expect(sacs).toHaveLength(2);
     for (const s of sacs) {
       expect(s.species.id).toBe("lysosome");
       expect(s.parentId).toBe(boss.id);
@@ -416,36 +443,82 @@ describe("macrophage", () => {
     );
     placePlayer(sim, nearest.x, nearest.y);
     stepN(sim, 1);
-    expect(aim()).toHaveLength(4);
+    expect(aim()).toHaveLength(1);
     expect(targets).not.toContain(nearest);
-    placePlayer(sim, boss.x, boss.y + boss.r + sim.player.r + 600);
+    inward(sim, 500);
     stepN(sim, Math.ceil(MACROPHAGE.overextendTime / dt) + 2);
     expect(aim()).toHaveLength(0);
   });
 
-  it("fires telegraphed antibody volleys and calls recruits that feed you", () => {
+  it("renews a set on every miss, two sacs, then three from seven catches and four from fourteen", () => {
     const sim = bossSim();
     sim.godMode = true;
-    const boss = sim.bossCreature()!;
+    const mac = macrophageOf(sim.boss)!;
+    const sets: Array<number> = [];
+    const caughtAt: Array<number> = [];
+    for (let k = 0; k < 9; k++) {
+      caughtAt.push(mac.sacsCaught());
+      const over = missLunge(sim);
+      expect(over?.type).toBe("bossOverextend");
+      sets.push(over?.type === "bossOverextend" ? over.exposed : 0);
+      stepN(sim, Math.ceil(MACROPHAGE.sacInert / dt) + 1);
+      for (const c of sim.creatures.filter((q) => q.alive && q.species.id === "lysosome")) {
+        placePlayer(sim, c.x, c.y);
+        stepN(sim, 1);
+      }
+      inward(sim, 500);
+      stepN(sim, Math.ceil((MACROPHAGE.overextendTime + MACROPHAGE.missRecover) / dt) + 2);
+    }
+    expect(caughtAt).toEqual([0, 2, 4, 6, 8, 11, 14, 18, 22]);
+    expect(sets).toEqual([2, 2, 2, 2, 3, 3, 4, 4, 4]);
+  });
+
+  it("buds two real pairs of small recruits, then no more; each is gone after five seconds or in her body", () => {
+    const sim = bossSim();
+    sim.godMode = true;
     let volley = 0;
-    let recruits = 0;
-    let edibleRecruit = false;
-    for (let i = 0; i < 60 * 20; i++) {
-      placePlayer(sim, boss.x + boss.r + sim.player.r + 500, boss.y);
+    const buds: Array<number> = [];
+    const seen = new Map<number, number>();
+    for (let i = 0; i < 60 * 45; i++) {
+      inward(sim, 500);
       for (const e of stepN(sim, 1)) {
         if (e.type === "antibodyFire" && e.boss) {
           volley = e.count;
         }
         if (e.type === "bossBud") {
-          recruits += e.count;
-          const rec = sim.creatures.filter((c) => c.species.id === "recruit");
-          edibleRecruit ||= rec.some((c) => c.r < sim.player.r);
+          buds.push(e.count);
+        }
+      }
+      for (const c of sim.creatures) {
+        if (c.alive && c.species.id === "recruit") {
+          if (!seen.has(c.id)) {
+            seen.set(c.id, sim.time);
+            expect(c.r).toBeLessThanOrEqual(sim.player.r * MACROPHAGE.recruitRatio[1] + 1e-6);
+            expect(c.r).toBeLessThan(sim.player.r);
+          }
+          expect(sim.time - seen.get(c.id)!).toBeLessThanOrEqual(MACROPHAGE.recruitLife + dt);
         }
       }
     }
     expect(volley).toBe(MACROPHAGE.volleyShots);
-    expect(recruits).toBeGreaterThanOrEqual(3);
-    expect(edibleRecruit).toBe(true);
+    expect(buds).toEqual([MACROPHAGE.recruitCount, MACROPHAGE.recruitCount]);
+    expect(seen.size).toBe(MACROPHAGE.recruitPairs * MACROPHAGE.recruitCount);
+    expect(sim.creatures.some((c) => c.alive && c.species.id === "recruit")).toBe(false);
+  });
+
+  it("never lunges at a swimmer who has no way out of it", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const ev: Array<SimEvent> = [];
+    for (let i = 0; i < 60 * 12; i++) {
+      placePlayer(sim, boss.x + boss.r + sim.player.r + 12, boss.y);
+      ev.push(...stepN(sim, 1));
+    }
+    expect(ev.some((e) => e.type === "bossSurge")).toBe(false);
+    expect(ev.some((e) => e.type === "enemyWindup" && e.id === boss.id && e.kind === "lunge")).toBe(
+      false,
+    );
   });
 
   it("flips to edible and flees once smaller, then is devoured into the Outbreak", () => {
