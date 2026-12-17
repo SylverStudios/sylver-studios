@@ -368,6 +368,22 @@
     "loop": false
   },
   {
+    "key": "sfx.macrophage.reach.charge",
+    "files": ["sfx.macrophage.reach.charge.ogg", "sfx.macrophage.reach.charge.mp3"],
+    "type": "sfx",
+    "volume": 0.95,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.macrophage.reach.sweep",
+    "files": ["sfx.macrophage.reach.sweep.ogg", "sfx.macrophage.reach.sweep.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.macrophage.expose",
     "files": ["sfx.macrophage.expose.ogg", "sfx.macrophage.expose.mp3"],
     "type": "sfx",
