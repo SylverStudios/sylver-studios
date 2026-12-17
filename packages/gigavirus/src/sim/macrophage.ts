@@ -145,6 +145,8 @@ export const MACROPHAGE = {
   callFar: 0.85,
   /** Swimmer radii the source keeps from her skin, so the wall, not she, reads as the thrower. */
   callApart: 3,
+  /** Net radii of screen the source needs around it to open a tell, so the camera's drift keeps it in view. */
+  callInset: 3,
   recoilSpeed: 65,
   fleeSpeedFactor: 0.5,
   enrageMass: 0.5,
@@ -2357,9 +2359,9 @@ export class MacrophageBoss implements ApexBoss {
   }
 
   /** The wall source and the net forming at it read: on screen with the net's margin, clear of the thumbs and the boss bar. */
-  private sourceShown(host: BossHost, call: { wx: number; wy: number }): boolean {
+  private sourceShown(host: BossHost, call: { wx: number; wy: number }, inset = 1): boolean {
     const v = host.view;
-    const m = this.netR(host);
+    const m = this.netR(host) * inset;
     return (
       readable(v, host.zones, call.wx, call.wy, m) &&
       !this.coveredAt(host, v, call.wx, call.wy, m, true)
@@ -2431,7 +2433,7 @@ export class MacrophageBoss implements ApexBoss {
           continue;
         }
         const call0 = { wx, wy, h0: 0, turn: 0 };
-        if (!this.sourceShown(host, call0)) {
+        if (!this.sourceShown(host, call0, MACROPHAGE.callInset)) {
           continue;
         }
         const t = d / v;
