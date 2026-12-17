@@ -63,7 +63,7 @@ export const MACROPHAGE = {
   sacSets: [2, 3, 4] as const,
   sacFrom: [0, 7, 14] as const,
   sacRadius: 0.245,
-  sacLoss: 0.032,
+  sacLoss: 0.019,
   sacGain: 0.014,
   flipFloor: 0.8,
   volleyInterval: 7,
