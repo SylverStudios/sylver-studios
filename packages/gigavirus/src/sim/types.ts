@@ -114,7 +114,7 @@ export interface StageDef {
   director?: Partial<DirectorTuning>;
   feedGrowthScale?: number;
   feedPace?: FeedPace;
-  threats?: "dish" | "vein";
+  threats?: "dish" | "vein" | "cortex";
 }
 
 export interface HunterSlots {

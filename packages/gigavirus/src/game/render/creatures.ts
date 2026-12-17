@@ -18,6 +18,11 @@ export interface CreaturePose {
   transverse: number;
 }
 
+export interface CreatureSkin {
+  key: string;
+  frame: number;
+}
+
 interface BendRopes {
   outline: Phaser.GameObjects.Rope;
   sep: Phaser.GameObjects.Rope;
@@ -45,6 +50,8 @@ export interface CreatureVisual {
   shrinkPulse: number;
   hold: number;
   ropes: BendRopes | null;
+  skin: string;
+  skinFrame: number;
 }
 
 export const TELL_CSS = 4.6;
@@ -94,6 +101,7 @@ export class CreatureRenderer {
   private time = 0;
   bendOf: ((c: Creature) => CreatureBend | undefined) | null = null;
   poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
+  skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
     this.scene = scene;
@@ -169,6 +177,8 @@ export class CreatureRenderer {
       shrinkPulse: 0,
       hold: 0,
       ropes: null,
+      skin: "",
+      skinFrame: 0,
     };
     this.views.set(c.id, v);
     return v;
@@ -328,7 +338,9 @@ export class CreatureRenderer {
     t: number,
     pounceWindow: boolean,
   ): void {
+    this.applySkin(c, v, this.skinOf?.(c));
     const art = v.art;
+    const skinned = v.skin !== "";
     const baseScale = c.r / art.bodyRadius;
     const speed = Math.hypot(c.vx, c.vy);
     const wob = c.species.wobble;
@@ -359,6 +371,10 @@ export class CreatureRenderer {
       const q = Math.sin(t * 40) * 0.04 * Math.min(1, c.telegraph * 3);
       sx *= 1 + q;
       sy *= 1 - q;
+    }
+    if (skinned) {
+      sx = 1;
+      sy = 1;
     }
     if (c.stun > 0) {
       v.body.setRotation(v.body.rotation + Math.sin(t * 25) * 0.15);
@@ -397,7 +413,7 @@ export class CreatureRenderer {
       pulse = 0.5 + 0.5 * Math.sin(t * 7 + v.phase);
       color = lerpColor(0xd6_3a_1f, COLORS.danger, pulse);
       alpha = 0.78 + 0.22 * pulse;
-      if (c.telegraph > 0) {
+      if (c.telegraph > 0 && !skinned) {
         color = lerpColor(color, 0xff_ff_ff, 0.5 + 0.5 * Math.sin(t * flickerRate(30)));
         pulse = 1;
       }
@@ -409,7 +425,7 @@ export class CreatureRenderer {
     const separated = !c.edible && c.species.behavior !== "spill";
     const sepTexels = separated ? Math.max(1, SEPARATOR_CSS / texelCss) : 0;
     const ringTexels = Math.max(1, MIN_OUTLINE_CSS / texelCss);
-    const R = Math.max(1, art.outlineRadius);
+    const R = Math.max(1, art.outlineRadii[v.skinFrame] ?? art.outlineRadius);
     const grow = 1 + v.pop * 0.35 + pulse * 0.03;
     const k = ((R - 1 + sepTexels + ringTexels) / R) * grow;
     const o = v.outline;
@@ -555,6 +571,40 @@ export class CreatureRenderer {
     }
     place(ropes.body, art.fw, scale, 1000 - c.r);
     ropes.body.setAlpha(v.body.alpha);
+  }
+
+  private applySkin(c: Creature, v: CreatureVisual, skin: CreatureSkin | undefined): void {
+    const key = skin && services.art.has(skin.key) ? skin.key : "";
+    const frame = key ? (skin?.frame ?? 0) : 0;
+    if (key === v.skin && frame === v.skinFrame) {
+      return;
+    }
+    const art = services.art.get(key || c.species.artKey);
+    const framed = art.outlineRadii.length > 0;
+    if (key !== v.skin) {
+      v.art = art;
+      v.body.stop();
+      v.body.setTexture(art.tex, frame);
+      v.body.setOrigin(art.originX, art.originY);
+      if (!key && art.anim) {
+        v.body.play({ key: art.anim, startFrame: Math.floor(Math.random() * art.frames) });
+      }
+      const olTex = art.outline || art.tex;
+      const ox = (art.originX * art.fw + art.outlinePad) / (art.fw + art.outlinePad * 2);
+      const oy = (art.originY * art.fh + art.outlinePad) / (art.fh + art.outlinePad * 2);
+      for (const o of [v.outline, v.sep]) {
+        o.setTexture(olTex, framed ? frame : undefined);
+        o.setOrigin(ox, oy);
+      }
+    } else {
+      v.body.setFrame(frame);
+      if (framed) {
+        v.outline.setFrame(frame);
+        v.sep.setFrame(frame);
+      }
+    }
+    v.skin = key;
+    v.skinFrame = frame;
   }
 
   private takeRopes(v: CreatureVisual): BendRopes {

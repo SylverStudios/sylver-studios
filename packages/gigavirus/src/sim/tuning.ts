@@ -34,6 +34,7 @@ export const TUNING = {
 
   lunge: {
     speedMult: 2.6,
+    exitMult: 1.15,
     duration: 0.22,
     cooldown: 2.5,
     invulnTime: 0.15,

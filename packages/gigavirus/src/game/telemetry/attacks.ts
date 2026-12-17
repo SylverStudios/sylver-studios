@@ -1,6 +1,7 @@
 import type { SimEvent } from "../../sim/events.ts";
 import { underControl } from "../../sim/threatGate.ts";
 import type { ViewZone } from "../../sim/types.ts";
+import type { EventFields } from "./schema.ts";
 import type { Emit, TrackedSim } from "./tracker.ts";
 
 /** How long after its last release an attack can still be credited with a hit by its actor. */
@@ -22,6 +23,9 @@ interface Attack {
   covMs: number;
   gap: number;
   hit: boolean;
+  target?: string;
+  lock?: number;
+  reason?: string;
 }
 
 export interface AttackLink {
@@ -60,13 +64,20 @@ export class AttackLedger {
   onEvent(e: SimEvent, sim: TrackedSim): void {
     switch (e.type) {
       case "dishTell":
-        this.start(sim, e.id, e.kind);
+        this.start(sim, e.id, e.kind, e.target);
         break;
       case "dishFire":
         this.release(sim, e.id, e.kind);
         break;
+      case "attackLock": {
+        const a = this.live.find((x) => x.id === e.id && x.rel === null);
+        if (a) {
+          a.lock = sim.time;
+        }
+        break;
+      }
       case "tellCancel":
-        this.cancel(sim, e.id);
+        this.cancel(sim, e.id, undefined, e.reason);
         break;
       case "colonyAttack":
         if (e.phase === "fire") {
@@ -160,7 +171,7 @@ export class AttackLedger {
     return this.live.find((a) => a.id === id && a.rel === null && a.kind === kind);
   }
 
-  private start(sim: TrackedSim, id: number, kind: string): void {
+  private start(sim: TrackedSim, id: number, kind: string, target?: string): void {
     const prev = this.telling(id, kind);
     if (prev) {
       this.resolve(sim, prev, "restart");
@@ -178,6 +189,7 @@ export class AttackLedger {
       covMs: 0,
       gap: Number.POSITIVE_INFINITY,
       hit: false,
+      target,
     });
   }
 
@@ -201,9 +213,10 @@ export class AttackLedger {
     this.release(sim, id, kind);
   }
 
-  private cancel(sim: TrackedSim, id: number, kind?: string): void {
+  private cancel(sim: TrackedSim, id: number, kind?: string, reason?: string): void {
     for (const a of this.live) {
       if (a.id === id && a.rel === null && (kind === undefined || a.kind === kind)) {
+        a.reason = reason;
         this.resolve(sim, a, "cancel");
       }
     }
@@ -211,7 +224,7 @@ export class AttackLedger {
 
   private resolve(sim: TrackedSim, a: Attack, out: string): void {
     this.live = this.live.filter((x) => x !== a);
-    this.emit("attack", {
+    const record: EventFields["attack"] = {
       id: a.no,
       actor: a.actor,
       kind: a.kind,
@@ -222,6 +235,16 @@ export class AttackLedger {
       readMs: told(a) ? a.readMs : null,
       covMs: told(a) ? a.covMs : null,
       gap: Number.isFinite(a.gap) ? a.gap : null,
-    });
+    };
+    if (a.target !== undefined) {
+      record.target = a.target;
+    }
+    if (a.lock !== undefined) {
+      record.lock = a.lock;
+    }
+    if (a.reason !== undefined) {
+      record.reason = a.reason;
+    }
+    this.emit("attack", record);
   }
 }
