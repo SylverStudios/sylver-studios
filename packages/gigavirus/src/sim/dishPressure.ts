@@ -11,6 +11,9 @@ export interface DishPressure {
   chaseAccel: number;
   chaseSense: number;
   chaseGiveUp: number;
+  chaseMost: number;
+  chaseRest: number;
+  chaseRead: number;
   huntersEarly: number;
   huntersLate: number;
   huntersLateAt: number;
@@ -35,6 +38,9 @@ export const DISH_PRESSURE_OFF: Readonly<DishPressure> = {
   chaseAccel: 90,
   chaseSense: 300,
   chaseGiveUp: 2.4,
+  chaseMost: Number.POSITIVE_INFINITY,
+  chaseRest: 0,
+  chaseRead: 0,
   huntersEarly: 99,
   huntersLate: 99,
   huntersLateAt: 1,
@@ -59,6 +65,9 @@ export const DISH_PRESSURE: DishPressure = {
   chaseAccel: 300,
   chaseSense: 440,
   chaseGiveUp: 1.4,
+  chaseMost: 2.5,
+  chaseRest: 2,
+  chaseRead: 1,
   huntersEarly: 1,
   huntersLate: 2,
   huntersLateAt: 0.65,

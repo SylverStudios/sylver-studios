@@ -109,6 +109,43 @@ describe("Dish pressure", () => {
     expect(alerts(under, 1)).toHaveLength(1);
   });
 
+  it("end a pursuit after chaseMost and rest chaseRest before the next alert", () => {
+    const sim = quietDish({ x: -300, y: -300, w: 600, h: 600 }, 10);
+    const a = sim.debugSpawn("amoeba", 160, 0, 40);
+    a.age = 10;
+    let chaseFrom = Number.NaN;
+    const chases: Array<number> = [];
+    let endedAt = Number.NaN;
+    const rests: Array<number> = [];
+    for (let t = 0; t < 14; t += dt) {
+      sim.player.x = 0;
+      sim.player.y = 0;
+      sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+      for (const e of sim.drainEvents()) {
+        if (e.type === "huntChase" && e.id === a.id) {
+          chaseFrom = sim.time;
+        }
+        if (e.type === "alert" && e.id === a.id && !Number.isNaN(endedAt)) {
+          rests.push(sim.time - endedAt);
+          endedAt = Number.NaN;
+        }
+      }
+      if (!Number.isNaN(chaseFrom) && a.mode !== 2) {
+        chases.push(sim.time - chaseFrom);
+        chaseFrom = Number.NaN;
+        endedAt = sim.time;
+      }
+    }
+    expect(chases.length).toBeGreaterThanOrEqual(2);
+    for (const c of chases) {
+      expect(c).toBeLessThanOrEqual(DISH_PRESSURE.chaseMost + 2 * dt);
+    }
+    expect(rests.length).toBeGreaterThanOrEqual(1);
+    for (const r of rests) {
+      expect(r).toBeGreaterThanOrEqual(DISH_PRESSURE.chaseRest - dt);
+    }
+  });
+
   it("restore the old pursuit with the off arm, keeping the cue rule", () => {
     setDishPressure(DISH_PRESSURE_OFF);
     const sim = quietDish({ x: -150, y: -100, w: 300, h: 200 }, 10);

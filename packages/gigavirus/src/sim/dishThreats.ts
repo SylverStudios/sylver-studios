@@ -4,7 +4,14 @@ import { approachAngle, clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
 import { slideOnDish } from "./player.ts";
 import type { PlayerBody } from "./player.ts";
 import type { Rng } from "./rng.ts";
-import { PULSE, PULSE_TELL, pullEnvelope, pulseAccel, pulseReach } from "./rotiferPulse.ts";
+import {
+  PULSE,
+  PULSE_TELL,
+  pullEnvelope,
+  pulseAccel,
+  pulseReach,
+  stepPulseFlow,
+} from "./rotiferPulse.ts";
 import { SPECIES } from "./species.ts";
 import {
   clearOfControls,
@@ -251,6 +258,7 @@ interface ExitCandidate {
   pulse?: { aim: number; fireAt: number; endAt: number };
 }
 const ROUTE_AT = { x: 0, y: 0 };
+const ROUTE_FLOW = { x: 0, y: 0 };
 
 interface RouteWorld {
   at(o: Creature, dt: number, out: { x: number; y: number }): void;
@@ -271,6 +279,14 @@ function tellFor(kind: DishAttackKind, c: Creature): number {
     case "inhale":
       return PULSE.gape;
   }
+}
+
+function reactTime(host: ThreatHost): number {
+  return host.touch ? PULSE.reactTouch : PULSE.react;
+}
+
+function dashExit(host: ThreatHost): boolean {
+  return !host.touch && host.player.dash === true;
 }
 
 function cancelReason(
@@ -814,6 +830,17 @@ export class DishThreats implements StageThreats, ThreatReader {
         open++;
       }
     }
+    for (const c of DISH_PRESSURE.chaseRead > 0 ? host.creatures : []) {
+      if (
+        c.alive &&
+        c.species.behavior === "hunt" &&
+        c.r >= host.edibleR &&
+        (c.mode === HUNT_ALERT || c.mode === HUNT_CHASE) &&
+        !this.attacks.has(c.id)
+      ) {
+        open++;
+      }
+    }
     if (first && open > 0) {
       return false;
     }
@@ -1000,7 +1027,11 @@ export class DishThreats implements StageThreats, ThreatReader {
     if (!this.slots.room(hunters, host.progress)) {
       return false;
     }
+    if (DISH_PRESSURE.chaseRead > 0 && !this.roomForRead(host, false)) {
+      return false;
+    }
     this.slots.take(t);
+    this.lastCommit = t;
     return true;
   }
 
@@ -1113,7 +1144,10 @@ export class DishThreats implements StageThreats, ThreatReader {
         continue;
       }
       const pulse = { aim: aim.aim, fireAt: t + PULSE.gape, endAt: t + PULSE.gape + PULSE.pull };
-      if (!this.lanesApart(c, aim.aim, host) || !this.exitHolds({ c, pulse }, host, PULSE.react)) {
+      if (
+        !this.lanesApart(c, aim.aim, host) ||
+        !this.exitHolds({ c, pulse }, host, reactTime(host), dashExit(host))
+      ) {
         continue;
       }
       this.commitPulse(c, aim, host);
@@ -1173,7 +1207,10 @@ export class DishThreats implements StageThreats, ThreatReader {
       return undefined;
     }
     const room = Math.max(0, d - c.r * 1.5 - p.r);
-    const lead = closing > 1 ? Math.min(PULSE.gape, room / closing) : PULSE.gape;
+    const lead =
+      closing > 1
+        ? Math.min(PULSE.gape + PULSE.leadPull, room / closing)
+        : PULSE.gape + PULSE.leadPull;
     const fx = p.x + p.vx * lead;
     const fy = p.y + p.vy * lead;
     const aim = Math.atan2(fy - c.y, fx - c.x);
@@ -1202,7 +1239,12 @@ export class DishThreats implements StageThreats, ThreatReader {
     return true;
   }
 
-  private exitHolds(cand: ExitCandidate, host: ThreatHost, reactLeft: number): boolean {
+  private exitHolds(
+    cand: ExitCandidate,
+    host: ThreatHost,
+    reactLeft: number,
+    dash = false,
+  ): boolean {
     const p = host.player;
     const u = p.r;
     const c = cand.c;
@@ -1252,18 +1294,25 @@ export class DishThreats implements StageThreats, ThreatReader {
     const other = { x: 0, y: 0 };
     const at = { x: 0, y: 0 };
     const flow = { x: 0, y: 0 };
+    const water = { x: 0, y: 0 };
     const reach = cand.pulse ? pulseReach(c) : 0;
+    const dashAt = Math.max(reactLeft, lunge, step);
+    const dashV = top * TUNING.lunge.speedMult;
     const ok: Array<boolean> = [];
     const key: Array<boolean> = [];
     for (let j = 0; j < n; j++) {
       const dx = Math.cos((j * 2 * Math.PI) / n);
       const dy = Math.sin((j * 2 * Math.PI) / n);
       let any = false;
-      for (const mag of mags) {
+      for (const mag of dash ? [...mags, -1] : mags) {
+        const dashing = mag < 0;
+        const m = dashing ? 1 : mag;
         body.x = p.x;
         body.y = p.y;
         body.vx = p.vx;
         body.vy = p.vy;
+        water.x = p.flowX ?? 0;
+        water.y = p.flowY ?? 0;
         let clear = true;
         for (let i = 1; i * step <= end + 1e-9 && clear; i++) {
           const t = i * step;
@@ -1274,23 +1323,42 @@ export class DishThreats implements StageThreats, ThreatReader {
               body.vy = (body.vy / s0) * top * TUNING.lunge.exitMult;
             }
             const held = t <= reactLeft + 1e-9;
-            stepBody(host, body, held ? hx : dx * mag, held ? hy : dy * mag, step);
-            if (cand.pulse && now + t >= cand.pulse.fireAt && now + t < cand.pulse.endAt) {
-              const k = pullEnvelope(now + t - cand.pulse.fireAt, cand.pulse.endAt - now - t);
-              const a = cand.pulse.aim;
-              const mx = c.x + Math.cos(a) * c.r * PULSE.mouth;
-              const my = c.y + Math.sin(a) * c.r * PULSE.mouth;
-              pulseAccel(mx, my, a, reach, body.x, body.y, u, k, pull);
-              body.vx += pull.x * step;
-              body.vy += pull.y * step;
+            const burst = t - dashAt;
+            if (dashing && burst > 1e-9 && burst <= TUNING.lunge.duration + 1e-9) {
+              body.vx = dx * dashV;
+              body.vy = dy * dashV;
+            } else if (
+              dashing &&
+              burst > TUNING.lunge.duration &&
+              burst - step <= TUNING.lunge.duration
+            ) {
+              body.vx = dx * top * TUNING.lunge.exitMult;
+              body.vy = dy * top * TUNING.lunge.exitMult;
+            } else {
+              stepBody(host, body, held ? hx : dx * m, held ? hy : dy * m, step);
             }
-            this.pullAt(body.x, body.y, t, other, c.id);
-            body.vx += other.x * step;
-            body.vy += other.y * step;
+          }
+          pull.x = 0;
+          pull.y = 0;
+          if (cand.pulse && now + t >= cand.pulse.fireAt && now + t < cand.pulse.endAt) {
+            const k = pullEnvelope(now + t - cand.pulse.fireAt, cand.pulse.endAt - now - t);
+            const a = cand.pulse.aim;
+            const mx = c.x + Math.cos(a) * c.r * PULSE.mouth;
+            const my = c.y + Math.sin(a) * c.r * PULSE.mouth;
+            pulseAccel(mx, my, a, reach, body.x, body.y, u, k, pull);
+          }
+          this.pullAt(body.x, body.y, t, other, c.id);
+          const bursting =
+            t <= lunge + 1e-9 || (dashing && t > dashAt && t - dashAt <= TUNING.lunge.duration);
+          if (bursting) {
+            water.x = 0;
+            water.y = 0;
+          } else {
+            stepPulseFlow(water, pull.x + other.x, pull.y + other.y, step, top);
           }
           host.flowAt(body.x, body.y, flow);
-          body.x += (body.vx + flow.x) * step;
-          body.y += (body.vy + flow.y) * step;
+          body.x += (body.vx + flow.x + water.x) * step;
+          body.y += (body.vy + flow.y + water.y) * step;
           slideOnDish(body, host.arenaR, TUNING.player.wallFriction, step);
           if (plan) {
             const br = DishThreats.bodyAt(c, plan, t, tell);
@@ -1329,7 +1397,7 @@ export class DishThreats implements StageThreats, ThreatReader {
         }
         if (clear) {
           any = true;
-          if (mag === 1 && j % (n / 8) === 0) {
+          if (m === 1 && j % (n / 8) === 0) {
             key[j] = true;
           }
         }
@@ -1434,8 +1502,8 @@ export class DishThreats implements StageThreats, ThreatReader {
   private lockPulse(c: Creature, a: Attack, host: ThreatHost): boolean {
     a.locked = true;
     const pulse = { aim: a.aim, fireAt: a.fireAt, endAt: a.endAt };
-    const left = Math.max(0, PULSE.react - (host.time - a.t0));
-    const blocked = !this.exitHolds({ c, pulse }, host, left);
+    const left = Math.max(0, reactTime(host) - (host.time - a.t0));
+    const blocked = !this.exitHolds({ c, pulse }, host, left, dashExit(host));
     if (!blocked) {
       host.emit({ type: "attackLock", id: c.id });
     }
@@ -1451,7 +1519,7 @@ export class DishThreats implements StageThreats, ThreatReader {
         a.goal = Math.atan2(meal.y - c.y, meal.x - c.x);
       } else if (!a.meal) {
         const p = host.player;
-        const lead = Math.max(0, a.fireAt - t);
+        const lead = Math.max(0, a.fireAt - t) + PULSE.leadPull;
         a.goal = Math.atan2(p.y + p.vy * lead - c.y, p.x + p.vx * lead - c.x);
       }
       a.aim = approachAngle(a.aim, a.goal, PULSE.turn * dt);
@@ -1710,6 +1778,8 @@ export class DishThreats implements StageThreats, ThreatReader {
     let y = p.y;
     let vx = p.vx;
     let vy = p.vy;
+    ROUTE_FLOW.x = p.flowX ?? 0;
+    ROUTE_FLOW.y = p.flowY ?? 0;
     for (let t = step; t <= THREAT.routeHorizon; t += step) {
       const ox = o.x + o.vx * t * 0.5;
       const oy = o.y + o.vy * t * 0.5;
@@ -1723,13 +1793,12 @@ export class DishThreats implements StageThreats, ThreatReader {
       }
       vx += wx;
       vy += wy;
-      if (world) {
-        world.pull(x, y, t, ROUTE_AT);
-        vx += ROUTE_AT.x * step;
-        vy += ROUTE_AT.y * step;
-      }
-      x += vx * step;
-      y += vy * step;
+      ROUTE_AT.x = 0;
+      ROUTE_AT.y = 0;
+      world?.pull(x, y, t, ROUTE_AT);
+      stepPulseFlow(ROUTE_FLOW, ROUTE_AT.x, ROUTE_AT.y, step, top);
+      x += (vx + ROUTE_FLOW.x) * step;
+      y += (vy + ROUTE_FLOW.y) * step;
       const br = DishThreats.bodyAt(c, plan, t, tell);
       if (len(BODY.x - x, BODY.y - y) < u + br + margin) {
         return false;

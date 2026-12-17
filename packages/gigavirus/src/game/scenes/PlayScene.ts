@@ -527,6 +527,7 @@ export class PlayScene extends Phaser.Scene {
       sim.setView(this.viewRect());
       const zones = this.controlZones();
       sim.setControlZones(zones);
+      sim.setTouchInput(this.touchInput());
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
       const tracker = run.ctx?.tracker;
       tracker?.observe(sim);
@@ -647,10 +648,15 @@ export class PlayScene extends Phaser.Scene {
     return zones;
   }
 
+  private touchInput(): boolean {
+    const L = services.layout;
+    return run.input.scheme === "touch" || (L.touch && !this.controls.devices.has("mouse+keys"));
+  }
+
   private touchZones(): Array<ViewZone> {
     const L = services.layout;
     const i = run.input;
-    if (i.scheme !== "touch" && (!L.touch || this.controls.devices.has("mouse+keys"))) {
+    if (!this.touchInput()) {
       return [];
     }
     const held = !i.stickActive
@@ -1357,6 +1363,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "heldBack":
+      case "huntChase":
       case "attackLock": {
         break;
       }

@@ -22,7 +22,12 @@ export const PULSE = {
   lipSpan: 0.55,
   capSmall: 0.7,
   capGain: 0.55,
+  innerCap: 1.55,
+  flowMax: 0.7,
+  flowOut: 0.1,
+  leadPull: 0.25,
   fadeFrom: 0.4,
+  fadeTo: 0.62,
   fadeDepth: 0.85,
   smallR: 15,
   fullR: 22.5,
@@ -36,6 +41,7 @@ export const PULSE = {
   approach: -1,
   mealMin: 0.18,
   react: 0.23,
+  reactTouch: 0.4,
   headings: 16,
   proofStep: 1 / 30,
   proofMin: 1.5,
@@ -68,8 +74,37 @@ export function plainAccel(r: number): number {
 
 export function playerPulseCap(r: number, d = 0, reach = 1): number {
   const u = clamp01((r - PULSE.smallR) / (PULSE.fullR - PULSE.smallR));
-  const fade = 1 - PULSE.fadeDepth * clamp01((d / reach - PULSE.fadeFrom) / (1 - PULSE.fadeFrom));
+  if (d <= reach * PULSE.fadeFrom) {
+    const full = Math.max(PULSE.innerCap, PULSE.capSmall + PULSE.capGain);
+    return plainAccel(r) * (PULSE.capSmall + (full - PULSE.capSmall) * u);
+  }
+  const span = PULSE.fadeTo - PULSE.fadeFrom;
+  const fade = 1 - PULSE.fadeDepth * clamp01((d / reach - PULSE.fadeFrom) / span);
   return plainAccel(r) * (PULSE.capSmall + PULSE.capGain * u) * fade;
+}
+
+export function stepPulseFlow(
+  flow: PulseVec,
+  ax: number,
+  ay: number,
+  dt: number,
+  top: number,
+): PulseVec {
+  if (ax === 0 && ay === 0) {
+    const keep = Math.exp(-dt / PULSE.flowOut);
+    flow.x *= keep;
+    flow.y *= keep;
+    return flow;
+  }
+  flow.x += ax * dt;
+  flow.y += ay * dt;
+  const most = PULSE.flowMax * top;
+  const s = len(flow.x, flow.y);
+  if (s > most) {
+    flow.x *= most / s;
+    flow.y *= most / s;
+  }
+  return flow;
 }
 
 export function pulseAccel(

@@ -22,7 +22,14 @@ import { composeOpening } from "./opening.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
-import { coneAccel, mouthOf, PULSE, pulseAccel, pulseReach } from "./rotiferPulse.ts";
+import {
+  coneAccel,
+  mouthOf,
+  PULSE,
+  pulseAccel,
+  pulseReach,
+  stepPulseFlow,
+} from "./rotiferPulse.ts";
 import type { PulseVec } from "./rotiferPulse.ts";
 import type { RunCarry } from "./progression.ts";
 import { Rng, hashString } from "./rng.ts";
@@ -212,6 +219,8 @@ export class Sim {
   boss: ApexBoss | null = null;
   readonly twist: StageTwist | null;
   readonly drift: Vec2 = { x: 0, y: 0 };
+  readonly pulseFlow: Vec2 = { x: 0, y: 0 };
+  private touchInput = false;
   private readonly flowTmp: Vec2 = { x: 0, y: 0 };
   private levelOffset = 0;
   pendingLevels = 0;
@@ -380,6 +389,10 @@ export class Sim {
 
   setControlZones(zones: ReadonlyArray<ViewZone>): void {
     this.controlZones = zones;
+  }
+
+  setTouchInput(touch: boolean): void {
+    this.touchInput = touch;
   }
 
   progress(): number {
@@ -652,8 +665,8 @@ export class Sim {
     }
     stepPlayerVelocity(p, input.moveX, input.moveY, this.moveStats(), dt, p.lungeActive > 0);
     this.flowAt(p.x, p.y, this.drift);
-    p.x += (p.vx + this.drift.x) * dt;
-    p.y += (p.vy + this.drift.y) * dt;
+    p.x += (p.vx + this.drift.x + this.pulseFlow.x) * dt;
+    p.y += (p.vy + this.drift.y + this.pulseFlow.y) * dt;
     p.onWall = slideOnDish(p, this.arenaR, TUNING.player.wallFriction, dt);
     const sp = len(p.vx, p.vy);
     if (sp > 4) {
@@ -702,6 +715,8 @@ export class Sim {
     p.lungeDirY = aim.y;
     p.lungeActive = TUNING.lunge.duration;
     p.lungeInvuln = TUNING.lunge.invulnTime;
+    this.pulseFlow.x = 0;
+    this.pulseFlow.y = 0;
     if (p.lungeCharges === this.stats.lungeCharges) {
       p.lungeCd = this.stats.lungeCooldown;
     }
@@ -742,6 +757,8 @@ export class Sim {
             accel: DISH_PRESSURE.chaseAccel,
             sense: DISH_PRESSURE.chaseSense,
             giveUp: DISH_PRESSURE.chaseGiveUp,
+            most: DISH_PRESSURE.chaseMost,
+            rest: DISH_PRESSURE.chaseRest,
             wallLane: DISH_PRESSURE.wallLane,
           }
         : undefined,
@@ -955,11 +972,8 @@ export class Sim {
     }
   }
 
-  private pullPlayer(dt: number): void {
+  private pulsePlayer(): boolean {
     const p = this.player;
-    if (!p.alive || this.phase === "dead" || this.graceRadius() > 0) {
-      return;
-    }
     const edible = this.edibleRadius();
     for (const rot of this.creatures) {
       if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible) {
@@ -971,12 +985,30 @@ export class Sim {
       }
       if (pulse.player > 0 && p.r < rot.r) {
         const m = mouthOf(rot, pulse.aim, PULSE_MOUTH);
-        pulseAccel(m.x, m.y, pulse.aim, pulseReach(rot), p.x, p.y, p.r, pulse.player, PULSE_PULL);
-        p.vx += PULSE_PULL.x * dt;
-        p.vy += PULSE_PULL.y * dt;
+        const reach = pulseReach(rot);
+        pulseAccel(m.x, m.y, pulse.aim, reach, p.x, p.y, p.r, pulse.player, PULSE_PULL);
       }
+      return true;
+    }
+    return false;
+  }
+
+  private pullPlayer(dt: number): void {
+    const p = this.player;
+    PULSE_PULL.x = 0;
+    PULSE_PULL.y = 0;
+    const live = p.alive && this.phase !== "dead" && this.graceRadius() <= 0;
+    const pulsing = live && this.pulsePlayer();
+    if (p.lungeActive > 0) {
+      this.pulseFlow.x = 0;
+      this.pulseFlow.y = 0;
+    } else {
+      stepPulseFlow(this.pulseFlow, PULSE_PULL.x, PULSE_PULL.y, dt, this.topSpeed());
+    }
+    if (!live || pulsing) {
       return;
     }
+    const edible = this.edibleRadius();
     for (const rot of this.creatures) {
       if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible || p.r >= rot.r) {
         continue;
@@ -2434,6 +2466,8 @@ export class Sim {
       this.despawn(c);
     }
     this.compact();
+    this.pulseFlow.x = 0;
+    this.pulseFlow.y = 0;
   }
 
   private spawnCreature(
@@ -2546,6 +2580,7 @@ export class Sim {
     h.time = this.time;
     h.view = this.view;
     h.zones = this.controlZones;
+    h.touch = this.touchInput;
     h.player.x = p.x;
     h.player.y = p.y;
     h.player.vx = p.vx;
@@ -2553,6 +2588,8 @@ export class Sim {
     h.player.r = p.r;
     h.player.lunge = p.lungeActive;
     h.player.dash = p.lungeCharges > 0 && p.lungeActive <= 0;
+    h.player.flowX = this.pulseFlow.x;
+    h.player.flowY = this.pulseFlow.y;
     h.player.alive = p.alive && this.phase !== "dead";
     h.edibleR = this.edibleRadius();
     h.topSpeed = this.topSpeed();

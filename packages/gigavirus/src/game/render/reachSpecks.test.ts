@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import { len } from "../../sim/math.ts";
-import { coneWeight, mouthOf, PULSE, pulseAccel, pulseReach } from "../../sim/rotiferPulse.ts";
+import {
+  coneWeight,
+  mouthOf,
+  PULSE,
+  pulseAccel,
+  pulseReach,
+  stepPulseFlow,
+} from "../../sim/rotiferPulse.ts";
 import { Sim } from "../../sim/sim.ts";
 import type { ViewRect } from "../../sim/types.ts";
 import { REACH_SPECKS, ReachSpecks } from "./reachSpecks.ts";
@@ -65,6 +72,7 @@ interface Frame {
   locked: boolean;
   player: number;
   r: number;
+  top: number;
   at: Array<{ x: number; y: number; held: boolean; alpha: number }>;
 }
 
@@ -85,8 +93,9 @@ function pulseScene(pool: Pool, steps = 200) {
   for (let i = 0; i < steps; i++) {
     if (!told) {
       Object.assign(sim.player, { x: 0, y: 0, vx: 0, vy: -0.4 * sim.topSpeed() });
-      Object.assign(rot, { x: 0, y: -195, heading: Math.PI / 2, vx: 0, vy: 0 });
+      Object.assign(rot, { heading: Math.PI / 2 });
     }
+    Object.assign(rot, { x: 0, y: -195, vx: 0, vy: 0 });
     sim.step(
       dt,
       told ? { moveX: 0, moveY: 0, lunge: false } : { moveX: 0, moveY: -0.4, lunge: false },
@@ -106,6 +115,7 @@ function pulseScene(pool: Pool, steps = 200) {
       locked: tv?.locked ?? false,
       player: th.pull(rot, sim.time)?.player ?? 0,
       r: sim.player.r,
+      top: sim.topSpeed(),
       at: pool.dots.map((d, n) => ({ ...pool.world(n), held: d.held, alpha: d.alpha })),
     });
   }
@@ -147,14 +157,15 @@ describe("rotifer reach specks", () => {
       if (b.phase !== "sweep" || c.phase !== "sweep" || !c.at[1].held) {
         continue;
       }
-      const v0 = (b.at[1].y - a.at[1].y) / dt;
+      const v0 = { x: (b.at[1].x - a.at[1].x) / dt, y: (b.at[1].y - a.at[1].y) / dt };
       const v1 = (c.at[1].y - b.at[1].y) / dt;
       const x = b.at[1].x;
       const y = b.at[1].y;
       const q = c.mouth;
-      const want = pulseAccel(q.x, q.y, c.aim, reach, x, y, c.r, c.player, { x: 0, y: 0 }).y;
-      expect(Math.abs((v1 - v0) / dt - want)).toBeLessThan(1e-3 * Math.max(1, Math.abs(want)));
-      checked++;
+      const pull = pulseAccel(q.x, q.y, c.aim, reach, x, y, c.r, c.player, { x: 0, y: 0 });
+      const want = stepPulseFlow(v0, pull.x, pull.y, dt, c.top).y;
+      expect(Math.abs(v1 - want)).toBeLessThan(1e-3 * Math.max(1, Math.abs(pull.y) * dt));
+      checked += pull.y !== 0 ? 1 : 0;
     }
     expect(checked).toBeGreaterThan(20);
     const end = frames.at(-1)!;

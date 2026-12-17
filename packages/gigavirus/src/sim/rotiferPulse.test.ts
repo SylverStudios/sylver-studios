@@ -129,6 +129,49 @@ function walledTells(walls: boolean): number {
   return tells(play(sim, 4, 1.2, approaching(sim))).length;
 }
 
+function capEdge(r: number): number {
+  return playerPulseCap(r, 40 + 1e-9, 100);
+}
+
+function heldBend(frac: number, current: boolean) {
+  const sim = quiet(20);
+  sim.time = 60;
+  sim.setView(PORTRAIT);
+  const rot = sim.debugSpawn("rotifer", 0, 0, 58);
+  const off = frac * pulseReach(rot) + rot.r * PULSE.mouth;
+  Object.assign(rot, { y: -off, age: 10, heading: Math.PI / 2 });
+  const p = sim.player;
+  Object.assign(p, { x: -700, y: 0, vx: sim.topSpeed(), vy: 0 });
+  let fired = false;
+  let most = 0;
+  const ys: Array<number> = [];
+  for (let i = 0; i < 360; i++) {
+    sim.setView({ x: p.x - 240, y: p.y - 520, w: 480, h: 1040 });
+    sim.step(dt, { moveX: 1, moveY: 0, lunge: false });
+    if (!current) {
+      Object.assign(sim.pulseFlow, { x: 0, y: 0 });
+    }
+    most = Math.max(most, len(sim.pulseFlow.x, sim.pulseFlow.y));
+    Object.assign(rot, { x: 0, y: -off, vx: 0, vy: 0, r: 58 });
+    for (const c of sim.creatures) {
+      if (c !== rot) {
+        c.alive = false;
+      }
+    }
+    fired ||= sim.drainEvents().some((e) => e.type === "dishFire" && e.id === rot.id);
+    ys.push(p.y);
+  }
+  expect(most).toBeLessThanOrEqual(PULSE.flowMax * sim.topSpeed() + 1e-9);
+  return { fired, ys, r: p.r };
+}
+
+function heldDeflection(frac: number): number {
+  const on = heldBend(frac, true);
+  const off = heldBend(frac, false);
+  expect(on.fired).toBe(true);
+  return -Math.min(...on.ys.map((y, i) => y - off.ys[i])) / on.r;
+}
+
 function pullGain(shift: number) {
   const sim = quiet();
   const rot = rotifer(sim, 150, 0, Math.PI);
@@ -143,6 +186,7 @@ function pullGain(shift: number) {
     } else {
       const locked = sim.time >= at + PULSE.gape - PULSE.lock;
       Object.assign(p, { x: -40, y: locked ? shift : 0, vx: 0, vy: 0 });
+      Object.assign(sim.pulseFlow, { x: 0, y: 0 });
     }
     sim.setView(WIDE);
     sim.step(dt, idle);
@@ -158,7 +202,7 @@ function pullGain(shift: number) {
       continue;
     }
     const phase = sim.threats!.tellOf(rot, sim.time)?.phase;
-    const gain = len(p.vx, p.vy) / dt;
+    const gain = len(p.vx + sim.pulseFlow.x, p.vy + sim.pulseFlow.y) / dt;
     if (phase === "tell") {
       tell = Math.max(tell, gain);
     } else if (phase === "sweep") {
@@ -185,18 +229,25 @@ describe("Rotifer pulse", () => {
     expect(SPECIES.rotifer.params.speed).toBe(45);
   });
 
-  it("caps the swimmer's pull at A x (.70 + .55u), fading to 15% from .40 of the reach out", () => {
-    expect(playerPulseCap(10)).toBeCloseTo(0.7 * plainAccel(10), 6);
-    expect(playerPulseCap(15)).toBeCloseTo(0.7 * plainAccel(15), 6);
-    expect(playerPulseCap(30)).toBeCloseTo(1.25 * plainAccel(30), 6);
-    expect(Math.round(playerPulseCap(10))).toBe(223);
-    expect(Math.round(playerPulseCap(30))).toBe(729);
-    expect(Math.round(playerPulseCap(55))).toBe(1018);
-    expect(playerPulseCap(30, 40, 100)).toBeCloseTo(playerPulseCap(30), 6);
-    expect(playerPulseCap(30, 100, 100)).toBeCloseTo(0.15 * playerPulseCap(30), 6);
-    expect(playerPulseCap(30, 70, 100)).toBeCloseTo(0.575 * playerPulseCap(30), 6);
+  it("caps the swimmer's pull at A x (.70 + .55u) past .40 of the reach, ramping to 1.55A inside it", () => {
+    expect(capEdge(10)).toBeCloseTo(0.7 * plainAccel(10), 6);
+    expect(capEdge(15)).toBeCloseTo(0.7 * plainAccel(15), 6);
+    expect(capEdge(30)).toBeCloseTo(1.25 * plainAccel(30), 6);
+    expect(Math.round(capEdge(10))).toBe(223);
+    expect(Math.round(capEdge(30))).toBe(729);
+    expect(Math.round(capEdge(55))).toBe(1018);
+    expect(playerPulseCap(10, 40, 100)).toBeCloseTo(0.7 * plainAccel(10), 6);
+    expect(playerPulseCap(30, 40, 100)).toBeCloseTo(1.55 * plainAccel(30), 6);
+    expect(playerPulseCap(30, 0, 100)).toBeCloseTo(1.55 * plainAccel(30), 6);
+    const span = PULSE.fadeTo - PULSE.fadeFrom;
+    expect(playerPulseCap(30, 100 * PULSE.fadeTo, 100)).toBeCloseTo(0.15 * capEdge(30), 6);
+    expect(playerPulseCap(30, 100, 100)).toBeCloseTo(0.15 * capEdge(30), 6);
+    const half = 100 * (PULSE.fadeFrom + span / 2);
+    expect(playerPulseCap(30, half, 100)).toBeCloseTo(0.575 * capEdge(30), 6);
     for (let r = 10; r <= 80; r += 0.5) {
-      expect(playerPulseCap(r)).toBeLessThanOrEqual(1.25 * plainAccel(r) + 1e-9);
+      for (let d = 0; d <= 100; d += 5) {
+        expect(playerPulseCap(r, d, 100)).toBeLessThanOrEqual(1.55 * plainAccel(r) + 1e-9);
+      }
     }
   });
 
@@ -360,6 +411,49 @@ describe("Rotifer pulse", () => {
   it("holds the pulse when the force would leave the swimmer no exit", () => {
     expect(walledTells(false)).toBe(1);
     expect(walledTells(true)).toBe(0);
+  });
+
+  it("bends a held-key crossing with a current that steering grip does not cancel", () => {
+    const mid = heldDeflection(0.6);
+    const inner = heldDeflection(0.3);
+    expect(mid).toBeGreaterThanOrEqual(0.75);
+    expect(inner).toBeGreaterThanOrEqual(2);
+    expect(inner).toBeGreaterThan(mid);
+  });
+
+  it("kills the current the moment the swimmer DASHes", () => {
+    const sim = quiet(20);
+    const rot = rotifer(sim, 150, 0, Math.PI);
+    const p = sim.player;
+    let at = Number.NaN;
+    let flowed = 0;
+    let dashed = false;
+    for (let i = 0; i < 600 && !dashed; i++) {
+      if (Number.isNaN(at)) {
+        Object.assign(p, { x: -200, y: 0, vx: sim.topSpeed() * 0.6, vy: 0 });
+      } else if (flowed === 0) {
+        Object.assign(p, { x: -40, y: 0, vx: 0, vy: 0 });
+      }
+      flowed = Math.max(flowed, len(sim.pulseFlow.x, sim.pulseFlow.y));
+      sim.setView(WIDE);
+      sim.step(dt, { moveX: 0, moveY: 1, lunge: flowed > 1, aimX: 0, aimY: 1 });
+      for (const c of sim.creatures) {
+        if (c !== rot) {
+          c.alive = false;
+        }
+      }
+      for (const e of sim.drainEvents()) {
+        if (e.type === "dishTell" && e.id === rot.id && Number.isNaN(at)) {
+          at = sim.time;
+        }
+        if (e.type === "lunge") {
+          dashed = true;
+        }
+      }
+    }
+    expect(flowed).toBeGreaterThan(1);
+    expect(dashed).toBe(true);
+    expect(sim.pulseFlow).toEqual({ x: 0, y: 0 });
   });
 
   it("draws the swimmer toward the mouth only during the pull and only inside the locked cone", () => {

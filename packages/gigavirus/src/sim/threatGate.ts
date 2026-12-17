@@ -16,6 +16,8 @@ export interface ThreatPlayer {
   alive: boolean;
   lunge?: number;
   dash?: boolean;
+  flowX?: number;
+  flowY?: number;
 }
 
 export interface ThreatHost {
@@ -31,6 +33,7 @@ export interface ThreatHost {
   graceR: number;
   active: boolean;
   armed: boolean;
+  touch?: boolean;
   bossOwns(id: number): boolean;
   debuted?: ReadonlySet<string>;
   creatures: ReadonlyArray<Creature>;

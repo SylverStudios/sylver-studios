@@ -6,6 +6,7 @@ import {
   playerPulseCap,
   PULSE,
   pulseAccel,
+  stepPulseFlow,
   pulseReach,
 } from "../../sim/rotiferPulse.ts";
 import type { Sim } from "../../sim/sim.ts";
@@ -92,6 +93,7 @@ export class ReachSpecks {
   private readonly drawn: Array<Drawn> = [];
   private readonly mouth = { x: 0, y: 0 };
   private readonly pull = { x: 0, y: 0 };
+  private readonly flow = { x: 0, y: 0 };
 
   get count(): number {
     return this.drawn.length;
@@ -128,8 +130,11 @@ export class ReachSpecks {
       const dist = len(dx, dy) || 1;
       if (tv.locked) {
         pulseAccel(m.x, m.y, tv.aim, reach, d.x, d.y, p.r, k, this.pull);
-        d.vx += this.pull.x * dt;
-        d.vy += this.pull.y * dt;
+        this.flow.x = d.vx;
+        this.flow.y = d.vy;
+        stepPulseFlow(this.flow, this.pull.x, this.pull.y, dt, sim.topSpeed());
+        d.vx = this.flow.x;
+        d.vy = this.flow.y;
       } else {
         const cap = p.r < c.r ? playerPulseCap(p.r, dist, reach) : 0;
         const v = cap * REACH_SPECKS.track * w;
