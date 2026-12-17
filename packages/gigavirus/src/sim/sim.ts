@@ -2383,7 +2383,12 @@ export class Sim {
 
   private feastGrow(f: Feast, m: Creature): void {
     const area = f.growth(m, this.player);
-    if (area > 0) {
+    if (area <= 0) {
+      return;
+    }
+    if (this.boss?.feed) {
+      this.boss.feed(this.bossHost(), area);
+    } else {
       m.r = Math.sqrt(m.r * m.r + area);
     }
   }
