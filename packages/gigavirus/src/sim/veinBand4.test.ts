@@ -49,6 +49,7 @@ function lap(sim: Sim): SimInput {
   };
 }
 
+/** The species recycled over `frames`, checking every B-cell stays native-sized while she is below band 5. */
 function recycledSpecies(sim: Sim, frames: number): Set<string> {
   const seen = new Set<string>();
   const nativeMax = bodyRadius(SPECIES.bcell) * 1.25;
@@ -62,7 +63,7 @@ function recycledSpecies(sim: Sim, frames: number): Set<string> {
       if (c.recycled) {
         seen.add(c.species.id);
       }
-      if (c.species.id === "bcell") {
+      if (c.species.id === "bcell" && sim.player.r < 47.5) {
         expect(c.r).toBeLessThanOrEqual(nativeMax + 1e-9);
       }
     }

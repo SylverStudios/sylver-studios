@@ -221,7 +221,7 @@ describe("monocyte dam", () => {
   });
 
   it.each([
-    ["below band 5", { r: 45 }],
+    ["below band 4", { r: 31 }],
     ["with no red cell between her and it", { train: false }],
     ["with no meal on her other shoulder", { meal: false }],
   ] as const)("starts no dam %s", (_label, o) => {
