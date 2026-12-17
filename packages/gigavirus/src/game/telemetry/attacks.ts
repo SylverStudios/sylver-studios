@@ -1,4 +1,5 @@
 import { ARC_INSET } from "../../sim/arcs.ts";
+import { THREAT } from "../../sim/dishThreats.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { underControl } from "../../sim/threatGate.ts";
 import type { ViewZone } from "../../sim/types.ts";
@@ -7,6 +8,11 @@ import type { Emit, TrackedSim } from "./tracker.ts";
 
 /** How long after its last release an attack can still be credited with a hit by its actor. */
 export const ATTACK_WINDOW = 2;
+
+/** A fan stays open as long as its needles can fly, so a needle hit is credited to it. */
+function windowOf(a: Attack): number {
+  return a.kind === "fan" ? Math.max(ATTACK_WINDOW, THREAT.fanLife) : ATTACK_WINDOW;
+}
 /** Repeat releases this close together are one volley, not a new attack. */
 const VOLLEY_GAP = 1;
 
@@ -61,8 +67,8 @@ function told(a: Attack): a is Attack & { rel: number } {
  * Follows every attack from its tell to its release or cancel, and for a short
  * window after release, then emits one `attack` record per attack. A hit is
  * credited to an attack only when it is proven: the attacker's own body touched
- * the player inside that window. Projectile hits stay unlinked until the sim
- * names the attack that fired them.
+ * the player inside that window, or a projectile the sim names as fired by that
+ * attacker (a fan's needles) did.
  */
 export class AttackLedger {
   private readonly emit: Emit;
@@ -192,7 +198,7 @@ export class AttackLedger {
     for (const a of this.live) {
       if (a.bolt) {
         this.watchBolt(sim, a, a.bolt, ms, zones);
-        if (a.rel !== null && sim.time - a.last > ATTACK_WINDOW) {
+        if (a.rel !== null && sim.time - a.last > windowOf(a)) {
           this.resolve(sim, a, a.hit ? "hit" : "nohit");
         }
         continue;
@@ -211,17 +217,20 @@ export class AttackLedger {
         this.resolve(sim, a, "gone");
         continue;
       }
-      if (a.rel !== null && sim.time - a.last > ATTACK_WINDOW) {
+      if (a.rel !== null && sim.time - a.last > windowOf(a)) {
         this.resolve(sim, a, a.hit ? "hit" : "nohit");
       }
     }
   }
 
-  /** The released attack whose own actor (or, for a bolt, whose own arc) made this contact, if any. */
+  /**
+   * The released attack whose own actor (or, for a bolt, whose own arc) made this contact, if any.
+   * Pass a projectile's parent as `byId` to credit the attack that fired it.
+   */
   link(byId: number, now: number, arcId?: number): AttackLink | null {
     let found: Attack | undefined;
     for (const a of this.live) {
-      if (a.rel === null || now - a.last > ATTACK_WINDOW) {
+      if (a.rel === null || now - a.last > windowOf(a)) {
         continue;
       }
       const own =

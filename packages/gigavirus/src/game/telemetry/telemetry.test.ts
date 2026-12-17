@@ -767,6 +767,65 @@ describe("telemetry boss fight", () => {
     expect(of(rows, "attack")[0]).toMatchObject({ kind: "fan", out: "nohit" });
   });
 
+  it("credits a needle hit, and the death it causes, to the fan that fired it for the needles' whole flight", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const vibrio = sim.debugSpawn("vibrio", 60, 0, 20);
+    const needle = sim.debugSpawn("needle", 20, 0, 3);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "dishTell", id: vibrio.id, kind: "fan", x: 60, y: 0, side: 1 }]);
+    for (let i = 0; i < 42; i++) {
+      frame([]);
+    }
+    frame([{ type: "dishFire", id: vibrio.id, kind: "fan", x: 60, y: 0 }]);
+    for (let i = 0; i < 132; i++) {
+      frame([]);
+    }
+    frame([
+      {
+        ...hitBy(sim, needle.id, "needle"),
+        fatal: true,
+        attackId: vibrio.id,
+        cue: "visible",
+        creditMs: 2983,
+        needMs: 1208,
+        visibleMs: 2250,
+        railMs: 0,
+        inheritMs: 733,
+        reversalS: 0.658,
+      },
+      {
+        type: "death",
+        x: 0,
+        y: 0,
+        killer: "needle",
+        killerId: needle.id,
+        killerX: 20,
+        killerY: 0,
+        killerR: 3,
+      },
+    ]);
+    const hit = of(rows, "hit")[0];
+    expect(hit).toMatchObject({
+      src: "needle",
+      atk: "fan",
+      atkId: 1,
+      cue: "visible",
+      creditMs: 2983,
+      need: 1208,
+      visibleMs: 2250,
+      inheritMs: 733,
+    });
+    expect(Number(hit?.tellS)).toBeCloseTo(43 * dt, 2);
+    expect(of(rows, "death")[0]).toMatchObject({ cause: "needle", atk: "fan", atkId: 1 });
+    expect(of(rows, "attack")[0]).toMatchObject({ id: 1, kind: "fan", out: "hit" });
+    expect([hit, of(rows, "death")[0]].map((r) => eventProblem(r))).toEqual([null, null]);
+  });
+
   it("carries the gate's credit on a gated body hit and passes the schema", () => {
     const sim = new Sim({ seed: 5, stageId: "vein" });
     const { rows, tracker } = tracked(sim);

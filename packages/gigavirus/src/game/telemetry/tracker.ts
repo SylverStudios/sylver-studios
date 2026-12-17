@@ -4,6 +4,7 @@ import { speciesById } from "../../sim/species.ts";
 import { underControl } from "../../sim/threatGate.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import { AttackLedger } from "./attacks.ts";
+import type { AttackLink } from "./attacks.ts";
 import { BossTracker } from "./boss.ts";
 import type { Counts, EventFields, EventName, StageSummary } from "./schema.ts";
 
@@ -98,6 +99,7 @@ export class PlaytestTracker {
   private frames = 0;
   private frameTime = 0;
   private lastDash = Number.NEGATIVE_INFINITY;
+  private fatalLink: AttackLink | null = null;
   private scheme = "";
   private livePhase = "feed";
   private eats = 0;
@@ -127,6 +129,7 @@ export class PlaytestTracker {
     this.edges = sim.stage.feedPace?.edges ?? DEFAULT_EDGES;
     this.attacks.reset();
     this.boss.reset();
+    this.fatalLink = null;
     this.firstSight.clear();
     this.lastTime = sim.time;
     this.nextSample = sim.time + SAMPLE_EVERY;
@@ -277,7 +280,10 @@ export class PlaytestTracker {
       }
       case "hit": {
         const src = e.bySpecies || "unknown";
-        const link = this.attacks.link(e.byId, sim.time, e.arcId);
+        const link =
+          this.attacks.link(e.byId, sim.time, e.arcId) ??
+          (e.attackId ? this.attacks.link(e.attackId, sim.time) : null);
+        this.fatalLink = e.fatal ? link : null;
         const edge = this.edge(sim);
         this.hits++;
         this.rimHits += edge <= RIM_BAND ? 1 : 0;
@@ -319,7 +325,7 @@ export class PlaytestTracker {
       }
       case "death": {
         const cause = e.killer || "unknown";
-        const link = this.attacks.link(e.killerId, sim.time);
+        const link = this.attacks.link(e.killerId, sim.time) ?? this.fatalLink;
         this.emit("death", {
           ...this.where(sim),
           cause,
