@@ -10,6 +10,7 @@ import type { SimEvent } from "../../sim/events.ts";
 import { clamp } from "../../sim/math.ts";
 import { parseSeed, randomSeed } from "../../sim/rng.ts";
 import { botInput } from "../../sim/bot.ts";
+import { DraftPacer } from "../../sim/draftPacing.ts";
 import { bossDef } from "../../sim/bosses.ts";
 import { cortexThreatsOf } from "../../sim/cortex/threats.ts";
 import { mutationById } from "../../sim/mutations.ts";
@@ -130,6 +131,7 @@ export class PlayScene extends Phaser.Scene {
   private draftScale = { v: 1 };
   private intro = true;
   private drafting = false;
+  private readonly draftPacer = new DraftPacer();
   private flash = { v: 0 };
   private desat = { v: 0 };
   private caAmount = { v: 0 };
@@ -219,6 +221,7 @@ export class PlayScene extends Phaser.Scene {
     this.draftScale = { v: 1 };
     this.intro = true;
     this.drafting = false;
+    this.draftPacer.reset();
     this.outbreak = false;
     this.ended = false;
     this.swellR = 0;
@@ -608,7 +611,16 @@ export class PlayScene extends Phaser.Scene {
     this.updateVortexAudio();
     this.updateWindUps();
     this.updateMutationFx(dt, dtReal);
-    if (!this.drafting && !this.ended && !run.paused && sim.pendingLevels > 0 && this.canDraft()) {
+    if (!this.drafting && !this.ended && !this.outbreak && run.letterbox === 0) {
+      this.draftPacer.tick(dt);
+    }
+    if (
+      !this.drafting &&
+      !this.ended &&
+      !run.paused &&
+      this.draftPacer.ready(sim) &&
+      this.canDraft()
+    ) {
       this.startDraft();
     }
   }
@@ -1749,6 +1761,7 @@ export class PlayScene extends Phaser.Scene {
       ease: "Quad.In",
       onComplete: () => {
         this.drafting = false;
+        this.draftPacer.returned();
       },
     });
   }
