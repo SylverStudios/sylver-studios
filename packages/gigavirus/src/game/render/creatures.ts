@@ -73,10 +73,22 @@ const SEPARATOR_CSS = 1.25;
 const MIN_HAZARD_CSS = 5;
 const SEPARATOR_COLOR = 0x08_05_0b;
 const HAZARD_DIM = 0xa8_7a_12;
-const ARM_EMBER = 0x5a_2c_14;
-const ARM_WARM = 0xc8_7c_34;
 const ARM_RIM = 0x24_10_08;
 const ARM_FLARE = 0.22;
+const ARM_FRAMES = 4;
+const ARM_LIVE_FRAME = 5;
+
+function armKey(c: Creature): string {
+  return `${c.species.artKey}.arm`;
+}
+
+function armSkin(c: Creature, arm: CreatureArm, lit: number): CreatureSkin | undefined {
+  if (!arm.live) {
+    const frame = Math.round(ARM_FRAMES * arm.build);
+    return { key: armKey(c), frame: Math.min(ARM_FRAMES, Math.max(0, frame)) };
+  }
+  return lit < 1 ? { key: armKey(c), frame: ARM_LIVE_FRAME } : undefined;
+}
 
 export function poseScale(c: Creature): number {
   if (c.telegraphKind !== POSE_KIND || c.telegraph <= 0) {
@@ -350,7 +362,13 @@ export class CreatureRenderer {
     t: number,
     pounceWindow: boolean,
   ): void {
-    this.applySkin(c, v, this.skinOf?.(c));
+    const arm = c.species.hazard ? this.armOf?.(c) : undefined;
+    if (arm) {
+      v.lit = arm.live ? Math.min(1, v.lit + dt / ARM_FLARE) : 0;
+      this.applySkin(c, v, armSkin(c, arm, v.lit));
+    } else {
+      this.applySkin(c, v, this.skinOf?.(c));
+    }
     const art = v.art;
     const skinned = v.skin !== "";
     const baseScale = c.r / art.bodyRadius;
@@ -391,26 +409,10 @@ export class CreatureRenderer {
     if (c.stun > 0) {
       v.body.setRotation(v.body.rotation + Math.sin(t * 25) * 0.15);
     }
-    const arm = c.species.hazard ? this.armOf?.(c) : undefined;
     let armK = 1;
     if (arm) {
-      v.lit = arm.live ? Math.min(1, v.lit + dt / ARM_FLARE) : 0;
       const build = arm.live ? 1 : arm.build * arm.build * (3 - 2 * arm.build);
       armK = arm.live ? 1 + 0.3 * Math.sin(Math.PI * v.lit) : 0.78 + 0.22 * build;
-      const anims = v.body.anims;
-      if (!arm.live && !anims.isPaused) {
-        anims.pause();
-      } else if (arm.live && anims.isPaused) {
-        anims.resume();
-      }
-      if (v.lit >= 1) {
-        v.body.clearTint();
-      } else {
-        v.body.setTintMode(Phaser.TintModes.MULTIPLY);
-        v.body.setTint(
-          arm.live ? lerpColor(ARM_WARM, 0xff_ff_ff, v.lit) : lerpColor(ARM_EMBER, ARM_WARM, build),
-        );
-      }
     }
     const screenR = (c.r * zoom * armK) / dpr;
     const floor = c.species.hazard && screenR > 0 ? Math.max(1, MIN_HAZARD_CSS / screenR) : 1;
@@ -434,9 +436,11 @@ export class CreatureRenderer {
     } else if (c.species.hazard) {
       const flick = Math.sin(t * flickerRate(22) + v.phase) > 0.2;
       color = flick ? COLORS.hazard : HAZARD_DIM;
-      if (arm && v.lit < 1) {
-        color = arm.live ? lerpColor(ARM_RIM, COLORS.hazard, v.lit) : ARM_RIM;
+      if (arm && !arm.live) {
+        color = ARM_RIM;
         alpha = 0.9;
+      } else if (arm && v.lit < 1) {
+        color = COLORS.hazard;
       }
     } else if (c.species.behavior === "spill") {
       color = 0xff_9e_f2;
@@ -619,12 +623,16 @@ export class CreatureRenderer {
     const art = services.art.get(key || c.species.artKey);
     const framed = art.outlineRadii.length > 0;
     if (key !== v.skin) {
+      const handoff = v.skin === armKey(c);
       v.art = art;
       v.body.stop();
       v.body.setTexture(art.tex, frame);
       v.body.setOrigin(art.originX, art.originY);
       if (!key && art.anim) {
-        v.body.play({ key: art.anim, startFrame: Math.floor(Math.random() * art.frames) });
+        v.body.play({
+          key: art.anim,
+          startFrame: handoff ? 0 : Math.floor(Math.random() * art.frames),
+        });
       }
       const olTex = art.outline || art.tex;
       const ox = (art.originX * art.fw + art.outlinePad) / (art.fw + art.outlinePad * 2);
