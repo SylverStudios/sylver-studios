@@ -54,6 +54,8 @@ export interface CreatureVisual {
   dieR: number;
   dieTo: (() => { x: number; y: number }) | null;
   dissolve: boolean;
+  /** Drawn back into a boss: rimless, tinted to her tissue, shrinking into her flank. */
+  drawnBack: boolean;
   shrinkPulse: number;
   hold: number;
   lit: number;
@@ -77,6 +79,9 @@ const MIN_HAZARD_CSS = 5;
 const SEPARATOR_COLOR = 0x08_05_0b;
 const HAZARD_DIM = 0xa8_7a_12;
 const ARM_RIM = 0x24_10_08;
+/** A part she takes back reads as her own crimson tissue, not food. */
+const DRAWN_BACK = 0xb8_4a_52;
+const DRAW_BACK_TIME = 0.4;
 const TUCK = { scale: 0.8, tint: 0x5a_66_60 } as const;
 const ARM_FLARE = 0.22;
 const ARM_FRAMES = 4;
@@ -203,6 +208,7 @@ export class CreatureRenderer {
       dieR: 0,
       dieTo: null,
       dissolve: false,
+      drawnBack: false,
       shrinkPulse: 0,
       hold: 0,
       lit: 1,
@@ -276,6 +282,42 @@ export class CreatureRenderer {
     return v;
   }
 
+  /**
+   * A detached part she takes back: it loses its edible rim at once, takes her tissue
+   * tint and travels into the nearest point of her skin, keeping its size until the last
+   * third, then shrinks into her and is absorbed.
+   */
+  drawBack(id: number, into: () => { x: number; y: number; r: number } | null): void {
+    const v = this.views.get(id);
+    if (!v) {
+      return;
+    }
+    this.views.delete(id);
+    v.dying = 0.0001;
+    v.dieFromX = v.body.x;
+    v.dieFromY = v.body.y;
+    v.dieR = v.body.scaleX;
+    v.dieTo = () => {
+      const b = into();
+      if (!b) {
+        return { x: v.dieFromX, y: v.dieFromY };
+      }
+      const dx = v.dieFromX - b.x;
+      const dy = v.dieFromY - b.y;
+      const d = Math.hypot(dx, dy) || 1;
+      return { x: b.x + (dx / d) * b.r * 0.85, y: b.y + (dy / d) * b.r * 0.85 };
+    };
+    v.dissolve = false;
+    v.drawnBack = true;
+    this.dropRopes(v);
+    v.body.setVisible(true);
+    v.body.setTintMode(Phaser.TintModes.MULTIPLY);
+    v.body.setTint(DRAWN_BACK);
+    v.outline.setVisible(false);
+    v.sep.setVisible(false);
+    this.dying.push(v);
+  }
+
   dissolve(id: number): void {
     const v = this.views.get(id);
     if (!v) {
@@ -335,10 +377,25 @@ export class CreatureRenderer {
     let w = 0;
     for (const v of this.dying) {
       v.dying += dt;
-      const dur = v.dissolve ? 0.28 : 0.16;
+      const dur = v.drawnBack ? DRAW_BACK_TIME : v.dissolve ? 0.28 : 0.16;
       const k = v.dying / dur;
       if (k >= 1) {
+        v.drawnBack = false;
         this.release(v);
+        continue;
+      }
+      if (v.drawnBack) {
+        const to = v.dieTo?.() ?? { x: v.dieFromX, y: v.dieFromY };
+        const e = k * k * (3 - 2 * k);
+        v.body.setPosition(
+          v.dieFromX + (to.x - v.dieFromX) * e,
+          v.dieFromY + (to.y - v.dieFromY) * e,
+        );
+        const late = Math.max(0, (k - 2 / 3) * 3);
+        const s = v.dieR * (1 - 0.75 * late);
+        v.body.setScale(s, s);
+        v.body.setAlpha(k < 0.8 ? 1 : 1 - (k - 0.8) / 0.2);
+        this.dying[w++] = v;
         continue;
       }
       const e = k * k;
