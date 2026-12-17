@@ -49,12 +49,24 @@ export function isPlaytestServer(text: string): boolean {
   }
 }
 
+/** A reply that may come right when the server is back: no answer, rate limited, or a 5xx. */
+function transient(status: number): boolean {
+  return status === 429 || status >= 500;
+}
+
+/** Batches the server will refuse however often they are sent: a bad envelope, too large, or a session owned by another install. */
+function refused(status: number): boolean {
+  return status === 400 || status === 409 || status === 413;
+}
+
 /**
- * Batches events to the playtest server. It probes the endpoint once and turns
- * itself off for good unless the playtest server answers, so static hosting and
- * tests send nothing. The install id and tester name are only known (and kept)
- * once the probe succeeds. Failed batches keep their sequence number so the
- * server can drop duplicates when a retry repeats one that did land.
+ * Batches events to the playtest server. It probes the endpoint and turns itself
+ * off for good when something other than the playtest server answers, so static
+ * hosting and tests send nothing; when nothing answers, or the server is briefly
+ * down, it probes again with a backoff and keeps the events. The install id and
+ * tester name are only known (and kept) once the probe succeeds. Failed batches
+ * keep their sequence number so the server can drop duplicates when a retry
+ * repeats one that did land.
  */
 export class PlaytestClient {
   state: ClientState = "probing";
@@ -69,6 +81,8 @@ export class PlaytestClient {
   private seq = 0;
   private failures = 0;
   private nextTry = 0;
+  private ready: (() => { iid: string; who: string }) | null = null;
+  private onOn: (() => void) | null = null;
 
   constructor(url: string, base: { sid: string; build: string }, io: Transport) {
     this.url = url;
@@ -80,21 +94,49 @@ export class PlaytestClient {
     return this.queue.length + (this.retry?.events.length ?? 0);
   }
 
-  /** Probes once; on success `ready` supplies (and may store) the install id and tester name. */
-  async probe(ready: () => { iid: string; who: string }): Promise<boolean> {
-    const on = await this.io.get(this.url).then(
-      (reply) => reply.ok && isPlaytestServer(reply.text),
-      () => false,
+  /**
+   * Probes the endpoint; on success `ready` supplies (and may store) the install id
+   * and tester name, and `onOn` runs once. Resolves false while it is still off or
+   * still waiting to probe again.
+   */
+  async probe(ready: () => { iid: string; who: string }, onOn?: () => void): Promise<boolean> {
+    this.ready = ready;
+    this.onOn = onOn ?? null;
+    return this.ask();
+  }
+
+  private async ask(): Promise<boolean> {
+    if (this.state !== "probing" || this.busy || !this.ready) {
+      return this.state === "on";
+    }
+    this.busy = true;
+    const answer = await this.io.get(this.url).then(
+      (reply): "on" | "off" | "later" =>
+        reply.ok && isPlaytestServer(reply.text) ? "on" : transient(reply.status) ? "later" : "off",
+      (): "later" => "later",
     );
-    if (!on) {
+    this.busy = false;
+    if (answer === "later") {
+      this.backoff();
+      return false;
+    }
+    if (answer === "off") {
       this.state = "off";
       this.queue = [];
       return false;
     }
-    Object.assign(this.id, ready());
+    Object.assign(this.id, this.ready());
     this.state = "on";
+    this.failures = 0;
+    this.nextTry = 0;
+    this.onOn?.();
     await this.flush();
     return true;
+  }
+
+  private backoff(): void {
+    this.failures++;
+    this.nextTry = this.io.now() + Math.min(MAX_BACKOFF_MS, 1000 * 2 ** this.failures);
   }
 
   record(event: TelemetryEvent): void {
@@ -123,7 +165,14 @@ export class PlaytestClient {
   }
 
   async flush(): Promise<void> {
-    if (this.state !== "on" || this.busy || this.io.now() < this.nextTry) {
+    if (this.busy || this.io.now() < this.nextTry) {
+      return;
+    }
+    if (this.state === "probing") {
+      await this.ask();
+      return;
+    }
+    if (this.state !== "on") {
       return;
     }
     this.busy = true;
@@ -132,8 +181,7 @@ export class PlaytestClient {
         this.retry = batch;
         const status = await this.send(batch);
         if (status === "retry") {
-          this.failures++;
-          this.nextTry = this.io.now() + Math.min(MAX_BACKOFF_MS, 1000 * 2 ** this.failures);
+          this.backoff();
           return;
         }
         this.retry = null;
@@ -201,7 +249,7 @@ export class PlaytestClient {
       if (reply.ok) {
         return "sent";
       }
-      return reply.status === 429 || reply.status >= 500 ? "retry" : "dropped";
+      return refused(reply.status) ? "dropped" : "retry";
     } catch {
       return "retry";
     }

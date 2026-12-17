@@ -228,8 +228,8 @@ function startSession(): void {
     started: new Date().toISOString(),
   });
   const ids = { iid: "", who };
-  void client
-    .probe(() => {
+  void client.probe(
+    () => {
       const known = readKey(IID_KEY);
       ids.iid = ID_PATTERN.test(known) ? known : newId();
       writeKey(IID_KEY, ids.iid);
@@ -237,8 +237,9 @@ function startSession(): void {
         writeKey(WHO_KEY, who);
       }
       return ids;
-    })
-    .then((on) => (on ? startSaves(ids.iid, ids.who) : undefined));
+    },
+    () => void startSaves(ids.iid, ids.who),
+  );
   window.setInterval(() => void live()?.flush(), FLUSH_MS);
   window.addEventListener("pagehide", () => live()?.beacon());
   document.addEventListener("visibilitychange", () => {

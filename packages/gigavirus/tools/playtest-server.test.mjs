@@ -288,6 +288,21 @@ describe("playtest ingestion", () => {
     expect(db.prepare("SELECT events FROM sessions").get().events).toBe(6);
   });
 
+  it("takes a late batch after a newer one, keeping the run's end", () => {
+    const db = openStore(":memory:");
+    const events = runEvents();
+    expect(ingest(db, validateBatch(batch(1, events.slice(3))).batch).stored).toBe(3);
+    expect(ingest(db, validateBatch(batch(0, events.slice(0, 3))).batch).stored).toBe(3);
+    expect(ingest(db, validateBatch(batch(1, events.slice(3))).batch).duplicates).toBe(3);
+    expect(count(db, "events")).toBe(6);
+    expect(db.prepare("SELECT result, reached, score, seed FROM runs").get()).toEqual({
+      result: "death",
+      reached: "dish",
+      score: 1234,
+      seed: 7,
+    });
+  });
+
   it("keeps a run whose runStart never arrived, as an open run", () => {
     const db = openStore(":memory:");
     ingest(db, validateBatch(batch(3, [runEvents()[3]])).batch);

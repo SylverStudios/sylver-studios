@@ -158,6 +158,8 @@ interface ProbeAnswer {
 
 class FakeServer implements Transport {
   up = true;
+  /** While set, the probe gets this instead of an answer: a status, or "offline" for a failed request. */
+  outage: number | "offline" | null = null;
   answer: ProbeAnswer = { service: PLAYTEST_SERVICE, v: SCHEMA_VERSION };
   status = 200;
   clock = 0;
@@ -165,6 +167,12 @@ class FakeServer implements Transport {
   readonly beacons: Array<Batch> = [];
 
   get(): Promise<Reply> {
+    if (this.outage === "offline") {
+      return Promise.reject(new Error("offline"));
+    }
+    if (this.outage !== null) {
+      return Promise.resolve({ ok: false, status: this.outage, text: "<html>bad gateway</html>" });
+    }
     return this.up
       ? Promise.resolve({
           ok: true,
@@ -319,6 +327,54 @@ describe("telemetry client", () => {
     c.record(ev(3));
     await c.flush();
     expect(c.pending).toBe(0);
+  });
+
+  it("keeps probing with a backoff while the server is briefly down, holding its events", async () => {
+    for (const outage of ["offline", 502, 503, 429] as const) {
+      const io = new FakeServer();
+      io.outage = outage;
+      const c = new PlaytestClient("/api/playtest", base, io);
+      let on = 0;
+      c.record(ev(1));
+      expect(await c.probe(ready, () => on++)).toBe(false);
+      expect(c.state).toBe("probing");
+      c.record(ev(2));
+      io.outage = null;
+      await c.flush();
+      expect(io.posts).toHaveLength(0);
+      io.clock = 2000;
+      await c.flush();
+      expect(c.state).toBe("on");
+      expect(on).toBe(1);
+      expect(io.posts.map((b) => [b.seq, b.iid, b.events.map((e) => e.state)])).toEqual([
+        [0, "install01", ["s1", "s2"]],
+      ]);
+    }
+  });
+
+  it("retries a batch the server or a proxy refused for now, and drops only what it can never take", async () => {
+    for (const status of [403, 404, 502, 507]) {
+      const io = new FakeServer();
+      const c = new PlaytestClient("/api/playtest", base, io);
+      await c.probe(ready);
+      io.status = status;
+      c.record(ev(1));
+      await c.flush();
+      expect(c.pending).toBe(1);
+      io.status = 200;
+      io.clock = 2000;
+      await c.flush();
+      expect(io.posts.map((b) => b.seq)).toEqual([0]);
+    }
+    for (const status of [400, 409, 413]) {
+      const io = new FakeServer();
+      const c = new PlaytestClient("/api/playtest", base, io);
+      await c.probe(ready);
+      io.status = status;
+      c.record(ev(1));
+      await c.flush();
+      expect(c.pending).toBe(0);
+    }
   });
 
   it("sends what is left with sendBeacon when the page goes away", async () => {
