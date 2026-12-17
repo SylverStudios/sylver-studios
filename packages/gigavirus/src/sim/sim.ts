@@ -2925,7 +2925,10 @@ export class Sim {
     const size = this.debutRadius(plan);
     if (
       prep?.at === this.time ||
-      (!prep && this.player.r >= (plan.from ?? 0) && size >= this.edibleRadius())
+      (!prep &&
+        !this.debutWaits(def.id) &&
+        this.player.r >= (plan.from ?? 0) &&
+        size >= this.edibleRadius())
     ) {
       const c = this.spawnCreature(def, x, y, size, g);
       const ids = prep?.ids ?? new Set<number>();
@@ -2939,7 +2942,7 @@ export class Sim {
 
   /**
    * Whether `c` can carry its class's announcement: red, and the live prepared example once the
-   * class has had one; otherwise an ungated class needs a body within the slack of its ratio.
+   * class has had one; otherwise, once every earlier rung is announced, a body within the slack of its ratio.
    */
   private debutReady(c: Creature, plan: { ratio: number }, er: number): boolean {
     if (c.r < er) {
@@ -2953,7 +2956,7 @@ export class Sim {
       return prep?.ids.has(c.id) === true;
     }
     return (
-      (c.species.minProgress ?? 0) > 0 ||
+      !this.debutWaits(c.species.id) &&
       Math.abs(c.r / this.player.r - plan.ratio) <= DEBUT.slack + 1e-9
     );
   }
@@ -2969,6 +2972,22 @@ export class Sim {
   /** The stage's debut for a class, unless debuts are switched off. */
   private debutPlan(id: string): { ratio: number; from?: number } | undefined {
     return DEBUT.on ? this.stage.debuts?.[id] : undefined;
+  }
+
+  /** Whether a laddered class still waits for an earlier rung's announcement. */
+  private debutWaits(id: string): boolean {
+    if (!this.debutPlan(id)) {
+      return false;
+    }
+    for (const rung of Object.keys(this.stage.debuts ?? {})) {
+      if (rung === id) {
+        return false;
+      }
+      if ((speciesById(rung)?.minProgress ?? 0) > 0 && !this.seenThreats.has(rung)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** A class's prepared first example while any of it is alive, red and within the slack of its ratio either way. */
@@ -3170,7 +3189,8 @@ export class Sim {
       graceR: this.graceRadius(),
       graceHold: this.inGraceWindow(),
       seenThreats: this.seenThreats,
-      debutHeld: (id) => !this.seenThreats.has(id) && this.debutExample(id) !== undefined,
+      debutHeld: (id) =>
+        !this.seenThreats.has(id) && (this.debutExample(id) !== undefined || this.debutWaits(id)),
       time: this.time,
       introduced: this.introduced,
       spared: this.feast ? (id) => this.feast?.has(id) ?? false : undefined,

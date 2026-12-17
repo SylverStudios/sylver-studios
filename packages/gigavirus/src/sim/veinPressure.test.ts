@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
 import { aliveCap, DEBUT } from "./director.ts";
 import { Sim } from "./sim.ts";
-import { SPECIES } from "./species.ts";
+import { SPECIES, speciesById } from "./species.ts";
 import { stageById } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import type { SimInput } from "./types.ts";
@@ -209,7 +209,7 @@ describe("Vein size windows", () => {
   );
 
   it.each([5, 7, 11])(
-    "announce each first example at its ratio, fully in view, and keep every class's first tell a debut gap from another class's announcement (seed %i)",
+    "announce each first example in ladder order at its ratio, fully in view, and keep every class's first tell a debut gap from another class's announcement (seed %i)",
     (seed) => {
       const sim = new Sim({ seed, stageId: "vein" });
       sim.godMode = true;
@@ -248,6 +248,9 @@ describe("Vein size windows", () => {
         );
       }
       expect(debuts.length).toBeGreaterThanOrEqual(3);
+      const rungs = Object.keys(plan).filter((id) => (speciesById(id)?.minProgress ?? 0) > 0);
+      const order = debuts.flatMap(([id]) => (rungs.includes(id) ? [rungs.indexOf(id)] : []));
+      expect(order).toEqual([...order].sort((a, b) => a - b));
       expect(firsts.length).toBeGreaterThan(0);
       for (const [told, t] of firsts) {
         for (const [shown, d] of debuts) {
