@@ -278,6 +278,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     called: boolean;
     released: boolean;
     crossed: boolean;
+    /** Her rush reached the swimmer, even where the hit itself was held back: no miss, no pay. */
+    touched: boolean;
     x: number;
     y: number;
   } | null = null;
@@ -448,7 +450,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     let accel: number = WARDEN.huntAccel;
     if (
       gap < 2 &&
-      (this.state === State.Hunt || this.state === State.Pounce || this.state === State.Recover) &&
+      (this.state === State.Hunt || this.state === State.Recover) &&
       this.stateTimer < WARDEN.contactRecover - 0.2
     ) {
       c.vx = (-dx / d) * WARDEN.recoilSpeed * haste(host);
@@ -764,6 +766,9 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     if (this.cue.age(id, t) >= this.budget) {
       this.paid = this.cast;
       return true;
+    }
+    if (this.bait?.released) {
+      this.bait.touched = true;
     }
     const last = this.heldAt.get(id);
     if (last === undefined || t - last > WARDEN.heldGap) {
@@ -1983,6 +1988,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       called: false,
       released: false,
       crossed: false,
+      touched: false,
       x: 0,
       y: 0,
     };
@@ -2028,7 +2034,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     if (!bait.crossed) {
       return;
     }
-    if (this.paid === bait.cast) {
+    if (this.paid === bait.cast || bait.touched) {
       this.funnel.landed++;
       return;
     }
