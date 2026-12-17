@@ -245,7 +245,6 @@ export class TitleScene extends Phaser.Scene {
             color: QUIET,
             locked: true,
             lockArt: LOCK_ART,
-            tag: "WIN A RUN TO UNLOCK",
             onFocus: (on) => {
               this.resHint = on;
               this.updateResInfo();
