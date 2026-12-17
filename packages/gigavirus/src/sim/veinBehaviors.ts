@@ -39,8 +39,20 @@ export const VEIN_DAM = {
   retract: 0.3,
 } as const;
 
-/** How Vein attackers aim: turn rates in rad/s, and how far ahead a pursuit leads, in seconds. */
-export const VEIN_AIM = { alertTurn: 8, lungeTurn: 7, volleyTurn: 6, chaseLead: 0.3 } as const;
+/**
+ * How Vein attackers aim: turn rates in rad/s, how far ahead a pursuit leads, in seconds, and
+ * the last seconds of a pursuit's alert in which its body stops turning after her.
+ */
+export const VEIN_AIM = {
+  alertTurn: 8,
+  lungeTurn: 7,
+  volleyTurn: 6,
+  chaseLead: 0.3,
+  alertSettle: 0.3,
+} as const;
+
+/** The first seconds of a neutrophil's recovery, drawn as the recoil after its cut. */
+const CUT_RECOIL = 0.3;
 
 function angleToPlayer(c: { x: number; y: number }, px: number, py: number): number {
   return Math.atan2(py - c.y, px - c.x);
@@ -105,7 +117,9 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
     }
     case AC_ALERT: {
       damping(c, 5, out);
-      c.heading = approachAngle(c.heading, angleToPlayer(c, pl.x, pl.y), VEIN_AIM.alertTurn * dt);
+      if (c.timer > VEIN_AIM.alertSettle) {
+        c.heading = approachAngle(c.heading, angleToPlayer(c, pl.x, pl.y), VEIN_AIM.alertTurn * dt);
+      }
       const was = c.timer;
       c.timer -= dt;
       if (was > VEIN_LOCK && c.timer <= VEIN_LOCK && !(ctx.lockTell?.(c) ?? true)) {
@@ -311,6 +325,35 @@ export function veinDamPose(
       return { phase: "reach", k: 1 };
     case LM_REST:
       return VEIN_DAM.rest - c.timer < VEIN_DAM.retract ? { phase: "retract", k: 1 } : undefined;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Where a lymphocyte's pursuit or a neutrophil's cut-off is, for its pose: gathering or bunching
+ * (with the share of the tell spent), chasing or cutting, or recoiling after the cut.
+ */
+export function veinPursuitPose(
+  c: Creature,
+): { phase: "gather" | "chase" | "bunch" | "cut" | "recoil"; k: number } | undefined {
+  const p = c.species.params;
+  if (c.species.behavior === "alertChase") {
+    if (c.mode === AC_ALERT) {
+      return { phase: "gather", k: clamp01(1 - c.timer / (p.alertTime ?? 0.7)) };
+    }
+    return c.mode === AC_CHASE ? { phase: "chase", k: 1 } : undefined;
+  }
+  if (c.species.behavior !== "lunger") {
+    return undefined;
+  }
+  switch (c.mode) {
+    case LG_WINDUP:
+      return { phase: "bunch", k: clamp01(1 - c.timer / (p.windup ?? 0.75)) };
+    case LG_DASH:
+      return { phase: "cut", k: 1 };
+    case LG_RECOVER:
+      return (p.restTime ?? 0.8) - c.timer < CUT_RECOIL ? { phase: "recoil", k: 1 } : undefined;
     default:
       return undefined;
   }
