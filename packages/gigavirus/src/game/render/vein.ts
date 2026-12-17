@@ -141,6 +141,7 @@ export class VeinFx {
   private readonly buds: Array<Phaser.GameObjects.Image> = [];
   private pinch: Phaser.GameObjects.Image | null = null;
   private pinchBearing = 0;
+  private pinchAim = 0;
   private pinchReach = 0;
   private readonly windups = new Map<number, PlayHandle>();
 
@@ -436,7 +437,8 @@ export class VeinFx {
 
   /**
    * fx.macrophage.pinch after a clean miss: under her skin at .92R on the dodged shoulder,
-   * stretched so its tip meets the first drop, snapping at the split and withdrawn by .46 s.
+   * aimed and stretched from there so its tip meets the first drop as she slides, snapping
+   * at the split and withdrawn by .46 s on the last aim it had.
    */
   private placePinch(sim: Sim): void {
     const mac = macrophageOf(sim.boss);
@@ -448,6 +450,7 @@ export class VeinFx {
       const ox = c.x + Math.cos(trail.bearing) * c.r * 0.92;
       const oy = c.y + Math.sin(trail.bearing) * c.r * 0.92;
       this.pinchBearing = trail.bearing;
+      this.pinchAim = Math.atan2(q.y - oy, q.x - ox);
       this.pinchReach = len(q.x - ox, q.y - oy);
     }
     const cell = PINCH_AT.findIndex((t, i) => age >= t && age < (PINCH_AT[i + 1] ?? t));
@@ -473,7 +476,7 @@ export class VeinFx {
     const a = this.pinchBearing;
     img.setFrame(cell);
     img.setPosition(c.x + Math.cos(a) * c.r * 0.92, c.y + Math.sin(a) * c.r * 0.92);
-    img.setRotation(a);
+    img.setRotation(this.pinchAim);
     img.setScale(this.pinchReach / (PINCH_TIP - PINCH_ROOT), c.r / art.bodyRadius);
     img.setDepth(1000 - c.r - 0.004);
     img.setVisible(true);
