@@ -570,7 +570,9 @@ export class DishThreats implements StageThreats, ThreatReader {
       }
       const flipped = c.r < host.edibleR || c.stun > 0 || !host.active;
       const contest = a.kind === "claim";
-      const covered = t < a.fireAt && underControl(host.view, host.zones, c.x, c.y, c.r);
+      const covered =
+        (a.kind === "inhale" ? t < a.fireAt : !a.fired) &&
+        underControl(host.view, host.zones, c.x, c.y, c.r);
       const unread =
         a.kind === "inhale"
           ? t < a.endAt && (covered || !this.lipRead(c, a.aim, a.t0, host))
