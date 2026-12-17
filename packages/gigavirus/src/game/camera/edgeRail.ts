@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { placeRail } from "../../sim/camera/rail.ts";
-import type { RailMark, RailPoint, RailRect } from "../../sim/camera/rail.ts";
+import type { PlacedMark, RailMark, RailPoint, RailRect } from "../../sim/camera/rail.ts";
 
 export { placeRail, railPoint, railRect, railScreen } from "../../sim/camera/rail.ts";
 export type {
@@ -58,11 +58,15 @@ export function drawRail(
   t: number,
   dpr: number,
   colors: RailColors = RAIL_COLORS,
+  own?: (q: PlacedMark) => boolean,
 ): void {
   const placed = placeRail(rect, marks, dpr);
   const line = Math.max(1, 1.5 * dpr);
   const pulse = 0.5 + 0.5 * Math.sin(t * Math.PI * 3);
   for (const q of placed) {
+    if (own?.(q)) {
+      continue;
+    }
     const tx = -q.ny;
     const ty = q.nx;
     switch (q.kind) {

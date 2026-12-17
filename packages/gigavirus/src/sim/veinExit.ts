@@ -7,7 +7,8 @@ import { SPECIES } from "./species.ts";
 import type { ThreatHost } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
 import type { Creature } from "./types.ts";
-import { VEIN_AIM, VEIN_LOCK, veinAttack } from "./veinBehaviors.ts";
+import { VEIN_AIM, VEIN_DAM, VEIN_LOCK, veinAttack } from "./veinBehaviors.ts";
+import type { VeinAttackState } from "./veinBehaviors.ts";
 
 /** The Vein's inputs to the shared exit test. */
 export const VEIN_EXIT = {
@@ -22,7 +23,7 @@ export const VEIN_EXIT = {
   bodyCoast: 1,
 } as const;
 
-type MoverKind = "lunge" | "volley" | "chase" | "shot" | "body";
+type MoverKind = VeinAttackState["kind"] | "shot" | "body";
 
 interface Mover {
   c: Creature;
@@ -99,12 +100,14 @@ export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creat
   };
   const addAttack = (
     c: Creature,
-    kind: "lunge" | "volley" | "chase",
+    kind: VeinAttackState["kind"],
     telling: boolean,
     left: number,
   ): void => {
     const q = c.species.params;
-    if (kind === "lunge") {
+    if (kind === "dam") {
+      add(c, kind, telling ? left : 0, telling ? VEIN_DAM.reach + VEIN_DAM.hold : left);
+    } else if (kind === "lunge") {
       add(c, kind, telling ? left : 0, telling ? (q.dashTime ?? 0.4) : left);
     } else if (kind === "volley") {
       add(c, kind, left, 0);
@@ -116,7 +119,7 @@ export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creat
     const b = fresh.species.behavior;
     addAttack(
       fresh,
-      b === "lunger" ? "lunge" : b === "shooter" ? "volley" : "chase",
+      b === "lunger" ? "lunge" : b === "shooter" ? "volley" : b === "lumber" ? "dam" : "chase",
       true,
       veinTell(fresh),
     );
@@ -156,12 +159,18 @@ export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creat
           ? Math.max(shotV, m.speed)
           : m.kind === "chase"
             ? Math.max((q.chaseSpeed ?? 0.85) * base, len(m.vx, m.vy))
-            : len(m.vx, m.vy) * Math.min(1, VEIN_EXIT.bodyCoast / end);
+            : m.kind === "dam"
+              ? (VEIN_DAM.frac * m.r) / VEIN_DAM.reach
+              : len(m.vx, m.vy) * Math.min(1, VEIN_EXIT.bodyCoast / end);
     const far = len(m.x - p.x, m.y - p.y) - m.r - u - shotR(m.r, u) * 2;
     if (m.c !== fresh && far > reach + pace * end + drift) {
       continue;
     }
-    if (m.kind === "body" || (m.kind === "lunge" && m.wait <= VEIN_LOCK)) {
+    if (
+      m.kind === "body" ||
+      (m.kind === "lunge" && m.wait <= VEIN_LOCK) ||
+      (m.kind === "dam" && m.wait <= VEIN_DAM.lock)
+    ) {
       fixed.push({ r: m.r, xy: trackOf(m, host, steps) });
     } else {
       live.push(m);
@@ -219,6 +228,7 @@ function horizon(m: Mover, p: { x: number; y: number }, base: number, shotV: num
   switch (m.kind) {
     case "lunge":
     case "chase":
+    case "dam":
       return m.wait + m.act;
     case "volley":
       return (
@@ -231,16 +241,36 @@ function horizon(m: Mover, p: { x: number; y: number }, base: number, shotV: num
   }
 }
 
-/** The path of a mover that no longer answers the swimmer: a body coasting, or a lunge whose aim is frozen. */
+/** A dam's velocity one step on: braced, reaching along its heading, then holding. */
+function damStep(m: Mover, t: number, dt: number): void {
+  if (t <= m.wait) {
+    m.vx *= Math.exp(-3 * dt);
+    m.vy *= Math.exp(-3 * dt);
+  } else if (t <= m.wait + Math.max(0, m.act - VEIN_DAM.hold)) {
+    const v = (VEIN_DAM.frac * m.r) / VEIN_DAM.reach;
+    m.vx = Math.cos(m.h) * v;
+    m.vy = Math.sin(m.h) * v;
+  } else {
+    m.vx *= Math.exp(-12 * dt);
+    m.vy *= Math.exp(-12 * dt);
+  }
+}
+
+/** The path of a mover that no longer answers the swimmer: a body coasting, or a lunge or dam whose aim is frozen. */
 function trackOf(m: Mover, host: ThreatHost, steps: number): Float64Array {
   const xy = new Float64Array(steps * 2);
   const dt = EXIT.step;
   const q = m.c.species.params;
   const dash = (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1);
   let { x, y, vx, vy } = m;
+  const d = { ...m };
   for (let i = 0; i < steps; i++) {
     const t = (i + 1) * dt;
-    if (m.kind === "lunge") {
+    if (m.kind === "dam") {
+      damStep(d, t, dt);
+      x += d.vx * dt;
+      y += d.vy * dt;
+    } else if (m.kind === "lunge") {
       if (t <= m.wait) {
         vx *= Math.exp(-5 * dt);
         vy *= Math.exp(-5 * dt);
@@ -362,6 +392,14 @@ function stepLive(
         m.vx *= Math.exp(-1.6 * dt);
         m.vy *= Math.exp(-1.6 * dt);
       }
+      break;
+    }
+    case "dam": {
+      if (t <= m.wait && m.wait - t > VEIN_DAM.lock) {
+        const lead = leadAt(m, body, m.wait - t + VEIN_DAM.reach * 0.5);
+        m.h = approachAngle(m.h, lead, VEIN_DAM.turn * dt);
+      }
+      damStep(m, t, dt);
       break;
     }
     case "shot":

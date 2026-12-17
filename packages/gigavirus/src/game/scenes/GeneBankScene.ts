@@ -37,6 +37,7 @@ interface Cell {
 
 const CELL_W = 52;
 const CELL_H = 56;
+const CELL_H_SHORT = 52;
 const GAP = 4;
 const COLS = 3;
 
@@ -51,6 +52,8 @@ export class GeneBankScene extends Phaser.Scene {
   private buyBtn: PixelButton | null = null;
   private leaving = false;
   private from = "Title";
+  private cellH = CELL_H;
+  private compact = false;
 
   constructor() {
     super("GeneBank");
@@ -73,6 +76,7 @@ export class GeneBankScene extends Phaser.Scene {
     this.dna = header.dna;
     const start = defaultGene(meta);
     let headerBottom = header.bottom;
+    const wide = L.w > L.h;
     if (start.cost !== null && start.cost > meta.dna) {
       const next = pixelText(
         this,
@@ -81,13 +85,22 @@ export class GeneBankScene extends Phaser.Scene {
         `NEXT: ${formatDna(start.cost)} DNA`,
         { bold: true, outline: true, color: COLORS.gold, originX: 1, originY: 0 },
       );
-      headerBottom = next.y + next.height;
+      const rowY = L.safe.top + 14 * u;
+      const right = header.dna ? header.dna.root.x - header.dna.width - 8 * u : next.x;
+      const titleRight = header.title.x + header.title.width / 2;
+      if (wide && header.bottom <= rowY + 12 * u && right - next.width >= titleRight + 8 * u) {
+        next.setOrigin(1, 0.5).setPosition(Math.round(right), rowY);
+      } else {
+        headerBottom = next.y + next.height;
+      }
     }
     const gridW = COLS * CELL_W + (COLS - 1) * GAP;
-    const gridH = Math.ceil(GENES.length / COLS) * (CELL_H + GAP) - GAP;
+    const rows = Math.ceil(GENES.length / COLS);
     const top = headerBottom + 6 * u;
     const bottom = L.h - L.safe.bottom - 6 * u;
-    const wide = L.w > L.h;
+    this.compact = wide && top + (rows * (CELL_H + GAP) - GAP) * u > bottom;
+    this.cellH = this.compact ? CELL_H_SHORT : CELL_H;
+    const gridH = rows * (this.cellH + GAP) - GAP;
     let gx: number;
     let gy: number;
     if (wide) {
@@ -113,7 +126,7 @@ export class GeneBankScene extends Phaser.Scene {
       const col = i % COLS;
       const row = Math.floor(i / COLS);
       const x = gx + (col * (CELL_W + GAP) + CELL_W / 2) * u;
-      const y = gy + (row * (CELL_H + GAP) + CELL_H / 2) * u;
+      const y = gy + (row * (this.cellH + GAP) + this.cellH / 2) * u;
       this.cells.push(this.makeCell(gene, i, x, y));
     }
     this.detail = this.add.container(0, 0);
@@ -141,7 +154,7 @@ export class GeneBankScene extends Phaser.Scene {
 
   private makeCell(gene: GeneDef, i: number, x: number, y: number): Cell {
     const u = services.layout.ui;
-    const panel = nine(this, "ui.panel", 0, 0, CELL_W, CELL_H);
+    const panel = nine(this, "ui.panel", 0, 0, CELL_W, this.cellH);
     const art = services.art.get(`icon.gene.${gene.id}`);
     const iconScale = Math.max(1, Math.floor((u * 26) / 32));
     const icon = this.add.image(0, -12 * u, art.tex).setScale(iconScale);
@@ -149,7 +162,7 @@ export class GeneBankScene extends Phaser.Scene {
     const row = pips(this, 0, 5 * u, level, maxLevel(gene), maxLevel(gene) > 3 ? 4 : 5);
     const cost = pixelText(this, 0, 14 * u, "", { bold: true, outline: true });
     const root = this.add.container(x, y, [panel, icon, ...row, cost]);
-    root.setSize(CELL_W * u, CELL_H * u);
+    root.setSize(CELL_W * u, this.cellH * u);
     root.setInteractive({ useHandCursor: true });
     bindPress(
       root,
@@ -287,7 +300,7 @@ export class GeneBankScene extends Phaser.Scene {
       { color: COLORS.aqua, originY: 0, maxWidth: (box.w - 12) * u, align: 1 },
     );
     this.detail.add([icon, name, lv, desc, effect]);
-    const by = box.y + (box.h - 11) * u;
+    const by = box.y + (box.h - (this.compact ? 14 : 11)) * u;
     if (cost === null) {
       const maxed = pixelText(this, cx, by, "FULLY SPLICED", {
         bold: true,
@@ -385,7 +398,7 @@ export class GeneBankScene extends Phaser.Scene {
       .image(cell.root.x, cell.root.y, "fx.glow")
       .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(COLORS.gold)
-      .setDisplaySize(CELL_W * services.layout.ui * 2, CELL_H * services.layout.ui * 2);
+      .setDisplaySize(CELL_W * services.layout.ui * 2, this.cellH * services.layout.ui * 2);
     this.tweens.add({ targets: flash, alpha: 0, duration: 450, onComplete: () => flash.destroy() });
   }
 

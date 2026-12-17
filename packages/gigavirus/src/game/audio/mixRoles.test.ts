@@ -68,7 +68,13 @@ describe("mix roles", () => {
     for (const key of ["sfx.hit", "sfx.needle.hit", "sfx.capsid.break", "sfx.death"]) {
       expect(mixRole(key)?.role, key).toBe("damage");
     }
-    for (const key of ["sfx.bacillus.sweep", "sfx.needle.fire", "sfx.colony.scar", "sfx.arc.zap"]) {
+    for (const key of [
+      "sfx.bacillus.sweep",
+      "sfx.needle.fire",
+      "sfx.colony.scar",
+      "sfx.colony.lash",
+      "sfx.arc.zap",
+    ]) {
       expect(mixRole(key), key).toBeUndefined();
     }
     expect(mixRole("constructor")).toBeUndefined();

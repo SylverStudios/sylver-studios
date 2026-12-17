@@ -147,7 +147,7 @@ export type SimEvent =
   | {
       type: "colonyAttack";
       id: number;
-      kind: "pollen" | "sling" | "pod" | "scar" | "fan" | "surge";
+      kind: "pollen" | "sling" | "pod" | "lash" | "fan" | "surge";
       phase: "tell" | "charge" | "fire" | "cancel";
       x: number;
       y: number;
@@ -172,7 +172,7 @@ export type SimEvent =
   | { type: "overdrive"; active: boolean }
   | { type: "hungerTick"; stacks: number }
   | { type: "symbiosis"; x: number; y: number; healed: boolean }
-  | { type: "enemyWindup"; id: number; x: number; y: number; kind: "lunge" | "charge" }
+  | { type: "enemyWindup"; id: number; x: number; y: number; kind: "lunge" | "charge" | "dam" }
   | {
       type: "dishTell";
       id: number;
@@ -198,6 +198,7 @@ export type SimEvent =
     }
   | { type: "threatDebut"; id: number; species: string; x: number; y: number }
   | { type: "enemyLunge"; id: number; x: number; y: number }
+  | { type: "damReach"; id: number; x: number; y: number }
   | { type: "antibodyFire"; id: number; x: number; y: number; count: number; boss: boolean }
   | { type: "bossEngulf"; id: number; preyId: number; x: number; y: number }
   | { type: "bossOverextend"; id: number; x: number; y: number; exposed: number }

@@ -13,6 +13,7 @@ export interface FitInput {
   minUnit: number;
   pad: number;
   recentre?: boolean;
+  maxUnit?: number;
 }
 
 export interface FitPlan {
@@ -37,7 +38,8 @@ function inside(c: Box, a: Box): boolean {
 
 export function planFit(i: FitInput): FitPlan {
   const { content: c, view: v, ui } = i;
-  if (c.w <= 0 || c.h <= 0 || (!i.recentre && inside(c, i.avail))) {
+  const start = Math.max(1, Math.min(ui, i.maxUnit ?? ui));
+  if (c.w <= 0 || c.h <= 0 || (!i.recentre && start === ui && inside(c, i.avail))) {
     return IDENTITY;
   }
   const pad = Math.min(i.pad, i.avail.w / 8, i.avail.h / 8);
@@ -49,11 +51,9 @@ export function planFit(i: FitInput): FitPlan {
   };
   const fitsW = (k: number): boolean => (c.w * k) / ui <= a.w + EPS;
   const fitsH = (k: number): boolean => (c.h * k) / ui <= a.h + EPS;
-  let k = ui;
-  while (k > 1 && !fitsW(k)) {
-    k--;
-  }
-  while (k > Math.max(1, i.minUnit) && !fitsH(k)) {
+  const floor = Math.max(1, Math.min(ui, i.minUnit));
+  let k = Math.max(start, floor);
+  while (k > floor && !(fitsW(k) && fitsH(k))) {
     k--;
   }
   const z = k / ui;
@@ -73,5 +73,5 @@ export function planFit(i: FitInput): FitPlan {
 }
 
 export function minUnit(ui: number, dpr: number, coarse: boolean): number {
-  return coarse ? ui : Math.min(ui, Math.max(2, Math.ceil(2 * dpr)));
+  return coarse ? ui : Math.min(ui, Math.max(ui - 1, 2, Math.ceil(2 * dpr)));
 }

@@ -64,6 +64,8 @@ const VETERAN = {
   },
 };
 
+const POOR = { ...VETERAN, meta: { ...VETERAN.meta, dna: 5 } };
+
 const G = "window.__gigavirus";
 const PLAY = `(async () => {
   const g = ${G};
@@ -81,6 +83,51 @@ export const MENUS = {
   genebank: { save: VETERAN, steps: [`${G}.scene.getScene("Title").go("GeneBank")`] },
   strains: { save: VETERAN, steps: [`${G}.scene.getScene("Title").go("Strains")`] },
   codex: { save: VETERAN, steps: [`${G}.scene.getScene("Title").go("Codex")`] },
+  "codex-creatures": {
+    save: VETERAN,
+    steps: [
+      `${G}.scene.getScene("Title").go("Codex")`,
+      `${G}.scene.getScene("Codex").showTab("creatures", true)`,
+    ],
+  },
+  "codex-feats": {
+    save: VETERAN,
+    steps: [
+      `${G}.scene.getScene("Title").go("Codex")`,
+      `${G}.scene.getScene("Codex").showTab("feats", true)`,
+    ],
+  },
+  "codex-records": {
+    save: VETERAN,
+    steps: [
+      `${G}.scene.getScene("Title").go("Codex")`,
+      `${G}.scene.getScene("Codex").showTab("records", true)`,
+    ],
+  },
+  "genebank-next": { save: POOR, steps: [`${G}.scene.getScene("Title").go("GeneBank")`] },
+  "genebank-long": {
+    save: VETERAN,
+    steps: [
+      `${G}.scene.getScene("Title").go("GeneBank")`,
+      // Select the gene whose detail text runs longest.
+      `(() => {
+        const s = ${G}.scene.getScene("GeneBank");
+        let best = 0;
+        let low = -1;
+        for (let i = 0; i < s.cells.length; i++) {
+          s.select(i, false);
+          for (const o of s.detail.list) {
+            if (o.type === "BitmapText" && o.text !== "FULLY SPLICED" && o.getBounds().bottom > low) {
+              low = o.getBounds().bottom;
+              best = i;
+            }
+          }
+        }
+        s.select(best, false);
+        return best;
+      })()`,
+    ],
+  },
   pause: { save: VETERAN, steps: [PLAY, PAUSE] },
   build: { save: VETERAN, steps: [PLAY, PAUSE, `${G}.scene.getScene("Pause").openBuild()`] },
   "pause-settings": {
