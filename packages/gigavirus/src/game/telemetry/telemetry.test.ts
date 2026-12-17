@@ -544,11 +544,11 @@ describe("telemetry saves", () => {
 });
 
 describe("telemetry tracker", () => {
-  const flight = fly(11, 150, { track: true });
+  const flight = fly(14, 150, { track: true });
   const rows = flight.rows;
 
   it("leaves the sim's event stream exactly as it was", () => {
-    const plain = fly(11, 150, { track: false });
+    const plain = fly(14, 150, { track: false });
     expect(plain.stream).toEqual(flight.stream);
   });
 

@@ -1,4 +1,4 @@
-import { BEHAVIORS, HUNT_CHASE, initBehaviorState } from "./behaviors.ts";
+import { BEHAVIORS, HUNT_ALERT, HUNT_CHASE, initBehaviorState } from "./behaviors.ts";
 import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
 import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
 import { bossDef } from "./bosses.ts";
@@ -596,6 +596,18 @@ export class Sim {
     return this.director.patrols(c);
   }
 
+  sizeSpeed(c: Creature): number {
+    const s = this.stage.sizeSpeed;
+    const def = c.species;
+    if (!s || def.hazard || isBossPart(def) || isApex(def) || this.director.patrols(c)) {
+      return 1;
+    }
+    if (def.behavior === "hunt" && (c.mode === HUNT_ALERT || c.mode === HUNT_CHASE)) {
+      return 1;
+    }
+    return clamp(Math.pow(c.r / bodyRadius(def), s.pow), s.min, s.max);
+  }
+
   private patrol(c: Creature, out: Steer): void {
     const d = this.stage.director;
     const p = this.player;
@@ -926,7 +938,15 @@ export class Sim {
       } else if (this.threats?.steer(c, this.threatHost(), dt)) {
         continue;
       } else if (!this.threats?.drive(c, this.threatHost(), dt, out)) {
+        const k = this.sizeSpeed(c);
+        c.vx /= k;
+        c.vy /= k;
         BEHAVIORS[c.species.behavior](c, ctx, dt, out);
+        c.vx *= k;
+        c.vy *= k;
+        out.ax *= k;
+        out.ay *= k;
+        out.cap *= k;
         if (guide) {
           this.stageThreats?.guide?.(c, guide, out);
         }

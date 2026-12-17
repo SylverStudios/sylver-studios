@@ -3,6 +3,7 @@ import { botInput, viewFor } from "./bot.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
+import { SPECIES, bodyRadius } from "./species.ts";
 import { STAGES } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, SimInput } from "./types.ts";
@@ -546,6 +547,80 @@ describe("spawn director", () => {
     expect(
       sim.creatures.some((c) => c.alive && c.species.id === "amoeba" && sim.patrolling(c)),
     ).toBe(true);
+  });
+
+  it("scales a Dish creature's ordinary speed by (r/nominal)^.35, held to .9-1.1", () => {
+    const sim = new Sim({ seed: 1 });
+    sim.step(dt, idle);
+    const nominal = bodyRadius(SPECIES.paramecium);
+    const at = (k: number) => sim.sizeSpeed(sim.debugSpawn("paramecium", 0, 900, nominal * k));
+    expect(at(1)).toBeCloseTo(1);
+    expect(at(0.8)).toBeCloseTo(0.8 ** 0.35);
+    expect(at(1.25)).toBeCloseTo(1.25 ** 0.35);
+    expect(at(0.5)).toBeCloseTo(0.9);
+    expect(at(2)).toBeCloseTo(1.1);
+    for (const stageId of ["vein", "cortex"]) {
+      const other = new Sim({ seed: 1, stageId });
+      other.step(dt, idle);
+      const c = other.creatures.find((o) => o.alive && o.species.spawnWeight > 0)!;
+      c.r = bodyRadius(c.species) * 1.25;
+      expect(other.sizeSpeed(c)).toBe(1);
+    }
+  });
+
+  it("moves a larger paramecium faster and a smaller one slower in its own patrol", () => {
+    const run = () => {
+      const sim = new Sim({ seed: 1 });
+      sim.step(dt, idle);
+      const nominal = bodyRadius(SPECIES.paramecium);
+      const big = sim.debugSpawn("paramecium", 500, 500, nominal * 1.25);
+      const small = sim.debugSpawn("paramecium", -500, 500, nominal * 0.8);
+      const mean = { big: 0, small: 0 };
+      for (let i = 0; i < 180; i++) {
+        big.noCull = true;
+        small.noCull = true;
+        sim.setView({ x: 5000, y: 5000, w: 240, h: 522 });
+        sim.step(dt, idle);
+        sim.drainEvents();
+        mean.big += len(big.vx, big.vy) / 180;
+        mean.small += len(small.vx, small.vy) / 180;
+      }
+      return mean;
+    };
+    const scaled = run();
+    const size = STAGES[0].sizeSpeed!;
+    const pow = size.pow;
+    size.pow = 0;
+    let plain = scaled;
+    try {
+      plain = run();
+    } finally {
+      size.pow = pow;
+    }
+    expect(scaled.big / plain.big).toBeCloseTo(1.25 ** 0.35, 1);
+    expect(scaled.small / plain.small).toBeCloseTo(0.8 ** 0.35, 1);
+  });
+
+  it("never scales a committed chase, a hazard or an unseen resident giant", () => {
+    const sim = new Sim({ seed: 1 });
+    sim.setView(viewFor(sim, 0.46));
+    sim.step(dt, idle);
+    const amoebas = sim.creatures.filter((c) => c.alive && c.species.id === "amoeba");
+    for (const c of amoebas) {
+      c.r = bodyRadius(c.species) * 1.25;
+      expect(sim.sizeSpeed(c)).toBe(1);
+    }
+    const seen = amoebas[0];
+    sim.setView({ x: seen.x - 120, y: seen.y - 261, w: 240, h: 522 });
+    sim.step(dt, idle);
+    seen.mode = 0;
+    expect(sim.sizeSpeed(seen)).toBeCloseTo(1.25 ** 0.35);
+    seen.mode = 1;
+    expect(sim.sizeSpeed(seen)).toBe(1);
+    seen.mode = 2;
+    expect(sim.sizeSpeed(seen)).toBe(1);
+    const needle = sim.debugSpawn("needle", 0, 900, bodyRadius(SPECIES.needle) * 1.25);
+    expect(sim.sizeSpeed(needle)).toBe(1);
   });
 
   it("opens the Dish with its resident giants placed off screen and apart", () => {
