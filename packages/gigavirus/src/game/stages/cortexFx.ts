@@ -332,7 +332,47 @@ export class CortexFx implements StageFx {
     }
   }
 
+  /**
+   * Her crossing line: cool and steady, never the hazard yellow, so it reads as safe to cross
+   * for the swimmer. It fills in while it charges and glows once lit.
+   */
+  private drawBait(arc: Arc): void {
+    const g = this.over;
+    const f = this.fade;
+    const k =
+      arc.phase === ArcPhase.Charge
+        ? clamp(arc.t / arc.charge, 0, 1)
+        : arc.phase === ArcPhase.Fade
+          ? 1 - clamp(arc.t / arc.fade, 0, 1)
+          : 1;
+    const lit = arc.phase === ArcPhase.Fire;
+    const w = Math.max(arc.width * 0.7, this.px(2.4));
+    g.lineStyle(w * (lit ? 3.2 : 2), CYAN, (lit ? 0.28 : 0.1 + 0.12 * k) * f);
+    g.lineBetween(arc.ax, arc.ay, arc.bx, arc.by);
+    if (lit) {
+      g.lineStyle(w, ICE, 0.95 * k * f);
+      g.lineBetween(arc.ax, arc.ay, arc.bx, arc.by);
+    } else {
+      g.lineStyle(w, ICE, (0.35 + 0.5 * k) * f);
+      const mx = (arc.ax + arc.bx) / 2;
+      const my = (arc.ay + arc.by) / 2;
+      g.lineBetween(
+        mx + (arc.ax - mx) * k,
+        my + (arc.ay - my) * k,
+        mx + (arc.bx - mx) * k,
+        my + (arc.by - my) * k,
+      );
+    }
+    g.fillStyle(ICE, (0.5 + 0.5 * k) * f);
+    g.fillCircle(arc.ax, arc.ay, w * 1.4);
+    g.fillCircle(arc.bx, arc.by, w * 1.4);
+  }
+
   private drawLine(arc: Arc): void {
+    if (arc.bait !== 0) {
+      this.drawBait(arc);
+      return;
+    }
     const g = this.over;
     const f = this.fade;
     const warden = arc.owner !== 0;

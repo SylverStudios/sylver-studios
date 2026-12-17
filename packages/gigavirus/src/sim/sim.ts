@@ -1530,7 +1530,13 @@ export class Sim {
     if (this.tryLatch(c)) {
       return;
     }
-    if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode || this.director.harmless(c)) {
+    if (
+      p.invuln > 0 ||
+      p.lungeInvuln > 0 ||
+      this.godMode ||
+      this.director.harmless(c) ||
+      (this.phase === "boss" && this.boss?.harmlessBody?.(c) === true)
+    ) {
       return;
     }
     let credit: HitCredit | undefined;

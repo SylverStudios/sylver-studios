@@ -22,6 +22,8 @@ export interface ArcTarget {
   allowPlayerHit?(arc: Arc): boolean;
   /** One of its arcs hurt the swimmer. */
   playerHit?(arc: Arc): void;
+  /** Whether a scheduled link from a to b, charging and firing so long, leaves the swimmer a way out. */
+  admitLink?(ax: number, ay: number, bx: number, by: number, charge: number, fire: number): boolean;
 }
 
 export const SYNAPSE = {
@@ -46,6 +48,8 @@ export const SYNAPSE = {
   firstDelay: [0.5, 6] as const,
   interval: [4.5, 8.5] as const,
   bossInterval: [4, 7] as const,
+  /** A boss-fight link whose way out does not prove waits this long and asks again. */
+  deferRetry: 0.5,
   earlySparse: 2.2,
   sparseUntil: 0.5,
   charge: 1.0,
@@ -172,6 +176,8 @@ export class CortexArena implements StageTwist, AimArena {
   private regrowTimer: number = SYNAPSE.regrowDelay;
   private readonly settled = new Set<number>();
   private readonly bossGrown = new Set<number>();
+  /** Scheduled links held back because the swimmer had no shared way out. */
+  deferred = 0;
   private neuronGoal = 0;
   previewArc = 0;
   previewShown = 0;
@@ -369,6 +375,9 @@ export class CortexArena implements StageTwist, AimArena {
       if (c.alive && c.species === CORTEX_SPECIES.neuron) {
         alive++;
       }
+    }
+    if (host.phase === "boss" && this.target) {
+      return;
     }
     const delay = host.phase === "boss" ? SYNAPSE.bossRegrowDelay : SYNAPSE.regrowDelay;
     if (alive >= this.neuronGoal) {
@@ -619,6 +628,14 @@ export class CortexArena implements StageTwist, AimArena {
           continue;
         }
         charging++;
+      }
+      if (boss && this.target?.admitLink) {
+        const timing = this.linkTiming();
+        if (!this.target.admitLink(a.x, a.y, b.x, b.y, timing.charge, timing.fire)) {
+          this.deferred++;
+          l.next = t + SYNAPSE.deferRetry;
+          continue;
+        }
       }
       const arc = this.spawnLink(host, a, b, teaching);
       l.arcId = arc.id;

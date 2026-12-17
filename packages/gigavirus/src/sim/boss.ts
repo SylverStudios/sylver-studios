@@ -85,6 +85,8 @@ export interface ApexBoss {
   vetoes?(): Readonly<Record<string, number>>;
   owns?(id: number): boolean;
   intangible?(c: Creature): boolean;
+  /** A room body that does the swimmer no harm while this boss is fought. */
+  harmlessBody?(c: Creature): boolean;
   recue?(time: number): void;
   meterSpan?(): number;
   viewShort?(): number;

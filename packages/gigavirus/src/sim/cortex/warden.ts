@@ -9,7 +9,7 @@ import type { TwistHost } from "../twists.ts";
 import { VEIN_EXIT } from "../veinExit.ts";
 import type { VeinExitPath } from "../veinExit.ts";
 import type { Creature, ViewRect, ViewZone } from "../types.ts";
-import { arcBudget, cortexArenaOf } from "./arena.ts";
+import { arcBudget, cortexArenaOf, SYNAPSE } from "./arena.ts";
 import type { ArcTarget, CortexArena } from "./arena.ts";
 import { LANE, planRingLane } from "./ringLane.ts";
 import type { LaneDisk, LaneRing, LaneSlow, RingLane } from "./ringLane.ts";
@@ -23,7 +23,7 @@ const PATH_SPAN = 9;
 import type { ArcGeom, Burn } from "./wardenExit.ts";
 
 export const WARDEN = {
-  radius: 180,
+  radius: 140,
   arriveSpeed: 270,
   arriveGap: 320,
   huntSpeedFactor: 0.86,
@@ -33,7 +33,7 @@ export const WARDEN = {
   turnRate: 2.1,
   lead: 0.3,
   /** Hunt before her first cast, so spokes are introduced near 12 s and rings near 22 s. */
-  firstPattern: 9,
+  firstPattern: 8,
   huntTime: [6.5, 8.5] as const,
   enragedHunt: 2.2,
   pounceRange: 2.3,
@@ -72,8 +72,30 @@ export const WARDEN = {
   /** And grows the swimmer by this share of her entry area, up to `creditCap` in all. */
   baitCredit: 0.014,
   creditCap: 0.1,
-  /** A bait pays only while her pounce still carries this share of its speed into the link. */
-  baitPace: 0.5,
+  /** A crossing counts only while her rush still carries this share of its speed into the line. */
+  crossPace: 0.5,
+  /** Her crossing line is staged first this long into her hunt, then again this long after it settles. */
+  crossFirst: 0.3,
+  crossEvery: 5,
+  /** A crossing she stood down from is offered again this soon. */
+  crossRetry: 1,
+  /** The line charges this long: the swimmer's time to read it, line up and choose. */
+  crossCharge: 2,
+  /** It stays lit this long past her release. */
+  crossTail: 0.3,
+  /** The gap from her edge to the swimmer's at which she stages it, and where between them it lies. */
+  crossGap: [110, 520] as const,
+  crossAt: 0.45,
+  /** Half its length past her own and the swimmer's radii. */
+  crossReach: 40,
+  /** She keeps at least this gap while a crossing is due, so she never crowds the line. */
+  crossStandoff: 140,
+  /** Her hunt must have this long left before a cast to stage one: the line pauses her clock. */
+  crossLead: 1,
+  /** She brakes this hard to crouch while her line charges, and the line is laid past where she stops. */
+  crossBrake: 1800,
+  /** After a cast her next crossing comes this soon, from wherever the cast left her. */
+  crossAfterCast: 0.8,
   zapStun: 0.6,
   zapKick: 220,
   minionCount: [3, 5] as const,
@@ -209,8 +231,6 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   private lockWait = 0;
   /** The cast whose pounce last landed: each pounce pays at most once, and her body never hurts outside one. */
   private paid = 0;
-  /** The cast whose pounce last paid a bait: one payment per cast. */
-  private baited = 0;
   private pounceSpeed = 0;
   /** Her recovery follows a pounce, not a bump, and earns the pounce's cooldown. */
   private pounced = false;
@@ -233,6 +253,39 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   rechecks = 0;
   recheckFails = 0;
   private readonly counts: Record<string, number> = {};
+  private lastRefusal = "";
+  /** Her crossing line: charging or lit, its pounce called and released, crossed on the rush. */
+  private bait: {
+    arc: number;
+    cast: number;
+    called: boolean;
+    released: boolean;
+    crossed: boolean;
+    x: number;
+    y: number;
+  } | null = null;
+  private baitT: number = WARDEN.crossFirst;
+  private startT = -1;
+  private lastHost: BossHost | null = null;
+  /** Each step from eligible hunt time to a paid crossing, with the times of the first and sixth payment. */
+  readonly funnel = {
+    eligible: 0,
+    checks: 0,
+    noGeometry: 0,
+    offered: 0,
+    calledOff: 0,
+    called: 0,
+    vetoed: 0,
+    released: 0,
+    crossed: 0,
+    landed: 0,
+    paid: 0,
+    firstOffer: -1,
+    firstPaid: -1,
+    sixthPaid: -1,
+    offReasons: {} as Record<string, number>,
+    geometry: { near: 0, far: 0, hidden: 0, time: 0 },
+  };
   private readonly pathX = new Float64Array(Math.ceil(PATH_SPAN / WARDEN.pathStep) + 1);
   private readonly pathY = new Float64Array(Math.ceil(PATH_SPAN / WARDEN.pathStep) + 1);
 
@@ -271,6 +324,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   private refuse(kind: WardenAttack, why: string): boolean {
     const key = `${kind}:${why}`;
     this.counts[key] = (this.counts[key] ?? 0) + 1;
+    this.lastRefusal = key;
     return true;
   }
 
@@ -300,7 +354,10 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
     if (this.entryA === 0) {
       this.entryA = host.playerR * host.playerR;
+      this.startT = host.time;
     }
+    this.lastHost = host;
+    this.settleBait(host, c);
     if (this.owed > 0) {
       host.growPlayer?.(this.owed);
       this.owed = 0;
@@ -375,25 +432,49 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         break;
       }
       case State.Hunt: {
+        if (this.bait) {
+          const arc = this.arena?.arcs.get(this.bait.arc);
+          if (arc && arc.phase === ArcPhase.Fire && !this.bait.called) {
+            this.bait.called = true;
+            host.emit({ type: "bossBait", id: c.id, arc: arc.id, phase: "call" });
+            if (this.startPounce(host, c, WARDEN.pounceTelegraph)) {
+              this.funnel.called++;
+              this.bait.cast = this.cast;
+              break;
+            }
+            this.funnel.calledOff++;
+            this.funnel.offReasons[this.lastRefusal] =
+              (this.funnel.offReasons[this.lastRefusal] ?? 0) + 1;
+            this.standDown(host, c, this.lastRefusal);
+            break;
+          }
+          const want = Math.atan2(host.playerY - c.y, host.playerX - c.x);
+          this.heading = approachAngle(this.heading, want, WARDEN.turnRate * dt);
+          accel = WARDEN.crossBrake;
+          break;
+        }
         const speed = this.huntSpeed(host);
         const want = Math.atan2(
           host.playerY + host.playerVY * WARDEN.lead - c.y,
           host.playerX + host.playerVX * WARDEN.lead - c.x,
         );
         this.heading = approachAngle(this.heading, want, WARDEN.turnRate * dt);
-        tvx = Math.cos(this.heading) * speed;
-        tvy = Math.sin(this.heading) * speed;
+        const due = this.baitT <= 0 && !this.pattern;
+        const hold = due && gap < WARDEN.crossStandoff ? -0.5 : 1;
+        tvx = Math.cos(this.heading) * speed * hold;
+        tvy = Math.sin(this.heading) * speed * hold;
         this.huntTimer -= dt;
-        this.pounceCd -= dt;
         if (!host.playerAlive) {
           break;
         }
+        if (!this.pattern) {
+          this.funnel.eligible += dt;
+          this.baitT -= dt;
+        }
         if (this.huntTimer <= 0 && this.arena) {
           this.startCast(host, c, this.nextPattern);
-        } else if (this.pounceCd <= 0 && gap < c.r * WARDEN.pounceRange) {
-          if (!this.startPounce(host, c, WARDEN.pounceTelegraph)) {
-            this.pounceCd = WARDEN.tellPostpone;
-          }
+        } else if (due) {
+          this.stageCrossing(host, c, gap);
         }
         break;
       }
@@ -402,6 +483,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         accel = 1100;
         const speed = this.huntSpeed(host) * WARDEN.pounceSpeedFactor;
         if (!this.locked && this.stateTimer > WARDEN.pounceLock) {
+          this.pounceX = host.playerX;
+          this.pounceY = host.playerY;
           this.heading = approachAngle(
             this.heading,
             Math.atan2(this.pounceY - c.y, this.pounceX - c.x),
@@ -441,6 +524,10 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           this.pounceSpeed = speed;
           this.pounced = true;
           this.state = State.Pounce;
+          if (this.bait?.called && !this.bait.released) {
+            this.bait.released = true;
+            this.funnel.released++;
+          }
           this.stateTimer = WARDEN.pounceDuration;
           host.emit({ type: "bossSurge", id: c.id, kind: "pounce", cast: this.cast });
         }
@@ -489,6 +576,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         this.heading += this.spinDir * WARDEN.spokeSpin * dt;
         if (!this.pattern) {
           this.enterHunt(host, this.rollHunt(host));
+          this.baitT = Math.min(this.baitT, WARDEN.crossAfterCast);
         }
         break;
       }
@@ -496,6 +584,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         const live = this.liveRings();
         if (live.length === 0) {
           this.enterHunt(host, this.rollHunt(host));
+          this.baitT = Math.min(this.baitT, WARDEN.crossAfterCast);
           this.pounceCd = 0;
           break;
         }
@@ -808,7 +897,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       { heading, speed },
       wait + WARDEN.pounceDuration + WARDEN.recoverTime,
     );
-    return wardenExitClear(host, this.arena ? liveBurns(this.arena.arcs.arcs) : [], path, since);
+    return wardenExitClear(host, this.burns(), path, since);
   }
 
   private rollHunt(host: BossHost): number {
@@ -952,7 +1041,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     charge: number,
     fire: number,
   ): { angle: number; spin: number } | null {
-    const live = liveBurns(this.arena ? this.arena.arcs.arcs : []);
+    const live = this.burns();
     const path = this.bodyPath(c, 0, 900, null, EXIT_HORIZON);
     const wedge = TAU / n;
     const steps = WARDEN.spokeTries;
@@ -1180,7 +1269,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     ) {
       return "covered";
     }
-    const burns = liveBurns(this.arena ? this.arena.arcs.arcs : []);
+    const burns = this.burns();
     let outer = 0;
     for (const ring of rings) {
       outer = Math.max(outer, ring.radius);
@@ -1391,6 +1480,14 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
   }
 
+  /**
+   * Every live arc the swimmer has to escape. Her bait link is the room's own, but it never
+   * hurts the swimmer: its safety is kept apart from its use as her bait, so it is no wall.
+   */
+  private burns(): Array<Burn> {
+    return liveBurns(this.arena ? this.arena.arcs.arcs : []);
+  }
+
   allowPlayerHit(arc: Arc): boolean {
     if (!this.fizzle.has(arc.id)) {
       return true;
@@ -1431,7 +1528,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       return;
     }
     this.rechecks++;
-    const burns = liveBurns(all);
+    const burns = this.burns();
     let until = 0;
     for (const b of burns) {
       if (left.some((a) => a === b.arc)) {
@@ -1499,6 +1596,167 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
   }
 
+  /**
+   * Stages her crossing line across her approach: square to the bearing from her to the swimmer,
+   * between them, wider than both their bodies, every point of it on screen and clear of the
+   * thumbs. It never touches the swimmer; it charges for the swimmer to read and choose, then
+   * lights, and her pounce is called at the swimmer.
+   */
+  private stageCrossing(host: BossHost, c: Creature, gap: number): boolean {
+    const arena = this.arena;
+    if (!arena || c.r < host.edibleR) {
+      return false;
+    }
+    this.funnel.checks++;
+    const fire = WARDEN.pounceTelegraph + this.budget + WARDEN.pounceDuration + WARDEN.crossTail;
+    const no = this.funnel.geometry;
+    if (this.huntTimer < WARDEN.crossLead) {
+      no.time++;
+      this.funnel.noGeometry++;
+      this.baitT = 0.25;
+      return false;
+    }
+    if (gap < WARDEN.crossGap[0] || gap > WARDEN.crossGap[1]) {
+      if (gap < WARDEN.crossGap[0]) {
+        no.near++;
+      } else {
+        no.far++;
+      }
+      this.funnel.noGeometry++;
+      this.baitT = 0.25;
+      return false;
+    }
+    const sp = len(c.vx, c.vy);
+    const slide = (sp * sp) / (2 * WARDEN.crossBrake);
+    const ox = c.x + (sp > 0 ? (c.vx / sp) * slide : 0);
+    const oy = c.y + (sp > 0 ? (c.vy / sp) * slide : 0);
+    const d = len(host.playerX - ox, host.playerY - oy) || 1;
+    const room = d - c.r - host.playerR;
+    if (room < WARDEN.crossGap[0]) {
+      no.near++;
+      this.funnel.noGeometry++;
+      this.baitT = 0.25;
+      return false;
+    }
+    const ux = (host.playerX - ox) / d;
+    const uy = (host.playerY - oy) / d;
+    const along = c.r + room * WARDEN.crossAt;
+    const mx = ox + ux * along;
+    const my = oy + uy * along;
+    const half = c.r + host.playerR + WARDEN.crossReach;
+    const ax = mx - uy * half;
+    const ay = my + ux * half;
+    const bx = mx + uy * half;
+    const by = my - ux * half;
+    const pad = WARDEN.shownPad * host.view.w;
+    const g = Math.atan2(uy, ux);
+    if (
+      !this.shown(host, ax, ay, pad) ||
+      !this.shown(host, bx, by, pad) ||
+      !this.shown(host, mx, my, pad) ||
+      !this.tellOpen(
+        host,
+        c.x + Math.cos(g) * c.r,
+        c.y + Math.sin(g) * c.r,
+        WARDEN.crossCharge + WARDEN.pounceTelegraph,
+      )
+    ) {
+      no.hidden++;
+      this.funnel.noGeometry++;
+      this.baitT = 0.25;
+      return false;
+    }
+    const arc = arena.arcs.add({
+      shape: ArcShape.Line,
+      owner: this.id,
+      bait: this.id,
+      ax,
+      ay,
+      bx,
+      by,
+      charge: WARDEN.crossCharge,
+      fire,
+      fade: 0.3,
+      width: WARDEN.arcWidth,
+      seed: host.rng.range(0, 1000),
+    });
+    this.funnel.offered++;
+    if (this.funnel.firstOffer < 0) {
+      this.funnel.firstOffer = host.time - this.startT;
+    }
+    this.bait = {
+      arc: arc.id,
+      cast: 0,
+      called: false,
+      released: false,
+      crossed: false,
+      x: 0,
+      y: 0,
+    };
+    host.emit({ type: "bossBait", id: c.id, arc: arc.id, phase: "offer" });
+    return true;
+  }
+
+  /**
+   * Her crossing settles with its rush: a fresh crossing of the lit line on a rush that missed
+   * the swimmer pays; a rush that caught the swimmer, or never crossed, pays nothing. If she
+   * gives the pounce up before the rush she stands down and the line goes out.
+   */
+  private settleBait(host: BossHost, c: Creature): void {
+    const bait = this.bait;
+    if (!bait) {
+      return;
+    }
+    const arc = this.arena?.arcs.get(bait.arc);
+    const live =
+      arc !== undefined && (arc.phase === ArcPhase.Charge || arc.phase === ArcPhase.Fire);
+    if (!bait.called) {
+      if (!live || this.state !== State.Hunt || c.r < host.edibleR) {
+        this.standDown(host, c, live ? "interrupted" : "lost");
+      }
+      return;
+    }
+    if (this.state === State.PounceTelegraph || this.state === State.Pounce) {
+      return;
+    }
+    if (!bait.released) {
+      this.funnel.vetoed++;
+      this.funnel.offReasons[`after:${this.lastRefusal}`] =
+        (this.funnel.offReasons[`after:${this.lastRefusal}`] ?? 0) + 1;
+      this.standDown(host, c, "vetoed");
+      return;
+    }
+    if (live) {
+      arc.phase = ArcPhase.Fade;
+      arc.t = 0;
+    }
+    this.bait = null;
+    this.baitT = WARDEN.crossEvery;
+    if (!bait.crossed) {
+      return;
+    }
+    if (this.paid === bait.cast) {
+      this.funnel.landed++;
+      return;
+    }
+    this.pay(host, c, bait.arc, bait.x, bait.y);
+  }
+
+  private standDown(host: BossHost, c: Creature, reason: string): void {
+    const bait = this.bait;
+    if (!bait) {
+      return;
+    }
+    const arc = this.arena?.arcs.get(bait.arc);
+    if (arc && (arc.phase === ArcPhase.Charge || arc.phase === ArcPhase.Fire)) {
+      arc.phase = ArcPhase.Fade;
+      arc.t = 0;
+    }
+    this.bait = null;
+    this.baitT = Math.max(this.baitT, WARDEN.crossRetry);
+    host.emit({ type: "bossBait", id: c.id, arc: bait.arc, phase: "standDown", reason });
+  }
+
   /** The arcs her body already overlaps as her pounce locks; crossing them is no new crossing. */
   private touchingAt(c: Creature): void {
     this.lockTouch.clear();
@@ -1509,41 +1767,47 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
   }
 
-  /**
-   * A bait pays only when her locked pounce, still at pace, makes a new crossing into an arc
-   * the swimmer can see live: an arena link or one of her own spent arcs, firing, its touch on
-   * screen and clear of the thumbs, and at most once per cast.
-   */
-  private baitPays(host: TwistHost, c: Creature, arc: Arc, x: number, y: number): boolean {
+  /** A fresh crossing of her own lit line on her committed rush, at pace, where the swimmer sees it. */
+  private crossing(host: TwistHost, c: Creature, arc: Arc, x: number, y: number): boolean {
     if (
+      !this.bait ||
+      arc.id !== this.bait.arc ||
+      !this.bait.released ||
       this.state !== State.Pounce ||
-      this.baited === this.cast ||
       arc.phase !== ArcPhase.Fire ||
-      arc.harmless ||
-      (arc.owner !== 0 && arc.owner !== this.id) ||
       this.lockTouch.has(arc.id) ||
       !readable(host.view, host.zones, x, y)
     ) {
       return false;
     }
-    const sp = len(c.vx, c.vy);
     const into = ((x - c.x) * c.vx + (y - c.y) * c.vy) / (len(x - c.x, y - c.y) || 1);
-    return into >= this.pounceSpeed * WARDEN.baitPace && sp > 0;
+    return into >= this.pounceSpeed * WARDEN.crossPace;
   }
 
   onArcHit(host: TwistHost, c: Creature, arc: Arc, x: number, y: number): void {
     if (!c.alive) {
       return;
     }
-    if (!this.baitPays(host, c, arc, x, y)) {
-      this.passiveZaps++;
-      host.emit({ type: "bossZap", id: c.id, arc: arc.id, paid: false, x, y });
+    if (this.bait && this.crossing(host, c, arc, x, y)) {
+      this.bait.crossed = true;
+      this.bait.x = x;
+      this.bait.y = y;
+      this.funnel.crossed++;
       return;
     }
-    this.baited = this.cast;
+    this.passiveZaps++;
+    host.emit({ type: "bossZap", id: c.id, arc: arc.id, paid: false, x, y });
+  }
+
+  /** The payment for a crossing whose rush missed: she jolts and shrinks, and the swimmer grows a little. */
+  private pay(host: BossHost, c: Creature, arc: number, x: number, y: number): void {
     this.zaps++;
-    if (arc.owner === this.id) {
-      this.selfZaps++;
+    this.funnel.paid++;
+    if (this.zaps === 1) {
+      this.funnel.firstPaid = host.time - this.startT;
+    }
+    if (this.zaps === 6) {
+      this.funnel.sixthPaid = host.time - this.startT;
     }
     const lost = Math.min(this.startA * WARDEN.baitLoss, c.r * c.r - 1);
     c.r = Math.sqrt(c.r * c.r - lost);
@@ -1562,21 +1826,44 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     c.vx = (kx / kd) * WARDEN.zapKick;
     c.vy = (ky / kd) * WARDEN.zapKick;
     c.telegraph = 0;
-    this.endTell();
-    this.state = State.Hunt;
-    this.pounced = false;
-    this.pounceCd = WARDEN.pounceCooldown;
-    this.huntTimer = Math.min(this.huntTimer, WARDEN.enragedHunt);
-    host.emit({ type: "bossZap", id: c.id, arc: arc.id, paid: true, cast: this.cast, x, y });
-    host.emit({
-      type: "bossShrink",
-      id: c.id,
-      r: c.r,
-      x,
-      y,
-      self: arc.owner === this.id,
-      lost,
-    });
+    host.emit({ type: "bossZap", id: c.id, arc, paid: true, cast: this.cast, x, y });
+    host.emit({ type: "bossShrink", id: c.id, r: c.r, x, y, self: true, lost });
+  }
+
+  /** Neurons and their links' bodies do the swimmer no harm while she is fought. */
+  harmlessBody(c: Creature): boolean {
+    return c.species.behavior === "arclink";
+  }
+
+  /** A scheduled room link waits unless the swimmer keeps a way out with it and everything live. */
+  admitLink(ax: number, ay: number, bx: number, by: number, charge: number, fire: number): boolean {
+    const host = this.lastHost;
+    const c = host?.creatureById(this.id);
+    if (!host || !c || !c.alive) {
+      return true;
+    }
+    const link: ArcGeom = {
+      shape: ArcShape.Line,
+      ax,
+      ay,
+      bx,
+      by,
+      cx: 0,
+      cy: 0,
+      angle: 0,
+      spin: 0,
+      inner: 0,
+      outer: 0,
+      radius: 0,
+      closeSpeed: 0,
+      minRadius: 0,
+      gapAngle: 0,
+      gapHalf: 0,
+      width: SYNAPSE.width,
+    };
+    const burns = [...this.burns(), { arc: link, from: charge, to: charge + fire }];
+    const path = this.bodyPath(c, 0, 700, null, charge + fire);
+    return wardenExitClear(host, burns, path, 0);
   }
 }
 

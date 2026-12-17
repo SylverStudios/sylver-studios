@@ -53,7 +53,7 @@ export interface Burn {
 /** Every live, harmful arc on the floor, as the swimmer will meet it. */
 export function liveBurns(arcs: ReadonlyArray<Arc>, out: Array<Burn> = []): Array<Burn> {
   for (const a of arcs) {
-    if (a.harmless || (a.phase !== ArcPhase.Charge && a.phase !== ArcPhase.Fire)) {
+    if (a.harmless || a.bait !== 0 || (a.phase !== ArcPhase.Charge && a.phase !== ArcPhase.Fire)) {
       continue;
     }
     const from = a.phase === ArcPhase.Charge ? Math.max(0, a.charge - a.t) : 0;
