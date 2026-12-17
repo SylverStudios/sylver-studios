@@ -1,6 +1,12 @@
 import { CORTEX_STAGE } from "./cortex/stage.ts";
+import { clamp01, lerp } from "./math.ts";
 import type { StageDef } from "./types.ts";
 import { TUNING } from "./tuning.ts";
+
+/** Progress at a player radius on a stage with the default start and critical radii. */
+function at(r: number): number {
+  return (r - TUNING.startRadius) / (TUNING.criticalRadius - TUNING.startRadius);
+}
 
 export const STAGES: ReadonlyArray<StageDef> = [
   {
@@ -62,7 +68,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     feedGrowthScale: 0.51,
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
-      gains: [0.95, 0.82, 1.25, 1.55, 0.68],
+      gains: [0.95, 0.82, 1.25, 2.25, 0.68],
       blend: 1,
     },
     director: {
@@ -79,15 +85,29 @@ export const STAGES: ReadonlyArray<StageDef> = [
       rimFoodKeep: 0.5,
       rimFoodInBoss: false,
       recycleSpecies: "monocyte",
-      recycleFrom: 0.5,
+      recycleFrom: at(47.5),
       recycleRedInView: 3,
       recycleEvery: 1.5,
       reserveMin: 58,
       reserveMax: 68,
+      nativeRecycle: {
+        species: "bcell",
+        from: at(32.5),
+        until: at(47.5),
+        every: 0.4,
+        redInView: 4,
+      },
     },
+    viewFloor: { from: at(32.5), span: 16 },
   },
   CORTEX_STAGE,
 ];
+
+/** The camera's short axis in player radii: wide while she is small, closer as she grows, never under a stage's floor once it applies. */
+export function viewSpan(progress: number, floor?: StageDef["viewFloor"]): number {
+  const span = 2 * lerp(12, 5, Math.pow(clamp01(progress), 0.9));
+  return floor && progress >= floor.from ? Math.max(span, floor.span) : span;
+}
 
 export function stageById(id: string): StageDef {
   const stage = STAGES.find((s) => s.id === id);

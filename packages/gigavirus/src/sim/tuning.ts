@@ -95,6 +95,7 @@ export const TUNING = {
     recycleEvery: 1.5,
     reserveMin: 0,
     reserveMax: 0,
+    nativeRecycle: null,
   },
 
   boss: {

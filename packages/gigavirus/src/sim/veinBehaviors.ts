@@ -11,6 +11,7 @@ import {
   wallBias,
 } from "./behaviors.ts";
 import { approachAngle, clamp01, len } from "./math.ts";
+import { paramsOf } from "./species.ts";
 import type { Creature } from "./types.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 
@@ -396,7 +397,7 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
   if (graceHold(c, ctx, dt, out)) {
     return;
   }
-  const p = c.species.params;
+  const p = paramsOf(c, ctx.player.r);
   const sense = p.sense ?? 400;
   const pl = ctx.player;
   const gap = gapToPlayer(c, ctx);
@@ -458,7 +459,7 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
       c.timer -= dt;
       if (c.timer > VEIN_LOCK) {
         const flight = Math.max(0, gap) / Math.max(1, ctx.playerTopSpeed * ANTIBODY.speedFactor);
-        const eta = c.timer + Math.min(ANTIBODY.life, flight);
+        const eta = c.timer + Math.min(p.shotLife ?? ANTIBODY.life, flight);
         c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), VEIN_AIM.volleyTurn * dt);
       } else if (was > VEIN_LOCK && !(ctx.lockTell?.(c) ?? true)) {
         break;
@@ -484,6 +485,8 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
             a,
             speed,
             r,
+            1,
+            p.shotLife ?? ANTIBODY.life,
           );
           shot.parentId = c.id;
         }

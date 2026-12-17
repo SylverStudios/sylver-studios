@@ -48,6 +48,8 @@ export function aliveCap(
 const VARIANCE_MIN = 0.8;
 const VARIANCE_MAX = 1.25;
 const INTRO_SLACK = 0.12;
+/** A new native-recycle body: at most this far above her size and her edibility, in a band this wide below that. */
+const NATIVE_ABOVE = { player: 1.1, edible: 1.07, band: 1.5 };
 
 export function rimFoodSpot(
   rng: Rng,
@@ -229,14 +231,21 @@ export class Director {
 
   private recycleLarger(host: DirectorHost, dt: number): void {
     const t = this.tuning(host);
-    if (!t.recycleSpecies || host.progress < t.recycleFrom || host.bossActive || host.graceR > 0) {
+    const n = t.nativeRecycle;
+    const native = n !== null && host.progress >= n.from && host.progress < n.until;
+    const species = native ? n.species : t.recycleSpecies;
+    const season = native && (host.hunterBias ?? 0) > 0 ? HUNTING_SEASON_CAP : 1;
+    if (!species || host.bossActive || host.graceR > 0) {
+      return;
+    }
+    if (!native && host.progress < t.recycleFrom) {
       return;
     }
     this.recycleTimer -= dt;
     if (this.recycleTimer > 0) {
       return;
     }
-    this.recycleTimer = t.recycleEvery;
+    this.recycleTimer = native ? n.every / season : t.recycleEvery;
     const v = host.view;
     const gap = Math.min(v.w, v.h) * t.recycleGap;
     let red = 0;
@@ -253,22 +262,29 @@ export class Director {
         continue;
       }
       const d = len(c.x - host.playerX, c.y - host.playerY);
-      if (!c.noCull && c.species.id === t.recycleSpecies && len(gx, gy) > gap && d > farD) {
+      if (!c.noCull && c.species.id === species && len(gx, gy) > gap && d > farD) {
         farD = d;
         far = c;
       }
     }
-    const def = speciesById(t.recycleSpecies);
-    if (red >= t.recycleRedInView || !def || !introducible(host, def, t.introGap)) {
+    const def = speciesById(species);
+    const redInView = native ? Math.ceil(n.redInView * season) : t.recycleRedInView;
+    if (red >= redInView || !def || !introducible(host, def, t.introGap)) {
       return;
     }
     if (far) {
       this.spawnAtEdge(host, { def: far.species, r: far.r, from: far });
       return;
     }
-    const low = Math.max(t.reserveMin, host.edibleR * 1.02);
-    if (t.reserveMax >= low && this.countAlive(host, def.id) < aliveCap(host, def)) {
-      this.spawnAtEdge(host, { def, r: this.rng.range(low, t.reserveMax) });
+    const high = native
+      ? Math.min(
+          bodyRadius(def) * VARIANCE_MAX,
+          Math.max(host.playerR * NATIVE_ABOVE.player, host.edibleR * NATIVE_ABOVE.edible),
+        )
+      : t.reserveMax;
+    const low = Math.max(native ? high - NATIVE_ABOVE.band : t.reserveMin, host.edibleR * 1.02);
+    if (high >= low && this.countAlive(host, def.id) < aliveCap(host, def)) {
+      this.spawnAtEdge(host, { def, r: this.rng.range(low, high) });
     }
   }
 

@@ -232,7 +232,11 @@ function horizon(m: Mover, p: { x: number; y: number }, base: number, shotV: num
       return m.wait + m.act;
     case "volley":
       return (
-        m.wait + Math.min(ANTIBODY.life, (len(m.x - p.x, m.y - p.y) + base * EXIT.max) / shotV)
+        m.wait +
+        Math.min(
+          m.c.species.params.shotLife ?? ANTIBODY.life,
+          (len(m.x - p.x, m.y - p.y) + base * EXIT.max) / shotV,
+        )
       );
     case "shot":
       return m.act;
@@ -337,7 +341,7 @@ function stepLive(
       if (t <= m.wait) {
         if (m.wait - t > VEIN_LOCK) {
           const flight = Math.max(0, len(body.x - m.x, body.y - m.y) - m.r - body.r) / shotV;
-          const eta = m.wait - t + Math.min(ANTIBODY.life, flight);
+          const eta = m.wait - t + Math.min(q.shotLife ?? ANTIBODY.life, flight);
           m.h = approachAngle(m.h, leadAt(m, body, eta), VEIN_AIM.volleyTurn * dt);
         }
       } else if (!m.fired) {
@@ -358,7 +362,7 @@ function stepLive(
             vy: Math.sin(a) * shotV,
             h: a,
             wait: 0,
-            act: ANTIBODY.life,
+            act: q.shotLife ?? ANTIBODY.life,
             age: 0,
             speed: shotV,
             turn: 1,

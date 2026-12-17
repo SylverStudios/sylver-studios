@@ -62,6 +62,8 @@ export interface BehaviorParams {
   shots?: number;
   spread?: number;
   notice?: number;
+  /** Seconds an antibody from this shooter lives. */
+  shotLife?: number;
 }
 
 export interface SpeciesDef {
@@ -84,6 +86,8 @@ export interface SpeciesDef {
   flowFactor?: number;
   minProgress?: number;
   bossMaxAlive?: number;
+  /** Params the species moves and paces its attacks by once she has grown to `fromR`; the attack itself (tell, shots, their life) stays `params`'. */
+  late?: { fromR: number; params: BehaviorParams };
 }
 
 export interface StageDef {
@@ -112,6 +116,8 @@ export interface StageDef {
   bgParticulateKey: string;
   twist?: string;
   director?: Partial<DirectorTuning>;
+  /** From `from` progress on, the camera's short axis spans at least `span` player radii. */
+  viewFloor?: { from: number; span: number };
   feedGrowthScale?: number;
   feedPace?: FeedPace;
   threats?: "dish" | "vein" | "cortex";
@@ -165,6 +171,19 @@ export interface DirectorTuning {
   recycleEvery: number;
   reserveMin: number;
   reserveMax: number;
+  /**
+   * Edge recycling of one species at its native sizes over a window of progress, in place of
+   * `recycleSpecies` there: whenever fewer than `redInView` red bodies are on screen, every
+   * `every` seconds a far one is brought to the screen's edge, or a new one placed just
+   * above her edibility. Resistance's hunting season runs it busier by the season's cap factor.
+   */
+  nativeRecycle: {
+    species: string;
+    from: number;
+    until: number;
+    every: number;
+    redInView: number;
+  } | null;
 }
 
 export interface Creature {
