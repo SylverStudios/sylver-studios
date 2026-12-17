@@ -99,8 +99,9 @@ export class PlaytestClient {
 
   /**
    * Probes the endpoint; on success `ready` supplies (and may store) the install id
-   * and tester name. Resolves false while it is off or still waiting to probe again;
-   * a later probe that succeeds only turns telemetry on.
+   * and tester name. Resolves as soon as the probe answers, without waiting for the
+   * queued events to be delivered; false while it is off or still waiting to probe
+   * again, and a later probe that succeeds only turns telemetry on.
    */
   async probe(ready: () => { iid: string; who: string }): Promise<boolean> {
     this.ready = ready;
@@ -131,7 +132,7 @@ export class PlaytestClient {
     this.state = "on";
     this.failures = 0;
     this.nextTry = 0;
-    await this.flush();
+    void this.flush();
     return true;
   }
 

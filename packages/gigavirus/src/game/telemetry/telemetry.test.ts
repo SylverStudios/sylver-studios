@@ -375,6 +375,32 @@ describe("telemetry client", () => {
     }
   });
 
+  it("answers the probe without waiting for a stalled first event post, which still lands once", async () => {
+    const io = new FakeServer();
+    const c = new PlaytestClient("/api/playtest", base, io);
+    c.record(ev(1));
+    const post = io.post.bind(io);
+    let release: (() => void) | undefined;
+    const stalled = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    io.post = async (url, body) => {
+      await stalled;
+      return post(url, body);
+    };
+    const on = await c.probe(ready);
+    expect(on).toBe(true);
+    expect(io.posts).toHaveLength(0);
+    c.record(ev(2));
+    await c.flush();
+    release?.();
+    await settle();
+    await c.flush();
+    await settle();
+    expect(io.posts.flatMap((b) => b.events.map((e) => e.state))).toEqual(["s1", "s2"]);
+    expect(c.pending).toBe(0);
+  });
+
   it("keeps a beaconed batch whose fallback post fails, and sends it on the next flush", async () => {
     const io = new FakeServer();
     const c = new PlaytestClient("/api/playtest", base, io);
