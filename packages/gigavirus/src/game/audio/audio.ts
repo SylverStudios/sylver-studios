@@ -69,6 +69,19 @@ const DECODE_RATE = 48_000;
 
 const MASTER_GAIN = 0.8;
 
+type AutoplayPolicy = "allowed" | "allowed-muted" | "disallowed";
+
+function autoplayPolicy(): AutoplayPolicy | null {
+  const nav = navigator as Navigator & { getAutoplayPolicy?: (type: string) => AutoplayPolicy };
+  try {
+    return typeof nav.getAutoplayPolicy === "function"
+      ? nav.getAutoplayPolicy("audiocontext")
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export class AudioManager {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -97,6 +110,7 @@ export class AudioManager {
   private decoder: BaseAudioContext | null = null;
   private wantMusic = "";
   private musicFade = 1.2;
+  private musicGen = 0;
 
   setEntries(entries: Array<AudioEntry>): void {
     for (const e of entries) {
@@ -199,12 +213,41 @@ export class AudioManager {
       src.start(0);
     }
     await this.resume();
-    if (ctx.state === "running" && !this.unlocked) {
-      this.unlocked = true;
-      if (this.wantMusic && !this.musicVoice) {
-        this.musicKey = "";
-        this.music(this.wantMusic, this.musicFade);
-      }
+    this.markUnlocked(ctx);
+  }
+
+  async probeAutoplay(waitMs = 250): Promise<boolean> {
+    if (this.unlocked) {
+      return true;
+    }
+    const policy = autoplayPolicy();
+    if (policy === "disallowed" || policy === "allowed-muted") {
+      return false;
+    }
+    const ctx = this.ensureContext();
+    if (!ctx || this.hidden) {
+      return false;
+    }
+    if (ctx.state !== "running") {
+      await Promise.race([
+        ctx.resume().catch(() => undefined),
+        new Promise<void>((r) => {
+          window.setTimeout(r, waitMs);
+        }),
+      ]);
+    }
+    this.markUnlocked(ctx);
+    return this.unlocked;
+  }
+
+  private markUnlocked(ctx: AudioContext): void {
+    if (ctx.state !== "running" || this.unlocked) {
+      return;
+    }
+    this.unlocked = true;
+    if (this.wantMusic && !this.musicVoice) {
+      this.musicKey = "";
+      this.music(this.wantMusic, this.musicFade);
     }
   }
 
@@ -589,6 +632,7 @@ export class AudioManager {
       return;
     }
     this.musicKey = key;
+    const gen = ++this.musicGen;
     const ctx = this.ctx;
     if (!ctx || !this.musicBus) {
       return;
@@ -617,7 +661,7 @@ export class AudioManager {
     }
     void this.load(key).then((list) => {
       const buffer = list[0];
-      if (!buffer || this.musicKey !== key || !this.musicBus || !this.ctx) {
+      if (!buffer || gen !== this.musicGen || !this.musicBus || !this.ctx) {
         return;
       }
       const c = this.ctx;
