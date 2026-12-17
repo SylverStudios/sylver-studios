@@ -11,6 +11,8 @@ import { planBankedPips } from "../ui/bankedPips.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import type { Box } from "../ui/fitPlan.ts";
+import { fitHud } from "../ui/hudFit.ts";
+import type { HudFit } from "../ui/hudFit.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { COLORS, nine, pixelText, textScale, titleRoom, touchReach } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
@@ -166,6 +168,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private promptPlate!: Phaser.GameObjects.Rectangle;
   private levelFlash = 0;
   private bankedT = 0;
+  private hudFit: HudFit | null = null;
+  private scoreW = 0;
   private lockT = 0;
   private locked = false;
   private bossFlash = 0;
@@ -218,6 +222,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.padDim = 0;
     this.levelFlash = 0;
     this.bankedT = 0;
+    this.hudFit = null;
+    this.scoreW = 0;
     this.lockT = 0;
     this.locked = false;
     this.bossFlash = 0;
@@ -313,12 +319,35 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private bars(): BarLayout {
+    const f = this.hudFit ?? this.fitTop();
+    return { x: f.x, w: f.w, y: f.y, compact: f.compact };
+  }
+
+  private fitTop(): HudFit {
     const L = services.layout;
     const u = L.ui;
-    const compact = L.uiW < 300;
-    const w = (compact ? Math.min(160, L.uiW - 40) : Math.min(110, Math.floor(L.uiW * 0.36))) * u;
-    const y = compact ? L.safe.top + 34 * u : L.safe.top + 8 * u;
-    return { x: Math.round(L.w / 2 - w / 2), w, y, compact };
+    const full = services.art.get("ui.capsid.full");
+    const sim = run.sim;
+    if (sim) {
+      this.levelText.setText(`LV ${sim.player.level}`);
+    }
+    this.scoreW = Math.max(this.scoreW, this.scoreText.displayWidth);
+    this.hudFit = fitHud({
+      w: L.w,
+      h: L.h,
+      safe: L.safe,
+      u,
+      uiW: L.uiW,
+      capsid: {
+        count: sim?.player.maxCapsid ?? 0,
+        fw: full.fw,
+        fh: full.fh,
+        scale: Math.max(1, Math.round(u * 0.8)),
+      },
+      label: { w: this.levelText.displayWidth, h: this.levelText.displayHeight },
+      score: { w: this.scoreW, h: this.scoreText.displayHeight },
+    });
+    return this.hudFit;
   }
 
   private contestLayout(): ContestLayout {
@@ -333,6 +362,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private readonly layout = (): void => {
+    this.hudFit = null;
     const L = services.layout;
     const u = L.ui;
     const safe = L.safe;
@@ -368,6 +398,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
       return;
     }
     const p = sim.player;
+    const wasCompact = this.hudFit?.compact;
+    if (this.fitTop().compact !== wasCompact) {
+      this.layout();
+    }
     this.fpsAvg = this.fpsAvg * 0.95 + (1 / Math.max(dt, 1 / 240)) * 0.05;
     const visible = run.hudVisible && run.letterbox < 0.5;
     this.drawLetterbox(g);
@@ -463,6 +497,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const full = services.art.get("ui.capsid.full");
     const empty = services.art.get("ui.capsid.empty");
     const scale = Math.max(1, Math.round(u * 0.8));
+    const perRow = this.hudFit?.capsidPerRow ?? Math.max(1, max);
     while (this.pips.length < max) {
       this.pips.push(this.add.image(0, 0, full.tex).setOrigin(0, 0));
     }
@@ -471,7 +506,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
       pip.setVisible(visible && i < max);
       pip.setTexture(i < capsid ? full.tex : empty.tex);
       pip.setScale(scale);
-      pip.setPosition(L.safe.left + pad + i * (full.fw * scale + 2 * u), L.safe.top + pad);
+      pip.setPosition(
+        L.safe.left + pad + (i % perRow) * (full.fw * scale + 2 * u),
+        L.safe.top + pad + Math.floor(i / perRow) * (full.fh * scale + 2 * u),
+      );
     });
   }
 
@@ -567,13 +605,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private capsidStrip(): Box {
-    const shown = this.pips.filter((pip) => pip.visible);
+    const shown = this.pips.filter((pip) => pip.visible).map((pip) => pip.getBounds());
     if (shown.length === 0) {
       return { x: 0, y: 0, w: 0, h: 0 };
     }
-    const first = shown[0].getBounds();
-    const last = shown.at(-1)!.getBounds();
-    return { x: first.x, y: first.y, w: last.right - first.x, h: first.height };
+    const x = Math.min(...shown.map((b) => b.x));
+    const y = Math.min(...shown.map((b) => b.y));
+    const r = Math.max(...shown.map((b) => b.right));
+    const bottom = Math.max(...shown.map((b) => b.bottom));
+    return { x, y, w: r - x, h: bottom - y };
   }
 
   private drawPadlock(g: Phaser.GameObjects.Graphics, cx: number, cy: number, u: number): void {
