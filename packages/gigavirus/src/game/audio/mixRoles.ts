@@ -29,7 +29,7 @@ export const MIX_ROLES = {
   "sfx.paramecium.bow": warning(12),
   "sfx.amoeba.claim": warning(18),
   "sfx.rotifer.charge": warning(15),
-  "sfx.colony.pollen.charge": warning(23),
+  "sfx.colony.pollen.charge": warning(16),
   "sfx.colony.sling": warning(14),
   "sfx.colony.pod": WARNING,
   "sfx.colony.surge.charge": WARNING,
@@ -41,7 +41,7 @@ export const MIX_ROLES = {
   "sfx.macrophage.jaw.charge": warning(22),
   "sfx.macrophage.volley.charge": WARNING,
   "sfx.macrophage.bud.charge": WARNING,
-  "sfx.arc.charge": warning(25),
+  "sfx.arc.charge": warning(16),
 
   "sfx.hit": DAMAGE,
   "sfx.needle.hit": DAMAGE,
