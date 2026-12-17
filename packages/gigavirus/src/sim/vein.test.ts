@@ -328,6 +328,47 @@ function inward(sim: Sim, gap: number): void {
   placePlayer(sim, boss.x + ux * k, boss.y + uy * k);
 }
 
+/**
+ * A touch swimmer of r 56.5 holding the mutation lets the Macrophage's lunge land, waits .40 s,
+ * then swims straight away on the first impact's normal: whether she is touched again by the
+ * time her invulnerability runs out.
+ */
+function recontact(seed: number, mutation: string): boolean {
+  const sim = veinSim(seed);
+  sim.setView({ x: -1200, y: -1200, w: 2400, h: 2400 });
+  sim.setTouchInput(true);
+  sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+  stepN(sim, 2);
+  stepN(sim, Math.ceil(TUNING.boss.warningTime / dt) + 2);
+  sim.applyMutation(mutation);
+  sim.setPlayerRadius(56.5);
+  const boss = sim.bossCreature()!;
+  expect(windUp(sim)).toBe(true);
+  let away: SimInput | null = null;
+  for (let i = 0; i < 60 * 4 && !away; i++) {
+    for (const e of stepN(sim, 1)) {
+      if (e.type === "hit" && e.byId === boss.id && !away) {
+        away = { moveX: -(e.nx ?? 1), moveY: -(e.ny ?? 0), lunge: false };
+      }
+    }
+  }
+  expect(away).not.toBeNull();
+  stepN(sim, Math.round(0.4 / dt));
+  const p = sim.player;
+  for (let i = 0; i < 60 * 4; i++) {
+    const hit = stepN(sim, 1, away!).some((e) => e.type === "hit" && e.byId === boss.id);
+    if (hit) {
+      return true;
+    }
+    if (p.invuln <= 0 && p.lungeInvuln <= 0) {
+      return stepN(sim, Math.round(0.3 / dt), away!).some(
+        (e) => e.type === "hit" && e.byId === boss.id,
+      );
+    }
+  }
+  return false;
+}
+
 function windUp(sim: Sim): boolean {
   const boss = sim.bossCreature()!;
   inward(sim, 200);
@@ -374,6 +415,18 @@ function parts(sim: Sim): Array<Creature> {
 }
 
 describe("macrophage", () => {
+  it("keeps Titan's and Molting Shock's knockback as an escape from her repeat contact", () => {
+    for (const mutation of ["molt", "titan"]) {
+      const again: Array<number> = [];
+      for (let seed = 1; seed <= 12; seed++) {
+        if (recontact(seed, mutation)) {
+          again.push(seed);
+        }
+      }
+      expect({ mutation, again }).toEqual({ mutation, again: [] });
+    }
+  });
+
   it("arrives much larger than the swimmer, a feeding boss with no sacs out", () => {
     const sim = bossSim();
     const boss = sim.bossCreature()!;

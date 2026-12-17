@@ -272,7 +272,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
     }
     const paired = this.partners(c.id, t + veinTell(c), host).length > 0;
     if (paired || this.soloProof(c, host)) {
-      if (!veinExitClear(host, veinReact(host), c)) {
+      if (!veinExitClear(host, veinReact(host), c, undefined, true)) {
         this.metrics[paired ? "pairRefused" : "soloRefused"]++;
         this.retryAt.set(c.id, t + VEIN_THREAT.proofRetry);
         return false;
@@ -339,7 +339,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
       if (close.length === 0) {
         if (live || this.soloProof(c, host)) {
           this.metrics.lockProofs++;
-          if (!veinExitClear(host, owed(start))) {
+          if (!veinExitClear(host, owed(start), undefined, undefined, true)) {
             this.metrics.retimed++;
             this.cancel(c, host, "blocked");
             return false;
@@ -349,7 +349,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
       }
       this.metrics.lockProofs++;
       const newest = Math.max(start, ...close.map((q) => q.start));
-      if (veinExitClear(host, owed(newest))) {
+      if (veinExitClear(host, owed(newest), undefined, undefined, true)) {
         break;
       }
       let latest: Partner | undefined;

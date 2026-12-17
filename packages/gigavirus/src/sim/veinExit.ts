@@ -81,13 +81,16 @@ export function veinTell(c: Creature): number {
  * antibodies, each pursuit waits out its alert and chases, every live antibody flies
  * until it is spent, and every body the swimmer cannot eat drifts on. `fresh` is an
  * attacker about to start its whole tell; `path` replaces one body with a settled path.
- * No DASH counts as the exit.
+ * No DASH counts as the exit. With `stick`, the swimmer holds the stick she holds now
+ * through her reaction (the feed's proofs); without it, her heading at her pace (the
+ * Macrophage's, until her own proofs opt in).
  */
 export function veinExitClear(
   host: ThreatHost,
   reactLeft: number,
   fresh?: Creature,
   path?: VeinExitPath,
+  stick = false,
 ): boolean {
   const { world, end } = veinWorld(host, fresh, path, 0);
   return exitClear(host, world, {
@@ -97,6 +100,7 @@ export function veinExitClear(
     clearance: VEIN_EXIT.clearance,
     rimBand: VEIN_EXIT.rimBand,
     inward: VEIN_EXIT.inward,
+    stick,
   });
 }
 
