@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { surgePose } from "../game/render/colonyPose.ts";
 import { coverZones } from "../game/ui/coverZones.ts";
 import { placeRail, railRect } from "./camera/rail.ts";
 import { hiddenBudget, reactionBudget } from "./camera/reaction.ts";
@@ -14,8 +15,8 @@ import type { Creature, ViewRect, ViewScreen } from "./types.ts";
 const dt = 1 / 60;
 const idle = { moveX: 0, moveY: 0, lunge: false };
 
-function colonySim(muts: ReadonlyArray<string> = []): Sim {
-  const sim = new Sim({ seed: 3, view: { x: -150, y: -100, w: 300, h: 200 } });
+function colonySim(muts: ReadonlyArray<string> = [], seed = 3): Sim {
+  const sim = new Sim({ seed, view: { x: -150, y: -100, w: 300, h: 200 } });
   sim.clearCreatures();
   sim.graceEnabled = false;
   for (const m of muts) {
@@ -62,6 +63,41 @@ function watchN(sim: Sim, n: number): Array<SimEvent> {
     out.push(...stepN(sim, 1));
   }
   return out;
+}
+
+const SMALL = {
+  screen: { w: 320, h: 694, dpr: 1, safe: { top: 20, right: 0, bottom: 0, left: 0 } },
+  zones: [
+    { x: 77 / 320, y: 562 / 694, r: 56 / 320 },
+    { x: 260 / 320, y: 634 / 694, r: 62 / 320 },
+  ],
+};
+
+function smallCam(sim: Sim): () => ViewRect {
+  const p = sim.player;
+  let cx = Number.NaN;
+  let cy = Number.NaN;
+  sim.setControlZones(SMALL.zones);
+  return () => {
+    const m = sim.bossCreature()!;
+    const short = colonyOf(sim.boss)!.viewShort();
+    const k = colonyFocus(p.x, p.y, m.x, m.y, m.r, short);
+    const tx = p.x + p.vx * 0.18;
+    const ty = p.y + p.vy * 0.18;
+    const gx = tx + (m.x - tx) * k;
+    const gy = ty + (m.y - ty) * k;
+    if (Number.isNaN(cx)) {
+      cx = gx;
+      cy = gy;
+    }
+    const ease = 1 - Math.exp(-7 * dt);
+    cx += (gx - cx) * ease;
+    cy += (gy - cy) * ease;
+    const h = (short * SMALL.screen.h) / SMALL.screen.w;
+    const v = { x: cx - short / 2, y: cy - h / 2, w: short, h, screen: SMALL.screen };
+    sim.setView(v);
+    return v;
+  };
 }
 
 function fightStarted(sim: Sim): void {
@@ -206,6 +242,47 @@ function farClose(charge: boolean) {
   expect(to).not.toBeNull();
   expect(col.stats().closes).toBeGreaterThan(0);
   return { tellGap, drove: len(to!.x - from!.x, to!.y - from!.y), minGap, reach };
+}
+
+function shoulderStage(slip: number) {
+  const sim = colonySim([], 9);
+  sim.setPlayerRadius(57.5);
+  sim.godMode = true;
+  const m = sim.bossCreature()!;
+  const col = colonyOf(sim.boss)!;
+  const p = sim.player;
+  const look = smallCam(sim);
+  const { w, h, safe } = SMALL.screen;
+  m.x = -590;
+  m.y = 0;
+  m.vx = 0;
+  m.vy = 0;
+  const out = { told: false, drove: false, cancelled: false, low: Number.POSITIVE_INFINITY };
+  let covered = false;
+  for (let i = 0; i < 1200 && !out.drove && !out.cancelled; i++) {
+    p.x = m.x + (out.told && slip > 0 ? slip : 1180);
+    p.y = m.y;
+    p.vx = 0;
+    p.vy = 0;
+    const v = look();
+    for (const e of stepN(sim, 1)) {
+      out.told ||= e.type === "bossTelegraph" && e.kind === "surge";
+      out.drove ||= e.type === "bossSurge";
+      out.cancelled ||= e.type === "colonyAttack" && e.kind === "surge" && e.phase === "cancel";
+    }
+    const s = col.surgeView(sim.time, m);
+    if (s?.phase !== "tell") {
+      continue;
+    }
+    const pose = surgePose(s, m.r)!;
+    const reach = pose.offset + pose.axial * m.r;
+    const k = w / v.w;
+    const sx = (m.x + Math.cos(s.aim) * reach - v.x) * k;
+    const sy = (m.y + Math.sin(s.aim) * reach - v.y) * k;
+    out.low = Math.min(out.low, sx - safe.left, w - sx, sy - safe.top, h - sy);
+    covered ||= SMALL.zones.some((z) => len(sx - z.x * w, sy - z.y * h) < z.r * w);
+  }
+  return { ...out, covered };
 }
 
 describe("the Colony feed fight", () => {
@@ -1992,6 +2069,102 @@ describe("the Colony feed fight", () => {
     for (const a of aims) {
       expect(a).toBeLessThanOrEqual(20 * (Math.PI / 180) + 1e-6);
     }
+  });
+
+  it("credits none of a daughter's glide out or far trip home, starting her read fresh at the swell and back at rest (SLOP-19's 320 lap, seed 1)", () => {
+    for (const small of [true, false]) {
+      const sim = colonySim([], 1);
+      sim.godMode = true;
+      const boss = sim.bossCreature()!;
+      const col = colonyOf(sim.boss)!;
+      const p = sim.player;
+      const plain =
+        TUNING.player.baseTopSpeed *
+        Math.pow(p.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
+      const wide = (): ViewRect => {
+        const v = { x: p.x - 1400, y: p.y - 1400, w: 2800, h: 2800 };
+        sim.setView(v);
+        return v;
+      };
+      const look = small ? smallCam(sim) : wide;
+      const budget = Math.max(COLONY.visibleBudget, reactionBudget(sim.threatHost().reversal));
+      const track = new Map<
+        number,
+        {
+          moving: boolean;
+          shown: number;
+          from: number;
+          banked: number;
+          rest: boolean;
+          yes: boolean;
+        }
+      >();
+      const fresh = { swell: 0, rest: 0 };
+      for (let i = 0; i < 1800; i++) {
+        boss.x = -900;
+        boss.y = 0;
+        boss.vx = 0;
+        boss.vy = 0;
+        p.x = boss.x + boss.r + p.r + 2.2 * plain;
+        p.y = 0;
+        p.vx = 0;
+        p.vy = 0;
+        const v = look();
+        stepN(sim, 1);
+        for (const n of alive(sim, "daughter")) {
+          const s = track.get(n.id) ?? {
+            moving: false,
+            shown: 0,
+            from: -1,
+            banked: 0,
+            rest: false,
+            yes: false,
+          };
+          track.set(n.id, s);
+          const moving = col.travelling(n);
+          if (moving) {
+            s.shown = s.moving && inside(v, n.x, n.y) ? s.shown + dt : 0;
+          } else if (s.moving) {
+            s.from = sim.time;
+            s.banked = s.shown;
+            s.rest = len(n.x - boss.x, n.y - boss.y) - boss.r < 300;
+            s.yes = false;
+          }
+          s.moving = moving;
+          if (moving || s.from < 0) {
+            continue;
+          }
+          const el = sim.time - s.from;
+          const ok = col.allowHit(n, sim.bossHost());
+          if (el < budget - dt / 2) {
+            expect(ok).toBe(false);
+          } else if (el <= budget + 3 * dt) {
+            s.yes ||= ok;
+          } else {
+            if (s.yes && s.banked >= budget / 2) {
+              fresh[s.rest ? "rest" : "swell"]++;
+            }
+            s.from = -1;
+          }
+        }
+      }
+      expect(fresh.swell).toBeGreaterThan(0);
+      if (!small) {
+        expect(fresh.rest).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("keeps a patch of her posed shoulder on a 320 px screen through the surge pull, or cancels the drive (SLOP-19 staged: seed 9, r57.5, 1,180 apart)", () => {
+    const hold = shoulderStage(0);
+    expect(hold.told).toBe(true);
+    expect(hold.drove).toBe(true);
+    expect(hold.low).toBeGreaterThanOrEqual(4);
+    expect(hold.covered).toBe(false);
+    const slip = shoulderStage(1300);
+    expect(slip.told).toBe(true);
+    expect(slip.cancelled).toBe(true);
+    expect(slip.drove).toBe(false);
   });
 
   it("lands the first pickup within .9 swims of a swimmer inside her reach and keeps outer catch-up for one already out there, never past him from where she plans", () => {

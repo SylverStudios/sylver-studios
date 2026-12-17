@@ -58,6 +58,7 @@ export interface CreatureVisual {
   ropes: BendRopes | null;
   skin: string;
   skinFrame: number;
+  tucked: boolean;
 }
 
 export const TELL_CSS = 4.6;
@@ -74,6 +75,7 @@ const MIN_HAZARD_CSS = 5;
 const SEPARATOR_COLOR = 0x08_05_0b;
 const HAZARD_DIM = 0xa8_7a_12;
 const ARM_RIM = 0x24_10_08;
+const TUCK = { scale: 0.8, tint: 0x5a_66_60 } as const;
 const ARM_FLARE = 0.22;
 const ARM_FRAMES = 4;
 const ARM_LIVE_FRAME = 5;
@@ -123,6 +125,7 @@ export class CreatureRenderer {
   private time = 0;
   bendOf: ((c: Creature) => CreatureBend | undefined) | null = null;
   poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
+  tuckOf: ((c: Creature) => boolean) | null = null;
   armOf: ((c: Creature) => CreatureArm | undefined) | null = null;
   skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
 
@@ -203,6 +206,7 @@ export class CreatureRenderer {
       ropes: null,
       skin: "",
       skinFrame: 0,
+      tucked: false,
     };
     this.views.set(c.id, v);
     return v;
@@ -424,7 +428,16 @@ export class CreatureRenderer {
     const screenR = (c.r * zoom * armK) / dpr;
     const floor = c.species.hazard && screenR > 0 ? Math.max(1, MIN_HAZARD_CSS / screenR) : 1;
     const attached = c.telegraphKind === POSE_KIND && c.telegraph > 0;
-    const scale = baseScale * shrinkK * floor * armK * poseScale(c);
+    const tucked = this.tuckOf?.(c) === true;
+    if (v.tucked !== tucked) {
+      v.tucked = tucked;
+      if (tucked) {
+        v.body.setTint(TUCK.tint);
+      } else {
+        v.body.clearTint();
+      }
+    }
+    const scale = baseScale * shrinkK * floor * armK * poseScale(c) * (tucked ? TUCK.scale : 1);
     v.body.setPosition(c.x, c.y);
     v.body.setScale(scale * sx, scale * sy);
     v.body.setDepth(1000 - c.r);
@@ -477,7 +490,7 @@ export class CreatureRenderer {
     const grow = 1 + v.pop * 0.35 + pulse * 0.03;
     const k = ((R - 1 + sepTexels + ringTexels) / R) * grow;
     const o = v.outline;
-    o.setVisible(!attached);
+    o.setVisible(!attached && !tucked);
     o.setPosition(c.x, c.y);
     o.setRotation(v.body.rotation);
     o.setScale(scale * sx * k, scale * sy * k);
@@ -485,7 +498,7 @@ export class CreatureRenderer {
     o.setAlpha(alpha);
     o.setDepth(1000 - c.r - 0.01);
     const sep = v.sep;
-    sep.setVisible(separated && !attached);
+    sep.setVisible(separated && !attached && !tucked);
     const ks = ((R - 1 + sepTexels) / R) * grow;
     if (separated) {
       sep.setPosition(c.x, c.y);
@@ -504,7 +517,7 @@ export class CreatureRenderer {
       if (v.ropes) {
         this.dropRopes(v);
         v.body.setVisible(true);
-        o.setVisible(!attached);
+        o.setVisible(!attached && !tucked);
       }
       return;
     }
