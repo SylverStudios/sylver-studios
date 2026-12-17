@@ -245,6 +245,8 @@ export interface Creature {
   timer: number;
   timer2: number;
   turn: number;
+  /** A calm prey's wander steering (NaN until it first wanders); its displayed heading follows its velocity instead. */
+  wander: number;
   wallTimer: number;
   groupId: number;
   tx: number;

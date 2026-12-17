@@ -167,11 +167,14 @@ function calmPrey(c: Creature, ctx: BehaviorContext, dt: number, out: Steer): vo
   const p = c.species.params;
   const turn = ctx.rng.gaussian();
   const sway = ctx.rng.gaussian();
-  c.heading =
-    c.wallTimer > 0 ? Math.atan2(-c.y, -c.x) : c.heading + turn * (p.wander ?? 0) * Math.sqrt(dt);
+  if (Number.isNaN(c.wander)) {
+    c.wander = c.heading;
+  }
+  c.wander =
+    c.wallTimer > 0 ? Math.atan2(-c.y, -c.x) : c.wander + turn * (p.wander ?? 0) * Math.sqrt(dt);
   const push = p.accel * (1 + CALM_PREY.sway * sway);
-  out.ax += Math.cos(c.heading) * push;
-  out.ay += Math.sin(c.heading) * push;
+  out.ax += Math.cos(c.wander) * push;
+  out.ay += Math.sin(c.wander) * push;
   damping(c, 0.7, out);
   wallBias(c, ctx, out);
   c.timer -= dt;
@@ -189,7 +192,7 @@ function calmPrey(c: Creature, ctx: BehaviorContext, dt: number, out: Steer): vo
     closing > CALM_PREY.rush * ctx.playerTopSpeed &&
     gapToPlayer(c, ctx) < near
   ) {
-    c.heading = away;
+    c.wander = away;
     c.vx = Math.cos(away) * startle;
     c.vy = Math.sin(away) * startle;
     const k = (c.id * 0.618034) % 1;
@@ -209,6 +212,7 @@ const drift: BehaviorFn = (c, ctx, dt, out) => {
     calmPrey(c, ctx, dt, out);
     return;
   }
+  c.wander = Number.NaN;
   noise(ctx, p.jitter ?? 60, dt, out);
   damping(c, 0.7, out);
   wallBias(c, ctx, out);
@@ -639,6 +643,7 @@ export function initBehaviorState(c: Creature, rng: Rng, arenaR: number): void {
   c.timer2 = 0;
   c.turn = 0;
   c.heading = rng.angle();
+  c.wander = Number.NaN;
   c.phase = rng.range(0, TAU);
   const a = rng.angle();
   const d = rng.range(0, arenaR * 0.7);

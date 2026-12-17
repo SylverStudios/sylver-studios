@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { CALM_PREY } from "./behaviors.ts";
+import { botInput, viewFor } from "./bot.ts";
 import { Sim } from "./sim.ts";
 
 const dt = 1 / 60;
@@ -73,5 +74,50 @@ describe("Calm Dish prey", () => {
     }
     expect(frames).toBeGreaterThan(300);
     expect(turned / (frames * dt)).toBeLessThan(4);
+  });
+
+  it("turns a live edible rod's displayed facing at most 5 rad/s toward its travel, through its startles (seed 4, rod 118)", () => {
+    const sim = new Sim({ seed: 4, stageId: "dish" });
+    sim.setTouchInput(true);
+    sim.setControlZones([
+      { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
+      { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
+    ]);
+    const last = new Map<number, number>();
+    let rodSteps = 0;
+    let rodStartles = 0;
+    let rodMode = 0;
+    let worst = 0;
+    while (sim.time < 28.5 && sim.player.alive) {
+      while (sim.pendingLevels > 0) {
+        sim.applyMutation(sim.rollDraft()[0].id);
+        sim.consumeLevel();
+      }
+      sim.setView(viewFor(sim, 393 / 681));
+      sim.step(dt, botInput(sim, { skill: 1 }));
+      sim.drainEvents();
+      for (const c of sim.creatures) {
+        if (!c.alive || c.species.id !== "bacillus" || c.r >= sim.edibleRadius() || c.stun > 0) {
+          last.delete(c.id);
+          continue;
+        }
+        const was = last.get(c.id);
+        if (was !== undefined) {
+          const step = Math.abs(Math.atan2(Math.sin(c.heading - was), Math.cos(c.heading - was)));
+          worst = Math.max(worst, step);
+          if (c.id === 118) {
+            rodSteps++;
+          }
+        }
+        if (c.id === 118) {
+          rodStartles += c.mode === 1 && rodMode !== 1 ? 1 : 0;
+          rodMode = c.mode;
+        }
+        last.set(c.id, c.heading);
+      }
+    }
+    expect(rodSteps).toBeGreaterThan(300);
+    expect(rodStartles).toBeGreaterThanOrEqual(1);
+    expect(worst).toBeLessThanOrEqual(5 * dt + 1e-9);
   });
 });
