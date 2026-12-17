@@ -60,6 +60,7 @@ function dartSpeed(mods: RunModifiers): number {
   const sim = stageSim("dish", mods);
   sim.setPlayerRadius(24);
   const c = sim.debugSpawn("bacillus", sim.player.x + 40, sim.player.y, 5);
+  sim.player.vx = sim.topSpeed();
   c.timer = 0;
   stepN(sim, 1);
   expect(c.mode).toBe(1);

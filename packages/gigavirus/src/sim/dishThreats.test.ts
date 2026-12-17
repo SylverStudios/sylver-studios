@@ -129,6 +129,10 @@ describe("Dish body-read attacks", () => {
   });
 
   it("never let a fan carry warning time from before a pause or draft", () => {
+    CALM.on = false;
+    onTestFinished(() => {
+      CALM.on = true;
+    });
     for (const seed of [14, 24]) {
       const sim = new Sim({ seed, stageId: "dish" });
       const tellAt = new Map<number, number>();

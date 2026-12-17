@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { CALM } from "../../sim/behaviors.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { HUNT_CHASE } from "../../sim/behaviors.ts";
 import { botInput, viewFor } from "../../sim/bot.ts";
@@ -645,12 +646,22 @@ describe("telemetry saves", () => {
   });
 });
 
+/** Runs `f` with the Dish's original jittery prey, for flights picked when the prey jittered. */
+function jitteryPrey<T>(f: () => T): T {
+  CALM.on = false;
+  try {
+    return f();
+  } finally {
+    CALM.on = true;
+  }
+}
+
 describe("telemetry tracker", () => {
-  const flight = fly(4, 150, { track: true });
+  const flight = jitteryPrey(() => fly(4, 150, { track: true }));
   const rows = flight.rows;
 
   it("leaves the sim's event stream exactly as it was", () => {
-    const plain = fly(4, 150, { track: false });
+    const plain = jitteryPrey(() => fly(4, 150, { track: false }));
     expect(plain.stream).toEqual(flight.stream);
   });
 

@@ -152,6 +152,8 @@ export const CALM_PREY = {
   /** Startle when her edge comes within this many of her radii plus `reachPad` of its body. */
   reach: 1.5,
   reachPad: 30,
+  /** Only a swimmer closing faster than this share of her top speed startles it. */
+  rush: 0.5,
   /** The startle is at most this share of her top speed. */
   share: 0.4,
   time: 0.3,
@@ -176,9 +178,17 @@ function calmPrey(c: Creature, ctx: BehaviorContext, dt: number, out: Steer): vo
   c.timer2 -= dt;
   const startle =
     Math.min(p.startle ?? 0, ctx.playerTopSpeed * CALM_PREY.share) * (ctx.speedMult ?? 1);
-  const near = CALM_PREY.reach * ctx.player.r + CALM_PREY.reachPad;
-  if (startle > 0 && ctx.player.alive && c.timer <= 0 && gapToPlayer(c, ctx) < near) {
-    const away = Math.atan2(c.y - ctx.player.y, c.x - ctx.player.x);
+  const pl = ctx.player;
+  const near = CALM_PREY.reach * pl.r + CALM_PREY.reachPad;
+  const away = Math.atan2(c.y - pl.y, c.x - pl.x);
+  const closing = Math.cos(away) * pl.vx + Math.sin(away) * pl.vy;
+  if (
+    startle > 0 &&
+    pl.alive &&
+    c.timer <= 0 &&
+    closing > CALM_PREY.rush * ctx.playerTopSpeed &&
+    gapToPlayer(c, ctx) < near
+  ) {
     c.heading = away;
     c.vx = Math.cos(away) * startle;
     c.vy = Math.sin(away) * startle;
