@@ -193,10 +193,12 @@ export class MenuView {
   private plan: FitPlan = IDENTITY;
   private content: Box = { x: 0, y: 0, w: 0, h: 0 };
   private recentre = false;
+  private readonly anchor: boolean;
   private drag: { id: number; y: number; scroll: number; active: boolean } | null = null;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, opts: { anchor?: boolean } = {}) {
     this.scene = scene;
+    this.anchor = opts.anchor ?? false;
     this.backdrop = new Set(scene.children.list);
     scene.data.set("menuView", this);
   }
@@ -245,6 +247,7 @@ export class MenuView {
         pad: 2 * L.ui,
         recentre: this.recentre,
         maxUnit: keep,
+        anchor: this.anchor,
       }),
     );
   }

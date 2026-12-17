@@ -252,7 +252,10 @@ const PROBE = `((safe) => {
             inner = { id, label, box: sized(cam, o) };
           }
         } else if (o.type === "BitmapText" && o.text) {
-          texts.push({ label: o.text.slice(0, 32), owner, ...toScreen(cam, o, o.getBounds()) });
+          const b = o.getBounds();
+          const tail = /[gjpqy,]/.test(o.text) ? 0 : 2;
+          const ink = { x: b.x, y: b.y + 2 * o.scaleY, right: b.right - o.scaleX, bottom: b.bottom - tail * o.scaleY };
+          texts.push({ label: o.text.slice(0, 32), owner, ...toScreen(cam, o, b), ink: toScreen(cam, o, ink) });
         }
       }
       if (o.list) for (const c of o.list) visit(c, inner);
@@ -261,7 +264,9 @@ const PROBE = `((safe) => {
     return { items, texts };
   };
   // Text that overlaps other text, sits under a control it does not belong to, or runs out
-  // of the bottom or sides of the card that holds it. Edges may touch by up to 2 px.
+  // of the bottom or sides of the card that holds it. Text is measured by its ink (the line
+  // box less the 2 font px above the capitals, the 1 px after the last glyph and, without
+  // descenders, the 2 px below the baseline), and edges may touch by up to 2 px.
   const T = 2;
   const cross = (a, b) =>
     Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > T && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > T;
@@ -269,15 +274,16 @@ const PROBE = `((safe) => {
     const found = [];
     texts.forEach((a, i) => {
       for (const b of texts.slice(i + 1)) {
-        if (cross(a, b) && !(a.label === b.label && Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8)) {
+        if (cross(a.ink, b.ink) && !(a.label === b.label && Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8)) {
           found.push({ kind: "text", a: a.label, b: b.label });
         }
       }
       for (const it of items) {
-        if (it.id !== (a.owner && a.owner.id) && cross(a, it)) found.push({ kind: "under", a: a.label, b: it.label });
+        if (it.id !== (a.owner && a.owner.id) && cross(a.ink, it)) found.push({ kind: "under", a: a.label, b: it.label });
       }
       const box = a.owner && a.owner.box;
-      if (box && (a.x < box.x - T || a.x + a.w > box.x + box.w + T || a.y + a.h > box.y + box.h + T)) {
+      const k = a.ink;
+      if (box && (k.x < box.x - T || k.x + k.w > box.x + box.w + T || k.y + k.h > box.y + box.h + T)) {
         found.push({ kind: "spill", a: a.label, b: a.owner.label });
       }
     });

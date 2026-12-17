@@ -165,6 +165,26 @@ describe("menu fit rule", () => {
     expect(plan.scrollMin).toBe(plan.scrollMax);
   });
 
+  it("keeps an anchored menu's top where it was laid out, fitting or scrolling", () => {
+    const view = { w: 1107, h: 906 };
+    const fit = (h: number): FitPlan =>
+      planFit({
+        content: { x: 300, y: 40, w: 500, h },
+        avail: { x: 0, y: 0, ...view },
+        view,
+        ui: 4,
+        minUnit: minUnit(4, 1, false),
+        pad: 8,
+        maxUnit: 3,
+        anchor: true,
+      });
+    for (const h of [300, 900, 1400]) {
+      const plan = fit(h);
+      const top = screen(plan, { x: 300, y: 40, w: 500, h }, plan.scrollMin, view);
+      expect(top.y).toBeCloseTo(40, 0);
+    }
+  });
+
   it("recentres after a resize even when the content fits", () => {
     const plan = planFit({
       content: { x: 0, y: 0, w: 200, h: 200 },

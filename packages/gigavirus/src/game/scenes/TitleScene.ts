@@ -74,6 +74,21 @@ function resistanceLabel(): string {
   return meta.resistance > 0 ? `LEVEL ${meta.resistance}/${meta.resistanceMax}` : "OFF";
 }
 
+function resText(level: number, hint: boolean): string {
+  if (services.save.data.meta.resistanceMax <= 0) {
+    return hint ? "Win a run to unlock Resistance" : "";
+  }
+  const mods = activeModifiers(level);
+  const latest = mods.at(-1);
+  const dna = `DNA x${(1 + 0.25 * level).toFixed(2)}`;
+  if (!latest) {
+    return "";
+  }
+  return mods.length === 1
+    ? `${latest.modifier}. ${dna}`
+    : `${latest.modifier} + ${mods.length - 1} more. ${dna}`;
+}
+
 export class TitleScene extends Phaser.Scene {
   private bg!: DishBackground;
   private drifters: Array<Drifter> = [];
@@ -166,7 +181,24 @@ export class TitleScene extends Phaser.Scene {
     const rowSpace = 6 * u;
     const menuCols = !portrait && L.uiW >= smallW * 3 + 24 ? 3 : 2;
     const menuRows = menuCols === 3 ? 1 : 2;
-    const noteH = 10 * u;
+    const noteStyle = {
+      size: 1,
+      outline: true,
+      originY: 0,
+      color: resLocked ? COLORS.dim : RES_ON,
+      maxWidth: Math.min(L.w * 0.9, 300 * u),
+      align: 1,
+    } as const;
+    const probe = pixelText(this, 0, 0, "", noteStyle);
+    let noteText = 0;
+    for (let level = 0; level <= meta.resistanceMax; level++) {
+      for (const hint of [false, true]) {
+        probe.setText(resText(level, hint));
+        noteText = Math.max(noteText, probe.height);
+      }
+    }
+    probe.destroy();
+    const noteH = Math.max(10 * u, noteText - 2 * u);
     const blockH =
       playH * u +
       rowSpace +
@@ -277,14 +309,7 @@ export class TitleScene extends Phaser.Scene {
       items.push(resBtn);
     }
     const noteY = setupY + (rowH * u) / 2 + 3 * u;
-    this.resInfo = pixelText(this, L.w / 2, noteY, "", {
-      size: 1,
-      outline: true,
-      originY: 0,
-      color: resLocked ? COLORS.dim : RES_ON,
-      maxWidth: Math.min(L.w * 0.9, 300 * u),
-      align: 1,
-    });
+    this.resInfo = pixelText(this, L.w / 2, noteY, "", noteStyle);
     this.resPatch = quietPatch(this, this.resInfo);
     this.updateResInfo();
 
@@ -444,20 +469,7 @@ export class TitleScene extends Phaser.Scene {
 
   private updateResInfo(): void {
     const meta = services.save.data.meta;
-    const mods = activeModifiers(meta.resistance);
-    const latest = mods.at(-1);
-    const dna = `DNA x${(1 + 0.25 * meta.resistance).toFixed(2)}`;
-    this.resInfo?.setText(
-      meta.resistanceMax <= 0
-        ? this.resHold.shown(this.time.now)
-          ? "Win a run to unlock Resistance"
-          : ""
-        : !latest
-          ? ""
-          : mods.length === 1
-            ? `${latest.modifier}. ${dna}`
-            : `${latest.modifier} + ${mods.length - 1} more. ${dna}`,
-    );
+    this.resInfo?.setText(resText(meta.resistance, this.resHold.shown(this.time.now)));
     if (this.resPatch && this.resInfo) {
       drawPatch(this.resPatch, this.resInfo);
     }

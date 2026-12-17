@@ -14,6 +14,7 @@ export interface FitInput {
   pad: number;
   recentre?: boolean;
   maxUnit?: number;
+  anchor?: boolean;
 }
 
 export interface FitPlan {
@@ -61,13 +62,15 @@ export function planFit(i: FitInput): FitPlan {
     Math.round(world - size / 2 - (screen - size / 2) / z);
   const scrollX = toScroll(c.x + c.w / 2, a.x + a.w / 2, v.w);
   if (fitsH(k)) {
-    const s = toScroll(c.y + c.h / 2, a.y + a.h / 2, v.h);
+    const s = i.anchor
+      ? toScroll(c.y, Math.min(Math.max(c.y, a.y), a.y + a.h - c.h * z), v.h)
+      : toScroll(c.y + c.h / 2, a.y + a.h / 2, v.h);
     return { zoom: z, scrollX, scrollMin: s, scrollMax: s };
   }
   return {
     zoom: z,
     scrollX,
-    scrollMin: toScroll(c.y, a.y, v.h),
+    scrollMin: toScroll(c.y, i.anchor ? Math.max(c.y, a.y) : a.y, v.h),
     scrollMax: toScroll(c.y + c.h, a.y + a.h, v.h),
   };
 }
