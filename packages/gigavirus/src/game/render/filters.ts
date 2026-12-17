@@ -31,8 +31,8 @@ void main() {
 /** The world camera's bloom: bright pixels past `threshold`, blurred and added back at `amount`. */
 export const BLOOM = { threshold: 0.62, radius: 3, steps: 4, amount: 0.85 };
 
-/** Device pixel ratio from which the bloom blurs at half resolution: the same glow for a quarter of the fill. */
-export const HALF_BLOOM_DPR = 2;
+/** Device pixel ratio from which the bloom blurs at quarter resolution: the same glow for a sixteenth of the fill. */
+export const QUARTER_BLOOM_DPR = 2;
 
 const chromatic = new WeakMap<Phaser.Filters.Controller, ChromaticController>();
 
@@ -93,14 +93,15 @@ class HalfSizeNode extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader {
 
 /**
  * Adds the bloom to a camera. On a dense screen the threshold still reads every
- * pixel, then the blur runs at half size with half the radius, which keeps the
+ * pixel, then the blur runs at quarter size with a quarter of the radius, which keeps the
  * glow's on-screen spread.
  */
 export function addBloom(camera: Phaser.Cameras.Scene2D.Camera, dpr: number): void {
   const bloom = camera.filters.external.addParallelFilters();
   bloom.top.addThreshold(BLOOM.threshold, 1);
-  const scale = dpr >= HALF_BLOOM_DPR ? 0.5 : 1;
+  const scale = dpr >= QUARTER_BLOOM_DPR ? 0.25 : 1;
   if (scale < 1) {
+    bloom.top.add(new HalfSize(camera));
     bloom.top.add(new HalfSize(camera));
   }
   const radius = BLOOM.radius * scale;
