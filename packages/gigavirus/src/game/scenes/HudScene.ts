@@ -360,7 +360,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       boss,
       label: { w: this.levelText.displayWidth, h: this.levelText.displayHeight },
       score: { w: this.scoreW, h: this.scoreText.displayHeight },
-      line: this.meterLabel.displayHeight,
+      line: this.levelText.displayHeight,
       multW: this.multW,
       countW: this.capsidCount.displayWidth,
       meterW: this.meterLabel.displayWidth,
@@ -400,9 +400,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.levelText.setOrigin(1, 0.5);
     }
     this.meterLabel.setCenterAlign();
-    this.meterLabel.setMaxWidth(
-      Math.floor((L.w - safe.left - safe.right - 12 * u) / this.meterLabel.scaleX),
-    );
+    this.meterLabel.setMaxWidth(Math.floor(L.w - safe.left - safe.right - 12 * u));
     this.promptText.setPosition(L.w / 2, Math.round(L.h * (L.portrait ? 0.7 : 0.74)));
     this.fitPromptPlate();
     this.lungeBtn.setScale(padArtScale(L.dpr));

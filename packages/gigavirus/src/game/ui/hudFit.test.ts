@@ -180,7 +180,7 @@ describe("top HUD fit", () => {
           capsidMode: "strip",
           capsidScale: i.capsid.scale,
           capsidPerRow: 5,
-          meterX: { feed: x + w / 2, boss: x + w / 2 },
+          meterX: { feed: i.w / 2, boss: i.w / 2 },
         });
         expect(f.multHidden).toBeFalsy();
         if (!boss) {

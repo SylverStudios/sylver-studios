@@ -114,7 +114,7 @@ function under(
   tops: ReadonlyArray<Box>,
 ): Pick<HudFit, "feed" | "boss" | "mult" | "meterX"> {
   const { u, line } = i;
-  const mid = x + w / 2;
+  const mid = compact ? i.w / 2 : x + w / 2;
   const span = (cy: number, h: number): Box => ({ x: x - u, y: cy, w: w + 2 * u, h });
   const centred = (cy: number, tw: number, cx = mid, th = line): Box => ({
     x: cx - tw / 2,
