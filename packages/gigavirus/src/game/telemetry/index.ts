@@ -241,7 +241,10 @@ function startSession(): void {
     () => void startSaves(ids.iid, ids.who),
   );
   window.setInterval(() => void live()?.flush(), FLUSH_MS);
-  window.addEventListener("pagehide", () => live()?.beacon());
+  window.addEventListener("pagehide", () => {
+    leave();
+    live()?.beacon();
+  });
   document.addEventListener("visibilitychange", () => {
     const hidden = document.visibilityState === "hidden";
     emit("page", { state: hidden ? "hidden" : "visible" });
@@ -249,6 +252,7 @@ function startSession(): void {
       tracker?.part(stageSim);
     }
     if (hidden) {
+      leave();
       live()?.beacon();
       void saves?.push(services.save.data);
     }
@@ -387,6 +391,21 @@ function watchFrames(game: FrameLoop): void {
 
 function event<K extends EventName>(type: K, fields: EventFields[K]): void {
   emit(type, fields);
+}
+
+/** Marks the open run as left, so a run whose page never comes back still has an end. */
+function leave(): void {
+  const sim = stageSim;
+  if (!runId || !sim) {
+    return;
+  }
+  emit("runLeft", {
+    reached: sim.stage.id,
+    score: Math.round(sim.score),
+    cleared: sim.run.stagesCleared,
+    simS: sim.run.timeAlive,
+    wallClockS: (now() - runStartedAt) / 1000,
+  });
 }
 
 function endRun(sim: Sim, result: RunResult | null): void {

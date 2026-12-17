@@ -215,6 +215,25 @@ describe("playtest batch validation", () => {
   });
 });
 
+function left(at) {
+  return {
+    type: "runLeft",
+    at,
+    run: RUN,
+    stage: "vein",
+    t: 40,
+    reached: "vein",
+    score: 900,
+    cleared: 1,
+    simS: 140,
+    wallClockS: 150,
+  };
+}
+
+function page(at, state) {
+  return { type: "page", at, run: RUN, stage: "vein", t: 40, state };
+}
+
 describe("playtest ingestion", () => {
   it("writes the session, the run and every event, keeping raw JSON", () => {
     const db = openStore(":memory:");
@@ -301,6 +320,25 @@ describe("playtest ingestion", () => {
       score: 1234,
       seed: 7,
     });
+  });
+
+  it("ends a run the page left, reopens it when the run carries on, and lets a real end win", () => {
+    const db = openStore(":memory:");
+    const start = runEvents().slice(0, 2);
+    const run = () =>
+      db
+        .prepare("SELECT result, reached, score, sim_s, ended_at IS NOT NULL AS ended FROM runs")
+        .get();
+    ingest(db, validateBatch(batch(0, [...start, page(1000, "hidden"), left(1001)])).batch);
+    expect(run()).toEqual({ result: "left", reached: "vein", score: 900, sim_s: 140, ended: 1 });
+    ingest(db, validateBatch(batch(1, [page(5000, "visible")])).batch);
+    expect(run()).toMatchObject({ result: null, ended: 0 });
+    ingest(db, validateBatch(batch(2, [left(6000)])).batch);
+    ingest(db, validateBatch(batch(0, [...start, page(1000, "hidden"), left(1001)])).batch);
+    expect(run()).toMatchObject({ result: "left", ended: 1 });
+    ingest(db, validateBatch(batch(3, [runEvents()[5]])).batch);
+    ingest(db, validateBatch(batch(4, [left(9000)])).batch);
+    expect(run()).toMatchObject({ result: "death", ended: 1 });
   });
 
   it("keeps a run whose runStart never arrived, as an open run", () => {

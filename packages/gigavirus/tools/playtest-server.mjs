@@ -366,6 +366,12 @@ function statements(db) {
       INSERT INTO runs (id, session, install, who, build, started_at, last_at, reached)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at`),
+    runLeft: db.prepare(`
+      UPDATE runs SET ended_at = ?, result = 'left', reached = ?, cleared = ?, score = ?,
+        sim_s = ?, wall_s = ?, raw_end = ? WHERE id = ? AND (result IS NULL OR result = 'left')`),
+    runBack: db.prepare(`
+      UPDATE runs SET ended_at = NULL, result = NULL
+      WHERE id = ? AND result = 'left' AND json_extract(raw_end, '$.at') < ?`),
     runStart: db.prepare(`
       UPDATE runs SET tuning = ?, seed = ?, strain = ?, resistance = ?, attempt = ?, tier = ?,
         input = ?, vw = ?, vh = ?, debug = ?, bot = ?, raw_start = ? WHERE id = ?`),
@@ -437,6 +443,9 @@ export function ingest(db, batch, now = new Date()) {
       stored++;
       if (e.run) {
         q.run.run(e.run, batch.sid, batch.iid, batch.who, batch.build, at, at, e.stage ?? null);
+        if (e.type !== "runLeft" && e.type !== "runEnd") {
+          q.runBack.run(e.run, Math.round(e.at));
+        }
       }
       switch (e.type) {
         case "session":
@@ -473,6 +482,19 @@ export function ingest(db, batch, now = new Date()) {
           break;
         case "stageStart":
           q.runStage.run(e.stage ?? null, e.run ?? "");
+          break;
+        case "runLeft":
+          runEnded = true;
+          q.runLeft.run(
+            at,
+            text(e.reached, 24) || (e.stage ?? null),
+            int(e.cleared),
+            int(e.score),
+            num(e.simS),
+            num(e.wallClockS),
+            data,
+            e.run ?? "",
+          );
           break;
         case "runEnd":
           runEnded = true;
