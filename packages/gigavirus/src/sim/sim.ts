@@ -538,6 +538,7 @@ export class Sim {
     const active = this.fighting();
     if (active && p.alive) {
       this.run.timeAlive += dt;
+      this.readPulls();
       this.stepPlayer(dt, input);
     } else {
       p.vx *= Math.exp(-4 * dt);
@@ -991,6 +992,17 @@ export class Sim {
       return true;
     }
     return false;
+  }
+
+  private readPulls(): void {
+    if (!this.threats) {
+      return;
+    }
+    this.threats.readPulls(this.threatHost());
+    if (this.threats.takeFlowCut()) {
+      this.pulseFlow.x = 0;
+      this.pulseFlow.y = 0;
+    }
   }
 
   private pullPlayer(dt: number): void {

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
+import { Director } from "./director.ts";
 import { DISH_PRESSURE, setDishPressure } from "./dishPressure.ts";
 import type { ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
@@ -179,31 +180,59 @@ function css(x: number, y: number, r: number): ViewZone {
 interface CoverRun {
   told: number;
   hits: Array<number>;
+  bitten: Array<number>;
   flowAfter: number;
+  trace: Array<{ x: number; y: number; pips: number; flow: number }>;
+  hitDist: number;
 }
 
-function coveredPull(arm: "clear" | "cover" | "recue"): CoverRun {
+interface CoverOpts {
+  at?: number;
+  amoeba?: boolean;
+  wipe?: boolean;
+}
+
+function coveredPull(arm: "clear" | "cover" | "recue", opts: CoverOpts = {}): CoverRun {
+  const at = opts.at ?? 61;
+  const quietDirector = opts.amoeba
+    ? vi.spyOn(Director.prototype, "update").mockImplementation(() => {})
+    : null;
   const sim = new Sim({ seed: 7, stageId: "dish" });
   sim.clearCreatures();
   sim.graceEnabled = false;
   sim.time = 45;
   sim.setPlayerRadius(30);
   sim.setTouchInput(true);
-  Object.assign(sim.player, { x: 0, y: 0, vx: 0, vy: 0, invuln: 0 });
+  const p = sim.player;
+  Object.assign(p, { x: 0, y: 0, vx: 0, vy: 0, invuln: 0 });
   const rot = sim.debugSpawn("rotifer", 0, -104, 55);
   Object.assign(rot, { age: 10, vx: 0, vy: 0, heading: Math.PI / 2 });
+  const amoeba = opts.amoeba ? sim.debugSpawn("amoeba", -62, -74, 43) : null;
+  if (amoeba) {
+    Object.assign(amoeba, { age: 10, vx: 0, vy: 0, stun: 10 });
+  }
   const view = { x: -240, y: -520, w: 480, h: (480 * 844) / 390 };
-  const run: CoverRun = { told: -1, hits: [], flowAfter: Number.NaN };
+  const run: CoverRun = {
+    told: -1,
+    hits: [],
+    bitten: [],
+    flowAfter: Number.NaN,
+    trace: [],
+    hitDist: (p.r + (amoeba?.r ?? 0)) * TUNING.capsid.damageHitboxScale,
+  };
   for (let i = 0; i < 160; i++) {
     sim.setView(view);
-    const stick = arm === "cover" && i >= 61 ? css(271.79, 380.11, 68) : css(94, 683, 68);
+    const stick = arm === "cover" && i >= at ? css(271.79, 380.11, 68) : css(94, 683, 68);
     sim.setControlZones([css(317, 771, 75), stick]);
-    if (arm === "recue" && i === 61) {
+    if (arm === "recue" && i === at) {
       sim.recueThreats();
+    }
+    if (opts.wipe && i === at) {
+      Object.assign(sim.pulseFlow, { x: 0, y: 0 });
     }
     sim.step(dt, idle);
     for (const c of sim.creatures) {
-      if (c !== rot) {
+      if (c !== rot && c !== amoeba) {
         c.alive = false;
       }
     }
@@ -214,11 +243,17 @@ function coveredPull(arm: "clear" | "cover" | "recue"): CoverRun {
       if (e.type === "hit" && e.byId === rot.id) {
         run.hits.push((i - run.told) * dt);
       }
+      if (e.type === "hit" && e.byId === amoeba?.id) {
+        run.bitten.push(i);
+      }
     }
-    if (i === 61) {
-      run.flowAfter = len(sim.pulseFlow.x, sim.pulseFlow.y);
+    const flow = len(sim.pulseFlow.x, sim.pulseFlow.y);
+    run.trace.push({ x: p.x, y: p.y, pips: p.capsid, flow });
+    if (i === at) {
+      run.flowAfter = flow;
     }
   }
+  quietDirector?.mockRestore();
   return run;
 }
 
@@ -637,11 +672,30 @@ describe("Rotifer pulse read and force", () => {
     for (const h of covered.hits) {
       expect(h).toBeGreaterThanOrEqual(Math.max(1.14, clock) - 1e-9);
     }
+    expect(covered.trace[60].flow).toBeGreaterThan(0);
+    expect(covered.trace.slice(61)).toEqual(coveredPull("cover", { wipe: true }).trace.slice(61));
+  });
+
+  it("applies no current on the frame the lip is covered: SLOP-19's seed-7 amoeba repro", () => {
+    const covered = coveredPull("cover", { at: 73, amoeba: true });
+    const wiped = coveredPull("cover", { at: 73, amoeba: true, wipe: true });
+    const before = covered.trace[72];
+    expect(before.flow * dt).toBeGreaterThan(3);
+    expect(len(before.x - -62, before.y - -74) - covered.hitDist).toBeLessThan(before.flow * dt);
+    expect(covered.trace[73].y).toBe(before.y);
+    expect(covered.trace[73].x).toBe(before.x);
+    expect(covered.flowAfter).toBe(0);
+    expect(covered.trace.slice(73, 140)).toEqual(wiped.trace.slice(73, 140));
+    expect(covered.bitten.filter((i) => i < 140)).toEqual([]);
+    expect(covered.trace[139].pips).toBe(before.pips);
   });
 
   it("stops the current and keeps the forced-bite guard on a re-cue mid-pull", () => {
     const recued = coveredPull("recue");
     expect(recued.flowAfter).toBe(0);
+    expect(recued.trace[60].flow).toBeGreaterThan(0);
+    expect(recued.trace[61].x).toBe(recued.trace[60].x);
+    expect(recued.trace[61].y).toBe(recued.trace[60].y);
     for (const h of recued.hits) {
       expect(h - (61 - recued.told) * dt).toBeGreaterThanOrEqual(1.14 - 1e-9);
     }

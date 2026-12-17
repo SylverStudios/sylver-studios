@@ -145,14 +145,7 @@ export class CortexThreats implements StageThreats, ThreatReader {
   }
 
   credit(c: Creature, host: ThreatHost): HitCredit {
-    const seen = this.gate.seen.has(c.id);
-    return {
-      attackId: 0,
-      cue: seen ? "visible" : "edge",
-      creditMs: Math.round(this.gate.age(c.id, host.time) * 1000),
-      needMs: Math.round((seen ? this.gate.budget : this.gate.hidden) * 1000),
-      reversalS: host.reversal,
-    };
+    return this.gate.credit(c, host);
   }
 
   railSources(host: ThreatHost): Array<RailSource> {
