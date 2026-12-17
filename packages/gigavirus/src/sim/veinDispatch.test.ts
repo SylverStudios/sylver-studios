@@ -2589,7 +2589,7 @@ function interceptRun(
         if (d.held(e.id)) {
           heldTells.push(e.id);
         }
-        const since = d["frontSince"];
+        const since = (d as unknown as { frontSince?: number }).frontSince;
         tells.push({
           now: along,
           need: p.r + c.r,
@@ -2600,7 +2600,7 @@ function interceptRun(
       }
     }
     stood = d.metrics.stoodDown;
-    const standing = d["standing"];
+    const standing = (d as unknown as { standing: number }).standing;
     if (standing && threats(sim)["owed"].has(standing)) {
       owedStood.push(standing);
     }
@@ -2651,7 +2651,7 @@ describe("Vein band-4 interceptor", () => {
     const sim = veinAt(34, ["neutrophil"]);
     const d = threats(sim).dispatch;
     const n = sim.debugSpawn("neutrophil", sim.player.x - 200, sim.player.y, 50);
-    const host = sim["threatHost"]();
+    const host = (sim as unknown as { threatHost(): ThreatHost }).threatHost();
     expect(d.fronts(n, host)).toBe(true);
   });
 
