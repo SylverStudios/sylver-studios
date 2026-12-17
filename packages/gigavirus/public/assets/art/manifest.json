@@ -823,6 +823,18 @@
     "slice": 12
   },
   {
+    "key": "ui.resistance.lock",
+    "file": "ui.resistance.lock.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 6,
+    "fps": 0,
+    "loop": false,
+    "originX": 24,
+    "originY": 24
+  },
+  {
     "key": "icon.mut.adrenaline",
     "file": "icon.mut.adrenaline.png",
     "type": "image",
