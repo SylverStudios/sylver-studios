@@ -1363,7 +1363,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "bossTelegraph": {
-        if (e.kind === "surge" && this.sim.boss?.feeds) {
+        if (e.kind === "surge" && colony) {
           if (services.audio.has("sfx.colony.surge.charge")) {
             this.colonyCue("surge", "sfx.colony.surge.charge", "sfx.colony.surge.charge");
           } else {
@@ -1380,7 +1380,7 @@ export class PlayScene extends Phaser.Scene {
       }
       case "bossSurge": {
         this.colonyCues.delete("surge");
-        if (this.sim.boss?.feeds && services.audio.has("sfx.colony.surge")) {
+        if (colony && services.audio.has("sfx.colony.surge")) {
           this.colonyCue("surgeGo", "sfx.colony.surge", "sfx.colony.surge");
         } else {
           services.audio.play("sfx.enemy.lunge");
