@@ -39,7 +39,7 @@ export const MACROPHAGE = {
   splitAt: 0.28,
   /** Every live edible centre stays this many swimmer radii beyond her skin. */
   trailClear: 3.25,
-  /** Extra swimmer radii planned past that, so drift never has to move a part. */
+  /** Extra swimmer radii planned and held past that, so drift and the swimmer's growth never close it. */
   trailMargin: 0.15,
   /** Spacing of the trail along its tangent, in swimmer radii. */
   trailGap: 2.6,
@@ -49,6 +49,7 @@ export const MACROPHAGE = {
   trailWrap: 150,
   /** Swimmer radii kept between a part and the wall. */
   trailRoom: 2.2,
+  /** Share of the local flow the detached parts drift with. */
   trailFlow: 0.25,
   /** The proof swimmer holds her course this long after the miss, then swims at the trail. */
   trailReact: 0.4,
@@ -175,7 +176,6 @@ export class MacrophageBoss implements ApexBoss {
   private trail: Trail | null = null;
   private cast = 0;
   private paid = false;
-  private minClear = Number.POSITIVE_INFINITY;
   private caught = 0;
   private buds = 0;
   private readonly recruits: Array<number> = [];
@@ -259,13 +259,6 @@ export class MacrophageBoss implements ApexBoss {
   /** Seconds since the current miss. */
   missAge(): number {
     return this.state === State.Overextend ? this.exposeAge : 0;
-  }
-
-  /** The closest any live part has come to her skin, in swimmer radii, since the last call. */
-  takeMinClear(): number {
-    const m = this.minClear;
-    this.minClear = Number.POSITIVE_INFINITY;
-    return m;
   }
 
   vetoes() {
@@ -474,6 +467,9 @@ export class MacrophageBoss implements ApexBoss {
           });
           if (trail) {
             this.overextend(c, trail);
+            tvx = 0;
+            tvy = 0;
+            accel = MACROPHAGE.overextendDrag;
           } else if (out === "whiff" && host.playerAlive) {
             this.state = State.Recover;
             this.stateTimer = MACROPHAGE.missRecover;
@@ -1173,12 +1169,21 @@ export class MacrophageBoss implements ApexBoss {
   }
 
   /**
-   * The detached parts drift lightly with the flow, never with her skin. She never
-   * advances into a live part: her velocity toward one inside the clearance is dropped,
-   * and a part that drift alone brought too close is set back to the clearance.
+   * The detached parts drift lightly with the flow, never with her skin, and the planned
+   * trail drifts the same way before the split so the flow cannot carry her onto it. She never
+   * advances into a live part: measured from where this step's velocity and flow will
+   * put her, her velocity toward one inside the clearance is dropped, and a part that
+   * drift alone brought too close is set back to the clearance.
    */
   private placeSacs(host: BossHost, c: Creature, dt: number): void {
     if (this.state === State.Overextend && this.trail && this.exposed.length === 0) {
+      if (host.flowAt) {
+        for (const q of this.trail.points) {
+          const f = host.flowAt(q.x, q.y, this.flow);
+          q.x += f.x * MACROPHAGE.trailFlow * dt;
+          q.y += f.y * MACROPHAGE.trailFlow * dt;
+        }
+      }
       if (this.exposeAge >= MACROPHAGE.splitAt) {
         this.split(host, c);
         this.trail = null;
@@ -1189,7 +1194,11 @@ export class MacrophageBoss implements ApexBoss {
       return;
     }
     const p = host.playerR;
-    const need = c.r + MACROPHAGE.trailClear * p;
+    const need = c.r + (MACROPHAGE.trailClear + MACROPHAGE.trailMargin) * p;
+    const own = host.flowAt ? host.flowAt(c.x, c.y, this.flow) : null;
+    const k = c.species.flowFactor ?? 1;
+    const driftX = own ? own.x * k * dt : 0;
+    const driftY = own ? own.y * k * dt : 0;
     let keep = 0;
     for (const s of this.exposed) {
       const l = host.creatureById(s.id);
@@ -1201,10 +1210,11 @@ export class MacrophageBoss implements ApexBoss {
         s.x += f.x * MACROPHAGE.trailFlow * dt;
         s.y += f.y * MACROPHAGE.trailFlow * dt;
       }
-      const dx = s.x - c.x;
-      const dy = s.y - c.y;
+      let atX = c.x + c.vx * dt + driftX;
+      let atY = c.y + c.vy * dt + driftY;
+      const dx = s.x - atX;
+      const dy = s.y - atY;
       const d = len(dx, dy) || 1;
-      this.minClear = Math.min(this.minClear, (d - c.r) / p);
       if (d < need) {
         const nx = dx / d;
         const ny = dy / d;
@@ -1212,9 +1222,16 @@ export class MacrophageBoss implements ApexBoss {
         if (toward > 0) {
           c.vx -= nx * toward;
           c.vy -= ny * toward;
+          atX = c.x + c.vx * dt + driftX;
+          atY = c.y + c.vy * dt + driftY;
         }
-        s.x = c.x + nx * need;
-        s.y = c.y + ny * need;
+        const ex = s.x - atX;
+        const ey = s.y - atY;
+        const e = len(ex, ey) || 1;
+        if (e < need) {
+          s.x = atX + (ex / e) * need;
+          s.y = atY + (ey / e) * need;
+        }
       }
       l.x = s.x;
       l.y = s.y;

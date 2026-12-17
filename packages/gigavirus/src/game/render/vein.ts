@@ -21,9 +21,9 @@ const STREAM_TINTS = [0xff_e8_c8, 0xff_c8_8a, 0xff_9a_7a, 0xff_f4_e8];
 const HAZARD = COLORS.hazard;
 const DANGER = COLORS.danger;
 const AMBER = 0xff_a8_3a;
-const INK = 0x02_0b_0c;
 /** Stand-in for fx.macrophage.pinch: the desaturated shoulder that stretches into the dodged bank. */
-const PINCH = 0xd9_cf_c4;
+const PINCH = 0xb8_96_8f;
+const PINCH_EDGE = 0x3a_0d_16;
 const ENGULF = "boss.macrophage.engulf";
 const EXPOSE = "boss.macrophage.expose";
 const VOLLEY = "boss.macrophage.volley";
@@ -509,12 +509,12 @@ export class VeinFx {
     const q = trail.points[0];
     const ex = ox + (q.x - ox) * k;
     const ey = oy + (q.y - oy) * k;
-    const root = c.r * 0.34 * (1 - 0.45 * k);
-    const tip = Math.max(c.r * 0.05, root * (1 - k) * 0.8);
+    const root = c.r * 0.24 * (1 - 0.4 * k);
+    const tip = Math.max(c.r * 0.04, root * (1 - k) * 0.7);
     const steps = 8;
     for (const [color, pad, alpha] of [
-      [INK, c.r * 0.035, 0.8],
-      [PINCH, 0, 0.95],
+      [PINCH_EDGE, c.r * 0.03, 0.75],
+      [PINCH, 0, 0.8],
     ] as const) {
       g.fillStyle(color, alpha);
       for (let i = 0; i <= steps; i++) {

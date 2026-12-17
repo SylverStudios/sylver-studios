@@ -339,7 +339,11 @@ function windUp(sim: Sim): boolean {
   return windup;
 }
 
-function missLunge(sim: Sim, seen: Array<SimEvent> = []): SimEvent | undefined {
+function missLunge(
+  sim: Sim,
+  seen: Array<SimEvent> = [],
+  each: (ev: Array<SimEvent>) => void = () => {},
+): SimEvent | undefined {
   const boss = sim.bossCreature()!;
   if (!windUp(sim)) {
     return undefined;
@@ -352,6 +356,7 @@ function missLunge(sim: Sim, seen: Array<SimEvent> = []): SimEvent | undefined {
     placePlayer(sim, boss.x + sx * k, boss.y + sy * k);
     const ev = stepN(sim, 1);
     seen.push(...ev);
+    each(ev);
     const over = ev.find((e) => e.type === "bossOverextend");
     if (over) {
       return over;
@@ -411,7 +416,7 @@ describe("macrophage", () => {
       );
       expect(Math.sign(hx * (c.y - boss.y) - hy * (c.x - boss.x))).toBe(over.side);
     }
-    expect(len(set[1].x - set[0].x, set[1].y - set[0].y)).toBeCloseTo(MACROPHAGE.trailGap * p, 0);
+    expect(len(set[1].x - set[0].x, set[1].y - set[0].y) / p).toBeCloseTo(MACROPHAGE.trailGap, 1);
     const r1 = boss.r;
     placePlayer(sim, set[0].x, set[0].y);
     const eaten = stepN(sim, 1);
@@ -467,6 +472,28 @@ describe("macrophage", () => {
     expect(taken).toEqual(want.map((c) => c.id));
     expect(mac.stateName()).toBe("overextend");
     expect(closest).toBeGreaterThan(sim.player.r);
+  });
+
+  it("brakes once on a clean miss and only slows after, so her slide ends where the trail was planned", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const mac = macrophageOf(sim.boss)!;
+    let rush = 0;
+    const slide: Array<number> = [];
+    const over = missLunge(sim, [], (ev) => {
+      if (mac.stateName() === "lunge") {
+        rush = len(boss.vx, boss.vy);
+      } else if (rush > 0 && (slide.length > 0 || ev.some((e) => e.type === "bossRush"))) {
+        slide.push(len(boss.vx, boss.vy));
+      }
+    });
+    expect(over?.type).toBe("bossOverextend");
+    expect(slide.length).toBeGreaterThan(1);
+    expect(slide[0]).toBeLessThanOrEqual(rush * MACROPHAGE.overextendBrake);
+    for (let i = 1; i < slide.length; i++) {
+      expect(slide[i]).toBeLessThanOrEqual(slide[i - 1]);
+    }
   });
 
   it("pays nothing for a rush that lands or glances: no parts, no shrink", () => {
