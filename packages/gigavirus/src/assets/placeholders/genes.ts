@@ -264,14 +264,14 @@ const splicer = gene((g) => {
 });
 
 function standIn(g: Glyph): void {
-  g.add(
+  stamp(
+    g,
     polygon([
-      [22, 3],
-      [29, 3],
-      [29, 10],
+      [17, 2],
+      [30, 2],
+      [30, 15],
     ]),
     ROSE,
-    { flat: true },
   );
 }
 
