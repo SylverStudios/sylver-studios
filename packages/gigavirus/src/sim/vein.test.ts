@@ -165,7 +165,7 @@ describe("stage pacing", () => {
     expect(boss.phase).toBe("boss");
     const ref = new Sim({ seed: 1, stageId: "dish" });
     ref.setPlayerRadius(boss.player.r);
-    expect(boss.efficiency()).toBeCloseTo(unpaced(ref), 9);
+    expect(boss.efficiency()).toBeCloseTo(unpaced(ref) / (ref.stage.feedGrowthScale ?? 1), 9);
   });
 });
 
