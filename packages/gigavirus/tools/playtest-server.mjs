@@ -21,6 +21,7 @@ import { gzipSync } from "node:zlib";
 import {
   eventProblem,
   ID_PATTERN,
+  knownFields,
   LIMITS,
   NAME_PATTERN,
   PLAYTEST_PATH,
@@ -212,8 +213,10 @@ function flag(v) {
 }
 
 /**
- * Checks one posted batch against the shared schema. Events of unknown types, with
- * unknown fields or values outside their bounds are dropped; a bad envelope fails.
+ * Checks one posted batch against the shared schema. Events of unknown types or with
+ * values outside their bounds are dropped; a bad envelope fails. Fields the spec does
+ * not know are stripped and counted in `dropped`, and the rest of the event is kept,
+ * so a newer client keeps its events whichever side deploys first.
  */
 export function validateBatch(body) {
   if (!isObject(body)) {
@@ -243,10 +246,16 @@ export function validateBatch(body) {
   }
   const kept = [];
   const problems = {};
-  for (const [idx, e] of events.entries()) {
+  const dropped = {};
+  for (const [idx, raw] of events.entries()) {
+    const { event: e, dropped: lost } = knownFields(raw);
     const problem = eventProblem(e);
     if (problem === null) {
       kept.push({ idx, e });
+      for (const key of lost) {
+        const name = `${e.type}.${key.slice(0, 32)}`;
+        dropped[name] = (dropped[name] ?? 0) + 1;
+      }
     } else {
       problems[problem] = (problems[problem] ?? 0) + 1;
     }
@@ -255,6 +264,7 @@ export function validateBatch(body) {
     batch: { v, sid, iid, seq, build, who: who.trim(), events: kept },
     rejected: events.length - kept.length,
     problems,
+    dropped,
   };
 }
 
@@ -813,6 +823,7 @@ export function createHandler({
             out.foreign > 0
               ? { ...checked.problems, "foreign run": out.foreign }
               : checked.problems,
+          ...(Object.keys(checked.dropped).length > 0 ? { dropped: checked.dropped } : null),
         });
       } catch (error) {
         process.stderr.write(`playtest: ingest failed: ${error.message}\n`);

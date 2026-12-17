@@ -88,6 +88,8 @@ Each section covers:
 - deaths by cause, proven attack and band
 - band split times
 - hits per minute by source
+- gate credit on body hits: short on-screen reads among measured gated hits,
+  and what else sat in their credit
 - DASH use
 - wall versus interior time
 - boss fights
@@ -169,6 +171,13 @@ the contract:
   - Radius after the hit, spill, pips, distance to the wall, speed entering the
     frame (before knockback), steering, time since the last DASH, charges left,
     input scheme.
+  - On a hit the Vein or Cortex gate let through, the gate's credit: `cue`
+    (`visible`, or `edge` for a body only ever on the edge rail), `creditMs`
+    credited, `need` (ms required, max(floor, 0.55 + R)), `reversal` (R),
+    `visibleMs` (the body's last unbroken on-screen stretch), `railMs`
+    (edge-rail time inside the credited stretch) and `inheritMs` (credit a
+    shot took from its shooter's tell before the shot existed). The parts are
+    not additive: an earlier on-screen stretch can sit in the same credit.
 - `dash`, `critical`, `sample`. `sample` comes every 3 sim s: radius,
   distance from centre as a fraction of the arena radius, larger creatures in
   view, fps.
@@ -226,17 +235,16 @@ These are declared optional in `schema.ts`. They stay absent until the sim emits
 what they need. The spec handed to the builders lists the event names and
 payloads.
 
-| Field                                | Needs                                                                   |
-| ------------------------------------ | ----------------------------------------------------------------------- |
-| `hit.creditMs`                       | the uninterrupted warning the sim credited to the attack that hit       |
-| `hit.need`, `hit.reversal`           | the gate's required warning, max(floor, 0.55 + R), and the measured R   |
-| `hit.atkId` for projectiles          | the attack id carried by each projectile and its hit                    |
-| `exposure.declined`                  | attack-declined counts by first blocker, per eligible opportunity       |
-| `attack.target`, `attack.lock`       | the meal or lane an attack aims at, and when its aim locks              |
-| `attack.reason`                      | why a tell was cancelled                                                |
-| `attack.routes`                      | escape routes, only where a solver counts them                          |
-| `bossMeal` with `who: "boss"`        | the eater, prey and mass change on both sides when the boss eats        |
-| `bossSet.planned`, `bossSet.crossed` | each part's planned and actual crossing times, and its landing skin gap |
+| Field                                                         | Needs                                                                   |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `hit.creditMs` and the rest outside the Vein and Cortex gates | the warning those stages credit to the hit                              |
+| `hit.atkId` for projectiles                                   | the attack id carried by each projectile and its hit                    |
+| `exposure.declined`                                           | attack-declined counts by first blocker, per eligible opportunity       |
+| `attack.target`, `attack.lock`                                | the meal or lane an attack aims at, and when its aim locks              |
+| `attack.reason`                                               | why a tell was cancelled                                                |
+| `attack.routes`                                               | escape routes, only where a solver counts them                          |
+| `bossMeal` with `who: "boss"`                                 | the eater, prey and mass change on both sides when the boss eats        |
+| `bossSet.planned`, `bossSet.crossed`                          | each part's planned and actual crossing times, and its landing skin gap |
 
 When the sim gains one, read it in `tracker.ts`, `attacks.ts` or `boss.ts`
 and fill the field. The server and report need no change.
@@ -244,9 +252,12 @@ and fill the field. The server and report need no change.
 ## Changing the schema
 
 To add an event or a field, add it to `EventFields` and to `EVENT_SPECS` in
-`schema.ts`. The compiler fails when the two disagree, and the server rejects
-anything the specs do not allow. Client and server ship from the same build, so
-rebuild and restart both. Bump `SCHEMA_VERSION` only for a change that alters
+`schema.ts`. The compiler fails when the two disagree. The server rejects event
+types and values the specs do not allow, but strips a field it does not know and
+keeps the rest of the event, counting what it stripped under `dropped` in its
+reply. A client one field ahead of the server (a page loaded from a new build
+before the server restarts) keeps its events and loses only the new field. Client
+and server ship from the same build, so rebuild and restart both. Bump `SCHEMA_VERSION` only for a change that alters
 the meaning of an existing field, and make the report read both versions.
 
 ## Tearing it out

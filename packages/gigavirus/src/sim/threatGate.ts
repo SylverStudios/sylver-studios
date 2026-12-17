@@ -144,6 +144,11 @@ export function clearOfControls(
 
 export class ThreatGate {
   readonly cue = new CueClock();
+  private readonly bodyAt = new Map<number, number>();
+  private readonly railS = new Map<number, number>();
+  private readonly streakAt = new Map<number, number>();
+  private readonly onRail = new Set<number>();
+  private lastT = Number.NEGATIVE_INFINITY;
   readonly seen = new Set<number>();
   readonly born = new Set<number>();
   private readonly heldAt = new Map<number, number>();
@@ -175,6 +180,7 @@ export class ThreatGate {
         this.cue.forget(c.id);
         this.seen.delete(c.id);
         this.born.delete(c.id);
+        this.unstreak(c.id);
         continue;
       }
       const sight = reader.sight(c, host);
@@ -184,14 +190,67 @@ export class ThreatGate {
         }
         this.seen.add(c.id);
         this.cue.update(c.id, t, true);
+        this.streak(c.id, t, false);
       } else {
         this.born.delete(c.id);
-        this.cue.update(c.id, t, sight === "hidden" && reader.railed(c, host));
+        const railed = sight === "hidden" && reader.railed(c, host);
+        this.cue.update(c.id, t, railed);
+        if (railed) {
+          this.streak(c.id, t, true);
+        } else {
+          this.unstreak(c.id);
+        }
       }
       if (c.recycled && this.warned(c, t)) {
         c.recycled = false;
       }
     }
+    this.lastT = t;
+  }
+
+  private streak(id: number, t: number, railed: boolean): void {
+    const rail = this.railS.get(id);
+    if (rail === undefined) {
+      this.railS.set(id, 0);
+      this.streakAt.set(id, t);
+    } else if (this.onRail.has(id)) {
+      this.railS.set(id, rail + t - this.lastT);
+    }
+    if (railed) {
+      this.onRail.add(id);
+      this.bodyAt.delete(id);
+    } else {
+      this.onRail.delete(id);
+      if (!this.bodyAt.has(id)) {
+        this.bodyAt.set(id, t);
+      }
+    }
+  }
+
+  private unstreak(id: number): void {
+    this.bodyAt.delete(id);
+    this.railS.delete(id);
+    this.streakAt.delete(id);
+    this.onRail.delete(id);
+  }
+
+  credit(c: Creature, host: ThreatHost): HitCredit {
+    const t = host.time;
+    const seen = this.seen.has(c.id);
+    const body = this.bodyAt.get(c.id);
+    const age = this.cue.age(c.id, t);
+    const owner = this.owner.get(c.id);
+    const observed = t - (this.streakAt.get(c.id) ?? t);
+    return {
+      attackId: owner ?? 0,
+      cue: seen ? "visible" : "edge",
+      creditMs: Math.round(age * 1000),
+      needMs: Math.round((seen ? this.budget : this.hidden) * 1000),
+      visibleMs: body === undefined ? 0 : Math.round((t - body) * 1000),
+      railMs: Math.round((this.railS.get(c.id) ?? 0) * 1000),
+      inheritMs: owner === undefined ? 0 : Math.round(Math.max(0, age - observed) * 1000),
+      reversalS: host.reversal,
+    };
   }
 
   private watches(c: Creature, host: ThreatHost, reader: ThreatReader): boolean {
@@ -263,6 +322,10 @@ export class ThreatGate {
     this.cue.clear();
     this.heldAt.clear();
     this.born.clear();
+    this.bodyAt.clear();
+    this.railS.clear();
+    this.streakAt.clear();
+    this.onRail.clear();
   }
 
   updateBudgets(reversal: number): void {
@@ -272,6 +335,7 @@ export class ThreatGate {
 
   forget(id: number): void {
     this.cue.forget(id);
+    this.unstreak(id);
     this.seen.delete(id);
     this.born.delete(id);
     this.heldAt.delete(id);
