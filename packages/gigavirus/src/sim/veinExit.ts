@@ -84,8 +84,8 @@ export function veinTell(c: Creature): number {
  * until it is spent, and every body the swimmer cannot eat drifts on. `fresh` is an
  * attacker about to start its whole tell; `path` replaces one body with a settled path.
  * No DASH counts as the exit. With `stick`, the swimmer holds the stick she holds now
- * through her reaction (the feed's proofs); without it, her heading at her pace (the
- * Macrophage's, until her own proofs opt in).
+ * through her reaction (the feed's and the Macrophage's proofs); without it, her heading
+ * at her pace.
  */
 export function veinExitClear(
   host: ThreatHost,
