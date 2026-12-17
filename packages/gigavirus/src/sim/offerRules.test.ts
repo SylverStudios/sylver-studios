@@ -393,9 +393,9 @@ describe("card text", () => {
 
   it("sells Cilia by the turn and reversal it measures", () => {
     const cilia = mutationById("cilia");
-    expect(stackChange(cilia, ctxFor({}))).toBe("Turn 0.36 -> 0.30 s; Reverse 0.56 -> 0.47 s");
+    expect(stackChange(cilia, ctxFor({}))).toBe("Turn 0.42 -> 0.35 s; Reverse 0.66 -> 0.55 s");
     expect(stackChange(cilia, ctxFor({ cilia: 4 }))).toBe(
-      "Turn 0.20 -> 0.18 s; Reverse 0.31 -> 0.28 s",
+      "Turn 0.24 -> 0.21 s; Reverse 0.37 -> 0.33 s",
     );
     for (let n = 1; n <= cilia.maxStacks; n++) {
       const sim = new Sim({ seed: 1 });

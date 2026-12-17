@@ -1,11 +1,13 @@
 import { ArcPhase, ArcShape } from "../arcs.ts";
 import type { Arc } from "../arcs.ts";
 import type { ApexBoss, BossDef, BossHost } from "../boss.ts";
+import { CueClock, reactionBudget } from "../camera/reaction.ts";
 import { anchorFieldRadius } from "../fields.ts";
 import { approachAngle, clamp, len, TAU } from "../math.ts";
+import { underControl } from "../threatGate.ts";
 import type { TwistHost } from "../twists.ts";
-import type { Creature } from "../types.ts";
-import { cortexArenaOf } from "./arena.ts";
+import type { Creature, ViewRect, ViewZone } from "../types.ts";
+import { arcBudget, cortexArenaOf } from "./arena.ts";
 import type { ArcTarget, CortexArena } from "./arena.ts";
 import { LANE, planRingLane } from "./ringLane.ts";
 import type { LaneDisk, LaneRing, LaneSlow, RingLane } from "./ringLane.ts";
@@ -66,7 +68,16 @@ export const WARDEN = {
   minionCap: 16,
   fleeSpeedFactor: 0.6,
   tierRatios: [0.8, 0.62] as const,
+  visibleBudget: 1.14,
+  heldGap: 0.5,
+  tellPostpone: 0.22,
+  zoneSlack: 0.5,
+  zoneStep: 0.05,
 } as const;
+
+function readable(v: ViewRect, zones: ReadonlyArray<ViewZone>, x: number, y: number): boolean {
+  return x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h && !underControl(v, zones, x, y);
+}
 
 function haste(host: BossHost): number {
   return host.mods?.creatureSpeedMult ?? 1;
@@ -134,6 +145,15 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   ringFallbacks = 0;
   lane: RingLane | null = null;
   laneArcs: Array<number> = [];
+  held = 0;
+  cancelled = 0;
+  private readonly cue = new CueClock();
+  private readonly heldAt = new Map<number, number>();
+  private resumedAt = Number.NEGATIVE_INFINITY;
+  private budget: number = WARDEN.visibleBudget;
+  private tellCue = 0;
+  private tellBroken = false;
+  private serial = 0;
 
   constructor(host: BossHost, x: number, y: number) {
     WARDENS.set(this, this);
@@ -185,12 +205,15 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       return;
     }
     this.zapCd = Math.max(0, this.zapCd - dt);
+    this.budget = Math.max(WARDEN.visibleBudget, reactionBudget(host.reversal));
     const edible = c.r < host.edibleR;
     if (edible !== this.wasEdible) {
       this.wasEdible = edible;
       host.emit({ type: "bossEdible", id: c.id, edible });
       c.telegraph = 0;
       if (edible) {
+        this.cancelPounce(host, c);
+        this.endTell();
         this.arena?.arcs.cancelOwned(this.id, true);
         this.casting = null;
         this.state = State.Flee;
@@ -205,6 +228,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       c.vx *= Math.exp(-3 * dt);
       c.vy *= Math.exp(-3 * dt);
       c.heading = this.heading;
+      this.updateCues(host, c);
       return;
     }
     this.stateTimer -= dt;
@@ -253,24 +277,30 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         if (this.huntTimer <= 0 && this.arena) {
           this.startCast(c, this.nextPattern);
         } else if (this.pounceCd <= 0 && gap < c.r * WARDEN.pounceRange) {
-          this.startPounce(host, c, WARDEN.pounceTelegraph);
+          if (!this.startPounce(host, c, WARDEN.pounceTelegraph)) {
+            this.pounceCd = WARDEN.tellPostpone;
+          }
         }
         break;
       }
       case State.PounceTelegraph: {
-        c.telegraph = Math.max(0, this.stateTimer);
+        c.telegraph = Math.max(0.001, this.stateTimer);
         accel = 1100;
         this.heading = approachAngle(
           this.heading,
           Math.atan2(this.pounceY - c.y, this.pounceX - c.x),
           6 * dt,
         );
-        if (this.stateTimer <= 0) {
+        const speed = this.huntSpeed(host) * WARDEN.pounceSpeedFactor;
+        if (this.stateTimer <= 0 && (this.tellBroken || !this.front(host, c))) {
+          this.cancelPounce(host, c);
+          this.enterHunt(host, Math.max(this.huntTimer, WARDEN.tellPostpone));
+          this.pounceCd = WARDEN.tellPostpone;
+        } else if (this.stateTimer <= 0 && this.ready(host, gap, speed)) {
           c.telegraph = 0;
           const sx = this.pounceX - c.x;
           const sy = this.pounceY - c.y;
           const sd = len(sx, sy) || 1;
-          const speed = this.huntSpeed(host) * WARDEN.pounceSpeedFactor;
           this.heading = Math.atan2(sy, sx);
           c.vx = (sx / sd) * speed;
           c.vy = (sy / sd) * speed;
@@ -286,6 +316,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         tvy = Math.sin(this.heading) * speed;
         accel = 4000;
         if (this.stateTimer <= 0) {
+          this.endTell();
           this.state = State.Recover;
           this.stateTimer = WARDEN.recoverTime;
         }
@@ -392,6 +423,105 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       c.vy += (ddy / dl) * step;
     }
     c.heading = this.heading;
+    this.updateCues(host, c);
+  }
+
+  owns(id: number): boolean {
+    return id === this.id;
+  }
+
+  allowHit(c: Creature, host: BossHost): boolean {
+    if (c.id !== this.id) {
+      return true;
+    }
+    const t = host.time;
+    const pouncing = this.state === State.Pounce && this.tellCue !== 0;
+    const id = pouncing ? this.tellCue : c.id;
+    if (this.cue.age(id, t) >= this.budget) {
+      return true;
+    }
+    const last = this.heldAt.get(id);
+    if (last === undefined || t - last > WARDEN.heldGap) {
+      this.held++;
+      host.emit({ type: "heldBack", id, x: c.x, y: c.y, species: "warden" });
+    }
+    this.heldAt.set(id, t);
+    return false;
+  }
+
+  recue(time: number): void {
+    this.resumedAt = time;
+    this.cue.clear();
+    this.heldAt.clear();
+  }
+
+  private updateCues(host: BossHost, c: Creature): void {
+    const t = host.time;
+    const v = host.view;
+    const z = host.zones;
+    const toP = Math.atan2(host.playerY - c.y, host.playerX - c.x);
+    this.cue.update(c.id, t, readable(v, z, c.x + Math.cos(toP) * c.r, c.y + Math.sin(toP) * c.r));
+    if (this.tellCue !== 0) {
+      const ok = this.front(host, c);
+      this.cue.update(this.tellCue, t, ok);
+      if (!ok && this.state === State.PounceTelegraph) {
+        this.tellBroken = true;
+      }
+    }
+  }
+
+  private front(host: BossHost, c: Creature): boolean {
+    const x = c.x + Math.cos(this.heading) * c.r;
+    const y = c.y + Math.sin(this.heading) * c.r;
+    return readable(host.view, host.zones, x, y);
+  }
+
+  private ready(host: BossHost, gap: number, speed: number): boolean {
+    const reach = Math.max(0, gap) / Math.max(1, speed);
+    return this.cue.age(this.tellCue, host.time) + reach >= this.budget;
+  }
+
+  private tellOpen(host: BossHost, x: number, y: number, tell: number): boolean {
+    const v = host.view;
+    if (!readable(v, host.zones, x, y)) {
+      return false;
+    }
+    if (host.zones.length === 0) {
+      return true;
+    }
+    const top = host.playerTopSpeed;
+    const sp = len(host.playerVX, host.playerVY);
+    const k = sp > top ? top / sp : 1;
+    const n = Math.ceil(tell / WARDEN.zoneStep);
+    for (let i = 0; i <= n; i++) {
+      const tau = (tell * i) / n;
+      const px = x - host.playerVX * k * tau;
+      const py = y - host.playerVY * k * tau;
+      if (underControl(v, host.zones, px, py, WARDEN.zoneSlack * top * tau)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private endTell(): void {
+    if (this.tellCue !== 0) {
+      this.cue.forget(this.tellCue);
+      this.heldAt.delete(this.tellCue);
+      this.tellCue = 0;
+    }
+    this.tellBroken = false;
+  }
+
+  private cancelPounce(host: BossHost, c: Creature): void {
+    if (this.state !== State.PounceTelegraph) {
+      return;
+    }
+    this.endTell();
+    this.cancelled++;
+    c.telegraph = 0;
+    c.telegraphKind = 0;
+    host.emit({ type: "tellCancel", id: c.id });
   }
 
   private rollHunt(host: BossHost): number {
@@ -408,11 +538,21 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     this.huntTimer = time;
   }
 
-  private startPounce(host: BossHost, c: Creature, telegraph: number): void {
+  private startPounce(host: BossHost, c: Creature, telegraph: number): boolean {
+    const px = host.playerX + host.playerVX * 0.25;
+    const py = host.playerY + host.playerVY * 0.25;
+    const a = Math.atan2(py - c.y, px - c.x);
+    if (!this.tellOpen(host, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, telegraph)) {
+      return false;
+    }
     this.state = State.PounceTelegraph;
     this.stateTimer = telegraph;
-    this.pounceX = host.playerX + host.playerVX * 0.25;
-    this.pounceY = host.playerY + host.playerVY * 0.25;
+    this.pounceX = px;
+    this.pounceY = py;
+    this.endTell();
+    this.serial++;
+    this.tellCue = -3000 - this.serial;
+    this.cue.start(this.tellCue, Math.max(host.time, this.resumedAt));
     c.telegraph = telegraph;
     c.telegraphKind = WARDEN_TELEGRAPH.pounce;
     host.emit({
@@ -424,6 +564,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       tx: this.pounceX,
       ty: this.pounceY,
     });
+    return true;
   }
 
   private startCast(c: Creature, pattern: WardenPattern): void {
@@ -455,7 +596,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         spin: this.spinDir * WARDEN.spokeSpin,
         inner: c.r + 10,
         outer: WARDEN.spokeLength,
-        charge: WARDEN.spokeCharge,
+        charge: Math.max(WARDEN.spokeCharge, arcBudget(host)),
         fire: WARDEN.spokeFire * (host.mods?.hazardLifeMult ?? 1),
         fade: 0.3,
         width: WARDEN.arcWidth,
@@ -556,7 +697,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
               WARDEN.ringGapMin,
               WARDEN.ringGapMax,
             ),
-            charge: WARDEN.ringCharge + WARDEN.ringStagger * i,
+            charge: Math.max(WARDEN.ringCharge, arcBudget(host)) + WARDEN.ringStagger * i,
             fire,
           };
         });

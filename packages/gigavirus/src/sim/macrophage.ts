@@ -1,9 +1,11 @@
 import { antibodyRadius, ANTIBODY, fireAntibody } from "./antibody.ts";
 import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
+import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import { approachAngle, len, TAU } from "./math.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart } from "./species.ts";
-import type { Creature } from "./types.ts";
+import { underControl } from "./threatGate.ts";
+import type { Creature, ViewRect, ViewZone } from "./types.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 
 export const MACROPHAGE = {
@@ -42,7 +44,30 @@ export const MACROPHAGE = {
   fleeSpeedFactor: 0.56,
   enrageMass: 0.34,
   intervalEnraged: 0.75,
+  visibleBudget: 1.14,
+  edgeBudget: 1.25,
+  heldGap: 0.5,
+  tellPostpone: 0.22,
+  viewInset: 0.25,
+  zoneSlack: 0.5,
+  zoneStep: 0.05,
 } as const;
+
+function readable(
+  v: ViewRect,
+  zones: ReadonlyArray<ViewZone>,
+  x: number,
+  y: number,
+  m: number,
+): boolean {
+  return (
+    x - m >= v.x &&
+    x + m <= v.x + v.w &&
+    y - m >= v.y &&
+    y + m <= v.y + v.h &&
+    !underControl(v, zones, x, y)
+  );
+}
 
 export function biteTargets(
   creatures: ReadonlyArray<Creature>,
@@ -93,6 +118,7 @@ const STATE_NAMES = [
 
 export class MacrophageBoss implements ApexBoss {
   readonly id: number;
+  readonly kind = "macrophage";
   private state = State.Arrive;
   private stateTimer = 0;
   private lungeTimer: number = MACROPHAGE.lungeInterval * 0.85;
@@ -106,8 +132,20 @@ export class MacrophageBoss implements ApexBoss {
   private wasEdible = false;
   private enraged = false;
   private readonly startMass: number;
+  private readonly cue = new CueClock();
+  private readonly seen = new Set<number>();
+  private readonly heldAt = new Map<number, number>();
+  private readonly shots: Array<number> = [];
+  private resumedAt = Number.NEGATIVE_INFINITY;
+  private budget: number = MACROPHAGE.visibleBudget;
+  private hidden: number = MACROPHAGE.edgeBudget;
+  private tellCue = 0;
+  private tellBroken = false;
+  private serial = 0;
   lunges = 0;
   misses = 0;
+  held = 0;
+  cancelled = 0;
 
   constructor(host: BossHost, x: number, y: number) {
     const c = host.spawnCreature(SPECIES.macrophage, x, y, MACROPHAGE.radius, 0);
@@ -148,14 +186,20 @@ export class MacrophageBoss implements ApexBoss {
     if (!c || !c.alive) {
       return;
     }
+    this.budget = Math.max(MACROPHAGE.visibleBudget, reactionBudget(host.reversal));
+    this.hidden = Math.max(MACROPHAGE.edgeBudget, hiddenBudget(host.reversal));
+    this.trackShots(host);
     const edible = c.r < host.edibleR;
     if (edible !== this.wasEdible) {
       this.wasEdible = edible;
       host.emit({ type: "bossEdible", id: c.id, edible });
       if (edible) {
         this.retract(host);
+        this.cancelTell(host, c);
+        this.endTell();
         this.state = State.Flee;
         c.telegraph = 0;
+        this.fadeShots(host);
       } else if (this.state === State.Flee) {
         this.state = State.Pursue;
       }
@@ -180,6 +224,7 @@ export class MacrophageBoss implements ApexBoss {
       c.vx *= Math.exp(-3 * dt);
       c.vy *= Math.exp(-3 * dt);
       this.placeLysosomes(host, c);
+      this.updateCues(host, c);
       return;
     }
     switch (this.state) {
@@ -204,12 +249,21 @@ export class MacrophageBoss implements ApexBoss {
           break;
         }
         if (this.lungeTimer <= 0 && gap < c.r * MACROPHAGE.lungeRange) {
-          this.startLunge(host, c);
+          if (this.tellOpen(host, c, this.lungeTell())) {
+            this.startLunge(host, c);
+          } else {
+            this.lungeTimer = MACROPHAGE.tellPostpone;
+          }
         } else if (this.volleyTimer <= 0) {
-          this.state = State.VolleyTelegraph;
-          this.stateTimer = MACROPHAGE.volleyTelegraph;
-          c.telegraphKind = VEIN_TELEGRAPH.volley;
-          host.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "charge" });
+          if (this.tellOpen(host, c, MACROPHAGE.volleyTelegraph)) {
+            this.state = State.VolleyTelegraph;
+            this.stateTimer = MACROPHAGE.volleyTelegraph;
+            c.telegraphKind = VEIN_TELEGRAPH.volley;
+            this.beginTell(host);
+            host.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "charge" });
+          } else {
+            this.volleyTimer = MACROPHAGE.tellPostpone;
+          }
         } else if (this.recruitTimer <= 0) {
           this.state = State.RecruitTelegraph;
           this.stateTimer = MACROPHAGE.recruitTelegraph;
@@ -237,12 +291,18 @@ export class MacrophageBoss implements ApexBoss {
         tvx = -Math.cos(c.heading) * MACROPHAGE.lungeBack * haste;
         tvy = -Math.sin(c.heading) * MACROPHAGE.lungeBack * haste;
         accel = 400;
-        if (this.stateTimer <= 0) {
+        const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
+        if (this.stateTimer <= 0 && !this.frontHeld(host, c)) {
+          this.cancelTell(host, c);
+          this.state = State.Pursue;
+          this.lungeTimer = MACROPHAGE.tellPostpone;
+        } else if (this.stateTimer <= 0 && !this.ready(host, gap, sp)) {
+          c.telegraph = 0.001;
+        } else if (this.stateTimer <= 0) {
           c.telegraph = 0;
           this.state = State.Lunge;
           this.stateTimer = MACROPHAGE.lungeTime;
           this.connected = false;
-          const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
           c.vx = Math.cos(c.heading) * sp;
           c.vy = Math.sin(c.heading) * sp;
           this.lunges++;
@@ -260,6 +320,7 @@ export class MacrophageBoss implements ApexBoss {
         }
         this.engulf(host, c);
         if (this.stateTimer <= 0) {
+          this.endTell();
           if (this.connected || !host.playerAlive) {
             this.state = State.Recover;
             this.stateTimer = MACROPHAGE.recoverTime;
@@ -293,7 +354,13 @@ export class MacrophageBoss implements ApexBoss {
         c.telegraph = Math.max(0.001, this.stateTimer);
         c.heading = approachAngle(c.heading, toPlayer, MACROPHAGE.turnRate * dt);
         accel = 300;
-        if (this.stateTimer <= 0) {
+        const shotR = antibodyRadius(c.r, host.playerR) * 1.15;
+        const shotV = host.playerBaseSpeed * ANTIBODY.speedFactor;
+        if (this.stateTimer <= 0 && !this.frontHeld(host, c)) {
+          this.cancelTell(host, c);
+          this.state = State.Pursue;
+          this.volleyTimer = MACROPHAGE.tellPostpone;
+        } else if (this.stateTimer <= 0 && this.ready(host, gap - shotR * 2, shotV)) {
           c.telegraph = 0;
           this.fireVolley(host, c);
           this.volleyTimer = this.interval(MACROPHAGE.volleyInterval) * host.rng.range(0.85, 1.15);
@@ -344,14 +411,198 @@ export class MacrophageBoss implements ApexBoss {
       c.vy += (ddy / dl) * step;
     }
     this.placeLysosomes(host, c);
+    this.updateCues(host, c);
+  }
+
+  owns(id: number): boolean {
+    return id === this.id || this.shots.includes(id);
+  }
+
+  allowHit(c: Creature, host: BossHost): boolean {
+    if (!this.owns(c.id)) {
+      return true;
+    }
+    if (c.id !== this.id) {
+      return !this.disarmed(host) && this.allowId(c.id, c.x, c.y, host);
+    }
+    const lunging = this.state === State.Lunge && this.tellCue !== 0;
+    return this.allowId(lunging ? this.tellCue : c.id, c.x, c.y, host);
+  }
+
+  recue(time: number): void {
+    this.resumedAt = time;
+    this.cue.clear();
+    this.heldAt.clear();
+  }
+
+  private lungeTell(): number {
+    return this.enraged ? MACROPHAGE.lungeTelegraphEnraged : MACROPHAGE.lungeTelegraph;
   }
 
   private startLunge(host: BossHost, c: Creature): void {
     this.state = State.LungeTelegraph;
-    this.stateTimer = this.enraged ? MACROPHAGE.lungeTelegraphEnraged : MACROPHAGE.lungeTelegraph;
+    this.stateTimer = this.lungeTell();
     c.telegraphKind = VEIN_TELEGRAPH.engulf;
     c.timer2 = this.stateTimer;
+    this.beginTell(host);
     host.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "lunge" });
+  }
+
+  private telling(): boolean {
+    return this.state === State.LungeTelegraph || this.state === State.VolleyTelegraph;
+  }
+
+  private beginTell(host: BossHost): void {
+    this.endTell();
+    this.serial++;
+    this.tellCue = -2000 - this.serial;
+    this.tellBroken = false;
+    this.cue.start(this.tellCue, Math.max(host.time, this.resumedAt));
+    this.seen.add(this.tellCue);
+  }
+
+  private endTell(): void {
+    if (this.tellCue !== 0) {
+      this.forget(this.tellCue);
+      this.tellCue = 0;
+    }
+    this.tellBroken = false;
+  }
+
+  private cancelTell(host: BossHost, c: Creature): void {
+    if (!this.telling()) {
+      return;
+    }
+    this.endTell();
+    this.cancelled++;
+    c.telegraph = 0;
+    c.telegraphKind = 0;
+    host.emit({ type: "tellCancel", id: c.id });
+  }
+
+  private ready(host: BossHost, gap: number, speed: number): boolean {
+    const reach = Math.max(0, gap) / Math.max(1, speed);
+    return this.cue.age(this.tellCue, host.time) + reach >= this.budget;
+  }
+
+  private front(host: BossHost, c: Creature): boolean {
+    const x = c.x + Math.cos(c.heading) * c.r;
+    const y = c.y + Math.sin(c.heading) * c.r;
+    return readable(host.view, host.zones, x, y, 0);
+  }
+
+  private frontHeld(host: BossHost, c: Creature): boolean {
+    return !this.tellBroken && this.front(host, c);
+  }
+
+  private tellOpen(host: BossHost, c: Creature, tell: number): boolean {
+    const v = host.view;
+    const x = c.x + Math.cos(c.heading) * c.r;
+    const y = c.y + Math.sin(c.heading) * c.r;
+    if (!readable(v, host.zones, x, y, 0)) {
+      return false;
+    }
+    if (host.zones.length === 0) {
+      return true;
+    }
+    const top = host.playerTopSpeed;
+    const sp = len(host.playerVX, host.playerVY);
+    const k = sp > top ? top / sp : 1;
+    const n = Math.ceil(tell / MACROPHAGE.zoneStep);
+    for (let i = 0; i <= n; i++) {
+      const tau = (tell * i) / n;
+      const px = x - host.playerVX * k * tau;
+      const py = y - host.playerVY * k * tau;
+      if (underControl(v, host.zones, px, py, MACROPHAGE.zoneSlack * top * tau)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private updateCues(host: BossHost, c: Creature): void {
+    const t = host.time;
+    const v = host.view;
+    const z = host.zones;
+    const toP = Math.atan2(host.playerY - c.y, host.playerX - c.x);
+    this.mark(c.id, t, readable(v, z, c.x + Math.cos(toP) * c.r, c.y + Math.sin(toP) * c.r, 0));
+    for (const id of this.shots) {
+      const n = host.creatureById(id);
+      if (n && n.alive) {
+        this.mark(id, t, readable(v, z, n.x, n.y, n.r * MACROPHAGE.viewInset));
+      }
+    }
+    if (this.tellCue !== 0) {
+      const ok = this.front(host, c);
+      this.mark(this.tellCue, t, ok);
+      if (!ok && this.telling()) {
+        this.tellBroken = true;
+      }
+    }
+  }
+
+  private mark(id: number, t: number, ok: boolean): void {
+    if (ok) {
+      this.seen.add(id);
+    }
+    this.cue.update(id, t, ok);
+  }
+
+  private allowId(id: number, x: number, y: number, host: BossHost): boolean {
+    const t = host.time;
+    const need = this.seen.has(id) ? this.budget : this.hidden;
+    if (this.cue.age(id, t) >= need) {
+      return true;
+    }
+    const last = this.heldAt.get(id);
+    if (last === undefined || t - last > MACROPHAGE.heldGap) {
+      this.held++;
+      host.emit({ type: "heldBack", id, x, y, species: "macrophage" });
+    }
+    this.heldAt.set(id, t);
+    return false;
+  }
+
+  private forget(id: number): void {
+    this.cue.forget(id);
+    this.seen.delete(id);
+    this.heldAt.delete(id);
+  }
+
+  private disarmed(host: BossHost): boolean {
+    if (this.state === State.Flee) {
+      return true;
+    }
+    const m = host.creatureById(this.id);
+    return m !== undefined && m.alive && m.r < host.edibleR;
+  }
+
+  private trackShots(host: BossHost): void {
+    let keep = 0;
+    for (const id of this.shots) {
+      const n = host.creatureById(id);
+      if (!n || !n.alive) {
+        this.forget(id);
+        continue;
+      }
+      this.shots[keep++] = id;
+    }
+    this.shots.length = keep;
+  }
+
+  private fadeShots(host: BossHost): void {
+    if (!host.fadeShots) {
+      return;
+    }
+    for (const id of this.shots) {
+      const n = host.creatureById(id);
+      if (n && n.alive) {
+        host.emit({ type: "shrink", id: n.id, x: n.x, y: n.y, amount: 1, source: "expire" });
+        host.despawn(n);
+      }
+      this.forget(id);
+    }
+    this.shots.length = 0;
   }
 
   private engulf(host: BossHost, c: Creature): void {
@@ -458,12 +709,16 @@ export class MacrophageBoss implements ApexBoss {
     const shots = this.enraged ? MACROPHAGE.volleyShotsEnraged : MACROPHAGE.volleyShots;
     const r = antibodyRadius(c.r, host.playerR) * 1.15;
     const speed = host.playerBaseSpeed * ANTIBODY.speedFactor;
+    const t = host.time;
+    const age = this.cue.age(this.tellCue, t);
+    const since = age > 0 ? t - age : -1;
+    this.endTell();
     for (let i = 0; i < shots; i++) {
       const k = i / (shots - 1) - 0.5;
       const a = c.heading + k * MACROPHAGE.volleySpread;
       const x = c.x + Math.cos(a) * (c.r + r + 4);
       const y = c.y + Math.sin(a) * (c.r + r + 4);
-      fireAntibody(
+      const n = fireAntibody(
         (def, sx, sy, sr) => host.spawnCreature(def, sx, sy, sr, 0),
         x,
         y,
@@ -473,6 +728,11 @@ export class MacrophageBoss implements ApexBoss {
         MACROPHAGE.volleyHoming,
         ANTIBODY.life + 0.6,
       );
+      this.shots.push(n.id);
+      if (since >= 0 && readable(host.view, host.zones, n.x, n.y, n.r * MACROPHAGE.viewInset)) {
+        this.cue.start(n.id, since);
+        this.seen.add(n.id);
+      }
     }
     host.emit({ type: "antibodyFire", id: c.id, x: c.x, y: c.y, count: shots, boss: true });
   }
@@ -501,6 +761,14 @@ export class MacrophageBoss implements ApexBoss {
     }
     host.emit({ type: "bossBud", id: c.id, count, x: c.x, y: c.y });
   }
+}
+
+function isMacrophage(boss: ApexBoss): boss is MacrophageBoss {
+  return boss.kind === "macrophage";
+}
+
+export function macrophageOf(boss: ApexBoss | null | undefined): MacrophageBoss | null {
+  return boss && isMacrophage(boss) ? boss : null;
 }
 
 export const MACROPHAGE_BOSS: BossDef = {

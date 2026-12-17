@@ -18,6 +18,8 @@ export const PULSE = {
   rise: 0.12,
   fall: 0.1,
   mouth: 0.85,
+  lip: 0.45,
+  lipSpan: 0.55,
   playerMax: 420,
   playerFrac: 0.55,
   playerFracSmall: 0.3,

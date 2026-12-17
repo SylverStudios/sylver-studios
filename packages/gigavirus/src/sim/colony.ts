@@ -17,7 +17,7 @@ export const TELL_KIND = 5;
 export const COLONY = {
   radius: 210,
   seedSets: [3, 4, 5] as const,
-  seedLoss: 0.045,
+  seedLoss: 0.03,
   seedGain: 0.014,
   seedRatio: 0.3,
   seedFlight: 0.55,
@@ -26,7 +26,7 @@ export const COLONY = {
   firstGap: [0.55, 0.85] as const,
   seedGap: [0.5, 0.75] as const,
   seedTurn: 0.6,
-  setPause: 0.8,
+  setPause: 1.5,
   firstSet: 1.2,
   phaseCuts: [1 / 3, 2 / 3] as const,
   pursueSpeed: 48,
@@ -1038,7 +1038,7 @@ export class ColonyBoss implements ApexBoss {
     return out;
   }
 
-  private owns(id: number): boolean {
+  owns(id: number): boolean {
     return id === this.id || this.shots.includes(id) || this.escorts.some((e) => e.id === id);
   }
 

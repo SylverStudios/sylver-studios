@@ -6,11 +6,12 @@ import { Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { VeinThreats } from "./veinThreats.ts";
+import { CortexThreats } from "./cortex/threats.ts";
 import { feedPaceGain } from "./feedPace.ts";
 import { touchesView, underControl } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
-import type { SimEvent } from "./events.ts";
+import type { HitCredit, SimEvent } from "./events.ts";
 import { approachAngle, clamp, clamp01, len, TAU } from "./math.ts";
 import { applyRunMods, NEUTRAL_MODS } from "./meta/modifiers.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
@@ -261,7 +262,13 @@ export class Sim {
       this.stage.threats === "dish"
         ? new DishThreats(new Rng((this.seed ^ hashString("threats")) >>> 0))
         : null;
-    this.stageThreats = this.threats ?? (this.stage.threats === "vein" ? new VeinThreats() : null);
+    this.stageThreats =
+      this.threats ??
+      (this.stage.threats === "vein"
+        ? new VeinThreats()
+        : this.stage.threats === "cortex"
+          ? new CortexThreats()
+          : null);
     this.stats = applyRunMods(deriveStats(this.stacks), this.mods);
     this.boostedStats = deriveStats(this.stacks);
     const r = this.stage.startRadius * this.mods.headStart;
@@ -515,7 +522,7 @@ export class Sim {
     }
     this.time += dt;
     const p = this.player;
-    const active = this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
+    const active = this.fighting();
     if (active && p.alive) {
       this.run.timeAlive += dt;
       this.stepPlayer(dt, input);
@@ -533,6 +540,7 @@ export class Sim {
     if (this.stageThreats) {
       this.stageThreats.update(this.threatHost(), dt);
     }
+    this.pullPlayer(dt);
     if (this.boss) {
       this.boss.update(this.bossHost(), dt);
     }
@@ -632,7 +640,7 @@ export class Sim {
       p.vy = p.lungeDirY * sp;
       if (p.lungeActive <= 0) {
         p.lungeActive = 0;
-        const k = 1.15;
+        const k = TUNING.lunge.exitMult;
         p.vx = p.lungeDirX * this.topSpeed() * k;
         p.vy = p.lungeDirY * this.topSpeed() * k;
       }
@@ -710,9 +718,14 @@ export class Sim {
     this.emit({ type: "lunge", dirX: p.lungeDirX, dirY: p.lungeDirY });
   }
 
+  private fighting(): boolean {
+    return this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
+  }
+
   private behaviorContext(): BehaviorContext {
     const p = this.player;
-    const hunting = this.phase === "feed" ? this.stageThreats : null;
+    const gate = this.fighting() ? this.stageThreats : null;
+    const hunting = this.phase === "feed" ? gate : null;
     const dish = this.phase === "feed" ? this.threats : null;
     return {
       rng: this.worldRng,
@@ -740,9 +753,11 @@ export class Sim {
             wallLane: DISH_PRESSURE.wallLane,
           }
         : undefined,
-      admitAlert: hunting ? (c) => hunting.admitAlert(c, this.threatHost()) : undefined,
-      releaseTell: hunting?.releaseTell
-        ? (c) => hunting.releaseTell?.(c, this.threatHost()) ?? true
+      admitAlert: gate?.admitAlert
+        ? (c) => (hunting?.admitAlert ? hunting.admitAlert(c, this.threatHost()) : false)
+        : undefined,
+      releaseTell: gate?.releaseTell
+        ? (c) => gate.releaseTell?.(c, this.threatHost()) ?? true
         : undefined,
       rimFollow:
         dish && DISH_PRESSURE.followBand > 0
@@ -883,12 +898,11 @@ export class Sim {
       c.vy += out.ay * haste * dt;
       this.integrateCreature(c, dt, out.cap * haste);
       if (c.species.behavior === "vortex" && c.r >= this.edibleRadius()) {
-        const hold = ctx.player.alive && ctx.safeR <= 0;
         const pulse = this.threats?.pull(c, this.time);
         if (pulse) {
-          this.applyPulse(c, pulse.aim, pulse.prey, hold ? pulse.player : 0, dt);
+          this.applyPulse(c, pulse.aim, pulse.prey, dt);
         } else if (c.vortex > 0.05) {
-          this.applyVortex(c, dt, hold && !this.threats?.pulling(this.time));
+          this.applyVortex(c, dt);
         }
       }
     }
@@ -939,7 +953,8 @@ export class Sim {
       c.species.faces &&
       !SELF_HEADING.has(c.species.behavior) &&
       !isBossPart(c.species) &&
-      !isApex(c.species)
+      !isApex(c.species) &&
+      !this.threats?.holdsHeading(c)
     ) {
       const s2 = len(c.vx, c.vy);
       if (s2 > 6) {
@@ -948,23 +963,60 @@ export class Sim {
     }
   }
 
-  private applyVortex(rot: Creature, dt: number, playerAlive: boolean): void {
-    const range = vortexRange(rot);
-    const strength = DISH_PRESSURE.pullStrength * rot.vortex;
-    const mx = rot.x + Math.cos(rot.heading) * rot.r * 0.85;
-    const my = rot.y + Math.sin(rot.heading) * rot.r * 0.85;
+  private pullPlayer(dt: number): void {
     const p = this.player;
-    if (playerAlive && p.r < rot.r) {
+    if (!p.alive || this.phase === "dead" || this.graceRadius() > 0) {
+      return;
+    }
+    const edible = this.edibleRadius();
+    for (const rot of this.creatures) {
+      if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible) {
+        continue;
+      }
+      const pulse = this.threats?.pull(rot, this.time);
+      if (!pulse?.live) {
+        continue;
+      }
+      if (pulse.player > 0 && p.r < rot.r) {
+        const m = mouthOf(rot, pulse.aim, PULSE_MOUTH);
+        const cap = playerPulseCap(p.r) * pulse.player;
+        coneAccel(m.x, m.y, pulse.aim, pulseReach(rot), p.x, p.y, cap, PULSE_PULL);
+        p.vx += PULSE_PULL.x * dt;
+        p.vy += PULSE_PULL.y * dt;
+      }
+      return;
+    }
+    for (const rot of this.creatures) {
+      if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible || p.r >= rot.r) {
+        continue;
+      }
+      if (rot.vortex <= 0.05 || this.threats?.pull(rot, this.time)) {
+        continue;
+      }
+      const range = vortexRange(rot);
+      const mx = rot.x + Math.cos(rot.heading) * rot.r * 0.85;
+      const my = rot.y + Math.sin(rot.heading) * rot.r * 0.85;
       const dx = mx - p.x;
       const dy = my - p.y;
       const d = len(dx, dy);
       if (d < range && d > 1) {
         const f =
-          strength * DISH_PRESSURE.pullPlayer * (1 - d / range) * (0.55 + 0.45 * (1 - p.r / rot.r));
+          DISH_PRESSURE.pullStrength *
+          rot.vortex *
+          DISH_PRESSURE.pullPlayer *
+          (1 - d / range) *
+          (0.55 + 0.45 * (1 - p.r / rot.r));
         p.vx += (dx / d) * f * dt;
         p.vy += (dy / d) * f * dt;
       }
     }
+  }
+
+  private applyVortex(rot: Creature, dt: number): void {
+    const range = vortexRange(rot);
+    const strength = DISH_PRESSURE.pullStrength * rot.vortex;
+    const mx = rot.x + Math.cos(rot.heading) * rot.r * 0.85;
+    const my = rot.y + Math.sin(rot.heading) * rot.r * 0.85;
     for (const c of this.creatures) {
       if (!c.alive || c === rot || c.r >= rot.r * 0.7 || isBossPart(c.species)) {
         continue;
@@ -983,15 +1035,9 @@ export class Sim {
     }
   }
 
-  private applyPulse(rot: Creature, aim: number, prey: number, player: number, dt: number): void {
-    const m = mouthOf(rot, rot.heading, PULSE_MOUTH);
+  private applyPulse(rot: Creature, aim: number, prey: number, dt: number): void {
+    const m = mouthOf(rot, aim, PULSE_MOUTH);
     const reach = pulseReach(rot);
-    const p = this.player;
-    if (player > 0 && p.r < rot.r) {
-      coneAccel(m.x, m.y, aim, reach, p.x, p.y, playerPulseCap(p.r) * player, PULSE_PULL);
-      p.vx += PULSE_PULL.x * dt;
-      p.vy += PULSE_PULL.y * dt;
-    }
     const edible = this.edibleRadius();
     const strength = DISH_PRESSURE.pullStrength * PULSE.prey * prey;
     for (const c of this.creatures) {
@@ -1009,7 +1055,7 @@ export class Sim {
       c.vy += PULSE_PULL.y * dt;
     }
     if (rot.vortex > 0.05) {
-      this.applyVortex(rot, dt, false);
+      this.applyVortex(rot, dt);
     }
   }
 
@@ -1248,18 +1294,24 @@ export class Sim {
     if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
       return;
     }
-    if (this.stageThreats && !this.stageThreats.allowHit(c, this.threatHost())) {
-      return;
+    let credit: HitCredit | undefined;
+    if (this.boss?.owns?.(c.id) ?? false) {
+      if (this.boss?.allowHit && !this.boss.allowHit(c, this.bossHost())) {
+        return;
+      }
+    } else if (this.stageThreats) {
+      const host = this.threatHost();
+      if (!this.stageThreats.allowHit(c, host)) {
+        return;
+      }
+      credit = this.stageThreats.credit?.(c, host);
     }
-    if (this.boss?.allowHit && !this.boss.allowHit(c, this.bossHost())) {
-      return;
-    }
-    this.hit(c, nx, ny);
+    this.hit(c, nx, ny, 0, 0, "", credit);
   }
 
   hurtPlayer(fromX: number, fromY: number, source = "arc"): boolean {
     const p = this.player;
-    const active = this.phase === "feed" || this.phase === "critical" || this.phase === "boss";
+    const active = this.fighting();
     if (!p.alive || !active || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
       return false;
     }
@@ -1270,7 +1322,15 @@ export class Sim {
     return true;
   }
 
-  private hit(c: Creature | null, nx: number, ny: number, fromX = 0, fromY = 0, source = ""): void {
+  private hit(
+    c: Creature | null,
+    nx: number,
+    ny: number,
+    fromX = 0,
+    fromY = 0,
+    source = "",
+    credit?: HitCredit,
+  ): void {
     const p = this.player;
     const s = this.stats;
     p.capsid--;
@@ -1297,8 +1357,9 @@ export class Sim {
       capsid: p.capsid,
       spilled: spill,
       byId: c ? c.id : 0,
-      bySpecies: c ? c.species.id : "",
+      bySpecies: c ? c.species.id : source,
       fatal: p.capsid <= 0 && !(s.dormant && !p.dormantUsed),
+      ...credit,
     });
     if (s.titan && c) {
       this.shrinkCreature(c, 0.3, "titan");
@@ -2440,6 +2501,7 @@ export class Sim {
   recueThreats(): void {
     this.stageThreats?.recue(this.time);
     this.boss?.recue?.(this.time);
+    this.twist?.recue?.(this.time);
   }
 
   private playerReversal(): number {
@@ -2478,6 +2540,8 @@ export class Sim {
         progress: 0,
         graceR: 0,
         active: false,
+        armed: false,
+        bossOwns: (id) => this.boss?.owns?.(id) ?? false,
         creatures: this.creatures,
         byId: (id) => this.byId.get(id),
         spawn: (def, x, y, r) => this.spawnCreature(def, x, y, r, 0),
@@ -2496,6 +2560,7 @@ export class Sim {
     h.player.vx = p.vx;
     h.player.vy = p.vy;
     h.player.r = p.r;
+    h.player.lunge = p.lungeActive;
     h.player.alive = p.alive && this.phase !== "dead";
     h.edibleR = this.edibleRadius();
     h.topSpeed = this.topSpeed();
@@ -2503,6 +2568,7 @@ export class Sim {
     h.progress = this.progress();
     h.graceR = this.graceRadius();
     h.active = this.phase === "feed" && p.alive;
+    h.armed = p.alive && this.fighting();
     return h;
   }
 
@@ -2547,7 +2613,7 @@ export class Sim {
     };
   }
 
-  private bossHost(): BossHost {
+  bossHost(): BossHost {
     const p = this.player;
     return {
       rng: this.worldRng,
@@ -2606,6 +2672,8 @@ export class Sim {
       player: { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r, alive: p.alive },
       edibleR: this.edibleRadius(),
       view: this.view,
+      zones: this.controlZones,
+      reversal: this.playerReversal(),
       creatures: this.creatures,
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),

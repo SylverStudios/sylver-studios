@@ -8,6 +8,7 @@ import { CommitSlots, clearOfControls, ThreatGate } from "./threatGate.ts";
 import type { Sight, ThreatHost, ThreatReader } from "./threatGate.ts";
 import type { Creature, ViewRect } from "./types.ts";
 import { VeinThreats } from "./veinThreats.ts";
+import { CortexThreats } from "./cortex/threats.ts";
 
 const dt = 1 / 60;
 const VIEW: ViewRect = { x: -150, y: -100, w: 300, h: 200 };
@@ -60,7 +61,7 @@ function hostAt(sim: Sim, time: number, events: Array<SimEvent> = []): ThreatHos
 }
 
 describe("stage threat hosts", () => {
-  it("give the Dish its planner as the stage host, the Vein its own host and the Cortex none", () => {
+  it("give the Dish its planner as the stage host, and the Vein and the Cortex their own hosts", () => {
     expect(stageById("dish").threats).toBe("dish");
     const dish = new Sim({ seed: 1, stageId: "dish" });
     expect(dish.threats).toBeInstanceOf(DishThreats);
@@ -70,9 +71,9 @@ describe("stage threat hosts", () => {
     const vein = new Sim({ seed: 1, stageId: "vein" });
     expect(vein.stageThreats).toBeInstanceOf(VeinThreats);
     expect(vein.threats).toBeNull();
-    expect(stageById("cortex").threats).toBeUndefined();
+    expect(stageById("cortex").threats).toBe("cortex");
     const cortex = new Sim({ seed: 1, stageId: "cortex" });
-    expect(cortex.stageThreats).toBeNull();
+    expect(cortex.stageThreats).toBeInstanceOf(CortexThreats);
     expect(cortex.threats).toBeNull();
   });
 
@@ -193,10 +194,24 @@ describe("threat gate", () => {
     expect(events.filter((e) => e.type === "heldBack")).toHaveLength(2);
   });
 
-  it("never hold outside an active feed", () => {
+  it("keep holding through critical and the boss, and never once the fight is over", () => {
     const { sim, gate, board } = setup();
     const c = body(sim);
-    expect(gate.allowHit(c, { ...hostAt(sim, 0), active: false }, board)).toBe(true);
+    expect(gate.allowHit(c, { ...hostAt(sim, 0), active: false, armed: true }, board)).toBe(false);
+    expect(gate.allowHit(c, { ...hostAt(sim, 0), active: false, armed: false }, board)).toBe(true);
+  });
+
+  it("leave a body the boss owns to the boss", () => {
+    const { sim, gate, board } = setup();
+    const c = body(sim);
+    board.sights.set(c.id, "seen");
+    const owned = { ...hostAt(sim, 0), bossOwns: (id: number) => id === c.id };
+    gate.update(owned, board);
+    gate.update({ ...owned, time: 5 }, board);
+    expect(gate.age(c.id, 5)).toBe(0);
+    gate.update({ ...hostAt(sim, 6) }, board);
+    gate.update({ ...hostAt(sim, 8) }, board);
+    expect(gate.age(c.id, 8)).toBe(2);
   });
 
   it("raise both budgets with the player's reversal time but never below the stage floors", () => {

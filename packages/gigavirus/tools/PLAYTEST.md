@@ -1,0 +1,267 @@
+# Playtest telemetry
+
+Local playtesting only. The game posts small batches of gameplay aggregates to a
+tiny Node server, which serves the built game and keeps everything in one SQLite
+file. Nothing goes to a third party, and the whole thing comes out cleanly when
+playtesting is over (see [Tearing it out](#tearing-it-out)).
+
+| Piece                                                  | Where                                                      |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| Client: tracker, batching, the `telemetry` facade      | `src/game/telemetry/`                                      |
+| Event schema, shared with the server                   | `src/game/telemetry/schema.ts`                             |
+| Server: static `dist/` + `POST /api/playtest` + SQLite | `tools/playtest-server.mjs`                                |
+| Markdown report                                        | `tools/playtest-report.mjs`                                |
+| Tests                                                  | `src/game/telemetry/telemetry.test.ts`, `tools/*.test.mjs` |
+
+## Running it
+
+Build, then serve `dist/` with the playtest server instead of `vp preview`:
+
+```sh
+cd packages/gigavirus
+npx vp build
+PLAYTEST_HOST=0.0.0.0 PLAYTEST_PORT=4193 node tools/playtest-server.mjs
+```
+
+After pulling, rebuild and restart the server. The build id that events carry is
+the git sha baked in at build time, with `-dirty` when `packages/gigavirus` had
+uncommitted changes. The server reads the event schema when it starts.
+
+| Variable              | Default                                   | Meaning                                                      |
+| --------------------- | ----------------------------------------- | ------------------------------------------------------------ |
+| `PLAYTEST_PORT`       | `4193`                                    | Port to listen on                                            |
+| `PLAYTEST_HOST`       | `0.0.0.0`                                 | Address to bind (IPv4)                                       |
+| `PLAYTEST_DIST`       | `packages/gigavirus/dist`                 | Built game to serve                                          |
+| `PLAYTEST_DB`         | `~/.capy/work/playtests/playtests.sqlite` | Live database (must be outside `PLAYTEST_DIST`)              |
+| `PLAYTEST_EXPORT_DIR` | `~/.capy/work/playtests/export`           | Snapshot, `runs.jsonl`, `runs.csv` (outside `PLAYTEST_DIST`) |
+| `PLAYTEST_ORIGINS`    | (none)                                    | Extra page origins allowed to post, comma-separated          |
+| `PLAYTEST_IP_HEADER`  | `x-real-ip`                               | Client-address header a local or private proxy sets          |
+
+Keep the live database on local disk, and point `PLAYTEST_EXPORT_DIR` at the
+synced folder. The server writes a consistent copy of the database there
+(`VACUUM INTO`, then a rename), plus `runs.jsonl` and `runs.csv` with one line
+per run. It does this 15 s after a run ends, and never more than 10 minutes after
+the first write that is not in a snapshot yet. If the live database is missing
+when the server starts (a fresh machine), it restores it from that snapshot.
+
+### How the game finds the server
+
+On boot, the game probes `api/playtest` on its own origin, with a 4 s timeout
+and no redirects. It turns on only if the answer is exactly
+`{"service":"gigavirus-playtest","v":1}`, meaning this server at this schema
+version. Anything else means no telemetry for that page load. That includes
+`vp dev`, `vp preview`, static hosting, tests, another server, and a generic
+`{"ok":true}`. In that case every telemetry call is a no-op, nothing is posted,
+and nothing is written to the device.
+
+### Testers
+
+Tell testers that the playtest link records how they play: deaths, hits, time
+per stage, choices, input mode and device type. Ask them to pick an alias rather
+than their real name.
+
+- `?who=Alias` sets an alias. The device remembers it once the playtest server
+  has answered.
+- `?who=-` forgets it on that device. Forgetting does not erase rows already
+  stored; delete them from the database if asked.
+- Without an alias, runs are grouped by a random install id. It is also kept in
+  `localStorage`, and only after the server has answered.
+
+A device or alias is not a person: one tester may use two devices, and two
+testers may share one.
+
+## Report
+
+```sh
+node tools/playtest-report.mjs                       # everything, per build, per tester
+node tools/playtest-report.mjs --build 7544892 --only builds
+node tools/playtest-report.mjs --who Mo --since 2026-12-01
+node tools/playtest-report.mjs --db <export dir>/playtests.sqlite --bots
+```
+
+`--db` defaults to `$PLAYTEST_DB`, then the default live path; a snapshot reads
+the same way. Bot (`?bot=`) and `?debug=1` runs are left out unless `--bots`.
+
+Each section covers:
+
+- runs and outcomes, and stage reached
+- deaths by cause, proven attack and band
+- band split times
+- hits per minute by source
+- DASH use
+- wall versus interior time
+- boss fights
+- attack outcomes and readable tell time
+
+Split times count only bands the player grew out of. Bands cut short by a death,
+quit or closed tab are counted separately and never treated as splits. Text from
+the database is escaped before it goes into the Markdown.
+
+For anything else, query SQLite directly. The `event_rows` view puts the session
+and run context on every event row: tester, build, tuning, seed, attempt, tier,
+input, viewport and device.
+
+```sql
+SELECT build, stage, json_extract(data, '$.src') AS src, count(*)
+FROM event_rows WHERE type = 'hit' AND bot = 0 GROUP BY 1, 2, 3 ORDER BY 4 DESC;
+```
+
+Join attack records to hits by run, stage and attack id: `hit.atkId` matches
+`attack.id`. The id is local to the stage, and it is not the batch `seq` column.
+
+## What is stored
+
+| Table      | One row per | Holds                                                                                                                                              |
+| ---------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sessions` | page load   | install id, alias, build, tuning hash, device (`ios-safari` and the like), viewport, DPR, touch, input mode, debug/bot flags                       |
+| `runs`     | run         | seed, strain, resistance, attempt, tier, input and viewport at run start, result, stage reached, score, cause, sim and wall seconds, raw start/end |
+| `events`   | event       | `type`, `run`, `stage`, sim time `t`, client clock `at`, and the full event as JSON in `data`                                                      |
+| `meta`     | key         | schema version                                                                                                                                     |
+
+Shared context:
+
+- **On every event:** `run`, `stage` and `t` (sim seconds). The rest of the
+  shared context lives once on the session and run rows, and `event_rows` joins
+  it back.
+- **Mutation stacks** (`mut`): carried on `stageStart`, `bandEnd`, `hit`,
+  `bossEnd`, `stageEnd` and `runEnd`. Between those, `pick` events give
+  every change.
+- **Attempt:** the save's run count, including this run.
+- **Tier:** total gene ranks bought. It is a coarse investment bucket, not a
+  skill rating.
+
+Units and conventions:
+
+- Masses are in the sim's units, radius squared.
+- A `null` means "not measured". It never means zero.
+
+Event types and their fields live in `src/game/telemetry/schema.ts`, which is
+the contract:
+
+- `session`, `runStart`, `runEnd`, `page` (hidden/visible).
+- `stageStart`, `stageEnd`, and `stagePart`. `stagePart` is the open stage's
+  summary so far, sent when the tab hides; it stands in when no `stageEnd`
+  follows.
+- `bandEnd`: one per feed band, the player's size band between ladder edges.
+  - Fields: time in band, first meal, meals, mass gained, time with no useful
+    food in view, time at the rim, lunges, hits, pips in and out, input mix.
+  - The meal that crosses an edge counts toward the band it closes.
+  - Hits, dashes and deaths name the furthest band reached, so a spill never
+    moves them back a band.
+- `exposure`: per band and species, for bodies on screen and clear of the thumb
+  zones.
+  - `visMs`: time the species is visible.
+  - `redMs`: time a dangerous one is visible.
+  - `redBodyMs`: dangerous bodies × time.
+  - `first`: first sighting.
+  - `held`: times the threat gate held one back.
+- `attack`: one per enemy attack, from tell to resolution.
+  - Fields: actor, kind, tell and first release times, outcome, readable tell ms
+    (on screen and clear of the thumb zones, between tell and release), time
+    under a thumb zone, and the closest gap to the player.
+  - Outcomes: `hit` (the attacker's own body touched the player within 2 s of
+    release), `nohit`, `cancel`, `gone`, `restart` or `end`.
+- `hit` and `death`:
+  - Source and the proven attack: its kind, id, tell length and readable tell
+    ms. `atk` is `contact` for a body touch outside a released attack, and
+    `null` for projectiles and creature-less sources until the sim names the
+    attack behind them.
+  - Radius after the hit, spill, pips, distance to the wall, speed entering the
+    frame (before knockback), steering, time since the last DASH, charges left,
+    input scheme.
+- `dash`, `critical`, `sample`. `sample` comes every 3 sim s: radius,
+  distance from centre as a fraction of the arena radius, larger creatures in
+  view, fps.
+- `draft`, `reroll`, `banish`, `pick`.
+- `bossStart`: player and boss mass, and the edible non-hazard food alive at
+  the start.
+- `bossPhase`.
+- `bossMeal`: the player's meals in the fight, with prey id and mass gained.
+- `bossSet`: each seed or sac set, with caught, expired, left, and the mean gap
+  from the boss's skin when each part settled.
+- `bossEnd`.
+
+A 175 s bot run comes to about 240 events and 45 KB.
+
+Privacy:
+
+- No raw touch or position streams; only per-band and per-attack aggregates.
+- Personal data is limited to the optional alias, a coarse device class, and a
+  random install id. There is no user agent and no URL query.
+- The client address is used in memory for rate limits and never written.
+
+### Limits and trust
+
+Treat everything posted as unverified: anyone who can load the page can post.
+
+- **Same origin:** the server takes browser writes only from its own pages. Fetch
+  metadata (`Sec-Fetch-Site: same-origin`) decides when the browser sends it.
+  Otherwise the `Origin` must name the host or an entry in `PLAYTEST_ORIGINS`.
+- **Schema:** each event must match the shared schema exactly: a known type,
+  known fields, typed values, and tokens with no markup.
+- **Sizes:** sizes are counted in UTF-8 bytes. A batch holds at most 64 KiB and
+  200 events. An event is at most 4 KiB, with at most 40 list items or keys.
+- **Ownership:** a run stays with the session that opened it, and a session stays
+  with its install.
+- **Rate limits:**
+  - Each client gets a burst of 30 requests, refilled at one per 2 s. A loopback
+    or private proxy names the client through `PLAYTEST_IP_HEADER`, which the
+    Capy preview proxy sets.
+  - Everyone together gets a burst of 120, refilled at 4 per second.
+  - Each session gets at most 50,000 events, and the database stops taking
+    events at 1 GiB.
+- **Retries:** batches carry a sequence number, so a retried batch that already
+  landed is skipped.
+
+### Caching
+
+Only Vite's content-hashed bundles (`assets/<name>-<hash>.js`) are cached as
+immutable. `index.html`, the art and audio manifests, and every art and audio
+file keep their names across builds. They revalidate on each load (`no-cache`
+plus an ETag), so testers get new art and sound right after a merge.
+
+### Fields waiting on the sim
+
+These are declared optional in `schema.ts`. They stay absent until the sim emits
+what they need. The spec handed to the builders lists the event names and
+payloads.
+
+| Field                                | Needs                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| `hit.creditMs`                       | the uninterrupted warning the sim credited to the attack that hit       |
+| `hit.need`, `hit.reversal`           | the gate's required warning, max(floor, 0.55 + R), and the measured R   |
+| `hit.atkId` for projectiles          | the attack id carried by each projectile and its hit                    |
+| `exposure.declined`                  | attack-declined counts by first blocker, per eligible opportunity       |
+| `attack.target`, `attack.lock`       | the meal or lane an attack aims at, and when its aim locks              |
+| `attack.reason`                      | why a tell was cancelled                                                |
+| `attack.routes`                      | escape routes, only where a solver counts them                          |
+| `bossMeal` with `who: "boss"`        | the eater, prey and mass change on both sides when the boss eats        |
+| `bossSet.planned`, `bossSet.crossed` | each part's planned and actual crossing times, and its landing skin gap |
+
+When the sim gains one, read it in `tracker.ts`, `attacks.ts` or `boss.ts`
+and fill the field. The server and report need no change.
+
+## Changing the schema
+
+To add an event or a field, add it to `EventFields` and to `EVENT_SPECS` in
+`schema.ts`. The compiler fails when the two disagree, and the server rejects
+anything the specs do not allow. Client and server ship from the same build, so
+rebuild and restart both. Bump `SCHEMA_VERSION` only for a change that alters
+the meaning of an existing field, and make the report read both versions.
+
+## Tearing it out
+
+1. Delete `src/game/telemetry/`, `tools/playtest-server.mjs`,
+   `tools/playtest-report.mjs`, their tests, and this file.
+2. Remove the `telemetry` import and calls in these files:
+   - `src/game/boot.ts` (`startSession`)
+   - `src/game/meta.ts` (`endRun`)
+   - `src/game/scenes/PlayScene.ts` (`startRun`, `startStage`, `frame`, `pick`)
+   - `src/game/scenes/DraftScene.ts` (`draft`, `reroll`, `banish`)
+3. In `vite.config.ts`, drop `gitBuild`, the `__GV_BUILD__` define, and the
+   `tools/**/*.test.mjs` test include.
+4. Serve the preview with `vp preview` again.
+
+The one sim change made for telemetry is harmless to keep: `hit.bySpecies` now
+names the source for hits with no creature behind them (Colony `scar`, Cortex
+`arc`).
