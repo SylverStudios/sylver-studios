@@ -8,7 +8,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     index: 1,
     name: "The Dish",
     subtitle: "",
-    arenaRadius: 1300,
+    arenaRadius: 1900,
     startRadius: TUNING.startRadius,
     criticalRadius: TUNING.criticalRadius,
     ladder: ["mote", "coccus", "bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
@@ -29,7 +29,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     threats: "dish",
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
-      gains: [0.78, 0.87, 1.09, 1.7, 0.57],
+      gains: [0.415, 0.535, 0.7, 1.2, 0.435],
       blend: 1,
     },
   },

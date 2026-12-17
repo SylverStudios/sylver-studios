@@ -70,6 +70,34 @@ than their real name.
 A device or alias is not a person: one tester may use two devices, and two
 testers may share one.
 
+### Saves follow the alias
+
+A playtest address can change (a preview link expires, a new one is minted), and
+the browser keeps the game's save per address. So for a tester with an alias,
+the game also keeps their save on the playtest server:
+
+- It posts the save to `api/playtest/save` when the page loads, at each run's
+  start and end, and when the tab hides, but only when it has changed and has at
+  least one run. There is one row per alias and install. Each post carries a
+  sequence number that only grows, and the server keeps an install's post only
+  if its number is higher than the one stored, so a delayed older post never
+  replaces a newer save.
+- On a page load with no save on disk at all (such as the first visit to a new
+  address), it asks for the alias's latest stored save, from any install. Just
+  before writing, it checks that the disk still has no save and that no run has
+  started. It writes the save, reads it back, and only then reloads the page
+  once to load it.
+- A save already on disk is never replaced, including a reset one or one that
+  storage can read but not write, and nothing is posted or fetched without an
+  alias.
+
+To move a tester to a new address: have them open the old address once on the
+build with this feature (with their alias remembered or in `?who=`). Then give
+them the new address with the same `?who=Alias`.
+
+Anyone who knows an alias can fetch its save. It holds only game progress and
+settings.
+
 ## Report
 
 ```sh
@@ -113,12 +141,13 @@ Join attack records to hits by run, stage and attack id: `hit.atkId` matches
 
 ## What is stored
 
-| Table      | One row per | Holds                                                                                                                                              |
-| ---------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sessions` | page load   | install id, alias, build, tuning hash, device (`ios-safari` and the like), viewport, DPR, touch, input mode, debug/bot flags                       |
-| `runs`     | run         | seed, strain, resistance, attempt, tier, input and viewport at run start, result, stage reached, score, cause, sim and wall seconds, raw start/end |
-| `events`   | event       | `type`, `run`, `stage`, sim time `t`, client clock `at`, and the full event as JSON in `data`                                                      |
-| `meta`     | key         | schema version                                                                                                                                     |
+| Table      | One row per       | Holds                                                                                                                                              |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sessions` | page load         | install id, alias, build, tuning hash, device (`ios-safari` and the like), viewport, DPR, touch, input mode, debug/bot flags                       |
+| `runs`     | run               | seed, strain, resistance, attempt, tier, input and viewport at run start, result, stage reached, score, cause, sim and wall seconds, raw start/end |
+| `events`   | event             | `type`, `run`, `stage`, sim time `t`, client clock `at`, and the full event as JSON in `data`                                                      |
+| `saves`    | alias and install | the newest save that install posted under that alias, its sequence number, and when                                                                |
+| `meta`     | key               | schema version                                                                                                                                     |
 
 Shared context:
 
@@ -185,7 +214,8 @@ the contract:
 - `bossStart`: player and boss mass, and the edible non-hazard food alive at
   the start.
 - `bossPhase`.
-- `bossMeal`: the player's meals in the fight, with prey id and mass gained.
+- `bossMeal`: the meals in the fight, with prey id and mass gained: the
+  player's, and the boss's own at the feast (`who: "boss"`).
 - `bossSet`: each seed or sac set, with caught, expired, left, and the mean gap
   from the boss's skin when each part settled.
 - `bossEnd`.
@@ -243,7 +273,6 @@ payloads.
 | `attack.target`, `attack.lock`                                | the meal or lane an attack aims at, and when its aim locks              |
 | `attack.reason`                                               | why a tell was cancelled                                                |
 | `attack.routes`                                               | escape routes, only where a solver counts them                          |
-| `bossMeal` with `who: "boss"`                                 | the eater, prey and mass change on both sides when the boss eats        |
 | `bossSet.planned`, `bossSet.crossed`                          | each part's planned and actual crossing times, and its landing skin gap |
 
 When the sim gains one, read it in `tracker.ts`, `attacks.ts` or `boss.ts`

@@ -277,7 +277,7 @@ export class PlaytestTracker {
       }
       case "hit": {
         const src = e.bySpecies || "unknown";
-        const link = this.attacks.link(e.byId, sim.time);
+        const link = this.attacks.link(e.byId, sim.time, e.arcId);
         const edge = this.edge(sim);
         this.hits++;
         this.rimHits += edge <= RIM_BAND ? 1 : 0;

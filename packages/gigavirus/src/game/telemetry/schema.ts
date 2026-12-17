@@ -12,6 +12,8 @@
 export const SCHEMA_VERSION = 1;
 
 export const PLAYTEST_PATH = "api/playtest";
+/** A tester's save, kept under their alias so it can follow them to a new address. */
+export const SAVE_PATH = "api/playtest/save";
 /** What the server's GET answers with; the client sends nothing to anything else. */
 export const PLAYTEST_SERVICE = "gigavirus-playtest";
 export const PROBE_TIMEOUT_MS = 4000;
@@ -24,6 +26,7 @@ export const LIMITS = {
   arrayItems: 40,
   objectKeys: 40,
   depth: 3,
+  saveBytes: 32 * 1024,
 } as const;
 
 export const ID_PATTERN = /^[A-Za-z0-9_-]{6,64}$/;
@@ -171,6 +174,12 @@ export interface EventFields {
     lock?: number; // waiting: time the aim locked
     reason?: string; // waiting: why a tell was cancelled
     routes?: number; // waiting: escape routes counted by a route solver
+    /** Cortex link: where along the bolt (0 at one node, 1 at the other) the player came closest. */
+    seg?: number | null;
+    /** Cortex link: best outcome on a larger body it zapped: "zap", "flip" (now edible) or "eat" (eaten before the record closed). */
+    bait?: string;
+    /** Cortex link: a zapped larger body was chasing the player when the bolt hit it. */
+    lured?: boolean;
   };
   hit: Where & {
     src: string;
@@ -225,7 +234,7 @@ export interface EventFields {
     foodMass: number;
   };
   bossPhase: { boss: string; name: string; ft: number };
-  bossMeal: { boss: string; who: string; prey: number; species: string; gain: number }; // who "boss": waiting
+  bossMeal: { boss: string; who: string; prey: number; species: string; gain: number };
   bossSet: {
     boss: string;
     set: number;
@@ -424,6 +433,9 @@ export const EVENT_SPECS = {
     lock: "num",
     reason: "tok",
     routes: "num",
+    seg: "num?",
+    bait: "tok",
+    lured: "bool",
   },
   hit: {
     ...WHERE,

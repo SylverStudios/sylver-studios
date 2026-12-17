@@ -29,7 +29,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
   m("cilia", "Cilia", "common", 5, "+20% acceleration and grip per stack", true, true),
   m("enzymes", "Digestive Enzymes", "common", 5, "+12% biomass from everything per stack", true),
   m("capsid", "Thick Capsid", "common", 3, "+1 max Capsid and heal 1", true, true),
-  m("twitch", "Twitch Fibers", "common", 5, "Lunge cooldown -15% per stack", true),
+  m("twitch", "Twitch Fibers", "common", 5, "Lunge cooldown -10% per stack", true),
   m(
     "chemotaxis",
     "Chemotaxis",

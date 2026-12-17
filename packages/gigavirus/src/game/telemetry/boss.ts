@@ -137,6 +137,15 @@ export class BossTracker {
         f.offered += e.exposed;
         this.openSet(sim, f, e.exposed);
         break;
+      case "bossEat":
+        this.emit("bossMeal", {
+          boss: f.boss,
+          who: e.eater,
+          prey: e.preyId,
+          species: e.species,
+          gain: e.eaterGain,
+        });
+        break;
       case "bossReabsorb": {
         const set = this.partSet.get(e.id);
         if (set) {
