@@ -1318,7 +1318,8 @@ export class PlayScene extends Phaser.Scene {
         services.audio.play(DISH_RELEASE[e.kind]);
         break;
       }
-      case "heldBack": {
+      case "heldBack":
+      case "attackLock": {
         break;
       }
       case "tellCancel": {

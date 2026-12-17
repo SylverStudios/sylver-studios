@@ -381,6 +381,8 @@ interface Replay {
   frames: Array<Frame>;
   told: number;
   fired: boolean;
+  cancels: Array<string>;
+  locks: number;
 }
 
 interface Scene {
@@ -419,6 +421,8 @@ function replay(
   const frames: Array<Frame> = [];
   let told = -1;
   let fired = false;
+  const cancels: Array<string> = [];
+  let locks = 0;
   for (let i = 0; i < steps; i++) {
     let input: SimInput = { moveX: 0, moveY: 0, lunge: false };
     if (told < 0) {
@@ -440,6 +444,12 @@ function replay(
       if (e.type === "dishFire" && e.id === rot.id) {
         fired = true;
       }
+      if (e.type === "tellCancel" && e.id === rot.id) {
+        cancels.push(e.reason ?? "");
+      }
+      if (e.type === "attackLock" && e.id === rot.id) {
+        locks++;
+      }
     }
     const tv = th.tellOf(rot, sim.time);
     const pull = th.pull(rot, sim.time);
@@ -457,7 +467,7 @@ function replay(
       py: p.y,
     });
   }
-  return { frames, told, fired };
+  return { frames, told, fired, cancels, locks };
 }
 
 describe("Rotifer pulse read and force", () => {
@@ -465,6 +475,7 @@ describe("Rotifer pulse read and force", () => {
     const run = replay(scene(), 160, () => {});
     expect(run.told).toBeGreaterThanOrEqual(0);
     expect(run.fired).toBe(true);
+    expect(run.locks).toBe(1);
     expect(run.frames.filter((f) => f.force).length).toBeGreaterThan(30);
   });
 
@@ -479,6 +490,7 @@ describe("Rotifer pulse read and force", () => {
     expect(run.fired).toBe(false);
     expect(run.frames.filter((f) => f.force).length).toBe(0);
     expect(s.sim.threats!.metrics.cancelled).toBe(1);
+    expect(run.cancels).toEqual(["interrupted"]);
   });
 
   it("cancels the gape when the view loses the mouth 20 steps after the tell", () => {
@@ -606,7 +618,7 @@ describe("Rotifer pulse read and force", () => {
           },
           0.35,
         );
-        return { told: run.told, fired: run.fired };
+        return { told: run.told, fired: run.fired, cancels: run.cancels };
       };
       const calm = outcome(false);
       const lunged = outcome(true);
@@ -614,6 +626,7 @@ describe("Rotifer pulse read and force", () => {
       expect(calm.fired).toBe(true);
       expect(lunged.told).toBe(calm.told);
       expect(lunged.fired).toBe(false);
+      expect(lunged.cancels).toEqual(["blocked"]);
     } finally {
       player.accelTime = before;
     }

@@ -252,6 +252,24 @@ function tellFor(kind: DishAttackKind, c: Creature): number {
   }
 }
 
+function cancelReason(
+  c: Creature,
+  host: ThreatHost,
+  blocked: boolean,
+  gone: boolean,
+): "blocked" | "lost-target" | "interrupted" | "stunned" | "phase-end" {
+  if (!host.active) {
+    return "phase-end";
+  }
+  if (c.stun > 0) {
+    return "stunned";
+  }
+  if (blocked) {
+    return "blocked";
+  }
+  return gone && c.r >= host.edibleR ? "lost-target" : "interrupted";
+}
+
 function stepBody(host: ThreatHost, body: PlayerBody, mx: number, my: number, dt: number): void {
   if (host.steer) {
     host.steer(body, mx, my, dt);
@@ -434,20 +452,21 @@ export class DishThreats implements StageThreats, ThreatReader {
       const flipped = c.r < host.edibleR || c.stun > 0 || !host.active;
       const contest = a.kind === "claim";
       const unread = a.kind === "inhale" && t < a.endAt && !this.lipRead(c, a.aim, a.t0, host);
-      const lost =
-        unread ||
-        (a.kind === "inhale" &&
-          !a.fired &&
-          !a.locked &&
-          t >= a.lockAt &&
-          this.lockPulse(c, a, host));
-      if (!a.fired && (flipped || lost || (contest && !host.byId(a.meal)?.alive))) {
+      const blocked =
+        !unread &&
+        a.kind === "inhale" &&
+        !a.fired &&
+        !a.locked &&
+        t >= a.lockAt &&
+        this.lockPulse(c, a, host);
+      const gone = contest && !host.byId(a.meal)?.alive;
+      if (!a.fired && (flipped || unread || blocked || gone)) {
         this.attacks.delete(id);
         c.telegraph = 0;
         c.telegraphKind = 0;
         this.metrics.cancelled++;
         this.cool.set(id, t + THREAT.creatureCool);
-        host.emit({ type: "tellCancel", id });
+        host.emit({ type: "tellCancel", id, reason: cancelReason(c, host, blocked, gone) });
         continue;
       }
       if (!a.fired && t >= a.fireAt) {
@@ -1111,12 +1130,24 @@ export class DishThreats implements StageThreats, ThreatReader {
     this.metrics.roles[role]++;
     c.telegraph = PULSE.gape;
     c.telegraphKind = PULSE_TELL;
-    host.emit({ type: "dishTell", id: c.id, kind: "inhale", x: c.x, y: c.y, side: 1 });
+    host.emit({
+      type: "dishTell",
+      id: c.id,
+      kind: "inhale",
+      x: c.x,
+      y: c.y,
+      side: 1,
+      target: role,
+    });
   }
 
   private lockPulse(c: Creature, a: Attack, host: ThreatHost): boolean {
     a.locked = true;
-    return !this.exitOpen(c, a.aim, host, Math.max(0, a.fireAt - host.time));
+    const blocked = !this.exitOpen(c, a.aim, host, Math.max(0, a.fireAt - host.time));
+    if (!blocked) {
+      host.emit({ type: "attackLock", id: c.id });
+    }
+    return blocked;
   }
 
   private drivePulse(c: Creature, a: Attack, host: ThreatHost, dt: number): void {
@@ -1560,7 +1591,15 @@ export class DishThreats implements StageThreats, ThreatReader {
     this.metrics.roles[plan.role]++;
     c.telegraph = tell;
     c.telegraphKind = DISH_TELL[plan.kind];
-    host.emit({ type: "dishTell", id: c.id, kind: plan.kind, x: c.x, y: c.y, side: a.side });
+    host.emit({
+      type: "dishTell",
+      id: c.id,
+      kind: plan.kind,
+      x: c.x,
+      y: c.y,
+      side: a.side,
+      target: plan.role,
+    });
   }
 }
 
