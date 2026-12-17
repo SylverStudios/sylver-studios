@@ -567,28 +567,20 @@ export class MacrophageBoss implements ApexBoss {
         if (!host.playerAlive) {
           break;
         }
+        const paying =
+          this.lungeTimer <= 0 && (gap < MACROPHAGE.lungeGap || this.reachRange(host, c));
+        if (paying && this.tryPaying(host, c, gap, haste)) {
+          break;
+        }
+        if (paying) {
+          this.lungeTimer = MACROPHAGE.tellPostpone;
+        }
         if (this.burstTimer <= 0 && this.burstRange(host, c)) {
           if (!this.tryBurst(host, c)) {
             this.burstTimer = MACROPHAGE.tellPostpone;
           }
         } else if (
-          this.lungeTimer <= 0 &&
-          (gap < MACROPHAGE.lungeGap || this.reachRange(host, c))
-        ) {
-          const owed = this.engulfs > 0;
-          const engulfOk =
-            this.reaches >= MACROPHAGE.reachTaught ||
-            this.enraged ||
-            this.engulfs < MACROPHAGE.engulfRun ||
-            host.time - this.runFullAt >= MACROPHAGE.reachOwe;
-          const reachFirst = owed || (this.paired ? this.turns % 3 !== 2 : this.turns % 2 === 1);
-          const started = reachFirst
-            ? this.tryReach(host, c) || (engulfOk && this.tryEngulf(host, c, gap, haste))
-            : this.tryEngulf(host, c, gap, haste) || this.tryReach(host, c);
-          if (!started) {
-            this.lungeTimer = MACROPHAGE.tellPostpone;
-          }
-        } else if (
+          !paying &&
           this.recruitTimer <= 0 &&
           this.buds < MACROPHAGE.recruitPairs &&
           this.recruits.length < MACROPHAGE.recruitCount
@@ -1042,6 +1034,23 @@ export class MacrophageBoss implements ApexBoss {
       return true;
     }
     return false;
+  }
+
+  /**
+   * Her next paying attack: Reach first after an Engulf; until two Reaches have released
+   * (or she enrages), a run of Engulfs waits for a Reach, at most `reachOwe` seconds.
+   */
+  private tryPaying(host: BossHost, c: Creature, gap: number, haste: number): boolean {
+    const owed = this.engulfs > 0;
+    const engulfOk =
+      this.reaches >= MACROPHAGE.reachTaught ||
+      this.enraged ||
+      this.engulfs < MACROPHAGE.engulfRun ||
+      host.time - this.runFullAt >= MACROPHAGE.reachOwe;
+    const reachFirst = owed || (this.paired ? this.turns % 3 !== 2 : this.turns % 2 === 1);
+    return reachFirst
+      ? this.tryReach(host, c) || (engulfOk && this.tryEngulf(host, c, gap, haste))
+      : this.tryEngulf(host, c, gap, haste) || this.tryReach(host, c);
   }
 
   /** Whether the swimmer sits where some shoulder's arm could scoop her. */

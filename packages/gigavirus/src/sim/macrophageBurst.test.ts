@@ -63,6 +63,24 @@ function wrap(a: number): number {
   return Math.atan2(Math.sin(a), Math.cos(a));
 }
 
+/** Her windups over four seconds with the swimmer held off her inward side, inside Engulf range. */
+function windups(sim: Sim, mac: MacrophageBoss): Array<string> {
+  const boss = sim.bossCreature()!;
+  const kinds: Array<string> = [];
+  for (let i = 0; i < 60 * 4; i++) {
+    mac["burstTimer"] = 99;
+    const d = len(boss.x, boss.y);
+    const k = boss.r + sim.player.r + 330;
+    placePlayer(sim, boss.x - (boss.x / (d || 1)) * k, boss.y - (boss.y / (d || 1)) * k);
+    for (const e of stepN(sim, 1)) {
+      if (e.type === "enemyWindup" && e.id === boss.id) {
+        kinds.push(e.kind);
+      }
+    }
+  }
+  return kinds;
+}
+
 describe("macrophage burst", () => {
   it("tells for 1.25 s, fixes the pattern .60 s before release, and fires six straight droplets round one bare sector", () => {
     const sim = bossSim();
@@ -165,24 +183,6 @@ describe("macrophage burst", () => {
     }
     expect(hits).toHaveLength(0);
   });
-
-  /** Her windups over four seconds with the swimmer held off her inward side, inside Engulf range. */
-  function windups(sim: Sim, mac: MacrophageBoss): Array<string> {
-    const boss = sim.bossCreature()!;
-    const kinds: Array<string> = [];
-    for (let i = 0; i < 60 * 4; i++) {
-      mac["burstTimer"] = 99;
-      const d = len(boss.x, boss.y);
-      const k = boss.r + sim.player.r + 330;
-      placePlayer(sim, boss.x - (boss.x / (d || 1)) * k, boss.y - (boss.y / (d || 1)) * k);
-      for (const e of stepN(sim, 1)) {
-        if (e.type === "enemyWindup" && e.id === boss.id) {
-          kinds.push(e.kind);
-        }
-      }
-    }
-    return kinds;
-  }
 
   it("blocks a third Engulf in a row until a Reach releases, while fewer than two Reaches have", () => {
     const sim = bossSim();
