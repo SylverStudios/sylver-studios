@@ -325,7 +325,8 @@ const sleep = (ms) =>
 const say = (line) => process.stdout.write(`${line}\n`);
 
 // Software WebGL is slow at phone and Retina sizes, so frames are spaced out and the game
-// clock follows wall time (smoothStep off): menus settle on time at a fraction of the CPU.
+// clock and tweens follow wall time (smoothStep off, no tween lag skipping): menus settle on
+// time at a fraction of the CPU.
 const FRAME_MS = 150;
 
 async function openPage(browser, size, save, extra = "") {
@@ -369,9 +370,11 @@ async function openPage(browser, size, save, extra = "") {
     try { ${store} } catch {}
     const raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (cb) => setTimeout(() => raf(cb), ${FRAME_MS});
-    const iv = setInterval(() => {
+    setInterval(() => {
       const g = window.__gigavirus;
-      if (g && g.loop) { g.loop.smoothStep = false; clearInterval(iv); }
+      if (!g || !g.loop) return;
+      g.loop.smoothStep = false;
+      for (const sc of g.scene.scenes) if (sc.tweens) sc.tweens.maxLag = 1e9;
     }, 10);
     const st = document.createElement("style");
     st.textContent = "#safe-probe{padding:${t}px ${r}px ${b}px ${l}px !important}";
