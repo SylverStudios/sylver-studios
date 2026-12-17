@@ -1,5 +1,7 @@
 import { AUDIO_BASE } from "../assets/manifest.ts";
 import type { AudioEntry } from "../assets/manifest.ts";
+import { DUCK, RewardDuck } from "./duck.ts";
+import { mixRole } from "./mixRoles.ts";
 
 const LADDER_SEMITONES = [0, 2, 4, 7, 9, 12, 14, 16, 19];
 
@@ -21,6 +23,7 @@ export interface PlayOptions {
 interface Voice {
   src: AudioBufferSourceNode;
   gain: GainNode;
+  owner?: number;
 }
 
 export interface PlayHandle {
@@ -74,6 +77,8 @@ export class AudioManager {
   private duckUntil = 0;
   private duckLevel = 1;
   private sfxBus: GainNode | null = null;
+  private rewardBus: GainNode | null = null;
+  private readonly rewardDuck = new RewardDuck();
   private lowpass: BiquadFilterNode | null = null;
   private readonly entries = new Map<string, AudioEntry>();
   private readonly buffers = new Map<string, Array<AudioBuffer>>();
@@ -144,6 +149,8 @@ export class AudioManager {
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = this.sfxVolume;
     this.sfxBus.connect(this.master);
+    this.rewardBus = ctx.createGain();
+    this.rewardBus.connect(this.sfxBus);
     ctx.addEventListener("statechange", () => {
       if (ctx.state !== "running" && this.unlocked && !this.hidden) {
         void this.resume();
@@ -385,14 +392,18 @@ export class AudioManager {
       } catch {
         // already stopped
       }
+      if (old) {
+        this.release(old, now);
+      }
     }
     const buffer = list[Math.floor(Math.random() * list.length)];
     if (!buffer) {
       return null;
     }
+    const role = mixRole(key);
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    const jitter = options.jitter ?? 0.04;
+    const jitter = role?.role === "warning" ? 0 : (options.jitter ?? 0.04);
     const rate = Math.min(MAX_RATE.get(key) ?? Infinity, options.rate ?? 1);
     src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * jitter);
     const gain = ctx.createGain();
@@ -405,8 +416,8 @@ export class AudioManager {
       node = pan;
     }
     src.connect(gain);
-    node.connect(this.sfxBus);
-    const voice = { src, gain };
+    node.connect(role?.role === "reward" && this.rewardBus ? this.rewardBus : this.sfxBus);
+    const voice: Voice = { src, gain };
     active.push(voice);
     this.voices.set(key, active);
     src.addEventListener("ended", () => {
@@ -424,8 +435,20 @@ export class AudioManager {
     src.addEventListener("ended", () => {
       live = false;
     });
-    const { delay, offset } = clipWindow(buffer.duration, src.playbackRate.value, options.endIn);
-    src.start(now + delay, Math.min(offset, buffer.duration));
+    const speed = src.playbackRate.value;
+    const { delay, offset } = clipWindow(buffer.duration, speed, options.endIn);
+    const lead = role?.role === "warning" ? Math.max(delay, DUCK.onset) : delay;
+    const skip = options.endIn === undefined ? offset : offset + (lead - delay) * speed;
+    const from = Math.min(skip, buffer.duration);
+    const start = now + lead;
+    src.start(start, from);
+    const end = start + (buffer.duration - from) / speed;
+    if (role?.role === "reward" && this.rewardDuck.reward(start, end, now)) {
+      this.applyDuck(now);
+    } else if (role?.role === "warning") {
+      voice.owner = this.rewardDuck.warn(start, end, now, role.depthDb);
+      this.applyDuck(now);
+    }
     return {
       stop: () => {
         if (!live) {
@@ -439,8 +462,31 @@ export class AudioManager {
         } catch {
           // already stopped
         }
+        this.release(voice, t);
       },
     };
+  }
+
+  private release(voice: Voice, now: number): void {
+    if (voice.owner === undefined) {
+      return;
+    }
+    this.rewardDuck.cancel(voice.owner, now);
+    voice.owner = undefined;
+    this.applyDuck(now);
+  }
+
+  private applyDuck(now: number): void {
+    const g = this.rewardBus?.gain;
+    if (!g) {
+      return;
+    }
+    const [first, ...rest] = this.rewardDuck.schedule(now);
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(first?.g ?? 1, now);
+    for (const p of rest) {
+      g.linearRampToValueAtTime(p.g, p.t);
+    }
   }
 
   playLadder(key: string, step: number, options: PlayOptions = {}): void {

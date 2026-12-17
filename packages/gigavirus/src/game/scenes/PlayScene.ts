@@ -147,6 +147,7 @@ export class PlayScene extends Phaser.Scene {
   private readonly rewards = new RewardGroup();
   private dishTells!: DishTells;
   private readonly windUps = new Map<number, PlayHandle>();
+  private readonly tellCues = new Map<number, PlayHandle>();
   private readonly camFlow = { x: 0, y: 0 };
   private stageId: string | undefined;
 
@@ -806,6 +807,10 @@ export class PlayScene extends Phaser.Scene {
       windUp.stop();
     }
     this.windUps.clear();
+    for (const cue of this.tellCues.values()) {
+      cue.stop();
+    }
+    this.tellCues.clear();
   }
 
   private updateVortexAudio(): void {
@@ -1293,7 +1298,10 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "alert": {
-        services.audio.play("sfx.enemy.alert", { volume: 0.7 });
+        const cue = services.audio.play("sfx.enemy.alert", { volume: 0.7 });
+        if (cue) {
+          this.tellCues.set(e.id, cue);
+        }
         hud().alertMark(e.id);
         if (this.onboardStep < 3 && this.onboardStep !== 99) {
           this.onboardStep = 3;
@@ -1322,6 +1330,8 @@ export class PlayScene extends Phaser.Scene {
       }
       case "tellCancel": {
         hud().clearMark(e.id);
+        this.tellCues.get(e.id)?.stop();
+        this.tellCues.delete(e.id);
         this.veinFx.handle(e);
         if (e.id === this.sim.boss?.id) {
           this.bossAlert?.stop();
