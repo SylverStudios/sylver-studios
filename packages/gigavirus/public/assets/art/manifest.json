@@ -631,6 +631,19 @@
     "originY": 130.7
   },
   {
+    "key": "fx.macrophage.pinch",
+    "file": "fx.macrophage.pinch.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 48,
+    "frames": 7,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 96.6,
+    "originX": 6,
+    "originY": 24
+  },
+  {
     "key": "boss.macrophage.volley",
     "file": "boss.macrophage.volley.png",
     "type": "sheet",
