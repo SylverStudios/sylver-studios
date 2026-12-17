@@ -1336,7 +1336,7 @@ export class ColonyBoss implements ApexBoss {
       this.cue.update(n.id, t, railed && off && this.railFlag(v, n, reach, cx, cy));
     };
     const toP = Math.atan2(host.playerY - c.y, host.playerX - c.x);
-    mark(c, c.x + Math.cos(toP) * c.r, c.y + Math.sin(toP) * c.r, 0, true);
+    mark(c, c.x + Math.cos(toP) * c.r, c.y + Math.sin(toP) * c.r, 0, false);
     this.markShots(host);
     const drawn = this.drawnRail(host);
     for (const q of this.incoming) {

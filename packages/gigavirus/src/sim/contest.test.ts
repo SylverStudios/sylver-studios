@@ -695,6 +695,47 @@ describe("the Colony feed fight", () => {
     expect(run(false).ev.some((e) => e.type === "hit")).toBe(true);
   });
 
+  it("gives the mother herself no rail credit: the rail never draws her, so an off-screen touch is held back", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    fightStarted(sim);
+    const boss = sim.bossCreature()!;
+    const p = sim.player;
+    const a = Math.atan2(-boss.y, -boss.x);
+    let v: ViewRect = { x: 0, y: 0, w: 600, h: 600 };
+    sim.recueThreats();
+    for (let i = 0; i < 120; i++) {
+      p.x = boss.x + Math.cos(a) * (boss.r + 700);
+      p.y = boss.y + Math.sin(a) * (boss.r + 700);
+      p.vx = 0;
+      p.vy = 0;
+      v = { x: p.x - 300, y: p.y - 300, w: 600, h: 600 };
+      sim.setView(v);
+      stepN(sim, 1);
+    }
+    expect(
+      boss.x + boss.r < v.x ||
+        boss.x - boss.r > v.x + v.w ||
+        boss.y + boss.r < v.y ||
+        boss.y - boss.r > v.y + v.h,
+    ).toBe(true);
+    expect(boss.vx * (v.x + v.w / 2 - boss.x) + boss.vy * (v.y + v.h / 2 - boss.y)).toBeGreaterThan(
+      0,
+    );
+    expect(
+      colonyOf(sim.boss)!
+        .railSources({ view: v, time: sim.time, creatureById: (id) => sim.creatureById(id) })
+        .some((m) => m.id === boss.id),
+    ).toBe(false);
+    sim.godMode = false;
+    p.invuln = 0;
+    p.x = boss.x + Math.cos(a) * boss.r;
+    p.y = boss.y + Math.sin(a) * boss.r;
+    const ev = stepN(sim, 1);
+    expect(ev.some((e) => e.type === "heldBack" && e.id === boss.id)).toBe(true);
+    expect(ev.some((e) => e.type === "hit")).toBe(false);
+  });
+
   it("holds back a hit from a shot that was never cued and lands one that was", () => {
     const sim = colonySim();
     sim.godMode = true;
