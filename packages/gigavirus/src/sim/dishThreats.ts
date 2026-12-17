@@ -1,5 +1,6 @@
 import type { Steer } from "./behaviors.ts";
 import { DISH_PRESSURE, chaseSpeed } from "./dishPressure.ts";
+import type { HitCredit } from "./events.ts";
 import { EXIT, exitClear } from "./exitTest.ts";
 import type { ExitWorld } from "./exitTest.ts";
 import { approachAngle, clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
@@ -1016,6 +1017,10 @@ export class DishThreats implements StageThreats, ThreatReader {
   private railKind(c: Creature): RailKind {
     const a = this.attacks.get(c.id);
     return c.species.hazard ? "volley" : a && a.kind !== "fan" ? "sweep" : a ? "volley" : "mother";
+  }
+
+  credit(c: Creature, host: ThreatHost): HitCredit {
+    return this.gate.credit(c, host);
   }
 
   allowHit(c: Creature, host: ThreatHost): boolean {

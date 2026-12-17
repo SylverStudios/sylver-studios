@@ -177,6 +177,8 @@ const SELF_HEADING: ReadonlySet<BehaviorId> = new Set<BehaviorId>([
 
 const PULSE_MOUTH: PulseVec = { x: 0, y: 0 };
 const PULSE_PULL: PulseVec = { x: 0, y: 0 };
+/** A displacement under this speed (u/s) is not reported as moving the player. */
+const PULL_FELT = 1;
 
 export class Sim {
   readonly seed: number;
@@ -226,6 +228,9 @@ export class Sim {
   readonly twist: StageTwist | null;
   readonly drift: Vec2 = { x: 0, y: 0 };
   readonly pulseFlow: Vec2 = { x: 0, y: 0 };
+  /** The rotifer whose inhale last fed `pulseFlow`, and the one whose vortex pulls the player this step. */
+  private pulseFrom = 0;
+  private vortexFrom = 0;
   private touchInput = false;
   private readonly flowTmp: Vec2 = { x: 0, y: 0 };
   private levelOffset = 0;
@@ -1086,6 +1091,7 @@ export class Sim {
         continue;
       }
       if (pulse.player > 0 && p.r < rot.r) {
+        this.pulseFrom = rot.id;
         const m = mouthOf(rot, pulse.aim, PULSE_MOUTH);
         const reach = pulseReach(rot);
         pulseAccel(m.x, m.y, pulse.aim, reach, p.x, p.y, p.r, pulse.player, PULSE_PULL);
@@ -1110,6 +1116,7 @@ export class Sim {
     const p = this.player;
     PULSE_PULL.x = 0;
     PULSE_PULL.y = 0;
+    this.vortexFrom = 0;
     const live = p.alive && this.phase !== "dead" && this.graceRadius() <= 0;
     const cut = this.threats?.takeFlowCut() ?? false;
     const pulsing = live && this.pulsePlayer();
@@ -1123,6 +1130,7 @@ export class Sim {
       return;
     }
     const edible = this.edibleRadius();
+    let strongest = 0;
     for (const rot of this.creatures) {
       if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible || p.r >= rot.r) {
         continue;
@@ -1145,6 +1153,10 @@ export class Sim {
           (0.55 + 0.45 * (1 - p.r / rot.r));
         p.vx += (dx / d) * f * dt;
         p.vy += (dy / d) * f * dt;
+        if (f > strongest) {
+          strongest = f;
+          this.vortexFrom = rot.id;
+        }
       }
     }
   }
@@ -1459,6 +1471,32 @@ export class Sim {
     return true;
   }
 
+  /**
+   * What else is moving the player as she is hit, for telemetry: a rotifer's inhale (its flow),
+   * a rotifer's vortex (folded into her own velocity), or a current. `pullVx`/`pullVy` is the
+   * displacement on top of her own velocity.
+   */
+  private pullOnPlayer(): {
+    pull: "inhale" | "vortex" | "current";
+    pullBy?: number;
+    pullVx: number;
+    pullVy: number;
+  } | null {
+    const f = this.pulseFlow;
+    const d = this.drift;
+    const flow = { pullVx: f.x + d.x, pullVy: f.y + d.y };
+    if (this.pulseFrom > 0 && len(f.x, f.y) >= PULL_FELT) {
+      return { pull: "inhale", pullBy: this.pulseFrom, ...flow };
+    }
+    if (this.vortexFrom > 0) {
+      return { pull: "vortex", pullBy: this.vortexFrom, ...flow };
+    }
+    if (len(d.x, d.y) >= PULL_FELT) {
+      return { pull: "current", ...flow };
+    }
+    return null;
+  }
+
   private hit(
     c: Creature | null,
     nx: number,
@@ -1471,6 +1509,21 @@ export class Sim {
   ): void {
     const p = this.player;
     const s = this.stats;
+    const contact = {
+      nx,
+      ny,
+      inVx: p.vx,
+      inVy: p.vy,
+      ...(c
+        ? {
+            byVx: c.vx,
+            byVy: c.vy,
+            byMode: c.mode,
+            ...(c.species.hazard && c.parentId > 0 ? { byParent: c.parentId } : null),
+          }
+        : null),
+      ...this.pullOnPlayer(),
+    };
     p.capsid--;
     this.run.hitsTaken++;
     const fraction = this.phase === "feed" ? this.stage.feedSpill : undefined;
@@ -1498,6 +1551,7 @@ export class Sim {
       byId: c ? c.id : 0,
       bySpecies: c ? c.species.id : source,
       fatal: p.capsid <= 0 && !(s.dormant && !p.dormantUsed),
+      ...contact,
       ...credit,
       ...(arcId === undefined ? null : { arcId }),
     });
