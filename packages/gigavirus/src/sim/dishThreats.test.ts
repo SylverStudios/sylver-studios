@@ -9,6 +9,8 @@ import { len } from "./math.ts";
 import { topSpeed } from "./player.ts";
 import { syntheticCarry } from "./progression.ts";
 import { Rng } from "./rng.ts";
+import { beginRun } from "./meta/run.ts";
+import { defaultSave } from "./save.ts";
 import { PULSE } from "./rotiferPulse.ts";
 import { Sim } from "./sim.ts";
 import { stageById } from "./stages.ts";
@@ -18,6 +20,10 @@ import type { Creature, SimInput, ViewRect, ViewZone } from "./types.ts";
 
 const dt = 1 / 60;
 const FAR: ViewRect = { x: 5000, y: 5000, w: 300, h: 200 };
+const SLOP22_CONTROLS: ReadonlyArray<ViewZone> = [
+  { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
+  { x: 96.8 / 390, y: 729.6 / 844, r: 68 / 390 },
+];
 const PHONE_CONTROLS: ReadonlyArray<ViewZone> = [
   { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
   { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
@@ -1158,10 +1164,16 @@ describe("Inhale keep-winding", () => {
 
 /**
  * SLOP-19's seed-34 phone replay: the skill-1 bot sampled on ticks 1, 10, 19, ... and held
- * between, lunge off, first card each level. Exit proofs hold her heading at her pace until
+ * between, lunge off, first card each level, at the Dish's growth it was caught at. Exit proofs hold her heading at her pace until
  * `stickFrom`, then the stick she holds. Returns the ticks Vibrio 223 opened a fan on.
  */
 function seed34Fans(stickFrom: number): Array<number> {
+  const dish = stageById("dish");
+  const scale = dish.feedGrowthScale;
+  dish.feedGrowthScale = undefined;
+  onTestFinished(() => {
+    dish.feedGrowthScale = scale;
+  });
   const sim = new Sim({ seed: 34, stageId: "dish" });
   sim.setTouchInput(true);
   HELD_STICK.on = false;
@@ -1196,5 +1208,35 @@ describe("Dish exit proofs hold the stick", () => {
     expect(HELD_STICK.on).toBe(true);
     expect(seed34Fans(Number.POSITIVE_INFINITY)).toContain(6717);
     expect(seed34Fans(6717)).not.toContain(6717);
+  });
+
+  it("opens no fan for Vibrio 188 on SLOP-22's seed 196 at 66.15 s, where her held stick runs into its own body", () => {
+    const dish = stageById("dish");
+    const scale = dish.feedGrowthScale;
+    dish.feedGrowthScale = undefined;
+    onTestFinished(() => {
+      dish.feedGrowthScale = scale;
+    });
+    const ctx = beginRun(defaultSave());
+    const sim = new Sim({ seed: 196, stageId: "dish", mods: ctx.mods, blocked: ctx.blocked });
+    sim.setControlZones(SLOP22_CONTROLS);
+    sim.setTouchInput(true);
+    const fans: Array<number> = [];
+    while (sim.time < 66.3 && sim.player.alive) {
+      sim.setView(viewFor(sim, 393 / 681));
+      const input = botInput(sim, { skill: 1 });
+      sim.step(dt, input);
+      while (sim.pendingLevels > 0) {
+        sim.applyMutation(sim.rollDraft()[0].id);
+        sim.consumeLevel();
+      }
+      for (const e of sim.drainEvents()) {
+        if (e.type === "dishTell" && e.kind === "fan" && e.id === 188) {
+          fans.push(sim.time);
+        }
+      }
+    }
+    expect(sim.time).toBeGreaterThan(66.2);
+    expect(fans.filter((t) => Math.abs(t - 66.15) < dt)).toEqual([]);
   });
 });

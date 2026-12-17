@@ -1839,7 +1839,7 @@ export class DishThreats implements StageThreats, ThreatReader {
       struck: (body, t, keep) => {
         if (plan) {
           const br = DishThreats.bodyAt(c, plan, t, tell);
-          if (plan.kind !== "fan" && len(BODY.x - body.x, BODY.y - body.y) - br - u < keep) {
+          if (len(BODY.x - body.x, BODY.y - body.y) - br - u < keep) {
             return true;
           }
           if (plan.kind === "fan" && t >= tell && t - tell <= THREAT.fanLife) {
