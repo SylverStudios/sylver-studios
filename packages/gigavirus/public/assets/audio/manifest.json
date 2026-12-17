@@ -408,6 +408,22 @@
     "loop": false
   },
   {
+    "key": "sfx.macrophage.burst.charge",
+    "files": ["sfx.macrophage.burst.charge.ogg", "sfx.macrophage.burst.charge.mp3"],
+    "type": "sfx",
+    "volume": 0.95,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.macrophage.burst.fire",
+    "files": ["sfx.macrophage.burst.fire.ogg", "sfx.macrophage.burst.fire.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.macrophage.volley.charge",
     "files": ["sfx.macrophage.volley.charge.ogg", "sfx.macrophage.volley.charge.mp3"],
     "type": "sfx",
