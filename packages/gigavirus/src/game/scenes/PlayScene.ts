@@ -39,6 +39,7 @@ import { addBloom, ChromaticController, registerFilters } from "../render/filter
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
 import { SenseArrows } from "../render/senseArrows.ts";
+import { Vignette } from "../render/vignette.ts";
 import {
   macrophageSkin,
   monocyteSkin,
@@ -126,7 +127,7 @@ export class PlayScene extends Phaser.Scene {
   private flecks!: FleckSprites;
   private readonly reachFlecks = new ReachFlecks();
   private bokeh!: ParallaxSpecks;
-  private vignette!: Phaser.GameObjects.Image;
+  private vignette!: Vignette;
   private flashRect!: Phaser.GameObjects.Image;
   private edgeRect!: Phaser.GameObjects.Image;
   private edge = { v: 0 };
@@ -323,10 +324,10 @@ export class PlayScene extends Phaser.Scene {
       [0.03, 0.07],
       true,
     );
-    this.vignette = this.add.image(0, 0, "fx.vignette").setOrigin(0, 0);
+    this.vignette = new Vignette(this, "fx.vignette");
     this.flashRect = this.add.image(0, 0, "fx.px").setOrigin(0, 0).setAlpha(0);
     this.edgeRect = this.add.image(0, 0, "fx.edge").setOrigin(0, 0).setAlpha(0);
-    this.overlayLayer.add([this.vignette, this.edgeRect, this.flashRect]);
+    this.overlayLayer.add([...this.vignette.objects, this.edgeRect, this.flashRect]);
     this.dishRail = new DishRail(this, this.overlayLayer);
     this.colonyFx = new ColonyFx(this, this.worldLayer, this.overlayLayer);
     this.layoutOverlay();
