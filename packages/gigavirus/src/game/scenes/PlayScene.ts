@@ -1511,16 +1511,6 @@ export class PlayScene extends Phaser.Scene {
         this.onOutbreak(e.x, e.y, e.r);
         break;
       }
-      case "bossRetract": {
-        for (const id of e.ids ?? []) {
-          this.creatures.drawBack(id, () => {
-            const b = this.sim.bossCreature();
-            return b?.alive ? { x: b.x, y: b.y, r: b.r } : null;
-          });
-        }
-        this.veinFx.handle(e);
-        break;
-      }
       case "enemyWindup":
       case "enemyLunge":
       case "damReach":
@@ -1528,6 +1518,7 @@ export class PlayScene extends Phaser.Scene {
       case "bossEngulf":
       case "bossRush":
       case "bossOverextend":
+      case "bossRetract":
       case "bossEnrage": {
         this.veinFx.handle(e);
         break;

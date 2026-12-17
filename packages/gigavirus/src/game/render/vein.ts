@@ -9,6 +9,7 @@ import type { Vec2 } from "../../sim/twists.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
 import { VEIN_LOCK, veinDamPose } from "../../sim/veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "../../sim/veinTelegraph.ts";
+import { SEPARATE } from "./creatures.ts";
 import type { CreatureRenderer, CreatureSkin } from "./creatures.ts";
 import type { Particles } from "../fx/particles.ts";
 import { hud } from "../scenes/hudBus.ts";
@@ -39,6 +40,12 @@ const PINCH_TIP = 122;
 const CLOSE = 0.3;
 const EXPOSE_OPEN = 0.62;
 const ENRAGE_FPS = 6;
+
+/** The neck tip swells with the first drop as it separates, the same pulse the drop shows. */
+function separateSwell(age: number): number {
+  const u = (age - MACROPHAGE.splitAt + SEPARATE.time / 2) / SEPARATE.time;
+  return u > 0 && u < 1 ? 1 + SEPARATE.gain * Math.sin(Math.PI * u) : 1;
+}
 
 function frameAt(u: number, frames: number): number {
   return Math.min(frames - 1, Math.max(0, Math.floor(u * frames)));
@@ -143,6 +150,8 @@ export class VeinFx {
   private pinchBearing = 0;
   private pinchAim = 0;
   private pinchReach = 0;
+  /** The shed shoulder's bearing off her heading, where uncaught residue goes back in. */
+  private shedOffset = 0;
   private readonly windups = new Map<number, PlayHandle>();
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
@@ -377,17 +386,25 @@ export class VeinFx {
         d.particles.burst(e.x, e.y, 24, SPECIES.macrophage.colors, 200, 4, 0.6);
         hud().callout("OVEREXTENDED!", COLORS.aqua, 1, "flip");
         haptic(20);
+        const boss = sim?.creatureById(e.id);
+        this.shedOffset = e.bearing !== undefined && boss ? e.bearing - boss.heading : 0;
+        const first = e.ids?.[0];
+        if (first !== undefined) {
+          d.creatures.swellOnSight(first);
+        }
         break;
       }
       case "bossRetract": {
         playOr("sfx.macrophage.retract", "sfx.flip", {}, { rate: 0.55, volume: 0.5 });
-        const home = this.sim?.creatureById(e.id);
-        const hx = home?.x ?? 0;
-        const hy = home?.y ?? 0;
+        const off = this.shedOffset;
         for (const id of e.ids ?? []) {
-          d.creatures.eaten(id, () => {
+          d.creatures.drawBack(id, () => {
             const b = this.sim?.creatureById(e.id);
-            return b ? { x: b.x, y: b.y } : { x: hx, y: hy };
+            if (!b?.alive) {
+              return null;
+            }
+            const a = b.heading + off;
+            return { x: b.x + Math.cos(a) * b.r * 0.92, y: b.y + Math.sin(a) * b.r * 0.92 };
           });
         }
         break;
@@ -477,7 +494,10 @@ export class VeinFx {
     img.setFrame(cell);
     img.setPosition(c.x + Math.cos(a) * c.r * 0.92, c.y + Math.sin(a) * c.r * 0.92);
     img.setRotation(this.pinchAim);
-    img.setScale(this.pinchReach / (PINCH_TIP - PINCH_ROOT), c.r / art.bodyRadius);
+    img.setScale(
+      this.pinchReach / (PINCH_TIP - PINCH_ROOT),
+      (c.r / art.bodyRadius) * separateSwell(age),
+    );
     img.setDepth(1000 - c.r - 0.004);
     img.setVisible(true);
   }
@@ -571,7 +591,7 @@ export class VeinFx {
     const ex = ox + (q.x - ox) * k;
     const ey = oy + (q.y - oy) * k;
     const root = c.r * 0.24 * (1 - 0.4 * k);
-    const tip = Math.max(c.r * 0.04, root * (1 - k) * 0.7);
+    const tip = Math.max(c.r * 0.04, root * (1 - k) * 0.7) * separateSwell(mac.missAge());
     const steps = 8;
     for (const [color, pad, alpha] of [
       [PINCH_EDGE, c.r * 0.03, 0.75],

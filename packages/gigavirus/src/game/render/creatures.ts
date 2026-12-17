@@ -54,8 +54,10 @@ export interface CreatureVisual {
   dieR: number;
   dieTo: (() => { x: number; y: number }) | null;
   dissolve: boolean;
-  /** Drawn back into a boss: rimless, tinted to her tissue, shrinking into her flank. */
+  /** Drawn back into a boss: rimless, its own colour, then her tint as it shrinks into the shoulder it left. */
   drawnBack: boolean;
+  /** Seconds left of the one-off swell a part shows the frame it separates. */
+  swell: number;
   shrinkPulse: number;
   hold: number;
   lit: number;
@@ -79,9 +81,13 @@ const MIN_HAZARD_CSS = 5;
 const SEPARATOR_COLOR = 0x08_05_0b;
 const HAZARD_DIM = 0xa8_7a_12;
 const ARM_RIM = 0x24_10_08;
-/** A part she takes back reads as her own crimson tissue, not food. */
+/** A part she takes back ends as her own crimson tissue, not food. */
 const DRAWN_BACK = 0xb8_4a_52;
-const DRAW_BACK_TIME = 0.4;
+const DRAW_BACK_TIME = 0.3;
+/** Visible body diameter, in CSS px, a Macrophage droplet is never drawn below. */
+const PART_CSS = 13;
+/** The swell a droplet shows the moment it separates: length (s) and peak extra scale. */
+export const SEPARATE = { time: 0.18, gain: 0.3 } as const;
 const TUCK = { scale: 0.8, tint: 0x5a_66_60 } as const;
 const ARM_FLARE = 0.22;
 const ARM_FRAMES = 4;
@@ -129,6 +135,7 @@ export class CreatureRenderer {
   private readonly freeOutlines: Array<Phaser.GameObjects.Image> = [];
   private readonly freeSeps: Array<Phaser.GameObjects.Image> = [];
   private readonly freeRopes: Array<BendRopes> = [];
+  private readonly swellNext = new Set<number>();
   private time = 0;
   bendOf: ((c: Creature) => CreatureBend | undefined) | null = null;
   poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
@@ -209,6 +216,7 @@ export class CreatureRenderer {
       dieTo: null,
       dissolve: false,
       drawnBack: false,
+      swell: this.swellNext.delete(c.id) ? SEPARATE.time : 0,
       shrinkPulse: 0,
       hold: 0,
       lit: 1,
@@ -255,6 +263,11 @@ export class CreatureRenderer {
     }
   }
 
+  /** The part swells once, briefly, on the first frame it is drawn. */
+  swellOnSight(id: number): void {
+    this.swellNext.add(id);
+  }
+
   shrinkPulse(id: number): void {
     const v = this.views.get(id);
     if (v) {
@@ -283,11 +296,11 @@ export class CreatureRenderer {
   }
 
   /**
-   * A detached part she takes back: it loses its edible rim at once, takes her tissue
-   * tint and travels into the nearest point of her skin, keeping its size until the last
-   * third, then shrinks into her and is absorbed.
+   * A detached part she takes back: it loses its edible rim at once and travels to the
+   * shoulder it was shed from, keeping its own colour and size until the last third, then
+   * shrinks into her taking her tint. `to` follows the shoulder as she moves.
    */
-  drawBack(id: number, into: () => { x: number; y: number; r: number } | null): void {
+  drawBack(id: number, to: () => { x: number; y: number } | null): void {
     const v = this.views.get(id);
     if (!v) {
       return;
@@ -297,22 +310,14 @@ export class CreatureRenderer {
     v.dieFromX = v.body.x;
     v.dieFromY = v.body.y;
     v.dieR = v.body.scaleX;
-    v.dieTo = () => {
-      const b = into();
-      if (!b) {
-        return { x: v.dieFromX, y: v.dieFromY };
-      }
-      const dx = v.dieFromX - b.x;
-      const dy = v.dieFromY - b.y;
-      const d = Math.hypot(dx, dy) || 1;
-      return { x: b.x + (dx / d) * b.r * 0.85, y: b.y + (dy / d) * b.r * 0.85 };
-    };
+    v.dieTo = () => to() ?? { x: v.dieFromX, y: v.dieFromY };
     v.dissolve = false;
     v.drawnBack = true;
     this.dropRopes(v);
     v.body.setVisible(true);
+    v.body.setAlpha(1);
     v.body.setTintMode(Phaser.TintModes.MULTIPLY);
-    v.body.setTint(DRAWN_BACK);
+    v.body.clearTint();
     v.outline.setVisible(false);
     v.sep.setVisible(false);
     this.dying.push(v);
@@ -392,9 +397,9 @@ export class CreatureRenderer {
           v.dieFromY + (to.y - v.dieFromY) * e,
         );
         const late = Math.max(0, (k - 2 / 3) * 3);
-        const s = v.dieR * (1 - 0.75 * late);
+        const s = v.dieR * (1 - late);
         v.body.setScale(s, s);
-        v.body.setAlpha(k < 0.8 ? 1 : 1 - (k - 0.8) / 0.2);
+        v.body.setTint(lerpColor(0xff_ff_ff, DRAWN_BACK, late));
         this.dying[w++] = v;
         continue;
       }
@@ -496,7 +501,12 @@ export class CreatureRenderer {
         v.body.clearTint();
       }
     }
-    const scale = baseScale * shrinkK * floor * armK * poseScale(c) * (tucked ? TUCK.scale : 1);
+    const part =
+      c.species.id === "lysosome" && screenR > 0 ? Math.max(1, PART_CSS / 2 / screenR) : 1;
+    v.swell = Math.max(0, v.swell - dt);
+    const swellK = 1 + SEPARATE.gain * Math.sin((Math.PI * v.swell) / SEPARATE.time);
+    const scale =
+      baseScale * shrinkK * floor * part * swellK * armK * poseScale(c) * (tucked ? TUCK.scale : 1);
     v.body.setPosition(c.x, c.y);
     v.body.setScale(scale * sx, scale * sy);
     v.body.setDepth(1000 - c.r);
