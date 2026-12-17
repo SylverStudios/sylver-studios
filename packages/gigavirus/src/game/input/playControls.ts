@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { len } from "../../sim/math.ts";
 import type { Settings } from "../../sim/save.ts";
 import type { Sim } from "../../sim/sim.ts";
-import { run } from "../run.ts";
+import { clearLunge, run } from "../run.ts";
 import { services } from "../services.ts";
 import type { Controls } from "./controls.ts";
 import { DragSteer } from "./dragSteer.ts";
@@ -74,8 +74,7 @@ export class PlayControls {
   update(dt: number, bot: boolean): void {
     this.controls.update();
     if (run.frozen) {
-      run.input.lungeQueued = false;
-      run.input.lungeAtCursor = false;
+      clearLunge(run.input);
     }
     this.dash.update(dt);
     if (!bot) {

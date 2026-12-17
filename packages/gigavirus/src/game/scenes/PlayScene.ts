@@ -40,7 +40,7 @@ import { PlayerRenderer } from "../render/player.ts";
 import { SenseArrows } from "../render/senseArrows.ts";
 import { macrophageSkin, monocyteSkin, playOr, VeinFx } from "../render/vein.ts";
 import { Particles, Rings } from "../fx/particles.ts";
-import { resetInput, run } from "../run.ts";
+import { queueLunge, resetInput, run, takeLunge } from "../run.ts";
 import {
   currentRun,
   describeUnlock,
@@ -529,13 +529,9 @@ export class PlayScene extends Phaser.Scene {
     const dt = dtReal * ts;
     if (dt > 0) {
       const i = run.input;
-      const lunge = i.lungeQueued;
-      const atCursor = lunge && i.lungeAtCursor;
-      const from = lunge ? i.lungeFrom : "";
-      i.lungeQueued = false;
-      i.lungeAtCursor = false;
-      i.lungeFrom = "";
-      const aim = bot ? null : this.playInput.aim(atCursor);
+      const take = takeLunge(i);
+      const lunge = take.lunge;
+      const aim = bot ? null : (take.aim ?? this.playInput.aim(take.atCursor));
       sim.setView(this.viewRect());
       const zones = this.controlZones();
       sim.setControlZones(zones);
@@ -559,7 +555,7 @@ export class PlayScene extends Phaser.Scene {
       } else {
         this.feastFold.beat(sim, this.viewRect(), this.camDir.effectiveZoom);
       }
-      telemetry.frame(sim, events, deltaMs, zones, from);
+      telemetry.frame(sim, events, deltaMs, zones, take.from);
       this.checkUnlocks();
     }
     this.flipTicks = Math.max(0, this.flipTicks - dtReal * 12);
@@ -631,8 +627,7 @@ export class PlayScene extends Phaser.Scene {
     i.moveX = b.moveX;
     i.moveY = b.moveY;
     if (b.lunge) {
-      i.lungeQueued = true;
-      i.lungeFrom = "bot";
+      queueLunge(i, "bot");
     }
     if (services.layout.touch) {
       const L = services.layout;

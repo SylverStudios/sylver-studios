@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { run } from "../run.ts";
+import { queueLunge, run } from "../run.ts";
 import { services } from "../services.ts";
 import { RETAP, RetapDetector } from "./gesture.ts";
 import type { RetapTuning } from "./gesture.ts";
@@ -22,6 +22,25 @@ export interface FixedStick {
   retapOuterCss: number;
 }
 
+export interface ControlsPointer {
+  id: number;
+  x: number;
+  y: number;
+  wasTouch: boolean;
+  event: { type: string; pointerType?: string };
+  leftButtonDown(): boolean;
+  rightButtonDown(): boolean;
+}
+
+export interface ControlsScene {
+  input: {
+    keyboard: Phaser.Input.Keyboard.KeyboardPlugin | null;
+    manager: { pointers: ReadonlyArray<{ id: number; isDown: boolean }> };
+    on(event: string, fn: (p: ControlsPointer) => void): void;
+  };
+  time: { now: number };
+}
+
 export interface ControlsOptions {
   cursorAim?: boolean;
   retap?: RetapTuning | null;
@@ -34,7 +53,7 @@ export interface ControlsOptions {
 }
 
 export class Controls {
-  private readonly scene: Phaser.Scene;
+  private readonly scene: ControlsScene;
   private readonly cursorAim: boolean;
   readonly devices = new Set<InputDevice>();
   cursorSeen = false;
@@ -54,7 +73,7 @@ export class Controls {
   private lastStickX = 0;
   private lastStickY = 0;
 
-  constructor(scene: Phaser.Scene, opts: ControlsOptions = {}) {
+  constructor(scene: ControlsScene, opts: ControlsOptions = {}) {
     this.scene = scene;
     this.cursorAim = opts.cursorAim ?? false;
     this.retap = opts.retap === null ? null : new RetapDetector(opts.retap ?? RETAP);
@@ -84,8 +103,7 @@ export class Controls {
       }
       kb.on("keydown", (ev: KeyboardEvent) => {
         if (ev.code === "Space" || ev.key === "Shift") {
-          run.input.lungeQueued = true;
-          run.input.lungeFrom = "keys";
+          queueLunge(run.input, "keys");
           run.input.lungeAtCursor = false;
           run.input.scheme = "keyboard";
           this.devices.add("mouse+keys");
@@ -100,13 +118,13 @@ export class Controls {
       });
     }
     const input = scene.input;
-    input.on("pointerdown", (p: Phaser.Input.Pointer) => this.down(p));
-    input.on("pointermove", (p: Phaser.Input.Pointer) => this.move(p));
-    input.on("pointerup", (p: Phaser.Input.Pointer) => this.up(p));
-    input.on("pointerupoutside", (p: Phaser.Input.Pointer) => this.up(p));
+    input.on("pointerdown", (p: ControlsPointer) => this.down(p));
+    input.on("pointermove", (p: ControlsPointer) => this.move(p));
+    input.on("pointerup", (p: ControlsPointer) => this.up(p));
+    input.on("pointerupoutside", (p: ControlsPointer) => this.up(p));
   }
 
-  private isTouch(p: Phaser.Input.Pointer): boolean {
+  private isTouch(p: ControlsPointer): boolean {
     const ev = p.event;
     return (
       p.wasTouch ||
@@ -160,7 +178,7 @@ export class Controls {
     return z.r > 0 && Math.hypot(x - z.x, y - z.y) <= z.r;
   }
 
-  private down(p: Phaser.Input.Pointer): void {
+  private down(p: ControlsPointer): void {
     const i = run.input;
     if (run.paused || this.suspended) {
       this.quarantine.add(p.id);
@@ -177,8 +195,7 @@ export class Controls {
       i.scheme = "touch";
       this.devices.add("touch");
       if (this.inZone(p.x, p.y, this.lungeZone)) {
-        i.lungeQueued = true;
-        i.lungeFrom = "pad";
+        queueLunge(i, "pad");
         return;
       }
       if (!i.stickActive) {
@@ -197,12 +214,10 @@ export class Controls {
         i.stickX = p.x;
         i.stickY = p.y;
         if (retap) {
-          i.lungeQueued = true;
-          i.lungeFrom = "retap";
+          queueLunge(i, "retap", base ? p.x - base.x : 0, base ? p.y - base.y : 0);
         }
       } else if (this.finger === "down") {
-        i.lungeQueued = true;
-        i.lungeFrom = "finger";
+        queueLunge(i, "finger");
       } else if (this.finger === "release") {
         this.touchTaps.set(p.id, this.scene.time.now);
       }
@@ -215,15 +230,13 @@ export class Controls {
       i.mouseX = p.x;
       i.mouseY = p.y;
       if (p.leftButtonDown() || p.rightButtonDown()) {
-        i.lungeQueued = true;
-        i.lungeFrom = "mouse";
+        queueLunge(i, "mouse");
         i.lungeAtCursor = true;
       }
       return;
     }
     if (p.rightButtonDown()) {
-      i.lungeQueued = true;
-      i.lungeFrom = "mouse";
+      queueLunge(i, "mouse");
       return;
     }
     if (p.leftButtonDown()) {
@@ -233,7 +246,7 @@ export class Controls {
     }
   }
 
-  private move(p: Phaser.Input.Pointer): void {
+  private move(p: ControlsPointer): void {
     const i = run.input;
     if (this.quarantine.has(p.id)) {
       return;
@@ -265,7 +278,7 @@ export class Controls {
     }
   }
 
-  private up(p: Phaser.Input.Pointer): void {
+  private up(p: ControlsPointer): void {
     const i = run.input;
     if (this.quarantine.delete(p.id)) {
       return;
@@ -283,8 +296,7 @@ export class Controls {
     if (tapStart !== undefined) {
       this.touchTaps.delete(p.id);
       if (this.scene.time.now - tapStart < 350) {
-        i.lungeQueued = true;
-        i.lungeFrom = "finger";
+        queueLunge(i, "finger");
       }
       return;
     }
