@@ -736,6 +736,72 @@ describe("the Colony feed fight", () => {
     expect(ev.some((e) => e.type === "hit")).toBe(false);
   });
 
+  it("holds her touch until her own skin has been read: SLOP-19's unseen approach on seed 3 with two Flagella", () => {
+    const sim = new Sim({ seed: 3, view: { x: 617.5, y: -611, w: 565, h: 1222 } });
+    sim.clearCreatures();
+    sim.graceEnabled = false;
+    sim.setPlayerRadius(56.5);
+    sim.applyMutation("flagella");
+    sim.applyMutation("flagella");
+    const p = sim.player;
+    p.x = 900;
+    p.y = 0;
+    p.vx = 0;
+    p.vy = 0;
+    p.invuln = 0;
+    sim.spawnBoss();
+    const col = colonyOf(sim.boss)!;
+    const budget = Math.max(COLONY.visibleBudget, reactionBudget(sim.threatHost().reversal));
+    let cx = p.x;
+    let cy = p.y;
+    let short = 565;
+    let seenAt = -1;
+    let held = -1;
+    let hit = -1;
+    let readAt = -1;
+    for (let i = 0; i < 240 && hit < 0; i++) {
+      const m = sim.bossCreature()!;
+      const fixed = col.viewShort();
+      const k = colonyFocus(p.x, p.y, m.x, m.y, m.r, fixed);
+      const tx = p.x + p.vx * 0.18;
+      const ty = p.y + p.vy * 0.18;
+      const ease = 1 - Math.exp(-7 * dt);
+      cx += (tx + (m.x - tx) * k - cx) * ease;
+      cy += (ty + (m.y - ty) * k - cy) * ease;
+      short = Math.exp(Math.log(short) + Math.log(fixed / short) * (1 - Math.exp(-2.4 * dt)));
+      const v = {
+        x: cx - short / 2,
+        y: cy - (short * 844) / 780,
+        w: short,
+        h: (short * 844) / 390,
+      };
+      sim.setView(v);
+      const [sx, sy, sr] = i <= 26 ? [50, 422, 68] : [94, 683, 68];
+      const z = { x: sx / 390, y: sy / 844, r: sr / 390 };
+      sim.setControlZones([z]);
+      const a = Math.atan2(p.y - m.y, p.x - m.x);
+      const rx = m.x + Math.cos(a) * m.r;
+      const ry = m.y + Math.sin(a) * m.r;
+      const read =
+        inside(v, rx, ry) && len(rx - v.x - z.x * v.w, ry - v.y - z.y * v.h) >= z.r * v.w;
+      seenAt = read ? (seenAt < 0 ? i : seenAt) : -1;
+      sim.step(dt, { moveX: -1, moveY: 0, lunge: false });
+      for (const e of sim.drainEvents()) {
+        if (e.type === "heldBack" && e.id === m.id && held < 0) {
+          held = i;
+        }
+        if (e.type === "hit" && e.byId === m.id) {
+          hit = i;
+          readAt = seenAt;
+        }
+      }
+    }
+    expect(held).toBeGreaterThan(0);
+    expect(hit).toBeGreaterThan(held);
+    expect(readAt).toBeGreaterThan(20);
+    expect((hit - readAt + 1) * dt).toBeGreaterThanOrEqual(budget);
+  });
+
   it("holds back a hit from a shot that was never cued and lands one that was", () => {
     const sim = colonySim();
     sim.godMode = true;
@@ -1272,6 +1338,60 @@ describe("the Colony feed fight", () => {
       handled += stats.hops + stats.withdrawn;
     }
     expect(handled).toBeGreaterThan(0);
+  });
+
+  it("re-aims a seed under the phone's own thumbs at the live arena radius", () => {
+    const sim = colonySim();
+    expect(sim.arenaR).toBe((stageById("dish") as { arenaRadius: number }).arenaRadius);
+    expect(sim.arenaR).toBeGreaterThan(1300);
+    sim.godMode = true;
+    const colony = colonyOf(sim.boss)!;
+    const boss = sim.bossCreature()!;
+    fightStarted(sim);
+    const bearing = openWater(sim);
+    const W = 1050;
+    const H = (W * 844) / 390;
+    const zones = [
+      { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
+      { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+    ];
+    let aim: { x: number; y: number } | null = null;
+    let until = 0;
+    let sets = 0;
+    let lands = 0;
+    for (let i = 0; i < 3600 && sets < 6; i++) {
+      openWater(sim, bearing);
+      const p = sim.player;
+      if (aim && sim.time > until) {
+        aim = null;
+      }
+      const v = aim
+        ? { x: aim.x - zones[0].x * W, y: aim.y - zones[0].y * H, w: W, h: H }
+        : { x: p.x - W / 2, y: p.y - H / 2, w: W, h: H };
+      sim.setView(v);
+      sim.setControlZones(zones);
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "partSet") {
+          sets++;
+          const a = Math.atan2(p.y - boss.y, p.x - boss.x);
+          aim = {
+            x: boss.x + Math.cos(a) * (boss.r + 260),
+            y: boss.y + Math.sin(a) * (boss.r + 260),
+          };
+          until = sim.time + 1.5;
+        }
+        if (e.type === "partLand") {
+          lands++;
+          for (const z of zones) {
+            const gap = len(e.x - v.x - z.x * W, e.y - v.y - z.y * H) - z.r * W;
+            expect(gap).toBeGreaterThan(p.r * COLONY.seedRatio);
+          }
+        }
+      }
+    }
+    expect(sets).toBe(6);
+    expect(lands).toBeGreaterThanOrEqual(12);
+    expect(colony.stats().hops).toBeGreaterThan(0);
   });
 
   it("re-aims a seed whose landing a thumb covers mid-flight, or withdraws it and owes it to the next set", () => {
