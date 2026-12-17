@@ -402,6 +402,11 @@ export class SaveStore {
     this.write();
   }
 
+  /** Whether the save on disk is still what this store last read or wrote. */
+  inSync(): boolean {
+    return readKey(this.storage, SAVE_KEY) === this.disk;
+  }
+
   /** Replaces the save in memory and on disk, whatever is on disk now. */
   adopt(data: SaveData): void {
     this.data = data;

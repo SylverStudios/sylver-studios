@@ -11,7 +11,7 @@ import { run } from "../run.ts";
 import { applyAudioSettings, services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
-import { SaveSync, parseConfirmed } from "./saves.ts";
+import { SaveSync, parseConfirmed, storageStash } from "./saves.ts";
 import type { SaveDisk, SaveLedger } from "./saves.ts";
 import { buildEvent, ID_PATTERN, PLAYTEST_PATH, PROBE_TIMEOUT_MS, SAVE_PATH } from "./schema.ts";
 import type { EventFields, EventName } from "./schema.ts";
@@ -293,6 +293,14 @@ function replaceSave(text: string): boolean {
   return true;
 }
 
+function browserStorage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
 const ledger: SaveLedger = {
   read: () => {
     try {
@@ -347,7 +355,13 @@ async function startSaves(iid: string, who: string): Promise<void> {
     new URL(SAVE_PATH, document.baseURI).href,
     browser(),
     { iid, who },
-    { ledger, replace: replaceSave },
+    {
+      ledger,
+      replace: replaceSave,
+      stash: storageStash(browserStorage()),
+      diskMatches: () => services.save.inSync(),
+      conflict: () => window.location.reload(),
+    },
   );
   await sync.restore(disk, () => runId !== "" || settleClosed);
   markSettled();

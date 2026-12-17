@@ -78,18 +78,22 @@ the game also keeps their save on the playtest server:
 
 - Every save the server accepts for an alias bumps the alias's revision, and
   that save becomes the alias's current save, whichever install sent it. Each
-  device keeps (under `gigavirus.save.sync`) the revision the server last
-  confirmed and its save as confirmed, so it knows whether it is out of date and
-  whether it changed its save since.
+  page holds the revision it confirmed itself and its save as confirmed, so it
+  knows whether it is out of date and whether it changed its save since; the
+  device also keeps them (under `gigavirus.save.sync`) for its next page load.
 - It posts the save to `api/playtest/save` when the page loads, at each run's
   start and end, and when the tab hides, but only when it changed since it was
-  last confirmed and has at least one run. Each post names the revision it was
-  made from; the server stores it only if that is still the alias's revision.
-  Otherwise it refuses it and answers with the alias's current save, which the
-  device loads (at once outside a run, reloading the page; after the run
-  otherwise). Posts from one page go one at a time. Each post also carries a
-  sequence number that only grows, so a delayed older post from an install
-  never replaces a newer one.
+  last confirmed and has at least one run. Each post names the revision this
+  page confirmed; the server stores it only if that is still the alias's
+  revision. Otherwise it refuses it (keeping it in the history) and answers with
+  the alias's current save, which the page loads (at once outside a run,
+  reloading the page; at the end of a run otherwise, after posting the run's
+  final save to the history). A page never posts while another tab has changed
+  the save on disk; it keeps its copy and reloads instead. Checks and posts from
+  one page go one at a time, and a save the server holds because this page
+  posted it counts as this page's own. Each post also carries a sequence number
+  that only grows, so a delayed older post from an install never replaces a
+  newer one.
 - On every page load (and when the page comes back into view outside a run), the
   device checks the alias's revision before the start gate opens:
   - no save on disk (such as the first visit to a new address): it takes the
@@ -123,7 +127,11 @@ the game also keeps their save on the playtest server:
   build gets an ordinary answer and plays on.
 - A second tab never writes a stale copy: before every write the game re-reads
   the save, and if another tab changed it, it reloads instead.
-- Nothing posted is ever lost. Every post, stored or refused, is appended to
+- Nothing a player earned is lost. Any copy a page gives up for the server's
+  save (or cannot write because another tab moved on) is posted as an archive,
+  which the server only appends to the history; until the server has it, it
+  waits in the browser under `gigavirus.save.unsent` and is sent on the next
+  contact. Every post, stored, refused or archived, is appended to
   the `save_history` table (alias, install, sequence, save version, runs,
   received time, whether it was stored, and the save itself), which is never
   updated or deleted. The first start of this server copies the existing

@@ -312,7 +312,7 @@ export function validateSave(body) {
   if (!isObject(body)) {
     return { error: "save must be an object" };
   }
-  const { v, iid, who, seq, save, promote, base } = body;
+  const { v, iid, who, seq, save, promote, base, archive } = body;
   if (v !== SCHEMA_VERSION) {
     return { error: "unsupported schema version" };
   }
@@ -343,7 +343,12 @@ export function validateSave(body) {
   if (base !== undefined && (!Number.isSafeInteger(base) || base < 0)) {
     return { error: "bad base" };
   }
-  return { save: { who, iid, seq, save, promote: promote === true, base } };
+  if (archive !== undefined && typeof archive !== "boolean") {
+    return { error: "bad archive" };
+  }
+  return {
+    save: { who, iid, seq, save, promote: promote === true, base, archive: archive === true },
+  };
 }
 
 function saveVersion(column) {
@@ -443,6 +448,8 @@ function headRev(db, who) {
  *   promotion check.
  * - A legacy save (an old client) is never stored once the alias has a save of
  *   the current version.
+ * - A post marked `archive` is a copy the client is about to replace with the
+ *   alias's current save: it is only kept in the history, never stored.
  * Each stored save of the current version becomes the alias's head and bumps its
  * revision. The answer carries the alias's revision, and when nothing was stored,
  * `winner`: the alias's current save, which the client loads instead.
@@ -462,7 +469,9 @@ export function postSave(db, post, now = new Date()) {
       .get(post.who, CURRENT_SAVE_VERSION).runs;
     const first = !migrated && (best === null || runs >= best);
     let allowed;
-    if (version < CURRENT_SAVE_VERSION) {
+    if (post.archive) {
+      allowed = false;
+    } else if (version < CURRENT_SAVE_VERSION) {
       allowed = !post.promote && !migrated;
     } else if (post.promote) {
       allowed = first;

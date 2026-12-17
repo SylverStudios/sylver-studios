@@ -23,7 +23,7 @@ import {
   validateBatch,
   validateSave,
 } from "./playtest-server.mjs";
-import { SaveSync, parseConfirmed } from "../src/game/telemetry/saves.ts";
+import { SaveSync, keepUnsent, parseConfirmed, storageStash } from "../src/game/telemetry/saves.ts";
 import { buyGene } from "../src/sim/meta/genes.ts";
 import { RJ_SERVER_LATEST, RJ_SERVER_OTHER_INSTALL } from "../src/sim/meta/rjSaves.fixture.ts";
 import { LEGACY_SAVE_KEY, SAVE_KEY, SaveStore, parseSave } from "../src/sim/save.ts";
@@ -509,6 +509,7 @@ describe("tester saves", () => {
       seq: 1,
       save: JSON.stringify({ version: 2, stats: { runs: 3 } }),
       promote: false,
+      archive: false,
     });
     expect(validateSave(savePost({ version: 2 }, { seq: -1 })).error).toBe("bad sequence");
     expect(validateSave(savePost({ version: 2 }, { seq: 1.5 })).error).toBe("bad sequence");
@@ -595,6 +596,7 @@ function saveWorld() {
     offline: false,
     getsFail: false,
     dropReplies: 0,
+    answerDelay: {},
     posts: 0,
     holdGets: 0,
     postDelay: {},
@@ -644,6 +646,12 @@ function saveWorld() {
         if (out.winner) {
           answer.winner = out.winner;
         }
+        const late = world.answerDelay[post.iid] ?? 0;
+        if (late) {
+          await new Promise((resolve) => {
+            setTimeout(resolve, late);
+          });
+        }
         if (drop) {
           throw new Error("reply lost");
         }
@@ -657,13 +665,22 @@ function saveWorld() {
         write: (confirmed) => storage.setItem(SYNC_KEY, JSON.stringify(confirmed)),
       };
     },
-    sync: (iid, opts = {}) => {
+    pages: new Map(),
+    sync: (iid, opts) => {
+      if (!opts && world.pages.has(iid)) {
+        return world.pages.get(iid);
+      }
       const storage = world.devices.get(iid);
       return new SaveSync(
         "http://local/api/playtest/save",
         world.io,
         { iid, who: "RJ" },
-        { clock: () => ++tick, ledger: storage ? world.ledger(storage) : undefined, ...opts },
+        {
+          clock: () => ++tick,
+          ledger: storage ? world.ledger(storage) : undefined,
+          stash: storage ? storageStash(storage) : undefined,
+          ...opts,
+        },
       );
     },
     oldClientPost(iid, save) {
@@ -674,11 +691,35 @@ function saveWorld() {
       );
     },
     open(storage, conflicts = []) {
-      return new SaveStore(storage, { onConflict: () => conflicts.push(1) });
+      const store = new SaveStore(storage, {
+        onConflict: () => {
+          keepUnsent(storageStash(storage), store.data);
+          conflicts.push(1);
+        },
+      });
+      return store;
     },
     async load(storage, iid, opts = {}) {
       world.devices.set(iid, storage);
-      const store = world.open(storage);
+      const page = { running: false, reloads: 0 };
+      const store = world.open(storage, {
+        push: () => {
+          page.reloads++;
+        },
+      });
+      store.page = page;
+      page.recheck = () =>
+        sync.restore(
+          {
+            read: () => storage.getItem(SAVE_KEY),
+            write: (text) => {
+              store.adopt(parseSave(text));
+              page.reloads++;
+              return true;
+            },
+          },
+          () => page.running,
+        );
       const disk = {
         read: () => storage.getItem(SAVE_KEY),
         write: (text) => {
@@ -686,7 +727,20 @@ function saveWorld() {
           return true;
         },
       };
-      const sync = world.sync(iid);
+      const sync = world.sync(iid, {
+        diskMatches: () => store.inSync(),
+        conflict: () => page.reloads++,
+        replace: (text) => {
+          if (page.running) {
+            return false;
+          }
+          store.adopt(parseSave(text));
+          page.reloads++;
+          return true;
+        },
+        ...opts.sync,
+      });
+      world.pages.set(iid, sync);
       store.sync = sync;
       await sync.restore(disk, opts.busy ?? (() => false));
       await sync.push(store.data);
@@ -1043,7 +1097,7 @@ async function boughtOnPhone() {
   store.save();
   expect(await store.sync.push(store.data)).toBe(true);
   expect(JSON.parse(latestSave(world.db, "RJ").save).meta).toMatchObject(SPENT);
-  return { world, tablet, phone };
+  return { world, tablet, phone, store };
 }
 
 describe("tester saves by alias revision", () => {
@@ -1082,28 +1136,26 @@ describe("tester saves by alias revision", () => {
     buyGene(laptop.data.meta, "membrane");
     laptop.save();
     expect(await laptop.sync.push(laptop.data)).toBe(true);
-    let running = true;
-    const replaced = [];
-    const sync = world.sync("phoneA0001", {
-      replace: (text) => {
-        if (running) {
-          return false;
-        }
-        replaced.push(text);
-        open.adopt(parseSave(text));
-        return true;
-      },
-    });
+    const sync = open.sync;
+    open.page.running = true;
     open.data.stats.runs = 8;
     open.save();
     expect(await sync.push(open.data)).toBe(false);
     expect(heldRuns(world)).toBe(7);
     open.data.stats.runs = 9;
     expect(await sync.push(open.data)).toBe(false);
-    expect(historyOf(world, "phoneA0001").filter((r) => r.runs >= 8)).toHaveLength(1);
-    running = false;
+    expect(
+      historyOf(world, "phoneA0001")
+        .filter((r) => r.runs >= 8)
+        .map((r) => [r.runs, r.stored]),
+    ).toEqual([
+      [8, 0],
+      [9, 0],
+    ]);
+    open.page.running = false;
     expect(await sync.push(open.data)).toBe(false);
-    expect(replaced).toHaveLength(1);
+    expect(open.page.reloads).toBe(1);
+    expect(historyOf(world, "phoneA0001").filter((r) => r.runs >= 8)).toHaveLength(2);
     expect(open.data).toMatchObject({ meta: SPENT, stats: { runs: 7 } });
     open.data.stats.runs = 8;
     open.save();
@@ -1130,12 +1182,11 @@ describe("tester saves by alias revision", () => {
   });
 
   it("progress made offline on a confirmed save is posted when the server is back", async () => {
-    const { world, phone } = await boughtOnPhone();
-    const store = world.open(phone);
+    const { world, phone, store } = await boughtOnPhone();
     world.offline = true;
     store.data.stats.runs = 8;
     store.save();
-    expect(await world.sync("phoneA0001").push(store.data)).toBe(false);
+    expect(await store.sync.push(store.data)).toBe(false);
     const offline = await world.load(phone, "phoneA0001");
     expect(offline.data.stats.runs).toBe(8);
     world.offline = false;
@@ -1147,9 +1198,8 @@ describe("tester saves by alias revision", () => {
   });
 
   it("a post whose answer was lost does not lock its own install out", async () => {
-    const { world, phone } = await boughtOnPhone();
-    const store = world.open(phone);
-    const sync = world.sync("phoneA0001");
+    const { world, store } = await boughtOnPhone();
+    const sync = store.sync;
     store.data.stats.runs = 8;
     store.save();
     world.dropReplies = 1;
@@ -1185,6 +1235,236 @@ describe("tester saves by alias revision", () => {
     expect(post("phoneA0001", 5, v3(2), 1)).toEqual({ stored: false, rev: 2, winner: v3(5) });
     expect(latestSave(db, "RJ")).toMatchObject({ save: v3(5), rev: 2 });
     expect(validateSave(savePost({ version: 3 }, { base: -1 })).error).toBe("bad base");
+  });
+});
+
+function token(data, name) {
+  data.meta.seenSpecies.push(name);
+}
+
+function tokensOf(text) {
+  try {
+    return parseSave(text).meta.seenSpecies;
+  } catch {
+    return [];
+  }
+}
+
+describe("tester saves: SLOP-19's HOLD at 035cb07", () => {
+  it("keeps a run's final save in the history when a stale page is refused mid-run, even with the network down at run end", async () => {
+    for (const down of [false, true]) {
+      const world = saveWorld();
+      world.oldClientPost("phoneA0001", JSON.parse(RJ_SERVER_LATEST));
+      const phone = memStorage();
+      phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+      const a = await world.load(phone, "phoneA0001");
+      const b = await world.load(memStorage(), "laptopB001");
+      buyGene(b.data.meta, "membrane");
+      b.save();
+      expect(await b.sync.push(b.data)).toBe(true);
+      a.page.running = true;
+      a.data.stats.runs = 8;
+      a.save();
+      expect(await a.sync.push(a.data)).toBe(false);
+      a.data.meta.dna += 60;
+      a.save();
+      a.page.running = false;
+      world.offline = down;
+      expect(await a.sync.push(a.data)).toBe(false);
+      expect(a.page.reloads).toBe(1);
+      expect(a.data.meta).toMatchObject(SPENT);
+      const kept = () =>
+        historyOf(world, "phoneA0001").some(
+          (r) => r.runs === 8 && JSON.parse(r.save).meta.dna === 131,
+        );
+      expect(kept()).toBe(!down);
+      world.offline = false;
+      const reopened = await world.load(phone, "phoneA0001");
+      expect(reopened.data.meta).toMatchObject(SPENT);
+      expect(kept()).toBe(true);
+      expect(JSON.parse(phone.getItem("gigavirus.save.unsent") ?? "[]")).toEqual([]);
+    }
+  });
+
+  it("never lets a hidden tab post its stale copy over the other tab's purchase", async () => {
+    const world = saveWorld();
+    world.oldClientPost("phoneA0001", JSON.parse(RJ_SERVER_LATEST));
+    const phone = memStorage();
+    phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+    const a = await world.load(phone, "phoneA0001");
+    const b = await world.load(phone, "phoneA0001");
+    buyGene(a.data.meta, "membrane");
+    a.save();
+    expect(await a.sync.push(a.data)).toBe(true);
+    const before = world.posts;
+    expect(await b.sync.push(b.data)).toBe(false);
+    expect(world.posts).toBe(before);
+    expect(JSON.parse(latestSave(world.db, "RJ").save).meta).toMatchObject(SPENT);
+    b.data.stats.runs = 8;
+    b.save();
+    expect(b.page.reloads).toBe(1);
+    expect(await b.sync.push(b.data)).toBe(false);
+    expect(JSON.parse(latestSave(world.db, "RJ").save).meta).toMatchObject(SPENT);
+    const reopened = await world.load(phone, "phoneA0001");
+    expect(reopened.data.meta).toMatchObject(SPENT);
+    expect(historyOf(world, "phoneA0001").some((r) => r.runs === 8 && r.stored === 0)).toBe(true);
+  });
+
+  it("rechecks after this page's own posts, so a delayed or lost answer never rolls a purchase back", async () => {
+    for (const lose of [false, true]) {
+      const world = saveWorld();
+      world.oldClientPost("phoneA0001", JSON.parse(RJ_SERVER_LATEST));
+      const phone = memStorage();
+      phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+      const a = await world.load(phone, "phoneA0001");
+      buyGene(a.data.meta, "membrane");
+      a.save();
+      world.answerDelay = { phoneA0001: 20 };
+      world.dropReplies = lose ? 1 : 0;
+      const first = a.sync.push(a.data);
+      const check = a.page.recheck();
+      expect(buyGene(a.data.meta, "agility")).toMatchObject({ ok: true, cost: 20 });
+      a.save();
+      const dna = a.data.meta.dna;
+      expect(dna).toBe(31);
+      await first;
+      expect(await check).toBeNull();
+      expect(a.page.reloads).toBe(0);
+      expect(a.data.meta.dna).toBe(31);
+      world.answerDelay = {};
+      expect(await a.page.recheck()).toBeNull();
+      expect(a.data.meta.dna).toBe(31);
+      expect(await a.sync.push(a.data)).toBe(true);
+      expect(JSON.parse(latestSave(world.db, "RJ").save).meta.dna).toBe(31);
+      expect(a.page.reloads).toBe(0);
+    }
+  });
+});
+
+function rng(seed) {
+  let t = seed >>> 0;
+  return () => {
+    t = (t + 0x6d_2b_79_f5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+describe("tester saves: nothing earned is ever lost", () => {
+  it("keeps every save state any page held in the alias's current save, the history or a live copy, across random play", async () => {
+    for (let seed = 1; seed <= 24; seed++) {
+      const random = rng(seed);
+      const pick = (list) => list[Math.floor(random() * list.length)];
+      const world = saveWorld();
+      world.oldClientPost("phoneA0001", JSON.parse(RJ_SERVER_LATEST));
+      world.oldClientPost("tabletB001", JSON.parse(RJ_SERVER_OTHER_INSTALL));
+      const devices = [
+        { iid: "phoneA0001", storage: memStorage(), tabs: 2 },
+        { iid: "tabletB001", storage: memStorage(), tabs: 1 },
+      ];
+      devices[0].storage.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+      devices[1].storage.setItem(LEGACY_SAVE_KEY, RJ_SERVER_OTHER_INSTALL);
+      const tabs = [];
+      for (const d of devices) {
+        for (let i = 0; i < d.tabs; i++) {
+          tabs.push({ device: d, store: await world.load(d.storage, d.iid) });
+        }
+      }
+      const earned = new Set();
+      let n = 0;
+      const reloadFlagged = async () => {
+        for (const tab of tabs) {
+          if (tab.store.page.reloads > 0) {
+            tab.store = await world.load(tab.device.storage, tab.device.iid);
+          }
+        }
+      };
+      const covered = () => {
+        const all = new Set();
+        const add = (text) => {
+          for (const t of tokensOf(text)) {
+            all.add(t);
+          }
+        };
+        add(latestSave(world.db, "RJ")?.save ?? null);
+        for (const r of world.db.prepare("SELECT save FROM save_history").all()) {
+          add(r.save);
+        }
+        for (const tab of tabs) {
+          for (const t of tab.store.data.meta.seenSpecies) {
+            all.add(t);
+          }
+        }
+        for (const d of devices) {
+          add(d.storage.getItem(SAVE_KEY));
+          for (const text of JSON.parse(d.storage.getItem("gigavirus.save.unsent") ?? "[]")) {
+            add(text);
+          }
+        }
+        return all;
+      };
+      for (let step = 0; step < 120; step++) {
+        const tab = pick(tabs);
+        const { store } = tab;
+        const action = pick(["reload", "buy", "start", "end", "end", "hide", "show", "net", "net"]);
+        if (action === "reload") {
+          store.page.reloads++;
+        } else if (action === "buy" && !store.page.running) {
+          const name = `t${n++}`;
+          token(store.data, name);
+          earned.add(name);
+          store.data.meta.dna = Math.max(0, store.data.meta.dna - 5);
+          store.save();
+        } else if (action === "start" && !store.page.running) {
+          store.page.running = true;
+          await store.sync.push(store.data);
+        } else if (action === "end" && store.page.running) {
+          const name = `t${n++}`;
+          token(store.data, name);
+          earned.add(name);
+          store.data.stats.runs++;
+          store.data.meta.dna += 10;
+          store.save();
+          store.page.running = false;
+          await store.sync.push(store.data);
+        } else if (action === "hide") {
+          await store.sync.push(store.data);
+        } else if (action === "show" && !store.page.running) {
+          await store.page.recheck();
+        } else if (action === "net") {
+          const net = pick(["up", "up", "down", "getsFail", "drop"]);
+          world.offline = net === "down";
+          world.getsFail = net === "getsFail";
+          world.dropReplies = net === "drop" ? 1 : 0;
+        }
+        await reloadFlagged();
+        const have = covered();
+        for (const t of earned) {
+          if (!have.has(t)) {
+            throw new Error(`seed ${seed} step ${step} (${action}): ${t} was lost`);
+          }
+        }
+      }
+      world.offline = false;
+      world.getsFail = false;
+      world.dropReplies = 0;
+      for (const tab of tabs) {
+        tab.store.page.running = false;
+        tab.store = await world.load(tab.device.storage, tab.device.iid);
+      }
+      const server = new Set();
+      for (const r of world.db.prepare("SELECT save FROM save_history").all()) {
+        for (const t of tokensOf(r.save)) {
+          server.add(t);
+        }
+      }
+      for (const t of tokensOf(latestSave(world.db, "RJ").save)) {
+        server.add(t);
+      }
+      const missing = [...earned].filter((t) => !server.has(t));
+      expect({ seed, missing }).toEqual({ seed, missing: [] });
+    }
   });
 });
 

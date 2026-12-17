@@ -570,6 +570,9 @@ describe("telemetry saves", () => {
       { iid: "installold1", who: "RJ" },
       { clock: () => 0, ledger },
     );
+    expect(await sync.push(played(3))).toBe(false);
+    expect(io.posts).toHaveLength(0);
+    expect(await sync.restore(new Disk(null), idle)).toBeNull();
     expect(await sync.push(defaultSave())).toBe(false);
     const save = played(3);
     expect(await sync.push(save)).toBe(true);
@@ -609,6 +612,7 @@ describe("telemetry saves", () => {
       { iid: "installold1", who: "RJ" },
       { clock: () => now, ledger },
     );
+    await sync.restore(new Disk(null), idle);
     const seven = sync.push(played(7));
     now = 999;
     const eight = sync.push(played(8));
@@ -635,6 +639,7 @@ describe("telemetry saves", () => {
       { iid: "installold1", who: "RJ" },
       { clock: () => 2000, ledger },
     );
+    expect(await later.restore(new Disk(serializeSave(played(8))), idle)).toBeNull();
     expect(await later.push(played(9))).toBe(true);
     expect(io.posts.at(-1)?.seq).toBe(2000);
   });
