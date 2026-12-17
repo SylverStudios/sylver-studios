@@ -3,7 +3,8 @@
 // matrix, opens each menu and overlay, and fails when an interactive element lies outside
 // the safe viewport (for a scrolling menu: when it can never be scrolled fully into view),
 // when text is cut off by it, or when text overlaps other text, sits under a control it is
-// not part of, or runs out of the card that holds it.
+// not part of, runs out of the card that holds it, or is covered by a scene drawn on top
+// (the HUD over a draft).
 // It also checks the first-input gate: a cold load without autoplay permission waits on
 // the gate, one key press brings the title with its music already started, and a tab
 // switch suspends and resumes the music without starting it twice.
@@ -139,7 +140,14 @@ export const MENUS = {
   draft: { save: VETERAN, steps: [PLAY, `${G}.scene.getScene("Play").startDraft()`], settle: 2500 },
   evolution: {
     save: VETERAN,
-    steps: [PLAY, `${G}.scene.getScene("Play").scene.launch("Draft", { kind: "evolution" })`],
+    steps: [
+      PLAY,
+      `(async () => {
+        const p = ${G}.scene.getScene("Play");
+        p.onOutbreak(p.sim.player.x, p.sim.player.y, 40);
+        for (let i = 0; i < 300 && !${G}.scene.isActive("Draft"); i++) await new Promise((r) => setTimeout(r, 100));
+      })()`,
+    ],
     settle: 2500,
   },
   summary: {
@@ -235,9 +243,10 @@ const PROBE = `((safe) => {
     const p1 = m.transformPoint(o.width / 2, o.height / 2);
     return toScreen(cam, o, { x: Math.min(p0.x, p1.x), y: Math.min(p0.y, p1.y), right: Math.max(p0.x, p1.x), bottom: Math.max(p0.y, p1.y) });
   };
-  const collect = (scene) => {
+  const collect = (scene, art = false) => {
     const items = [];
     const texts = [];
+    const pics = [];
     let id = 0;
     const visit = (o, owner) => {
       if (!visible(o)) return;
@@ -256,12 +265,15 @@ const PROBE = `((safe) => {
           const tail = /[gjpqy,]/.test(o.text) ? 0 : 2;
           const ink = { x: b.x, y: b.y + 2 * o.scaleY, right: b.right - o.scaleX, bottom: b.bottom - tail * o.scaleY };
           texts.push({ label: o.text.slice(0, 32), owner, ...toScreen(cam, o, b), ink: toScreen(cam, o, ink) });
+        } else if (art && (o.type === "Image" || o.type === "Sprite") && o.blendMode !== 1) {
+          const s = toScreen(cam, o, o.getBounds());
+          if (s.w > 0 && s.h > 0 && !(s.w >= W * 0.98 && s.h >= H * 0.98)) pics.push({ label: o.texture.key, ...s });
         }
       }
       if (o.list) for (const c of o.list) visit(c, inner);
     };
     for (const o of scene.children.list) visit(o, null);
-    return { items, texts };
+    return { items, texts, pics };
   };
   // Text that overlaps other text, sits under a control it does not belong to, or runs out
   // of the bottom or sides of the card that holds it. Text is measured by its ink (the line
@@ -321,6 +333,24 @@ const PROBE = `((safe) => {
     for (const it of seen.values()) out.items.push({ scene: key, ...it });
     for (const it of seenText.values()) out.texts.push({ scene: key, ...it });
   }
+  // Text and controls a non-menu scene draws over a menu (the HUD over a draft, say) must
+  // stay clear of the menu's own text and controls.
+  const active = g.scene.getScenes(true);
+  const isMenu = (s) => !!(s.data && s.data.get("menuView"));
+  const boxes = ({ items, texts, pics }) => [...items, ...pics, ...texts.map((t) => ({ label: t.label, ...t.ink }))];
+  active.forEach((menu, i) => {
+    if (!isMenu(menu)) return;
+    const under = boxes(collect(menu));
+    for (const top of active.slice(i + 1)) {
+      if (isMenu(top)) continue;
+      const tkey = top.sys.settings.key;
+      for (const a of boxes(collect(top, true))) {
+        for (const b of under) {
+          if (cross(a, b)) out.overlaps.push({ scene: menu.sys.settings.key, kind: "covered", a: b.label, b: tkey + ": " + a.label });
+        }
+      }
+    }
+  });
   return out;
 })`;
 
