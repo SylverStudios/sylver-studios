@@ -34,6 +34,8 @@ export interface ThreatHost {
   /** The base top speed hostile pursuits and antibodies are scaled from, and the run's creature speed. */
   baseTop?: number;
   creatureSpeed?: number;
+  /** Area she gains per unit area of an ordinary meal now, before Frenzy. */
+  mealGain?: number;
   reversal: number;
   progress: number;
   graceR: number;

@@ -97,7 +97,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     },
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
-      gains: [0.95, 0.82, 1.25, 2.25, 0.68],
+      gains: [0.95, 0.82, 1.6, 1.9, 0.68],
       blend: 1,
     },
     director: {
