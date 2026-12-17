@@ -3,13 +3,14 @@ import { reactionBudget } from "./camera/reaction.ts";
 import type { SimEvent } from "./events.ts";
 import type { MacrophageBoss } from "./macrophage.ts";
 import { MACROPHAGE, macrophageOf } from "./macrophage.ts";
+import { DEBUT } from "./director.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES } from "./species.ts";
 import { stageById } from "./stages.ts";
 import type { StageThreats } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
 import { botInput, viewFor } from "./bot.ts";
-import type { SimInput, ViewRect } from "./types.ts";
+import type { SimInput, SpeciesDef, ViewRect } from "./types.ts";
 import { VEIN_LOCK, veinAttack, veinCommitted, veinTelling } from "./veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 import { VEIN_SLOTS, VEIN_STEADY, VEIN_THREAT, VeinThreats } from "./veinThreats.ts";
@@ -28,6 +29,31 @@ function veinSim(view: ViewRect = WIDE): Sim {
   sim.clearCreatures();
   sim.drainEvents();
   return sim;
+}
+
+/** Pins a replay staged before the Vein ladder: no debut examples and the old class gates. */
+function oldLadder(): void {
+  const gates: Array<[SpeciesDef, number | undefined]> = [
+    [SPECIES.lymphocyte, 0.08],
+    [SPECIES.neutrophil, 0.17],
+    [SPECIES.monocyte, 0.27],
+    [SPECIES.bcell, 0.39],
+  ];
+  const was = gates.map(([def]) => def.minProgress);
+  const pace = stageById("vein").feedPace!;
+  const gains = pace.gains;
+  pace.gains = [0.95, 0.82, 1.6, 1.9, 0.68];
+  DEBUT.on = false;
+  for (const [def, g] of gates) {
+    def.minProgress = g;
+  }
+  onTestFinished(() => {
+    DEBUT.on = true;
+    pace.gains = gains;
+    gates.forEach(([def], i) => {
+      def.minProgress = was[i];
+    });
+  });
 }
 
 function host(sim: Sim): StageThreats {
@@ -176,6 +202,7 @@ describe("Vein threat host", () => {
   ] as const)(
     "holds an idle player's drift into a fresh body until its full read (seed %i, %s)",
     (seed, kind, pr, cr, d, deg) => {
+      oldLadder();
       const sim = new Sim({ seed, stageId: "vein" });
       sim.graceEnabled = false;
       sim.clearCreatures();
@@ -244,6 +271,10 @@ describe("Vein threat host", () => {
   ] as const)(
     "at progress %s keeps to the band's %i unresolved reads, each start at least .3 s apart",
     (progress, reads) => {
+      DEBUT.on = false;
+      onTestFinished(() => {
+        DEBUT.on = true;
+      });
       const r = radiusAt(progress);
       const band = VEIN_THREAT.readEdges.filter((e) => r >= e).length;
       expect(VEIN_THREAT.reads[band]).toBe(reads);
@@ -257,6 +288,10 @@ describe("Vein threat host", () => {
   );
 
   it("defers a wind-up until the attacker has been fully in view and clear of the controls", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const sim = veinSim({ x: -150, y: -100, w: 300, h: 200 });
     sim.godMode = true;
     sim.setPlayerRadius(16);
@@ -301,6 +336,10 @@ describe("Vein threat host", () => {
   });
 
   it("counts the lead-in only while the whole body is clear of the controls", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const sim = veinSim({ x: -150, y: -100, w: 300, h: 200 });
     sim.godMode = true;
     sim.setPlayerRadius(16);
@@ -675,19 +714,22 @@ function hold(sim: Sim, gap: number): void {
   sim.player.vy = 0;
 }
 
+/** Her next Burst at a swimmer held in its range, her paying attacks held back. */
 function volley(sim: Sim) {
   const boss = sim.bossCreature()!;
+  const mac = macrophage(sim);
   let tellAt = -1;
   for (let i = 0; i < 60 * 20; i++) {
-    hold(sim, 500);
+    hold(sim, BURST_GAP);
+    mac["lungeTimer"] = 99;
     const before = new Set(sim.creatures.map((c) => c.id));
     for (const e of stepN(sim, 1)) {
-      if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "charge") {
+      if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "burst") {
         tellAt = sim.time;
       }
       if (e.type === "antibodyFire" && e.boss) {
         const shots = sim.creatures.filter(
-          (c) => c.alive && c.species.id === "antibody" && !before.has(c.id),
+          (c) => c.alive && c.species.id === "burstDrop" && !before.has(c.id),
         );
         return { tellAt, firedAt: sim.time, shots };
       }
@@ -698,6 +740,7 @@ function volley(sim: Sim) {
 
 const CLOSE = 60;
 const RECUE = 30;
+const BURST_GAP = 150;
 
 const HANDLINGS = [
   { name: "today's handling", accelTime: 0.4, reversal: 0.5625 },
@@ -715,19 +758,22 @@ function withAccelTime(accelTime: number, run: () => void): void {
   }
 }
 
+/** Covers her front, or for a Burst the first lip of its bare sector. */
 function coverLip(sim: Sim): void {
   const boss = sim.bossCreature()!;
-  const x = boss.x + Math.cos(boss.heading) * boss.r;
-  const y = boss.y + Math.sin(boss.heading) * boss.r;
+  const lip = macrophage(sim).burstPose(sim)?.bearings[0] ?? boss.heading;
+  const x = boss.x + Math.cos(lip) * boss.r;
+  const y = boss.y + Math.sin(lip) * boss.r;
   sim.setControlZones([
     { x: (x - ARENA.x) / ARENA.w, y: (y - ARENA.y) / ARENA.h, r: (boss.r * 0.3) / ARENA.w },
   ]);
 }
 
-function tellOutcome(kind: "charge" | "lunge", gap: number, coverStep: number, recueStep = -1) {
+function tellOutcome(kind: "burst" | "lunge", gap: number, coverStep: number, recueStep = -1) {
   const sim = fight();
   const boss = sim.bossCreature()!;
-  const release = kind === "charge" ? "antibodyFire" : "bossSurge";
+  const mac = macrophage(sim);
+  const release = kind === "burst" ? "antibodyFire" : "bossSurge";
   let tell = -1;
   let tellAt = -1;
   let released = -1;
@@ -736,6 +782,9 @@ function tellOutcome(kind: "charge" | "lunge", gap: number, coverStep: number, r
     boss.x = -300;
     boss.y = 0;
     hold(sim, i === 0 ? 100 : gap);
+    if (kind === "burst") {
+      mac["lungeTimer"] = 99;
+    }
     const covered = tell >= 0 && i - tell === coverStep;
     if (covered) {
       coverLip(sim);
@@ -774,6 +823,7 @@ describe("Vein feed proofs hold the stick she holds", () => {
     onTestFinished(() => {
       vein.feedGrowthScale = scale;
     });
+    oldLadder();
     const sim = new Sim({ seed: 8, stageId: "vein" });
     sim.setTouchInput(true);
     const push: SimInput = { moveX: Math.cos(-0.65), moveY: Math.sin(-0.65), lunge: false };
@@ -813,6 +863,7 @@ describe("Vein feed proofs hold the stick she holds", () => {
     onTestFinished(() => {
       vein.feedGrowthScale = scale;
     });
+    oldLadder();
     const sim = new Sim({ seed: 8, stageId: "vein" });
     sim.setTouchInput(true);
     const push: SimInput = { moveX: Math.cos(-0.65), moveY: Math.sin(-0.65), lunge: false };
@@ -932,8 +983,8 @@ describe("through critical and the Macrophage fight", () => {
     const sim = fight();
     const mac = macrophage(sim);
     const { tellAt, firedAt, shots } = volley(sim);
-    expect(shots).toHaveLength(MACROPHAGE.volleyShots);
-    expect(firedAt - tellAt).toBeGreaterThanOrEqual(MACROPHAGE.volleyTelegraph - dt);
+    expect(shots).toHaveLength(MACROPHAGE.burstShots);
+    expect(firedAt - tellAt).toBeGreaterThanOrEqual(MACROPHAGE.burstTell - dt);
     const budget = Math.max(MACROPHAGE.visibleBudget, reactionBudget(sim.bossHost().reversal));
     const shot = shots[0];
     expect(mac.owns(shot.id)).toBe(true);
@@ -1015,7 +1066,7 @@ describe("through critical and the Macrophage fight", () => {
 
   for (const { name, accelTime, reversal } of HANDLINGS) {
     for (const [kind, attack, gap, recue] of [
-      ["charge", "volley", 330, -1],
+      ["burst", "burst", BURST_GAP, -1],
       ["lunge", "lunge", 200, -1],
       ["lunge", "held lunge", CLOSE, RECUE],
     ] as const) {
@@ -1027,7 +1078,7 @@ describe("through critical and the Macrophage fight", () => {
           expect(clear.released).toBeGreaterThan(0);
           const k = clear.released;
           const held = Math.round(
-            (MACROPHAGE[kind === "charge" ? "volleyTelegraph" : "lungeTelegraph"] + 0.05) / dt,
+            (MACROPHAGE[kind === "burst" ? "burstTell" : "lungeTelegraph"] + 0.05) / dt,
           );
           expect(k > held).toBe(attack === "held lunge");
           for (const step of attack === "held lunge" ? [k] : [k - 1, k]) {
@@ -1039,17 +1090,17 @@ describe("through critical and the Macrophage fight", () => {
       });
     }
 
-    it(`credits a retried volley only from its own tell, with ${name}`, () => {
+    it(`credits a retried burst only from its own tell, with ${name}`, () => {
       withAccelTime(accelTime, () => {
-        const first = tellOutcome("charge", 330, -1);
-        const { sim, cancelled } = tellOutcome("charge", 330, first.released);
+        const first = tellOutcome("burst", BURST_GAP, -1);
+        const { sim, cancelled } = tellOutcome("burst", BURST_GAP, first.released);
         expect(cancelled).toBe(first.released);
         const mac = macrophage(sim);
         expect(
-          sim.creatures.some((c) => c.alive && mac.owns(c.id) && c.species.id === "antibody"),
+          sim.creatures.some((c) => c.alive && mac.owns(c.id) && c.species.id === "burstDrop"),
         ).toBe(false);
         const { tellAt, firedAt, shots } = volley(sim);
-        expect(shots).toHaveLength(MACROPHAGE.volleyShots);
+        expect(shots).toHaveLength(MACROPHAGE.burstShots);
         expect(tellAt).toBeGreaterThan(0);
         const budget = Math.max(MACROPHAGE.visibleBudget, reactionBudget(sim.bossHost().reversal));
         for (const shot of shots) {

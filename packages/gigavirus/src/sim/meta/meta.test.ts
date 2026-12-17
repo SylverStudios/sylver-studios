@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { viewFor } from "../bot.ts";
-import { isHunter } from "../director.ts";
+import { DEBUT, isHunter } from "../director.ts";
 import type { SimEvent } from "../events.ts";
 import { MUTATIONS } from "../mutations.ts";
 import { defaultSave } from "../save.ts";
@@ -43,6 +43,10 @@ function feed(ctx: RunContext, sim: Sim, events: Array<SimEvent>): void {
 function hunterCount(stageId: string, resistance: number): number {
   const mods = buildModifiers({}, "classic", resistance);
   let n = 0;
+  DEBUT.on = false;
+  onTestFinished(() => {
+    DEBUT.on = true;
+  });
   for (let seed = 1; seed <= 48; seed++) {
     const sim = new Sim({ seed, stageId, mods });
     sim.godMode = true;

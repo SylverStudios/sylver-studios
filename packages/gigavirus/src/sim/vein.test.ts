@@ -176,7 +176,7 @@ describe("vein creatures", () => {
     expect(SPECIES.bcell.params.windup).toBeGreaterThanOrEqual(0.6);
     expect(MACROPHAGE.lungeTelegraph).toBeGreaterThanOrEqual(0.6);
     expect(MACROPHAGE.lungeTelegraphEnraged).toBeGreaterThanOrEqual(0.6);
-    expect(MACROPHAGE.volleyTelegraph).toBeGreaterThanOrEqual(0.6);
+    expect(MACROPHAGE.burstTell).toBeGreaterThanOrEqual(0.6);
   });
 
   it("lymphocytes alert, hold, then chase", () => {
@@ -781,7 +781,7 @@ describe("macrophage", () => {
         }
       }
     }
-    expect(volley).toBe(MACROPHAGE.volleyShots);
+    expect(volley).toBe(0);
     expect(buds).toEqual([MACROPHAGE.recruitCount, MACROPHAGE.recruitCount]);
     expect(seen.size).toBe(MACROPHAGE.recruitPairs * MACROPHAGE.recruitCount);
     expect(sim.creatures.some((c) => c.alive && c.species.id === "recruit")).toBe(false);

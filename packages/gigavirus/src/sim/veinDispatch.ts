@@ -1,5 +1,6 @@
 import type { Steer } from "./behaviors.ts";
 import { len } from "./math.ts";
+import { TUNING } from "./tuning.ts";
 import { bodyRadius, speciesById } from "./species.ts";
 import { touchesView } from "./threatGate.ts";
 import type { ThreatHost } from "./threatGate.ts";
@@ -50,7 +51,28 @@ export const VEIN_DISPATCH = {
   steer: 3,
   /** Band 5's keepers: at most `count`, each sized this far above her edible radius and at least its native size. */
   keep: { fromR: 47.5, species: "bcell", above: 1.12, count: 2 },
-} as const;
+  /**
+   * The band-4 peak (off until it can hold a place ahead of her line): up to `count` times a Vein (the peak and its reprise, one at a time), a
+   * B-cell sent in band 4 waits on the shoulder past the next rich red-cell run ahead of her
+   * (at least `cells` edible red cells within `ahead` seconds of her travel and `cone` of her
+   * line), rather than past the single next meal. Sent from off screen, it is sized there to stay
+   * red by `margin` at the edible radius she reaches by eating that run and growing at her recent
+   * rate for `lead` seconds plus its approach. It is skipped when band 4 has less than `fit`
+   * seconds of her growth left, or when that size would pass critical mass.
+   */
+  intercept: {
+    on: false,
+    band: 3,
+    count: 2,
+    ahead: 4,
+    cone: 0.45,
+    cells: 3,
+    margin: 1.06,
+    lead: 2.2,
+    fit: 4.5,
+    across: 2.6,
+  },
+};
 
 const EDGES = [15, 22.5, 32.5, 47.5];
 const FLOW: Vec2 = { x: 0, y: 0 };
@@ -74,7 +96,27 @@ export class VeinDispatch {
   private side = 1;
   private busyAt = Number.NEGATIVE_INFINITY;
   private firstAt = Number.NEGATIVE_INFINITY;
-  readonly metrics = { sent: 0, moved: 0, spawned: 0, dropped: 0, keepers: 0 };
+  /** Her area over the last few seconds, as time, area pairs. */
+  private readonly grew: Array<number> = [];
+  private interceptor = 0;
+  private cutting = false;
+  readonly metrics = {
+    sent: 0,
+    moved: 0,
+    spawned: 0,
+    dropped: 0,
+    keepers: 0,
+    intercepts: 0,
+    noRun: 0,
+    tooLate: 0,
+    outgrown: 0,
+    resized: 0,
+  };
+
+  /** The hunter sent to cut across the next red-cell run, while it is out. */
+  get interceptorId(): number {
+    return this.interceptor;
+  }
 
   get hunterId(): number {
     return this.id;
@@ -90,10 +132,10 @@ export class VeinDispatch {
   }
 
   /** `busy`: a tell, lunge, dam or pursuit is in play. `skip`: bodies another rule already steers. */
-  update(host: ThreatHost, busy: boolean, skip: ReadonlySet<number>): void {
+  update(host: ThreatHost, busy: boolean, skip: ReadonlySet<number>, released = false): void {
     const t = host.time;
     const p = host.player;
-    if (!host.active || !p.alive || host.graceR > 0 || p.r < VEIN_DISPATCH.fromR) {
+    if (!host.active || !p.alive || host.graceR > 0 || p.r < VEIN_DISPATCH.fromR || released) {
       this.drop(host);
       this.busyAt = t;
       if (p.r < VEIN_DISPATCH.fromR) {
@@ -103,6 +145,10 @@ export class VeinDispatch {
     }
     if (this.firstAt === Number.NEGATIVE_INFINITY) {
       this.firstAt = t;
+    }
+    this.grew.push(t, p.r * p.r);
+    while (this.grew.length > 4 && t - this.grew[0] > 3) {
+      this.grew.splice(0, 2);
     }
     if (p.r >= VEIN_DISPATCH.keep.fromR ? this.keeping(host) : busy) {
       this.busyAt = t;
@@ -190,6 +236,9 @@ export class VeinDispatch {
     if (id === this.staged) {
       this.staged = 0;
     }
+    if (id === this.interceptor) {
+      this.interceptor = 0;
+    }
     const k = this.keepers.indexOf(id);
     if (k >= 0) {
       this.keepers.splice(k, 1);
@@ -259,6 +308,98 @@ export class VeinDispatch {
     return best;
   }
 
+  /** Her area's growth rate over the last few seconds. */
+  private growth(): number {
+    const g = this.grew;
+    const span = g.length >= 4 ? (g.at(-2) ?? 0) - g[0] : 0;
+    return span > 0.5 ? Math.max(0, ((g.at(-1) ?? 0) - g[1]) / span) : 0;
+  }
+
+  /** Whether this band-4 send is the peak's interception, counting why not once it could be. */
+  private intercepting(c: { species: SpeciesDef }, host: ThreatHost): boolean {
+    const q = VEIN_DISPATCH.intercept;
+    const p = host.player;
+    if (
+      !q.on ||
+      c.species.behavior !== "shooter" ||
+      bandOf(p.r) !== q.band ||
+      this.metrics.intercepts >= q.count
+    ) {
+      return false;
+    }
+    const rate = this.growth();
+    const top = EDGES[q.band] ?? TUNING.criticalRadius;
+    if (rate > 0 && (top * top - p.r * p.r) / rate < q.fit) {
+      this.metrics.tooLate++;
+      return false;
+    }
+    if (!this.run(host, this.travel(host))) {
+      this.metrics.noRun++;
+      return false;
+    }
+    if (this.interceptReach(p, host) > Math.max(p.r, TUNING.criticalRadius)) {
+      this.metrics.outgrown++;
+      return false;
+    }
+    return true;
+  }
+
+  /** The next rich red-cell run ahead of her: the area-weighted middle of its edible cells, and their total area. */
+  private run(
+    host: ThreatHost,
+    u: Vec2,
+  ): { x: number; y: number; r: number; area: number } | undefined {
+    const q = VEIN_DISPATCH.intercept;
+    const p = host.player;
+    const reach = host.topSpeed * q.ahead;
+    let n = 0;
+    let w = 0;
+    let x = 0;
+    let y = 0;
+    let far = 0;
+    for (const o of host.creatures) {
+      if (!o.alive || o.species.id !== "redcell" || o.r >= host.edibleR) {
+        continue;
+      }
+      const dx = o.x - p.x;
+      const dy = o.y - p.y;
+      const d = len(dx, dy) || 1;
+      if (d > reach || (dx * u.x + dy * u.y) / d < q.cone) {
+        continue;
+      }
+      const a = o.r * o.r;
+      n++;
+      w += a;
+      x += o.x * a;
+      y += o.y * a;
+      far = Math.max(far, dx * u.x + dy * u.y);
+    }
+    if (n < q.cells || w <= 0) {
+      return undefined;
+    }
+    x /= w;
+    y /= w;
+    const along = (x - p.x) * u.x + (y - p.y) * u.y;
+    return { x, y, r: Math.max(0, far - along), area: w };
+  }
+
+  /** Her radius after the run ahead (at her meal gain) or her recent growth over `lead` plus the approach from `c`. */
+  private interceptReach(c: { x: number; y: number }, host: ThreatHost): number {
+    const q = VEIN_DISPATCH.intercept;
+    const p = host.player;
+    const run = this.run(host, this.travel(host));
+    const burst = run ? run.area * (host.mealGain ?? 1) : 0;
+    const after = q.lead + len(c.x - p.x, c.y - p.y) / Math.max(1, host.topSpeed);
+    return Math.sqrt(p.r * p.r + Math.max(this.growth() * after, burst));
+  }
+
+  /** The radius an interceptor sent from `c` needs to stay red through its release, times `margin`. */
+  private interceptSize(c: { x: number; y: number }, host: ThreatHost): number {
+    const p = host.player;
+    const r = Math.min(this.interceptReach(c, host), Math.max(p.r, TUNING.criticalRadius));
+    return (host.edibleR / p.r) * r * VEIN_DISPATCH.intercept.margin;
+  }
+
   /** How far off her line a hunter of this kind waits for her. */
   private offset(def: SpeciesDef, r: number, host: ThreatHost): number {
     const p = host.player;
@@ -282,7 +423,8 @@ export class VeinDispatch {
   ): void {
     const p = host.player;
     const u = this.travel(host);
-    const m = this.meal(host, u);
+    const run = this.cutting ? this.run(host, u) : undefined;
+    const m = run ?? this.meal(host, u);
     let ax: number;
     let ay: number;
     if (m) {
@@ -293,9 +435,10 @@ export class VeinDispatch {
       ax = p.x + u.x * s * VEIN_DISPATCH.ahead;
       ay = p.y + u.y * s * VEIN_DISPATCH.ahead;
     }
-    if (c.species.behavior === "lumber") {
+    if (this.cutting || c.species.behavior === "lumber") {
       const s = Math.max(len(p.vx, p.vy), host.topSpeed * 0.5);
-      const along = Math.max((ax - p.x) * u.x + (ay - p.y) * u.y, s * 1.3);
+      const least = this.cutting ? VEIN_DISPATCH.intercept.across : 1.3;
+      const along = Math.max((ax - p.x) * u.x + (ay - p.y) * u.y, s * least);
       ax = p.x + u.x * along;
       ay = p.y + u.y * along;
     }
@@ -392,7 +535,10 @@ export class VeinDispatch {
       return;
     }
     this.side = side;
+    const cut = this.intercepting(template, host);
+    this.cutting = cut;
     this.shoulder(template, host, side, spot);
+    this.cutting = false;
     if (pick) {
       if (!this.entry(host, spot, template.r, door)) {
         return;
@@ -402,6 +548,16 @@ export class VeinDispatch {
       if (pick === kept) {
         pick.r = template.r;
         pick.spawnR = template.r;
+      }
+      if (cut) {
+        const need = this.interceptSize(door, host);
+        if (pick.r < need) {
+          pick.r = need;
+          pick.spawnR = need;
+          this.metrics.resized++;
+        }
+        this.interceptor = pick.id;
+        this.metrics.intercepts++;
       }
       pick.vx = 0;
       pick.vy = 0;
@@ -420,7 +576,16 @@ export class VeinDispatch {
     if (!this.entry(host, spot, template.r, door)) {
       return;
     }
-    const born = host.spawn(def, door.x, door.y, template.r);
+    const born = host.spawn(
+      def,
+      door.x,
+      door.y,
+      cut ? Math.max(template.r, this.interceptSize(door, host)) : template.r,
+    );
+    if (cut) {
+      this.interceptor = born.id;
+      this.metrics.intercepts++;
+    }
     born.heading = Math.atan2(spot.y - door.y, spot.x - door.x);
     born.noCull = true;
     this.metrics.spawned++;

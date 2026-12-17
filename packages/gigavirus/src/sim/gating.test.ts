@@ -78,7 +78,8 @@ describe("threat gating", () => {
     expect(gate("lymphocyte")).toBeGreaterThan(0);
     expect(gate("neutrophil")).toBeGreaterThan(gate("lymphocyte"));
     expect(gate("bcell")).toBeGreaterThan(gate("neutrophil"));
-    expect(Math.max(...ladder("vein").map((d) => d.minProgress ?? 0))).toBe(gate("bcell"));
+    expect(gate("monocyte")).toBeGreaterThan(gate("bcell"));
+    expect(Math.max(...ladder("vein").map((d) => d.minProgress ?? 0))).toBe(gate("monocyte"));
     expect(gate("astrocyte")).toBeGreaterThan(0);
     expect(gate("microglia")).toBeGreaterThan(gate("astrocyte"));
     expect(gate("interneuron")).toBeGreaterThan(gate("microglia"));
@@ -144,7 +145,7 @@ describe("threat gating", () => {
       for (let k = 0; k < 60; k++) {
         for (const e of holdAt(sim, 0.9, 0.5)) {
           if (e.type === "threatDebut") {
-            expect(sim.time).toBeGreaterThanOrEqual(graceOf(stageId));
+            expect(sim.inGraceWindow()).toBe(false);
           }
         }
         const gated = sim.creatures.filter(
@@ -160,15 +161,24 @@ describe("threat gating", () => {
     }
   });
 
-  it("holds a newly unlocked threat back until the one before it has been seen", () => {
+  it("brings a laddered threat in as one entrant only after the one before it has its card", () => {
     const sim = new Sim({ seed: 3, stageId: "vein" });
     sim.godMode = true;
     const p = gate("neutrophil") + 0.05;
     expect(p).toBeLessThan(gate("monocyte"));
-    holdAt(sim, p, 30, true);
-    const ids = new Set(sim.creatures.map((c) => c.species.id));
-    expect(ids.has("lymphocyte")).toBe(true);
-    expect(ids.has("neutrophil")).toBe(false);
+    let named = false;
+    for (let k = 0; k < 120 && !named; k++) {
+      named = holdAt(sim, p, 0.5).some(
+        (e) => e.type === "threatDebut" && e.species === "lymphocyte",
+      );
+      if (!named) {
+        expect(
+          sim.creatures.filter((c) => c.alive && c.species.id === "lymphocyte").length,
+        ).toBeLessThanOrEqual(1);
+        expect(sim.creatures.some((c) => c.alive && c.species.id === "neutrophil")).toBe(false);
+      }
+    }
+    expect(named).toBe(true);
     holdAt(sim, p, 30);
     expect(sim.creatures.some((c) => c.species.id === "neutrophil")).toBe(true);
   });
@@ -176,11 +186,15 @@ describe("threat gating", () => {
   it("cues each threat once, the first time it enters view", () => {
     const sim = new Sim({ seed: 2, stageId: "vein" });
     sim.godMode = true;
-    const top = Math.max(...ladder("vein").map((d) => gate(d.id))) + 0.05;
+    const gates = ladder("vein")
+      .map((d) => gate(d.id))
+      .filter((g) => g > 0)
+      .sort((a, b) => a - b);
     const times: Array<number> = [];
     const debuts: Array<SimEvent> = [];
-    for (let k = 0; k < 90; k++) {
-      for (const e of holdAt(sim, top, 1, false, true)) {
+    for (let k = 0; k < 120; k++) {
+      const at = gates[Math.min(gates.length - 1, Math.floor(k / 30))] + 0.01;
+      for (const e of holdAt(sim, at, 1, false, true)) {
         if (e.type === "threatDebut") {
           debuts.push(e);
           times.push(sim.time);
@@ -192,9 +206,10 @@ describe("threat gating", () => {
     }
     const ids = debuts.map((e) => (e.type === "threatDebut" ? e.species : ""));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toEqual(expect.arrayContaining(["lymphocyte", "neutrophil", "bcell"]));
-    expect(ids.every((id) => gate(id) > 0)).toBe(true);
-    const harmless = ladder("vein").filter((d) => gate(d.id) <= 0);
+    expect(ids).toEqual(expect.arrayContaining(["lymphocyte", "neutrophil", "bcell", "monocyte"]));
+    const staged = stageById("vein").debuts ?? {};
+    expect(ids.every((id) => gate(id) > 0 || id in staged)).toBe(true);
+    const harmless = ladder("vein").filter((d) => gate(d.id) <= 0 && !(d.id in staged));
     expect(harmless.some((d) => ids.includes(d.id))).toBe(false);
   });
 });

@@ -246,7 +246,7 @@ export type SimEvent =
       id: number;
       x: number;
       y: number;
-      kind: "lunge" | "charge" | "dam" | "reach";
+      kind: "lunge" | "charge" | "dam" | "reach" | "burst";
       cast?: number;
     }
   | {
@@ -275,7 +275,16 @@ export type SimEvent =
   | { type: "threatDebut"; id: number; species: string; x: number; y: number }
   | { type: "enemyLunge"; id: number; x: number; y: number }
   | { type: "damReach"; id: number; x: number; y: number }
-  | { type: "antibodyFire"; id: number; x: number; y: number; count: number; boss: boolean }
+  | {
+      type: "antibodyFire";
+      id: number;
+      x: number;
+      y: number;
+      count: number;
+      boss: boolean;
+      kind?: "burst";
+      cast?: number;
+    }
   | { type: "bossEngulf"; id: number; preyId: number; x: number; y: number }
   /** A missed rush breaks into its parts: their ids once they exist, the shoulder side and how many the proof swimmer took. */
   | {

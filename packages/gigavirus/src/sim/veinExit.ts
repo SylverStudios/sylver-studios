@@ -97,7 +97,7 @@ export function veinExitClear(
   path?: VeinExitPath,
   stick = false,
 ): boolean {
-  const { world, end } = veinWorld(host, fresh, path, 0);
+  const { world, end } = veinWorld(host, fresh, path, path?.struck ? path.horizon + EXIT.after : 0);
   return exitClear(host, world, {
     end,
     reactLeft,

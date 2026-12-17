@@ -37,6 +37,12 @@ const ENRAGE = "boss.macrophage.enrage";
 const BUD = "boss.macrophage.bud";
 const PINCH_KEY = "fx.macrophage.pinch";
 const REACH = "boss.macrophage.reach";
+const PORT = "boss.macrophage.port";
+const BURST_CORE = 0x3a_1a_4a;
+const BURST_GLINT = 0x9a_7a_d8;
+/** Pocket centre line (share of her radius) and visual scale for climbing, swelling, taut and emptied. */
+const PORT_AT = [0.71, 0.85, 0.96, 0.96] as const;
+const PORT_SCALE = [0.82, 1, 1.26, 1] as const;
 const ARM_ROOT = "fx.macrophage.reach.root";
 const ARM_SPAN = "fx.macrophage.reach.span";
 const ARM_TIP = "fx.macrophage.reach.tip";
@@ -70,7 +76,7 @@ function frameAt(u: number, frames: number): number {
 /**
  * The Macrophage's shipped poses: the jaw gapes through the engulf tell, snaps on the
  * rush and closes in recovery; the flanks split to spit the sacs and seal as she
- * retracts; the throat swells through a volley tell; the enraged body otherwise.
+ * retracts; granules gather to the rim through a burst tell; the enraged body otherwise.
  */
 export function macrophageSkin(sim: Sim, c: Creature): CreatureSkin | undefined {
   const mac = macrophageOf(sim.boss);
@@ -86,6 +92,9 @@ export function macrophageSkin(sim: Sim, c: Creature): CreatureSkin | undefined 
     case "lunge":
       return { key: ENGULF, frame: 6 };
     case "recover":
+      if ((mac.burstPose(sim)?.spent ?? -1) >= 0) {
+        return { key: VOLLEY, frame: 0 };
+      }
       return mac.armPose(sim)?.phase === "withdraw"
         ? { key: REACH, frame: 6, mirror: mac.armMirror() }
         : { key: ENGULF, frame: 7 };
@@ -107,8 +116,11 @@ export function macrophageSkin(sim: Sim, c: Creature): CreatureSkin | undefined 
     }
     case "reach":
       return { key: REACH, frame: 5, mirror: mac.armMirror() };
-    case "volley-telegraph":
-      return { key: VOLLEY, frame: frameAt(1 - left / MACROPHAGE.volleyTelegraph, 5) };
+    case "burst-telegraph": {
+      const k = 1 - left / MACROPHAGE.burstTell;
+      const load = 1 - MACROPHAGE.burstLock / MACROPHAGE.burstTell;
+      return { key: VOLLEY, frame: k < load ? frameAt(k / load, 4) : 4 };
+    }
     case "flee":
       return undefined;
     default:
@@ -215,6 +227,8 @@ export class VeinFx {
   private readonly windups = new Map<number, PlayHandle>();
   /** The arm's pieces, and their danger-red silhouettes drawn just behind. */
   private readonly armImgs: Array<Phaser.GameObjects.Image> = [];
+  /** The occupied rim pockets of a Burst, one per launch bearing. */
+  private readonly ports: Array<Phaser.GameObjects.Image> = [];
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
     this.scene = scene;
@@ -230,6 +244,7 @@ export class VeinFx {
     this.placeBuds(sim);
     this.placePinch(sim);
     this.placeArm(sim);
+    this.placePorts(sim);
     if (!sim.twist?.flowAt) {
       return;
     }
@@ -340,7 +355,9 @@ export class VeinFx {
               ? "sfx.macrophage.jaw.charge"
               : e.kind === "reach"
                 ? "sfx.macrophage.reach.charge"
-                : "sfx.macrophage.volley.charge",
+                : e.kind === "burst" && services.audio.has("sfx.macrophage.burst.charge")
+                  ? "sfx.macrophage.burst.charge"
+                  : "sfx.macrophage.volley.charge",
             "sfx.enemy.alert",
             {},
             { rate: e.kind === "lunge" ? 0.7 : e.kind === "reach" ? 0.8 : 0.9 },
@@ -410,16 +427,32 @@ export class VeinFx {
           this.bossWindup?.stop();
           this.bossWindup = null;
         }
+        const burstFire = e.kind === "burst" && services.audio.has("sfx.macrophage.burst.fire");
         playOr(
-          e.boss && services.audio.has("sfx.macrophage.volley.fire")
-            ? "sfx.macrophage.volley.fire"
-            : "sfx.antibody.fire",
+          burstFire
+            ? "sfx.macrophage.burst.fire"
+            : e.boss && services.audio.has("sfx.macrophage.volley.fire")
+              ? "sfx.macrophage.volley.fire"
+              : "sfx.antibody.fire",
           "sfx.mote",
           { volume: e.boss ? 0.9 : 0.7 },
           { volume: e.boss ? 0.8 : 0.6, rate: e.boss ? 1.35 : 1.7 },
         );
         const c = sim?.creatureById(e.id);
-        if (c) {
+        const salvo = e.kind === "burst" && sim ? macrophageOf(sim.boss)?.burstPose(sim) : null;
+        if (c && salvo) {
+          for (const a of salvo.bearings) {
+            d.particles.burst(
+              c.x + Math.cos(a) * c.r,
+              c.y + Math.sin(a) * c.r,
+              4,
+              [BURST_CORE, BURST_GLINT, DANGER],
+              110,
+              Math.max(1.5, c.r * 0.04),
+              0.3,
+            );
+          }
+        } else if (c) {
           const mx = c.x + Math.cos(c.heading) * c.r;
           const my = c.y + Math.sin(c.heading) * c.r;
           d.particles.burst(
@@ -578,6 +611,47 @@ export class VeinFx {
     );
     img.setDepth(1000 - c.r - 0.004);
     img.setVisible(true);
+  }
+
+  /**
+   * Burst's pockets at the occupied launch bearings only, +X outward: they climb and swell
+   * through the load, hold taut from the lock, and show emptied for the spent beat. The
+   * bare sector has none.
+   */
+  private placePorts(sim: Sim): void {
+    const mac = macrophageOf(sim.boss);
+    const c = sim.bossCreature();
+    const q = mac && c && services.art.has(PORT) ? mac.burstPose(sim) : null;
+    let used = 0;
+    if (q && c) {
+      const art = services.art.get(PORT);
+      const k = c.r / services.art.get(VOLLEY).bodyRadius;
+      const load = 1 - MACROPHAGE.burstLock / MACROPHAGE.burstTell;
+      const frame = q.spent >= 0 ? 3 : q.locked ? 2 : q.k < load / 2 ? 0 : 1;
+      for (const a of q.bearings) {
+        let img = this.ports[used];
+        if (!img) {
+          img = this.scene.add.image(0, 0, art.tex, 0);
+          this.layer.add(img);
+          this.ports[used] = img;
+        }
+        used++;
+        img.setFrame(frame);
+        img.setOrigin(0.5, 0.5);
+        img.setPosition(
+          c.x + Math.cos(a) * c.r * PORT_AT[frame],
+          c.y + Math.sin(a) * c.r * PORT_AT[frame],
+        );
+        img.setRotation(a);
+        img.setScale(k * PORT_SCALE[frame]);
+        img.setDepth(1000 - c.r + 0.01);
+        img.setAlpha(q.spent >= 0 ? 1 - q.spent / MACROPHAGE.burstHold : 1);
+        img.setVisible(true);
+      }
+    }
+    for (let i = used; i < this.ports.length; i++) {
+      this.ports[i].setVisible(false);
+    }
   }
 
   private armImg(i: number, key: string): Phaser.GameObjects.Image {

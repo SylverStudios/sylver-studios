@@ -45,6 +45,11 @@ export const VEIN_THREAT = {
   pairSlack: 1 / 60,
   /** After a failed exit proof, the same body waits this long before it asks again. */
   proofRetry: 0.1,
+  /**
+   * From this swimmer radius no new feed tell starts, so the last stretch of band 5 (about the
+   * last eighth of its growth by area) is a release of catches. Tells already shown play out.
+   */
+  release: 55,
 } as const;
 
 /**
@@ -175,7 +180,12 @@ export class VeinThreats implements StageThreats, ThreatReader {
     this.steered.clear();
     this.steered.add(this.lanes.sentryId);
     this.steered.add(this.lanes.rollerId);
-    this.dispatch.update(host, this.attacking(host), this.steered);
+    this.dispatch.update(
+      host,
+      this.attacking(host),
+      this.steered,
+      host.player.r >= VEIN_THREAT.release,
+    );
   }
 
   /** A tell, lunge, dam or pursuit in play; a volley counts until it is loosed. */
@@ -237,13 +247,16 @@ export class VeinThreats implements StageThreats, ThreatReader {
 
   admitAlert(c: Creature, host: ThreatHost): boolean {
     const t = host.time;
-    if (this.dispatch.held(c.id)) {
+    if (this.dispatch.held(c.id) || (host.active && host.player.r >= VEIN_THREAT.release)) {
       return false;
     }
     if (!this.slots.ready(t)) {
       return false;
     }
     if ((c.species.minProgress ?? 0) > 0 && host.debuted && !host.debuted.has(c.species.id)) {
+      return false;
+    }
+    if (host.firstTellClear && !host.firstTellClear(c.species.id)) {
       return false;
     }
     const since = this.full.get(c.id);
