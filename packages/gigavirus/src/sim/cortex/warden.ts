@@ -368,7 +368,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         } else if (this.stateTimer <= 0 && this.ready(host, gap, speed)) {
           if (
             host.time - this.lockedAt > this.lockWait + WARDEN.pathStep &&
-            !this.pounceExit(host, c, this.heading, 0, host.time - this.lockedAt, speed) &&
+            !this.pounceExit(host, c, this.heading, 0, 0, speed) &&
             this.refuse("pounce", "late")
           ) {
             this.blockPounce(host, c);

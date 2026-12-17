@@ -2923,6 +2923,8 @@ export class Sim {
     h.player.vy = p.vy;
     h.player.r = p.r;
     h.player.lunge = p.lungeActive;
+    h.player.moveX = p.moveX;
+    h.player.moveY = p.moveY;
     h.player.dash = p.lungeCharges > 0 && p.lungeActive <= 0;
     h.player.flowX = this.pulseFlow.x;
     h.player.flowY = this.pulseFlow.y;

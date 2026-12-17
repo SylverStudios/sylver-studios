@@ -215,6 +215,7 @@ export function wardenExitClear(
       clearance: WARDEN_EXIT.clearance,
       rimBand: WARDEN_EXIT.rimBand,
       inward: WARDEN_EXIT.inward,
+      stick: true,
     },
     since,
   );
