@@ -27,6 +27,11 @@ export interface BossHost {
   touch?: boolean;
   fadeShots: boolean;
   hurt(fromX: number, fromY: number, source: string): boolean;
+  /**
+   * A contact by `by` (or a limb of it) from (fromX, fromY), judged like a body touch: held
+   * back if the boss's own cue is too young, credited to it, ignored while she cannot be hit.
+   */
+  strike?(by: Creature, fromX: number, fromY: number): boolean;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   creatureById(id: number): Creature | undefined;
   countAlive(speciesId: string): number;
