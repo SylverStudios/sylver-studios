@@ -1,12 +1,13 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { DISH_PRESSURE } from "./dishPressure.ts";
 import { DishThreats, THREAT } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { Sim } from "./sim.ts";
 import { stageById } from "./stages.ts";
-import { CommitSlots, clearOfControls, ThreatGate } from "./threatGate.ts";
+import { CommitSlots, clearOfControls, RAIL_CREDIT, ThreatGate } from "./threatGate.ts";
 import type { Sight, ThreatHost, ThreatReader } from "./threatGate.ts";
-import type { Creature, ViewRect } from "./types.ts";
+import { TUNING } from "./tuning.ts";
+import type { Creature, ViewRect, ViewZone } from "./types.ts";
 import { VeinThreats } from "./veinThreats.ts";
 import { CortexThreats } from "./cortex/threats.ts";
 
@@ -58,6 +59,60 @@ function body(sim: Sim, age = 10): Creature {
 
 function hostAt(sim: Sim, time: number, events: Array<SimEvent> = []): ThreatHost {
   return { ...sim.threatHost(), time, view: VIEW, active: true, emit: (e) => events.push(e) };
+}
+
+const HANDLINGS = [
+  { name: "accelTime 0.4", accelTime: 0.4, budget: 1.14 },
+  { name: "accelTime 0.4/0.85", accelTime: 0.4 / 0.85, budget: 0.55 + 0.6583 },
+];
+
+function pinAccelTime(accelTime: number): void {
+  const player = TUNING.player as { accelTime: number };
+  const was = player.accelTime;
+  player.accelTime = accelTime;
+  onTestFinished(() => {
+    player.accelTime = was;
+  });
+}
+
+function handled(accelTime: number): Rig {
+  pinAccelTime(accelTime);
+  const rig = setup();
+  rig.gate.updateBudgets(rig.sim.threatHost().reversal);
+  return rig;
+}
+
+function firstHit(
+  rig: Rig,
+  c: Creature,
+  from: number,
+  until: number,
+  zones: ReadonlyArray<ViewZone> = [],
+): number {
+  for (let t = from; t < until; t += dt) {
+    const host = { ...hostAt(rig.sim, t), zones };
+    rig.gate.update(host, rig.board);
+    if (rig.gate.allowHit(c, host, rig.board)) {
+      return t;
+    }
+  }
+  return -1;
+}
+
+function railFor(
+  rig: Rig,
+  bodies: ReadonlyArray<Creature>,
+  from: number,
+  until: number,
+  zones: ReadonlyArray<ViewZone> = [],
+): void {
+  for (const c of bodies) {
+    rig.board.sights.set(c.id, "hidden");
+    rig.board.rails.add(c.id);
+  }
+  for (let t = from; t < until; t += dt) {
+    rig.gate.update({ ...hostAt(rig.sim, t), zones }, rig.board);
+  }
 }
 
 describe("stage threat hosts", () => {
@@ -222,6 +277,95 @@ describe("threat gate", () => {
     gate.updateBudgets(1);
     expect(gate.budget).toBeCloseTo(1.55);
     expect(gate.hidden).toBeCloseTo(1.55);
+  });
+
+  for (const { name, accelTime, budget } of HANDLINGS) {
+    it(`count at most .35 s of clear rail toward a seen body's budget, with ${name}`, () => {
+      const rig = handled(accelTime);
+      expect(rig.gate.budget).toBeCloseTo(budget, 3);
+      expect(RAIL_CREDIT.cap).toBe(0.35);
+      const c = body(rig.sim);
+      railFor(rig, [c], 0, 2);
+      rig.board.sights.set(c.id, "seen");
+      const at = firstHit(rig, c, 2, 4);
+      expect(at - 2).toBeGreaterThanOrEqual(budget - RAIL_CREDIT.cap - 1e-9);
+      expect(at - 2).toBeLessThan(budget - RAIL_CREDIT.cap + dt + 1e-9);
+      const credit = rig.gate.credit(c, at);
+      expect(credit.cue).toBe("visible");
+      expect(credit.needMs).toBe(Math.round(budget * 1000));
+      expect(credit.creditMs).toBeGreaterThanOrEqual(credit.needMs);
+      expect(credit.visibleMs).toBeGreaterThanOrEqual(Math.round((budget - 0.35) * 1000) - 1);
+      expect(credit.railMs).toBeGreaterThan(1900);
+    });
+
+    it(`count no rail under a control or from a mark that merges with another, with ${name}`, () => {
+      const covered = handled(accelTime);
+      const a = body(covered.sim);
+      const thumb: Array<ViewZone> = [
+        { x: (a.x - VIEW.x) / VIEW.w, y: (a.y - VIEW.y) / VIEW.h, r: 10 / VIEW.w },
+      ];
+      railFor(covered, [a], 0, 2, thumb);
+      covered.board.sights.set(a.id, "seen");
+      const coveredAt = firstHit(covered, a, 2, 4, thumb);
+      expect(coveredAt - 2).toBeGreaterThanOrEqual(budget - 1e-9);
+
+      const crowded = handled(accelTime);
+      const b = body(crowded.sim);
+      const twin = body(crowded.sim);
+      twin.y = b.y + RAIL_CREDIT.gap * Math.min(VIEW.w, VIEW.h) * 0.5;
+      railFor(crowded, [b, twin], 0, 2);
+      crowded.board.sights.set(b.id, "seen");
+      const crowdedAt = firstHit(crowded, b, 2, 4);
+      expect(crowdedAt - 2).toBeGreaterThanOrEqual(budget - 1e-9);
+
+      const apart = handled(accelTime);
+      const d = body(apart.sim);
+      const far = body(apart.sim);
+      far.x = -d.x;
+      railFor(apart, [d, far], 0, 2);
+      apart.board.sights.set(d.id, "seen");
+      const apartAt = firstHit(apart, d, 2, 4);
+      expect(apartAt - 2).toBeGreaterThanOrEqual(budget - RAIL_CREDIT.cap - 1e-9);
+      expect(apartAt - 2).toBeLessThan(budget - RAIL_CREDIT.cap + dt + 1e-9);
+    });
+
+    it(`restart the visible streak when sight is lost, with ${name}`, () => {
+      const rig = handled(accelTime);
+      const c = body(rig.sim);
+      rig.board.sights.set(c.id, "seen");
+      expect(firstHit(rig, c, 0, 1)).toBe(-1);
+      railFor(rig, [c], 1, 1.2);
+      rig.board.sights.set(c.id, "seen");
+      const at = firstHit(rig, c, 1.2, 4);
+      expect(at - 1.2).toBeGreaterThanOrEqual(budget - RAIL_CREDIT.cap - 1e-9);
+      expect(at - 1.2).toBeLessThan(budget - RAIL_CREDIT.cap + dt + 1e-9);
+      expect(rig.gate.credit(c, at).railMs).toBeGreaterThan(1150);
+    });
+  }
+
+  it("drop the seen flag on cover, at the end of an approach, and on re-cue", () => {
+    const { sim, gate, board } = setup();
+    const c = body(sim);
+    board.sights.set(c.id, "seen");
+    gate.update(hostAt(sim, 0), board);
+    expect(gate.seen.has(c.id)).toBe(true);
+    board.sights.set(c.id, "covered");
+    gate.update(hostAt(sim, 0.1), board);
+    expect(gate.seen.has(c.id)).toBe(false);
+    board.sights.set(c.id, "seen");
+    gate.update(hostAt(sim, 0.2), board);
+    board.sights.set(c.id, "hidden");
+    board.rails.add(c.id);
+    gate.update(hostAt(sim, 0.3), board);
+    expect(gate.seen.has(c.id)).toBe(true);
+    board.rails.delete(c.id);
+    gate.update(hostAt(sim, 0.4), board);
+    expect(gate.seen.has(c.id)).toBe(false);
+    board.sights.set(c.id, "seen");
+    gate.update(hostAt(sim, 0.5), board);
+    gate.recue(0.6);
+    expect(gate.seen.has(c.id)).toBe(false);
+    expect(gate.credit(c, 0.6)).toMatchObject({ cue: "edge", creditMs: 0, visibleMs: 0 });
   });
 
   it("publish rail sources only for hidden, railed bodies", () => {

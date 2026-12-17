@@ -63,6 +63,19 @@ export interface GateNumbers {
   heldGap: number;
 }
 
+export const RAIL_CREDIT = {
+  cap: 0.35,
+  gap: 24 / 390,
+} as const;
+
+export interface CueCredit {
+  cue: "visible" | "edge";
+  creditMs: number;
+  needMs: number;
+  visibleMs: number;
+  railMs: number;
+}
+
 export interface CoverNumbers {
   reach: number;
   slack: number;
@@ -90,6 +103,17 @@ export function inView(v: ViewRect, x: number, y: number, r: number, inset = 0):
     y - r > v.y + inset &&
     y + r < v.y + v.h - inset
   );
+}
+
+export function railPoint(v: ViewRect, x: number, y: number): Vec2 {
+  const cx = v.x + v.w / 2;
+  const cy = v.y + v.h / 2;
+  const dx = x - cx;
+  const dy = y - cy;
+  const kx = Math.abs(dx) > 1e-6 ? v.w / 2 / Math.abs(dx) : Number.POSITIVE_INFINITY;
+  const ky = Math.abs(dy) > 1e-6 ? v.h / 2 / Math.abs(dy) : Number.POSITIVE_INFINITY;
+  const k = Math.min(kx, ky, 1);
+  return { x: cx + dx * k, y: cy + dy * k };
 }
 
 export function touchesView(v: ViewRect, x: number, y: number, r: number): boolean {
@@ -136,6 +160,10 @@ export function clearOfControls(
 
 export class ThreatGate {
   readonly cue = new CueClock();
+  private readonly bodyAt = new Map<number, number>();
+  private readonly leadAt = new Map<number, number>();
+  private readonly clear = new Set<number>();
+  private readonly marks: Array<{ id: number; x: number; y: number }> = [];
   readonly seen = new Set<number>();
   readonly born = new Set<number>();
   private readonly heldAt = new Map<number, number>();
@@ -159,13 +187,13 @@ export class ThreatGate {
 
   update(host: ThreatHost, reader: ThreatReader): void {
     const t = host.time;
+    this.markClear(host, reader);
     for (const c of host.creatures) {
       if (!c.alive) {
         continue;
       }
       if (!this.watches(c, host, reader)) {
-        this.cue.forget(c.id);
-        this.seen.delete(c.id);
+        this.drop(c.id);
         this.born.delete(c.id);
         continue;
       }
@@ -176,9 +204,22 @@ export class ThreatGate {
         }
         this.seen.add(c.id);
         this.cue.update(c.id, t, true);
+        this.resume(this.bodyAt, c.id, t);
+        this.resume(this.leadAt, c.id, t);
       } else {
         this.born.delete(c.id);
-        this.cue.update(c.id, t, sight === "hidden" && reader.railed(c, host));
+        const railed = sight === "hidden" && reader.railed(c, host);
+        if (!railed) {
+          this.drop(c.id);
+        } else {
+          this.cue.update(c.id, t, true);
+          this.bodyAt.set(c.id, Number.POSITIVE_INFINITY);
+          if (this.clear.has(c.id)) {
+            this.resume(this.leadAt, c.id, t);
+          } else {
+            this.leadAt.set(c.id, Number.POSITIVE_INFINITY);
+          }
+        }
       }
       if (c.recycled && this.warned(c, t)) {
         c.recycled = false;
@@ -186,12 +227,97 @@ export class ThreatGate {
     }
   }
 
+  private markClear(host: ThreatHost, reader: ThreatReader): void {
+    const v = host.view;
+    const marks = this.marks;
+    marks.length = 0;
+    this.clear.clear();
+    for (const c of host.creatures) {
+      if (
+        c.alive &&
+        this.watches(c, host, reader) &&
+        reader.sight(c, host) === "hidden" &&
+        reader.railed(c, host)
+      ) {
+        const m = railPoint(v, c.x, c.y);
+        marks.push({ id: c.id, x: m.x, y: m.y });
+      }
+    }
+    const gap = RAIL_CREDIT.gap * Math.min(v.w, v.h);
+    for (const a of marks) {
+      if (
+        !underControl(v, host.zones, a.x, a.y) &&
+        !marks.some((b) => b !== a && len(b.x - a.x, b.y - a.y) < gap)
+      ) {
+        this.clear.add(a.id);
+      }
+    }
+  }
+
+  private resume(at: Map<number, number>, id: number, t: number): void {
+    if (at.get(id) === Number.POSITIVE_INFINITY) {
+      at.set(id, t);
+    }
+  }
+
+  private drop(id: number): void {
+    this.cue.forget(id);
+    this.bodyAt.delete(id);
+    this.leadAt.delete(id);
+    this.seen.delete(id);
+  }
+
+  private since(at: Map<number, number>, id: number, t: number): number {
+    const s = at.get(id);
+    return s === undefined ? this.cue.age(id, t) : Math.max(0, t - s);
+  }
+
+  visibleAge(id: number, t: number): number {
+    return this.since(this.bodyAt, id, t);
+  }
+
+  leadAge(id: number, t: number): number {
+    return this.since(this.leadAt, id, t);
+  }
+
+  railCredit(): number {
+    return RAIL_CREDIT.cap;
+  }
+
+  credited(id: number, t: number): number {
+    return Math.min(this.leadAge(id, t), this.visibleAge(id, t) + this.railCredit());
+  }
+
+  credit(c: Creature, t: number): CueCredit {
+    if (!this.seen.has(c.id)) {
+      const edge = this.cue.age(c.id, t);
+      return {
+        cue: "edge",
+        creditMs: Math.round(edge * 1000),
+        needMs: Math.round(this.hidden * 1000),
+        visibleMs: 0,
+        railMs: Math.round(edge * 1000),
+      };
+    }
+    const body = this.visibleAge(c.id, t);
+    return {
+      cue: "visible",
+      creditMs: Math.round(this.credited(c.id, t) * 1000),
+      needMs: Math.round(this.budget * 1000),
+      visibleMs: Math.round(body * 1000),
+      railMs: Math.round((this.leadAge(c.id, t) - body) * 1000),
+    };
+  }
+
   private watches(c: Creature, host: ThreatHost, reader: ThreatReader): boolean {
     return reader.tracked(c, host) && !host.bossOwns(c.id);
   }
 
   warned(c: Creature, t: number): boolean {
-    return this.cue.age(c.id, t) >= (this.seen.has(c.id) ? this.budget : this.hidden);
+    if (!this.seen.has(c.id)) {
+      return this.cue.age(c.id, t) >= this.hidden;
+    }
+    return this.credited(c.id, t) >= this.budget;
   }
 
   age(id: number, t: number): number {
@@ -248,6 +374,9 @@ export class ThreatGate {
   recue(time: number): void {
     this.resumedAt = time;
     this.cue.clear();
+    this.bodyAt.clear();
+    this.leadAt.clear();
+    this.seen.clear();
     this.heldAt.clear();
     this.born.clear();
   }
@@ -258,8 +387,7 @@ export class ThreatGate {
   }
 
   forget(id: number): void {
-    this.cue.forget(id);
-    this.seen.delete(id);
+    this.drop(id);
     this.born.delete(id);
     this.heldAt.delete(id);
     this.owner.delete(id);
