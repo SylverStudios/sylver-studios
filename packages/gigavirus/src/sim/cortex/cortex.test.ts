@@ -1008,7 +1008,7 @@ describe("The Warden", () => {
     expect(shut.vetoes["spokes:vetoed"]).toBeGreaterThanOrEqual(1);
   });
 
-  it("shrinks only when her pounce crosses a live link, flees when edible, and ends the run", () => {
+  it("shrinks only when her rush misses across her own crossing line, flees when edible, and ends the run", () => {
     const sim = wardenFight(5);
     sim.godMode = true;
     sim.setView(ARENA_VIEW);
@@ -1029,34 +1029,36 @@ describe("The Warden", () => {
     expect(boss.r).toBe(r0);
     boss.stun = 0;
     const entry = (TUNING.criticalRadius + 0.5) ** 2;
+    let still = true;
+    let side: SimInput | null = null;
+    let sideUntil = -1;
     let edible = false;
     let shrinks = 0;
-    let own = true;
     for (let i = 0; i < 60 * 240 && !edible; i++) {
-      const events = stepN(sim, 1);
-      if (events.some((e) => e.type === "bossSurge" && e.id === boss.id)) {
-        const h = Math.atan2(boss.vy, boss.vx);
-        const ax = boss.x + Math.cos(h) * (boss.r + 5);
-        const ay = boss.y + Math.sin(h) * (boss.r + 5);
-        const nx = -Math.sin(h) * 300;
-        const ny = Math.cos(h) * 300;
-        const link = arena.arcs.add({
-          shape: ArcShape.Line,
-          ax: ax - nx,
-          ay: ay - ny,
-          bx: ax + nx,
-          by: ay + ny,
-          charge: 0,
-          fire: 1,
-          width: 6,
-        });
-        link.owner = own ? w.id : 0;
-        own = false;
+      const input = side && sim.time < sideUntil ? side : idle;
+      const events = stepN(sim, 1, input);
+      for (const e of events) {
+        if (e.type === "attackLock" && e.id === boss.id && w.funnel.called > 0 && !still) {
+          const h = Math.atan2(sim.player.y - boss.y, sim.player.x - boss.x);
+          let ux = -Math.sin(h);
+          let uy = Math.cos(h);
+          if (ux * sim.player.x + uy * sim.player.y > 0) {
+            ux = -ux;
+            uy = -uy;
+          }
+          side = { moveX: ux, moveY: uy, lunge: false };
+          sideUntil = sim.time + 0.9;
+        }
+        if (e.type === "bossBait" && e.phase === "offer" && still && w.funnel.landed > 0) {
+          still = false;
+        }
       }
       shrinks += events.filter((e) => e.type === "bossShrink").length;
       edible = events.some((e) => e.type === "bossEdible" && e.edible);
     }
-    expect(w.selfZaps).toBe(1);
+    expect(w.funnel.landed).toBeGreaterThanOrEqual(1);
+    expect(w.passiveZaps).toBeGreaterThanOrEqual(3);
+    expect(w.zaps).toBe(w.funnel.paid);
     expect(w.zaps).toBeGreaterThanOrEqual(5);
     expect(w.zaps).toBeLessThanOrEqual(7);
     expect(shrinks).toBe(w.zaps);
@@ -1258,7 +1260,14 @@ function drawnShort(sim: Sim, frames: number, input: (i: number) => SimInput): D
     for (const a of arena.arcs.arcs) {
       const b = born.get(a.id);
       if (!b) {
-        const kind = a.owner === 0 ? "link" : a.shape === ArcShape.Ring ? "ring" : "spoke";
+        const kind =
+          a.owner === 0
+            ? "link"
+            : a.bait !== 0
+              ? "crossing"
+              : a.shape === ArcShape.Ring
+                ? "ring"
+                : "spoke";
         born.set(a.id, { frame: i, budget: arcBudget(sim.threatHost()), kind });
       } else if (a.phase === ArcPhase.Fire && b.frame >= 0) {
         const drawn = (i - b.frame) * dt;
@@ -1425,7 +1434,7 @@ describe("the Cortex warning clock", () => {
       lunge: false,
     }));
     expect(boss.short).toEqual([]);
-    expect(boss.checked.link).toBeGreaterThan(5);
+    expect(boss.checked.crossing).toBeGreaterThanOrEqual(1);
     expect(boss.checked.spoke).toBeGreaterThanOrEqual(WARDEN.spokeCount[0]);
     expect(boss.checked.ring).toBeGreaterThanOrEqual(1);
   });
@@ -1590,7 +1599,7 @@ describe("the Cortex warning clock", () => {
       sim.setView({ x: 2000, y: 2000, w: 300, h: 200 });
       expect(tells(60 * 3)).toBe(false);
       sim.setView(ARENA_VIEW);
-      expect(tells(30)).toBe(true);
+      expect(tells(60 * 3)).toBe(true);
       const covered = wardenFight(3);
       covered.godMode = true;
       covered.setView(ARENA_VIEW);
@@ -1617,7 +1626,7 @@ describe("the Cortex warning clock", () => {
       expect(told).toBe(false);
     });
 
-    for (const gap of [200, 20]) {
+    for (const gap of [200, WARDEN.crossGap[0] + 10]) {
       it(`holds a pounce from ${gap} units until her read covers the budget, and reads her front on the release step itself, with ${name}`, () => {
         pinAccelTime(accelTime);
         const clear = pounceOutcome(gap, -1);
@@ -1638,7 +1647,7 @@ describe("the Cortex warning clock", () => {
 
     it(`clocks a pounce's contact from its own readable tell, and re-cues it, with ${name}`, () => {
       pinAccelTime(accelTime);
-      const { sim, tellAt, released } = pounceOutcome(20, -1);
+      const { sim, tellAt, released } = pounceOutcome(WARDEN.crossGap[0] + 10, -1);
       expect(released).toBeGreaterThan(0);
       const w = wardenOf(sim.boss)!;
       const boss = sim.bossCreature()!;
@@ -1786,15 +1795,20 @@ describe("Resistance in The Cortex", () => {
     for (let i = 0; i < 60 * 30; i++) {
       stepN(sim, 1);
       for (const a of arena.arcs.arcs) {
+        if (a.bait !== 0) {
+          continue;
+        }
         const kind = a.owner === w.id ? (a.shape === ArcShape.Ring ? "ring" : "spoke") : "neuron";
         fires.set(kind, a.fire);
       }
     }
     const feed = cortexSim(3, maxed);
     feed.godMode = true;
-    stepN(feed, 60 * 20);
-    for (const a of cortexArenaOf(feed.twist)!.arcs.arcs) {
-      fires.set("neuron", a.fire);
+    for (let i = 0; i < 60 * 20; i++) {
+      stepN(feed, 1);
+      for (const a of cortexArenaOf(feed.twist)!.arcs.arcs) {
+        fires.set("neuron", a.fire);
+      }
     }
     expect(fires.get("ring")).toBeCloseTo(WARDEN.ringFire * maxed.hazardLifeMult, 5);
     expect(fires.get("spoke")).toBeCloseTo(WARDEN.spokeFire * maxed.hazardLifeMult, 5);

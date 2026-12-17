@@ -99,6 +99,10 @@ export const WARDEN = {
   crossStep: 40,
   /** Bearings around the swimmer she tries for a proving standoff when her own does not prove. */
   crossBearings: 12,
+  /** Bearings nearest her own she tries where the camera must follow her to frame the line. */
+  crossFollow: 5,
+  /** Exit proofs her search among standoffs the camera must follow may spend in one frame. */
+  crossProofs: 12,
   /** Her staged offer must also prove from this much nearer, a margin for the room's drift. */
   crossMargin: 40,
   /** A crossing she cannot frame this long gives way to her next cast. */
@@ -296,6 +300,10 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   private spot: { x: number; y: number; g: number; here: boolean } | null = null;
   private spotAt = Number.NEGATIVE_INFINITY;
   private spotB: number | null = null;
+  /** Exit proofs her standoff searches have spent. */
+  private proofs = 0;
+  /** Her search among standoffs the camera must follow her to frame, resumed each frame. */
+  private follow: { tries: Array<number>; at: number } | null = null;
   private reframeUntil = Number.NEGATIVE_INFINITY;
   /** How often the gap a held swimmer needs at lock was found, and how often none was. */
   readonly sizing = {
@@ -628,6 +636,9 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         break;
       }
       case State.Pounce: {
+        if (this.bait?.released && gap < 0) {
+          this.bait.touched = true;
+        }
         const speed = this.huntSpeed(host) * WARDEN.pounceSpeedFactor;
         tvx = Math.cos(this.heading) * speed;
         tvy = Math.sin(this.heading) * speed;
@@ -1774,6 +1785,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         this.sizing.why.line++;
         continue;
       }
+      this.proofs++;
       if (this.ghostProves(host, c, x, y, ux, uy, g)) {
         return g;
       }
@@ -1867,11 +1879,13 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     host: BossHost,
     c: Creature,
   ): { x: number; y: number; g: number; here: boolean } | null {
+    if (this.follow) {
+      return this.followOn(host, c);
+    }
     if (host.time - this.spotAt < 0.25) {
       return this.spot;
     }
     this.spotAt = host.time;
-    const own = Math.atan2(host.playerStopY - c.y, host.playerStopX - c.x);
     const here = this.proveHere(host, c);
     if (here) {
       this.spot = here;
@@ -1879,50 +1893,78 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       this.sizing.here++;
       return here;
     }
-    let best: { x: number; y: number; g: number; here: boolean } | null = null;
-    let bestB = own;
-    for (const framed of [true, false]) {
-      const tries = this.spotB === null ? [] : [this.spotB];
-      for (let k = 0; k < WARDEN.crossBearings; k++) {
-        const side = k % 2 === 1 ? 1 : -1;
-        tries.push(own + (k === 0 ? 0 : side * Math.ceil(k / 2)) * (TAU / WARDEN.crossBearings));
-      }
-      for (const b of tries) {
-        const g = this.proveGap(host, c, b, framed);
-        if (g < 0) {
-          continue;
-        }
-        const at = c.r + host.playerR + g;
-        best = {
-          x: host.playerStopX - Math.cos(b) * at,
-          y: host.playerStopY - Math.sin(b) * at,
-          g,
-          here: false,
-        };
-        bestB = b;
-        break;
-      }
-      if (best) {
-        if (!framed) {
-          this.sizing.unframed++;
-        }
-        break;
+    const own = Math.atan2(host.playerStopY - c.y, host.playerStopX - c.x);
+    const tries = this.spotB === null ? [] : [this.spotB];
+    for (let k = 0; k < WARDEN.crossBearings; k++) {
+      const side = k % 2 === 1 ? 1 : -1;
+      tries.push(own + (k === 0 ? 0 : side * Math.ceil(k / 2)) * (TAU / WARDEN.crossBearings));
+    }
+    for (const b of tries) {
+      const g = this.proveGap(host, c, b, true);
+      if (g >= 0) {
+        return this.settleSpot(host, c, b, g, true);
       }
     }
-    this.spot = best;
-    this.spotB = best ? bestB : null;
-    if (best) {
-      this.sizing.found++;
-      if (
-        len(host.playerStopX - c.x, host.playerStopY - c.y) > 0 &&
-        this.sizing.gaps.length < 400
-      ) {
-        this.sizing.gaps.push(best.g);
-      }
-    } else {
-      this.sizing.none++;
+    this.follow = {
+      tries: tries.slice(0, WARDEN.crossFollow + (this.spotB === null ? 0 : 1)),
+      at: 0,
+    };
+    if (this.spot?.here) {
+      this.spot = null;
     }
-    return best;
+    return this.followOn(host, c);
+  }
+
+  /** Her search among standoffs the camera must follow her to frame, at most `crossProofs` exit proofs a frame. */
+  private followOn(
+    host: BossHost,
+    c: Creature,
+  ): { x: number; y: number; g: number; here: boolean } | null {
+    const follow = this.follow!;
+    const spent = this.proofs;
+    while (follow.at < follow.tries.length && this.proofs - spent < WARDEN.crossProofs) {
+      const b = follow.tries[follow.at++];
+      const g = this.proveGap(host, c, b, false);
+      if (g >= 0) {
+        this.follow = null;
+        return this.settleSpot(host, c, b, g, false);
+      }
+    }
+    if (follow.at < follow.tries.length) {
+      return this.spot;
+    }
+    this.follow = null;
+    this.spotAt = host.time;
+    this.spot = null;
+    this.spotB = null;
+    this.sizing.none++;
+    return null;
+  }
+
+  private settleSpot(
+    host: BossHost,
+    c: Creature,
+    b: number,
+    g: number,
+    framed: boolean,
+  ): { x: number; y: number; g: number; here: boolean } {
+    const at = c.r + host.playerR + g;
+    this.spot = {
+      x: host.playerStopX - Math.cos(b) * at,
+      y: host.playerStopY - Math.sin(b) * at,
+      g,
+      here: false,
+    };
+    this.spotB = b;
+    this.spotAt = host.time;
+    this.sizing.found++;
+    if (!framed) {
+      this.sizing.unframed++;
+    }
+    if (this.sizing.gaps.length < 400) {
+      this.sizing.gaps.push(g);
+    }
+    return this.spot;
   }
 
   /**
