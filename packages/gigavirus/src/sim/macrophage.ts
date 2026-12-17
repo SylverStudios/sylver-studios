@@ -1255,6 +1255,7 @@ export class MacrophageBoss implements ApexBoss {
       exposed: ids.length,
       cast: this.cast,
       side: trail.side,
+      bearing: trail.bearing,
       proved,
       ids,
     });

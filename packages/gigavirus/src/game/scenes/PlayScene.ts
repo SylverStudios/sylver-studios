@@ -1385,6 +1385,7 @@ export class PlayScene extends Phaser.Scene {
       }
       case "heldBack":
       case "attackLock":
+      case "bossCast":
       case "linkTell":
       case "linkFire":
       case "linkEnd":

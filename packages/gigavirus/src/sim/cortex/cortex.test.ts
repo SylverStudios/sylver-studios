@@ -267,9 +267,49 @@ function followLane(sim: Sim): number {
   return touched;
 }
 
+const ARENA_VIEW: ViewRect = { x: -1100, y: -1100, w: 2200, h: 2200 };
+/** What a 393x681 phone shows of the Cortex around a swimmer at the critical radius. */
+const PHONE_VIEW: ViewRect = { x: -280, y: -485, w: 560, h: 970 };
+
+/**
+ * Walls the swimmer in with still neurons 170 units out, over `span` radians turned away from
+ * the Warden, while she tells a cast, and reports what she casts.
+ */
+function castInCage(span: number) {
+  const sim = wardenFight(3);
+  sim.godMode = true;
+  const w = wardenOf(sim.boss)!;
+  const arena = cortexArenaOf(sim.twist)!;
+  const full = span >= Math.PI * 2 - 1e-9;
+  const n = full ? 10 : 9;
+  let cast = false;
+  for (let i = 0; i < 60 * 20 && !cast; i++) {
+    const p = sim.player;
+    if (w.stateName() === "cast-telegraph") {
+      const boss = sim.bossCreature()!;
+      const away = Math.atan2(p.y - boss.y, p.x - boss.x);
+      for (let k = 0; k < n; k++) {
+        const a = full ? (k / n) * Math.PI * 2 : away + (k / (n - 1) - 0.5) * span;
+        sim.debugSpawn("neuron", p.x + Math.cos(a) * 170, p.y + Math.sin(a) * 170, 60);
+      }
+      stepN(sim, Math.ceil(WARDEN.castTelegraph / dt) + 2);
+      cast = true;
+    } else {
+      stepN(sim, 1);
+    }
+  }
+  return {
+    cast,
+    fallbacks: w.ringFallbacks,
+    spokes: arena.arcs.arcs.some((a) => a.owner === w.id && a.shape === ArcShape.Spoke),
+    vetoes: w.vetoes(),
+  };
+}
+
 function wardenFight(seed: number, mods?: RunModifiers): Sim {
   const sim = cortexSim(seed, mods);
   sim.clearCreatures();
+  sim.setView(PHONE_VIEW);
   sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
   let events = stepN(sim, 2);
   expect(events.some((e) => e.type === "criticalMass")).toBe(true);
@@ -774,7 +814,105 @@ describe("the Cortex feed clocks", () => {
   });
 });
 
+/** A live, not edible Warden just ahead of a swimmer who dashes straight into her. */
+function dashInto(apex: boolean) {
+  const sim = wardenFight(3);
+  if (apex) {
+    sim.applyMutation("apex");
+  }
+  sim.setPlayerRadius(60);
+  const p = sim.player;
+  p.x = 0;
+  p.y = 0;
+  p.vx = 0;
+  p.vy = 0;
+  const m = sim.bossCreature()!;
+  m.r = 72;
+  m.x = 125;
+  m.y = 0;
+  m.vx = 0;
+  m.vy = 0;
+  sim.step(dt, idle);
+  sim.drainEvents();
+  const flags = { edible: m.edible, pounceable: m.pounceable };
+  sim.step(dt, { moveX: 1, moveY: 0, lunge: true });
+  const events = sim.drainEvents();
+  return {
+    flags,
+    eaten: events.some((e) => e.type === "eat" && e.species === "warden"),
+    alive: m.alive,
+    phase: sim.phase,
+  };
+}
+
 describe("The Warden", () => {
+  it("cannot be eaten by an Apex Predator dash into her while she is not edible", () => {
+    const dash = dashInto(true);
+    expect(dash.flags).toEqual({ edible: false, pounceable: false });
+    expect(dash.eaten).toBe(false);
+    expect(dash.alive).toBe(true);
+    expect(dash.phase).toBe("boss");
+    expect(dashInto(false).alive).toBe(true);
+  });
+
+  it("changes size only by her own payment: no mutation proc, contact or remote effect shrinks, drains or latches her", () => {
+    const sim = wardenFight(3);
+    const kit = {
+      cilia: 3,
+      flagella: 3,
+      enzymes: 3,
+      chain: 1,
+      regen: 1,
+      hunger: 1,
+      capsid: 1,
+      overdrive: 1,
+      titan: 1,
+      mitosis: 1,
+      lysis: 1,
+      storm: 1,
+      singularity: 1,
+      molt: 1,
+      spores: 1,
+      parasite: 1,
+    };
+    for (const [id, n] of Object.entries(kit)) {
+      for (let i = 0; i < n; i++) {
+        sim.applyMutation(id);
+      }
+    }
+    sim.setPlayerRadius(63.51);
+    const m = sim.bossCreature()!;
+    const rng = new Rng(11);
+    for (let i = 0; i < 40; i++) {
+      const a = rng.range(0, Math.PI * 2);
+      const d = rng.range(160, 700);
+      sim.debugSpawn("glia", sim.player.x + Math.cos(a) * d, sim.player.y + Math.sin(a) * d, 12);
+    }
+    let r = m.r;
+    const stray: Array<string> = [];
+    for (let i = 0; i < 60 * 10; i++) {
+      const input = botInput(sim, { skill: 1 });
+      const near = len(m.x - sim.player.x, m.y - sim.player.y) - m.r - sim.player.r < 120;
+      sim.step(dt, { ...input, lunge: near || input.lunge });
+      for (const e of sim.drainEvents()) {
+        if (e.type === "bossShrink" && e.id === m.id) {
+          r = e.r;
+        }
+        if ((e.type === "shrink" || e.type === "virionHit") && e.id === m.id) {
+          stray.push(e.type);
+        }
+      }
+      if (m.r !== r) {
+        stray.push(`radius ${r.toFixed(1)} -> ${m.r.toFixed(1)}`);
+        r = m.r;
+      }
+      if (!m.alive || m.edible) {
+        break;
+      }
+    }
+    expect(stray).toEqual([]);
+  });
+
   it("casts rings and spokes that always leave room to escape", () => {
     const sim = wardenFight(3);
     sim.godMode = true;
@@ -856,27 +994,18 @@ describe("The Warden", () => {
       slows: [],
     });
     expect(blocked).toBeNull();
-    const sim = wardenFight(3);
-    sim.godMode = true;
-    const w = wardenOf(sim.boss)!;
-    const arena = cortexArenaOf(sim.twist)!;
-    let cast = false;
-    for (let i = 0; i < 60 * 20 && !cast; i++) {
-      const p = sim.player;
-      if (w.stateName() === "cast-telegraph") {
-        for (let k = 0; k < 10; k++) {
-          const a = (k / 10) * Math.PI * 2;
-          sim.debugSpawn("neuron", p.x + Math.cos(a) * 170, p.y + Math.sin(a) * 170, 60);
-        }
-        stepN(sim, Math.ceil(WARDEN.castTelegraph / dt) + 2);
-        cast = true;
-      } else {
-        stepN(sim, 1);
-      }
-    }
-    expect(cast).toBe(true);
-    expect(w.ringFallbacks).toBeGreaterThanOrEqual(1);
-    expect(arena.arcs.arcs.some((a) => a.owner === w.id && a.shape === ArcShape.Spoke)).toBe(true);
+    const open = castInCage((Math.PI * 4) / 3);
+    expect(open.cast).toBe(true);
+    expect(open.fallbacks).toBeGreaterThanOrEqual(1);
+    expect(open.spokes).toBe(true);
+  });
+
+  it("casts neither rings nor spokes for a swimmer caged all round", () => {
+    const shut = castInCage(Math.PI * 2);
+    expect(shut.cast).toBe(true);
+    expect(shut.fallbacks).toBeGreaterThanOrEqual(1);
+    expect(shut.spokes).toBe(false);
+    expect(shut.vetoes["spokes:vetoed"]).toBeGreaterThanOrEqual(1);
   });
 
   it("shrinks under its own and the neurons' arcs, flees when edible, and ends the run", () => {
@@ -974,8 +1103,6 @@ function pinAccelTime(accelTime: number): void {
     player.accelTime = was;
   });
 }
-
-const ARENA_VIEW: ViewRect = { x: -1100, y: -1100, w: 2200, h: 2200 };
 
 function readHost(budget: number): ArcHost & { hurts: number; seen: boolean } {
   const host = { ...fakeHost(), budget, seen: true, readable: () => host.seen };
@@ -1161,6 +1288,81 @@ function pounceOutcome(gap: number, coverStep: number) {
   }
   return { sim, tellAt, released, cancelled };
 }
+
+/** A pounce set up from 200 units while a spoke of her own burns above the swimmer, who holds `stick` and drifts on `vy`. */
+function pounceOverSpoke(stick: number, vy: number) {
+  const sim = wardenFight(3);
+  sim.godMode = true;
+  sim.setView(ARENA_VIEW);
+  const w = wardenOf(sim.boss)!;
+  const boss = sim.bossCreature()!;
+  const arena = cortexArenaOf(sim.twist)!;
+  const p = sim.player;
+  let told = -1;
+  for (let i = 0; i < 150 && told < 0; i++) {
+    boss.x = -300;
+    boss.y = 0;
+    p.x = boss.x + boss.r + p.r + 200;
+    p.y = 0;
+    p.vx = 0;
+    p.vy = vy;
+    if (i === 0) {
+      arena.arcs.add({
+        shape: ArcShape.Spoke,
+        owner: w.id,
+        immune: w.id,
+        cx: p.x,
+        cy: p.y - p.r - 30,
+        angle: Math.PI,
+        inner: 0,
+        outer: 600,
+        charge: 0,
+        fire: 3,
+        width: WARDEN.arcWidth,
+      });
+    }
+    const events = stepN(sim, 1, { moveX: 0, moveY: stick, lunge: false });
+    if (events.some((e) => e.type === "bossTelegraph" && e.id === boss.id)) {
+      told = i;
+    }
+  }
+  return { told, refused: w.vetoes()["pounce:tell"] ?? 0 };
+}
+
+describe("the Warden's fresh proofs", () => {
+  it("admits a pounce over a live spoke only with an escape from the stick she holds", () => {
+    for (const vy of [60, -60]) {
+      const away = pounceOverSpoke(1, vy);
+      expect(away.told).toBeGreaterThanOrEqual(0);
+      const into = pounceOverSpoke(-1, vy);
+      expect(into.told).toBe(-1);
+      expect(into.refused).toBeGreaterThan(0);
+    }
+  });
+
+  it("never opens a spoke or ring cast while her pounce is told or in flight", () => {
+    const sim = wardenFight(5);
+    sim.godMode = true;
+    const w = wardenOf(sim.boss)!;
+    let casts = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      const before = w.stateName();
+      const events = stepN(sim, 1, {
+        moveX: Math.cos(i / 50),
+        moveY: Math.sin(i / 40),
+        lunge: false,
+      });
+      for (const e of events) {
+        if (e.type === "bossCast" && (e.phase === "tell" || e.phase === "fire")) {
+          casts++;
+          expect(before).not.toBe("pounce-telegraph");
+          expect(before).not.toBe("pounce");
+        }
+      }
+    }
+    expect(casts).toBeGreaterThan(4);
+  });
+});
 
 describe("the Cortex warning clock", () => {
   it("draws an arc's whole charge after the frame it appears in, at any frame rate", () => {

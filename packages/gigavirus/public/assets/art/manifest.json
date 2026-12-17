@@ -717,6 +717,17 @@
     "bodyRadius": 13
   },
   {
+    "key": "fx.macrophage.burst.drop",
+    "file": "fx.macrophage.burst.drop.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 4,
+    "fps": 8,
+    "loop": true,
+    "bodyRadius": 11
+  },
+  {
     "key": "boss.macrophage.lobe",
     "file": "boss.macrophage.lobe.png",
     "type": "sheet",
@@ -1304,16 +1315,6 @@
   {
     "key": "icon.gene.reroll",
     "file": "icon.gene.reroll.png",
-    "type": "image",
-    "frameWidth": 32,
-    "frameHeight": 32,
-    "frames": 1,
-    "fps": 0,
-    "loop": false
-  },
-  {
-    "key": "icon.gene.splicer",
-    "file": "icon.gene.splicer.png",
     "type": "image",
     "frameWidth": 32,
     "frameHeight": 32,

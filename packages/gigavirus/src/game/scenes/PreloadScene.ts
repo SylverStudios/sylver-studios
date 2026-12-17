@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { STAGES } from "../../sim/stages.ts";
 import { services } from "../services.ts";
+import { telemetry } from "../telemetry/index.ts";
 import { COLORS, pixelText } from "../ui/widgets.ts";
 import { transitionTo } from "./TransitionScene.ts";
 
@@ -9,6 +10,9 @@ export function logoScale(maxFrac = 0.82): number {
   const w = services.art.has("ui.logo") ? services.art.get("ui.logo").fw : 252;
   return Math.max(1, Math.floor((L.w * maxFrac) / w));
 }
+
+/** The start gate waits at most this long for the save to settle with the playtest server, then opens on the save it has. */
+const SAVE_SETTLE_MS = 4000;
 
 const NOT_ACTIVATION = new Set(["Escape", "Shift", "Control", "Alt", "Meta", "CapsLock", "Fn"]);
 
@@ -101,7 +105,7 @@ export class PreloadScene extends Phaser.Scene {
       Promise.all([services.audio.preload(), services.audio.preload(["music.title"])]),
       wait(4000),
     ]);
-    void Promise.all([assets, minTime, sounds])
+    void Promise.all([assets, minTime, sounds, telemetry.savesSettled(SAVE_SETTLE_MS)])
       .then(() => services.audio.probeAutoplay())
       .then((allowed) => {
         services.art.finalize(this);
