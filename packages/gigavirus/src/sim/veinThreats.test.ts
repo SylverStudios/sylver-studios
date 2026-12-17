@@ -6,14 +6,18 @@ import { MACROPHAGE, macrophageOf } from "./macrophage.ts";
 import { Sim } from "./sim.ts";
 import type { StageThreats } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
-import { viewFor } from "./bot.ts";
+import { botInput, viewFor } from "./bot.ts";
 import type { SimInput, ViewRect } from "./types.ts";
-import { veinCommitted } from "./veinBehaviors.ts";
+import { VEIN_LOCK, veinAttack, veinCommitted, veinTelling } from "./veinBehaviors.ts";
 import { VEIN_SLOTS, VEIN_THREAT, VeinThreats } from "./veinThreats.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
 const WIDE: ViewRect = { x: -450, y: -300, w: 900, h: 600 };
+const PHONE_ZONES = [
+  { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+  { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
+];
 
 function veinSim(view: ViewRect = WIDE): Sim {
   const sim = new Sim({ seed: 5, stageId: "vein", view });
@@ -52,7 +56,7 @@ function radiusAt(progress: number): number {
   return TUNING.startRadius + progress * (TUNING.criticalRadius - TUNING.startRadius);
 }
 
-function alertStarts(progress: number): Array<number> {
+function alertStarts(progress: number) {
   const sim = veinSim();
   sim.godMode = true;
   sim.setPlayerRadius(radiusAt(progress));
@@ -68,20 +72,27 @@ function alertStarts(progress: number): Array<number> {
     ids.add(c.id);
   }
   const at: Array<number> = [];
+  let most = 0;
   for (let i = 0; i < 60 * 2.6; i++) {
     for (const e of stepN(sim, 1)) {
       if (e.type === "alert" && ids.has(e.id)) {
         at.push(sim.time);
       }
     }
+    let open = 0;
     for (const c of sim.creatures) {
       if (ids.has(c.id)) {
+        const a = veinAttack(c);
+        if (a && (a.telling || a.kind === "chase")) {
+          open++;
+        }
         c.x = Math.max(-300, Math.min(300, c.x));
         c.y = Math.max(-200, Math.min(200, c.y));
       }
     }
+    most = Math.max(most, open);
   }
-  return at;
+  return { at, most };
 }
 
 describe("Vein threat host", () => {
@@ -222,14 +233,25 @@ describe("Vein threat host", () => {
     expect(events.some((e) => e.type === "heldBack" && e.id === c.id)).toBe(true);
   });
 
-  it("starts one commitment early, at least 1.4 s apart, and two after 45%", () => {
-    const early = alertStarts(0.2);
-    expect(early).toHaveLength(1);
-    expect(early[0]).toBeGreaterThanOrEqual(VEIN_THREAT.seenBefore);
-    const late = alertStarts(VEIN_SLOTS.huntersLateAt + 0.02);
-    expect(late).toHaveLength(2);
-    expect(late[1] - late[0]).toBeGreaterThanOrEqual(VEIN_SLOTS.alertGap - 1e-9);
-  });
+  it.each([
+    [0.05, 1],
+    [0.2, 2],
+    [0.6, 2],
+    [0.9, 3],
+  ] as const)(
+    "at progress %s keeps to the band's %i unresolved reads, each start at least .3 s apart",
+    (progress, reads) => {
+      const r = radiusAt(progress);
+      const band = VEIN_THREAT.readEdges.filter((e) => r >= e).length;
+      expect(VEIN_THREAT.reads[band]).toBe(reads);
+      const { at, most } = alertStarts(progress);
+      expect(most).toBe(reads);
+      expect(at[0]).toBeGreaterThanOrEqual(VEIN_THREAT.seenBefore);
+      for (let i = 1; i < at.length; i++) {
+        expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(VEIN_SLOTS.alertGap - 1e-9);
+      }
+    },
+  );
 
   it("defers a wind-up until the attacker has been fully in view and clear of the controls", () => {
     const sim = veinSim({ x: -150, y: -100, w: 300, h: 200 });
@@ -351,7 +373,7 @@ describe("Vein threat host", () => {
     expect(events.some((e) => e.type === "enemyLunge")).toBe(false);
   });
 
-  it("keeps one homing volley live at a time and credits each antibody with its read charge", () => {
+  it("holds one volley group per shooter until its last antibody is gone and credits each antibody with its read charge", () => {
     const sim = veinSim({ x: -700, y: -500, w: 1400, h: 1000 });
     sim.godMode = true;
     sim.setPlayerRadius(30);
@@ -368,6 +390,12 @@ describe("Vein threat host", () => {
         if (e.type === "enemyWindup" && windAt < 0) {
           windAt = sim.time;
         }
+        if (e.type === "enemyWindup" && e.kind === "charge") {
+          const own = sim.creatures.filter(
+            (c) => c.alive && c.species.id === "antibody" && c.parentId === e.id,
+          );
+          expect(own).toHaveLength(0);
+        }
         if (e.type === "antibodyFire") {
           fired.push([e.id, sim.time]);
           if (credit < 0) {
@@ -379,12 +407,202 @@ describe("Vein threat host", () => {
         }
       }
     }
-    expect(fired.length).toBeGreaterThanOrEqual(2);
-    for (let i = 1; i < fired.length; i++) {
-      expect(fired[i][1] - fired[i - 1][1]).toBeGreaterThan(2.6);
+    expect(new Set(fired.map(([id]) => id)).size).toBe(2);
+    for (const id of [a.id, b.id]) {
+      const own = fired.flatMap(([f, t]) => (f === id ? [t] : []));
+      for (let i = 1; i < own.length; i++) {
+        expect(own[i] - own[i - 1]).toBeGreaterThan((a.species.params.windup ?? 0.8) - dt);
+      }
     }
     expect(credit).toBeGreaterThanOrEqual((a.species.params.windup ?? 0.8) - dt);
     expect(windAt).toBeGreaterThan(0);
+  });
+
+  it("never has more than three volley groups reserved or live, even when their shooters die", () => {
+    const sim = veinSim({ x: -700, y: -500, w: 1400, h: 1000 });
+    sim.godMode = true;
+    sim.setPlayerRadius(30);
+    const shooters = [
+      [320, 0],
+      [-320, 0],
+      [0, 300],
+      [0, -300],
+      [260, 220],
+    ].map(([x, y]) => {
+      const c = sim.debugSpawn("bcell", x, y, 38);
+      c.age = 10;
+      return c;
+    });
+    let most = 0;
+    let killed = 0;
+    for (let i = 0; i < 60 * 10; i++) {
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "antibodyFire" && killed < 2) {
+          const c = shooters.find((s) => s.id === e.id);
+          if (c) {
+            c.alive = false;
+            killed++;
+          }
+        }
+      }
+      const groups = new Set<number>();
+      for (const c of sim.creatures) {
+        if (c.alive && c.species.id === "antibody") {
+          groups.add(c.parentId);
+        }
+      }
+      for (const s of shooters) {
+        if (s.alive && veinTelling(s)) {
+          expect(groups.has(s.id)).toBe(false);
+          groups.add(s.id);
+        }
+      }
+      expect(groups.size).toBeLessThanOrEqual(VEIN_THREAT.volleys);
+      most = Math.max(most, groups.size);
+    }
+    expect(killed).toBe(2);
+    expect(most).toBe(VEIN_THREAT.volleys);
+  });
+
+  it.each([
+    ["before the older tell's lock", 0],
+    ["after the older tell locked", 0.15],
+  ] as const)("retimes the newer of two close lunges when a wall closes %s", (_label, delay) => {
+    const sim = veinSim();
+    sim.godMode = true;
+    sim.setPlayerRadius(16);
+    const a = sim.debugSpawn("neutrophil", 110, 0, 26);
+    const b = sim.debugSpawn("neutrophil", -110, 20, 26);
+    a.age = 10;
+    b.age = 10;
+    const starts = new Map<number, number>();
+    const events: Array<SimEvent> = [];
+    for (let i = 0; i < 90 && starts.size < 2; i++) {
+      for (const e of stepN(sim, 1)) {
+        events.push(e);
+        if (e.type === "enemyWindup") {
+          starts.set(e.id, sim.time);
+        }
+      }
+    }
+    expect(starts.size).toBe(2);
+    const [first, second] = [...starts.entries()].sort((x, y) => x[1] - y[1]);
+    expect(second[1] - first[1]).toBeLessThan(VEIN_THREAT.pairGap);
+    events.push(...stepN(sim, Math.round(delay / dt)));
+    for (let k = 0; k < 8; k++) {
+      const t = (k / 8) * Math.PI * 2;
+      const wall = sim.debugSpawn("monocyte", Math.cos(t) * 54, Math.sin(t) * 54, 30);
+      wall.age = 10;
+    }
+    events.push(...stepN(sim, 60));
+    const cancels = events.filter((e) => e.type === "tellCancel");
+    expect(cancels).toEqual([{ type: "tellCancel", id: second[0], reason: "blocked" }]);
+    expect(events.some((e) => e.type === "attackLock" && e.id === first[0])).toBe(true);
+    expect(events.some((e) => e.type === "enemyLunge" && e.id === first[0])).toBe(true);
+    expect(events.some((e) => e.type === "enemyLunge" && e.id === second[0])).toBe(false);
+  });
+
+  it.each([false, true])(
+    "retimes the newer of two close lymphocyte alerts when a wall closes after the second (touch %s)",
+    (touch) => {
+      const sim = veinSim();
+      sim.setTouchInput(touch);
+      sim.godMode = true;
+      sim.setPlayerRadius(16);
+      const a = sim.debugSpawn("lymphocyte", 95, 0, 22);
+      const b = sim.debugSpawn("lymphocyte", -95, 20, 22);
+      a.age = 10;
+      b.age = 10;
+      const starts = new Map<number, number>();
+      const events: Array<SimEvent> = [];
+      for (let i = 0; i < 90 && starts.size < 2; i++) {
+        for (const e of stepN(sim, 1)) {
+          events.push(e);
+          if (e.type === "alert") {
+            starts.set(e.id, sim.time);
+          }
+        }
+      }
+      expect(starts.size).toBe(2);
+      const [first, second] = [...starts.entries()].sort((x, y) => x[1] - y[1]);
+      expect(second[1] - first[1]).toBeLessThan(VEIN_THREAT.pairGap);
+      events.push(...stepN(sim, 9));
+      for (let k = 0; k < 8; k++) {
+        const t = (k / 8) * Math.PI * 2;
+        const wall = sim.debugSpawn("monocyte", Math.cos(t) * 54, Math.sin(t) * 54, 30);
+        wall.age = 10;
+      }
+      events.push(...stepN(sim, 60));
+      const cancels = events.filter((e) => e.type === "tellCancel");
+      expect(cancels).toEqual([{ type: "tellCancel", id: second[0], reason: "blocked" }]);
+      expect(events.some((e) => e.type === "attackLock" && e.id === first[0])).toBe(true);
+      expect(events.some((e) => e.type === "huntChase" && e.id === first[0])).toBe(true);
+      expect(events.some((e) => e.type === "huntChase" && e.id === second[0])).toBe(false);
+    },
+  );
+
+  it("re-proves every tell, pursuits included, before it releases (bot, touch, phone controls)", () => {
+    const sim = new Sim({ seed: 424, stageId: "vein", view: WIDE });
+    sim.setTouchInput(true);
+    sim.setControlZones(PHONE_ZONES);
+    sim.godMode = true;
+    const r = radiusAt(0.18);
+    const opened = new Map<number, number>();
+    const locked = new Map<number, number>();
+    const released: Array<[number, number]> = [];
+    const kinds = new Set<string>();
+    for (let i = 0; i < 60 * 60; i++) {
+      sim.setPlayerRadius(r);
+      sim.setView(viewFor(sim, 0.46));
+      sim.step(dt, botInput(sim, { skill: 1 }));
+      for (const e of sim.drainEvents()) {
+        if (e.type === "alert" || e.type === "enemyWindup") {
+          opened.set(e.id, sim.time);
+        } else if (e.type === "attackLock") {
+          locked.set(e.id, sim.time);
+        } else if (e.type === "huntChase" || e.type === "enemyLunge" || e.type === "antibodyFire") {
+          kinds.add(e.type);
+          released.push([e.id, sim.time]);
+          expect(locked.get(e.id) ?? -1).toBeGreaterThanOrEqual(opened.get(e.id) ?? 0);
+          expect(sim.time - (locked.get(e.id) ?? 0)).toBeGreaterThan(VEIN_LOCK - 2 * dt);
+        }
+      }
+    }
+    expect(kinds).toEqual(new Set(["huntChase", "enemyLunge"]));
+    expect(released.length).toBeGreaterThan(10);
+  });
+
+  it("leads a moving swimmer, then freezes a lunge's aim for its last .40 s", () => {
+    const sim = veinSim();
+    sim.godMode = true;
+    sim.setPlayerRadius(16);
+    const n = sim.debugSpawn("neutrophil", 120, -40, 26);
+    n.age = 10;
+    const move: SimInput = { moveX: 0, moveY: 1, lunge: false };
+    let lockAt = -1;
+    let lockHeading = 0;
+    let released = false;
+    let aimed = 0;
+    for (let i = 0; i < 120 && !released; i++) {
+      for (const e of stepN(sim, 1, move)) {
+        if (e.type === "attackLock" && e.id === n.id) {
+          lockAt = sim.time;
+          lockHeading = n.heading;
+          const p = sim.player;
+          aimed = Math.atan2(p.y - n.y, p.x - n.x);
+        }
+        if (e.type === "enemyLunge" && e.id === n.id) {
+          released = true;
+          expect(sim.time - lockAt).toBeGreaterThan(VEIN_LOCK - 2 * dt);
+          expect(n.heading).toBeCloseTo(lockHeading, 9);
+        }
+      }
+      if (lockAt > 0 && !released) {
+        expect(n.heading).toBeCloseTo(lockHeading, 9);
+      }
+    }
+    expect(released).toBe(true);
+    expect(Math.sin(lockHeading - aimed)).toBeLessThan(0);
   });
 
   it("takes an antibody's credit away while it flies under a thumb", () => {

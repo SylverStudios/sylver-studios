@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "../../sim/events.ts";
 import { botInput, viewFor } from "../../sim/bot.ts";
+import { defaultSave, parseSave, serializeSave } from "../../sim/save.ts";
+import type { SaveData } from "../../sim/save.ts";
 import { Sim } from "../../sim/sim.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import { FLUSH_AT, PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
+import { SaveSync } from "./saves.ts";
+import type { SaveDisk, SaveTransport } from "./saves.ts";
 import {
   LIMITS,
   PLAYTEST_SERVICE,
@@ -327,6 +331,218 @@ describe("telemetry client", () => {
   });
 });
 
+function played(runs: number, dna = 40): SaveData {
+  const save = defaultSave();
+  save.stats.runs = runs;
+  save.meta.dna = dna;
+  return save;
+}
+
+interface Posted {
+  v: number;
+  iid: string;
+  who: string;
+  seq: number;
+  save: string;
+}
+
+class SaveServer implements SaveTransport {
+  readonly gets: Array<string> = [];
+  readonly posts: Array<Posted> = [];
+  stored: string | null = null;
+  fail = false;
+  hold: Array<() => void> | null = null;
+  onGet: () => void = () => {};
+
+  get(url: string): Promise<Reply> {
+    this.gets.push(url);
+    this.onGet();
+    return Promise.resolve(
+      this.stored === null
+        ? { ok: false, status: 404, text: '{"ok":false,"error":"no save"}' }
+        : { ok: true, status: 200, text: JSON.stringify({ ok: true, save: this.stored }) },
+    );
+  }
+
+  post(_url: string, body: string): Promise<Reply> {
+    if (this.fail) {
+      return Promise.reject(new Error("offline"));
+    }
+    const sent: Posted = JSON.parse(body);
+    const land = () => {
+      this.posts.push(sent);
+    };
+    if (this.hold) {
+      return new Promise((resolve) => {
+        this.hold?.push(() => {
+          land();
+          resolve({ ok: true, status: 200, text: '{"ok":true}' });
+        });
+      });
+    }
+    land();
+    return Promise.resolve({ ok: true, status: 200, text: '{"ok":true}' });
+  }
+}
+
+/** A device's save key: null when absent, undefined when unreadable; `full` refuses writes. */
+class Disk implements SaveDisk {
+  text: string | null | undefined;
+  full = false;
+  writes = 0;
+
+  constructor(text: string | null) {
+    this.text = text;
+  }
+
+  read(): string | null | undefined {
+    return this.text;
+  }
+
+  write(text: string): boolean {
+    if (this.full || this.text === undefined) {
+      return false;
+    }
+    this.writes++;
+    this.text = text;
+    return true;
+  }
+}
+
+/** What the playtest server keeps for one install: the post with the highest sequence. */
+function newest(posts: ReadonlyArray<Posted>): Posted | undefined {
+  return posts.reduce<Posted | undefined>((a, b) => (a && a.seq >= b.seq ? a : b), undefined);
+}
+
+function idle(): boolean {
+  return false;
+}
+
+function unreadable(): Disk {
+  const disk = new Disk(null);
+  disk.text = undefined;
+  return disk;
+}
+
+describe("telemetry saves", () => {
+  const url = "https://play.example/api/playtest/save";
+
+  it("restore the alias's stored save onto a device with no save, written and read back first", async () => {
+    const io = new SaveServer();
+    io.stored = serializeSave(played(9, 120));
+    const disk = new Disk(null);
+    const sync = new SaveSync(url, io, { iid: "installnew1", who: "R J" });
+    const back = await sync.restore(disk, idle);
+    expect(back?.stats.runs).toBe(9);
+    expect(back?.meta.dna).toBe(120);
+    expect(io.gets).toEqual([`${url}?who=R%20J`]);
+    expect(parseSave(disk.text).stats.runs).toBe(9);
+    expect(await sync.restore(disk, idle)).toBeNull();
+    expect(io.gets).toHaveLength(1);
+  });
+
+  it("never restore over a save already on disk, even one storage can read but not write", async () => {
+    const io = new SaveServer();
+    io.stored = serializeSave(played(9));
+    const full = new Disk(serializeSave(played(9)));
+    full.full = true;
+    const sync = new SaveSync(url, io, { iid: "installnew1", who: "RJ" });
+    expect(await sync.restore(full, idle)).toBeNull();
+    const reset = new Disk(serializeSave(defaultSave()));
+    expect(await sync.restore(reset, idle)).toBeNull();
+    expect(parseSave(reset.text).stats.runs).toBe(0);
+    expect(await sync.restore(unreadable(), idle)).toBeNull();
+    expect(io.gets).toHaveLength(0);
+  });
+
+  it("leave the disk alone when another tab saves or a run starts while the stored save is on its way", async () => {
+    const io = new SaveServer();
+    io.stored = serializeSave(played(9));
+    const disk = new Disk(null);
+    io.onGet = () => {
+      disk.text = serializeSave(played(27));
+    };
+    const sync = new SaveSync(url, io, { iid: "installnew1", who: "RJ" });
+    expect(await sync.restore(disk, idle)).toBeNull();
+    expect(parseSave(disk.text).stats.runs).toBe(27);
+    expect(disk.writes).toBe(0);
+    let running = false;
+    io.onGet = () => {
+      running = true;
+    };
+    const clean = new Disk(null);
+    expect(await sync.restore(clean, () => running)).toBeNull();
+    expect(clean.text).toBeNull();
+  });
+
+  it("restore nothing when the disk refuses the write, without an alias, or from an empty or missing save", async () => {
+    const io = new SaveServer();
+    io.stored = serializeSave(played(4));
+    const full = new Disk(null);
+    full.full = true;
+    expect(await new SaveSync(url, io, { iid: "installnew1", who: "RJ" }).restore(full, idle)).toBe(
+      null,
+    );
+    expect(full.text).toBeNull();
+    expect(
+      await new SaveSync(url, io, { iid: "installnew1", who: "" }).restore(new Disk(null), idle),
+    ).toBeNull();
+    expect(io.gets).toHaveLength(1);
+    io.stored = null;
+    expect(
+      await new SaveSync(url, io, { iid: "installnew1", who: "RJ" }).restore(new Disk(null), idle),
+    ).toBeNull();
+    io.stored = serializeSave(defaultSave());
+    const empty = new Disk(null);
+    expect(
+      await new SaveSync(url, io, { iid: "installnew1", who: "RJ" }).restore(empty, idle),
+    ).toBe(null);
+    expect(empty.text).toBeNull();
+  });
+
+  it("post a played save under the alias and install once per change, and retry after a failure", async () => {
+    const io = new SaveServer();
+    const sync = new SaveSync(url, io, { iid: "installold1", who: "RJ" }, () => 0);
+    expect(await sync.push(defaultSave())).toBe(false);
+    const save = played(3);
+    expect(await sync.push(save)).toBe(true);
+    expect(io.posts[0]).toMatchObject({ v: SCHEMA_VERSION, iid: "installold1", who: "RJ", seq: 1 });
+    expect(parseSave(io.posts[0].save)).toEqual(parseSave(serializeSave(save)));
+    expect(await sync.push(save)).toBe(false);
+    save.stats.runs = 4;
+    io.fail = true;
+    expect(await sync.push(save)).toBe(false);
+    io.fail = false;
+    expect(await sync.push(save)).toBe(true);
+    expect(io.posts.map((p) => p.seq)).toEqual([1, 3]);
+    expect(await new SaveSync(url, io, { iid: "installold1", who: "" }).push(played(5))).toBe(
+      false,
+    );
+    expect(io.posts).toHaveLength(2);
+  });
+
+  it("number posts so a delayed older one cannot replace a newer save", async () => {
+    const io = new SaveServer();
+    io.hold = [];
+    let now = 1000;
+    const sync = new SaveSync(url, io, { iid: "installold1", who: "RJ" }, () => now);
+    const seven = sync.push(played(7));
+    now = 999;
+    const eight = sync.push(played(8));
+    const release = io.hold;
+    io.hold = null;
+    release[1]();
+    release[0]();
+    await Promise.all([seven, eight]);
+    expect(await sync.push(played(8))).toBe(false);
+    expect(io.posts.map((p) => parseSave(p.save).stats.runs)).toEqual([8, 7]);
+    expect(parseSave(newest(io.posts)?.save).stats.runs).toBe(8);
+    const later = new SaveSync(url, io, { iid: "installold1", who: "RJ" }, () => 2000);
+    expect(await later.push(played(9))).toBe(true);
+    expect(io.posts.at(-1)?.seq).toBe(2000);
+  });
+});
+
 describe("telemetry tracker", () => {
   const flight = fly(11, 150, { track: true });
   const rows = flight.rows;
@@ -643,6 +859,108 @@ describe("telemetry boss fight", () => {
     expect(fired).toMatchObject({ kind: "inhale", target: "lane" });
     expect(Number(fired?.lock)).toBeCloseTo(lockedAt, 2);
     expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
+  });
+});
+
+describe("Vein attack ledger", () => {
+  it("records a lymphocyte's pursuit from its alert to its chase", () => {
+    const sim = new Sim({ seed: 5, stageId: "vein" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const l = sim.debugSpawn("lymphocyte", 60, 0, 22);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "alert", id: l.id, x: 60, y: 0 }]);
+    const alertAt = sim.time;
+    for (let i = 0; i < 42; i++) {
+      frame([]);
+    }
+    frame([{ type: "huntChase", id: l.id }]);
+    const chaseAt = sim.time;
+    tracker.end(sim, "quit");
+    const chase = of(rows, "attack").find((a) => a.kind === "chase");
+    expect(chase).toMatchObject({ actor: "lymphocyte", out: "end" });
+    expect(Number(chase?.start)).toBeCloseTo(alertAt, 2);
+    expect(Number(chase?.rel)).toBeCloseTo(chaseAt, 2);
+    expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
+  });
+});
+
+describe("Cortex links in the attack ledger", () => {
+  it("records one link per bolt with its closest approach, its own hits and what it baited", () => {
+    const sim = new Sim({ seed: 5, stageId: "cortex" });
+    sim.clearCreatures();
+    const { rows, tracker } = tracked(sim);
+    const p = sim.player;
+    p.x = 0;
+    p.y = 0;
+    sim.setView({ x: -500, y: -500, w: 1000, h: 1000 });
+    tracker.begin(sim);
+    const a = sim.debugSpawn("neuron", -200, 100, 60);
+    const b = sim.debugSpawn("interneuron", 200, 100, 40);
+    const far = sim.debugSpawn("neuron", -200, -400, 60);
+    const prey = sim.debugSpawn("microglia", 0, 100, 30);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    const bolt = { type: "linkTell", actor: b.id, a: a.id, b: b.id, width: 6 } as const;
+    frame([
+      { ...bolt, arc: 7, harmless: false },
+      { ...bolt, arc: 8, actor: far.id, a: far.id, b: a.id, harmless: true },
+    ]);
+    p.y = 50;
+    for (let i = 0; i < 10; i++) {
+      frame([]);
+    }
+    p.y = 20;
+    frame([
+      { type: "linkFire", arc: 7 },
+      { type: "linkBait", arc: 7, id: prey.id, lured: true, edible: true },
+    ]);
+    frame([{ ...hitBy(sim, 0, "arc"), arcId: 7 }]);
+    frame([hitBy(sim, b.id, "interneuron")]);
+    frame([
+      { type: "linkEnd", arc: 7 },
+      { type: "linkCancel", arc: 8 },
+    ]);
+    p.y = 100;
+    frame([
+      {
+        type: "eat",
+        id: prey.id,
+        species: "microglia",
+        x: 0,
+        y: 100,
+        r: 22,
+        score: 1,
+        gain: 1,
+        pounce: false,
+        frenzy: 0,
+        byClone: false,
+        boss: false,
+      },
+    ]);
+    for (let i = 0; i < 3 * 60; i++) {
+      frame([]);
+    }
+    tracker.end(sim, "quit");
+    const attacks = of(rows, "attack");
+    expect(attacks).toHaveLength(2);
+    const link = attacks.find((x) => x.kind === "link");
+    expect(link).toMatchObject({ actor: "interneuron", out: "hit", bait: "eat", lured: true });
+    expect(Number(link?.gap)).toBeCloseTo(50 - 6 - p.r, 1);
+    const inset = 0.62;
+    const ax = -200 + 60 * inset;
+    expect(Number(link?.seg)).toBeCloseTo(-ax / (200 - 40 * inset - ax), 2);
+    expect(Number(link?.readMs)).toBeGreaterThan(0);
+    expect(attacks.find((x) => x.kind === "preview")).toMatchObject({ out: "cancel", rel: null });
+    const [zap, touch] = of(rows, "hit");
+    expect(zap).toMatchObject({ src: "arc", atk: "link", atkId: link?.id });
+    expect(touch).toMatchObject({ src: "interneuron", atk: "contact", atkId: null });
+    expect(rows.map((x) => eventProblem(x)).filter((x) => x !== null)).toEqual([]);
   });
 });
 

@@ -7,6 +7,7 @@ import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { VeinThreats } from "./veinThreats.ts";
 import { CortexThreats } from "./cortex/threats.ts";
+import { Feast } from "./feast.ts";
 import { feedPaceGain } from "./feedPace.ts";
 import { touchesView, underControl } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
@@ -67,6 +68,7 @@ export interface PlayerState {
   lungeInvuln: number;
   lungeCharges: number;
   lungeCd: number;
+  lungeCdFrom: number;
   lungeDirX: number;
   lungeDirY: number;
   xp: number;
@@ -217,6 +219,7 @@ export class Sim {
   view: ViewRect;
   private controlZones: ReadonlyArray<ViewZone> = [];
   boss: ApexBoss | null = null;
+  private feast: Feast | null = null;
   readonly twist: StageTwist | null;
   readonly drift: Vec2 = { x: 0, y: 0 };
   readonly pulseFlow: Vec2 = { x: 0, y: 0 };
@@ -297,6 +300,7 @@ export class Sim {
       lungeInvuln: 0,
       lungeCharges: 1,
       lungeCd: 0,
+      lungeCdFrom: 0,
       lungeDirX: 1,
       lungeDirY: 0,
       xp: 0,
@@ -564,13 +568,10 @@ export class Sim {
       this.stepMutations(dt);
       this.stepTimers(dt);
     }
+    this.stepFeast();
     this.refreshEdibility(true);
     this.stepPhase(dt);
-    this.director.update(
-      this.directorHost(),
-      dt,
-      this.phase === "feed" || (this.phase === "boss" && this.boss !== null && !this.boss.feeds),
-    );
+    this.director.update(this.directorHost(), dt, this.phase === "feed");
     if (this.twist) {
       this.twist.update(this.twistHost(), dt);
     }
@@ -658,6 +659,7 @@ export class Sim {
         p.lungeCharges++;
         this.emit({ type: "lungeReady", charges: p.lungeCharges });
         if (p.lungeCharges < s.lungeCharges) {
+          p.lungeCdFrom = this.time + p.lungeCd;
           p.lungeCd += s.lungeCooldown;
         } else {
           p.lungeCd = 0;
@@ -720,6 +722,7 @@ export class Sim {
     this.pulseFlow.y = 0;
     if (p.lungeCharges === this.stats.lungeCharges) {
       p.lungeCd = this.stats.lungeCooldown;
+      p.lungeCdFrom = this.time;
     }
     p.lungeCharges--;
     this.run.lunges++;
@@ -769,6 +772,7 @@ export class Sim {
       releaseTell: gate?.releaseTell
         ? (c) => gate.releaseTell?.(c, this.threatHost()) ?? true
         : undefined,
+      lockTell: gate?.lockTell ? (c) => gate.lockTell?.(c, this.threatHost()) ?? true : undefined,
       rimFollow:
         dish && DISH_PRESSURE.followBand > 0
           ? {
@@ -853,6 +857,8 @@ export class Sim {
     const out = this.steer;
     const p = this.player;
     const guide = this.phase === "feed" && this.stageThreats?.guide ? this.threatHost() : null;
+    const feastBoss = this.feast?.open ? this.bossCreature() : undefined;
+    const edibleR = feastBoss ? this.currentEdibleRadius() : 0;
     for (const c of this.creatures) {
       if (!c.alive) {
         continue;
@@ -891,6 +897,9 @@ export class Sim {
           this.integrateCreature(c, dt, 1e6);
         }
         continue;
+      }
+      if (feastBoss && c.stun <= 0) {
+        this.feast?.steer(c, feastBoss, this.time, edibleR, out);
       }
       if (ctx.safeR > 0 && c.stun <= 0 && c.species.spawnWeight > 0 && c.r >= ctx.edibleR) {
         this.keepClear(c, ctx.safeR, out);
@@ -1345,7 +1354,7 @@ export class Sim {
     this.hit(c, nx, ny, 0, 0, "", credit);
   }
 
-  hurtPlayer(fromX: number, fromY: number, source = "arc"): boolean {
+  hurtPlayer(fromX: number, fromY: number, source = "arc", arcId?: number): boolean {
     const p = this.player;
     const active = this.fighting();
     if (!p.alive || !active || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
@@ -1354,7 +1363,7 @@ export class Sim {
     const dx = fromX - p.x;
     const dy = fromY - p.y;
     const d = len(dx, dy);
-    this.hit(null, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY, source);
+    this.hit(null, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY, source, undefined, arcId);
     return true;
   }
 
@@ -1366,6 +1375,7 @@ export class Sim {
     fromY = 0,
     source = "",
     credit?: HitCredit,
+    arcId?: number,
   ): void {
     const p = this.player;
     const s = this.stats;
@@ -1396,6 +1406,7 @@ export class Sim {
       bySpecies: c ? c.species.id : source,
       fatal: p.capsid <= 0 && !(s.dormant && !p.dormantUsed),
       ...credit,
+      ...(arcId === undefined ? null : { arcId }),
     });
     if (s.titan && c) {
       this.shrinkCreature(c, 0.3, "titan");
@@ -1588,7 +1599,11 @@ export class Sim {
       this.run.pounces++;
     }
     if (!byClone && !isSpill && this.mods.lungeRefund > 0 && p.lungeCharges < s.lungeCharges) {
-      p.lungeCd = Math.max(0.001, p.lungeCd - s.lungeCooldown * this.mods.lungeRefund);
+      p.lungeCd = Math.max(
+        0.001,
+        p.lungeCdFrom + TUNING.lunge.refundFloor - this.time,
+        p.lungeCd - s.lungeCooldown * this.mods.lungeRefund,
+      );
     }
     this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
     const isBoss = isApex(c.species);
@@ -2270,6 +2285,9 @@ export class Sim {
     if (this.phase === "feed" && p.r >= this.stage.criticalRadius) {
       this.phase = "critical";
       this.phaseTimer = TUNING.boss.warningTime;
+      if (bossDef(this.stage.bossSpecies).feast) {
+        this.feast = new Feast(this.creatures);
+      }
       this.emit({ type: "criticalMass" });
     } else if (this.phase === "critical") {
       this.phaseTimer -= dt;
@@ -2313,6 +2331,65 @@ export class Sim {
     if (bossBody) {
       bossBody.r *= this.mods.bossScale;
     }
+    if (bossBody && def.feast) {
+      (this.feast ??= new Feast(this.creatures)).arrive(
+        this.time,
+        this.baseTopSpeed(),
+        this.efficiency(),
+      );
+    }
+  }
+
+  private stepFeast(): void {
+    const f = this.feast;
+    const b = this.boss;
+    if (!f?.open || !f.arrived || !b) {
+      return;
+    }
+    const m = this.bossCreature();
+    if (!m || !m.alive || m.r < this.bossEdibleRadius()) {
+      f.close();
+      return;
+    }
+    const meals = f.meals(
+      this.time,
+      m,
+      (id) => this.byId.get(id),
+      this.player,
+      this.currentEdibleRadius(),
+    );
+    for (const meal of meals) {
+      const c = meal.prey;
+      const before = m.r * m.r;
+      this.despawn(c);
+      f.owing += meal.credit;
+      this.feastGrow(f, m);
+      this.emit({
+        type: "bossEat",
+        eaterId: m.id,
+        eater: "boss",
+        preyId: c.id,
+        species: c.species.id,
+        preyMass: c.r * c.r,
+        eaterGain: meal.credit,
+        bossMassBefore: before,
+        bossMassAfter: m.r * m.r,
+        x: c.x,
+        y: c.y,
+      });
+    }
+    this.feastGrow(f, m);
+  }
+
+  private feastGrow(f: Feast, m: Creature): void {
+    const area = f.growth(m, this.player);
+    if (area > 0) {
+      m.r = Math.sqrt(m.r * m.r + area);
+    }
+  }
+
+  feastLeft(): number {
+    return this.feast?.left() ?? 0;
   }
 
   beginEvolution(): Array<MutationDef> {
@@ -2608,6 +2685,8 @@ export class Sim {
     h.player.alive = p.alive && this.phase !== "dead";
     h.edibleR = this.edibleRadius();
     h.topSpeed = this.topSpeed();
+    h.baseTop = this.baseTopSpeed();
+    h.creatureSpeed = this.mods.creatureSpeedMult;
     h.reversal = reversal;
     h.progress = this.progress();
     h.graceR = this.graceRadius();
@@ -2651,6 +2730,7 @@ export class Sim {
       seenThreats: this.seenThreats,
       time: this.time,
       introduced: this.introduced,
+      spared: this.feast ? (id) => this.feast?.has(id) ?? false : undefined,
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       newGroupId: () => this.nextGroup++,
@@ -2693,6 +2773,7 @@ export class Sim {
       emit: (e) => this.emit(e),
       twist: this.twist,
       mods: this.mods,
+      feastPrey: (id) => this.feast?.has(id) ?? false,
     };
   }
 
@@ -2729,7 +2810,7 @@ export class Sim {
       topSpeed: this.topSpeed(),
       creatureById: (id) => this.byId.get(id),
       shrinkCreature: (c, frac, source) => this.shrinkCreature(c, frac, source),
-      hurtPlayer: (x, y) => this.hurtPlayer(x, y),
+      hurtPlayer: (x, y, arcId) => this.hurtPlayer(x, y, "arc", arcId),
       mods: this.mods,
     };
   }

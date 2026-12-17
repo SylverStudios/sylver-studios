@@ -610,7 +610,7 @@ export class MacrophageBoss implements ApexBoss {
       if (o === c || isApex(o.species) || isBossPart(o.species) || o.species.hazard) {
         return;
       }
-      if (o.r > c.r * 0.45 || o.species.id === "spill") {
+      if (o.r > c.r * 0.45 || o.species.id === "spill" || host.feastPrey?.(o.id)) {
         return;
       }
       if (len(o.x - c.x, o.y - c.y) < c.r * 0.95 + o.r * 0.5) {
@@ -780,5 +780,6 @@ export const MACROPHAGE_BOSS: BossDef = {
   labelColor: 0xff_c8_8a,
   partColor: 0xff_a8_3a,
   partEmptyColor: 0x40_18_10,
+  feast: true,
   create: (host, x, y) => new MacrophageBoss(host, x, y),
 };

@@ -132,33 +132,41 @@ function write(o: Moving, key: string, v: number): void {
   }
 }
 
+function settleTweens(scene: Phaser.Scene, o: GO, saved: Array<[Moving, string, number]>): void {
+  if (hasBounds(o) && isMoving(o)) {
+    for (const tween of scene.tweens.getTweensOf(o)) {
+      if (tween.loop !== 0) {
+        continue;
+      }
+      for (const td of tween.data) {
+        if (!("getEndValue" in td) || td.yoyo || td.repeat !== 0) {
+          continue;
+        }
+        const now = read(o, td.key);
+        if (now === null || tween.targets[td.targetIndex] !== o) {
+          continue;
+        }
+        const end = td.getEndValue(o, td.key, now, td.targetIndex, tween.totalTargets, tween);
+        if (Number.isFinite(end)) {
+          saved.push([o, td.key, now]);
+          write(o, td.key, end);
+        }
+      }
+    }
+  }
+  if (isContainer(o)) {
+    for (const child of o.list) {
+      settleTweens(scene, child, saved);
+    }
+  }
+}
+
 function restingBounds(scene: Phaser.Scene, o: GO & Bounded): Phaser.Geom.Rectangle | null {
-  if (!isMoving(o)) {
-    return inkBounds(o);
-  }
-  const saved: Array<[string, number]> = [];
-  for (const tween of scene.tweens.getTweensOf(o)) {
-    if (tween.loop !== 0) {
-      continue;
-    }
-    for (const td of tween.data) {
-      if (!("getEndValue" in td) || td.yoyo || td.repeat !== 0) {
-        continue;
-      }
-      const now = read(o, td.key);
-      if (now === null || tween.targets[td.targetIndex] !== o) {
-        continue;
-      }
-      const end = td.getEndValue(o, td.key, now, td.targetIndex, tween.totalTargets, tween);
-      if (Number.isFinite(end)) {
-        saved.push([td.key, now]);
-        write(o, td.key, end);
-      }
-    }
-  }
+  const saved: Array<[Moving, string, number]> = [];
+  settleTweens(scene, o, saved);
   const b = inkBounds(o);
-  for (const [key, v] of saved.reverse()) {
-    write(o, key, v);
+  for (const [target, key, v] of saved.reverse()) {
+    write(target, key, v);
   }
   return b;
 }

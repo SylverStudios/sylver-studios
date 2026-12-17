@@ -27,6 +27,7 @@ export interface DirectorHost {
   seenThreats: ReadonlySet<string>;
   time?: number;
   introduced?: ReadonlyMap<string, number>;
+  spared?(id: number): boolean;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   despawn(c: Creature): void;
   newGroupId(): number;
@@ -687,7 +688,7 @@ export class Director {
     const screen = Math.max(v.w, v.h);
     let excess = this.countPopulation(host) - Math.round(this.targetPopulation(host) * 1.1);
     for (const c of host.creatures) {
-      if (!c.alive || c.noCull || c.species.behavior === "spill") {
+      if (!c.alive || c.noCull || c.species.behavior === "spill" || host.spared?.(c.id)) {
         continue;
       }
       const margin = c.r + 40;

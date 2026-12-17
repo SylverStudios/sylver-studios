@@ -28,6 +28,9 @@ export interface ThreatHost {
   player: ThreatPlayer;
   edibleR: number;
   topSpeed: number;
+  /** The base top speed hostile pursuits and antibodies are scaled from, and the run's creature speed. */
+  baseTop?: number;
+  creatureSpeed?: number;
   reversal: number;
   progress: number;
   graceR: number;
@@ -81,6 +84,7 @@ export interface StageThreats {
   update(host: ThreatHost, dt: number): void;
   allowHit(c: Creature, host: ThreatHost): boolean;
   admitAlert?(c: Creature, host: ThreatHost): boolean;
+  lockTell?(c: Creature, host: ThreatHost): boolean;
   releaseTell?(c: Creature, host: ThreatHost): boolean;
   credit?(c: Creature, host: ThreatHost): HitCredit;
   guide?(c: Creature, host: ThreatHost, out: Steer): void;

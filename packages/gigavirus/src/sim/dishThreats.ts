@@ -1,7 +1,8 @@
 import type { Steer } from "./behaviors.ts";
 import { DISH_PRESSURE, chaseSpeed } from "./dishPressure.ts";
+import { EXIT, exitClear } from "./exitTest.ts";
+import type { ExitWorld } from "./exitTest.ts";
 import { approachAngle, clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
-import { slideOnDish } from "./player.ts";
 import type { PlayerBody } from "./player.ts";
 import type { Rng } from "./rng.ts";
 import {
@@ -30,7 +31,6 @@ import type {
   ThreatHost,
   ThreatReader,
 } from "./threatGate.ts";
-import { TUNING } from "./tuning.ts";
 import type { Creature } from "./types.ts";
 
 export type { ThreatHost, ThreatPlayer } from "./threatGate.ts";
@@ -242,15 +242,6 @@ const COVER: CoverNumbers = {
 };
 const BODY = { x: 0, y: 0, h: 0 };
 
-export const EXIT = {
-  step: 1 / 60,
-  min: 1.5,
-  max: 2.6,
-  after: 0.3,
-  headings: 16,
-  mags: [1, 0.8],
-} as const;
-
 interface ExitCandidate {
   c: Creature;
   plan?: Plan;
@@ -327,21 +318,6 @@ function cancelReason(
     return "blocked";
   }
   return gone && c.r >= host.edibleR ? "lost-target" : "interrupted";
-}
-
-function stepBody(host: ThreatHost, body: PlayerBody, mx: number, my: number, dt: number): void {
-  if (host.steer) {
-    host.steer(body, mx, my, dt);
-    return;
-  }
-  const top = host.topSpeed;
-  const accel = top / TUNING.player.accelTime;
-  const tx = mx * top - body.vx;
-  const ty = my * top - body.vy;
-  const d = len(tx, ty);
-  const k = d > accel * dt ? (accel * dt) / d : 1;
-  body.vx += tx * k;
-  body.vy += ty * k;
 }
 
 export class DishThreats implements StageThreats, ThreatReader {
@@ -1376,8 +1352,6 @@ export class DishThreats implements StageThreats, ThreatReader {
     const u = p.r;
     const c = cand.c;
     const now = host.time;
-    const keep = PULSE.clearance * u;
-    const step = EXIT.step;
     const top = host.topSpeed;
     let last = 0;
     for (const a of this.attacks.values()) {
@@ -1444,155 +1418,78 @@ export class DishThreats implements StageThreats, ThreatReader {
         blockers.push(o);
       }
     }
-    const sp = len(p.vx, p.vy);
-    const hold = Math.max(sp, top);
-    const hx = sp > 1 ? p.vx / hold : 0;
-    const hy = sp > 1 ? p.vy / hold : 0;
-    const lunge = p.lunge ?? 0;
-    const n = EXIT.headings;
-    const mags = EXIT.mags;
-    const body: PlayerBody = { x: 0, y: 0, vx: 0, vy: 0, r: u };
     const pull = { x: 0, y: 0 };
     const other = { x: 0, y: 0 };
     const at = { x: 0, y: 0 };
-    const flow = { x: 0, y: 0 };
-    const water = { x: 0, y: 0 };
     const reach = cand.pulse ? pulseReach(c) : 0;
-    const dashAt = Math.max(reactLeft, lunge, step);
-    const dashV = top * TUNING.lunge.speedMult;
-    const ok: Array<boolean> = [];
-    const key: Array<boolean> = [];
-    for (let j = 0; j < n; j++) {
-      const dx = Math.cos((j * 2 * Math.PI) / n);
-      const dy = Math.sin((j * 2 * Math.PI) / n);
-      let any = false;
-      for (const mag of dash ? [...mags, -1] : mags) {
-        const dashing = mag < 0;
-        const m = dashing ? 1 : mag;
-        body.x = p.x;
-        body.y = p.y;
-        body.vx = p.vx;
-        body.vy = p.vy;
-        water.x = p.flowX ?? 0;
-        water.y = p.flowY ?? 0;
+    const world: ExitWorld = {
+      start: () => {
         for (const q of pursuers) {
           q.x = q.c.x;
           q.y = q.c.y;
           q.vx = q.c.vx;
           q.vy = q.c.vy;
         }
-        let clear = true;
-        for (let i = 1; i * step <= end + 1e-9 && clear; i++) {
-          const t = i * step;
-          if (t > lunge + 1e-9) {
-            if (lunge > 0 && t - step <= lunge + 1e-9) {
-              const s0 = len(body.vx, body.vy) || 1;
-              body.vx = (body.vx / s0) * top * TUNING.lunge.exitMult;
-              body.vy = (body.vy / s0) * top * TUNING.lunge.exitMult;
-            }
-            const held = t <= reactLeft + 1e-9;
-            const burst = t - dashAt;
-            if (dashing && burst > 1e-9 && burst <= TUNING.lunge.duration + 1e-9) {
-              body.vx = dx * dashV;
-              body.vy = dy * dashV;
-            } else if (
-              dashing &&
-              burst > TUNING.lunge.duration &&
-              burst - step <= TUNING.lunge.duration
-            ) {
-              body.vx = dx * top * TUNING.lunge.exitMult;
-              body.vy = dy * top * TUNING.lunge.exitMult;
-            } else {
-              stepBody(host, body, held ? hx : dx * m, held ? hy : dy * m, step);
-            }
+      },
+      pull: (x, y, t, out) => {
+        pull.x = 0;
+        pull.y = 0;
+        if (cand.pulse && now + t >= cand.pulse.fireAt && now + t < cand.pulse.endAt) {
+          const k = pullEnvelope(now + t - cand.pulse.fireAt, cand.pulse.endAt - now - t);
+          const a = cand.pulse.aim;
+          const mx = c.x + Math.cos(a) * c.r * PULSE.mouth;
+          const my = c.y + Math.sin(a) * c.r * PULSE.mouth;
+          pulseAccel(mx, my, a, reach, x, y, u, k, pull);
+        }
+        this.pullAt(x, y, t, other, c.id);
+        out.x = pull.x + other.x;
+        out.y = pull.y + other.y;
+      },
+      struck: (body, t, keep) => {
+        if (plan) {
+          const br = DishThreats.bodyAt(c, plan, t, tell);
+          if (plan.kind !== "fan" && len(BODY.x - body.x, BODY.y - body.y) - br - u < keep) {
+            return true;
           }
-          pull.x = 0;
-          pull.y = 0;
-          if (cand.pulse && now + t >= cand.pulse.fireAt && now + t < cand.pulse.endAt) {
-            const k = pullEnvelope(now + t - cand.pulse.fireAt, cand.pulse.endAt - now - t);
-            const a = cand.pulse.aim;
-            const mx = c.x + Math.cos(a) * c.r * PULSE.mouth;
-            const my = c.y + Math.sin(a) * c.r * PULSE.mouth;
-            pulseAccel(mx, my, a, reach, body.x, body.y, u, k, pull);
-          }
-          this.pullAt(body.x, body.y, t, other, c.id);
-          const bursting =
-            t <= lunge + 1e-9 || (dashing && t > dashAt && t - dashAt <= TUNING.lunge.duration);
-          if (bursting) {
-            water.x = 0;
-            water.y = 0;
-          } else {
-            stepPulseFlow(water, pull.x + other.x, pull.y + other.y, step, top);
-          }
-          host.flowAt(body.x, body.y, flow);
-          body.x += (body.vx + flow.x + water.x) * step;
-          body.y += (body.vy + flow.y + water.y) * step;
-          slideOnDish(body, host.arenaR, TUNING.player.wallFriction, step);
-          if (plan) {
-            const br = DishThreats.bodyAt(c, plan, t, tell);
-            if (plan.kind !== "fan" && len(BODY.x - body.x, BODY.y - body.y) - br - u < keep) {
-              clear = false;
-              break;
-            }
-            if (plan.kind === "fan" && t >= tell && t - tell <= THREAT.fanLife) {
-              const mx = c.x + Math.cos(plan.aim) * c.r * 0.9;
-              const my = c.y + Math.sin(plan.aim) * c.r * 0.9;
-              const s1 = (t - tell) * vn;
-              for (const off of [-THREAT.fanSpread, 0, THREAT.fanSpread]) {
-                const nx = mx + Math.cos(plan.aim + off) * s1;
-                const ny = my + Math.sin(plan.aim + off) * s1;
-                if (len(nx - body.x, ny - body.y) - needleR - u < keep) {
-                  clear = false;
-                  break;
-                }
-              }
-              if (!clear) {
-                break;
+          if (plan.kind === "fan" && t >= tell && t - tell <= THREAT.fanLife) {
+            const mx = c.x + Math.cos(plan.aim) * c.r * 0.9;
+            const my = c.y + Math.sin(plan.aim) * c.r * 0.9;
+            const s1 = (t - tell) * vn;
+            for (const off of [-THREAT.fanSpread, 0, THREAT.fanSpread]) {
+              const nx = mx + Math.cos(plan.aim + off) * s1;
+              const ny = my + Math.sin(plan.aim + off) * s1;
+              if (len(nx - body.x, ny - body.y) - needleR - u < keep) {
+                return true;
               }
             }
           }
-          if (this.struckAt(body.x, body.y, u + keep, t, c.id)) {
-            clear = false;
-            break;
-          }
-          for (const b of blockers) {
-            this.hazardAt(b, host, t, at);
-            if (len(at.x - body.x, at.y - body.y) - b.r - u < keep) {
-              clear = false;
-              break;
-            }
-          }
-          for (const q of clear ? pursuers : []) {
-            DishThreats.pursue(q, body, t, chaseV, step);
-            if (len(q.x - body.x, q.y - body.y) - q.c.r - u < keep) {
-              clear = false;
-              break;
-            }
+        }
+        if (this.struckAt(body.x, body.y, u + keep, t, c.id)) {
+          return true;
+        }
+        for (const b of blockers) {
+          this.hazardAt(b, host, t, at);
+          if (len(at.x - body.x, at.y - body.y) - b.r - u < keep) {
+            return true;
           }
         }
-        if (clear) {
-          any = true;
-          if (m === 1 && j % (n / 8) === 0) {
-            key[j] = true;
+        for (const q of pursuers) {
+          DishThreats.pursue(q, body, t, chaseV, EXIT.step);
+          if (len(q.x - body.x, q.y - body.y) - q.c.r - u < keep) {
+            return true;
           }
         }
-      }
-      ok.push(any);
-    }
-    const d = len(p.x, p.y) || 1;
-    const rim = host.arenaR - d - u < PULSE.rimBand;
-    const inward = (j: number): boolean => {
-      const a = (j * 2 * Math.PI) / n;
-      return !rim || -(Math.cos(a) * p.x + Math.sin(a) * p.y) / d > PULSE.inward;
+        return false;
+      },
     };
-    let keyOk = false;
-    let pairOk = false;
-    for (let j = 0; j < n; j++) {
-      const k = (j + 1) % n;
-      keyOk ||= key[j] === true && inward(j);
-      pairOk ||= ok[j] && ok[k] && (inward(j) || inward(k));
-    }
-    return keyOk && pairOk;
+    return exitClear(host, world, {
+      end,
+      reactLeft,
+      dash,
+      clearance: PULSE.clearance,
+      rimBand: PULSE.rimBand,
+      inward: PULSE.inward,
+    });
   }
 
   private static pursue(q: Pursuer, body: PlayerBody, t: number, top: number, dt: number): void {

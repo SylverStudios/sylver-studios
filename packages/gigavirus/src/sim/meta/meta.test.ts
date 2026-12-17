@@ -5,13 +5,14 @@ import type { SimEvent } from "../events.ts";
 import { MUTATIONS } from "../mutations.ts";
 import { defaultSave } from "../save.ts";
 import { Sim } from "../sim.ts";
+import { deriveStats } from "../stats.ts";
 import { RUN_STAGES, nextStage } from "../progression.ts";
 import { TUNING } from "../tuning.ts";
 import type { Creature } from "../types.ts";
 import { computeDna } from "./dna.ts";
 import { FEATS, lockedMutations, newlyCompleted, EMPTY_FEAT_RUN } from "./feats.ts";
 import { GENES, buyGene, geneLevel, nextCost, totalGeneCost } from "./genes.ts";
-import { buildModifiers } from "./modifiers.ts";
+import { applyRunMods, buildModifiers } from "./modifiers.ts";
 import { resistanceEffects } from "./resistance.ts";
 import { RunContext, beginRun } from "./run.ts";
 import { STRAINS, mutationCardText, strainById } from "./strains.ts";
@@ -216,6 +217,8 @@ describe("modifiers", () => {
     expect(m.startCapsid).toBe(4);
     expect(m.biomassMult).toBeCloseTo(1.1);
     expect(m.lungeCooldownMult).toBeCloseTo(Math.pow(0.95, 3));
+    const twitch = deriveStats(new Map([["twitch", 5]]));
+    expect(applyRunMods(twitch, m).lungeCooldown).toBeCloseTo(0.759, 3);
     expect(m.headStart).toBeCloseTo(1.2);
     expect(m.rerolls).toBe(4);
     expect(m.banishes).toBe(1);
@@ -338,6 +341,45 @@ describe("sim under run modifiers", () => {
     sim.step(dt, { moveX: 1, moveY: 0, lunge: false });
     expect(sim.creatureById(prey.id)).toBeUndefined();
     expect(sim.player.lungeCd).toBeLessThan(cd - sim.stats.lungeCooldown * 0.29);
+  });
+
+  it("never readies a spent Phage charge sooner than 0.6 s after its recharge starts, and a stocked charge stays usable", () => {
+    const save = defaultSave();
+    const ctx = new RunContext(save.meta, save.stats, { strain: "phage", resistance: 0 });
+    const sim = simFor(ctx);
+    sim.clearCreatures();
+    sim.applyMutation("second_wind");
+    expect(sim.player.lungeCharges).toBe(2);
+    const press = (lunge: boolean) => {
+      const p = sim.player;
+      const prey = sim.debugSpawn("mote", p.x + p.r + 2, p.y, 3);
+      prey.stun = 99;
+      sim.step(dt, { moveX: 1, moveY: 0, lunge });
+      return sim.drainEvents();
+    };
+    const events = press(true);
+    const start = sim.time;
+    expect(sim.player.lungeCharges).toBe(1);
+    let secondAt = -1;
+    let readyAt = -1;
+    for (let i = 0; i < 60 && readyAt < 0; i++) {
+      const p = sim.player;
+      const again = secondAt < 0 && p.lungeActive <= 0 && i % 2 === 1;
+      const out = press(again);
+      events.push(...out);
+      if (again && out.some((e) => e.type === "lunge")) {
+        secondAt = sim.time;
+        expect(sim.player.lungeCharges).toBe(0);
+      }
+      if (out.some((e) => e.type === "lungeReady")) {
+        readyAt = sim.time;
+      }
+    }
+    expect(readyAt - start).toBeGreaterThanOrEqual(TUNING.lunge.refundFloor - 1e-9);
+    expect(readyAt - start).toBeLessThan(TUNING.lunge.refundFloor + 2 * dt);
+    expect(events.filter((e) => e.type === "eat").length).toBeGreaterThanOrEqual(10);
+    expect(secondAt).toBeGreaterThan(start);
+    expect(secondAt - start).toBeLessThan(0.4);
   });
 
   it("gives Gene Bank Primed a seeded random common", () => {
