@@ -40,6 +40,8 @@ export interface BehaviorContext {
   admitAlert?(c: Creature): boolean;
   /** As a tell enters its last .40 s (where an aimed tell freezes its aim); false cancels the tell. */
   lockTell?(c: Creature): boolean;
+  /** Asked as an aimed tell reaches its lock: true keeps the same tell going a frame longer, its aim held still, instead of locking. */
+  holdLock?(c: Creature): boolean;
   releaseTell?(c: Creature): boolean;
   emit(event: SimEvent): void;
   spawn(species: SpeciesDef, x: number, y: number, r: number): Creature;
