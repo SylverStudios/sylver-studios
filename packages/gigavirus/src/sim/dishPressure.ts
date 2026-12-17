@@ -25,6 +25,7 @@ export interface DishPressure {
   followBand: number;
   followReach: number;
   followAhead: number;
+  soloR: number;
 }
 
 export const DISH_PRESSURE_OFF: Readonly<DishPressure> = {
@@ -52,6 +53,7 @@ export const DISH_PRESSURE_OFF: Readonly<DishPressure> = {
   followBand: 0,
   followReach: 0,
   followAhead: 0,
+  soloR: 0,
 };
 
 export const DISH_PRESSURE: DishPressure = {
@@ -79,6 +81,7 @@ export const DISH_PRESSURE: DishPressure = {
   followBand: 200,
   followReach: 1400,
   followAhead: 1.4,
+  soloR: 15,
 };
 
 export function setDishPressure(over: Partial<DishPressure>): void {

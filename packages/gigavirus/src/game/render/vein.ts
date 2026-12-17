@@ -6,7 +6,7 @@ import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
 import type { Vec2 } from "../../sim/twists.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
-import { veinDamPose } from "../../sim/veinBehaviors.ts";
+import { VEIN_LOCK, veinDamPose } from "../../sim/veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "../../sim/veinTelegraph.ts";
 import type { CreatureRenderer, CreatureSkin } from "./creatures.ts";
 import type { Particles, Rings } from "../fx/particles.ts";
@@ -44,6 +44,12 @@ export interface VeinFxDeps {
 }
 
 const DAM_KEY = "fx.vein.monocyte.reach";
+
+/** Dedicated wind-up cues for ordinary Vein tells; the rest keep the generic alert. */
+const WIND_UP: Partial<Record<Extract<SimEvent, { type: "enemyWindup" }>["kind"], string>> = {
+  charge: "sfx.bcell.bristle",
+  dam: "sfx.monocyte.brace",
+};
 
 /** The monocyte's dam pose from the generated strip: frames 0-4 brace, 5 reach and hold, 6 retract. */
 export function monocyteSkin(c: Creature): CreatureSkin | undefined {
@@ -206,9 +212,10 @@ export class VeinFx {
           });
           d.trauma(0.12);
         } else {
+          const tell = WIND_UP[e.kind];
           const h =
-            e.kind === "dam" && services.audio.has("sfx.monocyte.brace")
-              ? services.audio.play("sfx.monocyte.brace", { jitter: 0 })
+            tell && services.audio.has(tell)
+              ? services.audio.play(tell, { jitter: 0 })
               : services.audio.play("sfx.enemy.alert", {
                   rate: e.kind === "lunge" ? 1.12 : 1.4,
                   volume: 0.6,
@@ -364,28 +371,28 @@ export class VeinFx {
           break;
         }
         case VEIN_TELEGRAPH.charge: {
-          const total = c.species.params.windup ?? 0.8;
-          const k = 1 - c.telegraph / total;
-          const mx = c.x + Math.cos(c.heading) * c.r * 1.05;
-          const my = c.y + Math.sin(c.heading) * c.r * 1.05;
-          const flick = Math.sin((nowMs / 1000) * flickerRate(28.6)) > -0.2 ? 1 : 0.45;
-          for (let i = 0; i < 3; i++) {
-            const a = nowMs / 160 + (i / 3) * Math.PI * 2;
-            const rr = c.r * (0.5 - 0.38 * k);
-            g.fillStyle(HAZARD, (0.35 + 0.55 * k) * flick);
-            g.fillCircle(
-              mx + Math.cos(a) * rr,
-              my + Math.sin(a) * rr,
-              Math.max(1.5, c.r * (0.05 + 0.05 * k)),
-            );
+          const p = c.species.params;
+          const k = 1 - c.telegraph / (p.windup ?? 0.9);
+          const flick =
+            c.telegraph <= VEIN_LOCK || Math.sin((nowMs / 1000) * flickerRate(28.6)) > -0.2
+              ? 1
+              : 0.45;
+          const half = (p.spread ?? 0.6) / 2;
+          g.lineStyle(Math.max(2, c.r * 0.08), HAZARD, (0.5 + 0.5 * k) * flick);
+          for (const side of [-1, 1]) {
+            for (let i = 0; i < 5; i++) {
+              const a = c.heading + side * half + (i / 4 - 0.5) * 0.3;
+              const ca = Math.cos(a);
+              const sa = Math.sin(a);
+              const spike = c.r * (0.12 + 0.38 * k) * (i === 2 ? 1.3 : 1);
+              g.lineBetween(
+                c.x + ca * c.r * 0.96,
+                c.y + sa * c.r * 0.96,
+                c.x + ca * (c.r + spike),
+                c.y + sa * (c.r + spike),
+              );
+            }
           }
-          g.lineStyle(Math.max(1, c.r * 0.03), HAZARD, 0.12 + 0.25 * k);
-          g.lineBetween(
-            mx,
-            my,
-            mx + Math.cos(c.heading) * c.r * 4,
-            my + Math.sin(c.heading) * c.r * 4,
-          );
           break;
         }
         case VEIN_TELEGRAPH.engulf: {
