@@ -353,19 +353,30 @@ function readKey(storage: SaveStorage | null, key: string): string | null {
   }
 }
 
+export interface SaveStoreOptions {
+  /** Called instead of writing when another tab or flow changed the save on disk since this store last read or wrote it. */
+  onConflict?: () => void;
+}
+
 export class SaveStore {
   data: SaveData;
   private readonly storage: SaveStorage | null;
+  private readonly onConflict: (() => void) | null;
+  /** The SAVE_KEY text as this store last read or wrote it. */
+  private disk: string | null;
 
   /**
    * Loads the version-3 save. The first time there is none, a legacy save is
-   * imported once and written under SAVE_KEY at once; the legacy key is never
-   * read again after that and never written, so whatever an old client later
-   * writes there cannot come back.
+   * imported once and written under SAVE_KEY at once, flagged as imported until
+   * the alias's stored saves confirm or replace it; the legacy key is never read
+   * again after that and never written, so whatever an old client later writes
+   * there cannot come back.
    */
-  constructor(storage: SaveStorage | null) {
+  constructor(storage: SaveStorage | null, opts: SaveStoreOptions = {}) {
     this.storage = storage;
+    this.onConflict = opts.onConflict ?? null;
     const current = readKey(storage, SAVE_KEY);
+    this.disk = current;
     if (current !== null) {
       this.data = parseSave(current);
       return;
@@ -374,27 +385,46 @@ export class SaveStore {
     this.data = parseSave(legacy);
     if (legacy !== null) {
       this.data.imported = true;
-      this.save();
+      this.write();
     }
   }
 
+  /**
+   * Writes the save, unless the save on disk moved on since this store last read
+   * or wrote it (another tab settled an import, restored or played): then nothing
+   * is written and onConflict runs, so a stale copy never lands on disk.
+   */
   save(): void {
-    try {
-      this.storage?.setItem(SAVE_KEY, serializeSave(this.data));
-    } catch {
+    if (readKey(this.storage, SAVE_KEY) !== this.disk) {
+      this.onConflict?.();
       return;
     }
+    this.write();
+  }
+
+  /** Replaces the save in memory and on disk, whatever is on disk now. */
+  adopt(data: SaveData): void {
+    this.data = data;
+    this.write();
   }
 
   /** Starts over. The fresh save is written, not removed, so a legacy save is never imported again. */
   reset(): void {
-    this.data = defaultSave();
-    this.save();
+    this.adopt(defaultSave());
   }
 
   resetProgress(): void {
     const settings = this.data.settings;
-    this.data = { ...defaultSave(), settings };
-    this.save();
+    this.adopt({ ...defaultSave(), settings });
+  }
+
+  private write(): void {
+    const text = serializeSave(this.data);
+    try {
+      this.storage?.setItem(SAVE_KEY, text);
+      this.disk = text;
+    } catch {
+      return;
+    }
   }
 }

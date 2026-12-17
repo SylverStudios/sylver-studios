@@ -37,6 +37,25 @@ function storedSave(text: string): string | null {
   }
 }
 
+interface PromoteAnswer {
+  stored: boolean;
+  winner: string | null;
+}
+
+function promoteAnswer(text: string): PromoteAnswer {
+  try {
+    const body: unknown = JSON.parse(text);
+    if (typeof body !== "object" || body === null) {
+      return { stored: false, winner: null };
+    }
+    const stored = "stored" in body && body.stored === true;
+    const winner = "winner" in body && typeof body.winner === "string" ? body.winner : null;
+    return { stored, winner };
+  } catch {
+    return { stored: false, winner: null };
+  }
+}
+
 function savedVersion(text: string | null): number {
   try {
     const body: unknown = JSON.parse(text ?? "");
@@ -83,12 +102,15 @@ export class SaveSync {
   }
 
   /**
-   * Writes the alias's stored save to `disk` and returns it, or returns null and
-   * leaves `disk` alone. A device with no save takes the stored one. A device
-   * whose save was just imported from a legacy key checks first: a stored save
-   * of the current version replaces the import, and otherwise the import is
-   * confirmed (written back unflagged and returned, so it loads and is posted).
-   * Until a check succeeds the import stays flagged and is never posted.
+   * Writes the save this device should play to `disk` and returns it, or returns
+   * null and leaves `disk` alone.
+   * - A device with no save takes the alias's stored save.
+   * - A device whose save was just imported from a legacy key settles it: a
+   *   stored save of the current version replaces the import. Otherwise the
+   *   better of the import and the best stored legacy save (more runs) is posted
+   *   as the alias's first migrated save; the server stores it only if nothing
+   *   better is there and otherwise answers with the winner, which is taken
+   *   instead. Until that succeeds the import stays flagged and is never posted.
    */
   async restore(disk: SaveDisk, busy: () => boolean): Promise<SaveData | null> {
     const local = this.who ? disk.read() : undefined;
@@ -104,12 +126,8 @@ export class SaveSync {
     }
     const text = reply.ok ? storedSave(reply.text) : null;
     const stored = text ? parseSave(text) : null;
-    let data: SaveData | null = null;
-    if (stored && !emptySave(stored) && (!imported || savedVersion(text) >= SAVE_VERSION)) {
-      data = { ...stored, imported: false };
-    } else if (imported) {
-      data = { ...imported, imported: false };
-    }
+    const usable = stored && !emptySave(stored) ? { ...stored, imported: false } : null;
+    const data = await this.settle(imported, usable, savedVersion(text));
     if (!data || busy() || disk.read() !== local) {
       return null;
     }
@@ -121,6 +139,44 @@ export class SaveSync {
     return data;
   }
 
+  private async settle(
+    imported: SaveData | null,
+    usable: SaveData | null,
+    version: number,
+  ): Promise<SaveData | null> {
+    if (!imported || (usable && version >= SAVE_VERSION)) {
+      return usable;
+    }
+    const own = { ...imported, imported: false };
+    return this.promote(usable && usable.stats.runs > own.stats.runs ? usable : own);
+  }
+
+  /** Posts `data` as the alias's first migrated save; returns what the device should load, or null when the post failed. */
+  private async promote(data: SaveData): Promise<SaveData | null> {
+    const reply = await this.post(serializeSave(data), true);
+    if (!reply?.ok) {
+      return null;
+    }
+    const answer = promoteAnswer(reply.text);
+    if (answer.stored) {
+      return data;
+    }
+    return answer.winner ? { ...parseSave(answer.winner), imported: false } : null;
+  }
+
+  private post(save: string, promote: boolean): Promise<Reply | null> {
+    this.seq = Math.max(this.seq + 1, this.clock());
+    const body = JSON.stringify({
+      v: SCHEMA_VERSION,
+      iid: this.iid,
+      who: this.who,
+      seq: this.seq,
+      save,
+      promote,
+    });
+    return this.io.post(this.url, body).catch(() => null);
+  }
+
   async push(data: SaveData): Promise<boolean> {
     if (!this.who || emptySave(data) || data.imported) {
       return false;
@@ -130,15 +186,7 @@ export class SaveSync {
       return false;
     }
     this.last = save;
-    this.seq = Math.max(this.seq + 1, this.clock());
-    const body = JSON.stringify({
-      v: SCHEMA_VERSION,
-      iid: this.iid,
-      who: this.who,
-      seq: this.seq,
-      save,
-    });
-    const reply = await this.io.post(this.url, body).catch(() => null);
+    const reply = await this.post(save, false);
     if (!reply?.ok) {
       if (this.last === save) {
         this.last = "";

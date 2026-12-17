@@ -78,6 +78,33 @@ describe("save blob", () => {
     expect(new SaveStore(storage).data.meta.dna).toBe(0);
   });
 
+  it("never writes over a save another tab changed, and adopt replaces it outright", () => {
+    const mem = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    };
+    mem.set(
+      SAVE_KEY,
+      serializeSave({ ...defaultSave(), stats: { ...defaultSave().stats, runs: 2 } }),
+    );
+    let conflicts = 0;
+    const a = new SaveStore(storage);
+    const b = new SaveStore(storage, { onConflict: () => conflicts++ });
+    a.data.stats.runs = 3;
+    a.save();
+    b.data.stats.runs = 9;
+    b.save();
+    expect(conflicts).toBe(1);
+    expect(parseSave(mem.get(SAVE_KEY)).stats.runs).toBe(3);
+    b.adopt(parseSave(mem.get(SAVE_KEY)));
+    b.data.stats.runs = 4;
+    b.save();
+    expect(conflicts).toBe(1);
+    expect(parseSave(mem.get(SAVE_KEY)).stats.runs).toBe(4);
+  });
+
   it("writes nothing for a device with no save at all", () => {
     const mem = new Map<string, string>();
     const storage = {

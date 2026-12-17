@@ -1,14 +1,14 @@
 import type { SimEvent } from "../../sim/events.ts";
 import type { RunResult } from "../../sim/meta/run.ts";
 import { DISH_PRESSURE } from "../../sim/dishPressure.ts";
-import { SAVE_KEY } from "../../sim/save.ts";
+import { SAVE_KEY, parseSave } from "../../sim/save.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { STAGES } from "../../sim/stages.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import { playVariant, steerMode } from "../input/touchVariant.ts";
 import { run } from "../run.ts";
-import { services } from "../services.ts";
+import { applyAudioSettings, services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
 import { SaveSync } from "./saves.ts";
@@ -205,9 +205,13 @@ function startSession(): void {
   }
   const url = new URL(PLAYTEST_PATH, document.baseURI);
   if (url.origin !== window.location.origin) {
+    markSettled();
     return;
   }
   const { who, keep } = alias(new URLSearchParams(window.location.search).get("who"));
+  if (!who) {
+    markSettled();
+  }
   tuning = hash(JSON.stringify({ TUNING, DISH_PRESSURE, STAGES }));
   client = new PlaytestClient(url.href, { sid: newId(), build: BUILD }, browser());
   tracker = new PlaytestTracker(emit);
@@ -238,7 +242,8 @@ function startSession(): void {
       }
       return ids;
     })
-    .then((on) => (on ? startSaves(ids.iid, ids.who) : undefined));
+    .then((on) => (on ? startSaves(ids.iid, ids.who) : undefined))
+    .finally(() => markSettled());
   window.setInterval(() => void live()?.flush(), FLUSH_MS);
   window.addEventListener("pagehide", () => live()?.beacon());
   document.addEventListener("visibilitychange", () => {
@@ -263,20 +268,38 @@ const disk: SaveDisk = {
     }
   },
   write: (text) => {
-    try {
-      localStorage.setItem(SAVE_KEY, text);
-      return true;
-    } catch {
-      return false;
-    }
+    services.save.adopt(parseSave(text));
+    applyAudioSettings();
+    return true;
   },
 };
 
+let settleClosed = false;
+let markSettled: () => void = () => undefined;
+const settled = new Promise<void>((resolve) => {
+  markSettled = resolve;
+});
+
 /**
- * Keeps an aliased tester's save on the playtest server. On a device with no
- * save on disk at all (such as a new playtest address), the alias's latest
- * stored save is written to disk before any run starts, read back, and the page
- * reloads once to load it.
+ * Resolves once this device's save is settled against the alias's stored saves
+ * (or there is nothing to settle), or after `ms`, whichever comes first. After
+ * that, a late answer is never applied: the page plays on the save it has, and
+ * an unsettled import is checked again on the next load.
+ */
+function savesSettled(ms: number): Promise<void> {
+  const deadline = new Promise<void>((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+  return Promise.race([settled, deadline]).then(() => {
+    settleClosed = true;
+  });
+}
+
+/**
+ * Keeps an aliased tester's save on the playtest server. Before the start gate
+ * opens, a device with no save takes the alias's stored save, and a device that
+ * just imported a legacy save settles it (SaveSync.restore); either is applied
+ * in place, with no reload. Then the save is posted.
  */
 async function startSaves(iid: string, who: string): Promise<void> {
   if (!who) {
@@ -284,10 +307,8 @@ async function startSaves(iid: string, who: string): Promise<void> {
   }
   const sync = new SaveSync(new URL(SAVE_PATH, document.baseURI).href, browser(), { iid, who });
   saves = sync;
-  if (await sync.restore(disk, () => runId !== "")) {
-    window.location.reload();
-    return;
-  }
+  await sync.restore(disk, () => runId !== "" || settleClosed);
+  markSettled();
   await sync.push(services.save.data);
 }
 
@@ -421,6 +442,7 @@ function flush(): void {
  */
 export const telemetry = {
   startSession,
+  savesSettled,
   watchFrames,
   startRun,
   startStage,

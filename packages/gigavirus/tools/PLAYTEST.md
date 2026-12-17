@@ -86,19 +86,33 @@ the game also keeps their save on the playtest server:
   format can never replace a migrated save.
 - On a page load with no save on disk at all (such as the first visit to a new
   address), it asks for the alias's stored save from any install: the newest
-  one of the highest save version, so an install still on an old client never
-  wins over a migrated save whatever the timestamps. Just
-  before writing, it checks that the disk still has no save and that no run has
-  started. It writes the save, reads it back, and only then reloads the page
-  once to load it.
+  one of the highest save version (among old-format saves only, the one with
+  the most runs), so an install still on an old client never wins over a
+  migrated save whatever the timestamps. The save is applied in place, before
+  the start gate opens, with no reload.
 - A save already on disk is never replaced, including a reset one or one that
   storage can read but not write, and nothing is posted or fetched without an
-  alias.
+  alias. The one exception is a just-imported save (below).
 - Saves from version 3 on live under the browser key `gigavirus.save.v3`. The
   first load on a version-3 build imports the old `gigavirus.save` once; that
   key is never read again or written, so an old cached build that still writes
   it cannot erase the migrated save. Reset writes a fresh save rather than
   deleting it, so the old one is not imported again.
+- An imported save is provisional: it is never posted until it is settled,
+  before the start gate opens (the gate waits at most 4 s, then opens on the
+  save it has and settles on a later load). If the alias already has a
+  version-3 save on the server, that save replaces the import. Otherwise the
+  device posts the better of its import and the alias's best old-format save
+  (more runs) as the alias's first migrated save. The server stores that only
+  while the alias has no version-3 save and only if no old-format save has more
+  runs; otherwise it answers with the winner, which the device takes instead.
+- A second tab never writes a stale copy: before every write the game re-reads
+  the save, and if another tab changed it, it reloads instead.
+- Nothing posted is ever lost. Every post, stored or refused, is appended to
+  the `save_history` table (alias, install, sequence, save version, runs,
+  received time, whether it was stored, and the save itself), which is never
+  updated or deleted. The first start of this server copies the existing
+  `saves` rows into it.
 
 To move a tester to a new address: have them open the old address once on the
 build with this feature (with their alias remembered or in `?who=`). Then give
@@ -106,6 +120,46 @@ them the new address with the same `?who=Alias`.
 
 Anyone who knows an alias can fetch its save. It holds only game progress and
 settings.
+
+#### Restore a save by hand
+
+Run these on the playtest host against the live database (`PLAYTEST_DB`,
+default `~/.capy/work/playtests/playtests.sqlite`). The server can keep running.
+
+1. List the alias's saves, newest last:
+
+   ```sh
+   WHO=RJ node --input-type=module <<'EOF'
+   import { DatabaseSync } from "node:sqlite";
+   const db = new DatabaseSync(process.env.PLAYTEST_DB);
+   console.table(db.prepare(`SELECT id, install, version, runs, received_at, stored,
+     json_extract(save, '$.meta.dna') AS dna, json_extract(save, '$.meta.genes') AS genes
+     FROM save_history WHERE who = ? ORDER BY id`).all(process.env.WHO));
+   EOF
+   ```
+
+2. Pick the `id` to restore and make it the alias's restored save. It goes in
+   as a new install row with the newest time, so nothing existing is changed
+   (the history keeps everything either way):
+
+   ```sh
+   ID=42 node --input-type=module <<'EOF'
+   import { DatabaseSync } from "node:sqlite";
+   const db = new DatabaseSync(process.env.PLAYTEST_DB);
+   const r = db.prepare("SELECT who, save FROM save_history WHERE id = ?").get(Number(process.env.ID));
+   db.prepare("INSERT INTO saves (who, install, seq, updated_at, save) VALUES (?, ?, ?, ?, ?)")
+     .run(r.who, `restored${process.env.ID}`, Date.now(), new Date().toISOString(), r.save);
+   console.log("restored", r.who, "from history id", process.env.ID);
+   EOF
+   ```
+
+   A restored old-format save (version 2) is only picked over version-3 saves
+   if none exist; to restore one over a version-3 save, restore the version-3
+   save the device later posted from it instead, or ask for a builder.
+
+3. Have the tester open a new playtest address (a blank origin) with
+   `?who=Alias`; it restores the newest save of the highest version. On a device
+   that already has a save, they need to clear the site's data first.
 
 ## Report
 

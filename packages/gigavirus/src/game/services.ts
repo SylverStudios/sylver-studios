@@ -25,7 +25,7 @@ function levelParam(v: string | null, max: number): number | null {
 
 export const services = {
   layout: new Layout(),
-  save: new SaveStore(storage()),
+  save: new SaveStore(storage(), { onConflict: () => window.location.reload() }),
   audio: new AudioManager(),
   art: new ArtRegistry(),
   debug: params.get("debug") === "1",
