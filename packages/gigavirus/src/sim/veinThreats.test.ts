@@ -681,6 +681,9 @@ function volley(sim: Sim) {
   return { tellAt, firedAt: -1, shots: [] };
 }
 
+const CLOSE = 60;
+const RECUE = 30;
+
 const HANDLINGS = [
   { name: "today's handling", accelTime: 0.4, reversal: 0.5625 },
   { name: "the heavy-start trial's handling", accelTime: 0.4 / 0.85, reversal: 0.6583 },
@@ -706,7 +709,7 @@ function coverLip(sim: Sim): void {
   ]);
 }
 
-function tellOutcome(kind: "charge" | "lunge", gap: number, coverStep: number) {
+function tellOutcome(kind: "charge" | "lunge", gap: number, coverStep: number, recueStep = -1) {
   const sim = fight();
   const boss = sim.bossCreature()!;
   const release = kind === "charge" ? "antibodyFire" : "bossSurge";
@@ -721,6 +724,9 @@ function tellOutcome(kind: "charge" | "lunge", gap: number, coverStep: number) {
     const covered = tell >= 0 && i - tell === coverStep;
     if (covered) {
       coverLip(sim);
+    }
+    if (tell >= 0 && i - tell === recueStep) {
+      sim.recueThreats();
     }
     const events = stepN(sim, 1);
     if (covered) {
@@ -794,9 +800,14 @@ describe("through critical and the Macrophage fight", () => {
     const sim = fight();
     const boss = sim.bossCreature()!;
     let tellAt = -1;
+    let resumedAt = -1;
     let releasedAt = -1;
     for (let i = 0; i < 60 * 12 && releasedAt < 0; i++) {
-      hold(sim, 12);
+      hold(sim, CLOSE);
+      if (tellAt >= 0 && resumedAt < 0 && sim.time - tellAt >= RECUE * dt - 1e-9) {
+        sim.recueThreats();
+        resumedAt = sim.time;
+      }
       for (const e of stepN(sim, 1)) {
         if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "lunge") {
           tellAt = sim.time;
@@ -809,7 +820,9 @@ describe("through critical and the Macrophage fight", () => {
     const budget = Math.max(MACROPHAGE.visibleBudget, reactionBudget(sim.bossHost().reversal));
     expect(releasedAt).toBeGreaterThan(0);
     expect(releasedAt - tellAt).toBeGreaterThan(MACROPHAGE.lungeTelegraph + 0.1);
-    expect(releasedAt - tellAt + 12 / MACROPHAGE.lungeSpeed).toBeGreaterThanOrEqual(budget - dt);
+    expect(releasedAt - resumedAt + CLOSE / MACROPHAGE.lungeSpeed).toBeGreaterThanOrEqual(
+      budget - dt,
+    );
   });
 
   it("cancels a lunge whose front leaves the screen, with no release", () => {
@@ -830,14 +843,14 @@ describe("through critical and the Macrophage fight", () => {
   });
 
   for (const { name, accelTime, reversal } of HANDLINGS) {
-    for (const [kind, attack, gap] of [
-      ["charge", "volley", 330],
-      ["lunge", "lunge", 200],
-      ["lunge", "held lunge", 12],
+    for (const [kind, attack, gap, recue] of [
+      ["charge", "volley", 330, -1],
+      ["lunge", "lunge", 200, -1],
+      ["lunge", "held lunge", CLOSE, RECUE],
     ] as const) {
       it(`reads her front on the release step itself before a ${attack}, with ${name}`, () => {
         withAccelTime(accelTime, () => {
-          const clear = tellOutcome(kind, gap, -1);
+          const clear = tellOutcome(kind, gap, -1, recue);
           expect(clear.sim.bossHost().reversal).toBeCloseTo(reversal, 3);
           expect(clear.cancelled).toBe(-1);
           expect(clear.released).toBeGreaterThan(0);
@@ -847,7 +860,7 @@ describe("through critical and the Macrophage fight", () => {
           );
           expect(k > held).toBe(attack === "held lunge");
           for (const step of attack === "held lunge" ? [k] : [k - 1, k]) {
-            const covered = tellOutcome(kind, gap, step);
+            const covered = tellOutcome(kind, gap, step, recue);
             expect(covered.released).toBe(-1);
             expect(covered.cancelled).toBe(k);
           }

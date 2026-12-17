@@ -1,8 +1,9 @@
 import type { Rng } from "./rng.ts";
 import type { SimEvent } from "./events.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
-import type { StageTwist } from "./twists.ts";
+import type { StageTwist, Vec2 } from "./twists.ts";
 import type { Creature, SpeciesDef, ViewRect, ViewZone } from "./types.ts";
+import type { VeinExitPath } from "./veinExit.ts";
 
 export interface BossHost {
   rng: Rng;
@@ -33,6 +34,12 @@ export interface BossHost {
   twist: StageTwist | null;
   mods?: RunModifiers;
   feastPrey?(id: number): boolean;
+  flowAt?(x: number, y: number, out: Vec2): Vec2;
+  /**
+   * The shared exit test with this settled path in place of the boss's own body, for a
+   * swimmer who has already had `since` seconds to read it.
+   */
+  exitClear?(path: VeinExitPath, since: number): boolean;
 }
 
 export function bossHaste(host: BossHost): number {

@@ -50,6 +50,16 @@ interface Track {
   xy: Float64Array;
 }
 
+/** A body whose path is already settled (a boss lunge after its lock), sampled t seconds ahead. */
+export interface VeinExitPath {
+  /** The creature this path replaces in the test. */
+  skip: number;
+  r: number;
+  /** Seconds until the path stops being dangerous. */
+  horizon: number;
+  at(t: number, out: Vec2): void;
+}
+
 const F: Vec2 = { x: 0, y: 0 };
 const FB: Vec2 = { x: 0, y: 0 };
 
@@ -68,9 +78,15 @@ export function veinTell(c: Creature): number {
  * swimmer until its lock and then dashes, each volley aims and then looses homing
  * antibodies, each pursuit waits out its alert and chases, every live antibody flies
  * until it is spent, and every body the swimmer cannot eat drifts on. `fresh` is an
- * attacker about to start its whole tell. No DASH counts as the exit.
+ * attacker about to start its whole tell; `path` replaces one body with a settled path.
+ * No DASH counts as the exit.
  */
-export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creature): boolean {
+export function veinExitClear(
+  host: ThreatHost,
+  reactLeft: number,
+  fresh?: Creature,
+  path?: VeinExitPath,
+): boolean {
   const p = host.player;
   const u = p.r;
   const base = host.baseTop ?? host.topSpeed;
@@ -125,7 +141,12 @@ export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creat
     );
   }
   for (const o of host.creatures) {
-    if (!o.alive || o === fresh || (!o.species.hazard && o.r < host.edibleR)) {
+    if (
+      !o.alive ||
+      o === fresh ||
+      o.id === path?.skip ||
+      (!o.species.hazard && o.r < host.edibleR)
+    ) {
       continue;
     }
     if (o.species.hazard) {
@@ -139,7 +160,7 @@ export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creat
       add(o, "body", 0, 0);
     }
   }
-  let last = 0;
+  let last = path ? path.horizon : 0;
   for (const m of movers) {
     last = Math.max(last, horizon(m, p, base, shotV));
   }
@@ -175,6 +196,15 @@ export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creat
     } else {
       live.push(m);
     }
+  }
+  if (path) {
+    const xy = new Float64Array(steps * 2);
+    for (let i = 0; i < steps; i++) {
+      path.at((i + 1) * EXIT.step, F);
+      xy[i * 2] = F.x;
+      xy[i * 2 + 1] = F.y;
+    }
+    fixed.push({ r: path.r, xy });
   }
   const init = live.map((m) => ({ ...m }));
   const shots: Array<Mover> = [];
