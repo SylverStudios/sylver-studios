@@ -9,6 +9,7 @@ export const STICK_FOLLOW = 1;
 export const STICK_CURVE = 1;
 export const TOUCH_RETAP: RetapTuning = { windowMs: 220, radius: 48, minHoldMs: 150 };
 export const FIXED_CATCH = 77;
+export const FIXED_RETAP_OUTER = STICK_R / 2;
 export const TOUCH_RETAP_FIXED: RetapTuning = {
   windowMs: 220,
   radius: Number.POSITIVE_INFINITY,
@@ -97,7 +98,7 @@ export function variantLines(v: C3ControlVariant): Array<string> {
     ...(v.drag ? [`DRAG TO POINT  GAIN ${v.gain ?? 1}X  LEASH 48PX  FULL 40PX`] : []),
     ...(v.fixed
       ? [
-          `FIXED BASE  CATCH ${FIXED_CATCH}PX  RE-TAP ${TOUCH_RETAP_FIXED.windowMs}MS ANYWHERE ON IT`,
+          `FIXED BASE  CATCH ${FIXED_CATCH}PX  RE-TAP ${TOUCH_RETAP_FIXED.windowMs}MS PAST ${FIXED_RETAP_OUTER}PX`,
         ]
       : []),
     `STICK ${v.throw}PX  DEAD ${v.dead}PX  CURVE ${v.curve}  FOLLOW ${v.follow > 0 ? v.follow : "OFF"}  TOUCH ${v.touchHandling > 0 ? `${v.touchHandling}S` : "KIT"}`,

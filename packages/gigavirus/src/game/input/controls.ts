@@ -3,7 +3,7 @@ import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { RETAP, RetapDetector } from "./gesture.ts";
 import type { RetapTuning } from "./gesture.ts";
-import { grabsBase, stickOrigin, stickVector } from "./stickMath.ts";
+import { grabsBase, retapLands, stickOrigin, stickVector } from "./stickMath.ts";
 import type { StickSpot } from "./stickMath.ts";
 
 export interface ButtonZone {
@@ -19,6 +19,7 @@ export type FingerDash = "release" | "down" | "off";
 export interface FixedStick {
   base(): StickSpot | null;
   catchCss: number;
+  retapOuterCss: number;
 }
 
 export interface ControlsOptions {
@@ -150,6 +151,11 @@ export class Controls {
     return grabsBase(this.fixedBase(), x, y, this.catchRadius());
   }
 
+  retapLands(x: number, y: number): boolean {
+    const dpr = services.layout.dpr;
+    return retapLands(this.fixedBase(), x, y, (this.fixed?.retapOuterCss ?? 0) * dpr);
+  }
+
   private inZone(x: number, y: number, z: ButtonZone): boolean {
     return z.r > 0 && Math.hypot(x - z.x, y - z.y) <= z.r;
   }
@@ -181,7 +187,8 @@ export class Controls {
           return;
         }
         const dpr = services.layout.dpr;
-        const retap = this.retap?.retouch(this.scene.time.now, p.x / dpr, p.y / dpr) ?? false;
+        const timed = this.retap?.retouch(this.scene.time.now, p.x / dpr, p.y / dpr) ?? false;
+        const retap = timed && this.retapLands(p.x, p.y);
         const o = stickOrigin(base, p.x, p.y, retap, { x: this.lastStickX, y: this.lastStickY });
         i.stickActive = true;
         i.stickId = p.id;

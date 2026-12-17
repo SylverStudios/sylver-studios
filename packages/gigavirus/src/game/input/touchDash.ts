@@ -7,7 +7,7 @@ import { COLORS, pixelText } from "../ui/widgets.ts";
 import { Controls } from "./controls.ts";
 import type { ButtonZone, FixedStick } from "./controls.ts";
 import { pressTick } from "./tick.ts";
-import { FIXED_CATCH, retapTuning } from "./touchVariant.ts";
+import { FIXED_CATCH, FIXED_RETAP_OUTER, retapTuning } from "./touchVariant.ts";
 
 const GOLD = 0xff_d3_6b;
 const CHARGE = 0xff_b5_3a;
@@ -158,6 +158,7 @@ export class TouchDash {
   private readonly fixedStick: FixedStick = {
     base: () => this.baseSpot(),
     catchCss: FIXED_CATCH,
+    retapOuterCss: FIXED_RETAP_OUTER,
   };
 
   constructor(
@@ -378,13 +379,19 @@ export class TouchDash {
     const late = gap > tune.windowMs;
     const far = tip > tune.radius;
     const short = l.hold < tune.minHoldMs;
+    const inner = !this.controls.retapLands(p.x, p.y);
     if (this.variant.retap) {
-      if (!late && !far && !short) {
+      if (!late && !far && !short && !inner) {
         this.log.retap++;
         const idx = this.noteTry("retap", gap, tip, l.throw, "");
         this.regrip = { at: now, a: l.a, idx };
       } else if (gap <= MISS_MS) {
-        const why = [late ? "late" : "", far ? "far" : "", short ? "short" : ""].filter(Boolean);
+        const why = [
+          late ? "late" : "",
+          far ? "far" : "",
+          short ? "short" : "",
+          inner ? "inner" : "",
+        ].filter(Boolean);
         this.log.late += late ? 1 : 0;
         this.log.far += far ? 1 : 0;
         this.log.short += short ? 1 : 0;

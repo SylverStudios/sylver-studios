@@ -7,6 +7,10 @@ export function grabsBase(base: StickSpot | null, x: number, y: number, catchPx:
   return !base || Math.hypot(x - base.x, y - base.y) <= catchPx;
 }
 
+export function retapLands(base: StickSpot | null, x: number, y: number, outerPx: number): boolean {
+  return !base || Math.hypot(x - base.x, y - base.y) >= outerPx;
+}
+
 export function stickOrigin(
   base: StickSpot | null,
   x: number,

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { Sim } from "../../sim/sim.ts";
 import { RetapDetector } from "./gesture.ts";
-import { grabsBase, stickOrigin, stickVector } from "./stickMath.ts";
+import { grabsBase, retapLands, stickOrigin, stickVector } from "./stickMath.ts";
 import type { StickSpot } from "./stickMath.ts";
 import {
   FIXED_CATCH,
+  FIXED_RETAP_OUTER,
   STICK_CURVE,
   STICK_DEAD,
   STICK_R,
@@ -62,6 +63,10 @@ describe("fixed stick", () => {
   });
 });
 
+function at(dx: number, dy: number): boolean {
+  return retapLands(BASE, BASE.x + dx, BASE.y + dy, FIXED_RETAP_OUTER);
+}
+
 function lungeAfterRetap(touchX: number, touchY: number): StickSpot {
   const sim = new Sim({ seed: 5, stageId: "dish" });
   const right = vec(BASE.x + STICK_R, BASE.y);
@@ -80,14 +85,23 @@ function lungeAfterRetap(touchX: number, touchY: number): StickSpot {
 }
 
 describe("fixed stick lift + tap direction", () => {
-  it("dashes toward the touched side of the base, or the old heading from its centre", () => {
+  it("only a re-touch past half throw dashes; inside it the thumb just resumes steering", () => {
+    expect(FIXED_RETAP_OUTER).toBe(STICK_R / 2);
+    expect(at(0, 0)).toBe(false);
+    expect(at(FIXED_RETAP_OUTER - 1, 0)).toBe(false);
+    expect(at(0, -(FIXED_RETAP_OUTER - 1))).toBe(false);
+    expect(at(-FIXED_RETAP_OUTER, 0)).toBe(true);
+    expect(at(STICK_R, 0)).toBe(true);
+    expect(at(0, FIXED_CATCH)).toBe(true);
+    expect(retapLands(null, 0, 0, FIXED_RETAP_OUTER)).toBe(true);
+  });
+
+  it("dashes toward the touched side of the base; the same spot keeps the old heading", () => {
     const other = lungeAfterRetap(BASE.x - STICK_R, BASE.y);
     expect(other.x).toBeCloseTo(-1, 3);
     const up = lungeAfterRetap(BASE.x, BASE.y - STICK_R * 0.8);
     expect(up.y).toBeLessThan(-0.99);
     const same = lungeAfterRetap(BASE.x + STICK_R, BASE.y);
     expect(same.x).toBeCloseTo(1, 3);
-    const centre = lungeAfterRetap(BASE.x + 1, BASE.y);
-    expect(centre.x).toBeGreaterThan(0.99);
   });
 });
