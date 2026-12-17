@@ -41,6 +41,12 @@ const CELL_H_SHORT = 52;
 const GAP = 4;
 const COLS = 3;
 
+interface DetailText {
+  parts: Array<Phaser.GameObjects.BitmapText>;
+  iconScale: number;
+  bottom: number;
+}
+
 export class GeneBankScene extends Phaser.Scene {
   private backdrop!: MenuBackdrop;
   private view!: MenuView;
@@ -54,6 +60,7 @@ export class GeneBankScene extends Phaser.Scene {
   private from = "Title";
   private cellH = CELL_H;
   private compact = false;
+  private detailShort = false;
 
   constructor() {
     super("GeneBank");
@@ -105,16 +112,19 @@ export class GeneBankScene extends Phaser.Scene {
     let gy: number;
     if (wide) {
       const detailW = Math.min(190, L.uiW - gridW - 30);
+      const detailH = this.fitDetail(detailW, gridH);
       const total = (gridW + 10 + detailW) * u;
+      const tall = Math.max(gridH, detailH);
       gx = Math.round(L.w / 2 - total / 2);
-      gy = Math.round(top + Math.max(0, (bottom - top - gridH * u) / 2));
-      this.detailBox = { x: gx + (gridW + 10) * u, y: gy, w: detailW, h: gridH };
+      gy = Math.round(top + Math.max(0, (bottom - top - tall * u) / 2));
+      this.detailBox = { x: gx + (gridW + 10) * u, y: gy, w: detailW, h: detailH };
     } else {
       gx = Math.round(L.w / 2 - (gridW * u) / 2);
-      const detailH = Math.min(150, Math.floor((bottom - top) / u) - gridH - 8);
+      const detailW = Math.min(L.uiW - 12, 236);
+      const room = Math.min(150, Math.floor((bottom - top) / u) - gridH - 8);
+      const detailH = this.fitDetail(detailW, room);
       const total = (gridH + 8 + detailH) * u;
       gy = Math.round(top + Math.max(0, (bottom - top - total) / 2));
-      const detailW = Math.min(L.uiW - 12, 236);
       this.detailBox = {
         x: Math.round(L.w / 2 - (detailW * u) / 2),
         y: gy + (gridH + 8) * u,
@@ -245,34 +255,45 @@ export class GeneBankScene extends Phaser.Scene {
     this.buildDetail(true);
   }
 
-  private buildDetail(animate: boolean): void {
-    const u = services.layout.ui;
-    const box = this.detailBox;
-    this.detail.removeAll(true);
-    this.buyBtn = null;
-    const cell = this.cells[this.selected];
-    if (!cell) {
-      return;
+  private fitDetail(w: number, room: number): number {
+    this.detailShort = room < 120;
+    let need = this.detailNeed(w);
+    if (need > room && !this.detailShort) {
+      this.detailShort = true;
+      need = this.detailNeed(w);
     }
-    const gene = cell.gene;
-    const meta = services.save.data.meta;
-    const level = geneLevel(meta.genes, gene.id);
+    return Math.max(room, need);
+  }
+
+  private detailNeed(w: number): number {
+    const u = services.layout.ui;
+    let worst = 0;
+    for (const gene of GENES) {
+      for (let level = 0; level <= maxLevel(gene); level++) {
+        const texts = this.detailText(0, 0, w, gene, level);
+        const bottom = texts.bottom;
+        for (const t of texts.parts) {
+          t.destroy();
+        }
+        worst = Math.max(worst, bottom);
+      }
+    }
+    const tail = (2 + 8 + (this.compact ? 14 : 11)) * u;
+    return Math.ceil((worst + tail) / u);
+  }
+
+  private detailText(cx: number, top: number, w: number, gene: GeneDef, level: number): DetailText {
+    const u = services.layout.ui;
     const max = maxLevel(gene);
     const cost = nextCost(gene, level);
-    const cx = box.x + (box.w * u) / 2;
-    const panel = nine(this, "ui.panel", cx, box.y + (box.h * u) / 2, box.w, box.h);
-    this.detail.add(panel);
-    const short = box.h < 120;
-    const iconScale = Math.max(1, Math.floor((u * (short ? 30 : 40)) / 32));
-    let y = box.y + 8 * u;
-    const icon = this.add.image(cx, y + 16 * iconScale, cell.icon.texture.key).setScale(iconScale);
-    y += 32 * iconScale + 4 * u;
+    const iconScale = Math.max(1, Math.floor((u * (this.detailShort ? 30 : 40)) / 32));
+    let y = top + 8 * u + 32 * iconScale + 4 * u;
     const name = pixelText(this, cx, y, gene.name.toUpperCase(), {
       bold: true,
       outline: true,
       color: COLORS.gold,
       originY: 0,
-      maxWidth: (box.w - 12) * u,
+      maxWidth: (w - 12) * u,
       align: 1,
     });
     y += name.height + 3 * u;
@@ -284,7 +305,7 @@ export class GeneBankScene extends Phaser.Scene {
     const desc = pixelText(this, cx, y, gene.short, {
       color: 0xd8_f3_ee,
       originY: 0,
-      maxWidth: (box.w - 12) * u,
+      maxWidth: (w - 12) * u,
       align: 1,
     });
     y += desc.height + 3 * u;
@@ -297,9 +318,34 @@ export class GeneBankScene extends Phaser.Scene {
         : level === 0
           ? `Gives: ${gene.effect(1)}`
           : `${gene.effect(level)}  >  ${gene.effect(level + 1)}`,
-      { color: COLORS.aqua, originY: 0, maxWidth: (box.w - 12) * u, align: 1 },
+      { color: COLORS.aqua, originY: 0, maxWidth: (w - 12) * u, align: 1 },
     );
-    this.detail.add([icon, name, lv, desc, effect]);
+    y += effect.height;
+    return { parts: [name, lv, desc, effect], iconScale, bottom: y - top };
+  }
+
+  private buildDetail(animate: boolean): void {
+    const u = services.layout.ui;
+    const box = this.detailBox;
+    this.detail.removeAll(true);
+    this.buyBtn = null;
+    const cell = this.cells[this.selected];
+    if (!cell) {
+      return;
+    }
+    const gene = cell.gene;
+    const meta = services.save.data.meta;
+    const level = geneLevel(meta.genes, gene.id);
+    const cost = nextCost(gene, level);
+    const cx = box.x + (box.w * u) / 2;
+    const panel = nine(this, "ui.panel", cx, box.y + (box.h * u) / 2, box.w, box.h);
+    this.detail.add(panel);
+    const texts = this.detailText(cx, box.y, box.w, gene, level);
+    const iconScale = texts.iconScale;
+    const icon = this.add
+      .image(cx, box.y + 8 * u + 16 * iconScale, cell.icon.texture.key)
+      .setScale(iconScale);
+    this.detail.add([icon, ...texts.parts]);
     const by = box.y + (box.h - (this.compact ? 14 : 11)) * u;
     if (cost === null) {
       const maxed = pixelText(this, cx, by, "FULLY SPLICED", {

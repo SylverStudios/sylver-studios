@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 // GIGAVIRUS menu fit check. Loads the built game in headless Chrome at every size in a
 // matrix, opens each menu and overlay, and fails when an interactive element lies outside
-// the safe viewport (for a scrolling menu: when it can never be scrolled fully into view).
+// the safe viewport (for a scrolling menu: when it can never be scrolled fully into view),
+// when text is cut off by it, or when text overlaps other text, sits under a control it is
+// not part of, or runs out of the card that holds it, and when text or whole-scale pixel
+// art lands on a fractional number of device pixels per source pixel (local scale x
+// containers x camera zoom).
 // It also checks the first-input gate: a cold load without autoplay permission waits on
 // the gate, one key press brings the title with its music already started, and a tab
 // switch suspends and resumes the music without starting it twice.
 //
 //   vp build && vp preview --port 4173 &
 //   node tools/menu-fit.mjs [--url http://127.0.0.1:4173] [--out DIR] [--sizes a,b]
-//                           [--menus a,b] [--workers N] [--no-gate]
+//                           [--menus a,b] [--workers N] [--no-gate] [--steer stick|fixed|drag]
 //
 // Needs Chrome or Chromium ($CHROME, else google-chrome / chromium on PATH) and no npm
 // packages: it speaks the DevTools protocol over the WebSocket built into Node 22+. WebGL
@@ -225,28 +229,81 @@ const PROBE = `((safe) => {
     }
     return true;
   };
+  // The box a sized container declares (its hit area), on screen.
+  const sized = (cam, o) => {
+    if (o.type !== "Container" || !(o.width > 0 && o.height > 0)) return null;
+    const m = o.getWorldTransformMatrix();
+    const p0 = m.transformPoint(-o.width / 2, -o.height / 2);
+    const p1 = m.transformPoint(o.width / 2, o.height / 2);
+    return toScreen(cam, o, { x: Math.min(p0.x, p1.x), y: Math.min(p0.y, p1.y), right: Math.max(p0.x, p1.x), bottom: Math.max(p0.y, p1.y) });
+  };
+  // Device pixels per font or art pixel: local scale x container scales x camera zoom.
+  // The canvas is already at device resolution, so DPR is inside the local scale.
+  const effective = (cam, o) => {
+    let k = cam.zoom;
+    for (let p = o; p; p = p.parentContainer) k *= p.scaleX;
+    return k;
+  };
   const collect = (scene) => {
     const items = [];
     const texts = [];
-    const visit = (o) => {
+    const scales = [];
+    let id = 0;
+    const visit = (o, owner) => {
       if (!visible(o)) return;
       const cam = camFor(scene, o);
+      let inner = owner;
       if (cam && o.getBounds) {
         if (o.input && o.input.enabled) {
           const s = toScreen(cam, o, ink(o));
           if (!(s.w >= W * 0.98 && s.h >= H * 0.98)) {
-            items.push({ label: String((o.label && o.label.text) || o.text || o.name || o.type).slice(0, 32), ...s });
+            const label = String((o.label && o.label.text) || o.text || o.name || o.type).slice(0, 32);
+            items.push({ id: ++id, label, ...s });
+            inner = { id, label, box: sized(cam, o) };
           }
         } else if (o.type === "BitmapText" && o.text) {
-          texts.push({ label: o.text.slice(0, 32), ...toScreen(cam, o, o.getBounds()) });
+          const b = o.getBounds();
+          const tail = /[gjpqy,]/.test(o.text) ? 0 : 2;
+          const ink = { x: b.x, y: b.y + 2 * o.scaleY, right: b.right - o.scaleX, bottom: b.bottom - tail * o.scaleY };
+          texts.push({ label: o.text.slice(0, 32), owner, ...toScreen(cam, o, b), ink: toScreen(cam, o, ink) });
+          scales.push({ label: o.text.slice(0, 32), k: effective(cam, o) });
+        }
+        if ((o.type === "Image" || o.type === "Sprite" || o.type === "NineSlice") && o.blendMode !== 1 && Number.isInteger(o.scaleX) && o.texture) {
+          scales.push({ label: o.texture.key, k: effective(cam, o) });
         }
       }
-      if (o.list) for (const c of o.list) visit(c);
+      if (o.list) for (const c of o.list) visit(c, inner);
     };
-    for (const o of scene.children.list) visit(o);
-    return { items, texts };
+    for (const o of scene.children.list) visit(o, null);
+    return { items, texts, scales };
   };
-  const out = { W, H, scenes: [], views: [], items: [], texts: [] };
+  // Text that overlaps other text, sits under a control it does not belong to, or runs out
+  // of the bottom or sides of the card that holds it. Text is measured by its ink (the line
+  // box less the 2 font px above the capitals, the 1 px after the last glyph and, without
+  // descenders, the 2 px below the baseline), and edges may touch by up to 2 px.
+  const T = 2;
+  const cross = (a, b) =>
+    Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > T && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > T;
+  const overlaps = ({ items, texts }) => {
+    const found = [];
+    texts.forEach((a, i) => {
+      for (const b of texts.slice(i + 1)) {
+        if (cross(a.ink, b.ink) && !(a.label === b.label && Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8)) {
+          found.push({ kind: "text", a: a.label, b: b.label });
+        }
+      }
+      for (const it of items) {
+        if (it.id !== (a.owner && a.owner.id) && cross(a.ink, it)) found.push({ kind: "under", a: a.label, b: it.label });
+      }
+      const box = a.owner && a.owner.box;
+      const k = a.ink;
+      if (box && (k.x < box.x - T || k.x + k.w > box.x + box.w + T || k.y + k.h > box.y + box.h + T)) {
+        found.push({ kind: "spill", a: a.label, b: a.owner.label });
+      }
+    });
+    return found;
+  };
+  const out = { W, H, scenes: [], views: [], items: [], texts: [], overlaps: [], fractional: [] };
   for (const scene of g.scene.getScenes(true)) {
     const key = scene.sys.settings.key;
     out.scenes.push(key);
@@ -267,11 +324,17 @@ const PROBE = `((safe) => {
       const prev = map.get(i);
       if (!prev || (!prev.ok && inside(it))) map.set(i, { ...it, ok: inside(it) });
     };
-    for (const stop of stops) {
+    for (const [n, stop] of stops.entries()) {
       if (stop !== null) view.scrollTo(stop);
-      const { items, texts } = collect(scene);
-      items.forEach(keep(seen));
-      texts.forEach(keep(seenText));
+      const found = collect(scene);
+      if (n === 0) for (const o of overlaps(found)) out.overlaps.push({ scene: key, ...o });
+      if (n === 0 && key !== "Play") {
+        for (const x of found.scales) {
+          if (Math.abs(x.k - Math.round(x.k)) > 0.01) out.fractional.push({ scene: key, label: x.label, k: Math.round(x.k * 1000) / 1000 });
+        }
+      }
+      found.items.forEach(keep(seen));
+      found.texts.forEach(keep(seenText));
     }
     if (view && view.scrollable) view.scrollTo(view.scrollRange[0]);
     for (const it of seen.values()) out.items.push({ scene: key, ...it });
@@ -495,7 +558,11 @@ async function settle(page) {
 async function runMenu(browser, opts, sizeKey, menuKey) {
   const size = SIZES[sizeKey];
   const menu = MENUS[menuKey];
-  const page = await openPage(browser, size, menu.save);
+  const save =
+    opts.steer && menu.save
+      ? { ...menu.save, settings: { ...menu.save.settings, touchSteer: opts.steer } }
+      : menu.save;
+  const page = await openPage(browser, size, save);
   try {
     const t0 = Date.now();
     await page.s("Page.navigate", { url: `${opts.url}/?debug=1&overlay=0` });
@@ -535,6 +602,8 @@ async function runMenu(browser, opts, sizeKey, menuKey) {
       scenes: probe.scenes,
       bad: probe.items.filter((i) => !i.ok),
       clipped: probe.texts.filter((i) => !i.ok),
+      overlaps: probe.overlaps,
+      fractional: probe.fractional,
       errors: page.errors.filter((e) => !NOISE.test(e)),
     };
   } finally {
@@ -609,7 +678,7 @@ function describe(r) {
     .map((v) => `${v.scene} zoom ${v.zoom.toFixed(2)}${v.scrollable ? " scroll" : ""}`)
     .join(", ");
   const lines = [
-    `${r.size} ${r.menu}: ${r.items} targets, ${r.bad.length} outside, ${r.clipped.length} clipped texts` +
+    `${r.size} ${r.menu}: ${r.items} targets, ${r.bad.length} outside, ${r.clipped.length} clipped texts, ${r.overlaps.length} overlaps, ${r.fractional.length} fractional` +
       (views ? ` [${views}]` : "") +
       (r.errors.length ? `, errors: ${r.errors.slice(0, 2).join(" | ")}` : ""),
   ];
@@ -622,6 +691,14 @@ function describe(r) {
     lines.push(
       `   CLIP ${x.scene} ${JSON.stringify(x.label)} y=${Math.round(x.y)} h=${Math.round(x.h)}`,
     );
+  }
+  for (const x of r.overlaps) {
+    lines.push(
+      `   ${x.kind.toUpperCase()} ${x.scene} ${JSON.stringify(x.a)} / ${JSON.stringify(x.b)}`,
+    );
+  }
+  for (const x of r.fractional) {
+    lines.push(`   FRACTIONAL ${x.scene} ${JSON.stringify(x.label)} x${x.k}`);
   }
   return lines.join("\n");
 }
@@ -639,6 +716,7 @@ async function main() {
     menus: (opt("menus", "") || Object.keys(MENUS).join(",")).split(","),
     workers: Math.max(1, Number(opt("workers", "1"))),
     gate: !args.includes("--no-gate"),
+    steer: opt("steer", ""),
   };
   fs.mkdirSync(opts.out, { recursive: true });
   const jobs = [];
@@ -673,7 +751,15 @@ async function main() {
     path.join(opts.out, "report.json"),
     JSON.stringify({ menus: report, gate }, null, 2),
   );
-  const failed = report.filter((r) => r.failed || r.bad.length > 0 || r.errors.length > 0);
+  const failed = report.filter(
+    (r) =>
+      r.failed ||
+      r.bad.length > 0 ||
+      r.clipped.length > 0 ||
+      r.overlaps.length > 0 ||
+      r.fractional.length > 0 ||
+      r.errors.length > 0,
+  );
   const gateFailed = gate.filter((g) => !g.ok);
   const gateNote = gate.length ? (gateFailed.length ? "FAIL" : "ok") : "skipped";
   say(`\n${report.length} menu checks, ${failed.length} failing; gate ${gateNote}`);

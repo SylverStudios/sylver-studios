@@ -80,11 +80,17 @@ export class CodexScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     this.backdrop = new MenuBackdrop(this);
-    this.view = new MenuView(this);
+    this.view = new MenuView(this, { anchor: true });
     const header = menuHeader(this, "CODEX", COLORS.aqua, () => this.back(), null);
     const tabH = Math.max(15, touchUnits(44));
     const tabY = header.bottom + (tabH / 2 + 0.5) * u;
-    const perRow = Math.floor((L.uiW - 16 - 3 * 3) / 4) >= 62 ? 4 : 2;
+    let labelW = 0;
+    for (const [, label] of TABS) {
+      const t = pixelText(this, 0, 0, label, { bold: true });
+      labelW = Math.max(labelW, Math.ceil(t.width / u));
+      t.destroy();
+    }
+    const perRow = Math.floor((L.uiW - 16 - 3 * 3) / 4) >= Math.max(62, labelW + 6) ? 4 : 2;
     const tabW = Math.min(80, Math.floor((L.uiW - 16 - (perRow - 1) * 3) / perRow));
     for (const [i, [id, label]] of TABS.entries()) {
       const x = L.w / 2 + ((i % perRow) - (perRow - 1) / 2) * (tabW + 3) * u;
@@ -468,7 +474,16 @@ export class CodexScene extends Phaser.Scene {
     const gap = 4;
     const rowsPer = Math.ceil(FEATS.length / cols);
     const colW = Math.min(240, Math.floor((a.w / u - (cols - 1) * gap) / cols));
-    const rowH = Math.max(18, Math.min(30, Math.floor((a.h / u - (rowsPer - 1) * 2) / rowsPer)));
+    let rowH = Math.max(18, Math.min(30, Math.floor((a.h / u - (rowsPer - 1) * 2) / rowsPer)));
+    const iconScale = Math.max(1, Math.floor((Math.min(rowH - 4, 18) * u) / 32));
+    const textW = colW * u - 14 * u - 32 * iconScale - 6 * u;
+    for (const f of FEATS) {
+      const name = pixelText(this, 0, 0, f.name.toUpperCase(), { bold: true });
+      const desc = pixelText(this, 0, 0, f.desc, { maxWidth: textW });
+      rowH = Math.max(rowH, Math.ceil((name.height + desc.height) / u) + 8);
+      name.destroy();
+      desc.destroy();
+    }
     const x0 = a.x + (a.w - (cols * colW + (cols - 1) * gap) * u) / 2;
     for (const [i, f] of FEATS.entries()) {
       const col = Math.floor(i / rowsPer);
@@ -484,7 +499,6 @@ export class CodexScene extends Phaser.Scene {
         .image(x + 7 * u, y + (rowH / 2) * u, complete ? "fx.check" : "fx.lock")
         .setScale(u);
       const iconKey = services.art.get(`icon.mut.${f.unlocks}`).tex;
-      const iconScale = Math.max(1, Math.floor((Math.min(rowH - 4, 18) * u) / 32));
       const icon = this.add
         .image(x + colW * u - 3 * u - 16 * iconScale, y + (rowH / 2) * u, iconKey)
         .setScale(iconScale);
@@ -492,7 +506,6 @@ export class CodexScene extends Phaser.Scene {
         icon.setTintMode(Phaser.TintModes.FILL).setTint(0x18_34_33);
       }
       const tx = x + 14 * u;
-      const textW = colW * u - 14 * u - 32 * iconScale - 6 * u;
       const name = pixelText(this, tx, y + 2 * u, f.name.toUpperCase(), {
         bold: true,
         originX: 0,

@@ -1,9 +1,9 @@
-Ark Pixel Font
-https://github.com/TakWolf/ark-pixel-font
+Galmuri11 Bold (ASCII subset: Galmuri11-Bold-ascii.woff2)
+https://github.com/quiple/galmuri (release v2.40.4)
 
-Copyright (c) 2021, TakWolf (https://takwolf.com).
+Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev)
 
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This font software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org
 
