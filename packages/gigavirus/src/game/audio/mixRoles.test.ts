@@ -13,6 +13,7 @@ const UNSHIPPED = new Set([
   "sfx.macrophage.jaw.charge",
   "sfx.macrophage.volley.charge",
   "sfx.macrophage.bud.charge",
+  "sfx.macrophage.catch",
 ]);
 
 describe("mix roles", () => {
@@ -57,6 +58,7 @@ describe("mix roles", () => {
       "sfx.flip",
       "sfx.apex.shrink",
       "sfx.colony.seed.catch",
+      "sfx.macrophage.catch",
     ]) {
       expect(mixRole(key)?.role, key).toBe("reward");
     }

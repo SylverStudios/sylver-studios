@@ -21,6 +21,7 @@ export const MIX_ROLES = {
   "sfx.flip": REWARD,
   "sfx.apex.shrink": REWARD,
   "sfx.colony.seed.catch": REWARD,
+  "sfx.macrophage.catch": REWARD,
 
   "sfx.enemy.alert": warning(18),
   "sfx.bacillus.coil": warning(15),
