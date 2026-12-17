@@ -474,16 +474,16 @@ describe("Dish body-read attacks", () => {
     },
   );
 
-  it("cancel seed 27's bow 168, under the right thumb on the step that would fire it", () => {
+  it("cancel seed 153's bow 141, under the right thumb on the step that would fire it", () => {
     const seen: Array<string> = [];
     playDish(
-      27,
-      79,
+      153,
+      45.5,
       (sim) => {
         for (const e of sim.drainEvents()) {
           if (
             (e.type === "dishTell" || e.type === "dishFire" || e.type === "tellCancel") &&
-            e.id === 168
+            e.id === 141
           ) {
             seen.push(
               `${e.type === "tellCancel" ? e.type : `${e.type} ${e.kind}`} ${sim.time.toFixed(3)}`,
@@ -493,7 +493,7 @@ describe("Dish body-read attacks", () => {
       },
       PHONE_CONTROLS,
     );
-    expect(seen.slice(-2)).toEqual(["dishTell bow 77.083", "tellCancel 77.950"]);
+    expect(seen.slice(-2)).toEqual(["dishTell bow 43.717", "tellCancel 44.583"]);
   });
 
   it("cancel an unfired attack when its owner turns edible", () => {
@@ -637,7 +637,7 @@ describe("Dish body-read attacks", () => {
 
     it("start attacks after halfway in ordinary bot runs", () => {
       let late = 0;
-      for (let seed = 1; seed <= 6; seed++) {
+      for (let seed = 1; seed <= 8; seed++) {
         playDish(seed, 150, (sim) => {
           for (const e of sim.drainEvents()) {
             if (e.type === "dishTell" && sim.progress() >= 0.5) {
@@ -771,6 +771,7 @@ describe("Shared exit proof by input", () => {
       ...proofCalls(6, true, 150),
       ...crowdedProofs(3, true),
       ...crowdedProofs(7, true),
+      ...crowdedProofs(15, true),
     ];
     expect(calls.some((c) => c.reads === 2 && c.ready)).toBe(true);
     expect(calls.some((c) => c.reads === 3 && c.ready)).toBe(true);
@@ -944,9 +945,12 @@ describe("Dish dispatch", () => {
       threats.update(hostAt(sim, t, view), dt);
       expect(threats.watched(amoeba)).toBe(frame * dt >= THREAT.huntLook - 1e-9);
     }
-    const fresh = sim.debugSpawn("amoeba", -60, 0, sim.player.r * 3);
+    sim.clearCreatures();
+    const fresh = sim.debugSpawn("amoeba", 60, 0, sim.player.r * 3);
     fresh.age = 10;
-    threats.update(hostAt(sim, t, view), dt);
+    for (const end = t + THREAT.seenBefore + 0.1; t < end; t += dt) {
+      threats.update(hostAt(sim, t, view), dt);
+    }
     expect(threats.watched(fresh)).toBe(false);
     expect(threats.admitAlert(fresh, hostAt(sim, t, view))).toBe(true);
   });
