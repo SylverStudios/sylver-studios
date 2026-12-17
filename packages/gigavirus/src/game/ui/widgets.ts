@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { PressGate } from "../input/gesture.ts";
 import { services } from "../services.ts";
 import { FONT, FONT_BOLD, FONT_BOLD_OUTLINE, FONT_OUTLINE } from "./font.ts";
+import { lockArtScale } from "./lockArt.ts";
 import { MIN_TOUCH_CSS, unitsFor } from "./touch.ts";
 
 const PRESS_SLOP_CSS = 14;
@@ -173,6 +174,8 @@ export interface ButtonOptions {
   badge?: string;
   color?: number;
   hold?: number;
+  lockArt?: string;
+  onFocus?: (on: boolean) => void;
 }
 
 const BUTTONS = new WeakSet<Phaser.GameObjects.GameObject>();
@@ -261,6 +264,8 @@ export class PixelButton extends Phaser.GameObjects.Container {
   private holdDone = false;
   private keyHolding = false;
   private holdFill: Phaser.GameObjects.Rectangle | null = null;
+  private readonly onFocus: ((on: boolean) => void) | undefined;
+  readonly lockIcon: Phaser.GameObjects.Sprite | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -289,7 +294,14 @@ export class PixelButton extends Phaser.GameObjects.Container {
     if (options.badge) {
       this.add(badgeChip(scene, (w / 2) * u - 3 * u, -(h / 2) * u, options.badge));
     }
-    if (this.locked) {
+    this.onFocus = options.onFocus;
+    if (this.locked && options.lockArt && services.art.has(options.lockArt)) {
+      const art = services.art.get(options.lockArt);
+      const icon = scene.add.sprite(0, 0, art.tex, 0);
+      icon.setScale(lockArtScale(services.layout.dpr, h * u - 4 * u, art.fh));
+      this.lockIcon = icon;
+      this.add(icon);
+    } else if (this.locked) {
       const lock = scene.add.graphics();
       const lx = -this.label.width / 2 - 9 * u;
       lock.fillStyle(0x9a_ab_a7, 1);
@@ -458,6 +470,7 @@ export class PixelButton extends Phaser.GameObjects.Container {
       return;
     }
     this.focused = on;
+    this.onFocus?.(on);
     if (on && !this.locked) {
       services.audio.play("sfx.draft.hover", { volume: 0.5 });
     }
