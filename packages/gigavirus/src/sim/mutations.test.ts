@@ -108,7 +108,7 @@ describe("mutation pool", () => {
       ]),
     );
     expect(s.edibleMult).toBeCloseTo(1.24);
-    expect(s.lungeCooldown).toBeCloseTo(2.5 * 0.85 * 0.85);
+    expect(s.lungeCooldown).toBeCloseTo(1.5 * 0.9 * 0.9);
     expect(s.lungeCharges).toBe(2);
     expect(s.regenEvery).toBe(32);
     expect(s.maxCapsidBonus).toBe(3);

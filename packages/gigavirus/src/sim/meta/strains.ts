@@ -45,7 +45,7 @@ export const STRAINS: ReadonlyArray<StrainDef> = [
     id: "phage",
     name: "Phage",
     tagline: "Fast and fragile",
-    rules: ["+15% speed", "-1 Capsid", "Eating refunds 30% of Lunge cooldown"],
+    rules: ["+15% speed", "-1 Capsid", "Eating refunds 30% of Lunge cooldown (0.6 s minimum)"],
     unlock: { kind: "clearStage", stage: "dish", label: "Clear The Dish" },
     speedMult: 1.15,
     capsidDelta: -1,

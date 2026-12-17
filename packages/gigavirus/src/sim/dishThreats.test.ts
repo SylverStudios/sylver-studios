@@ -569,14 +569,15 @@ describe("Dish body-read attacks", () => {
   });
 });
 
-function proofCalls(seed: number, touch: boolean, seconds: number): Array<ExitProof> {
+function proofCalls(seed: number, touch: boolean, seconds: number, dash = false): Array<ExitProof> {
   const sim = new Sim({ seed, stageId: "dish" });
   sim.setTouchInput(touch);
   const calls: Array<ExitProof> = [];
   sim.threats!.observe = (p) => calls.push(p);
   while (sim.time < seconds && sim.phase === "feed" && sim.player.alive) {
     sim.setView(viewFor(sim, 0.46));
-    sim.step(dt, { ...botInput(sim, { skill: 1 }), lunge: false });
+    const input = botInput(sim, { skill: 1 });
+    sim.step(dt, { ...input, lunge: dash && input.lunge });
     while (sim.pendingLevels > 0) {
       sim.applyMutation(sim.rollDraft()[0].id);
       sim.consumeLevel();
@@ -652,6 +653,17 @@ describe("Shared exit proof by input", () => {
       const commit = Math.abs(c.left - PULSE.react) < 1e-9;
       const lock = c.kind === "inhale" && lockLeft(PULSE.react, c.left);
       expect(commit || lock).toBe(true);
+    }
+  });
+
+  it("on keyboard and mouse never counts a DASH that is still recharging, at the 1.5 s recharge", () => {
+    expect(TUNING.lunge.cooldown).toBe(1.5);
+    const calls = [...proofCalls(7, false, 150, true), ...proofCalls(9, false, 150, true)];
+    const spent = calls.filter((c) => !c.ready);
+    expect(spent.length).toBeGreaterThan(0);
+    expect(calls.some((c) => c.dash && c.ready)).toBe(true);
+    for (const c of spent) {
+      expect(c.dash).toBe(false);
     }
   });
 });

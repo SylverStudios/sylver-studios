@@ -54,7 +54,7 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     gripMult: 1 + 0.2 * s("cilia"),
     biomassMult: (1 + 0.12 * s("enzymes")) * (1 + 0.2 * s("gigantism")),
     maxCapsidBonus: s("capsid") + (s("titan") > 0 ? 2 : 0) - s("hypermutation"),
-    lungeCooldown: TUNING.lunge.cooldown * Math.pow(0.85, s("twitch")),
+    lungeCooldown: TUNING.lunge.cooldown * Math.pow(0.9, s("twitch")),
     lungeCharges: 1 + s("second_wind"),
     chemotaxisRange: chemotaxis > 0 ? CHEMOTAXIS_BASE_RANGE * (1 + 0.35 * (chemotaxis - 1)) : 0,
     frenzyWindow: TUNING.frenzy.window + 0.5 * s("metabolism"),
