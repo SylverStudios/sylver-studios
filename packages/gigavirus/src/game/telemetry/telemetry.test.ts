@@ -588,15 +588,6 @@ describe("telemetry boss fight", () => {
       sim.time += dt;
       tracker.frame(sim, events, dt, "touch");
     };
-    const tell = (id: number): SimEvent => ({
-      type: "dishTell",
-      id,
-      kind: "inhale",
-      x: 0,
-      y: 0,
-      side: 1,
-      target: "lane",
-    });
     frame([tell(a.id), tell(b.id)]);
     frame([{ type: "attackLock", id: a.id }]);
     const lockedAt = sim.time;
@@ -615,6 +606,10 @@ describe("telemetry boss fight", () => {
     expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
   });
 });
+
+function tell(id: number): SimEvent {
+  return { type: "dishTell", id, kind: "inhale", x: 0, y: 0, side: 1, target: "lane" };
+}
 
 function hitBy(sim: Sim, byId: number, bySpecies: string): SimEvent {
   const p = sim.player;
