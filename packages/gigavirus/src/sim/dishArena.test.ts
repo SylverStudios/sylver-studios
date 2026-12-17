@@ -72,7 +72,7 @@ describe("Dish arena, rim and feeding pace", () => {
     expect(feedPaceGain(pace, 47.5)).toBeCloseTo((1.2 + 0.435) / 2);
     expect(feedPaceGain(pace, 47)).toBeCloseTo(1.2 - (1.2 - 0.435) * 0.25);
     expect(feedPaceGain(stageById("vein")?.feedPace, 40)).toBeCloseTo(1.55);
-    expect(feedPaceGain(stageById("cortex")?.feedPace, 40)).toBeCloseTo(1.12);
+    expect(feedPaceGain(stageById("cortex")?.feedPace, 40)).toBeCloseTo(1.155);
   });
 
   it("thin new rich food toward 70% at the wall, moving the rest one swim turn inward", () => {

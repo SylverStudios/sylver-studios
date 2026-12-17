@@ -30,7 +30,7 @@ export const CORTEX_STAGE: StageDef = {
   feedGrowthScale: 0.44,
   feedPace: {
     edges: [15, 22.5, 32.5, 47.5],
-    gains: [0.54, 0.6, 0.94, 1.12, 0.45],
+    gains: [0.535, 0.58, 0.94, 1.155, 0.425],
     blend: 1,
   },
   director: {

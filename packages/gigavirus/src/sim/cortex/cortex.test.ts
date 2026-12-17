@@ -762,14 +762,14 @@ describe("the Cortex feed clocks", () => {
     const pace = CORTEX_STAGE.feedPace;
     expect(CORTEX_STAGE.feedGrowthScale).toBe(0.44);
     expect(pace?.edges).toEqual([15, 22.5, 32.5, 47.5]);
-    const gains = [0.54, 0.6, 0.94, 1.12, 0.45];
+    const gains = [0.535, 0.58, 0.94, 1.155, 0.425];
     [12, 18, 27, 40, 52].forEach((r, i) => expect(feedPaceGain(pace, r)).toBeCloseTo(gains[i], 9));
     const cortex = cortexSim(1);
     const dish = new Sim({ seed: 1, stageId: "dish" });
     cortex.setPlayerRadius(52);
     dish.setPlayerRadius(52);
     const dishScale = (dish.stage.feedGrowthScale ?? 1) * feedPaceGain(dish.stage.feedPace, 52);
-    expect(cortex.efficiency()).toBeCloseTo((dish.efficiency() / dishScale) * 0.44 * 0.45, 9);
+    expect(cortex.efficiency()).toBeCloseTo((dish.efficiency() / dishScale) * 0.44 * 0.425, 9);
   });
 });
 
