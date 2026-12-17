@@ -2,7 +2,7 @@ import type { Steer } from "./behaviors.ts";
 import { len } from "./math.ts";
 import { TUNING } from "./tuning.ts";
 import { bodyRadius, speciesById } from "./species.ts";
-import { inView, touchesView, underControl } from "./threatGate.ts";
+import { touchesView } from "./threatGate.ts";
 import type { ThreatHost } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
 import type { Creature, SpeciesDef } from "./types.ts";
@@ -60,12 +60,9 @@ export const VEIN_DISPATCH = {
    * line), rather than past the single next meal. Sent from off screen, it is sized there to stay
    * red by `margin` at the edible radius she reaches by eating that run and growing at her recent
    * rate for `lead` seconds plus its approach. It is skipped when band 4 has less than `fit`
-   * seconds of her growth left, or when that size would pass critical mass. Its station is ahead of
-   * her line as far as its whole body still shows (`inset` inside the view, below the `hud` band),
-   * `berth` of her radius clear of her line on the side off the controls; while wholly out of view it
-   * is kept on that offset. Its tell starts only from in front of her (its body past hers
-   * along her line by `front` of her radius, now and at the lock), wholly in view and clear of the
-   * controls, and only once it has held there for `fresh` seconds, her reaction. One that cannot get there by
+   * seconds of her growth left, or when that size would pass critical mass. Its station is set for
+   * where she will be at its lock, and its tell starts only from in front of her (its body past hers
+   * along her line by `front` of her radius, now and at the lock). One that cannot get there by
    * `giveUp`, or that falls behind her, stands down: it swims off her line, held from any attack for
    * `standDown` seconds and until it is off screen, and nothing is owed.
    */
@@ -79,11 +76,8 @@ export const VEIN_DISPATCH = {
     margin: 1.06,
     lead: 2.2,
     fit: 4.5,
+    across: 2.6,
     front: 0.5,
-    fresh: 0.4,
-    berth: 1,
-    hud: 0.2,
-    inset: 8,
     standDown: 3,
   },
 };
@@ -115,7 +109,6 @@ export class VeinDispatch {
   private interceptor = 0;
   private cutting = false;
   private standing = 0;
-  private frontSince: number | undefined;
   private stoodAt = 0;
   readonly metrics = {
     sent: 0,
@@ -200,18 +193,6 @@ export class VeinDispatch {
       }
       this.standing = 0;
     }
-    const icp =
-      this.interceptor && this.interceptor !== this.standing
-        ? host.byId(this.interceptor)
-        : undefined;
-    if (icp?.alive && !veinTelling(icp) && !veinCommitted(icp)) {
-      this.hold(icp, host);
-    }
-    if (icp?.alive && !veinTelling(icp) && this.ahead(icp, host)) {
-      this.frontSince ??= t;
-    } else if (!icp || !veinTelling(icp)) {
-      this.frontSince = undefined;
-    }
     const staged = this.staged ? host.byId(this.staged) : undefined;
     if (this.staged && (!staged || !this.waits(staged, host))) {
       if (staged) {
@@ -251,44 +232,6 @@ export class VeinDispatch {
     if (c.id === 0 || c.id !== this.interceptor) {
       return true;
     }
-    if (
-      this.ahead(c, host) &&
-      this.frontSince !== undefined &&
-      host.time - this.frontSince >= VEIN_DISPATCH.intercept.fresh - 1e-9
-    ) {
-      return true;
-    }
-    this.metrics.unfronted++;
-    return false;
-  }
-
-  /** Keeps an interceptor that is wholly out of view on its offset from her line, as far ahead of her as it is. */
-  private hold(c: Creature, host: ThreatHost): void {
-    const v = host.view;
-    if (touchesView(v, c.x, c.y, c.r + 6)) {
-      return;
-    }
-    const p = host.player;
-    const u = this.travel(host);
-    const along = (c.x - p.x) * u.x + (c.y - p.y) * u.y;
-    if (along <= 0) {
-      return;
-    }
-    const off = this.crossing(c.r, host);
-    const x = p.x + u.x * along - u.y * this.side * off;
-    const y = p.y + u.y * along + u.x * this.side * off;
-    if (!touchesView(v, x, y, c.r + 6) && this.clear(host, x, y, c.r, c.id) > 0) {
-      c.x = x;
-      c.y = y;
-    }
-  }
-
-  /** Whether `c` is past her along her line by its berth, now and at its lock, and shown whole, off the controls. */
-  private ahead(c: Creature, host: ThreatHost): boolean {
-    const v = host.view;
-    if (!inView(v, c.x, c.y, c.r) || underControl(v, host.zones, c.x, c.y, c.r)) {
-      return false;
-    }
     const p = host.player;
     const u = this.travel(host);
     const f = host.flowAt(p.x, p.y, FLOW);
@@ -296,7 +239,11 @@ export class VeinDispatch {
     const need = p.r + c.r + p.r * VEIN_DISPATCH.intercept.front;
     const now = (c.x - p.x) * u.x + (c.y - p.y) * u.y;
     const atLock = now - ((p.vx + f.x) * u.x + (p.vy + f.y) * u.y) * lead;
-    return now >= need && atLock >= need;
+    if (now >= need && atLock >= need) {
+      return true;
+    }
+    this.metrics.unfronted++;
+    return false;
   }
 
   private waits(c: Creature, host: ThreatHost): boolean {
@@ -540,53 +487,6 @@ export class VeinDispatch {
     return p.r + r + dash * VEIN_DISPATCH.lungeOff;
   }
 
-  /** How far ahead of her along `u` a body of radius `r` still shows whole, below the HUD band. */
-  private reach(r: number, host: ThreatHost, u: Vec2): number {
-    const v = host.view;
-    const p = host.player;
-    const m = r + VEIN_DISPATCH.intercept.inset;
-    const top = v.y + v.h * VEIN_DISPATCH.intercept.hud;
-    let k = Number.POSITIVE_INFINITY;
-    if (u.x > 1e-6) {
-      k = Math.min(k, (v.x + v.w - m - p.x) / u.x);
-    } else if (u.x < -1e-6) {
-      k = Math.min(k, (v.x + m - p.x) / u.x);
-    }
-    if (u.y > 1e-6) {
-      k = Math.min(k, (v.y + v.h - m - p.y) / u.y);
-    } else if (u.y < -1e-6) {
-      k = Math.min(k, (top + m - p.y) / u.y);
-    }
-    return Math.max(0, k);
-  }
-
-  /** The interceptor's offset from her line: its body clear of hers by `berth` of her radius, so its tell shows in view. */
-  private crossing(r: number, host: ThreatHost): number {
-    return host.player.r * (1 + VEIN_DISPATCH.intercept.berth) + r;
-  }
-
-  /** The side of her line where the interceptor shows below the HUD and off the controls, if only one does. */
-  private shownSide(host: ThreatHost, c: { species: SpeciesDef; r: number; id?: number }): number {
-    const v = host.view;
-    const u = this.travel(host);
-    const off = this.crossing(c.r, host);
-    const shown = [1, -1].filter((side) => {
-      const x = v.x + v.w / 2 - u.y * side * off;
-      const y = v.y + v.h / 2 + u.x * side * off;
-      return (
-        y - c.r > v.y + v.h * VEIN_DISPATCH.intercept.hud && !underControl(v, host.zones, x, y, c.r)
-      );
-    });
-    if (shown.length !== 1) {
-      return 0;
-    }
-    const spot: Vec2 = { x: 0, y: 0 };
-    this.cutting = true;
-    this.shoulder(c, host, shown[0], spot);
-    this.cutting = false;
-    return this.clear(host, spot.x, spot.y, c.r, c.id ?? -1) > 0 ? shown[0] : 0;
-  }
-
   /** The shoulder on `side` of her travel, just past her next meal. */
   private shoulder(
     c: { species: SpeciesDef; r: number },
@@ -608,17 +508,16 @@ export class VeinDispatch {
       ax = p.x + u.x * s * VEIN_DISPATCH.ahead;
       ay = p.y + u.y * s * VEIN_DISPATCH.ahead;
     }
-    if (this.cutting) {
-      const along = this.reach(c.r, host, u);
-      ax = p.x + u.x * along;
-      ay = p.y + u.y * along;
-    } else if (c.species.behavior === "lumber") {
+    if (this.cutting || c.species.behavior === "lumber") {
       const s = Math.max(len(p.vx, p.vy), host.topSpeed * 0.5);
-      const along = Math.max((ax - p.x) * u.x + (ay - p.y) * u.y, s * 1.3);
+      const least = this.cutting
+        ? VEIN_DISPATCH.intercept.across + Math.max(0, (c.species.params.windup ?? 0) - VEIN_LOCK)
+        : 1.3;
+      const along = Math.max((ax - p.x) * u.x + (ay - p.y) * u.y, s * least);
       ax = p.x + u.x * along;
       ay = p.y + u.y * along;
     }
-    const off = this.cutting ? this.crossing(c.r, host) : this.offset(c.species, c.r, host);
+    const off = this.offset(c.species, c.r, host);
     out.x = ax - u.y * side * off;
     out.y = ay + u.x * side * off;
   }
@@ -706,15 +605,12 @@ export class VeinDispatch {
     const template = kept
       ? { species: kept.species, r: this.keptSize(kept, host, red), id: kept.id }
       : found;
-    let side = this.pickSide(host, template);
+    const side = this.pickSide(host, template);
     if (side === 0) {
       return;
     }
-    const cut = this.intercepting(template, host);
-    if (cut) {
-      side = this.shownSide(host, template) || side;
-    }
     this.side = side;
+    const cut = this.intercepting(template, host);
     this.cutting = cut;
     this.shoulder(template, host, side, spot);
     this.cutting = false;
