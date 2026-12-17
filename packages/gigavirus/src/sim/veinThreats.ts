@@ -276,7 +276,8 @@ export class VeinThreats implements StageThreats, ThreatReader {
    * within the pair gap of this one, both must still be beatable by one swim response
    * from the newest cue; if not, the newest tell is retimed (cancelled to come again).
    * A lone tell that needs its own proof (see soloProof) is re-proven too, and cancelled
-   * if it fails.
+   * if it fails. Dispatch's own attack locking while any other attack is live owes a fresh
+   * reaction from now, with no credit for tell time already shown.
    */
   lockTell(c: Creature, host: ThreatHost): boolean {
     const start = this.tells.get(c.id);
@@ -285,12 +286,15 @@ export class VeinThreats implements StageThreats, ThreatReader {
     }
     const t = host.time;
     const release = t + Math.max(0, c.timer);
+    const fresh = this.overAmbient(c, host);
+    const owed = (from: number) =>
+      fresh ? veinReact(host) : Math.max(0, veinReact(host) - (t - from));
     for (;;) {
       const close = this.partners(c.id, release, host);
       if (close.length === 0) {
-        if (this.soloProof(c, host) || this.overAmbient(c, host)) {
+        if (fresh || this.soloProof(c, host)) {
           this.metrics.lockProofs++;
-          if (!veinExitClear(host, Math.max(0, veinReact(host) - (t - start)))) {
+          if (!veinExitClear(host, owed(start))) {
             this.metrics.retimed++;
             this.cancel(c, host, "blocked");
             return false;
@@ -300,7 +304,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
       }
       this.metrics.lockProofs++;
       const newest = Math.max(start, ...close.map((q) => q.start));
-      if (veinExitClear(host, Math.max(0, veinReact(host) - (t - newest)))) {
+      if (veinExitClear(host, owed(newest))) {
         break;
       }
       let latest: Partner | undefined;
@@ -362,7 +366,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
     return len(c.x - p.x, c.y - p.y) - c.r - p.r < dash;
   }
 
-  /** Whether this is dispatch's own attack locking while any other attack is live: a tell, a commit or a volley in flight. */
+  /** Whether this is dispatch's own attack locking while any other attack is live: a tell, a commit or a volley in flight, however recently begun. */
   private overAmbient(c: Creature, host: ThreatHost): boolean {
     if (!this.dispatch.owns(c.id)) {
       return false;
