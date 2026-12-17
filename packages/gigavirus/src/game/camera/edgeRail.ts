@@ -9,6 +9,7 @@ export interface RailMark {
   edible: boolean;
   key: number;
   sweep?: number;
+  soon?: number;
 }
 
 export interface RailRect {
@@ -54,6 +55,7 @@ export interface PlacedMark extends RailPoint {
   edible: boolean;
   keys: Array<number>;
   sweep?: number;
+  soon: number;
   shift: number;
 }
 
@@ -126,6 +128,7 @@ export function placeRail(
     );
     if (same) {
       same.keys.push(mark.key);
+      same.soon = Math.max(same.soon, mark.soon ?? 0);
       continue;
     }
     const at = freeSpot(rect, p, placed, gap);
@@ -135,6 +138,7 @@ export function placeRail(
       edible: mark.edible,
       keys: [mark.key],
       sweep: mark.sweep,
+      soon: mark.soon ?? 0,
       shift: Math.hypot(at.x - p.x, at.y - p.y),
     });
   }
@@ -191,7 +195,8 @@ export function drawRail(
           const lift = (k % 2 === 0 ? 4 : 9) * dpr;
           const bx = q.x + tx * u * 14 * dpr + q.nx * lift;
           const by = q.y + ty * u * 14 * dpr + q.ny * lift;
-          const r = (3.8 + 0.6 * Math.sin(t * Math.PI * 3 + k * 1.7)) * dpr;
+          const beat = 3 + 3 * q.soon;
+          const r = (3.8 + 1.6 * q.soon + 0.6 * Math.sin(t * Math.PI * beat + k * 1.7)) * dpr;
           g.fillStyle(colors.volley, 0.95);
           g.fillCircle(bx, by, r);
           g.lineStyle(line, colors.ink, 0.9);

@@ -7,7 +7,7 @@ import type {
   ColonySurgeView,
   ColonyVolleyView,
 } from "../../sim/colony.ts";
-import { clamp, lerp, smoothstep } from "../../sim/math.ts";
+import { clamp, clamp01, lerp, smoothstep } from "../../sim/math.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
 import { drawRail } from "../camera/edgeRail.ts";
@@ -478,6 +478,7 @@ export class ColonyFx {
         edible: false,
         key: s.id,
         sweep: s.kind === "sweep" ? s.heading : undefined,
+        soon: s.eta === undefined ? undefined : clamp01(1 - s.eta / COLONY.railSoon),
       });
     }
     drawRail(g, rect, this.marks, this.time, dpr);

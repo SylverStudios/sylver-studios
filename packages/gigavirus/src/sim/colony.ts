@@ -68,8 +68,20 @@ export const COLONY = {
   pollenFirstShots: 9,
   pollenShots: [10, 11] as const,
   pollenTurn: 21 * DEG,
-  pollenSpeed: 0.42,
-  pollenLife: [2.5, 3.1] as const,
+  pollenSpeed: 0.55,
+  pollenWallPad: 0.05,
+  pollenEcho: [0.9, 1.2] as const,
+  pollenPitch: 4.3,
+  pollenSector: 8.6,
+  pollenOff: 0.15,
+  pollenReact: 0.4,
+  pollenHorizon: 7,
+  pollenPass: 0.3,
+  pollenRecheck: 0.25,
+  pollenRecheckSpan: 2.5,
+  railMerge: 0.075,
+  railSoon: 1.5,
+  railThreat: 0.5,
   pollenEvery: [2.2, 2.7, 2.5] as const,
   pollenWind: 0.75,
   pollenFirstWind: 1,
@@ -230,6 +242,11 @@ interface Volley {
   first: boolean;
   charged: boolean;
   ports: Array<number>;
+  fired: boolean;
+  echo: Array<number>;
+  echoAt: number;
+  echoCharged: boolean;
+  echoPorts: Array<number>;
 }
 
 interface Band {
@@ -296,6 +313,24 @@ export interface ColonyRailSource {
   y: number;
   kind: "mother" | "volley" | "sweep";
   heading: number;
+  eta?: number;
+}
+
+interface Incoming {
+  id: number;
+  x: number;
+  y: number;
+  heading: number;
+  eta: number;
+  clear: boolean;
+}
+
+interface Front {
+  id: number;
+  x: number;
+  y: number;
+  r: number;
+  at: number;
 }
 
 interface Disc {
@@ -345,6 +380,42 @@ function ms(s: number): number {
 function ease(u: number): number {
   const k = 1 - clamp(u, 0, 1);
   return 1 - k * k * k;
+}
+
+function wallReach(x: number, y: number, a: number, lim: number): number {
+  const b = x * Math.cos(a) + y * Math.sin(a);
+  const disc = b * b - (x * x + y * y - lim * lim);
+  return disc > 0 ? Math.max(0, -b + Math.sqrt(disc)) : 0;
+}
+
+function rayIntoRect(
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+  l: number,
+  t: number,
+  r: number,
+  b: number,
+): number {
+  let lo = 0;
+  let hi = Number.POSITIVE_INFINITY;
+  for (const [p, d, a0, a1] of [
+    [x, vx, l, r],
+    [y, vy, t, b],
+  ] as const) {
+    if (Math.abs(d) < 1e-9) {
+      if (p < a0 || p > a1) {
+        return -1;
+      }
+      continue;
+    }
+    const u0 = (a0 - p) / d;
+    const u1 = (a1 - p) / d;
+    lo = Math.max(lo, Math.min(u0, u1));
+    hi = Math.min(hi, Math.max(u0, u1));
+  }
+  return lo <= hi ? lo : -1;
 }
 
 function touchesView(v: ViewRect, x: number, y: number, r: number): boolean {
@@ -475,9 +546,9 @@ function coast(f: Field, w: Walker, k1: number, s: Stride): boolean {
   return true;
 }
 
-function escapes(f: Field, from: Walker, s: Stride): boolean {
+function escapes(f: Field, from: Walker, s: Stride, react: number): boolean {
   const start: Walker = { ...from };
-  const kr = Math.min(f.steps, Math.round(COLONY.vetoReact / COLONY.vetoDt));
+  const kr = Math.min(f.steps, Math.round(react / COLONY.vetoDt));
   if (!coast(f, start, kr, s)) {
     return false;
   }
@@ -568,6 +639,12 @@ export class ColonyBoss implements ApexBoss {
   private serial = 0;
   private viewNow: number = COLONY.viewEntry;
   private readonly cue = new CueClock();
+  private readonly vis = new CueClock();
+  private readonly fronts = new Map<number, number>();
+  private waves: Array<Front> = [];
+  private frontSeq = 0;
+  private nextRecheck = 0;
+  private incoming: Array<Incoming> = [];
   private readonly seen = new Set<number>();
   private readonly heldAt = new Map<number, number>();
   private resumedAt = Number.NEGATIVE_INFINITY;
@@ -585,6 +662,8 @@ export class ColonyBoss implements ApexBoss {
     shortSets: 0,
     hops: 0,
     withdrawn: 0,
+    echoes: 0,
+    suppressed: 0,
   };
   defeated = false;
 
@@ -1021,6 +1100,7 @@ export class ColonyBoss implements ApexBoss {
   recue(time: number): void {
     this.resumedAt = time;
     this.cue.clear();
+    this.vis.clear();
     this.heldAt.clear();
   }
 
@@ -1028,6 +1108,16 @@ export class ColonyBoss implements ApexBoss {
     const v = this.volley;
     if (!v) {
       return null;
+    }
+    if (v.fired) {
+      return {
+        x: 0,
+        y: 0,
+        r: this.shotR,
+        angles: v.echo,
+        u: clamp01((time - v.at) / Math.max(0.01, v.echoAt - v.at)),
+        first: false,
+      };
     }
     return {
       x: 0,
@@ -1147,10 +1237,10 @@ export class ColonyBoss implements ApexBoss {
       }
       out.push({ id: n.id, x: n.x, y: n.y, kind, heading: Math.atan2(n.vy, n.vx) });
     };
-    for (const id of this.shots) {
-      const n = host.creatureById(id);
+    for (const m of this.incoming) {
+      const n = host.creatureById(m.id);
       if (n && n.alive) {
-        add(n, "volley");
+        out.push({ id: m.id, x: m.x, y: m.y, kind: "volley", heading: m.heading, eta: m.eta });
       }
     }
     for (const e of this.escorts) {
@@ -1178,8 +1268,11 @@ export class ColonyBoss implements ApexBoss {
 
   private allowId(id: number, x: number, y: number, host: BossHost): boolean {
     const t = host.time;
-    const need = this.seen.has(id) ? this.budget : this.hidden;
-    if (this.cue.age(id, t) >= need) {
+    if (this.shots.includes(id)) {
+      if (this.vis.age(id, t) >= this.budget || this.cue.age(id, t) >= this.hidden) {
+        return true;
+      }
+    } else if (this.cue.age(id, t) >= (this.seen.has(id) ? this.budget : this.hidden)) {
       return true;
     }
     const last = this.heldAt.get(id);
@@ -1193,6 +1286,8 @@ export class ColonyBoss implements ApexBoss {
 
   private forget(id: number): void {
     this.cue.forget(id);
+    this.vis.forget(id);
+    this.fronts.delete(id);
     this.seen.delete(id);
     this.heldAt.delete(id);
   }
@@ -1224,12 +1319,7 @@ export class ColonyBoss implements ApexBoss {
     };
     const toP = Math.atan2(host.playerY - c.y, host.playerX - c.x);
     mark(c, c.x + Math.cos(toP) * c.r, c.y + Math.sin(toP) * c.r, 0, true);
-    for (const id of this.shots) {
-      const n = host.creatureById(id);
-      if (n && n.alive) {
-        mark(n, n.x, n.y, n.r * COLONY.viewInset, true);
-      }
-    }
+    this.markShots(host);
     for (const e of this.escorts) {
       const n = host.creatureById(e.id);
       if (!n || !n.alive) {
@@ -1250,12 +1340,14 @@ export class ColonyBoss implements ApexBoss {
     }
     const vol = this.volley;
     if (vol) {
-      for (let i = 0; i < vol.angles.length; i++) {
-        const a = vol.angles[i];
+      const angles = vol.fired ? vol.echo : vol.angles;
+      const ports = vol.fired ? vol.echoPorts : vol.ports;
+      for (let i = 0; i < angles.length; i++) {
+        const a = angles[i];
         if (!readable(v, z, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, 0)) {
-          vol.ports[i] = -1;
-        } else if (vol.ports[i] < 0) {
-          vol.ports[i] = t;
+          ports[i] = -1;
+        } else if (ports[i] < 0) {
+          ports[i] = t;
         }
       }
     }
@@ -1286,6 +1378,76 @@ export class ColonyBoss implements ApexBoss {
         this.surgeBroken = true;
       }
     }
+  }
+
+  private markShots(host: BossHost): void {
+    const v = host.view;
+    const z = host.zones;
+    const t = host.time;
+    const reach = Math.max(v.w, v.h) * COLONY.railScreens;
+    const merge = Math.min(v.w, v.h) * COLONY.railMerge;
+    const threat = host.playerR * TUNING.capsid.damageHitboxScale + COLONY.railThreat * this.plain;
+    const list: Array<Incoming> = [];
+    for (const id of this.shots) {
+      const n = host.creatureById(id);
+      if (!n || !n.alive) {
+        continue;
+      }
+      const m = n.r * COLONY.viewInset;
+      if (readable(v, z, n.x, n.y, m)) {
+        this.seen.add(id);
+        this.cue.update(id, t, true);
+        this.vis.update(id, t, true);
+        continue;
+      }
+      this.vis.update(id, t, false);
+      const inside = insideView(v, n.x, n.y, m);
+      const sp = len(n.vx, n.vy);
+      const left = Math.max(0, n.lifetime) * sp;
+      const tx = host.playerX - n.x;
+      const ty = host.playerY - n.y;
+      const along = sp > 1 ? (tx * n.vx + ty * n.vy) / sp : -1;
+      const miss = along > 0 ? Math.abs(tx * n.vy - ty * n.vx) / sp : Number.POSITIVE_INFINITY;
+      const s =
+        inside || sp < 1
+          ? -1
+          : rayIntoRect(
+              n.x,
+              n.y,
+              n.vx / sp,
+              n.vy / sp,
+              v.x + m,
+              v.y + m,
+              v.x + v.w - m,
+              v.y + v.h - m,
+            );
+      if (s < 0 || s > Math.min(left, reach) || along > left + threat || miss > threat) {
+        this.cue.update(id, t, false);
+        continue;
+      }
+      const x = n.x + (n.vx / sp) * s;
+      const y = n.y + (n.vy / sp) * s;
+      list.push({
+        id,
+        x,
+        y,
+        heading: Math.atan2(n.vy, n.vx),
+        eta: s / sp,
+        clear: !underControl(v, z, x, y),
+      });
+    }
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        if (len(list[i].x - list[j].x, list[i].y - list[j].y) < merge) {
+          list[i].clear = false;
+          list[j].clear = false;
+        }
+      }
+    }
+    for (const q of list) {
+      this.cue.update(q.id, t, q.clear);
+    }
+    this.incoming = list;
   }
 
   private updateView(dt: number): void {
@@ -2074,6 +2236,7 @@ export class ColonyBoss implements ApexBoss {
       );
       if (since >= 0 && readable(v, host.zones, s.x, s.y, s.r * COLONY.viewInset)) {
         this.cue.start(s.id, Math.max(since, this.resumedAt));
+        this.vis.start(s.id, Math.max(since, this.resumedAt));
         this.seen.add(s.id);
       }
     }
@@ -2113,6 +2276,10 @@ export class ColonyBoss implements ApexBoss {
     let keep = 0;
     for (const id of this.shots) {
       const n = host.creatureById(id);
+      if (n && n.alive && len(n.x, n.y) >= host.arenaR - n.r - 1) {
+        host.emit({ type: "shrink", id: n.id, x: n.x, y: n.y, amount: 1, source: "expire" });
+        host.despawn(n);
+      }
       if (!n || !n.alive) {
         this.forget(id);
         continue;
@@ -2120,11 +2287,92 @@ export class ColonyBoss implements ApexBoss {
       this.shots[keep++] = id;
     }
     this.shots.length = keep;
+    if (this.waves.length > 0) {
+      const live = new Set(this.fronts.values());
+      this.waves = this.waves.filter((f) => live.has(f.id));
+    }
+  }
+
+  private shotLife(host: BossHost, x: number, y: number, a: number, speed: number): number {
+    return wallReach(x, y, a, host.arenaR - this.shotR) / speed + COLONY.pollenWallPad;
+  }
+
+  private addFront(c: Creature, t: number): number {
+    const id = ++this.frontSeq;
+    this.waves.push({ id, x: c.x, y: c.y, r: c.r, at: t });
+    return id;
+  }
+
+  private recheck(host: BossHost, c: Creature): void {
+    const t = host.time;
+    if (t < this.nextRecheck || this.waves.length === 0 || !host.playerAlive) {
+      return;
+    }
+    this.nextRecheck = t + COLONY.pollenRecheck;
+    const span = COLONY.pollenRecheckSpan;
+    if (this.vetoOk(host, c, 0, [], null, -1, COLONY.pollenReact, span)) {
+      return;
+    }
+    const px = host.playerX;
+    const py = host.playerY;
+    const reach = (host.playerR + this.shotR) * 2 + (host.playerSwimSpeed + this.plain) * span;
+    for (let w = this.waves.length - 1; w >= 0; w--) {
+      const front = this.waves[w].id;
+      const near: Array<Creature> = [];
+      for (const id of this.shots) {
+        const n = host.creatureById(id);
+        const dx = px - (n?.x ?? 0);
+        const dy = py - (n?.y ?? 0);
+        if (n && n.alive && this.fronts.get(id) === front && dx * n.vx + dy * n.vy > 0) {
+          if (len(dx, dy) < reach) {
+            near.push(n);
+          }
+        }
+      }
+      if (near.length === 0) {
+        continue;
+      }
+      near.sort((a, b) => len(px - a.x, py - a.y) - len(px - b.x, py - b.y));
+      const skip = new Set<number>();
+      for (const n of near) {
+        skip.add(n.id);
+        if (this.vetoOk(host, c, 0, [], null, -1, COLONY.pollenReact, span, skip)) {
+          for (const id of skip) {
+            const q = host.creatureById(id);
+            if (q && q.alive) {
+              host.emit({ type: "shrink", id: q.id, x: q.x, y: q.y, amount: 1, source: "expire" });
+              host.despawn(q);
+            }
+          }
+          this.metrics.suppressed += skip.size;
+          return;
+        }
+      }
+      return;
+    }
   }
 
   private planAttacks(host: BossHost, c: Creature): void {
     const t = host.time;
-    if (this.volley) {
+    this.recheck(host, c);
+    if (this.volley?.fired) {
+      const v = this.volley;
+      if (!v.echoCharged && t >= v.echoAt - COLONY.pollenWind) {
+        v.echoCharged = true;
+        host.emit({
+          type: "colonyAttack",
+          id: c.id,
+          kind: "pollen",
+          phase: "charge",
+          x: c.x,
+          y: c.y,
+          lead: v.echoAt - t,
+        });
+      }
+      if (t >= v.echoAt) {
+        this.fireEcho(host, c, v);
+      }
+    } else if (this.volley) {
       const v = this.volley;
       if (!v.charged && t >= v.at - COLONY.pollenWind) {
         v.charged = true;
@@ -2204,7 +2452,9 @@ export class ColonyBoss implements ApexBoss {
     const toP = Math.atan2(host.playerY - c.y, host.playerX - c.x);
     const sx = c.x + Math.cos(toP) * c.r;
     const sy = c.y + Math.sin(toP) * c.r;
-    if (!this.tellClear(host, sx, sy, this.shotR * 2, wind)) {
+    const off = COLONY.pollenOff * Math.min(host.view.w, host.view.h);
+    const near = insideView(host.view, sx, sy, -off);
+    if (near && !this.tellClear(host, sx, sy, this.shotR * 2, wind)) {
       this.nextVolley = t + COLONY.vetoPostpone;
       return;
     }
@@ -2233,16 +2483,43 @@ export class ColonyBoss implements ApexBoss {
       }
     }
     let angles = this.ringAngles(rot, count, seeds, keys);
+    let echo = first ? [] : this.echoAngles(host, c, rot, wind + COLONY.pollenEcho[1]);
+    const gap = echo.length > 0 ? host.rng.range(COLONY.pollenEcho[0], COLONY.pollenEcho[1]) : 0;
+    const routeOk = (ring: Array<number>, wave: Array<number>): boolean => {
+      const tracks = this.ringTracks(host, c, ring, wind);
+      if (wave.length > 0) {
+        tracks.push(...this.ringTracks(host, c, wave, wind + gap));
+      }
+      const lead = wind + (wave.length > 0 ? gap : 0);
+      return this.vetoOk(
+        host,
+        c,
+        wind,
+        tracks,
+        null,
+        -1,
+        COLONY.pollenReact,
+        this.reachSpan(host, c, lead),
+      );
+    };
     let ok = false;
-    for (const turn of COLONY.vetoTurns) {
-      const cand = angles.map((a) => a + turn);
-      if (this.vetoOk(host, c, wind, this.ringTracks(c, cand, wind), null, -1)) {
-        angles = cand;
-        ok = true;
+    for (const wave of echo.length > 0 ? [echo, []] : [echo]) {
+      for (const turn of COLONY.vetoTurns) {
+        const cand = angles.map((a) => a + turn);
+        const ech = wave.map((a) => a + turn);
+        if (routeOk(cand, ech)) {
+          angles = cand;
+          echo = ech;
+          ok = true;
+          break;
+        }
+      }
+      if (ok) {
         break;
       }
     }
     if (!ok) {
+      echo = [];
       const order = angles
         .map((_, i) => i)
         .sort(
@@ -2250,7 +2527,7 @@ export class ColonyBoss implements ApexBoss {
         );
       for (const i of order.slice(0, 4)) {
         const cand = angles.filter((_, j) => j !== i);
-        if (this.vetoOk(host, c, wind, this.ringTracks(c, cand, wind), null, -1)) {
+        if (routeOk(cand, [])) {
           angles = cand;
           ok = true;
           break;
@@ -2283,6 +2560,11 @@ export class ColonyBoss implements ApexBoss {
           ? t
           : -1,
       ),
+      fired: false,
+      echo,
+      echoAt: t + wind + gap,
+      echoCharged: false,
+      echoPorts: echo.map(() => -1),
     };
     host.emit({
       type: "colonyAttack",
@@ -2295,25 +2577,75 @@ export class ColonyBoss implements ApexBoss {
     });
   }
 
-  private ringTracks(c: Creature, angles: ReadonlyArray<number>, lead: number): Array<DiscTrack> {
+  private ringTracks(
+    host: BossHost,
+    c: Creature,
+    angles: ReadonlyArray<number>,
+    lead: number,
+  ): Array<DiscTrack> {
     const speed = this.plain * COLONY.pollenSpeed;
     const out: Array<DiscTrack> = [];
     const fx = c.x + c.vx * lead;
     const fy = c.y + c.vy * lead;
     const from = c.r + this.shotR * 0.5;
     for (const a of angles) {
+      const x = fx + Math.cos(a) * from;
+      const y = fy + Math.sin(a) * from;
       out.push(
         this.lineTrack(
-          fx + Math.cos(a) * from,
-          fy + Math.sin(a) * from,
+          x,
+          y,
           Math.cos(a) * speed,
           Math.sin(a) * speed,
           lead,
-          COLONY.pollenLife[1],
+          this.shotLife(host, x, y, a, speed),
         ),
       );
     }
     return out;
+  }
+
+  private reachSpan(host: BossHost, c: Creature, lead: number): number {
+    const speed = this.plain * COLONY.pollenSpeed;
+    const d = len(host.playerX - c.x, host.playerY - c.y);
+    const pass = (2 * (host.playerR + this.shotR)) / speed + COLONY.pollenPass;
+    return clamp(lead + Math.max(0, d - c.r) / speed + pass, 2, COLONY.pollenHorizon);
+  }
+
+  private echoAngles(host: BossHost, c: Creature, rot: number, lead: number): Array<number> {
+    const d = len(host.playerX - c.x, host.playerY - c.y);
+    const n = COLONY.pollenSlots;
+    const slot = (Math.PI * 2) / n;
+    const pitch = COLONY.pollenPitch * this.entryR;
+    const fill = Math.round(slot / (2 * Math.asin(Math.min(1, pitch / 2 / Math.max(d, 1))))) - 1;
+    if (fill < 1 || this.crowded(host, c, lead, d)) {
+      return [];
+    }
+    const toP = Math.atan2(host.playerY - c.y, host.playerX - c.x);
+    const half = (COLONY.pollenSector * this.entryR) / 2 / d;
+    const out: Array<number> = [];
+    for (let i = 0; i < n; i++) {
+      for (let j = 1; j <= fill; j++) {
+        const a = rot + (i + j / (fill + 1)) * slot;
+        if (Math.abs(wrapAngle(a - toP)) <= half) {
+          out.push(a);
+        }
+      }
+    }
+    return out;
+  }
+
+  private crowded(host: BossHost, c: Creature, lead: number, d: number): boolean {
+    const speed = this.plain * COLONY.pollenSpeed;
+    const arrive = host.time + lead + Math.max(0, d - c.r) / speed;
+    const band = (COLONY.pollenEcho[1] + COLONY.pollenPass) * speed;
+    for (const f of this.waves) {
+      const r = f.r + speed * (arrive - f.at);
+      if (Math.abs(r - len(host.playerX - f.x, host.playerY - f.y)) < band) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private lineTrack(
@@ -2337,28 +2669,29 @@ export class ColonyBoss implements ApexBoss {
     };
   }
 
-  private fireVolley(host: BossHost, c: Creature, v: Volley): void {
+  private fireRing(
+    host: BossHost,
+    c: Creature,
+    angles: ReadonlyArray<number>,
+    ports: ReadonlyArray<number>,
+  ): void {
     const speed = this.plain * COLONY.pollenSpeed;
     const from = c.r + this.shotR * 0.5;
-    for (let i = 0; i < v.angles.length; i++) {
-      const a = v.angles[i];
-      const s = this.spawnShot(
-        host,
-        c.x + Math.cos(a) * from,
-        c.y + Math.sin(a) * from,
-        a,
-        speed,
-        host.rng.range(COLONY.pollenLife[0], COLONY.pollenLife[1]),
-      );
-      const since = v.ports[i];
+    const front = this.addFront(c, host.time);
+    for (let i = 0; i < angles.length; i++) {
+      const a = angles[i];
+      const x = c.x + Math.cos(a) * from;
+      const y = c.y + Math.sin(a) * from;
+      const s = this.spawnShot(host, x, y, a, speed, this.shotLife(host, x, y, a, speed));
+      this.fronts.set(s.id, front);
+      const since = ports[i];
       if (since >= 0 && readable(host.view, host.zones, s.x, s.y, s.r * COLONY.viewInset)) {
-        this.cue.start(s.id, Math.max(since, this.resumedAt));
+        const at = Math.max(since, this.resumedAt);
+        this.cue.start(s.id, at);
+        this.vis.start(s.id, at);
         this.seen.add(s.id);
       }
     }
-    this.metrics.volleys++;
-    this.volley = null;
-    this.nextVolley = v.at + COLONY.pollenEvery[this.phaseIdx] - COLONY.pollenWind;
     host.emit({
       type: "colonyAttack",
       id: c.id,
@@ -2368,6 +2701,59 @@ export class ColonyBoss implements ApexBoss {
       y: c.y,
       lead: 0,
     });
+  }
+
+  private fireVolley(host: BossHost, c: Creature, v: Volley): void {
+    this.fireRing(host, c, v.angles, v.ports);
+    this.metrics.volleys++;
+    this.nextVolley = v.at + COLONY.pollenEvery[this.phaseIdx] - COLONY.pollenWind;
+    if (v.echo.length === 0) {
+      this.volley = null;
+      return;
+    }
+    v.fired = true;
+    const t = host.time;
+    v.echoPorts = v.echo.map((a) =>
+      readable(host.view, host.zones, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, 0) ? t : -1,
+    );
+    host.emit({
+      type: "colonyAttack",
+      id: c.id,
+      kind: "pollen",
+      phase: "tell",
+      x: c.x,
+      y: c.y,
+      lead: v.echoAt - t,
+    });
+  }
+
+  private fireEcho(host: BossHost, c: Creature, v: Volley): void {
+    this.volley = null;
+    const d = len(host.playerX - c.x, host.playerY - c.y);
+    const slot = (Math.PI * 2) / COLONY.pollenSlots;
+    const pitch = COLONY.pollenPitch * this.entryR;
+    const far = Math.round(slot / (2 * Math.asin(Math.min(1, pitch / 2 / Math.max(d, 1))))) >= 2;
+    const tracks = this.ringTracks(host, c, v.echo, 0);
+    const route =
+      far &&
+      this.vetoOk(host, c, 0, tracks, null, -1, COLONY.pollenReact, this.reachSpan(host, c, 0));
+    if (!route) {
+      if (far) {
+        this.metrics.vetoed++;
+      }
+      host.emit({
+        type: "colonyAttack",
+        id: c.id,
+        kind: "pollen",
+        phase: "cancel",
+        x: c.x,
+        y: c.y,
+        lead: 0,
+      });
+      return;
+    }
+    this.metrics.echoes++;
+    this.fireRing(host, c, v.echo, v.echoPorts);
   }
 
   private planPod(host: BossHost, c: Creature): void {
@@ -2810,9 +3196,11 @@ export class ColonyBoss implements ApexBoss {
     extra: ReadonlyArray<DiscTrack>,
     extraBand: BandTrack | null,
     skip: number,
+    react: number = COLONY.vetoReact,
+    span = 0,
+    skipShots: ReadonlySet<number> | null = null,
   ): boolean {
-    const horizon = extraBand ? lead : clamp(lead + 1.4, 1.6, 2);
-    const f = this.buildField(host, c, horizon, extra, extraBand, skip);
+    const horizon = span > 0 ? span : extraBand ? lead : clamp(lead + 1.4, 1.6, 2);
     const top = Math.max(1, host.playerSwimSpeed);
     const stride: Stride = {
       speed: COLONY.vetoSpeed * top,
@@ -2821,7 +3209,8 @@ export class ColonyBoss implements ApexBoss {
       lim: host.arenaR - host.playerR,
     };
     const from: Walker = { x: host.playerX, y: host.playerY, vx: host.playerVX, vy: host.playerVY };
-    return escapes(f, from, stride);
+    const f = this.buildField(host, c, horizon, extra, extraBand, skip, skipShots, from, stride);
+    return escapes(f, from, stride, react);
   }
 
   private buildField(
@@ -2831,15 +3220,30 @@ export class ColonyBoss implements ApexBoss {
     extra: ReadonlyArray<DiscTrack>,
     extraBand: BandTrack | null,
     skip: number,
+    skipShots: ReadonlySet<number> | null,
+    from: Walker,
+    stride: Stride,
   ): Field {
     const t = host.time;
     const steps = Math.ceil(horizon / COLONY.vetoDt);
     const tracks: Array<DiscTrack> = [this.motherTrack(c)];
+    const drift = len(from.vx, from.vy) + stride.speed;
     for (const id of this.shots) {
       const n = host.creatureById(id);
-      if (n && n.alive) {
-        tracks.push(this.lineTrack(n.x, n.y, n.vx, n.vy, 0, n.lifetime));
+      if (!n || !n.alive || skipShots?.has(id)) {
+        continue;
       }
+      const vx = n.vx;
+      const vy = n.vy;
+      const life = n.lifetime;
+      const dx = n.x - from.x;
+      const dy = n.y - from.y;
+      const vv = vx * vx + vy * vy;
+      const u = clamp(vv > 0 ? -(dx * vx + dy * vy) / vv : 0, 0, Math.min(horizon, life));
+      if (len(dx + vx * u, dy + vy * u) - drift * horizon - n.r - stride.pr > 0) {
+        continue;
+      }
+      tracks.push(this.lineTrack(n.x, n.y, vx, vy, 0, life));
     }
     for (const e of this.escorts) {
       const n = host.creatureById(e.id);
@@ -2847,8 +3251,13 @@ export class ColonyBoss implements ApexBoss {
         tracks.push(this.escortTrack(host, c, e, n));
       }
     }
-    if (this.volley) {
-      tracks.push(...this.ringTracks(c, this.volley.angles, Math.max(0, this.volley.at - t)));
+    const vol = this.volley;
+    if (vol) {
+      tracks.push(
+        ...(vol.fired
+          ? this.ringTracks(host, c, vol.echo, Math.max(0, vol.echoAt - t))
+          : this.ringTracks(host, c, vol.angles, Math.max(0, vol.at - t))),
+      );
     }
     tracks.push(...extra);
     let band: BandTrack | null = extraBand;
@@ -2996,7 +3405,8 @@ export class ColonyBoss implements ApexBoss {
     ) {
       return;
     }
-    if (this.volley && this.volley.at - host.time < COLONY.pollenBeforeSet) {
+    const vol = this.volley;
+    if (vol && !vol.fired && vol.at - host.time < COLONY.pollenBeforeSet) {
       return;
     }
     if (this.throwSet(host, c, COLONY.seedSets[this.phaseIdx])) {
@@ -3237,6 +3647,7 @@ export class ColonyBoss implements ApexBoss {
     }
     this.seeds.push(...chosen);
     this.lastSet = host.time;
+
     host.emit({ type: "bossSeeds", id: c.id, count: chosen.length, x: c.x, y: c.y });
     host.emit({
       type: "partSet",
