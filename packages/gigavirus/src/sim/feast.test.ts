@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { COLONY, COLONY_BOSS } from "./colony.ts";
 import { SYNAPSE } from "./cortex/arena.ts";
 import type { SimEvent } from "./events.ts";
 import { FEAST } from "./feast.ts";
@@ -55,6 +56,15 @@ function live(sim: Sim, ids: ReadonlyArray<number>): Array<Creature> {
   return out;
 }
 
+function optedOut(fn: () => void): void {
+  COLONY_BOSS.feast = false;
+  try {
+    fn();
+  } finally {
+    COLONY_BOSS.feast = true;
+  }
+}
+
 function critical(sim: Sim): void {
   sim.setPlayerRadius(sim.stage.criticalRadius + 0.5);
   run(sim, dt);
@@ -62,11 +72,15 @@ function critical(sim: Sim): void {
 }
 
 describe("the boss feast", () => {
-  for (const stageId of ["vein", "cortex"]) {
+  for (const [stageId, food] of [
+    ["vein", "lymphocyte"],
+    ["cortex", "glia"],
+    ["dish", "coccus"],
+  ] as const) {
     it(`${stageId}: spares the room from the cull at critical and lets nothing replace it`, () => {
       const sim = arena(stageId);
       sim.setView({ x: -200, y: -200, w: 400, h: 400 });
-      const prey = fan(sim, stageId === "vein" ? "lymphocyte" : "glia", 6, 1500, 12);
+      const prey = fan(sim, food, 6, 1500, 12);
       critical(sim);
       expect(sim.feastLeft()).toBe(6);
       const ev = run(sim, TUNING.boss.warningTime + 6);
@@ -85,13 +99,15 @@ describe("the boss feast", () => {
   }
 
   it("without a feast the same small leftovers are culled out of view", () => {
-    const sim = arena("dish");
-    sim.setView({ x: -200, y: -200, w: 400, h: 400 });
-    const prey = fan(sim, "coccus", 6, 1500, 12);
-    critical(sim);
-    expect(sim.feastLeft()).toBe(0);
-    run(sim, 1);
-    expect(live(sim, prey)).toHaveLength(0);
+    optedOut(() => {
+      const sim = arena("dish");
+      sim.setView({ x: -200, y: -200, w: 400, h: 400 });
+      const prey = fan(sim, "coccus", 6, 1500, 12);
+      critical(sim);
+      expect(sim.feastLeft()).toBe(0);
+      run(sim, 1);
+      expect(live(sim, prey)).toHaveLength(0);
+    });
   });
 
   it("turns leftover food toward the Macrophage, then draws it in from 0.30 to 0.55 plain entry swim", () => {
@@ -277,9 +293,37 @@ describe("the boss feast", () => {
   });
 
   it("only bosses that opt in hold a feast", () => {
+    optedOut(() => {
+      const sim = arena("dish");
+      fan(sim, "coccus", 6, 700, 12);
+      sim.spawnBoss();
+      expect(sim.feastLeft()).toBe(0);
+    });
+  });
+
+  it("the Colony keeps what she won at the feast through every later catch", () => {
     const sim = arena("dish");
-    fan(sim, "coccus", 6, 700, 12);
+    fan(sim, "coccus", 10, 700, 14);
     sim.spawnBoss();
-    expect(sim.feastLeft()).toBe(0);
+    const boss = sim.bossCreature()!;
+    const mass0 = boss.r * boss.r;
+    let fed = 0;
+    for (let i = 0; i < 25 / dt && fed === 0; i++) {
+      const d = len(boss.x, boss.y) || 1;
+      sim.player.x = boss.x - (boss.x / d) * 900;
+      sim.player.y = boss.y - (boss.y / d) * 900;
+      sim.step(dt, idle);
+      for (const e of sim.drainEvents()) {
+        if (e.type === "bossEat") {
+          expect(e.bossMassAfter - e.bossMassBefore).toBeCloseTo(e.eaterGain, 6);
+          fed += e.eaterGain;
+        }
+      }
+    }
+    expect(fed).toBeGreaterThan(0);
+    expect(boss.r * boss.r).toBeCloseTo(mass0 + fed, 6);
+    const stand = sim.debugSpawn("coccus", -1500, 0, 6);
+    sim.boss!.onPartEaten(sim.bossHost(), stand);
+    expect(boss.r * boss.r).toBeCloseTo(mass0 * (1 - COLONY.seedLoss) + fed, 6);
   });
 });
