@@ -25,6 +25,7 @@ import { PULSE } from "../../sim/rotiferPulse.ts";
 import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
+import type { SteerMode } from "../input/touchVariant.ts";
 import { FleckSprites, ParallaxSpecks } from "../render/ambience.ts";
 import { REACH_FLECKS, ReachFlecks } from "../render/reachFlecks.ts";
 import { DishBackground } from "../render/background.ts";
@@ -33,13 +34,13 @@ import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
-import { ChromaticController, registerFilters } from "../render/filters.ts";
+import { addBloom, ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
 import { SenseArrows } from "../render/senseArrows.ts";
 import { macrophageSkin, monocyteSkin, playOr, VeinFx } from "../render/vein.ts";
 import { Particles, Rings } from "../fx/particles.ts";
-import { resetInput, run } from "../run.ts";
+import { queueLunge, resetInput, run, takeLunge } from "../run.ts";
 import {
   currentRun,
   describeUnlock,
@@ -82,9 +83,9 @@ const DISH_RELEASE: Readonly<Record<DishAttackKind, string>> = {
 };
 const THUMB_CSS = 24;
 
-function swimHint(): string {
+function swimHint(mode: SteerMode): string {
   return services.layout.touch
-    ? "Drag anywhere to swim. Eat what is smaller than you."
+    ? `${mode === "fixed" ? "Hold the stick to swim." : "Drag anywhere to swim."} Eat what is smaller than you.`
     : "WASD moves, Space dashes ahead, click dashes at the mouse. Eat what is smaller than you.";
 }
 
@@ -320,13 +321,7 @@ export class PlayScene extends Phaser.Scene {
     this.layoutOverlay();
 
     if (registerFilters(this.renderer)) {
-      Phaser.Actions.AddEffectBloom(this.worldCam, {
-        threshold: 0.62,
-        blurRadius: 3,
-        blurSteps: 4,
-        blurQuality: 0,
-        blendAmount: 0.85,
-      });
+      addBloom(this.worldCam, services.layout.dpr);
       this.chroma = new ChromaticController(this.worldCam);
       this.chroma.setActive(false);
       this.worldCam.filters.external.add(this.chroma);
@@ -335,6 +330,7 @@ export class PlayScene extends Phaser.Scene {
     }
 
     this.camDir = new CameraDirector();
+    this.camDir.viewFloor = this.sim.stage.viewFloor;
     this.camDir.snapTo({ ...this.sim.player, vx: 0, vy: 0 }, 0);
     if (arriving) {
       this.arrive();
@@ -396,7 +392,7 @@ export class PlayScene extends Phaser.Scene {
       hud().stageCard(
         stage.index,
         stage.name,
-        stage.index === 1 ? swimHint() : stage.subtitle,
+        stage.index === 1 ? swimHint(this.playInput.steerMode()) : stage.subtitle,
         stage.palette.accent,
       );
     });
@@ -528,11 +524,9 @@ export class PlayScene extends Phaser.Scene {
     const dt = dtReal * ts;
     if (dt > 0) {
       const i = run.input;
-      const lunge = i.lungeQueued;
-      const atCursor = lunge && i.lungeAtCursor;
-      i.lungeQueued = false;
-      i.lungeAtCursor = false;
-      const aim = bot ? null : this.playInput.aim(atCursor);
+      const take = takeLunge(i);
+      const lunge = take.lunge;
+      const aim = bot ? null : (take.aim ?? this.playInput.aim(take.atCursor));
       sim.setView(this.viewRect());
       const zones = this.controlZones();
       sim.setControlZones(zones);
@@ -556,7 +550,7 @@ export class PlayScene extends Phaser.Scene {
       } else {
         this.feastFold.beat(sim, this.viewRect(), this.camDir.effectiveZoom);
       }
-      telemetry.frame(sim, events, deltaMs, zones);
+      telemetry.frame(sim, events, deltaMs, zones, take.from);
       this.checkUnlocks();
     }
     this.flipTicks = Math.max(0, this.flipTicks - dtReal * 12);
@@ -628,7 +622,7 @@ export class PlayScene extends Phaser.Scene {
     i.moveX = b.moveX;
     i.moveY = b.moveY;
     if (b.lunge) {
-      i.lungeQueued = true;
+      queueLunge(i, "bot");
     }
     if (services.layout.touch) {
       const L = services.layout;
@@ -677,7 +671,7 @@ export class PlayScene extends Phaser.Scene {
     }
     const held = !i.stickActive
       ? null
-      : this.playInput.dragMode()
+      : this.playInput.dragMode() || this.playInput.fixedBase()
         ? { x: i.stickX, y: i.stickY }
         : { x: i.stickOX, y: i.stickOY };
     this.thumb = trackThumb(this.thumb, held, this.sim.time);
@@ -687,7 +681,8 @@ export class PlayScene extends Phaser.Scene {
     if (pad.r > 0) {
       zones.push({ x: pad.x / L.w, y: pad.y / L.h, r: (pad.r + reach) / L.w });
     }
-    const stick = this.thumb ?? (pad.r > 0 ? { x: L.w - pad.x, y: pad.y } : null);
+    const stick =
+      this.thumb ?? this.playInput.fixedBase() ?? (pad.r > 0 ? { x: L.w - pad.x, y: pad.y } : null);
     if (stick) {
       const r = this.controls.stickRadius() + reach;
       zones.push({ x: stick.x / L.w, y: stick.y / L.h, r: r / L.w });
