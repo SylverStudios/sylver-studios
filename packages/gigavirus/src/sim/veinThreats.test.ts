@@ -4,12 +4,14 @@ import type { SimEvent } from "./events.ts";
 import type { MacrophageBoss } from "./macrophage.ts";
 import { MACROPHAGE, macrophageOf } from "./macrophage.ts";
 import { Sim } from "./sim.ts";
+import { SPECIES } from "./species.ts";
 import type { StageThreats } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
 import { botInput, viewFor } from "./bot.ts";
 import type { SimInput, ViewRect } from "./types.ts";
 import { VEIN_LOCK, veinAttack, veinCommitted, veinTelling } from "./veinBehaviors.ts";
-import { VEIN_SLOTS, VEIN_THREAT, VeinThreats } from "./veinThreats.ts";
+import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
+import { VEIN_SLOTS, VEIN_STEADY, VEIN_THREAT, VeinThreats } from "./veinThreats.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -467,40 +469,52 @@ describe("Vein threat host", () => {
   it.each([
     ["before the older tell's lock", 0],
     ["after the older tell locked", 0.15],
-  ] as const)("retimes the newer of two close lunges when a wall closes %s", (_label, delay) => {
-    const sim = veinSim();
-    sim.godMode = true;
-    sim.setPlayerRadius(16);
-    const a = sim.debugSpawn("neutrophil", 110, 0, 26);
-    const b = sim.debugSpawn("neutrophil", -110, 20, 26);
-    a.age = 10;
-    b.age = 10;
-    const starts = new Map<number, number>();
-    const events: Array<SimEvent> = [];
-    for (let i = 0; i < 90 && starts.size < 2; i++) {
-      for (const e of stepN(sim, 1)) {
-        events.push(e);
-        if (e.type === "enemyWindup") {
-          starts.set(e.id, sim.time);
+  ] as const)(
+    "retimes the newer of two close lunges when a wall closes %s (and, before it, the older too: it then locks over the live dams)",
+    (_label, delay) => {
+      const sim = veinSim();
+      sim.godMode = true;
+      sim.setPlayerRadius(16);
+      const a = sim.debugSpawn("neutrophil", 110, 0, 26);
+      const b = sim.debugSpawn("neutrophil", -110, 20, 26);
+      a.age = 10;
+      b.age = 10;
+      const starts = new Map<number, number>();
+      const events: Array<SimEvent> = [];
+      for (let i = 0; i < 90 && starts.size < 2; i++) {
+        for (const e of stepN(sim, 1)) {
+          events.push(e);
+          if (e.type === "enemyWindup") {
+            starts.set(e.id, sim.time);
+          }
         }
       }
-    }
-    expect(starts.size).toBe(2);
-    const [first, second] = [...starts.entries()].sort((x, y) => x[1] - y[1]);
-    expect(second[1] - first[1]).toBeLessThan(VEIN_THREAT.pairGap);
-    events.push(...stepN(sim, Math.round(delay / dt)));
-    for (let k = 0; k < 8; k++) {
-      const t = (k / 8) * Math.PI * 2;
-      const wall = sim.debugSpawn("monocyte", Math.cos(t) * 54, Math.sin(t) * 54, 30);
-      wall.age = 10;
-    }
-    events.push(...stepN(sim, 60));
-    const cancels = events.filter((e) => e.type === "tellCancel");
-    expect(cancels).toEqual([{ type: "tellCancel", id: second[0], reason: "blocked" }]);
-    expect(events.some((e) => e.type === "attackLock" && e.id === first[0])).toBe(true);
-    expect(events.some((e) => e.type === "enemyLunge" && e.id === first[0])).toBe(true);
-    expect(events.some((e) => e.type === "enemyLunge" && e.id === second[0])).toBe(false);
-  });
+      expect(starts.size).toBe(2);
+      const [first, second] = [...starts.entries()].sort((x, y) => x[1] - y[1]);
+      expect(second[1] - first[1]).toBeLessThan(VEIN_THREAT.pairGap);
+      events.push(...stepN(sim, Math.round(delay / dt)));
+      for (let k = 0; k < 8; k++) {
+        const t = (k / 8) * Math.PI * 2;
+        const wall = sim.debugSpawn("monocyte", Math.cos(t) * 54, Math.sin(t) * 54, 30);
+        wall.age = 10;
+      }
+      events.push(...stepN(sim, 60));
+      const cancels = events.filter((e) => e.type === "tellCancel");
+      expect(cancels[0]).toEqual({ type: "tellCancel", id: second[0], reason: "blocked" });
+      expect(events.some((e) => e.type === "enemyLunge" && e.id === second[0])).toBe(false);
+      if (delay > 0) {
+        expect(cancels).toHaveLength(1);
+        expect(events.some((e) => e.type === "attackLock" && e.id === first[0])).toBe(true);
+        expect(events.some((e) => e.type === "enemyLunge" && e.id === first[0])).toBe(true);
+      } else {
+        expect(cancels).toEqual([
+          { type: "tellCancel", id: second[0], reason: "blocked" },
+          { type: "tellCancel", id: first[0], reason: "blocked" },
+        ]);
+        expect(events.some((e) => e.type === "enemyLunge" && e.id === first[0])).toBe(false);
+      }
+    },
+  );
 
   it.each([false, true])(
     "retimes the newer of two close lymphocyte alerts when a wall closes after the second (touch %s)",
@@ -943,5 +957,127 @@ describe("through critical and the Macrophage fight", () => {
     expect(events.some((e) => e.type === "bossEdible" && e.edible)).toBe(true);
     expect(shots.every((s) => !s.alive)).toBe(true);
     expect(shots.some((s) => mac.owns(s.id))).toBe(false);
+  });
+});
+
+function isVein(t: StageThreats | null): t is VeinThreats {
+  return t !== null && "dispatch" in t && "lanes" in t;
+}
+
+interface LockRun {
+  told: number;
+  locked: number;
+  lunged: number;
+  cancels: number;
+  /** Frames between the tell and the lunge with no tell showing, or another kind of tell. */
+  gaps: number;
+  /** The heading's largest swing from its locked lane over the last .40 s before the lock. */
+  swing: number;
+  holds: number;
+  /** How far the heading turned while the tell was held past its due lock. */
+  heldTurn: number;
+}
+
+/** One aimed attack at her on touch, a neutrophil's lunge or a B-cell's volley, her swim from its tell on given by `move`. */
+function lockRun(kind: "lunge" | "volley", move: (t: number) => SimInput): LockRun {
+  const sim = veinSim();
+  sim.setTouchInput(true);
+  sim.godMode = true;
+  const volley = kind === "volley";
+  sim.setPlayerRadius(volley ? 30 : 16);
+  const c = volley ? sim.debugSpawn("bcell", 240, 0, 38) : sim.debugSpawn("neutrophil", 110, 0, 26);
+  c.age = 10;
+  c.heading = Math.PI;
+  const run: LockRun = {
+    told: -1,
+    locked: -1,
+    lunged: -1,
+    cancels: 0,
+    gaps: 0,
+    swing: 0,
+    holds: 0,
+    heldTurn: 0,
+  };
+  const aims: Array<[number, number, number]> = [];
+  for (let i = 0; i < 60 * 6 && run.lunged < 0; i++) {
+    const input = run.told < 0 ? idle : move(sim.time - run.told);
+    for (const e of stepN(sim, 1, input)) {
+      if (e.type === "enemyWindup" && e.id === c.id && run.told < 0) {
+        run.told = sim.time;
+      } else if (e.type === "attackLock" && e.id === c.id && run.locked < 0) {
+        run.locked = sim.time;
+        for (const [t, h] of aims) {
+          if (sim.time - t <= VEIN_LOCK + 1e-6) {
+            run.swing = Math.max(
+              run.swing,
+              Math.abs(Math.atan2(Math.sin(h - c.heading), Math.cos(h - c.heading))),
+            );
+          }
+        }
+      } else if ((e.type === "enemyLunge" || e.type === "antibodyFire") && e.id === c.id) {
+        run.lunged = sim.time;
+      } else if (e.type === "tellCancel" && e.id === c.id) {
+        run.cancels++;
+      }
+    }
+    if (run.told >= 0 && run.lunged < 0) {
+      const prev = aims.at(-1);
+      if (prev && run.locked < 0 && c.telegraph > 0 && c.telegraph === prev[2]) {
+        run.heldTurn = Math.max(run.heldTurn, Math.abs(c.heading - prev[1]));
+      }
+      aims.push([sim.time, c.heading, c.telegraph]);
+      if (
+        sim.time > run.told &&
+        (!(c.telegraph > 0) ||
+          c.telegraphKind !== (volley ? VEIN_TELEGRAPH.charge : VEIN_TELEGRAPH.lunge))
+      ) {
+        run.gaps++;
+      }
+    }
+  }
+  const t = sim.stageThreats;
+  run.holds = isVein(t) ? t.metrics.lockHolds : -1;
+  return run;
+}
+
+describe.each(["lunge", "volley"] as const)("Vein %s lock on a steady lane", (kind) => {
+  const windup =
+    (kind === "volley" ? SPECIES.bcell.params.windup : SPECIES.neutrophil.params.windup) ?? 0.75;
+
+  it("locks on time while its lane holds steady", () => {
+    const run = lockRun(kind, () => idle);
+    expect(run.told).toBeGreaterThan(0);
+    expect(run.holds).toBe(0);
+    expect(run.locked - run.told).toBeCloseTo(windup - VEIN_LOCK, 1);
+    expect(run.lunged - run.locked).toBeCloseTo(VEIN_LOCK, 1);
+  });
+
+  it("keeps the same tell going while the lane swings, and locks only once it has held steady for a fresh .40 s", () => {
+    const run = lockRun(kind, (t) => (t < 0.45 ? { moveX: 0, moveY: 1, lunge: false } : idle));
+    expect(run.told).toBeGreaterThan(0);
+    expect(run.holds).toBe(1);
+    expect(run.cancels).toBe(0);
+    expect(run.gaps).toBe(0);
+    expect(run.locked - run.told).toBeGreaterThan(windup - VEIN_LOCK + 2 * dt);
+    expect(run.locked - run.told).toBeLessThanOrEqual(windup - VEIN_LOCK + VEIN_LOCK + 2 * dt);
+    expect(run.heldTurn).toBe(0);
+    expect(run.swing).toBeLessThanOrEqual(VEIN_STEADY.swing);
+    expect(run.lunged - run.locked).toBeCloseTo(VEIN_LOCK, 1);
+  });
+
+  it("holds its aim still at once, so even a lane that never settles locks one reaction later", () => {
+    const run = lockRun(kind, (t) => ({
+      moveX: Math.cos(t * 6),
+      moveY: Math.sin(t * 6),
+      lunge: false,
+    }));
+    expect(run.told).toBeGreaterThan(0);
+    expect(run.holds).toBe(1);
+    expect(run.cancels).toBe(0);
+    expect(run.gaps).toBe(0);
+    expect(run.locked - run.told).toBeGreaterThan(windup - VEIN_LOCK + 2 * dt);
+    expect(run.locked - run.told).toBeLessThanOrEqual(windup - VEIN_LOCK + VEIN_LOCK + 2 * dt);
+    expect(run.heldTurn).toBe(0);
+    expect(run.swing).toBeLessThanOrEqual(VEIN_STEADY.swing);
   });
 });
