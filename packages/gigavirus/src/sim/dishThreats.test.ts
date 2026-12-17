@@ -214,8 +214,8 @@ describe("Dish body-read attacks", () => {
 
   describe("a swimmer who lifts her thumb and coasts into a still red body", () => {
     const handlings = [
-      { name: "today's handling", accelTime: 0.4, reversal: 0.5625, x: 180 },
-      { name: "the heavy-start trial's handling", accelTime: 0.4 / 0.85, reversal: 0.6583, x: 180 },
+      { name: "today's handling", accelTime: 0.4, reversal: 0.5625, x: 170 },
+      { name: "the heavy-start trial's handling", accelTime: 0.4 / 0.85, reversal: 0.6583, x: 170 },
     ];
     for (const { name, accelTime, reversal, x } of handlings) {
       it(`take no hit before the full warning clock has run, with ${name}`, () => {
