@@ -101,7 +101,7 @@ export const MACROPHAGE = {
   sacSets: [2, 3, 4] as const,
   sacFrom: [0, 7, 14] as const,
   sacRadius: 0.245,
-  sacLoss: 0.019,
+  sacLoss: 0.03,
   sacGain: 0.014,
   flipFloor: 0.8,
   /** TEMPORARY (was 7): pressure until PR 3 Burst replaces the homing volley; revisit there. */
