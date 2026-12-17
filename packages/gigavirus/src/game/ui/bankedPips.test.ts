@@ -295,7 +295,7 @@ function hits(a: Box, b: Box): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
-function plan(h: Hud, score = h.score) {
+function plan(h: Hud, score = h.score, owed = h.owed) {
   const u = uiUnit(h.W, h.H);
   const [top, right, bottom, left] = h.safe;
   const ends: Array<End> = [
@@ -307,7 +307,7 @@ function plan(h: Hud, score = h.score) {
     ends.push({ name: "mult", box: h.mult });
   }
   const p = planBankedPips({
-    n: h.owed,
+    n: owed,
     u,
     compact: h.compact,
     bar: { ...h.bar, h: 5 * u },
@@ -340,16 +340,18 @@ describe("banked-pick pips", () => {
       ["", h.score],
       [" with a 21,986-wide score", wideScore(h)],
     ] as const) {
-      it(`${h.name}${tag}: every owed pip clears the Capsid strip, score, pause and label`, () => {
-        const { p, row, ends } = plan(h, score);
-        expect(p.count).toBe(Math.min(h.owed, BANKED_PIPS_MAX));
-        for (const e of [...ends, { name: "label", box: h.label }]) {
-          expect(hits(row, e.box), `${p.spot} row hits ${e.name}`).toBe(false);
+      it(`${h.name}${tag}: 1 to 5 owed pips clear the Capsid strip, score, pause and label`, () => {
+        for (let owed = 1; owed <= BANKED_PIPS_MAX; owed++) {
+          const { p, row, ends } = plan(h, score, owed);
+          expect(p.count).toBe(owed);
+          for (const e of [...ends, { name: "label", box: h.label }]) {
+            expect(hits(row, e.box), `${owed} owed: ${p.spot} row hits ${e.name}`).toBe(false);
+          }
+          const [top, right, , left] = h.safe;
+          expect(row.x).toBeGreaterThanOrEqual(left);
+          expect(row.y).toBeGreaterThanOrEqual(top);
+          expect(row.x + row.w).toBeLessThanOrEqual(h.W - right);
         }
-        const [top, right, , left] = h.safe;
-        expect(row.x).toBeGreaterThanOrEqual(left);
-        expect(row.y).toBeGreaterThanOrEqual(top);
-        expect(row.x + row.w).toBeLessThanOrEqual(h.W - right);
       });
     }
   }

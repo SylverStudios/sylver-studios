@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { uiUnit } from "../layout.ts";
 import type { Box } from "./fitPlan.ts";
+import { BANKED_PIPS_MAX, bankedRow, planBankedPips } from "./bankedPips.ts";
 import { clearOfPlayer, fitHud, playerReach, rowsClear } from "./hudFit.ts";
 import type { HudFit, HudFitInput } from "./hudFit.ts";
 
@@ -20,6 +21,7 @@ const SIZES: Array<Size> = [
   { name: "681x393 landscape @1", w: 681, h: 393, dpr: 1, safe: [0, 0, 0, 0] },
   { name: "750x600 @2", w: 750, h: 600, dpr: 2, safe: [0, 0, 0, 0] },
   { name: "800x600 @2", w: 800, h: 600, dpr: 2, safe: [0, 0, 0, 0] },
+  { name: "900x640 @2", w: 900, h: 640, dpr: 2, safe: [0, 0, 0, 0] },
   { name: "320x480 phone", w: 320, h: 480, dpr: 2, safe: [20, 0, 0, 0] },
   { name: "390x844 phone", w: 390, h: 844, dpr: 3, safe: [47, 0, 34, 0] },
   { name: "844x390 landscape phone", w: 844, h: 390, dpr: 3, safe: [0, 47, 21, 47] },
@@ -157,6 +159,43 @@ describe("top HUD fit", () => {
         expect(rowsClear(f, i)).toBe(true);
       });
     }
+  }
+
+  for (const s of SIZES) {
+    it(`${s.name}: 1 to 5 owed pips keep off the fitted Capsid strip or count, the score and the label`, () => {
+      const loads: Array<Load> = [
+        ...LOADS.filter((l) => !l.boss),
+        { capsid: 8, level: 14, score: "123,456" },
+        { capsid: 10, level: 14, score: "123,456" },
+        { capsid: 10, level: 14, score: "21,986" },
+      ];
+      for (const load of loads) {
+        const i = input(s, load);
+        const f = fitHud(i);
+        const view = {
+          x: i.safe.left,
+          y: i.safe.top,
+          w: i.w - i.safe.left - i.safe.right,
+          h: i.h - i.safe.top - i.safe.bottom,
+        };
+        for (let owed = 1; owed <= BANKED_PIPS_MAX; owed++) {
+          const p = planBankedPips({
+            n: owed,
+            u: i.u,
+            compact: f.compact,
+            bar: { x: f.x, y: f.y, w: f.w, h: 5 * i.u },
+            label: f.label,
+            avoid: [f.capsid, f.score],
+            view,
+          });
+          const row = bankedRow(p, i.u);
+          const tag = `${load.capsid} Capsid (${f.capsidMode}), ${load.score}, ${owed} owed, ${p.spot}`;
+          expect(hits(row, f.capsid), `${tag} hits Capsid`).toBe(false);
+          expect(hits(row, f.score), `${tag} hits score`).toBe(false);
+          expect(hits(row, f.label), `${tag} hits label`).toBe(false);
+        }
+      }
+    });
   }
 
   it("leaves RJ's 393x681 portrait row pixel-unchanged at DPR 2 and 3", () => {

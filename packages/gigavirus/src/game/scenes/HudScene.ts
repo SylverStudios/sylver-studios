@@ -637,7 +637,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private capsidStrip(): Box {
-    const shown = this.pips.filter((pip) => pip.visible).map((pip) => pip.getBounds());
+    const shown = [...this.pips, this.capsidCount].flatMap((o) =>
+      o.visible ? [o.getBounds()] : [],
+    );
     if (shown.length === 0) {
       return { x: 0, y: 0, w: 0, h: 0 };
     }
