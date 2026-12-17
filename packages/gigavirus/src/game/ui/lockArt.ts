@@ -1,6 +1,7 @@
 export const LOCK_ART = "ui.resistance.lock";
 export const LOCK_FRAMES = 6;
 export const LOCK_FPS = 12;
+export const HINT_HOLD_MS = 2000;
 
 const TARGET_CSS = 32;
 const FLOOR_CSS = 24;
@@ -21,4 +22,26 @@ export function lockArtScale(dpr: number, roomPx: number, framePx = 48): number 
     }
   }
   return best;
+}
+
+export class HintHold {
+  private focused = false;
+  private until = -Infinity;
+
+  focus(on: boolean): void {
+    this.focused = on;
+  }
+
+  tap(now: number): void {
+    this.until = now + HINT_HOLD_MS;
+  }
+
+  release(): void {
+    this.focused = false;
+    this.until = -Infinity;
+  }
+
+  shown(now: number): boolean {
+    return this.focused || now < this.until;
+  }
 }

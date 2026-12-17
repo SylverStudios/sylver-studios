@@ -4,6 +4,7 @@ import { services } from "../services.ts";
 import { FONT, FONT_BOLD, FONT_BOLD_OUTLINE, FONT_OUTLINE, TEXT_PITCH } from "./font.ts";
 import { lockArtScale } from "./lockArt.ts";
 import { MIN_TOUCH_CSS, unitsFor } from "./touch.ts";
+import { stepFocus } from "./focusStep.ts";
 
 const PRESS_SLOP_CSS = 14;
 
@@ -180,6 +181,7 @@ export interface ButtonOptions {
   hold?: number;
   lockArt?: string;
   onFocus?: (on: boolean) => void;
+  onDeny?: () => void;
 }
 
 const BUTTONS = new WeakSet<Phaser.GameObjects.GameObject>();
@@ -269,6 +271,7 @@ export class PixelButton extends Phaser.GameObjects.Container {
   private keyHolding = false;
   private holdFill: Phaser.GameObjects.Rectangle | null = null;
   private readonly onFocus: ((on: boolean) => void) | undefined;
+  private readonly onDeny: (() => void) | undefined;
   readonly lockIcon: Phaser.GameObjects.Sprite | null = null;
 
   constructor(
@@ -299,6 +302,7 @@ export class PixelButton extends Phaser.GameObjects.Container {
       this.add(badgeChip(scene, (w / 2) * u - 3 * u, -(h / 2) * u, options.badge));
     }
     this.onFocus = options.onFocus;
+    this.onDeny = options.onDeny;
     if (this.locked && options.lockArt && services.art.has(options.lockArt)) {
       const art = services.art.get(options.lockArt);
       const icon = scene.add.sprite(0, 0, art.tex, 0);
@@ -499,6 +503,7 @@ export class PixelButton extends Phaser.GameObjects.Container {
       if (this.tag) {
         this.note(this.tag);
       }
+      this.onDeny?.();
       return;
     }
     services.audio.play("sfx.ui.click");
@@ -553,7 +558,11 @@ export class MenuNav {
       }
       cancel();
       this.items[this.index]?.setFocus(false);
-      this.index = (this.index + d + this.items.length) % this.items.length;
+      this.index = stepFocus(
+        this.items.map((b) => b.active && b.visible),
+        this.index,
+        d,
+      );
       onMove?.(this.index);
       this.items[this.index]?.setFocus(true);
     };
@@ -564,8 +573,9 @@ export class MenuNav {
     kb.on("keydown-S", () => move(1));
     kb.on("keydown-RIGHT", () => move(1));
     const down = (e: KeyboardEvent) => {
-      if (!e.repeat) {
-        this.items[this.index]?.keyDown();
+      const b = this.items[this.index];
+      if (!e.repeat && b?.active && b.visible) {
+        b.keyDown();
       }
     };
     const up = () => this.items[this.index]?.keyUp();

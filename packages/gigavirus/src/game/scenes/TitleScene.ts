@@ -8,7 +8,7 @@ import { strainById } from "../../sim/meta/strains.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { unlockKey } from "../meta.ts";
-import { LOCK_ART, LOCK_FPS, LOCK_FRAMES } from "../ui/lockArt.ts";
+import { HINT_HOLD_MS, HintHold, LOCK_ART, LOCK_FPS, LOCK_FRAMES } from "../ui/lockArt.ts";
 import { DnaCounter, ensureMetaTextures, goScene, sfx } from "../ui/metaUi.ts";
 import { MenuView } from "../ui/menuView.ts";
 import { COLORS, MenuNav, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
@@ -158,7 +158,7 @@ export class TitleScene extends Phaser.Scene {
     const resLocked = meta.resistanceMax <= 0;
     const seenKey = unlockKey({ kind: "resistance", level: 1 });
     const reveal = !resLocked && !meta.seenUnlocks.includes(seenKey) && services.art.has(LOCK_ART);
-    this.resHint = false;
+    this.resHold = new HintHold();
     const smallW = Math.min(78, Math.floor((L.uiW - 16) / 2) - 2);
     const bw = smallW * 2 + 4;
     const rowH = Math.max(18, touchUnits(44));
@@ -246,8 +246,13 @@ export class TitleScene extends Phaser.Scene {
             locked: true,
             lockArt: LOCK_ART,
             onFocus: (on) => {
-              this.resHint = on;
+              this.resHold.focus(on);
               this.updateResInfo();
+            },
+            onDeny: () => {
+              this.resHold.tap(this.time.now);
+              this.updateResInfo();
+              this.time.delayedCall(HINT_HOLD_MS + 50, () => this.updateResInfo());
             },
           })
         : null;
@@ -325,7 +330,19 @@ export class TitleScene extends Phaser.Scene {
     if (reveal && lockBtn && resBtn) {
       this.openLock(lockBtn, resBtn, 200 + items.indexOf(resBtn) * 70 + 420, seenKey);
     }
-    new MenuNav(this, items);
+    new MenuNav(this, items, undefined, (i) => {
+      if (items[i] !== lockBtn) {
+        this.releaseHint();
+      }
+    });
+    this.input.on(
+      Phaser.Input.Events.GAMEOBJECT_OVER,
+      (_p: Phaser.Input.Pointer, o: Phaser.GameObjects.GameObject) => {
+        if (o !== lockBtn) {
+          this.releaseHint();
+        }
+      },
+    );
     this.input.keyboard?.on("keydown-ENTER", () => {
       if (!services.audio.isUnlocked) {
         this.play();
@@ -347,7 +364,12 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private resInfo: Phaser.GameObjects.BitmapText | null = null;
-  private resHint = false;
+  private resHold = new HintHold();
+
+  private releaseHint(): void {
+    this.resHold.release();
+    this.updateResInfo();
+  }
 
   private openLock(lock: PixelButton, button: PixelButton, delay: number, seenKey: string): void {
     const meta = services.save.data.meta;
@@ -427,7 +449,7 @@ export class TitleScene extends Phaser.Scene {
     const dna = `DNA x${(1 + 0.25 * meta.resistance).toFixed(2)}`;
     this.resInfo?.setText(
       meta.resistanceMax <= 0
-        ? this.resHint
+        ? this.resHold.shown(this.time.now)
           ? "Win a run to unlock Resistance"
           : ""
         : !latest

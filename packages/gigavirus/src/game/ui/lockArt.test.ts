@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { lockArtScale } from "./lockArt.ts";
+import { HINT_HOLD_MS, HintHold, lockArtScale } from "./lockArt.ts";
 
 describe("lockArtScale", () => {
   test("draws the 48 px lock at 32 CSS px where an integer scale lands there", () => {
@@ -25,5 +25,35 @@ describe("lockArtScale", () => {
   test("falls back to scale 1 when nothing bigger fits", () => {
     expect(lockArtScale(1, 30)).toBe(1);
     expect(lockArtScale(1, 400)).toBe(1);
+  });
+});
+
+describe("HintHold", () => {
+  test("shows the unlock line while the lock is focused", () => {
+    const h = new HintHold();
+    expect(h.shown(0)).toBe(false);
+    h.focus(true);
+    expect(h.shown(0)).toBe(true);
+    h.focus(false);
+    expect(h.shown(0)).toBe(false);
+  });
+
+  test("keeps it readable for about 2 s after a tap, though the lift drops the focus", () => {
+    const h = new HintHold();
+    h.focus(true);
+    h.tap(1000);
+    h.focus(false);
+    expect(HINT_HOLD_MS).toBe(2000);
+    expect(h.shown(1000)).toBe(true);
+    expect(h.shown(2900)).toBe(true);
+    expect(h.shown(3000)).toBe(false);
+  });
+
+  test("drops it as soon as another control is selected", () => {
+    const h = new HintHold();
+    h.focus(true);
+    h.tap(0);
+    h.release();
+    expect(h.shown(100)).toBe(false);
   });
 });
