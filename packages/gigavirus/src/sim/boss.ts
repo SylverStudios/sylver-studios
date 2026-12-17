@@ -1,9 +1,9 @@
 import type { Rng } from "./rng.ts";
-import type { SimEvent } from "./events.ts";
+import type { HitCredit, SimEvent } from "./events.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
 import type { StageTwist, Vec2 } from "./twists.ts";
 import type { Creature, SpeciesDef, ViewRect, ViewZone } from "./types.ts";
-import type { VeinExitPath } from "./veinExit.ts";
+import type { VeinExitPath, VeinRoute } from "./veinExit.ts";
 
 export interface BossHost {
   rng: Rng;
@@ -40,6 +40,8 @@ export interface BossHost {
    * swimmer who has already had `since` seconds to read it.
    */
   exitClear?(path: VeinExitPath, since: number): boolean;
+  /** How many of a route's points, in order, an ordinary no-DASH swimmer takes and gets clear of. */
+  routeTaken?(route: VeinRoute, path: VeinExitPath): number;
 }
 
 export function bossHaste(host: BossHost): number {
@@ -58,6 +60,10 @@ export interface ApexBoss {
   feed?(host: BossHost, area: number): void;
   partGain?(part: Creature): number;
   allowHit?(c: Creature, host: BossHost): boolean;
+  /** The warning this boss credited for a contact it let land, for the hit record. */
+  credit?(c: Creature, host: BossHost): HitCredit;
+  /** Attacks it chose not to start or finish, by reason, for the fight record. */
+  vetoes?(): Readonly<Record<string, number>>;
   owns?(id: number): boolean;
   intangible?(c: Creature): boolean;
   recue?(time: number): void;
@@ -65,6 +71,8 @@ export interface ApexBoss {
   viewShort?(): number;
   update(host: BossHost, dt: number): void;
   onPartEaten(host: BossHost, part: Creature): void;
+  /** The swimmer grew mid-step, after this boss moved: what it keeps clear of her stays clear at her new size. */
+  playerGrew?(host: BossHost): void;
   partsLeft(host: BossHost): number;
   totalParts(): number;
   stateName(): string;

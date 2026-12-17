@@ -5,7 +5,7 @@ import { bossDef } from "./bosses.ts";
 import { Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
-import { veinExitClear, veinReact } from "./veinExit.ts";
+import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
 import { VeinThreats } from "./veinThreats.ts";
 import { cortexArenaOf } from "./cortex/arena.ts";
 import { CortexThreats, cortexThreatsOf } from "./cortex/threats.ts";
@@ -1469,9 +1469,11 @@ export class Sim {
     }
     let credit: HitCredit | undefined;
     if (this.boss?.owns?.(c.id) ?? false) {
-      if (this.boss?.allowHit && !this.boss.allowHit(c, this.bossHost())) {
+      const host = this.bossHost();
+      if (this.boss?.allowHit && !this.boss.allowHit(c, host)) {
         return;
       }
+      credit = this.boss?.credit?.(c, host);
     } else if (this.stageThreats) {
       const host = this.threatHost();
       if (!this.stageThreats.allowHit(c, host)) {
@@ -1815,6 +1817,9 @@ export class Sim {
     this.despawn(c);
     if (parentId && this.boss && parentId === this.boss.id) {
       this.boss.onPartEaten(this.bossHost(), c);
+    }
+    if (!isBoss && p.r > prevR && this.boss?.playerGrew) {
+      this.boss.playerGrew(this.bossHost());
     }
     if (isBoss) {
       this.run.bossesDevoured++;
@@ -2960,6 +2965,7 @@ export class Sim {
         const h = this.threatHost();
         return veinExitClear(h, Math.max(0, veinReact(h) - since), undefined, path);
       },
+      routeTaken: (route, path) => veinRouteTaken(this.threatHost(), route, path),
     };
   }
 
