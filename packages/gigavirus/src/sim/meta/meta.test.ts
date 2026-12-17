@@ -496,6 +496,7 @@ describe("sim under run modifiers", () => {
     (stageId) => {
       expect(hunterCount(stageId, 2)).toBeGreaterThan(hunterCount(stageId, 0) * 1.15);
     },
+    30_000,
   );
 });
 

@@ -75,6 +75,7 @@ export function bootGame(): void {
     window.__gigavirus = game;
   }
   telemetry.startSession();
+  telemetry.watchFrames(game);
 
   let pending = 0;
   const resize = () => {
