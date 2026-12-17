@@ -78,13 +78,18 @@ the game also keeps their save on the playtest server:
 
 - It posts the save to `api/playtest/save` when the page loads, at each run's
   start and end, and when the tab hides, but only when it has changed and has at
-  least one run. There is one row per alias and install.
-- On a page load whose save has no runs yet (such as the first visit to a new
-  address), it asks for the alias's latest stored save, from any install. If
-  there is one and no run has started, it replaces the empty save, and the page
-  reloads once to read it.
-- A save never replaces one that has a run in it, and nothing is posted or
-  fetched without an alias.
+  least one run. There is one row per alias and install. Each post carries a
+  sequence number that only grows, and the server keeps an install's post only
+  if its number is higher than the one stored, so a delayed older post never
+  replaces a newer save.
+- On a page load with no save on disk at all (such as the first visit to a new
+  address), it asks for the alias's latest stored save, from any install. Just
+  before writing, it checks that the disk still has no save and that no run has
+  started. It writes the save, reads it back, and only then reloads the page
+  once to load it.
+- A save already on disk is never replaced, including a reset one or one that
+  storage can read but not write, and nothing is posted or fetched without an
+  alias.
 
 To move a tester to a new address: have them open the old address once on the
 build with this feature (with their alias remembered or in `?who=`). Then give
@@ -141,7 +146,7 @@ Join attack records to hits by run, stage and attack id: `hit.atkId` matches
 | `sessions` | page load         | install id, alias, build, tuning hash, device (`ios-safari` and the like), viewport, DPR, touch, input mode, debug/bot flags                       |
 | `runs`     | run               | seed, strain, resistance, attempt, tier, input and viewport at run start, result, stage reached, score, cause, sim and wall seconds, raw start/end |
 | `events`   | event             | `type`, `run`, `stage`, sim time `t`, client clock `at`, and the full event as JSON in `data`                                                      |
-| `saves`    | alias and install | the latest save that install posted under that alias, and when                                                                                     |
+| `saves`    | alias and install | the newest save that install posted under that alias, its sequence number, and when                                                                |
 | `meta`     | key               | schema version                                                                                                                                     |
 
 Shared context:

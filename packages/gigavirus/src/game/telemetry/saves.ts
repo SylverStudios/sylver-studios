@@ -8,7 +8,17 @@ export interface SaveTransport {
   post(url: string, body: string): Promise<Reply>;
 }
 
-/** A save with no run started yet: the only kind a stored save may replace. */
+/**
+ * The device's stored save as it is on disk right now: `read` gives null when the
+ * key is absent, undefined when storage cannot be read, and `write` reports
+ * whether the write went through.
+ */
+export interface SaveDisk {
+  read(): string | null | undefined;
+  write(text: string): boolean;
+}
+
+/** A save with no run started yet: never worth sending. */
 export function emptySave(data: SaveData): boolean {
   return data.stats.runs === 0;
 }
@@ -30,25 +40,37 @@ function storedSave(text: string): string | null {
 /**
  * Keeps a tester's save on the playtest server under their alias and install, so
  * a new playtest address can restore it. Nothing is sent or fetched without an
- * alias, an empty save is never sent, and a stored save only ever replaces an
- * empty one. The latest save posted under an alias is the one restored.
+ * alias, and an empty save is never sent. A stored save is restored only onto a
+ * device with no save on disk at all, checked again just before it is written,
+ * and only once the write has been read back. Each post carries a sequence number
+ * that only grows, so the server keeps an install's newest save whatever order
+ * the posts arrive in. The latest save posted under an alias is the one restored.
  */
 export class SaveSync {
   private readonly url: string;
   private readonly io: SaveTransport;
   private readonly iid: string;
   private readonly who: string;
+  private readonly clock: () => number;
   private last = "";
+  private seq = 0;
 
-  constructor(url: string, io: SaveTransport, id: { iid: string; who: string }) {
+  constructor(
+    url: string,
+    io: SaveTransport,
+    id: { iid: string; who: string },
+    clock: () => number = Date.now,
+  ) {
     this.url = url;
     this.io = io;
     this.iid = id.iid;
     this.who = id.who;
+    this.clock = clock;
   }
 
-  async restore(current: SaveData): Promise<SaveData | null> {
-    if (!this.who || !emptySave(current)) {
+  /** Writes the alias's stored save to `disk` and returns it, or returns null and leaves `disk` alone. */
+  async restore(disk: SaveDisk, busy: () => boolean): Promise<SaveData | null> {
+    if (!this.who || disk.read() !== null) {
       return null;
     }
     const reply = await this.io
@@ -59,10 +81,14 @@ export class SaveSync {
       return null;
     }
     const data = parseSave(text);
-    if (emptySave(data)) {
+    if (emptySave(data) || busy() || disk.read() !== null) {
       return null;
     }
-    this.last = serializeSave(data);
+    const out = serializeSave(data);
+    if (!disk.write(out) || disk.read() !== out) {
+      return null;
+    }
+    this.last = out;
     return data;
   }
 
@@ -75,10 +101,19 @@ export class SaveSync {
       return false;
     }
     this.last = save;
-    const body = JSON.stringify({ v: SCHEMA_VERSION, iid: this.iid, who: this.who, save });
+    this.seq = Math.max(this.seq + 1, this.clock());
+    const body = JSON.stringify({
+      v: SCHEMA_VERSION,
+      iid: this.iid,
+      who: this.who,
+      seq: this.seq,
+      save,
+    });
     const reply = await this.io.post(this.url, body).catch(() => null);
     if (!reply?.ok) {
-      this.last = "";
+      if (this.last === save) {
+        this.last = "";
+      }
       return false;
     }
     return true;

@@ -1,7 +1,7 @@
 import type { SimEvent } from "../../sim/events.ts";
 import type { RunResult } from "../../sim/meta/run.ts";
 import { DISH_PRESSURE } from "../../sim/dishPressure.ts";
-import { SAVE_KEY, serializeSave } from "../../sim/save.ts";
+import { SAVE_KEY } from "../../sim/save.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { STAGES } from "../../sim/stages.ts";
 import { TUNING } from "../../sim/tuning.ts";
@@ -10,7 +10,8 @@ import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
-import { emptySave, SaveSync } from "./saves.ts";
+import { SaveSync } from "./saves.ts";
+import type { SaveDisk } from "./saves.ts";
 import { buildEvent, ID_PATTERN, PLAYTEST_PATH, PROBE_TIMEOUT_MS, SAVE_PATH } from "./schema.ts";
 import type { EventFields, EventName } from "./schema.ts";
 import { PlaytestTracker } from "./tracker.ts";
@@ -248,10 +249,29 @@ function startSession(): void {
   });
 }
 
+const disk: SaveDisk = {
+  read: () => {
+    try {
+      return localStorage.getItem(SAVE_KEY);
+    } catch {
+      return undefined;
+    }
+  },
+  write: (text) => {
+    try {
+      localStorage.setItem(SAVE_KEY, text);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+};
+
 /**
- * Keeps an aliased tester's save on the playtest server. On a device whose save
- * has no runs yet (such as a new playtest address), the alias's latest stored
- * save replaces it before any run starts, and the page reloads once to read it.
+ * Keeps an aliased tester's save on the playtest server. On a device with no
+ * save on disk at all (such as a new playtest address), the alias's latest
+ * stored save is written to disk before any run starts, read back, and the page
+ * reloads once to load it.
  */
 async function startSaves(iid: string, who: string): Promise<void> {
   if (!who) {
@@ -259,13 +279,8 @@ async function startSaves(iid: string, who: string): Promise<void> {
   }
   const sync = new SaveSync(new URL(SAVE_PATH, document.baseURI).href, browser(), { iid, who });
   saves = sync;
-  const restored = runId ? null : await sync.restore(services.save.data);
-  if (restored && !runId && emptySave(services.save.data)) {
-    services.save.data = restored;
-    services.save.save();
-    if (readKey(SAVE_KEY) === serializeSave(restored)) {
-      window.location.reload();
-    }
+  if (await sync.restore(disk, () => runId !== "")) {
+    window.location.reload();
     return;
   }
   await sync.push(services.save.data);

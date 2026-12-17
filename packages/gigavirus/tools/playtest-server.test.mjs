@@ -487,8 +487,12 @@ describe("playtest snapshot and restore", () => {
   });
 });
 
+function at(h) {
+  return new Date(`2026-12-17T0${h}:00:00Z`);
+}
+
 function savePost(save, extra = {}) {
-  return { v: 1, iid: IID, who: "RJ", save: JSON.stringify(save), ...extra };
+  return { v: 1, iid: IID, who: "RJ", seq: 1, save: JSON.stringify(save), ...extra };
 }
 
 describe("tester saves", () => {
@@ -496,8 +500,12 @@ describe("tester saves", () => {
     expect(validateSave(savePost({ version: 2, stats: { runs: 3 } })).save).toEqual({
       who: "RJ",
       iid: IID,
+      seq: 1,
       save: JSON.stringify({ version: 2, stats: { runs: 3 } }),
     });
+    expect(validateSave(savePost({ version: 2 }, { seq: -1 })).error).toBe("bad sequence");
+    expect(validateSave(savePost({ version: 2 }, { seq: 1.5 })).error).toBe("bad sequence");
+    expect(validateSave(savePost({ version: 2 }, { seq: undefined })).error).toBe("bad sequence");
     expect(validateSave(savePost({ version: 2 }, { who: "" })).error).toBe("bad alias");
     expect(validateSave(savePost({ version: 2 }, { who: "  " })).error).toBe("bad alias");
     expect(validateSave(savePost({ version: 2 }, { who: "R<J>" })).error).toBe("bad alias");
@@ -507,7 +515,9 @@ describe("tester saves", () => {
     );
     expect(validateSave(savePost({ stats: {} })).error).toBe("bad save");
     expect(validateSave(savePost([1, 2])).error).toBe("bad save");
-    expect(validateSave({ v: 1, iid: IID, who: "RJ", save: "{nope" }).error).toBe("bad save");
+    expect(validateSave({ v: 1, iid: IID, who: "RJ", seq: 1, save: "{nope" }).error).toBe(
+      "bad save",
+    );
     expect(validateSave(savePost({ version: 2, pad: "x".repeat(33 * 1024) })).error).toBe(
       "bad save",
     );
@@ -516,15 +526,25 @@ describe("tester saves", () => {
   it("keep one row per alias and install and hand back the alias's latest", () => {
     const db = openStore(":memory:");
     expect(latestSave(db, "RJ")).toBeNull();
-    storeSave(db, { who: "RJ", iid: "installA01", save: "a1" }, new Date("2026-12-17T01:00:00Z"));
-    storeSave(db, { who: "RJ", iid: "installB01", save: "b1" }, new Date("2026-12-17T02:00:00Z"));
-    storeSave(db, { who: "Emma", iid: "installC01", save: "c1" }, new Date("2026-12-17T03:00:00Z"));
+    storeSave(db, { who: "RJ", iid: "installA01", seq: 1, save: "a1" }, at(1));
+    storeSave(db, { who: "RJ", iid: "installB01", seq: 1, save: "b1" }, at(2));
+    storeSave(db, { who: "Emma", iid: "installC01", seq: 1, save: "c1" }, at(3));
     expect(latestSave(db, "RJ")).toEqual({ save: "b1", at: "2026-12-17T02:00:00.000Z" });
-    storeSave(db, { who: "RJ", iid: "installA01", save: "a2" }, new Date("2026-12-17T04:00:00Z"));
+    storeSave(db, { who: "RJ", iid: "installA01", seq: 2, save: "a2" }, at(4));
     expect(latestSave(db, "RJ")).toEqual({ save: "a2", at: "2026-12-17T04:00:00.000Z" });
     expect(db.prepare("SELECT count(*) AS n FROM saves WHERE who = 'RJ'").get().n).toBe(2);
     expect(latestSave(db, "Emma").save).toBe("c1");
     expect(latestSave(db, "rj")).toBeNull();
+  });
+
+  it("never let a delayed older post from an install overwrite its newer save", () => {
+    const db = openStore(":memory:");
+    expect(storeSave(db, { who: "RJ", iid: IID, seq: 8, save: "eight" }, at(1))).toBe(true);
+    expect(storeSave(db, { who: "RJ", iid: IID, seq: 7, save: "seven" }, at(2))).toBe(false);
+    expect(storeSave(db, { who: "RJ", iid: IID, seq: 8, save: "again" }, at(3))).toBe(false);
+    expect(latestSave(db, "RJ")).toEqual({ save: "eight", at: "2026-12-17T01:00:00.000Z" });
+    expect(storeSave(db, { who: "RJ", iid: IID, seq: 9, save: "nine" }, at(4))).toBe(true);
+    expect(latestSave(db, "RJ").save).toBe("nine");
   });
 });
 
@@ -642,7 +662,7 @@ describe("playtest server", () => {
     expect(
       (await fetch(`${url}?who=RJ`, { headers: { origin: "https://evil.example" } })).status,
     ).toBe(403);
-    expect(await (await post(savePost(save))).json()).toEqual({ ok: true });
+    expect(await (await post(savePost(save))).json()).toEqual({ ok: true, stored: true });
     expect((await post(savePost(save, { who: "" }))).status).toBe(400);
     const back = await fetch(`${url}?who=RJ`, { headers: same });
     expect(await back.json()).toMatchObject({ ok: true, save: JSON.stringify(save) });

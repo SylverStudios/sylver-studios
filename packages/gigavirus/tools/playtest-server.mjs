@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE TABLE IF NOT EXISTS saves (
   who TEXT NOT NULL,
   install TEXT NOT NULL,
+  seq INTEGER NOT NULL,
   updated_at TEXT NOT NULL,
   save TEXT NOT NULL,
   PRIMARY KEY (who, install)
@@ -280,19 +281,23 @@ export function validateBatch(body) {
 
 /**
  * Checks one posted save: an alias is required (a save is restored by alias), the
- * install id must be valid, and the save must be a JSON object with a version, no
- * larger than LIMITS.saveBytes. Its contents are the game's to parse on restore.
+ * install id must be valid, the sequence number a non-negative integer, and the
+ * save a JSON object with a version, no larger than LIMITS.saveBytes. Its contents
+ * are the game's to parse on restore.
  */
 export function validateSave(body) {
   if (!isObject(body)) {
     return { error: "save must be an object" };
   }
-  const { v, iid, who, save } = body;
+  const { v, iid, who, seq, save } = body;
   if (v !== SCHEMA_VERSION) {
     return { error: "unsupported schema version" };
   }
   if (typeof iid !== "string" || !ID_PATTERN.test(iid)) {
     return { error: "bad install id" };
+  }
+  if (!Number.isSafeInteger(seq) || seq < 0) {
+    return { error: "bad sequence" };
   }
   if (typeof who !== "string" || who.trim() === "" || !NAME_PATTERN.test(who)) {
     return { error: "bad alias" };
@@ -309,15 +314,24 @@ export function validateSave(body) {
   if (!isObject(data) || typeof data.version !== "number") {
     return { error: "bad save" };
   }
-  return { save: { who, iid, save } };
+  return { save: { who, iid, seq, save } };
 }
 
-/** One row per alias and install; a later post from the same install replaces it. */
-export function storeSave(db, { who, iid, save }, now = new Date()) {
-  db.prepare(
-    `INSERT INTO saves (who, install, updated_at, save) VALUES (?, ?, ?, ?)
-     ON CONFLICT (who, install) DO UPDATE SET updated_at = excluded.updated_at, save = excluded.save`,
-  ).run(who, iid, now.toISOString(), save);
+/**
+ * One row per alias and install. A post replaces the install's row only when its
+ * sequence number is higher, so a delayed older post never overwrites a newer
+ * save. Returns whether the post was stored.
+ */
+export function storeSave(db, { who, iid, seq, save }, now = new Date()) {
+  const out = db
+    .prepare(
+      `INSERT INTO saves (who, install, seq, updated_at, save) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (who, install) DO UPDATE
+       SET seq = excluded.seq, updated_at = excluded.updated_at, save = excluded.save
+       WHERE excluded.seq > saves.seq`,
+    )
+    .run(who, iid, seq, now.toISOString(), save);
+  return out.changes > 0;
 }
 
 /** The latest save posted under an alias, from any of its installs. */
@@ -863,9 +877,11 @@ export function createHandler({
       return;
     }
     try {
-      storeSave(db, checked.save);
-      onWrite();
-      json(res, 200, { ok: true });
+      const stored = storeSave(db, checked.save);
+      if (stored) {
+        onWrite();
+      }
+      json(res, 200, { ok: true, stored });
     } catch (error) {
       process.stderr.write(`playtest: save failed: ${error.message}\n`);
       json(res, 500, { ok: false, error: "store failed" });
