@@ -11,7 +11,15 @@ import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
 import { DnaCounter, burst, ensureMetaTextures, formatDna, sfx } from "../ui/metaUi.ts";
 import { MenuView } from "../ui/menuView.ts";
-import { COLORS, MenuNav, PixelButton, countUp, nine, pixelText } from "../ui/widgets.ts";
+import {
+  COLORS,
+  MenuNav,
+  PixelButton,
+  badgeRise,
+  countUp,
+  nine,
+  pixelText,
+} from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -278,9 +286,9 @@ export class SummaryScene extends Phaser.Scene {
 
     const bottom = Math.max(left.y, right.y);
     const stacked = (pw - 20 - 8) / 3 < 76;
-    const by = bottom + 9 * u;
-    const bw = stacked ? Math.floor((pw - 20 - 4) / 2) : Math.floor((pw - 20 - 8) / 3);
     const affordable = affordableGenes(services.save.data.meta);
+    const by = bottom + (9 + (affordable > 0 && !stacked ? badgeRise() : 0)) * u;
+    const bw = stacked ? Math.floor((pw - 20 - 4) / 2) : Math.floor((pw - 20 - 8) / 3);
     const defs: Array<[string, () => void, number | undefined, string | undefined]> = [
       ["PLAY AGAIN", () => this.play?.restart(), 0xff_b8_f7, undefined],
       [

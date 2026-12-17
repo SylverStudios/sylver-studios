@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { services } from "../services.ts";
 import { EPS, IDENTITY, minUnit, planFit, wholeScale } from "./fitPlan.ts";
 import type { Box, FitPlan } from "./fitPlan.ts";
-import { isPixelButton } from "./widgets.ts";
+import { crispUp, isPixelButton } from "./widgets.ts";
 
 type GO = Phaser.GameObjects.GameObject;
 type Fill = Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image;
@@ -330,13 +330,23 @@ export class MenuView {
    * Pixel type and pixel art stay on whole device pixels through the zoom step: each
    * resting text, and each image meant to sit at a whole scale, is set to the largest
    * whole effective scale (local x containers x zoom) not above the one it was laid out
-   * at, so nothing grows into its neighbours. A zoom of 1 restores the laid-out scales.
+   * at, so nothing grows into its neighbours. Badge chips, the smallest text, round up
+   * instead, chip and label together. A zoom of 1 restores the laid-out scales.
    */
   private crisp(zoom: number): void {
     const visit = (o: GO, parent: number): void => {
       if (isContainer(o)) {
+        let k = parent * restingScale(this.scene, o);
+        const label = crispUp.has(o) ? o.list.find((c) => c.type === "BitmapText") : undefined;
+        if (label && isCrisp(label)) {
+          const s = snapped.get(label)?.base ?? label.scaleX;
+          const e = s * parent * zoom;
+          const up = zoom === 1 ? 1 : Math.ceil(e - 1e-6) / e;
+          o.setScale(up);
+          k = parent * up;
+        }
         for (const child of o.list) {
-          visit(child, parent * restingScale(this.scene, o));
+          visit(child, k);
         }
         return;
       }
