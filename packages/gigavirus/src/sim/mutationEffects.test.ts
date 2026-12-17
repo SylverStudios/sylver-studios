@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { CALM } from "./behaviors.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
@@ -317,6 +318,10 @@ describe("Feeding Overdrive", () => {
 
 describe("Viral Swarm", () => {
   it("three small clones orbit and eat motes and S-class prey only", () => {
+    CALM.on = false;
+    onTestFinished(() => {
+      CALM.on = true;
+    });
     const sim = quietSim();
     sim.godMode = true;
     sim.applyMutation("swarm");

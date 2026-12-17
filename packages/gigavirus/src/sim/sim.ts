@@ -145,6 +145,7 @@ function blankCreature(species: SpeciesDef): Creature {
     timer: 0,
     timer2: 0,
     turn: 0,
+    wander: Number.NaN,
     wallTimer: 0,
     groupId: 0,
     tx: 0,
@@ -1163,7 +1164,11 @@ export class Sim {
     ) {
       const s2 = len(c.vx, c.vy);
       if (s2 > 6) {
-        c.heading = approachAngle(c.heading, Math.atan2(c.vy, c.vx), 5 * dt);
+        const travel = Math.atan2(c.vy, c.vx);
+        c.heading = approachAngle(c.heading, travel, 5 * dt);
+        if (!Number.isNaN(c.wander)) {
+          c.wander = approachAngle(c.wander, travel, 5 * dt);
+        }
       }
     }
   }
