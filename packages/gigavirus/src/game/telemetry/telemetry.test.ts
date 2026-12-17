@@ -718,6 +718,83 @@ describe("telemetry boss fight", () => {
     expect(of(rows, "stageEnd")[0]).toMatchObject({ result: "clear" });
   });
 
+  it("records a Macrophage trail set: its cast, shoulder, proof, catch times, clearances and price", () => {
+    const sim = new Sim({ seed: 5, stageId: "vein" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    sim.phase = "boss";
+    const boss = sim.debugSpawn("macrophage", 0, 0, 200);
+    const p = sim.player;
+    p.x = 0;
+    p.y = 600;
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "bossSpawn", id: boss.id, x: 0, y: 0 }]);
+    const [a, b] = [0, 1].map((i) => {
+      const n = sim.debugSpawn("lysosome", 400, i * 150, 14);
+      n.parentId = boss.id;
+      return n;
+    });
+    frame([{ type: "bossRush", id: boss.id, cast: 4, out: "whiff", bank: "full" }]);
+    frame([
+      {
+        type: "bossOverextend",
+        id: boss.id,
+        x: 0,
+        y: 0,
+        exposed: 2,
+        cast: 4,
+        side: 1,
+        proved: 2,
+        ids: [a.id, b.id],
+      },
+    ]);
+    for (let i = 0; i < 29; i++) {
+      frame([]);
+    }
+    frame([
+      {
+        type: "eat",
+        id: a.id,
+        species: "lysosome",
+        x: a.x,
+        y: a.y,
+        r: 14,
+        score: 1,
+        gain: 48,
+        pounce: false,
+        frenzy: 0,
+        byClone: false,
+        boss: false,
+      },
+      { type: "bossShrink", id: boss.id, r: 196.8, x: 0, y: 0, lost: 1280 },
+    ]);
+    frame([hitBy(sim, boss.id, "macrophage")]);
+    frame([{ type: "bossRetract", id: boss.id, ids: [b.id] }]);
+    tracker.end(sim, "quit");
+    const set = of(rows, "bossSet")[0];
+    expect(set).toMatchObject({
+      size: 2,
+      caught: 1,
+      expired: 1,
+      cast: 4,
+      side: 1,
+      proved: 2,
+      hits: 1,
+      bossLoss: 1280,
+      gain: 48,
+    });
+    const catchT = Array.isArray(set?.catchT) ? set.catchT.map(Number) : [];
+    expect(catchT).toHaveLength(1);
+    expect(catchT[0]).toBeCloseTo(30 * dt, 5);
+    expect(Number(set?.partGap)).toBeCloseTo(200 / p.r, 5);
+    expect(Number(set?.swimGap)).toBeCloseTo((600 - 200 - p.r) / p.r, 5);
+    expect(of(rows, "hit")[0]).toMatchObject({ atk: "body" });
+    expect(of(rows, "bossEnd")[0]).toMatchObject({ rushes: { whiff: 1 } });
+  });
+
   it("credits a hit only to the released attack of the creature that touched the player", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const { rows, tracker } = tracked(sim);
@@ -744,6 +821,64 @@ describe("telemetry boss fight", () => {
     expect(tellRead).toBe(0);
     expect(attack).toMatchObject({ id: 1, actor: "vibrio", kind: "curl", out: "hit" });
     expect(Number(attack?.readMs)).toBeLessThanOrEqual(Math.round(2 * dt * 1000 * 100) / 100);
+  });
+
+  it("links her engulf hit to the cast it released from, with the tell and its read", () => {
+    const sim = new Sim({ seed: 5, stageId: "vein" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const boss = sim.debugSpawn("macrophage", 0, 0, 200);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "enemyWindup", id: boss.id, x: 0, y: 0, kind: "lunge", cast: 7 }]);
+    for (let i = 0; i < 71; i++) {
+      frame([]);
+    }
+    frame([{ type: "bossSurge", id: boss.id, kind: "engulf", cast: 7 }]);
+    frame([hitBy(sim, boss.id, "macrophage")]);
+    frame([{ type: "bossRush", id: boss.id, cast: 7, out: "hit", bank: "" }]);
+    tracker.end(sim, "quit");
+    const hit = of(rows, "hit")[0];
+    expect(hit).toMatchObject({ atk: "engulf", atkId: 1 });
+    expect(Number(hit?.tellS)).toBeCloseTo(72 * dt, 2);
+    expect(hit?.readMs).not.toBeNull();
+    expect(of(rows, "attack")[0]).toMatchObject({ id: 1, kind: "engulf", out: "hit", cast: 7 });
+  });
+
+  it("logs her body contact after a clean miss as body, not as the engulf", () => {
+    const sim = new Sim({ seed: 5, stageId: "vein" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const boss = sim.debugSpawn("macrophage", 0, 0, 200);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "enemyWindup", id: boss.id, x: 0, y: 0, kind: "lunge", cast: 3 }]);
+    for (let i = 0; i < 71; i++) {
+      frame([]);
+    }
+    frame([{ type: "bossSurge", id: boss.id, kind: "engulf", cast: 3 }]);
+    for (let i = 0; i < 37; i++) {
+      frame([]);
+    }
+    frame([{ type: "bossRush", id: boss.id, cast: 3, out: "whiff", bank: "full" }]);
+    for (let i = 0; i < 40; i++) {
+      frame([]);
+    }
+    frame([{ ...hitBy(sim, boss.id, "macrophage"), cue: "visible", creditMs: 9000, needMs: 1140 }]);
+    tracker.end(sim, "quit");
+    expect(of(rows, "hit")[0]).toMatchObject({
+      atk: "body",
+      atkId: null,
+      tellS: null,
+      cue: "visible",
+      creditMs: 9000,
+      need: 1140,
+    });
+    expect(of(rows, "attack")[0]).toMatchObject({ id: 1, kind: "engulf", out: "nohit", cast: 3 });
   });
 
   it("leaves projectile hits unlinked and calls an expired window no hit, not a dodge", () => {

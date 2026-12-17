@@ -7,7 +7,9 @@ import { SPECIES, bodyRadius, isApex, isBossPart } from "./species.ts";
 import { underControl } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
 import type { Creature, ViewRect, ViewZone } from "./types.ts";
+import type { VeinExitPath } from "./veinExit.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
+import type { HitCredit } from "./events.ts";
 
 export const MACROPHAGE = {
   radius: 200,
@@ -32,23 +34,34 @@ export const MACROPHAGE = {
   connectScale: 0.9,
   overextendTime: 2.4,
   overextendBrake: 0.35,
+  overextendDrag: 260,
+  /** The dodged shoulder stretches (art only) and breaks into the trail this long after a clean miss. */
+  splitAt: 0.28,
+  /** Every live edible centre stays this many swimmer radii beyond her skin. */
+  trailClear: 3.25,
+  /** Extra swimmer radii planned past that, so drift never has to move a part. */
+  trailMargin: 0.15,
+  /** Spacing of the trail along its tangent, in swimmer radii. */
+  trailGap: 2.6,
+  /** Bearings off her heading, toward a shoulder, where the trail may leave her. */
+  trailBearings: [90, 70, 110, 55, 125] as const,
+  /** No part lies further round her than this off her heading: the trail never wraps behind her. */
+  trailWrap: 150,
+  /** Swimmer radii kept between a part and the wall. */
+  trailRoom: 2.2,
+  trailFlow: 0.25,
+  /** The proof swimmer holds her course this long after the miss, then swims at the trail. */
+  trailReact: 0.4,
+  /** No part opens within this many swimmer radii past reach of where she will be at the split. */
+  trailAway: 1,
+  trailTail: 0.3,
+  /** Top fraction of the view under the boss bar. */
+  hudTop: 0.16,
   recoverTime: 0.7,
   missRecover: 0.42,
   sacSets: [2, 3, 4] as const,
   sacFrom: [0, 7, 14] as const,
-  sacFans: [
-    [106, -106],
-    [89, -89, 180],
-    [74, -74, 146, -146],
-  ] as const,
   sacRadius: 0.245,
-  sacOut: 1.35,
-  sacTravel: 0.62,
-  sacRide: 0.6,
-  sacFlow: 0.45,
-  sacInert: 0.28,
-  sacWall: 8,
-  sacTurn: 0.21,
   sacLoss: 0.032,
   sacGain: 0.014,
   flipFloor: 0.8,
@@ -82,6 +95,14 @@ export const MACROPHAGE = {
   zoneStep: 0.05,
 } as const;
 
+function segDist(ax: number, ay: number, bx: number, by: number, x: number, y: number): number {
+  const vx = bx - ax;
+  const vy = by - ay;
+  const l2 = vx * vx + vy * vy;
+  const u = l2 > 0 ? clamp(((x - ax) * vx + (y - ay) * vy) / l2, 0, 1) : 0;
+  return len(x - ax - vx * u, y - ay - vy * u);
+}
+
 function readable(
   v: ViewRect,
   zones: ReadonlyArray<ViewZone>,
@@ -98,32 +119,10 @@ function readable(
   );
 }
 
-export function biteTargets(
-  creatures: ReadonlyArray<Creature>,
-  boss: Creature,
-  px: number,
-  py: number,
-  out: Array<Creature>,
-): Array<Creature> {
-  out.length = 0;
-  for (const c of creatures) {
-    if (
-      c.alive &&
-      c.edible &&
-      c.parentId === boss.id &&
-      c.species === SPECIES.lysosome &&
-      len(c.x - boss.x, c.y - boss.y) >= boss.r
-    ) {
-      out.push(c);
-    }
-  }
-  out.sort((a, b) => len(a.x - px, a.y - py) - len(b.x - px, b.y - py));
-  return out;
-}
-
 interface Sac {
   id: number;
-  a: number;
+  x: number;
+  y: number;
 }
 
 const enum State {
@@ -137,6 +136,16 @@ const enum State {
   RecruitTelegraph,
   Flee,
 }
+
+/** Where a clean miss leaves its trail: the shoulder side, the planned parts and how many the proof swimmer took. */
+export interface Trail {
+  side: number;
+  bearing: number;
+  points: Array<Vec2>;
+  proved: number;
+}
+
+export type RushOut = "hit" | "glance" | "whiff";
 
 const STATE_NAMES = [
   "arrive",
@@ -162,10 +171,11 @@ export class MacrophageBoss implements ApexBoss {
   private connected = false;
   private readonly exposed: Array<Sac> = [];
   private setTotal = 0;
-  private baseX = 0;
-  private baseY = 0;
-  private launchR = 0;
   private exposeAge = 0;
+  private trail: Trail | null = null;
+  private cast = 0;
+  private paid = false;
+  private minClear = Number.POSITIVE_INFINITY;
   private caught = 0;
   private buds = 0;
   private readonly recruits: Array<number> = [];
@@ -196,6 +206,8 @@ export class MacrophageBoss implements ApexBoss {
   cancelled = 0;
   vetoed = 0;
   refused = 0;
+  covered = 0;
+  noBank = 0;
 
   constructor(host: BossHost, x: number, y: number) {
     const c = host.spawnCreature(SPECIES.macrophage, x, y, MACROPHAGE.radius, 0);
@@ -239,13 +251,31 @@ export class MacrophageBoss implements ApexBoss {
     return Math.max(MACROPHAGE.meterFloor, (MACROPHAGE.meterPad * r0) / Math.max(1, this.entryR));
   }
 
-  intangible(c: Creature): boolean {
-    return (
-      c.parentId === this.id &&
-      c.species === SPECIES.lysosome &&
-      this.exposeAge < MACROPHAGE.sacInert &&
-      this.exposed.some((s) => s.id === c.id)
-    );
+  /** The trail the current miss is about to break into, until its parts exist. */
+  pendingTrail(): Trail | null {
+    return this.exposed.length === 0 && this.state === State.Overextend ? this.trail : null;
+  }
+
+  /** Seconds since the current miss. */
+  missAge(): number {
+    return this.state === State.Overextend ? this.exposeAge : 0;
+  }
+
+  /** The closest any live part has come to her skin, in swimmer radii, since the last call. */
+  takeMinClear(): number {
+    const m = this.minClear;
+    this.minClear = Number.POSITIVE_INFINITY;
+    return m;
+  }
+
+  vetoes() {
+    return {
+      exit: this.refused,
+      bank: this.noBank,
+      lock: this.vetoed,
+      cover: this.covered,
+      cancel: this.cancelled,
+    };
   }
 
   stateName(): string {
@@ -295,7 +325,7 @@ export class MacrophageBoss implements ApexBoss {
     let accel = 220;
     const haste = bossHaste(host);
     this.stateTimer -= dt;
-    if (this.exposed.length > 0) {
+    if (this.state === State.Overextend) {
       this.exposeAge += dt;
     }
     if (c.stun > 0) {
@@ -336,9 +366,13 @@ export class MacrophageBoss implements ApexBoss {
           );
           const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
           if (!this.tellOpen(host, c, this.lungeTell())) {
+            this.covered++;
             this.lungeTimer = MACROPHAGE.tellPostpone;
           } else if (!this.lungeExit(host, c, aim, this.lungeTell(), 0, sp, haste)) {
             this.refused++;
+            this.lungeTimer = MACROPHAGE.tellPostpone;
+          } else if (!this.bankRoom(host, c, aim)) {
+            this.noBank++;
             this.lungeTimer = MACROPHAGE.tellPostpone;
           } else {
             this.startLunge(host, c);
@@ -388,10 +422,7 @@ export class MacrophageBoss implements ApexBoss {
         } else if (!this.locked) {
           this.locked = true;
           const wait = Math.max(0, this.stateTimer);
-          if (
-            this.shots.length > 0 &&
-            !this.lungeExit(host, c, c.heading, wait, tel - wait, sp, haste)
-          ) {
+          if (!this.lungeExit(host, c, c.heading, wait, tel - wait, sp, haste)) {
             this.vetoed++;
             this.cancelTell(host, c);
             this.state = State.Pursue;
@@ -416,7 +447,8 @@ export class MacrophageBoss implements ApexBoss {
           c.vx = Math.cos(c.heading) * sp;
           c.vy = Math.sin(c.heading) * sp;
           this.lunges++;
-          host.emit({ type: "bossSurge", id: c.id });
+          this.paid = false;
+          host.emit({ type: "bossSurge", id: c.id, kind: "engulf", cast: this.cast });
         }
         break;
       }
@@ -431,18 +463,31 @@ export class MacrophageBoss implements ApexBoss {
         this.engulf(host, c);
         if (this.stateTimer <= 0) {
           this.endTell();
-          if (this.connected || !host.playerAlive) {
+          const out: RushOut = this.paid ? "hit" : this.connected ? "glance" : "whiff";
+          const trail = out === "whiff" && host.playerAlive ? this.planTrail(host, c) : null;
+          host.emit({
+            type: "bossRush",
+            id: c.id,
+            cast: this.cast,
+            out,
+            bank: out !== "whiff" ? "" : !trail ? "none" : trail.proved >= 2 ? "full" : "degraded",
+          });
+          if (trail) {
+            this.overextend(c, trail);
+          } else if (out === "whiff" && host.playerAlive) {
+            this.state = State.Recover;
+            this.stateTimer = MACROPHAGE.missRecover;
+            this.lungeTimer = this.interval(MACROPHAGE.lungeInterval) * host.rng.range(0.5, 0.7);
+          } else {
             this.state = State.Recover;
             this.stateTimer = MACROPHAGE.recoverTime;
             this.lungeTimer = this.interval(MACROPHAGE.lungeInterval) * host.rng.range(0.9, 1.2);
-          } else {
-            this.overextend(host, c);
           }
         }
         break;
       }
       case State.Overextend: {
-        accel = 260;
+        accel = MACROPHAGE.overextendDrag;
         if (this.stateTimer <= 0) {
           this.retract(host);
           this.state = State.Recover;
@@ -596,6 +641,26 @@ export class MacrophageBoss implements ApexBoss {
     return this.allowId(lunging ? this.tellCue : c.id, c.x, c.y, host);
   }
 
+  credit(c: Creature, host: BossHost): HitCredit {
+    if (c.id === this.id && this.state === State.Lunge) {
+      this.paid = true;
+    }
+    const lunging = c.id === this.id && this.state === State.Lunge && this.tellCue !== 0;
+    const id = lunging ? this.tellCue : c.id;
+    const seen = this.seen.has(id);
+    const ms = Math.round(this.cue.age(id, host.time) * 1000);
+    return {
+      attackId: lunging ? this.tellCue : 0,
+      cue: seen ? "visible" : "edge",
+      creditMs: ms,
+      needMs: Math.round((seen ? this.budget : this.hidden) * 1000),
+      visibleMs: ms,
+      railMs: 0,
+      inheritMs: 0,
+      reversalS: host.reversal,
+    };
+  }
+
   recue(time: number): void {
     this.resumedAt = time;
     this.cue.clear();
@@ -613,7 +678,8 @@ export class MacrophageBoss implements ApexBoss {
     c.telegraphKind = VEIN_TELEGRAPH.engulf;
     c.timer2 = this.stateTimer;
     this.beginTell(host);
-    host.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "lunge" });
+    this.cast = this.serial;
+    host.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "lunge", cast: this.cast });
   }
 
   /**
@@ -667,7 +733,7 @@ export class MacrophageBoss implements ApexBoss {
           vy *= MACROPHAGE.overextendBrake;
         }
         const v = len(vx, vy);
-        const keep = v > 0 ? Math.max(0, v - 260 * dt) / v : 0;
+        const keep = v > 0 ? Math.max(0, v - MACROPHAGE.overextendDrag * dt) / v : 0;
         vx *= keep;
         vy *= keep;
       }
@@ -868,94 +934,290 @@ export class MacrophageBoss implements ApexBoss {
     });
   }
 
-  private overextend(host: BossHost, c: Creature): void {
+  /**
+   * Room for a trail before she commits: on her predicted stop (the end of the path the
+   * exit test just rolled out), some shoulder has a whole trail inside the wall.
+   */
+  private bankRoom(host: BossHost, c: Creature, aim: number): boolean {
+    if (!host.exitClear) {
+      return true;
+    }
+    const n = this.pathX.length - 1;
+    const x = this.pathX[n];
+    const y = this.pathY[n];
+    for (const side of [1, -1]) {
+      for (const deg of MACROPHAGE.trailBearings) {
+        for (const dir of [1, -1]) {
+          if (this.trailAt(host, c.r, x, y, x, y, aim, side, deg, dir, this.setSize(), null)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  /**
+   * The trail for a clean miss: parts on one straight line tangent to her clearance
+   * circle at a shoulder, spaced along it, every centre at least R + 3.25 swimmer radii
+   * from anywhere on her remaining slide, inside the wall, never round behind her, and
+   * clear of the thumbs and the boss bar. Each candidate is swum by the proof swimmer
+   * (reaction, then straight at each part, no DASH, through everything else in the Vein);
+   * the dodged shoulder wins ties, and the first part nearest 3 radii ahead of her course.
+   */
+  private planTrail(host: BossHost, c: Creature): Trail | null {
+    const p = host.playerR;
+    const v = len(c.vx, c.vy) * MACROPHAGE.overextendBrake;
+    const slide = (v * v) / (2 * MACROPHAGE.overextendDrag);
+    const ux = v > 0 ? (c.vx * MACROPHAGE.overextendBrake) / v : Math.cos(c.heading);
+    const uy = v > 0 ? (c.vy * MACROPHAGE.overextendBrake) / v : Math.sin(c.heading);
+    const restX = c.x + ux * slide;
+    const restY = c.y + uy * slide;
+    const hx = Math.cos(c.heading);
+    const hy = Math.sin(c.heading);
+    const dodged = hx * (host.playerY - c.y) - hy * (host.playerX - c.x) >= 0 ? 1 : -1;
+    const n = this.setSize();
+    const aheadX = host.playerX + host.playerVX * MACROPHAGE.trailReact;
+    const aheadY = host.playerY + host.playerVY * MACROPHAGE.trailReact;
+    const atX = host.playerX + host.playerVX * MACROPHAGE.splitAt;
+    const atY = host.playerY + host.playerVY * MACROPHAGE.splitAt;
+    const b = this.entryR * MACROPHAGE.sacRadius;
+    const take = p + b * 0.9;
+    const away = take + MACROPHAGE.trailAway * p;
+    const stop = v / MACROPHAGE.overextendDrag;
+    const path: VeinExitPath = {
+      skip: c.id,
+      r: c.r,
+      horizon: MACROPHAGE.overextendTime,
+      at: (t, out) => {
+        const tt = Math.min(t, stop);
+        const s = v * tt - 0.5 * MACROPHAGE.overextendDrag * tt * tt;
+        out.x = c.x + ux * s;
+        out.y = c.y + uy * s;
+      },
+    };
+    let best: Trail | null = null;
+    let bestScore = Number.NEGATIVE_INFINITY;
+    for (const side of [dodged, -dodged]) {
+      for (let k = 0; k < MACROPHAGE.trailBearings.length; k++) {
+        for (const dir of [1, -1]) {
+          const t = this.trailAt(
+            host,
+            c.r,
+            c.x,
+            c.y,
+            restX,
+            restY,
+            c.heading,
+            side,
+            MACROPHAGE.trailBearings[k],
+            dir,
+            n,
+            host.view,
+          );
+          if (!t || t.points.some((q) => len(q.x - atX, q.y - atY) < away)) {
+            continue;
+          }
+          t.proved = host.routeTaken
+            ? host.routeTaken(
+                {
+                  points: t.points,
+                  take,
+                  from: MACROPHAGE.splitAt,
+                  until: MACROPHAGE.overextendTime,
+                  react: MACROPHAGE.trailReact,
+                  tail: MACROPHAGE.trailTail,
+                  away: { x: restX, y: restY },
+                },
+                path,
+              )
+            : 0;
+          const first = t.points[0];
+          const lead = Math.abs(len(first.x - aheadX, first.y - aheadY) - 3 * p) / p;
+          const score = Math.min(t.proved, 2) * 1000 + (side === dodged ? 100 : 0) - lead;
+          if (score > bestScore) {
+            bestScore = score;
+            best = t;
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  /** One candidate trail, or null when any part breaks the clearance, wall, wrap or cover rules. */
+  private trailAt(
+    host: BossHost,
+    r: number,
+    fromX: number,
+    fromY: number,
+    restX: number,
+    restY: number,
+    heading: number,
+    side: number,
+    deg: number,
+    dir: number,
+    n: number,
+    view: ViewRect | null,
+  ): Trail | null {
+    const p = host.playerR;
+    const clear = r + (MACROPHAGE.trailClear + MACROPHAGE.trailMargin) * p;
+    const bearing = heading + (side * deg * Math.PI) / 180;
+    const bx = Math.cos(bearing);
+    const by = Math.sin(bearing);
+    const tx = -by * dir;
+    const ty = bx * dir;
+    const lim = host.arenaR - MACROPHAGE.trailRoom * p;
+    const wrap = Math.cos((MACROPHAGE.trailWrap * Math.PI) / 180);
+    const hx = Math.cos(heading);
+    const hy = Math.sin(heading);
+    const b = this.entryR * MACROPHAGE.sacRadius;
+    const points: Array<Vec2> = [];
+    for (let i = 0; i < n; i++) {
+      const along = i * MACROPHAGE.trailGap * p;
+      const x = restX + bx * clear + tx * along;
+      const y = restY + by * clear + ty * along;
+      const d = len(x - restX, y - restY) || 1;
+      if (
+        len(x, y) > lim ||
+        segDist(fromX, fromY, restX, restY, x, y) < clear - 1e-6 ||
+        ((x - restX) * hx + (y - restY) * hy) / d < wrap ||
+        (view && this.coveredAt(host, view, x, y, b, i < 2))
+      ) {
+        return null;
+      }
+      points.push({ x, y });
+    }
+    return { side, bearing, points, proved: 0 };
+  }
+
+  /** A part under a thumb or the boss bar, or (for the first two) off screen, cannot open there. */
+  private coveredAt(
+    host: BossHost,
+    v: ViewRect,
+    x: number,
+    y: number,
+    b: number,
+    shown: boolean,
+  ): boolean {
+    if (
+      underControl(v, host.zones, x, y, b) ||
+      (y - b < v.y + v.h * MACROPHAGE.hudTop && x + b > v.x && x - b < v.x + v.w && y + b > v.y)
+    ) {
+      return true;
+    }
+    return shown && !readable(v, host.zones, x, y, b);
+  }
+
+  private overextend(c: Creature, trail: Trail): void {
     this.misses++;
     this.state = State.Overextend;
     this.stateTimer = MACROPHAGE.overextendTime;
     this.exposeAge = 0;
+    this.trail = trail;
     c.vx *= MACROPHAGE.overextendBrake;
     c.vy *= MACROPHAGE.overextendBrake;
-    const set = this.setIndex();
-    const n = MACROPHAGE.sacSets[set];
-    const fan = MACROPHAGE.sacFans[set];
-    const sacR = this.entryR * MACROPHAGE.sacRadius;
-    const out = c.r + this.entryR * MACROPHAGE.sacOut;
-    const lim = host.arenaR - sacR - MACROPHAGE.sacWall;
-    let turn = 0;
-    for (let k = 0; k <= 6; k++) {
-      const t = (k % 2 === 1 ? 1 : -1) * Math.ceil(k / 2) * MACROPHAGE.sacTurn;
-      const fits = fan.every((deg) => {
-        const a = c.heading + (deg * Math.PI) / 180 + t;
-        return len(c.x + Math.cos(a) * out, c.y + Math.sin(a) * out) <= lim;
-      });
-      if (fits) {
-        turn = t;
-        break;
-      }
+  }
+
+  /** The shoulder breaks: the planned parts that are still safe become edible, already detached. */
+  private split(host: BossHost, c: Creature): void {
+    const trail = this.trail;
+    if (!trail) {
+      return;
     }
-    this.baseX = c.x;
-    this.baseY = c.y;
-    this.launchR = c.r;
-    this.setTotal = n;
-    for (const deg of fan) {
-      const a = c.heading + (deg * Math.PI) / 180 + turn;
-      const l = host.spawnCreature(
-        SPECIES.lysosome,
-        c.x + Math.cos(a) * c.r,
-        c.y + Math.sin(a) * c.r,
-        sacR,
-        0,
-      );
+    const p = host.playerR;
+    const b = this.entryR * MACROPHAGE.sacRadius;
+    const clear = c.r + MACROPHAGE.trailClear * p;
+    const lim = host.arenaR - b - p;
+    const ids: Array<number> = [];
+    for (const q of trail.points) {
+      if (len(q.x - c.x, q.y - c.y) < clear || len(q.x, q.y) > lim) {
+        continue;
+      }
+      const l = host.spawnCreature(SPECIES.lysosome, q.x, q.y, b, 0);
       l.noCull = true;
       l.parentId = c.id;
-      l.heading = a;
-      this.exposed.push({ id: l.id, a });
+      l.heading = trail.bearing;
+      this.exposed.push({ id: l.id, x: q.x, y: q.y });
+      ids.push(l.id);
     }
-    host.emit({ type: "bossOverextend", id: c.id, x: c.x, y: c.y, exposed: n });
+    this.setTotal = ids.length;
+    host.emit({
+      type: "bossOverextend",
+      id: c.id,
+      x: c.x,
+      y: c.y,
+      exposed: ids.length,
+      cast: this.cast,
+      side: trail.side,
+      proved: trail.proved,
+      ids,
+    });
   }
 
   private retract(host: BossHost): void {
+    this.trail = null;
     if (this.exposed.length === 0) {
       return;
     }
+    const ids: Array<number> = [];
     for (const s of this.exposed) {
       const l = host.creatureById(s.id);
       if (l?.alive) {
+        ids.push(l.id);
         host.despawn(l);
       }
     }
     this.exposed.length = 0;
-    host.emit({ type: "bossRetract", id: this.id });
+    host.emit({ type: "bossRetract", id: this.id, ids });
   }
 
+  /**
+   * The detached parts drift lightly with the flow, never with her skin. She never
+   * advances into a live part: her velocity toward one inside the clearance is dropped,
+   * and a part that drift alone brought too close is set back to the clearance.
+   */
   private placeSacs(host: BossHost, c: Creature, dt: number): void {
+    if (this.state === State.Overextend && this.trail && this.exposed.length === 0) {
+      if (this.exposeAge >= MACROPHAGE.splitAt) {
+        this.split(host, c);
+        this.trail = null;
+      }
+      return;
+    }
     if (this.exposed.length === 0) {
       return;
     }
-    if (this.exposeAge < MACROPHAGE.sacRide) {
-      const f = host.flowAt ? host.flowAt(this.baseX, this.baseY, this.flow) : null;
-      this.baseX += (c.vx + (f ? f.x * MACROPHAGE.sacFlow : 0)) * dt;
-      this.baseY += (c.vy + (f ? f.y * MACROPHAGE.sacFlow : 0)) * dt;
-    }
-    const u = Math.min(1, this.exposeAge / MACROPHAGE.sacTravel);
-    const ease = 1 - (1 - u) * (1 - u) * (1 - u);
+    const p = host.playerR;
+    const need = c.r + MACROPHAGE.trailClear * p;
     let keep = 0;
     for (const s of this.exposed) {
       const l = host.creatureById(s.id);
       if (!l?.alive) {
         continue;
       }
-      const ux = Math.cos(s.a);
-      const uy = Math.sin(s.a);
-      const lim = host.arenaR - l.r - MACROPHAGE.sacWall;
-      let dist = this.launchR + ease * this.entryR * MACROPHAGE.sacOut;
-      const b = this.baseX * ux + this.baseY * uy;
-      const room = b * b - (this.baseX * this.baseX + this.baseY * this.baseY - lim * lim);
-      if (room >= 0) {
-        dist = Math.min(dist, Math.max(this.launchR, -b + Math.sqrt(room)));
+      const f = host.flowAt ? host.flowAt(s.x, s.y, this.flow) : null;
+      if (f) {
+        s.x += f.x * MACROPHAGE.trailFlow * dt;
+        s.y += f.y * MACROPHAGE.trailFlow * dt;
       }
-      l.x = this.baseX + ux * dist;
-      l.y = this.baseY + uy * dist;
+      const dx = s.x - c.x;
+      const dy = s.y - c.y;
+      const d = len(dx, dy) || 1;
+      this.minClear = Math.min(this.minClear, (d - c.r) / p);
+      if (d < need) {
+        const nx = dx / d;
+        const ny = dy / d;
+        const toward = c.vx * nx + c.vy * ny;
+        if (toward > 0) {
+          c.vx -= nx * toward;
+          c.vy -= ny * toward;
+        }
+        s.x = c.x + nx * need;
+        s.y = c.y + ny * need;
+      }
+      l.x = s.x;
+      l.y = s.y;
       l.vx = 0;
       l.vy = 0;
       this.exposed[keep++] = s;
@@ -975,15 +1237,16 @@ export class MacrophageBoss implements ApexBoss {
     }
     this.measure(c, host);
     this.caught++;
-    const area = c.r * c.r - MACROPHAGE.sacLoss * this.startArea;
-    const floor = Math.min(c.r * c.r, (host.playerR * MACROPHAGE.flipFloor) ** 2);
+    const before = c.r * c.r;
+    const area = before - MACROPHAGE.sacLoss * this.startArea;
+    const floor = Math.min(before, (host.playerR * MACROPHAGE.flipFloor) ** 2);
     c.r = Math.sqrt(Math.max(area, floor));
     const dx = c.x - host.playerX;
     const dy = c.y - host.playerY;
     const d = len(dx, dy) || 1;
     c.vx = (dx / d) * MACROPHAGE.recoilSpeed * bossHaste(host);
     c.vy = (dy / d) * MACROPHAGE.recoilSpeed * bossHaste(host);
-    host.emit({ type: "bossShrink", id: c.id, r: c.r, x: c.x, y: c.y });
+    host.emit({ type: "bossShrink", id: c.id, r: c.r, x: c.x, y: c.y, lost: before - c.r * c.r });
     this.settle(host, c);
   }
 

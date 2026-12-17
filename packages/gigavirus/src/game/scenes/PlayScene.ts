@@ -1522,6 +1522,7 @@ export class PlayScene extends Phaser.Scene {
       case "damReach":
       case "antibodyFire":
       case "bossEngulf":
+      case "bossRush":
       case "bossOverextend":
       case "bossRetract":
       case "bossEnrage": {

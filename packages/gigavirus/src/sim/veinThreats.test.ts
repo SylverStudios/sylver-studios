@@ -796,6 +796,24 @@ describe("through critical and the Macrophage fight", () => {
     expect(mac.allowHit(shot, sim.bossHost())).toBe(false);
   });
 
+  it("puts the warning she credited on the record of a body contact she lets land", () => {
+    const sim = fight();
+    const boss = sim.bossCreature()!;
+    sim.godMode = false;
+    sim.player.capsid = 9;
+    let hit: Extract<SimEvent, { type: "hit" }> | undefined;
+    for (let i = 0; i < 60 * 6 && !hit; i++) {
+      hold(sim, -sim.player.r);
+      hit = stepN(sim, 1).find(
+        (e): e is Extract<SimEvent, { type: "hit" }> => e.type === "hit" && e.byId === boss.id,
+      );
+    }
+    expect(hit).toBeDefined();
+    expect(hit?.cue).toBe("visible");
+    expect(hit?.needMs).toBeGreaterThanOrEqual(Math.round(MACROPHAGE.visibleBudget * 1000));
+    expect(hit?.creditMs).toBeGreaterThanOrEqual(hit?.needMs ?? Infinity);
+  });
+
   it("holds a close lunge until its read covers the reaction budget", () => {
     const sim = fight();
     const boss = sim.bossCreature()!;

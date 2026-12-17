@@ -1,6 +1,6 @@
 import type { SimEvent } from "../../sim/events.ts";
 import type { Sim } from "../../sim/sim.ts";
-import { speciesById } from "../../sim/species.ts";
+import { isApex, speciesById } from "../../sim/species.ts";
 import { underControl } from "../../sim/threatGate.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import { AttackLedger } from "./attacks.ts";
@@ -73,9 +73,13 @@ function inView(v: { x: number; y: number; w: number; h: number }, x: number, y:
   return x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h;
 }
 
-/** A body that touched the player outside a proven attack; projectiles and creature-less sources stay unknown. */
+/** A body that touched the player outside a proven attack ("body" for a boss's own); projectiles and creature-less sources stay unknown. */
 function contact(byId: number, src: string): string | null {
-  return byId > 0 && speciesById(src)?.hazard !== true ? "contact" : null;
+  const def = speciesById(src);
+  if (byId <= 0 || def?.hazard === true) {
+    return null;
+  }
+  return def && isApex(def) ? "body" : "contact";
 }
 
 /**

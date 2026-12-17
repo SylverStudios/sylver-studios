@@ -39,6 +39,7 @@ interface Attack {
   covMs: number;
   gap: number;
   hit: boolean;
+  cast?: number;
   target?: string;
   lock?: number;
   reason?: string;
@@ -106,7 +107,7 @@ export class AttackLedger {
         }
         break;
       case "enemyWindup":
-        this.start(sim, e.id, e.kind);
+        this.start(sim, e.id, e.kind, undefined, e.cast);
         break;
       case "alert": {
         const behavior = sim.creatureById(e.id)?.species.behavior;
@@ -128,7 +129,10 @@ export class AttackLedger {
         this.release(sim, e.id, "dam");
         break;
       case "bossSurge":
-        this.release(sim, e.id, "surge");
+        this.release(sim, e.id, e.kind ?? "surge", "lunge", e.cast);
+        break;
+      case "bossRush":
+        this.ended(sim, e.id, "engulf", e.out === "whiff" ? "nohit" : e.out);
         break;
       case "bossBud":
         this.release(sim, e.id, "bud");
@@ -333,7 +337,7 @@ export class AttackLedger {
     }
   }
 
-  private start(sim: TrackedSim, id: number, kind: string, target?: string): void {
+  private start(sim: TrackedSim, id: number, kind: string, target?: string, cast?: number): void {
     const prev = this.telling(id, kind);
     if (prev) {
       this.resolve(sim, prev, "restart");
@@ -351,17 +355,19 @@ export class AttackLedger {
       covMs: 0,
       gap: Number.POSITIVE_INFINITY,
       hit: false,
+      cast,
       target,
     });
   }
 
-  /** A release ends the actor's tell of the same kind, or its generic "charge" wind-up. */
-  private release(sim: TrackedSim, id: number, kind: string): void {
-    const a = this.telling(id, kind) ?? this.telling(id, "charge");
+  /** A release ends the actor's tell of the same kind (or the kind its tell is called), or its generic "charge" wind-up. */
+  private release(sim: TrackedSim, id: number, kind: string, tell = kind, cast?: number): void {
+    const a = this.telling(id, kind) ?? this.telling(id, tell) ?? this.telling(id, "charge");
     if (a) {
       a.rel = sim.time;
       a.last = sim.time;
       a.kind = kind;
+      a.cast ??= cast;
       return;
     }
     const recent = this.live.find(
@@ -378,6 +384,15 @@ export class AttackLedger {
     }
     this.start(sim, id, kind);
     this.release(sim, id, kind);
+  }
+
+  /** A released attack the sim says is over stops claiming its actor's later body contacts. */
+  private ended(sim: TrackedSim, id: number, kind: string, out: string): void {
+    for (const a of this.live) {
+      if (!a.bolt && a.id === id && a.rel !== null && a.kind === kind) {
+        this.resolve(sim, a, a.hit ? "hit" : out);
+      }
+    }
   }
 
   private cancel(sim: TrackedSim, id: number, kind?: string, reason?: string): void {
@@ -405,6 +420,9 @@ export class AttackLedger {
     };
     if (a.target !== undefined) {
       record.target = a.target;
+    }
+    if (a.cast !== undefined) {
+      record.cast = a.cast;
     }
     if (a.lock !== undefined) {
       record.lock = a.lock;

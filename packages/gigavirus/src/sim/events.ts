@@ -101,9 +101,31 @@ export type SimEvent =
       tx: number;
       ty: number;
     }
-  | { type: "bossSurge"; id: number }
+  /** A boss rush leaves its tell; `kind` names it when it is not a plain surge, `cast` ties it to its tell. */
+  | { type: "bossSurge"; id: number; kind?: "engulf"; cast?: number }
+  /**
+   * How a boss rush ended: it paid damage, touched without paying (glance), or missed
+   * clean (whiff). A whiff names the bank it leaves: "full" when the proof swimmer took
+   * two parts, "degraded" when fewer, "none" when no trail fit.
+   */
+  | {
+      type: "bossRush";
+      id: number;
+      cast: number;
+      out: "hit" | "glance" | "whiff";
+      bank: "" | "full" | "degraded" | "none";
+    }
   | { type: "bossBud"; id: number; count: number; x: number; y: number }
-  | { type: "bossShrink"; id: number; r: number; x: number; y: number; self?: boolean }
+  /** A boss loses size; `lost` is the area (r²) a caught part took, when one did. */
+  | {
+      type: "bossShrink";
+      id: number;
+      r: number;
+      x: number;
+      y: number;
+      self?: boolean;
+      lost?: number;
+    }
   | { type: "bossSplit"; id: number; x: number; y: number }
   | { type: "bossBloom"; id: number; x: number; y: number }
   | { type: "bossSeeds"; id: number; count: number; x: number; y: number }
@@ -174,7 +196,14 @@ export type SimEvent =
   | { type: "overdrive"; active: boolean }
   | { type: "hungerTick"; stacks: number }
   | { type: "symbiosis"; x: number; y: number; healed: boolean }
-  | { type: "enemyWindup"; id: number; x: number; y: number; kind: "lunge" | "charge" | "dam" }
+  | {
+      type: "enemyWindup";
+      id: number;
+      x: number;
+      y: number;
+      kind: "lunge" | "charge" | "dam";
+      cast?: number;
+    }
   | {
       type: "dishTell";
       id: number;
@@ -203,6 +232,17 @@ export type SimEvent =
   | { type: "damReach"; id: number; x: number; y: number }
   | { type: "antibodyFire"; id: number; x: number; y: number; count: number; boss: boolean }
   | { type: "bossEngulf"; id: number; preyId: number; x: number; y: number }
-  | { type: "bossOverextend"; id: number; x: number; y: number; exposed: number }
-  | { type: "bossRetract"; id: number }
+  /** A missed rush breaks into its parts: their ids once they exist, the shoulder side and how many the proof swimmer took. */
+  | {
+      type: "bossOverextend";
+      id: number;
+      x: number;
+      y: number;
+      exposed: number;
+      cast?: number;
+      side?: number;
+      proved?: number;
+      ids?: Array<number>;
+    }
+  | { type: "bossRetract"; id: number; ids?: Array<number> }
   | { type: "bossEnrage"; id: number; x: number; y: number };

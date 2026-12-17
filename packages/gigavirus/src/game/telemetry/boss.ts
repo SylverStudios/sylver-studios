@@ -1,5 +1,5 @@
 import type { SimEvent } from "../../sim/events.ts";
-import type { Counts } from "./schema.ts";
+import type { Counts, EventFields } from "./schema.ts";
 import type { Emit, TrackedSim } from "./tracker.ts";
 
 /** Boss parts the player catches: Colony seeds and Macrophage sacs. */
@@ -14,6 +14,23 @@ interface PartSet {
   caught: number;
   expired: number;
   gaps: Array<number>;
+  cast?: number;
+  side?: number;
+  proved?: number;
+  catchT: Array<number>;
+  hits: number;
+  partGap: number;
+  swimGap: number;
+  bossLoss: number;
+  gain: number;
+}
+
+/** What a boss tells about the set it is opening, when it says more than a count. */
+interface SetNote {
+  cast?: number;
+  side?: number;
+  proved?: number;
+  ids?: ReadonlyArray<number>;
 }
 
 interface Fight {
@@ -31,6 +48,7 @@ interface Fight {
   gain: number;
   hits: Counts;
   states: Counts;
+  rushes: Counts;
 }
 
 function add(counts: Counts, key: string, n: number): void {
@@ -47,6 +65,8 @@ export class BossTracker {
   private sets: Array<PartSet> = [];
   private readonly partSet = new Map<number, PartSet>();
   private setSeq = 0;
+  /** The set whose catch the boss's next shrink pays for. */
+  private lastCatch: PartSet | null = null;
 
   constructor(emit: Emit) {
     this.emit = emit;
@@ -66,17 +86,43 @@ export class BossTracker {
   hit(by: string): void {
     if (this.fight) {
       add(this.fight.hits, by, 1);
+      for (const set of this.sets) {
+        set.hits++;
+      }
     }
   }
 
   frame(sim: TrackedSim, dt: number): void {
     const f = this.fight;
-    if (!f || sim.boss?.id !== f.id) {
+    if (!f) {
+      return;
+    }
+    this.watchSets(sim, f);
+    if (sim.boss?.id !== f.id) {
       return;
     }
     add(f.states, sim.boss.stateName(), dt);
     if (f.edible) {
       f.huntS += dt;
+    }
+  }
+
+  /** How close the open parts, and the player, come to the boss's skin while a set is open. */
+  private watchSets(sim: TrackedSim, f: Fight): void {
+    const b = sim.creatureById(f.id);
+    const p = sim.player;
+    if (!b || this.sets.length === 0 || p.r <= 0) {
+      return;
+    }
+    const swim = (Math.hypot(p.x - b.x, p.y - b.y) - b.r - p.r) / p.r;
+    for (const set of this.sets) {
+      set.swimGap = Math.min(set.swimGap, swim);
+      for (const id of set.open) {
+        const c = sim.creatureById(id);
+        if (c?.alive) {
+          set.partGap = Math.min(set.partGap, (Math.hypot(c.x - b.x, c.y - b.y) - b.r) / p.r);
+        }
+      }
     }
   }
 
@@ -95,6 +141,9 @@ export class BossTracker {
         if (set) {
           f.caught++;
           set.caught++;
+          set.catchT.push(sim.time - set.t);
+          set.gain += e.gain;
+          this.lastCatch = set;
           this.settlePart(sim, set, e.id, e.x, e.y);
         } else if (
           !e.byClone &&
@@ -135,7 +184,16 @@ export class BossTracker {
         break;
       case "bossOverextend":
         f.offered += e.exposed;
-        this.openSet(sim, f, e.exposed);
+        this.openSet(sim, f, e.exposed, e);
+        break;
+      case "bossRush":
+        add(f.rushes, e.bank === "none" ? "nobank" : e.out, 1);
+        break;
+      case "bossShrink":
+        if (this.lastCatch && e.lost !== undefined) {
+          this.lastCatch.bossLoss += e.lost;
+        }
+        this.lastCatch = null;
         break;
       case "bossEat":
         this.emit("bossMeal", {
@@ -196,6 +254,8 @@ export class BossTracker {
       hits: f.hits,
       states: f.states,
       mut: Object.fromEntries(sim.stacks),
+      vetoes: { ...sim.boss?.vetoes?.() },
+      rushes: f.rushes,
     });
   }
 
@@ -233,6 +293,7 @@ export class BossTracker {
       gain: 0,
       hits: {},
       states: {},
+      rushes: {},
     };
     this.emit("bossStart", {
       boss: sim.stage.bossSpecies,
@@ -252,7 +313,7 @@ export class BossTracker {
     this.emit("bossPhase", { boss: f.boss, name, ft: sim.time - f.t0 });
   }
 
-  private openSet(sim: TrackedSim, f: Fight, size: number): void {
+  private openSet(sim: TrackedSim, f: Fight, size: number, note: SetNote = {}): void {
     const set: PartSet = {
       seq: ++this.setSeq,
       size,
@@ -262,13 +323,23 @@ export class BossTracker {
       caught: 0,
       expired: 0,
       gaps: [],
+      cast: note.cast,
+      side: note.side,
+      proved: note.proved,
+      catchT: [],
+      hits: 0,
+      partGap: Number.POSITIVE_INFINITY,
+      swimGap: Number.POSITIVE_INFINITY,
+      bossLoss: 0,
+      gain: 0,
     };
     for (const c of sim.creatures) {
       if (
         c.alive &&
         c.parentId === f.id &&
         PART_SPECIES.has(c.species.id) &&
-        !this.partSet.has(c.id)
+        !this.partSet.has(c.id) &&
+        (note.ids === undefined || note.ids.includes(c.id))
       ) {
         set.open.add(c.id);
         this.partSet.set(c.id, set);
@@ -297,7 +368,7 @@ export class BossTracker {
       this.partSet.delete(id);
     }
     const gaps = set.gaps;
-    this.emit("bossSet", {
+    const row: EventFields["bossSet"] = {
       boss: this.fight?.boss ?? sim.stage.bossSpecies,
       set: set.seq,
       size: set.size,
@@ -307,6 +378,18 @@ export class BossTracker {
       left: set.open.size,
       settleGap: gaps.length > 0 ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null,
       dur: sim.time - set.t,
-    });
+    };
+    if (set.cast !== undefined) {
+      row.cast = set.cast;
+      row.side = set.side ?? 0;
+      row.proved = set.proved ?? 0;
+      row.catchT = set.catchT;
+      row.hits = set.hits;
+      row.partGap = Number.isFinite(set.partGap) ? set.partGap : null;
+      row.swimGap = Number.isFinite(set.swimGap) ? set.swimGap : null;
+      row.bossLoss = set.bossLoss;
+      row.gain = set.gain;
+    }
+    this.emit("bossSet", row);
   }
 }
