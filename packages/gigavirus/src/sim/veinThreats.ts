@@ -20,6 +20,7 @@ import {
   veinCommitted,
   veinTelling,
 } from "./veinBehaviors.ts";
+import { VeinDispatch } from "./veinDispatch.ts";
 import { VEIN_EXIT, veinExitClear, veinReact, veinTell } from "./veinExit.ts";
 import { VEIN_LANES, VeinLanes } from "./veinLanes.ts";
 
@@ -47,12 +48,12 @@ export const VEIN_THREAT = {
 } as const;
 
 /**
- * Where a monocyte may dam: in band 5, at the far end of red cells a swimmer is swimming
+ * Where a monocyte may dam: from band 4, at the far end of red cells a swimmer is swimming
  * through, or ahead of her rim lap from the outer shoulder; beside her path (clear of it
  * now, across it after the reach), and only while a meal waits on her other shoulder.
  */
 export const DAM_SPOT = {
-  fromR: 47.5,
+  fromR: 32.5,
   /** Her ground speed, as a share of top speed. */
   minPace: 0.35,
   /** How far ahead the dam may sit, in seconds of her travel. */
@@ -129,6 +130,8 @@ export class VeinThreats implements StageThreats, ThreatReader {
     this.metrics,
   );
   readonly lanes = new VeinLanes();
+  readonly dispatch = new VeinDispatch();
+  private readonly steered = new Set<number>();
   private readonly slots = new CommitSlots(VEIN_SLOTS);
   private readonly tells = new Map<number, number>();
   private readonly full = new Map<number, number>();
@@ -151,10 +154,27 @@ export class VeinThreats implements StageThreats, ThreatReader {
     this.trackGroups(host);
     this.watchTells(host);
     this.lanes.update(host);
+    this.steered.clear();
+    this.steered.add(this.lanes.sentryId);
+    this.steered.add(this.lanes.rollerId);
+    this.dispatch.update(host, this.attacking(host), this.steered);
+  }
+
+  /** A tell, lunge, dam or pursuit in play; a volley counts until it is loosed. */
+  private attacking(host: ThreatHost): boolean {
+    for (const id of this.tells.keys()) {
+      const c = host.byId(id);
+      if (c?.alive && (veinTelling(c) || (veinCommitted(c) && c.species.behavior !== "shooter"))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   guide(c: Creature, host: ThreatHost, out: Steer): void {
-    this.lanes.guide(c, host, out);
+    if (!this.dispatch.guide(c, host, out)) {
+      this.lanes.guide(c, host, out);
+    }
   }
 
   tracked(c: Creature, host: ThreatHost): boolean {
@@ -199,6 +219,9 @@ export class VeinThreats implements StageThreats, ThreatReader {
 
   admitAlert(c: Creature, host: ThreatHost): boolean {
     const t = host.time;
+    if (this.dispatch.held(c.id)) {
+      return false;
+    }
     if (!this.slots.ready(t)) {
       return false;
     }
@@ -313,6 +336,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
 
   forget(id: number): void {
     this.lanes.forget(id);
+    this.dispatch.forget(id);
     this.gate.forget(id);
     this.tells.delete(id);
     this.released.delete(id);

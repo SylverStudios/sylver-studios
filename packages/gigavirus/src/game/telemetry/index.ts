@@ -31,6 +31,8 @@ let stageSim: Sim | null = null;
 let runId = "";
 let runStartedAt = 0;
 let tuning = "";
+let stepAt = 0;
+const clock = { rawMs: 0, workMs: 0 };
 
 function now(): number {
   return performance.now();
@@ -352,8 +354,34 @@ function frame(
   dashFrom = "",
 ): void {
   if (tracker && sim === stageSim && live()) {
-    tracker.frame(sim, events, deltaMs / 1000, run.input.scheme, zones, dashFrom);
+    tracker.frame(
+      sim,
+      events,
+      deltaMs / 1000,
+      run.input.scheme,
+      zones,
+      dashFrom,
+      stepAt > 0 ? clock : undefined,
+    );
   }
+}
+
+interface FrameLoop {
+  events: { on(event: "prestep" | "postrender", fn: () => void): void };
+  loop: { rawDelta: number };
+}
+
+/** Times each frame from the game loop's step to the end of its render, so samples can tell a slow frame from a capped one. */
+function watchFrames(game: FrameLoop): void {
+  game.events.on("prestep", () => {
+    stepAt = performance.now();
+    clock.rawMs = game.loop.rawDelta;
+  });
+  game.events.on("postrender", () => {
+    if (stepAt > 0) {
+      clock.workMs = performance.now() - stepAt;
+    }
+  });
 }
 
 function event<K extends EventName>(type: K, fields: EventFields[K]): void {
@@ -390,4 +418,13 @@ function flush(): void {
  * The only telemetry surface the game calls. Every call is a no-op until
  * startSession() finds a playtest server, and stays one when there is none.
  */
-export const telemetry = { startSession, startRun, startStage, frame, event, endRun, flush };
+export const telemetry = {
+  startSession,
+  watchFrames,
+  startRun,
+  startStage,
+  frame,
+  event,
+  endRun,
+  flush,
+};

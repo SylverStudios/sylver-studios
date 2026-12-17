@@ -8,6 +8,7 @@ import { topSpeed } from "./player.ts";
 import { syntheticCarry } from "./progression.ts";
 import { PULSE } from "./rotiferPulse.ts";
 import { Sim } from "./sim.ts";
+import { stageById } from "./stages.ts";
 import { underControl } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
 import type { ViewRect, ViewZone } from "./types.ts";
@@ -320,7 +321,7 @@ describe("Dish body-read attacks", () => {
       const telling = new Map<number, number>();
       const fired: Array<{ seed: number; id: number; kind: string; t: number }> = [];
       let under = 0;
-      for (const seed of [1, 2, 3, 4, 19, 27]) {
+      for (const seed of [1, 2, 3, 4, 5, 10, 19, 27]) {
         playDish(
           seed,
           150,
@@ -476,23 +477,30 @@ describe("Dish body-read attacks", () => {
 
   it("cancel seed 27's bow 168, under the right thumb on the step that would fire it", () => {
     const seen: Array<string> = [];
-    playDish(
-      27,
-      79,
-      (sim) => {
-        for (const e of sim.drainEvents()) {
-          if (
-            (e.type === "dishTell" || e.type === "dishFire" || e.type === "tellCancel") &&
-            e.id === 168
-          ) {
-            seen.push(
-              `${e.type === "tellCancel" ? e.type : `${e.type} ${e.kind}`} ${sim.time.toFixed(3)}`,
-            );
+    const size = stageById("dish").sizeSpeed!;
+    const pow = size.pow;
+    size.pow = 0;
+    try {
+      playDish(
+        27,
+        79,
+        (sim) => {
+          for (const e of sim.drainEvents()) {
+            if (
+              (e.type === "dishTell" || e.type === "dishFire" || e.type === "tellCancel") &&
+              e.id === 168
+            ) {
+              seen.push(
+                `${e.type === "tellCancel" ? e.type : `${e.type} ${e.kind}`} ${sim.time.toFixed(3)}`,
+              );
+            }
           }
-        }
-      },
-      PHONE_CONTROLS,
-    );
+        },
+        PHONE_CONTROLS,
+      );
+    } finally {
+      size.pow = pow;
+    }
     expect(seen.slice(-2)).toEqual(["dishTell bow 77.083", "tellCancel 77.950"]);
   });
 
@@ -771,6 +779,7 @@ describe("Shared exit proof by input", () => {
       ...proofCalls(6, true, 150),
       ...crowdedProofs(3, true),
       ...crowdedProofs(7, true),
+      ...crowdedProofs(13, true),
     ];
     expect(calls.some((c) => c.reads === 2 && c.ready)).toBe(true);
     expect(calls.some((c) => c.reads === 3 && c.ready)).toBe(true);
