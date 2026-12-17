@@ -7,7 +7,7 @@ import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
 import type { Vec2 } from "../../sim/twists.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
-import { VEIN_LOCK, veinDamPose } from "../../sim/veinBehaviors.ts";
+import { VEIN_LOCK, veinDamPose, veinPursuitPose } from "../../sim/veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "../../sim/veinTelegraph.ts";
 import { SEPARATE } from "./creatures.ts";
 import type { CreatureRenderer, CreatureSkin } from "./creatures.ts";
@@ -106,11 +106,14 @@ export interface VeinFxDeps {
 }
 
 const DAM_KEY = "fx.vein.monocyte.reach";
+export const PURSUIT_KEY = "fx.vein.lymphocyte.pursuit";
+export const CUTOFF_KEY = "fx.vein.neutrophil.cutoff";
 
 /** Dedicated wind-up cues for ordinary Vein tells; the rest keep the generic alert. */
 const WIND_UP: Partial<Record<Extract<SimEvent, { type: "enemyWindup" }>["kind"], string>> = {
   charge: "sfx.bcell.bristle",
   dam: "sfx.monocyte.brace",
+  lunge: "sfx.neutrophil.bunch",
 };
 
 /** The monocyte's dam pose from the generated strip: frames 0-4 brace, 5 reach and hold, 6 retract. */
@@ -122,6 +125,31 @@ export function monocyteSkin(c: Creature): CreatureSkin | undefined {
   const frame =
     pose.phase === "brace" ? Math.min(4, Math.floor(pose.k * 5)) : pose.phase === "reach" ? 5 : 6;
   return { key: DAM_KEY, frame };
+}
+
+/**
+ * The lymphocyte's pursuit and the neutrophil's cut-off from the generated strips. Pursuit:
+ * frames 0-3 slide the nucleus forward through the alert, 4 chases. Cut-off: frames 0-3 bunch
+ * the lobes up to the lock, the pointed peak 4 holds from the lock (or a held lock) to the cut,
+ * 5 cuts, 6 recoils.
+ */
+export function pursuitSkin(c: Creature): CreatureSkin | undefined {
+  const pose = veinPursuitPose(c);
+  if (!pose) {
+    return undefined;
+  }
+  switch (pose.phase) {
+    case "gather":
+      return { key: PURSUIT_KEY, frame: Math.min(3, Math.floor(pose.k * 4)) };
+    case "chase":
+      return { key: PURSUIT_KEY, frame: 4 };
+    case "bunch":
+      return { key: CUTOFF_KEY, frame: pose.k >= 1 ? 4 : Math.min(3, Math.floor(pose.k * 4)) };
+    case "cut":
+      return { key: CUTOFF_KEY, frame: 5 };
+    case "recoil":
+      return { key: CUTOFF_KEY, frame: 6 };
+  }
 }
 
 export function playOr(
@@ -281,9 +309,10 @@ export class VeinFx {
           d.trauma(0.12);
         } else {
           const tell = WIND_UP[e.kind];
+          const endIn = e.kind === "lunge" ? sim?.creatureById(e.id)?.timer : undefined;
           const h =
             tell && services.audio.has(tell)
-              ? services.audio.play(tell, { jitter: 0 })
+              ? services.audio.play(tell, { jitter: 0, endIn })
               : services.audio.play("sfx.enemy.alert", {
                   rate: e.kind === "lunge" ? 1.12 : 1.4,
                   volume: 0.6,
@@ -320,8 +349,14 @@ export class VeinFx {
         break;
       }
       case "enemyLunge": {
-        playOr("sfx.enemy.lunge", "sfx.lunge", { volume: 0.75 }, { volume: 0.6, rate: 0.72 });
+        this.windups.delete(e.id);
         const c = sim?.creatureById(e.id);
+        const cut = c?.species.id === "neutrophil" && services.audio.has("sfx.neutrophil.cut");
+        if (cut) {
+          services.audio.play("sfx.neutrophil.cut");
+        } else {
+          playOr("sfx.enemy.lunge", "sfx.lunge", { volume: 0.75 }, { volume: 0.6, rate: 0.72 });
+        }
         if (c) {
           this.speedLines(c, 8, 0xff_d8_c0);
         }
@@ -532,6 +567,12 @@ export class VeinFx {
       switch (c.telegraphKind) {
         case VEIN_TELEGRAPH.lunge: {
           const p = c.species.params;
+          if (c.species.id === "neutrophil" && services.art.has(CUTOFF_KEY)) {
+            if (c.telegraph <= VEIN_LOCK + 1 / 30) {
+              this.lockedLane(g, c, (p.dashSpeed ?? 480) * (p.dashTime ?? 0.4) + c.r);
+            }
+            break;
+          }
           const total = p.windup ?? 0.75;
           const k = 1 - c.telegraph / total;
           const reach = (p.dashSpeed ?? 480) * (p.dashTime ?? 0.4) + c.r;
@@ -603,6 +644,19 @@ export class VeinFx {
         g.fillCircle(ox + (ex - ox) * u, oy + (ey - oy) * u, root + (tip - root) * u + pad);
       }
     }
+  }
+
+  /** The neutrophil's locked lane, from its lock to its cut: a thin line out to its reach and a tick across the end. */
+  private lockedLane(g: Phaser.GameObjects.Graphics, c: Creature, reach: number): void {
+    const dx = Math.cos(c.heading);
+    const dy = Math.sin(c.heading);
+    const ex = c.x + dx * reach;
+    const ey = c.y + dy * reach;
+    const w = Math.max(1.5, c.r * 0.06);
+    g.lineStyle(w, DANGER, 0.55);
+    g.lineBetween(c.x + dx * c.r * 1.15, c.y + dy * c.r * 1.15, ex, ey);
+    const tick = Math.max(4, c.r * 0.35);
+    g.lineBetween(ex - dy * tick, ey + dx * tick, ex + dy * tick, ey - dx * tick);
   }
 
   private aimBand(

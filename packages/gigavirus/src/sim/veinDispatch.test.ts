@@ -3,6 +3,7 @@ import { len } from "./math.ts";
 import { stepPlayerVelocity } from "./player.ts";
 import { Sim } from "./sim.ts";
 import { bodyRadius, SPECIES } from "./species.ts";
+import { stageById } from "./stages.ts";
 import { deriveStats } from "./stats.ts";
 import { touchesView } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
@@ -136,6 +137,18 @@ function steadyLanes<T>(f: () => T): T {
     return f();
   } finally {
     VEIN_STEADY.swing = swing;
+  }
+}
+
+/** Runs `f` at a fixed Vein feed growth scale, for scenes built around how long she stays a size. */
+function veinGrowth<T>(scale: number, f: () => T): T {
+  const stage = stageById("vein");
+  const was = stage.feedGrowthScale;
+  stage.feedGrowthScale = scale;
+  try {
+    return f();
+  } finally {
+    stage.feedGrowthScale = was;
   }
 }
 
@@ -2260,7 +2273,9 @@ function lockRepro(
 
 describe("Vein dispatch", () => {
   it("sends one red hunter, after two quiet seconds, from off screen to a shoulder ahead of her, and it tells", () => {
-    const sent = steadyLanes(() => dispatches(veinAt(20, ["neutrophil"]), 30));
+    const sent = steadyLanes(() =>
+      veinGrowth(0.51, () => dispatches(veinAt(20, ["neutrophil"]), 30)),
+    );
     expect(sent.length).toBeGreaterThan(2);
     for (const s of sent) {
       expect(s.quiet).toBeGreaterThanOrEqual(VEIN_DISPATCH.quiet - 1e-6);
