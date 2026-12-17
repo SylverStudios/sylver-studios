@@ -3,7 +3,7 @@ import { botInput, viewFor } from "./bot.ts";
 import { aliveCap, DEBUT } from "./director.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES, speciesById } from "./species.ts";
-import { stageById } from "./stages.ts";
+import { stageById, viewSpan } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import { buildModifiers } from "./meta/modifiers.ts";
 import type { RunCarry } from "./progression.ts";
@@ -376,6 +376,350 @@ function entrances(seed: number, carry?: RunCarry) {
   return { early, crowded, cards };
 }
 
+/** Arrivals of SLOP-19's three Monocyte traces on RJ's board at bea501d. */
+const TRACES = {
+  plain52: {
+    arrival: {
+      seed: 52,
+      stacks: [
+        ["capsid", 3],
+        ["cilia", 2],
+        ["hunger", 1],
+      ],
+      picked: ["capsid", "cilia", "cilia", "capsid", "capsid", "hunger"],
+      score: 4907.475677037255,
+      run: {
+        eaten: 139,
+        maxFrenzy: 24,
+        grazes: 4,
+        hitsTaken: 2,
+        lunges: 45,
+        pounces: 42,
+        maxRadius: 65.48548108828122,
+        bossesDevoured: 1,
+        timeAlive: 138.40000000000228,
+        stagesCleared: 1,
+      },
+      capsid: 5,
+      maxCapsid: 6,
+      dormantUsed: false,
+      level: 6,
+    },
+    blocked: [
+      "overdrive",
+      "adrenaline",
+      "apex",
+      "dormant",
+      "chain",
+      "sense",
+      "second_wind",
+      "parasite",
+      "hypermutation",
+      "swarm",
+    ],
+  },
+  plain306: {
+    arrival: {
+      seed: 306,
+      stacks: [
+        ["capsid", 3],
+        ["enzymes", 2],
+        ["storm", 1],
+      ],
+      picked: ["capsid", "enzymes", "capsid", "enzymes", "capsid", "storm"],
+      score: 4277.042748801173,
+      run: {
+        eaten: 116,
+        maxFrenzy: 36,
+        grazes: 2,
+        hitsTaken: 4,
+        lunges: 42,
+        pounces: 32,
+        maxRadius: 73.44603823034134,
+        bossesDevoured: 1,
+        timeAlive: 150.5833333333453,
+        stagesCleared: 1,
+      },
+      capsid: 3,
+      maxCapsid: 6,
+      dormantUsed: false,
+      level: 6,
+    },
+    blocked: [
+      "adrenaline",
+      "apex",
+      "dormant",
+      "chain",
+      "sense",
+      "parasite",
+      "hypermutation",
+      "swarm",
+    ],
+  },
+  rj211: {
+    arrival: {
+      seed: 211,
+      stacks: [
+        ["enzymes", 1],
+        ["flagella", 1],
+        ["metabolism", 1],
+        ["capsid", 2],
+        ["titan", 1],
+      ],
+      picked: ["enzymes", "flagella", "metabolism", "capsid", "capsid", "titan"],
+      score: 5367.613571821236,
+      run: {
+        eaten: 116,
+        maxFrenzy: 51,
+        grazes: 4,
+        hitsTaken: 1,
+        lunges: 38,
+        pounces: 35,
+        maxRadius: 74.06709906800586,
+        bossesDevoured: 1,
+        timeAlive: 120.1333333333278,
+        stagesCleared: 1,
+      },
+      capsid: 7,
+      maxCapsid: 7,
+      dormantUsed: false,
+      level: 6,
+    },
+    blocked: [
+      "adrenaline",
+      "apex",
+      "dormant",
+      "chain",
+      "sense",
+      "parasite",
+      "hypermutation",
+      "swarm",
+    ],
+  },
+} satisfies Record<string, { arrival: RunCarry; blocked: Array<string> }>;
+const PLAIN_KIT: Pick<RunCarry, "stacks" | "picked"> = {
+  stacks: [
+    ["chemotaxis", 1],
+    ["molt", 1],
+    ["cilia", 1],
+    ["regen", 1],
+    ["flagella", 1],
+  ],
+  picked: ["chemotaxis", "molt", "cilia", "regen", "flagella"],
+};
+const RJ9_KIT: Pick<RunCarry, "stacks" | "picked"> = {
+  stacks: [
+    ["cilia", 1],
+    ["flagella", 2],
+    ["chain", 1],
+    ["regen", 1],
+    ["hunger", 1],
+  ],
+  picked: ["cilia", "flagella", "chain", "regen", "hunger"],
+};
+
+/** Phone layouts of RJ's board: 393×681 with the stick floating above the dash, or fixed beside it. */
+const RJ_LAYOUT = {
+  floating: [
+    { x: 320 / 393, y: 608 / 681, r: 75 / 393 },
+    { x: 95 / 393, y: 520 / 681, r: 68 / 393 },
+  ],
+  fixed: [
+    { x: 320 / 393, y: 608 / 681, r: 75 / 393 },
+    { x: 73 / 393, y: 608 / 681, r: 68 / 393 },
+  ],
+};
+
+/** The board's camera: it leads her travel and eases toward the stage's span. */
+class BoardCam {
+  x = 0;
+  y = 0;
+  zoom = 4;
+  init = false;
+
+  update(sim: Sim) {
+    const p = sim.player;
+    const stage = stageById("vein");
+    const zt = 393 / (p.r * viewSpan(sim.progress(), stage.viewFloor));
+    const tx = p.x + (p.vx + sim.drift.x) * 0.18;
+    const ty = p.y + (p.vy + sim.drift.y) * 0.18;
+    if (!this.init) {
+      this.x = tx;
+      this.y = ty;
+      this.zoom = zt;
+      this.init = true;
+    }
+    const kx = 1 - Math.exp(-7 * dt);
+    this.x += (tx - this.x) * kx;
+    this.y += (ty - this.y) * kx;
+    const zk = 1 - Math.exp(-2.4 * dt);
+    this.zoom = Math.exp(Math.log(this.zoom) + (Math.log(zt) - Math.log(this.zoom)) * zk);
+    const w = 393 / this.zoom;
+    const h = 681 / this.zoom;
+    return { x: this.x - w / 2, y: this.y - h / 2, w, h };
+  }
+}
+
+/** The board's RJ-touch feeding stick: the best clear meal, steering off red bodies' near passes. */
+function rjFeed(sim: Sim) {
+  const p = sim.player;
+  const er = sim.edibleRadius();
+  const sense = Math.max(sim.view.w, sim.view.h) * 0.75;
+  const reds = sim.creatures.filter(
+    (c) => c.alive && (c.species.hazard || c.r >= er) && Math.hypot(c.x - p.x, c.y - p.y) < sense,
+  );
+  let best = 0;
+  let tx = 0;
+  let ty = 0;
+  let found = false;
+  for (const c of sim.creatures) {
+    if (!c.alive || c.species.hazard || c.r >= er) {
+      continue;
+    }
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    const d = Math.hypot(dx, dy);
+    if (d > sense) {
+      continue;
+    }
+    if (reds.some((o) => Math.hypot(o.x - c.x, o.y - c.y) < o.r + p.r * 1.6 + 20)) {
+      continue;
+    }
+    const value = (c.r * c.r) / Math.pow(d + 20, 1.35);
+    if (value > best) {
+      best = value;
+      tx = dx / (d || 1);
+      ty = dy / (d || 1);
+      found = true;
+    }
+  }
+  if (!found) {
+    const d = Math.hypot(p.x, p.y) || 1;
+    tx = (-p.x / d) * 0.6;
+    ty = (-p.y / d) * 0.6;
+  }
+  const sp = Math.max(Math.hypot(p.vx, p.vy), sim.topSpeed() * 0.6);
+  const vx = tx * sp;
+  const vy = ty * sp;
+  let ax = 0;
+  let ay = 0;
+  for (const o of reds) {
+    const rx = o.x - p.x;
+    const ry = o.y - p.y;
+    const wx = (o.vx ?? 0) - vx;
+    const wy = (o.vy ?? 0) - vy;
+    const ww = wx * wx + wy * wy;
+    const tca = ww > 1e-6 ? Math.min(0.8, Math.max(0, -(rx * wx + ry * wy) / ww)) : 0;
+    const mx = rx + wx * tca;
+    const my = ry + wy * tca;
+    const miss = Math.hypot(mx, my);
+    const clear = o.r + p.r * 1.6 + 12;
+    if (miss < clear) {
+      const k = 3 * (1 - miss / clear) * (1 - (tca / (0.8 + 1e-6)) * 0.6);
+      const ml = miss || 1;
+      ax -= (mx / ml) * k;
+      ay -= (my / ml) * k;
+    }
+  }
+  return { moveX: tx + ax, moveY: ty + ay };
+}
+
+/**
+ * One run of RJ's board (simulation): the RJ-touch pilot holding course (no dodge), deciding every
+ * 1/30 s and acting .15 s late, refilled to two capsid, drafting by preference. Returns every hit or
+ * body contact by a laddered class before its card.
+ */
+function rjBoardRun(
+  arrival: RunCarry,
+  kit: Pick<RunCarry, "stacks" | "picked">,
+  genes: Record<string, number>,
+  draftPref: Array<string>,
+  blocked: Array<string>,
+  layout: keyof typeof RJ_LAYOUT,
+  until: number,
+) {
+  const sim = new Sim({
+    seed: arrival.seed,
+    stageId: "vein",
+    carry: { ...arrival, ...kit, level: 6 },
+    mods: buildModifiers(genes, "classic", 0),
+    blocked: new Set(blocked),
+  });
+  const cam = new BoardCam();
+  const p = sim.player;
+  sim.setControlZones(RJ_LAYOUT[layout]);
+  sim.setTouchInput(true);
+  sim.setView(cam.update(sim));
+  const queue: Array<{ at: number; x: number; y: number }> = [];
+  let next = 0;
+  let stick = { moveX: 0, moveY: 0, lunge: false };
+  const named = new Set<string>();
+  const early: Array<string> = [];
+  const touched = new Set<number>();
+  let cards = 0;
+  while (p.alive && sim.time <= until && sim.phase === "feed") {
+    sim.setView(cam.update(sim));
+    if (sim.time >= next) {
+      next = sim.time + 1 / 30 - 1e-9;
+      const b = rjFeed(sim);
+      const m = Math.hypot(b.moveX, b.moveY);
+      const k = m > 0.05 ? Math.min(1, m) / m : 0;
+      queue.push({ at: sim.time + 0.15, x: b.moveX * k, y: b.moveY * k });
+    }
+    while (queue.length > 0 && queue[0].at <= sim.time + 1e-9) {
+      const q = queue.shift()!;
+      stick = { moveX: q.x, moveY: q.y, lunge: false };
+    }
+    if (p.maxCapsid >= 2) {
+      p.capsid = Math.max(p.capsid, 2);
+    }
+    sim.step(dt, stick);
+    const er = sim.edibleRadius();
+    for (const e of sim.drainEvents()) {
+      if (e.type === "threatDebut" && LADDERED.has(e.species)) {
+        cards++;
+        named.add(e.species);
+      }
+      if (e.type === "hit") {
+        const by = sim.creatureById(e.byId);
+        const kind = by?.species.id === "antibody" ? "bcell" : by?.species.id;
+        if (kind && LADDERED.has(kind) && !named.has(kind)) {
+          early.push(`${kind} ${e.byId} hit at ${sim.time.toFixed(2)}`);
+        }
+      }
+    }
+    for (const c of sim.creatures) {
+      if (
+        c.alive &&
+        LADDERED.has(c.species.id) &&
+        !named.has(c.species.id) &&
+        c.r >= er &&
+        Math.hypot(c.x - p.x, c.y - p.y) < (c.r + p.r) * 0.84 &&
+        !touched.has(c.id)
+      ) {
+        touched.add(c.id);
+        early.push(`${c.species.id} ${c.id} touched at ${sim.time.toFixed(2)}`);
+      }
+    }
+    let n = 0;
+    while (sim.pendingLevels > 0 && p.alive && n < 20) {
+      const offer = sim.rollDraft();
+      if (offer.length === 0) {
+        sim.consumeLevel();
+        continue;
+      }
+      const pick = draftPref.map((id) => offer.find((o) => o.id === id)).find(Boolean) ?? offer[0];
+      sim.applyMutation(pick.id);
+      sim.consumeLevel();
+      n++;
+    }
+    if (n > 0) {
+      sim.recueThreats();
+    }
+  }
+  return { early, cards };
+}
+
 describe("Vein entrances", () => {
   it("lets no laddered class hit or touch her before its card on the full-bank seed 3, lane 3 arrival", () => {
     const run = entrances(3, SEED3_LANE3);
@@ -397,5 +741,26 @@ describe("Vein entrances", () => {
     expect(cards).toBeGreaterThan(24);
     expect(early).toEqual([]);
     expect(crowded).toEqual([]);
+  }, 60_000);
+  it("keeps SLOP-19's out-of-window Monocyte off her before its card on RJ's board traces", () => {
+    const runs = [
+      rjBoardRun(TRACES.plain52.arrival, PLAIN_KIT, {}, [], TRACES.plain52.blocked, "floating", 84),
+      rjBoardRun(TRACES.plain306.arrival, PLAIN_KIT, {}, [], TRACES.plain306.blocked, "fixed", 86),
+      rjBoardRun(
+        TRACES.rj211.arrival,
+        RJ9_KIT,
+        { quick: 1, reroll: 1 },
+        ["enzymes", "cilia", "capsid", "overdrive"],
+        TRACES.rj211.blocked,
+        "fixed",
+        70,
+      ),
+    ];
+    expect(runs.map((r) => r.cards).every((n) => n > 0)).toBe(true);
+    expect(
+      runs.flatMap((r, i) =>
+        r.early.map((x) => `${["plain 52", "plain 306", "rj9 211"][i]}: ${x}`),
+      ),
+    ).toEqual([]);
   }, 60_000);
 });

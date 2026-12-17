@@ -78,7 +78,13 @@ export const DEBUT = {
   regroup: 0.75,
   stride: 0.4,
   release: 55,
+  flee: 0.85,
+  fleeRate: 6,
 };
+/** A first example's ratio of her size: a little ahead of her growth, never past its card's window. */
+export function debutRatio(ratio: number): number {
+  return Math.min(ratio * DEBUT.lead, ratio + DEBUT.slack);
+}
 /** Where a stage's prepared first example comes in: the view edge ahead of her, off her line. */
 const DEBUT_AIM = { lean: 2, spread: 0.6, inboard: 0 };
 const BRING_RED = 1.08;
@@ -452,7 +458,7 @@ export class Director {
       .filter((def) => def.id !== host.stage.moteSpecies);
     for (const def of ladder) {
       const plan = debuts[def.id];
-      const size = plan ? plan.ratio * host.playerR * DEBUT.lead : 0;
+      const size = plan ? debutRatio(plan.ratio) * host.playerR : 0;
       if (
         plan &&
         size >= host.edibleR &&

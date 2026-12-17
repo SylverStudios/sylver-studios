@@ -2,7 +2,7 @@ import { BEHAVIORS, HUNT_ALERT, HUNT_CHASE, initBehaviorState } from "./behavior
 import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
 import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
 import { bossDef } from "./bosses.ts";
-import { DEBUT, Director } from "./director.ts";
+import { DEBUT, Director, debutRatio } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
@@ -988,6 +988,24 @@ export class Sim {
     out.cap = top;
   }
 
+  /** Whether a class's entrant has left its card's size window, so it cannot be named as it is. */
+  private outgrown(c: Creature): boolean {
+    const plan = this.debutPlan(c.species.id);
+    return !plan || Math.abs(c.r / this.player.r - plan.ratio) > DEBUT.slack + 1e-9;
+  }
+
+  /** Swims an entrant out of its card's size window straight away from her until it is out of view. */
+  private withdraw(c: Creature, out: Steer): void {
+    const p = this.player;
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    const d = len(dx, dy) || 1;
+    const top = this.topSpeed() * DEBUT.flee;
+    out.ax = ((dx / d) * top - c.vx) * DEBUT.fleeRate;
+    out.ay = ((dy / d) * top - c.vy) * DEBUT.fleeRate;
+    out.cap = top;
+  }
+
   /** Keeps an unnamed body clear of her: it gives way off her contact line until its card. */
   private shy(c: Creature, out: Steer): void {
     const p = this.player;
@@ -1362,10 +1380,14 @@ export class Sim {
           this.stageThreats?.guide?.(c, guide, out);
         }
         if (this.phase === "feed" && this.unnamed(c)) {
-          if (this.entrants.get(c.species.id)?.id === c.id) {
+          if (this.entrants.get(c.species.id)?.id !== c.id) {
+            this.shy(c, out);
+          } else if (this.outgrown(c)) {
+            this.withdraw(c, out);
+          } else {
             this.enter(c, out);
+            this.shy(c, out);
           }
-          this.shy(c, out);
         }
         if (this.patrolling(c, ctx.safeR)) {
           this.patrol(c, out);
@@ -3203,7 +3225,7 @@ export class Sim {
    * its class's normal sizes; past it (a Head Start) it is the one introductory size exception.
    */
   private debutRadius(plan: { ratio: number }): number {
-    return plan.ratio * this.player.r * DEBUT.lead;
+    return debutRatio(plan.ratio) * this.player.r;
   }
 
   /** The stage's debut for a class, unless debuts are switched off. */
