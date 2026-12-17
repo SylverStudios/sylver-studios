@@ -171,8 +171,10 @@ void main() {
   }
   float ring = smoothstep(1.6 * s + 0.5, 0.0, abs(ds - R)) * far;
   col = mix(col, uRim, ring * 0.85);
-  float cr = crackLines(px, uCrackOrigin, uCrack);
-  col = mix(col, vec3(1.0, 0.92, 1.0), cr * 0.85);
+  if (uCrack >= 0.001) {
+    float cr = crackLines(px, uCrackOrigin, uCrack);
+    col = mix(col, vec3(1.0, 0.92, 1.0), cr * 0.85);
+  }
   gl_FragColor = vec4(col, 1.0);
 }
 `;
