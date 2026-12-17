@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { SimEvent } from "../../sim/events.ts";
 import { HUNT_CHASE } from "../../sim/behaviors.ts";
 import { botInput, viewFor } from "../../sim/bot.ts";
+import { Director } from "../../sim/director.ts";
 import { defaultSave, parseSave, serializeSave } from "../../sim/save.ts";
 import type { SaveData } from "../../sim/save.ts";
 import { Sim } from "../../sim/sim.ts";
@@ -943,10 +944,70 @@ describe("telemetry boss fight", () => {
     });
     expect(Number(spent?.seenMs)).toBeGreaterThan(10 * dt * 1000);
     expect(fatal).toMatchObject({ src: "amoeba", by: amoeba.id, fatal: true, chasing: false });
+    expect(fatal).not.toHaveProperty("pull");
     expect(Number(fatal?.spdBy)).toBeGreaterThan(50);
     expect(fatal?.closeBy).toBe(fatal?.spdBy);
     expect(Number(fatal?.seenMs)).toBeGreaterThan(0);
     expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
+  });
+
+  it("names the inhale that pulled her into another body, apart from the body that struck", () => {
+    const quietDirector = vi.spyOn(Director.prototype, "update").mockImplementation(() => {});
+    try {
+      const sim = new Sim({ seed: 7, stageId: "dish" });
+      sim.clearCreatures();
+      sim.graceEnabled = false;
+      sim.time = 45;
+      sim.setPlayerRadius(30);
+      sim.setTouchInput(true);
+      const p = sim.player;
+      Object.assign(p, { x: 0, y: 0, vx: 0, vy: 0, invuln: 0 });
+      const rot = sim.debugSpawn("rotifer", 0, -104, 55);
+      Object.assign(rot, { age: 10, vx: 0, vy: 0, heading: Math.PI / 2 });
+      const amoeba = sim.debugSpawn("amoeba", -62, -74, 43);
+      Object.assign(amoeba, { age: 10, vx: 0, vy: 0, stun: 10 });
+      const view = { x: -240, y: -520, w: 480, h: (480 * 844) / 390 };
+      const zones: Array<ViewZone> = [
+        { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+        { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
+      ];
+      const { rows, tracker } = tracked(sim);
+      tracker.begin(sim);
+      const raw: Array<SimEvent> = [];
+      for (let i = 0; i < 160 && !raw.some((e) => e.type === "hit"); i++) {
+        sim.setView(view);
+        sim.setControlZones(zones);
+        sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+        for (const c of sim.creatures) {
+          if (c !== rot && c !== amoeba) {
+            c.alive = false;
+          }
+        }
+        const events = sim.drainEvents();
+        raw.push(...events);
+        tracker.frame(sim, events, dt, "touch", zones);
+      }
+      tracker.end(sim, "quit");
+      const hit = of(rows, "hit")[0];
+      expect(hit).toMatchObject({
+        src: "amoeba",
+        by: amoeba.id,
+        atk: "contact",
+        atkId: null,
+        closeIn: 0,
+        pull: "inhale",
+        pullBy: rot.id,
+        pullAtkId: 1,
+      });
+      expect(Number(hit?.pullSpd)).toBeGreaterThan(100);
+      expect(Number(hit?.pullClose)).toBeGreaterThan(50);
+      const inhale = of(rows, "attack")[0];
+      expect(inhale).toMatchObject({ id: 1, actorId: rot.id, kind: "inhale" });
+      expect(inhale?.out).not.toBe("hit");
+      expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
+    } finally {
+      quietDirector.mockRestore();
+    }
   });
 
   it("starts each stage's frame clock afresh", () => {

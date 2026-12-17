@@ -291,6 +291,17 @@ export class AttackLedger {
     };
   }
 
+  /** The released attack of this actor still inside its window, without crediting it with a hit. */
+  openBy(actorId: number, now: number): number | null {
+    let found: number | null = null;
+    for (const a of this.live) {
+      if (!a.bolt && a.id === actorId && a.rel !== null && now - a.last <= ATTACK_WINDOW) {
+        found = a.no;
+      }
+    }
+    return found;
+  }
+
   /** Emits whatever is still open, for the end of a stage. */
   closeAll(sim: TrackedSim): void {
     for (const a of this.live) {

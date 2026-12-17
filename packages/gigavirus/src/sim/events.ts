@@ -52,6 +52,11 @@ export type SimEvent =
       byMode?: number;
       /** The attacker that fired the striking shot (a hazard with a parent). */
       byParent?: number;
+      /** Something else moving the player at impact: an inhale, a vortex or a current, and its displacement. */
+      pull?: "inhale" | "vortex" | "current";
+      pullBy?: number;
+      pullVx?: number;
+      pullVy?: number;
       attackId?: number;
       arcId?: number;
       cue?: HitCredit["cue"];

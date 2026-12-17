@@ -313,6 +313,26 @@ export class PlaytestTracker {
     };
   }
 
+  /** Whatever else was moving her as she was hit, so "pulled into another body" reads off the row. */
+  private pull(
+    sim: TrackedSim,
+    e: Extract<SimEvent, { type: "hit" }>,
+  ): Pick<EventFields["hit"], "pull" | "pullBy" | "pullAtkId" | "pullSpd" | "pullClose"> | null {
+    if (e.pull === undefined) {
+      return null;
+    }
+    const vx = e.pullVx ?? 0;
+    const vy = e.pullVy ?? 0;
+    const by = e.pullBy ?? null;
+    return {
+      pull: e.pull,
+      pullBy: by,
+      pullAtkId: by === null ? null : this.attacks.openBy(by, sim.time),
+      pullSpd: hundredths(Math.hypot(vx, vy)),
+      pullClose: hundredths(vx * (e.nx ?? 0) + vy * (e.ny ?? 0)),
+    };
+  }
+
   private clockFields(): { late: number; work: number; workHi: number } | null {
     const work = this.workMs;
     if (work.length === 0) {
@@ -397,6 +417,7 @@ export class PlaytestTracker {
           tellS: link?.tellS ?? null,
           readMs: link?.readMs ?? null,
           ...this.striker(sim, e),
+          ...this.pull(sim, e),
           r: p.r,
           spill: e.spilled,
           pips: e.capsid,

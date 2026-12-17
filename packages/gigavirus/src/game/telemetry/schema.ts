@@ -199,6 +199,11 @@ export interface EventFields {
     closeIn: number | null; // the player's speed toward it entering the frame, before knockback
     closeBy: number | null; // its speed toward the player
     chasing?: boolean; // a hunter: whether it was in its chase as it touched her
+    pull?: string; // something else moving her at impact: "inhale", "vortex" or "current"
+    pullBy?: number | null; // the creature id behind that pull (null for a current)
+    pullAtkId?: number | null; // the puller's open attack, if any (not credited with the hit)
+    pullSpd?: number; // the displacement's speed on top of her own velocity
+    pullClose?: number; // that displacement's speed toward the striker
     r: number;
     spill: number;
     pips: number;
@@ -475,6 +480,11 @@ export const EVENT_SPECS = {
     closeIn: "num?",
     closeBy: "num?",
     chasing: "bool",
+    pull: "tok",
+    pullBy: "num?",
+    pullAtkId: "num?",
+    pullSpd: "num",
+    pullClose: "num",
     r: "num",
     spill: "num",
     pips: "num",
