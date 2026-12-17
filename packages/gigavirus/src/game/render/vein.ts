@@ -6,9 +6,9 @@ import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
 import type { Vec2 } from "../../sim/twists.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
-import { VEIN_DAM } from "../../sim/veinBehaviors.ts";
+import { veinDamPose } from "../../sim/veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "../../sim/veinTelegraph.ts";
-import type { CreatureRenderer } from "./creatures.ts";
+import type { CreatureRenderer, CreatureSkin } from "./creatures.ts";
 import type { Particles, Rings } from "../fx/particles.ts";
 import { hud } from "../scenes/hudBus.ts";
 import { flickerRate, haptic, services } from "../services.ts";
@@ -41,6 +41,19 @@ export interface VeinFxDeps {
   creatures: CreatureRenderer;
   trauma(amount: number): void;
   flash(amount: number, color: number): void;
+}
+
+const DAM_KEY = "fx.vein.monocyte.reach";
+
+/** The monocyte's dam pose from the generated strip: frames 0-4 brace, 5 reach and hold, 6 retract. */
+export function monocyteSkin(c: Creature): CreatureSkin | undefined {
+  const pose = veinDamPose(c);
+  if (!pose) {
+    return undefined;
+  }
+  const frame =
+    pose.phase === "brace" ? Math.min(4, Math.floor(pose.k * 5)) : pose.phase === "reach" ? 5 : 6;
+  return { key: DAM_KEY, frame };
 }
 
 function playOr(
@@ -373,25 +386,6 @@ export class VeinFx {
             mx + Math.cos(c.heading) * c.r * 4,
             my + Math.sin(c.heading) * c.r * 4,
           );
-          break;
-        }
-        case VEIN_TELEGRAPH.dam: {
-          const total = c.species.params.windup ?? 0.95;
-          const k = 1 - c.telegraph / total;
-          const pulse =
-            c.telegraph <= VEIN_DAM.lock
-              ? 1
-              : 0.5 + 0.5 * Math.sin((nowMs / 1000) * flickerRate(20));
-          const gx = c.x + Math.cos(c.heading) * VEIN_DAM.frac * c.r;
-          const gy = c.y + Math.sin(c.heading) * VEIN_DAM.frac * c.r;
-          g.fillStyle(DANGER, 0.08 + 0.16 * k);
-          g.fillCircle(gx, gy, c.r);
-          g.lineStyle(Math.max(2, c.r * 0.07), DANGER, (0.4 + 0.5 * k) * (0.6 + 0.4 * pulse));
-          g.strokeCircle(gx, gy, c.r);
-          g.lineStyle(Math.max(2.5, c.r * 0.1), AMBER, 0.45 + 0.5 * k);
-          g.beginPath();
-          g.arc(c.x, c.y, c.r * 1.14, c.heading - 1.1, c.heading + 1.1);
-          g.strokePath();
           break;
         }
         case VEIN_TELEGRAPH.engulf: {

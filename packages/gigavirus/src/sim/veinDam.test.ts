@@ -107,6 +107,36 @@ function ring(sim: Sim, r: number): void {
   }
 }
 
+/** The same lane, with the vessel's stationed outer-shoulder sentry moved in to dam it. */
+function sentryScene(): Scene {
+  const scene = damScene({ train: false });
+  const { sim } = scene;
+  scene.mono.alive = false;
+  const sentry = sim.debugSpawn("monocyte", 0, -780, 60);
+  sim.setView(wide(sim));
+  sim.step(dt, STILL);
+  sim.drainEvents();
+  const t = sim.stageThreats;
+  if (!isVein(t) || t.lanes.sentryId !== sentry.id) {
+    throw new Error("no sentry stationed");
+  }
+  const p = sim.player;
+  p.x = -350;
+  p.y = 0;
+  p.vx = sim.topSpeed();
+  p.vy = 0;
+  const ahead = sim.topSpeed() * 1.6;
+  sentry.x = p.x + ahead;
+  sentry.y = 95;
+  sentry.vx = 0;
+  sentry.vy = 0;
+  sentry.age = 10;
+  for (const k of [0.3, 0.6]) {
+    sim.debugSpawn("redcell", p.x + ahead * k, 0, 8).age = 10;
+  }
+  return { sim, mono: sentry, input: AHEAD };
+}
+
 describe("monocyte dam", () => {
   it("braces, leads her, freezes its aim for the last .45 s, then reaches .8 of its radius across her lane", () => {
     const scene = damScene();
@@ -151,6 +181,31 @@ describe("monocyte dam", () => {
     expect(along / moved).toBeGreaterThan(0.95);
     expect(metrics(sim).solo).toBe(1);
     expect(metrics(sim).lockProofs).toBe(1);
+  });
+
+  it("keeps the stationed sentry's reach along its lock: the lane guide stands aside while it dams", () => {
+    const scene = sentryScene();
+    const { sim, mono } = scene;
+    let heading = Number.NaN;
+    let from = { x: 0, y: 0 };
+    let reachAt = Number.NaN;
+    for (let i = 0; i < 150; i++) {
+      sim.setView(wide(sim));
+      sim.step(dt, scene.input);
+      for (const e of sim.drainEvents()) {
+        if (e.type === "damReach" && e.id === mono.id) {
+          reachAt = sim.time;
+          heading = mono.heading;
+          from = { x: mono.x, y: mono.y };
+        }
+      }
+      if (sim.time - reachAt >= VEIN_DAM.reach - 1e-9) {
+        break;
+      }
+    }
+    expect(Number.isNaN(reachAt)).toBe(false);
+    const along = (mono.x - from.x) * Math.cos(heading) + (mono.y - from.y) * Math.sin(heading);
+    expect(along).toBeGreaterThan(VEIN_DAM.frac * mono.r * 0.8);
   });
 
   it("locks .45 s before its reach, and reaches .95 s after its tell", () => {

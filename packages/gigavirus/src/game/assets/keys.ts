@@ -54,5 +54,5 @@ export function wantsOutline(key: string): boolean {
 }
 
 export function framedOutline(key: string): boolean {
-  return key.startsWith("fx.dish.rotifer.");
+  return key.startsWith("fx.dish.rotifer.") || key === "fx.vein.monocyte.reach";
 }

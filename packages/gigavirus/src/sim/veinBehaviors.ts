@@ -10,7 +10,7 @@ import {
   seek,
   wallBias,
 } from "./behaviors.ts";
-import { approachAngle, len } from "./math.ts";
+import { approachAngle, clamp01, len } from "./math.ts";
 import type { Creature } from "./types.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 
@@ -34,6 +34,8 @@ export const VEIN_DAM = {
   hold: 0.35,
   rest: 2,
   turn: 3,
+  /** The first seconds of its rest, drawn as the retract. */
+  retract: 0.3,
 } as const;
 
 /** How Vein attackers aim: turn rates in rad/s, and how far ahead a pursuit leads, in seconds. */
@@ -284,6 +286,26 @@ export function veinTelling(c: Creature): boolean {
       return c.mode === LM_BRACE;
     default:
       return false;
+  }
+}
+
+/** Where a monocyte is in its dam, for its pose: bracing (with the share of the brace spent), reaching or holding, or retracting. */
+export function veinDamPose(
+  c: Creature,
+): { phase: "brace" | "reach" | "retract"; k: number } | undefined {
+  if (c.species.behavior !== "lumber") {
+    return undefined;
+  }
+  switch (c.mode) {
+    case LM_BRACE:
+      return { phase: "brace", k: clamp01(1 - c.timer / (c.species.params.windup ?? 0.95)) };
+    case LM_REACH:
+    case LM_HOLD:
+      return { phase: "reach", k: 1 };
+    case LM_REST:
+      return VEIN_DAM.rest - c.timer < VEIN_DAM.retract ? { phase: "retract", k: 1 } : undefined;
+    default:
+      return undefined;
   }
 }
 
