@@ -1011,7 +1011,7 @@ export class Sim {
     return !plan || Math.abs(c.r / this.player.r - plan.ratio) > DEBUT.slack + 1e-9;
   }
 
-  /** Swims an entrant out of its card's size window straight away from her until it is out of view. */
+  /** Swims an entrant that cannot be named now (out of its size window, or its card not yet clear) straight away from her until it is out of view. */
   private withdraw(c: Creature, out: Steer): void {
     const p = this.player;
     const dx = c.x - p.x;
@@ -1399,7 +1399,10 @@ export class Sim {
         if (this.phase === "feed" && this.unnamed(c)) {
           if (this.entrants.get(c.species.id)?.id !== c.id) {
             this.shy(c, out);
-          } else if (this.outgrown(c)) {
+          } else if (
+            this.outgrown(c) ||
+            (!this.entrantReady(c.species.id) && touchesView(this.view, c.x, c.y, c.r))
+          ) {
             this.withdraw(c, out);
           } else {
             this.enter(c, out);
