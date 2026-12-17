@@ -52,7 +52,7 @@ export const VEIN_DISPATCH = {
   /** Band 5's keepers: at most `count`, each sized this far above her edible radius and at least its native size. */
   keep: { fromR: 47.5, species: "bcell", above: 1.12, count: 2 },
   /**
-   * The band-4 peak: up to `count` times a Vein (the peak and its reprise, one at a time), a
+   * The band-4 peak (off until it can hold a place ahead of her line): up to `count` times a Vein (the peak and its reprise, one at a time), a
    * B-cell sent in band 4 waits on the shoulder past the next rich red-cell run ahead of her
    * (at least `cells` edible red cells within `ahead` seconds of her travel and `cone` of her
    * line), rather than past the single next meal. Sent from off screen, it is sized there to stay
@@ -61,7 +61,7 @@ export const VEIN_DISPATCH = {
    * seconds of her growth left, or when that size would pass critical mass.
    */
   intercept: {
-    on: true,
+    on: false,
     band: 3,
     count: 2,
     ahead: 4,
