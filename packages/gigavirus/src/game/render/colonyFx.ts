@@ -19,8 +19,6 @@ import type { CreaturePose } from "./creatures.ts";
 
 const KEY = {
   shoulder: "fx.colony.shoulder",
-  lip: "fx.colony.lip",
-  pore: "fx.colony.pore",
   port: "fx.colony.port",
   cheek: "fx.colony.fan.cheek",
   tip: "fx.colony.fan.tip",
