@@ -1414,7 +1414,13 @@ export class ColonyBoss implements ApexBoss {
 
   lashEdge(v: ViewRect, time: number): ColonyLashEdge | null {
     const l = this.lashView(time);
-    if (!l || l.phase === "reel" || l.n < 2 || insideView(v, l.px[0], l.py[0], 0)) {
+    if (
+      !l ||
+      l.phase === "reel" ||
+      l.phase === "payout" ||
+      l.n < 2 ||
+      insideView(v, l.px[0], l.py[0], 0)
+    ) {
       return null;
     }
     for (let i = 0; i < l.n - 1; i++) {
@@ -3267,6 +3273,7 @@ export class ColonyBoss implements ApexBoss {
     }
     const t = host.time;
     if (t >= b.endAt) {
+      this.heldAt.delete(b.id);
       this.lash = null;
       return;
     }
