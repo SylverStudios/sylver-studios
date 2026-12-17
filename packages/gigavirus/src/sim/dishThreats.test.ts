@@ -1173,15 +1173,17 @@ describe("Inhale keep-winding", () => {
 
 /**
  * SLOP-19's seed-34 phone replay: the skill-1 bot sampled on ticks 1, 10, 19, ... and held
- * between, lunge off, first card each level, at the Dish's growth it was caught at. Exit proofs hold her heading at her pace until
+ * between, lunge off, first card each level, at the Dish's growth and prey it was caught at. Exit proofs hold her heading at her pace until
  * `stickFrom`, then the stick she holds. Returns the ticks Vibrio 223 opened a fan on.
  */
 function seed34Fans(stickFrom: number): Array<number> {
   const dish = stageById("dish");
   const scale = dish.feedGrowthScale;
   dish.feedGrowthScale = undefined;
+  CALM.on = false;
   onTestFinished(() => {
     dish.feedGrowthScale = scale;
+    CALM.on = true;
   });
   const sim = new Sim({ seed: 34, stageId: "dish" });
   sim.setTouchInput(true);
@@ -1214,13 +1216,14 @@ function seed34Fans(stickFrom: number): Array<number> {
 
 /**
  * SLOP-22's overlapping-fan replays at 60 Hz: a fresh run's mods, touch, its thumb cover, the
- * skill-1 bot and the first card at each level, at the Dish's growth they were caught at.
+ * skill-1 bot and the first card at each level, at the Dish's growth and prey they were caught at.
  * Returns when Vibrio `id` opened a fan.
  */
 function slop22Fans(seed: number, until: number, id: number): Array<number> {
   const dish = stageById("dish");
   const scale = dish.feedGrowthScale;
   dish.feedGrowthScale = undefined;
+  CALM.on = false;
   try {
     const ctx = beginRun(defaultSave());
     const sim = new Sim({ seed, stageId: "dish", mods: ctx.mods, blocked: ctx.blocked });
@@ -1244,6 +1247,7 @@ function slop22Fans(seed: number, until: number, id: number): Array<number> {
     return fans;
   } finally {
     dish.feedGrowthScale = scale;
+    CALM.on = true;
   }
 }
 
