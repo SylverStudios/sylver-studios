@@ -209,13 +209,13 @@ describe("Vein size windows", () => {
   );
 
   it.each([5, 7, 11])(
-    "announce each first example at its ratio, fully in view, and keep every class's first tell a debut gap from any announcement (seed %i)",
+    "announce each first example at its ratio, fully in view, and keep every class's first tell a debut gap from another class's announcement (seed %i)",
     (seed) => {
       const sim = new Sim({ seed, stageId: "vein" });
       sim.godMode = true;
       const plan = stageById("vein").debuts ?? {};
-      const debuts: Array<number> = [];
-      const firsts: Array<number> = [];
+      const debuts: Array<[string, number]> = [];
+      const firsts: Array<[string, number]> = [];
       const told = new Set<string>();
       for (const at of [0.1, 0.19, 0.32, 0.5]) {
         holdAt(
@@ -226,7 +226,7 @@ describe("Vein size windows", () => {
             for (const e of sim.drainEvents()) {
               const c = e.type === "threatDebut" ? sim.creatureById(e.id) : undefined;
               if (c) {
-                debuts.push(sim.time);
+                debuts.push([c.species.id, sim.time]);
                 const ratio = plan[c.species.id]?.ratio ?? 0;
                 expect(Math.abs(c.r / sim.player.r - ratio)).toBeLessThanOrEqual(0.05 + 1e-9);
                 expect(c.r).toBeGreaterThanOrEqual(sim.edibleRadius());
@@ -239,7 +239,7 @@ describe("Vein size windows", () => {
                 const kind = sim.creatureById(e.id)?.species.id;
                 if (kind && kind in plan && !told.has(kind)) {
                   told.add(kind);
-                  firsts.push(sim.time);
+                  firsts.push([kind, sim.time]);
                 }
               }
             }
@@ -249,9 +249,11 @@ describe("Vein size windows", () => {
       }
       expect(debuts.length).toBeGreaterThanOrEqual(3);
       expect(firsts.length).toBeGreaterThan(0);
-      for (const t of firsts) {
-        for (const d of debuts) {
-          expect(Math.abs(t - d)).toBeGreaterThanOrEqual(3 - 1e-9);
+      for (const [told, t] of firsts) {
+        for (const [shown, d] of debuts) {
+          if (told !== shown) {
+            expect(Math.abs(t - d)).toBeGreaterThanOrEqual(3 - 1e-9);
+          }
         }
       }
     },

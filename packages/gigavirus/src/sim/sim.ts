@@ -227,6 +227,10 @@ export class Sim {
   private readonly firstTold = new Set<string>();
   private readonly everPrepared = new Set<string>();
   private lastFirstTell = Number.NEGATIVE_INFINITY;
+  private lastFirstTold = "";
+  private lastAnnounced = "";
+  private lastThreatDebut = Number.NEGATIVE_INFINITY;
+  private readonly placed = new Set<number>();
   view: ViewRect;
   private controlZones: ReadonlyArray<ViewZone> = [];
   boss: ApexBoss | null = null;
@@ -410,14 +414,20 @@ export class Sim {
       if (id && this.debutPlan(id) && !this.firstTold.has(id)) {
         this.firstTold.add(id);
         this.lastFirstTell = this.time;
+        this.lastFirstTold = id;
       }
     }
   }
 
-  /** Whether a debuted class's first tell may start now: a debut gap clear of the last announcement. */
+  /** Whether a debuted class's first tell may start now: a debut gap clear of another threat class's announcement. */
   private firstTellClear(id: string): boolean {
     const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
-    return !this.debutPlan(id) || this.firstTold.has(id) || this.time - this.lastDebut >= gap;
+    return (
+      !this.debutPlan(id) ||
+      this.firstTold.has(id) ||
+      this.lastAnnounced === id ||
+      this.time - this.lastThreatDebut >= gap
+    );
   }
 
   setView(view: ViewRect): void {
@@ -773,16 +783,20 @@ export class Sim {
 
   private announceThreats(): void {
     const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
-    if (this.time - this.lastDebut < gap || this.time - this.lastFirstTell < gap) {
+    if (this.time - this.lastDebut < gap) {
       return;
     }
     const twist = this.twist;
     const c =
       (twist?.debutsFirst && this.debutInView((d) => twist.debutsFirst?.(d) === true)) ||
       this.debutInView(null);
-    if (c) {
+    if (c && (c.species.id === this.lastFirstTold || this.time - this.lastFirstTell >= gap)) {
       this.seenThreats.add(c.species.id);
       this.lastDebut = this.time;
+      this.lastAnnounced = c.species.id;
+      if ((c.species.minProgress ?? 0) > 0) {
+        this.lastThreatDebut = this.time;
+      }
       this.emit({ type: "threatDebut", id: c.id, species: c.species.id, x: c.x, y: c.y });
     }
   }
@@ -2882,7 +2896,9 @@ export class Sim {
     if (!def) {
       throw new Error(`Unknown species ${speciesId}`);
     }
-    return this.spawnCreature(def, x, y, r ?? bodyRadius(def), 0);
+    const c = this.spawnCreature(def, x, y, r ?? bodyRadius(def), 0);
+    this.placed.add(c.id);
+    return c;
   }
 
   clearCreatures(): void {
@@ -2928,6 +2944,9 @@ export class Sim {
   private debutReady(c: Creature, plan: { ratio: number }, er: number): boolean {
     if (c.r < er) {
       return false;
+    }
+    if (this.placed.has(c.id)) {
+      return true;
     }
     const prep = this.debutExample(c.species.id);
     if (prep || this.everPrepared.has(c.species.id)) {
