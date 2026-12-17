@@ -6,7 +6,13 @@ export type LungeButtonSide = "auto" | "left" | "right";
 
 export const LUNGE_BUTTON_SIDES: ReadonlyArray<LungeButtonSide> = ["auto", "left", "right"];
 
-export type TouchSteer = "stick" | "drag";
+export type TouchSteer = "stick" | "fixed" | "drag";
+
+export const TOUCH_STEERS: ReadonlyArray<TouchSteer> = ["stick", "fixed", "drag"];
+
+function touchSteer(v: string): TouchSteer {
+  return TOUCH_STEERS.find((s) => s === v) ?? "stick";
+}
 
 export interface Settings {
   musicVolume: number;
@@ -270,7 +276,7 @@ export function parseSave(text: string | null | undefined): SaveData {
       haptics: bool(settings.haptics, base.settings.haptics),
       reducedFlashing: bool(settings.reducedFlashing, base.settings.reducedFlashing),
       lungeButton: lungeSide(str(settings.lungeButton, "auto")),
-      touchSteer: str(settings.touchSteer, "stick") === "drag" ? "drag" : "stick",
+      touchSteer: touchSteer(str(settings.touchSteer, "stick")),
       liftTap: bool(settings.liftTap, base.settings.liftTap),
     },
     stats: {
