@@ -1,0 +1,468 @@
+import type { Steer } from "./behaviors.ts";
+import { len } from "./math.ts";
+import { bodyRadius, speciesById } from "./species.ts";
+import { touchesView } from "./threatGate.ts";
+import type { ThreatHost } from "./threatGate.ts";
+import type { Vec2 } from "./twists.ts";
+import type { Creature, SpeciesDef } from "./types.ts";
+import { VEIN_DAM, veinCommitted, veinRecovering, veinTelling } from "./veinBehaviors.ts";
+
+/**
+ * The Vein's dispatch. After `quiet` seconds with no attack in play (a volley counts until it is loosed), one
+ * still-red hunter of her band is sent to a clear shoulder just past her next meal: an
+ * off-screen one is moved to the screen's edge on that side, and it closes there, so its own
+ * tell starts under every usual read rule, lock and exit proof. An approach that fails (it
+ * falls behind her, turns to food or runs past `giveUp`) is dropped, and the next dispatch
+ * repositions. From band 5 a red attacker is kept on hand when every native one has become food.
+ */
+export const VEIN_DISPATCH = {
+  quiet: 2,
+  /** Quiet seconds after which the next hunter waits off screen on its shoulder, held from attacking until the quiet is up. */
+  stage: 1,
+  stageMax: 4,
+  /** Her radius from which dispatch runs, and the seconds after she first reaches it before the first one. */
+  fromR: 15,
+  intro: 5,
+  /** Hunters by her size band (band 0 is left to the intro). */
+  roster: [[], ["neutrophil"], ["neutrophil", "bcell"], ["bcell"], ["bcell"]],
+  /** Still red through the approach: at least this times her edible radius. */
+  red: 1.06,
+  /** Where her next meal is looked for: within this many seconds of her travel, this far off her line (cosine). */
+  mealAhead: 2.2,
+  mealCone: 0.5,
+  /** With no meal ahead, the shoulder sits this many seconds of her travel ahead. */
+  ahead: 1.2,
+  /** How far off her line the shoulder sits, past both bodies: a lunger's share of its dash, a shooter's keep. */
+  lungeOff: 0.7,
+  shootOff: 0.6,
+  giveUp: 3.5,
+  /** Approach speed, as a multiple of the hunter's own top speed. */
+  pace: 1.8,
+  steer: 3,
+  /** Band 5's kept attacker: sized this far above her edible radius, at least its native size. */
+  keep: { fromR: 47.5, species: "bcell", above: 1.12 },
+} as const;
+
+const EDGES = [15, 22.5, 32.5, 47.5];
+const FLOW: Vec2 = { x: 0, y: 0 };
+const AT: Vec2 = { x: 0, y: 0 };
+
+function bandOf(r: number): number {
+  let n = 0;
+  while (n < EDGES.length && r >= EDGES[n]) {
+    n++;
+  }
+  return n;
+}
+
+export class VeinDispatch {
+  private id = 0;
+  private staged = 0;
+  private stagedAt = 0;
+  private since = 0;
+  private side = 1;
+  private busyAt = Number.NEGATIVE_INFINITY;
+  private firstAt = Number.NEGATIVE_INFINITY;
+  readonly metrics = { sent: 0, moved: 0, spawned: 0, dropped: 0 };
+
+  get hunterId(): number {
+    return this.id;
+  }
+
+  /** `busy`: a tell, lunge, dam or pursuit is in play. `skip`: bodies another rule already steers. */
+  update(host: ThreatHost, busy: boolean, skip: ReadonlySet<number>): void {
+    const t = host.time;
+    const p = host.player;
+    if (!host.active || !p.alive || host.graceR > 0 || p.r < VEIN_DISPATCH.fromR) {
+      this.drop(host);
+      this.busyAt = t;
+      if (p.r < VEIN_DISPATCH.fromR) {
+        this.firstAt = Number.NEGATIVE_INFINITY;
+      }
+      return;
+    }
+    if (this.firstAt === Number.NEGATIVE_INFINITY) {
+      this.firstAt = t;
+    }
+    if (busy) {
+      this.busyAt = t;
+    }
+    const c = this.id ? host.byId(this.id) : undefined;
+    if (this.id && (!c || !this.holds(c, host))) {
+      if (c && !veinTelling(c) && !veinCommitted(c)) {
+        this.metrics.dropped++;
+      }
+      this.drop(host);
+    }
+    const staged = this.staged ? host.byId(this.staged) : undefined;
+    if (this.staged && (!staged || !this.waits(staged, host))) {
+      if (staged) {
+        staged.noCull = false;
+      }
+      this.staged = 0;
+    }
+    const quiet = t - this.busyAt;
+    if (this.id !== 0 || t - this.firstAt < VEIN_DISPATCH.intro) {
+      return;
+    }
+    if (quiet >= VEIN_DISPATCH.quiet) {
+      const next = this.staged ? host.byId(this.staged) : undefined;
+      this.staged = 0;
+      if (next) {
+        this.start(next, host);
+      } else {
+        this.send(host, skip, false);
+      }
+    } else if (quiet >= VEIN_DISPATCH.stage && this.staged === 0) {
+      this.send(host, skip, true);
+    }
+  }
+
+  /** Whether this body waits off screen for the quiet to end: it is not to start an attack yet. */
+  held(id: number): boolean {
+    return id !== 0 && id === this.staged;
+  }
+
+  private waits(c: Creature, host: ThreatHost): boolean {
+    if (!c.alive || c.r < host.edibleR * VEIN_DISPATCH.red || veinTelling(c) || veinCommitted(c)) {
+      return false;
+    }
+    if (host.time - this.stagedAt > VEIN_DISPATCH.stageMax) {
+      return false;
+    }
+    const p = host.player;
+    const u = this.travel(host);
+    return (c.x - p.x) * u.x + (c.y - p.y) * u.y > -(p.r + c.r);
+  }
+
+  /** Steers the dispatched hunter onto its shoulder until its own attack begins; a staged one holds still. */
+  guide(c: Creature, host: ThreatHost, out: Steer): boolean {
+    if (c.id !== 0 && c.id === this.staged) {
+      out.ax = -c.vx * VEIN_DISPATCH.steer;
+      out.ay = -c.vy * VEIN_DISPATCH.steer;
+      out.cap = c.species.params.speed;
+      return true;
+    }
+    if (c.id !== this.id || veinTelling(c) || veinCommitted(c) || veinRecovering(c)) {
+      return false;
+    }
+    this.shoulder(c, host, this.side, AT);
+    const dx = AT.x - c.x;
+    const dy = AT.y - c.y;
+    const d = len(dx, dy);
+    const top = c.species.params.speed * VEIN_DISPATCH.pace * (host.creatureSpeed ?? 1);
+    const v = Math.min(top, d * 2);
+    const ux = d > 1 ? dx / d : 0;
+    const uy = d > 1 ? dy / d : 0;
+    out.ax = (ux * v - c.vx) * VEIN_DISPATCH.steer;
+    out.ay = (uy * v - c.vy) * VEIN_DISPATCH.steer;
+    out.cap = top;
+    return true;
+  }
+
+  forget(id: number): void {
+    if (id === this.id) {
+      this.id = 0;
+    }
+    if (id === this.staged) {
+      this.staged = 0;
+    }
+  }
+
+  private holds(c: Creature, host: ThreatHost): boolean {
+    if (!c.alive || c.r < host.edibleR) {
+      return false;
+    }
+    if (veinTelling(c) || veinCommitted(c)) {
+      return false;
+    }
+    if (host.time - this.since > VEIN_DISPATCH.giveUp) {
+      return false;
+    }
+    const p = host.player;
+    const u = this.travel(host);
+    const along = (c.x - p.x) * u.x + (c.y - p.y) * u.y;
+    return along > -(p.r + c.r);
+  }
+
+  private drop(host: ThreatHost): void {
+    const c = this.id ? host.byId(this.id) : undefined;
+    if (c) {
+      c.noCull = false;
+    }
+    this.id = 0;
+  }
+
+  /** Her direction of travel over the ground, or toward the middle while she idles. */
+  private travel(host: ThreatHost): Vec2 {
+    const p = host.player;
+    const f = host.flowAt(p.x, p.y, FLOW);
+    const vx = p.vx + f.x;
+    const vy = p.vy + f.y;
+    const s = len(vx, vy);
+    if (s > 20) {
+      return { x: vx / s, y: vy / s };
+    }
+    const d = len(p.x, p.y) || 1;
+    return { x: -p.x / d, y: -p.y / d };
+  }
+
+  /** The meal she is heading for: the best food ahead of her within a couple of seconds of travel. */
+  private meal(host: ThreatHost, u: Vec2): Creature | undefined {
+    const p = host.player;
+    const reach = host.topSpeed * VEIN_DISPATCH.mealAhead;
+    let best: Creature | undefined;
+    let score = 0;
+    for (const o of host.creatures) {
+      if (!o.alive || o.species.hazard || o.r >= host.edibleR || o.species.spawnWeight <= 0) {
+        continue;
+      }
+      const dx = o.x - p.x;
+      const dy = o.y - p.y;
+      const d = len(dx, dy) || 1;
+      if (d > reach || (dx * u.x + dy * u.y) / d < VEIN_DISPATCH.mealCone) {
+        continue;
+      }
+      const s = (o.r * o.r) / Math.pow(d + 20, 1.35);
+      if (s > score) {
+        score = s;
+        best = o;
+      }
+    }
+    return best;
+  }
+
+  /** How far off her line a hunter of this kind waits for her. */
+  private offset(def: SpeciesDef, r: number, host: ThreatHost): number {
+    const p = host.player;
+    const q = def.params;
+    if (def.behavior === "lumber") {
+      return r + p.r * 0.5 + VEIN_DAM.frac * r * 0.5;
+    }
+    if (def.behavior === "shooter") {
+      return p.r + r + (q.keepDistance ?? 220) * VEIN_DISPATCH.shootOff + p.r;
+    }
+    const dash = (q.dashSpeed ?? 480) * (q.dashTime ?? 0.4) * (host.creatureSpeed ?? 1);
+    return p.r + r + dash * VEIN_DISPATCH.lungeOff;
+  }
+
+  /** The shoulder on `side` of her travel, just past her next meal. */
+  private shoulder(
+    c: { species: SpeciesDef; r: number },
+    host: ThreatHost,
+    side: number,
+    out: Vec2,
+  ): void {
+    const p = host.player;
+    const u = this.travel(host);
+    const m = this.meal(host, u);
+    let ax: number;
+    let ay: number;
+    if (m) {
+      ax = m.x + u.x * (m.r + c.r);
+      ay = m.y + u.y * (m.r + c.r);
+    } else {
+      const s = Math.max(len(p.vx, p.vy), host.topSpeed * 0.5);
+      ax = p.x + u.x * s * VEIN_DISPATCH.ahead;
+      ay = p.y + u.y * s * VEIN_DISPATCH.ahead;
+    }
+    if (c.species.behavior === "lumber") {
+      const s = Math.max(len(p.vx, p.vy), host.topSpeed * 0.5);
+      const along = Math.max((ax - p.x) * u.x + (ay - p.y) * u.y, s * 1.3);
+      ax = p.x + u.x * along;
+      ay = p.y + u.y * along;
+    }
+    const off = this.offset(c.species, c.r, host);
+    out.x = ax - u.y * side * off;
+    out.y = ay + u.x * side * off;
+  }
+
+  /** Room for a body of radius `r` at a spot: inside the wall and clear of other red bodies. */
+  private clear(host: ThreatHost, x: number, y: number, r: number, skip: number): number {
+    if (len(x, y) > host.arenaR - r - 8) {
+      return -1;
+    }
+    let room = Number.POSITIVE_INFINITY;
+    for (const o of host.creatures) {
+      if (!o.alive || o.id === skip || (!o.species.hazard && o.r < host.edibleR)) {
+        continue;
+      }
+      room = Math.min(room, len(o.x - x, o.y - y) - o.r - r);
+    }
+    return room;
+  }
+
+  /** Where a body leaves the screen heading from her line out through `spot`, just off the edge. */
+  private entry(host: ThreatHost, spot: Vec2, r: number, out: Vec2): boolean {
+    const v = host.view;
+    const p = host.player;
+    let dx = spot.x - p.x;
+    let dy = spot.y - p.y;
+    const d = len(dx, dy) || 1;
+    dx /= d;
+    dy /= d;
+    const tx =
+      dx > 0 ? (v.x + v.w - spot.x) / dx : dx < 0 ? (v.x - spot.x) / dx : Number.POSITIVE_INFINITY;
+    const ty =
+      dy > 0 ? (v.y + v.h - spot.y) / dy : dy < 0 ? (v.y - spot.y) / dy : Number.POSITIVE_INFINITY;
+    const k = Math.max(0, Math.min(tx, ty)) + r + 12;
+    out.x = spot.x + dx * k;
+    out.y = spot.y + dy * k;
+    return !touchesView(v, out.x, out.y, r + 6) && len(out.x, out.y) < host.arenaR - r - 6;
+  }
+
+  /** Sends a hunter now, or with `stage` only places one off screen on its shoulder to wait. */
+  private send(host: ThreatHost, skip: ReadonlySet<number>, stage: boolean): void {
+    const p = host.player;
+    const band = bandOf(p.r);
+    const roster: ReadonlyArray<string> = VEIN_DISPATCH.roster[band] ?? [];
+    const red = host.edibleR * VEIN_DISPATCH.red;
+    const spot: Vec2 = { x: 0, y: 0 };
+    const door: Vec2 = { x: 0, y: 0 };
+    let pick: Creature | undefined;
+    let pickD = Number.POSITIVE_INFINITY;
+    let onScreen: Creature | undefined;
+    for (const c of host.creatures) {
+      if (
+        !c.alive ||
+        !roster.includes(c.species.id) ||
+        c.r < red ||
+        skip.has(c.id) ||
+        c.lifetime !== Number.POSITIVE_INFINITY ||
+        veinTelling(c) ||
+        veinCommitted(c) ||
+        veinRecovering(c) ||
+        !this.introduced(c.species, host)
+      ) {
+        continue;
+      }
+      const d = len(c.x - p.x, c.y - p.y);
+      if (touchesView(host.view, c.x, c.y, c.r + 6)) {
+        const u = this.travel(host);
+        if (!onScreen && (c.x - p.x) * u.x + (c.y - p.y) * u.y > 0) {
+          onScreen = c;
+        }
+        continue;
+      }
+      if (d < pickD) {
+        pickD = d;
+        pick = c;
+      }
+    }
+    const template = pick ?? (stage ? undefined : onScreen) ?? this.reserve(host, roster, red);
+    if (!template) {
+      return;
+    }
+    const side = this.pickSide(host, template);
+    if (side === 0) {
+      return;
+    }
+    this.side = side;
+    this.shoulder(template, host, side, spot);
+    if (pick) {
+      if (!this.entry(host, spot, pick.r, door)) {
+        return;
+      }
+      pick.x = door.x;
+      pick.y = door.y;
+      pick.vx = 0;
+      pick.vy = 0;
+      pick.heading = Math.atan2(spot.y - door.y, spot.x - door.x);
+      pick.noCull = true;
+      this.metrics.moved++;
+      this.begin(pick, host, stage);
+      return;
+    }
+    if (onScreen && !stage) {
+      onScreen.noCull = true;
+      this.start(onScreen, host);
+      return;
+    }
+    const def = template.species;
+    if (!this.entry(host, spot, template.r, door)) {
+      return;
+    }
+    const born = host.spawn(def, door.x, door.y, template.r);
+    born.heading = Math.atan2(spot.y - door.y, spot.x - door.x);
+    born.noCull = true;
+    this.metrics.spawned++;
+    this.begin(born, host, stage);
+  }
+
+  private begin(c: Creature, host: ThreatHost, stage: boolean): void {
+    if (stage) {
+      this.staged = c.id;
+      this.stagedAt = host.time;
+    } else {
+      this.start(c, host);
+    }
+  }
+
+  private start(c: Creature, host: ThreatHost): void {
+    this.id = c.id;
+    this.since = host.time;
+    this.metrics.sent++;
+  }
+
+  /** The side of her travel whose shoulder has room, the roomier of the two. */
+  private pickSide(host: ThreatHost, c: { species: SpeciesDef; r: number; id?: number }): number {
+    const spot: Vec2 = { x: 0, y: 0 };
+    let best = 0;
+    let bestRoom = 0;
+    for (const side of [this.side, -this.side]) {
+      this.shoulder(c, host, side, spot);
+      const room = this.clear(host, spot.x, spot.y, c.r, c.id ?? -1);
+      if (room > bestRoom + 1e-6 || (best === 0 && room > 0)) {
+        if (room > 0) {
+          best = side;
+          bestRoom = room;
+        }
+      }
+    }
+    return best;
+  }
+
+  private introduced(def: SpeciesDef, host: ThreatHost): boolean {
+    return (def.minProgress ?? 0) <= 0 || !host.debuted || host.debuted.has(def.id);
+  }
+
+  /** A body to bring in when none of the roster is red and free: a native size that is still red, or band 5's kept attacker. */
+  private reserve(
+    host: ThreatHost,
+    roster: ReadonlyArray<string>,
+    red: number,
+  ): { species: SpeciesDef; r: number } | undefined {
+    const p = host.player;
+    for (const id of roster) {
+      const def = speciesById(id);
+      if (
+        !def ||
+        !this.introduced(def, host) ||
+        this.alive(host, id) >= (def.maxAlive ?? Infinity)
+      ) {
+        continue;
+      }
+      const top = bodyRadius(def) * 1.25;
+      if (top >= red) {
+        return { species: def, r: Math.max(bodyRadius(def), Math.min(top, red * 1.04)) };
+      }
+    }
+    const k = VEIN_DISPATCH.keep;
+    const def = speciesById(k.species);
+    if (p.r >= k.fromR && def && this.alive(host, def.id, red) < (def.maxAlive ?? Infinity)) {
+      return { species: def, r: Math.max(bodyRadius(def), host.edibleR * k.above) };
+    }
+    return undefined;
+  }
+
+  /** Live bodies of a species, of at least radius `least`. */
+  private alive(host: ThreatHost, id: string, least = 0): number {
+    let n = 0;
+    for (const c of host.creatures) {
+      if (c.alive && c.species.id === id && c.r >= least) {
+        n++;
+      }
+    }
+    return n;
+  }
+}
