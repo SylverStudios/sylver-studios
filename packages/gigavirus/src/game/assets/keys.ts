@@ -32,7 +32,6 @@ export function requiredArtKeys(): Array<string> {
     "ui.logo",
     "ui.lunge",
     "icon.mut.unknown",
-    "fx.macrophage.call.wall",
   ]);
   for (const stage of STAGES) {
     keys.add(stage.bgBaseKey);

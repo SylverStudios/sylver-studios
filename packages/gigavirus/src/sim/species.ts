@@ -437,7 +437,7 @@ export const SPECIES = {
     hazard: true,
     spawnWeight: 0,
     maxAlive: 4,
-    colors: [0xf4_e2_c8, 0xff_fa_ee, 0xe0_3a_3a],
+    colors: [0x9a_a8_1a, 0xe6_f0_3a, 0x5a_60_10],
     wobble: 0.04,
     flowFactor: 0.35,
   }),
