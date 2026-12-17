@@ -17,19 +17,20 @@ function tuningOf(stageId: string): DirectorTuning {
 }
 
 function wallRun() {
-  const sim = new Sim({ seed: 3, stageId: "dish", view: { x: -300, y: -1450, w: 600, h: 400 } });
+  const sim = new Sim({ seed: 3, stageId: "dish" });
+  const R = sim.arenaR;
+  sim.setView({ x: -300, y: -(R + 150), w: 600, h: 400 });
   sim.clearCreatures();
   sim.graceEnabled = false;
   sim.godMode = true;
   sim.setPlayerRadius(20);
-  const R = sim.arenaR;
   const p = sim.player;
   p.x = 0;
   p.y = -(R - p.r);
   p.vx = 300;
   p.vy = 0;
   const cr = 40;
-  const hx = -160;
+  const hx = -60;
   const h = sim.debugSpawn("amoeba", hx, -Math.sqrt((R - cr) ** 2 - hx * hx), cr);
   h.age = 10;
   let wallTimed = false;
@@ -50,8 +51,8 @@ describe("Dish arena, rim and feeding pace", () => {
     setDishPressure(SAVED);
   });
 
-  it("make the Dish 1,300 in radius while the Vein and Cortex keep the shared radius", () => {
-    expect(new Sim({ seed: 1, stageId: "dish" }).arenaR).toBe(1300);
+  it("make the Dish 1,900 in radius while the Vein and Cortex keep the shared radius", () => {
+    expect(new Sim({ seed: 1, stageId: "dish" }).arenaR).toBe(1900);
     expect(new Sim({ seed: 1, stageId: "vein" }).arenaR).toBe(TUNING.arenaRadius);
     expect(new Sim({ seed: 1, stageId: "cortex" }).arenaR).toBe(TUNING.arenaRadius);
   });
@@ -63,13 +64,13 @@ describe("Dish arena, rim and feeding pace", () => {
 
   it("scale Dish feed growth by size band, blending one radius each side of a handoff", () => {
     const pace = stageById("dish")?.feedPace;
-    expect(feedPaceGain(pace, 12)).toBeCloseTo(0.78);
-    expect(feedPaceGain(pace, 18)).toBeCloseTo(0.87);
-    expect(feedPaceGain(pace, 27)).toBeCloseTo(1.09);
-    expect(feedPaceGain(pace, 40)).toBeCloseTo(1.7);
-    expect(feedPaceGain(pace, 52)).toBeCloseTo(0.57);
-    expect(feedPaceGain(pace, 47.5)).toBeCloseTo((1.7 + 0.57) / 2);
-    expect(feedPaceGain(pace, 47)).toBeCloseTo(1.7 - (1.7 - 0.57) * 0.25);
+    expect(feedPaceGain(pace, 12)).toBeCloseTo(0.415);
+    expect(feedPaceGain(pace, 18)).toBeCloseTo(0.535);
+    expect(feedPaceGain(pace, 27)).toBeCloseTo(0.7);
+    expect(feedPaceGain(pace, 40)).toBeCloseTo(1.2);
+    expect(feedPaceGain(pace, 52)).toBeCloseTo(0.435);
+    expect(feedPaceGain(pace, 47.5)).toBeCloseTo((1.2 + 0.435) / 2);
+    expect(feedPaceGain(pace, 47)).toBeCloseTo(1.2 - (1.2 - 0.435) * 0.25);
     expect(feedPaceGain(stageById("vein")?.feedPace, 40)).toBeCloseTo(1.55);
     expect(feedPaceGain(stageById("cortex")?.feedPace, 40)).toBe(1);
   });
