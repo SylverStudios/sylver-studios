@@ -112,6 +112,9 @@ export function macrophageSkin(sim: Sim, c: Creature): CreatureSkin | undefined 
     case "flee":
       return undefined;
     default:
+      if (mac.armPose(sim)?.phase === "fold") {
+        return { key: REACH, frame: 6, mirror: mac.armMirror() };
+      }
       return mac.isEnraged()
         ? { key: ENRAGE, frame: Math.floor(sim.time * ENRAGE_FPS) % 4 }
         : undefined;
@@ -578,13 +581,16 @@ export class VeinFx {
       services.art.has(ARM_TIP)
     ) {
       const k = c.r / services.art.get(REACH).bodyRadius;
-      const aim = Math.atan2(q.by - q.ay, q.bx - q.ax);
+      const aim = q.aim;
       const full = Math.hypot(q.bx - q.ax, q.by - q.ay);
+      const load = 1 - MACROPHAGE.reachLock / MACROPHAGE.reachTell;
       const stub =
         q.phase === "tell"
-          ? STUB * Math.min(1, q.k / (1 - MACROPHAGE.reachLock / MACROPHAGE.reachTell))
-          : 1;
-      const back = q.phase === "withdraw" ? 1 - q.k : 1;
+          ? STUB * Math.min(1, q.k / load)
+          : q.phase === "fold"
+            ? STUB * Math.min(1, (q.from ?? 1) / load)
+            : 1;
+      const back = q.phase === "withdraw" || q.phase === "fold" ? 1 - q.k : 1;
       const l = Math.max(ROOT_SPAN * k, full * stub * back);
       const flip = q.side < 0 ? -1 : 1;
       const tipS = q.tip / TIP_R;
@@ -601,7 +607,7 @@ export class VeinFx {
           : q.phase === "reach"
             ? 2
             : 3;
-      const live = q.phase !== "withdraw";
+      const live = q.phase === "tell" || q.phase === "reach";
       const depth = 1000 - c.r;
       const pieces: Array<[string, number, number, number, number, number, number]> = [];
       pieces.push([ARM_ROOT, 0, q.ax, q.ay, k, k * flip, depth + 0.011]);
@@ -752,7 +758,7 @@ export class VeinFx {
       const grow = Math.min(1, q.k / lock);
       const s = grow * grow * (3 - 2 * grow);
       const reach = q.half * (0.6 + 1.6 * s);
-      const aim = Math.atan2(q.by - q.ay, q.bx - q.ax);
+      const aim = q.aim;
       const ex = q.ax + Math.cos(aim) * reach * 0.6 + Math.cos(out) * reach * 0.6;
       const ey = q.ay + Math.sin(aim) * reach * 0.6 + Math.sin(out) * reach * 0.6;
       const curl = q.k >= lock ? 1 : 0;
@@ -776,7 +782,8 @@ export class VeinFx {
       this.fleshRun(g, pts, ARM_FLESH, DANGER, 0.85 + 0.15 * s);
       return;
     }
-    const k = q.phase === "withdraw" ? 1 - q.k : 1;
+    const dull = q.phase === "withdraw" || q.phase === "fold";
+    const k = q.phase === "withdraw" ? 1 - q.k : q.phase === "fold" ? (1 - q.k) * STUB : 1;
     const pts: Array<[number, number, number]> = [];
     const n = 12;
     for (let i = 0; i <= n; i++) {
@@ -786,10 +793,10 @@ export class VeinFx {
       pts.push([
         q.ax + (q.bx - q.ax) * u,
         q.ay + (q.by - q.ay) * u,
-        w * (q.phase === "withdraw" ? 0.6 + 0.4 * k : 1),
+        w * (dull ? 0.6 + 0.4 * k : 1),
       ]);
     }
-    if (q.phase === "withdraw") {
+    if (dull) {
       this.fleshRun(g, pts, PINCH, PINCH_EDGE, 0.8 * k);
     } else {
       this.fleshRun(g, pts, ARM_FLESH, DANGER, 1);

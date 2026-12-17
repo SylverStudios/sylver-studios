@@ -75,6 +75,7 @@ describe("macrophage reach", () => {
       half: 0,
       tip: 0,
       side: 0,
+      aim: 0,
       k: 0,
       phase: "reach",
     };
@@ -159,5 +160,115 @@ describe("macrophage reach", () => {
         boss.r + MACROPHAGE.trailClear * sim.player.r,
       );
     }
+  });
+
+  it("carries the arm's bearing through its zero-length first frame, for opposite bearings and both scoop sides", () => {
+    const q: ArmPose = {
+      ax: 0,
+      ay: 0,
+      bx: 0,
+      by: 0,
+      half: 0,
+      tip: 0,
+      side: 0,
+      aim: 0,
+      k: 0,
+      phase: "reach",
+    };
+    for (const aim of [-3.315, 2.968, 0.3, -0.3 + Math.PI]) {
+      for (const side of [1, -1]) {
+        const arm: Arm = {
+          side,
+          root: aim - 0.4,
+          aim,
+          len: 300,
+          half: 26,
+          tip: 35,
+          face: 0,
+          mirror: side < 0,
+        };
+        armAt(arm, 0, 0, 200, 0, q);
+        expect(len(q.bx - q.ax, q.by - q.ay)).toBeCloseTo(0, 6);
+        expect(q.aim).toBeCloseTo(aim, 9);
+        armAt(arm, 0, 0, 200, MACROPHAGE.reachExtend, q);
+        expect(Math.atan2(Math.sin(q.aim - aim), Math.cos(q.aim - aim))).toBeCloseTo(0, 9);
+        const d = Math.atan2(q.by - q.ay, q.bx - q.ax) - aim;
+        expect(Math.atan2(Math.sin(d), Math.cos(d))).toBeCloseTo(0, 6);
+        armAt(arm, 0, 0, 200, MACROPHAGE.reachExtend + MACROPHAGE.reachScoop, q);
+        expect(q.aim - aim).toBeCloseTo((side * MACROPHAGE.reachSweep * Math.PI) / 180, 9);
+      }
+    }
+  });
+
+  it("shows the tell along the planned launch, and leaves it there on the first moving frame", () => {
+    for (const seed of [2, 3, 5, 7]) {
+      const sim = bossSim(seed);
+      sim.godMode = true;
+      const start = startReach(sim);
+      expect(start).not.toBeNull();
+      const { mac } = start!;
+      const p = { x: sim.player.x, y: sim.player.y };
+      let told: number | null = null;
+      let first: number | null = null;
+      for (let i = 0; i < 60 * 3 && first === null; i++) {
+        placePlayer(sim, p.x, p.y);
+        stepN(sim, 1);
+        const q = mac.armPose(sim);
+        const arm = (mac as unknown as { arm: Arm | null }).arm;
+        if (q?.phase === "tell" && arm) {
+          expect(q.aim).toBeCloseTo(arm.aim, 9);
+          expect(len(q.bx - q.ax, q.by - q.ay)).toBeGreaterThan(0);
+          const d = Math.atan2(q.by - q.ay, q.bx - q.ax) - arm.aim;
+          expect(Math.atan2(Math.sin(d), Math.cos(d))).toBeCloseTo(0, 6);
+          told = q.aim;
+        } else if (q?.phase === "reach") {
+          first = q.aim;
+        }
+      }
+      expect(told).not.toBeNull();
+      expect(first).not.toBeNull();
+      expect(first!).toBeCloseTo(told!, 1);
+    }
+  });
+
+  it("folds a tell cancelled at release back on the same shoulder: dull, harmless, no drops, inside the retry gap", () => {
+    const sim = bossSim();
+    sim.godMode = false;
+    const boss = sim.bossCreature()!;
+    const start = startReach(sim);
+    expect(start).not.toBeNull();
+    const { mac } = start!;
+    const p = { x: sim.player.x, y: sim.player.y };
+    const seen: Array<SimEvent> = [];
+    let mirror: boolean | null = null;
+    while (mac.stateName() === "reach-telegraph") {
+      placePlayer(sim, p.x, p.y);
+      if (mac.stateLeft() < 0.1) {
+        mirror = mac.armMirror();
+        (mac as unknown as { tellBroken: boolean }).tellBroken = true;
+      }
+      seen.push(...stepN(sim, 1));
+    }
+    expect(mirror).not.toBeNull();
+    expect(seen.some((e) => e.type === "tellCancel" && e.id === boss.id)).toBe(true);
+    const q = mac.armPose(sim);
+    expect(q?.phase).toBe("fold");
+    expect(q!.from).toBeGreaterThan(0.9);
+    expect(mac.armMirror()).toBe(mirror);
+    const lysosomes = sim.creatures.filter((c) => c.alive && c.species.id === "lysosome").length;
+    let folded = 0;
+    while (mac.armPose(sim)?.phase === "fold") {
+      placePlayer(sim, p.x, p.y);
+      seen.push(...stepN(sim, 1));
+      folded += dt;
+    }
+    expect(folded).toBeLessThanOrEqual(MACROPHAGE.reachFold + dt + 1e-9);
+    expect(folded).toBeLessThanOrEqual(MACROPHAGE.tellPostpone);
+    expect(
+      seen.some((e) => e.type === "hit" || e.type === "bossSurge" || e.type === "bossOverextend"),
+    ).toBe(false);
+    expect(sim.creatures.filter((c) => c.alive && c.species.id === "lysosome").length).toBe(
+      lysosomes,
+    );
   });
 });

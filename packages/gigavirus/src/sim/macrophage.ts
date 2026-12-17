@@ -94,6 +94,8 @@ export const MACROPHAGE = {
   reachTries: 3,
   /** Radians a second she turns to bring the loaded shoulder onto the root. */
   reachTurn: 5,
+  /** A cancelled Reach tell folds its stub back, dull and harmless, inside the retry gap. */
+  reachFold: 0.2,
   recoverTime: 0.7,
   missRecover: 0.42,
   sacSets: [2, 3, 4] as const,
@@ -200,9 +202,13 @@ export interface ArmPose {
   tip: number;
   /** Which way the arm scoops (+1 counter-clockwise). */
   side: number;
-  /** 0..1 through the tell, the reach, or the harmless withdrawal. */
+  /** The arm's bearing from root to tip, defined even while it has no length. */
+  aim: number;
+  /** 0..1 through the tell, the reach, the harmless withdrawal, or a cancelled tell folding back. */
   k: number;
-  phase: "tell" | "reach" | "withdraw";
+  phase: "tell" | "reach" | "withdraw" | "fold";
+  /** For a fold: how far through the tell it was cancelled. */
+  from?: number;
 }
 
 /** Where a clean miss leaves its trail: the shoulder side, the planned parts and how many the proof swimmer took. */
@@ -250,6 +256,7 @@ export function armAt(arm: Arm, x: number, y: number, r: number, t: number, out:
   out.half = arm.half;
   out.tip = arm.half + (arm.tip - arm.half) * s(ext);
   out.side = arm.side;
+  out.aim = a;
   return out;
 }
 
@@ -305,6 +312,10 @@ export class MacrophageBoss implements ApexBoss {
   /** True only while the arm's own contact is being judged, so body touches stay body touches. */
   private armStrike = false;
   private armAge = 0;
+  /** A cancelled tell's arm folding back on its shoulder, how long it has folded, and how far through the tell it was. */
+  private fold: Arm | null = null;
+  private foldAge = 0;
+  private foldFrom = 0;
   /** Paying attacks released, for the Engulf/Reach rotation, and whether a harvest has paid twice. */
   private turns = 0;
   private paired = false;
@@ -316,6 +327,7 @@ export class MacrophageBoss implements ApexBoss {
     half: 0,
     tip: 0,
     side: 0,
+    aim: 0,
     k: 0,
     phase: "tell",
   };
@@ -327,6 +339,7 @@ export class MacrophageBoss implements ApexBoss {
     half: 0,
     tip: 0,
     side: 0,
+    aim: 0,
     k: 0,
     phase: "reach",
   };
@@ -482,6 +495,12 @@ export class MacrophageBoss implements ApexBoss {
     this.stateTimer -= dt;
     if (this.state === State.Overextend) {
       this.exposeAge += dt;
+    }
+    if (this.fold) {
+      this.foldAge += dt;
+      if (this.foldAge >= MACROPHAGE.reachFold) {
+        this.fold = null;
+      }
     }
     if (this.arm && this.state !== State.ReachTelegraph && this.state !== State.Reach) {
       this.armAge += dt;
@@ -713,7 +732,7 @@ export class MacrophageBoss implements ApexBoss {
           if (!this.reachExit(host, c, arm, Math.max(0, this.stateTimer), 0)) {
             this.vetoed++;
             this.cancelTell(host, c, "blocked");
-            this.arm = null;
+            this.foldBack();
             this.state = State.Pursue;
             this.lungeTimer = MACROPHAGE.tellPostpone;
             break;
@@ -722,7 +741,7 @@ export class MacrophageBoss implements ApexBoss {
         }
         if (this.stateTimer <= 0 && !this.armHeld(host, c)) {
           this.cancelTell(host, c);
-          this.arm = null;
+          this.foldBack();
           this.state = State.Pursue;
           this.lungeTimer = MACROPHAGE.tellPostpone;
         } else if (this.stateTimer <= 0 && !this.ready(host, 0, 1)) {
@@ -1159,6 +1178,7 @@ export class MacrophageBoss implements ApexBoss {
       half: 0,
       tip: 0,
       side: 0,
+      aim: 0,
       k: 0,
       phase: "reach",
     };
@@ -1224,19 +1244,32 @@ export class MacrophageBoss implements ApexBoss {
 
   /** Whether the loaded shoulder is the mirrored one, while an arm is planned or out. */
   armMirror(): boolean {
-    return this.arm?.mirror ?? false;
+    return (this.arm ?? this.fold)?.mirror ?? false;
   }
 
   /** The arm's pose for the renderer: swelling at the shoulder, out, or withdrawing harmlessly. */
   armPose(host: { creatureById(id: number): Creature | undefined }): ArmPose | null {
     const arm = this.arm;
     const c = host.creatureById(this.id);
-    if (!arm || !c?.alive) {
+    if (!c?.alive) {
       return null;
     }
     const q = this.pose;
+    if (!arm) {
+      const f = this.fold;
+      if (!f) {
+        return null;
+      }
+      armAt(f, c.x, c.y, c.r, MACROPHAGE.reachExtend, q);
+      q.tip = f.half;
+      q.k = clamp(this.foldAge / MACROPHAGE.reachFold, 0, 1);
+      q.from = this.foldFrom;
+      q.phase = "fold";
+      return q;
+    }
     if (this.state === State.ReachTelegraph) {
-      armAt(arm, c.x, c.y, c.r, 0, q);
+      armAt(arm, c.x, c.y, c.r, MACROPHAGE.reachExtend, q);
+      q.tip = arm.half;
       q.k = clamp(1 - this.stateTimer / MACROPHAGE.reachTell, 0, 1);
       q.phase = "tell";
       return q;
@@ -1256,6 +1289,14 @@ export class MacrophageBoss implements ApexBoss {
       return q;
     }
     return null;
+  }
+
+  /** A cancelled Reach tell: its stub folds back, harmless, while she waits out the retry gap. */
+  private foldBack(): void {
+    this.fold = this.arm;
+    this.foldAge = 0;
+    this.foldFrom = clamp(1 - Math.max(0, this.stateTimer) / MACROPHAGE.reachTell, 0, 1);
+    this.arm = null;
   }
 
   private startLunge(host: BossHost, c: Creature): void {
