@@ -42,6 +42,10 @@ export interface BehaviorParams {
   burstSpeed?: number;
   burstCooldown?: number;
   turnRate?: number;
+  /** Edible, it wanders on a slowly turning heading (radians per root second) instead of jittering. */
+  wander?: number;
+  /** Edible, it starts away from a swimmer who comes close at this speed, at most a share of her top speed. */
+  startle?: number;
   alertTime?: number;
   giveUpTime?: number;
   pullRange?: number;
@@ -247,6 +251,8 @@ export interface Creature {
   timer: number;
   timer2: number;
   turn: number;
+  /** A calm prey's wander steering (NaN until it first wanders); its displayed heading follows its velocity instead. */
+  wander: number;
   wallTimer: number;
   groupId: number;
   tx: number;
