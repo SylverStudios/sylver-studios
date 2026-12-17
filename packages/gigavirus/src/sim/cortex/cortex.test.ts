@@ -10,15 +10,17 @@ import {
 } from "../arcs.ts";
 import type { Arc, ArcHost } from "../arcs.ts";
 import { bossDef } from "../bosses.ts";
+import { feedPaceGain } from "../feedPace.ts";
 import type { SimEvent } from "../events.ts";
 import { anchorFieldRadius, applyAnchorFields } from "../fields.ts";
 import type { FieldBody } from "../fields.ts";
 import { len } from "../math.ts";
 import { Rng } from "../rng.ts";
-import { viewFor } from "../bot.ts";
+import { botInput, viewFor } from "../bot.ts";
 import { buildModifiers, NEUTRAL_MODS } from "../meta/modifiers.ts";
 import type { RunModifiers } from "../meta/modifiers.ts";
 import { nextStage, stageIndexOf } from "../progression.ts";
+import { HUNT_CHASE } from "../behaviors.ts";
 import { Sim } from "../sim.ts";
 import { STAGES } from "../stages.ts";
 import { TUNING } from "../tuning.ts";
@@ -35,6 +37,7 @@ import {
 import type { AnchorBody } from "./arena.ts";
 import { laneClearance, planRingLane } from "./ringLane.ts";
 import { CORTEX_SPECIES } from "./species.ts";
+import { CORTEX_STAGE } from "./stage.ts";
 import { WARDEN, wardenOf } from "./warden.ts";
 
 const dt = 1 / 60;
@@ -47,6 +50,10 @@ function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
     events.push(...sim.drainEvents());
   }
   return events;
+}
+
+function bump(m: Map<number, number>, id: number): void {
+  m.set(id, (m.get(id) ?? 0) + 1);
 }
 
 function lineVisible(a: Arc, v: ViewRect): boolean {
@@ -608,6 +615,91 @@ describe("the cortex arena", () => {
     expect(neurons(cortexSim(5))).not.toEqual(neurons(cortexSim(6)));
   });
 
+  it("tells telemetry each feed link once and names the bolt behind its hit and its bait", () => {
+    const sim = cortexSim(3);
+    sim.clearCreatures();
+    const arena = cortexArenaOf(sim.twist)!;
+    arena.previewDone = true;
+    const p = sim.player;
+    const a = sim.debugSpawn("neuron", -150, 60, 40);
+    const b = sim.debugSpawn("neuron", 150, 60, 40);
+    const c = sim.debugSpawn("neuron", -150, -220, 40);
+    const hunter = sim.debugSpawn("microglia", 60, 60, 30);
+    for (const n of [a, b, c, hunter]) {
+      n.noCull = true;
+    }
+    const tells = new Map<number, { a: number; b: number; harmless: boolean }>();
+    const fired = new Map<number, number>();
+    const ended = new Map<number, number>();
+    const cancelled = new Map<number, number>();
+    const hits: Array<Extract<SimEvent, { type: "hit" }>> = [];
+    const baits: Array<Extract<SimEvent, { type: "linkBait" }>> = [];
+    let pinned = 0;
+    let cut = 0;
+    for (let i = 0; i < 60 * 40 && (hits.length === 0 || cut === 0 || tells.size < 3); i++) {
+      if (pinned && arena.arcs.isActive(pinned)) {
+        p.x = 0;
+        p.y = 60;
+        p.vx = 0;
+        p.vy = 0;
+        hunter.x = 60;
+        hunter.y = 60;
+        hunter.stun = 1;
+        hunter.mode = HUNT_CHASE;
+      } else {
+        p.x = 0;
+        p.y = -40;
+        p.invuln = 0;
+      }
+      sim.setView({ x: p.x - 300, y: p.y - 300, w: 600, h: 600 });
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "linkTell") {
+          tells.set(e.arc, { a: e.a, b: e.b, harmless: e.harmless });
+          const ends = new Set([e.a, e.b]);
+          if (!pinned && hits.length === 0 && ends.has(a.id) && ends.has(b.id)) {
+            pinned = e.arc;
+          } else if (cut === 0 && ends.has(c.id)) {
+            cut = e.arc;
+            c.alive = false;
+          }
+        } else if (e.type === "linkFire") {
+          bump(fired, e.arc);
+        } else if (e.type === "linkEnd") {
+          bump(ended, e.arc);
+        } else if (e.type === "linkCancel") {
+          bump(cancelled, e.arc);
+        } else if (e.type === "hit") {
+          hits.push(e);
+        } else if (e.type === "linkBait") {
+          baits.push(e);
+        }
+      }
+      if (pinned && !arena.arcs.isActive(pinned) && hits.length > 0) {
+        pinned = -1;
+      }
+    }
+    expect(cut).toBeGreaterThan(0);
+    expect(cancelled.get(cut)).toBe(1);
+    expect(fired.has(cut)).toBe(false);
+    for (const [id, t] of tells) {
+      expect(t.harmless).toBe(false);
+      const done = (fired.get(id) ?? 0) + (cancelled.get(id) ?? 0);
+      expect(done).toBeLessThanOrEqual(1);
+      expect(ended.get(id) ?? 0).toBe(fired.get(id) ?? 0);
+    }
+    expect(hits.length).toBeGreaterThan(0);
+    const bolt = hits[0]?.arcId ?? 0;
+    expect(hits[0]?.bySpecies).toBe("arc");
+    expect(tells.get(bolt)).toMatchObject({ a: Math.min(a.id, b.id), b: Math.max(a.id, b.id) });
+    expect(baits).toContainEqual({
+      type: "linkBait",
+      arc: bolt,
+      id: hunter.id,
+      lured: true,
+      edible: false,
+    });
+  });
+
   it("shrinks creatures and hurts the player along a firing arc", () => {
     const sim = cortexSim(2);
     sim.clearCreatures();
@@ -625,6 +717,59 @@ describe("the cortex arena", () => {
     expect(sim.player.capsid).toBe(capsid - 1);
     expect(glia.r).toBeLessThan(12);
     expect(arena.creatureZaps).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("the Cortex feed clocks", () => {
+  it("opens with a 10 s body grace and a 5 s fade", () => {
+    const sim = cortexSim(2);
+    sim.godMode = true;
+    stepN(sim, Math.round(9.9 / dt));
+    expect(sim.inGraceWindow()).toBe(true);
+    stepN(sim, Math.round(0.3 / dt));
+    expect(sim.inGraceWindow()).toBe(false);
+    expect(sim.graceRadius()).toBeGreaterThan(0);
+    stepN(sim, Math.round(5 / dt));
+    expect(sim.graceRadius()).toBe(0);
+  });
+
+  it("debuts its gated species one at a time, at least 3 s apart", () => {
+    for (const seed of [2, 7, 9]) {
+      const sim = cortexSim(seed);
+      sim.godMode = true;
+      const r = sim.stage.startRadius + (sim.stage.criticalRadius - sim.stage.startRadius) * 0.45;
+      const times: Array<number> = [];
+      const debuts = new Set<string>();
+      for (let i = 0; i < 60 * 90; i++) {
+        sim.setPlayerRadius(r);
+        sim.setView(viewFor(sim));
+        for (const e of stepN(sim, 1, botInput(sim, { skill: 1 }))) {
+          if (e.type === "threatDebut") {
+            times.push(sim.time);
+            debuts.add(e.species);
+          }
+        }
+      }
+      expect(debuts.size).toBeGreaterThanOrEqual(3);
+      expect(times[0]).toBeGreaterThanOrEqual(10);
+      for (let k = 1; k < times.length; k++) {
+        expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(3 - 1e-9);
+      }
+    }
+  });
+
+  it("paces growth by band at .44 of the base yield, slowing the last band", () => {
+    const pace = CORTEX_STAGE.feedPace;
+    expect(CORTEX_STAGE.feedGrowthScale).toBe(0.44);
+    expect(pace?.edges).toEqual([15, 22.5, 32.5, 47.5]);
+    const gains = [0.54, 0.6, 0.94, 1.12, 0.45];
+    [12, 18, 27, 40, 52].forEach((r, i) => expect(feedPaceGain(pace, r)).toBeCloseTo(gains[i], 9));
+    const cortex = cortexSim(1);
+    const dish = new Sim({ seed: 1, stageId: "dish" });
+    cortex.setPlayerRadius(52);
+    dish.setPlayerRadius(52);
+    const dishScale = (dish.stage.feedGrowthScale ?? 1) * feedPaceGain(dish.stage.feedPace, 52);
+    expect(cortex.efficiency()).toBeCloseTo((dish.efficiency() / dishScale) * 0.44 * 0.45, 9);
   });
 });
 

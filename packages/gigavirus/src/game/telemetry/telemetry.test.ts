@@ -646,6 +646,82 @@ describe("telemetry boss fight", () => {
   });
 });
 
+describe("Cortex links in the attack ledger", () => {
+  it("records one link per bolt with its closest approach, its own hits and what it baited", () => {
+    const sim = new Sim({ seed: 5, stageId: "cortex" });
+    sim.clearCreatures();
+    const { rows, tracker } = tracked(sim);
+    const p = sim.player;
+    p.x = 0;
+    p.y = 0;
+    sim.setView({ x: -500, y: -500, w: 1000, h: 1000 });
+    tracker.begin(sim);
+    const a = sim.debugSpawn("neuron", -200, 100, 60);
+    const b = sim.debugSpawn("interneuron", 200, 100, 40);
+    const far = sim.debugSpawn("neuron", -200, -400, 60);
+    const prey = sim.debugSpawn("microglia", 0, 100, 30);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    const bolt = { type: "linkTell", actor: b.id, a: a.id, b: b.id, width: 6 } as const;
+    frame([
+      { ...bolt, arc: 7, harmless: false },
+      { ...bolt, arc: 8, actor: far.id, a: far.id, b: a.id, harmless: true },
+    ]);
+    p.y = 50;
+    for (let i = 0; i < 10; i++) {
+      frame([]);
+    }
+    p.y = 20;
+    frame([
+      { type: "linkFire", arc: 7 },
+      { type: "linkBait", arc: 7, id: prey.id, lured: true, edible: true },
+    ]);
+    frame([{ ...hitBy(sim, 0, "arc"), arcId: 7 }]);
+    frame([hitBy(sim, b.id, "interneuron")]);
+    frame([
+      { type: "linkEnd", arc: 7 },
+      { type: "linkCancel", arc: 8 },
+    ]);
+    p.y = 100;
+    frame([
+      {
+        type: "eat",
+        id: prey.id,
+        species: "microglia",
+        x: 0,
+        y: 100,
+        r: 22,
+        score: 1,
+        gain: 1,
+        pounce: false,
+        frenzy: 0,
+        byClone: false,
+        boss: false,
+      },
+    ]);
+    for (let i = 0; i < 3 * 60; i++) {
+      frame([]);
+    }
+    tracker.end(sim, "quit");
+    const attacks = of(rows, "attack");
+    expect(attacks).toHaveLength(2);
+    const link = attacks.find((x) => x.kind === "link");
+    expect(link).toMatchObject({ actor: "interneuron", out: "hit", bait: "eat", lured: true });
+    expect(Number(link?.gap)).toBeCloseTo(50 - 6 - p.r, 1);
+    const inset = 0.62;
+    const ax = -200 + 60 * inset;
+    expect(Number(link?.seg)).toBeCloseTo(-ax / (200 - 40 * inset - ax), 2);
+    expect(Number(link?.readMs)).toBeGreaterThan(0);
+    expect(attacks.find((x) => x.kind === "preview")).toMatchObject({ out: "cancel", rel: null });
+    const [zap, touch] = of(rows, "hit");
+    expect(zap).toMatchObject({ src: "arc", atk: "link", atkId: link?.id });
+    expect(touch).toMatchObject({ src: "interneuron", atk: "contact", atkId: null });
+    expect(rows.map((x) => eventProblem(x)).filter((x) => x !== null)).toEqual([]);
+  });
+});
+
 function tell(id: number): SimEvent {
   return { type: "dishTell", id, kind: "inhale", x: 0, y: 0, side: 1, target: "lane" };
 }

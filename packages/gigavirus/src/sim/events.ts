@@ -41,6 +41,7 @@ export type SimEvent =
       bySpecies: string;
       fatal: boolean;
       attackId?: number;
+      arcId?: number;
       cue?: HitCredit["cue"];
       creditMs?: number;
       needMs?: number;
@@ -74,6 +75,19 @@ export type SimEvent =
   | { type: "titanRepel"; id: number; x: number; y: number }
   | { type: "alert"; id: number; x: number; y: number }
   | { type: "huntChase"; id: number }
+  | {
+      type: "linkTell";
+      arc: number;
+      actor: number;
+      a: number;
+      b: number;
+      width: number;
+      harmless: boolean;
+    }
+  | { type: "linkFire"; arc: number }
+  | { type: "linkEnd"; arc: number }
+  | { type: "linkCancel"; arc: number }
+  | { type: "linkBait"; arc: number; id: number; lured: boolean; edible: boolean }
   | { type: "criticalMass" }
   | { type: "bossSpawn"; id: number; x: number; y: number }
   | {

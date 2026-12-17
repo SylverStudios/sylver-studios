@@ -27,6 +27,19 @@ export const CORTEX_STAGE: StageDef = {
   bgParticulateKey: "bg.cortex.particulate",
   twist: "cortex",
   threats: "cortex",
-  feedGrowthScale: 0.62,
-  director: { largerShareStart: 0.6 },
+  feedGrowthScale: 0.44,
+  feedPace: {
+    edges: [15, 22.5, 32.5, 47.5],
+    gains: [0.54, 0.6, 0.94, 1.12, 0.45],
+    blend: 1,
+  },
+  director: {
+    largerShareStart: 0.6,
+    graceTime: 10,
+    graceFadeTime: 5,
+    debutGap: 3,
+    introGap: 3,
+    rimFoodKeep: 0.7,
+    rimFoodInBoss: false,
+  },
 };

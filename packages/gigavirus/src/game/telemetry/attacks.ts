@@ -1,3 +1,4 @@
+import { ARC_INSET } from "../../sim/arcs.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { underControl } from "../../sim/threatGate.ts";
 import type { ViewZone } from "../../sim/types.ts";
@@ -8,6 +9,21 @@ import type { Emit, TrackedSim } from "./tracker.ts";
 export const ATTACK_WINDOW = 2;
 /** Repeat releases this close together are one volley, not a new attack. */
 const VOLLEY_GAP = 1;
+
+/** A Cortex link: one record per charged bolt between two nodes, never per end or spark. */
+interface Bolt {
+  arc: number;
+  a: number;
+  b: number;
+  width: number;
+  live: boolean;
+  seg: number;
+  bait?: "zap" | "flip" | "eat";
+  lured: boolean;
+  baited: Array<number>;
+}
+
+const BAIT_RANK = { zap: 0, flip: 1, eat: 2 } as const;
 
 interface Attack {
   no: number;
@@ -26,6 +42,7 @@ interface Attack {
   target?: string;
   lock?: number;
   reason?: string;
+  bolt?: Bolt;
 }
 
 export interface AttackLink {
@@ -114,6 +131,47 @@ export class AttackLedger {
       case "antibodyFire":
         this.release(sim, e.id, "volley");
         break;
+      case "linkTell":
+        this.tellBolt(sim, e);
+        break;
+      case "linkFire": {
+        const a = this.bolt(e.arc);
+        if (a && a.rel === null) {
+          a.rel = sim.time;
+          a.last = sim.time;
+        }
+        break;
+      }
+      case "linkEnd": {
+        const a = this.bolt(e.arc);
+        if (a?.bolt) {
+          a.bolt.live = false;
+        }
+        break;
+      }
+      case "linkCancel": {
+        const a = this.bolt(e.arc);
+        if (a && a.rel === null) {
+          this.resolve(sim, a, "cancel");
+        }
+        break;
+      }
+      case "linkBait": {
+        const b = this.bolt(e.arc)?.bolt;
+        if (b) {
+          b.baited.push(e.id);
+          b.lured ||= e.lured;
+          this.bait(b, e.edible ? "flip" : "zap");
+        }
+        break;
+      }
+      case "eat":
+        for (const a of this.live) {
+          if (a.bolt?.baited.includes(e.id)) {
+            this.bait(a.bolt, "eat");
+          }
+        }
+        break;
       default:
         break;
     }
@@ -127,6 +185,13 @@ export class AttackLedger {
     const v = sim.view;
     const ms = dt * 1000;
     for (const a of this.live) {
+      if (a.bolt) {
+        this.watchBolt(sim, a, a.bolt, ms, zones);
+        if (a.rel !== null && sim.time - a.last > ATTACK_WINDOW) {
+          this.resolve(sim, a, a.hit ? "hit" : "nohit");
+        }
+        continue;
+      }
       const c = sim.creatureById(a.id);
       if (c?.alive) {
         if (a.rel === null && c.x >= v.x && c.x <= v.x + v.w && c.y >= v.y && c.y <= v.y + v.h) {
@@ -147,11 +212,16 @@ export class AttackLedger {
     }
   }
 
-  /** The released attack whose own actor made this contact, if any. */
-  link(byId: number, now: number): AttackLink | null {
+  /** The released attack whose own actor (or, for a bolt, whose own arc) made this contact, if any. */
+  link(byId: number, now: number, arcId?: number): AttackLink | null {
     let found: Attack | undefined;
     for (const a of this.live) {
-      if (byId > 0 && a.id === byId && a.rel !== null && now - a.last <= ATTACK_WINDOW) {
+      if (a.rel === null || now - a.last > ATTACK_WINDOW) {
+        continue;
+      }
+      const own =
+        arcId === undefined ? !a.bolt && byId > 0 && a.id === byId : a.bolt?.arc === arcId;
+      if (own) {
         found = a;
       }
     }
@@ -176,7 +246,85 @@ export class AttackLedger {
 
   /** The actor's attack of this kind that is still in its tell. */
   private telling(id: number, kind: string): Attack | undefined {
-    return this.live.find((a) => a.id === id && a.rel === null && a.kind === kind);
+    return this.live.find((a) => !a.bolt && a.id === id && a.rel === null && a.kind === kind);
+  }
+
+  private bolt(arc: number): Attack | undefined {
+    return this.live.find((a) => a.bolt?.arc === arc);
+  }
+
+  private bait(b: Bolt, outcome: "zap" | "flip" | "eat"): void {
+    if (b.bait === undefined || BAIT_RANK[outcome] > BAIT_RANK[b.bait]) {
+      b.bait = outcome;
+    }
+  }
+
+  private tellBolt(sim: TrackedSim, e: Extract<SimEvent, { type: "linkTell" }>): void {
+    this.live.push({
+      no: ++this.no,
+      id: e.actor,
+      actor: sim.creatureById(e.actor)?.species.id ?? "unknown",
+      kind: e.harmless ? "preview" : "link",
+      start: sim.time,
+      rel: null,
+      last: sim.time,
+      readMs: 0,
+      covMs: 0,
+      gap: Number.POSITIVE_INFINITY,
+      hit: false,
+      bolt: {
+        arc: e.arc,
+        a: e.a,
+        b: e.b,
+        width: e.width,
+        live: true,
+        seg: 0,
+        lured: false,
+        baited: [],
+      },
+    });
+  }
+
+  /** Tell read and closest approach measured on the bolt itself: the point nearest the player. */
+  private watchBolt(
+    sim: TrackedSim,
+    a: Attack,
+    b: Bolt,
+    ms: number,
+    zones: ReadonlyArray<ViewZone>,
+  ): void {
+    const na = sim.creatureById(b.a);
+    const nb = sim.creatureById(b.b);
+    if (!b.live || !na?.alive || !nb?.alive) {
+      return;
+    }
+    const p = sim.player;
+    const v = sim.view;
+    const dx = nb.x - na.x;
+    const dy = nb.y - na.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const ax = na.x + (dx / d) * na.r * ARC_INSET;
+    const ay = na.y + (dy / d) * na.r * ARC_INSET;
+    const bx = nb.x - (dx / d) * nb.r * ARC_INSET;
+    const by = nb.y - (dy / d) * nb.r * ARC_INSET;
+    const vx = bx - ax;
+    const vy = by - ay;
+    const l2 = vx * vx + vy * vy;
+    const u = l2 > 0 ? Math.min(1, Math.max(0, ((p.x - ax) * vx + (p.y - ay) * vy) / l2)) : 0;
+    const x = ax + vx * u;
+    const y = ay + vy * u;
+    if (a.rel === null && x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h) {
+      if (underControl(v, zones, x, y)) {
+        a.covMs += ms;
+      } else {
+        a.readMs += ms;
+      }
+    }
+    const gap = Math.hypot(p.x - x, p.y - y) - b.width - p.r;
+    if (gap < a.gap) {
+      a.gap = gap;
+      b.seg = u;
+    }
   }
 
   private start(sim: TrackedSim, id: number, kind: string, target?: string): void {
@@ -211,7 +359,12 @@ export class AttackLedger {
       return;
     }
     const recent = this.live.find(
-      (x) => x.id === id && x.rel !== null && x.kind === kind && sim.time - x.last <= VOLLEY_GAP,
+      (x) =>
+        !x.bolt &&
+        x.id === id &&
+        x.rel !== null &&
+        x.kind === kind &&
+        sim.time - x.last <= VOLLEY_GAP,
     );
     if (recent) {
       recent.last = sim.time;
@@ -223,7 +376,7 @@ export class AttackLedger {
 
   private cancel(sim: TrackedSim, id: number, kind?: string, reason?: string): void {
     for (const a of this.live) {
-      if (a.id === id && a.rel === null && (kind === undefined || a.kind === kind)) {
+      if (!a.bolt && a.id === id && a.rel === null && (kind === undefined || a.kind === kind)) {
         a.reason = reason;
         this.resolve(sim, a, "cancel");
       }
@@ -252,6 +405,13 @@ export class AttackLedger {
     }
     if (a.reason !== undefined) {
       record.reason = a.reason;
+    }
+    if (a.bolt) {
+      record.seg = Number.isFinite(a.gap) ? a.bolt.seg : null;
+      if (a.bolt.bait !== undefined) {
+        record.bait = a.bolt.bait;
+        record.lured = a.bolt.lured;
+      }
     }
     this.emit("attack", record);
   }
