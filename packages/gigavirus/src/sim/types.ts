@@ -193,6 +193,8 @@ export interface DirectorTuning {
   graceTime: number;
   graceSafeScreens: number;
   graceFadeTime: number;
+  /** With a feed pace: the grace ends when she first reaches its first wave edge, but not before this. */
+  graceBanked?: number;
   debutGap: number;
   introGap: number;
   rimFoodBand: number;
