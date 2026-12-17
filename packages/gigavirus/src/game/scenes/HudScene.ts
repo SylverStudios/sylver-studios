@@ -11,6 +11,8 @@ import { planBankedPips } from "../ui/bankedPips.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import type { Box } from "../ui/fitPlan.ts";
+import { fitHud } from "../ui/hudFit.ts";
+import type { HudFit } from "../ui/hudFit.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { COLORS, nine, pixelText, textScale, titleRoom, touchReach } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
@@ -166,6 +168,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private promptPlate!: Phaser.GameObjects.Rectangle;
   private levelFlash = 0;
   private bankedT = 0;
+  private hudFit: HudFit | null = null;
+  private scoreW = 0;
+  private multW = 0;
+  private capsidCount!: Phaser.GameObjects.BitmapText;
   private lockT = 0;
   private locked = false;
   private bossFlash = 0;
@@ -218,6 +224,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.padDim = 0;
     this.levelFlash = 0;
     this.bankedT = 0;
+    this.hudFit = null;
+    this.scoreW = 0;
+    this.multW = 0;
     this.lockT = 0;
     this.locked = false;
     this.bossFlash = 0;
@@ -234,6 +243,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
       outline: true,
       originX: 1,
       originY: 0,
+    });
+    this.capsidCount = pixelText(this, 0, 0, "", {
+      size: 1,
+      bold: true,
+      outline: true,
+      originX: 0,
+      originY: 0.5,
     });
     this.multText = pixelText(this, 0, 0, "", {
       size: 1,
@@ -313,12 +329,45 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private bars(): BarLayout {
+    const f = this.hudFit ?? this.fitTop();
+    return { x: f.x, w: f.w, y: f.y, compact: f.compact };
+  }
+
+  private fitTop(): HudFit {
     const L = services.layout;
     const u = L.ui;
-    const compact = L.uiW < 300;
-    const w = (compact ? Math.min(160, L.uiW - 40) : Math.min(110, Math.floor(L.uiW * 0.36))) * u;
-    const y = compact ? L.safe.top + 34 * u : L.safe.top + 8 * u;
-    return { x: Math.round(L.w / 2 - w / 2), w, y, compact };
+    const full = services.art.get("ui.capsid.full");
+    const sim = run.sim;
+    const boss = sim?.phase === "boss" && sim.boss !== undefined;
+    if (sim) {
+      this.levelText.setText(`LV ${sim.player.level}`);
+      this.capsidCount.setText(`${sim.player.capsid}/${sim.player.maxCapsid}`);
+    }
+    this.scoreW = Math.max(this.scoreW, this.scoreText.displayWidth);
+    this.multW = Math.max(this.multW, this.multText.text ? this.multText.displayWidth : 0);
+    this.hudFit = fitHud({
+      w: L.w,
+      h: L.h,
+      safe: L.safe,
+      u,
+      uiW: L.uiW,
+      capsid: {
+        count: sim?.player.maxCapsid ?? 0,
+        fw: full.fw,
+        fh: full.fh,
+        scale: Math.max(1, Math.round(u * 0.8)),
+      },
+      boss,
+      label: { w: this.levelText.displayWidth, h: this.levelText.displayHeight },
+      score: { w: this.scoreW, h: this.scoreText.displayHeight },
+      line: this.levelText.displayHeight,
+      multW: this.multW,
+      countW: this.capsidCount.displayWidth,
+      meterW: this.meterLabel.displayWidth,
+      meterH: this.meterLabel.displayHeight,
+      youW: this.youText.displayWidth,
+    });
+    return this.hudFit;
   }
 
   private contestLayout(): ContestLayout {
@@ -333,6 +382,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private readonly layout = (): void => {
+    this.hudFit = null;
     const L = services.layout;
     const u = L.ui;
     const safe = L.safe;
@@ -349,6 +399,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.multText.setPosition(L.w - safe.right - pad - 22 * u, safe.top + pad + 22 * u);
       this.levelText.setOrigin(1, 0.5);
     }
+    this.meterLabel.setCenterAlign();
+    this.meterLabel.setMaxWidth(Math.floor(L.w - safe.left - safe.right - 12 * u));
     this.promptText.setPosition(L.w / 2, Math.round(L.h * (L.portrait ? 0.7 : 0.74)));
     this.fitPromptPlate();
     this.lungeBtn.setScale(padArtScale(L.dpr));
@@ -368,6 +420,23 @@ export class HudScene extends Phaser.Scene implements HudApi {
       return;
     }
     const p = sim.player;
+    this.shownScore += (sim.score - this.shownScore) * Math.min(1, dt * 10);
+    if (Math.abs(sim.score - this.shownScore) < 1) {
+      this.shownScore = sim.score;
+    }
+    this.scoreText.setText(Math.round(this.shownScore).toLocaleString("en-US"));
+    if (p.frenzy > 0) {
+      this.multText.setText(`FRENZY ${p.frenzy}  x${sim.scoreMultiplier().toFixed(1)}`);
+      this.multText.setTint(
+        p.frenzy >= 20 ? COLORS.gold : p.frenzy >= 10 ? COLORS.pink : COLORS.aqua,
+      );
+    } else {
+      this.multText.setText("");
+    }
+    const wasCompact = this.hudFit?.compact;
+    if (this.fitTop().compact !== wasCompact) {
+      this.layout();
+    }
     this.fpsAvg = this.fpsAvg * 0.95 + (1 / Math.max(dt, 1 / 240)) * 0.05;
     const visible = run.hudVisible && run.letterbox < 0.5;
     this.drawLetterbox(g);
@@ -388,13 +457,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const row = visible && boss ? this.contestLayout().timerRow : null;
       this.multText.y = row
         ? row.y + row.h + 2 * services.layout.ui
-        : bars.y + 26 * services.layout.ui;
+        : Math.max(
+            bars.y + 26 * services.layout.ui,
+            this.meterLabel.y + this.meterLabel.displayHeight,
+          );
     }
     this.youText.setVisible(visible && boss !== undefined);
     this.levelText.setVisible(visible && !boss);
     this.meterLabel.setVisible(visible);
     this.scoreText.setVisible(visible);
-    this.multText.setVisible(visible);
+    this.multText.setVisible(visible && this.hudFit?.multHidden !== true);
     this.pauseBtn.setVisible(visible);
     const promptOn = this.threatCard.length === 0 && !run.paused;
     this.promptText.setVisible(promptOn);
@@ -403,21 +475,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.play?.setPromptBox(
       plate ? { x: plate.x, y: plate.y, w: plate.width, h: plate.height } : null,
     );
-    this.shownScore += (sim.score - this.shownScore) * Math.min(1, dt * 10);
-    if (Math.abs(sim.score - this.shownScore) < 1) {
-      this.shownScore = sim.score;
-    }
-    this.scoreText.setText(Math.round(this.shownScore).toLocaleString("en-US"));
-    if (p.frenzy > 0) {
-      this.multText.setText(`FRENZY ${p.frenzy}  x${sim.scoreMultiplier().toFixed(1)}`);
-      this.multText.setTint(
-        p.frenzy >= 20 ? COLORS.gold : p.frenzy >= 10 ? COLORS.pink : COLORS.aqua,
-      );
-    } else {
-      this.multText.setText("");
-    }
     if (!bars.compact) {
-      this.placeChain(visible && boss !== undefined);
+      this.placeChain();
     }
     if (visible && !boss) {
       this.drawBanked(g, sim.pendingLevels, dt);
@@ -462,17 +521,28 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const u = L.ui;
     const full = services.art.get("ui.capsid.full");
     const empty = services.art.get("ui.capsid.empty");
-    const scale = Math.max(1, Math.round(u * 0.8));
+    const fit = this.hudFit;
+    const scale = fit?.capsidScale ?? Math.max(1, Math.round(u * 0.8));
+    const perRow = fit?.capsidPerRow ?? Math.max(1, max);
+    const count = fit?.capsidMode === "count";
     while (this.pips.length < max) {
       this.pips.push(this.add.image(0, 0, full.tex).setOrigin(0, 0));
     }
     const pad = 6 * u;
+    const x0 = L.safe.left + pad;
+    const y0 = L.safe.top + pad;
     this.pips.forEach((pip, i) => {
-      pip.setVisible(visible && i < max);
-      pip.setTexture(i < capsid ? full.tex : empty.tex);
+      const shown = count ? i === 0 && max > 0 : i < max;
+      pip.setVisible(visible && shown);
+      pip.setTexture((count ? capsid > 0 : i < capsid) ? full.tex : empty.tex);
       pip.setScale(scale);
-      pip.setPosition(L.safe.left + pad + i * (full.fw * scale + 2 * u), L.safe.top + pad);
+      pip.setPosition(
+        x0 + (i % perRow) * (full.fw * scale + 2 * u),
+        y0 + Math.floor(i / perRow) * (full.fh * scale + 2 * u),
+      );
     });
+    this.capsidCount.setVisible(visible && count && max > 0);
+    this.capsidCount.setPosition(x0 + full.fw * scale + 2 * u, y0 + (full.fh * scale) / 2);
   }
 
   private drawGrowth(
@@ -567,13 +637,17 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private capsidStrip(): Box {
-    const shown = this.pips.filter((pip) => pip.visible);
+    const shown = [...this.pips, this.capsidCount].flatMap((o) =>
+      o.visible ? [o.getBounds()] : [],
+    );
     if (shown.length === 0) {
       return { x: 0, y: 0, w: 0, h: 0 };
     }
-    const first = shown[0].getBounds();
-    const last = shown.at(-1)!.getBounds();
-    return { x: first.x, y: first.y, w: last.right - first.x, h: first.height };
+    const x = Math.min(...shown.map((b) => b.x));
+    const y = Math.min(...shown.map((b) => b.y));
+    const r = Math.max(...shown.map((b) => b.right));
+    const bottom = Math.max(...shown.map((b) => b.bottom));
+    return { x, y, w: r - x, h: bottom - y };
   }
 
   private drawPadlock(g: Phaser.GameObjects.Graphics, cx: number, cy: number, u: number): void {
@@ -611,7 +685,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     g.fillRect(x, y, Math.round(w * prog), h);
     this.meterLabel.setText(sim.phase === "critical" ? "THE APEX APPROACHES" : "CRITICAL MASS");
     this.meterLabel.setTint(0xff_b8_a8);
-    this.meterLabel.setPosition(L.w / 2, y + h + 2 * u);
+    this.meterLabel.setPosition(this.hudFit?.meterX.feed ?? x + w / 2, y + h + 2 * u);
   }
 
   private drawContest(
@@ -676,21 +750,22 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const cue = def.cue ? `${run.bossName}  -  ${def.cue}` : run.bossName;
     this.meterLabel.setText(boss.edible ? (def.devourCue ?? `${run.bossName}  -  BITE IT`) : cue);
     this.meterLabel.setTint(boss.edible ? COLORS.aqua : def.labelColor);
-    this.meterLabel.setPosition(L.w / 2, labelY);
+    const mx = this.hudFit?.meterX.boss ?? x + w / 2;
+    this.meterLabel.setPosition(mx, labelY);
     const lw = this.meterLabel.width;
     for (let i = 0; i < parts.total; i++) {
       g.fillStyle(i < parts.left ? def.partColor : def.partEmptyColor, 1);
-      g.fillRect(L.w / 2 + lw / 2 + 4 * u + i * 4 * u, labelY + u, 3 * u, 3 * u);
+      g.fillRect(mx + lw / 2 + 4 * u + i * 4 * u, labelY + u, 3 * u, 3 * u);
     }
   }
 
-  private placeChain(contest: boolean): void {
+  private placeChain(): void {
     const L = services.layout;
     const u = L.ui;
     const m = this.multText;
     const label = this.meterLabel;
     m.y = L.safe.top + 28 * u;
-    if (!contest || m.text === "") {
+    if (m.text === "") {
       return;
     }
     const gap = 4 * u;
@@ -1773,7 +1848,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   capsidLost(capsid: number): void {
-    const pip = this.pips[capsid];
+    const pip = this.pips[this.hudFit?.capsidMode === "count" ? 0 : capsid];
     if (!pip) {
       return;
     }
