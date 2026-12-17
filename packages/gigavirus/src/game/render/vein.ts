@@ -46,8 +46,8 @@ const SPAN_H = 32;
 /** The tip's rounded end: centre and radius in texels along +X from its pivot. */
 const TIP_CX = 20;
 const TIP_R = 24;
-/** Share of the arm the tell shows as a loaded stub before it straightens. */
-const STUB = 0.2;
+/** Share of the arm the tell shows as a loaded stub, crook clear of her rim, before it straightens. */
+const STUB = 0.42;
 /** fx.macrophage.pinch cells start at these miss ages (s); the neck hides at the last. */
 const PINCH_AT = [0, 0.07, 0.14, 0.21, 0.28, 0.34, 0.4, 0.46] as const;
 /** The sheet's root and the tip that reaches the first drop, in texels along +X. */
