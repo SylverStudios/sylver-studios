@@ -688,6 +688,14 @@
     "loop": false
   },
   {
+    "key": "sfx.colony.lash",
+    "files": ["sfx.colony.lash.ogg", "sfx.colony.lash.mp3"],
+    "type": "sfx",
+    "volume": 0.95,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.colony.flip",
     "files": ["sfx.colony.flip.ogg", "sfx.colony.flip.mp3"],
     "type": "sfx",
