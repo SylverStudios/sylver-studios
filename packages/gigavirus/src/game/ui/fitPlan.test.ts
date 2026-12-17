@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { uiUnit } from "../layout.ts";
-import { IDENTITY, minUnit, planFit } from "./fitPlan.ts";
+import { IDENTITY, minUnit, planFit, wholeScale } from "./fitPlan.ts";
 import type { Box, FitPlan } from "./fitPlan.ts";
 
 interface Size {
@@ -165,6 +165,26 @@ describe("menu fit rule", () => {
     expect(plan.scrollMin).toBe(plan.scrollMax);
   });
 
+  it("keeps an anchored menu's top where it was laid out, fitting or scrolling", () => {
+    const view = { w: 1107, h: 906 };
+    const fit = (h: number): FitPlan =>
+      planFit({
+        content: { x: 300, y: 40, w: 500, h },
+        avail: { x: 0, y: 0, ...view },
+        view,
+        ui: 4,
+        minUnit: minUnit(4, 1, false),
+        pad: 8,
+        maxUnit: 3,
+        anchor: true,
+      });
+    for (const h of [300, 900, 1400]) {
+      const plan = fit(h);
+      const top = screen(plan, { x: 300, y: 40, w: 500, h }, plan.scrollMin, view);
+      expect(top.y).toBeCloseTo(40, 0);
+    }
+  });
+
   it("recentres after a resize even when the content fits", () => {
     const plan = planFit({
       content: { x: 0, y: 0, w: 200, h: 200 },
@@ -178,5 +198,32 @@ describe("menu fit rule", () => {
     expect(plan.zoom).toBe(1);
     expect(plan.scrollX).toBe(-400);
     expect(plan.scrollMin).toBe(-300);
+  });
+});
+
+describe("whole effective scale through the zoom step", () => {
+  it("lands every text scale on whole device pixels, never larger than laid out", () => {
+    for (let ui = 3; ui <= 8; ui++) {
+      for (let k = minUnit(ui, 1, false); k < ui; k++) {
+        const zoom = k / ui;
+        for (let base = 1; base <= 12; base++) {
+          const effective = wholeScale(base, zoom) * zoom;
+          expect(Math.abs(effective - Math.round(effective))).toBeLessThan(1e-9);
+          expect(effective).toBeLessThanOrEqual(Math.max(1, base * zoom) + 1e-9);
+          expect(effective).toBeGreaterThan(base * zoom - 1);
+        }
+      }
+    }
+  });
+
+  it("snaps SLOP-19's 1107x906 cases: body 2.25 to 2, heading 4.5 to 4, badge 1.5 to 1", () => {
+    expect(wholeScale(3, 0.75) * 0.75).toBeCloseTo(2);
+    expect(wholeScale(6, 0.75) * 0.75).toBeCloseTo(4);
+    expect(wholeScale(2, 0.75) * 0.75).toBeCloseTo(1);
+  });
+
+  it("keeps scales that are already whole, and every scale at zoom 1", () => {
+    expect(wholeScale(4, 0.75)).toBe(4);
+    expect(wholeScale(3, 1)).toBe(3);
   });
 });

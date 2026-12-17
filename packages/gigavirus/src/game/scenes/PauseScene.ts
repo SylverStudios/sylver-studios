@@ -4,7 +4,15 @@ import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { MenuView } from "../ui/menuView.ts";
-import { COLORS, MenuNav, PixelButton, nine, pixelText, touchUnits } from "../ui/widgets.ts";
+import {
+  COLORS,
+  MenuNav,
+  PixelButton,
+  nine,
+  pixelText,
+  textScale,
+  touchUnits,
+} from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -36,7 +44,7 @@ export function mutationRow(scene: Phaser.Scene, cx: number, y: number, maxW: nu
         originY: 1,
         color: COLORS.gold,
       });
-      t.setScale(Math.max(1, Math.round(u * 0.5)));
+      t.setScale(textScale(0.5));
     }
   }
   return rows * (cell + 2 * u);
@@ -116,7 +124,7 @@ export class PauseScene extends Phaser.Scene {
       color: COLORS.aqua,
     });
     const showScheme = (): void => {
-      const s = Math.max(1, Math.round(u));
+      const s = textScale();
       scheme.setScale(s);
       scheme.setText(this.play?.playInput.schemeLabel() ?? "");
       const fit = (pw - 14) * u;

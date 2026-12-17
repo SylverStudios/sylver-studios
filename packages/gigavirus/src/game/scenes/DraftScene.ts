@@ -7,7 +7,7 @@ import { runStrain } from "../meta.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
 import { telemetry } from "../telemetry/index.ts";
-import { LINE_HEIGHT } from "../ui/font.ts";
+import { bodyFloor } from "../ui/bodyFloor.ts";
 import { sfx } from "../ui/metaUi.ts";
 import {
   COLORS,
@@ -16,6 +16,7 @@ import {
   bindPress,
   nine,
   pixelText,
+  textScale,
   titleRoom,
 } from "../ui/widgets.ts";
 import { MenuView } from "../ui/menuView.ts";
@@ -56,6 +57,8 @@ interface Geometry {
   ch: number;
   gap: number;
   midY: number;
+  top: number;
+  bottom: number;
 }
 
 interface CardFace {
@@ -64,12 +67,6 @@ interface CardFace {
   change: string | null;
   room: number;
   gap: number;
-}
-
-const BODY_MIN_CSS_PX = 18;
-
-function bodyFloor(): number {
-  return Math.ceil((BODY_MIN_CSS_PX * services.layout.dpr) / LINE_HEIGHT);
 }
 
 function stackHeight(texts: ReadonlyArray<Phaser.GameObjects.BitmapText>, gap: number): number {
@@ -102,7 +99,7 @@ function fitBody(face: CardFace): Array<Phaser.GameObjects.BitmapText> {
     rule?.destroy();
     body = rest;
   }
-  const floor = bodyFloor();
+  const floor = bodyFloor(services.layout.dpr);
   while (stackHeight(body, gap) > room && body.every((t) => t.scaleX > floor)) {
     for (const t of body) {
       t.setScale(t.scaleX - 1);
@@ -131,6 +128,8 @@ export class DraftScene extends Phaser.Scene {
   private regionTop = 0;
   private grid = false;
   private bodySize = 1;
+  private drop = 0;
+  private view: MenuView | null = null;
 
   constructor() {
     super("Draft");
@@ -158,6 +157,8 @@ export class DraftScene extends Phaser.Scene {
     this.banishBtn = null;
     this.buildBtn = null;
     this.bodySize = 1;
+    this.drop = 0;
+    this.view = null;
     const sim = run.sim;
     const play = this.play;
     if (!sim || !play) {
@@ -193,6 +194,7 @@ export class DraftScene extends Phaser.Scene {
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 260 });
     const view = new MenuView(this);
+    this.view = view;
     this.grid = !evo && L.w / L.h > 1.05 && n >= 4;
     const grid = this.grid;
     const top = L.safe.top + (grid ? 13 : L.portrait ? 40 : 22) * u;
@@ -228,7 +230,7 @@ export class DraftScene extends Phaser.Scene {
     this.hintText = L.touch
       ? "Tap a card"
       : `Click, or press 1-${n}${reroll ? "   R: reroll" : ""}${banish ? "   B: banish" : ""}   I: build`;
-    const hint = pixelText(this, L.w / 2, L.h - L.safe.bottom - 12 * u, this.hintText, {
+    const hint = pixelText(this, L.w / 2, L.h - L.safe.bottom - 12 * u + this.drop, this.hintText, {
       size: 1,
       outline: true,
       color: COLORS.dim,
@@ -317,6 +319,8 @@ export class DraftScene extends Phaser.Scene {
         cw: Math.min(170, Math.floor((L.uiW - 16 - (cols - 1) * gap) / cols)),
         ch: Math.min(90, Math.floor((regionH - (rows - 1) * gap) / rows)),
         midY,
+        top: regionTop,
+        bottom: regionBottom,
       };
     }
     if (horizontal) {
@@ -329,6 +333,8 @@ export class DraftScene extends Phaser.Scene {
         cw: Math.min(128, Math.floor((L.uiW - (n >= 4 ? 14 : 24) - (n - 1) * gap) / n)),
         ch: Math.min(176, Math.floor(regionH)),
         midY,
+        top: regionTop,
+        bottom: regionBottom,
       };
     }
     const gap = n >= 5 ? 5 : 8;
@@ -340,6 +346,8 @@ export class DraftScene extends Phaser.Scene {
       cw: Math.min(210, L.uiW - 16),
       ch: Math.min(96, Math.floor((regionH - (n - 1) * gap) / n)),
       midY,
+      top: regionTop,
+      bottom: regionBottom,
     };
   }
 
@@ -363,17 +371,55 @@ export class DraftScene extends Phaser.Scene {
   private placeCards(offers: ReadonlyArray<MutationDef>, delay: number): void {
     const n = offers.length;
     const g = this.geometry(n);
+    const u = services.layout.ui;
     this.bodySize = this.dealBodySize(offers, g);
+    for (let k = 0; k < 6; k++) {
+      const over = this.overflow(offers, g);
+      if (over <= 0) {
+        break;
+      }
+      g.ch += Math.ceil(over / u);
+    }
+    const rows = g.grid ? Math.ceil(n / g.cols) : g.horizontal ? 1 : n;
+    const total = (rows * g.ch + (rows - 1) * g.gap) * u;
+    this.drop = Math.max(0, total - (g.bottom - g.top));
+    if (this.drop > 0) {
+      g.midY = Math.round(g.top + total / 2);
+    }
     for (const [i, def] of offers.entries()) {
       const at = this.slot(g, i, n);
       this.cards.push(this.makeCard(def, i, at.x, at.y, g, delay));
+    }
+    this.placeChrome();
+  }
+
+  private overflow(offers: ReadonlyArray<MutationDef>, g: Geometry): number {
+    let worst = 0;
+    for (const def of offers) {
+      const face = this.cardFace(def, g, this.bodySize);
+      const body = fitBody(face);
+      worst = Math.max(worst, stackHeight(body, face.gap) - face.room);
+      face.name.destroy();
+      for (const t of body) {
+        t.destroy();
+      }
+    }
+    return worst;
+  }
+
+  private placeChrome(): void {
+    const L = services.layout;
+    const u = L.ui;
+    this.hint?.setY(L.h - L.safe.bottom - 12 * u + this.drop);
+    for (const b of [this.rerollBtn, this.banishBtn, this.buildBtn]) {
+      b?.setY(L.h - L.safe.bottom - 27 * u + this.drop);
     }
   }
 
   private buildTools(reroll: boolean, banish: boolean): void {
     const L = services.layout;
     const u = L.ui;
-    const y = L.h - L.safe.bottom - 27 * u;
+    const y = L.h - L.safe.bottom - 27 * u + this.drop;
     const count = 1 + (reroll ? 1 : 0) + (banish ? 1 : 0);
     const bw = Math.min(76, Math.floor((L.uiW - 16 - (count - 1) * 6) / count));
     let slot = 0;
@@ -461,6 +507,7 @@ export class DraftScene extends Phaser.Scene {
     this.cards = [];
     this.placeCards(fresh, 120);
     this.paintTools();
+    this.view?.fit(true);
     this.time.delayedCall(380, () => {
       this.armed = true;
     });
@@ -548,8 +595,10 @@ export class DraftScene extends Phaser.Scene {
   }
 
   private dealBodySize(offers: ReadonlyArray<MutationDef>, g: Geometry): number {
-    const u = services.layout.ui;
-    let size = Math.max(Math.round(u * (g.horizontal || g.grid ? 0.75 : 1)), bodyFloor());
+    let size = Math.max(
+      textScale(g.horizontal || g.grid ? 0.75 : 1),
+      bodyFloor(services.layout.dpr),
+    );
     for (const def of offers) {
       const face = this.cardFace(def, g, size);
       const body = fitBody(face);
