@@ -1160,6 +1160,16 @@
     "loop": false
   },
   {
+    "key": "icon.gene.agility",
+    "file": "icon.gene.agility.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "icon.gene.banish",
     "file": "icon.gene.banish.png",
     "type": "image",
@@ -1212,6 +1222,16 @@
   {
     "key": "icon.gene.reinforced",
     "file": "icon.gene.reinforced.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.gene.repair",
+    "file": "icon.gene.repair.png",
     "type": "image",
     "frameWidth": 32,
     "frameHeight": 32,
