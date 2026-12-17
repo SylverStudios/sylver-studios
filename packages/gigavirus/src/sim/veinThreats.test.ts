@@ -399,9 +399,11 @@ describe("Vein threat host", () => {
     sim.godMode = true;
     stepN(sim, 1);
     expect(gate.age(shot.id, sim.time)).toBeGreaterThan(0.8);
-    const inherited = gate.credit(shot, sim.threatHost()).inheritMs;
-    expect(inherited).toBe(Math.round((gate.age(shot.id, sim.time) - shot.age) * 1000));
-    expect(inherited).toBeGreaterThanOrEqual(780);
+    const credit = gate.credit(shot, sim.threatHost());
+    expect(credit.inheritMs).toBeGreaterThanOrEqual(780);
+    expect(
+      Math.abs(credit.creditMs - credit.visibleMs - credit.railMs - credit.inheritMs),
+    ).toBeLessThanOrEqual(2);
     sim.setControlZones([{ x: (shot.x - WIDE.x) / WIDE.w, y: (shot.y - WIDE.y) / WIDE.h, r: 0.1 }]);
     stepN(sim, 1);
     expect(gate.age(shot.id, sim.time)).toBe(0);

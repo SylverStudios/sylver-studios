@@ -159,17 +159,18 @@ describe("playtest report", () => {
       gatedHit(33, "edge", 1300, 1250, 0, 1300),
       gatedHit(34, "visible", 1217, 1208, 417, 0, 800),
       gatedHit(35, "visible", 1300, 1140, 500, 300),
+      gatedHit(37, "visible", 1217, 1208, 400, 0, 800),
       older,
     ]);
     const opts = parseArgs(["--db", ":memory:", "--only", "all"]);
     const md = render(load(db, opts), opts, ":memory:", new Date(0));
-    expect(md).toContain("| dish | 5 | 4 | 80% | 1 | 2 | 1 |");
+    expect(md).toContain("| dish | 6 | 5 | 83% | 1 | 2 | 2 |");
     expect(md).toContain("| dish | edge rail only | 1 | 0.00 | 1.30 | 0.00 / 1.30 / 1.30 / 1.25 |");
     expect(md).toContain("| dish | rail | 1 | 0.60 | 0.70 | 0.60 / 0.70 / 1.30 / 1.14 |");
     expect(md).toContain(
       "| dish | rail + earlier sight | 1 | 0.50 | 0.30 | 0.50 / 0.30 / 1.30 / 1.14 |",
     );
-    expect(md).toContain("| dish | shooter's tell | 1 | 0.42 | 0.00 | 0.42 / 0.00 / 1.22 / 1.21 |");
+    expect(md).toContain("| dish | shooter's tell | 2 | 0.41 | 0.00 | 0.40 / 0.00 / 1.22 / 1.21 |");
     const plain = render(load(seeded(), opts), opts, ":memory:", new Date(0));
     expect(plain).toContain("No hits carry the gate's measured credit.");
   });

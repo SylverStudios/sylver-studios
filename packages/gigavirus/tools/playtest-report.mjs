@@ -282,8 +282,8 @@ function hitsSection(runs) {
 }
 
 const MEASURED = ["creditMs", "need", "visibleMs", "railMs", "inheritMs"];
-/** Credit beyond on-screen, rail and inherited time smaller than this is rounding, not a source. */
-const FRAME_MS = 17;
+/** Credit left beyond on-screen, rail and inherited time, up to one 60 Hz tick plus rounding, is not a source. */
+const TICK_MS = 20;
 
 /** What else sat in a short read's credited stretch; present, not proof it supplied the rest. */
 function creditSources(h) {
@@ -297,7 +297,7 @@ function creditSources(h) {
   if (h.inheritMs > 0) {
     from.push("shooter's tell");
   }
-  if (h.creditMs - h.visibleMs - h.railMs - h.inheritMs >= FRAME_MS) {
+  if (h.creditMs - h.visibleMs - h.railMs - h.inheritMs > TICK_MS) {
     from.push("earlier sight");
   }
   return from.length > 0 ? from.join(" + ") : "unexplained";

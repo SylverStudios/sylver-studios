@@ -177,13 +177,19 @@ describe("threat gate", () => {
     board.sights.set(child.id, "seen");
     gate.update(hostAt(sim, 1.5), board);
     expect(gate.born.has(child.id)).toBe(false);
-    child.age = 0.2;
     expect(gate.credit(child, hostAt(sim, 1.5))).toMatchObject({
       attackId: 99,
       creditMs: 500,
       visibleMs: 0,
       railMs: 0,
-      inheritMs: 300,
+      inheritMs: 500,
+    });
+    gate.update(hostAt(sim, 1.6), board);
+    expect(gate.credit(child, hostAt(sim, 1.6))).toMatchObject({
+      creditMs: 600,
+      visibleMs: 100,
+      railMs: 0,
+      inheritMs: 500,
     });
     const blind = body(sim, 0);
     gate.adopt(blind.id, 99);

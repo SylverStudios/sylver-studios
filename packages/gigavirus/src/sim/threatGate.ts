@@ -141,6 +141,7 @@ export class ThreatGate {
   readonly cue = new CueClock();
   private readonly bodyAt = new Map<number, number>();
   private readonly railS = new Map<number, number>();
+  private readonly streakAt = new Map<number, number>();
   private readonly onRail = new Set<number>();
   private lastT = Number.NEGATIVE_INFINITY;
   readonly seen = new Set<number>();
@@ -206,6 +207,7 @@ export class ThreatGate {
     const rail = this.railS.get(id);
     if (rail === undefined) {
       this.railS.set(id, 0);
+      this.streakAt.set(id, t);
     } else if (this.onRail.has(id)) {
       this.railS.set(id, rail + t - this.lastT);
     }
@@ -223,6 +225,7 @@ export class ThreatGate {
   private unstreak(id: number): void {
     this.bodyAt.delete(id);
     this.railS.delete(id);
+    this.streakAt.delete(id);
     this.onRail.delete(id);
   }
 
@@ -232,6 +235,7 @@ export class ThreatGate {
     const body = this.bodyAt.get(c.id);
     const age = this.cue.age(c.id, t);
     const owner = this.owner.get(c.id);
+    const observed = t - (this.streakAt.get(c.id) ?? t);
     return {
       attackId: owner ?? 0,
       cue: seen ? "visible" : "edge",
@@ -239,7 +243,7 @@ export class ThreatGate {
       needMs: Math.round((seen ? this.budget : this.hidden) * 1000),
       visibleMs: body === undefined ? 0 : Math.round((t - body) * 1000),
       railMs: Math.round((this.railS.get(c.id) ?? 0) * 1000),
-      inheritMs: owner === undefined ? 0 : Math.round(Math.max(0, age - c.age) * 1000),
+      inheritMs: owner === undefined ? 0 : Math.round(Math.max(0, age - observed) * 1000),
       reversalS: host.reversal,
     };
   }
@@ -315,6 +319,7 @@ export class ThreatGate {
     this.born.clear();
     this.bodyAt.clear();
     this.railS.clear();
+    this.streakAt.clear();
     this.onRail.clear();
   }
 
