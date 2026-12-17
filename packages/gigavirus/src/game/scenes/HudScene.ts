@@ -7,14 +7,21 @@ import type { Creature } from "../../sim/types.ts";
 import { padArtScale } from "../input/touchDash.ts";
 import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
+import { planBankedPips } from "../ui/bankedPips.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
+import type { Box } from "../ui/fitPlan.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { COLORS, nine, pixelText, textScale, titleRoom, touchReach } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
 import type { CalloutKind, HudApi } from "./hudBus.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
+
+function box(o: { getBounds(): Phaser.Geom.Rectangle }): Box {
+  const b = o.getBounds();
+  return { x: b.x, y: b.y, w: b.width, h: b.height };
+}
 
 function pauseReach(): number {
   return touchReach(18 * services.layout.ui) / 2;
@@ -95,7 +102,6 @@ interface PopBatch {
 
 const CALLOUT_MIN_HOLD = 600;
 const GROWTH_STALE_MS = 3000;
-const BANKED_PIPS_MAX = 5;
 const POP_BATCH_MS = 150;
 const POP_BATCH_MAX = 60;
 
@@ -371,7 +377,6 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.drawContest(g, sim, boss);
     } else if (visible) {
       this.drawGrowth(g, sim.levelProgress(), p.level, sim.growthLocked(), dt);
-      this.drawBanked(g, sim.pendingLevels, dt);
       this.drawMeter(g, sim);
     }
     if (boss && p.alive && run.letterbox < 0.5) {
@@ -413,6 +418,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     if (!bars.compact) {
       this.placeChain(visible && boss !== undefined);
+    }
+    if (visible && !boss) {
+      this.drawBanked(g, sim.pendingLevels, dt);
+    } else {
+      this.bankedT = 0;
     }
     this.drawFrenzyRing(g, sim);
     this.drawLungeIndicator(g, sim, visible);
@@ -513,24 +523,38 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   }
 
-  /** One pip per level whose draft is still owed, beside the level number, until that menu opens. */
+  /** One pip per level whose draft is still owed, by the level number, until that menu opens. */
   private drawBanked(g: Phaser.GameObjects.Graphics, banked: number, dt: number): void {
     this.bankedT = banked > 0 ? this.bankedT + dt : 0;
     if (banked <= 0) {
       return;
     }
-    const u = services.layout.ui;
-    const { x, y, compact } = this.bars();
-    const t = this.levelText;
-    const s = 6 * u;
-    const gap = 3 * u;
-    const n = Math.min(banked, BANKED_PIPS_MAX);
-    const x0 = compact ? x + t.displayWidth + 3 * u : t.x - t.displayWidth - 4 * u - n * (s + gap);
-    const cy = compact ? t.y - t.displayHeight / 2 : y + 5 * u * 0.5;
+    const L = services.layout;
+    const u = L.ui;
+    const { x, y, w, compact } = this.bars();
+    const avoid = [this.capsidStrip(), box(this.scoreText), box(this.pauseBtn)];
+    if (this.multText.text) {
+      avoid.push(box(this.multText));
+    }
+    const plan = planBankedPips({
+      n: banked,
+      u,
+      compact,
+      bar: { x, y, w, h: 5 * u },
+      label: box(this.levelText),
+      avoid,
+      view: {
+        x: L.safe.left,
+        y: L.safe.top,
+        w: L.w - L.safe.left - L.safe.right,
+        h: L.h - L.safe.top - L.safe.bottom,
+      },
+    });
+    const { s } = plan;
     const glow = 0.8 + 0.2 * Math.sin(this.bankedT * 5);
-    for (let i = 0; i < n; i++) {
-      const px = Math.round(x0 + i * (s + gap));
-      const py = Math.round(cy - s / 2);
+    for (let i = 0; i < plan.count; i++) {
+      const px = plan.x + i * (s + plan.gap);
+      const py = plan.y;
       g.fillStyle(0x02_0b_0c, 0.9);
       g.fillRect(px - u, py - u, s + 2 * u, s + 2 * u);
       g.fillStyle(0xe0_3c_ff, glow);
@@ -540,6 +564,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
       g.fillStyle(0xff_ff_ff, glow);
       g.fillRect(px + 2 * u, py + 2 * u, s - 4 * u, s - 4 * u);
     }
+  }
+
+  private capsidStrip(): Box {
+    const shown = this.pips.filter((pip) => pip.visible);
+    if (shown.length === 0) {
+      return { x: 0, y: 0, w: 0, h: 0 };
+    }
+    const first = shown[0].getBounds();
+    const last = shown.at(-1)!.getBounds();
+    return { x: first.x, y: first.y, w: last.right - first.x, h: first.height };
   }
 
   private drawPadlock(g: Phaser.GameObjects.Graphics, cx: number, cy: number, u: number): void {
