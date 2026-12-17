@@ -89,7 +89,7 @@ const DISH_RELEASE: Readonly<Record<DishAttackKind, string>> = {
   claim: "sfx.amoeba.lunge",
   inhale: "sfx.rotifer.inhale",
 };
-const THUMB_CSS = 24;
+export const THUMB_CSS = 24;
 
 function swimHint(mode: SteerMode): string {
   return services.layout.touch

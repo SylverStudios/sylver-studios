@@ -1,19 +1,24 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Box } from "./fitPlan.ts";
-import { planThreatCard } from "./threatCard.ts";
+import { boxDistance, planThreatCard } from "./threatCard.ts";
 import type { ThreatCardInput } from "./threatCard.ts";
 
-/** 393x681 @3 touch: u 5, the HUD rows end near 300 device px, DASH and the stick sit in the bottom fifth. */
+/**
+ * 393x681 @3 touch: u 5, the HUD rows end near 300 device px, the swimmer sits mid-screen with a 110 CSS px clear
+ * radius, DASH (pad and label) bottom right and the stick bottom left.
+ */
+const SWIMMER: Box = { x: 470, y: 900, w: 240, h: 240 };
 const PHONE: ThreatCardInput = {
   u: 5,
   view: { x: 0, y: 0, w: 1179, h: 2043 },
   hudBottom: 300,
-  card: { w: 560, h: 190 },
-  keep: [],
+  card: { w: 560, h: 165 },
+  keep: [SWIMMER],
   controls: [
-    { x: 760, y: 1560, w: 330, h: 330 },
-    { x: 90, y: 1540, w: 360, h: 360 },
+    { x: 790, y: 1580, w: 300, h: 330 },
+    { x: 90, y: 1620, w: 300, h: 300 },
   ],
+  swimmer: { x: 590, y: 1020, clear: 330 },
 };
 
 function hits(a: Box, b: Box): boolean {
@@ -25,45 +30,85 @@ function card(i: ThreatCardInput): Box {
   return { x: p.x, y: p.y, w: i.card.w, h: i.card.h };
 }
 
-const SWIMMER: Box = { x: 470, y: 900, w: 240, h: 240 };
+function coversNothing(i: ThreatCardInput): void {
+  const b = card(i);
+  expect(b.y).toBeGreaterThanOrEqual(i.hudBottom);
+  expect(b.x).toBeGreaterThanOrEqual(i.view.x);
+  expect(b.x + b.w).toBeLessThanOrEqual(i.view.x + i.view.w);
+  for (const k of [...i.keep, ...i.controls]) {
+    expect(hits(b, k)).toBe(false);
+  }
+}
 
 describe("class card placement", () => {
-  it("sits in the free band under the HUD rows, centred, when the swimmer is mid-screen", () => {
-    const i = { ...PHONE, keep: [SWIMMER] };
-    const p = planThreatCard(i);
+  it("sits centred in the free band under the HUD rows when nothing is there", () => {
+    const p = planThreatCard(PHONE);
     expect(p.band).toBe("upper");
     expect(p.y).toBe(320);
     expect(p.x).toBe(Math.round(1179 / 2 - 280));
-    expect(hits(card(i), SWIMMER)).toBe(false);
+    coversNothing(PHONE);
   });
 
-  it("takes the band above the controls when the swimmer or the announced body is under the HUD", () => {
-    for (const keep of [
-      { x: 470, y: 330, w: 240, h: 240 },
-      { x: 300, y: 280, w: 120, h: 160 },
-    ]) {
-      const i = { ...PHONE, keep: [SWIMMER, keep] };
-      const p = planThreatCard(i);
-      expect(p.band).toBe("lower");
-      const b = card(i);
-      for (const k of i.keep) {
-        expect(hits(b, k)).toBe(false);
-      }
-      for (const c of i.controls) {
-        expect(hits(b, c)).toBe(false);
-      }
-      expect(b.y).toBeGreaterThan(i.hudBottom);
-    }
+  it("slides sideways to the free side, still under the HUD, when the announced body is in that band", () => {
+    const body = { x: 200, y: 260, w: 180, h: 240 };
+    const i = { ...PHONE, keep: [SWIMMER, body] };
+    const p = planThreatCard(i);
+    expect(p.band).toBe("shifted");
+    expect(p.y).toBe(320);
+    expect(p.x).toBe(400);
+    coversNothing(i);
+    const mirrored = { ...PHONE, keep: [SWIMMER, { ...body, x: 1179 - 380 }] };
+    const q = planThreatCard(mirrored);
+    expect(q.band).toBe("shifted");
+    expect(q.x + 560).toBe(1179 - 400);
+    coversNothing(mirrored);
   });
 
-  it("never covers the HUD rows or the controls in either band", () => {
-    for (let sy = 0; sy < 2043; sy += 50) {
-      const i = { ...PHONE, keep: [{ x: 470, y: sy, w: 240, h: 240 }] };
-      const b = card(i);
-      expect(b.y).toBeGreaterThanOrEqual(i.hudBottom);
-      for (const c of i.controls) {
-        expect(hits(b, c)).toBe(false);
+  it("drops flush on top of the controls only when no place in the upper band is free", () => {
+    const i = { ...PHONE, keep: [SWIMMER, { x: 300, y: 250, w: 580, h: 300 }] };
+    const p = planThreatCard(i);
+    expect(p.band).toBe("lower");
+    expect(p.y + 165).toBe(1580 - 20);
+    coversNothing(i);
+  });
+
+  it("never comes inside the swimmer's clear radius, wherever she and the body are", () => {
+    let forced = 0;
+    for (let sy = 150; sy < 1600; sy += 37) {
+      for (let sx = 150; sx < 1050; sx += 75) {
+        for (const bx of [-1, 60, 300, 520, 800, 1000]) {
+          const swimmer = { x: sx, y: sy, w: 0, h: 0 };
+          const body = { x: bx, y: 280, w: 200, h: 260 };
+          const i = {
+            ...PHONE,
+            keep: [{ x: sx - 120, y: sy - 120, w: 240, h: 240 }, ...(bx < 0 ? [] : [body])],
+            swimmer: { ...PHONE.swimmer, x: swimmer.x, y: swimmer.y },
+          };
+          const p = planThreatCard(i);
+          const b = card(i);
+          if (p.band === "forced") {
+            forced++;
+            continue;
+          }
+          expect(boxDistance(b, sx, sy)).toBeGreaterThanOrEqual(330);
+          coversNothing(i);
+        }
       }
     }
+    expect(forced).toBeGreaterThan(0);
+  });
+
+  it("when no place keeps the radius, covers nothing and takes the farthest free place", () => {
+    const i = {
+      ...PHONE,
+      keep: [
+        { x: 470, y: 1200, w: 240, h: 240 },
+        { x: 300, y: 250, w: 580, h: 300 },
+      ],
+      swimmer: { ...PHONE.swimmer, y: 1320 },
+    };
+    const p = planThreatCard(i);
+    expect(p.band).toBe("forced");
+    coversNothing(i);
   });
 });

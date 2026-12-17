@@ -18,7 +18,7 @@ import { showUnlockToast } from "../ui/toast.ts";
 import { COLORS, nine, pixelText, textScale, titleRoom, touchReach } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
 import type { CalloutKind, HudApi } from "./hudBus.ts";
-import { activePlay } from "./PlayScene.ts";
+import { THUMB_CSS, activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
 function box(o: { getBounds(): Phaser.Geom.Rectangle }): Box {
@@ -104,6 +104,7 @@ interface PopBatch {
 }
 
 const CALLOUT_MIN_HOLD = 600;
+const SWIMMER_CLEAR_CSS = 110;
 const GROWTH_STALE_MS = 3000;
 const POP_BATCH_MS = 150;
 const POP_BATCH_MAX = 60;
@@ -334,7 +335,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     return { x: f.x, w: f.w, y: f.y, compact: f.compact };
   }
 
-  private fitTop(): HudFit {
+  private fitTop(multW?: number): HudFit {
     const L = services.layout;
     const u = L.ui;
     const full = services.art.get("ui.capsid.full");
@@ -346,7 +347,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     this.scoreW = Math.max(this.scoreW, this.scoreText.displayWidth);
     this.multW = Math.max(this.multW, this.multText.text ? this.multText.displayWidth : 0);
-    this.hudFit = fitHud({
+    const fit = fitHud({
       w: L.w,
       h: L.h,
       safe: L.safe,
@@ -362,13 +363,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
       label: { w: this.levelText.displayWidth, h: this.levelText.displayHeight },
       score: { w: this.scoreW, h: this.scoreText.displayHeight },
       line: this.levelText.displayHeight,
-      multW: this.multW,
+      multW: multW ?? this.multW,
       countW: this.capsidCount.displayWidth,
       meterW: this.meterLabel.displayWidth,
       meterH: this.meterLabel.displayHeight,
       youW: this.youText.displayWidth,
     });
-    return this.hudFit;
+    if (multW === undefined) {
+      this.hudFit = fit;
+    }
+    return fit;
   }
 
   private contestLayout(): ContestLayout {
@@ -1521,19 +1525,22 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
     const lh = label.displayHeight;
     const nh = t.displayHeight;
+    const cardW = Math.max(label.displayWidth, t.displayWidth);
     const plan = planThreatCard({
       u,
       view,
       hudBottom: this.hudBottom(),
       card: {
-        w: Math.max(label.displayWidth, t.displayWidth),
-        h: lh / 2 + 15 * u + nh / 2 + lh / 2,
+        w: cardW,
+        h: lh / 2 + 15 * u + nh / 2,
       },
       keep: this.cardKeep(id),
       controls: this.controlBoxes(),
+      swimmer: { x: run.playerScreenX, y: run.playerScreenY, clear: SWIMMER_CLEAR_CSS * L.dpr },
     });
-    label.setY(Math.round(plan.y + lh / 2));
-    t.setY(Math.round(plan.y + lh / 2 + 15 * u));
+    const cx = Math.round(plan.x + cardW / 2);
+    label.setPosition(cx, Math.round(plan.y + lh / 2));
+    t.setPosition(cx, Math.round(plan.y + lh / 2 + 15 * u));
     this.threatCard = [label, t];
     for (const o of this.threatCard) {
       this.callouts.push(o);
@@ -1556,8 +1563,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   }
 
+  /** Bottom of the top HUD with the Frenzy line's slot held open, so a Frenzy that starts under the card has room. */
   private hudBottom(): number {
-    const f = this.hudFit ?? this.fitTop();
+    const probe = pixelText(this, 0, 0, "FRENZY 99  x9.9", { size: 1, bold: true, outline: true });
+    const f = this.fitTop(Math.max(this.multW, probe.displayWidth));
+    probe.destroy();
     const boss = run.sim?.phase === "boss";
     const mult = f.multHidden ? null : boss ? f.mult.boss : f.mult.feed;
     const rows = [f.capsid, f.label, f.score, ...(boss ? f.boss : f.feed), ...(mult ? [mult] : [])];
@@ -1582,19 +1592,29 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const half = Math.max(cr, 6 * u);
       keep.push({ x: sx - half, y: top, w: 2 * half, h: sy + cr - top });
     }
+    if (this.pauseBtn.visible) {
+      keep.push(box(this.pauseBtn));
+    }
     return keep;
   }
 
-  /** The DASH pad and the stick zone, as boxes. */
+  /** The DASH pad with its label and teaching arrow, and the stick, as drawn (without the thumb reach). */
   private controlBoxes(): Array<Box> {
     const L = services.layout;
+    const u = L.ui;
     const out: Array<Box> = [];
     if (this.lungeBtn.visible) {
-      out.push(box(this.lungeBtn));
+      const pad = box(this.lungeBtn);
+      const label = this.dashLabel;
+      const cue = services.save.data.meta.dashed ? 0 : 12 * u;
+      const labelTop = label.y - label.displayHeight - cue;
+      out.push({ x: pad.x, y: Math.min(pad.y, labelTop), w: pad.w, h: pad.y + pad.h - labelTop });
     }
     for (const z of this.play?.controlZonesNow() ?? []) {
-      const r = z.r * L.w;
-      out.push({ x: z.x * L.w - r, y: z.y * L.h - r, w: 2 * r, h: 2 * r });
+      const r = z.r * L.w - THUMB_CSS * L.dpr;
+      if (r > 0) {
+        out.push({ x: z.x * L.w - r, y: z.y * L.h - r, w: 2 * r, h: 2 * r });
+      }
     }
     return out;
   }
