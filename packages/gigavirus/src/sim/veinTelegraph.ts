@@ -5,4 +5,5 @@ export const VEIN_TELEGRAPH = {
   volley: 24,
   recruit: 25,
   dam: 26,
+  reach: 27,
 } as const;

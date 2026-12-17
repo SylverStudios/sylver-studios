@@ -61,6 +61,8 @@ export interface VeinExitPath {
   /** Seconds until the path stops being dangerous. */
   horizon: number;
   at(t: number, out: Vec2): void;
+  /** Anything else this path's owner sweeps through the water (an arm), tested at the same moment. */
+  struck?(body: PlayerBody, t: number, keep: number): boolean;
 }
 
 const F: Vec2 = { x: 0, y: 0 };
@@ -85,8 +87,8 @@ export function veinTell(c: Creature): number {
  * until it is spent, and every body the swimmer cannot eat drifts on. `fresh` is an
  * attacker about to start its whole tell; `path` replaces one body with a settled path.
  * No DASH counts as the exit. With `stick`, the swimmer holds the stick she holds now
- * through her reaction (the feed's proofs); without it, her heading at her pace (the
- * Macrophage's, until her own proofs opt in).
+ * through her reaction (the feed's and the Macrophage's proofs); without it, her heading
+ * at her pace.
  */
 export function veinExitClear(
   host: ThreatHost,
@@ -189,7 +191,12 @@ const ROUTE_FLOW: Vec2 = { x: 0, y: 0 };
  * everything in the Vein's exit world (with `path` replacing one body) until `tail`
  * seconds after it was taken.
  */
-export function veinRouteTaken(host: ThreatHost, route: VeinRoute, path?: VeinExitPath): number {
+export function veinRouteTaken(
+  host: ThreatHost,
+  route: VeinRoute,
+  path?: VeinExitPath,
+  stick = false,
+): number {
   const p = host.player;
   const u = p.r;
   const keep = VEIN_EXIT.clearance * u;
@@ -197,11 +204,10 @@ export function veinRouteTaken(host: ThreatHost, route: VeinRoute, path?: VeinEx
   const end = route.until + route.tail;
   const { world } = veinWorld(host, undefined, path, end);
   world.start();
-  const top = host.topSpeed;
-  const sp = len(p.vx, p.vy);
-  const hold = Math.max(sp, top);
-  const hx = sp > 1 ? p.vx / hold : 0;
-  const hy = sp > 1 ? p.vy / hold : 0;
+  const held = { x: 0, y: 0 };
+  heldMove(host, stick, held);
+  const hx = held.x;
+  const hy = held.y;
   const body: PlayerBody = { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: u };
   const taken: Array<number> = [];
   for (let i = 1; i * step <= end + 1e-9; i++) {
@@ -387,6 +393,9 @@ function veinWorld(
       out.y = 0;
     },
     struck: (body, t, keep) => {
+      if (path?.struck?.(body, t, keep)) {
+        return true;
+      }
       const i = Math.round(t / EXIT.step) - 1;
       for (const f of fixed) {
         const k = Math.min(i, steps - 1) * 2;

@@ -187,7 +187,7 @@ export class BossTracker {
         this.openSet(sim, f, e.exposed, e);
         break;
       case "bossRush":
-        add(f.rushes, e.bank === "none" ? "nobank" : e.out, 1);
+        add(f.rushes, (e.kind ? `${e.kind}.` : "") + (e.bank === "none" ? "nobank" : e.out), 1);
         break;
       case "bossShrink":
         if (this.lastCatch && e.lost !== undefined) {
