@@ -1,0 +1,685 @@
+#!/usr/bin/env node
+// GIGAVIRUS menu fit check. Loads the built game in headless Chrome at every size in a
+// matrix, opens each menu and overlay, and fails when an interactive element lies outside
+// the safe viewport (for a scrolling menu: when it can never be scrolled fully into view).
+// It also checks the first-input gate: a cold load without autoplay permission waits on
+// the gate, one key press brings the title with its music already started, and a tab
+// switch suspends and resumes the music without starting it twice.
+//
+//   vp build && vp preview --port 4173 &
+//   node tools/menu-fit.mjs [--url http://127.0.0.1:4173] [--out DIR] [--sizes a,b]
+//                           [--menus a,b] [--workers N] [--no-gate]
+//
+// Needs Chrome or Chromium ($CHROME, else google-chrome / chromium on PATH) and no npm
+// packages: it speaks the DevTools protocol over the WebSocket built into Node 22+. WebGL
+// runs on SwiftShader, so expect about a minute per size. Screenshots go to --out (default
+// menu-fit-out/), one per menu and size (plus __end for a scrolled menu), with report.json.
+
+import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+export const SIZES = {
+  "320x480": { w: 320, h: 480, dpr: 2, touch: true, safe: [20, 0, 0, 0] },
+  "390x844": { w: 390, h: 844, dpr: 3, touch: true, safe: [47, 0, 34, 0] },
+  "844x390": { w: 844, h: 390, dpr: 3, touch: true, safe: [0, 47, 21, 47] },
+  "1093x964": { w: 1093, h: 964, dpr: 2, touch: false, safe: [0, 0, 0, 0] },
+  "1093x964@1": { w: 1093, h: 964, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "1107x906": { w: 1107, h: 906, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "1093x600": { w: 1093, h: 600, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "1920x1080": { w: 1920, h: 1080, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  "2560x1300": { w: 2560, h: 1300, dpr: 1, touch: false, safe: [0, 0, 0, 0] },
+  zoom125: { w: 874, h: 771, dpr: 2.5, touch: false, safe: [0, 0, 0, 0] },
+  zoom150: { w: 729, h: 643, dpr: 3, touch: false, safe: [0, 0, 0, 0] },
+  "zoom125@1": { w: 874, h: 771, dpr: 1.25, touch: false, safe: [0, 0, 0, 0] },
+  "zoom150@1": { w: 729, h: 643, dpr: 1.5, touch: false, safe: [0, 0, 0, 0] },
+};
+
+const VETERAN = {
+  version: 2,
+  stats: {
+    runs: 14,
+    bestScore: 182_340,
+    wins: 1,
+    deaths: 13,
+    totalEaten: 5000,
+    bossesDevoured: 6,
+    bestFrenzy: 31,
+    stagesCleared: 6,
+    dnaEarned: 400,
+  },
+  meta: {
+    dna: 64,
+    onboardingDone: true,
+    dashed: true,
+    resistance: 2,
+    resistanceMax: 3,
+    strain: "phage",
+    strains: ["classic", "phage", "spore"],
+    genes: { reinforced: 1, medium: 2, quick: 1 },
+    feats: ["frenzy_fiend", "untouchable"],
+    seenUnlocks: [],
+    seenSpecies: ["mote", "coccus", "bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
+  },
+};
+
+const POOR = { ...VETERAN, meta: { ...VETERAN.meta, dna: 5 } };
+
+const G = "window.__gigavirus";
+const PLAY = `(async () => {
+  const g = ${G};
+  g.scene.getScene("Title").play();
+  for (let i = 0; i < 300 && !g.scene.isActive("Play"); i++) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 3000));
+})()`;
+const PAUSE = `${G}.scene.getScene("Play").autoPause()`;
+
+// Each menu: the save it needs and the page-side steps that open it from a settled title.
+export const MENUS = {
+  "title-fresh": { save: null, steps: [] },
+  title: { save: VETERAN, steps: [] },
+  settings: { save: VETERAN, steps: [`${G}.scene.getScene("Title").openSettings()`] },
+  genebank: { save: VETERAN, steps: [`${G}.scene.getScene("Title").go("GeneBank")`] },
+  strains: { save: VETERAN, steps: [`${G}.scene.getScene("Title").go("Strains")`] },
+  codex: { save: VETERAN, steps: [`${G}.scene.getScene("Title").go("Codex")`] },
+  "codex-creatures": {
+    save: VETERAN,
+    steps: [
+      `${G}.scene.getScene("Title").go("Codex")`,
+      `${G}.scene.getScene("Codex").showTab("creatures", true)`,
+    ],
+  },
+  "codex-feats": {
+    save: VETERAN,
+    steps: [
+      `${G}.scene.getScene("Title").go("Codex")`,
+      `${G}.scene.getScene("Codex").showTab("feats", true)`,
+    ],
+  },
+  "codex-records": {
+    save: VETERAN,
+    steps: [
+      `${G}.scene.getScene("Title").go("Codex")`,
+      `${G}.scene.getScene("Codex").showTab("records", true)`,
+    ],
+  },
+  "genebank-next": { save: POOR, steps: [`${G}.scene.getScene("Title").go("GeneBank")`] },
+  "genebank-long": {
+    save: VETERAN,
+    steps: [
+      `${G}.scene.getScene("Title").go("GeneBank")`,
+      // Select the gene whose detail text runs longest.
+      `(() => {
+        const s = ${G}.scene.getScene("GeneBank");
+        let best = 0;
+        let low = -1;
+        for (let i = 0; i < s.cells.length; i++) {
+          s.select(i, false);
+          for (const o of s.detail.list) {
+            if (o.type === "BitmapText" && o.text !== "FULLY SPLICED" && o.getBounds().bottom > low) {
+              low = o.getBounds().bottom;
+              best = i;
+            }
+          }
+        }
+        s.select(best, false);
+        return best;
+      })()`,
+    ],
+  },
+  pause: { save: VETERAN, steps: [PLAY, PAUSE] },
+  build: { save: VETERAN, steps: [PLAY, PAUSE, `${G}.scene.getScene("Pause").openBuild()`] },
+  "pause-settings": {
+    save: VETERAN,
+    steps: [PLAY, PAUSE, `${G}.scene.getScene("Pause").openSettings()`],
+  },
+  draft: { save: VETERAN, steps: [PLAY, `${G}.scene.getScene("Play").startDraft()`], settle: 2500 },
+  evolution: {
+    save: VETERAN,
+    steps: [PLAY, `${G}.scene.getScene("Play").scene.launch("Draft", { kind: "evolution" })`],
+    settle: 2500,
+  },
+  summary: {
+    save: VETERAN,
+    steps: [
+      PLAY,
+      `${G}.scene.getScene("Play").finish("defeat")`,
+      `(async () => {
+        const end = Date.now() + 12000;
+        while (Date.now() < end) {
+          const s = ${G}.scene.getScene("Summary");
+          if (s && s.sys.isActive()) {
+            s.revealQueue = [];
+            if (s.revealing && s.advanceReveal) s.advanceReveal();
+          }
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      })()`,
+    ],
+    settle: 1500,
+  },
+  "summary-unlock": {
+    save: VETERAN,
+    steps: [
+      PLAY,
+      `${G}.scene.getScene("Play").finish("defeat")`,
+      `new Promise((r) => setTimeout(r, 5000)).then(() => {
+        const s = ${G}.scene.getScene("Summary");
+        s.revealQueue = [{ kind: "strain", strain: "prion" }];
+        s.nextReveal();
+      })`,
+    ],
+    settle: 1500,
+  },
+};
+
+// Page-side probe: every interactive object in an active scene, mapped through the camera
+// that draws it. A scene with a scrolling MenuView is probed at each scroll stop, and an
+// object passes when it is fully inside the safe viewport at one of them.
+const PROBE = `((safe) => {
+  const g = window.__gigavirus;
+  const W = g.scale.width;
+  const H = g.scale.height;
+  const [st, sr, sb, sl] = safe;
+  const inside = (b) => b.x >= sl - 1 && b.y >= st - 1 && b.x + b.w <= W - sr + 1 && b.y + b.h <= H - sb + 1;
+  const rootOf = (o) => { let r = o; while (r.parentContainer) r = r.parentContainer; return r; };
+  const camFor = (scene, o) => {
+    const cams = scene.cameras.cameras;
+    const r = rootOf(o);
+    for (let i = cams.length - 1; i >= 0; i--) if (r.willRender(cams[i])) return cams[i];
+    return null;
+  };
+  const toScreen = (cam, o, b) => {
+    const r = rootOf(o);
+    const fx = r.scrollFactorX ?? 1;
+    const fy = r.scrollFactorY ?? 1;
+    const ox = cam.width * cam.originX;
+    const oy = cam.height * cam.originY;
+    const f = (wx, wy) => [(wx - cam.scrollX * fx - ox) * cam.zoom + ox + cam.x, (wy - cam.scrollY * fy - oy) * cam.zoom + oy + cam.y];
+    const [x0, y0] = f(b.x, b.y);
+    const [x1, y1] = f(b.right, b.bottom);
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  };
+  // Containers are measured by their drawn children, leaving out additive glows, as the
+  // game's MenuView does.
+  const ink = (o) => {
+    if (o.type !== "Container") return o.getBounds();
+    let r = null;
+    for (const c of o.list) {
+      if (!c.active || c.visible === false || !c.getBounds) continue;
+      if (c.type === "Graphics" || c.type === "ParticleEmitter" || c.blendMode === 1) continue;
+      const b = ink(c);
+      if (!b || b.width <= 0 || b.height <= 0) continue;
+      r = r
+        ? { x: Math.min(r.x, b.x), y: Math.min(r.y, b.y), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom) }
+        : { x: b.x, y: b.y, right: b.right, bottom: b.bottom };
+      r.width = r.right - r.x;
+      r.height = r.bottom - r.y;
+    }
+    return r || o.getBounds();
+  };
+  const visible = (o) => {
+    for (let p = o; p; p = p.parentContainer) {
+      if (!p.active || p.visible === false || (typeof p.alpha === "number" && p.alpha <= 0.02)) return false;
+    }
+    return true;
+  };
+  const collect = (scene) => {
+    const items = [];
+    const texts = [];
+    const visit = (o) => {
+      if (!visible(o)) return;
+      const cam = camFor(scene, o);
+      if (cam && o.getBounds) {
+        if (o.input && o.input.enabled) {
+          const s = toScreen(cam, o, ink(o));
+          if (!(s.w >= W * 0.98 && s.h >= H * 0.98)) {
+            items.push({ label: String((o.label && o.label.text) || o.text || o.name || o.type).slice(0, 32), ...s });
+          }
+        } else if (o.type === "BitmapText" && o.text) {
+          texts.push({ label: o.text.slice(0, 32), ...toScreen(cam, o, o.getBounds()) });
+        }
+      }
+      if (o.list) for (const c of o.list) visit(c);
+    };
+    for (const o of scene.children.list) visit(o);
+    return { items, texts };
+  };
+  const out = { W, H, scenes: [], views: [], items: [], texts: [] };
+  for (const scene of g.scene.getScenes(true)) {
+    const key = scene.sys.settings.key;
+    out.scenes.push(key);
+    const view = scene.data && scene.data.get("menuView");
+    const stops = [null];
+    if (view) {
+      out.views.push({ scene: key, zoom: view.zoom, scrollable: view.scrollable, range: view.scrollRange });
+      if (view.scrollable) {
+        const [a, b] = view.scrollRange;
+        const n = Math.max(2, Math.ceil((b - a) / (H * 0.4)) + 1);
+        stops.length = 0;
+        for (let i = 0; i < n; i++) stops.push(a + ((b - a) * i) / (n - 1));
+      }
+    }
+    const seen = new Map();
+    const seenText = new Map();
+    const keep = (map) => (it, i) => {
+      const prev = map.get(i);
+      if (!prev || (!prev.ok && inside(it))) map.set(i, { ...it, ok: inside(it) });
+    };
+    for (const stop of stops) {
+      if (stop !== null) view.scrollTo(stop);
+      const { items, texts } = collect(scene);
+      items.forEach(keep(seen));
+      texts.forEach(keep(seenText));
+    }
+    if (view && view.scrollable) view.scrollTo(view.scrollRange[0]);
+    for (const it of seen.values()) out.items.push({ scene: key, ...it });
+    for (const it of seenText.values()) out.texts.push({ scene: key, ...it });
+  }
+  return out;
+})`;
+
+function findChrome() {
+  if (process.env.CHROME) {
+    return process.env.CHROME;
+  }
+  for (const c of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]) {
+    try {
+      return execFileSync("which", [c], { encoding: "utf8" }).trim();
+    } catch {
+      continue;
+    }
+  }
+  throw new Error("Chrome not found: set CHROME");
+}
+
+async function launch(autoplay) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gv-fit-"));
+  const args = [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${dir}`,
+    "--no-sandbox",
+    "--no-first-run",
+    "--hide-scrollbars",
+    "--mute-audio",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+  ];
+  if (autoplay) {
+    args.push("--autoplay-policy=no-user-gesture-required");
+  }
+  args.push("about:blank");
+  const proc = spawn(findChrome(), args, { stdio: ["ignore", "ignore", "pipe"] });
+  const url = await new Promise((resolve, reject) => {
+    let buf = "";
+    const timer = setTimeout(() => reject(new Error("Chrome did not start")), 30_000);
+    proc.stderr.on("data", (d) => {
+      buf += d;
+      const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (m) {
+        clearTimeout(timer);
+        resolve(m[1]);
+      }
+    });
+    proc.on("exit", () => reject(new Error("Chrome exited")));
+  });
+  const ws = new WebSocket(url);
+  await new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = reject;
+  });
+  let next = 0;
+  const pending = new Map();
+  const listeners = new Set();
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pending.has(msg.id)) {
+      const p = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) {
+        p.reject(new Error(msg.error.message));
+      } else {
+        p.resolve(msg.result);
+      }
+      return;
+    }
+    for (const l of listeners) {
+      l(msg);
+    }
+  };
+  const send = (method, params = {}, sessionId) =>
+    new Promise((resolve, reject) => {
+      const id = ++next;
+      pending.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+  const close = () => {
+    ws.close();
+    proc.once("exit", () => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+    proc.kill();
+  };
+  return { send, listeners, close };
+}
+
+const sleep = (ms) =>
+  new Promise((r) => {
+    setTimeout(r, ms);
+  });
+
+const say = (line) => process.stdout.write(`${line}\n`);
+
+// Software WebGL is slow at phone and Retina sizes, so frames are spaced out and the game
+// clock and tweens follow wall time (smoothStep off, no tween lag skipping): menus settle on
+// time at a fraction of the CPU.
+const FRAME_MS = 150;
+
+async function openPage(browser, size, save, extra = "") {
+  const { browserContextId } = await browser.send("Target.createBrowserContext");
+  const { targetId } = await browser.send("Target.createTarget", {
+    url: "about:blank",
+    browserContextId,
+  });
+  const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
+  const s = (m, p) => browser.send(m, p, sessionId);
+  const errors = [];
+  const listener = (msg) => {
+    if (msg.sessionId !== sessionId) {
+      return;
+    }
+    if (msg.method === "Runtime.exceptionThrown") {
+      const d = msg.params.exceptionDetails;
+      errors.push(d.exception?.description ?? d.text);
+    }
+    if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") {
+      errors.push(msg.params.args.map((a) => a.value ?? a.description).join(" "));
+    }
+  };
+  browser.listeners.add(listener);
+  await s("Page.enable");
+  await s("Runtime.enable");
+  await s("Emulation.setDeviceMetricsOverride", {
+    width: size.w,
+    height: size.h,
+    deviceScaleFactor: size.dpr,
+    mobile: size.touch,
+  });
+  if (size.touch) {
+    await s("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  }
+  const [t, r, b, l] = size.safe;
+  const store = save
+    ? `localStorage.setItem("gigavirus.save", ${JSON.stringify(JSON.stringify(save))});`
+    : `localStorage.removeItem("gigavirus.save");`;
+  const source = `(() => {
+    try { ${store} } catch {}
+    const raf = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => setTimeout(() => raf(cb), ${FRAME_MS});
+    setInterval(() => {
+      const g = window.__gigavirus;
+      if (!g || !g.loop) return;
+      g.loop.smoothStep = false;
+      for (const sc of g.scene.scenes) if (sc.tweens) sc.tweens.maxLag = 1e9;
+    }, 10);
+    const st = document.createElement("style");
+    st.textContent = "#safe-probe{padding:${t}px ${r}px ${b}px ${l}px !important}";
+    const attach = () => (document.head || document.documentElement).appendChild(st);
+    if (document.documentElement) {
+      attach();
+    } else {
+      new MutationObserver((_, obs) => {
+        if (document.documentElement) {
+          obs.disconnect();
+          attach();
+        }
+      }).observe(document, { childList: true });
+    }
+    ${extra}
+  })()`;
+  await s("Page.addScriptToEvaluateOnNewDocument", { source });
+  const evaluate = async (expression) => {
+    const res = await s("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (res.exceptionDetails) {
+      const d = res.exceptionDetails;
+      throw new Error(d.exception?.description ?? d.text);
+    }
+    return res.result.value;
+  };
+  const waitFor = async (expression, timeout = 90_000) => {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      try {
+        if (await evaluate(expression)) {
+          return;
+        }
+      } catch {
+        // page still loading
+      }
+      await sleep(200);
+    }
+    throw new Error(`timed out waiting for ${expression.slice(0, 80)}`);
+  };
+  const shot = async (file) => {
+    const { data } = await s("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(file, Buffer.from(data, "base64"));
+  };
+  const close = async () => {
+    browser.listeners.delete(listener);
+    await browser.send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
+  };
+  return { s, evaluate, waitFor, shot, close, errors };
+}
+
+const SETTLED = `${G} && ${G}.scene.isActive("Title") && !${G}.scene.isActive("Transition")`;
+// Headless frames are slow and Phaser skips tween time on long frames, so wait for every
+// finite tween in the running scenes to finish before probing.
+const QUIET = `${G}.scene.getScenes(true).every((s) => s.tweens.getTweens().every((t) =>
+  t.isDestroyed() || t.loop === -1 || t.data.some((d) => d.repeat === -1)))`;
+const IDLE = `!${G}.scene.isActive("Transition")`;
+const NOISE = /404|Failed to load resource|AudioContext/;
+
+// A scene change is queued until the next game step, so let a few frames pass before
+// waiting for any transition to finish.
+async function settle(page) {
+  const f0 = await page.evaluate(`${G}.loop.frame`);
+  await page.waitFor(`${G}.loop.frame >= ${f0 + 4}`, 30_000);
+  await page.waitFor(IDLE, 60_000);
+}
+
+async function runMenu(browser, opts, sizeKey, menuKey) {
+  const size = SIZES[sizeKey];
+  const menu = MENUS[menuKey];
+  const page = await openPage(browser, size, menu.save);
+  try {
+    const t0 = Date.now();
+    await page.s("Page.navigate", { url: `${opts.url}/?debug=1&overlay=0` });
+    await page.waitFor(`${G} && ${G}.scene.isActive("Preload")`);
+    const tPre = Date.now() - t0;
+    await page.waitFor(SETTLED);
+    if (process.env.FIT_TIMING) {
+      say(`  timing ${sizeKey} ${menuKey}: preload ${tPre} ms, title ${Date.now() - t0} ms`);
+    }
+    await sleep(1200);
+    for (const step of menu.steps) {
+      await page.evaluate(`Promise.resolve(${step}).then(() => true)`);
+      await settle(page);
+    }
+    await sleep(menu.settle ?? 1400);
+    await page.waitFor(QUIET, 8000).catch(() => {});
+    await sleep(300);
+    const safe = JSON.stringify(size.safe.map((v) => v * size.dpr));
+    const probe = await page.evaluate(`${PROBE}(${safe})`);
+    const base = path.join(opts.out, `${menuKey}__${sizeKey}`);
+    await page.shot(`${base}.png`);
+    if (probe.views.some((v) => v.scrollable)) {
+      await page.evaluate(`(() => {
+        for (const s of ${G}.scene.getScenes(true)) {
+          const v = s.data && s.data.get("menuView");
+          if (v && v.scrollable) v.scrollTo(v.scrollRange[1]);
+        }
+      })()`);
+      await sleep(400);
+      await page.shot(`${base}__end.png`);
+    }
+    return {
+      size: sizeKey,
+      menu: menuKey,
+      items: probe.items.length,
+      views: probe.views,
+      scenes: probe.scenes,
+      bad: probe.items.filter((i) => !i.ok),
+      clipped: probe.texts.filter((i) => !i.ok),
+      errors: page.errors.filter((e) => !NOISE.test(e)),
+    };
+  } finally {
+    await page.close();
+  }
+}
+
+const MUSIC_COUNTER = `
+  window.__musicStarts = 0;
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...a) {
+    if (this.loop && this.buffer && this.buffer.duration > 20) window.__musicStarts++;
+    return start.apply(this, a);
+  };
+  let hidden = false;
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (hidden ? "hidden" : "visible") });
+  Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+  window.__setHidden = (h) => { hidden = h; document.dispatchEvent(new Event("visibilitychange")); };
+`;
+
+async function gateCheck(opts) {
+  const browser = await launch(false);
+  const results = [];
+  try {
+    for (const sizeKey of ["390x844", "1093x964"]) {
+      const page = await openPage(browser, SIZES[sizeKey], VETERAN, MUSIC_COUNTER);
+      const r = { size: sizeKey };
+      try {
+        await page.s("Page.navigate", { url: `${opts.url}/?debug=1&overlay=0` });
+        await page.waitFor(
+          `!!(${G} && ${G}.scene.isActive("Preload") && ${G}.scene.getScene("Preload").prompt)`,
+        );
+        await sleep(2500);
+        r.titleBeforeInput = await page.evaluate(`${G}.scene.isActive("Title")`);
+        r.musicBeforeInput = await page.evaluate("window.__musicStarts");
+        await page.shot(path.join(opts.out, `gate__${sizeKey}.png`));
+        const key = { key: "a", code: "KeyA", windowsVirtualKeyCode: 65 };
+        await page.s("Input.dispatchKeyEvent", { type: "keyDown", text: "a", ...key });
+        await page.s("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+        await page.waitFor(SETTLED, 60_000);
+        await sleep(1500);
+        r.musicAtTitle = await page.evaluate("window.__musicStarts");
+        await page.evaluate("window.__setHidden(true)");
+        await sleep(800);
+        await page.evaluate("window.__setHidden(false)");
+        await sleep(1500);
+        r.musicAfterTabSwitch = await page.evaluate("window.__musicStarts");
+        r.errors = page.errors.filter((e) => !NOISE.test(e));
+        r.ok =
+          !r.titleBeforeInput &&
+          r.musicBeforeInput === 0 &&
+          r.musicAtTitle === 1 &&
+          r.musicAfterTabSwitch === 1 &&
+          r.errors.length === 0;
+      } catch (error) {
+        r.ok = false;
+        r.error = String(error.message ?? error);
+      } finally {
+        await page.close();
+      }
+      results.push(r);
+      say(`gate ${sizeKey}: ${r.ok ? "ok" : "FAIL"} ${JSON.stringify(r)}`);
+    }
+  } finally {
+    browser.close();
+  }
+  return results;
+}
+
+function describe(r) {
+  const views = r.views
+    .map((v) => `${v.scene} zoom ${v.zoom.toFixed(2)}${v.scrollable ? " scroll" : ""}`)
+    .join(", ");
+  const lines = [
+    `${r.size} ${r.menu}: ${r.items} targets, ${r.bad.length} outside, ${r.clipped.length} clipped texts` +
+      (views ? ` [${views}]` : "") +
+      (r.errors.length ? `, errors: ${r.errors.slice(0, 2).join(" | ")}` : ""),
+  ];
+  for (const x of r.bad) {
+    lines.push(
+      `   OUT ${x.scene} ${JSON.stringify(x.label)} x=${Math.round(x.x)} y=${Math.round(x.y)} w=${Math.round(x.w)} h=${Math.round(x.h)}`,
+    );
+  }
+  for (const x of r.clipped) {
+    lines.push(
+      `   CLIP ${x.scene} ${JSON.stringify(x.label)} y=${Math.round(x.y)} h=${Math.round(x.h)}`,
+    );
+  }
+  return lines.join("\n");
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const opt = (name, def) => {
+    const i = args.indexOf(`--${name}`);
+    return i >= 0 ? args[i + 1] : def;
+  };
+  const opts = {
+    url: opt("url", "http://127.0.0.1:4173").replace(/\/$/, ""),
+    out: opt("out", "menu-fit-out"),
+    sizes: (opt("sizes", "") || Object.keys(SIZES).join(",")).split(","),
+    menus: (opt("menus", "") || Object.keys(MENUS).join(",")).split(","),
+    workers: Math.max(1, Number(opt("workers", "1"))),
+    gate: !args.includes("--no-gate"),
+  };
+  fs.mkdirSync(opts.out, { recursive: true });
+  const jobs = [];
+  for (const sizeKey of opts.sizes) {
+    for (const menuKey of opts.menus) {
+      jobs.push([sizeKey, menuKey]);
+    }
+  }
+  const report = [];
+  const worker = async () => {
+    const browser = await launch(true);
+    try {
+      while (jobs.length) {
+        const [sizeKey, menuKey] = jobs.shift();
+        try {
+          const r = await runMenu(browser, opts, sizeKey, menuKey);
+          report.push(r);
+          say(describe(r));
+        } catch (error) {
+          report.push({ size: sizeKey, menu: menuKey, failed: String(error.message ?? error) });
+          say(`${sizeKey} ${menuKey}: FAILED ${error.message ?? error}`);
+        }
+      }
+    } finally {
+      browser.close();
+    }
+  };
+  await Promise.all(Array.from({ length: opts.workers }, worker));
+  const gate = opts.gate ? await gateCheck(opts) : [];
+  report.sort((a, b) => `${a.menu} ${a.size}`.localeCompare(`${b.menu} ${b.size}`));
+  fs.writeFileSync(
+    path.join(opts.out, "report.json"),
+    JSON.stringify({ menus: report, gate }, null, 2),
+  );
+  const failed = report.filter((r) => r.failed || r.bad.length > 0 || r.errors.length > 0);
+  const gateFailed = gate.filter((g) => !g.ok);
+  const gateNote = gate.length ? (gateFailed.length ? "FAIL" : "ok") : "skipped";
+  say(`\n${report.length} menu checks, ${failed.length} failing; gate ${gateNote}`);
+  process.exitCode = failed.length || gateFailed.length ? 1 : 0;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await main();
+}
