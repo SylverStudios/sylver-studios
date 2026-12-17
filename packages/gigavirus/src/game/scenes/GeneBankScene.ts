@@ -155,7 +155,7 @@ export class GeneBankScene extends Phaser.Scene {
   private makeCell(gene: GeneDef, i: number, x: number, y: number): Cell {
     const u = services.layout.ui;
     const panel = nine(this, "ui.panel", 0, 0, CELL_W, this.cellH);
-    const art = services.art.get(`icon.gene.${gene.id}`);
+    const art = services.art.get(gene.icon);
     const iconScale = Math.max(1, Math.floor((u * 26) / 32));
     const icon = this.add.image(0, -12 * u, art.tex).setScale(iconScale);
     const level = geneLevel(services.save.data.meta.genes, gene.id);

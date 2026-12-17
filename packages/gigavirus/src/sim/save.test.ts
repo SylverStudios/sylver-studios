@@ -48,7 +48,7 @@ describe("save blob", () => {
     expect(new SaveStore(storage).data.stats.runs).toBe(0);
   });
 
-  it("migrates a phase-1 (v1) save to v2 without losing progress", () => {
+  it("migrates a phase-1 (v1) save to the current version without losing progress", () => {
     const parsed = parseSave(
       JSON.stringify({
         version: 1,
@@ -57,7 +57,7 @@ describe("save blob", () => {
         meta: { dna: 0, onboardingDone: true, seenSpecies: ["mote", "colony"] },
       }),
     );
-    expect(parsed.version).toBe(2);
+    expect(parsed.version).toBe(3);
     expect(parsed.settings.musicVolume).toBe(0.3);
     expect(parsed.stats).toMatchObject({ runs: 14, bestScore: 9120, deaths: 11, wins: 0 });
     expect(parsed.stats.stagesCleared).toBe(3);

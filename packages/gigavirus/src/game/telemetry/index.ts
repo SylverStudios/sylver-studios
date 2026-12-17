@@ -315,6 +315,7 @@ function startRun(sim: Sim, granted: ReadonlyArray<string>): void {
     best: save.stats.bestScore,
     dna: meta.dna,
     genes: meta.genes,
+    agility: run.ctx?.mods.agility ?? 0,
     strains: meta.strains.length,
     feats: meta.feats.length,
     dashed: meta.dashed,

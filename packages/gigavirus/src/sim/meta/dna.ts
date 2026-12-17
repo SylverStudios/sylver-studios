@@ -1,54 +1,99 @@
 import { RESISTANCE_DNA_PER_LEVEL, clampResistance } from "./resistance.ts";
 
 export const DNA = {
-  scorePerDna: 500,
-  perStage: 10,
-  perApex: 25,
-  victory: 50,
-  splicerPerLevel: 0.1,
-  floor: 3,
+  base: 6,
+  perPick: 3,
+  maxPicks: 4,
+  firstLoss: 20,
 } as const;
 
+export type DepthMark =
+  | "none"
+  | "metColony"
+  | "clearDish"
+  | "metMacrophage"
+  | "clearVein"
+  | "metWarden"
+  | "win";
+
+export const DEPTH_BONUS: Readonly<Record<DepthMark, number>> = {
+  none: 0,
+  metColony: 10,
+  clearDish: 25,
+  metMacrophage: 35,
+  clearVein: 50,
+  metWarden: 60,
+  win: 80,
+};
+
+export const DEPTH_LABEL: Readonly<Record<DepthMark, string>> = {
+  none: "NO APEX MET",
+  metColony: "MET THE COLONY",
+  clearDish: "CLEARED THE DISH",
+  metMacrophage: "MET THE MACROPHAGE",
+  clearVein: "CLEARED THE VEIN",
+  metWarden: "MET THE WARDEN",
+  win: "WON THE RUN",
+};
+
+export const DNA_MAX_BEFORE_RESISTANCE = DNA.base + DNA.perPick * DNA.maxPicks + DEPTH_BONUS.win;
+
+const MEET: ReadonlyArray<DepthMark> = ["metColony", "metMacrophage", "metWarden"];
+const CLEAR: ReadonlyArray<DepthMark> = ["clearDish", "clearVein", "win"];
+
+export function depthMark(met: ReadonlyArray<number>, cleared: ReadonlyArray<number>): DepthMark {
+  let best: DepthMark = "none";
+  const take = (m: DepthMark | undefined): void => {
+    if (m && DEPTH_BONUS[m] > DEPTH_BONUS[best]) {
+      best = m;
+    }
+  };
+  for (const i of met) {
+    take(MEET[i]);
+  }
+  for (const i of cleared) {
+    take(CLEAR[i]);
+  }
+  return best;
+}
+
 export interface DnaInput {
-  score: number;
-  stagesCleared: number;
-  apexes: number;
-  victory: boolean;
+  picks: number;
+  depth: DepthMark;
   resistance: number;
-  splicer: number;
-  floored: boolean;
+  quit: boolean;
+  firstLoss: boolean;
 }
 
 export interface DnaBreakdown {
-  fromScore: number;
-  fromStages: number;
-  fromApex: number;
-  fromVictory: number;
-  base: number;
+  fromBase: number;
+  picks: number;
+  fromPicks: number;
+  depth: DepthMark;
+  fromDepth: number;
+  before: number;
   resistanceMult: number;
-  splicerMult: number;
   fromFloor: number;
   total: number;
 }
 
 export function computeDna(input: DnaInput): DnaBreakdown {
-  const fromScore = Math.floor(Math.max(0, input.score) / DNA.scorePerDna);
-  const fromStages = DNA.perStage * Math.max(0, input.stagesCleared);
-  const fromApex = DNA.perApex * Math.max(0, input.apexes);
-  const fromVictory = input.victory ? DNA.victory : 0;
-  const base = fromScore + fromStages + fromApex + fromVictory;
+  const picks = Math.min(DNA.maxPicks, Math.max(0, Math.floor(input.picks)));
+  const fromBase = input.quit ? 0 : DNA.base;
+  const fromPicks = input.quit ? 0 : DNA.perPick * picks;
+  const fromDepth = DEPTH_BONUS[input.depth];
+  const before = fromBase + fromPicks + fromDepth;
   const resistanceMult = 1 + RESISTANCE_DNA_PER_LEVEL * clampResistance(input.resistance);
-  const splicerMult = 1 + DNA.splicerPerLevel * Math.max(0, Math.floor(input.splicer));
-  const earned = Math.round(base * resistanceMult * splicerMult);
-  const fromFloor = input.floored ? Math.max(0, DNA.floor - earned) : 0;
+  const earned = Math.round(before * resistanceMult);
+  const fromFloor = input.firstLoss && !input.quit ? Math.max(0, DNA.firstLoss - earned) : 0;
   return {
-    fromScore,
-    fromStages,
-    fromApex,
-    fromVictory,
-    base,
+    fromBase,
+    picks: input.quit ? 0 : picks,
+    fromPicks,
+    depth: input.depth,
+    fromDepth,
+    before,
     resistanceMult,
-    splicerMult,
     fromFloor,
     total: earned + fromFloor,
   };

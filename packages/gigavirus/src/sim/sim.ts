@@ -2482,7 +2482,7 @@ export class Sim {
       this.applyMutation(id);
     }
     const p = this.player;
-    p.capsid = Math.min(p.maxCapsid, p.capsid + 1);
+    p.capsid = Math.min(p.maxCapsid, p.capsid + this.mods.evolveHeal);
     this.emit({ type: "heal", capsid: p.capsid });
     this.completeStage();
   }

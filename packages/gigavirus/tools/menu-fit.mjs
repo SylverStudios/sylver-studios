@@ -57,7 +57,7 @@ const VETERAN = {
     resistanceMax: 3,
     strain: "phage",
     strains: ["classic", "phage", "spore"],
-    genes: { reinforced: 1, medium: 2, quick: 1 },
+    genes: { membrane: 1, medium: 2, quick: 1 },
     feats: ["frenzy_fiend", "untouchable"],
     seenUnlocks: [],
     seenSpecies: ["mote", "coccus", "bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],

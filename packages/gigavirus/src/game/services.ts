@@ -18,12 +18,18 @@ function storage(): SaveStorage | null {
 
 const params = new URLSearchParams(window.location.search);
 
+function levelParam(v: string | null, max: number): number | null {
+  const n = v === null ? Number.NaN : Number.parseInt(v, 10);
+  return Number.isFinite(n) && n >= 0 && n <= max ? n : null;
+}
+
 export const services = {
   layout: new Layout(),
   save: new SaveStore(storage()),
   audio: new AudioManager(),
   art: new ArtRegistry(),
   debug: params.get("debug") === "1",
+  agilityParam: levelParam(params.get("agility"), 3),
   seedParam: params.get("seed"),
   stageParam: params.get("debug") === "1" ? params.get("stage") : null,
   runStages:

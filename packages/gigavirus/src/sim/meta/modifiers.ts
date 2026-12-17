@@ -1,10 +1,12 @@
 import type { PlayerStats } from "../stats.ts";
 import { TUNING } from "../tuning.ts";
-import { geneLevel } from "./genes.ts";
+import { AGILITY_PER_LEVEL, geneLevel } from "./genes.ts";
 import { resistanceEffects } from "./resistance.ts";
 import { strainById } from "./strains.ts";
 
 export const FREE_REROLLS = 1;
+
+export const AGILITY_CAP = 2;
 
 export interface RunModifiers {
   strain: string;
@@ -25,7 +27,8 @@ export interface RunModifiers {
   hunterBias: number;
   bossScale: number;
   hazardLifeMult: number;
-  splicer: number;
+  agility: number;
+  evolveHeal: number;
 }
 
 export const NEUTRAL_MODS: RunModifiers = Object.freeze({
@@ -47,13 +50,15 @@ export const NEUTRAL_MODS: RunModifiers = Object.freeze({
   hunterBias: 0,
   bossScale: 1,
   hazardLifeMult: 1,
-  splicer: 0,
+  agility: 0,
+  evolveHeal: 1,
 });
 
 export function buildModifiers(
   genes: Readonly<Record<string, number>>,
   strainId: string,
   resistance: number,
+  agilityOverride: number | null = null,
 ): RunModifiers {
   const strain = strainById(strainId);
   const res = resistanceEffects(resistance);
@@ -62,10 +67,7 @@ export function buildModifiers(
       ? strain.fixedCapsid
       : Math.max(
           1,
-          TUNING.capsid.start +
-            geneLevel(genes, "reinforced") +
-            strain.capsidDelta +
-            res.capsidDelta,
+          TUNING.capsid.start + geneLevel(genes, "membrane") + strain.capsidDelta + res.capsidDelta,
         );
   return {
     strain: strain.id,
@@ -73,7 +75,7 @@ export function buildModifiers(
     startCapsid: capsid,
     fixedCapsid: strain.fixedCapsid,
     speedMult: strain.speedMult,
-    biomassMult: strain.biomassMult * (1 + 0.05 * geneLevel(genes, "medium")),
+    biomassMult: strain.biomassMult * (1 + 0.1 * geneLevel(genes, "medium")),
     lungeCooldownMult: Math.pow(0.95, geneLevel(genes, "quick")),
     lungeRefund: strain.lungeRefund,
     headStart: 1 + 0.1 * geneLevel(genes, "headstart"),
@@ -86,7 +88,11 @@ export function buildModifiers(
     hunterBias: res.hunterBias,
     bossScale: res.bossScale,
     hazardLifeMult: res.hazardLifeMult,
-    splicer: geneLevel(genes, "splicer"),
+    agility:
+      agilityOverride === null
+        ? geneLevel(genes, "agility")
+        : Math.max(0, Math.min(3, Math.floor(agilityOverride))),
+    evolveHeal: 1 + geneLevel(genes, "repair"),
   };
 }
 
@@ -96,5 +102,14 @@ export function applyRunMods(stats: PlayerStats, mods: RunModifiers): PlayerStat
     topSpeedMult: stats.topSpeedMult * mods.speedMult,
     biomassMult: stats.biomassMult * mods.biomassMult,
     lungeCooldown: stats.lungeCooldown * mods.lungeCooldownMult,
+    accelMult: agile(stats.accelMult, mods.agility),
+    gripMult: agile(stats.gripMult, mods.agility),
   };
+}
+
+function agile(mult: number, level: number): number {
+  if (level <= 0) {
+    return mult;
+  }
+  return Math.min(Math.max(mult, AGILITY_CAP), mult * (1 + AGILITY_PER_LEVEL * level));
 }

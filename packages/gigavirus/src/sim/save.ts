@@ -1,4 +1,6 @@
-export const SAVE_VERSION = 2;
+import { refundV2Bank } from "./meta/bankRefund.ts";
+
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = "gigavirus.save";
 export const MAX_RECORDS = 5;
 
@@ -217,6 +219,15 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
       version: 2,
       stats: { ...stats, stagesCleared: num(stats.bossesDevoured, 0, 0) },
       meta: { ...meta, strains },
+    };
+  },
+  (raw) => {
+    const meta = obj(raw.meta);
+    const bank = refundV2Bank(counts(meta.genes));
+    return {
+      ...raw,
+      version: 3,
+      meta: { ...meta, genes: bank.genes, dna: int(meta.dna, 0) + bank.refund },
     };
   },
 ];
