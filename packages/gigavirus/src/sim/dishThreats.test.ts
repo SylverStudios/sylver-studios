@@ -1064,13 +1064,17 @@ class LockProbe extends DishThreats {
     return this.passes(left);
   }
 
-  lock(c: Creature, a: Attack, host: ThreatHost): boolean {
-    this.stepDt = dt;
+  lock(c: Creature, a: Attack, host: ThreatHost, step = dt): boolean {
+    this.stepDt = step;
     return this.lockPulse(c, a, host);
   }
 }
 
-function windInhale(swungAgo: number | null, passes: (left: number, shown: number) => boolean) {
+function windInhale(
+  swungAgo: number | null,
+  passes: (left: number, shown: number) => boolean,
+  step = dt,
+) {
   const sim = quietDish();
   sim.setTouchInput(true);
   const probe = new LockProbe(new Rng(1));
@@ -1117,8 +1121,8 @@ function windInhale(swungAgo: number | null, passes: (left: number, shown: numbe
   const proofs: Array<ExitProof> = [];
   probe.observe = (p) => proofs.push(p);
   let blocked = false;
-  for (; t < lockAt + 1; t += dt) {
-    blocked = probe.lock(c, a, hostAt(sim, t, WIDE));
+  for (; t < lockAt + 1; t += step) {
+    blocked = probe.lock(c, a, hostAt(sim, t, WIDE), step);
     if (a.locked) {
       break;
     }
@@ -1169,6 +1173,19 @@ describe("Inhale keep-winding", () => {
     expect(proofs).toHaveLength(1);
     expect(proofs[0].ok).toBe(true);
   });
+
+  it.each([33, 48, 60])(
+    `holds a forced credit-only gape for exactly the ${PULSE.holdCap} s cap, never a frame past it, at %i Hz`,
+    (hz) => {
+      const { a, start } = windInhale(0, (left, shown) => Math.abs(left - shown) < 1e-9, 1 / hz);
+      expect(a.locked).toBe(true);
+      expect(a.hold).toBeLessThanOrEqual(PULSE.holdCap + 1e-12);
+      expect(a.hold).toBeCloseTo(PULSE.holdCap, 9);
+      for (const k of ["lockAt", "fireAt", "endAt", "restUntil"] as const) {
+        expect(a[k] - start[k]).toBeCloseTo(PULSE.holdCap, 9);
+      }
+    },
+  );
 });
 
 /**

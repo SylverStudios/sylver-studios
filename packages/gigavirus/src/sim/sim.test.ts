@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
 import { GIANT_ROUTE } from "./director.ts";
-import { DISPATCH, HELD_STICK } from "./dishThreats.ts";
+import { DISPATCH, DishThreats, HELD_STICK } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
@@ -154,6 +154,50 @@ function warned(sim: Sim, c: Creature): Creature {
   gate.cue.start(c.id, sim.time - gate.hidden);
   gate.seen.add(c.id);
   return c;
+}
+
+function atDecision(t: number): boolean {
+  return Math.abs(t - 104.833333) < dt / 2;
+}
+
+function seed3Replay(scaled: boolean) {
+  HELD_STICK.on = false;
+  const sim = new Sim({ seed: 3, stageId: "dish" });
+  const sizeSpeed = sim.sizeSpeed.bind(sim);
+  let k = 1;
+  vi.spyOn(sim, "sizeSpeed").mockImplementation((c) => {
+    if (c.id === 200 && k === 1 && atDecision(sim.time)) {
+      expect([c.vx, c.vy]).toEqual([expect.closeTo(-11.09794, 4), expect.closeTo(46.80528, 4)]);
+      c.x = -416.4071825985864;
+      c.y = -92.67654114876596;
+      k = sizeSpeed(c);
+    }
+    return sizeSpeed(c);
+  });
+  if (scaled) {
+    const admit = DishThreats.prototype.admitAlert;
+    const spy = vi.spyOn(DishThreats.prototype, "admitAlert").mockImplementation(function (
+      this: DishThreats,
+      c,
+      host,
+    ) {
+      if (c.id !== 200 || !atDecision(sim.time)) {
+        return admit.call(this, c, host);
+      }
+      const [vx, vy] = [c.vx, c.vy];
+      c.vx = vx / k;
+      c.vy = vy / k;
+      const out = admit.call(this, c, host);
+      c.vx = vx;
+      c.vy = vy;
+      return out;
+    });
+    onTestFinished(() => spy.mockRestore());
+  }
+  const alerts = phoneFlight(sim, 104.85, 200, () => {
+    HELD_STICK.on = sim.time >= 104.833333 - 2 * dt;
+  });
+  return { k, alerts: alerts.filter(atDecision) };
 }
 
 describe("size rule", () => {
@@ -946,33 +990,20 @@ describe("spawn director", () => {
     const scale = dishStage.feedGrowthScale;
     pace.gains = SLOP19_DISH_GAINS;
     dishStage.feedGrowthScale = undefined;
+    HELD_STICK.on = false;
     onTestFinished(() => {
       DISPATCH.on = true;
       GIANT_ROUTE.on = true;
+      HELD_STICK.on = true;
       pace.gains = gains;
       dishStage.feedGrowthScale = scale;
     });
-    const sim = new Sim({ seed: 3, stageId: "dish" });
-    HELD_STICK.on = false;
-    onTestFinished(() => {
-      HELD_STICK.on = true;
-    });
-    const sizeSpeed = sim.sizeSpeed.bind(sim);
-    let k = 1;
-    vi.spyOn(sim, "sizeSpeed").mockImplementation((c) => {
-      if (c.id === 200 && k === 1 && Math.abs(sim.time - 104.833333) < dt / 2) {
-        expect([c.vx, c.vy]).toEqual([expect.closeTo(-11.09794, 4), expect.closeTo(46.80528, 4)]);
-        c.x = -414.4071825985864;
-        c.y = -89.67654114876596;
-        k = sizeSpeed(c);
-      }
-      return sizeSpeed(c);
-    });
-    const alerts = phoneFlight(sim, 104.85, 200, () => {
-      HELD_STICK.on = sim.time >= 104.833333 - 2 * dt;
-    });
-    expect(k).toBeCloseTo(1.077195, 5);
-    expect(alerts.filter((t) => Math.abs(t - 104.833333) < dt / 2)).toEqual([]);
+    const world = seed3Replay(false);
+    expect(world.k).toBeCloseTo(1.077195, 5);
+    expect(world.alerts).toEqual([]);
+    const scaled = seed3Replay(true);
+    expect(scaled.k).toBeCloseTo(1.077195, 5);
+    expect(scaled.alerts).toHaveLength(1);
   });
 
   it("opens the Dish with its resident giants placed off screen and apart", () => {
