@@ -39,6 +39,8 @@ export interface LaneInput {
   pr: number;
   speed: number;
   reversal: number;
+  /** Seconds the swimmer takes to react to the cast; LANE.reaction when unset. */
+  reaction?: number;
   arenaR: number;
   closeSpeed: number;
   minRadius: number;
@@ -166,7 +168,7 @@ function restart(input: LaneInput): number {
 
 function first(input: LaneInput, start: Vec2, c: Cand): Node | null {
   const path = [start, { x: c.x, y: c.y }];
-  const slack = c.arrive - LANE.reaction - restart(input) - walk(input, path);
+  const slack = c.arrive - (input.reaction ?? LANE.reaction) - restart(input) - walk(input, path);
   return slack >= 0 ? { slack, prev: -1, path } : null;
 }
 
