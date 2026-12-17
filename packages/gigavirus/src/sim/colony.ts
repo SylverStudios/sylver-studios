@@ -25,7 +25,10 @@ export const COLONY = {
   seedFlight: 0.55,
   seedStagger: 0.12,
   seedLife: 6.5,
-  landGap: [0.4, 0.95] as const,
+  landGap: [0.4, 1.55] as const,
+  landOuter: 2.4,
+  landSpread: 0.35,
+  firstMax: 0.9,
   firstReach: [0.5, 0.75] as const,
   playerClear: 0.3,
   seedChord: [0.45, 0.65] as const,
@@ -45,8 +48,11 @@ export const COLONY = {
   phaseCuts: [1 / 3, 2 / 3] as const,
   pursueSpeed: 48,
   advanceSpeed: 110,
+  chaseGap: 2,
+  routeLead: 1.5,
+  routeShoulder: 0.55,
+  routeArrive: 0.5,
   seedKeep: 1.25,
-  farReach: 1,
   stallGap: 0.5,
   stallAfter: 1.5,
   backGap: 0.6,
@@ -180,8 +186,8 @@ export const COLONY = {
   zoneSlack: 0.5,
   zoneStep: 0.05,
   viewEntry: 720,
-  viewFight: 1050,
-  viewBloom: 875,
+  viewFight: 1250,
+  viewHunt: 875,
   viewRate: 1.2,
   viewExp: 0.75,
   meterFloor: 2.2,
@@ -1008,15 +1014,16 @@ export class ColonyBoss implements ApexBoss {
           this.surgeTimer -= dt;
           break;
         }
-        const far = d - c.r > COLONY.landGap[1] * this.plain + COLONY.farReach * this.swim;
+        const far = d - c.r > COLONY.chaseGap * this.plain;
         const speed =
           (far
             ? COLONY.advanceSpeed
             : this.seedAhead(host, c, dx / d, dy / d)
               ? 0
               : COLONY.pursueSpeed) * haste;
-        tvx = (dx / d) * speed;
-        tvy = (dy / d) * speed;
+        const way = far ? this.routeWay(host, c) : { x: dx / d, y: dy / d };
+        tvx = way.x * speed;
+        tvy = way.y * speed;
         accel = len(c.vx, c.vy) > speed * 1.5 ? COLONY.surgeBrake : 90;
         this.surgeTimer -= dt;
         if (!host.playerAlive) {
@@ -1113,6 +1120,22 @@ export class ColonyBoss implements ApexBoss {
       return false;
     }
     return this.escorts.some((e) => e.id === c.id && e.state === "swell");
+  }
+
+  private routeWay(host: BossHost, c: Creature): Vec2 {
+    let x = host.playerX + host.playerVX * COLONY.routeLead;
+    let y = host.playerY + host.playerVY * COLONY.routeLead;
+    const lim = Math.max(0, host.arenaR - c.r) * COLONY.routeShoulder;
+    const l = len(x, y);
+    if (l > lim) {
+      x *= lim / l;
+      y *= lim / l;
+    }
+    const tx = x - c.x;
+    const ty = y - c.y;
+    const tl = len(tx, ty) || 1;
+    const k = clamp01(tl / (COLONY.routeArrive * this.plain));
+    return { x: (tx / tl) * k, y: (ty / tl) * k };
   }
 
   private seedAhead(host: BossHost, c: Creature, ux: number, uy: number): boolean {
@@ -1735,8 +1758,8 @@ export class ColonyBoss implements ApexBoss {
     const target =
       this.state === ColonyState.Arrive
         ? COLONY.viewEntry
-        : this.phaseIdx >= 2 || this.state === ColonyState.Flee
-          ? COLONY.viewBloom
+        : this.state === ColonyState.Flee
+          ? COLONY.viewHunt
           : COLONY.viewFight;
     const k = 1 - Math.exp(-COLONY.viewRate * dt);
     this.viewNow += (target - this.viewNow) * k;
@@ -2675,8 +2698,11 @@ export class ColonyBoss implements ApexBoss {
 
   private seedBearings(c: Creature): Array<number> {
     const out: Array<number> = [];
+    const near = c.r + COLONY.landGap[1] * this.plain;
     for (const s of this.seeds) {
-      out.push(Math.atan2(s.y - c.y, s.x - c.x));
+      if (len(s.x - c.x, s.y - c.y) <= near) {
+        out.push(Math.atan2(s.y - c.y, s.x - c.x));
+      }
     }
     return out;
   }
@@ -3827,7 +3853,7 @@ export class ColonyBoss implements ApexBoss {
   }
 
   private reaim(host: BossHost, c: Creature, s: Seed, n: Creature): boolean {
-    const [lo, hi] = this.landRange(host);
+    const [lo, hi] = this.landRange(host, c);
     const a0 = Math.atan2(s.y - c.y, s.x - c.x);
     const g0 = clamp(len(s.x - c.x, s.y - c.y) - c.r, lo, hi);
     const step = COLONY.hopStep * this.swim;
@@ -3861,9 +3887,10 @@ export class ColonyBoss implements ApexBoss {
     return false;
   }
 
-  private landRange(host: BossHost): [number, number] {
+  private landRange(host: BossHost, c: Creature): [number, number] {
     const lo = Math.max(this.seedR + host.playerR * 1.5 + 40, COLONY.landGap[0] * this.plain);
-    let hi = COLONY.landGap[1] * this.plain;
+    const out = len(host.playerX - c.x, host.playerY - c.y) - c.r;
+    let hi = Math.max(COLONY.landGap[1] * this.plain, Math.min(COLONY.landOuter * this.plain, out));
     if (this.closing) {
       hi = Math.min(hi, host.playerR + COLONY.finalReach * this.plain);
     }
@@ -3922,14 +3949,19 @@ export class ColonyBoss implements ApexBoss {
     const lead = Math.min(1, (COLONY.advanceSpeed * bossHaste(host)) / (len(c.vx, c.vy) || 1));
     const hx = c.x + c.vx * lead * COLONY.seedLead;
     const hy = c.y + c.vy * lead * COLONY.seedLead;
-    const [lo, hi] = this.landRange(host);
+    const [lo0, hi0] = this.landRange(host, c);
     const px = host.playerX;
     const py = host.playerY;
     const face = Math.atan2(py - hy, px - hx);
-    const ri = c.r + clamp(len(px - hx, py - hy) - c.r, lo, hi);
+    const gap = len(px - hx, py - hy) - c.r;
+    const ri = c.r + clamp(gap, lo0, hi0);
+    const mid = ri - c.r;
+    const spread = COLONY.landSpread * this.plain;
+    const lo = clamp(mid - spread, lo0, Math.max(lo0, hi0 - 2 * spread));
+    const hi = Math.min(hi0, lo + 2 * spread);
     const out: Array<Vec2> = [];
     const ends: Array<SeedEnd> = [];
-    const mid = (lo + hi) / 2;
+    const near = !this.closing && gap <= hi0;
     for (let i = 0; i < count; i++) {
       const g = rng.range(lo, hi);
       const span = i === 0 ? COLONY.firstReach : COLONY.seedChord;
@@ -3938,23 +3970,36 @@ export class ColonyBoss implements ApexBoss {
         i === 0 ? [{ x: px, y: py, r: ri, a: face, route: 0, dir: -side }] : ends;
       let found: SeedEnd | null = null;
       let at = -1;
-      for (let e = 0; e < bases.length && !found; e++) {
-        const b = bases[e];
-        for (let q = 0; q < 12 && !found; q++) {
-          const r = c.r + [g, mid, lo, hi][q % 4];
-          const reach = reaches[Math.floor(q / 4)] * this.swim;
-          const turn = Math.acos(clamp((b.r * b.r + r * r - reach * reach) / (2 * b.r * r), -1, 1));
-          for (const dir of i === 0 ? [b.dir, -b.dir] : [b.dir]) {
-            const a = b.a + dir * turn;
-            const x = hx + Math.cos(a) * r;
-            const y = hy + Math.sin(a) * r;
-            const tau = COLONY.seedFlight + i * COLONY.seedStagger;
-            if (this.landOk(host, c, hx, hy, face, x, y, b, b.route, out, tau)) {
-              found = { x, y, r, a, route: b.route + len(x - b.x, y - b.y), dir: b.dir };
-              at = e;
-              break;
+      for (const strict of i === 0 && near ? [true, false] : [false]) {
+        for (let e = 0; e < bases.length && !found; e++) {
+          const b = bases[e];
+          for (let q = 0; q < 12 && !found; q++) {
+            const r = c.r + [g, mid, lo, hi][q % 4];
+            const reach = reaches[Math.floor(q / 4)] * this.swim;
+            if (Math.abs(r - b.r) > reach) {
+              continue;
+            }
+            const turn = Math.acos(
+              clamp((b.r * b.r + r * r - reach * reach) / (2 * b.r * r), -1, 1),
+            );
+            for (const dir of i === 0 ? [b.dir, -b.dir] : [b.dir]) {
+              const a = b.a + dir * turn;
+              const x = hx + Math.cos(a) * r;
+              const y = hy + Math.sin(a) * r;
+              const tau = COLONY.seedFlight + i * COLONY.seedStagger;
+              if (strict && len(x - px, y - py) > COLONY.firstMax * this.swim) {
+                continue;
+              }
+              if (this.landOk(host, c, hx, hy, face, x, y, b, b.route, out, tau)) {
+                found = { x, y, r, a, route: b.route + len(x - b.x, y - b.y), dir: b.dir };
+                at = e;
+                break;
+              }
             }
           }
+        }
+        if (found) {
+          break;
         }
       }
       if (!found) {

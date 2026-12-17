@@ -1325,7 +1325,7 @@ describe("the Colony feed fight", () => {
     }
   });
 
-  it("throws from her near side: 0.40-0.95 plain off her skin, first near the swimmer's way in, then 0.45-0.65 swims apart", () => {
+  it("throws from her near side: 0.40-1.55 plain off her skin, first near the swimmer's way in, then 0.45-0.65 swims apart", () => {
     const sim = colonySim();
     sim.godMode = true;
     const boss = sim.bossCreature()!;
@@ -1388,7 +1388,7 @@ describe("the Colony feed fight", () => {
     expect(sets).toBe(6);
   });
 
-  it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed on seeds 12, 19 and 63", () => {
+  it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed on seeds 12, 19, 63 and 35", () => {
     const steer =
       "UVVWWWWWWVVVWWXXACCBWWEFFFFFFFGGHHHHHMNNNNNNNNNNOTUUUUUVVWWWUNNMLLLLMWWWWWWWWWAGKFDDDPPPPOOOJNNNMLFFGGGABUUUUUTWVWWWWVVSPPOOJJJKOOJIIIWVVVVVVWWWWVOOOOONNNL";
     const dish = stageById("dish") as { arenaRadius: number };
@@ -1402,7 +1402,7 @@ describe("the Colony feed fight", () => {
       { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
     ];
     let handled = 0;
-    for (const seed of [12, 19, 63]) {
+    for (const seed of [12, 19, 63, 35]) {
       const sim = new Sim({ seed, view: { x: -320, y: -640, w: 640, h: 1280 } });
       sim.clearCreatures();
       sim.setPlayerRadius(57.5);
@@ -1555,7 +1555,7 @@ describe("the Colony feed fight", () => {
     expect(Math.max(...sizes.slice(4))).toBeGreaterThan(COLONY.seedSets[0]);
   });
 
-  it("advances on a swimmer orbiting far off and still throws into her own water", () => {
+  it("advances on a swimmer orbiting far off and throws no farther than her outer catch-up", () => {
     const sim = colonySim();
     sim.godMode = true;
     const boss = sim.bossCreature()!;
@@ -1583,7 +1583,7 @@ describe("the Colony feed fight", () => {
     expect(fastest).toBeGreaterThan(COLONY.pursueSpeed * 1.5);
     expect(gaps.length).toBeGreaterThan(0);
     for (const g of gaps) {
-      expect(g).toBeLessThanOrEqual(COLONY.landGap[1] * plain + 30);
+      expect(g).toBeLessThanOrEqual(COLONY.landOuter * plain + 30);
     }
   });
 
@@ -1688,7 +1688,7 @@ describe("the Colony feed fight", () => {
     expect(hold(false, 300).some(pollenTell)).toBe(true);
   });
 
-  it("widens the fight camera from 720 to 1,050 and sizes the meter to her entry ratio", () => {
+  it("widens the fight camera from 720 to 1,250, returns to 875 for the Hunt and sizes the meter to her entry ratio", () => {
     const sim = colonySim();
     sim.godMode = true;
     const col = colonyOf(sim.boss)!;
@@ -1698,9 +1698,119 @@ describe("the Colony feed fight", () => {
     expect(col.viewShort()).toBeLessThan(760);
     fightStarted(sim);
     watchN(sim, 300);
-    expect(col.viewShort()).toBeGreaterThan(1000);
+    expect(col.viewShort()).toBeGreaterThan(1200);
     expect(col.meterSpan()).toBeCloseTo(Math.max(2.2, (1.08 * boss.r) / entry), 6);
     expect(col.meterSpan()).toBeGreaterThan(2.2);
+    const late = colonySim();
+    late.godMode = true;
+    const lateCol = colonyOf(late.boss)!;
+    const lateBoss = late.bossCreature()!;
+    fightStarted(late);
+    for (let i = 0; i < 80 && lateCol.phase() < 2; i++) {
+      catchOne(late);
+    }
+    const bearing = openWater(late);
+    for (let i = 0; i < 300; i++) {
+      openWater(late, bearing);
+      watchN(late, 1);
+    }
+    expect(lateCol.phase()).toBe(2);
+    expect(lateCol.viewShort()).toBeGreaterThan(1200);
+    while (!lateBoss.edible) {
+      catchOne(late);
+    }
+    watchN(late, 300);
+    expect(lateCol.stateName()).toBe("flee");
+    expect(lateCol.viewShort()).toBeLessThan(900);
+  });
+
+  it("closes fast from two entry swims off, decoupled from her seed band, and heads for the swimmer's route", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const p = sim.player;
+    const plain =
+      TUNING.player.baseTopSpeed *
+      Math.pow(p.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
+    fightStarted(sim);
+    expect(COLONY.chaseGap * plain).toBeLessThan(
+      COLONY.landGap[1] * plain + topSpeed(p.r, sim.stats),
+    );
+    const swim = topSpeed(p.r, sim.stats);
+    let fast = 0;
+    let lead = 0;
+    let frames = 0;
+    for (let i = 0; i < 240; i++) {
+      boss.x = 0;
+      boss.y = 0;
+      const out = boss.r + (COLONY.chaseGap + 0.15) * plain;
+      p.x = out;
+      p.y = 0;
+      p.vx = 0;
+      p.vy = swim;
+      watchN(sim, 1);
+      if (i >= 120 && colonyOf(sim.boss)!.stateName() === "pursue") {
+        frames++;
+        fast += len(boss.vx, boss.vy) > COLONY.pursueSpeed * 1.5 ? 1 : 0;
+        lead += boss.vy > 0 && boss.vy / Math.max(1e-6, boss.vx) > 0.2 ? 1 : 0;
+      }
+    }
+    expect(frames).toBeGreaterThan(60);
+    expect(fast / frames).toBeGreaterThan(0.9);
+    expect(lead / frames).toBeGreaterThan(0.9);
+  });
+
+  it("lands the first pickup within .9 swims of a swimmer inside her reach and keeps outer catch-up for one already out there", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const p = sim.player;
+    const plain =
+      TUNING.player.baseTopSpeed *
+      Math.pow(p.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
+    const swim = topSpeed(p.r, sim.stats);
+    fightStarted(sim);
+    const runs: Array<{ gap: number; first: number; far: number; sets: number }> = [];
+    for (const want of [0.8, 1.3, 2.2]) {
+      let first = 0;
+      let far = 0;
+      let sets = 0;
+      let at: { x: number; y: number } | null = null;
+      let set = -1;
+      for (let i = 0; i < 3600 && sets < 4; i++) {
+        boss.x = 0;
+        boss.y = 0;
+        boss.vx = 0;
+        boss.vy = 0;
+        p.x = boss.r + p.r + want * plain;
+        p.y = 0;
+        p.vx = 0;
+        p.vy = 0;
+        for (const e of watchN(sim, 1)) {
+          if (e.type === "partSet") {
+            set = e.set;
+            at = { x: p.x, y: p.y };
+            sets++;
+          }
+          if (e.type === "partLand" && e.set === set && at) {
+            const n = sim.creatureById(e.id);
+            if (n && n.slot === 0) {
+              first = Math.max(first, len(e.x - at.x, e.y - at.y) / swim);
+            }
+            far = Math.max(far, e.skinGap / plain);
+          }
+        }
+      }
+      runs.push({ gap: want, first, far, sets });
+    }
+    for (const r of runs) {
+      expect(r.sets).toBe(4);
+      expect(r.first).toBeLessThanOrEqual(COLONY.firstMax + 0.05);
+    }
+    expect(runs[0].far).toBeLessThanOrEqual(COLONY.landGap[1] + 0.05);
+    expect(runs[1].far).toBeLessThanOrEqual(COLONY.landGap[1] + 0.05);
+    expect(runs[2].far).toBeGreaterThan(COLONY.landGap[1]);
+    expect(runs[2].far).toBeLessThanOrEqual(COLONY.landOuter + 0.05);
   });
 
   it("clocks a leftover Dish hazard through her fight and leaves her own attacks to her", () => {
