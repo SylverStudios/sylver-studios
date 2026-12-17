@@ -178,6 +178,8 @@ export interface EventFields {
     lock?: number; // waiting: time the aim locked
     reason?: string; // waiting: why a tell was cancelled
     routes?: number; // waiting: escape routes counted by a route solver
+    /** The boss's own tell number for this cast, shared by the set its miss opens. */
+    cast?: number;
     /** Cortex link: where along the bolt (0 at one node, 1 at the other) the player came closest. */
     seg?: number | null;
     /** Cortex link: best outcome on a larger body it zapped: "zap", "flip" (now edible) or "eat" (eaten before the record closed). */
@@ -187,13 +189,15 @@ export interface EventFields {
   };
   hit: Where & {
     src: string;
-    /** The attack proven to have hit: its kind, "contact" for a body touch outside one, null when unproven. */
+    /** The attack proven to have hit: its kind, "body" for a boss's own body outside one, "contact" for any other body, null when unproven. */
     atk: string | null;
     atkId: number | null;
     tellS: number | null;
     readMs: number | null;
     /** The striking body itself (a needle, not its fan) at contact; null without a body. */
     by: number | null; // its creature id, as in an attack row's actorId
+    /** The boss cast the contact belongs to: its proven attack's, else a boss body's newest cast. */
+    cast?: number;
     seenMs: number | null; // its unbroken streak on screen, clear of the thumbs, ending at contact
     spdBy: number | null; // its speed
     closeIn: number | null; // the player's speed toward it entering the frame, before knockback
@@ -232,6 +236,8 @@ export interface EventFields {
     atkId: number | null;
     /** The killer's creature id, as in an attack row's actorId; null without a body. */
     by: number | null;
+    /** The boss cast the killing contact belongs to, as on the hit row. */
+    cast?: number;
     r: number;
     edge: number;
     killerR: number;
@@ -266,6 +272,24 @@ export interface EventFields {
     dur: number;
     planned?: number; // waiting: planned crossing time for the set
     crossed?: number; // waiting: actual crossing time
+    /** The cast (the boss's tell number) whose clean miss opened the set. */
+    cast?: number;
+    /** The boss's creature id, whose parts these are. */
+    by?: number;
+    /** Shoulder the parts left from: 1 left of her heading, -1 right. */
+    side?: number;
+    /** Parts the sim's proof swimmer took, in order, before the set opened. */
+    proved?: number;
+    /** Seconds from the set opening to each catch, in order. */
+    catchT?: Array<number>;
+    /** Hits the player took while the set was open. */
+    hits?: number;
+    /** Closest any open part came to the boss's skin, and closest the player came, in player radii. */
+    partGap?: number | null;
+    swimGap?: number | null;
+    /** Boss area (r²) lost and player area gained to this set's catches. */
+    bossLoss?: number;
+    gain?: number;
   };
   bossEnd: {
     boss: string;
@@ -281,6 +305,10 @@ export interface EventFields {
     hits: Counts;
     states: Counts;
     mut: Counts;
+    /** Attacks the boss chose not to start or finish, by reason. */
+    vetoes?: Counts;
+    /** How each boss rush ended: hit, glance, whiff, and whiffs with no bank. */
+    rushes?: Counts;
   };
   sample: Where & {
     r: number;
@@ -463,6 +491,7 @@ export const EVENT_SPECS = {
     lock: "num",
     reason: "tok",
     routes: "num",
+    cast: "num",
     seg: "num?",
     bait: "tok",
     lured: "bool",
@@ -475,6 +504,7 @@ export const EVENT_SPECS = {
     tellS: "num?",
     readMs: "num?",
     by: "num?",
+    cast: "num",
     seenMs: "num?",
     spdBy: "num?",
     closeIn: "num?",
@@ -511,6 +541,7 @@ export const EVENT_SPECS = {
     atk: "tok?",
     atkId: "num?",
     by: "num?",
+    cast: "num",
     r: "num",
     edge: "num",
     killerR: "num",
@@ -543,6 +574,16 @@ export const EVENT_SPECS = {
     dur: "num",
     planned: "num",
     crossed: "num",
+    cast: "num",
+    by: "num",
+    side: "num",
+    proved: "num",
+    catchT: "nums",
+    hits: "num",
+    partGap: "num?",
+    swimGap: "num?",
+    bossLoss: "num",
+    gain: "num",
   },
   bossEnd: {
     boss: "tok",
@@ -558,6 +599,8 @@ export const EVENT_SPECS = {
     hits: "counts",
     states: "counts",
     mut: "counts",
+    vetoes: "counts",
+    rushes: "counts",
   },
   sample: {
     ...WHERE,
