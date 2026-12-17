@@ -2000,7 +2000,7 @@ export class DishThreats implements StageThreats, ThreatReader {
       !this.exitRollout({ c, pulse }, host, steady, dash) &&
       this.exitRollout({ c, pulse }, host, shown, dash)
     ) {
-      const step = this.stepDt;
+      const step = Math.min(this.stepDt, PULSE.holdCap - a.hold);
       a.hold += step;
       a.lockAt += step;
       a.fireAt += step;
