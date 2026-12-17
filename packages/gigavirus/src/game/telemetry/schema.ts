@@ -188,6 +188,8 @@ export interface EventFields {
     atkId: number | null;
     tellS: number | null;
     readMs: number | null;
+    /** ms the striking body itself (a needle, not its fan) was on screen clear of the thumbs before contact. */
+    seenMs: number | null;
     r: number;
     spill: number;
     pips: number;
@@ -200,7 +202,7 @@ export interface EventFields {
     left: number;
     input: string;
     mut: Counts;
-    /** The stage gate's credit for a gated body contact (Vein and Cortex); absent elsewhere. */
+    /** The stage gate's damage credit for a gated contact (Dish, Vein, Cortex): how long she could see it coming. */
     cue?: string; // "visible" for a body seen this approach, "edge" for edge-rail only
     creditMs?: number; // uninterrupted warning the gate credited
     need?: number; // ms of warning the gate required: max(floor, 0.55 + R), edge-only max(1.25, 0.55 + R)
@@ -264,7 +266,17 @@ export interface EventFields {
     states: Counts;
     mut: Counts;
   };
-  sample: Where & { r: number; dc: number; big: number; fps: number };
+  sample: Where & {
+    r: number;
+    dc: number;
+    big: number;
+    fps: number;
+    /** Share of frames since the last sample whose raw interval missed a 60 Hz vsync (over 20 ms). */
+    late?: number;
+    /** Mean and 95th-percentile ms of the game's own frame work (step through render), from the browser's clock. */
+    work?: number;
+    workHi?: number;
+  };
   stageEnd: StageSummary;
   /** The open stage so far, sent when the page is hidden; the last one stands in if no stageEnd follows. */
   stagePart: StageSummary;
@@ -444,6 +456,7 @@ export const EVENT_SPECS = {
     atkId: "num?",
     tellS: "num?",
     readMs: "num?",
+    seenMs: "num?",
     r: "num",
     spill: "num",
     pips: "num",
@@ -517,7 +530,16 @@ export const EVENT_SPECS = {
     states: "counts",
     mut: "counts",
   },
-  sample: { ...WHERE, r: "num", dc: "num", big: "num", fps: "num" },
+  sample: {
+    ...WHERE,
+    r: "num",
+    dc: "num",
+    big: "num",
+    fps: "num",
+    late: "num",
+    work: "num",
+    workHi: "num",
+  },
   stageEnd: SUMMARY,
   stagePart: SUMMARY,
   runEnd: {

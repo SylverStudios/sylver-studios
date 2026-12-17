@@ -615,7 +615,9 @@ describe("telemetry tracker", () => {
       } else {
         expect(attacks.find((a) => a.id === h.atkId)).toMatchObject({ kind: h.atk, out: "hit" });
       }
-      if (["pollen", "needle", "antibody"].includes(String(h.src))) {
+      if (h.src === "needle") {
+        expect([null, "fan"]).toContain(h.atk);
+      } else if (["pollen", "antibody"].includes(String(h.src))) {
         expect(h.atk).toBeNull();
       }
     }
@@ -767,6 +769,28 @@ describe("telemetry boss fight", () => {
     expect(of(rows, "attack")[0]).toMatchObject({ kind: "fan", out: "nohit" });
   });
 
+  it("samples how many frames missed a vsync and how long the game's own frame work took", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    for (let i = 0; sim.time < SAMPLE_EVERY + dt; i++) {
+      const late = i % 4 === 3;
+      sim.time += late ? 2 * dt : dt;
+      tracker.frame(sim, [], late ? 2 * dt : dt, "touch", [], {
+        rawMs: late ? 33.4 : 16.7,
+        workMs: late ? 21 : 5,
+      });
+    }
+    tracker.frame(sim, [], dt, "touch");
+    const [clocked, plain] = of(rows, "sample");
+    expect(Number(clocked?.late)).toBeCloseTo(0.25, 1);
+    expect(Number(clocked?.work)).toBeCloseTo(9, 0);
+    expect(clocked?.workHi).toBe(21);
+    expect(eventProblem(clocked)).toBeNull();
+    expect(plain).toBeUndefined();
+    tracker.end(sim, "quit");
+  });
+
   it("credits a needle hit, and the death it causes, to the fan that fired it for the needles' whole flight", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const { rows, tracker } = tracked(sim);
@@ -821,9 +845,14 @@ describe("telemetry boss fight", () => {
       inheritMs: 733,
     });
     expect(Number(hit?.tellS)).toBeCloseTo(43 * dt, 2);
+    expect(Number(hit?.seenMs)).toBeGreaterThan(0);
+    expect(Number(hit?.seenMs)).toBeLessThanOrEqual(177 * dt * 1000 + 0.01);
     expect(of(rows, "death")[0]).toMatchObject({ cause: "needle", atk: "fan", atkId: 1 });
     expect(of(rows, "attack")[0]).toMatchObject({ id: 1, kind: "fan", out: "hit" });
     expect([hit, of(rows, "death")[0]].map((r) => eventProblem(r))).toEqual([null, null]);
+    tracker.end(sim, "quit");
+    const seen = Object(of(rows, "exposure")[0]?.species);
+    expect(Number(seen.needle?.visMs)).toBeGreaterThan(0);
   });
 
   it("carries the gate's credit on a gated body hit and passes the schema", () => {

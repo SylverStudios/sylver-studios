@@ -10,6 +10,12 @@ import type { Counts, EventFields, EventName, StageSummary } from "./schema.ts";
 
 export type Emit = <K extends EventName>(type: K, fields: EventFields[K]) => void;
 
+/** The browser's view of one frame: its raw interval and the game's own work inside it, both in ms. */
+export interface FrameClock {
+  rawMs: number;
+  workMs: number;
+}
+
 export type TrackedSim = Pick<
   Sim,
   | "time"
@@ -29,6 +35,10 @@ export type TrackedSim = Pick<
 export const SAMPLE_EVERY = 3;
 /** World units between the player's edge and the dish wall that count as "at the rim". */
 export const RIM_BAND = 150;
+/** A raw frame interval over this many ms missed a 60 Hz vsync. */
+export const LATE_MS = 20;
+/** Bodies whose on-screen time is kept before the dead ones are dropped. */
+const SHOWN_KEEP = 256;
 /** Edible bodies at least this fraction of the player's radius count as useful food. */
 export const USEFUL_FOOD = 0.3;
 /** Feed-band edges for stages without their own feed pace (the Dish's ladder radii). */
@@ -60,6 +70,10 @@ interface Band {
 
 interface Frame {
   red: number;
+}
+
+function hundredths(v: number): number {
+  return Math.round(v * 100) / 100;
 }
 
 function add(counts: Counts, key: string, n: number): void {
@@ -94,10 +108,14 @@ export class PlaytestTracker {
   private spdIn = 0;
   private readonly firstSight = new Map<string, number>();
   private readonly frameSeen = new Map<string, Frame>();
+  /** Per body: ms it has been on screen and clear of the thumbs, so a hit can say how long its striker showed. */
+  private readonly shownMs = new Map<number, number>();
   private lastTime = 0;
   private nextSample = SAMPLE_EVERY;
   private frames = 0;
   private frameTime = 0;
+  private lateFrames = 0;
+  private readonly workMs: Array<number> = [];
   private lastDash = Number.NEGATIVE_INFINITY;
   private fatalLink: AttackLink | null = null;
   private scheme = "";
@@ -130,6 +148,7 @@ export class PlaytestTracker {
     this.attacks.reset();
     this.boss.reset();
     this.fatalLink = null;
+    this.shownMs.clear();
     this.firstSight.clear();
     this.lastTime = sim.time;
     this.nextSample = sim.time + SAMPLE_EVERY;
@@ -170,6 +189,7 @@ export class PlaytestTracker {
     realDt: number,
     scheme: string,
     zones: ReadonlyArray<ViewZone> = [],
+    clock?: FrameClock,
   ): void {
     if (!this.open) {
       return;
@@ -210,6 +230,10 @@ export class PlaytestTracker {
     }
     this.frames++;
     this.frameTime += realDt;
+    if (clock) {
+      this.lateFrames += clock.rawMs > LATE_MS ? 1 : 0;
+      this.workMs.push(clock.workMs);
+    }
     if (this.open && active(sim.phase) && sim.time >= this.nextSample) {
       while (this.nextSample <= sim.time) {
         this.nextSample += SAMPLE_EVERY;
@@ -220,14 +244,30 @@ export class PlaytestTracker {
         dc: Math.hypot(p.x, p.y) / sim.arenaR,
         big: this.largerInView(sim),
         fps: this.frameTime > 0 ? this.frames / this.frameTime : 0,
+        ...this.clockFields(),
       });
       this.frames = 0;
       this.frameTime = 0;
+      this.lateFrames = 0;
+      this.workMs.length = 0;
     }
     if (active(sim.phase)) {
       this.livePhase = sim.phase;
     }
     this.spdIn = Math.hypot(p.vx, p.vy);
+  }
+
+  private clockFields(): { late: number; work: number; workHi: number } | null {
+    const work = this.workMs;
+    if (work.length === 0) {
+      return null;
+    }
+    const sorted = [...work].sort((a, b) => a - b);
+    return {
+      late: hundredths(this.lateFrames / work.length),
+      work: hundredths(work.reduce((a, b) => a + b, 0) / work.length),
+      workHi: hundredths(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]),
+    };
   }
 
   /** Closes the stage if nothing in the sim closed it yet (quit, page left, restart). */
@@ -298,6 +338,7 @@ export class PlaytestTracker {
           atkId: link?.id ?? null,
           tellS: link?.tellS ?? null,
           readMs: link?.readMs ?? null,
+          seenMs: e.byId > 0 ? Math.round((this.shownMs.get(e.byId) ?? 0) * 100) / 100 : null,
           r: p.r,
           spill: e.spilled,
           pips: e.capsid,
@@ -419,12 +460,13 @@ export class PlaytestTracker {
       if (c.edible) {
         food ||= id !== "spill" && !c.species.hazard && c.r >= p.r * USEFUL_FOOD;
       }
-      if (id === "spill" || id === sim.stage.moteSpecies || c.species.hazard) {
+      if (id === "spill" || id === sim.stage.moteSpecies) {
         continue;
       }
       if (zones.length > 0 && underControl(v, zones, c.x, c.y)) {
         continue;
       }
+      this.shownMs.set(c.id, (this.shownMs.get(c.id) ?? 0) + dt * 1000);
       let f = seen.get(id);
       if (!f) {
         f = { red: 0 };
@@ -433,6 +475,13 @@ export class PlaytestTracker {
       f.red += c.edible ? 0 : 1;
     }
     band.noFoodS += food ? 0 : dt;
+    if (this.shownMs.size > SHOWN_KEEP) {
+      for (const id of this.shownMs.keys()) {
+        if (!sim.creatureById(id)?.alive) {
+          this.shownMs.delete(id);
+        }
+      }
+    }
     const ms = dt * 1000;
     for (const [id, f] of seen) {
       let ex = band.seen.get(id);
