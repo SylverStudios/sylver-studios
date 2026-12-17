@@ -2,6 +2,8 @@ import Phaser from "phaser";
 import type { PlayHandle } from "../audio/audio.ts";
 import { fanBurst, isWindUp, RewardGroup } from "../audio/rewardGroup.ts";
 import { coverZones } from "../ui/coverZones.ts";
+import { trackThumb } from "../ui/thumbCover.ts";
+import type { ThumbCover } from "../ui/thumbCover.ts";
 import { sfx } from "../ui/metaUi.ts";
 import type { DishAttackKind } from "../../sim/dishThreats.ts";
 import type { SimEvent } from "../../sim/events.ts";
@@ -103,7 +105,7 @@ export class PlayScene extends Phaser.Scene {
   private camDir!: CameraDirector;
   private controls!: Controls;
   playInput!: PlayControls;
-  private thumb: { x: number; y: number } | null = null;
+  private thumb: ThumbCover | null = null;
   private flipNow = false;
   private fleeCue = false;
   private promptBox: ViewRect | null = null;
@@ -635,11 +637,12 @@ export class PlayScene extends Phaser.Scene {
     if (i.scheme !== "touch" && (!L.touch || this.controls.devices.has("mouse+keys"))) {
       return [];
     }
-    if (i.stickActive) {
-      this.thumb = this.playInput.dragMode()
+    const held = !i.stickActive
+      ? null
+      : this.playInput.dragMode()
         ? { x: i.stickX, y: i.stickY }
         : { x: i.stickOX, y: i.stickOY };
-    }
+    this.thumb = trackThumb(this.thumb, held, this.sim.time);
     const reach = THUMB_CSS * L.dpr;
     const pad = this.controls.lungeZone;
     const zones: Array<ViewZone> = [];
@@ -1170,6 +1173,9 @@ export class PlayScene extends Phaser.Scene {
       case "frenzyEnd":
       case "frenzy":
       case "regenTick":
+      case "partSet":
+      case "partLand":
+      case "partEnd":
         break;
       case "chainBurst":
       case "virionHit":
