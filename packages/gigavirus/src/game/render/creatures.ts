@@ -5,6 +5,7 @@ import type { Creature } from "../../sim/types.ts";
 import type { ArtInfo } from "../assets/art.ts";
 import { flickerRate, services } from "../services.ts";
 import { COLORS } from "../ui/widgets.ts";
+import { drawsBody } from "./drawn.ts";
 
 export interface CreatureBend {
   coil: number;
@@ -126,6 +127,7 @@ export class CreatureRenderer {
   poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
   armOf: ((c: Creature) => CreatureArm | undefined) | null = null;
   skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
+  veiled: ((c: Creature) => boolean) | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
     this.scene = scene;
@@ -302,18 +304,12 @@ export class CreatureRenderer {
     for (const v of this.views.values()) {
       v.seen = false;
     }
-    const margin = 140;
     for (const c of creatures) {
       if (!c.alive) {
         continue;
       }
-      const inView =
-        c.x + c.r + margin > view.x &&
-        c.x - c.r - margin < view.x + view.w &&
-        c.y + c.r + margin > view.y &&
-        c.y - c.r - margin < view.y + view.h;
       let v = this.views.get(c.id);
-      if (!inView) {
+      if (!drawsBody(c, view, this.veiled)) {
         if (v) {
           this.views.delete(c.id);
           this.release(v);

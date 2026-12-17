@@ -587,6 +587,16 @@ export class Sim {
     this.compact();
   }
 
+  /** A feed swimmer the stage calls out before showing stays veiled until its species' own callout: nothing of it is drawn, not even an edge mark. */
+  veiled(c: Creature): boolean {
+    return (
+      this.phase === "feed" &&
+      (c.species.minProgress ?? 0) > 0 &&
+      !this.seenThreats.has(c.species.id) &&
+      this.twist?.debutsFirst?.(c) === true
+    );
+  }
+
   patrolling(c: Creature, safeR = this.graceRadius()): boolean {
     const d = this.stage.director;
     if (!d?.patrolAccel || this.phase !== "feed" || safeR > 0 || !this.player.alive) {

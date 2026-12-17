@@ -283,6 +283,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
     this.creatures.skinOf = (c) => rotiferSkin(this.sim, c) ?? monocyteSkin(c);
+    this.creatures.veiled = (c) => this.sim.veiled(c);
     this.feastFold = new FeastFold(this, this.worldLayer, this.creatures);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
@@ -1617,7 +1618,7 @@ export class PlayScene extends Phaser.Scene {
       }
     }
     for (const c of this.sim.creatures) {
-      if (!c.alive || c.telegraph <= 0) {
+      if (!c.alive || c.telegraph <= 0 || this.sim.veiled(c)) {
         continue;
       }
       if (c.telegraphKind === 1) {
