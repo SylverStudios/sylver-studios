@@ -1,11 +1,13 @@
 import { ANTIBODY, antibodyRadius } from "./antibody.ts";
-import { EXIT, exitClear } from "./exitTest.ts";
+import { EXIT, exitClear, stepBody } from "./exitTest.ts";
 import type { ExitWorld } from "./exitTest.ts";
 import { approachAngle, clamp, len } from "./math.ts";
+import { slideOnDish } from "./player.ts";
 import type { PlayerBody } from "./player.ts";
 import { paramsOf, SPECIES } from "./species.ts";
 import type { ThreatHost } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
+import { TUNING } from "./tuning.ts";
 import type { Creature } from "./types.ts";
 import { VEIN_AIM, VEIN_DAM, VEIN_LOCK, veinAttack } from "./veinBehaviors.ts";
 import type { VeinAttackState } from "./veinBehaviors.ts";
@@ -87,6 +89,107 @@ export function veinExitClear(
   fresh?: Creature,
   path?: VeinExitPath,
 ): boolean {
+  const { world, end } = veinWorld(host, fresh, path, 0);
+  return exitClear(host, world, {
+    end,
+    reactLeft,
+    dash: false,
+    clearance: VEIN_EXIT.clearance,
+    rimBand: VEIN_EXIT.rimBand,
+    inward: VEIN_EXIT.inward,
+  });
+}
+
+/** What a scripted swim through the Vein's exit world goes for: a trail of points, in order. */
+export interface VeinRoute {
+  points: ReadonlyArray<Vec2>;
+  /** Centre distance at which the swimmer takes a point. */
+  take: number;
+  /** Seconds from now the points can first be taken, and when they are gone. */
+  from: number;
+  until: number;
+  /** Seconds the swimmer holds her present course before she steers. */
+  react: number;
+  /** Seconds a route must stay clear after each point it takes, swimming on away from `away`. */
+  tail: number;
+  away: Vec2;
+}
+
+const ROUTE_FLOW: Vec2 = { x: 0, y: 0 };
+
+/**
+ * How many of a route's points, in order, an ordinary swimmer takes: she holds her
+ * present course for the reaction time, then swims straight at each point in turn
+ * with the sim's own steering, no DASH, through flow and the wall, and after the last
+ * one swims on away from `route.away`. A point counts only if the swim stays clear of
+ * everything in the Vein's exit world (with `path` replacing one body) until `tail`
+ * seconds after it was taken.
+ */
+export function veinRouteTaken(host: ThreatHost, route: VeinRoute, path?: VeinExitPath): number {
+  const p = host.player;
+  const u = p.r;
+  const keep = VEIN_EXIT.clearance * u;
+  const step = EXIT.step;
+  const end = route.until + route.tail;
+  const { world } = veinWorld(host, undefined, path, end);
+  world.start();
+  const top = host.topSpeed;
+  const sp = len(p.vx, p.vy);
+  const hold = Math.max(sp, top);
+  const hx = sp > 1 ? p.vx / hold : 0;
+  const hy = sp > 1 ? p.vy / hold : 0;
+  const body: PlayerBody = { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: u };
+  const taken: Array<number> = [];
+  for (let i = 1; i * step <= end + 1e-9; i++) {
+    const t = i * step;
+    const q = t <= route.until ? route.points[taken.length] : undefined;
+    let mx = hx;
+    let my = hy;
+    if (t > route.react) {
+      if (q) {
+        mx = q.x - body.x;
+        my = q.y - body.y;
+      } else {
+        mx = body.x - route.away.x;
+        my = body.y - route.away.y;
+      }
+      const m = len(mx, my) || 1;
+      mx /= m;
+      my /= m;
+    }
+    stepBody(host, body, mx, my, step);
+    host.flowAt(body.x, body.y, ROUTE_FLOW);
+    body.x += (body.vx + ROUTE_FLOW.x) * step;
+    body.y += (body.vy + ROUTE_FLOW.y) * step;
+    slideOnDish(body, host.arenaR, TUNING.player.wallFriction, step);
+    if (world.struck(body, t, keep)) {
+      return taken.filter((at) => at + route.tail <= t).length;
+    }
+    if (q && t >= route.from && len(q.x - body.x, q.y - body.y) < route.take) {
+      taken.push(t);
+    }
+    const last = taken.at(-1);
+    if (
+      last === undefined ? t > route.until : t >= last + route.tail && !route.points[taken.length]
+    ) {
+      break;
+    }
+  }
+  return taken.filter((at) => at + route.tail <= end + 1e-9).length;
+}
+
+/** The Vein's exit world, and the seconds its tracks cover. */
+interface VeinWorld {
+  world: ExitWorld;
+  end: number;
+}
+
+function veinWorld(
+  host: ThreatHost,
+  fresh: Creature | undefined,
+  path: VeinExitPath | undefined,
+  atLeast: number,
+): VeinWorld {
   const p = host.player;
   const u = p.r;
   const base = host.baseTop ?? host.topSpeed;
@@ -164,7 +267,7 @@ export function veinExitClear(
   for (const m of movers) {
     last = Math.max(last, horizon(m, p, base, shotV));
   }
-  const end = clamp(last + EXIT.after, EXIT.min, EXIT.max);
+  const end = Math.max(clamp(last + EXIT.after, EXIT.min, EXIT.max), atLeast);
   const reach = host.topSpeed * 1.5 * end + u;
   const fixed: Array<Track> = [];
   const live: Array<Mover> = [];
@@ -244,14 +347,7 @@ export function veinExitClear(
       return false;
     },
   };
-  return exitClear(host, world, {
-    end,
-    reactLeft,
-    dash: false,
-    clearance: VEIN_EXIT.clearance,
-    rimBand: VEIN_EXIT.rimBand,
-    inward: VEIN_EXIT.inward,
-  });
+  return { world, end };
 }
 
 function horizon(m: Mover, p: { x: number; y: number }, base: number, shotV: number): number {

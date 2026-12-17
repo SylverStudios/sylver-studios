@@ -3,6 +3,20 @@ import type { StageDef } from "../../sim/types.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { services } from "../services.ts";
 
+const CAUSTIC = `
+float caustic(vec2 p, float t) {
+  vec2 q = p * 0.0105;
+  float c = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float fi = float(i);
+    q += vec2(sin(q.y * 1.7 + t * (0.35 + fi * 0.11) + fi), cos(q.x * 1.5 - t * (0.3 + fi * 0.07) + fi * 1.7)) * 0.55;
+    c += abs(sin(q.x * 2.1 + sin(q.y * 1.3 + t * 0.2)) * cos(q.y * 1.9 - t * 0.25));
+  }
+  c = c / 3.0;
+  return pow(1.0 - c, 6.0);
+}
+`;
+
 const FRAG = `
 #pragma phaserTemplate(shaderName)
 precision highp float;
@@ -29,6 +43,9 @@ uniform vec3 uNextDeep;
 uniform vec3 uNextMid;
 uniform vec3 uNextCaustic;
 uniform float uNext;
+uniform sampler2D uBake;
+uniform vec2 uBakeOrigin;
+uniform vec2 uBakeSize;
 varying vec2 outTexCoord;
 
 float hash(vec2 p) {
@@ -37,18 +54,7 @@ float hash(vec2 p) {
   return fract(p.x * p.y);
 }
 
-float caustic(vec2 p, float t) {
-  vec2 q = p * 0.0105;
-  float c = 0.0;
-  for (int i = 0; i < 3; i++) {
-    float fi = float(i);
-    q += vec2(sin(q.y * 1.7 + t * (0.35 + fi * 0.11) + fi), cos(q.x * 1.5 - t * (0.3 + fi * 0.07) + fi * 1.7)) * 0.55;
-    c += abs(sin(q.x * 2.1 + sin(q.y * 1.3 + t * 0.2)) * cos(q.y * 1.9 - t * 0.25));
-  }
-  c = c / 3.0;
-  return pow(1.0 - c, 6.0);
-}
-
+${CAUSTIC}
 float crackLines(vec2 p, vec2 o, float amount) {
   vec2 d = p - o;
   float a = atan(d.y, d.x);
@@ -91,8 +97,8 @@ void main() {
     vec2 tuv = fract(deep / uTileSize);
     vec3 tile = texture2D(uTile, (floor(tuv * uTileSize) + 0.5) / uTileSize).rgb;
     col = col * 0.55 + tile * 0.62;
-    vec2 cp = floor(world / 2.0) * 2.0;
     float c;
+#ifdef FLOW
     if (uFlow > 0.0) {
       vec2 fv = flowVel(px);
       float period = 2.4;
@@ -106,10 +112,13 @@ void main() {
       float c0 = caustic(q0, uTime) + 0.6 * caustic(q0 * 0.63 + 91.0, uTime * 0.8);
       float c1 = caustic(q1, uTime) + 0.6 * caustic(q1 * 0.63 + 91.0, uTime * 0.8);
       c = mix(c0, c1, w1);
-    } else {
-      c = caustic(cp, uTime) + 0.6 * caustic(cp * 0.63 + 91.0, uTime * 0.8);
+      c = floor(c * 4.0) / 4.0;
+    } else
+#endif
+    {
+      vec2 cell = floor(world / 2.0) - uBakeOrigin + 0.5;
+      c = floor(texture2D(uBake, cell / uBakeSize).r * 255.0 + 0.5) / 4.0;
     }
-    c = floor(c * 4.0) / 4.0;
     col += uCaustic * c * 0.16 * (1.0 - t * 0.55);
     float inner = smoothstep(edge - 26.0, edge, d);
     col *= 1.0 - inner * 0.45;
@@ -179,6 +188,22 @@ void main() {
 }
 `;
 
+const BAKE_FRAG = `
+#pragma phaserTemplate(shaderName)
+precision highp float;
+uniform vec2 uBakeOrigin;
+uniform float uTime;
+varying vec2 outTexCoord;
+${CAUSTIC}
+void main() {
+  vec2 cp = (uBakeOrigin + floor(gl_FragCoord.xy)) * 2.0;
+  float c = caustic(cp, uTime) + 0.6 * caustic(cp * 0.63 + 91.0, uTime * 0.8);
+  gl_FragColor = vec4(floor(c * 4.0) / 255.0, 0.0, 0.0, 1.0);
+}
+`;
+
+let bakes = 0;
+
 function rgb(hex: number): [number, number, number] {
   return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
 }
@@ -210,6 +235,9 @@ export class DishBackground {
   };
   private readonly stage: StageDef;
   private readonly scene: Phaser.Scene;
+  private readonly bake: Phaser.GameObjects.Shader;
+  private readonly bakeOrigin = [0, 0];
+  private readonly bakeSize = [1, 1];
 
   constructor(scene: Phaser.Scene, stage: StageDef, next: StageDef = stage) {
     this.scene = scene;
@@ -219,10 +247,30 @@ export class DishBackground {
     const { w, h } = services.layout;
     const p = stage.palette;
     const n = next.palette;
+    const flows = stage.twist === "current";
+    const bakeKey = `dish.causticBake.${++bakes}`;
+    this.bake = scene.make.shader(
+      {
+        config: {
+          name: "DishCausticBake",
+          fragmentSource: BAKE_FRAG,
+          setupUniforms: (setUniform: (name: string, value: number | Array<number>) => void) => {
+            setUniform("uBakeOrigin", this.bakeOrigin);
+            setUniform("uTime", this.scene.time.now / 1000);
+          },
+        },
+        width: 1,
+        height: 1,
+      },
+      false,
+    );
+    this.bake.setRenderToTexture(bakeKey);
     this.shader = scene.add.shader(
       {
-        name: "DishBackground",
-        fragmentSource: FRAG,
+        name: flows ? "DishBackgroundFlow" : "DishBackground",
+        fragmentSource: flows
+          ? FRAG.replace("precision highp float;", "precision highp float;\n#define FLOW")
+          : FRAG,
         initialUniforms: {
           uTile: 0,
           uDeep: rgb(p.bgDeep),
@@ -256,16 +304,50 @@ export class DishBackground {
             CURRENT.wallLayer,
           ]);
           setUniform("uFlowMeander", [CURRENT.meander, CURRENT.meanderLobes, CURRENT.meanderSpeed]);
+          setUniform("uBake", 2);
+          setUniform("uBakeOrigin", this.bakeOrigin);
+          setUniform("uBakeSize", this.bakeSize);
         },
       },
       0,
       0,
       w,
       h,
-      [tile.tex, nextTile.tex],
+      [tile.tex, nextTile.tex, bakeKey],
     );
     this.shader.setOrigin(0, 0);
     this.shader.setDepth(-1000);
+    const events = scene.game.events;
+    const bake = (): void => this.bakeCaustics();
+    events.on("prerender", bake);
+    this.shader.once("destroy", () => {
+      events.off("prerender", bake);
+      this.bake.destroy();
+      scene.textures.remove(bakeKey);
+    });
+  }
+
+  /**
+   * The caustic is drawn in 2-world-unit cells, so it is worked out once per
+   * cell into a small texture each frame and the full-screen pass reads it back.
+   * The Vein's flowing current offsets every pixel differently and stays per pixel.
+   */
+  private bakeCaustics(): void {
+    const s = this.state;
+    if (s.flow > 0 || !this.shader.visible || !this.scene.sys.isVisible()) {
+      return;
+    }
+    const { w, h } = services.layout;
+    this.bakeOrigin[0] = Math.floor((s.camX - w / 2 / s.zoom) / 2) - 1;
+    this.bakeOrigin[1] = Math.floor((s.camY - h / 2 / s.zoom) / 2) - 1;
+    const bw = Math.max(this.bake.width, Math.ceil(w / s.zoom / 2) + 3);
+    const bh = Math.max(this.bake.height, Math.ceil(h / s.zoom / 2) + 3);
+    if (bw !== this.bake.width || bh !== this.bake.height) {
+      this.bake.setSize(bw, bh);
+    }
+    this.bakeSize[0] = bw;
+    this.bakeSize[1] = bh;
+    this.bake.renderImmediate();
   }
 
   resize(): void {
