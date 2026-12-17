@@ -1,7 +1,7 @@
 import type { Steer } from "../behaviors.ts";
 import { reactionBudget } from "../camera/reaction.ts";
 import { len } from "../math.ts";
-import { ThreatGate, underControl } from "../threatGate.ts";
+import { ThreatGate, touchesView, underControl } from "../threatGate.ts";
 import { TUNING } from "../tuning.ts";
 import type { RailSource, Sight, StageThreats, ThreatHost, ThreatReader } from "../threatGate.ts";
 import type { HitCredit } from "../events.ts";
@@ -113,8 +113,15 @@ export class CortexThreats implements StageThreats, ThreatReader {
     };
   }
 
+  /**
+   * A veiled swimmer is tracked only once it is in view, the step its callout lands (or it is taken back), so its
+   * warning clock never runs on the hidden rail.
+   */
   tracked(c: Creature, host: ThreatHost): boolean {
-    return c.species.hazard || c.r >= host.edibleR;
+    if (!c.species.hazard && c.r < host.edibleR) {
+      return false;
+    }
+    return host.veiled?.(c) !== true || touchesView(host.view, c.x, c.y, c.r);
   }
 
   sight(c: Creature, host: ThreatHost): Sight {

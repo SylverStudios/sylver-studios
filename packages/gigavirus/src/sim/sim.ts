@@ -2746,6 +2746,7 @@ export class Sim {
         flowAt: (x, y, out) => this.flowAt(x, y, out),
         debuted: this.seenThreats,
         unannounced: (id) => this.director.resident(id) && !this.seenThreats.has(id),
+        veiled: (c) => this.veiled(c),
         steer: (body, mx, my, dt) => stepPlayerVelocity(body, mx, my, this.moveStats(), dt, false),
       };
       this.threatHostCache = h;

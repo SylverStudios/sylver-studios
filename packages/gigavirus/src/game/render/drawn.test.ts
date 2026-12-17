@@ -13,12 +13,29 @@ const RAIL = { left: 3, top: 3, right: W - 3, bottom: H - 3 };
 const IDLE: SimInput = { moveX: 0, moveY: 0, lunge: false };
 const AHEAD: SimInput = { moveX: 1, moveY: 0, lunge: false };
 
+interface EdgeStage {
+  gap: number;
+  r: number;
+  busy: boolean;
+  y?: number;
+}
+
+interface Hit {
+  t: string;
+  sinceCalloutMs: number;
+  creditMs: number;
+  needMs: number;
+}
+
 interface EdgeRun {
   exposed: number;
   drawn: Array<string>;
   held: number;
   rail: Array<string>;
   removedUnseen: boolean;
+  calloutAt: number | null;
+  touched: boolean;
+  hits: Array<Hit>;
 }
 
 function viewOf(cam: CameraDirector): ViewRect {
@@ -38,24 +55,34 @@ function touches(c: Creature, v: ViewRect): boolean {
 }
 
 /**
- * The staged right edge: seed 13 at 1107x906 DPR1, the Cortex feed at t=1 with creatures cleared and grace off,
- * a callout that moment so its 3 s slot is running, an r20 swimmer at the origin at top speed to the right under
- * the play camera, and an r32 microglia `gap` units past the right edge. Each frame runs PlayScene's order (view,
- * step, camera) and then asks what the creature renderer and the threat rail draw for the new view.
+ * The staged right edge: seed 13 at 1107x906 DPR1, the Cortex feed at t=1 with creatures cleared, grace and god
+ * mode off, an r20 swimmer at the origin at top speed to the right under the play camera, and a microglia `gap`
+ * units past the right edge. With `busy`, a callout lands that moment so its 3 s slot is running; otherwise the
+ * slot is free and the microglia gets its own callout when it comes into view. Each frame runs PlayScene's order
+ * (view, step, camera) and then asks what the creature renderer and the threat rail draw for the new view.
  */
-async function stagedEdge(gap: number): Promise<EdgeRun> {
+async function stagedEdge(stage: EdgeStage): Promise<EdgeRun> {
   const { CameraDirector } = await import("./cameraDirector.ts");
   const sim = new Sim({ seed: 13, stageId: "cortex" });
   sim.drainEvents();
   const cam = new CameraDirector();
   cam.snapTo(targetOf(sim), sim.progress());
-  const announced = new Set<string>();
+  const announced = new Map<string, number>();
+  const hits: Array<Hit> = [];
   const frame = (input: SimInput): ViewRect => {
     sim.setView(viewOf(cam));
     sim.step(DT, input);
     for (const e of sim.drainEvents()) {
       if (e.type === "threatDebut") {
-        announced.add(e.species);
+        announced.set(e.species, sim.time);
+      } else if (e.type === "hit" && e.bySpecies === "microglia") {
+        const at = announced.get(e.bySpecies) ?? sim.time;
+        hits.push({
+          t: sim.time.toFixed(3),
+          sinceCalloutMs: Math.round((sim.time - at) * 1000),
+          creditMs: e.creditMs ?? 0,
+          needMs: e.needMs ?? 0,
+        });
       }
     }
     cam.update(DT, targetOf(sim), sim.progress());
@@ -66,12 +93,18 @@ async function stagedEdge(gap: number): Promise<EdgeRun> {
   }
   sim.clearCreatures();
   sim.graceEnabled = false;
+  sim.godMode = false;
+  sim.mut.parasiteCd = 4;
   sim.setPlayerRadius(20);
-  const corner = viewOf(cam);
-  sim.debugSpawn("interneuron", corner.x + 40, corner.y + 40);
-  frame(IDLE);
-  expect([...announced]).toEqual(["interneuron"]);
-  sim.clearCreatures();
+  if (stage.busy) {
+    const corner = viewOf(cam);
+    sim.debugSpawn("interneuron", corner.x + 40, corner.y + 40);
+    frame(IDLE);
+    expect([...announced.keys()]).toEqual(["interneuron"]);
+    sim.clearCreatures();
+  } else {
+    sim.time += DT;
+  }
   const p = sim.player;
   p.x = 0;
   p.y = 0;
@@ -79,12 +112,27 @@ async function stagedEdge(gap: number): Promise<EdgeRun> {
   p.vy = 0;
   cam.snapTo(targetOf(sim), sim.progress());
   const v0 = viewOf(cam);
-  const mg = sim.debugSpawn("microglia", v0.x + v0.w + gap + 32, 0, 32);
-  const run: EdgeRun = { exposed: 0, drawn: [], held: 0, rail: [], removedUnseen: false };
-  for (let i = 0; i < 60 * 3 && mg.alive && !announced.has("microglia"); i++) {
+  const mg = sim.debugSpawn("microglia", v0.x + v0.w + stage.gap + stage.r, stage.y ?? 0, stage.r);
+  const run: EdgeRun = {
+    exposed: 0,
+    drawn: [],
+    held: 0,
+    rail: [],
+    removedUnseen: false,
+    calloutAt: null,
+    touched: false,
+    hits,
+  };
+  const end = stage.busy ? 3 : 4;
+  for (
+    let i = 0;
+    i < 60 * end && mg.alive && (stage.busy ? !announced.has("microglia") : true);
+    i++
+  ) {
     const view = frame(AHEAD);
     const marks = placeRail(RAIL, threatRailMarks(sim, view, cam.effectiveZoom), 1);
     const t = sim.time.toFixed(3);
+    run.touched ||= mg.alive && Math.hypot(mg.x - p.x, mg.y - p.y) < mg.r + p.r;
     for (const c of sim.creatures) {
       const quiet =
         c.species.behavior !== "anchor" &&
@@ -108,6 +156,7 @@ async function stagedEdge(gap: number): Promise<EdgeRun> {
       }
     }
   }
+  run.calloutAt = announced.get("microglia") ?? null;
   run.removedUnseen = !mg.alive && !announced.has("microglia");
   return run;
 }
@@ -121,14 +170,17 @@ describe("drawing a Cortex swimmer before its callout", () => {
   it("draws no frame of a microglia one unit past the right edge while the camera leads into it", async () => {
     const { services } = await import("../services.ts");
     Object.assign(services.layout, { w: W, h: H, dpr: 1, safe: SAFE });
-    const run = await stagedEdge(1);
+    const run = await stagedEdge({ gap: 1, r: 32, busy: true });
     expect(run.exposed).toBeGreaterThan(0);
-    expect(run).toEqual({
-      exposed: run.exposed,
+    expect({ ...run, exposed: 0, touched: false }).toEqual({
+      exposed: 0,
       drawn: [],
       held: 0,
       rail: [],
       removedUnseen: true,
+      calloutAt: null,
+      touched: false,
+      hits: [],
     });
   });
 
@@ -136,16 +188,70 @@ describe("drawing a Cortex swimmer before its callout", () => {
     const { services } = await import("../services.ts");
     Object.assign(services.layout, { w: W, h: H, dpr: 1, safe: SAFE });
     for (const gap of [60, 160, 400]) {
-      const run = await stagedEdge(gap);
+      const run = await stagedEdge({ gap, r: 32, busy: true });
       expect(run.exposed).toBeGreaterThan(0);
-      expect({ gap, ...run }).toEqual({
+      expect({
         gap,
-        exposed: run.exposed,
+        drawn: run.drawn,
+        held: run.held,
+        rail: run.rail,
+        gone: run.removedUnseen,
+      }).toEqual({
+        gap,
         drawn: [],
         held: 0,
         rail: [],
-        removedUnseen: true,
+        gone: true,
       });
     }
   });
+
+  it("starts a free-slot microglia's warning at its callout, not on the hidden rail", async () => {
+    const { services } = await import("../services.ts");
+    Object.assign(services.layout, { w: W, h: H, dpr: 1, safe: SAFE });
+    for (const gap of [160, 190]) {
+      const run = await stagedEdge({ gap, r: 30, busy: false });
+      expect(run.calloutAt).not.toBeNull();
+      expect(run.touched).toBe(true);
+      expect(run.hits.length).toBeGreaterThan(0);
+      for (const h of run.hits) {
+        expect({ gap, ...h, early: h.sinceCalloutMs < h.needMs }).toEqual({
+          gap,
+          ...h,
+          early: false,
+        });
+        expect(h.creditMs).toBeLessThanOrEqual(h.sinceCalloutMs + 1);
+      }
+      expect({ gap, drawn: run.drawn, held: run.held, rail: run.rail }).toEqual({
+        gap,
+        drawn: [],
+        held: 0,
+        rail: [],
+      });
+    }
+  });
+
+  it("credits no free-slot hit with warning she never saw, from any approach", async () => {
+    const { services } = await import("../services.ts");
+    Object.assign(services.layout, { w: W, h: H, dpr: 1, safe: SAFE });
+    const faults: Array<string> = [];
+    let hits = 0;
+    for (let gap = 20; gap <= 380; gap += 60) {
+      for (const y of [-90, 0, 90]) {
+        for (const r of [26, 34]) {
+          const run = await stagedEdge({ gap, r, busy: false, y });
+          for (const h of run.hits) {
+            hits++;
+            if (h.sinceCalloutMs < h.needMs || h.creditMs > h.sinceCalloutMs + 1) {
+              faults.push(
+                `${gap}/${y}/r${r} ${h.t}: ${h.creditMs} credited, ${h.sinceCalloutMs} since callout`,
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(hits).toBeGreaterThan(10);
+    expect(faults).toEqual([]);
+  }, 60_000);
 });
