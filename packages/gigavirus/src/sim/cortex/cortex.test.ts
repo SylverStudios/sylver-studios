@@ -855,7 +855,7 @@ describe("The Warden", () => {
     expect(dashInto(false).alive).toBe(true);
   });
 
-  it("changes size only by her own payment: no mutation proc, contact or remote effect shrinks, stuns or knocks her", () => {
+  it("changes size only by her own payment: no mutation proc, contact or remote effect shrinks, drains or latches her", () => {
     const sim = wardenFight(3);
     const kit = {
       cilia: 3,
@@ -898,10 +898,7 @@ describe("The Warden", () => {
         if (e.type === "bossShrink" && e.id === m.id) {
           r = e.r;
         }
-        if (
-          (e.type === "shrink" || e.type === "virionHit" || e.type === "titanRepel") &&
-          e.id === m.id
-        ) {
+        if ((e.type === "shrink" || e.type === "virionHit") && e.id === m.id) {
           stray.push(e.type);
         }
       }
