@@ -37,7 +37,7 @@ import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
 import { SenseArrows } from "../render/senseArrows.ts";
-import { macrophageSkin, monocyteSkin, playOr, VeinFx } from "../render/vein.ts";
+import { macrophageSkin, monocyteSkin, playOr, recruitSkin, VeinFx } from "../render/vein.ts";
 import { Particles, Rings } from "../fx/particles.ts";
 import { resetInput, run } from "../run.ts";
 import {
@@ -284,7 +284,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
     this.creatures.skinOf = (c) =>
-      rotiferSkin(this.sim, c) ?? monocyteSkin(c) ?? macrophageSkin(this.sim, c);
+      rotiferSkin(this.sim, c) ?? monocyteSkin(c) ?? macrophageSkin(this.sim, c) ?? recruitSkin(c);
     this.creatures.veiled = (c) => this.sim.veiled(c);
     this.feastFold = new FeastFold(this, this.worldLayer, this.creatures);
     this.dishTells = new DishTells(this, this.worldLayer);

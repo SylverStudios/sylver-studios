@@ -30,7 +30,7 @@ interface Active {
   dist: number;
 }
 
-function readMask(f: Phaser.Textures.Frame): AlphaMask | null {
+export function readMask(f: Phaser.Textures.Frame): AlphaMask | null {
   const w = f.cutWidth;
   const h = f.cutHeight;
   const canvas = document.createElement("canvas");

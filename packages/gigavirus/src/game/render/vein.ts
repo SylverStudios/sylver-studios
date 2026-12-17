@@ -14,6 +14,9 @@ import { hud } from "../scenes/hudBus.ts";
 import { flickerRate, haptic, services } from "../services.ts";
 import type { PlayHandle, PlayOptions } from "../audio/audio.ts";
 import { COLORS } from "../ui/widgets.ts";
+import { readMask } from "./feastFold.ts";
+import type { BodyPose } from "./foldSeat.ts";
+import { budCell, lobeFrame, lobeRadii, lobeSeat } from "./lobeSeat.ts";
 import { sacArrow } from "./sacCue.ts";
 import type { SacArrow } from "./sacCue.ts";
 import { pickStreakSpot, rideLane } from "./veinLanes.ts";
@@ -30,6 +33,7 @@ const EXPOSE = "boss.macrophage.expose";
 const VOLLEY = "boss.macrophage.volley";
 const ENRAGE = "boss.macrophage.enrage";
 const BUD = "boss.macrophage.bud";
+const LOBE = "boss.macrophage.lobe";
 const CLOSE = 0.3;
 const ENRAGE_FPS = 6;
 
@@ -73,6 +77,15 @@ export function macrophageSkin(sim: Sim, c: Creature): CreatureSkin | undefined 
         ? { key: ENRAGE, frame: Math.floor(sim.time * ENRAGE_FPS) % 4 }
         : undefined;
   }
+}
+
+/** A recruit just released wears the red bud for its first beat, at its own scale and heading. */
+export function recruitSkin(c: Creature): CreatureSkin | undefined {
+  if (c.species !== SPECIES.recruit || !services.art.has(BUD)) {
+    return undefined;
+  }
+  const frame = budCell(c.age, services.art.get(BUD).frames);
+  return frame < 0 ? undefined : { key: BUD, frame };
 }
 
 interface Streak extends LaneSpot {
@@ -134,7 +147,9 @@ export class VeinFx {
   private readonly arrow: SacArrow = { tipX: 0, tipY: 0, dirX: 1, dirY: 0 };
   private zoom = 1;
   private bossWindup: PlayHandle | null = null;
-  private readonly buds: Array<Phaser.GameObjects.Image> = [];
+  private readonly lobes: Array<Phaser.GameObjects.Image> = [];
+  private readonly radii = new Map<string, Float32Array | null>();
+  private readonly seat: Vec2 = { x: 0, y: 0 };
   private readonly windups = new Map<number, PlayHandle>();
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
@@ -149,7 +164,7 @@ export class VeinFx {
   update(dt: number, sim: Sim, view: ViewRect, zoom: number): void {
     this.sim = sim;
     this.zoom = zoom;
-    this.placeBuds(sim);
+    this.placeLobes(sim);
     if (!sim.twist?.flowAt) {
       return;
     }
@@ -388,34 +403,60 @@ export class VeinFx {
     }
   }
 
-  private placeBuds(sim: Sim): void {
+  /**
+   * The recruit tell: one lobe per locked bearing, rooted on the tissue her current body frame
+   * draws along that bearing (into the jaw notch when the mouth faces it), swelling through
+   * the strip by elapsed tell time. At release the lobes go and the recruits wear the bud.
+   */
+  private placeLobes(sim: Sim): void {
     const mac = macrophageOf(sim.boss);
     const c = sim.bossCreature();
-    const angles = mac && c && services.art.has(BUD) ? mac.budAngles() : [];
-    for (let i = 0; i < Math.max(angles.length, this.buds.length); i++) {
+    const body = c && this.deps.creatures.get(c.id)?.body;
+    const radii = body?.visible && services.art.has(LOBE) ? this.radiiOf(body.frame) : null;
+    const angles = mac && radii ? mac.budAngles() : [];
+    for (let i = 0; i < Math.max(angles.length, this.lobes.length); i++) {
       const a = angles[i];
-      if (a === undefined || !mac || !c) {
-        this.buds[i]?.setVisible(false);
+      if (a === undefined || !mac || !c || !body || !radii) {
+        this.lobes[i]?.setVisible(false);
         continue;
       }
-      const art = services.art.get(BUD);
-      let img = this.buds[i];
+      const art = services.art.get(LOBE);
+      let img = this.lobes[i];
       if (!img) {
         img = this.scene.add.image(0, 0, art.tex, 0);
-        img.setOrigin(art.originX, art.originY);
         this.layer.add(img);
-        this.buds[i] = img;
+        this.lobes[i] = img;
       }
-      const u = Math.min(1, Math.max(0, 1 - mac.stateLeft() / MACROPHAGE.recruitTelegraph));
-      const r = sim.player.r * (MACROPHAGE.recruitRatio[0] + MACROPHAGE.recruitRatio[1]) * 0.5;
-      const k = (r / art.bodyRadius) * (0.45 + 0.55 * u);
-      img.setFrame(frameAt(u, art.frames));
-      img.setPosition(c.x + Math.cos(a) * (c.r + r * 0.2), c.y + Math.sin(a) * (c.r + r * 0.2));
+      const pose: BodyPose = {
+        x: body.x,
+        y: body.y,
+        rotation: body.rotation,
+        scaleX: body.scaleX,
+        scaleY: body.scaleY,
+        originX: body.displayOriginX,
+        originY: body.displayOriginY,
+      };
+      lobeSeat(radii, pose, a, this.seat);
+      img.setOrigin(art.originX, art.originY);
+      img.setFrame(lobeFrame(MACROPHAGE.recruitTelegraph - mac.stateLeft()));
+      img.setPosition(this.seat.x, this.seat.y);
       img.setRotation(a);
-      img.setScale(k);
-      img.setDepth(1000 - c.r + 0.01);
+      img.setScale(c.r / art.bodyRadius);
+      img.setDepth(body.depth + 0.01);
       img.setVisible(true);
     }
+  }
+
+  private radiiOf(f: Phaser.Textures.Frame): Float32Array | null {
+    const key = `${f.texture.key}#${f.name}`;
+    let r = this.radii.get(key);
+    if (r === undefined) {
+      const mask = readMask(f);
+      const art = services.art.get(f.texture.key);
+      r = mask ? lobeRadii(mask, art.originX * f.cutWidth, art.originY * f.cutHeight) : null;
+      this.radii.set(key, r);
+    }
+    return r;
   }
 
   private speedLines(c: Creature, n: number, color: number): void {
