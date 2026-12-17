@@ -3,6 +3,7 @@ import { STRAINS, unlockLabel } from "../../sim/meta/strains.ts";
 import type { StrainDef } from "../../sim/meta/strains.ts";
 import { haptic, services } from "../services.ts";
 import { MenuBackdrop, burst, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { COLORS, badgeChip, bindPress, nine, pixelText } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
@@ -18,6 +19,7 @@ interface Card {
 
 export class StrainsScene extends Phaser.Scene {
   private backdrop!: MenuBackdrop;
+  private view!: MenuView;
   private cards: Array<Card> = [];
   private focus = 0;
   private leaving = false;
@@ -35,6 +37,7 @@ export class StrainsScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     this.backdrop = new MenuBackdrop(this);
+    this.view = new MenuView(this);
     const header = menuHeader(this, "STRAINS", COLORS.pink, () => this.back(), null);
     const meta = services.save.data.meta;
     const cols = L.uiW >= 440 ? 4 : 2;
@@ -104,6 +107,7 @@ export class StrainsScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.rebuild, this);
       this.input.keyboard?.removeAllListeners();
     });
+    this.view.fit();
   }
 
   private readonly rebuild = (): void => {

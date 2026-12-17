@@ -20,6 +20,7 @@ import {
   pips,
   sfx,
 } from "../ui/metaUi.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { COLORS, PixelButton, bindPress, nine, pixelText } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
@@ -41,6 +42,7 @@ const COLS = 3;
 
 export class GeneBankScene extends Phaser.Scene {
   private backdrop!: MenuBackdrop;
+  private view!: MenuView;
   private cells: Array<Cell> = [];
   private selected = 0;
   private dna: DnaCounter | null = null;
@@ -65,6 +67,7 @@ export class GeneBankScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     this.backdrop = new MenuBackdrop(this);
+    this.view = new MenuView(this);
     const meta = services.save.data.meta;
     const header = menuHeader(this, "GENE BANK", COLORS.gold, () => this.back(), meta.dna);
     this.dna = header.dna;
@@ -129,6 +132,7 @@ export class GeneBankScene extends Phaser.Scene {
         this.refresh();
       });
     }
+    this.view.fit();
   }
 
   private readonly rebuild = (): void => {

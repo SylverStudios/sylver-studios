@@ -5,6 +5,10 @@ export interface Insets {
   left: number;
 }
 
+export function uiUnit(w: number, h: number): number {
+  return Math.max(2, Math.round(Math.min(w, h) / 230));
+}
+
 export class Layout {
   dpr = 1;
   cssW = 1;
@@ -22,8 +26,7 @@ export class Layout {
     this.cssH = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
     this.w = Math.round(this.cssW * this.dpr);
     this.h = Math.round(this.cssH * this.dpr);
-    const short = Math.min(this.w, this.h);
-    this.ui = Math.max(2, Math.round(short / 230));
+    this.ui = uiUnit(this.w, this.h);
     this.safe = readSafeArea(this.dpr);
     this.touch = this.touch || navigator.maxTouchPoints > 0 || "ontouchstart" in window;
   }

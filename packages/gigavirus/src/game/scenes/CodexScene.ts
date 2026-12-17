@@ -7,6 +7,7 @@ import { MUTATIONS } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
 import { services } from "../services.ts";
 import { MenuBackdrop, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { COLORS, PixelButton, nine, pixelText, touchUnits } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
@@ -78,6 +79,7 @@ export class CodexScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     this.backdrop = new MenuBackdrop(this);
+    const view = new MenuView(this);
     const header = menuHeader(this, "CODEX", COLORS.aqua, () => this.back(), null);
     const tabH = Math.max(15, touchUnits(44));
     const tabY = header.bottom + (tabH / 2 + 0.5) * u;
@@ -110,6 +112,7 @@ export class CodexScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.rebuild, this);
       this.input.keyboard?.removeAllListeners();
     });
+    view.fit();
   }
 
   private readonly rebuild = (): void => {

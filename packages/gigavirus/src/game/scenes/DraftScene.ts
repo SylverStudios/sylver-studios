@@ -18,6 +18,7 @@ import {
   pixelText,
   titleRoom,
 } from "../ui/widgets.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
@@ -191,6 +192,7 @@ export class DraftScene extends Phaser.Scene {
       .setOrigin(0, 0);
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 260 });
+    const view = new MenuView(this);
     this.grid = !evo && L.w / L.h > 1.05 && n >= 4;
     const grid = this.grid;
     const top = L.safe.top + (grid ? 13 : L.portrait ? 40 : 22) * u;
@@ -291,6 +293,7 @@ export class DraftScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.input.keyboard?.removeAllListeners(),
     );
+    view.fit();
   }
 
   private geometry(n: number): Geometry {
