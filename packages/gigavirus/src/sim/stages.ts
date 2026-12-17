@@ -108,6 +108,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
       bossPopulationScale: 0.24,
       graceTime: 12,
       graceFadeTime: 7,
+      graceBanked: 3,
       debutGap: 3,
       introGap: 3,
       rimFoodBand: 140,

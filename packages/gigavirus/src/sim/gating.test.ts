@@ -145,7 +145,7 @@ describe("threat gating", () => {
       for (let k = 0; k < 60; k++) {
         for (const e of holdAt(sim, 0.9, 0.5)) {
           if (e.type === "threatDebut") {
-            expect(sim.time).toBeGreaterThanOrEqual(graceOf(stageId));
+            expect(sim.inGraceWindow()).toBe(false);
           }
         }
         const gated = sim.creatures.filter(

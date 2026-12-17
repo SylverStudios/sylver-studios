@@ -252,6 +252,8 @@ export class Sim {
   godMode = false;
   fadeShots = true;
   graceEnabled = true;
+  /** When she first reached the stage's first feed wave edge in this feed, if she has. */
+  private bankedAt = Number.POSITIVE_INFINITY;
   grazeHolding = false;
   openingIds: ReadonlyArray<number> = [];
   private prevEdibleR = 0;
@@ -492,18 +494,29 @@ export class Sim {
   }
 
   inGraceWindow(): boolean {
+    return this.graceEnabled && this.time < this.graceEnd();
+  }
+
+  /**
+   * When the opening grace ends: its set time, or sooner when she arrives banked and reaches the
+   * stage's first feed wave edge before it, so that wave still has its threats.
+   */
+  private graceEnd(): number {
     const graceTime = this.stage.director?.graceTime ?? TUNING.director.graceTime;
-    return this.graceEnabled && this.time < graceTime;
+    const floor = this.stage.director?.graceBanked;
+    return floor === undefined ? graceTime : Math.min(graceTime, Math.max(floor, this.bankedAt));
   }
 
   graceRadius(): number {
     const d = this.stage.director;
+    const end = this.graceEnd();
     const graceTime = d?.graceTime ?? TUNING.director.graceTime;
-    const fade = d?.graceFadeTime ?? TUNING.director.graceFadeTime;
-    if (!this.graceEnabled || this.phase !== "feed" || this.time >= graceTime + fade) {
+    const fade =
+      ((d?.graceFadeTime ?? TUNING.director.graceFadeTime) * end) / Math.max(graceTime, 1e-6);
+    if (!this.graceEnabled || this.phase !== "feed" || this.time >= end + fade) {
       return 0;
     }
-    const k = this.time <= graceTime ? 1 : 1 - (this.time - graceTime) / fade;
+    const k = this.time <= end ? 1 : 1 - (this.time - end) / fade;
     const screens = d?.graceSafeScreens ?? TUNING.director.graceSafeScreens;
     return k * (screens * Math.min(this.view.w, this.view.h) + this.player.r);
   }
@@ -604,6 +617,10 @@ export class Sim {
     this.time += dt;
     const p = this.player;
     const active = this.fighting();
+    const edge = this.stage.feedPace?.edges[0];
+    if (edge !== undefined && this.phase === "feed" && p.r >= edge && this.time < this.bankedAt) {
+      this.bankedAt = this.time;
+    }
     if (active && p.alive) {
       this.run.timeAlive += dt;
       this.readPulls();
@@ -994,7 +1011,7 @@ export class Sim {
     return !plan || Math.abs(c.r / this.player.r - plan.ratio) > DEBUT.slack + 1e-9;
   }
 
-  /** Swims an entrant out of its card's size window straight away from her until it is out of view. */
+  /** Swims an entrant that cannot be named now (out of its size window, or its card not yet clear) straight away from her until it is out of view. */
   private withdraw(c: Creature, out: Steer): void {
     const p = this.player;
     const dx = c.x - p.x;
@@ -1382,7 +1399,10 @@ export class Sim {
         if (this.phase === "feed" && this.unnamed(c)) {
           if (this.entrants.get(c.species.id)?.id !== c.id) {
             this.shy(c, out);
-          } else if (this.outgrown(c)) {
+          } else if (
+            this.outgrown(c) ||
+            (!this.entrantReady(c.species.id) && touchesView(this.view, c.x, c.y, c.r))
+          ) {
             this.withdraw(c, out);
           } else {
             this.enter(c, out);
