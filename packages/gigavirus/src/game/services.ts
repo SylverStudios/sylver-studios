@@ -1,4 +1,5 @@
 import { SaveStore } from "../sim/save.ts";
+import { keepUnsent, storageStash } from "./telemetry/saves.ts";
 import type { SaveStorage } from "../sim/save.ts";
 import { ArtRegistry } from "./assets/art.ts";
 import { AudioManager } from "./audio/audio.ts";
@@ -18,12 +19,23 @@ function storage(): SaveStorage | null {
 
 const params = new URLSearchParams(window.location.search);
 
+function levelParam(v: string | null, max: number): number | null {
+  const n = v === null ? Number.NaN : Number.parseInt(v, 10);
+  return Number.isFinite(n) && n >= 0 && n <= max ? n : null;
+}
+
 export const services = {
   layout: new Layout(),
-  save: new SaveStore(storage()),
+  save: new SaveStore(storage(), {
+    onConflict: () => {
+      keepUnsent(storageStash(storage()), services.save.data);
+      window.location.reload();
+    },
+  }),
   audio: new AudioManager(),
   art: new ArtRegistry(),
   debug: params.get("debug") === "1",
+  agilityParam: levelParam(params.get("agility"), 3),
   seedParam: params.get("seed"),
   stageParam: params.get("debug") === "1" ? params.get("stage") : null,
   runStages:

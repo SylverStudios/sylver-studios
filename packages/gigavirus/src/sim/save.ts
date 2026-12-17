@@ -1,5 +1,14 @@
-export const SAVE_VERSION = 2;
-export const SAVE_KEY = "gigavirus.save";
+import { refundV2Bank } from "./meta/bankRefund.ts";
+
+export const SAVE_VERSION = 3;
+/**
+ * Saves from version 3 on live under their own key. Clients built before version 3
+ * read and write only LEGACY_SAVE_KEY and cannot parse a newer save, so a stale
+ * cached bundle would overwrite it with a fresh one; keeping them apart means an
+ * old client can never erase a migrated save.
+ */
+export const SAVE_KEY = "gigavirus.save.v3";
+export const LEGACY_SAVE_KEY = "gigavirus.save";
 export const MAX_RECORDS = 5;
 
 export type LungeButtonSide = "auto" | "left" | "right";
@@ -72,6 +81,12 @@ export interface MetaProgress {
 
 export interface SaveData {
   version: number;
+  /**
+   * True while this save is a legacy save imported on this device and not yet
+   * checked against the alias's stored saves. Such a save is never posted: it
+   * may be an old client's progress, and a migrated save on the server wins.
+   */
+  imported: boolean;
   settings: Settings;
   stats: LifetimeStats;
   meta: MetaProgress;
@@ -126,6 +141,7 @@ export function defaultMeta(): MetaProgress {
 export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
+    imported: false,
     settings: defaultSettings(),
     stats: defaultStats(),
     meta: defaultMeta(),
@@ -219,6 +235,15 @@ const MIGRATIONS: ReadonlyArray<Migration> = [
       meta: { ...meta, strains },
     };
   },
+  (raw) => {
+    const meta = obj(raw.meta);
+    const bank = refundV2Bank(counts(meta.genes));
+    return {
+      ...raw,
+      version: 3,
+      meta: { ...meta, genes: bank.genes, dna: int(meta.dna, 0) + bank.refund },
+    };
+  },
 ];
 
 export function migrate(raw: JsonObject): JsonObject {
@@ -269,6 +294,7 @@ export function parseSave(text: string | null | undefined): SaveData {
   const resistanceMax = int(meta.resistanceMax, 0, 0, 5);
   return {
     version: SAVE_VERSION,
+    imported: bool(data.imported, false),
     settings: {
       musicVolume: num(settings.musicVolume, base.settings.musicVolume, 0, 1),
       sfxVolume: num(settings.sfxVolume, base.settings.sfxVolume, 0, 1),
@@ -319,43 +345,91 @@ export interface SaveStorage {
   removeItem(key: string): void;
 }
 
-function readStorage(storage: SaveStorage | null): string | null {
+function readKey(storage: SaveStorage | null, key: string): string | null {
   try {
-    return storage?.getItem(SAVE_KEY) ?? null;
+    return storage?.getItem(key) ?? null;
   } catch {
     return null;
   }
 }
 
+export interface SaveStoreOptions {
+  /** Called instead of writing when another tab or flow changed the save on disk since this store last read or wrote it. */
+  onConflict?: () => void;
+}
+
 export class SaveStore {
   data: SaveData;
   private readonly storage: SaveStorage | null;
+  private readonly onConflict: (() => void) | null;
+  /** The SAVE_KEY text as this store last read or wrote it. */
+  private disk: string | null;
 
-  constructor(storage: SaveStorage | null) {
+  /**
+   * Loads the version-3 save. The first time there is none, a legacy save is
+   * imported once and written under SAVE_KEY at once, flagged as imported until
+   * the alias's stored saves confirm or replace it; the legacy key is never read
+   * again after that and never written, so whatever an old client later writes
+   * there cannot come back.
+   */
+  constructor(storage: SaveStorage | null, opts: SaveStoreOptions = {}) {
     this.storage = storage;
-    this.data = parseSave(readStorage(storage));
+    this.onConflict = opts.onConflict ?? null;
+    const current = readKey(storage, SAVE_KEY);
+    this.disk = current;
+    if (current !== null) {
+      this.data = parseSave(current);
+      return;
+    }
+    const legacy = readKey(storage, LEGACY_SAVE_KEY);
+    this.data = parseSave(legacy);
+    if (legacy !== null) {
+      this.data.imported = true;
+      this.write();
+    }
   }
 
+  /**
+   * Writes the save, unless the save on disk moved on since this store last read
+   * or wrote it (another tab settled an import, restored or played): then nothing
+   * is written and onConflict runs, so a stale copy never lands on disk.
+   */
   save(): void {
-    try {
-      this.storage?.setItem(SAVE_KEY, serializeSave(this.data));
-    } catch {
+    if (readKey(this.storage, SAVE_KEY) !== this.disk) {
+      this.onConflict?.();
       return;
     }
+    this.write();
   }
 
+  /** Whether the save on disk is still what this store last read or wrote. */
+  inSync(): boolean {
+    return readKey(this.storage, SAVE_KEY) === this.disk;
+  }
+
+  /** Replaces the save in memory and on disk, whatever is on disk now. */
+  adopt(data: SaveData): void {
+    this.data = data;
+    this.write();
+  }
+
+  /** Starts over. The fresh save is written, not removed, so a legacy save is never imported again. */
   reset(): void {
-    this.data = defaultSave();
-    try {
-      this.storage?.removeItem(SAVE_KEY);
-    } catch {
-      return;
-    }
+    this.adopt(defaultSave());
   }
 
   resetProgress(): void {
     const settings = this.data.settings;
-    this.data = { ...defaultSave(), settings };
-    this.save();
+    this.adopt({ ...defaultSave(), settings });
+  }
+
+  private write(): void {
+    const text = serializeSave(this.data);
+    try {
+      this.storage?.setItem(SAVE_KEY, text);
+      this.disk = text;
+    } catch {
+      return;
+    }
   }
 }

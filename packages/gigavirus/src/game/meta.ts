@@ -1,5 +1,5 @@
 import { featById } from "../sim/meta/feats.ts";
-import { beginRun } from "../sim/meta/run.ts";
+import { beginRun, selectedConfig } from "../sim/meta/run.ts";
 import type { RunContext, RunEnding, RunResult, Unlock } from "../sim/meta/run.ts";
 import { strainById } from "../sim/meta/strains.ts";
 import { mutationById } from "../sim/mutations.ts";
@@ -14,7 +14,8 @@ export function stagesToWin(): number {
 }
 
 export function startRun(): RunContext {
-  const ctx = beginRun(services.save.data);
+  const save = services.save.data;
+  const ctx = beginRun(save, { ...selectedConfig(save.meta), agility: services.agilityParam });
   services.save.save();
   run.ctx = ctx;
   run.result = null;

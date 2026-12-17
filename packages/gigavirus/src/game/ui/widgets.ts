@@ -1,7 +1,14 @@
 import Phaser from "phaser";
 import { PressGate } from "../input/gesture.ts";
 import { services } from "../services.ts";
-import { FONT, FONT_BOLD, FONT_BOLD_OUTLINE, FONT_OUTLINE, TEXT_PITCH } from "./font.ts";
+import {
+  FONT,
+  FONT_BOLD,
+  FONT_BOLD_OUTLINE,
+  FONT_OUTLINE,
+  LINE_HEIGHT,
+  TEXT_PITCH,
+} from "./font.ts";
 import { lockArtScale } from "./lockArt.ts";
 import { MIN_TOUCH_CSS, unitsFor } from "./touch.ts";
 import { stepFocus } from "./focusStep.ts";
@@ -93,6 +100,10 @@ export interface TextOptions {
 
 export function uiScale(): number {
   return services.layout.ui;
+}
+
+export function badgeRise(): number {
+  return Math.ceil((LINE_HEIGHT * textScale(0.75)) / 2 / uiScale());
 }
 
 export function textScale(size = 1): number {
@@ -228,6 +239,8 @@ function targetAt(
   return isContainer(o) && o.list.some((c) => targetAt(c, self, wx, wy));
 }
 
+export const crispUp = new WeakSet<Phaser.GameObjects.GameObject>();
+
 export function badgeChip(
   scene: Phaser.Scene,
   x: number,
@@ -251,7 +264,9 @@ export function badgeChip(
   chip.fillRect(x0, -5 * s, w, 10 * s);
   chip.lineStyle(s, color, 0.8);
   chip.strokeRect(x0, -5 * s, w, 10 * s);
-  return scene.add.container(x, y, [chip, label]);
+  const badge = scene.add.container(x, y, [chip, label]);
+  crispUp.add(badge);
+  return badge;
 }
 
 export class PixelButton extends Phaser.GameObjects.Container {

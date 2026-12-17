@@ -214,9 +214,15 @@ export const lunger: BehaviorFn = (c, ctx, dt, out) => {
       damping(c, 5, out);
       const was = c.timer;
       c.timer -= dt;
+      const hold = was > VEIN_LOCK && c.timer <= VEIN_LOCK && (ctx.holdLock?.(c) ?? false);
+      if (hold) {
+        c.timer = was;
+      }
       if (c.timer > VEIN_LOCK) {
-        const eta = c.timer + Math.min(p.dashTime ?? 0.4, Math.max(0, gap) / dash);
-        c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), VEIN_AIM.lungeTurn * dt);
+        if (!hold) {
+          const eta = c.timer + Math.min(p.dashTime ?? 0.4, Math.max(0, gap) / dash);
+          c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), VEIN_AIM.lungeTurn * dt);
+        }
       } else if (was > VEIN_LOCK && !(ctx.lockTell?.(c) ?? true)) {
         break;
       }
@@ -342,6 +348,15 @@ export function veinAttack(c: Creature): VeinAttackState | undefined {
         : undefined;
     default:
       return undefined;
+  }
+}
+
+/** Readies a shooter to start its tell as soon as its read allows: engaged, with no settling or cooldown left. */
+export function veinPrime(c: Creature): void {
+  if (c.species.behavior === "shooter" && (c.mode === SH_IDLE || c.mode === SH_ENGAGE)) {
+    c.mode = SH_ENGAGE;
+    c.timer2 = 0;
+    c.turn = c.turn || 1;
   }
 }
 
@@ -474,10 +489,16 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
       damping(c, 4, out);
       const was = c.timer;
       c.timer -= dt;
+      const hold = was > VEIN_LOCK && c.timer <= VEIN_LOCK && (ctx.holdLock?.(c) ?? false);
+      if (hold) {
+        c.timer = was;
+      }
       if (c.timer > VEIN_LOCK) {
-        const flight = Math.max(0, gap) / Math.max(1, ctx.playerTopSpeed * ANTIBODY.speedFactor);
-        const eta = c.timer + Math.min(c.shotLife, flight);
-        c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), VEIN_AIM.volleyTurn * dt);
+        if (!hold) {
+          const flight = Math.max(0, gap) / Math.max(1, ctx.playerTopSpeed * ANTIBODY.speedFactor);
+          const eta = c.timer + Math.min(c.shotLife, flight);
+          c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), VEIN_AIM.volleyTurn * dt);
+        }
       } else if (was > VEIN_LOCK && !(ctx.lockTell?.(c) ?? true)) {
         break;
       }

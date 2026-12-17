@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
 import { MACROPHAGE, macrophageOf } from "../../sim/macrophage.ts";
+import { len } from "../../sim/math.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
@@ -8,6 +9,7 @@ import type { Vec2 } from "../../sim/twists.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
 import { VEIN_LOCK, veinDamPose } from "../../sim/veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "../../sim/veinTelegraph.ts";
+import { SEPARATE } from "./creatures.ts";
 import type { CreatureRenderer, CreatureSkin } from "./creatures.ts";
 import type { Particles } from "../fx/particles.ts";
 import { hud } from "../scenes/hudBus.ts";
@@ -21,7 +23,7 @@ const STREAM_TINTS = [0xff_e8_c8, 0xff_c8_8a, 0xff_9a_7a, 0xff_f4_e8];
 const HAZARD = COLORS.hazard;
 const DANGER = COLORS.danger;
 const AMBER = 0xff_a8_3a;
-/** Stand-in for fx.macrophage.pinch: the desaturated shoulder that stretches into the dodged bank. */
+/** Fallback for a missing fx.macrophage.pinch: the desaturated shoulder that stretches into the dodged bank. */
 const PINCH = 0xb8_96_8f;
 const PINCH_EDGE = 0x3a_0d_16;
 const ENGULF = "boss.macrophage.engulf";
@@ -29,9 +31,21 @@ const EXPOSE = "boss.macrophage.expose";
 const VOLLEY = "boss.macrophage.volley";
 const ENRAGE = "boss.macrophage.enrage";
 const BUD = "boss.macrophage.bud";
+const PINCH_KEY = "fx.macrophage.pinch";
+/** fx.macrophage.pinch cells start at these miss ages (s); the neck hides at the last. */
+const PINCH_AT = [0, 0.07, 0.14, 0.21, 0.28, 0.34, 0.4, 0.46] as const;
+/** The sheet's root and the tip that reaches the first drop, in texels along +X. */
+const PINCH_ROOT = 6;
+const PINCH_TIP = 122;
 const CLOSE = 0.3;
 const EXPOSE_OPEN = 0.62;
 const ENRAGE_FPS = 6;
+
+/** The neck tip swells with the first drop as it separates, the same pulse the drop shows. */
+function separateSwell(age: number): number {
+  const u = (age - MACROPHAGE.splitAt + SEPARATE.time / 2) / SEPARATE.time;
+  return u > 0 && u < 1 ? 1 + SEPARATE.gain * Math.sin(Math.PI * u) : 1;
+}
 
 function frameAt(u: number, frames: number): number {
   return Math.min(frames - 1, Math.max(0, Math.floor(u * frames)));
@@ -132,6 +146,12 @@ export class VeinFx {
   private readonly maxStreaks: number;
   private bossWindup: PlayHandle | null = null;
   private readonly buds: Array<Phaser.GameObjects.Image> = [];
+  private pinch: Phaser.GameObjects.Image | null = null;
+  private pinchBearing = 0;
+  private pinchAim = 0;
+  private pinchReach = 0;
+  /** The shed shoulder's bearing off her heading, where uncaught residue goes back in. */
+  private shedOffset = 0;
   private readonly windups = new Map<number, PlayHandle>();
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
@@ -146,6 +166,7 @@ export class VeinFx {
   update(dt: number, sim: Sim, view: ViewRect, zoom: number): void {
     this.sim = sim;
     this.placeBuds(sim);
+    this.placePinch(sim);
     if (!sim.twist?.flowAt) {
       return;
     }
@@ -365,17 +386,25 @@ export class VeinFx {
         d.particles.burst(e.x, e.y, 24, SPECIES.macrophage.colors, 200, 4, 0.6);
         hud().callout("OVEREXTENDED!", COLORS.aqua, 1, "flip");
         haptic(20);
+        const boss = sim?.creatureById(e.id);
+        this.shedOffset = e.bearing !== undefined && boss ? e.bearing - boss.heading : 0;
+        const first = e.ids?.[0];
+        if (first !== undefined) {
+          d.creatures.swellOnSight(first);
+        }
         break;
       }
       case "bossRetract": {
         playOr("sfx.macrophage.retract", "sfx.flip", {}, { rate: 0.55, volume: 0.5 });
-        const home = this.sim?.creatureById(e.id);
-        const hx = home?.x ?? 0;
-        const hy = home?.y ?? 0;
+        const off = this.shedOffset;
         for (const id of e.ids ?? []) {
-          d.creatures.eaten(id, () => {
+          d.creatures.drawBack(id, () => {
             const b = this.sim?.creatureById(e.id);
-            return b ? { x: b.x, y: b.y } : { x: hx, y: hy };
+            if (!b?.alive) {
+              return null;
+            }
+            const a = b.heading + off;
+            return { x: b.x + Math.cos(a) * b.r * 0.92, y: b.y + Math.sin(a) * b.r * 0.92 };
           });
         }
         break;
@@ -421,6 +450,56 @@ export class VeinFx {
       img.setDepth(1000 - c.r + 0.01);
       img.setVisible(true);
     }
+  }
+
+  /**
+   * fx.macrophage.pinch after a clean miss: under her skin at .92R on the dodged shoulder,
+   * aimed and stretched from there so its tip meets the first drop as she slides, snapping
+   * at the split and withdrawn by .46 s on the last aim it had.
+   */
+  private placePinch(sim: Sim): void {
+    const mac = macrophageOf(sim.boss);
+    const c = sim.bossCreature();
+    const age = mac?.missAge() ?? 0;
+    const trail = mac?.pendingTrail();
+    if (mac && c && trail && trail.points.length > 0) {
+      const q = trail.points[0];
+      const ox = c.x + Math.cos(trail.bearing) * c.r * 0.92;
+      const oy = c.y + Math.sin(trail.bearing) * c.r * 0.92;
+      this.pinchBearing = trail.bearing;
+      this.pinchAim = Math.atan2(q.y - oy, q.x - ox);
+      this.pinchReach = len(q.x - ox, q.y - oy);
+    }
+    const cell = PINCH_AT.findIndex((t, i) => age >= t && age < (PINCH_AT[i + 1] ?? t));
+    if (
+      !mac ||
+      !c ||
+      age <= 0 ||
+      cell < 0 ||
+      this.pinchReach <= 0 ||
+      !services.art.has(PINCH_KEY)
+    ) {
+      this.pinch?.setVisible(false);
+      return;
+    }
+    const art = services.art.get(PINCH_KEY);
+    let img = this.pinch;
+    if (!img) {
+      img = this.scene.add.image(0, 0, art.tex, 0);
+      img.setOrigin(art.originX, art.originY);
+      this.layer.add(img);
+      this.pinch = img;
+    }
+    const a = this.pinchBearing;
+    img.setFrame(cell);
+    img.setPosition(c.x + Math.cos(a) * c.r * 0.92, c.y + Math.sin(a) * c.r * 0.92);
+    img.setRotation(this.pinchAim);
+    img.setScale(
+      this.pinchReach / (PINCH_TIP - PINCH_ROOT),
+      (c.r / art.bodyRadius) * separateSwell(age),
+    );
+    img.setDepth(1000 - c.r - 0.004);
+    img.setVisible(true);
   }
 
   private speedLines(c: Creature, n: number, color: number): void {
@@ -488,11 +567,13 @@ export class VeinFx {
           break;
       }
     }
-    this.drawPinch(g, sim);
+    if (!services.art.has(PINCH_KEY)) {
+      this.drawPinch(g, sim);
+    }
   }
 
   /**
-   * Stand-in for fx.macrophage.pinch: after a clean miss, a desaturated neck of her
+   * Fallback when fx.macrophage.pinch is missing: after a clean miss, a desaturated neck of her
    * shoulder reaches from her rim toward the first part of the trail, thinning as it
    * goes, until it breaks into the parts. It is art only: nothing to eat, nothing to hit.
    */
@@ -510,7 +591,7 @@ export class VeinFx {
     const ex = ox + (q.x - ox) * k;
     const ey = oy + (q.y - oy) * k;
     const root = c.r * 0.24 * (1 - 0.4 * k);
-    const tip = Math.max(c.r * 0.04, root * (1 - k) * 0.7);
+    const tip = Math.max(c.r * 0.04, root * (1 - k) * 0.7) * separateSwell(mac.missAge());
     const steps = 8;
     for (const [color, pad, alpha] of [
       [PINCH_EDGE, c.r * 0.03, 0.75],

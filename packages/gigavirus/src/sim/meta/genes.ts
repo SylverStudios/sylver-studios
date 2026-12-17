@@ -1,21 +1,25 @@
 export type GeneId =
-  | "reinforced"
-  | "medium"
-  | "quick"
+  | "membrane"
+  | "agility"
   | "headstart"
+  | "medium"
+  | "repair"
+  | "quick"
   | "reroll"
-  | "banish"
-  | "wider"
   | "primed"
-  | "splicer";
+  | "banish"
+  | "wider";
 
 export interface GeneDef {
   id: GeneId;
   name: string;
   short: string;
+  icon: string;
   costs: ReadonlyArray<number>;
   effect: (level: number) => string;
 }
+
+export const AGILITY_PER_LEVEL = 0.15;
 
 function pct(v: number): string {
   return `${Math.round(v * 100)}%`;
@@ -23,68 +27,91 @@ function pct(v: number): string {
 
 export const GENES: ReadonlyArray<GeneDef> = [
   {
-    id: "reinforced",
-    name: "Reinforced Capsid",
-    short: "+1 starting Capsid",
-    costs: [180],
-    effect: (n) => (n > 0 ? "+1 Capsid" : "No bonus"),
+    id: "membrane",
+    name: "Membrane",
+    short: "+1 starting Capsid per level",
+    icon: "icon.gene.reinforced",
+    costs: [20, 60],
+    effect: (n) => `${3 + n} starting Capsid`,
   },
   {
-    id: "medium",
-    name: "Rich Medium",
-    short: "+5% biomass per level",
-    costs: [25, 45, 70, 100, 140],
-    effect: (n) => `+${pct(0.05 * n)} biomass`,
-  },
-  {
-    id: "quick",
-    name: "Quick Twitch",
-    short: "-5% Lunge cooldown per level",
-    costs: [40, 75, 120],
-    effect: (n) => `-${pct(1 - Math.pow(0.95, n))} cooldown`,
+    id: "agility",
+    name: "Agility",
+    short: "+15% grip and acceleration per level, for tighter turns",
+    icon: "icon.gene.agility",
+    costs: [20, 40, 70],
+    effect: (n) => `+${pct(AGILITY_PER_LEVEL * n)} grip and acceleration`,
   },
   {
     id: "headstart",
     name: "Head Start",
     short: "Begin each stage 10% larger per level",
-    costs: [50, 100, 170],
+    icon: "icon.gene.headstart",
+    costs: [25, 50, 90],
     effect: (n) => `+${pct(0.1 * n)} start size`,
+  },
+  {
+    id: "medium",
+    name: "Rich Medium",
+    short: "+10% biomass per level",
+    icon: "icon.gene.medium",
+    costs: [20, 40, 70],
+    effect: (n) => `+${pct(0.1 * n)} biomass`,
+  },
+  {
+    id: "repair",
+    name: "Repair",
+    short: "Each Evolution heals 2 Capsid instead of 1",
+    icon: "icon.gene.repair",
+    costs: [60],
+    effect: (n) => `Evolution heals ${1 + n}`,
+  },
+  {
+    id: "quick",
+    name: "Quick Twitch",
+    short: "-5% Lunge cooldown per level",
+    icon: "icon.gene.quick",
+    costs: [25, 45, 80],
+    effect: (n) => `-${pct(1 - Math.pow(0.95, n))} cooldown`,
   },
   {
     id: "reroll",
     name: "Reroll",
     short: "+1 draft reroll per run, on top of the free one",
-    costs: [30, 60, 110],
+    icon: "icon.gene.reroll",
+    costs: [15, 30],
     effect: (n) => `${1 + n} per run`,
+  },
+  {
+    id: "primed",
+    name: "Primed",
+    short: "Start each run with a random common mutation",
+    icon: "icon.gene.primed",
+    costs: [50],
+    effect: (n) => (n > 0 ? "1 free mutation" : "None"),
   },
   {
     id: "banish",
     name: "Banish",
     short: "+1 banish per run",
-    costs: [45, 100],
+    icon: "icon.gene.banish",
+    costs: [30, 60],
     effect: (n) => `${n} per run`,
   },
   {
     id: "wider",
     name: "Wider Draft",
     short: "Drafts offer 4 choices",
-    costs: [450],
+    icon: "icon.gene.wider",
+    costs: [150],
     effect: (n) => `${3 + n} choices`,
   },
-  {
-    id: "primed",
-    name: "Primed",
-    short: "Start each run with a random common mutation",
-    costs: [90],
-    effect: (n) => (n > 0 ? "1 free mutation" : "None"),
-  },
-  {
-    id: "splicer",
-    name: "Splicer",
-    short: "+10% DNA per level",
-    costs: [35, 60, 95, 140, 200],
-    effect: (n) => `+${pct(0.1 * n)} DNA`,
-  },
+];
+
+export const FIRST_BUYS: ReadonlyArray<readonly [GeneId, number]> = [
+  ["membrane", 1],
+  ["agility", 1],
+  ["membrane", 2],
 ];
 
 const BY_ID = new Map<string, GeneDef>(GENES.map((g) => [g.id, g]));
@@ -159,6 +186,13 @@ export interface GenePick {
 }
 
 export function defaultGene(meta: { dna: number; genes: Record<string, number> }): GenePick {
+  for (const [id, level] of FIRST_BUYS) {
+    const have = geneLevel(meta.genes, id);
+    const index = GENES.findIndex((g) => g.id === id);
+    if (have < level && index >= 0) {
+      return { index, cost: nextCost(GENES[index], have) };
+    }
+  }
   let affordable: GenePick = { index: 0, cost: null };
   let cheapest: GenePick = { index: 0, cost: null };
   for (const [i, gene] of GENES.entries()) {

@@ -3,9 +3,9 @@
 // matrix, opens each menu and overlay, and fails when an interactive element lies outside
 // the safe viewport (for a scrolling menu: when it can never be scrolled fully into view),
 // when text is cut off by it, or when text overlaps other text, sits under a control it is
-// not part of, or runs out of the card that holds it, and when text or whole-scale pixel
-// art lands on a fractional number of device pixels per source pixel (local scale x
-// containers x camera zoom).
+// not part of, runs out of the card that holds it, or is covered by a scene drawn on top
+// (the HUD over a draft), and when text or whole-scale pixel art lands on a fractional
+// number of device pixels per source pixel (local scale x containers x camera zoom).
 // It also checks the first-input gate: a cold load without autoplay permission waits on
 // the gate, one key press brings the title with its music already started, and a tab
 // switch suspends and resumes the music without starting it twice.
@@ -41,7 +41,7 @@ export const SIZES = {
 };
 
 const VETERAN = {
-  version: 2,
+  version: 3,
   stats: {
     runs: 14,
     bestScore: 182_340,
@@ -61,7 +61,7 @@ const VETERAN = {
     resistanceMax: 3,
     strain: "phage",
     strains: ["classic", "phage", "spore"],
-    genes: { reinforced: 1, medium: 2, quick: 1 },
+    genes: { membrane: 1, medium: 2, quick: 1 },
     feats: ["frenzy_fiend", "untouchable"],
     seenUnlocks: [],
     seenSpecies: ["mote", "coccus", "bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
@@ -69,6 +69,24 @@ const VETERAN = {
 };
 
 const POOR = { ...VETERAN, meta: { ...VETERAN.meta, dna: 5 } };
+
+const FIRST_LOSS = {
+  version: 3,
+  stats: { runs: 1, deaths: 1, totalEaten: 120 },
+  meta: {
+    dna: 20,
+    onboardingDone: true,
+    dashed: true,
+    genes: {},
+    seenSpecies: ["mote", "coccus", "bacillus"],
+  },
+};
+
+const FRESH = {
+  ...FIRST_LOSS,
+  stats: { runs: 0, deaths: 0 },
+  meta: { ...FIRST_LOSS.meta, dna: 0 },
+};
 
 const G = "window.__gigavirus";
 const PLAY = `(async () => {
@@ -78,6 +96,22 @@ const PLAY = `(async () => {
   await new Promise((r) => setTimeout(r, 3000));
 })()`;
 const PAUSE = `${G}.scene.getScene("Play").autoPause()`;
+
+const SUMMARY = [
+  PLAY,
+  `${G}.scene.getScene("Play").finish("defeat")`,
+  `(async () => {
+      const end = Date.now() + 12000;
+      while (Date.now() < end) {
+        const s = ${G}.scene.getScene("Summary");
+        if (s && s.sys.isActive()) {
+          s.revealQueue = [];
+          if (s.revealing && s.advanceReveal) s.advanceReveal();
+        }
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    })()`,
+];
 
 // Each menu: the save it needs and the page-side steps that open it from a settled title.
 export const MENUS = {
@@ -109,6 +143,7 @@ export const MENUS = {
     ],
   },
   "genebank-next": { save: POOR, steps: [`${G}.scene.getScene("Title").go("GeneBank")`] },
+  "genebank-first": { save: FIRST_LOSS, steps: [`${G}.scene.getScene("Title").go("GeneBank")`] },
   "genebank-long": {
     save: VETERAN,
     steps: [
@@ -141,28 +176,18 @@ export const MENUS = {
   draft: { save: VETERAN, steps: [PLAY, `${G}.scene.getScene("Play").startDraft()`], settle: 2500 },
   evolution: {
     save: VETERAN,
-    steps: [PLAY, `${G}.scene.getScene("Play").scene.launch("Draft", { kind: "evolution" })`],
-    settle: 2500,
-  },
-  summary: {
-    save: VETERAN,
     steps: [
       PLAY,
-      `${G}.scene.getScene("Play").finish("defeat")`,
       `(async () => {
-        const end = Date.now() + 12000;
-        while (Date.now() < end) {
-          const s = ${G}.scene.getScene("Summary");
-          if (s && s.sys.isActive()) {
-            s.revealQueue = [];
-            if (s.revealing && s.advanceReveal) s.advanceReveal();
-          }
-          await new Promise((r) => setTimeout(r, 250));
-        }
+        const p = ${G}.scene.getScene("Play");
+        p.onOutbreak(p.sim.player.x, p.sim.player.y, 40);
+        for (let i = 0; i < 300 && !${G}.scene.isActive("Draft"); i++) await new Promise((r) => setTimeout(r, 100));
       })()`,
     ],
-    settle: 1500,
+    settle: 2500,
   },
+  summary: { save: VETERAN, steps: SUMMARY, settle: 1500 },
+  "summary-first": { save: FRESH, steps: SUMMARY, settle: 1500 },
   "summary-unlock": {
     save: VETERAN,
     steps: [
@@ -244,13 +269,18 @@ const PROBE = `((safe) => {
     for (let p = o; p; p = p.parentContainer) k *= p.scaleX;
     return k;
   };
-  const collect = (scene) => {
+  const collect = (scene, art = false) => {
     const items = [];
     const texts = [];
+    const pics = [];
     const scales = [];
     let id = 0;
+    let ord = 0;
+    let shade = -1;
     const visit = (o, owner) => {
       if (!visible(o)) return;
+      ord++;
+      if (o.type === "Rectangle" && o.fillAlpha * o.alpha >= 0.5 && o.displayWidth >= W * 0.98 && o.displayHeight >= H * 0.98) shade = ord;
       const cam = camFor(scene, o);
       let inner = owner;
       if (cam && o.getBounds) {
@@ -258,15 +288,18 @@ const PROBE = `((safe) => {
           const s = toScreen(cam, o, ink(o));
           if (!(s.w >= W * 0.98 && s.h >= H * 0.98)) {
             const label = String((o.label && o.label.text) || o.text || o.name || o.type).slice(0, 32);
-            items.push({ id: ++id, label, ...s });
+            items.push({ id: ++id, label, ord, ...s });
             inner = { id, label, box: sized(cam, o) };
           }
         } else if (o.type === "BitmapText" && o.text) {
           const b = o.getBounds();
           const tail = /[gjpqy,]/.test(o.text) ? 0 : 2;
           const ink = { x: b.x, y: b.y + 2 * o.scaleY, right: b.right - o.scaleX, bottom: b.bottom - tail * o.scaleY };
-          texts.push({ label: o.text.slice(0, 32), owner, ...toScreen(cam, o, b), ink: toScreen(cam, o, ink) });
+          texts.push({ label: o.text.slice(0, 32), owner, ord, ...toScreen(cam, o, b), ink: toScreen(cam, o, ink) });
           scales.push({ label: o.text.slice(0, 32), k: effective(cam, o) });
+        } else if (art && (o.type === "Image" || o.type === "Sprite") && o.blendMode !== 1) {
+          const s = toScreen(cam, o, o.getBounds());
+          if (s.w > 0 && s.h > 0 && !(s.w >= W * 0.98 && s.h >= H * 0.98)) pics.push({ label: o.texture.key, ...s });
         }
         if ((o.type === "Image" || o.type === "Sprite" || o.type === "NineSlice") && o.blendMode !== 1 && Number.isInteger(o.scaleX) && o.texture) {
           scales.push({ label: o.texture.key, k: effective(cam, o) });
@@ -275,7 +308,7 @@ const PROBE = `((safe) => {
       if (o.list) for (const c of o.list) visit(c, inner);
     };
     for (const o of scene.children.list) visit(o, null);
-    return { items, texts, scales };
+    return { items, texts, pics, scales, shade };
   };
   // Text that overlaps other text, sits under a control it does not belong to, or runs out
   // of the bottom or sides of the card that holds it. Text is measured by its ink (the line
@@ -284,7 +317,10 @@ const PROBE = `((safe) => {
   const T = 2;
   const cross = (a, b) =>
     Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > T && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > T;
-  const overlaps = ({ items, texts }) => {
+  // A modal shade (a full-screen dim drawn over the menu) hides what is under it.
+  const overlaps = ({ items: allItems, texts: allTexts, shade }) => {
+    const items = allItems.filter((x) => x.ord > shade);
+    const texts = allTexts.filter((x) => x.ord > shade);
     const found = [];
     texts.forEach((a, i) => {
       for (const b of texts.slice(i + 1)) {
@@ -340,6 +376,24 @@ const PROBE = `((safe) => {
     for (const it of seen.values()) out.items.push({ scene: key, ...it });
     for (const it of seenText.values()) out.texts.push({ scene: key, ...it });
   }
+  // Text and controls a non-menu scene draws over a menu (the HUD over a draft, say) must
+  // stay clear of the menu's own text and controls.
+  const active = g.scene.getScenes(true);
+  const isMenu = (s) => !!(s.data && s.data.get("menuView"));
+  const boxes = ({ items, texts, pics }) => [...items, ...pics, ...texts.map((t) => ({ label: t.label, ...t.ink }))];
+  active.forEach((menu, i) => {
+    if (!isMenu(menu)) return;
+    const under = boxes(collect(menu));
+    for (const top of active.slice(i + 1)) {
+      if (isMenu(top)) continue;
+      const tkey = top.sys.settings.key;
+      for (const a of boxes(collect(top, true))) {
+        for (const b of under) {
+          if (cross(a, b)) out.overlaps.push({ scene: menu.sys.settings.key, kind: "covered", a: b.label, b: tkey + ": " + a.label });
+        }
+      }
+    }
+  });
   return out;
 })`;
 
@@ -474,8 +528,8 @@ async function openPage(browser, size, save, extra = "") {
   }
   const [t, r, b, l] = size.safe;
   const store = save
-    ? `localStorage.setItem("gigavirus.save", ${JSON.stringify(JSON.stringify(save))});`
-    : `localStorage.removeItem("gigavirus.save");`;
+    ? `localStorage.setItem("gigavirus.save.v3", ${JSON.stringify(JSON.stringify(save))});`
+    : `localStorage.removeItem("gigavirus.save.v3"); localStorage.removeItem("gigavirus.save");`;
   const source = `(() => {
     try { ${store} } catch {}
     const raf = window.requestAnimationFrame.bind(window);
