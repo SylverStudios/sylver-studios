@@ -149,7 +149,7 @@ export class PreloadScene extends Phaser.Scene {
       onComplete: () =>
         this.tweens.add({
           targets: this.prompt,
-          alpha: 0.45,
+          alpha: 0.65,
           duration: 700,
           ease: "Sine.InOut",
           yoyo: true,

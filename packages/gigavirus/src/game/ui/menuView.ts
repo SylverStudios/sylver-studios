@@ -228,7 +228,8 @@ export class MenuView {
     return o;
   }
 
-  fit(): void {
+  fit(sticky = false): void {
+    const keep = sticky && this.cam ? Math.round(this.plan.zoom * services.layout.ui) : undefined;
     if (!this.cam) {
       this.install();
     }
@@ -243,6 +244,7 @@ export class MenuView {
         minUnit: minUnit(L.ui, L.dpr, coarsePointer()),
         pad: 2 * L.ui,
         recentre: this.recentre,
+        maxUnit: keep,
       }),
     );
   }

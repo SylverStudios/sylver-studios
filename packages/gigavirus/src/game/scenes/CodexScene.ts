@@ -53,6 +53,7 @@ interface DetailArea {
 export class CodexScene extends Phaser.Scene {
   private backdrop!: MenuBackdrop;
   private tab: CodexTab = "mutations";
+  private view: MenuView | null = null;
   private tabButtons: Array<PixelButton> = [];
   private body!: Phaser.GameObjects.Container;
   private detail!: Phaser.GameObjects.Container;
@@ -79,11 +80,11 @@ export class CodexScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     this.backdrop = new MenuBackdrop(this);
-    const view = new MenuView(this);
+    this.view = new MenuView(this);
     const header = menuHeader(this, "CODEX", COLORS.aqua, () => this.back(), null);
     const tabH = Math.max(15, touchUnits(44));
     const tabY = header.bottom + (tabH / 2 + 0.5) * u;
-    const perRow = Math.floor((L.uiW - 16 - 3 * 3) / 4) >= 74 ? 4 : 2;
+    const perRow = Math.floor((L.uiW - 16 - 3 * 3) / 4) >= 62 ? 4 : 2;
     const tabW = Math.min(80, Math.floor((L.uiW - 16 - (perRow - 1) * 3) / perRow));
     for (const [i, [id, label]] of TABS.entries()) {
       const x = L.w / 2 + ((i % perRow) - (perRow - 1) / 2) * (tabW + 3) * u;
@@ -112,7 +113,7 @@ export class CodexScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.rebuild, this);
       this.input.keyboard?.removeAllListeners();
     });
-    view.fit();
+    this.view.fit();
   }
 
   private readonly rebuild = (): void => {
@@ -152,6 +153,9 @@ export class CodexScene extends Phaser.Scene {
     }
     this.body.setAlpha(0);
     this.tweens.add({ targets: this.body, alpha: 1, duration: 200 });
+    if (sound) {
+      this.view?.fit(true);
+    }
   }
 
   private buildGrid(count: number, make: (i: number, x: number, y: number) => GridCell): void {

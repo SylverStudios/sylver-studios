@@ -114,17 +114,54 @@ describe("menu fit rule", () => {
     expect(plan).toEqual(IDENTITY);
   });
 
-  it("shrinks in whole UI-pixel steps before it scrolls", () => {
+  it("shrinks one whole UI-pixel step before it scrolls", () => {
     const view = { w: 1093, h: 600 };
     const plan = planFit({
       content: { x: 246, y: 0, w: 600, h: 750 },
       avail: { x: 0, y: 0, ...view },
       view,
       ui: 3,
-      minUnit: 2,
+      minUnit: minUnit(3, 1, false),
       pad: 6,
     });
     expect(plan.zoom).toBeCloseTo(2 / 3);
+    expect(plan.scrollMin).toBe(plan.scrollMax);
+  });
+
+  it("never shrinks more than one step on a desktop; the rest scrolls", () => {
+    const view = { w: 1107, h: 906 };
+    const plan = planFit({
+      content: { x: 200, y: 0, w: 700, h: 1300 },
+      avail: { x: 0, y: 0, ...view },
+      view,
+      ui: 4,
+      minUnit: minUnit(4, 1, false),
+      pad: 8,
+    });
+    expect(plan.zoom).toBeCloseTo(3 / 4);
+    expect(plan.scrollMax).toBeGreaterThan(plan.scrollMin);
+  });
+
+  it("allows one shrink step on a desktop, none on touch", () => {
+    expect(minUnit(8, 2, false)).toBe(7);
+    expect(minUnit(4, 1, false)).toBe(3);
+    expect(minUnit(3, 1, false)).toBe(2);
+    expect(minUnit(2, 1, false)).toBe(2);
+    expect(minUnit(5, 3, true)).toBe(5);
+  });
+
+  it("keeps a smaller zoom when asked, so a tab switch never zooms back in", () => {
+    const view = { w: 1107, h: 906 };
+    const plan = planFit({
+      content: { x: 300, y: 100, w: 500, h: 500 },
+      avail: { x: 0, y: 0, ...view },
+      view,
+      ui: 4,
+      minUnit: minUnit(4, 1, false),
+      pad: 8,
+      maxUnit: 3,
+    });
+    expect(plan.zoom).toBeCloseTo(3 / 4);
     expect(plan.scrollMin).toBe(plan.scrollMax);
   });
 
