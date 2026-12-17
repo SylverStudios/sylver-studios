@@ -25,7 +25,7 @@ import { mutationById, rollDraft, rollEvolutions } from "./mutations.ts";
 import { composeOpening } from "./opening.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
-import { slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
+import { coastDistance, slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
 import {
   coneAccel,
   mouthOf,
@@ -3004,6 +3004,10 @@ export class Sim {
 
   bossHost(): BossHost {
     const p = this.player;
+    const sp = len(p.vx, p.vy);
+    const coast = sp > 0 ? coastDistance(sp, p.r, this.moveStats()) / sp : 0;
+    const stopX = p.x + p.vx * coast;
+    const stopY = p.y + p.vy * coast;
     return {
       rng: this.worldRng,
       arenaR: this.arenaR,
@@ -3013,6 +3017,8 @@ export class Sim {
       playerR: p.r,
       playerVX: p.vx,
       playerVY: p.vy,
+      playerStopX: stopX,
+      playerStopY: stopY,
       playerTopSpeed: this.topSpeed(),
       playerBaseSpeed: this.baseTopSpeed(),
       playerSwimSpeed: topSpeed(p.r, this.stats),
@@ -3051,8 +3057,16 @@ export class Sim {
         return veinExitClear(h, Math.max(0, veinReact(h) - since), undefined, path);
       },
       routeTaken: (route, path) => veinRouteTaken(this.threatHost(), route, path),
-      exitWorld: (world, rules, since) => {
+      exitWorld: (world, rules, since, still) => {
         const h = this.threatHost();
+        if (still) {
+          h.player.x = stopX;
+          h.player.y = stopY;
+          h.player.vx = 0;
+          h.player.vy = 0;
+          h.player.moveX = 0;
+          h.player.moveY = 0;
+        }
         return exitClear(h, world, { ...rules, reactLeft: Math.max(0, veinReact(h) - since) });
       },
       rideWorld: (world, plan, rules, since) => {

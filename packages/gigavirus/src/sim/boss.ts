@@ -15,6 +15,9 @@ export interface BossHost {
   playerR: number;
   playerVX: number;
   playerVY: number;
+  /** Where the swimmer comes to rest if it lets go of the stick now. */
+  playerStopX: number;
+  playerStopY: number;
   playerTopSpeed: number;
   playerBaseSpeed: number;
   playerSwimSpeed: number;
@@ -53,7 +56,13 @@ export interface BossHost {
    * The shared exit test against a world the boss describes itself, for a swimmer who has
    * already had `since` seconds to read it.
    */
-  exitWorld?(world: ExitWorld, rules: Omit<ExitRules, "reactLeft">, since: number): boolean;
+  /** With `still`, the swimmer is taken as letting go now: at rest where it coasts to, no stick held. */
+  exitWorld?(
+    world: ExitWorld,
+    rules: Omit<ExitRules, "reactLeft">,
+    since: number,
+    still?: boolean,
+  ): boolean;
   /** The planned swim through a world the boss describes, for a swimmer who has already had `since` seconds to read it. */
   rideWorld?(
     world: ExitWorld,

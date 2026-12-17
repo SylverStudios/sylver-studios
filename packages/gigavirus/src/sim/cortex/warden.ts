@@ -1,7 +1,7 @@
 import { ARC_HITBOX, ArcPhase, ArcShape, arcContact } from "../arcs.ts";
 import type { Arc } from "../arcs.ts";
 import type { ApexBoss, BossDef, BossHost } from "../boss.ts";
-import { CueClock, reactionBudget } from "../camera/reaction.ts";
+import { CAMERA_LEAD, CueClock, reactionBudget } from "../camera/reaction.ts";
 import { anchorFieldRadius } from "../fields.ts";
 import { approachAngle, clamp, len, TAU, wrapAngle } from "../math.ts";
 import { underControl } from "../threatGate.ts";
@@ -90,6 +90,23 @@ export const WARDEN = {
   crossReach: 40,
   /** She keeps at least this gap while a crossing is due, so she never crowds the line. */
   crossStandoff: 140,
+  /** How far off the gap she needs she may stand, and the step of her search for it. */
+  crossSlack: 30,
+  /** With no framed standoff on her axis she circles the swimmer at this gap for a new one. */
+  crossCircle: 260,
+  /** A crossing she could not frame on screen and clear of the thumbs: she circles this long first. */
+  crossReframe: 0.6,
+  crossStep: 40,
+  /** Bearings around the swimmer she tries for a proving standoff when her own does not prove. */
+  crossBearings: 12,
+  /** Her staged offer must also prove from this much nearer, a margin for the room's drift. */
+  crossMargin: 40,
+  /** A crossing she cannot frame this long gives way to her next cast. */
+  crossGiveUp: 6,
+  /** Tries at one crossing, a first and a quick clean retry, before her next cast. */
+  crossTries: 2,
+  /** A settled crossing hands over to her next cast within this long. */
+  crossToCast: 2.5,
   /** Her hunt must have this long left before a cast to stage one: the line pauses her clock. */
   crossLead: 1,
   /** She brakes this hard to crouch while her line charges, and the line is laid past where she stops. */
@@ -267,6 +284,25 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   private baitT: number = WARDEN.crossFirst;
   private startT = -1;
   private lastHost: BossHost | null = null;
+  /** Crossings and casts take turns: one cast between crossings, never a cast over a staged line. */
+  private crossTurn = true;
+  private crossWait = 0;
+  private crossTries = 0;
+  /** Where her next crossing is staged from: the nearest proving standoff on any bearing around the swimmer. */
+  private spot: { x: number; y: number; g: number; here: boolean } | null = null;
+  private spotAt = Number.NEGATIVE_INFINITY;
+  private spotB: number | null = null;
+  private reframeUntil = Number.NEGATIVE_INFINITY;
+  /** How often the gap a held swimmer needs at lock was found, and how often none was. */
+  readonly sizing = {
+    found: 0,
+    none: 0,
+    here: 0,
+    unframed: 0,
+    turned: 0,
+    why: { off: 0, line: 0, lend: 0, exit: 0 },
+    gaps: [] as Array<number>,
+  };
   /** Each step from eligible hunt time to a paid crossing, with the times of the first and sixth payment. */
   readonly funnel = {
     eligible: 0,
@@ -451,6 +487,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           const want = Math.atan2(host.playerY - c.y, host.playerX - c.x);
           this.heading = approachAngle(this.heading, want, WARDEN.turnRate * dt);
           accel = WARDEN.crossBrake;
+          tvx = 0;
+          tvy = 0;
           break;
         }
         const speed = this.huntSpeed(host);
@@ -459,22 +497,74 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           host.playerX + host.playerVX * WARDEN.lead - c.x,
         );
         this.heading = approachAngle(this.heading, want, WARDEN.turnRate * dt);
-        const due = this.baitT <= 0 && !this.pattern;
-        const hold = due && gap < WARDEN.crossStandoff ? -0.5 : 1;
-        tvx = Math.cos(this.heading) * speed * hold;
-        tvy = Math.sin(this.heading) * speed * hold;
+        const due = this.crossTurn && this.baitT <= 0 && !this.pattern;
+        const close = gap < WARDEN.crossGap[1] + WARDEN.crossSlack * 3;
+        const spot = due && close ? this.crossSpot(host, c) : null;
+        if (!due) {
+          this.spotB = null;
+        }
+        const need = spot ? spot.g : 0;
+        let pace = due && close ? 0 : 1;
+        tvx = Math.cos(this.heading) * speed * pace;
+        tvy = Math.sin(this.heading) * speed * pace;
+        if (spot?.here && host.time >= this.reframeUntil) {
+          accel = WARDEN.crossBrake;
+          tvx = 0;
+          tvy = 0;
+        } else if (spot && host.time >= this.reframeUntil) {
+          const sx = spot.x - c.x;
+          const sy = spot.y - c.y;
+          const sd = len(sx, sy);
+          if (sd > WARDEN.crossSlack) {
+            pace = 1;
+            const rx = c.x - host.playerX;
+            const ry = c.y - host.playerY;
+            const qx = spot.x - host.playerX;
+            const qy = spot.y - host.playerY;
+            const turn = wrapAngle(Math.atan2(qy, qx) - Math.atan2(ry, rx));
+            const k = clamp(sd / 160, 0.25, 1);
+            if (Math.abs(turn) > 0.6) {
+              const rr = len(rx, ry) || 1;
+              const side = Math.sign(turn);
+              const toward = clamp((len(qx, qy) - rr) / 120, -1, 1);
+              tvx = ((-ry / rr) * side + (rx / rr) * toward) * speed * k;
+              tvy = ((rx / rr) * side + (ry / rr) * toward) * speed * k;
+            } else {
+              tvx = (sx / sd) * speed * k;
+              tvy = (sy / sd) * speed * k;
+            }
+            if (Math.abs(turn) > 0.05) {
+              this.sizing.turned += dt;
+            }
+          } else {
+            accel = WARDEN.crossBrake;
+          }
+        } else if (due && close && (!spot || host.time < this.reframeUntil)) {
+          const side = this.orbitDir;
+          const toward = clamp((gap - WARDEN.crossCircle) / 200, -1, 1);
+          const ax = Math.cos(this.heading);
+          const ay = Math.sin(this.heading);
+          tvx = (ax * toward - ay * side) * speed * 0.7;
+          tvy = (ay * toward + ax * side) * speed * 0.7;
+        } else if (pace === 0) {
+          accel = WARDEN.crossBrake;
+        }
         this.huntTimer -= dt;
         if (!host.playerAlive) {
           break;
         }
-        if (!this.pattern) {
+        if (!this.pattern && this.crossTurn) {
           this.funnel.eligible += dt;
           this.baitT -= dt;
+          this.crossWait += dt;
         }
-        if (this.huntTimer <= 0 && this.arena) {
+        const castDue =
+          this.huntTimer <= 0 && (!this.crossTurn || this.crossWait > WARDEN.crossGiveUp);
+        if (castDue && this.arena) {
+          this.crossTurn = false;
           this.startCast(host, c, this.nextPattern);
-        } else if (due) {
-          this.stageCrossing(host, c, gap);
+        } else if (due && pace === 0) {
+          this.stageCrossing(host, c, need);
         }
         break;
       }
@@ -576,7 +666,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         this.heading += this.spinDir * WARDEN.spokeSpin * dt;
         if (!this.pattern) {
           this.enterHunt(host, this.rollHunt(host));
-          this.baitT = Math.min(this.baitT, WARDEN.crossAfterCast);
+          this.crossNext();
         }
         break;
       }
@@ -584,7 +674,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         const live = this.liveRings();
         if (live.length === 0) {
           this.enterHunt(host, this.rollHunt(host));
-          this.baitT = Math.min(this.baitT, WARDEN.crossAfterCast);
+          this.crossNext();
           this.pounceCd = 0;
           break;
         }
@@ -723,14 +813,47 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   }
 
   /** Whether a part at (x, y), `b` past its edge, is shown: on screen, clear of the thumbs and the boss bar. */
-  private shown(host: BossHost, x: number, y: number, b: number): boolean {
-    const v = host.view;
+  private shown(host: BossHost, x: number, y: number, b: number, v = host.view): boolean {
     return (
       x - b >= v.x &&
       x + b <= v.x + v.w &&
       y + b <= v.y + v.h &&
       y - b >= v.y + v.h * WARDEN.hudTop &&
       !underControl(v, host.zones, x, y, b)
+    );
+  }
+
+  /**
+   * Shown now and still shown once a swimmer holding for her line has stopped and the camera's
+   * lead has settled back onto it.
+   */
+  private shownHeld(host: BossHost, x: number, y: number, b: number): boolean {
+    const v = host.view;
+    const held = {
+      ...v,
+      x: v.x + host.playerStopX - host.playerX - host.playerVX * CAMERA_LEAD,
+      y: v.y + host.playerStopY - host.playerY - host.playerVY * CAMERA_LEAD,
+    };
+    return this.shown(host, x, y, b) && this.shown(host, x, y, b, held);
+  }
+
+  /**
+   * Her front at (x, y) passes the check her called pounce makes, for a swimmer that holds still
+   * through her line's charge: shown on the settled view and clear of the thumbs by the slack of
+   * her pounce tell.
+   */
+  private tellHeld(host: BossHost, x: number, y: number): boolean {
+    const v = host.view;
+    const held = {
+      ...v,
+      x: v.x + host.playerStopX - host.playerX - host.playerVX * CAMERA_LEAD,
+      y: v.y + host.playerStopY - host.playerY - host.playerVY * CAMERA_LEAD,
+    };
+    const slack = WARDEN.zoneSlack * host.playerTopSpeed * WARDEN.pounceTelegraph;
+    return (
+      this.shownHeld(host, x, y, WARDEN.shownPad * v.w) &&
+      !underControl(v, host.zones, x, y, slack) &&
+      !underControl(held, host.zones, x, y, slack)
     );
   }
 
@@ -889,6 +1012,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     wait: number,
     since: number,
     speed: number,
+    still = false,
   ): boolean {
     const path = this.bodyPath(
       c,
@@ -897,7 +1021,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       { heading, speed },
       wait + WARDEN.pounceDuration + WARDEN.recoverTime,
     );
-    return wardenExitClear(host, this.burns(), path, since);
+    return wardenExitClear(host, this.burns(), path, since, still);
   }
 
   private rollHunt(host: BossHost): number {
@@ -1596,13 +1720,196 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
   }
 
+  private crossNext(): void {
+    this.crossTurn = true;
+    this.crossWait = 0;
+    this.crossTries = 0;
+    this.baitT = Math.min(this.baitT, WARDEN.crossAfterCast);
+  }
+
+  private castNext(): void {
+    this.crossTurn = false;
+    this.crossTries = 0;
+    this.huntTimer = Math.min(this.huntTimer, WARDEN.crossToCast);
+  }
+
+  /** The smallest gap, with her on `bearing` toward the swimmer, at which her framed crossing proves; -1 if none. */
+  private proveGap(host: BossHost, c: Creature, bearing: number, framed = true): number {
+    const ux = Math.cos(bearing);
+    const uy = Math.sin(bearing);
+    const pad = WARDEN.shownPad * host.view.w;
+    const half = c.r + host.playerR + WARDEN.crossReach;
+    for (let g = WARDEN.crossGap[0]; g <= WARDEN.crossGap[1]; g += WARDEN.crossStep) {
+      const at = c.r + host.playerR + g;
+      const x = host.playerStopX - ux * at;
+      const y = host.playerStopY - uy * at;
+      if (!this.shownHeld(host, x, y, pad)) {
+        this.sizing.why.off++;
+        if (framed) {
+          return -1;
+        }
+      }
+      const mx = x + ux * (c.r + g * WARDEN.crossAt);
+      const my = y + uy * (c.r + g * WARDEN.crossAt);
+      if (
+        !this.shownHeld(host, mx - uy * half, my + ux * half, pad) ||
+        !this.shownHeld(host, mx + uy * half, my - ux * half, pad)
+      ) {
+        this.sizing.why.lend++;
+      }
+      if (
+        framed &&
+        (!this.shownHeld(host, mx - uy * half, my + ux * half, pad) ||
+          !this.shownHeld(host, mx + uy * half, my - ux * half, pad) ||
+          !this.tellHeld(host, x + ux * c.r, y + uy * c.r))
+      ) {
+        this.sizing.why.line++;
+        continue;
+      }
+      if (this.ghostProves(host, c, x, y, ux, uy, g)) {
+        return g;
+      }
+      this.sizing.why.exit++;
+    }
+    return -1;
+  }
+
+  /**
+   * Her locked pounce from (x, y), `g` from a swimmer that lets go now, leaves it a proven way
+   * out; and still does from `crossMargin` nearer, so the room's drift over the line's charge
+   * does not take the offer back at her lock.
+   */
+  private ghostProves(
+    host: BossHost,
+    c: Creature,
+    x: number,
+    y: number,
+    ux: number,
+    uy: number,
+    g: number,
+  ): boolean {
+    const speed = this.huntSpeed(host) * WARDEN.pounceSpeedFactor;
+    const heading = Math.atan2(uy, ux);
+    for (const m of [0, WARDEN.crossMargin]) {
+      const at = Math.max(0, g - m);
+      const wait =
+        WARDEN.pounceLock + Math.max(0, this.budget - WARDEN.pounceTelegraph - at / speed);
+      const ghost: Creature = { ...c, x: x + ux * (g - at), y: y + uy * (g - at), vx: 0, vy: 0 };
+      if (!this.pounceExit(host, ghost, heading, wait, 0, speed, true)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Her own stopping point, if a crossing staged from it now proves for this swimmer held still until lock. */
+  private proveHere(
+    host: BossHost,
+    c: Creature,
+  ): { x: number; y: number; g: number; here: boolean } | null {
+    const sp = len(c.vx, c.vy);
+    const slide = (sp * sp) / (2 * WARDEN.crossBrake);
+    const x = c.x + (sp > 0 ? (c.vx / sp) * slide : 0);
+    const y = c.y + (sp > 0 ? (c.vy / sp) * slide : 0);
+    const d = len(host.playerStopX - x, host.playerStopY - y) || 1;
+    const g = d - c.r - host.playerR;
+    if (g < WARDEN.crossGap[0] || g > WARDEN.crossGap[1]) {
+      return null;
+    }
+    const ux = (host.playerStopX - x) / d;
+    const uy = (host.playerStopY - y) / d;
+    const pad = WARDEN.shownPad * host.view.w;
+    const half = c.r + host.playerR + WARDEN.crossReach;
+    const mx = x + ux * (c.r + g * WARDEN.crossAt);
+    const my = y + uy * (c.r + g * WARDEN.crossAt);
+    if (
+      !this.shownHeld(host, x, y, pad) ||
+      !this.shownHeld(host, mx - uy * half, my + ux * half, pad) ||
+      !this.shownHeld(host, mx + uy * half, my - ux * half, pad) ||
+      !this.shownHeld(host, x + ux * c.r, y + uy * c.r, pad) ||
+      !this.tellHeld(host, x + ux * c.r, y + uy * c.r)
+    ) {
+      return null;
+    }
+    if (!this.ghostProves(host, c, x, y, ux, uy, g)) {
+      return null;
+    }
+    return { x, y, g, here: true };
+  }
+
+  /**
+   * Sizes her next offer to this swimmer: on her current bearing if it proves, else on the
+   * nearest other bearing around the swimmer, so a room that cannot give one axis gives another.
+   */
+  private crossSpot(
+    host: BossHost,
+    c: Creature,
+  ): { x: number; y: number; g: number; here: boolean } | null {
+    if (host.time - this.spotAt < 0.25) {
+      return this.spot;
+    }
+    this.spotAt = host.time;
+    const own = Math.atan2(host.playerStopY - c.y, host.playerStopX - c.x);
+    const here = this.proveHere(host, c);
+    if (here) {
+      this.spot = here;
+      this.sizing.found++;
+      this.sizing.here++;
+      return here;
+    }
+    let best: { x: number; y: number; g: number; here: boolean } | null = null;
+    let bestB = own;
+    for (const framed of [true, false]) {
+      const tries = this.spotB === null ? [] : [this.spotB];
+      for (let k = 0; k < WARDEN.crossBearings; k++) {
+        const side = k % 2 === 1 ? 1 : -1;
+        tries.push(own + (k === 0 ? 0 : side * Math.ceil(k / 2)) * (TAU / WARDEN.crossBearings));
+      }
+      for (const b of tries) {
+        const g = this.proveGap(host, c, b, framed);
+        if (g < 0) {
+          continue;
+        }
+        const at = c.r + host.playerR + g;
+        best = {
+          x: host.playerStopX - Math.cos(b) * at,
+          y: host.playerStopY - Math.sin(b) * at,
+          g,
+          here: false,
+        };
+        bestB = b;
+        break;
+      }
+      if (best) {
+        if (!framed) {
+          this.sizing.unframed++;
+        }
+        break;
+      }
+    }
+    this.spot = best;
+    this.spotB = best ? bestB : null;
+    if (best) {
+      this.sizing.found++;
+      if (
+        len(host.playerStopX - c.x, host.playerStopY - c.y) > 0 &&
+        this.sizing.gaps.length < 400
+      ) {
+        this.sizing.gaps.push(best.g);
+      }
+    } else {
+      this.sizing.none++;
+    }
+    return best;
+  }
+
   /**
    * Stages her crossing line across her approach: square to the bearing from her to the swimmer,
    * between them, wider than both their bodies, every point of it on screen and clear of the
    * thumbs. It never touches the swimmer; it charges for the swimmer to read and choose, then
    * lights, and her pounce is called at the swimmer.
    */
-  private stageCrossing(host: BossHost, c: Creature, gap: number): boolean {
+  private stageCrossing(host: BossHost, c: Creature, need: number): boolean {
     const arena = this.arena;
     if (!arena || c.r < host.edibleR) {
       return false;
@@ -1610,18 +1917,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     this.funnel.checks++;
     const fire = WARDEN.pounceTelegraph + this.budget + WARDEN.pounceDuration + WARDEN.crossTail;
     const no = this.funnel.geometry;
-    if (this.huntTimer < WARDEN.crossLead) {
-      no.time++;
-      this.funnel.noGeometry++;
-      this.baitT = 0.25;
-      return false;
-    }
-    if (gap < WARDEN.crossGap[0] || gap > WARDEN.crossGap[1]) {
-      if (gap < WARDEN.crossGap[0]) {
-        no.near++;
-      } else {
-        no.far++;
-      }
+    if (need <= 0) {
+      no.far++;
       this.funnel.noGeometry++;
       this.baitT = 0.25;
       return false;
@@ -1630,16 +1927,16 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     const slide = (sp * sp) / (2 * WARDEN.crossBrake);
     const ox = c.x + (sp > 0 ? (c.vx / sp) * slide : 0);
     const oy = c.y + (sp > 0 ? (c.vy / sp) * slide : 0);
-    const d = len(host.playerX - ox, host.playerY - oy) || 1;
+    const d = len(host.playerStopX - ox, host.playerStopY - oy) || 1;
     const room = d - c.r - host.playerR;
-    if (room < WARDEN.crossGap[0]) {
+    if (room < need - WARDEN.crossSlack) {
       no.near++;
       this.funnel.noGeometry++;
       this.baitT = 0.25;
       return false;
     }
-    const ux = (host.playerX - ox) / d;
-    const uy = (host.playerY - oy) / d;
+    const ux = (host.playerStopX - ox) / d;
+    const uy = (host.playerStopY - oy) / d;
     const along = c.r + room * WARDEN.crossAt;
     const mx = ox + ux * along;
     const my = oy + uy * along;
@@ -1651,19 +1948,15 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     const pad = WARDEN.shownPad * host.view.w;
     const g = Math.atan2(uy, ux);
     if (
-      !this.shown(host, ax, ay, pad) ||
-      !this.shown(host, bx, by, pad) ||
-      !this.shown(host, mx, my, pad) ||
-      !this.tellOpen(
-        host,
-        c.x + Math.cos(g) * c.r,
-        c.y + Math.sin(g) * c.r,
-        WARDEN.crossCharge + WARDEN.pounceTelegraph,
-      )
+      !this.shownHeld(host, ax, ay, pad) ||
+      !this.shownHeld(host, bx, by, pad) ||
+      !this.shownHeld(host, mx, my, pad) ||
+      !this.tellHeld(host, ox + Math.cos(g) * c.r, oy + Math.sin(g) * c.r)
     ) {
       no.hidden++;
       this.funnel.noGeometry++;
       this.baitT = 0.25;
+      this.reframeUntil = host.time + WARDEN.crossReframe;
       return false;
     }
     const arc = arena.arcs.add({
@@ -1731,7 +2024,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       arc.t = 0;
     }
     this.bait = null;
-    this.baitT = WARDEN.crossEvery;
+    this.castNext();
     if (!bait.crossed) {
       return;
     }
@@ -1754,6 +2047,10 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
     this.bait = null;
     this.baitT = Math.max(this.baitT, WARDEN.crossRetry);
+    this.crossTries++;
+    if (this.crossTries >= WARDEN.crossTries) {
+      this.castNext();
+    }
     host.emit({ type: "bossBait", id: c.id, arc: bait.arc, phase: "standDown", reason });
   }
 

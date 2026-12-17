@@ -1,4 +1,5 @@
 import { colonyFocus } from "../../sim/colony.ts";
+import { CAMERA_LEAD } from "../../sim/camera/reaction.ts";
 import { clamp, lerp } from "../../sim/math.ts";
 import { viewSpan } from "../../sim/stages.ts";
 import type { StageDef } from "../../sim/types.ts";
@@ -56,7 +57,7 @@ export class CameraDirector {
   update(dt: number, t: CameraTarget, progress: number): void {
     this.time += dt;
     let zoomTarget = this.baseZoom(t.r, progress);
-    const lead = 0.18;
+    const lead = CAMERA_LEAD;
     let tx = t.x + t.vx * lead;
     let ty = t.y + t.vy * lead;
     if (this.frame && this.fixedShort !== null) {

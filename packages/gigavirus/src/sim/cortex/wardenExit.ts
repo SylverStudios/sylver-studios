@@ -198,6 +198,7 @@ export function wardenExitClear(
   burns: ReadonlyArray<Burn>,
   path: VeinExitPath,
   since: number,
+  still = false,
 ): boolean {
   if (!host.exitWorld || !host.playerAlive) {
     return true;
@@ -218,6 +219,7 @@ export function wardenExitClear(
       stick: true,
     },
     since,
+    still,
   );
 }
 
