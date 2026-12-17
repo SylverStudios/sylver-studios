@@ -122,7 +122,9 @@ export type SimEvent =
       x: number;
       y: number;
       side: number;
+      target?: "meal" | "exit" | "show" | "lane";
     }
+  | { type: "attackLock"; id: number }
   | {
       type: "dishFire";
       id: number;
@@ -131,7 +133,11 @@ export type SimEvent =
       y: number;
     }
   | { type: "heldBack"; id: number; x: number; y: number; species: string }
-  | { type: "tellCancel"; id: number }
+  | {
+      type: "tellCancel";
+      id: number;
+      reason?: "blocked" | "lost-target" | "interrupted" | "stunned" | "phase-end";
+    }
   | { type: "threatDebut"; id: number; species: string; x: number; y: number }
   | { type: "enemyLunge"; id: number; x: number; y: number }
   | { type: "antibodyFire"; id: number; x: number; y: number; count: number; boss: boolean }

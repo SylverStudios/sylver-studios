@@ -3,7 +3,7 @@ import { drawPlaceholder } from "../../assets/placeholders/index.ts";
 import { ART_BASE } from "./manifest.ts";
 import type { ArtEntry } from "./manifest.ts";
 import { buildOutline } from "./outline.ts";
-import { requiredArtKeys, wantsOutline } from "./keys.ts";
+import { framedOutline, requiredArtKeys, wantsOutline } from "./keys.ts";
 
 export interface ArtInfo {
   key: string;
@@ -18,6 +18,7 @@ export interface ArtInfo {
   outline: string;
   outlinePad: number;
   outlineRadius: number;
+  outlineRadii: Array<number>;
   placeholder: boolean;
   originX: number;
   originY: number;
@@ -137,12 +138,19 @@ export class ArtRegistry {
 
   private finishInfo(
     scene: Phaser.Scene,
-    base: Omit<ArtInfo, "anim" | "outline" | "outlinePad" | "outlineRadius"> & {
+    base: Omit<ArtInfo, "anim" | "outline" | "outlinePad" | "outlineRadius" | "outlineRadii"> & {
       source: CanvasImageSource;
     },
   ): void {
     const { source, ...rest } = base;
-    const info: ArtInfo = { ...rest, anim: "", outline: "", outlinePad: 0, outlineRadius: 0 };
+    const info: ArtInfo = {
+      ...rest,
+      anim: "",
+      outline: "",
+      outlinePad: 0,
+      outlineRadius: 0,
+      outlineRadii: [],
+    };
     if (info.frames > 1 && info.fps > 0) {
       const animKey = `${info.key}@anim`;
       if (!scene.anims.exists(animKey)) {
@@ -156,15 +164,23 @@ export class ArtRegistry {
       info.anim = animKey;
     }
     if (wantsOutline(info.key)) {
-      const ol = buildOutline(source, info.fw, info.fh, info.frames);
+      const framed = framedOutline(info.key);
+      const ol = buildOutline(source, info.fw, info.fh, info.frames, framed);
       const olKey = `${info.key}@ol`;
       if (scene.textures.exists(olKey)) {
         scene.textures.remove(olKey);
       }
-      scene.textures.addCanvas(olKey, ol.canvas);
+      const tex = scene.textures.addCanvas(olKey, ol.canvas);
+      if (framed && tex) {
+        const w = info.fw + ol.pad * 2;
+        for (let i = 0; i < info.frames; i++) {
+          tex.add(i, 0, i * w, 0, w, info.fh + ol.pad * 2);
+        }
+      }
       info.outline = olKey;
       info.outlinePad = ol.pad;
       info.outlineRadius = ol.radius;
+      info.outlineRadii = ol.radii;
     }
     this.infos.set(info.key, info);
   }

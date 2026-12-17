@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { clamp01 } from "../../sim/math.ts";
 import { THREAT } from "../../sim/dishThreats.ts";
 import type { DishTellView } from "../../sim/dishThreats.ts";
+import { PULSE } from "../../sim/rotiferPulse.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
 import { drawRail } from "../camera/edgeRail.ts";
@@ -9,7 +10,7 @@ import type { RailMark, RailRect } from "../camera/edgeRail.ts";
 import { services } from "../services.ts";
 import { COLORS } from "../ui/widgets.ts";
 import { BEND, TELL_CSS } from "./creatures.ts";
-import type { CreatureBend } from "./creatures.ts";
+import type { CreatureBend, CreatureSkin } from "./creatures.ts";
 
 const INK = 0x05_0b_0d;
 const NEEDLE_TIP = 0xff_62_46;
@@ -131,6 +132,20 @@ function drawNeedlePips(
     g.fillStyle(NEEDLE_TIP, 0.7 + 0.3 * v);
     g.fillCircle(tx, ty, r);
   }
+}
+
+const GAPE_KEY = "fx.dish.rotifer.gape";
+const PULL_KEY = "fx.dish.rotifer.pull";
+
+export function rotiferSkin(sim: Sim, c: Creature): CreatureSkin | undefined {
+  const tv = sim.threats?.tellOf(c, sim.time);
+  if (!tv || tv.kind !== "inhale") {
+    return undefined;
+  }
+  if (tv.phase === "sweep") {
+    return { key: PULL_KEY, frame: Math.min(3, Math.floor((4 * tv.since) / PULSE.pull)) % 2 };
+  }
+  return { key: GAPE_KEY, frame: tv.phase === "rest" ? 0 : tv.locked ? 2 : 1 };
 }
 
 interface Cheek {

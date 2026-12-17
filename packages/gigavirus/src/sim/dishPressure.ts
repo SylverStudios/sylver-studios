@@ -17,6 +17,7 @@ export interface DishPressure {
   alertGap: number;
   pullStrength: number;
   pullRange: number;
+  pullPlayer: number;
   wallLane: number;
   followBand: number;
   followReach: number;
@@ -40,6 +41,7 @@ export const DISH_PRESSURE_OFF: Readonly<DishPressure> = {
   alertGap: 0,
   pullStrength: 270,
   pullRange: 4.6,
+  pullPlayer: 1,
   wallLane: 0,
   followBand: 0,
   followReach: 0,
@@ -63,6 +65,7 @@ export const DISH_PRESSURE: DishPressure = {
   alertGap: 1.5,
   pullStrength: 340,
   pullRange: 4.9,
+  pullPlayer: 0.15,
   wallLane: 80,
   followBand: 200,
   followReach: 1400,
