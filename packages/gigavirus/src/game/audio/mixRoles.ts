@@ -40,6 +40,7 @@ export const MIX_ROLES = {
   "sfx.bcell.bristle": warning(14),
   "sfx.monocyte.brace": warning(10),
   "sfx.macrophage.jaw.charge": warning(22),
+  "sfx.macrophage.reach.charge": WARNING,
   "sfx.macrophage.volley.charge": WARNING,
   "sfx.macrophage.bud.charge": WARNING,
   "sfx.arc.charge": warning(16),
