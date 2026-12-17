@@ -2305,50 +2305,49 @@ export class ColonyBoss implements ApexBoss {
 
   private recheck(host: BossHost, c: Creature): void {
     const t = host.time;
-    if (t < this.nextRecheck || this.waves.length === 0 || !host.playerAlive) {
+    if (t < this.nextRecheck || this.waves.length < 2 || !host.playerAlive) {
       return;
     }
     this.nextRecheck = t + COLONY.pollenRecheck;
     const span = COLONY.pollenRecheckSpan;
-    if (this.vetoOk(host, c, 0, [], null, -1, COLONY.pollenReact, span)) {
-      return;
-    }
     const px = host.playerX;
     const py = host.playerY;
     const reach = (host.playerR + this.shotR) * 2 + (host.playerSwimSpeed + this.plain) * span;
-    for (let w = this.waves.length - 1; w >= 0; w--) {
-      const front = this.waves[w].id;
-      const near: Array<Creature> = [];
-      for (const id of this.shots) {
-        const n = host.creatureById(id);
-        const dx = px - (n?.x ?? 0);
-        const dy = py - (n?.y ?? 0);
-        if (n && n.alive && this.fronts.get(id) === front && dx * n.vx + dy * n.vy > 0) {
-          if (len(dx, dy) < reach) {
-            near.push(n);
-          }
-        }
-      }
-      if (near.length === 0) {
+    const near = new Map<number, Array<Creature>>();
+    for (const id of this.shots) {
+      const n = host.creatureById(id);
+      const front = this.fronts.get(id);
+      if (!n || !n.alive || front === undefined) {
         continue;
       }
-      near.sort((a, b) => len(px - a.x, py - a.y) - len(px - b.x, py - b.y));
-      const skip = new Set<number>();
-      for (const n of near) {
-        skip.add(n.id);
-        if (this.vetoOk(host, c, 0, [], null, -1, COLONY.pollenReact, span, skip)) {
-          for (const id of skip) {
-            const q = host.creatureById(id);
-            if (q && q.alive) {
-              host.emit({ type: "shrink", id: q.id, x: q.x, y: q.y, amount: 1, source: "expire" });
-              host.despawn(q);
-            }
-          }
-          this.metrics.suppressed += skip.size;
-          return;
-        }
+      const dx = px - n.x;
+      const dy = py - n.y;
+      if (dx * n.vx + dy * n.vy > 0 && len(dx, dy) < reach) {
+        const list = near.get(front) ?? [];
+        list.push(n);
+        near.set(front, list);
       }
+    }
+    if (near.size < 2 || this.vetoOk(host, c, 0, [], null, -1, COLONY.pollenReact, span)) {
       return;
+    }
+    const newest = Math.max(...near.keys());
+    const list = near.get(newest)!;
+    list.sort((a, b) => len(px - a.x, py - a.y) - len(px - b.x, py - b.y));
+    const skip = new Set<number>();
+    for (const n of list) {
+      skip.add(n.id);
+      if (this.vetoOk(host, c, 0, [], null, -1, COLONY.pollenReact, span, skip)) {
+        for (const id of skip) {
+          const q = host.creatureById(id);
+          if (q && q.alive) {
+            host.emit({ type: "shrink", id: q.id, x: q.x, y: q.y, amount: 1, source: "expire" });
+            host.despawn(q);
+          }
+        }
+        this.metrics.suppressed += skip.size;
+        return;
+      }
     }
   }
 
