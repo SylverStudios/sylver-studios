@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { AudioEntry } from "../assets/manifest.ts";
 import { AudioManager, clipWindow, ladderRate } from "./audio.ts";
+import { DUCK, dbGain } from "./duck.ts";
+import { mixRole } from "./mixRoles.ts";
 
 describe("clip alignment", () => {
   it("plays from the top with no target end", () => {
@@ -98,11 +100,15 @@ class FakeCompressor extends FakeNode {
 class FakeSource extends FakeNode {
   buffer: FakeBuffer | null = null;
   loop = false;
+  when = 0;
+  offset = 0;
   readonly playbackRate = new FakeParam(1);
   constructor() {
     super("source");
   }
-  start(): void {
+  start(when = 0, offset = 0): void {
+    this.when = when;
+    this.offset = offset;
     started.push(this);
   }
   stop(): void {
@@ -262,6 +268,191 @@ describe("audio mix", () => {
     audio.dipMusic(0.2, 0.1);
     const after = duck?.gain.calls.filter((c) => c.kind === "target") ?? [];
     expect(after.length).toBe(targets.length);
+  });
+});
+
+async function mixed(): Promise<{ audio: AudioManager; ctx: FakeContext }> {
+  const audio = new AudioManager();
+  audio.setEntries([
+    entry("sfx.eat", "sfx"),
+    entry("sfx.frenzy.30", "sfx"),
+    entry("sfx.bacillus.coil", "sfx"),
+    entry("sfx.macrophage.jaw.charge", "sfx"),
+    entry("sfx.hit", "sfx"),
+    entry("music.stage1", "music", true),
+  ]);
+  await audio.unlock();
+  await audio.preload();
+  return { audio, ctx: contexts.at(-1)! };
+}
+
+function sfxBusOf(ctx: FakeContext): FakeGain | undefined {
+  const master = masterOf(ctx);
+  return ctx.made.find(
+    (n): n is FakeGain => isGain(n) && master !== undefined && n.outputs.includes(master),
+  );
+}
+
+function rewardBusOf(ctx: FakeContext): FakeGain | undefined {
+  const sfx = sfxBusOf(ctx);
+  return ctx.made.find(
+    (n): n is FakeGain => isGain(n) && sfx !== undefined && n.outputs.includes(sfx),
+  );
+}
+
+function busOf(source: FakeSource | undefined): FakeNode | undefined {
+  return source?.outputs[0]?.outputs[0];
+}
+
+function scheduled(bus: FakeGain | undefined, from = 0): Array<ParamCall> {
+  return bus?.gain.calls.slice(from) ?? [];
+}
+
+function depthOf(key: string): number {
+  const role = mixRole(key);
+  return (role?.role === "warning" ? role.depthDb : undefined) ?? DUCK.stackedDb;
+}
+
+describe("reward bus under warnings", () => {
+  const STACKED = dbGain(depthOf("sfx.bacillus.coil"));
+  const LONE = dbGain(Math.max(DUCK.holdDb, depthOf("sfx.bacillus.coil") - DUCK.loneGapDb));
+  const HOLD = dbGain(DUCK.holdDb);
+
+  beforeEach(() => {
+    started.length = 0;
+    contexts.length = 0;
+    vi.stubGlobal("window", {
+      AudioContext: FakeContext,
+      setTimeout: (fn: () => void) => setTimeout(fn, 0),
+    });
+    vi.stubGlobal("document", { createElement: () => ({ canPlayType: () => "probably" }) });
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve({
+        ok: true,
+        headers: { get: () => "audio/ogg" },
+        arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
+      }),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("routes every reward voice through one reward bus and leaves warnings and damage on the sfx bus", async () => {
+    const { audio, ctx } = await mixed();
+    const reward = rewardBusOf(ctx);
+    const sfx = sfxBusOf(ctx);
+    expect(reward).toBeDefined();
+    expect(reward).not.toBe(sfx);
+    audio.play("sfx.eat");
+    audio.play("sfx.frenzy.30");
+    audio.play("sfx.bacillus.coil");
+    audio.play("sfx.hit");
+    const [eat, frenzy, coil, hit] = started.slice(-4);
+    expect(busOf(eat)).toBe(reward);
+    expect(busOf(frenzy)).toBe(reward);
+    expect(busOf(coil)).toBe(sfx);
+    expect(busOf(hit)).toBe(sfx);
+  });
+
+  it("lands the 5 ms ramp on the warning's first sample, holds through release + 120 ms, eases back over 80 ms", async () => {
+    const { audio, ctx } = await mixed();
+    audio.play("sfx.bacillus.coil", { jitter: 0.3 });
+    const coil = started.at(-1);
+    expect(coil?.playbackRate.value).toBe(1);
+    expect(coil?.when).toBeCloseTo(10 + DUCK.onset, 9);
+    const end = 10 + DUCK.onset + 1;
+    const calls = scheduled(rewardBusOf(ctx));
+    expect(calls[0]).toMatchObject({ kind: "cancel", time: 10 });
+    expect(calls[1]).toMatchObject({ kind: "set", value: 1, time: 10 });
+    expect(calls[2]?.kind).toBe("linear");
+    expect(calls[2]?.value).toBeCloseTo(LONE, 9);
+    expect(calls[2]?.time).toBeCloseTo(coil?.when ?? 0, 9);
+    expect(calls.at(-2)?.value).toBeCloseTo(HOLD, 9);
+    expect(calls.at(-2)?.time).toBeCloseTo(end + DUCK.hold, 9);
+    expect(calls.at(-1)).toMatchObject({ kind: "linear", value: 1 });
+    expect(calls.at(-1)?.time).toBeCloseTo(end + DUCK.hold + DUCK.ease, 9);
+  });
+
+  it("keeps a timed warning ending on its target and leaves rewards on time", async () => {
+    const { audio } = await mixed();
+    audio.play("sfx.bacillus.coil", { endIn: 0.75 });
+    const coil = started.at(-1);
+    expect(coil?.when).toBeCloseTo(10 + DUCK.onset, 9);
+    expect((coil?.when ?? 0) + 1 - (coil?.offset ?? 0)).toBeCloseTo(10.75, 9);
+    audio.play("sfx.macrophage.jaw.charge", { endIn: 1.3 });
+    const jaw = started.at(-1);
+    expect(jaw?.when).toBeCloseTo(10.3, 9);
+    expect(jaw?.offset).toBe(0);
+    audio.play("sfx.eat");
+    expect(started.at(-1)?.when).toBe(10);
+  });
+
+  it("ducks reward voices that start mid-duck and deepens when they stack", async () => {
+    const { audio, ctx } = await mixed();
+    const bus = rewardBusOf(ctx);
+    audio.play("sfx.bacillus.coil");
+    ctx.currentTime = 10.1;
+    const before = scheduled(bus).length;
+    audio.play("sfx.eat");
+    expect(scheduled(bus).length).toBe(before);
+    audio.play("sfx.frenzy.30");
+    const calls = scheduled(bus, before);
+    expect(busOf(started.at(-2))).toBe(bus);
+    expect(busOf(started.at(-1))).toBe(bus);
+    expect(calls[0]).toMatchObject({ kind: "cancel", time: 10.1 });
+    expect(calls[1]?.value).toBeCloseTo(LONE, 9);
+    expect(calls[2]?.value).toBeCloseTo(STACKED, 9);
+    expect(calls[2]?.time).toBeCloseTo(10.1 + DUCK.onset, 9);
+    expect(calls[3]?.value).toBeCloseTo(STACKED, 9);
+    expect(calls[3]?.time).toBeCloseTo(10 + DUCK.onset + DUCK.brief, 9);
+    expect(calls[4]?.value).toBeCloseTo(HOLD, 9);
+    expect(calls[4]?.time).toBeCloseTo(10 + DUCK.onset + DUCK.brief + DUCK.settle, 9);
+  });
+
+  it("lets a cancelled tell release only when no other tell owns the duck", async () => {
+    const { audio, ctx } = await mixed();
+    const bus = rewardBusOf(ctx);
+    const coil = audio.play("sfx.bacillus.coil");
+    ctx.currentTime = 10.2;
+    const jaw = audio.play("sfx.macrophage.jaw.charge");
+    const jawLone = dbGain(depthOf("sfx.macrophage.jaw.charge") - DUCK.loneGapDb);
+    let calls = scheduled(bus, scheduled(bus).length - 6);
+    expect(calls.some((c) => Math.abs(c.value - jawLone) < 1e-9)).toBe(true);
+    ctx.currentTime = 10.3;
+    let from = scheduled(bus).length;
+    coil?.stop();
+    calls = scheduled(bus, from);
+    const early = calls.filter((c) => c.kind === "linear" && c.time < 11.2 + DUCK.hold);
+    expect(early.every((c) => c.value < 1)).toBe(true);
+    expect(calls.at(-1)?.time).toBeCloseTo(11.2 + DUCK.onset + DUCK.hold + DUCK.ease, 9);
+    ctx.currentTime = 10.5;
+    from = scheduled(bus).length;
+    jaw?.stop();
+    calls = scheduled(bus, from);
+    expect(calls[0]).toMatchObject({ kind: "cancel", time: 10.5 });
+    expect(calls.at(-1)).toMatchObject({ kind: "linear", value: 1 });
+    expect(calls.at(-1)?.time).toBeCloseTo(10.5 + DUCK.ease, 9);
+    expect(calls).toHaveLength(3);
+  });
+
+  it("never ducks damage cues or the sfx bus, and the music dip still works", async () => {
+    const { audio, ctx } = await mixed();
+    audio.play("sfx.eat");
+    audio.play("sfx.frenzy.30");
+    audio.play("sfx.bacillus.coil");
+    audio.play("sfx.hit");
+    const hit = started.at(-1);
+    expect(busOf(hit)).toBe(sfxBusOf(ctx));
+    const hitGain = hit?.outputs[0];
+    expect(hitGain && isGain(hitGain) ? hitGain.gain.value : 0).toBe(1);
+    expect(hitGain && isGain(hitGain) ? hitGain.gain.calls : []).toEqual([]);
+    expect(sfxBusOf(ctx)?.gain.calls).toEqual([]);
+    audio.dipMusic(0.5, 0.45);
+    const targets = duckOf(ctx)?.gain.calls.filter((c) => c.kind === "target") ?? [];
+    expect(targets[0]).toMatchObject({ value: 0.5, time: 10 });
+    expect(targets.at(-1)).toMatchObject({ value: 1 });
   });
 });
 
