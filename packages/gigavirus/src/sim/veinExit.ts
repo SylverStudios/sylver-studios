@@ -1,8 +1,9 @@
 import { ANTIBODY, antibodyRadius } from "./antibody.ts";
-import { EXIT, exitClear, stepBody } from "./exitTest.ts";
+import { EXIT, exitClear, heldMove, stepBody } from "./exitTest.ts";
 import type { ExitWorld } from "./exitTest.ts";
 import { approachAngle, clamp, len } from "./math.ts";
 import { slideOnDish } from "./player.ts";
+import { stepPulseFlow } from "./rotiferPulse.ts";
 import type { PlayerBody } from "./player.ts";
 import { paramsOf, SPECIES } from "./species.ts";
 import type { ThreatHost } from "./threatGate.ts";
@@ -64,6 +65,8 @@ export interface VeinExitPath {
 
 const F: Vec2 = { x: 0, y: 0 };
 const FB: Vec2 = { x: 0, y: 0 };
+/** How hard a Vein body brakes through its tell: the alert's and the wind-up's damping. */
+const TELL_BRAKE = 5;
 
 export function veinReact(host: ThreatHost): number {
   return host.touch ? VEIN_EXIT.reactTouch : VEIN_EXIT.react;
@@ -102,6 +105,63 @@ export function veinExitClear(
     inward: VEIN_EXIT.inward,
     stick,
   });
+}
+
+/**
+ * Whether the swimmer, holding the stick she holds now, reaches `c`'s own body (within the exit
+ * test's clearance) in the next `seconds`. She moves as the exit test rolls her: a committed DASH
+ * runs out first and leaves at its exit speed, then she steers on the stick, with flow, her
+ * water and the wall slide. The body is followed both braking as its tell does and drifting on
+ * at the velocity it has now; reaching either counts.
+ */
+export function veinHeldReaches(host: ThreatHost, c: Creature, seconds: number): boolean {
+  const p = host.player;
+  const keep = VEIN_EXIT.clearance * p.r;
+  const step = EXIT.step;
+  const top = host.topSpeed;
+  const lunge = p.lunge ?? 0;
+  const held = { x: 0, y: 0 };
+  heldMove(host, true, held);
+  const body: PlayerBody = { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r };
+  const water = { x: p.flowX ?? 0, y: p.flowY ?? 0 };
+  const them = { x: c.x, y: c.y, vx: c.vx, vy: c.vy };
+  const drag = Math.exp(-TELL_BRAKE * step);
+  const flow = c.species.flowFactor ?? 1;
+  host.flowAt(c.x, c.y, FB);
+  const cvx = c.vx + FB.x;
+  const cvy = c.vy + FB.y;
+  for (let i = 1; i * step <= seconds + 1e-9; i++) {
+    const t = i * step;
+    if (t > lunge + 1e-9) {
+      if (lunge > 0 && t - step <= lunge + 1e-9) {
+        const s0 = len(body.vx, body.vy) || 1;
+        body.vx = (body.vx / s0) * top * TUNING.lunge.exitMult;
+        body.vy = (body.vy / s0) * top * TUNING.lunge.exitMult;
+      }
+      stepBody(host, body, held.x, held.y, step);
+      stepPulseFlow(water, 0, 0, step, top);
+    } else {
+      water.x = 0;
+      water.y = 0;
+    }
+    host.flowAt(body.x, body.y, F);
+    body.x += (body.vx + F.x + water.x) * step;
+    body.y += (body.vy + F.y + water.y) * step;
+    slideOnDish(body, host.arenaR, TUNING.player.wallFriction, step);
+    them.vx *= drag;
+    them.vy *= drag;
+    host.flowAt(them.x, them.y, FB);
+    them.x += (them.vx + FB.x * flow) * step;
+    them.y += (them.vy + FB.y * flow) * step;
+    const touch = c.r + p.r + keep;
+    if (
+      len(body.x - them.x, body.y - them.y) < touch ||
+      len(body.x - (c.x + cvx * t), body.y - (c.y + cvy * t)) < touch
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** What a scripted swim through the Vein's exit world goes for: a trail of points, in order. */
