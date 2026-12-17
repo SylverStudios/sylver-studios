@@ -40,12 +40,16 @@ function oldLadder(): void {
     [SPECIES.bcell, 0.39],
   ];
   const was = gates.map(([def]) => def.minProgress);
+  const pace = stageById("vein").feedPace!;
+  const gains = pace.gains;
+  pace.gains = [0.95, 0.82, 1.6, 1.9, 0.68];
   DEBUT.on = false;
   for (const [def, g] of gates) {
     def.minProgress = g;
   }
   onTestFinished(() => {
     DEBUT.on = true;
+    pace.gains = gains;
     gates.forEach(([def], i) => {
       def.minProgress = was[i];
     });

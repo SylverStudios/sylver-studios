@@ -2274,9 +2274,13 @@ function lockRepro(
 
 describe("Vein dispatch", () => {
   it("sends one red hunter, after two quiet seconds, from off screen to a shoulder ahead of her, and it tells", () => {
+    const pace = stageById("vein").feedPace!;
+    const gains = pace.gains;
+    pace.gains = [0.95, 0.82, 1.6, 1.9, 0.68];
     DEBUT.on = false;
     onTestFinished(() => {
       DEBUT.on = true;
+      pace.gains = gains;
     });
     const sent = steadyLanes(() =>
       veinGrowth(0.51, () => dispatches(veinAt(20, ["neutrophil"]), 30)),

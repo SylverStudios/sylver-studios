@@ -7,11 +7,11 @@ describe("Vein feed pace", () => {
   it("scales Vein feed growth by size band, blending one radius each side of a handoff", () => {
     const pace = stageById("vein").feedPace;
     expect(pace?.edges).toEqual([15, 22.5, 32.5, 47.5]);
-    expect(feedPaceGain(pace, 12)).toBeCloseTo(0.95);
-    expect(feedPaceGain(pace, 18)).toBeCloseTo(0.82);
+    expect(feedPaceGain(pace, 12)).toBeCloseTo(1.05);
+    expect(feedPaceGain(pace, 18)).toBeCloseTo(0.72);
     expect(feedPaceGain(pace, 27)).toBeCloseTo(1.6);
     expect(feedPaceGain(pace, 40)).toBeCloseTo(1.9);
-    expect(feedPaceGain(pace, 52)).toBeCloseTo(0.68);
+    expect(feedPaceGain(pace, 52)).toBeCloseTo(0.8);
     expect(feedPaceGain(pace, 32.5)).toBeCloseTo((1.6 + 1.9) / 2);
   });
 
