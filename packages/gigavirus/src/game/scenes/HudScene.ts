@@ -95,6 +95,7 @@ interface PopBatch {
 
 const CALLOUT_MIN_HOLD = 600;
 const GROWTH_STALE_MS = 3000;
+const BANKED_PIPS_MAX = 5;
 const POP_BATCH_MS = 150;
 const POP_BATCH_MAX = 60;
 
@@ -158,6 +159,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private promptText!: Phaser.GameObjects.BitmapText;
   private promptPlate!: Phaser.GameObjects.Rectangle;
   private levelFlash = 0;
+  private bankedT = 0;
   private lockT = 0;
   private locked = false;
   private bossFlash = 0;
@@ -209,6 +211,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.lungeGlow = 0;
     this.padDim = 0;
     this.levelFlash = 0;
+    this.bankedT = 0;
     this.lockT = 0;
     this.locked = false;
     this.bossFlash = 0;
@@ -368,6 +371,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.drawContest(g, sim, boss);
     } else if (visible) {
       this.drawGrowth(g, sim.levelProgress(), p.level, sim.growthLocked(), dt);
+      this.drawBanked(g, sim.pendingLevels, dt);
       this.drawMeter(g, sim);
     }
     if (boss && p.alive && run.letterbox < 0.5) {
@@ -506,6 +510,35 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.levelText.setPosition(x, y - 2 * u);
     } else {
       this.levelText.setPosition(x - 4 * u, y + h / 2);
+    }
+  }
+
+  /** One pip per level whose draft is still owed, beside the level number, until that menu opens. */
+  private drawBanked(g: Phaser.GameObjects.Graphics, banked: number, dt: number): void {
+    this.bankedT = banked > 0 ? this.bankedT + dt : 0;
+    if (banked <= 0) {
+      return;
+    }
+    const u = services.layout.ui;
+    const { x, y, compact } = this.bars();
+    const t = this.levelText;
+    const s = 6 * u;
+    const gap = 3 * u;
+    const n = Math.min(banked, BANKED_PIPS_MAX);
+    const x0 = compact ? x + t.displayWidth + 3 * u : t.x - t.displayWidth - 4 * u - n * (s + gap);
+    const cy = compact ? t.y - t.displayHeight / 2 : y + 5 * u * 0.5;
+    const glow = 0.8 + 0.2 * Math.sin(this.bankedT * 5);
+    for (let i = 0; i < n; i++) {
+      const px = Math.round(x0 + i * (s + gap));
+      const py = Math.round(cy - s / 2);
+      g.fillStyle(0x02_0b_0c, 0.9);
+      g.fillRect(px - u, py - u, s + 2 * u, s + 2 * u);
+      g.fillStyle(0xe0_3c_ff, glow);
+      g.fillRect(px, py, s, s);
+      g.fillStyle(0xff_9e_f2, glow);
+      g.fillRect(px + u, py + u, s - 2 * u, s - 2 * u);
+      g.fillStyle(0xff_ff_ff, glow);
+      g.fillRect(px + 2 * u, py + 2 * u, s - 4 * u, s - 4 * u);
     }
   }
 
