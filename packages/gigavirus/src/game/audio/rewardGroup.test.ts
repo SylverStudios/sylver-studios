@@ -158,8 +158,8 @@ describe("the Colony reward group never masks a wind-up", () => {
       { type: "colonyAttack", kind: "sling", phase: "tell", ...base },
       { type: "colonyAttack", kind: "pod", phase: "tell", ...base },
       { type: "colonyAttack", kind: "fan", phase: "tell", ...base },
-      { type: "colonyAttack", kind: "scar", phase: "tell", ...base },
-      { type: "colonyAttack", kind: "scar", phase: "charge", ...base },
+      { type: "colonyAttack", kind: "lash", phase: "tell", ...base },
+      { type: "colonyAttack", kind: "lash", phase: "charge", ...base },
       { type: "bossTelegraph", id: 1, kind: "surge", x: 0, y: 0, tx: 1, ty: 0 },
       { type: "bossEdible", id: 1, edible: true },
     ];

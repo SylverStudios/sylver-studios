@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
 import { placeRail, railRect } from "./camera/rail.ts";
-import { reactionBudget } from "./camera/reaction.ts";
+import { hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import { COLONY, colonyFocus, colonyOf, colonyRailMarks } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
 import { len, wrapAngle } from "./math.ts";
@@ -1000,7 +1000,7 @@ describe("the Colony feed fight", () => {
       const later = watchN(sim, 90);
       expect(later.some((e) => e.type === "colonyAttack" && e.phase !== "cancel")).toBe(false);
       expect(colonyOf(sim.boss)?.volleyView(sim.time)).toBeNull();
-      expect(colonyOf(sim.boss)?.bandView(sim.time, boss)).toBeNull();
+      expect(colonyOf(sim.boss)?.lashView(sim.time)).toBeNull();
     }
   });
 
@@ -1290,7 +1290,7 @@ describe("the Colony feed fight", () => {
     expect(ev.some((e) => e.type === "hit")).toBe(false);
   });
 
-  it("keeps the Scar band for Split and Bloom and warns for its full charge before it sweeps", () => {
+  it("keeps the Lash for Split and Bloom and warns for its full charge before it sweeps", () => {
     const sim = colonySim();
     sim.godMode = true;
     const col = colonyOf(sim.boss)!;
@@ -1306,10 +1306,10 @@ describe("the Colony feed fight", () => {
         sim.player.y = s.y;
       }
       for (const e of watchN(sim, 1)) {
-        if (e.type === "colonyAttack" && e.kind === "scar" && e.phase === "charge") {
+        if (e.type === "colonyAttack" && e.kind === "lash" && e.phase === "charge") {
           charges.push({ t: sim.time, lead: e.lead, phase: col.phase() });
         }
-        if (e.type === "colonyAttack" && e.kind === "scar" && e.phase === "fire") {
+        if (e.type === "colonyAttack" && e.kind === "lash" && e.phase === "fire") {
           fires.push(sim.time);
         }
       }
@@ -1317,9 +1317,7 @@ describe("the Colony feed fight", () => {
     expect(charges.length).toBeGreaterThan(0);
     for (const c of charges) {
       expect(c.phase).toBeGreaterThanOrEqual(1);
-      expect(c.lead).toBeGreaterThanOrEqual(
-        COLONY.scarBlush + COLONY.scarLock + COLONY.scarWarnMin - 1e-6,
-      );
+      expect(c.lead).toBeGreaterThanOrEqual(COLONY.lashLive - COLONY.lashPayout - 1e-6);
     }
     for (const f of fires) {
       const c = charges.filter((x) => x.t <= f).pop()!;
@@ -1796,11 +1794,10 @@ describe("the Colony feed fight", () => {
     expect(seenPose).toEqual({ drive: true, after: true, lean: true, recoil: true, fan: true });
   });
 
-  it("starts the Scar's warning clock once its direction reads, with the visible budget still to run", () => {
+  it("starts the Lash's warning clock once its curl reads, with the visible budget still to run", () => {
     const sim = colonySim();
     sim.godMode = true;
     const col = colonyOf(sim.boss)!;
-    const boss = sim.bossCreature()!;
     fightStarted(sim);
     for (let i = 0; i < 40 && col.phase() < 1; i++) {
       catchOne(sim);
@@ -1812,22 +1809,22 @@ describe("the Colony feed fight", () => {
     for (let i = 0; i < 2400 && fired < 0; i++) {
       openWater(sim, bearing);
       for (const e of watchN(sim, 1)) {
-        if (e.type === "colonyAttack" && e.kind === "scar" && e.phase === "charge") {
+        if (e.type === "colonyAttack" && e.kind === "lash" && e.phase === "tell") {
           charged = sim.time;
         }
-        if (e.type === "colonyAttack" && e.kind === "scar" && e.phase === "fire" && charged >= 0) {
+        if (e.type === "colonyAttack" && e.kind === "lash" && e.phase === "fire" && charged >= 0) {
           fired = sim.time;
         }
       }
-      const b = col.bandView(sim.time, boss);
+      const b = col.lashView(sim.time);
       if (b && b.phase !== "live") {
-        expect(b.since).toBeGreaterThanOrEqual(0);
-        read ||= b.since >= COLONY.scarRead;
+        expect(b.el).toBeGreaterThanOrEqual(0);
+        read ||= b.el >= COLONY.lashRead;
       }
     }
     expect(read).toBe(true);
     expect(fired).toBeGreaterThan(0);
-    expect(fired - (charged + COLONY.scarRead)).toBeGreaterThanOrEqual(COLONY.visibleBudget);
+    expect(fired - (charged + COLONY.lashRead)).toBeGreaterThanOrEqual(COLONY.visibleBudget);
   });
   it("primes a fan only with its cheek and every tip readable, and cancels one covered at release", () => {
     const sim = colonySim();
@@ -1895,7 +1892,7 @@ describe("the Colony feed fight", () => {
     expect(ends).toEqual({ cancel: 1, fire: 0 });
   });
 
-  it("cancels a Scar that lost its direction read and fires one read without a break", () => {
+  it("cancels a Lash that lost its direction read and fires one read without a break", () => {
     const sim = colonySim();
     sim.godMode = true;
     const col = colonyOf(sim.boss)!;
@@ -1905,10 +1902,10 @@ describe("the Colony feed fight", () => {
     }
     const p = sim.player;
     const R = sim.threatHost().reversal;
-    const live =
-      COLONY.scarBlush +
-      COLONY.scarLock +
-      Math.max(COLONY.scarWarnMin, COLONY.scarReact + R + COLONY.scarWarnPad);
+    const live = Math.max(
+      COLONY.lashLive,
+      COLONY.lashRead + Math.max(COLONY.edgeBudget, hiddenBudget(R)) + COLONY.lashPad,
+    );
     const budget = Math.max(COLONY.visibleBudget, reactionBudget(R));
     const outcomes: Array<string> = [];
     let t0 = -1;
@@ -1924,7 +1921,7 @@ describe("the Colony feed fight", () => {
       const hide =
         t0 >= 0 &&
         outcomes.length === 0 &&
-        since > COLONY.scarRead + 0.05 &&
+        since > COLONY.lashRead + 0.05 &&
         since < live - budget + 0.05;
       if (hide) {
         sim.setView({ x: p.x + 20_000, y: p.y + 20_000, w: 2800, h: 2800 });
@@ -1932,10 +1929,10 @@ describe("the Colony feed fight", () => {
         watch(sim);
       }
       for (const e of stepN(sim, 1)) {
-        if (e.type !== "colonyAttack" || e.kind !== "scar") {
+        if (e.type !== "colonyAttack" || e.kind !== "lash") {
           continue;
         }
-        if (e.phase === "charge") {
+        if (e.phase === "tell") {
           t0 = sim.time;
         } else if (t0 >= 0 && (e.phase === "fire" || e.phase === "cancel")) {
           outcomes.push(e.phase);

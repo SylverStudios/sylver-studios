@@ -1,8 +1,9 @@
 import type Phaser from "phaser";
 import { COLONY, colonyOf, colonyRailMarks } from "../../sim/colony.ts";
 import type {
-  ColonyBandView,
   ColonyBoss,
+  ColonyLashEdge,
+  ColonyLashView,
   ColonyLean,
   ColonySurgeView,
   ColonyVolleyView,
@@ -10,7 +11,8 @@ import type {
 import { clamp, lerp, smoothstep } from "../../sim/math.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
-import { drawRail, railRect, railScreen } from "../camera/edgeRail.ts";
+import { RAIL_COLORS, drawRail, railRect, railScreen } from "../camera/edgeRail.ts";
+import type { PlacedMark } from "../camera/edgeRail.ts";
 import { services } from "../services.ts";
 import { poseScale } from "./creatures.ts";
 import type { CreaturePose } from "./creatures.ts";
@@ -22,7 +24,6 @@ const KEY = {
   port: "fx.colony.port",
   cheek: "fx.colony.fan.cheek",
   tip: "fx.colony.fan.tip",
-  jet: "boss.colony.scar",
 } as const;
 
 const DEPTH = 1000.9;
@@ -56,23 +57,6 @@ const PIECE = {
   portAt: 1.04,
   portRatio: 162,
   portFloor: 0.29,
-  lipAt: 0.96,
-  lipTexels: 78,
-  lipRatio: 180,
-  lipCss: [15, 24] as const,
-  lipStep: 0.065,
-  poreAt: 1.03,
-  poreRatio: 162,
-  poreTexels: 39,
-  poreCss: [7, 11] as const,
-  poreShrink: 0.16,
-  poreFirst: 0.45,
-  porePad: 2,
-  poreGap: 9.4,
-  poreMax: 5,
-  poreOpen: 0.05,
-  poreRipple: 0.28,
-  poreStep: 0.04,
   cheekAt: 0.895,
   cheekRatio: 51,
   cheekStep: 0.1,
@@ -81,10 +65,6 @@ const PIECE = {
   tipMove: 0.32,
   tipRatio: 0.016,
   tipCss: [0.315, 0.44] as const,
-  jetFrame: 64,
-  jetSeg: 62,
-  jetBody: 30,
-  jetOriginY: 0.5,
 } as const;
 
 interface Pt {
@@ -225,6 +205,7 @@ class Pieces {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly layer: Phaser.GameObjects.Layer,
+    private readonly depth: number = DEPTH,
   ) {}
 
   begin(): void {
@@ -256,7 +237,9 @@ class Pieces {
       .setPosition(x, y)
       .setRotation(rot)
       .setScale(scale)
-      .setDepth(DEPTH)
+      .setDepth(this.depth)
+      .setFlip(false, false)
+      .setAlpha(1)
       .setVisible(true);
     img.setCrop();
     return img;
@@ -269,9 +252,222 @@ class Pieces {
   }
 }
 
+const LASH_KEY = {
+  base: "fx.colony.lash.base",
+  slack: "fx.colony.lash.slack",
+  taut: "fx.colony.lash.taut",
+  tip: "fx.colony.lash.tip",
+} as const;
+
+const LASH = {
+  repeat: 62,
+  crop: [1, 1, 62, 30] as const,
+  tipCrop: [1, 5, 46, 30] as const,
+  tipLen: 46,
+  sub: 16,
+  baseTexels: 78,
+  baseRatio: 180,
+  baseCss: [16, 24] as const,
+  baseAt: [0.1, 0.22, 0.36] as const,
+  tipAt: [0.28, 0.55] as const,
+  slackAt: 0.45,
+  slack: 0.7,
+  slackCss: 3,
+  foldCss: 7,
+  foldFrom: 0.35,
+  foldFor: 0.4,
+  leanEase: 120,
+  leanWave: 180,
+  kinkFrom: 0.75,
+  kinkFor: 0.75,
+  kinkAhead: 60,
+  kinkBehind: 140,
+  kinkGain: 0.8,
+  knotSpan: 70,
+  droop: 0.5,
+  buckle: 0.8,
+  settle: 0.12,
+  pattern: [1, 2, 1, 1, 2] as const,
+  beat: 0.15,
+  dim: 0.6,
+  edgeCss: 24,
+} as const;
+
+interface StripFrame {
+  u0: number;
+  v0: number;
+  du: number;
+  dv: number;
+}
+
+class Strip {
+  private rope: Phaser.GameObjects.Rope | null = null;
+  private key = "";
+  private cap = 0;
+  private used = 0;
+  private readonly frames = new Map<string, Array<StripFrame>>();
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly layer: Phaser.GameObjects.Layer,
+    private readonly depth: number,
+  ) {}
+
+  begin(key: string, count: number): boolean {
+    if (!services.art.has(key)) {
+      this.hide();
+      return false;
+    }
+    const art = services.art.get(key);
+    if (art.placeholder) {
+      this.hide();
+      return false;
+    }
+    let rope = this.rope;
+    if (!rope) {
+      rope = this.scene.add.rope(0, 0, art.tex, 0, [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ]);
+      this.layer.add(rope);
+      this.rope = rope;
+      this.cap = 2;
+    }
+    if (this.key !== art.tex) {
+      rope.setTexture(art.tex, 0);
+      this.key = art.tex;
+    }
+    if (this.cap < count) {
+      this.cap = Math.max(count, Math.ceil(this.cap * 1.5));
+      rope.setPoints(this.cap);
+    }
+    this.used = 0;
+    rope.setPosition(0, 0).setRotation(0).setScale(1).setDepth(this.depth).setVisible(true);
+    return true;
+  }
+
+  frame(key: string, i: number): StripFrame {
+    let list = this.frames.get(key);
+    if (!list) {
+      list = [];
+      const art = services.art.get(key);
+      const tex = this.scene.textures.get(art.tex);
+      for (let f = 0; f < art.frames; f++) {
+        const fr = tex.get(f);
+        const w = fr.source.width;
+        const h = fr.source.height;
+        list.push({ u0: fr.cutX / w, v0: fr.cutY / h, du: 1 / w, dv: 1 / h });
+      }
+      this.frames.set(key, list);
+    }
+    return list[Math.max(0, Math.min(list.length - 1, i))];
+  }
+
+  push(
+    x: number,
+    y: number,
+    nx: number,
+    ny: number,
+    h: number,
+    u: number,
+    f: StripFrame,
+    v: readonly [number, number],
+    flip: boolean,
+  ): void {
+    const rope = this.rope;
+    if (!rope || this.used >= this.cap) {
+      return;
+    }
+    const i = this.used * 4;
+    const vx = rope.vertices;
+    const uv = rope.uv;
+    vx[i] = x + nx * h;
+    vx[i + 1] = y + ny * h;
+    vx[i + 2] = x - nx * h;
+    vx[i + 3] = y - ny * h;
+    const top = f.v0 + v[0] * f.dv;
+    const bottom = f.v0 + v[1] * f.dv;
+    uv[i] = f.u0 + u * f.du;
+    uv[i + 1] = flip ? top : bottom;
+    uv[i + 2] = uv[i];
+    uv[i + 3] = flip ? bottom : top;
+    this.used++;
+  }
+
+  end(alpha: number): void {
+    const rope = this.rope;
+    if (!rope) {
+      return;
+    }
+    if (this.used < 2) {
+      this.hide();
+      return;
+    }
+    const vx = rope.vertices;
+    const uv = rope.uv;
+    const last = (this.used - 1) * 4;
+    for (let i = this.used * 4; i < this.cap * 4; i += 4) {
+      for (let k = 0; k < 4; k++) {
+        vx[i + k] = vx[last + k];
+        uv[i + k] = uv[last + k];
+      }
+    }
+    rope.dirty = false;
+    rope.setAlpha(alpha);
+  }
+
+  hide(): void {
+    this.rope?.setVisible(false);
+  }
+}
+
+function lashKey(l: ColonyLashView): string {
+  return l.phase === "lock" || l.phase === "live" ? LASH_KEY.taut : LASH_KEY.slack;
+}
+
+class LashPath {
+  z: Array<number> = [];
+  x: Array<number> = [];
+  y: Array<number> = [];
+  nx: Array<number> = [];
+  ny: Array<number> = [];
+  h: Array<number> = [];
+
+  clear(): void {
+    this.z.length = 0;
+    this.x.length = 0;
+    this.y.length = 0;
+    this.nx.length = 0;
+    this.ny.length = 0;
+    this.h.length = 0;
+  }
+}
+
+function lashAt(l: ColonyLashView, z: number, out: Pt): number {
+  let lo = 1;
+  let hi = l.n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (l.z[mid] < z) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  const i = lo;
+  const k = clamp((z - l.z[i - 1]) / Math.max(1e-6, l.z[i] - l.z[i - 1]), 0, 1);
+  out.x = lerp(l.px[i - 1], l.px[i], k);
+  out.y = lerp(l.py[i - 1], l.py[i], k);
+  return lerp(l.hw[i - 1], l.hw[i], k);
+}
+
 export class ColonyFx {
   private readonly rail: Phaser.GameObjects.Graphics;
   private readonly pieces: Pieces;
+  private readonly marks: Pieces;
+  private readonly shaft: Strip;
+  private readonly tip: Strip;
+  private readonly path = new LashPath();
   private time = 0;
 
   constructor(
@@ -282,6 +478,9 @@ export class ColonyFx {
     this.rail = scene.add.graphics().setDepth(56);
     overlay.add(this.rail);
     this.pieces = new Pieces(scene, world);
+    this.marks = new Pieces(scene, overlay, 57);
+    this.shaft = new Strip(scene, world, DEPTH + 0.002);
+    this.tip = new Strip(scene, world, DEPTH + 0.003);
   }
 
   draw(sim: Sim, zoom: number): void {
@@ -289,6 +488,10 @@ export class ColonyFx {
     P.begin();
     const col = colonyOf(sim.boss);
     const m = sim.bossCreature();
+    if (!col || !m || !m.alive) {
+      this.shaft.hide();
+      this.tip.hide();
+    }
     if (col && m && m.alive) {
       const css = services.layout.dpr / Math.max(zoom, 1e-3);
       const pose = poseIn(col, sim, m);
@@ -297,9 +500,12 @@ export class ColonyFx {
       if (v) {
         this.drawPorts(v, m, pose, css);
       }
-      const b = col.bandView(sim.time, m);
-      if (b) {
-        this.drawScar(b, m, pose, css);
+      const l = col.lashView(sim.time);
+      if (l) {
+        this.drawLash(l, m, pose, css);
+      } else {
+        this.shaft.hide();
+        this.tip.hide();
       }
       for (const c of sim.creatures) {
         if (c.alive && c.parentId === col.id) {
@@ -369,80 +575,248 @@ export class ColonyFx {
     }
   }
 
-  private drawScar(
-    b: ColonyBandView,
+  private drawLash(
+    l: ColonyLashView,
     m: Creature,
     pose: CreaturePose | undefined,
     css: number,
   ): void {
-    const rCss = m.r / css;
-    const lipCss = clamp(
-      (PIECE.lipTexels * rCss) / PIECE.lipRatio,
-      PIECE.lipCss[0],
-      PIECE.lipCss[1],
-    );
-    const lipScale = (lipCss / PIECE.lipTexels) * css;
-    if (b.phase === "live") {
-      const p = skin(m.x, m.y, m.r, pose, b.angle, PIECE.lipAt);
-      this.pieces.put(KEY.lip, 4, p.x, p.y, b.angle, lipScale);
-      this.drawJet(b, m, pose);
+    const full = l.z[Math.max(0, l.n - 1)];
+    const zEnd =
+      l.phase === "payout"
+        ? full * smoothstep(l.el / COLONY.lashPayout)
+        : l.phase === "reel"
+          ? full * (1 - l.reel)
+          : full;
+    if (l.n < 2 || zEnd < 2) {
+      this.shaft.hide();
+      this.tip.hide();
       return;
     }
-    const el = b.since;
-    let p = skin(m.x, m.y, m.r, pose, b.a0, PIECE.lipAt);
-    this.pieces.put(KEY.lip, frameAt(el, PIECE.lipStep, 4), p.x, p.y, b.a0, lipScale);
-    const arc = rCss * Math.abs(b.sweep);
-    const n = Math.max(
-      1,
-      Math.min(PIECE.poreMax, Math.round((arc - lipCss * PIECE.poreFirst) / PIECE.poreGap)),
-    );
-    const first = Math.min(1, (lipCss * PIECE.poreFirst + PIECE.porePad) / Math.max(1e-3, arc));
-    for (let i = n - 1; i >= 0; i--) {
-      const start = PIECE.poreOpen + (i / Math.max(1, n - 1)) * PIECE.poreRipple;
-      if (el < start) {
+    const P = this.path;
+    P.clear();
+    const shaftEnd = Math.max(0, zEnd - Math.min(LASH.tipLen, zEnd / 2));
+    const marks: Array<number> = [];
+    for (let i = 0; i < l.n && l.z[i] < zEnd; i++) {
+      marks.push(l.z[i]);
+    }
+    for (let b = LASH.repeat; b < shaftEnd; b += LASH.repeat) {
+      marks.push(b);
+    }
+    marks.push(shaftEnd, zEnd);
+    marks.sort((a, b) => a - b);
+    let prev = -1;
+    for (const z of marks) {
+      if (z - prev < 1e-3) {
         continue;
       }
-      const pos = n === 1 ? 1 : Math.min(1, first + ((1 - first) * i) / (n - 1));
-      const a = b.a0 + b.sweep * pos;
-      const s = clamp(
-        (rCss / PIECE.poreRatio) * (1 - PIECE.poreShrink * pos),
-        PIECE.poreCss[0] / PIECE.poreTexels,
-        PIECE.poreCss[1] / PIECE.poreTexels,
-      );
-      p = skin(m.x, m.y, m.r, pose, a, PIECE.poreAt);
-      this.pieces.put(KEY.pore, frameAt(el - start, PIECE.poreStep, 3), p.x, p.y, a, s * css);
+      if (prev >= 0) {
+        const k = Math.ceil((z - prev) / LASH.sub);
+        for (let j = 1; j < k; j++) {
+          P.z.push(prev + ((z - prev) * j) / k);
+        }
+      }
+      P.z.push(z);
+      prev = z;
+    }
+    const count = P.z.length;
+    const lockEl = l.lead - COLONY.lashLock;
+    const tight = smoothstep((l.el - lockEl) / LASH.settle);
+    const kinkK = (l.el - LASH.kinkFrom) / LASH.kinkFor;
+    const kinkAt = l.phase === "curl" && kinkK > 0 && kinkK < 1 ? kinkK * zEnd : -1;
+    const fold: Array<number> = [];
+    for (const z of P.z) {
+      const hw = lashAt(l, z, PT);
+      P.x.push(PT.x);
+      P.y.push(PT.y);
+      let h = hw;
+      if (l.phase !== "live") {
+        const slack = Math.max(hw * LASH.slack, (LASH.slackCss * css) / 2);
+        const knot = kinkAt >= 0 ? Math.max(0, 1 - Math.abs(z - kinkAt) / LASH.knotSpan) : 0;
+        h = l.phase === "lock" ? lerp(slack, hw, tight) : lerp(slack, hw, knot);
+      }
+      P.h.push(h);
+      fold.push(this.foldAt(l, z, zEnd, kinkAt, tight, css));
+    }
+    const shiftX = l.phase === "reel" ? m.x - l.x : 0;
+    const shiftY = l.phase === "reel" ? m.y - l.y : 0;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let j = 0; j < count; j++) {
+        const a = Math.max(0, j - 1);
+        const b = Math.min(count - 1, j + 1);
+        const tx = P.x[b] - P.x[a];
+        const ty = P.y[b] - P.y[a];
+        const tl = Math.hypot(tx, ty) || 1;
+        P.nx[j] = -ty / tl;
+        P.ny[j] = tx / tl;
+      }
+      if (pass === 0) {
+        for (let j = 0; j < count; j++) {
+          P.x[j] += P.nx[j] * fold[j] + shiftX;
+          P.y[j] += P.ny[j] * fold[j] + shiftY;
+        }
+      }
+    }
+    const alpha = l.cancelled ? LASH.dim : 1;
+    const flip = l.sign < 0;
+    const key = lashKey(l);
+    const S = this.shaft;
+    if (S.begin(key, count * 2 + 2)) {
+      const R = LASH.repeat;
+      const c = LASH.crop;
+      const v = [c[1], c[1] + c[3]] as const;
+      const knotTile = kinkAt >= 0 ? Math.max(0, Math.ceil(kinkAt / R - 1e-9) - 1) : -1;
+      const frameOf = (t: number): number => {
+        if (l.phase === "live") {
+          const shift = Math.floor((l.el - l.lead) / LASH.beat);
+          const n = LASH.pattern.length;
+          return LASH.pattern[(((t - shift) % n) + n) % n];
+        }
+        if (l.phase === "lock" || l.phase === "reel") {
+          return 0;
+        }
+        return t === knotTile ? 2 : l.el >= LASH.slackAt ? 1 : 0;
+      };
+      for (let j = 0; j < count && P.z[j] <= shaftEnd + 1e-6; j++) {
+        const z = P.z[j];
+        const t = Math.max(0, Math.ceil(z / R - 1e-9) - 1);
+        S.push(
+          P.x[j],
+          P.y[j],
+          P.nx[j],
+          P.ny[j],
+          P.h[j],
+          c[0] + z - t * R,
+          S.frame(key, frameOf(t)),
+          v,
+          flip,
+        );
+        if (z > 0 && Math.abs(z / R - Math.round(z / R)) < 1e-9 && z < shaftEnd - 1e-6) {
+          S.push(
+            P.x[j],
+            P.y[j],
+            P.nx[j],
+            P.ny[j],
+            P.h[j],
+            c[0],
+            S.frame(key, frameOf(t + 1)),
+            v,
+            flip,
+          );
+        }
+      }
+      S.end(alpha);
+    }
+    const T = this.tip;
+    if (T.begin(LASH_KEY.tip, count + 2)) {
+      const c = LASH.tipCrop;
+      const v = [c[1], c[1] + c[3]] as const;
+      const span = Math.max(1e-3, zEnd - shaftEnd);
+      const frame = T.frame(LASH_KEY.tip, this.tipFrame(l));
+      for (let j = 0; j < count; j++) {
+        const z = P.z[j];
+        if (z < shaftEnd - 1e-6) {
+          continue;
+        }
+        T.push(
+          P.x[j],
+          P.y[j],
+          P.nx[j],
+          P.ny[j],
+          P.h[j],
+          c[0] + ((z - shaftEnd) / span) * c[2],
+          frame,
+          v,
+          flip,
+        );
+      }
+      T.end(alpha);
+    }
+    const rCss = m.r / css;
+    const baseCss = clamp(
+      (LASH.baseTexels * rCss) / LASH.baseRatio,
+      LASH.baseCss[0],
+      LASH.baseCss[1],
+    );
+    const root = skin(m.x, m.y, m.r, pose, Math.atan2(l.py[0] - l.y, l.px[0] - l.x), 1);
+    const img = this.pieces.put(
+      LASH_KEY.base,
+      this.baseFrame(l),
+      root.x,
+      root.y,
+      Math.atan2(P.y[1] - P.y[0], P.x[1] - P.x[0]),
+      (baseCss / LASH.baseTexels) * css,
+    );
+    img?.setFlipY(flip).setAlpha(alpha);
+  }
+
+  private foldAt(
+    l: ColonyLashView,
+    z: number,
+    zEnd: number,
+    kinkAt: number,
+    tight: number,
+    css: number,
+  ): number {
+    const F = LASH.foldCss * css * l.sign;
+    const bend = Math.sin((Math.PI * z) / Math.max(1, zEnd));
+    if (l.phase === "live") {
+      return 0;
+    }
+    if (l.phase === "reel") {
+      return F * LASH.buckle * bend * smoothstep(l.reel / 0.3);
+    }
+    const grow = smoothstep((l.el - LASH.foldFrom) / LASH.foldFor);
+    const lean =
+      smoothstep(z / LASH.leanEase) * (0.6 + 0.4 * Math.sin((2 * Math.PI * z) / LASH.leanWave));
+    let kink = 0;
+    if (kinkAt >= 0) {
+      const d = z < kinkAt ? (kinkAt - z) / LASH.kinkBehind : (z - kinkAt) / LASH.kinkAhead;
+      kink = LASH.kinkGain * Math.exp(-d * d);
+    }
+    const hold = l.phase === "lock" ? 1 - tight : 1;
+    return F * hold * (grow * (lean + kink) + LASH.droop * bend * (1 - grow));
+  }
+
+  private tipFrame(l: ColonyLashView): number {
+    switch (l.phase) {
+      case "payout":
+      case "curl":
+        return l.el < LASH.tipAt[0] ? 0 : l.el < LASH.tipAt[1] ? 1 : 2;
+      case "lock":
+        return 3;
+      case "live":
+        return 4;
+      case "reel":
+        return l.reel < 1 / 3 ? 2 : l.reel < 2 / 3 ? 1 : 0;
     }
   }
 
-  private drawJet(b: ColonyBandView, m: Creature, pose: CreaturePose | undefined): void {
-    const J = PIECE;
-    const s = b.width / J.jetBody;
-    const total = (b.outer - b.inner) / s;
-    const a = b.angle;
-    const ca = Math.cos(a);
-    const sa = Math.sin(a);
-    const root = skin(m.x, m.y, m.r, pose, a, 1);
-    const x0 = root.x;
-    const y0 = root.y;
-    const squeeze = Math.min(1, total / (2 * J.jetSeg));
-    const ox = 1 / J.jetFrame;
-    const seg = (frame: number, at: number, width: number): void => {
-      const img = this.pieces.put(KEY.jet, frame, x0 + ca * at * s, y0 + sa * at * s, a, s);
-      if (img) {
-        img.setOrigin(ox, J.jetOriginY);
-        img.setScale(s * squeeze, s);
-        img.setCrop(1, 1, width, J.jetBody);
+  private baseFrame(l: ColonyLashView): number {
+    switch (l.phase) {
+      case "payout":
+      case "curl": {
+        let f = 0;
+        for (const at of LASH.baseAt) {
+          f += l.el >= at ? 1 : 0;
+        }
+        return f;
       }
-    };
-    const tipAt = Math.max(J.jetSeg * squeeze, total - J.jetSeg * squeeze);
-    seg(0, 0, J.jetSeg);
-    for (let x = J.jetSeg * squeeze; x < tipAt - 0.5; x += J.jetSeg) {
-      seg(1, x, Math.min(J.jetSeg, tipAt - x));
+      case "lock":
+      case "live":
+        return 4;
+      case "reel":
+        return 5;
     }
-    seg(2, tipAt, J.jetSeg);
   }
 
   updateRail(sim: Sim, view: ViewRect, dt: number, visible: boolean): void {
+    this.marks.begin();
+    this.railMarks(sim, view, dt, visible);
+    this.marks.end();
+  }
+
+  private railMarks(sim: Sim, view: ViewRect, dt: number, visible: boolean): void {
     const g = this.rail;
     g.clear();
     this.time += dt;
@@ -459,6 +833,19 @@ export class ColonyFx {
       return;
     }
     const s = railScreen(view);
-    drawRail(g, railRect(s), colonyRailMarks(sources, view), this.time, s.dpr);
+    const edge = col.lashEdge(view, sim.time);
+    const own = edge ? (q: PlacedMark): boolean => this.edgeMark(q, edge, s.dpr) : undefined;
+    drawRail(g, railRect(s), colonyRailMarks(sources, view), this.time, s.dpr, RAIL_COLORS, own);
+  }
+
+  private edgeMark(q: PlacedMark, e: ColonyLashEdge, dpr: number): boolean {
+    if (q.kind !== "sweep" || !q.keys.includes(e.id)) {
+      return false;
+    }
+    const frame = e.phase === "live" ? 4 : e.phase === "lock" ? 3 : 2;
+    const scale = (LASH.edgeCss * dpr) / LASH.tipLen;
+    const img = this.marks.put(LASH_KEY.tip, frame, q.x, q.y, e.heading, scale);
+    img?.setFlipY(e.sign < 0);
+    return img !== null;
   }
 }

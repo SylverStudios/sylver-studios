@@ -3,7 +3,7 @@ import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { placeRail, railRect, railScreen } from "./camera/rail.ts";
 import type { RailMark } from "./camera/rail.ts";
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
-import { clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
+import { clamp, clamp01, len, lerp, smoothstep, wrapAngle } from "./math.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
 import { TUNING } from "./tuning.ts";
 import type { Vec2 } from "./twists.ts";
@@ -130,22 +130,35 @@ export const COLONY = {
   podHold: 0.4,
   podMax: 4,
   scatterTime: 0.9,
-  scarFirst: 2.5,
-  scarEvery: [6, 7] as const,
-  scarBlush: 0.7,
-  scarRead: 0.45,
-  scarInset: 0.2,
-  scarLock: 0.15,
-  scarWarnMin: 0.8,
-  scarWarnPad: 0.25,
-  scarReact: 0.3,
-  scarLen: 2.4,
-  scarWidth: 0.35,
-  scarSweep: 65 * DEG,
-  scarSpeedCap: 0.55,
-  scarDur: 1.35,
-  scarAfterSet: 1.7,
-  scarStart: [0.35, 0.6] as const,
+  lashFirst: 2.5,
+  lashEvery: [6, 7] as const,
+  lashPayout: 0.55,
+  lashRead: 0.75,
+  lashLock: 0.35,
+  lashLive: 2.2,
+  lashPad: 0.05,
+  lashDur: 1.35,
+  lashReel: 0.5,
+  lashReact: 0.4,
+  lashSweep: 65 * DEG,
+  lashArc: 0.6,
+  lashSpeedCap: 0.55,
+  lashBow: 0.2,
+  lashRoot: 0.62,
+  lashTaper: 0.41,
+  lashRipple: 7,
+  lashWave: 221,
+  lashPhase: -1.85,
+  lashEase: 47,
+  lashHook: 14,
+  lashHookLen: 30,
+  lashStep: 24,
+  lashHookStep: 5,
+  lashWallPad: 24,
+  lashStretch: 40,
+  lashRoom: 2,
+  lashAfterSet: 1.7,
+  lashStart: [0.35, 0.6] as const,
   vetoReact: 0.3,
   vetoSpeed: 0.8,
   vetoDt: 1 / 30,
@@ -252,17 +265,35 @@ interface Volley {
   echoPorts: Array<number>;
 }
 
-interface Band {
+interface Lash {
   id: number;
   t0: number;
+  chargeAt: number;
   liveAt: number;
+  stopAt: number;
   endAt: number;
-  a0: number;
-  sweep: number;
+  cancelAt: number;
+  reelU: number;
+  px: number;
+  py: number;
+  r: number;
   len: number;
-  width: number;
-  hit: boolean;
+  start: number;
+  sign: number;
+  arc: number;
+  z: Float64Array;
+  off: Float64Array;
+  bow: Float64Array;
+  hw: Float64Array;
+  hwMax: number;
+  cut: number;
+  lim: number;
+  readFrom: number;
+  rootLost: boolean;
+  lost: boolean;
+  charged: boolean;
   fired: boolean;
+  hit: boolean;
 }
 
 export interface ColonyVolleyView {
@@ -296,18 +327,34 @@ export interface ColonyFanView {
   el: number;
 }
 
-export interface ColonyBandView {
-  phase: "blush" | "lock" | "lead" | "live";
+export interface ColonyLashView {
+  id: number;
+  phase: "payout" | "curl" | "lock" | "live" | "reel";
+  el: number;
+  lead: number;
   u: number;
+  reel: number;
+  cancelled: boolean;
+  sign: number;
+  start: number;
   x: number;
   y: number;
-  inner: number;
-  outer: number;
-  width: number;
-  angle: number;
-  a0: number;
-  sweep: number;
-  since: number;
+  r: number;
+  len: number;
+  n: number;
+  px: Float64Array;
+  py: Float64Array;
+  z: Float64Array;
+  hw: Float64Array;
+}
+
+export interface ColonyLashEdge {
+  id: number;
+  x: number;
+  y: number;
+  heading: number;
+  sign: number;
+  phase: ColonyLashView["phase"];
 }
 
 export interface ColonyRailSource {
@@ -350,7 +397,19 @@ interface Seg {
 }
 
 type DiscTrack = (t: number, out: Disc) => boolean;
-type BandTrack = (t: number, out: Seg) => boolean;
+
+interface LashField {
+  n: number;
+  x0: number;
+  y0: number;
+  r: number;
+  reach: number;
+  z: Float64Array;
+  hw: Float64Array;
+  x: Float64Array;
+  y: Float64Array;
+  cut: Int32Array;
+}
 
 interface Field {
   steps: number;
@@ -358,7 +417,7 @@ interface Field {
   x: Float64Array;
   y: Float64Array;
   r: Float64Array;
-  band: Float64Array;
+  lash: LashField | null;
 }
 
 const HEADS: ReadonlyArray<readonly [number, number]> = (() => {
@@ -370,6 +429,8 @@ const HEADS: ReadonlyArray<readonly [number, number]> = (() => {
   return out;
 })();
 
+const LASH_READ = 1;
+const LASH_ROOT = 2;
 const DISC: Disc = { x: 0, y: 0, r: 0 };
 const SEG: Seg = { x0: 0, y0: 0, x1: 0, y1: 0, hw: 0 };
 const POD_FAN: ReadonlyArray<number> = [-1, -1 / 3, 1 / 3, 1];
@@ -460,6 +521,11 @@ function readable(
   return insideView(v, x, y, m) && !underControl(v, zones, x, y);
 }
 
+function cssWorld(v: ViewRect): number {
+  const s = railScreen(v);
+  return (v.w * s.dpr) / Math.max(1, s.w);
+}
+
 function segDist2(px: number, py: number, s: Seg): number {
   const dx = s.x1 - s.x0;
   const dy = s.y1 - s.y0;
@@ -484,19 +550,84 @@ function blocked(f: Field, k: number, x: number, y: number, pr: number): boolean
       return true;
     }
   }
-  const b = k * 5;
-  const hw = f.band[b + 4];
-  if (hw >= 0) {
-    SEG.x0 = f.band[b];
-    SEG.y0 = f.band[b + 1];
-    SEG.x1 = f.band[b + 2];
-    SEG.y1 = f.band[b + 3];
-    const rr = hw + pr;
+  return f.lash !== null && lashTouch(f.lash, k, x, y, pr);
+}
+
+function firstAtLeast(z: Float64Array, v: number, n: number): number {
+  let lo = 0;
+  let hi = n;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (z[mid] < v) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  return lo;
+}
+
+function lashTouch(L: LashField, k: number, x: number, y: number, pr: number): boolean {
+  const cut = L.cut[k];
+  if (cut < 2) {
+    return false;
+  }
+  const d = len(x - L.x0, y - L.y0) - L.r;
+  const reach = L.reach + pr;
+  if (d + reach < 0 || d - reach > L.z[cut - 1]) {
+    return false;
+  }
+  const base = k * L.n;
+  for (let i = Math.max(0, firstAtLeast(L.z, d - reach, cut) - 1); i < cut - 1; i++) {
+    if (L.z[i] > d + reach) {
+      break;
+    }
+    SEG.x0 = L.x[base + i];
+    SEG.y0 = L.y[base + i];
+    SEG.x1 = L.x[base + i + 1];
+    SEG.y1 = L.y[base + i + 1];
+    const rr = Math.max(L.hw[i], L.hw[i + 1]) + pr;
     if (segDist2(x, y, SEG) < rr * rr) {
       return true;
     }
   }
   return false;
+}
+
+function lashBake(z: number, len: number, sign: number): number {
+  const L = COLONY;
+  const ripple =
+    L.lashRipple *
+    Math.sin((2 * Math.PI * z) / L.lashWave + L.lashPhase) *
+    smoothstep(z / L.lashEase);
+  const hook = L.lashHook * smoothstep((z - (len - L.lashHookLen)) / L.lashHookLen);
+  return sign * (ripple + hook);
+}
+
+function lashPose(
+  b: Lash,
+  u: number,
+  cut: number,
+  lim: number,
+  xs: Float64Array,
+  ys: Float64Array,
+  at: number,
+): number {
+  const k = b.sign * b.arc;
+  const bow = COLONY.lashBow * Math.sin(Math.PI * u);
+  const lim2 = lim * lim;
+  for (let i = 0; i < cut; i++) {
+    const a = b.start + b.off[i] + k * (u + bow * b.bow[i]);
+    const r = b.r + b.z[i];
+    const x = b.px + Math.cos(a) * r;
+    const y = b.py + Math.sin(a) * r;
+    if (x * x + y * y > lim2) {
+      return i;
+    }
+    xs[at + i] = x;
+    ys[at + i] = y;
+  }
+  return cut;
 }
 
 interface Walker {
@@ -654,9 +785,13 @@ export class ColonyBoss implements ApexBoss {
   private podTries = 0;
   private nurseR = 0;
   private podSide = 1;
-  private band: Band | null = null;
-  private nextScar = Number.POSITIVE_INFINITY;
-  private scarTries = 0;
+  private lash: Lash | null = null;
+  private nextLash = Number.POSITIVE_INFINITY;
+  private lashTries = 0;
+  private lashX = new Float64Array(0);
+  private lashY = new Float64Array(0);
+  private viewX = new Float64Array(0);
+  private viewY = new Float64Array(0);
   private serial = 0;
   private viewNow: number = COLONY.viewEntry;
   private readonly cue = new CueClock();
@@ -675,7 +810,7 @@ export class ColonyBoss implements ApexBoss {
     volleys: 0,
     slings: 0,
     pods: 0,
-    scars: 0,
+    lashes: 0,
     fans: 0,
     vetoed: 0,
     held: 0,
@@ -783,7 +918,7 @@ export class ColonyBoss implements ApexBoss {
     this.stepSeeds(host, c, dt);
     this.trackShots(host);
     this.stepEscorts(host, c, dt);
-    this.stepBand(host, c);
+    this.stepLash(host, c, dt);
     if (this.attacking(host)) {
       this.planAttacks(host, c);
     }
@@ -814,6 +949,11 @@ export class ColonyBoss implements ApexBoss {
         break;
       }
       case ColonyState.Pursue: {
+        if (this.lash) {
+          accel = COLONY.surgeBrake;
+          this.surgeTimer -= dt;
+          break;
+        }
         const far = d - c.r > COLONY.landGap[1] * this.plain + COLONY.farReach * this.swim;
         const speed =
           (far
@@ -840,12 +980,7 @@ export class ColonyBoss implements ApexBoss {
           break;
         }
         const reach = Math.min(c.r * COLONY.surgeRange, COLONY.surgeGapCap);
-        if (
-          this.surgeTimer <= 0 &&
-          gap < reach &&
-          this.band === null &&
-          !this.commitSurge(host, c)
-        ) {
+        if (this.surgeTimer <= 0 && gap < reach && !this.commitSurge(host, c)) {
           this.surgeTimer = COLONY.vetoPostpone;
         }
         break;
@@ -1078,37 +1213,52 @@ export class ColonyBoss implements ApexBoss {
     );
   }
 
-  private scarClear(host: BossHost, c: Creature, a: number, width: number, tell: number): boolean {
-    const x = c.x + Math.cos(a) * c.r;
-    const y = c.y + Math.sin(a) * c.r;
-    const m = Math.max(width, c.r * COLONY.scarInset);
-    if (!insideView(host.view, x, y, m) || !this.tellClear(host, x, y, width, tell)) {
-      return false;
+  private lashSeen(host: BossHost, b: Lash, n: number, dx = 0, dy = 0): number {
+    if (n < 2) {
+      return 0;
     }
+    const v = host.view;
+    const zones = host.zones;
+    const xs = this.lashX;
+    const ys = this.lashY;
+    const z = b.z;
+    const span = COLONY.lashStretch * cssWorld(v);
+    const end = z[n - 1];
+    const near = len(host.playerX - b.px, host.playerY - b.py) - b.r;
+    const lo = clamp(near - span / 2, 0, Math.max(0, end - span));
+    const hi = Math.min(end, lo + span);
+    const i0 = firstAtLeast(z, lo, n);
+    for (const at of [lo, hi]) {
+      const i = Math.min(n - 1, Math.max(1, firstAtLeast(z, at, n)));
+      const k = clamp01((at - z[i - 1]) / Math.max(1e-6, z[i] - z[i - 1]));
+      const x = lerp(xs[i - 1], xs[i], k);
+      const y = lerp(ys[i - 1], ys[i], k);
+      if (!readable(v, zones, x - dx, y - dy, lerp(b.hw[i - 1], b.hw[i], k))) {
+        return 0;
+      }
+    }
+    for (let i = i0; i < n && z[i] <= hi; i++) {
+      if (!readable(v, zones, xs[i] - dx, ys[i] - dy, b.hw[i])) {
+        return 0;
+      }
+    }
+    return readable(v, zones, xs[0] - dx, ys[0] - dy, 0) ? LASH_ROOT | LASH_READ : LASH_READ;
+  }
+
+  private lashClear(host: BossHost, b: Lash, n: number): boolean {
     const top = host.playerTopSpeed;
     const sp = len(host.playerVX, host.playerVY);
     const k = sp > top ? top / sp : 1;
-    const rvx = c.vx - host.playerVX * k;
-    const rvy = c.vy - host.playerVY * k;
-    const n = Math.ceil(tell / COLONY.zoneStep);
-    for (let i = 1; i <= n; i++) {
-      const tau = (tell * i) / n;
-      if (!readable(host.view, host.zones, x + rvx * tau, y + rvy * tau, m)) {
+    const from = COLONY.lashRead;
+    const to = b.liveAt - b.t0;
+    const steps = Math.ceil((to - from) / COLONY.zoneStep);
+    for (let i = 0; i <= steps; i++) {
+      const tau = from + ((to - from) * i) / steps;
+      if (!this.lashSeen(host, b, n, host.playerVX * k * tau, host.playerVY * k * tau)) {
         return false;
       }
     }
     return true;
-  }
-
-  private scarRead(host: BossHost, c: Creature, b: Band): boolean {
-    const v = host.view;
-    const z = host.zones;
-    const m = Math.max(b.width, c.r * COLONY.scarInset);
-    const a1 = b.a0 + b.sweep;
-    return (
-      readable(v, z, c.x + Math.cos(b.a0) * c.r, c.y + Math.sin(b.a0) * c.r, m) &&
-      readable(v, z, c.x + Math.cos(a1) * c.r, c.y + Math.sin(a1) * c.r, m)
-    );
   }
 
   private disarmed(host: BossHost): boolean {
@@ -1124,6 +1274,11 @@ export class ColonyBoss implements ApexBoss {
     this.cue.clear();
     this.vis.clear();
     this.heldAt.clear();
+    const b = this.lash;
+    if (b) {
+      b.readFrom = -1;
+      b.lost ||= time >= b.liveAt;
+    }
   }
 
   volleyView(time: number): ColonyVolleyView | null {
@@ -1212,35 +1367,72 @@ export class ColonyBoss implements ApexBoss {
     return out;
   }
 
-  bandView(time: number, c: Creature): ColonyBandView | null {
-    const b = this.band;
-    if (!b) {
+  lashView(time: number): ColonyLashView | null {
+    const b = this.lash;
+    if (!b || time >= b.endAt || time < b.t0) {
       return null;
     }
-    const live = time >= b.liveAt;
-    const lockAt = b.t0 + COLONY.scarBlush;
-    const leadAt = lockAt + COLONY.scarLock;
-    const phase = live ? "live" : time >= leadAt ? "lead" : time >= lockAt ? "lock" : "blush";
-    const u = live
-      ? clamp01((time - b.liveAt) / COLONY.scarDur)
-      : phase === "lead"
-        ? clamp01((time - leadAt) / Math.max(0.01, b.liveAt - leadAt))
-        : phase === "lock"
-          ? clamp01((time - lockAt) / COLONY.scarLock)
-          : clamp01((time - b.t0) / COLONY.scarBlush);
+    const reelAt = b.cancelAt >= 0 ? b.cancelAt : b.stopAt;
+    const reeling = time >= reelAt;
+    const live = !reeling && time >= b.liveAt;
+    const el = time - b.t0;
+    const u = reeling ? b.reelU : live ? clamp01((time - b.liveAt) / COLONY.lashDur) : 0;
+    if (this.viewX.length < b.z.length) {
+      this.viewX = new Float64Array(b.z.length);
+      this.viewY = new Float64Array(b.z.length);
+    }
+    const n = lashPose(b, u, b.cut, b.lim, this.viewX, this.viewY, 0);
     return {
-      phase,
+      id: b.id,
+      phase: reeling
+        ? "reel"
+        : live
+          ? "live"
+          : el < COLONY.lashPayout
+            ? "payout"
+            : time >= b.liveAt - COLONY.lashLock
+              ? "lock"
+              : "curl",
+      el,
+      lead: b.liveAt - b.t0,
       u,
-      x: c.x,
-      y: c.y,
-      inner: c.r,
-      outer: c.r + b.len,
-      width: b.width,
-      angle: this.bandAngle(b, time),
-      a0: b.a0,
-      sweep: b.sweep,
-      since: time - b.t0,
+      reel: reeling ? clamp01((time - reelAt) / COLONY.lashReel) : 0,
+      cancelled: b.cancelAt >= 0,
+      sign: b.sign,
+      start: b.start,
+      x: b.px,
+      y: b.py,
+      r: b.r,
+      len: b.len,
+      n,
+      px: this.viewX,
+      py: this.viewY,
+      z: b.z,
+      hw: b.hw,
     };
+  }
+
+  lashEdge(v: ViewRect, time: number): ColonyLashEdge | null {
+    const l = this.lashView(time);
+    if (!l || l.phase === "reel" || l.n < 2 || insideView(v, l.px[0], l.py[0], 0)) {
+      return null;
+    }
+    for (let i = 0; i < l.n - 1; i++) {
+      const dx = l.px[i + 1] - l.px[i];
+      const dy = l.py[i + 1] - l.py[i];
+      const k = rayIntoRect(l.px[i], l.py[i], dx, dy, v.x, v.y, v.x + v.w, v.y + v.h);
+      if (k >= 0 && k <= 1) {
+        return {
+          id: l.id,
+          x: l.px[i] + dx * k,
+          y: l.py[i] + dy * k,
+          heading: Math.atan2(dy, dx),
+          sign: l.sign,
+          phase: l.phase,
+        };
+      }
+    }
+    return null;
   }
 
   railSources(host: {
@@ -1271,15 +1463,9 @@ export class ColonyBoss implements ApexBoss {
         add(n, "mother");
       }
     }
-    const b = this.band;
-    const m = host.creatureById(this.id);
-    if (b && m && host.time >= b.t0) {
-      const a = this.bandAngle(b, host.time);
-      const x = m.x + Math.cos(a) * m.r;
-      const y = m.y + Math.sin(a) * m.r;
-      if (!touchesView(v, x, y, b.width)) {
-        out.push({ id: b.id, x, y, kind: "sweep", heading: a });
-      }
+    const e = this.lashEdge(v, host.time);
+    if (e) {
+      out.push({ id: e.id, x: e.x, y: e.y, kind: "sweep", heading: e.heading });
     }
     return out;
   }
@@ -1297,13 +1483,18 @@ export class ColonyBoss implements ApexBoss {
     } else if (this.cue.age(id, t) >= (this.seen.has(id) ? this.budget : this.hidden)) {
       return true;
     }
+    this.holdBack(host, id, x, y);
+    return false;
+  }
+
+  private holdBack(host: BossHost, id: number, x: number, y: number): void {
+    const t = host.time;
     const last = this.heldAt.get(id);
     if (last === undefined || t - last > COLONY.heldGap) {
       this.metrics.held++;
       host.emit({ type: "heldBack", id, x, y, species: "colony" });
     }
     this.heldAt.set(id, t);
-    return false;
   }
 
   private forget(id: number): void {
@@ -1375,20 +1566,6 @@ export class ColonyBoss implements ApexBoss {
         } else if (ports[i] < 0) {
           ports[i] = t;
         }
-      }
-    }
-    const b = this.band;
-    if (b) {
-      const live = t >= b.liveAt;
-      const a = this.bandAngle(b, t);
-      const ok = live
-        ? readable(v, z, c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r, 0)
-        : t - b.t0 >= COLONY.scarRead && this.scarRead(host, c, b);
-      if (ok || !live) {
-        this.cue.update(b.id, t, ok);
-      }
-      if (ok) {
-        this.seen.add(b.id);
       }
     }
     if (this.surgeCue !== 0 && !this.surging(t)) {
@@ -1517,22 +1694,10 @@ export class ColonyBoss implements ApexBoss {
       });
       this.volley = null;
     }
-    if (this.band) {
-      host.emit({
-        type: "colonyAttack",
-        id: c.id,
-        kind: "scar",
-        phase: "cancel",
-        x: c.x,
-        y: c.y,
-        lead: 0,
-      });
-      this.forget(this.band.id);
-      this.band = null;
-    }
+    this.cancelLash(host, c);
     this.nextVolley = Number.POSITIVE_INFINITY;
     this.nextPod = Number.POSITIVE_INFINITY;
-    this.nextScar = Number.POSITIVE_INFINITY;
+    this.nextLash = Number.POSITIVE_INFINITY;
     for (const e of this.escorts) {
       const n = host.creatureById(e.id);
       if (!n) {
@@ -1654,7 +1819,7 @@ export class ColonyBoss implements ApexBoss {
       this.retireResting(host);
       this.nurseR = host.playerR * COLONY.nurseRatio;
       this.nextPod = t + COLONY.podFirst;
-      this.nextScar = t + COLONY.scarFirst;
+      this.nextLash = t + COLONY.lashFirst;
     }
     host.emit({
       type: next === 1 ? "bossSplit" : "bossBloom",
@@ -2419,11 +2584,11 @@ export class ColonyBoss implements ApexBoss {
     }
     if (
       this.phaseIdx >= 1 &&
-      this.band === null &&
-      t >= this.nextScar &&
+      this.lash === null &&
+      t >= this.nextLash &&
       this.state === ColonyState.Pursue
     ) {
-      this.planScar(host, c);
+      this.planLash(host, c);
     }
   }
 
@@ -2905,179 +3070,322 @@ export class ColonyBoss implements ApexBoss {
     e.ty = n.y + Math.sin(e.aim) * reach;
   }
 
-  private bandAngle(b: Band, time: number): number {
-    const u = clamp01((time - b.liveAt) / COLONY.scarDur);
-    return b.a0 + b.sweep * u;
+  private lashRoot(b: Lash): Vec2 {
+    const a = b.start + b.off[0];
+    return { x: b.px + Math.cos(a) * b.r, y: b.py + Math.sin(a) * b.r };
   }
 
-  private planScar(host: BossHost, c: Creature): void {
+  private lashSigns(host: BossHost, c: Creature, first: number): Array<number> {
+    const a = Math.atan2(host.playerY - c.y, host.playerX - c.x);
+    const lim = host.arenaR - host.playerR;
+    const room = (s: number): number =>
+      wallReach(host.playerX, host.playerY, a + (s * Math.PI) / 2, lim);
+    const ahead = room(first);
+    return ahead >= COLONY.lashRoom * this.plain || ahead >= room(-first)
+      ? [first, -first]
+      : [-first, first];
+  }
+
+  private buildLash(
+    host: BossHost,
+    c: Creature,
+    sign: number,
+    cross: number,
+    lead: number,
+  ): Lash | null {
     const t = host.time;
-    const lead = Math.max(
-      COLONY.scarWarnMin,
-      COLONY.scarReact + host.reversal + COLONY.scarWarnPad,
-    );
-    const tell = COLONY.scarBlush + COLONY.scarLock + lead;
-    if (t + tell < this.lastSet + COLONY.scarAfterSet || this.seeds.some((s) => s.t < s.flight)) {
-      this.nextScar = Math.max(t + COLONY.vetoPostpone, this.lastSet + COLONY.scarAfterSet - tell);
-      return;
-    }
-    const P = this.plain;
+    const r = c.r;
     const dx = host.playerX - c.x;
     const dy = host.playerY - c.y;
-    const dist = Math.max(c.r + host.playerR, len(dx, dy));
     const phi = Math.atan2(dy, dx);
-    const sweepMag = Math.min(COLONY.scarSweep, (COLONY.scarSpeedCap * P * COLONY.scarDur) / dist);
-    const dir = host.rng.chance(0.5) ? 1 : -1;
-    const sweep = dir * sweepMag;
-    const startK = host.rng.range(COLONY.scarStart[0], COLONY.scarStart[1]);
-    const baseA = phi - sweep * startK;
-    const length = COLONY.scarLen * P;
-    const width = COLONY.scarWidth * this.entryR;
-    if (!this.scarClear(host, c, baseA, width, tell)) {
-      this.nextScar = t + COLONY.vetoPostpone;
+    const near = Math.max(0, len(dx, dy) - r);
+    const lim = host.arenaR;
+    const T = COLONY.lashDur;
+    let start = phi;
+    let length = 0;
+    let arc = 0;
+    for (let i = 0; i < 3; i++) {
+      length = wallReach(c.x, c.y, start, lim - COLONY.lashWallPad) - r;
+      if (length <= near + host.playerR) {
+        return null;
+      }
+      arc = Math.min(
+        COLONY.lashSweep,
+        (COLONY.lashArc * COLONY.lashSpeedCap * this.plain * T) / (r + length),
+      );
+      const s = near / length;
+      start =
+        phi -
+        lashBake(near, length, sign) / (r + near) -
+        sign * arc * (cross + COLONY.lashBow * Math.sin(Math.PI * cross) * (1 - 2 * s * s));
+    }
+    const zs: Array<number> = [];
+    const hookFrom = Math.max(0, length - COLONY.lashHookLen - COLONY.lashHookStep);
+    for (let z = 0; z < hookFrom; z += COLONY.lashStep) {
+      zs.push(z);
+    }
+    for (let z = hookFrom; z < length - 0.5; z += COLONY.lashHookStep) {
+      zs.push(z);
+    }
+    zs.push(length);
+    const n = zs.length;
+    const z = Float64Array.from(zs);
+    const off = new Float64Array(n);
+    const bow = new Float64Array(n);
+    const hw = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const s = z[i] / length;
+      off[i] = lashBake(z[i], length, sign) / (r + z[i]);
+      bow[i] = 1 - 2 * s * s;
+      hw[i] = (this.entryR * (COLONY.lashRoot - COLONY.lashTaper * s)) / 2;
+    }
+    const b: Lash = {
+      id: 0,
+      t0: t,
+      chargeAt: t + COLONY.lashPayout,
+      liveAt: t + lead,
+      stopAt: t + lead + T,
+      endAt: t + lead + T + COLONY.lashReel,
+      cancelAt: -1,
+      reelU: 1,
+      px: c.x,
+      py: c.y,
+      r,
+      len: length,
+      start,
+      sign,
+      arc,
+      z,
+      off,
+      bow,
+      hw,
+      hwMax: hw[0],
+      cut: n,
+      lim,
+      readFrom: -1,
+      rootLost: false,
+      lost: false,
+      charged: false,
+      fired: false,
+      hit: false,
+    };
+    if (this.lashX.length < n) {
+      this.lashX = new Float64Array(n);
+      this.lashY = new Float64Array(n);
+    }
+    b.cut = lashPose(b, 0, n, lim, this.lashX, this.lashY, 0);
+    return b;
+  }
+
+  private planLash(host: BossHost, c: Creature): void {
+    const t = host.time;
+    const lead = Math.max(COLONY.lashLive, COLONY.lashRead + this.hidden + COLONY.lashPad);
+    if (t + lead < this.lastSet + COLONY.lashAfterSet || this.seeds.some((s) => s.t < s.flight)) {
+      this.nextLash = Math.max(t + COLONY.vetoPostpone, this.lastSet + COLONY.lashAfterSet - lead);
       return;
     }
+    const first = host.rng.chance(0.5) ? 1 : -1;
+    const cross = host.rng.range(COLONY.lashStart[0], COLONY.lashStart[1]);
     const vx = c.vx;
     const vy = c.vy;
-    const cx = c.x;
-    const cy = c.y;
-    const r = c.r;
-    let pick = Number.NaN;
-    for (const turn of COLONY.vetoTurns) {
-      const a0 = baseA + turn;
-      const track: BandTrack = (tau, out) => {
-        if (tau < tell || tau > tell + COLONY.scarDur) {
-          return false;
+    c.vx = 0;
+    c.vy = 0;
+    let pick: Lash | null = null;
+    let vetoed = false;
+    search: for (const sign of this.lashSigns(host, c, first)) {
+      for (const k of [cross, COLONY.lashStart[0], COLONY.lashStart[1]]) {
+        const b = this.buildLash(host, c, sign, k, lead);
+        if (!b || !this.lashClear(host, b, b.cut)) {
+          continue;
         }
-        const a = a0 + sweep * clamp01((tau - tell) / COLONY.scarDur);
-        const px = cx + vx * tau;
-        const py = cy + vy * tau;
-        out.x0 = px + Math.cos(a) * r;
-        out.y0 = py + Math.sin(a) * r;
-        out.x1 = px + Math.cos(a) * (r + length);
-        out.y1 = py + Math.sin(a) * (r + length);
-        out.hw = width / 2;
-        return true;
-      };
-      if (this.vetoOk(host, c, tell + COLONY.scarDur, [], track, -1)) {
-        pick = a0;
-        break;
+        const span = lead + COLONY.lashDur + COLONY.lashReel;
+        if (this.vetoOk(host, c, span, [], b, -1, COLONY.lashReact)) {
+          pick = b;
+          break search;
+        }
+        vetoed = true;
       }
     }
-    if (Number.isNaN(pick)) {
-      this.metrics.vetoed++;
-      this.nextScar = t + COLONY.vetoPostpone;
-      if (this.scarTries < COLONY.vetoTries) {
-        this.scarTries++;
-      } else {
-        this.scarTries = 0;
-        this.nextScar = t + COLONY.scarEvery[0] / 2;
+    if (!pick) {
+      c.vx = vx;
+      c.vy = vy;
+      this.nextLash = t + COLONY.vetoPostpone;
+      if (vetoed) {
+        this.metrics.vetoed++;
+        if (this.lashTries < COLONY.vetoTries) {
+          this.lashTries++;
+        } else {
+          this.lashTries = 0;
+          this.nextLash = t + COLONY.lashEvery[0] / 2;
+        }
       }
       return;
     }
-    const pickX = c.x + Math.cos(pick) * c.r;
-    const pickY = c.y + Math.sin(pick) * c.r;
-    if (
-      (pick !== baseA && !this.scarClear(host, c, pick, width, tell)) ||
-      !this.scarClear(host, c, pick + sweep, width, tell)
-    ) {
-      this.metrics.vetoed++;
-      this.nextScar = t + COLONY.vetoPostpone;
-      return;
-    }
-    this.scarTries = 0;
+    this.lashTries = 0;
     this.serial++;
-    const b: Band = {
-      id: -1000 - this.serial,
-      t0: t,
-      liveAt: t + tell,
-      endAt: t + tell + COLONY.scarDur,
-      a0: pick,
-      sweep,
-      len: length,
-      width,
-      hit: false,
-      fired: false,
-    };
-    this.band = b;
-    this.metrics.scars++;
-    this.nextScar = t + host.rng.range(COLONY.scarEvery[0], COLONY.scarEvery[1]);
+    pick.id = -1000 - this.serial;
+    this.lash = pick;
+    this.metrics.lashes++;
+    this.nextLash = t + host.rng.range(COLONY.lashEvery[0], COLONY.lashEvery[1]);
+    const root = this.lashRoot(pick);
     host.emit({
       type: "colonyAttack",
       id: c.id,
-      kind: "scar",
-      phase: "charge",
-      x: pickX,
-      y: pickY,
-      lead: tell,
+      kind: "lash",
+      phase: "tell",
+      x: root.x,
+      y: root.y,
+      lead,
     });
   }
 
-  private stepBand(host: BossHost, c: Creature): void {
-    const b = this.band;
+  private cancelLash(host: BossHost, c: Creature): void {
+    const b = this.lash;
+    const t = host.time;
+    if (!b || b.cancelAt >= 0 || t >= b.stopAt) {
+      return;
+    }
+    b.reelU = t >= b.liveAt ? clamp01((t - b.liveAt) / COLONY.lashDur) : 0;
+    b.cancelAt = t;
+    b.endAt = t + COLONY.lashReel;
+    const root = this.lashRoot(b);
+    host.emit({
+      type: "colonyAttack",
+      id: c.id,
+      kind: "lash",
+      phase: "cancel",
+      x: root.x,
+      y: root.y,
+      lead: 0,
+    });
+  }
+
+  private stepLash(host: BossHost, c: Creature, dt: number): void {
+    const b = this.lash;
     if (!b) {
       return;
     }
     const t = host.time;
     if (t >= b.endAt) {
-      this.forget(b.id);
-      this.band = null;
+      this.lash = null;
       return;
     }
-    if (t < b.liveAt) {
+    if (b.cancelAt >= 0 || t >= b.stopAt) {
       return;
     }
-    const a = this.bandAngle(b, t);
-    if (!b.fired) {
-      const rx = c.x + Math.cos(a) * c.r;
-      const ry = c.y + Math.sin(a) * c.r;
-      if (this.cue.age(b.id, t) < this.budget || !readable(host.view, host.zones, rx, ry, 0)) {
-        host.emit({
-          type: "colonyAttack",
-          id: c.id,
-          kind: "scar",
-          phase: "cancel",
-          x: rx,
-          y: ry,
-          lead: 0,
-        });
-        this.forget(b.id);
-        this.band = null;
-        this.nextScar = t + COLONY.vetoPostpone;
-        return;
-      }
-      b.fired = true;
+    if (!b.charged && t + dt > b.chargeAt + 1e-9) {
+      b.charged = true;
+      const root = this.lashRoot(b);
       host.emit({
         type: "colonyAttack",
         id: c.id,
-        kind: "scar",
+        kind: "lash",
+        phase: "charge",
+        x: root.x,
+        y: root.y,
+        lead: b.liveAt - t,
+      });
+    }
+    const live = t >= b.liveAt;
+    const n = lashPose(
+      b,
+      live ? clamp01((t - b.liveAt) / COLONY.lashDur) : 0,
+      b.cut,
+      b.lim,
+      this.lashX,
+      this.lashY,
+      0,
+    );
+    b.cut = n;
+    if (t - b.t0 >= COLONY.lashRead) {
+      const seen = this.lashSeen(host, b, n);
+      if (seen === 0) {
+        b.readFrom = -1;
+        b.lost ||= live;
+      } else {
+        if (b.readFrom < 0) {
+          b.readFrom = Math.max(t, this.resumedAt);
+          b.rootLost = false;
+        }
+        b.rootLost ||= (seen & LASH_ROOT) === 0;
+      }
+    }
+    if (!live) {
+      return;
+    }
+    const need = b.rootLost ? this.hidden : this.budget;
+    const credited = !b.lost && b.readFrom >= 0 && t - b.readFrom >= need - 1e-9;
+    if (!b.fired) {
+      if (!credited) {
+        this.cancelLash(host, c);
+        this.nextLash = t + COLONY.vetoPostpone;
+        return;
+      }
+      b.fired = true;
+      const root = this.lashRoot(b);
+      host.emit({
+        type: "colonyAttack",
+        id: c.id,
+        kind: "lash",
         phase: "fire",
-        x: c.x + Math.cos(a) * c.r,
-        y: c.y + Math.sin(a) * c.r,
+        x: root.x,
+        y: root.y,
         lead: 0,
       });
     }
     if (b.hit || !host.playerAlive || this.disarmed(host)) {
       return;
     }
-    SEG.x0 = c.x + Math.cos(a) * c.r;
-    SEG.y0 = c.y + Math.sin(a) * c.r;
-    SEG.x1 = c.x + Math.cos(a) * (c.r + b.len);
-    SEG.y1 = c.y + Math.sin(a) * (c.r + b.len);
-    const reach = b.width / 2 + host.playerR * TUNING.capsid.damageHitboxScale;
-    if (segDist2(host.playerX, host.playerY, SEG) >= reach * reach) {
+    const pr = host.playerR * TUNING.capsid.damageHitboxScale;
+    const px = host.playerX;
+    const py = host.playerY;
+    const d = len(px - b.px, py - b.py) - b.r;
+    const reach = b.hwMax + pr + 2;
+    const xs = this.lashX;
+    const ys = this.lashY;
+    for (let i = Math.max(0, firstAtLeast(b.z, d - reach, n) - 1); i < n - 1; i++) {
+      if (b.z[i] > d + reach) {
+        return;
+      }
+      const ex = xs[i + 1] - xs[i];
+      const ey = ys[i + 1] - ys[i];
+      const l2 = ex * ex + ey * ey || 1;
+      const k = clamp01(((px - xs[i]) * ex + (py - ys[i]) * ey) / l2);
+      const qx = xs[i] + ex * k;
+      const qy = ys[i] + ey * k;
+      const rr = lerp(b.hw[i], b.hw[i + 1], k) + pr;
+      if (len(px - qx, py - qy) >= rr) {
+        continue;
+      }
+      if (!credited) {
+        this.holdBack(host, b.id, px, py);
+      } else if (host.hurt(qx, qy, "lash")) {
+        b.hit = true;
+      }
       return;
     }
-    if (!this.allowId(b.id, host.playerX, host.playerY, host)) {
-      return;
+  }
+
+  private lashField(b: Lash, t: number, steps: number): LashField | null {
+    const n = b.z.length;
+    const cut = new Int32Array(steps + 1);
+    const x = new Float64Array((steps + 1) * n);
+    const y = new Float64Array((steps + 1) * n);
+    let keep = b.cut;
+    let any = false;
+    for (let k = 0; k <= steps; k++) {
+      const at = t + k * COLONY.vetoDt;
+      if (at < b.liveAt || at > b.stopAt) {
+        continue;
+      }
+      keep = lashPose(b, clamp01((at - b.liveAt) / COLONY.lashDur), keep, b.lim, x, y, k * n);
+      cut[k] = keep;
+      any = true;
     }
-    const dx = SEG.x1 - SEG.x0;
-    const dy = SEG.y1 - SEG.y0;
-    const l2 = dx * dx + dy * dy || 1;
-    const u = clamp01(((host.playerX - SEG.x0) * dx + (host.playerY - SEG.y0) * dy) / l2);
-    if (host.hurt(SEG.x0 + dx * u, SEG.y0 + dy * u, "scar")) {
-      b.hit = true;
+    if (!any) {
+      return null;
     }
+    return { n, x0: b.px, y0: b.py, r: b.r, reach: b.hwMax + 2, z: b.z, hw: b.hw, x, y, cut };
   }
 
   private tellClear(host: BossHost, x: number, y: number, r: number, tell: number): boolean {
@@ -3216,13 +3524,13 @@ export class ColonyBoss implements ApexBoss {
     c: Creature,
     lead: number,
     extra: ReadonlyArray<DiscTrack>,
-    extraBand: BandTrack | null,
+    extraLash: Lash | null,
     skip: number,
     react: number = COLONY.vetoReact,
     span = 0,
     skipShots: ReadonlySet<number> | null = null,
   ): boolean {
-    const horizon = span > 0 ? span : extraBand ? lead : clamp(lead + 1.4, 1.6, 2);
+    const horizon = span > 0 ? span : extraLash ? lead : clamp(lead + 1.4, 1.6, 2);
     const top = Math.max(1, host.playerSwimSpeed);
     const stride: Stride = {
       speed: COLONY.vetoSpeed * top,
@@ -3231,7 +3539,7 @@ export class ColonyBoss implements ApexBoss {
       lim: host.arenaR - host.playerR,
     };
     const from: Walker = { x: host.playerX, y: host.playerY, vx: host.playerVX, vy: host.playerVY };
-    const f = this.buildField(host, c, horizon, extra, extraBand, skip, skipShots, from, stride);
+    const f = this.buildField(host, c, horizon, extra, extraLash, skip, skipShots, from, stride);
     return escapes(f, from, stride, react);
   }
 
@@ -3240,7 +3548,7 @@ export class ColonyBoss implements ApexBoss {
     c: Creature,
     horizon: number,
     extra: ReadonlyArray<DiscTrack>,
-    extraBand: BandTrack | null,
+    extraLash: Lash | null,
     skip: number,
     skipShots: ReadonlySet<number> | null,
     from: Walker,
@@ -3282,31 +3590,8 @@ export class ColonyBoss implements ApexBoss {
       );
     }
     tracks.push(...extra);
-    let band: BandTrack | null = extraBand;
-    const live = this.band;
-    if (!band && live) {
-      const a0 = live.a0;
-      const sweep = live.sweep;
-      const liveIn = live.liveAt - t;
-      const length = live.len;
-      const hw = live.width / 2;
-      const vx = c.vx;
-      const vy = c.vy;
-      band = (tau, out) => {
-        if (tau < liveIn || tau > liveIn + COLONY.scarDur) {
-          return false;
-        }
-        const a = a0 + sweep * clamp01((tau - liveIn) / COLONY.scarDur);
-        const px = c.x + vx * tau;
-        const py = c.y + vy * tau;
-        out.x0 = px + Math.cos(a) * c.r;
-        out.y0 = py + Math.sin(a) * c.r;
-        out.x1 = px + Math.cos(a) * (c.r + length);
-        out.y1 = py + Math.sin(a) * (c.r + length);
-        out.hw = hw;
-        return true;
-      };
-    }
+    const live = this.lash && this.lash.cancelAt < 0 ? this.lash : null;
+    const lash = extraLash ?? live;
     const n = tracks.length;
     const f: Field = {
       steps,
@@ -3314,7 +3599,7 @@ export class ColonyBoss implements ApexBoss {
       x: new Float64Array((steps + 1) * n),
       y: new Float64Array((steps + 1) * n),
       r: new Float64Array((steps + 1) * n),
-      band: new Float64Array((steps + 1) * 5),
+      lash: lash ? this.lashField(lash, t, steps) : null,
     };
     const hit = TUNING.capsid.damageHitboxScale;
     for (let k = 0; k <= steps; k++) {
@@ -3328,16 +3613,6 @@ export class ColonyBoss implements ApexBoss {
         } else {
           f.r[j] = -1;
         }
-      }
-      const b = k * 5;
-      if (band && band(tau, SEG)) {
-        f.band[b] = SEG.x0;
-        f.band[b + 1] = SEG.y0;
-        f.band[b + 2] = SEG.x1;
-        f.band[b + 3] = SEG.y1;
-        f.band[b + 4] = SEG.hw;
-      } else {
-        f.band[b + 4] = -1;
       }
     }
     return f;
@@ -3423,7 +3698,7 @@ export class ColonyBoss implements ApexBoss {
       this.setTimer > 0 ||
       host.time < this.lastSet + COLONY.setEvery ||
       !host.playerAlive ||
-      this.band !== null ||
+      this.lash !== null ||
       this.state !== ColonyState.Pursue
     ) {
       return;
