@@ -119,7 +119,7 @@ export type SimEvent =
       ty: number;
     }
   /** A boss rush leaves its tell; `kind` names it when it is not a plain surge, `cast` ties it to its tell. */
-  | { type: "bossSurge"; id: number; kind?: "engulf"; cast?: number }
+  | { type: "bossSurge"; id: number; kind?: "engulf" | "reach"; cast?: number }
   /**
    * How a boss rush ended: it paid damage, touched without paying (glance), or missed
    * clean (whiff). A whiff names the bank it leaves: "full" when the proof swimmer took
@@ -129,6 +129,8 @@ export type SimEvent =
       type: "bossRush";
       id: number;
       cast: number;
+      /** Which committed attack ended: the Engulf rush (when absent) or the Reach arm. */
+      kind?: "reach";
       out: "hit" | "glance" | "whiff";
       bank: "" | "full" | "degraded" | "none";
     }
@@ -218,7 +220,7 @@ export type SimEvent =
       id: number;
       x: number;
       y: number;
-      kind: "lunge" | "charge" | "dam";
+      kind: "lunge" | "charge" | "dam" | "reach";
       cast?: number;
     }
   | {

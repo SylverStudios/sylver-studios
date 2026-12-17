@@ -61,6 +61,33 @@ export const MACROPHAGE = {
   hudTop: 0.16,
   /** Share of the view's width the split's cover test adds around a part, for the camera's move before the first frame shows it. */
   shownPad: 0.015,
+  /** REACH: one broad pseudopod from a shoulder, swelling for the tell and fixed for the last .55 s. */
+  reachTell: 1.3,
+  reachLock: 0.55,
+  /** Seconds it takes to straighten out to full length, then to scoop inward. */
+  reachExtend: 0.32,
+  reachScoop: 0.6,
+  /** Length from the root on her rim, the capsule's half-width and the heavy tip's radius, in swimmer radii. */
+  reachLen: 5.5,
+  reachHalf: 0.45,
+  reachTip: 0.6,
+  /** Degrees the arm scoops inward about its planted root. */
+  reachSweep: 45,
+  /** Share of the scoop at which the arm would cross the swimmer if she stayed. */
+  reachCross: 0.62,
+  /** The root sits this far round her rim (share of her radius). */
+  reachRoot: 0.9,
+  /** Where the swimmer may sit along the arm, as a share of its length from the root. */
+  reachNear: 0.45,
+  reachFar: 0.85,
+  /** Swimmer radii the straightening arm keeps clear of her before it scoops. */
+  reachClear: 0.35,
+  /** Bearings off the arm's last direction, from her centre, where its distal fold may shed a trail. */
+  reachTrail: [0, 20, 40, 60, 80] as const,
+  /** Seconds the spent arm takes to flow back into her, harmless. */
+  reachWithdraw: 0.4,
+  /** Exit proofs one Reach attempt may spend over its candidate roots. */
+  reachTries: 3,
   recoverTime: 0.7,
   missRecover: 0.42,
   sacSets: [2, 3, 4] as const,
@@ -140,6 +167,33 @@ const enum State {
   VolleyTelegraph,
   RecruitTelegraph,
   Flee,
+  ReachTelegraph,
+  Reach,
+}
+
+/** A planned pseudopod: its root bearing on her rim, its first direction, scoop side and size. */
+export interface Arm {
+  side: number;
+  root: number;
+  aim: number;
+  len: number;
+  half: number;
+  tip: number;
+}
+
+/** Where an arm is at one moment: root and tip centres, and whether it can hurt. */
+export interface ArmPose {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  half: number;
+  tip: number;
+  /** Which way the arm scoops (+1 counter-clockwise). */
+  side: number;
+  /** 0..1 through the tell, the reach, or the harmless withdrawal. */
+  k: number;
+  phase: "tell" | "reach" | "withdraw";
 }
 
 /** Where a clean miss leaves its trail: the shoulder side, the planned parts and how many the proof swimmer took. */
@@ -169,7 +223,33 @@ const STATE_NAMES = [
   "volley-telegraph",
   "recruit-telegraph",
   "flee",
+  "reach-telegraph",
+  "reach",
 ];
+
+/** Root and tip of an arm on a body at (x, y) of radius r, `t` seconds after it was released. */
+export function armAt(arm: Arm, x: number, y: number, r: number, t: number, out: ArmPose): ArmPose {
+  const ext = clamp(t / MACROPHAGE.reachExtend, 0, 1);
+  const scoop = clamp((t - MACROPHAGE.reachExtend) / MACROPHAGE.reachScoop, 0, 1);
+  const s = (u: number): number => u * u * (3 - 2 * u);
+  const a = arm.aim + (arm.side * MACROPHAGE.reachSweep * Math.PI * s(scoop)) / 180;
+  const l = arm.len * s(ext);
+  out.ax = x + Math.cos(arm.root) * r * MACROPHAGE.reachRoot;
+  out.ay = y + Math.sin(arm.root) * r * MACROPHAGE.reachRoot;
+  out.bx = out.ax + Math.cos(a) * l;
+  out.by = out.ay + Math.sin(a) * l;
+  out.half = arm.half;
+  out.tip = arm.half + (arm.tip - arm.half) * s(ext);
+  out.side = arm.side;
+  return out;
+}
+
+/** How far a disk at (x, y) of radius `pr` is outside an arm's flesh (negative inside). */
+export function armGap(q: ArmPose, x: number, y: number, pr: number): number {
+  const span = segDist(q.ax, q.ay, q.bx, q.by, x, y) - q.half;
+  const tip = len(x - q.bx, y - q.by) - q.tip;
+  return Math.min(span, tip) - pr;
+}
 
 export class MacrophageBoss implements ApexBoss {
   readonly id: number;
@@ -212,7 +292,17 @@ export class MacrophageBoss implements ApexBoss {
   private tellCue = 0;
   private tellBroken = false;
   private serial = 0;
+  private arm: Arm | null = null;
+  /** True only while the arm's own contact is being judged, so body touches stay body touches. */
+  private armStrike = false;
+  private armAge = 0;
+  /** Paying attacks released, for the Engulf/Reach rotation, and whether a harvest has paid twice. */
+  private turns = 0;
+  private paired = false;
+  private readonly pose: ArmPose = { ax: 0, ay: 0, bx: 0, by: 0, half: 0, tip: 0, side: 0, k: 0, phase: "tell" };
+  private readonly probe: ArmPose = { ax: 0, ay: 0, bx: 0, by: 0, half: 0, tip: 0, side: 0, k: 0, phase: "reach" };
   lunges = 0;
+  reaches = 0;
   misses = 0;
   held = 0;
   cancelled = 0;
@@ -359,6 +449,12 @@ export class MacrophageBoss implements ApexBoss {
     if (this.state === State.Overextend) {
       this.exposeAge += dt;
     }
+    if (this.arm && this.state !== State.ReachTelegraph && this.state !== State.Reach) {
+      this.armAge += dt;
+      if (this.armAge > MACROPHAGE.reachExtend + MACROPHAGE.reachScoop + MACROPHAGE.reachWithdraw) {
+        this.arm = null;
+      }
+    }
     if (c.stun > 0) {
       c.vx *= Math.exp(-3 * dt);
       c.vy *= Math.exp(-3 * dt);
@@ -390,23 +486,13 @@ export class MacrophageBoss implements ApexBoss {
         if (!host.playerAlive) {
           break;
         }
-        if (this.lungeTimer <= 0 && gap < MACROPHAGE.lungeGap) {
-          const aim = Math.atan2(
-            host.playerY + host.playerVY * 0.3 - c.y,
-            host.playerX + host.playerVX * 0.3 - c.x,
-          );
-          const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
-          if (!this.tellOpen(host, c, this.lungeTell())) {
-            this.covered++;
+        if (this.lungeTimer <= 0 && (gap < MACROPHAGE.lungeGap || this.reachRange(host, c))) {
+          const reachFirst = this.paired ? this.turns % 3 !== 2 : this.turns % 2 === 1;
+          const started = reachFirst
+            ? this.tryReach(host, c) || this.tryEngulf(host, c, gap, haste)
+            : this.tryEngulf(host, c, gap, haste) || this.tryReach(host, c);
+          if (!started) {
             this.lungeTimer = MACROPHAGE.tellPostpone;
-          } else if (!this.lungeExit(host, c, aim, this.lungeTell(), 0, sp, haste)) {
-            this.refused++;
-            this.lungeTimer = MACROPHAGE.tellPostpone;
-          } else if (!this.bankRoom(host, c, aim)) {
-            this.noBank++;
-            this.lungeTimer = MACROPHAGE.tellPostpone;
-          } else {
-            this.startLunge(host, c);
           }
         } else if (this.volleyTimer <= 0) {
           if (this.tellOpen(host, c, MACROPHAGE.volleyTelegraph)) {
@@ -479,6 +565,7 @@ export class MacrophageBoss implements ApexBoss {
           c.vx = Math.cos(c.heading) * sp;
           c.vy = Math.sin(c.heading) * sp;
           this.lunges++;
+          this.turns++;
           this.paid = false;
           host.emit({ type: "bossSurge", id: c.id, kind: "engulf", cast: this.cast });
         }
@@ -496,7 +583,10 @@ export class MacrophageBoss implements ApexBoss {
         if (this.stateTimer <= 0) {
           this.endTell();
           const out: RushOut = this.paid ? "hit" : this.connected ? "glance" : "whiff";
-          const trail = out === "whiff" && host.playerAlive ? this.planTrail(host, c) : null;
+          const trail =
+            out === "whiff" && host.playerAlive
+              ? this.planTrail(host, c, c.heading, MACROPHAGE.trailBearings, 0)
+              : null;
           host.emit({
             type: "bossRush",
             id: c.id,
@@ -569,6 +659,95 @@ export class MacrophageBoss implements ApexBoss {
         }
         break;
       }
+      case State.ReachTelegraph: {
+        const arm = this.arm;
+        if (!arm) {
+          this.state = State.Pursue;
+          break;
+        }
+        c.telegraph = Math.max(0.001, this.stateTimer);
+        accel = 400;
+        this.armAge = -this.stateTimer;
+        if (this.stateTimer > MACROPHAGE.reachLock) {
+          const next = this.planArm(host, c, arm.side);
+          if (next) {
+            this.arm = next;
+          }
+        } else if (!this.locked) {
+          this.locked = true;
+          if (!this.reachExit(host, c, arm, Math.max(0, this.stateTimer), 0)) {
+            this.vetoed++;
+            this.cancelTell(host, c, "blocked");
+            this.arm = null;
+            this.state = State.Pursue;
+            this.lungeTimer = MACROPHAGE.tellPostpone;
+            break;
+          }
+          host.emit({ type: "attackLock", id: c.id });
+        }
+        if (this.stateTimer <= 0 && !this.armHeld(host, c)) {
+          this.cancelTell(host, c);
+          this.arm = null;
+          this.state = State.Pursue;
+          this.lungeTimer = MACROPHAGE.tellPostpone;
+        } else if (this.stateTimer <= 0 && !this.ready(host, 0, 1)) {
+          c.telegraph = 0.001;
+        } else if (this.stateTimer <= 0) {
+          c.telegraph = 0;
+          this.state = State.Reach;
+          this.stateTimer = MACROPHAGE.reachExtend + MACROPHAGE.reachScoop;
+          this.armAge = 0;
+          this.connected = false;
+          this.paid = false;
+          this.reaches++;
+          this.turns++;
+          host.emit({ type: "bossSurge", id: c.id, kind: "reach", cast: this.cast });
+        }
+        break;
+      }
+      case State.Reach: {
+        const arm = this.arm;
+        accel = 400;
+        this.armAge += dt;
+        if (arm && host.playerAlive && !this.paid) {
+          const q = armAt(arm, c.x, c.y, c.r, this.armAge, this.probe);
+          if (armGap(q, host.playerX, host.playerY, host.playerR) < 0) {
+            this.connected = true;
+            const nx = q.bx - host.playerX;
+            const ny = q.by - host.playerY;
+            this.armStrike = true;
+            if (host.strike?.(c, host.playerX + nx * 0.5, host.playerY + ny * 0.5)) {
+              this.paid = true;
+            }
+            this.armStrike = false;
+          }
+        }
+        if (this.stateTimer <= 0) {
+          this.endTell();
+          const out: RushOut = this.paid ? "hit" : this.connected ? "glance" : "whiff";
+          let trail: Trail | null = null;
+          if (out === "whiff" && host.playerAlive && arm) {
+            const q = armAt(arm, c.x, c.y, c.r, this.armAge, this.probe);
+            trail = this.planTrail(host, c, Math.atan2(q.by - c.y, q.bx - c.x), MACROPHAGE.reachTrail, arm.side);
+          }
+          host.emit({
+            type: "bossRush",
+            id: c.id,
+            cast: this.cast,
+            kind: "reach",
+            out,
+            bank: out !== "whiff" ? "" : !trail ? "none" : trail.proved >= 2 ? "full" : "degraded",
+          });
+          if (trail) {
+            this.overextend(c, trail);
+          } else {
+            this.state = State.Recover;
+            this.stateTimer = out === "whiff" ? MACROPHAGE.missRecover : MACROPHAGE.recoverTime;
+            this.lungeTimer = this.interval(MACROPHAGE.lungeInterval) * host.rng.range(0.5, 0.7);
+          }
+        }
+        break;
+      }
       case State.Flee: {
         const speed = host.playerBaseSpeed * MACROPHAGE.fleeSpeedFactor * haste;
         let ax = -dx / d;
@@ -617,6 +796,7 @@ export class MacrophageBoss implements ApexBoss {
       this.wasEdible = edible;
       host.emit({ type: "bossEdible", id: c.id, edible });
       if (edible) {
+        this.arm = null;
         this.retract(host);
         this.cancelTell(host, c);
         this.endTell();
@@ -672,15 +852,15 @@ export class MacrophageBoss implements ApexBoss {
     if (c.id !== this.id) {
       return !this.disarmed(host) && this.allowId(c.id, c.x, c.y, host);
     }
-    const lunging = this.state === State.Lunge && this.tellCue !== 0;
+    const lunging = this.striking() && this.tellCue !== 0;
     return this.allowId(lunging ? this.tellCue : c.id, c.x, c.y, host);
   }
 
   credit(c: Creature, host: BossHost): HitCredit {
-    if (c.id === this.id && this.state === State.Lunge) {
+    if (c.id === this.id && this.striking()) {
       this.paid = true;
     }
-    const lunging = c.id === this.id && this.state === State.Lunge && this.tellCue !== 0;
+    const lunging = c.id === this.id && this.striking() && this.tellCue !== 0;
     const id = lunging ? this.tellCue : c.id;
     const seen = this.seen.has(id);
     const ms = Math.round(this.cue.age(id, host.time) * 1000);
@@ -696,6 +876,24 @@ export class MacrophageBoss implements ApexBoss {
     };
   }
 
+  /** Her rush or her arm is out: a contact now is that attack's, credited to its tell. */
+  private striking(): boolean {
+    return this.state === State.Lunge || (this.state === State.Reach && this.armStrike);
+  }
+
+  /** The arm's root stayed in view, clear of the thumbs, through the whole tell. */
+  private armHeld(host: BossHost, c: Creature): boolean {
+    return !this.tellBroken && this.rootShown(host, c);
+  }
+
+  private rootShown(host: BossHost, c: Creature): boolean {
+    if (!this.arm) {
+      return false;
+    }
+    const q = armAt(this.arm, c.x, c.y, c.r, 0, this.probe);
+    return readable(host.view, host.zones, q.ax, q.ay, 0);
+  }
+
   recue(time: number): void {
     this.resumedAt = time;
     this.cue.clear();
@@ -704,6 +902,267 @@ export class MacrophageBoss implements ApexBoss {
 
   private lungeTell(): number {
     return this.enraged ? MACROPHAGE.lungeTelegraphEnraged : MACROPHAGE.lungeTelegraph;
+  }
+
+  /** Engulf if she is close enough, her front reads, the swimmer has a way out and a trail has room. */
+  private tryEngulf(host: BossHost, c: Creature, gap: number, haste: number): boolean {
+    if (gap >= MACROPHAGE.lungeGap) {
+      return false;
+    }
+    const aim = Math.atan2(
+      host.playerY + host.playerVY * 0.3 - c.y,
+      host.playerX + host.playerVX * 0.3 - c.x,
+    );
+    const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
+    if (!this.tellOpen(host, c, this.lungeTell())) {
+      this.covered++;
+    } else if (!this.lungeExit(host, c, aim, this.lungeTell(), 0, sp, haste)) {
+      this.refused++;
+    } else if (!this.bankRoom(host, c, aim)) {
+      this.noBank++;
+    } else {
+      this.startLunge(host, c);
+      return true;
+    }
+    return false;
+  }
+
+  /** Whether the swimmer sits where some shoulder's arm could scoop her. */
+  private reachRange(host: BossHost, c: Creature): boolean {
+    return this.planArm(host, c, 1) !== null || this.planArm(host, c, -1) !== null;
+  }
+
+  /**
+   * Plans the arm on one shoulder for where the swimmer will be: the root sits round her
+   * rim on that side, chosen so the swimmer lies along the arm, and the arm first
+   * straightens beside the swimmer (clear of her) and then scoops inward through her.
+   */
+  private planArm(host: BossHost, c: Creature, side: number): Arm | null {
+    return this.armsFor(host, c, side)[0] ?? null;
+  }
+
+  /** Every root on one shoulder that fits, the best-placed first. */
+  private armsFor(host: BossHost, c: Creature, side: number): Array<Arm> {
+    const p = host.playerR;
+    const px = host.playerX + host.playerVX * 0.3;
+    const py = host.playerY + host.playerVY * 0.3;
+    const l = MACROPHAGE.reachLen * p;
+    const toP = Math.atan2(py - c.y, px - c.x);
+    const cross = (MACROPHAGE.reachCross * MACROPHAGE.reachSweep * Math.PI) / 180;
+    const rr = c.r * MACROPHAGE.reachRoot;
+    const want = 0.5 * (MACROPHAGE.reachNear + MACROPHAGE.reachFar) * l;
+    const arms: Array<{ arm: Arm; err: number }> = [];
+    for (let deg = 20; deg <= 100; deg += 5) {
+      const root = toP - (side * deg * Math.PI) / 180;
+      const ax = c.x + Math.cos(root) * rr;
+      const ay = c.y + Math.sin(root) * rr;
+      const d = len(px - ax, py - ay);
+      if (d < MACROPHAGE.reachNear * l || d > MACROPHAGE.reachFar * l) {
+        continue;
+      }
+      if (d * Math.sin(cross) - (MACROPHAGE.reachHalf + 1 + MACROPHAGE.reachClear) * p < 0) {
+        continue;
+      }
+      arms.push({
+        err: Math.abs(d - want),
+        arm: {
+          side,
+          root,
+          aim: Math.atan2(py - ay, px - ax) - side * cross,
+          len: l,
+          half: MACROPHAGE.reachHalf * p,
+          tip: MACROPHAGE.reachTip * p,
+        },
+      });
+    }
+    return arms.sort((a, b) => a.err - b.err).map((a) => a.arm);
+  }
+
+  /** Tries each shoulder, open water first: the arm must read, the swimmer must have a way out and a trail room. */
+  private tryReach(host: BossHost, c: Creature): boolean {
+    const arms = [...this.armsFor(host, c, 1), ...this.armsFor(host, c, -1)];
+    if (arms.length === 0) {
+      return false;
+    }
+    let why: "cover" | "exit" | "bank" = "cover";
+    let proofs = 0;
+    for (const arm of arms) {
+      if (proofs >= MACROPHAGE.reachTries || !this.armOpen(host, c, arm)) {
+        continue;
+      }
+      proofs++;
+      if (!this.reachExit(host, c, arm, MACROPHAGE.reachTell, 0)) {
+        why = "exit";
+        continue;
+      }
+      if (!this.reachBank(host, c, arm)) {
+        why = why === "exit" ? why : "bank";
+        continue;
+      }
+      this.startReach(host, c, arm);
+      return true;
+    }
+    if (why === "cover") {
+      this.covered++;
+    } else if (why === "exit") {
+      this.refused++;
+    } else {
+      this.noBank++;
+    }
+    return false;
+  }
+
+  private startReach(host: BossHost, c: Creature, arm: Arm): void {
+    this.locked = false;
+    this.arm = arm;
+    this.armAge = -MACROPHAGE.reachTell;
+    this.state = State.ReachTelegraph;
+    this.stateTimer = MACROPHAGE.reachTell;
+    c.telegraphKind = VEIN_TELEGRAPH.reach;
+    c.timer2 = this.stateTimer;
+    this.beginTell(host);
+    this.cast = this.serial;
+    host.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "reach", cast: this.cast });
+  }
+
+  /**
+   * The root, the arm laid out straight and at the end of its scoop all read, and none sits
+   * under a thumb or the boss bar. After this the root is watched every frame: losing it
+   * breaks the tell, which then cancels rather than releases.
+   */
+  private armOpen(host: BossHost, c: Creature, arm: Arm): boolean {
+    const v = host.view;
+    const q = this.probe;
+    for (const t of [0, MACROPHAGE.reachExtend, MACROPHAGE.reachExtend + MACROPHAGE.reachScoop]) {
+      armAt(arm, c.x, c.y, c.r, t, q);
+      const pts = t === 0 ? [[q.ax, q.ay]] : [[q.bx, q.by], [(q.ax + q.bx) / 2, (q.ay + q.by) / 2]];
+      for (const [x, y] of pts) {
+        if (!readable(v, host.zones, x, y, 0) || this.coveredAt(host, v, x, y, 0, true)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /** Her root stays planted: she brakes to a stop, drifting only with her share of the flow. */
+  private plantedPath(c: Creature): void {
+    const dt = MACROPHAGE.pathStep;
+    const k = c.species.flowFactor ?? 1;
+    const f = this.flow;
+    let x = c.x;
+    let y = c.y;
+    let vx = c.vx;
+    let vy = c.vy;
+    for (let i = 0; i < this.pathX.length; i++) {
+      const v = len(vx, vy);
+      const keep = v > 0 ? Math.max(0, v - 400 * dt) / v : 0;
+      vx *= keep;
+      vy *= keep;
+      x += vx * dt;
+      y += vy * dt;
+      if (this.hostFlow) {
+        this.hostFlow(x, y, f);
+        x += f.x * k * dt;
+        y += f.y * k * dt;
+      }
+      this.pathX[i] = x;
+      this.pathY[i] = y;
+    }
+  }
+
+  private hostFlow: ((x: number, y: number, out: Vec2) => Vec2) | null = null;
+
+  /**
+   * Whether the swimmer has a way out of this arm released `wait` seconds from now, read
+   * for `since`: her planted body and the arm's swept, varying-width flesh go into the
+   * shared exit test together with everything else that can hurt, with no DASH.
+   */
+  private reachExit(host: BossHost, c: Creature, arm: Arm, wait: number, since: number): boolean {
+    if (!host.exitClear || !host.playerAlive) {
+      return true;
+    }
+    this.hostFlow = host.flowAt ?? null;
+    this.plantedPath(c);
+    const dt = MACROPHAGE.pathStep;
+    const xs = this.pathX;
+    const ys = this.pathY;
+    const r = c.r;
+    const q: ArmPose = { ax: 0, ay: 0, bx: 0, by: 0, half: 0, tip: 0, side: 0, k: 0, phase: "reach" };
+    const out = MACROPHAGE.reachExtend + MACROPHAGE.reachScoop;
+    return host.exitClear(
+      {
+        skip: c.id,
+        r,
+        horizon: wait + out,
+        at: (t, o) => {
+          const i = clamp(Math.round(t / dt) - 1, 0, xs.length - 1);
+          o.x = xs[i];
+          o.y = ys[i];
+        },
+        struck: (body, t, keep) => {
+          const a = t - wait;
+          if (a <= 0 || a > out) {
+            return false;
+          }
+          const i = clamp(Math.round(t / dt) - 1, 0, xs.length - 1);
+          armAt(arm, xs[i], ys[i], r, a, q);
+          return armGap(q, body.x, body.y, body.r) < keep;
+        },
+      },
+      since,
+    );
+  }
+
+  /** A trail has room off the arm's distal fold, before she commits. */
+  private reachBank(host: BossHost, c: Creature, arm: Arm): boolean {
+    if (!host.exitClear) {
+      return true;
+    }
+    const q = this.probe;
+    armAt(arm, c.x, c.y, c.r, MACROPHAGE.reachExtend + MACROPHAGE.reachScoop, q);
+    const heading = Math.atan2(q.by - c.y, q.bx - c.x);
+    for (const side of [arm.side, -arm.side]) {
+      for (const deg of MACROPHAGE.reachTrail) {
+        for (const dir of [1, -1]) {
+          if (this.trailAt(host, c.r, c.x, c.y, c.x, c.y, heading, side, deg, dir, this.setSize(), null)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  /** The arm's pose for the renderer: swelling at the shoulder, out, or withdrawing harmlessly. */
+  armPose(host: { creatureById(id: number): Creature | undefined }): ArmPose | null {
+    const arm = this.arm;
+    const c = host.creatureById(this.id);
+    if (!arm || !c?.alive) {
+      return null;
+    }
+    const q = this.pose;
+    if (this.state === State.ReachTelegraph) {
+      armAt(arm, c.x, c.y, c.r, 0, q);
+      q.k = clamp(1 - this.stateTimer / MACROPHAGE.reachTell, 0, 1);
+      q.phase = "tell";
+      return q;
+    }
+    const out = MACROPHAGE.reachExtend + MACROPHAGE.reachScoop;
+    if (this.state === State.Reach) {
+      armAt(arm, c.x, c.y, c.r, this.armAge, q);
+      q.k = clamp(this.armAge / out, 0, 1);
+      q.phase = "reach";
+      return q;
+    }
+    const back = this.armAge - out;
+    if (back < MACROPHAGE.reachWithdraw) {
+      armAt(arm, c.x, c.y, c.r, out, q);
+      q.k = back / MACROPHAGE.reachWithdraw;
+      q.phase = "withdraw";
+      return q;
+    }
+    return null;
   }
 
   private startLunge(host: BossHost, c: Creature): void {
@@ -798,7 +1257,11 @@ export class MacrophageBoss implements ApexBoss {
   }
 
   private telling(): boolean {
-    return this.state === State.LungeTelegraph || this.state === State.VolleyTelegraph;
+    return (
+      this.state === State.LungeTelegraph ||
+      this.state === State.VolleyTelegraph ||
+      this.state === State.ReachTelegraph
+    );
   }
 
   private beginTell(host: BossHost): void {
@@ -882,7 +1345,7 @@ export class MacrophageBoss implements ApexBoss {
       }
     }
     if (this.tellCue !== 0) {
-      const ok = this.front(host, c);
+      const ok = this.state === State.ReachTelegraph ? this.rootShown(host, c) : this.front(host, c);
       this.mark(this.tellCue, t, ok);
       if (!ok && this.telling()) {
         this.tellBroken = true;
@@ -1000,16 +1463,23 @@ export class MacrophageBoss implements ApexBoss {
    * (reaction, then straight at each part, no DASH, through everything else in the Vein);
    * the dodged shoulder wins ties, and the first part nearest 3 radii ahead of her course.
    */
-  private planTrail(host: BossHost, c: Creature): Trail | null {
+  private planTrail(
+    host: BossHost,
+    c: Creature,
+    heading: number,
+    bearings: ReadonlyArray<number>,
+    prefer: number,
+  ): Trail | null {
     const p = host.playerR;
     const { path, restX, restY } = this.slidePath(
       c,
       MACROPHAGE.overextendBrake,
       MACROPHAGE.overextendTime,
     );
-    const hx = Math.cos(c.heading);
-    const hy = Math.sin(c.heading);
-    const dodged = hx * (host.playerY - c.y) - hy * (host.playerX - c.x) >= 0 ? 1 : -1;
+    const hx = Math.cos(heading);
+    const hy = Math.sin(heading);
+    const dodged =
+      prefer !== 0 ? prefer : hx * (host.playerY - c.y) - hy * (host.playerX - c.x) >= 0 ? 1 : -1;
     const n = this.setSize();
     const react = MACROPHAGE.splitAt + MACROPHAGE.trailReact;
     const aheadX = host.playerX + host.playerVX * react;
@@ -1022,7 +1492,7 @@ export class MacrophageBoss implements ApexBoss {
     let best: Trail | null = null;
     let bestScore = Number.NEGATIVE_INFINITY;
     for (const side of [dodged, -dodged]) {
-      for (let k = 0; k < MACROPHAGE.trailBearings.length; k++) {
+      for (let k = 0; k < bearings.length; k++) {
         for (const dir of [1, -1]) {
           const t = this.trailAt(
             host,
@@ -1031,9 +1501,9 @@ export class MacrophageBoss implements ApexBoss {
             c.y,
             restX,
             restY,
-            c.heading,
+            heading,
             side,
-            MACROPHAGE.trailBearings[k],
+            bearings[k],
             dir,
             n,
             host.view,

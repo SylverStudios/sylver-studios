@@ -1484,6 +1484,24 @@ export class Sim {
     this.hit(c, nx, ny, 0, 0, "", credit);
   }
 
+  /** A boss limb's contact: the boss's own gate and credit, then an ordinary hit by the boss. */
+  private bossStrike(by: Creature, fromX: number, fromY: number): boolean {
+    const p = this.player;
+    if (!p.alive || !this.fighting() || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
+      return false;
+    }
+    const host = this.bossHost();
+    if (this.boss?.allowHit && !this.boss.allowHit(by, host)) {
+      return false;
+    }
+    const credit = this.boss?.credit?.(by, host);
+    const dx = fromX - p.x;
+    const dy = fromY - p.y;
+    const d = len(dx, dy);
+    this.hit(by, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY, "", credit);
+    return true;
+  }
+
   hurtPlayer(fromX: number, fromY: number, source = "arc", arcId?: number): boolean {
     const p = this.player;
     const active = this.fighting();
@@ -2944,6 +2962,7 @@ export class Sim {
       reversal: this.playerReversal(),
       fadeShots: this.fadeShots,
       hurt: (x, y, source) => this.hurtPlayer(x, y, source),
+      strike: (by, x, y) => this.bossStrike(by, x, y),
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       creatureById: (id) => this.byId.get(id),
       countAlive: (speciesId) => this.countAlive(speciesId),

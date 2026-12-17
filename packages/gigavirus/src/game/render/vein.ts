@@ -26,6 +26,10 @@ const AMBER = 0xff_a8_3a;
 /** Fallback for a missing fx.macrophage.pinch: the desaturated shoulder that stretches into the dodged bank. */
 const PINCH = 0xb8_96_8f;
 const PINCH_EDGE = 0x3a_0d_16;
+/** Stand-in Reach arm: her crimson flesh, a wine separator and a warm membrane highlight. */
+const ARM_FLESH = 0x9a_22_34;
+const ARM_EDGE = 0x2a_08_10;
+const ARM_LIGHT = 0xd8_5a_52;
 const ENGULF = "boss.macrophage.engulf";
 const EXPOSE = "boss.macrophage.expose";
 const VOLLEY = "boss.macrophage.volley";
@@ -273,10 +277,14 @@ export class VeinFx {
         if (boss) {
           this.bossWindup?.stop();
           this.bossWindup = playOr(
-            e.kind === "lunge" ? "sfx.macrophage.jaw.charge" : "sfx.macrophage.volley.charge",
+            e.kind === "lunge"
+              ? "sfx.macrophage.jaw.charge"
+              : e.kind === "reach"
+                ? "sfx.macrophage.reach.charge"
+                : "sfx.macrophage.volley.charge",
             "sfx.enemy.alert",
             {},
-            { rate: e.kind === "lunge" ? 0.7 : 0.9 },
+            { rate: e.kind === "lunge" ? 0.7 : e.kind === "reach" ? 0.8 : 0.9 },
           );
           d.trauma(0.12);
         } else {
@@ -316,7 +324,11 @@ export class VeinFx {
       case "bossSurge": {
         this.bossWindup?.stop();
         this.bossWindup = null;
-        playOr("sfx.macrophage.jaw.snap", "sfx.enemy.lunge");
+        if (e.kind === "reach") {
+          playOr("sfx.macrophage.reach.sweep", "sfx.enemy.lunge", {}, { rate: 0.6, volume: 0.8 });
+        } else {
+          playOr("sfx.macrophage.jaw.snap", "sfx.enemy.lunge");
+        }
         break;
       }
       case "enemyLunge": {
@@ -569,6 +581,83 @@ export class VeinFx {
     }
     if (!services.art.has(PINCH_KEY)) {
       this.drawPinch(g, sim);
+    }
+    this.drawArm(g, sim);
+  }
+
+  /**
+   * Stand-in for the fx.macrophage.reach strips until they ship: through the tell a broad
+   * shoulder swells where the arm will root and curls a heavy blunt end toward the side it
+   * will scoop; then the arm is a tapered run of her crimson flesh with the danger rim; the
+   * spent arm flows back desaturated and harmless.
+   */
+  private drawArm(g: Phaser.GameObjects.Graphics, sim: Sim): void {
+    const mac = macrophageOf(sim.boss);
+    const c = sim.bossCreature();
+    const q = mac && c ? mac.armPose(sim) : null;
+    if (!q || !c) {
+      return;
+    }
+    const out = Math.atan2(q.ay - c.y, q.ax - c.x);
+    if (q.phase === "tell") {
+      const lock = 1 - MACROPHAGE.reachLock / MACROPHAGE.reachTell;
+      const grow = Math.min(1, q.k / lock);
+      const s = grow * grow * (3 - 2 * grow);
+      const reach = q.half * (0.6 + 1.6 * s);
+      const aim = Math.atan2(q.by - q.ay, q.bx - q.ax);
+      const ex = q.ax + Math.cos(aim) * reach * 0.6 + Math.cos(out) * reach * 0.6;
+      const ey = q.ay + Math.sin(aim) * reach * 0.6 + Math.sin(out) * reach * 0.6;
+      const curl = q.k >= lock ? 1 : 0;
+      const pts: Array<[number, number, number]> = [];
+      for (let i = 0; i <= 6; i++) {
+        const u = i / 6;
+        pts.push([q.ax + (ex - q.ax) * u, q.ay + (ey - q.ay) * u, q.half * (1.5 - 0.3 * u) * (0.7 + 0.3 * s)]);
+      }
+      for (let i = 1; i <= 3 * curl; i++) {
+        const a = aim + q.side * (0.5 * i);
+        pts.push([ex + Math.cos(a) * q.half * 0.5 * i, ey + Math.sin(a) * q.half * 0.5 * i, q.tip * (1 - 0.1 * i)]);
+      }
+      this.fleshRun(g, pts, ARM_FLESH, DANGER, 0.85 + 0.15 * s);
+      return;
+    }
+    const k = q.phase === "withdraw" ? 1 - q.k : 1;
+    const pts: Array<[number, number, number]> = [];
+    const n = 12;
+    for (let i = 0; i <= n; i++) {
+      const u = (i / n) * k;
+      const w = u < 0.85 ? q.half * (1.35 - 0.45 * u) : q.half + (q.tip - q.half) * ((u - 0.85) / 0.15);
+      pts.push([q.ax + (q.bx - q.ax) * u, q.ay + (q.by - q.ay) * u, w * (q.phase === "withdraw" ? 0.6 + 0.4 * k : 1)]);
+    }
+    if (q.phase === "withdraw") {
+      this.fleshRun(g, pts, PINCH, PINCH_EDGE, 0.8 * k);
+    } else {
+      this.fleshRun(g, pts, ARM_FLESH, DANGER, 1);
+    }
+  }
+
+  private fleshRun(
+    g: Phaser.GameObjects.Graphics,
+    pts: ReadonlyArray<[number, number, number]>,
+    fill: number,
+    rim: number,
+    alpha: number,
+  ): void {
+    const pad = Math.max(3, (pts[0]?.[2] ?? 10) * 0.12);
+    g.fillStyle(rim, alpha);
+    for (const [x, y, r] of pts) {
+      g.fillCircle(x, y, r + pad);
+    }
+    g.fillStyle(ARM_EDGE, alpha);
+    for (const [x, y, r] of pts) {
+      g.fillCircle(x, y, r + pad * 0.4);
+    }
+    g.fillStyle(fill, alpha);
+    for (const [x, y, r] of pts) {
+      g.fillCircle(x, y, r);
+    }
+    g.fillStyle(ARM_LIGHT, alpha * 0.55);
+    for (const [x, y, r] of pts) {
+      g.fillCircle(x - r * 0.25, y - r * 0.25, r * 0.45);
     }
   }
 

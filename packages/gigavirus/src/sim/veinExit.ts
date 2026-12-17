@@ -60,6 +60,8 @@ export interface VeinExitPath {
   /** Seconds until the path stops being dangerous. */
   horizon: number;
   at(t: number, out: Vec2): void;
+  /** Anything else this path's owner sweeps through the water (an arm), tested at the same moment. */
+  struck?(body: PlayerBody, t: number, keep: number): boolean;
 }
 
 const F: Vec2 = { x: 0, y: 0 };
@@ -323,6 +325,9 @@ function veinWorld(
       out.y = 0;
     },
     struck: (body, t, keep) => {
+      if (path?.struck?.(body, t, keep)) {
+        return true;
+      }
       const i = Math.round(t / EXIT.step) - 1;
       for (const f of fixed) {
         const k = Math.min(i, steps - 1) * 2;
