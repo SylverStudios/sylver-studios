@@ -124,6 +124,9 @@ export class AttackLedger {
       case "enemyLunge":
         this.release(sim, e.id, "lunge");
         break;
+      case "damReach":
+        this.release(sim, e.id, "dam");
+        break;
       case "bossSurge":
         this.release(sim, e.id, "surge");
         break;

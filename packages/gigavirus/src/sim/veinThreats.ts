@@ -14,13 +14,14 @@ import type { Vec2 } from "./twists.ts";
 import type { Creature, HunterSlots } from "./types.ts";
 import {
   cancelVeinTell,
+  VEIN_DAM,
   VEIN_LOCK,
   veinAttack,
   veinCommitted,
   veinTelling,
 } from "./veinBehaviors.ts";
-import { veinExitClear, veinReact, veinTell } from "./veinExit.ts";
-import { VeinLanes } from "./veinLanes.ts";
+import { VEIN_EXIT, veinExitClear, veinReact, veinTell } from "./veinExit.ts";
+import { VEIN_LANES, VeinLanes } from "./veinLanes.ts";
 
 export const VEIN_THREAT = {
   visibleBudget: 1.14,
@@ -45,6 +46,27 @@ export const VEIN_THREAT = {
   proofRetry: 0.1,
 } as const;
 
+/**
+ * Where a monocyte may dam: in band 5, at the far end of red cells a swimmer is swimming
+ * through, or ahead of her rim lap from the outer shoulder; beside her path (clear of it
+ * now, across it after the reach), and only while a meal waits on her other shoulder.
+ */
+export const DAM_SPOT = {
+  fromR: 47.5,
+  /** Her ground speed, as a share of top speed. */
+  minPace: 0.35,
+  /** How far ahead the dam may sit, in seconds of her travel. */
+  near: 0.9,
+  ahead: 1.75,
+  /** The most a rim lap may point in or out, as a share of her motion. */
+  lapRadial: 0.35,
+  /** Red cells between her and the dam, within this many of her radii of her line. */
+  train: 1,
+  trainSide: 2,
+  /** The other shoulder's meal is within this many seconds of swimming. */
+  meal: 1.5,
+} as const;
+
 export const VEIN_SLOTS: HunterSlots = {
   huntersEarly: 2,
   huntersLate: 3,
@@ -61,6 +83,9 @@ export interface VeinThreatMetrics {
   /** Close pairs proven at commitment, and those refused. */
   paired: number;
   pairRefused: number;
+  /** Lone tells proven at commitment (every dam, a point-blank lunge at the rim), and those refused. */
+  solo: number;
+  soloRefused: number;
   /** Close pairs re-proven at a lock, and tells retimed there because the proof failed. */
   lockProofs: number;
   retimed: number;
@@ -89,6 +114,8 @@ export class VeinThreats implements StageThreats, ThreatReader {
     cancelled: 0,
     paired: 0,
     pairRefused: 0,
+    solo: 0,
+    soloRefused: 0,
     lockProofs: 0,
     retimed: 0,
   };
@@ -190,6 +217,9 @@ export class VeinThreats implements StageThreats, ThreatReader {
     if (shooter && (this.groups.size >= VEIN_THREAT.volleys || this.groups.has(c.id))) {
       return false;
     }
+    if (c.species.behavior === "lumber" && !this.damSpot(c, host)) {
+      return false;
+    }
     if (!this.slots.room(this.live(host), host.progress)) {
       return false;
     }
@@ -199,13 +229,14 @@ export class VeinThreats implements StageThreats, ThreatReader {
     if (t < (this.retryAt.get(c.id) ?? Number.NEGATIVE_INFINITY)) {
       return false;
     }
-    if (this.partners(c.id, t + veinTell(c), host).length > 0) {
+    const paired = this.partners(c.id, t + veinTell(c), host).length > 0;
+    if (paired || this.soloProof(c, host)) {
       if (!veinExitClear(host, veinReact(host), c)) {
-        this.metrics.pairRefused++;
+        this.metrics[paired ? "pairRefused" : "soloRefused"]++;
         this.retryAt.set(c.id, t + VEIN_THREAT.proofRetry);
         return false;
       }
-      this.metrics.paired++;
+      this.metrics[paired ? "paired" : "solo"]++;
     }
     this.slots.take(t);
     this.tells.set(c.id, t);
@@ -221,6 +252,8 @@ export class VeinThreats implements StageThreats, ThreatReader {
    * alert keeps tracking. When another body's attack lands
    * within the pair gap of this one, both must still be beatable by one swim response
    * from the newest cue; if not, the newest tell is retimed (cancelled to come again).
+   * A lone tell that needs its own proof (see soloProof) is re-proven too, and cancelled
+   * if it fails.
    */
   lockTell(c: Creature, host: ThreatHost): boolean {
     const start = this.tells.get(c.id);
@@ -232,6 +265,14 @@ export class VeinThreats implements StageThreats, ThreatReader {
     for (;;) {
       const close = this.partners(c.id, release, host);
       if (close.length === 0) {
+        if (this.soloProof(c, host)) {
+          this.metrics.lockProofs++;
+          if (!veinExitClear(host, Math.max(0, veinReact(host) - (t - start)))) {
+            this.metrics.retimed++;
+            this.cancel(c, host, "blocked");
+            return false;
+          }
+        }
         break;
       }
       this.metrics.lockProofs++;
@@ -280,6 +321,87 @@ export class VeinThreats implements StageThreats, ThreatReader {
     if (this.groups.get(id)?.firedAt === undefined) {
       this.groups.delete(id);
     }
+  }
+
+  /** A tell the exit test proves even with no partner: every dam, and a lunge at point-blank range while she is against the rim. */
+  private soloProof(c: Creature, host: ThreatHost): boolean {
+    const b = c.species.behavior;
+    if (b === "lumber") {
+      return true;
+    }
+    const p = host.player;
+    if (b !== "lunger" || host.arenaR - len(p.x, p.y) - p.r >= VEIN_EXIT.rimBand) {
+      return false;
+    }
+    const q = c.species.params;
+    const dash = (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1) * (q.dashTime ?? 0.4);
+    return len(c.x - p.x, c.y - p.y) - c.r - p.r < dash;
+  }
+
+  /** Whether this monocyte stands where a dam would close a real exit (see DAM_SPOT). */
+  private damSpot(c: Creature, host: ThreatHost): boolean {
+    const p = host.player;
+    if (p.r < DAM_SPOT.fromR) {
+      return false;
+    }
+    const f = host.flowAt(p.x, p.y, FLOW_A);
+    const vx = p.vx + f.x;
+    const vy = p.vy + f.y;
+    const s = len(vx, vy);
+    if (s < host.topSpeed * DAM_SPOT.minPace) {
+      return false;
+    }
+    const ux = vx / s;
+    const uy = vy / s;
+    const along = (c.x - p.x) * ux + (c.y - p.y) * uy;
+    const side = ux * (c.y - p.y) - uy * (c.x - p.x);
+    const edge = c.r + p.r * 0.5;
+    if (along < s * DAM_SPOT.near || along > s * DAM_SPOT.ahead) {
+      return false;
+    }
+    if (Math.abs(side) <= edge || Math.abs(side) >= edge + VEIN_DAM.frac * c.r) {
+      return false;
+    }
+    const d = len(p.x, p.y) || 1;
+    const lap =
+      host.arenaR - d - p.r < VEIN_LANES.rimReach &&
+      Math.abs(ux * p.x + uy * p.y) / d <= DAM_SPOT.lapRadial &&
+      len(c.x, c.y) > d;
+    if (!lap && !this.onTrain(host, ux, uy, along)) {
+      return false;
+    }
+    return this.sideMeal(host, ux, uy, side);
+  }
+
+  private onTrain(host: ThreatHost, ux: number, uy: number, until: number): boolean {
+    const p = host.player;
+    let n = 0;
+    for (const o of host.creatures) {
+      if (!o.alive || o.species.behavior !== "stream" || o.r >= host.edibleR) {
+        continue;
+      }
+      const along = (o.x - p.x) * ux + (o.y - p.y) * uy;
+      const aside = Math.abs(ux * (o.y - p.y) - uy * (o.x - p.x));
+      if (along > 0 && along < until && aside < p.r * DAM_SPOT.trainSide) {
+        n++;
+      }
+    }
+    return n >= DAM_SPOT.train;
+  }
+
+  private sideMeal(host: ThreatHost, ux: number, uy: number, side: number): boolean {
+    const p = host.player;
+    const reach = host.topSpeed * DAM_SPOT.meal;
+    for (const o of host.creatures) {
+      if (!o.alive || o.species.hazard || o.r >= host.edibleR) {
+        continue;
+      }
+      const aside = ux * (o.y - p.y) - uy * (o.x - p.x);
+      if (aside * side < 0 && len(o.x - p.x, o.y - p.y) - o.r - p.r < reach) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static band(r: number): number {
