@@ -76,43 +76,59 @@ A playtest address can change (a preview link expires, a new one is minted), and
 the browser keeps the game's save per address. So for a tester with an alias,
 the game also keeps their save on the playtest server:
 
+- Every save the server accepts for an alias bumps the alias's revision, and
+  that save becomes the alias's current save, whichever install sent it. Each
+  device keeps (under `gigavirus.save.sync`) the revision the server last
+  confirmed and its save as confirmed, so it knows whether it is out of date and
+  whether it changed its save since.
 - It posts the save to `api/playtest/save` when the page loads, at each run's
-  start and end, and when the tab hides, but only when it has changed and has at
-  least one run. There is one row per alias and install. Each post carries a
-  sequence number that only grows, and the server keeps an install's post only
-  if its number is higher than the one stored, so a delayed older post never
-  replaces a newer save. It also refuses a post whose save version is lower
-  than the stored one, so a stale cached client still writing an older save
-  format can never replace a migrated save.
-- On a page load with no save on disk at all (such as the first visit to a new
-  address), it asks for the alias's stored save from any install: the newest
-  one of the highest save version (among old-format saves only, the one with
-  the most runs), so an install still on an old client never wins over a
-  migrated save whatever the timestamps. The save is applied in place, before
-  the start gate opens, with no reload.
-- A save already on disk is never replaced, including a reset one or one that
-  storage can read but not write, and nothing is posted or fetched without an
-  alias. The one exception is a just-imported save (below).
+  start and end, and when the tab hides, but only when it changed since it was
+  last confirmed and has at least one run. Each post names the revision it was
+  made from; the server stores it only if that is still the alias's revision.
+  Otherwise it refuses it and answers with the alias's current save, which the
+  device loads (at once outside a run, reloading the page; after the run
+  otherwise). Posts from one page go one at a time. Each post also carries a
+  sequence number that only grows, so a delayed older post from an install
+  never replaces a newer one.
+- On every page load (and when the page comes back into view outside a run), the
+  device checks the alias's revision before the start gate opens:
+  - no save on disk (such as the first visit to a new address): it takes the
+    alias's current save;
+  - confirmed and up to date: it keeps its save, and posts it if it changed
+    (for example after playing offline);
+  - out of date and unchanged since confirmed: it takes the alias's current
+    save;
+  - out of date and changed since confirmed (it played while another install
+    saved): **the server's save wins**. The device's copy is posted, refused,
+    and kept in `save_history`, so it can be put back by hand (below).
+    A save taken this way before the gate is applied in place, with no reload.
+- A save that was never confirmed is provisional and is never posted until it
+  is settled: a just-imported save (below), or one made while the server could
+  not be checked (such as a new address that played offline). If the alias
+  already has a version-3 save on the server, that save replaces it, and the
+  device's copy goes to `save_history`. Otherwise the device posts the better
+  of its save and the alias's best old-format save (more runs) as the alias's
+  first migrated save. The server stores that only while the alias has no
+  version-3 save and only if no old-format save has more runs; otherwise it
+  answers with the winner, which the device takes instead. The gate waits at
+  most 4 s for this, then opens on the save it has; a late answer is ignored
+  and the save stays provisional until a later load settles it.
 - Saves from version 3 on live under the browser key `gigavirus.save.v3`. The
   first load on a version-3 build imports the old `gigavirus.save` once; that
   key is never read again or written, so an old cached build that still writes
   it cannot erase the migrated save. Reset writes a fresh save rather than
   deleting it, so the old one is not imported again.
-- An imported save is provisional: it is never posted until it is settled,
-  before the start gate opens (the gate waits at most 4 s, then opens on the
-  save it has and settles on a later load). If the alias already has a
-  version-3 save on the server, that save replaces the import. Otherwise the
-  device posts the better of its import and the alias's best old-format save
-  (more runs) as the alias's first migrated save. The server stores that only
-  while the alias has no version-3 save and only if no old-format save has more
-  runs; otherwise it answers with the winner, which the device takes instead.
+- An old cached build (version-2 saves) may still post. Once the alias has a
+  version-3 save, those posts are refused (and kept in the history); the old
+  build gets an ordinary answer and plays on.
 - A second tab never writes a stale copy: before every write the game re-reads
   the save, and if another tab changed it, it reloads instead.
 - Nothing posted is ever lost. Every post, stored or refused, is appended to
   the `save_history` table (alias, install, sequence, save version, runs,
   received time, whether it was stored, and the save itself), which is never
   updated or deleted. The first start of this server copies the existing
-  `saves` rows into it.
+  `saves` rows into it. (`saves` keeps one current row per alias and install,
+  and `save_heads` the alias's revision and current install.)
 
 To move a tester to a new address: have them open the old address once on the
 build with this feature (with their alias remembered or in `?who=`). Then give
@@ -138,28 +154,34 @@ default `~/.capy/work/playtests/playtests.sqlite`). The server can keep running.
    EOF
    ```
 
-2. Pick the `id` to restore and make it the alias's restored save. It goes in
-   as a new install row with the newest time, so nothing existing is changed
-   (the history keeps everything either way):
+2. Pick the `id` to restore and make it the alias's current save. It goes in
+   as a new install row and becomes the alias's head with a new revision, so
+   every device takes it on its next load (a device that changed its save since
+   has that copy kept in the history). Nothing existing is changed:
 
    ```sh
    ID=42 node --input-type=module <<'EOF'
    import { DatabaseSync } from "node:sqlite";
    const db = new DatabaseSync(process.env.PLAYTEST_DB);
    const r = db.prepare("SELECT who, save FROM save_history WHERE id = ?").get(Number(process.env.ID));
+   const install = `restored${process.env.ID}`;
+   const now = new Date().toISOString();
+   db.exec("BEGIN IMMEDIATE");
    db.prepare("INSERT INTO saves (who, install, seq, updated_at, save) VALUES (?, ?, ?, ?, ?)")
-     .run(r.who, `restored${process.env.ID}`, Date.now(), new Date().toISOString(), r.save);
+     .run(r.who, install, Date.now(), now, r.save);
+   db.prepare(`INSERT INTO save_heads (who, rev, install, updated_at) VALUES (?, 1, ?, ?)
+     ON CONFLICT (who) DO UPDATE SET rev = save_heads.rev + 1,
+       install = excluded.install, updated_at = excluded.updated_at`).run(r.who, install, now);
+   db.exec("COMMIT");
    console.log("restored", r.who, "from history id", process.env.ID);
    EOF
    ```
 
-   A restored old-format save (version 2) is only picked over version-3 saves
-   if none exist; to restore one over a version-3 save, restore the version-3
-   save the device later posted from it instead, or ask for a builder.
+   Restoring the same id twice fails on the install name: set `install` to a
+   new name such as `restored42b`.
 
-3. Have the tester open a new playtest address (a blank origin) with
-   `?who=Alias`; it restores the newest save of the highest version. On a device
-   that already has a save, they need to clear the site's data first.
+3. Have the tester reload the game with `?who=Alias` (any address). An open page
+   picks it up when it comes back into view outside a run.
 
 ## Report
 

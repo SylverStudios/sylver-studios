@@ -11,8 +11,8 @@ import { run } from "../run.ts";
 import { applyAudioSettings, services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
-import { SaveSync } from "./saves.ts";
-import type { SaveDisk } from "./saves.ts";
+import { SaveSync, parseConfirmed } from "./saves.ts";
+import type { SaveDisk, SaveLedger } from "./saves.ts";
 import { buildEvent, ID_PATTERN, PLAYTEST_PATH, PROBE_TIMEOUT_MS, SAVE_PATH } from "./schema.ts";
 import type { EventFields, EventName } from "./schema.ts";
 import { PlaytestTracker } from "./tracker.ts";
@@ -23,6 +23,8 @@ const BUILD = typeof __GV_BUILD__ === "string" ? __GV_BUILD__ : "unknown";
 const FLUSH_MS = 10_000;
 const IID_KEY = "gigavirus.playtest.iid";
 const WHO_KEY = "gigavirus.playtest.who";
+/** What the playtest server last confirmed for this device's save (SaveSync). */
+const SYNC_KEY = "gigavirus.save.sync";
 
 let client: PlaytestClient | null = null;
 let saves: SaveSync | null = null;
@@ -255,6 +257,8 @@ function startSession(): void {
     if (hidden) {
       live()?.beacon();
       void saves?.push(services.save.data);
+    } else if (runId === "") {
+      void saves?.restore(reloadingDisk, () => runId !== "");
     }
   });
 }
@@ -271,6 +275,38 @@ const disk: SaveDisk = {
     services.save.adopt(parseSave(text));
     applyAudioSettings();
     return true;
+  },
+};
+
+/** After the start gate: a save taken from the server is written, then the page reloads onto it. */
+const reloadingDisk: SaveDisk = {
+  read: () => disk.read(),
+  write: (text) => replaceSave(text),
+};
+
+function replaceSave(text: string): boolean {
+  if (runId !== "") {
+    return false;
+  }
+  services.save.adopt(parseSave(text));
+  window.location.reload();
+  return true;
+}
+
+const ledger: SaveLedger = {
+  read: () => {
+    try {
+      return parseConfirmed(localStorage.getItem(SYNC_KEY));
+    } catch {
+      return null;
+    }
+  },
+  write: (confirmed) => {
+    try {
+      localStorage.setItem(SYNC_KEY, JSON.stringify(confirmed));
+    } catch {
+      return;
+    }
   },
 };
 
@@ -297,18 +333,25 @@ function savesSettled(ms: number): Promise<void> {
 
 /**
  * Keeps an aliased tester's save on the playtest server. Before the start gate
- * opens, a device with no save takes the alias's stored save, and a device that
- * just imported a legacy save settles it (SaveSync.restore); either is applied
- * in place, with no reload. Then the save is posted.
+ * opens, the device's save is checked against the alias's (SaveSync.restore) and
+ * any save taken from the server is applied in place, with no reload. Then the
+ * save is posted. Later, when the page comes back into view outside a run, it is
+ * checked again, and a save taken from the server then reloads the page onto it,
+ * as does one the server answers with after refusing a stale post.
  */
 async function startSaves(iid: string, who: string): Promise<void> {
   if (!who) {
     return;
   }
-  const sync = new SaveSync(new URL(SAVE_PATH, document.baseURI).href, browser(), { iid, who });
-  saves = sync;
+  const sync = new SaveSync(
+    new URL(SAVE_PATH, document.baseURI).href,
+    browser(),
+    { iid, who },
+    { ledger, replace: replaceSave },
+  );
   await sync.restore(disk, () => runId !== "" || settleClosed);
   markSettled();
+  saves = sync;
   await sync.push(services.save.data);
 }
 

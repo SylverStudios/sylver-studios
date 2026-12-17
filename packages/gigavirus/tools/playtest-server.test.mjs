@@ -23,13 +23,14 @@ import {
   validateBatch,
   validateSave,
 } from "./playtest-server.mjs";
-import { SaveSync } from "../src/game/telemetry/saves.ts";
+import { SaveSync, parseConfirmed } from "../src/game/telemetry/saves.ts";
 import { buyGene } from "../src/sim/meta/genes.ts";
 import { RJ_SERVER_LATEST, RJ_SERVER_OTHER_INSTALL } from "../src/sim/meta/rjSaves.fixture.ts";
 import { LEGACY_SAVE_KEY, SAVE_KEY, SaveStore, parseSave } from "../src/sim/save.ts";
 
 const SID = "session0001";
 const IID = "install0001";
+const SYNC_KEY = "gigavirus.save.sync";
 const RUN = "run00000001";
 
 function batch(seq, events, extra = {}) {
@@ -535,9 +536,9 @@ describe("tester saves", () => {
     storeSave(db, { who: "RJ", iid: "installA01", seq: 1, save: "a1" }, at(1));
     storeSave(db, { who: "RJ", iid: "installB01", seq: 1, save: "b1" }, at(2));
     storeSave(db, { who: "Emma", iid: "installC01", seq: 1, save: "c1" }, at(3));
-    expect(latestSave(db, "RJ")).toEqual({ save: "b1", at: "2026-12-17T02:00:00.000Z" });
+    expect(latestSave(db, "RJ")).toEqual({ save: "b1", at: "2026-12-17T02:00:00.000Z", rev: 0 });
     storeSave(db, { who: "RJ", iid: "installA01", seq: 2, save: "a2" }, at(4));
-    expect(latestSave(db, "RJ")).toEqual({ save: "a2", at: "2026-12-17T04:00:00.000Z" });
+    expect(latestSave(db, "RJ")).toEqual({ save: "a2", at: "2026-12-17T04:00:00.000Z", rev: 0 });
     expect(db.prepare("SELECT count(*) AS n FROM saves WHERE who = 'RJ'").get().n).toBe(2);
     expect(latestSave(db, "Emma").save).toBe("c1");
     expect(latestSave(db, "rj")).toBeNull();
@@ -548,7 +549,11 @@ describe("tester saves", () => {
     expect(storeSave(db, { who: "RJ", iid: IID, seq: 8, save: "eight" }, at(1))).toBe(true);
     expect(storeSave(db, { who: "RJ", iid: IID, seq: 7, save: "seven" }, at(2))).toBe(false);
     expect(storeSave(db, { who: "RJ", iid: IID, seq: 8, save: "again" }, at(3))).toBe(false);
-    expect(latestSave(db, "RJ")).toEqual({ save: "eight", at: "2026-12-17T01:00:00.000Z" });
+    expect(latestSave(db, "RJ")).toEqual({
+      save: "eight",
+      at: "2026-12-17T01:00:00.000Z",
+      rev: 0,
+    });
     expect(storeSave(db, { who: "RJ", iid: IID, seq: 9, save: "nine" }, at(4))).toBe(true);
     expect(latestSave(db, "RJ").save).toBe("nine");
   });
@@ -588,12 +593,14 @@ function saveWorld() {
   const world = {
     db,
     offline: false,
+    getsFail: false,
+    dropReplies: 0,
     posts: 0,
     holdGets: 0,
     postDelay: {},
     io: {
       get: async (url) => {
-        if (world.offline) {
+        if (world.offline || world.getsFail) {
           throw new Error("offline");
         }
         if (world.holdGets > 0) {
@@ -611,7 +618,7 @@ function saveWorld() {
         const row = latestSave(db, new URL(url).searchParams.get("who"));
         return row
           ? { ok: true, status: 200, text: JSON.stringify({ ok: true, ...row }) }
-          : { ok: false, status: 404, text: "{}" };
+          : { ok: false, status: 404, text: '{"rev":0}' };
       },
       post: async (_url, body) => {
         if (world.offline) {
@@ -626,18 +633,39 @@ function saveWorld() {
         }
         world.posts++;
         const checked = validateSave(post);
+        const drop = world.dropReplies > 0;
+        if (drop) {
+          world.dropReplies--;
+        }
         const out = checked.save
           ? postSave(db, checked.save, new Date(Date.UTC(2026, 11, 17, 0, ++tick)))
           : { stored: false, winner: null };
-        const answer = { ok: true, stored: out.stored };
+        const answer = { ok: true, stored: out.stored, rev: out.rev };
         if (out.winner) {
           answer.winner = out.winner;
+        }
+        if (drop) {
+          throw new Error("reply lost");
         }
         return { ok: Boolean(checked.save), status: 200, text: JSON.stringify(answer) };
       },
     },
-    sync: (iid) =>
-      new SaveSync("http://local/api/playtest/save", world.io, { iid, who: "RJ" }, () => ++tick),
+    devices: new Map(),
+    ledger(storage) {
+      return {
+        read: () => parseConfirmed(storage.getItem(SYNC_KEY)),
+        write: (confirmed) => storage.setItem(SYNC_KEY, JSON.stringify(confirmed)),
+      };
+    },
+    sync: (iid, opts = {}) => {
+      const storage = world.devices.get(iid);
+      return new SaveSync(
+        "http://local/api/playtest/save",
+        world.io,
+        { iid, who: "RJ" },
+        { clock: () => ++tick, ledger: storage ? world.ledger(storage) : undefined, ...opts },
+      );
+    },
     oldClientPost(iid, save) {
       postSave(
         db,
@@ -649,6 +677,7 @@ function saveWorld() {
       return new SaveStore(storage, { onConflict: () => conflicts.push(1) });
     },
     async load(storage, iid, opts = {}) {
+      world.devices.set(iid, storage);
       const store = world.open(storage);
       const disk = {
         read: () => storage.getItem(SAVE_KEY),
@@ -658,6 +687,7 @@ function saveWorld() {
         },
       };
       const sync = world.sync(iid);
+      store.sync = sync;
       await sync.restore(disk, opts.busy ?? (() => false));
       await sync.push(store.data);
       return store;
@@ -700,7 +730,7 @@ describe("tester saves across save versions", () => {
       { who: "RJ", iid: "installB01", seq: 1, save: JSON.stringify({ version: 2 }) },
       at(5),
     );
-    expect(latestSave(db, "RJ")).toEqual({ save: v3, at: "2026-12-17T01:00:00.000Z" });
+    expect(latestSave(db, "RJ")).toEqual({ save: v3, at: "2026-12-17T01:00:00.000Z", rev: 0 });
     const newer = JSON.stringify({ version: 3, stats: { runs: 9 } });
     storeSave(db, { who: "RJ", iid: "installC01", seq: 1, save: newer }, at(3));
     expect(latestSave(db, "RJ").save).toBe(newer);
@@ -805,16 +835,24 @@ describe("tester saves across save versions", () => {
 
   it("decides the first promotion per alias and keeps every post as history", () => {
     const db = openStore(":memory:");
-    const post = (iid, seq, save, promote, h) =>
-      postSave(db, { who: "RJ", iid, seq, save, promote }, at(h));
+    const post = (iid, seq, save, promote, h, base) =>
+      postSave(db, { who: "RJ", iid, seq, save, promote, base }, at(h));
     post("phoneA0001", 1, v2(7), false, 1);
     post("tabletB001", 1, v2(3), false, 2);
     expect(latestSave(db, "RJ").save).toBe(v2(7));
-    expect(post("tabletB001", 2, v3(3), true, 3)).toEqual({ stored: false, winner: v2(7) });
-    expect(post("phoneA0001", 2, v3(7), true, 4)).toEqual({ stored: true, winner: null });
-    expect(post("tabletB001", 3, v3(8), true, 5)).toEqual({ stored: false, winner: v3(7) });
-    expect(post("tabletB001", 4, v3(8), false, 6)).toEqual({ stored: true, winner: null });
-    expect(post("phoneA0001", 3, v2(1), false, 7)).toEqual({ stored: false, winner: null });
+    expect(post("tabletB001", 2, v3(3), true, 3)).toEqual({ stored: false, rev: 0, winner: v2(7) });
+    expect(post("phoneA0001", 2, v3(7), true, 4)).toEqual({ stored: true, rev: 1, winner: null });
+    expect(post("tabletB001", 3, v3(8), true, 5)).toEqual({ stored: false, rev: 1, winner: v3(7) });
+    expect(post("tabletB001", 4, v3(8), false, 6, 1)).toEqual({
+      stored: true,
+      rev: 2,
+      winner: null,
+    });
+    expect(post("phoneA0001", 3, v2(1), false, 7)).toEqual({
+      stored: false,
+      rev: 2,
+      winner: v3(8),
+    });
     const history = db
       .prepare("SELECT install, version, runs, stored FROM save_history ORDER BY id")
       .all();
@@ -979,6 +1017,177 @@ describe("tester saves across save versions", () => {
   });
 });
 
+function heldRuns(world) {
+  return JSON.parse(latestSave(world.db, "RJ").save).stats.runs;
+}
+
+function historyOf(world, iid) {
+  return world.db
+    .prepare("SELECT version, runs, stored, save FROM save_history WHERE install = ? ORDER BY id")
+    .all(iid);
+}
+
+/** Tablet (older v2, 3 runs / 58) opens first and promotes the stored 7 / 71; then the phone opens and buys Membrane. */
+async function boughtOnPhone() {
+  const world = saveWorld();
+  world.oldClientPost("tabletB001", JSON.parse(RJ_SERVER_OTHER_INSTALL));
+  world.oldClientPost("phoneA0001", JSON.parse(RJ_SERVER_LATEST));
+  const tablet = memStorage();
+  tablet.setItem(LEGACY_SAVE_KEY, RJ_SERVER_OTHER_INSTALL);
+  const phone = memStorage();
+  phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+  expect((await world.load(tablet, "tabletB001")).data.meta.dna).toBe(71);
+  const store = await world.load(phone, "phoneA0001");
+  expect(store.data.meta.dna).toBe(71);
+  expect(buyGene(store.data.meta, "membrane")).toMatchObject({ ok: true, cost: 20 });
+  store.save();
+  expect(await store.sync.push(store.data)).toBe(true);
+  expect(JSON.parse(latestSave(world.db, "RJ").save).meta).toMatchObject(SPENT);
+  return { world, tablet, phone };
+}
+
+describe("tester saves by alias revision", () => {
+  it("SLOP-19 close/reopen: reopening the older confirmed install takes the purchase made on the other one", async () => {
+    const { world, tablet } = await boughtOnPhone();
+    const before = world.posts;
+    const reopened = await world.load(tablet, "tabletB001");
+    expect(reopened.data).toMatchObject({ meta: SPENT, stats: { runs: 7 } });
+    expect(world.posts).toBe(before);
+    expect(JSON.parse(latestSave(world.db, "RJ").save).meta).toMatchObject(SPENT);
+    const third = await world.load(memStorage(), "thirdC0001");
+    expect(third.data).toMatchObject({ meta: SPENT, stats: { runs: 7 } });
+  });
+
+  it("an install that changed its save and missed another's loses to the server, its copy kept in history", async () => {
+    const { world, tablet } = await boughtOnPhone();
+    const stale = world.open(tablet);
+    stale.data.stats.runs = 8;
+    stale.data.meta.dna = 90;
+    stale.save();
+    const reopened = await world.load(tablet, "tabletB001");
+    expect(reopened.data).toMatchObject({ meta: SPENT, stats: { runs: 7 } });
+    const refused = historyOf(world, "tabletB001").at(-1);
+    expect(refused).toMatchObject({ version: 3, runs: 8, stored: 0 });
+    expect(JSON.parse(refused.save).meta.dna).toBe(90);
+    expect(heldRuns(world)).toBe(7);
+  });
+
+  it("a page left open that misses another install's save is refused and loads the current save when no run is on", async () => {
+    const world = saveWorld();
+    world.oldClientPost("phoneA0001", JSON.parse(RJ_SERVER_LATEST));
+    const phone = memStorage();
+    phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+    const open = await world.load(phone, "phoneA0001");
+    const laptop = await world.load(memStorage(), "laptopC001");
+    buyGene(laptop.data.meta, "membrane");
+    laptop.save();
+    expect(await laptop.sync.push(laptop.data)).toBe(true);
+    let running = true;
+    const replaced = [];
+    const sync = world.sync("phoneA0001", {
+      replace: (text) => {
+        if (running) {
+          return false;
+        }
+        replaced.push(text);
+        open.adopt(parseSave(text));
+        return true;
+      },
+    });
+    open.data.stats.runs = 8;
+    open.save();
+    expect(await sync.push(open.data)).toBe(false);
+    expect(heldRuns(world)).toBe(7);
+    open.data.stats.runs = 9;
+    expect(await sync.push(open.data)).toBe(false);
+    expect(historyOf(world, "phoneA0001").filter((r) => r.runs >= 8)).toHaveLength(1);
+    running = false;
+    expect(await sync.push(open.data)).toBe(false);
+    expect(replaced).toHaveLength(1);
+    expect(open.data).toMatchObject({ meta: SPENT, stats: { runs: 7 } });
+    open.data.stats.runs = 8;
+    open.save();
+    expect(await sync.push(open.data)).toBe(true);
+    expect(heldRuns(world)).toBe(8);
+  });
+
+  it("a blank address whose check failed never posts its fresh game, and later loses it to the stored save", async () => {
+    const { world } = await boughtOnPhone();
+    const blank = memStorage();
+    world.getsFail = true;
+    const fresh = await world.load(blank, "blankD0001");
+    expect(fresh.data.stats.runs).toBe(0);
+    fresh.data.stats.runs = 1;
+    fresh.save();
+    expect(await fresh.sync.push(fresh.data)).toBe(false);
+    expect(await world.sync("blankD0001").push(fresh.data)).toBe(false);
+    expect(heldRuns(world)).toBe(7);
+    world.getsFail = false;
+    const back = await world.load(blank, "blankD0001");
+    expect(back.data).toMatchObject({ meta: SPENT, stats: { runs: 7 } });
+    expect(historyOf(world, "blankD0001").map((r) => [r.runs, r.stored])).toEqual([[1, 0]]);
+    expect(heldRuns(world)).toBe(7);
+  });
+
+  it("progress made offline on a confirmed save is posted when the server is back", async () => {
+    const { world, phone } = await boughtOnPhone();
+    const store = world.open(phone);
+    world.offline = true;
+    store.data.stats.runs = 8;
+    store.save();
+    expect(await world.sync("phoneA0001").push(store.data)).toBe(false);
+    const offline = await world.load(phone, "phoneA0001");
+    expect(offline.data.stats.runs).toBe(8);
+    world.offline = false;
+    const online = await world.load(phone, "phoneA0001");
+    expect(online.data.stats.runs).toBe(8);
+    expect(heldRuns(world)).toBe(8);
+    const tablet = await world.load(memStorage(), "tabletE0001");
+    expect(tablet.data.stats.runs).toBe(8);
+  });
+
+  it("a post whose answer was lost does not lock its own install out", async () => {
+    const { world, phone } = await boughtOnPhone();
+    const store = world.open(phone);
+    const sync = world.sync("phoneA0001");
+    store.data.stats.runs = 8;
+    store.save();
+    world.dropReplies = 1;
+    expect(await sync.push(store.data)).toBe(false);
+    expect(heldRuns(world)).toBe(8);
+    store.data.stats.runs = 9;
+    store.save();
+    expect(await sync.push(store.data)).toBe(true);
+    expect(heldRuns(world)).toBe(9);
+  });
+
+  it("refuses an old build's posts once the alias is migrated, with an ordinary answer", async () => {
+    const { world } = await boughtOnPhone();
+    const out = postSave(
+      world.db,
+      { who: "RJ", iid: "tabletB001", seq: 99, save: v2(1), promote: false },
+      at(9),
+    );
+    expect(out).toMatchObject({ stored: false });
+    expect(validateSave(savePost({ version: 2, stats: { runs: 1 } })).save).toBeTruthy();
+    expect(JSON.parse(latestSave(world.db, "RJ").save).meta).toMatchObject(SPENT);
+    expect(historyOf(world, "tabletB001").at(-1)).toMatchObject({ version: 2, runs: 1, stored: 0 });
+  });
+
+  it("refuses a current-version save against a revision the alias has moved past", () => {
+    const db = openStore(":memory:");
+    const post = (iid, seq, save, base) =>
+      postSave(db, { who: "RJ", iid, seq, save, base }, at(seq));
+    expect(post("phoneA0001", 1, v3(1), 0)).toMatchObject({ stored: true, rev: 1 });
+    expect(post("tabletB001", 2, v3(5), 0)).toEqual({ stored: false, rev: 1, winner: v3(1) });
+    expect(post("tabletB001", 3, v3(5))).toMatchObject({ stored: false, rev: 1 });
+    expect(post("tabletB001", 4, v3(5), 1)).toEqual({ stored: true, rev: 2, winner: null });
+    expect(post("phoneA0001", 5, v3(2), 1)).toEqual({ stored: false, rev: 2, winner: v3(5) });
+    expect(latestSave(db, "RJ")).toMatchObject({ save: v3(5), rev: 2 });
+    expect(validateSave(savePost({ version: 3 }, { base: -1 })).error).toBe("bad base");
+  });
+});
+
 describe("playtest server", () => {
   let outer;
   let dir;
@@ -1093,10 +1302,10 @@ describe("playtest server", () => {
     expect(
       (await fetch(`${url}?who=RJ`, { headers: { origin: "https://evil.example" } })).status,
     ).toBe(403);
-    expect(await (await post(savePost(save))).json()).toEqual({ ok: true, stored: true });
+    expect(await (await post(savePost(save))).json()).toEqual({ ok: true, stored: true, rev: 0 });
     expect((await post(savePost(save, { who: "" }))).status).toBe(400);
     const back = await fetch(`${url}?who=RJ`, { headers: same });
-    expect(await back.json()).toMatchObject({ ok: true, save: JSON.stringify(save) });
+    expect(await back.json()).toMatchObject({ ok: true, save: JSON.stringify(save), rev: 0 });
     expect((await fetch(`${url}?who=`, { headers: same })).status).toBe(400);
     expect((await fetch(url, { method: "DELETE", headers: same })).status).toBe(405);
     expect((await fetch(`${url}?who=RJ`, { headers: same })).status).toBe(200);

@@ -23,61 +23,138 @@ export function emptySave(data: SaveData): boolean {
   return data.stats.runs === 0;
 }
 
-function storedSave(text: string): string | null {
+/**
+ * What this device last had confirmed by the server for an alias: the alias's
+ * revision then, and the save text as it was confirmed (null: a device that had
+ * no save, confirmed against an alias with none worth taking). The device's save
+ * is unchanged ("clean") while it still equals `text`.
+ */
+export interface Confirmed {
+  who: string;
+  rev: number;
+  text: string | null;
+}
+
+export interface SaveLedger {
+  read(): Confirmed | null;
+  write(confirmed: Confirmed): void;
+}
+
+export function memoryLedger(start: Confirmed | null = null): SaveLedger {
+  let held = start;
+  return {
+    read: () => held,
+    write: (confirmed) => {
+      held = confirmed;
+    },
+  };
+}
+
+export function parseConfirmed(text: string | null): Confirmed | null {
   try {
-    const body: unknown = JSON.parse(text);
-    return typeof body === "object" &&
+    const body: unknown = JSON.parse(text ?? "");
+    if (
+      typeof body === "object" &&
       body !== null &&
-      "save" in body &&
-      typeof body.save === "string"
-      ? body.save
-      : null;
+      "who" in body &&
+      typeof body.who === "string" &&
+      "rev" in body &&
+      typeof body.rev === "number" &&
+      Number.isSafeInteger(body.rev) &&
+      "text" in body &&
+      (typeof body.text === "string" || body.text === null)
+    ) {
+      return { who: body.who, rev: body.rev, text: body.text };
+    }
   } catch {
     return null;
   }
+  return null;
 }
 
-interface PromoteAnswer {
+interface Answer {
   stored: boolean;
+  rev: number;
   winner: string | null;
 }
 
-function promoteAnswer(text: string): PromoteAnswer {
-  try {
-    const body: unknown = JSON.parse(text);
-    if (typeof body !== "object" || body === null) {
-      return { stored: false, winner: null };
-    }
-    const stored = "stored" in body && body.stored === true;
-    const winner = "winner" in body && typeof body.winner === "string" ? body.winner : null;
-    return { stored, winner };
-  } catch {
-    return { stored: false, winner: null };
-  }
+interface Body {
+  save: string | null;
+  rev: number;
+  stored: boolean;
+  winner: string | null;
+  version: number;
 }
 
-function savedVersion(text: string | null): number {
+function bodyOf(text: string | null): Body {
+  const out: Body = { save: null, rev: 0, stored: false, winner: null, version: 0 };
+  let body: unknown;
   try {
-    const body: unknown = JSON.parse(text ?? "");
-    return typeof body === "object" &&
-      body !== null &&
-      "version" in body &&
-      typeof body.version === "number"
-      ? body.version
-      : 0;
+    body = JSON.parse(text ?? "");
   } catch {
-    return 0;
+    return out;
   }
+  if (typeof body !== "object" || body === null) {
+    return out;
+  }
+  if ("save" in body && typeof body.save === "string") {
+    out.save = body.save;
+  }
+  if ("rev" in body && typeof body.rev === "number" && Number.isSafeInteger(body.rev)) {
+    out.rev = Math.max(0, body.rev);
+  }
+  out.stored = "stored" in body && body.stored === true;
+  if ("winner" in body && typeof body.winner === "string") {
+    out.winner = body.winner;
+  }
+  if ("version" in body && typeof body.version === "number") {
+    out.version = body.version;
+  }
+  return out;
+}
+
+function answerOf(text: string): Answer {
+  const body = bodyOf(text);
+  return { stored: body.stored, rev: body.rev, winner: body.winner };
+}
+
+function loadable(text: string): SaveData {
+  return { ...parseSave(text), imported: false };
+}
+
+interface Settled {
+  data: SaveData | null;
+  rev: number;
+}
+
+export interface SaveSyncOptions {
+  clock?: () => number;
+  /** Where the device keeps what the server last confirmed (localStorage in the game). */
+  ledger?: SaveLedger;
+  /**
+   * Loads the alias's current save after the server refused one of this
+   * device's posts as stale; returns false while that cannot happen yet (a run
+   * is on), and it is tried again on the next post.
+   */
+  replace?: (text: string) => boolean;
 }
 
 /**
  * Keeps a tester's save on the playtest server under their alias and install, so
- * a new playtest address can restore it. Nothing is sent or fetched without an
- * alias, and an empty save is never sent. A stored save is restored only onto a
- * device with no save on disk at all, checked again just before it is written,
- * and only once the write has been read back. Each post carries a sequence number
- * that only grows, so the server keeps an install's newest save whatever order
- * the posts arrive in. The latest save posted under an alias is the one restored.
+ * a new playtest address can restore it and installs sharing an alias never undo
+ * each other's progress. Nothing is sent or fetched without an alias, and an
+ * empty save is never sent.
+ *
+ * The server numbers the alias's accepted saves (its revision). The device keeps
+ * the revision it last had confirmed and the save as confirmed (SaveLedger), so
+ * it knows whether its save is out of date and whether it changed it since. A
+ * save is posted only against a confirmed revision; the server refuses it if
+ * another install saved since and answers with the alias's current save, which
+ * the device loads, so a refused copy survives only in the server's history. A
+ * device whose save has never been confirmed (a legacy import, or a save made
+ * while the server could not be checked) is provisional and posts nothing until
+ * it is settled. Each post also carries a sequence number that only grows, so
+ * the server keeps an install's newest save whatever order the posts arrive in.
  */
 export class SaveSync {
   private readonly url: string;
@@ -85,37 +162,53 @@ export class SaveSync {
   private readonly iid: string;
   private readonly who: string;
   private readonly clock: () => number;
-  private last = "";
+  private readonly ledger: SaveLedger;
+  private readonly replace: (text: string) => boolean;
   private seq = 0;
+  private queue: Promise<unknown> = Promise.resolve();
+  private readonly sent = new Set<string>();
+  private pending: { text: string; rev: number } | null = null;
 
   constructor(
     url: string,
     io: SaveTransport,
     id: { iid: string; who: string },
-    clock: () => number = Date.now,
+    opts: SaveSyncOptions = {},
   ) {
     this.url = url;
     this.io = io;
     this.iid = id.iid;
     this.who = id.who;
-    this.clock = clock;
+    this.clock = opts.clock ?? Date.now;
+    this.ledger = opts.ledger ?? memoryLedger();
+    this.replace = opts.replace ?? (() => false);
+  }
+
+  private confirmed(): Confirmed | null {
+    const held = this.ledger.read();
+    return held && held.who === this.who ? held : null;
   }
 
   /**
-   * Writes the save this device should play to `disk` and returns it, or returns
-   * null and leaves `disk` alone.
+   * Checks this device's save against the alias's and writes the save it should
+   * play to `disk`, returning it; or returns null and leaves `disk` alone.
    * - A device with no save takes the alias's stored save.
-   * - A device whose save was just imported from a legacy key settles it: a
-   *   stored save of the current version replaces the import. Otherwise the
-   *   better of the import and the best stored legacy save (more runs) is posted
-   *   as the alias's first migrated save; the server stores it only if nothing
-   *   better is there and otherwise answers with the winner, which is taken
-   *   instead. Until that succeeds the import stays flagged and is never posted.
+   * - A confirmed device whose save is up to date keeps it.
+   * - A confirmed device that is out of date takes the alias's current save; if
+   *   it had changed its own save since, that copy is posted first, refused, and
+   *   kept only in the server's history.
+   * - An unconfirmed save (imported from a legacy key, or made while the server
+   *   could not be checked) is settled: a stored save of the current version
+   *   wins, and the device's copy is posted for the history only. Otherwise the
+   *   better of it and the best stored legacy save (more runs) is posted as the
+   *   alias's first migrated save; the server stores it only if nothing better is
+   *   there and otherwise answers with the winner, which is taken instead.
+   * Nothing is written when the check fails, when `busy` (a run started or the
+   * start gate opened), or when the disk changed meanwhile.
    */
   async restore(disk: SaveDisk, busy: () => boolean): Promise<SaveData | null> {
     const local = this.who ? disk.read() : undefined;
-    const imported = typeof local === "string" ? parseSave(local) : null;
-    if (local !== null && !imported?.imported) {
+    if (local === undefined) {
       return null;
     }
     const reply = await this.io
@@ -124,47 +217,81 @@ export class SaveSync {
     if (!reply || (!reply.ok && reply.status !== 404)) {
       return null;
     }
-    const text = reply.ok ? storedSave(reply.text) : null;
-    const stored = text ? parseSave(text) : null;
-    const usable = stored && !emptySave(stored) ? { ...stored, imported: false } : null;
-    const data = await this.settle(imported, usable, savedVersion(text));
-    if (!data || busy() || disk.read() !== local) {
+    const text = reply.ok ? bodyOf(reply.text).save : null;
+    const rev = bodyOf(reply.text).rev;
+    const stored = text ? loadable(text) : null;
+    const usable = stored && !emptySave(stored) ? stored : null;
+    const mine = this.confirmed();
+    let settled: Settled | null;
+    if (local === null) {
+      settled = { data: usable, rev };
+    } else if (!mine || parseSave(local).imported) {
+      settled = await this.settle(loadable(local), usable, bodyOf(text).version, rev);
+    } else if (mine.rev === rev) {
+      return null;
+    } else if (local === mine.text) {
+      settled = { data: stored, rev };
+    } else {
+      const answer = await this.post(local, { base: mine.rev });
+      if (!answer) {
+        return null;
+      }
+      if (answer.stored) {
+        this.ledger.write({ who: this.who, rev: answer.rev, text: local });
+        return null;
+      }
+      settled = { data: answer.winner ? loadable(answer.winner) : null, rev: answer.rev };
+    }
+    if (!settled) {
       return null;
     }
-    const out = serializeSave(data);
+    if (!settled.data) {
+      if (local === null) {
+        this.ledger.write({ who: this.who, rev: settled.rev, text: null });
+      }
+      return null;
+    }
+    if (busy() || disk.read() !== local) {
+      return null;
+    }
+    const out = serializeSave(settled.data);
     if (!disk.write(out) || disk.read() !== out) {
       return null;
     }
-    this.last = out;
-    return data;
+    this.ledger.write({ who: this.who, rev: settled.rev, text: out });
+    return settled.data;
   }
 
   private async settle(
-    imported: SaveData | null,
+    own: SaveData,
     usable: SaveData | null,
     version: number,
-  ): Promise<SaveData | null> {
-    if (!imported || (usable && version >= SAVE_VERSION)) {
-      return usable;
+    rev: number,
+  ): Promise<Settled | null> {
+    if (usable && version >= SAVE_VERSION) {
+      const answer = emptySave(own) ? null : await this.post(serializeSave(own), { promote: true });
+      return answer?.winner && !answer.stored
+        ? { data: loadable(answer.winner), rev: answer.rev }
+        : { data: usable, rev };
     }
-    const own = { ...imported, imported: false };
-    return this.promote(usable && usable.stats.runs > own.stats.runs ? usable : own);
-  }
-
-  /** Posts `data` as the alias's first migrated save; returns what the device should load, or null when the post failed. */
-  private async promote(data: SaveData): Promise<SaveData | null> {
-    const reply = await this.post(serializeSave(data), true);
-    if (!reply?.ok) {
+    const pick = usable && usable.stats.runs > own.stats.runs ? usable : own;
+    if (emptySave(pick)) {
       return null;
     }
-    const answer = promoteAnswer(reply.text);
-    if (answer.stored) {
-      return data;
+    const answer = await this.post(serializeSave(pick), { promote: true });
+    if (!answer) {
+      return null;
     }
-    return answer.winner ? { ...parseSave(answer.winner), imported: false } : null;
+    if (answer.stored) {
+      return { data: pick, rev: answer.rev };
+    }
+    return answer.winner ? { data: loadable(answer.winner), rev: answer.rev } : null;
   }
 
-  private post(save: string, promote: boolean): Promise<Reply | null> {
+  private async post(
+    save: string,
+    how: { promote?: boolean; base?: number },
+  ): Promise<Answer | null> {
     this.seq = Math.max(this.seq + 1, this.clock());
     const body = JSON.stringify({
       v: SCHEMA_VERSION,
@@ -172,27 +299,62 @@ export class SaveSync {
       who: this.who,
       seq: this.seq,
       save,
-      promote,
+      promote: how.promote === true,
+      base: how.base,
     });
-    return this.io.post(this.url, body).catch(() => null);
+    this.sent.add(save);
+    const reply = await this.io.post(this.url, body).catch(() => null);
+    return reply?.ok ? answerOf(reply.text) : null;
   }
 
-  async push(data: SaveData): Promise<boolean> {
-    if (!this.who || emptySave(data) || data.imported) {
-      return false;
-    }
+  /**
+   * Posts the save if it changed since it was last confirmed. Posts go one at a
+   * time, so a device never races its own saves. Returns whether it was stored.
+   */
+  push(data: SaveData): Promise<boolean> {
     const save = serializeSave(data);
-    if (save === this.last || utf8Bytes(save) > LIMITS.saveBytes) {
+    const next = this.queue.then(() => this.pushNow(data, save, true));
+    this.queue = next.catch(() => false);
+    return next;
+  }
+
+  private async pushNow(data: SaveData, save: string, retry: boolean): Promise<boolean> {
+    if (this.pending) {
+      this.adoptPending();
       return false;
     }
-    this.last = save;
-    const reply = await this.post(save, false);
-    if (!reply?.ok) {
-      if (this.last === save) {
-        this.last = "";
-      }
+    const mine = this.confirmed();
+    if (!this.who || !mine || emptySave(data) || data.imported) {
       return false;
     }
-    return true;
+    if (save === mine.text || utf8Bytes(save) > LIMITS.saveBytes) {
+      return false;
+    }
+    const answer = await this.post(save, { base: mine.rev });
+    if (!answer) {
+      return false;
+    }
+    if (answer.stored) {
+      this.ledger.write({ who: this.who, rev: answer.rev, text: save });
+      return true;
+    }
+    if (!answer.winner) {
+      return false;
+    }
+    if (retry && this.sent.has(answer.winner)) {
+      this.ledger.write({ who: this.who, rev: answer.rev, text: answer.winner });
+      return this.pushNow(data, save, false);
+    }
+    this.pending = { text: serializeSave(loadable(answer.winner)), rev: answer.rev };
+    this.adoptPending();
+    return false;
+  }
+
+  private adoptPending(): void {
+    const held = this.pending;
+    if (held && this.replace(held.text)) {
+      this.ledger.write({ who: this.who, rev: held.rev, text: held.text });
+      this.pending = null;
+    }
   }
 }
