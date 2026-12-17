@@ -144,8 +144,53 @@ const inert: BehaviorFn = (c, ctx, dt, out) => {
   out.cap = p.speed;
 };
 
+/** Calm prey: a slow wander and a short startle, never a dart a swimmer cannot close on. */
+export const CALM_PREY = {
+  /** Startle when her edge comes within this many of her radii plus `reachPad` of its body. */
+  reach: 1.5,
+  reachPad: 30,
+  /** The startle is at most this share of her top speed. */
+  share: 0.4,
+  time: 0.3,
+  restMin: 1.6,
+  restMax: 2.4,
+} as const;
+
+function calmPrey(c: Creature, ctx: BehaviorContext, dt: number, out: Steer): void {
+  const p = c.species.params;
+  c.heading =
+    c.wallTimer > 0
+      ? Math.atan2(-c.y, -c.x)
+      : c.heading + ctx.rng.gaussian() * (p.wander ?? 0) * Math.sqrt(dt);
+  out.ax += Math.cos(c.heading) * p.accel;
+  out.ay += Math.sin(c.heading) * p.accel;
+  damping(c, 0.7, out);
+  wallBias(c, ctx, out);
+  c.timer -= dt;
+  c.timer2 -= dt;
+  const startle = Math.min(p.startle ?? 0, ctx.playerTopSpeed * CALM_PREY.share);
+  const near = CALM_PREY.reach * ctx.player.r + CALM_PREY.reachPad;
+  if (startle > 0 && ctx.player.alive && c.timer <= 0 && gapToPlayer(c, ctx) < near) {
+    const away = Math.atan2(c.y - ctx.player.y, c.x - ctx.player.x);
+    c.heading = away;
+    c.vx = Math.cos(away) * startle;
+    c.vy = Math.sin(away) * startle;
+    c.timer = ctx.rng.range(CALM_PREY.restMin, CALM_PREY.restMax);
+    c.timer2 = CALM_PREY.time;
+    c.mode = 1;
+  }
+  if (c.timer2 <= 0) {
+    c.mode = 0;
+  }
+  out.cap = c.mode === 1 ? Math.max(p.speed, startle) : p.speed;
+}
+
 const drift: BehaviorFn = (c, ctx, dt, out) => {
   const p = c.species.params;
+  if (p.wander !== undefined && isPrey(c, ctx)) {
+    calmPrey(c, ctx, dt, out);
+    return;
+  }
   noise(ctx, p.jitter ?? 60, dt, out);
   damping(c, 0.7, out);
   wallBias(c, ctx, out);
@@ -154,6 +199,10 @@ const drift: BehaviorFn = (c, ctx, dt, out) => {
 
 const skittish: BehaviorFn = (c, ctx, dt, out) => {
   const p = c.species.params;
+  if (p.wander !== undefined && isPrey(c, ctx)) {
+    calmPrey(c, ctx, dt, out);
+    return;
+  }
   drift(c, ctx, dt, out);
   c.timer -= dt;
   if (isPrey(c, ctx) && ctx.player.alive && c.timer <= 0) {
