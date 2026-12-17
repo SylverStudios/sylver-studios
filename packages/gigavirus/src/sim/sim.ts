@@ -3011,6 +3011,7 @@ export class Sim {
       playerBaseSpeed: this.baseTopSpeed(),
       playerSwimSpeed: topSpeed(p.r, this.stats),
       playerAlive: p.alive,
+      playerInvuln: Math.max(p.invuln, p.lungeInvuln),
       edibleR: this.edibleRadius(),
       view: this.view,
       zones: this.controlZones,
@@ -3034,6 +3035,10 @@ export class Sim {
       twist: this.twist,
       mods: this.mods,
       feastPrey: (id) => this.feast?.has(id) ?? false,
+      growPlayer: (area) => {
+        const p = this.player;
+        this.setPlayerRadius(Math.sqrt(p.r * p.r + area));
+      },
       flowAt: (x, y, out) => this.flowAt(x, y, out),
       exitClear: (path, since) => {
         const h = this.threatHost();

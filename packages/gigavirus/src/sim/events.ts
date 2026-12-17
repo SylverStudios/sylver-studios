@@ -160,6 +160,8 @@ export type SimEvent =
       self?: boolean;
       lost?: number;
     }
+  /** An arc touched a boss: a paid bait (with its cast) or a touch that paid nothing. */
+  | { type: "bossZap"; id: number; arc: number; paid: boolean; cast?: number; x: number; y: number }
   | { type: "bossSplit"; id: number; x: number; y: number }
   | { type: "bossBloom"; id: number; x: number; y: number }
   | { type: "bossSeeds"; id: number; count: number; x: number; y: number }

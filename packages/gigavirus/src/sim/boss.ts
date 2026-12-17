@@ -19,6 +19,8 @@ export interface BossHost {
   playerBaseSpeed: number;
   playerSwimSpeed: number;
   playerAlive: boolean;
+  /** Seconds the swimmer is still invulnerable after a hit. */
+  playerInvuln?: number;
   edibleR: number;
   view: ViewRect;
   zones: ReadonlyArray<ViewZone>;
@@ -37,6 +39,8 @@ export interface BossHost {
   twist: StageTwist | null;
   mods?: RunModifiers;
   feastPrey?(id: number): boolean;
+  /** Grows the swimmer by `area` (r²) at once, as a boss's direct payment. */
+  growPlayer?(area: number): void;
   flowAt?(x: number, y: number, out: Vec2): Vec2;
   /**
    * The shared exit test with this settled path in place of the boss's own body, for a

@@ -18,6 +18,10 @@ import { CORTEX_THREAT, cortexBudget } from "./threats.ts";
 export interface ArcTarget {
   readonly id: number;
   onArcHit(host: TwistHost, c: Creature, arc: Arc, x: number, y: number): void;
+  /** Whether one of its arcs may hurt the swimmer it touches now; false lets it pass. */
+  allowPlayerHit?(arc: Arc): boolean;
+  /** One of its arcs hurt the swimmer. */
+  playerHit?(arc: Arc): void;
 }
 
 export const SYNAPSE = {
@@ -197,7 +201,16 @@ export class CortexArena implements StageTwist, AimArena {
       },
       creatureById: (id) => this.requireHost().creatureById(id),
       arcImmune,
-      hurtPlayer: (x, y, arc) => this.requireHost().hurtPlayer(x, y, arc.id),
+      hurtPlayer: (x, y, arc) => {
+        if (self.target?.allowPlayerHit?.(arc) === false) {
+          return false;
+        }
+        const hurt = self.requireHost().hurtPlayer(x, y, arc.id);
+        if (hurt) {
+          self.target?.playerHit?.(arc);
+        }
+        return hurt;
+      },
       readable: (x, y) => {
         const h = self.requireHost();
         const v = h.view;

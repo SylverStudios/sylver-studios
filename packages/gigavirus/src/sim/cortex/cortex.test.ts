@@ -283,9 +283,9 @@ function castInCage(span: number) {
   const full = span >= Math.PI * 2 - 1e-9;
   const n = full ? 10 : 9;
   let cast = false;
-  for (let i = 0; i < 60 * 20 && !cast; i++) {
+  for (let i = 0; i < 60 * 60 && !cast; i++) {
     const p = sim.player;
-    if (w.stateName() === "cast-telegraph") {
+    if (w.stateName() === "cast-telegraph" && w.casting === "rings") {
       const boss = sim.bossCreature()!;
       const away = Math.atan2(p.y - boss.y, p.x - boss.x);
       for (let k = 0; k < n; k++) {
@@ -1008,31 +1008,61 @@ describe("The Warden", () => {
     expect(shut.vetoes["spokes:vetoed"]).toBeGreaterThanOrEqual(1);
   });
 
-  it("shrinks under its own and the neurons' arcs, flees when edible, and ends the run", () => {
+  it("shrinks only when her pounce crosses a live link, flees when edible, and ends the run", () => {
     const sim = wardenFight(5);
     sim.godMode = true;
+    sim.setView(ARENA_VIEW);
     const arena = cortexArenaOf(sim.twist)!;
     const w = wardenOf(sim.boss)!;
     const boss = sim.bossCreature()!;
     const r0 = boss.r;
-    let edible = false;
-    let shrinks = 0;
-    for (let i = 0; i < 16 && !edible; i++) {
+    for (let i = 0; i < 3; i++) {
       boss.stun = 999;
       boss.vx = 0;
       boss.vy = 0;
       const arc = lineArc(arena.arcs, boss.x - 400, boss.y, boss.x + 400, boss.y);
       arc.owner = i === 0 ? w.id : 0;
-      const events = stepN(
-        sim,
-        Math.ceil((SYNAPSE.charge + SYNAPSE.fire + WARDEN.zapCooldown) / dt),
-      );
+      stepN(sim, Math.ceil((SYNAPSE.charge + SYNAPSE.fire) / dt));
+    }
+    expect(w.passiveZaps).toBeGreaterThanOrEqual(3);
+    expect(w.zaps).toBe(0);
+    expect(boss.r).toBe(r0);
+    boss.stun = 0;
+    const entry = (TUNING.criticalRadius + 0.5) ** 2;
+    let edible = false;
+    let shrinks = 0;
+    let own = true;
+    for (let i = 0; i < 60 * 240 && !edible; i++) {
+      const events = stepN(sim, 1);
+      if (events.some((e) => e.type === "bossSurge" && e.id === boss.id)) {
+        const h = Math.atan2(boss.vy, boss.vx);
+        const ax = boss.x + Math.cos(h) * (boss.r + 5);
+        const ay = boss.y + Math.sin(h) * (boss.r + 5);
+        const nx = -Math.sin(h) * 300;
+        const ny = Math.cos(h) * 300;
+        const link = arena.arcs.add({
+          shape: ArcShape.Line,
+          ax: ax - nx,
+          ay: ay - ny,
+          bx: ax + nx,
+          by: ay + ny,
+          charge: 0,
+          fire: 1,
+          width: 6,
+        });
+        link.owner = own ? w.id : 0;
+        own = false;
+      }
       shrinks += events.filter((e) => e.type === "bossShrink").length;
       edible = events.some((e) => e.type === "bossEdible" && e.edible);
     }
     expect(w.selfZaps).toBe(1);
-    expect(w.zaps).toBeGreaterThan(2);
+    expect(w.zaps).toBeGreaterThanOrEqual(5);
+    expect(w.zaps).toBeLessThanOrEqual(7);
     expect(shrinks).toBe(w.zaps);
+    const paid = entry * Math.min(WARDEN.creditCap, w.zaps * WARDEN.baitCredit);
+    expect(w.paidArea).toBeCloseTo(paid, 6);
+    expect(sim.player.r ** 2).toBeGreaterThanOrEqual(entry + paid - 1e-6);
     expect(boss.r).toBeLessThan(r0 * 0.6);
     expect(edible).toBe(true);
     boss.stun = 0;
