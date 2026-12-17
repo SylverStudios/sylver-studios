@@ -549,7 +549,7 @@ describe("macrophage", () => {
     expect(seen.some((e) => e.type === "bossSurge")).toBe(false);
   });
 
-  it("proves a fresh reaction at the lock when her aim tracked the swimmer through the tell", () => {
+  it("proves a fresh reaction at every lock, with no credit for the tell already shown", () => {
     const sim = bossSim();
     sim.godMode = true;
     const boss = sim.bossCreature()!;

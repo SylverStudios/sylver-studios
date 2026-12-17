@@ -3,7 +3,7 @@ import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import { FEAST } from "./feast.ts";
-import { approachAngle, clamp, len, lerp, wrapAngle } from "./math.ts";
+import { approachAngle, clamp, len, lerp } from "./math.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart } from "./species.ts";
 import { underControl } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
@@ -28,8 +28,6 @@ export const MACROPHAGE = {
   lungeTelegraph: 1.2,
   lungeTelegraphEnraged: 1.2,
   lungeLock: 0.5,
-  /** Turn (radians) of her aim between the tell's proof and the lock that makes the lock new geometry: it then proves a fresh reaction. */
-  lockTrack: 0.02,
   lungeSpeed: 500,
   lungeSpeedEnraged: 550,
   lungeTime: 0.62,
@@ -71,7 +69,7 @@ export const MACROPHAGE = {
   sacLoss: 0.019,
   sacGain: 0.014,
   flipFloor: 0.8,
-  volleyInterval: 7,
+  volleyInterval: 4.8,
   volleyTelegraph: 0.85,
   volleyShots: 3,
   volleyShotsEnraged: 4,
@@ -202,7 +200,6 @@ export class MacrophageBoss implements ApexBoss {
   private readonly pathX = new Float64Array(MACROPHAGE.pathSteps);
   private readonly pathY = new Float64Array(MACROPHAGE.pathSteps);
   private locked = false;
-  private tellAim = 0;
   private owed = 0;
   private readonly cue = new CueClock();
   private readonly seen = new Set<number>();
@@ -408,7 +405,7 @@ export class MacrophageBoss implements ApexBoss {
             this.noBank++;
             this.lungeTimer = MACROPHAGE.tellPostpone;
           } else {
-            this.startLunge(host, c, aim);
+            this.startLunge(host, c);
           }
         } else if (this.volleyTimer <= 0) {
           if (this.tellOpen(host, c, MACROPHAGE.volleyTelegraph)) {
@@ -455,8 +452,7 @@ export class MacrophageBoss implements ApexBoss {
         } else if (!this.locked) {
           this.locked = true;
           const wait = Math.max(0, this.stateTimer);
-          const tracked = Math.abs(wrapAngle(c.heading - this.tellAim)) > MACROPHAGE.lockTrack;
-          if (!this.lungeExit(host, c, c.heading, wait, tracked ? 0 : tel - wait, sp, haste)) {
+          if (!this.lungeExit(host, c, c.heading, wait, 0, sp, haste)) {
             this.vetoed++;
             this.cancelTell(host, c, "blocked");
             this.state = State.Pursue;
@@ -709,9 +705,8 @@ export class MacrophageBoss implements ApexBoss {
     return this.enraged ? MACROPHAGE.lungeTelegraphEnraged : MACROPHAGE.lungeTelegraph;
   }
 
-  private startLunge(host: BossHost, c: Creature, aim: number): void {
+  private startLunge(host: BossHost, c: Creature): void {
     this.locked = false;
-    this.tellAim = aim;
     this.state = State.LungeTelegraph;
     this.stateTimer = this.lungeTell();
     c.telegraphKind = VEIN_TELEGRAPH.engulf;
@@ -725,8 +720,8 @@ export class MacrophageBoss implements ApexBoss {
    * Whether the swimmer has a way out of a lunge on `heading` released `wait` seconds from
    * now, read for `since` seconds already: her path (back-paddle to the release, the rush,
    * then the overextended brake) goes into the shared exit test with everything else that
-   * can hurt. Checked before every tell starts and again at every lock; a lock whose aim
-   * tracked the swimmer through the tell is new geometry, so it proves a fresh reaction.
+   * can hurt. Checked before every tell starts and again at every lock, where it proves a
+   * fresh reaction: the tell already shown earns no credit, since her aim sweeps through it.
    */
   private lungeExit(
     host: BossHost,
