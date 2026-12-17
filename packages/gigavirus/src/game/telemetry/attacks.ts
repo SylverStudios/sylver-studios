@@ -166,7 +166,7 @@ export class AttackLedger {
         this.release(sim, e.id, "bud");
         break;
       case "antibodyFire":
-        this.release(sim, e.id, "volley");
+        this.release(sim, e.id, e.kind ?? "volley", e.kind ?? "volley", e.cast);
         break;
       case "linkTell":
         this.tellBolt(sim, e);
