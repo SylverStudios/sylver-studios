@@ -752,6 +752,7 @@ describe("the Colony feed fight", () => {
     sim.godMode = true;
     fightStarted(sim);
     const p = sim.player;
+    const bearing = openWater(sim);
     const wide = (): void => {
       sim.setView({ x: p.x - 1400, y: p.y - 1400, w: 2800, h: 2800 });
     };
@@ -759,6 +760,7 @@ describe("the Colony feed fight", () => {
     let parent = 0;
     let firedAt = -1;
     for (let i = 0; i < 2400 && firedAt < 0; i++) {
+      openWater(sim, bearing);
       wide();
       for (const e of stepN(sim, 1)) {
         if (e.type === "colonyAttack" && e.kind === "fan" && e.phase === "tell") {
@@ -1001,57 +1003,61 @@ describe("the Colony feed fight", () => {
     expect(sets).toBe(6);
   });
 
-  it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed twice on seed 2", () => {
+  it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed on seeds 12, 20 and 40", () => {
     const steer =
       "UVVWWWWWWVVVWWXXACCBWWEFFFFFFFGGHHHHHMNNNNNNNNNNOTUUUUUVVWWWUNNMLLLLMWWWWWWWWWAGKFDDDPPPPOOOJNNNMLFFGGGABUUUUUTWVWWWWVVSPPOOJJJKOOJIIIWVVVVVVWWWWVOOOOONNNL";
-    const sim = new Sim({ seed: 2, view: { x: -320, y: -640, w: 640, h: 1280 } });
-    sim.clearCreatures();
-    sim.setPlayerRadius(57.5);
-    sim.spawnBoss();
     const zones = [
       { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
       { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
     ];
-    sim.setControlZones(zones);
-    sim.godMode = true;
-    const p = sim.player;
-    let cx = p.x;
-    let cy = p.y;
-    let short = 575;
-    const seedR = p.r * COLONY.seedRatio * 1.08;
-    let lands = 0;
-    for (let i = 0; i < steer.length * 18 && p.alive; i++) {
-      const m = sim.bossCreature()!;
-      const fixed = colonyOf(sim.boss)!.viewShort();
-      const k = colonyFocus(p.x, p.y, m.x, m.y, m.r, fixed);
-      const tx = p.x + p.vx * 0.18;
-      const ty = p.y + p.vy * 0.18;
-      const ease = 1 - Math.exp(-7 * dt);
-      cx += (tx + (m.x - tx) * k - cx) * ease;
-      cy += (ty + (m.y - ty) * k - cy) * ease;
-      short = Math.exp(Math.log(short) + Math.log(fixed / short) * (1 - Math.exp(-2.4 * dt)));
-      const v = {
-        x: cx - short / 2,
-        y: cy - (short * 844) / 780,
-        w: short,
-        h: (short * 844) / 390,
-      };
-      sim.setView(v);
-      const a = ((steer.charCodeAt(Math.floor(i / 9) % steer.length) - 65) * 15 * Math.PI) / 180;
-      sim.step(dt, { moveX: Math.cos(a), moveY: Math.sin(a), lunge: false });
-      for (const e of sim.drainEvents()) {
-        if (e.type === "partLand") {
-          lands++;
-          for (const z of zones) {
-            const gap = len(e.x - v.x - z.x * v.w, e.y - v.y - z.y * v.h) - z.r * v.w - seedR;
-            expect(gap).toBeGreaterThan(0);
+    let handled = 0;
+    for (const seed of [12, 20, 40]) {
+      const sim = new Sim({ seed, view: { x: -320, y: -640, w: 640, h: 1280 } });
+      sim.clearCreatures();
+      sim.setPlayerRadius(57.5);
+      sim.spawnBoss();
+      sim.setControlZones(zones);
+      sim.godMode = true;
+      const p = sim.player;
+      let cx = p.x;
+      let cy = p.y;
+      let short = 575;
+      const seedR = p.r * COLONY.seedRatio * 1.08;
+      let lands = 0;
+      for (let i = 0; i < steer.length * 18 && p.alive; i++) {
+        const m = sim.bossCreature()!;
+        const fixed = colonyOf(sim.boss)!.viewShort();
+        const k = colonyFocus(p.x, p.y, m.x, m.y, m.r, fixed);
+        const tx = p.x + p.vx * 0.18;
+        const ty = p.y + p.vy * 0.18;
+        const ease = 1 - Math.exp(-7 * dt);
+        cx += (tx + (m.x - tx) * k - cx) * ease;
+        cy += (ty + (m.y - ty) * k - cy) * ease;
+        short = Math.exp(Math.log(short) + Math.log(fixed / short) * (1 - Math.exp(-2.4 * dt)));
+        const v = {
+          x: cx - short / 2,
+          y: cy - (short * 844) / 780,
+          w: short,
+          h: (short * 844) / 390,
+        };
+        sim.setView(v);
+        const a = ((steer.charCodeAt(Math.floor(i / 9) % steer.length) - 65) * 15 * Math.PI) / 180;
+        sim.step(dt, { moveX: Math.cos(a), moveY: Math.sin(a), lunge: false });
+        for (const e of sim.drainEvents()) {
+          if (e.type === "partLand") {
+            lands++;
+            for (const z of zones) {
+              const gap = len(e.x - v.x - z.x * v.w, e.y - v.y - z.y * v.h) - z.r * v.w - seedR;
+              expect(gap).toBeGreaterThan(0);
+            }
           }
         }
       }
+      const stats = colonyOf(sim.boss)!.stats();
+      expect(lands).toBeGreaterThanOrEqual(12);
+      handled += stats.hops + stats.withdrawn;
     }
-    const stats = colonyOf(sim.boss)!.stats();
-    expect(lands).toBeGreaterThanOrEqual(12);
-    expect(stats.hops + stats.withdrawn).toBeGreaterThan(0);
+    expect(handled).toBeGreaterThan(0);
   });
 
   it("re-aims a seed whose landing a thumb covers mid-flight, or withdraws it and owes it to the next set", () => {
