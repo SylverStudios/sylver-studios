@@ -196,6 +196,8 @@ export interface EventFields {
     readMs: number | null;
     /** The striking body itself (a needle, not its fan) at contact; null without a body. */
     by: number | null; // its creature id, as in an attack row's actorId
+    /** The boss cast the contact belongs to: its proven attack's, else a boss body's newest cast. */
+    cast?: number;
     seenMs: number | null; // its unbroken streak on screen, clear of the thumbs, ending at contact
     spdBy: number | null; // its speed
     closeIn: number | null; // the player's speed toward it entering the frame, before knockback
@@ -234,6 +236,8 @@ export interface EventFields {
     atkId: number | null;
     /** The killer's creature id, as in an attack row's actorId; null without a body. */
     by: number | null;
+    /** The boss cast the killing contact belongs to, as on the hit row. */
+    cast?: number;
     r: number;
     edge: number;
     killerR: number;
@@ -270,6 +274,8 @@ export interface EventFields {
     crossed?: number; // waiting: actual crossing time
     /** The cast (the boss's tell number) whose clean miss opened the set. */
     cast?: number;
+    /** The boss's creature id, whose parts these are. */
+    by?: number;
     /** Shoulder the parts left from: 1 left of her heading, -1 right. */
     side?: number;
     /** Parts the sim's proof swimmer took, in order, before the set opened. */
@@ -498,6 +504,7 @@ export const EVENT_SPECS = {
     tellS: "num?",
     readMs: "num?",
     by: "num?",
+    cast: "num",
     seenMs: "num?",
     spdBy: "num?",
     closeIn: "num?",
@@ -534,6 +541,7 @@ export const EVENT_SPECS = {
     atk: "tok?",
     atkId: "num?",
     by: "num?",
+    cast: "num",
     r: "num",
     edge: "num",
     killerR: "num",
@@ -567,6 +575,7 @@ export const EVENT_SPECS = {
     planned: "num",
     crossed: "num",
     cast: "num",
+    by: "num",
     side: "num",
     proved: "num",
     catchT: "nums",

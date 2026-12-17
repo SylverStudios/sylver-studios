@@ -104,6 +104,10 @@ function contact(byId: number, src: string): string | null {
   return def && isApex(def) ? "body" : "contact";
 }
 
+function withCast(cast: number | undefined): { cast: number } | null {
+  return cast === undefined ? null : { cast };
+}
+
 /**
  * Turns one stage of a running Sim, and the events it drains each frame, into
  * telemetry events. It only reads the sim, so it cannot change play.
@@ -430,6 +434,7 @@ export class PlaytestTracker {
           atkId: link?.id ?? null,
           tellS: link?.tellS ?? null,
           readMs: link?.readMs ?? null,
+          ...withCast(link?.cast ?? this.attacks.castBy(e.byId)),
           ...this.striker(sim, e),
           ...this.pull(sim, e),
           r: p.r,
@@ -466,6 +471,7 @@ export class PlaytestTracker {
           atk: link?.kind ?? contact(e.killerId, cause),
           atkId: link?.id ?? null,
           by: e.killerId > 0 ? e.killerId : null,
+          ...withCast(link?.cast ?? this.attacks.castBy(e.killerId)),
           r: p.r,
           edge: this.edge(sim),
           killerR: e.killerR,

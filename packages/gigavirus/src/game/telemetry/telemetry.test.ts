@@ -819,7 +819,8 @@ describe("telemetry boss fight", () => {
     expect(catchT[0]).toBeCloseTo(30 * dt, 5);
     expect(Number(set?.partGap)).toBeCloseTo(200 / p.r, 5);
     expect(Number(set?.swimGap)).toBeCloseTo((600 - 200 - p.r) / p.r, 5);
-    expect(of(rows, "hit")[0]).toMatchObject({ atk: "body" });
+    expect(of(rows, "hit")[0]).toMatchObject({ atk: "body", by: boss.id, cast: 4 });
+    expect(set).toMatchObject({ by: boss.id });
     expect(of(rows, "bossEnd")[0]).toMatchObject({ rushes: { whiff: 1 } });
   });
 
@@ -869,7 +870,7 @@ describe("telemetry boss fight", () => {
     frame([{ type: "bossRush", id: boss.id, cast: 7, out: "hit", bank: "" }]);
     tracker.end(sim, "quit");
     const hit = of(rows, "hit")[0];
-    expect(hit).toMatchObject({ atk: "engulf", atkId: 1 });
+    expect(hit).toMatchObject({ atk: "engulf", atkId: 1, by: boss.id, cast: 7 });
     expect(Number(hit?.tellS)).toBeCloseTo(72 * dt, 2);
     expect(hit?.readMs).not.toBeNull();
     expect(of(rows, "attack")[0]).toMatchObject({ id: 1, kind: "engulf", out: "hit", cast: 7 });
@@ -902,6 +903,8 @@ describe("telemetry boss fight", () => {
       atk: "body",
       atkId: null,
       tellS: null,
+      by: boss.id,
+      cast: 3,
       cue: "visible",
       creditMs: 9000,
       need: 1140,

@@ -381,6 +381,7 @@ export class BossTracker {
     };
     if (set.cast !== undefined) {
       row.cast = set.cast;
+      row.by = this.fight?.id ?? 0;
       row.side = set.side ?? 0;
       row.proved = set.proved ?? 0;
       row.catchT = set.catchT;

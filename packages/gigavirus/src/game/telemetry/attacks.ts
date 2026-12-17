@@ -63,6 +63,7 @@ export interface AttackLink {
   kind: string;
   tellS: number | null;
   readMs: number | null;
+  cast?: number;
 }
 
 /** A tell that really ran before its release; a release with no tell has none to measure. */
@@ -84,6 +85,8 @@ export class AttackLedger {
   private no = 0;
   /** Which release fired each live shot, so two releases by one parent stay apart. */
   private readonly shotOf = new Map<number, number>();
+  /** Each numbering actor's newest cast. */
+  private readonly casts = new Map<number, number>();
 
   constructor(emit: Emit) {
     this.emit = emit;
@@ -148,6 +151,7 @@ export class AttackLedger {
         this.release(sim, e.id, e.kind ?? "surge", "lunge", e.cast);
         break;
       case "bossRush":
+        this.casts.set(e.id, e.cast);
         this.ended(sim, e.id, "engulf", e.out === "whiff" ? "nohit" : e.out);
         break;
       case "bossBud":
@@ -259,6 +263,11 @@ export class AttackLedger {
    * The released attack whose own actor (or, for a bolt, whose own arc) made this contact, or
    * the release that fired this shot, or else the open attack of the shot's parent, if any.
    */
+  /** The newest cast number this actor told, rushed or opened a set with, if it numbers its casts. */
+  castBy(actorId: number): number | undefined {
+    return actorId > 0 ? this.casts.get(actorId) : undefined;
+  }
+
   link(byId: number, now: number, arcId?: number, parentId?: number): AttackLink | null {
     const open = (a: Attack): boolean => a.rel !== null && now - a.last <= ATTACK_WINDOW;
     let found: Attack | undefined;
@@ -292,6 +301,7 @@ export class AttackLedger {
       kind: found.kind,
       tellS: told(found) ? found.rel - found.start : null,
       readMs: told(found) ? found.readMs : null,
+      ...(found.cast === undefined ? null : { cast: found.cast }),
     };
   }
 
@@ -401,6 +411,9 @@ export class AttackLedger {
     const prev = this.telling(id, kind);
     if (prev) {
       this.resolve(sim, prev, "restart");
+    }
+    if (cast !== undefined) {
+      this.casts.set(id, cast);
     }
     const c = sim.creatureById(id);
     this.live.push({
