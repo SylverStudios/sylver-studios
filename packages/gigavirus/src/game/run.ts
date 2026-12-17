@@ -3,12 +3,17 @@ import type { Sim } from "../sim/sim.ts";
 
 export type ControlScheme = "keyboard" | "mouse" | "touch";
 
+export type LungeFrom = "" | "pad" | "finger" | "retap" | "keys" | "mouse" | "bot";
+
 export interface InputState {
   moveX: number;
   moveY: number;
   lungeQueued: boolean;
   lungeAtCursor: boolean;
   lungeHeld: boolean;
+  lungeFrom: LungeFrom;
+  lungeAimX: number;
+  lungeAimY: number;
   pauseQueued: boolean;
   scheme: ControlScheme;
   stickActive: boolean;
@@ -58,6 +63,9 @@ export const run: RunState = {
     lungeQueued: false,
     lungeAtCursor: false,
     lungeHeld: false,
+    lungeFrom: "",
+    lungeAimX: 0,
+    lungeAimY: 0,
     pauseQueued: false,
     scheme: "keyboard",
     stickActive: false,
@@ -79,12 +87,46 @@ export const run: RunState = {
   prevBest: 0,
 };
 
+export interface LungeTake {
+  lunge: boolean;
+  atCursor: boolean;
+  from: LungeFrom;
+  aim: { x: number; y: number } | null;
+}
+
+export function queueLunge(i: InputState, from: LungeFrom, aimX = 0, aimY = 0): void {
+  i.lungeQueued = true;
+  i.lungeFrom = from;
+  i.lungeAimX = aimX;
+  i.lungeAimY = aimY;
+}
+
+export function clearLunge(i: InputState): void {
+  i.lungeQueued = false;
+  i.lungeAtCursor = false;
+  i.lungeFrom = "";
+  i.lungeAimX = 0;
+  i.lungeAimY = 0;
+}
+
+export function takeLunge(i: InputState): LungeTake {
+  const lunge = i.lungeQueued;
+  const aimed = lunge && (i.lungeAimX !== 0 || i.lungeAimY !== 0);
+  const take: LungeTake = {
+    lunge,
+    atCursor: lunge && i.lungeAtCursor,
+    from: lunge ? i.lungeFrom : "",
+    aim: aimed ? { x: i.lungeAimX, y: i.lungeAimY } : null,
+  };
+  clearLunge(i);
+  return take;
+}
+
 export function resetInput(): void {
   const i = run.input;
   i.moveX = 0;
   i.moveY = 0;
-  i.lungeQueued = false;
-  i.lungeAtCursor = false;
+  clearLunge(i);
   i.lungeHeld = false;
   i.pauseQueued = false;
   i.stickActive = false;

@@ -18,6 +18,22 @@ void main() {
 }
 `;
 
+const HALF_FRAG = `
+#pragma phaserTemplate(shaderName)
+precision mediump float;
+uniform sampler2D uMainSampler;
+varying vec2 outTexCoord;
+void main() {
+  gl_FragColor = texture2D(uMainSampler, outTexCoord);
+}
+`;
+
+/** The world camera's bloom: bright pixels past `threshold`, blurred and added back at `amount`. */
+export const BLOOM = { threshold: 0.62, radius: 3, steps: 4, amount: 0.85 };
+
+/** Device pixel ratio from which the bloom blurs at half resolution: the same glow for a quarter of the fill. */
+export const HALF_BLOOM_DPR = 2;
+
 const chromatic = new WeakMap<Phaser.Filters.Controller, ChromaticController>();
 
 export class ChromaticController extends Phaser.Filters.Controller {
@@ -47,6 +63,52 @@ class ChromaticNode extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader {
   }
 }
 
+/** Halves the size of the image passing through it, so the filters after it run on a quarter of the pixels. */
+class HalfSize extends Phaser.Filters.Controller {
+  constructor(camera: Phaser.Cameras.Scene2D.Camera) {
+    super(camera, "GigaHalf");
+  }
+}
+
+class HalfSizeNode extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader {
+  constructor(manager: Phaser.Renderer.WebGL.RenderNodes.RenderNodeManager) {
+    super("GigaHalf", manager, undefined, HALF_FRAG);
+  }
+
+  override run(
+    controller: Phaser.Filters.Controller,
+    input: Phaser.Renderer.WebGL.DrawingContext,
+    output?: Phaser.Renderer.WebGL.DrawingContext,
+    padding?: Phaser.Geom.Rectangle,
+  ): Phaser.Renderer.WebGL.DrawingContext {
+    const half =
+      output ??
+      this.manager.renderer.drawingContextPool.get(
+        Math.ceil(input.width / 2),
+        Math.ceil(input.height / 2),
+      );
+    return super.run(controller, input, half, padding);
+  }
+}
+
+/**
+ * Adds the bloom to a camera. On a dense screen the threshold still reads every
+ * pixel, then the blur runs at half size with half the radius, which keeps the
+ * glow's on-screen spread.
+ */
+export function addBloom(camera: Phaser.Cameras.Scene2D.Camera, dpr: number): void {
+  const bloom = camera.filters.external.addParallelFilters();
+  bloom.top.addThreshold(BLOOM.threshold, 1);
+  const scale = dpr >= HALF_BLOOM_DPR ? 0.5 : 1;
+  if (scale < 1) {
+    bloom.top.add(new HalfSize(camera));
+  }
+  const radius = BLOOM.radius * scale;
+  bloom.top.addBlur(0, radius, radius, 1, 0xff_ff_ff, BLOOM.steps);
+  bloom.blend.blendMode = Phaser.BlendModes.ADD;
+  bloom.blend.amount = BLOOM.amount;
+}
+
 export function registerFilters(
   renderer: Phaser.Renderer.Canvas.CanvasRenderer | Phaser.Renderer.WebGL.WebGLRenderer | null,
 ): boolean {
@@ -56,6 +118,9 @@ export function registerFilters(
   const nodes = renderer.renderNodes;
   if (!nodes.hasNode("GigaChromatic")) {
     nodes.addNodeConstructor("GigaChromatic", ChromaticNode);
+  }
+  if (!nodes.hasNode("GigaHalf")) {
+    nodes.addNodeConstructor("GigaHalf", HalfSizeNode);
   }
   keepAlphaOnAdd(renderer);
   return true;

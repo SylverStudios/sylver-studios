@@ -62,6 +62,15 @@ export interface BehaviorParams {
   shots?: number;
   spread?: number;
   notice?: number;
+  /** Seconds an antibody from this shooter lives (default: the antibody's own life). */
+  shotLife?: number;
+  /**
+   * While she is within this many units of the wall, a shooter keeps its distance from a
+   * station beside her on the rim side, `rimAngle` radians off her outward normal toward
+   * its own side, instead of circling inboard of her.
+   */
+  rimBand?: number;
+  rimAngle?: number;
 }
 
 export interface SpeciesDef {
@@ -84,6 +93,20 @@ export interface SpeciesDef {
   flowFactor?: number;
   minProgress?: number;
   bossMaxAlive?: number;
+  /** Params the species fights by once she has grown to `fromR`, in place of `params`. */
+  late?: { fromR: number; params: BehaviorParams };
+}
+
+/**
+ * Where on the screen's edge a recycled body enters: sides weighted by `lean` toward her
+ * travel, then near the point her travel leaves the screen, moved `inboard` of a screen's
+ * short side toward the arena's middle (negative: toward the wall), give or take `spread`
+ * of the side.
+ */
+export interface EdgeAim {
+  lean: number;
+  spread: number;
+  inboard: number;
 }
 
 export interface StageDef {
@@ -112,6 +135,8 @@ export interface StageDef {
   bgParticulateKey: string;
   twist?: string;
   director?: Partial<DirectorTuning>;
+  /** From `from` progress on, the camera's short axis spans at least `span` player radii. */
+  viewFloor?: { from: number; span: number };
   feedGrowthScale?: number;
   feedPace?: FeedPace;
   feedSpill?: number;
@@ -174,6 +199,20 @@ export interface DirectorTuning {
   patrolAccel: number;
   patrolSpeed: number;
   debutClear: boolean;
+  /**
+   * Edge recycling of one species at its native sizes over a window of progress, in place of
+   * `recycleSpecies` there: whenever fewer than `redInView` red bodies are on screen, every
+   * `every` seconds a far one is brought to the screen's edge, or a new one placed just
+   * above her edibility. Resistance's hunting season runs it busier by the season's cap factor.
+   */
+  nativeRecycle: {
+    species: string;
+    from: number;
+    until: number;
+    every: number;
+    redInView: number;
+    place?: EdgeAim;
+  } | null;
 }
 
 export interface Creature {
@@ -210,6 +249,8 @@ export interface Creature {
   lifetime: number;
   noCull: boolean;
   recycled: boolean;
+  /** Seconds the antibodies of the volley this body is telling will live, fixed as its tell starts. */
+  shotLife: number;
   parentId: number;
   slot: number;
   phase: number;
