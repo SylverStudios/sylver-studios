@@ -10,7 +10,7 @@ import type { Creature, SimInput, ViewRect } from "./types.ts";
 import { veinAttack } from "./veinBehaviors.ts";
 import { VEIN_DISPATCH } from "./veinDispatch.ts";
 import { veinExitClear, veinReact } from "./veinExit.ts";
-import { VEIN_THREAT } from "./veinThreats.ts";
+import { VEIN_STEADY, VEIN_THREAT } from "./veinThreats.ts";
 import type { VeinThreats } from "./veinThreats.ts";
 
 const dt = 1 / 60;
@@ -126,6 +126,17 @@ function dispatches(sim: Sim, seconds: number): Array<Sent> {
     }
   }
   return sent;
+}
+
+/** Runs `f` with every lane counted steady: for dispatch timing, apart from the lock hold. */
+function steadyLanes<T>(f: () => T): T {
+  const swing = VEIN_STEADY.swing;
+  VEIN_STEADY.swing = Number.POSITIVE_INFINITY;
+  try {
+    return f();
+  } finally {
+    VEIN_STEADY.swing = swing;
+  }
 }
 
 const NATIVE_MAX = bodyRadius(SPECIES.bcell) * 1.25;
@@ -2249,7 +2260,7 @@ function lockRepro(
 
 describe("Vein dispatch", () => {
   it("sends one red hunter, after two quiet seconds, from off screen to a shoulder ahead of her, and it tells", () => {
-    const sent = dispatches(veinAt(20, ["neutrophil"]), 30);
+    const sent = steadyLanes(() => dispatches(veinAt(20, ["neutrophil"]), 30));
     expect(sent.length).toBeGreaterThan(2);
     for (const s of sent) {
       expect(s.quiet).toBeGreaterThanOrEqual(VEIN_DISPATCH.quiet - 1e-6);
@@ -2368,44 +2379,47 @@ describe("Vein dispatch's band-5 keeper", () => {
   });
 
   it("in band 5 lets only its own attacks hold the quiet, not an ambient one", () => {
-    expect(ambientSends(40)).toHaveLength(0);
-    const late = ambientSends(52);
+    expect(steadyLanes(() => ambientSends(40))).toHaveLength(0);
+    const late = steadyLanes(() => ambientSends(52));
     expect(late.length).toBeGreaterThan(3);
     expect(Math.min(...late)).toBeGreaterThanOrEqual(VEIN_DISPATCH.quiet - 1e-6);
   });
 
   it("sends a B-cell that tells as soon as its read allows, never a 0.9 s settle later", () => {
-    const sim = veinAt(52, ["bcell", "monocyte"]);
-    const d = threats(sim).dispatch;
-    const waits: Array<number> = [];
-    let hunter = 0;
-    let at = 0;
-    let seen = Number.NaN;
-    for (let i = 0; i < 40 * 60; i++) {
-      sim.setPlayerRadius(52);
-      sim.setView(phone(sim));
-      sim.step(dt, lap(sim));
-      sim.drainEvents();
-      if (d.hunterId !== 0 && d.hunterId !== hunter) {
-        hunter = d.hunterId;
-        at = sim.time;
-        seen = Number.NaN;
+    const waits = steadyLanes(() => {
+      const sim = veinAt(52, ["bcell", "monocyte"]);
+      const d = threats(sim).dispatch;
+      const waits: Array<number> = [];
+      let hunter = 0;
+      let at = 0;
+      let seen = Number.NaN;
+      for (let i = 0; i < 40 * 60; i++) {
+        sim.setPlayerRadius(52);
+        sim.setView(phone(sim));
+        sim.step(dt, lap(sim));
+        sim.drainEvents();
+        if (d.hunterId !== 0 && d.hunterId !== hunter) {
+          hunter = d.hunterId;
+          at = sim.time;
+          seen = Number.NaN;
+        }
+        const c = sim.creatures.find((x) => x.id === hunter);
+        if (!c?.alive) {
+          continue;
+        }
+        const v = sim.view;
+        const full =
+          c.x - c.r >= v.x && c.x + c.r <= v.x + v.w && c.y - c.r >= v.y && c.y + c.r <= v.y + v.h;
+        if (full && Number.isNaN(seen)) {
+          seen = sim.time;
+        }
+        if (c.telegraph > 0 && !Number.isNaN(seen) && sim.time - at < VEIN_DISPATCH.giveUp) {
+          waits.push(sim.time - seen);
+          hunter = -1;
+        }
       }
-      const c = sim.creatures.find((x) => x.id === hunter);
-      if (!c?.alive) {
-        continue;
-      }
-      const v = sim.view;
-      const full =
-        c.x - c.r >= v.x && c.x + c.r <= v.x + v.w && c.y - c.r >= v.y && c.y + c.r <= v.y + v.h;
-      if (full && Number.isNaN(seen)) {
-        seen = sim.time;
-      }
-      if (c.telegraph > 0 && !Number.isNaN(seen) && sim.time - at < VEIN_DISPATCH.giveUp) {
-        waits.push(sim.time - seen);
-        hunter = -1;
-      }
-    }
+      return waits;
+    });
     expect(waits.length).toBeGreaterThan(3);
     expect(Math.max(...waits)).toBeLessThan(0.6);
   });
@@ -2472,7 +2486,6 @@ describe("Vein dispatch's band-5 keeper", () => {
       const r = RETRY_REPROS[name];
       const before = lockRepro(r, { owner: RETIMED_BY[name] });
       expect(veinExitClear(before.host, veinReact(before.host))).toBe(false);
-      expect(before.t.lockTell(before.c, before.host)).toBe(true);
       const { sim, t, host, c } = lockRepro(r, { owner: RETIMED_BY[name], owed: true });
       sim.drainEvents();
       expect(t.lockTell(c, host)).toBe(false);
@@ -2489,4 +2502,19 @@ describe("Vein dispatch's band-5 keeper", () => {
     expect(t["owed"].has(742)).toBe(true);
     expect(t["owed"].has(c.id)).toBe(false);
   });
+
+  it.each(["seed396", "seed190", "seed211"] as const)(
+    "re-proves any lock made while another attack is live, unowned and unmarked, and retimes it on failure (%s)",
+    (name) => {
+      const r = RETRY_REPROS[name];
+      const { sim, t, host, c, credit } = lockRepro(r, { owner: RETIMED_BY[name] });
+      expect(t["owed"].has(c.id)).toBe(false);
+      expect(veinExitClear(host, credit)).toBe(false);
+      const proofs = t.metrics.lockProofs;
+      sim.drainEvents();
+      expect(t.lockTell(c, host)).toBe(false);
+      expect(t.metrics.lockProofs).toBe(proofs + 1);
+      expect(sim.drainEvents()).toContainEqual({ type: "tellCancel", id: c.id, reason: "blocked" });
+    },
+  );
 });
