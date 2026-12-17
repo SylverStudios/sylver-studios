@@ -434,6 +434,14 @@ const QUIET = `${G}.scene.getScenes(true).every((s) => s.tweens.getTweens().ever
 const IDLE = `!${G}.scene.isActive("Transition")`;
 const NOISE = /404|Failed to load resource|AudioContext/;
 
+// A scene change is queued until the next game step, so let a few frames pass before
+// waiting for any transition to finish.
+async function settle(page) {
+  const f0 = await page.evaluate(`${G}.loop.frame`);
+  await page.waitFor(`${G}.loop.frame >= ${f0 + 4}`, 30_000);
+  await page.waitFor(IDLE, 60_000);
+}
+
 async function runMenu(browser, opts, sizeKey, menuKey) {
   const size = SIZES[sizeKey];
   const menu = MENUS[menuKey];
@@ -450,11 +458,10 @@ async function runMenu(browser, opts, sizeKey, menuKey) {
     await sleep(1200);
     for (const step of menu.steps) {
       await page.evaluate(`Promise.resolve(${step}).then(() => true)`);
-      await sleep(300);
-      await page.waitFor(IDLE, 60_000);
+      await settle(page);
     }
     await sleep(menu.settle ?? 1400);
-    await page.waitFor(QUIET, 30_000).catch(() => {});
+    await page.waitFor(QUIET, 8000).catch(() => {});
     await sleep(300);
     const safe = JSON.stringify(size.safe.map((v) => v * size.dpr));
     const probe = await page.evaluate(`${PROBE}(${safe})`);
