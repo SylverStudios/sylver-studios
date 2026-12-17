@@ -1,9 +1,7 @@
 import Phaser from "phaser";
-import { len } from "../../sim/math.ts";
 import { services } from "../services.ts";
-import type { SpeckPool } from "./reachSpecks.ts";
-
-const STREAK = { time: 0.05, max: 3 } as const;
+import { REACH_FLECKS } from "./reachFlecks.ts";
+import type { FleckPool } from "./reachFlecks.ts";
 
 interface Speck {
   img: Phaser.GameObjects.Image;
@@ -13,11 +11,9 @@ interface Speck {
   vy: number;
   size: number;
   phase: number;
-  alpha: number;
-  held: boolean;
 }
 
-export class ParallaxSpecks implements SpeckPool {
+export class ParallaxSpecks {
   private readonly specks: Array<Speck> = [];
   private lastCamX = 0;
   private lastCamY = 0;
@@ -59,8 +55,6 @@ export class ParallaxSpecks implements SpeckPool {
         vy: (Math.random() - 0.5) * 8,
         size: sizeRange[0] + Math.random() * (sizeRange[1] - sizeRange[0]),
         phase: Math.random() * Math.PI * 2,
-        alpha: a,
-        held: false,
       });
     }
   }
@@ -83,9 +77,6 @@ export class ParallaxSpecks implements SpeckPool {
     const dpr = services.layout.dpr;
     const margin = this.sizeRange[1] * dpr;
     for (const s of this.specks) {
-      if (s.held) {
-        continue;
-      }
       s.x = w / 2 + (s.x - w / 2) * zr - dx + s.vx * dt * dpr + this.driftX * f * dt;
       s.y = h / 2 + (s.y - h / 2) * zr - dy + s.vy * dt * dpr + this.driftY * f * dt;
       const W = w + margin * 2;
@@ -101,37 +92,47 @@ export class ParallaxSpecks implements SpeckPool {
   private pixels(s: Speck, zoom: number): number {
     return s.size * services.layout.dpr * Math.pow(zoom / 3, 0.35);
   }
+}
+
+/** The reach flecks: small light streaks drawn with the water specks' layer, hidden until used. */
+export class FleckSprites implements FleckPool {
+  private readonly imgs: Array<Phaser.GameObjects.Image> = [];
+  private readonly size: number;
+
+  constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, count: number) {
+    for (let i = 0; i < count; i++) {
+      const img = scene.add.image(0, 0, "fx.dot8");
+      img.setTint(REACH_FLECKS.tint);
+      img.setVisible(false);
+      layer.add(img);
+      this.imgs.push(img);
+    }
+    this.size = this.imgs[0]?.width || 8;
+  }
 
   get length(): number {
-    return this.specks.length;
+    return this.imgs.length;
   }
 
-  at(i: number): Readonly<{ x: number; y: number; alpha: number }> {
-    return this.specks[i];
+  show(
+    i: number,
+    x: number,
+    y: number,
+    alpha: number,
+    angle: number,
+    width: number,
+    length: number,
+  ): void {
+    const img = this.imgs[i];
+    const dpr = services.layout.dpr;
+    img.setVisible(true);
+    img.setPosition(x, y);
+    img.setAlpha(alpha);
+    img.setRotation(angle);
+    img.setScale((length * dpr) / this.size, (width * dpr) / this.size);
   }
 
-  hold(i: number, x: number, y: number, alpha: number, vx: number, vy: number): void {
-    const s = this.specks[i];
-    s.held = true;
-    s.x = x;
-    s.y = y;
-    s.img.setPosition(x, y);
-    s.img.setAlpha(alpha);
-    const px = this.pixels(s, this.lastZoom || 3);
-    const blur = Math.min(STREAK.max, (len(vx, vy) * STREAK.time) / px);
-    s.img.setScale(((1 + blur) * px) / s.img.width, px / s.img.width);
-    s.img.setRotation(blur > 0 ? Math.atan2(vy, vx) : s.phase);
-  }
-
-  free(i: number, scatter: boolean): void {
-    const s = this.specks[i];
-    s.held = false;
-    if (scatter) {
-      const { w, h } = services.layout;
-      s.x = Math.random() * w;
-      s.y = Math.random() * h;
-      s.img.setPosition(s.x, s.y);
-    }
-    s.img.setAlpha(s.alpha);
+  hide(i: number): void {
+    this.imgs[i].setVisible(false);
   }
 }

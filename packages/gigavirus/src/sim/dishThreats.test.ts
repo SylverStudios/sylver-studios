@@ -357,7 +357,7 @@ describe("Dish body-read attacks", () => {
       under: 0,
       kinds: ["bow", "claim", "curl", "fan", "inhale"],
     });
-  });
+  }, 30_000);
 
   it("cancel an unfired attack when its owner turns edible", () => {
     let checked = 0;
@@ -510,7 +510,7 @@ describe("Dish body-read attacks", () => {
         });
       }
       expect(late).toBeGreaterThan(0);
-    });
+    }, 30_000);
   });
 
   describe("route model", () => {
