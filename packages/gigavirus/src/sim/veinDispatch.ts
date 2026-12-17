@@ -6,8 +6,10 @@ import { touchesView } from "./threatGate.ts";
 import type { ThreatHost } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
 import type { Creature, SpeciesDef } from "./types.ts";
+import { veinTell } from "./veinExit.ts";
 import {
   VEIN_DAM,
+  VEIN_LOCK,
   veinCommitted,
   veinPrime,
   veinRecovering,
@@ -52,16 +54,20 @@ export const VEIN_DISPATCH = {
   /** Band 5's keepers: at most `count`, each sized this far above her edible radius and at least its native size. */
   keep: { fromR: 47.5, species: "bcell", above: 1.12, count: 2 },
   /**
-   * The band-4 peak (off until it can hold a place ahead of her line): up to `count` times a Vein (the peak and its reprise, one at a time), a
+   * The band-4 peak: up to `count` times a Vein (the peak and its reprise, one at a time), a
    * B-cell sent in band 4 waits on the shoulder past the next rich red-cell run ahead of her
    * (at least `cells` edible red cells within `ahead` seconds of her travel and `cone` of her
    * line), rather than past the single next meal. Sent from off screen, it is sized there to stay
    * red by `margin` at the edible radius she reaches by eating that run and growing at her recent
    * rate for `lead` seconds plus its approach. It is skipped when band 4 has less than `fit`
-   * seconds of her growth left, or when that size would pass critical mass.
+   * seconds of her growth left, or when that size would pass critical mass. Its station is set for
+   * where she will be at its lock, and its tell starts only from in front of her (its body past hers
+   * along her line by `front` of her radius, now and at the lock). One that cannot get there by
+   * `giveUp`, or that falls behind her, stands down: it swims off her line, held from any attack for
+   * `standDown` seconds and until it is off screen, and nothing is owed.
    */
   intercept: {
-    on: false,
+    on: true,
     band: 3,
     count: 2,
     ahead: 4,
@@ -71,6 +77,8 @@ export const VEIN_DISPATCH = {
     lead: 2.2,
     fit: 4.5,
     across: 2.6,
+    front: 0.5,
+    standDown: 3,
   },
 };
 
@@ -100,6 +108,8 @@ export class VeinDispatch {
   private readonly grew: Array<number> = [];
   private interceptor = 0;
   private cutting = false;
+  private standing = 0;
+  private stoodAt = 0;
   readonly metrics = {
     sent: 0,
     moved: 0,
@@ -111,6 +121,9 @@ export class VeinDispatch {
     tooLate: 0,
     outgrown: 0,
     resized: 0,
+    fronted: 0,
+    unfronted: 0,
+    stoodDown: 0,
   };
 
   /** The hunter sent to cut across the next red-cell run, while it is out. */
@@ -157,13 +170,38 @@ export class VeinDispatch {
     if (this.id && (!c || !this.holds(c, host))) {
       if (c && !veinTelling(c) && !veinCommitted(c)) {
         this.metrics.dropped++;
+        if (c.id === this.interceptor) {
+          this.standing = c.id;
+          this.stoodAt = t;
+          this.metrics.stoodDown++;
+        }
       }
       this.drop(host);
+    }
+    const stood = this.standing ? host.byId(this.standing) : undefined;
+    if (
+      this.standing &&
+      (!stood?.alive ||
+        (t - this.stoodAt > VEIN_DISPATCH.intercept.standDown &&
+          !touchesView(host.view, stood.x, stood.y, stood.r)))
+    ) {
+      if (stood) {
+        stood.noCull = this.keepers.includes(stood.id);
+      }
+      if (this.standing === this.interceptor) {
+        this.interceptor = 0;
+      }
+      this.standing = 0;
     }
     const staged = this.staged ? host.byId(this.staged) : undefined;
     if (this.staged && (!staged || !this.waits(staged, host))) {
       if (staged) {
         staged.noCull = this.keepers.includes(staged.id);
+        if (staged.id === this.interceptor && !veinTelling(staged) && !veinCommitted(staged)) {
+          this.standing = staged.id;
+          this.stoodAt = t;
+          this.metrics.stoodDown++;
+        }
       }
       this.staged = 0;
     }
@@ -186,7 +224,26 @@ export class VeinDispatch {
 
   /** Whether this body waits off screen for the quiet to end: it is not to start an attack yet. */
   held(id: number): boolean {
-    return id !== 0 && id === this.staged;
+    return id !== 0 && (id === this.staged || id === this.standing);
+  }
+
+  /** Whether `c` may start its tell: the interceptor only from in front of her line, now and at its lock. */
+  fronts(c: Creature, host: ThreatHost): boolean {
+    if (c.id === 0 || c.id !== this.interceptor) {
+      return true;
+    }
+    const p = host.player;
+    const u = this.travel(host);
+    const f = host.flowAt(p.x, p.y, FLOW);
+    const lead = Math.max(0, veinTell(c) - VEIN_LOCK);
+    const need = p.r + c.r + p.r * VEIN_DISPATCH.intercept.front;
+    const now = (c.x - p.x) * u.x + (c.y - p.y) * u.y;
+    const atLock = now - ((p.vx + f.x) * u.x + (p.vy + f.y) * u.y) * lead;
+    if (now >= need && atLock >= need) {
+      return true;
+    }
+    this.metrics.unfronted++;
+    return false;
   }
 
   private waits(c: Creature, host: ThreatHost): boolean {
@@ -203,6 +260,17 @@ export class VeinDispatch {
 
   /** Steers the dispatched hunter onto its shoulder until its own attack begins; a staged one holds still. */
   guide(c: Creature, host: ThreatHost, out: Steer): boolean {
+    if (c.id !== 0 && c.id === this.standing) {
+      const p = host.player;
+      const dx = c.x - p.x;
+      const dy = c.y - p.y;
+      const d = len(dx, dy) || 1;
+      const top = c.species.params.speed * (host.creatureSpeed ?? 1);
+      out.ax = ((dx / d) * top - c.vx) * VEIN_DISPATCH.steer;
+      out.ay = ((dy / d) * top - c.vy) * VEIN_DISPATCH.steer;
+      out.cap = top;
+      return true;
+    }
     if (c.id !== 0 && c.id === this.staged) {
       out.ax = -c.vx * VEIN_DISPATCH.steer;
       out.ay = -c.vy * VEIN_DISPATCH.steer;
@@ -212,7 +280,9 @@ export class VeinDispatch {
     if (c.id !== this.id || veinTelling(c) || veinCommitted(c) || veinRecovering(c)) {
       return false;
     }
+    this.cutting = c.id === this.interceptor;
     this.shoulder(c, host, this.side, AT);
+    this.cutting = false;
     const dx = AT.x - c.x;
     const dy = AT.y - c.y;
     const d = len(dx, dy);
@@ -238,6 +308,9 @@ export class VeinDispatch {
     }
     if (id === this.interceptor) {
       this.interceptor = 0;
+    }
+    if (id === this.standing) {
+      this.standing = 0;
     }
     const k = this.keepers.indexOf(id);
     if (k >= 0) {
@@ -437,7 +510,9 @@ export class VeinDispatch {
     }
     if (this.cutting || c.species.behavior === "lumber") {
       const s = Math.max(len(p.vx, p.vy), host.topSpeed * 0.5);
-      const least = this.cutting ? VEIN_DISPATCH.intercept.across : 1.3;
+      const least = this.cutting
+        ? VEIN_DISPATCH.intercept.across + Math.max(0, (c.species.params.windup ?? 0) - VEIN_LOCK)
+        : 1.3;
       const along = Math.max((ax - p.x) * u.x + (ay - p.y) * u.y, s * least);
       ax = p.x + u.x * along;
       ay = p.y + u.y * along;

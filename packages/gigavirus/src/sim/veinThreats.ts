@@ -247,7 +247,11 @@ export class VeinThreats implements StageThreats, ThreatReader {
 
   admitAlert(c: Creature, host: ThreatHost): boolean {
     const t = host.time;
-    if (this.dispatch.held(c.id) || (host.active && host.player.r >= VEIN_THREAT.release)) {
+    if (
+      this.dispatch.held(c.id) ||
+      (host.active && host.player.r >= VEIN_THREAT.release) ||
+      !this.dispatch.fronts(c, host)
+    ) {
       return false;
     }
     if (!this.slots.ready(t)) {
@@ -294,6 +298,9 @@ export class VeinThreats implements StageThreats, ThreatReader {
     }
     this.slots.take(t);
     this.tells.set(c.id, t);
+    if (c.id === this.dispatch.interceptorId) {
+      this.dispatch.metrics.fronted++;
+    }
     if (shooter) {
       this.groups.set(c.id, { start: t, firedAt: undefined, shots: new Set() });
     }
