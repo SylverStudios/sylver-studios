@@ -768,6 +768,7 @@ export class ColonyBoss implements ApexBoss {
   private shotR = 1;
   private seedR = 1;
   private caught = 0;
+  private fed = 0;
   private phaseIdx = 0;
   private closing = false;
   private fightT = -1;
@@ -900,10 +901,21 @@ export class ColonyBoss implements ApexBoss {
     }
     this.measure(c, host);
     this.caught++;
-    const mass = Math.max(1, this.mass0 * (1 - COLONY.seedLoss * this.caught));
+    const mass = Math.max(1, this.mass0 * (1 - COLONY.seedLoss * this.caught) + this.fed);
     c.r = Math.sqrt(mass);
     host.emit({ type: "bossShrink", id: c.id, r: c.r, x: c.x, y: c.y });
     this.settle(host, c);
+  }
+
+  /** A leftover she won at the feast: it stays hers through every later catch. */
+  feed(host: BossHost, area: number): void {
+    const c = host.creatureById(this.id);
+    if (!c || !c.alive) {
+      return;
+    }
+    this.measure(c, host);
+    this.fed += area;
+    c.r = Math.sqrt(c.r * c.r + area);
   }
 
   update(host: BossHost, dt: number): void {
@@ -3730,7 +3742,7 @@ export class ColonyBoss implements ApexBoss {
     const g = this.partGain();
     const pa = host.playerR * host.playerR;
     for (let n = 1; n < 60; n++) {
-      const mother = this.mass0 * (1 - COLONY.seedLoss * (this.caught + n));
+      const mother = this.mass0 * (1 - COLONY.seedLoss * (this.caught + n)) + this.fed;
       if (mother < pa + n * g) {
         return n;
       }
@@ -4004,5 +4016,6 @@ export const COLONY_BOSS: BossDef = {
   partEmptyColor: 0x3a_44_20,
   cue: "CATCH SEEDS",
   devourCue: "TOUCH TO DEVOUR",
+  feast: true,
   create: (host, x, y) => new ColonyBoss(host, x, y),
 };
