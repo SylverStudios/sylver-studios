@@ -132,15 +132,15 @@ export const THREAT = {
   sendCallLead: 0.6,
   sendKeep: 1,
   sendReach: 0.5,
+  sendIntro: 5,
+  sendRoster: [
+    [],
+    ["bacillus", "paramecium", "amoeba", "rotifer"],
+    ["bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
+    ["bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
+    ["bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
+  ] as ReadonlyArray<ReadonlyArray<string>>,
 } as const;
-
-const SEND_ROSTER: ReadonlyArray<string> = [
-  "bacillus",
-  "vibrio",
-  "paramecium",
-  "amoeba",
-  "rotifer",
-];
 
 function announced(c: Creature, host: ThreatHost): boolean {
   return !(host.unannounced?.(c.species.id) ?? false);
@@ -381,6 +381,7 @@ export class DishThreats implements StageThreats, ThreatReader {
   private readonly turning = new Set<number>();
   private lastPulse = Number.NEGATIVE_INFINITY;
   private calm = Number.NEGATIVE_INFINITY;
+  private sendBandAt = Number.POSITIVE_INFINITY;
   private sent: Sent | undefined;
   private readonly sendCool = new Map<number, number>();
   private stepDt = 0;
@@ -811,10 +812,17 @@ export class DishThreats implements StageThreats, ThreatReader {
       return;
     }
     const quiet = t - this.calm;
+    const band = DishThreats.band(host.player.r);
+    if (band < THREAT.sendFrom) {
+      this.sendBandAt = Number.POSITIVE_INFINITY;
+    } else if (this.sendBandAt === Number.POSITIVE_INFINITY) {
+      this.sendBandAt = t;
+    }
     if (
       host.graceR > 0 ||
       t < THREAT.openAt ||
-      DishThreats.band(host.player.r) < THREAT.sendFrom ||
+      band < THREAT.sendFrom ||
+      t - this.sendBandAt < THREAT.sendIntro ||
       quiet < THREAT.sendQuiet - THREAT.sendCallLead
     ) {
       this.sent = undefined;
@@ -846,12 +854,14 @@ export class DishThreats implements StageThreats, ThreatReader {
       s.next = t + THREAT.sendEvery;
       return;
     }
+    const roster = THREAT.sendRoster[band] ?? [];
     let best: Sent | undefined;
     let bestEta = Number.POSITIVE_INFINITY;
     let able = 0;
     const sp = len(p.vx, p.vy) || 1;
     for (const c of host.creatures) {
-      const kind = this.sendable(c, host) ? this.sendKind(c) : undefined;
+      const kind =
+        roster.includes(c.species.id) && this.sendable(c, host) ? this.sendKind(c) : undefined;
       const abeam = kind === "inhale" ? -c.r : c.r;
       if (!kind || (c.x - p.x) * p.vx + (c.y - p.y) * p.vy <= abeam * sp) {
         continue;
@@ -871,7 +881,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     }
     if (able < THREAT.sendKeep && t - this.lastCall >= THREAT.sendCall) {
       this.lastCall = t;
-      this.call = SEND_ROSTER;
+      this.call = roster;
     }
   }
 
