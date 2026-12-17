@@ -384,13 +384,13 @@ export class VeinFx {
               : 0.5 + 0.5 * Math.sin((nowMs / 1000) * flickerRate(20));
           const gx = c.x + Math.cos(c.heading) * VEIN_DAM.frac * c.r;
           const gy = c.y + Math.sin(c.heading) * VEIN_DAM.frac * c.r;
-          g.fillStyle(DANGER, 0.05 + 0.1 * k);
+          g.fillStyle(DANGER, 0.08 + 0.16 * k);
           g.fillCircle(gx, gy, c.r);
-          g.lineStyle(Math.max(1.5, c.r * 0.05), DANGER, (0.25 + 0.5 * k) * (0.6 + 0.4 * pulse));
+          g.lineStyle(Math.max(2, c.r * 0.07), DANGER, (0.4 + 0.5 * k) * (0.6 + 0.4 * pulse));
           g.strokeCircle(gx, gy, c.r);
-          g.lineStyle(Math.max(2, c.r * 0.08), HAZARD, 0.3 + 0.5 * k);
+          g.lineStyle(Math.max(2.5, c.r * 0.1), AMBER, 0.45 + 0.5 * k);
           g.beginPath();
-          g.arc(c.x, c.y, c.r * 1.06, c.heading - 1.1, c.heading + 1.1);
+          g.arc(c.x, c.y, c.r * 1.14, c.heading - 1.1, c.heading + 1.1);
           g.strokePath();
           break;
         }
