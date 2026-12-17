@@ -277,6 +277,7 @@ export class AttackLedger {
       covMs: 0,
       gap: Number.POSITIVE_INFINITY,
       hit: false,
+      target: e.target,
       bolt: {
         arc: e.arc,
         a: e.a,

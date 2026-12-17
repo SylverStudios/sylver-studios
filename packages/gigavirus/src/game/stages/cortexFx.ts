@@ -134,8 +134,10 @@ export class CortexFx implements StageFx {
     }
     const g = this.under;
     const w = this.px(1);
+    const sim = this.api.sim;
     arena.forEachLink((a, b) => {
-      if (!a.alive || !b.alive || !this.segInView(view, a.x, a.y, b.x, b.y)) {
+      const shown = a.alive && b.alive && !sim.veiled(a) && !sim.veiled(b);
+      if (!shown || !this.segInView(view, a.x, a.y, b.x, b.y)) {
         return;
       }
       g.lineStyle(w, CYAN, 0.07 * this.fade);

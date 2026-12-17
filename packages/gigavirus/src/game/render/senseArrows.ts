@@ -33,7 +33,7 @@ export class SenseArrows {
     this.best.length = 0;
     this.bestD.length = 0;
     for (const c of sim.creatures) {
-      if (!sim.isPrey(c)) {
+      if (!sim.isPrey(c) || sim.veiled(c)) {
         continue;
       }
       const onScreen =

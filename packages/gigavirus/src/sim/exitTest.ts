@@ -23,6 +23,8 @@ export interface ExitWorld {
   pull(x: number, y: number, t: number, out: { x: number; y: number }): void;
   /** Whether a swimmer at `body`, t seconds ahead, comes within `keep` of anything that can hurt her. */
   struck(body: PlayerBody, t: number, keep: number): boolean;
+  /** Slows a swimmer at `body`, t seconds ahead, the way the stage's fields cap her speed. */
+  slow?(body: PlayerBody, t: number): void;
 }
 
 export interface ExitRules {
@@ -144,6 +146,7 @@ export function exitClear(host: ThreatHost, world: ExitWorld, rules: ExitRules):
         body.x += (body.vx + flow.x + water.x) * step;
         body.y += (body.vy + flow.y + water.y) * step;
         slideOnDish(body, host.arenaR, TUNING.player.wallFriction, step);
+        world.slow?.(body, t);
         if (world.struck(body, t, keep)) {
           clear = false;
         }
