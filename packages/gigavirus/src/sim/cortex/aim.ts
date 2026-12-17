@@ -17,10 +17,12 @@ import { CORTEX_SPECIES } from "./species.ts";
 /** The Cortex feed's aimed pressure: microglia cut-offs and link crossings, paced by band. */
 export const CORTEX_AIM = {
   edges: [15, 22.5, 32.5, 47.5],
-  perMin: [6.5, 18, 24, 26, 28],
+  perMin: [6.5, 34, 36, 28, 32],
+  perMinTouch: [6.5, 18, 24, 26, 28],
   reads: [1, 2, 2, 2, 3],
   jitter: 0.2,
-  retry: 0.15,
+  retry: 0.08,
+  retryTouch: 0.15,
   readReach: 0.75,
   react: 0.23,
   reactTouch: 0.4,
@@ -81,6 +83,10 @@ export const CORTEX_AIM = {
   rimStep: 0.05,
   rimHorizon: 3,
   rimInset: 16,
+  denyFrom: 1,
+  denyFromTouch: 2,
+  denyAt: [0.2, 0.5, 0.8, 1] as const,
+  denyReach: 0.45,
 } as const;
 
 /** Telegraph kind of a microglia bunching for a cut-off: body language only, no ring. */
@@ -97,8 +103,11 @@ export interface LinkTiming {
   width: number;
 }
 
-/** What the aim may ask of a link: the feed aimed it across her route, or across a rim rider's lane. */
-export type LinkTarget = "cross" | "rim";
+/**
+ * What the aim may ask of a link: the feed aimed it across her route, across a rim rider's
+ * lane, or, as a second choice, to close a lane beside the travel she is projected to make.
+ */
+export type LinkTarget = "cross" | "rim" | "deny";
 
 export interface AimArena {
   readonly arcs: { readonly arcs: ReadonlyArray<Arc>; busy(id: number): boolean };
@@ -207,6 +216,7 @@ export interface AimMetrics {
   chases: number;
   crosses: number;
   rims: number;
+  denials: number;
   cancels: number;
   refused: number;
 }
@@ -238,6 +248,22 @@ interface Ends {
   ay: number;
   bx: number;
   by: number;
+}
+
+interface Nearest {
+  x: number;
+  y: number;
+  d: number;
+}
+
+function nearestOn(e: Ends, x: number, y: number): Nearest {
+  const vx = e.bx - e.ax;
+  const vy = e.by - e.ay;
+  const l2 = vx * vx + vy * vy;
+  const u = l2 > 0 ? clamp(((x - e.ax) * vx + (y - e.ay) * vy) / l2, 0, 1) : 0;
+  const nx = e.ax + vx * u;
+  const ny = e.ay + vy * u;
+  return { x: nx, y: ny, d: len(x - nx, y - ny) };
 }
 
 /** The two ends of the arc a link between a and b burns along, inset into each body. */
@@ -338,6 +364,7 @@ export class CortexAim {
     chases: 0,
     crosses: 0,
     rims: 0,
+    denials: 0,
     cancels: 0,
     refused: 0,
   };
@@ -380,21 +407,32 @@ export class CortexAim {
     }
     const band = aimBand(host.player.r);
     if (this.openReads(host) >= CORTEX_AIM.reads[band]) {
-      this.planAt = t + CORTEX_AIM.retry;
+      this.planAt = t + this.retry(host);
       return;
     }
-    const plans = [...this.interceptPlans(host, gate), ...this.linkPlans(host, arena, band)];
-    plans.sort((p, q) => p.score - q.score);
+    const first = [...this.interceptPlans(host, gate), ...this.linkPlans(host, arena, band)];
+    if (
+      this.commitFirst(host, arena, first) ||
+      this.commitFirst(host, arena, this.denyPlans(host, arena, band))
+    ) {
+      this.nextAt = t + this.gap(band, host.touch === true);
+      return;
+    }
+    this.planAt = t + this.retry(host);
+  }
+
+  /** Commits the best of these plans that proves its way out, if any does. */
+  private commitFirst(host: ThreatHost, arena: AimArena, plans: Array<Plan>): boolean {
     const react = host.touch ? CORTEX_AIM.reactTouch : CORTEX_AIM.react;
+    plans.sort((p, q) => p.score - q.score);
     for (const plan of plans.slice(0, CORTEX_AIM.tries)) {
       if (this.proves(host, plan, react)) {
         this.commit(host, arena, plan);
-        this.nextAt = t + this.gap(band);
-        return;
+        return true;
       }
       this.metrics.refused++;
     }
-    this.planAt = t + CORTEX_AIM.retry;
+    return false;
   }
 
   guide(c: Creature, host: ThreatHost, out: Steer): void {
@@ -436,7 +474,7 @@ export class CortexAim {
     ) {
       return false;
     }
-    this.chaseTry.set(c.id, t + CORTEX_AIM.retry);
+    this.chaseTry.set(c.id, t + this.retry(host));
     if (this.interceptBand(host) && this.cut(host, c, 0, CORTEX_AIM.bunch)) {
       return false;
     }
@@ -446,7 +484,7 @@ export class CortexAim {
       return false;
     }
     this.metrics.chases++;
-    this.nextAt = t + this.gap(aimBand(p.r));
+    this.nextAt = t + this.gap(aimBand(p.r), host.touch === true);
     return true;
   }
 
@@ -520,8 +558,13 @@ export class CortexAim {
     return false;
   }
 
-  private gap(band: number): number {
-    return (60 / CORTEX_AIM.perMin[band]) * (1 + CORTEX_AIM.jitter * this.rng.range(-1, 1));
+  private retry(host: ThreatHost): number {
+    return host.touch ? CORTEX_AIM.retryTouch : CORTEX_AIM.retry;
+  }
+
+  private gap(band: number, touch: boolean): number {
+    const perMin = touch ? CORTEX_AIM.perMinTouch : CORTEX_AIM.perMin;
+    return (60 / perMin[band]) * (1 + CORTEX_AIM.jitter * this.rng.range(-1, 1));
   }
 
   private interceptBand(host: ThreatHost): boolean {
@@ -1073,6 +1116,51 @@ export class CortexAim {
     return out;
   }
 
+  /**
+   * The second choice when no true crossing qualifies: a link that closes a lane beside the
+   * travel she is projected to make over the next second, drawn where she can read its
+   * nearest point, never one already on her.
+   */
+  private denyPlans(host: ThreatHost, arena: AimArena, band: number): Array<Plan> {
+    const out: Array<Plan> = [];
+    const route = this.route(host);
+    if (
+      !route ||
+      !arena.previewDone ||
+      band < (host.touch ? CORTEX_AIM.denyFromTouch : CORTEX_AIM.denyFrom)
+    ) {
+      return out;
+    }
+    const p = host.player;
+    const inner = band >= CORTEX_AIM.moverBands[0] && band <= CORTEX_AIM.moverBands[1];
+    const timing = arena.linkTiming();
+    const reach = timing.width + p.r + CORTEX_AIM.denyReach * host.topSpeed;
+    for (const [a, b] of arena.aimPairs(host.edibleR, inner)) {
+      const e = linkEnds(a, b);
+      const near = nearestOn(e, p.x, p.y);
+      if (near.d <= timing.width + p.r || !this.readsAt(host, near.x, near.y)) {
+        continue;
+      }
+      let best = Number.POSITIVE_INFINITY;
+      for (const tau of CORTEX_AIM.denyAt) {
+        const d = segDist(e.ax, e.ay, e.bx, e.by, p.x + route.wx * tau, p.y + route.wy * tau);
+        best = Math.min(best, d);
+      }
+      if (best > reach) {
+        continue;
+      }
+      out.push({
+        kind: "link",
+        a,
+        b,
+        target: "deny",
+        charge: timing.charge,
+        score: best / reach,
+      });
+    }
+    return out;
+  }
+
   private commit(host: ThreatHost, arena: AimArena, plan: Plan): void {
     const t = host.time;
     if (plan.kind === "link") {
@@ -1081,6 +1169,8 @@ export class CortexAim {
         if (plan.target === "rim") {
           this.metrics.rims++;
           this.ride = 0;
+        } else if (plan.target === "deny") {
+          this.metrics.denials++;
         } else {
           this.metrics.crosses++;
         }

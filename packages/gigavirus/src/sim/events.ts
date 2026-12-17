@@ -84,7 +84,7 @@ export type SimEvent =
       width: number;
       harmless: boolean;
       /** Set when the feed aimed it: across her route, or across a rim rider's lane. */
-      target?: "cross" | "rim";
+      target?: "cross" | "rim" | "deny";
     }
   | { type: "linkFire"; arc: number }
   | { type: "linkEnd"; arc: number }

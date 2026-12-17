@@ -53,6 +53,42 @@ function rimRun(walled: boolean): AimMetrics {
   return cortexThreatsOf(sim.stageThreats)!.aim.metrics;
 }
 
+interface DenyRun {
+  tells: Array<string>;
+  charge: number;
+  budget: number;
+  hurt: boolean;
+}
+
+/** A neuron pair level with her route at height y while she swims right under a fixed view. */
+function deny(y: number, thumb: boolean): DenyRun {
+  const sim = openSim();
+  sim.setControlZones(thumb ? [{ x: 550 / 900, y: (y + 380) / 700, r: 0.2 }] : []);
+  sim.setPlayerRadius(18);
+  const arena = cortexArenaOf(sim.twist)!;
+  arena.previewDone = true;
+  const p = sim.player;
+  p.x = -350;
+  p.y = 0;
+  sim.debugSpawn("neuron", -60, y, 40).noCull = true;
+  sim.debugSpawn("neuron", 260, y, 40).noCull = true;
+  const tells: Array<string> = [];
+  let charge = 0;
+  let hurt = false;
+  for (let i = 0; i < 60 * 2.5; i++) {
+    sim.step(dt, right);
+    for (const e of sim.drainEvents()) {
+      if (e.type === "linkTell") {
+        tells.push(e.target ?? "scheduled");
+        charge = arena.arcs.arcs.find((x) => x.id === e.arc)!.charge;
+      } else if (e.type === "hit") {
+        hurt = true;
+      }
+    }
+  }
+  return { tells, charge, budget: arena.linkTiming().charge, hurt };
+}
+
 describe("the Cortex aim", () => {
   it("finds where a straight route crosses a link, inset into both ends", () => {
     const a = { x: -200, y: 100, r: 20 };
@@ -206,6 +242,15 @@ describe("the Cortex aim", () => {
     expect(charge).toBeLessThanOrEqual(budget + CORTEX_AIM.crossHold + 1e-9);
     expect(fireAt - tellAt).toBeCloseTo(charge, 1);
     expect(Math.abs(crossAt - fireAt)).toBeLessThan(0.5);
+  });
+
+  it("gives an idle slot a second-choice denial beside her projected travel, only where she can read it", () => {
+    const beside = deny(100, false);
+    expect(beside.tells[0]).toBe("deny");
+    expect(beside.charge).toBeGreaterThanOrEqual(beside.budget - 1e-9);
+    expect(beside.hurt).toBe(false);
+    expect(deny(100, true).tells).not.toContain("deny");
+    expect(deny(250, false).tells).not.toContain("deny");
   });
 
   it("keeps one unresolved read at a time in the first band", () => {
