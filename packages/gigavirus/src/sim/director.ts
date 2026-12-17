@@ -59,10 +59,11 @@ const VARIANCE_MAX = 1.25;
 const INTRO_SLACK = 0.12;
 /**
  * A stage's debut examples: sized `lead` over their ratio for the growth before she sees them,
- * replaced once they fall `slack` under or stay unseen for `wait` seconds. Off restores the
- * plain spawns.
+ * replaced once they fall `slack` under or stay unseen for `wait` seconds, and announced only
+ * once the whole body is `inset` inside the view, below the top `hud` share of it (the score
+ * and bars) and clear of the thumbs. Off restores the plain spawns.
  */
-export const DEBUT = { on: true, lead: 1.01, slack: 0.05, wait: 8 };
+export const DEBUT = { on: true, lead: 1.01, slack: 0.05, wait: 8, inset: 8, hud: 0.2 };
 /** Where a stage's prepared first example comes in: the view edge ahead of her, off her line. */
 const DEBUT_AIM = { lean: 2, spread: 0.6, inboard: 0 };
 const BRING_RED = 1.08;

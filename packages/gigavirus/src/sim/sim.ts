@@ -12,7 +12,7 @@ import { cortexArenaOf } from "./cortex/arena.ts";
 import { CortexThreats, cortexThreatsOf } from "./cortex/threats.ts";
 import { Feast } from "./feast.ts";
 import { feedPaceGain } from "./feedPace.ts";
-import { touchesView, underControl } from "./threatGate.ts";
+import { inView, touchesView, underControl } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
 import type { HitCredit, SimEvent } from "./events.ts";
@@ -223,6 +223,9 @@ export class Sim {
   private readonly introduced = new Map<string, number>();
   private lastDebut = Number.NEGATIVE_INFINITY;
   private readonly debutExamples = new Map<string, { at: number; ids: Set<number> }>();
+  private readonly firstTold = new Set<string>();
+  private readonly everPrepared = new Set<string>();
+  private lastFirstTell = Number.NEGATIVE_INFINITY;
   view: ViewRect;
   private controlZones: ReadonlyArray<ViewZone> = [];
   boss: ApexBoss | null = null;
@@ -401,6 +404,19 @@ export class Sim {
 
   emit(event: SimEvent): void {
     this.events.push(event);
+    if (event.type === "alert" || event.type === "enemyWindup") {
+      const id = this.byId.get(event.id)?.species.id;
+      if (id && this.debutPlan(id) && !this.firstTold.has(id)) {
+        this.firstTold.add(id);
+        this.lastFirstTell = this.time;
+      }
+    }
+  }
+
+  /** Whether a debuted class's first tell may start now: a debut gap clear of the last announcement. */
+  private firstTellClear(id: string): boolean {
+    const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
+    return !this.debutPlan(id) || this.firstTold.has(id) || this.time - this.lastDebut >= gap;
   }
 
   setView(view: ViewRect): void {
@@ -756,7 +772,7 @@ export class Sim {
 
   private announceThreats(): void {
     const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
-    if (this.time - this.lastDebut < gap) {
+    if (this.time - this.lastDebut < gap || this.time - this.lastFirstTell < gap) {
       return;
     }
     const twist = this.twist;
@@ -786,9 +802,13 @@ export class Sim {
       if (plan && !this.debutReady(c, plan, er)) {
         continue;
       }
-      const shown = clear
-        ? this.clearlyShown(c)
-        : c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+      const shown = plan
+        ? inView(v, c.x, c.y, c.r, DEBUT.inset) &&
+          c.y - c.r > v.y + v.h * DEBUT.hud &&
+          !underControl(v, this.controlZones, c.x, c.y, c.r)
+        : clear
+          ? this.clearlyShown(c)
+          : c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
       if (shown) {
         return c;
       }
@@ -2889,6 +2909,7 @@ export class Sim {
       const c = this.spawnCreature(def, x, y, size, g);
       const ids = prep?.ids ?? new Set<number>();
       ids.add(c.id);
+      this.everPrepared.add(def.id);
       this.debutExamples.set(def.id, { at: this.time, ids });
       return c;
     }
@@ -2896,16 +2917,16 @@ export class Sim {
   }
 
   /**
-   * Whether `c` can carry its class's announcement: red, and the prepared example when there is
-   * one; otherwise an ungated class needs a body within the slack of its ratio.
+   * Whether `c` can carry its class's announcement: red, and the live prepared example once the
+   * class has had one; otherwise an ungated class needs a body within the slack of its ratio.
    */
   private debutReady(c: Creature, plan: { ratio: number }, er: number): boolean {
     if (c.r < er) {
       return false;
     }
     const prep = this.debutExample(c.species.id);
-    if (prep) {
-      return prep.ids.has(c.id);
+    if (prep || this.everPrepared.has(c.species.id)) {
+      return prep?.ids.has(c.id) === true;
     }
     return (
       (c.species.minProgress ?? 0) > 0 ||
@@ -2926,21 +2947,18 @@ export class Sim {
     return DEBUT.on ? this.stage.debuts?.[id] : undefined;
   }
 
-  /** A class's prepared first example while any of it is alive, red and within the slack of its ratio. */
+  /** A class's prepared first example while any of it is alive, red and within the slack of its ratio either way. */
   private debutExample(id: string): { at: number; ids: Set<number> } | undefined {
     const prep = this.debutExamples.get(id);
     if (!prep) {
       return undefined;
     }
-    const plan = this.debutPlan(id);
-    const most = plan ? this.debutRadius(plan) : 0;
-    const least = Math.max(
-      this.edibleRadius(),
-      Math.min(((plan?.ratio ?? 0) - DEBUT.slack) * this.player.r, most - 1e-6),
-    );
+    const ratio = this.debutPlan(id)?.ratio ?? 0;
+    const least = Math.max(this.edibleRadius(), (ratio - DEBUT.slack) * this.player.r);
+    const most = (ratio + DEBUT.slack) * this.player.r;
     for (const cid of prep.ids) {
       const c = this.byId.get(cid);
-      if (c?.alive && c.r >= least) {
+      if (c?.alive && c.r >= least && c.r <= most) {
         return prep;
       }
     }
@@ -3056,6 +3074,7 @@ export class Sim {
         emit: (e) => this.emit(e),
         flowAt: (x, y, out) => this.flowAt(x, y, out),
         debuted: this.seenThreats,
+        firstTellClear: (id) => this.firstTellClear(id),
         unannounced: (id) =>
           (this.director.resident(id) && !this.seenThreats.has(id)) || this.director.guarded(id),
         calm: (c) => this.director.harmless(c),

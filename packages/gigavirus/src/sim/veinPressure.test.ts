@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
-import { aliveCap } from "./director.ts";
+import { aliveCap, DEBUT } from "./director.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES } from "./species.ts";
 import { stageById } from "./stages.ts";
@@ -138,6 +138,10 @@ describe("Vein size windows", () => {
   it.each([51, 92])(
     "space an idle player's first looks 3 s apart once the late monocyte supply starts (seed %i)",
     (seed) => {
+      DEBUT.on = false;
+      onTestFinished(() => {
+        DEBUT.on = true;
+      });
       const sim = new Sim({ seed, stageId: "vein" });
       sim.godMode = true;
       const looks = new Map<string, number>();
@@ -200,6 +204,55 @@ describe("Vein size windows", () => {
       expect(attacks.size).toBeGreaterThan(0);
       for (const [kind, at] of attacks) {
         expect(debuts.get(kind) ?? Infinity).toBeLessThanOrEqual(at);
+      }
+    },
+  );
+
+  it.each([5, 7, 11])(
+    "announce each first example at its ratio, fully in view, and keep every class's first tell a debut gap from any announcement (seed %i)",
+    (seed) => {
+      const sim = new Sim({ seed, stageId: "vein" });
+      sim.godMode = true;
+      const plan = stageById("vein").debuts ?? {};
+      const debuts: Array<number> = [];
+      const firsts: Array<number> = [];
+      const told = new Set<string>();
+      for (const at of [0.1, 0.19, 0.32, 0.5]) {
+        holdAt(
+          sim,
+          at,
+          20,
+          () => {
+            for (const e of sim.drainEvents()) {
+              const c = e.type === "threatDebut" ? sim.creatureById(e.id) : undefined;
+              if (c) {
+                debuts.push(sim.time);
+                const ratio = plan[c.species.id]?.ratio ?? 0;
+                expect(Math.abs(c.r / sim.player.r - ratio)).toBeLessThanOrEqual(0.05 + 1e-9);
+                expect(c.r).toBeGreaterThanOrEqual(sim.edibleRadius());
+                const v = sim.view;
+                expect(c.x - c.r).toBeGreaterThanOrEqual(v.x);
+                expect(c.x + c.r).toBeLessThanOrEqual(v.x + v.w);
+                expect(c.y + c.r).toBeLessThanOrEqual(v.y + v.h);
+              }
+              if (e.type === "alert" || e.type === "enemyWindup") {
+                const kind = sim.creatureById(e.id)?.species.id;
+                if (kind && kind in plan && !told.has(kind)) {
+                  told.add(kind);
+                  firsts.push(sim.time);
+                }
+              }
+            }
+          },
+          true,
+        );
+      }
+      expect(debuts.length).toBeGreaterThanOrEqual(3);
+      expect(firsts.length).toBeGreaterThan(0);
+      for (const t of firsts) {
+        for (const d of debuts) {
+          expect(Math.abs(t - d)).toBeGreaterThanOrEqual(3 - 1e-9);
+        }
       }
     },
   );

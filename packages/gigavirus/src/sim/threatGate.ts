@@ -44,6 +44,8 @@ export interface ThreatHost {
   touch?: boolean;
   bossOwns(id: number): boolean;
   debuted?: ReadonlySet<string>;
+  /** Whether a class's first tell may start now, clear of the last announcement. */
+  firstTellClear?(speciesId: string): boolean;
   unannounced?(speciesId: string): boolean;
   /** A body that must not threaten yet: no attack, alert or pull is admitted for it. */
   calm?(c: Creature): boolean;
