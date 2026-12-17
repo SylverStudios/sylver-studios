@@ -49,6 +49,8 @@ export interface StageTwist {
   recue?(time: number): void;
   flowAt?(x: number, y: number, time: number, out: Vec2): void;
   botSteer?(player: { x: number; y: number; r: number }, out: Vec2): void;
+  /** Whether an off-screen creature of a species not yet introduced stops holding the debut ladder. */
+  waivesIntro?(c: Creature): boolean;
 }
 
 export type TwistFactory = (arenaR: number) => StageTwist;

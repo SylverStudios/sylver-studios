@@ -595,7 +595,7 @@ export class Sim {
         continue;
       }
       const inside = c.x > v.x && c.x < v.x + v.w && c.y > v.y && c.y < v.y + v.h;
-      if (inside && !underControl(v, this.controlZones, c.x, c.y)) {
+      if (inside ? !underControl(v, this.controlZones, c.x, c.y) : this.twist?.waivesIntro?.(c)) {
         this.introduced.set(def.id, this.time);
       }
     }

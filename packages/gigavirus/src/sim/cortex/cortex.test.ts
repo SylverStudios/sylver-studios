@@ -1418,6 +1418,58 @@ describe("the Cortex warning clock", () => {
   }
 });
 
+describe("the Cortex debut ladder", () => {
+  it("debuts microglia for a player who never looks at the webs, one first sight per 3 s", () => {
+    const gate = CORTEX_SPECIES.microglia.minProgress ?? 0;
+    const gap = CORTEX_STAGE.director?.debutGap ?? 0;
+    const stalled: Array<number> = [];
+    let unseenWebs = 0;
+    for (let seed = 1; seed <= 32; seed++) {
+      const sim = cortexSim(seed, buildModifiers({}, "classic", 5));
+      sim.godMode = true;
+      const s = sim.stage;
+      const debuts: Array<{ species: string; at: number }> = [];
+      let microglia = 0;
+      for (const progress of [gate - 0.08, gate + 0.2]) {
+        const r = s.startRadius + (s.criticalRadius - s.startRadius) * progress;
+        for (let i = 0; i < 60 * 60; i++) {
+          sim.setPlayerRadius(r);
+          sim.setView(viewFor(sim));
+          const v = sim.view;
+          for (const e of stepN(sim, 1)) {
+            if (e.type === "threatDebut") {
+              const r = sim.creatures.find((c) => c.id === e.id)?.r ?? 0;
+              expect(Math.max(v.x - e.x, e.x - v.x - v.w, v.y - e.y, e.y - v.y - v.h)).toBeLessThan(
+                r,
+              );
+              debuts.push({ species: e.species, at: sim.time });
+            }
+          }
+          microglia = Math.max(
+            microglia,
+            sim.creatures.filter((c) => c.alive && c.species.id === "microglia").length,
+          );
+        }
+      }
+      if (microglia === 0) {
+        stalled.push(seed);
+      }
+      const species = debuts.map((d) => d.species);
+      expect(new Set(species).size).toBe(species.length);
+      for (let k = 1; k < debuts.length; k++) {
+        expect(debuts[k].at - debuts[k - 1].at).toBeGreaterThanOrEqual(gap - 1e-9);
+      }
+      const mg = species.indexOf("microglia");
+      const web = species.indexOf("astrocyte");
+      if (mg >= 0 && (web < 0 || web > mg)) {
+        unseenWebs++;
+      }
+    }
+    expect(stalled).toEqual([]);
+    expect(unseenWebs).toBeGreaterThan(0);
+  }, 120_000);
+});
+
 describe("Resistance in The Cortex", () => {
   const maxed = buildModifiers({}, "classic", 5);
 

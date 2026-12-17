@@ -726,6 +726,11 @@ export class CortexArena implements StageTwist, AimArena {
     return arc;
   }
 
+  /** The Cortex's webs are anchored: one placed off screen never drifts in, so it never holds the debut ladder. */
+  waivesIntro(c: Creature): boolean {
+    return c.species.behavior === "anchor";
+  }
+
   private watchPreview(host: TwistHost): void {
     if (this.previewDone) {
       return;
