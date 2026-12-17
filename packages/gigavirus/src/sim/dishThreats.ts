@@ -146,7 +146,7 @@ export const THREAT = {
 export const DISPATCH = { on: true };
 
 function announced(c: Creature, host: ThreatHost): boolean {
-  return !(host.unannounced?.(c.species.id) ?? false);
+  return !(host.unannounced?.(c.species.id) ?? false) && !(host.calm?.(c) ?? false);
 }
 
 const KIND_OF = new Map<string, DishAttackKind>([

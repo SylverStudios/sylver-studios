@@ -152,6 +152,7 @@ export class Director {
   private readonly placed = new Set<string>();
   private residentsPlaced = false;
   private readonly looks = new Map<string, number>();
+  private readonly calm = new Map<number, number>();
   private route:
     | { id: number; x: number; y: number; side: number; at: number; away: boolean; leaveAt: number }
     | undefined;
@@ -208,9 +209,9 @@ export class Director {
     return isGiant(c.species) && r?.id === c.id && (this.unseen.has(c.species.id) || r.away);
   }
 
-  /** A giant still under its unseen protection, or the routed one until 3 s after his look, cannot hurt on contact. */
+  /** A giant still under its unseen protection, or one routed or met before his look, cannot hurt on contact until 3 s after that look and clear of him. */
   harmless(c: Creature): boolean {
-    return isGiant(c.species) && (this.guarded(c.species.id) || this.route?.id === c.id);
+    return isGiant(c.species) && (this.guarded(c.species.id) || this.calm.has(c.id));
   }
 
   /** An unseen resident giant, or the routed one, keeps its own speed whatever its size. */
@@ -247,6 +248,7 @@ export class Director {
     this.unseen.clear();
     this.placed.clear();
     this.looks.clear();
+    this.calm.clear();
     this.route = undefined;
   }
 
@@ -258,6 +260,7 @@ export class Director {
     }
     this.markSeen(host, dt);
     this.routeGiant(host);
+    this.settleCalm(host);
     this.cullTimer -= dt;
     if (this.cullTimer <= 0) {
       this.cullTimer = 0.25;
@@ -745,6 +748,28 @@ export class Director {
       if (look >= GIANT_LOOK) {
         this.unseen.delete(id);
         this.looks.delete(id);
+        for (const c of host.creatures) {
+          if (c.alive && c.species.id === id && (this.calm.get(c.id) ?? -1) < 0) {
+            this.calm.set(c.id, host.time ?? 0);
+          }
+        }
+      }
+    }
+  }
+
+  private settleCalm(host: DirectorHost): void {
+    const now = host.time ?? 0;
+    for (const [id, at] of this.calm) {
+      const c = host.creatures.find((o) => o.id === id);
+      if (!c?.alive) {
+        this.calm.delete(id);
+        continue;
+      }
+      if (at < 0 || now - at < GIANT_LEAVE) {
+        continue;
+      }
+      if (len(c.x - host.playerX, c.y - host.playerY) - c.r - host.playerR > 0) {
+        this.calm.delete(id);
       }
     }
   }
@@ -829,6 +854,9 @@ export class Director {
     const side = Math.sign((pick.x - host.playerX) * nx + (pick.y - host.playerY) * ny) || 1;
     const q = this.crossing(host, pick, side);
     this.route = { id: pick.id, x: q.x, y: q.y, side, at: now, away: false, leaveAt: -1 };
+    if (!this.calm.has(pick.id)) {
+      this.calm.set(pick.id, -1);
+    }
   }
 
   private crossing(host: DirectorHost, c: Creature, side: number): Vec2 {

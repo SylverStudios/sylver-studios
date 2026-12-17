@@ -282,6 +282,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
     this.creatures.tuckOf = (c) => colonyTucked(this.sim, c);
+    this.creatures.calmOf = (c) => this.sim.giantCalm(c);
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
     this.creatures.skinOf = (c) =>

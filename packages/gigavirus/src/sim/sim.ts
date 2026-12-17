@@ -15,7 +15,7 @@ import { touchesView, underControl } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
 import type { HitCredit, SimEvent } from "./events.ts";
-import { approachAngle, clamp, clamp01, len, TAU } from "./math.ts";
+import { approachAngle, clamp, clamp01, len, TAU, wrapAngle } from "./math.ts";
 import { applyRunMods, NEUTRAL_MODS } from "./meta/modifiers.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
 import { newMutationState } from "./mutationState.ts";
@@ -894,7 +894,9 @@ export class Sim {
           }
         : undefined,
       admitAlert: gate?.admitAlert
-        ? (c) => this.inWorldUnits(c, () => hunting?.admitAlert?.(c, this.threatHost()) ?? false)
+        ? (c) =>
+            !this.director.harmless(c) &&
+            this.inWorldUnits(c, () => hunting?.admitAlert?.(c, this.threatHost()) ?? false)
         : undefined,
       releaseTell: gate?.releaseTell
         ? (c) => gate.releaseTell?.(c, this.threatHost()) ?? true
@@ -1058,6 +1060,9 @@ export class Sim {
       c.vx += out.ax * haste * dt;
       c.vy += out.ay * haste * dt;
       this.integrateCreature(c, dt, out.cap * haste);
+      if (this.director.harmless(c)) {
+        this.mouthAway(c, dt);
+      }
       if (c.species.behavior === "vortex" && c.r >= this.edibleRadius()) {
         const pulse = this.threats?.pull(c, this.time);
         if (pulse) {
@@ -1067,6 +1072,24 @@ export class Sim {
         }
       }
     }
+  }
+
+  private mouthAway(c: Creature, dt: number): void {
+    const p = this.player;
+    const away = Math.atan2(c.y - p.y, c.x - p.x);
+    if (Math.abs(wrapAngle(c.heading - away)) > Math.PI / 2) {
+      c.heading = approachAngle(c.heading, away, 4 * dt);
+    }
+  }
+
+  /** The rotifer whose inhale or vortex moved the player this step, or 0. */
+  pulledBy(): number {
+    return this.pullOnPlayer()?.pullBy ?? 0;
+  }
+
+  /** A giant that cannot hurt yet: unseen, or met and not yet 3 s past his look and clear of him. */
+  giantCalm(c: Creature): boolean {
+    return this.director.harmless(c);
   }
 
   private integrateCreature(c: Creature, dt: number, cap: number): void {
@@ -1180,7 +1203,7 @@ export class Sim {
       if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible || p.r >= rot.r) {
         continue;
       }
-      if (rot.vortex <= 0.05 || this.threats?.pull(rot, this.time)) {
+      if (rot.vortex <= 0.05 || this.director.harmless(rot) || this.threats?.pull(rot, this.time)) {
         continue;
       }
       const range = vortexRange(rot);
@@ -2871,6 +2894,7 @@ export class Sim {
         debuted: this.seenThreats,
         unannounced: (id) =>
           (this.director.resident(id) && !this.seenThreats.has(id)) || this.director.guarded(id),
+        calm: (c) => this.director.harmless(c),
         veiled: (c) => this.veiled(c),
         steer: (body, mx, my, dt) => stepPlayerVelocity(body, mx, my, this.moveStats(), dt, false),
       };

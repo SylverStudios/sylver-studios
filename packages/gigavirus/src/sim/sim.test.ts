@@ -34,6 +34,44 @@ function run(seed: number): Array<string | number> {
 }
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
 
+function abandonedRoute() {
+  const sim = new Sim({ seed: 1 });
+  sim.setView(viewFor(sim, 0.46));
+  sim.step(dt, idle);
+  for (const c of sim.creatures) {
+    c.noCull = true;
+  }
+  sim.time = graceOf("dish") + 1;
+  const far = { x: 5000, y: 5000, w: 240, h: 522 };
+  const move = { moveX: 1, moveY: 0, lunge: false };
+  let rot: Creature | undefined;
+  for (let i = 0; i < 120 && !rot; i++) {
+    sim.setView(far);
+    sim.step(dt, move);
+    rot = sim.creatures.find((c) => c.alive && sim.giantRoute(c) && sim.patrolling(c));
+  }
+  for (let t = 0; t < 3 && sim.giantRoute(rot!); t += dt) {
+    sim.setView(far);
+    sim.step(dt, idle);
+  }
+  expect(sim.giantRoute(rot!)).toBeUndefined();
+  expect(sim.threatHost().unannounced?.(rot!.species.id)).toBe(true);
+  return { sim, rot: rot!, far };
+}
+
+function sitOn(sim: Sim, c: Creature, overlap: number): void {
+  const p = sim.player;
+  c.x = p.x + c.r + p.r - overlap;
+  c.y = p.y;
+  c.vx = 0;
+  c.vy = 0;
+}
+
+function watch(sim: Sim, c: Creature) {
+  const p = sim.player;
+  return { x: (c.x + p.x) / 2 - 300, y: p.y - 300, w: 600, h: 600 };
+}
+
 function graceOf(stageId: string): number {
   const d = STAGES.find((s) => s.id === stageId)?.director;
   return (
@@ -620,6 +658,109 @@ describe("spawn director", () => {
         expect(sim.patrolling(c)).toBe(false);
       }
     }
+  });
+
+  for (const [seed, overlap] of [
+    [291, 14.24],
+    [40, 20.04],
+  ] as const) {
+    it(`never arms a giant under the swimmer after its route was abandoned before the look: SLOP-19's mortal seed ${seed}, ${overlap} units deep`, () => {
+      const { sim, rot } = abandonedRoute();
+      const p = sim.player;
+      const struck: Array<SimEvent> = [];
+      for (let t = 0; t < 1.1 + 4; t += dt) {
+        sitOn(sim, rot, overlap);
+        sim.setView(watch(sim, rot));
+        sim.step(dt, idle);
+        for (const e of sim.drainEvents()) {
+          if (("id" in e && e.id === rot.id) || (e.type === "hit" && e.byId === rot.id)) {
+            struck.push(e);
+          }
+        }
+        expect(sim.giantCalm(rot)).toBe(true);
+      }
+      expect(sim.threatHost().unannounced?.(rot.species.id)).toBe(false);
+      expect(
+        struck.filter((e) => e.type === "hit" || e.type === "dishTell" || e.type === "alert"),
+      ).toEqual([]);
+      rot.x = p.x + rot.r + p.r + 40;
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+      expect(sim.giantCalm(rot)).toBe(false);
+    });
+  }
+
+  it("lets a rotifer that met its look exert no pull and start no inhale through its 3 s leave: SLOP-19's mortal seed 21", () => {
+    const sim = new Sim({ seed: 1 });
+    sim.setView(viewFor(sim, 0.46));
+    sim.step(dt, idle);
+    for (const c of sim.creatures) {
+      c.noCull = true;
+    }
+    sim.time = graceOf("dish") + 1;
+    const rot = sim.creatures.find((c) => c.alive && c.species.id === "rotifer")!;
+    expect(sim.threatHost().unannounced?.("rotifer")).toBe(true);
+    const p = sim.player;
+    const beside = () => {
+      rot.x = p.x + rot.r + p.r + 30;
+      rot.y = p.y;
+      rot.vx = 0;
+      rot.vy = 0;
+    };
+    for (let t = 0; t < 1.1; t += dt) {
+      beside();
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+    }
+    expect(sim.threatHost().unannounced?.("rotifer")).toBe(false);
+    const own: Array<SimEvent> = [];
+    for (let t = 0; t < 2.8; t += dt) {
+      beside();
+      rot.heading = Math.PI;
+      rot.vortex = 1;
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+      own.push(...sim.drainEvents().filter((e) => "id" in e && e.id === rot.id));
+      expect(sim.giantCalm(rot)).toBe(true);
+      expect(sim.threats?.pull(rot, sim.time)).toBeUndefined();
+      expect(sim.pulledBy()).not.toBe(rot.id);
+    }
+    expect(own.filter((e) => e.type === "dishTell")).toEqual([]);
+    for (let t = 0; t < 0.5; t += dt) {
+      beside();
+      rot.heading = Math.PI;
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+    }
+    expect(sim.giantCalm(rot)).toBe(false);
+  });
+
+  it("keeps a met giant harmless while it leaves the view and comes back on top of the swimmer, until it is clear of him", () => {
+    const { sim, rot, far } = abandonedRoute();
+    const p = sim.player;
+    rot.x = p.x + rot.r + p.r + 30;
+    rot.y = p.y;
+    for (let t = 0; t < 1.1; t += dt) {
+      rot.vx = 0;
+      rot.vy = 0;
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+    }
+    for (let t = 0; t < 1.5; t += dt) {
+      sim.setView(far);
+      sim.step(dt, idle);
+    }
+    expect(sim.giantCalm(rot)).toBe(true);
+    for (let t = 0; t < 3; t += dt) {
+      sitOn(sim, rot, 12);
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+      expect(sim.giantCalm(rot)).toBe(true);
+      expect(sim.drainEvents().filter((e) => e.type === "hit" && e.byId === rot.id)).toEqual([]);
+    }
+    rot.x = p.x + rot.r + p.r + 40;
+    sim.step(dt, idle);
+    expect(sim.giantCalm(rot)).toBe(false);
   });
 
   it("scales a Dish creature's ordinary speed by (r/nominal)^.35, held to .9-1.1", () => {
