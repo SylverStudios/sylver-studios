@@ -655,6 +655,19 @@
     "bodyRadius": 13
   },
   {
+    "key": "boss.macrophage.lobe",
+    "file": "boss.macrophage.lobe.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 5,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 96.6,
+    "originX": 16,
+    "originY": 32
+  },
+  {
     "key": "boss.macrophage.bud",
     "file": "boss.macrophage.bud.png",
     "type": "sheet",
