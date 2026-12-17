@@ -824,6 +824,9 @@ export class VeinFx {
             c.telegraph <= VEIN_LOCK || Math.sin((nowMs / 1000) * flickerRate(28.6)) > -0.2
               ? 1
               : 0.45;
+          if (c.bracket) {
+            this.bracketSpots(g, c, k, flick);
+          }
           const half = (p.spread ?? 0.6) / 2;
           g.lineStyle(Math.max(2, c.r * 0.08), HAZARD, (0.5 + 0.5 * k) * flick);
           for (const side of [-1, 1]) {
@@ -851,6 +854,33 @@ export class VeinFx {
     }
     if (!services.art.has(ARM_TIP)) {
       this.drawArm(g, sim);
+    }
+  }
+
+  /**
+   * A bracket's two destinations through its tell: a ring where each antibody will rest, growing
+   * firmer as the tell runs and solid once its lock freezes them.
+   */
+  private bracketSpots(
+    g: Phaser.GameObjects.Graphics,
+    c: Creature,
+    k: number,
+    flick: number,
+  ): void {
+    const b = c.bracket;
+    if (!b) {
+      return;
+    }
+    const frozen = b.frozen;
+    const w = Math.max(1.5, b.r * 0.25);
+    for (const [x, y] of [
+      [b.ax, b.ay],
+      [b.bx, b.by],
+    ]) {
+      g.lineStyle(w, HAZARD, frozen ? 0.95 : (0.35 + 0.45 * k) * flick);
+      g.strokeCircle(x, y, b.r * (frozen ? 1.25 : 1.6 - 0.35 * k));
+      g.fillStyle(HAZARD, frozen ? 0.5 : 0.2 + 0.2 * k);
+      g.fillCircle(x, y, b.r * 0.3);
     }
   }
 

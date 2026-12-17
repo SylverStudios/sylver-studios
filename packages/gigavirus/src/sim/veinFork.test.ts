@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
+import { VEIN_BRACKET } from "./veinBracket.ts";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES } from "./species.ts";
@@ -22,6 +23,10 @@ function forkScene() {
 
 describe("B-cell fork", () => {
   it("bristles for .90 s, freezes its aim for the last .40 s, then forks two antibodies about that aim", () => {
+    VEIN_BRACKET.on = false;
+    onTestFinished(() => {
+      VEIN_BRACKET.on = true;
+    });
     const { sim, id } = forkScene();
     const b = sim.creatureById(id)!;
     const p = SPECIES.bcell.params;

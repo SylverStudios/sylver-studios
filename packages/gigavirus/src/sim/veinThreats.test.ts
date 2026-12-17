@@ -1,3 +1,4 @@
+import { VEIN_BRACKET } from "./veinBracket.ts";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { reactionBudget } from "./camera/reaction.ts";
 import type { SimEvent } from "./events.ts";
@@ -372,6 +373,10 @@ describe("Vein threat host", () => {
   ] as const)(
     "cancels a %s tell and clears its mark when it becomes edible",
     (kind, pr, x, cr, start, grown) => {
+      VEIN_BRACKET.on = false;
+      onTestFinished(() => {
+        VEIN_BRACKET.on = true;
+      });
       const sim = veinSim();
       sim.godMode = true;
       sim.setPlayerRadius(pr);
@@ -416,6 +421,10 @@ describe("Vein threat host", () => {
   });
 
   it("holds one volley group per shooter until its last antibody is gone and credits each antibody with its read charge", () => {
+    VEIN_BRACKET.on = false;
+    onTestFinished(() => {
+      VEIN_BRACKET.on = true;
+    });
     const sim = veinSim({ x: -700, y: -500, w: 1400, h: 1000 });
     sim.godMode = true;
     sim.setPlayerRadius(30);
@@ -461,6 +470,10 @@ describe("Vein threat host", () => {
   });
 
   it("never has more than three volley groups reserved or live, even when their shooters die", () => {
+    VEIN_BRACKET.on = false;
+    onTestFinished(() => {
+      VEIN_BRACKET.on = true;
+    });
     const sim = veinSim({ x: -700, y: -500, w: 1400, h: 1000 });
     sim.godMode = true;
     sim.setPlayerRadius(30);
@@ -1234,6 +1247,10 @@ describe.each(["lunge", "volley"] as const)("Vein %s lock on a steady lane", (ki
     (kind === "volley" ? SPECIES.bcell.params.windup : SPECIES.neutrophil.params.windup) ?? 0.75;
 
   it("locks on time while its lane holds steady", () => {
+    VEIN_BRACKET.on = false;
+    onTestFinished(() => {
+      VEIN_BRACKET.on = true;
+    });
     const run = lockRun(kind, () => idle);
     expect(run.told).toBeGreaterThan(0);
     expect(run.holds).toBe(0);
@@ -1242,6 +1259,10 @@ describe.each(["lunge", "volley"] as const)("Vein %s lock on a steady lane", (ki
   });
 
   it("keeps the same tell going while the lane swings, and locks only once it has held steady for a fresh .40 s", () => {
+    VEIN_BRACKET.on = false;
+    onTestFinished(() => {
+      VEIN_BRACKET.on = true;
+    });
     const run = lockRun(kind, (t) => (t < 0.45 ? { moveX: 0, moveY: 1, lunge: false } : idle));
     expect(run.told).toBeGreaterThan(0);
     expect(run.holds).toBe(1);
@@ -1255,6 +1276,10 @@ describe.each(["lunge", "volley"] as const)("Vein %s lock on a steady lane", (ki
   });
 
   it("holds its aim still at once, so even a lane that never settles locks one reaction later", () => {
+    VEIN_BRACKET.on = false;
+    onTestFinished(() => {
+      VEIN_BRACKET.on = true;
+    });
     const run = lockRun(kind, (t) => ({
       moveX: Math.cos(t * 6),
       moveY: Math.sin(t * 6),

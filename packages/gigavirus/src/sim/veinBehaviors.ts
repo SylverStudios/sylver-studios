@@ -12,7 +12,8 @@ import {
 } from "./behaviors.ts";
 import { approachAngle, clamp01, len } from "./math.ts";
 import { paramsOf } from "./species.ts";
-import type { Creature } from "./types.ts";
+import type { BracketAim, Creature } from "./types.ts";
+import { AB_BRACKET, bracketLife, bracketMove } from "./veinBracket.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 
 const flowTmp = { x: 0, y: 0 };
@@ -545,7 +546,11 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
         c.timer = was;
       }
       if (c.timer > VEIN_LOCK) {
-        if (!hold) {
+        if (c.bracket) {
+          const b = c.bracket;
+          const mid = Math.atan2((b.ay + b.by) / 2 - c.y, (b.ax + b.bx) / 2 - c.x);
+          c.heading = approachAngle(c.heading, mid, VEIN_AIM.volleyTurn * dt);
+        } else if (!hold) {
           const flight = Math.max(0, gap) / Math.max(1, ctx.playerTopSpeed * ANTIBODY.speedFactor);
           const eta = c.timer + Math.min(c.shotLife, flight);
           c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), VEIN_AIM.volleyTurn * dt);
@@ -556,7 +561,16 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
       c.telegraph = Math.max(0.001, c.timer);
       c.telegraphKind = VEIN_TELEGRAPH.charge;
       cap = p.speed * 0.3;
-      if (c.timer <= 0 && (ctx.releaseTell?.(c) ?? true)) {
+      const bracket = c.bracket;
+      if (c.timer <= 0 && bracket) {
+        if (ctx.releaseTell?.(c) ?? true) {
+          c.telegraph = 0;
+          layBracket(c, bracket, ctx);
+          c.bracket = null;
+          c.mode = SH_ENGAGE;
+          c.timer2 = (p.cooldown ?? 3.4) * ctx.rng.range(0.85, 1.2);
+        }
+      } else if (c.timer <= 0 && (ctx.releaseTell?.(c) ?? true)) {
         c.telegraph = 0;
         const shots = p.shots ?? 1;
         const spread = p.spread ?? 0.3;
@@ -727,10 +741,56 @@ export const lumber: BehaviorFn = (c, ctx, dt, out) => {
   out.cap = cap;
 };
 
+/**
+ * Looses a B-cell's two bracket antibodies from its sides, each straight at its own spot, with no
+ * homing: they rest there for VEIN_BRACKET.linger and then fade harmlessly.
+ */
+function layBracket(c: Creature, b: BracketAim, ctx: BehaviorContext): void {
+  const speed = ctx.playerTopSpeed * ANTIBODY.speedFactor;
+  for (const [tx, ty] of [
+    [b.ax, b.ay],
+    [b.bx, b.by],
+  ]) {
+    const a = Math.atan2(ty - c.y, tx - c.x);
+    const mx = c.x + Math.cos(a) * (c.r + b.r + 2);
+    const my = c.y + Math.sin(a) * (c.r + b.r + 2);
+    const shot = fireAntibody(
+      (def, sx, sy, sr) => ctx.spawn(def, sx, sy, sr),
+      mx,
+      my,
+      a,
+      speed,
+      b.r,
+      0,
+      bracketLife(mx, my, tx, ty, speed),
+    );
+    shot.mode = AB_BRACKET;
+    shot.tx = tx;
+    shot.ty = ty;
+    shot.timer = -1;
+    shot.parentId = c.id;
+  }
+  ctx.emit({ type: "antibodyFire", id: c.id, x: c.x, y: c.y, count: 2, boss: false });
+}
+
 export const antibody: BehaviorFn = (c, ctx, dt, out) => {
   const p = c.species.params;
   const speed = c.timer2;
   const pl = ctx.player;
+  if (c.mode === AB_BRACKET) {
+    bracketMove(c, c.tx, c.ty, speed, dt);
+    if (speed > 0 && c.vx === 0 && c.vy === 0) {
+      c.timer2 = 0;
+      c.timer = c.age;
+    }
+    out.ax = 0;
+    out.ay = 0;
+    out.cap = Math.max(speed, 0);
+    if (c.wallTimer > 0) {
+      c.lifetime = Math.min(c.lifetime, 0.05);
+    }
+    return;
+  }
   if (pl.alive && c.age > ANTIBODY.straight) {
     const fade = c.lifetime < ANTIBODY.fade ? c.lifetime / ANTIBODY.fade : 1;
     c.heading = approachAngle(

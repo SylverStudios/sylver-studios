@@ -1,3 +1,4 @@
+import { VEIN_BRACKET } from "./veinBracket.ts";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { ANTIBODY } from "./antibody.ts";
 import { DEBUT, Director } from "./director.ts";
@@ -206,6 +207,10 @@ describe("Vein band 4: B-cell pressure", () => {
   });
 
   it("fires 1.55 s antibodies in band 4 and 2.6 s ones before it, fixed as the tell starts", () => {
+    VEIN_BRACKET.on = false;
+    onTestFinished(() => {
+      VEIN_BRACKET.on = true;
+    });
     const band4 = volley(36);
     const band3 = volley(30);
     const shrunk = volley(36, 30);

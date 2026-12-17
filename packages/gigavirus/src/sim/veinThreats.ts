@@ -21,7 +21,15 @@ import {
   veinTelling,
 } from "./veinBehaviors.ts";
 import { VeinDispatch } from "./veinDispatch.ts";
-import { VEIN_EXIT, veinExitClear, veinHeldReaches, veinReact, veinTell } from "./veinExit.ts";
+import { bracketLane, bracketSpent, VEIN_BRACKET } from "./veinBracket.ts";
+import {
+  VEIN_EXIT,
+  veinExitClear,
+  veinHeldReaches,
+  veinReact,
+  veinSeamClear,
+  veinTell,
+} from "./veinExit.ts";
 import { VEIN_LANES, VeinLanes } from "./veinLanes.ts";
 
 export const VEIN_THREAT = {
@@ -106,6 +114,11 @@ export interface VeinThreatMetrics {
   retimed: number;
   /** Locks put off because the tell's visible lane had not yet held steady. */
   lockHolds: number;
+  /** Lane brackets started, laid, refused at their lock for want of a proven seam, and B-cell tells refused for want of a lane. */
+  brackets: number;
+  bracketsLaid: number;
+  seamRefused: number;
+  noLane: number;
 }
 
 /** A volley group: reserved at its tell, live from release until its last shot is gone. */
@@ -136,6 +149,10 @@ export class VeinThreats implements StageThreats, ThreatReader {
     lockProofs: 0,
     retimed: 0,
     lockHolds: 0,
+    brackets: 0,
+    bracketsLaid: 0,
+    seamRefused: 0,
+    noLane: 0,
   };
   readonly gate: ThreatGate = new ThreatGate(
     {
@@ -176,6 +193,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
     this.trackGroups(host);
     this.watchTells(host);
     this.watchAims(host);
+    this.trackBrackets(host);
     this.lanes.update(host);
     this.steered.clear();
     this.steered.add(this.lanes.sentryId);
@@ -238,6 +256,9 @@ export class VeinThreats implements StageThreats, ThreatReader {
   }
 
   allowHit(c: Creature, host: ThreatHost): boolean {
+    if (bracketSpent(c)) {
+      return false;
+    }
     return this.gate.allowHit(c, host, this);
   }
 
@@ -283,14 +304,27 @@ export class VeinThreats implements StageThreats, ThreatReader {
     if (t < (this.retryAt.get(c.id) ?? Number.NEGATIVE_INFINITY)) {
       return false;
     }
+    c.bracket = null;
+    if (shooter && VEIN_BRACKET.on && host.active) {
+      const lane = bracketLane(host, c.r);
+      if (!lane) {
+        this.metrics.noLane++;
+        return false;
+      }
+      c.bracket = lane;
+    }
     const paired = this.partners(c.id, t + veinTell(c), host).length > 0;
     if (paired || this.soloProof(c, host)) {
       if (!veinExitClear(host, veinReact(host), c, undefined, true)) {
         this.metrics[paired ? "pairRefused" : "soloRefused"]++;
         this.retryAt.set(c.id, t + VEIN_THREAT.proofRetry);
+        c.bracket = null;
         return false;
       }
       this.metrics[paired ? "paired" : "solo"]++;
+    }
+    if (c.bracket) {
+      this.metrics.brackets++;
     }
     this.slots.take(t);
     this.tells.set(c.id, t);
@@ -340,6 +374,14 @@ export class VeinThreats implements StageThreats, ThreatReader {
     const start = this.tells.get(c.id);
     if (start === undefined) {
       return true;
+    }
+    if (c.bracket) {
+      c.bracket.frozen = true;
+      if (!veinSeamClear(host, c, veinReact(host))) {
+        this.metrics.seamRefused++;
+        this.cancel(c, host, "blocked");
+        return false;
+      }
     }
     const t = host.time;
     const release = t + Math.max(0, c.timer);
@@ -580,6 +622,9 @@ export class VeinThreats implements StageThreats, ThreatReader {
     }
     this.released.set(c.id, host.time);
     this.owed.delete(c.id);
+    if (c.bracket) {
+      this.metrics.bracketsLaid++;
+    }
     const g = this.groups.get(c.id);
     if (g && g.firedAt === undefined) {
       g.firedAt = host.time;
@@ -611,6 +656,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
   }
 
   private cancel(c: Creature, host: ThreatHost, reason?: "blocked"): void {
+    c.bracket = null;
     if (cancelVeinTell(c, VEIN_THREAT.cancelRest)) {
       this.metrics.cancelled++;
       host.emit(
@@ -622,6 +668,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
   }
 
   private abandon(c: Creature, host: ThreatHost): void {
+    c.bracket = null;
     c.telegraph = 0;
     c.telegraphKind = 0;
     c.alert = 0;
@@ -677,6 +724,20 @@ export class VeinThreats implements StageThreats, ThreatReader {
       }
       if (g.shots.size === 0 && host.time > g.firedAt) {
         this.groups.delete(id);
+      }
+    }
+  }
+
+  /** Moves each telling bracket's spots with her lane until its lock freezes them. */
+  private trackBrackets(host: ThreatHost): void {
+    for (const id of this.tells.keys()) {
+      const c = host.byId(id);
+      if (!c?.alive || !c.bracket || c.bracket.frozen || !veinTelling(c)) {
+        continue;
+      }
+      const lane = bracketLane(host, c.r);
+      if (lane) {
+        c.bracket = lane;
       }
     }
   }

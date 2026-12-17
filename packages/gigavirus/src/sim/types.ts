@@ -276,6 +276,18 @@ export interface Creature {
   slot: number;
   phase: number;
   vortex: number;
+  /** The two spots of the lane bracket this B-cell is telling, if it lays one instead of a volley. */
+  bracket?: BracketAim | null;
+}
+
+/** Where a B-cell's two bracket antibodies will rest, and their radius; frozen at its lock. */
+export interface BracketAim {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  r: number;
+  frozen: boolean;
 }
 
 export interface SimInput {

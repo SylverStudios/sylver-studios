@@ -9,7 +9,8 @@ import { paramsOf, SPECIES } from "./species.ts";
 import type { ThreatHost } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
 import { TUNING } from "./tuning.ts";
-import type { Creature } from "./types.ts";
+import type { BracketAim, Creature } from "./types.ts";
+import { AB_BRACKET, bracketLife, bracketMove, bracketSeam, VEIN_BRACKET } from "./veinBracket.ts";
 import { VEIN_AIM, VEIN_DAM, VEIN_LOCK, veinAttack } from "./veinBehaviors.ts";
 import type { VeinAttackState } from "./veinBehaviors.ts";
 
@@ -26,7 +27,7 @@ export const VEIN_EXIT = {
   bodyCoast: 1,
 } as const;
 
-type MoverKind = VeinAttackState["kind"] | "shot" | "body";
+type MoverKind = VeinAttackState["kind"] | "shot" | "body" | "bracket" | "bshot";
 
 interface Mover {
   c: Creature;
@@ -46,6 +47,10 @@ interface Mover {
   turn: number;
   flow: number;
   fired: boolean;
+  /** A bracket's spots (a bracket tell) or a bracket shot's own spot. */
+  aim?: BracketAim;
+  tx?: number;
+  ty?: number;
 }
 
 interface Track {
@@ -248,6 +253,90 @@ export function veinRouteTaken(
   return taken.filter((at) => at + route.tail <= end + 1e-9).length;
 }
 
+const SEAM = { mx: 0, my: 0, dx: 0, dy: 0 };
+const SEAM_FLOW: Vec2 = { x: 0, y: 0 };
+const SEAM_PULL: Vec2 = { x: 0, y: 0 };
+
+/**
+ * Whether the swimmer gets through the seam of `c`'s bracket untouched: any DASH she is in runs
+ * out first, she then holds the stick she holds now for a fresh `reactLeft`, then swims (no DASH) through the
+ * middle of the gap and on along the lane, with flow, her water and the wall, against every live
+ * hazard, the bracket's own flight and rest included. An escape outside the bracket does not count.
+ */
+export function veinSeamClear(host: ThreatHost, c: Creature, reactLeft: number): boolean {
+  const aim = c.bracket;
+  if (!aim) {
+    return false;
+  }
+  const p = host.player;
+  const u = p.r;
+  const keep = VEIN_EXIT.clearance * u;
+  const step = EXIT.step;
+  const top = host.topSpeed;
+  bracketSeam(aim, p, SEAM);
+  const points = [
+    { x: SEAM.mx, y: SEAM.my },
+    { x: SEAM.mx + SEAM.dx * 2 * u, y: SEAM.my + SEAM.dy * 2 * u },
+  ];
+  const take = VEIN_BRACKET.take * u;
+  const { world, end } = veinWorld(host, undefined, undefined, 4);
+  world.start();
+  const held = { x: 0, y: 0 };
+  heldMove(host, true, held);
+  const lunge = p.lunge ?? 0;
+  const body: PlayerBody = { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: u };
+  const water = { x: p.flowX ?? 0, y: p.flowY ?? 0 };
+  let taken = 0;
+  let through = Number.POSITIVE_INFINITY;
+  for (let i = 1; i * step <= end + 1e-9; i++) {
+    const t = i * step;
+    if (t > lunge + 1e-9) {
+      if (lunge > 0 && t - step <= lunge + 1e-9) {
+        const s0 = len(body.vx, body.vy) || 1;
+        body.vx = (body.vx / s0) * top * TUNING.lunge.exitMult;
+        body.vy = (body.vy / s0) * top * TUNING.lunge.exitMult;
+      }
+      let mx = held.x;
+      let my = held.y;
+      if (t > lunge + reactLeft + 1e-9) {
+        const q = points[taken];
+        mx = q ? q.x - body.x : SEAM.dx;
+        my = q ? q.y - body.y : SEAM.dy;
+        const m = len(mx, my) || 1;
+        mx /= m;
+        my /= m;
+      }
+      stepBody(host, body, mx, my, step);
+    }
+    world.pull(body.x, body.y, t, SEAM_PULL);
+    if (t <= lunge + 1e-9) {
+      water.x = 0;
+      water.y = 0;
+    } else {
+      stepPulseFlow(water, SEAM_PULL.x, SEAM_PULL.y, step, top);
+    }
+    host.flowAt(body.x, body.y, SEAM_FLOW);
+    body.x += (body.vx + SEAM_FLOW.x + water.x) * step;
+    body.y += (body.vy + SEAM_FLOW.y + water.y) * step;
+    slideOnDish(body, host.arenaR, TUNING.player.wallFriction, step);
+    world.slow?.(body, t);
+    if (world.struck(body, t, keep)) {
+      return false;
+    }
+    const q = points[taken];
+    if (q && len(q.x - body.x, q.y - body.y) < take) {
+      taken++;
+      if (taken === points.length) {
+        through = t;
+      }
+    }
+    if (t >= through + VEIN_BRACKET.tail) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** The Vein's exit world, and the seconds its tracks cover. */
 interface VeinWorld {
   world: ExitWorld;
@@ -298,6 +387,13 @@ function veinWorld(
       add(c, kind, telling ? left : 0, telling ? VEIN_DAM.reach + VEIN_DAM.hold : left);
     } else if (kind === "lunge") {
       add(c, kind, telling ? left : 0, telling ? (q.dashTime ?? 0.4) : left);
+    } else if (kind === "volley" && c.bracket) {
+      const b = c.bracket;
+      const life = Math.max(
+        bracketLife(c.x, c.y, b.ax, b.ay, shotV),
+        bracketLife(c.x, c.y, b.bx, b.by, shotV),
+      );
+      add(c, "bracket", left, life - ANTIBODY.fade).aim = b;
     } else if (kind === "volley") {
       add(c, kind, left, c === fresh ? (paramsOf(c, p.r).shotLife ?? ANTIBODY.life) : c.shotLife);
     } else {
@@ -320,6 +416,13 @@ function veinWorld(
       o.id === path?.skip ||
       (!o.species.hazard && o.r < host.edibleR)
     ) {
+      continue;
+    }
+    if (o.species.hazard && o.mode === AB_BRACKET) {
+      const m = add(o, "bshot", 0, Math.max(0, o.lifetime - ANTIBODY.fade));
+      m.tx = o.tx;
+      m.ty = o.ty;
+      m.speed = o.timer2;
       continue;
     }
     if (o.species.hazard) {
@@ -349,7 +452,7 @@ function veinWorld(
     const pace =
       m.kind === "lunge"
         ? (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1)
-        : m.kind === "volley" || m.kind === "shot"
+        : m.kind === "volley" || m.kind === "shot" || m.kind === "bracket" || m.kind === "bshot"
           ? Math.max(shotV, m.speed)
           : m.kind === "chase"
             ? Math.max((q.chaseSpeed ?? 0.85) * base, len(m.vx, m.vy))
@@ -413,7 +516,8 @@ function veinWorld(
         }
       }
       for (const s of shots) {
-        if (stepShot(s, body, host) && len(s.x - body.x, s.y - body.y) - s.r - u < keep) {
+        const on = s.kind === "bshot" ? stepBracketShot(s, host) : stepShot(s, body, host);
+        if (on && len(s.x - body.x, s.y - body.y) - s.r - u < keep) {
           return true;
         }
       }
@@ -432,7 +536,10 @@ function horizon(m: Mover, p: { x: number; y: number }, base: number, shotV: num
     case "volley":
       return m.wait + Math.min(m.act, (len(m.x - p.x, m.y - p.y) + base * EXIT.max) / shotV);
     case "shot":
+    case "bshot":
       return m.act;
+    case "bracket":
+      return m.wait + m.act;
     default:
       return 0;
   }
@@ -601,6 +708,45 @@ function stepLive(
     }
     case "shot":
       return stepShot(m, body, host);
+    case "bshot":
+      return stepBracketShot(m, host);
+    case "bracket": {
+      if (t > m.wait && !m.fired && m.aim) {
+        m.fired = true;
+        const b = m.aim;
+        for (const [tx, ty] of [
+          [b.ax, b.ay],
+          [b.bx, b.by],
+        ]) {
+          const a = Math.atan2(ty - m.y, tx - m.x);
+          const d = m.r + b.r + 2;
+          const x = m.x + Math.cos(a) * d;
+          const y = m.y + Math.sin(a) * d;
+          shots.push({
+            c: m.c,
+            kind: "bshot",
+            r: b.r,
+            x,
+            y,
+            vx: 0,
+            vy: 0,
+            h: a,
+            wait: 0,
+            act: bracketLife(x, y, tx, ty, shotV) - ANTIBODY.fade,
+            age: 0,
+            speed: shotV,
+            turn: 0,
+            flow: SPECIES.antibody.flowFactor ?? 1,
+            fired: true,
+            tx,
+            ty,
+          });
+        }
+      }
+      m.vx *= Math.exp(-4 * dt);
+      m.vy *= Math.exp(-4 * dt);
+      break;
+    }
     default:
       break;
   }
@@ -610,6 +756,25 @@ function stepLive(
   m.x += F.x * m.flow * dt;
   m.y += F.y * m.flow * dt;
   return true;
+}
+
+/** One step of a bracket antibody: straight to its spot, then at rest, drifting with the flow; harmless once its fade begins. */
+function stepBracketShot(s: Mover, host: ThreatHost): boolean {
+  if (s.act <= 0) {
+    return false;
+  }
+  const dt = EXIT.step;
+  s.act -= dt;
+  bracketMove(s, s.tx ?? s.x, s.ty ?? s.y, s.speed, dt);
+  if (s.vx === 0 && s.vy === 0) {
+    s.speed = 0;
+  }
+  s.x += s.vx * dt;
+  s.y += s.vy * dt;
+  host.flowAt(s.x, s.y, F);
+  s.x += F.x * s.flow * dt;
+  s.y += F.y * s.flow * dt;
+  return s.act > 0;
 }
 
 /** One step of an antibody: straight, then homing at its own turn rate, fading out at the end of its life. */

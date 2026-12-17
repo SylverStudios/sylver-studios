@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import { COLONY, POSE_KIND } from "../../sim/colony.ts";
 import { CORTEX_AIM, INTERCEPT_TELL } from "../../sim/cortex/aim.ts";
+import { ANTIBODY } from "../../sim/antibody.ts";
 import type { Creature } from "../../sim/types.ts";
+import { AB_BRACKET } from "../../sim/veinBracket.ts";
 import type { ArtInfo } from "../assets/art.ts";
 import { flickerRate, services } from "../services.ts";
 import { COLORS } from "../ui/widgets.ts";
@@ -79,6 +81,8 @@ function ropePoints(): Array<{ x: number; y: number }> {
 }
 
 const MIN_OUTLINE_CSS = 2.5;
+/** Seconds a bracket antibody pops as it comes to rest on its spot. */
+const SETTLE_POP = 0.25;
 const SEPARATOR_CSS = 1.25;
 const MIN_HAZARD_CSS = 5;
 const SEPARATOR_COLOR = 0x08_05_0b;
@@ -517,8 +521,14 @@ export class CreatureRenderer {
     const swellK = 1 + SEPARATE.gain * Math.sin((Math.PI * v.swell) / SEPARATE.time);
     const scale =
       baseScale * shrinkK * floor * part * swellK * armK * poseScale(c) * (tucked ? TUCK.scale : 1);
+    const laid = c.species.hazard && c.mode === AB_BRACKET;
+    const fadeK = laid && c.lifetime < ANTIBODY.fade ? Math.max(0, c.lifetime / ANTIBODY.fade) : 1;
+    if (laid && c.timer >= 0 && c.age - c.timer < SETTLE_POP) {
+      v.pop = Math.max(v.pop, 1 - (c.age - c.timer) / SETTLE_POP);
+    }
     v.body.setPosition(c.x, c.y);
     v.body.setScale(scale * sx, scale * sy);
+    v.body.setAlpha(fadeK);
     v.body.setDepth(1000 - c.r);
     if (v.edible !== c.edible) {
       v.edible = c.edible;
@@ -553,6 +563,10 @@ export class CreatureRenderer {
         alpha = 0.9;
       } else if (arm && v.lit < 1) {
         color = COLORS.hazard;
+      }
+      if (fadeK < 1) {
+        color = HAZARD_DIM;
+        alpha = fadeK;
       }
     } else if (c.species.behavior === "spill") {
       color = 0xff_9e_f2;

@@ -3308,6 +3308,7 @@ export class Sim {
     c.parentId = 0;
     c.slot = 0;
     c.vortex = 0;
+    c.bracket = null;
     initBehaviorState(c, rng, this.arenaR);
     this.creatures.push(c);
     this.byId.set(c.id, c);

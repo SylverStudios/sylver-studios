@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
+import { VEIN_BRACKET } from "./veinBracket.ts";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import type { BossHost } from "./boss.ts";
 import type { SimEvent } from "./events.ts";
 import { feedPaceGain } from "./feedPace.ts";
@@ -228,6 +229,10 @@ describe("vein creatures", () => {
   });
 
   it("B-cells charge, then fire homing antibodies that are never edible and expire", () => {
+    VEIN_BRACKET.on = false;
+    onTestFinished(() => {
+      VEIN_BRACKET.on = true;
+    });
     const sim = veinSim();
     sim.setPlayerRadius(30);
     sim.godMode = true;
