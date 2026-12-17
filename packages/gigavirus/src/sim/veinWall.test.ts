@@ -92,6 +92,10 @@ describe("Vein wall and late supply", () => {
   });
 
   it("count a stationed monocyte in view toward the three-body guard", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     for (const stationed of [true, false]) {
       const sim = veinAt(0.85, { x: -200, y: -300, w: 400, h: 600 });
       const spots = stationed

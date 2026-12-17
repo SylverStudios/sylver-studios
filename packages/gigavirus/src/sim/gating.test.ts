@@ -161,15 +161,24 @@ describe("threat gating", () => {
     }
   });
 
-  it("holds a newly unlocked threat back until the one before it has been seen", () => {
+  it("brings a laddered threat in as one entrant only after the one before it has its card", () => {
     const sim = new Sim({ seed: 3, stageId: "vein" });
     sim.godMode = true;
     const p = gate("neutrophil") + 0.05;
     expect(p).toBeLessThan(gate("monocyte"));
-    holdAt(sim, p, 30, true);
-    const ids = new Set(sim.creatures.map((c) => c.species.id));
-    expect(ids.has("lymphocyte")).toBe(true);
-    expect(ids.has("neutrophil")).toBe(false);
+    let named = false;
+    for (let k = 0; k < 120 && !named; k++) {
+      named = holdAt(sim, p, 0.5).some(
+        (e) => e.type === "threatDebut" && e.species === "lymphocyte",
+      );
+      if (!named) {
+        expect(
+          sim.creatures.filter((c) => c.alive && c.species.id === "lymphocyte").length,
+        ).toBeLessThanOrEqual(1);
+        expect(sim.creatures.some((c) => c.alive && c.species.id === "neutrophil")).toBe(false);
+      }
+    }
+    expect(named).toBe(true);
     holdAt(sim, p, 30);
     expect(sim.creatures.some((c) => c.species.id === "neutrophil")).toBe(true);
   });

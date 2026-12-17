@@ -288,6 +288,10 @@ describe("Vein threat host", () => {
   );
 
   it("defers a wind-up until the attacker has been fully in view and clear of the controls", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const sim = veinSim({ x: -150, y: -100, w: 300, h: 200 });
     sim.godMode = true;
     sim.setPlayerRadius(16);
@@ -332,6 +336,10 @@ describe("Vein threat host", () => {
   });
 
   it("counts the lead-in only while the whole body is clear of the controls", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const sim = veinSim({ x: -150, y: -100, w: 300, h: 200 });
     sim.godMode = true;
     sim.setPlayerRadius(16);

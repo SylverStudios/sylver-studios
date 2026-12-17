@@ -5,6 +5,8 @@ import { Sim } from "./sim.ts";
 import { SPECIES, speciesById } from "./species.ts";
 import { stageById } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
+import { buildModifiers } from "./meta/modifiers.ts";
+import type { RunCarry } from "./progression.ts";
 import type { SimInput } from "./types.ts";
 
 const dt = 1 / 60;
@@ -261,4 +263,139 @@ describe("Vein size windows", () => {
       }
     },
   );
+});
+
+const FULL_BANK = {
+  membrane: 2,
+  agility: 3,
+  medium: 3,
+  quick: 3,
+  headstart: 3,
+  reroll: 2,
+  banish: 2,
+  primed: 1,
+  repair: 1,
+  wider: 1,
+};
+
+/** The full-bank arrival at numeric seed 3, lane 3 of the Vein board (SLOP-19's live trace). */
+const SEED3_LANE3: RunCarry = {
+  seed: 3,
+  stacks: [
+    ["chemotaxis", 1],
+    ["receptor", 1],
+    ["spores", 1],
+    ["flagella", 1],
+    ["capsid", 1],
+  ],
+  picked: ["chemotaxis", "receptor", "spores", "flagella", "capsid"],
+  score: 5578.164338712793,
+  run: {
+    eaten: 128,
+    maxFrenzy: 42,
+    grazes: 3,
+    hitsTaken: 2,
+    lunges: 46,
+    pounces: 39,
+    maxRadius: 73.98067018234646,
+    bossesDevoured: 1,
+    timeAlive: 167.2833333333586,
+    stagesCleared: 1,
+  },
+  capsid: 5,
+  maxCapsid: 6,
+  dormantUsed: false,
+  level: 6,
+};
+
+const LADDERED = new Set(["lymphocyte", "neutrophil", "bcell", "monocyte"]);
+
+/**
+ * A whole Vein feed with the bot at phone shape, refilled to two capsid: every hit or body contact
+ * by a laddered class before its card, and every card shown with a second red body of its class in view.
+ */
+function entrances(seed: number, carry?: RunCarry) {
+  const sim = new Sim({
+    seed,
+    stageId: "vein",
+    carry,
+    mods: buildModifiers(FULL_BANK, "classic", 0),
+  });
+  const named = new Set<string>();
+  const early: Array<string> = [];
+  const crowded: Array<string> = [];
+  let cards = 0;
+  for (let i = 0; i < 150 * 60 && sim.phase === "feed" && sim.player.alive; i++) {
+    sim.setView(viewFor(sim, 393 / 681));
+    const p = sim.player;
+    if (p.maxCapsid >= 2) {
+      p.capsid = Math.max(p.capsid, 2);
+    }
+    sim.step(dt, botInput(sim, { skill: 1 }));
+    const er = sim.edibleRadius();
+    const v = sim.view;
+    for (const e of sim.drainEvents()) {
+      if (e.type === "threatDebut" && LADDERED.has(e.species)) {
+        cards++;
+        named.add(e.species);
+        const others = sim.creatures.filter(
+          (c) =>
+            c.alive &&
+            c.id !== e.id &&
+            c.species.id === e.species &&
+            c.r >= er &&
+            c.x + c.r > v.x &&
+            c.x - c.r < v.x + v.w &&
+            c.y + c.r > v.y &&
+            c.y - c.r < v.y + v.h,
+        );
+        if (others.length > 0) {
+          crowded.push(`${e.species} at ${sim.time.toFixed(2)}`);
+        }
+      }
+      if (e.type === "hit") {
+        const by = sim.creatureById(e.byId);
+        const kind = by?.species.id === "antibody" ? "bcell" : by?.species.id;
+        if (kind && LADDERED.has(kind) && !named.has(kind)) {
+          early.push(`${kind} ${e.byId} hit at ${sim.time.toFixed(2)}`);
+        }
+      }
+    }
+    for (const c of sim.creatures) {
+      if (
+        c.alive &&
+        LADDERED.has(c.species.id) &&
+        !named.has(c.species.id) &&
+        c.r >= er &&
+        Math.hypot(c.x - p.x, c.y - p.y) < (c.r + p.r) * 0.84
+      ) {
+        early.push(`${c.species.id} ${c.id} touched at ${sim.time.toFixed(2)}`);
+      }
+    }
+  }
+  return { early, crowded, cards };
+}
+
+describe("Vein entrances", () => {
+  it("lets no laddered class hit or touch her before its card on the full-bank seed 3, lane 3 arrival", () => {
+    const run = entrances(3, SEED3_LANE3);
+    expect(run.cards).toBeGreaterThan(0);
+    expect(run.early).toEqual([]);
+    expect(run.crowded).toEqual([]);
+  });
+
+  it("over the board seeds, has no pre-name hit or touch by a laddered class and no card with a second red body of its class in view", () => {
+    let cards = 0;
+    const early: Array<string> = [];
+    const crowded: Array<string> = [];
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+      const run = entrances(seed);
+      cards += run.cards;
+      early.push(...run.early.map((x) => `seed ${seed}: ${x}`));
+      crowded.push(...run.crowded.map((x) => `seed ${seed}: ${x}`));
+    }
+    expect(cards).toBeGreaterThan(24);
+    expect(early).toEqual([]);
+    expect(crowded).toEqual([]);
+  }, 60_000);
 });

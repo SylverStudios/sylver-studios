@@ -27,6 +27,8 @@ export interface DirectorHost {
   seenThreats: ReadonlySet<string>;
   /** Whether a class's prepared first example is out and not yet announced, so no other comes. */
   debutHeld?(id: string): boolean;
+  /** Whether a class's one entrant may be brought in now. */
+  debutOpen?(id: string): boolean;
   time?: number;
   introduced?: ReadonlyMap<string, number>;
   spared?(id: number): boolean;
@@ -63,7 +65,20 @@ const INTRO_SLACK = 0.12;
  * once the whole body is `inset` inside the view, below the top `hud` share of it (the score
  * and bars) and clear of the thumbs. Off restores the plain spawns.
  */
-export const DEBUT = { on: true, lead: 1.01, slack: 0.05, wait: 8, inset: 8, hud: 0.2 };
+export const DEBUT = {
+  on: true,
+  lead: 1.025,
+  slack: 0.05,
+  wait: 8,
+  inset: 8,
+  hud: 0.2,
+  read: 1.2,
+  enter: 3,
+  berth: 1,
+  regroup: 0.75,
+  stride: 0.4,
+  release: 55,
+};
 /** Where a stage's prepared first example comes in: the view edge ahead of her, off her line. */
 const DEBUT_AIM = { lean: 2, spread: 0.6, inboard: 0 };
 const BRING_RED = 1.08;
@@ -137,12 +152,17 @@ function unlocked(
   def: SpeciesDef,
   ladder: ReadonlyArray<SpeciesDef>,
   introGap: number,
+  entrant = false,
 ): boolean {
   const gate = def.minProgress ?? 0;
-  if (host.progress < gate || (gate > 0 && host.graceHold) || host.debutHeld?.(def.id)) {
+  if (
+    host.progress < gate ||
+    (gate > 0 && host.graceHold) ||
+    (!entrant && host.debutHeld?.(def.id))
+  ) {
     return false;
   }
-  if (gate > 0 && !introducible(host, def, introGap)) {
+  if (gate > 0 && !entrant && !introducible(host, def, introGap)) {
     return false;
   }
   if (gate <= 0 || host.progress >= gate + INTRO_SLACK) {
@@ -359,7 +379,7 @@ export class Director {
     const native = n !== null && host.progress >= n.from && host.progress < n.until;
     const species = native ? n.species : t.recycleSpecies;
     const season = native && (host.hunterBias ?? 0) > 0 ? HUNTING_SEASON_CAP : 1;
-    if (!species || host.bossActive || host.graceR > 0) {
+    if (!species || host.bossActive || host.graceR > 0 || host.debutHeld?.(species)) {
       return;
     }
     if (!native && host.progress < t.recycleFrom) {
@@ -421,7 +441,7 @@ export class Director {
     }
   }
 
-  /** Brings the next class the stage debuts in at the view edge ahead of her as soon as its gate opens. */
+  /** Brings the next class the stage debuts in, at its final size, just off the view edge ahead of her and off her line, as soon as its card can follow. */
   private prepareDebut(host: DirectorHost): void {
     const debuts = DEBUT.on ? host.stage.debuts : undefined;
     if (!debuts || host.bossActive) {
@@ -436,12 +456,11 @@ export class Director {
       if (
         plan &&
         size >= host.edibleR &&
-        (def.minProgress ?? 0) > 0 &&
-        !host.seenThreats.has(def.id) &&
+        host.debutOpen?.(def.id) &&
         this.countAlive(host, def.id) < aliveCap(host, def) &&
-        unlocked(host, def, ladder, this.tuning(host).introGap)
+        unlocked(host, def, ladder, this.tuning(host).introGap, true)
       ) {
-        this.spawnAtEdge(host, { def, r: bodyRadius(def), aim: DEBUT_AIM });
+        this.spawnAtEdge(host, { def, r: size, aim: DEBUT_AIM, entrant: true });
         return;
       }
     }
@@ -582,7 +601,7 @@ export class Director {
 
   spawnAtEdge(
     host: DirectorHost,
-    slot?: { def: SpeciesDef; r: number; from?: Creature; aim?: EdgeAim },
+    slot?: { def: SpeciesDef; r: number; from?: Creature; aim?: EdgeAim; entrant?: boolean },
   ): Creature | undefined {
     const choice =
       slot ??
@@ -592,7 +611,7 @@ export class Director {
     }
     const { def, r } = choice;
     const dangerous = r >= host.edibleR;
-    if (dangerous && host.graceR > 0 && HUNTER_BEHAVIORS.has(def.behavior)) {
+    if (dangerous && host.graceR > 0 && HUNTER_BEHAVIORS.has(def.behavior) && !slot?.entrant) {
       return undefined;
     }
     const v = host.view;
