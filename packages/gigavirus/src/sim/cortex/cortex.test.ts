@@ -799,9 +799,9 @@ describe("the Cortex feed clocks", () => {
     }
   });
 
-  it("paces growth by band at .44 of the base yield, slowing the last band", () => {
+  it("paces growth by band at .64 of the base yield, slowing the last band", () => {
     const pace = CORTEX_STAGE.feedPace;
-    expect(CORTEX_STAGE.feedGrowthScale).toBe(0.44);
+    expect(CORTEX_STAGE.feedGrowthScale).toBe(0.64);
     expect(pace?.edges).toEqual([15, 22.5, 32.5, 47.5]);
     const gains = [0.535, 0.58, 0.94, 1.155, 0.425];
     [12, 18, 27, 40, 52].forEach((r, i) => expect(feedPaceGain(pace, r)).toBeCloseTo(gains[i], 9));
@@ -810,11 +810,109 @@ describe("the Cortex feed clocks", () => {
     cortex.setPlayerRadius(52);
     dish.setPlayerRadius(52);
     const dishScale = (dish.stage.feedGrowthScale ?? 1) * feedPaceGain(dish.stage.feedPace, 52);
-    expect(cortex.efficiency()).toBeCloseTo((dish.efficiency() / dishScale) * 0.44 * 0.425, 9);
+    expect(cortex.efficiency()).toBeCloseTo((dish.efficiency() / dishScale) * 0.64 * 0.425, 9);
   });
 });
 
+/** A live, not edible Warden just ahead of a swimmer who dashes straight into her. */
+function dashInto(apex: boolean) {
+  const sim = wardenFight(3);
+  if (apex) {
+    sim.applyMutation("apex");
+  }
+  sim.setPlayerRadius(60);
+  const p = sim.player;
+  p.x = 0;
+  p.y = 0;
+  p.vx = 0;
+  p.vy = 0;
+  const m = sim.bossCreature()!;
+  m.r = 72;
+  m.x = 125;
+  m.y = 0;
+  m.vx = 0;
+  m.vy = 0;
+  sim.step(dt, idle);
+  sim.drainEvents();
+  const flags = { edible: m.edible, pounceable: m.pounceable };
+  sim.step(dt, { moveX: 1, moveY: 0, lunge: true });
+  const events = sim.drainEvents();
+  return {
+    flags,
+    eaten: events.some((e) => e.type === "eat" && e.species === "warden"),
+    alive: m.alive,
+    phase: sim.phase,
+  };
+}
+
 describe("The Warden", () => {
+  it("cannot be eaten by an Apex Predator dash into her while she is not edible", () => {
+    const dash = dashInto(true);
+    expect(dash.flags).toEqual({ edible: false, pounceable: false });
+    expect(dash.eaten).toBe(false);
+    expect(dash.alive).toBe(true);
+    expect(dash.phase).toBe("boss");
+    expect(dashInto(false).alive).toBe(true);
+  });
+
+  it("changes size only by her own payment: no mutation proc, contact or remote effect shrinks, drains or latches her", () => {
+    const sim = wardenFight(3);
+    const kit = {
+      cilia: 3,
+      flagella: 3,
+      enzymes: 3,
+      chain: 1,
+      regen: 1,
+      hunger: 1,
+      capsid: 1,
+      overdrive: 1,
+      titan: 1,
+      mitosis: 1,
+      lysis: 1,
+      storm: 1,
+      singularity: 1,
+      molt: 1,
+      spores: 1,
+      parasite: 1,
+    };
+    for (const [id, n] of Object.entries(kit)) {
+      for (let i = 0; i < n; i++) {
+        sim.applyMutation(id);
+      }
+    }
+    sim.setPlayerRadius(63.51);
+    const m = sim.bossCreature()!;
+    const rng = new Rng(11);
+    for (let i = 0; i < 40; i++) {
+      const a = rng.range(0, Math.PI * 2);
+      const d = rng.range(160, 700);
+      sim.debugSpawn("glia", sim.player.x + Math.cos(a) * d, sim.player.y + Math.sin(a) * d, 12);
+    }
+    let r = m.r;
+    const stray: Array<string> = [];
+    for (let i = 0; i < 60 * 10; i++) {
+      const input = botInput(sim, { skill: 1 });
+      const near = len(m.x - sim.player.x, m.y - sim.player.y) - m.r - sim.player.r < 120;
+      sim.step(dt, { ...input, lunge: near || input.lunge });
+      for (const e of sim.drainEvents()) {
+        if (e.type === "bossShrink" && e.id === m.id) {
+          r = e.r;
+        }
+        if ((e.type === "shrink" || e.type === "virionHit") && e.id === m.id) {
+          stray.push(e.type);
+        }
+      }
+      if (m.r !== r) {
+        stray.push(`radius ${r.toFixed(1)} -> ${m.r.toFixed(1)}`);
+        r = m.r;
+      }
+      if (!m.alive || m.edible) {
+        break;
+      }
+    }
+    expect(stray).toEqual([]);
+  });
+
   it("casts rings and spokes that always leave room to escape", () => {
     const sim = wardenFight(3);
     sim.godMode = true;
