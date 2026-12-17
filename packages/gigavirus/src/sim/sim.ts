@@ -226,6 +226,8 @@ export class Sim {
   readonly twist: StageTwist | null;
   readonly drift: Vec2 = { x: 0, y: 0 };
   readonly pulseFlow: Vec2 = { x: 0, y: 0 };
+  private scaledBody: Creature | null = null;
+  private scaledK = 1;
   private touchInput = false;
   private readonly flowTmp: Vec2 = { x: 0, y: 0 };
   private levelOffset = 0;
@@ -613,6 +615,22 @@ export class Sim {
     return this.director.patrols(c);
   }
 
+  /** Runs a gate callback with a creature's velocity in world units, even mid-behaviour while it is size-scaled. */
+  private inWorldUnits<T>(c: Creature, read: () => T): T {
+    const k = c === this.scaledBody ? this.scaledK : 1;
+    if (k === 1) {
+      return read();
+    }
+    const vx = c.vx;
+    const vy = c.vy;
+    c.vx = vx * k;
+    c.vy = vy * k;
+    const out = read();
+    c.vx = vx;
+    c.vy = vy;
+    return out;
+  }
+
   sizeSpeed(c: Creature): number {
     const s = this.stage.sizeSpeed;
     const def = c.species;
@@ -850,7 +868,7 @@ export class Sim {
           }
         : undefined,
       admitAlert: gate?.admitAlert
-        ? (c) => (hunting?.admitAlert ? hunting.admitAlert(c, this.threatHost()) : false)
+        ? (c) => this.inWorldUnits(c, () => hunting?.admitAlert?.(c, this.threatHost()) ?? false)
         : undefined,
       releaseTell: gate?.releaseTell
         ? (c) => gate.releaseTell?.(c, this.threatHost()) ?? true
@@ -973,7 +991,11 @@ export class Sim {
         const k = this.sizeSpeed(c);
         c.vx /= k;
         c.vy /= k;
+        this.scaledBody = c;
+        this.scaledK = k;
         BEHAVIORS[c.species.behavior](c, ctx, dt, out);
+        this.scaledBody = null;
+        this.scaledK = 1;
         c.vx *= k;
         c.vy *= k;
         out.ax *= k;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
@@ -6,7 +6,7 @@ import { Sim } from "./sim.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
 import { STAGES } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
-import type { Creature, SimInput } from "./types.ts";
+import type { Creature, SimInput, ViewZone } from "./types.ts";
 
 const dt = 1 / 60;
 
@@ -44,6 +44,33 @@ function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
     events.push(...sim.drainEvents());
   }
   return events;
+}
+
+const PHONE_CONTROLS: ReadonlyArray<ViewZone> = [
+  { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
+  { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
+];
+
+/** The skill-1 bot on a touch phone, first card each level, until `until`: when the creature `id` was alerted. */
+function phoneFlight(sim: Sim, until: number, id: number, each?: () => void): Array<number> {
+  sim.setTouchInput(true);
+  const alerts: Array<number> = [];
+  while (sim.time < until && sim.phase !== "dead") {
+    while (sim.pendingLevels > 0) {
+      sim.applyMutation(sim.rollDraft()[0].id);
+      sim.consumeLevel();
+    }
+    sim.setView(viewFor(sim, 0.46));
+    sim.setControlZones(PHONE_CONTROLS);
+    each?.();
+    sim.step(dt, botInput(sim, { skill: 1 }));
+    for (const e of sim.drainEvents()) {
+      if (e.type === "alert" && e.id === id) {
+        alerts.push(sim.time);
+      }
+    }
+  }
+  return alerts;
 }
 
 function freeze(sim: Sim, id: number): void {
@@ -621,6 +648,37 @@ describe("spawn director", () => {
     expect(sim.sizeSpeed(seen)).toBe(1);
     const needle = sim.debugSpawn("needle", 0, 900, bodyRadius(SPECIES.needle) * 1.25);
     expect(sim.sizeSpeed(needle)).toBe(1);
+  });
+
+  it("shows the alert gate a hunter's world velocity, not its scaled one: SLOP-19's natural seed 326", () => {
+    const sim = new Sim({ seed: 326, stageId: "dish" });
+    let k = 1;
+    const alerts = phoneFlight(sim, 103.65, 336, () => {
+      const c = sim.creatureById(336);
+      if (c && Math.abs(sim.time - (103.6 - dt)) < dt / 2) {
+        k = sim.sizeSpeed(c);
+      }
+    });
+    expect(k).toBeLessThan(0.93);
+    expect(alerts[0]).toBeCloseTo(103.6, 3);
+  });
+
+  it("refuses an alert the exit proof fails at world velocity: SLOP-19's staged seed 3", () => {
+    const sim = new Sim({ seed: 3, stageId: "dish" });
+    const sizeSpeed = sim.sizeSpeed.bind(sim);
+    let k = 1;
+    vi.spyOn(sim, "sizeSpeed").mockImplementation((c) => {
+      if (c.id === 200 && k === 1 && Math.abs(sim.time - 104.833333) < dt / 2) {
+        expect([c.vx, c.vy]).toEqual([expect.closeTo(-11.09794, 4), expect.closeTo(46.80528, 4)]);
+        c.x = -438.4071825985864;
+        c.y = -89.67654114876596;
+        k = sizeSpeed(c);
+      }
+      return sizeSpeed(c);
+    });
+    const alerts = phoneFlight(sim, 104.85, 200);
+    expect(k).toBeCloseTo(1.077195, 5);
+    expect(alerts.filter((t) => Math.abs(t - 104.833333) < dt / 2)).toEqual([]);
   });
 
   it("opens the Dish with its resident giants placed off screen and apart", () => {
