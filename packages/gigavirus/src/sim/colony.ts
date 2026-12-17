@@ -19,7 +19,7 @@ export const TELL_KIND = 5;
 export const COLONY = {
   radius: 210,
   seedSets: [3, 4, 5] as const,
-  seedLoss: 0.026,
+  seedLoss: 0.02425,
   seedGain: 0.014,
   seedRatio: 0.3,
   seedFlight: 0.55,
@@ -43,7 +43,7 @@ export const COLONY = {
   seedHops: 2,
   hopStep: 0.2,
   setPause: 1.5,
-  setEvery: 9.25,
+  setEvery: 9.6,
   firstSet: 1.2,
   phaseCuts: [1 / 3, 2 / 3] as const,
   pursueSpeed: 48,
@@ -3853,7 +3853,7 @@ export class ColonyBoss implements ApexBoss {
   }
 
   private reaim(host: BossHost, c: Creature, s: Seed, n: Creature): boolean {
-    const [lo, hi] = this.landRange(host, c);
+    const [lo, hi] = this.landRange(host, c, c.x, c.y);
     const a0 = Math.atan2(s.y - c.y, s.x - c.x);
     const g0 = clamp(len(s.x - c.x, s.y - c.y) - c.r, lo, hi);
     const step = COLONY.hopStep * this.swim;
@@ -3887,9 +3887,9 @@ export class ColonyBoss implements ApexBoss {
     return false;
   }
 
-  private landRange(host: BossHost, c: Creature): [number, number] {
+  private landRange(host: BossHost, c: Creature, x: number, y: number): [number, number] {
     const lo = Math.max(this.seedR + host.playerR * 1.5 + 40, COLONY.landGap[0] * this.plain);
-    const out = len(host.playerX - c.x, host.playerY - c.y) - c.r;
+    const out = len(host.playerX - x, host.playerY - y) - c.r;
     let hi = Math.max(COLONY.landGap[1] * this.plain, Math.min(COLONY.landOuter * this.plain, out));
     if (this.closing) {
       hi = Math.min(hi, host.playerR + COLONY.finalReach * this.plain);
@@ -3949,7 +3949,7 @@ export class ColonyBoss implements ApexBoss {
     const lead = Math.min(1, (COLONY.advanceSpeed * bossHaste(host)) / (len(c.vx, c.vy) || 1));
     const hx = c.x + c.vx * lead * COLONY.seedLead;
     const hy = c.y + c.vy * lead * COLONY.seedLead;
-    const [lo0, hi0] = this.landRange(host, c);
+    const [lo0, hi0] = this.landRange(host, c, hx, hy);
     const px = host.playerX;
     const py = host.playerY;
     const face = Math.atan2(py - hy, px - hx);
