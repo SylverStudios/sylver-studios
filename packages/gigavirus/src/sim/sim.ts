@@ -1453,6 +1453,20 @@ export class Sim {
   ): void {
     const p = this.player;
     const s = this.stats;
+    const contact = {
+      nx,
+      ny,
+      inVx: p.vx,
+      inVy: p.vy,
+      ...(c
+        ? {
+            byVx: c.vx,
+            byVy: c.vy,
+            byMode: c.mode,
+            ...(c.species.hazard && c.parentId > 0 ? { byParent: c.parentId } : null),
+          }
+        : null),
+    };
     p.capsid--;
     this.run.hitsTaken++;
     const fraction = this.phase === "feed" ? this.stage.feedSpill : undefined;
@@ -1480,6 +1494,7 @@ export class Sim {
       byId: c ? c.id : 0,
       bySpecies: c ? c.species.id : source,
       fatal: p.capsid <= 0 && !(s.dormant && !p.dormantUsed),
+      ...contact,
       ...credit,
       ...(arcId === undefined ? null : { arcId }),
     });

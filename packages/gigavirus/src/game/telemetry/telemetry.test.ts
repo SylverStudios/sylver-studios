@@ -5,7 +5,7 @@ import { botInput, viewFor } from "../../sim/bot.ts";
 import { defaultSave, parseSave, serializeSave } from "../../sim/save.ts";
 import type { SaveData } from "../../sim/save.ts";
 import { Sim } from "../../sim/sim.ts";
-import type { ViewZone } from "../../sim/types.ts";
+import type { Creature, ViewZone } from "../../sim/types.ts";
 import { FLUSH_AT, PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
 import { SaveSync } from "./saves.ts";
@@ -842,6 +842,135 @@ describe("telemetry boss fight", () => {
     expect([during, after, late].map((r) => eventProblem(r))).toEqual([null, null, null]);
   });
 
+  it("records when a hunter stopped chasing and whether it still chased as it touched her", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const amoeba = sim.debugSpawn("amoeba", 60, 0, 40);
+    amoeba.vx = -50;
+    amoeba.vy = 0;
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "alert", id: amoeba.id, x: 60, y: 0 }]);
+    frame([{ type: "huntChase", id: amoeba.id }]);
+    amoeba.mode = HUNT_CHASE;
+    for (let i = 0; i < 60; i++) {
+      frame([]);
+    }
+    frame([hitBy(sim, amoeba.id, "amoeba")]);
+    amoeba.mode = 0;
+    frame([]);
+    const stoppedAt = sim.time;
+    for (let i = 0; i < 30; i++) {
+      frame([]);
+    }
+    frame([hitBy(sim, amoeba.id, "amoeba")]);
+    const other = sim.debugSpawn("amoeba", -60, 0, 40);
+    frame([{ type: "alert", id: other.id, x: -60, y: 0 }]);
+    frame([{ type: "huntChase", id: other.id }]);
+    other.mode = HUNT_CHASE;
+    frame([]);
+    tracker.end(sim, "quit");
+    const [chasing, stopped] = of(rows, "hit");
+    expect(chasing).toMatchObject({ atk: "chase", atkId: 1, chasing: true });
+    expect(stopped).toMatchObject({ atk: "chase", atkId: 1, chasing: false });
+    const [first, second] = of(rows, "attack");
+    expect(Number(first?.stop)).toBeCloseTo(stoppedAt, 2);
+    expect(second).toMatchObject({ actorId: other.id, kind: "chase", stop: null });
+    expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
+  });
+
+  it("reads the striker as it touched her, before a fatal hit freezes it or a spent shot is gone", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish", view: { x: -150, y: -100, w: 300, h: 200 } });
+    sim.clearCreatures();
+    sim.drainEvents();
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const gate = sim.stageThreats!.gate;
+    const warned = (c: Creature): Creature => {
+      gate.cue.start(c.id, sim.time - gate.hidden);
+      gate.seen.add(c.id);
+      return c;
+    };
+    const raw: Array<SimEvent> = [];
+    const stepUntilHit = () => {
+      for (let i = 0; i < 120 && !raw.some((e) => e.type === "hit"); i++) {
+        sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+        const events = sim.drainEvents();
+        raw.push(...events);
+        tracker.frame(sim, events, dt, "touch");
+      }
+    };
+    const vibrio = sim.debugSpawn("vibrio", 120, 80, 20);
+    vibrio.stun = 999;
+    const needle = warned(sim.debugSpawn("needle", 60, 0, 3));
+    needle.heading = Math.PI;
+    needle.vx = -200;
+    needle.vy = 0;
+    needle.timer2 = 200;
+    needle.turn = 0;
+    needle.lifetime = 2.4;
+    needle.parentId = vibrio.id;
+    const needleId = needle.id;
+    stepUntilHit();
+    expect(sim.creatureById(needleId)?.alive ?? false).toBe(false);
+    expect(raw.find((e) => e.type === "hit")).toMatchObject({
+      byId: needleId,
+      byParent: vibrio.id,
+    });
+    const p = sim.player;
+    p.vx = 0;
+    p.vy = 0;
+    p.invuln = 0;
+    p.capsid = 1;
+    raw.length = 0;
+    const amoeba = warned(sim.debugSpawn("amoeba", p.x + 45, p.y, 30));
+    amoeba.vx = -136;
+    amoeba.vy = 0;
+    amoeba.stun = 1;
+    stepUntilHit();
+    expect(sim.phase).toBe("dead");
+    expect([amoeba.vx, amoeba.vy]).toEqual([0, 0]);
+    const [spent, fatal] = of(rows, "hit");
+    expect(spent).toMatchObject({
+      src: "needle",
+      by: needleId,
+      spdBy: 200,
+      closeBy: 200,
+      closeIn: 0,
+    });
+    expect(Number(spent?.seenMs)).toBeGreaterThan(10 * dt * 1000);
+    expect(fatal).toMatchObject({ src: "amoeba", by: amoeba.id, fatal: true, chasing: false });
+    expect(Number(fatal?.spdBy)).toBeGreaterThan(50);
+    expect(fatal?.closeBy).toBe(fatal?.spdBy);
+    expect(Number(fatal?.seenMs)).toBeGreaterThan(0);
+    expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
+  });
+
+  it("starts each stage's frame clock afresh", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    for (let i = 0; i < 60; i++) {
+      sim.time += 2 * dt;
+      tracker.frame(sim, [], 2 * dt, "touch", [], "", { rawMs: 40, workMs: 30 });
+    }
+    tracker.end(sim, "quit");
+    tracker.begin(sim);
+    const start = sim.time;
+    while (sim.time < start + SAMPLE_EVERY + dt) {
+      sim.time += dt;
+      tracker.frame(sim, [], dt, "touch", [], "", { rawMs: 16.7, workMs: 5 });
+    }
+    const samples = of(rows, "sample");
+    expect(samples).toHaveLength(1);
+    expect(samples[0]).toMatchObject({ late: 0, work: 5, workHi: 5 });
+    expect(Number(samples[0]?.fps)).toBeCloseTo(60, 0);
+    tracker.end(sim, "quit");
+  });
+
   it("samples how many frames missed a vsync and how long the game's own frame work took", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const { rows, tracker } = tracked(sim);
@@ -870,6 +999,7 @@ describe("telemetry boss fight", () => {
     tracker.begin(sim);
     const vibrio = sim.debugSpawn("vibrio", 60, 0, 20);
     const needle = sim.debugSpawn("needle", 20, 0, 3);
+    needle.parentId = vibrio.id;
     const frame = (events: Array<SimEvent>) => {
       sim.time += dt;
       tracker.frame(sim, events, dt, "touch");
@@ -931,6 +1061,50 @@ describe("telemetry boss fight", () => {
     tracker.end(sim, "quit");
     const seen = Object(of(rows, "exposure")[0]?.species);
     expect(Number(seen.needle?.visMs)).toBeGreaterThan(0);
+  });
+
+  it("credits a needle to the fan that fired it when one vibrio fires again before it lands", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const vibrio = sim.debugSpawn("vibrio", 60, 0, 20);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    const fire = (x: number): Creature => {
+      frame([{ type: "dishTell", id: vibrio.id, kind: "fan", x: 60, y: 0, side: 1 }]);
+      const n = sim.debugSpawn("needle", x, 0, 3);
+      n.parentId = vibrio.id;
+      frame([{ type: "dishFire", id: vibrio.id, kind: "fan", x: 60, y: 0 }]);
+      return n;
+    };
+    const struck = (n: Creature): SimEvent => ({
+      ...hitBy(sim, n.id, "needle"),
+      byParent: vibrio.id,
+      attackId: vibrio.id,
+    });
+    const early = fire(40);
+    const firstAt = sim.time;
+    while (sim.time < firstAt + 2.19 - 2 * dt) {
+      frame([]);
+    }
+    const late = fire(30);
+    expect(sim.time - firstAt).toBeCloseTo(2.19, 1);
+    for (let i = 0; i < 6; i++) {
+      frame([]);
+    }
+    frame([struck(early)]);
+    frame([struck(late)]);
+    tracker.end(sim, "quit");
+    expect(of(rows, "hit")).toMatchObject([
+      { src: "needle", by: early.id, atk: "fan", atkId: 1 },
+      { src: "needle", by: late.id, atk: "fan", atkId: 2 },
+    ]);
+    expect(of(rows, "attack")).toMatchObject([
+      { id: 1, kind: "fan", out: "hit" },
+      { id: 2, kind: "fan", out: "hit" },
+    ]);
   });
 
   it("carries the gate's credit on a gated body hit and passes the schema", () => {
@@ -1054,6 +1228,59 @@ describe("Vein attack ledger", () => {
   });
 });
 
+describe("Vein shots in the attack ledger", () => {
+  it("credits an antibody hit, and the death it causes, to the B-cell volley that fired it", () => {
+    const sim = new Sim({ seed: 5, stageId: "vein" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const bcell = sim.debugSpawn("bcell", 80, 0, 18);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([{ type: "enemyWindup", id: bcell.id, x: 80, y: 0, kind: "charge" }]);
+    for (let i = 0; i < 30; i++) {
+      frame([]);
+    }
+    const shot = sim.debugSpawn("antibody", 60, 0, 4);
+    shot.parentId = bcell.id;
+    frame([{ type: "antibodyFire", id: bcell.id, x: 80, y: 0, count: 1, boss: false }]);
+    for (let i = 0; i < 20; i++) {
+      frame([]);
+    }
+    frame([
+      { ...hitBy(sim, shot.id, "antibody"), fatal: true, byParent: bcell.id },
+      {
+        type: "death",
+        x: 0,
+        y: 0,
+        killer: "antibody",
+        killerId: shot.id,
+        killerX: 10,
+        killerY: 0,
+        killerR: 4,
+      },
+    ]);
+    tracker.end(sim, "quit");
+    expect(of(rows, "hit")[0]).toMatchObject({
+      src: "antibody",
+      by: shot.id,
+      atk: "volley",
+      atkId: 1,
+    });
+    expect(Number(of(rows, "hit")[0]?.tellS)).toBeCloseTo(31 * dt, 2);
+    expect(of(rows, "death")[0]).toMatchObject({ cause: "antibody", atk: "volley", atkId: 1 });
+    expect(of(rows, "attack")[0]).toMatchObject({
+      id: 1,
+      actor: "bcell",
+      actorId: bcell.id,
+      kind: "volley",
+      out: "hit",
+    });
+    expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
+  });
+});
+
 describe("Cortex links in the attack ledger", () => {
   it("records one link per bolt with its closest approach, its own hits and what it baited", () => {
     const sim = new Sim({ seed: 5, stageId: "cortex" });
@@ -1140,8 +1367,10 @@ function tell(id: number): SimEvent {
   return { type: "dishTell", id, kind: "inhale", x: 0, y: 0, side: 1, target: "lane" };
 }
 
+/** A hit as Sim reports it, with the player and the striker as they touched (the striker at +x). */
 function hitBy(sim: Sim, byId: number, bySpecies: string): Extract<SimEvent, { type: "hit" }> {
   const p = sim.player;
+  const c = sim.creatureById(byId);
   return {
     type: "hit",
     x: p.x,
@@ -1153,6 +1382,11 @@ function hitBy(sim: Sim, byId: number, bySpecies: string): Extract<SimEvent, { t
     byId,
     bySpecies,
     fatal: false,
+    nx: 1,
+    ny: 0,
+    inVx: p.vx,
+    inVy: p.vy,
+    ...(c ? { byVx: c.vx, byVy: c.vy, byMode: c.mode } : null),
   };
 }
 

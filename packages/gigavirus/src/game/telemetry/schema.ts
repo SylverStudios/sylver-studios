@@ -160,6 +160,8 @@ export interface EventFields {
     actor: string;
     /** The actor's creature id, so a hit row's `by` can be matched to it; absent for a Cortex link. */
     actorId?: number;
+    /** A released hunter's chase: when it stopped chasing (or was gone); null if it still chased when the row closed. */
+    stop?: number | null;
     kind: string;
     start: number;
     rel: number | null;
@@ -196,6 +198,7 @@ export interface EventFields {
     spdBy: number | null; // its speed
     closeIn: number | null; // the player's speed toward it entering the frame, before knockback
     closeBy: number | null; // its speed toward the player
+    chasing?: boolean; // a hunter: whether it was in its chase as it touched her
     r: number;
     spill: number;
     pips: number;
@@ -442,6 +445,7 @@ export const EVENT_SPECS = {
     id: "num",
     actor: "tok",
     actorId: "num",
+    stop: "num?",
     kind: "tok",
     start: "num",
     rel: "num?",
@@ -470,6 +474,7 @@ export const EVENT_SPECS = {
     spdBy: "num?",
     closeIn: "num?",
     closeBy: "num?",
+    chasing: "bool",
     r: "num",
     spill: "num",
     pips: "num",

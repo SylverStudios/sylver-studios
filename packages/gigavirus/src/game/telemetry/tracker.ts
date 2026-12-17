@@ -1,5 +1,6 @@
 import type { SimEvent } from "../../sim/events.ts";
 import type { Sim } from "../../sim/sim.ts";
+import { HUNT_CHASE } from "../../sim/behaviors.ts";
 import { speciesById } from "../../sim/species.ts";
 import { underControl } from "../../sim/threatGate.ts";
 import type { ViewZone } from "../../sim/types.ts";
@@ -11,7 +12,10 @@ import type { Counts, EventFields, EventName, StageSummary } from "./schema.ts";
 export type Emit = <K extends EventName>(type: K, fields: EventFields[K]) => void;
 
 /** What a hit row says about the body that struck. */
-type StrikerFields = Pick<EventFields["hit"], "by" | "seenMs" | "spdBy" | "closeIn" | "closeBy">;
+type StrikerFields = Pick<
+  EventFields["hit"],
+  "by" | "seenMs" | "spdBy" | "closeIn" | "closeBy" | "chasing"
+>;
 
 /** The browser's view of one frame: its raw interval and the game's own work inside it, both in ms. */
 export interface FrameClock {
@@ -155,6 +159,8 @@ export class PlaytestTracker {
     this.boss.reset();
     this.fatalLink = null;
     this.shown.clear();
+    this.lateFrames = 0;
+    this.workMs.length = 0;
     this.firstSight.clear();
     this.lastTime = sim.time;
     this.nextSample = sim.time + SAMPLE_EVERY;
@@ -274,26 +280,36 @@ export class PlaytestTracker {
    * was closing (the player's speed toward it entering the frame, and its speed toward her).
    */
   private striker(sim: TrackedSim, e: Extract<SimEvent, { type: "hit" }>): StrikerFields {
-    const c = e.byId > 0 ? sim.creatureById(e.byId) : undefined;
-    if (!c) {
-      return {
-        by: e.byId > 0 ? e.byId : null,
-        seenMs: null,
-        spdBy: null,
-        closeIn: null,
-        closeBy: null,
-      };
+    if (e.byId <= 0) {
+      return { by: null, seenMs: null, spdBy: null, closeIn: null, closeBy: null };
     }
-    const s = this.shown.get(c.id);
-    const dx = e.fromX - e.x;
-    const dy = e.fromY - e.y;
-    const d = Math.hypot(dx, dy) || 1;
+    const s = this.shown.get(e.byId);
+    const shown =
+      s !== undefined &&
+      (s.at === this.lookNo || (s.at === this.lookNo - 1 && !sim.creatureById(e.byId)?.alive));
+    let nx = e.nx;
+    let ny = e.ny;
+    if (nx === undefined || ny === undefined) {
+      const d = Math.hypot(e.fromX - e.x, e.fromY - e.y) || 1;
+      nx = (e.fromX - e.x) / d;
+      ny = (e.fromY - e.y) / d;
+    }
+    const inVx = e.inVx ?? this.vIn.x;
+    const inVy = e.inVy ?? this.vIn.y;
+    const hunter = speciesById(e.bySpecies)?.behavior === "hunt";
     return {
-      by: c.id,
-      seenMs: s && s.at === this.lookNo ? hundredths(s.ms) : 0,
-      spdBy: hundredths(Math.hypot(c.vx, c.vy)),
-      closeIn: hundredths((this.vIn.x * dx + this.vIn.y * dy) / d),
-      closeBy: hundredths(-(c.vx * dx + c.vy * dy) / d),
+      by: e.byId,
+      seenMs: shown ? hundredths(s.ms) : 0,
+      spdBy:
+        e.byVx === undefined || e.byVy === undefined
+          ? null
+          : hundredths(Math.hypot(e.byVx, e.byVy)),
+      closeIn: hundredths(inVx * nx + inVy * ny),
+      closeBy:
+        e.byVx === undefined || e.byVy === undefined
+          ? null
+          : hundredths(-(e.byVx * nx + e.byVy * ny)),
+      ...(hunter && e.byMode !== undefined ? { chasing: e.byMode === HUNT_CHASE } : null),
     };
   }
 
@@ -364,9 +380,7 @@ export class PlaytestTracker {
       }
       case "hit": {
         const src = e.bySpecies || "unknown";
-        const link =
-          this.attacks.link(e.byId, sim.time, e.arcId) ??
-          (e.attackId ? this.attacks.link(e.attackId, sim.time) : null);
+        const link = this.attacks.link(e.byId, sim.time, e.arcId, e.byParent ?? e.attackId);
         this.fatalLink = e.fatal ? link : null;
         const edge = this.edge(sim);
         this.hits++;

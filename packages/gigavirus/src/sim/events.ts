@@ -40,6 +40,18 @@ export type SimEvent =
       byId: number;
       bySpecies: string;
       fatal: boolean;
+      /** Unit normal from the player's centre toward what struck her. */
+      nx?: number;
+      ny?: number;
+      /** The player's velocity entering the hit, before its knockback. */
+      inVx?: number;
+      inVy?: number;
+      /** The striking body as it touched her, before the hit despawns, repels or freezes it. */
+      byVx?: number;
+      byVy?: number;
+      byMode?: number;
+      /** The attacker that fired the striking shot (a hazard with a parent). */
+      byParent?: number;
       attackId?: number;
       arcId?: number;
       cue?: HitCredit["cue"];
