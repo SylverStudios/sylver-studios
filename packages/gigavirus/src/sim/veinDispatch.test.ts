@@ -174,6 +174,31 @@ const seed129 = (t: number) => (t < 9.5 ? 51.9 : t < 12.9 ? 54.56 : 57.91);
 const ramp = (from: number, to: number, seconds: number) => (t: number) =>
   from + (to - from) * Math.min(1, t / seconds);
 
+/** Sends over 24 s of laps at radius `r` with an ambient attack always in play, each as seconds since dispatch's own last attack. */
+function ambientSends(r: number): Array<number> {
+  const sim = veinAt(r, ["bcell", "monocyte"]);
+  const d = threats(sim).dispatch;
+  const sends: Array<number> = [];
+  let own = Number.NEGATIVE_INFINITY;
+  let hunter = 0;
+  for (let i = 0; i < 24 * 60; i++) {
+    sim.setPlayerRadius(r);
+    sim.setView(phone(sim));
+    sim.step(dt, lap(sim));
+    sim.drainEvents();
+    d.update(sim.threatHost(), true, new Set());
+    if (d.hunterId !== 0 && d.hunterId !== hunter) {
+      sends.push(sim.time - own);
+    }
+    hunter = d.hunterId || hunter;
+    const mine = new Set([...d.keeperIds, hunter]);
+    if (sim.creatures.some((c) => c.alive && mine.has(c.id) && c.telegraph > 0)) {
+      own = sim.time;
+    }
+  }
+  return sends;
+}
+
 describe("Vein dispatch", () => {
   it("sends one red hunter, after two quiet seconds, from off screen to a shoulder ahead of her, and it tells", () => {
     const sent = dispatches(veinAt(20, ["neutrophil"]), 30);
@@ -292,5 +317,48 @@ describe("Vein dispatch's band-5 keeper", () => {
     d.update(sim.threatHost(), false, new Set());
     expect(d.hunterId).toBe(0);
     expect(state()).toEqual(before);
+  });
+
+  it("in band 5 lets only its own attacks hold the quiet, not an ambient one", () => {
+    expect(ambientSends(40)).toHaveLength(0);
+    const late = ambientSends(52);
+    expect(late.length).toBeGreaterThan(3);
+    expect(Math.min(...late)).toBeGreaterThanOrEqual(VEIN_DISPATCH.quiet - 1e-6);
+  });
+
+  it("sends a B-cell that tells as soon as its read allows, never a 0.9 s settle later", () => {
+    const sim = veinAt(52, ["bcell", "monocyte"]);
+    const d = threats(sim).dispatch;
+    const waits: Array<number> = [];
+    let hunter = 0;
+    let at = 0;
+    let seen = Number.NaN;
+    for (let i = 0; i < 40 * 60; i++) {
+      sim.setPlayerRadius(52);
+      sim.setView(phone(sim));
+      sim.step(dt, lap(sim));
+      sim.drainEvents();
+      if (d.hunterId !== 0 && d.hunterId !== hunter) {
+        hunter = d.hunterId;
+        at = sim.time;
+        seen = Number.NaN;
+      }
+      const c = sim.creatures.find((x) => x.id === hunter);
+      if (!c?.alive) {
+        continue;
+      }
+      const v = sim.view;
+      const full =
+        c.x - c.r >= v.x && c.x + c.r <= v.x + v.w && c.y - c.r >= v.y && c.y + c.r <= v.y + v.h;
+      if (full && Number.isNaN(seen)) {
+        seen = sim.time;
+      }
+      if (c.telegraph > 0 && !Number.isNaN(seen) && sim.time - at < VEIN_DISPATCH.giveUp) {
+        waits.push(sim.time - seen);
+        hunter = -1;
+      }
+    }
+    expect(waits.length).toBeGreaterThan(3);
+    expect(Math.max(...waits)).toBeLessThan(0.6);
   });
 });
