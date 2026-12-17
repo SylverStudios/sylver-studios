@@ -36,6 +36,18 @@ const VOLLEY = "boss.macrophage.volley";
 const ENRAGE = "boss.macrophage.enrage";
 const BUD = "boss.macrophage.bud";
 const PINCH_KEY = "fx.macrophage.pinch";
+const REACH = "boss.macrophage.reach";
+const ARM_ROOT = "fx.macrophage.reach.root";
+const ARM_SPAN = "fx.macrophage.reach.span";
+const ARM_TIP = "fx.macrophage.reach.tip";
+/** Texels from the root's pivot to where the span starts, and the span's full height. */
+const ROOT_SPAN = 48;
+const SPAN_H = 32;
+/** The tip's rounded end: centre and radius in texels along +X from its pivot. */
+const TIP_CX = 20;
+const TIP_R = 24;
+/** Share of the arm the tell shows as a loaded stub before it straightens. */
+const STUB = 0.2;
 /** fx.macrophage.pinch cells start at these miss ages (s); the neck hides at the last. */
 const PINCH_AT = [0, 0.07, 0.14, 0.21, 0.28, 0.34, 0.4, 0.46] as const;
 /** The sheet's root and the tip that reaches the first drop, in texels along +X. */
@@ -74,14 +86,27 @@ export function macrophageSkin(sim: Sim, c: Creature): CreatureSkin | undefined 
     case "lunge":
       return { key: ENGULF, frame: 6 };
     case "recover":
-      return { key: ENGULF, frame: 7 };
+      return mac.armPose(sim)?.phase === "withdraw"
+        ? { key: REACH, frame: 6, mirror: mac.armMirror() }
+        : { key: ENGULF, frame: 7 };
     case "overextend": {
+      if (mac.armPose(sim)?.phase === "withdraw") {
+        return { key: REACH, frame: 6, mirror: mac.armMirror() };
+      }
       if (left < CLOSE) {
         return { key: EXPOSE, frame: left < CLOSE / 2 ? 0 : 1 };
       }
       const open = (MACROPHAGE.overextendTime - left) / EXPOSE_OPEN;
       return { key: EXPOSE, frame: frameAt(open, 5) };
     }
+    case "reach-telegraph": {
+      const k = 1 - left / MACROPHAGE.reachTell;
+      const load = 1 - MACROPHAGE.reachLock / MACROPHAGE.reachTell;
+      const frame = k < load ? frameAt(k / load, 4) : 4;
+      return { key: REACH, frame, mirror: mac.armMirror() };
+    }
+    case "reach":
+      return { key: REACH, frame: 5, mirror: mac.armMirror() };
     case "volley-telegraph":
       return { key: VOLLEY, frame: frameAt(1 - left / MACROPHAGE.volleyTelegraph, 5) };
     case "flee":
@@ -157,6 +182,8 @@ export class VeinFx {
   /** The shed shoulder's bearing off her heading, where uncaught residue goes back in. */
   private shedOffset = 0;
   private readonly windups = new Map<number, PlayHandle>();
+  /** The arm's pieces, and their danger-red silhouettes drawn just behind. */
+  private readonly armImgs: Array<Phaser.GameObjects.Image> = [];
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
     this.scene = scene;
@@ -171,6 +198,7 @@ export class VeinFx {
     this.sim = sim;
     this.placeBuds(sim);
     this.placePinch(sim);
+    this.placeArm(sim);
     if (!sim.twist?.flowAt) {
       return;
     }
@@ -514,6 +542,124 @@ export class VeinFx {
     img.setVisible(true);
   }
 
+  private armImg(i: number, key: string): Phaser.GameObjects.Image {
+    const art = services.art.get(key);
+    let img = this.armImgs[i];
+    if (!img) {
+      img = this.scene.add.image(0, 0, art.tex, 0);
+      this.layer.add(img);
+      this.armImgs[i] = img;
+    } else if (img.texture.key !== art.tex) {
+      img.setTexture(art.tex, 0);
+    }
+    img.setOrigin(art.originX, art.originY);
+    img.setVisible(true);
+    img.setAlpha(1);
+    return img;
+  }
+
+  /**
+   * The generated Reach arm on the sim's own geometry: root sunk in the loaded shoulder,
+   * span tiles laid edge to edge along the arm at the sim's width, the paddle tip's rounded
+   * end on the sim's tip disk, crook toward the scoop. Through the tell only a loaded stub
+   * shows; while it can hurt, each piece has a danger-red silhouette behind it; the spent
+   * arm withdraws desaturated with no rim.
+   */
+  private placeArm(sim: Sim): void {
+    const mac = macrophageOf(sim.boss);
+    const c = sim.bossCreature();
+    const q = mac && c ? mac.armPose(sim) : null;
+    let used = 0;
+    if (
+      q &&
+      c &&
+      services.art.has(ARM_ROOT) &&
+      services.art.has(ARM_SPAN) &&
+      services.art.has(ARM_TIP)
+    ) {
+      const k = c.r / services.art.get(REACH).bodyRadius;
+      const aim = Math.atan2(q.by - q.ay, q.bx - q.ax);
+      const full = Math.hypot(q.bx - q.ax, q.by - q.ay);
+      const stub =
+        q.phase === "tell"
+          ? STUB * Math.min(1, q.k / (1 - MACROPHAGE.reachLock / MACROPHAGE.reachTell))
+          : 1;
+      const back = q.phase === "withdraw" ? 1 - q.k : 1;
+      const l = Math.max(ROOT_SPAN * k, full * stub * back);
+      const flip = q.side < 0 ? -1 : 1;
+      const tipS = q.tip / TIP_R;
+      const spanS = (q.half * 2) / SPAN_H;
+      const ux = Math.cos(aim);
+      const uy = Math.sin(aim);
+      const ex = q.ax + ux * l;
+      const ey = q.ay + uy * l;
+      const tipFrame =
+        q.phase === "tell"
+          ? q.k < 1 - MACROPHAGE.reachLock / MACROPHAGE.reachTell
+            ? 0
+            : 1
+          : q.phase === "reach"
+            ? 2
+            : 3;
+      const live = q.phase !== "withdraw";
+      const depth = 1000 - c.r;
+      const pieces: Array<[string, number, number, number, number, number, number]> = [];
+      pieces.push([ARM_ROOT, 0, q.ax, q.ay, k, k * flip, depth + 0.011]);
+      const from = ROOT_SPAN * k;
+      const tile = 64 * spanS;
+      const spanEnd = l - (TIP_CX - 16) * tipS;
+      for (let s = from; s < spanEnd - 1; s += tile) {
+        const at = Math.min(s, spanEnd - tile);
+        pieces.push([
+          ARM_SPAN,
+          q.phase === "reach" ? 0 : 1,
+          q.ax + ux * Math.max(at, from * 0.5),
+          q.ay + uy * Math.max(at, from * 0.5),
+          spanS,
+          spanS * flip,
+          depth + 0.012,
+        ]);
+      }
+      pieces.push([
+        ARM_TIP,
+        tipFrame,
+        ex - ux * TIP_CX * tipS,
+        ey - uy * TIP_CX * tipS,
+        tipS,
+        tipS * flip,
+        depth + 0.013,
+      ]);
+      for (const [key, frame, x, y, sx, sy, dep] of pieces) {
+        if (live && q.phase === "reach") {
+          const rim = this.armImg(used++, key);
+          rim.setFrame(frame);
+          rim.setPosition(x, y);
+          rim.setRotation(aim);
+          rim.setScale(sx * 1.14, sy * 1.18);
+          rim.setTintMode(Phaser.TintModes.FILL);
+          rim.setTint(DANGER);
+          rim.setDepth(depth - 0.02);
+        }
+        const img = this.armImg(used++, key);
+        img.setFrame(frame);
+        img.setPosition(x, y);
+        img.setRotation(aim);
+        img.setScale(sx, sy);
+        img.setDepth(dep);
+        img.setTintMode(Phaser.TintModes.MULTIPLY);
+        if (live) {
+          img.clearTint();
+        } else {
+          img.setTint(PINCH);
+          img.setAlpha(0.35 + 0.65 * back);
+        }
+      }
+    }
+    for (let i = used; i < this.armImgs.length; i++) {
+      this.armImgs[i].setVisible(false);
+    }
+  }
+
   private speedLines(c: Creature, n: number, color: number): void {
     const dx = Math.cos(c.heading);
     const dy = Math.sin(c.heading);
@@ -582,7 +728,9 @@ export class VeinFx {
     if (!services.art.has(PINCH_KEY)) {
       this.drawPinch(g, sim);
     }
-    this.drawArm(g, sim);
+    if (!services.art.has(ARM_TIP)) {
+      this.drawArm(g, sim);
+    }
   }
 
   /**
@@ -611,11 +759,19 @@ export class VeinFx {
       const pts: Array<[number, number, number]> = [];
       for (let i = 0; i <= 6; i++) {
         const u = i / 6;
-        pts.push([q.ax + (ex - q.ax) * u, q.ay + (ey - q.ay) * u, q.half * (1.5 - 0.3 * u) * (0.7 + 0.3 * s)]);
+        pts.push([
+          q.ax + (ex - q.ax) * u,
+          q.ay + (ey - q.ay) * u,
+          q.half * (1.5 - 0.3 * u) * (0.7 + 0.3 * s),
+        ]);
       }
       for (let i = 1; i <= 3 * curl; i++) {
         const a = aim + q.side * (0.5 * i);
-        pts.push([ex + Math.cos(a) * q.half * 0.5 * i, ey + Math.sin(a) * q.half * 0.5 * i, q.tip * (1 - 0.1 * i)]);
+        pts.push([
+          ex + Math.cos(a) * q.half * 0.5 * i,
+          ey + Math.sin(a) * q.half * 0.5 * i,
+          q.tip * (1 - 0.1 * i),
+        ]);
       }
       this.fleshRun(g, pts, ARM_FLESH, DANGER, 0.85 + 0.15 * s);
       return;
@@ -625,8 +781,13 @@ export class VeinFx {
     const n = 12;
     for (let i = 0; i <= n; i++) {
       const u = (i / n) * k;
-      const w = u < 0.85 ? q.half * (1.35 - 0.45 * u) : q.half + (q.tip - q.half) * ((u - 0.85) / 0.15);
-      pts.push([q.ax + (q.bx - q.ax) * u, q.ay + (q.by - q.ay) * u, w * (q.phase === "withdraw" ? 0.6 + 0.4 * k : 1)]);
+      const w =
+        u < 0.85 ? q.half * (1.35 - 0.45 * u) : q.half + (q.tip - q.half) * ((u - 0.85) / 0.15);
+      pts.push([
+        q.ax + (q.bx - q.ax) * u,
+        q.ay + (q.by - q.ay) * u,
+        w * (q.phase === "withdraw" ? 0.6 + 0.4 * k : 1),
+      ]);
     }
     if (q.phase === "withdraw") {
       this.fleshRun(g, pts, PINCH, PINCH_EDGE, 0.8 * k);

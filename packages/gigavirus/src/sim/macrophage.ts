@@ -25,6 +25,8 @@ export const MACROPHAGE = {
   nearAccel: 650,
   lungeGap: 384,
   lungeInterval: 3.2,
+  /** Seconds of pursuit she allows after a harvest (and, scaled, after a clean miss) before her next tell. */
+  chainGap: 1.2,
   lungeTelegraph: 1.2,
   lungeTelegraphEnraged: 1.2,
   lungeLock: 0.5,
@@ -68,7 +70,7 @@ export const MACROPHAGE = {
   reachExtend: 0.32,
   reachScoop: 0.6,
   /** Length from the root on her rim, the capsule's half-width and the heavy tip's radius, in swimmer radii. */
-  reachLen: 5.5,
+  reachLen: 6,
   reachHalf: 0.45,
   reachTip: 0.6,
   /** Degrees the arm scoops inward about its planted root. */
@@ -76,10 +78,12 @@ export const MACROPHAGE = {
   /** Share of the scoop at which the arm would cross the swimmer if she stayed. */
   reachCross: 0.62,
   /** The root sits this far round her rim (share of her radius). */
-  reachRoot: 0.9,
+  reachRoot: 0.79,
+  /** Degrees between her heading and the loaded shoulder in the reach pose. */
+  reachShoulder: 50,
   /** Where the swimmer may sit along the arm, as a share of its length from the root. */
   reachNear: 0.45,
-  reachFar: 0.85,
+  reachFar: 0.92,
   /** Swimmer radii the straightening arm keeps clear of her before it scoops. */
   reachClear: 0.35,
   /** Bearings off the arm's last direction, from her centre, where its distal fold may shed a trail. */
@@ -88,6 +92,8 @@ export const MACROPHAGE = {
   reachWithdraw: 0.4,
   /** Exit proofs one Reach attempt may spend over its candidate roots. */
   reachTries: 3,
+  /** Radians a second she turns to bring the loaded shoulder onto the root. */
+  reachTurn: 5,
   recoverTime: 0.7,
   missRecover: 0.42,
   sacSets: [2, 3, 4] as const,
@@ -176,6 +182,9 @@ export interface Arm {
   side: number;
   root: number;
   aim: number;
+  /** The heading she turns to so her loaded shoulder (50° off it) sits on the root, and whether that shoulder is the mirrored one. */
+  face: number;
+  mirror: boolean;
   len: number;
   half: number;
   tip: number;
@@ -299,8 +308,28 @@ export class MacrophageBoss implements ApexBoss {
   /** Paying attacks released, for the Engulf/Reach rotation, and whether a harvest has paid twice. */
   private turns = 0;
   private paired = false;
-  private readonly pose: ArmPose = { ax: 0, ay: 0, bx: 0, by: 0, half: 0, tip: 0, side: 0, k: 0, phase: "tell" };
-  private readonly probe: ArmPose = { ax: 0, ay: 0, bx: 0, by: 0, half: 0, tip: 0, side: 0, k: 0, phase: "reach" };
+  private readonly pose: ArmPose = {
+    ax: 0,
+    ay: 0,
+    bx: 0,
+    by: 0,
+    half: 0,
+    tip: 0,
+    side: 0,
+    k: 0,
+    phase: "tell",
+  };
+  private readonly probe: ArmPose = {
+    ax: 0,
+    ay: 0,
+    bx: 0,
+    by: 0,
+    half: 0,
+    tip: 0,
+    side: 0,
+    k: 0,
+    phase: "reach",
+  };
   lunges = 0;
   reaches = 0;
   misses = 0;
@@ -418,6 +447,11 @@ export class MacrophageBoss implements ApexBoss {
   /** Where the buds swell on her skin while she calls recruits, fixed when the call starts. */
   budAngles(): ReadonlyArray<number> {
     return this.state === State.RecruitTelegraph ? this.budA : [];
+  }
+
+  /** The short pursuit before her next paying attack once a miss has played out. */
+  private chained(host: BossHost, scale: number): number {
+    return this.interval(MACROPHAGE.chainGap) * scale * host.rng.range(0.85, 1.15);
   }
 
   private interval(base: number): number {
@@ -602,7 +636,7 @@ export class MacrophageBoss implements ApexBoss {
           } else if (out === "whiff" && host.playerAlive) {
             this.state = State.Recover;
             this.stateTimer = MACROPHAGE.missRecover;
-            this.lungeTimer = this.interval(MACROPHAGE.lungeInterval) * host.rng.range(0.5, 0.7);
+            this.lungeTimer = this.chained(host, 0.7);
           } else {
             this.state = State.Recover;
             this.stateTimer = MACROPHAGE.recoverTime;
@@ -617,7 +651,7 @@ export class MacrophageBoss implements ApexBoss {
           this.retract(host);
           this.state = State.Recover;
           this.stateTimer = MACROPHAGE.missRecover;
-          this.lungeTimer = this.interval(MACROPHAGE.lungeInterval) * host.rng.range(0.85, 1.15);
+          this.lungeTimer = this.chained(host, 1);
         }
         break;
       }
@@ -668,6 +702,7 @@ export class MacrophageBoss implements ApexBoss {
         c.telegraph = Math.max(0.001, this.stateTimer);
         accel = 400;
         this.armAge = -this.stateTimer;
+        c.heading = approachAngle(c.heading, arm.face, MACROPHAGE.reachTurn * dt);
         if (this.stateTimer > MACROPHAGE.reachLock) {
           const next = this.planArm(host, c, arm.side);
           if (next) {
@@ -708,6 +743,9 @@ export class MacrophageBoss implements ApexBoss {
       case State.Reach: {
         const arm = this.arm;
         accel = 400;
+        if (arm) {
+          c.heading = approachAngle(c.heading, arm.face, MACROPHAGE.reachTurn * dt);
+        }
         this.armAge += dt;
         if (arm && host.playerAlive && !this.paid) {
           const q = armAt(arm, c.x, c.y, c.r, this.armAge, this.probe);
@@ -728,7 +766,13 @@ export class MacrophageBoss implements ApexBoss {
           let trail: Trail | null = null;
           if (out === "whiff" && host.playerAlive && arm) {
             const q = armAt(arm, c.x, c.y, c.r, this.armAge, this.probe);
-            trail = this.planTrail(host, c, Math.atan2(q.by - c.y, q.bx - c.x), MACROPHAGE.reachTrail, arm.side);
+            trail = this.planTrail(
+              host,
+              c,
+              Math.atan2(q.by - c.y, q.bx - c.x),
+              MACROPHAGE.reachTrail,
+              arm.side,
+            );
           }
           host.emit({
             type: "bossRush",
@@ -743,7 +787,7 @@ export class MacrophageBoss implements ApexBoss {
           } else {
             this.state = State.Recover;
             this.stateTimer = out === "whiff" ? MACROPHAGE.missRecover : MACROPHAGE.recoverTime;
-            this.lungeTimer = this.interval(MACROPHAGE.lungeInterval) * host.rng.range(0.5, 0.7);
+            this.lungeTimer = this.chained(host, 0.7);
           }
         }
         break;
@@ -952,7 +996,7 @@ export class MacrophageBoss implements ApexBoss {
     const rr = c.r * MACROPHAGE.reachRoot;
     const want = 0.5 * (MACROPHAGE.reachNear + MACROPHAGE.reachFar) * l;
     const arms: Array<{ arm: Arm; err: number }> = [];
-    for (let deg = 20; deg <= 100; deg += 5) {
+    for (let deg = 10; deg <= 100; deg += 5) {
       const root = toP - (side * deg * Math.PI) / 180;
       const ax = c.x + Math.cos(root) * rr;
       const ay = c.y + Math.sin(root) * rr;
@@ -963,11 +1007,19 @@ export class MacrophageBoss implements ApexBoss {
       if (d * Math.sin(cross) - (MACROPHAGE.reachHalf + 1 + MACROPHAGE.reachClear) * p < 0) {
         continue;
       }
+      const off = (MACROPHAGE.reachShoulder * Math.PI) / 180;
+      const plain = root + off;
+      const flipped = root - off;
+      const mirror =
+        Math.abs(approachAngle(c.heading, flipped, 10) - c.heading) <
+        Math.abs(approachAngle(c.heading, plain, 10) - c.heading);
       arms.push({
         err: Math.abs(d - want),
         arm: {
           side,
           root,
+          face: mirror ? flipped : plain,
+          mirror,
           aim: Math.atan2(py - ay, px - ax) - side * cross,
           len: l,
           half: MACROPHAGE.reachHalf * p,
@@ -1035,7 +1087,13 @@ export class MacrophageBoss implements ApexBoss {
     const q = this.probe;
     for (const t of [0, MACROPHAGE.reachExtend, MACROPHAGE.reachExtend + MACROPHAGE.reachScoop]) {
       armAt(arm, c.x, c.y, c.r, t, q);
-      const pts = t === 0 ? [[q.ax, q.ay]] : [[q.bx, q.by], [(q.ax + q.bx) / 2, (q.ay + q.by) / 2]];
+      const pts =
+        t === 0
+          ? [[q.ax, q.ay]]
+          : [
+              [q.bx, q.by],
+              [(q.ax + q.bx) / 2, (q.ay + q.by) / 2],
+            ];
       for (const [x, y] of pts) {
         if (!readable(v, host.zones, x, y, 0) || this.coveredAt(host, v, x, y, 0, true)) {
           return false;
@@ -1088,7 +1146,17 @@ export class MacrophageBoss implements ApexBoss {
     const xs = this.pathX;
     const ys = this.pathY;
     const r = c.r;
-    const q: ArmPose = { ax: 0, ay: 0, bx: 0, by: 0, half: 0, tip: 0, side: 0, k: 0, phase: "reach" };
+    const q: ArmPose = {
+      ax: 0,
+      ay: 0,
+      bx: 0,
+      by: 0,
+      half: 0,
+      tip: 0,
+      side: 0,
+      k: 0,
+      phase: "reach",
+    };
     const out = MACROPHAGE.reachExtend + MACROPHAGE.reachScoop;
     return host.exitClear(
       {
@@ -1125,13 +1193,33 @@ export class MacrophageBoss implements ApexBoss {
     for (const side of [arm.side, -arm.side]) {
       for (const deg of MACROPHAGE.reachTrail) {
         for (const dir of [1, -1]) {
-          if (this.trailAt(host, c.r, c.x, c.y, c.x, c.y, heading, side, deg, dir, this.setSize(), null)) {
+          if (
+            this.trailAt(
+              host,
+              c.r,
+              c.x,
+              c.y,
+              c.x,
+              c.y,
+              heading,
+              side,
+              deg,
+              dir,
+              this.setSize(),
+              null,
+            )
+          ) {
             return true;
           }
         }
       }
     }
     return false;
+  }
+
+  /** Whether the loaded shoulder is the mirrored one, while an arm is planned or out. */
+  armMirror(): boolean {
+    return this.arm?.mirror ?? false;
   }
 
   /** The arm's pose for the renderer: swelling at the shoulder, out, or withdrawing harmlessly. */
@@ -1345,7 +1433,8 @@ export class MacrophageBoss implements ApexBoss {
       }
     }
     if (this.tellCue !== 0) {
-      const ok = this.state === State.ReachTelegraph ? this.rootShown(host, c) : this.front(host, c);
+      const ok =
+        this.state === State.ReachTelegraph ? this.rootShown(host, c) : this.front(host, c);
       this.mark(this.tellCue, t, ok);
       if (!ok && this.telling()) {
         this.tellBroken = true;
@@ -1688,7 +1777,7 @@ export class MacrophageBoss implements ApexBoss {
       this.unsplit++;
       this.state = State.Recover;
       this.stateTimer = MACROPHAGE.missRecover;
-      this.lungeTimer = this.interval(MACROPHAGE.lungeInterval) * host.rng.range(0.5, 0.7);
+      this.lungeTimer = this.chained(host, 0.7);
       return;
     }
     const left = MACROPHAGE.overextendTime - this.exposeAge;
