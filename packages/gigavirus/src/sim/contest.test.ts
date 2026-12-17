@@ -2138,6 +2138,164 @@ describe("the Colony feed fight", () => {
     expect(outcomes).toEqual(["cancel", "fire"]);
   });
 
+  it("credits the Lash's drawn bend, not its locked axis: a thumb over the fold alone cancels the sweep", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const col = colonyOf(sim.boss)!;
+    fightStarted(sim);
+    for (let i = 0; i < 40 && col.phase() < 1; i++) {
+      catchOne(sim);
+    }
+    const p = sim.player;
+    const boss = sim.bossCreature()!;
+    const screen = { w: 320, h: 693, dpr: 1, safe: { top: 0, right: 0, bottom: 0, left: 0 } };
+    const css = 1050 / 320;
+    const rz = 56 * css;
+    const keep = boss.r + p.r + 420;
+    const outcomes: Array<string> = [];
+    let t0 = -1;
+    let zone: { x: number; y: number; k: number } | null = null;
+    let covered = 0;
+    let inside = 0;
+    let axisClear = false;
+    for (let i = 0; i < 9000 && outcomes.length < 2; i++) {
+      const d = len(p.x - boss.x, p.y - boss.y) || 1;
+      p.x = boss.x + ((p.x - boss.x) / d) * keep;
+      p.y = boss.y + ((p.y - boss.y) / d) * keep;
+      p.vx = 0;
+      p.vy = 0;
+      const v = { x: p.x - 525, y: p.y - 1137, w: 1050, h: 2274, screen };
+      sim.setView(v);
+      const l = col.lashView(sim.time);
+      const since = sim.time - t0;
+      let cover = false;
+      if (l && t0 >= 0 && outcomes.length === 0) {
+        const lock = l.lead - COLONY.lashLock;
+        if (l.phase === "curl" && since > COLONY.lashRead + 0.05 && since < lock - 0.05) {
+          let k = 0;
+          while (k < l.n - 1 && l.z[k] < keep - boss.r) {
+            k++;
+          }
+          if (!zone) {
+            const a = Math.max(0, k - 1);
+            const b = Math.min(l.n - 1, k + 1);
+            const tx = l.px[b] - l.px[a];
+            const ty = l.py[b] - l.py[a];
+            const tl = len(tx, ty) || 1;
+            const out = -l.sign * (rz - 2 * css);
+            zone = { x: l.px[k] + (-ty / tl) * out, y: l.py[k] + (tx / tl) * out, k };
+          }
+          for (let j = 0; j < l.n; j++) {
+            if (Math.abs(l.z[j] - l.z[zone.k]) <= 20 * css) {
+              covered++;
+              inside += len(l.px[j] - zone.x, l.py[j] - zone.y) < rz ? 1 : 0;
+            }
+          }
+          expect(len(l.px[zone.k] - zone.x, l.py[zone.k] - zone.y)).toBeLessThan(rz);
+          cover = true;
+        }
+        if (zone && l.phase === "lock" && since >= lock + COLONY.lashSettle && !axisClear) {
+          for (let j = 0; j < l.n; j++) {
+            if (Math.abs(l.z[j] - l.z[zone.k]) <= 20 * css) {
+              expect(len(l.px[j] - zone.x, l.py[j] - zone.y)).toBeGreaterThan(rz + 2 * css);
+            }
+          }
+          axisClear = true;
+        }
+      }
+      sim.setControlZones(
+        cover && zone ? [{ x: (zone.x - v.x) / v.w, y: (zone.y - v.y) / v.h, r: rz / v.w }] : [],
+      );
+      for (const e of stepN(sim, 1)) {
+        if (e.type !== "colonyAttack" || e.kind !== "lash") {
+          continue;
+        }
+        if (e.phase === "tell") {
+          t0 = sim.time;
+        } else if (t0 >= 0 && (e.phase === "fire" || e.phase === "cancel")) {
+          outcomes.push(e.phase);
+          t0 = -1;
+        }
+      }
+    }
+    expect(covered).toBeGreaterThan(0);
+    expect(inside / covered).toBeGreaterThanOrEqual(0.75);
+    expect(axisClear).toBe(true);
+    expect(outcomes).toEqual(["cancel", "fire"]);
+  });
+
+  it("cools a live sweep whose read breaks: it stops hurting, reels dim, leaves the rail and never rearms", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const col = colonyOf(sim.boss)!;
+    fightStarted(sim);
+    for (let i = 0; i < 40 && col.phase() < 1; i++) {
+      catchOne(sim);
+    }
+    const p = sim.player;
+    const boss = sim.bossCreature()!;
+    const screen = { w: 320, h: 693, dpr: 1, safe: { top: 0, right: 0, bottom: 0, left: 0 } };
+    const css = 1050 / 320;
+    const keep = boss.r + p.r + 420;
+    const seen: Array<string> = [];
+    let id = 0;
+    let firedAt = -1;
+    let cooled = 0;
+    for (let i = 0; i < 12_000 && !seen.includes("cancel"); i++) {
+      const d = len(p.x - boss.x, p.y - boss.y) || 1;
+      p.x = boss.x + ((p.x - boss.x) / d) * keep;
+      p.y = boss.y + ((p.y - boss.y) / d) * keep;
+      p.vx = 0;
+      p.vy = 0;
+      const v = { x: p.x - 525, y: p.y - 1137, w: 1050, h: 2274, screen };
+      sim.setView(v);
+      const l = col.lashView(sim.time);
+      const cover = l !== null && l.id === id && firedAt >= 0 && sim.time - firedAt > 0.05;
+      if (cover) {
+        sim.godMode = false;
+        p.invuln = 0;
+        p.capsid = 3;
+      }
+      sim.setControlZones(
+        cover ? [{ x: (p.x - v.x) / v.w, y: (p.y - v.y) / v.h, r: (90 * css) / v.w }] : [],
+      );
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "colonyAttack" && e.kind === "lash") {
+          if (e.phase === "fire") {
+            id = col.lashView(sim.time)?.id ?? 0;
+            firedAt = sim.time;
+          }
+          if (firedAt >= 0) {
+            seen.push(e.phase);
+          }
+        }
+        if (e.type === "hit" && e.bySpecies === "lash") {
+          seen.push("hit");
+        }
+      }
+    }
+    expect(seen).toEqual(["fire", "cancel"]);
+    sim.setControlZones([]);
+    for (let i = 0; i < 60; i++) {
+      const v = { x: p.x - 525, y: p.y - 1137, w: 1050, h: 2274, screen };
+      sim.setView(v);
+      const l = col.lashView(sim.time);
+      if (l && l.id === id) {
+        expect(l.phase).toBe("reel");
+        expect(l.cancelled).toBe(true);
+        expect(col.lashEdge(v, sim.time)).toBeNull();
+        cooled++;
+      }
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "colonyAttack" && e.kind === "lash" && e.phase === "fire") {
+          expect(col.lashView(sim.time)?.id).not.toBe(id);
+        }
+        expect(e.type === "hit" && e.bySpecies === "lash").toBe(false);
+      }
+    }
+    expect(cooled).toBeGreaterThan(0);
+  });
+
   it("fires with her and the root off screen when the cord beside the swimmer reads, and marks the cord's crossing on the rail, not her pore", () => {
     const sim = colonySim();
     sim.godMode = true;

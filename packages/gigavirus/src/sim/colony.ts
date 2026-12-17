@@ -159,6 +159,12 @@ export const COLONY = {
   lashRoom: 2,
   lashAfterSet: 1.7,
   lashStart: [0.35, 0.6] as const,
+  lashFold: 7,
+  lashFoldFrom: 0.35,
+  lashFoldFor: 0.4,
+  lashLean: 120,
+  lashDroop: 0.5,
+  lashSettle: 0.12,
   vetoReact: 0.3,
   vetoSpeed: 0.8,
   vetoDt: 1 / 30,
@@ -288,6 +294,7 @@ interface Lash {
   hwMax: number;
   cut: number;
   lim: number;
+  css: number;
   readFrom: number;
   rootLost: boolean;
   lost: boolean;
@@ -628,6 +635,41 @@ function lashPose(
     ys[at + i] = y;
   }
   return cut;
+}
+
+const BEND = { nx: new Float64Array(0), ny: new Float64Array(0) };
+
+function lashBend(b: Lash, el: number, n: number, xs: Float64Array, ys: Float64Array): void {
+  const L = COLONY;
+  const lead = b.liveAt - b.t0;
+  const hold = 1 - smoothstep((el - (lead - L.lashLock)) / L.lashSettle);
+  if (hold <= 0 || n < 2) {
+    return;
+  }
+  if (BEND.nx.length < n) {
+    BEND.nx = new Float64Array(n);
+    BEND.ny = new Float64Array(n);
+  }
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1);
+    const c = Math.min(n - 1, i + 1);
+    const tx = xs[c] - xs[a];
+    const ty = ys[c] - ys[a];
+    const tl = len(tx, ty) || 1;
+    BEND.nx[i] = -ty / tl;
+    BEND.ny[i] = tx / tl;
+  }
+  const full = b.z[n - 1];
+  const zEnd = Math.max(1, el < L.lashPayout ? full * smoothstep(el / L.lashPayout) : full);
+  const grow = smoothstep((el - L.lashFoldFrom) / L.lashFoldFor);
+  const amp = -b.sign * L.lashFold * b.css * hold;
+  for (let i = 0; i < n; i++) {
+    const bow = Math.sin(Math.PI * clamp01(b.z[i] / zEnd));
+    const sag =
+      grow * smoothstep(b.z[i] / L.lashLean) * (0.7 + 0.3 * bow) + (1 - grow) * L.lashDroop * bow;
+    xs[i] += BEND.nx[i] * amp * sag;
+    ys[i] += BEND.ny[i] * amp * sag;
+  }
 }
 
 interface Walker {
@@ -1266,11 +1308,29 @@ export class ColonyBoss implements ApexBoss {
     const steps = Math.ceil((to - from) / COLONY.zoneStep);
     for (let i = 0; i <= steps; i++) {
       const tau = from + ((to - from) * i) / steps;
-      if (!this.lashSeen(host, b, n, host.playerVX * k * tau, host.playerVY * k * tau)) {
+      const m = this.lashDrawn(b, b.t0 + tau, n, this.lashX, this.lashY);
+      if (!this.lashSeen(host, b, m, host.playerVX * k * tau, host.playerVY * k * tau)) {
         return false;
       }
     }
     return true;
+  }
+
+  private lashDrawn(b: Lash, t: number, cut: number, xs: Float64Array, ys: Float64Array): number {
+    const live = t >= b.liveAt;
+    const n = lashPose(
+      b,
+      live ? clamp01((t - b.liveAt) / COLONY.lashDur) : 0,
+      cut,
+      b.lim,
+      xs,
+      ys,
+      0,
+    );
+    if (!live) {
+      lashBend(b, t - b.t0, n, xs, ys);
+    }
+    return n;
   }
 
   private disarmed(host: BossHost): boolean {
@@ -1394,6 +1454,9 @@ export class ColonyBoss implements ApexBoss {
       this.viewY = new Float64Array(b.z.length);
     }
     const n = lashPose(b, u, b.cut, b.lim, this.viewX, this.viewY, 0);
+    if (!reeling && !live) {
+      lashBend(b, el, n, this.viewX, this.viewY);
+    }
     return {
       id: b.id,
       phase: reeling
@@ -3180,6 +3243,7 @@ export class ColonyBoss implements ApexBoss {
       hwMax: hw[0],
       cut: n,
       lim,
+      css: cssWorld(host.view),
       readFrom: -1,
       rootLost: false,
       lost: false,
@@ -3306,15 +3370,8 @@ export class ColonyBoss implements ApexBoss {
       });
     }
     const live = t >= b.liveAt;
-    const n = lashPose(
-      b,
-      live ? clamp01((t - b.liveAt) / COLONY.lashDur) : 0,
-      b.cut,
-      b.lim,
-      this.lashX,
-      this.lashY,
-      0,
-    );
+    b.css = cssWorld(host.view);
+    const n = this.lashDrawn(b, t, b.cut, this.lashX, this.lashY);
     b.cut = n;
     if (t - b.t0 >= COLONY.lashRead) {
       const seen = this.lashSeen(host, b, n);
@@ -3330,6 +3387,10 @@ export class ColonyBoss implements ApexBoss {
       }
     }
     if (!live) {
+      return;
+    }
+    if (b.fired && b.lost) {
+      this.cancelLash(host, c);
       return;
     }
     const need = b.rootLost ? this.hidden : this.budget;

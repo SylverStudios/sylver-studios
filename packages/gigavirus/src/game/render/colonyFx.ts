@@ -262,7 +262,7 @@ const LASH = {
   crop: [1, 1, 62, 30] as const,
   tipCrop: [1, 5, 46, 30] as const,
   tipLen: 46,
-  sub: 16,
+  sub: 8,
   baseTexels: 78,
   baseRatio: 180,
   baseCss: [16, 24] as const,
@@ -270,21 +270,17 @@ const LASH = {
   tipAt: [0.28, 0.55] as const,
   slackAt: 0.45,
   slack: 0.7,
-  slackCss: 3,
-  foldCss: 7,
-  foldFrom: 0.35,
-  foldFor: 0.4,
-  leanEase: 120,
-  leanWave: 180,
-  kinkFrom: 0.75,
-  kinkFor: 0.75,
-  kinkAhead: 60,
-  kinkBehind: 140,
-  kinkGain: 0.8,
-  knotSpan: 70,
-  droop: 0.5,
-  buckle: 0.8,
-  settle: 0.12,
+  minCss: 0.75,
+  rise: 0.7,
+  lead: 0.55,
+  trail: 0.5,
+  shade: {
+    curl: [0xd8, 0x8c],
+    lock: [0xb4, 0x6e],
+    live: [0xff, 0x9a],
+    reel: [0x88, 0x66],
+  } as const,
+  buckleCss: 5.6,
   pattern: [1, 2, 1, 1, 2] as const,
   beat: 0.15,
   dim: 0.6,
@@ -354,7 +350,7 @@ class Strip {
         const fr = tex.get(f);
         const w = fr.source.width;
         const h = fr.source.height;
-        list.push({ u0: fr.cutX / w, v0: fr.cutY / h, du: 1 / w, dv: 1 / h });
+        list.push({ u0: fr.cutX / w, v0: fr.v0, du: 1 / w, dv: -1 / h });
       }
       this.frames.set(key, list);
     }
@@ -366,7 +362,7 @@ class Strip {
     y: number,
     nx: number,
     ny: number,
-    h: number,
+    edge: LashEdgeAt,
     u: number,
     f: StripFrame,
     v: readonly [number, number],
@@ -379,10 +375,13 @@ class Strip {
     const i = this.used * 4;
     const vx = rope.vertices;
     const uv = rope.uv;
-    vx[i] = x + nx * h;
-    vx[i + 1] = y + ny * h;
-    vx[i + 2] = x - nx * h;
-    vx[i + 3] = y - ny * h;
+    const c = rope.colors;
+    vx[i] = x + nx * edge.hp;
+    vx[i + 1] = y + ny * edge.hp;
+    vx[i + 2] = x - nx * edge.hm;
+    vx[i + 3] = y - ny * edge.hm;
+    c[this.used * 2] = edge.cp;
+    c[this.used * 2 + 1] = edge.cm;
     const top = f.v0 + v[0] * f.dv;
     const bottom = f.v0 + v[1] * f.dv;
     uv[i] = f.u0 + u * f.du;
@@ -403,12 +402,15 @@ class Strip {
     }
     const vx = rope.vertices;
     const uv = rope.uv;
+    const c = rope.colors;
     const last = (this.used - 1) * 4;
     for (let i = this.used * 4; i < this.cap * 4; i += 4) {
       for (let k = 0; k < 4; k++) {
         vx[i + k] = vx[last + k];
         uv[i + k] = uv[last + k];
       }
+      c[i / 2] = c[last / 2];
+      c[i / 2 + 1] = c[last / 2 + 1];
     }
     rope.dirty = false;
     rope.setAlpha(alpha);
@@ -423,13 +425,20 @@ function lashKey(l: ColonyLashView): string {
   return l.phase === "lock" || l.phase === "live" ? LASH_KEY.taut : LASH_KEY.slack;
 }
 
+interface LashEdgeAt {
+  hp: number;
+  hm: number;
+  cp: number;
+  cm: number;
+}
+
 class LashPath {
   z: Array<number> = [];
   x: Array<number> = [];
   y: Array<number> = [];
   nx: Array<number> = [];
   ny: Array<number> = [];
-  h: Array<number> = [];
+  e: Array<LashEdgeAt> = [];
 
   clear(): void {
     this.z.length = 0;
@@ -437,8 +446,13 @@ class LashPath {
     this.y.length = 0;
     this.nx.length = 0;
     this.ny.length = 0;
-    this.h.length = 0;
+    this.e.length = 0;
   }
+}
+
+function gray(g: number): number {
+  const k = Math.round(clamp(g, 0, 255));
+  return (k << 16) | (k << 8) | k;
 }
 
 function lashAt(l: ColonyLashView, z: number, out: Pt): number {
@@ -618,23 +632,53 @@ export class ColonyFx {
       prev = z;
     }
     const count = P.z.length;
-    const lockEl = l.lead - COLONY.lashLock;
-    const tight = smoothstep((l.el - lockEl) / LASH.settle);
-    const kinkK = (l.el - LASH.kinkFrom) / LASH.kinkFor;
-    const kinkAt = l.phase === "curl" && kinkK > 0 && kinkK < 1 ? kinkK * zEnd : -1;
+    const tight = smoothstep((l.el - (l.lead - COLONY.lashLock)) / COLONY.lashSettle);
+    const grow = smoothstep((l.el - COLONY.lashFoldFrom) / COLONY.lashFoldFor);
+    const S0 = LASH.shade;
+    const shade =
+      l.phase === "live"
+        ? S0.live
+        : l.phase === "reel"
+          ? S0.reel
+          : l.phase === "lock"
+            ? ([lerp(S0.curl[0], S0.lock[0], tight), lerp(S0.curl[1], S0.lock[1], tight)] as const)
+            : S0.curl;
+    const lit = gray(shade[0]);
+    const dark = gray(shade[1]);
+    const ahead = l.sign > 0;
+    const floor = LASH.minCss * css;
     const fold: Array<number> = [];
     for (const z of P.z) {
       const hw = lashAt(l, z, PT);
       P.x.push(PT.x);
       P.y.push(PT.y);
-      let h = hw;
-      if (l.phase !== "live") {
-        const slack = Math.max(hw * LASH.slack, (LASH.slackCss * css) / 2);
-        const knot = kinkAt >= 0 ? Math.max(0, 1 - Math.abs(z - kinkAt) / LASH.knotSpan) : 0;
-        h = l.phase === "lock" ? lerp(slack, hw, tight) : lerp(slack, hw, knot);
+      const q = z / LASH.repeat - Math.floor(z / LASH.repeat);
+      const bump =
+        q < LASH.rise
+          ? smoothstep(q / LASH.rise)
+          : 1 - smoothstep((q - LASH.rise) / (1 - LASH.rise));
+      const curl = LASH.lead + (1 - LASH.lead) * bump;
+      let lead = hw;
+      let trail = hw;
+      if (l.phase === "payout" || l.phase === "curl") {
+        lead = hw * lerp(LASH.lead, curl, grow);
+        trail = hw * LASH.trail;
+      } else if (l.phase === "lock") {
+        lead = hw * curl;
+        trail = hw * lerp(LASH.trail, 1, tight);
+      } else if (l.phase !== "live") {
+        lead = hw * LASH.slack;
+        trail = lead;
       }
-      P.h.push(h);
-      fold.push(this.foldAt(l, z, zEnd, kinkAt, tight, css));
+      lead = Math.min(hw, Math.max(lead, floor));
+      trail = Math.min(hw, Math.max(trail, floor));
+      P.e.push({
+        hp: ahead ? lead : trail,
+        hm: ahead ? trail : lead,
+        cp: ahead ? lit : dark,
+        cm: ahead ? dark : lit,
+      });
+      fold.push(l.phase === "reel" ? this.buckleAt(l, z, zEnd, css) : 0);
     }
     const shiftX = l.phase === "reel" ? m.x - l.x : 0;
     const shiftY = l.phase === "reel" ? m.y - l.y : 0;
@@ -663,7 +707,6 @@ export class ColonyFx {
       const R = LASH.repeat;
       const c = LASH.crop;
       const v = [c[1], c[1] + c[3]] as const;
-      const knotTile = kinkAt >= 0 ? Math.max(0, Math.ceil(kinkAt / R - 1e-9) - 1) : -1;
       const frameOf = (t: number): number => {
         if (l.phase === "live") {
           const shift = Math.floor((l.el - l.lead) / LASH.beat);
@@ -673,7 +716,7 @@ export class ColonyFx {
         if (l.phase === "lock" || l.phase === "reel") {
           return 0;
         }
-        return t === knotTile ? 2 : l.el >= LASH.slackAt ? 1 : 0;
+        return l.el >= LASH.slackAt ? 1 : 0;
       };
       for (let j = 0; j < count && P.z[j] <= shaftEnd + 1e-6; j++) {
         const z = P.z[j];
@@ -683,7 +726,7 @@ export class ColonyFx {
           P.y[j],
           P.nx[j],
           P.ny[j],
-          P.h[j],
+          P.e[j],
           c[0] + z - t * R,
           S.frame(key, frameOf(t)),
           v,
@@ -695,7 +738,7 @@ export class ColonyFx {
             P.y[j],
             P.nx[j],
             P.ny[j],
-            P.h[j],
+            P.e[j],
             c[0],
             S.frame(key, frameOf(t + 1)),
             v,
@@ -721,7 +764,7 @@ export class ColonyFx {
           P.y[j],
           P.nx[j],
           P.ny[j],
-          P.h[j],
+          P.e[j],
           c[0] + ((z - shaftEnd) / span) * c[2],
           frame,
           v,
@@ -748,32 +791,9 @@ export class ColonyFx {
     img?.setFlipY(flip).setAlpha(alpha);
   }
 
-  private foldAt(
-    l: ColonyLashView,
-    z: number,
-    zEnd: number,
-    kinkAt: number,
-    tight: number,
-    css: number,
-  ): number {
-    const F = LASH.foldCss * css * l.sign;
+  private buckleAt(l: ColonyLashView, z: number, zEnd: number, css: number): number {
     const bend = Math.sin((Math.PI * z) / Math.max(1, zEnd));
-    if (l.phase === "live") {
-      return 0;
-    }
-    if (l.phase === "reel") {
-      return F * LASH.buckle * bend * smoothstep(l.reel / 0.3);
-    }
-    const grow = smoothstep((l.el - LASH.foldFrom) / LASH.foldFor);
-    const lean =
-      smoothstep(z / LASH.leanEase) * (0.6 + 0.4 * Math.sin((2 * Math.PI * z) / LASH.leanWave));
-    let kink = 0;
-    if (kinkAt >= 0) {
-      const d = z < kinkAt ? (kinkAt - z) / LASH.kinkBehind : (z - kinkAt) / LASH.kinkAhead;
-      kink = LASH.kinkGain * Math.exp(-d * d);
-    }
-    const hold = l.phase === "lock" ? 1 - tight : 1;
-    return F * hold * (grow * (lean + kink) + LASH.droop * bend * (1 - grow));
+    return LASH.buckleCss * css * l.sign * bend * smoothstep(l.reel / 0.3);
   }
 
   private tipFrame(l: ColonyLashView): number {
