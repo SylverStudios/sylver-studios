@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { COLONY, colonyOf } from "../../sim/colony.ts";
+import { COLONY, colonyOf, colonyRailMarks } from "../../sim/colony.ts";
 import type {
   ColonyBandView,
   ColonyBoss,
@@ -7,11 +7,10 @@ import type {
   ColonySurgeView,
   ColonyVolleyView,
 } from "../../sim/colony.ts";
-import { clamp, clamp01, lerp, smoothstep } from "../../sim/math.ts";
+import { clamp, lerp, smoothstep } from "../../sim/math.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
-import { drawRail } from "../camera/edgeRail.ts";
-import type { RailMark, RailRect } from "../camera/edgeRail.ts";
+import { drawRail, railRect, railScreen } from "../camera/edgeRail.ts";
 import { services } from "../services.ts";
 import { poseScale } from "./creatures.ts";
 import type { CreaturePose } from "./creatures.ts";
@@ -272,7 +271,6 @@ class Pieces {
 
 export class ColonyFx {
   private readonly rail: Phaser.GameObjects.Graphics;
-  private readonly marks: Array<RailMark> = [];
   private readonly pieces: Pieces;
   private time = 0;
 
@@ -444,7 +442,7 @@ export class ColonyFx {
     seg(2, tipAt, J.jetSeg);
   }
 
-  updateRail(sim: Sim, view: ViewRect, zoom: number, dt: number, visible: boolean): void {
+  updateRail(sim: Sim, view: ViewRect, dt: number, visible: boolean): void {
     const g = this.rail;
     g.clear();
     this.time += dt;
@@ -460,27 +458,7 @@ export class ColonyFx {
     if (sources.length === 0) {
       return;
     }
-    const L = services.layout;
-    const dpr = L.dpr;
-    const inset = 3 * dpr;
-    const rect: RailRect = {
-      left: L.safe.left + inset,
-      top: L.safe.top + inset,
-      right: L.w - L.safe.right - inset,
-      bottom: L.h - L.safe.bottom - inset,
-    };
-    this.marks.length = 0;
-    for (const s of sources) {
-      this.marks.push({
-        kind: s.kind,
-        sx: (s.x - view.x) * zoom,
-        sy: (s.y - view.y) * zoom,
-        edible: false,
-        key: s.id,
-        sweep: s.kind === "sweep" ? s.heading : undefined,
-        soon: s.eta === undefined ? undefined : clamp01(1 - s.eta / COLONY.railSoon),
-      });
-    }
-    drawRail(g, rect, this.marks, this.time, dpr);
+    const s = railScreen(view);
+    drawRail(g, railRect(s), colonyRailMarks(sources, view), this.time, s.dpr);
   }
 }

@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
+import { placeRail, railRect } from "./camera/rail.ts";
 import { reactionBudget } from "./camera/reaction.ts";
-import { COLONY, colonyFocus, colonyOf } from "./colony.ts";
+import { COLONY, colonyFocus, colonyOf, colonyRailMarks } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
 import { len, wrapAngle } from "./math.ts";
 import { topSpeed } from "./player.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
-import type { Creature, ViewRect } from "./types.ts";
+import type { Creature, ViewRect, ViewScreen } from "./types.ts";
 
 const dt = 1 / 60;
 const idle = { moveX: 0, moveY: 0, lunge: false };
@@ -98,6 +99,40 @@ function nextSeed(sim: Sim): Creature | undefined {
     stepN(sim, 1);
   }
   return undefined;
+}
+
+function railShots(sim: Sim, n: number): Array<Creature> {
+  const col = colonyOf(sim.boss)!;
+  fightStarted(sim);
+  let shots: Array<Creature> = [];
+  for (let i = 0; i < 1800 && shots.length < n; i++) {
+    watchN(sim, 1);
+    shots = alive(sim, "pollen").filter((c) => col.owns(c.id) && c.age > 0.05);
+  }
+  expect(shots.length).toBeGreaterThanOrEqual(n);
+  for (const c of shots.slice(n)) {
+    c.lifetime = 1e-6;
+  }
+  return shots.slice(0, n);
+}
+
+function aimShot(c: Creature, x: number, y: number, heading: number, speed: number): void {
+  c.x = x;
+  c.y = y;
+  c.heading = heading;
+  c.vx = Math.cos(heading) * speed;
+  c.vy = Math.sin(heading) * speed;
+  c.lifetime = 6;
+}
+
+function drawnRail(sim: Sim, v: ViewRect, screen: ViewScreen) {
+  const col = colonyOf(sim.boss)!;
+  const src = col.railSources({
+    view: v,
+    time: sim.time,
+    creatureById: (id) => sim.creatureById(id),
+  });
+  return { src, placed: placeRail(railRect(screen), colonyRailMarks(src, v), screen.dpr) };
 }
 
 function openWater(sim: Sim, bearing?: number): number {
@@ -535,6 +570,130 @@ describe("the Colony feed fight", () => {
     expect(ev.some((e) => e.type === "hit")).toBe(false);
   });
 
+  it("credits a rail mark only when the rail draws it alone: SLOP-19's pair that placeRail merges is held back", () => {
+    const screen: ViewScreen = {
+      w: 320,
+      h: 694,
+      dpr: 1,
+      safe: { top: 0, right: 0, bottom: 0, left: 0 },
+    };
+    const W = 720;
+    const H = (W * screen.h) / screen.w;
+    const run = (spread: number) => {
+      const sim = colonySim();
+      sim.godMode = true;
+      const boss = sim.bossCreature()!;
+      const p = sim.player;
+      const pair = railShots(sim, 2);
+      boss.x = 450;
+      boss.y = 900;
+      boss.vx = 0;
+      boss.vy = 0;
+      p.x = 250;
+      p.y = -800;
+      p.vx = 0;
+      p.vy = 0;
+      const plain =
+        TUNING.player.baseTopSpeed *
+        Math.pow(p.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
+      pair.forEach((c, k) =>
+        aimShot(c, p.x - 720, p.y + (k === 0 ? spread : -spread), 0, COLONY.pollenSpeed * plain),
+      );
+      sim.recueThreats();
+      sim.godMode = false;
+      p.invuln = 0;
+      let merged = 0;
+      let gap = 0;
+      const ev: Array<SimEvent> = [];
+      for (let i = 0; i < 160; i++) {
+        const v = { x: p.x - W / 2, y: p.y - H / 2, w: W, h: H, screen };
+        sim.setView(v);
+        sim.step(dt, i < 60 ? idle : { moveX: -1, moveY: 0, lunge: false });
+        ev.push(...sim.drainEvents());
+        const { src, placed } = drawnRail(sim, v, screen);
+        if (i === 0) {
+          expect(src.length).toBe(2);
+          gap = Math.abs(src[0].y - src[1].y) * (screen.h / H);
+        }
+        if (placed.some((q) => q.keys.length === 2)) {
+          merged++;
+        }
+      }
+      return { ev, gap, merged, ids: pair.map((c) => c.id) };
+    };
+    const pair = run(27.1125);
+    expect(pair.gap).toBeGreaterThan(24);
+    expect(pair.merged).toBeGreaterThanOrEqual(80);
+    expect(pair.ev.some((e) => e.type === "heldBack" && pair.ids.includes(e.id))).toBe(true);
+    expect(pair.ev.some((e) => e.type === "hit")).toBe(false);
+    const apart = run(40);
+    expect(apart.merged).toBe(0);
+    expect(apart.ev.some((e) => e.type === "hit")).toBe(true);
+  });
+
+  it("credits a rail mark only where it is drawn: a mark the safe inset moves under a thumb is held back", () => {
+    const screen: ViewScreen = {
+      w: 694,
+      h: 320,
+      dpr: 1,
+      safe: { top: 0, right: 47, bottom: 21, left: 47 },
+    };
+    const H = 720;
+    const W = (H * screen.w) / screen.h;
+    const z = screen.h / H;
+    const thumb = { x: 182, y: 292, r: 18 };
+    const run = (covered: boolean) => {
+      const sim = colonySim();
+      sim.godMode = true;
+      const boss = sim.bossCreature()!;
+      const p = sim.player;
+      const [shot] = railShots(sim, 1);
+      boss.x = -400;
+      boss.y = 900;
+      boss.vx = 0;
+      boss.vy = 0;
+      p.x = 300;
+      p.y = -400;
+      p.vx = 0;
+      p.vy = 0;
+      const plain =
+        TUNING.player.baseTopSpeed *
+        Math.pow(p.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
+      const speed = COLONY.pollenSpeed * plain;
+      aimShot(shot, p.x, p.y + (screen.h - 250) / z + 1.6 * speed, -Math.PI / 2, speed);
+      const v = { x: p.x - 150 / z, y: p.y - 250 / z, w: W, h: H, screen };
+      const zones = covered
+        ? [{ x: thumb.x / screen.w, y: thumb.y / screen.h, r: thumb.r / screen.w }]
+        : [];
+      sim.recueThreats();
+      sim.godMode = false;
+      p.invuln = 0;
+      const ev: Array<SimEvent> = [];
+      let raw: { x: number; y: number } | null = null;
+      let drawn: { x: number; y: number } | null = null;
+      for (let i = 0; i < 200; i++) {
+        sim.setView(v);
+        sim.setControlZones(zones);
+        sim.step(dt, idle);
+        ev.push(...sim.drainEvents());
+        const { src, placed } = drawnRail(sim, v, screen);
+        const m = src.find((q) => q.id === shot.id);
+        if (m && !raw) {
+          raw = { x: (m.x - v.x) * z, y: (m.y - v.y) * z };
+          drawn = placed.find((q) => q.keys.includes(shot.id)) ?? null;
+        }
+      }
+      return { ev, raw: raw!, drawn: drawn!, id: shot.id };
+    };
+    const held = run(true);
+    expect(len(held.raw.x - thumb.x, held.raw.y - thumb.y)).toBeGreaterThan(thumb.r * 2);
+    expect(Math.abs(held.raw.x - thumb.x)).toBeGreaterThan(thumb.r);
+    expect(len(held.drawn.x - thumb.x, held.drawn.y - thumb.y)).toBeLessThan(thumb.r / 2);
+    expect(held.ev.some((e) => e.type === "heldBack" && e.id === held.id)).toBe(true);
+    expect(held.ev.some((e) => e.type === "hit")).toBe(false);
+    expect(run(false).ev.some((e) => e.type === "hit")).toBe(true);
+  });
+
   it("holds back a hit from a shot that was never cued and lands one that was", () => {
     const sim = colonySim();
     sim.godMode = true;
@@ -963,7 +1122,11 @@ describe("the Colony feed fight", () => {
     let sets = 0;
     let first: { x: number; y: number; face: number; ri: number; bx: number; by: number } | null =
       null;
-    const landed = new Map<number, { x: number; y: number; slot: number }>();
+    const ends: Array<{ x: number; y: number; a: number; dir: number }> = [];
+    const chord = (q: { x: number; y: number }, n: Creature): boolean => {
+      const d = len(n.x - q.x, n.y - q.y);
+      return d >= COLONY.seedChord[0] * swim - 3 && d <= COLONY.seedChord[1] * swim + 3;
+    };
     for (let i = 0; i < 3600 && sets < 6; i++) {
       openWater(sim, bearing);
       for (const e of watchN(sim, 1)) {
@@ -971,7 +1134,7 @@ describe("the Colony feed fight", () => {
           const ri = boss.r + Math.min(hi, Math.max(lo, len(p.x - boss.x, p.y - boss.y) - boss.r));
           const face = Math.atan2(p.y - boss.y, p.x - boss.x);
           first = { x: p.x, y: p.y, face, ri, bx: boss.x, by: boss.y };
-          landed.clear();
+          ends.length = 0;
           sets++;
         }
         if (e.type === "partLand" && first) {
@@ -981,21 +1144,24 @@ describe("the Colony feed fight", () => {
           const a = Math.atan2(n.y - boss.y, n.x - boss.x);
           expect(Math.abs(wrapAngle(a - first.face))).toBeLessThanOrEqual(COLONY.seedArc + 0.15);
           expect(len(n.x - first.x, n.y - first.y)).toBeGreaterThan(p.r + n.r);
-          landed.set(n.slot, { x: n.x, y: n.y, slot: n.slot });
+          const at = Math.atan2(n.y - first.by, n.x - first.bx);
           if (n.slot === 0) {
             const ix = first.bx + Math.cos(first.face) * first.ri;
             const iy = first.by + Math.sin(first.face) * first.ri;
             expect(len(n.x - ix, n.y - iy)).toBeLessThanOrEqual(COLONY.firstReach[1] * swim + 30);
+            ends.push({ x: n.x, y: n.y, a: at, dir: 0 });
+          } else if (n.slot === 1) {
+            expect(ends.length).toBe(1);
+            expect(chord(ends[0], n)).toBe(true);
+            const dir = Math.sign(wrapAngle(at - ends[0].a));
+            ends.push({ ...ends[0], dir: -dir });
+            ends[0] = { x: n.x, y: n.y, a: at, dir };
           } else {
-            const linked = [...landed.values()].some((q) => {
-              const d = len(n.x - q.x, n.y - q.y);
-              return (
-                q.slot < n.slot &&
-                d >= COLONY.seedChord[0] * swim - 3 &&
-                d <= COLONY.seedChord[1] * swim + 3
-              );
-            });
-            expect(linked).toBe(true);
+            const end = ends.findIndex(
+              (q) => chord(q, n) && Math.sign(wrapAngle(at - q.a)) === q.dir,
+            );
+            expect(end).toBeGreaterThanOrEqual(0);
+            ends[end] = { x: n.x, y: n.y, a: at, dir: ends[end].dir };
           }
         }
       }

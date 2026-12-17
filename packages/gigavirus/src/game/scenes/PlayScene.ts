@@ -567,7 +567,7 @@ export class PlayScene extends Phaser.Scene {
     this.rings.update(dt > 0 ? dt : dtReal * 0.15, zoom);
     this.drawTelegraphs(dtReal);
     this.dishRail.update(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
-    this.colonyFx.updateRail(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
+    this.colonyFx.updateRail(sim, view, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.specks.update(dtReal, this.camDir.x, this.camDir.y, zoom);
     this.bokeh.update(dtReal, this.camDir.x, this.camDir.y, zoom);
     this.updatePostFx(dtReal);
@@ -660,10 +660,16 @@ export class PlayScene extends Phaser.Scene {
 
   private viewRect(): ViewRect {
     const z = this.camDir.effectiveZoom;
-    const { w, h } = services.layout;
+    const { w, h, dpr, safe } = services.layout;
     const vw = w / z;
     const vh = h / z;
-    return { x: this.camDir.x - vw / 2, y: this.camDir.y - vh / 2, w: vw, h: vh };
+    return {
+      x: this.camDir.x - vw / 2,
+      y: this.camDir.y - vh / 2,
+      w: vw,
+      h: vh,
+      screen: { w, h, dpr, safe },
+    };
   }
 
   private applyCamera(dtReal: number): void {

@@ -1,5 +1,7 @@
 import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
+import { placeRail, railRect, railScreen } from "./camera/rail.ts";
+import type { RailMark } from "./camera/rail.ts";
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import { clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
@@ -79,7 +81,6 @@ export const COLONY = {
   pollenPass: 0.3,
   pollenRecheck: 0.25,
   pollenRecheckSpan: 2.5,
-  railMerge: 0.075,
   railSoon: 1.5,
   railThreat: 0.5,
   pollenEvery: [2.2, 2.7, 2.5] as const,
@@ -322,7 +323,6 @@ interface Incoming {
   y: number;
   heading: number;
   eta: number;
-  clear: boolean;
 }
 
 interface Front {
@@ -372,6 +372,24 @@ const DISC: Disc = { x: 0, y: 0, r: 0 };
 const SEG: Seg = { x0: 0, y0: 0, x1: 0, y1: 0, hw: 0 };
 const POD_FAN: ReadonlyArray<number> = [-1, -1 / 3, 1 / 3, 1];
 const SLING_FAN: ReadonlyArray<number> = [-1, 0, 1];
+
+export function colonyRailMarks(
+  sources: ReadonlyArray<ColonyRailSource>,
+  v: ViewRect,
+): Array<RailMark> {
+  const s = railScreen(v);
+  const kx = s.w / v.w;
+  const ky = s.h / v.h;
+  return sources.map((q) => ({
+    kind: q.kind,
+    sx: (q.x - v.x) * kx,
+    sy: (q.y - v.y) * ky,
+    edible: false,
+    key: q.id,
+    sweep: q.kind === "sweep" ? q.heading : undefined,
+    soon: q.eta === undefined ? undefined : clamp01(1 - q.eta / COLONY.railSoon),
+  }));
+}
 
 function ms(s: number): number {
   return Math.round(s * 1000);
@@ -1320,13 +1338,17 @@ export class ColonyBoss implements ApexBoss {
     const toP = Math.atan2(host.playerY - c.y, host.playerX - c.x);
     mark(c, c.x + Math.cos(toP) * c.r, c.y + Math.sin(toP) * c.r, 0, true);
     this.markShots(host);
+    const drawn = this.drawnRail(host);
+    for (const q of this.incoming) {
+      this.cue.update(q.id, t, drawn.has(q.id));
+    }
     for (const e of this.escorts) {
       const n = host.creatureById(e.id);
       if (!n || !n.alive) {
         continue;
       }
       const m = n.r * COLONY.viewInset;
-      mark(n, n.x, n.y, m, e.state !== "rest" && e.state !== "swell");
+      mark(n, n.x, n.y, m, drawn.has(n.id));
       if (e.prime >= 0) {
         if (!this.fanSeen(host, e, n, e.primeAim, e.primeDrop, 0)) {
           e.primeSince = -1;
@@ -1385,7 +1407,6 @@ export class ColonyBoss implements ApexBoss {
     const z = host.zones;
     const t = host.time;
     const reach = Math.max(v.w, v.h) * COLONY.railScreens;
-    const merge = Math.min(v.w, v.h) * COLONY.railMerge;
     const threat = host.playerR * TUNING.capsid.damageHitboxScale + COLONY.railThreat * this.plain;
     const list: Array<Incoming> = [];
     for (const id of this.shots) {
@@ -1427,27 +1448,25 @@ export class ColonyBoss implements ApexBoss {
       }
       const x = n.x + (n.vx / sp) * s;
       const y = n.y + (n.vy / sp) * s;
-      list.push({
-        id,
-        x,
-        y,
-        heading: Math.atan2(n.vy, n.vx),
-        eta: s / sp,
-        clear: !underControl(v, z, x, y),
-      });
-    }
-    for (let i = 0; i < list.length; i++) {
-      for (let j = i + 1; j < list.length; j++) {
-        if (len(list[i].x - list[j].x, list[i].y - list[j].y) < merge) {
-          list[i].clear = false;
-          list[j].clear = false;
-        }
-      }
-    }
-    for (const q of list) {
-      this.cue.update(q.id, t, q.clear);
+      list.push({ id, x, y, heading: Math.atan2(n.vy, n.vx), eta: s / sp });
     }
     this.incoming = list;
+  }
+
+  private drawnRail(host: BossHost): Set<number> {
+    const v = host.view;
+    const s = railScreen(v);
+    const placed = placeRail(railRect(s), colonyRailMarks(this.railSources(host), v), s.dpr);
+    const out = new Set<number>();
+    for (const q of placed) {
+      if (
+        q.keys.length === 1 &&
+        !host.zones.some((z) => len(q.x - z.x * s.w, q.y - z.y * s.h) < z.r * s.w)
+      ) {
+        out.add(q.keys[0]);
+      }
+    }
+    return out;
   }
 
   private updateView(dt: number): void {
