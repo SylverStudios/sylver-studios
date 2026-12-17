@@ -50,7 +50,12 @@ export function requiredArtKeys(): Array<string> {
 }
 
 export function wantsOutline(key: string): boolean {
-  return key.startsWith("mob.") || key.startsWith("boss.") || framedOutline(key);
+  return (
+    key.startsWith("mob.") ||
+    key.startsWith("boss.") ||
+    key === "fx.macrophage.burst.drop" ||
+    framedOutline(key)
+  );
 }
 
 export function framedOutline(key: string): boolean {

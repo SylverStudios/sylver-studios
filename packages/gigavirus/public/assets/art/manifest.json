@@ -717,6 +717,17 @@
     "bodyRadius": 13
   },
   {
+    "key": "fx.macrophage.burst.drop",
+    "file": "fx.macrophage.burst.drop.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 4,
+    "fps": 8,
+    "loop": true,
+    "bodyRadius": 11
+  },
+  {
     "key": "boss.macrophage.lobe",
     "file": "boss.macrophage.lobe.png",
     "type": "sheet",
