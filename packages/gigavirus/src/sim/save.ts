@@ -81,6 +81,12 @@ export interface MetaProgress {
 
 export interface SaveData {
   version: number;
+  /**
+   * True while this save is a legacy save imported on this device and not yet
+   * checked against the alias's stored saves. Such a save is never posted: it
+   * may be an old client's progress, and a migrated save on the server wins.
+   */
+  imported: boolean;
   settings: Settings;
   stats: LifetimeStats;
   meta: MetaProgress;
@@ -135,6 +141,7 @@ export function defaultMeta(): MetaProgress {
 export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
+    imported: false,
     settings: defaultSettings(),
     stats: defaultStats(),
     meta: defaultMeta(),
@@ -287,6 +294,7 @@ export function parseSave(text: string | null | undefined): SaveData {
   const resistanceMax = int(meta.resistanceMax, 0, 0, 5);
   return {
     version: SAVE_VERSION,
+    imported: bool(data.imported, false),
     settings: {
       musicVolume: num(settings.musicVolume, base.settings.musicVolume, 0, 1),
       sfxVolume: num(settings.sfxVolume, base.settings.sfxVolume, 0, 1),
@@ -365,6 +373,7 @@ export class SaveStore {
     const legacy = readKey(storage, LEGACY_SAVE_KEY);
     this.data = parseSave(legacy);
     if (legacy !== null) {
+      this.data.imported = true;
       this.save();
     }
   }

@@ -1,5 +1,5 @@
 import type { SaveData } from "../../sim/save.ts";
-import { parseSave, serializeSave } from "../../sim/save.ts";
+import { SAVE_VERSION, parseSave, serializeSave } from "../../sim/save.ts";
 import type { Reply } from "./client.ts";
 import { LIMITS, SCHEMA_VERSION, utf8Bytes } from "./schema.ts";
 
@@ -37,6 +37,20 @@ function storedSave(text: string): string | null {
   }
 }
 
+function savedVersion(text: string | null): number {
+  try {
+    const body: unknown = JSON.parse(text ?? "");
+    return typeof body === "object" &&
+      body !== null &&
+      "version" in body &&
+      typeof body.version === "number"
+      ? body.version
+      : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * Keeps a tester's save on the playtest server under their alias and install, so
  * a new playtest address can restore it. Nothing is sent or fetched without an
@@ -68,20 +82,35 @@ export class SaveSync {
     this.clock = clock;
   }
 
-  /** Writes the alias's stored save to `disk` and returns it, or returns null and leaves `disk` alone. */
+  /**
+   * Writes the alias's stored save to `disk` and returns it, or returns null and
+   * leaves `disk` alone. A device with no save takes the stored one. A device
+   * whose save was just imported from a legacy key checks first: a stored save
+   * of the current version replaces the import, and otherwise the import is
+   * confirmed (written back unflagged and returned, so it loads and is posted).
+   * Until a check succeeds the import stays flagged and is never posted.
+   */
   async restore(disk: SaveDisk, busy: () => boolean): Promise<SaveData | null> {
-    if (!this.who || disk.read() !== null) {
+    const local = this.who ? disk.read() : undefined;
+    const imported = typeof local === "string" ? parseSave(local) : null;
+    if (local !== null && !imported?.imported) {
       return null;
     }
     const reply = await this.io
       .get(`${this.url}?who=${encodeURIComponent(this.who)}`)
       .catch(() => null);
-    const text = reply?.ok ? storedSave(reply.text) : null;
-    if (!text) {
+    if (!reply || (!reply.ok && reply.status !== 404)) {
       return null;
     }
-    const data = parseSave(text);
-    if (emptySave(data) || busy() || disk.read() !== null) {
+    const text = reply.ok ? storedSave(reply.text) : null;
+    const stored = text ? parseSave(text) : null;
+    let data: SaveData | null = null;
+    if (stored && !emptySave(stored) && (!imported || savedVersion(text) >= SAVE_VERSION)) {
+      data = { ...stored, imported: false };
+    } else if (imported) {
+      data = { ...imported, imported: false };
+    }
+    if (!data || busy() || disk.read() !== local) {
       return null;
     }
     const out = serializeSave(data);
@@ -93,7 +122,7 @@ export class SaveSync {
   }
 
   async push(data: SaveData): Promise<boolean> {
-    if (!this.who || emptySave(data)) {
+    if (!this.who || emptySave(data) || data.imported) {
       return false;
     }
     const save = serializeSave(data);

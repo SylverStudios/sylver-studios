@@ -24,7 +24,7 @@ import {
 } from "./playtest-server.mjs";
 import { SaveSync } from "../src/game/telemetry/saves.ts";
 import { buyGene } from "../src/sim/meta/genes.ts";
-import { RJ_SERVER_LATEST } from "../src/sim/meta/rjSaves.fixture.ts";
+import { RJ_SERVER_LATEST, RJ_SERVER_OTHER_INSTALL } from "../src/sim/meta/rjSaves.fixture.ts";
 import { LEGACY_SAVE_KEY, SAVE_KEY, SaveStore } from "../src/sim/save.ts";
 
 const SID = "session0001";
@@ -562,24 +562,85 @@ function memStorage() {
   };
 }
 
-function saveServer(db, clock) {
-  return {
-    get: async (url) => {
-      const row = latestSave(db, new URL(url).searchParams.get("who"));
-      return row
-        ? { ok: true, status: 200, text: JSON.stringify({ ok: true, ...row }) }
-        : { ok: false, status: 404, text: "{}" };
+const SPENT = { dna: 51, genes: { quick: 1, reroll: 1, membrane: 1 } };
+
+/**
+ * The playtest server plus page loads of the current build: each load imports
+ * the legacy key, runs SaveSync.restore and, as the page does, reloads once
+ * when it returns a save, or else posts the loaded save.
+ */
+function saveWorld() {
+  const db = openStore(":memory:");
+  let tick = 0;
+  const world = {
+    db,
+    offline: false,
+    posts: 0,
+    io: {
+      get: async (url) => {
+        if (world.offline) {
+          throw new Error("offline");
+        }
+        const row = latestSave(db, new URL(url).searchParams.get("who"));
+        return row
+          ? { ok: true, status: 200, text: JSON.stringify({ ok: true, ...row }) }
+          : { ok: false, status: 404, text: "{}" };
+      },
+      post: async (_url, body) => {
+        if (world.offline) {
+          throw new Error("offline");
+        }
+        world.posts++;
+        const checked = validateSave(JSON.parse(body));
+        const stored = checked.save
+          ? storeSave(db, checked.save, new Date(Date.UTC(2026, 11, 17, 0, ++tick)))
+          : false;
+        return {
+          ok: Boolean(checked.save),
+          status: 200,
+          text: JSON.stringify({ ok: true, stored }),
+        };
+      },
     },
-    post: async (_url, body) => {
-      const checked = validateSave(JSON.parse(body));
-      const stored = checked.save ? storeSave(db, checked.save, clock()) : false;
-      return { ok: Boolean(checked.save), status: 200, text: JSON.stringify({ ok: true, stored }) };
+    sync: (iid) =>
+      new SaveSync("http://local/api/playtest/save", world.io, { iid, who: "RJ" }, () => ++tick),
+    oldClientPost(iid, save) {
+      storeSave(
+        db,
+        { who: "RJ", iid, seq: ++tick, save: JSON.stringify(save) },
+        new Date(Date.UTC(2026, 11, 17, 0, ++tick)),
+      );
+    },
+    async load(storage, iid, reloads = 1) {
+      const store = new SaveStore(storage);
+      const disk = {
+        read: () => storage.getItem(SAVE_KEY),
+        write: (text) => {
+          storage.setItem(SAVE_KEY, text);
+          return true;
+        },
+      };
+      const sync = world.sync(iid);
+      if (await sync.restore(disk, () => false)) {
+        return reloads > 0 ? world.load(storage, iid, reloads - 1) : new SaveStore(storage);
+      }
+      await sync.push(store.data);
+      return store;
     },
   };
+  return world;
 }
 
-function oldClientPost(iid, seq, save) {
-  return { who: "RJ", iid, seq, save: JSON.stringify(save) };
+async function spentWorld() {
+  const world = saveWorld();
+  const phone = memStorage();
+  phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+  const store = await world.load(phone, "phoneA0001");
+  buyGene(store.data.meta, "membrane");
+  store.save();
+  await world.sync("phoneA0001").push(store.data);
+  expect(JSON.parse(latestSave(world.db, "RJ").save)).toMatchObject({ version: 3, meta: SPENT });
+  return world;
 }
 
 describe("tester saves across save versions", () => {
@@ -611,50 +672,100 @@ describe("tester saves across save versions", () => {
   });
 
   it("keeps RJ's migrated, spent save through an old client's run start and another install", async () => {
-    const db = openStore(":memory:");
-    let hour = 0;
-    const clock = () => at(++hour);
-    const server = saveServer(db, clock);
+    const world = saveWorld();
     const phone = memStorage();
     phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
-    const store = new SaveStore(phone);
+    const store = await world.load(phone, "phoneA0001");
     expect(store.data.meta.dna).toBe(71);
     expect(buyGene(store.data.meta, "membrane")).toMatchObject({ ok: true, cost: 20 });
     store.save();
-    const sync = new SaveSync(
-      "http://local/api/playtest/save",
-      server,
-      { iid: "phoneA0001", who: "RJ" },
-      () => 100,
-    );
-    expect(await sync.push(store.data)).toBe(true);
+    expect(await world.sync("phoneA0001").push(store.data)).toBe(true);
 
     const fresh = { version: 2, stats: { runs: 1, deaths: 0 }, meta: { dna: 0 } };
     phone.setItem(LEGACY_SAVE_KEY, JSON.stringify(fresh));
-    await server.post("", JSON.stringify({ v: 1, ...oldClientPost("phoneA0001", 900, fresh) }));
-    await server.post("", JSON.stringify({ v: 1, ...oldClientPost("tabletB001", 1000, fresh) }));
+    world.oldClientPost("phoneA0001", fresh);
+    world.oldClientPost("tabletB001", fresh);
 
-    const expected = { dna: 51, genes: { quick: 1, reroll: 1, membrane: 1 } };
-    const reopened = new SaveStore(phone);
-    expect(reopened.data.meta).toMatchObject(expected);
+    const reopened = await world.load(phone, "phoneA0001");
+    expect(reopened.data.meta).toMatchObject(SPENT);
     expect(reopened.data.stats.runs).toBe(7);
+    const blank = await world.load(memStorage(), "laptopC001");
+    expect(blank.data.meta).toMatchObject(SPENT);
+    expect(blank.data.stats.runs).toBe(7);
+  });
 
-    const blank = memStorage();
-    const disk = {
-      read: () => blank.getItem(SAVE_KEY),
-      write: (text) => {
-        blank.setItem(SAVE_KEY, text);
-        return true;
-      },
-    };
-    const other = new SaveSync("http://local/api/playtest/save", server, {
-      iid: "laptopC001",
-      who: "RJ",
+  it("lets the server's v3 replace a fresh old-build profile promoted on a second install", async () => {
+    const world = await spentWorld();
+    const second = memStorage();
+    const fresh = { version: 2, stats: { runs: 1, deaths: 1 }, meta: { dna: 0 } };
+    second.setItem(LEGACY_SAVE_KEY, JSON.stringify(fresh));
+    world.oldClientPost("secondB001", fresh);
+    const upgraded = await world.load(second, "secondB001");
+    expect(upgraded.data).toMatchObject({ imported: false, meta: SPENT, stats: { runs: 7 } });
+    const third = await world.load(memStorage(), "thirdC0001");
+    expect(third.data).toMatchObject({ meta: SPENT, stats: { runs: 7 } });
+    expect(await world.load(second, "secondB001")).toMatchObject({ data: { meta: SPENT } });
+  });
+
+  it("lets the server's v3 replace RJ's older real v2 promoted on a second install", async () => {
+    const world = await spentWorld();
+    const second = memStorage();
+    second.setItem(LEGACY_SAVE_KEY, RJ_SERVER_OTHER_INSTALL);
+    const upgraded = await world.load(second, "secondB001");
+    expect(upgraded.data.meta).toMatchObject(SPENT);
+    expect(upgraded.data.meta.dna).not.toBe(58);
+    const third = await world.load(memStorage(), "thirdC0001");
+    expect(third.data).toMatchObject({ meta: SPENT, stats: { runs: 7 } });
+  });
+
+  it("keeps an import provisional and unposted while the check fails on the network", async () => {
+    const world = saveWorld();
+    const phone = memStorage();
+    phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+    world.offline = true;
+    const store = await world.load(phone, "phoneA0001");
+    expect(store.data.imported).toBe(true);
+    expect(await world.sync("phoneA0001").push(store.data)).toBe(false);
+    expect(new SaveStore(phone).data.imported).toBe(true);
+    expect(world.posts).toBe(0);
+    expect(latestSave(world.db, "RJ")).toBeNull();
+    world.offline = false;
+    const online = await world.load(phone, "phoneA0001");
+    expect(online.data).toMatchObject({ imported: false, meta: { dna: 71 } });
+    expect(world.posts).toBe(1);
+  });
+
+  it("confirms RJ's own phone, with only v2 saves anywhere, and posts the migrated save once", async () => {
+    const world = saveWorld();
+    world.oldClientPost("phoneA0001", JSON.parse(RJ_SERVER_LATEST));
+    world.oldClientPost("tabletB001", JSON.parse(RJ_SERVER_OTHER_INSTALL));
+    const phone = memStorage();
+    phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+    const before = world.posts;
+    const store = await world.load(phone, "phoneA0001");
+    expect(store.data).toMatchObject({
+      imported: false,
+      meta: { dna: 71, genes: { quick: 1, reroll: 1 } },
     });
-    const restored = await other.restore(disk, () => false);
-    expect(restored?.meta).toMatchObject(expected);
-    expect(new SaveStore(blank).data.meta).toMatchObject(expected);
-    expect(new SaveStore(blank).data.stats.runs).toBe(7);
+    expect(world.posts - before).toBe(1);
+    const row = JSON.parse(latestSave(world.db, "RJ").save);
+    expect(row).toMatchObject({
+      version: 3,
+      imported: false,
+      meta: { dna: 71, genes: { quick: 1, reroll: 1 } },
+    });
+    const again = await world.load(phone, "phoneA0001");
+    expect(again.data.meta).toMatchObject({ dna: 71, genes: { quick: 1, reroll: 1 } });
+    expect(JSON.parse(latestSave(world.db, "RJ").save).meta.dna).toBe(71);
+  });
+
+  it("clears the provisional flag on reset", () => {
+    const phone = memStorage();
+    phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+    const store = new SaveStore(phone);
+    expect(store.data.imported).toBe(true);
+    store.reset();
+    expect(new SaveStore(phone).data).toMatchObject({ imported: false, stats: { runs: 0 } });
   });
 });
 
