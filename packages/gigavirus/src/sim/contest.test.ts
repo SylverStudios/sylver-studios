@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
 import { placeRail, railRect } from "./camera/rail.ts";
 import { reactionBudget } from "./camera/reaction.ts";
@@ -7,6 +7,7 @@ import type { SimEvent } from "./events.ts";
 import { len, wrapAngle } from "./math.ts";
 import { topSpeed } from "./player.ts";
 import { Sim } from "./sim.ts";
+import { stageById } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, ViewRect, ViewScreen } from "./types.ts";
 
@@ -1172,6 +1173,12 @@ describe("the Colony feed fight", () => {
   it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed on seeds 12, 20 and 40", () => {
     const steer =
       "UVVWWWWWWVVVWWXXACCBWWEFFFFFFFGGHHHHHMNNNNNNNNNNOTUUUUUVVWWWUNNMLLLLMWWWWWWWWWAGKFDDDPPPPOOOJNNNMLFFGGGABUUUUUTWVWWWWVVSPPOOJJJKOOJIIIWVVVVVVWWWWVOOOOONNNL";
+    const dish = stageById("dish") as { arenaRadius: number };
+    const was = dish.arenaRadius;
+    dish.arenaRadius = 1300;
+    onTestFinished(() => {
+      dish.arenaRadius = was;
+    });
     const zones = [
       { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
       { x: 317 / 390, y: 771 / 844, r: 75 / 390 },

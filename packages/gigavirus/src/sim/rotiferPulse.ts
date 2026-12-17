@@ -1,17 +1,17 @@
 import { DISH_PRESSURE } from "./dishPressure.ts";
-import { clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
+import { clamp, clamp01, len, wrapAngle } from "./math.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature } from "./types.ts";
 
 export const PULSE_TELL = 34;
 
 export const PULSE = {
-  gape: 0.9,
-  lock: 0.4,
+  gape: 0.45,
+  lock: 0.2,
   pull: 0.85,
   slack: 0.65,
-  cool: 4,
-  gap: 6.5,
+  cool: 1.5,
+  gap: 0,
   cone: (32 * Math.PI) / 180,
   edge: 0.35,
   reachFade: 0.2,
@@ -20,18 +20,28 @@ export const PULSE = {
   mouth: 0.85,
   lip: 0.45,
   lipSpan: 0.55,
-  playerMax: 420,
-  playerFrac: 0.55,
-  playerFracSmall: 0.3,
+  capSmall: 0.7,
+  capGain: 0.55,
+  innerCap: 1.55,
+  flowMax: 0.7,
+  flowOut: 0.1,
+  leadPull: 0.25,
+  fadeFrom: 0.4,
+  fadeTo: 0.62,
+  fadeDepth: 0.85,
   smallR: 15,
   fullR: 22.5,
+  seen: 0.3,
+  preTurn: 0.75,
+  biteBase: 0.55,
   prey: 1.6,
   preyGape: 0.55,
   preyRatio: 0.7,
   turn: 2.6,
-  approach: 0.2,
+  approach: -1,
   mealMin: 0.18,
   react: 0.23,
+  reactTouch: 0.4,
   headings: 16,
   proofStep: 1 / 30,
   proofMin: 1.5,
@@ -62,10 +72,54 @@ export function plainAccel(r: number): number {
   return top / t.accelTime;
 }
 
-export function playerPulseCap(r: number): number {
+export function playerPulseCap(r: number, d = 0, reach = 1): number {
   const u = clamp01((r - PULSE.smallR) / (PULSE.fullR - PULSE.smallR));
-  const frac = lerp(PULSE.playerFracSmall, PULSE.playerFrac, u);
-  return Math.min(PULSE.playerMax, frac * plainAccel(r));
+  if (d <= reach * PULSE.fadeFrom) {
+    const full = Math.max(PULSE.innerCap, PULSE.capSmall + PULSE.capGain);
+    return plainAccel(r) * (PULSE.capSmall + (full - PULSE.capSmall) * u);
+  }
+  const span = PULSE.fadeTo - PULSE.fadeFrom;
+  const fade = 1 - PULSE.fadeDepth * clamp01((d / reach - PULSE.fadeFrom) / span);
+  return plainAccel(r) * (PULSE.capSmall + PULSE.capGain * u) * fade;
+}
+
+export function stepPulseFlow(
+  flow: PulseVec,
+  ax: number,
+  ay: number,
+  dt: number,
+  top: number,
+): PulseVec {
+  if (ax === 0 && ay === 0) {
+    const keep = Math.exp(-dt / PULSE.flowOut);
+    flow.x *= keep;
+    flow.y *= keep;
+    return flow;
+  }
+  flow.x += ax * dt;
+  flow.y += ay * dt;
+  const most = PULSE.flowMax * top;
+  const s = len(flow.x, flow.y);
+  if (s > most) {
+    flow.x *= most / s;
+    flow.y *= most / s;
+  }
+  return flow;
+}
+
+export function pulseAccel(
+  mx: number,
+  my: number,
+  aim: number,
+  reach: number,
+  x: number,
+  y: number,
+  r: number,
+  k: number,
+  out: PulseVec,
+): PulseVec {
+  const cap = playerPulseCap(r, len(x - mx, y - my), reach) * k;
+  return coneAccel(mx, my, aim, reach, x, y, cap, out);
 }
 
 export function coneWeight(

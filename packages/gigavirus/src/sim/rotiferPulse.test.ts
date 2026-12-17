@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
+import { Director } from "./director.ts";
 import { DISH_PRESSURE, setDishPressure } from "./dishPressure.ts";
 import type { ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
@@ -129,6 +130,133 @@ function walledTells(walls: boolean): number {
   return tells(play(sim, 4, 1.2, approaching(sim))).length;
 }
 
+function capEdge(r: number): number {
+  return playerPulseCap(r, 40 + 1e-9, 100);
+}
+
+function heldBend(frac: number, current: boolean) {
+  const sim = quiet(20);
+  sim.time = 60;
+  sim.setView(PORTRAIT);
+  const rot = sim.debugSpawn("rotifer", 0, 0, 58);
+  const off = frac * pulseReach(rot) + rot.r * PULSE.mouth;
+  Object.assign(rot, { y: -off, age: 10, heading: Math.PI / 2 });
+  const p = sim.player;
+  Object.assign(p, { x: -700, y: 0, vx: sim.topSpeed(), vy: 0 });
+  let fired = false;
+  let most = 0;
+  const ys: Array<number> = [];
+  for (let i = 0; i < 360; i++) {
+    sim.setView({ x: p.x - 240, y: p.y - 520, w: 480, h: 1040 });
+    sim.step(dt, { moveX: 1, moveY: 0, lunge: false });
+    if (!current) {
+      Object.assign(sim.pulseFlow, { x: 0, y: 0 });
+    }
+    most = Math.max(most, len(sim.pulseFlow.x, sim.pulseFlow.y));
+    Object.assign(rot, { x: 0, y: -off, vx: 0, vy: 0, r: 58 });
+    for (const c of sim.creatures) {
+      if (c !== rot) {
+        c.alive = false;
+      }
+    }
+    fired ||= sim.drainEvents().some((e) => e.type === "dishFire" && e.id === rot.id);
+    ys.push(p.y);
+  }
+  expect(most).toBeLessThanOrEqual(PULSE.flowMax * sim.topSpeed() + 1e-9);
+  return { fired, ys, r: p.r };
+}
+
+function heldDeflection(frac: number): number {
+  const on = heldBend(frac, true);
+  const off = heldBend(frac, false);
+  expect(on.fired).toBe(true);
+  return -Math.min(...on.ys.map((y, i) => y - off.ys[i])) / on.r;
+}
+
+function css(x: number, y: number, r: number): ViewZone {
+  return { x: x / 390, y: y / 844, r: r / 390 };
+}
+
+interface CoverRun {
+  told: number;
+  hits: Array<number>;
+  bitten: Array<number>;
+  flowAfter: number;
+  trace: Array<{ x: number; y: number; pips: number; flow: number }>;
+  hitDist: number;
+}
+
+interface CoverOpts {
+  at?: number;
+  amoeba?: boolean;
+  wipe?: boolean;
+}
+
+function coveredPull(arm: "clear" | "cover" | "recue", opts: CoverOpts = {}): CoverRun {
+  const at = opts.at ?? 61;
+  const quietDirector = opts.amoeba
+    ? vi.spyOn(Director.prototype, "update").mockImplementation(() => {})
+    : null;
+  const sim = new Sim({ seed: 7, stageId: "dish" });
+  sim.clearCreatures();
+  sim.graceEnabled = false;
+  sim.time = 45;
+  sim.setPlayerRadius(30);
+  sim.setTouchInput(true);
+  const p = sim.player;
+  Object.assign(p, { x: 0, y: 0, vx: 0, vy: 0, invuln: 0 });
+  const rot = sim.debugSpawn("rotifer", 0, -104, 55);
+  Object.assign(rot, { age: 10, vx: 0, vy: 0, heading: Math.PI / 2 });
+  const amoeba = opts.amoeba ? sim.debugSpawn("amoeba", -62, -74, 43) : null;
+  if (amoeba) {
+    Object.assign(amoeba, { age: 10, vx: 0, vy: 0, stun: 10 });
+  }
+  const view = { x: -240, y: -520, w: 480, h: (480 * 844) / 390 };
+  const run: CoverRun = {
+    told: -1,
+    hits: [],
+    bitten: [],
+    flowAfter: Number.NaN,
+    trace: [],
+    hitDist: (p.r + (amoeba?.r ?? 0)) * TUNING.capsid.damageHitboxScale,
+  };
+  for (let i = 0; i < 160; i++) {
+    sim.setView(view);
+    const stick = arm === "cover" && i >= at ? css(271.79, 380.11, 68) : css(94, 683, 68);
+    sim.setControlZones([css(317, 771, 75), stick]);
+    if (arm === "recue" && i === at) {
+      sim.recueThreats();
+    }
+    if (opts.wipe && i === at) {
+      Object.assign(sim.pulseFlow, { x: 0, y: 0 });
+    }
+    sim.step(dt, idle);
+    for (const c of sim.creatures) {
+      if (c !== rot && c !== amoeba) {
+        c.alive = false;
+      }
+    }
+    for (const e of sim.drainEvents()) {
+      if (e.type === "dishTell" && e.id === rot.id && run.told < 0) {
+        run.told = i;
+      }
+      if (e.type === "hit" && e.byId === rot.id) {
+        run.hits.push((i - run.told) * dt);
+      }
+      if (e.type === "hit" && e.byId === amoeba?.id) {
+        run.bitten.push(i);
+      }
+    }
+    const flow = len(sim.pulseFlow.x, sim.pulseFlow.y);
+    run.trace.push({ x: p.x, y: p.y, pips: p.capsid, flow });
+    if (i === at) {
+      run.flowAfter = flow;
+    }
+  }
+  quietDirector?.mockRestore();
+  return run;
+}
+
 function pullGain(shift: number) {
   const sim = quiet();
   const rot = rotifer(sim, 150, 0, Math.PI);
@@ -143,6 +271,7 @@ function pullGain(shift: number) {
     } else {
       const locked = sim.time >= at + PULSE.gape - PULSE.lock;
       Object.assign(p, { x: -40, y: locked ? shift : 0, vx: 0, vy: 0 });
+      Object.assign(sim.pulseFlow, { x: 0, y: 0 });
     }
     sim.setView(WIDE);
     sim.step(dt, idle);
@@ -158,7 +287,7 @@ function pullGain(shift: number) {
       continue;
     }
     const phase = sim.threats!.tellOf(rot, sim.time)?.phase;
-    const gain = len(p.vx, p.vy) / dt;
+    const gain = len(p.vx + sim.pulseFlow.x, p.vy + sim.pulseFlow.y) / dt;
     if (phase === "tell") {
       tell = Math.max(tell, gain);
     } else if (phase === "sweep") {
@@ -185,13 +314,25 @@ describe("Rotifer pulse", () => {
     expect(SPECIES.rotifer.params.speed).toBe(45);
   });
 
-  it("caps the swimmer's pull at min(420, 0.55x plain acceleration), 0.30x at radius 15 or less", () => {
-    expect(playerPulseCap(10)).toBeCloseTo(0.3 * plainAccel(10), 6);
-    expect(playerPulseCap(15)).toBeCloseTo(0.3 * plainAccel(15), 6);
-    expect(playerPulseCap(30)).toBeCloseTo(0.55 * plainAccel(30), 6);
-    expect(playerPulseCap(56)).toBe(420);
+  it("caps the swimmer's pull at A x (.70 + .55u) past .40 of the reach, ramping to 1.55A inside it", () => {
+    expect(capEdge(10)).toBeCloseTo(0.7 * plainAccel(10), 6);
+    expect(capEdge(15)).toBeCloseTo(0.7 * plainAccel(15), 6);
+    expect(capEdge(30)).toBeCloseTo(1.25 * plainAccel(30), 6);
+    expect(Math.round(capEdge(10))).toBe(223);
+    expect(Math.round(capEdge(30))).toBe(729);
+    expect(Math.round(capEdge(55))).toBe(1018);
+    expect(playerPulseCap(10, 40, 100)).toBeCloseTo(0.7 * plainAccel(10), 6);
+    expect(playerPulseCap(30, 40, 100)).toBeCloseTo(1.55 * plainAccel(30), 6);
+    expect(playerPulseCap(30, 0, 100)).toBeCloseTo(1.55 * plainAccel(30), 6);
+    const span = PULSE.fadeTo - PULSE.fadeFrom;
+    expect(playerPulseCap(30, 100 * PULSE.fadeTo, 100)).toBeCloseTo(0.15 * capEdge(30), 6);
+    expect(playerPulseCap(30, 100, 100)).toBeCloseTo(0.15 * capEdge(30), 6);
+    const half = 100 * (PULSE.fadeFrom + span / 2);
+    expect(playerPulseCap(30, half, 100)).toBeCloseTo(0.575 * capEdge(30), 6);
     for (let r = 10; r <= 80; r += 0.5) {
-      expect(playerPulseCap(r)).toBeLessThanOrEqual(Math.min(420, 0.55 * plainAccel(r)) + 1e-9);
+      for (let d = 0; d <= 100; d += 5) {
+        expect(playerPulseCap(r, d, 100)).toBeLessThanOrEqual(1.55 * plainAccel(r) + 1e-9);
+      }
     }
   });
 
@@ -268,10 +409,9 @@ describe("Rotifer pulse", () => {
     const fires = events.flatMap((e) => (e.type === "dishFire" ? [e.at] : []));
     expect(at.length).toBeGreaterThanOrEqual(2);
     expect(fires[0] - at[0]).toBeCloseTo(PULSE.gape, 1);
-    expect(at[1] - at[0]).toBeGreaterThanOrEqual(
-      PULSE.gape + PULSE.pull + PULSE.slack + PULSE.cool - dt,
-    );
-    expect(at[1] - at[0]).toBeLessThan(PULSE.gape + PULSE.pull + PULSE.slack + PULSE.cool + 1);
+    const cycle = PULSE.gape + PULSE.pull + Math.max(PULSE.slack, PULSE.cool);
+    expect(at[1] - at[0]).toBeGreaterThanOrEqual(cycle - dt);
+    expect(at[1] - at[0]).toBeLessThan(cycle + 1);
     expect(Math.max(...aims) - Math.min(...aims)).toBeLessThan(1e-9);
   });
 
@@ -286,12 +426,19 @@ describe("Rotifer pulse", () => {
     const dir = { x: 40 + 200, y: -60 };
     const d = Math.hypot(dir.x, dir.y);
     const drive = () => ({ x: -200, y: 0, vx: (dir.x / d) * v, vy: (dir.y / d) * v });
-    const events = play(sim, 4, 1.2, drive);
+    const events: Array<SimEvent & { at: number }> = [];
+    let t = 4;
+    for (; t < 5.2 && tells(events).length === 0; t += dt) {
+      events.push(...play(sim, t, dt / 2, drive));
+    }
     const at = tells(events);
     expect(at.length).toBe(1);
     expect(sim.threats!.metrics.roles.meal).toBe(1);
     const th = sim.threats!;
-    let t = at[0] + 0.3;
+    for (; t < at[0] + PULSE.gape - PULSE.lock; t += dt) {
+      events.push(...play(sim, t, dt / 2, drive));
+      th.drive(rot, host(sim, t), dt, { ax: 0, ay: 0, cap: 0 });
+    }
     meal.alive = false;
     let fired = false;
     for (; t < at[0] + PULSE.gape + 0.2; t += dt) {
@@ -349,6 +496,49 @@ describe("Rotifer pulse", () => {
   it("holds the pulse when the force would leave the swimmer no exit", () => {
     expect(walledTells(false)).toBe(1);
     expect(walledTells(true)).toBe(0);
+  });
+
+  it("bends a held-key crossing with a current that steering grip does not cancel", () => {
+    const mid = heldDeflection(0.6);
+    const inner = heldDeflection(0.3);
+    expect(mid).toBeGreaterThanOrEqual(0.75);
+    expect(inner).toBeGreaterThanOrEqual(2);
+    expect(inner).toBeGreaterThan(mid);
+  });
+
+  it("kills the current the moment the swimmer DASHes", () => {
+    const sim = quiet(20);
+    const rot = rotifer(sim, 150, 0, Math.PI);
+    const p = sim.player;
+    let at = Number.NaN;
+    let flowed = 0;
+    let dashed = false;
+    for (let i = 0; i < 600 && !dashed; i++) {
+      if (Number.isNaN(at)) {
+        Object.assign(p, { x: -200, y: 0, vx: sim.topSpeed() * 0.6, vy: 0 });
+      } else if (flowed === 0) {
+        Object.assign(p, { x: -40, y: 0, vx: 0, vy: 0 });
+      }
+      flowed = Math.max(flowed, len(sim.pulseFlow.x, sim.pulseFlow.y));
+      sim.setView(WIDE);
+      sim.step(dt, { moveX: 0, moveY: 1, lunge: flowed > 1, aimX: 0, aimY: 1 });
+      for (const c of sim.creatures) {
+        if (c !== rot) {
+          c.alive = false;
+        }
+      }
+      for (const e of sim.drainEvents()) {
+        if (e.type === "dishTell" && e.id === rot.id && Number.isNaN(at)) {
+          at = sim.time;
+        }
+        if (e.type === "lunge") {
+          dashed = true;
+        }
+      }
+    }
+    expect(flowed).toBeGreaterThan(1);
+    expect(dashed).toBe(true);
+    expect(sim.pulseFlow).toEqual({ x: 0, y: 0 });
   });
 
   it("draws the swimmer toward the mouth only during the pull and only inside the locked cone", () => {
@@ -471,6 +661,46 @@ function replay(
 }
 
 describe("Rotifer pulse read and force", () => {
+  it("stops the current and keeps the forced-bite guard when the lip is covered mid-pull", () => {
+    const clock = 0.55 + new Sim({ seed: 7, stageId: "dish" }).threatHost().reversal;
+    const clear = coveredPull("clear");
+    expect(clear.told).toBe(19);
+    expect(clear.hits.length).toBeGreaterThan(0);
+    expect(clear.hits[0]).toBeGreaterThanOrEqual(Math.max(1.14, clock) - 1e-9);
+    const covered = coveredPull("cover");
+    expect(covered.flowAfter).toBe(0);
+    for (const h of covered.hits) {
+      expect(h).toBeGreaterThanOrEqual(Math.max(1.14, clock) - 1e-9);
+    }
+    expect(covered.trace[60].flow).toBeGreaterThan(0);
+    expect(covered.trace.slice(61)).toEqual(coveredPull("cover", { wipe: true }).trace.slice(61));
+  });
+
+  it("applies no current on the frame the lip is covered: SLOP-19's seed-7 amoeba repro", () => {
+    const covered = coveredPull("cover", { at: 73, amoeba: true });
+    const wiped = coveredPull("cover", { at: 73, amoeba: true, wipe: true });
+    const before = covered.trace[72];
+    expect(before.flow * dt).toBeGreaterThan(3);
+    expect(len(before.x - -62, before.y - -74) - covered.hitDist).toBeLessThan(before.flow * dt);
+    expect(covered.trace[73].y).toBe(before.y);
+    expect(covered.trace[73].x).toBe(before.x);
+    expect(covered.flowAfter).toBe(0);
+    expect(covered.trace.slice(73, 140)).toEqual(wiped.trace.slice(73, 140));
+    expect(covered.bitten.filter((i) => i < 140)).toEqual([]);
+    expect(covered.trace[139].pips).toBe(before.pips);
+  });
+
+  it("stops the current and keeps the forced-bite guard on a re-cue mid-pull", () => {
+    const recued = coveredPull("recue");
+    expect(recued.flowAfter).toBe(0);
+    expect(recued.trace[60].flow).toBeGreaterThan(0);
+    expect(recued.trace[61].x).toBe(recued.trace[60].x);
+    expect(recued.trace[61].y).toBe(recued.trace[60].y);
+    for (const h of recued.hits) {
+      expect(h - (61 - recued.told) * dt).toBeGreaterThanOrEqual(1.14 - 1e-9);
+    }
+  });
+
   it("pulls the swimmer in the isolated repro when nothing hides the mouth", () => {
     const run = replay(scene(), 160, () => {});
     expect(run.told).toBeGreaterThanOrEqual(0);
@@ -531,12 +761,13 @@ describe("Rotifer pulse read and force", () => {
   it("re-cue during the gape cancels it before any force", () => {
     const s = scene();
     const run = replay(s, 160, (k) => {
-      if (k === 49) {
+      if (k === 20) {
         s.sim.recueThreats();
       }
     });
-    expect(run.fired).toBe(false);
-    expect(run.frames.filter((f) => f.force).length).toBe(0);
+    expect(run.cancels[0]).toBe("interrupted");
+    const quiet = Math.round((PULSE.cool + PULSE.gape) / dt) + 20;
+    expect(run.frames.filter((f) => f.force && f.step - run.told < quiet).length).toBe(0);
   });
 
   it("never pulls with the mouth hidden or covered", () => {
@@ -566,7 +797,13 @@ describe("Rotifer pulse read and force", () => {
     s.keep.add(side);
     const run = replay(s, 260, () => {});
     expect(run.fired).toBe(true);
-    const sweep = run.frames.filter((f) => f.force);
+    const first = (PULSE.gape + PULSE.pull) / dt;
+    const contact = run.frames.findIndex(
+      (f) => len(f.px - s.rot.x, f.py - s.rot.y) < s.rot.r + s.sim.player.r + 2,
+    );
+    const sweep = run.frames.filter(
+      (f) => f.force && f.step - run.told <= first && (contact < 0 || f.step < contact),
+    );
     const tell = run.frames.filter((f) => f.phase === "tell");
     expect(sweep.length).toBeGreaterThan(30);
     expect(Math.max(...tell.map((f) => f.pvx))).toBeGreaterThan(0.1);
@@ -608,13 +845,14 @@ describe("Rotifer pulse read and force", () => {
     try {
       const outcome = (dash: boolean) => {
         const run = replay(
-          scene(15, 55, -225),
+          scene(15, 55, -195),
           150,
           (k) => {
-            if (k < 29) {
+            const at = Math.round((PULSE.gape - PULSE.lock) / dt) - 2;
+            if (k < at) {
               return { moveY: -0.35 };
             }
-            return dash && k === 29 ? { lunge: true, aimX: 0, aimY: -1 } : {};
+            return dash && k === at ? { lunge: true, aimX: 0, aimY: -1 } : {};
           },
           0.35,
         );

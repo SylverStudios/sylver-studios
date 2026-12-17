@@ -43,6 +43,7 @@ function shellOuter(sim: Sim, r: number): number {
 interface Pass {
   events: Array<SimEvent>;
   inShell: Array<number>;
+  big: Creature;
 }
 
 function spill(sim: Sim, x: number): number {
@@ -71,19 +72,19 @@ function pass(sim: Sim, offset: number): Pass {
     }
     for (const e of sim.drainEvents()) {
       events.push(e);
-      if (e.type === "graze") {
+      if (e.type === "graze" && e.id === big.id) {
         inShell.push(-i);
       }
     }
   }
-  return { events, inShell };
+  return { events, inShell, big };
 }
 
 describe("graze settles on exit", () => {
   it("pays once, only after the player leaves the near-miss shell", () => {
     const sim = quietSim();
-    const { events, inShell } = pass(sim, 38);
-    const grazes = events.filter((e) => e.type === "graze");
+    const { events, inShell, big } = pass(sim, 38);
+    const grazes = events.filter((e) => e.type === "graze" && e.id === big.id);
     expect(grazes).toHaveLength(1);
     const paidAt = -inShell.find((i) => i < 0)!;
     const inside = inShell.filter((i) => i > 0);

@@ -3,6 +3,9 @@ export interface HitCredit {
   cue: "visible" | "edge";
   creditMs: number;
   needMs: number;
+  visibleMs: number;
+  railMs: number;
+  inheritMs: number;
   reversalS: number;
 }
 
@@ -41,6 +44,9 @@ export type SimEvent =
       cue?: HitCredit["cue"];
       creditMs?: number;
       needMs?: number;
+      visibleMs?: number;
+      railMs?: number;
+      inheritMs?: number;
       reversalS?: number;
     }
   | {
@@ -67,6 +73,7 @@ export type SimEvent =
   | { type: "nova"; x: number; y: number }
   | { type: "titanRepel"; id: number; x: number; y: number }
   | { type: "alert"; id: number; x: number; y: number }
+  | { type: "huntChase"; id: number }
   | { type: "criticalMass" }
   | { type: "bossSpawn"; id: number; x: number; y: number }
   | {

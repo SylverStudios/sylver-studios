@@ -303,6 +303,17 @@ export class PlaytestTracker {
           left: p.lungeCharges,
           input: this.scheme,
           mut: Object.fromEntries(sim.stacks),
+          ...(e.cue === undefined
+            ? null
+            : {
+                cue: e.cue,
+                creditMs: e.creditMs,
+                need: e.needMs,
+                visibleMs: e.visibleMs,
+                railMs: e.railMs,
+                inheritMs: e.inheritMs,
+                reversal: e.reversalS,
+              }),
         });
         break;
       }

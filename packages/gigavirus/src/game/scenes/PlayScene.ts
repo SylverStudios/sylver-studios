@@ -21,10 +21,12 @@ import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { vortexRange } from "../../sim/dishPressure.ts";
+import { PULSE } from "../../sim/rotiferPulse.ts";
 import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
 import { ParallaxSpecks } from "../render/ambience.ts";
+import { ReachSpecks } from "../render/reachSpecks.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose } from "../render/colonyFx.ts";
@@ -110,6 +112,7 @@ export class PlayScene extends Phaser.Scene {
   private fleeCue = false;
   private promptBox: ViewRect | null = null;
   private specks!: ParallaxSpecks;
+  private readonly reachSpecks = new ReachSpecks();
   private bokeh!: ParallaxSpecks;
   private vignette!: Phaser.GameObjects.Image;
   private flashRect!: Phaser.GameObjects.Image;
@@ -524,6 +527,7 @@ export class PlayScene extends Phaser.Scene {
       sim.setView(this.viewRect());
       const zones = this.controlZones();
       sim.setControlZones(zones);
+      sim.setTouchInput(this.touchInput());
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
       const tracker = run.ctx?.tracker;
       tracker?.observe(sim);
@@ -569,6 +573,18 @@ export class PlayScene extends Phaser.Scene {
     this.dishRail.update(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.colonyFx.updateRail(sim, view, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.specks.update(dtReal, this.camDir.x, this.camDir.y, zoom);
+    this.reachSpecks.update(
+      sim,
+      this.specks,
+      {
+        x: this.camDir.x + this.camDir.shakeX / zoom,
+        y: this.camDir.y + this.camDir.shakeY / zoom,
+        zoom,
+        w: services.layout.w,
+        h: services.layout.h,
+      },
+      dt,
+    );
     this.bokeh.update(dtReal, this.camDir.x, this.camDir.y, zoom);
     this.updatePostFx(dtReal);
     const { w, h } = services.layout;
@@ -632,10 +648,15 @@ export class PlayScene extends Phaser.Scene {
     return zones;
   }
 
+  private touchInput(): boolean {
+    const L = services.layout;
+    return run.input.scheme === "touch" || (L.touch && !this.controls.devices.has("mouse+keys"));
+  }
+
   private touchZones(): Array<ViewZone> {
     const L = services.layout;
     const i = run.input;
-    if (i.scheme !== "touch" && (!L.touch || this.controls.devices.has("mouse+keys"))) {
+    if (!this.touchInput()) {
       return [];
     }
     const held = !i.stickActive
@@ -1295,7 +1316,7 @@ export class PlayScene extends Phaser.Scene {
         hud().alertMark(e.id);
         services.audio.play("sfx.enemy.alert", { volume: 0.85, rate: 0.8 });
         const r = c?.r ?? 20;
-        for (const k of [1.1, 1.4]) {
+        for (const k of e.species === "rotifer" ? [] : [1.1, 1.4]) {
           this.rings.add({
             x: e.x,
             y: e.y,
@@ -1330,18 +1351,25 @@ export class PlayScene extends Phaser.Scene {
       }
       case "dishTell": {
         this.windUps.get(e.id)?.stop();
-        const windUp = services.audio.play(DISH_WIND_UP[e.kind], { jitter: 0 });
+        const windUp = services.audio.play(DISH_WIND_UP[e.kind], {
+          jitter: 0,
+          endIn: e.kind === "inhale" ? PULSE.gape : undefined,
+        });
         if (windUp) {
           this.windUps.set(e.id, windUp);
         }
         break;
       }
       case "dishFire": {
+        if (e.kind === "inhale") {
+          this.windUps.get(e.id)?.stop();
+        }
         this.windUps.delete(e.id);
         services.audio.play(DISH_RELEASE[e.kind]);
         break;
       }
       case "heldBack":
+      case "huntChase":
       case "attackLock": {
         break;
       }

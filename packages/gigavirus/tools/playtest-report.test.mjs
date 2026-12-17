@@ -8,7 +8,25 @@ function at(n) {
   return { at: n, run: RUN, stage: "dish" };
 }
 
-function seeded() {
+function gatedHit(t, cue, creditMs, need, visibleMs, railMs, inheritMs = 0) {
+  return {
+    type: "hit",
+    ...at(5),
+    t,
+    src: "glia",
+    phase: "feed",
+    band: 1,
+    cue,
+    creditMs,
+    need,
+    visibleMs,
+    railMs,
+    inheritMs,
+    reversal: 0.5625,
+  };
+}
+
+function seeded(extra = []) {
   const db = openStore(":memory:");
   const events = [
     {
@@ -29,6 +47,7 @@ function seeded() {
     { type: "bandEnd", ...at(3), t: 40, band: 1, end: "death", activeS: 20 },
     { type: "dash", ...at(4), t: 21, phase: "feed", band: 1 },
     { type: "hit", ...at(5), t: 30, src: "amoeba", phase: "feed", band: 1 },
+    ...extra,
     { type: "death", ...at(6), t: 40, cause: "amoeba", atk: "claim", phase: "feed", band: 1 },
     {
       type: "stageEnd",
@@ -130,6 +149,30 @@ describe("playtest report", () => {
     const opts = parseArgs(["--db", ":memory:", "--only", "all"]);
     const md = render(load(db, opts), opts, ":memory:", new Date(0));
     expect(md).toContain("| dish | 21% | 6% | 3.30 | 0.86 |");
+  });
+
+  it("counts every short on-screen read among measured gated hits and names what else was credited", () => {
+    const { inheritMs: _, ...older } = gatedHit(36, "visible", 1300, 1140, 100, 1200);
+    const db = seeded([
+      gatedHit(31, "visible", 1300, 1140, 600, 700),
+      gatedHit(32, "visible", 1200, 1140, 1200, 0),
+      gatedHit(33, "edge", 1300, 1250, 0, 1300),
+      gatedHit(34, "visible", 1217, 1208, 417, 0, 800),
+      gatedHit(35, "visible", 1300, 1140, 500, 300),
+      gatedHit(37, "visible", 1217, 1208, 400, 0, 800),
+      older,
+    ]);
+    const opts = parseArgs(["--db", ":memory:", "--only", "all"]);
+    const md = render(load(db, opts), opts, ":memory:", new Date(0));
+    expect(md).toContain("| dish | 6 | 5 | 83% | 1 | 2 | 2 |");
+    expect(md).toContain("| dish | edge rail only | 1 | 0.00 | 1.30 | 0.00 / 1.30 / 1.30 / 1.25 |");
+    expect(md).toContain("| dish | rail | 1 | 0.60 | 0.70 | 0.60 / 0.70 / 1.30 / 1.14 |");
+    expect(md).toContain(
+      "| dish | rail + earlier sight | 1 | 0.50 | 0.30 | 0.50 / 0.30 / 1.30 / 1.14 |",
+    );
+    expect(md).toContain("| dish | shooter's tell | 2 | 0.41 | 0.00 | 0.40 / 0.00 / 1.22 / 1.21 |");
+    const plain = render(load(seeded(), opts), opts, ":memory:", new Date(0));
+    expect(plain).toContain("No hits carry the gate's measured credit.");
   });
 
   it("reports tell length and readable tell only for tells that ran before a real release", () => {
