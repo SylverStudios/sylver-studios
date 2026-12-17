@@ -292,6 +292,15 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
     this.creatures.tuckOf = (c) => colonyTucked(this.sim, c);
     this.creatures.calmOf = (c) => this.sim.giantQuiet(c);
+    this.creatures.inertOf = (c) => {
+      const boss = this.sim.bossCreature();
+      return boss &&
+        this.sim.phase === "boss" &&
+        !c.edible &&
+        this.sim.boss?.harmlessBody?.(c) === true
+        ? boss.r
+        : null;
+    };
     this.creatures.armingOf = (c) => this.sim.giantArming(c);
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);

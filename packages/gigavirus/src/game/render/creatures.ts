@@ -72,6 +72,8 @@ export interface CreatureVisual {
 
 export const TELL_CSS = 4.6;
 export const BEND = { start: -0.25, coil: 0.5, bow: 0.16 } as const;
+/** The dim, neutral rim of a body that cannot hurt in this fight. */
+const INERT_RIM = 0x8c_90_b4;
 const ROPE_POINTS = 9;
 
 function ropePoints(): Array<{ x: number; y: number }> {
@@ -146,6 +148,8 @@ export class CreatureRenderer {
   poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
   tuckOf: ((c: Creature) => boolean) | null = null;
   calmOf: ((c: Creature) => boolean) | null = null;
+  /** A body that cannot hurt in this fight: drawn behind the boss with a dim neutral rim, not the danger rim. */
+  inertOf: ((c: Creature) => number | null) | null = null;
   armingOf: ((c: Creature) => boolean) | null = null;
   armOf: ((c: Creature) => CreatureArm | undefined) | null = null;
   skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
@@ -519,7 +523,9 @@ export class CreatureRenderer {
       baseScale * shrinkK * floor * part * swellK * armK * poseScale(c) * (tucked ? TUCK.scale : 1);
     v.body.setPosition(c.x, c.y);
     v.body.setScale(scale * sx, scale * sy);
-    v.body.setDepth(1000 - c.r);
+    const under = this.inertOf?.(c) ?? null;
+    const depthR = under === null ? c.r : Math.max(c.r, under + 1);
+    v.body.setDepth(1000 - depthR);
     if (v.edible !== c.edible) {
       v.edible = c.edible;
     }
@@ -562,6 +568,9 @@ export class CreatureRenderer {
       alpha = 0.95;
     } else if (c.pounceable && (pounceWindow || Math.sin(t * 6 + v.phase) > 0.6)) {
       color = pounceWindow ? COLORS.aqua : lerpColor(COLORS.danger, COLORS.aqua, 0.65);
+    } else if (under !== null) {
+      color = INERT_RIM;
+      alpha = 0.4;
     } else if (calm) {
       color = lerpColor(0xd6_3a_1f, CALM_RIM, 0.6);
       alpha = 0.5;
@@ -591,7 +600,7 @@ export class CreatureRenderer {
     o.setScale(scale * sx * k, scale * sy * k);
     o.setTint(color);
     o.setAlpha(alpha);
-    o.setDepth(1000 - c.r - 0.01);
+    o.setDepth(1000 - depthR - 0.01);
     const sep = v.sep;
     sep.setVisible(separated && !attached && !tucked);
     const ks = ((R - 1 + sepTexels) / R) * grow;
@@ -600,7 +609,7 @@ export class CreatureRenderer {
       sep.setRotation(v.body.rotation);
       sep.setScale(scale * sx * ks, scale * sy * ks);
       sep.setAlpha(0.9);
-      sep.setDepth(1000 - c.r - 0.005);
+      sep.setDepth(1000 - depthR - 0.005);
     }
     const pose = this.poseOf?.(c);
     if (pose) {

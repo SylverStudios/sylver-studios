@@ -131,8 +131,17 @@ export const WARDEN = {
   openBy: 2,
   /** Her rings are cast no sooner than this far into the fight: the line and a spoke pocket come first. */
   ringsFrom: 20,
+  /** A cast is cued only from where her whole disk reads and a preflight of the cast proves; she seeks such a spot this far from the swimmer. */
+  castGap: [160, 300] as const,
+  castCheck: 0.25,
+  /** Before her first cast she starts finding its spot this long ahead, so the cue can start on time. */
+  castLead: 1.5,
+  /** She cues a cast only once she has all but stopped where it proved. */
+  castStill: 60,
   /** In her opening, no new line after this many seconds before her first spoke cast, so the spokes run early in 8-14 s and leave room for her 14-20 s line. */
   openLastOffer: 5.5,
+  /** Her first cast waits for her first line; only a fight with no safe line by now casts first. */
+  openNoLine: 12,
   /** Tries at one crossing, a first and a quick clean retry, before her next cast. */
   crossTries: 2,
   /** A settled crossing hands over to her next cast within this long. */
@@ -355,7 +364,12 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   private spokeBlocks = 0;
   private lateAt = Number.NEGATIVE_INFINITY;
   private stand: { x: number; y: number; r: number } | null = null;
-  private duel: { ox: number; oy: number; k: number } | null = null;
+  private duel: { ox: number; oy: number; k: number; x?: number; y?: number } | null = null;
+  private quiet = false;
+  private castSpot: { x: number; y: number; b: number } | null = null;
+  private castStale: Array<number> = [];
+  private castCheckAt = Number.NEGATIVE_INFINITY;
+  private castBrake = false;
   /** Exit proofs her standoff searches have spent. */
   private proofs = 0;
   /** Her search among standoffs the camera must follow her to frame, resumed each frame. */
@@ -426,6 +440,9 @@ export class WardenBoss implements ApexBoss, ArcTarget {
 
   /** Counts a failed check; true when the attack has to act on it. */
   private refuse(kind: WardenAttack, why: string): boolean {
+    if (this.quiet) {
+      return true;
+    }
     const key = `${kind}:${why}`;
     this.counts[key] = (this.counts[key] ?? 0) + 1;
     this.lastRefusal = key;
@@ -462,9 +479,14 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
     this.lastHost = host;
     this.settleBait(host, c);
-    if (!this.bait) {
+    if (this.state !== State.CastTelegraph && !this.bait) {
+      const cast = this.castSpot;
       const at = this.spot;
-      this.duel = at ? this.duelFor(host, { x: at.x, y: at.y, r: c.r }) : null;
+      this.duel = cast
+        ? this.duelFor(host, { x: cast.x, y: cast.y, r: c.r })
+        : at
+          ? this.duelFor(host, { x: at.x, y: at.y, r: c.r })
+          : null;
     }
     if (this.owed > 0) {
       host.growPlayer?.(this.owed);
@@ -659,17 +681,39 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           this.crossWait += dt;
         }
         const ringsWait = this.nextPattern === "rings" && ft < WARDEN.ringsFrom;
+        const lineFirst = this.patterns > 0 || this.funnel.offered > 0 || ft >= WARDEN.openNoLine;
         const firstDue =
           this.patterns === 0 && this.spokeBlocks === 0 && ft >= WARDEN.firstPattern && !this.bait;
         const castDue =
           (this.huntTimer <= 0 || firstDue) &&
           ft >= WARDEN.firstPattern &&
           (!this.crossTurn || this.crossWait > WARDEN.crossGiveUp || firstDue);
+        const readying =
+          this.patterns === 0 &&
+          !this.bait &&
+          this.funnel.offered > 0 &&
+          ft >= WARDEN.firstPattern - WARDEN.castLead &&
+          ft < WARDEN.firstPattern;
         if (castDue && ringsWait && !this.crossTurn) {
           this.crossNext();
-        } else if (castDue && !ringsWait && this.arena) {
-          this.crossTurn = false;
-          this.startCast(host, c, this.nextPattern);
+        } else if ((castDue || readying) && !ringsWait && this.arena && lineFirst) {
+          const staged = this.stageCast(host, c, this.nextPattern);
+          if (staged === "ready" && castDue) {
+            this.crossTurn = false;
+            this.startCast(host, c, this.nextPattern);
+          } else if (staged === "brake" || staged === "ready") {
+            tvx = 0;
+            tvy = 0;
+            accel = WARDEN.crossBrake;
+          } else if (staged === "seek" && this.castSpot) {
+            const sx = this.castSpot.x - c.x;
+            const sy = this.castSpot.y - c.y;
+            const sd = len(sx, sy) || 1;
+            const seek = this.seekSpeed(host) * clamp(sd / 160, 0.25, 1);
+            tvx = (sx / sd) * seek + host.playerVX;
+            tvy = (sy / sd) * seek + host.playerVY;
+            accel = WARDEN.openAccel;
+          }
         } else if (due && pace === 0) {
           this.stageCrossing(host, c, need);
         } else if (
@@ -1021,8 +1065,13 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     };
   }
 
-  duelFrame(): { ox: number; oy: number; k: number } | null {
-    return this.duel;
+  duelFrame(): { ox: number; oy: number; k: number; x?: number; y?: number } | null {
+    const d = this.duel;
+    const held = this.bait ? this.state !== State.Pounce : this.state === State.CastTelegraph;
+    if (d && d.x !== undefined && !held) {
+      return { ox: d.ox, oy: d.oy, k: d.k };
+    }
+    return d;
   }
 
   /**
@@ -1039,6 +1088,38 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       !underControl(v, host.zones, x, y, slack) &&
       !underControl(held, host.zones, x, y, slack)
     );
+  }
+
+  /**
+   * Both live disks, hers and the swimmer's, read whole in the view the camera shows now, and so
+   * does the swimmer where it comes to rest; that view is the one the camera then holds still.
+   */
+  private pairSettled(host: BossHost, c: Creature): boolean {
+    const pad = WARDEN.shownPad * host.view.w + host.playerR;
+    return (
+      this.bodyShown(host, c) &&
+      this.shown(host, host.playerX, host.playerY, pad) &&
+      this.shown(host, host.playerStopX, host.playerStopY, pad)
+    );
+  }
+
+  /** The camera held still on the view it shows now, as an offset from the swimmer's rest and a zoom scale. */
+  private holdView(
+    host: BossHost,
+  ): { ox: number; oy: number; k: number; x: number; y: number } | null {
+    const v = host.view;
+    if (!host.viewBase) {
+      return null;
+    }
+    const x = v.x + v.w / 2;
+    const y = v.y + v.h / 2;
+    return {
+      ox: x - host.playerStopX,
+      oy: y - host.playerStopY,
+      k: host.viewBase / Math.min(v.w, v.h),
+      x,
+      y,
+    };
   }
 
   /** Her whole body is on the view now, clear of the HUD and the thumbs. */
@@ -1275,6 +1356,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
 
   private startCast(host: BossHost, c: Creature, pattern: WardenPattern): void {
     this.cast++;
+    this.duel = this.holdView(host);
     host.emit({ type: "bossCast", id: c.id, kind: pattern, phase: "tell", cast: this.cast });
     this.state = State.CastTelegraph;
     this.stateTimer = WARDEN.castTelegraph;
@@ -1282,6 +1364,115 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     c.telegraph = WARDEN.castTelegraph;
     c.telegraphKind = pattern === "spokes" ? WARDEN_TELEGRAPH.spokes : WARDEN_TELEGRAPH.rings;
     this.nextPattern = pattern === "spokes" ? "rings" : "spokes";
+  }
+
+  /**
+   * Stages a cast like her line: she cues it only from where her whole disk reads in the view the
+   * camera holds and a quiet preflight of the cast proves from there; otherwise she seeks such a
+   * spot, bearing by bearing; if none proves she goes back to hunting with nothing owed.
+   */
+  private stageCast(
+    host: BossHost,
+    c: Creature,
+    pattern: WardenPattern,
+  ): "ready" | "brake" | "seek" | "none" {
+    if (host.time - this.castCheckAt < WARDEN.castCheck) {
+      return this.castBrake ? "brake" : this.castSpot ? "seek" : "none";
+    }
+    this.castCheckAt = host.time;
+    this.castBrake = false;
+    if (this.castViable(host, c, pattern)) {
+      this.castStale = [];
+      if (len(c.vx, c.vy) > WARDEN.castStill) {
+        this.castSpot = {
+          x: c.x,
+          y: c.y,
+          b: Math.atan2(c.y - host.playerStopY, c.x - host.playerStopX),
+        };
+        this.castBrake = true;
+        return "brake";
+      }
+      this.castSpot = null;
+      return "ready";
+    }
+    const spot = this.castSpot;
+    if (spot && len(spot.x - c.x, spot.y - c.y) <= WARDEN.crossSlack) {
+      this.castStale.push(spot.b);
+    }
+    this.castSpot = this.castSpotNear(host, c);
+    if (!this.castSpot) {
+      this.castStale = [];
+      this.huntTimer =
+        host.time - this.startT < WARDEN.ringsFrom ? WARDEN.crossRetry : this.rollHunt(host);
+      this.crossNext();
+      return "none";
+    }
+    return "seek";
+  }
+
+  /** The nearest standoff around the swimmer, not yet tried, from which her whole disk would read once the camera frames her there. */
+  private castSpotNear(host: BossHost, c: Creature): { x: number; y: number; b: number } | null {
+    const own = Math.atan2(c.y - host.playerStopY, c.x - host.playerStopX);
+    const d0 = len(c.x - host.playerStopX, c.y - host.playerStopY) - c.r - host.playerR;
+    const g = clamp(d0, WARDEN.castGap[0], WARDEN.castGap[1]);
+    const at = c.r + host.playerR + g;
+    const pad = WARDEN.shownPad * host.view.w + c.r;
+    for (let k = 0; k < WARDEN.crossBearings; k++) {
+      const side = k % 2 === 1 ? 1 : -1;
+      const b = own + (k === 0 ? 0 : side * Math.ceil(k / 2)) * (TAU / WARDEN.crossBearings);
+      if (this.castStale.some((s) => Math.abs(wrapAngle(s - b)) < 0.3)) {
+        continue;
+      }
+      const x = host.playerStopX + Math.cos(b) * at;
+      const y = host.playerStopY + Math.sin(b) * at;
+      if (len(x, y) > host.arenaR - c.r) {
+        continue;
+      }
+      this.stand = { x, y, r: c.r };
+      if (this.shown(host, x, y, pad, this.heldView(host))) {
+        return { x, y, b };
+      }
+    }
+    return null;
+  }
+
+  /** A quiet preflight: her whole disk reads in the view shown now, which the camera holds through the cue, and the cast proves from where she stands. */
+  private castViable(host: BossHost, c: Creature, pattern: WardenPattern): boolean {
+    if (!this.bodyShown(host, c)) {
+      return false;
+    }
+    this.quiet = true;
+    const draws = host.rng.save();
+    try {
+      if (pattern === "spokes") {
+        return this.spokePlan(host, c, WARDEN.castTelegraph) !== null;
+      }
+      const rx = this.ringX;
+      const ry = this.ringY;
+      this.ringX = host.playerX;
+      this.ringY = host.playerY;
+      const ok = this.planRings(host, c, this.tier(c)) !== null;
+      this.ringX = rx;
+      this.ringY = ry;
+      return ok || this.spokePlan(host, c, WARDEN.castTelegraph) !== null;
+    } finally {
+      this.quiet = false;
+      host.rng.restore(draws);
+    }
+  }
+
+  /** Her spoke fan, `lead` seconds from now, as the swimmer holding its stick meets it. */
+  private spokePlan(
+    host: BossHost,
+    c: Creature,
+    lead: number,
+  ): { angle: number; spin: number } | null {
+    const n = WARDEN.spokeCount[this.tier(c)];
+    const toPlayer = Math.atan2(host.playerY - c.y, host.playerX - c.x);
+    const charge = Math.max(WARDEN.spokeCharge, arcBudget(host)) + lead;
+    const fire = WARDEN.spokeFire * (host.mods?.hazardLifeMult ?? 1);
+    const turn = this.patterns % 2 === 0 ? 1 : -1;
+    return this.spokeFan(host, c, n, toPlayer + Math.PI / n, turn, charge, fire);
   }
 
   private startSpokes(host: BossHost, c: Creature, from?: WardenPattern): void {
@@ -1701,7 +1892,9 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     const spacing = pr * WARDEN.ringSpacing + WARDEN.ringSpacingAdd;
     const fire = WARDEN.ringFire * (host.mods?.hazardLifeMult ?? 1);
     const start = host.rng.angle();
-    this.ringSets.attempted[tier]++;
+    if (!this.quiet) {
+      this.ringSets.attempted[tier]++;
+    }
     const sets: Array<{ offsets: Array<number>; widen: number }> = [];
     for (let s = 0; s < WARDEN.ringAuthored; s++) {
       sets.push({ offsets: this.gapOffsets(host, n), widen: 1 });
@@ -1734,12 +1927,14 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           if (refused) {
             this.refuse("rings", "retried");
           }
-          this.ringSets.admitted[tier]++;
-          if (set.offsets === lined) {
-            this.ringSets.lined[tier]++;
-          }
-          if (set.widen > 1) {
-            this.ringSets.widened[tier]++;
+          if (!this.quiet) {
+            this.ringSets.admitted[tier]++;
+            if (set.offsets === lined) {
+              this.ringSets.lined[tier]++;
+            }
+            if (set.widen > 1) {
+              this.ringSets.widened[tier]++;
+            }
           }
           return { rings, lane: this.straightLane(host, rings) };
         }
@@ -2260,7 +2455,11 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     this.funnel.checks++;
     const fire = crossTell() + this.budget + WARDEN.crossTail;
     const no = this.funnel.geometry;
-    if (this.patterns === 0 && host.time - this.startT > WARDEN.openLastOffer) {
+    if (
+      this.patterns === 0 &&
+      this.funnel.offered > 0 &&
+      host.time - this.startT > WARDEN.openLastOffer
+    ) {
       no.time++;
       this.funnel.noGeometry++;
       this.baitT = 0.25;
@@ -2289,6 +2488,12 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     const half = c.r + host.playerR + WARDEN.crossReach;
     const pad = WARDEN.shownPad * host.view.w;
     const g = Math.atan2(uy, ux);
+    if (!this.pairSettled(host, c)) {
+      no.hidden++;
+      this.funnel.noGeometry++;
+      this.baitT = 0.25;
+      return false;
+    }
     this.stand = { x: ox, y: oy, r: c.r };
     if (
       !this.shownHeld(host, ox, oy, pad + c.r) ||
@@ -2354,7 +2559,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       seed: host.rng.range(0, 1000),
     });
     this.funnel.offered++;
-    this.duel = this.duelFor(host, { x: ox, y: oy, r: c.r });
+    this.duel = this.holdView(host);
     this.lineB = g;
     this.awayB = null;
     if (this.funnel.firstOffer < 0) {

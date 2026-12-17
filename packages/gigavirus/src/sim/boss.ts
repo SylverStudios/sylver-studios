@@ -108,9 +108,9 @@ export interface ApexBoss {
   viewShort?(): number;
   /**
    * While she duels, the camera rests this far (ox, oy) from the swimmer at `k` of its own zoom,
-   * so both whole bodies stay in the usable view.
+   * so both whole bodies stay in the usable view; with (x, y) it holds still there instead.
    */
-  duelFrame?(): { ox: number; oy: number; k: number } | null;
+  duelFrame?(): { ox: number; oy: number; k: number; x?: number; y?: number } | null;
   update(host: BossHost, dt: number): void;
   onPartEaten(host: BossHost, part: Creature): void;
   /** The swimmer grew mid-step, after this boss moved: what it keeps clear of her stays clear at her new size. */

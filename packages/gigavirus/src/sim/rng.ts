@@ -14,6 +14,15 @@ export class Rng {
     }
   }
 
+  /** The generator's state, to draw ahead and then put back. */
+  save(): [number, number, number, number] {
+    return [this.a, this.b, this.c, this.d];
+  }
+
+  restore(state: [number, number, number, number]): void {
+    [this.a, this.b, this.c, this.d] = state;
+  }
+
   nextU32(): number {
     const t = (((this.a + this.b) >>> 0) + this.d) >>> 0;
     this.d = (this.d + 1) >>> 0;

@@ -30,7 +30,7 @@ export class CameraDirector {
   overrideBlend = 0;
   frame: { x: number; y: number; r: number } | null = null;
   fixedShort: number | null = null;
-  duel: { ox: number; oy: number; k: number } | null = null;
+  duel: { ox: number; oy: number; k: number; x?: number; y?: number } | null = null;
   viewFloor: StageDef["viewFloor"];
 
   baseZoom(r: number, progress: number): number {
@@ -77,10 +77,10 @@ export class CameraDirector {
     }
     if (this.duel && this.frame) {
       zoomTarget = this.baseZoom(t.r, progress) * this.duel.k;
-      tx = t.x + t.vx * lead + this.duel.ox;
-      ty = t.y + t.vy * lead + this.duel.oy;
+      tx = this.duel.x ?? t.x + t.vx * lead + this.duel.ox;
+      ty = this.duel.y ?? t.y + t.vy * lead + this.duel.oy;
     }
-    if (this.overrideBlend > 0) {
+    if (this.overrideBlend > 0 && this.duel?.x === undefined) {
       zoomTarget = lerp(zoomTarget, this.overrideZoom ?? zoomTarget, this.overrideBlend);
       tx = lerp(tx, this.overrideX ?? tx, this.overrideBlend);
       ty = lerp(ty, this.overrideY ?? ty, this.overrideBlend);

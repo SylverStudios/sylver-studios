@@ -73,7 +73,7 @@ export function viewFor(sim: Sim, aspect = 16 / 10): ViewRect {
   const short = duel ? sim.cameraShort() / duel.k : p.r * 2 * (12 - 7 * sim.progress());
   const w = short * Math.max(1, aspect);
   const h = short * Math.max(1, 1 / aspect);
-  const cx = p.x + (duel?.ox ?? 0);
-  const cy = p.y + (duel?.oy ?? 0);
+  const cx = duel?.x ?? p.x + (duel?.ox ?? 0);
+  const cy = duel?.y ?? p.y + (duel?.oy ?? 0);
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }

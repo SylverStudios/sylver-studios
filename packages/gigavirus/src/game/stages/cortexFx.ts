@@ -149,8 +149,13 @@ export class CortexFx implements StageFx {
 
   private drawSomas(view: ViewRect): void {
     const g = this.over;
-    for (const c of this.api.sim.creatures) {
+    const sim = this.api.sim;
+    const boss = sim.phase === "boss" ? sim.boss : null;
+    for (const c of sim.creatures) {
       if (!c.alive || c.species.id !== "neuron" || c.edible || !this.inView(view, c.x, c.y, c.r)) {
+        continue;
+      }
+      if (boss?.harmlessBody?.(c) === true) {
         continue;
       }
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 7 + c.phase);

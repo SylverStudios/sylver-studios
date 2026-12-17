@@ -52,6 +52,17 @@ function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
   return events;
 }
 
+/** Steps with the camera following the swimmer on a phone-shaped view, as the game's does. */
+function stepFollow(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
+  const events: Array<SimEvent> = [];
+  for (let i = 0; i < n; i++) {
+    sim.setView(viewFor(sim, PHONE_VIEW.w / PHONE_VIEW.h));
+    sim.step(dt, input);
+    events.push(...sim.drainEvents());
+  }
+  return events;
+}
+
 function bump(m: Map<number, number>, id: number): void {
   m.set(id, (m.get(id) ?? 0) + 1);
 }
@@ -1272,7 +1283,7 @@ function drawnShort(sim: Sim, frames: number, input: (i: number) => SimInput): D
   const short: Array<string> = [];
   for (let i = 0; i < frames; i++) {
     sim.godMode = true;
-    stepN(sim, 1, input(i));
+    stepFollow(sim, 1, input(i));
     for (const a of arena.arcs.arcs) {
       const b = born.get(a.id);
       if (!b) {
@@ -1390,6 +1401,7 @@ interface Opening {
   bumps: number;
   pounces: number;
   casts: Array<{ t: number; kind: string }>;
+  fires: Array<{ t: number; shown: boolean }>;
 }
 
 /** The first 24 s of her fight against a swimmer held still at (x, 0), timed from her arrival. */
@@ -1397,7 +1409,7 @@ function opening(seed: number, x: number): Opening {
   const sim = new Sim({ seed, stageId: "cortex" });
   sim.drainEvents();
   sim.godMode = true;
-  const out: Opening = { offer: -1, settled: -1, bumps: 0, pounces: 0, casts: [] };
+  const out: Opening = { offer: -1, settled: -1, bumps: 0, pounces: 0, casts: [], fires: [] };
   let t0 = -1;
   let state = "";
   for (let i = 0; i < 60 * 90; i++) {
@@ -1428,6 +1440,16 @@ function opening(seed: number, x: number): Opening {
       }
       if (e.type === "bossCast" && e.phase === "tell") {
         out.casts.push({ t, kind: e.kind });
+      }
+      if (e.type === "bossCast" && e.phase === "fire") {
+        const m = sim.bossCreature()!;
+        const v = sim.view;
+        const shown =
+          m.x - m.r >= v.x &&
+          m.x + m.r <= v.x + v.w &&
+          m.y - m.r >= v.y + v.h * WARDEN.hudTop &&
+          m.y + m.r <= v.y + v.h;
+        out.fires.push({ t, shown });
       }
     }
     if (out.settled < 0 && out.offer >= 0 && was === "pounce" && state === "recover") {
@@ -1502,7 +1524,7 @@ function ringRun(seed: number, x: number, err: number, boost = 0): RingRun {
     sim.setView(viewFor(sim));
     const away = len(p.x - first.cx, p.y - first.cy) >= out;
     sim.step(dt, sim.time - t0 < WARDEN.ringReact || away ? idle : go);
-    hit ||= sim.drainEvents().some((e) => e.type === "hit");
+    hit ||= sim.drainEvents().some((e) => e.type === "hit" && rings.some((r) => r.id === e.arcId));
   }
   return { cast: true, hit };
 }
@@ -1522,7 +1544,7 @@ describe("the Warden's opening", () => {
         if (o.offer >= 0) {
           lit.push(o.offer);
         }
-        if (o.offer >= 0 && o.offer < WARDEN.firstPattern) {
+        if (o.offer >= 0 && o.offer < WARDEN.openNoLine) {
           for (const cast of o.casts) {
             expect(cast.t).toBeGreaterThan(o.offer);
           }
@@ -1538,6 +1560,31 @@ describe("the Warden's opening", () => {
       }
     }
     expect(lit.filter((t) => t <= 3).length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("fires each opening cast from where her whole disk reads, with no run of cancelled cues", () => {
+    let fires = 0;
+    for (const x of [0, 500]) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const o = opening(seed, x);
+        fires += o.fires.length;
+        expect(o.fires.filter((f) => !f.shown)).toEqual([]);
+        expect(o.casts.length - o.fires.length).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(fires).toBeGreaterThanOrEqual(12);
+  });
+
+  it("casts before any line only when no safe line has lit by the fallback time", () => {
+    for (const x of [0, 500]) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const o = opening(seed, x);
+        const first = o.casts[0];
+        if (first && (o.offer < 0 || o.offer > first.t)) {
+          expect(first.t).toBeGreaterThanOrEqual(WARDEN.openNoLine - 1e-6);
+        }
+      }
+    }
   });
 
   it("admits a ring cast only when one full-throw heading at its shown first opening clears it, thumb error included", () => {
@@ -1750,7 +1797,7 @@ describe("the Warden's fresh proofs", () => {
     let casts = 0;
     for (let i = 0; i < 60 * 60; i++) {
       const before = w.stateName();
-      const events = stepN(sim, 1, {
+      const events = stepFollow(sim, 1, {
         moveX: Math.cos(i / 50),
         moveY: Math.sin(i / 40),
         lunge: false,
@@ -2166,7 +2213,7 @@ describe("Resistance in The Cortex", () => {
     const w = wardenOf(sim.boss)!;
     const fires = new Map<string, number>();
     for (let i = 0; i < 60 * 30; i++) {
-      stepN(sim, 1);
+      stepFollow(sim, 1);
       for (const a of arena.arcs.arcs) {
         if (a.bait !== 0) {
           continue;
