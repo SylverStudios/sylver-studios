@@ -1,5 +1,5 @@
 import { ANTIBODY, antibodyRadius } from "./antibody.ts";
-import { EXIT, exitClear, stepBody } from "./exitTest.ts";
+import { EXIT, exitClear, heldMove, stepBody } from "./exitTest.ts";
 import type { ExitWorld } from "./exitTest.ts";
 import { approachAngle, clamp, len } from "./math.ts";
 import { slideOnDish } from "./player.ts";
@@ -102,6 +102,34 @@ export function veinExitClear(
     inward: VEIN_EXIT.inward,
     stick,
   });
+}
+
+/**
+ * Whether the swimmer, holding the stick she holds now, reaches `c`'s own body (within the exit
+ * test's clearance) in the next `seconds`, with flow and the wall slide, the body drifting on.
+ */
+export function veinHeldReaches(host: ThreatHost, c: Creature, seconds: number): boolean {
+  const p = host.player;
+  const keep = VEIN_EXIT.clearance * p.r;
+  const step = EXIT.step;
+  const held = { x: 0, y: 0 };
+  heldMove(host, true, held);
+  const body: PlayerBody = { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: p.r };
+  const cf = host.flowAt(c.x, c.y, FB);
+  const cvx = c.vx + cf.x;
+  const cvy = c.vy + cf.y;
+  for (let i = 1; i * step <= seconds + 1e-9; i++) {
+    const t = i * step;
+    stepBody(host, body, held.x, held.y, step);
+    host.flowAt(body.x, body.y, F);
+    body.x += (body.vx + F.x) * step;
+    body.y += (body.vy + F.y) * step;
+    slideOnDish(body, host.arenaR, TUNING.player.wallFriction, step);
+    if (len(body.x - (c.x + cvx * t), body.y - (c.y + cvy * t)) < c.r + p.r + keep) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** What a scripted swim through the Vein's exit world goes for: a trail of points, in order. */
