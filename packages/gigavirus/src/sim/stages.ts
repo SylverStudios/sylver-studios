@@ -52,6 +52,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
       },
     },
     threats: "dish",
+    feedGrowthScale: 1.3,
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
       gains: [0.48, 0.57, 0.92, 1.15, 0.46],
@@ -86,7 +87,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     bgParticulateKey: "bg.vein.particulate",
     twist: "current",
     threats: "vein",
-    feedGrowthScale: 0.51,
+    feedGrowthScale: 0.765,
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
       gains: [0.95, 0.82, 1.25, 2.25, 0.68],
