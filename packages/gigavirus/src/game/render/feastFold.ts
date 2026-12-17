@@ -102,7 +102,7 @@ export class FeastFold {
   private place(sim: Sim, m: Meal, zoom: number): void {
     const c = sim.creatureById(m.eaterId);
     const v = this.creatures.get(m.eaterId);
-    if (!c || !c.alive || !v || c.telegraph > 0 || !services.art.has(ART)) {
+    if (!c || !c.alive || !v || !v.body.visible || c.telegraph > 0 || !services.art.has(ART)) {
       return;
     }
     const mask = this.maskOf(v.body.frame);

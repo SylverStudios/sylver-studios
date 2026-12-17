@@ -4,4 +4,5 @@ export const VEIN_TELEGRAPH = {
   engulf: 23,
   volley: 24,
   recruit: 25,
+  dam: 26,
 } as const;
