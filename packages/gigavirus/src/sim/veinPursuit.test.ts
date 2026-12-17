@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { Sim } from "./sim.ts";
 import { SPECIES } from "./species.ts";
 import type { Creature, SimInput } from "./types.ts";
-import { VEIN_AIM, veinPursuitPose } from "./veinBehaviors.ts";
+import { VEIN_AIM, VEIN_LOCK, veinPursuitPose } from "./veinBehaviors.ts";
 
 const dt = 1 / 60;
 const STILL: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -98,7 +98,26 @@ describe("Vein pursuit and cut-off poses (B1)", () => {
     expect(Math.max(...bunch)).toBeGreaterThan(0.9);
   });
 
-  it("rests a lymphocyte 1.8 s after its pursuit", () => {
-    expect(SPECIES.lymphocyte.params.restTime).toBe(1.8);
+  it("brings the cut-off's full pose in by its lock and holds it there to the cut", () => {
+    const sim = veinSim();
+    sim.setPlayerRadius(22);
+    sim.player.x = 0;
+    sim.player.y = 0;
+    const neut = sim.debugSpawn("neutrophil", 150, 0, 30);
+    neut.age = 10;
+    let checked = 0;
+    for (let i = 0; i < 8 / dt; i++) {
+      sim.step(dt, STILL);
+      const pose = veinPursuitPose(neut);
+      if (pose?.phase === "bunch") {
+        if (neut.timer <= VEIN_LOCK + 1e-6) {
+          expect(pose.k).toBe(1);
+        } else if (neut.timer > VEIN_LOCK + 1 / 30 + 1e-6) {
+          expect(pose.k).toBeLessThan(1);
+        }
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
   });
 });

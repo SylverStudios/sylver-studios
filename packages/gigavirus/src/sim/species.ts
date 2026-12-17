@@ -293,7 +293,7 @@ export const SPECIES = {
       alertTime: 0.7,
       chaseSpeed: 0.72,
       chaseTime: 1.9,
-      restTime: 1.8,
+      restTime: 1.2,
       notice: 0.58,
     },
     faces: true,

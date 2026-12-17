@@ -51,6 +51,9 @@ export const VEIN_AIM = {
   alertSettle: 0.3,
 } as const;
 
+/** A wind-up this close to its lock (a held lock keeps it within a step of it) shows its full pose. */
+const LOCK_POSE = VEIN_LOCK + 1 / 30;
+
 /** The first seconds of a neutrophil's recovery, drawn as the recoil after its cut. */
 const CUT_RECOIL = 0.3;
 
@@ -331,8 +334,10 @@ export function veinDamPose(
 }
 
 /**
- * Where a lymphocyte's pursuit or a neutrophil's cut-off is, for its pose: gathering or bunching
- * (with the share of the tell spent), chasing or cutting, or recoiling after the cut.
+ * Where a lymphocyte's pursuit or a neutrophil's cut-off is, for its pose: gathering (with the
+ * share of the alert spent) or bunching (with the share spent of the wind-up before its lock,
+ * reaching 1 at the lock and holding there while a held lock postpones it), chasing or cutting,
+ * or recoiling after the cut.
  */
 export function veinPursuitPose(
   c: Creature,
@@ -349,7 +354,10 @@ export function veinPursuitPose(
   }
   switch (c.mode) {
     case LG_WINDUP:
-      return { phase: "bunch", k: clamp01(1 - c.timer / (p.windup ?? 0.75)) };
+      return {
+        phase: "bunch",
+        k: clamp01(((p.windup ?? 0.75) - c.timer) / ((p.windup ?? 0.75) - LOCK_POSE)),
+      };
     case LG_DASH:
       return { phase: "cut", k: 1 };
     case LG_RECOVER:
