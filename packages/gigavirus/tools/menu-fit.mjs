@@ -257,8 +257,12 @@ const PROBE = `((safe) => {
     const pics = [];
     const scales = [];
     let id = 0;
+    let ord = 0;
+    let shade = -1;
     const visit = (o, owner) => {
       if (!visible(o)) return;
+      ord++;
+      if (o.type === "Rectangle" && o.fillAlpha * o.alpha >= 0.5 && o.displayWidth >= W * 0.98 && o.displayHeight >= H * 0.98) shade = ord;
       const cam = camFor(scene, o);
       let inner = owner;
       if (cam && o.getBounds) {
@@ -266,14 +270,14 @@ const PROBE = `((safe) => {
           const s = toScreen(cam, o, ink(o));
           if (!(s.w >= W * 0.98 && s.h >= H * 0.98)) {
             const label = String((o.label && o.label.text) || o.text || o.name || o.type).slice(0, 32);
-            items.push({ id: ++id, label, ...s });
+            items.push({ id: ++id, label, ord, ...s });
             inner = { id, label, box: sized(cam, o) };
           }
         } else if (o.type === "BitmapText" && o.text) {
           const b = o.getBounds();
           const tail = /[gjpqy,]/.test(o.text) ? 0 : 2;
           const ink = { x: b.x, y: b.y + 2 * o.scaleY, right: b.right - o.scaleX, bottom: b.bottom - tail * o.scaleY };
-          texts.push({ label: o.text.slice(0, 32), owner, ...toScreen(cam, o, b), ink: toScreen(cam, o, ink) });
+          texts.push({ label: o.text.slice(0, 32), owner, ord, ...toScreen(cam, o, b), ink: toScreen(cam, o, ink) });
           scales.push({ label: o.text.slice(0, 32), k: effective(cam, o) });
         } else if (art && (o.type === "Image" || o.type === "Sprite") && o.blendMode !== 1) {
           const s = toScreen(cam, o, o.getBounds());
@@ -286,7 +290,7 @@ const PROBE = `((safe) => {
       if (o.list) for (const c of o.list) visit(c, inner);
     };
     for (const o of scene.children.list) visit(o, null);
-    return { items, texts, pics, scales };
+    return { items, texts, pics, scales, shade };
   };
   // Text that overlaps other text, sits under a control it does not belong to, or runs out
   // of the bottom or sides of the card that holds it. Text is measured by its ink (the line
@@ -295,7 +299,10 @@ const PROBE = `((safe) => {
   const T = 2;
   const cross = (a, b) =>
     Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > T && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > T;
-  const overlaps = ({ items, texts }) => {
+  // A modal shade (a full-screen dim drawn over the menu) hides what is under it.
+  const overlaps = ({ items: allItems, texts: allTexts, shade }) => {
+    const items = allItems.filter((x) => x.ord > shade);
+    const texts = allTexts.filter((x) => x.ord > shade);
     const found = [];
     texts.forEach((a, i) => {
       for (const b of texts.slice(i + 1)) {
