@@ -925,9 +925,14 @@ export class MacrophageBoss implements ApexBoss {
     return this.state === State.Lunge || (this.state === State.Reach && this.armStrike);
   }
 
-  /** The arm's root stayed in view, clear of the thumbs, through the whole tell. */
+  /** The arm's root stayed in view through the whole tell, and the arm still opens clear at release. */
   private armHeld(host: BossHost, c: Creature): boolean {
-    return !this.tellBroken && this.rootShown(host, c);
+    return (
+      !this.tellBroken &&
+      this.rootShown(host, c) &&
+      this.arm !== null &&
+      this.armOpen(host, c, this.arm)
+    );
   }
 
   private rootShown(host: BossHost, c: Creature): boolean {
