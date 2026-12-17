@@ -20,7 +20,8 @@ interface Hud {
 
 /**
  * HUD bounds measured in the live game (device px): SLOP-19's four reported cases (LV 9 or 14, four Capsid, a score
- * of 0 or 21,986), then five Capsid, five owed and LV 14 at every size the menu-fit test covers.
+ * of 0 or 21,986), five Capsid, five owed and LV 14 at every size the menu-fit test covers, then the 750x600 @2
+ * breakpoint where a 21,986 score reaches over the bar's end.
  */
 const HUDS: Array<Hud> = [
   {
@@ -257,6 +258,32 @@ const HUDS: Array<Hud> = [
     score: { x: 712, y: 24, w: 270, h: 90 },
     pause: { x: 1000, y: 26, w: 68, h: 68 },
   },
+  {
+    name: "750x600@2-lv14-c5-o1",
+    W: 1500,
+    H: 1200,
+    safe: [0, 0, 0, 0],
+    owed: 1,
+    compact: false,
+    bar: { x: 480, y: 40, w: 540 },
+    label: { x: 312, y: 22.5, w: 148, h: 60 },
+    capsid: { x: 30, y: 30, w: 360, h: 64 },
+    score: { x: 1000, y: 30, w: 360, h: 120 },
+    pause: { x: 1382.5, y: 32.5, w: 85, h: 85 },
+  },
+  {
+    name: "750x600@2-lv14-c5-o5",
+    W: 1500,
+    H: 1200,
+    safe: [0, 0, 0, 0],
+    owed: 5,
+    compact: false,
+    bar: { x: 480, y: 40, w: 540 },
+    label: { x: 312, y: 22.5, w: 148, h: 60 },
+    capsid: { x: 30, y: 30, w: 360, h: 64 },
+    score: { x: 1000, y: 30, w: 360, h: 120 },
+    pause: { x: 1382.5, y: 32.5, w: 85, h: 85 },
+  },
 ];
 
 interface End {
@@ -298,6 +325,16 @@ function wideScore(h: Hud): Box {
 }
 
 describe("banked-pick pips", () => {
+  it("keeps the bar fallback inside the stretch the score leaves free at the 750x600 @2 breakpoint", () => {
+    for (const name of ["750x600@2-lv14-c5-o1", "750x600@2-lv14-c5-o5"]) {
+      const h = HUDS.find((x) => x.name === name)!;
+      const { p, row, u } = plan(h);
+      expect(p.spot, name).toBe("bar");
+      expect(row.x + row.w, name).toBeLessThanOrEqual(h.score.x - 2 * u);
+      expect(row.x, name).toBeGreaterThanOrEqual(h.bar.x);
+    }
+  });
+
   for (const h of HUDS) {
     for (const [tag, score] of [
       ["", h.score],

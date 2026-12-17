@@ -47,7 +47,7 @@ function within(a: Box, b: Box): boolean {
 
 /**
  * Beside the level number when that is clear of both HUD ends, else just past the bar's end, else on the bar's
- * own right end, which sits between the two ends on every layout.
+ * own right end, inside the stretch of it that both HUD ends leave free.
  */
 export function planBankedPips(i: BankedInput): BankedPlan {
   const { u, bar, label } = i;
@@ -77,5 +77,18 @@ export function planBankedPips(i: BankedInput): BankedPlan {
       return c;
     }
   }
-  return at("bar", bar.x + bar.w - u - rowW, barMid);
+  const band = bankedRow(at("bar", 0, barMid), u);
+  let lo = bar.x;
+  let hi = bar.x + bar.w;
+  for (const b of [...i.avoid, label]) {
+    if (b.y >= band.y + band.h + clear || b.y + b.h <= band.y - clear) {
+      continue;
+    }
+    if (b.x + b.w / 2 < bar.x + bar.w / 2) {
+      lo = Math.max(lo, b.x + b.w + clear);
+    } else {
+      hi = Math.min(hi, b.x - clear);
+    }
+  }
+  return at("bar", Math.max(lo + u, hi - u - rowW), barMid);
 }
