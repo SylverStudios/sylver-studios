@@ -1353,7 +1353,7 @@ export class Sim {
     this.hit(c, nx, ny, 0, 0, "", credit);
   }
 
-  hurtPlayer(fromX: number, fromY: number, source = "arc"): boolean {
+  hurtPlayer(fromX: number, fromY: number, source = "arc", arcId?: number): boolean {
     const p = this.player;
     const active = this.fighting();
     if (!p.alive || !active || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
@@ -1362,7 +1362,7 @@ export class Sim {
     const dx = fromX - p.x;
     const dy = fromY - p.y;
     const d = len(dx, dy);
-    this.hit(null, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY, source);
+    this.hit(null, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY, source, undefined, arcId);
     return true;
   }
 
@@ -1374,6 +1374,7 @@ export class Sim {
     fromY = 0,
     source = "",
     credit?: HitCredit,
+    arcId?: number,
   ): void {
     const p = this.player;
     const s = this.stats;
@@ -1404,6 +1405,7 @@ export class Sim {
       bySpecies: c ? c.species.id : source,
       fatal: p.capsid <= 0 && !(s.dormant && !p.dormantUsed),
       ...credit,
+      ...(arcId === undefined ? null : { arcId }),
     });
     if (s.titan && c) {
       this.shrinkCreature(c, 0.3, "titan");
@@ -2805,7 +2807,7 @@ export class Sim {
       topSpeed: this.topSpeed(),
       creatureById: (id) => this.byId.get(id),
       shrinkCreature: (c, frac, source) => this.shrinkCreature(c, frac, source),
-      hurtPlayer: (x, y) => this.hurtPlayer(x, y),
+      hurtPlayer: (x, y, arcId) => this.hurtPlayer(x, y, "arc", arcId),
       mods: this.mods,
     };
   }

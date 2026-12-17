@@ -1,6 +1,6 @@
 import { ArcField, ArcPhase, ArcShape, arcContact } from "../arcs.ts";
 import type { Arc, ArcHost } from "../arcs.ts";
-import { ARC_LINKED } from "../behaviors.ts";
+import { ARC_LINKED, HUNT_CHASE } from "../behaviors.ts";
 import { reactionBudget } from "../camera/reaction.ts";
 import { anchorFieldRadius, applyAnchorFields } from "../fields.ts";
 import { clamp, len } from "../math.ts";
@@ -171,6 +171,7 @@ export class CortexArena implements StageTwist {
   target: ArcTarget | null = null;
   playerSlow = 0;
   creatureZaps = 0;
+  private readonly told = new Map<number, boolean>();
   private readonly nodes: Array<Creature> = [];
   private host: TwistHost | null = null;
   private readonly arcHost: ArcHost;
@@ -190,7 +191,7 @@ export class CortexArena implements StageTwist {
       },
       creatureById: (id) => this.requireHost().creatureById(id),
       arcImmune,
-      hurtPlayer: (x, y) => this.requireHost().hurtPlayer(x, y),
+      hurtPlayer: (x, y, arc) => this.requireHost().hurtPlayer(x, y, arc.id),
       readable: (x, y) => {
         const h = self.requireHost();
         const v = h.view;
@@ -206,6 +207,7 @@ export class CortexArena implements StageTwist {
         return arcBudget(self.requireHost());
       },
       onCreatureHit: (c, arc, x, y) => this.onCreatureHit(c, arc, x, y),
+      onFire: (arc) => this.onFire(arc),
       onFireEnd: (arc) => this.onFireEnd(arc),
     };
   }
@@ -436,6 +438,7 @@ export class CortexArena implements StageTwist {
     this.regrow(host, dt);
     this.schedule(host);
     this.arcs.update(this.arcHost, dt);
+    this.closeTold(host);
     this.watchPreview(host);
     for (const c of host.creatures) {
       if (c.alive && c.mode === ARC_LINKED && c.species.behavior === "arclink") {
@@ -611,6 +614,18 @@ export class CortexArena implements StageTwist {
         harmless: teaching,
       });
       l.arcId = arc.id;
+      if (host.phase === "feed" || host.phase === "critical") {
+        this.told.set(arc.id, false);
+        host.emit({
+          type: "linkTell",
+          arc: arc.id,
+          actor: b.species.params.speed > 0 ? b.id : a.id,
+          a: a.id,
+          b: b.id,
+          width: arc.width,
+          harmless: teaching,
+        });
+      }
       if (teaching && this.onScreen(host.view, a.x, a.y, b.x, b.y)) {
         this.previewArc = arc.id;
       }
@@ -742,6 +757,25 @@ export class CortexArena implements StageTwist {
     }
   }
 
+  private closeTold(host: TwistHost): void {
+    for (const [id, fired] of this.told) {
+      if (this.arcs.isActive(id)) {
+        continue;
+      }
+      if (!fired) {
+        host.emit({ type: "linkCancel", arc: id });
+      }
+      this.told.delete(id);
+    }
+  }
+
+  private onFire(arc: Arc): void {
+    if (this.told.has(arc.id)) {
+      this.told.set(arc.id, true);
+      this.requireHost().emit({ type: "linkFire", arc: arc.id });
+    }
+  }
+
   private onCreatureHit(c: Creature, arc: Arc, x: number, y: number): void {
     const host = this.requireHost();
     if (this.target && c.id === this.target.id) {
@@ -752,7 +786,18 @@ export class CortexArena implements StageTwist {
       return;
     }
     this.creatureZaps++;
+    const red = c.r >= host.edibleR;
+    const lured = c.species.behavior === "hunt" && c.mode === HUNT_CHASE;
     host.shrinkCreature(c, arc.shrink, "arc");
+    if (red && this.told.has(arc.id)) {
+      host.emit({
+        type: "linkBait",
+        arc: arc.id,
+        id: c.id,
+        lured,
+        edible: !c.alive || c.r < host.edibleR,
+      });
+    }
     if (!c.alive) {
       return;
     }
@@ -769,6 +814,9 @@ export class CortexArena implements StageTwist {
 
   private onFireEnd(arc: Arc): void {
     const host = this.requireHost();
+    if (this.told.has(arc.id)) {
+      host.emit({ type: "linkEnd", arc: arc.id });
+    }
     for (let i = 0; i < arc.residue; i++) {
       const u = this.rng.range(0.15, 0.85);
       let x: number;
