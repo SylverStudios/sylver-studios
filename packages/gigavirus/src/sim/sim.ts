@@ -15,7 +15,7 @@ import { touchesView, underControl } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
 import type { HitCredit, SimEvent } from "./events.ts";
-import { approachAngle, clamp, clamp01, len, TAU } from "./math.ts";
+import { approachAngle, clamp, clamp01, len, TAU, wrapAngle } from "./math.ts";
 import { applyRunMods, NEUTRAL_MODS } from "./meta/modifiers.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
 import { newMutationState } from "./mutationState.ts";
@@ -606,6 +606,11 @@ export class Sim {
     );
   }
 
+  /** Where the one routed unseen giant is swimming to, beside the swimmer's line ahead. */
+  giantRoute(c: Creature): Readonly<Vec2> | undefined {
+    return this.director.crossingOf(c);
+  }
+
   patrolling(c: Creature, safeR = this.graceRadius()): boolean {
     const d = this.stage.director;
     if (!d?.patrolAccel || this.phase !== "feed" || safeR > 0 || !this.player.alive) {
@@ -614,8 +619,11 @@ export class Sim {
     if (!c.alive || c.stun > 0 || c.mode !== 0 || c.telegraph > 0 || c.r < this.edibleRadius()) {
       return false;
     }
-    if (this.threats?.tellOf(c, this.time) || this.clearlyShown(c)) {
+    if (this.threats?.tellOf(c, this.time)) {
       return false;
+    }
+    if (this.clearlyShown(c)) {
+      return this.director.yields(c);
     }
     return this.director.patrols(c);
   }
@@ -639,7 +647,7 @@ export class Sim {
   sizeSpeed(c: Creature): number {
     const s = this.stage.sizeSpeed;
     const def = c.species;
-    if (!s || def.hazard || isBossPart(def) || isApex(def) || this.director.patrols(c)) {
+    if (!s || def.hazard || isBossPart(def) || isApex(def) || this.director.unscaled(c)) {
       return 1;
     }
     if (def.behavior === "hunt" && (c.mode === HUNT_ALERT || c.mode === HUNT_CHASE)) {
@@ -651,6 +659,19 @@ export class Sim {
   private patrol(c: Creature, out: Steer): void {
     const d = this.stage.director;
     const p = this.player;
+    const route = this.director.routeOf(c);
+    if (route) {
+      const rx = route.x - c.x;
+      const ry = route.y - c.y;
+      const rd = len(rx, ry) || 1;
+      const top = c.species.params.speed * (this.director.yields(c) ? 1 : (d?.patrolSpeed ?? 1));
+      const settle = Math.min(1, rd / (c.r * 2));
+      const accel = len(c.vx, c.vy) < top * settle ? (d?.patrolAccel ?? 0) : 0;
+      out.ax = (rx / rd) * accel - c.vx * (1 - settle);
+      out.ay = (ry / rd) * accel - c.vy * (1 - settle);
+      out.cap = top;
+      return;
+    }
     const sp = len(p.vx, p.vy);
     const ahead = d?.patrolAhead ?? 0;
     const tx = sp > 1 ? p.x + (p.vx / sp) * ahead : p.x;
@@ -873,7 +894,9 @@ export class Sim {
           }
         : undefined,
       admitAlert: gate?.admitAlert
-        ? (c) => this.inWorldUnits(c, () => hunting?.admitAlert?.(c, this.threatHost()) ?? false)
+        ? (c) =>
+            !this.director.harmless(c) &&
+            this.inWorldUnits(c, () => hunting?.admitAlert?.(c, this.threatHost()) ?? false)
         : undefined,
       releaseTell: gate?.releaseTell
         ? (c) => gate.releaseTell?.(c, this.threatHost()) ?? true
@@ -1038,15 +1061,46 @@ export class Sim {
       c.vx += out.ax * haste * dt;
       c.vy += out.ay * haste * dt;
       this.integrateCreature(c, dt, out.cap * haste);
+      if (this.director.quiet(c)) {
+        this.mouthAway(c, dt);
+      }
       if (c.species.behavior === "vortex" && c.r >= this.edibleRadius()) {
         const pulse = this.threats?.pull(c, this.time);
         if (pulse) {
           this.applyPulse(c, pulse.aim, pulse.prey, dt);
-        } else if (c.vortex > 0.05) {
+        } else if (c.vortex > 0.05 && !this.director.harmless(c)) {
           this.applyVortex(c, dt);
         }
       }
     }
+  }
+
+  private mouthAway(c: Creature, dt: number): void {
+    const p = this.player;
+    const away = Math.atan2(c.y - p.y, c.x - p.x);
+    if (Math.abs(wrapAngle(c.heading - away)) > Math.PI / 2) {
+      c.heading = approachAngle(c.heading, away, 4 * dt);
+    }
+  }
+
+  /** The rotifer whose inhale or vortex moved the player this step, or 0. */
+  pulledBy(): number {
+    return this.pullOnPlayer()?.pullBy ?? 0;
+  }
+
+  /** A giant that cannot hurt yet: unseen, or met and not yet armed (3 s past his look, swollen for a fresh reaction, clear of him). */
+  giantCalm(c: Creature): boolean {
+    return this.director.harmless(c);
+  }
+
+  /** A harmless giant showing no danger yet: dimmed rim, mouth turned away. */
+  giantQuiet(c: Creature): boolean {
+    return this.director.quiet(c);
+  }
+
+  /** A giant swelling to arm: rim back, still harmless. */
+  giantArming(c: Creature): boolean {
+    return this.director.arming(c);
   }
 
   private integrateCreature(c: Creature, dt: number, cap: number): void {
@@ -1160,7 +1214,7 @@ export class Sim {
       if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible || p.r >= rot.r) {
         continue;
       }
-      if (rot.vortex <= 0.05 || this.threats?.pull(rot, this.time)) {
+      if (rot.vortex <= 0.05 || this.director.harmless(rot) || this.threats?.pull(rot, this.time)) {
         continue;
       }
       const range = vortexRange(rot);
@@ -1465,7 +1519,7 @@ export class Sim {
     if (this.tryLatch(c)) {
       return;
     }
-    if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
+    if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode || this.director.harmless(c)) {
       return;
     }
     let credit: HitCredit | undefined;
@@ -2867,7 +2921,10 @@ export class Sim {
         emit: (e) => this.emit(e),
         flowAt: (x, y, out) => this.flowAt(x, y, out),
         debuted: this.seenThreats,
-        unannounced: (id) => this.director.resident(id) && !this.seenThreats.has(id),
+        unannounced: (id) =>
+          (this.director.resident(id) && !this.seenThreats.has(id)) || this.director.guarded(id),
+        calm: (c) => this.director.harmless(c),
+        quiet: (c) => this.director.quiet(c),
         veiled: (c) => this.veiled(c),
         steer: (body, mx, my, dt) => stepPlayerVelocity(body, mx, my, this.moveStats(), dt, false),
       };
@@ -2936,6 +2993,7 @@ export class Sim {
       introduced: this.introduced,
       spared: this.feast ? (id) => this.feast?.has(id) ?? false : undefined,
       shown: (c) => this.clearlyShown(c),
+      callHunter: this.threats ? () => this.threats?.takeCall() : undefined,
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       newGroupId: () => this.nextGroup++,

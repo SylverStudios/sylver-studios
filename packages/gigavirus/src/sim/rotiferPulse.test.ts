@@ -130,6 +130,27 @@ function walledTells(walls: boolean): number {
   return tells(play(sim, 4, 1.2, approaching(sim))).length;
 }
 
+function pluggedTells(plug: string | undefined, touch: boolean): number {
+  const sim = quiet(53);
+  sim.setTouchInput(touch);
+  const inhaler = sim.debugSpawn("rotifer", 200, 0, 75);
+  Object.assign(inhaler, { age: 10, heading: Math.PI, vx: 0, vy: 0 });
+  for (let k = 0; k < 13; k++) {
+    const a = Math.PI / 4 + (k * Math.PI) / 8;
+    if (Math.abs(a - Math.PI) < 0.8) {
+      continue;
+    }
+    const wall = sim.debugSpawn("amoeba", -200 + Math.cos(a) * 260, Math.sin(a) * 260, 64);
+    Object.assign(wall, { age: 10, vx: 0, vy: 0 });
+  }
+  if (plug) {
+    const other = sim.debugSpawn(plug, -460, 0, 57);
+    Object.assign(other, { age: 10, vx: 0, vy: 0 });
+    expect(other.r).toBeGreaterThan(sim.edibleRadius());
+  }
+  return tells(play(sim, 4, 1.2, approaching(sim))).length;
+}
+
 function capEdge(r: number): number {
   return playerPulseCap(r, 40 + 1e-9, 100);
 }
@@ -496,6 +517,14 @@ describe("Rotifer pulse", () => {
   it("holds the pulse when the force would leave the swimmer no exit", () => {
     expect(walledTells(false)).toBe(1);
     expect(walledTells(true)).toBe(0);
+  });
+
+  it("holds the pulse when a second rotifer, r57 beside an r53 swimmer, closes the only swim exit", () => {
+    for (const touch of [false, true]) {
+      expect(pluggedTells(undefined, touch), "gap open").toBe(1);
+      expect(pluggedTells("rotifer", touch), "second rotifer").toBe(0);
+      expect(pluggedTells("amoeba", touch), "amoeba").toBe(0);
+    }
   });
 
   it("bends a held-key crossing with a current that steering grip does not cancel", () => {
