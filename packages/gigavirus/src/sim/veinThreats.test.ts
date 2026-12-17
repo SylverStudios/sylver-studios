@@ -267,6 +267,10 @@ describe("Vein threat host", () => {
   ] as const)(
     "at progress %s keeps to the band's %i unresolved reads, each start at least .3 s apart",
     (progress, reads) => {
+      DEBUT.on = false;
+      onTestFinished(() => {
+        DEBUT.on = true;
+      });
       const r = radiusAt(progress);
       const band = VEIN_THREAT.readEdges.filter((e) => r >= e).length;
       expect(VEIN_THREAT.reads[band]).toBe(reads);

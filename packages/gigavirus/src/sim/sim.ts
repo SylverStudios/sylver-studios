@@ -2,7 +2,7 @@ import { BEHAVIORS, HUNT_ALERT, HUNT_CHASE, initBehaviorState } from "./behavior
 import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
 import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
 import { bossDef } from "./bosses.ts";
-import { DEBUT, Director, VARIANCE_MAX } from "./director.ts";
+import { DEBUT, Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
@@ -729,11 +729,7 @@ export class Sim {
       if (!plan || this.seenThreats.has(id)) {
         continue;
       }
-      const def = speciesById(id);
-      if (!def) {
-        continue;
-      }
-      const r = this.debutRadius(def, plan);
+      const r = this.debutRadius(plan);
       const out: Array<Creature> = [];
       let shown = false;
       for (const cid of prep.ids) {
@@ -2885,7 +2881,7 @@ export class Sim {
       return this.spawnCreature(def, x, y, r, g);
     }
     const prep = this.debutExample(def.id);
-    const size = this.debutRadius(def, plan);
+    const size = this.debutRadius(plan);
     if (
       prep?.at === this.time ||
       (!prep && this.player.r >= (plan.from ?? 0) && size >= this.edibleRadius())
@@ -2917,9 +2913,12 @@ export class Sim {
     );
   }
 
-  /** A first example's radius: its ratio of hers, ahead of her growth, within its class's normal sizes. */
-  private debutRadius(def: SpeciesDef, plan: { ratio: number }): number {
-    return Math.min(plan.ratio * this.player.r * DEBUT.lead, bodyRadius(def) * VARIANCE_MAX);
+  /**
+   * A first example's radius: its ratio of hers, ahead of her growth. On schedule that is within
+   * its class's normal sizes; past it (a Head Start) it is the one introductory size exception.
+   */
+  private debutRadius(plan: { ratio: number }): number {
+    return plan.ratio * this.player.r * DEBUT.lead;
   }
 
   /** The stage's debut for a class, unless debuts are switched off. */
@@ -2934,8 +2933,7 @@ export class Sim {
       return undefined;
     }
     const plan = this.debutPlan(id);
-    const def = speciesById(id);
-    const most = plan && def ? this.debutRadius(def, plan) : 0;
+    const most = plan ? this.debutRadius(plan) : 0;
     const least = Math.max(
       this.edibleRadius(),
       Math.min(((plan?.ratio ?? 0) - DEBUT.slack) * this.player.r, most - 1e-6),

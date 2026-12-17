@@ -245,6 +245,10 @@ describe("Vein band 4: B-cell pressure", () => {
   });
 
   it("recycles native-size B-cells, not monocytes, through band 4", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const seen = recycledSpecies(veinAt(40), 1800);
     expect(seen.has("bcell")).toBe(true);
     expect(seen.has("monocyte")).toBe(false);

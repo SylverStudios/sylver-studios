@@ -55,7 +55,7 @@ export function aliveCap(
 }
 
 const VARIANCE_MIN = 0.8;
-export const VARIANCE_MAX = 1.25;
+const VARIANCE_MAX = 1.25;
 const INTRO_SLACK = 0.12;
 /**
  * A stage's debut examples: sized `lead` over their ratio for the growth before she sees them,
@@ -131,15 +131,6 @@ function introducible(host: DirectorHost, def: SpeciesDef, gap: number): boolean
   );
 }
 
-/** A class the stage debuts only on a red example, whose largest body is already food for her. */
-function outgrown(host: DirectorHost, def: SpeciesDef): boolean {
-  return (
-    DEBUT.on &&
-    host.stage.debuts?.[def.id] !== undefined &&
-    bodyRadius(def) * VARIANCE_MAX < host.edibleR
-  );
-}
-
 function unlocked(
   host: DirectorHost,
   def: SpeciesDef,
@@ -158,7 +149,7 @@ function unlocked(
   }
   return ladder.every((d) => {
     const g = d.minProgress ?? 0;
-    return g <= 0 || g >= gate || host.seenThreats.has(d.id) || outgrown(host, d);
+    return g <= 0 || g >= gate || host.seenThreats.has(d.id);
   });
 }
 
@@ -429,7 +420,7 @@ export class Director {
     }
   }
 
-  /** Brings the next class the stage debuts in at the view edge ahead of her as soon as its gate opens, unless she has outgrown it. */
+  /** Brings the next class the stage debuts in at the view edge ahead of her as soon as its gate opens. */
   private prepareDebut(host: DirectorHost): void {
     const debuts = DEBUT.on ? host.stage.debuts : undefined;
     if (!debuts || host.bossActive) {
@@ -440,9 +431,7 @@ export class Director {
       .filter((def) => def.id !== host.stage.moteSpecies);
     for (const def of ladder) {
       const plan = debuts[def.id];
-      const size = plan
-        ? Math.min(plan.ratio * host.playerR * DEBUT.lead, bodyRadius(def) * VARIANCE_MAX)
-        : 0;
+      const size = plan ? plan.ratio * host.playerR * DEBUT.lead : 0;
       if (
         plan &&
         size >= host.edibleR &&
