@@ -8,7 +8,7 @@ import { defaultSave, parseSave, serializeSave } from "../../sim/save.ts";
 import type { SaveData } from "../../sim/save.ts";
 import { Sim } from "../../sim/sim.ts";
 import type { Creature, ViewZone } from "../../sim/types.ts";
-import { FLUSH_AT, PlaytestClient } from "./client.ts";
+import { FLUSH_AT, MAX_QUEUE, PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
 import { SaveSync, memoryLedger } from "./saves.ts";
 import type { SaveDisk, SaveTransport } from "./saves.ts";
@@ -159,6 +159,8 @@ interface ProbeAnswer {
 
 class FakeServer implements Transport {
   up = true;
+  /** While set, the probe gets this instead of an answer: a status, or "offline" for a failed request. */
+  outage: number | "offline" | null = null;
   answer: ProbeAnswer = { service: PLAYTEST_SERVICE, v: SCHEMA_VERSION };
   status = 200;
   clock = 0;
@@ -166,6 +168,12 @@ class FakeServer implements Transport {
   readonly beacons: Array<Batch> = [];
 
   get(): Promise<Reply> {
+    if (this.outage === "offline") {
+      return Promise.reject(new Error("offline"));
+    }
+    if (this.outage !== null) {
+      return Promise.resolve({ ok: false, status: this.outage, text: "<html>bad gateway</html>" });
+    }
     return this.up
       ? Promise.resolve({
           ok: true,
@@ -320,6 +328,167 @@ describe("telemetry client", () => {
     c.record(ev(3));
     await c.flush();
     expect(c.pending).toBe(0);
+  });
+
+  it("keeps probing with a backoff while the server is briefly down, holding its events", async () => {
+    for (const outage of ["offline", 502, 503, 429] as const) {
+      const io = new FakeServer();
+      io.outage = outage;
+      const c = new PlaytestClient("/api/playtest", base, io);
+      c.record(ev(1));
+      expect(await c.probe(ready)).toBe(false);
+      expect(c.state).toBe("probing");
+      c.record(ev(2));
+      io.outage = null;
+      await c.flush();
+      expect(io.posts).toHaveLength(0);
+      io.clock = 2000;
+      await c.flush();
+      expect(c.state).toBe("on");
+      expect(io.posts.map((b) => [b.seq, b.iid, b.events.map((e) => e.state)])).toEqual([
+        [0, "install01", ["s1", "s2"]],
+      ]);
+    }
+  });
+
+  it("retries a batch the server or a proxy refused for now, and drops only what it can never take", async () => {
+    for (const status of [403, 404, 502, 507]) {
+      const io = new FakeServer();
+      const c = new PlaytestClient("/api/playtest", base, io);
+      await c.probe(ready);
+      io.status = status;
+      c.record(ev(1));
+      await c.flush();
+      expect(c.pending).toBe(1);
+      io.status = 200;
+      io.clock = 2000;
+      await c.flush();
+      expect(io.posts.map((b) => b.seq)).toEqual([0]);
+    }
+    for (const status of [400, 409, 413]) {
+      const io = new FakeServer();
+      const c = new PlaytestClient("/api/playtest", base, io);
+      await c.probe(ready);
+      io.status = status;
+      c.record(ev(1));
+      await c.flush();
+      expect(c.pending).toBe(0);
+    }
+  });
+
+  it("answers the probe without waiting for a stalled first event post, which still lands once", async () => {
+    const io = new FakeServer();
+    const c = new PlaytestClient("/api/playtest", base, io);
+    c.record(ev(1));
+    const post = io.post.bind(io);
+    let release: (() => void) | undefined;
+    const stalled = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    io.post = async (url, body) => {
+      await stalled;
+      return post(url, body);
+    };
+    const on = await c.probe(ready);
+    expect(on).toBe(true);
+    expect(io.posts).toHaveLength(0);
+    c.record(ev(2));
+    await c.flush();
+    release?.();
+    await settle();
+    await c.flush();
+    await settle();
+    expect(io.posts.flatMap((b) => b.events.map((e) => e.state))).toEqual(["s1", "s2"]);
+    expect(c.pending).toBe(0);
+  });
+
+  it("keeps a beaconed batch whose fallback post fails, and sends it on the next flush", async () => {
+    const io = new FakeServer();
+    const c = new PlaytestClient("/api/playtest", base, io);
+    await c.probe(ready);
+    io.beacon = () => false;
+    io.status = 503;
+    c.record(ev(1));
+    c.beacon();
+    await settle();
+    expect(c.pending).toBe(1);
+    io.status = 200;
+    io.clock = 2000;
+    await c.flush();
+    expect(io.posts.map((b) => [b.seq, b.events.map((e) => e.state)])).toEqual([[0, ["s1"]]]);
+    expect(c.pending).toBe(0);
+  });
+
+  it("sends a refused beacon's batches through the one serialized sender, once per retry step, until they land once", async () => {
+    const io = new FakeServer();
+    const c = new PlaytestClient("/api/playtest", base, io);
+    await c.probe(ready);
+    let step: Array<number> = [];
+    const tries = [step];
+    const post = io.post.bind(io);
+    io.post = (url, body) => {
+      step.push(parseBatch(body).seq);
+      return post(url, body);
+    };
+    const offered: Array<number> = [];
+    io.beacon = (_url, body) => {
+      offered.push(parseBatch(body).seq);
+      return false;
+    };
+    io.status = 503;
+    for (let i = 0; i < 9; i++) {
+      c.record(ev(i));
+      c.beacon();
+      await settle();
+    }
+    c.record(ev(9));
+    c.beacon();
+    c.beacon();
+    await settle();
+    expect(tries).toEqual([[0]]);
+    expect(offered).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(c.pending).toBe(10);
+    step = [];
+    tries.push(step);
+    io.clock = 2000;
+    c.beacon();
+    await settle();
+    expect(tries[1]).toEqual([0]);
+    expect(offered.slice(10)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    step = [];
+    tries.push(step);
+    io.status = 200;
+    io.clock = 6000;
+    await c.flush();
+    expect(tries[2]).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(io.posts.map((b) => b.seq)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(io.posts.flatMap((b) => b.events.map((e) => e.state))).toEqual(
+      Array.from({ length: 10 }, (_, i) => `s${i}`),
+    );
+    expect(c.pending).toBe(0);
+  });
+
+  it("keeps at most MAX_QUEUE events pending while batches are held, dropping the oldest", async () => {
+    const io = new FakeServer();
+    const c = new PlaytestClient("/api/playtest", base, io);
+    await c.probe(ready);
+    io.beacon = () => false;
+    io.status = 503;
+    for (let i = 0; i < MAX_QUEUE + 300; i++) {
+      c.record(ev(i));
+      if (i % 100 === 99) {
+        c.beacon();
+        await settle();
+      }
+    }
+    expect(c.pending).toBe(MAX_QUEUE);
+    io.status = 200;
+    io.clock = 120_000;
+    await c.flush();
+    const states = io.posts.flatMap((b) => b.events.map((e) => e.state));
+    expect(states).toHaveLength(MAX_QUEUE);
+    expect(states.at(-1)).toBe(`s${MAX_QUEUE + 299}`);
+    expect(new Set(states).size).toBe(states.length);
   });
 
   it("sends what is left with sendBeacon when the page goes away", async () => {

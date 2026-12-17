@@ -7,14 +7,21 @@ import type { Creature } from "../../sim/types.ts";
 import { padArtScale } from "../input/touchDash.ts";
 import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
+import { planBankedPips } from "../ui/bankedPips.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
+import type { Box } from "../ui/fitPlan.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { COLORS, nine, pixelText, textScale, titleRoom, touchReach } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
 import type { CalloutKind, HudApi } from "./hudBus.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
+
+function box(o: { getBounds(): Phaser.Geom.Rectangle }): Box {
+  const b = o.getBounds();
+  return { x: b.x, y: b.y, w: b.width, h: b.height };
+}
 
 function pauseReach(): number {
   return touchReach(18 * services.layout.ui) / 2;
@@ -158,6 +165,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private promptText!: Phaser.GameObjects.BitmapText;
   private promptPlate!: Phaser.GameObjects.Rectangle;
   private levelFlash = 0;
+  private bankedT = 0;
   private lockT = 0;
   private locked = false;
   private bossFlash = 0;
@@ -209,6 +217,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.lungeGlow = 0;
     this.padDim = 0;
     this.levelFlash = 0;
+    this.bankedT = 0;
     this.lockT = 0;
     this.locked = false;
     this.bossFlash = 0;
@@ -410,6 +419,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (!bars.compact) {
       this.placeChain(visible && boss !== undefined);
     }
+    if (visible && !boss) {
+      this.drawBanked(g, sim.pendingLevels, dt);
+    } else {
+      this.bankedT = 0;
+    }
     this.drawFrenzyRing(g, sim);
     this.drawLungeIndicator(g, sim, visible);
     this.drawStick(g);
@@ -507,6 +521,59 @@ export class HudScene extends Phaser.Scene implements HudApi {
     } else {
       this.levelText.setPosition(x - 4 * u, y + h / 2);
     }
+  }
+
+  /** One pip per level whose draft is still owed, by the level number, until that menu opens. */
+  private drawBanked(g: Phaser.GameObjects.Graphics, banked: number, dt: number): void {
+    this.bankedT = banked > 0 ? this.bankedT + dt : 0;
+    if (banked <= 0) {
+      return;
+    }
+    const L = services.layout;
+    const u = L.ui;
+    const { x, y, w, compact } = this.bars();
+    const avoid = [this.capsidStrip(), box(this.scoreText), box(this.pauseBtn)];
+    if (this.multText.text) {
+      avoid.push(box(this.multText));
+    }
+    const plan = planBankedPips({
+      n: banked,
+      u,
+      compact,
+      bar: { x, y, w, h: 5 * u },
+      label: box(this.levelText),
+      avoid,
+      view: {
+        x: L.safe.left,
+        y: L.safe.top,
+        w: L.w - L.safe.left - L.safe.right,
+        h: L.h - L.safe.top - L.safe.bottom,
+      },
+    });
+    const { s } = plan;
+    const glow = 0.8 + 0.2 * Math.sin(this.bankedT * 5);
+    for (let i = 0; i < plan.count; i++) {
+      const px = plan.x + i * (s + plan.gap);
+      const py = plan.y;
+      g.fillStyle(0x02_0b_0c, 0.9);
+      g.fillRect(px - u, py - u, s + 2 * u, s + 2 * u);
+      g.fillStyle(0xe0_3c_ff, glow);
+      g.fillRect(px, py, s, s);
+      g.fillStyle(0xff_9e_f2, glow);
+      g.fillRect(px + u, py + u, s - 2 * u, s - 2 * u);
+      g.fillStyle(0xff_ff_ff, glow);
+      g.fillRect(px + 2 * u, py + 2 * u, s - 4 * u, s - 4 * u);
+    }
+  }
+
+  private capsidStrip(): Box {
+    const shown = this.pips.filter((pip) => pip.visible);
+    if (shown.length === 0) {
+      return { x: 0, y: 0, w: 0, h: 0 };
+    }
+    const first = shown[0].getBounds();
+    const last = shown.at(-1)!.getBounds();
+    return { x: first.x, y: first.y, w: last.right - first.x, h: first.height };
   }
 
   private drawPadlock(g: Phaser.GameObjects.Graphics, cx: number, cy: number, u: number): void {
