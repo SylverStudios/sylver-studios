@@ -10,7 +10,7 @@
 //
 //   vp build && vp preview --port 4173 &
 //   node tools/menu-fit.mjs [--url http://127.0.0.1:4173] [--out DIR] [--sizes a,b]
-//                           [--menus a,b] [--workers N] [--no-gate]
+//                           [--menus a,b] [--workers N] [--no-gate] [--steer stick|fixed|drag]
 //
 // Needs Chrome or Chromium ($CHROME, else google-chrome / chromium on PATH) and no npm
 // packages: it speaks the DevTools protocol over the WebSocket built into Node 22+. WebGL
@@ -539,7 +539,11 @@ async function settle(page) {
 async function runMenu(browser, opts, sizeKey, menuKey) {
   const size = SIZES[sizeKey];
   const menu = MENUS[menuKey];
-  const page = await openPage(browser, size, menu.save);
+  const save =
+    opts.steer && menu.save
+      ? { ...menu.save, settings: { ...menu.save.settings, touchSteer: opts.steer } }
+      : menu.save;
+  const page = await openPage(browser, size, save);
   try {
     const t0 = Date.now();
     await page.s("Page.navigate", { url: `${opts.url}/?debug=1&overlay=0` });
@@ -689,6 +693,7 @@ async function main() {
     menus: (opt("menus", "") || Object.keys(MENUS).join(",")).split(","),
     workers: Math.max(1, Number(opt("workers", "1"))),
     gate: !args.includes("--no-gate"),
+    steer: opt("steer", ""),
   };
   fs.mkdirSync(opts.out, { recursive: true });
   const jobs = [];
