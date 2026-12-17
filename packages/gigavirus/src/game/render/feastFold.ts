@@ -14,7 +14,7 @@ const ART = "fx.apex.feed";
 const SOUND = "sfx.apex.feed";
 const TINT: ReadonlyMap<string, number> = new Map([
   ["colony", 0xf6_ff_b0],
-  ["macrophage", 0xff_d0_a4],
+  ["macrophage", 0xd0_5a_5e],
   ["warden", 0xe2_de_ff],
 ]);
 const AVOID: ReadonlyMap<string, number> = new Map([
