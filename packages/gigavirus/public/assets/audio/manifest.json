@@ -328,6 +328,14 @@
     "loop": false
   },
   {
+    "key": "sfx.macrophage.jaw.charge",
+    "files": ["sfx.macrophage.jaw.charge.ogg", "sfx.macrophage.jaw.charge.mp3"],
+    "type": "sfx",
+    "volume": 0.95,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.antibody.fire",
     "files": ["sfx.antibody.fire.ogg", "sfx.antibody.fire.mp3"],
     "type": "sfx",
