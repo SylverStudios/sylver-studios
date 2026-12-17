@@ -1,12 +1,18 @@
 import { ARC_INSET } from "../../sim/arcs.ts";
+import { HUNT_CHASE } from "../../sim/behaviors.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { underControl } from "../../sim/threatGate.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import type { EventFields } from "./schema.ts";
 import type { Emit, TrackedSim } from "./tracker.ts";
 
-/** How long after its last release an attack can still be credited with a hit by its actor. */
+/**
+ * How long after its last release an attack can still be credited with a hit by its actor's own
+ * body; a chase counts from when its hunter stops chasing. A shot the release fired is credited
+ * to it for its whole flight, and the attack's record closes this long after its last shot is gone.
+ */
 export const ATTACK_WINDOW = 2;
+
 /** Repeat releases this close together are one volley, not a new attack. */
 const VOLLEY_GAP = 1;
 
@@ -43,6 +49,12 @@ interface Attack {
   target?: string;
   lock?: number;
   reason?: string;
+  /** A hunter's chase: when it stopped chasing, null while it still is. */
+  stop?: number | null;
+  /** Shots this attack released (hazards its actor parented), by creature id. */
+  shots?: Array<number>;
+  /** The last time any of its shots was still flying. */
+  shotAt?: number;
   bolt?: Bolt;
 }
 
@@ -62,13 +74,16 @@ function told(a: Attack): a is Attack & { rel: number } {
  * Follows every attack from its tell to its release or cancel, and for a short
  * window after release, then emits one `attack` record per attack. A hit is
  * credited to an attack only when it is proven: the attacker's own body touched
- * the player inside that window. Projectile hits stay unlinked until the sim
- * names the attack that fired them.
+ * the player inside that window, or a shot that release fired (a fan's needles, a
+ * B-cell's antibodies) did, or a shot the sim names as parented by that attacker
+ * did while its attack was open.
  */
 export class AttackLedger {
   private readonly emit: Emit;
   private live: Array<Attack> = [];
   private no = 0;
+  /** Which release fired each live shot, so two releases by one parent stay apart. */
+  private readonly shotOf = new Map<number, number>();
 
   constructor(emit: Emit) {
     this.emit = emit;
@@ -77,6 +92,7 @@ export class AttackLedger {
   reset(): void {
     this.live = [];
     this.no = 0;
+    this.shotOf.clear();
   }
 
   onEvent(e: SimEvent, sim: TrackedSim): void {
@@ -203,6 +219,19 @@ export class AttackLedger {
       }
       const c = sim.creatureById(a.id);
       if (c?.alive) {
+        if (
+          a.rel !== null &&
+          a.kind === "chase" &&
+          c.species.behavior === "hunt" &&
+          typeof a.stop !== "number"
+        ) {
+          if (c.mode === HUNT_CHASE) {
+            a.last = sim.time;
+            a.stop = null;
+          } else {
+            a.stop = sim.time;
+          }
+        }
         if (a.rel === null && c.x >= v.x && c.x <= v.x + v.w && c.y >= v.y && c.y <= v.y + v.h) {
           if (underControl(v, zones, c.x, c.y)) {
             a.covMs += ms;
@@ -214,24 +243,44 @@ export class AttackLedger {
       } else if (a.rel === null) {
         this.resolve(sim, a, "gone");
         continue;
+      } else if (a.stop === null) {
+        a.stop = sim.time;
       }
-      if (a.rel !== null && sim.time - a.last > ATTACK_WINDOW) {
+      if (a.shots?.some((id) => sim.creatureById(id)?.alive)) {
+        a.shotAt = sim.time;
+      }
+      if (a.rel !== null && sim.time - Math.max(a.last, a.shotAt ?? a.last) > ATTACK_WINDOW) {
         this.resolve(sim, a, a.hit ? "hit" : "nohit");
       }
     }
   }
 
-  /** The released attack whose own actor (or, for a bolt, whose own arc) made this contact, if any. */
-  link(byId: number, now: number, arcId?: number): AttackLink | null {
+  /**
+   * The released attack whose own actor (or, for a bolt, whose own arc) made this contact, or
+   * the release that fired this shot, or else the open attack of the shot's parent, if any.
+   */
+  link(byId: number, now: number, arcId?: number, parentId?: number): AttackLink | null {
+    const open = (a: Attack): boolean => a.rel !== null && now - a.last <= ATTACK_WINDOW;
     let found: Attack | undefined;
     for (const a of this.live) {
-      if (a.rel === null || now - a.last > ATTACK_WINDOW) {
+      if (!open(a)) {
         continue;
       }
       const own =
         arcId === undefined ? !a.bolt && byId > 0 && a.id === byId : a.bolt?.arc === arcId;
       if (own) {
         found = a;
+      }
+    }
+    const shot = this.shotOf.get(byId);
+    if (!found && shot !== undefined) {
+      found = this.live.find((a) => a.no === shot);
+    }
+    if (!found && parentId !== undefined && parentId > 0 && parentId !== byId) {
+      for (const a of this.live) {
+        if (open(a) && !a.bolt && a.id === parentId) {
+          found = a;
+        }
       }
     }
     if (!found) {
@@ -244,6 +293,17 @@ export class AttackLedger {
       tellS: told(found) ? found.rel - found.start : null,
       readMs: told(found) ? found.readMs : null,
     };
+  }
+
+  /** The released attack of this actor still inside its window, without crediting it with a hit. */
+  openBy(actorId: number, now: number): number | null {
+    let found: number | null = null;
+    for (const a of this.live) {
+      if (!a.bolt && a.id === actorId && a.rel !== null && now - a.last <= ATTACK_WINDOW) {
+        found = a.no;
+      }
+    }
+    return found;
   }
 
   /** Emits whatever is still open, for the end of a stage. */
@@ -368,6 +428,7 @@ export class AttackLedger {
       a.last = sim.time;
       a.kind = kind;
       a.cast ??= cast;
+      this.claimShots(sim, a);
       return;
     }
     const recent = this.live.find(
@@ -380,6 +441,8 @@ export class AttackLedger {
     );
     if (recent) {
       recent.last = sim.time;
+      recent.stop = undefined;
+      this.claimShots(sim, recent);
       return;
     }
     this.start(sim, id, kind);
@@ -395,6 +458,16 @@ export class AttackLedger {
     }
   }
 
+  /** The shots this release just fired: live hazards its actor parents that no earlier release claimed. */
+  private claimShots(sim: TrackedSim, a: Attack): void {
+    for (const c of sim.creatures) {
+      if (c.alive && c.species.hazard && c.parentId === a.id && !this.shotOf.has(c.id)) {
+        this.shotOf.set(c.id, a.no);
+        (a.shots ??= []).push(c.id);
+      }
+    }
+  }
+
   private cancel(sim: TrackedSim, id: number, kind?: string, reason?: string): void {
     for (const a of this.live) {
       if (!a.bolt && a.id === id && a.rel === null && (kind === undefined || a.kind === kind)) {
@@ -406,9 +479,13 @@ export class AttackLedger {
 
   private resolve(sim: TrackedSim, a: Attack, out: string): void {
     this.live = this.live.filter((x) => x !== a);
+    for (const id of a.shots ?? []) {
+      this.shotOf.delete(id);
+    }
     const record: EventFields["attack"] = {
       id: a.no,
       actor: a.actor,
+      ...(a.bolt ? null : { actorId: a.id }),
       kind: a.kind,
       start: a.start,
       rel: a.rel,
@@ -429,6 +506,9 @@ export class AttackLedger {
     }
     if (a.reason !== undefined) {
       record.reason = a.reason;
+    }
+    if (a.stop !== undefined) {
+      record.stop = a.stop;
     }
     if (a.bolt) {
       record.seg = Number.isFinite(a.gap) ? a.bolt.seg : null;

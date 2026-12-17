@@ -158,6 +158,10 @@ export interface EventFields {
     /** Stage-local attack number; hits and deaths name it in `atkId`. */
     id: number;
     actor: string;
+    /** The actor's creature id, so a hit row's `by` can be matched to it; absent for a Cortex link. */
+    actorId?: number;
+    /** A released hunter's chase: when it stopped chasing (or was gone); null if it still chased when the row closed. */
+    stop?: number | null;
     kind: string;
     start: number;
     rel: number | null;
@@ -190,6 +194,18 @@ export interface EventFields {
     atkId: number | null;
     tellS: number | null;
     readMs: number | null;
+    /** The striking body itself (a needle, not its fan) at contact; null without a body. */
+    by: number | null; // its creature id, as in an attack row's actorId
+    seenMs: number | null; // its unbroken streak on screen, clear of the thumbs, ending at contact
+    spdBy: number | null; // its speed
+    closeIn: number | null; // the player's speed toward it entering the frame, before knockback
+    closeBy: number | null; // its speed toward the player
+    chasing?: boolean; // a hunter: whether it was in its chase as it touched her
+    pull?: string; // something else moving her at impact: "inhale", "vortex" or "current"
+    pullBy?: number | null; // the creature id behind that pull (null for a current)
+    pullAtkId?: number | null; // the puller's open attack, if any (not credited with the hit)
+    pullSpd?: number; // the displacement's speed on top of her own velocity
+    pullClose?: number; // that displacement's speed toward the striker
     r: number;
     spill: number;
     pips: number;
@@ -202,7 +218,7 @@ export interface EventFields {
     left: number;
     input: string;
     mut: Counts;
-    /** The stage gate's credit for a gated body contact (Vein and Cortex); absent elsewhere. */
+    /** The stage gate's damage credit for a gated contact (Dish, Vein, Cortex): how long she could see it coming. */
     cue?: string; // "visible" for a body seen this approach, "edge" for edge-rail only
     creditMs?: number; // uninterrupted warning the gate credited
     need?: number; // ms of warning the gate required: max(floor, 0.55 + R), edge-only max(1.25, 0.55 + R)
@@ -216,6 +232,8 @@ export interface EventFields {
     cause: string;
     atk: string | null;
     atkId: number | null;
+    /** The killer's creature id, as in an attack row's actorId; null without a body. */
+    by: number | null;
     r: number;
     edge: number;
     killerR: number;
@@ -286,7 +304,17 @@ export interface EventFields {
     /** How each boss rush ended: hit, glance, whiff, and whiffs with no bank. */
     rushes?: Counts;
   };
-  sample: Where & { r: number; dc: number; big: number; fps: number };
+  sample: Where & {
+    r: number;
+    dc: number;
+    big: number;
+    fps: number;
+    /** Share of frames since the last sample whose raw interval missed a 60 Hz vsync (over 20 ms). */
+    late?: number;
+    /** Mean and 95th-percentile ms of the game's own frame work (step through render), from the browser's clock. */
+    work?: number;
+    workHi?: number;
+  };
   stageEnd: StageSummary;
   /** The open stage so far, sent when the page is hidden; the last one stands in if no stageEnd follows. */
   stagePart: StageSummary;
@@ -443,6 +471,8 @@ export const EVENT_SPECS = {
   attack: {
     id: "num",
     actor: "tok",
+    actorId: "num",
+    stop: "num?",
     kind: "tok",
     start: "num",
     rel: "num?",
@@ -467,6 +497,17 @@ export const EVENT_SPECS = {
     atkId: "num?",
     tellS: "num?",
     readMs: "num?",
+    by: "num?",
+    seenMs: "num?",
+    spdBy: "num?",
+    closeIn: "num?",
+    closeBy: "num?",
+    chasing: "bool",
+    pull: "tok",
+    pullBy: "num?",
+    pullAtkId: "num?",
+    pullSpd: "num",
+    pullClose: "num",
     r: "num",
     spill: "num",
     pips: "num",
@@ -492,6 +533,7 @@ export const EVENT_SPECS = {
     cause: "tok",
     atk: "tok?",
     atkId: "num?",
+    by: "num?",
     r: "num",
     edge: "num",
     killerR: "num",
@@ -551,7 +593,16 @@ export const EVENT_SPECS = {
     vetoes: "counts",
     rushes: "counts",
   },
-  sample: { ...WHERE, r: "num", dc: "num", big: "num", fps: "num" },
+  sample: {
+    ...WHERE,
+    r: "num",
+    dc: "num",
+    big: "num",
+    fps: "num",
+    late: "num",
+    work: "num",
+    workHi: "num",
+  },
   stageEnd: SUMMARY,
   stagePart: SUMMARY,
   runEnd: {

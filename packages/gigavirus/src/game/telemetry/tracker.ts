@@ -1,13 +1,27 @@
 import type { SimEvent } from "../../sim/events.ts";
 import type { Sim } from "../../sim/sim.ts";
+import { HUNT_CHASE } from "../../sim/behaviors.ts";
 import { isApex, speciesById } from "../../sim/species.ts";
 import { underControl } from "../../sim/threatGate.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import { AttackLedger } from "./attacks.ts";
+import type { AttackLink } from "./attacks.ts";
 import { BossTracker } from "./boss.ts";
 import type { Counts, EventFields, EventName, StageSummary } from "./schema.ts";
 
 export type Emit = <K extends EventName>(type: K, fields: EventFields[K]) => void;
+
+/** What a hit row says about the body that struck. */
+type StrikerFields = Pick<
+  EventFields["hit"],
+  "by" | "seenMs" | "spdBy" | "closeIn" | "closeBy" | "chasing"
+>;
+
+/** The browser's view of one frame: its raw interval and the game's own work inside it, both in ms. */
+export interface FrameClock {
+  rawMs: number;
+  workMs: number;
+}
 
 export type TrackedSim = Pick<
   Sim,
@@ -28,6 +42,10 @@ export type TrackedSim = Pick<
 export const SAMPLE_EVERY = 3;
 /** World units between the player's edge and the dish wall that count as "at the rim". */
 export const RIM_BAND = 150;
+/** A raw frame interval over this many ms missed a 60 Hz vsync. */
+export const LATE_MS = 20;
+/** Bodies whose on-screen time is kept before the dead ones are dropped. */
+const SHOWN_KEEP = 256;
 /** Edible bodies at least this fraction of the player's radius count as useful food. */
 export const USEFUL_FOOD = 0.3;
 /** Feed-band edges for stages without their own feed pace (the Dish's ladder radii). */
@@ -59,6 +77,10 @@ interface Band {
 
 interface Frame {
   red: number;
+}
+
+function hundredths(v: number): number {
+  return Math.round(v * 100) / 100;
 }
 
 function add(counts: Counts, key: string, n: number): void {
@@ -95,13 +117,23 @@ export class PlaytestTracker {
   /** The furthest feed band reached this stage; hits, dashes and deaths report it. */
   private reached = 0;
   private spdIn = 0;
+  private readonly vIn = { x: 0, y: 0 };
+  private lookNo = 0;
+  /** Frames since the stage began, and the last one whose view was read: a striker's streak is known only while sight is tracked. */
+  private frameNo = 0;
+  private lookFrame = -2;
   private readonly firstSight = new Map<string, number>();
   private readonly frameSeen = new Map<string, Frame>();
+  /** Per body: its current unbroken streak on screen and clear of the thumbs, and the look that last saw it. */
+  private readonly shown = new Map<number, { ms: number; at: number }>();
   private lastTime = 0;
   private nextSample = SAMPLE_EVERY;
   private frames = 0;
   private frameTime = 0;
+  private lateFrames = 0;
+  private readonly workMs: Array<number> = [];
   private lastDash = Number.NEGATIVE_INFINITY;
+  private fatalLink: AttackLink | null = null;
   private scheme = "";
   private dashFrom = "";
   private livePhase = "feed";
@@ -132,6 +164,12 @@ export class PlaytestTracker {
     this.edges = sim.stage.feedPace?.edges ?? DEFAULT_EDGES;
     this.attacks.reset();
     this.boss.reset();
+    this.fatalLink = null;
+    this.shown.clear();
+    this.frameNo = 0;
+    this.lookFrame = -2;
+    this.lateFrames = 0;
+    this.workMs.length = 0;
     this.firstSight.clear();
     this.lastTime = sim.time;
     this.nextSample = sim.time + SAMPLE_EVERY;
@@ -150,6 +188,8 @@ export class PlaytestTracker {
     this.rimS = 0;
     this.input = {};
     this.spdIn = Math.hypot(p.vx, p.vy);
+    this.vIn.x = p.vx;
+    this.vIn.y = p.vy;
     this.open = true;
     this.emit("stageStart", {
       index: sim.stage.index,
@@ -173,11 +213,13 @@ export class PlaytestTracker {
     scheme: string,
     zones: ReadonlyArray<ViewZone> = [],
     dashFrom = "",
+    clock?: FrameClock,
   ): void {
     if (!this.open) {
       return;
     }
     this.dashFrom = dashFrom;
+    this.frameNo++;
     const p = sim.player;
     const dt = Math.max(0, sim.time - this.lastTime);
     this.lastTime = sim.time;
@@ -197,8 +239,8 @@ export class PlaytestTracker {
         band.activeS += dt;
         band.rimS += rim ? dt : 0;
         add(band.input, scheme, dt);
-        this.look(sim, band, dt, zones);
       }
+      this.look(sim, band, dt, zones);
     }
     this.attacks.frame(sim, dt, zones);
     this.boss.frame(sim, dt);
@@ -214,6 +256,10 @@ export class PlaytestTracker {
     }
     this.frames++;
     this.frameTime += realDt;
+    if (clock) {
+      this.lateFrames += clock.rawMs > LATE_MS ? 1 : 0;
+      this.workMs.push(clock.workMs);
+    }
     if (this.open && active(sim.phase) && sim.time >= this.nextSample) {
       while (this.nextSample <= sim.time) {
         this.nextSample += SAMPLE_EVERY;
@@ -224,14 +270,94 @@ export class PlaytestTracker {
         dc: Math.hypot(p.x, p.y) / sim.arenaR,
         big: this.largerInView(sim),
         fps: this.frameTime > 0 ? this.frames / this.frameTime : 0,
+        ...this.clockFields(),
       });
       this.frames = 0;
       this.frameTime = 0;
+      this.lateFrames = 0;
+      this.workMs.length = 0;
     }
     if (active(sim.phase)) {
       this.livePhase = sim.phase;
     }
     this.spdIn = Math.hypot(p.vx, p.vy);
+    this.vIn.x = p.vx;
+    this.vIn.y = p.vy;
+  }
+
+  /**
+   * The striking body at contact: its unbroken uncovered streak on screen, its speed, and who
+   * was closing (the player's speed toward it entering the frame, and its speed toward her).
+   */
+  private striker(sim: TrackedSim, e: Extract<SimEvent, { type: "hit" }>): StrikerFields {
+    if (e.byId <= 0) {
+      return { by: null, seenMs: null, spdBy: null, closeIn: null, closeBy: null };
+    }
+    const tracking = this.lookFrame >= this.frameNo - 1;
+    const s = this.shown.get(e.byId);
+    const shown =
+      s !== undefined &&
+      (s.at === this.lookNo ||
+        (this.lookFrame === this.frameNo &&
+          s.at === this.lookNo - 1 &&
+          !sim.creatureById(e.byId)?.alive));
+    let nx = e.nx;
+    let ny = e.ny;
+    if (nx === undefined || ny === undefined) {
+      const d = Math.hypot(e.fromX - e.x, e.fromY - e.y) || 1;
+      nx = (e.fromX - e.x) / d;
+      ny = (e.fromY - e.y) / d;
+    }
+    const inVx = e.inVx ?? this.vIn.x;
+    const inVy = e.inVy ?? this.vIn.y;
+    const hunter = speciesById(e.bySpecies)?.behavior === "hunt";
+    return {
+      by: e.byId,
+      seenMs: !tracking ? null : shown ? hundredths(s.ms) : 0,
+      spdBy:
+        e.byVx === undefined || e.byVy === undefined
+          ? null
+          : hundredths(Math.hypot(e.byVx, e.byVy)),
+      closeIn: hundredths(inVx * nx + inVy * ny),
+      closeBy:
+        e.byVx === undefined || e.byVy === undefined
+          ? null
+          : hundredths(-(e.byVx * nx + e.byVy * ny)),
+      ...(hunter && e.byMode !== undefined ? { chasing: e.byMode === HUNT_CHASE } : null),
+    };
+  }
+
+  /** Whatever else was moving her as she was hit, so "pulled into another body" reads off the row. */
+  private pull(
+    sim: TrackedSim,
+    e: Extract<SimEvent, { type: "hit" }>,
+  ): Pick<EventFields["hit"], "pull" | "pullBy" | "pullAtkId" | "pullSpd" | "pullClose"> | null {
+    if (e.pull === undefined) {
+      return null;
+    }
+    const vx = e.pullVx ?? 0;
+    const vy = e.pullVy ?? 0;
+    const by = e.pullBy ?? null;
+    return {
+      pull: e.pull,
+      pullBy: by,
+      pullAtkId: by === null ? null : this.attacks.openBy(by, sim.time),
+      pullSpd: hundredths(Math.hypot(vx, vy)),
+      pullClose: hundredths(vx * (e.nx ?? 0) + vy * (e.ny ?? 0)),
+    };
+  }
+
+  private clockFields(): { late: number; work: number; workHi: number } | null {
+    const work = this.workMs;
+    if (work.length === 0) {
+      return null;
+    }
+    const sorted = [...work].sort((a, b) => a - b);
+    return {
+      late: hundredths(this.lateFrames / work.length),
+      work: hundredths(work.reduce((a, b) => a + b, 0) / work.length),
+      workHi: hundredths(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]),
+    };
   }
 
   /** Closes the stage if nothing in the sim closed it yet (quit, page left, restart). */
@@ -288,7 +414,8 @@ export class PlaytestTracker {
       }
       case "hit": {
         const src = e.bySpecies || "unknown";
-        const link = this.attacks.link(e.byId, sim.time, e.arcId);
+        const link = this.attacks.link(e.byId, sim.time, e.arcId, e.byParent ?? e.attackId);
+        this.fatalLink = e.fatal ? link : null;
         const edge = this.edge(sim);
         this.hits++;
         this.rimHits += edge <= RIM_BAND ? 1 : 0;
@@ -303,6 +430,8 @@ export class PlaytestTracker {
           atkId: link?.id ?? null,
           tellS: link?.tellS ?? null,
           readMs: link?.readMs ?? null,
+          ...this.striker(sim, e),
+          ...this.pull(sim, e),
           r: p.r,
           spill: e.spilled,
           pips: e.capsid,
@@ -330,12 +459,13 @@ export class PlaytestTracker {
       }
       case "death": {
         const cause = e.killer || "unknown";
-        const link = this.attacks.link(e.killerId, sim.time);
+        const link = this.attacks.link(e.killerId, sim.time) ?? this.fatalLink;
         this.emit("death", {
           ...this.where(sim),
           cause,
           atk: link?.kind ?? contact(e.killerId, cause),
           atkId: link?.id ?? null,
+          by: e.killerId > 0 ? e.killerId : null,
           r: p.r,
           edge: this.edge(sim),
           killerR: e.killerR,
@@ -407,10 +537,18 @@ export class PlaytestTracker {
   }
 
   /**
-   * Per frame: what the player can read on screen, by species (bodies under a thumb
-   * zone do not count), and whether any food is worth eating.
+   * Per active frame: each body's unbroken uncovered streak on screen (bodies under a thumb zone
+   * do not count) and, inside a feed band, what the player can read by species and whether any
+   * food is worth eating.
    */
-  private look(sim: TrackedSim, band: Band, dt: number, zones: ReadonlyArray<ViewZone>): void {
+  private look(
+    sim: TrackedSim,
+    band: Band | null,
+    dt: number,
+    zones: ReadonlyArray<ViewZone>,
+  ): void {
+    this.lookNo++;
+    this.lookFrame = this.frameNo;
     const v = sim.view;
     const p = sim.player;
     const seen = this.frameSeen;
@@ -424,11 +562,18 @@ export class PlaytestTracker {
       if (c.edible) {
         food ||= id !== "spill" && !c.species.hazard && c.r >= p.r * USEFUL_FOOD;
       }
-      if (id === "spill" || id === sim.stage.moteSpecies || c.species.hazard) {
+      if (id === "spill" || id === sim.stage.moteSpecies) {
         continue;
       }
       if (zones.length > 0 && underControl(v, zones, c.x, c.y)) {
         continue;
+      }
+      const s = this.shown.get(c.id);
+      if (s && s.at === this.lookNo - 1) {
+        s.ms += dt * 1000;
+        s.at = this.lookNo;
+      } else {
+        this.shown.set(c.id, { ms: dt * 1000, at: this.lookNo });
       }
       let f = seen.get(id);
       if (!f) {
@@ -436,6 +581,16 @@ export class PlaytestTracker {
         seen.set(id, f);
       }
       f.red += c.edible ? 0 : 1;
+    }
+    if (this.shown.size > SHOWN_KEEP) {
+      for (const [id, s] of this.shown) {
+        if (s.at !== this.lookNo) {
+          this.shown.delete(id);
+        }
+      }
+    }
+    if (!band) {
+      return;
     }
     band.noFoodS += food ? 0 : dt;
     const ms = dt * 1000;
