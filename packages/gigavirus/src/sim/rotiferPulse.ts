@@ -22,7 +22,7 @@ export const PULSE = {
   lipSpan: 0.55,
   capSmall: 0.7,
   capGain: 0.55,
-  innerCap: 1.55,
+  innerCap: 1.25,
   flowMax: 0.7,
   flowOut: 0.1,
   leadPull: 0.25,

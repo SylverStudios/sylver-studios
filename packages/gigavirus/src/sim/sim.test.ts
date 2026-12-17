@@ -3,6 +3,7 @@ import { botInput, viewFor } from "./bot.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
+import { STAGES } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, SimInput } from "./types.ts";
 
@@ -80,7 +81,7 @@ describe("size rule", () => {
     expect(sim.player.capsid).toBe(TUNING.capsid.start - 1);
   });
 
-  it("spills 12% of mass as recollectable motes and grants invulnerability", () => {
+  it("spills 8% of mass on the Dish feed (12% elsewhere) as recollectable motes and grants invulnerability", () => {
     const sim = quietSim();
     const mass = sim.player.mass;
     const big = warned(sim, sim.debugSpawn("amoeba", 30, 0, 30));
@@ -88,7 +89,11 @@ describe("size rule", () => {
     const events = stepN(sim, 2);
     const hit = events.find((e) => e.type === "hit");
     expect(hit).toBeDefined();
-    expect(sim.player.mass).toBeCloseTo(mass * (1 - TUNING.capsid.spillFraction), 5);
+    expect(TUNING.capsid.spillFraction).toBe(0.12);
+    expect(sim.stage.feedSpill).toBe(0.08);
+    expect(new Sim({ seed: 1, stageId: "vein" }).stage.feedSpill).toBeUndefined();
+    expect(new Sim({ seed: 1, stageId: "cortex" }).stage.feedSpill).toBeUndefined();
+    expect(sim.player.mass).toBeCloseTo(mass * (1 - 0.08), 5);
     expect(sim.creatures.filter((c) => c.species.id === "spill").length).toBeGreaterThanOrEqual(4);
     expect(sim.player.invuln).toBeGreaterThan(1);
     const second = stepN(sim, 10);
@@ -391,12 +396,185 @@ describe("spawn director", () => {
   });
 
   it("starts with most creatures larger than the player", () => {
-    const sim = new Sim({ seed: 9 });
-    const pop = sim.creatures.filter((c) => c.species.spawnWeight > 0 && c.species.id !== "mote");
-    const larger = pop.filter((c) => c.r >= sim.player.r).length;
-    expect(larger / pop.length).toBeGreaterThan(0.5);
-    for (const c of sim.creatures) {
-      expect(len(c.x, c.y)).toBeLessThanOrEqual(sim.arenaR - c.r + 1e-6);
+    for (const stageId of ["vein", "cortex"]) {
+      const sim = new Sim({ seed: 9, stageId });
+      const pop = sim.creatures.filter(
+        (c) => c.species.spawnWeight > 0 && c.species.id !== sim.stage.moteSpecies,
+      );
+      const larger = pop.filter((c) => c.r >= sim.player.r).length;
+      expect(larger / pop.length).toBeGreaterThan(0.5);
+    }
+    for (const stageId of ["dish", "vein", "cortex"]) {
+      const sim = new Sim({ seed: 9, stageId });
+      for (const c of sim.creatures) {
+        expect(len(c.x, c.y)).toBeLessThanOrEqual(sim.arenaR - c.r + 1e-6);
+      }
+    }
+  });
+
+  it("keeps the last of each resident giant species alive until its centre has been seen clearly", () => {
+    const zones = [
+      { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
+      { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
+    ];
+    const sim = new Sim({ seed: 1 });
+    sim.setControlZones(zones);
+    sim.setTouchInput(true);
+    const seen = new Set<string>();
+    let checked = 0;
+    while (sim.time < 20 && sim.phase === "feed" && sim.player.alive) {
+      sim.setView(viewFor(sim, 0.46));
+      sim.step(dt, botInput(sim, { skill: 1 }));
+      while (sim.pendingLevels > 0) {
+        sim.applyMutation(sim.rollDraft()[0].id);
+        sim.consumeLevel();
+      }
+      sim.drainEvents();
+      const v = sim.view;
+      for (const id of ["amoeba", "rotifer"]) {
+        const alive = sim.creatures.filter((c) => c.alive && c.species.id === id);
+        const clear = alive.some(
+          (c) =>
+            c.x > v.x &&
+            c.x < v.x + v.w &&
+            c.y > v.y &&
+            c.y < v.y + v.h &&
+            zones.every((z) => len(c.x - v.x - z.x * v.w, c.y - v.y - z.y * v.h) >= z.r * v.w),
+        );
+        if (clear) {
+          seen.add(id);
+        }
+        if (!seen.has(id)) {
+          expect(alive.length).toBeGreaterThan(0);
+          checked++;
+        }
+      }
+    }
+    expect(sim.time).toBeGreaterThan(6.5);
+    expect(checked).toBeGreaterThan(600);
+  });
+
+  it.each(["rotifer", "amoeba"])(
+    "walks an unseen resident %s toward the swimmer's path in its own gait, after the pocket",
+    (species) => {
+      const run = (patrol: boolean) => {
+        const sim = new Sim({ seed: 1 });
+        sim.setView(viewFor(sim, 0.46));
+        sim.step(dt, idle);
+        const rot = sim.creatures.find((c) => c.alive && c.species.id === species)!;
+        rot.noCull = true;
+        const far = { x: 5000, y: 5000, w: 240, h: 522 };
+        if (!patrol) {
+          expect(sim.patrolling(rot)).toBe(false);
+        }
+        sim.time = 10;
+        const p = sim.player;
+        const target = () => ({ x: p.x + 300, y: p.y });
+        const start = len(rot.x - target().x, rot.y - target().y);
+        const headings: Array<number> = [];
+        let top = 0;
+        let mean = 0;
+        let steered = 0;
+        let jump = 0;
+        for (let i = 0; i < 240; i++) {
+          Object.assign(p, { vx: 2, vy: 0 });
+          sim.setView(far);
+          if (sim.patrolling(rot)) {
+            steered++;
+          }
+          const from = { x: rot.x, y: rot.y };
+          sim.step(dt, idle);
+          sim.drainEvents();
+          jump = Math.max(jump, len(rot.x - from.x, rot.y - from.y));
+          headings.push(Math.atan2(rot.vy, rot.vx));
+          top = Math.max(top, len(rot.vx, rot.vy));
+          mean += len(rot.vx, rot.vy) / 240;
+        }
+        const turns = headings.slice(1).map((h, i) => Math.abs(h - headings[i]));
+        return {
+          sim,
+          rot,
+          closer: start - len(rot.x - target().x, rot.y - target().y),
+          top,
+          mean,
+          steered,
+          jump,
+          turning: Math.max(...turns),
+        };
+      };
+      const on = run(true);
+      expect(on.steered).toBe(240);
+      expect(on.mean).toBeLessThanOrEqual(on.rot.species.params.speed * 0.7);
+      expect(on.top).toBeLessThanOrEqual(on.rot.species.params.speed);
+      expect(on.turning).toBeGreaterThan(0.001);
+      expect(on.jump).toBeLessThanOrEqual(on.rot.species.params.speed * dt + 1e-6);
+      const off = (() => {
+        const dish = STAGES[0].director!;
+        const accel = dish.patrolAccel;
+        dish.patrolAccel = 0;
+        try {
+          return run(false);
+        } finally {
+          dish.patrolAccel = accel;
+        }
+      })();
+      expect(off.steered).toBe(0);
+      expect(on.closer).toBeGreaterThan(off.closer + 40);
+    },
+  );
+
+  it("stops walking a resident giant the moment its species has been seen clearly", () => {
+    const sim = new Sim({ seed: 1 });
+    sim.setView(viewFor(sim, 0.46));
+    sim.step(dt, idle);
+    const rots = sim.creatures.filter((c) => c.alive && c.species.id === "rotifer");
+    for (const c of rots) {
+      c.noCull = true;
+    }
+    sim.time = 10;
+    const far = { x: 5000, y: 5000, w: 240, h: 522 };
+    sim.setView(far);
+    sim.step(dt, idle);
+    const rot = rots.find((c) => sim.patrolling(c))!;
+    expect(rot).toBeDefined();
+    sim.setView({ x: rot.x - 120, y: rot.y - 261, w: 240, h: 522 });
+    sim.step(dt, idle);
+    sim.setView(far);
+    for (const c of rots) {
+      expect(sim.patrolling(c)).toBe(false);
+    }
+    expect(
+      sim.creatures.some((c) => c.alive && c.species.id === "amoeba" && sim.patrolling(c)),
+    ).toBe(true);
+  });
+
+  it("opens the Dish with its resident giants placed off screen and apart", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const sim = new Sim({ seed });
+      sim.setView(viewFor(sim, 0.46));
+      sim.step(dt, idle);
+      const v = sim.view;
+      const p = sim.player;
+      const giants = sim.creatures.filter(
+        (c) => c.alive && (c.species.id === "amoeba" || c.species.id === "rotifer"),
+      );
+      for (const id of ["amoeba", "rotifer"]) {
+        const own = giants.filter((c) => c.species.id === id);
+        expect(own.length).toBeGreaterThanOrEqual(1);
+        expect(own.length).toBeLessThanOrEqual(2);
+        const near = Math.min(...own.map((c) => len(c.x - p.x, c.y - p.y)));
+        expect(near).toBeGreaterThanOrEqual(380);
+        expect(near).toBeLessThanOrEqual(520);
+      }
+      for (const [i, c] of giants.entries()) {
+        expect(len(c.x, c.y)).toBeLessThanOrEqual(sim.arenaR - c.r + 1e-6);
+        const seen =
+          c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+        expect(seen).toBe(false);
+        for (const o of giants.slice(i + 1)) {
+          expect(len(c.x - o.x, c.y - o.y)).toBeGreaterThanOrEqual(850);
+        }
+      }
     }
   });
 
