@@ -5,9 +5,9 @@ import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
 import { COLORS, pixelText } from "../ui/widgets.ts";
 import { Controls } from "./controls.ts";
-import type { ButtonZone } from "./controls.ts";
+import type { ButtonZone, FixedStick } from "./controls.ts";
 import { pressTick } from "./tick.ts";
-import { TOUCH_RETAP } from "./touchVariant.ts";
+import { FIXED_CATCH, retapTuning } from "./touchVariant.ts";
 
 const GOLD = 0xff_d3_6b;
 const CHARGE = 0xff_b5_3a;
@@ -155,6 +155,10 @@ export class TouchDash {
   private wasStick = false;
   private padFlashAt = Number.NEGATIVE_INFINITY;
   private readyAt = Number.NEGATIVE_INFINITY;
+  private readonly fixedStick: FixedStick = {
+    base: () => this.baseSpot(),
+    catchCss: FIXED_CATCH,
+  };
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -175,12 +179,13 @@ export class TouchDash {
     });
     this.controls = new Controls(scene, {
       cursorAim: true,
-      retap: variant.retap ? TOUCH_RETAP : null,
+      retap: variant.retap ? retapTuning(variant) : null,
       stickRadius: variant.throw,
       stickDead: variant.dead,
       stickCurve: variant.curve / simCurve,
       stickFollow: variant.follow,
       finger: variant.finger ? "down" : "off",
+      fixed: variant.fixed ? this.fixedStick : null,
     });
   }
 
@@ -191,7 +196,8 @@ export class TouchDash {
   setVariant(v: C3ControlVariant): void {
     const pad = this.variant.pad;
     this.variant = v;
-    this.controls.setRetap(v.retap ? TOUCH_RETAP : null);
+    this.controls.setRetap(v.retap ? retapTuning(v) : null);
+    this.controls.setFixed(v.fixed ? this.fixedStick : null, v.follow);
     if (v.pad !== pad) {
       this.relayout();
     }
@@ -211,6 +217,14 @@ export class TouchDash {
       this.side = hand;
       this.relayout();
     }
+  }
+
+  baseSpot(): DashSpot | null {
+    if (!this.variant.fixed) {
+      return null;
+    }
+    const r = (this.host.padRadius?.() ?? DASH_R) * services.layout.dpr;
+    return this.host.place(this.side === "right" ? "left" : "right", r);
   }
 
   flashAge(): number {
@@ -246,7 +260,10 @@ export class TouchDash {
     }
     const i = run.input;
     if (this.wasStick && !i.stickActive) {
-      this.ring = { x: i.stickX, y: i.stickY, at: this.clock };
+      const base = this.controls.fixedBase();
+      this.ring = base
+        ? { x: base.x, y: base.y, at: this.clock }
+        : { x: i.stickX, y: i.stickY, at: this.clock };
     }
     if (i.stickActive && !this.wasStick) {
       this.ring = null;
@@ -342,13 +359,25 @@ export class TouchDash {
       }
       return;
     }
+    if (!this.sideSet) {
+      this.sideSet = true;
+      const side = p.x < services.layout.w / 2 ? "right" : "left";
+      if (side !== this.side) {
+        this.side = side;
+        this.relayout();
+      }
+    }
+    if (!this.controls.grabs(p.x, p.y)) {
+      return;
+    }
     const d = services.layout.dpr;
     const l = this.lastLift;
     const gap = now - l.at;
     const tip = len(p.x / d - l.x, p.y / d - l.y);
-    const late = gap > TOUCH_RETAP.windowMs;
-    const far = tip > TOUCH_RETAP.radius;
-    const short = l.hold < TOUCH_RETAP.minHoldMs;
+    const tune = retapTuning(this.variant);
+    const late = gap > tune.windowMs;
+    const far = tip > tune.radius;
+    const short = l.hold < tune.minHoldMs;
     if (this.variant.retap) {
       if (!late && !far && !short) {
         this.log.retap++;
@@ -364,14 +393,6 @@ export class TouchDash {
     }
     this.stickPid = p.id;
     this.stickDownAt = now;
-    if (!this.sideSet) {
-      this.sideSet = true;
-      const side = p.x < services.layout.w / 2 ? "right" : "left";
-      if (side !== this.side) {
-        this.side = side;
-        this.relayout();
-      }
-    }
   };
 
   private readonly noteUp = (p: Phaser.Input.Pointer): void => {
@@ -398,6 +419,9 @@ export class TouchDash {
       return;
     }
     this.regrip = null;
+    if (this.variant.fixed) {
+      return;
+    }
     const i = run.input;
     if (!i.stickActive || this.stickThrow() * this.variant.throw < this.variant.dead) {
       return;
@@ -495,15 +519,20 @@ export class TouchDash {
       g.fillCircle(i.stickOX + dx * k, i.stickOY + dy * k, R * 0.32);
     }
     const ring = this.ring;
-    if (ring && this.variant.retap && this.lastLift.hold >= TOUCH_RETAP.minHoldMs) {
+    const tune = retapTuning(this.variant);
+    if (ring && this.variant.retap && this.lastLift.hold >= tune.minHoldMs) {
       const age = (this.clock - ring.at) * 1000;
-      const win = TOUCH_RETAP.windowMs;
+      const win = tune.windowMs;
       if (age < win) {
         const a = 0.9 * (1 - (age / win) * 0.5);
         g.lineStyle(line, GOLD, a);
-        g.strokeCircle(ring.x, ring.y, TOUCH_RETAP.radius * L.dpr * (1 - (age / win) * 0.4));
-        g.fillStyle(GOLD, a);
-        g.fillCircle(ring.x, ring.y, 3 * L.dpr);
+        if (this.variant.fixed) {
+          g.strokeCircle(ring.x, ring.y, R);
+        } else {
+          g.strokeCircle(ring.x, ring.y, tune.radius * L.dpr * (1 - (age / win) * 0.4));
+          g.fillStyle(GOLD, a);
+          g.fillCircle(ring.x, ring.y, 3 * L.dpr);
+        }
       }
     }
   }

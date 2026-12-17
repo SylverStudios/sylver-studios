@@ -3,12 +3,15 @@ import type { Sim } from "../sim/sim.ts";
 
 export type ControlScheme = "keyboard" | "mouse" | "touch";
 
+export type LungeFrom = "" | "pad" | "finger" | "retap" | "keys" | "mouse" | "bot";
+
 export interface InputState {
   moveX: number;
   moveY: number;
   lungeQueued: boolean;
   lungeAtCursor: boolean;
   lungeHeld: boolean;
+  lungeFrom: LungeFrom;
   pauseQueued: boolean;
   scheme: ControlScheme;
   stickActive: boolean;
@@ -58,6 +61,7 @@ export const run: RunState = {
     lungeQueued: false,
     lungeAtCursor: false,
     lungeHeld: false,
+    lungeFrom: "",
     pauseQueued: false,
     scheme: "keyboard",
     stickActive: false,
@@ -86,6 +90,7 @@ export function resetInput(): void {
   i.lungeQueued = false;
   i.lungeAtCursor = false;
   i.lungeHeld = false;
+  i.lungeFrom = "";
   i.pauseQueued = false;
   i.stickActive = false;
   i.stickId = -1;

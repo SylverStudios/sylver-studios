@@ -9,7 +9,8 @@ import { DragSteer } from "./dragSteer.ts";
 import type { DragMove } from "./dragSteer.ts";
 import { PAD_ART_R, TouchDash, padArtScale } from "./touchDash.ts";
 import type { DashCharge, DashSide, DashSpot } from "./touchDash.ts";
-import { playVariant } from "./touchVariant.ts";
+import { playVariant, steerMode } from "./touchVariant.ts";
+import type { SteerMode } from "./touchVariant.ts";
 
 export interface PlayControlsHost {
   sim(): Sim;
@@ -110,6 +111,14 @@ export class PlayControls {
     return len(dx, dy) < 1 ? null : { x: dx, y: dy };
   }
 
+  fixedBase(): DashSpot | null {
+    return this.controls.fixedBase();
+  }
+
+  steerMode(): SteerMode {
+    return steerMode(this.dash.variant);
+  }
+
   dragMode(): boolean {
     return this.drag !== null && run.input.scheme === "touch";
   }
@@ -131,7 +140,7 @@ export class PlayControls {
       return "KEYS STEER, CLICK AIMS";
     }
     const v = playVariant(services.save.data.settings);
-    return `TOUCH: ${v.drag ? "DRAG" : "STICK"}${v.retap ? " + LIFT-TAP" : ""}`;
+    return `TOUCH: ${steerMode(v).toUpperCase()}${v.retap ? " + LIFT-TAP" : ""}`;
   }
 
   private charge(): DashCharge {

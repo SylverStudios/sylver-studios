@@ -3,6 +3,8 @@ import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { RETAP, RetapDetector } from "./gesture.ts";
 import type { RetapTuning } from "./gesture.ts";
+import { grabsBase, stickOrigin, stickVector } from "./stickMath.ts";
+import type { StickSpot } from "./stickMath.ts";
 
 export interface ButtonZone {
   x: number;
@@ -14,6 +16,11 @@ export type InputDevice = "touch" | "mouse+keys";
 
 export type FingerDash = "release" | "down" | "off";
 
+export interface FixedStick {
+  base(): StickSpot | null;
+  catchCss: number;
+}
+
 export interface ControlsOptions {
   cursorAim?: boolean;
   retap?: RetapTuning | null;
@@ -22,6 +29,7 @@ export interface ControlsOptions {
   stickCurve?: number;
   stickFollow?: number;
   finger?: FingerDash;
+  fixed?: FixedStick | null;
 }
 
 export class Controls {
@@ -39,8 +47,9 @@ export class Controls {
   private readonly stickCss: number;
   private readonly deadCss: number;
   private readonly curve: number;
-  private readonly follow: number;
+  private follow: number;
   private readonly finger: FingerDash;
+  private fixed: FixedStick | null;
   private lastStickX = 0;
   private lastStickY = 0;
 
@@ -53,6 +62,7 @@ export class Controls {
     this.curve = opts.stickCurve ?? 1;
     this.follow = opts.stickFollow ?? 1.6;
     this.finger = opts.finger ?? "release";
+    this.fixed = opts.fixed ?? null;
     const kb = scene.input.keyboard;
     if (kb) {
       const codes = Phaser.Input.Keyboard.KeyCodes;
@@ -74,6 +84,7 @@ export class Controls {
       kb.on("keydown", (ev: KeyboardEvent) => {
         if (ev.code === "Space" || ev.key === "Shift") {
           run.input.lungeQueued = true;
+          run.input.lungeFrom = "keys";
           run.input.lungeAtCursor = false;
           run.input.scheme = "keyboard";
           this.devices.add("mouse+keys");
@@ -122,6 +133,23 @@ export class Controls {
     this.retap = tuning ? new RetapDetector(tuning) : null;
   }
 
+  setFixed(fixed: FixedStick | null, follow: number): void {
+    this.fixed = fixed;
+    this.follow = follow;
+  }
+
+  fixedBase(): StickSpot | null {
+    return this.fixed?.base() ?? null;
+  }
+
+  catchRadius(): number {
+    return (this.fixed?.catchCss ?? 0) * services.layout.dpr;
+  }
+
+  grabs(x: number, y: number): boolean {
+    return grabsBase(this.fixedBase(), x, y, this.catchRadius());
+  }
+
   private inZone(x: number, y: number, z: ButtonZone): boolean {
     return z.r > 0 && Math.hypot(x - z.x, y - z.y) <= z.r;
   }
@@ -144,22 +172,30 @@ export class Controls {
       this.devices.add("touch");
       if (this.inZone(p.x, p.y, this.lungeZone)) {
         i.lungeQueued = true;
+        i.lungeFrom = "pad";
         return;
       }
       if (!i.stickActive) {
+        const base = this.fixedBase();
+        if (base && !this.grabs(p.x, p.y)) {
+          return;
+        }
         const dpr = services.layout.dpr;
         const retap = this.retap?.retouch(this.scene.time.now, p.x / dpr, p.y / dpr) ?? false;
+        const o = stickOrigin(base, p.x, p.y, retap, { x: this.lastStickX, y: this.lastStickY });
         i.stickActive = true;
         i.stickId = p.id;
-        i.stickOX = retap ? p.x - this.lastStickX : p.x;
-        i.stickOY = retap ? p.y - this.lastStickY : p.y;
+        i.stickOX = o.x;
+        i.stickOY = o.y;
         i.stickX = p.x;
         i.stickY = p.y;
         if (retap) {
           i.lungeQueued = true;
+          i.lungeFrom = "retap";
         }
       } else if (this.finger === "down") {
         i.lungeQueued = true;
+        i.lungeFrom = "finger";
       } else if (this.finger === "release") {
         this.touchTaps.set(p.id, this.scene.time.now);
       }
@@ -173,12 +209,14 @@ export class Controls {
       i.mouseY = p.y;
       if (p.leftButtonDown() || p.rightButtonDown()) {
         i.lungeQueued = true;
+        i.lungeFrom = "mouse";
         i.lungeAtCursor = true;
       }
       return;
     }
     if (p.rightButtonDown()) {
       i.lungeQueued = true;
+      i.lungeFrom = "mouse";
       return;
     }
     if (p.leftButtonDown()) {
@@ -200,7 +238,7 @@ export class Controls {
       const dx = i.stickX - i.stickOX;
       const dy = i.stickY - i.stickOY;
       const d = Math.hypot(dx, dy);
-      const leash = radius * this.follow;
+      const leash = this.fixed ? 0 : radius * this.follow;
       if (leash > 0 && d > leash) {
         i.stickOX = i.stickX - (dx / d) * leash;
         i.stickOY = i.stickY - (dy / d) * leash;
@@ -239,6 +277,7 @@ export class Controls {
       this.touchTaps.delete(p.id);
       if (this.scene.time.now - tapStart < 350) {
         i.lungeQueued = true;
+        i.lungeFrom = "finger";
       }
       return;
     }
@@ -276,19 +315,15 @@ export class Controls {
       return;
     }
     if (i.stickActive) {
-      const dx = i.stickX - i.stickOX;
-      const dy = i.stickY - i.stickOY;
-      const d = Math.hypot(dx, dy);
-      const radius = this.stickRadius();
-      const dead = this.deadCss * services.layout.dpr;
-      if (d < dead) {
-        i.moveX = 0;
-        i.moveY = 0;
-      } else {
-        const mag = Math.min(1, (d - dead) / (radius - dead)) ** this.curve;
-        i.moveX = (dx / d) * mag;
-        i.moveY = (dy / d) * mag;
-      }
+      const v = stickVector(
+        i.stickX - i.stickOX,
+        i.stickY - i.stickOY,
+        this.stickRadius(),
+        this.deadCss * services.layout.dpr,
+        this.curve,
+      );
+      i.moveX = v.x;
+      i.moveY = v.y;
       return;
     }
     if (i.mouseSteer) {
