@@ -66,6 +66,8 @@ const GIANT_GIVE_UP = 2.5;
 const GIANT_REACH = 0.8;
 const GIANT_LANE = 8;
 const GIANT_LEAVE = 3;
+/** A giant arming swells first and stays harmless for a fresh touch reaction plus the turn to escape. */
+const GIANT_ARM_LEAD = 0.65;
 const GIANT_AHEAD = 0.55;
 const GIANT_SHOULDER = [0.25, 0.55] as const;
 const BRING_AIM = 1.2;
@@ -153,6 +155,7 @@ export class Director {
   private residentsPlaced = false;
   private readonly looks = new Map<string, number>();
   private readonly calm = new Map<number, number>();
+  private readonly swell = new Map<number, number>();
   private route:
     | { id: number; x: number; y: number; side: number; at: number; away: boolean; leaveAt: number }
     | undefined;
@@ -214,6 +217,16 @@ export class Director {
     return isGiant(c.species) && (this.guarded(c.species.id) || this.calm.has(c.id));
   }
 
+  /** A harmless giant not yet swelling to arm: mouth turned away, rim dimmed, and no warning banked for it. */
+  quiet(c: Creature): boolean {
+    return this.harmless(c) && !this.swell.has(c.id);
+  }
+
+  /** A giant swelling to arm: still harmless, its rim back, until a fresh reaction has passed with room to escape. */
+  arming(c: Creature): boolean {
+    return this.swell.has(c.id);
+  }
+
   /** An unseen resident giant, or the routed one, keeps its own speed whatever its size. */
   unscaled(c: Creature): boolean {
     return isGiant(c.species) && (this.unseen.has(c.species.id) || this.route?.id === c.id);
@@ -249,6 +262,7 @@ export class Director {
     this.placed.clear();
     this.looks.clear();
     this.calm.clear();
+    this.swell.clear();
     this.route = undefined;
   }
 
@@ -763,13 +777,28 @@ export class Director {
       const c = host.creatures.find((o) => o.id === id);
       if (!c?.alive) {
         this.calm.delete(id);
+        this.swell.delete(id);
         continue;
       }
       if (at < 0 || now - at < GIANT_LEAVE) {
         continue;
       }
-      if (len(c.x - host.playerX, c.y - host.playerY) - c.r - host.playerR > 0) {
+      const dx = host.playerX - c.x;
+      const dy = host.playerY - c.y;
+      const d = len(dx, dy) || 1;
+      const gap = d - c.r - host.playerR;
+      const start = this.swell.get(id);
+      if (start === undefined) {
+        if (gap > 0) {
+          this.swell.set(id, now);
+        }
+        continue;
+      }
+      const closing = ((c.vx - host.playerVX) * dx + (c.vy - host.playerVY) * dy) / d;
+      const room = Math.max(host.playerR, Math.max(0, closing) * GIANT_ARM_LEAD);
+      if (now - start >= GIANT_ARM_LEAD && gap >= room) {
         this.calm.delete(id);
+        this.swell.delete(id);
       }
     }
   }

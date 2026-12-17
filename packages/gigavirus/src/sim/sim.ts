@@ -1060,7 +1060,7 @@ export class Sim {
       c.vx += out.ax * haste * dt;
       c.vy += out.ay * haste * dt;
       this.integrateCreature(c, dt, out.cap * haste);
-      if (this.director.harmless(c)) {
+      if (this.director.quiet(c)) {
         this.mouthAway(c, dt);
       }
       if (c.species.behavior === "vortex" && c.r >= this.edibleRadius()) {
@@ -1087,9 +1087,19 @@ export class Sim {
     return this.pullOnPlayer()?.pullBy ?? 0;
   }
 
-  /** A giant that cannot hurt yet: unseen, or met and not yet 3 s past his look and clear of him. */
+  /** A giant that cannot hurt yet: unseen, or met and not yet armed (3 s past his look, swollen for a fresh reaction, clear of him). */
   giantCalm(c: Creature): boolean {
     return this.director.harmless(c);
+  }
+
+  /** A harmless giant showing no danger yet: dimmed rim, mouth turned away. */
+  giantQuiet(c: Creature): boolean {
+    return this.director.quiet(c);
+  }
+
+  /** A giant swelling to arm: rim back, still harmless. */
+  giantArming(c: Creature): boolean {
+    return this.director.arming(c);
   }
 
   private integrateCreature(c: Creature, dt: number, cap: number): void {
@@ -2895,6 +2905,7 @@ export class Sim {
         unannounced: (id) =>
           (this.director.resident(id) && !this.seenThreats.has(id)) || this.director.guarded(id),
         calm: (c) => this.director.harmless(c),
+        quiet: (c) => this.director.quiet(c),
         veiled: (c) => this.veiled(c),
         steer: (body, mx, my, dt) => stepPlayerVelocity(body, mx, my, this.moveStats(), dt, false),
       };

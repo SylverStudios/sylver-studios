@@ -72,6 +72,26 @@ function watch(sim: Sim, c: Creature) {
   return { x: (c.x + p.x) / 2 - 300, y: p.y - 300, w: 600, h: 600 };
 }
 
+function armsClear(sim: Sim, c: Creature, gap: number) {
+  const p = sim.player;
+  let swell = Number.NaN;
+  for (let t = 0; t < 2 && sim.giantCalm(c); t += dt) {
+    c.x = p.x + c.r + p.r + gap;
+    c.y = p.y;
+    c.vx = 0;
+    c.vy = 0;
+    sim.setView(watch(sim, c));
+    sim.step(dt, idle);
+    if (sim.giantArming(c) && Number.isNaN(swell)) {
+      swell = sim.time;
+      expect(sim.giantQuiet(c)).toBe(false);
+    }
+    expect(sim.drainEvents().filter((e) => e.type === "hit" && e.byId === c.id)).toEqual([]);
+  }
+  expect(sim.giantCalm(c)).toBe(false);
+  expect(sim.time - swell).toBeGreaterThanOrEqual(0.65 - dt);
+}
+
 function graceOf(stageId: string): number {
   const d = STAGES.find((s) => s.id === stageId)?.director;
   return (
@@ -683,10 +703,8 @@ describe("spawn director", () => {
       expect(
         struck.filter((e) => e.type === "hit" || e.type === "dishTell" || e.type === "alert"),
       ).toEqual([]);
-      rot.x = p.x + rot.r + p.r + 40;
-      sim.setView(watch(sim, rot));
-      sim.step(dt, idle);
-      expect(sim.giantCalm(rot)).toBe(false);
+      armsClear(sim, rot, 40);
+      expect(p.alive).toBe(true);
     });
   }
 
@@ -726,13 +744,7 @@ describe("spawn director", () => {
       expect(sim.pulledBy()).not.toBe(rot.id);
     }
     expect(own.filter((e) => e.type === "dishTell")).toEqual([]);
-    for (let t = 0; t < 0.5; t += dt) {
-      beside();
-      rot.heading = Math.PI;
-      sim.setView(watch(sim, rot));
-      sim.step(dt, idle);
-    }
-    expect(sim.giantCalm(rot)).toBe(false);
+    armsClear(sim, rot, 30);
   });
 
   it("keeps a met giant harmless while it leaves the view and comes back on top of the swimmer, until it is clear of him", () => {
@@ -758,9 +770,54 @@ describe("spawn director", () => {
       expect(sim.giantCalm(rot)).toBe(true);
       expect(sim.drainEvents().filter((e) => e.type === "hit" && e.byId === rot.id)).toEqual([]);
     }
-    rot.x = p.x + rot.r + p.r + 40;
+    armsClear(sim, rot, 40);
+  });
+
+  it("swells first and stays harmless for a fresh touch reaction, so a swimmer who reverses on the swell escapes: SLOP-19's mortal seed 210", () => {
+    const sim = new Sim({ seed: 1 });
+    sim.setView(viewFor(sim, 0.46));
     sim.step(dt, idle);
-    expect(sim.giantCalm(rot)).toBe(false);
+    for (const c of sim.creatures) {
+      c.noCull = true;
+    }
+    sim.time = graceOf("dish") + 1;
+    const rot = sim.creatures.find((c) => c.alive && c.species.id === "rotifer")!;
+    const p = sim.player;
+    const near = () => {
+      rot.x = p.x + rot.r + p.r + 30;
+      rot.y = p.y;
+      rot.vx = 0;
+      rot.vy = 0;
+    };
+    for (let t = 0; t < 1.1 + 3; t += dt) {
+      near();
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+    }
+    for (let t = 0; t < 0.5 && !sim.giantArming(rot); t += dt) {
+      rot.x = p.x + rot.r + p.r + 6.165;
+      rot.y = p.y;
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+    }
+    expect(sim.giantArming(rot)).toBe(true);
+    expect(sim.giantCalm(rot)).toBe(true);
+    const swell = sim.time;
+    const toward = { moveX: 1, moveY: 0, lunge: false };
+    const away = { moveX: -1, moveY: 0, lunge: false };
+    let armed = Number.NaN;
+    for (let t = 0; t < 3; t += dt) {
+      sim.setView(watch(sim, rot));
+      sim.step(dt, sim.time - swell < 0.4 ? toward : away);
+      const struck = sim.drainEvents().filter((e) => e.type === "hit" && e.byId === rot.id);
+      expect(struck).toEqual([]);
+      if (!sim.giantCalm(rot) && Number.isNaN(armed)) {
+        armed = sim.time;
+        expect(len(rot.x - p.x, rot.y - p.y) - rot.r - p.r).toBeGreaterThanOrEqual(p.r);
+      }
+    }
+    expect(armed - swell).toBeGreaterThanOrEqual(0.65 - dt);
+    expect(p.alive).toBe(true);
   });
 
   it("scales a Dish creature's ordinary speed by (r/nominal)^.35, held to .9-1.1", () => {

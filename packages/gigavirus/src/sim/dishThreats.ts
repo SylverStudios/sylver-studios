@@ -983,7 +983,10 @@ export class DishThreats implements StageThreats, ThreatReader {
   }
 
   tracked(c: Creature, host: ThreatHost): boolean {
-    return c.species.hazard || (c.r >= host.edibleR && c.species.spawnWeight > 0);
+    return (
+      (c.species.hazard || (c.r >= host.edibleR && c.species.spawnWeight > 0)) &&
+      !(host.quiet?.(c) ?? false)
+    );
   }
 
   sight(c: Creature, host: ThreatHost): Sight {

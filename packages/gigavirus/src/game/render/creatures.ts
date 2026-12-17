@@ -80,6 +80,7 @@ const HAZARD_DIM = 0xa8_7a_12;
 const ARM_RIM = 0x24_10_08;
 const TUCK = { scale: 0.8, tint: 0x5a_66_60 } as const;
 const CALM_RIM = 0x5a_66_60;
+const ARM_SWELL = 0.4;
 const ARM_FLARE = 0.22;
 const ARM_FRAMES = 4;
 const ARM_LIVE_FRAME = 5;
@@ -131,6 +132,7 @@ export class CreatureRenderer {
   poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
   tuckOf: ((c: Creature) => boolean) | null = null;
   calmOf: ((c: Creature) => boolean) | null = null;
+  armingOf: ((c: Creature) => boolean) | null = null;
   armOf: ((c: Creature) => CreatureArm | undefined) | null = null;
   skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
   veiled: ((c: Creature) => boolean) | null = null;
@@ -456,6 +458,9 @@ export class CreatureRenderer {
       if (!calm) {
         v.pop = 1;
       }
+    }
+    if (this.armingOf?.(c) === true) {
+      v.pop = Math.max(v.pop, ARM_SWELL);
     }
     v.pop = Math.max(0, v.pop - dt * 4.5);
     v.flash = Math.max(0, v.flash - dt * 6);
