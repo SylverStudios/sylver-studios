@@ -24,8 +24,24 @@ function gate(id: string): number {
   return speciesById(id)?.minProgress ?? 0;
 }
 
+function residentCount(stageId: string): number {
+  const list = stageById(stageId).director?.residents ?? {};
+  return Object.entries(list).reduce((n, [id, k]) => n + (gate(id) > 0 ? k : 0), 0);
+}
+
 function graceOf(stageId: string): number {
   return stageById(stageId).director?.graceTime ?? TUNING.director.graceTime;
+}
+
+function residents(sim: Sim, progress: number): Set<number> {
+  holdAt(sim, progress, dt);
+  const ids = new Set<number>();
+  for (const c of sim.creatures) {
+    if (c.alive && (c.species.minProgress ?? 0) > 0) {
+      ids.add(c.id);
+    }
+  }
+  return ids;
 }
 
 function holdAt(
@@ -73,10 +89,15 @@ describe("threat gating", () => {
       for (const stageId of ["dish", "vein", "cortex"]) {
         const sim = new Sim({ seed: 4, stageId, mods });
         sim.godMode = true;
+        const placed = residents(sim, 0);
+        expect(placed.size).toBeLessThanOrEqual(residentCount(stageId));
         let seen = 0;
         for (let k = 0; k < 6; k++) {
           holdAt(sim, 0, 5);
           for (const c of sim.creatures) {
+            if (placed.has(c.id)) {
+              continue;
+            }
             expect(c.species.minProgress ?? 0).toBeLessThanOrEqual(sim.progress());
             seen++;
           }
@@ -90,6 +111,7 @@ describe("threat gating", () => {
     for (const stageId of ["dish", "vein", "cortex"]) {
       const sim = new Sim({ seed: 9, stageId });
       sim.godMode = true;
+      const placed = residents(sim, 0.9);
       const debuts: Array<number> = [];
       for (let k = 0; k < 120; k++) {
         for (const e of holdAt(sim, 0.9, 0.5)) {
@@ -98,7 +120,9 @@ describe("threat gating", () => {
           }
         }
         if (sim.inGraceWindow()) {
-          expect(sim.creatures.every((c) => (c.species.minProgress ?? 0) <= 0)).toBe(true);
+          expect(
+            sim.creatures.every((c) => placed.has(c.id) || (c.species.minProgress ?? 0) <= 0),
+          ).toBe(true);
         }
       }
       expect(debuts.length).toBeGreaterThan(0);
@@ -110,6 +134,7 @@ describe("threat gating", () => {
     for (const stageId of ["dish", "vein", "cortex"]) {
       const sim = new Sim({ seed: 6, stageId, mods: RUNS[1] });
       sim.godMode = true;
+      const placed = residents(sim, 0.9);
       let gatedAfterGrace = 0;
       for (let k = 0; k < 60; k++) {
         for (const e of holdAt(sim, 0.9, 0.5)) {
@@ -117,7 +142,9 @@ describe("threat gating", () => {
             expect(sim.time).toBeGreaterThanOrEqual(graceOf(stageId));
           }
         }
-        const gated = sim.creatures.filter((c) => (c.species.minProgress ?? 0) > 0).length;
+        const gated = sim.creatures.filter(
+          (c) => !placed.has(c.id) && (c.species.minProgress ?? 0) > 0,
+        ).length;
         if (sim.inGraceWindow()) {
           expect(gated).toBe(0);
         } else {

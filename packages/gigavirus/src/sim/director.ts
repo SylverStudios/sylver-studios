@@ -28,9 +28,14 @@ export interface DirectorHost {
   time?: number;
   introduced?: ReadonlyMap<string, number>;
   spared?(id: number): boolean;
+  shown?(c: Creature): boolean;
   spawnCreature(species: SpeciesDef, x: number, y: number, r: number, groupId: number): Creature;
   despawn(c: Creature): void;
   newGroupId(): number;
+}
+
+function isGiant(def: SpeciesDef): boolean {
+  return def.behavior === "hunt" || def.behavior === "vortex";
 }
 
 export function isHunter(def: SpeciesDef): boolean {
@@ -120,6 +125,9 @@ export class Director {
   private recycleTimer = 0;
   private baseViewArea = 0;
   private merged: DirectorTuning | null = null;
+  private readonly unseen = new Set<string>();
+  private readonly placed = new Set<string>();
+  private residentsPlaced = false;
   readonly rng: Rng;
 
   constructor(rng: Rng) {
@@ -163,8 +171,27 @@ export class Director {
     }
   }
 
+  patrols(c: Creature): boolean {
+    return isGiant(c.species) && this.unseen.has(c.species.id);
+  }
+
+  resident(speciesId: string): boolean {
+    return this.placed.has(speciesId);
+  }
+
+  dropResidents(): void {
+    this.residentsPlaced = true;
+    this.unseen.clear();
+    this.placed.clear();
+  }
+
   update(host: DirectorHost, dt: number, spawning: boolean): void {
     const t = this.tuning(host);
+    if (!this.residentsPlaced && !host.bossActive) {
+      this.residentsPlaced = true;
+      this.placeResidents(host);
+    }
+    this.markSeen(host);
     this.cullTimer -= dt;
     if (this.cullTimer <= 0) {
       this.cullTimer = 0.25;
@@ -423,6 +450,92 @@ export class Director {
       last = c;
     }
     return last;
+  }
+
+  private placeResidents(host: DirectorHost): void {
+    const t = this.tuning(host);
+    const slots: Array<{ def: SpeciesDef; giant: boolean; first: boolean }> = [];
+    for (const [id, count] of Object.entries(t.residents)) {
+      const def = speciesById(id);
+      if (!def) {
+        continue;
+      }
+      const giant = isGiant(def);
+      const have = this.countAlive(host, id);
+      for (let n = have; n < count; n++) {
+        slots.push({ def, giant, first: giant && n === have });
+      }
+    }
+    slots.sort((a, b) => Number(b.first) - Number(a.first));
+    const giants: Array<Vec2> = [];
+    for (const { def, giant, first } of slots) {
+      const r = bodyRadius(def) * this.rng.range(0.9, 1.1);
+      const pos = this.residentSpot(host, r, giant, first, giants);
+      if (!pos) {
+        continue;
+      }
+      if (giant) {
+        giants.push(pos);
+      }
+      const c = this.placeGroup(
+        host,
+        def,
+        r,
+        pos.x,
+        pos.y,
+        this.rng.angle(),
+        def.params.speed * 0.6,
+      );
+      if (c) {
+        this.unseen.add(def.id);
+        if ((def.minProgress ?? 0) > 0) {
+          this.placed.add(def.id);
+        }
+      }
+    }
+  }
+
+  private markSeen(host: DirectorHost): void {
+    if (this.unseen.size === 0 || !host.shown) {
+      return;
+    }
+    for (const c of host.creatures) {
+      if (c.alive && this.unseen.has(c.species.id) && host.shown(c)) {
+        this.unseen.delete(c.species.id);
+      }
+    }
+  }
+
+  private residentSpot(
+    host: DirectorHost,
+    r: number,
+    giant: boolean,
+    first: boolean,
+    giants: ReadonlyArray<Vec2>,
+  ): Vec2 | undefined {
+    const t = this.tuning(host);
+    const v = host.view;
+    const limit = host.arenaR - r - 4;
+    const near = t.residentNear[0];
+    const far = first ? t.residentNear[1] : t.residentFar;
+    for (let i = 0; i < 80; i++) {
+      const a = this.rng.angle();
+      const d = this.rng.range(near, far);
+      const x = host.playerX + Math.cos(a) * d;
+      const y = host.playerY + Math.sin(a) * d;
+      if (len(x, y) > limit) {
+        continue;
+      }
+      if (x + r > v.x && x - r < v.x + v.w && y + r > v.y && y - r < v.y + v.h) {
+        continue;
+      }
+      const apart = giant ? t.residentApart : r * 4;
+      if (giants.some((g) => len(g.x - x, g.y - y) < apart)) {
+        continue;
+      }
+      return { x, y };
+    }
+    return undefined;
   }
 
   private awayHeading(host: DirectorHost, x: number, y: number): number {
@@ -707,6 +820,9 @@ export class Director {
       const over =
         excess > 0 && c.species.spawnWeight > 0 && c.lifetime === Infinity && d > screen * 0.9;
       if (tooSmall || tooFar || stale || over) {
+        if (this.unseen.has(c.species.id) && this.countAlive(host, c.species.id) <= 1) {
+          continue;
+        }
         if (c.species.spawnWeight > 0 && c.lifetime === Infinity) {
           excess--;
         }
