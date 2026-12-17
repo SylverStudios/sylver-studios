@@ -103,6 +103,7 @@ export class PlaytestTracker {
   private frameTime = 0;
   private lastDash = Number.NEGATIVE_INFINITY;
   private scheme = "";
+  private dashFrom = "";
   private livePhase = "feed";
   private eats = 0;
   private pounces = 0;
@@ -171,10 +172,12 @@ export class PlaytestTracker {
     realDt: number,
     scheme: string,
     zones: ReadonlyArray<ViewZone> = [],
+    dashFrom = "",
   ): void {
     if (!this.open) {
       return;
     }
+    this.dashFrom = dashFrom;
     const p = sim.player;
     const dt = Math.max(0, sim.time - this.lastTime);
     this.lastTime = sim.time;
@@ -264,7 +267,11 @@ export class PlaytestTracker {
         if (this.band) {
           this.band.lunges++;
         }
-        this.emit("dash", { ...this.where(sim), r: p.r, left: p.lungeCharges });
+        const dash: EventFields["dash"] = { ...this.where(sim), r: p.r, left: p.lungeCharges };
+        if (this.dashFrom) {
+          dash.from = this.dashFrom;
+        }
+        this.emit("dash", dash);
         break;
       }
       case "heldBack": {

@@ -5719,6 +5719,7 @@ export interface C3DragLog {
 
 export interface C3ControlVariant {
   drag?: boolean;
+  fixed?: boolean;
   gain?: number;
   throw: number;
   dead: number;

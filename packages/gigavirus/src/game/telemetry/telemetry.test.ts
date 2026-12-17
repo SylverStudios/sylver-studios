@@ -655,6 +655,30 @@ describe("telemetry tracker", () => {
   });
 });
 
+describe("telemetry dash source", () => {
+  it("tags each dash with the input that fired it, and leaves it off when unknown", () => {
+    const sim = new Sim({ seed: 3, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const lunge = (from?: string) => {
+      sim.step(dt, { moveX: 1, moveY: 0, lunge: true });
+      tracker.frame(sim, sim.drainEvents(), dt, "touch", [], from);
+      for (let i = 0; i < 240; i++) {
+        sim.step(dt, { moveX: 1, moveY: 0, lunge: false });
+        tracker.frame(sim, sim.drainEvents(), dt, "touch", []);
+      }
+    };
+    lunge("retap");
+    lunge("pad");
+    lunge();
+    const dashes = of(rows, "dash");
+    expect(dashes.map((d) => d.from)).toEqual(["retap", "pad", undefined]);
+    for (const d of dashes) {
+      expect(eventProblem(d)).toBeNull();
+    }
+  });
+});
+
 describe("telemetry boss fight", () => {
   it("follows a Colony fight through seeds, the flip and the devour", () => {
     const sim = new Sim({ seed: 3, stageId: "dish" });
@@ -1130,6 +1154,11 @@ describe("telemetry schema check", () => {
 
   it("accepts a well-formed event", () => {
     expect(eventProblem(ok)).toBeNull();
+    for (const from of ["pad", "finger", "retap", "keys", "mouse", "bot"]) {
+      const e = buildEvent("dash", { phase: "feed", band: 1, r: 12, left: 0, from }, ctx);
+      expect(eventProblem(e)).toBeNull();
+    }
+    expect(eventProblem({ type: "session", at: 1, input: "touch:fixed" })).toBeNull();
     expect(eventProblem({ type: "page", at: 3, state: "hidden" })).toBeNull();
     expect(eventProblem({ type: "exposure", at: 1, run: "run000001", truncated: true })).toBeNull();
   });

@@ -3,6 +3,10 @@ import { defaultSettings } from "../../sim/save.ts";
 import {
   controlVariant,
   playVariant,
+  retapTuning,
+  steerMode,
+  TOUCH_RETAP,
+  TOUCH_RETAP_FIXED,
   STICK_CURVE,
   STICK_DEAD,
   STICK_FOLLOW,
@@ -82,6 +86,7 @@ describe("full-game controls", () => {
     const v = playVariant(defaultSettings(), "");
     expect(v).toEqual({
       drag: false,
+      fixed: false,
       gain: 1,
       throw: STICK_R,
       dead: STICK_DEAD,
@@ -102,5 +107,28 @@ describe("full-game controls", () => {
     expect([v.drag, v.retap, v.hand, v.pad]).toEqual([true, true, "left", true]);
     expect(playVariant(defaultSettings(), "?drag=1").drag).toBe(true);
     expect(playVariant(s, "?drag=0").drag).toBe(false);
+  });
+
+  it("Fixed has an origin that never follows, re-taps anywhere on the base, and yields to ?drag=1", () => {
+    const s = { ...defaultSettings(), touchSteer: "fixed" as const, liftTap: true };
+    const v = playVariant(s, "");
+    expect([v.fixed, v.drag, v.follow, v.retap, steerMode(v)]).toEqual([
+      true,
+      false,
+      0,
+      true,
+      "fixed",
+    ]);
+    expect(retapTuning(v)).toEqual(TOUCH_RETAP_FIXED);
+    expect(TOUCH_RETAP_FIXED.radius).toBe(Number.POSITIVE_INFINITY);
+    expect([TOUCH_RETAP_FIXED.windowMs, TOUCH_RETAP_FIXED.minHoldMs]).toEqual([
+      TOUCH_RETAP.windowMs,
+      TOUCH_RETAP.minHoldMs,
+    ]);
+    expect(variantLines(v)[0]).toContain("FIXED BASE");
+    const d = playVariant(s, "?drag=1");
+    expect([d.fixed, d.drag, steerMode(d)]).toEqual([false, true, "drag"]);
+    expect(steerMode(playVariant(defaultSettings(), ""))).toBe("stick");
+    expect(retapTuning(playVariant(defaultSettings(), ""))).toEqual(TOUCH_RETAP);
   });
 });

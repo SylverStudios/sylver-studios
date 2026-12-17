@@ -1,5 +1,7 @@
 import { colonyFocus } from "../../sim/colony.ts";
 import { clamp, lerp } from "../../sim/math.ts";
+import { viewSpan } from "../../sim/stages.ts";
+import type { StageDef } from "../../sim/types.ts";
 import { services, shakeScale } from "../services.ts";
 
 export interface CameraTarget {
@@ -26,11 +28,11 @@ export class CameraDirector {
   overrideBlend = 0;
   frame: { x: number; y: number; r: number } | null = null;
   fixedShort: number | null = null;
+  viewFloor: StageDef["viewFloor"];
 
   baseZoom(r: number, progress: number): number {
     const short = Math.min(services.layout.w, services.layout.h);
-    const k = lerp(12, 5, Math.pow(clamp(progress, 0, 1), 0.9));
-    return short / (2 * r * k);
+    return short / (r * viewSpan(progress, this.viewFloor));
   }
 
   snapTo(t: CameraTarget, progress: number): void {
