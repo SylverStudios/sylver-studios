@@ -1475,6 +1475,30 @@ describe("telemetry boss fight", () => {
     tracker.end(sim, "quit");
   });
 
+  it("samples the camera scale, the bodies in view and the draw calls per frame", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const screen = { w: 1179, h: 2043, dpr: 3, safe: { top: 0, right: 0, bottom: 0, left: 0 } };
+    sim.setView({ x: -200, y: -300, w: 393, h: 681, screen });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    for (let i = 0; sim.time < SAMPLE_EVERY + dt; i++) {
+      sim.time += dt;
+      tracker.frame(sim, [], dt, "touch", [], "", {
+        rawMs: 16.7,
+        workMs: 5,
+        draws: i % 2 ? 30 : 20,
+      });
+    }
+    const [sample] = of(rows, "sample");
+    const inView = sim.creatures.filter(
+      (c) => c.alive && c.x >= -200 && c.x <= 193 && c.y >= -300 && c.y <= 381,
+    ).length;
+    expect(sample).toMatchObject({ zoom: 3, on: inView });
+    expect(Number(sample?.draws)).toBeCloseTo(25, 0);
+    expect(eventProblem(sample)).toBeNull();
+    tracker.end(sim, "quit");
+  });
+
   it("credits a needle hit, and the death it causes, to the fan that fired it for the needles' whole flight", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const { rows, tracker } = tracked(sim);
