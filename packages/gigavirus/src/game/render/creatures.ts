@@ -43,6 +43,7 @@ export interface CreatureVisual {
   sep: Phaser.GameObjects.Image;
   art: ArtInfo;
   edible: boolean;
+  calm: boolean;
   pop: number;
   flash: number;
   squash: number;
@@ -78,6 +79,8 @@ const SEPARATOR_COLOR = 0x08_05_0b;
 const HAZARD_DIM = 0xa8_7a_12;
 const ARM_RIM = 0x24_10_08;
 const TUCK = { scale: 0.8, tint: 0x5a_66_60 } as const;
+const CALM_RIM = 0x5a_66_60;
+const ARM_SWELL = 0.4;
 const ARM_FLARE = 0.22;
 const ARM_FRAMES = 4;
 const ARM_LIVE_FRAME = 5;
@@ -128,6 +131,8 @@ export class CreatureRenderer {
   bendOf: ((c: Creature) => CreatureBend | undefined) | null = null;
   poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
   tuckOf: ((c: Creature) => boolean) | null = null;
+  calmOf: ((c: Creature) => boolean) | null = null;
+  armingOf: ((c: Creature) => boolean) | null = null;
   armOf: ((c: Creature) => CreatureArm | undefined) | null = null;
   skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
   veiled: ((c: Creature) => boolean) | null = null;
@@ -192,6 +197,7 @@ export class CreatureRenderer {
       sep,
       art,
       edible: c.edible,
+      calm: false,
       pop: 0,
       flash: 0,
       squash: 0,
@@ -446,6 +452,16 @@ export class CreatureRenderer {
     if (v.edible !== c.edible) {
       v.edible = c.edible;
     }
+    const calm = this.calmOf?.(c) === true;
+    if (v.calm !== calm) {
+      v.calm = calm;
+      if (!calm) {
+        v.pop = 1;
+      }
+    }
+    if (this.armingOf?.(c) === true) {
+      v.pop = Math.max(v.pop, ARM_SWELL);
+    }
     v.pop = Math.max(0, v.pop - dt * 4.5);
     v.flash = Math.max(0, v.flash - dt * 6);
     let color: number;
@@ -472,6 +488,9 @@ export class CreatureRenderer {
       alpha = 0.95;
     } else if (c.pounceable && (pounceWindow || Math.sin(t * 6 + v.phase) > 0.6)) {
       color = pounceWindow ? COLORS.aqua : lerpColor(COLORS.danger, COLORS.aqua, 0.65);
+    } else if (calm) {
+      color = lerpColor(0xd6_3a_1f, CALM_RIM, 0.6);
+      alpha = 0.5;
     } else {
       pulse = 0.5 + 0.5 * Math.sin(t * 7 + v.phase);
       color = lerpColor(0xd6_3a_1f, COLORS.danger, pulse);

@@ -1,12 +1,16 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
+import { GIANT_ROUTE } from "./director.ts";
+import { DISPATCH } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
-import { STAGES } from "./stages.ts";
+import { STAGES, stageById } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, SimInput, ViewZone } from "./types.ts";
+
+const SLOP19_DISH_GAINS = [0.43, 0.55, 0.603, 0.81, 0.32];
 
 const dt = 1 / 60;
 
@@ -29,6 +33,72 @@ function run(seed: number): Array<string | number> {
   ];
 }
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
+
+function abandonedRoute() {
+  const sim = new Sim({ seed: 1 });
+  sim.setView(viewFor(sim, 0.46));
+  sim.step(dt, idle);
+  for (const c of sim.creatures) {
+    c.noCull = true;
+  }
+  sim.time = graceOf("dish") + 1;
+  const far = { x: 5000, y: 5000, w: 240, h: 522 };
+  const move = { moveX: 1, moveY: 0, lunge: false };
+  let rot: Creature | undefined;
+  for (let i = 0; i < 120 && !rot; i++) {
+    sim.setView(far);
+    sim.step(dt, move);
+    rot = sim.creatures.find((c) => c.alive && sim.giantRoute(c) && sim.patrolling(c));
+  }
+  for (let t = 0; t < 3 && sim.giantRoute(rot!); t += dt) {
+    sim.setView(far);
+    sim.step(dt, idle);
+  }
+  expect(sim.giantRoute(rot!)).toBeUndefined();
+  expect(sim.threatHost().unannounced?.(rot!.species.id)).toBe(true);
+  return { sim, rot: rot!, far };
+}
+
+function sitOn(sim: Sim, c: Creature, overlap: number): void {
+  const p = sim.player;
+  c.x = p.x + c.r + p.r - overlap;
+  c.y = p.y;
+  c.vx = 0;
+  c.vy = 0;
+}
+
+function watch(sim: Sim, c: Creature) {
+  const p = sim.player;
+  return { x: (c.x + p.x) / 2 - 300, y: p.y - 300, w: 600, h: 600 };
+}
+
+function armsClear(sim: Sim, c: Creature, gap: number) {
+  const p = sim.player;
+  let swell = Number.NaN;
+  for (let t = 0; t < 2 && sim.giantCalm(c); t += dt) {
+    c.x = p.x + c.r + p.r + gap;
+    c.y = p.y;
+    c.vx = 0;
+    c.vy = 0;
+    sim.setView(watch(sim, c));
+    sim.step(dt, idle);
+    if (sim.giantArming(c) && Number.isNaN(swell)) {
+      swell = sim.time;
+      expect(sim.giantQuiet(c)).toBe(false);
+    }
+    expect(sim.drainEvents().filter((e) => e.type === "hit" && e.byId === c.id)).toEqual([]);
+  }
+  expect(sim.giantCalm(c)).toBe(false);
+  expect(sim.time - swell).toBeGreaterThanOrEqual(0.65 - dt);
+}
+
+function graceOf(stageId: string): number {
+  const d = STAGES.find((s) => s.id === stageId)?.director;
+  return (
+    (d?.graceTime ?? TUNING.director.graceTime) +
+    (d?.graceFadeTime ?? TUNING.director.graceFadeTime)
+  );
+}
 
 function quietSim(seed = 1): Sim {
   const sim = new Sim({ seed, view: { x: -150, y: -100, w: 300, h: 200 } });
@@ -482,98 +552,272 @@ describe("spawn director", () => {
     expect(checked).toBeGreaterThan(600);
   });
 
-  it.each(["rotifer", "amoeba"])(
-    "walks an unseen resident %s toward the swimmer's path in its own gait, after the pocket",
-    (species) => {
-      const run = (patrol: boolean) => {
-        const sim = new Sim({ seed: 1 });
+  it("routes one unseen resident giant at a time beside the swimmer's line after the pocket, in its own gait, with a lane left open and no pop-in", () => {
+    const zones = [
+      { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
+      { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
+    ];
+    let routed = 0;
+    const walk = { n: 0, sum: 0 };
+    for (const seed of [1, 2, 3]) {
+      const sim = new Sim({ seed });
+      sim.setControlZones(zones);
+      sim.setTouchInput(true);
+      const known = new Set(sim.creatures.map((c) => c.id));
+      const last = new Map<number, { x: number; y: number }>();
+      const pocket = graceOf("dish");
+      while (sim.time < 40 && sim.phase === "feed" && sim.player.alive) {
         sim.setView(viewFor(sim, 0.46));
-        sim.step(dt, idle);
-        const rot = sim.creatures.find((c) => c.alive && c.species.id === species)!;
-        rot.noCull = true;
-        const far = { x: 5000, y: 5000, w: 240, h: 522 };
-        if (!patrol) {
-          expect(sim.patrolling(rot)).toBe(false);
+        sim.step(dt, botInput(sim, { skill: 1 }));
+        while (sim.pendingLevels > 0) {
+          sim.applyMutation(sim.rollDraft()[0].id);
+          sim.consumeLevel();
         }
-        sim.time = 10;
+        sim.drainEvents();
+        const v = sim.view;
         const p = sim.player;
-        const target = () => ({ x: p.x + 300, y: p.y });
-        const start = len(rot.x - target().x, rot.y - target().y);
-        const headings: Array<number> = [];
-        let top = 0;
-        let mean = 0;
-        let steered = 0;
-        let jump = 0;
-        for (let i = 0; i < 240; i++) {
-          Object.assign(p, { vx: 2, vy: 0 });
-          sim.setView(far);
-          if (sim.patrolling(rot)) {
-            steered++;
+        const giants = sim.creatures.filter(
+          (c) => c.alive && (c.species.id === "amoeba" || c.species.id === "rotifer"),
+        );
+        const walked = giants.filter((c) => sim.giantRoute(c));
+        expect(walked.length).toBeLessThanOrEqual(1);
+        if (sim.time < pocket) {
+          expect(walked.length).toBe(0);
+        }
+        for (const c of giants) {
+          if (!known.has(c.id)) {
+            known.add(c.id);
+            const touches =
+              c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+            expect(touches, `seed ${seed} giant ${c.id} born in view`).toBe(false);
           }
-          const from = { x: rot.x, y: rot.y };
-          sim.step(dt, idle);
-          sim.drainEvents();
-          jump = Math.max(jump, len(rot.x - from.x, rot.y - from.y));
-          headings.push(Math.atan2(rot.vy, rot.vx));
-          top = Math.max(top, len(rot.vx, rot.vy));
-          mean += len(rot.vx, rot.vy) / 240;
+          const was = last.get(c.id);
+          if (was && sim.patrolling(c)) {
+            const step = len(c.x - was.x, c.y - was.y);
+            const top = c.species.params.speed * sim.mods.creatureSpeedMult * dt;
+            expect(step).toBeLessThanOrEqual(top * 1.15 + 1e-6);
+            walk.n++;
+            walk.sum += step / top;
+          }
+          last.set(c.id, { x: c.x, y: c.y });
         }
-        const turns = headings.slice(1).map((h, i) => Math.abs(h - headings[i]));
-        return {
-          sim,
-          rot,
-          closer: start - len(rot.x - target().x, rot.y - target().y),
-          top,
-          mean,
-          steered,
-          jump,
-          turning: Math.max(...turns),
-        };
-      };
-      const on = run(true);
-      expect(on.steered).toBe(240);
-      expect(on.mean).toBeLessThanOrEqual(on.rot.species.params.speed * 0.7);
-      expect(on.top).toBeLessThanOrEqual(on.rot.species.params.speed);
-      expect(on.turning).toBeGreaterThan(0.001);
-      expect(on.jump).toBeLessThanOrEqual(on.rot.species.params.speed * dt + 1e-6);
-      const off = (() => {
-        const dish = STAGES[0].director!;
-        const accel = dish.patrolAccel;
-        dish.patrolAccel = 0;
-        try {
-          return run(false);
-        } finally {
-          dish.patrolAccel = accel;
+        for (const c of walked) {
+          routed++;
+          const to = sim.giantRoute(c)!;
+          const sp = len(p.vx, p.vy);
+          const shown =
+            c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+          const rim = len(to.x, to.y) >= sim.arenaR - c.r - 8 - 1e-6;
+          if (sp > 20 && !shown && !rim) {
+            const off = Math.abs(((to.x - p.x) * p.vy - (to.y - p.y) * p.vx) / sp);
+            expect(off).toBeGreaterThanOrEqual(c.r + p.r * 2 - 1e-6);
+          }
         }
-      })();
-      expect(off.steered).toBe(0);
-      expect(on.closer).toBeGreaterThan(off.closer + 40);
-    },
-  );
+      }
+    }
+    expect(routed).toBeGreaterThan(0);
+    expect(walk.n).toBeGreaterThan(60);
+    expect(walk.sum / walk.n).toBeLessThanOrEqual(1);
+  });
 
-  it("stops walking a resident giant the moment its species has been seen clearly", () => {
+  it("keeps a giant species protected and routed until a sustained 1 s clear look; one clear frame is not enough", () => {
     const sim = new Sim({ seed: 1 });
     sim.setView(viewFor(sim, 0.46));
     sim.step(dt, idle);
-    const rots = sim.creatures.filter((c) => c.alive && c.species.id === "rotifer");
-    for (const c of rots) {
+    for (const c of sim.creatures) {
       c.noCull = true;
     }
-    sim.time = 10;
+    sim.time = graceOf("dish") + 1;
     const far = { x: 5000, y: 5000, w: 240, h: 522 };
-    sim.setView(far);
-    sim.step(dt, idle);
-    const rot = rots.find((c) => sim.patrolling(c))!;
-    expect(rot).toBeDefined();
-    sim.setView({ x: rot.x - 120, y: rot.y - 261, w: 240, h: 522 });
-    sim.step(dt, idle);
-    sim.setView(far);
-    for (const c of rots) {
-      expect(sim.patrolling(c)).toBe(false);
+    const move = { moveX: 1, moveY: 0, lunge: false };
+    let rot: (typeof sim.creatures)[number] | undefined;
+    for (let i = 0; i < 120 && !rot; i++) {
+      sim.setView(far);
+      sim.step(dt, move);
+      rot = sim.creatures.find((c) => c.alive && sim.giantRoute(c) && sim.patrolling(c));
     }
-    expect(
-      sim.creatures.some((c) => c.alive && c.species.id === "amoeba" && sim.patrolling(c)),
-    ).toBe(true);
+    expect(rot).toBeDefined();
+    const id = rot!.species.id;
+    const host = () => sim.threatHost();
+    expect(host().unannounced?.(id)).toBe(true);
+    const onIt = () => ({ x: rot!.x - 120, y: rot!.y - 261, w: 240, h: 522 });
+    sim.setView(onIt());
+    sim.step(dt, idle);
+    sim.setView(far);
+    sim.step(dt, idle);
+    expect(host().unannounced?.(id)).toBe(true);
+    expect(sim.creatures.some((c) => c.alive && c.species.id === id && sim.patrolling(c))).toBe(
+      true,
+    );
+    for (let t = 0; t < 1.1; t += dt) {
+      sim.setView(onIt());
+      sim.step(dt, idle);
+    }
+    sim.setView(far);
+    sim.step(dt, idle);
+    expect(host().unannounced?.(id)).toBe(false);
+    for (const c of sim.creatures) {
+      if (c.alive && c.species.id === id) {
+        expect(sim.giantRoute(c)).toBeUndefined();
+      }
+    }
+    const p = sim.player;
+    for (let t = 0; t < 0.5; t += dt) {
+      sim.setView(far);
+      sim.step(dt, idle);
+    }
+    if (sim.patrolling(rot!)) {
+      expect((rot!.x - p.x) * rot!.vx + (rot!.y - p.y) * rot!.vy).toBeGreaterThan(0);
+    }
+    for (let t = 0.5; t < 3.2; t += dt) {
+      sim.setView(far);
+      sim.step(dt, idle);
+    }
+    for (const c of sim.creatures) {
+      if (c.alive && c.species.id === id) {
+        expect(sim.patrolling(c)).toBe(false);
+      }
+    }
+  });
+
+  for (const [seed, overlap] of [
+    [291, 14.24],
+    [40, 20.04],
+  ] as const) {
+    it(`never arms a giant under the swimmer after its route was abandoned before the look: SLOP-19's mortal seed ${seed}, ${overlap} units deep`, () => {
+      const { sim, rot } = abandonedRoute();
+      const p = sim.player;
+      const struck: Array<SimEvent> = [];
+      for (let t = 0; t < 1.1 + 4; t += dt) {
+        sitOn(sim, rot, overlap);
+        sim.setView(watch(sim, rot));
+        sim.step(dt, idle);
+        for (const e of sim.drainEvents()) {
+          if (("id" in e && e.id === rot.id) || (e.type === "hit" && e.byId === rot.id)) {
+            struck.push(e);
+          }
+        }
+        expect(sim.giantCalm(rot)).toBe(true);
+      }
+      expect(sim.threatHost().unannounced?.(rot.species.id)).toBe(false);
+      expect(
+        struck.filter((e) => e.type === "hit" || e.type === "dishTell" || e.type === "alert"),
+      ).toEqual([]);
+      armsClear(sim, rot, 40);
+      expect(p.alive).toBe(true);
+    });
+  }
+
+  it("lets a rotifer that met its look exert no pull and start no inhale through its 3 s leave: SLOP-19's mortal seed 21", () => {
+    const sim = new Sim({ seed: 1 });
+    sim.setView(viewFor(sim, 0.46));
+    sim.step(dt, idle);
+    for (const c of sim.creatures) {
+      c.noCull = true;
+    }
+    sim.time = graceOf("dish") + 1;
+    const rot = sim.creatures.find((c) => c.alive && c.species.id === "rotifer")!;
+    expect(sim.threatHost().unannounced?.("rotifer")).toBe(true);
+    const p = sim.player;
+    const beside = () => {
+      rot.x = p.x + rot.r + p.r + 30;
+      rot.y = p.y;
+      rot.vx = 0;
+      rot.vy = 0;
+    };
+    for (let t = 0; t < 1.1; t += dt) {
+      beside();
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+    }
+    expect(sim.threatHost().unannounced?.("rotifer")).toBe(false);
+    const own: Array<SimEvent> = [];
+    for (let t = 0; t < 2.8; t += dt) {
+      beside();
+      rot.heading = Math.PI;
+      rot.vortex = 1;
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+      own.push(...sim.drainEvents().filter((e) => "id" in e && e.id === rot.id));
+      expect(sim.giantCalm(rot)).toBe(true);
+      expect(sim.threats?.pull(rot, sim.time)).toBeUndefined();
+      expect(sim.pulledBy()).not.toBe(rot.id);
+    }
+    expect(own.filter((e) => e.type === "dishTell")).toEqual([]);
+    armsClear(sim, rot, 30);
+  });
+
+  it("keeps a met giant harmless while it leaves the view and comes back on top of the swimmer, until it is clear of him", () => {
+    const { sim, rot, far } = abandonedRoute();
+    const p = sim.player;
+    rot.x = p.x + rot.r + p.r + 30;
+    rot.y = p.y;
+    for (let t = 0; t < 1.1; t += dt) {
+      rot.vx = 0;
+      rot.vy = 0;
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+    }
+    for (let t = 0; t < 1.5; t += dt) {
+      sim.setView(far);
+      sim.step(dt, idle);
+    }
+    expect(sim.giantCalm(rot)).toBe(true);
+    for (let t = 0; t < 3; t += dt) {
+      sitOn(sim, rot, 12);
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+      expect(sim.giantCalm(rot)).toBe(true);
+      expect(sim.drainEvents().filter((e) => e.type === "hit" && e.byId === rot.id)).toEqual([]);
+    }
+    armsClear(sim, rot, 40);
+  });
+
+  it("swells first and stays harmless for a fresh touch reaction, so a swimmer who reverses on the swell escapes: SLOP-19's mortal seed 210", () => {
+    const sim = new Sim({ seed: 1 });
+    sim.setView(viewFor(sim, 0.46));
+    sim.step(dt, idle);
+    for (const c of sim.creatures) {
+      c.noCull = true;
+    }
+    sim.time = graceOf("dish") + 1;
+    const rot = sim.creatures.find((c) => c.alive && c.species.id === "rotifer")!;
+    const p = sim.player;
+    const near = () => {
+      rot.x = p.x + rot.r + p.r + 30;
+      rot.y = p.y;
+      rot.vx = 0;
+      rot.vy = 0;
+    };
+    for (let t = 0; t < 1.1 + 3; t += dt) {
+      near();
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+    }
+    for (let t = 0; t < 0.5 && !sim.giantArming(rot); t += dt) {
+      rot.x = p.x + rot.r + p.r + 6.165;
+      rot.y = p.y;
+      sim.setView(watch(sim, rot));
+      sim.step(dt, idle);
+    }
+    expect(sim.giantArming(rot)).toBe(true);
+    expect(sim.giantCalm(rot)).toBe(true);
+    const swell = sim.time;
+    const toward = { moveX: 1, moveY: 0, lunge: false };
+    const away = { moveX: -1, moveY: 0, lunge: false };
+    let armed = Number.NaN;
+    for (let t = 0; t < 3; t += dt) {
+      sim.setView(watch(sim, rot));
+      sim.step(dt, sim.time - swell < 0.4 ? toward : away);
+      const struck = sim.drainEvents().filter((e) => e.type === "hit" && e.byId === rot.id);
+      expect(struck).toEqual([]);
+      if (!sim.giantCalm(rot) && Number.isNaN(armed)) {
+        armed = sim.time;
+        expect(len(rot.x - p.x, rot.y - p.y) - rot.r - p.r).toBeGreaterThanOrEqual(p.r);
+      }
+    }
+    expect(armed - swell).toBeGreaterThanOrEqual(0.65 - dt);
+    expect(p.alive).toBe(true);
   });
 
   it("scales a Dish creature's ordinary speed by (r/nominal)^.35, held to .9-1.1", () => {
@@ -638,8 +882,10 @@ describe("spawn director", () => {
       expect(sim.sizeSpeed(c)).toBe(1);
     }
     const seen = amoebas[0];
-    sim.setView({ x: seen.x - 120, y: seen.y - 261, w: 240, h: 522 });
-    sim.step(dt, idle);
+    for (let t = 0; t <= 1 + dt; t += dt) {
+      sim.setView({ x: seen.x - 120, y: seen.y - 261, w: 240, h: 522 });
+      sim.step(dt, idle);
+    }
     seen.mode = 0;
     expect(sim.sizeSpeed(seen)).toBeCloseTo(1.25 ** 0.35);
     seen.mode = 1;
@@ -651,6 +897,16 @@ describe("spawn director", () => {
   });
 
   it("shows the alert gate a hunter's world velocity, not its scaled one: SLOP-19's natural seed 326", () => {
+    DISPATCH.on = false;
+    GIANT_ROUTE.on = false;
+    const pace = stageById("dish").feedPace!;
+    const gains = pace.gains;
+    pace.gains = SLOP19_DISH_GAINS;
+    onTestFinished(() => {
+      DISPATCH.on = true;
+      GIANT_ROUTE.on = true;
+      pace.gains = gains;
+    });
     const sim = new Sim({ seed: 326, stageId: "dish" });
     let k = 1;
     const alerts = phoneFlight(sim, 103.65, 336, () => {
@@ -664,6 +920,16 @@ describe("spawn director", () => {
   });
 
   it("refuses an alert the exit proof fails at world velocity: SLOP-19's staged seed 3", () => {
+    DISPATCH.on = false;
+    GIANT_ROUTE.on = false;
+    const pace = stageById("dish").feedPace!;
+    const gains = pace.gains;
+    pace.gains = SLOP19_DISH_GAINS;
+    onTestFinished(() => {
+      DISPATCH.on = true;
+      GIANT_ROUTE.on = true;
+      pace.gains = gains;
+    });
     const sim = new Sim({ seed: 3, stageId: "dish" });
     const sizeSpeed = sim.sizeSpeed.bind(sim);
     let k = 1;

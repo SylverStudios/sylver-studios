@@ -112,10 +112,41 @@ export const THREAT = {
   tellReach: 2,
   zoneSlack: 0.5,
   zoneStep: 0.05,
+  huntLook: 1,
+  sendFrom: 2,
+  sendQuiet: 1.5,
+  sendAhead: [1.5, 0.5, -0.5],
+  sendSide: { curl: 2.5, fan: 7, bow: 3, claim: 1, inhale: 0 },
+  sendNarrow: [1, 0.7, 0.45],
+  sendSlack: 1.5,
+  sendLead: 1.2,
+  sendLane: [1.2, 1.8, 2.4, 3],
+  sendGiveUp: 2,
+  sendCool: 3,
+  sendEvery: 0.25,
+  sendTurn: 2.4,
+  sendSwing: 0.35,
+  sendWall: 8,
+  sendCall: 2.5,
+  sendOff: 0.6,
+  sendCallLead: 0.6,
+  sendKeep: 1,
+  sendReach: 0.5,
+  sendIntro: 5,
+  sendRoster: [
+    [],
+    ["bacillus", "paramecium", "amoeba", "rotifer"],
+    ["bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
+    ["bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
+    ["bacillus", "vibrio", "paramecium", "amoeba", "rotifer"],
+  ] as ReadonlyArray<ReadonlyArray<string>>,
 } as const;
 
+/** The Dish dispatch: one still-red hunter at a time closes on the player ahead of his next meal. */
+export const DISPATCH = { on: true };
+
 function announced(c: Creature, host: ThreatHost): boolean {
-  return !(host.unannounced?.(c.species.id) ?? false);
+  return !(host.unannounced?.(c.species.id) ?? false) && !(host.calm?.(c) ?? false);
 }
 
 const KIND_OF = new Map<string, DishAttackKind>([
@@ -265,6 +296,16 @@ export interface ExitProof {
   ok: boolean;
 }
 
+interface Sent {
+  id: number;
+  kind: DishAttackKind;
+  at: number;
+  next: number;
+  side: number;
+  x: number;
+  y: number;
+}
+
 interface Pursuer {
   c: Creature;
   x: number;
@@ -342,6 +383,16 @@ export class DishThreats implements StageThreats, ThreatReader {
   observe?: (proof: ExitProof) => void;
   private readonly turning = new Set<number>();
   private lastPulse = Number.NEGATIVE_INFINITY;
+  private calm = Number.NEGATIVE_INFINITY;
+  private sendBandAt = Number.POSITIVE_INFINITY;
+  private sent: Sent | undefined;
+  private readonly sendCool = new Map<number, number>();
+  private stepDt = 0;
+  private call: ReadonlyArray<string> | undefined;
+  private lastCall = Number.NEGATIVE_INFINITY;
+  private readonly chasing = new Set<number>();
+  private readonly lookRun = new Map<number, number>();
+  private readonly looked = new Set<number>();
   readonly metrics: ThreatMetrics = {
     tells: { curl: 0, fan: 0, bow: 0, claim: 0, inhale: 0 },
     fired: { curl: 0, fan: 0, bow: 0, claim: 0, inhale: 0 },
@@ -551,14 +602,301 @@ export class DishThreats implements StageThreats, ThreatReader {
 
   update(host: ThreatHost, dt: number): void {
     this.worldHost = host;
+    this.stepDt = dt;
     this.gate.update(host, this);
+    this.watchHunters(host, dt);
     this.advance(host);
     this.release(host);
     if (host.active && host.player.alive) {
       this.trackChase(host, dt);
       this.plan(host);
       this.planPulse(host);
+      this.dispatch(host);
+    } else {
+      this.sent = undefined;
     }
+  }
+
+  /** The hunter sent to close on the player after a quiet spell, and the shoulder it is swimming to. */
+  get dispatched(): Readonly<Sent> | undefined {
+    return this.sent;
+  }
+
+  guide(c: Creature, host: ThreatHost, out: Steer): void {
+    const s = this.sent;
+    if (!s || s.id !== c.id || this.attacks.has(c.id) || c.stun > 0) {
+      return;
+    }
+    const sp = c.species.params;
+    const dx = s.x - c.x;
+    const dy = s.y - c.y;
+    const d = len(dx, dy) || 1;
+    const swing = Math.min(d, c.r * 6) * THREAT.sendSwing * s.side;
+    const want = Math.atan2(dy - (dx / d) * swing, dx + (dy / d) * swing);
+    const settle = clamp01(d / (c.r + host.player.r * 2));
+    const cap = sp.speed * Math.max(0.25, settle);
+    if (c.species.behavior === "patrol") {
+      c.heading = approachAngle(c.heading, want, THREAT.sendTurn * this.stepDt);
+      out.ax = (Math.cos(c.heading) * cap - c.vx) * 3;
+      out.ay = (Math.sin(c.heading) * cap - c.vy) * 3;
+      out.cap = sp.speed;
+      return;
+    }
+    let ax = (Math.cos(want) * cap - c.vx) * 2;
+    let ay = (Math.sin(want) * cap - c.vy) * 2;
+    const a = len(ax, ay);
+    if (a > sp.accel) {
+      ax *= sp.accel / a;
+      ay *= sp.accel / a;
+    }
+    out.ax += ax;
+    out.ay += ay;
+    out.cap = Math.max(out.cap, sp.speed);
+  }
+
+  /** Records which hunters have had their centre on screen, uncovered, for a sustained look; reported, never a gate. */
+  private watchHunters(host: ThreatHost, dt: number): void {
+    const v = host.view;
+    for (const c of host.creatures) {
+      if (!c.alive || c.species.behavior !== "hunt" || this.looked.has(c.id)) {
+        continue;
+      }
+      const inside = c.x > v.x && c.x < v.x + v.w && c.y > v.y && c.y < v.y + v.h;
+      const run =
+        inside && !underControl(v, host.zones, c.x, c.y) ? (this.lookRun.get(c.id) ?? 0) + dt : 0;
+      this.lookRun.set(c.id, run);
+      if (run >= THREAT.huntLook) {
+        this.looked.add(c.id);
+        this.lookRun.delete(c.id);
+      }
+    }
+  }
+
+  /** Whether the player has had a sustained centre look at this hunter. */
+  watched(c: Creature): boolean {
+    return this.looked.has(c.id);
+  }
+
+  private busy(host: ThreatHost): boolean {
+    let busy = false;
+    for (const a of this.attacks.values()) {
+      busy ||= !a.fired;
+    }
+    for (const o of host.creatures) {
+      if (!o.alive || o.species.behavior !== "hunt" || o.r < host.edibleR) {
+        continue;
+      }
+      busy ||= o.mode === HUNT_ALERT;
+      if (o.mode === HUNT_CHASE && !this.chasing.has(o.id)) {
+        this.calm = host.time;
+      }
+    }
+    this.chasing.clear();
+    for (const o of host.creatures) {
+      if (o.alive && o.species.behavior === "hunt" && o.mode === HUNT_CHASE) {
+        this.chasing.add(o.id);
+      }
+    }
+    return busy;
+  }
+
+  private sendKind(c: Creature): DishAttackKind | undefined {
+    return c.species.id === "rotifer" ? "inhale" : KIND_OF.get(c.species.id);
+  }
+
+  private sendable(c: Creature, host: ThreatHost): boolean {
+    const t = host.time;
+    return (
+      c.alive &&
+      c.stun <= 0 &&
+      !this.attacks.has(c.id) &&
+      this.sendKind(c) !== undefined &&
+      c.r >= host.edibleR * 1.05 &&
+      announced(c, host) &&
+      !(host.veiled?.(c) ?? false) &&
+      !host.bossOwns(c.id) &&
+      (c.species.behavior !== "hunt" || (c.mode === 0 && c.timer >= 0)) &&
+      (this.sendCool.get(c.id) ?? Number.NEGATIVE_INFINITY) <= t &&
+      (this.cool.get(c.id) ?? Number.NEGATIVE_INFINITY) <= t + 1
+    );
+  }
+
+  private sendMarks(host: ThreatHost): Array<Meal> {
+    const out = this.routeMeals(host).slice(0, THREAT.routeMeals);
+    const p = host.player;
+    const sp = len(p.vx, p.vy);
+    if (sp < host.topSpeed * THREAT.chaseSpeed) {
+      return out;
+    }
+    for (const eta of THREAT.sendLane) {
+      const q = insideWall(p.x + p.vx * eta, p.y + p.vy * eta, host.arenaR - p.r - 4);
+      out.push({
+        c: { id: 0, x: q.x, y: q.y, r: 0, vx: 0, vy: 0 },
+        eta,
+        value: 0,
+        dirX: p.vx / sp,
+        dirY: p.vy / sp,
+      });
+    }
+    return out;
+  }
+
+  private shoulder(
+    c: Creature,
+    kind: DishAttackKind,
+    meal: Meal,
+    host: ThreatHost,
+    prefer: number,
+  ): { x: number; y: number; side: number } | undefined {
+    const p = host.player;
+    const u = p.r;
+    const m = meal.c;
+    const nx = -meal.dirY;
+    const ny = meal.dirX;
+    const lead = Math.max(0, meal.eta - THREAT.sendLead);
+    const v = host.view;
+    const ahead: typeof v = { ...v, x: v.x + p.vx * lead, y: v.y + p.vy * lead };
+    const reach = kind === "inhale" ? pulseReach(c) * 0.5 : THREAT.sendSide[kind] * u;
+    const side0 = prefer || Math.sign((c.x - m.x) * nx + (c.y - m.y) * ny) || 1;
+    for (const ak of THREAT.sendAhead) {
+      const fwd = m.r + ak * u;
+      for (const nk of THREAT.sendNarrow) {
+        const lat = (kind === "inhale" ? c.r * PULSE.mouth : c.r + u) + m.r + reach * nk;
+        for (const side of [side0, -side0]) {
+          const q = insideWall(
+            m.x + meal.dirX * fwd + nx * side * lat,
+            m.y + meal.dirY * fwd + ny * side * lat,
+            host.arenaR - c.r - THREAT.sendWall,
+          );
+          if (!inView(ahead, q.x, q.y, c.r) || underControl(ahead, host.zones, q.x, q.y, c.r)) {
+            continue;
+          }
+          if (len(q.x - p.x, q.y - p.y) - c.r - u < THREAT.pointBlank * u + c.r * 0.5) {
+            continue;
+          }
+          return { x: q.x, y: q.y, side };
+        }
+      }
+    }
+    return undefined;
+  }
+
+  private sendTo(
+    c: Creature,
+    kind: DishAttackKind,
+    marks: ReadonlyArray<Meal>,
+    host: ThreatHost,
+    prefer: number,
+  ): { x: number; y: number; side: number; eta: number } | undefined {
+    const speed = c.species.params.speed;
+    let best: { x: number; y: number; side: number; eta: number } | undefined;
+    for (const meal of marks) {
+      const q = this.shoulder(c, kind, meal, host, prefer);
+      if (!q) {
+        continue;
+      }
+      const slack = kind === "inhale" ? pulseReach(c) * THREAT.sendReach : c.r * 0.5;
+      const eta = Math.max(0, len(q.x - c.x, q.y - c.y) - slack) / speed;
+      if (eta > meal.eta + THREAT.sendSlack - THREAT.sendLead) {
+        continue;
+      }
+      if (!best || eta < best.eta) {
+        best = { ...q, eta };
+      }
+    }
+    return best;
+  }
+
+  private dispatch(host: ThreatHost): void {
+    const t = host.time;
+    if (!DISPATCH.on) {
+      this.sent = undefined;
+      return;
+    }
+    if (this.busy(host)) {
+      this.calm = Math.max(this.calm, t);
+      this.sent = undefined;
+      return;
+    }
+    const quiet = t - this.calm;
+    const band = DishThreats.band(host.player.r);
+    if (band < THREAT.sendFrom) {
+      this.sendBandAt = Number.POSITIVE_INFINITY;
+    } else if (this.sendBandAt === Number.POSITIVE_INFINITY) {
+      this.sendBandAt = t;
+    }
+    if (
+      host.graceR > 0 ||
+      t < THREAT.openAt ||
+      band < THREAT.sendFrom ||
+      t - this.sendBandAt < THREAT.sendIntro ||
+      quiet < THREAT.sendQuiet - THREAT.sendCallLead
+    ) {
+      this.sent = undefined;
+      return;
+    }
+    let s = this.sent;
+    if (s) {
+      const c = host.byId(s.id);
+      if (!c || !this.sendable(c, host) || t - s.at > THREAT.sendGiveUp) {
+        this.sendCool.set(s.id, t + THREAT.sendCool);
+        s = this.sent = undefined;
+      } else if (t < s.next) {
+        return;
+      }
+    }
+    const marks = this.sendMarks(host);
+    if (marks.length === 0) {
+      return;
+    }
+    const p = host.player;
+    if (s) {
+      const c = host.byId(s.id);
+      const q = c && this.sendTo(c, s.kind, marks, host, s.side);
+      if (q) {
+        s.x = q.x;
+        s.y = q.y;
+        s.side = q.side;
+      }
+      s.next = t + THREAT.sendEvery;
+      return;
+    }
+    const roster = THREAT.sendRoster[band] ?? [];
+    let best: Sent | undefined;
+    let bestEta = Number.POSITIVE_INFINITY;
+    let able = 0;
+    const sp = len(p.vx, p.vy) || 1;
+    for (const c of host.creatures) {
+      const kind =
+        roster.includes(c.species.id) && this.sendable(c, host) ? this.sendKind(c) : undefined;
+      const abeam = kind === "inhale" ? -c.r : c.r;
+      if (!kind || (c.x - p.x) * p.vx + (c.y - p.y) * p.vy <= abeam * sp) {
+        continue;
+      }
+      const q = this.sendTo(c, kind, marks, host, 0);
+      able += q ? 1 : 0;
+      const unread = c.species.behavior === "hunt" && !this.looked.has(c.id) ? THREAT.huntLook : 0;
+      const eta = q ? q.eta + unread + (inView(host.view, c.x, c.y, c.r) ? 0 : THREAT.sendOff) : 0;
+      if (!q || eta >= bestEta) {
+        continue;
+      }
+      bestEta = eta;
+      best = { id: c.id, kind, at: t, next: t + THREAT.sendEvery, side: q.side, x: q.x, y: q.y };
+    }
+    if (quiet >= THREAT.sendQuiet) {
+      this.sent = best;
+    }
+    if (able < THREAT.sendKeep && t - this.lastCall >= THREAT.sendCall) {
+      this.lastCall = t;
+      this.call = roster;
+    }
+  }
+
+  /** The attacker species to bring in ahead of the player when no hunter on hand can close on him; cleared once read. */
+  takeCall(): ReadonlyArray<string> | undefined {
+    const call = this.call;
+    this.call = undefined;
+    return call;
   }
 
   private advance(host: ThreatHost): void {
@@ -615,6 +953,7 @@ export class DishThreats implements StageThreats, ThreatReader {
 
   private fire(c: Creature, a: Attack, host: ThreatHost): void {
     a.fired = true;
+    this.calm = host.time;
     this.metrics.fired[a.kind]++;
     c.telegraph = 0;
     if (a.kind === "fan") {
@@ -644,7 +983,10 @@ export class DishThreats implements StageThreats, ThreatReader {
   }
 
   tracked(c: Creature, host: ThreatHost): boolean {
-    return c.species.hazard || (c.r >= host.edibleR && c.species.spawnWeight > 0);
+    return (
+      (c.species.hazard || (c.r >= host.edibleR && c.species.spawnWeight > 0)) &&
+      !(host.quiet?.(c) ?? false)
+    );
   }
 
   sight(c: Creature, host: ThreatHost): Sight {
@@ -770,7 +1112,13 @@ export class DishThreats implements StageThreats, ThreatReader {
 
   forget(id: number): void {
     this.gate.forget(id);
+    this.lookRun.delete(id);
+    this.looked.delete(id);
     this.cool.delete(id);
+    this.sendCool.delete(id);
+    if (this.sent?.id === id) {
+      this.sent = undefined;
+    }
     this.turning.delete(id);
     this.alertTry.delete(id);
     this.guarded.delete(id);
