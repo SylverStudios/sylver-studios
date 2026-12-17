@@ -275,6 +275,8 @@ export type SimEvent =
       exposed: number;
       cast?: number;
       side?: number;
+      /** World bearing, from her centre, of the shoulder the trail was shed from. */
+      bearing?: number;
       proved?: number;
       ids?: Array<number>;
     }
