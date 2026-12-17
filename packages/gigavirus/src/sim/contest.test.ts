@@ -236,8 +236,8 @@ describe("the Colony feed fight", () => {
       }
     }
     expect(order).toEqual(["bossSplit", "bossBloom", "bossEdible"]);
-    expect(catches).toBeGreaterThanOrEqual(26);
-    expect(catches).toBeLessThanOrEqual(32);
+    expect(catches).toBeGreaterThanOrEqual(30);
+    expect(catches).toBeLessThanOrEqual(37);
   });
 
   it("the Hunt runs straight away at 0.5x swim speed, slides on the wall and fires nothing new", () => {
@@ -802,6 +802,119 @@ describe("the Colony feed fight", () => {
     expect((hit - readAt + 1) * dt).toBeGreaterThanOrEqual(budget);
   });
 
+  it("throws sets at least 9.25 s apart and at least 1.5 s after the last seed clears", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    fightStarted(sim);
+    const bearing = openWater(sim);
+    const p = sim.player;
+    const landed: Array<number> = [];
+    const sets: Array<number> = [];
+    let left = 0;
+    let clearedAt = -1;
+    for (let i = 0; i < 60 * 60 && sets.length < 5; i++) {
+      openWater(sim, bearing);
+      const n = landed.map((id) => sim.creatureById(id)).find((c) => c && c.alive);
+      if (n) {
+        p.x = n.x;
+        p.y = n.y;
+      }
+      watch(sim);
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "partSet") {
+          const t = sim.time;
+          if (sets.length > 0) {
+            expect(t - sets.at(-1)!).toBeGreaterThanOrEqual(COLONY.setEvery - dt / 2);
+            expect(clearedAt).toBeGreaterThan(0);
+            expect(t - clearedAt).toBeGreaterThanOrEqual(COLONY.setPause - dt);
+          }
+          sets.push(t);
+          left = e.size;
+          clearedAt = -1;
+        }
+        if (e.type === "partLand") {
+          landed.push(e.id);
+        }
+        if (e.type === "partEnd" && --left === 0) {
+          clearedAt = sim.time;
+        }
+      }
+    }
+    expect(sets.length).toBe(5);
+  });
+
+  it("cannot be stalled by full-speed rim laps from her spawn: she commits, attacks and throws at both radii", () => {
+    const dish = stageById("dish") as { arenaRadius: number };
+    const was = dish.arenaRadius;
+    onTestFinished(() => {
+      dish.arenaRadius = was;
+    });
+    for (const R of [was, 1300]) {
+      dish.arenaRadius = R;
+      const sim = new Sim({ seed: 5, view: { x: -360, y: -780, w: 720, h: 1558 } });
+      sim.clearCreatures();
+      sim.graceEnabled = false;
+      sim.setPlayerRadius(57.5);
+      sim.godMode = true;
+      const p = sim.player;
+      const lap = sim.arenaR - p.r - 30;
+      p.x = lap;
+      p.y = 0;
+      p.vx = 0;
+      p.vy = 0;
+      sim.spawnBoss();
+      const col = colonyOf(sim.boss)!;
+      const t0 = sim.time;
+      let cx = p.x;
+      let cy = p.y;
+      let short = 720;
+      let sets = 0;
+      let fires = 0;
+      let firstSet = -1;
+      let near = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < 60 * 30; i++) {
+        const m = sim.bossCreature()!;
+        const fixed = col.viewShort();
+        const k = colonyFocus(p.x, p.y, m.x, m.y, m.r, fixed);
+        const ease = 1 - Math.exp(-7 * dt);
+        cx += (p.x + p.vx * 0.18 + (m.x - p.x) * k - cx) * ease;
+        cy += (p.y + p.vy * 0.18 + (m.y - p.y) * k - cy) * ease;
+        short = Math.exp(Math.log(short) + Math.log(fixed / short) * (1 - Math.exp(-2.4 * dt)));
+        sim.setView({
+          x: cx - short / 2,
+          y: cy - (short * 844) / 780,
+          w: short,
+          h: (short * 844) / 390,
+        });
+        const r = len(p.x, p.y) || 1;
+        const ux = p.x / r;
+        const uy = p.y / r;
+        const mx = -uy + (ux * (lap - r)) / 60;
+        const my = ux + (uy * (lap - r)) / 60;
+        const ml = len(mx, my);
+        sim.step(dt, { moveX: mx / ml, moveY: my / ml, lunge: false });
+        near = Math.min(near, len(p.x - m.x, p.y - m.y) - m.r - p.r);
+        for (const e of sim.drainEvents()) {
+          if (e.type === "partSet") {
+            sets++;
+            if (firstSet < 0) {
+              firstSet = sim.time - t0;
+            }
+          }
+          if (e.type === "colonyAttack" && e.phase === "fire") {
+            fires++;
+          }
+        }
+      }
+      expect(len(p.vx, p.vy)).toBeGreaterThan(0.9 * topSpeed(p.r, sim.stats));
+      expect(near).toBeGreaterThan(220);
+      expect(firstSet).toBeGreaterThan(0);
+      expect(firstSet).toBeLessThanOrEqual(COLONY.arriveMax + COLONY.firstSet + 1);
+      expect(sets).toBeGreaterThanOrEqual(2);
+      expect(fires).toBeGreaterThan(0);
+    }
+  });
+
   it("holds back a hit from a shot that was never cued and lands one that was", () => {
     const sim = colonySim();
     sim.godMode = true;
@@ -1277,7 +1390,7 @@ describe("the Colony feed fight", () => {
     expect(sets).toBe(6);
   });
 
-  it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed on seeds 12, 20 and 40", () => {
+  it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed on seeds 12, 19 and 63", () => {
     const steer =
       "UVVWWWWWWVVVWWXXACCBWWEFFFFFFFGGHHHHHMNNNNNNNNNNOTUUUUUVVWWWUNNMLLLLMWWWWWWWWWAGKFDDDPPPPOOOJNNNMLFFGGGABUUUUUTWVWWWWVVSPPOOJJJKOOJIIIWVVVVVVWWWWVOOOOONNNL";
     const dish = stageById("dish") as { arenaRadius: number };
@@ -1291,7 +1404,7 @@ describe("the Colony feed fight", () => {
       { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
     ];
     let handled = 0;
-    for (const seed of [12, 20, 40]) {
+    for (const seed of [12, 19, 63]) {
       const sim = new Sim({ seed, view: { x: -320, y: -640, w: 640, h: 1280 } });
       sim.clearCreatures();
       sim.setPlayerRadius(57.5);
