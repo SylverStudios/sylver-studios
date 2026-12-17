@@ -223,6 +223,13 @@ export class CreatureRenderer {
     }
   }
 
+  gulp(id: number): void {
+    const v = this.views.get(id);
+    if (v) {
+      v.pop = Math.max(v.pop, 0.3);
+    }
+  }
+
   shrinkPulse(id: number): void {
     const v = this.views.get(id);
     if (v) {

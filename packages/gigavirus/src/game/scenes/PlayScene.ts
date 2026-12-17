@@ -1176,6 +1176,7 @@ export class PlayScene extends Phaser.Scene {
       case "partSet":
       case "partLand":
       case "partEnd":
+      case "mealLost":
         break;
       case "chainBurst":
       case "virionHit":
@@ -1429,6 +1430,16 @@ export class PlayScene extends Phaser.Scene {
       }
       case "bossReabsorb": {
         this.particles.burst(e.x, e.y, 6, this.bossColors(), 60, 2, 0.4);
+        break;
+      }
+      case "bossEat": {
+        const at = { x: e.x, y: e.y };
+        this.creatures.eaten(e.preyId, () => {
+          const b = this.sim.creatureById(e.eaterId);
+          return b ? { x: b.x, y: b.y } : at;
+        });
+        this.creatures.gulp(e.eaterId);
+        this.particles.burst(e.x, e.y, 8, this.bossColors(), 90, 2.5, 0.45);
         break;
       }
       case "bossEdible": {

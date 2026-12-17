@@ -47,6 +47,10 @@ export interface ApexBoss {
   readonly id: number;
   readonly kind?: string;
   readonly feeds?: boolean;
+  readonly feast?: boolean;
+  feed?(host: BossHost, area: number): void;
+  feastOpen?(host: BossHost): boolean;
+  feastFloor?(host: BossHost, reach: number): void;
   partGain?(part: Creature): number;
   allowHit?(c: Creature, host: BossHost): boolean;
   owns?(id: number): boolean;

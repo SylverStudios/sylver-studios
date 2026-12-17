@@ -109,6 +109,26 @@ export type SimEvent =
       atMs: number;
       crossedMs?: number;
     }
+  | {
+      type: "bossEat";
+      eaterId: number;
+      eater: string;
+      preyId: number;
+      species: string;
+      preyMass: number;
+      eaterGain: number;
+      bossMassBefore: number;
+      bossMassAfter: number;
+      x: number;
+      y: number;
+    }
+  | {
+      type: "mealLost";
+      preyId: number;
+      species: string;
+      by: "enemy" | "expired" | "boss";
+      byId?: number;
+    }
   | { type: "bossEdible"; id: number; edible: boolean }
   | {
       type: "colonyAttack";

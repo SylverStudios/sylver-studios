@@ -176,7 +176,8 @@ the contract:
 - `bossStart`: player and boss mass, and the edible non-hazard food alive at
   the start.
 - `bossPhase`.
-- `bossMeal`: the player's meals in the fight, with prey id and mass gained.
+- `bossMeal`: the meals in the fight, with prey id and mass gained: the
+  player's, and the boss's own at the feast (`who: "boss"`).
 - `bossSet`: each seed or sac set, with caught, expired, left, and the mean gap
   from the boss's skin when each part settled.
 - `bossEnd`.
@@ -235,7 +236,6 @@ payloads.
 | `attack.target`, `attack.lock`       | the meal or lane an attack aims at, and when its aim locks              |
 | `attack.reason`                      | why a tell was cancelled                                                |
 | `attack.routes`                      | escape routes, only where a solver counts them                          |
-| `bossMeal` with `who: "boss"`        | the eater, prey and mass change on both sides when the boss eats        |
 | `bossSet.planned`, `bossSet.crossed` | each part's planned and actual crossing times, and its landing skin gap |
 
 When the sim gains one, read it in `tracker.ts`, `attacks.ts` or `boss.ts`

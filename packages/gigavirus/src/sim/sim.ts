@@ -7,6 +7,7 @@ import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { VeinThreats } from "./veinThreats.ts";
 import { CortexThreats } from "./cortex/threats.ts";
+import { Feast } from "./feast.ts";
 import { feedPaceGain } from "./feedPace.ts";
 import { touchesView, underControl } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
@@ -210,6 +211,7 @@ export class Sim {
   view: ViewRect;
   private controlZones: ReadonlyArray<ViewZone> = [];
   boss: ApexBoss | null = null;
+  private feast: Feast | null = null;
   readonly twist: StageTwist | null;
   readonly drift: Vec2 = { x: 0, y: 0 };
   private readonly flowTmp: Vec2 = { x: 0, y: 0 };
@@ -550,6 +552,7 @@ export class Sim {
       this.stepMutations(dt);
       this.stepTimers(dt);
     }
+    this.stepFeast();
     this.refreshEdibility(true);
     this.stepPhase(dt);
     this.director.update(
@@ -835,6 +838,8 @@ export class Sim {
     const out = this.steer;
     const p = this.player;
     const guide = this.phase === "feed" && this.stageThreats?.guide ? this.threatHost() : null;
+    const feastBoss = this.feast?.open ? this.bossCreature() : undefined;
+    const edibleR = feastBoss ? this.currentEdibleRadius() : 0;
     for (const c of this.creatures) {
       if (!c.alive) {
         continue;
@@ -873,6 +878,9 @@ export class Sim {
           this.integrateCreature(c, dt, 1e6);
         }
         continue;
+      }
+      if (feastBoss && c.stun <= 0) {
+        this.feast?.steer(c, feastBoss, this.time, edibleR, out);
       }
       if (ctx.safeR > 0 && c.stun <= 0 && c.species.spawnWeight > 0 && c.r >= ctx.edibleR) {
         this.keepClear(c, ctx.safeR, out);
@@ -2269,6 +2277,67 @@ export class Sim {
     if (bossBody) {
       bossBody.r *= this.mods.bossScale;
     }
+    if (bossBody && this.boss.feast) {
+      const t = TUNING.player;
+      const plain =
+        t.baseTopSpeed * Math.pow(Math.max(1, p.r) / TUNING.startRadius, t.topSpeedSizeExp);
+      const conv = this.efficiency() * this.stats.biomassMult;
+      this.feast = new Feast(this.creatures, this.time, plain, conv);
+      const most = conv * (1 + TUNING.frenzy.biomassCap) * (1 + TUNING.lunge.pounceBonus);
+      this.boss.feastFloor?.(this.bossHost(), p.r * p.r + this.feast.mass * most);
+    }
+  }
+
+  private stepFeast(): void {
+    const f = this.feast;
+    const b = this.boss;
+    if (!f?.open || !b) {
+      return;
+    }
+    const m = this.bossCreature();
+    if (!m || !m.alive || b.feastOpen?.(this.bossHost()) === false) {
+      f.open = false;
+      return;
+    }
+    const meals = f.meals(
+      this.time,
+      m,
+      (id) => this.byId.get(id),
+      this.player,
+      this.currentEdibleRadius(),
+    );
+    for (const meal of meals) {
+      const c = meal.prey;
+      const before = m.r * m.r;
+      this.despawn(c);
+      b.feed?.(this.bossHost(), meal.credit);
+      this.emit({
+        type: "bossEat",
+        eaterId: m.id,
+        eater: "boss",
+        preyId: c.id,
+        species: c.species.id,
+        preyMass: c.r * c.r,
+        eaterGain: meal.credit,
+        bossMassBefore: before,
+        bossMassAfter: m.r * m.r,
+        x: c.x,
+        y: c.y,
+      });
+      if (meal.edible) {
+        this.emit({
+          type: "mealLost",
+          preyId: c.id,
+          species: c.species.id,
+          by: "boss",
+          byId: m.id,
+        });
+      }
+    }
+  }
+
+  feastLeft(): number {
+    return this.feast?.left() ?? 0;
   }
 
   beginEvolution(): Array<MutationDef> {

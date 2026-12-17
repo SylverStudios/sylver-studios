@@ -150,6 +150,8 @@ export const COLONY = {
   viewBloom: 875,
   viewRate: 1.2,
   viewExp: 0.75,
+  feastWork: 8,
+  growGap: 0.5,
   meterFloor: 2.2,
   meterPad: 1.08,
 } as const;
@@ -517,6 +519,7 @@ export class ColonyBoss implements ApexBoss {
   readonly id: number;
   readonly kind = "colony";
   readonly feeds = true;
+  readonly feast = true;
   private state = ColonyState.Arrive;
   private stateTimer = 0;
   private surgeTimer: number = COLONY.surgeInterval[0] * 0.7;
@@ -537,6 +540,9 @@ export class ColonyBoss implements ApexBoss {
   private backTo: Vec2 | null = null;
   private backUntil = 0;
   private mass0 = 0;
+  private fed = 0;
+  private owing = 0;
+  private flipped = false;
   private r0 = 0;
   private gap0 = 1;
   private entryR = 1;
@@ -664,9 +670,50 @@ export class ColonyBoss implements ApexBoss {
     }
     this.measure(c, host);
     this.caught++;
-    const mass = Math.max(1, this.mass0 * (1 - COLONY.seedLoss * this.caught));
-    c.r = Math.sqrt(mass);
+    c.r = Math.sqrt(this.massNow());
     host.emit({ type: "bossShrink", id: c.id, r: c.r, x: c.x, y: c.y });
+    this.settle(host, c);
+  }
+
+  feed(host: BossHost, area: number): void {
+    const c = host.creatureById(this.id);
+    if (!c || !c.alive) {
+      return;
+    }
+    this.measure(c, host);
+    this.owing += area;
+    this.grow(host, c);
+  }
+
+  feastOpen(host: BossHost): boolean {
+    const c = host.creatureById(this.id);
+    return !this.flipped && !this.defeated && c !== undefined && c.r >= host.playerR;
+  }
+
+  feastFloor(host: BossHost, reach: number): void {
+    const c = host.creatureById(this.id);
+    const floor = reach / (1 - COLONY.feastWork * COLONY.seedLoss);
+    if (c && this.mass0 === 0 && floor > c.r * c.r) {
+      c.r = Math.sqrt(floor);
+    }
+  }
+
+  private massNow(): number {
+    return Math.max(1, this.mass0 * (1 - COLONY.seedLoss * this.caught) + this.fed);
+  }
+
+  private grow(host: BossHost, c: Creature): void {
+    if (this.owing <= 0 || this.flipped) {
+      return;
+    }
+    const r = Math.sqrt(this.massNow() + this.owing);
+    const gap = len(host.playerX - c.x, host.playerY - c.y) - c.r - host.playerR;
+    if (gap - (r - c.r) < host.playerR * COLONY.growGap) {
+      return;
+    }
+    this.fed += this.owing;
+    this.owing = 0;
+    c.r = r;
     this.settle(host, c);
   }
 
@@ -676,6 +723,7 @@ export class ColonyBoss implements ApexBoss {
       return;
     }
     this.measure(c, host);
+    this.grow(host, c);
     this.settle(host, c);
     this.budget = Math.max(COLONY.visibleBudget, reactionBudget(host.reversal));
     this.hidden = Math.max(COLONY.edgeBudget, hiddenBudget(host.reversal));
@@ -1301,6 +1349,7 @@ export class ColonyBoss implements ApexBoss {
 
   private settle(host: BossHost, c: Creature): void {
     const edible = c.r < host.playerR;
+    this.flipped ||= edible;
     if (edible !== this.wasEdible) {
       this.wasEdible = edible;
       host.emit({ type: "bossEdible", id: c.id, edible });
@@ -3015,7 +3064,7 @@ export class ColonyBoss implements ApexBoss {
     const g = this.partGain();
     const pa = host.playerR * host.playerR;
     for (let n = 1; n < 60; n++) {
-      const mother = this.mass0 * (1 - COLONY.seedLoss * (this.caught + n));
+      const mother = this.mass0 * (1 - COLONY.seedLoss * (this.caught + n)) + this.fed + this.owing;
       if (mother < pa + n * g) {
         return n;
       }
