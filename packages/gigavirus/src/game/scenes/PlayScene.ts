@@ -1310,7 +1310,7 @@ export class PlayScene extends Phaser.Scene {
         hud().alertMark(e.id);
         services.audio.play("sfx.enemy.alert", { volume: 0.85, rate: 0.8 });
         const r = c?.r ?? 20;
-        for (const k of [1.1, 1.4]) {
+        for (const k of e.species === "rotifer" ? [] : [1.1, 1.4]) {
           this.rings.add({
             x: e.x,
             y: e.y,

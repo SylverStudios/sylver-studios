@@ -998,8 +998,9 @@ export class Sim {
     PULSE_PULL.x = 0;
     PULSE_PULL.y = 0;
     const live = p.alive && this.phase !== "dead" && this.graceRadius() <= 0;
+    const cut = this.threats?.takeFlowCut() ?? false;
     const pulsing = live && this.pulsePlayer();
-    if (p.lungeActive > 0) {
+    if (p.lungeActive > 0 || cut) {
       this.pulseFlow.x = 0;
       this.pulseFlow.y = 0;
     } else {
@@ -2524,6 +2525,8 @@ export class Sim {
   }
 
   recueThreats(): void {
+    this.pulseFlow.x = 0;
+    this.pulseFlow.y = 0;
     this.stageThreats?.recue(this.time);
     this.boss?.recue?.(this.time);
     this.twist?.recue?.(this.time);

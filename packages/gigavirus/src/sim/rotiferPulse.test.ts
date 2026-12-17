@@ -172,6 +172,56 @@ function heldDeflection(frac: number): number {
   return -Math.min(...on.ys.map((y, i) => y - off.ys[i])) / on.r;
 }
 
+function css(x: number, y: number, r: number): ViewZone {
+  return { x: x / 390, y: y / 844, r: r / 390 };
+}
+
+interface CoverRun {
+  told: number;
+  hits: Array<number>;
+  flowAfter: number;
+}
+
+function coveredPull(arm: "clear" | "cover" | "recue"): CoverRun {
+  const sim = new Sim({ seed: 7, stageId: "dish" });
+  sim.clearCreatures();
+  sim.graceEnabled = false;
+  sim.time = 45;
+  sim.setPlayerRadius(30);
+  sim.setTouchInput(true);
+  Object.assign(sim.player, { x: 0, y: 0, vx: 0, vy: 0, invuln: 0 });
+  const rot = sim.debugSpawn("rotifer", 0, -104, 55);
+  Object.assign(rot, { age: 10, vx: 0, vy: 0, heading: Math.PI / 2 });
+  const view = { x: -240, y: -520, w: 480, h: (480 * 844) / 390 };
+  const run: CoverRun = { told: -1, hits: [], flowAfter: Number.NaN };
+  for (let i = 0; i < 160; i++) {
+    sim.setView(view);
+    const stick = arm === "cover" && i >= 61 ? css(271.79, 380.11, 68) : css(94, 683, 68);
+    sim.setControlZones([css(317, 771, 75), stick]);
+    if (arm === "recue" && i === 61) {
+      sim.recueThreats();
+    }
+    sim.step(dt, idle);
+    for (const c of sim.creatures) {
+      if (c !== rot) {
+        c.alive = false;
+      }
+    }
+    for (const e of sim.drainEvents()) {
+      if (e.type === "dishTell" && e.id === rot.id && run.told < 0) {
+        run.told = i;
+      }
+      if (e.type === "hit" && e.byId === rot.id) {
+        run.hits.push((i - run.told) * dt);
+      }
+    }
+    if (i === 61) {
+      run.flowAfter = len(sim.pulseFlow.x, sim.pulseFlow.y);
+    }
+  }
+  return run;
+}
+
 function pullGain(shift: number) {
   const sim = quiet();
   const rot = rotifer(sim, 150, 0, Math.PI);
@@ -576,6 +626,27 @@ function replay(
 }
 
 describe("Rotifer pulse read and force", () => {
+  it("stops the current and keeps the forced-bite guard when the lip is covered mid-pull", () => {
+    const clock = 0.55 + new Sim({ seed: 7, stageId: "dish" }).threatHost().reversal;
+    const clear = coveredPull("clear");
+    expect(clear.told).toBe(19);
+    expect(clear.hits.length).toBeGreaterThan(0);
+    expect(clear.hits[0]).toBeGreaterThanOrEqual(Math.max(1.14, clock) - 1e-9);
+    const covered = coveredPull("cover");
+    expect(covered.flowAfter).toBe(0);
+    for (const h of covered.hits) {
+      expect(h).toBeGreaterThanOrEqual(Math.max(1.14, clock) - 1e-9);
+    }
+  });
+
+  it("stops the current and keeps the forced-bite guard on a re-cue mid-pull", () => {
+    const recued = coveredPull("recue");
+    expect(recued.flowAfter).toBe(0);
+    for (const h of recued.hits) {
+      expect(h - (61 - recued.told) * dt).toBeGreaterThanOrEqual(1.14 - 1e-9);
+    }
+  });
+
   it("pulls the swimmer in the isolated repro when nothing hides the mouth", () => {
     const run = replay(scene(), 160, () => {});
     expect(run.told).toBeGreaterThanOrEqual(0);

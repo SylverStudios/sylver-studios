@@ -1,5 +1,5 @@
 import type { Steer } from "./behaviors.ts";
-import { DISH_PRESSURE } from "./dishPressure.ts";
+import { DISH_PRESSURE, chaseSpeed } from "./dishPressure.ts";
 import { approachAngle, clamp, clamp01, len, lerp, wrapAngle } from "./math.ts";
 import { slideOnDish } from "./player.ts";
 import type { PlayerBody } from "./player.ts";
@@ -93,7 +93,6 @@ export const THREAT = {
   reads: [1, 2, 2, 2, 3],
   readEdges: [15, 22.5, 32.5, 47.5],
   laneEtas: [0.9, 1.3, 1.8],
-  react: 0.23,
   bowAt: 0.1,
   railScreens: 0.9,
   railOwn: 0.35,
@@ -256,9 +255,32 @@ interface ExitCandidate {
   c: Creature;
   plan?: Plan;
   pulse?: { aim: number; fireAt: number; endAt: number };
+  chase?: boolean;
+}
+
+export interface ExitProof {
+  id: number;
+  kind: DishAttackKind | "chase";
+  time: number;
+  left: number;
+  dash: boolean;
+  ready: boolean;
+  reads: number;
+  ok: boolean;
+}
+
+interface Pursuer {
+  c: Creature;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  wait: number;
+  stop: number;
 }
 const ROUTE_AT = { x: 0, y: 0 };
 const ROUTE_FLOW = { x: 0, y: 0 };
+const PURSUIT_LEAD = 0.35;
 
 interface RouteWorld {
   at(o: Creature, dt: number, out: { x: number; y: number }): void;
@@ -333,6 +355,10 @@ export class DishThreats implements StageThreats, ThreatReader {
   private travelY = 0;
   private travelSteady = 0;
   private readonly pulseTry = new Map<number, number>();
+  private readonly alertTry = new Map<number, number>();
+  private readonly guarded = new Set<number>();
+  private flowCut = false;
+  observe?: (proof: ExitProof) => void;
   private readonly turning = new Set<number>();
   private lastPulse = Number.NEGATIVE_INFINITY;
   readonly metrics: ThreatMetrics = {
@@ -456,6 +482,7 @@ export class DishThreats implements StageThreats, ThreatReader {
 
   recue(time: number): void {
     this.gate.recue(time);
+    this.flowCut = true;
   }
 
   updateBudgets(reversal: number): void {
@@ -545,6 +572,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     this.worldHost = host;
     this.gate.update(host, this);
     this.advance(host);
+    this.release(host);
     if (host.active && host.player.alive) {
       this.trackChase(host, dt);
       this.plan(host);
@@ -562,7 +590,9 @@ export class DishThreats implements StageThreats, ThreatReader {
       }
       const flipped = c.r < host.edibleR || c.stun > 0 || !host.active;
       const contest = a.kind === "claim";
-      const unread = a.kind === "inhale" && t < a.endAt && !this.lipRead(c, a.aim, a.t0, host);
+      const covered = t < a.fireAt && underControl(host.view, host.zones, c.x, c.y, c.r);
+      const unread =
+        a.kind === "inhale" && t < a.endAt && (covered || !this.lipRead(c, a.aim, a.t0, host));
       const blocked =
         !unread &&
         a.kind === "inhale" &&
@@ -584,6 +614,12 @@ export class DishThreats implements StageThreats, ThreatReader {
         this.fire(c, a, host);
       }
       if (a.fired && ((flipped && a.kind !== "fan") || unread) && t < a.endAt) {
+        if (a.kind === "inhale") {
+          this.flowCut = true;
+          if (t - a.t0 < this.biteClock(host)) {
+            this.guarded.add(id);
+          }
+        }
         a.endAt = t;
         a.restUntil = t;
         if (unread) {
@@ -690,17 +726,42 @@ export class DishThreats implements StageThreats, ThreatReader {
     if (!this.gate.allowHit(c, host, this)) {
       return false;
     }
+    if (this.guarded.has(c.id)) {
+      return false;
+    }
     const a = this.attacks.get(c.id);
     if (a?.kind === "inhale" && a.fired && host.time < a.restUntil) {
-      return host.time - a.t0 >= Math.max(this.gate.budget, PULSE.biteBase + host.reversal);
+      return host.time - a.t0 >= this.biteClock(host);
     }
     return true;
+  }
+
+  takeFlowCut(): boolean {
+    const cut = this.flowCut;
+    this.flowCut = false;
+    return cut;
+  }
+
+  private biteClock(host: ThreatHost): number {
+    return Math.max(this.gate.budget, PULSE.biteBase + host.reversal);
+  }
+
+  private release(host: ThreatHost): void {
+    const p = host.player;
+    for (const id of this.guarded) {
+      const c = host.byId(id);
+      if (!c?.alive || len(c.x - p.x, c.y - p.y) > c.r + p.r) {
+        this.guarded.delete(id);
+      }
+    }
   }
 
   forget(id: number): void {
     this.gate.forget(id);
     this.cool.delete(id);
     this.turning.delete(id);
+    this.alertTry.delete(id);
+    this.guarded.delete(id);
   }
 
   private trackChase(host: ThreatHost, dt: number): void {
@@ -800,7 +861,7 @@ export class DishThreats implements StageThreats, ThreatReader {
           }
           if (
             this.openRoute(c, plan, meal, host) &&
-            this.exitHolds({ c, plan }, host, THREAT.react)
+            this.exitHolds({ c, plan }, host, reactTime(host))
           ) {
             best = { c, plan };
           }
@@ -826,18 +887,32 @@ export class DishThreats implements StageThreats, ThreatReader {
     if (t - this.lastCommit < THREAT.gaps[band]) {
       return false;
     }
+    for (const a of this.attacks.values()) {
+      if (t < a.fireAt && a.first) {
+        return false;
+      }
+    }
+    const open = this.openReads(host, 0);
+    if (first && open > 0) {
+      return false;
+    }
+    if (host.graceR > 0) {
+      return open < 1;
+    }
+    return open < THREAT.reads[band];
+  }
+
+  private openReads(host: ThreatHost, except: number): number {
     let open = 0;
     for (const a of this.attacks.values()) {
-      if (t < a.fireAt) {
-        if (a.first) {
-          return false;
-        }
+      if (host.time < a.fireAt && a.id !== except) {
         open++;
       }
     }
     for (const c of DISH_PRESSURE.chaseRead > 0 ? host.creatures : []) {
       if (
         c.alive &&
+        c.id !== except &&
         c.species.behavior === "hunt" &&
         c.r >= host.edibleR &&
         (c.mode === HUNT_ALERT || c.mode === HUNT_CHASE) &&
@@ -846,13 +921,7 @@ export class DishThreats implements StageThreats, ThreatReader {
         open++;
       }
     }
-    if (first && open > 0) {
-      return false;
-    }
-    if (host.graceR > 0) {
-      return open < 1;
-    }
-    return open < THREAT.reads[band];
+    return open;
   }
 
   private static apart(
@@ -898,7 +967,10 @@ export class DishThreats implements StageThreats, ThreatReader {
           continue;
         }
         plan.role = "lane";
-        if (DishThreats.apart(plan, active, p) && this.exitHolds({ c, plan }, host, THREAT.react)) {
+        if (
+          DishThreats.apart(plan, active, p) &&
+          this.exitHolds({ c, plan }, host, reactTime(host))
+        ) {
           best = { c, plan };
         }
       }
@@ -1028,8 +1100,17 @@ export class DishThreats implements StageThreats, ThreatReader {
     if (!this.slots.room(hunters, host.progress)) {
       return false;
     }
-    if (DISH_PRESSURE.chaseRead > 0 && !this.roomForRead(host, false)) {
-      return false;
+    if (DISH_PRESSURE.chaseRead > 0) {
+      if (
+        !this.roomForRead(host, false) ||
+        (this.alertTry.get(c.id) ?? Number.NEGATIVE_INFINITY) > t
+      ) {
+        return false;
+      }
+      this.alertTry.set(c.id, t + PULSE.retry);
+      if (!this.exitHolds({ c, chase: true }, host, reactTime(host))) {
+        return false;
+      }
     }
     this.slots.take(t);
     this.lastCommit = t;
@@ -1246,6 +1327,28 @@ export class DishThreats implements StageThreats, ThreatReader {
     reactLeft: number,
     dash = false,
   ): boolean {
+    const ok = this.exitRollout(cand, host, reactLeft, dash);
+    if (this.observe) {
+      this.observe({
+        id: cand.c.id,
+        kind: cand.plan?.kind ?? (cand.pulse ? "inhale" : "chase"),
+        time: host.time,
+        left: reactLeft,
+        dash,
+        ready: host.player.dash === true,
+        reads: this.openReads(host, cand.c.id) + 1,
+        ok,
+      });
+    }
+    return ok;
+  }
+
+  private exitRollout(
+    cand: ExitCandidate,
+    host: ThreatHost,
+    reactLeft: number,
+    dash: boolean,
+  ): boolean {
     const p = host.player;
     const u = p.r;
     const c = cand.c;
@@ -1273,13 +1376,48 @@ export class DishThreats implements StageThreats, ThreatReader {
     if (cand.pulse) {
       last = Math.max(last, cand.pulse.endAt - now);
     }
+    const alertTime = c.species.params.alertTime ?? 0.75;
+    if (cand.chase) {
+      last = Math.max(last, alertTime + DISH_PRESSURE.chaseMost);
+    }
     const end = clamp(last + EXIT.after, EXIT.min, EXIT.max);
     const blockers: Array<Creature> = [];
+    const pursuers: Array<Pursuer> = [];
+    const chaseV = chaseSpeed(host.progress);
     for (const o of host.creatures) {
       if (!o.alive || (o === c && plan) || (!o.species.hazard && o.r < host.edibleR)) {
         continue;
       }
-      if (len(o.x - p.x, o.y - p.y) < top * 1.5 * end + o.r + u + len(o.vx, o.vy) * end) {
+      if (
+        len(o.x - p.x, o.y - p.y) >
+        top * 1.5 * end + o.r + u + Math.max(len(o.vx, o.vy), chaseV) * end
+      ) {
+        continue;
+      }
+      const hunting = !this.attacks.has(o.id) && o.species.behavior === "hunt";
+      if (o === c && cand.chase) {
+        pursuers.push({
+          c: o,
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          wait: alertTime,
+          stop: alertTime + DISH_PRESSURE.chaseMost,
+        });
+      } else if (hunting && (o.mode === HUNT_ALERT || o.mode === HUNT_CHASE)) {
+        const wait = o.mode === HUNT_ALERT ? Math.max(0, o.timer) : 0;
+        const ran = o.mode === HUNT_CHASE ? Math.max(0, o.timer) : 0;
+        pursuers.push({
+          c: o,
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          wait,
+          stop: wait + Math.max(0, DISH_PRESSURE.chaseMost - ran),
+        });
+      } else {
         blockers.push(o);
       }
     }
@@ -1314,6 +1452,12 @@ export class DishThreats implements StageThreats, ThreatReader {
         body.vy = p.vy;
         water.x = p.flowX ?? 0;
         water.y = p.flowY ?? 0;
+        for (const q of pursuers) {
+          q.x = q.c.x;
+          q.y = q.c.y;
+          q.vx = q.c.vx;
+          q.vy = q.c.vy;
+        }
         let clear = true;
         for (let i = 1; i * step <= end + 1e-9 && clear; i++) {
           const t = i * step;
@@ -1395,6 +1539,13 @@ export class DishThreats implements StageThreats, ThreatReader {
               break;
             }
           }
+          for (const q of clear ? pursuers : []) {
+            DishThreats.pursue(q, body, t, chaseV, step);
+            if (len(q.x - body.x, q.y - body.y) - q.c.r - u < keep) {
+              clear = false;
+              break;
+            }
+          }
         }
         if (clear) {
           any = true;
@@ -1419,6 +1570,30 @@ export class DishThreats implements StageThreats, ThreatReader {
       pairOk ||= ok[j] && ok[k] && (inward(j) || inward(k));
     }
     return keyOk && pairOk;
+  }
+
+  private static pursue(q: Pursuer, body: PlayerBody, t: number, top: number, dt: number): void {
+    if (t < q.wait) {
+      const k = Math.exp(-4 * dt);
+      q.vx *= k;
+      q.vy *= k;
+    } else if (t < q.stop) {
+      const tx = body.x + body.vx * PURSUIT_LEAD - q.x;
+      const ty = body.y + body.vy * PURSUIT_LEAD - q.y;
+      const d = len(tx, ty) || 1;
+      let ax = (tx / d) * top - q.vx;
+      let ay = (ty / d) * top - q.vy;
+      const most = DISH_PRESSURE.chaseAccel * dt;
+      const a = len(ax, ay);
+      if (a > most) {
+        ax *= most / a;
+        ay *= most / a;
+      }
+      q.vx += ax;
+      q.vy += ay;
+    }
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
   }
 
   private hazardAt(o: Creature, host: ThreatHost, dt: number, out: { x: number; y: number }): void {
