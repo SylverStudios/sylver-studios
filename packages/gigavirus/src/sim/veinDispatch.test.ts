@@ -126,9 +126,9 @@ function dispatches(sim: Sim, seconds: number): Array<Sent> {
 const NATIVE_MAX = bodyRadius(SPECIES.bcell) * 1.25;
 
 interface Kept {
-  /** Frames with more oversized red B-cells than the one keeper, or one that is not the keeper. */
+  /** Frames with more oversized red B-cells than the keeper count, or one that is not a keeper. */
   over: number;
-  /** Frames with the keeper oversized and red to her. */
+  /** Frames with a keeper oversized and red to her. */
   kept: number;
   /** Distinct keepers over the run. */
   keepers: number;
@@ -155,14 +155,14 @@ function keepRun(
     const big = sim.creatures.filter(
       (c) => c.alive && c.species.id === "bcell" && c.r > NATIVE_MAX + 1e-6 && c.r >= er,
     );
-    if (big.length > 1 || big.some((c) => c.id !== d.keeperId)) {
+    if (big.length > VEIN_DISPATCH.keep.count || big.some((c) => !d.keeperIds.includes(c.id))) {
       over++;
     }
-    if (big.length === 1) {
+    if (big.length > 0) {
       kept++;
     }
-    if (d.keeperId !== 0) {
-      keepers.add(d.keeperId);
+    for (const id of d.keeperIds) {
+      keepers.add(id);
     }
   }
   return { over, kept, keepers: keepers.size };
@@ -203,7 +203,7 @@ describe("Vein dispatch", () => {
 });
 
 describe("Vein dispatch's band-5 keeper", () => {
-  it("stays one body through rapid reversals", () => {
+  it("stays within its count through rapid reversals", () => {
     const sim = veinAt(52, ["bcell", "monocyte"]);
     const run = keepRun(
       sim,
@@ -215,7 +215,8 @@ describe("Vein dispatch's band-5 keeper", () => {
         lunge: false,
       }),
     );
-    expect(run).toMatchObject({ over: 0, keepers: 1 });
+    expect(run.over).toBe(0);
+    expect(run.keepers).toBeLessThanOrEqual(VEIN_DISPATCH.keep.count);
     expect(run.kept).toBeGreaterThan(600);
   });
 
@@ -226,14 +227,14 @@ describe("Vein dispatch's band-5 keeper", () => {
     expect(run.kept).toBeGreaterThan(600);
   });
 
-  it("never lets a spill re-red a second oversized body", () => {
+  it("never lets a spill re-red an oversized body past the count", () => {
     const sim = veinAt(55.5, ["bcell", "monocyte"]);
     const run = keepRun(sim, 40, ramp(55.5, 48, 36), (s) => lap(s));
     expect(run.over).toBe(0);
     expect(run.kept).toBeGreaterThan(600);
   });
 
-  it("holds one keeper through the seed-129 growth (edible 51.9, then 54.56, then 57.91)", () => {
+  it("holds to its count through the seed-129 growth (edible 51.9, then 54.56, then 57.91)", () => {
     const sim = veinAt(48, ["bcell", "monocyte"]);
     sim.applyMutation("receptor");
     const m = sim.edibleRadius() / sim.player.r;
@@ -243,7 +244,8 @@ describe("Vein dispatch's band-5 keeper", () => {
       (t) => seed129(t) / m,
       (s) => lap(s),
     );
-    expect(run).toMatchObject({ over: 0, keepers: 1 });
+    expect(run.over).toBe(0);
+    expect(run.keepers).toBeLessThanOrEqual(VEIN_DISPATCH.keep.count);
     expect(run.kept).toBeGreaterThan(300);
   });
 
@@ -251,13 +253,13 @@ describe("Vein dispatch's band-5 keeper", () => {
     const sim = veinAt(51.3, ["bcell", "monocyte"], 129);
     sim.applyMutation("receptor");
     const d = threats(sim).dispatch;
-    for (let i = 0; i < 40 * 60 && d.keeperId === 0; i++) {
+    for (let i = 0; i < 40 * 60 && d.keeperIds.length === 0; i++) {
       sim.setPlayerRadius(51.3);
       sim.setView(phone(sim));
       sim.step(dt, lap(sim));
       sim.drainEvents();
     }
-    const k = sim.creatures.find((c) => c.id === d.keeperId)!;
+    const k = sim.creatures.find((c) => c.id === d.keeperIds[0])!;
     expect(k).toBeDefined();
     for (const c of sim.creatures) {
       c.alive = c === k;
