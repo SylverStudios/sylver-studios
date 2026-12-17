@@ -33,6 +33,9 @@ export interface TwistHost {
   shrinkCreature(c: Creature, frac: number, source: string): void;
   hurtPlayer(fromX: number, fromY: number, arcId?: number): boolean;
   mods?: RunModifiers;
+  /** Species whose first sight has been announced, and when the last one was. */
+  debuted?: ReadonlySet<string>;
+  debutAt?: number;
 }
 
 export interface TwistBody {
@@ -51,6 +54,8 @@ export interface StageTwist {
   botSteer?(player: { x: number; y: number; r: number }, out: Vec2): void;
   /** Whether an off-screen creature of a species not yet introduced stops holding the debut ladder. */
   waivesIntro?(c: Creature): boolean;
+  /** Whether a first sight of this creature is announced ahead of others waiting in view. */
+  debutsFirst?(c: Creature): boolean;
 }
 
 export type TwistFactory = (arenaR: number) => StageTwist;

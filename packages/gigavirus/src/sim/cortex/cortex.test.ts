@@ -1418,6 +1418,58 @@ describe("the Cortex warning clock", () => {
   }
 });
 
+interface CalloutFaults {
+  early: Array<string>;
+  onTop: Array<string>;
+}
+
+/**
+ * The stationary two-stage hold, then full steering from frame 3900 on a slowly turning
+ * heading: every alert, chase and link from a gated species, and every first-sight callout.
+ */
+function calloutFaults(seed: number): CalloutFaults {
+  const gate = CORTEX_SPECIES.microglia.minProgress ?? 0;
+  const sim = cortexSim(seed, buildModifiers({}, "classic", 5));
+  sim.godMode = true;
+  const s = sim.stage;
+  const announced = new Set<string>();
+  const early: Array<string> = [];
+  const onTop: Array<string> = [];
+  let frame = 0;
+  for (const progress of [gate - 0.08, gate + 0.2]) {
+    const r = s.startRadius + (s.criticalRadius - s.startRadius) * progress;
+    for (let i = 0; i < 60 * 60; i++, frame++) {
+      sim.setPlayerRadius(r);
+      sim.setView(viewFor(sim));
+      const a = seed * 2.4 + (0.4 * (frame - 3900)) / 60;
+      const input = frame > 3900 ? { moveX: Math.cos(a), moveY: Math.sin(a), lunge: false } : idle;
+      const p = sim.player;
+      for (const e of stepN(sim, 1, input)) {
+        if (e.type === "threatDebut") {
+          announced.add(e.species);
+          const c = sim.creatures.find((x) => x.id === e.id);
+          if (c && len(c.x - p.x, c.y - p.y) - c.r - p.r <= 0) {
+            onTop.push(`${e.species} ${sim.time.toFixed(2)}`);
+          }
+        }
+        const ids =
+          e.type === "alert" || e.type === "huntChase"
+            ? [e.id]
+            : e.type === "linkTell"
+              ? [e.a, e.b]
+              : [];
+        for (const id of ids) {
+          const c = sim.creatures.find((x) => x.id === id);
+          if (c && (c.species.minProgress ?? 0) > 0 && !announced.has(c.species.id)) {
+            early.push(`${e.type} ${c.species.id} ${sim.time.toFixed(2)}`);
+          }
+        }
+      }
+    }
+  }
+  return { early, onTop };
+}
+
 describe("the Cortex debut ladder", () => {
   it("debuts microglia for a player who never looks at the webs, one first sight per 3 s", () => {
     const gate = CORTEX_SPECIES.microglia.minProgress ?? 0;
@@ -1468,6 +1520,12 @@ describe("the Cortex debut ladder", () => {
     expect(stalled).toEqual([]);
     expect(unseenWebs).toBeGreaterThan(0);
   }, 120_000);
+
+  it("lets no species alert, chase or link before its own callout, and calls none out on top of her", () => {
+    for (const seed of [17, 19, 24]) {
+      expect({ seed, ...calloutFaults(seed) }).toEqual({ seed, early: [], onTop: [] });
+    }
+  }, 60_000);
 });
 
 describe("Resistance in The Cortex", () => {

@@ -83,6 +83,7 @@ export const CORTEX_AIM = {
   rimStep: 0.05,
   rimHorizon: 3,
   rimInset: 16,
+  unannouncedGap: 3,
   denyFrom: 1,
   denyFromTouch: 2,
   denyAt: [0.2, 0.5, 0.8, 1] as const,
@@ -342,6 +343,11 @@ export function rimCrossing(
   return null;
 }
 
+/** Whether a creature's species has had its first sight announced: ungated species always have. */
+export function debuted(c: Creature, host: { debuted?: ReadonlySet<string> }): boolean {
+  return (c.species.minProgress ?? 0) <= 0 || host.debuted?.has(c.species.id) !== false;
+}
+
 function isMicroglia(c: Creature): boolean {
   return c.species === CORTEX_SPECIES.microglia;
 }
@@ -444,6 +450,10 @@ export class CortexAim {
     if (!host.active || c.r < host.edibleR || c.stun > 0) {
       return;
     }
+    if (!debuted(c, host)) {
+      this.keepClear(c, host, out);
+      return;
+    }
     const mover = this.movers.find((m) => m.id === c.id);
     if (mover) {
       this.station(c, mover, host, out);
@@ -466,6 +476,7 @@ export class CortexAim {
       t < this.nextAt ||
       this.intercepts.has(c.id) ||
       this.resting(c.id, t) ||
+      !debuted(c, host) ||
       (this.chaseTry.get(c.id) ?? Number.NEGATIVE_INFINITY) > t ||
       !this.readable(c, host) ||
       gate.age(c.id, t) < CORTEX_AIM.seenBefore ||
@@ -763,6 +774,20 @@ export class CortexAim {
     this.seekAt(c, tx, ty, c.species.params.speed * CORTEX_AIM.stalkSpeed, host, out);
   }
 
+  /** A red hunter whose first sight is still to be announced keeps its distance from her. */
+  private keepClear(c: Creature, host: ThreatHost, out: Steer): void {
+    const p = host.player;
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    const d = len(dx, dy) || 1;
+    const room = p.r * CORTEX_AIM.unannouncedGap;
+    if (c.species.params.speed <= 0 || d - c.r - p.r >= room) {
+      return;
+    }
+    const away = d + room;
+    this.seekAt(c, p.x + (dx / d) * away, p.y + (dy / d) * away, c.species.params.speed, host, out);
+  }
+
   private seekAt(
     c: Creature,
     tx: number,
@@ -800,7 +825,12 @@ export class CortexAim {
     const band = aimBand(p.r);
     const route = this.route(host);
     const free = (c: Creature): boolean =>
-      c.alive && isInterneuron(c) && c.r >= host.edibleR && c.stun <= 0 && !arena.arcs.busy(c.id);
+      c.alive &&
+      isInterneuron(c) &&
+      debuted(c, host) &&
+      c.r >= host.edibleR &&
+      c.stun <= 0 &&
+      !arena.arcs.busy(c.id);
     let rim = keep.find((m) => m.kind === "rim");
     if (!rim && this.ride >= CORTEX_AIM.rimRide && route) {
       rim = this.pickRider(host, free, route.sp);
@@ -1029,6 +1059,7 @@ export class CortexAim {
       if (
         !c.alive ||
         !isMicroglia(c) ||
+        !debuted(c, host) ||
         c.r < host.edibleR ||
         c.stun > 0 ||
         this.intercepts.has(c.id) ||

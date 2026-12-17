@@ -606,19 +606,32 @@ export class Sim {
     if (this.time - this.lastDebut < gap) {
       return;
     }
+    const twist = this.twist;
+    const c =
+      (twist?.debutsFirst && this.debutInView((d) => twist.debutsFirst?.(d) === true)) ||
+      this.debutInView(null);
+    if (c) {
+      this.seenThreats.add(c.species.id);
+      this.lastDebut = this.time;
+      this.emit({ type: "threatDebut", id: c.id, species: c.species.id, x: c.x, y: c.y });
+    }
+  }
+
+  private debutInView(only: ((c: Creature) => boolean) | null): Creature | undefined {
     const v = this.view;
     for (const c of this.creatures) {
       const def = c.species;
       if (!c.alive || (def.minProgress ?? 0) <= 0 || this.seenThreats.has(def.id)) {
         continue;
       }
+      if (only && !only(c)) {
+        continue;
+      }
       if (c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h) {
-        this.seenThreats.add(def.id);
-        this.lastDebut = this.time;
-        this.emit({ type: "threatDebut", id: c.id, species: def.id, x: c.x, y: c.y });
-        return;
+        return c;
       }
     }
+    return undefined;
   }
 
   private stepPlayer(dt: number, input: SimInput): void {
@@ -2822,6 +2835,8 @@ export class Sim {
       shrinkCreature: (c, frac, source) => this.shrinkCreature(c, frac, source),
       hurtPlayer: (x, y, arcId) => this.hurtPlayer(x, y, "arc", arcId),
       mods: this.mods,
+      debuted: this.seenThreats,
+      debutAt: this.lastDebut,
     };
   }
 }

@@ -294,7 +294,16 @@ describe("the Cortex aim", () => {
     const R = sim.arenaR;
     p.x = Math.cos(-0.9) * (R - p.r - 4);
     p.y = Math.sin(-0.9) * (R - p.r - 4);
-    const inter = sim.debugSpawn("interneuron", Math.cos(0.45) * 870, Math.sin(0.45) * 870, 40);
+    const inter = sim.debugSpawn("interneuron", p.x - 250, p.y, 40);
+    follow(sim);
+    sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+    expect(sim.drainEvents()).toContainEqual(
+      expect.objectContaining({ type: "threatDebut", species: "interneuron" }),
+    );
+    inter.x = Math.cos(0.45) * 870;
+    inter.y = Math.sin(0.45) * 870;
+    inter.vx = 0;
+    inter.vy = 0;
     const node = sim.debugSpawn("neuron", Math.cos(0.5) * 620, Math.sin(0.5) * 620, 60);
     inter.noCull = true;
     node.noCull = true;

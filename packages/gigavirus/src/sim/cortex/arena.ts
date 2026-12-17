@@ -9,6 +9,7 @@ import { underControl } from "../threatGate.ts";
 import type { StageTwist, TwistHost, Vec2 } from "../twists.ts";
 import type { Creature, ViewRect } from "../types.ts";
 import type { SimEvent } from "../events.ts";
+import { debuted } from "./aim.ts";
 import type { AimArena, LinkTarget, LinkTiming } from "./aim.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { CORTEX_STAGE } from "./stage.ts";
@@ -176,6 +177,7 @@ export class CortexArena implements StageTwist, AimArena {
   creatureZaps = 0;
   aim: { luring(id: number): boolean } | null = null;
   private readonly told = new Map<number, boolean>();
+  private readonly drawnUnannounced = new Set<number>();
   private readonly nodes: Array<Creature> = [];
   private host: TwistHost | null = null;
   private readonly arcHost: ArcHost;
@@ -438,6 +440,7 @@ export class CortexArena implements StageTwist, AimArena {
       this.relink(host);
     }
     this.settleWebs(host);
+    this.holdUnannounced(host);
     this.keepBossGrownLarge(host);
     this.regrow(host, dt);
     this.schedule(host);
@@ -576,6 +579,10 @@ export class CortexArena implements StageTwist, AimArena {
         l.next = t + 0.35;
         continue;
       }
+      if (host.phase === "feed" && (!debuted(a, host) || !debuted(b, host))) {
+        l.next = t + this.rng.range(0.3, 0.9);
+        continue;
+      }
       const d = segDist(a.x, a.y, b.x, b.y, p.x, p.y);
       if (d > screen * SYNAPSE.activeScreens) {
         l.next = t + this.rng.range(0.8, 2.4);
@@ -634,7 +641,14 @@ export class CortexArena implements StageTwist, AimArena {
       }
       const a = host.creatureById(l.a);
       const b = host.creatureById(l.b);
-      if (!a?.alive || !b?.alive || a.r < edibleR || b.r < edibleR) {
+      if (
+        !a?.alive ||
+        !b?.alive ||
+        a.r < edibleR ||
+        b.r < edibleR ||
+        !debuted(a, host) ||
+        !debuted(b, host)
+      ) {
         continue;
       }
       const neurons = a.species === CORTEX_SPECIES.neuron && b.species === CORTEX_SPECIES.neuron;
@@ -726,9 +740,41 @@ export class CortexArena implements StageTwist, AimArena {
     return arc;
   }
 
+  /**
+   * A swimmer whose species is still to be called out never comes into view while the last
+   * first sight's 3 s slot is running: one that would is taken back before it is ever drawn,
+   * so each hunter appears only when its own callout can be made with room to read it.
+   */
+  private holdUnannounced(host: TwistHost): void {
+    if (host.phase !== "feed" || !host.debuted) {
+      return;
+    }
+    const v = host.view;
+    const busy =
+      host.time - (host.debutAt ?? Number.NEGATIVE_INFINITY) <
+      (CORTEX_STAGE.director?.debutGap ?? 0);
+    for (const c of host.creatures) {
+      if (!c.alive || debuted(c, host) || !this.debutsFirst(c) || this.drawnUnannounced.has(c.id)) {
+        continue;
+      }
+      if (c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h) {
+        if (busy) {
+          host.despawn(c);
+        } else {
+          this.drawnUnannounced.add(c.id);
+        }
+      }
+    }
+  }
+
   /** The Cortex's webs are anchored: one placed off screen never drifts in, so it never holds the debut ladder. */
   waivesIntro(c: Creature): boolean {
     return c.species.behavior === "anchor";
+  }
+
+  /** A swimmer that can come to her is called out before a web, which never can. */
+  debutsFirst(c: Creature): boolean {
+    return c.species.behavior !== "anchor";
   }
 
   private watchPreview(host: TwistHost): void {
