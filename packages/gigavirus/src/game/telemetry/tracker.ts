@@ -21,6 +21,8 @@ type StrikerFields = Pick<
 export interface FrameClock {
   rawMs: number;
   workMs: number;
+  /** WebGL draw calls the frame issued. */
+  draws?: number;
 }
 
 export type TrackedSim = Pick<
@@ -136,6 +138,8 @@ export class PlaytestTracker {
   private frameTime = 0;
   private lateFrames = 0;
   private readonly workMs: Array<number> = [];
+  private draws = 0;
+  private drawFrames = 0;
   private lastDash = Number.NEGATIVE_INFINITY;
   private fatalLink: AttackLink | null = null;
   private scheme = "";
@@ -174,6 +178,8 @@ export class PlaytestTracker {
     this.lookFrame = -2;
     this.lateFrames = 0;
     this.workMs.length = 0;
+    this.draws = 0;
+    this.drawFrames = 0;
     this.firstSight.clear();
     this.lastTime = sim.time;
     this.nextSample = sim.time + SAMPLE_EVERY;
@@ -263,23 +269,37 @@ export class PlaytestTracker {
     if (clock) {
       this.lateFrames += clock.rawMs > LATE_MS ? 1 : 0;
       this.workMs.push(clock.workMs);
+      if (clock.draws !== undefined) {
+        this.draws += clock.draws;
+        this.drawFrames++;
+      }
     }
     if (this.open && active(sim.phase) && sim.time >= this.nextSample) {
       while (this.nextSample <= sim.time) {
         this.nextSample += SAMPLE_EVERY;
       }
-      this.emit("sample", {
+      const sample: EventFields["sample"] = {
         ...this.where(sim),
         r: p.r,
         dc: Math.hypot(p.x, p.y) / sim.arenaR,
         big: this.largerInView(sim),
+        on: this.bodiesInView(sim),
         fps: this.frameTime > 0 ? this.frames / this.frameTime : 0,
         ...this.clockFields(),
-      });
+      };
+      if (sim.view.screen) {
+        sample.zoom = hundredths(sim.view.screen.w / sim.view.w);
+      }
+      if (this.drawFrames > 0) {
+        sample.draws = hundredths(this.draws / this.drawFrames);
+      }
+      this.emit("sample", sample);
       this.frames = 0;
       this.frameTime = 0;
       this.lateFrames = 0;
       this.workMs.length = 0;
+      this.draws = 0;
+      this.drawFrames = 0;
     }
     if (active(sim.phase)) {
       this.livePhase = sim.phase;
@@ -672,6 +692,16 @@ export class PlaytestTracker {
   private edge(sim: TrackedSim): number {
     const p = sim.player;
     return Math.max(0, sim.arenaR - Math.hypot(p.x, p.y) - p.r);
+  }
+
+  private bodiesInView(sim: TrackedSim): number {
+    let n = 0;
+    for (const c of sim.creatures) {
+      if (c.alive && inView(sim.view, c.x, c.y)) {
+        n++;
+      }
+    }
+    return n;
   }
 
   private largerInView(sim: TrackedSim): number {

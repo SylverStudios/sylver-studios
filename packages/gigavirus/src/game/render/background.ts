@@ -340,9 +340,13 @@ export class DishBackground {
     const { w, h } = services.layout;
     this.bakeOrigin[0] = Math.floor((s.camX - w / 2 / s.zoom) / 2) - 1;
     this.bakeOrigin[1] = Math.floor((s.camY - h / 2 / s.zoom) / 2) - 1;
-    const bw = Math.max(this.bake.width, Math.ceil(w / s.zoom / 2) + 3);
-    const bh = Math.max(this.bake.height, Math.ceil(h / s.zoom / 2) + 3);
-    if (bw !== this.bake.width || bh !== this.bake.height) {
+    const needW = Math.ceil(w / s.zoom / 2) + 3;
+    const needH = Math.ceil(h / s.zoom / 2) + 3;
+    let bw = this.bake.width;
+    let bh = this.bake.height;
+    if (needW > bw || needH > bh || needW * needH * 2 < bw * bh) {
+      bw = needW;
+      bh = needH;
       this.bake.setSize(bw, bh);
     }
     this.bakeSize[0] = bw;
