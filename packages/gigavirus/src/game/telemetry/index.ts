@@ -1,0 +1,342 @@
+import type { SimEvent } from "../../sim/events.ts";
+import type { RunResult } from "../../sim/meta/run.ts";
+import { DISH_PRESSURE } from "../../sim/dishPressure.ts";
+import type { Sim } from "../../sim/sim.ts";
+import { STAGES } from "../../sim/stages.ts";
+import { TUNING } from "../../sim/tuning.ts";
+import type { ViewZone } from "../../sim/types.ts";
+import { run } from "../run.ts";
+import { services } from "../services.ts";
+import { PlaytestClient } from "./client.ts";
+import type { Reply, Transport } from "./client.ts";
+import { buildEvent, ID_PATTERN, PLAYTEST_PATH, PROBE_TIMEOUT_MS } from "./schema.ts";
+import type { EventFields, EventName } from "./schema.ts";
+import { PlaytestTracker } from "./tracker.ts";
+
+declare const __GV_BUILD__: string;
+
+const BUILD = typeof __GV_BUILD__ === "string" ? __GV_BUILD__ : "unknown";
+const FLUSH_MS = 10_000;
+const IID_KEY = "gigavirus.playtest.iid";
+const WHO_KEY = "gigavirus.playtest.who";
+
+let client: PlaytestClient | null = null;
+let tracker: PlaytestTracker | null = null;
+let stageSim: Sim | null = null;
+let runId = "";
+let runStartedAt = 0;
+let tuning = "";
+
+function now(): number {
+  return performance.now();
+}
+
+function newId(): string {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function readKey(key: string): string {
+  try {
+    return localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeKey(key: string, value: string): void {
+  try {
+    if (value) {
+      localStorage.setItem(key, value);
+    } else {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // Private mode or storage off: the values only last for this page.
+  }
+}
+
+/**
+ * The tester alias from ?who=Alias, else the one this device remembers; ?who=-
+ * forgets it at once. Nothing is stored until the playtest server answers.
+ */
+interface Alias {
+  who: string;
+  /** A new alias from the URL, to remember once the server answers. */
+  keep: boolean;
+}
+
+function alias(param: string | null): Alias {
+  if (param === "-") {
+    writeKey(WHO_KEY, "");
+    return { who: "", keep: false };
+  }
+  const name = (param ?? "")
+    .replaceAll(/[^\w .-]/g, "")
+    .trim()
+    .slice(0, 24);
+  return name ? { who: name, keep: true } : { who: readKey(WHO_KEY), keep: false };
+}
+
+/** Platform and browser family only, such as "android-chrome". */
+function device(): string {
+  const ua = navigator.userAgent;
+  const os =
+    /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+      ? "ios"
+      : /Android/.test(ua)
+        ? "android"
+        : /CrOS/.test(ua)
+          ? "chromeos"
+          : /Windows/.test(ua)
+            ? "windows"
+            : /Macintosh|Mac OS X/.test(ua)
+              ? "mac"
+              : /Linux/.test(ua)
+                ? "linux"
+                : "other";
+  const browser = /Edg\//.test(ua)
+    ? "edge"
+    : /Firefox\/|FxiOS/.test(ua)
+      ? "firefox"
+      : /Chrome\/|CriOS/.test(ua)
+        ? "chrome"
+        : /Safari\//.test(ua)
+          ? "safari"
+          : "other";
+  return `${os}-${browser}`;
+}
+
+function hash(text: string): string {
+  let h = 0x81_1c_9d_c5;
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01_00_01_93);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+function bundle(): string {
+  const src = document.querySelector<HTMLScriptElement>("script[type=module][src]")?.src ?? "";
+  return src.slice(src.lastIndexOf("/") + 1);
+}
+
+async function reply(r: Response): Promise<Reply> {
+  return { ok: r.ok, status: r.status, text: await r.text() };
+}
+
+async function probe(url: string): Promise<Reply> {
+  const abort = new AbortController();
+  const timer = window.setTimeout(() => abort.abort(), PROBE_TIMEOUT_MS);
+  try {
+    return await reply(
+      await fetch(url, { cache: "no-store", redirect: "error", signal: abort.signal }),
+    );
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function browser(): Transport {
+  return {
+    get: probe,
+    post: async (url, body) =>
+      reply(
+        await fetch(url, {
+          method: "POST",
+          body,
+          redirect: "error",
+          keepalive: body.length < 60_000,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    beacon: (url, body) =>
+      typeof navigator.sendBeacon === "function" &&
+      navigator.sendBeacon(url, new Blob([body], { type: "text/plain;charset=UTF-8" })),
+    defer: (work) => {
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(work, { timeout: 1000 });
+      } else {
+        window.setTimeout(work, 0);
+      }
+    },
+    now,
+  };
+}
+
+function live(): PlaytestClient | null {
+  return client && client.state !== "off" ? client : null;
+}
+
+function emit<K extends EventName>(type: K, fields: EventFields[K]): void {
+  const c = live();
+  if (!c) {
+    return;
+  }
+  c.record(
+    buildEvent(type, fields, {
+      t: stageSim?.time ?? 0,
+      at: now(),
+      run: runId,
+      stage: stageSim?.stage.id ?? "",
+    }),
+  );
+  if (type === "stageEnd" || type === "runEnd") {
+    c.soon();
+  }
+}
+
+function inputMode(): string {
+  return services.layout.touch ? "touch" : "mouse+keys";
+}
+
+function startSession(): void {
+  if (client || typeof window === "undefined") {
+    return;
+  }
+  const url = new URL(PLAYTEST_PATH, document.baseURI);
+  if (url.origin !== window.location.origin) {
+    return;
+  }
+  const { who, keep } = alias(new URLSearchParams(window.location.search).get("who"));
+  tuning = hash(JSON.stringify({ TUNING, DISH_PRESSURE, STAGES }));
+  client = new PlaytestClient(url.href, { sid: newId(), build: BUILD }, browser());
+  tracker = new PlaytestTracker(emit);
+  emit("session", {
+    build: BUILD,
+    tuning,
+    bundle: bundle(),
+    who,
+    device: device(),
+    vw: window.innerWidth,
+    vh: window.innerHeight,
+    dpr: window.devicePixelRatio || 1,
+    touch: services.layout.touch,
+    input: inputMode(),
+    settings: { ...services.save.data.settings },
+    debug: services.debug,
+    bot: Number.isFinite(services.bot),
+    started: new Date().toISOString(),
+  });
+  void client.probe(() => {
+    const known = readKey(IID_KEY);
+    const iid = ID_PATTERN.test(known) ? known : newId();
+    writeKey(IID_KEY, iid);
+    if (keep) {
+      writeKey(WHO_KEY, who);
+    }
+    return { iid, who };
+  });
+  window.setInterval(() => void live()?.flush(), FLUSH_MS);
+  window.addEventListener("pagehide", () => live()?.beacon());
+  document.addEventListener("visibilitychange", () => {
+    const hidden = document.visibilityState === "hidden";
+    emit("page", { state: hidden ? "hidden" : "visible" });
+    if (hidden && stageSim) {
+      tracker?.part(stageSim);
+    }
+    if (hidden) {
+      live()?.beacon();
+    }
+  });
+}
+
+function startRun(sim: Sim, granted: ReadonlyArray<string>): void {
+  if (!live()) {
+    return;
+  }
+  if (runId && stageSim) {
+    endRun(stageSim, null);
+  }
+  runId = newId();
+  runStartedAt = now();
+  stageSim = sim;
+  const save = services.save.data;
+  const meta = save.meta;
+  const config = run.ctx?.config;
+  emit("runStart", {
+    seed: sim.seed,
+    tuning,
+    strain: config?.strain ?? "classic",
+    resistance: config?.resistance ?? 0,
+    attempt: save.stats.runs,
+    tier: Object.values(meta.genes).reduce((a, b) => a + b, 0),
+    deaths: save.stats.deaths,
+    wins: save.stats.wins,
+    cleared: save.stats.stagesCleared,
+    best: save.stats.bestScore,
+    dna: meta.dna,
+    genes: meta.genes,
+    strains: meta.strains.length,
+    feats: meta.feats.length,
+    dashed: meta.dashed,
+    onboarded: meta.onboardingDone,
+    granted: [...granted],
+    input: inputMode(),
+    vw: window.innerWidth,
+    vh: window.innerHeight,
+    settings: { ...services.save.data.settings },
+    debug: services.debug,
+    bot: Number.isFinite(services.bot),
+  });
+}
+
+function startStage(sim: Sim): void {
+  if (!live() || !tracker) {
+    return;
+  }
+  if (!runId) {
+    startRun(sim, []);
+  }
+  if (stageSim && stageSim !== sim) {
+    tracker.end(stageSim, "left");
+  }
+  stageSim = sim;
+  tracker.begin(sim);
+}
+
+function frame(
+  sim: Sim,
+  events: ReadonlyArray<SimEvent>,
+  deltaMs: number,
+  zones: ReadonlyArray<ViewZone>,
+): void {
+  if (tracker && sim === stageSim && live()) {
+    tracker.frame(sim, events, deltaMs / 1000, run.input.scheme, zones);
+  }
+}
+
+function event<K extends EventName>(type: K, fields: EventFields[K]): void {
+  emit(type, fields);
+}
+
+function endRun(sim: Sim, result: RunResult | null): void {
+  if (!runId || !live()) {
+    return;
+  }
+  const ending = result?.ending ?? "quit";
+  tracker?.end(sim, ending === "victory" ? "clear" : ending);
+  emit("runEnd", {
+    result: ending,
+    score: result?.score ?? Math.round(sim.score),
+    cleared: result?.stagesCleared ?? sim.run.stagesCleared,
+    reached: sim.stage.id,
+    cause: result?.cause ?? "",
+    dna: result?.dna.total ?? 0,
+    simS: sim.run.timeAlive,
+    wallClockS: (now() - runStartedAt) / 1000,
+    mut: Object.fromEntries(sim.stacks),
+  });
+  runId = "";
+  stageSim = null;
+}
+
+function flush(): void {
+  void live()?.flush();
+}
+
+/**
+ * The only telemetry surface the game calls. Every call is a no-op until
+ * startSession() finds a playtest server, and stays one when there is none.
+ */
+export const telemetry = { startSession, startRun, startStage, frame, event, endRun, flush };

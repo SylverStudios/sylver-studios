@@ -26,7 +26,7 @@ import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
-import { DishRail, DishTells, dishBend } from "../render/dishThreatsFx.ts";
+import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
 import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
@@ -47,6 +47,7 @@ import { flashScale, flickerRate, haptic, services } from "../services.ts";
 import { hud } from "./hudBus.ts";
 import { createStageFx } from "../stages/stageFx.ts";
 import type { StageFx } from "../stages/stageFx.ts";
+import { telemetry } from "../telemetry/index.ts";
 import { transitionTo } from "./TransitionScene.ts";
 
 let active: PlayScene | null = null;
@@ -130,6 +131,7 @@ export class PlayScene extends Phaser.Scene {
   private onboardStep = 0;
   private onboardTimer = 0;
   private surgeLine: { x: number; y: number; tx: number; ty: number; t: number } | null = null;
+  private bossAlert: PlayHandle | null = null;
   private stageFx: StageFx | null = null;
   private mutFx!: MutationFx;
   private senseArrows!: SenseArrows;
@@ -184,6 +186,10 @@ export class PlayScene extends Phaser.Scene {
     });
     this.sim.fadeShots = services.fadeShots;
     const granted = ctx.applyStart(this.sim);
+    if (!arriving) {
+      telemetry.startRun(this.sim, granted);
+    }
+    telemetry.startStage(this.sim);
     run.sim = this.sim;
     run.paused = false;
     run.frozen = true;
@@ -209,6 +215,8 @@ export class PlayScene extends Phaser.Scene {
     this.onboardStep = meta.onboardingDone || arriving ? (meta.dashed ? 99 : 2.5) : 0;
     this.onboardTimer = 0;
     this.surgeLine = null;
+    this.bossAlert?.stop();
+    this.bossAlert = null;
     this.thumb = null;
     this.flipNow = false;
     this.fleeCue = false;
@@ -261,6 +269,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
+    this.creatures.skinOf = (c) => rotiferSkin(this.sim, c);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -507,7 +516,8 @@ export class PlayScene extends Phaser.Scene {
       i.lungeAtCursor = false;
       const aim = bot ? null : this.playInput.aim(atCursor);
       sim.setView(this.viewRect());
-      sim.setControlZones(this.controlZones());
+      const zones = this.controlZones();
+      sim.setControlZones(zones);
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
       const tracker = run.ctx?.tracker;
       tracker?.observe(sim);
@@ -522,6 +532,7 @@ export class PlayScene extends Phaser.Scene {
         tracker?.onEvent(e, sim);
         this.handle(e);
       }
+      telemetry.frame(sim, events, deltaMs, zones);
       this.checkUnlocks();
     }
     this.flipTicks = Math.max(0, this.flipTicks - dtReal * 12);
@@ -1307,11 +1318,20 @@ export class PlayScene extends Phaser.Scene {
         services.audio.play(DISH_RELEASE[e.kind]);
         break;
       }
-      case "heldBack": {
+      case "heldBack":
+      case "attackLock": {
         break;
       }
       case "tellCancel": {
+        this.windUps.get(e.id)?.stop();
+        this.windUps.delete(e.id);
         hud().clearMark(e.id);
+        this.veinFx.handle(e);
+        if (e.id === this.sim.boss?.id) {
+          this.bossAlert?.stop();
+          this.bossAlert = null;
+          this.surgeLine = null;
+        }
         break;
       }
       case "bossSpawn": {
@@ -1331,7 +1351,8 @@ export class PlayScene extends Phaser.Scene {
           }
         } else if (e.kind === "surge") {
           this.surgeLine = { x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0.85 };
-          services.audio.play("sfx.enemy.alert", { rate: 0.7 });
+          this.bossAlert?.stop();
+          this.bossAlert = services.audio.play("sfx.enemy.alert", { rate: 0.7 });
         } else {
           services.audio.play("sfx.enemy.alert", { rate: 1.2, volume: 0.6 });
         }
@@ -1615,6 +1636,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   onDraftPicked(id: string, evolution: boolean): void {
+    telemetry.event("pick", { id, evolution });
     this.controls.resume();
     if (evolution) {
       this.sim.applyEvolution(id);

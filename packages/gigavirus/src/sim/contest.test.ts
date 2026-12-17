@@ -100,6 +100,17 @@ function nextSeed(sim: Sim): Creature | undefined {
   return undefined;
 }
 
+function openWater(sim: Sim, bearing?: number): number {
+  const boss = sim.bossCreature()!;
+  const a = bearing ?? Math.atan2(-boss.y, -boss.x);
+  const gap = boss.r + sim.player.r + 300;
+  sim.player.x = boss.x + Math.cos(a) * gap;
+  sim.player.y = boss.y + Math.sin(a) * gap;
+  sim.player.vx = 0;
+  sim.player.vy = 0;
+  return a;
+}
+
 function catchOne(sim: Sim): Array<SimEvent> {
   const s = nextSeed(sim);
   expect(s).toBeDefined();
@@ -127,7 +138,7 @@ describe("the Colony feed fight", () => {
     }
   });
 
-  it("each catch takes 4.5% of her starting area and grants 1.4% of the entry area, scaled by biomass", () => {
+  it("each catch takes 3% of her starting area and grants 1.4% of the entry area, scaled by biomass", () => {
     const sim = colonySim(["enzymes"]);
     sim.godMode = true;
     const boss = sim.bossCreature()!;
@@ -189,8 +200,8 @@ describe("the Colony feed fight", () => {
       }
     }
     expect(order).toEqual(["bossSplit", "bossBloom", "bossEdible"]);
-    expect(catches).toBeGreaterThanOrEqual(18);
-    expect(catches).toBeLessThanOrEqual(24);
+    expect(catches).toBeGreaterThanOrEqual(26);
+    expect(catches).toBeLessThanOrEqual(32);
   });
 
   it("the Hunt runs straight away at 0.5x swim speed, slides on the wall and fires nothing new", () => {
@@ -444,9 +455,11 @@ describe("the Colony feed fight", () => {
       }
     }
     expect(rSplit).toBeGreaterThan(0);
+    const bearing = openWater(sim);
     const sizes: Array<number> = [];
     let grown = false;
     for (let i = 0; i < 1800 && sizes.length < 2; i++) {
+      openWater(sim, bearing);
       for (const e of watchN(sim, 1)) {
         if (e.type === "colonyAttack" && e.kind === "pod" && e.phase === "fire") {
           const pod = sim.creatureById(e.id)!;
@@ -473,8 +486,10 @@ describe("the Colony feed fight", () => {
     for (let i = 0; i < 40 && col.phase() < 1; i++) {
       catchOne(sim);
     }
+    const bearing = openWater(sim);
     let pod: Creature | undefined;
     for (let i = 0; i < 1800 && !pod; i++) {
+      openWater(sim, bearing);
       for (const e of watchN(sim, 1)) {
         if (e.type === "colonyAttack" && e.kind === "pod" && e.phase === "tell") {
           pod = sim.creatureById(e.id);
@@ -788,6 +803,26 @@ describe("the Colony feed fight", () => {
     expect(col.meterSpan()).toBeGreaterThan(2.2);
   });
 
+  it("clocks a leftover Dish hazard through her fight and leaves her own attacks to her", () => {
+    const sim = colonySim();
+    fightStarted(sim);
+    const p = sim.player;
+    p.invuln = 0;
+    const n = sim.debugSpawn("needle", p.x + p.r * 0.5, p.y, 4);
+    n.age = 10;
+    n.lifetime = 3;
+    n.vx = -120;
+    n.vy = 0;
+    const events = watchN(sim, 1);
+    expect(sim.phase).toBe("boss");
+    expect(colonyOf(sim.boss)!.owns(n.id)).toBe(false);
+    expect(events.some((e) => e.type === "heldBack" && e.id === n.id)).toBe(true);
+    expect(events.some((e) => e.type === "hit" && e.byId === n.id)).toBe(false);
+    const shot = alive(sim, "pollen")[0] ?? alive(sim, "daughter")[0];
+    expect(colonyOf(sim.boss)!.owns(shot.id)).toBe(true);
+    expect(sim.stageThreats!.gate.age(shot.id, sim.time)).toBe(0);
+  });
+
   it("stops ordinary respawns while she is in the dish", () => {
     const sim = colonySim();
     sim.godMode = true;
@@ -868,10 +903,12 @@ describe("the Colony feed fight", () => {
     for (let i = 0; i < 40 && col.phase() < 1; i++) {
       catchOne(sim);
     }
+    const bearing = openWater(sim);
     let charged = -1;
     let read = false;
     let fired = -1;
     for (let i = 0; i < 2400 && fired < 0; i++) {
+      openWater(sim, bearing);
       for (const e of watchN(sim, 1)) {
         if (e.type === "colonyAttack" && e.kind === "scar" && e.phase === "charge") {
           charged = sim.time;

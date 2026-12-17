@@ -15,6 +15,7 @@ import { SummaryScene } from "./scenes/SummaryScene.ts";
 import { TitleScene } from "./scenes/TitleScene.ts";
 import { TransitionScene } from "./scenes/TransitionScene.ts";
 import { applyAudioSettings, services } from "./services.ts";
+import { telemetry } from "./telemetry/index.ts";
 import { parseDishPressure, setDishPressure } from "../sim/dishPressure.ts";
 
 declare global {
@@ -73,6 +74,7 @@ export function bootGame(): void {
   if (services.debug) {
     window.__gigavirus = game;
   }
+  telemetry.startSession();
 
   let pending = 0;
   const resize = () => {

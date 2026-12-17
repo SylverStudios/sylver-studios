@@ -1200,6 +1200,32 @@
     "loop": false
   },
   {
+    "key": "fx.dish.rotifer.gape",
+    "file": "fx.dish.rotifer.gape.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 34.4,
+    "originX": 74.5,
+    "originY": 63.7
+  },
+  {
+    "key": "fx.dish.rotifer.pull",
+    "file": "fx.dish.rotifer.pull.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 2,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 34.4,
+    "originX": 74.5,
+    "originY": 63.7
+  },
+  {
     "key": "fx.dish.vibrio.cheek",
     "file": "fx.dish.vibrio.cheek.png",
     "type": "sheet",
