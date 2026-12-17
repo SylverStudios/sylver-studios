@@ -33,6 +33,10 @@ export const COLONY = {
   seedLead: 0.55,
   owedMax: 2,
   throwTries: 4,
+  seedEnvelope: 1.08,
+  seedHop: 0.3,
+  seedHops: 2,
+  hopStep: 0.2,
   setPause: 1.5,
   firstSet: 1.2,
   phaseCuts: [1 / 3, 2 / 3] as const,
@@ -178,6 +182,7 @@ interface Seed {
   t: number;
   flight: number;
   life: number;
+  hops: number;
 }
 
 type EscortKind = "daughter" | "pod";
@@ -578,6 +583,8 @@ export class ColonyBoss implements ApexBoss {
     held: 0,
     repositions: 0,
     shortSets: 0,
+    hops: 0,
+    withdrawn: 0,
   };
   defeated = false;
 
@@ -2915,6 +2922,28 @@ export class ColonyBoss implements ApexBoss {
       const flying = s.t < s.flight;
       s.t += dt;
       const u = s.t / s.flight;
+      if (flying && u >= 1 && this.coveredAt(host, s.x, s.y, n.r * COLONY.seedEnvelope, 0)) {
+        if (s.hops < COLONY.seedHops && this.reaim(host, c, s, n)) {
+          n.x = s.ox;
+          n.y = s.oy;
+          n.vx = 0;
+          n.vy = 0;
+          this.seeds[keep++] = s;
+          continue;
+        }
+        host.emit({
+          type: "partEnd",
+          id: s.id,
+          set: s.set,
+          how: "withdrawn",
+          atMs: ms(host.time - s.at),
+        });
+        host.emit({ type: "bossReabsorb", id: n.id, x: n.x, y: n.y });
+        host.despawn(n);
+        this.owed++;
+        this.metrics.withdrawn++;
+        continue;
+      }
       if (flying && u >= 1) {
         host.emit({
           type: "partLand",
@@ -2922,6 +2951,8 @@ export class ColonyBoss implements ApexBoss {
           set: s.set,
           landMs: ms(host.time - s.at),
           skinGap: Math.round(len(s.x - c.x, s.y - c.y) - c.r),
+          x: s.x,
+          y: s.y,
         });
       }
       if (u < 1) {
@@ -2992,6 +3023,56 @@ export class ColonyBoss implements ApexBoss {
     return 60;
   }
 
+  private coveredAt(host: BossHost, x: number, y: number, r: number, tau: number): boolean {
+    const v = host.view;
+    const sx = host.playerVX * tau;
+    const sy = host.playerVY * tau;
+    for (const z of host.zones) {
+      const zx = v.x + z.x * v.w;
+      const zy = v.y + z.y * v.h;
+      const reach = z.r * v.w + r;
+      if (len(x - zx, y - zy) < reach || len(x - zx - sx, y - zy - sy) < reach) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private reaim(host: BossHost, c: Creature, s: Seed, n: Creature): boolean {
+    const [lo, hi] = this.landRange(host);
+    const a0 = Math.atan2(s.y - c.y, s.x - c.x);
+    const g0 = clamp(len(s.x - c.x, s.y - c.y) - c.r, lo, hi);
+    const step = COLONY.hopStep * this.swim;
+    const wall = host.arenaR - n.r - host.playerR;
+    const clear = host.playerR + n.r + COLONY.playerClear * this.swim;
+    for (const k of [1, -1, 2, -2, 3, -3, 4, -4]) {
+      for (const dg of [0, step, -step]) {
+        const r = c.r + clamp(g0 + dg, lo, hi);
+        const a = a0 + (k * step) / r;
+        const x = c.x + Math.cos(a) * r;
+        const y = c.y + Math.sin(a) * r;
+        if (
+          len(x, y) > wall ||
+          len(x - host.playerX, y - host.playerY) < clear ||
+          this.coveredAt(host, x, y, n.r * COLONY.seedEnvelope, COLONY.seedHop) ||
+          this.seeds.some((o) => o !== s && len(x - o.x, y - o.y) < COLONY.seedSpacing * this.swim)
+        ) {
+          continue;
+        }
+        s.ox = s.x;
+        s.oy = s.y;
+        s.x = x;
+        s.y = y;
+        s.t = 0;
+        s.flight = COLONY.seedHop;
+        s.hops++;
+        this.metrics.hops++;
+        return true;
+      }
+    }
+    return false;
+  }
+
   private landRange(host: BossHost): [number, number] {
     const lo = Math.max(this.seedR + host.playerR * 1.5 + 40, COLONY.landGap[0] * this.plain);
     let hi = COLONY.landGap[1] * this.plain;
@@ -3012,6 +3093,7 @@ export class ColonyBoss implements ApexBoss {
     from: Vec2,
     route: number,
     chosen: ReadonlyArray<Vec2>,
+    tau: number,
   ): boolean {
     const sr = this.seedR;
     if (len(x, y) > host.arenaR - sr - host.playerR) {
@@ -3020,7 +3102,7 @@ export class ColonyBoss implements ApexBoss {
     if (Math.abs(wrapAngle(Math.atan2(y - hy, x - hx) - face)) > COLONY.seedArc) {
       return false;
     }
-    if (underControl(host.view, host.zones, x, y)) {
+    if (this.coveredAt(host, x, y, sr * COLONY.seedEnvelope, tau)) {
       return false;
     }
     const px = host.playerX;
@@ -3078,7 +3160,8 @@ export class ColonyBoss implements ApexBoss {
             const a = b.a + dir * turn;
             const x = hx + Math.cos(a) * r;
             const y = hy + Math.sin(a) * r;
-            if (this.landOk(host, c, hx, hy, face, x, y, b, b.route, out)) {
+            const tau = COLONY.seedFlight + i * COLONY.seedStagger;
+            if (this.landOk(host, c, hx, hy, face, x, y, b, b.route, out, tau)) {
               found = { x, y, r, a, route: b.route + len(x - b.x, y - b.y), dir: b.dir };
               at = e;
               break;
@@ -3142,6 +3225,7 @@ export class ColonyBoss implements ApexBoss {
         t: -i * COLONY.seedStagger,
         flight: COLONY.seedFlight,
         life: COLONY.seedLife,
+        hops: 0,
       });
     }
     for (const s of chosen) {

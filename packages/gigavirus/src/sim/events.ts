@@ -92,12 +92,20 @@ export type SimEvent =
       size: number;
       parts: Array<{ id: number; plannedCrossMs?: number }>;
     }
-  | { type: "partLand"; id: number; set: number; landMs: number; skinGap: number }
+  | {
+      type: "partLand";
+      id: number;
+      set: number;
+      landMs: number;
+      skinGap: number;
+      x: number;
+      y: number;
+    }
   | {
       type: "partEnd";
       id: number;
       set: number;
-      how: "caught" | "expired" | "early";
+      how: "caught" | "expired" | "early" | "withdrawn";
       atMs: number;
       crossedMs?: number;
     }
