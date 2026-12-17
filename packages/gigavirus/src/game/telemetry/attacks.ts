@@ -91,6 +91,14 @@ export class AttackLedger {
       case "enemyWindup":
         this.start(sim, e.id, e.kind);
         break;
+      case "alert":
+        if (sim.creatureById(e.id)?.species.behavior === "hunt") {
+          this.start(sim, e.id, "chase");
+        }
+        break;
+      case "huntChase":
+        this.release(sim, e.id, "chase");
+        break;
       case "bossTelegraph":
         this.start(sim, e.id, e.kind);
         break;

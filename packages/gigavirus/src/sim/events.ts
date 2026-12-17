@@ -73,6 +73,7 @@ export type SimEvent =
   | { type: "nova"; x: number; y: number }
   | { type: "titanRepel"; id: number; x: number; y: number }
   | { type: "alert"; id: number; x: number; y: number }
+  | { type: "huntChase"; id: number }
   | { type: "criticalMass" }
   | { type: "bossSpawn"; id: number; x: number; y: number }
   | {

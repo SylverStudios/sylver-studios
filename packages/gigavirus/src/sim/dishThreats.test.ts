@@ -1,11 +1,12 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
 import { DishThreats, THREAT } from "./dishThreats.ts";
-import type { ThreatHost } from "./dishThreats.ts";
+import type { ExitProof, ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { topSpeed } from "./player.ts";
 import { syntheticCarry } from "./progression.ts";
+import { PULSE } from "./rotiferPulse.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
 import type { ViewRect, ViewZone } from "./types.ts";
@@ -282,8 +283,9 @@ describe("Dish body-read attacks", () => {
     expect(back.recycled).toBe(false);
   });
 
-  it("show every attack on the creature's own body for at least 0.6 s before it moves", () => {
+  it("show every attack on the creature's own body for at least 0.6 s before it moves, the pulse for its full gape", () => {
     const told = new Map<number, number>();
+    const kindOf = new Map<number, string>();
     const kinds = new Set<string>();
     let fires = 0;
     for (let seed = 1; seed <= 4; seed++) {
@@ -291,11 +293,13 @@ describe("Dish body-read attacks", () => {
         for (const e of sim.drainEvents()) {
           if (e.type === "dishTell") {
             told.set(e.id, sim.time);
+            kindOf.set(e.id, e.kind);
             kinds.add(e.kind);
           } else if (e.type === "dishFire") {
             const at = told.get(e.id);
             expect(at).toBeDefined();
-            expect(sim.time - at!).toBeGreaterThanOrEqual(0.6);
+            const least = kindOf.get(e.id) === "inhale" ? PULSE.gape - 1e-6 : 0.6;
+            expect(sim.time - at!).toBeGreaterThanOrEqual(least);
             fires++;
           }
         }
@@ -562,5 +566,92 @@ describe("Dish body-read attacks", () => {
       const carried = new Sim({ seed: 9, stageId: "dish", carry });
       expect(carried.threatHost().reversal).toBe(drafted);
     });
+  });
+});
+
+function proofCalls(seed: number, touch: boolean, seconds: number): Array<ExitProof> {
+  const sim = new Sim({ seed, stageId: "dish" });
+  sim.setTouchInput(touch);
+  const calls: Array<ExitProof> = [];
+  sim.threats!.observe = (p) => calls.push(p);
+  while (sim.time < seconds && sim.phase === "feed" && sim.player.alive) {
+    sim.setView(viewFor(sim, 0.46));
+    sim.step(dt, { ...botInput(sim, { skill: 1 }), lunge: false });
+    while (sim.pendingLevels > 0) {
+      sim.applyMutation(sim.rollDraft()[0].id);
+      sim.consumeLevel();
+    }
+    for (const e of sim.drainEvents()) {
+      if (e.type === "alert") {
+        const admitted = calls.findLast((c) => c.kind === "chase" && c.id === e.id);
+        expect(admitted?.ok).toBe(true);
+      }
+    }
+  }
+  return calls;
+}
+
+function crowdedProofs(seed: number, touch: boolean): Array<ExitProof> {
+  const sim = new Sim({ seed, stageId: "dish" });
+  sim.clearCreatures();
+  sim.graceEnabled = false;
+  sim.time = 45;
+  sim.setPlayerRadius(50);
+  sim.setTouchInput(touch);
+  Object.assign(sim.player, { x: 0, y: 0, vx: 0, vy: 0 });
+  const crowd = [
+    ["rotifer", 0, -330, 75],
+    ["rotifer", 0, 330, 75],
+    ["rotifer", -230, 0, 75],
+    ["amoeba", 230, -150, 65],
+    ["amoeba", 220, 160, 65],
+  ] as const;
+  for (const [id, x, y, r] of crowd) {
+    const c = sim.debugSpawn(id, x, y, r);
+    c.age = 10;
+    c.noCull = true;
+  }
+  const calls: Array<ExitProof> = [];
+  sim.threats!.observe = (p) => calls.push(p);
+  while (sim.time < 65 && sim.player.alive) {
+    sim.setView(viewFor(sim, 0.46));
+    sim.step(dt, { ...botInput(sim, { skill: 1 }), lunge: false });
+    sim.drainEvents();
+  }
+  return calls;
+}
+
+function lockLeft(react: number, left: number): boolean {
+  const most = Math.max(0, react - (PULSE.gape - PULSE.lock));
+  return left <= most + 1e-9 && left >= Math.max(0, most - 2 * dt);
+}
+
+describe("Shared exit proof by input", () => {
+  it("on touch proves every commitment and lock with the .40 s window and a swim exit, even with two or three reads open and a ready DASH", () => {
+    const calls = [
+      ...proofCalls(5, true, 150),
+      ...proofCalls(6, true, 150),
+      ...crowdedProofs(3, true),
+    ];
+    expect(calls.some((c) => c.reads === 2 && c.ready)).toBe(true);
+    expect(calls.some((c) => c.reads === 3 && c.ready)).toBe(true);
+    expect(calls.some((c) => c.kind === "chase")).toBe(true);
+    for (const c of calls) {
+      expect(c.dash).toBe(false);
+      const commit = Math.abs(c.left - PULSE.reactTouch) < 1e-9;
+      const lock = c.kind === "inhale" && lockLeft(PULSE.reactTouch, c.left);
+      expect(commit || lock).toBe(true);
+    }
+  });
+
+  it("on keyboard and mouse uses the .23 s window and counts a DASH only when one is ready", () => {
+    const calls = [...proofCalls(5, false, 150), ...crowdedProofs(3, false)];
+    expect(calls.some((c) => c.dash)).toBe(true);
+    for (const c of calls) {
+      expect(!c.dash || c.ready).toBe(true);
+      const commit = Math.abs(c.left - PULSE.react) < 1e-9;
+      const lock = c.kind === "inhale" && lockLeft(PULSE.react, c.left);
+      expect(commit || lock).toBe(true);
+    }
   });
 });

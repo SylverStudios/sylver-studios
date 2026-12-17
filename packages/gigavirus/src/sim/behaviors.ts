@@ -49,6 +49,8 @@ export interface HuntPursuit {
   accel: number;
   sense: number;
   giveUp: number;
+  most?: number;
+  rest?: number;
   wallLane: number;
 }
 
@@ -335,6 +337,8 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
   }
   switch (c.mode) {
     case HUNT_WANDER: {
+      const resting = c.timer < 0;
+      c.timer = resting ? Math.min(0, c.timer + dt) : c.timer;
       noise(ctx, p.jitter ?? 40, dt, out);
       damping(c, 0.6, out);
       const follow = rimFollowPoint(c, ctx);
@@ -342,7 +346,7 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
         seek(c, follow.x, follow.y, p.accel * 0.6, out);
         cap = p.speed;
       }
-      if (!prey && ctx.player.alive && gap < reach && (ctx.admitAlert?.(c) ?? true)) {
+      if (!prey && !resting && ctx.player.alive && gap < reach && (ctx.admitAlert?.(c) ?? true)) {
         c.mode = HUNT_ALERT;
         c.timer = p.alertTime ?? 0.7;
         c.alert = c.timer;
@@ -357,8 +361,10 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
       c.telegraphKind = 1;
       if (c.timer <= 0) {
         c.mode = HUNT_CHASE;
+        c.timer = 0;
         c.timer2 = 0;
         c.telegraph = 0;
+        ctx.emit({ type: "huntChase", id: c.id });
       }
       cap = p.speed * 0.2;
       break;
@@ -369,7 +375,11 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
       seek(c, to.x, to.y, chase?.accel ?? p.accel, out);
       noise(ctx, (p.jitter ?? 40) * 0.5, dt, out);
       cap = chase?.speed ?? p.speed;
-      if (gap > reach * 1.5) {
+      c.timer += dt;
+      if (c.timer > (chase?.most ?? Number.POSITIVE_INFINITY)) {
+        c.mode = HUNT_WANDER;
+        c.timer = -(chase?.rest ?? 0);
+      } else if (gap > reach * 1.5) {
         c.timer2 += dt;
         if (c.timer2 > (chase?.giveUp ?? p.giveUpTime ?? 2.4)) {
           c.mode = HUNT_WANDER;
