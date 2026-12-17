@@ -833,5 +833,6 @@ export const WARDEN_BOSS: BossDef = {
   labelColor: 0xb9_a8_ff,
   partColor: 0x5c_e6_ff,
   partEmptyColor: 0x2a_20_58,
+  feast: true,
   create: (host, x, y) => new WardenBoss(host, x, y),
 };

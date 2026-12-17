@@ -161,6 +161,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private lockT = 0;
   private locked = false;
   private bossFlash = 0;
+  private bossFed = 0;
   private drains: Array<Drain> = [];
   private bossGhost = -1;
   private ghostHold = 0;
@@ -211,6 +212,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.lockT = 0;
     this.locked = false;
     this.bossFlash = 0;
+    this.bossFed = 0;
     this.drains = [];
     this.bossGhost = -1;
     this.ghostHold = 0;
@@ -416,6 +418,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.updateKillerTag(dt);
     this.levelFlash = Math.max(0, this.levelFlash - dt * 2);
     this.bossFlash = Math.max(0, this.bossFlash - dt * 3);
+    this.bossFed = Math.max(0, this.bossFed - dt * 3);
     this.updateDrains(g, dt, visible && sim.phase === "boss");
     if (this.debugText) {
       this.debugText.setText(
@@ -592,6 +595,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
     g.fillRect(you - u, y - 3 * u, 3 * u, h + 6 * u);
     g.fillStyle(boss.edible ? COLORS.aqua : COLORS.white, 1);
     g.fillRect(you, y - 2 * u, u, h + 4 * u);
+    if (this.bossFed > 0 && !boss.edible) {
+      g.fillStyle(def.labelColor, this.bossFed);
+      g.fillRect(end - 2 * u, y - 2 * u, 2 * u, h + 4 * u);
+    }
     if (this.bossFlash > 0) {
       g.fillStyle(0xff_ff_ff, this.bossFlash);
       g.fillRect(x - u, y - u, w + 2 * u, h + 2 * u);
@@ -1615,6 +1622,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   bossHurt(): void {
     this.bossFlash = 1;
+  }
+
+  bossFedTick(): void {
+    this.bossFed = 1;
   }
 
   bossDrain(x: number, y: number, self: boolean): void {

@@ -228,7 +228,7 @@ export interface EventFields {
     foodMass: number;
   };
   bossPhase: { boss: string; name: string; ft: number };
-  bossMeal: { boss: string; who: string; prey: number; species: string; gain: number }; // who "boss": waiting
+  bossMeal: { boss: string; who: string; prey: number; species: string; gain: number };
   bossSet: {
     boss: string;
     set: number;

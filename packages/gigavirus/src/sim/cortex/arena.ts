@@ -23,6 +23,8 @@ export const SYNAPSE = {
   regrowScale: [0.8, 1.25] as const,
   regrowDelay: 6,
   bossRegrowDelay: 1,
+  bossRegrowOver: 1.15,
+  bossGrowGap: 0.5,
   regrowRetry: 0.2,
   placeTries: 4000,
   passage: 2.5,
@@ -81,6 +83,10 @@ export interface AnchorBody {
 
 export function arcBudget(host: { reversal: number }): number {
   return Math.max(SYNAPSE.visibleBudget, reactionBudget(host.reversal));
+}
+
+function roomFrozen(host: TwistHost): boolean {
+  return host.phase === "critical" || host.phase === "boss";
 }
 
 export function passageWidth(): number {
@@ -157,6 +163,7 @@ export class CortexArena implements StageTwist {
   private relinkTimer = 0;
   private regrowTimer: number = SYNAPSE.regrowDelay;
   private readonly settled = new Set<number>();
+  private readonly bossGrown = new Set<number>();
   private neuronGoal = 0;
   previewArc = 0;
   previewShown = 0;
@@ -234,7 +241,8 @@ export class CortexArena implements StageTwist {
   ): Creature | null {
     const def = CORTEX_SPECIES.neuron;
     const scale = offscreen ? SYNAPSE.regrowScale : SYNAPSE.neuronScale;
-    const r = (def.bodyDiameter / 2) * this.rng.range(scale[0], scale[1]);
+    const grown = (def.bodyDiameter / 2) * this.rng.range(scale[0], scale[1]);
+    const r = roomFrozen(host) ? Math.max(grown, host.edibleR * SYNAPSE.bossRegrowOver) : grown;
     const outer = host.arenaR - r - passageWidth();
     const inner = SYNAPSE.innerClear;
     if (outer <= inner) {
@@ -252,6 +260,9 @@ export class CortexArena implements StageTwist {
     }
     const c = host.spawnCreature(def, x, y, r, 0);
     c.noCull = true;
+    if (roomFrozen(host)) {
+      this.bossGrown.add(c.id);
+    }
     return c;
   }
 
@@ -357,6 +368,34 @@ export class CortexArena implements StageTwist {
     this.regrowTimer = SYNAPSE.regrowRetry;
   }
 
+  private keepBossGrownLarge(host: TwistHost): void {
+    if (this.bossGrown.size === 0 || !roomFrozen(host)) {
+      return;
+    }
+    const p = host.player;
+    const target = host.edibleR * SYNAPSE.bossRegrowOver;
+    for (const id of this.bossGrown) {
+      const c = host.creatureById(id);
+      if (!c?.alive) {
+        this.bossGrown.delete(id);
+        continue;
+      }
+      if (c.r >= target) {
+        continue;
+      }
+      const clear =
+        c.r >= host.edibleR &&
+        len(c.x - p.x, c.y - p.y) - target - p.r >= p.r * SYNAPSE.bossGrowGap;
+      const body = { id, x: c.x, y: c.y, r: target, web: false };
+      if (clear && anchorFits(body, anchorBodies(host.creatures, id), host.arenaR)) {
+        c.r = target;
+      } else if (!this.visible(host, c.x, c.y, c.r + 140)) {
+        this.bossGrown.delete(id);
+        host.despawn(c);
+      }
+    }
+  }
+
   linkCount(): number {
     return this.links.size;
   }
@@ -393,6 +432,7 @@ export class CortexArena implements StageTwist {
       this.relink(host);
     }
     this.settleWebs(host);
+    this.keepBossGrownLarge(host);
     this.regrow(host, dt);
     this.schedule(host);
     this.arcs.update(this.arcHost, dt);
