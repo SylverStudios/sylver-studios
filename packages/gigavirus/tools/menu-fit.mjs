@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // GIGAVIRUS menu fit check. Loads the built game in headless Chrome at every size in a
 // matrix, opens each menu and overlay, and fails when an interactive element lies outside
-// the safe viewport (for a scrolling menu: when it can never be scrolled fully into view).
+// the safe viewport (for a scrolling menu: when it can never be scrolled fully into view),
+// when text is cut off by it, or when text overlaps other text, sits under a control it is
+// not part of, or runs out of the card that holds it.
 // It also checks the first-input gate: a cold load without autoplay permission waits on
 // the gate, one key press brings the title with its music already started, and a tab
 // switch suspends and resumes the music without starting it twice.
@@ -225,28 +227,63 @@ const PROBE = `((safe) => {
     }
     return true;
   };
+  // The box a sized container declares (its hit area), on screen.
+  const sized = (cam, o) => {
+    if (o.type !== "Container" || !(o.width > 0 && o.height > 0)) return null;
+    const m = o.getWorldTransformMatrix();
+    const p0 = m.transformPoint(-o.width / 2, -o.height / 2);
+    const p1 = m.transformPoint(o.width / 2, o.height / 2);
+    return toScreen(cam, o, { x: Math.min(p0.x, p1.x), y: Math.min(p0.y, p1.y), right: Math.max(p0.x, p1.x), bottom: Math.max(p0.y, p1.y) });
+  };
   const collect = (scene) => {
     const items = [];
     const texts = [];
-    const visit = (o) => {
+    let id = 0;
+    const visit = (o, owner) => {
       if (!visible(o)) return;
       const cam = camFor(scene, o);
+      let inner = owner;
       if (cam && o.getBounds) {
         if (o.input && o.input.enabled) {
           const s = toScreen(cam, o, ink(o));
           if (!(s.w >= W * 0.98 && s.h >= H * 0.98)) {
-            items.push({ label: String((o.label && o.label.text) || o.text || o.name || o.type).slice(0, 32), ...s });
+            const label = String((o.label && o.label.text) || o.text || o.name || o.type).slice(0, 32);
+            items.push({ id: ++id, label, ...s });
+            inner = { id, label, box: sized(cam, o) };
           }
         } else if (o.type === "BitmapText" && o.text) {
-          texts.push({ label: o.text.slice(0, 32), ...toScreen(cam, o, o.getBounds()) });
+          texts.push({ label: o.text.slice(0, 32), owner, ...toScreen(cam, o, o.getBounds()) });
         }
       }
-      if (o.list) for (const c of o.list) visit(c);
+      if (o.list) for (const c of o.list) visit(c, inner);
     };
-    for (const o of scene.children.list) visit(o);
+    for (const o of scene.children.list) visit(o, null);
     return { items, texts };
   };
-  const out = { W, H, scenes: [], views: [], items: [], texts: [] };
+  // Text that overlaps other text, sits under a control it does not belong to, or runs out
+  // of the bottom or sides of the card that holds it. Edges may touch by up to 2 px.
+  const T = 2;
+  const cross = (a, b) =>
+    Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > T && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > T;
+  const overlaps = ({ items, texts }) => {
+    const found = [];
+    texts.forEach((a, i) => {
+      for (const b of texts.slice(i + 1)) {
+        if (cross(a, b) && !(a.label === b.label && Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8)) {
+          found.push({ kind: "text", a: a.label, b: b.label });
+        }
+      }
+      for (const it of items) {
+        if (it.id !== (a.owner && a.owner.id) && cross(a, it)) found.push({ kind: "under", a: a.label, b: it.label });
+      }
+      const box = a.owner && a.owner.box;
+      if (box && (a.x < box.x - T || a.x + a.w > box.x + box.w + T || a.y + a.h > box.y + box.h + T)) {
+        found.push({ kind: "spill", a: a.label, b: a.owner.label });
+      }
+    });
+    return found;
+  };
+  const out = { W, H, scenes: [], views: [], items: [], texts: [], overlaps: [] };
   for (const scene of g.scene.getScenes(true)) {
     const key = scene.sys.settings.key;
     out.scenes.push(key);
@@ -267,11 +304,12 @@ const PROBE = `((safe) => {
       const prev = map.get(i);
       if (!prev || (!prev.ok && inside(it))) map.set(i, { ...it, ok: inside(it) });
     };
-    for (const stop of stops) {
+    for (const [n, stop] of stops.entries()) {
       if (stop !== null) view.scrollTo(stop);
-      const { items, texts } = collect(scene);
-      items.forEach(keep(seen));
-      texts.forEach(keep(seenText));
+      const found = collect(scene);
+      if (n === 0) for (const o of overlaps(found)) out.overlaps.push({ scene: key, ...o });
+      found.items.forEach(keep(seen));
+      found.texts.forEach(keep(seenText));
     }
     if (view && view.scrollable) view.scrollTo(view.scrollRange[0]);
     for (const it of seen.values()) out.items.push({ scene: key, ...it });
@@ -535,6 +573,7 @@ async function runMenu(browser, opts, sizeKey, menuKey) {
       scenes: probe.scenes,
       bad: probe.items.filter((i) => !i.ok),
       clipped: probe.texts.filter((i) => !i.ok),
+      overlaps: probe.overlaps,
       errors: page.errors.filter((e) => !NOISE.test(e)),
     };
   } finally {
@@ -609,7 +648,7 @@ function describe(r) {
     .map((v) => `${v.scene} zoom ${v.zoom.toFixed(2)}${v.scrollable ? " scroll" : ""}`)
     .join(", ");
   const lines = [
-    `${r.size} ${r.menu}: ${r.items} targets, ${r.bad.length} outside, ${r.clipped.length} clipped texts` +
+    `${r.size} ${r.menu}: ${r.items} targets, ${r.bad.length} outside, ${r.clipped.length} clipped texts, ${r.overlaps.length} overlaps` +
       (views ? ` [${views}]` : "") +
       (r.errors.length ? `, errors: ${r.errors.slice(0, 2).join(" | ")}` : ""),
   ];
@@ -621,6 +660,11 @@ function describe(r) {
   for (const x of r.clipped) {
     lines.push(
       `   CLIP ${x.scene} ${JSON.stringify(x.label)} y=${Math.round(x.y)} h=${Math.round(x.h)}`,
+    );
+  }
+  for (const x of r.overlaps) {
+    lines.push(
+      `   ${x.kind.toUpperCase()} ${x.scene} ${JSON.stringify(x.a)} / ${JSON.stringify(x.b)}`,
     );
   }
   return lines.join("\n");
@@ -673,7 +717,14 @@ async function main() {
     path.join(opts.out, "report.json"),
     JSON.stringify({ menus: report, gate }, null, 2),
   );
-  const failed = report.filter((r) => r.failed || r.bad.length > 0 || r.errors.length > 0);
+  const failed = report.filter(
+    (r) =>
+      r.failed ||
+      r.bad.length > 0 ||
+      r.clipped.length > 0 ||
+      r.overlaps.length > 0 ||
+      r.errors.length > 0,
+  );
   const gateFailed = gate.filter((g) => !g.ok);
   const gateNote = gate.length ? (gateFailed.length ? "FAIL" : "ok") : "skipped";
   say(`\n${report.length} menu checks, ${failed.length} failing; gate ${gateNote}`);

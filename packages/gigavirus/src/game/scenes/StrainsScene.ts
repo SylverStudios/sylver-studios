@@ -4,7 +4,7 @@ import type { StrainDef } from "../../sim/meta/strains.ts";
 import { haptic, services } from "../services.ts";
 import { MenuBackdrop, burst, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
 import { MenuView } from "../ui/menuView.ts";
-import { COLORS, badgeChip, bindPress, nine, pixelText } from "../ui/widgets.ts";
+import { COLORS, badgeChip, bindPress, nine, pixelText, textScale } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
 interface TextBlock {
@@ -372,10 +372,11 @@ export class StrainsScene extends Phaser.Scene {
     });
     const m = card.body.getWorldTransformMatrix();
     burst(this, m.tx, m.ty, card.def.colors, 26, 200);
-    card.badge.setScale(services.layout.ui * 1.8);
+    const s = textScale();
+    card.badge.setScale(s * 1.8);
     this.tweens.add({
       targets: card.badge,
-      scale: services.layout.ui,
+      scale: s,
       duration: 300,
       ease: "Back.Out",
     });

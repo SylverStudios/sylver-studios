@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { PressGate } from "../input/gesture.ts";
 import { services } from "../services.ts";
-import { FONT, FONT_BOLD, FONT_BOLD_OUTLINE, FONT_OUTLINE } from "./font.ts";
+import { FONT, FONT_BOLD, FONT_BOLD_OUTLINE, FONT_OUTLINE, TEXT_PITCH } from "./font.ts";
 import { lockArtScale } from "./lockArt.ts";
 import { MIN_TOUCH_CSS, unitsFor } from "./touch.ts";
 
@@ -94,6 +94,10 @@ export function uiScale(): number {
   return services.layout.ui;
 }
 
+export function textScale(size = 1): number {
+  return Math.max(1, Math.round(uiScale() * size * TEXT_PITCH));
+}
+
 export function titleRoom(): number {
   return services.layout.w * 0.8;
 }
@@ -113,7 +117,7 @@ export function pixelText(
       ? FONT_OUTLINE
       : FONT;
   const t = scene.add.bitmapText(Math.round(x), Math.round(y), font, text);
-  const s = options.scale ?? Math.max(1, Math.round(uiScale() * (options.size ?? 1)));
+  const s = options.scale ?? textScale(options.size);
   t.setScale(s);
   t.setOrigin(options.originX ?? 0.5, options.originY ?? 0.5);
   if (options.align !== undefined) {

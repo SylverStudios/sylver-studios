@@ -16,6 +16,7 @@ import {
   bindPress,
   nine,
   pixelText,
+  textScale,
   titleRoom,
 } from "../ui/widgets.ts";
 import { MenuView } from "../ui/menuView.ts";
@@ -548,8 +549,7 @@ export class DraftScene extends Phaser.Scene {
   }
 
   private dealBodySize(offers: ReadonlyArray<MutationDef>, g: Geometry): number {
-    const u = services.layout.ui;
-    let size = Math.max(Math.round(u * (g.horizontal || g.grid ? 0.75 : 1)), bodyFloor());
+    let size = Math.max(textScale(g.horizontal || g.grid ? 0.75 : 1), bodyFloor());
     for (const def of offers) {
       const face = this.cardFace(def, g, size);
       const body = fitBody(face);
