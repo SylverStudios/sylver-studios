@@ -7,7 +7,7 @@ import { runStrain } from "../meta.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
 import { telemetry } from "../telemetry/index.ts";
-import { LINE_HEIGHT } from "../ui/font.ts";
+import { bodyFloor } from "../ui/bodyFloor.ts";
 import { sfx } from "../ui/metaUi.ts";
 import {
   COLORS,
@@ -69,12 +69,6 @@ interface CardFace {
   gap: number;
 }
 
-const BODY_MIN_CSS_PX = 18;
-
-function bodyFloor(): number {
-  return Math.ceil((BODY_MIN_CSS_PX * services.layout.dpr) / LINE_HEIGHT);
-}
-
 function stackHeight(texts: ReadonlyArray<Phaser.GameObjects.BitmapText>, gap: number): number {
   let h = 0;
   for (const [i, t] of texts.entries()) {
@@ -105,7 +99,7 @@ function fitBody(face: CardFace): Array<Phaser.GameObjects.BitmapText> {
     rule?.destroy();
     body = rest;
   }
-  const floor = bodyFloor();
+  const floor = bodyFloor(services.layout.dpr);
   while (stackHeight(body, gap) > room && body.every((t) => t.scaleX > floor)) {
     for (const t of body) {
       t.setScale(t.scaleX - 1);
@@ -601,7 +595,10 @@ export class DraftScene extends Phaser.Scene {
   }
 
   private dealBodySize(offers: ReadonlyArray<MutationDef>, g: Geometry): number {
-    let size = Math.max(textScale(g.horizontal || g.grid ? 0.75 : 1), bodyFloor());
+    let size = Math.max(
+      textScale(g.horizontal || g.grid ? 0.75 : 1),
+      bodyFloor(services.layout.dpr),
+    );
     for (const def of offers) {
       const face = this.cardFace(def, g, size);
       const body = fitBody(face);
