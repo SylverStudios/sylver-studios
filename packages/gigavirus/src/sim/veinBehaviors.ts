@@ -16,7 +16,10 @@ import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 
 const flowTmp = { x: 0, y: 0 };
 
-/** The last stretch of a lunge or volley tell, in seconds, during which its aim is frozen. */
+/**
+ * The last stretch of a tell, in seconds. A lunge or volley freezes its aim here; every
+ * tell, a pursuit's alert included, re-proves its close pairs as it crosses into it.
+ */
 export const VEIN_LOCK = 0.4;
 
 /** How Vein attackers aim: turn rates in rad/s, and how far ahead a pursuit leads, in seconds. */
@@ -86,7 +89,11 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
     case AC_ALERT: {
       damping(c, 5, out);
       c.heading = approachAngle(c.heading, angleToPlayer(c, pl.x, pl.y), VEIN_AIM.alertTurn * dt);
+      const was = c.timer;
       c.timer -= dt;
+      if (was > VEIN_LOCK && c.timer <= VEIN_LOCK && !(ctx.lockTell?.(c) ?? true)) {
+        break;
+      }
       c.telegraph = Math.max(0.001, c.timer);
       c.telegraphKind = 1;
       cap = p.speed * 0.25;

@@ -38,7 +38,7 @@ export interface BehaviorContext {
   pursuit?: HuntPursuit;
   rimFollow?: RimFollow;
   admitAlert?(c: Creature): boolean;
-  /** At the moment an aimed tell freezes its aim; false cancels the tell. */
+  /** As a tell enters its last .40 s (where an aimed tell freezes its aim); false cancels the tell. */
   lockTell?(c: Creature): boolean;
   releaseTell?(c: Creature): boolean;
   emit(event: SimEvent): void;

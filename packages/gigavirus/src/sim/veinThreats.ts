@@ -37,8 +37,10 @@ export const VEIN_THREAT = {
   /** Unresolved reads by the player's size band: tells and pursuits in progress. */
   reads: [1, 2, 2, 2, 3],
   readEdges: [15, 22.5, 32.5, 47.5],
-  /** Two attacks released closer together than this must share one swim response. */
+  /** Two attacks released this close together must share one swim response. */
   pairGap: VEIN_LOCK,
+  /** Timing slack on that gap: a release lands up to one frame after its timer runs out. */
+  pairSlack: 1 / 60,
   /** After a failed exit proof, the same body waits this long before it asks again. */
   proofRetry: 0.1,
 } as const;
@@ -215,7 +217,8 @@ export class VeinThreats implements StageThreats, ThreatReader {
   }
 
   /**
-   * At the moment a lunge or volley freezes its aim. When another body's attack lands
+   * As a tell enters its last .40 s: a lunge or volley freezes its aim there, a pursuit's
+   * alert keeps tracking. When another body's attack lands
    * within the pair gap of this one, both must still be beatable by one swim response
    * from the newest cue; if not, the newest tell is retimed (cancelled to come again).
    */
@@ -311,7 +314,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
         continue;
       }
       const at = a.telling ? t + a.left : (this.released.get(oid) ?? t);
-      if (Math.abs(at - release) < VEIN_THREAT.pairGap) {
+      if (Math.abs(at - release) < VEIN_THREAT.pairGap + VEIN_THREAT.pairSlack) {
         out.push({ c: o, start, telling: a.telling });
       }
     }
@@ -319,7 +322,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
       if (
         oid !== id &&
         g.firedAt !== undefined &&
-        Math.abs(g.firedAt - release) < VEIN_THREAT.pairGap
+        Math.abs(g.firedAt - release) < VEIN_THREAT.pairGap + VEIN_THREAT.pairSlack
       ) {
         out.push({ c: undefined, start: g.start, telling: false });
       }

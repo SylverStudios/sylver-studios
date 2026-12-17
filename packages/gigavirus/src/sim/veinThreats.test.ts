@@ -6,14 +6,18 @@ import { MACROPHAGE, macrophageOf } from "./macrophage.ts";
 import { Sim } from "./sim.ts";
 import type { StageThreats } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
-import { viewFor } from "./bot.ts";
+import { botInput, viewFor } from "./bot.ts";
 import type { SimInput, ViewRect } from "./types.ts";
-import { VEIN_LOCK, veinCommitted, veinTelling } from "./veinBehaviors.ts";
+import { VEIN_LOCK, veinAttack, veinCommitted, veinTelling } from "./veinBehaviors.ts";
 import { VEIN_SLOTS, VEIN_THREAT, VeinThreats } from "./veinThreats.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
 const WIDE: ViewRect = { x: -450, y: -300, w: 900, h: 600 };
+const PHONE_ZONES = [
+  { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+  { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
+];
 
 function veinSim(view: ViewRect = WIDE): Sim {
   const sim = new Sim({ seed: 5, stageId: "vein", view });
@@ -52,7 +56,7 @@ function radiusAt(progress: number): number {
   return TUNING.startRadius + progress * (TUNING.criticalRadius - TUNING.startRadius);
 }
 
-function alertStarts(progress: number): Array<number> {
+function alertStarts(progress: number) {
   const sim = veinSim();
   sim.godMode = true;
   sim.setPlayerRadius(radiusAt(progress));
@@ -68,20 +72,27 @@ function alertStarts(progress: number): Array<number> {
     ids.add(c.id);
   }
   const at: Array<number> = [];
+  let most = 0;
   for (let i = 0; i < 60 * 2.6; i++) {
     for (const e of stepN(sim, 1)) {
       if (e.type === "alert" && ids.has(e.id)) {
         at.push(sim.time);
       }
     }
+    let open = 0;
     for (const c of sim.creatures) {
       if (ids.has(c.id)) {
+        const a = veinAttack(c);
+        if (a && (a.telling || a.kind === "chase")) {
+          open++;
+        }
         c.x = Math.max(-300, Math.min(300, c.x));
         c.y = Math.max(-200, Math.min(200, c.y));
       }
     }
+    most = Math.max(most, open);
   }
-  return at;
+  return { at, most };
 }
 
 describe("Vein threat host", () => {
@@ -233,8 +244,8 @@ describe("Vein threat host", () => {
       const r = radiusAt(progress);
       const band = VEIN_THREAT.readEdges.filter((e) => r >= e).length;
       expect(VEIN_THREAT.reads[band]).toBe(reads);
-      const at = alertStarts(progress);
-      expect(at).toHaveLength(reads);
+      const { at, most } = alertStarts(progress);
+      expect(most).toBe(reads);
       expect(at[0]).toBeGreaterThanOrEqual(VEIN_THREAT.seenBefore);
       for (let i = 1; i < at.length; i++) {
         expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(VEIN_SLOTS.alertGap - 1e-9);
@@ -489,6 +500,76 @@ describe("Vein threat host", () => {
     expect(events.some((e) => e.type === "attackLock" && e.id === first[0])).toBe(true);
     expect(events.some((e) => e.type === "enemyLunge" && e.id === first[0])).toBe(true);
     expect(events.some((e) => e.type === "enemyLunge" && e.id === second[0])).toBe(false);
+  });
+
+  it.each([false, true])(
+    "retimes the newer of two close lymphocyte alerts when a wall closes after the second (touch %s)",
+    (touch) => {
+      const sim = veinSim();
+      sim.setTouchInput(touch);
+      sim.godMode = true;
+      sim.setPlayerRadius(16);
+      const a = sim.debugSpawn("lymphocyte", 95, 0, 22);
+      const b = sim.debugSpawn("lymphocyte", -95, 20, 22);
+      a.age = 10;
+      b.age = 10;
+      const starts = new Map<number, number>();
+      const events: Array<SimEvent> = [];
+      for (let i = 0; i < 90 && starts.size < 2; i++) {
+        for (const e of stepN(sim, 1)) {
+          events.push(e);
+          if (e.type === "alert") {
+            starts.set(e.id, sim.time);
+          }
+        }
+      }
+      expect(starts.size).toBe(2);
+      const [first, second] = [...starts.entries()].sort((x, y) => x[1] - y[1]);
+      expect(second[1] - first[1]).toBeLessThan(VEIN_THREAT.pairGap);
+      events.push(...stepN(sim, 9));
+      for (let k = 0; k < 8; k++) {
+        const t = (k / 8) * Math.PI * 2;
+        const wall = sim.debugSpawn("monocyte", Math.cos(t) * 54, Math.sin(t) * 54, 30);
+        wall.age = 10;
+      }
+      events.push(...stepN(sim, 60));
+      const cancels = events.filter((e) => e.type === "tellCancel");
+      expect(cancels).toEqual([{ type: "tellCancel", id: second[0], reason: "blocked" }]);
+      expect(events.some((e) => e.type === "attackLock" && e.id === first[0])).toBe(true);
+      expect(events.some((e) => e.type === "huntChase" && e.id === first[0])).toBe(true);
+      expect(events.some((e) => e.type === "huntChase" && e.id === second[0])).toBe(false);
+    },
+  );
+
+  it("re-proves every tell, pursuits included, before it releases (bot, touch, phone controls)", () => {
+    const sim = new Sim({ seed: 424, stageId: "vein", view: WIDE });
+    sim.setTouchInput(true);
+    sim.setControlZones(PHONE_ZONES);
+    sim.godMode = true;
+    const r = radiusAt(0.18);
+    const opened = new Map<number, number>();
+    const locked = new Map<number, number>();
+    const released: Array<[number, number]> = [];
+    const kinds = new Set<string>();
+    for (let i = 0; i < 60 * 60; i++) {
+      sim.setPlayerRadius(r);
+      sim.setView(viewFor(sim, 0.46));
+      sim.step(dt, botInput(sim, { skill: 1 }));
+      for (const e of sim.drainEvents()) {
+        if (e.type === "alert" || e.type === "enemyWindup") {
+          opened.set(e.id, sim.time);
+        } else if (e.type === "attackLock") {
+          locked.set(e.id, sim.time);
+        } else if (e.type === "huntChase" || e.type === "enemyLunge" || e.type === "antibodyFire") {
+          kinds.add(e.type);
+          released.push([e.id, sim.time]);
+          expect(locked.get(e.id) ?? -1).toBeGreaterThanOrEqual(opened.get(e.id) ?? 0);
+          expect(sim.time - (locked.get(e.id) ?? 0)).toBeGreaterThan(VEIN_LOCK - 2 * dt);
+        }
+      }
+    }
+    expect(kinds).toEqual(new Set(["huntChase", "enemyLunge"]));
+    expect(released.length).toBeGreaterThan(10);
   });
 
   it("leads a moving swimmer, then freezes a lunge's aim for its last .40 s", () => {
