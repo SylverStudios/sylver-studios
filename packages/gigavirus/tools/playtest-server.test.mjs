@@ -597,6 +597,12 @@ function saveWorld() {
     getsFail: false,
     dropReplies: 0,
     answerDelay: {},
+    holdReplies: 0,
+    held: [],
+    release(i = 0) {
+      const [go] = world.held.splice(i, 1);
+      go?.();
+    },
     posts: 0,
     holdGets: 0,
     postDelay: {},
@@ -645,6 +651,12 @@ function saveWorld() {
         const answer = { ok: true, stored: out.stored, rev: out.rev };
         if (out.winner) {
           answer.winner = out.winner;
+        }
+        if (world.holdReplies > 0) {
+          world.holdReplies--;
+          await new Promise((resolve) => {
+            world.held.push(resolve);
+          });
         }
         const late = world.answerDelay[post.iid] ?? 0;
         if (late) {
@@ -730,6 +742,8 @@ function saveWorld() {
       const sync = world.sync(iid, {
         diskMatches: () => store.inSync(),
         conflict: () => page.reloads++,
+        current: () => store.data,
+        disk: { read: () => storage.getItem(SAVE_KEY), write: () => false },
         replace: (text) => {
           if (page.running) {
             return false;
@@ -1341,6 +1355,92 @@ describe("tester saves: SLOP-19's HOLD at 035cb07", () => {
   });
 });
 
+function agility(text) {
+  const d = JSON.parse(text);
+  return d.meta.dna === 31 && d.meta.genes.agility === 1;
+}
+
+async function settle() {
+  for (let i = 0; i < 5; i++) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+  }
+}
+
+describe("tester saves: SLOP-19's HOLD at b41f622", () => {
+  it("keeps work done while a refusal was on its way: B's Head Start wins, A's later Agility is in the history", async () => {
+    const world = saveWorld();
+    world.oldClientPost("phoneA0001", JSON.parse(RJ_SERVER_LATEST));
+    const phone = memStorage();
+    phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+    const a = await world.load(phone, "phoneA0001");
+    const b = await world.load(memStorage(), "laptopB001");
+    expect(buyGene(b.data.meta, "headstart")).toMatchObject({ ok: true, cost: 25 });
+    b.save();
+    expect(await b.sync.push(b.data)).toBe(true);
+    buyGene(a.data.meta, "membrane");
+    a.save();
+    world.holdReplies = 1;
+    const hidden = a.sync.push(a.data);
+    await settle();
+    expect(world.held).toHaveLength(1);
+    expect(buyGene(a.data.meta, "agility")).toMatchObject({ ok: true, cost: 20 });
+    a.save();
+    expect(a.data.meta.dna).toBe(31);
+    world.offline = true;
+    world.release();
+    expect(await hidden).toBe(false);
+    expect(a.page.reloads).toBe(1);
+    expect(a.data.meta.dna).toBe(46);
+    expect(JSON.parse(phone.getItem("gigavirus.save.unsent")).some(agility)).toBe(true);
+    world.offline = false;
+    const reopened = await world.load(phone, "phoneA0001");
+    expect(reopened.data.meta.dna).toBe(46);
+    expect(historyOf(world, "phoneA0001").some((r) => agility(r.save))).toBe(true);
+    expect(JSON.parse(latestSave(world.db, "RJ").save).meta.dna).toBe(46);
+  });
+
+  it("never lets a post queued before an adoption go out under the new revision", async () => {
+    const world = saveWorld();
+    world.oldClientPost("phoneA0001", JSON.parse(RJ_SERVER_LATEST));
+    const phone = memStorage();
+    phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+    const a = await world.load(phone, "phoneA0001");
+    const b = await world.load(memStorage(), "laptopB001");
+    buyGene(b.data.meta, "membrane");
+    b.save();
+    expect(await b.sync.push(b.data)).toBe(true);
+    a.page.running = true;
+    a.data.stats.runs = 8;
+    a.save();
+    world.holdReplies = 1;
+    const start = a.sync.push(a.data);
+    await settle();
+    a.data.meta.dna += 60;
+    a.save();
+    a.page.running = false;
+    const end = a.sync.push(a.data);
+    world.release();
+    expect(await start).toBe(false);
+    expect(await end).toBe(false);
+    expect(a.page.reloads).toBe(1);
+    const latest = JSON.parse(latestSave(world.db, "RJ").save);
+    expect(latest.meta).toMatchObject(SPENT);
+    expect(latest.stats.runs).toBe(7);
+    expect(historyOf(world, "phoneA0001").filter((r) => r.stored === 1 && r.runs === 8)).toEqual(
+      [],
+    );
+    await world.load(phone, "phoneA0001");
+    expect(
+      historyOf(world, "phoneA0001").some(
+        (r) => r.runs === 8 && JSON.parse(r.save).meta.dna === 131 && r.stored === 0,
+      ),
+    ).toBe(true);
+    expect(JSON.parse(latestSave(world.db, "RJ").save).meta).toMatchObject(SPENT);
+  });
+});
+
 function rng(seed) {
   let t = seed >>> 0;
   return () => {
@@ -1466,6 +1566,158 @@ describe("tester saves: nothing earned is ever lost", () => {
       expect({ seed, missing }).toEqual({ seed, missing: [] });
     }
   });
+});
+
+describe("tester saves: nothing earned is lost, with replies delayed and reordered", () => {
+  it(
+    "keeps every token any page earned while posts, refusals and checks answer late and out of order",
+    { timeout: 120_000 },
+    async () => {
+      const seeds = Number(process.env.SAVE_FUZZ_SEEDS ?? 30);
+      for (let seed = 1; seed <= seeds; seed++) {
+        const random = rng(seed * 7919);
+        const pick = (list) => list[Math.floor(random() * list.length)];
+        const world = saveWorld();
+        world.oldClientPost("phoneA0001", JSON.parse(RJ_SERVER_LATEST));
+        world.oldClientPost("tabletB001", JSON.parse(RJ_SERVER_OTHER_INSTALL));
+        const devices = [
+          { iid: "phoneA0001", storage: memStorage(), tabs: 2 },
+          { iid: "tabletB001", storage: memStorage(), tabs: 1 },
+        ];
+        devices[0].storage.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+        devices[1].storage.setItem(LEGACY_SAVE_KEY, RJ_SERVER_OTHER_INSTALL);
+        const tabs = [];
+        for (const d of devices) {
+          for (let i = 0; i < d.tabs; i++) {
+            tabs.push({ device: d, store: await world.load(d.storage, d.iid) });
+          }
+        }
+        const flying = [];
+        const earned = new Set();
+        let n = 0;
+        const covered = () => {
+          const all = new Set();
+          const add = (text) => {
+            for (const t of tokensOf(text)) {
+              all.add(t);
+            }
+          };
+          add(latestSave(world.db, "RJ")?.save ?? null);
+          for (const r of world.db.prepare("SELECT save FROM save_history").all()) {
+            add(r.save);
+          }
+          for (const tab of tabs) {
+            for (const t of tab.store.data.meta.seenSpecies) {
+              all.add(t);
+            }
+          }
+          for (const d of devices) {
+            add(d.storage.getItem(SAVE_KEY));
+            for (const text of JSON.parse(d.storage.getItem("gigavirus.save.unsent") ?? "[]")) {
+              add(text);
+            }
+          }
+          return all;
+        };
+        for (let step = 0; step < 90; step++) {
+          const tab = pick(tabs);
+          const { store } = tab;
+          const action = pick([
+            "reload",
+            "buy",
+            "buy",
+            "start",
+            "end",
+            "end",
+            "hide",
+            "hide",
+            "show",
+            "hold",
+            "release",
+            "release",
+            "net",
+          ]);
+          if (action === "reload") {
+            store.page.reloads++;
+          } else if (action === "buy" && !store.page.running) {
+            const name = `t${n++}`;
+            token(store.data, name);
+            earned.add(name);
+            store.data.meta.dna = Math.max(0, store.data.meta.dna - 5);
+            store.save();
+          } else if (action === "start" && !store.page.running) {
+            store.page.running = true;
+            flying.push(store.sync.push(store.data));
+          } else if (action === "end" && store.page.running) {
+            const name = `t${n++}`;
+            token(store.data, name);
+            earned.add(name);
+            store.data.stats.runs++;
+            store.data.meta.dna += 10;
+            store.save();
+            store.page.running = false;
+            flying.push(store.sync.push(store.data));
+          } else if (action === "hide") {
+            flying.push(store.sync.push(store.data));
+          } else if (action === "show" && !store.page.running) {
+            flying.push(store.page.recheck());
+          } else if (action === "hold") {
+            world.holdReplies += 1 + Math.floor(random() * 2);
+          } else if (action === "release" && world.held.length > 0) {
+            world.release(Math.floor(random() * world.held.length));
+          } else if (action === "net") {
+            const net = pick(["up", "up", "down", "getsFail", "drop"]);
+            world.offline = net === "down";
+            world.getsFail = net === "getsFail";
+            world.dropReplies = net === "drop" ? 1 : 0;
+          }
+          await settle();
+          for (const t of tabs) {
+            if (t.store.page.reloads > 0) {
+              t.store = await Promise.race([
+                world.load(t.device.storage, t.device.iid),
+                settle().then(() => t.store),
+              ]);
+            }
+          }
+          const have = covered();
+          for (const t of earned) {
+            if (!have.has(t)) {
+              throw new Error(`seed ${seed} step ${step} (${action}): ${t} was lost`);
+            }
+          }
+        }
+        world.offline = false;
+        world.getsFail = false;
+        world.dropReplies = 0;
+        world.holdReplies = 0;
+        while (world.held.length > 0) {
+          world.release(0);
+          await settle();
+        }
+        await Promise.allSettled(flying);
+        for (const tab of tabs) {
+          tab.store.page.running = false;
+          tab.store = await world.load(tab.device.storage, tab.device.iid);
+        }
+        while (world.held.length > 0) {
+          world.release(0);
+          await settle();
+        }
+        const server = new Set();
+        for (const r of world.db.prepare("SELECT save FROM save_history").all()) {
+          for (const t of tokensOf(r.save)) {
+            server.add(t);
+          }
+        }
+        for (const t of tokensOf(latestSave(world.db, "RJ").save)) {
+          server.add(t);
+        }
+        const missing = [...earned].filter((t) => !server.has(t));
+        expect({ seed, missing }).toEqual({ seed, missing: [] });
+      }
+    },
+  );
 });
 
 describe("playtest server", () => {

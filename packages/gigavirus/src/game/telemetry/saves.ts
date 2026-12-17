@@ -204,6 +204,10 @@ export interface SaveSyncOptions {
   diskMatches?: () => boolean;
   /** Called instead of posting when another page changed the save on disk. */
   conflict?: () => void;
+  /** The page's save as it is now, kept before the page gives it up for the alias's. */
+  current?: () => SaveData | null;
+  /** The device's save on disk, read the same way (the page's own disk). */
+  disk?: SaveDisk;
 }
 
 /**
@@ -234,6 +238,10 @@ export class SaveSync {
   private readonly replace: (text: string) => boolean;
   private readonly diskMatches: () => boolean;
   private readonly conflict: () => void;
+  private readonly current: () => SaveData | null;
+  private readonly diskNow: SaveDisk | undefined;
+  /** Bumped whenever the page takes the alias's save; a post queued before that is only archived. */
+  private epoch = 0;
   private seq = 0;
   private queue: Promise<unknown> = Promise.resolve();
   private readonly sent = new Set<string>();
@@ -257,6 +265,8 @@ export class SaveSync {
     this.replace = opts.replace ?? (() => false);
     this.diskMatches = opts.diskMatches ?? (() => true);
     this.conflict = opts.conflict ?? (() => undefined);
+    this.current = opts.current ?? (() => null);
+    this.diskNow = opts.disk;
   }
 
   private stored(): Confirmed | null {
@@ -355,11 +365,43 @@ export class SaveSync {
       return null;
     }
     const out = serializeSave(settled.data);
-    if (!disk.write(out) || disk.read() !== out) {
+    if (!this.adopt(out, settled.rev, (text) => disk.write(text) && disk.read() === text, disk)) {
       return null;
     }
-    this.confirm(settled.rev, out);
     return settled.data;
+  }
+
+  /**
+   * The one way a server copy replaces this page's save. The page's save as it
+   * is at this instant, in memory and on disk, is stashed for the server's
+   * history first (unless the server already has it); only then is `text`
+   * written, confirmed at `rev`, and every post queued before this made
+   * archive-only.
+   */
+  private adopt(
+    text: string,
+    rev: number,
+    write: (text: string) => boolean,
+    disk?: SaveDisk,
+  ): boolean {
+    const now = this.current();
+    const held = [now ? serializeSave(now) : null, disk?.read() ?? null];
+    const confirmed = (this.own ?? this.stored())?.text;
+    for (const copy of held) {
+      if (copy === null || copy === text || copy === confirmed) {
+        continue;
+      }
+      const data = loadable(copy);
+      if (serializeSave(data) !== text) {
+        this.archive(data, serializeSave(data));
+      }
+    }
+    if (!write(text)) {
+      return false;
+    }
+    this.confirm(rev, text);
+    this.epoch++;
+    return true;
   }
 
   private async settle(
@@ -369,7 +411,6 @@ export class SaveSync {
     rev: number,
   ): Promise<Settled | null> {
     if (usable && version >= SAVE_VERSION) {
-      keepUnsent(this.stash, own);
       return { data: usable, rev };
     }
     const pick = usable && usable.stats.runs > own.stats.runs ? usable : own;
@@ -385,9 +426,6 @@ export class SaveSync {
     }
     if (!answer.winner) {
       return null;
-    }
-    if (pick !== own) {
-      keepUnsent(this.stash, own);
     }
     return { data: loadable(answer.winner), rev: answer.rev };
   }
@@ -439,18 +477,26 @@ export class SaveSync {
    */
   push(data: SaveData): Promise<boolean> {
     const save = serializeSave(data);
+    const epoch = this.epoch;
     return this.run(async () => {
-      const out = await this.pushNow(data, save, true);
+      const out =
+        epoch === this.epoch ? await this.pushNow(data, save, true) : this.archive(data, save);
       await this.flush();
       return out;
     }, false);
   }
 
+  /** Keeps a save this page is giving up, unless the server already has it. */
+  private archive(data: SaveData, save: string): false {
+    if (!this.sent.has(save) && !this.archived.has(save) && !emptySave(data)) {
+      this.stash.add(save);
+    }
+    return false;
+  }
+
   private async pushNow(data: SaveData, save: string, retry: boolean): Promise<boolean> {
     if (this.pending) {
-      if (!this.sent.has(save) && !this.archived.has(save) && !emptySave(data)) {
-        this.stash.add(save);
-      }
+      this.archive(data, save);
       this.adoptPending();
       return false;
     }
@@ -486,10 +532,14 @@ export class SaveSync {
     return false;
   }
 
+  /**
+   * Takes the alias's save the server answered with, once the page can (not in a
+   * run). The page's save as it is right then is kept first, so work done while
+   * the refusal was on its way is never lost.
+   */
   private adoptPending(): void {
     const held = this.pending;
-    if (held && this.replace(held.text)) {
-      this.confirm(held.rev, held.text);
+    if (held && this.adopt(held.text, held.rev, this.replace, this.diskNow)) {
       this.pending = null;
     }
   }

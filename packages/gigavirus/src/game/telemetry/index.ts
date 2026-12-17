@@ -361,6 +361,8 @@ async function startSaves(iid: string, who: string): Promise<void> {
       stash: storageStash(browserStorage()),
       diskMatches: () => services.save.inSync(),
       conflict: () => window.location.reload(),
+      current: () => services.save.data,
+      disk,
     },
   );
   await sync.restore(disk, () => runId !== "" || settleClosed);

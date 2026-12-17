@@ -127,8 +127,12 @@ the game also keeps their save on the playtest server:
   build gets an ordinary answer and plays on.
 - A second tab never writes a stale copy: before every write the game re-reads
   the save, and if another tab changed it, it reloads instead.
-- Nothing a player earned is lost. Any copy a page gives up for the server's
-  save (or cannot write because another tab moved on) is posted as an archive,
+- Nothing a player earned is lost. Every path that replaces a page's save with
+  the server's (a refusal, a settled import, a recheck, a page load) goes
+  through one step that first keeps the page's save as it is at that instant, in
+  memory and on disk, and any post queued before that is only archived, never
+  sent as a current save. Any copy a page gives up for the server's save (or
+  cannot write because another tab moved on) is posted as an archive,
   which the server only appends to the history; until the server has it, it
   waits in the browser under `gigavirus.save.unsent` and is sent on the next
   contact. Every post, stored, refused or archived, is appended to
