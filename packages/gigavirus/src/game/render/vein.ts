@@ -6,6 +6,7 @@ import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
 import type { Vec2 } from "../../sim/twists.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
+import { VEIN_DAM } from "../../sim/veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "../../sim/veinTelegraph.ts";
 import type { CreatureRenderer } from "./creatures.ts";
 import type { Particles, Rings } from "../fx/particles.ts";
@@ -192,10 +193,13 @@ export class VeinFx {
           });
           d.trauma(0.12);
         } else {
-          const h = services.audio.play("sfx.enemy.alert", {
-            rate: e.kind === "lunge" ? 1.12 : 1.4,
-            volume: 0.6,
-          });
+          const h =
+            e.kind === "dam" && services.audio.has("sfx.monocyte.brace")
+              ? services.audio.play("sfx.monocyte.brace", { jitter: 0 })
+              : services.audio.play("sfx.enemy.alert", {
+                  rate: e.kind === "lunge" ? 1.12 : 1.4,
+                  volume: 0.6,
+                });
           if (h) {
             this.windups.set(e.id, h);
           }
@@ -210,6 +214,15 @@ export class VeinFx {
         }
         this.windups.get(e.id)?.stop();
         this.windups.delete(e.id);
+        break;
+      }
+      case "damReach": {
+        this.windups.delete(e.id);
+        playOr("sfx.monocyte.reach", "sfx.lunge", {}, { volume: 0.6, rate: 0.55 });
+        const c = sim?.creatureById(e.id);
+        if (c) {
+          this.speedLines(c, 5, 0xff_d8_c0);
+        }
         break;
       }
       case "enemyLunge": {
@@ -360,6 +373,25 @@ export class VeinFx {
             mx + Math.cos(c.heading) * c.r * 4,
             my + Math.sin(c.heading) * c.r * 4,
           );
+          break;
+        }
+        case VEIN_TELEGRAPH.dam: {
+          const total = c.species.params.windup ?? 0.95;
+          const k = 1 - c.telegraph / total;
+          const pulse =
+            c.telegraph <= VEIN_DAM.lock
+              ? 1
+              : 0.5 + 0.5 * Math.sin((nowMs / 1000) * flickerRate(20));
+          const gx = c.x + Math.cos(c.heading) * VEIN_DAM.frac * c.r;
+          const gy = c.y + Math.sin(c.heading) * VEIN_DAM.frac * c.r;
+          g.fillStyle(DANGER, 0.05 + 0.1 * k);
+          g.fillCircle(gx, gy, c.r);
+          g.lineStyle(Math.max(1.5, c.r * 0.05), DANGER, (0.25 + 0.5 * k) * (0.6 + 0.4 * pulse));
+          g.strokeCircle(gx, gy, c.r);
+          g.lineStyle(Math.max(2, c.r * 0.08), HAZARD, 0.3 + 0.5 * k);
+          g.beginPath();
+          g.arc(c.x, c.y, c.r * 1.06, c.heading - 1.1, c.heading + 1.1);
+          g.strokePath();
           break;
         }
         case VEIN_TELEGRAPH.engulf: {

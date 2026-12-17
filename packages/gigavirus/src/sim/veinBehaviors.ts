@@ -1,5 +1,5 @@
 import { antibodyRadius, ANTIBODY, fireAntibody } from "./antibody.ts";
-import type { BehaviorContext, BehaviorFn } from "./behaviors.ts";
+import type { BehaviorContext, BehaviorFn, Steer } from "./behaviors.ts";
 import {
   damping,
   flee,
@@ -21,6 +21,20 @@ const flowTmp = { x: 0, y: 0 };
  * tell, a pursuit's alert included, re-proves its close pairs as it crosses into it.
  */
 export const VEIN_LOCK = 0.4;
+
+/**
+ * The monocyte's dam: a heavy brace whose aim freezes for its last `lock` seconds, then
+ * its own body moves `frac` of its radius across the lane's exit over `reach` seconds,
+ * holds, and drifts `rest` seconds before the species cooldown starts.
+ */
+export const VEIN_DAM = {
+  lock: 0.45,
+  frac: 0.8,
+  reach: 0.45,
+  hold: 0.35,
+  rest: 2,
+  turn: 3,
+} as const;
 
 /** How Vein attackers aim: turn rates in rad/s, and how far ahead a pursuit leads, in seconds. */
 export const VEIN_AIM = { alertTurn: 8, lungeTurn: 7, volleyTurn: 6, chaseLead: 0.3 } as const;
@@ -266,6 +280,8 @@ export function veinTelling(c: Creature): boolean {
       return c.mode === LG_WINDUP;
     case "shooter":
       return c.mode === SH_CHARGE;
+    case "lumber":
+      return c.mode === LM_BRACE;
     default:
       return false;
   }
@@ -273,7 +289,7 @@ export function veinTelling(c: Creature): boolean {
 
 /** A Vein attack in progress: its kind, whether it is still telling, and the seconds left of that stage. */
 export interface VeinAttackState {
-  kind: "lunge" | "volley" | "chase";
+  kind: "lunge" | "volley" | "chase" | "dam";
   telling: boolean;
   left: number;
 }
@@ -294,6 +310,13 @@ export function veinAttack(c: Creature): VeinAttackState | undefined {
       return c.mode === SH_CHARGE
         ? { kind: "volley", telling: true, left: Math.max(0, c.timer) }
         : undefined;
+    case "lumber":
+      if (c.mode === LM_BRACE || c.mode === LM_HOLD) {
+        return { kind: "dam", telling: c.mode === LM_BRACE, left: Math.max(0, c.timer) };
+      }
+      return c.mode === LM_REACH
+        ? { kind: "dam", telling: false, left: Math.max(0, c.timer) + VEIN_DAM.hold }
+        : undefined;
     default:
       return undefined;
   }
@@ -311,6 +334,8 @@ export function veinCommitted(c: Creature): boolean {
       return c.mode === LG_WINDUP || c.mode === LG_DASH;
     case "shooter":
       return c.mode === SH_CHARGE;
+    case "lumber":
+      return c.mode === LM_BRACE || c.mode === LM_REACH || c.mode === LM_HOLD;
     default:
       return false;
   }
@@ -327,6 +352,11 @@ export function cancelVeinTell(c: Creature, rest: number): boolean {
       break;
     case "lunger":
       c.mode = LG_WANDER;
+      c.timer2 = rest;
+      break;
+    case "lumber":
+      c.mode = LM_ROAM;
+      c.timer = 0;
       c.timer2 = rest;
       break;
     default:
@@ -456,12 +486,106 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
   out.cap = cap;
 };
 
+const LM_ROAM = 0;
+const LM_BRACE = 1;
+const LM_REACH = 2;
+const LM_HOLD = 3;
+const LM_REST = 4;
+
+/** The monocyte's dam once it has begun; false while it roams. */
+function dam(c: Creature, ctx: BehaviorContext, dt: number, out: Steer): boolean {
+  const p = c.species.params;
+  switch (c.mode) {
+    case LM_BRACE: {
+      damping(c, 3, out);
+      out.cap = p.speed * 0.3;
+      const was = c.timer;
+      c.timer -= dt;
+      if (c.timer > VEIN_DAM.lock) {
+        const lead = leadAngle(c, ctx, c.timer + VEIN_DAM.reach * 0.5);
+        c.heading = approachAngle(c.heading, lead, VEIN_DAM.turn * dt);
+      } else if (was > VEIN_DAM.lock && !(ctx.lockTell?.(c) ?? true)) {
+        return true;
+      }
+      c.telegraph = Math.max(0.001, c.timer);
+      c.telegraphKind = VEIN_TELEGRAPH.dam;
+      if (c.timer <= 0 && (ctx.releaseTell?.(c) ?? true)) {
+        c.mode = LM_REACH;
+        c.timer = VEIN_DAM.reach;
+        c.telegraph = 0;
+        ctx.emit({ type: "damReach", id: c.id, x: c.x, y: c.y });
+      }
+      wallBias(c, ctx, out);
+      return true;
+    }
+    case LM_REACH: {
+      const v = (VEIN_DAM.frac * c.r) / VEIN_DAM.reach;
+      out.ax += (Math.cos(c.heading) * v - c.vx) * 20;
+      out.ay += (Math.sin(c.heading) * v - c.vy) * 20;
+      out.cap = v;
+      c.timer -= dt;
+      if (c.timer <= 0) {
+        c.mode = LM_HOLD;
+        c.timer = VEIN_DAM.hold;
+      }
+      return true;
+    }
+    case LM_HOLD: {
+      out.ax -= c.vx * 12;
+      out.ay -= c.vy * 12;
+      out.cap = p.speed * 0.2;
+      c.timer -= dt;
+      if (c.timer <= 0) {
+        c.mode = LM_REST;
+        c.timer = VEIN_DAM.rest;
+      }
+      wallBias(c, ctx, out);
+      return true;
+    }
+    case LM_REST: {
+      damping(c, 1.2, out);
+      noise(ctx, (p.jitter ?? 12) * 0.5, dt, out);
+      out.cap = p.speed * 0.6;
+      c.timer -= dt;
+      if (c.timer <= 0) {
+        c.mode = LM_ROAM;
+        c.timer = 0;
+        c.timer2 = (p.cooldown ?? 4) * ctx.rng.range(0.8, 1.2);
+      }
+      wallBias(c, ctx, out);
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
 export const lumber: BehaviorFn = (c, ctx, dt, out) => {
   const p = c.species.params;
   const sense = p.sense ?? 260;
   const pl = ctx.player;
   const gap = gapToPlayer(c, ctx);
   const prey = isPrey(c, ctx);
+  c.timer2 -= dt;
+  if (dam(c, ctx, dt, out)) {
+    return;
+  }
+  if (
+    !prey &&
+    pl.alive &&
+    c.timer2 <= 0 &&
+    pl.r >= c.r * (p.notice ?? 0) &&
+    (ctx.admitAlert?.(c) ?? false)
+  ) {
+    c.mode = LM_BRACE;
+    c.timer = p.windup ?? 0.95;
+    c.alert = c.timer;
+    c.telegraph = c.timer;
+    c.telegraphKind = VEIN_TELEGRAPH.dam;
+    ctx.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "dam" });
+    dam(c, ctx, 0, out);
+    return;
+  }
   let cap = p.speed;
   c.timer -= dt;
   if (c.timer <= 0) {
