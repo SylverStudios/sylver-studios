@@ -1,6 +1,7 @@
 import type { SimEvent } from "../../sim/events.ts";
 import type { RunResult } from "../../sim/meta/run.ts";
 import { DISH_PRESSURE } from "../../sim/dishPressure.ts";
+import { SAVE_KEY } from "../../sim/save.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { STAGES } from "../../sim/stages.ts";
 import { TUNING } from "../../sim/tuning.ts";
@@ -9,7 +10,9 @@ import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
-import { buildEvent, ID_PATTERN, PLAYTEST_PATH, PROBE_TIMEOUT_MS } from "./schema.ts";
+import { SaveSync } from "./saves.ts";
+import type { SaveDisk } from "./saves.ts";
+import { buildEvent, ID_PATTERN, PLAYTEST_PATH, PROBE_TIMEOUT_MS, SAVE_PATH } from "./schema.ts";
 import type { EventFields, EventName } from "./schema.ts";
 import { PlaytestTracker } from "./tracker.ts";
 
@@ -21,6 +24,7 @@ const IID_KEY = "gigavirus.playtest.iid";
 const WHO_KEY = "gigavirus.playtest.who";
 
 let client: PlaytestClient | null = null;
+let saves: SaveSync | null = null;
 let tracker: PlaytestTracker | null = null;
 let stageSim: Sim | null = null;
 let runId = "";
@@ -218,15 +222,18 @@ function startSession(): void {
     bot: Number.isFinite(services.bot),
     started: new Date().toISOString(),
   });
-  void client.probe(() => {
-    const known = readKey(IID_KEY);
-    const iid = ID_PATTERN.test(known) ? known : newId();
-    writeKey(IID_KEY, iid);
-    if (keep) {
-      writeKey(WHO_KEY, who);
-    }
-    return { iid, who };
-  });
+  const ids = { iid: "", who };
+  void client
+    .probe(() => {
+      const known = readKey(IID_KEY);
+      ids.iid = ID_PATTERN.test(known) ? known : newId();
+      writeKey(IID_KEY, ids.iid);
+      if (keep) {
+        writeKey(WHO_KEY, who);
+      }
+      return ids;
+    })
+    .then((on) => (on ? startSaves(ids.iid, ids.who) : undefined));
   window.setInterval(() => void live()?.flush(), FLUSH_MS);
   window.addEventListener("pagehide", () => live()?.beacon());
   document.addEventListener("visibilitychange", () => {
@@ -237,8 +244,46 @@ function startSession(): void {
     }
     if (hidden) {
       live()?.beacon();
+      void saves?.push(services.save.data);
     }
   });
+}
+
+const disk: SaveDisk = {
+  read: () => {
+    try {
+      return localStorage.getItem(SAVE_KEY);
+    } catch {
+      return undefined;
+    }
+  },
+  write: (text) => {
+    try {
+      localStorage.setItem(SAVE_KEY, text);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+};
+
+/**
+ * Keeps an aliased tester's save on the playtest server. On a device with no
+ * save on disk at all (such as a new playtest address), the alias's latest
+ * stored save is written to disk before any run starts, read back, and the page
+ * reloads once to load it.
+ */
+async function startSaves(iid: string, who: string): Promise<void> {
+  if (!who) {
+    return;
+  }
+  const sync = new SaveSync(new URL(SAVE_PATH, document.baseURI).href, browser(), { iid, who });
+  saves = sync;
+  if (await sync.restore(disk, () => runId !== "")) {
+    window.location.reload();
+    return;
+  }
+  await sync.push(services.save.data);
 }
 
 function startRun(sim: Sim, granted: ReadonlyArray<string>): void {
@@ -279,6 +324,7 @@ function startRun(sim: Sim, granted: ReadonlyArray<string>): void {
     debug: services.debug,
     bot: Number.isFinite(services.bot),
   });
+  void saves?.push(save);
 }
 
 function startStage(sim: Sim): void {
@@ -329,6 +375,7 @@ function endRun(sim: Sim, result: RunResult | null): void {
   });
   runId = "";
   stageSim = null;
+  void saves?.push(services.save.data);
 }
 
 function flush(): void {
