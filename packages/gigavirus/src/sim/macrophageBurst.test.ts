@@ -166,11 +166,8 @@ describe("macrophage burst", () => {
     expect(hits).toHaveLength(0);
   });
 
-  it("owes a Reach after two Engulfs in a row: no third Engulf starts while one is owed", () => {
-    const sim = bossSim();
-    sim.godMode = true;
-    const mac = macrophageOf(sim.boss)!;
-    mac["engulfs"] = MACROPHAGE.engulfRun;
+  /** Her windups over four seconds with the swimmer held off her inward side, inside Engulf range. */
+  function windups(sim: Sim, mac: MacrophageBoss): Array<string> {
     const boss = sim.bossCreature()!;
     const kinds: Array<string> = [];
     for (let i = 0; i < 60 * 4; i++) {
@@ -184,6 +181,31 @@ describe("macrophage burst", () => {
         }
       }
     }
-    expect(kinds).not.toContain("lunge");
+    return kinds;
+  }
+
+  it("blocks a third Engulf in a row until a Reach releases, while fewer than two Reaches have", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const mac = macrophageOf(sim.boss)!;
+    mac["engulfs"] = MACROPHAGE.engulfRun;
+    mac["runFullAt"] = sim.time;
+    expect(windups(sim, mac)).not.toContain("lunge");
+  });
+
+  it("frees the picker once two Reaches have released, and after the fallback", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const mac = macrophageOf(sim.boss)!;
+    mac["engulfs"] = MACROPHAGE.engulfRun;
+    mac["runFullAt"] = sim.time;
+    mac.reaches = MACROPHAGE.reachTaught;
+    expect(windups(sim, mac)).toContain("lunge");
+    const late = bossSim();
+    late.godMode = true;
+    const m2 = macrophageOf(late.boss)!;
+    m2["engulfs"] = MACROPHAGE.engulfRun;
+    m2["runFullAt"] = late.time - MACROPHAGE.reachOwe;
+    expect(windups(late, m2)).toContain("lunge");
   });
 });

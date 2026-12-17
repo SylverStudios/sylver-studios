@@ -120,7 +120,12 @@ export const MACROPHAGE = {
   burstRange: 0.8,
   /** Seconds she stays spent after the release before she swims on. */
   burstHold: 0.4,
-  /** Engulfs released in a row after which the next paying attack must be a Reach, and the longest she waits for one. */
+  /**
+   * Until she has released this many Reaches (or enrages), a run of `engulfRun` released
+   * Engulfs blocks the next Engulf until a Reach releases, or for at most `reachOwe`
+   * seconds of fight time after the run's last Engulf released.
+   */
+  reachTaught: 2,
   engulfRun: 2,
   reachOwe: 6,
   recruitInterval: 8.5,
@@ -295,7 +300,8 @@ export class MacrophageBoss implements ApexBoss {
   private readonly dropCast = new Map<number, number>();
   /** Engulfs released since her last Reach, and how long a Reach has been owed. */
   private engulfs = 0;
-  private reachDue = 0;
+  /** When the Engulf run reached its limit (fight time, every state), for the fallback. */
+  private runFullAt = 0;
   private recruitTimer: number = MACROPHAGE.recruitInterval * 0.55;
   private connected = false;
   private readonly exposed: Array<Sac> = [];
@@ -561,9 +567,6 @@ export class MacrophageBoss implements ApexBoss {
         if (!host.playerAlive) {
           break;
         }
-        if (this.engulfs > 0) {
-          this.reachDue += dt;
-        }
         if (this.burstTimer <= 0 && this.burstRange(host, c)) {
           if (!this.tryBurst(host, c)) {
             this.burstTimer = MACROPHAGE.tellPostpone;
@@ -574,7 +577,10 @@ export class MacrophageBoss implements ApexBoss {
         ) {
           const owed = this.engulfs > 0;
           const engulfOk =
-            this.engulfs < MACROPHAGE.engulfRun || this.reachDue >= MACROPHAGE.reachOwe;
+            this.reaches >= MACROPHAGE.reachTaught ||
+            this.enraged ||
+            this.engulfs < MACROPHAGE.engulfRun ||
+            host.time - this.runFullAt >= MACROPHAGE.reachOwe;
           const reachFirst = owed || (this.paired ? this.turns % 3 !== 2 : this.turns % 2 === 1);
           const started = reachFirst
             ? this.tryReach(host, c) || (engulfOk && this.tryEngulf(host, c, gap, haste))
@@ -645,6 +651,9 @@ export class MacrophageBoss implements ApexBoss {
           this.lunges++;
           this.turns++;
           this.engulfs++;
+          if (this.engulfs === MACROPHAGE.engulfRun) {
+            this.runFullAt = host.time;
+          }
           this.paid = false;
           host.emit({ type: "bossSurge", id: c.id, kind: "engulf", cast: this.cast });
         }
@@ -794,7 +803,6 @@ export class MacrophageBoss implements ApexBoss {
           this.reaches++;
           this.turns++;
           this.engulfs = 0;
-          this.reachDue = 0;
           host.emit({ type: "bossSurge", id: c.id, kind: "reach", cast: this.cast });
         }
         break;
