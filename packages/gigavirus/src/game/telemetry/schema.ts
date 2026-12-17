@@ -12,6 +12,8 @@
 export const SCHEMA_VERSION = 1;
 
 export const PLAYTEST_PATH = "api/playtest";
+/** A tester's save, kept under their alias so it can follow them to a new address. */
+export const SAVE_PATH = "api/playtest/save";
 /** What the server's GET answers with; the client sends nothing to anything else. */
 export const PLAYTEST_SERVICE = "gigavirus-playtest";
 export const PROBE_TIMEOUT_MS = 4000;
@@ -24,6 +26,7 @@ export const LIMITS = {
   arrayItems: 40,
   objectKeys: 40,
   depth: 3,
+  saveBytes: 32 * 1024,
 } as const;
 
 export const ID_PATTERN = /^[A-Za-z0-9_-]{6,64}$/;
