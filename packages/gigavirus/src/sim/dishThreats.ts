@@ -113,6 +113,10 @@ export const THREAT = {
   zoneStep: 0.05,
 } as const;
 
+function announced(c: Creature, host: ThreatHost): boolean {
+  return !(host.unannounced?.(c.species.id) ?? false);
+}
+
 const KIND_OF = new Map<string, DishAttackKind>([
   ["bacillus", "curl"],
   ["vibrio", "fan"],
@@ -1026,7 +1030,7 @@ export class DishThreats implements StageThreats, ThreatReader {
   }
 
   private eligible(c: Creature, host: ThreatHost): DishAttackKind | undefined {
-    if (!c.alive || c.stun > 0 || this.attacks.has(c.id)) {
+    if (!c.alive || c.stun > 0 || this.attacks.has(c.id) || !announced(c, host)) {
       return undefined;
     }
     const kind = KIND_OF.get(c.species.id);
@@ -1079,7 +1083,7 @@ export class DishThreats implements StageThreats, ThreatReader {
 
   admitAlert(c: Creature, host: ThreatHost): boolean {
     const t = host.time;
-    if (!this.slots.ready(t)) {
+    if (!this.slots.ready(t) || !announced(c, host)) {
       return false;
     }
     if (!inView(host.view, c.x, c.y, c.r) || this.gate.age(c.id, t) < THREAT.seenBefore) {
@@ -1223,7 +1227,7 @@ export class DishThreats implements StageThreats, ThreatReader {
       if (!c.alive || c.species.id !== "rotifer" || c.stun > 0 || this.attacks.has(c.id)) {
         continue;
       }
-      if (c.r < host.edibleR * 1.05) {
+      if (c.r < host.edibleR * 1.05 || !announced(c, host)) {
         continue;
       }
       if (

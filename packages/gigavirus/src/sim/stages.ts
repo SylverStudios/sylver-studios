@@ -32,6 +32,9 @@ export const STAGES: ReadonlyArray<StageDef> = [
       graceFadeTime: 4,
       largerShareStart: 0.28,
       debutClear: true,
+      patrolAhead: 300,
+      patrolAccel: 90,
+      patrolSpeed: 0.7,
       residents: {
         amoeba: 2,
         rotifer: 2,
@@ -45,7 +48,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     threats: "dish",
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
-      gains: [0.415, 0.55, 0.603, 0.79, 0.345],
+      gains: [0.43, 0.55, 0.603, 0.81, 0.34],
       blend: 1,
     },
     feedSpill: 0.08,

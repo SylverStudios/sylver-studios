@@ -170,6 +170,9 @@ export interface DirectorTuning {
   residentNear: readonly [number, number];
   residentFar: number;
   residentApart: number;
+  patrolAhead: number;
+  patrolAccel: number;
+  patrolSpeed: number;
   debutClear: boolean;
 }
 

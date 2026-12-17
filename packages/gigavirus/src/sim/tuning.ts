@@ -99,6 +99,9 @@ export const TUNING = {
     residentNear: [380, 520],
     residentFar: 1100,
     residentApart: 850,
+    patrolAhead: 0,
+    patrolAccel: 0,
+    patrolSpeed: 0,
     debutClear: false,
   },
 

@@ -359,6 +359,33 @@ describe("Dish body-read attacks", () => {
     });
   }, 30_000);
 
+  it("open no attack from a giant species before its first clear view has been announced", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+      const debuted = new Set<string>();
+      playDish(
+        seed,
+        90,
+        (sim) => {
+          for (const e of sim.drainEvents()) {
+            if (e.type === "threatDebut") {
+              debuted.add(e.species);
+            }
+            if (e.type === "dishTell" || e.type === "alert") {
+              const c = sim.creatureById(e.id);
+              if (c && (c.species.minProgress ?? 0) > 0) {
+                expect(debuted.has(c.species.id)).toBe(true);
+                checked++;
+              }
+            }
+          }
+        },
+        PHONE_CONTROLS,
+      );
+    }
+    expect(checked).toBeGreaterThan(10);
+  });
+
   it("cancel an unfired attack when its owner turns edible", () => {
     let checked = 0;
     for (let seed = 1; seed <= 6 && checked === 0; seed++) {
