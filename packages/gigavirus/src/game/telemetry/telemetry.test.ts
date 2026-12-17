@@ -577,7 +577,39 @@ describe("telemetry boss fight", () => {
     expect(attacks.find((a) => a.kind === "curl")).toMatchObject({ out: "hit", readMs: null });
     expect(of(rows, "hit")[0]).toMatchObject({ atk: "curl", tellS: null, readMs: null });
   });
+
+  it("records a Dish tell's target, its lock time and why a tell was cancelled", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const a = sim.debugSpawn("rotifer", 40, 0, 20);
+    const b = sim.debugSpawn("rotifer", -40, 0, 20);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    frame([tell(a.id), tell(b.id)]);
+    frame([{ type: "attackLock", id: a.id }]);
+    const lockedAt = sim.time;
+    frame([{ type: "tellCancel", id: b.id, reason: "interrupted" }]);
+    frame([{ type: "dishFire", id: a.id, kind: "inhale", x: 40, y: 0 }]);
+    tracker.end(sim, "quit");
+    const attacks = of(rows, "attack");
+    expect(attacks.find((x) => x.out === "cancel")).toMatchObject({
+      kind: "inhale",
+      target: "lane",
+      reason: "interrupted",
+    });
+    const fired = attacks.find((x) => x.out !== "cancel");
+    expect(fired).toMatchObject({ kind: "inhale", target: "lane" });
+    expect(Number(fired?.lock)).toBeCloseTo(lockedAt, 2);
+    expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
+  });
 });
+
+function tell(id: number): SimEvent {
+  return { type: "dishTell", id, kind: "inhale", x: 0, y: 0, side: 1, target: "lane" };
+}
 
 function hitBy(sim: Sim, byId: number, bySpecies: string): SimEvent {
   const p = sim.player;

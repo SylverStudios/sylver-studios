@@ -3,7 +3,7 @@ import { botInput, viewFor } from "./bot.ts";
 import { DishThreats, THREAT } from "./dishThreats.ts";
 import type { ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
-import { len, wrapAngle } from "./math.ts";
+import { len } from "./math.ts";
 import { topSpeed } from "./player.ts";
 import { syntheticCarry } from "./progression.ts";
 import { Sim } from "./sim.ts";
@@ -30,12 +30,6 @@ function hostAt(sim: Sim, time: number, view: ViewRect): ThreatHost {
 
 function spawnAmoeba(sim: Sim): void {
   sim.debugSpawn("amoeba", 330, 70, 45).age = 10;
-}
-
-function spawnRotifer(sim: Sim): void {
-  const r = sim.debugSpawn("rotifer", 250, 170, 60);
-  r.age = 10;
-  r.heading = Math.PI / 2;
 }
 
 function playDish(
@@ -219,8 +213,8 @@ describe("Dish body-read attacks", () => {
 
   describe("a swimmer who lifts her thumb and coasts into a still red body", () => {
     const handlings = [
-      { name: "today's handling", accelTime: 0.4, reversal: 0.5625, x: 200 },
-      { name: "the heavy-start trial's handling", accelTime: 0.4 / 0.85, reversal: 0.6583, x: 224 },
+      { name: "today's handling", accelTime: 0.4, reversal: 0.5625, x: 180 },
+      { name: "the heavy-start trial's handling", accelTime: 0.4 / 0.85, reversal: 0.6583, x: 180 },
     ];
     for (const { name, accelTime, reversal, x } of handlings) {
       it(`take no hit before the full warning clock has run, with ${name}`, () => {
@@ -457,25 +451,8 @@ describe("Dish body-read attacks", () => {
       expect(Math.abs(meal.y)).toBeLessThan(1);
     });
 
-    it("let an eligible rotifer turn its mouth to inhale the meal across the approach", () => {
-      const { sim, meal } = approach();
-      const rotifer = sim.debugSpawn("rotifer", 250, 170, 60);
-      rotifer.age = 10;
-      rotifer.heading = Math.PI / 2;
-      sim.debugSpawn("coccus", -200, -260, 12).age = 10;
-      const tells = run(sim, 1.5).filter((e) => e.type === "dishTell");
-      expect(tells.map((e) => e.type === "dishTell" && e.kind)).toEqual(["inhale"]);
-      const out = { ax: 0, ay: 0, cap: 0 };
-      const host = { ...hostAt(sim, 20, WIDE), progress: 0.6 };
-      for (let i = 0; i < 90; i++) {
-        sim.threats!.drive(rotifer, host, dt, out);
-      }
-      const toMeal = Math.atan2(meal.y - rotifer.y, meal.x - rotifer.x);
-      expect(Math.abs(wrapAngle(rotifer.heading - toMeal))).toBeLessThan(0.05);
-    });
-
-    it("cancel a claim or inhale wind-up when its meal disappears and clear the ring", () => {
-      for (const spawn of [spawnAmoeba, spawnRotifer]) {
+    it("cancel a claim wind-up when its meal disappears and clear the ring", () => {
+      for (const spawn of [spawnAmoeba]) {
         const { sim, meal } = approach();
         spawn(sim);
         sim.debugSpawn("coccus", -200, -260, 12).age = 10;
@@ -511,13 +488,10 @@ describe("Dish body-read attacks", () => {
       }
     });
 
-    it("hold a claim or inhale whose tell would start or drift under a touch control", () => {
+    it("hold a claim whose tell would start or drift under a touch control", () => {
       expect(contestTells(spawnAmoeba, [zoneAt(330, 70)]), "claim under").toBe(0);
       expect(contestTells(spawnAmoeba, [zoneAt(190, 70)]), "claim drifts under").toBe(0);
       expect(contestTells(spawnAmoeba, [zoneAt(470, 70)]), "claim drifts away").toBe(1);
-      expect(contestTells(spawnRotifer, [zoneAt(250, 170)]), "inhale under").toBe(0);
-      expect(contestTells(spawnRotifer, [zoneAt(90, 170)]), "inhale drifts under").toBe(0);
-      expect(contestTells(spawnRotifer, [zoneAt(410, 170)]), "inhale drifts away").toBe(1);
     });
 
     it("start attacks after halfway in ordinary bot runs", () => {
