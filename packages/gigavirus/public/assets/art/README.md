@@ -42,7 +42,7 @@ Each sheet is its shipped still with colour changes only: every frame steps pixe
 | `boss.colony`              | dark pits and bright rind bumps glimmer on independent phases                                                                                                    |
 | `boss.colony.nodule`       | centre pulse, up to 3 steps, distinct from the rind's random glimmer                                                                                             |
 | `boss.macrophage`          | amber granules glimmer, each on its own phase                                                                                                                    |
-| `boss.macrophage.lysosome` | core pulse, 2 steps                                                                                                                                              |
+| `boss.macrophage.lysosome` | honey core pulse, 2 steps; original amber shell recoloured with the pinch and Macrophage membrane palettes; mask and glint unchanged                             |
 | `boss.warden`              | back lightning rests one step dim; a flare band restores the original lightning colours and travels from the hood to the tentacles once per loop; the eye pulses |
 
 ## Style recipe for later passes

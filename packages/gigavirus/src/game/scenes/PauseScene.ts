@@ -10,9 +10,11 @@ import {
   PixelButton,
   nine,
   pixelText,
+  badgeRise,
   textScale,
   touchUnits,
 } from "../ui/widgets.ts";
+import { LINE_HEIGHT } from "../ui/font.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
@@ -74,7 +76,8 @@ export class PauseScene extends Phaser.Scene {
     const view = new MenuView(this);
     const pw = Math.min(150, L.uiW - 16);
     const rowH = Math.max(18, touchUnits(44));
-    const ph = 42 + 4 * (rowH + 3) + rowH / 2 + 46;
+    const pitch = rowH + Math.max(3, badgeRise() + 1);
+    const ph = 42 + 4 * pitch + rowH / 2 + 46;
     const panel = nine(this, "ui.panel", L.w / 2, L.h / 2, pw, ph);
     const title = pixelText(this, L.w / 2, L.h / 2 - (ph / 2 - 16) * u, "PAUSED", {
       size: 2,
@@ -85,7 +88,7 @@ export class PauseScene extends Phaser.Scene {
     });
     const bw = pw - 30;
     const y0 = L.h / 2 - (ph / 2 - 42) * u;
-    const gap = (rowH + 3) * u;
+    const gap = pitch * u;
     const items = [
       new PixelButton(this, L.w / 2, y0, "RESUME", () => this.resume(), {
         width: bw,
@@ -119,7 +122,8 @@ export class PauseScene extends Phaser.Scene {
     new MenuNav(this, items, () => this.resume());
     this.input.keyboard?.on("keydown-P", () => this.resume());
     const seed = run.sim ? formatSeed(run.sim.seed) : "";
-    const scheme = pixelText(this, L.w / 2, L.h / 2 + (ph / 2 - 22) * u, "", {
+    const lineU = Math.max(10, Math.ceil((LINE_HEIGHT * textScale()) / u));
+    const scheme = pixelText(this, L.w / 2, L.h / 2 + (ph / 2 - 12 - lineU) * u, "", {
       size: 1,
       color: COLORS.aqua,
     });
