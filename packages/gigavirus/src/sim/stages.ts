@@ -7,7 +7,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     id: "dish",
     index: 1,
     name: "The Dish",
-    subtitle: "Hit things smaller than you and avoid things larger than you. Godspeed.",
+    subtitle: "",
     arenaRadius: 1900,
     startRadius: TUNING.startRadius,
     criticalRadius: TUNING.criticalRadius,

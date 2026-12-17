@@ -5,7 +5,6 @@ import type {
   ColonyLashEdge,
   ColonyLashView,
   ColonyLean,
-  ColonySurgeView,
   ColonyVolleyView,
 } from "../../sim/colony.ts";
 import { clamp, lerp, smoothstep } from "../../sim/math.ts";
@@ -14,6 +13,7 @@ import type { Creature, ViewRect } from "../../sim/types.ts";
 import { RAIL_COLORS, drawRail, railRect, railScreen } from "../camera/edgeRail.ts";
 import type { PlacedMark } from "../camera/edgeRail.ts";
 import { services } from "../services.ts";
+import { surgePose } from "./colonyPose.ts";
 import { poseScale } from "./creatures.ts";
 import type { CreaturePose } from "./creatures.ts";
 
@@ -25,17 +25,6 @@ const KEY = {
 } as const;
 
 const DEPTH = 1000.9;
-
-const SURGE_POSE = {
-  pull: 0.5,
-  back: -0.14,
-  backAxial: 0.81,
-  backTransverse: 1.16,
-  drive: 0.07,
-  driveAxial: 1.11,
-  driveTransverse: 0.93,
-  settle: 0.12,
-} as const;
 
 const LEAN = {
   start: 0.5,
@@ -71,47 +60,6 @@ interface Pt {
 }
 
 const PT: Pt = { x: 0, y: 0 };
-
-function surgePose(s: ColonySurgeView, r: number): CreaturePose | undefined {
-  const S = SURGE_POSE;
-  if (s.phase === "tell") {
-    const half = COLONY.surgeTelegraph * S.pull;
-    if (s.el <= half) {
-      const k = smoothstep(s.el / half);
-      return {
-        aim: s.aim,
-        offset: S.back * k * r,
-        axial: lerp(1, S.backAxial, k),
-        transverse: lerp(1, S.backTransverse, k),
-      };
-    }
-    const k = smoothstep((s.el - half) / (COLONY.surgeTelegraph - half));
-    return {
-      aim: s.aim,
-      offset: lerp(S.back, S.drive, k) * r,
-      axial: lerp(S.backAxial, S.driveAxial, k),
-      transverse: lerp(S.backTransverse, S.driveTransverse, k),
-    };
-  }
-  if (s.phase === "drive") {
-    return {
-      aim: s.aim,
-      offset: S.drive * (1 - smoothstep(s.el / S.settle)) * r,
-      axial: S.driveAxial,
-      transverse: S.driveTransverse,
-    };
-  }
-  if (s.el >= S.settle) {
-    return undefined;
-  }
-  const k = smoothstep(s.el / S.settle);
-  return {
-    aim: s.aim,
-    offset: 0,
-    axial: lerp(S.driveAxial, 1, k),
-    transverse: lerp(S.driveTransverse, 1, k),
-  };
-}
 
 function leanPose(l: ColonyLean, r: number): CreaturePose | undefined {
   const L = LEAN;
@@ -158,6 +106,11 @@ function poseIn(col: ColonyBoss, sim: Sim, c: Creature): CreaturePose | undefine
   }
   const l = col.leanOf(c.id, sim.time);
   return l ? leanPose(l, c.r * poseScale(c)) : undefined;
+}
+
+export function colonyTucked(sim: Sim, c: Creature): boolean {
+  const col = colonyOf(sim.boss);
+  return col !== null && c.alive && col.travelling(c);
 }
 
 export function colonyPose(sim: Sim, c: Creature): CreaturePose | undefined {

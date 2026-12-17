@@ -908,7 +908,7 @@ describe("Cortex links in the attack ledger", () => {
     };
     const bolt = { type: "linkTell", actor: b.id, a: a.id, b: b.id, width: 6 } as const;
     frame([
-      { ...bolt, arc: 7, harmless: false },
+      { ...bolt, arc: 7, harmless: false, target: "cross" },
       { ...bolt, arc: 8, actor: far.id, a: far.id, b: a.id, harmless: true },
     ]);
     p.y = 50;
@@ -950,7 +950,13 @@ describe("Cortex links in the attack ledger", () => {
     const attacks = of(rows, "attack");
     expect(attacks).toHaveLength(2);
     const link = attacks.find((x) => x.kind === "link");
-    expect(link).toMatchObject({ actor: "interneuron", out: "hit", bait: "eat", lured: true });
+    expect(link).toMatchObject({
+      actor: "interneuron",
+      out: "hit",
+      bait: "eat",
+      lured: true,
+      target: "cross",
+    });
     expect(Number(link?.gap)).toBeCloseTo(50 - 6 - p.r, 1);
     const inset = 0.62;
     const ax = -200 + 60 * inset;

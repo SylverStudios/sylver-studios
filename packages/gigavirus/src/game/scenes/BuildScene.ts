@@ -6,6 +6,7 @@ import type { HeldMutation } from "../../sim/mutationText.ts";
 import { runStrain } from "../meta.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { COLORS, nine, pixelText } from "../ui/widgets.ts";
 
 const NAME_COLOR: Record<Rarity, number> = {
@@ -49,6 +50,7 @@ export class BuildScene extends Phaser.Scene {
     const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_05_06, 0.95).setOrigin(0, 0);
     dim.setInteractive();
     dim.on("pointerup", () => this.close());
+    const view = new MenuView(this);
     const sim = run.sim;
     const ctx = sim ? buildContext(sim) : null;
     const held = ctx ? heldBuild(ctx) : [];
@@ -100,6 +102,7 @@ export class BuildScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.input.keyboard?.removeAllListeners(),
     );
+    view.fit();
   }
 
   private layout(

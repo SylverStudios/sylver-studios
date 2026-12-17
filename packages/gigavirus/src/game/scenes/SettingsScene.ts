@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { LUNGE_BUTTON_SIDES } from "../../sim/save.ts";
 import { applyAudioSettings, haptic, services } from "../services.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { COLORS, MenuNav, PixelButton, nine, pixelText, touchUnits } from "../ui/widgets.ts";
 
 interface Row {
@@ -44,6 +45,7 @@ export class SettingsScene extends Phaser.Scene {
     const s = services.save.data.settings;
     const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_04_05, 0.72).setOrigin(0, 0);
     dim.setInteractive();
+    const view = new MenuView(this);
     const rows: Array<Row> = [
       {
         label: "MUSIC",
@@ -328,6 +330,7 @@ export class SettingsScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.input.keyboard?.removeAllListeners(),
     );
+    view.fit();
   }
 
   private close(): void {

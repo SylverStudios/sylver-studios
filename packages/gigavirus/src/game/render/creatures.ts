@@ -1,9 +1,11 @@
 import Phaser from "phaser";
 import { COLONY, POSE_KIND } from "../../sim/colony.ts";
+import { CORTEX_AIM, INTERCEPT_TELL } from "../../sim/cortex/aim.ts";
 import type { Creature } from "../../sim/types.ts";
 import type { ArtInfo } from "../assets/art.ts";
 import { flickerRate, services } from "../services.ts";
 import { COLORS } from "../ui/widgets.ts";
+import { drawsBody } from "./drawn.ts";
 
 export interface CreatureBend {
   coil: number;
@@ -58,6 +60,7 @@ export interface CreatureVisual {
   ropes: BendRopes | null;
   skin: string;
   skinFrame: number;
+  tucked: boolean;
 }
 
 export const TELL_CSS = 4.6;
@@ -74,6 +77,7 @@ const MIN_HAZARD_CSS = 5;
 const SEPARATOR_COLOR = 0x08_05_0b;
 const HAZARD_DIM = 0xa8_7a_12;
 const ARM_RIM = 0x24_10_08;
+const TUCK = { scale: 0.8, tint: 0x5a_66_60 } as const;
 const ARM_FLARE = 0.22;
 const ARM_FRAMES = 4;
 const ARM_LIVE_FRAME = 5;
@@ -123,8 +127,10 @@ export class CreatureRenderer {
   private time = 0;
   bendOf: ((c: Creature) => CreatureBend | undefined) | null = null;
   poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
+  tuckOf: ((c: Creature) => boolean) | null = null;
   armOf: ((c: Creature) => CreatureArm | undefined) | null = null;
   skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
+  veiled: ((c: Creature) => boolean) | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
     this.scene = scene;
@@ -203,6 +209,7 @@ export class CreatureRenderer {
       ropes: null,
       skin: "",
       skinFrame: 0,
+      tucked: false,
     };
     this.views.set(c.id, v);
     return v;
@@ -301,18 +308,12 @@ export class CreatureRenderer {
     for (const v of this.views.values()) {
       v.seen = false;
     }
-    const margin = 140;
     for (const c of creatures) {
       if (!c.alive) {
         continue;
       }
-      const inView =
-        c.x + c.r + margin > view.x &&
-        c.x - c.r - margin < view.x + view.w &&
-        c.y + c.r + margin > view.y &&
-        c.y - c.r - margin < view.y + view.h;
       let v = this.views.get(c.id);
-      if (!inView) {
+      if (!drawsBody(c, view, this.veiled)) {
         if (v) {
           this.views.delete(c.id);
           this.release(v);
@@ -409,6 +410,11 @@ export class CreatureRenderer {
       sx *= 1 + q;
       sy *= 1 - q;
     }
+    if (c.telegraphKind === INTERCEPT_TELL && c.telegraph > 0) {
+      const k = Math.min(1, Math.max(0, 1 - c.telegraph / CORTEX_AIM.bunch));
+      sx *= 1 - 0.2 * k;
+      sy *= 1 + 0.12 * k;
+    }
     if (skinned) {
       sx = 1;
       sy = 1;
@@ -424,7 +430,16 @@ export class CreatureRenderer {
     const screenR = (c.r * zoom * armK) / dpr;
     const floor = c.species.hazard && screenR > 0 ? Math.max(1, MIN_HAZARD_CSS / screenR) : 1;
     const attached = c.telegraphKind === POSE_KIND && c.telegraph > 0;
-    const scale = baseScale * shrinkK * floor * armK * poseScale(c);
+    const tucked = this.tuckOf?.(c) === true;
+    if (v.tucked !== tucked) {
+      v.tucked = tucked;
+      if (tucked) {
+        v.body.setTint(TUCK.tint);
+      } else {
+        v.body.clearTint();
+      }
+    }
+    const scale = baseScale * shrinkK * floor * armK * poseScale(c) * (tucked ? TUCK.scale : 1);
     v.body.setPosition(c.x, c.y);
     v.body.setScale(scale * sx, scale * sy);
     v.body.setDepth(1000 - c.r);
@@ -477,7 +492,7 @@ export class CreatureRenderer {
     const grow = 1 + v.pop * 0.35 + pulse * 0.03;
     const k = ((R - 1 + sepTexels + ringTexels) / R) * grow;
     const o = v.outline;
-    o.setVisible(!attached);
+    o.setVisible(!attached && !tucked);
     o.setPosition(c.x, c.y);
     o.setRotation(v.body.rotation);
     o.setScale(scale * sx * k, scale * sy * k);
@@ -485,7 +500,7 @@ export class CreatureRenderer {
     o.setAlpha(alpha);
     o.setDepth(1000 - c.r - 0.01);
     const sep = v.sep;
-    sep.setVisible(separated && !attached);
+    sep.setVisible(separated && !attached && !tucked);
     const ks = ((R - 1 + sepTexels) / R) * grow;
     if (separated) {
       sep.setPosition(c.x, c.y);
@@ -504,7 +519,7 @@ export class CreatureRenderer {
       if (v.ropes) {
         this.dropRopes(v);
         v.body.setVisible(true);
-        o.setVisible(!attached);
+        o.setVisible(!attached && !tucked);
       }
       return;
     }

@@ -7,9 +7,12 @@ import { activeModifiers } from "../../sim/meta/resistance.ts";
 import { strainById } from "../../sim/meta/strains.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
+import { unlockKey } from "../meta.ts";
+import { HINT_HOLD_MS, HintHold, LOCK_ART, LOCK_FPS, LOCK_FRAMES } from "../ui/lockArt.ts";
 import { DnaCounter, ensureMetaTextures, goScene, sfx } from "../ui/metaUi.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { COLORS, MenuNav, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
-import { TAGLINE, logoScale } from "./PreloadScene.ts";
+import { logoScale } from "./PreloadScene.ts";
 import { colony3Start } from "./Colony3Scene.ts";
 import { transitionBusy, transitionTo } from "./TransitionScene.ts";
 
@@ -78,6 +81,7 @@ export class TitleScene extends Phaser.Scene {
   private logoBase = 1;
   private t = 0;
   private leaving = false;
+  private view!: MenuView;
 
   constructor() {
     super("Title");
@@ -148,18 +152,13 @@ export class TitleScene extends Phaser.Scene {
     const u = L.ui;
     const safe = L.safe;
     const portrait = L.portrait;
-    const shade = this.add.image(0, 0, "fx.vignette").setOrigin(0, 0).setDisplaySize(L.w, L.h);
-    void shade;
-    const tagline = pixelText(this, L.w / 2, 0, TAGLINE, {
-      size: 1,
-      outline: true,
-      color: 0xbf_e9_e0,
-      maxWidth: Math.min(L.w * 0.86, 260 * u),
-      align: 1,
-      originY: 0,
-    });
+    this.add.image(0, 0, "fx.vignette").setOrigin(0, 0).setDisplaySize(L.w, L.h);
+    this.view = new MenuView(this);
     const meta = services.save.data.meta;
     const resLocked = meta.resistanceMax <= 0;
+    const seenKey = unlockKey({ kind: "resistance", level: 1 });
+    const reveal = !resLocked && !meta.seenUnlocks.includes(seenKey) && services.art.has(LOCK_ART);
+    this.resHold = new HintHold();
     const smallW = Math.min(78, Math.floor((L.uiW - 16) / 2) - 2);
     const bw = smallW * 2 + 4;
     const rowH = Math.max(18, touchUnits(44));
@@ -182,14 +181,7 @@ export class TitleScene extends Phaser.Scene {
     this.logoBase = hasLogo ? logoScale(portrait ? 0.86 : 0.6) : 1;
     const footTop = L.h - safe.bottom - 16 * u;
     const spare = (): number =>
-      footTop -
-      safe.top -
-      4 * u -
-      logoFh * this.logoBase -
-      7 * u -
-      tagline.height -
-      13 * u -
-      blockH;
+      footTop - safe.top - 4 * u - logoFh * this.logoBase - 13 * u - blockH;
     while (hasLogo && spare() < 0 && this.logoBase > 1) {
       this.logoBase--;
     }
@@ -198,7 +190,9 @@ export class TitleScene extends Phaser.Scene {
     const logoY = portrait
       ? Math.min(L.h * 0.24, safe.top + 4 * u + free * 0.5 + logoH / 2)
       : safe.top + 4 * u + free * 0.4 + logoH / 2;
-    const glow = this.add.image(L.w / 2, logoY, "fx.glow").setBlendMode(Phaser.BlendModes.ADD);
+    const glow = this.view.decorate(
+      this.add.image(L.w / 2, logoY, "fx.glow").setBlendMode(Phaser.BlendModes.ADD),
+    );
     glow
       .setTint(COLORS.magenta)
       .setAlpha(0.2)
@@ -214,13 +208,9 @@ export class TitleScene extends Phaser.Scene {
         color: COLORS.magenta,
       });
     }
-    tagline.y = Math.round(logoY + logoH / 2 + 5 * u);
-    this.children.bringToTop(tagline);
-    quietPatch(this, tagline);
-
-    const afterTag = tagline.y + tagline.height + 13 * u;
-    const room = Math.max(0, footTop - afterTag - blockH);
-    const top = afterTag + room * (portrait ? 0.45 : 0.3);
+    const afterLogo = Math.round(logoY + logoH / 2 + 13 * u);
+    const room = Math.max(0, footTop - afterLogo - blockH);
+    const top = afterLogo + room * (portrait ? 0.45 : 0.3);
     const playY = top + (playH * u) / 2;
     const items: Array<PixelButton> = [];
     const play = new PixelButton(this, L.w / 2, playY, "PLAY", () => this.play(), {
@@ -239,20 +229,48 @@ export class TitleScene extends Phaser.Scene {
     const strain = strainById(meta.strain);
     const strainBtn = new PixelButton(
       this,
-      resLocked ? L.w / 2 : L.w / 2 - off,
+      L.w / 2 - off,
       setupY,
       strain.name.toUpperCase(),
       () => this.go("Strains"),
       { width: smallW, height: rowH, color: QUIET, badge: newStrain ? "NEW STRAIN" : "STRAIN" },
     );
     items.push(strainBtn);
+    const lockBtn =
+      resLocked || reveal
+        ? new PixelButton(this, L.w / 2 + off, setupY, "", () => undefined, {
+            width: smallW,
+            height: rowH,
+            badge: "RESISTANCE",
+            color: QUIET,
+            locked: true,
+            lockArt: LOCK_ART,
+            onFocus: (on) => {
+              this.resHold.focus(on);
+              this.updateResInfo();
+            },
+            onDeny: () => {
+              this.resHold.tap(this.time.now);
+              this.updateResInfo();
+              this.time.delayedCall(HINT_HOLD_MS + 50, () => this.updateResInfo());
+            },
+          })
+        : null;
+    let resBtn: PixelButton | null = null;
+    if (lockBtn && resLocked) {
+      items.push(lockBtn);
+    }
     if (!resLocked) {
-      const resBtn: PixelButton = new PixelButton(
+      resBtn = new PixelButton(
         this,
         L.w / 2 + off,
         setupY,
         resistanceLabel(),
-        () => this.cycleResistance(resBtn),
+        () => {
+          if (resBtn) {
+            this.cycleResistance(resBtn);
+          }
+        },
         { width: smallW, height: rowH, badge: "RESISTANCE", color: QUIET },
       );
       resBtn.label.setTint(meta.resistance > 0 ? RES_ON : COLORS.white);
@@ -309,7 +327,22 @@ export class TitleScene extends Phaser.Scene {
         ease: "Back.Out",
       });
     }
-    new MenuNav(this, items);
+    if (reveal && lockBtn && resBtn) {
+      this.openLock(lockBtn, resBtn, 200 + items.indexOf(resBtn) * 70 + 420, seenKey);
+    }
+    new MenuNav(this, items, undefined, (i) => {
+      if (items[i] !== lockBtn) {
+        this.releaseHint();
+      }
+    });
+    this.input.on(
+      Phaser.Input.Events.GAMEOBJECT_OVER,
+      (_p: Phaser.Input.Pointer, o: Phaser.GameObjects.GameObject) => {
+        if (o !== lockBtn) {
+          this.releaseHint();
+        }
+      },
+    );
     this.input.keyboard?.on("keydown-ENTER", () => {
       if (!services.audio.isUnlocked) {
         this.play();
@@ -317,20 +350,62 @@ export class TitleScene extends Phaser.Scene {
     });
 
     const s = services.save.data.stats;
-    const foot =
-      s.runs > 0
-        ? `BEST ${s.bestScore.toLocaleString("en-US")}   RUNS ${s.runs}   WINS ${s.wins}`
-        : "A VIRUS IN A PETRI DISH";
     this.buildDna();
-    const footer = pixelText(this, L.w / 2, L.h - safe.bottom - 10 * u, foot, {
-      size: 1,
-      outline: true,
-      color: COLORS.dim,
-    });
-    quietPatch(this, footer);
+    if (s.runs > 0) {
+      const foot = `BEST ${s.bestScore.toLocaleString("en-US")}   RUNS ${s.runs}   WINS ${s.wins}`;
+      const footer = pixelText(this, L.w / 2, L.h - safe.bottom - 10 * u, foot, {
+        size: 1,
+        outline: true,
+        color: COLORS.dim,
+      });
+      quietPatch(this, footer);
+    }
+    this.view.fit();
   }
 
   private resInfo: Phaser.GameObjects.BitmapText | null = null;
+  private resHold = new HintHold();
+
+  private releaseHint(): void {
+    this.resHold.release();
+    this.updateResInfo();
+  }
+
+  private openLock(lock: PixelButton, button: PixelButton, delay: number, seenKey: string): void {
+    const meta = services.save.data.meta;
+    meta.seenUnlocks.push(seenKey);
+    services.save.save();
+    const y = lock.y;
+    button.setVisible(false);
+    lock.disableInteractive();
+    lock.setAlpha(0);
+    lock.y = y + 10 * services.layout.ui;
+    this.tweens.add({
+      targets: lock,
+      alpha: 1,
+      y,
+      delay: delay - 420,
+      duration: 420,
+      ease: "Back.Out",
+    });
+    const icon = lock.lockIcon;
+    const step = 1000 / LOCK_FPS;
+    for (let f = 1; f < LOCK_FRAMES; f++) {
+      this.time.delayedCall(delay + 250 + (f - 1) * step, () => icon?.setFrame(f));
+    }
+    this.time.delayedCall(delay + 250, () => sfx("sfx.unlock", "sfx.ui.buy", { volume: 0.6 }));
+    this.time.delayedCall(delay + 250 + (LOCK_FRAMES - 1) * step + 200, () => {
+      this.tweens.add({ targets: lock, alpha: 0, duration: 180, onComplete: () => lock.destroy() });
+      button.setVisible(true);
+      button.setAlpha(1);
+      this.tweens.add({
+        targets: button,
+        scale: { from: 0.86, to: 1 },
+        duration: 260,
+        ease: "Back.Out",
+      });
+    });
+  }
   private resPatch: Phaser.GameObjects.Graphics | null = null;
 
   private buildDna(): void {
@@ -374,7 +449,9 @@ export class TitleScene extends Phaser.Scene {
     const dna = `DNA x${(1 + 0.25 * meta.resistance).toFixed(2)}`;
     this.resInfo?.setText(
       meta.resistanceMax <= 0
-        ? "Win a run to unlock Resistance"
+        ? this.resHold.shown(this.time.now)
+          ? "Win a run to unlock Resistance"
+          : ""
         : !latest
           ? ""
           : mods.length === 1
