@@ -784,7 +784,7 @@ describe("Vein feed proofs hold the stick she holds", () => {
     const metrics = t.metrics;
     let refusedAt = -1;
     let alertAt = -1;
-    for (let i = 0; i < 2345; i++) {
+    for (let i = 0; i < 2400; i++) {
       while (sim.pendingLevels > 0) {
         sim.applyMutation(sim.rollDraft()[0].id);
         sim.consumeLevel();
@@ -804,6 +804,97 @@ describe("Vein feed proofs hold the stick she holds", () => {
     }
     expect(refusedAt).toBe(2336);
     expect(alertAt).toBeGreaterThan(2336);
+  });
+
+  it("proves 129's lone re-admission too while her stick carries her into its body, and its plain body still touches", () => {
+    const vein = stageById("vein");
+    const scale = vein.feedGrowthScale;
+    vein.feedGrowthScale = 0.51;
+    onTestFinished(() => {
+      vein.feedGrowthScale = scale;
+    });
+    const sim = new Sim({ seed: 8, stageId: "vein" });
+    sim.setTouchInput(true);
+    const push: SimInput = { moveX: Math.cos(-0.65), moveY: Math.sin(-0.65), lunge: false };
+    const t = host(sim);
+    if (!isVein(t)) {
+      throw new Error("not the Vein");
+    }
+    const metrics = t.metrics;
+    let soloRefused = 0;
+    let alertAt = -1;
+    let contactAt = -1;
+    let contactMode = -1;
+    for (let i = 0; i < 2400; i++) {
+      while (sim.pendingLevels > 0) {
+        sim.applyMutation(sim.rollDraft()[0].id);
+        sim.consumeLevel();
+      }
+      sim.setView(viewFor(sim, 0.46));
+      sim.setControlZones(PHONE_CONTROLS);
+      const before = metrics.soloRefused;
+      sim.step(dt, i >= 2336 ? push : { ...botInput(sim, { skill: 1 }), lunge: false });
+      if (i > 2336 && metrics.soloRefused > before) {
+        soloRefused++;
+      }
+      for (const e of sim.drainEvents()) {
+        if (e.type === "alert" && e.id === 129 && i > 2336 && alertAt < 0) {
+          alertAt = i;
+        } else if (e.type === "hit" && e.byId === 129 && contactAt < 0) {
+          contactAt = i;
+          contactMode = e.byMode ?? -1;
+        }
+      }
+    }
+    expect(soloRefused).toBeGreaterThan(0);
+    expect(contactAt).toBeGreaterThan(2336);
+    expect(alertAt).toBeGreaterThan(contactAt);
+    expect(contactMode).toBe(0);
+  });
+  it("proves a lone tell her committed DASH runs her into, and keeps that body's plain contact (SLOP-19's seed 1)", () => {
+    const sim = new Sim({ seed: 1, stageId: "vein" });
+    sim.setTouchInput(true);
+    sim.graceEnabled = false;
+    sim.clearCreatures();
+    sim.setPlayerRadius(16);
+    sim.drainEvents();
+    const c = sim.debugSpawn("lymphocyte", sim.player.x - 125, sim.player.y, 20);
+    c.mode = 3;
+    c.timer = 1.5;
+    c.age = 10;
+    const t = host(sim);
+    if (!isVein(t)) {
+      throw new Error("not the Vein");
+    }
+    const metrics = t.metrics;
+    let soloRefused = 0;
+    let alertAt = -1;
+    let hitAt = -1;
+    let hitMode = -1;
+    for (let i = 0; i < 150 && hitAt < 0; i++) {
+      sim.setView(viewFor(sim, 0.46));
+      sim.setControlZones(PHONE_CONTROLS);
+      let input = idle;
+      if (i === 90) {
+        const a = Math.atan2(c.y - sim.player.y, c.x - sim.player.x);
+        input = { moveX: Math.cos(a), moveY: Math.sin(a), lunge: true };
+      }
+      const before = metrics.soloRefused;
+      sim.step(dt, input);
+      soloRefused += metrics.soloRefused - before;
+      for (const e of sim.drainEvents()) {
+        if (e.type === "alert" && e.id === c.id && alertAt < 0) {
+          alertAt = i;
+        } else if (e.type === "hit" && e.byId === c.id && hitAt < 0) {
+          hitAt = i;
+          hitMode = e.byMode ?? -1;
+        }
+      }
+    }
+    expect(soloRefused).toBeGreaterThan(0);
+    expect(hitAt).toBeGreaterThan(90);
+    expect(hitMode).toBe(0);
+    expect(alertAt < 0 || alertAt > hitAt).toBe(true);
   });
 });
 
