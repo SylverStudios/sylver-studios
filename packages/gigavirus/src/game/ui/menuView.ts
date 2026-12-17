@@ -30,8 +30,37 @@ function isImage(o: GO): o is Phaser.GameObjects.Image {
   return o.type === "Image";
 }
 
+function isContainer(o: GO): o is Phaser.GameObjects.Container {
+  return o.type === "Container";
+}
+
 function shown(o: GO): boolean {
   return o.active && !("visible" in o && o.visible === false);
+}
+
+function isGlow(o: GO): boolean {
+  return (
+    o.type === "Graphics" ||
+    o.type === "ParticleEmitter" ||
+    ("blendMode" in o && o.blendMode === Phaser.BlendModes.ADD)
+  );
+}
+
+function inkBounds(o: GO & Bounded): Phaser.Geom.Rectangle | null {
+  if (!isContainer(o)) {
+    return Phaser.Geom.Rectangle.Clone(o.getBounds());
+  }
+  let out: Phaser.Geom.Rectangle | null = null;
+  for (const child of o.list) {
+    if (!shown(child) || isGlow(child) || !hasBounds(child)) {
+      continue;
+    }
+    const b = inkBounds(child);
+    if (b && b.width > 0 && b.height > 0) {
+      out = out ? Phaser.Geom.Rectangle.Union(out, b, out) : b;
+    }
+  }
+  return out;
 }
 
 function screenSized(o: GO): o is Fill {
@@ -69,6 +98,10 @@ function read(o: Moving, key: string): number | null {
       return o.scaleX;
     case "scaleY":
       return o.scaleY;
+    case "angle":
+      return o.angle;
+    case "rotation":
+      return o.rotation;
     default:
       return null;
   }
@@ -90,12 +123,18 @@ function write(o: Moving, key: string, v: number): void {
       return;
     case "scaleY":
       o.scaleY = v;
+      return;
+    case "angle":
+      o.angle = v;
+      return;
+    case "rotation":
+      o.rotation = v;
   }
 }
 
-function restingBounds(scene: Phaser.Scene, o: GO & Bounded): Phaser.Geom.Rectangle {
+function restingBounds(scene: Phaser.Scene, o: GO & Bounded): Phaser.Geom.Rectangle | null {
   if (!isMoving(o)) {
-    return Phaser.Geom.Rectangle.Clone(o.getBounds());
+    return inkBounds(o);
   }
   const saved: Array<[string, number]> = [];
   for (const tween of scene.tweens.getTweensOf(o)) {
@@ -117,7 +156,7 @@ function restingBounds(scene: Phaser.Scene, o: GO & Bounded): Phaser.Geom.Rectan
       }
     }
   }
-  const b = Phaser.Geom.Rectangle.Clone(o.getBounds());
+  const b = inkBounds(o);
   for (const [key, v] of saved.reverse()) {
     write(o, key, v);
   }
@@ -223,6 +262,9 @@ export class MenuView {
     }
     const L = services.layout;
     const b = restingBounds(this.scene, o);
+    if (!b) {
+      return;
+    }
     const a = this.avail();
     const z = this.plan.zoom;
     const pad = 4 * L.ui;
@@ -259,13 +301,17 @@ export class MenuView {
         (isFill(o) && this.fills.has(o)) ||
         !shown(o) ||
         !hasBounds(o) ||
-        o.type === "Graphics" ||
-        o.type === "ParticleEmitter"
+        isGlow(o)
       ) {
         continue;
       }
       const b = restingBounds(this.scene, o);
-      if (b.width <= 0 || b.height <= 0 || (b.width >= L.w * 0.98 && b.height >= L.h * 0.98)) {
+      if (
+        !b ||
+        b.width <= 0 ||
+        b.height <= 0 ||
+        (b.width >= L.w * 0.98 && b.height >= L.h * 0.98)
+      ) {
         continue;
       }
       x0 = Math.min(x0, b.x);

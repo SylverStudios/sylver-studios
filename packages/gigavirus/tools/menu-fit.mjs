@@ -95,8 +95,22 @@ export const MENUS = {
   },
   summary: {
     save: VETERAN,
-    steps: [PLAY, `${G}.scene.getScene("Play").finish("defeat")`],
-    settle: 6000,
+    steps: [
+      PLAY,
+      `${G}.scene.getScene("Play").finish("defeat")`,
+      `(async () => {
+        const end = Date.now() + 12000;
+        while (Date.now() < end) {
+          const s = ${G}.scene.getScene("Summary");
+          if (s && s.sys.isActive()) {
+            s.revealQueue = [];
+            if (s.revealing && s.advanceReveal) s.advanceReveal();
+          }
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      })()`,
+    ],
+    settle: 1500,
   },
   "summary-unlock": {
     save: VETERAN,
@@ -140,6 +154,24 @@ const PROBE = `((safe) => {
     const [x1, y1] = f(b.right, b.bottom);
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   };
+  // Containers are measured by their drawn children, leaving out additive glows, as the
+  // game's MenuView does.
+  const ink = (o) => {
+    if (o.type !== "Container") return o.getBounds();
+    let r = null;
+    for (const c of o.list) {
+      if (!c.active || c.visible === false || !c.getBounds) continue;
+      if (c.type === "Graphics" || c.type === "ParticleEmitter" || c.blendMode === 1) continue;
+      const b = ink(c);
+      if (!b || b.width <= 0 || b.height <= 0) continue;
+      r = r
+        ? { x: Math.min(r.x, b.x), y: Math.min(r.y, b.y), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom) }
+        : { x: b.x, y: b.y, right: b.right, bottom: b.bottom };
+      r.width = r.right - r.x;
+      r.height = r.bottom - r.y;
+    }
+    return r || o.getBounds();
+  };
   const visible = (o) => {
     for (let p = o; p; p = p.parentContainer) {
       if (!p.active || p.visible === false || (typeof p.alpha === "number" && p.alpha <= 0.02)) return false;
@@ -154,7 +186,7 @@ const PROBE = `((safe) => {
       const cam = camFor(scene, o);
       if (cam && o.getBounds) {
         if (o.input && o.input.enabled) {
-          const s = toScreen(cam, o, o.getBounds());
+          const s = toScreen(cam, o, ink(o));
           if (!(s.w >= W * 0.98 && s.h >= H * 0.98)) {
             items.push({ label: String((o.label && o.label.text) || o.text || o.name || o.type).slice(0, 32), ...s });
           }
@@ -395,6 +427,10 @@ async function openPage(browser, size, save, extra = "") {
 }
 
 const SETTLED = `${G} && ${G}.scene.isActive("Title") && !${G}.scene.isActive("Transition")`;
+// Headless frames are slow and Phaser skips tween time on long frames, so wait for every
+// finite tween in the running scenes to finish before probing.
+const QUIET = `${G}.scene.getScenes(true).every((s) => s.tweens.getTweens().every((t) =>
+  t.isDestroyed() || t.loop === -1 || t.data.some((d) => d.repeat === -1)))`;
 const IDLE = `!${G}.scene.isActive("Transition")`;
 const NOISE = /404|Failed to load resource|AudioContext/;
 
@@ -413,11 +449,13 @@ async function runMenu(browser, opts, sizeKey, menuKey) {
     }
     await sleep(1200);
     for (const step of menu.steps) {
-      await page.evaluate(step);
+      await page.evaluate(`Promise.resolve(${step}).then(() => true)`);
       await sleep(300);
       await page.waitFor(IDLE, 60_000);
     }
     await sleep(menu.settle ?? 1400);
+    await page.waitFor(QUIET, 30_000).catch(() => {});
+    await sleep(300);
     const safe = JSON.stringify(size.safe.map((v) => v * size.dpr));
     const probe = await page.evaluate(`${PROBE}(${safe})`);
     const base = path.join(opts.out, `${menuKey}__${sizeKey}`);
