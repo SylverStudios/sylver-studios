@@ -28,6 +28,8 @@ export interface CreaturePose {
 export interface CreatureSkin {
   key: string;
   frame: number;
+  /** Mirror the pose across its local X axis, about its pivot. */
+  mirror?: boolean;
 }
 
 interface BendRopes {
@@ -439,11 +441,13 @@ export class CreatureRenderer {
     pounceWindow: boolean,
   ): void {
     const arm = c.species.hazard ? this.armOf?.(c) : undefined;
+    let skin: CreatureSkin | undefined;
     if (arm) {
       v.lit = arm.live ? Math.min(1, v.lit + dt / ARM_FLARE) : 0;
       this.applySkin(c, v, armSkin(c, arm, v.lit));
     } else {
-      this.applySkin(c, v, this.skinOf?.(c));
+      skin = this.skinOf?.(c);
+      this.applySkin(c, v, skin);
     }
     const art = v.art;
     const skinned = v.skin !== "";
@@ -485,7 +489,7 @@ export class CreatureRenderer {
     }
     if (skinned) {
       sx = 1;
-      sy = 1;
+      sy = skin?.mirror ? -1 : 1;
     }
     if (c.stun > 0) {
       v.body.setRotation(v.body.rotation + Math.sin(t * 25) * 0.15);

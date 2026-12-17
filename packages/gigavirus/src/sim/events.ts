@@ -122,7 +122,7 @@ export type SimEvent =
       cast?: number;
     }
   /** A boss rush leaves its tell; `kind` names it when it is not a plain surge, `cast` ties it to its tell. */
-  | { type: "bossSurge"; id: number; kind?: "engulf" | "pounce"; cast?: number }
+  | { type: "bossSurge"; id: number; kind?: "engulf" | "pounce" | "reach"; cast?: number }
   /**
    * One step of a boss's arc cast: its tell, its fire (naming the arcs it laid, and the tell it
    * came from when the plan changed), its cancel before fire, and its end once its arcs are gone.
@@ -146,6 +146,8 @@ export type SimEvent =
       type: "bossRush";
       id: number;
       cast: number;
+      /** Which committed attack ended: the Engulf rush (when absent) or the Reach arm. */
+      kind?: "reach";
       out: "hit" | "glance" | "whiff";
       bank: "" | "full" | "degraded" | "none";
     }
@@ -244,7 +246,7 @@ export type SimEvent =
       id: number;
       x: number;
       y: number;
-      kind: "lunge" | "charge" | "dam";
+      kind: "lunge" | "charge" | "dam" | "reach";
       cast?: number;
     }
   | {

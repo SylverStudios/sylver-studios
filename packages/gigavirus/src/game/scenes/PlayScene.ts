@@ -10,6 +10,7 @@ import type { SimEvent } from "../../sim/events.ts";
 import { clamp } from "../../sim/math.ts";
 import { parseSeed, randomSeed } from "../../sim/rng.ts";
 import { botInput } from "../../sim/bot.ts";
+import { DraftPacer } from "../../sim/draftPacing.ts";
 import { bossDef } from "../../sim/bosses.ts";
 import { cortexThreatsOf } from "../../sim/cortex/threats.ts";
 import { mutationById } from "../../sim/mutations.ts";
@@ -38,7 +39,14 @@ import { addBloom, ChromaticController, registerFilters } from "../render/filter
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
 import { SenseArrows } from "../render/senseArrows.ts";
-import { macrophageSkin, monocyteSkin, playOr, VeinFx } from "../render/vein.ts";
+import {
+  macrophageSkin,
+  monocyteSkin,
+  playOr,
+  PURSUIT_KEY,
+  pursuitSkin,
+  VeinFx,
+} from "../render/vein.ts";
 import { Particles, Rings } from "../fx/particles.ts";
 import { queueLunge, resetInput, run, takeLunge } from "../run.ts";
 import {
@@ -130,6 +138,7 @@ export class PlayScene extends Phaser.Scene {
   private draftScale = { v: 1 };
   private intro = true;
   private drafting = false;
+  private readonly draftPacer = new DraftPacer();
   private flash = { v: 0 };
   private desat = { v: 0 };
   private caAmount = { v: 0 };
@@ -219,6 +228,7 @@ export class PlayScene extends Phaser.Scene {
     this.draftScale = { v: 1 };
     this.intro = true;
     this.drafting = false;
+    this.draftPacer.reset();
     this.outbreak = false;
     this.ended = false;
     this.swellR = 0;
@@ -286,7 +296,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
     this.creatures.skinOf = (c) =>
-      rotiferSkin(this.sim, c) ?? monocyteSkin(c) ?? macrophageSkin(this.sim, c);
+      rotiferSkin(this.sim, c) ?? monocyteSkin(c) ?? pursuitSkin(c) ?? macrophageSkin(this.sim, c);
     this.creatures.veiled = (c) => this.sim.veiled(c);
     this.feastFold = new FeastFold(this, this.worldLayer, this.creatures);
     this.dishTells = new DishTells(this, this.worldLayer);
@@ -608,7 +618,16 @@ export class PlayScene extends Phaser.Scene {
     this.updateVortexAudio();
     this.updateWindUps();
     this.updateMutationFx(dt, dtReal);
-    if (!this.drafting && !this.ended && !run.paused && sim.pendingLevels > 0 && this.canDraft()) {
+    if (!this.drafting && !this.ended && !this.outbreak && run.letterbox === 0) {
+      this.draftPacer.tick(dt);
+    }
+    if (
+      !this.drafting &&
+      !this.ended &&
+      !run.paused &&
+      this.draftPacer.ready(sim) &&
+      this.canDraft()
+    ) {
       this.startDraft();
     }
   }
@@ -1329,7 +1348,11 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "alert": {
-        const cue = services.audio.play("sfx.enemy.alert", { volume: 0.7 });
+        const lymph = this.sim.creatureById(e.id)?.species.id === "lymphocyte";
+        const cue =
+          lymph && services.audio.has("sfx.lymphocyte.gather")
+            ? services.audio.play("sfx.lymphocyte.gather", { jitter: 0 })
+            : services.audio.play("sfx.enemy.alert", { volume: 0.7 });
         if (cue) {
           this.tellCues.set(e.id, cue);
         }
@@ -1362,8 +1385,17 @@ export class PlayScene extends Phaser.Scene {
         services.audio.play(DISH_RELEASE[e.kind]);
         break;
       }
+      case "huntChase": {
+        this.tellCues.delete(e.id);
+        if (
+          this.sim.creatureById(e.id)?.species.id === "lymphocyte" &&
+          services.audio.has("sfx.lymphocyte.chase")
+        ) {
+          services.audio.play("sfx.lymphocyte.chase");
+        }
+        break;
+      }
       case "heldBack":
-      case "huntChase":
       case "attackLock":
       case "bossCast":
       case "bossZap":
@@ -1633,7 +1665,10 @@ export class PlayScene extends Phaser.Scene {
       if (!c.alive || c.telegraph <= 0 || this.sim.veiled(c)) {
         continue;
       }
-      if (c.telegraphKind === 1) {
+      if (
+        c.telegraphKind === 1 &&
+        !(c.species.id === "lymphocyte" && services.art.has(PURSUIT_KEY))
+      ) {
         g.lineStyle(Math.max(1.5, c.r * 0.08), 0xff_4b_2b, 0.6);
         g.strokeCircle(c.x, c.y, c.r * (1.25 + c.telegraph * 0.8));
       } else if (c.telegraphKind === 3) {
@@ -1751,6 +1786,7 @@ export class PlayScene extends Phaser.Scene {
       ease: "Quad.In",
       onComplete: () => {
         this.drafting = false;
+        this.draftPacer.returned();
       },
     });
   }

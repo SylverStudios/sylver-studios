@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { botInput, viewFor } from "../bot.ts";
 import type { SimEvent } from "../events.ts";
 import { Sim } from "../sim.ts";
+import { CORTEX_STAGE } from "./stage.ts";
 
 const dt = 1 / 60;
 const PAD = { x: 315 / 393, y: 603 / 681, r: 80 / 393 };
@@ -34,6 +35,17 @@ interface Seen {
  * she is going. Returns every event from `from` until `to`, and whether she lived.
  */
 function feed(seed: number, jink: boolean, from: number, to: number): FeedRun {
+  const scale = CORTEX_STAGE.feedGrowthScale;
+  CORTEX_STAGE.feedGrowthScale = 0.44;
+  try {
+    return feedAt(seed, jink, from, to);
+  } finally {
+    CORTEX_STAGE.feedGrowthScale = scale;
+  }
+}
+
+/** The replays were caught at the Cortex's .44 feed growth scale; they keep it so each lands on its moment. */
+function feedAt(seed: number, jink: boolean, from: number, to: number): FeedRun {
   const sim = new Sim({ seed, stageId: "cortex" });
   sim.setControlZones([PAD, STICK]);
   sim.setTouchInput(true);

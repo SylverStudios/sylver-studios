@@ -157,12 +157,15 @@ describe("stage pacing", () => {
     const vein = veinSim();
     dish.setPlayerRadius(20);
     vein.setPlayerRadius(20);
-    expect(unpaced(vein)).toBeCloseTo(unpaced(dish) * scale, 9);
+    expect(unpaced(vein)).toBeCloseTo(
+      (unpaced(dish) / (dish.stage.feedGrowthScale ?? 1)) * scale,
+      9,
+    );
     const boss = bossSim();
     expect(boss.phase).toBe("boss");
     const ref = new Sim({ seed: 1, stageId: "dish" });
     ref.setPlayerRadius(boss.player.r);
-    expect(boss.efficiency()).toBeCloseTo(unpaced(ref), 9);
+    expect(boss.efficiency()).toBeCloseTo(unpaced(ref) / (ref.stage.feedGrowthScale ?? 1), 9);
   });
 });
 
@@ -613,6 +616,7 @@ describe("macrophage", () => {
     placePlayer(sim, boss.x + Math.cos(a0) * d0, boss.y + Math.sin(a0) * d0);
     const seen: Array<SimEvent> = [];
     let placed = false;
+    let held = idle;
     for (let i = 0; i < 90 && mac.stateName() === "lunge-telegraph"; i++) {
       if (!placed && mac.stateLeft() <= MACROPHAGE.lungeLock + dt * 1.5) {
         placed = true;
@@ -627,8 +631,11 @@ describe("macrophage", () => {
         );
         p.vx = hy * sim.topSpeed();
         p.vy = -hx * sim.topSpeed();
+        held = { moveX: hy, moveY: -hx, lunge: false };
+        p.moveX = held.moveX;
+        p.moveY = held.moveY;
       }
-      seen.push(...stepN(sim, 1));
+      seen.push(...stepN(sim, 1, held));
     }
     expect(placed).toBe(true);
     expect(mac.vetoed).toBe(1);

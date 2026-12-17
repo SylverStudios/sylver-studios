@@ -59,5 +59,10 @@ export function wantsOutline(key: string): boolean {
 }
 
 export function framedOutline(key: string): boolean {
-  return key.startsWith("fx.dish.rotifer.") || key === "fx.vein.monocyte.reach";
+  return (
+    key.startsWith("fx.dish.rotifer.") ||
+    key === "fx.vein.monocyte.reach" ||
+    key === "fx.vein.lymphocyte.pursuit" ||
+    key === "fx.vein.neutrophil.cutoff"
+  );
 }

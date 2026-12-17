@@ -316,12 +316,18 @@ export interface EventFields {
     r: number;
     dc: number;
     big: number;
+    /** Live bodies of any kind whose centre is in view. */
+    on?: number;
+    /** Device pixels per world unit. */
+    zoom?: number;
     fps: number;
     /** Share of frames since the last sample whose raw interval missed a 60 Hz vsync (over 20 ms). */
     late?: number;
     /** Mean and 95th-percentile ms of the game's own frame work (step through render), from the browser's clock. */
     work?: number;
     workHi?: number;
+    /** Mean WebGL draw calls per frame since the last sample. */
+    draws?: number;
   };
   stageEnd: StageSummary;
   /** The open stage so far, sent when the page is hidden; the last one stands in if no stageEnd follows. */
@@ -336,6 +342,14 @@ export interface EventFields {
     simS: number;
     wallClockS: number;
     mut: Counts;
+  };
+  /** The page was hidden or closed mid-run: a provisional end that any later event of the run reopens. */
+  runLeft: {
+    reached: string;
+    score: number;
+    cleared: number;
+    simS: number;
+    wallClockS: number;
   };
   page: { state: string };
 }
@@ -610,10 +624,13 @@ export const EVENT_SPECS = {
     r: "num",
     dc: "num",
     big: "num",
+    on: "num",
+    zoom: "num",
     fps: "num",
     late: "num",
     work: "num",
     workHi: "num",
+    draws: "num",
   },
   stageEnd: SUMMARY,
   stagePart: SUMMARY,
@@ -627,6 +644,13 @@ export const EVENT_SPECS = {
     simS: "num",
     wallClockS: "num",
     mut: "counts",
+  },
+  runLeft: {
+    reached: "tok",
+    score: "num",
+    cleared: "num",
+    simS: "num",
+    wallClockS: "num",
   },
   page: { state: "tok" },
 } as const satisfies Specs;

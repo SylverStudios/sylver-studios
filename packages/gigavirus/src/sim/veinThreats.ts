@@ -21,7 +21,7 @@ import {
   veinTelling,
 } from "./veinBehaviors.ts";
 import { VeinDispatch } from "./veinDispatch.ts";
-import { VEIN_EXIT, veinExitClear, veinReact, veinTell } from "./veinExit.ts";
+import { VEIN_EXIT, veinExitClear, veinHeldReaches, veinReact, veinTell } from "./veinExit.ts";
 import { VEIN_LANES, VeinLanes } from "./veinLanes.ts";
 
 export const VEIN_THREAT = {
@@ -402,19 +402,25 @@ export class VeinThreats implements StageThreats, ThreatReader {
     }
   }
 
-  /** A tell the exit test proves even with no partner: every dam, and a lunge at point-blank range while she is against the rim. */
+  /**
+   * A tell the exit test proves even with no partner: every dam, a lunge at point-blank range
+   * while she is against the rim, and any tell whose own body the stick she holds carries her
+   * into within one reaction.
+   */
   private soloProof(c: Creature, host: ThreatHost): boolean {
     const b = c.species.behavior;
     if (b === "lumber") {
       return true;
     }
     const p = host.player;
-    if (b !== "lunger" || host.arenaR - len(p.x, p.y) - p.r >= VEIN_EXIT.rimBand) {
-      return false;
+    if (b === "lunger" && host.arenaR - len(p.x, p.y) - p.r < VEIN_EXIT.rimBand) {
+      const q = c.species.params;
+      const dash = (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1) * (q.dashTime ?? 0.4);
+      if (len(c.x - p.x, c.y - p.y) - c.r - p.r < dash) {
+        return true;
+      }
     }
-    const q = c.species.params;
-    const dash = (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1) * (q.dashTime ?? 0.4);
-    return len(c.x - p.x, c.y - p.y) - c.r - p.r < dash;
+    return veinHeldReaches(host, c, veinReact(host));
   }
 
   /** Whether any other attack is live as this one locks: a tell, a commit or a volley in flight, however recently begun. */

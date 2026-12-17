@@ -21,6 +21,8 @@ declare const __GV_BUILD__: string;
 
 const BUILD = typeof __GV_BUILD__ === "string" ? __GV_BUILD__ : "unknown";
 const FLUSH_MS = 10_000;
+/** A batch post that takes longer, response body included, is aborted and retried with the same sequence number. */
+const POST_TIMEOUT_MS = 8000;
 const IID_KEY = "gigavirus.playtest.iid";
 const WHO_KEY = "gigavirus.playtest.who";
 /** What the playtest server last confirmed for this device's save (SaveSync). */
@@ -34,7 +36,8 @@ let runId = "";
 let runStartedAt = 0;
 let tuning = "";
 let stepAt = 0;
-const clock = { rawMs: 0, workMs: 0 };
+let draws = 0;
+const clock = { rawMs: 0, workMs: 0, draws: 0 };
 
 function now(): number {
   return performance.now();
@@ -149,16 +152,24 @@ async function probe(url: string): Promise<Reply> {
 function browser(): Transport {
   return {
     get: probe,
-    post: async (url, body) =>
-      reply(
-        await fetch(url, {
-          method: "POST",
-          body,
-          redirect: "error",
-          keepalive: body.length < 60_000,
-          headers: { "content-type": "application/json" },
-        }),
-      ),
+    post: async (url, body) => {
+      const abort = new AbortController();
+      const timer = window.setTimeout(() => abort.abort(), POST_TIMEOUT_MS);
+      try {
+        return await reply(
+          await fetch(url, {
+            method: "POST",
+            body,
+            redirect: "error",
+            keepalive: body.length < 60_000,
+            headers: { "content-type": "application/json" },
+            signal: abort.signal,
+          }),
+        );
+      } finally {
+        window.clearTimeout(timer);
+      }
+    },
     beacon: (url, body) =>
       typeof navigator.sendBeacon === "function" &&
       navigator.sendBeacon(url, new Blob([body], { type: "text/plain;charset=UTF-8" })),
@@ -247,7 +258,10 @@ function startSession(): void {
     .then((on) => (on ? startSaves(ids.iid, ids.who) : undefined))
     .finally(() => markSettled());
   window.setInterval(() => void live()?.flush(), FLUSH_MS);
-  window.addEventListener("pagehide", () => live()?.beacon());
+  window.addEventListener("pagehide", () => {
+    leave();
+    live()?.beacon();
+  });
   document.addEventListener("visibilitychange", () => {
     const hidden = document.visibilityState === "hidden";
     emit("page", { state: hidden ? "hidden" : "visible" });
@@ -255,6 +269,7 @@ function startSession(): void {
       tracker?.part(stageSim);
     }
     if (hidden) {
+      leave();
       live()?.beacon();
       void saves?.push(services.save.data);
     } else if (runId === "") {
@@ -447,26 +462,73 @@ function frame(
   }
 }
 
+type DrawCall = (...args: Array<never>) => void;
+
+/** The WebGL renderer's two draw entry points; every batch and filter pass goes through them. */
+interface DrawCalls {
+  type: number;
+  drawElements?: DrawCall;
+  drawInstancedArrays?: DrawCall;
+}
+
 interface FrameLoop {
   events: { on(event: "prestep" | "postrender", fn: () => void): void };
   loop: { rawDelta: number };
+  renderer?: DrawCalls | null;
 }
 
 /** Times each frame from the game loop's step to the end of its render, so samples can tell a slow frame from a capped one. */
 function watchFrames(game: FrameLoop): void {
+  let counting = false;
   game.events.on("prestep", () => {
     stepAt = performance.now();
     clock.rawMs = game.loop.rawDelta;
+    if (!counting && game.renderer) {
+      countDraws(game.renderer);
+      counting = true;
+    }
   });
   game.events.on("postrender", () => {
+    clock.draws = draws;
+    draws = 0;
     if (stepAt > 0) {
       clock.workMs = performance.now() - stepAt;
     }
   });
 }
 
+function counted(renderer: DrawCalls, draw: DrawCall | undefined): DrawCall | undefined {
+  return (
+    draw &&
+    ((...args) => {
+      draws++;
+      draw.apply(renderer, args);
+    })
+  );
+}
+
+function countDraws(renderer: DrawCalls): void {
+  renderer.drawElements = counted(renderer, renderer.drawElements);
+  renderer.drawInstancedArrays = counted(renderer, renderer.drawInstancedArrays);
+}
+
 function event<K extends EventName>(type: K, fields: EventFields[K]): void {
   emit(type, fields);
+}
+
+/** Marks the open run as left, so a run whose page never comes back still has an end. */
+function leave(): void {
+  const sim = stageSim;
+  if (!runId || !sim) {
+    return;
+  }
+  emit("runLeft", {
+    reached: sim.stage.id,
+    score: Math.round(sim.score),
+    cleared: sim.run.stagesCleared,
+    simS: sim.run.timeAlive,
+    wallClockS: (now() - runStartedAt) / 1000,
+  });
 }
 
 function endRun(sim: Sim, result: RunResult | null): void {
