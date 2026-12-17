@@ -104,6 +104,8 @@ export interface EventFields {
     best: number;
     dna: number;
     genes: Counts;
+    /** Agility level the run plays with: the bought level, or ?agility= when set. */
+    agility: number;
     strains: number;
     feats: number;
     dashed: boolean;
@@ -430,6 +432,7 @@ export const EVENT_SPECS = {
     best: "num",
     dna: "num",
     genes: "counts",
+    agility: "num",
     strains: "num",
     feats: "num",
     dashed: "bool",

@@ -55,6 +55,8 @@ interface Attack {
   shots?: Array<number>;
   /** The last time any of its shots was still flying. */
   shotAt?: number;
+  /** Arcs this cast laid, held open until the boss says the cast is over. */
+  arcs?: Array<number>;
   bolt?: Bolt;
 }
 
@@ -87,6 +89,8 @@ export class AttackLedger {
   private readonly shotOf = new Map<number, number>();
   /** Each numbering actor's newest cast. */
   private readonly casts = new Map<number, number>();
+  /** Which cast laid each live boss arc. */
+  private readonly arcOf = new Map<number, number>();
 
   constructor(emit: Emit) {
     this.emit = emit;
@@ -96,6 +100,7 @@ export class AttackLedger {
     this.live = [];
     this.no = 0;
     this.shotOf.clear();
+    this.arcOf.clear();
   }
 
   onEvent(e: SimEvent, sim: TrackedSim): void {
@@ -139,7 +144,10 @@ export class AttackLedger {
         this.release(sim, e.id, "chase");
         break;
       case "bossTelegraph":
-        this.start(sim, e.id, e.kind);
+        this.start(sim, e.id, e.attack ?? e.kind, undefined, e.cast);
+        break;
+      case "bossCast":
+        this.bossCast(sim, e);
         break;
       case "enemyLunge":
         this.release(sim, e.id, "lunge");
@@ -221,6 +229,9 @@ export class AttackLedger {
         }
         continue;
       }
+      if (a.arcs) {
+        a.last = sim.time;
+      }
       const c = sim.creatureById(a.id);
       if (c?.alive) {
         if (
@@ -280,6 +291,10 @@ export class AttackLedger {
       if (own) {
         found = a;
       }
+    }
+    const cast = arcId === undefined ? undefined : this.arcOf.get(arcId);
+    if (!found && cast !== undefined) {
+      found = this.live.find((a) => a.no === cast);
     }
     const shot = this.shotOf.get(byId);
     if (!found && shot !== undefined) {
@@ -407,6 +422,33 @@ export class AttackLedger {
     }
   }
 
+  /** A boss's arc cast: told, then released with the arcs it laid, which stay its own until it ends. */
+  private bossCast(sim: TrackedSim, e: Extract<SimEvent, { type: "bossCast" }>): void {
+    if (e.phase === "tell") {
+      this.start(sim, e.id, e.kind, undefined, e.cast);
+    } else if (e.phase === "cancel") {
+      this.cancel(sim, e.id, e.from ?? e.kind, e.reason);
+    } else if (e.phase === "fire") {
+      this.release(sim, e.id, e.kind, e.from ?? e.kind, e.cast);
+      const a = this.live.find(
+        (x) => !x.bolt && x.id === e.id && x.cast === e.cast && x.rel !== null,
+      );
+      if (a) {
+        a.arcs = e.arcs ?? [];
+        for (const arc of a.arcs) {
+          this.arcOf.set(arc, a.no);
+        }
+      }
+    } else {
+      for (const a of this.live) {
+        if (!a.bolt && a.id === e.id && a.cast === e.cast && a.arcs) {
+          a.last = sim.time;
+          a.arcs = undefined;
+        }
+      }
+    }
+  }
+
   private start(sim: TrackedSim, id: number, kind: string, target?: string, cast?: number): void {
     const prev = this.telling(id, kind);
     if (prev) {
@@ -494,6 +536,11 @@ export class AttackLedger {
     this.live = this.live.filter((x) => x !== a);
     for (const id of a.shots ?? []) {
       this.shotOf.delete(id);
+    }
+    for (const [arc, no] of this.arcOf) {
+      if (no === a.no) {
+        this.arcOf.delete(arc);
+      }
     }
     const record: EventFields["attack"] = {
       id: a.no,

@@ -16,6 +16,9 @@ export interface ThreatPlayer {
   alive: boolean;
   lunge?: number;
   dash?: boolean;
+  /** The stick she is holding now, which a reaction keeps until it ends. */
+  moveX?: number;
+  moveY?: number;
   flowX?: number;
   flowY?: number;
 }

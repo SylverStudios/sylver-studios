@@ -137,6 +137,24 @@ CREATE TABLE IF NOT EXISTS saves (
   save TEXT NOT NULL,
   PRIMARY KEY (who, install)
 );
+CREATE TABLE IF NOT EXISTS save_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  who TEXT NOT NULL,
+  install TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  version REAL NOT NULL,
+  runs INTEGER NOT NULL,
+  received_at TEXT NOT NULL,
+  stored INTEGER NOT NULL,
+  save TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS save_history_who ON save_history (who, id);
+CREATE TABLE IF NOT EXISTS save_heads (
+  who TEXT PRIMARY KEY,
+  rev INTEGER NOT NULL,
+  install TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS events_run ON events (run, type);
 CREATE INDEX IF NOT EXISTS events_type ON events (type);
 CREATE INDEX IF NOT EXISTS runs_session ON runs (session);
@@ -199,6 +217,11 @@ export function openStore(file) {
   db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('schema', ?)").run(
     String(SCHEMA_VERSION),
   );
+  if (db.prepare("SELECT count(*) AS n FROM save_history").get().n === 0) {
+    db.exec(`INSERT INTO save_history (who, install, seq, version, runs, received_at, stored, save)
+      SELECT who, install, seq, ${saveVersion("save")}, ${saveRuns("save")}, updated_at, 1, save
+      FROM saves ORDER BY updated_at`);
+  }
   return db;
 }
 
@@ -289,7 +312,7 @@ export function validateSave(body) {
   if (!isObject(body)) {
     return { error: "save must be an object" };
   }
-  const { v, iid, who, seq, save } = body;
+  const { v, iid, who, seq, save, promote, base, archive } = body;
   if (v !== SCHEMA_VERSION) {
     return { error: "unsupported schema version" };
   }
@@ -314,13 +337,55 @@ export function validateSave(body) {
   if (!isObject(data) || typeof data.version !== "number") {
     return { error: "bad save" };
   }
-  return { save: { who, iid, seq, save } };
+  if (promote !== undefined && typeof promote !== "boolean") {
+    return { error: "bad promote" };
+  }
+  if (base !== undefined && (!Number.isSafeInteger(base) || base < 0)) {
+    return { error: "bad base" };
+  }
+  if (archive !== undefined && typeof archive !== "boolean") {
+    return { error: "bad archive" };
+  }
+  return {
+    save: { who, iid, seq, save, promote: promote === true, base, archive: archive === true },
+  };
 }
+
+function saveVersion(column) {
+  return `(CASE WHEN json_valid(${column}) THEN coalesce(json_extract(${column}, '$.version'), 0) ELSE 0 END)`;
+}
+
+function saveRuns(column) {
+  return `(CASE WHEN json_valid(${column}) THEN coalesce(json_extract(${column}, '$.stats.runs'), 0) ELSE 0 END)`;
+}
+
+function parsedSave(save) {
+  try {
+    const data = JSON.parse(save);
+    return isObject(data) ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+function savedVersion(save) {
+  return num(parsedSave(save).version) ?? 0;
+}
+
+function savedRuns(save) {
+  const stats = parsedSave(save).stats;
+  return isObject(stats) ? (num(stats.runs) ?? 0) : 0;
+}
+
+/** The save version a migrated client writes; older rows are legacy saves. */
+export const CURRENT_SAVE_VERSION = 3;
 
 /**
  * One row per alias and install. A post replaces the install's row only when its
  * sequence number is higher, so a delayed older post never overwrites a newer
- * save. Returns whether the post was stored.
+ * save, and only when its save version is not lower, so an old client still
+ * writing an earlier save format can never replace a migrated save. Returns
+ * whether the post was stored.
  */
 export function storeSave(db, { who, iid, seq, save }, now = new Date()) {
   const out = db
@@ -328,21 +393,119 @@ export function storeSave(db, { who, iid, seq, save }, now = new Date()) {
       `INSERT INTO saves (who, install, seq, updated_at, save) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (who, install) DO UPDATE
        SET seq = excluded.seq, updated_at = excluded.updated_at, save = excluded.save
-       WHERE excluded.seq > saves.seq`,
+       WHERE excluded.seq > saves.seq
+         AND ${saveVersion("excluded.save")} >= ${saveVersion("saves.save")}`,
     )
     .run(who, iid, seq, now.toISOString(), save);
   return out.changes > 0;
 }
 
-/** The latest save posted under an alias, from any of its installs. */
+/**
+ * The save restored under an alias, with the alias's revision. Once a save of
+ * the current version has been accepted, it is the alias's head: the install
+ * whose save was accepted last, and `rev` counts the accepted saves. Before that
+ * (rev 0) it is the newest save of the highest save version, so an install still
+ * on an older client never beats a migrated save whatever the timestamps; among
+ * legacy saves only, the one with the most runs wins, then the newest.
+ */
 export function latestSave(db, who) {
-  return (
-    db
+  const head = db
+    .prepare(
+      `SELECT s.save, s.updated_at AS at, h.rev FROM save_heads h
+       JOIN saves s ON s.who = h.who AND s.install = h.install WHERE h.who = ?`,
+    )
+    .get(who);
+  if (head) {
+    return { save: head.save, at: head.at, rev: head.rev };
+  }
+  const row = db
+    .prepare(
+      `SELECT save, updated_at AS at FROM saves WHERE who = ?
+       ORDER BY ${saveVersion("save")} DESC,
+         (CASE WHEN ${saveVersion("save")} < ${CURRENT_SAVE_VERSION} THEN ${saveRuns("save")} ELSE 0 END) DESC,
+         updated_at DESC
+       LIMIT 1`,
+    )
+    .get(who);
+  return row ? { save: row.save, at: row.at, rev: 0 } : null;
+}
+
+function headRev(db, who) {
+  return db.prepare("SELECT rev FROM save_heads WHERE who = ?").get(who)?.rev ?? 0;
+}
+
+/**
+ * Takes one checked save post. Every post is appended to save_history, stored or
+ * not, and nothing there is ever changed or deleted, so any save can be put back
+ * by hand (tools/PLAYTEST.md).
+ * - A post marked `promote` is a client's first migrated save for the alias: it
+ *   is stored only while the alias has no save of the current version yet and
+ *   only if it has at least as many runs as the best legacy save.
+ * - Any other save of the current version names in `base` the alias revision
+ *   its device last had confirmed, and is stored only if that is still the
+ *   alias's revision: a device that missed another device's save can never
+ *   write over it. Before the alias's first migrated save it must also pass the
+ *   promotion check.
+ * - A legacy save (an old client) is never stored once the alias has a save of
+ *   the current version.
+ * - A post marked `archive` is a copy the client is about to replace with the
+ *   alias's current save: it is only kept in the history, never stored.
+ * Each stored save of the current version becomes the alias's head and bumps its
+ * revision. The answer carries the alias's revision, and when nothing was stored,
+ * `winner`: the alias's current save, which the client loads instead.
+ */
+export function postSave(db, post, now = new Date()) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const version = savedVersion(post.save);
+    const runs = savedRuns(post.save);
+    const migrated = db
+      .prepare(`SELECT 1 FROM saves WHERE who = ? AND ${saveVersion("save")} >= ? LIMIT 1`)
+      .get(post.who, CURRENT_SAVE_VERSION);
+    const best = db
       .prepare(
-        "SELECT save, updated_at AS at FROM saves WHERE who = ? ORDER BY updated_at DESC LIMIT 1",
+        `SELECT max(${saveRuns("save")}) AS runs FROM saves WHERE who = ? AND ${saveVersion("save")} < ?`,
       )
-      .get(who) ?? null
-  );
+      .get(post.who, CURRENT_SAVE_VERSION).runs;
+    const first = !migrated && (best === null || runs >= best);
+    let allowed;
+    if (post.archive) {
+      allowed = false;
+    } else if (version < CURRENT_SAVE_VERSION) {
+      allowed = !post.promote && !migrated;
+    } else if (post.promote) {
+      allowed = first;
+    } else {
+      allowed = post.base === headRev(db, post.who) && (Boolean(migrated) || first);
+    }
+    const stored = allowed && storeSave(db, post, now);
+    if (stored && version >= CURRENT_SAVE_VERSION) {
+      db.prepare(
+        `INSERT INTO save_heads (who, rev, install, updated_at) VALUES (?, 1, ?, ?)
+         ON CONFLICT (who) DO UPDATE
+         SET rev = save_heads.rev + 1, install = excluded.install, updated_at = excluded.updated_at`,
+      ).run(post.who, post.iid, now.toISOString());
+    }
+    db.prepare(
+      `INSERT INTO save_history (who, install, seq, version, runs, received_at, stored, save)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      post.who,
+      post.iid,
+      post.seq,
+      version,
+      runs,
+      now.toISOString(),
+      stored ? 1 : 0,
+      post.save,
+    );
+    const latest = latestSave(db, post.who);
+    db.exec("COMMIT");
+    return { stored, rev: latest?.rev ?? 0, winner: stored ? null : (latest?.save ?? null) };
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 function statements(db) {
@@ -850,10 +1013,10 @@ export function createHandler({
       }
       const row = latestSave(db, who);
       if (!row) {
-        json(res, 404, { ok: false, error: "no save" });
+        json(res, 404, { ok: false, error: "no save", rev: 0 });
         return;
       }
-      json(res, 200, { ok: true, save: row.save, at: row.at });
+      json(res, 200, { ok: true, save: row.save, at: row.at, rev: row.rev });
       return;
     }
     if (checks++ % 50 === 0) {
@@ -877,11 +1040,9 @@ export function createHandler({
       return;
     }
     try {
-      const stored = storeSave(db, checked.save);
-      if (stored) {
-        onWrite();
-      }
-      json(res, 200, { ok: true, stored });
+      const { stored, rev, winner } = postSave(db, checked.save);
+      onWrite();
+      json(res, 200, winner ? { ok: true, stored, rev, winner } : { ok: true, stored, rev });
     } catch (error) {
       process.stderr.write(`playtest: save failed: ${error.message}\n`);
       json(res, 500, { ok: false, error: "store failed" });

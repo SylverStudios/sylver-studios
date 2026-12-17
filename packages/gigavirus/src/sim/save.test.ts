@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
-import { SAVE_VERSION, SaveStore, defaultSave, parseSave, serializeSave } from "./save.ts";
+import {
+  LEGACY_SAVE_KEY,
+  SAVE_KEY,
+  SAVE_VERSION,
+  SaveStore,
+  defaultSave,
+  parseSave,
+  serializeSave,
+} from "./save.ts";
 
 describe("save blob", () => {
   it("falls back to defaults on garbage", () => {
@@ -48,7 +56,67 @@ describe("save blob", () => {
     expect(new SaveStore(storage).data.stats.runs).toBe(0);
   });
 
-  it("migrates a phase-1 (v1) save to v2 without losing progress", () => {
+  it("imports the legacy save once and never reads or writes the legacy key again", () => {
+    const mem = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    };
+    const legacy = JSON.stringify({ version: 2, stats: { runs: 5 }, meta: { dna: 40 } });
+    mem.set(LEGACY_SAVE_KEY, legacy);
+    const store = new SaveStore(storage);
+    expect(store.data).toMatchObject({ version: 3, stats: { runs: 5 }, meta: { dna: 40 } });
+    expect(mem.get(SAVE_KEY)).toBe(serializeSave(store.data));
+    store.data.meta.dna = 12;
+    store.save();
+    expect(mem.get(LEGACY_SAVE_KEY)).toBe(legacy);
+    mem.set(LEGACY_SAVE_KEY, JSON.stringify({ version: 2, stats: { runs: 1 }, meta: { dna: 0 } }));
+    expect(new SaveStore(storage).data).toMatchObject({ stats: { runs: 5 }, meta: { dna: 12 } });
+    store.reset();
+    expect(new SaveStore(storage).data.stats.runs).toBe(0);
+    expect(new SaveStore(storage).data.meta.dna).toBe(0);
+  });
+
+  it("never writes over a save another tab changed, and adopt replaces it outright", () => {
+    const mem = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    };
+    mem.set(
+      SAVE_KEY,
+      serializeSave({ ...defaultSave(), stats: { ...defaultSave().stats, runs: 2 } }),
+    );
+    let conflicts = 0;
+    const a = new SaveStore(storage);
+    const b = new SaveStore(storage, { onConflict: () => conflicts++ });
+    a.data.stats.runs = 3;
+    a.save();
+    b.data.stats.runs = 9;
+    b.save();
+    expect(conflicts).toBe(1);
+    expect(parseSave(mem.get(SAVE_KEY)).stats.runs).toBe(3);
+    b.adopt(parseSave(mem.get(SAVE_KEY)));
+    b.data.stats.runs = 4;
+    b.save();
+    expect(conflicts).toBe(1);
+    expect(parseSave(mem.get(SAVE_KEY)).stats.runs).toBe(4);
+  });
+
+  it("writes nothing for a device with no save at all", () => {
+    const mem = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    };
+    expect(new SaveStore(storage).data.stats.runs).toBe(0);
+    expect(mem.size).toBe(0);
+  });
+
+  it("migrates a phase-1 (v1) save to the current version without losing progress", () => {
     const parsed = parseSave(
       JSON.stringify({
         version: 1,
@@ -57,7 +125,7 @@ describe("save blob", () => {
         meta: { dna: 0, onboardingDone: true, seenSpecies: ["mote", "colony"] },
       }),
     );
-    expect(parsed.version).toBe(2);
+    expect(parsed.version).toBe(3);
     expect(parsed.settings.musicVolume).toBe(0.3);
     expect(parsed.stats).toMatchObject({ runs: 14, bestScore: 9120, deaths: 11, wins: 0 });
     expect(parsed.stats.stagesCleared).toBe(3);
