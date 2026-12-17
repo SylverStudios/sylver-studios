@@ -485,9 +485,12 @@ describe("Dish body-read attacks", () => {
     size.pow = 0;
     DISPATCH.on = false;
     GIANT_ROUTE.on = false;
-    const pace = stageById("dish").feedPace!;
+    const dishStage = stageById("dish");
+    const pace = dishStage.feedPace!;
     const gains = pace.gains;
+    const scale = dishStage.feedGrowthScale;
     pace.gains = [0.43, 0.55, 0.603, 0.81, 0.32];
+    dishStage.feedGrowthScale = undefined;
     try {
       playDish(
         27,
@@ -509,6 +512,7 @@ describe("Dish body-read attacks", () => {
     } finally {
       size.pow = pow;
       pace.gains = gains;
+      dishStage.feedGrowthScale = scale;
       DISPATCH.on = true;
       GIANT_ROUTE.on = true;
     }
@@ -817,7 +821,7 @@ describe("Shared exit proof by input", () => {
 
   it("on keyboard and mouse never counts a DASH that is still recharging, at the 1.5 s recharge", () => {
     expect(TUNING.lunge.cooldown).toBe(1.5);
-    const calls = [...proofCalls(7, false, 150, true), ...proofCalls(6, false, 150, true)];
+    const calls = [...proofCalls(7, false, 150, true), ...proofCalls(9, false, 150, true)];
     const spent = calls.filter((c) => !c.ready);
     expect(spent.length).toBeGreaterThan(0);
     expect(calls.some((c) => c.dash && c.ready)).toBe(true);
