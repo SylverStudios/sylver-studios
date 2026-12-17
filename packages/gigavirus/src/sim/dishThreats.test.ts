@@ -1203,6 +1203,41 @@ function seed34Fans(stickFrom: number): Array<number> {
   return fans;
 }
 
+/**
+ * SLOP-22's overlapping-fan replays at 60 Hz: a fresh run's mods, touch, its thumb cover, the
+ * skill-1 bot and the first card at each level, at the Dish's growth they were caught at.
+ * Returns when Vibrio `id` opened a fan.
+ */
+function slop22Fans(seed: number, until: number, id: number): Array<number> {
+  const dish = stageById("dish");
+  const scale = dish.feedGrowthScale;
+  dish.feedGrowthScale = undefined;
+  try {
+    const ctx = beginRun(defaultSave());
+    const sim = new Sim({ seed, stageId: "dish", mods: ctx.mods, blocked: ctx.blocked });
+    sim.setControlZones(SLOP22_CONTROLS);
+    sim.setTouchInput(true);
+    const fans: Array<number> = [];
+    while (sim.time < until && sim.player.alive) {
+      sim.setView(viewFor(sim, 393 / 681));
+      sim.step(dt, botInput(sim, { skill: 1 }));
+      while (sim.pendingLevels > 0) {
+        sim.applyMutation(sim.rollDraft()[0].id);
+        sim.consumeLevel();
+      }
+      for (const e of sim.drainEvents()) {
+        if (e.type === "dishTell" && e.kind === "fan" && e.id === id) {
+          fans.push(sim.time);
+        }
+      }
+    }
+    expect(sim.time).toBeGreaterThan(until - 0.1);
+    return fans;
+  } finally {
+    dish.feedGrowthScale = scale;
+  }
+}
+
 describe("Dish exit proofs hold the stick", () => {
   it("opens no fan for Vibrio 223 at 111.95 s on seed 34, where the held stick runs into incumbent Vibrio 280", () => {
     expect(HELD_STICK.on).toBe(true);
@@ -1211,32 +1246,16 @@ describe("Dish exit proofs hold the stick", () => {
   });
 
   it("opens no fan for Vibrio 188 on SLOP-22's seed 196 at 66.15 s, where her held stick runs into its own body", () => {
-    const dish = stageById("dish");
-    const scale = dish.feedGrowthScale;
-    dish.feedGrowthScale = undefined;
-    onTestFinished(() => {
-      dish.feedGrowthScale = scale;
-    });
-    const ctx = beginRun(defaultSave());
-    const sim = new Sim({ seed: 196, stageId: "dish", mods: ctx.mods, blocked: ctx.blocked });
-    sim.setControlZones(SLOP22_CONTROLS);
-    sim.setTouchInput(true);
-    const fans: Array<number> = [];
-    while (sim.time < 66.3 && sim.player.alive) {
-      sim.setView(viewFor(sim, 393 / 681));
-      const input = botInput(sim, { skill: 1 });
-      sim.step(dt, input);
-      while (sim.pendingLevels > 0) {
-        sim.applyMutation(sim.rollDraft()[0].id);
-        sim.consumeLevel();
-      }
-      for (const e of sim.drainEvents()) {
-        if (e.type === "dishTell" && e.kind === "fan" && e.id === 188) {
-          fans.push(sim.time);
-        }
-      }
-    }
-    expect(sim.time).toBeGreaterThan(66.2);
+    const fans = slop22Fans(196, 66.3, 188);
     expect(fans.filter((t) => Math.abs(t - 66.15) < dt)).toEqual([]);
+  });
+
+  it("opens no fan for Vibrio 163 on SLOP-22's seed 65 at 35.25 s, which only the velocity proof let through", () => {
+    expect(slop22Fans(65, 35.4, 163).filter((t) => Math.abs(t - 35.25) < dt)).toEqual([]);
+    HELD_STICK.on = false;
+    onTestFinished(() => {
+      HELD_STICK.on = true;
+    });
+    expect(slop22Fans(65, 35.4, 163).filter((t) => Math.abs(t - 35.25) < dt)).toHaveLength(1);
   });
 });
