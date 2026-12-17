@@ -524,7 +524,8 @@ export class Sim {
 
   /**
    * The stage boss's own body: only her intended payment changes her size, so no mutation,
-   * contact or remote effect shrinks, drains, latches, stuns or knocks her.
+   * contact or remote effect shrinks, drains or latches her. A hit reaction may still knock
+   * or stun her, which buys separation without paying.
    */
   private bossBody(c: Creature): boolean {
     return this.boss !== null && c.id === this.boss.id;
@@ -1406,7 +1407,8 @@ export class Sim {
       const dx = c.x - p.x;
       const dy = c.y - p.y;
       const d = len(dx, dy);
-      const edible = !c.species.hazard && c.r < (this.fedBoss(c) ? p.r : edibleR);
+      const edible =
+        !c.species.hazard && c.r < (this.bossBody(c) ? this.bossEdibleRadius() : edibleR);
       if (edible) {
         c.grazeArmed = false;
         if (d < p.r + c.r * 0.9 && (c.species.behavior !== "spill" || c.age > SPILL_PICKUP_DELAY)) {
@@ -1501,7 +1503,7 @@ export class Sim {
     if (c.id === this.mut.latchId) {
       return;
     }
-    if (!c.species.hazard && this.huntActive() && !this.bossBody(c)) {
+    if (!c.species.hazard && this.huntActive() && !this.fedBoss(c)) {
       const push = Math.max(len(c.vx, c.vy), this.topSpeed() * 0.8);
       c.vx = nx * push;
       c.vy = ny * push;
@@ -1645,7 +1647,7 @@ export class Sim {
       ...credit,
       ...(arcId === undefined ? null : { arcId }),
     });
-    if (s.titan && c && !this.bossBody(c)) {
+    if (s.titan && c) {
       this.shrinkCreature(c, 0.3, "titan");
       const kick = isApex(c.species) ? 140 : 420;
       c.vx = nx * kick;
@@ -1656,7 +1658,7 @@ export class Sim {
     if (s.molt) {
       const radius = p.r * 5 + 50;
       for (const o of this.creatures) {
-        if (!o.alive || o.species.behavior === "spill" || this.bossBody(o)) {
+        if (!o.alive || o.species.behavior === "spill") {
           continue;
         }
         if (len(o.x - p.x, o.y - p.y) - o.r < radius) {
@@ -1673,7 +1675,7 @@ export class Sim {
         p.invuln = 2.2;
         const radius = p.r * 8 + 120;
         for (const o of this.creatures) {
-          if (!o.alive || o.species.behavior === "spill" || this.bossBody(o)) {
+          if (!o.alive || o.species.behavior === "spill") {
             continue;
           }
           const ox = o.x - p.x;

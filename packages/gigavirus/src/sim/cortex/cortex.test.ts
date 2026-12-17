@@ -814,7 +814,47 @@ describe("the Cortex feed clocks", () => {
   });
 });
 
+/** A live, not edible Warden just ahead of a swimmer who dashes straight into her. */
+function dashInto(apex: boolean) {
+  const sim = wardenFight(3);
+  if (apex) {
+    sim.applyMutation("apex");
+  }
+  sim.setPlayerRadius(60);
+  const p = sim.player;
+  p.x = 0;
+  p.y = 0;
+  p.vx = 0;
+  p.vy = 0;
+  const m = sim.bossCreature()!;
+  m.r = 72;
+  m.x = 125;
+  m.y = 0;
+  m.vx = 0;
+  m.vy = 0;
+  sim.step(dt, idle);
+  sim.drainEvents();
+  const flags = { edible: m.edible, pounceable: m.pounceable };
+  sim.step(dt, { moveX: 1, moveY: 0, lunge: true });
+  const events = sim.drainEvents();
+  return {
+    flags,
+    eaten: events.some((e) => e.type === "eat" && e.species === "warden"),
+    alive: m.alive,
+    phase: sim.phase,
+  };
+}
+
 describe("The Warden", () => {
+  it("cannot be eaten by an Apex Predator dash into her while she is not edible", () => {
+    const dash = dashInto(true);
+    expect(dash.flags).toEqual({ edible: false, pounceable: false });
+    expect(dash.eaten).toBe(false);
+    expect(dash.alive).toBe(true);
+    expect(dash.phase).toBe("boss");
+    expect(dashInto(false).alive).toBe(true);
+  });
+
   it("changes size only by her own payment: no mutation proc, contact or remote effect shrinks, stuns or knocks her", () => {
     const sim = wardenFight(3);
     const kit = {
