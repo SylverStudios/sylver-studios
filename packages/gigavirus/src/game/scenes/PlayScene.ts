@@ -18,6 +18,7 @@ import { speciesById } from "../../sim/species.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { vortexRange } from "../../sim/dishPressure.ts";
+import { PULSE } from "../../sim/rotiferPulse.ts";
 import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
@@ -1321,13 +1322,19 @@ export class PlayScene extends Phaser.Scene {
       }
       case "dishTell": {
         this.windUps.get(e.id)?.stop();
-        const windUp = services.audio.play(DISH_WIND_UP[e.kind], { jitter: 0 });
+        const windUp = services.audio.play(DISH_WIND_UP[e.kind], {
+          jitter: 0,
+          endIn: e.kind === "inhale" ? PULSE.gape : undefined,
+        });
         if (windUp) {
           this.windUps.set(e.id, windUp);
         }
         break;
       }
       case "dishFire": {
+        if (e.kind === "inhale") {
+          this.windUps.get(e.id)?.stop();
+        }
         this.windUps.delete(e.id);
         services.audio.play(DISH_RELEASE[e.kind]);
         break;

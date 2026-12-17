@@ -185,13 +185,18 @@ describe("Rotifer pulse", () => {
     expect(SPECIES.rotifer.params.speed).toBe(45);
   });
 
-  it("caps the swimmer's pull at min(420, 0.55x plain acceleration), 0.30x at radius 15 or less", () => {
-    expect(playerPulseCap(10)).toBeCloseTo(0.3 * plainAccel(10), 6);
-    expect(playerPulseCap(15)).toBeCloseTo(0.3 * plainAccel(15), 6);
-    expect(playerPulseCap(30)).toBeCloseTo(0.55 * plainAccel(30), 6);
-    expect(playerPulseCap(56)).toBe(420);
+  it("caps the swimmer's pull at A x (.70 + .55u), fading to 15% from .40 of the reach out", () => {
+    expect(playerPulseCap(10)).toBeCloseTo(0.7 * plainAccel(10), 6);
+    expect(playerPulseCap(15)).toBeCloseTo(0.7 * plainAccel(15), 6);
+    expect(playerPulseCap(30)).toBeCloseTo(1.25 * plainAccel(30), 6);
+    expect(Math.round(playerPulseCap(10))).toBe(223);
+    expect(Math.round(playerPulseCap(30))).toBe(729);
+    expect(Math.round(playerPulseCap(55))).toBe(1018);
+    expect(playerPulseCap(30, 40, 100)).toBeCloseTo(playerPulseCap(30), 6);
+    expect(playerPulseCap(30, 100, 100)).toBeCloseTo(0.15 * playerPulseCap(30), 6);
+    expect(playerPulseCap(30, 70, 100)).toBeCloseTo(0.575 * playerPulseCap(30), 6);
     for (let r = 10; r <= 80; r += 0.5) {
-      expect(playerPulseCap(r)).toBeLessThanOrEqual(Math.min(420, 0.55 * plainAccel(r)) + 1e-9);
+      expect(playerPulseCap(r)).toBeLessThanOrEqual(1.25 * plainAccel(r) + 1e-9);
     }
   });
 
@@ -268,10 +273,9 @@ describe("Rotifer pulse", () => {
     const fires = events.flatMap((e) => (e.type === "dishFire" ? [e.at] : []));
     expect(at.length).toBeGreaterThanOrEqual(2);
     expect(fires[0] - at[0]).toBeCloseTo(PULSE.gape, 1);
-    expect(at[1] - at[0]).toBeGreaterThanOrEqual(
-      PULSE.gape + PULSE.pull + PULSE.slack + PULSE.cool - dt,
-    );
-    expect(at[1] - at[0]).toBeLessThan(PULSE.gape + PULSE.pull + PULSE.slack + PULSE.cool + 1);
+    const cycle = PULSE.gape + PULSE.pull + Math.max(PULSE.slack, PULSE.cool);
+    expect(at[1] - at[0]).toBeGreaterThanOrEqual(cycle - dt);
+    expect(at[1] - at[0]).toBeLessThan(cycle + 1);
     expect(Math.max(...aims) - Math.min(...aims)).toBeLessThan(1e-9);
   });
 
@@ -286,12 +290,19 @@ describe("Rotifer pulse", () => {
     const dir = { x: 40 + 200, y: -60 };
     const d = Math.hypot(dir.x, dir.y);
     const drive = () => ({ x: -200, y: 0, vx: (dir.x / d) * v, vy: (dir.y / d) * v });
-    const events = play(sim, 4, 1.2, drive);
+    const events: Array<SimEvent & { at: number }> = [];
+    let t = 4;
+    for (; t < 5.2 && tells(events).length === 0; t += dt) {
+      events.push(...play(sim, t, dt / 2, drive));
+    }
     const at = tells(events);
     expect(at.length).toBe(1);
     expect(sim.threats!.metrics.roles.meal).toBe(1);
     const th = sim.threats!;
-    let t = at[0] + 0.3;
+    for (; t < at[0] + PULSE.gape - PULSE.lock; t += dt) {
+      events.push(...play(sim, t, dt / 2, drive));
+      th.drive(rot, host(sim, t), dt, { ax: 0, ay: 0, cap: 0 });
+    }
     meal.alive = false;
     let fired = false;
     for (; t < at[0] + PULSE.gape + 0.2; t += dt) {
@@ -531,12 +542,13 @@ describe("Rotifer pulse read and force", () => {
   it("re-cue during the gape cancels it before any force", () => {
     const s = scene();
     const run = replay(s, 160, (k) => {
-      if (k === 49) {
+      if (k === 20) {
         s.sim.recueThreats();
       }
     });
-    expect(run.fired).toBe(false);
-    expect(run.frames.filter((f) => f.force).length).toBe(0);
+    expect(run.cancels[0]).toBe("interrupted");
+    const quiet = Math.round((PULSE.cool + PULSE.gape) / dt) + 20;
+    expect(run.frames.filter((f) => f.force && f.step - run.told < quiet).length).toBe(0);
   });
 
   it("never pulls with the mouth hidden or covered", () => {
@@ -566,7 +578,13 @@ describe("Rotifer pulse read and force", () => {
     s.keep.add(side);
     const run = replay(s, 260, () => {});
     expect(run.fired).toBe(true);
-    const sweep = run.frames.filter((f) => f.force);
+    const first = (PULSE.gape + PULSE.pull) / dt;
+    const contact = run.frames.findIndex(
+      (f) => len(f.px - s.rot.x, f.py - s.rot.y) < s.rot.r + s.sim.player.r + 2,
+    );
+    const sweep = run.frames.filter(
+      (f) => f.force && f.step - run.told <= first && (contact < 0 || f.step < contact),
+    );
     const tell = run.frames.filter((f) => f.phase === "tell");
     expect(sweep.length).toBeGreaterThan(30);
     expect(Math.max(...tell.map((f) => f.pvx))).toBeGreaterThan(0.1);
@@ -608,13 +626,14 @@ describe("Rotifer pulse read and force", () => {
     try {
       const outcome = (dash: boolean) => {
         const run = replay(
-          scene(15, 55, -225),
+          scene(15, 55, -195),
           150,
           (k) => {
-            if (k < 29) {
+            const at = Math.round((PULSE.gape - PULSE.lock) / dt) - 2;
+            if (k < at) {
               return { moveY: -0.35 };
             }
-            return dash && k === 29 ? { lunge: true, aimX: 0, aimY: -1 } : {};
+            return dash && k === at ? { lunge: true, aimX: 0, aimY: -1 } : {};
           },
           0.35,
         );

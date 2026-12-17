@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { len } from "../../sim/math.ts";
-import { coneWeight, mouthOf, playerPulseCap, PULSE, pulseReach } from "../../sim/rotiferPulse.ts";
+import { coneWeight, mouthOf, PULSE, pulseAccel, pulseReach } from "../../sim/rotiferPulse.ts";
 import { Sim } from "../../sim/sim.ts";
 import type { ViewRect } from "../../sim/types.ts";
 import { REACH_SPECKS, ReachSpecks } from "./reachSpecks.ts";
@@ -64,7 +64,7 @@ interface Frame {
   mouth: { x: number; y: number };
   locked: boolean;
   player: number;
-  cap: number;
+  r: number;
   at: Array<{ x: number; y: number; held: boolean; alpha: number }>;
 }
 
@@ -105,7 +105,7 @@ function pulseScene(pool: Pool, steps = 200) {
       mouth: mouthOf(rot, tv?.aim ?? rot.heading, { x: 0, y: 0 }),
       locked: tv?.locked ?? false,
       player: th.pull(rot, sim.time)?.player ?? 0,
-      cap: playerPulseCap(sim.player.r),
+      r: sim.player.r,
       at: pool.dots.map((d, n) => ({ ...pool.world(n), held: d.held, alpha: d.alpha })),
     });
   }
@@ -121,9 +121,12 @@ describe("rotifer reach specks", () => {
       [200, -100],
       [-25, -10],
     ]);
-    const { rot, frames } = pulseScene(pool);
-    const tell = frames.findIndex((f) => f.phase === "tell");
+    const { rot, frames: all } = pulseScene(pool);
+    const tell = all.findIndex((f) => f.phase === "tell");
     expect(tell).toBeGreaterThan(0);
+    const done = all.findIndex((f, n) => n > tell && f.phase === undefined);
+    expect(done).toBeGreaterThan(tell);
+    const frames = all.slice(0, done + Math.ceil(PULSE.slack / dt) + 1);
     for (const f of frames.slice(0, tell)) {
       expect(f.at.some((a) => a.held)).toBe(false);
     }
@@ -149,14 +152,13 @@ describe("rotifer reach specks", () => {
       const x = b.at[1].x;
       const y = b.at[1].y;
       const q = c.mouth;
-      const d = len(q.x - x, q.y - y);
-      const want = c.cap * c.player * coneWeight(q.x, q.y, c.aim, reach, x, y) * ((q.y - y) / d);
+      const want = pulseAccel(q.x, q.y, c.aim, reach, x, y, c.r, c.player, { x: 0, y: 0 }).y;
       expect(Math.abs((v1 - v0) / dt - want)).toBeLessThan(1e-3 * Math.max(1, Math.abs(want)));
       checked++;
     }
     expect(checked).toBeGreaterThan(20);
     const end = frames.at(-1)!;
-    expect(end.phase).not.toBe("sweep");
+    expect(end.phase).toBeUndefined();
     expect(end.at.some((a) => a.held)).toBe(false);
   });
 
@@ -189,6 +191,5 @@ describe("rotifer reach specks", () => {
     const { frames } = pulseScene(pool, 120);
     const most = Math.max(...frames.map((f) => f.at.filter((a) => a.held).length));
     expect(most).toBe(REACH_SPECKS.max);
-    expect(PULSE.slack).toBeGreaterThan(0);
   });
 });

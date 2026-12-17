@@ -22,7 +22,7 @@ import { composeOpening } from "./opening.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
-import { coneAccel, mouthOf, playerPulseCap, PULSE, pulseReach } from "./rotiferPulse.ts";
+import { coneAccel, mouthOf, PULSE, pulseAccel, pulseReach } from "./rotiferPulse.ts";
 import type { PulseVec } from "./rotiferPulse.ts";
 import type { RunCarry } from "./progression.ts";
 import { Rng, hashString } from "./rng.ts";
@@ -971,8 +971,7 @@ export class Sim {
       }
       if (pulse.player > 0 && p.r < rot.r) {
         const m = mouthOf(rot, pulse.aim, PULSE_MOUTH);
-        const cap = playerPulseCap(p.r) * pulse.player;
-        coneAccel(m.x, m.y, pulse.aim, pulseReach(rot), p.x, p.y, cap, PULSE_PULL);
+        pulseAccel(m.x, m.y, pulse.aim, pulseReach(rot), p.x, p.y, p.r, pulse.player, PULSE_PULL);
         p.vx += PULSE_PULL.x * dt;
         p.vy += PULSE_PULL.y * dt;
       }
@@ -2553,6 +2552,7 @@ export class Sim {
     h.player.vy = p.vy;
     h.player.r = p.r;
     h.player.lunge = p.lungeActive;
+    h.player.dash = p.lungeCharges > 0 && p.lungeActive <= 0;
     h.player.alive = p.alive && this.phase !== "dead";
     h.edibleR = this.edibleRadius();
     h.topSpeed = this.topSpeed();

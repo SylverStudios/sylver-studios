@@ -15,6 +15,7 @@ export interface ThreatPlayer {
   r: number;
   alive: boolean;
   lunge?: number;
+  dash?: boolean;
 }
 
 export interface ThreatHost {

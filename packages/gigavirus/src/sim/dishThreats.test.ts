@@ -6,6 +6,7 @@ import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { topSpeed } from "./player.ts";
 import { syntheticCarry } from "./progression.ts";
+import { PULSE } from "./rotiferPulse.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
 import type { ViewRect, ViewZone } from "./types.ts";
@@ -282,8 +283,9 @@ describe("Dish body-read attacks", () => {
     expect(back.recycled).toBe(false);
   });
 
-  it("show every attack on the creature's own body for at least 0.6 s before it moves", () => {
+  it("show every attack on the creature's own body for at least 0.6 s before it moves, the pulse for its full gape", () => {
     const told = new Map<number, number>();
+    const kindOf = new Map<number, string>();
     const kinds = new Set<string>();
     let fires = 0;
     for (let seed = 1; seed <= 4; seed++) {
@@ -291,11 +293,13 @@ describe("Dish body-read attacks", () => {
         for (const e of sim.drainEvents()) {
           if (e.type === "dishTell") {
             told.set(e.id, sim.time);
+            kindOf.set(e.id, e.kind);
             kinds.add(e.kind);
           } else if (e.type === "dishFire") {
             const at = told.get(e.id);
             expect(at).toBeDefined();
-            expect(sim.time - at!).toBeGreaterThanOrEqual(0.6);
+            const least = kindOf.get(e.id) === "inhale" ? PULSE.gape - 1e-6 : 0.6;
+            expect(sim.time - at!).toBeGreaterThanOrEqual(least);
             fires++;
           }
         }

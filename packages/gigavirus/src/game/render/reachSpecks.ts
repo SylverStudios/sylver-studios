@@ -1,6 +1,13 @@
 import type { DishTellView } from "../../sim/dishThreats.ts";
 import { clamp01, len } from "../../sim/math.ts";
-import { coneWeight, mouthOf, playerPulseCap, PULSE, pulseReach } from "../../sim/rotiferPulse.ts";
+import {
+  coneWeight,
+  mouthOf,
+  playerPulseCap,
+  PULSE,
+  pulseAccel,
+  pulseReach,
+} from "../../sim/rotiferPulse.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature } from "../../sim/types.ts";
 
@@ -84,6 +91,7 @@ export class ReachSpecks {
   private slack = 0;
   private readonly drawn: Array<Drawn> = [];
   private readonly mouth = { x: 0, y: 0 };
+  private readonly pull = { x: 0, y: 0 };
 
   get count(): number {
     return this.drawn.length;
@@ -111,8 +119,7 @@ export class ReachSpecks {
     const m = mouthOf(c, tv.aim, this.mouth);
     const reach = pulseReach(c);
     const p = sim.player;
-    const cap = p.r < c.r ? playerPulseCap(p.r) : 0;
-    const k = pullStrength(sim, live);
+    const k = p.r < c.r ? pullStrength(sim, live) : 0;
     const ease = 1 - Math.exp(-REACH_SPECKS.settle * dt);
     for (const d of this.drawn) {
       const w = coneWeight(m.x, m.y, tv.aim, reach, d.x, d.y);
@@ -120,9 +127,11 @@ export class ReachSpecks {
       const dy = m.y - d.y;
       const dist = len(dx, dy) || 1;
       if (tv.locked) {
-        d.vx += (dx / dist) * cap * k * w * dt;
-        d.vy += (dy / dist) * cap * k * w * dt;
+        pulseAccel(m.x, m.y, tv.aim, reach, d.x, d.y, p.r, k, this.pull);
+        d.vx += this.pull.x * dt;
+        d.vy += this.pull.y * dt;
       } else {
+        const cap = p.r < c.r ? playerPulseCap(p.r, dist, reach) : 0;
         const v = cap * REACH_SPECKS.track * w;
         d.vx += ((dx / dist) * v - d.vx) * ease;
         d.vy += ((dy / dist) * v - d.vy) * ease;
