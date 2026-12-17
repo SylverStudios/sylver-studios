@@ -318,7 +318,7 @@ describe("Dish body-read attacks", () => {
       const kinds = new Set<string>();
       const telling = new Map<number, number>();
       let under = 0;
-      for (let seed = 1; seed <= 4; seed++) {
+      for (const seed of [1, 2, 3, 4, 19, 27]) {
         playDish(
           seed,
           150,
@@ -385,6 +385,44 @@ describe("Dish body-read attacks", () => {
     }
     expect(checked).toBeGreaterThan(10);
   });
+
+  it.each(["curl", "fan", "bow"])(
+    "cancel an unfired %s the moment its body slides under a touch control",
+    (kind) => {
+      let checked = 0;
+      for (let seed = 1; seed <= 6 && checked === 0; seed++) {
+        playDish(
+          seed,
+          120,
+          (sim) => {
+            const tell = sim.drainEvents().find((e) => e.type === "dishTell" && e.kind === kind);
+            if (!tell || tell.type !== "dishTell") {
+              return false;
+            }
+            const owner = sim.creatureById(tell.id)!;
+            const v = sim.view;
+            const z = PHONE_CONTROLS[0];
+            sim.setView({ ...v, x: owner.x - z.x * v.w, y: owner.y - z.y * v.h });
+            sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+            const events = sim.drainEvents();
+            expect(events.some((e) => e.type === "tellCancel" && e.id === tell.id)).toBe(true);
+            expect(sim.threats!.tellOf(owner, sim.time)).toBeUndefined();
+            expect(owner.telegraph).toBe(0);
+            for (let i = 0; i < 90; i++) {
+              sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+              for (const e of sim.drainEvents()) {
+                expect(e.type === "dishFire" && e.id === tell.id).toBe(false);
+              }
+            }
+            checked++;
+            return true;
+          },
+          PHONE_CONTROLS,
+        );
+      }
+      expect(checked).toBe(1);
+    },
+  );
 
   it("cancel an unfired attack when its owner turns edible", () => {
     let checked = 0;
