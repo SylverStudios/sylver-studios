@@ -62,12 +62,17 @@ const GIANT_LOOK = 1;
 const GIANT_GAP = 0.5;
 const GIANT_GIVE_UP = 2.5;
 const GIANT_REACH = 0.8;
-const GIANT_LANE = 2;
+const GIANT_LANE = 4;
 const GIANT_AHEAD = 0.55;
 const GIANT_SHOULDER = [0.25, 0.55] as const;
 const BRING_AIM = 1.2;
 /** A new native-recycle body: at most this far above her size and her edibility, in a band this wide below that. */
 const NATIVE_ABOVE = { player: 1.1, edible: 1.07, band: 1.5 };
+
+function insideDish(x: number, y: number, lim: number): Vec2 {
+  const d = len(x, y);
+  return d > lim ? { x: (x / d) * lim, y: (y / d) * lim } : { x, y };
+}
 
 export function rimFoodSpot(
   rng: Rng,
@@ -731,7 +736,21 @@ export class Director {
         this.lastRoute = now;
         return;
       }
-      if (sp > 20) {
+      const gx = c.x - host.playerX;
+      const gy = c.y - host.playerY;
+      const gd = len(gx, gy) || 1;
+      const v = host.view;
+      const shown =
+        c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+      if (gd - c.r - host.playerR < host.playerR * GIANT_LANE) {
+        const q = insideDish(
+          c.x + (gx / gd) * c.r * 2,
+          c.y + (gy / gd) * c.r * 2,
+          host.arenaR - c.r - 8,
+        );
+        r.x = q.x;
+        r.y = q.y;
+      } else if (sp > 20 && !shown) {
         const q = this.crossing(host, c, r.side);
         r.x = q.x;
         r.y = q.y;
@@ -788,9 +807,7 @@ export class Director {
     const lat = Math.min(lane, Math.max(across - c.r * 0.5, c.r));
     const x = host.playerX + ux * along * GIANT_AHEAD - uy * side * lat;
     const y = host.playerY + uy * along * GIANT_AHEAD + ux * side * lat;
-    const lim = host.arenaR - c.r - 8;
-    const d = len(x, y);
-    return d > lim ? { x: (x / d) * lim, y: (y / d) * lim } : { x, y };
+    return insideDish(x, y, host.arenaR - c.r - 8);
   }
 
   private bringGiant(host: DirectorHost, def: SpeciesDef): Creature | undefined {

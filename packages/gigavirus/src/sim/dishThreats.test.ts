@@ -1,5 +1,7 @@
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
+import { Director } from "./director.ts";
+import type { DirectorHost } from "./director.ts";
 import { DishThreats, THREAT } from "./dishThreats.ts";
 import type { ExitProof, ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
@@ -10,7 +12,7 @@ import { PULSE } from "./rotiferPulse.ts";
 import { Sim } from "./sim.ts";
 import { underControl } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
-import type { ViewRect, ViewZone } from "./types.ts";
+import type { Creature, ViewRect, ViewZone } from "./types.ts";
 
 const dt = 1 / 60;
 const FAR: ViewRect = { x: 5000, y: 5000, w: 300, h: 200 };
@@ -927,6 +929,55 @@ describe("Dish dispatch", () => {
     }
     expect(calls).toBeGreaterThan(0);
     expect(calls).toBeLessThanOrEqual(Math.ceil(3 / THREAT.sendCall));
+  });
+
+  it("brings a called hunter in fully off screen ahead of the swimmer, still red, at its own speed, never in the grace", () => {
+    const real = Director.prototype.bringHunter;
+    const spawned: Array<{ host: DirectorHost; c?: Creature }> = [];
+    const bring = vi.spyOn(Director.prototype, "bringHunter").mockImplementation(function (
+      this: Director,
+      host,
+      ids,
+    ) {
+      const c = real.call(this, host, ids);
+      spawned.push({
+        host: { ...host, view: { ...host.view } },
+        c: c && { ...c, vx: c.vx, vy: c.vy },
+      });
+      return c;
+    });
+    onTestFinished(() => bring.mockRestore());
+    for (const grace of [true, false]) {
+      const sim = new Sim({ seed: 3, stageId: "dish" });
+      sim.graceEnabled = grace;
+      sim.setPlayerRadius(16);
+      sim.threats!.takeCall = () => ["paramecium"];
+      spawned.length = 0;
+      for (let t = 0; t < 12 && sim.player.alive; t += dt) {
+        sim.setView(viewFor(sim, 0.46));
+        sim.step(dt, botInput(sim, { skill: 1 }));
+        sim.drainEvents();
+      }
+      let brought = 0;
+      for (const { host, c } of spawned) {
+        if (host.graceR > 0) {
+          expect(c).toBeUndefined();
+        }
+        if (!c) {
+          continue;
+        }
+        brought++;
+        const v = host.view;
+        const off =
+          c.x - c.r > v.x + v.w || c.x + c.r < v.x || c.y - c.r > v.y + v.h || c.y + c.r < v.y;
+        expect(off).toBe(true);
+        expect(c.r).toBeGreaterThanOrEqual(host.edibleR * 1.05);
+        expect(len(c.vx, c.vy)).toBeLessThanOrEqual(c.species.params.speed + 1e-6);
+        const ahead = (c.x - host.playerX) * host.playerVX + (c.y - host.playerY) * host.playerVY;
+        expect(ahead).toBeGreaterThan(0);
+      }
+      expect(brought).toBeGreaterThan(0);
+    }
   });
 
   it("reports a sustained uncovered centre look at an amoeba without holding back her chase", () => {
