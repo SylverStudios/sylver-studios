@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, onTestFinished } from "vite-plus/test";
+import { CALM } from "./behaviors.ts";
 import {
   DISH_PRESSURE,
   DISH_PRESSURE_OFF,
@@ -110,6 +111,10 @@ describe("Dish pressure", () => {
   });
 
   it("end a pursuit after chaseMost and rest chaseRest before the next alert", () => {
+    CALM.on = false;
+    onTestFinished(() => {
+      CALM.on = true;
+    });
     const sim = quietDish({ x: -300, y: -300, w: 600, h: 600 }, 10);
     const a = sim.debugSpawn("amoeba", 160, 0, 40);
     a.age = 10;

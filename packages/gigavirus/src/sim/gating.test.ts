@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
 import type { SimEvent } from "./events.ts";
 import { buildModifiers } from "./meta/modifiers.ts";
@@ -131,6 +132,10 @@ describe("threat gating", () => {
   });
 
   it("keeps the opening grace at top Resistance, where more hunters spawn", () => {
+    CALM.on = false;
+    onTestFinished(() => {
+      CALM.on = true;
+    });
     for (const stageId of ["dish", "vein", "cortex"]) {
       const sim = new Sim({ seed: 6, stageId, mods: RUNS[1] });
       sim.godMode = true;

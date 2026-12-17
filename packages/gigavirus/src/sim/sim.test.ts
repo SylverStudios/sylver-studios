@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
 import { GIANT_ROUTE } from "./director.ts";
 import { DISPATCH } from "./dishThreats.ts";
@@ -897,6 +898,10 @@ describe("spawn director", () => {
   });
 
   it("shows the alert gate a hunter's world velocity, not its scaled one: SLOP-19's natural seed 326", () => {
+    CALM.on = false;
+    onTestFinished(() => {
+      CALM.on = true;
+    });
     DISPATCH.on = false;
     GIANT_ROUTE.on = false;
     const dishStage = stageById("dish");
@@ -924,6 +929,10 @@ describe("spawn director", () => {
   });
 
   it("refuses an alert the exit proof fails at world velocity: SLOP-19's staged seed 3", () => {
+    CALM.on = false;
+    onTestFinished(() => {
+      CALM.on = true;
+    });
     DISPATCH.on = false;
     GIANT_ROUTE.on = false;
     const dishStage = stageById("dish");

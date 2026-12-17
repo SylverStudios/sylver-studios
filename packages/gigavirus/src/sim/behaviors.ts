@@ -144,6 +144,9 @@ const inert: BehaviorFn = (c, ctx, dt, out) => {
   out.cap = p.speed;
 };
 
+/** Edible coccus and bacillus are calm; replays caught when they jittered and darted switch it off. */
+export const CALM = { on: true };
+
 /** Calm prey: a slow wander and a short startle, never a dart a swimmer cannot close on. */
 export const CALM_PREY = {
   /** Startle when her edge comes within this many of her radii plus `reachPad` of its body. */
@@ -154,28 +157,33 @@ export const CALM_PREY = {
   time: 0.3,
   restMin: 1.6,
   restMax: 2.4,
+  /** Push varies by this share either way, so the drift breathes. */
+  sway: 0.25,
 } as const;
 
 function calmPrey(c: Creature, ctx: BehaviorContext, dt: number, out: Steer): void {
   const p = c.species.params;
+  const turn = ctx.rng.gaussian();
+  const sway = ctx.rng.gaussian();
   c.heading =
-    c.wallTimer > 0
-      ? Math.atan2(-c.y, -c.x)
-      : c.heading + ctx.rng.gaussian() * (p.wander ?? 0) * Math.sqrt(dt);
-  out.ax += Math.cos(c.heading) * p.accel;
-  out.ay += Math.sin(c.heading) * p.accel;
+    c.wallTimer > 0 ? Math.atan2(-c.y, -c.x) : c.heading + turn * (p.wander ?? 0) * Math.sqrt(dt);
+  const push = p.accel * (1 + CALM_PREY.sway * sway);
+  out.ax += Math.cos(c.heading) * push;
+  out.ay += Math.sin(c.heading) * push;
   damping(c, 0.7, out);
   wallBias(c, ctx, out);
   c.timer -= dt;
   c.timer2 -= dt;
-  const startle = Math.min(p.startle ?? 0, ctx.playerTopSpeed * CALM_PREY.share);
+  const startle =
+    Math.min(p.startle ?? 0, ctx.playerTopSpeed * CALM_PREY.share) * (ctx.speedMult ?? 1);
   const near = CALM_PREY.reach * ctx.player.r + CALM_PREY.reachPad;
   if (startle > 0 && ctx.player.alive && c.timer <= 0 && gapToPlayer(c, ctx) < near) {
     const away = Math.atan2(c.y - ctx.player.y, c.x - ctx.player.x);
     c.heading = away;
     c.vx = Math.cos(away) * startle;
     c.vy = Math.sin(away) * startle;
-    c.timer = ctx.rng.range(CALM_PREY.restMin, CALM_PREY.restMax);
+    const k = (c.id * 0.618034) % 1;
+    c.timer = CALM_PREY.restMin + (CALM_PREY.restMax - CALM_PREY.restMin) * k;
     c.timer2 = CALM_PREY.time;
     c.mode = 1;
   }
@@ -187,7 +195,7 @@ function calmPrey(c: Creature, ctx: BehaviorContext, dt: number, out: Steer): vo
 
 const drift: BehaviorFn = (c, ctx, dt, out) => {
   const p = c.species.params;
-  if (p.wander !== undefined && isPrey(c, ctx)) {
+  if (CALM.on && p.wander !== undefined && isPrey(c, ctx)) {
     calmPrey(c, ctx, dt, out);
     return;
   }
@@ -199,7 +207,7 @@ const drift: BehaviorFn = (c, ctx, dt, out) => {
 
 const skittish: BehaviorFn = (c, ctx, dt, out) => {
   const p = c.species.params;
-  if (p.wander !== undefined && isPrey(c, ctx)) {
+  if (CALM.on && p.wander !== undefined && isPrey(c, ctx)) {
     calmPrey(c, ctx, dt, out);
     return;
   }
