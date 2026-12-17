@@ -772,6 +772,7 @@ export class Sim {
       releaseTell: gate?.releaseTell
         ? (c) => gate.releaseTell?.(c, this.threatHost()) ?? true
         : undefined,
+      lockTell: gate?.lockTell ? (c) => gate.lockTell?.(c, this.threatHost()) ?? true : undefined,
       rimFollow:
         dish && DISH_PRESSURE.followBand > 0
           ? {
@@ -2684,6 +2685,8 @@ export class Sim {
     h.player.alive = p.alive && this.phase !== "dead";
     h.edibleR = this.edibleRadius();
     h.topSpeed = this.topSpeed();
+    h.baseTop = this.baseTopSpeed();
+    h.creatureSpeed = this.mods.creatureSpeedMult;
     h.reversal = reversal;
     h.progress = this.progress();
     h.graceR = this.graceRadius();

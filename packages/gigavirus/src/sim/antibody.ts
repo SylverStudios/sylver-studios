@@ -4,6 +4,9 @@ import type { Creature, SpeciesDef } from "./types.ts";
 export const ANTIBODY = {
   speedFactor: 0.8,
   life: 2.6,
+  /** Seconds a shot flies straight before it homes, then the last stretch over which its homing fades. */
+  straight: 0.12,
+  fade: 0.6,
   playerSizeRatio: 0.2,
   shooterSizeRatio: 0.3,
   minRadius: 5,
