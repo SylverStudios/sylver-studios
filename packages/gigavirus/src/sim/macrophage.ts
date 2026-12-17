@@ -1,4 +1,4 @@
-import { antibodyRadius, ANTIBODY, fireAntibody } from "./antibody.ts";
+import { antibodyRadius, fireAntibody } from "./antibody.ts";
 import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
@@ -104,13 +104,25 @@ export const MACROPHAGE = {
   sacLoss: 0.03,
   sacGain: 0.014,
   flipFloor: 0.8,
-  /** TEMPORARY (was 7): pressure until PR 3 Burst replaces the homing volley; revisit there. */
-  volleyInterval: 4.8,
-  volleyTelegraph: 0.85,
-  volleyShots: 3,
-  volleyShotsEnraged: 4,
-  volleySpread: 1.15,
-  volleyHoming: 0.42,
+  /** BURST: granules swell into rim pockets and six droplets leave outward, missing one bare sector. */
+  burstInterval: 7,
+  burstTell: 1.25,
+  /** The pattern is fixed for the last .60 s (the charge's first accent lands on the lock). */
+  burstLock: 0.6,
+  burstShots: 6,
+  /** Degrees of the bare sector; a droplet's line, the lip's or the next one's, runs through the swimmer, the sector beside her. */
+  burstGap: 110,
+  burstLines: [0, 1] as const,
+  /** Droplet speed as a share of plain swim, and its life in seconds; they fly straight. */
+  burstSpeed: 0.75,
+  burstLife: 1.6,
+  /** Share of a droplet's flight within which the swimmer must sit for her to start one. */
+  burstRange: 0.8,
+  /** Seconds she stays spent after the release before she swims on. */
+  burstHold: 0.4,
+  /** Engulfs released in a row after which the next paying attack must be a Reach, and the longest she waits for one. */
+  engulfRun: 2,
+  reachOwe: 6,
   recruitInterval: 8.5,
   recruitTelegraph: 0.8,
   recruitPairs: 2,
@@ -172,7 +184,7 @@ const enum State {
   Lunge,
   Overextend,
   Recover,
-  VolleyTelegraph,
+  BurstTelegraph,
   RecruitTelegraph,
   Flee,
   ReachTelegraph,
@@ -235,7 +247,7 @@ const STATE_NAMES = [
   "lunge",
   "overextend",
   "recover",
-  "volley-telegraph",
+  "burst-telegraph",
   "recruit-telegraph",
   "flee",
   "reach-telegraph",
@@ -273,7 +285,17 @@ export class MacrophageBoss implements ApexBoss {
   private state = State.Arrive;
   private stateTimer: number = MACROPHAGE.arriveTime;
   private lungeTimer: number = MACROPHAGE.lungeInterval * 0.85;
-  private volleyTimer: number = MACROPHAGE.volleyInterval * 0.8;
+  private burstTimer: number = MACROPHAGE.burstInterval * 0.8;
+  /** The planned salvo: launch bearings, the bare sector's centre, and when it was released. */
+  private burst: Array<number> = [];
+  private burstGapAt = 0;
+  private burstSide = 1;
+  private burstAt = -Infinity;
+  /** Each live droplet's cast, so a hit is credited to the tell that showed it. */
+  private readonly dropCast = new Map<number, number>();
+  /** Engulfs released since her last Reach, and how long a Reach has been owed. */
+  private engulfs = 0;
+  private reachDue = 0;
   private recruitTimer: number = MACROPHAGE.recruitInterval * 0.55;
   private connected = false;
   private readonly exposed: Array<Sac> = [];
@@ -292,6 +314,7 @@ export class MacrophageBoss implements ApexBoss {
   private wasEdible = false;
   private enraged = false;
   private readonly flow: Vec2 = { x: 0, y: 0 };
+  private readonly flow2: Vec2 = { x: 0, y: 0 };
   private readonly steer = { x: 0, y: 0, accel: 0 };
   private readonly pathX = new Float64Array(MACROPHAGE.pathSteps);
   private readonly pathY = new Float64Array(MACROPHAGE.pathSteps);
@@ -533,28 +556,31 @@ export class MacrophageBoss implements ApexBoss {
         accel = this.steer.accel;
         c.heading = approachAngle(c.heading, toPlayer, MACROPHAGE.turnRate * dt);
         this.lungeTimer -= dt;
-        this.volleyTimer -= dt;
+        this.burstTimer -= dt;
         this.recruitTimer -= dt;
         if (!host.playerAlive) {
           break;
         }
-        if (this.lungeTimer <= 0 && (gap < MACROPHAGE.lungeGap || this.reachRange(host, c))) {
-          const reachFirst = this.paired ? this.turns % 3 !== 2 : this.turns % 2 === 1;
+        if (this.engulfs > 0) {
+          this.reachDue += dt;
+        }
+        if (this.burstTimer <= 0 && this.burstRange(host, c)) {
+          if (!this.tryBurst(host, c)) {
+            this.burstTimer = MACROPHAGE.tellPostpone;
+          }
+        } else if (
+          this.lungeTimer <= 0 &&
+          (gap < MACROPHAGE.lungeGap || this.reachRange(host, c))
+        ) {
+          const owed = this.engulfs > 0;
+          const engulfOk =
+            this.engulfs < MACROPHAGE.engulfRun || this.reachDue >= MACROPHAGE.reachOwe;
+          const reachFirst = owed || (this.paired ? this.turns % 3 !== 2 : this.turns % 2 === 1);
           const started = reachFirst
-            ? this.tryReach(host, c) || this.tryEngulf(host, c, gap, haste)
+            ? this.tryReach(host, c) || (engulfOk && this.tryEngulf(host, c, gap, haste))
             : this.tryEngulf(host, c, gap, haste) || this.tryReach(host, c);
           if (!started) {
             this.lungeTimer = MACROPHAGE.tellPostpone;
-          }
-        } else if (this.volleyTimer <= 0) {
-          if (this.tellOpen(host, c, MACROPHAGE.volleyTelegraph)) {
-            this.state = State.VolleyTelegraph;
-            this.stateTimer = MACROPHAGE.volleyTelegraph;
-            c.telegraphKind = VEIN_TELEGRAPH.volley;
-            this.beginTell(host);
-            host.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "charge" });
-          } else {
-            this.volleyTimer = MACROPHAGE.tellPostpone;
           }
         } else if (
           this.recruitTimer <= 0 &&
@@ -618,6 +644,7 @@ export class MacrophageBoss implements ApexBoss {
           c.vy = Math.sin(c.heading) * sp;
           this.lunges++;
           this.turns++;
+          this.engulfs++;
           this.paid = false;
           host.emit({ type: "bossSurge", id: c.id, kind: "engulf", cast: this.cast });
         }
@@ -681,21 +708,33 @@ export class MacrophageBoss implements ApexBoss {
         }
         break;
       }
-      case State.VolleyTelegraph: {
+      case State.BurstTelegraph: {
         c.telegraph = Math.max(0.001, this.stateTimer);
-        c.heading = approachAngle(c.heading, toPlayer, MACROPHAGE.turnRate * dt);
-        accel = 300;
-        const shotR = antibodyRadius(c.r, host.playerR) * 1.15;
-        const shotV = host.playerBaseSpeed * ANTIBODY.speedFactor;
-        if (this.stateTimer <= 0 && !this.frontHeld(host, c)) {
+        accel = 400;
+        if (this.stateTimer <= MACROPHAGE.burstLock && !this.locked) {
+          this.locked = true;
+          if (!this.burstExit(host, c, this.burst, Math.max(0, this.stateTimer), 0)) {
+            this.vetoed++;
+            this.cancelTell(host, c, "blocked");
+            this.burst = [];
+            this.state = State.Pursue;
+            this.burstTimer = MACROPHAGE.tellPostpone;
+            break;
+          }
+          host.emit({ type: "attackLock", id: c.id });
+        }
+        const shotV = this.dropSpeed(host);
+        if (this.stateTimer <= 0 && !this.burstHeld(host, c)) {
           this.cancelTell(host, c);
+          this.burst = [];
           this.state = State.Pursue;
-          this.volleyTimer = MACROPHAGE.tellPostpone;
-        } else if (this.stateTimer <= 0 && this.ready(host, gap - shotR * 2, shotV)) {
+          this.burstTimer = MACROPHAGE.tellPostpone;
+        } else if (this.stateTimer <= 0 && this.ready(host, gap - this.dropR(c, host) * 2, shotV)) {
           c.telegraph = 0;
-          this.fireVolley(host, c);
-          this.volleyTimer = this.interval(MACROPHAGE.volleyInterval) * host.rng.range(0.85, 1.15);
-          this.state = State.Pursue;
+          this.fireBurst(host, c);
+          this.burstTimer = this.interval(MACROPHAGE.burstInterval) * host.rng.range(0.85, 1.15);
+          this.state = State.Recover;
+          this.stateTimer = MACROPHAGE.burstHold;
         }
         break;
       }
@@ -754,6 +793,8 @@ export class MacrophageBoss implements ApexBoss {
           this.paid = false;
           this.reaches++;
           this.turns++;
+          this.engulfs = 0;
+          this.reachDue = 0;
           host.emit({ type: "bossSurge", id: c.id, kind: "reach", cast: this.cast });
         }
         break;
@@ -859,6 +900,7 @@ export class MacrophageBoss implements ApexBoss {
       host.emit({ type: "bossEdible", id: c.id, edible });
       if (edible) {
         this.arm = null;
+        this.burst = [];
         this.retract(host);
         this.cancelTell(host, c);
         this.endTell();
@@ -927,7 +969,7 @@ export class MacrophageBoss implements ApexBoss {
     const seen = this.seen.has(id);
     const ms = Math.round(this.cue.age(id, host.time) * 1000);
     return {
-      attackId: lunging ? this.tellCue : 0,
+      attackId: lunging ? this.tellCue : (this.dropCast.get(c.id) ?? 0),
       cue: seen ? "visible" : "edge",
       creditMs: ms,
       needMs: Math.round((seen ? this.budget : this.hidden) * 1000),
@@ -1392,7 +1434,7 @@ export class MacrophageBoss implements ApexBoss {
   private telling(): boolean {
     return (
       this.state === State.LungeTelegraph ||
-      this.state === State.VolleyTelegraph ||
+      this.state === State.BurstTelegraph ||
       this.state === State.ReachTelegraph
     );
   }
@@ -1479,7 +1521,11 @@ export class MacrophageBoss implements ApexBoss {
     }
     if (this.tellCue !== 0) {
       const ok =
-        this.state === State.ReachTelegraph ? this.rootShown(host, c) : this.front(host, c);
+        this.state === State.ReachTelegraph
+          ? this.rootShown(host, c)
+          : this.state === State.BurstTelegraph
+            ? this.burst.length > 0 && this.lipsOpen(host, c, this.burst)
+            : this.front(host, c);
       this.mark(this.tellCue, t, ok);
       if (!ok && this.telling()) {
         this.tellBroken = true;
@@ -1529,6 +1575,7 @@ export class MacrophageBoss implements ApexBoss {
       const n = host.creatureById(id);
       if (!n || !n.alive) {
         this.forget(id);
+        this.dropCast.delete(id);
         continue;
       }
       this.shots[keep++] = id;
@@ -1549,6 +1596,7 @@ export class MacrophageBoss implements ApexBoss {
       this.forget(id);
     }
     this.shots.length = 0;
+    this.dropCast.clear();
   }
 
   private engulf(host: BossHost, c: Creature): void {
@@ -1988,17 +2036,216 @@ export class MacrophageBoss implements ApexBoss {
     this.settle(host, c);
   }
 
-  private fireVolley(host: BossHost, c: Creature): void {
-    const shots = this.enraged ? MACROPHAGE.volleyShotsEnraged : MACROPHAGE.volleyShots;
-    const r = antibodyRadius(c.r, host.playerR) * 1.15;
-    const speed = host.playerBaseSpeed * ANTIBODY.speedFactor;
+  /** Plain-swim droplet speed, and the droplet's radius. */
+  private dropSpeed(host: BossHost): number {
+    return host.playerBaseSpeed * MACROPHAGE.burstSpeed;
+  }
+
+  private dropR(c: Creature, host: BossHost): number {
+    return antibodyRadius(c.r, host.playerR) * 1.15;
+  }
+
+  /** The swimmer sits within reach of a droplet's flight. */
+  private burstRange(host: BossHost, c: Creature): boolean {
+    const d = len(host.playerX - c.x, host.playerY - c.y) - c.r;
+    return d < this.dropSpeed(host) * MACROPHAGE.burstLife * MACROPHAGE.burstRange;
+  }
+
+  /** Launch bearings round a bare sector centred at `gapAt`: the two lips first and last. */
+  private burstBearings(gapAt: number): Array<number> {
+    const n = MACROPHAGE.burstShots;
+    const g = (MACROPHAGE.burstGap * Math.PI) / 180;
+    const step = (2 * Math.PI - g) / (n - 1);
+    const out: Array<number> = [];
+    for (let i = 0; i < n; i++) {
+      out.push(gapAt + g / 2 + i * step);
+    }
+    return out;
+  }
+
+  /** Where the pocket for a launch bearing sits on her rim. */
+  private socket(c: Creature, a: number, k: number, out: Vec2): Vec2 {
+    out.x = c.x + Math.cos(a) * c.r * k;
+    out.y = c.y + Math.sin(a) * c.r * k;
+    return out;
+  }
+
+  /** Both lips of the bare sector read, clear of the thumbs and the boss bar. */
+  private lipsOpen(host: BossHost, c: Creature, bearings: ReadonlyArray<number>): boolean {
+    const v = host.view;
+    for (const a of [bearings[0], bearings.at(-1)]) {
+      this.socket(c, a, 0.96, this.flow2);
+      if (
+        !readable(v, host.zones, this.flow2.x, this.flow2.y, 0) ||
+        this.coveredAt(host, v, this.flow2.x, this.flow2.y, 0, true)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Starts a Burst with a droplet's line through the swimmer and the bare sector beside
+   * her, never on her: either side in turn, the lip's line or the next, the first whose
+   * lips read and whose salvo leaves her a way out.
+   */
+  private tryBurst(host: BossHost, c: Creature): boolean {
+    if (!this.tellOpen(host, c, MACROPHAGE.burstTell)) {
+      this.covered++;
+      return false;
+    }
+    const toP = Math.atan2(host.playerY - c.y, host.playerX - c.x);
+    let why: "cover" | "exit" = "cover";
+    const g = (MACROPHAGE.burstGap * Math.PI) / 180;
+    const step = (2 * Math.PI - g) / (MACROPHAGE.burstShots - 1);
+    for (const side of [this.burstSide, -this.burstSide]) {
+      for (const j of MACROPHAGE.burstLines) {
+        const gapAt = toP - side * (g / 2 + j * step);
+        const bearings = this.burstBearings(gapAt);
+        if (!this.lipsOpen(host, c, bearings)) {
+          continue;
+        }
+        if (!this.burstExit(host, c, bearings, MACROPHAGE.burstTell, 0)) {
+          why = "exit";
+          continue;
+        }
+        this.burst = bearings;
+        this.burstGapAt = gapAt;
+        this.burstSide = -side;
+        this.locked = false;
+        this.state = State.BurstTelegraph;
+        this.stateTimer = MACROPHAGE.burstTell;
+        c.telegraphKind = VEIN_TELEGRAPH.volley;
+        this.beginTell(host);
+        this.cast = this.serial;
+        host.emit({
+          type: "enemyWindup",
+          id: c.id,
+          x: c.x,
+          y: c.y,
+          kind: "burst",
+          cast: this.cast,
+        });
+        return true;
+      }
+    }
+    if (why === "cover") {
+      this.covered++;
+    } else {
+      this.refused++;
+    }
+    return false;
+  }
+
+  /** The bare sector's lips stayed readable through the tell, and still read at release. */
+  private burstHeld(host: BossHost, c: Creature): boolean {
+    return !this.tellBroken && this.burst.length > 0 && this.lipsOpen(host, c, this.burst);
+  }
+
+  /**
+   * Whether the swimmer has a way out of a salvo released `wait` seconds from now: her
+   * planted body, then her short spent hold and pursuit, and each droplet's straight flight
+   * with its share of the current, go into the shared exit test with everything else.
+   */
+  private burstExit(
+    host: BossHost,
+    c: Creature,
+    bearings: ReadonlyArray<number>,
+    wait: number,
+    since: number,
+  ): boolean {
+    if (!host.exitClear || !host.playerAlive) {
+      return true;
+    }
+    this.flowHost = host;
+    this.plantedPath(c);
+    const dt = MACROPHAGE.pathStep;
+    const xs = this.pathX;
+    const ys = this.pathY;
+    const life = MACROPHAGE.burstLife;
+    const horizon = wait + life;
+    const n = Math.ceil(life / dt) + 1;
+    const dr = this.dropR(c, host);
+    const v = this.dropSpeed(host);
+    const k = SPECIES.burstDrop.flowFactor ?? 1;
+    const at = clamp(Math.round(wait / dt) - 1, 0, xs.length - 1);
+    const bx = xs[at];
+    const by = ys[at];
+    const lim = host.arenaR - dr;
+    const tracks = bearings.map((a) => {
+      const xy = new Float64Array(n * 2);
+      let x = bx + Math.cos(a) * (c.r + dr + 4);
+      let y = by + Math.sin(a) * (c.r + dr + 4);
+      let gone = n;
+      for (let i = 0; i < n; i++) {
+        xy[i * 2] = x;
+        xy[i * 2 + 1] = y;
+        if (len(x, y) > lim && gone === n) {
+          gone = i;
+        }
+        x += Math.cos(a) * v * dt;
+        y += Math.sin(a) * v * dt;
+        if (host.flowAt) {
+          host.flowAt(x, y, this.flow2);
+          x += this.flow2.x * k * dt;
+          y += this.flow2.y * k * dt;
+        }
+      }
+      return { xy, gone };
+    });
+    const hold = wait + MACROPHAGE.burstHold;
+    const chase = MACROPHAGE.nearSpeed[1] * bossHaste(host);
+    const tx = host.playerX;
+    const ty = host.playerY;
+    return host.exitClear(
+      {
+        skip: c.id,
+        r: c.r,
+        horizon,
+        at: (t, o) => {
+          const i = clamp(Math.round(Math.min(t, hold) / dt) - 1, 0, xs.length - 1);
+          o.x = xs[i];
+          o.y = ys[i];
+          if (t > hold) {
+            const ux = tx - o.x;
+            const uy = ty - o.y;
+            const ul = len(ux, uy) || 1;
+            const go = Math.min(ul, chase * (t - hold));
+            o.x += (ux / ul) * go;
+            o.y += (uy / ul) * go;
+          }
+        },
+        struck: (body, t, keep) => {
+          const i = Math.round((t - wait) / dt);
+          if (i < 0 || i >= n) {
+            return false;
+          }
+          for (const tr of tracks) {
+            if (i >= tr.gone) {
+              continue;
+            }
+            if (len(body.x - tr.xy[i * 2], body.y - tr.xy[i * 2 + 1]) - dr - body.r < keep) {
+              return true;
+            }
+          }
+          return false;
+        },
+      },
+      since,
+    );
+  }
+
+  /** The salvo leaves its pockets: six straight droplets, each credited to the tell that showed it. */
+  private fireBurst(host: BossHost, c: Creature): void {
+    const r = this.dropR(c, host);
+    const speed = this.dropSpeed(host);
     const t = host.time;
     const age = this.cue.age(this.tellCue, t);
     const since = age > 0 ? t - age : -1;
+    const cue = this.tellCue;
     this.endTell();
-    for (let i = 0; i < shots; i++) {
-      const k = i / (shots - 1) - 0.5;
-      const a = c.heading + k * MACROPHAGE.volleySpread;
+    for (const a of this.burst) {
       const x = c.x + Math.cos(a) * (c.r + r + 4);
       const y = c.y + Math.sin(a) * (c.r + r + 4);
       const n = fireAntibody(
@@ -2008,16 +2255,55 @@ export class MacrophageBoss implements ApexBoss {
         a,
         speed,
         r,
-        MACROPHAGE.volleyHoming,
-        ANTIBODY.life + 0.6,
+        0,
+        MACROPHAGE.burstLife,
+        SPECIES.burstDrop,
       );
+      n.parentId = c.id;
       this.shots.push(n.id);
+      this.dropCast.set(n.id, cue);
       if (since >= 0 && readable(host.view, host.zones, n.x, n.y, n.r * MACROPHAGE.viewInset)) {
         this.cue.start(n.id, since);
         this.seen.add(n.id);
       }
     }
-    host.emit({ type: "antibodyFire", id: c.id, x: c.x, y: c.y, count: shots, boss: true });
+    this.burstAt = t;
+    host.emit({
+      type: "antibodyFire",
+      id: c.id,
+      x: c.x,
+      y: c.y,
+      count: this.burst.length,
+      boss: true,
+      kind: "burst",
+      cast: this.cast,
+    });
+  }
+
+  /** The salvo for the renderer: its launch bearings, how far through the tell, or how long since release. */
+  burstPose(host: BossHost | { time: number }): {
+    bearings: ReadonlyArray<number>;
+    gapAt: number;
+    k: number;
+    locked: boolean;
+    spent: number;
+  } | null {
+    if (this.burst.length === 0) {
+      return null;
+    }
+    if (this.state === State.BurstTelegraph) {
+      return {
+        bearings: this.burst,
+        gapAt: this.burstGapAt,
+        k: clamp(1 - this.stateTimer / MACROPHAGE.burstTell, 0, 1),
+        locked: this.stateTimer <= MACROPHAGE.burstLock,
+        spent: -1,
+      };
+    }
+    const spent = host.time - this.burstAt;
+    return spent >= 0 && spent < MACROPHAGE.burstHold
+      ? { bearings: this.burst, gapAt: this.burstGapAt, k: 1, locked: true, spent }
+      : null;
   }
 
   private spawnRecruits(host: BossHost, c: Creature): void {

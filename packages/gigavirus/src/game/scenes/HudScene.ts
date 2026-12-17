@@ -1202,6 +1202,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (this.calloutQueue.length > 2) {
       this.calloutQueue.length = 2;
     }
+    const growth = this.growthSlot;
+    if (interrupt && growth && rank(kind) >= rank("flip")) {
+      this.tweens.killTweensOf(growth);
+      growth.destroy();
+    }
     const slot = this.calloutSlot;
     if (!slot) {
       this.showNextCallout();
@@ -1215,7 +1220,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const old = slot.text;
       this.calloutSlot = null;
       this.tweens.killTweensOf(old);
-      this.tweens.add({ targets: old, alpha: 0, duration: 80, onComplete: () => old.destroy() });
+      old.destroy();
       this.showNextCallout();
       return;
     }

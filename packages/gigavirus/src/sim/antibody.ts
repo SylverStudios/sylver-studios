@@ -30,8 +30,9 @@ export function fireAntibody(
   r: number,
   homing = 1,
   life: number = ANTIBODY.life,
+  species: SpeciesDef = SPECIES.antibody,
 ): Creature {
-  const a = spawn(SPECIES.antibody, x, y, r);
+  const a = spawn(species, x, y, r);
   a.heading = angle;
   a.vx = Math.cos(angle) * speed;
   a.vy = Math.sin(angle) * speed;
