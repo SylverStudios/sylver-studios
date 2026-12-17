@@ -569,10 +569,10 @@ describe("spawn director", () => {
   });
 
   it("moves a larger paramecium faster and a smaller one slower in its own patrol", () => {
+    const nominal = bodyRadius(SPECIES.paramecium);
     const run = () => {
       const sim = new Sim({ seed: 1 });
       sim.step(dt, idle);
-      const nominal = bodyRadius(SPECIES.paramecium);
       const big = sim.debugSpawn("paramecium", 500, 500, nominal * 1.25);
       const small = sim.debugSpawn("paramecium", -500, 500, nominal * 0.8);
       const mean = { big: 0, small: 0 };
