@@ -10,6 +10,7 @@ import {
   createHandler,
   csvCell,
   ingest,
+  latestSave,
   openStore,
   rateLimiter,
   restore,
@@ -17,7 +18,9 @@ import {
   sameOrigin,
   snapshot,
   snapshotTimer,
+  storeSave,
   validateBatch,
+  validateSave,
 } from "./playtest-server.mjs";
 
 const SID = "session0001";
@@ -484,6 +487,47 @@ describe("playtest snapshot and restore", () => {
   });
 });
 
+function savePost(save, extra = {}) {
+  return { v: 1, iid: IID, who: "RJ", save: JSON.stringify(save), ...extra };
+}
+
+describe("tester saves", () => {
+  it("accept a versioned JSON save under an alias and a valid install id only", () => {
+    expect(validateSave(savePost({ version: 2, stats: { runs: 3 } })).save).toEqual({
+      who: "RJ",
+      iid: IID,
+      save: JSON.stringify({ version: 2, stats: { runs: 3 } }),
+    });
+    expect(validateSave(savePost({ version: 2 }, { who: "" })).error).toBe("bad alias");
+    expect(validateSave(savePost({ version: 2 }, { who: "  " })).error).toBe("bad alias");
+    expect(validateSave(savePost({ version: 2 }, { who: "R<J>" })).error).toBe("bad alias");
+    expect(validateSave(savePost({ version: 2 }, { iid: "x" })).error).toBe("bad install id");
+    expect(validateSave(savePost({ version: 2 }, { v: 2 })).error).toBe(
+      "unsupported schema version",
+    );
+    expect(validateSave(savePost({ stats: {} })).error).toBe("bad save");
+    expect(validateSave(savePost([1, 2])).error).toBe("bad save");
+    expect(validateSave({ v: 1, iid: IID, who: "RJ", save: "{nope" }).error).toBe("bad save");
+    expect(validateSave(savePost({ version: 2, pad: "x".repeat(33 * 1024) })).error).toBe(
+      "bad save",
+    );
+  });
+
+  it("keep one row per alias and install and hand back the alias's latest", () => {
+    const db = openStore(":memory:");
+    expect(latestSave(db, "RJ")).toBeNull();
+    storeSave(db, { who: "RJ", iid: "installA01", save: "a1" }, new Date("2026-12-17T01:00:00Z"));
+    storeSave(db, { who: "RJ", iid: "installB01", save: "b1" }, new Date("2026-12-17T02:00:00Z"));
+    storeSave(db, { who: "Emma", iid: "installC01", save: "c1" }, new Date("2026-12-17T03:00:00Z"));
+    expect(latestSave(db, "RJ")).toEqual({ save: "b1", at: "2026-12-17T02:00:00.000Z" });
+    storeSave(db, { who: "RJ", iid: "installA01", save: "a2" }, new Date("2026-12-17T04:00:00Z"));
+    expect(latestSave(db, "RJ")).toEqual({ save: "a2", at: "2026-12-17T04:00:00.000Z" });
+    expect(db.prepare("SELECT count(*) AS n FROM saves WHERE who = 'RJ'").get().n).toBe(2);
+    expect(latestSave(db, "Emma").save).toBe("c1");
+    expect(latestSave(db, "rj")).toBeNull();
+  });
+});
+
 describe("playtest server", () => {
   let outer;
   let dir;
@@ -574,6 +618,39 @@ describe("playtest server", () => {
     expect((await post("x".repeat(70 * 1024))).status).toBe(413);
     expect((await post(JSON.stringify(batch(1, [{ type: "page", at: 1 }])))).status).toBe(200);
     expect((await post(JSON.stringify(batch(2, [{ type: "page", at: 1 }])))).status).toBe(429);
+  });
+
+  it("stores and restores a tester's save same-origin only, inside the rate limits", async () => {
+    const handler = createHandler({
+      db: openStore(":memory:"),
+      dbFile: ":memory:",
+      dist: dir,
+      limiter: rateLimiter({ burst: 6, refillPerS: 0 }),
+    });
+    const host = createServer((req, res) => void handler(req, res));
+    await new Promise((resolve) => {
+      host.listen(0, "127.0.0.1", resolve);
+    });
+    const url = `http://127.0.0.1:${host.address().port}/api/playtest/save`;
+    const same = { "sec-fetch-site": "same-origin" };
+    const post = (body, headers = same) =>
+      fetch(url, { method: "POST", body: JSON.stringify(body), headers });
+    const save = { version: 2, stats: { runs: 3 } };
+    expect((await fetch(`${url}?who=RJ`, { headers: same })).status).toBe(404);
+    expect((await post(savePost(save), { "sec-fetch-site": "cross-site" })).status).toBe(403);
+    expect((await post(savePost(save), { origin: "https://evil.example" })).status).toBe(403);
+    expect(
+      (await fetch(`${url}?who=RJ`, { headers: { origin: "https://evil.example" } })).status,
+    ).toBe(403);
+    expect(await (await post(savePost(save))).json()).toEqual({ ok: true });
+    expect((await post(savePost(save, { who: "" }))).status).toBe(400);
+    const back = await fetch(`${url}?who=RJ`, { headers: same });
+    expect(await back.json()).toMatchObject({ ok: true, save: JSON.stringify(save) });
+    expect((await fetch(`${url}?who=`, { headers: same })).status).toBe(400);
+    expect((await fetch(url, { method: "DELETE", headers: same })).status).toBe(405);
+    expect((await fetch(`${url}?who=RJ`, { headers: same })).status).toBe(200);
+    expect((await fetch(`${url}?who=RJ`, { headers: same })).status).toBe(429);
+    host.close();
   });
 
   it("caps writes from everyone together", async () => {

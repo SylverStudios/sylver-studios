@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "../../sim/events.ts";
 import { botInput, viewFor } from "../../sim/bot.ts";
+import { defaultSave, parseSave, serializeSave } from "../../sim/save.ts";
+import type { SaveData } from "../../sim/save.ts";
 import { Sim } from "../../sim/sim.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import { FLUSH_AT, PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
+import { SaveSync } from "./saves.ts";
+import type { SaveTransport } from "./saves.ts";
 import {
   LIMITS,
   PLAYTEST_SERVICE,
@@ -324,6 +328,93 @@ describe("telemetry client", () => {
     c.beacon();
     expect(io.beacons.map((b) => b.events.length)).toEqual([2]);
     expect(c.pending).toBe(0);
+  });
+});
+
+function played(runs: number, dna = 40): SaveData {
+  const save = defaultSave();
+  save.stats.runs = runs;
+  save.meta.dna = dna;
+  return save;
+}
+
+class SaveServer implements SaveTransport {
+  readonly gets: Array<string> = [];
+  readonly posts: Array<{ v: number; iid: string; who: string; save: string }> = [];
+  stored: string | null = null;
+  fail = false;
+
+  get(url: string): Promise<Reply> {
+    this.gets.push(url);
+    return Promise.resolve(
+      this.stored === null
+        ? { ok: false, status: 404, text: '{"ok":false,"error":"no save"}' }
+        : { ok: true, status: 200, text: JSON.stringify({ ok: true, save: this.stored }) },
+    );
+  }
+
+  post(_url: string, body: string): Promise<Reply> {
+    if (this.fail) {
+      return Promise.reject(new Error("offline"));
+    }
+    const sent: { v: number; iid: string; who: string; save: string } = JSON.parse(body);
+    this.posts.push(sent);
+    this.stored = sent.save;
+    return Promise.resolve({ ok: true, status: 200, text: '{"ok":true}' });
+  }
+}
+
+describe("telemetry saves", () => {
+  const url = "https://play.example/api/playtest/save";
+
+  it("restore the alias's stored save only into a save with no runs", async () => {
+    const io = new SaveServer();
+    io.stored = serializeSave(played(9, 120));
+    const sync = new SaveSync(url, io, { iid: "installnew1", who: "R J" });
+    const back = await sync.restore(defaultSave());
+    expect(back?.stats.runs).toBe(9);
+    expect(back?.meta.dna).toBe(120);
+    expect(io.gets).toEqual([`${url}?who=R%20J`]);
+    expect(await sync.restore(played(1))).toBeNull();
+    expect(io.gets).toHaveLength(1);
+  });
+
+  it("restore nothing without an alias, without a stored save, or from an empty one", async () => {
+    const io = new SaveServer();
+    io.stored = serializeSave(played(4));
+    expect(
+      await new SaveSync(url, io, { iid: "installnew1", who: "" }).restore(defaultSave()),
+    ).toBe(null);
+    expect(io.gets).toHaveLength(0);
+    io.stored = null;
+    expect(
+      await new SaveSync(url, io, { iid: "installnew1", who: "RJ" }).restore(defaultSave()),
+    ).toBe(null);
+    io.stored = serializeSave(defaultSave());
+    expect(
+      await new SaveSync(url, io, { iid: "installnew1", who: "RJ" }).restore(defaultSave()),
+    ).toBe(null);
+  });
+
+  it("post a played save under the alias and install once per change, and retry after a failure", async () => {
+    const io = new SaveServer();
+    const sync = new SaveSync(url, io, { iid: "installold1", who: "RJ" });
+    expect(await sync.push(defaultSave())).toBe(false);
+    const save = played(3);
+    expect(await sync.push(save)).toBe(true);
+    expect(io.posts[0]).toMatchObject({ v: SCHEMA_VERSION, iid: "installold1", who: "RJ" });
+    expect(parseSave(io.posts[0].save)).toEqual(parseSave(serializeSave(save)));
+    expect(await sync.push(save)).toBe(false);
+    save.stats.runs = 4;
+    io.fail = true;
+    expect(await sync.push(save)).toBe(false);
+    io.fail = false;
+    expect(await sync.push(save)).toBe(true);
+    expect(io.posts).toHaveLength(2);
+    expect(await new SaveSync(url, io, { iid: "installold1", who: "" }).push(played(5))).toBe(
+      false,
+    );
+    expect(io.posts).toHaveLength(2);
   });
 });
 

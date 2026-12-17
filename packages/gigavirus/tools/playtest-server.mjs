@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // GIGAVIRUS playtest server. Serves the built game (dist/) and stores the
-// playtest telemetry the game posts to /api/playtest in SQLite (node:sqlite).
+// playtest telemetry the game posts to /api/playtest, and aliased testers' saves
+// posted to /api/playtest/save, in SQLite (node:sqlite).
 // Local playtesting only: see tools/PLAYTEST.md for how to run, what is stored,
 // and how to tear it out.
 //
@@ -26,10 +27,12 @@ import {
   NAME_PATTERN,
   PLAYTEST_PATH,
   PLAYTEST_SERVICE,
+  SAVE_PATH,
   SCHEMA_VERSION,
 } from "../src/game/telemetry/schema.ts";
 
 const API = `/${PLAYTEST_PATH}`;
+const SAVE_API = `/${SAVE_PATH}`;
 const SNAPSHOT = "playtests.sqlite";
 const BUILD_PATTERN = /^[\w.+-]{0,40}$/;
 /** Vite's content-hashed bundles; nothing else may be cached as immutable. */
@@ -125,6 +128,13 @@ CREATE TABLE IF NOT EXISTS events (
   received_at TEXT NOT NULL,
   data TEXT NOT NULL,
   UNIQUE (session, seq, idx)
+);
+CREATE TABLE IF NOT EXISTS saves (
+  who TEXT NOT NULL,
+  install TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  save TEXT NOT NULL,
+  PRIMARY KEY (who, install)
 );
 CREATE INDEX IF NOT EXISTS events_run ON events (run, type);
 CREATE INDEX IF NOT EXISTS events_type ON events (type);
@@ -266,6 +276,59 @@ export function validateBatch(body) {
     problems,
     dropped,
   };
+}
+
+/**
+ * Checks one posted save: an alias is required (a save is restored by alias), the
+ * install id must be valid, and the save must be a JSON object with a version, no
+ * larger than LIMITS.saveBytes. Its contents are the game's to parse on restore.
+ */
+export function validateSave(body) {
+  if (!isObject(body)) {
+    return { error: "save must be an object" };
+  }
+  const { v, iid, who, save } = body;
+  if (v !== SCHEMA_VERSION) {
+    return { error: "unsupported schema version" };
+  }
+  if (typeof iid !== "string" || !ID_PATTERN.test(iid)) {
+    return { error: "bad install id" };
+  }
+  if (typeof who !== "string" || who.trim() === "" || !NAME_PATTERN.test(who)) {
+    return { error: "bad alias" };
+  }
+  if (typeof save !== "string" || Buffer.byteLength(save) > LIMITS.saveBytes) {
+    return { error: "bad save" };
+  }
+  let data;
+  try {
+    data = JSON.parse(save);
+  } catch {
+    return { error: "bad save" };
+  }
+  if (!isObject(data) || typeof data.version !== "number") {
+    return { error: "bad save" };
+  }
+  return { save: { who, iid, save } };
+}
+
+/** One row per alias and install; a later post from the same install replaces it. */
+export function storeSave(db, { who, iid, save }, now = new Date()) {
+  db.prepare(
+    `INSERT INTO saves (who, install, updated_at, save) VALUES (?, ?, ?, ?)
+     ON CONFLICT (who, install) DO UPDATE SET updated_at = excluded.updated_at, save = excluded.save`,
+  ).run(who, iid, now.toISOString(), save);
+}
+
+/** The latest save posted under an alias, from any of its installs. */
+export function latestSave(db, who) {
+  return (
+    db
+      .prepare(
+        "SELECT save, updated_at AS at FROM saves WHERE who = ? ORDER BY updated_at DESC LIMIT 1",
+      )
+      .get(who) ?? null
+  );
 }
 
 function statements(db) {
@@ -752,6 +815,62 @@ export function createHandler({
   const gz = new Map();
   let tooBig = false;
   let checks = 0;
+  const saves = async (req, res, url) => {
+    if (req.method !== "GET" && req.method !== "POST") {
+      send(res, 405, "method not allowed", { allow: "GET, POST" });
+      return;
+    }
+    if (!sameOrigin(req, origins)) {
+      json(res, 403, { ok: false, error: "cross-origin request" });
+      return;
+    }
+    if (!limiter.take(clientKey(req, ipHeader)) || !everyone.take("all")) {
+      json(res, 429, { ok: false, error: "rate limited" });
+      return;
+    }
+    if (req.method === "GET") {
+      const who = url.searchParams.get("who") ?? "";
+      if (who.trim() === "" || !NAME_PATTERN.test(who)) {
+        json(res, 400, { ok: false, error: "bad alias" });
+        return;
+      }
+      const row = latestSave(db, who);
+      if (!row) {
+        json(res, 404, { ok: false, error: "no save" });
+        return;
+      }
+      json(res, 200, { ok: true, save: row.save, at: row.at });
+      return;
+    }
+    if (checks++ % 50 === 0) {
+      tooBig = dbFile !== ":memory:" && dbBytes(dbFile) > QUOTAS.dbBytes;
+    }
+    if (tooBig) {
+      json(res, 507, { ok: false, error: "storage full" });
+      return;
+    }
+    let body;
+    try {
+      body = JSON.parse(await readBody(req, LIMITS.saveBytes + 1024));
+    } catch (error) {
+      const status = error.status ?? 400;
+      json(res, status, { ok: false, error: status === 413 ? "too large" : "bad json" });
+      return;
+    }
+    const checked = validateSave(body);
+    if (!checked.save) {
+      json(res, 400, { ok: false, error: checked.error });
+      return;
+    }
+    try {
+      storeSave(db, checked.save);
+      onWrite();
+      json(res, 200, { ok: true });
+    } catch (error) {
+      process.stderr.write(`playtest: save failed: ${error.message}\n`);
+      json(res, 500, { ok: false, error: "store failed" });
+    }
+  };
   const serve = async (req, res) => {
     let url;
     try {
@@ -761,6 +880,10 @@ export function createHandler({
       return;
     }
     const route = url.pathname.replace(/\/+$/, "");
+    if (route === SAVE_API) {
+      await saves(req, res, url);
+      return;
+    }
     if (route === API) {
       if (req.method === "GET" || req.method === "HEAD") {
         json(res, 200, { service: PLAYTEST_SERVICE, v: SCHEMA_VERSION });
