@@ -18,7 +18,7 @@ import { CORTEX_SPECIES } from "./species.ts";
 export const CORTEX_AIM = {
   edges: [15, 22.5, 32.5, 47.5],
   perMin: [6.5, 34, 36, 28, 32],
-  perMinTouch: [6.5, 18, 24, 26, 28],
+  perMinTouch: [4, 9, 24, 26, 28],
   reads: [1, 2, 2, 2, 3],
   jitter: 0.2,
   retry: 0.08,
