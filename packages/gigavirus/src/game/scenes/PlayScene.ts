@@ -31,6 +31,7 @@ import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
+import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
 import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
@@ -101,6 +102,7 @@ export class PlayScene extends Phaser.Scene {
   private worldCam!: Phaser.Cameras.Scene2D.Camera;
   private overlayCam!: Phaser.Cameras.Scene2D.Camera;
   private creatures!: CreatureRenderer;
+  private feastFold!: FeastFold;
   private player!: PlayerRenderer;
   private particles!: Particles;
   private rings!: Rings;
@@ -281,6 +283,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
     this.creatures.skinOf = (c) => rotiferSkin(this.sim, c);
+    this.feastFold = new FeastFold(this, this.worldLayer, this.creatures);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -367,6 +370,7 @@ export class PlayScene extends Phaser.Scene {
       this.game.events.off(Phaser.Core.Events.HIDDEN, this.autoPause, this);
       services.audio.stopLoops();
       services.audio.setLowpass(false);
+      this.feastFold.clear();
       run.sim = null;
       this.stageFx?.destroy();
       this.stageFx = null;
@@ -476,6 +480,7 @@ export class PlayScene extends Phaser.Scene {
     }
     run.paused = true;
     resetInput();
+    this.feastFold.clear();
     services.audio.setLowpass(true, 700);
     services.audio.play("sfx.ui.click");
     this.scene.launch("Pause");
@@ -544,6 +549,11 @@ export class PlayScene extends Phaser.Scene {
         tracker?.onEvent(e, sim);
         this.handle(e);
       }
+      if (this.flipNow) {
+        this.feastFold.clear();
+      } else {
+        this.feastFold.beat(sim, this.viewRect(), this.camDir.effectiveZoom);
+      }
       telemetry.frame(sim, events, deltaMs, zones);
       this.checkUnlocks();
     }
@@ -554,6 +564,7 @@ export class PlayScene extends Phaser.Scene {
     const zoom = this.camDir.effectiveZoom;
     const view = this.viewRect();
     this.creatures.update(sim.creatures, dt, zoom, view, p.lungeActive > 0);
+    this.feastFold.update(sim, dt);
     this.veinFx.update(dt, sim, view, zoom);
     const camFlow = sim.flowAt(this.camDir.x, this.camDir.y, this.camFlow);
     this.specks.driftX = camFlow.x * zoom;
@@ -1458,6 +1469,17 @@ export class PlayScene extends Phaser.Scene {
       }
       case "bossReabsorb": {
         this.particles.burst(e.x, e.y, 6, this.bossColors(), 60, 2, 0.4);
+        break;
+      }
+      case "bossEat": {
+        const at = { x: e.x, y: e.y };
+        this.creatures.eaten(e.preyId, () => {
+          const b = this.sim.creatureById(e.eaterId);
+          return b ? { x: b.x, y: b.y } : at;
+        });
+        this.creatures.gulp(e.eaterId);
+        this.feastFold.meal(e);
+        hud().bossFedTick();
         break;
       }
       case "bossEdible": {

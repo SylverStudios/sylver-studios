@@ -23,6 +23,7 @@ export interface HudApi {
   banner(text: string, color: number): void;
   bossCard(name: string, subtitle: string, color?: number): void;
   bossHurt(): void;
+  bossFedTick(): void;
   bossDrain(x: number, y: number, self: boolean): void;
   clearCallouts(): void;
   fatal(killerId: number, killerName: string, wx: number, wy: number): void;
@@ -59,6 +60,7 @@ const proxy: HudApi = {
   banner: (...a) => enqueue((h) => h.banner(...a)),
   bossCard: (...a) => enqueue((h) => h.bossCard(...a)),
   bossHurt: () => enqueue((h) => h.bossHurt()),
+  bossFedTick: () => enqueue((h) => h.bossFedTick()),
   bossDrain: (...a) => enqueue((h) => h.bossDrain(...a)),
   clearCallouts: () => enqueue((h) => h.clearCallouts()),
   fatal: (...a) => enqueue((h) => h.fatal(...a)),
