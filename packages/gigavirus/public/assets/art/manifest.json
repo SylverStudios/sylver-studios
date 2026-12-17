@@ -1343,5 +1343,53 @@
     "loop": false,
     "originX": 16,
     "originY": 16
+  },
+  {
+    "key": "fx.colony.lash.base",
+    "file": "fx.colony.lash.base.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 6,
+    "fps": 0,
+    "loop": false,
+    "originX": 64,
+    "originY": 48
+  },
+  {
+    "key": "fx.colony.lash.slack",
+    "file": "fx.colony.lash.slack.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 32,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "originX": 1,
+    "originY": 16
+  },
+  {
+    "key": "fx.colony.lash.taut",
+    "file": "fx.colony.lash.taut.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 32,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "originX": 1,
+    "originY": 16
+  },
+  {
+    "key": "fx.colony.lash.tip",
+    "file": "fx.colony.lash.tip.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 40,
+    "frames": 5,
+    "fps": 0,
+    "loop": false,
+    "originX": 1,
+    "originY": 20
   }
 ]
