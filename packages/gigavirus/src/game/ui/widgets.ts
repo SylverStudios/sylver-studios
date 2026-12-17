@@ -239,6 +239,8 @@ function targetAt(
   return isContainer(o) && o.list.some((c) => targetAt(c, self, wx, wy));
 }
 
+export const crispUp = new WeakSet<Phaser.GameObjects.GameObject>();
+
 export function badgeChip(
   scene: Phaser.Scene,
   x: number,
@@ -262,7 +264,9 @@ export function badgeChip(
   chip.fillRect(x0, -5 * s, w, 10 * s);
   chip.lineStyle(s, color, 0.8);
   chip.strokeRect(x0, -5 * s, w, 10 * s);
-  return scene.add.container(x, y, [chip, label]);
+  const badge = scene.add.container(x, y, [chip, label]);
+  crispUp.add(badge);
+  return badge;
 }
 
 export class PixelButton extends Phaser.GameObjects.Container {
