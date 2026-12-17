@@ -727,7 +727,7 @@ function volley(sim: Sim) {
       if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "burst") {
         tellAt = sim.time;
       }
-      if (e.type === "antibodyFire" && e.boss) {
+      if (e.type === "antibodyFire" && e.boss && e.kind === "burst") {
         const shots = sim.creatures.filter(
           (c) => c.alive && c.species.id === "burstDrop" && !before.has(c.id),
         );

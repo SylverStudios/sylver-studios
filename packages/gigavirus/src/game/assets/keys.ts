@@ -32,6 +32,7 @@ export function requiredArtKeys(): Array<string> {
     "ui.logo",
     "ui.lunge",
     "icon.mut.unknown",
+    "fx.macrophage.call.wall",
   ]);
   for (const stage of STAGES) {
     keys.add(stage.bgBaseKey);
@@ -54,6 +55,7 @@ export function wantsOutline(key: string): boolean {
     key.startsWith("mob.") ||
     key.startsWith("boss.") ||
     key === "fx.macrophage.burst.drop" ||
+    key === "fx.macrophage.call.net" ||
     framedOutline(key)
   );
 }

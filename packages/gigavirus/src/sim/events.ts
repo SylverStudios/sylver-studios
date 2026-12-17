@@ -122,7 +122,7 @@ export type SimEvent =
   | {
       type: "bossTelegraph";
       id: number;
-      kind: "surge" | "bud";
+      kind: "surge";
       x: number;
       y: number;
       tx: number;
@@ -161,7 +161,6 @@ export type SimEvent =
       out: "hit" | "glance" | "whiff";
       bank: "" | "full" | "degraded" | "none";
     }
-  | { type: "bossBud"; id: number; count: number; x: number; y: number }
   /** A boss loses size; `lost` is the area (r²) a caught part took, when one did. */
   | {
       type: "bossShrink";
@@ -258,7 +257,7 @@ export type SimEvent =
       id: number;
       x: number;
       y: number;
-      kind: "lunge" | "charge" | "dam" | "reach" | "burst";
+      kind: "lunge" | "charge" | "dam" | "reach" | "burst" | "call";
       cast?: number;
     }
   | {
@@ -294,7 +293,7 @@ export type SimEvent =
       y: number;
       count: number;
       boss: boolean;
-      kind?: "burst";
+      kind?: "burst" | "call";
       cast?: number;
     }
   | { type: "bossEngulf"; id: number; preyId: number; x: number; y: number }

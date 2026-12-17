@@ -32,6 +32,7 @@ const PLUM = ramp("#24040f", "#480a1e", "#6c1230", "#8e1e40", "#ac3252", "#d0647
 const NEUTRO = ramp("#40141e", "#8a4650", "#b87272", "#dc9e90", "#f4c8b4", "#fff0e2");
 const LOBE = ramp("#2a0410", "#560a20", "#801430", "#a82640", "#c84a5a");
 const GRANULE = ramp("#7a3c0c", "#d08a24", "#f6c050", "#fff0b0");
+const NET = ramp("#f4e2c8", "#fffaee", "#e03a3a");
 const BCELL = ramp("#40220e", "#9a6430", "#cc9850", "#e8c47e", "#f8e4b4", "#fffbea");
 const BNUC = ramp("#2e0a10", "#5a1820", "#843030", "#a84a40", "#c86a54");
 const RECEPTOR = ramp("#4a2a10", "#c8862e", "#f4c470", "#fff0cc");
@@ -897,7 +898,73 @@ function veinParticulate(): Sheet {
   };
 }
 
+/**
+ * STAND-IN for fx.macrophage.call.wall: a granular neutrophil lobe bulging out of the wall,
+ * +X into the vessel, swelling over four frames with the net gathering at its front.
+ */
+function callWall(): Sheet {
+  const frames: Array<Raster> = [];
+  for (let f = 0; f < 4; f++) {
+    const r = new Raster(64, 64);
+    const k = f / 3;
+    const cx = 20 + k * 6;
+    const rx = 15 + k * 7;
+    const ry = 17 + k * 4;
+    r.paint((x, y) => {
+      const u = (x + 0.5 - cx) / rx;
+      const v = (y + 0.5 - 32) / ry;
+      const d = u * u + v * v;
+      if (x < 6 || d > 1) {
+        return undefined;
+      }
+      const tone = clamp(Math.floor((1 - d) * 4 + (u < 0 ? 0 : 1)), 0, 5);
+      return d > 0.82 ? NEUTRO[0] : NEUTRO[tone];
+    });
+    for (let y = 8; y < 56; y++) {
+      for (let x = 6; x < 64; x++) {
+        if (r.solid(x, y) && (x * 7 + y * 11) % 17 === 0) {
+          r.set(x, y, GRANULE[2]);
+        }
+      }
+    }
+    const nx = cx + rx - 3;
+    for (let i = -1; i <= 1 && f >= 2; i++) {
+      for (let t = -6 - f; t <= 6 + f; t++) {
+        r.set(Math.round(nx + i * 3), 32 + t, NET[1]);
+        r.set(Math.round(nx + t * 0.4), 32 + t + i * 4, NET[0]);
+      }
+    }
+    frames.push(r);
+  }
+  return animated(frames, 0, 20, false);
+}
+
+/** STAND-IN for fx.macrophage.call.net: a sticky mesh disc, +X its heading, two flicker frames. */
+function callNet(): Sheet {
+  const frames: Array<Raster> = [];
+  for (let f = 0; f < 2; f++) {
+    const r = new Raster(32, 32);
+    r.paint((x, y) => {
+      const dx = x + 0.5 - 16;
+      const dy = y + 0.5 - 16;
+      const d = Math.hypot(dx, dy);
+      if (d > 12) {
+        return undefined;
+      }
+      if (d > 10.5) {
+        return NET[2];
+      }
+      const mesh = Math.abs((x + y + f) % 5) === 0 || Math.abs((x - y + 40 + f) % 5) === 0;
+      return mesh ? NET[1] : d < 5 ? NET[0] : undefined;
+    });
+    frames.push(r);
+  }
+  return animated(frames, 8, 12);
+}
+
 export const VEIN = {
+  "fx.macrophage.call.wall": callWall,
+  "fx.macrophage.call.net": callNet,
   "mob.vein.platelet": platelet,
   "mob.vein.clot": clot,
   "mob.vein.redcell": redcell,

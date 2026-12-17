@@ -739,6 +739,9 @@ describe("macrophage", () => {
     const sets: Array<number> = [];
     const caughtAt: Array<number> = [];
     for (let k = 0; k < 9; k++) {
+      const boss = sim.bossCreature()!;
+      boss.x = 0;
+      boss.y = 0;
       caughtAt.push(mac.sacsCaught());
       const over = missLunge(sim);
       expect(over?.type).toBe("bossOverextend");
@@ -754,37 +757,42 @@ describe("macrophage", () => {
     expect(sets).toEqual([2, 2, 2, 2, 3, 3, 4, 4, 4]);
   });
 
-  it("buds two real pairs of small recruits, then no more; each is gone after five seconds or in her body", () => {
+  it("calls at most two nets from the wall and buds no recruits; each net is hers and curves", () => {
     const sim = bossSim();
     sim.godMode = true;
-    let volley = 0;
-    const buds: Array<number> = [];
-    const seen = new Map<number, number>();
-    for (let i = 0; i < 60 * 45; i++) {
+    const boss = sim.bossCreature()!;
+    const windups: Array<{ x: number; y: number }> = [];
+    const fires: Array<number | undefined> = [];
+    const nets = new Map<number, [number, number]>();
+    for (let i = 0; i < 60 * 60; i++) {
       inward(sim, 500);
       for (const e of stepN(sim, 1)) {
-        if (e.type === "antibodyFire" && e.boss) {
-          volley = e.count;
+        if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "call") {
+          windups.push({ x: e.x, y: e.y });
         }
-        if (e.type === "bossBud") {
-          buds.push(e.count);
+        if (e.type === "antibodyFire" && e.kind === "call") {
+          expect(e.id).toBe(boss.id);
+          fires.push(e.cast);
         }
       }
       for (const c of sim.creatures) {
-        if (c.alive && c.species.id === "recruit") {
-          if (!seen.has(c.id)) {
-            seen.set(c.id, sim.time);
-            expect(c.r).toBeLessThanOrEqual(sim.player.r * MACROPHAGE.recruitRatio[1] + 1e-6);
-            expect(c.r).toBeLessThan(sim.player.r);
-          }
-          expect(sim.time - seen.get(c.id)!).toBeLessThanOrEqual(MACROPHAGE.recruitLife + dt);
+        expect(c.alive && c.species.id === "recruit").toBe(false);
+        if (c.alive && c.species.id === "callNet") {
+          expect(c.parentId).toBe(boss.id);
+          expect(macrophageOf(sim.boss)!.owns(c.id)).toBe(true);
+          nets.set(c.id, [nets.get(c.id)?.[0] ?? c.heading, c.heading]);
         }
       }
     }
-    expect(volley).toBe(0);
-    expect(buds).toEqual([MACROPHAGE.recruitCount, MACROPHAGE.recruitCount]);
-    expect(seen.size).toBe(MACROPHAGE.recruitPairs * MACROPHAGE.recruitCount);
-    expect(sim.creatures.some((c) => c.alive && c.species.id === "recruit")).toBe(false);
+    expect(fires.length).toBeGreaterThan(0);
+    expect(fires.length).toBeLessThanOrEqual(MACROPHAGE.callCount);
+    expect(nets.size).toBe(fires.length);
+    for (const w of windups) {
+      expect(Math.hypot(w.x, w.y)).toBeGreaterThan(sim.arenaR * 0.8);
+    }
+    for (const hs of nets.values()) {
+      expect(Math.abs(hs[1] - hs[0])).toBeGreaterThan(0.3);
+    }
   });
 
   it("never lunges at a swimmer who has no way out of it", () => {

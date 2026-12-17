@@ -34,7 +34,12 @@ const ENGULF = "boss.macrophage.engulf";
 const EXPOSE = "boss.macrophage.expose";
 const VOLLEY = "boss.macrophage.volley";
 const ENRAGE = "boss.macrophage.enrage";
-const BUD = "boss.macrophage.bud";
+const CALL_WALL = "fx.macrophage.call.wall";
+/** Call's sounds; until they are generated the retired bud cues stand in, pitched up. */
+const CALL_CHARGE = "sfx.macrophage.call.charge";
+const CALL_FIRE = "sfx.macrophage.call.fire";
+const CALL_CHARGE_STAND_IN = "sfx.macrophage.bud.charge";
+const CALL_FIRE_STAND_IN = "sfx.macrophage.bud.release";
 const PINCH_KEY = "fx.macrophage.pinch";
 const REACH = "boss.macrophage.reach";
 const PORT = "boss.macrophage.port";
@@ -217,7 +222,7 @@ export class VeinFx {
   private spawnAcc = 0;
   private readonly maxStreaks: number;
   private bossWindup: PlayHandle | null = null;
-  private readonly buds: Array<Phaser.GameObjects.Image> = [];
+  private callWall: Phaser.GameObjects.Image | null = null;
   private pinch: Phaser.GameObjects.Image | null = null;
   private pinchBearing = 0;
   private pinchAim = 0;
@@ -241,7 +246,7 @@ export class VeinFx {
 
   update(dt: number, sim: Sim, view: ViewRect, zoom: number): void {
     this.sim = sim;
-    this.placeBuds(sim);
+    this.placeCall(sim);
     this.placePinch(sim);
     this.placeArm(sim);
     this.placePorts(sim);
@@ -357,10 +362,14 @@ export class VeinFx {
                 ? "sfx.macrophage.reach.charge"
                 : e.kind === "burst" && services.audio.has("sfx.macrophage.burst.charge")
                   ? "sfx.macrophage.burst.charge"
-                  : "sfx.macrophage.volley.charge",
-            "sfx.enemy.alert",
+                  : e.kind === "call"
+                    ? CALL_CHARGE
+                    : "sfx.macrophage.volley.charge",
+            e.kind === "call" ? CALL_CHARGE_STAND_IN : "sfx.enemy.alert",
             {},
-            { rate: e.kind === "lunge" ? 0.7 : e.kind === "reach" ? 0.8 : 0.9 },
+            e.kind === "call"
+              ? { rate: 1.25, volume: 0.75 }
+              : { rate: e.kind === "lunge" ? 0.7 : e.kind === "reach" ? 0.8 : 0.9 },
           );
           d.trauma(0.12);
         } else {
@@ -428,6 +437,11 @@ export class VeinFx {
           this.bossWindup = null;
         }
         const burstFire = e.kind === "burst" && services.audio.has("sfx.macrophage.burst.fire");
+        if (e.kind === "call") {
+          playOr(CALL_FIRE, CALL_FIRE_STAND_IN, {}, { rate: 1.3, volume: 0.85 });
+          d.particles.burst(e.x, e.y, 10, SPECIES.callNet.colors, 110, 2, 0.4);
+          break;
+        }
         playOr(
           burstFire
             ? "sfx.macrophage.burst.fire"
@@ -533,34 +547,35 @@ export class VeinFx {
     }
   }
 
-  private placeBuds(sim: Sim): void {
+  /**
+   * Call's wall neutrophil: half sunk in the rim at the source, facing the net's first
+   * heading, swelling through the tell and taut from the lock. STAND-IN art until
+   * fx.macrophage.call.wall is generated.
+   */
+  private placeCall(sim: Sim): void {
     const mac = macrophageOf(sim.boss);
-    const c = sim.bossCreature();
-    const angles = mac && c && services.art.has(BUD) ? mac.budAngles() : [];
-    for (let i = 0; i < Math.max(angles.length, this.buds.length); i++) {
-      const a = angles[i];
-      if (a === undefined || !mac || !c) {
-        this.buds[i]?.setVisible(false);
-        continue;
-      }
-      const art = services.art.get(BUD);
-      let img = this.buds[i];
-      if (!img) {
-        img = this.scene.add.image(0, 0, art.tex, 0);
-        img.setOrigin(art.originX, art.originY);
-        this.layer.add(img);
-        this.buds[i] = img;
-      }
-      const u = Math.min(1, Math.max(0, 1 - mac.stateLeft() / MACROPHAGE.recruitTelegraph));
-      const r = sim.player.r * (MACROPHAGE.recruitRatio[0] + MACROPHAGE.recruitRatio[1]) * 0.5;
-      const k = (r / art.bodyRadius) * (0.45 + 0.55 * u);
-      img.setFrame(frameAt(u, art.frames));
-      img.setPosition(c.x + Math.cos(a) * (c.r + r * 0.2), c.y + Math.sin(a) * (c.r + r * 0.2));
-      img.setRotation(a);
-      img.setScale(k);
-      img.setDepth(1000 - c.r + 0.01);
-      img.setVisible(true);
+    const q = mac && services.art.has(CALL_WALL) ? mac.callPose() : null;
+    if (!q) {
+      this.callWall?.setVisible(false);
+      return;
     }
+    const art = services.art.get(CALL_WALL);
+    let img = this.callWall;
+    if (!img) {
+      img = this.scene.add.image(0, 0, art.tex, 0);
+      img.setOrigin(art.originX, art.originY);
+      this.layer.add(img);
+      this.callWall = img;
+    }
+    const load = 1 - MACROPHAGE.callLock / MACROPHAGE.callTell;
+    const frame = q.k < load ? frameAt(q.k / load, art.frames - 1) : art.frames - 1;
+    const r = sim.player.r * 1.1 * (0.7 + 0.3 * Math.min(1, q.k / load));
+    img.setFrame(frame);
+    img.setPosition(q.wx, q.wy);
+    img.setRotation(q.h0);
+    img.setScale(r / art.bodyRadius);
+    img.setDepth(999);
+    img.setVisible(true);
   }
 
   /**

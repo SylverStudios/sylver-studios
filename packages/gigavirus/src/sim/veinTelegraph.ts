@@ -3,7 +3,7 @@ export const VEIN_TELEGRAPH = {
   charge: 22,
   engulf: 23,
   volley: 24,
-  recruit: 25,
+  call: 25,
   dam: 26,
   reach: 27,
 } as const;

@@ -162,9 +162,6 @@ export class AttackLedger {
         this.casts.set(e.id, e.cast);
         this.ended(sim, e.id, e.kind ?? "engulf", e.out === "whiff" ? "nohit" : e.out);
         break;
-      case "bossBud":
-        this.release(sim, e.id, "bud");
-        break;
       case "antibodyFire":
         this.release(sim, e.id, e.kind ?? "volley", e.kind ?? "volley", e.cast);
         break;
