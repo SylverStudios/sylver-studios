@@ -86,7 +86,7 @@ export const THREAT = {
   pointBlank: 2.6,
   graceMargin: 1.5,
   altClear: 3.5,
-  gap: [0.3, 0.3],
+  gaps: [0.3, 0.3, 0.3, 0.3, 0.3],
   creatureCool: 1.2,
   debutGap: 5,
   overlapApart: (70 * Math.PI) / 180,
@@ -758,8 +758,12 @@ export class DishThreats implements StageThreats, ThreatReader {
     return out;
   }
 
-  private gap(progress: number): number {
-    return lerp(THREAT.gap[0], THREAT.gap[1], clamp01(progress));
+  private static band(r: number): number {
+    let n = 0;
+    while (n < THREAT.readEdges.length && r >= THREAT.readEdges[n]) {
+      n++;
+    }
+    return n;
   }
 
   private plan(host: ThreatHost): void {
@@ -818,7 +822,8 @@ export class DishThreats implements StageThreats, ThreatReader {
 
   private roomForRead(host: ThreatHost, first: boolean): boolean {
     const t = host.time;
-    if (t - this.lastCommit < this.gap(host.progress)) {
+    const band = DishThreats.band(host.player.r);
+    if (t - this.lastCommit < THREAT.gaps[band]) {
       return false;
     }
     let open = 0;
@@ -847,11 +852,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     if (host.graceR > 0) {
       return open < 1;
     }
-    let n = 0;
-    while (n < THREAT.readEdges.length && host.player.r >= THREAT.readEdges[n]) {
-      n++;
-    }
-    return open < THREAT.reads[n];
+    return open < THREAT.reads[band];
   }
 
   private static apart(
