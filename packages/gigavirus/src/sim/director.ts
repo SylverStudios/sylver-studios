@@ -118,6 +118,7 @@ export class Director {
   private edgeBudget = 0;
   private cullTimer = 0;
   private recycleTimer = 0;
+  private lateTimer = 0;
   private baseViewArea = 0;
   private merged: DirectorTuning | null = null;
   readonly rng: Rng;
@@ -174,6 +175,7 @@ export class Director {
       return;
     }
     this.recycleLarger(host, dt);
+    this.stockLate(host, dt);
     this.ensureEdibleNearby(host);
     const inView = host.bossActive ? t.inViewMin : this.countInView(host);
     if (inView < t.inViewMin) {
@@ -201,7 +203,7 @@ export class Director {
   countPopulation(host: DirectorHost): number {
     let n = 0;
     for (const c of host.creatures) {
-      if (c.alive && c.species.spawnWeight > 0 && c.lifetime === Infinity) {
+      if (c.alive && !c.late && c.species.spawnWeight > 0 && c.lifetime === Infinity) {
         n++;
       }
     }
@@ -214,7 +216,7 @@ export class Director {
     const mote = host.stage.moteSpecies;
     let n = 0;
     for (const c of host.creatures) {
-      if (!c.alive || c.species.spawnWeight <= 0 || c.species.id === mote) {
+      if (!c.alive || c.late || c.species.spawnWeight <= 0 || c.species.id === mote) {
         continue;
       }
       if (c.r < host.playerR * t.cullSmallRatio) {
@@ -272,6 +274,59 @@ export class Director {
     }
   }
 
+  /** The late reserve: larger bodies of one species kept coming onto the screen late in the stage. */
+  private stockLate(host: DirectorHost, dt: number): void {
+    const late = this.tuning(host).lateReserve;
+    if (!late || host.progress < late.from || host.bossActive || host.graceR > 0) {
+      return;
+    }
+    this.lateTimer -= dt;
+    if (this.lateTimer > 0) {
+      return;
+    }
+    this.lateTimer = late.every;
+    const def = speciesById(late.species);
+    if (!def) {
+      return;
+    }
+    const v = host.view;
+    const gap = Math.min(v.w, v.h) * this.tuning(host).recycleGap;
+    let red = 0;
+    let stocked = 0;
+    let far: Creature | undefined;
+    let farD = 0;
+    for (const c of host.creatures) {
+      if (!c.alive || c.r < host.edibleR || c.species.spawnWeight <= 0 || c.lifetime !== Infinity) {
+        continue;
+      }
+      if (c.late) {
+        stocked++;
+      }
+      const gx = Math.max(v.x - c.x - c.r, c.x - c.r - v.x - v.w, 0);
+      const gy = Math.max(v.y - c.y - c.r, c.y - c.r - v.y - v.h, 0);
+      if (gx === 0 && gy === 0) {
+        red++;
+        continue;
+      }
+      const d = len(c.x - host.playerX, c.y - host.playerY);
+      if (c.late && !c.noCull && len(gx, gy) > gap && d > farD) {
+        farD = d;
+        far = c;
+      }
+    }
+    if (red >= late.redInView) {
+      return;
+    }
+    if (far) {
+      this.spawnAtEdge(host, { def, r: far.r, from: far, late: true });
+      return;
+    }
+    const r = bodyRadius(def) * late.size;
+    if (stocked < late.cap && r >= host.edibleR * 1.02) {
+      this.spawnAtEdge(host, { def, r, late: true });
+    }
+  }
+
   private reserved(host: DirectorHost, def: SpeciesDef): number {
     const t = this.tuning(host);
     const late = host.progress >= t.recycleFrom && !host.bossActive;
@@ -304,7 +359,7 @@ export class Director {
 
   spawnAtEdge(
     host: DirectorHost,
-    slot?: { def: SpeciesDef; r: number; from?: Creature },
+    slot?: { def: SpeciesDef; r: number; from?: Creature; late?: boolean },
   ): Creature | undefined {
     const choice =
       slot ??
@@ -322,7 +377,7 @@ export class Director {
     const sp = len(host.playerVX, host.playerVY);
     const ux = sp > 20 ? host.playerVX / sp : 0;
     const uy = sp > 20 ? host.playerVY / sp : 0;
-    const behind = dangerous && !slot?.from;
+    const behind = dangerous && !slot?.from && !slot?.late;
     const lean = behind ? -2 : 2;
     const blockAhead = dangerous && host.graceR > 0;
     const sideWeight = (span: number, dot: number): number =>
@@ -384,9 +439,12 @@ export class Director {
       if (slot?.from) {
         host.despawn(slot.from);
       }
-      const placed = this.placeGroup(host, def, r, x, y, heading, speed);
+      const placed = this.placeGroup(host, def, r, x, y, heading, speed, slot?.late);
       if (slot?.from && placed) {
         placed.recycled = true;
+      }
+      if (slot?.late && placed) {
+        placed.late = true;
       }
       return placed;
     }
@@ -401,6 +459,7 @@ export class Director {
     y: number,
     heading: number,
     speed: number,
+    late = false,
   ): Creature | undefined {
     let last: Creature | undefined;
     const school = def.behavior === "school";
@@ -408,7 +467,7 @@ export class Director {
     const count = school ? this.rng.int(p.groupMin ?? 3, p.groupMax ?? 5) : 1;
     const groupId = school ? host.newGroupId() : 0;
     for (let i = 0; i < count; i++) {
-      if (this.countAlive(host, def.id) >= aliveCap(host, def)) {
+      if (!late && this.countAlive(host, def.id) >= aliveCap(host, def)) {
         break;
       }
       const a = this.rng.angle();
@@ -432,7 +491,7 @@ export class Director {
   private countAlive(host: DirectorHost, speciesId: string): number {
     let n = 0;
     for (const c of host.creatures) {
-      if (c.alive && c.species.id === speciesId) {
+      if (c.alive && !c.late && c.species.id === speciesId) {
         n++;
       }
     }

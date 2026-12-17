@@ -3,7 +3,7 @@ import { EXIT, exitClear } from "./exitTest.ts";
 import type { ExitWorld } from "./exitTest.ts";
 import { approachAngle, clamp, len } from "./math.ts";
 import type { PlayerBody } from "./player.ts";
-import { SPECIES } from "./species.ts";
+import { paramsOf, SPECIES } from "./species.ts";
 import type { ThreatHost } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
 import type { Creature } from "./types.ts";
@@ -59,7 +59,7 @@ export function veinReact(host: ThreatHost): number {
 
 /** The full tell of a Vein attacker, in seconds. */
 export function veinTell(c: Creature): number {
-  const p = c.species.params;
+  const p = paramsOf(c);
   return c.species.behavior === "alertChase" ? (p.alertTime ?? 0.7) : (p.windup ?? 0.75);
 }
 
@@ -104,7 +104,7 @@ export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creat
     telling: boolean,
     left: number,
   ): void => {
-    const q = c.species.params;
+    const q = paramsOf(c);
     if (kind === "dam") {
       add(c, kind, telling ? left : 0, telling ? VEIN_DAM.reach + VEIN_DAM.hold : left);
     } else if (kind === "lunge") {
@@ -149,7 +149,7 @@ export function veinExitClear(host: ThreatHost, reactLeft: number, fresh?: Creat
   const live: Array<Mover> = [];
   const steps = Math.floor(end / EXIT.step + 1e-9);
   for (const m of movers) {
-    const q = m.c.species.params;
+    const q = paramsOf(m.c);
     host.flowAt(m.x, m.y, F);
     const drift = len(F.x, F.y) * m.flow * end;
     const pace =
@@ -232,7 +232,11 @@ function horizon(m: Mover, p: { x: number; y: number }, base: number, shotV: num
       return m.wait + m.act;
     case "volley":
       return (
-        m.wait + Math.min(ANTIBODY.life, (len(m.x - p.x, m.y - p.y) + base * EXIT.max) / shotV)
+        m.wait +
+        Math.min(
+          paramsOf(m.c).shotLife ?? ANTIBODY.life,
+          (len(m.x - p.x, m.y - p.y) + base * EXIT.max) / shotV,
+        )
       );
     case "shot":
       return m.act;
@@ -260,7 +264,7 @@ function damStep(m: Mover, t: number, dt: number): void {
 function trackOf(m: Mover, host: ThreatHost, steps: number): Float64Array {
   const xy = new Float64Array(steps * 2);
   const dt = EXIT.step;
-  const q = m.c.species.params;
+  const q = paramsOf(m.c);
   const dash = (q.dashSpeed ?? 480) * (host.creatureSpeed ?? 1);
   let { x, y, vx, vy } = m;
   const d = { ...m };
@@ -311,7 +315,7 @@ function stepLive(
   shotR: number,
 ): boolean {
   const dt = EXIT.step;
-  const q = m.c.species.params;
+  const q = paramsOf(m.c);
   const base = host.baseTop ?? host.topSpeed;
   switch (m.kind) {
     case "lunge": {
@@ -337,7 +341,7 @@ function stepLive(
       if (t <= m.wait) {
         if (m.wait - t > VEIN_LOCK) {
           const flight = Math.max(0, len(body.x - m.x, body.y - m.y) - m.r - body.r) / shotV;
-          const eta = m.wait - t + Math.min(ANTIBODY.life, flight);
+          const eta = m.wait - t + Math.min(q.shotLife ?? ANTIBODY.life, flight);
           m.h = approachAngle(m.h, leadAt(m, body, eta), VEIN_AIM.volleyTurn * dt);
         }
       } else if (!m.fired) {
@@ -358,10 +362,10 @@ function stepLive(
             vy: Math.sin(a) * shotV,
             h: a,
             wait: 0,
-            act: ANTIBODY.life,
+            act: q.shotLife ?? ANTIBODY.life,
             age: 0,
             speed: shotV,
-            turn: 1,
+            turn: q.homing ?? 1,
             flow: SPECIES.antibody.flowFactor ?? 1,
             fired: true,
           });

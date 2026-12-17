@@ -1,5 +1,6 @@
 import { CORTEX_STAGE } from "./cortex/stage.ts";
-import type { StageDef } from "./types.ts";
+import { clamp01, lerp } from "./math.ts";
+import type { LateView, StageDef } from "./types.ts";
 import { TUNING } from "./tuning.ts";
 
 export const STAGES: ReadonlyArray<StageDef> = [
@@ -84,10 +85,18 @@ export const STAGES: ReadonlyArray<StageDef> = [
       recycleEvery: 1.5,
       reserveMin: 58,
       reserveMax: 68,
+      lateReserve: { species: "bcell", from: 0.7, cap: 10, size: 1.48, redInView: 3, every: 0.65 },
     },
+    lateView: { from: (47.5 - TUNING.startRadius) / (TUNING.criticalRadius - TUNING.startRadius), span: 16 },
   },
   CORTEX_STAGE,
 ];
+
+/** The camera's short axis in player radii: wide while she is small, closer as she grows, and widened again late where a stage asks. */
+export function viewSpan(progress: number, late?: LateView): number {
+  const span = 2 * lerp(12, 5, Math.pow(clamp01(progress), 0.9));
+  return late && progress >= late.from ? Math.max(span, late.span) : span;
+}
 
 export function stageById(id: string): StageDef {
   const stage = STAGES.find((s) => s.id === id);

@@ -62,6 +62,9 @@ export interface BehaviorParams {
   shots?: number;
   spread?: number;
   notice?: number;
+  /** Seconds an antibody from this shooter lives, and how hard it homes (1 = the antibody's own turn rate). */
+  shotLife?: number;
+  homing?: number;
 }
 
 export interface SpeciesDef {
@@ -84,6 +87,29 @@ export interface SpeciesDef {
   flowFactor?: number;
   minProgress?: number;
   bossMaxAlive?: number;
+  /** Params a late-reserve body of this species uses in place of `params`. */
+  late?: BehaviorParams;
+}
+
+/** From `from` progress on, the camera's short axis spans at least `span` player radii. */
+export interface LateView {
+  from: number;
+  span: number;
+}
+
+/**
+ * Larger bodies of one species stocked late in a stage: from `from` progress, up to `cap`
+ * alive at `size` times the species' body radius; whenever fewer than `redInView` red
+ * bodies are on screen, one is placed (or a far one recycled) every `every` seconds.
+ * They take no room from the stage's population.
+ */
+export interface LateReserve {
+  species: string;
+  from: number;
+  cap: number;
+  size: number;
+  redInView: number;
+  every: number;
 }
 
 export interface StageDef {
@@ -112,6 +138,8 @@ export interface StageDef {
   bgParticulateKey: string;
   twist?: string;
   director?: Partial<DirectorTuning>;
+  /** A wider camera late in the stage. */
+  lateView?: LateView;
   feedGrowthScale?: number;
   feedPace?: FeedPace;
   threats?: "dish" | "vein" | "cortex";
@@ -165,6 +193,7 @@ export interface DirectorTuning {
   recycleEvery: number;
   reserveMin: number;
   reserveMax: number;
+  lateReserve: LateReserve | null;
 }
 
 export interface Creature {
@@ -201,6 +230,8 @@ export interface Creature {
   lifetime: number;
   noCull: boolean;
   recycled: boolean;
+  /** Stocked by the late reserve. */
+  late: boolean;
   parentId: number;
   slot: number;
   phase: number;

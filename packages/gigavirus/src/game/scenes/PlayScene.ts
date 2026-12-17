@@ -333,6 +333,7 @@ export class PlayScene extends Phaser.Scene {
     }
 
     this.camDir = new CameraDirector();
+    this.camDir.lateView = this.sim.stage.lateView;
     this.camDir.snapTo({ ...this.sim.player, vx: 0, vy: 0 }, 0);
     if (arriving) {
       this.arrive();

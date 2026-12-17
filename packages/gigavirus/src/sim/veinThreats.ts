@@ -323,10 +323,10 @@ export class VeinThreats implements StageThreats, ThreatReader {
     }
   }
 
-  /** A tell the exit test proves even with no partner: every dam, and a lunge at point-blank range while she is against the rim. */
+  /** A tell the exit test proves even with no partner: every dam, every late-reserve volley, and a lunge at point-blank range while she is against the rim. */
   private soloProof(c: Creature, host: ThreatHost): boolean {
     const b = c.species.behavior;
-    if (b === "lumber") {
+    if (b === "lumber" || c.late) {
       return true;
     }
     const p = host.player;
