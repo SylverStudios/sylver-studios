@@ -21,6 +21,8 @@ declare const __GV_BUILD__: string;
 
 const BUILD = typeof __GV_BUILD__ === "string" ? __GV_BUILD__ : "unknown";
 const FLUSH_MS = 10_000;
+/** A batch post that takes longer, response body included, is aborted and retried with the same sequence number. */
+const POST_TIMEOUT_MS = 8000;
 const IID_KEY = "gigavirus.playtest.iid";
 const WHO_KEY = "gigavirus.playtest.who";
 
@@ -147,16 +149,24 @@ async function probe(url: string): Promise<Reply> {
 function browser(): Transport {
   return {
     get: probe,
-    post: async (url, body) =>
-      reply(
-        await fetch(url, {
-          method: "POST",
-          body,
-          redirect: "error",
-          keepalive: body.length < 60_000,
-          headers: { "content-type": "application/json" },
-        }),
-      ),
+    post: async (url, body) => {
+      const abort = new AbortController();
+      const timer = window.setTimeout(() => abort.abort(), POST_TIMEOUT_MS);
+      try {
+        return await reply(
+          await fetch(url, {
+            method: "POST",
+            body,
+            redirect: "error",
+            keepalive: body.length < 60_000,
+            headers: { "content-type": "application/json" },
+            signal: abort.signal,
+          }),
+        );
+      } finally {
+        window.clearTimeout(timer);
+      }
+    },
     beacon: (url, body) =>
       typeof navigator.sendBeacon === "function" &&
       navigator.sendBeacon(url, new Blob([body], { type: "text/plain;charset=UTF-8" })),
@@ -228,8 +238,8 @@ function startSession(): void {
     started: new Date().toISOString(),
   });
   const ids = { iid: "", who };
-  void client.probe(
-    () => {
+  void client
+    .probe(() => {
       const known = readKey(IID_KEY);
       ids.iid = ID_PATTERN.test(known) ? known : newId();
       writeKey(IID_KEY, ids.iid);
@@ -237,9 +247,8 @@ function startSession(): void {
         writeKey(WHO_KEY, who);
       }
       return ids;
-    },
-    () => void startSaves(ids.iid, ids.who),
-  );
+    })
+    .then((on) => (on ? startSaves(ids.iid, ids.who) : undefined));
   window.setInterval(() => void live()?.flush(), FLUSH_MS);
   window.addEventListener("pagehide", () => {
     leave();

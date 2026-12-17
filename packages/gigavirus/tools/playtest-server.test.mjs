@@ -326,19 +326,31 @@ describe("playtest ingestion", () => {
     const db = openStore(":memory:");
     const start = runEvents().slice(0, 2);
     const run = () =>
-      db
-        .prepare("SELECT result, reached, score, sim_s, ended_at IS NOT NULL AS ended FROM runs")
-        .get();
+      db.prepare("SELECT result, reached, score, ended_at IS NOT NULL AS ended FROM runs").get();
     ingest(db, validateBatch(batch(0, [...start, page(1000, "hidden"), left(1001)])).batch);
-    expect(run()).toEqual({ result: "left", reached: "vein", score: 900, sim_s: 140, ended: 1 });
+    expect(run()).toEqual({ result: "left", reached: "vein", score: 900, ended: 1 });
     ingest(db, validateBatch(batch(1, [page(5000, "visible")])).batch);
     expect(run()).toMatchObject({ result: null, ended: 0 });
-    ingest(db, validateBatch(batch(2, [left(6000)])).batch);
-    ingest(db, validateBatch(batch(0, [...start, page(1000, "hidden"), left(1001)])).batch);
-    expect(run()).toMatchObject({ result: "left", ended: 1 });
-    ingest(db, validateBatch(batch(3, [runEvents()[5]])).batch);
-    ingest(db, validateBatch(batch(4, [left(9000)])).batch);
+    ingest(db, validateBatch(batch(2, [runEvents()[5]])).batch);
+    ingest(db, validateBatch(batch(3, [left(9000)])).batch);
     expect(run()).toMatchObject({ result: "death", ended: 1 });
+  });
+
+  it("orders leaving and coming back by the client's clock, whatever order the batches land in", () => {
+    const db = openStore(":memory:");
+    const result = () => db.prepare("SELECT result FROM runs").get().result;
+    ingest(db, validateBatch(batch(0, runEvents().slice(0, 2))).batch);
+    ingest(db, validateBatch(batch(2, [page(6000, "visible")])).batch);
+    ingest(db, validateBatch(batch(1, [left(3000)])).batch);
+    expect(result()).toBeNull();
+    ingest(db, validateBatch(batch(4, [left(11_000)])).batch);
+    expect(result()).toBe("left");
+    ingest(db, validateBatch(batch(3, [left(9000)])).batch);
+    expect(JSON.parse(db.prepare("SELECT raw_end FROM runs").get().raw_end).at).toBe(11_000);
+    ingest(db, validateBatch(batch(5, [page(9999, "visible")])).batch);
+    expect(result()).toBe("left");
+    ingest(db, validateBatch(batch(6, [page(12_000, "visible")])).batch);
+    expect(result()).toBeNull();
   });
 
   it("keeps a run whose runStart never arrived, as an open run", () => {

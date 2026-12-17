@@ -113,7 +113,8 @@ CREATE TABLE IF NOT EXISTS runs (
   sim_s REAL,
   wall_s REAL,
   raw_start TEXT,
-  raw_end TEXT
+  raw_end TEXT,
+  seen_at INTEGER
 );
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY,
@@ -196,6 +197,14 @@ export function openStore(file) {
   const db = new DatabaseSync(file);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 2000;");
   db.exec(DB_SCHEMA);
+  if (
+    !db
+      .prepare("PRAGMA table_info(runs)")
+      .all()
+      .some((c) => c.name === "seen_at")
+  ) {
+    db.exec("ALTER TABLE runs ADD COLUMN seen_at INTEGER");
+  }
   db.prepare("INSERT OR IGNORE INTO meta (key, value) VALUES ('schema', ?)").run(
     String(SCHEMA_VERSION),
   );
@@ -368,7 +377,9 @@ function statements(db) {
       ON CONFLICT (id) DO UPDATE SET last_at = excluded.last_at`),
     runLeft: db.prepare(`
       UPDATE runs SET ended_at = ?, result = 'left', reached = ?, cleared = ?, score = ?,
-        sim_s = ?, wall_s = ?, raw_end = ? WHERE id = ? AND (result IS NULL OR result = 'left')`),
+        sim_s = ?, wall_s = ?, raw_end = ?
+      WHERE id = ? AND (result IS NULL OR result = 'left') AND seen_at <= ?`),
+    runSeen: db.prepare(`UPDATE runs SET seen_at = max(coalesce(seen_at, ?), ?) WHERE id = ?`),
     runBack: db.prepare(`
       UPDATE runs SET ended_at = NULL, result = NULL
       WHERE id = ? AND result = 'left' AND json_extract(raw_end, '$.at') < ?`),
@@ -443,6 +454,7 @@ export function ingest(db, batch, now = new Date()) {
       stored++;
       if (e.run) {
         q.run.run(e.run, batch.sid, batch.iid, batch.who, batch.build, at, at, e.stage ?? null);
+        q.runSeen.run(Math.round(e.at), Math.round(e.at), e.run);
         if (e.type !== "runLeft" && e.type !== "runEnd") {
           q.runBack.run(e.run, Math.round(e.at));
         }
@@ -494,6 +506,7 @@ export function ingest(db, batch, now = new Date()) {
             num(e.wallClockS),
             data,
             e.run ?? "",
+            Math.round(e.at),
           );
           break;
         case "runEnd":

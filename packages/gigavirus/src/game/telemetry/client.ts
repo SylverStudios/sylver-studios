@@ -75,14 +75,14 @@ export class PlaytestClient {
   private readonly id: Identity;
   private readonly io: Transport;
   private queue: Array<TelemetryEvent> = [];
-  private retry: Batch | null = null;
+  /** Batches taken from the queue and not yet accepted, oldest first. */
+  private held: Array<Batch> = [];
   private busy = false;
   private scheduled = false;
   private seq = 0;
   private failures = 0;
   private nextTry = 0;
   private ready: (() => { iid: string; who: string }) | null = null;
-  private onOn: (() => void) | null = null;
 
   constructor(url: string, base: { sid: string; build: string }, io: Transport) {
     this.url = url;
@@ -91,17 +91,16 @@ export class PlaytestClient {
   }
 
   get pending(): number {
-    return this.queue.length + (this.retry?.events.length ?? 0);
+    return this.queue.length + this.held.reduce((n, b) => n + b.events.length, 0);
   }
 
   /**
    * Probes the endpoint; on success `ready` supplies (and may store) the install id
-   * and tester name, and `onOn` runs once. Resolves false while it is still off or
-   * still waiting to probe again.
+   * and tester name. Resolves false while it is off or still waiting to probe again;
+   * a later probe that succeeds only turns telemetry on.
    */
-  async probe(ready: () => { iid: string; who: string }, onOn?: () => void): Promise<boolean> {
+  async probe(ready: () => { iid: string; who: string }): Promise<boolean> {
     this.ready = ready;
-    this.onOn = onOn ?? null;
     return this.ask();
   }
 
@@ -129,7 +128,6 @@ export class PlaytestClient {
     this.state = "on";
     this.failures = 0;
     this.nextTry = 0;
-    this.onOn?.();
     await this.flush();
     return true;
   }
@@ -177,14 +175,13 @@ export class PlaytestClient {
     }
     this.busy = true;
     try {
-      for (let batch = this.retry ?? this.take(); batch; batch = this.retry ?? this.take()) {
-        this.retry = batch;
+      for (let batch = this.next(); batch; batch = this.next()) {
         const status = await this.send(batch);
         if (status === "retry") {
           this.backoff();
           return;
         }
-        this.retry = null;
+        this.settle(batch);
         this.failures = 0;
         if (status === "sent") {
           this.sent += batch.events.length;
@@ -200,20 +197,47 @@ export class PlaytestClient {
     if (this.state !== "on") {
       return;
     }
-    const batches: Array<Batch> = [];
-    if (this.retry && !this.busy) {
-      batches.push(this.retry);
-      this.retry = null;
-    }
     for (let b = this.take(); b; b = this.take()) {
-      batches.push(b);
+      this.held.push(b);
     }
-    for (const b of batches) {
-      const body = JSON.stringify(b);
-      if (!this.io.beacon(this.url, body)) {
-        void this.io.post(this.url, body).catch(() => undefined);
+    const inFlight = this.busy ? this.held[0] : undefined;
+    for (const b of this.held.slice()) {
+      if (b === inFlight) {
+        continue;
       }
-      this.sent += b.events.length;
+      const body = JSON.stringify(b);
+      if (this.io.beacon(this.url, body)) {
+        this.settle(b);
+        this.sent += b.events.length;
+        continue;
+      }
+      void this.send(b).then((status) => {
+        if (status !== "retry") {
+          this.settle(b);
+        }
+        if (status === "sent") {
+          this.sent += b.events.length;
+        }
+      });
+    }
+  }
+
+  /** The oldest unaccepted batch, taking a new one from the queue when none is held. */
+  private next(): Batch | null {
+    if (this.held.length === 0) {
+      const b = this.take();
+      if (!b) {
+        return null;
+      }
+      this.held.push(b);
+    }
+    return this.held[0];
+  }
+
+  private settle(batch: Batch): void {
+    const i = this.held.indexOf(batch);
+    if (i >= 0) {
+      this.held.splice(i, 1);
     }
   }
 
