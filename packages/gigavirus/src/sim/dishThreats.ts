@@ -614,17 +614,7 @@ export class DishThreats implements StageThreats, ThreatReader {
         this.fire(c, a, host);
       }
       if (a.fired && ((flipped && a.kind !== "fan") || unread) && t < a.endAt) {
-        if (a.kind === "inhale") {
-          this.flowCut = true;
-          if (t - a.t0 < this.biteClock(host)) {
-            this.guarded.add(id);
-          }
-        }
-        a.endAt = t;
-        a.restUntil = t;
-        if (unread) {
-          this.metrics.cut++;
-        }
+        this.cutShort(id, a, host, unread);
       }
       if (a.fired && contest && !host.byId(a.meal)?.alive) {
         a.endAt = Math.min(a.endAt, t);
@@ -734,6 +724,39 @@ export class DishThreats implements StageThreats, ThreatReader {
       return host.time - a.t0 >= this.biteClock(host);
     }
     return true;
+  }
+
+  readPulls(host: ThreatHost): void {
+    const t = host.time;
+    for (const [id, a] of this.attacks) {
+      if (a.kind !== "inhale" || !a.fired || t >= a.endAt) {
+        continue;
+      }
+      const c = host.byId(id);
+      if (!c || !c.alive) {
+        continue;
+      }
+      const flipped = c.r < host.edibleR || c.stun > 0 || !host.active;
+      const unread = !this.lipRead(c, a.aim, a.t0, host);
+      if (flipped || unread) {
+        this.cutShort(id, a, host, unread);
+      }
+    }
+  }
+
+  private cutShort(id: number, a: Attack, host: ThreatHost, unread: boolean): void {
+    const t = host.time;
+    if (a.kind === "inhale") {
+      this.flowCut = true;
+      if (t - a.t0 < this.biteClock(host)) {
+        this.guarded.add(id);
+      }
+    }
+    a.endAt = t;
+    a.restUntil = t;
+    if (unread) {
+      this.metrics.cut++;
+    }
   }
 
   takeFlowCut(): boolean {
