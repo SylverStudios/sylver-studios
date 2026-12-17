@@ -1312,16 +1312,6 @@
     "loop": false
   },
   {
-    "key": "icon.gene.splicer",
-    "file": "icon.gene.splicer.png",
-    "type": "image",
-    "frameWidth": 32,
-    "frameHeight": 32,
-    "frames": 1,
-    "fps": 0,
-    "loop": false
-  },
-  {
     "key": "icon.gene.wider",
     "file": "icon.gene.wider.png",
     "type": "image",
