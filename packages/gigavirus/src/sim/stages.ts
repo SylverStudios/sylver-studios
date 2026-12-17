@@ -54,10 +54,11 @@ export const STAGES: ReadonlyArray<StageDef> = [
     threats: "dish",
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
-      gains: [0.43, 0.55, 0.603, 0.81, 0.34],
+      gains: [0.43, 0.55, 0.603, 0.81, 0.32],
       blend: 1,
     },
     feedSpill: 0.08,
+    sizeSpeed: { pow: 0.35, min: 0.9, max: 1.1 },
   },
   {
     id: "vein",

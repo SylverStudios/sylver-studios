@@ -58,11 +58,14 @@ const INTRO_SLACK = 0.12;
 const BRING_RED = 1.08;
 const BRING_SHOULDER = [0.35, 0.9] as const;
 const BRING_NEAR = [0.12, 0.35] as const;
+/** The giants encounter: one unseen resident giant at a time is routed across the player's food route. */
+export const GIANT_ROUTE = { on: true };
 const GIANT_LOOK = 1;
 const GIANT_GAP = 0.5;
 const GIANT_GIVE_UP = 2.5;
 const GIANT_REACH = 0.8;
 const GIANT_LANE = 4;
+const GIANT_LEAVE = 3;
 const GIANT_AHEAD = 0.55;
 const GIANT_SHOULDER = [0.25, 0.55] as const;
 const BRING_AIM = 1.2;
@@ -149,7 +152,9 @@ export class Director {
   private readonly placed = new Set<string>();
   private residentsPlaced = false;
   private readonly looks = new Map<string, number>();
-  private route: { id: number; x: number; y: number; side: number; at: number } | undefined;
+  private route:
+    | { id: number; x: number; y: number; side: number; at: number; away: boolean; leaveAt: number }
+    | undefined;
   private readonly routeTries = new Map<string, number>();
   private lastRoute = Number.NEGATIVE_INFINITY;
   readonly rng: Rng;
@@ -196,12 +201,31 @@ export class Director {
   }
 
   patrols(c: Creature): boolean {
-    return isGiant(c.species) && this.unseen.has(c.species.id) && this.route?.id === c.id;
+    if (!GIANT_ROUTE.on) {
+      return isGiant(c.species) && this.unseen.has(c.species.id);
+    }
+    const r = this.route;
+    return isGiant(c.species) && r?.id === c.id && (this.unseen.has(c.species.id) || r.away);
   }
 
-  /** The crossing point the one routed unseen giant swims to, beside the player's line ahead with a lane left open. */
+  /** An unseen resident giant, or the routed one, keeps its own speed whatever its size. */
+  unscaled(c: Creature): boolean {
+    return isGiant(c.species) && (this.unseen.has(c.species.id) || this.route?.id === c.id);
+  }
+
+  /** The routed giant is swimming clear of the player: it keeps doing so even while on screen. */
+  yields(c: Creature): boolean {
+    return this.route?.id === c.id && this.route.away;
+  }
+
+  /** Where the one routed giant is swimming: its crossing beside the player's line, or clear of him. */
   routeOf(c: Creature): Readonly<Vec2> | undefined {
     return this.route?.id === c.id ? this.route : undefined;
+  }
+
+  /** The crossing point the routed unseen giant swims to, beside the player's line ahead with a lane left open. */
+  crossingOf(c: Creature): Readonly<Vec2> | undefined {
+    return this.route?.id === c.id && !this.route.away ? this.route : undefined;
   }
 
   resident(speciesId: string): boolean {
@@ -687,7 +711,7 @@ export class Director {
         if ((def.minProgress ?? 0) > 0) {
           this.placed.add(def.id);
         }
-        if (giant) {
+        if (giant && GIANT_ROUTE.on) {
           this.looks.set(def.id, 0);
         }
       }
@@ -731,7 +755,12 @@ export class Director {
     const r = this.route;
     if (r) {
       const c = host.creatures.find((o) => o.id === r.id);
-      if (!c?.alive || !this.unseen.has(c.species.id) || now - r.at > GIANT_GIVE_UP) {
+      const seen = !this.unseen.has(c?.species.id ?? "");
+      if (c?.alive && seen && r.leaveAt < 0) {
+        r.leaveAt = now;
+      }
+      const gone = r.leaveAt >= 0 ? now - r.leaveAt > GIANT_LEAVE : now - r.at > GIANT_GIVE_UP;
+      if (!c?.alive || gone) {
         this.route = undefined;
         this.lastRoute = now;
         return;
@@ -742,7 +771,8 @@ export class Director {
       const v = host.view;
       const shown =
         c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
-      if (gd - c.r - host.playerR < host.playerR * GIANT_LANE) {
+      r.away = r.leaveAt >= 0 || gd - c.r - host.playerR < host.playerR * GIANT_LANE;
+      if (r.away) {
         const q = insideDish(
           c.x + (gx / gd) * c.r * 2,
           c.y + (gy / gd) * c.r * 2,
@@ -793,7 +823,7 @@ export class Director {
     const ny = host.playerVX / sp;
     const side = Math.sign((pick.x - host.playerX) * nx + (pick.y - host.playerY) * ny) || 1;
     const q = this.crossing(host, pick, side);
-    this.route = { id: pick.id, x: q.x, y: q.y, side, at: now };
+    this.route = { id: pick.id, x: q.x, y: q.y, side, at: now, away: false, leaveAt: -1 };
   }
 
   private crossing(host: DirectorHost, c: Creature, side: number): Vec2 {

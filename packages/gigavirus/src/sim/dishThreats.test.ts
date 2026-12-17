@@ -1,8 +1,8 @@
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
-import { Director } from "./director.ts";
+import { Director, GIANT_ROUTE } from "./director.ts";
 import type { DirectorHost } from "./director.ts";
-import { DishThreats, THREAT } from "./dishThreats.ts";
+import { DISPATCH, DishThreats, THREAT } from "./dishThreats.ts";
 import type { ExitProof, ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
@@ -10,6 +10,7 @@ import { topSpeed } from "./player.ts";
 import { syntheticCarry } from "./progression.ts";
 import { PULSE } from "./rotiferPulse.ts";
 import { Sim } from "./sim.ts";
+import { stageById } from "./stages.ts";
 import { underControl } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, ViewRect, ViewZone } from "./types.ts";
@@ -322,7 +323,7 @@ describe("Dish body-read attacks", () => {
       const telling = new Map<number, number>();
       const fired: Array<{ seed: number; id: number; kind: string; t: number }> = [];
       let under = 0;
-      for (const seed of [1, 2, 3, 4, 19, 27]) {
+      for (const seed of [1, 2, 3, 4, 5, 10, 19, 27]) {
         playDish(
           seed,
           150,
@@ -476,26 +477,37 @@ describe("Dish body-read attacks", () => {
     },
   );
 
-  it("cancel seed 153's bow 141, under the right thumb on the step that would fire it", () => {
+  it("cancel seed 27's bow 168, under the right thumb on the step that would fire it", () => {
     const seen: Array<string> = [];
-    playDish(
-      153,
-      45.5,
-      (sim) => {
-        for (const e of sim.drainEvents()) {
-          if (
-            (e.type === "dishTell" || e.type === "dishFire" || e.type === "tellCancel") &&
-            e.id === 141
-          ) {
-            seen.push(
-              `${e.type === "tellCancel" ? e.type : `${e.type} ${e.kind}`} ${sim.time.toFixed(3)}`,
-            );
+    const size = stageById("dish").sizeSpeed!;
+    const pow = size.pow;
+    size.pow = 0;
+    DISPATCH.on = false;
+    GIANT_ROUTE.on = false;
+    try {
+      playDish(
+        27,
+        79,
+        (sim) => {
+          for (const e of sim.drainEvents()) {
+            if (
+              (e.type === "dishTell" || e.type === "dishFire" || e.type === "tellCancel") &&
+              e.id === 168
+            ) {
+              seen.push(
+                `${e.type === "tellCancel" ? e.type : `${e.type} ${e.kind}`} ${sim.time.toFixed(3)}`,
+              );
+            }
           }
-        }
-      },
-      PHONE_CONTROLS,
-    );
-    expect(seen.slice(-2)).toEqual(["dishTell bow 43.717", "tellCancel 44.583"]);
+        },
+        PHONE_CONTROLS,
+      );
+    } finally {
+      size.pow = pow;
+      DISPATCH.on = true;
+      GIANT_ROUTE.on = true;
+    }
+    expect(seen.slice(-2)).toEqual(["dishTell bow 77.083", "tellCancel 77.950"]);
   });
 
   it("cancel an unfired attack when its owner turns edible", () => {
@@ -773,6 +785,7 @@ describe("Shared exit proof by input", () => {
       ...proofCalls(6, true, 150),
       ...crowdedProofs(3, true),
       ...crowdedProofs(7, true),
+      ...crowdedProofs(13, true),
       ...crowdedProofs(15, true),
     ];
     expect(calls.some((c) => c.reads === 2 && c.ready)).toBe(true);
@@ -824,8 +837,11 @@ function sendScene(r: number) {
   const hunter = sim.debugSpawn("paramecium", 285, 100, r * 1.6);
   hunter.age = 10;
   hunter.heading = Math.PI;
+  sim.threats!.update({ ...hostAt(sim, THREAT.openAt, FAR), graceR: 0 }, dt);
   return { sim, threats: sim.threats!, p, meal, hunter };
 }
+
+const SEND_AT = THREAT.openAt + THREAT.sendIntro;
 
 function steadyHost(sim: Sim, t: number): ThreatHost {
   return { ...hostAt(sim, t, WIDE), graceR: 0 };
@@ -834,7 +850,7 @@ function steadyHost(sim: Sim, t: number): ThreatHost {
 describe("Dish dispatch", () => {
   it("sends one still-red hunter to a clear shoulder ahead of his next meal, from the second band", () => {
     const { sim, threats, p, meal, hunter } = sendScene(16);
-    let t = THREAT.openAt;
+    let t = SEND_AT;
     threats.update(steadyHost(sim, t), dt);
     const sent = threats.dispatched;
     expect(sent?.id).toBe(hunter.id);
@@ -847,7 +863,7 @@ describe("Dish dispatch", () => {
     expect(sent!.x - hunter.r).toBeGreaterThan(v.x);
     expect(sent!.x + hunter.r).toBeLessThan(v.x + v.w);
     expect(Math.abs(sent!.y) + hunter.r).toBeLessThan(v.y + v.h);
-    for (t += dt; t < THREAT.openAt + 1; t += dt) {
+    for (t += dt; t < SEND_AT + 1; t += dt) {
       threats.update(steadyHost(sim, t), dt);
       expect(threats.dispatched?.id ?? hunter.id).toBe(hunter.id);
       expect(sim.creatures.filter((c) => c.alive && threats.dispatched?.id === c.id).length).toBe(
@@ -858,7 +874,7 @@ describe("Dish dispatch", () => {
 
   it("closes in the hunter's own gait: no faster than its species speed, turning at a finite rate", () => {
     const { sim, threats, hunter } = sendScene(16);
-    const t = THREAT.openAt;
+    const t = SEND_AT;
     threats.update(steadyHost(sim, t), dt);
     const sent = threats.dispatched!;
     const out = { ax: 0, ay: 0, cap: hunter.species.params.speed };
@@ -877,15 +893,23 @@ describe("Dish dispatch", () => {
     );
   });
 
+  it("sends nobody until the intro after he first reaches the second band is up", () => {
+    const { sim, threats, hunter } = sendScene(16);
+    threats.update(steadyHost(sim, SEND_AT - dt), dt);
+    expect(threats.dispatched).toBeUndefined();
+    threats.update(steadyHost(sim, SEND_AT), dt);
+    expect(threats.dispatched?.id).toBe(hunter.id);
+  });
+
   it("sends nobody in the opening band or while the opening grace still holds", () => {
     const early = sendScene(10);
-    for (let t = THREAT.openAt; t < THREAT.openAt + 3; t += dt) {
+    for (let t = SEND_AT; t < SEND_AT + 3; t += dt) {
       early.threats.update(steadyHost(early.sim, t), dt);
       expect(early.threats.dispatched).toBeUndefined();
       expect(early.threats.takeCall()).toBeUndefined();
     }
     const grace = sendScene(16);
-    for (let t = THREAT.openAt; t < THREAT.openAt + 3; t += dt) {
+    for (let t = SEND_AT; t < SEND_AT + 3; t += dt) {
       grace.threats.update({ ...steadyHost(grace.sim, t), graceR: 80 }, dt);
       expect(grace.threats.dispatched).toBeUndefined();
     }
@@ -895,8 +919,8 @@ describe("Dish dispatch", () => {
     const { sim, threats, hunter } = sendScene(16);
     const amoeba = sim.debugSpawn("amoeba", -260, -150, sim.player.r * 3);
     amoeba.mode = 1;
-    let t = THREAT.openAt;
-    for (; t < THREAT.openAt + 1; t += dt) {
+    let t = SEND_AT;
+    for (; t < SEND_AT + 1; t += dt) {
       threats.update(steadyHost(sim, t), dt);
       expect(threats.dispatched).toBeUndefined();
     }
@@ -922,7 +946,7 @@ describe("Dish dispatch", () => {
     resting.age = 10;
     resting.timer = -1;
     let calls = 0;
-    for (let t = THREAT.openAt; t < THREAT.openAt + 3; t += dt) {
+    for (let t = SEND_AT; t < SEND_AT + 3; t += dt) {
       threats.update(steadyHost(sim, t), dt);
       expect(threats.dispatched).toBeUndefined();
       calls += threats.takeCall() ? 1 : 0;
@@ -953,7 +977,7 @@ describe("Dish dispatch", () => {
       sim.setPlayerRadius(16);
       sim.threats!.takeCall = () => ["paramecium"];
       spawned.length = 0;
-      for (let t = 0; t < 12 && sim.player.alive; t += dt) {
+      for (let t = 0; t < 30 && sim.player.alive; t += dt) {
         sim.setView(viewFor(sim, 0.46));
         sim.step(dt, botInput(sim, { skill: 1 }));
         sim.drainEvents();

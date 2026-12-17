@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
+import { GIANT_ROUTE } from "./director.ts";
+import { DISPATCH } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
+import { SPECIES, bodyRadius } from "./species.ts";
 import { STAGES } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
-import type { Creature, SimInput } from "./types.ts";
+import type { Creature, SimInput, ViewZone } from "./types.ts";
 
 const dt = 1 / 60;
 
@@ -51,6 +54,33 @@ function stepN(sim: Sim, n: number, input: SimInput = idle): Array<SimEvent> {
     events.push(...sim.drainEvents());
   }
   return events;
+}
+
+const PHONE_CONTROLS: ReadonlyArray<ViewZone> = [
+  { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
+  { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
+];
+
+/** The skill-1 bot on a touch phone, first card each level, until `until`: when the creature `id` was alerted. */
+function phoneFlight(sim: Sim, until: number, id: number, each?: () => void): Array<number> {
+  sim.setTouchInput(true);
+  const alerts: Array<number> = [];
+  while (sim.time < until && sim.phase !== "dead") {
+    while (sim.pendingLevels > 0) {
+      sim.applyMutation(sim.rollDraft()[0].id);
+      sim.consumeLevel();
+    }
+    sim.setView(viewFor(sim, 0.46));
+    sim.setControlZones(PHONE_CONTROLS);
+    each?.();
+    sim.step(dt, botInput(sim, { skill: 1 }));
+    for (const e of sim.drainEvents()) {
+      if (e.type === "alert" && e.id === id) {
+        alerts.push(sim.time);
+      }
+    }
+  }
+  return alerts;
 }
 
 function freeze(sim: Sim, id: number): void {
@@ -515,7 +545,10 @@ describe("spawn director", () => {
           routed++;
           const to = sim.giantRoute(c)!;
           const sp = len(p.vx, p.vy);
-          if (sp > 20) {
+          const shown =
+            c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+          const rim = len(to.x, to.y) >= sim.arenaR - c.r - 8 - 1e-6;
+          if (sp > 20 && !shown && !rim) {
             const off = Math.abs(((to.x - p.x) * p.vy - (to.y - p.y) * p.vx) / sp);
             expect(off).toBeGreaterThanOrEqual(c.r + p.r * 2 - 1e-6);
           }
@@ -565,10 +598,145 @@ describe("spawn director", () => {
     expect(host().unannounced?.(id)).toBe(false);
     for (const c of sim.creatures) {
       if (c.alive && c.species.id === id) {
-        expect(sim.patrolling(c)).toBe(false);
         expect(sim.giantRoute(c)).toBeUndefined();
       }
     }
+    const p = sim.player;
+    for (let t = 0; t < 0.5; t += dt) {
+      sim.setView(far);
+      sim.step(dt, idle);
+    }
+    if (sim.patrolling(rot!)) {
+      expect((rot!.x - p.x) * rot!.vx + (rot!.y - p.y) * rot!.vy).toBeGreaterThan(0);
+    }
+    for (let t = 0.5; t < 3.2; t += dt) {
+      sim.setView(far);
+      sim.step(dt, idle);
+    }
+    for (const c of sim.creatures) {
+      if (c.alive && c.species.id === id) {
+        expect(sim.patrolling(c)).toBe(false);
+      }
+    }
+  });
+
+  it("scales a Dish creature's ordinary speed by (r/nominal)^.35, held to .9-1.1", () => {
+    const sim = new Sim({ seed: 1 });
+    sim.step(dt, idle);
+    const nominal = bodyRadius(SPECIES.paramecium);
+    const at = (k: number) => sim.sizeSpeed(sim.debugSpawn("paramecium", 0, 900, nominal * k));
+    expect(at(1)).toBeCloseTo(1);
+    expect(at(0.8)).toBeCloseTo(0.8 ** 0.35);
+    expect(at(1.25)).toBeCloseTo(1.25 ** 0.35);
+    expect(at(0.5)).toBeCloseTo(0.9);
+    expect(at(2)).toBeCloseTo(1.1);
+    for (const stageId of ["vein", "cortex"]) {
+      const other = new Sim({ seed: 1, stageId });
+      other.step(dt, idle);
+      const c = other.creatures.find((o) => o.alive && o.species.spawnWeight > 0)!;
+      c.r = bodyRadius(c.species) * 1.25;
+      expect(other.sizeSpeed(c)).toBe(1);
+    }
+  });
+
+  it("moves a larger paramecium faster and a smaller one slower in its own patrol", () => {
+    const nominal = bodyRadius(SPECIES.paramecium);
+    const run = () => {
+      const sim = new Sim({ seed: 1 });
+      sim.step(dt, idle);
+      const big = sim.debugSpawn("paramecium", 500, 500, nominal * 1.25);
+      const small = sim.debugSpawn("paramecium", -500, 500, nominal * 0.8);
+      const mean = { big: 0, small: 0 };
+      for (let i = 0; i < 180; i++) {
+        big.noCull = true;
+        small.noCull = true;
+        sim.setView({ x: 5000, y: 5000, w: 240, h: 522 });
+        sim.step(dt, idle);
+        sim.drainEvents();
+        mean.big += len(big.vx, big.vy) / 180;
+        mean.small += len(small.vx, small.vy) / 180;
+      }
+      return mean;
+    };
+    const scaled = run();
+    const size = STAGES[0].sizeSpeed!;
+    const pow = size.pow;
+    size.pow = 0;
+    let plain = scaled;
+    try {
+      plain = run();
+    } finally {
+      size.pow = pow;
+    }
+    expect(scaled.big / plain.big).toBeCloseTo(1.25 ** 0.35, 1);
+    expect(scaled.small / plain.small).toBeCloseTo(0.8 ** 0.35, 1);
+  });
+
+  it("never scales a committed chase, a hazard or an unseen resident giant", () => {
+    const sim = new Sim({ seed: 1 });
+    sim.setView(viewFor(sim, 0.46));
+    sim.step(dt, idle);
+    const amoebas = sim.creatures.filter((c) => c.alive && c.species.id === "amoeba");
+    for (const c of amoebas) {
+      c.r = bodyRadius(c.species) * 1.25;
+      expect(sim.sizeSpeed(c)).toBe(1);
+    }
+    const seen = amoebas[0];
+    for (let t = 0; t <= 1 + dt; t += dt) {
+      sim.setView({ x: seen.x - 120, y: seen.y - 261, w: 240, h: 522 });
+      sim.step(dt, idle);
+    }
+    seen.mode = 0;
+    expect(sim.sizeSpeed(seen)).toBeCloseTo(1.25 ** 0.35);
+    seen.mode = 1;
+    expect(sim.sizeSpeed(seen)).toBe(1);
+    seen.mode = 2;
+    expect(sim.sizeSpeed(seen)).toBe(1);
+    const needle = sim.debugSpawn("needle", 0, 900, bodyRadius(SPECIES.needle) * 1.25);
+    expect(sim.sizeSpeed(needle)).toBe(1);
+  });
+
+  it("shows the alert gate a hunter's world velocity, not its scaled one: SLOP-19's natural seed 326", () => {
+    DISPATCH.on = false;
+    GIANT_ROUTE.on = false;
+    onTestFinished(() => {
+      DISPATCH.on = true;
+      GIANT_ROUTE.on = true;
+    });
+    const sim = new Sim({ seed: 326, stageId: "dish" });
+    let k = 1;
+    const alerts = phoneFlight(sim, 103.65, 336, () => {
+      const c = sim.creatureById(336);
+      if (c && Math.abs(sim.time - (103.6 - dt)) < dt / 2) {
+        k = sim.sizeSpeed(c);
+      }
+    });
+    expect(k).toBeLessThan(0.93);
+    expect(alerts[0]).toBeCloseTo(103.6, 3);
+  });
+
+  it("refuses an alert the exit proof fails at world velocity: SLOP-19's staged seed 3", () => {
+    DISPATCH.on = false;
+    GIANT_ROUTE.on = false;
+    onTestFinished(() => {
+      DISPATCH.on = true;
+      GIANT_ROUTE.on = true;
+    });
+    const sim = new Sim({ seed: 3, stageId: "dish" });
+    const sizeSpeed = sim.sizeSpeed.bind(sim);
+    let k = 1;
+    vi.spyOn(sim, "sizeSpeed").mockImplementation((c) => {
+      if (c.id === 200 && k === 1 && Math.abs(sim.time - 104.833333) < dt / 2) {
+        expect([c.vx, c.vy]).toEqual([expect.closeTo(-11.09794, 4), expect.closeTo(46.80528, 4)]);
+        c.x = -438.4071825985864;
+        c.y = -89.67654114876596;
+        k = sizeSpeed(c);
+      }
+      return sizeSpeed(c);
+    });
+    const alerts = phoneFlight(sim, 104.85, 200);
+    expect(k).toBeCloseTo(1.077195, 5);
+    expect(alerts.filter((t) => Math.abs(t - 104.833333) < dt / 2)).toEqual([]);
   });
 
   it("opens the Dish with its resident giants placed off screen and apart", () => {

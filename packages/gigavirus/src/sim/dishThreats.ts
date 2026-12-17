@@ -142,6 +142,9 @@ export const THREAT = {
   ] as ReadonlyArray<ReadonlyArray<string>>,
 } as const;
 
+/** The Dish dispatch: one still-red hunter at a time closes on the player ahead of his next meal. */
+export const DISPATCH = { on: true };
+
 function announced(c: Creature, host: ThreatHost): boolean {
   return !(host.unannounced?.(c.species.id) ?? false);
 }
@@ -806,6 +809,10 @@ export class DishThreats implements StageThreats, ThreatReader {
 
   private dispatch(host: ThreatHost): void {
     const t = host.time;
+    if (!DISPATCH.on) {
+      this.sent = undefined;
+      return;
+    }
     if (this.busy(host)) {
       this.calm = Math.max(this.calm, t);
       this.sent = undefined;
