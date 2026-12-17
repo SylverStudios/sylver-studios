@@ -239,6 +239,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   private resumedAt = Number.NEGATIVE_INFINITY;
   private budget: number = WARDEN.visibleBudget;
   private tellCue = 0;
+  /** How long her current rush lasts: a crossing rush carries her through where the swimmer stood. */
+  private rush: number = WARDEN.pounceDuration;
   private tellBroken = false;
   private serial = 0;
   /** The current attack's cast number, shared by its tell, lock, fire and every hit it lands. */
@@ -620,7 +622,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
             this.bait.released = true;
             this.funnel.released++;
           }
-          this.stateTimer = WARDEN.pounceDuration;
+          this.stateTimer = this.rush;
           host.emit({ type: "bossSurge", id: c.id, kind: "pounce", cast: this.cast });
         }
         break;
@@ -955,7 +957,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       let tx = 0;
       let ty = 0;
       let a = accel;
-      if (dash && t > wait && t <= wait + WARDEN.pounceDuration) {
+      if (dash && t > wait && t <= wait + this.rush) {
         tx = Math.cos(dash.heading) * dash.speed;
         ty = Math.sin(dash.heading) * dash.speed;
         a = t - dt <= wait ? Number.POSITIVE_INFINITY : 4000;
@@ -992,7 +994,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       ys[i] = y;
     }
     const from = dash ? wait : Number.POSITIVE_INFINITY;
-    const to = from + WARDEN.pounceDuration;
+    const to = from + this.rush;
     return {
       skip: c.id,
       r: c.r,
@@ -1024,7 +1026,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       wait,
       1100,
       { heading, speed },
-      wait + WARDEN.pounceDuration + WARDEN.recoverTime,
+      wait + this.rush + WARDEN.recoverTime,
     );
     return wardenExitClear(host, this.burns(), path, since, still);
   }
@@ -1055,6 +1057,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
     const speed = this.huntSpeed(host) * WARDEN.pounceSpeedFactor;
     const gap = len(host.playerX - c.x, host.playerY - c.y) - c.r - host.playerR;
+    this.rush = this.bait?.called ? this.crossRush(host, gap) : WARDEN.pounceDuration;
     const wait = Math.max(telegraph, this.budget - Math.max(0, gap) / Math.max(1, speed));
     if (!this.pounceExit(host, c, a, wait, 0, speed) && this.refuse("pounce", "tell")) {
       return false;
@@ -1795,16 +1798,30 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   ): boolean {
     const speed = this.huntSpeed(host) * WARDEN.pounceSpeedFactor;
     const heading = Math.atan2(uy, ux);
+    const rush = this.rush;
+    let ok = true;
     for (const m of [0, WARDEN.crossMargin]) {
       const at = Math.max(0, g - m);
       const wait =
         WARDEN.pounceLock + Math.max(0, this.budget - WARDEN.pounceTelegraph - at / speed);
       const ghost: Creature = { ...c, x: x + ux * (g - at), y: y + uy * (g - at), vx: 0, vy: 0 };
+      this.rush = this.crossRush(host, at);
       if (!this.pounceExit(host, ghost, heading, wait, 0, speed, true)) {
-        return false;
+        ok = false;
+        break;
       }
     }
-    return true;
+    this.rush = rush;
+    return ok;
+  }
+
+  /** A crossing rush lasts until her front has reached the far side of where the swimmer stood. */
+  private crossRush(host: BossHost, gap: number): number {
+    const speed = this.huntSpeed(host) * WARDEN.pounceSpeedFactor;
+    return Math.max(
+      WARDEN.pounceDuration,
+      (Math.max(0, gap) + 2 * host.playerR) / Math.max(1, speed),
+    );
   }
 
   /** Her own stopping point, if a crossing staged from it now proves for this swimmer held still until lock. */
@@ -1920,7 +1937,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       return false;
     }
     this.funnel.checks++;
-    const fire = WARDEN.pounceTelegraph + this.budget + WARDEN.pounceDuration + WARDEN.crossTail;
+    const fire = WARDEN.pounceTelegraph + this.budget + WARDEN.crossTail;
     const no = this.funnel.geometry;
     if (need <= 0) {
       no.far++;
@@ -1973,7 +1990,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       bx,
       by,
       charge: WARDEN.crossCharge,
-      fire,
+      fire: fire + this.crossRush(host, room),
       fade: 0.3,
       width: WARDEN.arcWidth,
       seed: host.rng.range(0, 1000),
