@@ -1192,7 +1192,7 @@ function pounceOutcome(gap: number, coverStep: number) {
 }
 
 /** A pounce set up from 200 units while a spoke of her own burns above the swimmer, who holds `stick` and drifts on `vy`. */
-function pounceOverSpoke(stick: number, vy: number): { told: number; refused: number } {
+function pounceOverSpoke(stick: number, vy: number) {
   const sim = wardenFight(3);
   sim.godMode = true;
   sim.setView(ARENA_VIEW);
