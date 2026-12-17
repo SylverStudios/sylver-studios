@@ -215,11 +215,19 @@ export interface SimInput {
   aimY?: number;
 }
 
+export interface ViewScreen {
+  w: number;
+  h: number;
+  dpr: number;
+  safe: { top: number; right: number; bottom: number; left: number };
+}
+
 export interface ViewRect {
   x: number;
   y: number;
   w: number;
   h: number;
+  screen?: ViewScreen;
 }
 
 export interface ViewZone {
