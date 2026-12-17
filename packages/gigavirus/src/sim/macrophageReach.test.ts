@@ -43,7 +43,7 @@ function startReach(sim: Sim): { mac: MacrophageBoss; at: number } | null {
   const boss = sim.bossCreature()!;
   const mac = macrophageOf(sim.boss)!;
   for (let i = 0; i < 60 * 12; i++) {
-    (mac as unknown as { turns: number }).turns = 1;
+    mac["turns"] = 1;
     const d = len(boss.x, boss.y);
     const k = boss.r + sim.player.r * 4;
     placePlayer(sim, boss.x - (boss.x / (d || 1)) * k, boss.y - (boss.y / (d || 1)) * k);
@@ -214,7 +214,7 @@ describe("macrophage reach", () => {
         placePlayer(sim, p.x, p.y);
         stepN(sim, 1);
         const q = mac.armPose(sim);
-        const arm = (mac as unknown as { arm: Arm | null }).arm;
+        const arm = mac["arm"];
         if (q?.phase === "tell" && arm) {
           expect(q.aim).toBeCloseTo(arm.aim, 9);
           expect(len(q.bx - q.ax, q.by - q.ay)).toBeGreaterThan(0);
@@ -245,7 +245,7 @@ describe("macrophage reach", () => {
       placePlayer(sim, p.x, p.y);
       if (mac.stateLeft() < 0.1) {
         mirror = mac.armMirror();
-        (mac as unknown as { tellBroken: boolean }).tellBroken = true;
+        mac["tellBroken"] = true;
       }
       seen.push(...stepN(sim, 1));
     }
