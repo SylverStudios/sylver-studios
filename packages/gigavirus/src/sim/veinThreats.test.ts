@@ -760,6 +760,46 @@ function tellOutcome(kind: "charge" | "lunge", gap: number, coverStep: number, r
   return { sim, tellAt, released, cancelled };
 }
 
+describe("Vein feed proofs hold the stick she holds", () => {
+  const PHONE_CONTROLS = [
+    { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
+    { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
+  ];
+
+  it("refuses lymphocyte 129's paired alert when she pushes into it (SLOP-19's seed 8, tick 2336, 38.950 s)", () => {
+    const sim = new Sim({ seed: 8, stageId: "vein" });
+    sim.setTouchInput(true);
+    const push: SimInput = { moveX: Math.cos(-0.65), moveY: Math.sin(-0.65), lunge: false };
+    const t = host(sim);
+    if (!isVein(t)) {
+      throw new Error("not the Vein");
+    }
+    const metrics = t.metrics;
+    let refusedAt = -1;
+    let alertAt = -1;
+    for (let i = 0; i < 2345; i++) {
+      while (sim.pendingLevels > 0) {
+        sim.applyMutation(sim.rollDraft()[0].id);
+        sim.consumeLevel();
+      }
+      sim.setView(viewFor(sim, 0.46));
+      sim.setControlZones(PHONE_CONTROLS);
+      const refused = metrics.pairRefused;
+      sim.step(dt, i >= 2336 ? push : { ...botInput(sim, { skill: 1 }), lunge: false });
+      if (i === 2336 && metrics.pairRefused > refused) {
+        refusedAt = i;
+      }
+      for (const e of sim.drainEvents()) {
+        if (e.type === "alert" && e.id === 129 && alertAt < 0) {
+          alertAt = i;
+        }
+      }
+    }
+    expect(refusedAt).toBe(2336);
+    expect(alertAt).toBeGreaterThan(2336);
+  });
+});
+
 describe("through critical and the Macrophage fight", () => {
   it("keeps an ambient body on the stage's clock through critical and the boss", () => {
     const sim = critical();
