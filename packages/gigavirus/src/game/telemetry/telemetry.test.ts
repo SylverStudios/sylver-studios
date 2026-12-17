@@ -1729,6 +1729,62 @@ function hitBy(sim: Sim, byId: number, bySpecies: string): Extract<SimEvent, { t
   };
 }
 
+describe("Warden casts in the attack ledger", () => {
+  it("ties each spoke or ring hit and each pounce to its own cast and attack", () => {
+    const sim = new Sim({ seed: 5, stageId: "cortex" });
+    sim.clearCreatures();
+    const { rows, tracker } = tracked(sim);
+    sim.setView({ x: -500, y: -500, w: 1000, h: 1000 });
+    tracker.begin(sim);
+    const boss = sim.debugSpawn("neuron", -300, 0, 120);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    const cast = { type: "bossCast", id: boss.id } as const;
+    frame([{ ...cast, kind: "spokes", phase: "tell", cast: 4 }]);
+    frame([{ ...cast, kind: "spokes", phase: "fire", cast: 4, arcs: [11, 12] }]);
+    for (let i = 0; i < 4 * 60; i++) {
+      frame([]);
+    }
+    frame([{ ...hitBy(sim, 0, "arc"), arcId: 12 }]);
+    frame([{ ...cast, kind: "spokes", phase: "end", cast: 4 }]);
+    frame([{ ...cast, kind: "rings", phase: "tell", cast: 5 }]);
+    frame([{ ...cast, kind: "rings", phase: "cancel", cast: 5, reason: "blocked" }]);
+    frame([
+      {
+        type: "bossTelegraph",
+        id: boss.id,
+        kind: "surge",
+        x: 0,
+        y: 0,
+        tx: 0,
+        ty: 0,
+        attack: "pounce",
+        cast: 6,
+      },
+    ]);
+    frame([{ type: "attackLock", id: boss.id }]);
+    frame([{ type: "bossSurge", id: boss.id, kind: "pounce", cast: 6 }]);
+    frame([hitBy(sim, boss.id, "neuron")]);
+    for (let i = 0; i < 3 * 60; i++) {
+      frame([]);
+    }
+    tracker.end(sim, "quit");
+    const attacks = of(rows, "attack");
+    const spokes = attacks.find((x) => x.kind === "spokes");
+    const rings = attacks.find((x) => x.kind === "rings");
+    const pounce = attacks.find((x) => x.kind === "pounce");
+    expect(spokes).toMatchObject({ out: "hit", cast: 4 });
+    expect(rings).toMatchObject({ out: "cancel", reason: "blocked", cast: 5 });
+    expect(pounce).toMatchObject({ out: "hit", cast: 6 });
+    expect(pounce?.lock).toBeDefined();
+    const [zap, body] = of(rows, "hit");
+    expect(zap).toMatchObject({ src: "arc", atk: "spokes", atkId: spokes?.id, cast: 4 });
+    expect(body).toMatchObject({ atk: "pounce", atkId: pounce?.id, cast: 6 });
+  });
+});
+
 describe("telemetry schema check", () => {
   const ok = buildEvent("dash", { phase: "feed", band: 1, r: 12, left: 0 }, ctx);
 

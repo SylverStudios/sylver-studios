@@ -117,9 +117,26 @@ export type SimEvent =
       y: number;
       tx: number;
       ty: number;
+      /** The attack this tell opens, when it is not the surge itself, and the boss's cast number for it. */
+      attack?: "pounce";
+      cast?: number;
     }
   /** A boss rush leaves its tell; `kind` names it when it is not a plain surge, `cast` ties it to its tell. */
-  | { type: "bossSurge"; id: number; kind?: "engulf"; cast?: number }
+  | { type: "bossSurge"; id: number; kind?: "engulf" | "pounce"; cast?: number }
+  /**
+   * One step of a boss's arc cast: its tell, its fire (naming the arcs it laid, and the tell it
+   * came from when the plan changed), its cancel before fire, and its end once its arcs are gone.
+   */
+  | {
+      type: "bossCast";
+      id: number;
+      kind: "spokes" | "rings";
+      phase: "tell" | "fire" | "cancel" | "end";
+      cast: number;
+      from?: "spokes" | "rings";
+      arcs?: Array<number>;
+      reason?: "blocked" | "covered" | "interrupted";
+    }
   /**
    * How a boss rush ended: it paid damage, touched without paying (glance), or missed
    * clean (whiff). A whiff names the bank it leaves: "full" when the proof swimmer took
@@ -258,6 +275,8 @@ export type SimEvent =
       exposed: number;
       cast?: number;
       side?: number;
+      /** World bearing, from her centre, of the shoulder the trail was shed from. */
+      bearing?: number;
       proved?: number;
       ids?: Array<number>;
     }

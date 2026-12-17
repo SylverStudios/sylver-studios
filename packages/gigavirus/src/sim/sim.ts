@@ -6,6 +6,7 @@ import { Director } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
+import { exitClear, rideClear } from "./exitTest.ts";
 import { VeinThreats } from "./veinThreats.ts";
 import { cortexArenaOf } from "./cortex/arena.ts";
 import { CortexThreats, cortexThreatsOf } from "./cortex/threats.ts";
@@ -2922,6 +2923,8 @@ export class Sim {
     h.player.vy = p.vy;
     h.player.r = p.r;
     h.player.lunge = p.lungeActive;
+    h.player.moveX = p.moveX;
+    h.player.moveY = p.moveY;
     h.player.dash = p.lungeCharges > 0 && p.lungeActive <= 0;
     h.player.flowX = this.pulseFlow.x;
     h.player.flowY = this.pulseFlow.y;
@@ -3001,6 +3004,7 @@ export class Sim {
       view: this.view,
       zones: this.controlZones,
       reversal: this.playerReversal(),
+      touch: this.touchInput,
       fadeShots: this.fadeShots,
       hurt: (x, y, source) => this.hurtPlayer(x, y, source),
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
@@ -3025,6 +3029,17 @@ export class Sim {
         return veinExitClear(h, Math.max(0, veinReact(h) - since), undefined, path);
       },
       routeTaken: (route, path) => veinRouteTaken(this.threatHost(), route, path),
+      exitWorld: (world, rules, since) => {
+        const h = this.threatHost();
+        return exitClear(h, world, { ...rules, reactLeft: Math.max(0, veinReact(h) - since) });
+      },
+      rideWorld: (world, plan, rules, since) => {
+        const h = this.threatHost();
+        return rideClear(h, world, plan, {
+          ...rules,
+          reactLeft: Math.max(0, veinReact(h) - since),
+        });
+      },
     };
   }
 
