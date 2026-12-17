@@ -722,6 +722,124 @@ describe("the Colony feed fight", () => {
     }
   });
 
+  it("throws from her near side: 0.40-0.95 plain off her skin, first near the swimmer's way in, then 0.45-0.65 swims apart", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const p = sim.player;
+    const plain =
+      TUNING.player.baseTopSpeed *
+      Math.pow(p.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
+    const swim = topSpeed(p.r, sim.stats);
+    fightStarted(sim);
+    const bearing = openWater(sim);
+    const lo = Math.max(COLONY.landGap[0] * plain, p.r * 1.5 + 40);
+    const hi = COLONY.landGap[1] * plain;
+    let sets = 0;
+    let first: { x: number; y: number; face: number; ri: number; bx: number; by: number } | null =
+      null;
+    const landed = new Map<number, { x: number; y: number; slot: number }>();
+    for (let i = 0; i < 3600 && sets < 6; i++) {
+      openWater(sim, bearing);
+      for (const e of watchN(sim, 1)) {
+        if (e.type === "partSet") {
+          const ri = boss.r + Math.min(hi, Math.max(lo, len(p.x - boss.x, p.y - boss.y) - boss.r));
+          const face = Math.atan2(p.y - boss.y, p.x - boss.x);
+          first = { x: p.x, y: p.y, face, ri, bx: boss.x, by: boss.y };
+          landed.clear();
+          sets++;
+        }
+        if (e.type === "partLand" && first) {
+          expect(e.skinGap).toBeGreaterThanOrEqual(lo - 30);
+          expect(e.skinGap).toBeLessThanOrEqual(hi + 30);
+          const n = sim.creatureById(e.id)!;
+          const a = Math.atan2(n.y - boss.y, n.x - boss.x);
+          expect(Math.abs(wrapAngle(a - first.face))).toBeLessThanOrEqual(COLONY.seedArc + 0.15);
+          expect(len(n.x - first.x, n.y - first.y)).toBeGreaterThan(p.r + n.r);
+          landed.set(n.slot, { x: n.x, y: n.y, slot: n.slot });
+          if (n.slot === 0) {
+            const ix = first.bx + Math.cos(first.face) * first.ri;
+            const iy = first.by + Math.sin(first.face) * first.ri;
+            expect(len(n.x - ix, n.y - iy)).toBeLessThanOrEqual(COLONY.firstReach[1] * swim + 30);
+          } else {
+            const prev = landed.get(n.slot - 1)!;
+            const chord = len(n.x - prev.x, n.y - prev.y);
+            expect(chord).toBeGreaterThanOrEqual(COLONY.seedChord[0] * swim - 3);
+            expect(chord).toBeLessThanOrEqual(COLONY.seedChord[1] * swim + 3);
+          }
+        }
+      }
+    }
+    expect(sets).toBe(6);
+  });
+
+  it("advances on a swimmer orbiting far off and still throws into her own water", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const p = sim.player;
+    const plain =
+      TUNING.player.baseTopSpeed *
+      Math.pow(p.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
+    fightStarted(sim);
+    let fastest = 0;
+    const gaps: Array<number> = [];
+    for (let i = 0; i < 1200; i++) {
+      const a = Math.atan2(-boss.y, -boss.x) + i * 0.002;
+      const out = boss.r + p.r + 1000;
+      p.x = boss.x + Math.cos(a) * out;
+      p.y = boss.y + Math.sin(a) * out;
+      p.vx = 0;
+      p.vy = 0;
+      for (const e of watchN(sim, 1)) {
+        if (e.type === "partLand") {
+          gaps.push(e.skinGap);
+        }
+      }
+      fastest = Math.max(fastest, len(boss.vx, boss.vy));
+    }
+    expect(fastest).toBeGreaterThan(COLONY.pursueSpeed * 1.5);
+    expect(gaps.length).toBeGreaterThan(0);
+    for (const g of gaps) {
+      expect(g).toBeLessThanOrEqual(COLONY.landGap[1] * plain + 30);
+    }
+  });
+
+  it("backs off and comes again when a held thumb keeps her contact covered, never hitting through it", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    const colony = colonyOf(sim.boss)!;
+    for (let i = 0; i < 40 && colony.phase() < 1; i++) {
+      catchOne(sim);
+    }
+    expect(colony.phase()).toBe(1);
+    sim.godMode = false;
+    const boss = sim.bossCreature()!;
+    const p = sim.player;
+    sim.setControlZones([
+      { x: 0.5, y: 0.5, r: 68 / 390 },
+      { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+    ]);
+    const backs = colony.stats().repositions;
+    let run = 0;
+    let longest = 0;
+    let fires = 0;
+    for (let i = 0; i < 40 / dt; i++) {
+      sim.setView({ x: p.x - 525, y: p.y - 1136, w: 1050, h: 2272 });
+      for (const e of stepN(sim, 1)) {
+        expect(e.type === "hit" && e.byId === boss.id).toBe(false);
+        if (e.type === "colonyAttack" && e.phase === "fire") {
+          fires++;
+        }
+      }
+      run = len(boss.x - p.x, boss.y - p.y) < boss.r + p.r ? run + dt : 0;
+      longest = Math.max(longest, run);
+    }
+    expect(colony.stats().repositions - backs).toBeGreaterThanOrEqual(3);
+    expect(longest).toBeLessThan(COLONY.stallAfter + 2.5);
+    expect(fires).toBeGreaterThan(0);
+  });
+
   it("withholds her tells while their origin sits under a thumb zone", () => {
     const sim = colonySim();
     sim.godMode = true;

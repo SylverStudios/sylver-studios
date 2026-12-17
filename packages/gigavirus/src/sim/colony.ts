@@ -23,13 +23,30 @@ export const COLONY = {
   seedFlight: 0.55,
   seedStagger: 0.12,
   seedLife: 6.5,
-  firstGap: [0.55, 0.85] as const,
-  seedGap: [0.5, 0.75] as const,
-  seedTurn: 0.6,
+  landGap: [0.4, 0.95] as const,
+  firstReach: [0.5, 0.75] as const,
+  playerClear: 0.3,
+  seedChord: [0.45, 0.65] as const,
+  seedArc: 110 * DEG,
+  seedSpacing: 0.4,
+  seedRoute: 0.75,
+  seedLead: 0.55,
+  owedMax: 2,
+  throwTries: 4,
   setPause: 1.5,
   firstSet: 1.2,
   phaseCuts: [1 / 3, 2 / 3] as const,
   pursueSpeed: 48,
+  advanceSpeed: 110,
+  seedKeep: 1.25,
+  farReach: 1,
+  stallGap: 0.5,
+  stallAfter: 1.5,
+  backGap: 0.6,
+  backTurn: 35 * DEG,
+  backSpeed: 140,
+  backMax: 3,
+  backDone: 20,
   arriveSpeed: 170,
   surgeInterval: [6.4, 5.4, 4.6] as const,
   surgeTelegraph: 0.85,
@@ -139,6 +156,15 @@ const enum ColonyState {
   SurgeTelegraph,
   Surge,
   Flee,
+}
+
+interface SeedEnd {
+  x: number;
+  y: number;
+  r: number;
+  a: number;
+  route: number;
+  dir: number;
 }
 
 interface Seed {
@@ -500,6 +526,11 @@ export class ColonyBoss implements ApexBoss {
   private seeds: Array<Seed> = [];
   private setTimer: number = COLONY.firstSet;
   private side = 1;
+  private owed = 0;
+  private throwFails = 0;
+  private stallT = 0;
+  private backTo: Vec2 | null = null;
+  private backUntil = 0;
   private mass0 = 0;
   private r0 = 0;
   private gap0 = 1;
@@ -545,6 +576,8 @@ export class ColonyBoss implements ApexBoss {
     fans: 0,
     vetoed: 0,
     held: 0,
+    repositions: 0,
+    shortSets: 0,
   };
   defeated = false;
 
@@ -673,11 +706,29 @@ export class ColonyBoss implements ApexBoss {
         break;
       }
       case ColonyState.Pursue: {
-        tvx = (dx / d) * COLONY.pursueSpeed * haste;
-        tvy = (dy / d) * COLONY.pursueSpeed * haste;
-        accel = len(c.vx, c.vy) > COLONY.pursueSpeed * haste * 1.5 ? COLONY.surgeBrake : 90;
+        const far = d - c.r > COLONY.landGap[1] * this.plain + COLONY.farReach * this.swim;
+        const speed =
+          (far
+            ? COLONY.advanceSpeed
+            : this.seedAhead(host, c, dx / d, dy / d)
+              ? 0
+              : COLONY.pursueSpeed) * haste;
+        tvx = (dx / d) * speed;
+        tvy = (dy / d) * speed;
+        accel = len(c.vx, c.vy) > speed * 1.5 ? COLONY.surgeBrake : 90;
         this.surgeTimer -= dt;
         if (!host.playerAlive) {
+          break;
+        }
+        this.trackStall(host, c, gap, dt);
+        const back = this.backTo;
+        if (back) {
+          const bx = back.x - c.x;
+          const by = back.y - c.y;
+          const bd = len(bx, by) || 1;
+          tvx = (bx / bd) * COLONY.backSpeed * haste;
+          tvy = (by / bd) * COLONY.backSpeed * haste;
+          accel = 220;
           break;
         }
         const reach = Math.min(c.r * COLONY.surgeRange, COLONY.surgeGapCap);
@@ -765,6 +816,65 @@ export class ColonyBoss implements ApexBoss {
       return false;
     }
     return this.escorts.some((e) => e.id === c.id && e.state === "swell");
+  }
+
+  private seedAhead(host: BossHost, c: Creature, ux: number, uy: number): boolean {
+    const keep = c.r + this.seedR + host.playerR * COLONY.seedKeep;
+    for (const s of this.seeds) {
+      const sx = s.x - c.x;
+      const sy = s.y - c.y;
+      if (sx * ux + sy * uy > 0 && len(sx, sy) < keep) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private trackStall(host: BossHost, c: Creature, gap: number, dt: number): void {
+    if (this.backTo) {
+      if (
+        len(this.backTo.x - c.x, this.backTo.y - c.y) < COLONY.backDone ||
+        host.time >= this.backUntil
+      ) {
+        this.backTo = null;
+      }
+      return;
+    }
+    const need = this.seen.has(this.id) ? this.budget : this.hidden;
+    const stuck = gap < host.playerR * COLONY.stallGap && this.cue.age(this.id, host.time) < need;
+    this.stallT = stuck ? this.stallT + dt : 0;
+    if (this.stallT < COLONY.stallAfter) {
+      return;
+    }
+    this.stallT = 0;
+    this.backOff(host, c);
+  }
+
+  private backOff(host: BossHost, c: Creature): void {
+    this.backTo = this.backPoint(host, c);
+    this.backUntil = host.time + COLONY.backMax;
+    this.metrics.repositions++;
+  }
+
+  private backPoint(host: BossHost, c: Creature): Vec2 {
+    const px = host.playerX;
+    const py = host.playerY;
+    const from = Math.atan2(c.y - py, c.x - px);
+    const reach = c.r + host.playerR + COLONY.backGap * this.plain;
+    let fallback: Vec2 | null = null;
+    for (const k of [0, 1, -1, 2, -2, 3, -3]) {
+      const a = from + k * this.side * COLONY.backTurn;
+      const x = px + Math.cos(a) * reach;
+      const y = py + Math.sin(a) * reach;
+      if (len(x, y) > host.arenaR - c.r) {
+        continue;
+      }
+      if (readable(host.view, host.zones, x - Math.cos(a) * c.r, y - Math.sin(a) * c.r, 0)) {
+        return { x, y };
+      }
+      fallback ??= { x, y };
+    }
+    return fallback ?? { x: px + Math.cos(from) * reach, y: py + Math.sin(from) * reach };
   }
 
   private commitSurge(host: BossHost, c: Creature): boolean {
@@ -2847,14 +2957,27 @@ export class ColonyBoss implements ApexBoss {
       return;
     }
     this.setTimer -= dt;
-    if (this.setTimer > 0 || !host.playerAlive || this.band !== null) {
+    if (
+      this.setTimer > 0 ||
+      !host.playerAlive ||
+      this.band !== null ||
+      this.state !== ColonyState.Pursue
+    ) {
       return;
     }
     if (this.volley && this.volley.at - host.time < COLONY.pollenBeforeSet) {
       return;
     }
-    this.throwSet(host, c, COLONY.seedSets[this.phaseIdx]);
-    this.setTimer = COLONY.setPause;
+    if (this.throwSet(host, c, COLONY.seedSets[this.phaseIdx])) {
+      this.setTimer = COLONY.setPause;
+      this.throwFails = 0;
+      return;
+    }
+    this.setTimer = COLONY.vetoPostpone;
+    if (++this.throwFails >= COLONY.throwTries && !this.backTo) {
+      this.throwFails = 0;
+      this.backOff(host, c);
+    }
   }
 
   private catchesToFlip(host: BossHost): number {
@@ -2869,80 +2992,138 @@ export class ColonyBoss implements ApexBoss {
     return 60;
   }
 
+  private landRange(host: BossHost): [number, number] {
+    const lo = Math.max(this.seedR + host.playerR * 1.5 + 40, COLONY.landGap[0] * this.plain);
+    let hi = COLONY.landGap[1] * this.plain;
+    if (this.closing) {
+      hi = Math.min(hi, host.playerR + COLONY.finalReach * this.plain);
+    }
+    return [lo, Math.max(lo, hi)];
+  }
+
   private landOk(
     host: BossHost,
     c: Creature,
+    hx: number,
+    hy: number,
+    face: number,
     x: number,
     y: number,
-    chosen: ReadonlyArray<Seed>,
-    gap: number,
+    from: Vec2,
+    route: number,
+    chosen: ReadonlyArray<Vec2>,
   ): boolean {
     const sr = this.seedR;
     if (len(x, y) > host.arenaR - sr - host.playerR) {
       return false;
     }
-    const md = len(x - c.x, y - c.y);
-    if (md < c.r + sr + host.playerR * 1.5 + 40) {
+    if (Math.abs(wrapAngle(Math.atan2(y - hy, x - hx) - face)) > COLONY.seedArc) {
       return false;
     }
-    if (this.closing && md > c.r + host.playerR + COLONY.finalReach * this.swim) {
+    if (underControl(host.view, host.zones, x, y)) {
+      return false;
+    }
+    const px = host.playerX;
+    const py = host.playerY;
+    if (len(x - px, y - py) < host.playerR + sr + COLONY.playerClear * this.swim) {
+      return false;
+    }
+    const out = Math.atan2(y - c.y, x - c.x);
+    const ox = c.x + Math.cos(out) * (c.r + sr * 0.6);
+    const oy = c.y + Math.sin(out) * (c.r + sr * 0.6);
+    const flight = segDist2(px, py, { x0: ox, y0: oy, x1: x, y1: y, hw: 0 });
+    if (flight < (host.playerR + sr) * (host.playerR + sr)) {
       return false;
     }
     for (const s of chosen) {
-      if (len(x - s.x, y - s.y) < gap * 0.6) {
+      if (len(x - s.x, y - s.y) < COLONY.seedSpacing * this.swim) {
         return false;
       }
     }
-    return true;
+    if (route + len(x - from.x, y - from.y) > COLONY.seedRoute * COLONY.seedLife * this.swim) {
+      return false;
+    }
+    const body = c.r + host.playerR;
+    return segDist2(hx, hy, { x0: from.x, y0: from.y, x1: x, y1: y, hw: 0 }) >= body * body;
   }
 
-  private throwSet(host: BossHost, c: Creature, count: number): void {
+  private planSet(host: BossHost, c: Creature, count: number, side: number): Array<Vec2> {
     const rng = host.rng;
-    this.side = -this.side;
-    const ux = host.playerX - c.x;
-    const uy = host.playerY - c.y;
-    this.closing = this.catchesToFlip(host) <= count + 1;
-    const toward = Math.atan2(uy, ux);
-    let heading = toward + this.side * (Math.PI / 2 - 0.35);
-    let cx = host.playerX;
-    let cy = host.playerY;
-    const near = c.r + host.playerR + COLONY.finalReach * this.swim * 0.3;
-    if (this.closing && len(ux, uy) > near) {
-      cx = c.x + Math.cos(toward) * near;
-      cy = c.y + Math.sin(toward) * near;
-      heading = toward + this.side * (Math.PI / 2);
-    }
-    const chosen: Array<Seed> = [];
-    const set = ++this.setSeq;
+    const lead = Math.min(1, (COLONY.advanceSpeed * bossHaste(host)) / (len(c.vx, c.vy) || 1));
+    const hx = c.x + c.vx * lead * COLONY.seedLead;
+    const hy = c.y + c.vy * lead * COLONY.seedLead;
+    const [lo, hi] = this.landRange(host);
+    const px = host.playerX;
+    const py = host.playerY;
+    const face = Math.atan2(py - hy, px - hx);
+    const ri = c.r + clamp(len(px - hx, py - hy) - c.r, lo, hi);
+    const out: Array<Vec2> = [];
+    const ends: Array<SeedEnd> = [];
+    const mid = (lo + hi) / 2;
     for (let i = 0; i < count; i++) {
-      const span = i === 0 ? COLONY.firstGap : COLONY.seedGap;
-      const gap = rng.range(span[0], span[1]) * this.swim;
-      let px = 0;
-      let py = 0;
-      let found = false;
-      let bestD = -1;
-      for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) {
-        const a = heading + k * 0.4 * this.side;
-        const x = cx + Math.cos(a) * gap;
-        const y = cy + Math.sin(a) * gap;
-        if (this.landOk(host, c, x, y, chosen, gap)) {
-          px = x;
-          py = y;
-          heading = a;
-          found = true;
-          break;
-        }
-        const md = len(x - c.x, y - c.y);
-        const score = this.closing ? 1e6 - Math.abs(md - c.r - host.playerR * 2) : md;
-        if (len(x, y) <= host.arenaR - this.seedR - host.playerR && score > bestD) {
-          bestD = score;
-          px = x;
-          py = y;
+      const g = rng.range(lo, hi);
+      const span = i === 0 ? COLONY.firstReach : COLONY.seedChord;
+      const reaches = [rng.range(span[0], span[1]), span[0], span[1]];
+      const bases: Array<SeedEnd> =
+        i === 0 ? [{ x: px, y: py, r: ri, a: face, route: 0, dir: -side }] : ends;
+      let found: SeedEnd | null = null;
+      let at = -1;
+      for (let e = 0; e < bases.length && !found; e++) {
+        const b = bases[e];
+        for (let q = 0; q < 12 && !found; q++) {
+          const r = c.r + [g, mid, lo, hi][q % 4];
+          const reach = reaches[Math.floor(q / 4)] * this.swim;
+          const turn = Math.acos(clamp((b.r * b.r + r * r - reach * reach) / (2 * b.r * r), -1, 1));
+          for (const dir of i === 0 ? [b.dir, -b.dir] : [b.dir]) {
+            const a = b.a + dir * turn;
+            const x = hx + Math.cos(a) * r;
+            const y = hy + Math.sin(a) * r;
+            if (this.landOk(host, c, hx, hy, face, x, y, b, b.route, out)) {
+              found = { x, y, r, a, route: b.route + len(x - b.x, y - b.y), dir: b.dir };
+              at = e;
+              break;
+            }
+          }
         }
       }
-      if (!found && bestD < 0) {
+      if (!found) {
         break;
       }
+      out.push({ x: found.x, y: found.y });
+      if (i === 0) {
+        ends.push({ ...found, dir: side }, { ...found, dir: -side });
+      } else {
+        ends[at] = found;
+      }
+    }
+    return out;
+  }
+
+  private throwSet(host: BossHost, c: Creature, base: number): boolean {
+    const rng = host.rng;
+    const count = base + Math.min(this.owed, COLONY.owedMax);
+    this.closing = this.catchesToFlip(host) <= count + 1;
+    let side = -this.side;
+    let plan = this.planSet(host, c, count, side);
+    if (plan.length < count) {
+      const other = this.planSet(host, c, count, -side);
+      if (other.length > plan.length) {
+        plan = other;
+        side = -side;
+      }
+    }
+    if (plan.length === 0) {
+      return false;
+    }
+    this.side = side;
+    if (plan.length < count) {
+      this.metrics.shortSets++;
+    }
+    this.owed = count - plan.length;
+    const chosen: Array<Seed> = [];
+    const set = ++this.setSeq;
+    for (let i = 0; i < plan.length; i++) {
+      const { x: px, y: py } = plan[i];
       const toward = Math.atan2(py - c.y, px - c.x);
       const ox = c.x + Math.cos(toward) * (c.r + this.seedR * 0.6);
       const oy = c.y + Math.sin(toward) * (c.r + this.seedR * 0.6);
@@ -2950,7 +3131,7 @@ export class ColonyBoss implements ApexBoss {
       n.noCull = true;
       n.parentId = c.id;
       n.slot = i;
-      const seed: Seed = {
+      chosen.push({
         id: n.id,
         set,
         at: host.time,
@@ -2961,11 +3142,7 @@ export class ColonyBoss implements ApexBoss {
         t: -i * COLONY.seedStagger,
         flight: COLONY.seedFlight,
         life: COLONY.seedLife,
-      };
-      chosen.push(seed);
-      cx = px;
-      cy = py;
-      heading += rng.range(-COLONY.seedTurn, COLONY.seedTurn);
+      });
     }
     for (const s of chosen) {
       const n = host.creatureById(s.id);
@@ -2977,15 +3154,14 @@ export class ColonyBoss implements ApexBoss {
     this.seeds.push(...chosen);
     this.lastSet = host.time;
     host.emit({ type: "bossSeeds", id: c.id, count: chosen.length, x: c.x, y: c.y });
-    if (chosen.length > 0) {
-      host.emit({
-        type: "partSet",
-        boss: c.id,
-        set,
-        size: chosen.length,
-        parts: chosen.map((s) => ({ id: s.id })),
-      });
-    }
+    host.emit({
+      type: "partSet",
+      boss: c.id,
+      set,
+      size: chosen.length,
+      parts: chosen.map((s) => ({ id: s.id })),
+    });
+    return true;
   }
 
   isSurging(): boolean {
