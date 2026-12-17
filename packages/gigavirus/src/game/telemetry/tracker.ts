@@ -115,6 +115,9 @@ export class PlaytestTracker {
   private spdIn = 0;
   private readonly vIn = { x: 0, y: 0 };
   private lookNo = 0;
+  /** Frames since the stage began, and the last one whose view was read: a striker's streak is known only while sight is tracked. */
+  private frameNo = 0;
+  private lookFrame = -2;
   private readonly firstSight = new Map<string, number>();
   private readonly frameSeen = new Map<string, Frame>();
   /** Per body: its current unbroken streak on screen and clear of the thumbs, and the look that last saw it. */
@@ -159,6 +162,8 @@ export class PlaytestTracker {
     this.boss.reset();
     this.fatalLink = null;
     this.shown.clear();
+    this.frameNo = 0;
+    this.lookFrame = -2;
     this.lateFrames = 0;
     this.workMs.length = 0;
     this.firstSight.clear();
@@ -210,6 +215,7 @@ export class PlaytestTracker {
       return;
     }
     this.dashFrom = dashFrom;
+    this.frameNo++;
     const p = sim.player;
     const dt = Math.max(0, sim.time - this.lastTime);
     this.lastTime = sim.time;
@@ -229,8 +235,8 @@ export class PlaytestTracker {
         band.activeS += dt;
         band.rimS += rim ? dt : 0;
         add(band.input, scheme, dt);
-        this.look(sim, band, dt, zones);
       }
+      this.look(sim, band, dt, zones);
     }
     this.attacks.frame(sim, dt, zones);
     this.boss.frame(sim, dt);
@@ -283,10 +289,14 @@ export class PlaytestTracker {
     if (e.byId <= 0) {
       return { by: null, seenMs: null, spdBy: null, closeIn: null, closeBy: null };
     }
+    const tracking = this.lookFrame >= this.frameNo - 1;
     const s = this.shown.get(e.byId);
     const shown =
       s !== undefined &&
-      (s.at === this.lookNo || (s.at === this.lookNo - 1 && !sim.creatureById(e.byId)?.alive));
+      (s.at === this.lookNo ||
+        (this.lookFrame === this.frameNo &&
+          s.at === this.lookNo - 1 &&
+          !sim.creatureById(e.byId)?.alive));
     let nx = e.nx;
     let ny = e.ny;
     if (nx === undefined || ny === undefined) {
@@ -299,7 +309,7 @@ export class PlaytestTracker {
     const hunter = speciesById(e.bySpecies)?.behavior === "hunt";
     return {
       by: e.byId,
-      seenMs: shown ? hundredths(s.ms) : 0,
+      seenMs: !tracking ? null : shown ? hundredths(s.ms) : 0,
       spdBy:
         e.byVx === undefined || e.byVy === undefined
           ? null
@@ -523,11 +533,18 @@ export class PlaytestTracker {
   }
 
   /**
-   * Per frame: what the player can read on screen, by species (bodies under a thumb
-   * zone do not count), and whether any food is worth eating.
+   * Per active frame: each body's unbroken uncovered streak on screen (bodies under a thumb zone
+   * do not count) and, inside a feed band, what the player can read by species and whether any
+   * food is worth eating.
    */
-  private look(sim: TrackedSim, band: Band, dt: number, zones: ReadonlyArray<ViewZone>): void {
+  private look(
+    sim: TrackedSim,
+    band: Band | null,
+    dt: number,
+    zones: ReadonlyArray<ViewZone>,
+  ): void {
     this.lookNo++;
+    this.lookFrame = this.frameNo;
     const v = sim.view;
     const p = sim.player;
     const seen = this.frameSeen;
@@ -561,7 +578,6 @@ export class PlaytestTracker {
       }
       f.red += c.edible ? 0 : 1;
     }
-    band.noFoodS += food ? 0 : dt;
     if (this.shown.size > SHOWN_KEEP) {
       for (const [id, s] of this.shown) {
         if (s.at !== this.lookNo) {
@@ -569,6 +585,10 @@ export class PlaytestTracker {
         }
       }
     }
+    if (!band) {
+      return;
+    }
+    band.noFoodS += food ? 0 : dt;
     const ms = dt * 1000;
     for (const [id, f] of seen) {
       let ex = band.seen.get(id);

@@ -1010,6 +1010,46 @@ describe("telemetry boss fight", () => {
     }
   });
 
+  it("keeps every striker's sight streak after critical mass, and reports none it did not track", () => {
+    const sim = new Sim({ seed: 3, stageId: "dish", view: { x: -150, y: -100, w: 300, h: 200 } });
+    sim.clearCreatures();
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const frame = (events: Array<SimEvent>) => {
+      sim.time += dt;
+      tracker.frame(sim, events, dt, "touch");
+    };
+    sim.phase = "critical";
+    frame([{ type: "criticalMass" }]);
+    const pollen = sim.debugSpawn("pollen", 40, 0, 4);
+    for (let i = 0; i < 30; i++) {
+      frame([]);
+    }
+    sim.phase = "boss";
+    for (let i = 0; i < 10; i++) {
+      frame([]);
+    }
+    frame([hitBy(sim, pollen.id, "pollen")]);
+    const spent = sim.debugSpawn("pollen", -40, 0, 4);
+    for (let i = 0; i < 16; i++) {
+      frame([]);
+    }
+    const struck = hitBy(sim, spent.id, "pollen");
+    spent.alive = false;
+    frame([struck]);
+    sim.phase = "evolution";
+    frame([]);
+    frame([]);
+    frame([hitBy(sim, pollen.id, "pollen")]);
+    tracker.end(sim, "quit");
+    const [live, gone, untracked] = of(rows, "hit");
+    expect(Number(live?.seenMs)).toBeCloseTo(41 * dt * 1000, 0);
+    expect(Number(gone?.seenMs)).toBeCloseTo(16 * dt * 1000, 0);
+    expect(untracked).toMatchObject({ by: pollen.id, seenMs: null });
+    expect(of(rows, "exposure").some((r) => "pollen" in Object(r.species))).toBe(false);
+    expect(rows.map((r) => eventProblem(r)).filter((x) => x !== null)).toEqual([]);
+  });
+
   it("starts each stage's frame clock afresh", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const { rows, tracker } = tracked(sim);
