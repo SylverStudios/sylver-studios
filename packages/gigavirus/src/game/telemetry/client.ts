@@ -82,6 +82,9 @@ export class PlaytestClient {
   private seq = 0;
   private failures = 0;
   private nextTry = 0;
+  /** Batches already offered to sendBeacon in the current retry step. */
+  private beaconed = new Set<Batch>();
+  private beaconStep = -1;
   private ready: (() => { iid: string; who: string }) | null = null;
 
   constructor(url: string, base: { sid: string; build: string }, io: Transport) {
@@ -142,9 +145,7 @@ export class PlaytestClient {
       return;
     }
     this.queue.push(event);
-    if (this.queue.length > MAX_QUEUE) {
-      this.queue.splice(0, this.queue.length - MAX_QUEUE);
-    }
+    this.bound();
     if (this.queue.length >= FLUSH_AT) {
       this.soon();
     }
@@ -192,7 +193,12 @@ export class PlaytestClient {
     }
   }
 
-  /** Sends everything left with sendBeacon, for pagehide and hidden tabs. */
+  /**
+   * Sends everything left with sendBeacon, for pagehide and hidden tabs. Each held batch
+   * is offered to sendBeacon at most once per retry step; what the browser refuses stays
+   * held for the one serialized sender, under the same backoff, and the batch already in
+   * flight is left to it.
+   */
   beacon(): void {
     if (this.state !== "on") {
       return;
@@ -200,25 +206,35 @@ export class PlaytestClient {
     for (let b = this.take(); b; b = this.take()) {
       this.held.push(b);
     }
+    if (this.nextTry !== this.beaconStep && this.io.now() >= this.nextTry) {
+      this.beaconed.clear();
+      this.beaconStep = this.nextTry;
+    }
     const inFlight = this.busy ? this.held[0] : undefined;
     for (const b of this.held.slice()) {
-      if (b === inFlight) {
+      if (b === inFlight || this.beaconed.has(b)) {
         continue;
       }
-      const body = JSON.stringify(b);
-      if (this.io.beacon(this.url, body)) {
+      this.beaconed.add(b);
+      if (this.io.beacon(this.url, JSON.stringify(b))) {
         this.settle(b);
         this.sent += b.events.length;
-        continue;
       }
-      void this.send(b).then((status) => {
-        if (status !== "retry") {
-          this.settle(b);
-        }
-        if (status === "sent") {
-          this.sent += b.events.length;
-        }
-      });
+    }
+    void this.flush();
+  }
+
+  /** Keeps at most MAX_QUEUE events pending, dropping the oldest that are not in flight. */
+  private bound(): void {
+    let over = this.pending - MAX_QUEUE;
+    const first = this.busy ? 1 : 0;
+    while (over > 0 && this.held.length > first) {
+      const [b] = this.held.splice(first, 1);
+      this.beaconed.delete(b);
+      over -= b.events.length;
+    }
+    if (over > 0) {
+      this.queue.splice(0, over);
     }
   }
 
@@ -239,6 +255,7 @@ export class PlaytestClient {
     if (i >= 0) {
       this.held.splice(i, 1);
     }
+    this.beaconed.delete(batch);
   }
 
   private take(): Batch | null {
