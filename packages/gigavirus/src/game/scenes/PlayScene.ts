@@ -29,7 +29,7 @@ import { FleckSprites, ParallaxSpecks } from "../render/ambience.ts";
 import { REACH_FLECKS, ReachFlecks } from "../render/reachFlecks.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
-import { ColonyFx, colonyPose } from "../render/colonyFx.ts";
+import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
@@ -280,6 +280,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
+    this.creatures.tuckOf = (c) => colonyTucked(this.sim, c);
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
     this.creatures.skinOf = (c) =>
