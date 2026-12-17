@@ -1,5 +1,5 @@
 import { antibodyRadius, ANTIBODY, fireAntibody } from "./antibody.ts";
-import type { BehaviorFn } from "./behaviors.ts";
+import type { BehaviorContext, BehaviorFn } from "./behaviors.ts";
 import {
   damping,
   flee,
@@ -16,8 +16,18 @@ import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 
 const flowTmp = { x: 0, y: 0 };
 
+/** The last stretch of a lunge or volley tell, in seconds, during which its aim is frozen. */
+export const VEIN_LOCK = 0.4;
+
 function angleToPlayer(c: { x: number; y: number }, px: number, py: number): number {
   return Math.atan2(py - c.y, px - c.x);
+}
+
+/** Bearing to where the player will be `eta` seconds from now, current included. */
+function leadAngle(c: Creature, ctx: BehaviorContext, eta: number): number {
+  const pl = ctx.player;
+  const f = ctx.flowAt(pl.x, pl.y, flowTmp);
+  return angleToPlayer(c, pl.x + (pl.vx + f.x) * eta, pl.y + (pl.vy + f.y) * eta);
 }
 
 export const stream: BehaviorFn = (c, ctx, dt, out) => {
@@ -81,6 +91,7 @@ export const alertChase: BehaviorFn = (c, ctx, dt, out) => {
         c.mode = AC_CHASE;
         c.timer = p.chaseTime ?? 2.5;
         c.telegraph = 0;
+        ctx.emit({ type: "huntChase", id: c.id });
       }
       break;
     }
@@ -174,11 +185,13 @@ export const lunger: BehaviorFn = (c, ctx, dt, out) => {
     }
     case LG_WINDUP: {
       damping(c, 5, out);
+      const was = c.timer;
       c.timer -= dt;
-      if (c.timer > windup * 0.45) {
-        const tx = pl.x + pl.vx * 0.25;
-        const ty = pl.y + pl.vy * 0.25;
-        c.heading = approachAngle(c.heading, angleToPlayer(c, tx, ty), 7 * dt);
+      if (c.timer > VEIN_LOCK) {
+        const eta = c.timer + Math.min(p.dashTime ?? 0.4, Math.max(0, gap) / dash);
+        c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), 7 * dt);
+      } else if (was > VEIN_LOCK && !(ctx.lockTell?.(c) ?? true)) {
+        break;
       }
       c.telegraph = Math.max(0.001, c.timer);
       c.telegraphKind = VEIN_TELEGRAPH.lunge;
@@ -245,6 +258,34 @@ export function veinTelling(c: Creature): boolean {
       return c.mode === SH_CHARGE;
     default:
       return false;
+  }
+}
+
+/** A Vein attack in progress: its kind, whether it is still telling, and the seconds left of that stage. */
+export interface VeinAttackState {
+  kind: "lunge" | "volley" | "chase";
+  telling: boolean;
+  left: number;
+}
+
+export function veinAttack(c: Creature): VeinAttackState | undefined {
+  switch (c.species.behavior) {
+    case "alertChase":
+      if (c.mode === AC_ALERT || c.mode === AC_CHASE) {
+        return { kind: "chase", telling: c.mode === AC_ALERT, left: Math.max(0, c.timer) };
+      }
+      return undefined;
+    case "lunger":
+      if (c.mode === LG_WINDUP || c.mode === LG_DASH) {
+        return { kind: "lunge", telling: c.mode === LG_WINDUP, left: Math.max(0, c.timer) };
+      }
+      return undefined;
+    case "shooter":
+      return c.mode === SH_CHARGE
+        ? { kind: "volley", telling: true, left: Math.max(0, c.timer) }
+        : undefined;
+    default:
+      return undefined;
   }
 }
 
@@ -351,8 +392,15 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
     }
     case SH_CHARGE: {
       damping(c, 4, out);
-      c.heading = approachAngle(c.heading, toPlayer, 6 * dt);
+      const was = c.timer;
       c.timer -= dt;
+      if (c.timer > VEIN_LOCK) {
+        const flight = Math.max(0, gap) / Math.max(1, ctx.playerTopSpeed * ANTIBODY.speedFactor);
+        const eta = c.timer + Math.min(ANTIBODY.life, flight);
+        c.heading = approachAngle(c.heading, leadAngle(c, ctx, eta), 6 * dt);
+      } else if (was > VEIN_LOCK && !(ctx.lockTell?.(c) ?? true)) {
+        break;
+      }
       c.telegraph = Math.max(0.001, c.timer);
       c.telegraphKind = VEIN_TELEGRAPH.charge;
       cap = p.speed * 0.3;

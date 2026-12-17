@@ -81,6 +81,7 @@ export interface StageThreats {
   update(host: ThreatHost, dt: number): void;
   allowHit(c: Creature, host: ThreatHost): boolean;
   admitAlert?(c: Creature, host: ThreatHost): boolean;
+  lockTell?(c: Creature, host: ThreatHost): boolean;
   releaseTell?(c: Creature, host: ThreatHost): boolean;
   credit?(c: Creature, host: ThreatHost): HitCredit;
   guide?(c: Creature, host: ThreatHost, out: Steer): void;
