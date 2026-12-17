@@ -805,3 +805,149 @@ describe("Shared exit proof by input", () => {
     }
   });
 });
+
+const WIDE: ViewRect = { x: -200, y: -170, w: 480, h: 340 };
+
+function sendScene(r: number) {
+  const sim = quietDish();
+  const p = sim.player;
+  p.r = r;
+  p.x = 0;
+  p.y = 0;
+  p.vx = topSpeed(r, sim.stats);
+  p.vy = 0;
+  const meal = sim.debugSpawn("coccus", 140, 0, r * 0.5);
+  meal.age = 10;
+  const hunter = sim.debugSpawn("paramecium", 285, 100, r * 1.6);
+  hunter.age = 10;
+  hunter.heading = Math.PI;
+  return { sim, threats: sim.threats!, p, meal, hunter };
+}
+
+function steadyHost(sim: Sim, t: number): ThreatHost {
+  return { ...hostAt(sim, t, WIDE), graceR: 0 };
+}
+
+describe("Dish dispatch", () => {
+  it("sends one still-red hunter to a clear shoulder ahead of his next meal, from the second band", () => {
+    const { sim, threats, p, meal, hunter } = sendScene(16);
+    let t = THREAT.openAt;
+    threats.update(steadyHost(sim, t), dt);
+    const sent = threats.dispatched;
+    expect(sent?.id).toBe(hunter.id);
+    expect(sent!.x).toBeGreaterThan(meal.x);
+    expect(Math.abs(sent!.y)).toBeGreaterThanOrEqual(hunter.r + p.r);
+    expect(len(sent!.x - p.x, sent!.y - p.y) - hunter.r - p.r).toBeGreaterThanOrEqual(
+      THREAT.pointBlank * p.r,
+    );
+    const v = WIDE;
+    expect(sent!.x - hunter.r).toBeGreaterThan(v.x);
+    expect(sent!.x + hunter.r).toBeLessThan(v.x + v.w);
+    expect(Math.abs(sent!.y) + hunter.r).toBeLessThan(v.y + v.h);
+    for (t += dt; t < THREAT.openAt + 1; t += dt) {
+      threats.update(steadyHost(sim, t), dt);
+      expect(threats.dispatched?.id ?? hunter.id).toBe(hunter.id);
+      expect(sim.creatures.filter((c) => c.alive && threats.dispatched?.id === c.id).length).toBe(
+        threats.dispatched ? 1 : 0,
+      );
+    }
+  });
+
+  it("closes in the hunter's own gait: no faster than its species speed, turning at a finite rate", () => {
+    const { sim, threats, hunter } = sendScene(16);
+    const t = THREAT.openAt;
+    threats.update(steadyHost(sim, t), dt);
+    const sent = threats.dispatched!;
+    const out = { ax: 0, ay: 0, cap: hunter.species.params.speed };
+    const before = hunter.heading;
+    threats.guide(hunter, steadyHost(sim, t), out);
+    expect(out.cap).toBe(hunter.species.params.speed);
+    const want = Math.atan2(sent.y - hunter.y, sent.x - hunter.x);
+    const turned = Math.abs(
+      Math.atan2(Math.sin(hunter.heading - before), Math.cos(hunter.heading - before)),
+    );
+    expect(turned).toBeLessThanOrEqual(THREAT.sendTurn * dt + 1e-9);
+    const vx = hunter.vx + out.ax * dt;
+    const vy = hunter.vy + out.ay * dt;
+    expect(Math.cos(want) * vx + Math.sin(want) * vy).toBeGreaterThanOrEqual(
+      Math.cos(want) * hunter.vx + Math.sin(want) * hunter.vy,
+    );
+  });
+
+  it("sends nobody in the opening band or while the opening grace still holds", () => {
+    const early = sendScene(10);
+    for (let t = THREAT.openAt; t < THREAT.openAt + 3; t += dt) {
+      early.threats.update(steadyHost(early.sim, t), dt);
+      expect(early.threats.dispatched).toBeUndefined();
+      expect(early.threats.takeCall()).toBeUndefined();
+    }
+    const grace = sendScene(16);
+    for (let t = THREAT.openAt; t < THREAT.openAt + 3; t += dt) {
+      grace.threats.update({ ...steadyHost(grace.sim, t), graceR: 80 }, dt);
+      expect(grace.threats.dispatched).toBeUndefined();
+    }
+  });
+
+  it("waits for a quiet spell after an alert before sending the next hunter", () => {
+    const { sim, threats, hunter } = sendScene(16);
+    const amoeba = sim.debugSpawn("amoeba", -260, -150, sim.player.r * 3);
+    amoeba.mode = 1;
+    let t = THREAT.openAt;
+    for (; t < THREAT.openAt + 1; t += dt) {
+      threats.update(steadyHost(sim, t), dt);
+      expect(threats.dispatched).toBeUndefined();
+    }
+    amoeba.mode = 0;
+    amoeba.alive = false;
+    const calm = t;
+    let sentAt = Number.NaN;
+    for (; t < calm + 3; t += dt) {
+      threats.update(steadyHost(sim, t), dt);
+      if (threats.dispatched && Number.isNaN(sentAt)) {
+        sentAt = t;
+      }
+    }
+    expect(sentAt - calm).toBeGreaterThanOrEqual(THREAT.sendQuiet - dt);
+    expect(sentAt - calm).toBeLessThan(THREAT.sendQuiet + 0.1);
+    expect(threats.dispatched?.id).toBe(hunter.id);
+  });
+
+  it("never sends a resting amoeba, and calls one attacker in when nobody on hand can close", () => {
+    const { sim, threats, hunter } = sendScene(24);
+    hunter.alive = false;
+    const resting = sim.debugSpawn("amoeba", 230, 90, sim.player.r * 1.6);
+    resting.age = 10;
+    resting.timer = -1;
+    let calls = 0;
+    for (let t = THREAT.openAt; t < THREAT.openAt + 3; t += dt) {
+      threats.update(steadyHost(sim, t), dt);
+      expect(threats.dispatched).toBeUndefined();
+      calls += threats.takeCall() ? 1 : 0;
+    }
+    expect(calls).toBeGreaterThan(0);
+    expect(calls).toBeLessThanOrEqual(Math.ceil(3 / THREAT.sendCall));
+  });
+
+  it("reports a sustained uncovered centre look at an amoeba without holding back her chase", () => {
+    const sim = quietDish();
+    const threats = sim.threats!;
+    const amoeba = sim.debugSpawn("amoeba", 60, 0, sim.player.r * 3);
+    amoeba.age = 10;
+    const view: ViewRect = { x: -150, y: -100, w: 300, h: 200 };
+    const thumb: ReadonlyArray<ViewZone> = [{ x: 0.7, y: 0.5, r: 0.15 }];
+    let t = 0;
+    for (; t < 3; t += dt) {
+      threats.update({ ...hostAt(sim, t, view), zones: thumb }, dt);
+      expect(threats.watched(amoeba)).toBe(false);
+    }
+    for (let frame = 1; frame <= 90; frame++, t += dt) {
+      threats.update(hostAt(sim, t, view), dt);
+      expect(threats.watched(amoeba)).toBe(frame * dt >= THREAT.huntLook - 1e-9);
+    }
+    const fresh = sim.debugSpawn("amoeba", -60, 0, sim.player.r * 3);
+    fresh.age = 10;
+    threats.update(hostAt(sim, t, view), dt);
+    expect(threats.watched(fresh)).toBe(false);
+    expect(threats.admitAlert(fresh, hostAt(sim, t, view))).toBe(true);
+  });
+});

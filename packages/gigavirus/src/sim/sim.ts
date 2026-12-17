@@ -598,6 +598,11 @@ export class Sim {
     );
   }
 
+  /** Where the one routed unseen giant is swimming to, beside the swimmer's line ahead. */
+  giantRoute(c: Creature): Readonly<Vec2> | undefined {
+    return this.director.routeOf(c);
+  }
+
   patrolling(c: Creature, safeR = this.graceRadius()): boolean {
     const d = this.stage.director;
     if (!d?.patrolAccel || this.phase !== "feed" || safeR > 0 || !this.player.alive) {
@@ -615,6 +620,19 @@ export class Sim {
   private patrol(c: Creature, out: Steer): void {
     const d = this.stage.director;
     const p = this.player;
+    const route = this.director.routeOf(c);
+    if (route) {
+      const rx = route.x - c.x;
+      const ry = route.y - c.y;
+      const rd = len(rx, ry) || 1;
+      const top = c.species.params.speed;
+      const settle = Math.min(1, rd / (c.r * 2));
+      const accel = len(c.vx, c.vy) < top * settle ? (d?.patrolAccel ?? 0) : 0;
+      out.ax += (rx / rd) * accel - c.vx * (1 - settle);
+      out.ay += (ry / rd) * accel - c.vy * (1 - settle);
+      out.cap = top;
+      return;
+    }
     const sp = len(p.vx, p.vy);
     const ahead = d?.patrolAhead ?? 0;
     const tx = sp > 1 ? p.x + (p.vx / sp) * ahead : p.x;
@@ -2745,7 +2763,8 @@ export class Sim {
         emit: (e) => this.emit(e),
         flowAt: (x, y, out) => this.flowAt(x, y, out),
         debuted: this.seenThreats,
-        unannounced: (id) => this.director.resident(id) && !this.seenThreats.has(id),
+        unannounced: (id) =>
+          (this.director.resident(id) && !this.seenThreats.has(id)) || this.director.guarded(id),
         veiled: (c) => this.veiled(c),
         steer: (body, mx, my, dt) => stepPlayerVelocity(body, mx, my, this.moveStats(), dt, false),
       };
@@ -2814,6 +2833,7 @@ export class Sim {
       introduced: this.introduced,
       spared: this.feast ? (id) => this.feast?.has(id) ?? false : undefined,
       shown: (c) => this.clearlyShown(c),
+      callHunter: this.threats ? () => this.threats?.takeCall() : undefined,
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       newGroupId: () => this.nextGroup++,
