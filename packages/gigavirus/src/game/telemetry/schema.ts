@@ -174,6 +174,12 @@ export interface EventFields {
     lock?: number; // waiting: time the aim locked
     reason?: string; // waiting: why a tell was cancelled
     routes?: number; // waiting: escape routes counted by a route solver
+    /** Cortex link: where along the bolt (0 at one node, 1 at the other) the player came closest. */
+    seg?: number | null;
+    /** Cortex link: best outcome on a larger body it zapped: "zap", "flip" (now edible) or "eat" (eaten before the record closed). */
+    bait?: string;
+    /** Cortex link: a zapped larger body was chasing the player when the bolt hit it. */
+    lured?: boolean;
   };
   hit: Where & {
     src: string;
@@ -228,7 +234,7 @@ export interface EventFields {
     foodMass: number;
   };
   bossPhase: { boss: string; name: string; ft: number };
-  bossMeal: { boss: string; who: string; prey: number; species: string; gain: number }; // who "boss": waiting
+  bossMeal: { boss: string; who: string; prey: number; species: string; gain: number };
   bossSet: {
     boss: string;
     set: number;
@@ -427,6 +433,9 @@ export const EVENT_SPECS = {
     lock: "num",
     reason: "tok",
     routes: "num",
+    seg: "num?",
+    bait: "tok",
+    lured: "bool",
   },
   hit: {
     ...WHERE,
