@@ -4,7 +4,8 @@ import type { Stacks } from "../mutations.ts";
 import { Rng } from "../rng.ts";
 import type { LifetimeStats, MetaProgress, RunRecord, SaveData } from "../save.ts";
 import { MAX_RECORDS } from "../save.ts";
-import { computeDna } from "./dna.ts";
+import { STAGES } from "../stages.ts";
+import { computeDna, depthMark } from "./dna.ts";
 import type { DnaBreakdown } from "./dna.ts";
 import { FEATS, lockedMutations, newlyCompleted } from "./feats.ts";
 import type { FeatLife, FeatRun } from "./feats.ts";
@@ -33,6 +34,13 @@ export interface StartableSim {
   applyMutation(id: string): void;
 }
 
+function stageIndices(ids: ReadonlyArray<string>): Array<number> {
+  return ids.flatMap((id) => {
+    const i = STAGES.findIndex((s) => s.id === id);
+    return i >= 0 ? [i] : [];
+  });
+}
+
 export class RunTracker {
   eaten = 0;
   pounces = 0;
@@ -50,6 +58,7 @@ export class RunTracker {
   dead = false;
   killer = "";
   readonly clearedStages: Array<string> = [];
+  readonly metStages: Array<string> = [];
   readonly seen = new Set<string>();
   readonly eatenBy = new Map<string, number>();
   private stageSim: TrackedSim | null = null;
@@ -126,6 +135,11 @@ export class RunTracker {
         this.dead = true;
         this.killer = e.killer;
         break;
+      case "bossSpawn":
+        if (!this.metStages.includes(sim.stage.id)) {
+          this.metStages.push(sim.stage.id);
+        }
+        break;
       case "bossDevour": {
         if (this.stageCleared) {
           break;
@@ -169,6 +183,7 @@ export class RunTracker {
 export interface RunConfig {
   strain: string;
   resistance: number;
+  agility?: number | null;
 }
 
 export type Unlock =
@@ -226,7 +241,12 @@ export class RunContext {
 
   constructor(meta: MetaProgress, stats: LifetimeStats, config: RunConfig = selectedConfig(meta)) {
     this.config = config;
-    this.mods = buildModifiers(meta.genes, config.strain, config.resistance);
+    this.mods = buildModifiers(
+      meta.genes,
+      config.strain,
+      config.resistance,
+      config.agility ?? null,
+    );
     this.blocked = lockedMutations(meta.feats);
     for (const id of strainById(config.strain).excluded) {
       this.blocked.add(id);
@@ -321,13 +341,11 @@ export class RunContext {
     const meta = save.meta;
     const stats = save.stats;
     const dna = computeDna({
-      score,
-      stagesCleared: cleared,
-      apexes,
-      victory: won,
+      picks: t.drafts,
+      depth: won ? "win" : depthMark(stageIndices(t.metStages), stageIndices(t.clearedStages)),
       resistance: this.config.resistance,
-      splicer: this.mods.splicer,
-      floored: outcome.ending !== "quit",
+      quit: outcome.ending === "quit",
+      firstLoss: outcome.ending === "death" && this.life.deaths === 0,
     });
     const prevBest = stats.bestScore;
     for (const feat of FEATS) {

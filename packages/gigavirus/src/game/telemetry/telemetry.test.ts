@@ -9,7 +9,7 @@ import { Sim } from "../../sim/sim.ts";
 import type { Creature, ViewZone } from "../../sim/types.ts";
 import { FLUSH_AT, PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
-import { SaveSync } from "./saves.ts";
+import { SaveSync, memoryLedger } from "./saves.ts";
 import type { SaveDisk, SaveTransport } from "./saves.ts";
 import {
   LIMITS,
@@ -346,12 +346,14 @@ interface Posted {
   who: string;
   seq: number;
   save: string;
+  base?: number;
 }
 
 class SaveServer implements SaveTransport {
   readonly gets: Array<string> = [];
   readonly posts: Array<Posted> = [];
   stored: string | null = null;
+  rev = 0;
   fail = false;
   hold: Array<() => void> | null = null;
   onGet: () => void = () => {};
@@ -361,8 +363,12 @@ class SaveServer implements SaveTransport {
     this.onGet();
     return Promise.resolve(
       this.stored === null
-        ? { ok: false, status: 404, text: '{"ok":false,"error":"no save"}' }
-        : { ok: true, status: 200, text: JSON.stringify({ ok: true, save: this.stored }) },
+        ? { ok: false, status: 404, text: '{"ok":false,"error":"no save","rev":0}' }
+        : {
+            ok: true,
+            status: 200,
+            text: JSON.stringify({ ok: true, save: this.stored, rev: this.rev }),
+          },
     );
   }
 
@@ -371,19 +377,24 @@ class SaveServer implements SaveTransport {
       return Promise.reject(new Error("offline"));
     }
     const sent: Posted = JSON.parse(body);
-    const land = () => {
+    const land = (): Reply => {
       this.posts.push(sent);
+      this.stored = sent.save;
+      this.rev++;
+      return {
+        ok: true,
+        status: 200,
+        text: JSON.stringify({ ok: true, stored: true, rev: this.rev }),
+      };
     };
     if (this.hold) {
       return new Promise((resolve) => {
         this.hold?.push(() => {
-          land();
-          resolve({ ok: true, status: 200, text: '{"ok":true}' });
+          resolve(land());
         });
       });
     }
-    land();
-    return Promise.resolve({ ok: true, status: 200, text: '{"ok":true}' });
+    return Promise.resolve(land());
   }
 }
 
@@ -440,21 +451,25 @@ describe("telemetry saves", () => {
     expect(io.gets).toEqual([`${url}?who=R%20J`]);
     expect(parseSave(disk.text).stats.runs).toBe(9);
     expect(await sync.restore(disk, idle)).toBeNull();
-    expect(io.gets).toHaveLength(1);
+    expect(io.gets).toHaveLength(2);
+    expect(disk.writes).toBe(1);
   });
 
-  it("never restore over a save already on disk, even one storage can read but not write", async () => {
+  it("never restore over a confirmed save that is up to date, even one storage can read but not write", async () => {
     const io = new SaveServer();
     io.stored = serializeSave(played(9));
+    io.rev = 4;
     const full = new Disk(serializeSave(played(9)));
     full.full = true;
-    const sync = new SaveSync(url, io, { iid: "installnew1", who: "RJ" });
+    const ledger = memoryLedger({ who: "RJ", rev: 4, text: serializeSave(played(9)) });
+    const sync = new SaveSync(url, io, { iid: "installnew1", who: "RJ" }, { ledger });
     expect(await sync.restore(full, idle)).toBeNull();
     const reset = new Disk(serializeSave(defaultSave()));
     expect(await sync.restore(reset, idle)).toBeNull();
     expect(parseSave(reset.text).stats.runs).toBe(0);
     expect(await sync.restore(unreadable(), idle)).toBeNull();
-    expect(io.gets).toHaveLength(0);
+    expect(io.gets).toHaveLength(2);
+    expect(io.posts).toHaveLength(0);
   });
 
   it("leave the disk alone when another tab saves or a run starts while the stored save is on its way", async () => {
@@ -502,13 +517,72 @@ describe("telemetry saves", () => {
     expect(empty.text).toBeNull();
   });
 
+  it("post nothing by any path while the alias is unreconciled", async () => {
+    const io = new SaveServer();
+    io.stored = serializeSave(played(7));
+    io.rev = 3;
+    io.get = () => Promise.reject(new Error("offline"));
+    const ledgers = [memoryLedger(), memoryLedger({ who: "SomeoneElse", rev: 3, text: null })];
+    for (const ledger of ledgers) {
+      const replaced: Array<string> = [];
+      const sync = new SaveSync(
+        url,
+        io,
+        { iid: "blankD0001", who: "RJ" },
+        {
+          ledger,
+          replace: (text) => {
+            replaced.push(text);
+            return true;
+          },
+        },
+      );
+      const one = played(1);
+      const imported = { ...played(9), imported: true };
+      for (const disk of [
+        new Disk(null),
+        new Disk(serializeSave(one)),
+        new Disk(serializeSave(imported)),
+        new Disk(serializeSave(defaultSave())),
+        unreadable(),
+      ]) {
+        expect(await sync.restore(disk, idle)).toBeNull();
+      }
+      for (const save of [one, played(2), imported, defaultSave(), played(1, 999)]) {
+        expect(await sync.push(save)).toBe(false);
+      }
+      expect(await Promise.all([sync.push(played(3)), sync.push(played(4))])).toEqual([
+        false,
+        false,
+      ]);
+      expect(replaced).toEqual([]);
+    }
+    expect(io.posts).toEqual([]);
+    expect(parseSave(io.stored).stats.runs).toBe(7);
+  });
+
   it("post a played save under the alias and install once per change, and retry after a failure", async () => {
     const io = new SaveServer();
-    const sync = new SaveSync(url, io, { iid: "installold1", who: "RJ" }, () => 0);
+    const ledger = memoryLedger({ who: "RJ", rev: 0, text: null });
+    const sync = new SaveSync(
+      url,
+      io,
+      { iid: "installold1", who: "RJ" },
+      { clock: () => 0, ledger },
+    );
+    expect(await sync.push(played(3))).toBe(false);
+    expect(io.posts).toHaveLength(0);
+    expect(await sync.restore(new Disk(null), idle)).toBeNull();
     expect(await sync.push(defaultSave())).toBe(false);
     const save = played(3);
     expect(await sync.push(save)).toBe(true);
-    expect(io.posts[0]).toMatchObject({ v: SCHEMA_VERSION, iid: "installold1", who: "RJ", seq: 1 });
+    expect(io.posts[0]).toMatchObject({
+      v: SCHEMA_VERSION,
+      iid: "installold1",
+      who: "RJ",
+      seq: 1,
+      base: 0,
+    });
     expect(parseSave(io.posts[0].save)).toEqual(parseSave(serializeSave(save)));
     expect(await sync.push(save)).toBe(false);
     save.stats.runs = 4;
@@ -517,29 +591,55 @@ describe("telemetry saves", () => {
     io.fail = false;
     expect(await sync.push(save)).toBe(true);
     expect(io.posts.map((p) => p.seq)).toEqual([1, 3]);
-    expect(await new SaveSync(url, io, { iid: "installold1", who: "" }).push(played(5))).toBe(
+    expect(io.posts.map((p) => p.base)).toEqual([0, 1]);
+    expect(
+      await new SaveSync(url, io, { iid: "installold1", who: "" }, { ledger }).push(played(5)),
+    ).toBe(false);
+    expect(await new SaveSync(url, io, { iid: "installold1", who: "RJ" }).push(played(5))).toBe(
       false,
     );
     expect(io.posts).toHaveLength(2);
   });
 
-  it("number posts so a delayed older one cannot replace a newer save", async () => {
+  it("post one save at a time, numbered so a delayed older one cannot replace a newer save", async () => {
     const io = new SaveServer();
     io.hold = [];
     let now = 1000;
-    const sync = new SaveSync(url, io, { iid: "installold1", who: "RJ" }, () => now);
+    const ledger = memoryLedger({ who: "RJ", rev: 0, text: null });
+    const sync = new SaveSync(
+      url,
+      io,
+      { iid: "installold1", who: "RJ" },
+      { clock: () => now, ledger },
+    );
+    await sync.restore(new Disk(null), idle);
     const seven = sync.push(played(7));
     now = 999;
     const eight = sync.push(played(8));
-    const release = io.hold;
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(io.hold).toHaveLength(1);
+    io.hold[0]();
+    await seven;
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    expect(io.hold).toHaveLength(2);
+    io.hold[1]();
+    expect(await eight).toBe(true);
     io.hold = null;
-    release[1]();
-    release[0]();
-    await Promise.all([seven, eight]);
     expect(await sync.push(played(8))).toBe(false);
-    expect(io.posts.map((p) => parseSave(p.save).stats.runs)).toEqual([8, 7]);
+    expect(io.posts.map((p) => parseSave(p.save).stats.runs)).toEqual([7, 8]);
+    expect(io.posts.map((p) => p.base)).toEqual([0, 1]);
     expect(parseSave(newest(io.posts)?.save).stats.runs).toBe(8);
-    const later = new SaveSync(url, io, { iid: "installold1", who: "RJ" }, () => 2000);
+    const later = new SaveSync(
+      url,
+      io,
+      { iid: "installold1", who: "RJ" },
+      { clock: () => 2000, ledger },
+    );
+    expect(await later.restore(new Disk(serializeSave(played(8))), idle)).toBeNull();
     expect(await later.push(played(9))).toBe(true);
     expect(io.posts.at(-1)?.seq).toBe(2000);
   });

@@ -1,18 +1,18 @@
 import type { SimEvent } from "../../sim/events.ts";
 import type { RunResult } from "../../sim/meta/run.ts";
 import { DISH_PRESSURE } from "../../sim/dishPressure.ts";
-import { SAVE_KEY } from "../../sim/save.ts";
+import { SAVE_KEY, parseSave } from "../../sim/save.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { STAGES } from "../../sim/stages.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import type { ViewZone } from "../../sim/types.ts";
 import { playVariant, steerMode } from "../input/touchVariant.ts";
 import { run } from "../run.ts";
-import { services } from "../services.ts";
+import { applyAudioSettings, services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
-import { SaveSync } from "./saves.ts";
-import type { SaveDisk } from "./saves.ts";
+import { SaveSync, parseConfirmed, storageStash } from "./saves.ts";
+import type { SaveDisk, SaveLedger } from "./saves.ts";
 import { buildEvent, ID_PATTERN, PLAYTEST_PATH, PROBE_TIMEOUT_MS, SAVE_PATH } from "./schema.ts";
 import type { EventFields, EventName } from "./schema.ts";
 import { PlaytestTracker } from "./tracker.ts";
@@ -23,6 +23,8 @@ const BUILD = typeof __GV_BUILD__ === "string" ? __GV_BUILD__ : "unknown";
 const FLUSH_MS = 10_000;
 const IID_KEY = "gigavirus.playtest.iid";
 const WHO_KEY = "gigavirus.playtest.who";
+/** What the playtest server last confirmed for this device's save (SaveSync). */
+const SYNC_KEY = "gigavirus.save.sync";
 
 let client: PlaytestClient | null = null;
 let saves: SaveSync | null = null;
@@ -205,9 +207,13 @@ function startSession(): void {
   }
   const url = new URL(PLAYTEST_PATH, document.baseURI);
   if (url.origin !== window.location.origin) {
+    markSettled();
     return;
   }
   const { who, keep } = alias(new URLSearchParams(window.location.search).get("who"));
+  if (!who) {
+    markSettled();
+  }
   tuning = hash(JSON.stringify({ TUNING, DISH_PRESSURE, STAGES }));
   client = new PlaytestClient(url.href, { sid: newId(), build: BUILD }, browser());
   tracker = new PlaytestTracker(emit);
@@ -238,7 +244,8 @@ function startSession(): void {
       }
       return ids;
     })
-    .then((on) => (on ? startSaves(ids.iid, ids.who) : undefined));
+    .then((on) => (on ? startSaves(ids.iid, ids.who) : undefined))
+    .finally(() => markSettled());
   window.setInterval(() => void live()?.flush(), FLUSH_MS);
   window.addEventListener("pagehide", () => live()?.beacon());
   document.addEventListener("visibilitychange", () => {
@@ -250,6 +257,8 @@ function startSession(): void {
     if (hidden) {
       live()?.beacon();
       void saves?.push(services.save.data);
+    } else if (runId === "") {
+      void saves?.restore(reloadingDisk, () => runId !== "");
     }
   });
 }
@@ -263,31 +272,102 @@ const disk: SaveDisk = {
     }
   },
   write: (text) => {
+    services.save.adopt(parseSave(text));
+    applyAudioSettings();
+    return true;
+  },
+};
+
+/** After the start gate: a save taken from the server is written, then the page reloads onto it. */
+const reloadingDisk: SaveDisk = {
+  read: () => disk.read(),
+  write: (text) => replaceSave(text),
+};
+
+function replaceSave(text: string): boolean {
+  if (runId !== "") {
+    return false;
+  }
+  services.save.adopt(parseSave(text));
+  window.location.reload();
+  return true;
+}
+
+function browserStorage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+const ledger: SaveLedger = {
+  read: () => {
     try {
-      localStorage.setItem(SAVE_KEY, text);
-      return true;
+      return parseConfirmed(localStorage.getItem(SYNC_KEY));
     } catch {
-      return false;
+      return null;
+    }
+  },
+  write: (confirmed) => {
+    try {
+      localStorage.setItem(SYNC_KEY, JSON.stringify(confirmed));
+    } catch {
+      return;
     }
   },
 };
 
+let settleClosed = false;
+let markSettled: () => void = () => undefined;
+const settled = new Promise<void>((resolve) => {
+  markSettled = resolve;
+});
+
 /**
- * Keeps an aliased tester's save on the playtest server. On a device with no
- * save on disk at all (such as a new playtest address), the alias's latest
- * stored save is written to disk before any run starts, read back, and the page
- * reloads once to load it.
+ * Resolves once this device's save is settled against the alias's stored saves
+ * (or there is nothing to settle), or after `ms`, whichever comes first. After
+ * that, a late answer is never applied: the page plays on the save it has, and
+ * an unsettled import is checked again on the next load.
+ */
+function savesSettled(ms: number): Promise<void> {
+  const deadline = new Promise<void>((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+  return Promise.race([settled, deadline]).then(() => {
+    settleClosed = true;
+  });
+}
+
+/**
+ * Keeps an aliased tester's save on the playtest server. Before the start gate
+ * opens, the device's save is checked against the alias's (SaveSync.restore) and
+ * any save taken from the server is applied in place, with no reload. Then the
+ * save is posted. Later, when the page comes back into view outside a run, it is
+ * checked again, and a save taken from the server then reloads the page onto it,
+ * as does one the server answers with after refusing a stale post.
  */
 async function startSaves(iid: string, who: string): Promise<void> {
   if (!who) {
     return;
   }
-  const sync = new SaveSync(new URL(SAVE_PATH, document.baseURI).href, browser(), { iid, who });
+  const sync = new SaveSync(
+    new URL(SAVE_PATH, document.baseURI).href,
+    browser(),
+    { iid, who },
+    {
+      ledger,
+      replace: replaceSave,
+      stash: storageStash(browserStorage()),
+      diskMatches: () => services.save.inSync(),
+      conflict: () => window.location.reload(),
+      current: () => services.save.data,
+      disk,
+    },
+  );
+  await sync.restore(disk, () => runId !== "" || settleClosed);
+  markSettled();
   saves = sync;
-  if (await sync.restore(disk, () => runId !== "")) {
-    window.location.reload();
-    return;
-  }
   await sync.push(services.save.data);
 }
 
@@ -317,6 +397,7 @@ function startRun(sim: Sim, granted: ReadonlyArray<string>): void {
     best: save.stats.bestScore,
     dna: meta.dna,
     genes: meta.genes,
+    agility: run.ctx?.mods.agility ?? 0,
     strains: meta.strains.length,
     feats: meta.feats.length,
     dashed: meta.dashed,
@@ -420,6 +501,7 @@ function flush(): void {
  */
 export const telemetry = {
   startSession,
+  savesSettled,
   watchFrames,
   startRun,
   startStage,
