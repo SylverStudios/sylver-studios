@@ -217,7 +217,7 @@ export interface EventFields {
     inheritMs?: number; // credit a shot took from its shooter's tell, before the shot existed
     reversal?: number; // the sim's measured reversal R, in seconds
   };
-  dash: Where & { r: number; left: number };
+  dash: Where & { r: number; left: number; from?: string };
   death: Where & {
     cause: string;
     atk: string | null;
@@ -489,7 +489,7 @@ export const EVENT_SPECS = {
     inheritMs: "num",
     reversal: "num",
   },
-  dash: { ...WHERE, r: "num", left: "num" },
+  dash: { ...WHERE, r: "num", left: "num", from: "tok" },
   death: {
     ...WHERE,
     cause: "tok",

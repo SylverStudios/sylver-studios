@@ -6,6 +6,7 @@ import type { Sim } from "../../sim/sim.ts";
 import { STAGES } from "../../sim/stages.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import type { ViewZone } from "../../sim/types.ts";
+import { playVariant, steerMode } from "../input/touchVariant.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
@@ -193,7 +194,9 @@ function emit<K extends EventName>(type: K, fields: EventFields[K]): void {
 }
 
 function inputMode(): string {
-  return services.layout.touch ? "touch" : "mouse+keys";
+  return services.layout.touch
+    ? `touch:${steerMode(playVariant(services.save.data.settings))}`
+    : "mouse+keys";
 }
 
 function startSession(): void {
@@ -348,6 +351,7 @@ function frame(
   events: ReadonlyArray<SimEvent>,
   deltaMs: number,
   zones: ReadonlyArray<ViewZone>,
+  dashFrom = "",
 ): void {
   if (tracker && sim === stageSim && live()) {
     tracker.frame(
@@ -356,6 +360,7 @@ function frame(
       deltaMs / 1000,
       run.input.scheme,
       zones,
+      dashFrom,
       stepAt > 0 ? clock : undefined,
     );
   }

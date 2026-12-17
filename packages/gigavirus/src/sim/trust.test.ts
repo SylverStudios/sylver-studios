@@ -361,6 +361,12 @@ describe("touch control settings", () => {
     expect([junk.settings.touchSteer, junk.settings.liftTap]).toEqual(["stick", false]);
   });
 
+  it("keeps the Fixed stick choice across a save round trip", () => {
+    const d = defaultSave();
+    d.settings.touchSteer = "fixed";
+    expect(parseSave(serializeSave(d)).settings.touchSteer).toBe("fixed");
+  });
+
   it("an existing save that finished onboarding still has to dash once", () => {
     const old = parseSave(JSON.stringify({ version: 2, meta: { onboardingDone: true } }));
     expect(old.meta.onboardingDone).toBe(true);
