@@ -437,10 +437,26 @@ export const shooter: BehaviorFn = (c, ctx, dt, out) => {
       const d = len(dx, dy) || 1;
       const nx = dx / d;
       const ny = dy / d;
-      const push = gap < want * 0.85 ? 1 : gap > want * 1.2 ? -0.8 : 0;
-      out.ax += nx * p.accel * push - ny * c.turn * p.accel * 0.45;
-      out.ay += ny * p.accel * push + nx * c.turn * p.accel * 0.45;
-      damping(c, 0.6, out);
+      const pd = len(pl.x, pl.y) || 1;
+      if (p.rimBand && ctx.arenaR - pd - pl.r < p.rimBand) {
+        const ox = pl.x / pd;
+        const oy = pl.y / pd;
+        const side = dy * ox - dx * oy >= 0 ? 1 : -1;
+        const a = p.rimAngle ?? 1;
+        const sx = pl.x + (ox * Math.cos(a) - oy * side * Math.sin(a)) * (want + pl.r + c.r);
+        const sy = pl.y + (oy * Math.cos(a) + ox * side * Math.sin(a)) * (want + pl.r + c.r);
+        const tx = sx - c.x;
+        const ty = sy - c.y;
+        const tl = len(tx, ty) || 1;
+        out.ax += (tx / tl) * p.accel;
+        out.ay += (ty / tl) * p.accel;
+        damping(c, 1.2, out);
+      } else {
+        const push = gap < want * 0.85 ? 1 : gap > want * 1.2 ? -0.8 : 0;
+        out.ax += nx * p.accel * push - ny * c.turn * p.accel * 0.45;
+        out.ay += ny * p.accel * push + nx * c.turn * p.accel * 0.45;
+        damping(c, 0.6, out);
+      }
       c.heading = approachAngle(c.heading, toPlayer, 4 * dt);
       if (gap > sense * 1.4) {
         c.mode = SH_IDLE;

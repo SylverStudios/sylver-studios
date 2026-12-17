@@ -343,7 +343,15 @@ export const SPECIES = {
     params: BCELL,
     late: {
       fromR: 32.5,
-      params: { ...BCELL, sense: 560, keepDistance: 135, cooldown: 0.85, shotLife: 1.55 },
+      params: {
+        ...BCELL,
+        sense: 560,
+        keepDistance: 260,
+        cooldown: 0.85,
+        shotLife: 1.55,
+        rimBand: 450,
+        rimAngle: 0.6,
+      },
     },
     faces: true,
     aware: true,

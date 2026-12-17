@@ -64,6 +64,13 @@ export interface BehaviorParams {
   notice?: number;
   /** Seconds an antibody from this shooter lives (default: the antibody's own life). */
   shotLife?: number;
+  /**
+   * While she is within this many units of the wall, a shooter keeps its distance from a
+   * station beside her on the rim side, `rimAngle` radians off her outward normal toward
+   * its own side, instead of circling inboard of her.
+   */
+  rimBand?: number;
+  rimAngle?: number;
 }
 
 export interface SpeciesDef {
@@ -88,6 +95,18 @@ export interface SpeciesDef {
   bossMaxAlive?: number;
   /** Params the species fights by once she has grown to `fromR`, in place of `params`. */
   late?: { fromR: number; params: BehaviorParams };
+}
+
+/**
+ * Where on the screen's edge a recycled body enters: sides weighted by `lean` toward her
+ * travel, then near the point her travel leaves the screen, moved `inboard` of a screen's
+ * short side toward the arena's middle (negative: toward the wall), give or take `spread`
+ * of the side.
+ */
+export interface EdgeAim {
+  lean: number;
+  spread: number;
+  inboard: number;
 }
 
 export interface StageDef {
@@ -192,6 +211,7 @@ export interface DirectorTuning {
     until: number;
     every: number;
     redInView: number;
+    place?: EdgeAim;
   } | null;
 }
 

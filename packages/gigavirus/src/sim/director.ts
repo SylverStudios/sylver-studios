@@ -5,7 +5,7 @@ import type { Rng } from "./rng.ts";
 import { bodyRadius, speciesById } from "./species.ts";
 import { TUNING } from "./tuning.ts";
 import type { Vec2 } from "./twists.ts";
-import type { Creature, DirectorTuning, SpeciesDef, StageDef, ViewRect } from "./types.ts";
+import type { Creature, DirectorTuning, EdgeAim, SpeciesDef, StageDef, ViewRect } from "./types.ts";
 
 export interface DirectorHost {
   stage: StageDef;
@@ -300,7 +300,12 @@ export class Director {
       return;
     }
     if (far) {
-      this.spawnAtEdge(host, { def: far.species, r: far.r, from: far });
+      this.spawnAtEdge(host, {
+        def: far.species,
+        r: far.r,
+        from: far,
+        aim: native ? n.place : undefined,
+      });
       return;
     }
     const high = native
@@ -311,7 +316,11 @@ export class Director {
       : t.reserveMax;
     const low = Math.max(native ? high - NATIVE_ABOVE.band : t.reserveMin, host.edibleR * 1.02);
     if (high >= low && this.countAlive(host, def.id) < aliveCap(host, def)) {
-      this.spawnAtEdge(host, { def, r: this.rng.range(low, high) });
+      this.spawnAtEdge(host, {
+        def,
+        r: this.rng.range(low, high),
+        aim: native ? n.place : undefined,
+      });
     }
   }
 
@@ -347,7 +356,7 @@ export class Director {
 
   spawnAtEdge(
     host: DirectorHost,
-    slot?: { def: SpeciesDef; r: number; from?: Creature },
+    slot?: { def: SpeciesDef; r: number; from?: Creature; aim?: EdgeAim },
   ): Creature | undefined {
     const choice =
       slot ??
@@ -365,8 +374,12 @@ export class Director {
     const sp = len(host.playerVX, host.playerVY);
     const ux = sp > 20 ? host.playerVX / sp : 0;
     const uy = sp > 20 ? host.playerVY / sp : 0;
-    const behind = dangerous && !slot?.from;
-    const lean = behind ? -2 : 2;
+    const aim = slot?.aim;
+    const behind = dangerous && !slot?.from && !aim;
+    const lean = aim ? aim.lean : behind ? -2 : 2;
+    const target = aim ? this.edgeTarget(host, ux, uy, aim) : undefined;
+    const along = (lo: number, span: number, at: number): number =>
+      clamp(at + this.rng.range(-1, 1) * (aim?.spread ?? 0) * span, lo, lo + span);
     const blockAhead = dangerous && host.graceR > 0;
     const sideWeight = (span: number, dot: number): number =>
       blockAhead && dot > 0.3 ? 0 : span * (0.3 + Math.max(0, lean * dot));
@@ -382,20 +395,20 @@ export class Director {
       let y: number;
       let inward: number;
       if (side === 0) {
-        x = v.x + this.rng.next() * v.w;
+        x = target ? along(v.x, v.w, target.x) : v.x + this.rng.next() * v.w;
         y = v.y - m;
         inward = Math.PI / 2;
       } else if (side === 1) {
         x = v.x + v.w + m;
-        y = v.y + this.rng.next() * v.h;
+        y = target ? along(v.y, v.h, target.y) : v.y + this.rng.next() * v.h;
         inward = Math.PI;
       } else if (side === 2) {
-        x = v.x + this.rng.next() * v.w;
+        x = target ? along(v.x, v.w, target.x) : v.x + this.rng.next() * v.w;
         y = v.y + v.h + m;
         inward = -Math.PI / 2;
       } else {
         x = v.x - m;
-        y = v.y + this.rng.next() * v.h;
+        y = target ? along(v.y, v.h, target.y) : v.y + this.rng.next() * v.h;
         inward = 0;
       }
       if (len(x, y) > host.arenaR - r - 4) {
@@ -434,6 +447,31 @@ export class Director {
       return placed;
     }
     return undefined;
+  }
+
+  /** The point her travel leaves the screen, moved inboard toward the arena's middle (straight inboard while she idles; nowhere idle at the middle). */
+  private edgeTarget(
+    host: DirectorHost,
+    ux: number,
+    uy: number,
+    aim: EdgeAim,
+  ): { x: number; y: number } | undefined {
+    const v = host.view;
+    const px = host.playerX;
+    const py = host.playerY;
+    const d = len(px, py);
+    const ix = d > 0 ? -px / d : 0;
+    const iy = d > 0 ? -py / d : 0;
+    const dx = ux !== 0 || uy !== 0 ? ux : ix;
+    const dy = ux !== 0 || uy !== 0 ? uy : iy;
+    if (dx === 0 && dy === 0) {
+      return undefined;
+    }
+    const tx = dx > 0 ? (v.x + v.w - px) / dx : dx < 0 ? (v.x - px) / dx : Infinity;
+    const ty = dy > 0 ? (v.y + v.h - py) / dy : dy < 0 ? (v.y - py) / dy : Infinity;
+    const t = Math.min(tx, ty);
+    const shift = aim.inboard * Math.min(v.w, v.h);
+    return { x: px + dx * t + ix * shift, y: py + dy * t + iy * shift };
   }
 
   private placeGroup(
