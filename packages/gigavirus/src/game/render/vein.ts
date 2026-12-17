@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
 import { MACROPHAGE, macrophageOf } from "../../sim/macrophage.ts";
+import { len } from "../../sim/math.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
@@ -21,7 +22,7 @@ const STREAM_TINTS = [0xff_e8_c8, 0xff_c8_8a, 0xff_9a_7a, 0xff_f4_e8];
 const HAZARD = COLORS.hazard;
 const DANGER = COLORS.danger;
 const AMBER = 0xff_a8_3a;
-/** Stand-in for fx.macrophage.pinch: the desaturated shoulder that stretches into the dodged bank. */
+/** Fallback for a missing fx.macrophage.pinch: the desaturated shoulder that stretches into the dodged bank. */
 const PINCH = 0xb8_96_8f;
 const PINCH_EDGE = 0x3a_0d_16;
 const ENGULF = "boss.macrophage.engulf";
@@ -29,6 +30,12 @@ const EXPOSE = "boss.macrophage.expose";
 const VOLLEY = "boss.macrophage.volley";
 const ENRAGE = "boss.macrophage.enrage";
 const BUD = "boss.macrophage.bud";
+const PINCH_KEY = "fx.macrophage.pinch";
+/** fx.macrophage.pinch cells start at these miss ages (s); the neck hides at the last. */
+const PINCH_AT = [0, 0.07, 0.14, 0.21, 0.28, 0.34, 0.4, 0.46] as const;
+/** The sheet's root and the tip that reaches the first drop, in texels along +X. */
+const PINCH_ROOT = 6;
+const PINCH_TIP = 122;
 const CLOSE = 0.3;
 const EXPOSE_OPEN = 0.62;
 const ENRAGE_FPS = 6;
@@ -132,6 +139,9 @@ export class VeinFx {
   private readonly maxStreaks: number;
   private bossWindup: PlayHandle | null = null;
   private readonly buds: Array<Phaser.GameObjects.Image> = [];
+  private pinch: Phaser.GameObjects.Image | null = null;
+  private pinchBearing = 0;
+  private pinchReach = 0;
   private readonly windups = new Map<number, PlayHandle>();
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, deps: VeinFxDeps) {
@@ -146,6 +156,7 @@ export class VeinFx {
   update(dt: number, sim: Sim, view: ViewRect, zoom: number): void {
     this.sim = sim;
     this.placeBuds(sim);
+    this.placePinch(sim);
     if (!sim.twist?.flowAt) {
       return;
     }
@@ -423,6 +434,51 @@ export class VeinFx {
     }
   }
 
+  /**
+   * fx.macrophage.pinch after a clean miss: under her skin at .92R on the dodged shoulder,
+   * stretched so its tip meets the first drop, snapping at the split and withdrawn by .46 s.
+   */
+  private placePinch(sim: Sim): void {
+    const mac = macrophageOf(sim.boss);
+    const c = sim.bossCreature();
+    const age = mac?.missAge() ?? 0;
+    const trail = mac?.pendingTrail();
+    if (mac && c && trail && trail.points.length > 0) {
+      const q = trail.points[0];
+      const ox = c.x + Math.cos(trail.bearing) * c.r * 0.92;
+      const oy = c.y + Math.sin(trail.bearing) * c.r * 0.92;
+      this.pinchBearing = trail.bearing;
+      this.pinchReach = len(q.x - ox, q.y - oy);
+    }
+    const cell = PINCH_AT.findIndex((t, i) => age >= t && age < (PINCH_AT[i + 1] ?? t));
+    if (
+      !mac ||
+      !c ||
+      age <= 0 ||
+      cell < 0 ||
+      this.pinchReach <= 0 ||
+      !services.art.has(PINCH_KEY)
+    ) {
+      this.pinch?.setVisible(false);
+      return;
+    }
+    const art = services.art.get(PINCH_KEY);
+    let img = this.pinch;
+    if (!img) {
+      img = this.scene.add.image(0, 0, art.tex, 0);
+      img.setOrigin(art.originX, art.originY);
+      this.layer.add(img);
+      this.pinch = img;
+    }
+    const a = this.pinchBearing;
+    img.setFrame(cell);
+    img.setPosition(c.x + Math.cos(a) * c.r * 0.92, c.y + Math.sin(a) * c.r * 0.92);
+    img.setRotation(a);
+    img.setScale(this.pinchReach / (PINCH_TIP - PINCH_ROOT), c.r / art.bodyRadius);
+    img.setDepth(1000 - c.r - 0.004);
+    img.setVisible(true);
+  }
+
   private speedLines(c: Creature, n: number, color: number): void {
     const dx = Math.cos(c.heading);
     const dy = Math.sin(c.heading);
@@ -488,11 +544,13 @@ export class VeinFx {
           break;
       }
     }
-    this.drawPinch(g, sim);
+    if (!services.art.has(PINCH_KEY)) {
+      this.drawPinch(g, sim);
+    }
   }
 
   /**
-   * Stand-in for fx.macrophage.pinch: after a clean miss, a desaturated neck of her
+   * Fallback when fx.macrophage.pinch is missing: after a clean miss, a desaturated neck of her
    * shoulder reaches from her rim toward the first part of the trail, thinning as it
    * goes, until it breaks into the parts. It is art only: nothing to eat, nothing to hit.
    */
