@@ -583,15 +583,50 @@ export class Sim {
     this.compact();
   }
 
-  private trackIntroductions(): void {
+  patrolling(c: Creature, safeR = this.graceRadius()): boolean {
+    const d = this.stage.director;
+    if (!d?.patrolAccel || this.phase !== "feed" || safeR > 0 || !this.player.alive) {
+      return false;
+    }
+    if (!c.alive || c.stun > 0 || c.mode !== 0 || c.telegraph > 0 || c.r < this.edibleRadius()) {
+      return false;
+    }
+    if (this.threats?.tellOf(c, this.time) || this.clearlyShown(c)) {
+      return false;
+    }
+    return this.director.patrols(c);
+  }
+
+  private patrol(c: Creature, out: Steer): void {
+    const d = this.stage.director;
+    const p = this.player;
+    const sp = len(p.vx, p.vy);
+    const ahead = d?.patrolAhead ?? 0;
+    const tx = sp > 1 ? p.x + (p.vx / sp) * ahead : p.x;
+    const ty = sp > 1 ? p.y + (p.vy / sp) * ahead : p.y;
+    const dx = tx - c.x;
+    const dy = ty - c.y;
+    const dist = len(dx, dy) || 1;
+    const cap = Math.min(out.cap, c.species.params.speed * (d?.patrolSpeed ?? 1));
+    const accel = len(c.vx, c.vy) < cap ? (d?.patrolAccel ?? 0) : 0;
+    out.ax += (dx / dist) * accel;
+    out.ay += (dy / dist) * accel;
+    out.cap = cap;
+  }
+
+  private clearlyShown(c: Creature): boolean {
     const v = this.view;
+    const inside = c.x > v.x && c.x < v.x + v.w && c.y > v.y && c.y < v.y + v.h;
+    return inside && !underControl(v, this.controlZones, c.x, c.y);
+  }
+
+  private trackIntroductions(): void {
     for (const c of this.creatures) {
       const def = c.species;
       if (!c.alive || (def.minProgress ?? 0) <= 0 || this.introduced.has(def.id)) {
         continue;
       }
-      const inside = c.x > v.x && c.x < v.x + v.w && c.y > v.y && c.y < v.y + v.h;
-      if (inside && !underControl(v, this.controlZones, c.x, c.y)) {
+      if (this.clearlyShown(c)) {
         this.introduced.set(def.id, this.time);
       }
     }
@@ -602,13 +637,17 @@ export class Sim {
     if (this.time - this.lastDebut < gap) {
       return;
     }
+    const clear = this.stage.director?.debutClear ?? TUNING.director.debutClear;
     const v = this.view;
     for (const c of this.creatures) {
       const def = c.species;
       if (!c.alive || (def.minProgress ?? 0) <= 0 || this.seenThreats.has(def.id)) {
         continue;
       }
-      if (c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h) {
+      const shown = clear
+        ? this.clearlyShown(c)
+        : c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+      if (shown) {
         this.seenThreats.add(def.id);
         this.lastDebut = this.time;
         this.emit({ type: "threatDebut", id: c.id, species: def.id, x: c.x, y: c.y });
@@ -891,6 +930,9 @@ export class Sim {
         BEHAVIORS[c.species.behavior](c, ctx, dt, out);
         if (guide) {
           this.stageThreats?.guide?.(c, guide, out);
+        }
+        if (this.patrolling(c, ctx.safeR)) {
+          this.patrol(c, out);
         }
       }
       if (isBossPart(c.species) || isApex(c.species)) {
@@ -1382,7 +1424,8 @@ export class Sim {
     const s = this.stats;
     p.capsid--;
     this.run.hitsTaken++;
-    const spill = p.mass * TUNING.capsid.spillFraction;
+    const fraction = this.phase === "feed" ? this.stage.feedSpill : undefined;
+    const spill = p.mass * (fraction ?? TUNING.capsid.spillFraction);
     p.mass -= spill;
     p.r = Math.sqrt(p.mass);
     this.spawnSpill(spill);
@@ -2558,6 +2601,7 @@ export class Sim {
   }
 
   clearCreatures(): void {
+    this.director.dropResidents();
     for (const c of this.creatures) {
       this.despawn(c);
     }
@@ -2671,6 +2715,7 @@ export class Sim {
         emit: (e) => this.emit(e),
         flowAt: (x, y, out) => this.flowAt(x, y, out),
         debuted: this.seenThreats,
+        unannounced: (id) => this.director.resident(id) && !this.seenThreats.has(id),
         steer: (body, mx, my, dt) => stepPlayerVelocity(body, mx, my, this.moveStats(), dt, false),
       };
       this.threatHostCache = h;
@@ -2737,6 +2782,7 @@ export class Sim {
       time: this.time,
       introduced: this.introduced,
       spared: this.feast ? (id) => this.feast?.has(id) ?? false : undefined,
+      shown: (c) => this.clearlyShown(c),
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       newGroupId: () => this.nextGroup++,
