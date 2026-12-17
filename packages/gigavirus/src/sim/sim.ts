@@ -3045,9 +3045,9 @@ export class Sim {
       flowAt: (x, y, out) => this.flowAt(x, y, out),
       exitClear: (path, since) => {
         const h = this.threatHost();
-        return veinExitClear(h, Math.max(0, veinReact(h) - since), undefined, path);
+        return veinExitClear(h, Math.max(0, veinReact(h) - since), undefined, path, true);
       },
-      routeTaken: (route, path) => veinRouteTaken(this.threatHost(), route, path),
+      routeTaken: (route, path) => veinRouteTaken(this.threatHost(), route, path, true),
       exitWorld: (world, rules, since) => {
         const h = this.threatHost();
         return exitClear(h, world, { ...rules, reactLeft: Math.max(0, veinReact(h) - since) });

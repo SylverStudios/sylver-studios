@@ -1,5 +1,5 @@
 import { ANTIBODY, antibodyRadius } from "./antibody.ts";
-import { EXIT, exitClear, stepBody } from "./exitTest.ts";
+import { EXIT, exitClear, heldMove, stepBody } from "./exitTest.ts";
 import type { ExitWorld } from "./exitTest.ts";
 import { approachAngle, clamp, len } from "./math.ts";
 import { slideOnDish } from "./player.ts";
@@ -90,6 +90,7 @@ export function veinExitClear(
   reactLeft: number,
   fresh?: Creature,
   path?: VeinExitPath,
+  stick = false,
 ): boolean {
   const { world, end } = veinWorld(host, fresh, path, 0);
   return exitClear(host, world, {
@@ -99,6 +100,7 @@ export function veinExitClear(
     clearance: VEIN_EXIT.clearance,
     rimBand: VEIN_EXIT.rimBand,
     inward: VEIN_EXIT.inward,
+    stick,
   });
 }
 
@@ -127,7 +129,12 @@ const ROUTE_FLOW: Vec2 = { x: 0, y: 0 };
  * everything in the Vein's exit world (with `path` replacing one body) until `tail`
  * seconds after it was taken.
  */
-export function veinRouteTaken(host: ThreatHost, route: VeinRoute, path?: VeinExitPath): number {
+export function veinRouteTaken(
+  host: ThreatHost,
+  route: VeinRoute,
+  path?: VeinExitPath,
+  stick = false,
+): number {
   const p = host.player;
   const u = p.r;
   const keep = VEIN_EXIT.clearance * u;
@@ -135,11 +142,10 @@ export function veinRouteTaken(host: ThreatHost, route: VeinRoute, path?: VeinEx
   const end = route.until + route.tail;
   const { world } = veinWorld(host, undefined, path, end);
   world.start();
-  const top = host.topSpeed;
-  const sp = len(p.vx, p.vy);
-  const hold = Math.max(sp, top);
-  const hx = sp > 1 ? p.vx / hold : 0;
-  const hy = sp > 1 ? p.vy / hold : 0;
+  const held = { x: 0, y: 0 };
+  heldMove(host, stick, held);
+  const hx = held.x;
+  const hy = held.y;
   const body: PlayerBody = { x: p.x, y: p.y, vx: p.vx, vy: p.vy, r: u };
   const taken: Array<number> = [];
   for (let i = 1; i * step <= end + 1e-9; i++) {
