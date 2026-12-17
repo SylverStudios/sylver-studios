@@ -9,6 +9,7 @@ import { clamp } from "../../sim/math.ts";
 import { parseSeed, randomSeed } from "../../sim/rng.ts";
 import { botInput } from "../../sim/bot.ts";
 import { bossDef } from "../../sim/bosses.ts";
+import { cortexThreatsOf } from "../../sim/cortex/threats.ts";
 import { mutationById } from "../../sim/mutations.ts";
 import { nextStage, stageIndexOf, syntheticCarry } from "../../sim/progression.ts";
 import type { RunCarry } from "../../sim/progression.ts";
@@ -269,6 +270,8 @@ export class PlayScene extends Phaser.Scene {
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
+    this.creatures.armOf = (c) =>
+      cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
     this.creatures.skinOf = (c) => rotiferSkin(this.sim, c);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);

@@ -11,6 +11,11 @@ export interface CreatureBend {
   k: number;
 }
 
+export interface CreatureArm {
+  build: number;
+  live: boolean;
+}
+
 export interface CreaturePose {
   aim: number;
   offset: number;
@@ -49,6 +54,7 @@ export interface CreatureVisual {
   dissolve: boolean;
   shrinkPulse: number;
   hold: number;
+  lit: number;
   ropes: BendRopes | null;
   skin: string;
   skinFrame: number;
@@ -67,6 +73,10 @@ const SEPARATOR_CSS = 1.25;
 const MIN_HAZARD_CSS = 5;
 const SEPARATOR_COLOR = 0x08_05_0b;
 const HAZARD_DIM = 0xa8_7a_12;
+const ARM_EMBER = 0x5a_2c_14;
+const ARM_WARM = 0xc8_7c_34;
+const ARM_RIM = 0x24_10_08;
+const ARM_FLARE = 0.22;
 
 export function poseScale(c: Creature): number {
   if (c.telegraphKind !== POSE_KIND || c.telegraph <= 0) {
@@ -101,6 +111,7 @@ export class CreatureRenderer {
   private time = 0;
   bendOf: ((c: Creature) => CreatureBend | undefined) | null = null;
   poseOf: ((c: Creature) => CreaturePose | undefined) | null = null;
+  armOf: ((c: Creature) => CreatureArm | undefined) | null = null;
   skinOf: ((c: Creature) => CreatureSkin | undefined) | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
@@ -176,6 +187,7 @@ export class CreatureRenderer {
       dissolve: false,
       shrinkPulse: 0,
       hold: 0,
+      lit: 1,
       ropes: null,
       skin: "",
       skinFrame: 0,
@@ -379,10 +391,31 @@ export class CreatureRenderer {
     if (c.stun > 0) {
       v.body.setRotation(v.body.rotation + Math.sin(t * 25) * 0.15);
     }
-    const screenR = (c.r * zoom) / dpr;
+    const arm = c.species.hazard ? this.armOf?.(c) : undefined;
+    let armK = 1;
+    if (arm) {
+      v.lit = arm.live ? Math.min(1, v.lit + dt / ARM_FLARE) : 0;
+      const build = arm.live ? 1 : arm.build * arm.build * (3 - 2 * arm.build);
+      armK = arm.live ? 1 + 0.3 * Math.sin(Math.PI * v.lit) : 0.78 + 0.22 * build;
+      const anims = v.body.anims;
+      if (!arm.live && !anims.isPaused) {
+        anims.pause();
+      } else if (arm.live && anims.isPaused) {
+        anims.resume();
+      }
+      if (v.lit >= 1) {
+        v.body.clearTint();
+      } else {
+        v.body.setTintMode(Phaser.TintModes.MULTIPLY);
+        v.body.setTint(
+          arm.live ? lerpColor(ARM_WARM, 0xff_ff_ff, v.lit) : lerpColor(ARM_EMBER, ARM_WARM, build),
+        );
+      }
+    }
+    const screenR = (c.r * zoom * armK) / dpr;
     const floor = c.species.hazard && screenR > 0 ? Math.max(1, MIN_HAZARD_CSS / screenR) : 1;
     const attached = c.telegraphKind === POSE_KIND && c.telegraph > 0;
-    const scale = baseScale * shrinkK * floor * poseScale(c);
+    const scale = baseScale * shrinkK * floor * armK * poseScale(c);
     v.body.setPosition(c.x, c.y);
     v.body.setScale(scale * sx, scale * sy);
     v.body.setDepth(1000 - c.r);
@@ -401,6 +434,10 @@ export class CreatureRenderer {
     } else if (c.species.hazard) {
       const flick = Math.sin(t * flickerRate(22) + v.phase) > 0.2;
       color = flick ? COLORS.hazard : HAZARD_DIM;
+      if (arm && v.lit < 1) {
+        color = arm.live ? lerpColor(ARM_RIM, COLORS.hazard, v.lit) : ARM_RIM;
+        alpha = 0.9;
+      }
     } else if (c.species.behavior === "spill") {
       color = 0xff_9e_f2;
       alpha = 0.45 + 0.2 * Math.sin(t * 5 + v.phase);
