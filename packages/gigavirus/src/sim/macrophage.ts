@@ -2073,7 +2073,8 @@ export class MacrophageBoss implements ApexBoss {
   /** Both lips of the bare sector read, clear of the thumbs and the boss bar. */
   private lipsOpen(host: BossHost, c: Creature, bearings: ReadonlyArray<number>): boolean {
     const v = host.view;
-    for (const a of [bearings[0], bearings.at(-1)]) {
+    const last = bearings.at(-1) ?? bearings[0];
+    for (const a of [bearings[0], last]) {
       this.socket(c, a, 0.96, this.flow2);
       if (
         !readable(v, host.zones, this.flow2.x, this.flow2.y, 0) ||
