@@ -19,7 +19,7 @@ export const TELL_KIND = 5;
 export const COLONY = {
   radius: 210,
   seedSets: [3, 4, 5] as const,
-  seedLoss: 0.03,
+  seedLoss: 0.026,
   seedGain: 0.014,
   seedRatio: 0.3,
   seedFlight: 0.55,
@@ -40,6 +40,7 @@ export const COLONY = {
   seedHops: 2,
   hopStep: 0.2,
   setPause: 1.5,
+  setEvery: 9.25,
   firstSet: 1.2,
   phaseCuts: [1 / 3, 2 / 3] as const,
   pursueSpeed: 48,
@@ -54,6 +55,7 @@ export const COLONY = {
   backMax: 3,
   backDone: 20,
   arriveSpeed: 170,
+  arriveMax: 5,
   surgeInterval: [6.4, 5.4, 4.6] as const,
   surgeTelegraph: 0.85,
   surgeDuration: 0.6,
@@ -638,6 +640,7 @@ export class ColonyBoss implements ApexBoss {
   private phaseIdx = 0;
   private closing = false;
   private fightT = -1;
+  private readonly bornAt: number;
   private lastSet = Number.NEGATIVE_INFINITY;
   private setSeq = 0;
   private volley: Volley | null = null;
@@ -689,6 +692,7 @@ export class ColonyBoss implements ApexBoss {
     const c = host.spawnCreature(SPECIES.colony, x, y, COLONY.radius, 0);
     c.noCull = true;
     this.id = c.id;
+    this.bornAt = host.time;
     this.entryR = host.playerR;
     this.entryArea = host.playerR * host.playerR;
     this.swim = Math.max(1, host.playerSwimSpeed);
@@ -803,7 +807,7 @@ export class ColonyBoss implements ApexBoss {
       case ColonyState.Arrive: {
         tvx = (dx / d) * COLONY.arriveSpeed * haste;
         tvy = (dy / d) * COLONY.arriveSpeed * haste;
-        if (gap < 220) {
+        if (gap < 220 || host.time - this.bornAt >= COLONY.arriveMax) {
           this.state = ColonyState.Pursue;
           this.beginFight(host, c);
         }
@@ -3417,6 +3421,7 @@ export class ColonyBoss implements ApexBoss {
     this.setTimer -= dt;
     if (
       this.setTimer > 0 ||
+      host.time < this.lastSet + COLONY.setEvery ||
       !host.playerAlive ||
       this.band !== null ||
       this.state !== ColonyState.Pursue

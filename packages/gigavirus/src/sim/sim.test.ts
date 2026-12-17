@@ -341,7 +341,7 @@ describe("stage flow", () => {
     const r0 = boss.r;
     let split = false;
     let caught = 0;
-    for (let i = 0; i < 60 * 60 && !boss.edible; i++) {
+    for (let i = 0; i < 60 * 240 && !boss.edible; i++) {
       const seed = sim.creatures.find(
         (c) => c.alive && c.parentId === boss.id && c.species.id === "nodule",
       );

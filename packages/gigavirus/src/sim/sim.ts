@@ -67,6 +67,7 @@ export interface PlayerState {
   lungeInvuln: number;
   lungeCharges: number;
   lungeCd: number;
+  lungeCdFrom: number;
   lungeDirX: number;
   lungeDirY: number;
   xp: number;
@@ -297,6 +298,7 @@ export class Sim {
       lungeInvuln: 0,
       lungeCharges: 1,
       lungeCd: 0,
+      lungeCdFrom: 0,
       lungeDirX: 1,
       lungeDirY: 0,
       xp: 0,
@@ -658,6 +660,7 @@ export class Sim {
         p.lungeCharges++;
         this.emit({ type: "lungeReady", charges: p.lungeCharges });
         if (p.lungeCharges < s.lungeCharges) {
+          p.lungeCdFrom = this.time + p.lungeCd;
           p.lungeCd += s.lungeCooldown;
         } else {
           p.lungeCd = 0;
@@ -720,6 +723,7 @@ export class Sim {
     this.pulseFlow.y = 0;
     if (p.lungeCharges === this.stats.lungeCharges) {
       p.lungeCd = this.stats.lungeCooldown;
+      p.lungeCdFrom = this.time;
     }
     p.lungeCharges--;
     this.run.lunges++;
@@ -1589,7 +1593,11 @@ export class Sim {
       this.run.pounces++;
     }
     if (!byClone && !isSpill && this.mods.lungeRefund > 0 && p.lungeCharges < s.lungeCharges) {
-      p.lungeCd = Math.max(0.001, p.lungeCd - s.lungeCooldown * this.mods.lungeRefund);
+      p.lungeCd = Math.max(
+        0.001,
+        p.lungeCdFrom + TUNING.lunge.refundFloor - this.time,
+        p.lungeCd - s.lungeCooldown * this.mods.lungeRefund,
+      );
     }
     this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
     const isBoss = isApex(c.species);
