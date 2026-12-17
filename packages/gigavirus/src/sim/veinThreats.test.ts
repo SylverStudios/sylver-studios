@@ -3,13 +3,14 @@ import { reactionBudget } from "./camera/reaction.ts";
 import type { SimEvent } from "./events.ts";
 import type { MacrophageBoss } from "./macrophage.ts";
 import { MACROPHAGE, macrophageOf } from "./macrophage.ts";
+import { DEBUT } from "./director.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES } from "./species.ts";
 import { stageById } from "./stages.ts";
 import type { StageThreats } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
 import { botInput, viewFor } from "./bot.ts";
-import type { SimInput, ViewRect } from "./types.ts";
+import type { SimInput, SpeciesDef, ViewRect } from "./types.ts";
 import { VEIN_LOCK, veinAttack, veinCommitted, veinTelling } from "./veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 import { VEIN_SLOTS, VEIN_STEADY, VEIN_THREAT, VeinThreats } from "./veinThreats.ts";
@@ -28,6 +29,31 @@ function veinSim(view: ViewRect = WIDE): Sim {
   sim.clearCreatures();
   sim.drainEvents();
   return sim;
+}
+
+/** Pins a replay staged before the Vein ladder: no debut examples and the old class gates. */
+function oldLadder(): void {
+  const gates: Array<[SpeciesDef, number | undefined]> = [
+    [SPECIES.lymphocyte, 0.08],
+    [SPECIES.neutrophil, 0.17],
+    [SPECIES.monocyte, 0.27],
+    [SPECIES.bcell, 0.39],
+  ];
+  const was = gates.map(([def]) => def.minProgress);
+  const pace = stageById("vein").feedPace!;
+  const gains = pace.gains;
+  pace.gains = [0.95, 0.82, 1.6, 1.9, 0.68];
+  DEBUT.on = false;
+  for (const [def, g] of gates) {
+    def.minProgress = g;
+  }
+  onTestFinished(() => {
+    DEBUT.on = true;
+    pace.gains = gains;
+    gates.forEach(([def], i) => {
+      def.minProgress = was[i];
+    });
+  });
 }
 
 function host(sim: Sim): StageThreats {
@@ -176,6 +202,7 @@ describe("Vein threat host", () => {
   ] as const)(
     "holds an idle player's drift into a fresh body until its full read (seed %i, %s)",
     (seed, kind, pr, cr, d, deg) => {
+      oldLadder();
       const sim = new Sim({ seed, stageId: "vein" });
       sim.graceEnabled = false;
       sim.clearCreatures();
@@ -244,6 +271,10 @@ describe("Vein threat host", () => {
   ] as const)(
     "at progress %s keeps to the band's %i unresolved reads, each start at least .3 s apart",
     (progress, reads) => {
+      DEBUT.on = false;
+      onTestFinished(() => {
+        DEBUT.on = true;
+      });
       const r = radiusAt(progress);
       const band = VEIN_THREAT.readEdges.filter((e) => r >= e).length;
       expect(VEIN_THREAT.reads[band]).toBe(reads);
@@ -257,6 +288,10 @@ describe("Vein threat host", () => {
   );
 
   it("defers a wind-up until the attacker has been fully in view and clear of the controls", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const sim = veinSim({ x: -150, y: -100, w: 300, h: 200 });
     sim.godMode = true;
     sim.setPlayerRadius(16);
@@ -301,6 +336,10 @@ describe("Vein threat host", () => {
   });
 
   it("counts the lead-in only while the whole body is clear of the controls", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const sim = veinSim({ x: -150, y: -100, w: 300, h: 200 });
     sim.godMode = true;
     sim.setPlayerRadius(16);
@@ -774,6 +813,7 @@ describe("Vein feed proofs hold the stick she holds", () => {
     onTestFinished(() => {
       vein.feedGrowthScale = scale;
     });
+    oldLadder();
     const sim = new Sim({ seed: 8, stageId: "vein" });
     sim.setTouchInput(true);
     const push: SimInput = { moveX: Math.cos(-0.65), moveY: Math.sin(-0.65), lunge: false };
@@ -813,6 +853,7 @@ describe("Vein feed proofs hold the stick she holds", () => {
     onTestFinished(() => {
       vein.feedGrowthScale = scale;
     });
+    oldLadder();
     const sim = new Sim({ seed: 8, stageId: "vein" });
     sim.setTouchInput(true);
     const push: SimInput = { moveX: Math.cos(-0.65), moveY: Math.sin(-0.65), lunge: false };

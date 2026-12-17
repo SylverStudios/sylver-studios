@@ -34,6 +34,8 @@ export interface ThreatHost {
   /** The base top speed hostile pursuits and antibodies are scaled from, and the run's creature speed. */
   baseTop?: number;
   creatureSpeed?: number;
+  /** Area she gains per unit area of an ordinary meal now, before Frenzy. */
+  mealGain?: number;
   reversal: number;
   progress: number;
   graceR: number;
@@ -42,6 +44,8 @@ export interface ThreatHost {
   touch?: boolean;
   bossOwns(id: number): boolean;
   debuted?: ReadonlySet<string>;
+  /** Whether a class's first tell may start now, clear of the last announcement. */
+  firstTellClear?(speciesId: string): boolean;
   unannounced?(speciesId: string): boolean;
   /** A body that must not threaten yet: no attack, alert or pull is admitted for it. */
   calm?(c: Creature): boolean;

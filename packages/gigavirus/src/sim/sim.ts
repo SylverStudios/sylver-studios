@@ -2,7 +2,7 @@ import { BEHAVIORS, HUNT_ALERT, HUNT_CHASE, initBehaviorState } from "./behavior
 import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
 import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
 import { bossDef } from "./bosses.ts";
-import { Director } from "./director.ts";
+import { DEBUT, Director, debutRatio } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
@@ -12,7 +12,7 @@ import { cortexArenaOf } from "./cortex/arena.ts";
 import { CortexThreats, cortexThreatsOf } from "./cortex/threats.ts";
 import { Feast } from "./feast.ts";
 import { feedPaceGain } from "./feedPace.ts";
-import { touchesView, underControl } from "./threatGate.ts";
+import { inView, touchesView, underControl } from "./threatGate.ts";
 import type { StageThreats, ThreatHost } from "./threatGate.ts";
 import type { DirectorHost } from "./director.ts";
 import type { HitCredit, SimEvent } from "./events.ts";
@@ -223,6 +223,14 @@ export class Sim {
   private readonly seenThreats = new Set<string>();
   private readonly introduced = new Map<string, number>();
   private lastDebut = Number.NEGATIVE_INFINITY;
+  private readonly entrants = new Map<string, { id: number; seen: number; moved: number }>();
+  private readonly firstTold = new Set<string>();
+  private lastFirstTell = Number.NEGATIVE_INFINITY;
+  private lastFirstTold = "";
+  private lastAnnounced = "";
+  private lastThreatDebut = Number.NEGATIVE_INFINITY;
+  private readonly placed = new Set<number>();
+  private announcedPlaced = false;
   view: ViewRect;
   private controlZones: ReadonlyArray<ViewZone> = [];
   boss: ApexBoss | null = null;
@@ -401,6 +409,37 @@ export class Sim {
 
   emit(event: SimEvent): void {
     this.events.push(event);
+    if (event.type === "alert" || event.type === "enemyWindup") {
+      const id = this.byId.get(event.id)?.species.id;
+      if (id && this.debutPlan(id) && !this.firstTold.has(id)) {
+        this.firstTold.add(id);
+        this.lastFirstTell = this.time;
+        this.lastFirstTold = id;
+      }
+    }
+  }
+
+  /** Whether a debuted class's first tell may start now: no later rung's entrant on its way in, a debut gap clear of another threat class's announcement, and its own card read. */
+  private firstTellClear(id: string): boolean {
+    const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
+    if (!this.debutPlan(id) || this.firstTold.has(id)) {
+      return true;
+    }
+    const rungs = Object.keys(this.stage.debuts ?? {});
+    for (const [other, e] of this.entrants) {
+      const c = this.byId.get(e.id);
+      if (
+        rungs.indexOf(other) > rungs.indexOf(id) &&
+        c?.alive &&
+        touchesView(this.view, c.x, c.y, c.r)
+      ) {
+        return false;
+      }
+    }
+    return (
+      this.time - this.lastThreatDebut >=
+      (this.lastAnnounced !== id ? gap : this.announcedPlaced ? 0 : DEBUT.read)
+    );
   }
 
   setView(view: ViewRect): void {
@@ -589,6 +628,9 @@ export class Sim {
     }
     if (active && p.alive) {
       this.stepAllies(dt);
+      if (this.phase !== "boss") {
+        this.announceThreats();
+      }
       this.stepInteractions(dt);
       this.stepMutations(dt);
       this.stepTimers(dt);
@@ -602,6 +644,7 @@ export class Sim {
     }
     this.trackIntroductions();
     if (active && p.alive && this.phase !== "boss") {
+      this.prepareDebuts();
       this.announceThreats();
     }
     this.compact();
@@ -717,6 +760,283 @@ export class Sim {
     }
   }
 
+  /**
+   * Keeps each class's one entrant at its debut ratio of the swimmer while no part of it is in view,
+   * recycles one that has stayed out of view for DEBUT.wait (or past the release), and lets one that
+   * became food go as food. No other red body of an unannounced class stays off screen to come in.
+   */
+  private prepareDebuts(): void {
+    const v = this.view;
+    const er = this.edibleRadius();
+    for (const id of Object.keys(this.stage.debuts ?? {})) {
+      const def = speciesById(id);
+      const plan = this.debutPlan(id);
+      if (
+        !def ||
+        !plan ||
+        (def.minProgress ?? 0) <= 0 ||
+        this.progress() < (def.minProgress ?? 0)
+      ) {
+        continue;
+      }
+      if (this.debutRadius(plan) >= er && this.debutOpen(id) && this.entrantReady(id)) {
+        const c = this.spawnWild(def, this.player.x, this.player.y, this.debutRadius(plan), 0);
+        if (!this.regroup(c, 1)) {
+          this.despawn(c);
+          this.entrants.delete(id);
+        }
+      }
+    }
+    for (const [id, e] of this.entrants) {
+      const c = this.byId.get(e.id);
+      const plan = this.debutPlan(id);
+      if (!plan || this.seenThreats.has(id) || !c?.alive || c.r < er) {
+        this.entrants.delete(id);
+        continue;
+      }
+      if (touchesView(v, c.x, c.y, c.r)) {
+        e.seen = this.time;
+        continue;
+      }
+      const r = this.debutRadius(plan);
+      if (!touchesView(v, c.x, c.y, Math.max(c.r, r) + 6)) {
+        c.r = r;
+      }
+      if (this.time - e.seen > DEBUT.wait || this.player.r >= DEBUT.release) {
+        this.despawn(c);
+        this.entrants.delete(id);
+      } else if (this.entrantReady(id)) {
+        if (this.time - e.moved > DEBUT.regroup) {
+          this.regroup(c, 1);
+          e.moved = this.time;
+        }
+      } else if (touchesView(v, c.x, c.y, c.r + this.player.r * 4)) {
+        if (this.regroup(c, -1)) {
+          e.moved = this.time;
+        } else {
+          this.despawn(c);
+          this.entrants.delete(id);
+        }
+      }
+    }
+    for (const c of this.creatures) {
+      if (c.alive && c.r >= er && this.unnamed(c) && this.entrants.get(c.species.id)?.id !== c.id) {
+        if (!touchesView(v, c.x, c.y, c.r + 6)) {
+          this.despawn(c);
+        }
+      }
+    }
+  }
+
+  /** A red-capable body of a laddered threat class whose card has not been shown. */
+  private unnamed(c: Creature): boolean {
+    return (
+      (c.species.minProgress ?? 0) > 0 &&
+      !this.seenThreats.has(c.species.id) &&
+      this.debutPlan(c.species.id) !== undefined &&
+      !this.placed.has(c.id)
+    );
+  }
+
+  /** Whether a class's one entrant may be brought in now: its turn, and its card clear to follow on arrival. */
+  private debutOpen(id: string): boolean {
+    const plan = this.debutPlan(id);
+    if (!plan || this.seenThreats.has(id) || this.entrants.has(id) || this.debutWaits(id)) {
+      return false;
+    }
+    if (
+      this.player.r >= DEBUT.release ||
+      this.player.r < (plan.from ?? 0) ||
+      this.inGraceWindow()
+    ) {
+      return false;
+    }
+    if ((speciesById(id)?.minProgress ?? 0) <= 0 && this.huntersNamed()) {
+      return false;
+    }
+    return this.entrantWait(id) <= DEBUT.enter;
+  }
+
+  /** Whether any laddered threat class has had its card. */
+  private huntersNamed(): boolean {
+    return Object.keys(this.stage.debuts ?? {}).some(
+      (id) => (speciesById(id)?.minProgress ?? 0) > 0 && this.seenThreats.has(id),
+    );
+  }
+
+  /** Seconds until a class's entrant may come into view, its card following: 0 when it may now. */
+  private entrantWait(id: string): number {
+    if (this.debutWaits(id)) {
+      return Number.POSITIVE_INFINITY;
+    }
+    const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
+    return Math.max(0, this.lastDebut + gap - this.time, this.lastFirstTell + gap - this.time);
+  }
+
+  private entrantReady(id: string): boolean {
+    return this.entrantWait(id) <= 0;
+  }
+
+  /**
+   * Moves an entrant that is wholly out of view to just past the view's edge ahead of her travel,
+   * off her line on the roomier side, so its whole body can come in clear of her; or, while its card
+   * cannot follow yet, well behind her, out of her way.
+   */
+  private regroup(c: Creature, ahead: 1 | -1): boolean {
+    const p = this.player;
+    const v = this.view;
+    const sp = len(p.vx, p.vy);
+    const d0 = len(p.x, p.y) || 1;
+    const bx = sp > 20 ? p.vx / sp : -p.x / d0;
+    const by = sp > 20 ? p.vy / sp : -p.y / d0;
+    const far = ahead > 0 ? 6 : p.r * 4 + 6;
+    const lat = p.r + c.r + p.r * DEBUT.berth + DEBUT.inset;
+    const cx = v.x + v.w / 2;
+    const cy = v.y + v.h / 2;
+    const turns =
+      ahead > 0 ? [0] : [Math.PI, (Math.PI * 2) / 3, -(Math.PI * 2) / 3, Math.PI / 2, -Math.PI / 2];
+    let best: { x: number; y: number } | undefined;
+    let bestRoom = 0;
+    for (const turn of turns) {
+      const ux = bx * Math.cos(turn) - by * Math.sin(turn);
+      const uy = bx * Math.sin(turn) + by * Math.cos(turn);
+      const ex = Math.abs(ux) > 1e-6 ? v.w / 2 / Math.abs(ux) : Number.POSITIVE_INFINITY;
+      const ey = Math.abs(uy) > 1e-6 ? v.h / 2 / Math.abs(uy) : Number.POSITIVE_INFINITY;
+      const edge = Math.min(ex, ey);
+      for (const side of [1, -1]) {
+        for (const k of [1, 0.5, 1.5]) {
+          let x = cx + ux * edge - uy * side * lat * k;
+          let y = cy + uy * edge + ux * side * lat * k;
+          for (let i = 0; i < 12 && touchesView(v, x, y, c.r + far); i++) {
+            x += ux * c.r;
+            y += uy * c.r;
+          }
+          if (touchesView(v, x, y, c.r + far) || len(x, y) > this.arenaR - c.r - 8) {
+            continue;
+          }
+          let room = Number.POSITIVE_INFINITY;
+          for (const o of this.creatures) {
+            if (o.alive && o !== c && o.r >= this.edibleRadius()) {
+              room = Math.min(room, len(o.x - x, o.y - y) - o.r - c.r);
+            }
+          }
+          if (room > bestRoom) {
+            bestRoom = room;
+            best = { x, y };
+          }
+        }
+      }
+      if (best) {
+        break;
+      }
+    }
+    if (best) {
+      c.x = best.x;
+      c.y = best.y;
+      c.vx = 0;
+      c.vy = 0;
+      c.heading = Math.atan2(cy - best.y, cx - best.x);
+    }
+    return best !== undefined;
+  }
+
+  /**
+   * Brings a class's entrant to the nearest place its whole body shows clear of the HUD and the
+   * controls once its card can follow, and keeps it just out of view until then.
+   */
+  private enter(c: Creature, out: Steer): void {
+    const v = this.view;
+    const ready = this.entrantReady(c.species.id);
+    const m = c.r + DEBUT.inset * 2;
+    let tx: number;
+    let ty: number;
+    if (ready) {
+      tx = Math.min(Math.max(c.x, v.x + m), v.x + v.w - m);
+      ty = Math.min(Math.max(c.y, v.y + v.h * DEBUT.hud + m), v.y + v.h - m);
+      for (const z of this.controlZones) {
+        const zx = v.x + z.x * v.w;
+        const zy = v.y + z.y * v.h;
+        const zr = z.r * v.w + c.r + DEBUT.inset;
+        const d = len(tx - zx, ty - zy);
+        if (d < zr) {
+          tx = zx + ((tx - zx) / (d || 1)) * zr;
+          ty = zy + ((ty - zy) / (d || 1)) * zr - (d ? 0 : zr);
+        }
+      }
+    } else {
+      if (!touchesView(v, c.x, c.y, c.r + 4)) {
+        out.ax = -c.vx * 3;
+        out.ay = -c.vy * 3;
+        return;
+      }
+      const cx = v.x + v.w / 2;
+      const cy = v.y + v.h / 2;
+      const d = len(c.x - cx, c.y - cy) || 1;
+      tx = c.x + ((c.x - cx) / d) * (c.r * 2 + 20);
+      ty = c.y + ((c.y - cy) / d) * (c.r * 2 + 20);
+    }
+    const dx = tx - c.x;
+    const dy = ty - c.y;
+    const d = len(dx, dy);
+    const top = Math.max(
+      c.species.params.speed * 1.8 * this.mods.creatureSpeedMult,
+      this.topSpeed() * DEBUT.stride,
+    );
+    const want = Math.min(top, d * 2);
+    out.ax = ((d > 1 ? dx / d : 0) * want - c.vx) * 3;
+    out.ay = ((d > 1 ? dy / d : 0) * want - c.vy) * 3;
+    out.cap = top;
+  }
+
+  /** Whether a class's entrant has left its card's size window, so it cannot be named as it is. */
+  private outgrown(c: Creature): boolean {
+    const plan = this.debutPlan(c.species.id);
+    return !plan || Math.abs(c.r / this.player.r - plan.ratio) > DEBUT.slack + 1e-9;
+  }
+
+  /** Swims an entrant out of its card's size window straight away from her until it is out of view. */
+  private withdraw(c: Creature, out: Steer): void {
+    const p = this.player;
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    const d = len(dx, dy) || 1;
+    const top = this.topSpeed() * DEBUT.flee;
+    out.ax = ((dx / d) * top - c.vx) * DEBUT.fleeRate;
+    out.ay = ((dy / d) * top - c.vy) * DEBUT.fleeRate;
+    out.cap = top;
+  }
+
+  /** Keeps an unnamed body clear of her: it gives way off her contact line until its card. */
+  private shy(c: Creature, out: Steer): void {
+    const p = this.player;
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    const d = len(dx, dy) || 1;
+    if (d > p.r + c.r + p.r * DEBUT.berth * 2) {
+      return;
+    }
+    const sp = len(p.vx, p.vy);
+    let ux = dx / d;
+    let uy = dy / d;
+    if (sp > 20) {
+      const vx = p.vx / sp;
+      const vy = p.vy / sp;
+      const side = dx * -vy + dy * vx >= 0 ? 1 : -1;
+      ux = -vy * side * 0.8 + ux * 0.2;
+      uy = vx * side * 0.8 + uy * 0.2;
+      const u = len(ux, uy) || 1;
+      ux /= u;
+      uy /= u;
+    }
+    const top = Math.max(
+      c.species.params.speed * 1.8 * this.mods.creatureSpeedMult,
+      this.topSpeed() * DEBUT.stride * 1.5,
+    );
+    out.ax = (ux * top - c.vx) * 4;
+    out.ay = (uy * top - c.vy) * 4;
+    out.cap = top;
+  }
+
   private announceThreats(): void {
     const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
     if (this.time - this.lastDebut < gap) {
@@ -726,9 +1046,15 @@ export class Sim {
     const c =
       (twist?.debutsFirst && this.debutInView((d) => twist.debutsFirst?.(d) === true)) ||
       this.debutInView(null);
-    if (c) {
+    if (c && (c.species.id === this.lastFirstTold || this.time - this.lastFirstTell >= gap)) {
+      this.entrants.delete(c.species.id);
       this.seenThreats.add(c.species.id);
       this.lastDebut = this.time;
+      this.lastAnnounced = c.species.id;
+      this.announcedPlaced = this.placed.has(c.id);
+      if ((c.species.minProgress ?? 0) > 0) {
+        this.lastThreatDebut = this.time;
+      }
       this.emit({ type: "threatDebut", id: c.id, species: c.species.id, x: c.x, y: c.y });
     }
   }
@@ -736,17 +1062,26 @@ export class Sim {
   private debutInView(only: ((c: Creature) => boolean) | null): Creature | undefined {
     const clear = this.stage.director?.debutClear ?? TUNING.director.debutClear;
     const v = this.view;
+    const er = this.edibleRadius();
     for (const c of this.creatures) {
       const def = c.species;
-      if (!c.alive || (def.minProgress ?? 0) <= 0 || this.seenThreats.has(def.id)) {
+      const plan = this.debutPlan(def.id);
+      if (!c.alive || ((def.minProgress ?? 0) <= 0 && !plan) || this.seenThreats.has(def.id)) {
         continue;
       }
       if (only && !only(c)) {
         continue;
       }
-      const shown = clear
-        ? this.clearlyShown(c)
-        : c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+      if (plan && !this.debutReady(c, plan, er)) {
+        continue;
+      }
+      const shown = plan
+        ? inView(v, c.x, c.y, c.r, DEBUT.inset) &&
+          c.y - c.r > v.y + v.h * DEBUT.hud &&
+          !underControl(v, this.controlZones, c.x, c.y, c.r)
+        : clear
+          ? this.clearlyShown(c)
+          : c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
       if (shown) {
         return c;
       }
@@ -1043,6 +1378,16 @@ export class Sim {
         out.cap *= k;
         if (guide) {
           this.stageThreats?.guide?.(c, guide, out);
+        }
+        if (this.phase === "feed" && this.unnamed(c)) {
+          if (this.entrants.get(c.species.id)?.id !== c.id) {
+            this.shy(c, out);
+          } else if (this.outgrown(c)) {
+            this.withdraw(c, out);
+          } else {
+            this.enter(c, out);
+            this.shy(c, out);
+          }
         }
         if (this.patrolling(c, ctx.safeR)) {
           this.patrol(c, out);
@@ -2819,7 +3164,9 @@ export class Sim {
     if (!def) {
       throw new Error(`Unknown species ${speciesId}`);
     }
-    return this.spawnCreature(def, x, y, r ?? bodyRadius(def), 0);
+    const c = this.spawnCreature(def, x, y, r ?? bodyRadius(def), 0);
+    this.placed.add(c.id);
+    return c;
   }
 
   clearCreatures(): void {
@@ -2830,6 +3177,76 @@ export class Sim {
     this.compact();
     this.pulseFlow.x = 0;
     this.pulseFlow.y = 0;
+  }
+
+  /**
+   * Spawns a body the stage brings in. The first body of a class the stage debuts, brought in at its
+   * debut size before its card, is that class's one entrant.
+   */
+  private spawnWild(def: SpeciesDef, x: number, y: number, r: number, g: number): Creature {
+    const c = this.spawnCreature(def, x, y, r, g);
+    const plan = this.debutPlan(def.id);
+    if (
+      plan &&
+      this.phase === "feed" &&
+      !this.seenThreats.has(def.id) &&
+      !this.entrants.has(def.id) &&
+      r >= this.debutRadius(plan) - 1e-6
+    ) {
+      this.entrants.set(def.id, { id: c.id, seen: this.time, moved: this.time });
+    }
+    return c;
+  }
+
+  /**
+   * Whether `c` can carry its class's announcement: red and within the slack of its ratio, and for a
+   * laddered threat its class's one entrant before the release; a Red Cell only from her `from`
+   * radius and only before any threat's card (first or not at all).
+   */
+  private debutReady(c: Creature, plan: { ratio: number; from?: number }, er: number): boolean {
+    if (c.r < er) {
+      return false;
+    }
+    if (this.placed.has(c.id)) {
+      return true;
+    }
+    if (this.inGraceWindow()) {
+      return false;
+    }
+    const fits = Math.abs(c.r / this.player.r - plan.ratio) <= DEBUT.slack + 1e-9;
+    if ((c.species.minProgress ?? 0) > 0) {
+      return this.entrants.get(c.species.id)?.id === c.id && fits && this.player.r < DEBUT.release;
+    }
+    return fits && this.player.r >= (plan.from ?? 0) && !this.huntersNamed();
+  }
+
+  /**
+   * A first example's radius: its ratio of hers, ahead of her growth. On schedule that is within
+   * its class's normal sizes; past it (a Head Start) it is the one introductory size exception.
+   */
+  private debutRadius(plan: { ratio: number }): number {
+    return debutRatio(plan.ratio) * this.player.r;
+  }
+
+  /** The stage's debut for a class, unless debuts are switched off. */
+  private debutPlan(id: string): { ratio: number; from?: number } | undefined {
+    return DEBUT.on ? this.stage.debuts?.[id] : undefined;
+  }
+
+  /** Whether a laddered class still waits for an earlier rung's announcement. */
+  private debutWaits(id: string): boolean {
+    if (!this.debutPlan(id)) {
+      return false;
+    }
+    for (const rung of Object.keys(this.stage.debuts ?? {})) {
+      if (rung === id) {
+        return false;
+      }
+      if ((speciesById(rung)?.minProgress ?? 0) > 0 && !this.seenThreats.has(rung)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private spawnCreature(
@@ -2938,6 +3355,7 @@ export class Sim {
         emit: (e) => this.emit(e),
         flowAt: (x, y, out) => this.flowAt(x, y, out),
         debuted: this.seenThreats,
+        firstTellClear: (id) => this.firstTellClear(id),
         unannounced: (id) =>
           (this.director.resident(id) && !this.seenThreats.has(id)) || this.director.guarded(id),
         calm: (c) => this.director.harmless(c),
@@ -2967,6 +3385,7 @@ export class Sim {
     h.topSpeed = this.topSpeed();
     h.baseTop = this.baseTopSpeed();
     h.creatureSpeed = this.mods.creatureSpeedMult;
+    h.mealGain = this.efficiency() * this.stats.biomassMult;
     h.reversal = reversal;
     h.progress = this.progress();
     h.graceR = this.graceRadius();
@@ -3008,12 +3427,17 @@ export class Sim {
       graceR: this.graceRadius(),
       graceHold: this.inGraceWindow(),
       seenThreats: this.seenThreats,
+      debutHeld: (id) =>
+        (speciesById(id)?.minProgress ?? 0) > 0 &&
+        this.debutPlan(id) !== undefined &&
+        !this.seenThreats.has(id),
+      debutOpen: (id) => this.debutOpen(id),
       time: this.time,
       introduced: this.introduced,
       spared: this.feast ? (id) => this.feast?.has(id) ?? false : undefined,
       shown: (c) => this.clearlyShown(c),
       callHunter: this.threats ? () => this.threats?.takeCall() : undefined,
-      spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
+      spawnCreature: (def, x, y, r, g) => this.spawnWild(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       newGroupId: () => this.nextGroup++,
     };
@@ -3101,7 +3525,7 @@ export class Sim {
       zones: this.controlZones,
       reversal: this.playerReversal(),
       creatures: this.creatures,
-      spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
+      spawnCreature: (def, x, y, r, g) => this.spawnWild(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       countAlive: (speciesId) => this.countAlive(speciesId),
       newGroupId: () => this.nextGroup++,
