@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
-import { SAVE_VERSION, SaveStore, defaultSave, parseSave, serializeSave } from "./save.ts";
+import {
+  LEGACY_SAVE_KEY,
+  SAVE_KEY,
+  SAVE_VERSION,
+  SaveStore,
+  defaultSave,
+  parseSave,
+  serializeSave,
+} from "./save.ts";
 
 describe("save blob", () => {
   it("falls back to defaults on garbage", () => {
@@ -46,6 +54,39 @@ describe("save blob", () => {
     expect(new SaveStore(storage).data.stats.runs).toBe(3);
     store.reset();
     expect(new SaveStore(storage).data.stats.runs).toBe(0);
+  });
+
+  it("imports the legacy save once and never reads or writes the legacy key again", () => {
+    const mem = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    };
+    const legacy = JSON.stringify({ version: 2, stats: { runs: 5 }, meta: { dna: 40 } });
+    mem.set(LEGACY_SAVE_KEY, legacy);
+    const store = new SaveStore(storage);
+    expect(store.data).toMatchObject({ version: 3, stats: { runs: 5 }, meta: { dna: 40 } });
+    expect(mem.get(SAVE_KEY)).toBe(serializeSave(store.data));
+    store.data.meta.dna = 12;
+    store.save();
+    expect(mem.get(LEGACY_SAVE_KEY)).toBe(legacy);
+    mem.set(LEGACY_SAVE_KEY, JSON.stringify({ version: 2, stats: { runs: 1 }, meta: { dna: 0 } }));
+    expect(new SaveStore(storage).data).toMatchObject({ stats: { runs: 5 }, meta: { dna: 12 } });
+    store.reset();
+    expect(new SaveStore(storage).data.stats.runs).toBe(0);
+    expect(new SaveStore(storage).data.meta.dna).toBe(0);
+  });
+
+  it("writes nothing for a device with no save at all", () => {
+    const mem = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    };
+    expect(new SaveStore(storage).data.stats.runs).toBe(0);
+    expect(mem.size).toBe(0);
   });
 
   it("migrates a phase-1 (v1) save to the current version without losing progress", () => {

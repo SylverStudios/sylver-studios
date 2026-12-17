@@ -1,7 +1,14 @@
 import { refundV2Bank } from "./meta/bankRefund.ts";
 
 export const SAVE_VERSION = 3;
-export const SAVE_KEY = "gigavirus.save";
+/**
+ * Saves from version 3 on live under their own key. Clients built before version 3
+ * read and write only LEGACY_SAVE_KEY and cannot parse a newer save, so a stale
+ * cached bundle would overwrite it with a fresh one; keeping them apart means an
+ * old client can never erase a migrated save.
+ */
+export const SAVE_KEY = "gigavirus.save.v3";
+export const LEGACY_SAVE_KEY = "gigavirus.save";
 export const MAX_RECORDS = 5;
 
 export type LungeButtonSide = "auto" | "left" | "right";
@@ -330,9 +337,9 @@ export interface SaveStorage {
   removeItem(key: string): void;
 }
 
-function readStorage(storage: SaveStorage | null): string | null {
+function readKey(storage: SaveStorage | null, key: string): string | null {
   try {
-    return storage?.getItem(SAVE_KEY) ?? null;
+    return storage?.getItem(key) ?? null;
   } catch {
     return null;
   }
@@ -342,9 +349,24 @@ export class SaveStore {
   data: SaveData;
   private readonly storage: SaveStorage | null;
 
+  /**
+   * Loads the version-3 save. The first time there is none, a legacy save is
+   * imported once and written under SAVE_KEY at once; the legacy key is never
+   * read again after that and never written, so whatever an old client later
+   * writes there cannot come back.
+   */
   constructor(storage: SaveStorage | null) {
     this.storage = storage;
-    this.data = parseSave(readStorage(storage));
+    const current = readKey(storage, SAVE_KEY);
+    if (current !== null) {
+      this.data = parseSave(current);
+      return;
+    }
+    const legacy = readKey(storage, LEGACY_SAVE_KEY);
+    this.data = parseSave(legacy);
+    if (legacy !== null) {
+      this.save();
+    }
   }
 
   save(): void {
@@ -355,13 +377,10 @@ export class SaveStore {
     }
   }
 
+  /** Starts over. The fresh save is written, not removed, so a legacy save is never imported again. */
   reset(): void {
     this.data = defaultSave();
-    try {
-      this.storage?.removeItem(SAVE_KEY);
-    } catch {
-      return;
-    }
+    this.save();
   }
 
   resetProgress(): void {

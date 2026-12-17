@@ -317,10 +317,16 @@ export function validateSave(body) {
   return { save: { who, iid, seq, save } };
 }
 
+function saveVersion(column) {
+  return `(CASE WHEN json_valid(${column}) THEN coalesce(json_extract(${column}, '$.version'), 0) ELSE 0 END)`;
+}
+
 /**
  * One row per alias and install. A post replaces the install's row only when its
  * sequence number is higher, so a delayed older post never overwrites a newer
- * save. Returns whether the post was stored.
+ * save, and only when its save version is not lower, so an old client still
+ * writing an earlier save format can never replace a migrated save. Returns
+ * whether the post was stored.
  */
 export function storeSave(db, { who, iid, seq, save }, now = new Date()) {
   const out = db
@@ -328,18 +334,24 @@ export function storeSave(db, { who, iid, seq, save }, now = new Date()) {
       `INSERT INTO saves (who, install, seq, updated_at, save) VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (who, install) DO UPDATE
        SET seq = excluded.seq, updated_at = excluded.updated_at, save = excluded.save
-       WHERE excluded.seq > saves.seq`,
+       WHERE excluded.seq > saves.seq
+         AND ${saveVersion("excluded.save")} >= ${saveVersion("saves.save")}`,
     )
     .run(who, iid, seq, now.toISOString(), save);
   return out.changes > 0;
 }
 
-/** The latest save posted under an alias, from any of its installs. */
+/**
+ * The save restored under an alias, from any of its installs: the newest save of
+ * the highest save version, so an install still on an older client never beats
+ * a migrated save whatever the timestamps.
+ */
 export function latestSave(db, who) {
   return (
     db
       .prepare(
-        "SELECT save, updated_at AS at FROM saves WHERE who = ? ORDER BY updated_at DESC LIMIT 1",
+        `SELECT save, updated_at AS at FROM saves WHERE who = ?
+         ORDER BY ${saveVersion("save")} DESC, updated_at DESC LIMIT 1`,
       )
       .get(who) ?? null
   );

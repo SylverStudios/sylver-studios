@@ -429,8 +429,8 @@ async function openPage(browser, size, save, extra = "") {
   }
   const [t, r, b, l] = size.safe;
   const store = save
-    ? `localStorage.setItem("gigavirus.save", ${JSON.stringify(JSON.stringify(save))});`
-    : `localStorage.removeItem("gigavirus.save");`;
+    ? `localStorage.setItem("gigavirus.save.v3", ${JSON.stringify(JSON.stringify(save))});`
+    : `localStorage.removeItem("gigavirus.save.v3"); localStorage.removeItem("gigavirus.save");`;
   const source = `(() => {
     try { ${store} } catch {}
     const raf = window.requestAnimationFrame.bind(window);

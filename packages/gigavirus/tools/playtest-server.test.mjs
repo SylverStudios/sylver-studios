@@ -22,6 +22,10 @@ import {
   validateBatch,
   validateSave,
 } from "./playtest-server.mjs";
+import { SaveSync } from "../src/game/telemetry/saves.ts";
+import { buyGene } from "../src/sim/meta/genes.ts";
+import { RJ_SERVER_LATEST } from "../src/sim/meta/rjSaves.fixture.ts";
+import { LEGACY_SAVE_KEY, SAVE_KEY, SaveStore } from "../src/sim/save.ts";
 
 const SID = "session0001";
 const IID = "install0001";
@@ -545,6 +549,112 @@ describe("tester saves", () => {
     expect(latestSave(db, "RJ")).toEqual({ save: "eight", at: "2026-12-17T01:00:00.000Z" });
     expect(storeSave(db, { who: "RJ", iid: IID, seq: 9, save: "nine" }, at(4))).toBe(true);
     expect(latestSave(db, "RJ").save).toBe("nine");
+  });
+});
+
+function memStorage() {
+  const mem = new Map();
+  return {
+    mem,
+    getItem: (k) => mem.get(k) ?? null,
+    setItem: (k, v) => void mem.set(k, v),
+    removeItem: (k) => void mem.delete(k),
+  };
+}
+
+function saveServer(db, clock) {
+  return {
+    get: async (url) => {
+      const row = latestSave(db, new URL(url).searchParams.get("who"));
+      return row
+        ? { ok: true, status: 200, text: JSON.stringify({ ok: true, ...row }) }
+        : { ok: false, status: 404, text: "{}" };
+    },
+    post: async (_url, body) => {
+      const checked = validateSave(JSON.parse(body));
+      const stored = checked.save ? storeSave(db, checked.save, clock()) : false;
+      return { ok: Boolean(checked.save), status: 200, text: JSON.stringify({ ok: true, stored }) };
+    },
+  };
+}
+
+function oldClientPost(iid, seq, save) {
+  return { who: "RJ", iid, seq, save: JSON.stringify(save) };
+}
+
+describe("tester saves across save versions", () => {
+  it("never let an older save version replace a newer one from the same install", () => {
+    const db = openStore(":memory:");
+    const v3 = JSON.stringify({ version: 3, stats: { runs: 7 } });
+    const v2 = JSON.stringify({ version: 2, stats: { runs: 1 } });
+    expect(storeSave(db, { who: "RJ", iid: IID, seq: 5, save: v3 }, at(1))).toBe(true);
+    expect(storeSave(db, { who: "RJ", iid: IID, seq: 9, save: v2 }, at(2))).toBe(false);
+    expect(latestSave(db, "RJ").save).toBe(v3);
+    const v4 = JSON.stringify({ version: 4, stats: { runs: 8 } });
+    expect(storeSave(db, { who: "RJ", iid: IID, seq: 10, save: v4 }, at(3))).toBe(true);
+    expect(latestSave(db, "RJ").save).toBe(v4);
+  });
+
+  it("restore the newest save of the highest version across installs, whatever the timestamps", () => {
+    const db = openStore(":memory:");
+    const v3 = JSON.stringify({ version: 3, stats: { runs: 7 } });
+    storeSave(db, { who: "RJ", iid: "installA01", seq: 1, save: v3 }, at(1));
+    storeSave(
+      db,
+      { who: "RJ", iid: "installB01", seq: 1, save: JSON.stringify({ version: 2 }) },
+      at(5),
+    );
+    expect(latestSave(db, "RJ")).toEqual({ save: v3, at: "2026-12-17T01:00:00.000Z" });
+    const newer = JSON.stringify({ version: 3, stats: { runs: 9 } });
+    storeSave(db, { who: "RJ", iid: "installC01", seq: 1, save: newer }, at(3));
+    expect(latestSave(db, "RJ").save).toBe(newer);
+  });
+
+  it("keeps RJ's migrated, spent save through an old client's run start and another install", async () => {
+    const db = openStore(":memory:");
+    let hour = 0;
+    const clock = () => at(++hour);
+    const server = saveServer(db, clock);
+    const phone = memStorage();
+    phone.setItem(LEGACY_SAVE_KEY, RJ_SERVER_LATEST);
+    const store = new SaveStore(phone);
+    expect(store.data.meta.dna).toBe(71);
+    expect(buyGene(store.data.meta, "membrane")).toMatchObject({ ok: true, cost: 20 });
+    store.save();
+    const sync = new SaveSync(
+      "http://local/api/playtest/save",
+      server,
+      { iid: "phoneA0001", who: "RJ" },
+      () => 100,
+    );
+    expect(await sync.push(store.data)).toBe(true);
+
+    const fresh = { version: 2, stats: { runs: 1, deaths: 0 }, meta: { dna: 0 } };
+    phone.setItem(LEGACY_SAVE_KEY, JSON.stringify(fresh));
+    await server.post("", JSON.stringify({ v: 1, ...oldClientPost("phoneA0001", 900, fresh) }));
+    await server.post("", JSON.stringify({ v: 1, ...oldClientPost("tabletB001", 1000, fresh) }));
+
+    const expected = { dna: 51, genes: { quick: 1, reroll: 1, membrane: 1 } };
+    const reopened = new SaveStore(phone);
+    expect(reopened.data.meta).toMatchObject(expected);
+    expect(reopened.data.stats.runs).toBe(7);
+
+    const blank = memStorage();
+    const disk = {
+      read: () => blank.getItem(SAVE_KEY),
+      write: (text) => {
+        blank.setItem(SAVE_KEY, text);
+        return true;
+      },
+    };
+    const other = new SaveSync("http://local/api/playtest/save", server, {
+      iid: "laptopC001",
+      who: "RJ",
+    });
+    const restored = await other.restore(disk, () => false);
+    expect(restored?.meta).toMatchObject(expected);
+    expect(new SaveStore(blank).data.meta).toMatchObject(expected);
+    expect(new SaveStore(blank).data.stats.runs).toBe(7);
   });
 });
 

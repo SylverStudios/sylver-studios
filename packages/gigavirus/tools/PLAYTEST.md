@@ -81,15 +81,24 @@ the game also keeps their save on the playtest server:
   least one run. There is one row per alias and install. Each post carries a
   sequence number that only grows, and the server keeps an install's post only
   if its number is higher than the one stored, so a delayed older post never
-  replaces a newer save.
+  replaces a newer save. It also refuses a post whose save version is lower
+  than the stored one, so a stale cached client still writing an older save
+  format can never replace a migrated save.
 - On a page load with no save on disk at all (such as the first visit to a new
-  address), it asks for the alias's latest stored save, from any install. Just
+  address), it asks for the alias's stored save from any install: the newest
+  one of the highest save version, so an install still on an old client never
+  wins over a migrated save whatever the timestamps. Just
   before writing, it checks that the disk still has no save and that no run has
   started. It writes the save, reads it back, and only then reloads the page
   once to load it.
 - A save already on disk is never replaced, including a reset one or one that
   storage can read but not write, and nothing is posted or fetched without an
   alias.
+- Saves from version 3 on live under the browser key `gigavirus.save.v3`. The
+  first load on a version-3 build imports the old `gigavirus.save` once; that
+  key is never read again or written, so an old cached build that still writes
+  it cannot erase the migrated save. Reset writes a fresh save rather than
+  deleting it, so the old one is not imported again.
 
 To move a tester to a new address: have them open the old address once on the
 build with this feature (with their alias remembered or in `?who=`). Then give
