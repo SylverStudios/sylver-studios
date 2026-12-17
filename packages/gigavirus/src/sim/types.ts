@@ -120,6 +120,7 @@ export interface StageDef {
   viewFloor?: { from: number; span: number };
   feedGrowthScale?: number;
   feedPace?: FeedPace;
+  feedSpill?: number;
   threats?: "dish" | "vein" | "cortex";
 }
 
@@ -171,6 +172,14 @@ export interface DirectorTuning {
   recycleEvery: number;
   reserveMin: number;
   reserveMax: number;
+  residents: Readonly<Record<string, number>>;
+  residentNear: readonly [number, number];
+  residentFar: number;
+  residentApart: number;
+  patrolAhead: number;
+  patrolAccel: number;
+  patrolSpeed: number;
+  debutClear: boolean;
   /**
    * Edge recycling of one species at its native sizes over a window of progress, in place of
    * `recycleSpecies` there: whenever fewer than `redInView` red bodies are on screen, every

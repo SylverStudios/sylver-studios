@@ -73,7 +73,7 @@ describe("Vein size windows", () => {
     expect(stageById("vein").director?.largerShareEnd).toBe(0.38);
   });
 
-  it("open the Vein with a 12 s grace and 7 s fade, leaving the Dish on the default", () => {
+  it("open the Vein with a 12 s grace and 7 s fade, apart from the Dish's 5 s pocket", () => {
     const vein = new Sim({ seed: 2, stageId: "vein" });
     vein.godMode = true;
     holdAt(vein, 0, 11.9);
@@ -83,7 +83,8 @@ describe("Vein size windows", () => {
     expect(vein.graceRadius()).toBeGreaterThan(0);
     holdAt(vein, 0, 7);
     expect(vein.graceRadius()).toBe(0);
-    expect(stageById("dish").director?.graceTime).toBeUndefined();
+    expect(stageById("dish").director?.graceTime).toBe(5);
+    expect(stageById("dish").director?.graceFadeTime).toBe(4);
     expect(TUNING.director.graceTime).toBe(20);
     expect(TUNING.director.graceFadeTime).toBe(15);
   });

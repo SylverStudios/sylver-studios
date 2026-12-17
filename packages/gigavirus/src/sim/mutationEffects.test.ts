@@ -356,7 +356,10 @@ describe("Endless Hunger", () => {
     expect(first.some((e) => e.type === "frenzyEnd")).toBe(false);
     expect(sim.mut.hungry).toBe(true);
     expect(sim.frenzyRingFill()).toBeGreaterThan(0.85);
-    stepN(sim, 60, right);
+    for (let i = 0; i < 60; i++) {
+      stepN(sim, 1, right);
+      sim.clearCreatures();
+    }
     expect(sim.player.frenzy).toBe(3);
     const eat = feedAtPlayer(sim);
     expect(eat.some((e) => e.type === "eat" && e.frenzy === 4)).toBe(true);
