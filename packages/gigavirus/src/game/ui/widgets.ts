@@ -177,7 +177,7 @@ export interface ButtonOptions {
 
 const BUTTONS = new WeakSet<Phaser.GameObjects.GameObject>();
 
-function isButton(o: Phaser.GameObjects.GameObject): o is PixelButton {
+export function isPixelButton(o: Phaser.GameObjects.GameObject): o is PixelButton {
   return BUTTONS.has(o);
 }
 
@@ -205,7 +205,7 @@ function targetAt(
     return false;
   }
   if (o.input?.enabled) {
-    if (isButton(o)) {
+    if (isPixelButton(o)) {
       if (o.faceContains(wx, wy)) {
         return true;
       }
@@ -337,6 +337,10 @@ export class PixelButton extends Phaser.GameObjects.Container {
     });
     BUTTONS.add(this);
     scene.add.existing(this);
+  }
+
+  get isFocused(): boolean {
+    return this.focused;
   }
 
   faceContains(wx: number, wy: number): boolean {

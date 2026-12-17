@@ -3,6 +3,7 @@ import { mutationById } from "../../sim/mutations.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { COLORS, MenuNav, PixelButton, nine, pixelText, touchUnits } from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
@@ -62,6 +63,7 @@ export class PauseScene extends Phaser.Scene {
     dim.setInteractive();
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 200 });
+    const view = new MenuView(this);
     const pw = Math.min(150, L.uiW - 16);
     const rowH = Math.max(18, touchUnits(44));
     const ph = 42 + 4 * (rowH + 3) + rowH / 2 + 46;
@@ -145,6 +147,7 @@ export class PauseScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.input.keyboard?.removeAllListeners(),
     );
+    view.fit();
   }
 
   private resume(): void {

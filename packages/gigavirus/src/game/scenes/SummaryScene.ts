@@ -10,6 +10,7 @@ import { describeUnlock } from "../meta.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
 import { DnaCounter, burst, ensureMetaTextures, formatDna, sfx } from "../ui/metaUi.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { COLORS, MenuNav, PixelButton, countUp, nine, pixelText } from "../ui/widgets.ts";
 import { activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
@@ -34,6 +35,7 @@ export class SummaryScene extends Phaser.Scene {
   private revealQueue: Array<Unlock> = [];
   private advanceReveal: (() => void) | null = null;
   private fast = false;
+  private view!: MenuView;
 
   constructor() {
     super("Summary");
@@ -68,6 +70,7 @@ export class SummaryScene extends Phaser.Scene {
     dim.setInteractive();
     dim.on("pointerdown", () => this.hurry());
     this.tweens.add({ targets: dim, alpha: 1, duration: 400 });
+    this.view = new MenuView(this);
     if (!sim) {
       return;
     }
@@ -340,6 +343,7 @@ export class SummaryScene extends Phaser.Scene {
       this.time.timeScale = 1;
       this.tweens.timeScale = 1;
     });
+    this.view.fit();
   }
 
   private hurry(): void {
@@ -493,7 +497,7 @@ export class SummaryScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     const text = describeUnlock(unlock);
-    const layer = this.add.container(0, 0).setDepth(100);
+    const layer = this.view.pin(this.add.container(0, 0).setDepth(100));
     const shade = this.add.rectangle(0, 0, L.w, L.h, 0x02_05_06, 0.78).setOrigin(0, 0);
     shade.setInteractive();
     const cw = Math.min(180, L.uiW - 24);

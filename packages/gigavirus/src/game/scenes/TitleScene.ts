@@ -8,8 +8,9 @@ import { strainById } from "../../sim/meta/strains.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { DnaCounter, ensureMetaTextures, goScene, sfx } from "../ui/metaUi.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { COLORS, MenuNav, PixelButton, pixelText, touchUnits } from "../ui/widgets.ts";
-import { TAGLINE, logoScale } from "./PreloadScene.ts";
+import { logoScale } from "./PreloadScene.ts";
 import { colony3Start } from "./Colony3Scene.ts";
 import { transitionBusy, transitionTo } from "./TransitionScene.ts";
 
@@ -78,6 +79,7 @@ export class TitleScene extends Phaser.Scene {
   private logoBase = 1;
   private t = 0;
   private leaving = false;
+  private view!: MenuView;
 
   constructor() {
     super("Title");
@@ -148,16 +150,8 @@ export class TitleScene extends Phaser.Scene {
     const u = L.ui;
     const safe = L.safe;
     const portrait = L.portrait;
-    const shade = this.add.image(0, 0, "fx.vignette").setOrigin(0, 0).setDisplaySize(L.w, L.h);
-    void shade;
-    const tagline = pixelText(this, L.w / 2, 0, TAGLINE, {
-      size: 1,
-      outline: true,
-      color: 0xbf_e9_e0,
-      maxWidth: Math.min(L.w * 0.86, 260 * u),
-      align: 1,
-      originY: 0,
-    });
+    this.add.image(0, 0, "fx.vignette").setOrigin(0, 0).setDisplaySize(L.w, L.h);
+    this.view = new MenuView(this);
     const meta = services.save.data.meta;
     const resLocked = meta.resistanceMax <= 0;
     const smallW = Math.min(78, Math.floor((L.uiW - 16) / 2) - 2);
@@ -182,14 +176,7 @@ export class TitleScene extends Phaser.Scene {
     this.logoBase = hasLogo ? logoScale(portrait ? 0.86 : 0.6) : 1;
     const footTop = L.h - safe.bottom - 16 * u;
     const spare = (): number =>
-      footTop -
-      safe.top -
-      4 * u -
-      logoFh * this.logoBase -
-      7 * u -
-      tagline.height -
-      13 * u -
-      blockH;
+      footTop - safe.top - 4 * u - logoFh * this.logoBase - 13 * u - blockH;
     while (hasLogo && spare() < 0 && this.logoBase > 1) {
       this.logoBase--;
     }
@@ -198,7 +185,9 @@ export class TitleScene extends Phaser.Scene {
     const logoY = portrait
       ? Math.min(L.h * 0.24, safe.top + 4 * u + free * 0.5 + logoH / 2)
       : safe.top + 4 * u + free * 0.4 + logoH / 2;
-    const glow = this.add.image(L.w / 2, logoY, "fx.glow").setBlendMode(Phaser.BlendModes.ADD);
+    const glow = this.view.decorate(
+      this.add.image(L.w / 2, logoY, "fx.glow").setBlendMode(Phaser.BlendModes.ADD),
+    );
     glow
       .setTint(COLORS.magenta)
       .setAlpha(0.2)
@@ -214,13 +203,9 @@ export class TitleScene extends Phaser.Scene {
         color: COLORS.magenta,
       });
     }
-    tagline.y = Math.round(logoY + logoH / 2 + 5 * u);
-    this.children.bringToTop(tagline);
-    quietPatch(this, tagline);
-
-    const afterTag = tagline.y + tagline.height + 13 * u;
-    const room = Math.max(0, footTop - afterTag - blockH);
-    const top = afterTag + room * (portrait ? 0.45 : 0.3);
+    const afterLogo = Math.round(logoY + logoH / 2 + 13 * u);
+    const room = Math.max(0, footTop - afterLogo - blockH);
+    const top = afterLogo + room * (portrait ? 0.45 : 0.3);
     const playY = top + (playH * u) / 2;
     const items: Array<PixelButton> = [];
     const play = new PixelButton(this, L.w / 2, playY, "PLAY", () => this.play(), {
@@ -317,17 +302,17 @@ export class TitleScene extends Phaser.Scene {
     });
 
     const s = services.save.data.stats;
-    const foot =
-      s.runs > 0
-        ? `BEST ${s.bestScore.toLocaleString("en-US")}   RUNS ${s.runs}   WINS ${s.wins}`
-        : "A VIRUS IN A PETRI DISH";
     this.buildDna();
-    const footer = pixelText(this, L.w / 2, L.h - safe.bottom - 10 * u, foot, {
-      size: 1,
-      outline: true,
-      color: COLORS.dim,
-    });
-    quietPatch(this, footer);
+    if (s.runs > 0) {
+      const foot = `BEST ${s.bestScore.toLocaleString("en-US")}   RUNS ${s.runs}   WINS ${s.wins}`;
+      const footer = pixelText(this, L.w / 2, L.h - safe.bottom - 10 * u, foot, {
+        size: 1,
+        outline: true,
+        color: COLORS.dim,
+      });
+      quietPatch(this, footer);
+    }
+    this.view.fit();
   }
 
   private resInfo: Phaser.GameObjects.BitmapText | null = null;

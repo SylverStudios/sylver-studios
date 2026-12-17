@@ -3,8 +3,25 @@ import { STRAINS, unlockLabel } from "../../sim/meta/strains.ts";
 import type { StrainDef } from "../../sim/meta/strains.ts";
 import { haptic, services } from "../services.ts";
 import { MenuBackdrop, burst, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
+import { MenuView } from "../ui/menuView.ts";
 import { COLORS, badgeChip, bindPress, nine, pixelText } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
+
+interface TextBlock {
+  name: Phaser.GameObjects.BitmapText;
+  tag: Phaser.GameObjects.BitmapText;
+  lines: Array<Phaser.GameObjects.BitmapText>;
+  tagStep: number;
+  h: number;
+}
+
+interface Shape {
+  cw: number;
+  ch: number;
+  ch0: number;
+  side: boolean;
+  stack: boolean;
+}
 
 interface Card {
   def: StrainDef;
@@ -18,6 +35,7 @@ interface Card {
 
 export class StrainsScene extends Phaser.Scene {
   private backdrop!: MenuBackdrop;
+  private view!: MenuView;
   private cards: Array<Card> = [];
   private focus = 0;
   private leaving = false;
@@ -35,31 +53,55 @@ export class StrainsScene extends Phaser.Scene {
     const L = services.layout;
     const u = L.ui;
     this.backdrop = new MenuBackdrop(this);
+    this.view = new MenuView(this);
     const header = menuHeader(this, "STRAINS", COLORS.pink, () => this.back(), null);
     const meta = services.save.data.meta;
-    const cols = L.uiW >= 440 ? 4 : 2;
+    const s = L.safeUi();
+    const availW = L.uiW - 2 * Math.max(s.left, s.right);
+    const cols = availW >= 440 ? 4 : 2;
     const rows = Math.ceil(STRAINS.length / cols);
     const gap = 5;
     const top = header.bottom + 6 * u;
     const bottom = L.h - L.safe.bottom - 14 * u;
     const availH = Math.floor((bottom - top) / u);
     const fitH = Math.floor((availH - (rows - 1) * gap) / rows);
-    const side = fitH < 130;
-    const cw = Math.min(side ? 176 : 112, Math.floor((L.uiW - 12 - (cols - 1) * gap) / cols));
-    const ch = Math.min(side ? 100 : 176, fitH);
+    const colW = Math.floor((availW - 12 - (cols - 1) * gap) / cols);
+    const side = fitH < 130 && Math.min(176, colW) >= 122;
+    const cw = Math.min(side ? 176 : 112, colW);
+    const ch0 = Math.min(side ? 100 : 176, fitH);
+    const unlocked = STRAINS.map((def) => meta.strains.includes(def.id));
+    const blocks = STRAINS.map((def, i) => this.cardText(def, unlocked[i] ?? false, cw, side));
+    const lead = STRAINS.map((def) => (side ? 6 * u : 10 * u + this.artPx(def, ch0, side)));
+    const probe = pixelText(this, 0, 0, "SELECTED", { bold: true, outline: true });
+    const badgeW = probe.width;
+    const badgeH = probe.height;
+    probe.destroy();
+    const stack = side && blocks.some((b) => b.name.width + 3 * u + badgeW > (cw - 62) * u);
+    let ch = ch0;
+    for (const [i, b] of blocks.entries()) {
+      const textH = side && unlocked[i] && b.h > (ch0 - 11) * u ? b.h - b.tagStep : b.h;
+      const tail = side ? 5 * u : 9 * u + b.name.height / 2;
+      ch = Math.max(ch, Math.ceil(((lead[i] ?? 0) + textH + tail) / u));
+      if (stack) {
+        ch = Math.max(ch, Math.ceil((this.artPx(STRAINS[i], ch0, side) + 2 * badgeH) / u) + 2);
+      }
+    }
+    const shape = { cw, ch, ch0, side, stack };
+    const gridH = (rows * ch + (rows - 1) * gap) * u;
     const gx = L.w / 2 - ((cols * cw + (cols - 1) * gap) * u) / 2;
-    const gy = top + Math.max(0, (bottom - top - (rows * ch + (rows - 1) * gap) * u) / 2);
+    const gy = top + Math.max(0, (bottom - top - gridH) / 2);
     for (const [i, def] of STRAINS.entries()) {
       const col = i % cols;
       const row = Math.floor(i / cols);
       const x = gx + (col * (cw + gap) + cw / 2) * u;
       const y = gy + (row * (ch + gap) + ch / 2) * u;
-      this.cards.push(this.makeCard(def, i, x, y, cw, ch, meta.strains.includes(def.id), side));
+      const block = blocks[i];
+      this.cards.push(this.makeCard(def, i, x, y, shape, block, unlocked[i] ?? false));
     }
     const hint = pixelText(
       this,
       L.w / 2,
-      L.h - L.safe.bottom - 7 * u,
+      Math.max(L.h - L.safe.bottom - 7 * u, gy + gridH + 7 * u),
       L.touch ? "Tap a strain to play as it" : "Click a strain, or arrows + Enter",
       { color: COLORS.dim, outline: true },
     );
@@ -104,35 +146,93 @@ export class StrainsScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.rebuild, this);
       this.input.keyboard?.removeAllListeners();
     });
+    this.view.fit();
   }
 
   private readonly rebuild = (): void => {
     this.scene.restart();
   };
 
+  private artPx(def: StrainDef, ch0: number, side: boolean): number {
+    const u = services.layout.ui;
+    const art = services.art.get(`player.${def.id}.t2`);
+    const bodyPx = side ? Math.min(44, ch0 * 0.5) : Math.min(56, ch0 * 0.32);
+    return art.fh * Math.max(1, Math.round((bodyPx * u) / art.fh));
+  }
+
+  private cardText(def: StrainDef, unlocked: boolean, cw: number, side: boolean): TextBlock {
+    const u = services.layout.ui;
+    const accent = def.colors[1] ?? COLORS.pink;
+    const textX = side ? -(cw / 2) * u + 56 * u : 0;
+    const inner = side ? (cw - 62) * u : (cw - 10) * u;
+    const originX = side ? 0 : 0.5;
+    const align = side ? 0 : 1;
+    let y = 0;
+    const name = pixelText(this, textX, y, unlocked ? def.name.toUpperCase() : "???", {
+      bold: true,
+      outline: true,
+      color: unlocked ? accent : COLORS.dim,
+      originX,
+      originY: 0,
+    });
+    y += name.height + 1 * u;
+    const tag = pixelText(this, textX, y, unlocked ? def.tagline : "Locked", {
+      color: COLORS.dim,
+      originX,
+      originY: 0,
+      maxWidth: inner,
+      align,
+    });
+    const tagStep = tag.height + (side ? 2 : 4) * u;
+    y += tagStep;
+    const lines: Array<Phaser.GameObjects.BitmapText> = [];
+    if (unlocked) {
+      for (const rule of def.rules) {
+        const t = pixelText(this, textX, y, rule, {
+          color: 0xd8_f3_ee,
+          originX,
+          originY: 0,
+          maxWidth: inner,
+          align,
+        });
+        y += t.height + (side ? 0 : 2) * u;
+        lines.push(t);
+      }
+    } else {
+      const t = pixelText(this, textX, y, `Unlock: ${unlockLabel(def)}`, {
+        color: COLORS.gold,
+        originX,
+        originY: 0,
+        maxWidth: inner,
+        align,
+      });
+      y += t.height;
+      lines.push(t);
+    }
+    return { name, tag, lines, tagStep, h: y };
+  }
+
   private makeCard(
     def: StrainDef,
     i: number,
     x: number,
     cardY: number,
-    cw: number,
-    ch: number,
+    shape: Shape,
+    block: TextBlock,
     unlocked: boolean,
-    side: boolean,
   ): Card {
+    const { cw, ch, ch0, side, stack } = shape;
     const u = services.layout.ui;
     const meta = services.save.data.meta;
     const panel = nine(this, "ui.panel", 0, 0, cw, ch);
     const parts: Array<Phaser.GameObjects.GameObject> = [panel];
-    const accent = def.colors[1] ?? COLORS.pink;
     const glow = this.add
       .image(0, 0, "fx.glow")
       .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(def.colors[0] ?? COLORS.magenta)
       .setAlpha(unlocked ? 0.35 : 0.05);
     const art = services.art.get(`player.${def.id}.t2`);
-    const bodyPx = side ? Math.min(44, ch * 0.5) : Math.min(56, ch * 0.32);
-    const scale = Math.max(1, Math.round((bodyPx * u) / art.fh));
+    const scale = this.artPx(def, ch0, side) / art.fh;
     const body = this.add.sprite(0, 0, art.tex, 0).setScale(scale);
     if (art.anim) {
       body.play(art.anim);
@@ -148,66 +248,31 @@ export class StrainsScene extends Phaser.Scene {
       const lock = this.add.image(bodyX, bodyY, "fx.lock").setScale(u * 2);
       parts.push(lock);
     }
-    const textX = side ? -(cw / 2) * u + 56 * u : 0;
-    const inner = side ? (cw - 62) * u : (cw - 10) * u;
-    const originX = side ? 0 : 0.5;
-    const align = side ? 0 : 1;
-    let y = side ? -(ch / 2) * u + 6 * u : bodyY + (art.fh * scale) / 2 + 4 * u;
-    const name = pixelText(this, textX, y, unlocked ? def.name.toUpperCase() : "???", {
-      bold: true,
-      outline: true,
-      color: unlocked ? accent : COLORS.dim,
-      originX,
-      originY: 0,
-    });
-    y += name.height + 1 * u;
-    parts.push(name);
-    const tag = pixelText(this, textX, y, unlocked ? def.tagline : "Locked", {
-      color: COLORS.dim,
-      originX,
-      originY: 0,
-      maxWidth: inner,
-      align,
-    });
-    const tagStep = tag.height + (side ? 2 : 4) * u;
-    y += tagStep;
-    parts.push(tag);
-    if (unlocked) {
-      const lines: Array<Phaser.GameObjects.BitmapText> = [];
-      for (const rule of def.rules) {
-        const t = pixelText(this, textX, y, rule, {
-          color: 0xd8_f3_ee,
-          originX,
-          originY: 0,
-          maxWidth: inner,
-          align,
-        });
-        y += t.height + (side ? 0 : 2) * u;
-        lines.push(t);
-      }
-      if (side && y > (ch / 2 - 5) * u) {
-        tag.setVisible(false);
-        for (const t of lines) {
-          t.y -= tagStep;
-        }
-      }
-      parts.push(...lines);
-    } else {
-      const t = pixelText(this, textX, y, `Unlock: ${unlockLabel(def)}`, {
-        color: COLORS.gold,
-        originX,
-        originY: 0,
-        maxWidth: inner,
-        align,
-      });
-      parts.push(t);
+    const { name, tag, lines, tagStep } = block;
+    const y0 = side ? -(ch / 2) * u + 6 * u : bodyY + (art.fh * scale) / 2 + 4 * u;
+    for (const t of [name, tag, ...lines]) {
+      t.y += y0;
     }
-    const badgeY = side ? name.y + name.height / 2 : (ch / 2 - 9) * u;
-    const badge = pixelText(this, side ? (cw / 2 - 6) * u : 0, badgeY, "", {
+    if (unlocked && side && y0 + block.h > (ch / 2 - 5) * u) {
+      tag.setVisible(false);
+      for (const t of lines) {
+        t.y -= tagStep;
+      }
+    }
+    parts.push(name, tag, ...lines);
+    const badgeX = stack ? bodyX : side ? (cw / 2 - 6) * u : 0;
+    const badge = pixelText(this, badgeX, 0, "SELECTED", {
       bold: true,
       outline: true,
-      originX: side ? 1 : 0.5,
+      originX: side && !stack ? 1 : 0.5,
     });
+    badge.y = Math.round(
+      stack
+        ? (ch / 2 - 5) * u - badge.height / 2
+        : side
+          ? name.y + name.height / 2
+          : (ch / 2 - 9) * u,
+    );
     parts.push(badge);
     if (unlocked && !meta.seenUnlocks.includes(`strain:${def.id}`) && def.id !== "classic") {
       const fresh = badgeChip(this, (cw / 2 - 4) * u, -(ch / 2) * u, "NEW");
