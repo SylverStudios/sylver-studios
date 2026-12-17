@@ -88,6 +88,13 @@ export const STAGES: ReadonlyArray<StageDef> = [
     twist: "current",
     threats: "vein",
     feedGrowthScale: 0.72,
+    debuts: {
+      redcell: { ratio: 1.45, from: 11 },
+      lymphocyte: { ratio: 1.6 },
+      neutrophil: { ratio: 1.75 },
+      bcell: { ratio: 1.9 },
+      monocyte: { ratio: 2.05 },
+    },
     feedPace: {
       edges: [15, 22.5, 32.5, 47.5],
       gains: [0.95, 0.82, 1.25, 2.25, 0.68],

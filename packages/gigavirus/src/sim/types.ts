@@ -138,6 +138,12 @@ export interface StageDef {
   /** From `from` progress on, the camera's short axis spans at least `span` player radii. */
   viewFloor?: { from: number; span: number };
   feedGrowthScale?: number;
+  /**
+   * The first readable example of each class, by species: its radius over the swimmer's when it
+   * is first shown (`ratio`), prepared out of view once she reaches radius `from`. Only that
+   * example is sized, and the class is announced on it alone, while it is still red.
+   */
+  debuts?: Readonly<Record<string, { ratio: number; from?: number }>>;
   feedPace?: FeedPace;
   feedSpill?: number;
   sizeSpeed?: SizeSpeed;

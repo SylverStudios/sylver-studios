@@ -25,6 +25,8 @@ export interface DirectorHost {
   graceR: number;
   graceHold: boolean;
   seenThreats: ReadonlySet<string>;
+  /** Whether a class's prepared first example is out and not yet announced, so no other comes. */
+  debutHeld?(id: string): boolean;
   time?: number;
   introduced?: ReadonlyMap<string, number>;
   spared?(id: number): boolean;
@@ -53,8 +55,16 @@ export function aliveCap(
 }
 
 const VARIANCE_MIN = 0.8;
-const VARIANCE_MAX = 1.25;
+export const VARIANCE_MAX = 1.25;
 const INTRO_SLACK = 0.12;
+/**
+ * A stage's debut examples: sized `lead` over their ratio for the growth before she sees them,
+ * replaced once they fall `slack` under or stay unseen for `wait` seconds. Off restores the
+ * plain spawns.
+ */
+export const DEBUT = { on: true, lead: 1.01, slack: 0.05, wait: 8 };
+/** Where a stage's prepared first example comes in: the view edge ahead of her, off her line. */
+const DEBUT_AIM = { lean: 2, spread: 0.6, inboard: 0 };
 const BRING_RED = 1.08;
 const BRING_SHOULDER = [0.35, 0.9] as const;
 const BRING_NEAR = [0.12, 0.35] as const;
@@ -121,6 +131,15 @@ function introducible(host: DirectorHost, def: SpeciesDef, gap: number): boolean
   );
 }
 
+/** A class the stage debuts only on a red example, whose largest body is already food for her. */
+function outgrown(host: DirectorHost, def: SpeciesDef): boolean {
+  return (
+    DEBUT.on &&
+    host.stage.debuts?.[def.id] !== undefined &&
+    bodyRadius(def) * VARIANCE_MAX < host.edibleR
+  );
+}
+
 function unlocked(
   host: DirectorHost,
   def: SpeciesDef,
@@ -128,7 +147,7 @@ function unlocked(
   introGap: number,
 ): boolean {
   const gate = def.minProgress ?? 0;
-  if (host.progress < gate || (gate > 0 && host.graceHold)) {
+  if (host.progress < gate || (gate > 0 && host.graceHold) || host.debutHeld?.(def.id)) {
     return false;
   }
   if (gate > 0 && !introducible(host, def, introGap)) {
@@ -139,7 +158,7 @@ function unlocked(
   }
   return ladder.every((d) => {
     const g = d.minProgress ?? 0;
-    return g <= 0 || g >= gate || host.seenThreats.has(d.id);
+    return g <= 0 || g >= gate || host.seenThreats.has(d.id) || outgrown(host, d);
   });
 }
 
@@ -288,6 +307,7 @@ export class Director {
       this.bringHunter(host, call);
     }
     this.recycleLarger(host, dt);
+    this.prepareDebut(host);
     this.ensureEdibleNearby(host);
     const inView = host.bossActive ? t.inViewMin : this.countInView(host);
     if (inView < t.inViewMin) {
@@ -406,6 +426,34 @@ export class Director {
         r: this.rng.range(low, high),
         aim: native ? n.place : undefined,
       });
+    }
+  }
+
+  /** Brings the next class the stage debuts in at the view edge ahead of her as soon as its gate opens, unless she has outgrown it. */
+  private prepareDebut(host: DirectorHost): void {
+    const debuts = DEBUT.on ? host.stage.debuts : undefined;
+    if (!debuts || host.bossActive) {
+      return;
+    }
+    const ladder = host.stage.ladder
+      .flatMap((id) => speciesById(id) ?? [])
+      .filter((def) => def.id !== host.stage.moteSpecies);
+    for (const def of ladder) {
+      const plan = debuts[def.id];
+      const size = plan
+        ? Math.min(plan.ratio * host.playerR * DEBUT.lead, bodyRadius(def) * VARIANCE_MAX)
+        : 0;
+      if (
+        plan &&
+        size >= host.edibleR &&
+        (def.minProgress ?? 0) > 0 &&
+        !host.seenThreats.has(def.id) &&
+        this.countAlive(host, def.id) < aliveCap(host, def) &&
+        unlocked(host, def, ladder, this.tuning(host).introGap)
+      ) {
+        this.spawnAtEdge(host, { def, r: bodyRadius(def), aim: DEBUT_AIM });
+        return;
+      }
     }
   }
 
@@ -1088,7 +1136,12 @@ export class Director {
     if (!choice) {
       return;
     }
-    if (!initial && this.introducing(host, choice.def) && this.spawnAtEdge(host, choice)) {
+    const debut = DEBUT.on && host.stage.debuts?.[choice.def.id] ? DEBUT_AIM : undefined;
+    if (
+      !initial &&
+      this.introducing(host, choice.def) &&
+      this.spawnAtEdge(host, { ...choice, aim: debut })
+    ) {
       return;
     }
     const dangerous = choice.r >= host.edibleR;

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { DEBUT } from "./director.ts";
 import { len } from "./math.ts";
 import { stepPlayerVelocity } from "./player.ts";
 import { Sim } from "./sim.ts";
@@ -2273,6 +2274,10 @@ function lockRepro(
 
 describe("Vein dispatch", () => {
   it("sends one red hunter, after two quiet seconds, from off screen to a shoulder ahead of her, and it tells", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const sent = steadyLanes(() =>
       veinGrowth(0.51, () => dispatches(veinAt(20, ["neutrophil"]), 30)),
     );
@@ -2394,6 +2399,10 @@ describe("Vein dispatch's band-5 keeper", () => {
   });
 
   it("in band 5 lets only its own attacks hold the quiet, not an ambient one", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     expect(steadyLanes(() => ambientSends(40))).toHaveLength(0);
     const late = steadyLanes(() => ambientSends(52));
     expect(late.length).toBeGreaterThan(3);
@@ -2401,6 +2410,10 @@ describe("Vein dispatch's band-5 keeper", () => {
   });
 
   it("sends a B-cell that tells as soon as its read allows, never a 0.9 s settle later", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const waits = steadyLanes(() => {
       const sim = veinAt(52, ["bcell", "monocyte"]);
       const d = threats(sim).dispatch;

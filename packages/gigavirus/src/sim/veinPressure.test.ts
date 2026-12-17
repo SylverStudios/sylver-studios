@@ -27,12 +27,24 @@ function holdAt(
   }
 }
 
+/** The swimmer radius at a Vein progress. */
+function radius(progress: number | undefined): number {
+  return 10 + 46 * (progress ?? 0);
+}
+
 describe("Vein size windows", () => {
-  it("bring neutrophils in at 17% and B-cells at 39%, ahead of the monocyte's 27%", () => {
-    expect(SPECIES.lymphocyte.minProgress).toBe(0.08);
-    expect(SPECIES.neutrophil.minProgress).toBe(0.17);
-    expect(SPECIES.monocyte.minProgress).toBe(0.27);
-    expect(SPECIES.bcell.minProgress).toBe(0.39);
+  it("prepare the lymphocyte from r14, the neutrophil from r18, the B-cell from r24 and the monocyte from r32.5, at 1.60/1.75/1.90/2.05 of her radius", () => {
+    expect(radius(SPECIES.lymphocyte.minProgress)).toBeCloseTo(14, 1);
+    expect(radius(SPECIES.neutrophil.minProgress)).toBeCloseTo(18, 1);
+    expect(radius(SPECIES.bcell.minProgress)).toBeCloseTo(24, 1);
+    expect(radius(SPECIES.monocyte.minProgress)).toBeCloseTo(32.5, 1);
+    expect(stageById("vein").debuts).toEqual({
+      redcell: { ratio: 1.45, from: 11 },
+      lymphocyte: { ratio: 1.6 },
+      neutrophil: { ratio: 1.75 },
+      bcell: { ratio: 1.9 },
+      monocyte: { ratio: 2.05 },
+    });
   });
 
   it("allow 12 lymphocytes, 12 neutrophils, 5 monocytes and 8 B-cells, and never more", () => {
@@ -95,19 +107,21 @@ describe("Vein size windows", () => {
     const sim = new Sim({ seed: 2, stageId: "vein" });
     sim.godMode = true;
     const times: Array<number> = [];
-    holdAt(
-      sim,
-      0.5,
-      60,
-      () => {
-        for (const e of sim.drainEvents()) {
-          if (e.type === "threatDebut") {
-            times.push(sim.time);
+    for (const at of [0.1, 0.19, 0.32, 0.5]) {
+      holdAt(
+        sim,
+        at,
+        15,
+        () => {
+          for (const e of sim.drainEvents()) {
+            if (e.type === "threatDebut") {
+              times.push(sim.time);
+            }
           }
-        }
-      },
-      true,
-    );
+        },
+        true,
+      );
+    }
     expect(times.length).toBeGreaterThanOrEqual(3);
     for (let k = 1; k < times.length; k++) {
       expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(3 - 1e-9);

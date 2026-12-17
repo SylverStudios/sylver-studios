@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { ANTIBODY } from "./antibody.ts";
-import { Director } from "./director.ts";
+import { DEBUT, Director } from "./director.ts";
 import type { DirectorHost } from "./director.ts";
 import { len } from "./math.ts";
 import { Rng } from "./rng.ts";
@@ -232,6 +232,10 @@ describe("Vein band 4: B-cell pressure", () => {
   });
 
   it("holds a late B-cell beside her on the rim side while she is near the wall, instead of circling inboard", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const on = rimHold(true);
     const off = rimHold(false);
     expect(on.bearing).toBeLessThan(2);
@@ -247,6 +251,10 @@ describe("Vein band 4: B-cell pressure", () => {
   });
 
   it("hands the recycle back to the monocytes at band 5", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const seen = recycledSpecies(veinAt(50), 1800);
     expect(seen.has("bcell")).toBe(false);
     expect(seen.has("monocyte")).toBe(true);

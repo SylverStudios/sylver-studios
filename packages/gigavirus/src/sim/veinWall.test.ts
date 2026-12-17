@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vite-plus/test";
-import { rimFoodSpot } from "./director.ts";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { DEBUT, rimFoodSpot } from "./director.ts";
 import { len } from "./math.ts";
 import { Rng } from "./rng.ts";
 import { Sim } from "./sim.ts";
@@ -169,6 +169,10 @@ describe("Vein wall and late supply", () => {
   });
 
   it("leave the rim neutrophil its full recovery after a lunge", () => {
+    DEBUT.on = false;
+    onTestFinished(() => {
+      DEBUT.on = true;
+    });
     const sim = veinAt(0.3, { x: -200, y: -300, w: 400, h: 600 });
     const p = sim.player;
     p.x = sim.arenaR - p.r - 40;

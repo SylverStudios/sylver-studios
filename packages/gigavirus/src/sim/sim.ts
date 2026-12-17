@@ -2,7 +2,7 @@ import { BEHAVIORS, HUNT_ALERT, HUNT_CHASE, initBehaviorState } from "./behavior
 import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
 import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
 import { bossDef } from "./bosses.ts";
-import { Director } from "./director.ts";
+import { DEBUT, Director, VARIANCE_MAX } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
@@ -222,6 +222,7 @@ export class Sim {
   private readonly seenThreats = new Set<string>();
   private readonly introduced = new Map<string, number>();
   private lastDebut = Number.NEGATIVE_INFINITY;
+  private readonly debutExamples = new Map<string, { at: number; ids: Set<number> }>();
   view: ViewRect;
   private controlZones: ReadonlyArray<ViewZone> = [];
   boss: ApexBoss | null = null;
@@ -601,6 +602,7 @@ export class Sim {
     }
     this.trackIntroductions();
     if (active && p.alive && this.phase !== "boss") {
+      this.prepareDebuts();
       this.announceThreats();
     }
     this.compact();
@@ -716,6 +718,46 @@ export class Sim {
     }
   }
 
+  /**
+   * Keeps each unannounced first example at its debut ratio of the swimmer while no part of it is
+   * in view, and withdraws one that has stayed out of view for DEBUT.wait so another can come.
+   */
+  private prepareDebuts(): void {
+    const v = this.view;
+    for (const [id, prep] of this.debutExamples) {
+      const plan = this.debutPlan(id);
+      if (!plan || this.seenThreats.has(id)) {
+        continue;
+      }
+      const def = speciesById(id);
+      if (!def) {
+        continue;
+      }
+      const r = this.debutRadius(def, plan);
+      const out: Array<Creature> = [];
+      let shown = false;
+      for (const cid of prep.ids) {
+        const c = this.byId.get(cid);
+        if (!c?.alive) {
+          continue;
+        }
+        const m = Math.max(c.r, r);
+        if (c.x + m < v.x || c.x - m > v.x + v.w || c.y + m < v.y || c.y - m > v.y + v.h) {
+          c.r = r;
+          out.push(c);
+        } else {
+          shown = true;
+        }
+      }
+      if (!shown && this.time - prep.at > DEBUT.wait) {
+        for (const c of out) {
+          this.despawn(c);
+        }
+        this.debutExamples.delete(id);
+      }
+    }
+  }
+
   private announceThreats(): void {
     const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
     if (this.time - this.lastDebut < gap) {
@@ -735,12 +777,17 @@ export class Sim {
   private debutInView(only: ((c: Creature) => boolean) | null): Creature | undefined {
     const clear = this.stage.director?.debutClear ?? TUNING.director.debutClear;
     const v = this.view;
+    const er = this.edibleRadius();
     for (const c of this.creatures) {
       const def = c.species;
-      if (!c.alive || (def.minProgress ?? 0) <= 0 || this.seenThreats.has(def.id)) {
+      const plan = this.debutPlan(def.id);
+      if (!c.alive || ((def.minProgress ?? 0) <= 0 && !plan) || this.seenThreats.has(def.id)) {
         continue;
       }
       if (only && !only(c)) {
+        continue;
+      }
+      if (plan && !this.debutReady(c, plan, er)) {
         continue;
       }
       const shown = clear
@@ -2809,6 +2856,84 @@ export class Sim {
     this.pulseFlow.y = 0;
   }
 
+  /**
+   * Spawns a body the stage brings in. A class the stage debuts gets one prepared first example,
+   * sized to its debut ratio of the swimmer, once she reaches its `from` radius (a group spawned
+   * with it on the same tick is sized with it).
+   */
+  private spawnWild(def: SpeciesDef, x: number, y: number, r: number, g: number): Creature {
+    const plan = this.debutPlan(def.id);
+    if (!plan || this.phase !== "feed" || this.seenThreats.has(def.id)) {
+      return this.spawnCreature(def, x, y, r, g);
+    }
+    const prep = this.debutExample(def.id);
+    const size = this.debutRadius(def, plan);
+    if (
+      prep?.at === this.time ||
+      (!prep && this.player.r >= (plan.from ?? 0) && size >= this.edibleRadius())
+    ) {
+      const c = this.spawnCreature(def, x, y, size, g);
+      const ids = prep?.ids ?? new Set<number>();
+      ids.add(c.id);
+      this.debutExamples.set(def.id, { at: this.time, ids });
+      return c;
+    }
+    return this.spawnCreature(def, x, y, r, g);
+  }
+
+  /**
+   * Whether `c` can carry its class's announcement: red, and the prepared example when there is
+   * one; otherwise an ungated class needs a body within the slack of its ratio.
+   */
+  private debutReady(c: Creature, plan: { ratio: number }, er: number): boolean {
+    if (c.r < er) {
+      return false;
+    }
+    const prep = this.debutExample(c.species.id);
+    if (prep) {
+      return prep.ids.has(c.id);
+    }
+    return (
+      (c.species.minProgress ?? 0) > 0 ||
+      Math.abs(c.r / this.player.r - plan.ratio) <= DEBUT.slack + 1e-9
+    );
+  }
+
+  /** A first example's radius: its ratio of hers, ahead of her growth, within its class's normal sizes. */
+  private debutRadius(def: SpeciesDef, plan: { ratio: number }): number {
+    return Math.min(plan.ratio * this.player.r * DEBUT.lead, bodyRadius(def) * VARIANCE_MAX);
+  }
+
+  /** The stage's debut for a class, unless debuts are switched off. */
+  private debutPlan(id: string): { ratio: number; from?: number } | undefined {
+    return DEBUT.on ? this.stage.debuts?.[id] : undefined;
+  }
+
+  /** A class's prepared first example while any of it is alive, red and within the slack of its ratio. */
+  private debutExample(id: string): { at: number; ids: Set<number> } | undefined {
+    const prep = this.debutExamples.get(id);
+    if (!prep) {
+      return undefined;
+    }
+    const plan = this.debutPlan(id);
+    const def = speciesById(id);
+    const most = plan && def ? this.debutRadius(def, plan) : 0;
+    const least = Math.max(
+      this.edibleRadius(),
+      Math.min(((plan?.ratio ?? 0) - DEBUT.slack) * this.player.r, most - 1e-6),
+    );
+    for (const cid of prep.ids) {
+      const c = this.byId.get(cid);
+      if (c?.alive && c.r >= least) {
+        return prep;
+      }
+    }
+    if (prep.at !== this.time) {
+      this.debutExamples.delete(id);
+    }
+    return prep.at === this.time ? prep : undefined;
+  }
+
   private spawnCreature(
     def: SpeciesDef,
     x: number,
@@ -2985,12 +3110,13 @@ export class Sim {
       graceR: this.graceRadius(),
       graceHold: this.inGraceWindow(),
       seenThreats: this.seenThreats,
+      debutHeld: (id) => !this.seenThreats.has(id) && this.debutExample(id) !== undefined,
       time: this.time,
       introduced: this.introduced,
       spared: this.feast ? (id) => this.feast?.has(id) ?? false : undefined,
       shown: (c) => this.clearlyShown(c),
       callHunter: this.threats ? () => this.threats?.takeCall() : undefined,
-      spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
+      spawnCreature: (def, x, y, r, g) => this.spawnWild(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       newGroupId: () => this.nextGroup++,
     };
@@ -3077,7 +3203,7 @@ export class Sim {
       zones: this.controlZones,
       reversal: this.playerReversal(),
       creatures: this.creatures,
-      spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
+      spawnCreature: (def, x, y, r, g) => this.spawnWild(def, x, y, r, g),
       despawn: (c) => this.despawn(c),
       countAlive: (speciesId) => this.countAlive(speciesId),
       newGroupId: () => this.nextGroup++,

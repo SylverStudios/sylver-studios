@@ -90,10 +90,10 @@ export class VeinDispatch {
   }
 
   /** `busy`: a tell, lunge, dam or pursuit is in play. `skip`: bodies another rule already steers. */
-  update(host: ThreatHost, busy: boolean, skip: ReadonlySet<number>): void {
+  update(host: ThreatHost, busy: boolean, skip: ReadonlySet<number>, released = false): void {
     const t = host.time;
     const p = host.player;
-    if (!host.active || !p.alive || host.graceR > 0 || p.r < VEIN_DISPATCH.fromR) {
+    if (!host.active || !p.alive || host.graceR > 0 || p.r < VEIN_DISPATCH.fromR || released) {
       this.drop(host);
       this.busyAt = t;
       if (p.r < VEIN_DISPATCH.fromR) {
