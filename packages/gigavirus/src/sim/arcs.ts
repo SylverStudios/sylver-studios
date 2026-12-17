@@ -99,6 +99,8 @@ export interface ArcHost {
   onFireEnd?(arc: Arc): void;
 }
 
+export const ARC_INSET = 0.62;
+
 export const ARC_HITBOX = {
   player: 0.78,
   creature: 0.85,
@@ -364,8 +366,8 @@ export class ArcField {
     const dx = bx - ax;
     const dy = by - ay;
     const d = len(dx, dy) || 1;
-    const ra = a ? a.r * 0.62 : 0;
-    const rb = b ? b.r * 0.62 : 0;
+    const ra = a ? a.r * ARC_INSET : 0;
+    const rb = b ? b.r * ARC_INSET : 0;
     arc.ax = ax + (dx / d) * ra;
     arc.ay = ay + (dy / d) * ra;
     arc.bx = bx - (dx / d) * rb;

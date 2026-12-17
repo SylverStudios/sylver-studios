@@ -32,6 +32,7 @@ export interface BossHost {
   emit(event: SimEvent): void;
   twist: StageTwist | null;
   mods?: RunModifiers;
+  feastPrey?(id: number): boolean;
 }
 
 export function bossHaste(host: BossHost): number {
@@ -72,5 +73,6 @@ export interface BossDef {
   partEmptyColor: number;
   cue?: string;
   devourCue?: string;
+  feast?: boolean;
   create(host: BossHost, x: number, y: number): ApexBoss;
 }
