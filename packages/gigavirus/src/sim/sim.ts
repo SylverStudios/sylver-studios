@@ -880,6 +880,7 @@ export class Sim {
         ? (c) => gate.releaseTell?.(c, this.threatHost()) ?? true
         : undefined,
       lockTell: gate?.lockTell ? (c) => gate.lockTell?.(c, this.threatHost()) ?? true : undefined,
+      holdLock: gate?.holdLock ? (c) => gate.holdLock?.(c, this.threatHost()) ?? false : undefined,
       rimFollow:
         dish && DISH_PRESSURE.followBand > 0
           ? {
