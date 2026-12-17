@@ -6,9 +6,9 @@ import { CURRENT } from "../../sim/vein.ts";
 import { SPECIES } from "../../sim/species.ts";
 import type { Vec2 } from "../../sim/twists.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
-import { VEIN_LOCK } from "../../sim/veinBehaviors.ts";
+import { VEIN_LOCK, veinDamPose } from "../../sim/veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "../../sim/veinTelegraph.ts";
-import type { CreatureRenderer } from "./creatures.ts";
+import type { CreatureRenderer, CreatureSkin } from "./creatures.ts";
 import type { Particles, Rings } from "../fx/particles.ts";
 import { hud } from "../scenes/hudBus.ts";
 import { flickerRate, haptic, services } from "../services.ts";
@@ -41,6 +41,25 @@ export interface VeinFxDeps {
   creatures: CreatureRenderer;
   trauma(amount: number): void;
   flash(amount: number, color: number): void;
+}
+
+const DAM_KEY = "fx.vein.monocyte.reach";
+
+/** Dedicated wind-up cues for ordinary Vein tells; the rest keep the generic alert. */
+const WIND_UP: Partial<Record<Extract<SimEvent, { type: "enemyWindup" }>["kind"], string>> = {
+  charge: "sfx.bcell.bristle",
+  dam: "sfx.monocyte.brace",
+};
+
+/** The monocyte's dam pose from the generated strip: frames 0-4 brace, 5 reach and hold, 6 retract. */
+export function monocyteSkin(c: Creature): CreatureSkin | undefined {
+  const pose = veinDamPose(c);
+  if (!pose) {
+    return undefined;
+  }
+  const frame =
+    pose.phase === "brace" ? Math.min(4, Math.floor(pose.k * 5)) : pose.phase === "reach" ? 5 : 6;
+  return { key: DAM_KEY, frame };
 }
 
 function playOr(
@@ -193,9 +212,10 @@ export class VeinFx {
           });
           d.trauma(0.12);
         } else {
+          const tell = WIND_UP[e.kind];
           const h =
-            e.kind === "charge" && services.audio.has("sfx.bcell.bristle")
-              ? services.audio.play("sfx.bcell.bristle", { jitter: 0 })
+            tell && services.audio.has(tell)
+              ? services.audio.play(tell, { jitter: 0 })
               : services.audio.play("sfx.enemy.alert", {
                   rate: e.kind === "lunge" ? 1.12 : 1.4,
                   volume: 0.6,
@@ -214,6 +234,15 @@ export class VeinFx {
         }
         this.windups.get(e.id)?.stop();
         this.windups.delete(e.id);
+        break;
+      }
+      case "damReach": {
+        this.windups.delete(e.id);
+        playOr("sfx.monocyte.reach", "sfx.lunge", {}, { volume: 0.6, rate: 0.55 });
+        const c = sim?.creatureById(e.id);
+        if (c) {
+          this.speedLines(c, 5, 0xff_d8_c0);
+        }
         break;
       }
       case "enemyLunge": {

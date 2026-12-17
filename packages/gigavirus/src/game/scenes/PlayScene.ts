@@ -37,7 +37,7 @@ import { ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
 import { SenseArrows } from "../render/senseArrows.ts";
-import { VeinFx } from "../render/vein.ts";
+import { monocyteSkin, VeinFx } from "../render/vein.ts";
 import { Particles, Rings } from "../fx/particles.ts";
 import { resetInput, run } from "../run.ts";
 import {
@@ -282,7 +282,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
-    this.creatures.skinOf = (c) => rotiferSkin(this.sim, c);
+    this.creatures.skinOf = (c) => rotiferSkin(this.sim, c) ?? monocyteSkin(c);
     this.feastFold = new FeastFold(this, this.worldLayer, this.creatures);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
@@ -830,20 +830,19 @@ export class PlayScene extends Phaser.Scene {
         }
         break;
       }
-      case "scar": {
+      case "lash": {
         if (e.phase === "charge") {
           this.colonyCue(
-            "scar",
+            "lash",
             "sfx.colony.scar.charge",
             "sfx.enemy.alert",
             1.65 / Math.max(0.5, e.lead),
           );
         } else if (e.phase === "fire") {
-          this.colonyCues.delete("scar");
-          services.audio.play("sfx.colony.scar", { jitter: 0 });
+          this.colonyCue("lash", "sfx.colony.lash", "sfx.colony.scar");
           this.camDir.addTrauma(0.25);
         } else if (e.phase === "cancel") {
-          this.cutColonyCue("scar");
+          this.cutColonyCue("lash");
         }
         break;
       }
@@ -1507,6 +1506,7 @@ export class PlayScene extends Phaser.Scene {
       }
       case "enemyWindup":
       case "enemyLunge":
+      case "damReach":
       case "antibodyFire":
       case "bossEngulf":
       case "bossOverextend":

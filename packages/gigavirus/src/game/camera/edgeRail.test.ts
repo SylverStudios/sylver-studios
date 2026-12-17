@@ -30,7 +30,7 @@ describe("edge rail placement", () => {
     }
   });
 
-  it("gives Scar its true spot and slides an unlike signal clear instead of dropping it", () => {
+  it("gives the Lash edge mark its true spot and slides an unlike signal clear instead of dropping it", () => {
     const placed = placeRail(RECT, [mark("volley", 200, 20, 1), mark("sweep", 204, 20, 2)], 2);
     const scar = placed.find((q) => q.kind === "sweep");
     const volley = placed.find((q) => q.kind === "volley");
