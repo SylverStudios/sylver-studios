@@ -49,6 +49,8 @@ export const PULSE = {
   rimBand: 120,
   inward: 0.3,
   retry: 0.1,
+  holdSwing: 0.25,
+  holdCap: 0.4,
 } as const;
 
 export interface PulseVec {

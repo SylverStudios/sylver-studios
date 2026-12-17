@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { CALM_PREY } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
+import { HELD_STICK } from "./dishThreats.ts";
 import { Sim } from "./sim.ts";
 
 const dt = 1 / 60;
@@ -77,6 +78,10 @@ describe("Calm Dish prey", () => {
   });
 
   it("turns a live edible rod's displayed facing at most 5 rad/s toward its travel, through its startles (seed 4, rod 118)", () => {
+    HELD_STICK.on = false;
+    onTestFinished(() => {
+      HELD_STICK.on = true;
+    });
     const sim = new Sim({ seed: 4, stageId: "dish" });
     sim.setTouchInput(true);
     sim.setControlZones([

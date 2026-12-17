@@ -145,6 +145,9 @@ export const THREAT = {
 /** The Dish dispatch: one still-red hunter at a time closes on the player ahead of his next meal. */
 export const DISPATCH = { on: true };
 
+/** Dish exit proofs hold the stick the swimmer holds through her reaction, not her heading at her pace. */
+export const HELD_STICK = { on: true };
+
 function announced(c: Creature, host: ThreatHost): boolean {
   return !(host.unannounced?.(c.species.id) ?? false) && !(host.calm?.(c) ?? false);
 }
@@ -156,7 +159,7 @@ const KIND_OF = new Map<string, DishAttackKind>([
   ["amoeba", "claim"],
 ]);
 
-interface Attack {
+export interface Attack {
   id: number;
   kind: DishAttackKind;
   role: DishAttackRole;
@@ -185,6 +188,8 @@ interface Attack {
   locked: boolean;
   first: boolean;
   goal: number;
+  trail: Array<number>;
+  hold: number;
 }
 
 export interface PulseState {
@@ -278,7 +283,7 @@ const COVER: CoverNumbers = {
 };
 const BODY = { x: 0, y: 0, h: 0 };
 
-interface ExitCandidate {
+export interface ExitCandidate {
   c: Creature;
   plan?: Plan;
   pulse?: { aim: number; fireAt: number; endAt: number };
@@ -387,7 +392,7 @@ export class DishThreats implements StageThreats, ThreatReader {
   private sendBandAt = Number.POSITIVE_INFINITY;
   private sent: Sent | undefined;
   private readonly sendCool = new Map<number, number>();
-  private stepDt = 0;
+  protected stepDt = 0;
   private call: ReadonlyArray<string> | undefined;
   private lastCall = Number.NEGATIVE_INFINITY;
   private readonly chasing = new Set<number>();
@@ -1374,7 +1379,7 @@ export class DishThreats implements StageThreats, ThreatReader {
         kind === "fan"
           ? this.planFan(c, meal, host, keep)
           : this.planFor(c, kind, meal, host, true);
-      if (!plan) {
+      if (!plan || !this.exitHolds({ c, plan }, host, reactTime(host))) {
         continue;
       }
       if (!best || plan.score < best.plan.score) {
@@ -1728,7 +1733,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     return ok;
   }
 
-  private exitRollout(
+  protected exitRollout(
     cand: ExitCandidate,
     host: ThreatHost,
     reactLeft: number,
@@ -1834,7 +1839,7 @@ export class DishThreats implements StageThreats, ThreatReader {
       struck: (body, t, keep) => {
         if (plan) {
           const br = DishThreats.bodyAt(c, plan, t, tell);
-          if (plan.kind !== "fan" && len(BODY.x - body.x, BODY.y - body.y) - br - u < keep) {
+          if (len(BODY.x - body.x, BODY.y - body.y) - br - u < keep) {
             return true;
           }
           if (plan.kind === "fan" && t >= tell && t - tell <= THREAT.fanLife) {
@@ -1875,6 +1880,7 @@ export class DishThreats implements StageThreats, ThreatReader {
       clearance: PULSE.clearance,
       rimBand: PULSE.rimBand,
       inward: PULSE.inward,
+      stick: HELD_STICK.on,
     });
   }
 
@@ -1958,6 +1964,8 @@ export class DishThreats implements StageThreats, ThreatReader {
       lockAt: fireAt - PULSE.lock,
       locked: false,
       goal: aim.aim,
+      trail: [t, c.heading],
+      hold: 0,
       first: this.metrics.firstAt.inhale < 0,
     });
     this.lastCommit = t;
@@ -1981,15 +1989,42 @@ export class DishThreats implements StageThreats, ThreatReader {
     });
   }
 
-  private lockPulse(c: Creature, a: Attack, host: ThreatHost): boolean {
-    a.locked = true;
+  protected lockPulse(c: Creature, a: Attack, host: ThreatHost): boolean {
     const pulse = { aim: a.aim, fireAt: a.fireAt, endAt: a.endAt };
-    const left = Math.max(0, reactTime(host) - (host.time - a.t0));
-    const blocked = !this.exitHolds({ c, pulse }, host, left, dashExit(host));
+    const react = reactTime(host);
+    const dash = dashExit(host);
+    const steady = Math.max(0, react - (host.time - this.steadySince(a)));
+    const shown = Math.max(0, react - (host.time - a.t0));
+    if (
+      a.hold < PULSE.holdCap - 1e-9 &&
+      !this.exitRollout({ c, pulse }, host, steady, dash) &&
+      this.exitRollout({ c, pulse }, host, shown, dash)
+    ) {
+      const step = Math.min(this.stepDt, PULSE.holdCap - a.hold);
+      a.hold += step;
+      a.lockAt += step;
+      a.fireAt += step;
+      a.endAt += step;
+      a.restUntil += step;
+      return false;
+    }
+    a.locked = true;
+    const left = a.hold < PULSE.holdCap - 1e-9 ? steady : shown;
+    const blocked = !this.exitHolds({ c, pulse }, host, left, dash);
     if (!blocked) {
       host.emit({ type: "attackLock", id: c.id });
     }
     return blocked;
+  }
+
+  private steadySince(a: Attack): number {
+    const tr = a.trail;
+    for (let i = tr.length - 2; i >= 0; i -= 2) {
+      if (Math.abs(wrapAngle(tr[i + 1] - a.aim)) > PULSE.holdSwing) {
+        return tr[i + 2] ?? tr[i];
+      }
+    }
+    return a.t0;
   }
 
   private drivePulse(c: Creature, a: Attack, host: ThreatHost, dt: number): void {
@@ -2005,6 +2040,7 @@ export class DishThreats implements StageThreats, ThreatReader {
         a.goal = Math.atan2(p.y + p.vy * lead - c.y, p.x + p.vx * lead - c.x);
       }
       a.aim = approachAngle(a.aim, a.goal, PULSE.turn * dt);
+      a.trail.push(t, a.aim);
     } else {
       c.vx = 0;
       c.vy = 0;
@@ -2435,6 +2471,8 @@ export class DishThreats implements StageThreats, ThreatReader {
       lockAt: t + tell,
       locked: true,
       goal: plan.aim,
+      trail: [],
+      hold: 0,
       first: this.metrics.firstAt[plan.kind] < 0,
     };
     if (plan.kind === "claim") {
