@@ -2552,8 +2552,13 @@ describe("Vein dispatch's band-5 keeper", () => {
 });
 
 /** A band-4 run swimming along +x through a red-cell run, turning back after `turnAt` seconds if set. */
-function interceptRun(seed: number, turnAt: number | null) {
-  const sim = veinAt(34, ["lymphocyte", "neutrophil", "bcell", "monocyte"], seed);
+function interceptRun(
+  seed: number,
+  turnAt: number | null,
+  stick = 1,
+  named: ReadonlyArray<string> = ["lymphocyte", "neutrophil", "bcell", "monocyte"],
+) {
+  const sim = veinAt(34, named, seed);
   sim.player.x = -500;
   sim.player.y = 0;
   for (let k = 0; k < 6; k++) {
@@ -2561,13 +2566,14 @@ function interceptRun(seed: number, turnAt: number | null) {
   }
   const d = threats(sim).dispatch;
   const sent = new Set<number>();
-  const tells: Array<{ now: number; lock?: number; need: number }> = [];
+  const tells: Array<{ now: number; lock?: number; need: number; fresh: number }> = [];
+  const owedStood: Array<number> = [];
   const heldTells: Array<number> = [];
   let stood = 0;
   for (let i = 0; i < 14 * 60; i++) {
     sim.setView(phone(sim));
     const back = turnAt !== null && sim.time > turnAt;
-    sim.step(dt, { moveX: back ? -1 : 1, moveY: 0, lunge: false });
+    sim.step(dt, { moveX: back ? -stick : stick, moveY: 0, lunge: false });
     if (d.interceptorId) {
       sent.add(d.interceptorId);
     }
@@ -2583,30 +2589,43 @@ function interceptRun(seed: number, turnAt: number | null) {
         if (d.held(e.id)) {
           heldTells.push(e.id);
         }
-        tells.push({ now: along, need: p.r + c.r });
+        const since = (d as unknown as { frontSince?: number }).frontSince;
+        tells.push({
+          now: along,
+          need: p.r + c.r,
+          fresh: since === undefined ? -1 : sim.time - since,
+        });
       } else if (tells.length > 0) {
-        tells.at(-1).lock = along;
+        tells.at(-1)!.lock = along;
       }
     }
     stood = d.metrics.stoodDown;
+    const standing = (d as unknown as { standing: number }).standing;
+    if (standing && threats(sim)["owed"].has(standing)) {
+      owedStood.push(standing);
+    }
   }
-  return { sent: sent.size, tells, heldTells, stood, metrics: d.metrics };
+  return { sent: sent.size, tells, heldTells, owedStood, stood, metrics: d.metrics };
 }
 
 describe("Vein band-4 interceptor", () => {
-  it("starts its tell only from in front of her line, and is still in front at its lock on a straight swim", () => {
+  it("starts its tell only from in front of her line, in view for a fresh reaction, and is still in front at its lock", () => {
     let sent = 0;
-    for (const seed of [1, 3, 4, 5, 6]) {
-      const run = interceptRun(seed, null);
+    let told = 0;
+    for (const seed of [1, 3, 4, 5, 6, 7, 8]) {
+      const run = interceptRun(seed, null, 0.3, ["bcell"]);
       sent += run.sent;
+      told += run.tells.length;
       for (const t of run.tells) {
         expect(t.now).toBeGreaterThanOrEqual(t.need);
+        expect(t.fresh).toBeGreaterThanOrEqual(VEIN_DISPATCH.intercept.fresh - 1e-6);
         if (t.lock !== undefined) {
           expect(t.lock).toBeGreaterThanOrEqual(t.need);
         }
       }
     }
     expect(sent).toBeGreaterThan(0);
+    expect(told).toBeGreaterThan(0);
   });
 
   it("starts its tell only from in front when she turns back on it", () => {
@@ -2617,12 +2636,13 @@ describe("Vein band-4 interceptor", () => {
     }
   });
 
-  it("stands down when it cannot get in front: it starts no tell while held and swims off her line", () => {
+  it("stands down when it cannot get in front: it starts no tell while held, owes none, and swims off her line", () => {
     let stood = 0;
     for (const seed of [1, 3, 4, 5, 6]) {
       const run = interceptRun(seed, null);
       stood += run.stood;
       expect(run.heldTells).toEqual([]);
+      expect(run.owedStood).toEqual([]);
     }
     expect(stood).toBeGreaterThan(0);
   });
