@@ -1,5 +1,6 @@
 import { ArcPhase, ARC_INSET, arcContact } from "../arcs.ts";
 import type { Arc } from "../arcs.ts";
+import { HUNT_CHASE } from "../behaviors.ts";
 import type { Steer } from "../behaviors.ts";
 import { EXIT, exitClear } from "../exitTest.ts";
 import type { ExitWorld } from "../exitTest.ts";
@@ -40,6 +41,7 @@ export const CORTEX_AIM = {
   brakeRate: 4,
   dashSteer: 20,
   rest: 2.5,
+  chaseLead: 0.35,
   pointBlank: 2.6,
   cut: 0.5,
   reach: [0.35, 1.15] as const,
@@ -85,6 +87,7 @@ export const CORTEX_AIM = {
 export const INTERCEPT_TELL = 41;
 
 const COVER: CoverNumbers = { reach: 2, slack: 0.5, step: 0.05 };
+const HUNT_ALERT = 1;
 
 /** The arena's side of the aim: its linked pairs, its arcs, and a way to fire one link now. */
 /** How every Cortex link charges, fires and how wide it burns. */
@@ -158,6 +161,40 @@ interface Segment {
   to: number;
 }
 
+interface Pursuer {
+  c: Creature;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  wait: number;
+}
+
+/** One proof step of a microglia's ordinary pursuit: it waits out its alert, then seeks her lead. */
+function pursue(q: Pursuer, body: PlayerBody, t: number, haste: number): void {
+  const dt = EXIT.step;
+  const params = q.c.species.params;
+  if (t < q.wait) {
+    const k = Math.exp(-4 * dt);
+    q.vx *= k;
+    q.vy *= k;
+  } else {
+    const tx = body.x + body.vx * CORTEX_AIM.chaseLead - q.x;
+    const ty = body.y + body.vy * CORTEX_AIM.chaseLead - q.y;
+    const d = len(tx, ty) || 1;
+    q.vx += (tx / d) * params.accel * haste * dt;
+    q.vy += (ty / d) * params.accel * haste * dt;
+    const sp = len(q.vx, q.vy);
+    const cap = params.speed * haste;
+    if (sp > cap) {
+      q.vx *= cap / sp;
+      q.vy *= cap / sp;
+    }
+  }
+  q.x += q.vx * dt;
+  q.y += q.vy * dt;
+}
+
 interface Mover {
   id: number;
   kind: "cross" | "rim";
@@ -167,6 +204,7 @@ interface Mover {
 
 export interface AimMetrics {
   intercepts: number;
+  chases: number;
   crosses: number;
   rims: number;
   cancels: number;
@@ -295,13 +333,22 @@ function isInterneuron(c: Creature): boolean {
  * shared exit test with all live threats, sparks, webs and the wall.
  */
 export class CortexAim {
-  readonly metrics: AimMetrics = { intercepts: 0, crosses: 0, rims: 0, cancels: 0, refused: 0 };
+  readonly metrics: AimMetrics = {
+    intercepts: 0,
+    chases: 0,
+    crosses: 0,
+    rims: 0,
+    cancels: 0,
+    refused: 0,
+  };
   private arena: AimArena | null = null;
   private readonly rng: Rng;
   private readonly intercepts = new Map<number, Intercept>();
   private readonly rested = new Map<number, number>();
+  private readonly chaseTry = new Map<number, number>();
   private readonly movers: Array<Mover> = [];
   private nextAt = 0;
+  private planAt = 0;
   private ride = 0;
   private meal = 0;
   private guard = 0;
@@ -328,12 +375,12 @@ export class CortexAim {
     this.pickGuard(host);
     const arena = this.arena;
     const t = host.time;
-    if (!arena || !host.active || host.graceR > 0 || t < this.nextAt) {
+    if (!arena || !host.active || host.graceR > 0 || t < this.nextAt || t < this.planAt) {
       return;
     }
     const band = aimBand(host.player.r);
     if (this.openReads(host) >= CORTEX_AIM.reads[band]) {
-      this.nextAt = t + CORTEX_AIM.retry;
+      this.planAt = t + CORTEX_AIM.retry;
       return;
     }
     const plans = [...this.interceptPlans(host, gate), ...this.linkPlans(host, arena, band)];
@@ -342,13 +389,12 @@ export class CortexAim {
     for (const plan of plans.slice(0, CORTEX_AIM.tries)) {
       if (this.proves(host, plan, react)) {
         this.commit(host, arena, plan);
-        const gap = 60 / CORTEX_AIM.perMin[band];
-        this.nextAt = t + gap * (1 + CORTEX_AIM.jitter * this.rng.range(-1, 1));
+        this.nextAt = t + this.gap(band);
         return;
       }
       this.metrics.refused++;
     }
-    this.nextAt = t + CORTEX_AIM.retry;
+    this.planAt = t + CORTEX_AIM.retry;
   }
 
   guide(c: Creature, host: ThreatHost, out: Steer): void {
@@ -368,9 +414,46 @@ export class CortexAim {
     }
   }
 
+  /**
+   * The ordinary microglia pursuit, kept from r20 on beside the cut-off: it takes a read
+   * and a tempo slot like any aimed release and starts only with a proven way out.
+   */
+  admitChase(c: Creature, host: ThreatHost, gate: ThreatGate): boolean {
+    const t = host.time;
+    const p = host.player;
+    if (
+      !host.active ||
+      host.graceR > 0 ||
+      p.r < CORTEX_AIM.interceptFrom ||
+      t < this.nextAt ||
+      this.intercepts.has(c.id) ||
+      this.resting(c.id, t) ||
+      (this.chaseTry.get(c.id) ?? Number.NEGATIVE_INFINITY) > t ||
+      !this.readable(c, host) ||
+      gate.age(c.id, t) < CORTEX_AIM.seenBefore ||
+      this.openReads(host) >= CORTEX_AIM.reads[aimBand(p.r)] ||
+      !clearOfControls(c, c.species.params.alertTime ?? CORTEX_AIM.bunch, host, COVER)
+    ) {
+      return false;
+    }
+    this.chaseTry.set(c.id, t + CORTEX_AIM.retry);
+    if (this.interceptBand(host) && this.cut(host, c, 0, CORTEX_AIM.bunch)) {
+      return false;
+    }
+    const react = host.touch ? CORTEX_AIM.reactTouch : CORTEX_AIM.react;
+    if (!this.exit(host, react, null, null, c)) {
+      this.metrics.refused++;
+      return false;
+    }
+    this.metrics.chases++;
+    this.nextAt = t + this.gap(aimBand(p.r));
+    return true;
+  }
+
   forget(id: number): void {
     this.intercepts.delete(id);
     this.rested.delete(id);
+    this.chaseTry.delete(id);
   }
 
   recue(): void {
@@ -386,6 +469,17 @@ export class CortexAim {
     let n = 0;
     for (const ic of this.intercepts.values()) {
       if (host.time < ic.endAt) {
+        n++;
+      }
+    }
+    for (const c of host.creatures) {
+      if (
+        c.alive &&
+        isMicroglia(c) &&
+        c.r >= host.edibleR &&
+        (c.mode === HUNT_ALERT || c.mode === HUNT_CHASE) &&
+        !this.intercepts.has(c.id)
+      ) {
         n++;
       }
     }
@@ -424,6 +518,10 @@ export class CortexAim {
       }
     }
     return false;
+  }
+
+  private gap(band: number): number {
+    return (60 / CORTEX_AIM.perMin[band]) * (1 + CORTEX_AIM.jitter * this.rng.range(-1, 1));
   }
 
   private interceptBand(host: ThreatHost): boolean {
@@ -1081,12 +1179,24 @@ export class CortexAim {
     react: number,
     dart: { c: Creature; ic: Intercept } | null,
     line: Segment | null,
+    chaser: Creature | null = null,
   ): boolean {
     const p = host.player;
     const u = p.r;
     const now = host.time;
     const top = host.topSpeed;
     let last = 0;
+    const pursuers: Array<Pursuer> = [];
+    for (const o of host.creatures) {
+      const alerting = o.mode === HUNT_ALERT || o.mode === HUNT_CHASE;
+      if (o === chaser || (o.alive && isMicroglia(o) && alerting && !this.intercepts.has(o.id))) {
+        const wait =
+          o === chaser ? CORTEX_AIM.bunch : o.mode === HUNT_ALERT ? Math.max(0, o.timer) : 0;
+        pursuers.push({ c: o, x: o.x, y: o.y, vx: o.vx, vy: o.vy, wait });
+        last = Math.max(last, EXIT.max);
+      }
+    }
+    const haste = host.creatureSpeed ?? 1;
     const lines: Array<{
       arc: Arc | null;
       seg: Segment | null;
@@ -1129,7 +1239,11 @@ export class CortexAim {
       if (o.species.behavior === "anchor") {
         webs.push(o);
       }
-      if (darts.some((q) => q.c === o) || (!o.species.hazard && o.r < host.edibleR)) {
+      if (
+        darts.some((q) => q.c === o) ||
+        pursuers.some((q) => q.c === o) ||
+        (!o.species.hazard && o.r < host.edibleR)
+      ) {
         continue;
       }
       if (o.species.behavior === "spill") {
@@ -1142,7 +1256,14 @@ export class CortexAim {
     }
     const at = { x: 0, y: 0 };
     const world: ExitWorld = {
-      start: () => {},
+      start: () => {
+        for (const q of pursuers) {
+          q.x = q.c.x;
+          q.y = q.c.y;
+          q.vx = q.c.vx;
+          q.vy = q.c.vy;
+        }
+      },
       pull: (_x, _y, _t, out) => {
         out.x = 0;
         out.y = 0;
@@ -1157,6 +1278,12 @@ export class CortexAim {
             ? arcContact(l.arc, body.x, body.y).d
             : segDist(l.seg!.ax, l.seg!.ay, l.seg!.bx, l.seg!.by, body.x, body.y);
           if (d < l.width + reach) {
+            return true;
+          }
+        }
+        for (const q of pursuers) {
+          pursue(q, body, t, haste);
+          if (len(q.x - body.x, q.y - body.y) - q.c.r < reach) {
             return true;
           }
         }

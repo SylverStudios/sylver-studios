@@ -121,7 +121,7 @@ describe("the Cortex aim", () => {
     expect(speeds.some((s) => s.kind === 1)).toBe(false);
   });
 
-  it("cancels a cut-off whose bunch leaves the screen, and never lets microglia chase on their own", () => {
+  it("cancels a cut-off whose bunch leaves the screen", () => {
     const sim = openSim();
     sim.setPlayerRadius(24);
     const p = sim.player;
@@ -131,8 +131,6 @@ describe("the Cortex aim", () => {
     const meal = sim.debugSpawn("vesicle", 120, 0, 9);
     mg.noCull = true;
     meal.noCull = true;
-    const threats = cortexThreatsOf(sim.stageThreats)!;
-    expect(threats.admitAlert(mg, sim.threatHost())).toBe(false);
     const events: Array<SimEvent> = [];
     let alert = -1;
     for (let i = 0; i < 60 * 2; i++) {
@@ -237,7 +235,7 @@ describe("the Cortex aim", () => {
 
   it("commits nothing while red bodies close every inward way off the rim", () => {
     const walled = rimRun(true);
-    expect(walled.intercepts + walled.crosses).toBe(0);
+    expect(walled.intercepts + walled.chases + walled.crosses).toBe(0);
     expect(walled.refused).toBeGreaterThan(0);
     expect(rimRun(false).intercepts).toBe(1);
   });
@@ -279,5 +277,27 @@ describe("the Cortex aim", () => {
     expect(charge).toBeGreaterThanOrEqual(budget - 1e-9);
     expect(wall).toBeLessThan(p.r * 2);
     expect(cortexThreatsOf(sim.stageThreats)!.aim.metrics.rims).toBe(1);
+  });
+
+  it("lets a red microglia chase only from r20, on a free read with a way out", () => {
+    const sim = openSim();
+    sim.setPlayerRadius(18);
+    const p = sim.player;
+    const mg = sim.debugSpawn("microglia", 200, 60, 30);
+    mg.noCull = true;
+    const threats = cortexThreatsOf(sim.stageThreats)!;
+    for (let i = 0; i < 30; i++) {
+      follow(sim);
+      mg.x = 200;
+      mg.y = 60;
+      sim.step(dt, { moveX: 0, moveY: 0, lunge: false });
+      sim.drainEvents();
+    }
+    expect(threats.admitAlert(mg, sim.threatHost())).toBe(false);
+    sim.setPlayerRadius(24);
+    p.invuln = 0;
+    expect(threats.admitAlert(mg, sim.threatHost())).toBe(true);
+    expect(threats.aim.metrics.chases).toBe(1);
+    expect(threats.admitAlert(mg, sim.threatHost())).toBe(false);
   });
 });

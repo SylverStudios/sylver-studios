@@ -98,9 +98,9 @@ export class CortexThreats implements StageThreats, ThreatReader {
     this.aim.guide(c, host, out);
   }
 
-  /** Cortex microglia never chase on their own: the aim brings each one in as a cut-off. */
-  admitAlert(c: Creature, _host: ThreatHost): boolean {
-    return c.species.behavior !== "hunt";
+  /** A Cortex microglia chases only from r20, on a read and a tempo slot the aim grants it. */
+  admitAlert(c: Creature, host: ThreatHost): boolean {
+    return c.species.behavior !== "hunt" || this.aim.admitChase(c, host, this.gate);
   }
 
   sparkArm(c: Creature, t: number): SparkArm | undefined {
