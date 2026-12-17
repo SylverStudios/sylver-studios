@@ -3,7 +3,7 @@ import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import { FEAST } from "./feast.ts";
-import { approachAngle, clamp, len, lerp } from "./math.ts";
+import { approachAngle, clamp, len, lerp, smoothstep } from "./math.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart } from "./species.ts";
 import { underControl } from "./threatGate.ts";
 import type { Vec2 } from "./twists.ts";
@@ -101,7 +101,7 @@ export const MACROPHAGE = {
   sacSets: [2, 3, 4] as const,
   sacFrom: [0, 7, 14] as const,
   sacRadius: 0.245,
-  sacLoss: 0.019,
+  sacLoss: 0.03,
   sacGain: 0.014,
   flipFloor: 0.8,
   /** TEMPORARY (was 7): pressure until PR 3 Burst replaces the homing volley; revisit there. */
@@ -246,15 +246,14 @@ const STATE_NAMES = [
 export function armAt(arm: Arm, x: number, y: number, r: number, t: number, out: ArmPose): ArmPose {
   const ext = clamp(t / MACROPHAGE.reachExtend, 0, 1);
   const scoop = clamp((t - MACROPHAGE.reachExtend) / MACROPHAGE.reachScoop, 0, 1);
-  const s = (u: number): number => u * u * (3 - 2 * u);
-  const a = arm.aim + (arm.side * MACROPHAGE.reachSweep * Math.PI * s(scoop)) / 180;
-  const l = arm.len * s(ext);
+  const a = arm.aim + (arm.side * MACROPHAGE.reachSweep * Math.PI * smoothstep(scoop)) / 180;
+  const l = arm.len * smoothstep(ext);
   out.ax = x + Math.cos(arm.root) * r * MACROPHAGE.reachRoot;
   out.ay = y + Math.sin(arm.root) * r * MACROPHAGE.reachRoot;
   out.bx = out.ax + Math.cos(a) * l;
   out.by = out.ay + Math.sin(a) * l;
   out.half = arm.half;
-  out.tip = arm.half + (arm.tip - arm.half) * s(ext);
+  out.tip = arm.half + (arm.tip - arm.half) * smoothstep(ext);
   out.side = arm.side;
   out.aim = a;
   return out;
@@ -1143,8 +1142,8 @@ export class MacrophageBoss implements ApexBoss {
       vy *= keep;
       x += vx * dt;
       y += vy * dt;
-      if (this.hostFlow) {
-        this.hostFlow(x, y, f);
+      if (this.flowHost?.flowAt) {
+        this.flowHost.flowAt(x, y, f);
         x += f.x * k * dt;
         y += f.y * k * dt;
       }
@@ -1153,7 +1152,7 @@ export class MacrophageBoss implements ApexBoss {
     }
   }
 
-  private hostFlow: ((x: number, y: number, out: Vec2) => Vec2) | null = null;
+  private flowHost: BossHost | null = null;
 
   /**
    * Whether the swimmer has a way out of this arm released `wait` seconds from now, read
@@ -1164,7 +1163,7 @@ export class MacrophageBoss implements ApexBoss {
     if (!host.exitClear || !host.playerAlive) {
       return true;
     }
-    this.hostFlow = host.flowAt ?? null;
+    this.flowHost = host;
     this.plantedPath(c);
     const dt = MACROPHAGE.pathStep;
     const xs = this.pathX;
