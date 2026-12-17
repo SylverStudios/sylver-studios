@@ -61,6 +61,8 @@ export const MACROPHAGE = {
   trailTail: 0.3,
   /** Top fraction of the view under the boss bar. */
   hudTop: 0.16,
+  /** Share of the view's width the split's cover test adds around a part, for the camera's move before the first frame shows it. */
+  shownPad: 0.015,
   recoverTime: 0.7,
   missRecover: 0.42,
   sacSets: [2, 3, 4] as const,
@@ -1172,10 +1174,11 @@ export class MacrophageBoss implements ApexBoss {
 
   /**
    * The shoulder breaks. Each planned part is checked again against the world as it is
-   * now: clear of where this step leaves her, inside the wall and, for the first two
-   * shown, on screen and clear of the thumbs and the boss bar. Only those open, already
-   * detached, and the proof swimmer takes them again from here, reacting to the split.
-   * With none left she recovers and soon tries again.
+   * now: clear of where this step leaves her (one inside the held margin opens at it),
+   * inside the wall and, for the first two shown, on screen and clear of the thumbs and
+   * the boss bar. Only those open, already detached, and the proof swimmer takes them
+   * again from here, reacting to the split. With none left she recovers and soon tries
+   * again.
    */
   private split(host: BossHost, c: Creature, dt: number): void {
     const trail = this.trail;
@@ -1190,16 +1193,30 @@ export class MacrophageBoss implements ApexBoss {
     const k = c.species.flowFactor ?? 1;
     const atX = c.x + c.vx * dt + (own ? own.x * k * dt : 0);
     const atY = c.y + c.vy * dt + (own ? own.y * k * dt : 0);
+    const need = c.r + (MACROPHAGE.trailClear + MACROPHAGE.trailMargin) * p;
     const safe: Array<Vec2> = [];
     for (const q of trail.points) {
+      const dx = q.x - atX;
+      const dy = q.y - atY;
+      const d = len(dx, dy) || 1;
+      if (d < clear) {
+        continue;
+      }
+      const at = d < need ? { x: atX + (dx / d) * need, y: atY + (dy / d) * need } : q;
       if (
-        len(q.x - atX, q.y - atY) < clear ||
-        len(q.x, q.y) > lim ||
-        this.coveredAt(host, host.view, q.x, q.y, b, safe.length < 2)
+        len(at.x, at.y) > lim ||
+        this.coveredAt(
+          host,
+          host.view,
+          at.x,
+          at.y,
+          b + MACROPHAGE.shownPad * host.view.w,
+          safe.length < 2,
+        )
       ) {
         continue;
       }
-      safe.push(q);
+      safe.push(at);
     }
     if (safe.length === 0) {
       this.unsplit++;
@@ -1336,6 +1353,13 @@ export class MacrophageBoss implements ApexBoss {
       this.exposed[keep++] = s;
     }
     this.exposed.length = keep;
+  }
+
+  playerGrew(host: BossHost): void {
+    const c = host.creatureById(this.id);
+    if (c?.alive && this.exposed.length > 0) {
+      this.placeSacs(host, c, 0);
+    }
   }
 
   onPartEaten(host: BossHost, part: Creature): void {

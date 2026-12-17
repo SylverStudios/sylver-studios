@@ -626,6 +626,25 @@ describe("macrophage", () => {
     expect(boss.alive).toBe(true);
   });
 
+  it("sets each part back to the clearance on the very step the swimmer grows", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    expect(missLunge(sim)?.type).toBe("bossOverextend");
+    expect(parts(sim).length).toBeGreaterThan(0);
+    const p = sim.player;
+    const r0 = p.r;
+    const meals = Array.from({ length: 6 }, () => sim.debugSpawn("redcell", p.x, p.y, r0 * 0.9));
+    stepN(sim, 1);
+    expect(meals.every((m) => !m.alive)).toBe(true);
+    expect(p.r).toBeGreaterThan(r0 * 1.06);
+    for (const c of parts(sim)) {
+      expect(len(c.x - boss.x, c.y - boss.y)).toBeGreaterThanOrEqual(
+        boss.r + MACROPHAGE.trailClear * p.r - 1e-6,
+      );
+    }
+  });
+
   it("grows in the room food she eats only once her trail is gone, never into a live part", () => {
     const sim = bossSim();
     sim.godMode = true;

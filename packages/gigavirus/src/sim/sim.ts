@@ -1776,6 +1776,9 @@ export class Sim {
     if (parentId && this.boss && parentId === this.boss.id) {
       this.boss.onPartEaten(this.bossHost(), c);
     }
+    if (!isBoss && p.r > prevR && this.boss?.playerGrew) {
+      this.boss.playerGrew(this.bossHost());
+    }
     if (isBoss) {
       this.run.bossesDevoured++;
       this.phase = "outbreak";

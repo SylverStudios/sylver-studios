@@ -71,6 +71,8 @@ export interface ApexBoss {
   viewShort?(): number;
   update(host: BossHost, dt: number): void;
   onPartEaten(host: BossHost, part: Creature): void;
+  /** The swimmer grew mid-step, after this boss moved: what it keeps clear of her stays clear at her new size. */
+  playerGrew?(host: BossHost): void;
   partsLeft(host: BossHost): number;
   totalParts(): number;
   stateName(): string;
