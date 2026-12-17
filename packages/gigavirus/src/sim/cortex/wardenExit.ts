@@ -110,6 +110,11 @@ export function burnDist(b: Burn, t: number, x: number, y: number): number {
  * A wandering body is only foreseen as far as the shared exit test looks; a still one always. A body already touching her has
  * struck before the move and decides nothing about it.
  */
+/** Neurons and their links' bodies do the swimmer no harm while she is fought: it swims through them. */
+export function harmlessInFight(c: Creature): boolean {
+  return c.species.behavior === "arclink";
+}
+
 function wardenWorld(
   host: BossHost,
   burns: ReadonlyArray<Burn>,
@@ -123,7 +128,7 @@ function wardenWorld(
     if (o.species.behavior === "anchor") {
       webs.push(o);
     }
-    if (o.id === path.skip || (!o.species.hazard && o.r < host.edibleR)) {
+    if (o.id === path.skip || harmlessInFight(o) || (!o.species.hazard && o.r < host.edibleR)) {
       return;
     }
     const far = len(o.x - host.playerX, o.y - host.playerY) - o.r;

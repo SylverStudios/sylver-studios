@@ -9,12 +9,12 @@ import type { TwistHost } from "../twists.ts";
 import { VEIN_EXIT } from "../veinExit.ts";
 import type { VeinExitPath } from "../veinExit.ts";
 import type { Creature, ViewRect, ViewZone } from "../types.ts";
-import { arcBudget, cortexArenaOf, SYNAPSE } from "./arena.ts";
+import { arcBudget, cortexArenaOf, segDist, SYNAPSE } from "./arena.ts";
 import type { ArcTarget, CortexArena } from "./arena.ts";
 import { LANE, planRingLane } from "./ringLane.ts";
 import type { LaneDisk, LaneRing, LaneSlow, RingLane } from "./ringLane.ts";
 import { CORTEX_SPECIES } from "./species.ts";
-import { liveBurns, wardenExitClear, wardenRideClear } from "./wardenExit.ts";
+import { harmlessInFight, liveBurns, wardenExitClear, wardenRideClear } from "./wardenExit.ts";
 
 const EXIT_HORIZON = 2.6;
 const EXIT_AFTER = 0.3;
@@ -25,7 +25,6 @@ import type { ArcGeom, Burn } from "./wardenExit.ts";
 export const WARDEN = {
   radius: 140,
   arriveSpeed: 270,
-  arriveGap: 320,
   huntSpeedFactor: 0.86,
   huntSpeedMin: 150,
   huntSpeedMax: 430,
@@ -64,6 +63,14 @@ export const WARDEN = {
   ringGapMin: 0.34,
   ringGapMax: 0.8,
   ringGapTurn: [1.1, 1.9] as const,
+  /** A ring cast proves one full-throw heading at its first opening after this fresh reaction, held stick carried. */
+  ringReact: 0.4,
+  /** And still clears aimed this far either side of the opening's centre: the thumb's error. */
+  ringAim: (7.5 * Math.PI) / 180,
+  /** Its gaps may be widened this much before the cast defers. */
+  ringWiden: 1.3,
+  /** Turned-gap sets she tries as authored before she lines the gaps up behind the first. */
+  ringAuthored: 3,
   orbitSpeed: 0.38,
   orbitGap: 60,
   arcWidth: 9,
@@ -86,6 +93,10 @@ export const WARDEN = {
   /** The gap from her edge to the swimmer's at which she stages it, and where between them it lies. */
   crossGap: [110, 520] as const,
   crossAt: 0.45,
+  /** Where between them her line may lie, tried in turn for one drawn clear of every neuron and web. */
+  crossAlong: [0.45, 0.35, 0.55, 0.25, 0.65] as const,
+  /** She lays it this much wider of every body than its own width, for their drift while it is lit. */
+  crossBodyPad: 24,
   /** Half its length past her own and the swimmer's radii. */
   crossReach: 40,
   /** She keeps at least this gap while a crossing is due, so she never crowds the line. */
@@ -107,6 +118,17 @@ export const WARDEN = {
   crossMargin: 40,
   /** A crossing she cannot frame this long gives way to her next cast. */
   crossGiveUp: 6,
+  /** In her opening, a retried or later line is offered at least this far round from her last one. */
+  crossNewAngle: 0.7,
+  /** In her opening she reaches a standoff at up to this share of the swimmer's top speed. */
+  openSeek: 1.25,
+  openAccel: 1400,
+  /** In her opening she stages once this near her standoff; the offer still has to frame and prove its gap. */
+  openSlack: 90,
+  /** Her first line is lit by this far into the fight from wherever she frames one, her lock still proving its way out. */
+  openBy: 2,
+  /** Her rings are cast no sooner than this far into the fight: the line and a spoke pocket come first. */
+  ringsFrom: 20,
   /** Tries at one crossing, a first and a quick clean retry, before her next cast. */
   crossTries: 2,
   /** A settled crossing hands over to her next cast within this long. */
@@ -234,6 +256,13 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   passiveZaps = 0;
   patterns = 0;
   ringFallbacks = 0;
+  /** Ring sets she tried to cast and admitted, by tier, and how many she had to line up or widen. */
+  readonly ringSets = {
+    attempted: [0, 0, 0],
+    admitted: [0, 0, 0],
+    lined: [0, 0, 0],
+    widened: [0, 0, 0],
+  };
   lane: RingLane | null = null;
   laneArcs: Array<number> = [];
   held = 0;
@@ -300,6 +329,14 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   private spot: { x: number; y: number; g: number; here: boolean } | null = null;
   private spotAt = Number.NEGATIVE_INFINITY;
   private spotB: number | null = null;
+  /** Her last line's bearing, and in her opening the bearing her next line has to turn away from. */
+  private lineB = 0;
+  private awayB: number | null = null;
+  /** Her first line has been offered and settled: until then she neither bumps nor crowds the swimmer. */
+  private taught = false;
+  /** Spoke casts her opening has had to give up: every second one hands over to a line. */
+  private spokeBlocks = 0;
+  private lateAt = Number.NEGATIVE_INFINITY;
   /** Exit proofs her standoff searches have spent. */
   private proofs = 0;
   /** Her search among standoffs the camera must follow her to frame, resumed each frame. */
@@ -312,7 +349,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     here: 0,
     unframed: 0,
     turned: 0,
-    why: { off: 0, line: 0, lend: 0, exit: 0 },
+    why: { off: 0, line: 0, lend: 0, body: 0, exit: 0 },
     gaps: [] as Array<number>,
   };
   /** Each step from eligible hunt time to a paid crossing, with the times of the first and sixth payment. */
@@ -332,7 +369,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     firstPaid: -1,
     sixthPaid: -1,
     offReasons: {} as Record<string, number>,
-    geometry: { near: 0, far: 0, hidden: 0, time: 0 },
+    geometry: { near: 0, far: 0, hidden: 0, body: 0, time: 0 },
   };
   private readonly pathX = new Float64Array(Math.ceil(PATH_SPAN / WARDEN.pathStep) + 1);
   private readonly pathY = new Float64Array(Math.ceil(PATH_SPAN / WARDEN.pathStep) + 1);
@@ -460,6 +497,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     let accel: number = WARDEN.huntAccel;
     if (
       gap < 2 &&
+      this.taught &&
       (this.state === State.Hunt || this.state === State.Recover) &&
       this.stateTimer < WARDEN.contactRecover - 0.2
     ) {
@@ -474,7 +512,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         this.heading = Math.atan2(dy, dx);
         tvx = (dx / d) * WARDEN.arriveSpeed * haste(host);
         tvy = (dy / d) * WARDEN.arriveSpeed * haste(host);
-        if (gap < WARDEN.arriveGap) {
+        if (gap < WARDEN.crossGap[1] + WARDEN.crossSlack * 3) {
           this.enterHunt(host, WARDEN.firstPattern);
         }
         break;
@@ -509,8 +547,10 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           host.playerX + host.playerVX * WARDEN.lead - c.x,
         );
         this.heading = approachAngle(this.heading, want, WARDEN.turnRate * dt);
-        const due = this.crossTurn && this.baitT <= 0 && !this.pattern;
+        const pending = this.crossTurn && !this.pattern;
+        const due = pending && this.baitT <= 0;
         const close = gap < WARDEN.crossGap[1] + WARDEN.crossSlack * 3;
+        const ft = host.time - this.startT;
         const spot = due && close ? this.crossSpot(host, c) : null;
         if (!due) {
           this.spotB = null;
@@ -527,8 +567,16 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           const sx = spot.x - c.x;
           const sy = spot.y - c.y;
           const sd = len(sx, sy);
-          if (sd > WARDEN.crossSlack) {
+          const near =
+            sd <= WARDEN.crossSlack ||
+            (ft < WARDEN.ringsFrom && sd <= WARDEN.openSlack && gap >= spot.g - WARDEN.crossSlack);
+          if (!near) {
             pace = 1;
+            const opening = ft < WARDEN.ringsFrom;
+            const seek = this.seekSpeed(host);
+            if (opening) {
+              accel = WARDEN.openAccel;
+            }
             const rx = c.x - host.playerX;
             const ry = c.y - host.playerY;
             const qx = spot.x - host.playerX;
@@ -539,11 +587,20 @@ export class WardenBoss implements ApexBoss, ArcTarget {
               const rr = len(rx, ry) || 1;
               const side = Math.sign(turn);
               const toward = clamp((len(qx, qy) - rr) / 120, -1, 1);
-              tvx = ((-ry / rr) * side + (rx / rr) * toward) * speed * k;
-              tvy = ((rx / rr) * side + (ry / rr) * toward) * speed * k;
+              tvx = ((-ry / rr) * side + (rx / rr) * toward) * seek * k;
+              tvy = ((rx / rr) * side + (ry / rr) * toward) * seek * k;
             } else {
-              tvx = (sx / sd) * speed * k;
-              tvy = (sy / sd) * speed * k;
+              tvx = (sx / sd) * seek * k;
+              tvy = (sy / sd) * seek * k;
+            }
+            if (opening) {
+              tvx += host.playerVX;
+              tvy += host.playerVY;
+              const tv = len(tvx, tvy);
+              if (tv > seek) {
+                tvx *= seek / tv;
+                tvy *= seek / tv;
+              }
             }
             if (Math.abs(turn) > 0.05) {
               this.sizing.turned += dt;
@@ -551,7 +608,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           } else {
             accel = WARDEN.crossBrake;
           }
-        } else if (due && close && (!spot || host.time < this.reframeUntil)) {
+        } else if ((pending || ft < WARDEN.ringsFrom) && close) {
           const side = this.orbitDir;
           const toward = clamp((gap - WARDEN.crossCircle) / 200, -1, 1);
           const ax = Math.cos(this.heading);
@@ -560,6 +617,12 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           tvy = (ay * toward + ax * side) * speed * 0.7;
         } else if (pace === 0) {
           accel = WARDEN.crossBrake;
+        }
+        if (!this.taught && gap < WARDEN.crossGap[0]) {
+          const away = this.seekSpeed(host);
+          tvx = (-dx / d) * away;
+          tvy = (-dy / d) * away;
+          accel = WARDEN.openAccel;
         }
         this.huntTimer -= dt;
         if (!host.playerAlive) {
@@ -570,13 +633,29 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           this.baitT -= dt;
           this.crossWait += dt;
         }
+        const ringsWait = this.nextPattern === "rings" && ft < WARDEN.ringsFrom;
         const castDue =
-          this.huntTimer <= 0 && (!this.crossTurn || this.crossWait > WARDEN.crossGiveUp);
-        if (castDue && this.arena) {
+          this.huntTimer <= 0 &&
+          ft >= WARDEN.firstPattern &&
+          (!this.crossTurn || this.crossWait > WARDEN.crossGiveUp);
+        if (castDue && ringsWait && !this.crossTurn) {
+          this.crossNext();
+        } else if (castDue && !ringsWait && this.arena) {
           this.crossTurn = false;
           this.startCast(host, c, this.nextPattern);
         } else if (due && pace === 0) {
           this.stageCrossing(host, c, need);
+        } else if (
+          due &&
+          close &&
+          this.funnel.offered === 0 &&
+          ft >= WARDEN.openBy &&
+          host.time - this.lateAt >= 0.25
+        ) {
+          this.lateAt = host.time;
+          if (this.provesFrom(host, c)) {
+            this.stageCrossing(host, c, WARDEN.crossGap[0]);
+          }
         }
         break;
       }
@@ -1123,9 +1202,13 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     const turn = this.patterns % 2 === 0 ? 1 : -1;
     const fan = this.spokeFan(host, c, n, toPlayer + Math.PI / n, turn, charge, fire);
     if (!fan) {
+      const opening = host.time - this.startT < WARDEN.ringsFrom;
       this.castCancel(host, from ?? "spokes", "blocked");
-      this.enterHunt(host, WARDEN.enragedHunt);
-      this.nextPattern = from === "rings" ? "spokes" : "rings";
+      this.enterHunt(host, opening ? WARDEN.crossRetry : WARDEN.enragedHunt);
+      this.nextPattern = from === "rings" || opening ? "spokes" : "rings";
+      if (opening && ++this.spokeBlocks % 2 === 0) {
+        this.crossNext();
+      }
       return;
     }
     this.spinDir = fan.spin;
@@ -1392,24 +1475,20 @@ export class WardenBoss implements ApexBoss, ArcTarget {
    * a touch reaction the swimmer heads for each gap, waits in it until its ring has passed,
    * and swims on, clear of every ring, her orbit either way round, and every live arc.
    */
+  /**
+   * A ring cast holds only if one straight full-throw heading at its displayed first opening,
+   * taken after a fresh `ringReact` with the held stick carried, clears every ring of the cast,
+   * everything live and her orbit, and still does aimed `ringAim` either side: no DASH, no wait,
+   * no hidden stop and no second turn.
+   */
   private ringVerdict(
     host: BossHost,
     c: Creature,
     tier: number,
     rings: ReadonlyArray<LaneRing>,
-    lane: RingLane,
   ): "covered" | "tell" | null {
     const first = rings[0];
-    const pad = WARDEN.arcWidth + WARDEN.shownPad * host.view.w;
-    if (
-      first &&
-      !this.shown(
-        host,
-        this.ringX + Math.cos(first.gapAngle) * first.radius,
-        this.ringY + Math.sin(first.gapAngle) * first.radius,
-        pad,
-      )
-    ) {
+    if (!this.openingShown(host, first)) {
       return "covered";
     }
     const burns = this.burns();
@@ -1440,8 +1519,14 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         to: ring.charge + ring.fire,
       });
     }
-    const last = lane.stops.at(-1);
-    const until = Math.min(PATH_SPAN, (last?.pass ?? 0) + WARDEN.pounceLock);
+    let until = 0;
+    for (const ring of rings) {
+      until = Math.max(until, ring.charge + ring.fire);
+    }
+    until = Math.min(PATH_SPAN, until);
+    const aim = this.openingAim(host, first);
+    const clear = outer + 2 * host.playerR;
+    const since = (host.touch ? VEIN_EXIT.reactTouch : VEIN_EXIT.react) - WARDEN.ringReact;
     const orbit = {
       cx: this.ringX,
       cy: this.ringY,
@@ -1454,8 +1539,17 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     for (const dir of [1, -1]) {
       orbit.dir = dir;
       const path = this.bodyPath(c, 0, 700, null, until, orbit);
-      if (!this.laneRide(host, lane, burns, path, until)) {
-        return "tell";
+      for (const err of [0, -WARDEN.ringAim, WARDEN.ringAim]) {
+        const ux = Math.cos(aim + err);
+        const uy = Math.sin(aim + err);
+        const plan = (x: number, y: number, _t: number, o: { x: number; y: number }): void => {
+          const on = len(x - this.ringX, y - this.ringY) < clear;
+          o.x = on ? ux : 0;
+          o.y = on ? uy : 0;
+        };
+        if (!wardenRideClear(host, burns, path, plan, until, since)) {
+          return "tell";
+        }
       }
     }
     return null;
@@ -1511,59 +1605,52 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     const base = pr * WARDEN.ringBase + WARDEN.ringBaseAdd;
     const spacing = pr * WARDEN.ringSpacing + WARDEN.ringSpacingAdd;
     const fire = WARDEN.ringFire * (host.mods?.hazardLifeMult ?? 1);
-    const { blockers, slows } = laneObstacles(host);
     const start = host.rng.angle();
+    this.ringSets.attempted[tier]++;
+    const sets: Array<{ offsets: Array<number>; widen: number }> = [];
+    for (let s = 0; s < WARDEN.ringAuthored; s++) {
+      sets.push({ offsets: this.gapOffsets(host, n), widen: 1 });
+    }
+    const lined = new Array<number>(n).fill(0);
+    sets.push({ offsets: lined, widen: 1 }, { offsets: lined, widen: WARDEN.ringWiden });
     let refused = false;
-    for (let s = 0; s < LANE.resamples; s++) {
-      const offsets = this.gapOffsets(host, n);
+    for (const set of sets) {
       for (let k = 0; k < LANE.rotations; k++) {
         const g0 = start + (k / LANE.rotations) * TAU;
-        const rings = offsets.map((o, i) => {
+        const rings = set.offsets.map((o, i) => {
           const radius = base + spacing * i;
           return {
             radius,
             gapAngle: g0 + o,
-            gapHalf: clamp(
-              (pr * WARDEN.ringGapPlayer) / radius,
-              WARDEN.ringGapMin,
+            gapHalf: Math.min(
               WARDEN.ringGapMax,
+              clamp((pr * WARDEN.ringGapPlayer) / radius, WARDEN.ringGapMin, WARDEN.ringGapMax) *
+                set.widen,
             ),
             charge: Math.max(WARDEN.ringCharge, arcBudget(host)) + WARDEN.ringStagger * i,
             fire,
           };
         });
-        const lane = planRingLane({
-          cx: this.ringX,
-          cy: this.ringY,
-          px: host.playerX,
-          py: host.playerY,
-          pr,
-          speed: host.playerTopSpeed * LANE.speedFrac,
-          reversal: host.reversal,
-          reaction: host.touch ? VEIN_EXIT.reactTouch : LANE.reaction,
-          arenaR: host.arenaR,
-          closeSpeed: WARDEN.ringClose[tier],
-          minRadius: Math.max(24, pr * 0.3),
-          width: WARDEN.arcWidth,
-          rings,
-          blockers,
-          slows,
-        });
-        if (!lane) {
+        if (!this.openingShown(host, rings[0])) {
           continue;
         }
-        const why = this.ringVerdict(host, c, tier, rings, lane);
+        const why = this.ringVerdict(host, c, tier, rings);
         if (why === null) {
           if (refused) {
             this.refuse("rings", "retried");
           }
-          return { rings, lane };
+          this.ringSets.admitted[tier]++;
+          if (set.offsets === lined) {
+            this.ringSets.lined[tier]++;
+          }
+          if (set.widen > 1) {
+            this.ringSets.widened[tier]++;
+          }
+          return { rings, lane: this.straightLane(host, rings) };
         }
         if (!refused) {
           refused = true;
-          if (!this.refuse("rings", why)) {
-            return { rings, lane };
-          }
+          this.refuse("rings", why);
         }
       }
     }
@@ -1571,6 +1658,48 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       this.refuse("rings", "vetoed");
     }
     return null;
+  }
+
+  /** The heading from the swimmer at the centre of a ring's displayed opening. */
+  private openingAim(host: BossHost, ring: LaneRing): number {
+    return Math.atan2(
+      this.ringY + Math.sin(ring.gapAngle) * ring.radius - host.playerY,
+      this.ringX + Math.cos(ring.gapAngle) * ring.radius - host.playerX,
+    );
+  }
+
+  /** The way she shows: one straight swim at the first opening, let go once past the outermost ring. */
+  private straightLane(host: BossHost, rings: ReadonlyArray<LaneRing>): RingLane {
+    const aim = this.openingAim(host, rings[0]);
+    const reach = Math.max(...rings.map((r) => r.radius)) + 2 * host.playerR;
+    return {
+      stops: [],
+      slack: 0,
+      path: [
+        { x: host.playerX, y: host.playerY },
+        { x: host.playerX + Math.cos(aim) * reach, y: host.playerY + Math.sin(aim) * reach },
+      ],
+    };
+  }
+
+  /** The first opening and both its shoulders read on the view, clear of the HUD and the thumbs. */
+  private openingShown(host: BossHost, first: LaneRing | undefined): boolean {
+    if (!first) {
+      return false;
+    }
+    const pad = WARDEN.arcWidth + WARDEN.shownPad * host.view.w;
+    for (const a of [
+      first.gapAngle,
+      first.gapAngle - first.gapHalf,
+      first.gapAngle + first.gapHalf,
+    ]) {
+      const x = this.ringX + Math.cos(a) * first.radius;
+      const y = this.ringY + Math.sin(a) * first.radius;
+      if (!this.shown(host, x, y, pad)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   private gapOffsets(host: BossHost, n: number): Array<number> {
@@ -1785,6 +1914,10 @@ export class WardenBoss implements ApexBoss, ArcTarget {
         this.sizing.why.line++;
         continue;
       }
+      if (!this.clearAlong(host, c, x, y, ux, uy, g)) {
+        this.sizing.why.body++;
+        continue;
+      }
       this.proofs++;
       if (this.ghostProves(host, c, x, y, ux, uy, g)) {
         return g;
@@ -1865,6 +1998,9 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     ) {
       return null;
     }
+    if (!this.clearAlong(host, c, x, y, ux, uy, g)) {
+      return null;
+    }
     if (!this.ghostProves(host, c, x, y, ux, uy, g)) {
       return null;
     }
@@ -1887,17 +2023,26 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
     this.spotAt = host.time;
     const here = this.proveHere(host, c);
-    if (here) {
+    if (here && !this.stale(Math.atan2(host.playerStopY - here.y, host.playerStopX - here.x))) {
       this.spot = here;
       this.sizing.found++;
       this.sizing.here++;
       return here;
     }
     const own = Math.atan2(host.playerStopY - c.y, host.playerStopX - c.x);
-    const tries = this.spotB === null ? [] : [this.spotB];
+    const ways: Array<number> = [];
     for (let k = 0; k < WARDEN.crossBearings; k++) {
       const side = k % 2 === 1 ? 1 : -1;
-      tries.push(own + (k === 0 ? 0 : side * Math.ceil(k / 2)) * (TAU / WARDEN.crossBearings));
+      const b = own + (k === 0 ? 0 : side * Math.ceil(k / 2)) * (TAU / WARDEN.crossBearings);
+      if (!this.stale(b)) {
+        ways.push(b);
+      }
+    }
+    const reach = ways.map((b) => this.reachIn(host, c, b));
+    const order = ways.map((_, i) => i).sort((i, j) => reach[i] - reach[j]);
+    const tries = this.spotB === null ? [] : [this.spotB];
+    for (const i of order) {
+      tries.push(ways[i]);
     }
     for (const b of tries) {
       const g = this.proveGap(host, c, b, true);
@@ -1939,6 +2084,43 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     this.spotB = null;
     this.sizing.none++;
     return null;
+  }
+
+  /** How soon she reaches a standoff on bearing `b` at her present gap, the swimmer holding its course. */
+  private reachIn(host: BossHost, c: Creature, b: number): number {
+    const d0 = len(host.playerX - c.x, host.playerY - c.y) - c.r - host.playerR;
+    const at = c.r + host.playerR + clamp(d0, WARDEN.crossGap[0], WARDEN.crossGap[1]);
+    const sx = host.playerStopX - Math.cos(b) * at - c.x;
+    const sy = host.playerStopY - Math.sin(b) * at - c.y;
+    const vx = host.playerVX;
+    const vy = host.playerVY;
+    const v = this.seekSpeed(host);
+    const a = vx * vx + vy * vy - v * v;
+    const k = sx * vx + sy * vy;
+    const d2 = sx * sx + sy * sy;
+    if (Math.abs(a) < 1e-6) {
+      return k < 0 ? d2 / (-2 * k) : Number.POSITIVE_INFINITY;
+    }
+    const disc = k * k - a * d2;
+    if (disc < 0) {
+      return Number.POSITIVE_INFINITY;
+    }
+    const r = Math.sqrt(disc);
+    const t0 = (-k - r) / a;
+    const t1 = (-k + r) / a;
+    const t = Math.min(
+      t0 >= 0 ? t0 : Number.POSITIVE_INFINITY,
+      t1 >= 0 ? t1 : Number.POSITIVE_INFINITY,
+    );
+    return t;
+  }
+
+  /** How fast she makes for a standoff: in her opening up to `openSeek` of the swimmer's top speed. */
+  private seekSpeed(host: BossHost): number {
+    const speed = this.huntSpeed(host);
+    return host.time - this.startT < WARDEN.ringsFrom
+      ? Math.max(speed, host.playerTopSpeed * WARDEN.openSeek * haste(host))
+      : speed;
   }
 
   private settleSpot(
@@ -2001,26 +2183,53 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     }
     const ux = (host.playerStopX - ox) / d;
     const uy = (host.playerStopY - oy) / d;
-    const along = c.r + room * WARDEN.crossAt;
-    const mx = ox + ux * along;
-    const my = oy + uy * along;
     const half = c.r + host.playerR + WARDEN.crossReach;
-    const ax = mx - uy * half;
-    const ay = my + ux * half;
-    const bx = mx + uy * half;
-    const by = my - ux * half;
     const pad = WARDEN.shownPad * host.view.w;
     const g = Math.atan2(uy, ux);
-    if (
-      !this.shownHeld(host, ax, ay, pad) ||
-      !this.shownHeld(host, bx, by, pad) ||
-      !this.shownHeld(host, mx, my, pad) ||
-      !this.tellHeld(host, ox + Math.cos(g) * c.r, oy + Math.sin(g) * c.r)
-    ) {
+    if (!this.tellHeld(host, ox + Math.cos(g) * c.r, oy + Math.sin(g) * c.r)) {
       no.hidden++;
       this.funnel.noGeometry++;
       this.baitT = 0.25;
       this.reframeUntil = host.time + WARDEN.crossReframe;
+      return false;
+    }
+    let ax = 0;
+    let ay = 0;
+    let bx = 0;
+    let by = 0;
+    let framed = false;
+    let clear = false;
+    for (const at of WARDEN.crossAlong) {
+      const mx = ox + ux * (c.r + room * at);
+      const my = oy + uy * (c.r + room * at);
+      ax = mx - uy * half;
+      ay = my + ux * half;
+      bx = mx + uy * half;
+      by = my - ux * half;
+      if (
+        !this.shownHeld(host, ax, ay, pad) ||
+        !this.shownHeld(host, bx, by, pad) ||
+        !this.shownHeld(host, mx, my, pad)
+      ) {
+        continue;
+      }
+      framed = true;
+      if (this.lineClear(host, ax, ay, bx, by, WARDEN.crossCharge + fire)) {
+        clear = true;
+        break;
+      }
+    }
+    if (!framed) {
+      no.hidden++;
+      this.funnel.noGeometry++;
+      this.baitT = 0.25;
+      this.reframeUntil = host.time + WARDEN.crossReframe;
+      return false;
+    }
+    if (!clear) {
+      no.body++;
+      this.funnel.noGeometry++;
+      this.baitT = 0.25;
       return false;
     }
     const arc = arena.arcs.add({
@@ -2038,6 +2247,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       seed: host.rng.range(0, 1000),
     });
     this.funnel.offered++;
+    this.lineB = g;
+    this.awayB = null;
     if (this.funnel.firstOffer < 0) {
       this.funnel.firstOffer = host.time - this.startT;
     }
@@ -2071,6 +2282,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     if (!bait.called) {
       if (!live || this.state !== State.Hunt || c.r < host.edibleR) {
         this.standDown(host, c, live ? "interrupted" : "lost");
+      } else if (arc && !this.lineClear(host, arc.ax, arc.ay, arc.bx, arc.by, 0, 0)) {
+        this.standDown(host, c, "body");
       }
       return;
     }
@@ -2089,6 +2302,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       arc.t = 0;
     }
     this.bait = null;
+    this.turnAway(host);
     this.castNext();
     if (!bait.crossed) {
       return;
@@ -2098,6 +2312,89 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       return;
     }
     this.pay(host, c, bait.arc, bait.x, bait.y);
+  }
+
+  /** No neuron or web lies on her line, nor drifts onto it within `span` seconds: it is never drawn through a body. */
+  private lineClear(
+    host: BossHost,
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+    span = 0,
+    margin: number = WARDEN.arcWidth + WARDEN.crossBodyPad,
+  ): boolean {
+    let clear = true;
+    host.forEachCreature((o) => {
+      if (
+        !clear ||
+        !o.alive ||
+        o.id === this.id ||
+        (o.species.behavior !== "arclink" && o.species.behavior !== "anchor")
+      ) {
+        return;
+      }
+      for (let t = 0; t <= span + 1e-6; t += 0.25) {
+        if (segDist(ax, ay, bx, by, o.x + o.vx * t, o.y + o.vy * t) < o.r + margin) {
+          clear = false;
+          return;
+        }
+      }
+    });
+    return clear;
+  }
+
+  /** Her pounce from where she will stop, at whatever gap that leaves, proves for the swimmer held still. */
+  private provesFrom(host: BossHost, c: Creature): boolean {
+    const sp = len(c.vx, c.vy);
+    const slide = (sp * sp) / (2 * WARDEN.crossBrake);
+    const x = c.x + (sp > 0 ? (c.vx / sp) * slide : 0);
+    const y = c.y + (sp > 0 ? (c.vy / sp) * slide : 0);
+    const d = len(host.playerStopX - x, host.playerStopY - y) || 1;
+    const g = d - c.r - host.playerR;
+    if (g < WARDEN.crossGap[0]) {
+      return false;
+    }
+    const ux = (host.playerStopX - x) / d;
+    const uy = (host.playerStopY - y) / d;
+    this.proofs++;
+    return this.ghostProves(host, c, x, y, ux, uy, g);
+  }
+
+  /** Some place between her at (x, y) and the swimmer `g` beyond where her line lies clear of every body. */
+  private clearAlong(
+    host: BossHost,
+    c: Creature,
+    x: number,
+    y: number,
+    ux: number,
+    uy: number,
+    g: number,
+  ): boolean {
+    const half = c.r + host.playerR + WARDEN.crossReach;
+    for (const at of WARDEN.crossAlong) {
+      const mx = x + ux * (c.r + g * at);
+      const my = y + uy * (c.r + g * at);
+      if (this.lineClear(host, mx - uy * half, my + ux * half, mx + uy * half, my - ux * half)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** In her opening, her next line comes from a new angle. */
+  private turnAway(host: BossHost): void {
+    this.taught = true;
+    this.awayB = host.time - this.startT < WARDEN.ringsFrom ? this.lineB : null;
+    this.spot = null;
+    this.spotB = null;
+    this.follow = null;
+    this.spotAt = Number.NEGATIVE_INFINITY;
+  }
+
+  /** A bearing her opening still turns away from. */
+  private stale(b: number): boolean {
+    return this.awayB !== null && Math.abs(wrapAngle(b - this.awayB)) < WARDEN.crossNewAngle;
   }
 
   private standDown(host: BossHost, c: Creature, reason: string): void {
@@ -2111,6 +2408,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       arc.t = 0;
     }
     this.bait = null;
+    this.turnAway(host);
     this.baitT = Math.max(this.baitT, WARDEN.crossRetry);
     this.crossTries++;
     if (this.crossTries >= WARDEN.crossTries) {
@@ -2194,7 +2492,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
 
   /** Neurons and their links' bodies do the swimmer no harm while she is fought. */
   harmlessBody(c: Creature): boolean {
-    return c.species.behavior === "arclink";
+    return harmlessInFight(c);
   }
 
   /** A scheduled room link waits unless the swimmer keeps a way out with it and everything live. */

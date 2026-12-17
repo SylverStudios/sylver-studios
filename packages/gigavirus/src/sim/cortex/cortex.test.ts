@@ -24,7 +24,7 @@ import { HUNT_CHASE } from "../behaviors.ts";
 import { Sim } from "../sim.ts";
 import { STAGES } from "../stages.ts";
 import { TUNING } from "../tuning.ts";
-import type { SimInput, ViewRect } from "../types.ts";
+import type { Creature, SimInput, ViewRect } from "../types.ts";
 import {
   anchorBodies,
   arcBudget,
@@ -35,7 +35,7 @@ import {
   SYNAPSE,
 } from "./arena.ts";
 import type { AnchorBody } from "./arena.ts";
-import { laneClearance, planRingLane } from "./ringLane.ts";
+import { planRingLane } from "./ringLane.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { CORTEX_STAGE } from "./stage.ts";
 import { WARDEN, wardenOf } from "./warden.ts";
@@ -193,7 +193,7 @@ function holdForRings(seed: number, x: number, y: number, wardenScale = 1): Ring
   sim.drainEvents();
   sim.godMode = true;
   let scaled = false;
-  for (let i = 0; i < 60 * 60; i++) {
+  for (let i = 0; i < 60 * 120; i++) {
     sim.setPlayerRadius(TUNING.criticalRadius);
     sim.player.x = x;
     sim.player.y = y;
@@ -272,7 +272,7 @@ const ARENA_VIEW: ViewRect = { x: -1100, y: -1100, w: 2200, h: 2200 };
 const PHONE_VIEW: ViewRect = { x: -280, y: -485, w: 560, h: 970 };
 
 /**
- * Walls the swimmer in with still neurons 170 units out, over `span` radians turned away from
+ * Walls the swimmer in with still glia too big to eat 170 units out (neurons are harmless scenery in her fight), over `span` radians turned away from
  * the Warden, while she tells a cast, and reports what she casts.
  */
 function castInCage(span: number) {
@@ -288,11 +288,22 @@ function castInCage(span: number) {
     if (w.stateName() === "cast-telegraph" && w.casting === "rings") {
       const boss = sim.bossCreature()!;
       const away = Math.atan2(p.y - boss.y, p.x - boss.x);
+      const wall: Array<{ c: Creature; x: number; y: number }> = [];
       for (let k = 0; k < n; k++) {
         const a = full ? (k / n) * Math.PI * 2 : away + (k / (n - 1) - 0.5) * span;
-        sim.debugSpawn("neuron", p.x + Math.cos(a) * 170, p.y + Math.sin(a) * 170, 60);
+        const x = p.x + Math.cos(a) * 170;
+        const y = p.y + Math.sin(a) * 170;
+        wall.push({ c: sim.debugSpawn("wardenGlia", x, y, 60), x, y });
       }
-      stepN(sim, Math.ceil(WARDEN.castTelegraph / dt) + 2);
+      for (let k = 0; k < Math.ceil(WARDEN.castTelegraph / dt) + 2; k++) {
+        for (const b of wall) {
+          b.c.x = b.x;
+          b.c.y = b.y;
+          b.c.vx = 0;
+          b.c.vy = 0;
+        }
+        stepN(sim, 1);
+      }
       cast = true;
     } else {
       stepN(sim, 1);
@@ -1368,6 +1379,292 @@ function pounceOverSpoke(stick: number, vy: number) {
   return { told, refused: w.vetoes()["pounce:tell"] ?? 0 };
 }
 
+interface Opening {
+  offer: number;
+  settled: number;
+  bumps: number;
+  pounces: number;
+  casts: Array<{ t: number; kind: string }>;
+}
+
+/** The first 24 s of her fight against a swimmer held still at (x, 0), timed from her arrival. */
+function opening(seed: number, x: number): Opening {
+  const sim = new Sim({ seed, stageId: "cortex" });
+  sim.drainEvents();
+  sim.godMode = true;
+  const out: Opening = { offer: -1, settled: -1, bumps: 0, pounces: 0, casts: [] };
+  let t0 = -1;
+  let state = "";
+  for (let i = 0; i < 60 * 90; i++) {
+    sim.setPlayerRadius(TUNING.criticalRadius);
+    sim.player.x = x;
+    sim.player.y = 0;
+    sim.player.vx = 0;
+    sim.player.vy = 0;
+    sim.setView(viewFor(sim));
+    sim.step(dt, idle);
+    const events = sim.drainEvents();
+    const w = wardenOf(sim.boss);
+    if (!w) {
+      continue;
+    }
+    if (t0 < 0) {
+      t0 = sim.time;
+    }
+    const t = sim.time - t0;
+    const was = state;
+    state = w.stateName();
+    for (const e of events) {
+      if (e.type === "bossBait" && e.phase === "offer" && out.offer < 0) {
+        out.offer = t;
+      }
+      if (e.type === "bossBait" && e.phase === "standDown" && out.settled < 0) {
+        out.settled = t;
+      }
+      if (e.type === "bossCast" && e.phase === "tell") {
+        out.casts.push({ t, kind: e.kind });
+      }
+    }
+    if (out.settled < 0 && out.offer >= 0 && was === "pounce" && state === "recover") {
+      out.settled = t;
+    }
+    if (out.settled < 0) {
+      out.bumps += was === "hunt" && state === "recover" ? 1 : 0;
+      out.pounces += was !== "pounce" && state === "pounce" && w.funnel.released === 0 ? 1 : 0;
+    }
+    if (t > 24) {
+      break;
+    }
+  }
+  return out;
+}
+
+/**
+ * Her first ring cast against a swimmer held still at (x, 0); then the swimmer carries its stick
+ * (here none) .40 s and holds one full throw at the first displayed opening, `err` off its centre.
+ */
+interface RingRun {
+  cast: boolean;
+  hit: boolean;
+}
+
+function ringRun(seed: number, x: number, err: number): RingRun {
+  const sim = new Sim({ seed, stageId: "cortex" });
+  sim.drainEvents();
+  sim.godMode = true;
+  let rings: Array<Arc> = [];
+  for (let i = 0; i < 60 * 90 && rings.length === 0; i++) {
+    sim.setPlayerRadius(TUNING.criticalRadius);
+    sim.player.x = x;
+    sim.player.y = 0;
+    sim.player.vx = 0;
+    sim.player.vy = 0;
+    sim.setView(viewFor(sim));
+    sim.step(dt, idle);
+    sim.drainEvents();
+    const w = wardenOf(sim.boss);
+    if (w) {
+      rings = cortexArenaOf(sim.twist)!.arcs.arcs.filter(
+        (a) => a.owner === w.id && a.shape === ArcShape.Ring && a.phase === ArcPhase.Charge,
+      );
+    }
+  }
+  if (rings.length === 0) {
+    return { cast: false, hit: false };
+  }
+  sim.godMode = false;
+  sim.player.invuln = 0;
+  const p = sim.player;
+  const d = len(p.x - rings[0].cx, p.y - rings[0].cy);
+  const first = rings.filter((a) => a.radius > d).sort((a, b) => a.radius - b.radius)[0];
+  const aim =
+    Math.atan2(
+      first.cy + Math.sin(first.gapAngle) * first.radius - p.y,
+      first.cx + Math.cos(first.gapAngle) * first.radius - p.x,
+    ) + err;
+  const out = Math.max(...rings.map((a) => a.radius)) + p.r * 2;
+  const go: SimInput = { moveX: Math.cos(aim), moveY: Math.sin(aim), lunge: false };
+  let hit = false;
+  const t0 = sim.time;
+  while (sim.time - t0 < 8 && p.alive) {
+    sim.setView(viewFor(sim));
+    const away = len(p.x - first.cx, p.y - first.cy) >= out;
+    sim.step(dt, sim.time - t0 < WARDEN.ringReact || away ? idle : go);
+    hit ||= sim.drainEvents().some((e) => e.type === "hit");
+  }
+  return { cast: true, hit };
+}
+
+describe("the Warden's opening", () => {
+  it("teaches her line first: no bump or other pounce before it settles, spokes before rings, no rings before 20 s", () => {
+    const lit: Array<number> = [];
+    for (const x of [0, 500]) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const o = opening(seed, x);
+        expect({ seed, x, bumps: o.bumps, pounces: o.pounces }).toEqual({
+          seed,
+          x,
+          bumps: 0,
+          pounces: 0,
+        });
+        if (o.offer >= 0) {
+          lit.push(o.offer);
+          for (const cast of o.casts) {
+            expect(cast.t).toBeGreaterThan(o.offer);
+          }
+        }
+        expect(o.casts.length).toBeGreaterThan(0);
+        expect(o.casts[0].kind).toBe("spokes");
+        expect(o.casts[0].t).toBeGreaterThanOrEqual(WARDEN.firstPattern - 1e-6);
+        for (const cast of o.casts) {
+          if (cast.kind === "rings") {
+            expect(cast.t).toBeGreaterThanOrEqual(WARDEN.ringsFrom - 1e-6);
+          }
+        }
+      }
+    }
+    expect(lit.filter((t) => t <= 3).length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("admits a ring cast only when one full-throw heading at its shown first opening clears it, thumb error included", () => {
+    const hits: Array<string> = [];
+    let casts = 0;
+    for (const x of [0, 500]) {
+      for (let seed = 1; seed <= 4; seed++) {
+        for (const err of [0, -WARDEN.ringAim, WARDEN.ringAim]) {
+          const run = ringRun(seed, x, err);
+          casts += run.cast ? 1 : 0;
+          if (run.hit) {
+            hits.push(`${seed}@${x}${err > 0 ? "+" : err < 0 ? "-" : ""}`);
+          }
+        }
+      }
+    }
+    expect(casts).toBeGreaterThanOrEqual(18);
+    expect(hits).toEqual([]);
+  }, 120_000);
+
+  it("does the swimmer no harm with neuron or link-node bodies in her fight", () => {
+    const sim = wardenFight(4);
+    const p = sim.player;
+    const hits: Array<string> = [];
+    for (const id of ["neuron", "interneuron"]) {
+      const body = sim.debugSpawn(id, p.x + p.r * 0.5, p.y, 40);
+      expect(sim.boss?.harmlessBody?.(body)).toBe(true);
+      for (let i = 0; i < 20; i++) {
+        body.x = p.x + p.r * 0.5;
+        body.y = p.y;
+        for (const e of stepN(sim, 1)) {
+          if (e.type === "hit" && e.byId === body.id) {
+            hits.push(id);
+          }
+        }
+      }
+      body.alive = false;
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it("fires no scheduled room link in her fight that her held-stick escape proof did not admit", () => {
+    const sim = cortexSim(3);
+    sim.setView(PHONE_VIEW);
+    sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+    stepN(sim, Math.ceil(TUNING.boss.warningTime / dt) + 4);
+    expect(sim.phase).toBe("boss");
+    sim.godMode = true;
+    const arena = cortexArenaOf(sim.twist)!;
+    let admits = 0;
+    let wrapped = false;
+    const seen = new Set<number>();
+    let links = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      sim.setView(viewFor(sim));
+      sim.step(dt, botInput(sim, { skill: 1 }));
+      sim.drainEvents();
+      const target = arena.target;
+      if (!wrapped && sim.phase === "boss" && target?.admitLink) {
+        const admit = target.admitLink.bind(target);
+        target.admitLink = (ax, ay, bx, by, charge, fire) => {
+          const ok = admit(ax, ay, bx, by, charge, fire);
+          admits += ok ? 1 : 0;
+          return ok;
+        };
+        wrapped = true;
+        for (const a of arena.arcs.arcs) {
+          seen.add(a.id);
+        }
+        continue;
+      }
+      if (!wrapped) {
+        continue;
+      }
+      for (const a of arena.arcs.arcs) {
+        if (seen.has(a.id)) {
+          continue;
+        }
+        seen.add(a.id);
+        if (a.shape !== ArcShape.Line || a.owner !== 0 || a.harmless || a.bait !== 0) {
+          continue;
+        }
+        links++;
+        expect(admits).toBeGreaterThan(0);
+        admits--;
+      }
+      admits = 0;
+      if (!sim.bossCreature()?.alive) {
+        break;
+      }
+    }
+    expect(wrapped).toBe(true);
+    expect(links).toBeGreaterThan(0);
+  });
+
+  it("never lays her line through a neuron or web body, nor keeps it lit across one", () => {
+    let offers = 0;
+    for (const seed of [2, 5]) {
+      const sim = wardenFight(seed);
+      sim.godMode = true;
+      sim.setView(ARENA_VIEW);
+      const rng = new Rng(seed);
+      for (let i = 0; i < 24; i++) {
+        const a = rng.range(0, Math.PI * 2);
+        const d = rng.range(150, 600);
+        sim.debugSpawn(
+          i % 4 === 0 ? "astrocyte" : "neuron",
+          sim.player.x + Math.cos(a) * d,
+          sim.player.y + Math.sin(a) * d,
+          rng.range(24, 44),
+        );
+      }
+      const w = wardenOf(sim.boss)!;
+      const arena = cortexArenaOf(sim.twist)!;
+      const bodies = () =>
+        sim.creatures.filter(
+          (c) => c.alive && (c.species.behavior === "arclink" || c.species.behavior === "anchor"),
+        );
+      for (let i = 0; i < 60 * 30; i++) {
+        const events = stepN(sim, 1);
+        const line = arena.arcs.arcs.find(
+          (a) => a.bait !== 0 && (a.phase === ArcPhase.Charge || a.phase === ArcPhase.Fire),
+        );
+        if (!line) {
+          continue;
+        }
+        const fresh = events.some((e) => e.type === "bossBait" && e.phase === "offer");
+        offers += fresh ? 1 : 0;
+        for (const b of bodies()) {
+          const d = arcContact(line, b.x, b.y).d;
+          expect(d).toBeGreaterThanOrEqual(fresh ? b.r + WARDEN.arcWidth : b.r);
+        }
+        if (w.funnel.called > 0) {
+          continue;
+        }
+      }
+    }
+    expect(offers).toBeGreaterThan(0);
+  });
+});
+
 describe("the Warden's fresh proofs", () => {
   it("admits a pounce over a live spoke only with an escape from the stick she holds", () => {
     for (const vy of [60, -60]) {
@@ -1428,7 +1725,7 @@ describe("the Cortex warning clock", () => {
     }));
     expect(feed.short).toEqual([]);
     expect(feed.checked.link).toBeGreaterThan(5);
-    const boss = drawnShort(wardenFight(3), 60 * 40, (i) => ({
+    const boss = drawnShort(wardenFight(3), 60 * 150, (i) => ({
       moveX: Math.cos(i / 50),
       moveY: Math.sin(i / 40),
       lunge: false,
@@ -1553,7 +1850,7 @@ describe("the Cortex warning clock", () => {
       }
     });
 
-    it(`plans each ring lane with the charge its rings actually get, with ${name}`, () => {
+    it(`charges every ring for the budget and shows one straight lane at the first opening, with ${name}`, () => {
       pinAccelTime(accelTime);
       for (const seed of [2, 5, 8]) {
         const cast = holdForRings(seed, 500, 0);
@@ -1561,15 +1858,22 @@ describe("the Cortex warning clock", () => {
         const arena = cortexArenaOf(cast.sim.twist)!;
         const rings = w.laneArcs.map((id) => arena.arcs.arcs.find((a) => a.id === id)!);
         expect(rings.length).toBeGreaterThan(0);
-        const clear = laneClearance(TUNING.criticalRadius, WARDEN.arcWidth);
-        rings.forEach((ring, i) => {
+        for (const ring of rings) {
           expect(ring.phase).toBe(ArcPhase.Charge);
           expect(ring.charge).toBeGreaterThanOrEqual(budget - 1e-3);
-          const stop = w.lane!.stops[i];
-          const cross = ring.charge + (ring.radius - stop.d) / ring.closeSpeed;
-          expect((stop.arrive + stop.pass) / 2).toBeCloseTo(cross, 6);
-          expect(stop.pass - stop.arrive).toBeCloseTo((2 * clear) / ring.closeSpeed, 1);
-        });
+        }
+        const lane = w.lane!;
+        expect(lane.stops).toEqual([]);
+        expect(lane.path.length).toBe(2);
+        const [from, to] = lane.path;
+        const first = rings.reduce((m, a) => (a.radius < m.radius ? a : m));
+        const gx = first.cx + Math.cos(first.gapAngle) * first.radius;
+        const gy = first.cy + Math.sin(first.gapAngle) * first.radius;
+        const turn =
+          Math.atan2(to.y - from.y, to.x - from.x) - Math.atan2(gy - from.y, gx - from.x);
+        expect(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)))).toBeLessThan(1e-6);
+        const outer = Math.max(...rings.map((a) => a.radius));
+        expect(len(to.x - first.cx, to.y - first.cy)).toBeGreaterThan(outer);
       }
     });
 

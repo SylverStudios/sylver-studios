@@ -1655,8 +1655,10 @@ export class PlayScene extends Phaser.Scene {
         const ex = boss.x + (dx / d) * (len + boss.r);
         const ey = boss.y + (dy / d) * (len + boss.r);
         const pulse = 0.4 + 0.4 * Math.sin((this.time.now / 1000) * flickerRate(25));
-        g.lineStyle(boss.r * 1.6, 0xff_4b_2b, 0.08 + pulse * 0.08);
-        g.lineBetween(boss.x, boss.y, ex, ey);
+        if (boss.species.id !== "warden") {
+          g.lineStyle(boss.r * 1.6, 0xff_4b_2b, 0.08 + pulse * 0.08);
+          g.lineBetween(boss.x, boss.y, ex, ey);
+        }
         g.lineStyle(Math.max(2, boss.r * 0.06), 0xff_4b_2b, 0.5 + pulse * 0.4);
         g.lineBetween(boss.x + (dx / d) * boss.r, boss.y + (dy / d) * boss.r, ex, ey);
       }
