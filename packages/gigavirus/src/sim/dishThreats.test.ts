@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
 import { Director, GIANT_ROUTE } from "./director.ts";
 import type { DirectorHost } from "./director.ts";
@@ -128,6 +129,10 @@ describe("Dish body-read attacks", () => {
   });
 
   it("never let a fan carry warning time from before a pause or draft", () => {
+    CALM.on = false;
+    onTestFinished(() => {
+      CALM.on = true;
+    });
     for (const seed of [14, 24]) {
       const sim = new Sim({ seed, stageId: "dish" });
       const tellAt = new Map<number, number>();
@@ -478,6 +483,10 @@ describe("Dish body-read attacks", () => {
   );
 
   it("cancel seed 27's bow 168, under the right thumb on the step that would fire it", () => {
+    CALM.on = false;
+    onTestFinished(() => {
+      CALM.on = true;
+    });
     const seen: Array<string> = [];
     const size = stageById("dish").sizeSpeed!;
     const pow = size.pow;

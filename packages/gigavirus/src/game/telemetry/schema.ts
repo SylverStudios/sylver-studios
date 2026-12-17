@@ -343,6 +343,14 @@ export interface EventFields {
     wallClockS: number;
     mut: Counts;
   };
+  /** The page was hidden or closed mid-run: a provisional end that any later event of the run reopens. */
+  runLeft: {
+    reached: string;
+    score: number;
+    cleared: number;
+    simS: number;
+    wallClockS: number;
+  };
   page: { state: string };
 }
 
@@ -636,6 +644,13 @@ export const EVENT_SPECS = {
     simS: "num",
     wallClockS: "num",
     mut: "counts",
+  },
+  runLeft: {
+    reached: "tok",
+    score: "num",
+    cleared: "num",
+    simS: "num",
+    wallClockS: "num",
   },
   page: { state: "tok" },
 } as const satisfies Specs;
