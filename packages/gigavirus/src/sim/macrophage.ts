@@ -2,48 +2,77 @@ import { antibodyRadius, ANTIBODY, fireAntibody } from "./antibody.ts";
 import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
-import { approachAngle, len, TAU } from "./math.ts";
+import { approachAngle, clamp, len, lerp } from "./math.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart } from "./species.ts";
 import { underControl } from "./threatGate.ts";
+import type { Vec2 } from "./twists.ts";
 import type { Creature, ViewRect, ViewZone } from "./types.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 
 export const MACROPHAGE = {
-  radius: 120,
-  arriveSpeed: 190,
-  pursueSpeed: 58,
+  radius: 200,
+  arriveTime: 2.5,
   turnRate: 1.5,
-  lungeRange: 2.6,
+  farGap: 260,
+  farLead: 0.45,
+  farSpeed: 1.05,
+  farAccel: 640,
+  nearGap: 120,
+  nearSpeed: [60, 215] as const,
+  nearAccel: 650,
+  lungeGap: 384,
   lungeInterval: 3.2,
-  lungeTelegraph: 0.95,
-  lungeTelegraphEnraged: 0.72,
-  lungeAimLock: 0.3,
+  lungeTelegraph: 1.2,
+  lungeTelegraphEnraged: 1.2,
+  lungeLock: 0.5,
   lungeSpeed: 500,
-  lungeSpeedEnraged: 580,
+  lungeSpeedEnraged: 550,
   lungeTime: 0.62,
   lungeBack: 40,
   connectScale: 0.9,
   overextendTime: 2.4,
-  overextendShed: 0.07,
-  lysosomeCount: 5,
-  lysosomeRadius: 14,
-  lysosomeMassLoss: 0.2,
-  lysosomeEmerge: 0.28,
+  overextendBrake: 0.35,
   recoverTime: 0.7,
+  missRecover: 0.42,
+  sacSets: [2, 3, 4] as const,
+  sacFrom: [0, 7, 14] as const,
+  sacFans: [
+    [106, -106],
+    [89, -89, 180],
+    [74, -74, 146, -146],
+  ] as const,
+  sacRadius: 0.245,
+  sacOut: 1.35,
+  sacTravel: 0.62,
+  sacRide: 0.6,
+  sacFlow: 0.45,
+  sacInert: 0.28,
+  sacWall: 8,
+  sacTurn: 0.21,
+  sacLoss: 0.032,
+  sacGain: 0.014,
+  flipFloor: 0.8,
   volleyInterval: 7,
   volleyTelegraph: 0.85,
-  volleyShots: 4,
-  volleyShotsEnraged: 6,
+  volleyShots: 3,
+  volleyShotsEnraged: 4,
   volleySpread: 1.15,
-  volleyHoming: 0.6,
+  volleyHoming: 0.42,
   recruitInterval: 8.5,
   recruitTelegraph: 0.8,
-  recruitCount: [3, 5] as const,
-  recruitRatio: [0.24, 0.5] as const,
-  recoilSpeed: 210,
-  fleeSpeedFactor: 0.56,
-  enrageMass: 0.34,
-  intervalEnraged: 0.75,
+  recruitPairs: 2,
+  recruitCount: 2,
+  recruitRatio: [0.26, 0.34] as const,
+  recruitLife: 5,
+  recruitFree: 0.8,
+  recoilSpeed: 65,
+  fleeSpeedFactor: 0.5,
+  enrageMass: 0.5,
+  intervalEnraged: 0.88,
+  pathStep: 1 / 60,
+  pathSteps: 180,
+  meterPad: 1.15,
+  meterFloor: 2.2,
   visibleBudget: 1.14,
   edgeBudget: 1.25,
   heldGap: 0.5,
@@ -92,6 +121,11 @@ export function biteTargets(
   return out;
 }
 
+interface Sac {
+  id: number;
+  a: number;
+}
+
 const enum State {
   Arrive,
   Pursue,
@@ -119,19 +153,33 @@ const STATE_NAMES = [
 export class MacrophageBoss implements ApexBoss {
   readonly id: number;
   readonly kind = "macrophage";
+  readonly feeds = true;
   private state = State.Arrive;
-  private stateTimer = 0;
+  private stateTimer: number = MACROPHAGE.arriveTime;
   private lungeTimer: number = MACROPHAGE.lungeInterval * 0.85;
   private volleyTimer: number = MACROPHAGE.volleyInterval * 0.8;
   private recruitTimer: number = MACROPHAGE.recruitInterval * 0.55;
   private connected = false;
-  private lysosomesLeft: number = MACROPHAGE.lysosomeCount;
-  private readonly exposed: Array<number> = [];
+  private readonly exposed: Array<Sac> = [];
+  private setTotal = 0;
+  private baseX = 0;
+  private baseY = 0;
+  private launchR = 0;
   private exposeAge = 0;
-  private spin = 0;
+  private caught = 0;
+  private buds = 0;
+  private readonly recruits: Array<number> = [];
+  private readonly budA: Array<number> = [];
+  private startArea = 0;
+  private entryArea = 0;
+  private entryR = 1;
   private wasEdible = false;
   private enraged = false;
-  private readonly startMass: number;
+  private readonly flow: Vec2 = { x: 0, y: 0 };
+  private readonly steer = { x: 0, y: 0, accel: 0 };
+  private readonly pathX = new Float64Array(MACROPHAGE.pathSteps);
+  private readonly pathY = new Float64Array(MACROPHAGE.pathSteps);
+  private locked = false;
   private readonly cue = new CueClock();
   private readonly seen = new Set<number>();
   private readonly heldAt = new Map<number, number>();
@@ -146,6 +194,8 @@ export class MacrophageBoss implements ApexBoss {
   misses = 0;
   held = 0;
   cancelled = 0;
+  vetoed = 0;
+  refused = 0;
 
   constructor(host: BossHost, x: number, y: number) {
     const c = host.spawnCreature(SPECIES.macrophage, x, y, MACROPHAGE.radius, 0);
@@ -153,16 +203,49 @@ export class MacrophageBoss implements ApexBoss {
     c.mode = 0;
     c.heading = Math.atan2(host.playerY - y, host.playerX - x);
     this.id = c.id;
-    this.startMass = c.r * c.r;
     host.emit({ type: "bossSpawn", id: c.id, x, y });
   }
 
   partsLeft(): number {
-    return this.lysosomesLeft;
+    return this.exposed.length;
   }
 
   totalParts(): number {
-    return MACROPHAGE.lysosomeCount;
+    return this.exposed.length > 0 ? this.setTotal : 0;
+  }
+
+  sacsCaught(): number {
+    return this.caught;
+  }
+
+  setSize(): number {
+    return MACROPHAGE.sacSets[this.setIndex()];
+  }
+
+  private setIndex(): number {
+    let i = 0;
+    while (i + 1 < MACROPHAGE.sacFrom.length && this.caught >= MACROPHAGE.sacFrom[i + 1]) {
+      i++;
+    }
+    return i;
+  }
+
+  partGain(): number {
+    return this.entryArea * MACROPHAGE.sacGain;
+  }
+
+  meterSpan(): number {
+    const r0 = this.startArea > 0 ? Math.sqrt(this.startArea) : MACROPHAGE.radius;
+    return Math.max(MACROPHAGE.meterFloor, (MACROPHAGE.meterPad * r0) / Math.max(1, this.entryR));
+  }
+
+  intangible(c: Creature): boolean {
+    return (
+      c.parentId === this.id &&
+      c.species === SPECIES.lysosome &&
+      this.exposeAge < MACROPHAGE.sacInert &&
+      this.exposed.some((s) => s.id === c.id)
+    );
   }
 
   stateName(): string {
@@ -177,6 +260,16 @@ export class MacrophageBoss implements ApexBoss {
     return this.exposed.length;
   }
 
+  /** Seconds left in the current state, for the pose the renderer picks. */
+  stateLeft(): number {
+    return this.stateTimer;
+  }
+
+  /** Where the buds swell on her skin while she calls recruits, fixed when the call starts. */
+  budAngles(): ReadonlyArray<number> {
+    return this.state === State.RecruitTelegraph ? this.budA : [];
+  }
+
   private interval(base: number): number {
     return base * (this.enraged ? MACROPHAGE.intervalEnraged : 1);
   }
@@ -186,29 +279,12 @@ export class MacrophageBoss implements ApexBoss {
     if (!c || !c.alive) {
       return;
     }
+    this.measure(c, host);
     this.budget = Math.max(MACROPHAGE.visibleBudget, reactionBudget(host.reversal));
     this.hidden = Math.max(MACROPHAGE.edgeBudget, hiddenBudget(host.reversal));
     this.trackShots(host);
-    const edible = c.r < host.edibleR;
-    if (edible !== this.wasEdible) {
-      this.wasEdible = edible;
-      host.emit({ type: "bossEdible", id: c.id, edible });
-      if (edible) {
-        this.retract(host);
-        this.cancelTell(host, c);
-        this.endTell();
-        this.state = State.Flee;
-        c.telegraph = 0;
-        this.fadeShots(host);
-      } else if (this.state === State.Flee) {
-        this.state = State.Pursue;
-      }
-    }
-    if (!this.enraged && c.r * c.r < this.startMass * MACROPHAGE.enrageMass && !edible) {
-      this.enraged = true;
-      c.mode = 1;
-      host.emit({ type: "bossEnrage", id: c.id, x: c.x, y: c.y });
-    }
+    this.trackRecruits(host, c);
+    this.settle(host, c);
     const dx = host.playerX - c.x;
     const dy = host.playerY - c.y;
     const d = len(dx, dy) || 1;
@@ -219,28 +295,33 @@ export class MacrophageBoss implements ApexBoss {
     let accel = 220;
     const haste = bossHaste(host);
     this.stateTimer -= dt;
-    this.spin += dt * 0.6;
+    if (this.exposed.length > 0) {
+      this.exposeAge += dt;
+    }
     if (c.stun > 0) {
       c.vx *= Math.exp(-3 * dt);
       c.vy *= Math.exp(-3 * dt);
-      this.placeLysosomes(host, c);
+      this.placeSacs(host, c, dt);
       this.updateCues(host, c);
       return;
     }
     switch (this.state) {
       case State.Arrive: {
-        tvx = (dx / d) * MACROPHAGE.arriveSpeed * haste;
-        tvy = (dy / d) * MACROPHAGE.arriveSpeed * haste;
+        this.approach(host, c, gap, haste);
+        tvx = this.steer.x;
+        tvy = this.steer.y;
+        accel = this.steer.accel;
         c.heading = approachAngle(c.heading, toPlayer, 3 * dt);
-        if (gap < 240) {
+        if (gap < MACROPHAGE.lungeGap || this.stateTimer <= 0) {
           this.state = State.Pursue;
         }
         break;
       }
       case State.Pursue: {
-        tvx = (dx / d) * MACROPHAGE.pursueSpeed * haste;
-        tvy = (dy / d) * MACROPHAGE.pursueSpeed * haste;
-        accel = 90;
+        this.approach(host, c, gap, haste);
+        tvx = this.steer.x;
+        tvy = this.steer.y;
+        accel = this.steer.accel;
         c.heading = approachAngle(c.heading, toPlayer, MACROPHAGE.turnRate * dt);
         this.lungeTimer -= dt;
         this.volleyTimer -= dt;
@@ -248,11 +329,19 @@ export class MacrophageBoss implements ApexBoss {
         if (!host.playerAlive) {
           break;
         }
-        if (this.lungeTimer <= 0 && gap < c.r * MACROPHAGE.lungeRange) {
-          if (this.tellOpen(host, c, this.lungeTell())) {
-            this.startLunge(host, c);
-          } else {
+        if (this.lungeTimer <= 0 && gap < MACROPHAGE.lungeGap) {
+          const aim = Math.atan2(
+            host.playerY + host.playerVY * 0.3 - c.y,
+            host.playerX + host.playerVX * 0.3 - c.x,
+          );
+          const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
+          if (!this.tellOpen(host, c, this.lungeTell())) {
             this.lungeTimer = MACROPHAGE.tellPostpone;
+          } else if (!this.lungeExit(host, c, aim, this.lungeTell(), 0, sp, haste)) {
+            this.refused++;
+            this.lungeTimer = MACROPHAGE.tellPostpone;
+          } else {
+            this.startLunge(host, c);
           }
         } else if (this.volleyTimer <= 0) {
           if (this.tellOpen(host, c, MACROPHAGE.volleyTelegraph)) {
@@ -264,10 +353,18 @@ export class MacrophageBoss implements ApexBoss {
           } else {
             this.volleyTimer = MACROPHAGE.tellPostpone;
           }
-        } else if (this.recruitTimer <= 0) {
+        } else if (
+          this.recruitTimer <= 0 &&
+          this.buds < MACROPHAGE.recruitPairs &&
+          this.recruits.length < MACROPHAGE.recruitCount
+        ) {
           this.state = State.RecruitTelegraph;
           this.stateTimer = MACROPHAGE.recruitTelegraph;
           c.telegraphKind = VEIN_TELEGRAPH.recruit;
+          this.budA.length = 0;
+          for (let i = this.recruits.length; i < MACROPHAGE.recruitCount; i++) {
+            this.budA.push(toPlayer + host.rng.range(-1.5, 1.5));
+          }
           host.emit({
             type: "bossTelegraph",
             id: c.id,
@@ -282,16 +379,29 @@ export class MacrophageBoss implements ApexBoss {
       }
       case State.LungeTelegraph: {
         const tel = this.enraged ? MACROPHAGE.lungeTelegraphEnraged : MACROPHAGE.lungeTelegraph;
+        const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
         c.telegraph = Math.max(0.001, this.stateTimer);
-        if (this.stateTimer > tel * MACROPHAGE.lungeAimLock) {
+        if (this.stateTimer > Math.min(tel, MACROPHAGE.lungeLock)) {
           const tx = host.playerX + host.playerVX * 0.3;
           const ty = host.playerY + host.playerVY * 0.3;
           c.heading = approachAngle(c.heading, Math.atan2(ty - c.y, tx - c.x), 2.6 * dt);
+        } else if (!this.locked) {
+          this.locked = true;
+          const wait = Math.max(0, this.stateTimer);
+          if (
+            this.shots.length > 0 &&
+            !this.lungeExit(host, c, c.heading, wait, tel - wait, sp, haste)
+          ) {
+            this.vetoed++;
+            this.cancelTell(host, c);
+            this.state = State.Pursue;
+            this.lungeTimer = MACROPHAGE.tellPostpone;
+            break;
+          }
         }
         tvx = -Math.cos(c.heading) * MACROPHAGE.lungeBack * haste;
         tvy = -Math.sin(c.heading) * MACROPHAGE.lungeBack * haste;
         accel = 400;
-        const sp = (this.enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed) * haste;
         if (this.stateTimer <= 0 && !this.frontHeld(host, c)) {
           this.cancelTell(host, c);
           this.state = State.Pursue;
@@ -333,11 +443,10 @@ export class MacrophageBoss implements ApexBoss {
       }
       case State.Overextend: {
         accel = 260;
-        this.exposeAge += dt;
         if (this.stateTimer <= 0) {
           this.retract(host);
           this.state = State.Recover;
-          this.stateTimer = MACROPHAGE.recoverTime * 0.6;
+          this.stateTimer = MACROPHAGE.missRecover;
           this.lungeTimer = this.interval(MACROPHAGE.lungeInterval) * host.rng.range(0.85, 1.15);
         }
         break;
@@ -381,7 +490,7 @@ export class MacrophageBoss implements ApexBoss {
         break;
       }
       case State.Flee: {
-        const speed = host.playerTopSpeed * MACROPHAGE.fleeSpeedFactor * haste;
+        const speed = host.playerBaseSpeed * MACROPHAGE.fleeSpeedFactor * haste;
         let ax = -dx / d;
         let ay = -dy / d;
         const toCenter = len(c.x, c.y);
@@ -390,8 +499,7 @@ export class MacrophageBoss implements ApexBoss {
           ax = ax * (1 - w) + (-c.x / toCenter) * w + (-dy / d) * w * 0.8;
           ay = ay * (1 - w) + (-c.y / toCenter) * w + (dx / d) * w * 0.8;
         }
-        const juke = Math.sin(host.time * 2.1) * 0.6;
-        const a = Math.atan2(ay, ax) + juke;
+        const a = Math.atan2(ay, ax);
         tvx = Math.cos(a) * speed;
         tvy = Math.sin(a) * speed;
         c.heading = approachAngle(c.heading, a, 4 * dt);
@@ -410,8 +518,67 @@ export class MacrophageBoss implements ApexBoss {
       c.vx += (ddx / dl) * step;
       c.vy += (ddy / dl) * step;
     }
-    this.placeLysosomes(host, c);
+    this.placeSacs(host, c, dt);
     this.updateCues(host, c);
+  }
+
+  private measure(c: Creature, host: BossHost): void {
+    if (this.startArea > 0) {
+      return;
+    }
+    this.startArea = c.r * c.r;
+    this.entryR = Math.max(1, host.playerR);
+    this.entryArea = this.entryR * this.entryR;
+  }
+
+  private settle(host: BossHost, c: Creature): boolean {
+    const edible = c.r < host.playerR;
+    if (edible !== this.wasEdible) {
+      this.wasEdible = edible;
+      host.emit({ type: "bossEdible", id: c.id, edible });
+      if (edible) {
+        this.retract(host);
+        this.cancelTell(host, c);
+        this.endTell();
+        this.state = State.Flee;
+        c.telegraph = 0;
+        c.telegraphKind = 0;
+        this.fadeShots(host);
+      } else if (this.state === State.Flee) {
+        this.state = State.Pursue;
+      }
+    }
+    if (!this.enraged && !edible && c.r * c.r < this.startArea * MACROPHAGE.enrageMass) {
+      this.enraged = true;
+      c.mode = 1;
+      host.emit({ type: "bossEnrage", id: c.id, x: c.x, y: c.y });
+    }
+    return edible;
+  }
+
+  private approach(host: BossHost, c: Creature, gap: number, haste: number): void {
+    const out = this.steer;
+    if (gap > MACROPHAGE.farGap) {
+      const tx = host.playerX + host.playerVX * MACROPHAGE.farLead - c.x;
+      const ty = host.playerY + host.playerVY * MACROPHAGE.farLead - c.y;
+      const tl = len(tx, ty) || 1;
+      const sp = host.playerBaseSpeed * MACROPHAGE.farSpeed * haste;
+      const f = host.flowAt ? host.flowAt(c.x, c.y, this.flow) : null;
+      const k = c.species.flowFactor ?? 1;
+      out.x = (tx / tl) * sp - (f ? f.x * k : 0);
+      out.y = (ty / tl) * sp - (f ? f.y * k : 0);
+      out.accel = MACROPHAGE.farAccel;
+      return;
+    }
+    const dx = host.playerX - c.x;
+    const dy = host.playerY - c.y;
+    const dl = len(dx, dy) || 1;
+    const [lo, hi] = MACROPHAGE.nearSpeed;
+    const u = clamp((gap - MACROPHAGE.nearGap) / (MACROPHAGE.farGap - MACROPHAGE.nearGap), 0, 1);
+    const sp = lerp(lo, hi, u) * haste;
+    out.x = (dx / dl) * sp;
+    out.y = (dy / dl) * sp;
+    out.accel = MACROPHAGE.nearAccel;
   }
 
   owns(id: number): boolean {
@@ -440,12 +607,93 @@ export class MacrophageBoss implements ApexBoss {
   }
 
   private startLunge(host: BossHost, c: Creature): void {
+    this.locked = false;
     this.state = State.LungeTelegraph;
     this.stateTimer = this.lungeTell();
     c.telegraphKind = VEIN_TELEGRAPH.engulf;
     c.timer2 = this.stateTimer;
     this.beginTell(host);
     host.emit({ type: "enemyWindup", id: c.id, x: c.x, y: c.y, kind: "lunge" });
+  }
+
+  /**
+   * Whether the swimmer has a way out of a lunge on `heading` released `wait` seconds from
+   * now, read for `since` seconds already: her path (back-paddle to the release, the rush,
+   * then the overextended brake) goes into the shared exit test with everything else that
+   * can hurt. Checked before every tell starts, and again at the lock while her antibodies
+   * are out, the way a Vein lock re-proves a pair.
+   */
+  private lungeExit(
+    host: BossHost,
+    c: Creature,
+    heading: number,
+    wait: number,
+    since: number,
+    sp: number,
+    haste: number,
+  ): boolean {
+    if (!host.exitClear || !host.playerAlive) {
+      return true;
+    }
+    const dt = MACROPHAGE.pathStep;
+    const xs = this.pathX;
+    const ys = this.pathY;
+    const hx = Math.cos(heading);
+    const hy = Math.sin(heading);
+    const back = MACROPHAGE.lungeBack * haste;
+    const k = c.species.flowFactor ?? 1;
+    const f = this.flow;
+    let x = c.x;
+    let y = c.y;
+    let vx = c.vx;
+    let vy = c.vy;
+    let braked = false;
+    for (let i = 0; i < xs.length; i++) {
+      const t = (i + 1) * dt;
+      if (t <= wait) {
+        const ddx = -hx * back - vx;
+        const ddy = -hy * back - vy;
+        const dl = len(ddx, ddy);
+        const step = 400 * dt;
+        vx += dl > step ? (ddx / dl) * step : ddx;
+        vy += dl > step ? (ddy / dl) * step : ddy;
+      } else if (t <= wait + MACROPHAGE.lungeTime) {
+        vx = hx * sp;
+        vy = hy * sp;
+      } else {
+        if (!braked) {
+          braked = true;
+          vx *= MACROPHAGE.overextendBrake;
+          vy *= MACROPHAGE.overextendBrake;
+        }
+        const v = len(vx, vy);
+        const keep = v > 0 ? Math.max(0, v - 260 * dt) / v : 0;
+        vx *= keep;
+        vy *= keep;
+      }
+      x += vx * dt;
+      y += vy * dt;
+      if (host.flowAt) {
+        host.flowAt(x, y, f);
+        x += f.x * k * dt;
+        y += f.y * k * dt;
+      }
+      xs[i] = x;
+      ys[i] = y;
+    }
+    return host.exitClear(
+      {
+        skip: c.id,
+        r: c.r,
+        horizon: wait + MACROPHAGE.lungeTime,
+        at: (t, out) => {
+          const i = clamp(Math.round(t / dt) - 1, 0, xs.length - 1);
+          out.x = xs[i];
+          out.y = ys[i];
+        },
+      },
+      since,
+    );
   }
 
   private telling(): boolean {
@@ -625,38 +873,53 @@ export class MacrophageBoss implements ApexBoss {
     this.state = State.Overextend;
     this.stateTimer = MACROPHAGE.overextendTime;
     this.exposeAge = 0;
-    const mass = c.r * c.r;
-    const lost = mass * MACROPHAGE.overextendShed;
-    c.r = Math.sqrt(mass - lost);
-    host.shed(c, lost, 7);
-    c.vx *= 0.35;
-    c.vy *= 0.35;
-    const n = this.lysosomesLeft;
-    const base = c.heading + Math.PI;
-    for (let i = 0; i < n; i++) {
+    c.vx *= MACROPHAGE.overextendBrake;
+    c.vy *= MACROPHAGE.overextendBrake;
+    const set = this.setIndex();
+    const n = MACROPHAGE.sacSets[set];
+    const fan = MACROPHAGE.sacFans[set];
+    const sacR = this.entryR * MACROPHAGE.sacRadius;
+    const out = c.r + this.entryR * MACROPHAGE.sacOut;
+    const lim = host.arenaR - sacR - MACROPHAGE.sacWall;
+    let turn = 0;
+    for (let k = 0; k <= 6; k++) {
+      const t = (k % 2 === 1 ? 1 : -1) * Math.ceil(k / 2) * MACROPHAGE.sacTurn;
+      const fits = fan.every((deg) => {
+        const a = c.heading + (deg * Math.PI) / 180 + t;
+        return len(c.x + Math.cos(a) * out, c.y + Math.sin(a) * out) <= lim;
+      });
+      if (fits) {
+        turn = t;
+        break;
+      }
+    }
+    this.baseX = c.x;
+    this.baseY = c.y;
+    this.launchR = c.r;
+    this.setTotal = n;
+    for (const deg of fan) {
+      const a = c.heading + (deg * Math.PI) / 180 + turn;
       const l = host.spawnCreature(
         SPECIES.lysosome,
-        c.x,
-        c.y,
-        MACROPHAGE.lysosomeRadius * host.rng.range(0.95, 1.06),
+        c.x + Math.cos(a) * c.r,
+        c.y + Math.sin(a) * c.r,
+        sacR,
         0,
       );
       l.noCull = true;
       l.parentId = c.id;
-      l.slot = i;
-      l.phase = base + ((i + 0.5) / n) * TAU;
-      this.exposed.push(l.id);
+      l.heading = a;
+      this.exposed.push({ id: l.id, a });
     }
     host.emit({ type: "bossOverextend", id: c.id, x: c.x, y: c.y, exposed: n });
-    host.emit({ type: "bossShrink", id: c.id, r: c.r, x: c.x, y: c.y });
   }
 
   private retract(host: BossHost): void {
     if (this.exposed.length === 0) {
       return;
     }
-    for (const id of this.exposed) {
-      const l = host.creatureById(id);
+    for (const s of this.exposed) {
+      const l = host.creatureById(s.id);
       if (l?.alive) {
         host.despawn(l);
       }
@@ -665,44 +928,63 @@ export class MacrophageBoss implements ApexBoss {
     host.emit({ type: "bossRetract", id: this.id });
   }
 
-  private placeLysosomes(host: BossHost, c: Creature): void {
+  private placeSacs(host: BossHost, c: Creature, dt: number): void {
     if (this.exposed.length === 0) {
       return;
     }
-    const emerge = Math.min(1, this.exposeAge / MACROPHAGE.lysosomeEmerge);
-    for (const id of this.exposed) {
-      const l = host.creatureById(id);
+    if (this.exposeAge < MACROPHAGE.sacRide) {
+      const f = host.flowAt ? host.flowAt(this.baseX, this.baseY, this.flow) : null;
+      this.baseX += (c.vx + (f ? f.x * MACROPHAGE.sacFlow : 0)) * dt;
+      this.baseY += (c.vy + (f ? f.y * MACROPHAGE.sacFlow : 0)) * dt;
+    }
+    const u = Math.min(1, this.exposeAge / MACROPHAGE.sacTravel);
+    const ease = 1 - (1 - u) * (1 - u) * (1 - u);
+    let keep = 0;
+    for (const s of this.exposed) {
+      const l = host.creatureById(s.id);
       if (!l?.alive) {
         continue;
       }
-      const a = l.phase + this.spin * 0.4 + Math.sin(host.time * 2 + l.slot) * 0.04;
-      const ringR = c.r * (0.62 + 0.38 * emerge) + l.r * 0.55 * emerge;
-      l.x = c.x + Math.cos(a) * ringR;
-      l.y = c.y + Math.sin(a) * ringR;
-      l.vx = c.vx;
-      l.vy = c.vy;
-      l.heading = a;
+      const ux = Math.cos(s.a);
+      const uy = Math.sin(s.a);
+      const lim = host.arenaR - l.r - MACROPHAGE.sacWall;
+      let dist = this.launchR + ease * this.entryR * MACROPHAGE.sacOut;
+      const b = this.baseX * ux + this.baseY * uy;
+      const room = b * b - (this.baseX * this.baseX + this.baseY * this.baseY - lim * lim);
+      if (room >= 0) {
+        dist = Math.min(dist, Math.max(this.launchR, -b + Math.sqrt(room)));
+      }
+      l.x = this.baseX + ux * dist;
+      l.y = this.baseY + uy * dist;
+      l.vx = 0;
+      l.vy = 0;
+      this.exposed[keep++] = s;
     }
+    this.exposed.length = keep;
   }
 
   onPartEaten(host: BossHost, part: Creature): void {
-    const idx = this.exposed.indexOf(part.id);
-    if (idx >= 0) {
-      this.exposed.splice(idx, 1);
+    const idx = this.exposed.findIndex((s) => s.id === part.id);
+    if (idx < 0) {
+      return;
     }
-    this.lysosomesLeft = Math.max(0, this.lysosomesLeft - 1);
+    this.exposed.splice(idx, 1);
     const c = host.creatureById(this.id);
     if (!c || !c.alive) {
       return;
     }
-    c.r *= Math.sqrt(1 - MACROPHAGE.lysosomeMassLoss);
+    this.measure(c, host);
+    this.caught++;
+    const area = c.r * c.r - MACROPHAGE.sacLoss * this.startArea;
+    const floor = Math.min(c.r * c.r, (host.playerR * MACROPHAGE.flipFloor) ** 2);
+    c.r = Math.sqrt(Math.max(area, floor));
     const dx = c.x - host.playerX;
     const dy = c.y - host.playerY;
     const d = len(dx, dy) || 1;
     c.vx = (dx / d) * MACROPHAGE.recoilSpeed * bossHaste(host);
     c.vy = (dy / d) * MACROPHAGE.recoilSpeed * bossHaste(host);
-    c.telegraph = 0;
     host.emit({ type: "bossShrink", id: c.id, r: c.r, x: c.x, y: c.y });
+    this.settle(host, c);
   }
 
   private fireVolley(host: BossHost, c: Creature): void {
@@ -739,17 +1021,13 @@ export class MacrophageBoss implements ApexBoss {
 
   private spawnRecruits(host: BossHost, c: Creature): void {
     const def = SPECIES.recruit;
-    const alive = host.countAlive(def.id);
-    const count = Math.min(
-      host.rng.int(MACROPHAGE.recruitCount[0], MACROPHAGE.recruitCount[1]),
-      Math.max(0, 20 - alive),
-    );
+    const count = Math.min(this.budA.length, MACROPHAGE.recruitCount - this.recruits.length);
     if (count <= 0) {
       return;
     }
-    const toPlayer = Math.atan2(host.playerY - c.y, host.playerX - c.x);
+    this.buds++;
     for (let i = 0; i < count; i++) {
-      const a = toPlayer + host.rng.range(-1.5, 1.5);
+      const a = this.budA[i];
       const ratio = host.rng.range(MACROPHAGE.recruitRatio[0], MACROPHAGE.recruitRatio[1]);
       const r = Math.max(bodyRadius(def) * 0.8, host.playerR * ratio);
       const x = c.x + Math.cos(a) * (c.r + r * 0.6);
@@ -758,8 +1036,27 @@ export class MacrophageBoss implements ApexBoss {
       b.vx = c.vx + Math.cos(a) * 170;
       b.vy = c.vy + Math.sin(a) * 170;
       b.heading = a;
+      b.lifetime = MACROPHAGE.recruitLife;
+      this.recruits.push(b.id);
     }
     host.emit({ type: "bossBud", id: c.id, count, x: c.x, y: c.y });
+  }
+
+  private trackRecruits(host: BossHost, c: Creature): void {
+    let keep = 0;
+    for (const id of this.recruits) {
+      const b = host.creatureById(id);
+      if (!b || !b.alive) {
+        continue;
+      }
+      if (b.age >= MACROPHAGE.recruitFree && len(b.x - c.x, b.y - c.y) < c.r + b.r * 0.5) {
+        host.emit({ type: "bossEngulf", id: c.id, preyId: b.id, x: b.x, y: b.y });
+        host.despawn(b);
+        continue;
+      }
+      this.recruits[keep++] = id;
+    }
+    this.recruits.length = keep;
   }
 }
 
