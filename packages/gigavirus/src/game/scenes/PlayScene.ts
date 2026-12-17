@@ -294,7 +294,6 @@ export class PlayScene extends Phaser.Scene {
     this.createMutationFx();
     this.veinFx = new VeinFx(this, this.worldLayer, {
       particles: this.particles,
-      rings: this.rings,
       creatures: this.creatures,
       trauma: (v) => this.camDir.addTrauma(v),
       flash: (a, c) => this.flashScreen(a, c),

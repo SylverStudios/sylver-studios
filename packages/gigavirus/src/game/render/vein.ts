@@ -9,7 +9,7 @@ import type { Creature, ViewRect } from "../../sim/types.ts";
 import { VEIN_LOCK, veinDamPose } from "../../sim/veinBehaviors.ts";
 import { VEIN_TELEGRAPH } from "../../sim/veinTelegraph.ts";
 import type { CreatureRenderer, CreatureSkin } from "./creatures.ts";
-import type { Particles, Rings } from "../fx/particles.ts";
+import type { Particles } from "../fx/particles.ts";
 import { hud } from "../scenes/hudBus.ts";
 import { flickerRate, haptic, services } from "../services.ts";
 import type { PlayHandle, PlayOptions } from "../audio/audio.ts";
@@ -86,7 +86,6 @@ interface Streak extends LaneSpot {
 
 export interface VeinFxDeps {
   particles: Particles;
-  rings: Rings;
   creatures: CreatureRenderer;
   trauma(amount: number): void;
   flash(amount: number, color: number): void;
@@ -367,19 +366,6 @@ export class VeinFx {
           services.audio.play("sfx.flip", { rate: 0.8, volume: 0.8 });
         }
         d.trauma(0.3);
-        const boss = sim?.creatureById(e.id);
-        const r = boss?.r ?? MACROPHAGE.radius;
-        d.rings.add({
-          x: e.x,
-          y: e.y,
-          r0: r,
-          r1: r * 1.45,
-          width: r * 0.06,
-          color: COLORS.aqua,
-          alpha: 0.8,
-          life: 0.45,
-          follow: () => this.sim?.creatureById(e.id) ?? { x: e.x, y: e.y },
-        });
         d.particles.burst(e.x, e.y, 24, SPECIES.macrophage.colors, 200, 4, 0.6);
         hud().callout("OVEREXTENDED!", COLORS.aqua, 1, "flip");
         haptic(20);
@@ -427,7 +413,7 @@ export class VeinFx {
       img.setPosition(c.x + Math.cos(a) * (c.r + r * 0.2), c.y + Math.sin(a) * (c.r + r * 0.2));
       img.setRotation(a);
       img.setScale(k);
-      img.setDepth(1000 - c.r - 0.02);
+      img.setDepth(1000 - c.r + 0.01);
       img.setVisible(true);
     }
   }
@@ -490,52 +476,6 @@ export class VeinFx {
                 c.y + sa * (c.r + spike),
               );
             }
-          }
-          break;
-        }
-        case VEIN_TELEGRAPH.engulf: {
-          const enraged = c.mode === 1;
-          const total = c.timer2 > 0 ? c.timer2 : MACROPHAGE.lungeTelegraph;
-          const k = 1 - c.telegraph / total;
-          const speed = enraged ? MACROPHAGE.lungeSpeedEnraged : MACROPHAGE.lungeSpeed;
-          const reach = speed * MACROPHAGE.lungeTime + c.r;
-          this.aimBand(g, c, reach, c.r * 1.7, k, nowMs);
-          const pulse = 0.5 + 0.5 * Math.sin((nowMs / 1000) * flickerRate(22.2));
-          g.lineStyle(Math.max(2, c.r * 0.05), DANGER, 0.35 + 0.45 * pulse * k);
-          g.beginPath();
-          g.arc(c.x, c.y, c.r * 1.08, c.heading - 0.9, c.heading + 0.9);
-          g.strokePath();
-          break;
-        }
-        case VEIN_TELEGRAPH.volley: {
-          const k = 1 - c.telegraph / MACROPHAGE.volleyTelegraph;
-          const shots = c.mode === 1 ? MACROPHAGE.volleyShotsEnraged : MACROPHAGE.volleyShots;
-          const flick = Math.sin((nowMs / 1000) * flickerRate(33.3)) > -0.3 ? 1 : 0.4;
-          for (let i = 0; i < shots; i++) {
-            const a = c.heading + (i / (shots - 1) - 0.5) * MACROPHAGE.volleySpread;
-            const ca = Math.cos(a);
-            const sa = Math.sin(a);
-            const base = c.r * 1.02;
-            const len = c.r * (0.08 + 0.16 * k);
-            const x0 = c.x + ca * base;
-            const y0 = c.y + sa * base;
-            const x1 = x0 + ca * len;
-            const y1 = y0 + sa * len;
-            g.lineStyle(Math.max(1.5, c.r * 0.025), HAZARD, (0.35 + 0.6 * k) * flick);
-            g.lineBetween(x0, y0, x1, y1);
-            const arm = len * 0.6;
-            for (const side of [-0.55, 0.55]) {
-              g.lineBetween(x1, y1, x1 + Math.cos(a + side) * arm, y1 + Math.sin(a + side) * arm);
-            }
-          }
-          break;
-        }
-        case VEIN_TELEGRAPH.recruit: {
-          const k = 1 - c.telegraph / MACROPHAGE.recruitTelegraph;
-          for (let i = 0; i < 2; i++) {
-            const q = (k + i * 0.5) % 1;
-            g.lineStyle(Math.max(1.5, c.r * 0.03), AMBER, 0.5 * (1 - q));
-            g.strokeCircle(c.x, c.y, c.r * (1 + q * 0.6));
           }
           break;
         }
