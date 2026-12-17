@@ -39,6 +39,7 @@ export interface ThreatHost {
   touch?: boolean;
   bossOwns(id: number): boolean;
   debuted?: ReadonlySet<string>;
+  unannounced?(speciesId: string): boolean;
   creatures: ReadonlyArray<Creature>;
   byId(id: number): Creature | undefined;
   spawn(def: SpeciesDef, x: number, y: number, r: number): Creature;

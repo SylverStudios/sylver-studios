@@ -314,7 +314,7 @@ describe("Rotifer pulse", () => {
     expect(SPECIES.rotifer.params.speed).toBe(45);
   });
 
-  it("caps the swimmer's pull at A x (.70 + .55u) past .40 of the reach, ramping to 1.55A inside it", () => {
+  it("caps the swimmer's pull at A x (.70 + .55u) inside the reach too, with no inner boost", () => {
     expect(capEdge(10)).toBeCloseTo(0.7 * plainAccel(10), 6);
     expect(capEdge(15)).toBeCloseTo(0.7 * plainAccel(15), 6);
     expect(capEdge(30)).toBeCloseTo(1.25 * plainAccel(30), 6);
@@ -322,8 +322,8 @@ describe("Rotifer pulse", () => {
     expect(Math.round(capEdge(30))).toBe(729);
     expect(Math.round(capEdge(55))).toBe(1018);
     expect(playerPulseCap(10, 40, 100)).toBeCloseTo(0.7 * plainAccel(10), 6);
-    expect(playerPulseCap(30, 40, 100)).toBeCloseTo(1.55 * plainAccel(30), 6);
-    expect(playerPulseCap(30, 0, 100)).toBeCloseTo(1.55 * plainAccel(30), 6);
+    expect(playerPulseCap(30, 40, 100)).toBeCloseTo(1.25 * plainAccel(30), 6);
+    expect(playerPulseCap(30, 0, 100)).toBeCloseTo(1.25 * plainAccel(30), 6);
     const span = PULSE.fadeTo - PULSE.fadeFrom;
     expect(playerPulseCap(30, 100 * PULSE.fadeTo, 100)).toBeCloseTo(0.15 * capEdge(30), 6);
     expect(playerPulseCap(30, 100, 100)).toBeCloseTo(0.15 * capEdge(30), 6);
@@ -331,7 +331,7 @@ describe("Rotifer pulse", () => {
     expect(playerPulseCap(30, half, 100)).toBeCloseTo(0.575 * capEdge(30), 6);
     for (let r = 10; r <= 80; r += 0.5) {
       for (let d = 0; d <= 100; d += 5) {
-        expect(playerPulseCap(r, d, 100)).toBeLessThanOrEqual(1.55 * plainAccel(r) + 1e-9);
+        expect(playerPulseCap(r, d, 100)).toBeLessThanOrEqual(1.25 * plainAccel(r) + 1e-9);
       }
     }
   });
@@ -502,7 +502,7 @@ describe("Rotifer pulse", () => {
     const mid = heldDeflection(0.6);
     const inner = heldDeflection(0.3);
     expect(mid).toBeGreaterThanOrEqual(0.75);
-    expect(inner).toBeGreaterThanOrEqual(2);
+    expect(inner).toBeGreaterThanOrEqual(1.9);
     expect(inner).toBeGreaterThan(mid);
   });
 

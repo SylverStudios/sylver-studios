@@ -86,7 +86,7 @@ export const THREAT = {
   pointBlank: 2.6,
   graceMargin: 1.5,
   altClear: 3.5,
-  gaps: [0.3, 0.3, 0.3, 0.3, 0.3],
+  gaps: [6, 0.3, 0.3, 0.3, 0.3],
   creatureCool: 1.2,
   debutGap: 5,
   overlapApart: (70 * Math.PI) / 180,
@@ -112,6 +112,10 @@ export const THREAT = {
   zoneSlack: 0.5,
   zoneStep: 0.05,
 } as const;
+
+function announced(c: Creature, host: ThreatHost): boolean {
+  return !(host.unannounced?.(c.species.id) ?? false);
+}
 
 const KIND_OF = new Map<string, DishAttackKind>([
   ["bacillus", "curl"],
@@ -566,9 +570,13 @@ export class DishThreats implements StageThreats, ThreatReader {
       }
       const flipped = c.r < host.edibleR || c.stun > 0 || !host.active;
       const contest = a.kind === "claim";
-      const covered = t < a.fireAt && underControl(host.view, host.zones, c.x, c.y, c.r);
+      const covered =
+        (a.kind === "inhale" ? t < a.fireAt : !a.fired) &&
+        underControl(host.view, host.zones, c.x, c.y, c.r);
       const unread =
-        a.kind === "inhale" && t < a.endAt && (covered || !this.lipRead(c, a.aim, a.t0, host));
+        a.kind === "inhale"
+          ? t < a.endAt && (covered || !this.lipRead(c, a.aim, a.t0, host))
+          : covered;
       const blocked =
         !unread &&
         a.kind === "inhale" &&
@@ -831,6 +839,9 @@ export class DishThreats implements StageThreats, ThreatReader {
     if (t < THREAT.openAt || !this.roomForRead(host, false)) {
       return;
     }
+    if (this.crowded(host)) {
+      return;
+    }
     const active = [...this.attacks.values()].filter((a) => !a.fired || t < a.endAt);
     let best: { c: Creature; plan: Plan } | undefined;
     if (this.travelSteady >= THREAT.chaseHold) {
@@ -1023,7 +1034,7 @@ export class DishThreats implements StageThreats, ThreatReader {
   }
 
   private eligible(c: Creature, host: ThreatHost): DishAttackKind | undefined {
-    if (!c.alive || c.stun > 0 || this.attacks.has(c.id)) {
+    if (!c.alive || c.stun > 0 || this.attacks.has(c.id) || !announced(c, host)) {
       return undefined;
     }
     const kind = KIND_OF.get(c.species.id);
@@ -1076,7 +1087,7 @@ export class DishThreats implements StageThreats, ThreatReader {
 
   admitAlert(c: Creature, host: ThreatHost): boolean {
     const t = host.time;
-    if (!this.slots.ready(t)) {
+    if (!this.slots.ready(t) || !announced(c, host)) {
       return false;
     }
     if (!inView(host.view, c.x, c.y, c.r) || this.gate.age(c.id, t) < THREAT.seenBefore) {
@@ -1096,7 +1107,7 @@ export class DishThreats implements StageThreats, ThreatReader {
         hunters++;
       }
     }
-    if (!this.slots.room(hunters, host.progress)) {
+    if (!this.slots.room(hunters, host.progress) || this.crowded(host)) {
       return false;
     }
     if (DISH_PRESSURE.chaseRead > 0) {
@@ -1114,6 +1125,25 @@ export class DishThreats implements StageThreats, ThreatReader {
     this.slots.take(t);
     this.lastCommit = t;
     return true;
+  }
+
+  private crowded(host: ThreatHost): boolean {
+    if (host.player.r > DISH_PRESSURE.soloR) {
+      return false;
+    }
+    const t = host.time;
+    for (const a of this.attacks.values()) {
+      if (!a.fired || t < a.endAt) {
+        return true;
+      }
+    }
+    return host.creatures.some(
+      (o) =>
+        o.alive &&
+        o.species.behavior === "hunt" &&
+        o.r >= host.edibleR &&
+        (o.mode === HUNT_ALERT || o.mode === HUNT_CHASE),
+    );
   }
 
   pull(c: Creature, t: number): PulseState | undefined {
@@ -1193,12 +1223,15 @@ export class DishThreats implements StageThreats, ThreatReader {
         return;
       }
     }
+    if (this.crowded(host)) {
+      return;
+    }
     const seen = PULSE.seen;
     for (const c of host.creatures) {
       if (!c.alive || c.species.id !== "rotifer" || c.stun > 0 || this.attacks.has(c.id)) {
         continue;
       }
-      if (c.r < host.edibleR * 1.05) {
+      if (c.r < host.edibleR * 1.05 || !announced(c, host)) {
         continue;
       }
       if (

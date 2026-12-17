@@ -114,6 +114,7 @@ export interface StageDef {
   director?: Partial<DirectorTuning>;
   feedGrowthScale?: number;
   feedPace?: FeedPace;
+  feedSpill?: number;
   threats?: "dish" | "vein" | "cortex";
 }
 
@@ -165,6 +166,14 @@ export interface DirectorTuning {
   recycleEvery: number;
   reserveMin: number;
   reserveMax: number;
+  residents: Readonly<Record<string, number>>;
+  residentNear: readonly [number, number];
+  residentFar: number;
+  residentApart: number;
+  patrolAhead: number;
+  patrolAccel: number;
+  patrolSpeed: number;
+  debutClear: boolean;
 }
 
 export interface Creature {
