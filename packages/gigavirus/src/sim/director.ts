@@ -64,7 +64,7 @@ const GIANT_LOOK = 1;
 const GIANT_GAP = 0.5;
 const GIANT_GIVE_UP = 2.5;
 const GIANT_REACH = 0.8;
-const GIANT_LANE = 4;
+const GIANT_LANE = 8;
 const GIANT_LEAVE = 3;
 const GIANT_AHEAD = 0.55;
 const GIANT_SHOULDER = [0.25, 0.55] as const;
@@ -206,6 +206,11 @@ export class Director {
     }
     const r = this.route;
     return isGiant(c.species) && r?.id === c.id && (this.unseen.has(c.species.id) || r.away);
+  }
+
+  /** A giant still under its unseen protection, or the routed one until 3 s after his look, cannot hurt on contact. */
+  harmless(c: Creature): boolean {
+    return isGiant(c.species) && (this.guarded(c.species.id) || this.route?.id === c.id);
   }
 
   /** An unseen resident giant, or the routed one, keeps its own speed whatever its size. */

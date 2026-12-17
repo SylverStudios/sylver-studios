@@ -113,7 +113,7 @@ export const THREAT = {
   zoneSlack: 0.5,
   zoneStep: 0.05,
   huntLook: 1,
-  sendFrom: 1,
+  sendFrom: 2,
   sendQuiet: 1.5,
   sendAhead: [1.5, 0.5, -0.5],
   sendSide: { curl: 2.5, fan: 7, bow: 3, claim: 1, inhale: 0 },

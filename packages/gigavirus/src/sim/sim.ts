@@ -664,7 +664,7 @@ export class Sim {
       const rx = route.x - c.x;
       const ry = route.y - c.y;
       const rd = len(rx, ry) || 1;
-      const top = c.species.params.speed;
+      const top = c.species.params.speed * (this.director.yields(c) ? 1 : (d?.patrolSpeed ?? 1));
       const settle = Math.min(1, rd / (c.r * 2));
       const accel = len(c.vx, c.vy) < top * settle ? (d?.patrolAccel ?? 0) : 0;
       out.ax = (rx / rd) * accel - c.vx * (1 - settle);
@@ -1062,7 +1062,7 @@ export class Sim {
         const pulse = this.threats?.pull(c, this.time);
         if (pulse) {
           this.applyPulse(c, pulse.aim, pulse.prey, dt);
-        } else if (c.vortex > 0.05) {
+        } else if (c.vortex > 0.05 && !this.director.harmless(c)) {
           this.applyVortex(c, dt);
         }
       }
@@ -1485,7 +1485,7 @@ export class Sim {
     if (this.tryLatch(c)) {
       return;
     }
-    if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
+    if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode || this.director.harmless(c)) {
       return;
     }
     let credit: HitCredit | undefined;
