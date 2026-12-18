@@ -1211,6 +1211,58 @@ describe("the Colony feed fight", () => {
     expect(blind / placed).toBeLessThan(0.2);
   });
 
+  it("keeps the next catch provable before the seed expires when she starts an attack, on SLOP-19's window replay (seed 8, fixed stick, 20 Hz)", () => {
+    const sim = new Sim({ seed: 8, view: { x: -320, y: -640, w: 640, h: 1280 } });
+    const p = sim.player;
+    sim.clearCreatures();
+    sim.graceEnabled = false;
+    sim.setPlayerRadius(57.5);
+    sim.spawnBoss();
+    sim.drainEvents();
+    const m = sim.bossCreature()!;
+    const col = colonyOf(sim.boss)!;
+    sim.setControlZones([
+      { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+      { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
+    ]);
+    sim.setTouchInput(true);
+    let dir = 0;
+    let starts = 0;
+    const landed = new Map<number, { x: number; y: number }>();
+    const broke: Array<string> = [];
+    for (let i = 0; i < 20 * 53; i++) {
+      p.capsid = 3;
+      const w = col.viewShort();
+      const h = (w * 844) / 390;
+      const k = colonyFocus(p.x, p.y, m.x, m.y, m.r, w);
+      sim.setView({ x: p.x + (m.x - p.x) * k - w / 2, y: p.y + (m.y - p.y) * k - h / 2, w, h });
+      if (i % 8 === 0) {
+        const near = seeds(sim)
+          .flatMap((q) => landed.get(q.id) ?? [])
+          .sort((a, z) => len(a.x - p.x, a.y - p.y) - len(z.x - p.x, z.y - p.y))[0];
+        const gap = len(p.x - m.x, p.y - m.y) - m.r - p.r;
+        dir = near
+          ? Math.atan2(near.y - p.y, near.x - p.x)
+          : Math.atan2(m.y - p.y, m.x - p.x) + (gap > 300 ? 0 : gap < 150 ? 1.9 : 1.48);
+      }
+      const before = col.catchProof(sim.bossHost());
+      sim.step(0.05, { moveX: 0.6 * Math.cos(dir), moveY: 0.6 * Math.sin(dir), lunge: false });
+      for (const e of sim.drainEvents()) {
+        if (e.type === "partLand") {
+          landed.set(e.id, { x: e.x, y: e.y });
+        }
+        if (e.type === "colonyAttack" && e.phase === "tell" && before === true) {
+          starts++;
+          if (col.catchProof(sim.bossHost()) === false) {
+            broke.push(`${sim.time.toFixed(2)} ${e.kind}`);
+          }
+        }
+      }
+    }
+    expect(starts).toBeGreaterThan(20);
+    expect(broke).toEqual([]);
+  });
+
   it("cannot be stalled by full-speed rim laps from her spawn: she commits, attacks and throws at both radii", () => {
     const dish = stageById("dish") as { arenaRadius: number };
     const was = dish.arenaRadius;

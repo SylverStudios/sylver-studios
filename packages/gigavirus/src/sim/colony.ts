@@ -815,7 +815,8 @@ function escapes(f: Field, from: Walker, s: Stride, react: number): boolean {
 
 /**
  * The catch proof: `react` s on the held stick, then a no-DASH turn that steers onto the seed at
- * (tx, ty) until it is eaten within `reach`, then an exit through the rest of the field.
+ * (tx, ty) until it is eaten within `reach` — no sooner than it lands at `land` s and no later than
+ * it expires at `due` s — then an exit through the rest of the field.
  */
 function catchesThenExits(
   f: Field,
@@ -825,6 +826,8 @@ function catchesThenExits(
   tx: number,
   ty: number,
   reach: number,
+  land: number,
+  due: number,
 ): boolean {
   const start: Walker = { ...from };
   const kr = Math.min(f.steps, Math.round(react / COLONY.vetoDt));
@@ -843,7 +846,7 @@ function catchesThenExits(
         continue;
       }
       const end: Walker = { ...w };
-      if (homes(f, w, k1, s, tx, ty, reach)) {
+      if (homes(f, w, k1, s, tx, ty, reach, land, due)) {
         return true;
       }
       if (leg === 0) {
@@ -859,7 +862,7 @@ function catchesThenExits(
         v.vx = end.vx;
         v.vy = end.vy;
         const k2 = Math.min(f.steps, k1 + Math.round(COLONY.vetoLegs[0] / COLONY.vetoDt));
-        if (walk(f, v, k1, k2, gx, gy, s) && homes(f, v, k2, s, tx, ty, reach)) {
+        if (walk(f, v, k1, k2, gx, gy, s) && homes(f, v, k2, s, tx, ty, reach, land, due)) {
           return true;
         }
       }
@@ -868,7 +871,10 @@ function catchesThenExits(
   return false;
 }
 
-/** Steers the walker onto (tx, ty) from step k0, then asks for an exit from the catch. */
+/**
+ * Steers the walker onto (tx, ty) from step k0, holding there until the seed lands, then asks for
+ * an exit from the catch. Fails once the seed would expire first.
+ */
 function homes(
   f: Field,
   w: Walker,
@@ -877,15 +883,21 @@ function homes(
   tx: number,
   ty: number,
   reach: number,
+  land: number,
+  due: number,
 ): boolean {
   for (let k = k0; k < f.steps; k++) {
+    if (k * COLONY.vetoDt > due) {
+      return false;
+    }
     const dx = tx - w.x;
     const dy = ty - w.y;
     const d = len(dx, dy);
-    if (d <= reach) {
+    if (d <= reach && k * COLONY.vetoDt >= land) {
       return exits(f, w, k, s);
     }
-    if (!walk(f, w, k, k + 1, dx / d, dy / d, s)) {
+    const near = d <= reach;
+    if (!walk(f, w, k, k + 1, near ? 0 : dx / d, near ? 0 : dy / d, s)) {
       return false;
     }
   }
@@ -4339,25 +4351,23 @@ export class ColonyBoss implements ApexBoss {
       return false;
     }
     const next = this.nextCatch(host);
+    if (next === null || !COLONY.catchVeto) {
+      return true;
+    }
+    const r = Math.max(react, COLONY.catchReact);
+    const land = Math.max(0, next.flight - next.t);
+    const due = next.life + next.flight - next.t;
     return (
-      next === null ||
-      !COLONY.catchVeto ||
-      this.catchOk(
-        host,
-        c,
-        next,
-        extra,
-        extraLash,
-        skip,
-        skipShots,
-        from,
-        stride,
-        Math.max(react, COLONY.catchReact),
-      )
+      this.catchOk(host, c, next, extra, extraLash, skip, skipShots, from, stride, r, land, due) ||
+      (!this.catchOk(host, c, next, [], null, -1, null, from, stride, r, land, due) &&
+        this.catchOk(host, c, next, [], null, -1, null, from, stride, r, land, Infinity))
     );
   }
 
-  /** The seed the swimmer will eat next: the nearest one already resting. */
+  /**
+   * The seed the swimmer will eat next: the nearest one already resting, or while every seed is
+   * still airborne, the one that lands first.
+   */
   private nextCatch(host: BossHost): Seed | null {
     let best: Seed | null = null;
     let d = Number.POSITIVE_INFINITY;
@@ -4365,6 +4375,16 @@ export class ColonyBoss implements ApexBoss {
       const e = len(s.x - host.playerX, s.y - host.playerY);
       if (s.t >= s.flight && e < d) {
         d = e;
+        best = s;
+      }
+    }
+    if (best) {
+      return best;
+    }
+    let land = Number.POSITIVE_INFINITY;
+    for (const s of this.seeds) {
+      if (s.flight - s.t < land) {
+        land = s.flight - s.t;
         best = s;
       }
     }
@@ -4392,34 +4412,36 @@ export class ColonyBoss implements ApexBoss {
     from: Walker,
     stride: Stride,
     react: number,
+    land: number,
+    due: number,
   ): boolean {
     const reach = host.playerR + this.seedR * 0.9;
     const route = Math.max(0, len(s.x - from.x, s.y - from.y) - reach);
+    const legs = COLONY.vetoLegs[0] + COLONY.vetoLegs[1];
     const horizon = Math.min(
       COLONY.catchHorizon,
-      react +
-        COLONY.vetoLegs[1] +
-        (route * 1.5) / Math.max(1, stride.speed) +
-        COLONY.vetoLegs[0] +
-        COLONY.vetoLegs[1],
+      Math.max(react + COLONY.vetoLegs[1] + (route * 1.5) / Math.max(1, stride.speed), land) + legs,
     );
     const f = this.buildField(host, c, horizon, extra, extraLash, skip, skipShots, from, stride);
-    return catchesThenExits(f, from, stride, react, s.x, s.y, reach);
+    return catchesThenExits(f, from, stride, react, s.x, s.y, reach, land, due);
   }
 
   /**
    * The held-stick catch proof for one of her seeds as the field stands now: a .40 s held course,
-   * then a no-DASH turn onto the seed's landing and an exit. Null when the id is not a seed of hers.
+   * then a no-DASH turn onto the seed's landing before it expires and an exit. Without an id, the
+   * swimmer's next catch. Null when there is no such seed of hers.
    */
-  catchProof(host: BossHost, id: number): boolean | null {
+  catchProof(host: BossHost, id?: number): boolean | null {
     const c = host.creatureById(this.id);
-    const s = this.seeds.find((q) => q.id === id);
+    const s = id === undefined ? this.nextCatch(host) : this.seeds.find((q) => q.id === id);
     if (!c || !s) {
       return null;
     }
     const stride = this.catchStride(host);
     const from: Walker = { x: host.playerX, y: host.playerY, vx: host.playerVX, vy: host.playerVY };
-    return this.catchOk(host, c, s, [], null, -1, null, from, stride, COLONY.catchReact);
+    const land = Math.max(0, s.flight - s.t);
+    const due = s.life + s.flight - s.t;
+    return this.catchOk(host, c, s, [], null, -1, null, from, stride, COLONY.catchReact, land, due);
   }
 
   private buildField(
@@ -4810,6 +4832,8 @@ export class ColonyBoss implements ApexBoss {
                     from,
                     stride,
                     COLONY.catchReact,
+                    tau,
+                    tau + COLONY.seedLife,
                   ))
               ) {
                 found = { x, y, r, a, route: b.route + len(x - b.x, y - b.y), dir: b.dir };
