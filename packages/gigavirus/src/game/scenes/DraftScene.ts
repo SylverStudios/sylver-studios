@@ -137,9 +137,35 @@ function fitChips(t: TextStack): void {
       chip.setScale(Math.min(chip.scaleX, whole / label.scaleX));
     }
   }
+  placePips(t);
+}
+
+function placePips(t: TextStack): void {
   const [tier] = t.chips;
   if (tier) {
     t.pips.setX(t.chipW * tier.scaleX - t.chipW);
+  }
+}
+
+/** The label scale a stack's chips draw at. */
+function chipScale(t: TextStack): number {
+  const [tier] = t.chips;
+  const label = tier ? chipLabel(tier) : undefined;
+  return tier && label ? tier.scaleX * label.scaleX : Infinity;
+}
+
+/** Every card in a row draws its chips at the smallest chip scale any of them needed, so the labels match. */
+function evenChips(stacks: ReadonlyArray<TextStack>): void {
+  const least = Math.min(...stacks.map(chipScale));
+  for (const t of stacks) {
+    for (const chip of t.chips) {
+      const label = chipLabel(chip);
+      if (label) {
+        chip.setScale(Math.min(chip.scaleX, least / label.scaleX));
+      }
+    }
+    placePips(t);
+    t.seen = textScales(t);
   }
 }
 
@@ -1085,7 +1111,6 @@ export class DraftScene extends Phaser.Scene {
       },
     };
     fitChips(card.text);
-    card.text.seen = textScales(card.text);
     if (f.anticipationMs > 0) {
       this.time.delayedCall(delay, () => {
         if (root.active) {
@@ -1316,10 +1341,17 @@ export class DraftScene extends Phaser.Scene {
     this.t += dt;
     this.fanfare?.update(dt);
     const calm = this.fanfare?.calm ?? false;
-    for (const [i, c] of this.cards.entries()) {
+    let changed = false;
+    for (const c of this.cards) {
       if (c.text.seen !== textScales(c.text)) {
         placeStack(c.text);
+        changed = true;
       }
+    }
+    if (changed) {
+      evenChips(this.cards.map((c) => c.text));
+    }
+    for (const [i, c] of this.cards.entries()) {
       const target = i === this.index && !this.picked ? 1 : 0;
       c.focus += (target - c.focus) * Math.min(1, dt * 14);
       if (!this.picked && c.landed) {
