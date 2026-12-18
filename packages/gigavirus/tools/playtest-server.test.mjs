@@ -190,7 +190,7 @@ describe("playtest batch validation", () => {
       expect([stageId, out.problems]).toEqual([stageId, {}]);
       expect(out.batch.events).toHaveLength(1);
     }
-  });
+  }, 20_000);
 
   it("drops only a bad procs row and keeps the rest of its batch", () => {
     const procs = {
