@@ -35,7 +35,7 @@ const EXPOSE = "boss.macrophage.expose";
 const VOLLEY = "boss.macrophage.volley";
 const ENRAGE = "boss.macrophage.enrage";
 const CALL_WALL = "mob.vein.neutrophil";
-const CALL_NET = "fx.macrophage.call.net";
+const CALL_LOAD = "fx.macrophage.call.load";
 /** STAND-IN for fx.macrophage.call.puff: soft specks along her shoulder's line to the wall source. */
 const CALL_PUFF = [0.1, 0.25, 0.4, 0.55] as const;
 /** Call's sounds; until they are generated the retired bud cues stand in, pitched up. */
@@ -571,7 +571,8 @@ export class VeinFx {
   /**
    * Call's source: the shipped mob.vein.neutrophil sunk in the wall outside the play surface,
    * leaning to the net's first heading and turn, swelling through the tell and taut from the
-   * lock. The net forms at its front as a STAND-IN for fx.macrophage.call.net until generated.
+   * lock. The net loads at its front, curling and leaning into the side it will turn to:
+   * STAND-IN for fx.macrophage.call.load until generated.
    */
   private placeCall(sim: Sim): void {
     const mac = macrophageOf(sim.boss);
@@ -599,10 +600,10 @@ export class VeinFx {
     img.setScale(r / art.bodyRadius);
     img.setDepth(999);
     img.setVisible(true);
-    if (!services.art.has(CALL_NET)) {
+    if (!services.art.has(CALL_LOAD)) {
       return;
     }
-    const nart = services.art.get(CALL_NET);
+    const nart = services.art.get(CALL_LOAD);
     let net = this.callNet;
     if (!net) {
       net = this.scene.add.image(0, 0, nart.tex, 0);
@@ -610,10 +611,15 @@ export class VeinFx {
       this.layer.add(net);
       this.callNet = net;
     }
-    const nr = sim.player.r * MACROPHAGE.callR * (0.3 + 0.7 * u);
-    net.setFrame(q.k >= load ? 1 : 0);
-    net.setPosition(q.wx, q.wy);
-    net.setRotation(q.h0);
+    const nr = sim.player.r * MACROPHAGE.callR * (0.5 + 0.5 * u);
+    const lean = Math.sign(q.turn) * 0.45 * u;
+    net.setFrame(q.k >= load ? 2 : q.k >= load / 2 ? 1 : 0);
+    net.setFlipY(q.turn < 0);
+    net.setPosition(
+      q.wx + Math.cos(q.h0 + lean) * nr * 0.6 * u,
+      q.wy + Math.sin(q.h0 + lean) * nr * 0.6 * u,
+    );
+    net.setRotation(q.h0 + lean);
     net.setScale(nr / nart.bodyRadius);
     net.setDepth(999.5);
     net.setVisible(true);

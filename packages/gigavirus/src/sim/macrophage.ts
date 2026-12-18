@@ -320,8 +320,6 @@ export class MacrophageBoss implements ApexBoss {
   private call: { wx: number; wy: number; h0: number; turn: number } | null = null;
   private calls = 0;
   private callTells = 0;
-  /** Each live net's steady turn, radians a second. */
-  private readonly netTurn = new Map<number, number>();
   private connected = false;
   private readonly exposed: Array<Sac> = [];
   private setTotal = 0;
@@ -2544,7 +2542,7 @@ export class MacrophageBoss implements ApexBoss {
       SPECIES.callNet,
     );
     n.parentId = c.id;
-    this.netTurn.set(n.id, call.turn);
+    n.curve = call.turn;
     this.shots.push(n.id);
     this.dropCast.set(n.id, cue);
     if (since >= 0 && readable(host.view, host.zones, n.x, n.y, n.r * MACROPHAGE.viewInset)) {
@@ -2565,12 +2563,10 @@ export class MacrophageBoss implements ApexBoss {
 
   /** Each live net turns at its steady rate and keeps its speed. */
   private steerNets(host: BossHost, dt: number): void {
-    for (const [id, turn] of this.netTurn) {
+    for (const id of this.shots) {
       const n = host.creatureById(id);
-      if (!n || !n.alive) {
-        this.netTurn.delete(id);
-      } else {
-        n.heading += turn * dt;
+      if (n && n.alive && n.curve !== 0) {
+        n.heading += n.curve * dt;
         n.vx = Math.cos(n.heading) * n.timer2;
         n.vy = Math.sin(n.heading) * n.timer2;
       }

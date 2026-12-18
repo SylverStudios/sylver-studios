@@ -11,6 +11,8 @@ import { stageById } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, SimInput } from "./types.ts";
 import { CURRENT, currentAt, currentProfile, laneRadius } from "./vein.ts";
+import { veinRouteTaken } from "./veinExit.ts";
+import { fireAntibody } from "./antibody.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -382,6 +384,45 @@ function windUp(sim: Sim): boolean {
     }
   }
   return windup;
+}
+
+/** Whether a swimmer heading up past a Call net still takes her point, with the net on a given curve. */
+function netSwim(curve: number): number {
+  const sim = new Sim({ seed: 3, stageId: "vein" });
+  sim.clearCreatures();
+  sim.graceEnabled = false;
+  sim.setTouchInput(true);
+  sim.setPlayerRadius(58.61);
+  const p = sim.player;
+  p.x = 0;
+  p.y = 0;
+  p.vx = 0;
+  p.vy = 0;
+  sim.setView({ x: -1500, y: -1500, w: 3000, h: 3000 });
+  const host = sim.threatHost();
+  const v = (host.baseTop ?? host.topSpeed) * MACROPHAGE.callSpeed;
+  const net = fireAntibody(
+    (def, x, y, r) => sim.debugSpawn(def.id, x, y, r),
+    -420,
+    -500,
+    0,
+    v,
+    p.r * MACROPHAGE.callR,
+    0,
+    MACROPHAGE.callLife,
+    SPECIES.callNet,
+  );
+  net.curve = curve;
+  const route = {
+    points: [{ x: 1, y: 0 }],
+    take: p.r,
+    from: 0,
+    until: 0.5,
+    react: 0.4,
+    tail: 1.5,
+    away: { x: 0, y: 1000 },
+  };
+  return veinRouteTaken(host, route, undefined, true);
 }
 
 function missLunge(
@@ -844,6 +885,11 @@ describe("macrophage", () => {
     expect(blocked).toBeGreaterThanOrEqual(tells);
     expect(nets).toBe(0);
     expect(sim.creatures.some((c) => c.alive && c.species.id === "callNet")).toBe(false);
+  });
+
+  it("projects a live Call net along its curve in every later escape check, not straight", () => {
+    expect(netSwim(0)).toBe(1);
+    expect(netSwim(MACROPHAGE.callTurn)).toBe(0);
   });
 
   it("never lunges at a swimmer who has no way out of it", () => {
