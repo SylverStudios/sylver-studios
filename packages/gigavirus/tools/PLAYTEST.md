@@ -309,7 +309,9 @@ the contract:
   view, fps. `fps` comes from Phaser's smoothed delta; `rawFps` from the
   browser's frame timestamps, and `unfocused` is the share of frames drawn
   while the window lacked focus.
-- `display`: after the first 60 visible frames, outside any run, and again
+- `display`: after the first 60 visible frames counted from the first focused
+  frame on the Title or in a run (loading and a phone's untouched first
+  seconds are not timed), outside any run, and again
   after each `runStart` and each context restore (then with the run): the renderer Phaser runs (`renderer`: `webgl`, or `canvas` for its
   fallback), the GPU name and vendor (`gl`, `vendor`, unmasked where the
   browser allows), whether it is a software renderer (`sw`), WebGL's
@@ -317,7 +319,8 @@ the contract:
   over those frames (`hz`, the refresh rate unless drawing is slower).
 - `glContext`: each WebGL context loss or restore, with the session's counts
   so far.
-- `slowDevice`: once per session, the first visible 5 s whose raw frame rate
+- `slowDevice`: once per session, counted from the same first focused frame on
+  the Title or in a run, the first visible 5 s whose raw frame rate
   stayed under 30, with the game's mean frame work and unfocused share over
   it. It carries the run and stage when one was open.
 - `bloomStep`: once per page, when five focused, visible gameplay seconds stayed

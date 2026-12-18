@@ -23,8 +23,16 @@ import {
 } from "./schema.ts";
 import type { Batch, EventFields, EventName, TelemetryEvent } from "./schema.ts";
 import { PlaytestTracker, SAMPLE_EVERY } from "./tracker.ts";
-import { SLOW_FPS, SLOW_WINDOW_MS, SlowWatch, displayRow, glInfo } from "./display.ts";
-import type { RendererInfo } from "./display.ts";
+import {
+  DISPLAY_FRAMES,
+  FrameDiagnostics,
+  SLOW_FPS,
+  SLOW_WINDOW_MS,
+  SlowWatch,
+  displayRow,
+  glInfo,
+} from "./display.ts";
+import type { DiagnosticFrame, RendererInfo } from "./display.ts";
 
 const dt = 1 / 60;
 const ctx = { t: 12.3456, at: 1500.4, run: "run000001", stage: "dish" };
@@ -2191,5 +2199,52 @@ describe("telemetry display row", () => {
       stage: "dish",
     });
     expect(eventProblem(row)).toBeNull();
+  });
+});
+
+function frame(rawMs: number, focused: boolean, inGame: boolean): DiagnosticFrame {
+  return { rawMs, workMs: 2, visible: true, focused, inGame };
+}
+
+describe("telemetry frame diagnostics", () => {
+  it("times nothing before the first focused frame on the Title or in a run", () => {
+    const diag = new FrameDiagnostics();
+    const slow = [];
+    let timedAt = -1;
+    for (let i = 0; i < 300; i++) {
+      const r = diag.frame(frame(i < 40 ? 120 : 33, false, i >= 40));
+      expect(r.timed).toBe(false);
+      slow.push(r.slow);
+    }
+    for (let i = 0; i < 30; i++) {
+      slow.push(diag.frame(frame(400, true, false)).slow);
+    }
+    expect(diag.timedIntervals).toHaveLength(0);
+    for (let i = 0; i < 600; i++) {
+      const r = diag.frame(frame(16.7, true, true));
+      if (r.timed) {
+        timedAt = i;
+      }
+      slow.push(r.slow);
+    }
+    expect(slow.filter((r) => r !== null)).toHaveLength(0);
+    expect(timedAt).toBe(DISPLAY_FRAMES - 1);
+    const row = displayRow(NO_GL, 2, null, diag.timedIntervals);
+    expect(row.hz).toBeCloseTo(59.9, 0);
+  });
+
+  it("still flags a device that is slow once the game has focus", () => {
+    const diag = new FrameDiagnostics();
+    for (let i = 0; i < 100; i++) {
+      expect(diag.frame(frame(33, false, true)).slow).toBeNull();
+    }
+    const rows = [];
+    for (let i = 0; i < 100; i++) {
+      rows.push(diag.frame(frame(66, i < 1 || i % 3 !== 0, true)).slow);
+    }
+    const sent = rows.filter((r) => r !== null);
+    expect(sent).toHaveLength(1);
+    expect(Number(sent[0]?.rawFps)).toBeLessThan(SLOW_FPS);
+    expect(displayRow(NO_GL, 2, null, diag.timedIntervals).hz).toBeCloseTo(15.2, 0);
   });
 });

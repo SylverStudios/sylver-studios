@@ -10,7 +10,7 @@ import { playVariant, steerMode } from "../input/touchVariant.ts";
 import { run } from "../run.ts";
 import { applyAudioSettings, services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
-import { SlowWatch, displayRow, glInfo } from "./display.ts";
+import { FrameDiagnostics, displayRow, glInfo } from "./display.ts";
 import type { Reply, Transport } from "./client.ts";
 import { SaveSync, parseConfirmed, storageStash } from "./saves.ts";
 import type { SaveDisk, SaveLedger } from "./saves.ts";
@@ -39,10 +39,8 @@ let tuning = "";
 let stepAt = 0;
 let draws = 0;
 const clock = { rawMs: 0, workMs: 0, draws: 0, focused: true };
-/** The display row as it stands now, once the first visible frames are timed. */
+/** The display row as it stands now; its `hz` is 0 until frames have been timed. */
 let display: (() => EventFields["display"]) | null = null;
-/** Visible frames timed for the display row's frame rate. */
-const DISPLAY_FRAMES = 60;
 
 function now(): number {
   return performance.now();
@@ -483,28 +481,7 @@ interface FrameLoop {
   loop: { rawDelta: number };
   renderer?: DrawCalls | null;
   canvas?: HTMLCanvasElement | null;
-}
-
-/** Sends the display row once, outside any run, after the first visible frames are timed. */
-function watchDisplay(game: FrameLoop): () => void {
-  const intervals: Array<number> = [];
-  let sent = false;
-  return () => {
-    if (sent || document.visibilityState !== "visible") {
-      return;
-    }
-    const raw = game.loop.rawDelta;
-    if (raw > 0) {
-      intervals.push(raw);
-    }
-    if (intervals.length < DISPLAY_FRAMES) {
-      return;
-    }
-    sent = true;
-    display = () =>
-      displayRow(glInfo(game.renderer?.gl), game.renderer?.type, game.canvas, intervals);
-    live()?.record(buildEvent("display", display(), { t: 0, at: now(), run: "", stage: "" }));
-  };
+  scene: { isActive(key: string): boolean };
 }
 
 /** Sends the display row again, so one dropped post cannot lose it. */
@@ -517,14 +494,14 @@ function resendDisplay(): void {
 /** Times each frame from the game loop's step to the end of its render, so samples can tell a slow frame from a capped one. */
 function watchFrames(game: FrameLoop): void {
   let counting = false;
-  const timeDisplay = watchDisplay(game);
-  const slow = new SlowWatch();
+  const diag = new FrameDiagnostics();
+  display = () =>
+    displayRow(glInfo(game.renderer?.gl), game.renderer?.type, game.canvas, diag.timedIntervals);
   watchContext(game.canvas);
   game.events.on("prestep", () => {
     stepAt = performance.now();
     clock.rawMs = game.loop.rawDelta;
     clock.focused = document.hasFocus();
-    timeDisplay();
     if (!counting && game.renderer) {
       countDraws(game.renderer);
       counting = true;
@@ -535,10 +512,16 @@ function watchFrames(game: FrameLoop): void {
     draws = 0;
     if (stepAt > 0) {
       clock.workMs = performance.now() - stepAt;
-      const visible = document.visibilityState === "visible";
-      const row = slow.frame(clock.rawMs, clock.workMs, visible, clock.focused);
-      if (row) {
-        emit("slowDevice", row);
+      const { timed, slow } = diag.frame({
+        ...clock,
+        visible: document.visibilityState === "visible",
+        inGame: game.scene.isActive("Title") || game.scene.isActive("Play"),
+      });
+      if (timed && display) {
+        live()?.record(buildEvent("display", display(), { t: 0, at: now(), run: "", stage: "" }));
+      }
+      if (slow) {
+        emit("slowDevice", slow);
       }
     }
   });
