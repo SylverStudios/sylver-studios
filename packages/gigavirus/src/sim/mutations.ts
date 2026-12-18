@@ -260,6 +260,14 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     true,
   ),
   m("symbiosis", "Symbiosis", "evolution", 1, "Heal 1 Capsid on every Growth level", true, true),
+  m(
+    "lysogeny",
+    "Lysogeny",
+    "evolution",
+    1,
+    "DASH-eat a mid-size cell: half its growth now, and it leaves a host. Eat once more to ripen it, then swim back through it for 75% more.",
+    true,
+  ),
 ];
 
 const BY_ID = new Map(MUTATIONS.map((def) => [def.id, def]));
@@ -392,5 +400,12 @@ export function rollEvolutions(
     picks.push(pool[idx]);
     pool.splice(idx, 1);
   }
+  const other = pool.filter((def) => !DASH_LED.has(def.id));
+  if (picks.length > 1 && picks.every((def) => DASH_LED.has(def.id)) && other.length > 0) {
+    picks[picks.length - 1] = other[Math.floor(rng.next() * other.length)];
+  }
   return picks;
 }
+
+/** Evolutions that pay only through a DASH; an Evolution menu always keeps one that does not. */
+export const DASH_LED: ReadonlySet<string> = new Set(["apex", "fever", "lysogeny"]);

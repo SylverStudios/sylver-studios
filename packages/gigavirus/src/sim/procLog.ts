@@ -336,6 +336,16 @@ export class ProcLog {
     }
   }
 
+  /**
+   * Lysogeny: a host planted (or declined as unsafe), ripened (on or off screen), cashed (with the seconds and the
+   * distance in your radii it took from ripening), settled at a phase boundary, or lost on death.
+   */
+  lysogeny(k: string, n = 1): void {
+    if (this.enabled) {
+      this.cardBump("lysogeny", k, n);
+    }
+  }
+
   /** Budding: a bud left at a DASH's takeoff, a cell it caught, its paid return, or a bud lost with what it carried. */
   bud(k: "spawns" | "catches" | "returns" | "lost", n = 1): void {
     if (this.enabled) {

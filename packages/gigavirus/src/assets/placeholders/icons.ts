@@ -758,6 +758,16 @@ const symbiosis = icon((g) => {
   return LIME;
 });
 
+const lysogeny = icon((g) => {
+  g.add(ring(16, 16, 11.2, 13.6), VIOLET);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 - Math.PI / 2;
+    g.add(circle(16 + Math.cos(a) * 6.4, 16 + Math.sin(a) * 6.4, 2.7), PINK, { sep: true });
+  }
+  g.add(circle(16, 16, 3.2), BONE, { sep: true });
+  return PINK;
+});
+
 const unknown = icon((g) => {
   g.add(arc(16, 11, 4, 8.2, Math.PI * 0.95, Math.PI * 2.45), BONE);
   g.add(capsule(18.5, 17, 16, 20.5, 2.1), BONE);
@@ -800,5 +810,6 @@ export const ICONS = {
   "icon.mut.titan": titan,
   "icon.mut.hunger": hunger,
   "icon.mut.symbiosis": symbiosis,
+  "icon.mut.lysogeny": lysogeny,
   "icon.mut.unknown": unknown,
 } satisfies Record<string, () => Sheet>;

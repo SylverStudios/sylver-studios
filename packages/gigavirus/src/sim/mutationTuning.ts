@@ -215,5 +215,18 @@ export const MUTATION_TUNING = {
     step: 1,
     fastSpeed: 0.6,
   },
+  lysogeny: {
+    /** A DASH's first meal plants a host when the cell's radius is this share of yours before the bite (inclusive). */
+    min: 0.25,
+    max: 0.6,
+    /** Shares of the meal's full gain: paid at the bite, paid when you swim back through the ripe host, and settled at a phase boundary instead. */
+    now: 0.5,
+    later: 0.75,
+    settle: 0.5,
+    /** You cash a ripe host once your centre is within your radius plus this share of the host's. */
+    reach: 0.5,
+    /** The host's centre stays this far (world units, plus its radius) inside the dish wall, or nothing is planted. */
+    edge: 8,
+  },
   speedBoostRate: 8,
 } as const;

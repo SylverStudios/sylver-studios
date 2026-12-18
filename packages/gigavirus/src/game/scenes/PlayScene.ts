@@ -38,6 +38,7 @@ import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { DashMarks } from "../render/dashMarks.ts";
 import { BuddingFx, buddingSound } from "../render/budding.ts";
+import { LysogenyFx, lysogenySound } from "../render/lysogeny.ts";
 import { PayloadRushFx, payloadRushSound } from "../render/payloadRush.ts";
 import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
@@ -119,6 +120,12 @@ export interface PlayData {
   stageId?: string;
 }
 
+/** A share of your mass as the cash-in pop shows it: one decimal under 10%. */
+function massPct(share: number): string {
+  const pct = share * 100;
+  return `${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%`;
+}
+
 export class PlayScene extends Phaser.Scene {
   sim!: Sim;
   private bg!: DishBackground;
@@ -133,6 +140,7 @@ export class PlayScene extends Phaser.Scene {
   private tailPup!: TailPupFx;
   private payloadRush!: PayloadRushFx;
   private budding!: BuddingFx;
+  private lysogeny!: LysogenyFx;
   /** The body the pup just caught: its catch plays its own gulp, off the Frenzy ladder. */
   private pupAte = 0;
   private player!: PlayerRenderer;
@@ -343,6 +351,7 @@ export class PlayScene extends Phaser.Scene {
     this.tailPup = new TailPupFx(this, this.worldLayer);
     this.payloadRush = new PayloadRushFx(this, this.worldLayer, ctx.config.strain);
     this.budding = new BuddingFx(this, this.worldLayer, ctx.config.strain);
+    this.lysogeny = new LysogenyFx(this, this.worldLayer);
     this.pupAte = 0;
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -695,6 +704,7 @@ export class PlayScene extends Phaser.Scene {
       services.layout.dpr / Math.max(zoom, 1e-6),
     );
     this.budding.update(sim, dt, this.player.visible);
+    this.lysogeny.update(sim, dt, this.player.visible, services.layout.dpr / Math.max(zoom, 1e-6));
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
       this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
@@ -1097,6 +1107,7 @@ export class PlayScene extends Phaser.Scene {
     this.tailPup.onEvent(e);
     this.payloadRush.onEvent(e);
     this.budding.onEvent(e, sim);
+    this.lysogeny.onEvent(e, sim);
     switch (e.type) {
       case "eat": {
         const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
@@ -1527,6 +1538,32 @@ export class PlayScene extends Phaser.Scene {
       }
       case "hiveSend":
         services.audio.play("sfx.hive.send");
+        break;
+      case "hostPlant":
+      case "hostRipen":
+        lysogenySound(e);
+        break;
+      case "hostDecline":
+      case "hostLost":
+        break;
+      case "hostCash":
+        lysogenySound(e);
+        this.particles.burst(
+          e.x,
+          e.y,
+          10,
+          [0xff_c8_f6, 0xff_ff_ff],
+          70 + p.r * 3,
+          Math.max(1.5, p.r * 0.12),
+          0.45,
+          { drag: 4 },
+        );
+        hud().popText(p.x, p.y - p.r, `HOST +${massPct(e.share)}`, 0xff_c8_f6);
+        break;
+      case "hostSettle":
+        if (p.alive) {
+          hud().popText(p.x, p.y - p.r, `HOST +${massPct(e.gain / p.mass)}`, 0xc8_a0_e0);
+        }
         break;
       case "hiveCatch": {
         const unit = e.unit;
