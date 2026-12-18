@@ -148,41 +148,6 @@ describe("Adrenaline", () => {
   });
 });
 
-describe("Parasitic Bond", () => {
-  it("latches onto a larger creature, drains 20% of it, and does not hurt", () => {
-    const sim = quietSim();
-    sim.applyMutation("parasite");
-    const big = sim.debugSpawn("amoeba", 25, 0, 20);
-    freeze(sim, big.id);
-    const mass = sim.player.mass;
-    const events = stepN(sim, 75);
-    expect(events.some((e) => e.type === "latch" && e.id === big.id)).toBe(true);
-    expect(events.some((e) => e.type === "unlatch")).toBe(true);
-    expect(events.some((e) => e.type === "hit")).toBe(false);
-    expect(sim.player.capsid).toBe(TUNING.capsid.start);
-    expect(big.r).toBeCloseTo(Math.sqrt(400 * 0.8), 3);
-    expect(events.filter((e) => e.type === "eat" && e.species === "mote").length).toBeGreaterThan(
-      2,
-    );
-    expect(sim.player.mass).toBeGreaterThan(mass);
-    expect(sim.mut.latchId).toBe(0);
-  });
-
-  it("only latches once per 12 s", () => {
-    const sim = quietSim();
-    sim.applyMutation("parasite");
-    const big = sim.debugSpawn("amoeba", 25, 0, 20);
-    freeze(sim, big.id);
-    stepN(sim, 120);
-    expect(sim.mut.parasiteCd).toBeGreaterThan(9);
-    sim.player.x = big.x - big.r;
-    sim.player.y = big.y;
-    const events = stepN(sim, 2);
-    expect(events.some((e) => e.type === "latch")).toBe(false);
-    expect(events.some((e) => e.type === "hit")).toBe(true);
-  });
-});
-
 describe("Singularity Gut", () => {
   it("every 12th eat pulls in everything edible on screen", () => {
     const sim = quietSim();

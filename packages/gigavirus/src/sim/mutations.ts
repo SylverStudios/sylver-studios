@@ -49,10 +49,10 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
   ),
   m(
     "lysis",
-    "Lysis Lunge",
+    "Lysis Wake",
     "rare",
     1,
-    "Lunge into a bigger creature: bite off 15% of its mass and bounce away unhurt",
+    "DASH through one bigger cell when the far side is clear; if not, bounce off it unhurt. Not bosses",
     true,
   ),
   m(
@@ -127,10 +127,10 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
   ),
   m(
     "parasite",
-    "Parasitic Bond",
+    "DASH Bond",
     "epic",
     1,
-    "Every 12 s: touch a bigger creature to latch on and drain 20% of its mass, unhurt",
+    "DASH onto a bigger cell to latch on and drain up to 20% of its mass. Steer away to let go. Ready 12 s after release. Not bosses",
     true,
     true,
   ),

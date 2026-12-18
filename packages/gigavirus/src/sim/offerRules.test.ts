@@ -422,7 +422,8 @@ describe("card text", () => {
       expect(mutationById(id).short, id).toContain("radius");
     }
     expect(mutationById("aura").short).toContain("mass");
-    expect(mutationById("lysis").short).toContain("mass");
+    expect(mutationById("lysis").short).toContain("far side is clear");
+    expect(mutationById("parasite").short).toContain("20% of its mass");
     expect(mutationById("chemotaxis").short).toContain("under 40% of your size");
     expect(mutationById("hunger").short).toContain("60% of top speed");
     expect(mutationById("parasite").short).toContain("12 s");

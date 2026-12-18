@@ -4,7 +4,6 @@ import type { Sim } from "../../sim/sim.ts";
 import { PLAYER_TIERS } from "../assets/keys.ts";
 import { services } from "../services.ts";
 
-const PROBOSCIS = 7;
 const SINGULARITY_DOTS = MUTATION_TUNING.singularity.every;
 const LICKS = 18;
 
@@ -18,7 +17,6 @@ export class MutationCosmetics {
   private readonly scene: Phaser.Scene;
   private readonly layer: Phaser.GameObjects.Layer;
   private readonly host: CosmeticHost;
-  private readonly proboscis: Array<Phaser.GameObjects.Image> = [];
   private readonly ringDots: Array<Phaser.GameObjects.Image> = [];
   private readonly swarm: Array<Phaser.GameObjects.Sprite> = [];
   private readonly swarmGlow: Array<Phaser.GameObjects.Image> = [];
@@ -64,56 +62,11 @@ export class MutationCosmetics {
     const vis = this.host.visible;
     this.symPulse = Math.max(0, this.symPulse - dt * 2.5);
     this.ringPulse = Math.max(0, this.ringPulse - dt * 1.5);
-    this.updateProboscis(st.parasite && vis && sim.mut.latchId === 0, sim, x, y, p.r, angle, t);
     this.updateRing(st.singularity && vis, sim, x, y, p.r, t);
     this.updateOverdrive(st.overdrive && vis, sim.mut.overdrive, dt, x, y, p.r, t);
     this.updateSwarm(sim, vis, t);
     this.updateSymbiont(st.symbiosis && vis, x, y, p.r, t);
     this.updateGlitch(st.draftBonus > 0 && vis, x, y, p.r, angle, t);
-  }
-
-  private updateProboscis(
-    on: boolean,
-    sim: Sim,
-    x: number,
-    y: number,
-    r: number,
-    angle: number,
-    t: number,
-  ): void {
-    while (this.proboscis.length < PROBOSCIS) {
-      const i = this.proboscis.length;
-      const tint = i === PROBOSCIS - 1 ? 0xff_c8_f4 : i < 3 ? 0x8a_1a_a8 : 0xc8_3c_ff;
-      this.proboscis.push(
-        this.img(i === PROBOSCIS - 1 ? "fx.fang" : "fx.dot4", 9996).setTint(tint),
-      );
-    }
-    const ready = sim.mut.parasiteCd <= 0;
-    const shown = ready ? PROBOSCIS : 3;
-    const side = angle + Math.PI * 0.62;
-    let px = x + Math.cos(side) * r * 0.9;
-    let py = y + Math.sin(side) * r * 0.9;
-    let a = side;
-    this.proboscis.forEach((d, i) => {
-      const vis = on && i < shown;
-      d.setVisible(vis);
-      if (!vis) {
-        return;
-      }
-      const k = i / (PROBOSCIS - 1);
-      a += 0.28 + Math.sin(t * 3.2 + i * 0.7) * 0.12;
-      const step = r * (0.2 - k * 0.05);
-      px += Math.cos(a) * step;
-      py += Math.sin(a) * step;
-      d.setPosition(px, py);
-      d.setRotation(a);
-      const s =
-        i === PROBOSCIS - 1
-          ? Math.max(0.4, (r * 0.22) / 7)
-          : Math.max(0.35, (r * 0.2 * (1 - k * 0.5)) / 4);
-      d.setScale(s);
-      d.setAlpha(ready ? 1 : 0.45);
-    });
   }
 
   private updateRing(on: boolean, sim: Sim, x: number, y: number, r: number, t: number): void {

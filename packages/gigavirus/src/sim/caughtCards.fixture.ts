@@ -1,5 +1,6 @@
 import { onTestFinished } from "vite-plus/test";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
+import type { SimEvent } from "./events.ts";
 import type { Sim } from "./sim.ts";
 
 /**
@@ -35,4 +36,24 @@ export function takeAsCaught(sim: Sim, picks: Array<string>): void {
       Object.assign(MT.overdrive, { speed });
     });
   }
+}
+
+/**
+ * Replays caught before Lysis Wake (PR 3) held Lysis Lunge, whose DASH into a bigger cell bit 15% of its
+ * mass into shed motes and left 0.35 s of invulnerability. Lysis Wake deflects that same DASH with the same
+ * bounce and no bite, so this puts the old bite back on the deflect: the replay keeps its creature ids and
+ * still reaches the moment it was caught at.
+ */
+export function biteAsCaught(sim: Sim, e: SimEvent): void {
+  if (e.type !== "lysisDeflect") {
+    return;
+  }
+  const c = sim.creatureById(e.id);
+  if (!c) {
+    return;
+  }
+  const lost = c.r * c.r * 0.15 * (c.species.shrinkResist ?? 1);
+  c.r = Math.sqrt(c.r * c.r - lost);
+  sim["spawnShed"](c, lost, 4);
+  sim.player.invuln = Math.max(sim.player.invuln, 0.35);
 }

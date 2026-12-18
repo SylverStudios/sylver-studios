@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { CHIP_DROP, SHIMMER_BAND, SHIMMER_SIZE, shimmerPoint } from "./legendaryShimmer.ts";
+import {
+  CHIP_DROP,
+  SHIMMER_BAND,
+  SHIMMER_SIZE,
+  flarePath,
+  shimmerPoint,
+} from "./legendaryShimmer.ts";
 
 /** The smallest inset of any card's icon and text from its edge, in ui pixels (the grid card's pad). */
 const CONTENT_INSET = 5;
@@ -23,6 +29,21 @@ describe("Legendary shimmer", () => {
           SHIMMER_BAND + 1e-9,
         );
         expect(p.y - half, at).toBeGreaterThanOrEqual(-h / 2 + CHIP_DROP - 1e-9);
+      }
+    }
+  });
+
+  it("lights the frame line itself: the flare's stroke stays inside the band and under the chips", () => {
+    for (const [w, h] of [
+      [180, 60],
+      [96, 150],
+    ]) {
+      const path = flarePath(w, h);
+      for (const p of path) {
+        const at = JSON.stringify({ w, h, p });
+        const fromEdge = Math.min(p.x + w / 2, w / 2 - p.x, h / 2 - p.y);
+        expect(fromEdge + SHIMMER_BAND / 2, at).toBeLessThanOrEqual(SHIMMER_BAND + 1e-9);
+        expect(p.y, at).toBeGreaterThanOrEqual(-h / 2 + CHIP_DROP - 1e-9);
       }
     }
   });

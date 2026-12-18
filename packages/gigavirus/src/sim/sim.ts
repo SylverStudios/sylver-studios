@@ -47,6 +47,7 @@ import type { StageTwist, TwistHost, Vec2 } from "./twists.ts";
 import type {
   BehaviorId,
   Creature,
+  DashPlan,
   SimInput,
   SpeciesDef,
   StageDef,
@@ -180,7 +181,7 @@ function blankCreature(species: SpeciesDef): Creature {
     lastGraze: 0,
     grazeArmed: false,
     lastSporeHit: 0,
-    lastLysis: 0,
+    bonded: false,
     telegraph: 0,
     telegraphKind: 0,
     alert: 0,
@@ -1329,6 +1330,7 @@ export class Sim {
       p.lungeCdFrom = this.time;
     }
     p.lungeCharges--;
+    this.mut.dashId++;
     this.run.lunges++;
     this.emit({ type: "lunge", dirX: p.lungeDirX, dirY: p.lungeDirY });
   }
@@ -1881,12 +1883,7 @@ export class Sim {
     const s = this.stats;
     const edibleR = this.currentEdibleRadius();
     const grazeGap = TUNING.graze.gapBase + TUNING.graze.gapPerRadius * p.r;
-    const chemoBase = s.chemotaxisRange > 0 ? s.chemotaxisRange * p.r + CHEMOTAXIS_REACH : 0;
-    const chemoRange = !this.mut.overdrive
-      ? chemoBase
-      : chemoBase > 0
-        ? chemoBase * MT.overdrive.chemotaxis
-        : CHEMOTAXIS_BASE_RANGE * p.r + CHEMOTAXIS_REACH;
+    const chemoRange = this.chemotaxisRange();
     const auraRange = 2.2 * p.r;
     const sporeR = this.spores.length > 0 ? this.spores[0].r : 0;
     this.grazeHolding = false;
@@ -1986,13 +1983,54 @@ export class Sim {
     this.emit({ type: "graze", id: c.id, x: c.x, y: c.y, score: bonus });
   }
 
-  private contactDanger(c: Creature, d: number, dx: number, dy: number): void {
+  /** How far Chemotaxis draws small prey in, or 0 without it. */
+  chemotaxisRange(): number {
     const p = this.player;
     const s = this.stats;
+    const base = s.chemotaxisRange > 0 ? s.chemotaxisRange * p.r + CHEMOTAXIS_REACH : 0;
+    if (!this.mut.overdrive) {
+      return base;
+    }
+    return base > 0
+      ? base * MT.overdrive.chemotaxis
+      : CHEMOTAXIS_BASE_RANGE * p.r + CHEMOTAXIS_REACH;
+  }
+
+  /** The prey Chemotaxis is drawing in nearest you, for the whiskers to bend toward. */
+  chemotaxisPrey(): Creature | null {
+    const range = this.chemotaxisRange();
+    const p = this.player;
+    if (range <= 0) {
+      return null;
+    }
+    let best: Creature | null = null;
+    let bestD = range;
+    for (const c of this.creatures) {
+      if (!c.alive || !c.edible || c.species.hazard || c.r >= p.r * 0.4 || isBossPart(c.species)) {
+        continue;
+      }
+      const d = len(c.x - p.x, c.y - p.y);
+      if (d < bestD && d > 1) {
+        bestD = d;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  private contactDanger(c: Creature, d: number, dx: number, dy: number): void {
+    const p = this.player;
     const nx = d > 0 ? dx / d : 1;
     const ny = d > 0 ? dy / d : 0;
-    if (c.id === this.mut.latchId) {
+    const m = this.mut;
+    if (c.id === m.latchId) {
       return;
+    }
+    if (c.id === m.quietId) {
+      if (this.time < m.quietUntil) {
+        return;
+      }
+      m.quietId = 0;
     }
     if (!c.species.hazard && this.huntActive() && !this.fedBoss(c)) {
       const push = Math.max(len(c.vx, c.vy), this.topSpeed() * 0.8);
@@ -2001,25 +2039,19 @@ export class Sim {
       c.stun = Math.max(c.stun, 0.35);
       return;
     }
-    if (s.lysis && p.lungeActive > 0 && !c.species.hazard && !this.bossBody(c)) {
-      if (this.time - c.lastLysis < 0.4) {
+    if (p.lungeActive > 0 && m.dashSpent !== m.dashId) {
+      const plan = this.dashOutcome(c, p.x, p.y, p.lungeDirX, p.lungeDirY, p.lungeActive);
+      if (plan) {
+        m.dashSpent = m.dashId;
+        if (plan.kind === "bond") {
+          this.latch(c);
+        } else if (plan.kind === "pass") {
+          this.wakePass(c, plan);
+        } else {
+          this.wakeDeflect(c, nx, ny);
+        }
         return;
       }
-      c.lastLysis = this.time;
-      const frac = 0.15 * (c.species.shrinkResist ?? 1);
-      const lost = c.r * c.r * frac;
-      c.r = Math.sqrt(c.r * c.r - lost);
-      this.spawnShed(c, lost, 4);
-      p.lungeActive = 0;
-      const bounce = this.topSpeed() * 1.1;
-      p.vx = -nx * bounce;
-      p.vy = -ny * bounce;
-      p.invuln = Math.max(p.invuln, 0.35);
-      this.emit({ type: "lysisBite", id: c.id, x: p.x + nx * p.r, y: p.y + ny * p.r });
-      return;
-    }
-    if (this.tryLatch(c)) {
-      return;
     }
     if (
       p.invuln > 0 ||
@@ -2752,31 +2784,211 @@ export class Sim {
     this.emit({ type: "hungerTick", stacks: p.frenzy });
   }
 
-  private tryLatch(c: Creature): boolean {
+  /** A body a DASH may spend its one special contact on: ordinary, red, and no part of a boss fight. */
+  private ordinaryBody(c: Creature): boolean {
+    return (
+      !c.species.hazard &&
+      !c.edible &&
+      this.phase === "feed" &&
+      !this.bossBody(c) &&
+      !this.fedPart(c) &&
+      !(this.boss?.owns?.(c.id) ?? false) &&
+      !isBossPart(c.species) &&
+      !isApex(c.species)
+    );
+  }
+
+  private bondReady(): boolean {
+    const m = this.mut;
+    return this.stats.parasite && m.parasiteCd <= 0 && m.latchId === 0 && this.player.invuln <= 0;
+  }
+
+  /** Bond's intent test: a bigger, uncommitted cell never bonded before, whose centre the DASH ray passes within its own radius. */
+  private bondAim(c: Creature, px: number, py: number, dx: number, dy: number): boolean {
+    if (c.bonded || c.r <= this.player.r || c.telegraph > 0) {
+      return false;
+    }
+    const qx = c.x - px;
+    const qy = c.y - py;
+    return qx * dx + qy * dy > 0 && Math.abs(qx * dy - qy * dx) < c.r;
+  }
+
+  /**
+   * Lysis Wake's proof: with relative motion, the DASH still running carries you clear out the far side of
+   * this one body, and where it ends (the landing) sits inside the rim, clear of this body, on a line no
+   * other body crosses, with room no other body reaches within a response.
+   */
+  private wakeLanding(
+    c: Creature,
+    px: number,
+    py: number,
+    dx: number,
+    dy: number,
+    remaining: number,
+  ): { x: number; y: number; t: number } | null {
+    const p = this.player;
+    const scale = TUNING.capsid.damageHitboxScale;
+    const sp = this.topSpeed() * TUNING.lunge.speedMult;
+    const h = (p.r + c.r) * scale;
+    const qx = px - c.x;
+    const qy = py - c.y;
+    const vx = dx * sp - c.vx;
+    const vy = dy * sp - c.vy;
+    const a = vx * vx + vy * vy;
+    const b = qx * vx + qy * vy;
+    const disc = b * b - a * (qx * qx + qy * qy - h * h);
+    if (a < 1 || disc < 0) {
+      return null;
+    }
+    const rel = Math.sqrt(a);
+    const t0 = (-b + Math.sqrt(disc)) / a;
+    const t = t0 + (len(c.vx, c.vy) * t0 * 0.5) / rel;
+    if (t <= 0 || t > remaining) {
+      return null;
+    }
+    const lx = px + dx * sp * remaining;
+    const ly = py + dy * sp * remaining;
+    const room = p.r * MT.lysis.landingRoom;
+    if (len(lx, ly) > this.arenaR - p.r - room) {
+      return null;
+    }
+    if (len(lx - c.x - c.vx * remaining, ly - c.y - c.vy * remaining) < h + room) {
+      return null;
+    }
+    const sx = lx - px;
+    const sy = ly - py;
+    const ss = sx * sx + sy * sy || 1;
+    for (const o of this.creatures) {
+      if (!o.alive || o === c || o.edible || this.boss?.intangible?.(o)) {
+        continue;
+      }
+      const hit = (p.r + o.r) * scale;
+      const k = clamp01(((o.x - px) * sx + (o.y - py) * sy) / ss);
+      if (len(px + sx * k - o.x, py + sy * k - o.y) < hit) {
+        return null;
+      }
+      const ox = o.x + o.vx * remaining;
+      const oy = o.y + o.vy * remaining;
+      if (len(lx - ox, ly - oy) < hit + room + len(o.vx, o.vy) * MT.lysis.response) {
+        return null;
+      }
+    }
+    return { x: lx, y: ly, t };
+  }
+
+  /** One DASH contact, one outcome: a Bond when ready and aimed, else Lysis Wake's pass or deflect, else none. */
+  private dashOutcome(
+    c: Creature,
+    px: number,
+    py: number,
+    dx: number,
+    dy: number,
+    remaining: number,
+  ): DashPlan | null {
+    if (!this.ordinaryBody(c)) {
+      return null;
+    }
+    const ex = px - c.x;
+    const ey = py - c.y;
+    const e = len(ex, ey) || 1;
+    const rimX = c.x + (ex / e) * c.r;
+    const rimY = c.y + (ey / e) * c.r;
+    if (this.bondReady() && this.bondAim(c, px, py, dx, dy)) {
+      return { kind: "bond", id: c.id, x: rimX, y: rimY, t: 0 };
+    }
+    if (!this.stats.lysis) {
+      return null;
+    }
+    const land = this.wakeLanding(c, px, py, dx, dy, remaining);
+    return land
+      ? { kind: "pass", id: c.id, x: land.x, y: land.y, t: land.t }
+      : { kind: "deflect", id: c.id, x: rimX, y: rimY, t: 0 };
+  }
+
+  /** What a DASH pressed now along the current aim would do at its first red contact, for the body marks. */
+  dashPreview(): DashPlan | null {
+    const p = this.player;
+    const s = this.stats;
+    if (
+      !(s.parasite || s.lysis) ||
+      !p.alive ||
+      p.lungeCharges <= 0 ||
+      p.lungeActive > 0 ||
+      this.mut.latchId !== 0
+    ) {
+      return null;
+    }
+    const aim = this.lungeAim();
+    const sp = this.topSpeed() * TUNING.lunge.speedMult;
+    const dur = TUNING.lunge.duration;
+    const reach = sp * dur;
+    let first: Creature | null = null;
+    let firstS = Infinity;
+    for (const c of this.creatures) {
+      if (!c.alive || c.edible || this.boss?.intangible?.(c)) {
+        continue;
+      }
+      const h = (p.r + c.r) * TUNING.capsid.damageHitboxScale;
+      const qx = c.x - p.x;
+      const qy = c.y - p.y;
+      const along = qx * aim.x + qy * aim.y;
+      const perp2 = qx * qx + qy * qy - along * along;
+      if (perp2 >= h * h || along < 0) {
+        continue;
+      }
+      const enter = Math.max(0, along - Math.sqrt(h * h - perp2));
+      if (enter <= reach && enter < firstS) {
+        firstS = enter;
+        first = c;
+      }
+    }
+    if (!first) {
+      return null;
+    }
+    return this.dashOutcome(
+      first,
+      p.x + aim.x * firstS,
+      p.y + aim.y * firstS,
+      aim.x,
+      aim.y,
+      dur - firstS / sp,
+    );
+  }
+
+  private wakePass(c: Creature, plan: DashPlan): void {
+    const p = this.player;
+    const m = this.mut;
+    m.quietId = c.id;
+    m.quietUntil = this.time + p.lungeActive + MT.lysis.quietAfter;
+    this.emit({ type: "lysisWake", id: c.id, x: p.x, y: p.y, lx: plan.x, ly: plan.y });
+  }
+
+  private wakeDeflect(c: Creature, nx: number, ny: number): void {
+    const p = this.player;
+    const m = this.mut;
+    p.lungeActive = 0;
+    const bounce = this.topSpeed() * 1.1;
+    p.vx = -nx * bounce;
+    p.vy = -ny * bounce;
+    m.quietId = c.id;
+    m.quietUntil = this.time + MT.lysis.quietAfter + 0.05;
+    this.emit({ type: "lysisDeflect", id: c.id, x: p.x + nx * p.r, y: p.y + ny * p.r });
+  }
+
+  private latch(c: Creature): void {
     const p = this.player;
     const m = this.mut;
     const t = MT.parasite;
-    if (
-      !this.stats.parasite ||
-      m.parasiteCd > 0 ||
-      m.latchId !== 0 ||
-      c.species.hazard ||
-      this.bossBody(c)
-    ) {
-      return false;
-    }
-    if (p.invuln > 0 || p.lungeInvuln > 0) {
-      return false;
-    }
     const resist = c.species.shrinkResist ?? 1;
+    c.bonded = true;
     m.latchId = c.id;
     m.latchT = t.latchTime;
     m.latchAngle = Math.atan2(p.y - c.y, p.x - c.x);
-    m.latchDrain = c.r * c.r * t.drain * resist;
+    m.latchMass = c.r * c.r;
+    m.latchDrain = m.latchMass * t.drain * resist;
     m.latchLeft = m.latchDrain;
     m.latchAcc = 0;
     m.latchChunk = m.latchDrain / clamp(Math.round(m.latchDrain / 40), t.minChunks, t.maxChunks);
-    m.parasiteCd = t.cooldown;
     c.stun = Math.max(c.stun, t.latchTime + 0.25);
     p.lungeActive = 0;
     this.emit({
@@ -2785,26 +2997,57 @@ export class Sim {
       x: c.x + Math.cos(m.latchAngle) * c.r,
       y: c.y + Math.sin(m.latchAngle) * c.r,
     });
-    return true;
+  }
+
+  /** A quiet body (bond release, Wake pass or deflect) can hurt again once you separate or its time runs out. */
+  private stepQuiet(): void {
+    const m = this.mut;
+    if (m.quietId === 0) {
+      return;
+    }
+    const q = this.byId.get(m.quietId);
+    const p = this.player;
+    if (
+      !q ||
+      !q.alive ||
+      this.time >= m.quietUntil ||
+      len(q.x - p.x, q.y - p.y) >= (p.r + q.r) * TUNING.capsid.damageHitboxScale
+    ) {
+      m.quietId = 0;
+    }
   }
 
   private stepLatch(dt: number): void {
     const p = this.player;
     const m = this.mut;
+    const t = MT.parasite;
     m.parasiteCd = Math.max(0, m.parasiteCd - dt);
     if (m.latchId === 0) {
+      this.stepQuiet();
       return;
     }
     const host = this.byId.get(m.latchId);
-    if (!host || !host.alive || host.edible || p.lungeActive > 0) {
-      this.releaseLatch(false);
+    if (!host || !host.alive || host.edible || p.lungeActive > 0 || this.phase !== "feed") {
+      this.releaseLatch("break");
+      return;
+    }
+    const steer = len(p.moveX, p.moveY);
+    if (
+      steer >= TUNING.lunge.aimDeliberate &&
+      (p.moveX * Math.cos(m.latchAngle) + p.moveY * Math.sin(m.latchAngle)) / steer >= t.peel
+    ) {
+      this.releaseLatch("peel");
       return;
     }
     m.latchT -= dt;
-    const amount = Math.min((m.latchDrain * dt) / MT.parasite.latchTime, m.latchLeft);
-    host.r = Math.sqrt(Math.max(2.3 * 2.3, host.r * host.r - amount));
-    m.latchLeft -= amount;
-    m.latchAcc += amount;
+    const before = host.r * host.r;
+    const want = Math.min((m.latchDrain * dt) / t.latchTime, m.latchLeft);
+    const room = this.shrinkWindow(host.id).room(this.time, before, MT.shrinkCap.mass);
+    host.r = Math.sqrt(Math.max(2.3 * 2.3, before - Math.min(want, Math.max(0, room))));
+    const paid = before - host.r * host.r;
+    this.shrinkWindow(host.id).add(this.time, before, host.r * host.r);
+    m.latchLeft -= want;
+    m.latchAcc += paid;
     if (m.latchAcc >= m.latchChunk - 1e-6) {
       this.spawnDrainMote(host, m.latchAcc);
       m.latchAcc = 0;
@@ -2812,16 +3055,18 @@ export class Sim {
     const dist = host.r + p.r * 1.55;
     p.x = host.x + Math.cos(m.latchAngle) * dist;
     p.y = host.y + Math.sin(m.latchAngle) * dist;
+    p.vx = host.vx;
+    p.vy = host.vy;
     const pd = len(p.x, p.y);
     const lim = this.arenaR - p.r;
     if (pd > lim) {
       p.x *= lim / pd;
       p.y *= lim / pd;
+      this.releaseLatch("break");
+      return;
     }
-    p.vx = host.vx;
-    p.vy = host.vy;
     if (m.latchT <= 0) {
-      this.releaseLatch(true);
+      this.releaseLatch("done");
     }
   }
 
@@ -2844,7 +3089,7 @@ export class Sim {
     m.mode = 1;
   }
 
-  private releaseLatch(bounce: boolean): void {
+  private releaseLatch(how: "done" | "peel" | "break"): void {
     const p = this.player;
     const m = this.mut;
     const id = m.latchId;
@@ -2855,14 +3100,20 @@ export class Sim {
     m.latchAcc = 0;
     m.latchId = 0;
     m.latchT = 0;
-    p.invuln = Math.max(p.invuln, MT.parasite.releaseInvuln);
-    if (bounce && host && host.alive) {
-      const dx = p.x - host.x;
-      const dy = p.y - host.y;
-      const d = len(dx, dy) || 1;
+    m.parasiteCd = MT.parasite.cooldown;
+    m.quietId = id;
+    m.quietUntil = this.time + MT.parasite.quietMax;
+    if (how !== "break" && host && host.alive) {
+      let dx = Math.cos(m.latchAngle);
+      let dy = Math.sin(m.latchAngle);
+      if (how === "peel") {
+        const steer = len(p.moveX, p.moveY) || 1;
+        dx = p.moveX / steer;
+        dy = p.moveY / steer;
+      }
       const sp = this.topSpeed() * 0.9;
-      p.vx = (dx / d) * sp + host.vx;
-      p.vy = (dy / d) * sp + host.vy;
+      p.vx = dx * sp + host.vx;
+      p.vy = dy * sp + host.vy;
     }
     this.emit({ type: "unlatch", id, x: p.x, y: p.y });
   }
@@ -3014,15 +3265,17 @@ export class Sim {
     if (m.adrenalineCd > 0 || p.invuln > 0 || p.lungeInvuln > 0 || m.latchId !== 0) {
       return;
     }
-    const latchReady = s.parasite && m.parasiteCd <= 0;
-    const biting = s.lysis && p.lungeActive > 0;
+    const special = p.lungeActive > 0 && m.dashSpent !== m.dashId;
     let best: Creature | undefined;
     let bestT: number = MT.adrenaline.lookahead;
     for (const c of this.creatures) {
       if (!c.alive || c.edible) {
         continue;
       }
-      if (!c.species.hazard && (latchReady || biting)) {
+      if (
+        special &&
+        this.dashOutcome(c, p.x, p.y, p.lungeDirX, p.lungeDirY, p.lungeActive) !== null
+      ) {
         continue;
       }
       const dx = c.x - p.x;
@@ -3524,7 +3777,7 @@ export class Sim {
     c.lastGraze = -10;
     c.grazeArmed = false;
     c.lastSporeHit = -10;
-    c.lastLysis = -10;
+    c.bonded = false;
     c.telegraph = 0;
     c.telegraphKind = 0;
     c.alert = 0;

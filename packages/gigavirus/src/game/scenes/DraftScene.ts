@@ -1,8 +1,9 @@
 import Phaser from "phaser";
-import { mutationCardText } from "../../sim/meta/strains.ts";
+import { mutationCardText, strainTierKey } from "../../sim/meta/strains.ts";
 import { stackOf } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
 import { buildContext, stackChange } from "../../sim/mutationText.ts";
+import { bodyPortrait } from "../render/bodyParts.ts";
 import { runStrain } from "../meta.ts";
 import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
@@ -19,7 +20,7 @@ import {
   textScale,
   titleRoom,
 } from "../ui/widgets.ts";
-import { SHIMMER_SIZE, shimmerPoint } from "../ui/legendaryShimmer.ts";
+import { SHIMMER_BAND, SHIMMER_SIZE, flarePath, shimmerPoint } from "../ui/legendaryShimmer.ts";
 import { MenuView } from "../ui/menuView.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { activePlay } from "./PlayScene.ts";
@@ -37,6 +38,10 @@ const RARITY_COLOR: Record<Rarity, number> = {
 
 /** Sparkles that sweep a Legendary card's frame as it lands. */
 const SHIMMER_SPARKS = 3;
+/** The build portrait beside the title, in ui pixels: the Build screen's frame at a draft's size. */
+const PORTRAIT = 30;
+/** The Legendary frame flare: a warm gold-white that lifts the frame line under additive blend. */
+const FLARE_COLOR = 0xff_e0_8a;
 
 interface Card {
   def: MutationDef;
@@ -121,7 +126,7 @@ export class DraftScene extends Phaser.Scene {
   private armed = false;
   private picked = false;
   private t = 0;
-  private chrome: Array<Phaser.GameObjects.BitmapText> = [];
+  private chrome: Array<Phaser.GameObjects.GameObject> = [];
   private dim: Phaser.GameObjects.Rectangle | null = null;
   private hint: Phaser.GameObjects.BitmapText | null = null;
   private hintText = "";
@@ -224,7 +229,8 @@ export class DraftScene extends Phaser.Scene {
       },
     );
     this.regionTop = sub.y + sub.height / 2 + (grid ? 7 : 10) * u;
-    for (const [i, o] of [title, sub].entries()) {
+    const portrait = this.portrait(title);
+    for (const [i, o] of [title, sub, ...portrait].entries()) {
       const y = o.y;
       o.setAlpha(0);
       o.y = y - 10 * u;
@@ -241,7 +247,7 @@ export class DraftScene extends Phaser.Scene {
       color: COLORS.dim,
     });
     this.hint = hint;
-    this.chrome = [title, sub, hint];
+    this.chrome = [title, sub, hint, ...portrait];
     this.dim = dim;
     this.buildTools(reroll, banish);
     hint.setAlpha(0);
@@ -777,6 +783,29 @@ export class DraftScene extends Phaser.Scene {
     return { def, root, panel, glow, homeX: hx, homeY: hy, focus: 0, tint };
   }
 
+  /** The build so far, as the Build screen shows it, framed left of the title; none where it would not fit. */
+  private portrait(
+    title: Phaser.GameObjects.GameObject & { x: number; y: number; width: number },
+  ): Array<Phaser.GameObjects.Container | Phaser.GameObjects.NineSlice> {
+    const sim = run.sim;
+    const L = services.layout;
+    const u = L.ui;
+    const box = PORTRAIT * u;
+    const x = title.x - title.width / 2 - 8 * u - box / 2;
+    if (!sim || x - box / 2 < L.safe.left + 4 * u) {
+      return [];
+    }
+    const frame = nine(this, "ui.portrait.frame", x, title.y, PORTRAIT, PORTRAIT);
+    const still = bodyPortrait(
+      this,
+      sim,
+      strainTierKey(runStrain(), sim.player.tier),
+      (PORTRAIT / 2 - 4) * u,
+    );
+    still.setPosition(x, title.y);
+    return [frame, still];
+  }
+
   /** A Legendary's shimmer sweep and stinger as its card lands. */
   private revealLegendary(root: Phaser.GameObjects.Container, w: number, h: number): void {
     services.audio.play("sfx.draft.reveal.legendary");
@@ -785,6 +814,21 @@ export class DraftScene extends Phaser.Scene {
       return;
     }
     const u = services.layout.ui;
+    const flare = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    flare.lineStyle(SHIMMER_BAND * u, FLARE_COLOR, 1);
+    flare.strokePoints(
+      flarePath(w / u, h / u).map((p) => new Phaser.Math.Vector2(p.x * u, p.y * u)),
+      false,
+    );
+    root.addAt(flare, 2);
+    this.tweens.chain({
+      targets: flare,
+      tweens: [
+        { alpha: 1, duration: 140, ease: "Quad.Out" },
+        { alpha: 0, duration: 760, ease: "Sine.In" },
+      ],
+      onComplete: () => flare.destroy(),
+    });
     for (let i = 0; i < SHIMMER_SPARKS; i++) {
       const fx = this.add.sprite(0, 0, info.tex, 0).setBlendMode(Phaser.BlendModes.ADD);
       fx.setDisplaySize(SHIMMER_SIZE * u, SHIMMER_SIZE * u).setVisible(false);

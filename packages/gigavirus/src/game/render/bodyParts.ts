@@ -2,7 +2,13 @@ import type Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { services } from "../services.ts";
-import { BODY_PARTS, TWITCH_REST_ALPHA, partFrame, shownParts } from "./bodyPartRules.ts";
+import {
+  BODY_PARTS,
+  TWITCH_REST_ALPHA,
+  partFrame,
+  shownParts,
+  whiskerBend,
+} from "./bodyPartRules.ts";
 import type { BodyPartId, PartState } from "./bodyPartRules.ts";
 
 /** How long the one-shot states (snap, launched, fired) hold. */
@@ -25,6 +31,8 @@ export function bodyPortrait(
     bigPrimed: sim.mut.bigPrimed,
     pulling: false,
     frenzy: 0,
+    dash: null,
+    latched: false,
   };
   const rest = { snap: 0, launched: 0, fired: 0 };
   for (const id of BODY_PARTS) {
@@ -42,6 +50,9 @@ export function bodyPortrait(
 export class BodyParts {
   private readonly sprites = new Map<BodyPartId, Phaser.GameObjects.Sprite>();
   private readonly timers = { snap: 0, launched: 0, fired: 0 };
+  /** The DASH outcome read this frame, set by the scene from its DashMarks. */
+  dash: PartState["dash"] = null;
+  private bend = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -93,8 +104,17 @@ export class BodyParts {
       pulling: sim.mut.singularityT > 0,
       frenzy:
         sim.player.frenzyT > 0 ? sim.player.frenzyT / Math.max(sim.stats.frenzyWindow, 0.01) : 0,
+      dash: this.dash,
+      latched: sim.mut.latchId !== 0,
     };
     const shown = visible ? shownParts(state, this.timers, diameterPx) : [];
+    const prey = sim.stats.chemotaxisRange > 0 ? sim.chemotaxisPrey() : null;
+    const p = sim.player;
+    const target = whiskerBend(
+      prey ? Math.atan2(prey.y - p.y, prey.x - p.x) : null,
+      this.root.rotation,
+    );
+    this.bend += (target - this.bend) * Math.min(1, dt * 10);
     for (const s of this.sprites.values()) {
       s.setVisible(false);
     }
@@ -107,6 +127,7 @@ export class BodyParts {
       s.setVisible(true);
       s.setFrame(part.frame);
       s.setScale(bodyNative / info.bodyRadius);
+      s.setRotation(part.id === "chemotaxis" ? this.bend : 0);
       s.setAlpha(this.alpha(part.id, state, sim.player.lungeActive > 0, t));
       this.root.bringToTop(s);
     }
