@@ -268,6 +268,16 @@ describe("Phagocyte Pup is seen", () => {
     expect(pupProcs(sim)["lost:unsafe"]).toBe(1);
   });
 
+  it("still takes food that is only fleeing", () => {
+    const { sim, cell } = flipSetup();
+    const id = cell.id;
+    const events = pounce(sim);
+    expect(events.some((e) => e.type === "pupClaim" && e.id === id)).toBe(true);
+    cell.mode = 3;
+    const later = stepN(sim, Math.ceil((MT.pup.headStart + 1) / dt));
+    expect(later.some((e) => e.type === "pupEat" && e.id === id)).toBe(true);
+  });
+
   it("logs claims, go-for-it moves, eats and the claims you win", () => {
     const kept = flipSetup();
     pounce(kept.sim);
