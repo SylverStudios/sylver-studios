@@ -779,6 +779,32 @@ describe("Lysis Wake pay", () => {
     expect(c.alive).toBe(true);
   });
 
+  it("banks the Growth level when the pay crosses it, at 20 and 60 Hz", () => {
+    for (const hz of [20, 60]) {
+      const s = new Sim({ seed: 1, view: { x: -150, y: -100, w: 300, h: 200 } });
+      s.graceEnabled = false;
+      s.clearCreatures();
+      s.applyMutation("lysis");
+      const p = s.player;
+      s.grantXp(s.xpForNextLevel() - 0.5);
+      s.setPlayerRadius(Math.sqrt(100 + p.xp));
+      aim(s, 1, 0);
+      still(s, s.debugSpawn("amoeba", 35, 0, 18));
+      s.drainEvents();
+      const level = p.level;
+      let paidAt = -1;
+      for (let i = 0; i < hz && paidAt < 0; i++) {
+        s.step(1 / hz, { moveX: i < 2 ? 1 : 0, moveY: 0, lunge: i === 0 });
+        if (s.drainEvents().some((e) => e.type === "wakePay")) {
+          paidAt = i;
+        }
+      }
+      expect(paidAt, `${hz} Hz`).toBeGreaterThanOrEqual(0);
+      expect(p.level, `${hz} Hz`).toBe(level + 1);
+      expect(p.xp, `${hz} Hz`).toBeLessThan(s.xpForNextLevel());
+    }
+  });
+
   it("pays nothing on a deflect", () => {
     const sim = quietSim(["lysis"]);
     const c = still(sim, sim.debugSpawn("amoeba", 26, 0, 14));

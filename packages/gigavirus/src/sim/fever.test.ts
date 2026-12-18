@@ -121,6 +121,49 @@ describe("Fever", () => {
     expect(fever.rarity).toBe("evolution");
     expect(fever.short).toContain("radius");
     expect(fever.short).toContain("5");
+    expect(fever.short).toContain("nearby ordinary threats");
+  });
+
+  it("clears a hunt's tell, mark and cue when its vent flips the hunter edible, at 20 and 60 Hz", () => {
+    for (const hz of [20, 60]) {
+      const sim = new Sim({
+        seed: 2014,
+        stageId: "cortex",
+        view: { x: -320, y: -640, w: 640, h: 1280 },
+      });
+      sim.graceEnabled = false;
+      sim.clearCreatures();
+      sim.applyMutation("fever");
+      sim.setPlayerRadius(32);
+      sim.mut.feverHeat = MT.fever.heat;
+      const p = sim.player;
+      const c = sim.debugSpawn("microglia", p.x, p.y + 140, 38);
+      Object.assign(c, {
+        mode: 1,
+        timer: 0.4,
+        alert: 0.4,
+        telegraphKind: 1,
+        telegraph: 0.4,
+        age: 8,
+      });
+      sim.debugSpawn("coccus", p.x + 40, p.y, 6).stun = 999;
+      sim.drainEvents();
+      const events: Array<SimEvent> = [];
+      for (let i = 0; i < hz; i++) {
+        sim.step(1 / hz, { moveX: 1, moveY: 0, lunge: i === 0 });
+        events.push(...sim.drainEvents());
+      }
+      expect(
+        events.some((e) => e.type === "feverVent"),
+        `${hz} Hz`,
+      ).toBe(true);
+      expect(c.edible, `${hz} Hz`).toBe(true);
+      expect(
+        events.filter((e) => e.type === "tellCancel" && e.id === c.id),
+        `${hz} Hz`,
+      ).toHaveLength(1);
+      expect([c.telegraph, c.telegraphKind, c.alert], `${hz} Hz`).toEqual([0, 0, 0]);
+    }
   });
 
   it("reaches only near your edge: the vent radius scales with you", () => {

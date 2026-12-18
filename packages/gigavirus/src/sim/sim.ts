@@ -3318,6 +3318,7 @@ export class Sim {
     this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
     this.emit({ type: "wakePay", id: c.id, x: c.x, y: c.y, gain });
     this.emit({ type: "grow", r: p.r, prevR });
+    this.checkGrowth();
   }
 
   private latch(c: Creature): void {

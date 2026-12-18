@@ -193,7 +193,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Fever",
     "evolution",
     1,
-    "Each DASH that eats lights a pore; with 5 lit, your next one vents: nearby threats shrink 30% in radius",
+    "Each DASH that eats lights a pore; with 5 lit, your next one vents: nearby ordinary threats shrink 30% in radius",
     true,
     true,
   ),
