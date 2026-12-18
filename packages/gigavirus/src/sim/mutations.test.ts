@@ -55,7 +55,7 @@ describe("mutation pool", () => {
 
   it("weights commons most often in stage 1", () => {
     const rng = new Rng(11);
-    const counts = { common: 0, rare: 0, epic: 0, evolution: 0 };
+    const counts = { common: 0, rare: 0, epic: 0, legendary: 0, evolution: 0 };
     for (let i = 0; i < 3000; i++) {
       const [first] = rollDraft(rng, new Map(), 1, 1);
       counts[first.rarity]++;

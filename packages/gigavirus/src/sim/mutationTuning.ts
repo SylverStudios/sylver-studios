@@ -9,6 +9,10 @@ export const MUTATION_TUNING = {
     life: 2.2,
     rangeScreens: 0.75,
     maxLive: 30,
+    /** A meal at least this fraction of your pre-meal radius is big enough to roll. */
+    bigMeal: 0.6,
+    /** A meal Singularity pulled in rolls at this fraction of the chance. */
+    pulledChance: 0.5,
   },
   sense: {
     speed: 0.15,
@@ -35,12 +39,31 @@ export const MUTATION_TUNING = {
     maxChunks: 6,
   },
   singularity: {
-    every: 10,
+    every: 12,
     pullTime: 0.85,
+    /** Biomass a pulled meal pays. */
+    pulledPay: 0.6,
+  },
+  mitosis: {
+    /** Clone radius as a share of yours. */
+    size: 0.4,
+    /** Biomass a clone's catch pays you. */
+    pay: 0.6,
+  },
+  bigGame: {
+    /** A meal at least this fraction of your pre-meal radius is big. */
+    big: 0.6,
+    /** Extra biomass on the big meal after a smaller one. */
+    bonus: 0.12,
+  },
+  /** Secondary shrink (virions, spores) per body: at most this share of its mass per window. */
+  shrinkCap: {
+    mass: 0.25,
+    windowS: 1,
   },
   overdrive: {
     frenzy: 10,
-    speed: 0.25,
+    speed: 0.2,
     chemotaxis: 2,
   },
   swarm: {

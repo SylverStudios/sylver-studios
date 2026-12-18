@@ -142,19 +142,23 @@ const VALUES = new Map<string, ValueFn>([
       ];
     },
   ],
-  ["mitosis", (n) => (n > 0 ? [["Clones", `${n}`]] : [])],
+  [
+    "mitosis",
+    (n) => (n > 0 ? [["Clones", `${n}`], ["Their catch pays", pct(MT.mitosis.pay, false)]] : []),
+  ],
   [
     "gigantism",
-    (n) => {
-      if (n <= 0) {
-        return [];
-      }
-      const s = solo("gigantism", n);
-      return [
-        ["Biomass", pct(s.biomassMult - 1)],
-        ["Top speed", pct(s.topSpeedMult - 1)],
-      ];
-    },
+    (n) => (n > 0 ? [["Primed big meal", pct(MT.bigGame.bonus)]] : []),
+  ],
+  [
+    "singularity",
+    (n) =>
+      n > 0
+        ? [
+            ["Pull every", `${MT.singularity.every} meals`],
+            ["Pulled meals pay", pct(MT.singularity.pulledPay, false)],
+          ]
+        : [],
   ],
   [
     "hypermutation",

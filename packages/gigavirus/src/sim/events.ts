@@ -216,6 +216,8 @@ export type SimEvent =
   | { type: "bossDevour"; id: number; x: number; y: number; r: number }
   | { type: "regenTick" }
   | { type: "cloneEat"; x: number; y: number }
+  /** Big Game: a smaller meal primed the mouth, or the big meal after it paid the bonus. */
+  | { type: "bigGame"; state: "primed" | "paid" }
   | { type: "chainBurst"; x: number; y: number; count: number }
   | { type: "virionHit"; id: number; x: number; y: number }
   | {

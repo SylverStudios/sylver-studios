@@ -13,6 +13,7 @@ const NAME_COLOR: Record<Rarity, number> = {
   common: COLORS.white,
   rare: COLORS.rare,
   epic: COLORS.epic,
+  legendary: COLORS.legendary,
   evolution: COLORS.evolution,
 };
 

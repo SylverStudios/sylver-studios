@@ -130,6 +130,20 @@ export function featForMutation(mutationId: string): FeatDef | undefined {
   return BY_MUTATION.get(mutationId);
 }
 
+/** Cards that open with depth rather than a feat: the stages a save must have cleared, and how the Codex says it. */
+export const DEPTH_UNLOCKS: ReadonlyArray<{ id: string; stages: number; label: string }> = [
+  { id: "singularity", stages: 1, label: "Clear the Dish" },
+];
+
+export function depthUnlock(mutationId: string): { stages: number; label: string } | undefined {
+  return DEPTH_UNLOCKS.find((d) => d.id === mutationId);
+}
+
+/** Cards still closed by depth for a save that has cleared `stagesCleared` stages in all. */
+export function depthLocked(stagesCleared: number): Array<string> {
+  return DEPTH_UNLOCKS.filter((d) => stagesCleared < d.stages).map((d) => d.id);
+}
+
 export function lockedMutations(completed: ReadonlyArray<string>): Set<string> {
   const done = new Set(completed);
   const locked = new Set<string>();

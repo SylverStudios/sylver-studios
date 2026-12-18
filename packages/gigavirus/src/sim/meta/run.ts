@@ -7,7 +7,7 @@ import { MAX_RECORDS } from "../save.ts";
 import { STAGES } from "../stages.ts";
 import { computeDna, depthMark } from "./dna.ts";
 import type { DnaBreakdown } from "./dna.ts";
-import { FEATS, lockedMutations, newlyCompleted } from "./feats.ts";
+import { FEATS, depthLocked, lockedMutations, newlyCompleted } from "./feats.ts";
 import type { FeatLife, FeatRun } from "./feats.ts";
 import { buildModifiers } from "./modifiers.ts";
 import type { RunModifiers } from "./modifiers.ts";
@@ -248,6 +248,9 @@ export class RunContext {
       config.agility ?? null,
     );
     this.blocked = lockedMutations(meta.feats);
+    for (const id of depthLocked(stats.stagesCleared)) {
+      this.blocked.add(id);
+    }
     for (const id of strainById(config.strain).excluded) {
       this.blocked.add(id);
     }

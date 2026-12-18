@@ -30,6 +30,7 @@ const RARITY_COLOR: Record<Rarity, number> = {
   common: COLORS.common,
   rare: COLORS.rare,
   epic: COLORS.epic,
+  legendary: COLORS.legendary,
   evolution: COLORS.evolution,
 };
 
@@ -686,7 +687,7 @@ export class DraftScene extends Phaser.Scene {
     const color = RARITY_COLOR[def.rarity];
     const glow = this.add.image(0, 0, "fx.glow").setBlendMode(Phaser.BlendModes.ADD).setTint(color);
     glow.setDisplaySize(cw * u * 1.5, ch * u * 1.5);
-    glow.setAlpha(def.rarity === "common" ? 0.12 : 0.32);
+    glow.setAlpha(def.rarity === "common" ? 0.12 : def.rarity === "legendary" ? 0.45 : 0.32);
     const panel = nine(this, "ui.panel", 0, 0, cw, ch);
     const tint =
       def.rarity === "common"
@@ -801,7 +802,7 @@ export class DraftScene extends Phaser.Scene {
     services.audio.play(
       evo
         ? "sfx.evolution.pick"
-        : rarity === "epic"
+        : rarity === "epic" || rarity === "legendary"
           ? "sfx.draft.pick.epic"
           : rarity === "rare"
             ? "sfx.draft.pick.rare"
