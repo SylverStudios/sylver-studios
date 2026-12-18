@@ -8,6 +8,7 @@ import { padArtScale } from "../input/touchDash.ts";
 import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
 import { planBankedPips } from "../ui/bankedPips.ts";
+import { CardBand } from "../ui/cardBand.ts";
 import { planThreatCard } from "../ui/threatCard.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
@@ -95,6 +96,13 @@ interface CalloutSlot {
   exit: Phaser.Tweens.Tween;
 }
 
+interface ToastReq {
+  kind: string;
+  name: string;
+  color: number;
+  icon: string;
+}
+
 interface PopBatch {
   x: number;
   y: number;
@@ -104,6 +112,7 @@ interface PopBatch {
 }
 
 const CALLOUT_MIN_HOLD = 600;
+const MARK_LIFE = 0.9;
 const SWIMMER_CLEAR_CSS = 110;
 const GROWTH_STALE_MS = 3000;
 const POP_BATCH_MS = 150;
@@ -192,7 +201,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private calloutQueue: Array<CalloutReq> = [];
   private growthSlot: Phaser.GameObjects.BitmapText | null = null;
   private growthQueue: Array<CalloutReq> = [];
+  private growthReq: CalloutReq | null = null;
   private tally: Phaser.GameObjects.BitmapText | null = null;
+  private tallyReq: CalloutReq | null = null;
+  private heldScore: CalloutReq | null = null;
+  private band = new CardBand<CalloutReq, CalloutReq, ToastReq>();
   private batch: PopBatch | null = null;
   private partPointer = 0;
 
@@ -212,7 +225,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.calloutQueue = [];
     this.growthSlot = null;
     this.growthQueue = [];
+    this.growthReq = null;
     this.tally = null;
+    this.tallyReq = null;
+    this.heldScore = null;
+    this.band = new CardBand();
     this.batch = null;
     this.partPointer = 0;
     this.toasts = [];
@@ -1127,7 +1144,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const t =
       this.freePops.pop() ?? pixelText(this, 0, 0, "", { size: 1, bold: true, outline: true });
     t.setVisible(true);
-    t.setAlpha(1);
+    t.setAlpha(0);
     return t;
   }
 
@@ -1201,7 +1218,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const sy = (pop.wy - run.camY) * run.zoom + L.h / 2;
       const ease = 1 - Math.pow(1 - k, 3);
       pop.text.setPosition(Math.round(sx), Math.round(sy - pop.rise * ease));
-      pop.text.setAlpha(k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
+      pop.text.setAlpha(this.underCard(pop.text) ? 0 : k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
       this.pops[w++] = pop;
     }
     this.pops.length = w;
@@ -1229,13 +1246,25 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.marks.length = w;
   }
 
+  /** Score pops and "!" marks are not drawn where the class card is. */
+  private underCard(o: Phaser.GameObjects.BitmapText): boolean {
+    if (this.threatCard.length === 0) {
+      return false;
+    }
+    const b = box(o);
+    return this.threatCard.some((c) => {
+      const k = box(c);
+      return b.x < k.x + k.w && k.x < b.x + b.w && b.y < k.y + k.h && k.y < b.y + b.h;
+    });
+  }
+
   private updateMarks(dt: number): void {
     const L = services.layout;
     let w = 0;
     for (const m of this.marks) {
       m.age += dt;
       const c = run.sim?.creatureById(m.id);
-      if (!c || m.age > 0.9) {
+      if (!c || m.age > MARK_LIFE) {
         m.text.destroy();
         continue;
       }
@@ -1243,7 +1272,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const sy = (c.y - c.r * 1.3 - run.camY) * run.zoom + L.h / 2;
       const bounce = m.age < 0.15 ? (1 - m.age / 0.15) * 8 * L.ui : 0;
       m.text.setPosition(Math.round(sx), Math.round(sy - bounce));
-      m.text.setVisible(Math.sin(m.age * 30) > -0.3);
+      m.text.setVisible(Math.sin(m.age * 30) > -0.3 && !this.underCard(m.text));
       this.marks[w++] = m;
     }
     this.marks.length = w;
@@ -1261,10 +1290,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     const req = { text, color, scale, kind, at: this.time.now };
     if (kind === "score") {
-      this.showTally(req);
+      if (this.band.score(req)) {
+        this.heldScore = null;
+        this.showTally(req);
+      }
       return;
     }
     if (kind === "growth") {
+      if (!this.band.growth(calloutFamily(text), req)) {
+        return;
+      }
       this.growthQueue = this.growthQueue.filter(
         (c) => calloutFamily(c.text) !== calloutFamily(text),
       );
@@ -1320,13 +1355,18 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private pumpGrowth(): void {
-    if (this.growthSlot || this.centreBusy()) {
+    if (this.growthSlot || this.centreBusy() || this.band.isOpen) {
       return;
     }
     const now = this.time.now;
     this.growthQueue = this.growthQueue.filter((c) => now - c.at < GROWTH_STALE_MS);
     const req = this.growthQueue.shift();
     if (!req) {
+      const held = this.heldScore;
+      this.heldScore = null;
+      if (held && !this.tally) {
+        this.showTally(held);
+      }
       return;
     }
     const L = services.layout;
@@ -1340,11 +1380,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
       fit: titleRoom(),
     });
     this.growthSlot = t;
+    this.growthReq = req;
     this.callouts.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
       if (this.growthSlot === t) {
         this.growthSlot = null;
+        this.growthReq = null;
       }
     });
     const target = t.scaleX;
@@ -1390,11 +1432,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
       },
     );
     this.tally = t;
+    this.tallyReq = req;
     this.callouts.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
       if (this.tally === t) {
         this.tally = null;
+        this.tallyReq = null;
       }
     });
     const target = t.scaleX;
@@ -1426,6 +1470,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
       color: req.color,
       fit: titleRoom(),
     });
+    const drop = this.band.centre(box(t));
+    if (drop > 0) {
+      t.y = Math.round(t.y + drop);
+    }
     this.callouts.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
@@ -1487,6 +1535,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (this.fatalHold) {
       return;
     }
+    const L = services.layout;
+    const u = L.ui;
+    const y = this.toastY();
+    const area = { x: 0, y: y - 13 * u, w: L.w, h: 46 * u };
+    if (!this.band.toast(area, { kind, name, color, icon })) {
+      return;
+    }
     const box = showUnlockToast(this, this.toastY(), kind, name, color, icon);
     this.toasts.push(box);
     box.once(Phaser.GameObjects.Events.DESTROY, () => {
@@ -1534,19 +1589,27 @@ export class HudScene extends Phaser.Scene implements HudApi {
         w: cardW,
         h: lh / 2 + 15 * u + nh / 2,
       },
-      keep: this.cardKeep(id),
+      keep: [
+        ...this.cardKeep(id),
+        ...this.toasts.map((b) => box(b)),
+        ...(this.calloutSlot ? [box(this.calloutSlot.text)] : []),
+      ],
       controls: this.controlBoxes(),
       swimmer: { x: run.playerScreenX, y: run.playerScreenY, clear: SWIMMER_CLEAR_CSS * L.dpr },
     });
     const cx = Math.round(plan.x + cardW / 2);
     label.setPosition(cx, Math.round(plan.y + lh / 2));
     t.setPosition(cx, Math.round(plan.y + lh / 2 + 15 * u));
+    this.ownBand(box(label), box(t), 4 * u);
     this.threatCard = [label, t];
     for (const o of this.threatCard) {
       this.callouts.push(o);
       o.once(Phaser.GameObjects.Events.DESTROY, () => {
         this.callouts = this.callouts.filter((c) => c !== o);
         this.threatCard = this.threatCard.filter((c) => c !== o);
+        if (this.threatCard.length === 0) {
+          this.time.delayedCall(0, () => this.releaseBand());
+        }
       });
       const target = o.scaleX;
       o.setScale(target * 1.6);
@@ -1563,6 +1626,48 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   }
 
+  /** The card takes its band: a growth banner or score celebration on screen leaves this frame and is kept for later. */
+  private ownBand(label: Box, name: Box, gap: number): void {
+    const x = Math.min(label.x, name.x);
+    const y = Math.min(label.y, name.y);
+    const card = {
+      x,
+      y,
+      w: Math.max(label.x + label.w, name.x + name.w) - x,
+      h: Math.max(label.y + label.h, name.y + name.h) - y,
+    };
+    this.band.open(card, gap);
+    if (this.growthSlot && this.growthReq) {
+      this.band.yieldGrowth(calloutFamily(this.growthReq.text), this.growthReq);
+      this.tweens.killTweensOf(this.growthSlot);
+      this.growthSlot.destroy();
+    }
+    if (this.tally && this.tallyReq) {
+      this.band.yieldScore(this.tallyReq);
+      this.tweens.killTweensOf(this.tally);
+      this.tally.destroy();
+    }
+  }
+
+  /** The card's fade-out has ended: what waited plays now, growth banners first, then the one score celebration. */
+  private releaseBand(): void {
+    if (!this.band.isOpen || this.threatCard.length > 0 || this.fatalHold) {
+      return;
+    }
+    const held = this.band.close();
+    const now = this.time.now;
+    const later = new Set(held.growth.map((c) => calloutFamily(c.text)));
+    this.growthQueue = [
+      ...this.growthQueue.filter((c) => !later.has(calloutFamily(c.text))),
+      ...held.growth,
+    ].map((c) => ({ ...c, at: now }));
+    this.heldScore = held.score;
+    for (const t of held.toasts) {
+      this.unlockToast(t.kind, t.name, t.color, t.icon);
+    }
+    this.pumpGrowth();
+  }
+
   /** Bottom of the top HUD with the Frenzy line's slot held open, so a Frenzy that starts under the card has room. */
   private hudBottom(): number {
     const probe = pixelText(this, 0, 0, "FRENZY 99  x9.9", { size: 1, bold: true, outline: true });
@@ -1574,7 +1679,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     return Math.max(...rows.map((b) => (b.w > 0 ? b.y + b.h : 0)));
   }
 
-  /** The swimmer with her heading cue and, when known, the announced body with its "!". */
+  /** The swimmer with her heading cue and, when known, the announced body with its "!" over where they drift while it shows. */
   private cardKeep(id: number | undefined): Array<Box> {
     const u = services.layout.ui;
     const L = services.layout;
@@ -1583,14 +1688,23 @@ export class HudScene extends Phaser.Scene implements HudApi {
       { x: run.playerScreenX - r, y: run.playerScreenY - r, w: 2 * r, h: 2 * r },
     ];
     const c = id === undefined ? undefined : run.sim?.creatureById(id);
-    if (c) {
+    const p = run.sim?.player;
+    if (c && p) {
       const sx = (c.x - run.camX) * run.zoom + L.w / 2;
       const sy = (c.y - run.camY) * run.zoom + L.h / 2;
+      const dx = (c.vx - p.vx) * run.zoom * MARK_LIFE;
+      const dy = (c.vy - p.vy) * run.zoom * MARK_LIFE;
       const cr = c.r * run.zoom;
       const mark = 15 * textScale(2) + 4 * u;
-      const top = sy - cr * 1.3 - mark;
+      const top = Math.min(sy, sy + dy) - cr * 1.3 - mark;
       const half = Math.max(cr, 6 * u);
-      keep.push({ x: sx - half, y: top, w: 2 * half, h: sy + cr - top });
+      const left = Math.min(sx, sx + dx) - half;
+      keep.push({
+        x: left,
+        y: top,
+        w: Math.max(sx, sx + dx) + half - left,
+        h: Math.max(sy, sy + dy) + cr - top,
+      });
     }
     if (this.pauseBtn.visible) {
       keep.push(box(this.pauseBtn));
@@ -1781,6 +1895,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   fatal(killerId: number, killerName: string, wx: number, wy: number): void {
     this.fatalHold = true;
+    this.band.close();
+    this.heldScore = null;
     this.calloutQueue = [];
     this.calloutSlot = null;
     this.growthQueue = [];
@@ -1849,6 +1965,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   clearCallouts(): void {
+    this.band.close();
+    this.heldScore = null;
     this.calloutQueue = [];
     this.calloutSlot = null;
     this.growthQueue = [];
