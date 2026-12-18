@@ -2924,12 +2924,15 @@ export class Sim {
   }
 
   /**
-   * A body mid-attack that a flip must never cancel: telling, alerted, locked, chasing or attacking, a Cortex
-   * intercept through its dash after the telegraph clears, or either end of a live Cortex link.
+   * A body mid-attack that a flip or a companion must never touch: telling, alerted, locked, chasing or attacking,
+   * a Cortex intercept through its dash after the telegraph clears, or either end of a live Cortex link. A red
+   * body in any behaviour mode counts; food in a mode is only fleeing or resting, so food counts on its tell alone.
    */
   private committed(c: Creature): boolean {
     return (
-      this.engaged(c) ||
+      c.telegraph > 0 ||
+      (c.mode !== 0 && !c.edible) ||
+      this.threats?.tellOf(c, this.time) !== undefined ||
       c.alert > 0 ||
       cortexThreatsOf(this.stageThreats)?.aim.intercepting(c.id) === true ||
       cortexArenaOf(this.twist)?.arcs.busy(c.id) === true
