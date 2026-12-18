@@ -40,6 +40,15 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
   ),
   m("metabolism", "Metabolism", "common", 3, "Frenzy window +0.4 s per stack", true),
   m(
+    "rush",
+    "Outgrowth Rush",
+    "common",
+    1,
+    "Steer at a cell on screen just after it turns edible: +12% speed toward it for up to 1 s",
+    true,
+    true,
+  ),
+  m(
     "receptor",
     "Wide Receptor",
     "rare",
@@ -88,6 +97,15 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "rare",
     1,
     "Your pup claims a cell a shrink makes edible nearby: eat it within 0.8 s for full pay, or it takes it at 60%",
+    true,
+    true,
+  ),
+  m(
+    "payload",
+    "Lytic Payload",
+    "rare",
+    2,
+    "Eat a big cell and a ripple flips the 2 nearest red cells near your size into food (3 at rank 2)",
     true,
     true,
   ),
@@ -281,6 +299,8 @@ export const CHANGES_PLAY: ReadonlySet<string> = new Set([
   "overdrive",
   "tail",
   "pup",
+  "payload",
+  "rush",
 ]);
 
 const RARITY_ORDER: ReadonlyArray<Rarity> = ["common", "rare", "epic", "legendary", "evolution"];

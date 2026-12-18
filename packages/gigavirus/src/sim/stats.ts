@@ -39,6 +39,8 @@ export interface PlayerStats {
   swarmCount: number;
   tailRank: number;
   pup: boolean;
+  payloadRank: number;
+  rush: boolean;
   hunger: boolean;
   symbiosis: boolean;
 }
@@ -87,6 +89,8 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     swarmCount: s("swarm") > 0 ? MT.swarm.count : 0,
     tailRank: s("tail"),
     pup: s("pup") > 0,
+    payloadRank: s("payload"),
+    rush: s("rush") > 0,
     hunger: s("hunger") > 0,
     symbiosis: s("symbiosis") > 0,
   };

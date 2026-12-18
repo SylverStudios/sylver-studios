@@ -109,6 +109,31 @@ export const MUTATION_TUNING = {
     bonus: 0.12,
   },
   /** Secondary shrink (virions, spores) per body: at most this share of its mass per window. */
+  payload: {
+    /** A personal meal at least this share of your pre-meal radius releases the ripple. */
+    bigMeal: 0.6,
+    /** Ripple reach from the eaten cell to a target's rim, in your radii. */
+    reach: 4,
+    /** Most cells one ripple flips, by rank. */
+    flips: [2, 3],
+    /** A red cell up to this multiple of your edible line can be flipped. */
+    margin: 1.15,
+    /** A flipped cell lands at this share of your edible line. */
+    under: 0.97,
+  },
+  rush: {
+    /** Speed bonus while you steer at a primed target. */
+    boost: 0.12,
+    /** Longest a prime lasts, in seconds. */
+    time: 1,
+    /** A newly edible cell can be primed for this long after it flips. */
+    window: 1,
+    /** The stick counts as aimed past this deflection, within `cone` radians of the target. */
+    stick: 0.2,
+    cone: Math.PI / 6,
+    /** A flip this soon after a shrink was assisted, not your own outgrowth. */
+    assistWindow: 0.3,
+  },
   shrinkCap: {
     mass: 0.25,
     windowS: 1,

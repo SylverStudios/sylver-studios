@@ -101,6 +101,15 @@ export type SimEvent =
   | { type: "pupClaim"; id: number; x: number; y: number; shrunk: boolean }
   | { type: "pupGo"; id: number }
   | { type: "pupEat"; id: number; x: number; y: number }
+  | {
+      type: "payload";
+      x: number;
+      y: number;
+      reach: number;
+      targets: Array<{ id: number; x: number; y: number }>;
+    }
+  | { type: "rushPrime"; id: number; assisted: boolean }
+  | { type: "rushEnd"; id: number; reason: "gone" | "turned" | "time" | "lost" }
   | { type: "feverVent"; x: number; y: number; r: number }
   | { type: "wakePay"; id: number; x: number; y: number; gain: number }
   | { type: "titanRepel"; id: number; x: number; y: number }

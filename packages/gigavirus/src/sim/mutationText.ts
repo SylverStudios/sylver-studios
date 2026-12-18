@@ -138,6 +138,14 @@ const VALUES = new Map<string, ValueFn>([
           ]
         : [],
   ],
+  [
+    "payload",
+    (n) =>
+      n > 0
+        ? [["Ripple flips", `${MT.payload.flips[Math.min(n, MT.payload.flips.length) - 1]}`]]
+        : [],
+  ],
+  ["rush", (n) => (n > 0 ? [["Rush speed", pct(MT.rush.boost)]] : [])],
   ["regen", (n) => (n > 0 ? [["Heal 1 every", `${solo("regen", n).regenEvery} eats`]] : [])],
   ["chain", (n) => (n > 0 ? [["Burst chance", pct(solo("chain", n).chainChance, false)]] : [])],
   ["second_wind", (n) => [["Lunge charges", `${solo("second_wind", n).lungeCharges}`]]],

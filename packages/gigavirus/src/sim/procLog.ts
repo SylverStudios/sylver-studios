@@ -259,6 +259,21 @@ export class ProcLog {
     }
   }
 
+  /** Outgrowth Rush primed toward a cell: one your own growth turned edible, or one a shrink did. */
+  rushPrime(assisted: boolean): void {
+    if (this.enabled) {
+      this.cardBump("rush", assisted ? "primeAssisted" : "primeNatural");
+    }
+  }
+
+  /** Lytic Payload rippled from a big meal and flipped this many cells. */
+  payloadRipple(flipped: number): void {
+    if (this.enabled) {
+      this.cardBump("payload", "ripple");
+      this.cardBump("payload", "flipped", flipped);
+    }
+  }
+
   /** Singularity's meal counter advanced on the meal now resolving. */
   singularityCharge(): void {
     const m = this.meal;

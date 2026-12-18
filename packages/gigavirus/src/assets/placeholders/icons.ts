@@ -670,6 +670,31 @@ const pup = icon((g) => {
   return PINK;
 });
 
+const payload = icon((g) => {
+  g.add(arc(16, 16, 12.5, 14.5, -Math.PI * 0.95, -Math.PI * 0.05), AMBER);
+  g.add(circle(16, 18, 9.5), PINK);
+  g.add(circle(12.5, 16.5, 3), AMBER, { sep: true });
+  g.add(circle(19.5, 15, 2.4), AMBER, { sep: true });
+  g.add(circle(17, 21.5, 2), AMBER, { sep: true });
+  return AMBER;
+});
+
+const rush = icon((g) => {
+  g.add(star(13, 17, 10, 11, 8, 0), PINK);
+  g.add(circle(13, 17, 6.5), PINK, { sep: true });
+  g.add(
+    polygon([
+      [19, 12],
+      [25.5, 15.5],
+      [19, 19],
+    ]),
+    BONE,
+    { sep: true },
+  );
+  g.add(circle(27, 10, 3.5), LIME);
+  return PINK;
+});
+
 const fever = icon((g) => {
   g.add(star(16, 16, 8, 14.5, 6), SKY);
   g.add(star(16, 16, 8, 8, 4.2, -Math.PI / 2 + Math.PI / 8), BONE, { sep: true });
@@ -770,6 +795,8 @@ export const ICONS = {
   "icon.mut.fever": fever,
   "icon.mut.tail": tail,
   "icon.mut.pup": pup,
+  "icon.mut.payload": payload,
+  "icon.mut.rush": rush,
   "icon.mut.titan": titan,
   "icon.mut.hunger": hunger,
   "icon.mut.symbiosis": symbiosis,

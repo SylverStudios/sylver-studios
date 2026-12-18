@@ -127,6 +127,9 @@ const PHONE_CONTROLS: ReadonlyArray<ViewZone> = [
  * The skill-1 bot on a touch phone, first card each level (or the cards it was caught with), until
  * `until`: when the creature `id` was alerted.
  */
+/** The draft pool a seed replay was recorded on, before Lytic Payload and Outgrowth Rush joined it. */
+const BEFORE_PAYLOAD_RUSH: ReadonlySet<string> = new Set(["payload", "rush"]);
+
 function phoneFlight(
   sim: Sim,
   until: number,
@@ -998,7 +1001,7 @@ describe("spawn director", () => {
       pace.gains = gains;
       dishStage.feedGrowthScale = scale;
     });
-    const sim = new Sim({ seed: 326, stageId: "dish" });
+    const sim = new Sim({ seed: 326, stageId: "dish", blocked: BEFORE_PAYLOAD_RUSH });
     lysisAsCaught(sim);
     let k = 1;
     HELD_STICK.on = false;
