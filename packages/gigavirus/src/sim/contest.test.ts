@@ -1134,6 +1134,10 @@ describe("the Colony feed fight", () => {
   });
 
   it("teaches the Lash alone as Split's first lead and lays each set under her held-stick catch proof, on SLOP-19's replay pilot", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     let proven = 0;
     let placed = 0;
     let blind = 0;
