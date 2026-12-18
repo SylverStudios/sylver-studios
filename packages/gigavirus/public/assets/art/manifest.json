@@ -1700,6 +1700,58 @@
     "slice": 12
   },
   {
+    "key": "fx.tier.sparkle",
+    "file": "fx.tier.sparkle.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 4,
+    "fps": 12,
+    "loop": true
+  },
+  {
+    "key": "fx.tier.mote",
+    "file": "fx.tier.mote.png",
+    "type": "image",
+    "frameWidth": 8,
+    "frameHeight": 8,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "fx.tier.bubble",
+    "file": "fx.tier.bubble.png",
+    "type": "image",
+    "frameWidth": 8,
+    "frameHeight": 8,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "fx.tier.ray",
+    "file": "fx.tier.ray.png",
+    "type": "image",
+    "frameWidth": 16,
+    "frameHeight": 64,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "originX": 8,
+    "originY": 64
+  },
+  {
+    "key": "fx.tier.sheen",
+    "file": "fx.tier.sheen.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 8,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "fx.card.legendary.reveal",
     "file": "fx.card.legendary.reveal.png",
     "type": "sheet",
