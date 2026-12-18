@@ -68,6 +68,38 @@ export function rippleAt(age: number, look: CrossCueLook): number | null {
   return 1 - (1 - u) * (1 - u);
 }
 
+/** The narrowest the slit is ever drawn, in CSS px across: at a 12 px eye it still reads as a dark bar. */
+export const SLIT_MIN_CSS = 2.5;
+
+/** The slit's half-width and half-length, in world units. */
+export interface SlitSize {
+  half: number;
+  long: number;
+}
+
+/** The slit for an eye of radius `r`, `shut` closed, with `css` world units to one CSS px: never thinner than `SLIT_MIN_CSS`. */
+export function slitSize(r: number, shut: number, look: CrossCueLook, css: number): SlitSize {
+  const half = r * (0.42 + (look.slit - 0.42) * shut);
+  return {
+    half: Math.max(half, Math.min(r * 0.42, (SLIT_MIN_CSS / 2) * css)),
+    long: r * (0.42 + 0.46 * shut),
+  };
+}
+
+/** The payment flash at the crossing point: its core's color and alpha, and its glow's alpha. */
+export interface PayFlashLook {
+  core: number;
+  coreAlpha: number;
+  glow: number;
+}
+
+/** Reduced flashing keeps the payment flash but softens its white core. */
+export function payFlashLook(reduced: boolean): PayFlashLook {
+  return reduced
+    ? { core: 0xc8_fa_ff, coreAlpha: 0.35, glow: 0.3 }
+    : { core: 0xff_ff_ff, coreAlpha: 1, glow: 0.45 };
+}
+
 /** How shut her pupil is (0 round, 1 slit), `age` s after lock. */
 export function slitAt(age: number, look: CrossCueLook): number {
   return clamp(age / look.close, 0, 1);

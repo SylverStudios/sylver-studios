@@ -11,7 +11,14 @@ import { anchorFieldDepth, anchorFieldRadius } from "../../sim/fields.ts";
 import { clamp, len, TAU } from "../../sim/math.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
 import { run } from "../run.ts";
-import { crossCueLook, rippleAt, slitAt, wardenEye } from "../render/wardenCues.ts";
+import {
+  crossCueLook,
+  payFlashLook,
+  rippleAt,
+  slitAt,
+  slitSize,
+  wardenEye,
+} from "../render/wardenCues.ts";
 import { hud } from "../scenes/hudBus.ts";
 import type { PlayHandle } from "../audio/audio.ts";
 import { haptic, services } from "../services.ts";
@@ -445,8 +452,7 @@ export class CortexFx implements StageFx {
     const g = this.over;
     const f = this.fade;
     if (look.halo > 0) {
-      const pulse = 0.75 + 0.25 * Math.sin(this.time * 18);
-      g.fillStyle(ICE, 0.35 * look.halo * pulse * f);
+      g.fillStyle(ICE, 0.3 * look.halo * f);
       g.fillCircle(eye.x, eye.y, eye.r * 2.2);
       g.lineStyle(Math.max(this.px(1.5), eye.r * 0.22), ICE, look.halo * f);
       g.strokeCircle(eye.x, eye.y, eye.r * 1.5);
@@ -454,8 +460,7 @@ export class CortexFx implements StageFx {
     g.fillStyle(EYE_WHITE, f);
     g.fillCircle(eye.x, eye.y, eye.r * 0.98);
     const shut = slitAt(sim.time - cue.at, look);
-    const half = eye.r * (0.42 + (look.slit - 0.42) * shut);
-    const long = eye.r * (0.42 + 0.46 * shut);
+    const { half, long } = slitSize(eye.r, shut, look, this.px(1));
     const ux = Math.cos(eye.facing);
     const uy = Math.sin(eye.facing);
     g.fillStyle(INK, f);
@@ -480,6 +485,7 @@ export class CortexFx implements StageFx {
   private drawPayFlashes(dtReal: number): void {
     const g = this.over;
     const p = this.api.sim.player;
+    const look = payFlashLook(services.save.data.settings.reducedFlashing);
     let w = 0;
     for (const fl of this.payFlashes) {
       fl.age += dtReal;
@@ -490,9 +496,9 @@ export class CortexFx implements StageFx {
       this.payFlashes[w++] = fl;
       const k = 1 - u;
       const r = this.px(10) + (p.r * 1.4 + this.px(16)) * Math.sqrt(u);
-      g.fillStyle(ICE, 0.45 * k * k);
+      g.fillStyle(ICE, look.glow * k * k);
       g.fillCircle(fl.x, fl.y, r);
-      g.fillStyle(WHITE, k * k);
+      g.fillStyle(look.core, look.coreAlpha * k * k);
       g.fillCircle(fl.x, fl.y, r * 0.45);
     }
     this.payFlashes.length = w;
