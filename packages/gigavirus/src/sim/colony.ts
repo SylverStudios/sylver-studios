@@ -2003,7 +2003,7 @@ export class ColonyBoss implements ApexBoss {
       this.vis.update(id, t, false);
       const inside = insideView(v, n.x, n.y, m);
       const sp = len(n.vx, n.vy);
-      const left = Math.max(0, n.lifetime) * sp;
+      const left = Math.max(0, n.lifetime) * (host.mods?.hazardLifeMult ?? 1) * sp;
       const tx = host.playerX - n.x;
       const ty = host.playerY - n.y;
       const along = sp > 1 ? (tx * n.vx + ty * n.vy) / sp : -1;
@@ -4466,7 +4466,7 @@ export class ColonyBoss implements ApexBoss {
       }
       const vx = n.vx;
       const vy = n.vy;
-      const life = n.lifetime;
+      const life = n.lifetime * (host.mods?.hazardLifeMult ?? 1);
       const dx = n.x - from.x;
       const dy = n.y - from.y;
       const vv = vx * vx + vy * vy;
