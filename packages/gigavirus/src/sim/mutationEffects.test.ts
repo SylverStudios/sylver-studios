@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { CALM } from "./behaviors.ts";
+import { botInput, viewFor } from "./bot.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
@@ -237,6 +238,53 @@ describe("Singularity Gut with Chain Lysis", () => {
     expect(sim.mut.singularityCount).toBe(before + 1);
     expect(sim.procs.snapshot().cards.singularity?.chainSkip).toBeUndefined();
     expect(sim.procs.snapshot().cards.singularity?.chainHit).toBe(1);
+  });
+
+  it("a hit on a cell your same-tick growth already made edible logs chainHit, not chainSkip, and still skips the charge", () => {
+    const sim = quietSim();
+    sim.godMode = true;
+    sim.applyMutation("singularity");
+    sim.applyMutation("chain");
+    const cell = sim.debugSpawn("amoeba", 80, 0, sim.edibleRadius() * 1.03);
+    freeze(sim, cell.id);
+    sim["chainBurst"](sim.player.x, sim.player.y);
+    sim.setPlayerRadius(sim.player.r * 1.06);
+    expect(cell.r).toBeLessThan(sim.edibleRadius());
+    expect(cell.edible).toBe(false);
+    const hits: Array<SimEvent> = [];
+    for (let f = 0; f < 240 && !hits.some((e) => e.type === "virionHit"); f++) {
+      sim["stepVirions"](dt);
+      hits.push(...sim.drainEvents());
+    }
+    expect(hits.some((e) => e.type === "virionHit" && e.id === cell.id)).toBe(true);
+    stepN(sim, 1);
+    const before = sim.mut.singularityCount;
+    eatNow(sim, cell);
+    expect(sim.mut.singularityCount).toBe(before);
+    expect(sim.procs.snapshot().cards.singularity?.chainSkip).toBeUndefined();
+    expect(sim.procs.snapshot().cards.singularity?.chainHit).toBe(1);
+  });
+
+  it("tags a flip only on a body it also tags as hit, so the skip condition is the hit tag alone", () => {
+    const sim = new Sim({ seed: 11, stageId: "vein" });
+    sim.godMode = true;
+    sim.applyMutation("singularity");
+    for (let i = 0; i < 3; i++) {
+      sim.applyMutation("chain");
+    }
+    const flips: Set<number> = sim["chainFlips"];
+    const kids: Set<number> = sim["chainKids"];
+    let seen = 0;
+    for (let f = 0; f < 60 * 60; f++) {
+      sim.setView(viewFor(sim));
+      sim.step(dt, botInput(sim, { skill: 1 }));
+      sim.drainEvents();
+      for (const id of flips) {
+        expect(kids.has(id)).toBe(true);
+      }
+      seen = Math.max(seen, flips.size);
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });
 
