@@ -57,6 +57,9 @@ const PORTRAIT = 30;
 const PICK_LIFT = 140;
 const PICK_FLY = 380;
 
+/** The menu's scroll-up cue covers this much of the view's top edge (ui px) once the menu has scrolled. */
+const SCROLL_CUE = 8;
+
 /** The gap between stacked rows, in ui px: at least `min`, and room for the lower card's tier chip. */
 function rowGap(min: number): number {
   return Math.max(min, badgeRise() + 2);
@@ -487,7 +490,8 @@ export class DraftScene extends Phaser.Scene {
 
   /**
    * When the cards scroll the title's top out of view, MUTATE and its portrait shrink together (title at a whole
-   * scale) to fit whole between the top of the view and the subtitle, or both hide; never drawn clipped.
+   * scale, never below body text) to fit whole between the scroll-up cue and the subtitle, or both hide; never
+   * clipped or covered.
    */
   private fitTitle(seenTop: number): void {
     const head = this.header;
@@ -497,7 +501,7 @@ export class DraftScene extends Phaser.Scene {
     const u = services.layout.ui;
     const { title, portrait, subTop } = head;
     const box = portrait.length > 0 ? PORTRAIT * u : 0;
-    const room = subTop - u - seenTop;
+    const room = subTop - u - (seenTop + SCROLL_CUE * u);
     const tall = Math.max(title.height, box);
     if (tall <= room) {
       return;
@@ -507,7 +511,7 @@ export class DraftScene extends Phaser.Scene {
     for (const o of [title, ...portrait]) {
       this.tweens.killTweensOf(o);
     }
-    if (next < 1) {
+    if (next < textScale(1)) {
       for (const o of [title, ...portrait]) {
         o.setVisible(false);
       }
