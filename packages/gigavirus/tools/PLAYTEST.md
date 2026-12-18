@@ -309,8 +309,8 @@ the contract:
   view, fps. `fps` comes from Phaser's smoothed delta; `rawFps` from the
   browser's frame timestamps, and `unfocused` is the share of frames drawn
   while the window lacked focus.
-- `display`: once per session, after the first 60 visible frames, outside any
-  run: the renderer Phaser runs (`renderer`: `webgl`, or `canvas` for its
+- `display`: after the first 60 visible frames, outside any run, and again
+  after each `runStart` and each context restore (then with the run): the renderer Phaser runs (`renderer`: `webgl`, or `canvas` for its
   fallback), the GPU name and vendor (`gl`, `vendor`, unmasked where the
   browser allows), whether it is a software renderer (`sw`), WebGL's
   `maxTex`, the canvas backing size (`cw`, `ch`) and the median frame rate

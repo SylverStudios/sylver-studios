@@ -39,6 +39,8 @@ let tuning = "";
 let stepAt = 0;
 let draws = 0;
 const clock = { rawMs: 0, workMs: 0, draws: 0, focused: true };
+/** The display row as it stands now, once the first visible frames are timed. */
+let display: (() => EventFields["display"]) | null = null;
 /** Visible frames timed for the display row's frame rate. */
 const DISPLAY_FRAMES = 60;
 
@@ -428,6 +430,7 @@ function startRun(sim: Sim, granted: ReadonlyArray<string>): void {
     debug: services.debug,
     bot: Number.isFinite(services.bot),
   });
+  resendDisplay();
   void saves?.push(save);
 }
 
@@ -498,23 +501,30 @@ function watchDisplay(game: FrameLoop): () => void {
       return;
     }
     sent = true;
-    const r = game.renderer;
-    const row = displayRow(glInfo(r?.gl), r?.type, game.canvas, intervals);
-    live()?.record(buildEvent("display", row, { t: 0, at: now(), run: "", stage: "" }));
+    display = () =>
+      displayRow(glInfo(game.renderer?.gl), game.renderer?.type, game.canvas, intervals);
+    live()?.record(buildEvent("display", display(), { t: 0, at: now(), run: "", stage: "" }));
   };
+}
+
+/** Sends the display row again, so one dropped post cannot lose it. */
+function resendDisplay(): void {
+  if (display) {
+    emit("display", display());
+  }
 }
 
 /** Times each frame from the game loop's step to the end of its render, so samples can tell a slow frame from a capped one. */
 function watchFrames(game: FrameLoop): void {
   let counting = false;
-  const display = watchDisplay(game);
+  const timeDisplay = watchDisplay(game);
   const slow = new SlowWatch();
   watchContext(game.canvas);
   game.events.on("prestep", () => {
     stepAt = performance.now();
     clock.rawMs = game.loop.rawDelta;
     clock.focused = document.hasFocus();
-    display();
+    timeDisplay();
     if (!counting && game.renderer) {
       countDraws(game.renderer);
       counting = true;
@@ -545,6 +555,7 @@ function watchContext(canvas: HTMLCanvasElement | null | undefined): void {
   canvas?.addEventListener("webglcontextrestored", () => {
     counts.restored++;
     emit("glContext", { state: "restored", ...counts });
+    resendDisplay();
   });
 }
 
