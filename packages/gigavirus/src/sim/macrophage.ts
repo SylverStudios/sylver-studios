@@ -132,8 +132,10 @@ export const MACROPHAGE = {
   callInterval: 8.5,
   callTell: 1.25,
   callLock: 0.55,
-  /** Calls a fight may make. */
+  /** Nets a fight may throw, and Call tells it may open. */
   callCount: 2,
+  callTries: 99,
+  callPlant: 0,
   /** The net's life, speed as a share of plain swim, turn in radians a second, and radius in swimmer radii. */
   callLife: 1.6,
   callSpeed: 0.9,
@@ -318,6 +320,7 @@ export class MacrophageBoss implements ApexBoss {
   /** The planned call: its wall source, the net's first heading and signed turn, and calls made. */
   private call: { wx: number; wy: number; h0: number; turn: number } | null = null;
   private calls = 0;
+  private callTells = 0;
   /** Each live net's steady turn, radians a second. */
   private readonly netTurn = new Map<number, number>();
   private connected = false;
@@ -596,7 +599,12 @@ export class MacrophageBoss implements ApexBoss {
           if (!this.tryBurst(host, c)) {
             this.burstTimer = MACROPHAGE.tellPostpone;
           }
-        } else if (!paying && this.callTimer <= 0 && this.calls < MACROPHAGE.callCount) {
+        } else if (
+          !paying &&
+          this.callTimer <= 0 &&
+          this.calls < MACROPHAGE.callCount &&
+          this.callTells < MACROPHAGE.callTries
+        ) {
           if (!this.tryCall(host, c)) {
             this.callTimer = MACROPHAGE.tellPostpone;
           }
@@ -740,7 +748,17 @@ export class MacrophageBoss implements ApexBoss {
       }
       case State.CallTelegraph: {
         c.telegraph = Math.max(0.001, this.stateTimer);
-        accel = 400;
+        if (MACROPHAGE.callPlant) {
+          accel = 400;
+        } else {
+          this.approach(host, c, gap, haste);
+          tvx = this.steer.x;
+          tvy = this.steer.y;
+          accel = this.steer.accel;
+        }
+        c.heading = approachAngle(c.heading, toPlayer, MACROPHAGE.turnRate * dt);
+        this.lungeTimer -= dt;
+        this.burstTimer -= dt;
         const call = this.call;
         if (!call) {
           this.state = State.Pursue;
@@ -748,7 +766,7 @@ export class MacrophageBoss implements ApexBoss {
         }
         if (this.stateTimer <= MACROPHAGE.callLock && !this.locked) {
           this.locked = true;
-          if (!this.callExit(host, c, call, Math.max(0, this.stateTimer), 0)) {
+          if (!this.callExit(host, call, Math.max(0, this.stateTimer), 0)) {
             this.vetoed++;
             this.cancelTell(host, c, "blocked");
             this.call = null;
@@ -2445,7 +2463,7 @@ export class MacrophageBoss implements ApexBoss {
           }
           const call = { wx, wy, h0, turn };
           proofs++;
-          if (!this.callExit(host, c, call, MACROPHAGE.callTell, 0)) {
+          if (!this.callExit(host, call, MACROPHAGE.callTell, 0)) {
             why = "exit";
             continue;
           }
@@ -2453,6 +2471,7 @@ export class MacrophageBoss implements ApexBoss {
           this.locked = false;
           this.state = State.CallTelegraph;
           this.stateTimer = MACROPHAGE.callTell;
+          this.callTells++;
           c.telegraphKind = VEIN_TELEGRAPH.call;
           this.beginTell(host);
           this.cast = this.serial;
@@ -2470,13 +2489,12 @@ export class MacrophageBoss implements ApexBoss {
   }
 
   /**
-   * Whether the swimmer has a way out of a net released `wait` seconds from now: her own
-   * planted body, then her pursuit, and the net's curved flight go into the shared exit test
-   * with everything else, on the stick she holds.
+   * Whether the swimmer has a way out of a net released `wait` seconds from now: the net,
+   * forming at the wall and then on its curved flight, goes into the shared exit test with
+   * everything else, her own body drifting on as any body does, on the stick she holds.
    */
   private callExit(
     host: BossHost,
-    c: Creature,
     call: { wx: number; wy: number; h0: number; turn: number },
     wait: number,
     since: number,
@@ -2484,41 +2502,24 @@ export class MacrophageBoss implements ApexBoss {
     if (!host.exitClear || !host.playerAlive) {
       return true;
     }
-    this.flowHost = host;
-    this.plantedPath(c);
     const dt = MACROPHAGE.pathStep;
-    const xs = this.pathX;
-    const ys = this.pathY;
     const track = this.netTrack(host, call);
-    const n = track.xy.length / 2;
-    const nr = this.netR(host);
-    const chase = MACROPHAGE.nearSpeed[1] * bossHaste(host);
-    const tx = host.playerX;
-    const ty = host.playerY;
+    const last = Math.min(track.xy.length / 2, track.gone) - 1;
     return host.exitClear(
       {
-        skip: c.id,
-        r: c.r,
+        skip: -1,
+        r: this.netR(host),
         horizon: wait + MACROPHAGE.callLife,
         at: (t, o) => {
-          const i = clamp(Math.round(Math.min(t, wait) / dt) - 1, 0, xs.length - 1);
-          o.x = xs[i];
-          o.y = ys[i];
-          if (t > wait) {
-            const ux = tx - o.x;
-            const uy = ty - o.y;
-            const ul = len(ux, uy) || 1;
-            const go = Math.min(ul, chase * (t - wait));
-            o.x += (ux / ul) * go;
-            o.y += (uy / ul) * go;
-          }
-        },
-        struck: (body, t, keep) => {
           const i = Math.round((t - wait) / dt);
-          if (i < 0 || i >= n || i >= track.gone) {
-            return false;
+          if (i > last) {
+            o.x = 1e9;
+            o.y = 1e9;
+            return;
           }
-          return len(body.x - track.xy[i * 2], body.y - track.xy[i * 2 + 1]) - nr - body.r < keep;
+          const k = Math.max(0, i);
+          o.x = track.xy[k * 2];
+          o.y = track.xy[k * 2 + 1];
         },
       },
       since,
