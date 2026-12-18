@@ -1,7 +1,8 @@
 import { ARC_HITBOX, ArcPhase, ArcShape, arcContact } from "../arcs.ts";
 import type { Arc } from "../arcs.ts";
 import type { ApexBoss, BossDef, BossHost } from "../boss.ts";
-import { duelFrame, frameBoss, usableBox } from "../camera/frame.ts";
+import { duelFrame, frameBoss, holdPan, keepInBox, usableBox } from "../camera/frame.ts";
+import type { HeldKeep } from "../camera/frame.ts";
 import type { CameraRest } from "../camera/frame.ts";
 import { CAMERA_LEAD, CueClock, reactionBudget } from "../camera/reaction.ts";
 import { anchorFieldRadius } from "../fields.ts";
@@ -182,6 +183,20 @@ export const WARDEN = {
   duelFloor: 0.52,
   /** The swimmer's body stays this far, as a fraction of view width, in from every usable edge. */
   duelInner: 0.1,
+  /**
+   * While the camera holds still for her cues it looks `lead` s ahead along the swimmer's held
+   * heading and eases (at most `speed` view widths a second) the least distance that keeps the
+   * swimmer `inner` of view width in from the usable edges; past that it moves only as far as
+   * the swimmer's own motion takes its disk to the edge.
+   */
+  heldPan: { inner: 0.06, lead: 0.8, speed: 0.4 },
+  /** Step, in seconds, of the frame-by-frame check that the held camera keeps her whole across a cue. */
+  panStep: 1 / 30,
+  /**
+   * Seconds a held stick is carried through a cue (her reaction window) before the swimmer is
+   * taken as letting go and coasting to rest for the rest of it.
+   */
+  keepHold: 0.4,
   pathStep: 1 / 60,
 } as const;
 
@@ -364,7 +379,14 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   private spokeBlocks = 0;
   private lateAt = Number.NEGATIVE_INFINITY;
   private stand: { x: number; y: number; r: number } | null = null;
-  private duel: { ox: number; oy: number; k: number; x?: number; y?: number } | null = null;
+  private duel: {
+    ox: number;
+    oy: number;
+    k: number;
+    x?: number;
+    y?: number;
+    keep?: HeldKeep;
+  } | null = null;
   private quiet = false;
   private castSpot: { x: number; y: number; b: number } | null = null;
   private castStale: Array<number> = [];
@@ -488,6 +510,10 @@ export class WardenBoss implements ApexBoss, ArcTarget {
           ? this.duelFor(host, { x: at.x, y: at.y, r: c.r })
           : null;
     }
+    if (this.duel) {
+      this.duel.keep = this.keepOf(host);
+    }
+    this.panHeld(host, c, dt);
     if (this.owed > 0) {
       host.growPlayer?.(this.owed);
       this.owed = 0;
@@ -1065,13 +1091,126 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     };
   }
 
-  duelFrame(): { ox: number; oy: number; k: number; x?: number; y?: number } | null {
+  duelFrame(): {
+    ox: number;
+    oy: number;
+    k: number;
+    x?: number;
+    y?: number;
+    keep?: HeldKeep;
+  } | null {
     const d = this.duel;
-    const held = this.bait ? this.state !== State.Pounce : this.state === State.CastTelegraph;
-    if (d && d.x !== undefined && !held) {
-      return { ox: d.ox, oy: d.oy, k: d.k };
+    if (d && d.x !== undefined && !this.holding()) {
+      return { ox: d.ox, oy: d.oy, k: d.k, keep: d.keep };
     }
     return d;
+  }
+
+  keepFrame(): HeldKeep | null {
+    return this.lastHost ? this.keepOf(this.lastHost) : null;
+  }
+
+  /** The camera holds still from her line's offer through its pounce, and through each cast's tell. */
+  private holding(): boolean {
+    return this.bait ? true : this.state === State.CastTelegraph;
+  }
+
+  /** The usable box the camera keeps the swimmer's whole disk inside while she duels. */
+  private keepOf(host: BossHost): HeldKeep {
+    const v = host.view;
+    return { box: usableBox(v.w, v.h, WARDEN.hudTop, host.zones), pad: WARDEN.shownPad };
+  }
+
+  /** One step of the held camera: still while both disks keep clear, panning swimmer first ahead of a clip. */
+  private panHeld(host: BossHost, c: Creature, dt: number): void {
+    const d = this.duel;
+    if (!d || d.x === undefined || d.y === undefined || !this.holding()) {
+      return;
+    }
+    const v = host.view;
+    const keep = this.keepOf(host);
+    d.keep = keep;
+    const lead = WARDEN.heldPan.lead;
+    const at = holdPan(
+      d.x,
+      d.y,
+      v.w,
+      v.h,
+      keep,
+      {
+        x: host.playerX,
+        y: host.playerY,
+        vx: host.playerHeld ? host.playerVX : (host.playerStopX - host.playerX) / lead,
+        vy: host.playerHeld ? host.playerVY : (host.playerStopY - host.playerY) / lead,
+        r: host.playerR,
+      },
+      { x: c.x, y: c.y, r: c.r },
+      WARDEN.heldPan,
+      dt,
+    );
+    d.x = at.x;
+    d.y = at.y;
+  }
+
+  /**
+   * Under the swimmer's input as it is now for `span` s (a held stick carries its velocity, as
+   * her proofs carry it; a released one coasts to rest), the held camera, panning swimmer first,
+   * shows her whole disk at (x, y) in every frame.
+   */
+  private keepsHer(host: BossHost, x: number, y: number, r: number, span: number): boolean {
+    const v = host.view;
+    const keep = this.keepOf(host);
+    const top = host.playerTopSpeed;
+    const sp = len(host.playerVX, host.playerVY);
+    const k = sp > top ? top / sp : 1;
+    const held = host.playerHeld ?? true;
+    const coast =
+      sp > 0 ? (2 * len(host.playerStopX - host.playerX, host.playerStopY - host.playerY)) / sp : 0;
+    const lim = host.arenaR - host.playerR;
+    const n = Math.ceil(span / WARDEN.panStep);
+    const dt = span / n;
+    const her = { x, y, r };
+    const b = r + keep.pad * v.w;
+    let at = keepInBox(
+      v.x + v.w / 2,
+      v.y + v.h / 2,
+      v.w,
+      v.h,
+      keep.box,
+      host.playerX,
+      host.playerY,
+      host.playerR + keep.pad * v.w,
+    );
+    const hold = held ? Math.min(span, WARDEN.keepHold) : 0;
+    for (let i = 0; i <= n; i++) {
+      const t = i * dt;
+      const th = Math.min(t, hold);
+      const u = coast <= 0 ? 0 : (1 - Math.min(1, (t - th) / coast)) ** 2;
+      const moving = t < hold;
+      let px =
+        host.playerX +
+        host.playerVX * k * th +
+        (t > hold ? (host.playerStopX - host.playerX) * (1 - u) : 0);
+      let py =
+        host.playerY +
+        host.playerVY * k * th +
+        (t > hold ? (host.playerStopY - host.playerY) * (1 - u) : 0);
+      const vx = moving ? host.playerVX * k : 0;
+      const vy = moving ? host.playerVY * k : 0;
+      const pd = len(px, py);
+      if (pd > lim) {
+        px = (px / pd) * lim;
+        py = (py / pd) * lim;
+      }
+      if (i > 0) {
+        const sw = { x: px, y: py, vx, vy, r: host.playerR };
+        at = holdPan(at.x, at.y, v.w, v.h, keep, sw, her, WARDEN.heldPan, dt);
+      }
+      if (!this.shown(host, x, y, b, { ...v, x: at.x - v.w / 2, y: at.y - v.h / 2 })) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**
@@ -1104,9 +1243,14 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   }
 
   /** The camera held still on the view it shows now, as an offset from the swimmer's rest and a zoom scale. */
-  private holdView(
-    host: BossHost,
-  ): { ox: number; oy: number; k: number; x: number; y: number } | null {
+  private holdView(host: BossHost): {
+    ox: number;
+    oy: number;
+    k: number;
+    x: number;
+    y: number;
+    keep: HeldKeep;
+  } | null {
     const v = host.view;
     if (!host.viewBase) {
       return null;
@@ -1119,6 +1263,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       k: host.viewBase / Math.min(v.w, v.h),
       x,
       y,
+      keep: this.keepOf(host),
     };
   }
 
@@ -1438,7 +1583,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
 
   /** A quiet preflight: her whole disk reads in the view shown now, which the camera holds through the cue, and the cast proves from where she stands. */
   private castViable(host: BossHost, c: Creature, pattern: WardenPattern): boolean {
-    if (!this.bodyShown(host, c)) {
+    if (!this.bodyShown(host, c) || !this.keepsHer(host, c.x, c.y, c.r, WARDEN.castTelegraph)) {
       return false;
     }
     this.quiet = true;
@@ -2497,6 +2642,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     this.stand = { x: ox, y: oy, r: c.r };
     if (
       !this.shownHeld(host, ox, oy, pad + c.r) ||
+      !this.keepsHer(host, ox, oy, c.r, WARDEN.crossCharge + crossTell()) ||
       !this.tellHeld(host, ox + Math.cos(g) * c.r, oy + Math.sin(g) * c.r)
     ) {
       no.hidden++;

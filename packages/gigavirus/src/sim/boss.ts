@@ -1,3 +1,4 @@
+import type { HeldKeep } from "./camera/frame.ts";
 import type { Rng } from "./rng.ts";
 import type { HitCredit, SimEvent } from "./events.ts";
 import type { ExitRules, ExitWorld } from "./exitTest.ts";
@@ -22,6 +23,8 @@ export interface BossHost {
   playerBaseSpeed: number;
   playerSwimSpeed: number;
   playerAlive: boolean;
+  /** The swimmer is holding its stick now, not letting it go. */
+  playerHeld?: boolean;
   /** Seconds the swimmer is still invulnerable after a hit. */
   playerInvuln?: number;
   edibleR: number;
@@ -110,7 +113,16 @@ export interface ApexBoss {
    * While she duels, the camera rests this far (ox, oy) from the swimmer at `k` of its own zoom,
    * so both whole bodies stay in the usable view; with (x, y) it holds still there instead.
    */
-  duelFrame?(): { ox: number; oy: number; k: number; x?: number; y?: number } | null;
+  duelFrame?(): {
+    ox: number;
+    oy: number;
+    k: number;
+    x?: number;
+    y?: number;
+    keep?: HeldKeep;
+  } | null;
+  /** The usable box the camera keeps the swimmer's whole disk inside through her fight, if she sets one. */
+  keepFrame?(): HeldKeep | null;
   update(host: BossHost, dt: number): void;
   onPartEaten(host: BossHost, part: Creature): void;
   /** The swimmer grew mid-step, after this boss moved: what it keeps clear of her stays clear at her new size. */

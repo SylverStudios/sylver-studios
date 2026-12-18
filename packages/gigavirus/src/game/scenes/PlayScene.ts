@@ -740,6 +740,7 @@ export class PlayScene extends Phaser.Scene {
       boss && boss.alive && !this.outbreak ? { x: boss.x, y: boss.y, r: boss.r } : null;
     this.camDir.fixedShort = this.camDir.frame ? (this.sim.boss?.viewShort?.() ?? null) : null;
     this.camDir.duel = this.camDir.frame ? (this.sim.boss?.duelFrame?.() ?? null) : null;
+    this.camDir.keep = this.camDir.frame ? (this.sim.boss?.keepFrame?.() ?? null) : null;
     if (dtReal > 0) {
       const drift = this.sim.drift;
       this.camDir.update(

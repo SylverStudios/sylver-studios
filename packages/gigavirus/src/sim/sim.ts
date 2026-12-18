@@ -3504,6 +3504,7 @@ export class Sim {
       playerBaseSpeed: this.baseTopSpeed(),
       playerSwimSpeed: topSpeed(p.r, this.stats),
       playerAlive: p.alive,
+      playerHeld: len(p.moveX, p.moveY) > 0.05,
       playerInvuln: Math.max(p.invuln, p.lungeInvuln),
       edibleR: this.edibleRadius(),
       view: this.view,

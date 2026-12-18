@@ -1466,6 +1466,116 @@ function opening(seed: number, x: number): Opening {
   return out;
 }
 
+/** The live phone's thumbs with the stick fixed: DASH at the right, the stick at the left. */
+const FIXED_THUMBS = [
+  { x: 0.776, y: 0.871, r: 0.229 },
+  { x: 0.224, y: 0.871, r: 0.173 },
+];
+const HELD_STEER: SimInput = { moveX: -0.291, moveY: 0.291, lunge: false };
+
+interface HeldTrace {
+  frames: number;
+  clipped: Array<string>;
+  offers: number;
+  launches: number;
+  casts: number;
+}
+
+/**
+ * Seconds 0-26 of her fight on the phone's view with the stick fixed, the swimmer placed at (x, 0)
+ * before she spawns and, from her first line's beam on, holding (-.291, +.291) with no DASH,
+ * peeling square off her line from each lock when `peel` is set: every frame of a line, launch, cast tell or cast, any frame
+ * whose view does not hold the swimmer's whole disk in its usable area.
+ */
+function heldTrace(seed: number, x: number, peel: boolean): HeldTrace {
+  const sim = new Sim({ seed, stageId: "cortex" });
+  sim.drainEvents();
+  sim.setControlZones(FIXED_THUMBS);
+  sim.setTouchInput(true);
+  sim.godMode = true;
+  const out: HeldTrace = { frames: 0, clipped: [], offers: 0, launches: 0, casts: 0 };
+  let t0 = -1;
+  let away: SimInput | null = null;
+  let held = false;
+  for (let i = 0; i < 60 * 120; i++) {
+    const w = wardenOf(sim.boss);
+    const m = sim.bossCreature();
+    if (t0 < 0 && w) {
+      t0 = sim.time;
+    }
+    if (t0 < 0) {
+      sim.setPlayerRadius(TUNING.criticalRadius + 0.6);
+      sim.player.x = x;
+      sim.player.y = 0;
+      sim.player.vx = 0;
+      sim.player.vy = 0;
+    }
+    const v = viewFor(sim, PHONE_VIEW.w / PHONE_VIEW.h);
+    sim.setView(v);
+    if (t0 >= 0 && w && m?.alive) {
+      const st = w.stateName();
+      const line = cortexArenaOf(sim.twist)?.arcs.arcs.find(
+        (a) => a.bait === m.id && (a.phase === ArcPhase.Charge || a.phase === ArcPhase.Fire),
+      );
+      const cue =
+        st === "pounce"
+          ? "launch"
+          : line
+            ? "line"
+            : st === "cast-telegraph" || st === "spokes" || st === "rings"
+              ? st
+              : null;
+      if (cue) {
+        const p = sim.player;
+        out.frames++;
+        const whole =
+          p.x - p.r >= v.x &&
+          p.x + p.r <= v.x + v.w &&
+          p.y - p.r >= v.y + v.h * WARDEN.hudTop &&
+          p.y + p.r <= v.y + v.h &&
+          !FIXED_THUMBS.some(
+            (z) => len(p.x - v.x - z.x * v.w, p.y - v.y - z.y * v.h) < z.r * v.w + p.r,
+          );
+        if (!whole) {
+          out.clipped.push(
+            `${seed}/${x}${peel ? " peel" : ""} ${cue} +${(sim.time - t0).toFixed(2)}`,
+          );
+        }
+      }
+      if (peel && line?.phase === ArcPhase.Fire && !away) {
+        const d = len(line.bx - line.ax, line.by - line.ay) || 1;
+        const nx = -(line.by - line.ay) / d;
+        const ny = (line.bx - line.ax) / d;
+        const s = nx * (sim.player.x - m.x) + ny * (sim.player.y - m.y) >= 0 ? 1 : -1;
+        away = { moveX: nx * s, moveY: ny * s, lunge: false };
+      }
+      if (!line && st !== "pounce" && st !== "pounce-telegraph") {
+        away = null;
+      }
+    }
+    const before = w?.stateName();
+    sim.step(dt, held ? (away ?? HELD_STEER) : idle);
+    for (const e of sim.drainEvents()) {
+      if (e.type === "bossBait" && e.phase === "offer") {
+        out.offers++;
+        held = true;
+      }
+      out.casts += e.type === "bossCast" && e.phase === "fire" ? 1 : 0;
+    }
+    const after = wardenOf(sim.boss);
+    if (t0 >= 0 && after?.stateName() === "pounce" && before !== "pounce") {
+      out.launches++;
+    }
+    if (t0 >= 0 && sim.time - t0 > 26) {
+      break;
+    }
+    if (!sim.player.alive) {
+      break;
+    }
+  }
+  return out;
+}
+
 /**
  * Her first ring cast against a swimmer held still at (x, 0); then the swimmer carries its stick
  * (here none) .40 s and holds one full throw at the first displayed opening, `err` off its centre.
@@ -1586,6 +1696,32 @@ describe("the Warden's opening", () => {
       }
     }
   });
+
+  it("keeps the swimmer whole on the phone from her beam through her launch with the stick held (-.291, +.291)", () => {
+    const t = heldTrace(2, -400, false);
+    expect(t.offers).toBeGreaterThanOrEqual(1);
+    expect(t.launches).toBeGreaterThanOrEqual(1);
+    expect(t.clipped).toEqual([]);
+  }, 60_000);
+
+  it("never clips the swimmer's disk in any frame of a line, launch or cast, held or peeling", () => {
+    const clipped: Array<string> = [];
+    let launches = 0;
+    let casts = 0;
+    for (const peel of [false, true]) {
+      for (const x of [-400, 400]) {
+        for (let seed = 1; seed <= 8; seed++) {
+          const t = heldTrace(seed, x, peel);
+          clipped.push(...t.clipped);
+          launches += t.launches;
+          casts += t.casts;
+        }
+      }
+    }
+    expect(clipped).toEqual([]);
+    expect(launches).toBeGreaterThanOrEqual(16);
+    expect(casts).toBeGreaterThanOrEqual(16);
+  }, 120_000);
 
   it("admits a ring cast only when one full-throw heading at its shown first opening clears it, thumb error included", () => {
     const hits: Array<string> = [];

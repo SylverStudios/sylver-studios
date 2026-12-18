@@ -1,5 +1,6 @@
 import { colonyFocus } from "../../sim/colony.ts";
-import { frameBoss } from "../../sim/camera/frame.ts";
+import { frameBoss, keepInBox } from "../../sim/camera/frame.ts";
+import type { HeldKeep } from "../../sim/camera/frame.ts";
 import { CAMERA_LEAD } from "../../sim/camera/reaction.ts";
 import { lerp } from "../../sim/math.ts";
 import { viewSpan } from "../../sim/stages.ts";
@@ -30,7 +31,9 @@ export class CameraDirector {
   overrideBlend = 0;
   frame: { x: number; y: number; r: number } | null = null;
   fixedShort: number | null = null;
-  duel: { ox: number; oy: number; k: number; x?: number; y?: number } | null = null;
+  duel: { ox: number; oy: number; k: number; x?: number; y?: number; keep?: HeldKeep } | null =
+    null;
+  keep: HeldKeep | null = null;
   viewFloor: StageDef["viewFloor"];
 
   baseZoom(r: number, progress: number): number {
@@ -91,6 +94,15 @@ export class CameraDirector {
     this.y += (ty - this.y) * kx;
     const zk = 1 - Math.exp(-(this.overrideBlend > 0 ? 3 : 2.4) * dt);
     this.zoom = Math.exp(Math.log(this.zoom) + (Math.log(zoomTarget) - Math.log(this.zoom)) * zk);
+    const keep = this.frame ? (this.duel?.keep ?? this.keep ?? undefined) : undefined;
+    if (keep) {
+      const { w, h } = services.layout;
+      const vw = w / this.effectiveZoom;
+      const vh = h / this.effectiveZoom;
+      const at = keepInBox(this.x, this.y, vw, vh, keep.box, t.x, t.y, t.r + keep.pad * vw);
+      this.x = at.x;
+      this.y = at.y;
+    }
     this.punch *= Math.exp(-9 * dt);
     this.kick *= Math.exp(-5 * dt);
     this.trauma = Math.max(0, this.trauma - dt * 1.7);

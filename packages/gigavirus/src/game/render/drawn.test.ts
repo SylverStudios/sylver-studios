@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 import { placeRail } from "../../sim/camera/rail.ts";
 import { Sim } from "../../sim/sim.ts";
+import { TUNING } from "../../sim/tuning.ts";
 import type { Creature, SimInput, ViewRect } from "../../sim/types.ts";
 import type { CameraDirector, CameraTarget } from "./cameraDirector.ts";
-import { drawsBody, threatRailMarks } from "./drawn.ts";
+import { bossRailMark, drawsBody, threatRailMarks } from "./drawn.ts";
 
 const W = 1107;
 const H = 906;
@@ -254,4 +255,30 @@ describe("drawing a Cortex swimmer before its callout", () => {
     expect(hits).toBeGreaterThan(10);
     expect(faults).toEqual([]);
   }, 60_000);
+});
+
+function viewAround(x: number, y: number): ViewRect {
+  return { x: x - 600, y: y - 1040, w: 1200, h: 2080 };
+}
+
+describe("the Warden's edge mark", () => {
+  it("marks her at the rail edge toward her only while her whole disk is not in the usable view", () => {
+    const sim = new Sim({ seed: 1, stageId: "cortex" });
+    sim.clearCreatures();
+    sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+    for (let i = 0; i < 60 * 30 && !sim.bossCreature(); i++) {
+      sim.setView({ x: -280, y: -485, w: 560, h: 970 });
+      sim.step(DT, IDLE);
+    }
+    const m = sim.bossCreature()!;
+    expect(m).toBeDefined();
+    sim.setView({ x: m.x - 600, y: m.y - 1040, w: 1200, h: 2080 });
+    sim.step(DT, IDLE);
+    expect(bossRailMark(sim, viewAround(m.x, m.y), 0.5)).toBeNull();
+    const off = bossRailMark(sim, viewAround(m.x - 2000, m.y), 0.5);
+    expect(off?.key).toBe(m.id);
+    expect(off!.sx).toBeGreaterThan(1200 * 0.5);
+    const edge = bossRailMark(sim, viewAround(m.x - 600 + m.r * 0.5, m.y), 0.5);
+    expect(edge).not.toBeNull();
+  });
 });

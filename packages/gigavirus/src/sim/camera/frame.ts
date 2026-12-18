@@ -119,3 +119,96 @@ export function usableBox(
   }
   return { left: 0, right: 1, top: hudTop, bottom };
 }
+
+/** A camera centre. */
+export interface CameraAt {
+  x: number;
+  y: number;
+}
+
+/** A held camera's keep: the usable box, and the spare (fraction of view width) the swimmer keeps inside it. */
+export interface HeldKeep {
+  box: UsableBox;
+  pad: number;
+}
+
+/**
+ * The camera centre nearest (cx, cy) whose vw × vh view holds the circle (x, y, b) inside the
+ * box, centred on it across an axis the box is too small for.
+ */
+export function keepInBox(
+  cx: number,
+  cy: number,
+  vw: number,
+  vh: number,
+  box: UsableBox,
+  x: number,
+  y: number,
+  b: number,
+): CameraAt {
+  const axis = (c: number, span: number, lo: number, hi: number, at: number): number => {
+    const a = c + (lo - 0.5) * span + b;
+    const z = c + (hi - 0.5) * span - b;
+    if (z < a) {
+      return c + at - (a + z) / 2;
+    }
+    return at < a ? c - (a - at) : at > z ? c + (at - z) : c;
+  };
+  return {
+    x: axis(cx, vw, box.left, box.right, x),
+    y: axis(cy, vh, box.top, box.bottom, y),
+  };
+}
+
+export interface HeldPan {
+  /** Spare, as a fraction of view width, the swimmer is kept inside the box ahead of a clip. */
+  inner: number;
+  /** Seconds of held input the camera looks ahead along the swimmer's heading. */
+  lead: number;
+  /** The fastest the camera eases ahead of a clip, in view widths per second. */
+  speed: number;
+}
+
+/**
+ * One step of a held camera: still while the swimmer and the boss both stay well inside the box;
+ * ahead of a clip, it eases (no faster than `pan.speed`) the least distance that keeps the
+ * swimmer clear where its held heading takes it, and her whole, her margin giving way only to
+ * the swimmer's own disk; whatever that leaves, it shifts the least distance that keeps the
+ * swimmer's whole disk in the box.
+ */
+export function holdPan(
+  cx: number,
+  cy: number,
+  vw: number,
+  vh: number,
+  keep: HeldKeep,
+  swimmer: { x: number; y: number; vx: number; vy: number; r: number },
+  boss: FramedCircle | null,
+  pan: HeldPan,
+  dt: number,
+): CameraAt {
+  const pad = keep.pad * vw;
+  const soft = swimmer.r + pad + pan.inner * vw;
+  const ax = swimmer.x + swimmer.vx * pan.lead;
+  const ay = swimmer.y + swimmer.vy * pan.lead;
+  let t = keepInBox(cx, cy, vw, vh, keep.box, ax, ay, soft);
+  t = keepInBox(t.x, t.y, vw, vh, keep.box, swimmer.x, swimmer.y, soft);
+  if (boss) {
+    t = keepInBox(t.x, t.y, vw, vh, keep.box, boss.x, boss.y, boss.r + pad);
+  }
+  const dx = t.x - cx;
+  const dy = t.y - cy;
+  const d = Math.hypot(dx, dy);
+  const step = pan.speed * vw * dt;
+  const k = d > step ? step / d : 1;
+  return keepInBox(
+    cx + dx * k,
+    cy + dy * k,
+    vw,
+    vh,
+    keep.box,
+    swimmer.x,
+    swimmer.y,
+    swimmer.r + pad,
+  );
+}
