@@ -23,6 +23,9 @@ export const MIX_ROLES = {
   "sfx.apex.feed": REWARD,
   "sfx.colony.seed.catch": REWARD,
   "sfx.macrophage.catch": REWARD,
+  "sfx.tail.fork": REWARD,
+  "sfx.pup.claim": REWARD,
+  "sfx.pup.eat": REWARD,
 
   "sfx.enemy.alert": warning(18),
   "sfx.bacillus.coil": warning(15),

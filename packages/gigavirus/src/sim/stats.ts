@@ -37,6 +37,8 @@ export interface PlayerStats {
   draftBonus: number;
   overdrive: boolean;
   swarmCount: number;
+  tailRank: number;
+  pup: boolean;
   hunger: boolean;
   symbiosis: boolean;
 }
@@ -83,6 +85,8 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     draftBonus: s("hypermutation"),
     overdrive: s("overdrive") > 0,
     swarmCount: s("swarm") > 0 ? MT.swarm.count : 0,
+    tailRank: s("tail"),
+    pup: s("pup") > 0,
     hunger: s("hunger") > 0,
     symbiosis: s("symbiosis") > 0,
   };

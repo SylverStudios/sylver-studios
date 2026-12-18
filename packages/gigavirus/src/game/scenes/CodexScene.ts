@@ -1,7 +1,13 @@
 import Phaser from "phaser";
 import { codexCreatures, creatureBlurb } from "../../sim/meta/codex.ts";
 import type { CodexCreature } from "../../sim/meta/codex.ts";
-import { FEATS, depthUnlock, featForMutation, featProgress } from "../../sim/meta/feats.ts";
+import {
+  FEATS,
+  depthOpen,
+  depthUnlock,
+  featForMutation,
+  featProgress,
+} from "../../sim/meta/feats.ts";
 import { strainById } from "../../sim/meta/strains.ts";
 import { MUTATIONS } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
@@ -275,7 +281,8 @@ export class CodexScene extends Phaser.Scene {
     const depth = depthUnlock(def.id);
     const locked =
       (feat !== undefined && !meta.feats.includes(feat.id)) ||
-      (depth !== undefined && services.save.data.stats.stagesCleared < depth.stages);
+      (depth !== undefined &&
+        !depthOpen(depth, services.save.data.stats.stagesCleared, meta.seenSpecies));
     const stroke = locked ? 0x2c_4a_48 : RARITY_COLOR[def.rarity];
     const frame = this.frame(stroke);
     const icon = this.add.image(0, 0, services.art.get(`icon.mut.${def.id}`).tex);
