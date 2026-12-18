@@ -8,7 +8,7 @@ const HOST_DEPTH = 50;
 /** The off-screen cue: over most bodies (1000 less their radius), under every tell (above 1000). */
 const CUE_DEPTH = 990;
 /** Pale lilac and near white: never a tier colour, amber, danger red or food aqua. */
-const HUSK = 0x2a_10_3a;
+const HUSK = 0x3a_1a_4e;
 const SHELL = 0xc8_a0_e0;
 const SEED = 0xe8_c8_ff;
 const PETAL = 0xff_c8_f6;
@@ -78,7 +78,7 @@ export class LysogenyFx {
   }
 
   onEvent(e: SimEvent, sim: Sim): void {
-    const r = sim.host.r || sim.player.r * 0.4;
+    const r = Math.max(sim.host.r, sim.player.r * 0.45);
     if (e.type === "hostPlant") {
       this.rings.push({
         x: e.x,
@@ -125,22 +125,23 @@ export class LysogenyFx {
     const t = sim.time;
     const h = sim.host;
     const line = Math.max(1, 1.5 * px);
+    const shown = Math.max(h.r, sim.player.r * 0.45);
     if (visible && h.state === "unripe") {
-      const R = h.r * (1 + 0.04 * Math.sin(t * 7.5));
-      g.fillStyle(HUSK, 0.4);
+      const R = shown * (1 + 0.04 * Math.sin(t * 7.5));
+      g.fillStyle(HUSK, 0.6);
       g.fillCircle(h.x, h.y, R * 0.85);
-      g.lineStyle(line, SHELL, 0.6);
+      g.lineStyle(Math.max(1.5, 2.2 * px), SHELL, 0.9);
       for (let i = 0; i < DASHES; i++) {
         const a = (i / DASHES) * Math.PI * 2 + t * 0.4;
         g.beginPath();
         g.arc(h.x, h.y, R * 0.85, a, a + (Math.PI / DASHES) * 1.1);
         g.strokePath();
       }
-      g.fillStyle(SEED, 0.75);
-      g.fillCircle(h.x, h.y, Math.max(1.5 * px, R * 0.22));
+      g.fillStyle(SEED, 0.9);
+      g.fillCircle(h.x, h.y, Math.max(1.5 * px, R * 0.26));
     } else if (visible && h.state === "ripe") {
       const beat = 0.5 + 0.5 * Math.sin(t * 15.7);
-      const R = h.r * (1.05 + 0.2 * beat);
+      const R = shown * (1.05 + 0.2 * beat);
       this.glow
         .setVisible(true)
         .setPosition(h.x, h.y)
@@ -223,7 +224,11 @@ export class LysogenyFx {
     const by = y + Math.sin(a) * s * 2;
     const nx = -Math.sin(a) * s * 0.9;
     const ny = Math.cos(a) * s * 0.9;
-    c.fillStyle(CORE, 0.95);
-    c.fillTriangle(tipX, tipY, bx + nx, by + ny, bx - nx, by - ny);
+    c.lineStyle(Math.max(1, 2 * px), CORE, 0.95);
+    c.beginPath();
+    c.moveTo(bx + nx, by + ny);
+    c.lineTo(tipX, tipY);
+    c.lineTo(bx - nx, by - ny);
+    c.strokePath();
   }
 }

@@ -265,7 +265,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Lysogeny",
     "evolution",
     1,
-    "DASH-eat a mid-size cell: half its growth now, and it leaves a host. Eat once more to ripen it, then swim back through it for 75% more.",
+    "DASH a mid-size cell: half now, and a host. Eat again to ripen it; swim back through it for 75% more.",
     true,
   ),
 ];
