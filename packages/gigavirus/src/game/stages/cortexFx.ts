@@ -1,4 +1,4 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import { ArcPhase, ArcShape, arcContact } from "../../sim/arcs.ts";
 import type { Arc } from "../../sim/arcs.ts";
 import { bossDef } from "../../sim/bosses.ts";
@@ -21,7 +21,7 @@ import {
 } from "../render/wardenCues.ts";
 import { hud } from "../scenes/hudBus.ts";
 import type { PlayHandle } from "../audio/audio.ts";
-import { haptic, services } from "../services.ts";
+import { flashScale, haptic, services } from "../services.ts";
 import type { StageFx, StageFxApi } from "./stageFx.ts";
 
 /** Share of her line's charge spent drawing the beam from her eye to it before it spreads. */
@@ -41,6 +41,12 @@ const EYE_WHITE = 0xe4_fa_ff;
 const INK = 0x0b_06_18;
 /** Seconds the payment flash holds on the crossing point. */
 const PAY_FLASH = 0.32;
+const SLIT_KEY = "fx.warden.eye.slit";
+const HALO_KEY = "fx.warden.eye.halo";
+const RIPPLE_KEY = "fx.warden.ripple";
+const PAY_KEY = "fx.warden.pay.flash";
+/** Seconds each fx.warden.eye.slit frame starts after the lock (25 fps), the last held through the rush. */
+const SLIT_FRAME = 0.04;
 const WARDEN_COLORS = [0x8f_7f_e8, 0x5c_e6_ff, 0xc8_fa_ff, 0xff_6f_c0, 0xff_ff_ff];
 
 interface Bolt {
@@ -74,7 +80,13 @@ export class CortexFx implements StageFx {
   private frame = 0;
   private zapsShown = 0;
   private sweep = 0;
-  private readonly payFlashes: Array<{ x: number; y: number; age: number }> = [];
+  private readonly payFlashes: Array<{
+    x: number;
+    y: number;
+    age: number;
+    img: Phaser.GameObjects.Image | null;
+  }> = [];
+  private readonly cueImgs = new Map<string, Phaser.GameObjects.Image>();
 
   constructor(api: StageFxApi) {
     this.api = api;
@@ -89,8 +101,30 @@ export class CortexFx implements StageFx {
       handle.stop();
     }
     this.charges.clear();
+    for (const img of this.cueImgs.values()) {
+      img.destroy();
+    }
+    for (const fl of this.payFlashes) {
+      fl.img?.destroy();
+    }
     this.under.destroy();
     this.over.destroy();
+  }
+
+  /** The named cue image (`slot`) drawing `key`, made on first use; additive where it glows. */
+  private cueImg(slot: string, key: string, add: boolean): Phaser.GameObjects.Image {
+    let img = this.cueImgs.get(slot);
+    if (!img) {
+      const art = services.art.get(key);
+      img = this.api.scene.add.image(0, 0, art.tex, 0).setOrigin(art.originX, art.originY);
+      img.setDepth(1500.5);
+      if (add) {
+        img.setBlendMode(Phaser.BlendModes.ADD);
+      }
+      this.api.layer.add(img);
+      this.cueImgs.set(slot, img);
+    }
+    return img.setVisible(true);
   }
 
   private px(n: number): number {
@@ -105,6 +139,9 @@ export class CortexFx implements StageFx {
     }
     this.under.clear();
     this.over.clear();
+    for (const img of this.cueImgs.values()) {
+      img.setVisible(false);
+    }
     this.stopCharges();
     const view = this.api.view();
     if (this.fade > 0) {
@@ -419,8 +456,30 @@ export class CortexFx implements StageFx {
     if (head === null) {
       return;
     }
-    const g = this.over;
     const a = look.alpha * (1 - age / look.ripple) * this.fade;
+    if (services.art.has(RIPPLE_KEY)) {
+      const art = services.art.get(RIPPLE_KEY);
+      const frame = Math.min(art.frames - 1, Math.floor((age / look.ripple) * art.frames));
+      const scale = (w * look.width * 1.3) / art.fh;
+      for (const [i, ex, ey] of [
+        [0, arc.ax, arc.ay],
+        [1, arc.bx, arc.by],
+      ]) {
+        const x1 = mx + (ex - mx) * head;
+        const y1 = my + (ey - my) * head;
+        const run = head * len(ex - mx, ey - my);
+        const keep = Math.min(art.fw, run / scale);
+        const img = this.cueImg(`ripple${i}`, RIPPLE_KEY, true);
+        img.setFrame(frame);
+        img.setPosition(x1, y1);
+        img.setRotation(Math.atan2(ey - my, ex - mx));
+        img.setScale(scale);
+        img.setCrop(art.fw - keep, 0, keep, art.fh);
+        img.setAlpha(a);
+      }
+      return;
+    }
+    const g = this.over;
     const tail = Math.max(0, head - 0.3);
     for (const [ex, ey] of [
       [arc.ax, arc.ay],
@@ -451,6 +510,23 @@ export class CortexFx implements StageFx {
     const eye = wardenEye(c);
     const g = this.over;
     const f = this.fade;
+    const age = sim.time - cue.at;
+    if (services.art.has(SLIT_KEY)) {
+      if (look.halo > 0 && services.art.has(HALO_KEY)) {
+        const halo = this.cueImg("halo", HALO_KEY, true);
+        halo.setPosition(eye.x, eye.y);
+        halo.setScale((eye.r * 4.4) / services.art.get(HALO_KEY).fw);
+        halo.setAlpha(f);
+      }
+      const art = services.art.get(SLIT_KEY);
+      const img = this.cueImg("slit", SLIT_KEY, false);
+      img.setFrame(Math.min(art.frames - 1, Math.floor(age / SLIT_FRAME)));
+      img.setPosition(eye.x, eye.y);
+      img.setRotation(eye.facing);
+      img.setScale((eye.r * 2) / art.fw);
+      img.setAlpha(f);
+      return;
+    }
     if (look.halo > 0) {
       g.fillStyle(ICE, 0.3 * look.halo * f);
       g.fillCircle(eye.x, eye.y, eye.r * 2.2);
@@ -459,7 +535,7 @@ export class CortexFx implements StageFx {
     }
     g.fillStyle(EYE_WHITE, f);
     g.fillCircle(eye.x, eye.y, eye.r * 0.98);
-    const shut = slitAt(sim.time - cue.at, look);
+    const shut = slitAt(age, look);
     const { half, long } = slitSize(eye.r, shut, look, this.px(1));
     const ux = Math.cos(eye.facing);
     const uy = Math.sin(eye.facing);
@@ -491,10 +567,18 @@ export class CortexFx implements StageFx {
       fl.age += dtReal;
       const u = fl.age / PAY_FLASH;
       if (u >= 1) {
+        fl.img?.destroy();
         continue;
       }
       this.payFlashes[w++] = fl;
       const k = 1 - u;
+      if (fl.img) {
+        const art = services.art.get(PAY_KEY);
+        fl.img.setFrame(Math.min(art.frames - 1, Math.floor(u * art.frames)));
+        fl.img.setScale((2 * (p.r * 1.4 + this.px(26))) / art.fw);
+        fl.img.setAlpha(flashScale() * k);
+        continue;
+      }
       const r = this.px(10) + (p.r * 1.4 + this.px(16)) * Math.sqrt(u);
       g.fillStyle(ICE, look.glow * k * k);
       g.fillCircle(fl.x, fl.y, r);
@@ -1069,11 +1153,22 @@ export class CortexFx implements StageFx {
     const bx = b?.x ?? e.x;
     const by = b?.y ?? e.y;
     services.audio.play("sfx.apex.shrink");
-    services.audio.play("sfx.arc.zap", { volume: 1, rate: 0.78 });
+    if (services.audio.has("sfx.warden.pay")) {
+      services.audio.play("sfx.warden.pay", { jitter: 0 });
+    } else {
+      services.audio.play("sfx.arc.zap", { volume: 1, rate: 0.78 });
+    }
     api.cam.addTrauma(0.5);
     api.cam.addPunch(0.03);
     api.hitStop(60);
-    this.payFlashes.push({ x: e.x, y: e.y, age: 0 });
+    let img: Phaser.GameObjects.Image | null = null;
+    if (services.art.has(PAY_KEY)) {
+      const art = services.art.get(PAY_KEY);
+      img = api.scene.add.image(e.x, e.y, art.tex, 0).setOrigin(art.originX, art.originY);
+      img.setBlendMode(Phaser.BlendModes.ADD).setDepth(1500.5);
+      api.layer.add(img);
+    }
+    this.payFlashes.push({ x: e.x, y: e.y, age: 0, img });
     api.ca.v = Math.max(api.ca.v, 0.012);
     api.rings.add({
       x: bx,
@@ -1121,6 +1216,13 @@ export class CortexFx implements StageFx {
       case "bossSpawn":
         this.intro(e.x, e.y);
         return true;
+      case "attackLock": {
+        const cue = wardenOf(this.api.sim.boss)?.crossCue();
+        if (cue && services.audio.has("sfx.warden.lock")) {
+          services.audio.play("sfx.warden.lock", { volume: cue.first ? 1 : 0.7, jitter: 0 });
+        }
+        return false;
+      }
       case "bossShrink": {
         const b = this.api.sim.bossCreature();
         if (b && b.id === e.id && b.species.id === "warden") {
