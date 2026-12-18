@@ -141,7 +141,7 @@ export function depthUnlock(mutationId: string): { stages: number; label: string
 
 /** Cards still closed by depth for a save that has cleared `stagesCleared` stages in all. */
 export function depthLocked(stagesCleared: number): Array<string> {
-  return DEPTH_UNLOCKS.filter((d) => stagesCleared < d.stages).map((d) => d.id);
+  return DEPTH_UNLOCKS.flatMap((d) => (stagesCleared < d.stages ? [d.id] : []));
 }
 
 export function lockedMutations(completed: ReadonlyArray<string>): Set<string> {

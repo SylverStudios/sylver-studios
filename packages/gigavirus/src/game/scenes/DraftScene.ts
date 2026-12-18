@@ -688,9 +688,10 @@ export class DraftScene extends Phaser.Scene {
     const glow = this.add.image(0, 0, "fx.glow").setBlendMode(Phaser.BlendModes.ADD).setTint(color);
     glow.setDisplaySize(cw * u * 1.5, ch * u * 1.5);
     glow.setAlpha(def.rarity === "common" ? 0.12 : def.rarity === "legendary" ? 0.45 : 0.32);
-    const panel = nine(this, "ui.panel", 0, 0, cw, ch);
+    const legendary = def.rarity === "legendary";
+    const panel = nine(this, legendary ? "ui.card.legendary" : "ui.panel", 0, 0, cw, ch);
     const tint =
-      def.rarity === "common"
+      def.rarity === "common" || legendary
         ? 0xff_ff_ff
         : Phaser.Display.Color.ValueToColor(color).lighten(25).color;
     panel.setTint(tint);
@@ -757,6 +758,11 @@ export class DraftScene extends Phaser.Scene {
       duration: 460,
       ease: "Back.Out",
       onStart: () => services.audio.play("sfx.draft.hover", { volume: 0.6, rate: 0.9 + i * 0.12 }),
+      onComplete: () => {
+        if (legendary) {
+          this.revealLegendary(root, cw * u, ch * u);
+        }
+      },
     });
     root.setInteractive({ useHandCursor: true });
     root.on("pointerover", () => this.setFocus(i));
@@ -765,6 +771,21 @@ export class DraftScene extends Phaser.Scene {
       onDown: () => this.setFocus(i),
     });
     return { def, root, panel, glow, homeX: hx, homeY: hy, focus: 0, tint };
+  }
+
+  /** A Legendary's shimmer sweep and stinger as its card lands. */
+  private revealLegendary(root: Phaser.GameObjects.Container, w: number, h: number): void {
+    services.audio.play("sfx.draft.reveal.legendary");
+    const info = services.art.get("fx.card.legendary.reveal");
+    const fx = this.add.sprite(0, 0, info.tex, 0).setBlendMode(Phaser.BlendModes.ADD);
+    fx.setDisplaySize(w, h);
+    root.add(fx);
+    if (info.anim) {
+      fx.play(info.anim);
+      fx.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => fx.destroy());
+    } else {
+      fx.destroy();
+    }
   }
 
   private moveFocus(d: number): void {
@@ -802,11 +823,13 @@ export class DraftScene extends Phaser.Scene {
     services.audio.play(
       evo
         ? "sfx.evolution.pick"
-        : rarity === "epic" || rarity === "legendary"
-          ? "sfx.draft.pick.epic"
-          : rarity === "rare"
-            ? "sfx.draft.pick.rare"
-            : "sfx.draft.pick.common",
+        : rarity === "legendary"
+          ? "sfx.draft.pick.legendary"
+          : rarity === "epic"
+            ? "sfx.draft.pick.epic"
+            : rarity === "rare"
+              ? "sfx.draft.pick.rare"
+              : "sfx.draft.pick.common",
     );
     haptic([12, 20, 30]);
     for (const [j, other] of this.cards.entries()) {

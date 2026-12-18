@@ -87,7 +87,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Chain Lysis",
     "legendary",
     2,
-    "Your first meal of a Lunge, or a big meal, may burst into 3 homing virions: 30% (45% at 2)",
+    "Your first Lunge meal, or one 60%+ your size, may burst into 3 virions that shrink radius 8%: 30% (45% at 2)",
     true,
   ),
   m("second_wind", "Second Wind", "rare", 2, "+1 Lunge charge", true),

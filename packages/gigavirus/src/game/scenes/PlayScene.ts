@@ -980,6 +980,7 @@ export class PlayScene extends Phaser.Scene {
     if (colony && isWindUp(e)) {
       this.rewards.onset(sim.time);
     }
+    this.player.parts.onEvent(e);
     switch (e.type) {
       case "eat": {
         const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
@@ -1276,6 +1277,9 @@ export class PlayScene extends Phaser.Scene {
         haptic([10, 20, 10, 20, 10]);
         break;
       }
+      case "bigGame":
+        services.audio.play(e.state === "paid" ? "sfx.mut.biggame.snap" : "sfx.mut.biggame.primed");
+        break;
       case "frenzyEnd":
       case "frenzy":
       case "regenTick":

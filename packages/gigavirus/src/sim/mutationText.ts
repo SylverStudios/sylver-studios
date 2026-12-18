@@ -144,12 +144,15 @@ const VALUES = new Map<string, ValueFn>([
   ],
   [
     "mitosis",
-    (n) => (n > 0 ? [["Clones", `${n}`], ["Their catch pays", pct(MT.mitosis.pay, false)]] : []),
+    (n) =>
+      n > 0
+        ? [
+            ["Clones", `${n}`],
+            ["Their catch pays", pct(MT.mitosis.pay, false)],
+          ]
+        : [],
   ],
-  [
-    "gigantism",
-    (n) => (n > 0 ? [["Primed big meal", pct(MT.bigGame.bonus)]] : []),
-  ],
+  ["gigantism", (n) => (n > 0 ? [["Primed big meal", pct(MT.bigGame.bonus)]] : [])],
   [
     "singularity",
     (n) =>

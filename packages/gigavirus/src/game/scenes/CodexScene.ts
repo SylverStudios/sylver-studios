@@ -280,7 +280,11 @@ export class CodexScene extends Phaser.Scene {
     const frame = this.frame(stroke);
     const icon = this.add.image(0, 0, services.art.get(`icon.mut.${def.id}`).tex);
     icon.setScale(Math.max(1, Math.floor((u * 24) / 32)));
-    const parts: Array<Phaser.GameObjects.GameObject> = [frame, icon];
+    const parts: Array<Phaser.GameObjects.GameObject> = [frame];
+    if (!locked && def.rarity === "legendary") {
+      parts.push(nine(this, "ui.card.legendary", 0, 0, CELL - 5, CELL - 5));
+    }
+    parts.push(icon);
     if (locked) {
       icon.setTintMode(Phaser.TintModes.FILL).setTint(0x10_26_25);
       parts.push(this.add.image(8 * u, 8 * u, "fx.lock").setScale(u));

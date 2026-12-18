@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import type { Sim } from "../../sim/sim.ts";
 import { strainById, strainTierKey } from "../../sim/meta/strains.ts";
 import { flickerRate, services } from "../services.ts";
+import { BodyParts } from "./bodyParts.ts";
 import { MutationCosmetics } from "./mutationCosmetics.ts";
 import { TurnLag } from "./turnLag.ts";
 
@@ -47,6 +48,7 @@ export class PlayerRenderer {
   private readonly ghosts: Array<Ghost> = [];
   private ghostTimer = 0;
   readonly cosmetics: MutationCosmetics;
+  readonly parts: BodyParts;
   visible = true;
   private readonly strain: string;
   private readonly colors: ReadonlyArray<number>;
@@ -76,6 +78,7 @@ export class PlayerRenderer {
     this.body = scene.add.sprite(0, 0, art.tex, 0);
     this.root = scene.add.container(0, 0, [this.body]);
     this.root.setDepth(10_000);
+    this.parts = new BodyParts(scene, this.root);
     layer.add([this.glow, this.auraGlow, this.root, this.stormGlow, this.seed]);
     this.setTier(1, false);
     this.cosmetics = new MutationCosmetics(scene, layer, this);
@@ -142,8 +145,7 @@ export class PlayerRenderer {
     const breathe = 1 + Math.sin(t * 2.4) * 0.025;
     const g = this.gulp;
     const gulpWave = Math.sin(g * Math.PI * 2.5) * g * 0.16;
-    const gig = 1 + 0.04 * (sim.stacks.get("gigantism") ?? 0);
-    const base = (p.r / this.bodyRadiusNative()) * breathe * gig;
+    const base = (p.r / this.bodyRadiusNative()) * breathe;
     this.root.setPosition(x, y);
     this.root.setRotation(axis);
     this.root.setScale(
@@ -200,6 +202,7 @@ export class PlayerRenderer {
     }
     this.updateGhosts(dt, p.lungeActive > 0, p.lungeInvuln > 0);
     this.cosmetics.update(sim, dt, x, y, moveAngle, t);
+    this.parts.update(sim, dt, this.bodyRadiusNative(), p.r * 2 * zoom, this.visible, t);
   }
 
   private updateFlagella(
