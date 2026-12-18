@@ -3,7 +3,10 @@ import type { Rarity } from "../../sim/mutations.ts";
 import { services } from "../services.ts";
 import { snap, uiScale } from "./widgets.ts";
 
-/** A draft card's panel: the generated \`ui.card.<tier>\` nine-slice, already in its tier's colour. */
+/**
+ * A draft card's panel: the generated \`ui.card.<tier>\` nine-slice, already in its tier's colour. An Evolution has no
+ * card of its own and sits on the plain \`ui.panel\` inside its gold frame.
+ */
 export function tierPanel(
   scene: Phaser.Scene,
   rarity: Rarity,
@@ -12,7 +15,7 @@ export function tierPanel(
   wUi: number,
   hUi: number,
 ): Phaser.GameObjects.NineSlice {
-  const info = services.art.get(`ui.card.${rarity}`);
+  const info = services.art.get(rarity === "evolution" ? "ui.panel" : `ui.card.${rarity}`);
   const [l, t, r, b] = info.slice;
   const ns = scene.add.nineslice(
     snap(x),

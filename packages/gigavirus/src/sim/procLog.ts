@@ -329,6 +329,13 @@ export class ProcLog {
     }
   }
 
+  /** Hive: a trip sent (with or without a pounce), its catches, why it turned back, and whether it paid or was aborted. */
+  hive(k: string, n = 1): void {
+    if (this.enabled) {
+      this.cardBump("hive", k, n);
+    }
+  }
+
   /** Budding: a bud left at a DASH's takeoff, a cell it caught, its paid return, or a bud lost with what it carried. */
   bud(k: "spawns" | "catches" | "returns" | "lost", n = 1): void {
     if (this.enabled) {

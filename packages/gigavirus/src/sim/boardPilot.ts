@@ -43,7 +43,14 @@ export class BoardPilot {
 
   constructor(readonly aim = false) {}
 
+  /** One tick's input; the target it is going for is told to the sim, for the proc log only. */
   input(sim: Sim): SimInput {
+    const out = this.decide(sim);
+    sim.pilotTargetId = this.targetId;
+    return out;
+  }
+
+  private decide(sim: Sim): SimInput {
     const p = sim.player;
     if (sim.stats.lysis || sim.stats.parasite) {
       sim.dashPreview();

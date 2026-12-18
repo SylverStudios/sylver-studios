@@ -226,10 +226,10 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
   ),
   m(
     "swarm",
-    "Viral Swarm",
+    "Hive",
     "evolution",
     1,
-    "Three small clones orbit you and eat motes and small prey",
+    "Aim through a big meal. Hive fetches up to 3 calm cells ahead for 60%, farther on a pounce.",
     true,
     true,
   ),

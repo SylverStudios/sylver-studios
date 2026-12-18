@@ -1525,6 +1525,47 @@ export class PlayScene extends Phaser.Scene {
         }
         break;
       }
+      case "hiveSend":
+        services.audio.play("sfx.hive.send");
+        break;
+      case "hiveCatch": {
+        const unit = e.unit;
+        this.creatures.eaten(e.id, () => {
+          const u = this.sim.swarm[unit];
+          return u ? { x: u.x, y: u.y } : { x: e.x, y: e.y };
+        });
+        this.particles.burst(
+          e.x,
+          e.y,
+          5,
+          [0xf3_b8_ff, 0xff_ff_ff],
+          60,
+          Math.max(1, p.r * 0.06),
+          0.3,
+        );
+        break;
+      }
+      case "hiveReturn": {
+        if (e.catches > 0) {
+          services.audio.play("sfx.hive.return");
+          this.particles.burst(
+            e.x,
+            e.y,
+            10,
+            [0xf3_b8_ff, 0xff_ff_ff],
+            70 + p.r * 3,
+            Math.max(1.5, p.r * 0.12),
+            0.45,
+            {
+              drag: 4,
+            },
+          );
+          hud().popText(p.x, p.y - p.r, `HIVE +${e.catches}`, 0xff_c8_f6);
+        }
+        break;
+      }
+      case "hiveAbort":
+        break;
       case "budLost":
         this.particles.burst(e.x, e.y, 6, [0xff_4f_d8], 40, Math.max(1, p.r * 0.08), 0.35, {
           drag: 4,

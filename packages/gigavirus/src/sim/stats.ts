@@ -87,7 +87,7 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     singularity: s("singularity") > 0,
     draftBonus: s("hypermutation"),
     overdrive: s("overdrive") > 0,
-    swarmCount: s("swarm") > 0 ? MT.swarm.count : 0,
+    swarmCount: s("swarm") > 0 ? MT.hive.count : 0,
     tailRank: s("tail"),
     pup: s("pup") > 0,
     payloadRank: s("payload"),

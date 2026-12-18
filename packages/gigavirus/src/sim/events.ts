@@ -116,6 +116,18 @@ export type SimEvent =
   | { type: "budCatch"; id: number; x: number; y: number; r: number; species: string }
   | { type: "budReturn"; x: number; y: number; gain: number; catches: number }
   | { type: "budLost"; x: number; y: number; catches: number }
+  | { type: "hiveSend"; x: number; y: number; cx: number; cy: number; pounce: boolean }
+  | {
+      type: "hiveCatch";
+      id: number;
+      unit: number;
+      x: number;
+      y: number;
+      r: number;
+      species: string;
+    }
+  | { type: "hiveReturn"; x: number; y: number; gain: number; catches: number }
+  | { type: "hiveAbort"; why: "phase" | "late" | "dead"; catches: number }
   | { type: "feverVent"; x: number; y: number; r: number }
   | { type: "wakePay"; id: number; x: number; y: number; gain: number }
   | { type: "titanRepel"; id: number; x: number; y: number }
