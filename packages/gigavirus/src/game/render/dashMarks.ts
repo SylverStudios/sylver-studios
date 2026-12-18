@@ -5,11 +5,9 @@ import type { DashPlan } from "../../sim/types.ts";
 import { services } from "../services.ts";
 import type { PlayHandle } from "../audio/audio.ts";
 
-/** Stand-ins for asset rows 37 (`fx.bond.notch`) and 38 (`fx.lysis.landing`): gold, never red or aqua. */
-const MARK = 0xff_d2_5a;
-/** The preview marks' size on a phone, in CSS pixels. */
-const MARK_CSS = 10;
-const LINE_CSS = 2;
+/** The aim marks' tile on a phone, in CSS pixels: 12 for the notch and the pass hoop, 16 for the deflect stop. */
+const MARK_CSS = 12;
+const STOP_CSS = 16;
 /** Above the creatures, so a rim mark reads over the body it marks. */
 const MARK_DEPTH = 9100;
 
@@ -18,7 +16,8 @@ const MARK_DEPTH = 9100;
  * deflect bar, the drain tether while attached, and the one-shot release, pass and deflect effects.
  */
 export class DashMarks {
-  private readonly marks: Phaser.GameObjects.Graphics;
+  private readonly notch: Phaser.GameObjects.Sprite;
+  private readonly landing: Phaser.GameObjects.Sprite;
   private readonly tether: Phaser.GameObjects.TileSprite | null;
   private drain: PlayHandle | null = null;
   plan: DashPlan | null = null;
@@ -27,8 +26,11 @@ export class DashMarks {
     private readonly scene: Phaser.Scene,
     private readonly layer: Phaser.GameObjects.Layer,
   ) {
-    this.marks = scene.add.graphics().setDepth(MARK_DEPTH);
-    layer.add(this.marks);
+    const notch = services.art.get("fx.bond.notch");
+    const landing = services.art.get("fx.lysis.landing");
+    this.notch = scene.add.sprite(0, 0, notch.tex, 0).setDepth(MARK_DEPTH).setVisible(false);
+    this.landing = scene.add.sprite(0, 0, landing.tex, 0).setDepth(MARK_DEPTH).setVisible(false);
+    layer.add([this.notch, this.landing]);
     if (services.art.has("fx.leech.tether")) {
       const info = services.art.get("fx.leech.tether");
       this.tether = scene.add.tileSprite(0, 0, info.fw, info.fh, info.tex, 0).setVisible(false);
@@ -115,15 +117,30 @@ export class DashMarks {
 
   clear(): void {
     this.stopDrain();
-    this.marks.clear();
+    this.notch.setVisible(false);
+    this.landing.setVisible(false);
     this.tether?.setVisible(false);
+  }
+
+  /** Places a mark tile `css` CSS pixels across, its +X facing `angle`. */
+  private place(
+    s: Phaser.GameObjects.Sprite,
+    frame: number,
+    x: number,
+    y: number,
+    angle: number,
+    css: number,
+    toWorld: number,
+  ): void {
+    s.setVisible(true).setFrame(frame).setPosition(x, y).setRotation(angle);
+    s.setScale((css * toWorld) / s.frame.width);
   }
 
   /** `toWorld` is world units per CSS pixel. */
   update(sim: Sim, toWorld: number, visible: boolean): void {
-    const g = this.marks;
-    g.clear();
-    this.plan = visible ? sim.dashPreview() : null;
+    this.notch.setVisible(false);
+    this.landing.setVisible(false);
+    this.plan = visible ? sim.shown : null;
     const p = sim.player;
     const host = sim.mut.latchId !== 0 ? sim.creatureById(sim.mut.latchId) : undefined;
     if (this.tether) {
@@ -147,43 +164,42 @@ export class DashMarks {
     } else if (this.drain && !host) {
       this.stopDrain();
     }
+    if (visible && host) {
+      const a = Math.atan2(p.y - host.y, p.x - host.x);
+      const half = (MARK_CSS / 2) * toWorld;
+      const rim = host.r + half;
+      this.place(
+        this.notch,
+        1,
+        host.x + Math.cos(a) * rim,
+        host.y + Math.sin(a) * rim,
+        a + Math.PI,
+        MARK_CSS,
+        toWorld,
+      );
+      return;
+    }
     const plan = this.plan;
     if (!plan) {
       return;
     }
-    const size = MARK_CSS * toWorld;
-    const line = LINE_CSS * toWorld;
-    const c = sim.creatureById(plan.id);
-    g.lineStyle(line, MARK, 0.95);
     if (plan.kind === "pass") {
-      g.strokeCircle(plan.x, plan.y, Math.max(size * 0.5, p.r * 0.6));
+      this.place(this.landing, 0, plan.x, plan.y, Math.atan2(plan.ay, plan.ax), MARK_CSS, toWorld);
       return;
     }
+    const c = sim.creatureById(plan.id);
     if (!c) {
       return;
     }
     const a = Math.atan2(plan.y - c.y, plan.x - c.x);
-    const ux = Math.cos(a);
-    const uy = Math.sin(a);
-    const tx = -uy;
-    const ty = ux;
-    const ox = plan.x + ux * line;
-    const oy = plan.y + uy * line;
+    const css = plan.kind === "bond" ? MARK_CSS : STOP_CSS;
+    const rim = c.r + (css / 2) * toWorld;
+    const x = c.x + Math.cos(a) * rim;
+    const y = c.y + Math.sin(a) * rim;
     if (plan.kind === "bond") {
-      g.lineStyle(line * 1.5, MARK, 0.95);
-      g.beginPath();
-      g.moveTo(ox + ux * size + tx * size, oy + uy * size + ty * size);
-      g.lineTo(ox, oy);
-      g.lineTo(ox + ux * size - tx * size, oy + uy * size - ty * size);
-      g.strokePath();
+      this.place(this.notch, 0, x, y, a + Math.PI, css, toWorld);
     } else {
-      g.lineStyle(line * 1.5, MARK, 0.95);
-      g.lineBetween(
-        ox + tx * size * 1.3,
-        oy + ty * size * 1.3,
-        ox - tx * size * 1.3,
-        oy - ty * size * 1.3,
-      );
+      this.place(this.landing, 1, x, y, a + Math.PI, css, toWorld);
     }
   }
 }

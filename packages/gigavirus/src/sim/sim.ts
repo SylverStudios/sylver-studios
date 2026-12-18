@@ -8,6 +8,7 @@ import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
 import { exitClear, rideClear } from "./exitTest.ts";
 import { VeinThreats } from "./veinThreats.ts";
+import { ARC_HITBOX, ArcPhase, arcTouches } from "./arcs.ts";
 import { cortexArenaOf } from "./cortex/arena.ts";
 import { CortexThreats, cortexThreatsOf } from "./cortex/threats.ts";
 import { Feast } from "./feast.ts";
@@ -272,6 +273,9 @@ export class Sim {
   private announcedPlaced = false;
   view: ViewRect;
   private controlZones: ReadonlyArray<ViewZone> = [];
+  /** The DASH outcome the body showed at the end of the last step, which the next press buys unless re-aimed. */
+  shown: DashPlan | null = null;
+  private shownAt = -Infinity;
   boss: ApexBoss | null = null;
   private feast: Feast | null = null;
   readonly twist: StageTwist | null;
@@ -730,6 +734,7 @@ export class Sim {
       this.announceThreats();
     }
     this.compact();
+    this.dashPreview();
   }
 
   /** A feed swimmer the stage calls out before showing stays veiled until its species' own callout: nothing of it is drawn, not even an edge mark. */
@@ -1319,13 +1324,16 @@ export class Sim {
   private startLunge(): void {
     const p = this.player;
     const m = this.mut;
-    const plan = this.dashPreview();
+    const now = this.lungeAim();
+    const shown = this.time - this.shownAt <= 0.1 ? this.shown : null;
+    const kept = shown !== null && now.x * shown.ax + now.y * shown.ay >= Math.cos(MT.lysis.reaim);
+    const plan = kept ? shown : this.previewPlan();
     m.planId = plan?.id ?? 0;
     m.planKind = plan?.kind ?? "deflect";
     m.planUntil = this.time + TUNING.lunge.duration + MT.lysis.promiseGrace;
     m.planStickX = p.moveX;
     m.planStickY = p.moveY;
-    const aim = this.lungeAim();
+    const aim = kept ? { x: shown.ax, y: shown.ay } : now;
     p.lungeDirX = aim.x;
     p.lungeDirY = aim.y;
     p.lungeActive = TUNING.lunge.duration;
@@ -2034,6 +2042,16 @@ export class Sim {
     }
     if (c.id === m.quietId) {
       if (this.time < m.quietUntil) {
+        if (m.quietHold) {
+          const hit = (p.r + c.r) * TUNING.capsid.damageHitboxScale;
+          p.x = c.x - nx * hit;
+          p.y = c.y - ny * hit;
+          const inward = p.vx * nx + p.vy * ny;
+          if (inward > 0) {
+            p.vx -= nx * inward;
+            p.vy -= ny * inward;
+          }
+        }
         return;
       }
       m.quietId = 0;
@@ -2812,7 +2830,14 @@ export class Sim {
    * Bond's admission from (px, py) along (dx, dy): a bigger, calm, uncovered cell never bonded before, whose
    * centre the DASH ray passes within its own radius, with a proved held-stick peel from where you would sit.
    */
-  private bondAdmits(c: Creature, px: number, py: number, dx: number, dy: number): boolean {
+  private bondAdmits(
+    c: Creature,
+    px: number,
+    py: number,
+    dx: number,
+    dy: number,
+    t0: number,
+  ): boolean {
     if (c.bonded || c.r <= this.player.r || this.engaged(c)) {
       return false;
     }
@@ -2825,7 +2850,7 @@ export class Sim {
       return false;
     }
     const e = len(px - c.x, py - c.y) || 1;
-    return this.peelClear(c, (px - c.x) / e, (py - c.y) / e, 0);
+    return this.peelClear(c, (px - c.x) / e, (py - c.y) / e, t0);
   }
 
   /**
@@ -2862,13 +2887,17 @@ export class Sim {
     sticks: ReadonlyArray<readonly [number, number]>,
     t0: number,
     room: number,
+    quiet: Creature | null = null,
+    hold = false,
   ): boolean {
     const p = this.player;
     const stats = this.moveStats();
     const dt = 1 / 60;
     const steps = Math.ceil(MT.lysis.response / dt);
+    const reach = quiet ? (p.r + quiet.r) * TUNING.capsid.damageHitboxScale : 0;
     for (const [sx, sy] of sticks) {
       const body = { x, y, vx, vy, r: p.r };
+      let skip = quiet?.id ?? 0;
       for (let i = 0; i <= steps; i++) {
         if (i > 0) {
           stepPlayerVelocity(body, sx, sy, stats, dt, false);
@@ -2878,7 +2907,16 @@ export class Sim {
         if (len(body.x, body.y) > this.arenaR - p.r) {
           return false;
         }
-        if (!this.clearAt(body.x, body.y, t0 + i * dt, room, 0)) {
+        const t = t0 + i * dt;
+        if (
+          quiet &&
+          !hold &&
+          skip !== 0 &&
+          len(body.x - quiet.x - quiet.vx * t, body.y - quiet.y - quiet.vy * t) >= reach + room
+        ) {
+          skip = 0;
+        }
+        if (!this.clearAt(body.x, body.y, t, room, skip)) {
           return false;
         }
       }
@@ -2901,6 +2939,35 @@ export class Sim {
         return false;
       }
     }
+    return this.arcsClearAt(x, y, t, room);
+  }
+
+  /** No charging or firing arc that will be burning `t` seconds from now touches you at (x, y), with `room`. */
+  private arcsClearAt(x: number, y: number, t: number, room: number): boolean {
+    const field = cortexArenaOf(this.twist)?.arcs;
+    if (!field) {
+      return true;
+    }
+    const r = this.player.r * ARC_HITBOX.player + room;
+    for (const arc of field.arcs) {
+      if (arc.harmless || arc.bait !== 0) {
+        continue;
+      }
+      let from: number;
+      let until: number;
+      if (arc.phase === ArcPhase.Charge) {
+        from = arc.charge - arc.t;
+        until = from + arc.fire;
+      } else if (arc.phase === ArcPhase.Fire) {
+        from = 0;
+        until = arc.fire - arc.t;
+      } else {
+        continue;
+      }
+      if (t >= from - 1 / 60 && t <= until + 1 / 60 && arcTouches(arc, x, y, r)) {
+        return false;
+      }
+    }
     return true;
   }
 
@@ -2919,6 +2986,7 @@ export class Sim {
     remaining: number,
     stickX: number,
     stickY: number,
+    t0: number,
   ): { x: number; y: number; t: number } | null {
     const p = this.player;
     const scale = TUNING.capsid.damageHitboxScale;
@@ -2935,8 +3003,8 @@ export class Sim {
       return null;
     }
     const rel = Math.sqrt(a);
-    const t0 = (-b + Math.sqrt(disc)) / a;
-    const t = t0 + (len(c.vx, c.vy) * t0 * 0.5) / rel;
+    const out = (-b + Math.sqrt(disc)) / a;
+    const t = out + (len(c.vx, c.vy) * out * 0.5) / rel;
     if (t <= 0 || t > remaining) {
       return null;
     }
@@ -2948,13 +3016,14 @@ export class Sim {
       if (len(x, y) > this.arenaR - p.r - (tau >= remaining - dt ? room : 0)) {
         return null;
       }
-      if (!this.clearAt(x, y, tau, 0, c.id)) {
+      if (!this.clearAt(x, y, t0 + tau, 0, c.id)) {
         return null;
       }
     }
     const lx = px + dx * sp * remaining;
     const ly = py + dy * sp * remaining;
-    if (len(lx - c.x - c.vx * remaining, ly - c.y - c.vy * remaining) < h + room) {
+    const tl = t0 + remaining;
+    if (len(lx - c.x - c.vx * tl, ly - c.y - c.vy * tl) < h + room) {
       return null;
     }
     const exit = this.topSpeed() * TUNING.lunge.exitMult;
@@ -2965,7 +3034,7 @@ export class Sim {
     if (len(stickX, stickY) >= 0.01) {
       sticks.push([stickX, stickY]);
     }
-    if (!this.routeClear(lx, ly, dx * exit, dy * exit, sticks, remaining, room)) {
+    if (!this.routeClear(lx, ly, dx * exit, dy * exit, sticks, tl, room)) {
       return null;
     }
     return { x: lx, y: ly, t };
@@ -2981,6 +3050,7 @@ export class Sim {
     remaining: number,
     stickX: number,
     stickY: number,
+    t0: number,
   ): DashPlan | null {
     if (!this.ordinaryBody(c)) {
       return null;
@@ -2990,16 +3060,16 @@ export class Sim {
     const e = len(ex, ey) || 1;
     const rimX = c.x + (ex / e) * c.r;
     const rimY = c.y + (ey / e) * c.r;
-    if (this.bondReady() && this.bondAdmits(c, px, py, dx, dy)) {
-      return { kind: "bond", id: c.id, x: rimX, y: rimY, t: 0 };
+    if (this.bondReady() && this.bondAdmits(c, px, py, dx, dy, t0)) {
+      return { kind: "bond", id: c.id, x: rimX, y: rimY, t: 0, ax: dx, ay: dy };
     }
     if (!this.stats.lysis) {
       return null;
     }
-    const land = this.wakeLanding(c, px, py, dx, dy, remaining, stickX, stickY);
+    const land = this.wakeLanding(c, px, py, dx, dy, remaining, stickX, stickY, t0);
     return land
-      ? { kind: "pass", id: c.id, x: land.x, y: land.y, t: land.t }
-      : { kind: "deflect", id: c.id, x: rimX, y: rimY, t: 0 };
+      ? { kind: "pass", id: c.id, x: land.x, y: land.y, t: land.t, ax: dx, ay: dy }
+      : { kind: "deflect", id: c.id, x: rimX, y: rimY, t: 0, ax: dx, ay: dy };
   }
 
   /**
@@ -3007,6 +3077,12 @@ export class Sim {
    * press binds exactly this. Pounce meals on the way are skipped as meals; none is promised past the reach.
    */
   dashPreview(): DashPlan | null {
+    this.shown = this.previewPlan();
+    this.shownAt = this.time;
+    return this.shown;
+  }
+
+  private previewPlan(): DashPlan | null {
     const p = this.player;
     const s = this.stats;
     if (
@@ -3046,15 +3122,60 @@ export class Sim {
     if (!first) {
       return null;
     }
-    return this.dashOutcome(
-      first,
-      p.x + aim.x * firstS,
-      p.y + aim.y * firstS,
-      aim.x,
-      aim.y,
-      dur - firstS / sp,
-      p.moveX,
-      p.moveY,
+    const tc = firstS / sp;
+    const cx = p.x + aim.x * firstS;
+    const cy = p.y + aim.y * firstS;
+    const plan = this.dashOutcome(first, cx, cy, aim.x, aim.y, dur - tc, p.moveX, p.moveY, tc);
+    if (!plan || !this.pinchClear(first, cx, cy, aim.x, aim.y, tc, p.moveX, p.moveY)) {
+      return null;
+    }
+    return plan;
+  }
+
+  /**
+   * The way into the promised contact and the brake out of it, proved at the press: every DASH tick to the
+   * contact clear of every other body and burn; then the near-side recoil, from the contact at its bounce speed,
+   * keeps a fresh response time on the held stick, neutral and reverse. Without both, nothing is promised.
+   */
+  private pinchClear(
+    c: Creature,
+    cx: number,
+    cy: number,
+    dx: number,
+    dy: number,
+    tc: number,
+    stickX: number,
+    stickY: number,
+  ): boolean {
+    const p = this.player;
+    const dt = 1 / 60;
+    for (let tau = 0; tau < tc; tau += dt) {
+      const k = tau / Math.max(tc, 1e-9);
+      if (!this.clearAt(p.x + (cx - p.x) * k, p.y + (cy - p.y) * k, tau, 0, c.id)) {
+        return false;
+      }
+    }
+    const hx = c.x + c.vx * tc - cx;
+    const hy = c.y + c.vy * tc - cy;
+    const h = len(hx, hy) || 1;
+    const bounce = this.topSpeed() * 1.1;
+    const sticks: Array<readonly [number, number]> = [
+      [0, 0],
+      [-dx, -dy],
+    ];
+    if (len(stickX, stickY) >= 0.01) {
+      sticks.push([stickX, stickY]);
+    }
+    return this.routeClear(
+      cx,
+      cy,
+      (-hx / h) * bounce,
+      (-hy / h) * bounce,
+      sticks,
+      tc,
+      p.r * MT.lysis.landingRoom * 0.5,
+      c,
+      true,
     );
   }
 
@@ -3072,7 +3193,7 @@ export class Sim {
       return;
     }
     if (kind === "bond") {
-      if (this.bondReady() && this.bondAdmits(c, p.x, p.y, p.lungeDirX, p.lungeDirY)) {
+      if (this.bondReady() && this.bondAdmits(c, p.x, p.y, p.lungeDirX, p.lungeDirY, 0)) {
         this.latch(c);
       } else {
         this.wakeDeflect(c, nx, ny, kind);
@@ -3089,9 +3210,18 @@ export class Sim {
         p.lungeActive,
         m.planStickX,
         m.planStickY,
+        0,
       );
       if (land) {
-        this.wakePass(c, { kind: "pass", id: c.id, x: land.x, y: land.y, t: land.t });
+        this.wakePass(c, {
+          kind: "pass",
+          id: c.id,
+          x: land.x,
+          y: land.y,
+          t: land.t,
+          ax: p.lungeDirX,
+          ay: p.lungeDirY,
+        });
         return;
       }
     }
@@ -3102,6 +3232,7 @@ export class Sim {
     const p = this.player;
     const m = this.mut;
     m.quietId = c.id;
+    m.quietHold = false;
     m.quietUntil = this.time + p.lungeActive + MT.lysis.quietAfter;
     this.emit({ type: "lysisWake", id: c.id, x: p.x, y: p.y, lx: plan.x, ly: plan.y });
   }
@@ -3115,7 +3246,8 @@ export class Sim {
     p.vx = -nx * bounce;
     p.vy = -ny * bounce;
     m.quietId = c.id;
-    m.quietUntil = this.time + MT.lysis.quietAfter + 0.05;
+    m.quietHold = true;
+    m.quietUntil = this.time + MT.lysis.response;
     const x = p.x + nx * p.r;
     const y = p.y + ny * p.r;
     this.emit(
@@ -3149,7 +3281,10 @@ export class Sim {
     });
   }
 
-  /** A quiet body (bond release, Wake pass or deflect) can hurt again once you separate or its time runs out. */
+  /**
+   * A quiet body can hurt again once its time runs out, and a bond release's or Wake pass's also once you
+   * separate. A brake's or deflect's holds for a fresh response time, solid but harmless.
+   */
   private stepQuiet(): void {
     const m = this.mut;
     if (m.quietId === 0) {
@@ -3161,7 +3296,7 @@ export class Sim {
       !q ||
       !q.alive ||
       this.time >= m.quietUntil ||
-      len(q.x - p.x, q.y - p.y) >= (p.r + q.r) * TUNING.capsid.damageHitboxScale
+      (!m.quietHold && len(q.x - p.x, q.y - p.y) >= (p.r + q.r) * TUNING.capsid.damageHitboxScale)
     ) {
       m.quietId = 0;
     }
@@ -3256,6 +3391,7 @@ export class Sim {
     m.latchT = 0;
     m.parasiteCd = MT.parasite.cooldown;
     m.quietId = id;
+    m.quietHold = false;
     m.quietUntil = this.time + MT.parasite.quietMax;
     if (how !== "break" && host && host.alive) {
       let dx = Math.cos(m.latchAngle);

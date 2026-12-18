@@ -49,6 +49,8 @@ export const MUTATION_TUNING = {
     quietAfter: 0.3,
     /** A press's promise still holds for a contact this long after the DASH ends (its exit coast). */
     promiseGrace: 0.2,
+    /** A press re-aimed further than this from the shown outcome's direction (radians) is a deliberate re-aim. */
+    reaim: 0.2,
   },
   singularity: {
     every: 12,

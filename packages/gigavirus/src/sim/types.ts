@@ -303,6 +303,9 @@ export interface DashPlan {
   y: number;
   /** For a pass, seconds of DASH until clear of the body. */
   t: number;
+  /** The DASH direction this outcome was proved along. */
+  ax: number;
+  ay: number;
 }
 
 export interface SimInput {

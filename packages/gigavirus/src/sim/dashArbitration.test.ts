@@ -4,7 +4,8 @@ import { len } from "./math.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
-import type { Creature, SimInput } from "./types.ts";
+import { SYNAPSE, cortexArenaOf } from "./cortex/arena.ts";
+import type { Creature, DashPlan, SimInput } from "./types.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -499,5 +500,194 @@ describe("king-repo#171 review: Bond's admission and peel", () => {
     const events = stepN(sim, 2, idle);
     expect(events.some((e) => e.type === "unlatch")).toBe(true);
     expect(sim.mut.latchId).toBe(0);
+  });
+});
+
+/** SLOP-19's replays on b867222 (check-b867222.mts): a press on an aimed, warned, still or drifting cell. */
+function pressSim(stage: string, card: string, r = 10): Sim {
+  const sim = new Sim({ seed: 1, stageId: stage, view: { x: -210, y: -170, w: 420, h: 340 } });
+  sim.graceEnabled = false;
+  sim.clearCreatures();
+  sim.drainEvents();
+  sim.applyMutation(card);
+  sim.setPlayerRadius(r);
+  Object.assign(sim.player, { x: 0, y: 0, aimX: 1, aimY: 0, aimT: sim.time, moveX: 1, moveY: 0 });
+  return sim;
+}
+
+function actor(sim: Sim, x: number, y: number, r: number, vy = 0, species = "amoeba"): Creature {
+  const c = sim.debugSpawn(species, x, y, r);
+  Object.assign(c, { stun: 999, vx: 0, vy, age: 10 });
+  const gate = sim.stageThreats?.gate;
+  if (gate?.cue) {
+    gate.cue.start(c.id, sim.time - gate.hidden - 2);
+    gate.seen.add(c.id);
+  }
+  return c;
+}
+
+/** One press along (cos turn, sin turn), then the stick held at (stick, 0); times are seconds from the press. */
+function press(
+  sim: Sim,
+  o: { hz?: number; stick?: number; turn?: number; after?: () => void } = {},
+) {
+  const hz = o.hz ?? 60;
+  const t = sim.time;
+  const preview: DashPlan | null = sim.dashPreview();
+  const events: Array<[string, number]> = [];
+  let bound = 0;
+  for (let i = 0; i < hz * 0.625 && sim.player.alive; i++) {
+    const turn = o.turn ?? 0;
+    sim.step(1 / hz, {
+      moveX: i ? (o.stick ?? 1) : Math.cos(turn),
+      moveY: i ? 0 : Math.sin(turn),
+      lunge: i === 0,
+    });
+    if (i === 0) {
+      bound = sim.mut.planId;
+      o.after?.();
+    }
+    for (const e of sim.drainEvents()) {
+      if (["hit", "latch", "lysisWake", "dashBrake", "lysisDeflect"].includes(e.type)) {
+        events.push([e.type, sim.time - t]);
+      }
+    }
+  }
+  return { preview, bound, events };
+}
+
+/** A brake or deflect followed by a hit inside the fresh response time. */
+function stoppedInPinch(events: Array<[string, number]>): boolean {
+  const stop = events.find(([type]) => type === "dashBrake" || type === "lysisDeflect");
+  return (
+    stop !== undefined &&
+    events.some(([type, at]) => type === "hit" && at > stop[1] && at - stop[1] < MT.lysis.response)
+  );
+}
+
+function cortexArc(card: string, x: number, forceChase: boolean) {
+  const sim = pressSim("cortex", card, 14);
+  const arena = cortexArenaOf(sim.twist)!;
+  const glia = actor(sim, card === "parasite" ? 80 : 40, 0, 18, 0, "glia");
+  arena.arcs.add({
+    shape: 0,
+    ax: x,
+    ay: -120,
+    bx: x,
+    by: 120,
+    charge: 1.35,
+    fire: SYNAPSE.fire,
+    fade: SYNAPSE.fade,
+    width: SYNAPSE.width,
+    residue: 0,
+  });
+  stepN(sim, 70, { moveX: 0, moveY: 0, lunge: false });
+  sim.drainEvents();
+  Object.assign(sim.player, { aimX: 1, aimY: 0, aimT: sim.time, moveX: 1, moveY: 0 });
+  return press(sim, { after: () => (forceChase ? (glia.mode = 2) : undefined) });
+}
+
+describe("king-repo#171 review 2: the brake is proved before the pinch", () => {
+  it("offers no Bond whose near-side brake would recoil into a drifting cell, at 20 and 60 Hz", () => {
+    for (const hz of [20, 60]) {
+      const sim = pressSim("dish", "parasite");
+      actor(sim, 104, 0, 14);
+      actor(sim, 70, 28, 14, -45);
+      const r = press(sim, { hz });
+      expect(stoppedInPinch(r.events), `${hz} Hz`).toBe(false);
+      if (r.preview) {
+        expect(
+          r.events.some(([type]) => type === "hit"),
+          `${hz} Hz`,
+        ).toBe(false);
+      }
+    }
+  });
+
+  it("does not promise a Wake landing on a charging Cortex line, and its deflect keeps the fresh response time", () => {
+    const r = cortexArc("lysis", 103, false);
+    expect(r.preview?.kind).toBe("deflect");
+    expect(stoppedInPinch(r.events)).toBe(false);
+    expect(r.events.some(([type]) => type === "lysisWake")).toBe(false);
+  });
+
+  it("offers no Bond whose brake would recoil across a line about to fire", () => {
+    const r = cortexArc("parasite", 50, true);
+    expect(r.preview).toBeNull();
+    expect(stoppedInPinch(r.events)).toBe(false);
+  });
+
+  it("holds a braked cell solid but harmless for the fresh response time on a stick held into it", () => {
+    const sim = quietSim(["lysis"]);
+    still(sim, sim.debugSpawn("amoeba", 26, 0, 14));
+    still(sim, sim.debugSpawn("amoeba", 66, 0, 14));
+    const events = dash(sim, 1, 0, 0);
+    const at = sim.time;
+    for (let i = 0; i < 30; i++) {
+      events.push(...stepN(sim, 1, { moveX: 1, moveY: 0, lunge: false }));
+      if (sim.time - at <= MT.lysis.response) {
+        expect(events.some((e) => e.type === "hit")).toBe(false);
+      }
+    }
+    expect(events.some((e) => e.type === "lysisDeflect")).toBe(true);
+  });
+});
+
+describe("king-repo#171 review 2: the press buys what the body showed", () => {
+  it("keeps a steady light stick's shown Bond through the press when the aim memory runs out", () => {
+    for (const y of [0, -0.005]) {
+      const sim = pressSim("dish", "parasite");
+      const host = actor(sim, 101, 12.5, 14);
+      const id = host.id;
+      sim.step(1 / 60, { moveX: 1, moveY: 0, lunge: false });
+      const marks: Array<string> = [];
+      for (let i = 0; i < 35; i++) {
+        sim.step(1 / 60, { moveX: 0.2, moveY: y, lunge: false });
+        marks.push(sim.shown?.kind ?? "-");
+      }
+      sim.drainEvents();
+      expect(marks.slice(-6)).toEqual(Array(6).fill("bond"));
+      const events: Array<SimEvent> = [];
+      sim.step(1 / 60, { moveX: 0.2, moveY: y, lunge: true });
+      expect(sim.mut.planId, `stick y ${y}`).toBe(id);
+      events.push(...sim.drainEvents(), ...stepN(sim, 19, { moveX: 0.2, moveY: y, lunge: false }));
+      expect(events.some((e) => e.type === "hit")).toBe(false);
+      expect(events.some((e) => e.type === "latch" && e.id === id)).toBe(true);
+    }
+  });
+
+  it("keeps the shown Bond on a press nudged a few hundredths of a radian, and on a neutral-stick press", () => {
+    for (const turn of [0, -0.025, -0.05]) {
+      const sim = pressSim("dish", "parasite");
+      const id = actor(sim, 83, 13, 14).id;
+      const r = press(sim, { turn });
+      expect(r.preview?.kind).toBe("bond");
+      expect(r.bound, `turn ${turn}`).toBe(id);
+      expect(r.events.map(([type]) => type)).toEqual(["latch"]);
+    }
+    for (const y of [0, -0.025]) {
+      const sim = pressSim("dish", "parasite");
+      Object.assign(sim.player, {
+        aimT: sim.time - 0.59,
+        vx: 100,
+        vy: 100 * y,
+        moveX: 0,
+        moveY: 0,
+      });
+      const id = actor(sim, 83, 13, 14).id;
+      expect(sim.dashPreview()?.kind).toBe("bond");
+      const events = stepN(sim, 1, { moveX: 0, moveY: 0, lunge: true });
+      expect(sim.mut.planId, `neutral ${y}`).toBe(id);
+      events.push(...stepN(sim, 19, idle));
+      expect(events.some((e) => e.type === "hit")).toBe(false);
+    }
+  });
+
+  it("lets a deliberate re-aim buy a fresh read instead", () => {
+    const sim = pressSim("dish", "parasite");
+    actor(sim, 83, 13, 14);
+    expect(sim.dashPreview()?.kind).toBe("bond");
+    const r = press(sim, { turn: Math.PI / 2 });
+    expect(r.bound).toBe(0);
   });
 });

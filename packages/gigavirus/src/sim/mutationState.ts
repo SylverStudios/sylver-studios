@@ -20,6 +20,8 @@ export interface MutationState {
   /** A body that cannot hurt you until you separate from it (a bond release or a Wake pass), by this time at most. */
   quietId: number;
   quietUntil: number;
+  /** The quiet body is solid but harmless until its time, even once you separate (a brake or deflect). */
+  quietHold: boolean;
   singularityCount: number;
   singularityT: number;
   overdrive: boolean;
@@ -59,6 +61,7 @@ export function newMutationState(): MutationState {
     planStickY: 0,
     quietId: 0,
     quietUntil: 0,
+    quietHold: false,
     singularityCount: 0,
     singularityT: 0,
     overdrive: false,
