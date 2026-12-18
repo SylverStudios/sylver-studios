@@ -207,7 +207,7 @@ export class TailPupFx {
     if (f.pieces.length > 0) {
       const info = services.art.get(KEY.fork);
       const frame = Math.min(info.frames - 1, Math.floor(run * info.fps));
-      const thick = Math.max(1, r * 0.25);
+      const thick = Math.max(1, r * 0.4);
       for (const [k, piece] of f.pieces.entries()) {
         const [ax, ay] = at(root + ((tip - root) * k) / n);
         const [bx, by] = at(root + ((tip - root) * (k + 1)) / n);

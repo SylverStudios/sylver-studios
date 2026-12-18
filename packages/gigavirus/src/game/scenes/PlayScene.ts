@@ -335,6 +335,7 @@ export class PlayScene extends Phaser.Scene {
     this.dishTells = new DishTells(this, this.worldLayer);
     this.dashMarks = new DashMarks(this, this.worldLayer);
     this.tailPup = new TailPupFx(this, this.worldLayer);
+    this.pupAte = 0;
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
     this.rings = new Rings(this, this.worldLayer, 9000);

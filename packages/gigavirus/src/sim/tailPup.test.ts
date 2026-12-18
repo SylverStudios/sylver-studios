@@ -119,6 +119,7 @@ describe("Phagocyte Pup", () => {
     ).toEqual([id]);
     const eat = later.find((e) => e.type === "eat" && e.id === id);
     expect(eat?.type === "eat" && eat.byClone).toBe(true);
+    expect(later.findIndex((e) => e.type === "pupEat")).toBeLessThan(later.indexOf(eat!));
   });
 
   it("leaves it to you when you turn back inside the head start: full pay, no pup catch", () => {
