@@ -76,6 +76,9 @@ export const MUTATION_TUNING = {
     headStart: 0.8,
     /** The longest the pup waits on a cell you are closing on. */
     maxWait: 2,
+    /** The stick counts as aimed at the claim past this deflection, within `commitCone` radians of it. */
+    commitStick: 0.2,
+    commitCone: Math.PI / 4,
     /** Biomass the pup's catch pays you. */
     pay: 0.6,
     /** Swim speed as a share of your top speed. */

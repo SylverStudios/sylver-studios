@@ -2568,7 +2568,7 @@ export class Sim {
     const edibleR = this.currentEdibleRadius();
     const reach = MT.tail.reach * p.r;
     const near = this.creatures
-      .filter((c) => c !== meal && this.ordinaryCell(c) && c.r >= edibleR)
+      .filter((c) => c !== meal && this.ordinaryCell(c) && c.r >= edibleR && this.seen(c))
       .map((c) => ({ c, d: len(c.x - meal.x, c.y - meal.y) - c.r }))
       .filter((o) => o.d <= reach)
       .sort((a, b) => a.d - b.d || a.c.id - b.c.id)
@@ -2624,7 +2624,7 @@ export class Sim {
     const p = this.player;
     const m = this.mut;
     const shrunk = this.time - (this.shrunkAt.get(c.id) ?? -Infinity) <= MT.pup.flipWindow;
-    if ((!shrunk && !grew) || this.phase !== "feed" || !this.ordinaryCell(c)) {
+    if ((!shrunk && !grew) || this.phase !== "feed" || !this.ordinaryCell(c) || !this.seen(c)) {
       return;
     }
     if (len(c.x - p.x, c.y - p.y) - c.r > MT.pup.reach * p.r) {
@@ -2637,7 +2637,13 @@ export class Sim {
     m.pupClaimAt = this.time;
     m.pupShrunk = shrunk;
     m.pupGoing = false;
+    m.pupCommit = false;
     this.emit({ type: "pupClaim", id: c.id, x: c.x, y: c.y, shrunk });
+  }
+
+  /** On screen and not veiled: the only cells the Tail forks into or the Pup claims. */
+  private seen(c: Creature): boolean {
+    return touchesView(this.view, c.x, c.y, c.r) && !this.veiled(c);
   }
 
   /** Where the pup rests: on its tether behind your rear rim. */
@@ -2678,8 +2684,14 @@ export class Sim {
       if (!m.pupGoing) {
         const dx = target.x - p.x;
         const dy = target.y - p.y;
-        const closing = (p.vx * dx + p.vy * dy) / (len(dx, dy) || 1) > this.topSpeed() * 0.3;
-        if ((waited >= MT.pup.headStart && !closing) || waited >= MT.pup.maxWait) {
+        const d = len(dx, dy) || 1;
+        const closing = (p.vx * dx + p.vy * dy) / d > this.topSpeed() * 0.3;
+        const stick = len(p.moveX, p.moveY);
+        const aimed =
+          stick >= MT.pup.commitStick &&
+          (p.moveX * dx + p.moveY * dy) / (stick * d) >= Math.cos(MT.pup.commitCone);
+        m.pupCommit = aimed && (m.pupCommit || waited < MT.pup.headStart);
+        if ((waited >= MT.pup.headStart && !closing && !m.pupCommit) || waited >= MT.pup.maxWait) {
           m.pupGoing = true;
           this.emit({ type: "pupGo", id: target.id });
         }

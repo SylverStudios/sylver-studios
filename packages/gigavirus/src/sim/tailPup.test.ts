@@ -103,9 +103,55 @@ describe("Phage Tail", () => {
     expect(forks(pounce(sim))).toEqual([[a.id]]);
     expect(hazard.r).toBe(hazardR);
   });
+
+  it("forks only into cells on screen: an off-screen nearer cell never displaces a visible one", () => {
+    const sim = quietSim(["tail", "pup"]);
+    sim.setPlayerRadius(53);
+    sim.setTouchInput(true);
+    const w = sim.cameraShort();
+    const h = (w * 681) / 393;
+    sim.setView({ x: -w / 2, y: -h / 2, w, h });
+    const off = held(sim.debugSpawn("amoeba", w / 2 + 54.5 + 32, 0, 54.5));
+    const near = held(sim.debugSpawn("amoeba", 71, -150, 54.5));
+    const third = held(sim.debugSpawn("amoeba", 62, 316, 54.5));
+    held(sim.debugSpawn("coccus", 62, 0, 9));
+    sim.step(dt, { moveX: 1, moveY: 0, lunge: true });
+    const events = sim.drainEvents();
+    expect(forks(events)).toEqual([[near.id, third.id]]);
+    expect(off.r).toBe(54.5);
+    expect(events.some((e) => e.type === "pupClaim" && e.id === off.id)).toBe(false);
+  });
 });
 
 describe("Phagocyte Pup", () => {
+  it("holds off while you steer at the claim, begun inside the head start, until you reach it", () => {
+    const sim = quietSim(["tail", "pup"]);
+    const p = sim.player;
+    sim.setPlayerRadius(40);
+    sim.setTouchInput(true);
+    const w = sim.cameraShort();
+    const h = (w * 681) / 393;
+    const cell = held(sim.debugSpawn("amoeba", 200, 112, 40.6));
+    stepN(sim, 1);
+    held(sim.debugSpawn("coccus", p.x + p.r + 16, p.y, 12));
+    const events: Array<SimEvent> = [];
+    for (let i = 0; i < 180 && cell.alive; i++) {
+      sim.setView({ x: p.x - w / 2, y: p.y - h / 2, w, h });
+      const d = Math.hypot(cell.x - p.x, cell.y - p.y);
+      const aim = i >= Math.round(0.6 / dt);
+      sim.step(dt, {
+        moveX: aim ? (cell.x - p.x) / d : i < 4 ? 1 : 0,
+        moveY: aim ? (cell.y - p.y) / d : 0,
+        lunge: i === 0,
+      });
+      events.push(...sim.drainEvents());
+    }
+    expect(events.some((e) => e.type === "pupClaim" && e.id === cell.id)).toBe(true);
+    expect(events.some((e) => e.type === "pupGo" || e.type === "pupEat")).toBe(false);
+    const eat = events.find((e) => e.type === "eat" && e.id === cell.id);
+    expect(eat?.type === "eat" && !eat.byClone).toBe(true);
+  });
+
   it("claims a cell the Tail made edible and, when you keep away, takes it after your head start at reduced pay", () => {
     const { sim, cell } = flipSetup();
     const id = cell.id;

@@ -43,6 +43,8 @@ export interface MutationState {
   /** The claim came from a shrink, not your own outgrowth. */
   pupShrunk: boolean;
   pupGoing: boolean;
+  /** You turned the stick toward the claim inside the head start and have kept it there. */
+  pupCommit: boolean;
   /** Big Game: a smaller personal meal primed the next big one. */
   bigPrimed: boolean;
 }
@@ -93,6 +95,7 @@ export function newMutationState(): MutationState {
     pupClaimAt: 0,
     pupShrunk: false,
     pupGoing: false,
+    pupCommit: false,
     bigPrimed: false,
   };
 }
