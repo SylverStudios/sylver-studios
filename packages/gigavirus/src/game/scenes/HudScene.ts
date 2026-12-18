@@ -2268,6 +2268,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       color,
       fit: L.w * 0.78,
     });
+    t.setDepth(DEPTH.over);
     this.callouts.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
