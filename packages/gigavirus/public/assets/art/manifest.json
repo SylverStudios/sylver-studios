@@ -1499,5 +1499,136 @@
     "loop": false,
     "originX": 1,
     "originY": 20
+  },
+  {
+    "key": "ui.card.legendary",
+    "file": "ui.card.legendary.png",
+    "type": "image",
+    "frameWidth": 36,
+    "frameHeight": 36,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "slice": 12
+  },
+  {
+    "key": "fx.card.legendary.reveal",
+    "file": "fx.card.legendary.reveal.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6,
+    "fps": 12,
+    "loop": false
+  },
+  {
+    "key": "body.mut.gigantism",
+    "file": "body.mut.gigantism.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "body.mut.enzymes",
+    "file": "body.mut.enzymes.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "body.mut.receptor",
+    "file": "body.mut.receptor.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 2,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "body.mut.chain",
+    "file": "body.mut.chain.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "body.mut.twitch",
+    "file": "body.mut.twitch.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "body.mut.metabolism",
+    "file": "body.mut.metabolism.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "body.mut.chemotaxis",
+    "file": "body.mut.chemotaxis.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "body.mut.adrenaline",
+    "file": "body.mut.adrenaline.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 2,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "body.mut.singularity",
+    "file": "body.mut.singularity.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 2,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "ui.portrait.frame",
+    "file": "ui.portrait.frame.png",
+    "type": "image",
+    "frameWidth": 24,
+    "frameHeight": 24,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "slice": 8
   }
 ]
