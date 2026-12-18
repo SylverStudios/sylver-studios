@@ -36,13 +36,15 @@ const VOLLEY = "boss.macrophage.volley";
 const ENRAGE = "boss.macrophage.enrage";
 const CALL_WALL = "mob.vein.neutrophil";
 const CALL_LOAD = "fx.macrophage.call.load";
-/** STAND-IN for fx.macrophage.call.puff: soft specks along her shoulder's line to the wall source. */
-const CALL_PUFF = [0.1, 0.25, 0.4, 0.55] as const;
-/** Call's sounds; until they are generated the retired bud cues stand in, pitched up. */
+const CALL_PUFF = "fx.macrophage.call.puff";
+/** How far along her shoulder's line to the wall source the puff drifts over its frames. */
+const CALL_PUFF_REACH = 0.35;
 const CALL_CHARGE = "sfx.macrophage.call";
 const CALL_FIRE = "sfx.macrophage.call.net";
-const CALL_CHARGE_STAND_IN = "sfx.macrophage.bud.charge";
-const CALL_FIRE_STAND_IN = "sfx.macrophage.bud.release";
+/** The loading mesh's dark plum edge, in CSS pixels, drawn as offset silhouettes behind it. */
+const CALL_EDGE_PX = 1.15;
+const CALL_EDGE = 0x3a_1a_4a;
+const CALL_EDGE_DIRS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (i * Math.PI) / 4);
 const PINCH_KEY = "fx.macrophage.pinch";
 const REACH = "boss.macrophage.reach";
 const PORT = "boss.macrophage.port";
@@ -227,6 +229,16 @@ export class VeinFx {
   private bossWindup: PlayHandle | null = null;
   private callWall: Phaser.GameObjects.Image | null = null;
   private callNet: Phaser.GameObjects.Image | null = null;
+  private readonly callEdge: Array<Phaser.GameObjects.Image> = [];
+  private puff: {
+    img: Phaser.GameObjects.Image;
+    t: number;
+    sx: number;
+    sy: number;
+    tx: number;
+    ty: number;
+  } | null = null;
+  private zoom = 1;
   private pinch: Phaser.GameObjects.Image | null = null;
   private pinchBearing = 0;
   private pinchAim = 0;
@@ -250,6 +262,8 @@ export class VeinFx {
 
   update(dt: number, sim: Sim, view: ViewRect, zoom: number): void {
     this.sim = sim;
+    this.zoom = zoom;
+    this.placePuff(dt);
     this.placeCall(sim);
     this.placePinch(sim);
     this.placeArm(sim);
@@ -369,29 +383,14 @@ export class VeinFx {
                   : e.kind === "call"
                     ? CALL_CHARGE
                     : "sfx.macrophage.volley.charge",
-            e.kind === "call" ? CALL_CHARGE_STAND_IN : "sfx.enemy.alert",
+            "sfx.enemy.alert",
             {},
-            e.kind === "call"
-              ? { rate: 1.25, volume: 0.75 }
-              : { rate: e.kind === "lunge" ? 0.7 : e.kind === "reach" ? 0.8 : 0.9 },
+            { rate: e.kind === "lunge" ? 0.7 : e.kind === "reach" ? 0.8 : 0.9 },
           );
           d.trauma(0.12);
           const c = e.kind === "call" ? sim?.creatureById(e.id) : undefined;
           if (c) {
-            const a = Math.atan2(e.y - c.y, e.x - c.x);
-            const sx = c.x + Math.cos(a) * c.r;
-            const sy = c.y + Math.sin(a) * c.r;
-            for (const f of CALL_PUFF) {
-              d.particles.burst(
-                sx + (e.x - sx) * f,
-                sy + (e.y - sy) * f,
-                3,
-                SPECIES.callNet.colors,
-                30,
-                Math.max(1.5, c.r * 0.03),
-                0.5 + f,
-              );
-            }
+            this.startPuff(c, e.x, e.y);
           }
         } else {
           const tell = WIND_UP[e.kind];
@@ -459,7 +458,7 @@ export class VeinFx {
         }
         const burstFire = e.kind === "burst" && services.audio.has("sfx.macrophage.burst.fire");
         if (e.kind === "call") {
-          playOr(CALL_FIRE, CALL_FIRE_STAND_IN, {}, { rate: 1.3, volume: 0.85 });
+          playOr(CALL_FIRE, "sfx.mote", {}, { rate: 1.3, volume: 0.85 });
           d.particles.burst(e.x, e.y, 10, SPECIES.callNet.colors, 110, 2, 0.4);
           break;
         }
@@ -569,10 +568,53 @@ export class VeinFx {
   }
 
   /**
+   * fx.macrophage.call.puff: one short cytokine puff leaving her shoulder toward the wall
+   * source when a Call starts, +X along that line, drifting a little way out over its frames.
+   */
+  private startPuff(c: Creature, tx: number, ty: number): void {
+    if (!services.art.has(CALL_PUFF)) {
+      return;
+    }
+    const art = services.art.get(CALL_PUFF);
+    const a = Math.atan2(ty - c.y, tx - c.x);
+    const sx = c.x + Math.cos(a) * c.r;
+    const sy = c.y + Math.sin(a) * c.r;
+    this.puff?.img.destroy();
+    const img = this.scene.add.image(sx, sy, art.tex, 0);
+    img.setOrigin(art.originX, art.originY);
+    img.setRotation(a);
+    img.setScale((c.r * 0.35) / Math.max(1, art.fw / 2));
+    img.setDepth(999);
+    this.layer.add(img);
+    this.puff = { img, t: 0, sx, sy, tx, ty };
+  }
+
+  private placePuff(dt: number): void {
+    const q = this.puff;
+    if (!q) {
+      return;
+    }
+    const art = services.art.get(CALL_PUFF);
+    q.t += dt;
+    const f = Math.floor(q.t * art.fps);
+    if (f >= art.frames) {
+      q.img.destroy();
+      this.puff = null;
+      return;
+    }
+    const k = (q.t * art.fps) / art.frames;
+    q.img.setFrame(f);
+    q.img.setPosition(
+      q.sx + (q.tx - q.sx) * CALL_PUFF_REACH * k,
+      q.sy + (q.ty - q.sy) * CALL_PUFF_REACH * k,
+    );
+  }
+
+  /**
    * Call's source: the shipped mob.vein.neutrophil sunk in the wall outside the play surface,
-   * leaning to the net's first heading and turn, swelling through the tell and taut from the
-   * lock. The net loads at its front, curling and leaning into the side it will turn to:
-   * STAND-IN for fx.macrophage.call.load until generated.
+   * swelling through the tell and drawn back opposite the bend by up to one net radius, while
+   * the net loads at the launch point curling and leaning into the side it will turn to, with
+   * a dark plum edge so the bend reads at phone size. Launch point and hitbox are the sim's.
    */
   private placeCall(sim: Sim): void {
     const mac = macrophageOf(sim.boss);
@@ -580,6 +622,9 @@ export class VeinFx {
     if (!q) {
       this.callWall?.setVisible(false);
       this.callNet?.setVisible(false);
+      for (const e of this.callEdge) {
+        e.setVisible(false);
+      }
       return;
     }
     const art = services.art.get(CALL_WALL);
@@ -592,11 +637,16 @@ export class VeinFx {
     }
     const load = 1 - MACROPHAGE.callLock / MACROPHAGE.callTell;
     const u = Math.min(1, q.k / load);
+    const side = Math.sign(q.turn) || 1;
+    const hit = sim.player.r * MACROPHAGE.callR;
     const r = sim.player.r * (0.75 + 0.35 * u);
     const d = len(q.wx, q.wy) || 1;
     const out = r * (0.85 - 0.45 * u);
-    img.setPosition(q.wx + (q.wx / d) * out, q.wy + (q.wy / d) * out);
-    img.setRotation(q.h0 + Math.sign(q.turn) * 0.35 * u);
+    const back = hit * u;
+    const px = -Math.sin(q.h0) * side;
+    const py = Math.cos(q.h0) * side;
+    img.setPosition(q.wx + (q.wx / d) * out - px * back, q.wy + (q.wy / d) * out - py * back);
+    img.setRotation(q.h0 - side * 0.35 * u);
     img.setScale(r / art.bodyRadius);
     img.setDepth(999);
     img.setVisible(true);
@@ -611,14 +661,33 @@ export class VeinFx {
       this.layer.add(net);
       this.callNet = net;
     }
-    const nr = sim.player.r * MACROPHAGE.callR * (0.5 + 0.5 * u);
-    const lean = Math.sign(q.turn) * 0.45 * u;
-    net.setFrame(q.k >= load ? 2 : q.k >= load / 2 ? 1 : 0);
+    const nr = hit * (0.5 + 0.5 * u);
+    const lean = side * 0.45 * u;
+    const nx = q.wx + Math.cos(q.h0 + lean) * nr * 0.6 * u;
+    const ny = q.wy + Math.sin(q.h0 + lean) * nr * 0.6 * u;
+    const frame = q.k >= load ? 2 : q.k >= load / 2 ? 1 : 0;
+    const edge = CALL_EDGE_PX / Math.max(1e-3, this.zoom / services.layout.dpr);
+    for (let i = 0; i < CALL_EDGE_DIRS.length; i++) {
+      let e = this.callEdge[i];
+      if (!e) {
+        e = this.scene.add.image(0, 0, nart.tex, 0);
+        e.setOrigin(nart.originX, nart.originY);
+        e.setTintMode(Phaser.TintModes.FILL).setTint(CALL_EDGE);
+        this.layer.add(e);
+        this.callEdge[i] = e;
+      }
+      const a = CALL_EDGE_DIRS[i];
+      e.setFrame(frame);
+      e.setFlipY(q.turn < 0);
+      e.setPosition(nx + Math.cos(a) * edge, ny + Math.sin(a) * edge);
+      e.setRotation(q.h0 + lean);
+      e.setScale(nr / nart.bodyRadius);
+      e.setDepth(999.4);
+      e.setVisible(true);
+    }
+    net.setFrame(frame);
     net.setFlipY(q.turn < 0);
-    net.setPosition(
-      q.wx + Math.cos(q.h0 + lean) * nr * 0.6 * u,
-      q.wy + Math.sin(q.h0 + lean) * nr * 0.6 * u,
-    );
+    net.setPosition(nx, ny);
     net.setRotation(q.h0 + lean);
     net.setScale(nr / nart.bodyRadius);
     net.setDepth(999.5);

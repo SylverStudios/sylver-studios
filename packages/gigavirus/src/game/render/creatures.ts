@@ -548,7 +548,7 @@ export class CreatureRenderer {
       v.hold -= dt;
       pulse = 1;
       color = lerpColor(COLORS.danger, 0xff_ff_ff, 0.5 + 0.5 * Math.sin(t * 16));
-    } else if (c.species.id === "burstDrop") {
+    } else if (c.species.id === "burstDrop" || c.species.id === "callNet") {
       pulse = 0.5 + 0.5 * Math.sin(t * flickerRate(22) + v.phase);
       color = lerpColor(0xd6_3a_1f, COLORS.danger, pulse);
     } else if (c.species.hazard) {

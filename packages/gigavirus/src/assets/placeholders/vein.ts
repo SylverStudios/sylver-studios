@@ -32,7 +32,6 @@ const PLUM = ramp("#24040f", "#480a1e", "#6c1230", "#8e1e40", "#ac3252", "#d0647
 const NEUTRO = ramp("#40141e", "#8a4650", "#b87272", "#dc9e90", "#f4c8b4", "#fff0e2");
 const LOBE = ramp("#2a0410", "#560a20", "#801430", "#a82640", "#c84a5a");
 const GRANULE = ramp("#7a3c0c", "#d08a24", "#f6c050", "#fff0b0");
-const NET = ramp("#9aa81a", "#e6f03a", "#5a6010", "#7a7a3a");
 const BCELL = ramp("#40220e", "#9a6430", "#cc9850", "#e8c47e", "#f8e4b4", "#fffbea");
 const BNUC = ramp("#2e0a10", "#5a1820", "#843030", "#a84a40", "#c86a54");
 const RECEPTOR = ramp("#4a2a10", "#c8862e", "#f4c470", "#fff0cc");
@@ -898,66 +897,7 @@ function veinParticulate(): Sheet {
   };
 }
 
-/** A crumpled acid-yellow mesh of radius `rad` round (cx, cy), with dim loose strands out to `fringe`. */
-function netMesh(r: Raster, cx: number, cy: number, rad: number, fringe: number, f: number): void {
-  r.paint((x, y, cur) => {
-    const dx = x + 0.5 - cx;
-    const dy = y + 0.5 - cy;
-    const d = Math.hypot(dx, dy);
-    const a = Math.atan2(dy, dx);
-    const crumple = rad * (0.88 + Math.sin(a * 5 + f) * 0.12);
-    if (d <= crumple) {
-      const mesh = (x + y + f) % 5 === 0 || (x - y + 60 + f) % 5 === 0;
-      return mesh ? NET[1] : d < rad * 0.45 ? NET[0] : cur || undefined;
-    }
-    if (d <= crumple + 1.5) {
-      return NET[2];
-    }
-    const strand = Math.abs(Math.sin(a * 7 + f * 0.7)) > 0.93;
-    return d <= fringe && strand ? NET[3] : cur || undefined;
-  });
-}
-
-/** STAND-IN for fx.macrophage.call.net: a crumpled acid-yellow mesh with a dim strand fringe to 1.6x its hit edge, +X its heading. */
-function callNet(): Sheet {
-  const frames: Array<Raster> = [];
-  for (let f = 0; f < 2; f++) {
-    const r = new Raster(48, 48);
-    netMesh(r, 24, 24, 12, 19, f);
-    frames.push(r);
-  }
-  return animated(frames, 8, 12);
-}
-
-/**
- * STAND-IN for fx.macrophage.call.load: the net loading at the wall cell's front, +X its
- * first heading, curling toward +Y (the side it will turn to; mirrored for the other turn):
- * a bud, a half-unfurled lean, and the taut curl held from the lock.
- */
-function callLoad(): Sheet {
-  const frames: Array<Raster> = [];
-  for (let f = 0; f < 3; f++) {
-    const r = new Raster(48, 48);
-    const rad = [6, 9, 12][f];
-    const bend = [0.25, 0.6, 1][f];
-    for (let t = 0; t <= 1; t += 0.02) {
-      const a = t * 1.6 * bend;
-      const x = 24 + Math.sin(a) * 18 * (0.6 + 0.4 * bend);
-      const y = 24 + (1 - Math.cos(a)) * 18 * (0.6 + 0.4 * bend);
-      r.set(Math.round(x), Math.round(y), f === 2 ? NET[1] : NET[3]);
-      if (f === 2) {
-        r.set(Math.round(x), Math.round(y) + 1, NET[3]);
-      }
-    }
-    netMesh(r, 24, 24, rad, rad + 4, f);
-    frames.push(r);
-  }
-  return animated(frames, 0, 12, false);
-}
-
 export const VEIN = {
-  "fx.macrophage.call.net": callNet,
-  "fx.macrophage.call.load": callLoad,
   "mob.vein.platelet": platelet,
   "mob.vein.clot": clot,
   "mob.vein.redcell": redcell,

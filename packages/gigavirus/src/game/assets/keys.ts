@@ -56,7 +56,6 @@ export function wantsOutline(key: string): boolean {
     key.startsWith("boss.") ||
     key === "fx.macrophage.burst.drop" ||
     key === "fx.macrophage.call.net" ||
-    key === "fx.macrophage.call.load" ||
     framedOutline(key)
   );
 }
