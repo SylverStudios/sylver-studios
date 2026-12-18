@@ -620,6 +620,7 @@ export class Sim {
     if (dt <= 0) {
       return;
     }
+    this.procs.feed = this.phase === "feed";
     this.time += dt;
     const p = this.player;
     const active = this.fighting();
@@ -2428,6 +2429,7 @@ export class Sim {
   private chainBurst(x: number, y: number): void {
     const n = Math.min(MT.chain.virions, MT.chain.maxLive - this.virions.length);
     if (n <= 0) {
+      this.procs.burstBlocked("maxLive");
       return;
     }
     const base = this.mutRng.angle();
@@ -2445,7 +2447,7 @@ export class Sim {
         life: MT.chain.life,
       });
     }
-    this.procs.burst(this.virions.slice(this.virions.length - n));
+    this.procs.burst(this.virions.slice(this.virions.length - n), MT.chain.virions);
     this.emit({ type: "chainBurst", x, y, count: n });
   }
 

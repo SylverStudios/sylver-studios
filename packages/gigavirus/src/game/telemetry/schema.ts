@@ -332,9 +332,21 @@ export interface EventFields {
   /**
    * Proc bookkeeping for the stage, logged and not enforced: per card (`chain`, `singularity`,
    * `spore`, `aura`, ...) its rolls, what fired and what the proposed rules would have allowed;
-   * meals by owner and parentage; effect hits by link depth; and shadow-cap overruns.
+   * meals by owner and parentage; effect hits by link depth; and shadow-cap overruns. The feed*
+   * fields repeat them for the feed phase alone. final is false for a stage still open when the
+   * page was hidden (a later row for the same stage supersedes it).
    */
-  procs: { cards: Record<string, Counts>; meals: Counts; depth: Counts; shadow: Counts };
+  procs: {
+    cards: Record<string, Counts>;
+    meals: Counts;
+    depth: Counts;
+    shadow: Counts;
+    feedCards: Record<string, Counts>;
+    feedMeals: Counts;
+    feedDepth: Counts;
+    feedShadow: Counts;
+    final: boolean;
+  };
   stageEnd: StageSummary;
   /** The open stage so far, sent when the page is hidden; the last one stands in if no stageEnd follows. */
   stagePart: StageSummary;
@@ -638,7 +650,17 @@ export const EVENT_SPECS = {
     workHi: "num",
     draws: "num",
   },
-  procs: { cards: "nested", meals: "counts", depth: "counts", shadow: "counts" },
+  procs: {
+    cards: "nested",
+    meals: "counts",
+    depth: "counts",
+    shadow: "counts",
+    feedCards: "nested",
+    feedMeals: "counts",
+    feedDepth: "counts",
+    feedShadow: "counts",
+    final: "bool",
+  },
   stageEnd: SUMMARY,
   stagePart: SUMMARY,
   runEnd: {

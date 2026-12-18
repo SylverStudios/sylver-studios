@@ -8,6 +8,9 @@ import type { Creature } from "./types.ts";
  */
 
 /** Who started a chain: the player's own meal or press, a helper's meal, or a timer-driven effect. */
+/** The parts of a creature the log reads. */
+export type ProcBody = Pick<Creature, "id" | "r">;
+
 export type ProcRoot = "player" | "helper" | "passive";
 
 /** Where one effect came from. Depth 0 is the player's action; each derived effect adds one. */
@@ -15,6 +18,17 @@ export interface Prov {
   card: string;
   depth: number;
   root: ProcRoot;
+}
+
+/**
+ * Everything that has ever shrunk one body: its first root, every card family and root that
+ * touched it, and the deepest link. A later effect adds to the history and never replaces it.
+ */
+export interface Ancestry {
+  firstRoot: ProcRoot;
+  roots: Set<ProcRoot>;
+  families: Set<string>;
+  depth: number;
 }
 
 export type Tally = Record<string, number>;
@@ -27,26 +41,57 @@ export const PROC_RULES = {
   bigMeal: 0.6,
   /** Trailing window for the secondary-shrink cap, in sim seconds. */
   shrinkWindowS: 1,
-  /** Share of a body's window-start mass that secondary effects may remove inside one window. */
+  /** Share of a body's mass at the start of the trailing window that secondary effects may remove. */
   shrinkCapMass: 0.25,
 } as const;
 
 /** Effects that fire on their own clock, not on a player action. */
 const PASSIVE: ReadonlySet<string> = new Set(["nova", "aura"]);
 
+/**
+ * A true trailing window of mass lost by one body: every loss inside the last `windowS` of sim
+ * time counts, measured against the body's mass just before the oldest of them.
+ */
+export class TrailingLoss {
+  private readonly losses: Array<{ t: number; before: number; lost: number }> = [];
+
+  constructor(private readonly windowS: number) {}
+
+  /** Records a loss at `t` and returns the share of window-start mass lost in the trailing window. */
+  add(t: number, before: number, after: number): number {
+    const lost = Math.max(0, before - after);
+    this.losses.push({ t, before, lost });
+    while (this.losses.length > 0 && t - this.losses[0].t > this.windowS) {
+      this.losses.shift();
+    }
+    const start = this.losses[0].before;
+    let sum = 0;
+    for (const l of this.losses) {
+      sum += l.lost;
+    }
+    return start > 0 ? sum / start : 0;
+  }
+}
+
 interface Meal {
-  prov?: Prov;
+  ancestry?: Ancestry;
   root: ProcRoot;
   depth: number;
   firstPounce: boolean;
   big: boolean;
 }
 
-interface Window {
-  t0: number;
-  mass0: number;
-  lost: number;
+interface Body {
+  window: TrailingLoss;
   over: boolean;
+}
+
+/** One phase's tallies. */
+interface Book {
+  cards: Map<string, Tally>;
+  meals: Tally;
+  depth: Tally;
+  shadow: Tally;
 }
 
 export interface ProcSnapshot {
@@ -60,33 +105,63 @@ function bump(t: Tally, key: string, n = 1): void {
   t[key] = (t[key] ?? 0) + n;
 }
 
+function mealsOf(b: Book): Tally {
+  return b.meals;
+}
+
+function newBook(): Book {
+  return { cards: new Map(), meals: {}, depth: {}, shadow: {} };
+}
+
+function snap(b: Book): ProcSnapshot {
+  return {
+    cards: Object.fromEntries([...b.cards].map(([k, v]) => [k, { ...v }])),
+    meals: { ...b.meals },
+    depth: { ...b.depth },
+    shadow: { ...b.shadow },
+  };
+}
+
 export class ProcLog {
-  private readonly cards = new Map<string, Tally>();
-  private readonly meals: Tally = {};
-  private readonly depth: Tally = {};
-  private readonly shadow: Tally = {};
-  /** The last effect that shrank each body, so a later meal of it knows its parent. */
-  private readonly marks = new Map<number, Prov>();
+  private readonly all = newBook();
+  private readonly feedBook = newBook();
+  /** True while the stage is in its feed; the sim sets it each step. */
+  feed = true;
+  private readonly ancestry = new Map<number, Ancestry>();
+  private readonly bodies = new Map<number, Body>();
   private readonly virions = new WeakMap<VirionState, Prov>();
-  private readonly windows = new Map<number, Window>();
   private meal: Meal | undefined;
   private hitBy: Prov | undefined;
   private pounceDash = -1;
 
   constructor(readonly enabled = true) {}
 
-  private card(id: string): Tally {
-    let t = this.cards.get(id);
-    if (!t) {
-      t = {};
-      this.cards.set(id, t);
+  private bump(key: (b: Book) => Tally, k: string, n = 1): void {
+    bump(key(this.all), k, n);
+    if (this.feed) {
+      bump(key(this.feedBook), k, n);
     }
-    return t;
+  }
+
+  private cardBump(card: string, k: string, n = 1): void {
+    for (const b of this.feed ? [this.all, this.feedBook] : [this.all]) {
+      let t = b.cards.get(card);
+      if (!t) {
+        t = {};
+        b.cards.set(card, t);
+      }
+      bump(t, k, n);
+    }
+  }
+
+  /** What has shrunk a body so far, if anything. */
+  ancestryOf(id: number): Ancestry | undefined {
+    return this.ancestry.get(id);
   }
 
   /** A meal starts resolving; `dash` is the run's DASH count, so one DASH's first pounce is known. */
   beginMeal(
-    c: Creature,
+    c: ProcBody,
     helper: boolean,
     pulled: boolean,
     pounce: boolean,
@@ -96,30 +171,32 @@ export class ProcLog {
     if (!this.enabled) {
       return;
     }
-    const prov = this.marks.get(c.id);
+    const ancestry = this.ancestry.get(c.id);
     const root: ProcRoot = helper ? "helper" : "player";
     const firstPounce = pounce && this.pounceDash !== dash;
     if (firstPounce) {
       this.pounceDash = dash;
     }
     const big = c.r >= PROC_RULES.bigMeal * preR;
-    this.meal = { prov, root, depth: prov ? prov.depth : 0, firstPounce, big };
-    bump(this.meals, root);
+    this.meal = { ancestry, root, depth: ancestry ? ancestry.depth : 0, firstPounce, big };
+    this.bump(mealsOf, root);
     if (pulled) {
-      bump(this.meals, "pulled");
+      this.bump(mealsOf, "pulled");
     }
     if (pounce) {
-      bump(this.meals, "pounce");
+      this.bump(mealsOf, "pounce");
     }
     if (firstPounce) {
-      bump(this.meals, "firstPounce");
+      this.bump(mealsOf, "firstPounce");
     }
     if (big && !helper) {
-      bump(this.meals, "big");
+      this.bump(mealsOf, "big");
     }
-    if (prov) {
-      bump(this.meals, `from:${prov.card}`);
-      bump(this.card(prov.card), "meals");
+    if (ancestry) {
+      for (const family of ancestry.families) {
+        this.bump(mealsOf, `from:${family}`);
+        this.cardBump(family, "meals");
+      }
     }
   }
 
@@ -127,33 +204,36 @@ export class ProcLog {
     this.meal = undefined;
   }
 
-  /** Chain Lysis rolled on the meal now resolving; logs what the proposed rule would have done. */
-  chainRoll(fired: boolean): void {
+  /** Chain Lysis rolled on the meal now resolving: `won` is the roll; the burst reports itself. */
+  chainRoll(won: boolean): void {
     const m = this.meal;
     if (!this.enabled || !m) {
       return;
     }
-    const t = this.card("chain");
-    bump(t, "rolls");
-    if (fired) {
-      bump(t, "fired");
-    }
     let rule: string;
     if (m.root !== "player") {
       rule = "ruleNoHelper";
-    } else if (m.prov?.card === "chain") {
+    } else if (m.ancestry?.families.has("chain")) {
       rule = "ruleNoKid";
     } else if (!m.firstPounce && !m.big) {
       rule = "ruleNotEligible";
     } else {
       rule = m.firstPounce ? "ruleFirstPounce" : "ruleBig";
     }
-    bump(t, rule);
-    if (fired && (rule === "ruleFirstPounce" || rule === "ruleBig")) {
-      bump(t, "ruleFired");
+    this.cardBump("chain", "rolls");
+    this.cardBump("chain", rule);
+    if (won) {
+      this.cardBump("chain", "won");
+      if (rule === "ruleFirstPounce" || rule === "ruleBig") {
+        this.cardBump("chain", "ruleWon");
+      }
     }
-    if (fired && m.depth + 1 > PROC_RULES.depthCap) {
-      bump(this.shadow, "overDepth");
+  }
+
+  /** A won Chain roll launched nothing: `reason` names what stopped it. */
+  burstBlocked(reason: string): void {
+    if (this.enabled) {
+      this.cardBump("chain", `blocked:${reason}`);
     }
   }
 
@@ -163,10 +243,9 @@ export class ProcLog {
     if (!this.enabled || !m) {
       return;
     }
-    const t = this.card("singularity");
-    bump(t, "charge");
+    this.cardBump("singularity", "charge");
     if (m.root !== "player") {
-      bump(t, "chargeHelper");
+      this.cardBump("singularity", "chargeHelper");
     }
   }
 
@@ -175,13 +254,12 @@ export class ProcLog {
     if (!this.enabled) {
       return;
     }
-    const t = this.card("singularity");
-    bump(t, "pulls");
-    bump(t, "pulled", count);
+    this.cardBump("singularity", "pulls");
+    this.cardBump("singularity", "pulled", count);
   }
 
-  /** Chain Lysis launched these virions from the meal now resolving. */
-  burst(launched: ReadonlyArray<VirionState>): void {
+  /** Chain Lysis launched these virions (`wanted` before the live cap) from the meal now resolving. */
+  burst(launched: ReadonlyArray<VirionState>, wanted: number): void {
     if (!this.enabled) {
       return;
     }
@@ -190,8 +268,15 @@ export class ProcLog {
     for (const v of launched) {
       this.virions.set(v, prov);
     }
-    bump(this.card("chain"), "virions", launched.length);
-    bump(this.depth, `chain:${prov.depth}`);
+    this.cardBump("chain", "launched");
+    this.cardBump("chain", "virions", launched.length);
+    if (launched.length < wanted) {
+      this.cardBump("chain", "trimmed:maxLive");
+    }
+    this.bump((b) => b.depth, `chain:${prov.depth}`);
+    if (prov.depth > PROC_RULES.depthCap) {
+      this.bump((b) => b.shadow, "overDepth");
+    }
   }
 
   /** A virion is about to strike; the shrink that follows inherits its parentage. */
@@ -201,8 +286,24 @@ export class ProcLog {
     }
   }
 
+  private mark(id: number, prov: Prov): void {
+    const a = this.ancestry.get(id);
+    if (!a) {
+      this.ancestry.set(id, {
+        firstRoot: prov.root,
+        roots: new Set([prov.root]),
+        families: new Set([prov.card]),
+        depth: prov.depth,
+      });
+      return;
+    }
+    a.roots.add(prov.root);
+    a.families.add(prov.card);
+    a.depth = Math.max(a.depth, prov.depth);
+  }
+
   /** A body lost mass to a mutation effect (`massBefore` and `massAfter` are r²). */
-  shrink(c: Creature, source: string, massBefore: number, massAfter: number, time: number): void {
+  shrink(c: ProcBody, source: string, massBefore: number, massAfter: number, time: number): void {
     if (!this.enabled) {
       return;
     }
@@ -211,53 +312,57 @@ export class ProcLog {
         ? this.hitBy
         : { card: source, depth: 1, root: PASSIVE.has(source) ? "passive" : "player" };
     this.hitBy = undefined;
-    this.marks.set(c.id, prov);
-    const t = this.card(source);
-    bump(t, "hits");
-    bump(this.depth, `d${prov.depth}`);
+    this.mark(c.id, prov);
+    this.cardBump(source, "hits");
+    this.bump((b) => b.depth, `d${prov.depth}`);
     if (prov.depth > PROC_RULES.depthCap) {
-      bump(this.shadow, "overDepth");
+      this.bump((b) => b.shadow, "overDepth");
     }
     this.window(c.id, massBefore, massAfter, time);
   }
 
-  /** Toxin Aura drained a body this frame; only its parentage is kept, not every frame's tick. */
-  drain(c: Creature, massBefore: number, massAfter: number, time: number): void {
+  /** Toxin Aura drained a body this frame. */
+  drain(c: ProcBody, massBefore: number, massAfter: number, time: number): void {
     if (!this.enabled) {
       return;
     }
-    if (this.marks.get(c.id)?.card !== "aura") {
-      this.marks.set(c.id, { card: "aura", depth: 1, root: "passive" });
-      bump(this.card("aura"), "bodies");
+    if (!this.ancestry.get(c.id)?.families.has("aura")) {
+      this.cardBump("aura", "bodies");
     }
+    this.mark(c.id, { card: "aura", depth: 1, root: "passive" });
     this.window(c.id, massBefore, massAfter, time);
   }
 
   private window(id: number, massBefore: number, massAfter: number, time: number): void {
-    let w = this.windows.get(id);
-    if (!w || time - w.t0 > PROC_RULES.shrinkWindowS) {
-      w = { t0: time, mass0: massBefore, lost: 0, over: false };
-      this.windows.set(id, w);
+    let b = this.bodies.get(id);
+    if (!b) {
+      b = { window: new TrailingLoss(PROC_RULES.shrinkWindowS), over: false };
+      this.bodies.set(id, b);
     }
-    w.lost += Math.max(0, massBefore - massAfter);
-    if (!w.over && w.lost > PROC_RULES.shrinkCapMass * w.mass0) {
-      w.over = true;
-      bump(this.shadow, "overShrink");
+    const share = b.window.add(time, massBefore, massAfter);
+    if (share > PROC_RULES.shrinkCapMass) {
+      if (!b.over) {
+        b.over = true;
+        this.bump((k) => k.shadow, "overShrink");
+      }
+    } else {
+      b.over = false;
     }
   }
 
-  /** A body left play; its marks go with it. */
+  /** A body left play; its history goes with it. */
   forget(id: number): void {
-    this.marks.delete(id);
-    this.windows.delete(id);
+    this.ancestry.delete(id);
+    this.bodies.delete(id);
   }
 
+  /** The whole stage so far. */
   snapshot(): ProcSnapshot {
-    return {
-      cards: Object.fromEntries([...this.cards].map(([k, v]) => [k, { ...v }])),
-      meals: { ...this.meals },
-      depth: { ...this.depth },
-      shadow: { ...this.shadow },
-    };
+    return snap(this.all);
+  }
+
+  /** The feed phase only. */
+  feedSnapshot(): ProcSnapshot {
+    return snap(this.feedBook);
   }
 }
