@@ -218,7 +218,7 @@ function pupProcs(sim: Sim): Record<string, number> {
 }
 
 describe("Phagocyte Pup is seen", () => {
-  it("springs out to the first bite of a feed DASH, ahead of your rim, and comes home, unpaid", () => {
+  it("draws a spring toward the first bite of a feed DASH, unpaid, while the simulated pup stays on its path", () => {
     const sim = quietSim(["pup"]);
     const p = sim.player;
     stepN(sim, 30);
@@ -227,15 +227,15 @@ describe("Phagocyte Pup is seen", () => {
     const events = stepN(sim, 1, { moveX: 1, moveY: 0, lunge: true });
     const spring = events.find((e) => e.type === "pupSpring");
     expect(spring?.type === "pupSpring" && spring.x === bx).toBe(true);
+    expect(sim.mut.pupSpringT).toBeGreaterThan(0);
+    expect(sim.mut.pupSpringX).toBeGreaterThan(p.r);
     let ahead = -Infinity;
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 40; i++) {
       events.push(...stepN(sim, 1, { moveX: 1, moveY: 0, lunge: false }));
       ahead = Math.max(ahead, sim.mut.pupX - p.x);
     }
-    expect(ahead).toBeGreaterThan(p.r);
-    events.push(...stepN(sim, 90));
-    const home = sim.pupHome();
-    expect(Math.hypot(sim.mut.pupX - home.x, sim.mut.pupY - home.y)).toBeLessThan(p.r * 0.5);
+    expect(ahead).toBeLessThan(0);
+    expect(sim.mut.pupSpringT).toBe(0);
     expect(events.filter((e) => e.type === "eat" && e.byClone)).toEqual([]);
     expect(events.some((e) => e.type === "pupEat" || e.type === "pupScrap")).toBe(false);
     expect(pupProcs(sim).springs).toBe(1);

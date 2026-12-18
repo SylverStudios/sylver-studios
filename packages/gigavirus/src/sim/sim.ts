@@ -269,6 +269,8 @@ export class Sim {
   private readonly shrunkAt = new Map<number, number>();
   /** Cells Lytic Payload shrank since the last edibility pass: their flips never count toward the growth ripple. */
   private readonly payloadFlipped = new Set<number>();
+  /** The claim you just ate yourself, so the pup's drop of it is not logged twice. */
+  private pupWon = 0;
   /** Outgrowth Rush: cells that just turned edible on screen, and when; and the ones already primed once. */
   private readonly rushFlips = new Map<number, { at: number; assisted: boolean }>();
   private readonly rushDone = new Set<number>();
@@ -2706,8 +2708,7 @@ export class Sim {
     this.procs.beginMeal(c, byClone, meal.pulled, pounce, this.run.lunges, p.r);
     if (!byClone && c.id === this.mut.pupClaim) {
       this.procs.pupLost("player");
-      this.mut.pupClaim = 0;
-      this.mut.pupGoing = false;
+      this.pupWon = c.id;
     }
     const bigGame = this.bigGamePay(meal);
     if (isSpill) {
@@ -3100,7 +3101,9 @@ export class Sim {
     if (m.pupClaim !== 0) {
       const gone = !target || !target.alive || !target.edible || this.phase !== "feed";
       if (gone || !this.ordinaryCell(target) || !this.seen(target) || this.committed(target)) {
-        this.procs.pupLost(gone ? "gone" : "unsafe");
+        if (this.pupWon !== m.pupClaim) {
+          this.procs.pupLost(gone ? "gone" : "unsafe");
+        }
         m.pupClaim = 0;
         m.pupGoing = false;
       }
@@ -3135,15 +3138,9 @@ export class Sim {
       }
     } else if (m.pupScrapLife > 0) {
       goal = { x: m.pupScrapX, y: m.pupScrapY };
-    } else if (m.pupSpringT > 0) {
-      m.pupSpringT = Math.max(0, m.pupSpringT - dt);
-      goal = { x: p.x + m.pupSpringX, y: p.y + m.pupSpringY };
     }
-    const springing = goal !== home && !m.pupGoing && m.pupScrapLife <= 0;
-    const step =
-      (springing
-        ? Math.max(this.topSpeed() * MT.pup.springSpeed, len(p.vx, p.vy) * 1.5)
-        : this.topSpeed() * MT.pup.speed) * dt;
+    m.pupSpringT = Math.max(0, m.pupSpringT - dt);
+    const step = this.topSpeed() * MT.pup.speed * dt;
     const gx = goal.x - m.pupX;
     const gy = goal.y - m.pupY;
     const gd = len(gx, gy);

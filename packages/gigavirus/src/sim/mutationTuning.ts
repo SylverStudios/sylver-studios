@@ -89,8 +89,7 @@ export const MUTATION_TUNING = {
     home: 1.7,
     /** A shrink this recent made the flip. */
     flipWindow: 0.3,
-    /** The unpaid spring toward the first bite of a feed DASH: its speed as a share of your top speed, and its longest run. */
-    springSpeed: 2,
+    /** The drawn spring toward the first bite of a feed DASH, in seconds: only the sprite and tether move, never the pup. */
     springTime: 0.45,
     /**
      * MEASURED TRIAL, off by default: on the first bite of a feed DASH with no flip claimed, one small scrap of
