@@ -41,6 +41,7 @@ import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
 import { quarterBloom } from "../render/bloomScale.ts";
+import { bloomStep } from "../render/bloomStep.ts";
 import { addBloom, ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
@@ -149,6 +150,11 @@ export class PlayScene extends Phaser.Scene {
   private edge = { v: 0 };
   private telegraph!: Phaser.GameObjects.Graphics;
   private chroma: ChromaticController | null = null;
+  /** The full-size bloom and the quarter-size one it steps down to on a slow device. */
+  private bloomStepTo: {
+    full: Phaser.Filters.ParallelFilters;
+    quarter: Phaser.Filters.ParallelFilters;
+  } | null = null;
   private colorMatrix: Phaser.Filters.ColorMatrix | null = null;
   private hitstop = 0;
   private slowmo = { v: 1 };
@@ -362,7 +368,14 @@ export class PlayScene extends Phaser.Scene {
 
     if (registerFilters(this.renderer)) {
       const { w, h, dpr } = services.layout;
-      addBloom(this.worldCam, quarterBloom(w, h, dpr));
+      const quarter = quarterBloom(w, h, dpr) || bloomStep.stepped;
+      const full = addBloom(this.worldCam, quarter);
+      this.bloomStepTo = null;
+      if (!quarter) {
+        const step = addBloom(this.worldCam, true);
+        step.setActive(false);
+        this.bloomStepTo = { full, quarter: step };
+      }
       this.chroma = new ChromaticController(this.worldCam);
       this.chroma.setActive(false);
       this.worldCam.filters.external.add(this.chroma);
@@ -515,6 +528,35 @@ export class PlayScene extends Phaser.Scene {
     }
   };
 
+  /** Steps the bloom down to the quarter-size blur, once, when gameplay stays under 30 raw fps. */
+  private watchBloom(dt: number): void {
+    const to = this.bloomStepTo;
+    if (!to) {
+      return;
+    }
+    const menu =
+      run.paused ||
+      this.drafting ||
+      this.ended ||
+      document.visibilityState !== "visible" ||
+      !document.hasFocus();
+    if (!menu && dt <= 0) {
+      return;
+    }
+    const slow = bloomStep.frame(this.game.loop.rawDelta, !menu);
+    if (!slow) {
+      return;
+    }
+    to.full.setActive(false);
+    to.quarter.setActive(true);
+    this.bloomStepTo = null;
+    telemetry.event("bloomStep", {
+      ...slow,
+      cw: this.game.canvas.width,
+      ch: this.game.canvas.height,
+    });
+  }
+
   openPause(): void {
     if (run.paused || this.drafting || this.ended) {
       return;
@@ -597,6 +639,7 @@ export class PlayScene extends Phaser.Scene {
       telemetry.frame(sim, events, deltaMs, zones, take.from);
       this.checkUnlocks();
     }
+    this.watchBloom(dt);
     this.flipTicks = Math.max(0, this.flipTicks - dtReal * 12);
     this.updateOnboarding(dtReal);
     this.applyCamera(dtReal);

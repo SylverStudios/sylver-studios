@@ -1411,6 +1411,26 @@
     "loop": false
   },
   {
+    "key": "icon.mut.tail",
+    "file": "icon.mut.tail.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.pup",
+    "file": "icon.mut.pup.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "icon.mut.twitch",
     "file": "icon.mut.twitch.png",
     "type": "image",
@@ -1806,6 +1826,58 @@
     "bodyRadius": 21
   },
   {
+    "key": "body.mut.tail",
+    "file": "body.mut.tail.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "fx.tail.fork",
+    "file": "fx.tail.fork.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 8,
+    "frames": 4,
+    "fps": 24,
+    "loop": false
+  },
+  {
+    "key": "body.pup",
+    "file": "body.pup.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 4,
+    "fps": 8,
+    "loop": true,
+    "bodyRadius": 10
+  },
+  {
+    "key": "fx.pup.tether",
+    "file": "fx.pup.tether.png",
+    "type": "image",
+    "frameWidth": 16,
+    "frameHeight": 4,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "fx.pup.claim",
+    "file": "fx.pup.claim.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 2,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "body.mut.twitch",
     "file": "body.mut.twitch.png",
     "type": "sheet",
@@ -1870,5 +1942,38 @@
     "fps": 0,
     "loop": false,
     "slice": 8
+  },
+  {
+    "key": "ui.card.common",
+    "file": "ui.card.common.png",
+    "type": "image",
+    "frameWidth": 36,
+    "frameHeight": 36,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "slice": 12
+  },
+  {
+    "key": "ui.card.rare",
+    "file": "ui.card.rare.png",
+    "type": "image",
+    "frameWidth": 36,
+    "frameHeight": 36,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "slice": 12
+  },
+  {
+    "key": "ui.card.epic",
+    "file": "ui.card.epic.png",
+    "type": "image",
+    "frameWidth": 36,
+    "frameHeight": 36,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "slice": 12
   }
 ]
