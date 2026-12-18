@@ -5,6 +5,8 @@ import type { DishTellView } from "../../sim/dishThreats.ts";
 import { PULSE } from "../../sim/rotiferPulse.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
+import { placeRail } from "../../sim/camera/rail.ts";
+import type { PlacedMark } from "../../sim/camera/rail.ts";
 import { drawRail } from "../camera/edgeRail.ts";
 import type { RailMark, RailRect } from "../camera/edgeRail.ts";
 import { services } from "../services.ts";
@@ -282,12 +284,21 @@ export class DishTells {
   }
 }
 
+const WARDEN_RAIL = "ui.rail.warden";
+/** The Warden's rail mark's tile, in CSS px. */
+const WARDEN_RAIL_CSS = 24;
+
 export class DishRail {
   private readonly g: Phaser.GameObjects.Graphics;
   private readonly marks: Array<RailMark> = [];
   private time = 0;
+  private readonly scene: Phaser.Scene;
+  private readonly layer: Phaser.GameObjects.Layer;
+  private warden: Phaser.GameObjects.Image | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
+    this.scene = scene;
+    this.layer = layer;
     this.g = scene.add.graphics().setDepth(55);
     layer.add(this.g);
   }
@@ -295,6 +306,7 @@ export class DishRail {
   update(sim: Sim, view: ViewRect, zoom: number, dt: number, visible: boolean): void {
     const g = this.g;
     g.clear();
+    this.warden?.setVisible(false);
     this.time += dt;
     const threats = sim.stageThreats;
     const phase = sim.phase;
@@ -319,6 +331,40 @@ export class DishRail {
       right: L.w - L.safe.right - inset,
       bottom: L.h - L.safe.bottom - inset,
     };
-    drawRail(g, rect, marks, this.time, dpr);
+    const own =
+      boss &&
+      !boss.edible &&
+      sim.bossCreature()?.species.id === "warden" &&
+      services.art.has(WARDEN_RAIL)
+        ? boss.key
+        : null;
+    const mine = (q: PlacedMark): boolean =>
+      own !== null && q.kind === "mother" && q.keys.includes(own);
+    drawRail(g, rect, marks, this.time, dpr, undefined, mine);
+    if (own !== null) {
+      const q = placeRail(rect, marks, dpr).find(mine);
+      if (q) {
+        this.drawWarden(q, dpr);
+      }
+    }
+  }
+
+  /** Her own rail mark: the slit eye, +X turned inward, its tile just inside the rail. */
+  private drawWarden(q: PlacedMark, dpr: number): void {
+    const art = services.art.get(WARDEN_RAIL);
+    let img = this.warden;
+    if (!img) {
+      img = this.scene.add
+        .image(0, 0, art.tex, 0)
+        .setOrigin(art.originX, art.originY)
+        .setDepth(55.1);
+      this.layer.add(img);
+      this.warden = img;
+    }
+    const size = WARDEN_RAIL_CSS * dpr;
+    img.setVisible(true);
+    img.setPosition(q.x + q.nx * size * 0.5, q.y + q.ny * size * 0.5);
+    img.setRotation(Math.atan2(q.ny, q.nx));
+    img.setScale(size / art.fw);
   }
 }
