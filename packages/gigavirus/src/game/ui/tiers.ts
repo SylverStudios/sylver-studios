@@ -1,0 +1,304 @@
+import type { Rarity } from "../../sim/mutations.ts";
+
+/** One tier's colour steps: `base` for frames, glows and fx; `light` for text on dark panels; `dark` for fills under text. */
+export interface TierColor {
+  base: number;
+  light: number;
+  dark: number;
+}
+
+/**
+ * The one source of the tier colours (RJ, 2026-12-17): Common leaf green, Rare blue, Epic purple, Legendary orange.
+ * Evolution keeps its amber so the boss reward never reads as a draft tier. These live on card frames, labels and UI
+ * only: never a body tint, rim, mark, prey or pickup colour, and never in live play.
+ */
+export const TIER: Readonly<Record<Rarity, TierColor>> = {
+  common: { base: 0x5f_c4_2a, light: 0xb6_ea_86, dark: 0x1d_48_0c },
+  rare: { base: 0x3f_8e_ff, light: 0xa8_cc_ff, dark: 0x10_33_78 },
+  epic: { base: 0xb2_5c_ff, light: 0xdd_be_ff, dark: 0x42_16_74 },
+  legendary: { base: 0xff_8c_2a, light: 0xff_cc_92, dark: 0x6a_30_00 },
+  evolution: { base: 0xff_c9_4d, light: 0xff_e6_aa, dark: 0x6b_46_10 },
+};
+
+/** The hot core inside a Legendary's shine: a gold-white that reads as heat on top of the orange. */
+export const LEGENDARY_CORE = 0xff_e6_9a;
+
+/**
+ * What tells the tiers apart without colour: frame line weight in ui pixels, pip count on the bottom frame line,
+ * and corner ornaments (0 none, 1 brackets, 2 studs).
+ */
+export interface TierMark {
+  rank: number;
+  weight: number;
+  pips: number;
+  corners: 0 | 1 | 2;
+}
+
+export const TIER_MARK: Readonly<Record<Rarity, TierMark>> = {
+  common: { rank: 0, weight: 1, pips: 1, corners: 0 },
+  rare: { rank: 1, weight: 2, pips: 2, corners: 0 },
+  epic: { rank: 2, weight: 3, pips: 3, corners: 1 },
+  legendary: { rank: 3, weight: 4, pips: 4, corners: 2 },
+  evolution: { rank: 4, weight: 3, pips: 0, corners: 2 },
+};
+
+/** The tier label text, e.g. "RARE"; Evolution cards say so. */
+export function tierLabel(r: Rarity): string {
+  return r.toUpperCase();
+}
+
+/**
+ * The reveal and pick fanfare for one tier. Times in ms, sizes in ui pixels, counts are hard caps.
+ * Every tier climbs on several of these at once, so neighbours differ at a glance.
+ */
+export interface Fanfare {
+  /** Slot glow before the card turns (Legendary's anticipation beat). */
+  anticipationMs: number;
+  /** The flip-in tween. */
+  dealMs: number;
+  /** Bubbles puffed off the frame as it lands. */
+  puff: number;
+  /** A ring of bubbles thrown outward from the frame. */
+  ring: number;
+  /** Additive burst particles from the frame. */
+  burst: number;
+  /** Rays behind the card. */
+  rays: number;
+  /** Sheen streaks that run the frame: once (count) or forever when `sheenLoop`. */
+  sheen: number;
+  sheenLoop: boolean;
+  /** Motes orbiting outside the card while it is on screen. */
+  motes: number;
+  /** Live cap of falling sparkles beside the card while it is on screen. */
+  sparkle: number;
+  /** Landing scale pop (1 = none). */
+  pop: number;
+  /** Extra backdrop alpha this card adds while on screen. */
+  dim: number;
+  /** Camera zoom punch (0 = none). */
+  punch: number;
+  /** Camera shake intensity before the player's shake setting (0 = none). */
+  shake: number;
+  /** Music dip depth under the fanfare (1 = none). */
+  duck: number;
+  /** Resting glow alpha behind the card. */
+  glow: number;
+}
+
+const FANFARE: Readonly<Record<Rarity, Fanfare>> = {
+  common: {
+    anticipationMs: 0,
+    dealMs: 300,
+    puff: 6,
+    ring: 0,
+    burst: 0,
+    rays: 0,
+    sheen: 0,
+    sheenLoop: false,
+    motes: 0,
+    sparkle: 0,
+    pop: 1,
+    dim: 0,
+    punch: 0,
+    shake: 0,
+    duck: 1,
+    glow: 0.1,
+  },
+  rare: {
+    anticipationMs: 0,
+    dealMs: 380,
+    puff: 4,
+    ring: 12,
+    burst: 0,
+    rays: 0,
+    sheen: 1,
+    sheenLoop: false,
+    motes: 0,
+    sparkle: 0,
+    pop: 1.07,
+    dim: 0,
+    punch: 0,
+    shake: 0,
+    duck: 1,
+    glow: 0.24,
+  },
+  epic: {
+    anticipationMs: 0,
+    dealMs: 440,
+    puff: 0,
+    ring: 14,
+    burst: 18,
+    rays: 0,
+    sheen: 2,
+    sheenLoop: false,
+    motes: 6,
+    sparkle: 0,
+    pop: 1.12,
+    dim: 0.12,
+    punch: 0.025,
+    shake: 0,
+    duck: 1,
+    glow: 0.34,
+  },
+  legendary: {
+    anticipationMs: 380,
+    dealMs: 480,
+    puff: 0,
+    ring: 16,
+    burst: 28,
+    rays: 10,
+    sheen: 2,
+    sheenLoop: true,
+    motes: 0,
+    sparkle: 10,
+    pop: 1.16,
+    dim: 0.22,
+    punch: 0.04,
+    shake: 0.005,
+    duck: 0.35,
+    glow: 0.48,
+  },
+  evolution: {
+    anticipationMs: 0,
+    dealMs: 460,
+    puff: 0,
+    ring: 12,
+    burst: 12,
+    rays: 0,
+    sheen: 1,
+    sheenLoop: false,
+    motes: 0,
+    sparkle: 0,
+    pop: 1.08,
+    dim: 0,
+    punch: 0,
+    shake: 0,
+    duck: 1,
+    glow: 0.34,
+  },
+};
+
+/**
+ * A tier's fanfare. `calm` (reduced flashing, or the OS asks for reduced motion) keeps the ranking in frame weight,
+ * pips, glow, dim, deal order and a few soft particles, and drops rays, sheen runs, orbiting, sparkle, punch and shake.
+ */
+export function fanfare(r: Rarity, calm: boolean): Fanfare {
+  const f = FANFARE[r];
+  if (!calm) {
+    return f;
+  }
+  return {
+    ...f,
+    anticipationMs: f.anticipationMs,
+    puff: Math.min(f.puff, 3),
+    ring: Math.ceil(f.ring / 3),
+    burst: Math.ceil(f.burst / 4),
+    rays: 0,
+    sheen: 0,
+    sheenLoop: false,
+    motes: 0,
+    sparkle: 0,
+    pop: 1 + (f.pop - 1) / 3,
+    punch: 0,
+    shake: 0,
+  };
+}
+
+/** The order cards land in: lowest tier first, Epic and Legendary last; ties keep their slot order. */
+export function dealOrder(rarities: ReadonlyArray<Rarity>): Array<number> {
+  return rarities
+    .map((r, i) => ({ i, rank: TIER_MARK[r].rank }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .map((x) => x.i);
+}
+
+/** Gap between card deals, in ms. */
+export const DEAL_STEP = 110;
+/** Picks open once every card is readable, and never later than the draft's 3.0 s floor. */
+export const ARM_MIN = 420;
+export const ARM_CAP = 3000;
+
+export interface RevealPlan {
+  /** When each card's slot starts (its anticipation, then its flip), in ms. */
+  start: Array<number>;
+  /** When the last card has landed and every card reads. */
+  readable: number;
+  /** When picks open. */
+  arm: number;
+}
+
+/** The reveal timeline for a row dealt from `delay` ms: tier order, Legendary's beat, and when picks open. */
+export function revealPlan(
+  rarities: ReadonlyArray<Rarity>,
+  delay: number,
+  calm: boolean,
+): RevealPlan {
+  const start = rarities.map(() => delay);
+  let t = delay;
+  for (const [k, i] of dealOrder(rarities).entries()) {
+    start[i] = t + (k > 0 ? DEAL_STEP : 0);
+    t = start[i] + fanfare(rarities[i], calm).anticipationMs;
+  }
+  let readable = 0;
+  for (const [i, r] of rarities.entries()) {
+    const f = fanfare(r, calm);
+    readable = Math.max(readable, start[i] + f.anticipationMs + f.dealMs);
+  }
+  return { start, readable, arm: Math.min(ARM_CAP, Math.max(ARM_MIN, readable)) };
+}
+
+/** Total burst particles one pick can add, so the pooled emitter's cap is never the thing that trims a tier. */
+export const DRAFT_PARTICLE_CAP = 180;
+
+/**
+ * A point on the frame line of a `w`×`h` card (centre origin) at progress `k` in 0..1, clockwise from the top-left
+ * corner, `inset` in from the edge.
+ */
+export interface FramePoint {
+  x: number;
+  y: number;
+}
+
+export function framePoint(w: number, h: number, k: number, inset: number): FramePoint {
+  const x0 = -w / 2 + inset;
+  const y0 = -h / 2 + inset;
+  const fw = w - 2 * inset;
+  const fh = h - 2 * inset;
+  const per = 2 * (fw + fh);
+  let d = (((k % 1) + 1) % 1) * per;
+  if (d <= fw) {
+    return { x: x0 + d, y: y0 };
+  }
+  d -= fw;
+  if (d <= fh) {
+    return { x: x0 + fw, y: y0 + d };
+  }
+  d -= fh;
+  if (d <= fw) {
+    return { x: x0 + fw - d, y: y0 + fh };
+  }
+  d -= fw;
+  return { x: x0, y: y0 + fh - d };
+}
+
+export interface FrameSpawn extends FramePoint {
+  /** The outward normal of the edge the point is on. */
+  nx: number;
+  ny: number;
+}
+
+/** A point on a card's outer edge at progress \`k\` and the way out from it, so fx leave the card, never cross it. */
+export function frameSpawn(w: number, h: number, k: number): FrameSpawn {
+  const p = framePoint(w, h, k, 0);
+  const eps = 1e-6;
+  if (Math.abs(p.y + h / 2) < eps) {
+    return { ...p, nx: 0, ny: -1 };
+  }
+  if (Math.abs(p.x - w / 2) < eps) {
+    return { ...p, nx: 1, ny: 0 };
+  }
+  if (Math.abs(p.y - h / 2) < eps) {
+    return { ...p, nx: 0, ny: 1 };
+  }
+  return { ...p, nx: -1, ny: 0 };
+}

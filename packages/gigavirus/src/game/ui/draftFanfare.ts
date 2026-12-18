@@ -1,0 +1,503 @@
+import Phaser from "phaser";
+import type { Rarity } from "../../sim/mutations.ts";
+import { Particles } from "../fx/particles.ts";
+import { services, shakeScale } from "../services.ts";
+import {
+  DRAFT_PARTICLE_CAP,
+  LEGENDARY_CORE,
+  TIER,
+  TIER_MARK,
+  fanfare,
+  framePoint,
+  frameSpawn,
+} from "./tiers.ts";
+import type { Fanfare } from "./tiers.ts";
+import { tierFrame } from "./tierFrame.ts";
+import { COLORS } from "./widgets.ts";
+
+/** Stand-in textures for asset rows in handoffs/SLOP-35/rarity-assets.md; the generated art wins once its key loads. */
+const STAND_IN = {
+  "fx.tier.sparkle": "fx.standin.tier.sparkle",
+  "fx.tier.mote": "fx.standin.tier.mote",
+  "fx.tier.bubble": "fx.standin.tier.bubble",
+  "fx.tier.ray": "fx.standin.tier.ray",
+  "fx.tier.sheen": "fx.standin.tier.sheen",
+} as const;
+
+type FxKey = keyof typeof STAND_IN;
+
+function tex(key: FxKey): string {
+  return services.art.has(key) ? services.art.get(key).tex : STAND_IN[key];
+}
+
+/** Stand-in cues until the reveal sounds exist: the tier's own pick cue, quieter and lifted. */
+const REVEAL_CUE: Partial<Record<Rarity, [string, string, number, number]>> = {
+  rare: ["sfx.draft.reveal.rare", "sfx.draft.pick.rare", 0.4, 1.12],
+  epic: ["sfx.draft.reveal.epic", "sfx.draft.pick.epic", 0.5, 1.08],
+};
+const ANTICIPATE_CUE: [string, string, number, number] = [
+  "sfx.draft.anticipate.legendary",
+  "sfx.draft.open",
+  0.55,
+  1.25,
+];
+
+/** The frame band the sheen runs in, in ui pixels: inside every content inset. */
+const SHEEN_BAND = 4;
+/** One lap of the frame for a one-shot sheen, and for Legendary's looping foil. */
+const SHEEN_LAP_MS = 700;
+const FOIL_LAP_MS = 2000;
+/** Motes circle the card in its frame band, MOTE ui px across; one lap takes ORBIT_MS. */
+const MOTE = 5;
+const ORBIT_MS = 3200;
+/** Falling sparkle life; with the tier's cap this sets the spawn rate. */
+const SPARKLE_LIFE = 1.3;
+
+export function calmFanfare(): boolean {
+  const reduce =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return services.save.data.settings.reducedFlashing || reduce;
+}
+
+export interface FanfareCard {
+  root: Phaser.GameObjects.Container;
+  /** Card size in screen pixels. */
+  w: number;
+  h: number;
+  rarity: Rarity;
+  /** Where the sheen goes in the root's list: just above the frame, under the chips. */
+  sheenIndex: number;
+  /** The scale pop the scene multiplies into the card's resting scale. */
+  pop: { v: number };
+}
+
+interface Sheen {
+  img: Phaser.GameObjects.Image;
+  k: number;
+  lapMs: number;
+  left: number;
+}
+
+interface Live {
+  card: FanfareCard;
+  f: Fanfare;
+  motes: Array<Phaser.GameObjects.Image>;
+  rays: Array<Phaser.GameObjects.Image>;
+  sheens: Array<Sheen>;
+  sparkleT: number;
+  t: number;
+}
+
+/**
+ * The tier fanfare for one draft: the Legendary slot's anticipation, each card's landing, the loops that run while
+ * Epic and Legendary cards are up, and the burst a picked card repeats as it leaves. Particles come from one pooled
+ * emitter on a layer under the cards, so nothing passes over card text.
+ */
+export class DraftFanfare {
+  readonly calm: boolean;
+  private readonly particles: Particles;
+  private readonly layer: Phaser.GameObjects.Layer;
+  private readonly top: Phaser.GameObjects.Layer;
+  private readonly live: Array<Live> = [];
+  private readonly deep: Phaser.GameObjects.Rectangle;
+  private deepTarget = 0;
+
+  constructor(private readonly scene: Phaser.Scene) {
+    this.calm = calmFanfare();
+    const L = services.layout;
+    this.deep = scene.add.rectangle(0, 0, L.w, L.h, 0x00_00_00, 1).setOrigin(0, 0).setAlpha(0);
+    this.layer = scene.add.layer();
+    this.top = scene.add.layer().setDepth(10);
+    this.particles = new Particles(scene, this.top, DRAFT_PARTICLE_CAP);
+  }
+
+  get u(): number {
+    return services.layout.ui;
+  }
+
+  /** How long the card in this tier waits in its slot before it turns. */
+  anticipation(rarity: Rarity): number {
+    return fanfare(rarity, this.calm).anticipationMs;
+  }
+
+  /** Legendary's beat before the card turns: the empty slot glows orange and pulls sparks in. */
+  anticipate(x: number, y: number, w: number, h: number, rarity: Rarity): void {
+    const f = fanfare(rarity, this.calm);
+    if (f.anticipationMs <= 0) {
+      return;
+    }
+    const c = TIER[rarity];
+    const [key, fallback, volume, rate] = ANTICIPATE_CUE;
+    services.audio.play(
+      services.audio.has(key) ? key : fallback,
+      services.audio.has(key) ? {} : { volume, rate },
+    );
+    const glow = this.scene.add.image(x, y, "fx.glow").setTint(c.base);
+    glow.setBlendMode(this.calm ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD);
+    this.layer.add(glow);
+    glow.setDisplaySize(w * 0.5, h * 0.5).setAlpha(0);
+    const sx = (w * 1.5) / 64;
+    const sy = (h * 1.5) / 64;
+    this.scene.tweens.add({
+      targets: glow,
+      alpha: this.calm ? 0.5 : 0.9,
+      scaleX: sx,
+      scaleY: sy,
+      duration: f.anticipationMs,
+      ease: "Quad.In",
+      onComplete: () => {
+        this.scene.tweens.add({
+          targets: glow,
+          alpha: 0,
+          duration: 420,
+          onComplete: () => glow.destroy(),
+        });
+      },
+    });
+    const ghost = tierFrame(this.scene, w, h, rarity, { u: this.u }).setPosition(x, y).setAlpha(0);
+    this.layer.add(ghost);
+    this.scene.tweens.chain({
+      targets: ghost,
+      tweens: [
+        { alpha: this.calm ? 0.6 : 1, duration: f.anticipationMs * 0.5, ease: "Quad.Out" },
+        { alpha: this.calm ? 0.6 : 0.35, duration: f.anticipationMs * 0.25, yoyo: !this.calm },
+        { alpha: 0, duration: 200 },
+      ],
+      onComplete: () => ghost.destroy(),
+    });
+    if (this.calm) {
+      return;
+    }
+    const n = 10;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const r = Math.max(w, h) * 0.75;
+      const life = f.anticipationMs / 1000;
+      this.particles.spawn({
+        x: x + Math.cos(a) * r,
+        y: y + Math.sin(a) * r,
+        vx: (-Math.cos(a) * r * 0.9) / life,
+        vy: (-Math.sin(a) * r * 0.9) / life,
+        drag: 0,
+        life,
+        size: 6 * this.u,
+        endSize: 2 * this.u,
+        color: i % 2 ? LEGENDARY_CORE : c.base,
+        tex: tex("fx.tier.sparkle"),
+        additive: true,
+        fadeIn: 0.1,
+      });
+    }
+  }
+
+  /** The card has turned and landed: its tier's burst, sheen, pop and sound, and the loops that stay. */
+  land(card: FanfareCard): void {
+    const f = fanfare(card.rarity, this.calm);
+    const cue = REVEAL_CUE[card.rarity];
+    if (cue) {
+      const [key, fallback, volume, rate] = cue;
+      services.audio.play(
+        services.audio.has(key) ? key : fallback,
+        services.audio.has(key) ? {} : { volume, rate },
+      );
+    }
+    this.burst(card, f, card.root.x, card.root.y);
+    this.pop(card, f);
+    if (f.duck < 1) {
+      services.audio.dipMusic(f.duck, 1.4, 0.6);
+    }
+    if (f.shake > 0 && shakeScale() > 0) {
+      this.scene.cameras.main.shake(240, f.shake * shakeScale());
+    }
+    if (f.dim > this.deepTarget) {
+      this.deepTarget = f.dim;
+      this.scene.tweens.add({ targets: this.deep, alpha: f.dim, duration: 320, ease: "Quad.Out" });
+    }
+    const live: Live = { card, f, motes: [], rays: [], sheens: [], sparkleT: 0, t: 0 };
+    const u = this.u;
+    for (let i = 0; i < f.sheen; i++) {
+      const img = this.scene.add.image(0, 0, tex("fx.tier.sheen"));
+      img
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(i % 2 ? TIER[card.rarity].light : LEGENDARY_CORE);
+      if (card.rarity !== "legendary") {
+        img.setTint(TIER[card.rarity].light);
+      }
+      img.setDisplaySize(18 * u, SHEEN_BAND * u);
+      card.root.addAt(img, card.sheenIndex);
+      const lapMs = f.sheenLoop ? FOIL_LAP_MS : SHEEN_LAP_MS;
+      live.sheens.push({
+        img,
+        k: i / Math.max(1, f.sheen),
+        lapMs,
+        left: f.sheenLoop ? Infinity : lapMs,
+      });
+    }
+    for (let i = 0; i < f.motes; i++) {
+      const img = this.scene.add.image(0, 0, tex("fx.tier.mote"));
+      img
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(i % 2 ? COLORS.white : TIER[card.rarity].light);
+      img.setDisplaySize(MOTE * u, MOTE * u);
+      img.setAlpha(0);
+      this.scene.tweens.add({ targets: img, alpha: 1, duration: 260 });
+      card.root.addAt(img, card.sheenIndex);
+      live.motes.push(img);
+    }
+    for (let i = 0; i < f.rays; i++) {
+      const img = this.scene.add.image(card.root.x, card.root.y, tex("fx.tier.ray"));
+      img.setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD);
+      img.setTint(i % 2 ? LEGENDARY_CORE : TIER[card.rarity].base);
+      const len = Math.max(card.w, card.h) * (i % 2 ? 0.8 : 1.05);
+      img.setDisplaySize(10 * u, len);
+      img.setRotation((i / f.rays) * Math.PI * 2);
+      img.setAlpha(0);
+      this.layer.add(img);
+      this.scene.tweens.chain({
+        targets: img,
+        tweens: [
+          { alpha: 0.9, duration: 120, ease: "Quad.Out" },
+          { alpha: 0.16, duration: 900, ease: "Sine.Out" },
+        ],
+      });
+      live.rays.push(img);
+    }
+    this.live.push(live);
+  }
+
+  /** The picked card repeats its tier's burst where it is as it leaves; every loop stops. */
+  pick(card: FanfareCard): void {
+    const f = fanfare(card.rarity, this.calm);
+    this.burst(card, f, card.root.x, card.root.y);
+    if (f.shake > 0 && shakeScale() > 0) {
+      this.scene.cameras.main.shake(180, f.shake * 0.7 * shakeScale());
+    }
+    for (const l of this.live.slice()) {
+      this.end(l);
+    }
+    this.scene.tweens.add({ targets: this.deep, alpha: 0, duration: 300 });
+    this.deepTarget = 0;
+  }
+
+  /**
+   * The pick ring: rings in the tier colour close inward through the swimmer at (`x`, `y`) while the draft still
+   * holds play, all done within `ms`, so none of it runs once input is back.
+   */
+  ringIn(x: number, y: number, rarity: Rarity, ms: number): void {
+    const u = this.u;
+    const c = TIER[rarity];
+    const n = this.calm ? 1 : Math.min(3, 1 + Math.max(0, TIER_MARK[rarity].rank - 1));
+    const stagger = 70;
+    for (let i = 0; i < n; i++) {
+      const g = this.scene.add.graphics();
+      if (!this.calm) {
+        g.setBlendMode(Phaser.BlendModes.ADD);
+      }
+      this.layer.add(g);
+      const ring = { r: (70 + i * 16) * u, a: 0 };
+      const width = Math.max(1, Math.round((this.calm ? 2 : 3 + TIER_MARK[rarity].rank) * u));
+      const color = rarity === "legendary" && i === 1 ? LEGENDARY_CORE : c.base;
+      const draw = (): void => {
+        g.clear();
+        g.lineStyle(width, color, ring.a);
+        g.strokeCircle(x, y, Math.max(1, ring.r));
+      };
+      this.scene.tweens.add({
+        targets: ring,
+        r: 2 * u,
+        a: { from: 0.95, to: 0.2 },
+        delay: i * stagger,
+        duration: Math.max(120, ms - (n - 1) * stagger),
+        ease: "Quad.In",
+        onUpdate: draw,
+        onComplete: () => g.destroy(),
+      });
+    }
+  }
+
+  /** A card left without being picked (reroll, banish): its loops stop. */
+  drop(root: Phaser.GameObjects.Container): void {
+    for (const l of this.live.slice()) {
+      if (l.card.root === root) {
+        this.end(l);
+      }
+    }
+    this.deepTarget = Math.max(0, ...this.live.map((l) => l.f.dim));
+    this.scene.tweens.add({ targets: this.deep, alpha: this.deepTarget, duration: 300 });
+  }
+
+  private end(l: Live): void {
+    this.live.splice(this.live.indexOf(l), 1);
+    for (const img of [...l.motes, ...l.rays]) {
+      this.scene.tweens.killTweensOf(img);
+      this.scene.tweens.add({
+        targets: img,
+        alpha: 0,
+        duration: 200,
+        onComplete: () => img.destroy(),
+      });
+    }
+    for (const s of l.sheens) {
+      s.img.destroy();
+    }
+  }
+
+  private pop(card: FanfareCard, f: Fanfare): void {
+    if (f.pop > 1) {
+      this.scene.tweens.chain({
+        targets: card.pop,
+        tweens: [
+          { v: f.pop, duration: 90, ease: "Quad.Out" },
+          { v: 1, duration: 260, ease: "Back.Out" },
+        ],
+      });
+    }
+  }
+
+  /** Punch: every other card on the row flinches as an Epic or Legendary lands. */
+  punch(card: FanfareCard, others: ReadonlyArray<{ v: number }>): void {
+    const f = fanfare(card.rarity, this.calm);
+    if (f.punch <= 0) {
+      return;
+    }
+    for (const pop of others) {
+      if (pop === card.pop) {
+        continue;
+      }
+      this.scene.tweens.chain({
+        targets: pop,
+        tweens: [
+          { v: 1 - f.punch, duration: 70, ease: "Quad.Out" },
+          { v: 1, duration: 220, ease: "Sine.Out" },
+        ],
+      });
+    }
+  }
+
+  private burst(card: FanfareCard, f: Fanfare, x: number, y: number): void {
+    const u = this.u;
+    const c = TIER[card.rarity];
+    const additive = !this.calm;
+    const out = (k: number, spread: number) => {
+      const e = frameSpawn(card.w, card.h, k);
+      const a = Math.atan2(e.ny, e.nx) + (Math.random() - 0.5) * 2 * spread;
+      return { x: x + e.x, y: y + e.y, dx: Math.cos(a), dy: Math.sin(a) };
+    };
+    for (let i = 0; i < f.puff; i++) {
+      const e = out(Math.random(), 0.5);
+      const sp = (10 + Math.random() * 14) * u;
+      this.particles.spawn({
+        x: e.x,
+        y: e.y,
+        vx: e.dx * sp,
+        vy: e.dy * sp - 8 * u,
+        drag: 1.5,
+        life: 0.7,
+        size: (4 + Math.random() * 3) * u,
+        endSize: 7 * u,
+        color: c.light,
+        alpha: 0.75,
+        tex: tex("fx.tier.bubble"),
+      });
+    }
+    for (let i = 0; i < f.ring; i++) {
+      const e = out(i / f.ring, 0.15);
+      const sp = (this.calm ? 24 : 60) * u;
+      this.particles.spawn({
+        x: e.x,
+        y: e.y,
+        vx: e.dx * sp,
+        vy: e.dy * sp,
+        drag: 4,
+        life: 0.6,
+        size: 5 * u,
+        endSize: 8 * u,
+        color: c.light,
+        alpha: 0.85,
+        tex: tex("fx.tier.bubble"),
+      });
+    }
+    for (let i = 0; i < f.burst; i++) {
+      const e = out(Math.random(), 0.6);
+      const sp = (50 + Math.random() * 110) * u * (this.calm ? 0.4 : 1);
+      this.particles.spawn({
+        x: e.x,
+        y: e.y,
+        vx: e.dx * sp,
+        vy: e.dy * sp,
+        drag: 4,
+        life: 0.45 + Math.random() * 0.35,
+        size: (3 + Math.random() * 4) * u,
+        endSize: 0,
+        color: card.rarity === "legendary" && i % 3 === 0 ? LEGENDARY_CORE : c.base,
+        tex: i % 2 ? tex("fx.tier.sparkle") : "fx.dot4",
+        additive,
+        stretch: this.calm ? 0 : 0.004,
+        alpha: this.calm ? 0.6 : 1,
+      });
+    }
+  }
+
+  update(dt: number): void {
+    this.particles.update(dt);
+    const u = this.u;
+    for (const l of this.live) {
+      l.t += dt;
+      const { root, w, h, rarity } = l.card;
+      const s = root.scaleX;
+      for (const [i, m] of l.motes.entries()) {
+        const p = framePoint(
+          w,
+          h,
+          (l.t * 1000) / ORBIT_MS + i / l.motes.length,
+          (SHEEN_BAND / 2) * u,
+        );
+        m.setPosition(p.x, p.y);
+      }
+      for (const [i, r] of l.rays.entries()) {
+        r.setPosition(root.x, root.y);
+        r.setRotation((i / l.rays.length) * Math.PI * 2 + l.t * 0.35);
+      }
+      for (const sh of l.sheens.slice()) {
+        sh.k += (dt * 1000) / sh.lapMs;
+        sh.left -= dt * 1000;
+        if (sh.left <= 0) {
+          sh.img.destroy();
+          l.sheens.splice(l.sheens.indexOf(sh), 1);
+          continue;
+        }
+        const inset = (SHEEN_BAND / 2) * u;
+        const p = framePoint(w, h, sh.k, inset);
+        const q = framePoint(w, h, sh.k + 0.002, inset);
+        sh.img.setPosition(p.x, p.y).setRotation(Math.atan2(q.y - p.y, q.x - p.x));
+        sh.img.setAlpha(Number.isFinite(sh.left) ? Math.min(1, sh.left / 160) : 0.85);
+      }
+      if (l.f.sparkle > 0) {
+        l.sparkleT -= dt;
+        if (l.sparkleT <= 0) {
+          l.sparkleT += SPARKLE_LIFE / l.f.sparkle;
+          const side = Math.random() < 0.5 ? -1 : 1;
+          const x = root.x + side * ((w / 2) * s - (Math.random() * SHEEN_BAND - 1) * u);
+          const y = root.y - (h / 2) * s + Math.random() * h * 0.35 * s;
+          this.particles.spawn({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 6 * u,
+            vy: (18 + Math.random() * 16) * u,
+            drag: 0,
+            life: SPARKLE_LIFE,
+            size: (4 + Math.random() * 3) * u,
+            endSize: 1 * u,
+            color: Math.random() < 0.5 ? LEGENDARY_CORE : TIER[rarity].base,
+            tex: tex("fx.tier.sparkle"),
+            additive: true,
+            spin: (Math.random() - 0.5) * 4,
+            fadeIn: 0.15,
+          });
+        }
+      }
+    }
+  }
+}

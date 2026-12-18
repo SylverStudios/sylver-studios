@@ -12,6 +12,7 @@ import { run } from "../run.ts";
 import { haptic, services } from "../services.ts";
 import { DnaCounter, burst, ensureMetaTextures, formatDna, sfx } from "../ui/metaUi.ts";
 import { MenuView } from "../ui/menuView.ts";
+import { iconTierFrame } from "../ui/tierFrame.ts";
 import {
   COLORS,
   MenuNav,
@@ -221,11 +222,16 @@ export class SummaryScene extends Phaser.Scene {
         const inRow = Math.min(perRow, entries.length - row * perRow);
         const x = cxL - ((inRow - 1) * cell) / 2 + (i % perRow) * cell;
         const yy = left.y + row * cell + 16 * iconScale;
+        const frame = this.place(
+          iconTierFrame(this, x, yy, 32 * iconScale, mutationById(id).rarity, u),
+        );
         const icon = this.place(
           this.add.image(x, yy, services.art.get(`icon.mut.${id}`).tex).setScale(iconScale),
         );
-        icon.setAlpha(0);
-        this.tweens.add({ targets: icon, alpha: 1, delay: 1100 + i * 45, duration: 200 });
+        for (const o of [frame, icon]) {
+          o.setAlpha(0);
+          this.tweens.add({ targets: o, alpha: 1, delay: 1100 + i * 45, duration: 200 });
+        }
         if (mutationById(id).maxStacks > 1 && n > 1) {
           const t = this.place(
             pixelText(this, x + 16 * iconScale, yy + 16 * iconScale, `${n}`, {

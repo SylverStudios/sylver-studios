@@ -4,6 +4,7 @@ import { formatSeed } from "../../sim/rng.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { MenuView } from "../ui/menuView.ts";
+import { iconTierFrame } from "../ui/tierFrame.ts";
 import {
   COLORS,
   MenuNav,
@@ -36,8 +37,9 @@ export function mutationRow(scene: Phaser.Scene, cx: number, y: number, maxW: nu
     const x = cx - ((inRow - 1) * cell) / 2 + col * cell;
     const yy = y + row * (cell + 2 * u);
     const art = services.art.get(`icon.mut.${id}`);
-    scene.add.image(x, yy, art.tex).setScale(iconScale);
     const def = mutationById(id);
+    iconTierFrame(scene, x, yy, 32 * iconScale, def.rarity, u);
+    scene.add.image(x, yy, art.tex).setScale(iconScale);
     if (def.maxStacks > 1 && n > 1) {
       const t = pixelText(scene, x + 16 * iconScale, yy + 16 * iconScale, `${n}`, {
         bold: true,

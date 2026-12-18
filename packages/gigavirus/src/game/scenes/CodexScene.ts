@@ -4,10 +4,12 @@ import type { CodexCreature } from "../../sim/meta/codex.ts";
 import { FEATS, depthUnlock, featForMutation, featProgress } from "../../sim/meta/feats.ts";
 import { strainById } from "../../sim/meta/strains.ts";
 import { MUTATIONS } from "../../sim/mutations.ts";
-import type { MutationDef, Rarity } from "../../sim/mutations.ts";
+import type { MutationDef } from "../../sim/mutations.ts";
 import { services } from "../services.ts";
 import { MenuBackdrop, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
 import { MenuView } from "../ui/menuView.ts";
+import { tierFrame } from "../ui/tierFrame.ts";
+import { TIER, tierLabel } from "../ui/tiers.ts";
 import { COLORS, PixelButton, nine, pixelText, touchUnits } from "../ui/widgets.ts";
 import { transitionBusy } from "./TransitionScene.ts";
 
@@ -19,14 +21,6 @@ const TABS: ReadonlyArray<[CodexTab, string]> = [
   ["feats", "FEATS"],
   ["records", "RECORDS"],
 ];
-
-const RARITY_COLOR: Record<Rarity, number> = {
-  common: COLORS.common,
-  rare: COLORS.rare,
-  epic: COLORS.epic,
-  legendary: COLORS.legendary,
-  evolution: COLORS.evolution,
-};
 
 const CELL = 30;
 
@@ -276,7 +270,7 @@ export class CodexScene extends Phaser.Scene {
     const locked =
       (feat !== undefined && !meta.feats.includes(feat.id)) ||
       (depth !== undefined && services.save.data.stats.stagesCleared < depth.stages);
-    const stroke = locked ? 0x2c_4a_48 : RARITY_COLOR[def.rarity];
+    const stroke = locked ? 0x2c_4a_48 : TIER[def.rarity].base;
     const frame = this.frame(stroke);
     const icon = this.add.image(0, 0, services.art.get(`icon.mut.${def.id}`).tex);
     icon.setScale(Math.max(1, Math.floor((u * 24) / 32)));
@@ -285,6 +279,16 @@ export class CodexScene extends Phaser.Scene {
       parts.push(nine(this, "ui.card.legendary", 0, 0, CELL - 5, CELL - 5));
     }
     parts.push(icon);
+    if (!locked) {
+      parts.push(
+        tierFrame(this, (CELL - 3) * u, (CELL - 3) * u, def.rarity, {
+          u,
+          line: false,
+          pip: 1.5,
+          corner: 4,
+        }),
+      );
+    }
     if (locked) {
       icon.setTintMode(Phaser.TintModes.FILL).setTint(0x10_26_25);
       parts.push(this.add.image(8 * u, 8 * u, "fx.lock").setScale(u));
@@ -327,8 +331,8 @@ export class CodexScene extends Phaser.Scene {
           this,
           d.cx,
           yy,
-          `${def.rarity.toUpperCase()}${def.maxStacks > 1 ? `  MAX ${def.maxStacks}` : ""}`,
-          { color: RARITY_COLOR[def.rarity], originY: 0 },
+          `${tierLabel(def.rarity)}${def.maxStacks > 1 ? `  MAX ${def.maxStacks}` : ""}`,
+          { color: TIER[def.rarity].light, originY: 0 },
         );
         yy += rar.height + 3 * u;
         this.detail.add([big, name, rar]);

@@ -21,6 +21,18 @@ import {
   titleRoom,
 } from "../ui/widgets.ts";
 import { SHIMMER_BAND, SHIMMER_SIZE, flarePath, shimmerPoint } from "../ui/legendaryShimmer.ts";
+import { DraftFanfare } from "../ui/draftFanfare.ts";
+import { tierFrame } from "../ui/tierFrame.ts";
+import {
+  ARM_CAP,
+  ARM_MIN,
+  LEGENDARY_CORE,
+  TIER,
+  TIER_MARK,
+  fanfare,
+  revealPlan,
+  tierLabel,
+} from "../ui/tiers.ts";
 import { MenuView } from "../ui/menuView.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { activePlay } from "./PlayScene.ts";
@@ -28,20 +40,13 @@ import type { PlayScene } from "./PlayScene.ts";
 
 export type DraftKind = "draft" | "evolution";
 
-const RARITY_COLOR: Record<Rarity, number> = {
-  common: COLORS.common,
-  rare: COLORS.rare,
-  epic: COLORS.epic,
-  legendary: COLORS.legendary,
-  evolution: COLORS.evolution,
-};
-
 /** Sparkles that sweep a Legendary card's frame as it lands. */
 const SHIMMER_SPARKS = 3;
 /** The build portrait beside the title, in ui pixels: the Build screen's frame at a draft's size. */
 const PORTRAIT = 30;
-/** The Legendary frame flare: a warm gold-white that lifts the frame line under additive blend. */
-const FLARE_COLOR = 0xff_e0_8a;
+/** The picked card's exit: a lift, then the flight into the swimmer; the pick ring finishes inside it. */
+const PICK_LIFT = 140;
+const PICK_FLY = 380;
 
 interface Card {
   def: MutationDef;
@@ -52,6 +57,12 @@ interface Card {
   homeY: number;
   focus: number;
   tint: number;
+  w: number;
+  h: number;
+  sheenIndex: number;
+  pop: { v: number };
+  landed: boolean;
+  rarity: Rarity;
 }
 
 interface Slot {
@@ -140,6 +151,8 @@ export class DraftScene extends Phaser.Scene {
   private bodySize = 1;
   private drop = 0;
   private view: MenuView | null = null;
+  private fanfare: DraftFanfare | null = null;
+  private armTimer: Phaser.Time.TimerEvent | null = null;
 
   constructor() {
     super("Draft");
@@ -169,6 +182,8 @@ export class DraftScene extends Phaser.Scene {
     this.bodySize = 1;
     this.drop = 0;
     this.view = null;
+    this.fanfare = null;
+    this.armTimer = null;
     const sim = run.sim;
     const play = this.play;
     if (!sim || !play) {
@@ -204,6 +219,7 @@ export class DraftScene extends Phaser.Scene {
     dim.setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 260 });
     const view = new MenuView(this);
+    this.fanfare = new DraftFanfare(this);
     this.view = view;
     this.grid = !evo && L.w / L.h > 1.05 && n >= 4;
     const grid = this.grid;
@@ -237,7 +253,7 @@ export class DraftScene extends Phaser.Scene {
       this.tweens.add({ targets: o, alpha: 1, y, delay: i * 80, duration: 300, ease: "Back.Out" });
     }
 
-    this.placeCards(offers, 140);
+    const readable = this.placeCards(offers, 140);
     this.hintText = L.touch
       ? "Tap a card"
       : `Click, or press 1-${n}${reroll ? "   R: reroll" : ""}${banish ? "   B: banish" : ""}   I: build`;
@@ -262,9 +278,7 @@ export class DraftScene extends Phaser.Scene {
         });
       }
     }
-    this.time.delayedCall(420, () => {
-      this.armed = true;
-    });
+    this.armAfter(readable);
     if (Number.isFinite(services.autoDraft)) {
       const choice = ((run.sim?.seed ?? 0) + (run.sim?.player.level ?? 0)) % this.cards.length;
       this.time.delayedCall(services.autoDraft, () => this.setFocus(choice));
@@ -379,7 +393,8 @@ export class DraftScene extends Phaser.Scene {
       : { x: L.w / 2, y: g.midY + (i - (n - 1) / 2) * (g.ch + g.gap) * u };
   }
 
-  private placeCards(offers: ReadonlyArray<MutationDef>, delay: number): void {
+  /** Deals the cards, lowest tier first and Legendary last; returns when the last one has landed, in ms from now. */
+  private placeCards(offers: ReadonlyArray<MutationDef>, delay: number): number {
     const n = offers.length;
     const g = this.geometry(n);
     const u = services.layout.ui;
@@ -397,11 +412,34 @@ export class DraftScene extends Phaser.Scene {
     if (this.drop > 0) {
       g.midY = Math.round(g.top + total / 2);
     }
+    const plan = revealPlan(
+      offers.map((o) => o.rarity),
+      delay,
+      this.fanfare?.calm ?? false,
+    );
     for (const [i, def] of offers.entries()) {
       const at = this.slot(g, i, n);
-      this.cards.push(this.makeCard(def, i, at.x, at.y, g, delay));
+      this.cards.push(this.makeCard(def, i, at.x, at.y, g, plan.start[i]));
     }
     this.placeChrome();
+    return plan.readable;
+  }
+
+  private fanfareFor(def: MutationDef) {
+    return fanfare(def.rarity, this.fanfare?.calm ?? false);
+  }
+
+  /** When a card dealt at `start` has landed and reads, in ms. */
+  private landsAt(def: MutationDef, start: number): number {
+    const f = this.fanfareFor(def);
+    return start + f.anticipationMs + f.dealMs;
+  }
+
+  private armAfter(ms: number): void {
+    this.armTimer?.remove();
+    this.armTimer = this.time.delayedCall(Math.min(ARM_CAP, Math.max(ARM_MIN, ms)), () => {
+      this.armed = true;
+    });
   }
 
   private overflow(offers: ReadonlyArray<MutationDef>, g: Geometry): number {
@@ -504,6 +542,7 @@ export class DraftScene extends Phaser.Scene {
     haptic(15);
     for (const [j, c] of this.cards.entries()) {
       const root = c.root;
+      this.fanfare?.drop(root);
       this.tweens.add({
         targets: root,
         alpha: 0,
@@ -516,12 +555,10 @@ export class DraftScene extends Phaser.Scene {
       });
     }
     this.cards = [];
-    this.placeCards(fresh, 120);
+    const readable = this.placeCards(fresh, 120);
     this.paintTools();
     this.view?.fit(true);
-    this.time.delayedCall(380, () => {
-      this.armed = true;
-    });
+    this.armAfter(Math.max(380, readable));
   }
 
   private openBuild(): void {
@@ -567,6 +604,7 @@ export class DraftScene extends Phaser.Scene {
     sfx("sfx.draft.banish", "sfx.draft.hover", { volume: 0.9 });
     haptic([25, 30, 25]);
     const root = card.root;
+    this.fanfare?.drop(root);
     card.panel.setTint(0xff_40_30);
     this.tweens.add({
       targets: root,
@@ -589,14 +627,17 @@ export class DraftScene extends Phaser.Scene {
     const others = this.cards.filter((c) => c !== card).map((c) => c.def.id);
     const replacement = sim.rollDraft(others, 1)[0];
     const n = this.cards.length;
+    let readable = 860;
     if (replacement) {
       const g = this.geometry(n);
       const at = this.slot(g, i, n);
-      this.cards[i] = this.makeCard(replacement, i, at.x, at.y, g, 380 - i * 110);
+      this.cards[i] = this.makeCard(replacement, i, at.x, at.y, g, 380);
+      readable = Math.max(readable, this.landsAt(replacement, 380));
     } else {
       this.cards.splice(i, 1);
     }
-    this.time.delayedCall(860, () => {
+    this.armTimer?.remove();
+    this.armTimer = this.time.delayedCall(Math.min(ARM_CAP, readable), () => {
       this.armed = true;
       if (this.cards.length === 0) {
         this.play?.onDraftPicked("", false);
@@ -694,19 +735,22 @@ export class DraftScene extends Phaser.Scene {
     const u = services.layout.ui;
     const { cw, ch, grid } = g;
     const sim = run.sim;
-    const color = RARITY_COLOR[def.rarity];
-    const glow = this.add.image(0, 0, "fx.glow").setBlendMode(Phaser.BlendModes.ADD).setTint(color);
+    const tier = TIER[def.rarity];
+    const f = this.fanfareFor(def);
+    const glow = this.add
+      .image(0, 0, "fx.glow")
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(tier.base);
     glow.setDisplaySize(cw * u * 1.5, ch * u * 1.5);
-    glow.setAlpha(def.rarity === "common" ? 0.12 : def.rarity === "legendary" ? 0.45 : 0.32);
+    glow.setAlpha(f.glow);
     const legendary = def.rarity === "legendary";
     const panel = nine(this, legendary ? "ui.card.legendary" : "ui.panel", 0, 0, cw, ch);
-    const tint =
-      def.rarity === "common" || legendary
-        ? 0xff_ff_ff
-        : Phaser.Display.Color.ValueToColor(color).lighten(25).color;
+    const tint = legendary ? 0xff_ff_ff : tier.light;
     panel.setTint(tint);
+    const frame = tierFrame(this, cw * u, ch * u, def.rarity, { u, alpha: legendary ? 0.8 : 1 });
     const icon = this.add.image(0, 0, services.art.get(`icon.mut.${def.id}`).tex);
-    const parts: Array<Phaser.GameObjects.GameObject> = [glow, panel, icon];
+    const parts: Array<Phaser.GameObjects.GameObject> = [glow, panel, frame, icon];
+    const sheenIndex = 3;
     const stacks = sim ? stackOf(sim.stacks, def.id) : 0;
     const level =
       def.maxStacks > 1
@@ -747,7 +791,7 @@ export class DraftScene extends Phaser.Scene {
       y += t.height + gap;
     }
     parts.push(
-      badgeChip(this, -(cw / 2 - 4) * u, -(ch / 2) * u, def.rarity.toUpperCase(), color, "left"),
+      badgeChip(this, -(cw / 2 - 4) * u, -(ch / 2) * u, tierLabel(def.rarity), tier.light, "left"),
     );
     if (level) {
       const levelColor = level === "NEW" ? COLORS.gold : COLORS.aqua;
@@ -756,19 +800,56 @@ export class DraftScene extends Phaser.Scene {
     const root = this.add.container(hx, hy + 60 * u, parts);
     root.setSize(cw * u, ch * u);
     root.setAlpha(0);
-    root.setScale(0.6);
+    root.setScale(0, 0.6);
     root.setAngle((i - 1) * 6);
+    const card: Card = {
+      def,
+      root,
+      panel,
+      glow,
+      homeX: hx,
+      homeY: hy,
+      focus: 0,
+      tint,
+      w: cw * u,
+      h: ch * u,
+      sheenIndex,
+      pop: { v: 1 },
+      landed: false,
+      rarity: def.rarity,
+    };
+    if (f.anticipationMs > 0) {
+      this.time.delayedCall(delay, () => {
+        if (root.active) {
+          this.fanfare?.anticipate(hx, hy, cw * u, ch * u, def.rarity);
+        }
+      });
+    }
     this.tweens.add({
       targets: root,
       y: hy,
       alpha: 1,
-      scale: 1,
+      scaleX: 1,
+      scaleY: 1,
       angle: 0,
-      delay: delay + i * 110,
-      duration: 460,
+      delay: delay + f.anticipationMs,
+      duration: f.dealMs,
       ease: "Back.Out",
-      onStart: () => services.audio.play("sfx.draft.hover", { volume: 0.6, rate: 0.9 + i * 0.12 }),
+      onStart: () =>
+        services.audio.play("sfx.draft.hover", {
+          volume: 0.6,
+          rate: 0.9 + TIER_MARK[def.rarity].rank * 0.12,
+        }),
       onComplete: () => {
+        card.landed = true;
+        if (this.picked) {
+          return;
+        }
+        this.fanfare?.land(card);
+        this.fanfare?.punch(
+          card,
+          this.cards.map((c) => c.pop),
+        );
         if (legendary) {
           this.revealLegendary(root, cw * u, ch * u);
         }
@@ -780,7 +861,7 @@ export class DraftScene extends Phaser.Scene {
       armed: () => this.armed && !this.picked,
       onDown: () => this.setFocus(i),
     });
-    return { def, root, panel, glow, homeX: hx, homeY: hy, focus: 0, tint };
+    return card;
   }
 
   /** The build so far, as the Build screen shows it, framed left of the title; none where it would not fit. */
@@ -815,7 +896,7 @@ export class DraftScene extends Phaser.Scene {
     }
     const u = services.layout.ui;
     const flare = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-    flare.lineStyle(SHIMMER_BAND * u, FLARE_COLOR, 1);
+    flare.lineStyle(SHIMMER_BAND * u, LEGENDARY_CORE, 1);
     flare.strokePoints(
       flarePath(w / u, h / u).map((p) => new Phaser.Math.Vector2(p.x * u, p.y * u)),
       false,
@@ -824,12 +905,12 @@ export class DraftScene extends Phaser.Scene {
     this.tweens.chain({
       targets: flare,
       tweens: [
-        { alpha: 1, duration: 140, ease: "Quad.Out" },
+        { alpha: this.fanfare?.calm ? 0.35 : 1, duration: 140, ease: "Quad.Out" },
         { alpha: 0, duration: 760, ease: "Sine.In" },
       ],
       onComplete: () => flare.destroy(),
     });
-    for (let i = 0; i < SHIMMER_SPARKS; i++) {
+    for (let i = 0; i < (this.fanfare?.calm ? 0 : SHIMMER_SPARKS); i++) {
       const fx = this.add.sprite(0, 0, info.tex, 0).setBlendMode(Phaser.BlendModes.ADD);
       fx.setDisplaySize(SHIMMER_SIZE * u, SHIMMER_SIZE * u).setVisible(false);
       root.addAt(fx, 2);
@@ -898,6 +979,13 @@ export class DraftScene extends Phaser.Scene {
               : "sfx.draft.pick.common",
     );
     haptic([12, 20, 30]);
+    this.fanfare?.pick(card);
+    this.fanfare?.ringIn(
+      evo ? services.layout.w / 2 : run.playerScreenX,
+      evo ? services.layout.h / 2 : run.playerScreenY,
+      rarity,
+      PICK_LIFT + PICK_FLY - 40,
+    );
     for (const [j, other] of this.cards.entries()) {
       if (j === i) {
         continue;
@@ -920,10 +1008,12 @@ export class DraftScene extends Phaser.Scene {
       duration: 250,
     });
     const root = card.root;
+    this.tweens.killTweensOf(root);
+    root.setAlpha(1).setAngle(0);
     this.tweens.add({
       targets: root,
       scale: 1.12,
-      duration: 140,
+      duration: PICK_LIFT,
       ease: "Quad.Out",
       yoyo: false,
       onComplete: () => {
@@ -934,7 +1024,7 @@ export class DraftScene extends Phaser.Scene {
           scale: 0.05,
           angle: 200,
           alpha: 0.4,
-          duration: 380,
+          duration: PICK_FLY,
           ease: "Cubic.In",
           onComplete: () => {
             if (evo) {
@@ -956,18 +1046,20 @@ export class DraftScene extends Phaser.Scene {
   update(_t: number, deltaMs: number): void {
     const dt = Math.min(0.05, deltaMs / 1000);
     this.t += dt;
+    this.fanfare?.update(dt);
+    const calm = this.fanfare?.calm ?? false;
     for (const [i, c] of this.cards.entries()) {
       const target = i === this.index && !this.picked ? 1 : 0;
       c.focus += (target - c.focus) * Math.min(1, dt * 14);
-      if (!this.picked && this.armed) {
-        c.root.setScale(1 + c.focus * 0.06);
+      if (!this.picked && c.landed) {
+        c.root.setScale((1 + c.focus * 0.06) * c.pop.v);
         c.root.y =
           c.homeY -
           c.focus * 4 * services.layout.ui +
-          Math.sin(this.t * 2 + i) * services.layout.ui * 0.6;
+          (calm ? 0 : Math.sin(this.t * 2 + i) * services.layout.ui * 0.6);
       }
-      const base = c.def.rarity === "common" ? 0.12 : 0.3;
-      c.glow.setAlpha(base + c.focus * 0.25 + Math.sin(this.t * 3 + i) * 0.05);
+      const base = this.fanfareFor(c.def).glow;
+      c.glow.setAlpha(base + c.focus * 0.25 + (calm ? 0 : Math.sin(this.t * 3 + i) * 0.05));
     }
   }
 }

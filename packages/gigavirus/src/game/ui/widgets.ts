@@ -12,6 +12,7 @@ import {
 import { lockArtScale } from "./lockArt.ts";
 import { MIN_TOUCH_CSS, unitsFor } from "./touch.ts";
 import { stepFocus } from "./focusStep.ts";
+import { TIER } from "./tiers.ts";
 
 const PRESS_SLOP_CSS = 14;
 
@@ -78,12 +79,7 @@ export const COLORS = {
   panel: 0x0c_2b_2a,
   dim: 0x7f_b7_ae,
   gold: 0xff_d3_6b,
-  common: 0x9f_e8_de,
-  rare: 0x52_a8_ff,
-  epic: 0xd3_6b_ff,
-  /** Legendary cards: gold-orange, warmer than the Evolution gold. */
-  legendary: 0xff_8c_2a,
-  evolution: 0xff_c9_4d,
+  evolution: TIER.evolution.base,
   lime: 0xd3_ef_6a,
 };
 
