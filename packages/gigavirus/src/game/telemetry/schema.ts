@@ -34,6 +34,8 @@ export const STAGE_PATTERN = /^[a-z0-9-]{1,24}$/;
 /** Tester alias: letters, digits, space, dot, dash and underscore. */
 export const NAME_PATTERN = /^[\w .-]{0,24}$/;
 const TOKEN_PATTERN = /^[\w.:+-]{0,64}$/;
+/** Free text such as a GPU name: printable ASCII only, so no markup or control characters. */
+const TEXT_PATTERN = /^[\u0020-\u007e]{0,128}$/;
 const KEY_PATTERN = /^[\w.:+-]{1,32}$/;
 const MAX_NUMBER = 1e12;
 const NESTED_KEYS = 12;
@@ -328,6 +330,10 @@ export interface EventFields {
     workHi?: number;
     /** Mean WebGL draw calls per frame since the last sample. */
     draws?: number;
+    /** Frames per second from the browser's frame timestamps, not the smoothed delta `fps` uses. */
+    rawFps?: number;
+    /** Share of frames since the last sample drawn while the window did not have focus. */
+    unfocused?: number;
   };
   /**
    * Proc bookkeeping for the stage, logged and not enforced: per card (`chain`, `singularity`,
@@ -372,6 +378,21 @@ export interface EventFields {
     wallClockS: number;
   };
   page: { state: string };
+  /**
+   * The display the game draws to, sent once per session after the first frames
+   * (the session row goes out before there is a renderer or a frame to time).
+   */
+  display: {
+    /** The WebGL renderer: the unmasked GPU name where the browser gives it, else the masked one. */
+    gl: string;
+    /** The renderer is software (SwiftShader, llvmpipe, Microsoft Basic Render and the like). */
+    sw: boolean;
+    /** Canvas backing store in device pixels. */
+    cw: number;
+    ch: number;
+    /** Frames per second over the first visible frames (median raw interval): the refresh rate unless drawing is slower. */
+    hz: number;
+  };
 }
 
 export type EventName = keyof EventFields;
@@ -384,6 +405,7 @@ export type Kind =
   | "tok"
   | "tok?"
   | "name"
+  | "text"
   | "toks"
   | "nums"
   | "counts"
@@ -397,7 +419,7 @@ type KindFor<V> = [V] extends [boolean]
     : [V] extends [number | null]
       ? "num?"
       : [V] extends [string]
-        ? "tok" | "name"
+        ? "tok" | "name" | "text"
         : [V] extends [string | null]
           ? "tok?"
           : [V] extends [ReadonlyArray<string>]
@@ -651,6 +673,8 @@ export const EVENT_SPECS = {
     work: "num",
     workHi: "num",
     draws: "num",
+    rawFps: "num",
+    unfocused: "num",
   },
   procs: {
     cards: "nested",
@@ -686,6 +710,7 @@ export const EVENT_SPECS = {
     wallClockS: "num",
   },
   page: { state: "tok" },
+  display: { gl: "text", sw: "bool", cw: "num", ch: "num", hz: "num" },
 } as const satisfies Specs;
 
 export interface EventContext {
@@ -859,6 +884,8 @@ export function validValue(kind: Kind, v: unknown): boolean {
       return v === null || isToken(v);
     case "name":
       return typeof v === "string" && NAME_PATTERN.test(v);
+    case "text":
+      return typeof v === "string" && TEXT_PATTERN.test(v);
     case "toks":
       return isList(v, isToken);
     case "nums":

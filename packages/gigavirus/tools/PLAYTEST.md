@@ -306,7 +306,14 @@ the contract:
     not additive: an earlier on-screen stretch can sit in the same credit.
 - `dash`, `critical`, `sample`. `sample` comes every 3 sim s: radius,
   distance from centre as a fraction of the arena radius, larger creatures in
-  view, fps.
+  view, fps. `fps` comes from Phaser's smoothed delta; `rawFps` from the
+  browser's frame timestamps, and `unfocused` is the share of frames drawn
+  while the window lacked focus.
+- `display`: once per session, after the first 60 visible frames, outside any
+  run: the WebGL renderer name (`gl`, unmasked where the browser allows),
+  whether it is a software renderer (`sw`), the canvas backing size (`cw`,
+  `ch`) and the median frame rate over those frames (`hz`, the refresh rate
+  unless drawing is slower).
 - `draft`, `reroll`, `banish`, `pick`.
 - `bossStart`: player and boss mass, and the edible non-hazard food alive at
   the start.
@@ -323,7 +330,8 @@ Privacy:
 
 - No raw touch or position streams; only per-band and per-attack aggregates.
 - Personal data is limited to the optional alias, a coarse device class, and a
-  random install id. There is no user agent and no URL query.
+  random install id, plus the GPU name the browser reports to WebGL. There is
+  no user agent and no URL query.
 - The client address is used in memory for rate limits and never written.
 
 ### Limits and trust

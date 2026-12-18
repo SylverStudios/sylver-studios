@@ -23,6 +23,8 @@ export interface FrameClock {
   workMs: number;
   /** WebGL draw calls the frame issued. */
   draws?: number;
+  /** The window had focus when the frame began. */
+  focused?: boolean;
 }
 
 export type TrackedSim = Pick<
@@ -153,6 +155,8 @@ export class PlaytestTracker {
   private frames = 0;
   private frameTime = 0;
   private lateFrames = 0;
+  private rawMs = 0;
+  private unfocusedFrames = 0;
   private readonly workMs: Array<number> = [];
   private draws = 0;
   private drawFrames = 0;
@@ -193,6 +197,8 @@ export class PlaytestTracker {
     this.frameNo = 0;
     this.lookFrame = -2;
     this.lateFrames = 0;
+    this.rawMs = 0;
+    this.unfocusedFrames = 0;
     this.workMs.length = 0;
     this.draws = 0;
     this.drawFrames = 0;
@@ -284,6 +290,8 @@ export class PlaytestTracker {
     this.frameTime += realDt;
     if (clock) {
       this.lateFrames += clock.rawMs > LATE_MS ? 1 : 0;
+      this.rawMs += clock.rawMs;
+      this.unfocusedFrames += clock.focused === false ? 1 : 0;
       this.workMs.push(clock.workMs);
       if (clock.draws !== undefined) {
         this.draws += clock.draws;
@@ -313,6 +321,8 @@ export class PlaytestTracker {
       this.frames = 0;
       this.frameTime = 0;
       this.lateFrames = 0;
+      this.rawMs = 0;
+      this.unfocusedFrames = 0;
       this.workMs.length = 0;
       this.draws = 0;
       this.drawFrames = 0;
@@ -387,7 +397,13 @@ export class PlaytestTracker {
     };
   }
 
-  private clockFields(): { late: number; work: number; workHi: number } | null {
+  private clockFields(): {
+    late: number;
+    work: number;
+    workHi: number;
+    rawFps?: number;
+    unfocused: number;
+  } | null {
     const work = this.workMs;
     if (work.length === 0) {
       return null;
@@ -397,6 +413,8 @@ export class PlaytestTracker {
       late: hundredths(this.lateFrames / work.length),
       work: hundredths(work.reduce((a, b) => a + b, 0) / work.length),
       workHi: hundredths(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))]),
+      ...(this.rawMs > 0 ? { rawFps: hundredths((1000 * work.length) / this.rawMs) } : null),
+      unfocused: hundredths(this.unfocusedFrames / work.length),
     };
   }
 

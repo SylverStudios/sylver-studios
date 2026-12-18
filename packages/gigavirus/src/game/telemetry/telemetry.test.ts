@@ -22,6 +22,8 @@ import {
 } from "./schema.ts";
 import type { Batch, EventFields, EventName, TelemetryEvent } from "./schema.ts";
 import { PlaytestTracker, SAMPLE_EVERY } from "./tracker.ts";
+import { displayRow, rendererName } from "./display.ts";
+import type { RendererInfo } from "./display.ts";
 
 const dt = 1 / 60;
 const ctx = { t: 12.3456, at: 1500.4, run: "run000001", stage: "dish" };
@@ -1521,6 +1523,26 @@ describe("telemetry boss fight", () => {
     tracker.end(sim, "quit");
   });
 
+  it("samples the frame rate from raw frame intervals and the share of unfocused frames", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    for (let i = 0; sim.time < SAMPLE_EVERY + dt; i++) {
+      sim.time += dt;
+      tracker.frame(sim, [], dt, "mouse", [], "", {
+        rawMs: 100,
+        workMs: 4,
+        focused: i % 4 !== 0,
+      });
+    }
+    const [sample] = of(rows, "sample");
+    expect(Number(sample?.fps)).toBeCloseTo(60, 0);
+    expect(sample?.rawFps).toBe(10);
+    expect(Number(sample?.unfocused)).toBeCloseTo(0.25, 1);
+    expect(eventProblem(sample)).toBeNull();
+    tracker.end(sim, "quit");
+  });
+
   it("samples the camera scale, the bodies in view and the draw calls per frame", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const screen = { w: 1179, h: 2043, dpr: 3, safe: { top: 0, right: 0, bottom: 0, left: 0 } };
@@ -2037,5 +2059,51 @@ describe("telemetry schema check", () => {
     expect(eventProblem({ type: "exposure", at: 1, band: 0, species: nested })).not.toBeNull();
     const wide = { type: "session", at: 1, who: "é".repeat(24) };
     expect(eventProblem(wide)).toBe("bad who");
+  });
+});
+
+function fakeGl(renderer: string | number, ext: boolean): RendererInfo {
+  return {
+    RENDERER: 0x1f_01,
+    getExtension: () => (ext ? { UNMASKED_RENDERER_WEBGL: 0x92_46 } : null),
+    getParameter: (p: number) => (p === 0x92_46 ? renderer : "WebKit WebGL"),
+  };
+}
+
+describe("telemetry display row", () => {
+  it("names the unmasked renderer where the browser gives it, else the masked one", () => {
+    const name = "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)";
+    expect(rendererName(fakeGl(name, true))).toBe(name);
+    expect(rendererName(fakeGl(name, false))).toBe("WebKit WebGL");
+    expect(rendererName(fakeGl("GPU\u0000<b>é", true))).toBe("GPU<b>");
+    expect(rendererName(fakeGl(42, true))).toBe("");
+    expect(rendererName(undefined)).toBe("");
+  });
+
+  it("flags software renderers and estimates the frame rate from the median interval", () => {
+    const sw = "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)";
+    const row = displayRow(sw, { width: 1920, height: 945 }, [16.7, 6.9, 7, 6.9, 200]);
+    expect(row).toMatchObject({ sw: true, cw: 1920, ch: 945 });
+    expect(row.hz).toBeCloseTo(142.9, 0);
+    const gpu = "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11 vs_5_0 ps_5_0, D3D11)";
+    expect(displayRow(gpu, null, [])).toEqual({ gl: gpu, sw: false, cw: 0, ch: 0, hz: 0 });
+    for (const name of ["Google SwiftShader", "llvmpipe (LLVM 15.0.7, 256 bits)"]) {
+      expect(displayRow(name, null, [16.7]).sw).toBe(true);
+    }
+    const event = buildEvent("display", row, { t: 0, at: 900, run: "", stage: "" });
+    expect(event).not.toHaveProperty("run");
+    expect(eventProblem(event)).toBeNull();
+  });
+
+  it("accepts printable text for the renderer and nothing else", () => {
+    const ok = {
+      type: "display",
+      at: 1,
+      gl: "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+    };
+    expect(eventProblem(ok)).toBeNull();
+    expect(eventProblem({ ...ok, gl: "a\nb" })).toBe("bad gl");
+    expect(eventProblem({ ...ok, gl: "x".repeat(129) })).toBe("bad gl");
+    expect(eventProblem({ ...ok, gl: 3 })).toBe("bad gl");
   });
 });
