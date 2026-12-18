@@ -163,15 +163,27 @@
         font: 700 10px/1 var(--mono);
         white-space: nowrap;
       }
+      .beat-marks {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+      }
       .beat i {
+        width: 5px;
+        height: 5px;
+        border: 1px solid var(--accent);
+        border-radius: 50%;
+      }
+      .beat i:first-child {
         width: 7px;
         height: 7px;
-        border: 1px solid var(--accent);
-        background: color-mix(in srgb, var(--accent) 22%, transparent);
-        transform: rotate(45deg);
+        border-radius: 1px;
+        rotate: 45deg;
       }
-      .beat[data-pulse="true"] i {
+      .beat i[data-current="true"] {
         background: var(--accent);
+      }
+      .beat[data-pulse="true"] i[data-current="true"] {
         box-shadow: 0 0 7px color-mix(in srgb, var(--accent) 44%, transparent);
       }
       .mode {
@@ -363,8 +375,23 @@
         stroke-width: 10;
       }
       .floor .floor-ring {
-        stroke: color-mix(in srgb, var(--accent) 43%, var(--surface));
+        stroke: color-mix(in srgb, var(--accent) calc(43% + 9% * var(--breath, 0)), var(--surface));
         stroke-width: 2;
+      }
+      .beat-trace,
+      .beat-approach {
+        fill: none;
+        stroke-linecap: round;
+      }
+      .beat-trace {
+        stroke: var(--accent);
+        stroke-width: 3;
+        opacity: calc(0.16 + 0.15 * var(--breath, 0));
+      }
+      .beat-approach {
+        stroke: var(--role);
+        stroke-width: 6;
+        filter: drop-shadow(0 0 4px var(--role));
       }
       .floor .floor-ring[data-lit="true"] {
         stroke: var(--accent);
@@ -380,7 +407,7 @@
       .seat-arc[data-lit="true"] {
         display: block;
       }
-      .station path:first-child {
+      .station path:first-of-type {
         fill: color-mix(in srgb, var(--surface) 75%, #0a1119);
         stroke-width: 2;
       }
@@ -393,6 +420,29 @@
       .station[data-lit="true"] path {
         fill: var(--role);
         stroke: #fff;
+      }
+      .station[data-contact="true"] path:first-of-type,
+      .station[data-bonus="true"] path:first-of-type {
+        fill: var(--role);
+        stroke: #fff;
+        stroke-width: 4;
+      }
+      .station[data-bonus="true"] path:last-child {
+        fill: #fff;
+        stroke: #fff;
+      }
+      .station-contact {
+        fill: none;
+        stroke: var(--role);
+        stroke-width: 3;
+        opacity: 0;
+      }
+      .station[data-contact="true"] .station-contact {
+        opacity: 0.65;
+      }
+      .station:is([data-peak="true"], [data-bonus="true"]) .station-contact {
+        opacity: 1;
+        stroke: color-mix(in srgb, var(--role) 42%, #fff);
       }
       .enemy-pad {
         fill: #090b117d;
@@ -630,6 +680,23 @@
       .unit[data-floor-action="true"] .unit-head > span {
         color: #fff;
       }
+      .phrase {
+        display: flex;
+        gap: 4px;
+        padding: 4px 0 1px;
+      }
+      .phrase i {
+        width: 6px;
+        height: 6px;
+        border: 1px solid var(--role);
+        rotate: 45deg;
+      }
+      .phrase i[data-mark="hit"] {
+        background: var(--role);
+      }
+      .phrase i[data-mark="past"] {
+        opacity: 0.35;
+      }
       .rig .body {
         width: 100%;
         height: 100%;
@@ -637,7 +704,6 @@
         filter: drop-shadow(0 4px 3px #070c10);
       }
       .rig circle.track,
-      .rig circle.window,
       .rig circle.progress {
         fill: none;
         transform: rotate(-90deg);
@@ -647,26 +713,13 @@
         stroke: #ffffff1f;
         stroke-width: 3;
       }
-      .rig circle.window {
-        stroke: transparent;
-        stroke-width: 7;
-        stroke-dasharray: 0 100;
-      }
       .rig circle.progress {
         stroke: var(--role);
         stroke-width: 2.5;
         stroke-dasharray: 0 100;
         stroke-linecap: round;
       }
-      .unit[data-stage="wind"] circle.window {
-        stroke: color-mix(in srgb, var(--role) 55%, #fff);
-        opacity: 0.55;
-      }
-      .unit[data-stage="release"] circle.window {
-        stroke: #fff;
-        stroke-width: 9;
-      }
-      .unit[data-stage="release"] circle.track {
+      .unit[data-stage="contact"] circle.track {
         stroke: var(--role);
         stroke-width: 4;
       }
@@ -735,12 +788,11 @@
         stroke-width: 1.2;
         opacity: 0;
       }
-      .unit[data-stage="release"] .fighter .flash {
+      .unit[data-stage="contact"] .fighter .flash {
         opacity: 1;
-        animation: flash 0.42s ease-in-out infinite alternate;
       }
-      .unit[data-stage="release"] .fighter .blade,
-      .unit[data-stage="release"] .fighter .glow {
+      .unit[data-stage="contact"] .fighter .blade,
+      .unit[data-stage="contact"] .fighter .glow {
         filter: drop-shadow(0 0 2px #fff);
       }
       .tank[data-act] .fighter .arm {
@@ -757,12 +809,6 @@
       .striker[data-act="strike"] .fighter .draw path:first-child,
       .striker[data-act="quick"] .fighter .draw path:first-child {
         animation: loose 0.3s ease-out both;
-      }
-      @keyframes flash {
-        to {
-          transform: scale(1.18);
-          opacity: 0.55;
-        }
       }
       @keyframes swing {
         from {
@@ -819,23 +865,11 @@
         white-space: nowrap;
         display: none;
       }
-      .unit:is(
-          [data-stage="release"],
-          [data-stage="whiff"],
-          [data-stage="cut"],
-          [data-stumble="true"]
-        )
-        .cue {
+      .unit:is([data-stage="contact"], [data-stage="cut"], [data-bonus="true"]) .cue {
         display: block;
       }
-      .unit:is([data-stage="whiff"], [data-stumble="true"]) .cue {
-        background: #421b25;
-        color: #fff;
-        border-color: #ff8c9d;
-      }
-      .unit[data-stage="whiff"] circle.progress {
-        stroke: #ff687e;
-        stroke-width: 7;
+      .unit[data-bonus="true"] .cue {
+        background: var(--role);
       }
       .unit[data-stage="cut"] circle.progress {
         stroke: #ffd398;
@@ -844,25 +878,6 @@
         background: #392c1e;
         color: #fff;
         border-color: #ffd398;
-      }
-      .unit[data-stumble="true"] .fighter {
-        transform-box: view-box;
-        transform-origin: 50% 78%;
-        animation: stumble 0.49s ease-out both;
-      }
-      @keyframes stumble {
-        18% {
-          transform: translate(9px, -6px) rotate(30deg);
-        }
-        42% {
-          transform: translate(-5px, 3px) rotate(-22deg);
-        }
-        67% {
-          transform: translate(3px, 0) rotate(13deg);
-        }
-        to {
-          transform: none;
-        }
       }
       .unit::before {
         content: "";
@@ -1584,10 +1599,10 @@
         .fighter * {
           animation: none !important;
         }
-        .unit[data-stage="release"] .fighter .flash {
+        .unit[data-stage="contact"] .fighter .flash {
           opacity: 1;
         }
-        .unit[data-stage="release"] .rig {
+        .unit[data-stage="contact"] .rig {
           outline: 3px solid #fff;
           outline-offset: 2px;
           border-radius: 50%;
@@ -1692,9 +1707,10 @@
             <div class="meta">
               <span id="phase-label">01 / Teaching skirmish</span>
               <span class="timebase">
-                <span id="beat" class="beat" title="Shared metronome"
-                  ><i aria-hidden="true"></i>120 BPM</span
-                >
+                <span id="beat" class="beat" title="Shared metronome · four beats per bar">
+                  <span class="beat-marks" aria-hidden="true"><i></i><i></i><i></i><i></i></span>120
+                  BPM
+                </span>
                 <span id="clock">00:00</span>
               </span>
             </div>
@@ -1794,7 +1810,7 @@
 
       <footer class="foot">
         <span>One tap = one windup that lands by itself</span
-        ><span>Retap on the flash for a timed effect · no auto-attacks</span>
+        ><span>Match your station lights for bonus power · no auto-attacks</span>
       </footer>
     </main>
     <dialog class="guide" id="guide" aria-labelledby="guide-title">
@@ -1810,11 +1826,10 @@
         by itself when it closes. Then you are ready again; nothing repeats until you tap.
       </p>
       <p>
-        <b>Retap on the flash</b> (white ring segment plus <b>◆</b> Tank, <b>✚</b> Support,
-        <b>▲</b> Striker) to commit early. Tank: quick strike, 4 less damage but ready sooner.
-        Support: late blessing, +6 heal on the most hurt ally. Striker: snap release, +1 damage and
-        ready sooner. Retap outside the flash and your attack whiffs: no hit, and the red ring must
-        empty before you can swing again. Holding does nothing extra.
+        <b>Retap your primary when your station lights.</b> Tank gets four beats during a two-second
+        swing; Support gets two late beats; Striker gets two spaced beats. Each lit beat can boost
+        your current move once. It never lands earlier. An early retap can use up that beat, but
+        missing or ignoring the cue never weakens the normal move. Holding does nothing extra.
       </p>
       <p>
         <b>On a cast:</b> <span id="guide-chain"></span>. Save those moves. Full relays, useful
@@ -1833,10 +1848,10 @@
         a windup to finish.
       </p>
       <p>
-        The <b>120 BPM click</b> starts after the first game input and holds the beat even when no
-        one acts. <b>Groove</b> toggles just the music. <b>Mute</b> or <kbd>M</kbd> silences both,
-        plus combat cues. The floor track and your station light up when you act; the beat never
-        changes what you can do.
+        The <b>120 BPM click</b> keeps a running count of four, with a stronger first beat. It
+        starts after the first game input. <b>Groove</b> toggles just the music. <b>Mute</b> or
+        <kbd>M</kbd>
+        silences both, plus combat cues.
       </p>
       <p>
         Tank is always human; the roster adds Support (P2 ▲), then Striker (P3 ●). P1 is ■. Bots

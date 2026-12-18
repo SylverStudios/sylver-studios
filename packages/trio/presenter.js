@@ -1,8 +1,11 @@
 import {
+  BAR,
   BEAT,
+  CONTACT_WINDOW,
   STEP,
   SUB,
   S_FLOW,
+  beatAt,
   bossPattern,
   bossWindows,
   clamp,
@@ -19,11 +22,11 @@ const skins = embedded("skins");
 const previewFixture = embedded("preview-fixture");
 
 const moveTips = {
-  brace: "Tap: raise · retap ◆",
+  brace: "4 beats · +1 damage each",
   interrupt: "Instant · 10s cooldown",
-  repair: "Tap: gather · retap ✚",
+  repair: "2 late beats · +3 heal each",
   amplify: "Instant · 8s cooldown",
-  burst: "Tap: draw · retap ▲",
+  burst: "2 spaced beats · +2 damage each",
   evade: "Instant · 6s cooldown",
 };
 const seatShapes = ["square", "triangle", "circle"];
@@ -39,6 +42,9 @@ const stations = [
 function project(radius, angle) {
   const a = angle - (41 * Math.PI) / 180;
   return [radius * Math.cos(a), radius * Math.sin(a) * 0.53];
+}
+function floorArc(radius, from, to) {
+  return `M${project(radius, from).join(" ")} A${radius} ${radius * 0.53} 0 0 1 ${project(radius, to).join(" ")}`;
 }
 
 function rig(role, family) {
@@ -100,14 +106,19 @@ const ringMarkup = ringRadii.map((r, ring) => {
   const n = ring + 1;
   return `<ellipse class="track-bed" rx="${r}" ry="${r * 0.53}"/>
     <ellipse class="floor-ring" data-ring="${n}" rx="${r}" ry="${r * 0.53}"/>
+    <path class="beat-trace" data-wave="${ring}" hidden/>
     ${Array.from({ length: 4 }, (_, cardinal) => {
       const a = (cardinal * Math.PI) / 2;
       const [x, y] = project(r, a);
       const seat = stations.findIndex((s) => s.ring === ring && s.cardinal === cardinal);
-      const [sx, sy] = project(r, a - 0.21);
-      const [ex, ey] = project(r, a + 0.21);
-      return `${seat < 0 ? "" : `<path class="seat-arc ${roles[seat].id}" data-arc="${seat}" d="M${sx} ${sy} A${r} ${r * 0.53} 0 0 1 ${ex} ${ey}"/>`}
+      return `${
+        seat < 0
+          ? ""
+          : `<path class="seat-arc ${roles[seat].id}" data-arc="${seat}" d="${floorArc(r, a - 0.21, a + 0.21)}"/>
+        <path class="beat-approach ${roles[seat].id}" data-approach="${seat}" hidden/>`
+      }
         <g class="station ${seat < 0 ? "" : roles[seat].id}" data-ring="${n}" data-cardinal="${cardinal}" ${seat < 0 ? "" : `data-occupant="${seat}"`} transform="translate(${x} ${y})">
+          ${seat < 0 ? "" : '<ellipse class="station-contact" rx="32" ry="15"/>'}
           <path d="M-20 0 0-11 20 0 0 11Z"/><path d="M-9 0 0-5 9 0 0 5Z"/>
         </g>`;
     }).join("")}`;
@@ -136,11 +147,15 @@ floor.innerHTML = `<defs>
   <ellipse class="enemy-pad-inner" rx="49" ry="25.97"/>
   ${ringMarkup.join("")}`;
 const floorRings = [...floor.querySelectorAll(".floor-ring")];
+const beatTraces = [...floor.querySelectorAll(".beat-trace")];
 const actionVisuals = stations.map((_, i) => ({
   arc: floor.querySelector(`[data-arc="${i}"]`),
   pad: floor.querySelector(`[data-occupant="${i}"]`),
+  approach: floor.querySelector(`[data-approach="${i}"]`),
   until: 0,
+  bonusUntil: 0,
 }));
+const meterBeats = [...ui.beat.querySelectorAll("i")];
 const checkKeys = ["A", "H", "L"];
 const defaultTactics = { rally: "Rally Check", focus: "Focused Strike" };
 const checkButtons = roles.map((role, i) => {
@@ -165,11 +180,12 @@ const units = roles.map((role, i) => {
   el.className = `unit ${role.id}`;
   el.dataset.seat = seatShapes[i];
   el.innerHTML = `<div class="rig"><svg class="body" viewBox="0 0 100 100" aria-hidden="true">
-      <circle class="track" cx="50" cy="50" r="46" pathLength="100"/><circle class="window" cx="50" cy="50" r="46" pathLength="100"/>
+      <circle class="track" cx="50" cy="50" r="46" pathLength="100"/>
       <circle class="progress" cx="50" cy="50" r="46" pathLength="100"/><g class="fighter"></g></svg>
       <span class="cue" aria-hidden="true"></span><span class="unit-hit" aria-hidden="true" hidden></span><span class="deal" aria-hidden="true" hidden></span></div>
     <div class="vitals"><div class="unit-head"><b class="seat-tag"><i aria-hidden="true"></i><span></span></b><span>${role.name}</span></div>
-      <span class="unit-hp"></span><div class="bar" aria-hidden="true"><i></i></div><span class="util"></span></div>`;
+      <span class="unit-hp"></span><div class="bar" aria-hidden="true"><i></i></div><span class="util"></span>
+      <div class="phrase" aria-hidden="true" hidden>${role.contacts.map(() => "<i></i>").join("")}</div></div>`;
   ui.party.append(el);
   const q = (sel) => el.querySelector(sel);
   return {
@@ -183,25 +199,14 @@ const units = roles.map((role, i) => {
     hp: q(".unit-hp"),
     bar: q(".bar"),
     util: q(".util"),
-    window: q(".window"),
     progress: q(".progress"),
-    stage: "idle",
+    phrase: q(".phrase"),
     family: null,
   };
 });
-const deals = roles.map(() => null),
-  timedRelease = roles.map(() => false);
-const ROLE_TICKS = [
-  [
-    [196, 0, 0.12, 0.09],
-    [294, 0.05, 0.1, 0.06],
-  ],
-  [
-    [659, 0, 0.14, 0.07],
-    [880, 0.06, 0.16, 0.05],
-  ],
-  [[988, 0, 0.07, 0.07]],
-];
+const deals = roles.map(() => null);
+const contactNotes = [392, 523.25, 659.25];
+const seatAudio = roles.map(() => ({ start: null, lastBeat: -1, voices: new Set() }));
 const barrages = [false, true].map((heavy) => {
   const el = document.createElement("div");
   const heavyMark = `data-heavy="${heavy}"`;
@@ -352,12 +357,47 @@ function stopGroove() {
 function pauseSound() {
   stopGroove();
   stopClicks();
+  seatAudio.forEach(resetSeatAudio);
   stopVoices(effects);
   audioClock = null;
 }
 function stopClicks() {
   stopVoices(clicking);
   clickCursor = null;
+}
+function resetSeatAudio(seat) {
+  stopVoices(seat.voices);
+  seat.start = null;
+  seat.lastBeat = -1;
+}
+function syncContacts(time, now) {
+  seatAudio.forEach((seat, i) => {
+    const { wind } = g.lanes[i];
+    if (seat.start !== (wind?.start ?? null)) {
+      resetSeatAudio(seat);
+      seat.start = wind?.start ?? null;
+    }
+    if (!wind) {
+      return;
+    }
+    for (const { beat } of wind.contacts) {
+      const at = beat * BEAT;
+      if (
+        beat > seat.lastBeat &&
+        at < wind.end &&
+        at >= time - 0.022 &&
+        at <= time + NOTE_LOOKAHEAD
+      ) {
+        seat.lastBeat = beat;
+        tone(
+          [[contactNotes[i], 0, 0.075, 0.055]],
+          "sine",
+          now + Math.max(0, at - time),
+          seat.voices,
+        );
+      }
+    }
+  });
 }
 function beatRunning() {
   return !g.result && (!reel || replayAt < reel.length - 1) && !ui.guide.open && !document.hidden;
@@ -374,6 +414,7 @@ function syncSound(time) {
     if (!audioClock.stalled) {
       stopGroove();
       stopClicks();
+      seatAudio.forEach(resetSeatAudio);
       audioClock.stalled = true;
     }
     return;
@@ -383,8 +424,15 @@ function syncSound(time) {
   while (clickCursor * BEAT <= time + NOTE_LOOKAHEAD) {
     const beat = clickCursor++;
     const at = now + Math.max(0, beat * BEAT - time);
-    tone([[[beat % 4 === 0 ? 1240 : 930, 460], 0, 0.033, 0.1]], "triangle", at, clicking);
+    const down = beat % BAR === 0;
+    tone(
+      [[[down ? 1240 : 930, down ? 360 : 520], 0, down ? 0.055 : 0.033, 0.1]],
+      "triangle",
+      at,
+      clicking,
+    );
   }
+  syncContacts(time, now);
   if (musicOn) {
     syncGroove(time, now);
   }
@@ -545,12 +593,6 @@ const cues = {
   ],
   "rally-check": [[[480, 0, 0.13, 0.045]]],
   windup: [[[262, 0, 0.05, 0.035]]],
-  release: [
-    [
-      [784, 0, 0.08, 0.07],
-      [1046, 0.04, 0.1, 0.05],
-    ],
-  ],
   focus: [
     [
       [160, 0, 0.15],
@@ -593,8 +635,12 @@ function present(events) {
     if (source >= 0 && floorActions.has(event.type)) {
       actionVisuals[source].until = event.t + 0.22;
     }
-    if (event.type === "release") {
-      timedRelease[source] = true;
+    if (event.type === "beat-hit") {
+      actionVisuals[source].bonusUntil = event.t + 0.24;
+      tone([[contactNotes[source] * 2, 0, 0.085, 0.05]]);
+    }
+    if (event.type === "interrupt" || event.type === "interrupt-spent") {
+      resetSeatAudio(seatAudio[0]);
     }
     const dealt = {
       brace: (e) => `⚔ ${e.damage}`,
@@ -603,18 +649,18 @@ function present(events) {
       repair: (e) => `✚ ${e.heal}`,
     }[event.type];
     if (dealt && source >= 0) {
-      const timed = timedRelease[source];
+      const timed = event.bonus > 0;
       deals[source] = {
         t: event.t,
         until: event.t + 0.9,
-        text: `${timed ? ["QUICK ", "BLESSED ", "SNAP "][source] : ""}${dealt(event)}`,
+        text: `${timed ? "✦ " : ""}${dealt(event)}`,
         timed,
       };
-      timedRelease[source] = false;
     }
     if (event.type === "victory" || event.type === "defeat") {
       stopGroove();
       stopClicks();
+      seatAudio.forEach(resetSeatAudio);
       showResult();
       ui.result.hidden = false;
       ui.again.focus({ preventScroll: true });
@@ -725,7 +771,7 @@ function showResult() {
       `${g.interrupts} boss ${g.interrupts === 1 ? "interrupt" : "interrupts"} · ${g.hits} ${skin.enemies.boss.cast} landed · S allows 1`,
       `${flow}% average boss flow · S needs ${S_FLOW}%`,
       `${g.rallies} full rallies · ${g.redirects} strikes intercepted`,
-      `${g.basics} basic attacks landed · ${g.timed} timed releases`,
+      `${g.basics} basic attacks landed · ${g.timed} beat-boosted`,
     ].map((line) => Object.assign(document.createElement("li"), { textContent: line })),
   );
 }
@@ -733,9 +779,11 @@ function showResult() {
 const chain = ["interrupt", "amplify", "burst"];
 function clearCosmetics() {
   flash = null;
-  actionVisuals.forEach((action) => (action.until = 0));
+  actionVisuals.forEach((action) => {
+    action.until = 0;
+    action.bonusUntil = 0;
+  });
   deals.fill(null);
-  timedRelease.fill(false);
   ui.arena.querySelector(".pop")?.remove();
 }
 function setSkin(next) {
@@ -834,6 +882,7 @@ function advance() {
     if (replayAt === reel.length - 1) {
       stopGroove();
       stopClicks();
+      seatAudio.forEach(resetSeatAudio);
       text(ui["preview-state"], "Preview complete · press Retry to replay");
     }
     return;
@@ -870,12 +919,12 @@ function howTo(i) {
     key = roles[i].keys[0];
   return (
     [
-      `Tap ${key}: ${basic} raises the blade and lands by itself. Retap on the ${flashMarks[0]} flash for a quick strike: 4 less damage, ready sooner.`,
-      `Tap ${key}: ${basic} gathers the orb and lands by itself. Retap on the late ${flashMarks[1]} flash: +6 heal on the most hurt ally.`,
-      `Tap ${key}: ${basic} draws the string and looses by itself. Retap on the ${flashMarks[2]} flash to loose early: +1 damage, ready sooner.`,
+      `Tap ${key}: ${basic} lands after two seconds. Retap at your station’s four ${flashMarks[0]} lights for +1 damage each.`,
+      `Tap ${key}: ${basic} gathers and resolves on its own. Each of two late lights adds +3 healing to the most hurt ally.`,
+      `Tap ${key}: ${basic} draws and looses on its own. Each of two spaced lights adds +2 damage, including during a relay.`,
     ][i] +
     (i === 0
-      ? ` ${utility} cuts the windup: during ◆ it also lands the quick strike. Your next ${basic} still waits out the original windup.`
+      ? ` ${utility} cancels the swing to interrupt; the next swing still waits for the original deadline.`
       : ` ${utility} is instant, even mid-windup.`)
   );
 }
@@ -1040,12 +1089,48 @@ function renderMechanic() {
       : "Taunt [E] · Tank",
   );
 }
+function renderRhythm() {
+  const time = g.t + accum;
+  const beat = beatAt(time);
+  const phase = clamp(time / BEAT - beat, 0, 1);
+  const turning = beatRunning() && !reduced.matches;
+  const count = beat % BAR;
+  data(ui.beat, "count", count + 1);
+  data(ui.beat, "pulse", turning && phase < 0.18);
+  meterBeats.forEach((pip, i) => data(pip, "current", i === count));
+  floor.style.setProperty("--breath", turning ? String((1 - phase) ** 3) : "0");
+  beatTraces.forEach((trace, i) => {
+    trace.toggleAttribute("hidden", !turning);
+    if (turning) {
+      const a = ((count + phase) / BAR) * Math.PI * 2 - 1.57 + i * 0.16;
+      attr(trace, "d", floorArc(ringRadii[i], a - 0.58, a));
+    }
+  });
+  actionVisuals.forEach(({ approach, pad, bonusUntil }, i) => {
+    const { wind } = g.lanes[i];
+    const next = wind?.contacts.find(({ beat, mark }) => mark === 0 && beat * BEAT >= time);
+    const remaining = next ? next.beat * BEAT - time : Infinity;
+    const visible = turning && isLive(g) && remaining < 0.36;
+    approach.toggleAttribute("hidden", !visible);
+    if (visible) {
+      const { ring, cardinal } = stations[i];
+      const lead = (cardinal * Math.PI) / 2 - (remaining / 0.36) * 1.12;
+      attr(approach, "d", floorArc(ringRadii[ring], lead - 0.22, lead));
+    }
+    const contact = isLive(g) && laneStatus(g, i)[0] === "contact";
+    const bonus = isLive(g) && Boolean(wind) && g.t < bonusUntil;
+    data(pad, "contact", contact);
+    data(pad, "peak", contact && phase < 0.18);
+    data(pad, "bonus", bonus);
+    data(units[i].el, "bonus", bonus);
+  });
+}
 function render() {
   renderEnemyTell();
   data(ui.arena, "phase", g.phase);
   data(ui.arena, "cast", Boolean(g.cast));
   data(ui.arena, "flash", !reduced.matches && flash && g.t < flash.until ? flash.kind : "");
-  data(ui.beat, "pulse", beatRunning() && !reduced.matches && (g.t + accum) % BEAT < 0.09);
+  renderRhythm();
   const lit = actionVisuals.map(({ arc, pad, until }, i) => {
     const active = !g.result && g.t < until;
     data(arc, "lit", active);
@@ -1168,9 +1253,8 @@ function render() {
     const live = isLive(g);
     const [s, raw] = laneStatus(g, i);
     const stage = !live || s === "ready" ? "idle" : s;
-    const winding = stage === "wind" || stage === "release";
+    const winding = stage === "wind" || stage === "contact";
     const p = !winding ? 0 : reduced.matches ? (raw < 0.34 ? 0.33 : raw < 0.67 ? 0.66 : 1) : raw;
-    const stumble = live && l.recovery?.kind === "whiff" && g.t - l.recovery.start < 0.65;
     const struck =
       l.lastRelease && g.t - l.lastRelease.t < 0.32
         ? l.lastRelease.timed
@@ -1179,7 +1263,6 @@ function render() {
         : "";
     data(unit.el, "stage", stage);
     data(unit.el, "act", struck);
-    data(unit.el, "stumble", stumble);
     unit.el.style.setProperty("--p", p.toFixed(3));
     const [rest, full] = RIG_ROT[r.id];
     unit.el.style.setProperty("--arm", `${(rest + (full - rest) * p).toFixed(1)}deg`);
@@ -1187,16 +1270,16 @@ function render() {
       const pull = (70 - 15 * p).toFixed(1);
       attr(unit.fighter.querySelector(".string"), "points", `70,26 ${pull},48 70,70`);
     }
-    if (l.wind) {
-      const span = l.wind.end - l.wind.start;
-      unit.window.style.setProperty(
-        "stroke-dasharray",
-        `${((100 * (l.wind.close - l.wind.open)) / span).toFixed(2)} 100`,
-      );
-      unit.window.style.setProperty(
-        "stroke-dashoffset",
-        `${((-100 * (l.wind.open - l.wind.start)) / span).toFixed(2)}`,
-      );
+    const phrase = live && l.wind?.contacts.length;
+    unit.phrase.hidden = !phrase;
+    if (phrase) {
+      for (const [index, { beat, mark }] of l.wind.contacts.entries()) {
+        data(
+          unit.phrase.children[index],
+          "mark",
+          mark === 1 ? "hit" : mark === -1 || beat * BEAT < g.t - CONTACT_WINDOW ? "past" : "next",
+        );
+      }
     }
     unit.progress.style.setProperty(
       "stroke-dasharray",
@@ -1204,20 +1287,14 @@ function render() {
     );
     text(
       unit.cue,
-      stage === "release"
-        ? human && !reel
-          ? `${flashMarks[i]} RETAP`
-          : flashMarks[i]
-        : stage === "whiff" || stumble
-          ? "✕ WHIFF"
+      unit.el.dataset.bonus === "true"
+        ? `+${r.potency} ${i === 1 ? "HEAL" : "DMG"}`
+        : stage === "contact"
+          ? `${flashMarks[i]} ${r.keys[0]}`
           : stage === "cut"
             ? "‖ RECOVER"
             : "",
     );
-    if (stage === "release" && unit.stage !== "release" && human && !reel) {
-      tone(ROLE_TICKS[i], "triangle");
-    }
-    unit.stage = stage;
     const cooldown = l.utility - g.t;
     text(unit.util, live && cooldown > 0 ? `${r.keys[1]} ${secs(cooldown)}` : "");
   });

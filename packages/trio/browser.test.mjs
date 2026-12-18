@@ -166,13 +166,17 @@ test(
       });
       const preview=ignored&&sameReplay&&JSON.stringify(events)===JSON.stringify(a.events);
       const replayFinished=ui['preview-state'].textContent;
+      ui.retry.click(); events=[];
+      const replayRetry=g.t===0&&ui.beat.dataset.count==='1'&&a.states.every(state=>{
+        advance(); return JSON.stringify(g)===state;
+      })&&JSON.stringify(events)===JSON.stringify(a.events);
       ui.preview.click();
       const returned=!reel&&g.t===0&&g.humans===1&&ui.skin.value==='sci-fi';
       present=deliver;
-      const examples=a.events.some(e=>e.type==='whiff') && a.events.some((e,i)=>e.type==='interrupt' &&
-        a.events[i-1]?.type==='brace' && a.events[i-2]?.type==='release' && a.events[i-2]?.t===e.t);
+      const examples=a.events.some(e=>e.type==='brace'&&e.bonus===4) && a.events.some(e=>e.type==='interrupt') &&
+        a.events.some(e=>e.type==='beat-hit') && !a.events.some(e=>['whiff','release'].includes(e.type));
       return {initial,examples,live,untouched:c.untouched,activeCast:c.activeCast,activeRelay:c.activeRelay,
-        activeRally:c.activeRally,activeFocus:c.activeFocus,result:c.result,sequence,targets,preview,replayFinished,returned};
+        activeRally:c.activeRally,activeFocus:c.activeFocus,result:c.result,sequence,targets,preview,replayRetry,replayFinished,returned};
     })()`);
       assert.deepEqual(result.initial, {
         title: "Bellward · Trio relay",
@@ -190,6 +194,7 @@ test(
         "sequence",
         "targets",
         "preview",
+        "replayRetry",
         "returned",
       ]) {
         assert.equal(result[key], true, key);
@@ -218,11 +223,15 @@ test(
       const metronome = await evaluate(`(async()=>{
         reset(5);
         await audio.resume();
-        const clicks=[];
+        const clicks=[], contactTimes=[], pitches=[];
         const original=tone;
         let schedulingAt=0;
         tone=(notes,type,at,voices)=>{
-          if(voices===clicking) clicks.push(schedulingAt+at-audio.currentTime);
+          if(voices===clicking) {
+            clicks.push(schedulingAt+at-audio.currentTime);
+            pitches.push(notes[0][0][0]);
+          }
+          if(voices===seatAudio[0].voices) contactTimes.push(schedulingAt+at-audio.currentTime);
           original(notes,type,at,voices);
         };
         const sync=(t)=>{ schedulingAt=t; syncSound(t); };
@@ -234,6 +243,8 @@ test(
           }
           const steady=clicks.length===8&&clicks.every((t,i)=>Math.abs(t-i*BEAT)<0.004);
           const independent=!musicOn&&sounding.size===0&&clicking.size>0;
+          const accent=pitches[0]===pitches[4]&&pitches[0]>pitches[1]&&pitches.slice(1,4).every(p=>p===pitches[1]);
+          const contacts=contactTimes.length===4&&contactTimes.every((t,i)=>Math.abs(t-(4+i)*BEAT)<.004);
           ui['guide-open'].click();
           const before=clicks.length;
           const pausedAt=g.t;
@@ -252,7 +263,7 @@ test(
           sync(g.t);
           render();
           const retry=g.t===0&&!musicOn&&Math.abs(clicks.at(-1))<0.004&&ui.beat.dataset.pulse==='true';
-          return {steady,independent,paused,resumed,muted,retry};
+          return {steady,accent,contacts,independent,paused,resumed,muted,retry};
         } finally { tone=original; pauseSound(); }
       })()`);
       for (const [key, passed] of Object.entries(metronome)) {
@@ -275,73 +286,70 @@ test(
         command(1,1);
         const rejected=lit();
         command(0,0);
-        const whiff=lit();
+        const missed=lit();
         while(!g.lanes[2].lastRelease) advance();
         render();
         const released=lit();
         reset(6);
         const cleared=lit();
-        return {support,shared,tank,rejected,whiff,released,cleared};
+        return {support,shared,tank,rejected,missed,released,cleared};
       })()`);
       assert.deepEqual(stations, {
         support: { rings: "3", seats: "010" },
         shared: { rings: "3", seats: "011" },
         tank: { rings: "13", seats: "111" },
         rejected: { rings: "", seats: "000" },
-        whiff: { rings: "", seats: "000" },
-        released: { rings: "3", seats: "001" },
+        missed: { rings: "", seats: "000" },
+        released: { rings: "13", seats: "101" },
         cleared: { rings: "", seats: "000" },
       });
 
       const windups = await evaluate(`(()=>{
-      const key=(code,type,repeat=false)=>window.dispatchEvent(new KeyboardEvent(type,{ code, repeat }));
-      const log=[]; const deliver=present;
-      present=batch=>{ log.push(...batch); deliver(batch); };
-      const run=frames=>{ for (let i=0;i<frames;i++) advance(); render(); };
-      const count=type=>log.filter(e=>e.type===type&&e.source==='tank').length;
-      humans=1; reset(7); log.length=0;
-      run(60*12);
-      const idle={enemy:g.hp===190,hits:log.filter(e=>['brace','repair','strike','burst','windup'].includes(e.type)).length};
-      humans=3; reset(7); log.length=0; run(30);
-      key('KeyQ','keydown'); for (let i=0;i<20;i++) key('KeyQ','keydown',true); run(20); key('KeyQ','keyup');
-      const held={windups:count('windup'),stage:units[0].el.dataset.stage};
-      run(60*3);
-      const single={windups:count('windup'),lands:count('brace'),timed:count('release'),idle:!g.lanes[0].wind,stage:units[0].el.dataset.stage};
-      run(60*3);
-      const noLoop=count('brace')===1&&count('windup')===1;
-      log.length=0; cards[0].buttons[0].click();
-      while (laneStatus(g,0)[0]!=='release') run(1);
-      const flash={stage:units[0].el.dataset.stage,cue:units[0].cue.textContent,visible:getComputedStyle(units[0].cue).display!=='none'};
-      key('KeyQ','keydown'); key('KeyQ','keyup');
-      const quick=log.filter(e=>e.source==='tank').map(e=>e.type).join(',');
-      const quickDamage=log.find(e=>e.type==='brace')?.damage;
-      run(60*2); log.length=0;
-      command(0,0); run(10);
-      for (let i=0;i<14;i++) { key('KeyQ','keydown'); key('KeyQ','keyup'); run(8); }
-      const whiff={stage:units[0].stage,cue:units[0].cue.textContent,locked:cards[0].buttons[0].getAttribute('aria-disabled')};
-      run(60*2);
-      const spam={windups:count('windup'),timed:count('release'),lands:count('brace'),whiffs:count('whiff')};
-      log.length=0; command(2,0); run(12); command(0,1);
-      const utilityMidWindup={striker:Boolean(g.lanes[2].wind),interrupt:log.some(e=>e.type.startsWith('interrupt'))};
-      present=deliver;
-      return {idle,held,single,noLoop,flash,quick,quickDamage,whiff,spam,utilityMidWindup};
-    })()`);
-      assert.deepEqual(windups.idle, { enemy: true, hits: 0 });
-      assert.deepEqual(windups.held, { windups: 1, stage: "wind" });
-      assert.deepEqual(windups.single, {
-        windups: 1,
-        lands: 1,
-        timed: 0,
-        idle: true,
-        stage: "idle",
-      });
-      assert.equal(windups.noLoop, true);
-      assert.deepEqual(windups.flash, { stage: "release", cue: "◆ RETAP", visible: true });
-      assert.equal(windups.quick, "windup,release,brace");
-      assert.ok(windups.quickDamage < 15, "quick strike trades damage");
-      assert.deepEqual(windups.whiff, { stage: "whiff", cue: "✕ WHIFF", locked: "true" });
-      assert.deepEqual(windups.spam, { windups: 1, timed: 0, lands: 0, whiffs: 1 });
-      assert.deepEqual(windups.utilityMidWindup, { striker: true, interrupt: true });
+        const key=(type,repeat=false)=>window.dispatchEvent(new KeyboardEvent(type,{code:'KeyQ',repeat}));
+        const log=[]; const deliver=present;
+        present=batch=>{ log.push(...batch); deliver(batch); };
+        const run=frames=>{ for (let i=0;i<frames;i++) advance(); render(); };
+        const count=type=>log.filter(e=>e.type===type&&e.source==='tank').length;
+        humans=1; reset(7); log.length=0;
+        run(60*12);
+        const idle=g.hp===190&&!log.some(e=>e.type==='windup');
+        humans=3; reset(7); log.length=0; run(17);
+        key('keydown');
+        for(let i=0;i<130;i++) { key('keydown',true); run(1); }
+        key('keyup');
+        const held=count('windup')===1&&count('brace')===1&&count('beat-hit')===0&&g.lanes[0].wind===null;
+        run(90);
+        const noLoop=count('brace')===1&&count('windup')===1;
+        const attempt=(mode)=>{
+          reset(7); log.length=0; run(17);
+          cards[0].buttons[0].click();
+          const {end,contacts}=g.lanes[0].wind;
+          for(const {beat} of contacts) {
+            if(mode==='missed') {
+              while(g.t<beat*BEAT-.16) run(1);
+              key('keydown'); key('keyup');
+            }
+            while(g.t<beat*BEAT-1e-7) run(1);
+            if(mode!=='plain') { key('keydown'); key('keyup'); }
+          }
+          const pending=g.lanes[0].wind.end===end&&count('brace')===0;
+          run(31);
+          return {pending,event:log.find(e=>e.type==='brace'),count:count('beat-hit')};
+        };
+        const plain=attempt('plain'), missed=attempt('missed'), perfect=attempt('perfect');
+        present=deliver;
+        return {idle,held,noLoop,plain,missed,perfect};
+      })()`);
+      for (const key of ["idle", "held", "noLoop"]) {
+        assert.equal(windups[key], true, key);
+      }
+      assert.deepEqual(windups.plain, windups.missed);
+      assert.equal(windups.plain.pending, true);
+      assert.equal(windups.perfect.pending, true);
+      assert.equal(windups.perfect.count, 4);
+      assert.equal(windups.perfect.event.bonus, 4);
+      assert.ok(windups.perfect.event.damage >= windups.plain.event.damage + 4);
+      assert.equal(windups.perfect.event.t, windups.plain.event.t);
 
       const press = async (key) => {
         for (const type of ["keyDown", "keyUp"]) {
@@ -389,16 +397,39 @@ test(
         await evaluate(
           `ui.skin.value=${JSON.stringify(skinId)}; ui.skin.dispatchEvent(new Event('change')); reset(421);`,
         );
+        await evaluate(`for(let k=0;k<16;k++) advance(); render();`);
         await press("Q");
+        if (count > 1) {
+          await click(".lane.support .actions .act:first-child");
+        }
+        if (count === 3) {
+          await press("O");
+        }
+        await evaluate(`while(g.t<.34) advance(); render();`);
         await press("Q");
-        assert.equal(await evaluate(`units[0].cue.textContent`), "✕ WHIFF");
+        assert.equal(await evaluate(`g.basics===0&&g.lanes[0].wind.contacts[0].mark===-1`), true);
+        await evaluate(`while(g.t<1-1e-7) advance(); render();`);
+        assert.equal(await evaluate(`units[0].cue.textContent`), "◆ Q");
+        await press("Q");
+        assert.equal(await evaluate(`units[0].cue.textContent`), "+1 DMG");
         assert.equal(
-          await evaluate(`getComputedStyle(units[0].progress).stroke`),
-          "rgb(255, 104, 126)",
+          await evaluate(`units[0].phrase.querySelectorAll('[data-mark=hit]').length`),
+          1,
         );
-        assert.equal(await evaluate(`getComputedStyle(units[0].fighter).animationName`), "stumble");
-        await press("Q");
-        assert.equal(await evaluate(`g.lanes[0].wind===null && g.basics===0`), true);
+        await evaluate(`while(g.t<1.5-1e-7) advance(); render();`);
+        if (count > 1) {
+          await click(".lane.support .actions .act:first-child");
+          assert.equal(await evaluate(`units[1].cue.textContent`), "+3 HEAL");
+        }
+        if (count === 3) {
+          await press("O");
+          assert.equal(await evaluate(`units[2].cue.textContent`), "+2 DMG");
+          assert.equal(
+            await evaluate(`actionVisuals.slice(1).every(a=>a.pad.dataset.bonus==='true')`),
+            true,
+          );
+        }
+        await evaluate(`window.scrollTo(0,0);`);
 
         assert.ok(await evaluate(`playUntil(()=>g.special?.kind==='rally')`));
         const ward = await evaluate(`(()=>{
@@ -477,7 +508,7 @@ test(
           await evaluate(`(()=>{
         for (let i=0;i<160 && g.cast;i++) {
           const stage=laneStatus(g,0)[0];
-          if (stage==='release') { render(); return true; }
+          if (stage==='contact') { render(); return true; }
           if (stage==='ready') command(0,0);
           advance();
         }
@@ -490,7 +521,7 @@ test(
             beforeCast,
         );
         const deadline = await evaluate(`g.lanes[0].wind.end`);
-        const timed = await evaluate(`g.timed`);
+        const basics = await evaluate(`g.basics`);
         if (count === 2) {
           await click(".lane.tank .actions .act:nth-child(2)");
         } else {
@@ -498,7 +529,7 @@ test(
         }
         assert.equal(
           await evaluate(
-            `g.cast===0 && g.relay===1 && g.timed===${timed}+1 && g.lanes[0].recovery.until===${deadline}`,
+            `g.cast===0 && g.relay===1 && g.basics===${basics} && !g.lanes[0].wind && g.lanes[0].recovery.until===${deadline}`,
           ),
           true,
         );
@@ -594,18 +625,20 @@ test(
       });
       const calm = await evaluate(`(()=>{
       reset(3); command(0,0);
-      while (laneStatus(g,0)[0]!=='release') advance();
+      while (laneStatus(g,0)[0]!=='contact') advance();
       render();
       const flash=units[0].el.querySelector('.flash');
       return {anim:getComputedStyle(flash).animationName,shown:getComputedStyle(flash).opacity==='1',
         outline:getComputedStyle(units[0].el.querySelector('.rig')).outlineStyle,cue:getComputedStyle(units[0].cue).display};
     })()`);
       assert.deepEqual(calm, { anim: "none", shown: true, outline: "solid", cue: "block" });
-      await evaluate(`reset(3)`);
+      await evaluate(`reset(3); for(let i=0;i<17;i++) advance();`);
       await press("Q");
+      await evaluate(`while(g.t<.5-1e-7) advance(); render();`);
       await press("Q");
       assert.equal(await evaluate(`getComputedStyle(units[0].fighter).animationName`), "none");
-      assert.equal(await evaluate(`units[0].cue.textContent`), "✕ WHIFF");
+      assert.equal(await evaluate(`units[0].cue.textContent`), "+1 DMG");
+      assert.equal(await evaluate(`beatTraces.every(e=>e.hasAttribute('hidden'))`), true);
       assert.ok(requests.some((url) => url.startsWith("file:")));
       assert.deepEqual(
         requests.filter((url) => /^https?:/.test(url)),

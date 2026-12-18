@@ -163,15 +163,27 @@
         font: 700 10px/1 var(--mono);
         white-space: nowrap;
       }
+      .beat-marks {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+      }
       .beat i {
+        width: 5px;
+        height: 5px;
+        border: 1px solid var(--accent);
+        border-radius: 50%;
+      }
+      .beat i:first-child {
         width: 7px;
         height: 7px;
-        border: 1px solid var(--accent);
-        background: color-mix(in srgb, var(--accent) 22%, transparent);
-        transform: rotate(45deg);
+        border-radius: 1px;
+        rotate: 45deg;
       }
-      .beat[data-pulse="true"] i {
+      .beat i[data-current="true"] {
         background: var(--accent);
+      }
+      .beat[data-pulse="true"] i[data-current="true"] {
         box-shadow: 0 0 7px color-mix(in srgb, var(--accent) 44%, transparent);
       }
       .mode {
@@ -363,8 +375,23 @@
         stroke-width: 10;
       }
       .floor .floor-ring {
-        stroke: color-mix(in srgb, var(--accent) 43%, var(--surface));
+        stroke: color-mix(in srgb, var(--accent) calc(43% + 9% * var(--breath, 0)), var(--surface));
         stroke-width: 2;
+      }
+      .beat-trace,
+      .beat-approach {
+        fill: none;
+        stroke-linecap: round;
+      }
+      .beat-trace {
+        stroke: var(--accent);
+        stroke-width: 3;
+        opacity: calc(0.16 + 0.15 * var(--breath, 0));
+      }
+      .beat-approach {
+        stroke: var(--role);
+        stroke-width: 6;
+        filter: drop-shadow(0 0 4px var(--role));
       }
       .floor .floor-ring[data-lit="true"] {
         stroke: var(--accent);
@@ -380,7 +407,7 @@
       .seat-arc[data-lit="true"] {
         display: block;
       }
-      .station path:first-child {
+      .station path:first-of-type {
         fill: color-mix(in srgb, var(--surface) 75%, #0a1119);
         stroke-width: 2;
       }
@@ -393,6 +420,29 @@
       .station[data-lit="true"] path {
         fill: var(--role);
         stroke: #fff;
+      }
+      .station[data-contact="true"] path:first-of-type,
+      .station[data-bonus="true"] path:first-of-type {
+        fill: var(--role);
+        stroke: #fff;
+        stroke-width: 4;
+      }
+      .station[data-bonus="true"] path:last-child {
+        fill: #fff;
+        stroke: #fff;
+      }
+      .station-contact {
+        fill: none;
+        stroke: var(--role);
+        stroke-width: 3;
+        opacity: 0;
+      }
+      .station[data-contact="true"] .station-contact {
+        opacity: 0.65;
+      }
+      .station:is([data-peak="true"], [data-bonus="true"]) .station-contact {
+        opacity: 1;
+        stroke: color-mix(in srgb, var(--role) 42%, #fff);
       }
       .enemy-pad {
         fill: #090b117d;
@@ -630,6 +680,23 @@
       .unit[data-floor-action="true"] .unit-head > span {
         color: #fff;
       }
+      .phrase {
+        display: flex;
+        gap: 4px;
+        padding: 4px 0 1px;
+      }
+      .phrase i {
+        width: 6px;
+        height: 6px;
+        border: 1px solid var(--role);
+        rotate: 45deg;
+      }
+      .phrase i[data-mark="hit"] {
+        background: var(--role);
+      }
+      .phrase i[data-mark="past"] {
+        opacity: 0.35;
+      }
       .rig .body {
         width: 100%;
         height: 100%;
@@ -637,7 +704,6 @@
         filter: drop-shadow(0 4px 3px #070c10);
       }
       .rig circle.track,
-      .rig circle.window,
       .rig circle.progress {
         fill: none;
         transform: rotate(-90deg);
@@ -647,26 +713,13 @@
         stroke: #ffffff1f;
         stroke-width: 3;
       }
-      .rig circle.window {
-        stroke: transparent;
-        stroke-width: 7;
-        stroke-dasharray: 0 100;
-      }
       .rig circle.progress {
         stroke: var(--role);
         stroke-width: 2.5;
         stroke-dasharray: 0 100;
         stroke-linecap: round;
       }
-      .unit[data-stage="wind"] circle.window {
-        stroke: color-mix(in srgb, var(--role) 55%, #fff);
-        opacity: 0.55;
-      }
-      .unit[data-stage="release"] circle.window {
-        stroke: #fff;
-        stroke-width: 9;
-      }
-      .unit[data-stage="release"] circle.track {
+      .unit[data-stage="contact"] circle.track {
         stroke: var(--role);
         stroke-width: 4;
       }
@@ -735,12 +788,11 @@
         stroke-width: 1.2;
         opacity: 0;
       }
-      .unit[data-stage="release"] .fighter .flash {
+      .unit[data-stage="contact"] .fighter .flash {
         opacity: 1;
-        animation: flash 0.42s ease-in-out infinite alternate;
       }
-      .unit[data-stage="release"] .fighter .blade,
-      .unit[data-stage="release"] .fighter .glow {
+      .unit[data-stage="contact"] .fighter .blade,
+      .unit[data-stage="contact"] .fighter .glow {
         filter: drop-shadow(0 0 2px #fff);
       }
       .tank[data-act] .fighter .arm {
@@ -757,12 +809,6 @@
       .striker[data-act="strike"] .fighter .draw path:first-child,
       .striker[data-act="quick"] .fighter .draw path:first-child {
         animation: loose 0.3s ease-out both;
-      }
-      @keyframes flash {
-        to {
-          transform: scale(1.18);
-          opacity: 0.55;
-        }
       }
       @keyframes swing {
         from {
@@ -819,23 +865,11 @@
         white-space: nowrap;
         display: none;
       }
-      .unit:is(
-          [data-stage="release"],
-          [data-stage="whiff"],
-          [data-stage="cut"],
-          [data-stumble="true"]
-        )
-        .cue {
+      .unit:is([data-stage="contact"], [data-stage="cut"], [data-bonus="true"]) .cue {
         display: block;
       }
-      .unit:is([data-stage="whiff"], [data-stumble="true"]) .cue {
-        background: #421b25;
-        color: #fff;
-        border-color: #ff8c9d;
-      }
-      .unit[data-stage="whiff"] circle.progress {
-        stroke: #ff687e;
-        stroke-width: 7;
+      .unit[data-bonus="true"] .cue {
+        background: var(--role);
       }
       .unit[data-stage="cut"] circle.progress {
         stroke: #ffd398;
@@ -844,25 +878,6 @@
         background: #392c1e;
         color: #fff;
         border-color: #ffd398;
-      }
-      .unit[data-stumble="true"] .fighter {
-        transform-box: view-box;
-        transform-origin: 50% 78%;
-        animation: stumble 0.49s ease-out both;
-      }
-      @keyframes stumble {
-        18% {
-          transform: translate(9px, -6px) rotate(30deg);
-        }
-        42% {
-          transform: translate(-5px, 3px) rotate(-22deg);
-        }
-        67% {
-          transform: translate(3px, 0) rotate(13deg);
-        }
-        to {
-          transform: none;
-        }
       }
       .unit::before {
         content: "";
@@ -1584,10 +1599,10 @@
         .fighter * {
           animation: none !important;
         }
-        .unit[data-stage="release"] .fighter .flash {
+        .unit[data-stage="contact"] .fighter .flash {
           opacity: 1;
         }
-        .unit[data-stage="release"] .rig {
+        .unit[data-stage="contact"] .rig {
           outline: 3px solid #fff;
           outline-offset: 2px;
           border-radius: 50%;
@@ -1692,9 +1707,10 @@
             <div class="meta">
               <span id="phase-label">01 / Teaching skirmish</span>
               <span class="timebase">
-                <span id="beat" class="beat" title="Shared metronome"
-                  ><i aria-hidden="true"></i>120 BPM</span
-                >
+                <span id="beat" class="beat" title="Shared metronome · four beats per bar">
+                  <span class="beat-marks" aria-hidden="true"><i></i><i></i><i></i><i></i></span>120
+                  BPM
+                </span>
                 <span id="clock">00:00</span>
               </span>
             </div>
@@ -1794,7 +1810,7 @@
 
       <footer class="foot">
         <span>One tap = one windup that lands by itself</span
-        ><span>Retap on the flash for a timed effect · no auto-attacks</span>
+        ><span>Match your station lights for bonus power · no auto-attacks</span>
       </footer>
     </main>
     <dialog class="guide" id="guide" aria-labelledby="guide-title">
@@ -1810,11 +1826,10 @@
         by itself when it closes. Then you are ready again; nothing repeats until you tap.
       </p>
       <p>
-        <b>Retap on the flash</b> (white ring segment plus <b>◆</b> Tank, <b>✚</b> Support,
-        <b>▲</b> Striker) to commit early. Tank: quick strike, 4 less damage but ready sooner.
-        Support: late blessing, +6 heal on the most hurt ally. Striker: snap release, +1 damage and
-        ready sooner. Retap outside the flash and your attack whiffs: no hit, and the red ring must
-        empty before you can swing again. Holding does nothing extra.
+        <b>Retap your primary when your station lights.</b> Tank gets four beats during a two-second
+        swing; Support gets two late beats; Striker gets two spaced beats. Each lit beat can boost
+        your current move once. It never lands earlier. An early retap can use up that beat, but
+        missing or ignoring the cue never weakens the normal move. Holding does nothing extra.
       </p>
       <p>
         <b>On a cast:</b> <span id="guide-chain"></span>. Save those moves. Full relays, useful
@@ -1833,10 +1848,10 @@
         a windup to finish.
       </p>
       <p>
-        The <b>120 BPM click</b> starts after the first game input and holds the beat even when no
-        one acts. <b>Groove</b> toggles just the music. <b>Mute</b> or <kbd>M</kbd> silences both,
-        plus combat cues. The floor track and your station light up when you act; the beat never
-        changes what you can do.
+        The <b>120 BPM click</b> keeps a running count of four, with a stronger first beat. It
+        starts after the first game input. <b>Groove</b> toggles just the music. <b>Mute</b> or
+        <kbd>M</kbd>
+        silences both, plus combat cues.
       </p>
       <p>
         Tank is always human; the roster adds Support (P2 ▲), then Striker (P3 ●). P1 is ■. Bots
@@ -1845,16 +1860,16 @@
       <button type="button" class="primary" id="guide-close">Return to fight</button>
     </dialog>
     <script type="application/json" id="skins">[{"version":1,"id":"fantasy","label":"Fantasy · Bellward","title":"Bellward","victory":"The toll is stilled","palette":{"backdrop":"#151218","surface":"#231C25","text":"#FBF1DF","muted":"#C5B4BE","accent":"#FFD08A","tank":"#F1C88C","support":"#9AE5CB","striker":"#EAB0E1"},"enemies":{"scout":{"name":"The Wick Sentinel","cast":"Trial Toll","portrait":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xOCAtMTQgMjc2IDIwOCIgZmlsbD0ibm9uZSI+CiAgPHBhdGggc3Ryb2tlPSIjNDczMzQ3IiBkPSJNMTcgMTUwaDIwNk0yNyAxMzhoMTg2TTM3IDEyNmgxNjZNNDAgMTI1VjUybDgwLTM5IDgwIDM5djczTTYxIDEyM1Y2NWw1OS0zMSA1OSAzMXY1OCIvPgogIDxwYXRoIGZpbGw9IiMzMDIzMzMiIHN0cm9rZT0iI0EyNjc1RCIgZD0ibTEyMCAzMCA0MiAzNiA0IDUzLTQ2IDMzLTQ2LTMzIDQtNTN6Ii8+CiAgPHBhdGggZmlsbD0iIzk1NUM1MyIgc3Ryb2tlPSIjRjlDODg4IiBzdHJva2Utd2lkdGg9IjIiIGQ9Im0xMjAgNDEgMjggMzQtNiA0OC0yMiAxNy0yMi0xNy02LTQ4eiIvPgogIDxwYXRoIGZpbGw9IiMyOTFCMkEiIGQ9Im0xMjAgNTIgMjAgMjgtNSAzNS0xNSAxNS0xNS0xNS01LTM1eiIvPgogIDxwYXRoIGZpbGw9IiNGOEM5N0UiIGQ9Ik0xMjAgNjljOSAxMiAyMSAyNSAxMiAzNi04IDEwLTIxIDctMjQtMy0zLTggNy0xNyAxMi0zM3oiLz4KICA8cGF0aCBmaWxsPSIjRkZFREIwIiBkPSJNMTIyIDg2YzUgNiA5IDE0IDQgMTgtNCA1LTEwIDEtOS00eiIvPgogIDxwYXRoIHN0cm9rZT0iI0U3QjI4MSIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJtNzUgNjYtMTkgMTYgNCAyNiAxNCAxMW05MS01MyAxOSAxNi00IDI2LTE0IDExbS00NiAyM3YxN20tMjYgM2g1MiIvPgogIDxwYXRoIGZpbGw9IiNFN0IyODEiIGQ9Im00NiA1NCAzIDcgNyAzLTcgMy0zIDctMy03LTctMyA3LTN6bTE0OCAwIDMgNyA3IDMtNyAzLTMgNy0zLTctNy0zIDctM3oiLz4KPC9zdmc+Cg=="},"boss":{"name":"The Hollow Belfry","cast":"Grave Toll","portrait":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xOCAtMTQgMjc2IDIwOCIgZmlsbD0ibm9uZSI+CiAgPHBhdGggZmlsbD0iIzMzMjMzOCIgc3Ryb2tlPSIjNkY1MDY0IiBkPSJNMjYgMTU0VjY3bDI4LTIwIDE0IDEwVjM3bDUyLTI4IDUyIDI4djIwbDE0LTEwIDI4IDIwdjg3eiIvPgogIDxwYXRoIHN0cm9rZT0iIzk3NzE4NiIgZD0iTTQ2IDE1MVY3OWwxMi05IDEyIDl2NzJtMTAwIDBWNzlsMTItOSAxMiA5djcyTTg0IDE1MFY0OWwzNi0yNCAzNiAyNHYxMDEiLz4KICA8cGF0aCBmaWxsPSIjMjIxNzI1IiBkPSJNOTQgMTUwVjU5bDI2LTIzIDI2IDIzdjkxeiIvPgogIDxwYXRoIHN0cm9rZT0iI0E0NjU2MiIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNMjIgMTUzaDE5Nk0xMiAxNjZoMjE2TTQ3IDE1M3YxM200NC0xM3YxM201OC0xM3YxM200NC0xM3YxMyIvPgogIDxwYXRoIHN0cm9rZT0iI0U2QjQ3QyIgc3Ryb2tlLXdpZHRoPSIzIiBkPSJNMTIwIDM5djE3Ii8+CiAgPHBhdGggZmlsbD0iI0IxNzY1RCIgc3Ryb2tlPSIjRkZEQzk5IiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0xMjAgNTRjLTE3IDAtMjYgMTMtMjcgMzEtMSAxNS00IDIwLTEyIDMwaDc4Yy04LTEwLTExLTE1LTEyLTMwLTEtMTgtMTAtMzEtMjctMzF6Ii8+CiAgPHBhdGggZmlsbD0iIzY1NDA1MiIgc3Ryb2tlPSIjRkZEQzk5IiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik04MSAxMTVoNzhsLTUgMTBIODZ6Ii8+CiAgPHBhdGggZmlsbD0iI0ZGREM5OSIgZD0iTTExOSAxMjRoNXY5bC0yIDVoLTRsLTItNXoiLz4KICA8cGF0aCBzdHJva2U9IiNGRkU2QUIiIHN0cm9rZS13aWR0aD0iMiIgZD0ibTEyMyA2NS05IDE0IDggNy03IDEzIDcgOCIvPgogIDxwYXRoIHN0cm9rZT0iI0QyOTE4MCIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNNjcgODljLTYgMTEtNiAyNSAwIDM2bS0xMC00M2MtOCAxNS04IDM1IDAgNTBtMTE2LTQzYzYgMTEgNiAyNSAwIDM2bTEwLTQzYzggMTUgOCAzNSAwIDUwIi8+Cjwvc3ZnPgo="}},"roles":{"tank":{"portrait":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMiAtMTIgODggODgiIGZpbGw9Im5vbmUiPgogIDxwYXRoIGZpbGw9IiMzNDI3MzMiIHN0cm9rZT0iI0E3N0E2NSIgZD0iTTMyIDIgNTggMTV2MzRMMzIgNjIgNiA0OVYxNXoiLz4KICA8cGF0aCBmaWxsPSIjOTc2NzU3IiBzdHJva2U9IiNGRkQ1OTgiIHN0cm9rZS13aWR0aD0iMiIgZD0ibTMyIDEyIDE2IDd2MTVjMCA3LTcgMTMtMTYgMTgtOS01LTE2LTExLTE2LTE4VjE5eiIvPgogIDxwYXRoIGZpbGw9IiM1MzM3NDQiIHN0cm9rZT0iI0ZGRDU5OCIgZD0ibTMyIDE4IDEwIDV2MTFjMCA1LTQgOS0xMCAxMi02LTMtMTAtNy0xMC0xMlYyM3oiLz4KICA8cGF0aCBzdHJva2U9IiNGRkQ1OTgiIHN0cm9rZS13aWR0aD0iMiIgZD0iTTMyIDI0djE2bS03LTloMTQiLz4KPC9zdmc+Cg=="},"support":{"portrait":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMiAtMTIgODggODgiIGZpbGw9Im5vbmUiPgogIDxwYXRoIGZpbGw9IiMyNjMxMzEiIHN0cm9rZT0iIzY5QTc5OSIgZD0iTTMyIDIgNTggMTV2MzRMMzIgNjIgNiA0OVYxNXoiLz4KICA8cGF0aCBzdHJva2U9IiNBMUVGQ0MiIHN0cm9rZS13aWR0aD0iMyIgZD0iTTMyIDQ4VjI1bTAgNS0xMC04di04bTEwIDE2IDEwLTh2LTgiLz4KICA8cGF0aCBzdHJva2U9IiM2OUE3OTkiIGQ9Ik0xNiAyOWMtNS01LTUtMTEgMC0xNm0zMiAxNmM1LTUgNS0xMSAwLTE2Ii8+CiAgPHBhdGggZmlsbD0iI0ExRUZDQyIgZD0ibTMyIDExIDQgNi00IDYtNC02em0tNyAzM2gxNGwtNyA4eiIvPgo8L3N2Zz4K"},"striker":{"portrait":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii0xMiAtMTIgODggODgiIGZpbGw9Im5vbmUiPgogIDxwYXRoIGZpbGw9IiMzODI4MzkiIHN0cm9rZT0iI0FENzVBNCIgZD0iTTMyIDIgNTggMTV2MzRMMzIgNjIgNiA0OVYxNXoiLz4KICA8cGF0aCBzdHJva2U9IiNFQ0IxREYiIHN0cm9rZS13aWR0aD0iMiIgZD0iTTE3IDQ3YzEyLTEgMjgtMTUgMzAtMzAtMTQgMC0yOSAxNi0zMCAzMHptMCAwIDMwLTMwTTI0IDQwbDE3LTE3bS00IDBoNHY0Ii8+CiAgPHBhdGggZmlsbD0iI0VDQjFERiIgZD0ibTE5IDE2IDIgNCA0IDItNCAyLTIgNC0yLTQtNC0yIDQtMnptMjUgMjEgMiA0IDQgMi00IDItMiA0LTItNC00LTIgNC0yeiIvPgo8L3N2Zz4K"}},"moves":{"brace":"Stand Fast","interrupt":"Rimstrike","repair":"Mend","amplify":"Resonate","burst":"Bellshot","evade":"Veilstep"},"tactics":{"rally":"Ward Rally","focus":"Marked Strike"},"rig":"fantasy","motion":"ring","sound":{"cast":"triangle","interrupt":"sine","amplify":"triangle","burst":"sine","impact":"triangle"}},{"version":1,"id":"sci-fi","label":"Sci-fi · Dead Air","title":"Dead Air","victory":"Signal restored","palette":{"backdrop":"#0B1015","surface":"#111A22","text":"#EDF2EF","muted":"#A3B3BD","accent":"#8AEFD1","tank":"#FFD289","support":"#8AEFD1","striker":"#FFA5B8"},"enemies":{"scout":{"name":"Signal Scout","cast":"Test Pulse","portrait":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MjAgMjEwIiBmaWxsPSJub25lIj4KICA8ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9Im1ldGFsIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iIzUwNmU4NiIvPjxzdG9wIG9mZnNldD0iLjU4IiBzdG9wLWNvbG9yPSIjMjMzMjQxIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTAxYTI1Ii8+PC9saW5lYXJHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImxlbnMiPjxzdG9wIHN0b3AtY29sb3I9IiNlOGZmZjciLz48c3RvcCBvZmZzZXQ9Ii4zMiIgc3RvcC1jb2xvcj0iIzliZTNkMyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzI0Njc2MCIvPjwvcmFkaWFsR3JhZGllbnQ+PC9kZWZzPgogIDxwYXRoIGQ9Ik0xOCAxMDZoMTAzbTI3OCAwaDEwM00yNjAgNHYyMW0wIDE2MXYyMCIgc3Ryb2tlPSIjNmE5Y2FjIiBzdHJva2UtZGFzaGFycmF5PSIzIDYiLz4KICA8ZWxsaXBzZSBjeD0iMjYwIiBjeT0iMTgxIiByeD0iMTI1IiByeT0iMTQiIHN0cm9rZT0iIzU4ODA4ZSIgc3Ryb2tlLW9wYWNpdHk9Ii40NSIvPgogIDxjaXJjbGUgY3g9IjI2MCIgY3k9IjEwNSIgcj0iODAiIHN0cm9rZT0iIzUzNzQ4MSIgc3Ryb2tlLXdpZHRoPSIuNyIvPgogIDxjaXJjbGUgY3g9IjI2MCIgY3k9IjEwNSIgcj0iOTIiIHN0cm9rZT0iIzUzNzQ4MSIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIxIDgiLz4KICA8ZyBjbGFzcz0icm90b3IiIHN0cm9rZT0iIzg0YjZiYSI+PHBhdGggZD0iTTI2MCAxMmE5MyA5MyAwIDAgMSA4OSA2Nk0yNjAgMTk4YTkzIDkzIDAgMCAxLTg5LTY2IiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMzA5IDQzbDgtMTBNMjExIDE2N2wtOCAxMCIvPjwvZz4KICA8ZyBjbGFzcz0iY29yZSBzY291dC1hcnQiPgogICAgPHBhdGggZD0ibTE3NyAxMDIgMzUtMjkgMTMgMTYgMzUtMzkgMzUgMzkgMTMtMTYgMzUgMjktMzUgMjctMTMtMTAtMzUgMzktMzUtMzktMTMgMTB6IiBmaWxsPSJ1cmwoI21ldGFsKSIgc3Ryb2tlPSIjOWJiN2NhIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgIDxwYXRoIGQ9Im0xOTQgMTAyIDE4LTEzIDEzIDEzLTEzIDEyem0xMzIgMC0xOC0xMy0xMyAxMyAxMyAxMnoiIGZpbGw9IiM3MGIyYmUiIHN0cm9rZT0iIzk5ZDRlMCIvPgogICAgPHBhdGggZD0ibTI2MCA3MyAyOCAzMC0yOCAzMi0yOC0zMnoiIGZpbGw9IiMxNDI2MzEiIHN0cm9rZT0iI2I3ZDllNyIgc3Ryb2tlLXdpZHRoPSIyIi8+PGNpcmNsZSBjeD0iMjYwIiBjeT0iMTAzIiByPSIxMyIgZmlsbD0idXJsKCNsZW5zKSIgc3Ryb2tlPSIjZGNmZmYyIi8+CiAgPC9nPgo8L3N2Zz4K"},"boss":{"name":"The Black Array","cast":"Dead Air","portrait":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MjAgMjEwIiBmaWxsPSJub25lIj4KICA8ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9Im1ldGFsIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iIzUwNmU4NiIvPjxzdG9wIG9mZnNldD0iLjU4IiBzdG9wLWNvbG9yPSIjMjMzMjQxIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTAxYTI1Ii8+PC9saW5lYXJHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9ImxlbnMiPjxzdG9wIHN0b3AtY29sb3I9IiNlOGZmZjciLz48c3RvcCBvZmZzZXQ9Ii4zMiIgc3RvcC1jb2xvcj0iIzliZTNkMyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzI0Njc2MCIvPjwvcmFkaWFsR3JhZGllbnQ+PC9kZWZzPgogIDxwYXRoIGQ9Ik0xOCAxMDZoMTAzbTI3OCAwaDEwM00yNjAgNHYyMW0wIDE2MXYyMCIgc3Ryb2tlPSIjNmE5Y2FjIiBzdHJva2UtZGFzaGFycmF5PSIzIDYiLz4KICA8ZWxsaXBzZSBjeD0iMjYwIiBjeT0iMTgxIiByeD0iMTI1IiByeT0iMTQiIHN0cm9rZT0iIzU4ODA4ZSIgc3Ryb2tlLW9wYWNpdHk9Ii40NSIvPgogIDxjaXJjbGUgY3g9IjI2MCIgY3k9IjEwNSIgcj0iODAiIHN0cm9rZT0iIzUzNzQ4MSIgc3Ryb2tlLXdpZHRoPSIuNyIvPgogIDxjaXJjbGUgY3g9IjI2MCIgY3k9IjEwNSIgcj0iOTIiIHN0cm9rZT0iIzUzNzQ4MSIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2UtZGFzaGFycmF5PSIxIDgiLz4KICA8ZyBjbGFzcz0icm90b3IiIHN0cm9rZT0iIzg0YjZiYSI+PHBhdGggZD0iTTI2MCAxMmE5MyA5MyAwIDAgMSA4OSA2Nk0yNjAgMTk4YTkzIDkzIDAgMCAxLTg5LTY2IiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMzA5IDQzbDgtMTBNMjExIDE2N2wtOCAxMCIvPjwvZz4KICA8ZyBjbGFzcz0iY29yZSBib3NzLWFydCI+CiAgICA8cGF0aCBkPSJtMTU3IDExMiAzNC01OSAzMSAxMiAzOC0zOCAzOCAzOCAzMS0xMiAzNCA1OS0yNiA0Ny0zMi05LTQ1IDM3LTQ1LTM3LTMyIDl6IiBmaWxsPSJ1cmwoI21ldGFsKSIgc3Ryb2tlPSIjYjFjNmRmIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgIDxwYXRoIGQ9Im0xODAgMTEwIDIwLTM2IDIyIDEzLTEyIDUxLTE3IDR6bTE2MCAwLTIwLTM2LTIyIDEzIDEyIDUxIDE3IDR6IiBmaWxsPSIjMjYzOTRjIiBzdHJva2U9IiM4NDllYjgiLz4KICAgIDxwYXRoIGQ9Im0xOTIgMTA3IDE2LTEzLTggMjl6bTEzNiAwLTE2LTEzIDggMjl6IiBmaWxsPSIjOGRlM2QwIiBzdHJva2U9IiNhZGY5ZTciLz4KICAgIDxwYXRoIGQ9Im0yNjAgNTEgMzcgNTQtMzcgNTMtMzctNTN6IiBmaWxsPSIjMTcyNzM2IiBzdHJva2U9IiNiZGNjZTIiIHN0cm9rZS13aWR0aD0iMiIvPjxwYXRoIGQ9Im0yNjAgNzQgMjMgMzEtMjMgMzAtMjMtMzB6IiBmaWxsPSJ1cmwoI2xlbnMpIiBzdHJva2U9IiNkMmZmZjAiIHN0cm9rZS13aWR0aD0iMiIvPgogIDwvZz4KPC9zdmc+Cg=="}},"roles":{"tank":{"portrait":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTYiIHN0cm9rZT0iIzEwMTgyMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIj4KICA8cGF0aCBkPSJNMjUgNzNsMi0yNSAxMi04aDIybDEzIDggMyAyNS0xMSA1LTMgMTNINTNsLTMtMTQtMyAxNEgzN2wtMy0xM3oiIGZpbGw9IiMyNzMxMzkiLz4KICAgPHBhdGggZD0iTTE3IDM0bDE1LTYgOCAxNS02IDIzLTEzLTEtOC0xM3pNODMgMzRsLTE1LTYtOCAxNSA2IDIzIDEzLTEgOC0xM3oiIGZpbGw9IiM4YjYzNDMiLz4KICAgPHBhdGggZD0iTTM4IDEzbDgtN2g5bDggN3YxOWwtMTMgNy0xMi03eiIgZmlsbD0iI2I0OGE1NiIvPgogICA8cGF0aCBkPSJNMzkgMzlsMTEtNSAxMiA1IDQgMjItMTYgMTEtMTYtMTF6IiBmaWxsPSIjNmU1OTNjIi8+PHBhdGggZD0iTTQxIDQzaDE4djE2bC05IDYtOS02eiIgZmlsbD0iIzI0MmIzMyIvPgogICA8cGF0aCBkPSJNMTQgNDFIOEw1IDU0bDQgMjMgMTIgMiA0LTExLTctOHoiIGZpbGw9IiM2MTRlMzYiLz48cGF0aCBkPSJNMTYgNDRsLTQgMTEgNSAxNE00NCAyNGgxMm0tMTAgMjZoOG0tOCA1aDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZGE5MSIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPgo="},"support":{"portrait":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTYiIHN0cm9rZT0iIzEwMTgyMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIj4KICA8cGF0aCBkPSJNMzUgMzZsMTUtNiAxNSA2IDkgMTMtOSA3IDIgMjItMTcgOC0xNy04IDItMjItOS03eiIgZmlsbD0iIzJlNTI1NCIvPgogICA8cGF0aCBkPSJNMzYgNDNsLTIgMzItNSAxNCAxNC00IDctMTMgNyAxMyAxNCA0LTUtMTQtMi0zMi0xNCA2eiIgZmlsbD0iIzMwNTQ1OCIvPgogICA8cGF0aCBkPSJNNDEgMThsOS04IDkgOCA0IDE0LTEzIDgtMTMtOHoiIGZpbGw9IiM1NDc2NzIiLz48cGF0aCBkPSJNNDUgMjNoMTBtLTEyIDZoMTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2I1ZjhlMCIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgIDxyZWN0IHg9IjQyIiB5PSI0MyIgd2lkdGg9IjE2IiBoZWlnaHQ9IjIxIiByeD0iNCIgZmlsbD0iIzE3MmUzNiIvPjxwYXRoIGQ9Ik00NiA1NGg4bS00LTR2OCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjOWFmZmRjIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgPHBhdGggZD0iTTc3IDE3djY1bS01LTU5IDUtOCA1IDgtNSA3eiIgZmlsbD0iIzlkZjZkMSIgc3Ryb2tlPSIjOWRmNmQxIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNNzcgMzN2NDkiIHN0cm9rZT0iIzMzNWI1YSIgc3Ryb2tlLXdpZHRoPSIzIi8+Cjwvc3ZnPgo="},"striker":{"portrait":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgOTYiIHN0cm9rZT0iIzEwMTgyMCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIyIj4KICA8cGF0aCBkPSJNMzkgMzRsMTEtNSAxNCA4IDUgMTUtOCA3IDQgMjktMTAgMy01LTIyLTkgMjItMTAtMyA3LTI4LTktN3oiIGZpbGw9IiM0MDMwNDMiLz4KICAgPHBhdGggZD0iTTQzIDE0bDctOCAxMSA3IDMgMTQtOSA5LTE0LTQtMy0xMXoiIGZpbGw9IiM3NzUxNmIiLz48cGF0aCBkPSJNNDMgMjRsMTMtMiA1IDMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZDBkZiIgc3Ryb2tlLXdpZHRoPSIyIi8+CiAgIDxwYXRoIGQ9Ik0zOSAzOWwtMTYgNC04IDE0IDcgOCAxMC0xMyAxMi00em0yNSAxIDE3IDggNyAxNC04IDUtMTAtMTMtNy0zeiIgZmlsbD0iIzYwNDM1YiIvPgogICA8cGF0aCBkPSJNNjcgNjJsMTEtMzggOC00IDQgNS0xMiA0M3oiIGZpbGw9IiMzYjNkNTMiLz48cGF0aCBkPSJtODEgMjctOSAzMyIgc3Ryb2tlPSIjZmY5ZmJlIiBzdHJva2Utd2lkdGg9IjIiLz4KICAgPHBhdGggZD0ibTQyIDM3IDE0IDIgOCA3LTE3IDUtMTIgMTggMi0xOHoiIGZpbGw9IiNhNDUxNzIiLz48cGF0aCBkPSJtNDIgNDEgMTMgMiIgc3Ryb2tlPSIjZmZjNmQ4IiBzdHJva2Utd2lkdGg9IjIiLz4KPC9zdmc+Cg=="}},"moves":{"brace":"Brace","interrupt":"Cut Signal","repair":"Patch","amplify":"Tune In","burst":"Rail Shot","evade":"Slip"},"tactics":{"rally":"Rally Check","focus":"Focused Strike"},"rig":"scifi","motion":"spark"}]</script>
-<script type="application/json" id="preview-fixture">{"humans":1,"seed":421,"frames":3971,"inputs":[[17,0,0],[33,0,0],[160,0,0],[198,0,0],[215,0,0],[256,0,0],[273,0,0],[331,0,1],[403,0,0],[451,0,0],[468,0,0],[525,0,0],[542,0,0],[585,0,0],[602,0,0],[660,0,0],[677,0,0],[815,0,0],[870,0,0],[887,0,0],[945,0,0],[953,0,"rally"],[962,0,0],[1005,0,0],[1022,0,0],[1080,0,0],[1097,0,0],[1121,0,"focus"],[1140,0,0],[1157,0,0],[1215,0,0],[1232,0,0],[1275,0,0],[1292,0,0],[1350,0,0],[1367,0,0],[1411,0,1],[1497,0,0],[1546,0,0],[1563,0,0],[1606,0,0],[1623,0,0],[1681,0,0],[1698,0,0],[1741,0,0],[1751,0,"rally"],[1758,0,0],[1816,0,0],[1833,0,0],[1876,0,0],[1893,0,0],[1914,0,"focus"],[1951,0,0],[1968,0,0],[2011,0,0],[2028,0,0],[2086,0,0],[2103,0,0],[2146,0,0],[2163,0,0],[2221,0,1],[2293,0,0],[2341,0,0],[2358,0,0],[2416,0,0],[2433,0,0],[2476,0,0],[2493,0,0],[2551,0,0],[2561,0,"rally"],[2568,0,0],[2611,0,0],[2628,0,0],[2686,0,0],[2703,0,0],[2746,0,0],[2763,0,0],[2821,0,0],[2838,0,0],[2881,0,0],[2898,0,0],[2956,0,0],[2973,0,0],[3016,0,1],[3103,0,0],[3151,0,0],[3168,0,0],[3211,0,0],[3228,0,0],[3286,0,0],[3303,0,0],[3346,0,0],[3356,0,"rally"],[3363,0,0],[3421,0,0],[3438,0,0],[3481,0,0],[3498,0,0],[3520,0,"focus"],[3556,0,0],[3573,0,0],[3616,0,0],[3633,0,0],[3691,0,0],[3708,0,0],[3751,0,0],[3768,0,0],[3826,0,1],[3898,0,0],[3946,0,0]]}</script>
+<script type="application/json" id="preview-fixture">{"humans":1,"seed":421,"frames":3988,"inputs":[[18,0,0],[32,0,0],[48,0,0],[92,0,0],[122,0,0],[156,0,0],[182,0,0],[212,0,0],[242,0,0],[272,0,0],[294,0,0],[302,0,0],[332,0,0],[332,0,1],[432,0,0],[452,0,0],[482,0,0],[512,0,0],[542,0,0],[569,0,0],[572,0,0],[602,0,0],[632,0,0],[662,0,0],[832,0,0],[842,0,0],[872,0,0],[902,0,0],[932,0,0],[956,0,"rally"],[969,0,0],[992,0,0],[1022,0,0],[1052,0,0],[1082,0,0],[1107,0,0],[1112,0,0],[1124,0,"focus"],[1142,0,0],[1172,0,0],[1202,0,0],[1245,0,0],[1262,0,0],[1292,0,0],[1322,0,0],[1352,0,0],[1383,0,0],[1411,0,1],[1521,0,0],[1532,0,0],[1562,0,0],[1592,0,0],[1622,0,0],[1659,0,0],[1682,0,0],[1712,0,0],[1742,0,0],[1748,0,"rally"],[1772,0,0],[1797,0,0],[1802,0,0],[1832,0,0],[1862,0,0],[1892,0,0],[1911,0,"focus"],[1935,0,0],[1952,0,0],[1982,0,0],[2012,0,0],[2042,0,0],[2073,0,0],[2102,0,0],[2132,0,0],[2162,0,0],[2192,0,0],[2198,0,1],[2211,0,0],[2222,0,0],[2252,0,0],[2282,0,0],[2312,0,0],[2349,0,0],[2372,0,0],[2402,0,0],[2432,0,0],[2462,0,0],[2487,0,0],[2492,0,0],[2522,0,0],[2535,0,"rally"],[2552,0,0],[2582,0,0],[2625,0,0],[2642,0,0],[2672,0,0],[2702,0,0],[2732,0,0],[2763,0,0],[2792,0,0],[2822,0,0],[2852,0,0],[2882,0,0],[2901,0,0],[2912,0,0],[2942,0,0],[2972,0,0],[2988,0,1],[3039,0,0],[3062,0,0],[3092,0,0],[3122,0,0],[3152,0,0],[3177,0,0],[3182,0,0],[3212,0,0],[3242,0,0],[3272,0,0],[3315,0,0],[3325,0,"rally"],[3332,0,0],[3362,0,0],[3392,0,0],[3422,0,0],[3453,0,0],[3482,0,0],[3489,0,"focus"],[3512,0,0],[3542,0,0],[3572,0,0],[3591,0,0],[3602,0,0],[3632,0,0],[3662,0,0],[3692,0,0],[3729,0,0],[3752,0,0],[3776,0,1],[3867,0,0],[3872,0,0],[3902,0,0],[3932,0,0],[3962,0,0]]}</script>
 <script>
 'use strict';
 const roles = [
   {
     id: "tank",
     name: "Tank",
-    cycle: 2.15,
-    accent: 0.8,
-    phrase: [0, 1, 1, 0],
+    cycle: 2,
+    contacts: [0, 1, 2, 3],
+    potency: 1,
     hp: 136,
     reserve: 10.2,
     keys: ["Q", "W"],
@@ -1864,8 +1879,8 @@ const roles = [
     id: "support",
     name: "Support",
     cycle: 2.65,
-    accent: 1.94,
-    phrase: [1, 0, 1, 1],
+    contacts: [2, 3],
+    potency: 3,
     hp: 108,
     reserve: 8.4,
     keys: ["F", "G"],
@@ -1875,8 +1890,8 @@ const roles = [
     id: "striker",
     name: "Striker",
     cycle: 2,
-    accent: 1.25,
-    phrase: [0, 1, 0, 1],
+    contacts: [0, 2],
+    potency: 2,
     hp: 108,
     reserve: 5.8,
     keys: ["O", "P"],
@@ -1888,6 +1903,8 @@ const waves = [
   { id: "boss", hp: 1250, first: 1.65, pulse: 2.65 },
 ];
 const BEAT = 0.5,
+  BAR = 4,
+  CONTACT_WINDOW = 0.115,
   SUB = BEAT / 2,
   S_FLOW = 61,
   STEP = 1 / 60;
@@ -1896,6 +1913,14 @@ const bossWindows = { rally: 4.2, focus: 3.5, cast: 3 };
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const roleIds = roles.map((r) => r.id);
 const isLive = (g) => !g.result && !g.interlude;
+const beatAt = (time) => Math.floor((time + 1e-7) / BEAT);
+function currentContact(wind, time) {
+  const beat = Math.round(time / BEAT);
+  return wind?.contacts.find((contact) => contact.beat === beat);
+}
+function inContact(contact, time) {
+  return Boolean(contact && Math.abs(contact.beat * BEAT - time) <= CONTACT_WINDOW + 1e-7);
+}
 function laneStatus(g, i) {
   const l = g.lanes[i];
   if (l.recovery?.until > g.t) {
@@ -1905,16 +1930,16 @@ function laneStatus(g, i) {
   if (!l.wind) {
     return ["ready", 0];
   }
-  const { start, end, open, close } = l.wind;
+  const { start, end } = l.wind;
+  const contact = currentContact(l.wind, g.t);
   return [
-    g.t >= open && g.t <= close ? "release" : "wind",
+    contact?.mark === 0 && inContact(contact, g.t) ? "contact" : "wind",
     clamp((g.t - start) / (end - start), 0, 1),
   ];
 }
 const freshLane = (r, i, now) => ({
   hp: r.hp,
   wind: null,
-  phrase: 0,
   utility: 0,
   guard: 0,
   lastAction: now,
@@ -1970,20 +1995,13 @@ function createEncounter({ humans = 1, seed = 421 } = {}) {
   };
   function wind(i) {
     const l = g.lanes[i],
-      r = roles[i],
-      off = r.phrase[l.phrase++ % r.phrase.length],
-      offset = off * SUB;
-    const target = g.t + r.accent;
-    const grid = Math.round((target - offset) / BEAT) * BEAT + offset;
-    const end = g.t + r.cycle,
-      open = Math.max(g.t + 0.45, grid - 0.21);
+      r = roles[i];
+    const first = Math.ceil((g.t - 1e-7) / BEAT);
     l.recovery = null;
     l.wind = {
-      off,
       start: g.t,
-      end,
-      open,
-      close: Math.min(end - 0.15, Math.max(open + 0.3, grid + 0.21)),
+      end: g.t + r.cycle,
+      contacts: i < humans ? r.contacts.map((offset) => ({ beat: first + offset, mark: 0 })) : [],
     };
     emit("windup", r.id, [r.id], { end: l.wind.end });
   }
@@ -2153,11 +2171,8 @@ function createEncounter({ humans = 1, seed = 421 } = {}) {
         crewEngaged = true;
       }
       if (i === 0 && l.wind) {
-        const timed = laneStatus(g, i)[0] === "release";
-        cutWind(i, "cut");
-        if (timed) {
-          resolve(i, false, true);
-        }
+        l.recovery = { kind: "cut", start: g.t, until: l.wind.end };
+        l.wind = null;
       }
       resolve(i, true);
       if (g.hp <= 0) {
@@ -2165,17 +2180,23 @@ function createEncounter({ humans = 1, seed = 421 } = {}) {
       }
       return true;
     }
-    const [state] = laneStatus(g, i);
-    if (!bot && state === "release") {
-      land(i, true);
+    if (!bot && l.wind) {
+      const contact = currentContact(l.wind, g.t);
+      if (!contact || contact.mark || g.t <= l.wind.start + STEP) {
+        return false;
+      }
+      if (!inContact(contact, g.t)) {
+        if (g.t < contact.beat * BEAT) {
+          contact.mark = -1;
+        }
+        return false;
+      }
+      contact.mark = 1;
+      const count = l.wind.contacts.filter(({ mark }) => mark === 1).length;
+      emit("beat-hit", roles[i].id, [roles[i].id], { beat: contact.beat, count });
       return true;
     }
-    if (!bot && state === "wind") {
-      cutWind(i, "whiff");
-      emit("whiff", roles[i].id, [roles[i].id], { until: l.recovery.until });
-      return true;
-    }
-    if (state !== "ready") {
+    if (l.wind || l.recovery?.until > g.t) {
       return false;
     }
     if (!bot) {
@@ -2184,18 +2205,14 @@ function createEncounter({ humans = 1, seed = 421 } = {}) {
     wind(i);
     return true;
   }
-  function cutWind(i, kind) {
-    const l = g.lanes[i];
-    l.recovery = { kind, start: g.t, until: l.wind.end };
-    l.wind = null;
-  }
-  function land(i, timed = false) {
-    resolve(i, false, timed);
+  function land(i) {
+    const count = g.lanes[i].wind.contacts.filter(({ mark }) => mark === 1).length;
+    resolve(i, false, count);
     if (g.hp <= 0) {
       clearWave();
     }
   }
-  function resolve(i, isUtility, timed = false) {
+  function resolve(i, isUtility, contacts = 0) {
     const l = g.lanes[i],
       r = roles[i];
     if (isUtility) {
@@ -2203,20 +2220,20 @@ function createEncounter({ humans = 1, seed = 421 } = {}) {
     } else {
       l.wind = null;
       l.botAt = g.t + (i === 1 ? 0.6 : 0.9);
-      l.lastRelease = { t: g.t, timed };
+      l.lastRelease = { t: g.t, timed: contacts > 0 };
       g.basics++;
     }
-    if (timed) {
+    if (contacts) {
       g.timed++;
       contribute(i, 3);
-      emit("release", r.id, [r.id]);
     }
+    const bonus = contacts * r.potency;
 
     if (i === 0 && !isUtility) {
       l.guard = g.t + 3;
-      const hit = damage(timed ? 11 : 15);
+      const hit = damage(15 + bonus);
       contribute(i, 2);
-      emit("brace", r.id, [r.id, wave().id], { damage: hit });
+      emit("brace", r.id, [r.id, wave().id], { damage: hit, bonus });
     } else if (i === 0 && isUtility) {
       if (g.cast) {
         g.cast = 0;
@@ -2245,8 +2262,7 @@ function createEncounter({ humans = 1, seed = 421 } = {}) {
         0,
       );
       g.lanes.forEach(
-        (ally, j) =>
-          (ally.hp = Math.min(roles[j].hp, ally.hp + (j === target ? (timed ? 31 : 25) : 11))),
+        (ally, j) => (ally.hp = Math.min(roles[j].hp, ally.hp + (j === target ? 25 + bonus : 11))),
       );
       const hit = damage(6);
       if (hpSum() - before >= 9) {
@@ -2255,6 +2271,7 @@ function createEncounter({ humans = 1, seed = 421 } = {}) {
       emit("repair", r.id, [roles[target].id, ...roleIds.filter((id) => id !== roles[target].id)], {
         damage: hit,
         heal: hpSum() - before,
+        bonus,
       });
     } else if (i === 1) {
       if (g.relay === 1) {
@@ -2274,7 +2291,7 @@ function createEncounter({ humans = 1, seed = 421 } = {}) {
       l.guard = g.t + 3.4;
       emit("evade", r.id, [r.id]);
     } else if (g.relay === 2) {
-      const hit = damage((g.phase === 0 ? 69 : 118) + (timed ? 5 : 0));
+      const hit = damage((g.phase === 0 ? 69 : 118) + bonus);
       contribute(i, 32);
       g.relay = 3;
       g.relayUntil = g.t + 2;
@@ -2284,11 +2301,11 @@ function createEncounter({ humans = 1, seed = 421 } = {}) {
         g.chains++;
       }
       signal("burst", hit);
-      emit("burst", r.id, [wave().id], { damage: hit });
+      emit("burst", r.id, [wave().id], { damage: hit, bonus });
     } else {
-      const hit = damage(timed ? 21 : 20);
+      const hit = damage(20 + bonus);
       contribute(i, 4);
-      emit("strike", r.id, [wave().id], { damage: hit });
+      emit("strike", r.id, [wave().id], { damage: hit, bonus });
     }
   }
 
@@ -2448,11 +2465,11 @@ const skins = embedded("skins");
 const previewFixture = embedded("preview-fixture");
 
 const moveTips = {
-  brace: "Tap: raise · retap ◆",
+  brace: "4 beats · +1 damage each",
   interrupt: "Instant · 10s cooldown",
-  repair: "Tap: gather · retap ✚",
+  repair: "2 late beats · +3 heal each",
   amplify: "Instant · 8s cooldown",
-  burst: "Tap: draw · retap ▲",
+  burst: "2 spaced beats · +2 damage each",
   evade: "Instant · 6s cooldown",
 };
 const seatShapes = ["square", "triangle", "circle"];
@@ -2468,6 +2485,9 @@ const stations = [
 function project(radius, angle) {
   const a = angle - (41 * Math.PI) / 180;
   return [radius * Math.cos(a), radius * Math.sin(a) * 0.53];
+}
+function floorArc(radius, from, to) {
+  return `M${project(radius, from).join(" ")} A${radius} ${radius * 0.53} 0 0 1 ${project(radius, to).join(" ")}`;
 }
 
 function rig(role, family) {
@@ -2529,14 +2549,19 @@ const ringMarkup = ringRadii.map((r, ring) => {
   const n = ring + 1;
   return `<ellipse class="track-bed" rx="${r}" ry="${r * 0.53}"/>
     <ellipse class="floor-ring" data-ring="${n}" rx="${r}" ry="${r * 0.53}"/>
+    <path class="beat-trace" data-wave="${ring}" hidden/>
     ${Array.from({ length: 4 }, (_, cardinal) => {
       const a = (cardinal * Math.PI) / 2;
       const [x, y] = project(r, a);
       const seat = stations.findIndex((s) => s.ring === ring && s.cardinal === cardinal);
-      const [sx, sy] = project(r, a - 0.21);
-      const [ex, ey] = project(r, a + 0.21);
-      return `${seat < 0 ? "" : `<path class="seat-arc ${roles[seat].id}" data-arc="${seat}" d="M${sx} ${sy} A${r} ${r * 0.53} 0 0 1 ${ex} ${ey}"/>`}
+      return `${
+        seat < 0
+          ? ""
+          : `<path class="seat-arc ${roles[seat].id}" data-arc="${seat}" d="${floorArc(r, a - 0.21, a + 0.21)}"/>
+        <path class="beat-approach ${roles[seat].id}" data-approach="${seat}" hidden/>`
+      }
         <g class="station ${seat < 0 ? "" : roles[seat].id}" data-ring="${n}" data-cardinal="${cardinal}" ${seat < 0 ? "" : `data-occupant="${seat}"`} transform="translate(${x} ${y})">
+          ${seat < 0 ? "" : '<ellipse class="station-contact" rx="32" ry="15"/>'}
           <path d="M-20 0 0-11 20 0 0 11Z"/><path d="M-9 0 0-5 9 0 0 5Z"/>
         </g>`;
     }).join("")}`;
@@ -2565,11 +2590,15 @@ floor.innerHTML = `<defs>
   <ellipse class="enemy-pad-inner" rx="49" ry="25.97"/>
   ${ringMarkup.join("")}`;
 const floorRings = [...floor.querySelectorAll(".floor-ring")];
+const beatTraces = [...floor.querySelectorAll(".beat-trace")];
 const actionVisuals = stations.map((_, i) => ({
   arc: floor.querySelector(`[data-arc="${i}"]`),
   pad: floor.querySelector(`[data-occupant="${i}"]`),
+  approach: floor.querySelector(`[data-approach="${i}"]`),
   until: 0,
+  bonusUntil: 0,
 }));
+const meterBeats = [...ui.beat.querySelectorAll("i")];
 const checkKeys = ["A", "H", "L"];
 const defaultTactics = { rally: "Rally Check", focus: "Focused Strike" };
 const checkButtons = roles.map((role, i) => {
@@ -2594,11 +2623,12 @@ const units = roles.map((role, i) => {
   el.className = `unit ${role.id}`;
   el.dataset.seat = seatShapes[i];
   el.innerHTML = `<div class="rig"><svg class="body" viewBox="0 0 100 100" aria-hidden="true">
-      <circle class="track" cx="50" cy="50" r="46" pathLength="100"/><circle class="window" cx="50" cy="50" r="46" pathLength="100"/>
+      <circle class="track" cx="50" cy="50" r="46" pathLength="100"/>
       <circle class="progress" cx="50" cy="50" r="46" pathLength="100"/><g class="fighter"></g></svg>
       <span class="cue" aria-hidden="true"></span><span class="unit-hit" aria-hidden="true" hidden></span><span class="deal" aria-hidden="true" hidden></span></div>
     <div class="vitals"><div class="unit-head"><b class="seat-tag"><i aria-hidden="true"></i><span></span></b><span>${role.name}</span></div>
-      <span class="unit-hp"></span><div class="bar" aria-hidden="true"><i></i></div><span class="util"></span></div>`;
+      <span class="unit-hp"></span><div class="bar" aria-hidden="true"><i></i></div><span class="util"></span>
+      <div class="phrase" aria-hidden="true" hidden>${role.contacts.map(() => "<i></i>").join("")}</div></div>`;
   ui.party.append(el);
   const q = (sel) => el.querySelector(sel);
   return {
@@ -2612,25 +2642,14 @@ const units = roles.map((role, i) => {
     hp: q(".unit-hp"),
     bar: q(".bar"),
     util: q(".util"),
-    window: q(".window"),
     progress: q(".progress"),
-    stage: "idle",
+    phrase: q(".phrase"),
     family: null,
   };
 });
-const deals = roles.map(() => null),
-  timedRelease = roles.map(() => false);
-const ROLE_TICKS = [
-  [
-    [196, 0, 0.12, 0.09],
-    [294, 0.05, 0.1, 0.06],
-  ],
-  [
-    [659, 0, 0.14, 0.07],
-    [880, 0.06, 0.16, 0.05],
-  ],
-  [[988, 0, 0.07, 0.07]],
-];
+const deals = roles.map(() => null);
+const contactNotes = [392, 523.25, 659.25];
+const seatAudio = roles.map(() => ({ start: null, lastBeat: -1, voices: new Set() }));
 const barrages = [false, true].map((heavy) => {
   const el = document.createElement("div");
   const heavyMark = `data-heavy="${heavy}"`;
@@ -2781,12 +2800,47 @@ function stopGroove() {
 function pauseSound() {
   stopGroove();
   stopClicks();
+  seatAudio.forEach(resetSeatAudio);
   stopVoices(effects);
   audioClock = null;
 }
 function stopClicks() {
   stopVoices(clicking);
   clickCursor = null;
+}
+function resetSeatAudio(seat) {
+  stopVoices(seat.voices);
+  seat.start = null;
+  seat.lastBeat = -1;
+}
+function syncContacts(time, now) {
+  seatAudio.forEach((seat, i) => {
+    const { wind } = g.lanes[i];
+    if (seat.start !== (wind?.start ?? null)) {
+      resetSeatAudio(seat);
+      seat.start = wind?.start ?? null;
+    }
+    if (!wind) {
+      return;
+    }
+    for (const { beat } of wind.contacts) {
+      const at = beat * BEAT;
+      if (
+        beat > seat.lastBeat &&
+        at < wind.end &&
+        at >= time - 0.022 &&
+        at <= time + NOTE_LOOKAHEAD
+      ) {
+        seat.lastBeat = beat;
+        tone(
+          [[contactNotes[i], 0, 0.075, 0.055]],
+          "sine",
+          now + Math.max(0, at - time),
+          seat.voices,
+        );
+      }
+    }
+  });
 }
 function beatRunning() {
   return !g.result && (!reel || replayAt < reel.length - 1) && !ui.guide.open && !document.hidden;
@@ -2803,6 +2857,7 @@ function syncSound(time) {
     if (!audioClock.stalled) {
       stopGroove();
       stopClicks();
+      seatAudio.forEach(resetSeatAudio);
       audioClock.stalled = true;
     }
     return;
@@ -2812,8 +2867,15 @@ function syncSound(time) {
   while (clickCursor * BEAT <= time + NOTE_LOOKAHEAD) {
     const beat = clickCursor++;
     const at = now + Math.max(0, beat * BEAT - time);
-    tone([[[beat % 4 === 0 ? 1240 : 930, 460], 0, 0.033, 0.1]], "triangle", at, clicking);
+    const down = beat % BAR === 0;
+    tone(
+      [[[down ? 1240 : 930, down ? 360 : 520], 0, down ? 0.055 : 0.033, 0.1]],
+      "triangle",
+      at,
+      clicking,
+    );
   }
+  syncContacts(time, now);
   if (musicOn) {
     syncGroove(time, now);
   }
@@ -2974,12 +3036,6 @@ const cues = {
   ],
   "rally-check": [[[480, 0, 0.13, 0.045]]],
   windup: [[[262, 0, 0.05, 0.035]]],
-  release: [
-    [
-      [784, 0, 0.08, 0.07],
-      [1046, 0.04, 0.1, 0.05],
-    ],
-  ],
   focus: [
     [
       [160, 0, 0.15],
@@ -3022,8 +3078,12 @@ function present(events) {
     if (source >= 0 && floorActions.has(event.type)) {
       actionVisuals[source].until = event.t + 0.22;
     }
-    if (event.type === "release") {
-      timedRelease[source] = true;
+    if (event.type === "beat-hit") {
+      actionVisuals[source].bonusUntil = event.t + 0.24;
+      tone([[contactNotes[source] * 2, 0, 0.085, 0.05]]);
+    }
+    if (event.type === "interrupt" || event.type === "interrupt-spent") {
+      resetSeatAudio(seatAudio[0]);
     }
     const dealt = {
       brace: (e) => `⚔ ${e.damage}`,
@@ -3032,18 +3092,18 @@ function present(events) {
       repair: (e) => `✚ ${e.heal}`,
     }[event.type];
     if (dealt && source >= 0) {
-      const timed = timedRelease[source];
+      const timed = event.bonus > 0;
       deals[source] = {
         t: event.t,
         until: event.t + 0.9,
-        text: `${timed ? ["QUICK ", "BLESSED ", "SNAP "][source] : ""}${dealt(event)}`,
+        text: `${timed ? "✦ " : ""}${dealt(event)}`,
         timed,
       };
-      timedRelease[source] = false;
     }
     if (event.type === "victory" || event.type === "defeat") {
       stopGroove();
       stopClicks();
+      seatAudio.forEach(resetSeatAudio);
       showResult();
       ui.result.hidden = false;
       ui.again.focus({ preventScroll: true });
@@ -3154,7 +3214,7 @@ function showResult() {
       `${g.interrupts} boss ${g.interrupts === 1 ? "interrupt" : "interrupts"} · ${g.hits} ${skin.enemies.boss.cast} landed · S allows 1`,
       `${flow}% average boss flow · S needs ${S_FLOW}%`,
       `${g.rallies} full rallies · ${g.redirects} strikes intercepted`,
-      `${g.basics} basic attacks landed · ${g.timed} timed releases`,
+      `${g.basics} basic attacks landed · ${g.timed} beat-boosted`,
     ].map((line) => Object.assign(document.createElement("li"), { textContent: line })),
   );
 }
@@ -3162,9 +3222,11 @@ function showResult() {
 const chain = ["interrupt", "amplify", "burst"];
 function clearCosmetics() {
   flash = null;
-  actionVisuals.forEach((action) => (action.until = 0));
+  actionVisuals.forEach((action) => {
+    action.until = 0;
+    action.bonusUntil = 0;
+  });
   deals.fill(null);
-  timedRelease.fill(false);
   ui.arena.querySelector(".pop")?.remove();
 }
 function setSkin(next) {
@@ -3263,6 +3325,7 @@ function advance() {
     if (replayAt === reel.length - 1) {
       stopGroove();
       stopClicks();
+      seatAudio.forEach(resetSeatAudio);
       text(ui["preview-state"], "Preview complete · press Retry to replay");
     }
     return;
@@ -3299,12 +3362,12 @@ function howTo(i) {
     key = roles[i].keys[0];
   return (
     [
-      `Tap ${key}: ${basic} raises the blade and lands by itself. Retap on the ${flashMarks[0]} flash for a quick strike: 4 less damage, ready sooner.`,
-      `Tap ${key}: ${basic} gathers the orb and lands by itself. Retap on the late ${flashMarks[1]} flash: +6 heal on the most hurt ally.`,
-      `Tap ${key}: ${basic} draws the string and looses by itself. Retap on the ${flashMarks[2]} flash to loose early: +1 damage, ready sooner.`,
+      `Tap ${key}: ${basic} lands after two seconds. Retap at your station’s four ${flashMarks[0]} lights for +1 damage each.`,
+      `Tap ${key}: ${basic} gathers and resolves on its own. Each of two late lights adds +3 healing to the most hurt ally.`,
+      `Tap ${key}: ${basic} draws and looses on its own. Each of two spaced lights adds +2 damage, including during a relay.`,
     ][i] +
     (i === 0
-      ? ` ${utility} cuts the windup: during ◆ it also lands the quick strike. Your next ${basic} still waits out the original windup.`
+      ? ` ${utility} cancels the swing to interrupt; the next swing still waits for the original deadline.`
       : ` ${utility} is instant, even mid-windup.`)
   );
 }
@@ -3469,12 +3532,48 @@ function renderMechanic() {
       : "Taunt [E] · Tank",
   );
 }
+function renderRhythm() {
+  const time = g.t + accum;
+  const beat = beatAt(time);
+  const phase = clamp(time / BEAT - beat, 0, 1);
+  const turning = beatRunning() && !reduced.matches;
+  const count = beat % BAR;
+  data(ui.beat, "count", count + 1);
+  data(ui.beat, "pulse", turning && phase < 0.18);
+  meterBeats.forEach((pip, i) => data(pip, "current", i === count));
+  floor.style.setProperty("--breath", turning ? String((1 - phase) ** 3) : "0");
+  beatTraces.forEach((trace, i) => {
+    trace.toggleAttribute("hidden", !turning);
+    if (turning) {
+      const a = ((count + phase) / BAR) * Math.PI * 2 - 1.57 + i * 0.16;
+      attr(trace, "d", floorArc(ringRadii[i], a - 0.58, a));
+    }
+  });
+  actionVisuals.forEach(({ approach, pad, bonusUntil }, i) => {
+    const { wind } = g.lanes[i];
+    const next = wind?.contacts.find(({ beat, mark }) => mark === 0 && beat * BEAT >= time);
+    const remaining = next ? next.beat * BEAT - time : Infinity;
+    const visible = turning && isLive(g) && remaining < 0.36;
+    approach.toggleAttribute("hidden", !visible);
+    if (visible) {
+      const { ring, cardinal } = stations[i];
+      const lead = (cardinal * Math.PI) / 2 - (remaining / 0.36) * 1.12;
+      attr(approach, "d", floorArc(ringRadii[ring], lead - 0.22, lead));
+    }
+    const contact = isLive(g) && laneStatus(g, i)[0] === "contact";
+    const bonus = isLive(g) && Boolean(wind) && g.t < bonusUntil;
+    data(pad, "contact", contact);
+    data(pad, "peak", contact && phase < 0.18);
+    data(pad, "bonus", bonus);
+    data(units[i].el, "bonus", bonus);
+  });
+}
 function render() {
   renderEnemyTell();
   data(ui.arena, "phase", g.phase);
   data(ui.arena, "cast", Boolean(g.cast));
   data(ui.arena, "flash", !reduced.matches && flash && g.t < flash.until ? flash.kind : "");
-  data(ui.beat, "pulse", beatRunning() && !reduced.matches && (g.t + accum) % BEAT < 0.09);
+  renderRhythm();
   const lit = actionVisuals.map(({ arc, pad, until }, i) => {
     const active = !g.result && g.t < until;
     data(arc, "lit", active);
@@ -3597,9 +3696,8 @@ function render() {
     const live = isLive(g);
     const [s, raw] = laneStatus(g, i);
     const stage = !live || s === "ready" ? "idle" : s;
-    const winding = stage === "wind" || stage === "release";
+    const winding = stage === "wind" || stage === "contact";
     const p = !winding ? 0 : reduced.matches ? (raw < 0.34 ? 0.33 : raw < 0.67 ? 0.66 : 1) : raw;
-    const stumble = live && l.recovery?.kind === "whiff" && g.t - l.recovery.start < 0.65;
     const struck =
       l.lastRelease && g.t - l.lastRelease.t < 0.32
         ? l.lastRelease.timed
@@ -3608,7 +3706,6 @@ function render() {
         : "";
     data(unit.el, "stage", stage);
     data(unit.el, "act", struck);
-    data(unit.el, "stumble", stumble);
     unit.el.style.setProperty("--p", p.toFixed(3));
     const [rest, full] = RIG_ROT[r.id];
     unit.el.style.setProperty("--arm", `${(rest + (full - rest) * p).toFixed(1)}deg`);
@@ -3616,16 +3713,16 @@ function render() {
       const pull = (70 - 15 * p).toFixed(1);
       attr(unit.fighter.querySelector(".string"), "points", `70,26 ${pull},48 70,70`);
     }
-    if (l.wind) {
-      const span = l.wind.end - l.wind.start;
-      unit.window.style.setProperty(
-        "stroke-dasharray",
-        `${((100 * (l.wind.close - l.wind.open)) / span).toFixed(2)} 100`,
-      );
-      unit.window.style.setProperty(
-        "stroke-dashoffset",
-        `${((-100 * (l.wind.open - l.wind.start)) / span).toFixed(2)}`,
-      );
+    const phrase = live && l.wind?.contacts.length;
+    unit.phrase.hidden = !phrase;
+    if (phrase) {
+      for (const [index, { beat, mark }] of l.wind.contacts.entries()) {
+        data(
+          unit.phrase.children[index],
+          "mark",
+          mark === 1 ? "hit" : mark === -1 || beat * BEAT < g.t - CONTACT_WINDOW ? "past" : "next",
+        );
+      }
     }
     unit.progress.style.setProperty(
       "stroke-dasharray",
@@ -3633,20 +3730,14 @@ function render() {
     );
     text(
       unit.cue,
-      stage === "release"
-        ? human && !reel
-          ? `${flashMarks[i]} RETAP`
-          : flashMarks[i]
-        : stage === "whiff" || stumble
-          ? "✕ WHIFF"
+      unit.el.dataset.bonus === "true"
+        ? `+${r.potency} ${i === 1 ? "HEAL" : "DMG"}`
+        : stage === "contact"
+          ? `${flashMarks[i]} ${r.keys[0]}`
           : stage === "cut"
             ? "‖ RECOVER"
             : "",
     );
-    if (stage === "release" && unit.stage !== "release" && human && !reel) {
-      tone(ROLE_TICKS[i], "triangle");
-    }
-    unit.stage = stage;
     const cooldown = l.utility - g.t;
     text(unit.util, live && cooldown > 0 ? `${r.keys[1]} ${secs(cooldown)}` : "");
   });
