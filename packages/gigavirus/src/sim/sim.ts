@@ -84,7 +84,6 @@ export interface PlayerState {
   frenzyT: number;
   eatsSinceRegen: number;
   dormantUsed: boolean;
-  stormTimer: number;
   onWall: boolean;
   moveX: number;
   moveY: number;
@@ -377,7 +376,6 @@ export class Sim {
       frenzyT: 0,
       eatsSinceRegen: 0,
       dormantUsed: false,
-      stormTimer: 20,
       onWall: false,
       moveX: 0,
       moveY: 0,
@@ -2552,32 +2550,36 @@ export class Sim {
         p.frenzy = 0;
       }
     }
-    if (this.stats.storm) {
-      p.stormTimer -= dt;
-      if (p.stormTimer <= 0) {
-        p.stormTimer = 20;
-        this.nova();
-      }
-    }
   }
 
-  private nova(): void {
-    const v = this.view;
+  /** Fever: the first meal of a spent DASH heats one pore; with all lit, the next one vents instead. */
+  private feverPounce(): void {
+    const m = this.mut;
+    if (m.feverHeat >= MT.fever.heat) {
+      m.feverHeat = 0;
+      this.vent();
+      return;
+    }
+    m.feverHeat++;
+    const p = this.player;
+    this.emit({ type: "feverHeat", heat: m.feverHeat, x: p.x, y: p.y });
+  }
+
+  /** The local vent: ordinary threats near you shrink; edible prey, hazards, Apexes and bosses are spared. */
+  private vent(): void {
     const p = this.player;
     const edibleR = this.currentEdibleRadius();
+    const reach = MT.fever.ventRadius * p.r;
     for (const c of this.creatures) {
-      if (!c.alive || c.species.behavior === "spill") {
+      if (!this.ventable(c) || c.r < edibleR) {
         continue;
       }
-      if (c.x + c.r < v.x || c.x - c.r > v.x + v.w || c.y + c.r < v.y || c.y - c.r > v.y + v.h) {
+      if (len(c.x - p.x, c.y - p.y) - c.r > reach) {
         continue;
       }
-      if (!c.species.hazard && c.r < edibleR) {
-        continue;
-      }
-      this.shrinkCreature(c, 0.2, "nova");
+      this.shrinkCreature(c, MT.fever.ventShrink, "fever");
     }
-    this.emit({ type: "nova", x: p.x, y: p.y });
+    this.emit({ type: "feverVent", x: p.x, y: p.y, r: reach });
   }
 
   isPrey(c: Creature): boolean {
@@ -2657,6 +2659,9 @@ export class Sim {
       if (fired) {
         this.chainBurst(c.x, c.y);
       }
+    }
+    if (s.fever && meal.firstPounce && meal.ordinary) {
+      this.feverPounce();
     }
     if (s.singularity && m.singularityT <= 0 && !meal.helper) {
       m.singularityCount++;
@@ -2811,6 +2816,20 @@ export class Sim {
       !c.edible &&
       c.r >= this.pounceRadius() &&
       this.phase === "feed" &&
+      !this.bossBody(c) &&
+      !this.fedPart(c) &&
+      !(this.boss?.owns?.(c.id) ?? false) &&
+      !isBossPart(c.species) &&
+      !isApex(c.species)
+    );
+  }
+
+  /** What a Fever vent may touch, in any phase: an ordinary cell no boss owns. */
+  private ventable(c: Creature): boolean {
+    return (
+      c.alive &&
+      !c.species.hazard &&
+      c.species.behavior !== "spill" &&
       !this.bossBody(c) &&
       !this.fedPart(c) &&
       !(this.boss?.owns?.(c.id) ?? false) &&
@@ -3243,6 +3262,9 @@ export class Sim {
     m.quietId = c.id;
     m.quietHold = false;
     m.quietUntil = this.time + p.lungeActive + MT.lysis.quietAfter;
+    m.passId = c.id;
+    m.passAx = p.lungeDirX;
+    m.passAy = p.lungeDirY;
     this.emit({ type: "lysisWake", id: c.id, x: p.x, y: p.y, lx: plan.x, ly: plan.y });
   }
 
@@ -3264,6 +3286,38 @@ export class Sim {
         ? { type: "lysisDeflect", id: c.id, x, y }
         : { type: "dashBrake", id: c.id, x, y, promised: kind },
     );
+  }
+
+  /** A completed Wake pass: a small share of the passed body's area, paid once at plain food efficiency. */
+  private payPass(c: Creature): void {
+    const p = this.player;
+    const mass = c.r * c.r;
+    const want = mass * MT.lysis.passPay * (c.species.shrinkResist ?? 1);
+    const take = Math.min(want, this.shrinkWindow(c.id).room(this.time, mass, MT.shrinkCap.mass));
+    if (take <= 0) {
+      return;
+    }
+    c.r = Math.sqrt(mass - take);
+    this.shrinkWindow(c.id).add(this.time, mass, c.r * c.r);
+    this.procs.shrink(c, "wake", mass, c.r * c.r, this.time);
+    this.emit({
+      type: "shrink",
+      id: c.id,
+      x: c.x,
+      y: c.y,
+      amount: 1 - c.r / Math.sqrt(mass),
+      source: "wake",
+    });
+    const gain = take * this.efficiency();
+    const prevR = p.r;
+    p.mass += gain;
+    p.r = Math.sqrt(p.mass);
+    if (!this.growthLocked()) {
+      p.xp += gain;
+    }
+    this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
+    this.emit({ type: "wakePay", id: c.id, x: c.x, y: c.y, gain });
+    this.emit({ type: "grow", r: p.r, prevR });
   }
 
   private latch(c: Creature): void {
@@ -3296,11 +3350,25 @@ export class Sim {
    */
   private stepQuiet(): void {
     const m = this.mut;
+    if (m.passId !== 0 && m.passId !== m.quietId) {
+      m.passId = 0;
+    }
     if (m.quietId === 0) {
       return;
     }
     const q = this.byId.get(m.quietId);
     const p = this.player;
+    if (m.passId !== 0 && q && q.alive && p.alive && this.time < m.quietUntil) {
+      const dx = p.x - q.x;
+      const dy = p.y - q.y;
+      if (
+        len(dx, dy) >= (p.r + q.r) * TUNING.capsid.damageHitboxScale &&
+        dx * m.passAx + dy * m.passAy > 0
+      ) {
+        m.passId = 0;
+        this.payPass(q);
+      }
+    }
     if (
       !q ||
       !q.alive ||

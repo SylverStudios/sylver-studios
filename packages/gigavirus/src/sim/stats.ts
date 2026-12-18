@@ -25,7 +25,7 @@ export interface PlayerStats {
   cloneCount: number;
   dormant: boolean;
   apex: boolean;
-  storm: boolean;
+  fever: boolean;
   titan: boolean;
   chainChance: number;
   senseStacks: number;
@@ -67,7 +67,7 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     cloneCount: s("mitosis"),
     dormant: s("dormant") > 0,
     apex: s("apex") > 0,
-    storm: s("storm") > 0,
+    fever: s("fever") > 0,
     titan: s("titan") > 0,
     chainChance: chain > 0 ? MT.chain.chance + MT.chain.chancePerStack * (chain - 1) : 0,
     senseStacks: sense,

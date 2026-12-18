@@ -176,7 +176,7 @@ describe("DASH Bond", () => {
 });
 
 describe("Lysis Wake", () => {
-  it("passes through one bigger cell to a proved clear landing, with no bite and no hit", () => {
+  it("passes through one bigger cell to a proved clear landing, with no bite and no hit, and pays 5% of its area on the far side", () => {
     const sim = quietSim(["lysis"]);
     const c = still(sim, sim.debugSpawn("amoeba", 26, 0, 14));
     const plan = sim.dashPreview();
@@ -186,7 +186,8 @@ describe("Lysis Wake", () => {
     const wake = events.find((e) => e.type === "lysisWake");
     expect(wake).toBeDefined();
     expect(events.some((e) => e.type === "hit" || e.type === "lysisDeflect")).toBe(false);
-    expect(c.r).toBe(14);
+    expect(c.r * c.r).toBeCloseTo(196 * (1 - MT.lysis.passPay), 6);
+    expect(events.filter((e) => e.type === "wakePay")).toHaveLength(1);
     expect(sim.player.x).toBeGreaterThan(c.x + hit(sim, c));
   });
 
@@ -758,5 +759,42 @@ describe("king-repo#171 review 3", () => {
         expect(passed, `${hz} Hz, ${delay} s`).toBe(marked);
       }
     }
+  });
+});
+
+describe("Lysis Wake pay", () => {
+  it("pays 5% of the passed cell's area once, at plain food efficiency, with no meal triggers", () => {
+    const sim = quietSim(["lysis", "enzymes", "fever"]);
+    const c = still(sim, sim.debugSpawn("amoeba", 26, 0, 14));
+    const mass = sim.player.mass;
+    const events = dash(sim, 1, 0, 60);
+    const pay = events.filter((e) => e.type === "wakePay");
+    expect(pay).toHaveLength(1);
+    const gain = 196 * MT.lysis.passPay * sim.efficiency();
+    expect(pay[0]?.type === "wakePay" && pay[0].gain).toBeCloseTo(gain, 2);
+    expect(sim.player.mass - mass).toBeGreaterThanOrEqual(gain * 0.98);
+    expect(events.some((e) => (e.type === "eat" && e.id === c.id) || e.type === "feverHeat")).toBe(
+      false,
+    );
+    expect(c.alive).toBe(true);
+  });
+
+  it("pays nothing on a deflect", () => {
+    const sim = quietSim(["lysis"]);
+    const c = still(sim, sim.debugSpawn("amoeba", 26, 0, 14));
+    still(sim, sim.debugSpawn("amoeba", 66, 0, 14));
+    const mass = sim.player.mass;
+    const events = dash(sim, 1, 0, 60);
+    expect(events.some((e) => e.type === "wakePay")).toBe(false);
+    expect(sim.player.mass).toBe(mass);
+    expect(c.r).toBe(14);
+  });
+
+  it("keeps inside the cell's secondary-shrink room", () => {
+    const sim = quietSim(["lysis"]);
+    const c = still(sim, sim.debugSpawn("amoeba", 26, 0, 14));
+    sim.shrinkCreature(c, 0.12, "chain");
+    dash(sim, 1, 0, 60);
+    expect(c.r * c.r).toBeCloseTo(196 * (1 - MT.shrinkCap.mass), 6);
   });
 });

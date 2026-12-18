@@ -51,6 +51,16 @@ export const MUTATION_TUNING = {
     promiseGrace: 0.2,
     /** A press re-aimed further than this from the shown outcome's direction (radians) is a deliberate re-aim. */
     reaim: 0.06,
+    /** A completed pass pays this share of the passed body's area, once, at plain food efficiency. */
+    passPay: 0.05,
+  },
+  fever: {
+    /** Spent DASHes with a meal that light the reserve; the next one vents. */
+    heat: 5,
+    /** Vent reach past your edge, in your radii. */
+    ventRadius: 8,
+    /** Radius share a vent takes from each ordinary threat in reach. */
+    ventShrink: 0.3,
   },
   singularity: {
     every: 12,

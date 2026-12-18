@@ -899,7 +899,7 @@ describe("The Warden", () => {
       titan: 1,
       mitosis: 1,
       lysis: 1,
-      storm: 1,
+      fever: 1,
       singularity: 1,
       molt: 1,
       spores: 1,

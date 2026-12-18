@@ -410,17 +410,6 @@ describe("mutations in play", () => {
     stepN(sim, 60);
     expect(c.r).toBeLessThan(15 * Math.sqrt(1 - 0.035));
   });
-
-  it("Cytokine Storm shrinks on-screen creatures every 20 s", () => {
-    const sim = quietSim();
-    sim.applyMutation("storm");
-    sim.godMode = true;
-    const c = sim.debugSpawn("amoeba", 100, 0, 30);
-    freeze(sim, c.id);
-    const events = stepN(sim, Math.ceil(20.05 / dt));
-    expect(events.some((e) => e.type === "nova")).toBe(true);
-    expect(c.r).toBeCloseTo(24, 3);
-  });
 });
 
 describe("stage flow", () => {
