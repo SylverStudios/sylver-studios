@@ -131,6 +131,22 @@ export const MUTATION_TUNING = {
     /** A flipped cell lands at this share of your edible line. */
     under: 0.97,
   },
+  budding: {
+    /** Catches a bud makes before it swims home, and the longest it forages. */
+    catches: 3,
+    forage: 6,
+    /** Bud radius as a share of yours, and its swim speeds as shares of your top speed. */
+    size: 0.4,
+    speed: 1,
+    homeSpeed: 1.4,
+    /** Biomass each catch pays you on the bud's return. */
+    pay: 0.6,
+    /** It never races your approach: a cell you steer at past this deflection within this cone stays yours. */
+    stick: 0.2,
+    cone: Math.PI / 6,
+    /** A bud that has not reached you this long after it turned home is lost. */
+    homeLimit: 5,
+  },
   rush: {
     /** Speed bonus while you steer at a primed target. */
     boost: 0.12,

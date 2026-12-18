@@ -21,6 +21,8 @@ export interface FeatDef {
   name: string;
   desc: string;
   unlocks: string;
+  /** Further cards this feat opens alongside `unlocks`. */
+  alsoUnlocks?: ReadonlyArray<string>;
   target: number;
   scope: "run" | "life";
   metric: (run: FeatRun, life: FeatLife) => number;
@@ -86,6 +88,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
     name: "Pouncer",
     desc: "30 pounces in one run",
     unlocks: "second_wind",
+    alsoUnlocks: ["budding"],
     target: 30,
     scope: "run",
     metric: (r) => r.pounces,
@@ -171,6 +174,9 @@ export function lockedMutations(completed: ReadonlyArray<string>): Set<string> {
   for (const f of FEATS) {
     if (!done.has(f.id)) {
       locked.add(f.unlocks);
+      for (const id of f.alsoUnlocks ?? []) {
+        locked.add(id);
+      }
     }
   }
   return locked;

@@ -101,6 +101,15 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     true,
   ),
   m(
+    "budding",
+    "Budding",
+    "rare",
+    1,
+    "A DASH that eats leaves a bud where you took off: it catches up to 3 calm food cells and brings them back at 60%",
+    true,
+    true,
+  ),
+  m(
     "payload",
     "Lytic Payload",
     "rare",
@@ -301,6 +310,7 @@ export const CHANGES_PLAY: ReadonlySet<string> = new Set([
   "pup",
   "payload",
   "rush",
+  "budding",
 ]);
 
 const RARITY_ORDER: ReadonlyArray<Rarity> = ["common", "rare", "epic", "legendary", "evolution"];

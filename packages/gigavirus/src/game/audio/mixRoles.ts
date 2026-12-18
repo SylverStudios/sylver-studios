@@ -28,6 +28,8 @@ export const MIX_ROLES = {
   "sfx.pup.eat": REWARD,
   "sfx.payload.ripple": REWARD,
   "sfx.rush.prime": REWARD,
+  "sfx.bud.release": REWARD,
+  "sfx.bud.return": REWARD,
 
   "sfx.enemy.alert": warning(18),
   "sfx.bacillus.coil": warning(15),

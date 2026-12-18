@@ -37,6 +37,7 @@ import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { DashMarks } from "../render/dashMarks.ts";
+import { BuddingFx, buddingSound } from "../render/budding.ts";
 import { PayloadRushFx, payloadRushSound } from "../render/payloadRush.ts";
 import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
@@ -131,6 +132,7 @@ export class PlayScene extends Phaser.Scene {
   private dashMarks!: DashMarks;
   private tailPup!: TailPupFx;
   private payloadRush!: PayloadRushFx;
+  private budding!: BuddingFx;
   /** The body the pup just caught: its catch plays its own gulp, off the Frenzy ladder. */
   private pupAte = 0;
   private player!: PlayerRenderer;
@@ -340,6 +342,7 @@ export class PlayScene extends Phaser.Scene {
     this.dashMarks = new DashMarks(this, this.worldLayer);
     this.tailPup = new TailPupFx(this, this.worldLayer);
     this.payloadRush = new PayloadRushFx(this, this.worldLayer, ctx.config.strain);
+    this.budding = new BuddingFx(this, this.worldLayer, ctx.config.strain);
     this.pupAte = 0;
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -691,6 +694,7 @@ export class PlayScene extends Phaser.Scene {
       this.player.visible,
       services.layout.dpr / Math.max(zoom, 1e-6),
     );
+    this.budding.update(sim, dt, this.player.visible);
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
       this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
@@ -1092,6 +1096,7 @@ export class PlayScene extends Phaser.Scene {
     this.dashMarks.onEvent(e, sim, services.layout.dpr / Math.max(this.camDir.effectiveZoom, 1e-6));
     this.tailPup.onEvent(e);
     this.payloadRush.onEvent(e);
+    this.budding.onEvent(e, sim);
     switch (e.type) {
       case "eat": {
         const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
@@ -1481,6 +1486,49 @@ export class PlayScene extends Phaser.Scene {
       case "payload":
       case "rushPrime":
         payloadRushSound(e);
+        break;
+      case "budSpawn":
+        buddingSound(e);
+        break;
+      case "budCatch": {
+        this.creatures.eaten(e.id, () => ({ x: this.sim.mut.budX, y: this.sim.mut.budY }));
+        this.particles.burst(
+          e.x,
+          e.y,
+          6,
+          this.colorsOf(e.species),
+          40 + e.r * 4,
+          Math.max(1.2, e.r * 0.2),
+          0.4,
+          {
+            drag: 4,
+          },
+        );
+        break;
+      }
+      case "budReturn": {
+        buddingSound(e);
+        if (e.catches > 0) {
+          this.particles.burst(
+            e.x,
+            e.y,
+            10,
+            [0xff_4f_d8, 0xff_c2_f0],
+            70 + p.r * 3,
+            Math.max(1.5, p.r * 0.12),
+            0.45,
+            {
+              drag: 4,
+            },
+          );
+          hud().popText(p.x, p.y - p.r, `BUD +${e.catches}`, 0xff_9e_f2);
+        }
+        break;
+      }
+      case "budLost":
+        this.particles.burst(e.x, e.y, 6, [0xff_4f_d8], 40, Math.max(1, p.r * 0.08), 0.35, {
+          drag: 4,
+        });
         break;
       case "wakePay":
         services.audio.play("sfx.mote", { volume: 0.6 });

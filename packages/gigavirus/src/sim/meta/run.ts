@@ -313,7 +313,9 @@ export class RunContext {
     const meta = save.meta;
     for (const feat of newlyCompleted(this.tracker.featRun(), this.life, meta.feats)) {
       meta.feats.push(feat.id);
-      fresh.push({ kind: "mutation", mutation: feat.unlocks, feat: feat.id });
+      for (const mutation of [feat.unlocks, ...(feat.alsoUnlocks ?? [])]) {
+        fresh.push({ kind: "mutation", mutation, feat: feat.id });
+      }
     }
     for (const strain of STRAINS) {
       if (

@@ -112,6 +112,10 @@ export type SimEvent =
     }
   | { type: "rushPrime"; id: number; assisted: boolean }
   | { type: "rushEnd"; id: number; reason: "gone" | "turned" | "time" | "lost" }
+  | { type: "budSpawn"; x: number; y: number }
+  | { type: "budCatch"; id: number; x: number; y: number; r: number; species: string }
+  | { type: "budReturn"; x: number; y: number; gain: number; catches: number }
+  | { type: "budLost"; x: number; y: number; catches: number }
   | { type: "feverVent"; x: number; y: number; r: number }
   | { type: "wakePay"; id: number; x: number; y: number; gain: number }
   | { type: "titanRepel"; id: number; x: number; y: number }
