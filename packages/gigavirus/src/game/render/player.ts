@@ -202,7 +202,14 @@ export class PlayerRenderer {
     }
     this.updateGhosts(dt, p.lungeActive > 0, p.lungeInvuln > 0);
     this.cosmetics.update(sim, dt, x, y, moveAngle, t);
-    this.parts.update(sim, dt, this.bodyRadiusNative(), p.r * 2 * zoom, this.visible, t);
+    this.parts.update(
+      sim,
+      dt,
+      this.bodyRadiusNative(),
+      (p.r * 2 * zoom) / services.layout.dpr,
+      this.visible,
+      t,
+    );
   }
 
   private updateFlagella(
