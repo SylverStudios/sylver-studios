@@ -18,7 +18,6 @@ import {
   fanfare,
   framePoint,
   frameSpawn,
-  recolorCard,
   revealPlan,
 } from "./tiers.ts";
 import type { Fanfare } from "./tiers.ts";
@@ -200,35 +199,6 @@ describe("frameSpawn", () => {
       expect(onEdge).toBe(true);
       expect(e.x * e.nx + e.y * e.ny).toBeGreaterThan(0);
     }
-  });
-});
-
-describe("recolorCard", () => {
-  const MAGENTA = [0xe6, 0x0c, 0xca, 255];
-  const FACE = [0x00, 0x24, 0x2a, 255];
-  const run = (rarity: Rarity, keepBezel: boolean) => {
-    const px = new Uint8ClampedArray([...MAGENTA, ...FACE, 0, 0, 0, 0]);
-    recolorCard(px, rarity, keepBezel);
-    return px;
-  };
-
-  it("turns the magenta bezel into the tier's own hue", () => {
-    for (const r of ["common", "rare", "epic"] as const) {
-      const px = run(r, false);
-      const got = (px[0] << 16) | (px[1] << 8) | px[2];
-      expect(Math.abs(hue(got) - hue(TIER[r].base))).toBeLessThan(25);
-    }
-  });
-
-  it("washes the face toward the tier and leaves transparent pixels alone", () => {
-    const px = run("common", false);
-    expect(px[5]).toBeGreaterThan(FACE[1]);
-    expect(Array.from(px.slice(8))).toEqual([0, 0, 0, 0]);
-  });
-
-  it("keeps the Legendary art's own bezel", () => {
-    const px = run("legendary", true);
-    expect(Array.from(px.slice(0, 4))).toEqual(MAGENTA);
   });
 });
 

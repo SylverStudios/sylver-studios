@@ -323,49 +323,6 @@ export function frameSpawn(w: number, h: number, k: number): FrameSpawn {
   return { ...p, nx: -1, ny: 0 };
 }
 
-/** How far the card face is washed toward the tier's dark step. */
-export const FACE_WASH = 0.32;
-
-function mix(a: number, b: number, t: number): number {
-  return Math.round(a + (b - a) * t);
-}
-
-/**
- * Recolours a card panel's RGBA pixels in place for a tier: the saturated bezel (the panel's magenta, or the
- * Legendary art's gold when \`keepBezel\` is off) takes the tier's ramp from dark to light by its brightness, and the face
- * is washed toward the tier's dark step. Near-black outline pixels stay as they are.
- */
-export function recolorCard(px: Uint8ClampedArray, rarity: Rarity, keepBezel: boolean): void {
-  const c = TIER[rarity];
-  const [dr, dg, db] = [(c.dark >> 16) & 0xff, (c.dark >> 8) & 0xff, c.dark & 0xff];
-  const [lr, lg, lb] = [(c.light >> 16) & 0xff, (c.light >> 8) & 0xff, c.light & 0xff];
-  for (let i = 0; i < px.length; i += 4) {
-    if (px[i + 3] === 0) {
-      continue;
-    }
-    const r = px[i];
-    const g = px[i + 1];
-    const b = px[i + 2];
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    if (max < 16) {
-      continue;
-    }
-    const sat = (max - min) / max;
-    const teal = g >= r && b >= r;
-    if (!keepBezel && sat > 0.45 && !teal) {
-      const t = Math.min(1, max / 230);
-      px[i] = mix(dr, lr, t);
-      px[i + 1] = mix(dg, lg, t);
-      px[i + 2] = mix(db, lb, t);
-    } else if (teal || !keepBezel) {
-      px[i] = mix(r, dr, FACE_WASH);
-      px[i + 1] = mix(g, dg, FACE_WASH);
-      px[i + 2] = mix(b, db, FACE_WASH);
-    }
-  }
-}
-
 /** A card's resting box, top-left origin, in screen pixels. */
 export interface CardBox {
   x: number;
