@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { botInput } from "./bot.ts";
+import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { Sim } from "./sim.ts";
 import type { Creature } from "./types.ts";
 
@@ -146,6 +147,14 @@ const BASE_DIGESTS = {
 const GRID_DIGEST = "2ac9b42b1471d6ed";
 
 describe("the drawn Pup spring never moves the simulated Pup", () => {
+  const sight = MT.pup.sightTrial;
+  beforeAll(() => {
+    (MT.pup as { sightTrial: boolean }).sightTrial = false;
+  });
+  afterAll(() => {
+    (MT.pup as { sightTrial: boolean }).sightTrial = sight;
+  });
+
   it("SLOP-19's #200 case: the pup still goes on frame 48 and catches on 68", () => {
     expect(replay(40, 4, 4, 25, 0.25)).toEqual({ claim: 0, go: [48, 267, 11], eat: [68, true] });
   });

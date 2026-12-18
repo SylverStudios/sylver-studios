@@ -99,10 +99,11 @@ export const MUTATION_TUNING = {
     scrapShare: 0.12,
     scrapLife: 3,
     /**
-     * MEASURED TRIAL, off by default: a real flip the pup could not see (off screen or out of reach) is remembered
-     * this many seconds; the first time one is seen and in reach while the pup is idle, it marks the nearest once.
+     * First sight (on; set false to turn it off cleanly): a real flip the pup could not see (off screen or out of
+     * reach) is remembered this many seconds; the first time one is seen and in reach while the pup is idle, it
+     * marks the nearest once.
      */
-    sightTrial: false as boolean,
+    sightTrial: true as boolean,
     sightMemory: 3,
   },
   singularity: {

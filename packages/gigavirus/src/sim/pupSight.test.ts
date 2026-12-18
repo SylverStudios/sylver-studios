@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { Sim } from "./sim.ts";
@@ -75,8 +75,10 @@ function setTrial(on: boolean): void {
 }
 
 describe("Phagocyte Pup first-sight trial", () => {
-  it("is off by default: a flip the pup never saw is never marked later", () => {
-    expect(MT.pup.sightTrial).toBe(false);
+  it("is on by default, and turned off, a flip the pup never saw is never marked later", () => {
+    expect(MT.pup.sightTrial).toBe(true);
+    setTrial(false);
+    onTestFinished(() => setTrial(true));
     const { sim, cell } = unseenFlip();
     intoSight(cell);
     const events = stepN(sim, 120);
@@ -85,9 +87,6 @@ describe("Phagocyte Pup first-sight trial", () => {
   });
 
   describe("on", () => {
-    beforeEach(() => setTrial(true));
-    afterEach(() => setTrial(false));
-
     it("marks a remembered flip once, on first sight in reach, and takes it after your head start", () => {
       const { sim, cell } = unseenFlip();
       const id = cell.id;
