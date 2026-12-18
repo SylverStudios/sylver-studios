@@ -1183,6 +1183,48 @@
     "loop": false
   },
   {
+    "key": "body.evo.fever",
+    "file": "body.evo.fever.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 8,
+    "fps": 6,
+    "loop": true,
+    "bodyRadius": 42
+  },
+  {
+    "key": "body.evo.fever.heat",
+    "file": "body.evo.fever.heat.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 6,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "fx.fever.vent",
+    "file": "fx.fever.vent.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 8,
+    "fps": 20,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.fever",
+    "file": "icon.mut.fever.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "icon.mut.storm",
     "file": "icon.mut.storm.png",
     "type": "image",
