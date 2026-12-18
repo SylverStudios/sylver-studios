@@ -320,6 +320,24 @@ describe("Phagocyte Pup is seen", () => {
       expect(on.player.mass).toBeGreaterThan(r0);
       expect(pupProcs(on).scraps).toBe(1);
 
+      const full = quietSim(["pup"]);
+      stepN(full, 10);
+      const fp = full.player;
+      held(full.debugSpawn("coccus", fp.x + fp.r + 4, fp.y, 3));
+      let scrapped = stepN(full, 1, { moveX: 1, moveY: 0, lunge: true })
+        .concat(stepN(full, 3, { moveX: 1, moveY: 0, lunge: false }))
+        .some((e) => e.type === "pupScrap");
+      expect(scrapped).toBe(false);
+      const level = full.player.level;
+      const pending = full.pendingLevels;
+      for (let i = 0; i < 200 && !scrapped; i++) {
+        full.player.xp = full.xpForNextLevel() - 0.01;
+        scrapped = stepN(full, 1).some((e) => e.type === "pupScrap");
+      }
+      expect(scrapped).toBe(true);
+      expect(full.player.level).toBe(level + 1);
+      expect(full.pendingLevels).toBe(pending + 1);
+
       const claimed = flipSetup();
       const withFlip = pounce(claimed.sim).concat(stepN(claimed.sim, 200));
       expect(withFlip.some((e) => e.type === "pupClaim")).toBe(true);

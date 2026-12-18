@@ -229,7 +229,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Hive",
     "evolution",
     1,
-    "Eat a big cell and your hive flies ahead the way you swam. It catches up to 3 small calm cells there and brings them back for 60%. A pounce sends it farther.",
+    "Aim through a big meal. Hive fetches up to 3 calm cells ahead for 60%, farther on a pounce.",
     true,
     true,
   ),

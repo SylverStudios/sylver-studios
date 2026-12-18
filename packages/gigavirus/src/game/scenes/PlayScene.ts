@@ -1526,7 +1526,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "hiveSend":
-        services.audio.play("sfx.mote", { rate: 1.5, volume: 0.6 });
+        services.audio.play("sfx.hive.send");
         break;
       case "hiveCatch": {
         const unit = e.unit;
@@ -1547,7 +1547,7 @@ export class PlayScene extends Phaser.Scene {
       }
       case "hiveReturn": {
         if (e.catches > 0) {
-          services.audio.play("sfx.bud.return", { rate: 1.2, volume: 0.8 });
+          services.audio.play("sfx.hive.return");
           this.particles.burst(
             e.x,
             e.y,

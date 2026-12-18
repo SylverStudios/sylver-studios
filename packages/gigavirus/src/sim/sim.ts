@@ -115,6 +115,8 @@ export interface AllyState {
   r: number;
   targetId: number;
   angle: number;
+  /** A Hive unit carrying a catch home. */
+  loaded?: boolean;
 }
 
 /** One Hive trip: where it was sent, how long it has been out or coming back, and what it carries. */
@@ -383,6 +385,8 @@ export class Sim {
   readonly virions: Array<VirionState> = [];
   /** Hive's three units: home in formation, out to the patch along your heading, or back with what they caught. */
   readonly swarm: Array<AllyState> = [];
+  /** The cell a bot pilot is going for, if one drives the sim; read only by the proc log. */
+  pilotTargetId = 0;
   readonly hive: HiveTrip = {
     state: "home",
     t: 0,
@@ -2601,6 +2605,9 @@ export class Sim {
         if (this.budOut()) {
           this.loseBud();
         }
+        if (this.hive.state !== "home") {
+          this.endHive("dead");
+        }
         if (c) {
           c.stun = Math.max(c.stun, TUNING.capsid.killerHold);
           c.vx = 0;
@@ -3402,6 +3409,7 @@ export class Sim {
     this.procs.bud("returns");
     this.emit({ type: "budReturn", x: m.budX, y: m.budY, gain, catches });
     this.emit({ type: "grow", r: p.r, prevR });
+    this.checkGrowth();
   }
 
   private loseBud(): void {
@@ -3543,6 +3551,7 @@ export class Sim {
     this.procs.pupScrap(gain);
     this.emit({ type: "pupScrap", x: m.pupScrapX, y: m.pupScrapY, gain });
     this.emit({ type: "grow", r: p.r, prevR });
+    this.checkGrowth();
   }
 
   isPrey(c: Creature): boolean {
@@ -3565,9 +3574,6 @@ export class Sim {
 
   private stepMutations(dt: number): void {
     if (!this.player.alive) {
-      if (this.hive.state !== "home") {
-        this.endHive("dead");
-      }
       return;
     }
     this.stepPup(dt);
@@ -4597,8 +4603,12 @@ export class Sim {
     h.pounce = pounce;
     h.catches = 0;
     h.cargo = 0;
+    const kick = this.topSpeed() * MT.hive.outSpeed;
     for (const u of this.swarm) {
       u.targetId = 0;
+      u.loaded = false;
+      u.vx = dirX * kick;
+      u.vy = dirY * kick;
     }
     this.procs.hive(pounce ? "sendsPounce" : "sends");
     this.emit({ type: "hiveSend", x: p.x, y: p.y, cx, cy, pounce });
@@ -4677,17 +4687,29 @@ export class Sim {
         speed = top * MT.hive.homeSpeed;
       } else {
         u.targetId = 0;
-        const orbit = p.r * (MT.hive.orbit + 0.5 * Math.sin(this.time * 1.9 + i * 2.3));
-        tx = p.x + Math.cos(a) * orbit;
-        ty = p.y + Math.sin(a) * orbit;
-        speed = top * 1.35;
+        const sp = len(p.vx, p.vy);
+        if (sp > top * MT.hive.gatherSpeed) {
+          const ga =
+            Math.atan2(p.vy, p.vx) +
+            (i - (this.swarm.length - 1) / 2) * MT.hive.gatherArc +
+            0.15 * Math.sin(this.time * 2.3 + i * 2.1);
+          tx = p.x + Math.cos(ga) * p.r * MT.hive.gather;
+          ty = p.y + Math.sin(ga) * p.r * MT.hive.gather;
+          speed = top * MT.hive.homeSpeed;
+        } else {
+          const orbit = p.r * (MT.hive.orbit + 0.5 * Math.sin(this.time * 1.9 + i * 2.3));
+          tx = p.x + Math.cos(a) * orbit;
+          ty = p.y + Math.sin(a) * orbit;
+          speed = top * 1.35;
+        }
       }
       const dx = tx - u.x;
       const dy = ty - u.y;
       const d = len(dx, dy) || 1;
       const want = Math.min(speed, d * 7);
-      u.vx += ((dx / d) * want - u.vx) * k;
-      u.vy += ((dy / d) * want - u.vy) * k;
+      const carry = h.state === "out" ? 0 : 1;
+      u.vx += ((dx / d) * want + p.vx * carry - u.vx) * k;
+      u.vy += ((dy / d) * want + p.vy * carry - u.vy) * k;
       u.x += u.vx * dt;
       u.y += u.vy * dt;
       const sd = len(u.x, u.y);
@@ -4723,7 +4745,11 @@ export class Sim {
     h.cargo += c.r * c.r * this.efficiency() * this.stats.biomassMult * MT.hive.pay;
     h.catches++;
     this.swarm[unit].targetId = 0;
+    this.swarm[unit].loaded = true;
     this.procs.hive("catches");
+    if (c.id === this.pilotTargetId) {
+      this.procs.hive("catches:pilotTarget");
+    }
     this.emit({ type: "hiveCatch", id: c.id, unit, x: c.x, y: c.y, r: c.r, species: c.species.id });
     this.despawn(c);
   }
@@ -4751,6 +4777,7 @@ export class Sim {
     this.procs.hive("paidCatches", catches);
     this.emit({ type: "hiveReturn", x: p.x, y: p.y, gain, catches });
     this.emit({ type: "grow", r: p.r, prevR });
+    this.checkGrowth();
   }
 
   /** A trip that never pays: the stage moved on, you died, or the swarm could not reach you in time. */
@@ -4772,6 +4799,7 @@ export class Sim {
     h.cargo = 0;
     for (const u of this.swarm) {
       u.targetId = 0;
+      u.loaded = false;
     }
   }
 

@@ -163,6 +163,109 @@ describe("Hive", () => {
   });
 });
 
+describe("Hive: SLOP-19's #208 cases", () => {
+  it("banks its growth on the return: a paid trip that fills the meter opens a level at once", () => {
+    const sim = quietSim([]);
+    at(sim, MT.hive.fan, -1.4);
+    at(sim, MT.hive.fan, 0);
+    at(sim, MT.hive.fan, 1.4);
+    meal(sim, 0.7);
+    const level = sim.player.level;
+    const pending = sim.pendingLevels;
+    sim.player.xp = sim.xpForNextLevel() - 0.1;
+    const events = untilHome(sim);
+    expect(events.some((e) => e.type === "hiveReturn" && e.catches > 0)).toBe(true);
+    expect(sim.player.level).toBe(level + 1);
+    expect(sim.pendingLevels).toBe(pending + 1);
+  });
+
+  it("is cleared, unpaid and logged, the tick you die, even when the death comes after the mutation pass", async () => {
+    const { cortexArenaOf } = await import("./cortex/arena.ts");
+    const sim = new Sim({ seed: 1, stageId: "cortex", view: { x: -240, y: -350, w: 480, h: 700 } });
+    sim.graceEnabled = false;
+    sim.clearCreatures();
+    sim.drainEvents();
+    sim.applyMutation("swarm");
+    sim.player.x = 0;
+    sim.player.y = 0;
+    sim.setPlayerRadius(R);
+    stepN(sim, 2);
+    at(sim, 6.75, 0, "amoeba", 9);
+    meal(sim, 0.7);
+    expect(sim.hive.state).toBe("out");
+    sim.player.capsid = 1;
+    sim.player.invuln = 0;
+    cortexArenaOf(sim.twist)!.arcs.add({
+      shape: 0,
+      ax: 0,
+      ay: -80,
+      bx: 0,
+      by: 80,
+      width: 10,
+      charge: 1.35,
+      fire: 0.45,
+      fade: 0.1,
+      residue: 0,
+    });
+    const events: Array<SimEvent> = [];
+    for (let f = 0; f < 300 && sim.player.alive; f++) {
+      events.push(...stepN(sim, 1));
+    }
+    expect(sim.player.alive).toBe(false);
+    const died = events.findIndex((e) => e.type === "death");
+    const abort = events.findIndex((e) => e.type === "hiveAbort" && e.why === "dead");
+    expect(abort).toBeGreaterThanOrEqual(0);
+    expect(abort).toBeLessThan(died);
+    expect(sim.hive.state).toBe("home");
+    expect(sim.hive.cargo).toBe(0);
+    expect(hiveProcs(sim)["aborted:dead"]).toBe(1);
+    expect(hiveProcs(sim).lostCatches).toBe(1);
+    expect(sim.swarm.some((u) => u.loaded)).toBe(false);
+  });
+
+  it("counts a catch of the cell a pilot is going for, for the watch item", () => {
+    const sim = quietSim([]);
+    const tracked = at(sim, MT.hive.fan, 0);
+    at(sim, MT.hive.fan, 1.5);
+    meal(sim, 0.7);
+    sim.pilotTargetId = tracked;
+    const events = untilHome(sim);
+    expect(events.some((e) => e.type === "hiveCatch" && e.id === tracked)).toBe(true);
+    expect(hiveProcs(sim)).toMatchObject({ catches: 2, "catches:pilotTarget": 1 });
+  });
+
+  it("gathers ahead of you while you swim, leaves together, and shows a loaded unit until it docks", () => {
+    const sim = quietSim([]);
+    const p = sim.player;
+    for (let i = 0; i < 60; i++) {
+      p.vx = sim.topSpeed();
+      p.vy = 0;
+      stepN(sim, 1, { moveX: 1, moveY: 0, lunge: false });
+    }
+    for (const u of sim.swarm) {
+      expect(u.x - p.x).toBeGreaterThan(p.r);
+    }
+    held(sim.debugSpawn("coccus", p.x + MT.hive.fan * R, p.y, 3));
+    const send = meal(sim, 0.7);
+    expect(send.some((e) => e.type === "hiveSend")).toBe(true);
+    for (const u of sim.swarm) {
+      expect(u.vx).toBeGreaterThan(sim.topSpeed());
+    }
+    let loadedSeen = false;
+    let docked = false;
+    for (let i = 0; i < 400 && !docked; i++) {
+      const ev = stepN(sim, 1);
+      if (sim.swarm.some((u) => u.loaded)) {
+        loadedSeen = true;
+        expect(sim.hive.state === "home").toBe(false);
+      }
+      docked = ev.some((e) => e.type === "hiveReturn");
+    }
+    expect(loadedSeen && docked).toBe(true);
+    expect(sim.swarm.some((u) => u.loaded)).toBe(false);
+  });
+});
+
 describe("Hive safety pins", () => {
   it("never takes a body in any attack state, a boss body, part, seed, sac or bud, or a hazard", () => {
     const sim = quietSim([]);

@@ -124,6 +124,23 @@ describe("Budding", () => {
     expect(sim.budOut()).toBe(false);
   });
 
+  it("banks its growth on the return: a paid return that fills the meter opens a level at once", () => {
+    const sim = quietSim(["budding"]);
+    dash(sim);
+    near(sim, -2, 2.5);
+    near(sim, -3, -2.5);
+    const level = sim.player.level;
+    const pending = sim.pendingLevels;
+    let paid = false;
+    for (let i = 0; i < 900 && !paid; i++) {
+      sim.player.xp = sim.xpForNextLevel() - 0.01;
+      paid = stepN(sim, 1).some((e) => e.type === "budReturn" && e.catches > 0);
+    }
+    expect(paid).toBe(true);
+    expect(sim.player.level).toBe(level + 1);
+    expect(sim.pendingLevels).toBe(pending + 1);
+  });
+
   it("goes home after 3 catches", () => {
     const sim = quietSim(["budding"]);
     dash(sim);

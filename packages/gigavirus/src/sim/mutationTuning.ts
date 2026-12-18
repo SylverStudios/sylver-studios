@@ -206,6 +206,10 @@ export const MUTATION_TUNING = {
     homeLimit: 4,
     /** A unit is home within this many of your radii of your centre (plus its own radius). */
     dock: 1.5,
+    /** At home while you swim faster than this share of top speed, the trio gathers ahead of you: this many of your radii out, this far apart (radians). */
+    gatherSpeed: 0.3,
+    gather: 1.8,
+    gatherArc: 0.45,
   },
   hunger: {
     step: 1,

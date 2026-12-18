@@ -13,6 +13,11 @@ export interface CosmeticHost {
   visible: boolean;
 }
 
+/** Hive units sit under every body (bodies draw at 1000 less their radius, tells above 1000). */
+const SWARM_DEPTH = 100;
+/** A loaded unit's pip: pale, near white, never a tier colour or amber. */
+const PIP = 0xff_f4_fb;
+
 export class MutationCosmetics {
   private readonly scene: Phaser.Scene;
   private readonly layer: Phaser.GameObjects.Layer;
@@ -20,6 +25,7 @@ export class MutationCosmetics {
   private readonly ringDots: Array<Phaser.GameObjects.Image> = [];
   private readonly swarm: Array<Phaser.GameObjects.Sprite> = [];
   private readonly swarmGlow: Array<Phaser.GameObjects.Image> = [];
+  private readonly swarmPip: Array<Phaser.GameObjects.Image> = [];
   private readonly glitch: Array<Phaser.GameObjects.Image> = [];
   private readonly licks: Array<Phaser.GameObjects.Image> = [];
   private readonly overGlow: Phaser.GameObjects.Image;
@@ -136,27 +142,34 @@ export class MutationCosmetics {
     }
   }
 
+  /**
+   * The Hive's units, drawn under every body so they never cover a warning stroke: your strain's tier-1 body, tinted,
+   * with its glow; a unit carrying a catch home shows a pale core pip until it docks.
+   */
   private updateSwarm(sim: Sim, vis: boolean, t: number): void {
     const art = services.art.get(PLAYER_TIERS[0] ?? "player.classic.t1");
     while (this.swarm.length < sim.swarm.length) {
-      const glow = this.img("fx.glow", 9997)
+      const glow = this.img("fx.glow", SWARM_DEPTH - 0.1)
         .setBlendMode(Phaser.BlendModes.ADD)
         .setTint(0xff_6a_e8);
       const s = this.scene.add.sprite(0, 0, art.tex, 0);
-      s.setDepth(9998);
+      s.setDepth(SWARM_DEPTH);
       if (art.anim) {
         s.play(art.anim);
       }
       this.layer.add(s);
       this.swarm.push(s);
       this.swarmGlow.push(glow);
+      this.swarmPip.push(this.img("fx.dot2", SWARM_DEPTH + 0.1).setTint(PIP));
     }
     this.swarm.forEach((s, i) => {
       const sw = sim.swarm[i];
       const glow = this.swarmGlow[i];
+      const pip = this.swarmPip[i];
       const on = sw !== undefined && vis;
       s.setVisible(on);
       glow?.setVisible(on);
+      pip?.setVisible(on && sw?.loaded === true);
       if (!sw || !on || !glow) {
         return;
       }
@@ -167,6 +180,11 @@ export class MutationCosmetics {
       glow.setPosition(sw.x, sw.y);
       glow.setScale((sw.r * 4.5) / 64);
       glow.setAlpha(0.32 + 0.1 * Math.sin(t * 6 + i));
+      if (pip && sw.loaded) {
+        pip.setPosition(sw.x, sw.y);
+        pip.setScale(Math.max(0.6, sw.r * 0.22));
+        pip.setAlpha(0.95);
+      }
     });
   }
 
