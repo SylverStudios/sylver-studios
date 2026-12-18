@@ -15,9 +15,11 @@ import {
   debutRatio,
   firstOf,
   gateOf,
+  isHunter,
 } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
+import { veinAttack } from "./veinBehaviors.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
 import { exitClear, rideClear } from "./exitTest.ts";
 import { VeinThreats } from "./veinThreats.ts";
@@ -277,6 +279,9 @@ export class Sim {
   private budPaid = 0;
   /** The claim you just ate yourself, so the pup's drop of it is not logged twice. */
   private pupWon = 0;
+  /** First-sight trial: real flips the pup could not see yet, and when; and the claim it marked from one. */
+  private readonly pupSight = new Map<number, { at: number; shrunk: boolean }>();
+  private pupSightId = 0;
   /** Outgrowth Rush: cells that just turned edible on screen, and when; and the ones already primed once. */
   private readonly rushFlips = new Map<number, { at: number; assisted: boolean }>();
   private readonly rushDone = new Set<number>();
@@ -2722,6 +2727,9 @@ export class Sim {
     if (!byClone && c.id === this.mut.pupClaim) {
       this.procs.pupLost("player");
       this.pupWon = c.id;
+      if (c.id === this.pupSightId) {
+        this.procs.pupSightAssist();
+      }
     }
     const bigGame = this.bigGamePay(meal);
     if (isSpill) {
@@ -3062,16 +3070,13 @@ export class Sim {
     const p = this.player;
     const m = this.mut;
     const shrunk = this.time - (this.shrunkAt.get(c.id) ?? -Infinity) <= MT.pup.flipWindow;
-    if (
-      (!shrunk && !grew) ||
-      this.phase !== "feed" ||
-      !this.ordinaryCell(c) ||
-      !this.seen(c) ||
-      this.committed(c)
-    ) {
+    if ((!shrunk && !grew) || this.phase !== "feed" || !this.ordinaryCell(c) || this.committed(c)) {
       return;
     }
-    if (len(c.x - p.x, c.y - p.y) - c.r > MT.pup.reach * p.r) {
+    if (!this.seen(c) || len(c.x - p.x, c.y - p.y) - c.r > MT.pup.reach * p.r) {
+      if (MT.pup.sightTrial) {
+        this.pupSight.set(c.id, { at: this.time, shrunk });
+      }
       return;
     }
     if (m.pupClaim !== 0 && (m.pupGoing || (m.pupShrunk && !shrunk))) {
@@ -3080,6 +3085,14 @@ export class Sim {
     if (m.pupClaim !== 0) {
       this.procs.pupLost("replaced");
     }
+    this.pupMark(c, shrunk);
+  }
+
+  /** The pup marks a cell: your head start begins now. */
+  private pupMark(c: Creature, shrunk: boolean): void {
+    const m = this.mut;
+    this.pupSight.delete(c.id);
+    this.pupSightId = 0;
     this.procs.pupClaim(shrunk);
     m.pupSpringT = 0;
     m.pupClaim = c.id;
@@ -3110,16 +3123,28 @@ export class Sim {
     if (!this.stats.pup) {
       return;
     }
-    const target = m.pupClaim !== 0 ? this.byId.get(m.pupClaim) : undefined;
+    const claimed = m.pupClaim !== 0 ? this.byId.get(m.pupClaim) : undefined;
+    let target = claimed;
     if (m.pupClaim !== 0) {
-      const gone = !target || !target.alive || !target.edible || this.phase !== "feed";
-      if (gone || !this.ordinaryCell(target) || !this.seen(target) || this.committed(target)) {
+      const gone = !claimed || !claimed.alive || !claimed.edible || this.phase !== "feed";
+      const sightUnsafe =
+        claimed !== undefined && claimed.id === this.pupSightId && !this.pupSightSafe(claimed);
+      if (
+        gone ||
+        sightUnsafe ||
+        !this.ordinaryCell(claimed) ||
+        !this.seen(claimed) ||
+        this.committed(claimed)
+      ) {
         if (this.pupWon !== m.pupClaim) {
           this.procs.pupLost(gone ? "gone" : "unsafe");
         }
         m.pupClaim = 0;
         m.pupGoing = false;
       }
+    }
+    if (MT.pup.sightTrial && m.pupClaim === 0) {
+      target = this.pupFirstSight();
     }
     this.stepPupScrap(dt);
     const home = this.pupHome();
@@ -3179,6 +3204,9 @@ export class Sim {
       m.pupClaim = 0;
       m.pupGoing = false;
       this.procs.pupEat();
+      if (target.id === this.pupSightId) {
+        this.procs.pupSightEat();
+      }
       this.emit({ type: "pupEat", id: target.id, x: target.x, y: target.y });
       this.eat(target, true, m.pupX, m.pupY, MT.pup.pay);
     }
@@ -3359,6 +3387,71 @@ export class Sim {
     m.budTarget = 0;
     m.budCatches = 0;
     m.budCargo = 0;
+  }
+
+  /**
+   * What a first-sight mark needs, and keeps needing through the catch: edible against your live size this tick, and
+   * no attack in any state (telling, locked, alerted, chasing, lunging, firing, intercepting). Fleeing food is fine.
+   */
+  private pupSightSafe(c: Creature): boolean {
+    return (
+      c.r < this.edibleRadius() &&
+      !this.committed(c) &&
+      veinAttack(c) === undefined &&
+      !(c.mode !== 0 && isHunter(c.species))
+    );
+  }
+
+  /**
+   * First-sight trial: the idle pup marks the nearest remembered flip the first time it is on screen, in reach, calm,
+   * ordinary and not the cell you are steering at. Each flip is marked at most once.
+   */
+  private pupFirstSight(): Creature | undefined {
+    const p = this.player;
+    let best: Creature | undefined;
+    let bestShrunk = false;
+    let bestD = Infinity;
+    const stick = len(p.moveX, p.moveY);
+    for (const [id, f] of this.pupSight) {
+      const c = this.byId.get(id);
+      if (
+        !c ||
+        !c.alive ||
+        !c.edible ||
+        this.phase !== "feed" ||
+        this.time - f.at > MT.pup.sightMemory
+      ) {
+        this.pupSight.delete(id);
+        continue;
+      }
+      if (!this.ordinaryCell(c) || !this.seen(c) || !this.pupSightSafe(c)) {
+        continue;
+      }
+      const dx = c.x - p.x;
+      const dy = c.y - p.y;
+      const d = len(dx, dy) || 1;
+      if (d - c.r > MT.pup.reach * p.r) {
+        continue;
+      }
+      if (
+        stick >= MT.pup.commitStick &&
+        (p.moveX * dx + p.moveY * dy) / (stick * d) >= Math.cos(MT.pup.commitCone)
+      ) {
+        continue;
+      }
+      if (d - c.r < bestD) {
+        bestD = d - c.r;
+        best = c;
+        bestShrunk = f.shrunk;
+      }
+    }
+    if (!best) {
+      return undefined;
+    }
+    this.pupMark(best, bestShrunk);
+    this.pupSightId = best.id;
+    this.procs.pupSight();
+    return best;
   }
 
   /** The first bite of a feed DASH: the pup springs toward it, unpaid, and (trial only) a scrap may wait there. */
@@ -4624,6 +4717,9 @@ export class Sim {
         c.edible = edible;
         if (emitFlips && c.age > 0.05) {
           this.emit({ type: "flip", id: c.id, edible });
+          if (!edible) {
+            this.pupSight.delete(c.id);
+          }
           if (edible && !fed && c.r >= withoutBud) {
             c.pounceable = pounceable;
             continue;
@@ -5089,6 +5185,7 @@ export class Sim {
     this.stageThreats?.forget(c.id);
     this.chainKids.delete(c.id);
     this.chainFlips.delete(c.id);
+    this.pupSight.delete(c.id);
     this.shrunkAt.delete(c.id);
     this.rushFlips.delete(c.id);
     this.rushDone.delete(c.id);

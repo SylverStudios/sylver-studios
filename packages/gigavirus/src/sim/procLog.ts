@@ -274,6 +274,25 @@ export class ProcLog {
     }
   }
 
+  /** First-sight trial: the pup marked a remembered flip on first sight; then the pup ate it, or you did (an assist). */
+  pupSight(): void {
+    if (this.enabled) {
+      this.cardBump("pup", "sight");
+    }
+  }
+
+  pupSightEat(): void {
+    if (this.enabled) {
+      this.cardBump("pup", "sightEats");
+    }
+  }
+
+  pupSightAssist(): void {
+    if (this.enabled) {
+      this.cardBump("pup", "sightAssists");
+    }
+  }
+
   /** The pup went for its claim after your head start. */
   pupGo(): void {
     if (this.enabled) {
