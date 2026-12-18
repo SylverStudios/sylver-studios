@@ -214,6 +214,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private fpsAvg = 60;
   private callouts: Array<Phaser.GameObjects.BitmapText> = [];
   private threatCard: Array<Phaser.GameObjects.BitmapText> = [];
+  private banners: Array<Phaser.GameObjects.BitmapText> = [];
   private calloutSlot: CalloutSlot | null = null;
   private toasts: Array<Phaser.GameObjects.Container> = [];
   private killerTag: KillerTag | null = null;
@@ -253,6 +254,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.pips = [];
     this.callouts = [];
     this.threatCard = [];
+    this.banners = [];
     this.calloutSlot = null;
     this.calloutQueue = [];
     this.growthSlot = null;
@@ -1347,11 +1349,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   /** Score pops are not drawn where the class card is. */
   private underCard(o: Phaser.GameObjects.BitmapText): boolean {
-    if (this.threatCard.length === 0) {
+    if (this.threatCard.length === 0 && this.banners.length === 0) {
       return false;
     }
     const b = box(o);
-    return this.threatCard.some((c) => {
+    return [...this.threatCard, ...this.banners].some((c) => {
       const k = box(c);
       return b.x < k.x + k.w && k.x < b.x + b.w && b.y < k.y + k.h && k.y < b.y + b.h;
     });
@@ -2281,8 +2283,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
     });
     t.setDepth(DEPTH.over);
     this.callouts.push(t);
+    this.banners.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
+      this.banners = this.banners.filter((c) => c !== t);
     });
     const s = t.scaleX;
     t.setAlpha(0);
@@ -2453,6 +2457,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const shown = this.callouts;
     this.callouts = [];
     this.threatCard = [];
+    this.banners = [];
     for (const t of shown) {
       this.tweens.killTweensOf(t);
       t.destroy();
