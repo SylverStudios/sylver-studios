@@ -2,6 +2,10 @@ import { describe, expect, it } from "vite-plus/test";
 import type { Rarity } from "../../sim/mutations.ts";
 import {
   ARM_CAP,
+  ARM_MIN,
+  ArmGate,
+  crossesCard,
+  popLimit,
   DRAFT_PARTICLE_CAP,
   DRAFT_UNDER_CAP,
   TIER,
@@ -221,5 +225,44 @@ describe("recolorCard", () => {
   it("keeps the Legendary art's own bezel", () => {
     const px = run("legendary", true);
     expect(Array.from(px.slice(0, 4))).toEqual(MAGENTA);
+  });
+});
+
+describe("ArmGate", () => {
+  it("never opens picks before the last card has landed, however long the deal", () => {
+    const gate = new ArmGate(3, 0);
+    gate.land();
+    gate.land();
+    expect(gate.wait(1200)).toBeNull();
+    gate.land();
+    expect(gate.wait(1200)).toBe(0);
+  });
+
+  it("holds the old 420 ms floor when the cards land early", () => {
+    const gate = new ArmGate(1, 1000);
+    gate.land();
+    expect(gate.wait(1100)).toBe(ARM_MIN - 100);
+  });
+
+  it("opens at the 3.0 s cap even if a landing never reports", () => {
+    const gate = new ArmGate(2, 0);
+    expect(gate.wait(ARM_CAP - 1)).toBeNull();
+    expect(gate.wait(ARM_CAP)).toBe(0);
+  });
+});
+
+describe("neighbours", () => {
+  const right = { x: 110, y: 0, w: 100, h: 60 };
+
+  it("sends a spark headed over the next card's face behind the cards", () => {
+    expect(crossesCard(100, 30, 140, 30, [right])).toBe(true);
+    expect(crossesCard(100, 30, 100, -30, [right])).toBe(false);
+  });
+
+  it("caps a pop so the card grows at most into the gap, never over its neighbour", () => {
+    const cap = popLimit(1.22, 170, 4);
+    expect(((cap - 1) * 170) / 2).toBeLessThan(4 / 2);
+    expect(popLimit(1.22, 100, 400)).toBe(1.22);
+    expect(popLimit(1.07, 170, 0)).toBe(1);
   });
 });

@@ -9,12 +9,13 @@ import {
   LEGENDARY_CORE,
   TIER,
   TIER_MARK,
+  crossesCard,
   fanfare,
   framePoint,
   frameSpawn,
   sheenRunning,
 } from "./tiers.ts";
-import type { Fanfare } from "./tiers.ts";
+import type { CardBox, Fanfare } from "./tiers.ts";
 import { tierFrame } from "./tierFrame.ts";
 import { COLORS } from "./widgets.ts";
 
@@ -54,6 +55,8 @@ const MOTE = 5;
 const ORBIT_MS = 3200;
 /** Falling sparkle life; with the tier's cap this sets the spawn rate. */
 const SPARKLE_LIFE = 1.4;
+/** A pick this soon after the card's own landing burst reuses that burst instead of spawning a second one. */
+const BURST_REUSE_S = 1;
 /** Rays turn this fast (rad/s) while the card is up. */
 const RAY_SPIN = 0.3;
 
@@ -73,8 +76,9 @@ export interface FanfareCard {
   rarity: Rarity;
   /** Where the sheen and motes go in the root's list: just above the frame, under the chips. */
   sheenIndex: number;
-  /** The scale pop the scene multiplies into the card's resting scale. */
+  /** The scale pop the scene multiplies into the card's resting scale, and the most it may reach. */
   pop: { v: number };
+  popCap: number;
 }
 
 interface Live {
@@ -103,6 +107,8 @@ export class DraftFanfare {
   private readonly live: Array<Live> = [];
   private readonly deep: Phaser.GameObjects.Rectangle;
   private deepTarget = 0;
+  private roots: Array<Phaser.GameObjects.Container> = [];
+  private boxes: Array<CardBox> = [];
   /** Most particles alive at once this draft, for the report. */
   peak = 0;
 
@@ -118,6 +124,15 @@ export class DraftFanfare {
 
   get u(): number {
     return services.layout.ui;
+  }
+
+  /** The cards on the row and their resting boxes, so sparks headed over a face are drawn behind the cards. */
+  setBoxes(
+    roots: ReadonlyArray<Phaser.GameObjects.Container>,
+    boxes: ReadonlyArray<CardBox>,
+  ): void {
+    this.roots = [...roots];
+    this.boxes = [...boxes];
   }
 
   /** Legendary's beat before the card turns: the empty slot's frame and glow come up orange and pull sparks in. */
@@ -257,7 +272,10 @@ export class DraftFanfare {
   /** The picked card repeats its tier's burst and flash where it is as it leaves; every loop stops. */
   pick(card: FanfareCard): void {
     const f = fanfare(card.rarity, this.calm);
-    this.burst(card, f, card.root.x, card.root.y);
+    const live = this.live.find((l) => l.card.root === card.root);
+    if (!live || live.t >= BURST_REUSE_S) {
+      this.burst(card, f, card.root.x, card.root.y);
+    }
     this.flash(card, f);
     if (f.shake > 0 && shakeScale() > 0) {
       this.scene.cameras.main.shake(180, f.shake * 0.7 * shakeScale());
@@ -333,12 +351,12 @@ export class DraftFanfare {
   }
 
   private pop(card: FanfareCard, f: Fanfare): void {
-    if (f.pop > 1) {
+    if (Math.min(f.pop, card.popCap) > 1) {
       this.scene.tweens.chain({
         targets: card.pop,
         tweens: [
-          { v: f.pop, duration: 90, ease: "Quad.Out" },
-          { v: f.pop, duration: f.popHoldMs },
+          { v: Math.min(f.pop, card.popCap), duration: 90, ease: "Quad.Out" },
+          { v: Math.min(f.pop, card.popCap), duration: f.popHoldMs },
           { v: 1, duration: 300, ease: "Back.Out" },
         ],
       });
@@ -390,23 +408,25 @@ export class DraftFanfare {
     const u = this.u;
     const c = TIER[card.rarity];
     const additive = !this.calm;
-    const grown = Math.max(card.root.scaleX, f.pop);
+    const grown = Math.max(card.root.scaleX, Math.min(f.pop, card.popCap));
+    const others = this.boxes.filter((_, i) => this.roots[i] !== card.root);
     const out = (k: number, spread: number) => {
       const e = frameSpawn(card.w * grown, card.h * grown, k);
       const a = Math.atan2(e.ny, e.nx) + (Math.random() - 0.5) * 2 * spread;
-      const side = e.ny === 0;
-      return {
-        x: x + e.x,
-        y: y + e.y,
-        dx: Math.cos(a),
-        dy: Math.sin(a),
-        to: side ? this.over : this.under,
-      };
+      const dx = Math.cos(a);
+      const dy = Math.sin(a);
+      const sx = x + e.x;
+      const sy = y + e.y;
+      const via = (sp: number, drag: number): Particles =>
+        e.ny === 0 && !crossesCard(sx, sy, sx + (dx * sp) / drag, sy + (dy * sp) / drag, others)
+          ? this.over
+          : this.under;
+      return { x: sx, y: sy, dx, dy, via };
     };
     for (let i = 0; i < f.puff; i++) {
       const e = out(Math.random(), 0.5);
       const sp = (10 + Math.random() * 14) * u;
-      e.to.spawn({
+      e.via(sp, 1.5).spawn({
         x: e.x,
         y: e.y,
         vx: e.dx * sp,
@@ -423,7 +443,7 @@ export class DraftFanfare {
     for (let i = 0; i < f.ring; i++) {
       const e = out(i / f.ring, 0.15);
       const sp = (this.calm ? 24 : 60) * u;
-      e.to.spawn({
+      e.via(sp, 4).spawn({
         x: e.x,
         y: e.y,
         vx: e.dx * sp,
@@ -457,7 +477,7 @@ export class DraftFanfare {
           stretch: this.calm ? 0 : 0.004,
           alpha: this.calm ? 0.6 : 1,
         },
-        e.to,
+        e.via(sp, 4),
       );
     }
     this.peak = Math.max(this.peak, this.over.count + this.under.count);

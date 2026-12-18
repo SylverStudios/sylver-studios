@@ -365,3 +365,77 @@ export function recolorCard(px: Uint8ClampedArray, rarity: Rarity, keepBezel: bo
     }
   }
 }
+
+/** A card's resting box, top-left origin, in screen pixels. */
+export interface CardBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Whether a spark travelling from (x0, y0) to (x1, y1) passes over any of the cards' boxes. */
+export function crossesCard(
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  boxes: ReadonlyArray<CardBox>,
+): boolean {
+  for (let i = 1; i <= 6; i++) {
+    const t = i / 6;
+    const x = x0 + (x1 - x0) * t;
+    const y = y0 + (y1 - y0) * t;
+    for (const b of boxes) {
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * The most a card may pop when its nearest neighbour is \`gap\` away along an axis where it spans \`span\`: it may grow
+ * into the gap up to \`share\` of it on each side, never over the neighbour.
+ */
+export function popLimit(pop: number, span: number, gap: number, share = 0.8): number {
+  return Math.max(1, Math.min(pop, 1 + (gap * share) / Math.max(1, span)));
+}
+
+/**
+ * When picks open: once every dealt card has landed, but no sooner than ARM_MIN after the deal and no later than
+ * ARM_CAP whatever happens.
+ */
+export class ArmGate {
+  private left: number;
+
+  constructor(
+    count: number,
+    private readonly start: number,
+    private readonly min = ARM_MIN,
+  ) {
+    this.left = count;
+  }
+
+  /** A card has landed. */
+  land(): void {
+    this.left = Math.max(0, this.left - 1);
+  }
+
+  get allLanded(): boolean {
+    return this.left === 0;
+  }
+
+  /** Ms from \`now\` until picks open, or null while a card is still in flight (the ARM_CAP fallback still holds). */
+  wait(now: number): number | null {
+    const elapsed = now - this.start;
+    if (elapsed >= ARM_CAP) {
+      return 0;
+    }
+    if (!this.allLanded) {
+      return null;
+    }
+    return Math.max(0, this.min - elapsed);
+  }
+}

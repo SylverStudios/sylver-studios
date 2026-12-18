@@ -22,15 +22,18 @@ import {
 } from "../ui/widgets.ts";
 import { SHIMMER_BAND, SHIMMER_SIZE, flarePath, shimmerPoint } from "../ui/legendaryShimmer.ts";
 import { DraftFanfare } from "../ui/draftFanfare.ts";
+import type { CardBox } from "../ui/tiers.ts";
 import { tierPanel } from "../ui/tierCard.ts";
 import { tierFrame, tierPips } from "../ui/tierFrame.ts";
 import {
   ARM_CAP,
   ARM_MIN,
+  ArmGate,
   LEGENDARY_CORE,
   TIER,
   TIER_MARK,
   fanfare,
+  popLimit,
   revealPlan,
   tierLabel,
 } from "../ui/tiers.ts";
@@ -48,6 +51,8 @@ const PORTRAIT = 30;
 /** The picked card's exit: a lift, then the flight into the swimmer; the pick ring finishes inside it. */
 const PICK_LIFT = 140;
 const PICK_FLY = 380;
+/** A banished card's shake and shrink: picks stay shut at least this long. */
+const BANISH_SETTLE = 860;
 /** Card text keeps this far in from the card edge (ui px), clear of the heaviest frame line and the corner studs. */
 const TEXT_INSET = 6;
 /** One breath of an Epic or Legendary card's halo, in seconds. */
@@ -66,6 +71,7 @@ interface Card {
   h: number;
   sheenIndex: number;
   pop: { v: number };
+  popCap: number;
   landed: boolean;
   rarity: Rarity;
 }
@@ -158,6 +164,7 @@ export class DraftScene extends Phaser.Scene {
   private view: MenuView | null = null;
   private fanfare: DraftFanfare | null = null;
   private armTimer: Phaser.Time.TimerEvent | null = null;
+  private gate: ArmGate | null = null;
 
   constructor() {
     super("Draft");
@@ -189,6 +196,7 @@ export class DraftScene extends Phaser.Scene {
     this.view = null;
     this.fanfare = null;
     this.armTimer = null;
+    this.gate = null;
     const sim = run.sim;
     const play = this.play;
     if (!sim || !play) {
@@ -259,7 +267,7 @@ export class DraftScene extends Phaser.Scene {
       this.tweens.add({ targets: o, alpha: 1, y, delay: i * 80, duration: 300, ease: "Back.Out" });
     }
 
-    const readable = this.placeCards(offers, 140);
+    this.placeCards(offers, 140);
     this.hintText = L.touch
       ? "Tap a card"
       : `Click, or press 1-${n}${reroll ? "   R: reroll" : ""}${banish ? "   B: banish" : ""}   I: build`;
@@ -284,7 +292,7 @@ export class DraftScene extends Phaser.Scene {
         });
       }
     }
-    this.armAfter(readable);
+    this.beginDeal(offers.length);
     if (Number.isFinite(services.autoDraft)) {
       const choice = ((run.sim?.seed ?? 0) + (run.sim?.player.level ?? 0)) % this.cards.length;
       this.time.delayedCall(services.autoDraft, () => this.setFocus(choice));
@@ -327,6 +335,33 @@ export class DraftScene extends Phaser.Scene {
       this.input.keyboard?.removeAllListeners(),
     );
     view.fit();
+    this.cardsFirst();
+  }
+
+  /** A screen point (the swimmer, the screen centre) in the menu camera's world, scroll and zoom included. */
+  private toMenu(x: number, y: number): Phaser.Math.Vector2 {
+    const cam = this.cameras.getCamera("menu") ?? this.cameras.main;
+    cam.preRender();
+    return cam.getWorldPoint(x, y);
+  }
+
+  /** When the menu has to scroll, the first view shows the whole card block, not the title above it. */
+  private cardsFirst(): void {
+    const view = this.view;
+    const cam = this.cameras.getCamera("menu");
+    if (!view?.scrollable || !cam || this.cards.length === 0) {
+      return;
+    }
+    const L = services.layout;
+    const u = L.ui;
+    const top = Math.min(...this.cards.map((c) => c.homeY - c.h / 2)) - 4 * u;
+    const bottom = Math.max(...this.cards.map((c) => c.homeY + c.h / 2)) + 4 * u;
+    cam.preRender();
+    const seenTop = cam.getWorldPoint(0, L.safe.top).y;
+    const seenBottom = cam.getWorldPoint(0, L.h - L.safe.bottom).y;
+    if (bottom > seenBottom) {
+      view.scrollTo(cam.scrollY + Math.min(bottom - seenBottom, Math.max(0, top - seenTop)));
+    }
   }
 
   private geometry(n: number): Geometry {
@@ -427,26 +462,70 @@ export class DraftScene extends Phaser.Scene {
       const at = this.slot(g, i, n);
       this.cards.push(this.makeCard(def, i, at.x, at.y, g, plan.start[i]));
     }
+    this.fanfare?.setBoxes(
+      this.cards.map((c) => c.root),
+      this.boxes(g, n),
+    );
     this.placeChrome();
     return plan.readable;
+  }
+
+  /** Every card slot's resting box, for keeping sparks off the faces beside a burst. */
+  private boxes(g: Geometry, n: number): Array<CardBox> {
+    const u = services.layout.ui;
+    return Array.from({ length: n }, (_, i) => {
+      const at = this.slot(g, i, n);
+      return { x: at.x - (g.cw * u) / 2, y: at.y - (g.ch * u) / 2, w: g.cw * u, h: g.ch * u };
+    });
+  }
+
+  /** How far a card may pop without reaching the card beside it, across whichever axes have neighbours. */
+  private popCap(def: MutationDef, g: Geometry): number {
+    const pop = this.fanfareFor(def).pop;
+    const across = g.grid || g.horizontal ? popLimit(pop, g.cw, g.gap) : pop;
+    const down = g.grid || !g.horizontal ? popLimit(pop, g.ch, g.gap) : pop;
+    return Math.min(across, down);
   }
 
   private fanfareFor(def: MutationDef) {
     return fanfare(def.rarity, this.fanfare?.calm ?? false);
   }
 
-  /** When a card dealt at `start` has landed and reads, in ms. */
-  private landsAt(def: MutationDef, start: number): number {
-    const f = this.fanfareFor(def);
-    return start + f.anticipationMs + f.dealMs;
+  /**
+   * Picks stay shut until each of `count` dealt cards reports its landing, at least `min` ms after now and at most
+   * ARM_CAP; `then` runs as they open. Time is the scene's own update clock: the Clock's `now` is stale in `create`.
+   */
+  private beginDeal(count: number, min = ARM_MIN, then?: () => void): void {
+    this.armed = false;
+    this.gate = new ArmGate(count, this.t * 1000, min);
+    this.armTimer?.remove();
+    const open = (): void => {
+      this.armTimer?.remove();
+      this.armTimer = null;
+      this.gate = null;
+      this.armed = true;
+      then?.();
+    };
+    const check = (): void => {
+      const wait = this.gate?.wait(this.t * 1000);
+      if (wait === null || wait === undefined) {
+        return;
+      }
+      this.armTimer?.remove();
+      this.armTimer = this.time.delayedCall(wait, open);
+    };
+    this.landed = check;
+    this.armTimer = this.time.delayedCall(ARM_CAP, open);
+    check();
   }
 
-  private armAfter(ms: number): void {
-    this.armTimer?.remove();
-    this.armTimer = this.time.delayedCall(Math.min(ARM_CAP, Math.max(ARM_MIN, ms)), () => {
-      this.armed = true;
-    });
+  /** A dealt card has landed. */
+  private onLanded(): void {
+    this.gate?.land();
+    this.landed();
   }
+
+  private landed: () => void = () => undefined;
 
   private overflow(offers: ReadonlyArray<MutationDef>, g: Geometry): number {
     let worst = 0;
@@ -561,10 +640,10 @@ export class DraftScene extends Phaser.Scene {
       });
     }
     this.cards = [];
-    const readable = this.placeCards(fresh, 120);
+    this.placeCards(fresh, 120);
     this.paintTools();
     this.view?.fit(true);
-    this.armAfter(Math.max(380, readable));
+    this.beginDeal(fresh.length, 380);
   }
 
   private openBuild(): void {
@@ -633,23 +712,23 @@ export class DraftScene extends Phaser.Scene {
     const others = this.cards.filter((c) => c !== card).map((c) => c.def.id);
     const replacement = sim.rollDraft(others, 1)[0];
     const n = this.cards.length;
-    let readable = 860;
-    if (replacement) {
-      const g = this.geometry(n);
-      const at = this.slot(g, i, n);
-      this.cards[i] = this.makeCard(replacement, i, at.x, at.y, g, 380);
-      readable = Math.max(readable, this.landsAt(replacement, 380));
-    } else {
-      this.cards.splice(i, 1);
-    }
-    this.armTimer?.remove();
-    this.armTimer = this.time.delayedCall(Math.min(ARM_CAP, readable), () => {
-      this.armed = true;
+    this.beginDeal(replacement ? 1 : 0, BANISH_SETTLE, () => {
       if (this.cards.length === 0) {
         this.play?.onDraftPicked("", false);
         this.scene.stop();
       }
     });
+    if (replacement) {
+      const g = this.geometry(n);
+      const at = this.slot(g, i, n);
+      this.cards[i] = this.makeCard(replacement, i, at.x, at.y, g, 380);
+      this.fanfare?.setBoxes(
+        this.cards.map((c) => c.root),
+        this.boxes(g, n),
+      );
+    } else {
+      this.cards.splice(i, 1);
+    }
   }
 
   private dealBodySize(offers: ReadonlyArray<MutationDef>, g: Geometry): number {
@@ -839,6 +918,7 @@ export class DraftScene extends Phaser.Scene {
       h: ch * u,
       sheenIndex,
       pop: { v: 1 },
+      popCap: this.popCap(def, g),
       landed: false,
       rarity: def.rarity,
     };
@@ -866,6 +946,7 @@ export class DraftScene extends Phaser.Scene {
         }),
       onComplete: () => {
         card.landed = true;
+        this.onLanded();
         if (this.picked) {
           return;
         }
@@ -1004,12 +1085,11 @@ export class DraftScene extends Phaser.Scene {
     );
     haptic([12, 20, 30]);
     this.fanfare?.pick(card);
-    this.fanfare?.ringIn(
+    const target = this.toMenu(
       evo ? services.layout.w / 2 : run.playerScreenX,
       evo ? services.layout.h / 2 : run.playerScreenY,
-      rarity,
-      PICK_LIFT + PICK_FLY - 40,
     );
+    this.fanfare?.ringIn(target.x, target.y, rarity, PICK_LIFT + PICK_FLY - 40);
     for (const [j, other] of this.cards.entries()) {
       if (j === i) {
         continue;
@@ -1043,8 +1123,8 @@ export class DraftScene extends Phaser.Scene {
       onComplete: () => {
         this.tweens.add({
           targets: root,
-          x: evo ? services.layout.w / 2 : run.playerScreenX,
-          y: evo ? services.layout.h / 2 : run.playerScreenY,
+          x: target.x,
+          y: target.y,
           scale: 0.05,
           angle: 200,
           alpha: 0.4,
@@ -1076,7 +1156,7 @@ export class DraftScene extends Phaser.Scene {
       const target = i === this.index && !this.picked ? 1 : 0;
       c.focus += (target - c.focus) * Math.min(1, dt * 14);
       if (!this.picked && c.landed) {
-        c.root.setScale((1 + c.focus * 0.06) * c.pop.v);
+        c.root.setScale((1 + c.focus * 0.06) * Math.min(c.pop.v, c.popCap));
         c.root.y =
           c.homeY -
           c.focus * 4 * services.layout.ui +
