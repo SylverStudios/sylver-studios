@@ -105,7 +105,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Lytic Payload",
     "rare",
     2,
-    "Eat a big cell and a ripple flips the 2 nearest red cells near your size into food (3 at rank 2)",
+    "Eat a big cell and a ripple flips the 2 nearest calm red cells your size into food (3 at rank 2)",
     true,
     true,
   ),
