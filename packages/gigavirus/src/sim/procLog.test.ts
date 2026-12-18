@@ -74,7 +74,13 @@ describe("proc log", () => {
       }
       expect(state(on)).toBe(state(off));
       expect(on.procs.snapshot().meals.player ?? 0).toBeGreaterThan(0);
-      expect(off.procs.snapshot()).toEqual({ cards: {}, meals: {}, depth: {}, shadow: {} });
+      expect(off.procs.snapshot()).toEqual({
+        cards: {},
+        chainRule: {},
+        meals: {},
+        depth: {},
+        shadow: {},
+      });
     }
   });
 
@@ -86,15 +92,16 @@ describe("proc log", () => {
     const snap = sim.procs.snapshot();
     const chain = snap.cards.chain;
     expect(chain.rolls).toBeGreaterThan(0);
+    const rule = snap.chainRule;
     const ruled =
-      (chain.ruleNoHelper ?? 0) +
-      (chain.ruleNoKid ?? 0) +
-      (chain.ruleNotEligible ?? 0) +
-      (chain.ruleFirstPounce ?? 0) +
-      (chain.ruleBig ?? 0);
+      (rule.noHelper ?? 0) +
+      (rule.noKid ?? 0) +
+      (rule.notEligible ?? 0) +
+      (rule.firstPounce ?? 0) +
+      (rule.big ?? 0);
     expect(ruled).toBe(chain.rolls);
-    expect(chain.ruleNoKid).toBeGreaterThan(0);
-    expect(chain.ruleWon ?? 0).toBeLessThanOrEqual(chain.won ?? 0);
+    expect(rule.noKid).toBeGreaterThan(0);
+    expect(rule.won ?? 0).toBeLessThanOrEqual(chain.won ?? 0);
     expect(chain.won).toBe((chain.launched ?? 0) + (chain["blocked:maxLive"] ?? 0));
     expect(chain.virions).toBeGreaterThan(0);
     expect(snap.depth["chain:1"]).toBeGreaterThan(0);
@@ -117,7 +124,7 @@ describe("proc log", () => {
     log.beginMeal(body, false, false, true, 2, 12);
     log.chainRoll(false);
     log.endMeal();
-    expect(log.snapshot().cards.chain.ruleNoKid).toBe(1);
+    expect(log.snapshot().chainRule.noKid).toBe(1);
   });
 
   it("separates a won roll from a launched burst and a blocked one", () => {

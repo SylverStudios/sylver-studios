@@ -48,6 +48,7 @@ function procsRow(sim: TrackedSim, final: boolean): EventFields["procs"] {
   return {
     ...all,
     feedCards: feed.cards,
+    feedChainRule: feed.chainRule,
     feedMeals: feed.meals,
     feedDepth: feed.depth,
     feedShadow: feed.shadow,

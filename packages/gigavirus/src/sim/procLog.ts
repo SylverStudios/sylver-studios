@@ -89,6 +89,7 @@ interface Body {
 /** One phase's tallies. */
 interface Book {
   cards: Map<string, Tally>;
+  chainRule: Tally;
   meals: Tally;
   depth: Tally;
   shadow: Tally;
@@ -96,6 +97,8 @@ interface Book {
 
 export interface ProcSnapshot {
   cards: Record<string, Tally>;
+  /** Each Chain roll classified by the proposed rule (noHelper, noKid, notEligible, firstPounce, big), and the rule-eligible rolls that won. */
+  chainRule: Tally;
   meals: Tally;
   depth: Tally;
   shadow: Tally;
@@ -109,13 +112,18 @@ function mealsOf(b: Book): Tally {
   return b.meals;
 }
 
+function chainRuleOf(b: Book): Tally {
+  return b.chainRule;
+}
+
 function newBook(): Book {
-  return { cards: new Map(), meals: {}, depth: {}, shadow: {} };
+  return { cards: new Map(), chainRule: {}, meals: {}, depth: {}, shadow: {} };
 }
 
 function snap(b: Book): ProcSnapshot {
   return {
     cards: Object.fromEntries([...b.cards].map(([k, v]) => [k, { ...v }])),
+    chainRule: { ...b.chainRule },
     meals: { ...b.meals },
     depth: { ...b.depth },
     shadow: { ...b.shadow },
@@ -212,20 +220,20 @@ export class ProcLog {
     }
     let rule: string;
     if (m.root !== "player") {
-      rule = "ruleNoHelper";
+      rule = "noHelper";
     } else if (m.ancestry?.families.has("chain")) {
-      rule = "ruleNoKid";
+      rule = "noKid";
     } else if (!m.firstPounce && !m.big) {
-      rule = "ruleNotEligible";
+      rule = "notEligible";
     } else {
-      rule = m.firstPounce ? "ruleFirstPounce" : "ruleBig";
+      rule = m.firstPounce ? "firstPounce" : "big";
     }
     this.cardBump("chain", "rolls");
-    this.cardBump("chain", rule);
+    this.bump(chainRuleOf, rule);
     if (won) {
       this.cardBump("chain", "won");
-      if (rule === "ruleFirstPounce" || rule === "ruleBig") {
-        this.cardBump("chain", "ruleWon");
+      if (rule === "firstPounce" || rule === "big") {
+        this.bump(chainRuleOf, "won");
       }
     }
   }
