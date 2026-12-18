@@ -34,7 +34,7 @@ export const CORTEX_AIM = {
   route: 0.35,
   tries: 3,
   interceptFrom: 20,
-  interceptTo: 32.5,
+  interceptTo: 56,
   bunch: 0.75,
   lock: 0.4,
   dashPlain: 0.9,

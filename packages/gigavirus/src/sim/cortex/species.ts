@@ -47,6 +47,7 @@ export const CORTEX_SPECIES = {
     aware: true,
     spawnWeight: 1,
     maxAlive: 20,
+    minProgress: 1 / 46,
     colors: [0xa9_9c_ff, 0x6f_62_d8, 0x9f_f0_ff],
   }),
   astrocyte: species({
@@ -77,7 +78,7 @@ export const CORTEX_SPECIES = {
     aware: true,
     spawnWeight: 0.6,
     maxAlive: 5,
-    minProgress: 0.16,
+    minProgress: 8 / 46,
     colors: [0xd8_d0_ff, 0x8f_7f_e8, 0x7f_f6_ff],
   }),
   interneuron: species({
@@ -92,7 +93,7 @@ export const CORTEX_SPECIES = {
     aware: true,
     spawnWeight: 0.55,
     maxAlive: 4,
-    minProgress: 0.3,
+    minProgress: 14 / 46,
     colors: [0x7f_6c_ff, 0x4a_3b_bf, 0x7f_f6_ff],
     wobble: 0.04,
   }),

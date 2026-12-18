@@ -197,6 +197,17 @@ export interface DirectorTuning {
   graceBanked?: number;
   debutGap: number;
   introGap: number;
+  /** Seconds between two threat class cards (else the debut gap). */
+  cardGap?: number;
+  /**
+   * Seconds after a class card during which its example is the class's only red body in view: no
+   * other red member of the class is brought in, and any off screen keeps out.
+   */
+  cardHold?: number;
+  /** No class card inside a level-up draft or its floor, and a draft due within this many seconds after a card waits. */
+  cardDraft?: number;
+  /** A schooling class's first school after its card: at most this many, entering together from off screen. */
+  firstSchool?: number;
   rimFoodBand: number;
   rimFoodKeep: number;
   rimFoodShiftMin: number;
@@ -231,6 +242,10 @@ export interface DirectorTuning {
     every: number;
     redInView: number;
     place?: EdgeAim;
+    /** Largest size as a multiple of the species' body radius (else the usual variance). */
+    maxScale?: number;
+    /** Count only the species' own red bodies on screen toward `redInView`. */
+    ownRed?: boolean;
   } | null;
 }
 

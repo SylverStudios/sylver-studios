@@ -621,6 +621,7 @@ export class PlayScene extends Phaser.Scene {
     if (!this.drafting && !this.ended && !this.outbreak && run.letterbox === 0) {
       this.draftPacer.tick(dt);
     }
+    sim.setDraftQuiet(this.draftPacer.quiet(this.drafting));
     if (
       !this.drafting &&
       !this.ended &&

@@ -27,7 +27,12 @@ export class DraftPacer {
   }
 
   ready(sim: Sim): boolean {
-    return sim.pendingLevels > 0 && !this.holding(sim);
+    return sim.pendingLevels > 0 && !this.holding(sim) && !sim.draftWaitsForCard();
+  }
+
+  /** How long class cards keep away for drafts: always while one is open, else the floor left. */
+  quiet(drafting: boolean): number {
+    return drafting ? Number.POSITIVE_INFINITY : this.owed;
   }
 
   reset(): void {
