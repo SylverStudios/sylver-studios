@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, onTestFinished } from "vite-plus/test";
+import { STAGED } from "./director.ts";
 import { CALM } from "./behaviors.ts";
 import {
   DISH_PRESSURE,
@@ -111,6 +112,10 @@ describe("Dish pressure", () => {
   });
 
   it("end a pursuit after chaseMost and rest chaseRest before the next alert", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     CALM.on = false;
     onTestFinished(() => {
       CALM.on = true;

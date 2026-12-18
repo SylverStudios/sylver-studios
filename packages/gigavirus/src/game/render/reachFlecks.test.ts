@@ -9,6 +9,7 @@ import {
   stepPulseFlow,
 } from "../../sim/rotiferPulse.ts";
 import { Sim } from "../../sim/sim.ts";
+import { STAGED } from "../../sim/director.ts";
 import type { ViewRect } from "../../sim/types.ts";
 import { REACH_FLECKS, ReachFlecks } from "./reachFlecks.ts";
 import type { DrawCamera, FleckPool } from "./reachFlecks.ts";
@@ -86,6 +87,7 @@ interface Frame {
 
 function pulseScene(steps = 200) {
   const pool = new Pool();
+  STAGED.on = false;
   const sim = new Sim({ seed: 7, stageId: "dish", view: PORTRAIT });
   sim.clearCreatures();
   sim.graceEnabled = false;
@@ -128,6 +130,7 @@ function pulseScene(steps = 200) {
       marks: pool.marks.flatMap((m, n) => (m.shown ? [{ ...m, i: n }] : [])),
     });
   }
+  STAGED.on = true;
   return { rot, frames, reach: pulseReach(rot) };
 }
 

@@ -103,6 +103,8 @@ export const THUMB_CSS = 24;
 export interface BodyDisks {
   telling: Array<Disk>;
   rest: Array<Disk>;
+  /** Of `rest`, the bodies that read as a threat (red ones and calm giants), with their velocity on screen before the camera's drift. */
+  threats: Array<Disk & { vx: number; vy: number }>;
 }
 
 function swimHint(mode: SteerMode): string {
@@ -387,6 +389,11 @@ export class PlayScene extends Phaser.Scene {
       this.colorMatrix.setActive(false);
     }
 
+    this.sim.setCardCheck(
+      (c) =>
+        this.outbreak ||
+        hud().cardFits((speciesById(c.species.id)?.name ?? c.species.id).toUpperCase(), c.id),
+    );
     this.camDir = new CameraDirector();
     this.camDir.viewFloor = this.sim.stage.viewFloor;
     this.camDir.snapTo({ ...this.sim.player, vx: 0, vy: 0 }, 0);
@@ -774,7 +781,8 @@ export class PlayScene extends Phaser.Scene {
 
   /** Every live creature's collision disk on screen but one, split into hunters mid-tell and the rest. */
   bodyDisks(except: number | undefined): BodyDisks {
-    const out: BodyDisks = { telling: [], rest: [] };
+    const out: BodyDisks = { telling: [], rest: [], threats: [] };
+    const er = this.sim.edibleRadius();
     const { w, h } = services.layout;
     for (const c of this.sim.creatures) {
       if (!c.alive || c.id === except) {
@@ -788,7 +796,14 @@ export class PlayScene extends Phaser.Scene {
       if (d.x + d.r < 0 || d.x - d.r > w || d.y + d.r < 0 || d.y - d.r > h) {
         continue;
       }
-      (c.telegraph > 0 ? out.telling : out.rest).push(d);
+      if (c.telegraph > 0) {
+        out.telling.push(d);
+        continue;
+      }
+      out.rest.push(d);
+      if (c.r >= er) {
+        out.threats.push({ ...d, vx: c.vx * run.zoom, vy: c.vy * run.zoom });
+      }
     }
     return out;
   }

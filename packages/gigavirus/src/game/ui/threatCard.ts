@@ -209,6 +209,46 @@ export function planAgainstPath(
   return leastOverlap({ ...i, keep }, path) ?? planThreatCard({ ...i, keep });
 }
 
+/**
+ * `planAgainstPath`, with every other threat on screen (`threats`: red bodies and calm giants) kept out from under
+ * the card in all its fallbacks too, so the name never reads as another creature's. The card keeps off the
+ * announced body and its "!" as drawn now. Null when no such place exists: the announcement waits.
+ */
+export function planClearOf(
+  i: Omit<ThreatCardInput, "keep" | "disks">,
+  keep: ReadonlyArray<Box>,
+  path: BodyPath,
+  others: ReadonlyArray<Disk>,
+  threats: ReadonlyArray<Disk>,
+): ThreatCardPlan | null {
+  const now = [...path.body.slice(0, 1), ...threats];
+  const marks = path.mark.slice(0, 1);
+  const clear = (p: ThreatCardPlan) => {
+    const b = { x: p.x, y: p.y, w: i.card.w, h: i.card.h };
+    return !now.some((d) => hitsDisk(b, d)) && !marks.some((m) => hits(b, m));
+  };
+  const first = planAgainstPath(i, keep, path, [...others, ...threats]);
+  if (clear(first)) {
+    return first;
+  }
+  for (const swimmer of [i.swimmer, { ...i.swimmer, clear: 0 }]) {
+    const p = planThreatCard({
+      ...i,
+      swimmer,
+      keep: [...keep, ...path.mark],
+      disks: [...path.body, ...threats],
+    });
+    if (clear(p)) {
+      return p;
+    }
+    const q = planThreatCard({ ...i, swimmer, keep: [...keep, ...marks], disks: now });
+    if (clear(q)) {
+      return q;
+    }
+  }
+  return null;
+}
+
 /** The spot along both bands that meets the fewest samples of the course, upper band first, nearest the middle. */
 function leastOverlap(i: ThreatCardInput, path: BodyPath): ThreatCardPlan | null {
   const { left, right, cx, top, low } = bands(i);

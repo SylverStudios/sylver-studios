@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi, onTestFinished } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
-import { Director } from "./director.ts";
+import { Director, STAGED } from "./director.ts";
 import { DISH_PRESSURE, setDishPressure } from "./dishPressure.ts";
 import type { ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
@@ -571,6 +571,10 @@ describe("Rotifer pulse", () => {
   });
 
   it("draws the swimmer toward the mouth only during the pull and only inside the locked cone", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const inside = pullGain(0);
     expect(inside.tell).toBe(0);
     expect(inside.pull).toBeGreaterThan(0);

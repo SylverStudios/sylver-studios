@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { CAUGHT_PICKS, takeAsCaught } from "./caughtCards.fixture.ts";
 import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
-import { Director, GIANT_ROUTE } from "./director.ts";
+import { Director, GIANT_ROUTE, STAGED } from "./director.ts";
 import type { DirectorHost } from "./director.ts";
 import { DISPATCH, DishThreats, HELD_STICK, THREAT } from "./dishThreats.ts";
 import type { Attack, ExitCandidate, ExitProof, ThreatHost } from "./dishThreats.ts";
@@ -491,6 +491,10 @@ describe("Dish body-read attacks", () => {
   );
 
   it("cancel seed 27's bow 168, under the right thumb on the step that would fire it", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     CALM.on = false;
     onTestFinished(() => {
       CALM.on = true;
@@ -805,6 +809,18 @@ function lockLeft(react: number, left: number): boolean {
 
 describe("Shared exit proof by input", () => {
   it("on touch proves every commitment and lock with the .40 s window and a swim exit, even with two or three reads open and a ready DASH", () => {
+    STAGED.on = false;
+    const dish = stageById("dish");
+    const pace = dish.feedPace!;
+    const gains = pace.gains;
+    const scale = dish.feedGrowthScale;
+    pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
+    dish.feedGrowthScale = 1.28;
+    onTestFinished(() => {
+      STAGED.on = true;
+      pace.gains = gains;
+      dish.feedGrowthScale = scale;
+    });
     const calls = [
       ...proofCalls(5, true, 150),
       ...proofCalls(6, true, 150),
@@ -836,6 +852,18 @@ describe("Shared exit proof by input", () => {
   });
 
   it("on keyboard and mouse never counts a DASH that is still recharging, at the 1.5 s recharge", () => {
+    STAGED.on = false;
+    const dish = stageById("dish");
+    const pace = dish.feedPace!;
+    const gains = pace.gains;
+    const scale = dish.feedGrowthScale;
+    pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
+    dish.feedGrowthScale = 1.28;
+    onTestFinished(() => {
+      STAGED.on = true;
+      pace.gains = gains;
+      dish.feedGrowthScale = scale;
+    });
     expect(TUNING.lunge.cooldown).toBe(1.5);
     const calls = [...proofCalls(7, false, 150, true), ...proofCalls(9, false, 150, true)];
     const spent = calls.filter((c) => !c.ready);
@@ -983,6 +1011,18 @@ describe("Dish dispatch", () => {
   });
 
   it("brings a called hunter in fully off screen ahead of the swimmer, still red, at its own speed, never in the grace", () => {
+    STAGED.on = false;
+    const dish = stageById("dish");
+    const pace = dish.feedPace!;
+    const gains = pace.gains;
+    const scale = dish.feedGrowthScale;
+    pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
+    dish.feedGrowthScale = 1.28;
+    onTestFinished(() => {
+      STAGED.on = true;
+      pace.gains = gains;
+      dish.feedGrowthScale = scale;
+    });
     const real = Director.prototype.bringHunter;
     const spawned: Array<{ host: DirectorHost; c?: Creature }> = [];
     const bring = vi.spyOn(Director.prototype, "bringHunter").mockImplementation(function (
@@ -1197,10 +1237,14 @@ describe("Inhale keep-winding", () => {
 function seed34Fans(stickFrom: number): Array<number> {
   const dish = stageById("dish");
   const scale = dish.feedGrowthScale;
+  const pace = dish.feedPace!;
+  const gains = pace.gains;
   dish.feedGrowthScale = undefined;
+  pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
   CALM.on = false;
   onTestFinished(() => {
     dish.feedGrowthScale = scale;
+    pace.gains = gains;
     CALM.on = true;
   });
   const sim = new Sim({ seed: 34, stageId: "dish" });
@@ -1246,7 +1290,10 @@ function slop22Fans(
 ): Array<number> {
   const dish = stageById("dish");
   const scale = dish.feedGrowthScale;
+  const pace = dish.feedPace!;
+  const gains = pace.gains;
   dish.feedGrowthScale = undefined;
+  pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
   CALM.on = false;
   try {
     const ctx = beginRun(defaultSave());
@@ -1275,23 +1322,36 @@ function slop22Fans(
     return fans;
   } finally {
     dish.feedGrowthScale = scale;
+    pace.gains = gains;
     CALM.on = true;
   }
 }
 
 describe("Dish exit proofs hold the stick", () => {
   it("opens no fan for Vibrio 223 at 111.95 s on seed 34, where the held stick runs into incumbent Vibrio 280", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     expect(HELD_STICK.on).toBe(true);
     expect(seed34Fans(Number.POSITIVE_INFINITY)).toContain(6717);
     expect(seed34Fans(6717)).not.toContain(6717);
   });
 
   it("opens no fan for Vibrio 188 on SLOP-22's seed 196 at 66.15 s, where her held stick runs into its own body", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const fans = slop22Fans(196, 66.3, 188);
     expect(fans.filter((t) => Math.abs(t - 66.15) < dt)).toEqual([]);
   });
 
   it("opens no fan for Vibrio 163 on SLOP-22's seed 65 at 35.25 s, which only the velocity proof let through", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     expect(
       slop22Fans(65, 35.4, 163, [...CAUGHT_PICKS.seed65]).filter((t) => Math.abs(t - 35.25) < dt),
     ).toEqual([]);
