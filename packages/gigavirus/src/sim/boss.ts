@@ -1,3 +1,4 @@
+import type { HeldKeep } from "./camera/frame.ts";
 import type { Rng } from "./rng.ts";
 import type { HitCredit, SimEvent } from "./events.ts";
 import type { ExitRules, ExitWorld } from "./exitTest.ts";
@@ -15,12 +16,21 @@ export interface BossHost {
   playerR: number;
   playerVX: number;
   playerVY: number;
+  /** Where the swimmer comes to rest if it lets go of the stick now. */
+  playerStopX: number;
+  playerStopY: number;
   playerTopSpeed: number;
   playerBaseSpeed: number;
   playerSwimSpeed: number;
   playerAlive: boolean;
+  /** The swimmer is holding its stick now, not letting it go. */
+  playerHeld?: boolean;
+  /** Seconds the swimmer is still invulnerable after a hit. */
+  playerInvuln?: number;
   edibleR: number;
   view: ViewRect;
+  /** The short side, in world units, of the follow camera's own view before it frames a boss. */
+  viewBase?: number;
   zones: ReadonlyArray<ViewZone>;
   reversal: number;
   /** The swimmer steers by touch, so her reaction is the slower touch one. */
@@ -42,6 +52,8 @@ export interface BossHost {
   twist: StageTwist | null;
   mods?: RunModifiers;
   feastPrey?(id: number): boolean;
+  /** Grows the swimmer by `area` (r²) at once, as a boss's direct payment. */
+  growPlayer?(area: number): void;
   flowAt?(x: number, y: number, out: Vec2): Vec2;
   /**
    * The shared exit test with this settled path in place of the boss's own body, for a
@@ -54,12 +66,18 @@ export interface BossHost {
    * The shared exit test against a world the boss describes itself, for a swimmer who has
    * already had `since` seconds to read it.
    */
-  exitWorld?(world: ExitWorld, rules: Omit<ExitRules, "reactLeft">, since: number): boolean;
+  /** With `still`, the swimmer is taken as letting go now: at rest where it coasts to, no stick held. */
+  exitWorld?(
+    world: ExitWorld,
+    rules: Omit<ExitRules, "reactLeft">,
+    since: number,
+    still?: boolean,
+  ): boolean;
   /** The planned swim through a world the boss describes, for a swimmer who has already had `since` seconds to read it. */
   rideWorld?(
     world: ExitWorld,
     plan: (x: number, y: number, t: number, out: Vec2) => void,
-    rules: Pick<ExitRules, "end" | "clearance">,
+    rules: Pick<ExitRules, "end" | "clearance" | "unboosted">,
     since: number,
   ): boolean;
 }
@@ -86,9 +104,25 @@ export interface ApexBoss {
   vetoes?(): Readonly<Record<string, number>>;
   owns?(id: number): boolean;
   intangible?(c: Creature): boolean;
+  /** A room body that does the swimmer no harm while this boss is fought. */
+  harmlessBody?(c: Creature): boolean;
   recue?(time: number): void;
   meterSpan?(): number;
   viewShort?(): number;
+  /**
+   * While she duels, the camera rests this far (ox, oy) from the swimmer at `k` of its own zoom,
+   * so both whole bodies stay in the usable view; with (x, y) it holds still there instead.
+   */
+  duelFrame?(): {
+    ox: number;
+    oy: number;
+    k: number;
+    x?: number;
+    y?: number;
+    keep?: HeldKeep;
+  } | null;
+  /** The usable box the camera keeps the swimmer's whole disk inside through her fight, if she sets one. */
+  keepFrame?(): HeldKeep | null;
   update(host: BossHost, dt: number): void;
   onPartEaten(host: BossHost, part: Creature): void;
   /** The swimmer grew mid-step, after this boss moved: what it keeps clear of her stays clear at her new size. */

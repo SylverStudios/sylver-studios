@@ -1,3 +1,4 @@
+import { keepInBox } from "./camera/frame.ts";
 import { len } from "./math.ts";
 import type { Sim } from "./sim.ts";
 import type { SimInput, ViewRect } from "./types.ts";
@@ -69,8 +70,15 @@ export function botInput(sim: Sim, options: BotOptions = { skill: 1 }): SimInput
 
 export function viewFor(sim: Sim, aspect = 16 / 10): ViewRect {
   const p = sim.player;
-  const short = p.r * 2 * (12 - 7 * sim.progress());
+  const duel = sim.bossCreature()?.alive ? sim.boss?.duelFrame?.() : null;
+  const short = duel ? sim.cameraShort() / duel.k : p.r * 2 * (12 - 7 * sim.progress());
   const w = short * Math.max(1, aspect);
   const h = short * Math.max(1, 1 / aspect);
-  return { x: p.x - w / 2, y: p.y - h / 2, w, h };
+  const cx = duel?.x ?? p.x + (duel?.ox ?? 0);
+  const cy = duel?.y ?? p.y + (duel?.oy ?? 0);
+  const keep = sim.bossCreature()?.alive ? (duel?.keep ?? sim.boss?.keepFrame?.()) : null;
+  const at = keep
+    ? keepInBox(cx, cy, w, h, keep.box, p.x, p.y, p.r + keep.pad * w)
+    : { x: cx, y: cy };
+  return { x: at.x - w / 2, y: at.y - h / 2, w, h };
 }

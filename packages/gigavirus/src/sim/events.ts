@@ -162,6 +162,15 @@ export type SimEvent =
       self?: boolean;
       lost?: number;
     }
+  /** An arc touched a boss: a paid bait (with its cast) or a touch that paid nothing. */
+  | { type: "bossZap"; id: number; arc: number; paid: boolean; cast?: number; x: number; y: number }
+  | {
+      type: "bossBait";
+      id: number;
+      arc: number;
+      phase: "offer" | "call" | "standDown";
+      reason?: string;
+    }
   | { type: "bossSplit"; id: number; x: number; y: number }
   | { type: "bossBloom"; id: number; x: number; y: number }
   | { type: "bossSeeds"; id: number; count: number; x: number; y: number }
@@ -216,6 +225,8 @@ export type SimEvent =
   | { type: "bossDevour"; id: number; x: number; y: number; r: number }
   | { type: "regenTick" }
   | { type: "cloneEat"; x: number; y: number }
+  /** Big Game: a smaller meal primed the mouth, or the big meal after it paid the bonus. */
+  | { type: "bigGame"; state: "primed" | "paid" }
   | { type: "chainBurst"; x: number; y: number; count: number }
   | { type: "virionHit"; id: number; x: number; y: number }
   | {

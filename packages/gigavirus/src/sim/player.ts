@@ -23,6 +23,11 @@ export function baseAccel(r: number, stats: PlayerStats): number {
   return (topSpeed(r, stats) / TUNING.player.accelTime) * stats.accelMult;
 }
 
+/** How far a swimmer moving at `speed` coasts once the stick is let go. */
+export function coastDistance(speed: number, r: number, stats: PlayerStats): number {
+  return (speed * speed) / (2 * baseAccel(r, stats) * TUNING.player.releaseDragFactor);
+}
+
 export function stepPlayerVelocity(
   p: PlayerBody,
   moveX: number,

@@ -49,16 +49,16 @@ export function deriveStats(stacks: Stacks): PlayerStats {
   const sense = s("sense");
   const adrenaline = s("adrenaline");
   return {
-    topSpeedMult: (1 + 0.12 * s("flagella")) * Math.pow(0.92, s("gigantism")),
+    topSpeedMult: 1 + 0.06 * s("flagella"),
     accelMult: 1 + 0.2 * s("cilia"),
     gripMult: 1 + 0.2 * s("cilia"),
-    biomassMult: (1 + 0.12 * s("enzymes")) * (1 + 0.2 * s("gigantism")),
+    biomassMult: 1 + 0.05 * s("enzymes"),
     maxCapsidBonus: s("capsid") + (s("titan") > 0 ? 2 : 0) - s("hypermutation"),
-    lungeCooldown: TUNING.lunge.cooldown * Math.pow(0.9, s("twitch")),
+    lungeCooldown: TUNING.lunge.cooldown * Math.pow(0.92, s("twitch")),
     lungeCharges: 1 + s("second_wind"),
     chemotaxisRange: chemotaxis > 0 ? CHEMOTAXIS_BASE_RANGE * (1 + 0.35 * (chemotaxis - 1)) : 0,
-    frenzyWindow: TUNING.frenzy.window + 0.5 * s("metabolism"),
-    edibleMult: 1 + 0.08 * s("receptor"),
+    frenzyWindow: TUNING.frenzy.window + 0.4 * s("metabolism"),
+    edibleMult: 1 + 0.04 * s("receptor"),
     lysis: s("lysis") > 0,
     auraRate: 0.04 * s("aura"),
     sporeCount: s("spores"),

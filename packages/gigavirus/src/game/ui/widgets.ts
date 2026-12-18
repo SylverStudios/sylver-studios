@@ -81,6 +81,8 @@ export const COLORS = {
   common: 0x9f_e8_de,
   rare: 0x52_a8_ff,
   epic: 0xd3_6b_ff,
+  /** Legendary cards: gold-orange, warmer than the Evolution gold. */
+  legendary: 0xff_8c_2a,
   evolution: 0xff_c9_4d,
   lime: 0xd3_ef_6a,
 };

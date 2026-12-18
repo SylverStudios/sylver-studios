@@ -1,3 +1,4 @@
+import { keepInBox } from "../../sim/camera/frame.ts";
 import type { RailMark } from "../../sim/camera/rail.ts";
 import type { Sim } from "../../sim/sim.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
@@ -47,4 +48,33 @@ export function threatRailMarks(
     });
   }
   return out;
+}
+
+/**
+ * The boss's own edge-rail mark while her whole disk is not inside the usable view she keeps
+ * the swimmer in: the rail's membrane bulge, as a stand-in for her own mark, at the edge toward her.
+ */
+export function bossRailMark(sim: Sim, view: ViewRect, zoom: number): RailMark | null {
+  const m = sim.bossCreature();
+  const keep = sim.phase === "boss" && m?.alive ? sim.boss?.keepFrame?.() : null;
+  if (!m || !keep) {
+    return null;
+  }
+  const cx = view.x + view.w / 2;
+  const cy = view.y + view.h / 2;
+  const at = keepInBox(cx, cy, view.w, view.h, keep.box, m.x, m.y, m.r);
+  if (at.x === cx && at.y === cy) {
+    return null;
+  }
+  const dx = m.x - cx;
+  const dy = m.y - cy;
+  const d = Math.hypot(dx, dy) || 1;
+  const far = Math.max(view.w, view.h);
+  return {
+    kind: "mother",
+    sx: (cx + (dx / d) * far - view.x) * zoom,
+    sy: (cy + (dy / d) * far - view.y) * zoom,
+    edible: m.edible,
+    key: m.id,
+  };
 }

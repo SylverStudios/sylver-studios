@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vite-plus/test";
+import { BODY_PARTS, partCap, partFrame, shownParts } from "./bodyPartRules.ts";
+import type { PartState } from "./bodyPartRules.ts";
+
+const rest = { snap: 0, launched: 0, fired: 0 };
+
+function state(stacks: Record<string, number>, more: Partial<PartState> = {}): PartState {
+  return {
+    stacks: new Map(Object.entries(stacks)),
+    bigPrimed: false,
+    pulling: false,
+    frenzy: 0,
+    ...more,
+  };
+}
+
+const LOADED = {
+  gigantism: 1,
+  chain: 2,
+  singularity: 1,
+  receptor: 2,
+  chemotaxis: 3,
+  enzymes: 3,
+  metabolism: 3,
+  twitch: 3,
+  adrenaline: 1,
+};
+
+describe("body-part overlays", () => {
+  it("draws nothing for a card not held and a frame per rank for one that is", () => {
+    for (const id of BODY_PARTS) {
+      expect(partFrame(id, state({}), rest), id).toBe(-1);
+    }
+    expect(partFrame("enzymes", state({ enzymes: 3 }), rest)).toBe(2);
+    expect(partFrame("receptor", state({ receptor: 2 }), rest)).toBe(1);
+    expect(partFrame("chemotaxis", state({ chemotaxis: 3 }), rest)).toBe(1);
+    expect(partFrame("chemotaxis", state({ chemotaxis: 5 }), rest)).toBe(2);
+  });
+
+  it("shows the live states: Big Game primed then snap, Chain launched, Singularity pulling, Adrenaline fired", () => {
+    expect(partFrame("gigantism", state({ gigantism: 1 }), rest)).toBe(0);
+    expect(partFrame("gigantism", state({ gigantism: 1 }, { bigPrimed: true }), rest)).toBe(1);
+    expect(partFrame("gigantism", state({ gigantism: 1 }), { ...rest, snap: 0.1 })).toBe(2);
+    expect(partFrame("chain", state({ chain: 2 }), rest)).toBe(1);
+    expect(partFrame("chain", state({ chain: 1 }), { ...rest, launched: 0.1 })).toBe(2);
+    expect(partFrame("singularity", state({ singularity: 1 }, { pulling: true }), rest)).toBe(1);
+    expect(partFrame("adrenaline", state({ adrenaline: 1 }), { ...rest, fired: 0.1 })).toBe(1);
+  });
+
+  it("caps live overlays by CSS diameter: one under 28 px, two under 48, three from 48", () => {
+    expect([27.9, 28, 47.9, 48, 120].map(partCap)).toEqual([1, 2, 2, 3, 3]);
+    const loaded = state(LOADED, { bigPrimed: true, pulling: true });
+    expect(shownParts(loaded, rest, 22)).toHaveLength(1);
+    expect(shownParts(loaded, rest, 33)).toHaveLength(2);
+    expect(shownParts(loaded, rest, 57)).toHaveLength(3);
+  });
+
+  it("puts the armed decision first, then an active pull or save, then one free mark, and draws the winner last", () => {
+    const primedPulling = state(LOADED, { bigPrimed: true, pulling: true });
+    expect(shownParts(primedPulling, rest, 57)).toEqual([
+      { id: "chain", frame: 1 },
+      { id: "singularity", frame: 1 },
+      { id: "gigantism", frame: 1 },
+    ]);
+    expect(shownParts(primedPulling, rest, 33)).toEqual([
+      { id: "singularity", frame: 1 },
+      { id: "gigantism", frame: 1 },
+    ]);
+    expect(shownParts(primedPulling, rest, 22)).toEqual([{ id: "gigantism", frame: 1 }]);
+    const saved = state(LOADED);
+    expect(shownParts(saved, { ...rest, fired: 0.2 }, 33)).toEqual([
+      { id: "gigantism", frame: 0 },
+      { id: "adrenaline", frame: 1 },
+    ]);
+    expect(shownParts(state({ twitch: 3, enzymes: 3 }), rest, 57)).toEqual([
+      { id: "enzymes", frame: 2 },
+    ]);
+  });
+});

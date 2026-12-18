@@ -253,8 +253,8 @@ describe("modifiers", () => {
     expect(buildModifiers({}, "classic", 0).evolveHeal).toBe(1);
     expect(m.biomassMult).toBeCloseTo(1.2);
     expect(m.lungeCooldownMult).toBeCloseTo(Math.pow(0.95, 3));
-    const twitch = deriveStats(new Map([["twitch", 5]]));
-    expect(applyRunMods(twitch, m).lungeCooldown).toBeCloseTo(0.759, 3);
+    const twitch = deriveStats(new Map([["twitch", 3]]));
+    expect(applyRunMods(twitch, m).lungeCooldown).toBeCloseTo(1.5 * 0.92 ** 3 * 0.95 ** 3, 3);
     expect(m.headStart).toBeCloseTo(1.2);
     expect(m.rerolls).toBe(3);
     expect(m.banishes).toBe(1);

@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { codexCreatures, creatureBlurb } from "../../sim/meta/codex.ts";
 import type { CodexCreature } from "../../sim/meta/codex.ts";
-import { FEATS, featForMutation, featProgress } from "../../sim/meta/feats.ts";
+import { FEATS, depthUnlock, featForMutation, featProgress } from "../../sim/meta/feats.ts";
 import { strainById } from "../../sim/meta/strains.ts";
 import { MUTATIONS } from "../../sim/mutations.ts";
 import type { MutationDef, Rarity } from "../../sim/mutations.ts";
@@ -24,6 +24,7 @@ const RARITY_COLOR: Record<Rarity, number> = {
   common: COLORS.common,
   rare: COLORS.rare,
   epic: COLORS.epic,
+  legendary: COLORS.legendary,
   evolution: COLORS.evolution,
 };
 
@@ -271,12 +272,19 @@ export class CodexScene extends Phaser.Scene {
     const u = services.layout.ui;
     const meta = services.save.data.meta;
     const feat = featForMutation(def.id);
-    const locked = feat !== undefined && !meta.feats.includes(feat.id);
+    const depth = depthUnlock(def.id);
+    const locked =
+      (feat !== undefined && !meta.feats.includes(feat.id)) ||
+      (depth !== undefined && services.save.data.stats.stagesCleared < depth.stages);
     const stroke = locked ? 0x2c_4a_48 : RARITY_COLOR[def.rarity];
     const frame = this.frame(stroke);
     const icon = this.add.image(0, 0, services.art.get(`icon.mut.${def.id}`).tex);
     icon.setScale(Math.max(1, Math.floor((u * 24) / 32)));
-    const parts: Array<Phaser.GameObjects.GameObject> = [frame, icon];
+    const parts: Array<Phaser.GameObjects.GameObject> = [frame];
+    if (!locked && def.rarity === "legendary") {
+      parts.push(nine(this, "ui.card.legendary", 0, 0, CELL - 5, CELL - 5));
+    }
+    parts.push(icon);
     if (locked) {
       icon.setTintMode(Phaser.TintModes.FILL).setTint(0x10_26_25);
       parts.push(this.add.image(8 * u, 8 * u, "fx.lock").setScale(u));
@@ -324,6 +332,17 @@ export class CodexScene extends Phaser.Scene {
         );
         yy += rar.height + 3 * u;
         this.detail.add([big, name, rar]);
+        if (locked && depth && !feat) {
+          const how = pixelText(this, d.cx, yy, depth.label.toUpperCase(), {
+            bold: true,
+            color: COLORS.gold,
+            originY: 0,
+            maxWidth: d.w,
+            align: 1,
+          });
+          yy += how.height + 2 * u;
+          this.detail.add(how);
+        }
         if (locked && feat) {
           const lines = [
             pixelText(this, d.cx, yy, `FEAT: ${feat.name.toUpperCase()}`, {

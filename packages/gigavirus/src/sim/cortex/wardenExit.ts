@@ -53,7 +53,7 @@ export interface Burn {
 /** Every live, harmful arc on the floor, as the swimmer will meet it. */
 export function liveBurns(arcs: ReadonlyArray<Arc>, out: Array<Burn> = []): Array<Burn> {
   for (const a of arcs) {
-    if (a.harmless || (a.phase !== ArcPhase.Charge && a.phase !== ArcPhase.Fire)) {
+    if (a.harmless || a.bait !== 0 || (a.phase !== ArcPhase.Charge && a.phase !== ArcPhase.Fire)) {
       continue;
     }
     const from = a.phase === ArcPhase.Charge ? Math.max(0, a.charge - a.t) : 0;
@@ -110,11 +110,17 @@ export function burnDist(b: Burn, t: number, x: number, y: number): number {
  * A wandering body is only foreseen as far as the shared exit test looks; a still one always. A body already touching her has
  * struck before the move and decides nothing about it.
  */
+/** Neurons and their links' bodies do the swimmer no harm while she is fought: it swims through them. */
+export function harmlessInFight(c: Creature): boolean {
+  return c.species.behavior === "arclink";
+}
+
 function wardenWorld(
   host: BossHost,
   burns: ReadonlyArray<Burn>,
   path: VeinExitPath,
   end: number,
+  top: number = host.playerTopSpeed,
 ): ExitWorld {
   const reach = host.playerTopSpeed * 1.5 * end + host.playerR;
   const bodies: Array<Creature> = [];
@@ -123,7 +129,7 @@ function wardenWorld(
     if (o.species.behavior === "anchor") {
       webs.push(o);
     }
-    if (o.id === path.skip || (!o.species.hazard && o.r < host.edibleR)) {
+    if (o.id === path.skip || harmlessInFight(o) || (!o.species.hazard && o.r < host.edibleR)) {
       return;
     }
     const far = len(o.x - host.playerX, o.y - host.playerY) - o.r;
@@ -176,7 +182,7 @@ function wardenWorld(
       if (slow <= 0) {
         return;
       }
-      const cap = host.playerTopSpeed * (1 - slow);
+      const cap = top * (1 - slow);
       const sp = len(body.vx, body.vy);
       if (sp > cap && sp > 0) {
         const k = Math.max(cap / sp, Math.exp(-ANCHOR_FIELD.playerRate * EXIT.step));
@@ -198,6 +204,7 @@ export function wardenExitClear(
   burns: ReadonlyArray<Burn>,
   path: VeinExitPath,
   since: number,
+  still = false,
 ): boolean {
   if (!host.exitWorld || !host.playerAlive) {
     return true;
@@ -207,18 +214,31 @@ export function wardenExitClear(
     last = Math.max(last, b.to);
   }
   const end = clamp(last + EXIT.after, EXIT.min, EXIT.max);
-  return host.exitWorld(
-    wardenWorld(host, burns, path, end),
-    {
-      end,
-      dash: false,
-      clearance: WARDEN_EXIT.clearance,
-      rimBand: WARDEN_EXIT.rimBand,
-      inward: WARDEN_EXIT.inward,
-      stick: true,
-    },
-    since,
+  const rules = {
+    end,
+    dash: false,
+    clearance: WARDEN_EXIT.clearance,
+    rimBand: WARDEN_EXIT.rimBand,
+    inward: WARDEN_EXIT.inward,
+    stick: true,
+  };
+  if (!host.exitWorld(wardenWorld(host, burns, path, end), rules, since, still)) {
+    return false;
+  }
+  return (
+    !boosted(host) ||
+    host.exitWorld(
+      wardenWorld(host, burns, path, end, host.playerSwimSpeed),
+      { ...rules, unboosted: true },
+      since,
+      still,
+    )
   );
+}
+
+/** The swimmer has a timed speed boost now, which may fade inside any rollout of hers. */
+function boosted(host: BossHost): boolean {
+  return host.playerTopSpeed > host.playerSwimSpeed * 1.001;
 }
 
 /** The same world for a planned swim through the whole of the Warden's move, until `end`. */
@@ -234,5 +254,16 @@ export function wardenRideClear(
   if (!host.rideWorld || !host.playerAlive) {
     return true;
   }
-  return host.rideWorld(wardenWorld(host, burns, path, end), plan, { end, clearance }, since);
+  if (!host.rideWorld(wardenWorld(host, burns, path, end), plan, { end, clearance }, since)) {
+    return false;
+  }
+  return (
+    !boosted(host) ||
+    host.rideWorld(
+      wardenWorld(host, burns, path, end, host.playerSwimSpeed),
+      plan,
+      { end, clearance, unboosted: true },
+      since,
+    )
+  );
 }

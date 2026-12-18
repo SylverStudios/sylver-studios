@@ -16,6 +16,8 @@ import type { PlayHandle } from "../audio/audio.ts";
 import { haptic, services } from "../services.ts";
 import type { StageFx, StageFxApi } from "./stageFx.ts";
 
+/** Share of her line's charge spent drawing the beam from her eye to it before it spreads. */
+const BAIT_BEAM = 0.3;
 const CYAN = 0x5c_e6_ff;
 const ICE = 0xc8_fa_ff;
 const WHITE = 0xff_ff_ff;
@@ -147,8 +149,13 @@ export class CortexFx implements StageFx {
 
   private drawSomas(view: ViewRect): void {
     const g = this.over;
-    for (const c of this.api.sim.creatures) {
+    const sim = this.api.sim;
+    const boss = sim.phase === "boss" ? sim.boss : null;
+    for (const c of sim.creatures) {
       if (!c.alive || c.species.id !== "neuron" || c.edible || !this.inView(view, c.x, c.y, c.r)) {
+        continue;
+      }
+      if (boss?.harmlessBody?.(c) === true) {
         continue;
       }
       const pulse = 0.5 + 0.5 * Math.sin(this.time * 7 + c.phase);
@@ -332,7 +339,62 @@ export class CortexFx implements StageFx {
     }
   }
 
+  /**
+   * Her crossing line: cool and steady, never the hazard yellow, so it reads as safe to cross
+   * for the swimmer. It fills in while it charges and glows once lit.
+   */
+  private drawBait(arc: Arc): void {
+    const g = this.over;
+    const f = this.fade;
+    const k =
+      arc.phase === ArcPhase.Charge
+        ? clamp(arc.t / arc.charge, 0, 1)
+        : arc.phase === ArcPhase.Fade
+          ? 1 - clamp(arc.t / arc.fade, 0, 1)
+          : 1;
+    const lit = arc.phase === ArcPhase.Fire;
+    const w = Math.max(arc.width * 0.7, this.px(2.4));
+    const mx = (arc.ax + arc.bx) / 2;
+    const my = (arc.ay + arc.by) / 2;
+    const c = this.api.sim.bossCreature();
+    let reach = arc.phase === ArcPhase.Charge ? k : 1;
+    if (c && c.alive && c.id === arc.bait) {
+      const dx = mx - c.x;
+      const dy = my - c.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const ex = c.x + (dx / d) * c.r * 0.9;
+      const ey = c.y + (dy / d) * c.r * 0.9;
+      const beam = arc.phase === ArcPhase.Charge ? clamp(k / BAIT_BEAM, 0, 1) : 1;
+      reach = arc.phase === ArcPhase.Charge ? clamp((k - BAIT_BEAM) / (1 - BAIT_BEAM), 0, 1) : 1;
+      const glow = arc.phase === ArcPhase.Fade ? k : 1;
+      g.lineStyle(w * 0.8, ICE, (lit ? 0.3 : 0.75) * glow * f);
+      g.lineBetween(ex, ey, ex + (mx - ex) * beam, ey + (my - ey) * beam);
+      g.fillStyle(ICE, 0.9 * glow * f);
+      g.fillCircle(ex, ey, w * 1.6);
+    }
+    if (reach <= 0) {
+      return;
+    }
+    const ax = mx + (arc.ax - mx) * reach;
+    const ay = my + (arc.ay - my) * reach;
+    const bx = mx + (arc.bx - mx) * reach;
+    const by = my + (arc.by - my) * reach;
+    g.lineStyle(w * (lit ? 3.2 : 2), CYAN, (lit ? 0.28 : 0.1 + 0.12 * reach) * f);
+    g.lineBetween(ax, ay, bx, by);
+    g.lineStyle(w, ICE, (lit ? 0.95 * k : 0.35 + 0.5 * k) * f);
+    g.lineBetween(ax, ay, bx, by);
+    if (reach >= 1) {
+      g.fillStyle(ICE, (0.5 + 0.5 * k) * f);
+      g.fillCircle(arc.ax, arc.ay, w * 1.4);
+      g.fillCircle(arc.bx, arc.by, w * 1.4);
+    }
+  }
+
   private drawLine(arc: Arc): void {
+    if (arc.bait !== 0) {
+      this.drawBait(arc);
+      return;
+    }
     const g = this.over;
     const f = this.fade;
     const warden = arc.owner !== 0;
