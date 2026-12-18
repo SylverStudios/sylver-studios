@@ -329,6 +329,7 @@ export class DraftScene extends Phaser.Scene {
       this.scene.stop();
       return;
     }
+    telemetry.draftRow(offers.map((o) => o.rarity));
     telemetry.event("draft", {
       kind: this.kind,
       offered: offers.map((o) => o.id),
@@ -791,6 +792,7 @@ export class DraftScene extends Phaser.Scene {
     if (fresh.length === 0 || !ctx.useReroll()) {
       return;
     }
+    telemetry.draftRow(fresh.map((o) => o.rarity));
     telemetry.event("reroll", { offered: fresh.map((o) => o.id) });
     this.setBanishMode(false);
     this.armed = false;

@@ -153,6 +153,26 @@ async function probe(url: string): Promise<Reply> {
   }
 }
 
+/**
+ * Starts a keepalive POST that outlives the page, alongside sendBeacon: some browser
+ * setups drop beacons silently (RJ's Firefox never delivered one), and the server skips
+ * the copy that lands second by its (session, seq, idx) key.
+ */
+function keepalivePost(url: string, body: string): boolean {
+  try {
+    void fetch(url, {
+      method: "POST",
+      body,
+      redirect: "error",
+      keepalive: true,
+      headers: { "content-type": "application/json" },
+    }).catch(() => undefined);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function browser(): Transport {
   return {
     get: probe,
@@ -174,9 +194,13 @@ function browser(): Transport {
         window.clearTimeout(timer);
       }
     },
-    beacon: (url, body) =>
-      typeof navigator.sendBeacon === "function" &&
-      navigator.sendBeacon(url, new Blob([body], { type: "text/plain;charset=UTF-8" })),
+    beacon: (url, body) => {
+      const fetched = body.length < 60_000 && keepalivePost(url, body);
+      const beaconed =
+        typeof navigator.sendBeacon === "function" &&
+        navigator.sendBeacon(url, new Blob([body], { type: "text/plain;charset=UTF-8" }));
+      return fetched || beaconed;
+    },
     defer: (work) => {
       if (typeof window.requestIdleCallback === "function") {
         window.requestIdleCallback(work, { timeout: 1000 });
@@ -484,7 +508,23 @@ interface FrameLoop {
   loop: { rawDelta: number };
   renderer?: DrawCalls | null;
   canvas?: HTMLCanvasElement | null;
-  scene: { isActive(key: string): boolean };
+  scene: {
+    isActive(key: string): boolean;
+    getScenes(isActive: boolean): ReadonlyArray<{ scene: { key: string } }>;
+  };
+}
+
+/** The scenes running this frame, bottom to top. */
+function activeScenes(game: FrameLoop): Array<string> {
+  return game.scene.getScenes(true).map((s) => s.scene.key);
+}
+
+/** The tier of each card the draft screen last put up. */
+let tierRow: Array<string> = [];
+
+/** The draft screen put up these tiers, for the hitch row. */
+function draftRow(row: ReadonlyArray<string>): void {
+  tierRow = [...row];
 }
 
 /** Sends the display row again, so one dropped post cannot lose it. */
@@ -515,7 +555,7 @@ function watchFrames(game: FrameLoop): void {
     draws = 0;
     if (stepAt > 0) {
       clock.workMs = performance.now() - stepAt;
-      const { timed, slow } = diag.frame({
+      const { timed, slow, hitch } = diag.frame({
         ...clock,
         visible: document.visibilityState === "visible",
         inGame: game.scene.isActive("Title") || game.scene.isActive("Play"),
@@ -525,6 +565,13 @@ function watchFrames(game: FrameLoop): void {
       }
       if (slow) {
         emit("slowDevice", slow);
+      }
+      if (hitch) {
+        emit("hitch", {
+          ...hitch,
+          scenes: activeScenes(game),
+          row: game.scene.isActive("Draft") ? tierRow : [],
+        });
       }
     }
   });
@@ -613,6 +660,7 @@ export const telemetry = {
   startSession,
   savesSettled,
   watchFrames,
+  draftRow,
   startRun,
   startStage,
   frame,

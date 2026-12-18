@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { STAGES } from "../../sim/stages.ts";
+import { warmBatchShaders } from "../render/shaderWarmup.ts";
 import { services } from "../services.ts";
 import { telemetry } from "../telemetry/index.ts";
 import { COLORS, pixelText } from "../ui/widgets.ts";
@@ -189,6 +190,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   private toTitle(delay: number): void {
+    warmBatchShaders(this.game.renderer);
     services.audio.music("music.title", 1.6);
     this.time.delayedCall(delay, () => transitionTo(this, () => this.scene.start("Title")));
   }
