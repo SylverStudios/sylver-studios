@@ -25,6 +25,25 @@ export interface Identity {
 
 export type ClientState = "probing" | "on" | "off";
 
+/**
+ * A beacon that also sends a keepalive copy, only once the browser accepted the beacon:
+ * some setups accept beacons and drop them silently (RJ's Firefox never delivered one).
+ * The result is the beacon's alone, so a refused beacon leaves its batch with the
+ * retrying sender; the server skips whichever copy lands second by (session, seq, idx).
+ */
+export function withKeepaliveCopy(
+  beacon: (url: string, body: string) => boolean,
+  keepalive: (url: string, body: string) => void,
+): (url: string, body: string) => boolean {
+  return (url, body) => {
+    const accepted = beacon(url, body);
+    if (accepted) {
+      keepalive(url, body);
+    }
+    return accepted;
+  };
+}
+
 /** Events kept in memory at most; the oldest go first when the server is unreachable. */
 export const MAX_QUEUE = 2000;
 /** A full batch this size is sent without waiting for the timer. */

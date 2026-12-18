@@ -327,7 +327,13 @@ the contract:
 - `slowDevice`: once per session, counted from the same first focused frame on
   the Title or in a run, the first visible 5 s whose raw frame rate
   stayed under 30, with the game's mean frame work and unfocused share over
-  it. It carries the run and stage when one was open.
+  it, and its longest raw frame (`hitch`, ms), so one stall shows apart from a
+  slow stretch. It carries the run and stage when one was open.
+- `hitch`: from the same first focused frame on, each visible frame longer than
+  250 ms, at most 6 a session (`n` counts them; the first visible frame after a
+  hidden one is not counted): its raw interval (`ms`), the game's own work in
+  it, `focused`, the active scenes bottom to top (`scenes`) and, when the draft
+  screen is up, the tier of each card on it (`row`).
 - `bloomStep`: once per page, when five focused, visible gameplay seconds stayed
   under 30 raw fps on a canvas still on the full-size bloom blur: the stretch's
   raw frame rate and length and the canvas backing size. Every Play scene after

@@ -413,9 +413,23 @@ export interface EventFields {
   /**
    * Once per session, counted from the first focused frame on the Title or in a run:
    * the first visible stretch of SLOW_WINDOW_MS whose raw frame rate stayed
-   * under SLOW_FPS, with the game's own mean frame work and unfocused share over it.
+   * under SLOW_FPS, with the game's own mean frame work and unfocused share over it, and
+   * its longest raw frame (ms), so one stall can be told from a slow stretch.
    */
-  slowDevice: { rawFps: number; work: number; unfocused: number; s: number };
+  slowDevice: { rawFps: number; work: number; unfocused: number; s: number; hitch: number };
+  /**
+   * A single visible frame over HITCH_MS, at most HITCH_CAP a session, counted from the first
+   * focused frame on the Title or in a run: its raw interval and the game's own work in it
+   * (ms), focus, the active scenes, and the tier of each card on screen when a draft is up.
+   */
+  hitch: {
+    ms: number;
+    work: number;
+    focused: boolean;
+    n: number;
+    scenes: Array<string>;
+    row: Array<string>;
+  };
   /**
    * The bloom stepped down to the quarter-size blur for the rest of the page: the gameplay
    * stretch's raw frame rate and length, and the canvas backing size.
@@ -751,7 +765,15 @@ export const EVENT_SPECS = {
     hz: "num",
   },
   glContext: { state: "tok", lost: "num", restored: "num" },
-  slowDevice: { rawFps: "num", work: "num", unfocused: "num", s: "num" },
+  slowDevice: { rawFps: "num", work: "num", unfocused: "num", s: "num", hitch: "num" },
+  hitch: {
+    ms: "num",
+    work: "num",
+    focused: "bool",
+    n: "num",
+    scenes: "toks",
+    row: "toks",
+  },
   bloomStep: { rawFps: "num", s: "num", cw: "num", ch: "num" },
 } as const satisfies Specs;
 

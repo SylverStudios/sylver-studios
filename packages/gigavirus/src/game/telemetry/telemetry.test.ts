@@ -9,7 +9,7 @@ import type { SaveData } from "../../sim/save.ts";
 import { Sim } from "../../sim/sim.ts";
 import { stageById } from "../../sim/stages.ts";
 import type { Creature, ViewZone } from "../../sim/types.ts";
-import { FLUSH_AT, MAX_QUEUE, PlaytestClient } from "./client.ts";
+import { FLUSH_AT, MAX_QUEUE, PlaytestClient, withKeepaliveCopy } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
 import { SaveSync, memoryLedger } from "./saves.ts";
 import type { SaveDisk, SaveTransport } from "./saves.ts";
@@ -26,6 +26,8 @@ import { PlaytestTracker, SAMPLE_EVERY } from "./tracker.ts";
 import {
   DISPLAY_FRAMES,
   FrameDiagnostics,
+  HITCH_CAP,
+  HITCH_MS,
   SLOW_FPS,
   SLOW_WINDOW_MS,
   SlowWatch,
@@ -420,6 +422,43 @@ describe("telemetry client", () => {
     await c.flush();
     await settle();
     expect(io.posts.flatMap((b) => b.events.map((e) => e.state))).toEqual(["s1", "s2"]);
+    expect(c.pending).toBe(0);
+  });
+
+  it("sends a keepalive copy only beside an accepted beacon, and keeps a refused beacon's batch for the retrying sender", async () => {
+    const io = new FakeServer();
+    const copies: Array<Batch> = [];
+    let accept = false;
+    const sent: Array<Batch> = [];
+    io.beacon = withKeepaliveCopy(
+      (_url, body) => {
+        if (accept) {
+          sent.push(parseBatch(body));
+        }
+        return accept;
+      },
+      (_url, body) => {
+        copies.push(parseBatch(body));
+      },
+    );
+    const c = new PlaytestClient("/api/playtest", base, io);
+    await c.probe(ready);
+    io.status = 503;
+    c.record(ev(1));
+    c.beacon();
+    await settle();
+    expect(copies).toHaveLength(0);
+    expect(c.pending).toBe(1);
+    io.status = 200;
+    io.clock = 2000;
+    await c.flush();
+    expect(io.posts.map((b) => [b.seq, b.events.map((e) => e.state)])).toEqual([[0, ["s1"]]]);
+    expect(c.pending).toBe(0);
+    accept = true;
+    c.record(ev(2));
+    c.beacon();
+    expect(sent.map((b) => b.seq)).toEqual([1]);
+    expect(copies.map((b) => b.seq)).toEqual([1]);
     expect(c.pending).toBe(0);
   });
 
@@ -2190,6 +2229,7 @@ describe("telemetry display row", () => {
     expect(Number(sent[0]?.s) * 1000).toBeGreaterThanOrEqual(SLOW_WINDOW_MS);
     expect(sent[0]?.work).toBeCloseTo(4.7, 1);
     expect(sent[0]?.unfocused).toBe(0);
+    expect(sent[0]?.hitch).toBe(400);
     for (let i = 0; i < 200; i++) {
       expect(watch.frame(100, 5, true, true)).toBeNull();
     }
@@ -2197,12 +2237,16 @@ describe("telemetry display row", () => {
     for (let i = 0; i < 600; i++) {
       expect(ok.frame(i % 10 === 0 ? 60 : 16.7, 2, true, true)).toBeNull();
     }
-    const row = buildEvent("slowDevice", sent[0] ?? { rawFps: 0, work: 0, unfocused: 0, s: 0 }, {
-      t: 3,
-      at: 9000,
-      run: "run000001",
-      stage: "dish",
-    });
+    const row = buildEvent(
+      "slowDevice",
+      sent[0] ?? { rawFps: 0, work: 0, unfocused: 0, s: 0, hitch: 0 },
+      {
+        t: 3,
+        at: 9000,
+        run: "run000001",
+        stage: "dish",
+      },
+    );
     expect(eventProblem(row)).toBeNull();
   });
 });
@@ -2251,5 +2295,34 @@ describe("telemetry frame diagnostics", () => {
     expect(sent).toHaveLength(1);
     expect(Number(sent[0]?.rawFps)).toBeLessThan(SLOW_FPS);
     expect(displayRow(NO_GL, 2, null, diag.timedIntervals).hz).toBeCloseTo(15.2, 0);
+  });
+
+  it("reports single long frames from the Title or a run on, a few a session, never the first after a hidden one", () => {
+    const diag = new FrameDiagnostics();
+    expect(diag.frame(frame(HITCH_MS + 500, false, false)).hitch).toBeNull();
+    expect(diag.frame(frame(HITCH_MS + 500, true, true)).hitch).toBeNull();
+    expect(diag.frame(frame(HITCH_MS, true, true)).hitch).toBeNull();
+    const first = diag.frame({ ...frame(1800, true, true), workMs: 3 }).hitch;
+    expect(first).toEqual({ ms: 1800, work: 3, focused: true, n: 1 });
+    diag.frame({ ...frame(16, true, true), visible: false });
+    expect(diag.frame(frame(5000, true, true)).hitch).toBeNull();
+    const rest = [];
+    for (let i = 0; i < 20; i++) {
+      rest.push(diag.frame(frame(400, i % 2 === 0, true)).hitch);
+    }
+    const sent = rest.filter((r) => r !== null);
+    expect(sent).toHaveLength(HITCH_CAP - 1);
+    expect(sent.at(-1)?.n).toBe(HITCH_CAP);
+    expect(sent[1]?.focused).toBe(false);
+    const row = buildEvent(
+      "hitch",
+      {
+        ...(first ?? { ms: 0, work: 0, focused: true, n: 0 }),
+        scenes: ["Play", "Hud", "Draft"],
+        row: ["common", "rare", "legendary"],
+      },
+      { t: 29.2, at: 421_327, run: "run000001", stage: "vein" },
+    );
+    expect(eventProblem(row)).toBeNull();
   });
 });

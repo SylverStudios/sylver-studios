@@ -15,6 +15,10 @@ function rendererKind(type: number | undefined): string {
 export const SLOW_FPS = 30;
 /** ...over a visible stretch this long. */
 export const SLOW_WINDOW_MS = 5000;
+/** A single visible frame longer than this is a hitch... */
+export const HITCH_MS = 250;
+/** ...reported at most this many times a session. */
+export const HITCH_CAP = 6;
 
 /** The WebGL calls the display row needs. */
 export interface RendererInfo {
@@ -79,6 +83,7 @@ export class SlowWatch {
   private rawMs = 0;
   private workMs = 0;
   private unfocused = 0;
+  private longest = 0;
   private done = false;
 
   frame(
@@ -98,6 +103,7 @@ export class SlowWatch {
     this.rawMs += rawMs;
     this.workMs += workMs;
     this.unfocused += focused ? 0 : 1;
+    this.longest = Math.max(this.longest, rawMs);
     const fps = (1000 * this.frames) / this.rawMs;
     if (fps >= SLOW_FPS && this.frames > 1) {
       this.reset();
@@ -112,6 +118,7 @@ export class SlowWatch {
       work: this.workMs / this.frames,
       unfocused: this.unfocused / this.frames,
       s: this.rawMs / 1000,
+      hitch: this.longest,
     };
   }
 
@@ -120,6 +127,7 @@ export class SlowWatch {
     this.rawMs = 0;
     this.workMs = 0;
     this.unfocused = 0;
+    this.longest = 0;
   }
 }
 
@@ -132,6 +140,8 @@ export interface DiagnosticResult {
   timed: boolean;
   /** The slow-device row, on the frame that tripped it. */
   slow: EventFields["slowDevice"] | null;
+  /** This frame was a hitch to report: its raw interval, the game's work in it, focus, and the session's count so far. */
+  hitch: { ms: number; work: number; focused: boolean; n: number } | null;
 }
 
 /** One frame as the display row and the slow-device watch see it. */
@@ -153,18 +163,27 @@ export class FrameDiagnostics {
   private armed = false;
   private readonly intervals: Array<number> = [];
   private readonly slow = new SlowWatch();
+  private hitches = 0;
+  private wasVisible = false;
 
   frame(f: DiagnosticFrame): DiagnosticResult {
+    const shown = this.armed && this.wasVisible && f.visible;
     this.armed ||= f.focused && f.inGame;
+    this.wasVisible = f.visible;
     if (!this.armed) {
-      return { timed: false, slow: null };
+      return { timed: false, slow: null, hitch: null };
+    }
+    let hitch: DiagnosticResult["hitch"] = null;
+    if (shown && f.rawMs > HITCH_MS && this.hitches < HITCH_CAP) {
+      this.hitches++;
+      hitch = { ms: f.rawMs, work: f.workMs, focused: f.focused, n: this.hitches };
     }
     let timed = false;
     if (f.visible && f.rawMs > 0 && this.intervals.length < DISPLAY_FRAMES) {
       this.intervals.push(f.rawMs);
       timed = this.intervals.length === DISPLAY_FRAMES;
     }
-    return { timed, slow: this.slow.frame(f.rawMs, f.workMs, f.visible, f.focused) };
+    return { timed, slow: this.slow.frame(f.rawMs, f.workMs, f.visible, f.focused), hitch };
   }
 
   /** The frames timed so far, for the display row's `hz`; none before the gate opens. */
