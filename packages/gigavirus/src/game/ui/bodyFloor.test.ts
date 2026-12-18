@@ -16,10 +16,10 @@ describe("draft body floor, in glyph height", () => {
     }
   });
 
-  it("allows scale 2 at DPR 2: 11 CSS px capitals against Ark's 10.5", () => {
+  it("draws Jersey 20 at scale 1 on DPR 1 and scale 2 on DPR 2 and 3", () => {
     expect(minCapPx(2)).toBe(21);
+    expect(bodyFloor(1)).toBe(1);
     expect(bodyFloor(2)).toBe(2);
-    expect(bodyFloor(1)).toBe(2);
-    expect(bodyFloor(3)).toBe(4);
+    expect(bodyFloor(3)).toBe(2);
   });
 });

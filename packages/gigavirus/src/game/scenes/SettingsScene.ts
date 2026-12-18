@@ -194,7 +194,7 @@ export class SettingsScene extends Phaser.Scene {
       buttons.push(btn);
       (listed[i % perCol] ??= []).push(label, btn);
     }
-    const credits = "Font: Galmuri (OFL)\nAudio: elevenlabs.io, Eleven Music";
+    const credits = "Font: Jersey 20 (OFL)\nAudio: elevenlabs.io, Eleven Music";
     const backH = Math.max(18, rowTouch);
     const actW = cols === 2 ? colW - 8 : pw - 24;
     const resetX = cols === 2 ? colLeft(0) + (actW / 2) * u : L.w / 2;
