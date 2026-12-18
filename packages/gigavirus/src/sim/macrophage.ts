@@ -106,7 +106,7 @@ export const MACROPHAGE = {
   sacSets: [2, 3, 4] as const,
   sacFrom: [0, 7, 14] as const,
   sacRadius: 0.245,
-  sacLoss: 0.033,
+  sacLoss: 0.035,
   sacGain: 0.014,
   flipFloor: 0.8,
   /** BURST: granules swell into rim pockets and six droplets leave outward, missing one bare sector. */
