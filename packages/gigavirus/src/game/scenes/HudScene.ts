@@ -11,8 +11,8 @@ import { planBankedPips } from "../ui/bankedPips.ts";
 import { CardBand } from "../ui/cardBand.ts";
 import { placeMark } from "../ui/markPlace.ts";
 import type { MarkSide } from "../ui/markPlace.ts";
-import { planAgainstPath } from "../ui/threatCard.ts";
-import type { BodyPath } from "../ui/threatCard.ts";
+import { guardCard, planAgainstPath } from "../ui/threatCard.ts";
+import type { BodyPath, ThreatCardInput } from "../ui/threatCard.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import type { Box } from "../ui/fitPlan.ts";
@@ -117,7 +117,13 @@ interface PopBatch {
 
 const CALLOUT_MIN_HOLD = 600;
 const MARK_LIFE = 0.9;
-const CARD_LIFE = 1.85;
+/** How far along the announced body's course placement looks; a straight line strays from a steering body past this. */
+const PATH_AHEAD = 1;
+/** The card's pop-in, while it is drawn up to 1.6x its size. */
+const POP_IN = 0.2;
+/** How far ahead the live guard looks along the announced body's course, in seconds. */
+const GUARD_AHEAD = 0.2;
+const CARD_SLIDE_MS = 140;
 const SWIMMER_CLEAR_CSS = 110;
 const GROWTH_STALE_MS = 3000;
 const POP_BATCH_MS = 150;
@@ -212,6 +218,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private heldScore: CalloutReq | null = null;
   private band = new CardBand<CalloutReq, CalloutReq, ToastReq>();
   private cardRect: Box | null = null;
+  private cardId: number | undefined = undefined;
+  private cardSize = { w: 0, h: 0 };
+  private cardSliding = false;
   private camLast: { x: number; y: number } | null = null;
   private camV = { x: 0, y: 0 };
   private batch: PopBatch | null = null;
@@ -239,6 +248,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.heldScore = null;
     this.band = new CardBand();
     this.cardRect = null;
+    this.cardId = undefined;
+    this.cardSize = { w: 0, h: 0 };
+    this.cardSliding = false;
     this.camLast = null;
     this.camV = { x: 0, y: 0 };
     this.batch = null;
@@ -520,6 +532,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.drawFrenzyRing(g, sim);
     this.drawLungeIndicator(g, sim, visible);
     this.drawStick(g);
+    this.guardCard();
     this.updatePops(dt);
     this.updateMarks(dt);
     this.updateKillerTag(dt);
@@ -1592,12 +1605,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.tweens.killTweensOf(o);
       o.destroy();
     }
-    const view = {
-      x: L.safe.left,
-      y: L.safe.top,
-      w: L.w - L.safe.left - L.safe.right,
-      h: L.h - L.safe.top - L.safe.bottom,
-    };
+    const view = this.safeView();
     const label = pixelText(this, L.w / 2, 0, "NEW THREAT", {
       size: 1,
       bold: true,
@@ -1614,23 +1622,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const lh = label.displayHeight;
     const nh = t.displayHeight;
     const cardW = Math.max(label.displayWidth, t.displayWidth);
-    const base = {
-      u,
-      view,
-      hudBottom: this.hudBottom(),
-      card: {
-        w: cardW,
-        h: lh / 2 + 15 * u + nh / 2,
-      },
-      controls: this.controlBoxes(),
-      swimmer: { x: run.playerScreenX, y: run.playerScreenY, clear: SWIMMER_CLEAR_CSS * L.dpr },
-    };
-    const keep = [
-      ...this.cardKeep(),
-      ...this.toasts.map((b) => box(b)),
-      ...(this.calloutSlot ? [box(this.calloutSlot.text)] : []),
-    ];
-    const plan = planAgainstPath(base, keep, this.bodyPath(id));
+    this.cardId = id;
+    this.cardSize = { w: cardW, h: lh / 2 + 15 * u + nh / 2 };
+    this.cardSliding = false;
+    const bodies = this.play?.bodyBoxes(id) ?? { telling: [], rest: [] };
+    const plan = planAgainstPath(
+      this.cardInput(),
+      [...this.cardKeep(), ...bodies.telling],
+      this.bodyPath(id),
+      bodies.rest,
+    );
     const cx = Math.round(plan.x + cardW / 2);
     label.setPosition(cx, Math.round(plan.y + lh / 2));
     t.setPosition(cx, Math.round(plan.y + lh / 2 + 15 * u));
@@ -1776,10 +1777,124 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   /**
-   * Where the announced body will be on screen while the card is up, and its "!" while that shows, sampled every
-   * 0.1 s along its course against the camera's own measured drift. Bodies steer, so this is a straight-line
-   * guess; a mark the card meets anyway moves to a shoulder of its body.
+   * Where the announced body (as drawn, grown by the card's pop-in at first) and its "!" will be on screen over the
+   * next second, sampled every 0.1 s along its course against the camera's measured drift. Bodies steer, so past
+   * that a straight line is no guide; the live guard keeps the card off the body for the rest of its life.
    */
+  private safeView(): Box {
+    const L = services.layout;
+    return {
+      x: L.safe.left,
+      y: L.safe.top,
+      w: L.w - L.safe.left - L.safe.right,
+      h: L.h - L.safe.top - L.safe.bottom,
+    };
+  }
+
+  /** Everything the card is placed against except the announced body: HUD, controls, swimmer, toasts, a callout. */
+  private cardInput(): ThreatCardInput {
+    const L = services.layout;
+    const u = L.ui;
+    return {
+      u,
+      view: this.safeView(),
+      hudBottom: this.hudBottom(),
+      card: this.cardSize,
+      controls: this.controlBoxes(),
+      swimmer: { x: run.playerScreenX, y: run.playerScreenY, clear: SWIMMER_CLEAR_CSS * L.dpr },
+      keep: [
+        ...this.cardKeep(),
+        ...this.toasts.map((b) => box(b)),
+        ...(this.calloutSlot ? [box(this.calloutSlot.text)] : []),
+      ],
+    };
+  }
+
+  /**
+   * Every frame the card is up: if the announced body as drawn (and where it will be a fifth of a second on) or a
+   * hunter mid-tell reaches the card, the card eases to the nearest clear spot, or the name gives way.
+   */
+  private guardCard(): void {
+    const at = this.cardRect;
+    const id = this.cardId;
+    if (!at || this.threatCard.length === 0 || !this.play) {
+      return;
+    }
+    const L = services.layout;
+    const u = L.ui;
+    const live: Array<Box> = [...this.play.bodyBoxes(id).telling];
+    const c = id === undefined ? undefined : run.sim?.creatureById(id);
+    const drawn = id === undefined ? null : this.play.bodyBox(id);
+    if (c && drawn) {
+      const dx = (c.vx - this.camV.x) * GUARD_AHEAD * run.zoom;
+      const dy = (c.vy - this.camV.y) * GUARD_AHEAD * run.zoom;
+      const pad = 2 * u;
+      const x0 = Math.min(drawn.x, drawn.x + dx) - pad;
+      const y0 = Math.min(drawn.y, drawn.y + dy) - pad;
+      live.push({
+        x: x0,
+        y: y0,
+        w: drawn.w + Math.abs(dx) + 2 * pad,
+        h: drawn.h + Math.abs(dy) + 2 * pad,
+      });
+    }
+    const now = this.cardSliding ? at : (this.cardNow() ?? at);
+    const r = guardCard({ ...this.cardInput(), card: { w: at.w, h: at.h } }, now, live);
+    if (r === "yield") {
+      this.yieldCard();
+    } else if (r.move) {
+      this.slideCard(r.x, r.y);
+    }
+  }
+
+  /** Sideways within its band the card eases across; to the other band it dips out and back rather than cross the body. */
+  private slideCard(x: number, y: number): void {
+    const at = this.cardRect;
+    const [label, name] = this.threatCard;
+    if (!at || !label || !name) {
+      return;
+    }
+    const dx = Math.round(x - at.x);
+    const dy = Math.round(y - at.y);
+    const next = { ...at, x: at.x + dx, y: at.y + dy };
+    this.cardRect = next;
+    this.band.open(next, 4 * services.layout.ui);
+    this.cardSliding = true;
+    const hop = Math.abs(dy) > at.h;
+    for (const o of [label, name]) {
+      if (hop) {
+        const alpha = o.alpha;
+        this.tweens.add({
+          targets: o,
+          alpha: 0,
+          duration: CARD_SLIDE_MS / 2,
+          onComplete: () => {
+            o.setPosition(Math.round(o.x + dx), Math.round(o.y + dy));
+            this.tweens.add({
+              targets: o,
+              alpha,
+              duration: CARD_SLIDE_MS / 2,
+              onComplete: () => {
+                this.cardSliding = false;
+              },
+            });
+          },
+        });
+        continue;
+      }
+      this.tweens.add({
+        targets: o,
+        x: Math.round(o.x + dx),
+        y: Math.round(o.y + dy),
+        duration: CARD_SLIDE_MS,
+        ease: "Sine.Out",
+        onComplete: () => {
+          this.cardSliding = false;
+        },
+      });
+    }
+  }
+
   private bodyPath(id: number | undefined): BodyPath {
     const L = services.layout;
     const u = L.ui;
@@ -1790,13 +1905,24 @@ export class HudScene extends Phaser.Scene implements HudApi {
       return out;
     }
     const cr = c.r * run.zoom;
-    const half = Math.max(cr, 6 * u);
+    const cx = (c.x - run.camX) * run.zoom + L.w / 2;
+    const cy = (c.y - run.camY) * run.zoom + L.h / 2;
+    const drawn = this.play?.bodyBox(c.id) ?? { x: cx - cr, y: cy - cr, w: 2 * cr, h: 2 * cr };
     const mark = 15 * textScale(2);
     const cam = this.camV;
-    for (let t = 0; t <= CARD_LIFE + 1e-6; t += 0.1) {
-      const sx = (c.x + (c.vx - cam.x) * t - run.camX) * run.zoom + L.w / 2;
-      const sy = (c.y + (c.vy - cam.y) * t - run.camY) * run.zoom + L.h / 2;
-      out.body.push({ x: sx - half, y: sy - cr, w: 2 * half, h: 2 * cr });
+    const pop = this.cardSize;
+    for (let t = 0; t <= PATH_AHEAD + 1e-6; t += 0.1) {
+      const dx = (c.vx - cam.x) * t * run.zoom;
+      const dy = (c.vy - cam.y) * t * run.zoom;
+      const sx = cx + dx;
+      const sy = cy + dy;
+      const grow = t <= POP_IN ? 0.3 : 0;
+      out.body.push({
+        x: drawn.x + dx - pop.w * grow,
+        y: drawn.y + dy - pop.h * grow,
+        w: drawn.w + 2 * pop.w * grow,
+        h: drawn.h + 2 * pop.h * grow,
+      });
       if (t <= MARK_LIFE) {
         const my = sy - cr * 1.3;
         out.mark.push({ x: sx - 4 * u, y: my - mark / 2 - 2 * u, w: 8 * u, h: mark + 4 * u });

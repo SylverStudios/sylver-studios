@@ -97,10 +97,10 @@ describe("class card placement", () => {
     coversNothing(rotifer);
   });
 
-  it("stays up when the body only passes through the band and goes low only when it fills the top", () => {
+  it("keeps clear of every sample of the course: low when the body passes the band, beside it when there is room", () => {
     const { keep: _keep, ...base } = PHONE;
     const passing = planAgainstPath(base, [SWIMMER], { body: band(0, 560, 1179, -60), mark: [] });
-    expect(passing.band).toBe("upper");
+    expect(passing.band).toBe("lower");
     const filling = planAgainstPath(base, [SWIMMER], { body: band(0, 300, 1179, 4), mark: [] });
     expect(filling.band).toBe("lower");
     const beside = planAgainstPath(base, [SWIMMER], {

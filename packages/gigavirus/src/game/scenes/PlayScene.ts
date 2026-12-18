@@ -92,6 +92,12 @@ const DISH_RELEASE: Readonly<Record<DishAttackKind, string>> = {
 };
 export const THUMB_CSS = 24;
 
+/** Creatures' drawn bodies on screen: hunters mid-tell, and the rest. */
+export interface BodyBoxes {
+  telling: Array<ViewRect>;
+  rest: Array<ViewRect>;
+}
+
 function swimHint(mode: SteerMode): string {
   return services.layout.touch
     ? `${mode === "fixed" ? "Hold the stick to swim." : "Drag anywhere to swim."} Eat what is smaller than you.`
@@ -672,6 +678,39 @@ export class PlayScene extends Phaser.Scene {
   /** The touch control zones (stick, DASH, prompt) as of the last simulated frame, in screen fractions. */
   controlZonesNow(): ReadonlyArray<ViewZone> {
     return this.zonesNow;
+  }
+
+  /** A creature's body as drawn (outline included), in screen pixels; null when it is not drawn. */
+  bodyBox(id: number): ViewRect | null {
+    const v = this.creatures.get(id);
+    if (!v || !v.body.visible) {
+      return null;
+    }
+    const a = v.outline.visible ? v.outline.getBounds() : v.body.getBounds();
+    const b = v.body.getBounds();
+    const x0 = Math.min(a.x, b.x);
+    const y0 = Math.min(a.y, b.y);
+    const x1 = Math.max(a.right, b.right);
+    const y1 = Math.max(a.bottom, b.bottom);
+    const { w, h } = services.layout;
+    const sx = (x: number) => (x - run.camX) * run.zoom + w / 2;
+    const sy = (y: number) => (y - run.camY) * run.zoom + h / 2;
+    return { x: sx(x0), y: sy(y0), w: (x1 - x0) * run.zoom, h: (y1 - y0) * run.zoom };
+  }
+
+  /** Drawn bodies of every creature on screen but one, split into hunters mid-tell and the rest. */
+  bodyBoxes(except: number | undefined): BodyBoxes {
+    const out: BodyBoxes = { telling: [], rest: [] };
+    for (const c of this.sim.creatures) {
+      if (!c.alive || c.id === except) {
+        continue;
+      }
+      const b = this.bodyBox(c.id);
+      if (b) {
+        (c.telegraph > 0 ? out.telling : out.rest).push(b);
+      }
+    }
+    return out;
   }
 
   /** Where the camera is aimed this frame, without shake. */

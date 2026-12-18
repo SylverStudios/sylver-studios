@@ -14,6 +14,8 @@ export interface ThreatCardInput {
   controls: ReadonlyArray<Box>;
   /** The swimmer's centre and the distance no part of the card may come nearer than. */
   swimmer: { x: number; y: number; clear: number };
+  /** Where the card is now, when it has to move: the nearest clear spot wins over the usual order. */
+  near?: { x: number; y: number };
 }
 
 /** Where the announced body will be while the card is up, and its "!" while that shows, sampled evenly. */
@@ -70,7 +72,7 @@ export function planThreatCard(i: ThreatCardInput): ThreatCardPlan {
   const cx = view.x + view.w / 2 - card.w / 2;
   const top = i.hudBottom + gap;
   const upper = at(cx, top);
-  if (fits(upper)) {
+  if (!i.near && fits(upper)) {
     return { band: "upper", x: upper.x, y: upper.y };
   }
 
@@ -88,7 +90,7 @@ export function planThreatCard(i: ThreatCardInput): ThreatCardPlan {
   }
   sides.sort((a, b) => Math.abs(a.x - upper.x) - Math.abs(b.x - upper.x));
   const side = sides.find(fits);
-  if (side) {
+  if (!i.near && side) {
     return { band: "shifted", x: side.x, y: side.y };
   }
 
@@ -99,6 +101,23 @@ export function planThreatCard(i: ThreatCardInput): ThreatCardPlan {
     }
   }
   const lower = at(cx, Math.max(top, floor - card.h));
+  const from = i.near;
+  if (from) {
+    const lowSides = [left, right, ...sides.map((b) => b.x)].map((x) => at(x, lower.y));
+    const spots: Array<[ThreatCardPlan["band"], Box]> = [
+      ["upper", upper],
+      ...sides.map((b): [ThreatCardPlan["band"], Box] => ["shifted", b]),
+      ...[lower, ...lowSides].map((b): [ThreatCardPlan["band"], Box] => ["lower", b]),
+    ];
+    const free = spots.filter(([, b]) => fits(b));
+    const d = (b: Box) => Math.hypot(b.x - from.x, b.y - from.y);
+    free.sort(([, a], [, b]) => d(a) - d(b));
+    const best = free[0];
+    if (best) {
+      return { band: best[0], x: best[1].x, y: best[1].y };
+    }
+    return { band: "forced", x: from.x, y: from.y };
+  }
   if (fits(lower)) {
     return { band: "lower", x: lower.x, y: lower.y };
   }
@@ -112,31 +131,39 @@ export function planThreatCard(i: ThreatCardInput): ThreatCardPlan {
   return { band: "forced", x: best.x, y: best.y };
 }
 
-/** The share of the card's life the announced body must spend under the centred card before the card goes low. */
-export const FILLS_TOP = 0.5;
-
 /**
  * Placement against the announced body's course while the card is up (`body`, sampled evenly) and its "!" while
- * that shows (`mark`): beside both in the upper band if it can; else beside the body alone (the mark then takes a
- * shoulder); else centred in the upper band when the body only passes through it; low only when the body fills the
- * top for at least half the card's life.
+ * that shows (`mark`), so that no sample of either meets the card: clear of other bodies too if it can (`others`),
+ * then clear of the course alone. The planner's own order applies: centred, beside, then the low band. Forced when
+ * nothing clears the course; the live guard then moves the card or lets the name go.
  */
 export function planAgainstPath(
   i: Omit<ThreatCardInput, "keep">,
   keep: ReadonlyArray<Box>,
   path: BodyPath,
+  others: ReadonlyArray<Box> = [],
 ): ThreatCardPlan {
-  const high = (p: ThreatCardPlan) => p.band === "upper" || p.band === "shifted";
-  const withMark = planThreatCard({ ...i, keep: [...keep, ...path.body, ...path.mark] });
-  if (high(withMark)) {
-    return withMark;
+  const course = [...keep, ...path.body, ...path.mark];
+  const tidy = planThreatCard({ ...i, keep: [...course, ...others] });
+  if (tidy.band !== "forced") {
+    return tidy;
   }
-  const bodyOnly = planThreatCard({ ...i, keep: [...keep, ...path.body] });
-  if (high(bodyOnly)) {
-    return bodyOnly;
+  return planThreatCard({ ...i, keep: course });
+}
+
+/**
+ * The live guard, run every frame the card is up: `at` is where the card is (or is sliding to), `live` the announced
+ * body as drawn (with a short look ahead) and any hunter mid-tell. Stay while none meets the card; otherwise the
+ * nearest clear spot to slide to, or yield when there is none.
+ */
+export function guardCard(
+  i: ThreatCardInput,
+  at: Box,
+  live: ReadonlyArray<Box>,
+): { move: false } | { move: true; x: number; y: number } | "yield" {
+  if (!live.some((b) => hits(b, at))) {
+    return { move: false };
   }
-  const open = planThreatCard({ ...i, keep });
-  const at = { x: open.x, y: open.y, w: i.card.w, h: i.card.h };
-  const under = path.body.filter((b) => b.w > 0 && hits(b, at)).length;
-  return open.band === "upper" && under < path.body.length * FILLS_TOP ? open : withMark;
+  const p = planThreatCard({ ...i, keep: [...i.keep, ...live], near: { x: at.x, y: at.y } });
+  return p.band === "forced" ? "yield" : { move: true, x: p.x, y: p.y };
 }
