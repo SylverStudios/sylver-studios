@@ -11,6 +11,7 @@ import { anchorFieldDepth, anchorFieldRadius } from "../../sim/fields.ts";
 import { clamp, len, TAU } from "../../sim/math.ts";
 import type { Creature, ViewRect } from "../../sim/types.ts";
 import { run } from "../run.ts";
+import { crossCueLook, rippleAt, slitAt, wardenEye } from "../render/wardenCues.ts";
 import { hud } from "../scenes/hudBus.ts";
 import type { PlayHandle } from "../audio/audio.ts";
 import { haptic, services } from "../services.ts";
@@ -29,6 +30,10 @@ const HOT = 0xff_f4_c8;
 const PRACTICE = { text: "PRACTICE ZAP", band: 0.3 } as const;
 const SEP = 0x14_0c_2a;
 const SAFE = 0x3d_f5_c8;
+const EYE_WHITE = 0xe4_fa_ff;
+const INK = 0x0b_06_18;
+/** Seconds the payment flash holds on the crossing point. */
+const PAY_FLASH = 0.32;
 const WARDEN_COLORS = [0x8f_7f_e8, 0x5c_e6_ff, 0xc8_fa_ff, 0xff_6f_c0, 0xff_ff_ff];
 
 interface Bolt {
@@ -62,6 +67,7 @@ export class CortexFx implements StageFx {
   private frame = 0;
   private zapsShown = 0;
   private sweep = 0;
+  private readonly payFlashes: Array<{ x: number; y: number; age: number }> = [];
 
   constructor(api: StageFxApi) {
     this.api = api;
@@ -101,7 +107,9 @@ export class CortexFx implements StageFx {
       this.drawArcs(view);
       this.drawLane();
       this.drawWarden();
+      this.drawCrossCue();
     }
+    this.drawPayFlashes(dtReal);
     this.drawBolts(dtReal);
     this.sweep -= dtReal;
     if (this.sweep <= 0) {
@@ -388,6 +396,106 @@ export class CortexFx implements StageFx {
       g.fillCircle(arc.ax, arc.ay, w * 1.4);
       g.fillCircle(arc.bx, arc.by, w * 1.4);
     }
+    this.drawRipple(arc, mx, my, w);
+  }
+
+  /** At her crossing's lock a bright ripple runs from her line's centre out to both its ends. */
+  private drawRipple(arc: Arc, mx: number, my: number, w: number): void {
+    const sim = this.api.sim;
+    const cue = wardenOf(sim.boss)?.crossCue();
+    if (!cue || cue.arc !== arc.id) {
+      return;
+    }
+    const look = crossCueLook(cue.first);
+    const age = sim.time - cue.at;
+    const head = rippleAt(age, look);
+    if (head === null) {
+      return;
+    }
+    const g = this.over;
+    const a = look.alpha * (1 - age / look.ripple) * this.fade;
+    const tail = Math.max(0, head - 0.3);
+    for (const [ex, ey] of [
+      [arc.ax, arc.ay],
+      [arc.bx, arc.by],
+    ]) {
+      const x0 = mx + (ex - mx) * tail;
+      const y0 = my + (ey - my) * tail;
+      const x1 = mx + (ex - mx) * head;
+      const y1 = my + (ey - my) * head;
+      g.lineStyle(w * look.width, CYAN, 0.45 * a);
+      g.lineBetween(x0, y0, x1, y1);
+      g.lineStyle(w * look.width * 0.45, WHITE, a);
+      g.lineBetween(x0, y0, x1, y1);
+      g.fillStyle(WHITE, a);
+      g.fillCircle(x1, y1, w * look.width * 0.6);
+    }
+  }
+
+  /** From her crossing's lock through its rush, her pupil is a frozen slit (a stand-in drawn over the sheet's eye). */
+  private drawCrossCue(): void {
+    const sim = this.api.sim;
+    const c = sim.bossCreature();
+    const cue = wardenOf(sim.boss)?.crossCue();
+    if (!c || !c.alive || !cue) {
+      return;
+    }
+    const look = crossCueLook(cue.first);
+    const eye = wardenEye(c);
+    const g = this.over;
+    const f = this.fade;
+    if (look.halo > 0) {
+      const pulse = 0.75 + 0.25 * Math.sin(this.time * 18);
+      g.fillStyle(ICE, 0.35 * look.halo * pulse * f);
+      g.fillCircle(eye.x, eye.y, eye.r * 2.2);
+      g.lineStyle(Math.max(this.px(1.5), eye.r * 0.22), ICE, look.halo * f);
+      g.strokeCircle(eye.x, eye.y, eye.r * 1.5);
+    }
+    g.fillStyle(EYE_WHITE, f);
+    g.fillCircle(eye.x, eye.y, eye.r * 0.98);
+    const shut = slitAt(sim.time - cue.at, look);
+    const half = eye.r * (0.42 + (look.slit - 0.42) * shut);
+    const long = eye.r * (0.42 + 0.46 * shut);
+    const ux = Math.cos(eye.facing);
+    const uy = Math.sin(eye.facing);
+    g.fillStyle(INK, f);
+    g.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU;
+      const along = Math.cos(a) * half;
+      const across = Math.sin(a) * long;
+      const x = eye.x + ux * along - uy * across;
+      const y = eye.y + uy * along + ux * across;
+      if (i === 0) {
+        g.moveTo(x, y);
+      } else {
+        g.lineTo(x, y);
+      }
+    }
+    g.closePath();
+    g.fillPath();
+  }
+
+  /** The payment's flash, held on the crossing point her rush paid at. */
+  private drawPayFlashes(dtReal: number): void {
+    const g = this.over;
+    const p = this.api.sim.player;
+    let w = 0;
+    for (const fl of this.payFlashes) {
+      fl.age += dtReal;
+      const u = fl.age / PAY_FLASH;
+      if (u >= 1) {
+        continue;
+      }
+      this.payFlashes[w++] = fl;
+      const k = 1 - u;
+      const r = this.px(10) + (p.r * 1.4 + this.px(16)) * Math.sqrt(u);
+      g.fillStyle(ICE, 0.45 * k * k);
+      g.fillCircle(fl.x, fl.y, r);
+      g.fillStyle(WHITE, k * k);
+      g.fillCircle(fl.x, fl.y, r * 0.45);
+    }
+    this.payFlashes.length = w;
   }
 
   private drawLine(arc: Arc): void {
@@ -959,7 +1067,7 @@ export class CortexFx implements StageFx {
     api.cam.addTrauma(0.5);
     api.cam.addPunch(0.03);
     api.hitStop(60);
-    api.flash(0.18, ICE);
+    this.payFlashes.push({ x: e.x, y: e.y, age: 0 });
     api.ca.v = Math.max(api.ca.v, 0.012);
     api.rings.add({
       x: bx,
