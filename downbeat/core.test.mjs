@@ -27,19 +27,27 @@ test("early press locks the cue but delays contact, and never repeats", () => {
   assert.equal(game.view().cues[0].linked, true);
 });
 
-test("late grace acknowledges immediately and resolves once at the next sixteenth note", () => {
-  const game = start();
-  const [guard] = game.view().cues;
-  hit(game, guard, LATE_MS - 0.005);
-  assert.equal(events(game, "input").at(-1).accepted, true);
-  assert.equal(events(game, "hit").length, 0);
-  assert.equal(events(game, "enemy").length, 0);
-  game.advance(guard.dueMs + BEAT_MS / 4);
-  assert.equal(events(game, "hit").at(-1).ms, guard.dueMs + BEAT_MS / 4);
-  assert.equal(events(game, "miss").length, 0);
-  assert.equal(game.view().cues[0].kind, "echo");
-  assert.equal(game.view().cues[0].dueMs, 6 * BEAT_MS);
-  assert.equal(game.press("w"), false);
+test("both late subdivisions acknowledge immediately without moving the downstream cue", () => {
+  for (const [offset, grid] of [
+    [105, 0.25],
+    [130, 0.375],
+    [LATE_MS - 0.005, 0.375],
+  ]) {
+    const game = start();
+    const [guard] = game.view().cues;
+    hit(game, guard, offset);
+    const resolveMs = guard.dueMs + BEAT_MS * grid;
+    assert.equal(events(game, "input").at(-1).resolveMs, resolveMs);
+    assert.equal(game.view().cues[0].signal, "locked");
+    assert.equal(events(game, "hit").length, 0);
+    assert.equal(events(game, "enemy").length, 0);
+    game.advance(resolveMs);
+    assert.equal(events(game, "hit").at(-1).ms, resolveMs);
+    assert.equal(events(game, "miss").length, 0);
+    assert.equal(game.view().cues[0].kind, "echo");
+    assert.equal(game.view().cues[0].dueMs, 6 * BEAT_MS);
+    assert.equal(game.press("w"), false);
+  }
 });
 
 test("the half-open deadline lands the enemy blow before a recovery cue", () => {
@@ -47,6 +55,7 @@ test("the half-open deadline lands the enemy blow before a recovery cue", () => 
   const [guard] = game.view().cues;
   game.advance(guard.dueMs + LATE_MS);
   assert.equal(game.press("w"), false);
+  assert.equal(events(game, "input").at(-1).reason, "late");
   assert.equal(game.view().hp, 91);
   assert.deepEqual(
     game
@@ -85,13 +94,13 @@ test("a full human relay opens an optional fill; forged ally input has no effect
 });
 
 test("parry opens F at the boss; a missed parry opens G at the injured ally on the same beat", () => {
-  const outcomes = [-150, 105, null].map((offset) => {
+  const outcomes = [-150, 130, null].map((offset) => {
     const game = start({ humans: 3 });
     const [guard] = game.view().cues;
     if (offset !== null) {
       hit(game, guard, offset);
     }
-    game.advance(guard.dueMs + BEAT_MS / 4);
+    game.advance(guard.dueMs + (3 * BEAT_MS) / 8);
     const [response] = game.view().cues;
     game.advance(response.dueMs);
     const alternative = response.key === "f" ? "g" : "f";
@@ -107,7 +116,7 @@ test("parry opens F at the boss; a missed parry opens G at the injured ally on t
       ["g", "tank", 6 * BEAT_MS],
     ],
   );
-  assert.ok(outcomes.every(({ bornMs, dueMs }) => dueMs - bornMs > 850));
+  assert.ok(outcomes.every(({ bornMs, dueMs }) => dueMs - bornMs > 830));
 });
 
 test("the next guard never masks a fill still waiting on late resolution", () => {
@@ -125,7 +134,7 @@ test("the next guard never masks a fill still waiting on late resolution", () =>
   assert.equal(fill.kind, "weapon");
   hit(game, fill, LATE_MS - 0.005);
   assert.equal(game.view().cues.length, 1);
-  game.advance(fill.dueMs + BEAT_MS / 4);
+  game.advance(fill.dueMs + (3 * BEAT_MS) / 8);
   assert.equal(events(game, "hit").at(-1).id, fill.id);
   assert.equal(game.view().cues.length, 0);
   game.advance(19.5 * BEAT_MS);
@@ -145,6 +154,24 @@ function run(options, policy, offset = -90) {
   }
   return game.snapshot();
 }
+
+test("constant +130 ms can clear every solo role; slow cue-blind key guesses cannot", () => {
+  for (const boss of ["gate", "moth"]) {
+    for (const role of ["tank", "healer", "archer"]) {
+      const late = run({ boss, role }, () => true, 130);
+      assert.equal(late.phase, "won", `${boss} ${role} +130ms`);
+      const keys = { tank: "qw", healer: "f", archer: "op" }[role];
+      for (const interval of [360, 400, BEAT_MS]) {
+        const game = start({ boss, role });
+        for (let i = 1; i * interval < 100_000 && game.view().phase === "playing"; i++) {
+          game.advance(i * interval);
+          game.press(keys[(i - 1) % keys.length]);
+        }
+        assert.equal(game.view().phase, "lost", `${boss} ${role} ignores cues at ${interval}ms`);
+      }
+    }
+  }
+});
 
 test("all party sizes can clear normally without optional fills; no-input solo always loses", () => {
   for (const boss of ["gate", "moth"]) {

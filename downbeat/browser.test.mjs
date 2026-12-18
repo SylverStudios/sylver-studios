@@ -326,6 +326,30 @@ test(
       assert.equal(guardHits[0].ms, armed.cues[0].resolveMs);
       await send("Target.closeTarget", { targetId: otherTab });
 
+      await evaluate("playtest.reset({ seed: 42, humans: 1, manual: false })");
+      await until(
+        `(() => {
+        const state = playtest.state();
+        return state.ms >= state.beatMs * 4 + 130;
+      })()`,
+        "live clock reaches the extended late window",
+      );
+      await key("KeyW", "w", 87);
+      const lateInput = await evaluate(
+        'playtest.state().events.find(event => event.type === "input" && event.key === "w")',
+      );
+      assert.equal(lateInput.accepted, true, `live input at ${lateInput.offsetMs} ms is accepted`);
+      assert.ok(lateInput.offsetMs >= 130);
+      await until(
+        'playtest.state().events.some(event => event.type === "hit" && event.kind === "guard")',
+        "the extended late hit resolves",
+      );
+      const lateHit = await evaluate(
+        'playtest.state().events.find(event => event.type === "hit" && event.kind === "guard")',
+      );
+      assert.equal(lateHit.ms, lateInput.resolveMs);
+      assert.ok(Math.abs(lateHit.ms - lateHit.dueMs - live.beatMs * 0.375) < 1e-6);
+
       const approach = await evaluate(`(() => {
       const drawText = CanvasRenderingContext2D.prototype.fillText;
       let labels = [];
@@ -346,7 +370,7 @@ test(
           keyCount: keys.length,
           luminance: cap ? cap[0] + cap[1] + cap[2] : null,
           count: labels.map(({ text }) => text).filter(text => /^[1-4]$/.test(text)),
-          status: labels.map(({ text }) => text).filter(text => ["WAIT", "TAP", "LOCKED"].includes(text)),
+          status: labels.map(({ text }) => text).filter(text => ["WAIT", "TAP", "LOCKED", "LATE"].includes(text)),
           signal: cue?.signal || null,
         };
       };
@@ -405,7 +429,7 @@ test(
       await capture("08-rally");
       const soloOpen = await evaluate(`timingFrame(() => {
       const state = playtest.state();
-      playtest.step(state.cues[0].dueMs + 98 - state.ms);
+      playtest.step(state.cues[0].dueMs + 168 - state.ms);
     })`);
       assert.deepEqual(soloOpen.status, ["TAP"]);
       const soloLocked = await evaluate(
@@ -413,7 +437,7 @@ test(
       );
       assert.deepEqual(soloLocked.status, ["LOCKED"]);
       await capture("14-solo-late-lock");
-      const nextSolo = await evaluate("timingFrame(() => playtest.step(32))");
+      const nextSolo = await evaluate("timingFrame(() => playtest.step(28))");
       assert.deepEqual(nextSolo.status, ["TAP"]);
       assert.equal(nextSolo.keyCount, 1);
       assert.equal(await evaluate("playtest.state().cues[0].fillIndex"), 2);
@@ -463,12 +487,16 @@ test(
       await capture("10-branch-echo");
       const rescued = await evaluate(`(() => {
         const state = playtest.reset({ seed: 42, humans: 3, manual: true });
-        playtest.step(state.cues[0].dueMs + 150);
+        playtest.step(state.cues[0].dueMs + 205);
         const { key, target, dueMs } = playtest.state().cues[0];
         return { key, target, dueMs };
       })()`);
       assert.deepEqual(rescued, { key: "g", target: "tank", dueMs: matched.dueMs });
       await capture("11-branch-rescue");
+      const outside = await evaluate('timingFrame(() => playtest.press("w"))');
+      assert.ok(outside.status.includes("LATE"));
+      assert.equal(await evaluate("playtest.state().events.at(-1).accepted"), false);
+      await capture("17-outside-late");
       assert.deepEqual(errors, []);
       assert.deepEqual(
         requests.filter((url) => /^https?:/.test(url)),

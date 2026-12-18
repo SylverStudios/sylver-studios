@@ -36,6 +36,7 @@ let generation = 0;
 let cursor = 0;
 let reactions = [];
 let notice = null;
+let lateNotice = null;
 let finishAt = null;
 let liveReady = false;
 let pauseAt = null;
@@ -581,6 +582,12 @@ function render(presentMs = 0) {
   if (current) {
     arc(current, view, frames);
   }
+  if (lateNotice && view.ms - lateNotice.ms < 425) {
+    const point = points[lateNotice.target];
+    const x = point.markX + (point.markX > W / 2 ? -88 : 88);
+    rect(x - 26, point.markY - 10, 52, 20, "#281b31");
+    words("LATE", x, point.markY, 13, "#ffc4a4");
+  }
   displayStatus(view);
   if (pauseAt !== null) {
     rect(0, 53, W, H - 53, "#160f2778");
@@ -633,10 +640,10 @@ function drain() {
         notice = null;
       }
       if (!manual) {
-        const at =
-          item.offsetMs <= 1e-7 ? item.ms - item.offsetMs : item.ms - item.offsetMs + BEAT_MS / 4;
-        audio.cue(roleSounds[item.kind], at, { grade: item.grade });
+        audio.cue(roleSounds[item.kind], item.resolveMs, { grade: item.grade });
       }
+    } else if (item.type === "input" && item.human && item.reason === "late" && item.target) {
+      lateNotice = { ms: item.ms, target: item.target };
     } else if (
       item.type === "input" &&
       item.human &&
@@ -764,6 +771,7 @@ function startFight(options, test = false) {
   game = createFight(config);
   cursor = 0;
   notice = null;
+  lateNotice = null;
   finishAt = null;
   liveReady = false;
   pauseAt = null;

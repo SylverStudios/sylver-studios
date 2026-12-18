@@ -1,7 +1,9 @@
 export const BEAT_MS = 60_000 / 116;
 export const EARLY_MS = 185;
-export const LATE_MS = 120;
+export const LATE_MS = 180;
 export const PERFECT_MS = 70;
+const LATE_GRID = BEAT_MS / 4;
+const LATE_TAIL = (BEAT_MS * 3) / 8;
 export const ROLES = {
   tank: { name: "Tank", keys: ["q", "w"], color: "#f3b75e" },
   healer: { name: "Healer", keys: ["f", "g"], color: "#89e9bb" },
@@ -9,13 +11,14 @@ export const ROLES = {
 };
 export const BOSSES = {
   gate: { name: "The Bellwether", title: "I · THE SUNKEN BELL", hp: 590 },
-  moth: { name: "The Velvet Moth", title: "II · THE MIRROR SHAFT", hp: 600 },
+  moth: { name: "The Velvet Moth", title: "II · THE MIRROR SHAFT", hp: 595 },
 };
 const IDS = Object.keys(ROLES);
 const KEYS = Object.fromEntries(IDS.flatMap((id) => ROLES[id].keys.map((key) => [key, id])));
 const MAX_ROUNDS = 22;
 const EPS = 1e-7;
 const REFOCUS_MS = 350;
+const GUESS_RESET = BEAT_MS * 1.25;
 const OPENING = [2, 4, 5, "tank"];
 const CHARTS = {
   gate: [
@@ -70,8 +73,9 @@ export function createFight(options = {}) {
     ]),
   );
   const cadence = Object.fromEntries(
-    IDS.map((id) => [id, { last: -Infinity, slips: [], rushing: false }]),
+    IDS.map((id) => [id, { last: -Infinity, slips: [], guesses: [], holdMs: 0 }]),
   );
+  const expired = {};
   const events = [];
   const queue = [];
   const cues = new Map();
@@ -161,7 +165,8 @@ export function createFight(options = {}) {
         resolve(cue, false);
       }
     });
-    const trainingRescue = kind === "guard" && round === 5 && humanCount === 1 && lead === "healer";
+    const trainingRescue =
+      kind === "guard" && (round === 5 || round === 11) && humanCount === 1 && lead === "healer";
     if (!cue.human && !trainingRescue) {
       const offset = 28 + roll() * 32;
       schedule(dueMs - offset, () => judge(key, true));
@@ -253,6 +258,9 @@ export function createFight(options = {}) {
     }
 
     player.action = { ms, kind, outcome: success ? "hit" : "miss", target };
+    if (!success && cue.human) {
+      expired[actor] = cue;
+    }
     const initialHp = hp;
     shiftHealth(teamDelta, bossDamage);
     event(success ? "hit" : "miss", { ...result, damage: bossDamage, hpDelta: hp - initialHp });
@@ -297,7 +305,7 @@ export function createFight(options = {}) {
         openFill();
       }
       roundBeat += 8;
-      const fillTail = fillPlan ? (fillPlan.beats.at(-1) + 0.25) * BEAT_MS + 1 : 0;
+      const fillTail = fillPlan ? fillPlan.beats.at(-1) * BEAT_MS + LATE_TAIL + 1 : 0;
       schedule(Math.max(ms, fillTail, (roundBeat - 0.85) * BEAT_MS), nextRound);
     } else if (fillPlan && ++fillPlan.index < fillPlan.beats.length) {
       openFill();
@@ -313,8 +321,8 @@ export function createFight(options = {}) {
     const actor = KEYS[key];
     const player = players[actor];
     const actorCues = [...cues.values()].filter((item) => item.actor === actor);
-    const cue = actorCues.find((item) => item.key === key) ?? actorCues[0];
-    const offset = cue ? ms - cue.dueMs : null;
+    let cue = actorCues.find((item) => item.key === key) ?? actorCues[0];
+    let offset = cue ? ms - cue.dueMs : null;
     let reason =
       player.human === bot
         ? "unassigned"
@@ -327,26 +335,47 @@ export function createFight(options = {}) {
               : offset >= LATE_MS - EPS
                 ? "late"
                 : null;
+    const last = expired[actor];
+    if (
+      (reason === "unmatched" || reason === "early") &&
+      last?.key === key &&
+      ms - last.dueMs <= LATE_MS + 110
+    ) {
+      cue = last;
+      offset = ms - last.dueMs;
+      reason = "late";
+    }
     if (player.human && !bot) {
       const pace = cadence[actor];
-      if (ms - pace.last >= REFOCUS_MS) {
-        pace.rushing = false;
+      if (pace.holdMs && ms - pace.last >= pace.holdMs) {
+        pace.holdMs = 0;
+        pace.slips = [];
+        pace.guesses = [];
       }
       pace.last = ms;
-      pace.slips = pace.slips.filter((time) => ms - time < 700);
-      if (pace.rushing) {
+      if (pace.holdMs) {
         reason = "rushing";
-      } else if (reason) {
-        pace.slips.push(ms);
+      } else if (reason === "unmatched" || reason === "early") {
+        pace.slips = [...pace.slips.filter((time) => ms - time < 700), ms];
+        if (reason === "unmatched") {
+          pace.guesses = [...pace.guesses.filter((time) => ms - time < BEAT_MS * 3.3), ms];
+        }
         if (pace.slips.length >= 3) {
-          pace.rushing = true;
+          pace.holdMs = REFOCUS_MS;
+          reason = "rushing";
+        } else if (reason === "unmatched" && pace.guesses.length >= 3) {
+          pace.holdMs = GUESS_RESET;
           reason = "rushing";
         }
-      } else {
+      } else if (reason === null) {
         pace.slips = [];
+        pace.guesses = [];
       }
     }
     const grade = reason ? null : Math.abs(offset) <= PERFECT_MS + EPS ? "perfect" : "good";
+    const resolveMs = reason
+      ? null
+      : cue.dueMs + (offset <= EPS ? 0 : offset <= LATE_GRID + EPS ? LATE_GRID : LATE_TAIL);
     event("input", {
       key,
       actor,
@@ -358,6 +387,7 @@ export function createFight(options = {}) {
       reason,
       grade,
       offsetMs: offset,
+      resolveMs,
     });
     if (reason) {
       return false;
@@ -366,7 +396,7 @@ export function createFight(options = {}) {
     cue.armed = true;
     cue.offsetMs = offset;
     cue.grade = grade;
-    cue.resolveMs = offset <= EPS ? cue.dueMs : cue.dueMs + BEAT_MS / 4;
+    cue.resolveMs = resolveMs;
     if (cue.resolveMs <= ms + EPS) {
       resolve(cue, true);
     } else {
@@ -399,7 +429,7 @@ export function createFight(options = {}) {
     }
     const pace = cadence[cue.actor];
     const offset = ms - cue.dueMs;
-    const blocked = pace.rushing && ms - pace.last < REFOCUS_MS;
+    const blocked = ms - pace.last < pace.holdMs;
     return !blocked && offset >= -EARLY_MS - EPS && offset < LATE_MS - EPS ? "tap" : "wait";
   }
 

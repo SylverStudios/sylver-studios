@@ -33,9 +33,9 @@ playtest.state();
 
 Manual mode advances only on `step(ms)` and uses the live judge without sound. `state()` returns stage time, HP, player assignments and tallies, current cues, and cumulative events. `observation` summarizes just the visible cue; the wider snapshot, including cue deadlines, is for privileged verification rather than a blind playtest. Reset accepts `role: 'tank' | 'healer' | 'archer'`, `boss: 'gate' | 'moth'`, and `weapon: 'steady' | 'bright'`.
 
-At 116 BPM, one beat is approximately 517 ms. The live judge accepts a matching key from 185 ms before the contact up to, but not including, 120 ms after. Early presses lock once and land on contact. Late presses lock immediately and land at the next sixteenth-note subdivision, before the next role’s cue; an expired press cannot undo damage. The engine queues partner responses under the same timing rules.
+At 116 BPM, one beat is approximately 517 ms. The live judge accepts a matching key from 185 ms before contact up to, but not including, 180 ms after. Early presses lock once and land on contact. Late presses lock immediately and snap forward to a subdivision before the next cue. A just-expired press shows **Late** without undoing the outcome. The engine queues partner responses under the same timing rules.
 
-An early tap leaves the key hollow and reinforces **Wait**. Repeated stray presses also hold **Wait** until you stop tapping briefly. A matching accepted tap shows a check and **Locked** until its musical resolution.
+An early tap leaves the key hollow and reinforces **Wait**. A single stray tap is harmless; repeated guesses hold **Wait** until you leave a short gap and watch for the next cue. A matching accepted tap shows a check and **Locked** until its musical resolution.
 
 Switching tabs pauses the fight. On return, two pickup ticks play while the arena is still paused, then the score continues on the same eighth-note grid. With sound off, the two pickup lights provide the same warning.
 
