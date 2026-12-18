@@ -275,6 +275,8 @@ export interface Creature {
   timer: number;
   timer2: number;
   turn: number;
+  /** A shot's steady signed turn, radians a second (a Call net's curve); 0 flies straight. */
+  curve: number;
   /** A calm prey's wander steering (NaN until it first wanders); its displayed heading follows its velocity instead. */
   wander: number;
   wallTimer: number;

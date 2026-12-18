@@ -49,6 +49,7 @@ export const MIX_ROLES = {
   "sfx.macrophage.burst.charge": WARNING,
   "sfx.macrophage.volley.charge": WARNING,
   "sfx.macrophage.bud.charge": WARNING,
+  "sfx.macrophage.call": WARNING,
   "sfx.arc.charge": warning(16),
 
   "sfx.hit": DAMAGE,

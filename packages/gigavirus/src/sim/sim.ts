@@ -190,6 +190,7 @@ function blankCreature(species: SpeciesDef): Creature {
     timer: 0,
     timer2: 0,
     turn: 0,
+    curve: 0,
     wander: Number.NaN,
     wallTimer: 0,
     groupId: 0,
@@ -4874,6 +4875,7 @@ export class Sim {
     h.topSpeed = this.topSpeed();
     h.baseTop = this.baseTopSpeed();
     h.creatureSpeed = this.mods.creatureSpeedMult;
+    h.hazardLife = this.mods.hazardLifeMult;
     h.mealGain = this.efficiency() * this.stats.biomassMult;
     h.reversal = reversal;
     h.progress = this.progress();

@@ -1624,8 +1624,6 @@ export class PlayScene extends Phaser.Scene {
           this.surgeLine = { x: e.x, y: e.y, tx: e.tx, ty: e.ty, t: 0.85 };
           this.bossAlert?.stop();
           this.bossAlert = services.audio.play("sfx.enemy.alert", { rate: 0.7 });
-        } else if (e.kind === "bud") {
-          playOr("sfx.macrophage.bud.charge", "sfx.enemy.alert", {}, { rate: 1.2, volume: 0.6 });
         } else {
           services.audio.play("sfx.enemy.alert", { rate: 1.2, volume: 0.6 });
         }
@@ -1642,11 +1640,6 @@ export class PlayScene extends Phaser.Scene {
         }
         this.camDir.addTrauma(0.3);
         this.surgeLine = null;
-        break;
-      }
-      case "bossBud": {
-        playOr("sfx.macrophage.bud.release", "sfx.mote", {}, { rate: 0.8 });
-        this.particles.burst(e.x, e.y, 14, this.bossColors(), 120, 3, 0.5);
         break;
       }
       case "bossShrink": {

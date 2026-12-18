@@ -44,6 +44,8 @@ interface Mover {
   age: number;
   speed: number;
   turn: number;
+  /** A shot's steady signed turn, carried from its creature. */
+  curve: number;
   flow: number;
   fired: boolean;
 }
@@ -265,6 +267,7 @@ function veinWorld(
   const base = host.baseTop ?? host.topSpeed;
   const shotV = base * ANTIBODY.speedFactor;
   const shotR = antibodyRadius;
+  const life = host.hazardLife ?? 1;
   const movers: Array<Mover> = [];
   const add = (c: Creature, kind: MoverKind, wait: number, act: number): Mover => {
     const m: Mover = {
@@ -281,6 +284,7 @@ function veinWorld(
       age: c.age,
       speed: kind === "shot" ? c.timer2 || len(c.vx, c.vy) : 0,
       turn: kind === "shot" ? c.turn : 0,
+      curve: kind === "shot" ? c.curve : 0,
       flow: c.species.flowFactor ?? 1,
       fired: false,
     };
@@ -299,7 +303,12 @@ function veinWorld(
     } else if (kind === "lunge") {
       add(c, kind, telling ? left : 0, telling ? (q.dashTime ?? 0.4) : left);
     } else if (kind === "volley") {
-      add(c, kind, left, c === fresh ? (paramsOf(c, p.r).shotLife ?? ANTIBODY.life) : c.shotLife);
+      add(
+        c,
+        kind,
+        left,
+        (c === fresh ? (paramsOf(c, p.r).shotLife ?? ANTIBODY.life) : c.shotLife) * life,
+      );
     } else {
       add(c, kind, telling ? left : 0, telling ? (q.chaseTime ?? 2.5) : left);
     }
@@ -323,7 +332,7 @@ function veinWorld(
       continue;
     }
     if (o.species.hazard) {
-      add(o, "shot", 0, Math.max(0, o.lifetime));
+      add(o, "shot", 0, Math.max(0, o.lifetime) * life);
       continue;
     }
     const a = veinAttack(o);
@@ -559,6 +568,7 @@ function stepLive(
             age: 0,
             speed: shotV,
             turn: 1,
+            curve: 0,
             flow: SPECIES.antibody.flowFactor ?? 1,
             fired: true,
           });
@@ -625,6 +635,7 @@ function stepShot(s: Mover, body: PlayerBody, host: ThreatHost): boolean {
     const turn = (SPECIES.antibody.params.turnRate ?? 1.6) * s.turn * fade;
     s.h = approachAngle(s.h, Math.atan2(body.y - s.y, body.x - s.x), turn * dt);
   }
+  s.h += s.curve * dt;
   s.vx = Math.cos(s.h) * s.speed;
   s.vy = Math.sin(s.h) * s.speed;
   s.x += s.vx * dt;

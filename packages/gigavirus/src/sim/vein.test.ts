@@ -11,6 +11,8 @@ import { stageById } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, SimInput } from "./types.ts";
 import { CURRENT, currentAt, currentProfile, laneRadius } from "./vein.ts";
+import { veinRouteTaken } from "./veinExit.ts";
+import { fireAntibody } from "./antibody.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -384,6 +386,45 @@ function windUp(sim: Sim): boolean {
   return windup;
 }
 
+/** Whether a swimmer heading up past a Call net still takes her point, with the net on a given curve. */
+function netSwim(curve: number): number {
+  const sim = new Sim({ seed: 3, stageId: "vein" });
+  sim.clearCreatures();
+  sim.graceEnabled = false;
+  sim.setTouchInput(true);
+  sim.setPlayerRadius(58.61);
+  const p = sim.player;
+  p.x = 0;
+  p.y = 0;
+  p.vx = 0;
+  p.vy = 0;
+  sim.setView({ x: -1500, y: -1500, w: 3000, h: 3000 });
+  const host = sim.threatHost();
+  const v = (host.baseTop ?? host.topSpeed) * MACROPHAGE.callSpeed;
+  const net = fireAntibody(
+    (def, x, y, r) => sim.debugSpawn(def.id, x, y, r),
+    -420,
+    -500,
+    0,
+    v,
+    p.r * MACROPHAGE.callR,
+    0,
+    MACROPHAGE.callLife,
+    SPECIES.callNet,
+  );
+  net.curve = curve;
+  const route = {
+    points: [{ x: 1, y: 0 }],
+    take: p.r,
+    from: 0,
+    until: 0.5,
+    react: 0.4,
+    tail: 1.5,
+    away: { x: 0, y: 1000 },
+  };
+  return veinRouteTaken(host, route, undefined, true);
+}
+
 function missLunge(
   sim: Sim,
   seen: Array<SimEvent> = [],
@@ -739,6 +780,10 @@ describe("macrophage", () => {
     const sets: Array<number> = [];
     const caughtAt: Array<number> = [];
     for (let k = 0; k < 9; k++) {
+      mac["callTimer"] = 99;
+      const boss = sim.bossCreature()!;
+      boss.x = 0;
+      boss.y = 0;
       caughtAt.push(mac.sacsCaught());
       const over = missLunge(sim);
       expect(over?.type).toBe("bossOverextend");
@@ -754,37 +799,97 @@ describe("macrophage", () => {
     expect(sets).toEqual([2, 2, 2, 2, 3, 3, 4, 4, 4]);
   });
 
-  it("buds two real pairs of small recruits, then no more; each is gone after five seconds or in her body", () => {
+  it("calls at most two nets from the wall and buds no recruits; each net is hers and curves", () => {
     const sim = bossSim();
     sim.godMode = true;
-    let volley = 0;
-    const buds: Array<number> = [];
-    const seen = new Map<number, number>();
-    for (let i = 0; i < 60 * 45; i++) {
+    const boss = sim.bossCreature()!;
+    const windups: Array<{ x: number; y: number }> = [];
+    const fires: Array<number | undefined> = [];
+    const nets = new Map<number, [number, number]>();
+    for (let i = 0; i < 60 * 60; i++) {
       inward(sim, 500);
       for (const e of stepN(sim, 1)) {
-        if (e.type === "antibodyFire" && e.boss) {
-          volley = e.count;
+        if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "call") {
+          windups.push({ x: e.x, y: e.y });
         }
-        if (e.type === "bossBud") {
-          buds.push(e.count);
+        if (e.type === "antibodyFire" && e.kind === "call") {
+          expect(e.id).toBe(boss.id);
+          fires.push(e.cast);
         }
       }
       for (const c of sim.creatures) {
-        if (c.alive && c.species.id === "recruit") {
-          if (!seen.has(c.id)) {
-            seen.set(c.id, sim.time);
-            expect(c.r).toBeLessThanOrEqual(sim.player.r * MACROPHAGE.recruitRatio[1] + 1e-6);
-            expect(c.r).toBeLessThan(sim.player.r);
-          }
-          expect(sim.time - seen.get(c.id)!).toBeLessThanOrEqual(MACROPHAGE.recruitLife + dt);
+        expect(c.alive && c.species.id === "recruit").toBe(false);
+        if (c.alive && c.species.id === "callNet") {
+          expect(c.parentId).toBe(boss.id);
+          expect(macrophageOf(sim.boss)!.owns(c.id)).toBe(true);
+          nets.set(c.id, [nets.get(c.id)?.[0] ?? c.heading, c.heading]);
         }
       }
     }
-    expect(volley).toBe(0);
-    expect(buds).toEqual([MACROPHAGE.recruitCount, MACROPHAGE.recruitCount]);
-    expect(seen.size).toBe(MACROPHAGE.recruitPairs * MACROPHAGE.recruitCount);
-    expect(sim.creatures.some((c) => c.alive && c.species.id === "recruit")).toBe(false);
+    expect(fires.length).toBeGreaterThan(0);
+    expect(fires.length).toBeLessThanOrEqual(MACROPHAGE.callCount);
+    expect(nets.size).toBe(fires.length);
+    for (const w of windups) {
+      expect(Math.hypot(w.x, w.y)).toBeGreaterThan(sim.arenaR * 0.8);
+    }
+    for (const hs of nets.values()) {
+      expect(Math.abs(hs[1] - hs[0])).toBeGreaterThan(0.3);
+    }
+  });
+
+  it("opens no Call while no wall is on screen, and owes none for it", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const mac = macrophageOf(sim.boss)!;
+    let calls = 0;
+    for (let i = 0; i < 60 * 30; i++) {
+      inward(sim, 500);
+      sim.setView({ x: sim.player.x - 150, y: sim.player.y - 150, w: 300, h: 300 });
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "call") {
+          calls++;
+        }
+      }
+    }
+    expect(calls).toBe(0);
+    expect(mac["calls"]).toBe(0);
+  });
+
+  it("drops a Call whose net leaves no way out at its lock, and throws nothing", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const mac = macrophageOf(sim.boss)!;
+    const proof = mac["callExit"].bind(mac);
+    mac["callExit"] = (host: BossHost, call: never, wait: number, since: number) =>
+      wait < MACROPHAGE.callTell ? false : proof(host, call, wait, since);
+    let tells = 0;
+    let blocked = 0;
+    let nets = 0;
+    for (let i = 0; i < 60 * 40; i++) {
+      inward(sim, 500);
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "call") {
+          tells++;
+        }
+        if (e.type === "tellCancel" && e.id === boss.id && e.reason === "blocked") {
+          blocked++;
+        }
+        if (e.type === "antibodyFire" && e.kind === "call") {
+          nets++;
+        }
+      }
+    }
+    expect(tells).toBeGreaterThan(0);
+    expect(blocked).toBeGreaterThanOrEqual(tells);
+    expect(nets).toBe(0);
+    expect(sim.creatures.some((c) => c.alive && c.species.id === "callNet")).toBe(false);
+  });
+
+  it("projects a live Call net along its curve in every later escape check, not straight", () => {
+    expect(netSwim(0)).toBe(1);
+    expect(netSwim(MACROPHAGE.callTurn)).toBe(0);
   });
 
   it("never lunges at a swimmer who has no way out of it", () => {

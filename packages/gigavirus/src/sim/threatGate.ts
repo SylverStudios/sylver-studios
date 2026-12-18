@@ -34,6 +34,8 @@ export interface ThreatHost {
   /** The base top speed hostile pursuits and antibodies are scaled from, and the run's creature speed. */
   baseTop?: number;
   creatureSpeed?: number;
+  /** How many seconds each unit of a hazard's `lifetime` lasts this run (Resistance 5 stretches it). */
+  hazardLife?: number;
   /** Area she gains per unit area of an ordinary meal now, before Frenzy. */
   mealGain?: number;
   reversal: number;
