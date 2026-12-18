@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { services } from "../services.ts";
-import { BODY_PARTS, partFrame, partsAtLod } from "./bodyPartRules.ts";
+import { BODY_PARTS, TWITCH_REST_ALPHA, partFrame, shownParts } from "./bodyPartRules.ts";
 import type { BodyPartId, PartState } from "./bodyPartRules.ts";
 
 /** How long the one-shot states (snap, launched, fired) hold. */
@@ -43,13 +43,26 @@ export class BodyParts {
   private readonly sprites = new Map<BodyPartId, Phaser.GameObjects.Sprite>();
   private readonly timers = { snap: 0, launched: 0, fired: 0 };
 
-  constructor(scene: Phaser.Scene, root: Phaser.GameObjects.Container) {
+  constructor(
+    scene: Phaser.Scene,
+    private readonly root: Phaser.GameObjects.Container,
+  ) {
     for (const id of BODY_PARTS) {
       const info = services.art.get(`body.mut.${id}`);
       const s = scene.add.sprite(0, 0, info.tex, 0).setVisible(false);
       root.add(s);
       this.sprites.set(id, s);
     }
+  }
+
+  private alpha(id: BodyPartId, s: PartState, dashing: boolean, t: number): number {
+    if (id === "twitch") {
+      return dashing ? 1 : TWITCH_REST_ALPHA;
+    }
+    if (id === "metabolism" && s.frenzy > 0) {
+      return 0.65 + 0.35 * Math.sin(t * 9) * s.frenzy;
+    }
+    return 1;
   }
 
   onEvent(e: SimEvent): void {
@@ -81,25 +94,21 @@ export class BodyParts {
       frenzy:
         sim.player.frenzyT > 0 ? sim.player.frenzyT / Math.max(sim.stats.frenzyWindow, 0.01) : 0,
     };
-    const held = BODY_PARTS.filter((id) => partFrame(id, state, this.timers) >= 0);
-    const shown = new Set(partsAtLod(held, diameterPx));
-    for (const id of BODY_PARTS) {
-      const s = this.sprites.get(id);
+    const shown = visible ? shownParts(state, this.timers, diameterPx) : [];
+    for (const s of this.sprites.values()) {
+      s.setVisible(false);
+    }
+    for (const part of shown) {
+      const s = this.sprites.get(part.id);
       if (!s) {
         continue;
       }
-      const frame = partFrame(id, state, this.timers);
-      const on = visible && frame >= 0 && shown.has(id);
-      s.setVisible(on);
-      if (!on) {
-        continue;
-      }
-      const info = services.art.get(`body.mut.${id}`);
-      s.setFrame(frame);
+      const info = services.art.get(`body.mut.${part.id}`);
+      s.setVisible(true);
+      s.setFrame(part.frame);
       s.setScale(bodyNative / info.bodyRadius);
-      s.setAlpha(
-        id === "metabolism" && state.frenzy > 0 ? 0.65 + 0.35 * Math.sin(t * 9) * state.frenzy : 1,
-      );
+      s.setAlpha(this.alpha(part.id, state, sim.player.lungeActive > 0, t));
+      this.root.bringToTop(s);
     }
   }
 }

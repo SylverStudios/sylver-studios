@@ -19,6 +19,7 @@ import {
   textScale,
   titleRoom,
 } from "../ui/widgets.ts";
+import { SHIMMER_SIZE, shimmerPoint } from "../ui/legendaryShimmer.ts";
 import { MenuView } from "../ui/menuView.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { activePlay } from "./PlayScene.ts";
@@ -33,6 +34,9 @@ const RARITY_COLOR: Record<Rarity, number> = {
   legendary: COLORS.legendary,
   evolution: COLORS.evolution,
 };
+
+/** Sparkles that sweep a Legendary card's frame as it lands. */
+const SHIMMER_SPARKS = 3;
 
 interface Card {
   def: MutationDef;
@@ -777,14 +781,32 @@ export class DraftScene extends Phaser.Scene {
   private revealLegendary(root: Phaser.GameObjects.Container, w: number, h: number): void {
     services.audio.play("sfx.draft.reveal.legendary");
     const info = services.art.get("fx.card.legendary.reveal");
-    const fx = this.add.sprite(0, 0, info.tex, 0).setBlendMode(Phaser.BlendModes.ADD);
-    fx.setDisplaySize(w, h);
-    root.add(fx);
-    if (info.anim) {
-      fx.play(info.anim);
-      fx.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => fx.destroy());
-    } else {
-      fx.destroy();
+    if (!info.anim) {
+      return;
+    }
+    const u = services.layout.ui;
+    for (let i = 0; i < SHIMMER_SPARKS; i++) {
+      const fx = this.add.sprite(0, 0, info.tex, 0).setBlendMode(Phaser.BlendModes.ADD);
+      fx.setDisplaySize(SHIMMER_SIZE * u, SHIMMER_SIZE * u).setVisible(false);
+      root.addAt(fx, 2);
+      const sweep = { k: 0 };
+      this.tweens.add({
+        targets: sweep,
+        k: 1,
+        delay: i * 90,
+        duration: 900,
+        ease: "Sine.InOut",
+        onStart: () => {
+          const p = shimmerPoint(w / u, h / u, 0);
+          fx.setPosition(p.x * u, p.y * u).setVisible(true);
+          fx.play({ key: info.anim, repeat: -1 });
+        },
+        onUpdate: () => {
+          const p = shimmerPoint(w / u, h / u, sweep.k);
+          fx.setPosition(p.x * u, p.y * u);
+        },
+        onComplete: () => fx.destroy(),
+      });
     }
   }
 
