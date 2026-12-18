@@ -8,6 +8,12 @@ import { padArtScale } from "../input/touchDash.ts";
 import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
 import { planBankedPips } from "../ui/bankedPips.ts";
+import { CardBand } from "../ui/cardBand.ts";
+import { placeMark } from "../ui/markPlace.ts";
+import type { MarkSide } from "../ui/markPlace.ts";
+import { guardCard, planAgainstPath, popScale } from "../ui/threatCard.ts";
+import { placeToast, toastCovers } from "../ui/toastPlace.ts";
+import type { BodyPath, Disk, ThreatCardInput } from "../ui/threatCard.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import type { Box } from "../ui/fitPlan.ts";
@@ -17,7 +23,7 @@ import { showUnlockToast } from "../ui/toast.ts";
 import { COLORS, nine, pixelText, textScale, titleRoom, touchReach } from "../ui/widgets.ts";
 import { registerHud } from "./hudBus.ts";
 import type { CalloutKind, HudApi } from "./hudBus.ts";
-import { activePlay } from "./PlayScene.ts";
+import { THUMB_CSS, activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
 
 function box(o: { getBounds(): Phaser.Geom.Rectangle }): Box {
@@ -71,6 +77,7 @@ interface Mark {
   id: number;
   text: Phaser.GameObjects.BitmapText;
   age: number;
+  side?: MarkSide;
 }
 
 interface KillerTag extends Mark {
@@ -94,6 +101,13 @@ interface CalloutSlot {
   exit: Phaser.Tweens.Tween;
 }
 
+interface ToastReq {
+  kind: string;
+  name: string;
+  color: number;
+  icon: string;
+}
+
 interface PopBatch {
   x: number;
   y: number;
@@ -103,6 +117,17 @@ interface PopBatch {
 }
 
 const CALLOUT_MIN_HOLD = 600;
+const MARK_LIFE = 0.9;
+/** Every card stays fully readable at least this long, in seconds; placement looks this far along the body's course. */
+const MIN_READ = 1.2;
+/** The least margin the card keeps from the sides of the safe area, in CSS pixels. */
+const CARD_EDGE_CSS = 6;
+/** The class card's life on screen: 1.5 s held, then a 0.35 s fade. */
+const CARD_MS = 1850;
+/** How far ahead the live guard looks along the announced body's course, in seconds. */
+const GUARD_AHEAD = 0.2;
+const CARD_SLIDE_MS = 140;
+const SWIMMER_CLEAR_CSS = 110;
 const GROWTH_STALE_MS = 3000;
 const POP_BATCH_MS = 150;
 const POP_BATCH_MAX = 60;
@@ -190,7 +215,19 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private calloutQueue: Array<CalloutReq> = [];
   private growthSlot: Phaser.GameObjects.BitmapText | null = null;
   private growthQueue: Array<CalloutReq> = [];
+  private growthReq: CalloutReq | null = null;
   private tally: Phaser.GameObjects.BitmapText | null = null;
+  private tallyReq: CalloutReq | null = null;
+  private heldScore: CalloutReq | null = null;
+  private band = new CardBand<CalloutReq, CalloutReq, ToastReq>();
+  private cardRect: Box | null = null;
+  private cardId: number | undefined = undefined;
+  private cardSize = { w: 0, h: 0 };
+  private cardSliding = false;
+  private cardEndsAt = 0;
+  private toastReqs = new Map<Phaser.GameObjects.Container, ToastReq>();
+  private camLast: { x: number; y: number } | null = null;
+  private camV = { x: 0, y: 0 };
   private batch: PopBatch | null = null;
   private partPointer = 0;
 
@@ -210,7 +247,19 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.calloutQueue = [];
     this.growthSlot = null;
     this.growthQueue = [];
+    this.growthReq = null;
     this.tally = null;
+    this.tallyReq = null;
+    this.heldScore = null;
+    this.band = new CardBand();
+    this.cardRect = null;
+    this.cardId = undefined;
+    this.cardSize = { w: 0, h: 0 };
+    this.cardSliding = false;
+    this.cardEndsAt = 0;
+    this.toastReqs = new Map();
+    this.camLast = null;
+    this.camV = { x: 0, y: 0 };
     this.batch = null;
     this.partPointer = 0;
     this.toasts = [];
@@ -333,7 +382,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     return { x: f.x, w: f.w, y: f.y, compact: f.compact };
   }
 
-  private fitTop(): HudFit {
+  private fitTop(multW?: number): HudFit {
     const L = services.layout;
     const u = L.ui;
     const full = services.art.get("ui.capsid.full");
@@ -345,7 +394,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     this.scoreW = Math.max(this.scoreW, this.scoreText.displayWidth);
     this.multW = Math.max(this.multW, this.multText.text ? this.multText.displayWidth : 0);
-    this.hudFit = fitHud({
+    const fit = fitHud({
       w: L.w,
       h: L.h,
       safe: L.safe,
@@ -361,13 +410,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
       label: { w: this.levelText.displayWidth, h: this.levelText.displayHeight },
       score: { w: this.scoreW, h: this.scoreText.displayHeight },
       line: this.levelText.displayHeight,
-      multW: this.multW,
+      multW: multW ?? this.multW,
       countW: this.capsidCount.displayWidth,
       meterW: this.meterLabel.displayWidth,
       meterH: this.meterLabel.displayHeight,
       youW: this.youText.displayWidth,
     });
-    return this.hudFit;
+    if (multW === undefined) {
+      this.hudFit = fit;
+    }
+    return fit;
   }
 
   private contestLayout(): ContestLayout {
@@ -420,6 +472,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       return;
     }
     const p = sim.player;
+    this.trackCamera(dt);
     this.shownScore += (sim.score - this.shownScore) * Math.min(1, dt * 10);
     if (Math.abs(sim.score - this.shownScore) < 1) {
       this.shownScore = sim.score;
@@ -486,6 +539,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.drawFrenzyRing(g, sim);
     this.drawLungeIndicator(g, sim, visible);
     this.drawStick(g);
+    this.guardCard();
+    this.guardToasts(false);
     this.updatePops(dt);
     this.updateMarks(dt);
     this.updateKillerTag(dt);
@@ -1122,7 +1177,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const t =
       this.freePops.pop() ?? pixelText(this, 0, 0, "", { size: 1, bold: true, outline: true });
     t.setVisible(true);
-    t.setAlpha(1);
+    t.setAlpha(0);
     return t;
   }
 
@@ -1196,7 +1251,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const sy = (pop.wy - run.camY) * run.zoom + L.h / 2;
       const ease = 1 - Math.pow(1 - k, 3);
       pop.text.setPosition(Math.round(sx), Math.round(sy - pop.rise * ease));
-      pop.text.setAlpha(k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
+      pop.text.setAlpha(this.underCard(pop.text) ? 0 : k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
       this.pops[w++] = pop;
     }
     this.pops.length = w;
@@ -1209,6 +1264,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       outline: true,
       color: COLORS.danger,
     });
+    t.setDepth(1);
     this.marks.push({ id, text: t, age: 0 });
   }
 
@@ -1224,20 +1280,52 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.marks.length = w;
   }
 
+  /** Score pops are not drawn where the class card is. */
+  private underCard(o: Phaser.GameObjects.BitmapText): boolean {
+    if (this.threatCard.length === 0) {
+      return false;
+    }
+    const b = box(o);
+    return this.threatCard.some((c) => {
+      const k = box(c);
+      return b.x < k.x + k.w && k.x < b.x + b.w && b.y < k.y + k.h && k.y < b.y + b.h;
+    });
+  }
+
   private updateMarks(dt: number): void {
     const L = services.layout;
     let w = 0;
     for (const m of this.marks) {
       m.age += dt;
       const c = run.sim?.creatureById(m.id);
-      if (!c || m.age > 0.9) {
+      if (!c || m.age > MARK_LIFE) {
         m.text.destroy();
         continue;
       }
-      const sx = (c.x - run.camX) * run.zoom + L.w / 2;
-      const sy = (c.y - c.r * 1.3 - run.camY) * run.zoom + L.h / 2;
       const bounce = m.age < 0.15 ? (1 - m.age / 0.15) * 8 * L.ui : 0;
-      m.text.setPosition(Math.round(sx), Math.round(sy - bounce));
+      const at = placeMark({
+        body: {
+          x: (c.x - run.camX) * run.zoom + L.w / 2,
+          y: (c.y - run.camY) * run.zoom + L.h / 2,
+          r: c.r * run.zoom,
+        },
+        mark: { w: m.text.displayWidth, h: m.text.displayHeight },
+        lift: c.r * 1.3 * run.zoom,
+        gap: 2 * L.ui,
+        card: this.cardNow(),
+        view: { x: 0, y: 0, w: L.w, h: L.h },
+        last: m.side,
+      });
+      if (!at) {
+        this.yieldCard();
+      }
+      const p = at ?? {
+        x: (c.x - run.camX) * run.zoom + L.w / 2,
+        y: (c.y - c.r * 1.3 - run.camY) * run.zoom + L.h / 2,
+        side: "top" as const,
+      };
+      m.side = p.side;
+      m.text.setPosition(Math.round(p.x), Math.round(p.y - bounce));
       m.text.setVisible(Math.sin(m.age * 30) > -0.3);
       this.marks[w++] = m;
     }
@@ -1256,10 +1344,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     const req = { text, color, scale, kind, at: this.time.now };
     if (kind === "score") {
-      this.showTally(req);
+      if (this.band.score(req)) {
+        this.heldScore = null;
+        this.showTally(req);
+      }
       return;
     }
     if (kind === "growth") {
+      if (!this.band.growth(calloutFamily(text), req)) {
+        return;
+      }
       this.growthQueue = this.growthQueue.filter(
         (c) => calloutFamily(c.text) !== calloutFamily(text),
       );
@@ -1315,13 +1409,18 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private pumpGrowth(): void {
-    if (this.growthSlot || this.centreBusy()) {
+    if (this.growthSlot || this.centreBusy() || this.band.isOpen) {
       return;
     }
     const now = this.time.now;
     this.growthQueue = this.growthQueue.filter((c) => now - c.at < GROWTH_STALE_MS);
     const req = this.growthQueue.shift();
     if (!req) {
+      const held = this.heldScore;
+      this.heldScore = null;
+      if (held && !this.tally) {
+        this.showTally(held);
+      }
       return;
     }
     const L = services.layout;
@@ -1335,11 +1434,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
       fit: titleRoom(),
     });
     this.growthSlot = t;
+    this.growthReq = req;
     this.callouts.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
       if (this.growthSlot === t) {
         this.growthSlot = null;
+        this.growthReq = null;
       }
     });
     const target = t.scaleX;
@@ -1385,11 +1486,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
       },
     );
     this.tally = t;
+    this.tallyReq = req;
     this.callouts.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
       if (this.tally === t) {
         this.tally = null;
+        this.tallyReq = null;
       }
     });
     const target = t.scaleX;
@@ -1421,6 +1524,10 @@ export class HudScene extends Phaser.Scene implements HudApi {
       color: req.color,
       fit: titleRoom(),
     });
+    const drop = this.band.centre(box(t));
+    if (drop > 0) {
+      t.y = Math.round(t.y + drop);
+    }
     this.callouts.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
@@ -1482,14 +1589,112 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (this.fatalHold) {
       return;
     }
-    const box = showUnlockToast(this, this.toastY(), kind, name, color, icon);
+    this.showToast({ kind, name, color, icon });
+  }
+
+  /**
+   * An unlock toast in its usual place, or, while a class card is up, the first place that keeps it off the announced
+   * body, its "!", the swimmer and the card; with no such place it waits for the card to end.
+   */
+  private showToast(req: ToastReq): void {
+    const y0 = this.toastY();
+    let box = showUnlockToast(this, y0, req.kind, req.name, req.color, req.icon);
+    if (this.band.isOpen) {
+      const y = this.toastSpot(box, y0, true);
+      if (y === null) {
+        box.destroy();
+        this.band.toast(null, req);
+        return;
+      }
+      if (y !== y0) {
+        box.destroy();
+        box = showUnlockToast(this, y, req.kind, req.name, req.color, req.icon);
+      }
+    }
     this.toasts.push(box);
+    this.toastReqs.set(box, req);
     box.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.toasts = this.toasts.filter((b) => b !== box);
+      this.toastReqs.delete(box);
     });
   }
 
-  threatCallout(name: string): void {
+  /** The panel's size and the places it may rest, bottom up from its usual one to just under the card. */
+  private toastSpot(box: Phaser.GameObjects.Container, y0: number, ahead: boolean): number | null {
+    const u = services.layout.ui;
+    const b = box.getBounds();
+    const size = { w: b.width, h: 26 * u, travel: 20 * u };
+    const ys: Array<number> = [];
+    const floor = (this.cardRect?.y ?? 0) + (this.cardRect?.h ?? 0) + 4 * u + size.h / 2;
+    for (let y = y0; y >= floor; y -= 8 * u) {
+      ys.push(y);
+    }
+    const avoid = this.toastAvoid(ahead);
+    return placeToast({ size, x: services.layout.w / 2, ys, ...avoid });
+  }
+
+  /**
+   * What a toast keeps off while a class card is up: the announced body's collision disk (until the card ends, or
+   * just now and a moment on), its "!" marks, the swimmer and the card as drawn.
+   */
+  private toastAvoid(ahead: boolean) {
+    const L = services.layout;
+    const u = L.ui;
+    const disks: Array<Disk> = [];
+    const id = this.cardId;
+    const c = id === undefined ? undefined : run.sim?.creatureById(id);
+    if (c) {
+      const x = (c.x - run.camX) * run.zoom + L.w / 2;
+      const y = (c.y - run.camY) * run.zoom + L.h / 2;
+      const r = c.r * run.zoom + 2 * u;
+      const until = ahead ? Math.max(0, this.cardEndsAt - this.time.now) / 1000 : GUARD_AHEAD;
+      for (let t = 0; t <= until + 1e-6; t += 0.1) {
+        const dt = t * run.zoom;
+        disks.push({ x: x + (c.vx - this.camV.x) * dt, y: y + (c.vy - this.camV.y) * dt, r });
+      }
+    }
+    const card = this.cardNow();
+    const boxes = [
+      ...this.marks.filter((m) => m.id === id).map((m) => box(m.text)),
+      this.cardKeep()[0] ?? { x: 0, y: 0, w: 0, h: 0 },
+      ...(card ? [card] : []),
+    ];
+    return { disks, boxes };
+  }
+
+  /**
+   * While a class card is up, a toast already showing that covers the announced body, its "!" or the swimmer moves
+   * to a clear place, or leaves and waits for the card to end. On the card's first frame the body's whole course to
+   * the card's end counts; after that, where it is and a moment on.
+   */
+  private guardToasts(opening: boolean): void {
+    if (!this.band.isOpen || this.toasts.length === 0) {
+      return;
+    }
+    const avoid = this.toastAvoid(opening);
+    for (const t of this.toasts.slice()) {
+      const req = this.toastReqs.get(t);
+      if (!req || !toastCovers(box(t), avoid.disks, avoid.boxes)) {
+        continue;
+      }
+      const y = this.toastSpot(t, this.toastY(), opening);
+      this.tweens.killTweensOf(t);
+      t.destroy();
+      if (y === null) {
+        this.band.toast(null, req);
+        continue;
+      }
+      const moved = showUnlockToast(this, y, req.kind, req.name, req.color, req.icon);
+      this.toasts.push(moved);
+      this.toastReqs.set(moved, req);
+      moved.once(Phaser.GameObjects.Events.DESTROY, () => {
+        this.toasts = this.toasts.filter((b) => b !== moved);
+        this.toastReqs.delete(moved);
+      });
+    }
+  }
+
+  threatCallout(name: string, id?: number): void {
     if (this.fatalHold) {
       return;
     }
@@ -1499,28 +1704,57 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.tweens.killTweensOf(o);
       o.destroy();
     }
-    const y = Math.min(L.h * 0.78, this.toastY() - 38 * u);
-    const label = pixelText(this, L.w / 2, y - 10 * u, "NEW THREAT", {
+    const view = this.safeView();
+    const label = pixelText(this, L.w / 2, 0, "NEW THREAT", {
       size: 1,
       bold: true,
       outline: true,
       color: 0xff_b8_a8,
     });
-    const t = pixelText(this, L.w / 2, y + 5 * u, name, {
+    const t = pixelText(this, L.w / 2, 0, name, {
       size: 2,
       bold: true,
       outline: true,
       color: COLORS.danger,
+      fit: view.w - 12 * u,
     });
+    const lh = label.displayHeight;
+    const nh = t.displayHeight;
+    const cardW = Math.max(label.displayWidth, t.displayWidth);
+    this.cardId = id;
+    this.cardSize = { w: cardW, h: lh / 2 + 15 * u + nh / 2 };
+    this.cardSliding = false;
+    this.cardEndsAt = this.time.now + CARD_MS;
+    const bodies = this.play?.bodyDisks(id) ?? { telling: [], rest: [] };
+    const path = this.bodyPath(id);
+    const input = this.cardInput();
+    const plan = planAgainstPath(
+      input,
+      input.keep,
+      { body: [...path.body, ...bodies.telling], mark: path.mark },
+      bodies.rest,
+    );
+    const pop = popScale(input, { x: plan.x, y: plan.y, w: cardW, h: this.cardSize.h }, [
+      ...path.body.slice(0, 3),
+      ...bodies.telling,
+    ]);
+    const cx = Math.round(plan.x + cardW / 2);
+    label.setPosition(cx, Math.round(plan.y + lh / 2));
+    t.setPosition(cx, Math.round(plan.y + lh / 2 + 15 * u));
+    this.ownBand(box(label), box(t), 4 * u);
+    this.guardToasts(true);
     this.threatCard = [label, t];
     for (const o of this.threatCard) {
       this.callouts.push(o);
       o.once(Phaser.GameObjects.Events.DESTROY, () => {
         this.callouts = this.callouts.filter((c) => c !== o);
         this.threatCard = this.threatCard.filter((c) => c !== o);
+        if (this.threatCard.length === 0) {
+          this.time.delayedCall(0, () => this.releaseBand());
+        }
       });
       const target = o.scaleX;
-      o.setScale(target * 1.6);
+      o.setScale(target * pop);
       o.setAlpha(0);
       this.tweens.add({ targets: o, scale: target, alpha: 1, duration: 200, ease: "Back.Out" });
       this.tweens.add({
@@ -1532,6 +1766,279 @@ export class HudScene extends Phaser.Scene implements HudApi {
         onComplete: () => o.destroy(),
       });
     }
+  }
+
+  /** The card takes its band: a growth banner or score celebration on screen leaves this frame and is kept for later. */
+  private ownBand(label: Box, name: Box, gap: number): void {
+    const x = Math.min(label.x, name.x);
+    const y = Math.min(label.y, name.y);
+    const card = {
+      x,
+      y,
+      w: Math.max(label.x + label.w, name.x + name.w) - x,
+      h: Math.max(label.y + label.h, name.y + name.h) - y,
+    };
+    this.band.open(card, gap);
+    this.cardRect = card;
+    if (this.growthSlot && this.growthReq) {
+      this.band.yieldGrowth(calloutFamily(this.growthReq.text), this.growthReq);
+      this.tweens.killTweensOf(this.growthSlot);
+      this.growthSlot.destroy();
+    }
+    if (this.tally && this.tallyReq) {
+      this.band.yieldScore(this.tallyReq);
+      this.tweens.killTweensOf(this.tally);
+      this.tally.destroy();
+    }
+  }
+
+  /** The camera's drift in world units per second, smoothed over a few frames. */
+  private trackCamera(dt: number): void {
+    const now = this.play?.cameraNow();
+    if (!now) {
+      return;
+    }
+    const last = this.camLast;
+    this.camLast = now;
+    if (!last || dt <= 0) {
+      return;
+    }
+    const k = Math.min(1, dt * 12);
+    this.camV = {
+      x: this.camV.x + ((now.x - last.x) / dt - this.camV.x) * k,
+      y: this.camV.y + ((now.y - last.y) / dt - this.camV.y) * k,
+    };
+  }
+
+  /** The card as drawn this frame, its pop-in scale included, so a mark clears it on every frame. */
+  private cardNow(): Box | null {
+    const rect = this.cardRect;
+    if (!rect) {
+      return null;
+    }
+    const all = [rect, ...this.threatCard.map((o) => box(o))];
+    const x = Math.min(...all.map((b) => b.x));
+    const y = Math.min(...all.map((b) => b.y));
+    return {
+      x,
+      y,
+      w: Math.max(...all.map((b) => b.x + b.w)) - x,
+      h: Math.max(...all.map((b) => b.y + b.h)) - y,
+    };
+  }
+
+  /** A warning has nowhere clear to sit: the name gives way at once, never the warning. */
+  private yieldCard(): void {
+    if (!this.cardRect) {
+      return;
+    }
+    this.cardRect = null;
+    for (const o of this.threatCard) {
+      this.tweens.killTweensOf(o);
+      this.tweens.add({ targets: o, alpha: 0, duration: 120, onComplete: () => o.destroy() });
+    }
+  }
+
+  /** The card's fade-out has ended: what waited plays now, growth banners first, then the one score celebration. */
+  private releaseBand(): void {
+    if (!this.band.isOpen || this.threatCard.length > 0 || this.fatalHold) {
+      return;
+    }
+    const held = this.band.close();
+    this.cardRect = null;
+    const now = this.time.now;
+    const later = new Set(held.growth.map((c) => calloutFamily(c.text)));
+    this.growthQueue = [
+      ...this.growthQueue.filter((c) => !later.has(calloutFamily(c.text))),
+      ...held.growth,
+    ].map((c) => ({ ...c, at: now }));
+    this.heldScore = held.score;
+    for (const t of held.toasts) {
+      this.showToast(t);
+    }
+    this.pumpGrowth();
+  }
+
+  /** Bottom of the top HUD with the Frenzy line's slot held open, so a Frenzy that starts under the card has room. */
+  private hudBottom(): number {
+    const probe = pixelText(this, 0, 0, "FRENZY 99  x9.9", { size: 1, bold: true, outline: true });
+    const f = this.fitTop(Math.max(this.multW, probe.displayWidth));
+    probe.destroy();
+    const boss = run.sim?.phase === "boss";
+    const mult = f.multHidden ? null : boss ? f.mult.boss : f.mult.feed;
+    const rows = [f.capsid, f.label, f.score, ...(boss ? f.boss : f.feed), ...(mult ? [mult] : [])];
+    return Math.max(...rows.map((b) => (b.w > 0 ? b.y + b.h : 0)));
+  }
+
+  /** The swimmer with her heading cue, and the pause button. */
+  private cardKeep(): Array<Box> {
+    const u = services.layout.ui;
+    const r = run.playerScreenR + 9 * u;
+    const keep: Array<Box> = [
+      { x: run.playerScreenX - r, y: run.playerScreenY - r, w: 2 * r, h: 2 * r },
+    ];
+    if (this.pauseBtn.visible) {
+      keep.push(box(this.pauseBtn));
+    }
+    return keep;
+  }
+
+  /**
+   * Where the announced body (as drawn, grown by the card's pop-in at first) and its "!" will be on screen over the
+   * next second, sampled every 0.1 s along its course against the camera's measured drift. Bodies steer, so past
+   * that a straight line is no guide; the live guard keeps the card off the body for the rest of its life.
+   */
+  private safeView(): Box {
+    const L = services.layout;
+    return {
+      x: L.safe.left,
+      y: L.safe.top,
+      w: L.w - L.safe.left - L.safe.right,
+      h: L.h - L.safe.top - L.safe.bottom,
+    };
+  }
+
+  /** Everything the card is placed against except the announced body: HUD, controls, swimmer, toasts, a callout. */
+  private cardInput(): ThreatCardInput {
+    const L = services.layout;
+    const u = L.ui;
+    return {
+      u,
+      view: this.safeView(),
+      hudBottom: this.hudBottom(),
+      card: this.cardSize,
+      controls: this.controlBoxes(),
+      swimmer: { x: run.playerScreenX, y: run.playerScreenY, clear: SWIMMER_CLEAR_CSS * L.dpr },
+      edge: Math.max(4 * u, CARD_EDGE_CSS * L.dpr),
+      keep: [
+        ...this.cardKeep(),
+        ...this.toasts.map((b) => box(b)),
+        ...(this.calloutSlot ? [box(this.calloutSlot.text)] : []),
+      ],
+    };
+  }
+
+  /**
+   * Every frame the card is up: if the announced body as drawn (and where it will be a fifth of a second on) or a
+   * hunter mid-tell reaches the card, the card eases to the nearest clear spot, or the name gives way.
+   */
+  private guardCard(): void {
+    const at = this.cardRect;
+    const id = this.cardId;
+    if (!at || this.threatCard.length === 0 || !this.play) {
+      return;
+    }
+    const L = services.layout;
+    const pad = 2 * L.ui;
+    const body: Array<Disk> = [];
+    const c = id === undefined ? undefined : run.sim?.creatureById(id);
+    if (c) {
+      const x = (c.x - run.camX) * run.zoom + L.w / 2;
+      const y = (c.y - run.camY) * run.zoom + L.h / 2;
+      const r = c.r * run.zoom + pad;
+      const ahead = GUARD_AHEAD * run.zoom;
+      body.push(
+        { x, y, r },
+        { x: x + (c.vx - this.camV.x) * ahead, y: y + (c.vy - this.camV.y) * ahead, r },
+      );
+    }
+    const hunters = this.play.bodyDisks(id).telling.map((d) => ({ ...d, r: d.r + pad }));
+    const now = this.cardSliding ? at : (this.cardNow() ?? at);
+    const r = guardCard({ ...this.cardInput(), card: { w: at.w, h: at.h } }, now, body, hunters);
+    if (r === "yield") {
+      this.yieldCard();
+    } else if (r.move) {
+      this.slideCard(r.x, r.y);
+    }
+  }
+
+  /** Sideways within its band the card eases across; to the other band it leaves at once and fades in there, never crossing the body. */
+  private slideCard(x: number, y: number): void {
+    const at = this.cardRect;
+    const [label, name] = this.threatCard;
+    if (!at || !label || !name) {
+      return;
+    }
+    const dx = Math.round(x - at.x);
+    const dy = Math.round(y - at.y);
+    const next = { ...at, x: at.x + dx, y: at.y + dy };
+    this.cardRect = next;
+    this.band.open(next, 4 * services.layout.ui);
+    this.cardSliding = true;
+    const hop = Math.abs(dy) > at.h;
+    for (const o of [label, name]) {
+      if (hop) {
+        const alpha = o.alpha;
+        o.setPosition(Math.round(o.x + dx), Math.round(o.y + dy));
+        o.setAlpha(0);
+        this.tweens.add({
+          targets: o,
+          alpha,
+          duration: CARD_SLIDE_MS,
+          onComplete: () => {
+            this.cardSliding = false;
+          },
+        });
+        continue;
+      }
+      this.tweens.add({
+        targets: o,
+        x: Math.round(o.x + dx),
+        y: Math.round(o.y + dy),
+        duration: CARD_SLIDE_MS,
+        ease: "Sine.Out",
+        onComplete: () => {
+          this.cardSliding = false;
+        },
+      });
+    }
+  }
+
+  private bodyPath(id: number | undefined): BodyPath {
+    const L = services.layout;
+    const u = L.ui;
+    const out: BodyPath = { body: [], mark: [] };
+    const sim = run.sim;
+    const c = id === undefined ? undefined : sim?.creatureById(id);
+    if (!sim || !c) {
+      return out;
+    }
+    const cr = c.r * run.zoom;
+    const cx = (c.x - run.camX) * run.zoom + L.w / 2;
+    const cy = (c.y - run.camY) * run.zoom + L.h / 2;
+    const mark = 15 * textScale(2);
+    const cam = this.camV;
+    for (let t = 0; t <= MIN_READ + 1e-6; t += 0.1) {
+      const sx = cx + (c.vx - cam.x) * t * run.zoom;
+      const sy = cy + (c.vy - cam.y) * t * run.zoom;
+      out.body.push({ x: sx, y: sy, r: cr + 2 * u });
+      if (t <= MARK_LIFE) {
+        const my = sy - cr * 1.3;
+        out.mark.push({ x: sx - 4 * u, y: my - mark / 2 - 2 * u, w: 8 * u, h: mark + 4 * u });
+      }
+    }
+    return out;
+  }
+
+  /** The DASH pad with its label and teaching arrow, and the stick, as drawn (without the thumb reach). */
+  private controlBoxes(): Array<Box> {
+    const L = services.layout;
+    const u = L.ui;
+    const out: Array<Box> = [];
+    if (this.lungeBtn.visible) {
+      const pad = box(this.lungeBtn);
+      const label = this.dashLabel;
+      const cue = services.save.data.meta.dashed ? 0 : 12 * u;
+      const labelTop = label.y - label.displayHeight - cue;
+      out.push({ x: pad.x, y: Math.min(pad.y, labelTop), w: pad.w, h: pad.y + pad.h - labelTop });
+    }
+    for (const z of this.play?.controlZonesNow() ?? []) {
+      const r = z.r * L.w - THUMB_CSS * L.dpr;
+      if (r > 0) {
+        out.push({ x: z.x * L.w - r, y: z.y * L.h - r, w: 2 * r, h: 2 * r });
+      }
+    }
+    return out;
   }
 
   banner(text: string, color: number): void {
@@ -1696,6 +2203,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   fatal(killerId: number, killerName: string, wx: number, wy: number): void {
     this.fatalHold = true;
+    this.band.close();
+    this.cardRect = null;
+    this.heldScore = null;
     this.calloutQueue = [];
     this.calloutSlot = null;
     this.growthQueue = [];
@@ -1764,6 +2274,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   clearCallouts(): void {
+    this.band.close();
+    this.cardRect = null;
+    this.heldScore = null;
     this.calloutQueue = [];
     this.calloutSlot = null;
     this.growthQueue = [];

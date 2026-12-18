@@ -1,0 +1,158 @@
+{
+  "v": 1,
+  "sid": "session0001",
+  "iid": "install0001",
+  "build": "review",
+  "who": "Review",
+  "seq": 0,
+  "events": [
+    {
+      "cards": {
+        "aura": {
+          "bodies": 192,
+          "meals": 192
+        },
+        "chain": {
+          "rolls": 278,
+          "won": 146,
+          "launched": 125,
+          "virions": 373,
+          "hits": 178,
+          "meals": 31,
+          "trimmed:maxLive": 2,
+          "blocked:maxLive": 21
+        },
+        "singularity": {
+          "charge": 140,
+          "chargeHelper": 88,
+          "pulls": 14,
+          "pulled": 143
+        },
+        "spore": {
+          "hits": 3,
+          "meals": 1
+        },
+        "arc": {
+          "hits": 2
+        },
+        "nova": {
+          "hits": 5,
+          "meals": 2
+        }
+      },
+      "meals": {
+        "helper": 108,
+        "from:aura": 192,
+        "player": 180,
+        "big": 64,
+        "pounce": 40,
+        "firstPounce": 22,
+        "pulled": 129,
+        "from:chain": 31,
+        "from:nova": 2,
+        "from:spore": 1
+      },
+      "depth": {
+        "chain:2": 66,
+        "d2": 94,
+        "d1": 58,
+        "chain:1": 43,
+        "chain:3": 8,
+        "d3": 19,
+        "chain:4": 3,
+        "d4": 9,
+        "chain:5": 3,
+        "d5": 8,
+        "chain:6": 2
+      },
+      "shadow": {
+        "overShrink": 39,
+        "overDepth": 25
+      },
+      "feedCards": {
+        "aura": {
+          "bodies": 165,
+          "meals": 165
+        },
+        "chain": {
+          "rolls": 243,
+          "won": 125,
+          "launched": 106,
+          "virions": 316,
+          "hits": 141,
+          "meals": 29,
+          "trimmed:maxLive": 2,
+          "blocked:maxLive": 19
+        },
+        "singularity": {
+          "charge": 120,
+          "chargeHelper": 72,
+          "pulls": 12,
+          "pulled": 127
+        },
+        "spore": {
+          "hits": 3,
+          "meals": 1
+        },
+        "arc": {
+          "hits": 2
+        },
+        "nova": {
+          "hits": 4,
+          "meals": 2
+        }
+      },
+      "feedMeals": {
+        "helper": 89,
+        "from:aura": 165,
+        "player": 157,
+        "big": 59,
+        "pounce": 36,
+        "firstPounce": 19,
+        "pulled": 110,
+        "from:chain": 29,
+        "from:nova": 2,
+        "from:spore": 1
+      },
+      "feedDepth": {
+        "chain:2": 57,
+        "d2": 83,
+        "d1": 31,
+        "chain:1": 33,
+        "chain:3": 8,
+        "d3": 19,
+        "chain:4": 3,
+        "d4": 9,
+        "chain:5": 3,
+        "d5": 8,
+        "chain:6": 2
+      },
+      "feedShadow": {
+        "overShrink": 32,
+        "overDepth": 25
+      },
+      "final": true,
+      "type": "procs",
+      "at": 1,
+      "run": "run000000011",
+      "stage": "cortex",
+      "t": 60,
+      "chainRule": {
+        "noHelper": 104,
+        "big": 31,
+        "firstPounce": 15,
+        "won": 23,
+        "noKid": 29,
+        "notEligible": 99
+      },
+      "feedChainRule": {
+        "noHelper": 89,
+        "big": 29,
+        "firstPounce": 13,
+        "won": 21,
+        "noKid": 27,
+        "notEligible": 85
+      }
+    }
+  ]
+}

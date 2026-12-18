@@ -799,7 +799,7 @@ describe("the Cortex feed clocks", () => {
     expect(sim.graceRadius()).toBe(0);
   });
 
-  it("debuts its gated species one at a time, at least 3 s apart", () => {
+  it("debuts its gated species one at a time, at least 10 s apart", () => {
     for (const seed of [2, 7, 9]) {
       const sim = cortexSim(seed);
       sim.godMode = true;
@@ -815,27 +815,32 @@ describe("the Cortex feed clocks", () => {
             debuts.add(e.species);
           }
         }
+        while (sim.pendingLevels > 0) {
+          sim.consumeLevel();
+        }
       }
       expect(debuts.size).toBeGreaterThanOrEqual(3);
       expect(times[0]).toBeGreaterThanOrEqual(10);
       for (let k = 1; k < times.length; k++) {
-        expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(3 - 1e-9);
+        expect(times[k] - times[k - 1]).toBeGreaterThanOrEqual(
+          (CORTEX_STAGE.director?.cardGap ?? 3) - 1e-9,
+        );
       }
     }
   });
 
-  it("paces growth by band at .64 of the base yield, slowing the last band", () => {
+  it("paces growth by band at .50 of the base yield, slowing the last band", () => {
     const pace = CORTEX_STAGE.feedPace;
-    expect(CORTEX_STAGE.feedGrowthScale).toBe(0.64);
+    expect(CORTEX_STAGE.feedGrowthScale).toBe(0.5);
     expect(pace?.edges).toEqual([15, 22.5, 32.5, 47.5]);
-    const gains = [0.535, 0.58, 0.94, 1.155, 0.425];
+    const gains = [0.58, 0.76, 1.45, 1.45, 0.55];
     [12, 18, 27, 40, 52].forEach((r, i) => expect(feedPaceGain(pace, r)).toBeCloseTo(gains[i], 9));
     const cortex = cortexSim(1);
     const dish = new Sim({ seed: 1, stageId: "dish" });
     cortex.setPlayerRadius(52);
     dish.setPlayerRadius(52);
     const dishScale = (dish.stage.feedGrowthScale ?? 1) * feedPaceGain(dish.stage.feedPace, 52);
-    expect(cortex.efficiency()).toBeCloseTo((dish.efficiency() / dishScale) * 0.64 * 0.425, 9);
+    expect(cortex.efficiency()).toBeCloseTo((dish.efficiency() / dishScale) * 0.5 * 0.55, 9);
   });
 });
 
@@ -1136,11 +1141,16 @@ function bossBody(sim: Sim): Array<{ vx: number; vy: number }> {
 }
 
 function typicalSpeed(sim: Sim): number {
+  sim["seenThreats"].add("glia");
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    sim.debugSpawn("glia", Math.cos(a) * (250 + k * 20), Math.sin(a) * (250 + k * 20));
+  }
   const speeds: Array<number> = [];
   for (let i = 0; i < 90; i++) {
     stepN(sim, 10);
     for (const c of sim.creatures) {
-      if (c.alive && (c.species.id === "vesicle" || c.species.id === "glia") && c.stun <= 0) {
+      if (c.alive && c.species.id === "glia" && c.stun <= 0) {
         speeds.push(len(c.vx, c.vy));
       }
     }
@@ -2268,9 +2278,9 @@ function calloutFaults(seed: number): CalloutFaults {
 }
 
 describe("the Cortex debut ladder", () => {
-  it("debuts microglia for a player who never looks at the webs, one first sight per 3 s", () => {
+  it("debuts microglia for a player who never looks at the webs, after the Astrocyte's card and 10 s on", () => {
     const gate = CORTEX_SPECIES.microglia.minProgress ?? 0;
-    const gap = CORTEX_STAGE.director?.debutGap ?? 0;
+    const gap = CORTEX_STAGE.director?.cardGap ?? 0;
     const stalled: Array<number> = [];
     let unseenWebs = 0;
     for (let seed = 1; seed <= 32; seed++) {
@@ -2315,7 +2325,7 @@ describe("the Cortex debut ladder", () => {
       }
     }
     expect(stalled).toEqual([]);
-    expect(unseenWebs).toBeGreaterThan(0);
+    expect(unseenWebs).toBe(0);
   }, 120_000);
 
   it("lets no species alert, chase or link before its own callout, and calls none out on top of her", () => {

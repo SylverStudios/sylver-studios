@@ -880,6 +880,15 @@ describe("telemetry tracker", () => {
     expect(problems).toEqual([]);
   });
 
+  it("closes an abandoned stage with a final procs row just before its stageEnd", () => {
+    const types = rows.map((r) => r.type);
+    const end = types.lastIndexOf("stageEnd");
+    expect(rows[end]?.result).toBe("quit");
+    expect(types[end - 1]).toBe("procs");
+    expect(rows[end - 1]?.final).toBe(true);
+    expect(rows[end - 1]?.feedMeals).toBeDefined();
+  });
+
   it("records every hit and DASH the sim reports", () => {
     const hits = flight.events.filter((e) => e.type === "hit");
     const lunges = flight.events.filter((e) => e.type === "lunge");

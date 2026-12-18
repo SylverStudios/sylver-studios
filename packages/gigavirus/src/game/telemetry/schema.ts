@@ -329,6 +329,26 @@ export interface EventFields {
     /** Mean WebGL draw calls per frame since the last sample. */
     draws?: number;
   };
+  /**
+   * Proc bookkeeping for the stage, logged and not enforced: per card (`chain`, `singularity`,
+   * `spore`, `aura`, ...) its rolls, wins, launches and what blocked them; each Chain roll as the
+   * proposed rule would have classified it (chainRule); meals by owner and parentage; effect hits by link depth; and shadow-cap overruns. The feed*
+   * fields repeat them for the feed phase alone. final is false for a stage still open when the
+   * page was hidden (a later row for the same stage supersedes it).
+   */
+  procs: {
+    cards: Record<string, Counts>;
+    chainRule: Counts;
+    meals: Counts;
+    depth: Counts;
+    shadow: Counts;
+    feedCards: Record<string, Counts>;
+    feedChainRule: Counts;
+    feedMeals: Counts;
+    feedDepth: Counts;
+    feedShadow: Counts;
+    final: boolean;
+  };
   stageEnd: StageSummary;
   /** The open stage so far, sent when the page is hidden; the last one stands in if no stageEnd follows. */
   stagePart: StageSummary;
@@ -631,6 +651,19 @@ export const EVENT_SPECS = {
     work: "num",
     workHi: "num",
     draws: "num",
+  },
+  procs: {
+    cards: "nested",
+    chainRule: "counts",
+    meals: "counts",
+    depth: "counts",
+    shadow: "counts",
+    feedCards: "nested",
+    feedChainRule: "counts",
+    feedMeals: "counts",
+    feedDepth: "counts",
+    feedShadow: "counts",
+    final: "bool",
   },
   stageEnd: SUMMARY,
   stagePart: SUMMARY,

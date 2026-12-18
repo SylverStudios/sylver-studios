@@ -461,12 +461,12 @@ export class CortexArena implements StageTwist, AimArena {
       this.relinkTimer = SYNAPSE.relinkInterval;
       this.relink(host);
     }
-    this.settleWebs(host);
     this.holdUnannounced(host);
     this.keepBossGrownLarge(host);
     this.regrow(host, dt);
     this.schedule(host);
     this.arcs.update(this.arcHost, dt);
+    this.settleWebs(host);
     this.closeTold(host);
     this.watchPreview(host);
     for (const c of host.creatures) {

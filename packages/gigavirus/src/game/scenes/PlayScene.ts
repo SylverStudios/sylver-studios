@@ -23,6 +23,8 @@ import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { vortexRange } from "../../sim/dishPressure.ts";
 import { PULSE } from "../../sim/rotiferPulse.ts";
+import type { Vec2 } from "../../sim/twists.ts";
+import type { Disk } from "../ui/threatCard.ts";
 import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
@@ -89,7 +91,13 @@ const DISH_RELEASE: Readonly<Record<DishAttackKind, string>> = {
   claim: "sfx.amoeba.lunge",
   inhale: "sfx.rotifer.inhale",
 };
-const THUMB_CSS = 24;
+export const THUMB_CSS = 24;
+
+/** Creatures' collision disks on screen: hunters mid-tell, and the rest. */
+export interface BodyDisks {
+  telling: Array<Disk>;
+  rest: Array<Disk>;
+}
 
 function swimHint(mode: SteerMode): string {
   return services.layout.touch
@@ -122,6 +130,7 @@ export class PlayScene extends Phaser.Scene {
   private flipNow = false;
   private fleeCue = false;
   private promptBox: ViewRect | null = null;
+  private zonesNow: Array<ViewZone> = [];
   private specks!: ParallaxSpecks;
   private flecks!: FleckSprites;
   private readonly reachFlecks = new ReachFlecks();
@@ -242,6 +251,7 @@ export class PlayScene extends Phaser.Scene {
     this.flipNow = false;
     this.fleeCue = false;
     this.promptBox = null;
+    this.zonesNow = [];
     this.flash = { v: 0 };
     this.edge = { v: 0 };
     this.desat = { v: 0 };
@@ -549,6 +559,7 @@ export class PlayScene extends Phaser.Scene {
       const aim = bot ? null : (take.aim ?? this.playInput.aim(take.atCursor));
       sim.setView(this.viewRect());
       const zones = this.controlZones();
+      this.zonesNow = zones;
       sim.setControlZones(zones);
       sim.setTouchInput(this.touchInput());
       sim.step(dt, { moveX: i.moveX, moveY: i.moveY, lunge, aimX: aim?.x, aimY: aim?.y });
@@ -630,6 +641,7 @@ export class PlayScene extends Phaser.Scene {
     if (!this.drafting && !this.ended && !this.outbreak && run.letterbox === 0) {
       this.draftPacer.tick(dt);
     }
+    sim.setDraftQuiet(this.draftPacer.quiet(this.drafting));
     if (
       !this.drafting &&
       !this.ended &&
@@ -672,6 +684,37 @@ export class PlayScene extends Phaser.Scene {
       !run.frozen &&
       !this.intro
     );
+  }
+
+  /** The touch control zones (stick, DASH, prompt) as of the last simulated frame, in screen fractions. */
+  controlZonesNow(): ReadonlyArray<ViewZone> {
+    return this.zonesNow;
+  }
+
+  /** Every live creature's collision disk on screen but one, split into hunters mid-tell and the rest. */
+  bodyDisks(except: number | undefined): BodyDisks {
+    const out: BodyDisks = { telling: [], rest: [] };
+    const { w, h } = services.layout;
+    for (const c of this.sim.creatures) {
+      if (!c.alive || c.id === except) {
+        continue;
+      }
+      const d = {
+        x: (c.x - run.camX) * run.zoom + w / 2,
+        y: (c.y - run.camY) * run.zoom + h / 2,
+        r: c.r * run.zoom,
+      };
+      if (d.x + d.r < 0 || d.x - d.r > w || d.y + d.r < 0 || d.y - d.r > h) {
+        continue;
+      }
+      (c.telegraph > 0 ? out.telling : out.rest).push(d);
+    }
+    return out;
+  }
+
+  /** Where the camera is aimed this frame, without shake. */
+  cameraNow(): Vec2 {
+    return { x: this.camDir.x, y: this.camDir.y };
   }
 
   setPromptBox(box: ViewRect | null): void {
@@ -1353,7 +1396,7 @@ export class PlayScene extends Phaser.Scene {
           break;
         }
         const name = speciesById(e.species)?.name ?? e.species;
-        hud().threatCallout(name.toUpperCase());
+        hud().threatCallout(name.toUpperCase(), e.id);
         hud().alertMark(e.id);
         services.audio.play("sfx.enemy.alert", { volume: 0.85, rate: 0.8 });
         break;

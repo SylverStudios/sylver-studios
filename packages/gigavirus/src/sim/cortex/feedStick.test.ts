@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, beforeEach, onTestFinished } from "vite-plus/test";
 import { botInput, viewFor } from "../bot.ts";
 import type { SimEvent } from "../events.ts";
+import { pinPreLadder } from "./preLadder.ts";
 import { Sim } from "../sim.ts";
 import { CORTEX_STAGE } from "./stage.ts";
 
@@ -83,6 +84,10 @@ function feedAt(seed: number, jink: boolean, from: number, to: number): FeedRun 
 const near = (s: Seen, at: number): boolean => Math.abs(s.t - at) < 0.03;
 
 describe("cortex feed proofs hold the stick the swimmer holds", () => {
+  beforeEach(() => {
+    onTestFinished(pinPreLadder());
+  });
+
   it("aims no link across a jinking swimmer whose reversed stick has no way out (seed 2, 48.77 s)", () => {
     const { seen } = feed(2, true, 48, 49);
     expect(seen.some((s) => s.e.type === "linkTell" && s.e.target && near(s, 48.77))).toBe(false);

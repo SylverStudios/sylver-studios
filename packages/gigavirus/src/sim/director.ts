@@ -29,6 +29,8 @@ export interface DirectorHost {
   debutHeld?(id: string): boolean;
   /** Whether a class's one entrant may be brought in now. */
   debutOpen?(id: string): boolean;
+  /** Whether a class's card hold is on: no other red body of it comes into view. */
+  cardHeld?(id: string): boolean;
   time?: number;
   introduced?: ReadonlyMap<string, number>;
   spared?(id: number): boolean;
@@ -59,6 +61,8 @@ export function aliveCap(
 const VARIANCE_MIN = 0.8;
 const VARIANCE_MAX = 1.25;
 const INTRO_SLACK = 0.12;
+/** Seconds a stage's first school of a class has the screen to itself before another school of it comes. */
+const FIRST_SCHOOL_ALONE = 12;
 /**
  * A stage's debut examples: sized `lead` over their ratio for the growth before she sees them,
  * replaced once they fall `slack` under or stay unseen for `wait` seconds, and announced only
@@ -164,7 +168,8 @@ function unlocked(
   if (
     host.progress < gate ||
     (gate > 0 && host.graceHold) ||
-    (!entrant && host.debutHeld?.(def.id))
+    (!entrant && host.debutHeld?.(def.id)) ||
+    (!entrant && host.cardHeld?.(def.id))
   ) {
     return false;
   }
@@ -188,6 +193,9 @@ export class Director {
   private baseViewArea = 0;
   private merged: DirectorTuning | null = null;
   private readonly unseen = new Set<string>();
+  /** Schooling classes whose first school has come. */
+  private readonly schooled = new Set<string>();
+  private readonly schooledAt = new Map<string, number>();
   private readonly placed = new Set<string>();
   private residentsPlaced = false;
   private readonly looks = new Map<string, number>();
@@ -385,7 +393,13 @@ export class Director {
     const native = n !== null && host.progress >= n.from && host.progress < n.until;
     const species = native ? n.species : t.recycleSpecies;
     const season = native && (host.hunterBias ?? 0) > 0 ? HUNTING_SEASON_CAP : 1;
-    if (!species || host.bossActive || host.graceR > 0 || host.debutHeld?.(species)) {
+    if (
+      !species ||
+      host.bossActive ||
+      host.graceR > 0 ||
+      host.debutHeld?.(species) ||
+      host.cardHeld?.(species)
+    ) {
       return;
     }
     if (!native && host.progress < t.recycleFrom) {
@@ -408,7 +422,9 @@ export class Director {
       const gx = Math.max(v.x - c.x - c.r, c.x - c.r - v.x - v.w, 0);
       const gy = Math.max(v.y - c.y - c.r, c.y - c.r - v.y - v.h, 0);
       if (gx === 0 && gy === 0) {
-        red++;
+        if (!native || !n.ownRed || c.species.id === species) {
+          red++;
+        }
         continue;
       }
       const d = len(c.x - host.playerX, c.y - host.playerY);
@@ -433,18 +449,43 @@ export class Director {
     }
     const high = native
       ? Math.min(
-          bodyRadius(def) * VARIANCE_MAX,
+          bodyRadius(def) * (n.maxScale ?? VARIANCE_MAX),
           Math.max(host.playerR * NATIVE_ABOVE.player, host.edibleR * NATIVE_ABOVE.edible),
         )
       : t.reserveMax;
     const low = Math.max(native ? high - NATIVE_ABOVE.band : t.reserveMin, host.edibleR * 1.02);
-    if (high >= low && this.countAlive(host, def.id) < aliveCap(host, def)) {
+    if (high < low) {
+      return;
+    }
+    const spent = native && n.ownRed ? this.farthestOutgrown(host, def, gap) : undefined;
+    if (this.countAlive(host, def.id) < aliveCap(host, def) || spent) {
       this.spawnAtEdge(host, {
         def,
         r: this.rng.range(low, high),
+        from: spent,
         aim: native ? n.place : undefined,
       });
     }
+  }
+
+  /** The farthest body of `def` she has outgrown, well off screen, to be brought back red at her size. */
+  private farthestOutgrown(host: DirectorHost, def: SpeciesDef, gap: number): Creature | undefined {
+    const v = host.view;
+    let far: Creature | undefined;
+    let farD = 0;
+    for (const c of host.creatures) {
+      if (!c.alive || c.species !== def || c.r >= host.edibleR || c.noCull) {
+        continue;
+      }
+      const gx = Math.max(v.x - c.x - c.r, c.x - c.r - v.x - v.w, 0);
+      const gy = Math.max(v.y - c.y - c.r, c.y - c.r - v.y - v.h, 0);
+      const d = len(c.x - host.playerX, c.y - host.playerY);
+      if (len(gx, gy) > gap && d > farD) {
+        farD = d;
+        far = c;
+      }
+    }
+    return far;
   }
 
   /** Brings the next class the stage debuts in, at its final size, just off the view edge ahead of her and off her line, as soon as its card can follow. */
@@ -691,7 +732,7 @@ export class Director {
       if (slot?.from) {
         host.despawn(slot.from);
       }
-      const placed = this.placeGroup(host, def, r, x, y, heading, speed);
+      const placed = this.placeGroup(host, def, r, x, y, heading, speed, slot?.entrant);
       if (slot?.from && placed) {
         placed.recycled = true;
       }
@@ -725,6 +766,27 @@ export class Director {
     return { x: px + dx * t + ix * shift, y: py + dy * t + iy * shift };
   }
 
+  /**
+   * The cap on a schooling class's first school after its card (0 once it has come, or when the
+   * stage sets none): the whole school enters together from off screen.
+   */
+  private firstSchool(host: DirectorHost, def: SpeciesDef): number {
+    const cap = this.tuning(host).firstSchool ?? 0;
+    if (
+      cap <= 0 ||
+      this.schooled.has(def.id) ||
+      !host.stage.debuts?.[def.id] ||
+      !host.seenThreats.has(def.id)
+    ) {
+      return 0;
+    }
+    return cap;
+  }
+
+  private touches(v: ViewRect, x: number, y: number, m: number): boolean {
+    return x + m > v.x && x - m < v.x + v.w && y + m > v.y && y - m < v.y + v.h;
+  }
+
   private placeGroup(
     host: DirectorHost,
     def: SpeciesDef,
@@ -733,20 +795,54 @@ export class Director {
     y: number,
     heading: number,
     speed: number,
+    solo = false,
   ): Creature | undefined {
     let last: Creature | undefined;
-    const school = def.behavior === "school";
+    const school = def.behavior === "school" && !solo;
     const p = def.params;
-    const count = school ? this.rng.int(p.groupMin ?? 3, p.groupMax ?? 5) : 1;
+    const first = school ? this.firstSchool(host, def) : 0;
+    const came = this.schooledAt.get(def.id);
+    if (school && came !== undefined && (host.time ?? 0) - came < FIRST_SCHOOL_ALONE) {
+      return undefined;
+    }
+    let count = school ? this.rng.int(p.groupMin ?? 3, p.groupMax ?? 5) : 1;
+    let spread = r * 2.5;
+    const spots: Array<Vec2> = [];
+    if (first > 0) {
+      count = Math.min(count, first);
+      spread = r * 1.2;
+      const v = host.view;
+      const m = r * 1.08 + 6;
+      for (let i = 0; i < count * 4 && spots.length < count; i++) {
+        const a = this.rng.angle();
+        const d = this.rng.range(0, spread);
+        const sx = x + Math.cos(a) * d;
+        const sy = y + Math.sin(a) * d;
+        if (sx + m < v.x || sx - m > v.x + v.w || sy + m < v.y || sy - m > v.y + v.h) {
+          spots.push({ x: sx, y: sy });
+        }
+      }
+      if (spots.length < 2) {
+        return undefined;
+      }
+      count = spots.length;
+      this.schooled.add(def.id);
+      this.schooledAt.set(def.id, host.time ?? 0);
+    }
     const groupId = school ? host.newGroupId() : 0;
+    const offView = (this.tuning(host).firstSchool ?? 0) > 0 && !this.touches(host.view, x, y, r);
     for (let i = 0; i < count; i++) {
       if (this.countAlive(host, def.id) >= aliveCap(host, def)) {
         break;
       }
       const a = this.rng.angle();
-      const d = school ? this.rng.range(0, r * 2.5) : 0;
+      const d = school ? this.rng.range(0, spread) : 0;
+      const at = spots[i] ?? { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d };
+      if (school && first <= 0 && offView && this.touches(host.view, at.x, at.y, r * 1.08 + 6)) {
+        continue;
+      }
       const cr = school ? r * this.rng.range(0.92, 1.08) : r;
-      const c = host.spawnCreature(def, x + Math.cos(a) * d, y + Math.sin(a) * d, cr, groupId);
+      const c = host.spawnCreature(def, at.x, at.y, cr, groupId);
       if (Number.isFinite(heading)) {
         c.heading = heading;
         c.vx = Math.cos(heading) * speed;

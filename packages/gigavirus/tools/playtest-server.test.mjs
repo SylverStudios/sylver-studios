@@ -24,6 +24,10 @@ import {
   validateSave,
 } from "./playtest-server.mjs";
 import { SaveSync, keepUnsent, parseConfirmed, storageStash } from "../src/game/telemetry/saves.ts";
+import { buildEvent } from "../src/game/telemetry/schema.ts";
+import { PlaytestTracker } from "../src/game/telemetry/tracker.ts";
+import { botInput, viewFor } from "../src/sim/bot.ts";
+import { Sim } from "../src/sim/sim.ts";
 import { buyGene } from "../src/sim/meta/genes.ts";
 import { RJ_SERVER_LATEST, RJ_SERVER_OTHER_INSTALL } from "../src/sim/meta/rjSaves.fixture.ts";
 import { LEGACY_SAVE_KEY, SAVE_KEY, SaveStore, parseSave } from "../src/sim/save.ts";
@@ -135,6 +139,80 @@ function count(db, table) {
 }
 
 describe("playtest batch validation", () => {
+  it("accepts the review's Cortex seed 11 procs batch", () => {
+    const body = JSON.parse(
+      fs.readFileSync(path.join(import.meta.dirname, "procs-cortex11.fixture.json"), "utf8"),
+    );
+    const out = validateBatch(body);
+    expect(out.problems).toEqual({});
+    expect(out.rejected).toBe(0);
+    expect(out.batch.events).toHaveLength(body.events.length);
+  });
+
+  it("accepts a fully loaded stage's procs row from every stage", () => {
+    const load = {
+      chain: 3,
+      singularity: 1,
+      mitosis: 2,
+      spores: 3,
+      aura: 3,
+      molt: 1,
+      enzymes: 3,
+      storm: 1,
+      swarm: 1,
+      titan: 1,
+    };
+    for (const stageId of ["dish", "vein", "cortex"]) {
+      const sim = new Sim({ seed: 11, stageId });
+      sim.godMode = true;
+      for (const [id, n] of Object.entries(load)) {
+        for (let i = 0; i < n; i++) {
+          sim.applyMutation(id);
+        }
+      }
+      const events = [];
+      const tracker = new PlaytestTracker((type, fields) => {
+        events.push(
+          buildEvent(type, fields, { t: sim.time, at: 1, run: "run000001", stage: stageId }),
+        );
+      });
+      tracker.begin(sim);
+      for (let f = 0; f < 90 * 60 && sim.phase === "feed"; f++) {
+        sim.setView(viewFor(sim, 0.46));
+        sim.step(1 / 60, botInput(sim, { skill: 1 }));
+        sim.drainEvents();
+      }
+      tracker.end(sim, "quit");
+      const procs = events.filter((e) => e.type === "procs");
+      expect(procs).toHaveLength(1);
+      expect(procs[0].cards.chain.rolls).toBeGreaterThan(0);
+      const out = validateBatch(batch(0, procs));
+      expect([stageId, out.problems]).toEqual([stageId, {}]);
+      expect(out.batch.events).toHaveLength(1);
+    }
+  });
+
+  it("drops only a bad procs row and keeps the rest of its batch", () => {
+    const procs = {
+      type: "procs",
+      at: 2,
+      run: "run000001",
+      stage: "dish",
+      t: 3,
+      cards: { chain: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`k${i}`, i])) },
+    };
+    const out = validateBatch(
+      batch(0, [
+        { type: "page", at: 1, state: "hidden" },
+        procs,
+        { type: "page", at: 3, state: "visible" },
+      ]),
+    );
+    expect(out.rejected).toBe(1);
+    expect(out.problems).toEqual({ "bad cards": 1 });
+    expect(out.batch.events.map((e) => e.idx)).toEqual([0, 2]);
+  });
+
   it("accepts a well-formed batch and drops events the schema does not allow", () => {
     const out = validateBatch(
       batch(0, [
