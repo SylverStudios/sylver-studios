@@ -123,7 +123,12 @@ export const FEATS: ReadonlyArray<FeatDef> = [
 ];
 
 const BY_ID = new Map(FEATS.map((f) => [f.id, f]));
-const BY_MUTATION = new Map(FEATS.map((f) => [f.unlocks, f]));
+const BY_MUTATION = new Map(FEATS.flatMap((f) => featMutations(f).map((id) => [id, f] as const)));
+
+/** Every card a feat opens: its own and any it opens alongside. */
+export function featMutations(f: FeatDef): Array<string> {
+  return [f.unlocks, ...(f.alsoUnlocks ?? [])];
+}
 
 export function featById(id: string): FeatDef | undefined {
   return BY_ID.get(id);
@@ -173,8 +178,7 @@ export function lockedMutations(completed: ReadonlyArray<string>): Set<string> {
   const locked = new Set<string>();
   for (const f of FEATS) {
     if (!done.has(f.id)) {
-      locked.add(f.unlocks);
-      for (const id of f.alsoUnlocks ?? []) {
+      for (const id of featMutations(f)) {
         locked.add(id);
       }
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
-import { lockedMutations } from "./meta/feats.ts";
+import { featForMutation, featMutations, lockedMutations } from "./meta/feats.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { Sim } from "./sim.ts";
 import type { Creature, SimInput } from "./types.ts";
@@ -185,8 +185,112 @@ describe("Budding", () => {
     expect(events.filter((e) => e.type === "budSpawn")).toHaveLength(0);
   });
 
-  it("opens with Second Wind on the Pouncer feat", () => {
+  it("opens with Second Wind on the Pouncer feat, and the Codex reads it from the same feat", () => {
     expect(lockedMutations([]).has("budding")).toBe(true);
     expect(lockedMutations(["pouncer"]).has("budding")).toBe(false);
+    const feat = featForMutation("budding");
+    expect(feat?.id).toBe("pouncer");
+    expect(feat && featMutations(feat)).toContain("budding");
+    expect(featForMutation("second_wind")?.id).toBe("pouncer");
+  });
+});
+
+/** SLOP-19's #202 replays (handoffs/SLOP-19/bud202.mts): a bud out with one catch, then the case. */
+function budReplay(kind: "death" | "spill" | "flip") {
+  const sim = quietSim(kind === "flip" ? ["budding", "pup"] : ["budding"]);
+  const p = sim.player;
+  const tick = (i = 0) => {
+    sim.step(dt, { moveX: i, moveY: 0, lunge: i !== 0 });
+    return sim.drainEvents();
+  };
+  held(sim.debugSpawn("coccus", 20, 0, 3));
+  tick(1);
+  for (let i = 0; i < 65; i++) {
+    tick();
+  }
+  const food = held(
+    sim.debugSpawn(
+      "amoeba",
+      p.x,
+      p.y + 3.6 * p.r,
+      kind === "death" ? 6 : 0.985 * sim.edibleRadius(),
+    ),
+  );
+  if (kind === "spill") {
+    sim["despawn"](food);
+  }
+  tick();
+  const red = held(sim.debugSpawn("amoeba", p.x - 16, p.y, 25));
+  p.capsid = kind === "death" ? 1 : 3;
+  p.invuln = 0;
+  if (kind === "flip") {
+    sim["despawn"](red);
+    sim.godMode = true;
+  }
+  return { sim, tick };
+}
+
+describe("Budding: SLOP-19's #202 cases", () => {
+  it("catches nothing a hit just made too big: the live edible radius is checked at the catch", () => {
+    const { sim, tick } = budReplay("spill");
+    const m = sim.mut;
+    const p = sim.player;
+    let late: Creature | undefined;
+    let hit: Array<SimEvent> = [];
+    for (let f = 0; f < 80 && hit.length === 0; f++) {
+      p.invuln = 0;
+      if (f === 73) {
+        late = held(sim.debugSpawn("amoeba", m.budX - 10, m.budY, 0.985 * sim.edibleRadius()));
+      }
+      const ev = tick();
+      if (ev.some((e) => e.type === "hit")) {
+        hit = ev;
+      }
+    }
+    expect(late).toBeDefined();
+    expect(late!.r).toBeGreaterThan(sim.edibleRadius());
+    expect(hit.some((e) => e.type === "budCatch")).toBe(false);
+    expect(late!.alive).toBe(true);
+    expect(m.budCatches).toBe(0);
+  });
+
+  it("loses the bud and its cargo once on a fatal contact", () => {
+    const { sim, tick } = budReplay("death");
+    const events: Array<SimEvent> = [];
+    for (let f = 0; f < 180; f++) {
+      events.push(...tick());
+    }
+    expect(sim.phase).toBe("dead");
+    expect(events.some((e) => e.type === "budCatch")).toBe(true);
+    expect(events.filter((e) => e.type === "budLost")).toHaveLength(1);
+    expect(events.some((e) => e.type === "budReturn")).toBe(false);
+    expect(sim.budOut()).toBe(false);
+    expect(sim.mut.budCargo).toBe(0);
+    expect(budProcs(sim).lost).toBe(1);
+  });
+
+  it("a bud's return alone flips a cell but starts no Pup claim or helper meal", () => {
+    const { sim, tick } = budReplay("flip");
+    const p = sim.player;
+    const cell = held(sim.debugSpawn("amoeba", p.x + 3 * p.r, p.y, 1.005 * sim.edibleRadius()));
+    const events: Array<SimEvent> = [];
+    for (let f = 0; f < 440; f++) {
+      events.push(...tick());
+    }
+    expect(events.some((e) => e.type === "budReturn")).toBe(true);
+    expect(events.some((e) => e.type === "flip" && e.id === cell.id && e.edible)).toBe(true);
+    expect(events.some((e) => e.type.startsWith("pup") && e.type !== "pupSpring")).toBe(false);
+    expect(cell.alive).toBe(true);
+  });
+
+  it("growth of your own still lets the Pup claim the cell it flips", () => {
+    const sim = quietSim(["pup"]);
+    const p = sim.player;
+    stepN(sim, 30);
+    const cell = held(sim.debugSpawn("amoeba", p.x + 3 * p.r, p.y, 1.005 * sim.edibleRadius()));
+    sim.setPlayerRadius(p.r * 1.02);
+    const events = stepN(sim, 10);
+    expect(events.some((e) => e.type === "flip" && e.id === cell.id && e.edible)).toBe(true);
+    expect(events.some((e) => e.type === "pupClaim" && e.id === cell.id)).toBe(true);
   });
 });

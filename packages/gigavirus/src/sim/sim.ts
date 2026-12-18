@@ -269,6 +269,8 @@ export class Sim {
   private readonly shrunkAt = new Map<number, number>();
   /** Cells Lytic Payload shrank since the last edibility pass: their flips never count toward the growth ripple. */
   private readonly payloadFlipped = new Set<number>();
+  /** Biomass a bud's return paid since the last edibility pass: flips only it caused never trigger a proc. */
+  private budPaid = 0;
   /** The claim you just ate yourself, so the pup's drop of it is not logged twice. */
   private pupWon = 0;
   /** Outgrowth Rush: cells that just turned edible on screen, and when; and the ones already primed once. */
@@ -2560,6 +2562,9 @@ export class Sim {
         p.alive = false;
         p.capsid = 0;
         this.phase = "dead";
+        if (this.budOut()) {
+          this.loseBud();
+        }
         if (c) {
           c.stun = Math.max(c.stun, TUNING.capsid.killerHold);
           c.vx = 0;
@@ -3204,7 +3209,7 @@ export class Sim {
     if (!this.isPrey(c) || !this.ordinaryCell(c) || !this.seen(c) || this.committed(c)) {
       return false;
     }
-    if (c.id === m.pupClaim || this.bossBody(c)) {
+    if (c.r >= this.edibleRadius() || c.id === m.pupClaim || this.bossBody(c)) {
       return false;
     }
     const dx = c.x - p.x;
@@ -3253,7 +3258,10 @@ export class Sim {
       m.budTarget = target?.id ?? 0;
       if (target) {
         this.budSwim(target.x, target.y, this.topSpeed() * MT.budding.speed * dt);
-        if (len(target.x - m.budX, target.y - m.budY) <= target.r + r) {
+        if (
+          len(target.x - m.budX, target.y - m.budY) <= target.r + r &&
+          target.r < this.edibleRadius()
+        ) {
           this.budCatch(target);
         }
       } else {
@@ -3324,6 +3332,7 @@ export class Sim {
       p.xp += gain;
     }
     this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
+    this.budPaid += gain;
     this.procs.bud("returns");
     this.emit({ type: "budReturn", x: m.budX, y: m.budY, gain, catches });
     this.emit({ type: "grow", r: p.r, prevR });
@@ -4583,6 +4592,10 @@ export class Sim {
     const edibleR = this.edibleRadius();
     const pounceR = this.pounceRadius();
     const grew = edibleR > this.prevEdibleR + 1e-6;
+    const withoutBud =
+      this.budPaid > 0
+        ? Math.sqrt(Math.max(0, this.player.mass - this.budPaid)) * this.stats.edibleMult
+        : edibleR;
     let flipsToEdible = 0;
     for (const c of this.creatures) {
       if (!c.alive) {
@@ -4596,6 +4609,10 @@ export class Sim {
         c.edible = edible;
         if (emitFlips && c.age > 0.05) {
           this.emit({ type: "flip", id: c.id, edible });
+          if (edible && !fed && c.r >= withoutBud) {
+            c.pounceable = pounceable;
+            continue;
+          }
           if (edible && this.stats.pup) {
             this.pupNotice(c, grew);
           }
@@ -4613,6 +4630,7 @@ export class Sim {
       this.emit({ type: "ripple", count: flipsToEdible });
     }
     this.payloadFlipped.clear();
+    this.budPaid = 0;
     this.prevEdibleR = edibleR;
   }
 
