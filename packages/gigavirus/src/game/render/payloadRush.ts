@@ -1,4 +1,4 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
 import { MUTATION_TUNING as MT } from "../../sim/mutationTuning.ts";
 import type { Sim } from "../../sim/sim.ts";
@@ -10,14 +10,30 @@ const VACUOLE_CORE = 0xff_c2_7a;
 /** Rush spikes rest in your magenta and flare white only toward the primed target. */
 const SPIKE = 0xe8_5c_ff;
 const FLARE = 0xff_ff_ff;
-/** The ripple's one outward pass, matching `fx.payload.ripple` (8 frames at 20 fps). */
-const RIPPLE_S = 0.4;
+/** The flare's dark keyline, for pale bodies and tiny ones. */
+const KEYLINE = 0x1a_08_14;
+/** The ripple plays its 7 drawn frames (`fx.payload.ripple` frame 7 is empty) once at 20 fps. */
+const RIPPLE_FRAMES = 7;
+const RIPPLE_S = RIPPLE_FRAMES / 20;
+/** Median ring radius of each delivered ripple frame, in texels of its 128 px frame; the sprite scales between them so the ring moves outward every frame. */
+const RIPPLE_RING: ReadonlyArray<number> = [16.3, 22.8, 29.9, 37.1, 44.1, 50.1, 54.6];
+/** The last frame's ring, which lands on the flip reach. */
+const RIPPLE_END = 54.6;
+/** Under warnings, hazard marks and tells (threat marks sit at 55, telegraphs at 900). */
+const RIPPLE_DEPTH = 54;
+/** Over the flipped cell's body (bodies sit just under 1000), under threat marks (1001). */
+const FLIP_DEPTH = 1000.5;
 const SWELL_S = 0.12;
 const EMPTY_S = 0.4;
 const FLIP_S = 0.25;
 const SPIKES = 10;
 /** Half-width of the flared arc toward the primed target, in radians. */
-const FLARE_ARC = 0.9;
+const FLARE_ARC = 1.2;
+/** The flared tips' extra reach and keyline width on a pale or tiny body. */
+const KEYED_REACH = 1.12;
+const KEYLINE_GROW = 1.07;
+/** A body under this many CSS pixels across gets the keyed flare. */
+const TINY_CSS = 16;
 
 const KEY = {
   body: "body.mut.payload",
@@ -52,38 +68,62 @@ export function payloadRushSound(e: SimEvent): void {
       audio.play("sfx.mote", { rate: 0.6, volume: 0.9 });
     }
   } else if (e.type === "rushPrime") {
-    audio.play(audio.has("sfx.rush.prime") ? "sfx.rush.prime" : "sfx.lunge.ready", { volume: 0.6 });
+    if (audio.has("sfx.rush.prime")) {
+      audio.play("sfx.rush.prime");
+    } else {
+      audio.play("sfx.lunge.ready", { volume: 0.6 });
+    }
   }
 }
 
 /**
- * Lytic Payload and Outgrowth Rush on the field: the vacuoles inside your body (`body.mut.payload`),
- * the one outward ripple and a burst on each cell it flips (`fx.payload.ripple`, `fx.payload.flip`),
- * and the rim spike ring that flares toward a primed target (`body.mut.rush`). Each piece draws its
- * delivered art when its key is in the manifest, and a code-drawn STAND-IN until then.
+ * Lytic Payload and Outgrowth Rush on the field: the vacuoles inside your body (`body.mut.payload`,
+ * one per rank plus one; swell and empty are brief poses on a ripple, never a meter), the one outward
+ * ripple under every tell and a burst on each cell it flips (`fx.payload.ripple`, `fx.payload.flip`),
+ * and the rim spike ring whose white flare shows only on the arc facing a primed target
+ * (`body.mut.rush`). Each piece draws its delivered art when its key is in the manifest, and a
+ * code-drawn STAND-IN until then.
  */
 export class PayloadRushFx {
+  private readonly under: Phaser.GameObjects.Graphics;
   private readonly back: Phaser.GameObjects.Graphics;
   private readonly front: Phaser.GameObjects.Graphics;
+  private readonly flipG: Phaser.GameObjects.Graphics;
   private readonly ripples: Array<Ripple> = [];
   private readonly flips: Array<Flip> = [];
   private swell = 0;
   private empty = 0;
   private readonly body: Phaser.GameObjects.Sprite | null = null;
   private readonly rush: Phaser.GameObjects.Sprite | null = null;
+  private readonly flare: Phaser.GameObjects.Sprite | null = null;
+  private readonly keyline: Phaser.GameObjects.Sprite | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly layer: Phaser.GameObjects.Layer,
+    private readonly strain = "classic",
   ) {
+    this.under = scene.add.graphics().setDepth(RIPPLE_DEPTH);
     this.back = scene.add.graphics().setDepth(9996);
     this.front = scene.add.graphics().setDepth(10_001);
-    layer.add(this.back);
-    layer.add(this.front);
+    this.flipG = scene.add.graphics().setDepth(FLIP_DEPTH);
+    for (const g of [this.under, this.back, this.front, this.flipG]) {
+      layer.add(g);
+    }
     const art = services.art;
     if (art.has(KEY.rush)) {
-      this.rush = scene.add.sprite(0, 0, art.get(KEY.rush).tex, 0).setDepth(9996).setVisible(false);
+      const tex = art.get(KEY.rush).tex;
+      this.rush = scene.add.sprite(0, 0, tex, 0).setDepth(9996).setVisible(false);
+      this.keyline = scene.add
+        .sprite(0, 0, tex, 1)
+        .setDepth(9996.1)
+        .setTintMode(Phaser.TintModes.FILL)
+        .setTint(KEYLINE)
+        .setVisible(false);
+      this.flare = scene.add.sprite(0, 0, tex, 1).setDepth(9996.2).setVisible(false);
       layer.add(this.rush);
+      layer.add(this.keyline);
+      layer.add(this.flare);
     }
     if (art.has(KEY.body)) {
       this.body = scene.add
@@ -103,7 +143,7 @@ export class PayloadRushFx {
     const art = services.art;
     let sprite: Phaser.GameObjects.Sprite | null = null;
     if (art.has(KEY.ripple)) {
-      sprite = this.scene.add.sprite(e.x, e.y, art.get(KEY.ripple).tex, 0).setDepth(9995);
+      sprite = this.scene.add.sprite(e.x, e.y, art.get(KEY.ripple).tex, 0).setDepth(RIPPLE_DEPTH);
       this.layer.add(sprite);
     }
     this.ripples.push({ x: e.x, y: e.y, reach: e.reach, life: RIPPLE_S, sprite });
@@ -119,13 +159,18 @@ export class PayloadRushFx {
     }
   }
 
-  update(sim: Sim, dt: number, facing: number, visible: boolean): void {
+  /** `toWorld` is world units per CSS pixel. */
+  update(sim: Sim, dt: number, facing: number, visible: boolean, toWorld: number): void {
+    this.under.clear();
     this.back.clear();
     this.front.clear();
+    this.flipG.clear();
     this.swell = Math.max(0, this.swell - dt);
     this.empty = Math.max(0, this.empty - dt);
     this.body?.setVisible(false);
     this.rush?.setVisible(false);
+    this.flare?.setVisible(false);
+    this.keyline?.setVisible(false);
     this.stepRipples(dt, visible);
     this.stepFlips(dt, visible);
     if (!visible) {
@@ -135,12 +180,11 @@ export class PayloadRushFx {
       this.drawVacuoles(sim, facing);
     }
     if (sim.stats.rush) {
-      this.drawSpikes(sim, facing);
+      this.drawSpikes(sim, facing, toWorld);
     }
   }
 
   private stepRipples(dt: number, visible: boolean): void {
-    const art = services.art;
     for (const r of this.ripples) {
       r.life -= dt;
     }
@@ -148,25 +192,29 @@ export class PayloadRushFx {
       this.ripples.shift()?.sprite?.destroy();
     }
     for (const r of this.ripples) {
-      const run = 1 - r.life / RIPPLE_S;
+      const run = Math.min(0.999, 1 - r.life / RIPPLE_S);
       if (r.sprite) {
-        const info = art.get(KEY.ripple);
+        const u = run * RIPPLE_FRAMES;
+        const f = Math.floor(u);
+        const next = RIPPLE_RING[Math.min(f + 1, RIPPLE_RING.length - 1)];
+        const ring = RIPPLE_RING[f] + (next - RIPPLE_RING[f]) * (u - f);
+        const fit = r.reach / RIPPLE_END;
         r.sprite
           .setVisible(visible)
-          .setFrame(Math.min(info.frames - 1, Math.floor(run * info.frames)))
-          .setScale((2 * r.reach) / info.fw);
+          .setFrame(f)
+          .setScale((fit * ring) / RIPPLE_RING[f]);
         continue;
       }
       if (!visible) {
         continue;
       }
-      const rad = r.reach * (0.15 + 0.85 * run);
-      this.back.lineStyle(Math.max(1, r.reach * 0.02), VACUOLE, 0.8 * (1 - run));
+      const rad = r.reach * (0.3 + 0.7 * run);
+      this.under.lineStyle(Math.max(1, r.reach * 0.02), VACUOLE, 0.8 * (1 - run));
       for (let k = 0; k < 12; k++) {
         const a0 = (k / 12) * Math.PI * 2;
-        this.back.beginPath();
-        this.back.arc(r.x, r.y, rad, a0, a0 + (Math.PI * 2) / 12 - 0.18);
-        this.back.strokePath();
+        this.under.beginPath();
+        this.under.arc(r.x, r.y, rad, a0, a0 + (Math.PI * 2) / 12 - 0.18);
+        this.under.strokePath();
       }
     }
   }
@@ -180,7 +228,7 @@ export class PayloadRushFx {
       }
       f.life -= dt;
       if (!f.sprite && art.has(KEY.flip)) {
-        f.sprite = this.scene.add.sprite(f.x, f.y, art.get(KEY.flip).tex, 0).setDepth(9997);
+        f.sprite = this.scene.add.sprite(f.x, f.y, art.get(KEY.flip).tex, 0).setDepth(FLIP_DEPTH);
         this.layer.add(f.sprite);
       }
     }
@@ -205,8 +253,8 @@ export class PayloadRushFx {
       if (!visible) {
         continue;
       }
-      this.back.lineStyle(2, VACUOLE_CORE, 1 - run);
-      this.back.strokeCircle(f.x, f.y, 4 + 10 * run);
+      this.flipG.lineStyle(2, VACUOLE_CORE, 1 - run);
+      this.flipG.strokeCircle(f.x, f.y, 4 + 10 * run);
     }
   }
 
@@ -238,19 +286,38 @@ export class PayloadRushFx {
     }
   }
 
-  private drawSpikes(sim: Sim, facing: number): void {
+  private drawSpikes(sim: Sim, facing: number, toWorld: number): void {
     const p = sim.player;
     const m = sim.mut;
     const target = m.rushId !== 0 ? sim.creatureById(m.rushId) : undefined;
     const toward = target ? Math.atan2(target.y - p.y, target.x - p.x) : null;
-    if (this.rush) {
+    const keyed = this.strain === "prion" || (2 * p.r) / Math.max(toWorld, 1e-6) < TINY_CSS;
+    if (this.rush && this.flare && this.keyline) {
       const info = services.art.get(KEY.rush);
+      const scale = p.r / info.bodyRadius;
       this.rush
         .setVisible(true)
         .setPosition(p.x, p.y)
         .setRotation(toward ?? facing)
-        .setFrame(toward === null ? 0 : 1)
-        .setScale(p.r / info.bodyRadius);
+        .setScale(scale);
+      if (toward !== null) {
+        const x0 = Math.round(info.fw / 2 + info.bodyRadius * Math.cos(FLARE_ARC));
+        const reach = keyed ? KEYED_REACH : 1;
+        this.flare
+          .setVisible(true)
+          .setPosition(p.x, p.y)
+          .setRotation(toward)
+          .setCrop(x0, 0, info.fw - x0, info.fh)
+          .setScale(scale * reach);
+        if (keyed) {
+          this.keyline
+            .setVisible(true)
+            .setPosition(p.x, p.y)
+            .setRotation(toward)
+            .setCrop(x0, 0, info.fw - x0, info.fh)
+            .setScale(scale * reach * KEYLINE_GROW);
+        }
+      }
       return;
     }
     for (let i = 0; i < SPIKES; i++) {
@@ -260,7 +327,16 @@ export class PayloadRushFx {
           ? Math.PI
           : Math.abs(Math.atan2(Math.sin(a - toward), Math.cos(a - toward)));
       const lit = off <= FLARE_ARC;
-      const reach = p.r * (lit ? 1.28 : 1.16);
+      const reach = p.r * (lit ? (keyed ? 1.28 * KEYED_REACH : 1.28) : 1.16);
+      if (lit && keyed) {
+        this.back.lineStyle(Math.max(2, p.r * 0.12), KEYLINE, 1);
+        this.back.lineBetween(
+          p.x + Math.cos(a) * p.r * 0.95,
+          p.y + Math.sin(a) * p.r * 0.95,
+          p.x + Math.cos(a) * reach * KEYLINE_GROW,
+          p.y + Math.sin(a) * reach * KEYLINE_GROW,
+        );
+      }
       this.back.lineStyle(Math.max(1, p.r * 0.07), lit ? FLARE : SPIKE, lit ? 1 : 0.85);
       this.back.lineBetween(
         p.x + Math.cos(a) * p.r * 0.95,

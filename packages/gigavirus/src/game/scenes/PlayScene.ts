@@ -337,7 +337,7 @@ export class PlayScene extends Phaser.Scene {
     this.dishTells = new DishTells(this, this.worldLayer);
     this.dashMarks = new DashMarks(this, this.worldLayer);
     this.tailPup = new TailPupFx(this, this.worldLayer);
-    this.payloadRush = new PayloadRushFx(this, this.worldLayer);
+    this.payloadRush = new PayloadRushFx(this, this.worldLayer, ctx.config.strain);
     this.pupAte = 0;
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -677,7 +677,13 @@ export class PlayScene extends Phaser.Scene {
       this.player.visible,
       services.layout.dpr / Math.max(zoom, 1e-6),
     );
-    this.payloadRush.update(sim, dt, this.player.root.rotation, this.player.visible);
+    this.payloadRush.update(
+      sim,
+      dt,
+      this.player.root.rotation,
+      this.player.visible,
+      services.layout.dpr / Math.max(zoom, 1e-6),
+    );
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
       this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
