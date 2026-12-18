@@ -23,6 +23,7 @@ import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { vortexRange } from "../../sim/dishPressure.ts";
 import { PULSE } from "../../sim/rotiferPulse.ts";
+import type { Vec2 } from "../../sim/twists.ts";
 import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
@@ -671,6 +672,11 @@ export class PlayScene extends Phaser.Scene {
   /** The touch control zones (stick, DASH, prompt) as of the last simulated frame, in screen fractions. */
   controlZonesNow(): ReadonlyArray<ViewZone> {
     return this.zonesNow;
+  }
+
+  /** Where the camera is aimed this frame, without shake. */
+  cameraNow(): Vec2 {
+    return { x: this.camDir.x, y: this.camDir.y };
   }
 
   setPromptBox(box: ViewRect | null): void {

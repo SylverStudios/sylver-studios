@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Box } from "./fitPlan.ts";
-import { boxDistance, planThreatCard } from "./threatCard.ts";
+import { boxDistance, planAgainstPath, planThreatCard } from "./threatCard.ts";
 import type { ThreatCardInput } from "./threatCard.ts";
 
 /**
@@ -8,6 +8,21 @@ import type { ThreatCardInput } from "./threatCard.ts";
  * radius, DASH (pad and label) bottom right and the stick bottom left.
  */
 const SWIMMER: Box = { x: 470, y: 900, w: 240, h: 240 };
+
+/** A round body's course: 19 samples from (x0, y0), stepping (dx, dy). */
+function course(x0: number, y0: number, dx: number, dy: number, r: number): Array<Box> {
+  return Array.from({ length: 19 }, (_, k) => ({
+    x: x0 + dx * k - r,
+    y: y0 + dy * k - r,
+    w: 2 * r,
+    h: 2 * r,
+  }));
+}
+
+/** A wide body's course: 19 samples of a w x 200 box from (x, y0), stepping dy. */
+function band(x: number, y0: number, w: number, dy: number): Array<Box> {
+  return Array.from({ length: 19 }, (_, k) => ({ x, y: y0 + dy * k, w, h: 200 }));
+}
 const PHONE: ThreatCardInput = {
   u: 5,
   view: { x: 0, y: 0, w: 1179, h: 2043 },
@@ -70,6 +85,29 @@ describe("class card placement", () => {
     expect(p.band).toBe("lower");
     expect(p.y + 165).toBe(1580 - 20);
     coversNothing(i);
+  });
+
+  it("slides beside a body whose course crosses the band and drops low only when the body fills the top", () => {
+    const diagonal = { ...PHONE, keep: [SWIMMER, ...course(300, 600, 8, -12, 60)] };
+    const p = planThreatCard(diagonal);
+    expect(p.band).toBe("shifted");
+    coversNothing(diagonal);
+    const rotifer = { ...PHONE, keep: [SWIMMER, ...course(150, 420, 50, 0, 200)] };
+    expect(planThreatCard(rotifer).band).toBe("lower");
+    coversNothing(rotifer);
+  });
+
+  it("stays up when the body only passes through the band and goes low only when it fills the top", () => {
+    const { keep: _keep, ...base } = PHONE;
+    const passing = planAgainstPath(base, [SWIMMER], { body: band(0, 560, 1179, -60), mark: [] });
+    expect(passing.band).toBe("upper");
+    const filling = planAgainstPath(base, [SWIMMER], { body: band(0, 300, 1179, 4), mark: [] });
+    expect(filling.band).toBe("lower");
+    const beside = planAgainstPath(base, [SWIMMER], {
+      body: band(700, 300, 200, 4),
+      mark: [],
+    });
+    expect(beside.band).toBe("shifted");
   });
 
   it("never comes inside the swimmer's clear radius, wherever she and the body are", () => {

@@ -16,6 +16,12 @@ export interface ThreatCardInput {
   swimmer: { x: number; y: number; clear: number };
 }
 
+/** Where the announced body will be while the card is up, and its "!" while that shows, sampled evenly. */
+export interface BodyPath {
+  body: Array<Box>;
+  mark: Array<Box>;
+}
+
 export interface ThreatCardPlan {
   /**
    * upper: centred under the HUD. shifted: same band, slid sideways off the announced body. lower: flush on top of
@@ -104,4 +110,33 @@ export function planThreatCard(i: ThreatCardInput): ThreatCardPlan {
   }
   const best = spots.filter((b) => !covers(b)).sort((a, b) => far(b) - far(a))[0] ?? upper;
   return { band: "forced", x: best.x, y: best.y };
+}
+
+/** The share of the card's life the announced body must spend under the centred card before the card goes low. */
+export const FILLS_TOP = 0.5;
+
+/**
+ * Placement against the announced body's course while the card is up (`body`, sampled evenly) and its "!" while
+ * that shows (`mark`): beside both in the upper band if it can; else beside the body alone (the mark then takes a
+ * shoulder); else centred in the upper band when the body only passes through it; low only when the body fills the
+ * top for at least half the card's life.
+ */
+export function planAgainstPath(
+  i: Omit<ThreatCardInput, "keep">,
+  keep: ReadonlyArray<Box>,
+  path: BodyPath,
+): ThreatCardPlan {
+  const high = (p: ThreatCardPlan) => p.band === "upper" || p.band === "shifted";
+  const withMark = planThreatCard({ ...i, keep: [...keep, ...path.body, ...path.mark] });
+  if (high(withMark)) {
+    return withMark;
+  }
+  const bodyOnly = planThreatCard({ ...i, keep: [...keep, ...path.body] });
+  if (high(bodyOnly)) {
+    return bodyOnly;
+  }
+  const open = planThreatCard({ ...i, keep });
+  const at = { x: open.x, y: open.y, w: i.card.w, h: i.card.h };
+  const under = path.body.filter((b) => b.w > 0 && hits(b, at)).length;
+  return open.band === "upper" && under < path.body.length * FILLS_TOP ? open : withMark;
 }

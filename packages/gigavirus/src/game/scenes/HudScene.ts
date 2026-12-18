@@ -9,7 +9,10 @@ import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
 import { planBankedPips } from "../ui/bankedPips.ts";
 import { CardBand } from "../ui/cardBand.ts";
-import { planThreatCard } from "../ui/threatCard.ts";
+import { placeMark } from "../ui/markPlace.ts";
+import type { MarkSide } from "../ui/markPlace.ts";
+import { planAgainstPath } from "../ui/threatCard.ts";
+import type { BodyPath } from "../ui/threatCard.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import type { Box } from "../ui/fitPlan.ts";
@@ -73,6 +76,7 @@ interface Mark {
   id: number;
   text: Phaser.GameObjects.BitmapText;
   age: number;
+  side?: MarkSide;
 }
 
 interface KillerTag extends Mark {
@@ -113,6 +117,7 @@ interface PopBatch {
 
 const CALLOUT_MIN_HOLD = 600;
 const MARK_LIFE = 0.9;
+const CARD_LIFE = 1.85;
 const SWIMMER_CLEAR_CSS = 110;
 const GROWTH_STALE_MS = 3000;
 const POP_BATCH_MS = 150;
@@ -206,6 +211,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private tallyReq: CalloutReq | null = null;
   private heldScore: CalloutReq | null = null;
   private band = new CardBand<CalloutReq, CalloutReq, ToastReq>();
+  private cardRect: Box | null = null;
+  private camLast: { x: number; y: number } | null = null;
+  private camV = { x: 0, y: 0 };
   private batch: PopBatch | null = null;
   private partPointer = 0;
 
@@ -230,6 +238,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.tallyReq = null;
     this.heldScore = null;
     this.band = new CardBand();
+    this.cardRect = null;
+    this.camLast = null;
+    this.camV = { x: 0, y: 0 };
     this.batch = null;
     this.partPointer = 0;
     this.toasts = [];
@@ -442,6 +453,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       return;
     }
     const p = sim.player;
+    this.trackCamera(dt);
     this.shownScore += (sim.score - this.shownScore) * Math.min(1, dt * 10);
     if (Math.abs(sim.score - this.shownScore) < 1) {
       this.shownScore = sim.score;
@@ -1231,6 +1243,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       outline: true,
       color: COLORS.danger,
     });
+    t.setDepth(1);
     this.marks.push({ id, text: t, age: 0 });
   }
 
@@ -1246,7 +1259,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.marks.length = w;
   }
 
-  /** Score pops and "!" marks are not drawn where the class card is. */
+  /** Score pops are not drawn where the class card is. */
   private underCard(o: Phaser.GameObjects.BitmapText): boolean {
     if (this.threatCard.length === 0) {
       return false;
@@ -1268,11 +1281,31 @@ export class HudScene extends Phaser.Scene implements HudApi {
         m.text.destroy();
         continue;
       }
-      const sx = (c.x - run.camX) * run.zoom + L.w / 2;
-      const sy = (c.y - c.r * 1.3 - run.camY) * run.zoom + L.h / 2;
       const bounce = m.age < 0.15 ? (1 - m.age / 0.15) * 8 * L.ui : 0;
-      m.text.setPosition(Math.round(sx), Math.round(sy - bounce));
-      m.text.setVisible(Math.sin(m.age * 30) > -0.3 && !this.underCard(m.text));
+      const at = placeMark({
+        body: {
+          x: (c.x - run.camX) * run.zoom + L.w / 2,
+          y: (c.y - run.camY) * run.zoom + L.h / 2,
+          r: c.r * run.zoom,
+        },
+        mark: { w: m.text.displayWidth, h: m.text.displayHeight },
+        lift: c.r * 1.3 * run.zoom,
+        gap: 2 * L.ui,
+        card: this.cardNow(),
+        view: { x: 0, y: 0, w: L.w, h: L.h },
+        last: m.side,
+      });
+      if (!at) {
+        this.yieldCard();
+      }
+      const p = at ?? {
+        x: (c.x - run.camX) * run.zoom + L.w / 2,
+        y: (c.y - c.r * 1.3 - run.camY) * run.zoom + L.h / 2,
+        side: "top" as const,
+      };
+      m.side = p.side;
+      m.text.setPosition(Math.round(p.x), Math.round(p.y - bounce));
+      m.text.setVisible(Math.sin(m.age * 30) > -0.3);
       this.marks[w++] = m;
     }
     this.marks.length = w;
@@ -1581,7 +1614,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const lh = label.displayHeight;
     const nh = t.displayHeight;
     const cardW = Math.max(label.displayWidth, t.displayWidth);
-    const plan = planThreatCard({
+    const base = {
       u,
       view,
       hudBottom: this.hudBottom(),
@@ -1589,14 +1622,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
         w: cardW,
         h: lh / 2 + 15 * u + nh / 2,
       },
-      keep: [
-        ...this.cardKeep(id),
-        ...this.toasts.map((b) => box(b)),
-        ...(this.calloutSlot ? [box(this.calloutSlot.text)] : []),
-      ],
       controls: this.controlBoxes(),
       swimmer: { x: run.playerScreenX, y: run.playerScreenY, clear: SWIMMER_CLEAR_CSS * L.dpr },
-    });
+    };
+    const keep = [
+      ...this.cardKeep(),
+      ...this.toasts.map((b) => box(b)),
+      ...(this.calloutSlot ? [box(this.calloutSlot.text)] : []),
+    ];
+    const plan = planAgainstPath(base, keep, this.bodyPath(id));
     const cx = Math.round(plan.x + cardW / 2);
     label.setPosition(cx, Math.round(plan.y + lh / 2));
     t.setPosition(cx, Math.round(plan.y + lh / 2 + 15 * u));
@@ -1637,6 +1671,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       h: Math.max(label.y + label.h, name.y + name.h) - y,
     };
     this.band.open(card, gap);
+    this.cardRect = card;
     if (this.growthSlot && this.growthReq) {
       this.band.yieldGrowth(calloutFamily(this.growthReq.text), this.growthReq);
       this.tweens.killTweensOf(this.growthSlot);
@@ -1649,12 +1684,60 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   }
 
+  /** The camera's drift in world units per second, smoothed over a few frames. */
+  private trackCamera(dt: number): void {
+    const now = this.play?.cameraNow();
+    if (!now) {
+      return;
+    }
+    const last = this.camLast;
+    this.camLast = now;
+    if (!last || dt <= 0) {
+      return;
+    }
+    const k = Math.min(1, dt * 12);
+    this.camV = {
+      x: this.camV.x + ((now.x - last.x) / dt - this.camV.x) * k,
+      y: this.camV.y + ((now.y - last.y) / dt - this.camV.y) * k,
+    };
+  }
+
+  /** The card as drawn this frame, its pop-in scale included, so a mark clears it on every frame. */
+  private cardNow(): Box | null {
+    const rect = this.cardRect;
+    if (!rect) {
+      return null;
+    }
+    const all = [rect, ...this.threatCard.map((o) => box(o))];
+    const x = Math.min(...all.map((b) => b.x));
+    const y = Math.min(...all.map((b) => b.y));
+    return {
+      x,
+      y,
+      w: Math.max(...all.map((b) => b.x + b.w)) - x,
+      h: Math.max(...all.map((b) => b.y + b.h)) - y,
+    };
+  }
+
+  /** A warning has nowhere clear to sit: the name gives way at once, never the warning. */
+  private yieldCard(): void {
+    if (!this.cardRect) {
+      return;
+    }
+    this.cardRect = null;
+    for (const o of this.threatCard) {
+      this.tweens.killTweensOf(o);
+      this.tweens.add({ targets: o, alpha: 0, duration: 120, onComplete: () => o.destroy() });
+    }
+  }
+
   /** The card's fade-out has ended: what waited plays now, growth banners first, then the one score celebration. */
   private releaseBand(): void {
     if (!this.band.isOpen || this.threatCard.length > 0 || this.fatalHold) {
       return;
     }
     const held = this.band.close();
+    this.cardRect = null;
     const now = this.time.now;
     const later = new Set(held.growth.map((c) => calloutFamily(c.text)));
     this.growthQueue = [
@@ -1679,37 +1762,47 @@ export class HudScene extends Phaser.Scene implements HudApi {
     return Math.max(...rows.map((b) => (b.w > 0 ? b.y + b.h : 0)));
   }
 
-  /** The swimmer with her heading cue and, when known, the announced body with its "!" over where they drift while it shows. */
-  private cardKeep(id: number | undefined): Array<Box> {
+  /** The swimmer with her heading cue, and the pause button. */
+  private cardKeep(): Array<Box> {
     const u = services.layout.ui;
-    const L = services.layout;
     const r = run.playerScreenR + 9 * u;
     const keep: Array<Box> = [
       { x: run.playerScreenX - r, y: run.playerScreenY - r, w: 2 * r, h: 2 * r },
     ];
-    const c = id === undefined ? undefined : run.sim?.creatureById(id);
-    const p = run.sim?.player;
-    if (c && p) {
-      const sx = (c.x - run.camX) * run.zoom + L.w / 2;
-      const sy = (c.y - run.camY) * run.zoom + L.h / 2;
-      const dx = (c.vx - p.vx) * run.zoom * MARK_LIFE;
-      const dy = (c.vy - p.vy) * run.zoom * MARK_LIFE;
-      const cr = c.r * run.zoom;
-      const mark = 15 * textScale(2) + 4 * u;
-      const top = Math.min(sy, sy + dy) - cr * 1.3 - mark;
-      const half = Math.max(cr, 6 * u);
-      const left = Math.min(sx, sx + dx) - half;
-      keep.push({
-        x: left,
-        y: top,
-        w: Math.max(sx, sx + dx) + half - left,
-        h: Math.max(sy, sy + dy) + cr - top,
-      });
-    }
     if (this.pauseBtn.visible) {
       keep.push(box(this.pauseBtn));
     }
     return keep;
+  }
+
+  /**
+   * Where the announced body will be on screen while the card is up, and its "!" while that shows, sampled every
+   * 0.1 s along its course against the camera's own measured drift. Bodies steer, so this is a straight-line
+   * guess; a mark the card meets anyway moves to a shoulder of its body.
+   */
+  private bodyPath(id: number | undefined): BodyPath {
+    const L = services.layout;
+    const u = L.ui;
+    const out: BodyPath = { body: [], mark: [] };
+    const sim = run.sim;
+    const c = id === undefined ? undefined : sim?.creatureById(id);
+    if (!sim || !c) {
+      return out;
+    }
+    const cr = c.r * run.zoom;
+    const half = Math.max(cr, 6 * u);
+    const mark = 15 * textScale(2);
+    const cam = this.camV;
+    for (let t = 0; t <= CARD_LIFE + 1e-6; t += 0.1) {
+      const sx = (c.x + (c.vx - cam.x) * t - run.camX) * run.zoom + L.w / 2;
+      const sy = (c.y + (c.vy - cam.y) * t - run.camY) * run.zoom + L.h / 2;
+      out.body.push({ x: sx - half, y: sy - cr, w: 2 * half, h: 2 * cr });
+      if (t <= MARK_LIFE) {
+        const my = sy - cr * 1.3;
+        out.mark.push({ x: sx - 4 * u, y: my - mark / 2 - 2 * u, w: 8 * u, h: mark + 4 * u });
+      }
+    }
+    return out;
   }
 
   /** The DASH pad with its label and teaching arrow, and the stick, as drawn (without the thumb reach). */
@@ -1896,6 +1989,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   fatal(killerId: number, killerName: string, wx: number, wy: number): void {
     this.fatalHold = true;
     this.band.close();
+    this.cardRect = null;
     this.heldScore = null;
     this.calloutQueue = [];
     this.calloutSlot = null;
@@ -1966,6 +2060,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   clearCallouts(): void {
     this.band.close();
+    this.cardRect = null;
     this.heldScore = null;
     this.calloutQueue = [];
     this.calloutSlot = null;
