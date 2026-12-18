@@ -149,12 +149,20 @@ export class PayloadRushFx {
     this.ripples.push({ x: e.x, y: e.y, reach: e.reach, life: RIPPLE_S, sprite });
     for (const t of e.targets) {
       const d = Math.hypot(t.x - e.x, t.y - e.y);
+      let burst: Phaser.GameObjects.Sprite | null = null;
+      if (art.has(KEY.flip)) {
+        burst = this.scene.add
+          .sprite(t.x, t.y, art.get(KEY.flip).tex, 0)
+          .setDepth(FLIP_DEPTH)
+          .setVisible(false);
+        this.layer.add(burst);
+      }
       this.flips.push({
         x: t.x,
         y: t.y,
         delay: RIPPLE_S * Math.min(1, d / Math.max(e.reach, 1e-6)),
         life: FLIP_S,
-        sprite: null,
+        sprite: burst,
       });
     }
   }
@@ -227,10 +235,6 @@ export class PayloadRushFx {
         continue;
       }
       f.life -= dt;
-      if (!f.sprite && art.has(KEY.flip)) {
-        f.sprite = this.scene.add.sprite(f.x, f.y, art.get(KEY.flip).tex, 0).setDepth(FLIP_DEPTH);
-        this.layer.add(f.sprite);
-      }
     }
     for (let i = this.flips.length - 1; i >= 0; i--) {
       if (this.flips[i].life <= 0) {

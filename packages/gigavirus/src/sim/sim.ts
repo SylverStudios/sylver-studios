@@ -266,6 +266,8 @@ export class Sim {
   private readonly chainKids = new Set<number>();
   /** When each body last lost mass to a shrink or drain: a flip that soon after is the shrink's. */
   private readonly shrunkAt = new Map<number, number>();
+  /** Cells Lytic Payload shrank since the last edibility pass: their flips never count toward the growth ripple. */
+  private readonly payloadFlipped = new Set<number>();
   /** Outgrowth Rush: cells that just turned edible on screen, and when; and the ones already primed once. */
   private readonly rushFlips = new Map<number, { at: number; assisted: boolean }>();
   private readonly rushDone = new Set<number>();
@@ -2892,19 +2894,20 @@ export class Sim {
           !c.edible &&
           c.r >= edibleR &&
           c.r <= edibleR * MT.payload.margin &&
-          this.seen(c),
+          this.seen(c) &&
+          !this.committed(c),
       )
       .map((c) => ({ c, d: len(c.x - meal.x, c.y - meal.y) - c.r }))
       .filter((o) => o.d <= reach)
       .sort((a, b) => a.d - b.d || a.c.id - b.c.id)
       .slice(0, MT.payload.flips[rank - 1]);
-    if (near.length === 0) {
-      return;
-    }
     for (const { c } of near) {
       this.shrinkCreature(c, 1 - (edibleR * MT.payload.under) / c.r, "payload");
+      this.payloadFlipped.add(c.id);
     }
-    this.procs.payloadRipple(near.length);
+    if (near.length > 0) {
+      this.procs.payloadRipple(near.length);
+    }
     this.emit({
       type: "payload",
       x: meal.x,
@@ -2912,6 +2915,19 @@ export class Sim {
       reach,
       targets: near.map(({ c }) => ({ id: c.id, x: c.x, y: c.y })),
     });
+  }
+
+  /**
+   * A body mid-attack that a flip must never cancel: telling, alerted, locked, chasing or attacking, a Cortex
+   * intercept through its dash after the telegraph clears, or either end of a live Cortex link.
+   */
+  private committed(c: Creature): boolean {
+    return (
+      this.engaged(c) ||
+      c.alert > 0 ||
+      cortexThreatsOf(this.stageThreats)?.aim.intercepting(c.id) === true ||
+      cortexArenaOf(this.twist)?.arcs.busy(c.id) === true
+    );
   }
 
   /** A cell on screen just turned to food: Outgrowth Rush may prime toward it once. */
@@ -4304,7 +4320,7 @@ export class Sim {
           if (edible && this.stats.rush) {
             this.rushNotice(c);
           }
-          if (edible && grew) {
+          if (edible && grew && !this.payloadFlipped.has(c.id)) {
             flipsToEdible++;
           }
         }
@@ -4314,6 +4330,7 @@ export class Sim {
     if (flipsToEdible >= 3) {
       this.emit({ type: "ripple", count: flipsToEdible });
     }
+    this.payloadFlipped.clear();
     this.prevEdibleR = edibleR;
   }
 
