@@ -290,7 +290,8 @@ export class CodexScene extends Phaser.Scene {
       parts.push(
         tierFrame(this, (CELL - 3) * u, (CELL - 3) * u, def.rarity, {
           u,
-          line: false,
+          line: def.rarity === "legendary",
+          weightScale: 0.5,
           pip: 1.5,
           corner: 4,
         }),
