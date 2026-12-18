@@ -13,6 +13,7 @@ const UNSHIPPED = new Set([
   "sfx.macrophage.jaw.charge",
   "sfx.macrophage.volley.charge",
   "sfx.macrophage.bud.charge",
+  "sfx.macrophage.call",
   "sfx.macrophage.catch",
 ]);
 

@@ -739,6 +739,7 @@ describe("macrophage", () => {
     const sets: Array<number> = [];
     const caughtAt: Array<number> = [];
     for (let k = 0; k < 9; k++) {
+      mac["callTimer"] = 99;
       const boss = sim.bossCreature()!;
       boss.x = 0;
       boss.y = 0;
@@ -793,6 +794,56 @@ describe("macrophage", () => {
     for (const hs of nets.values()) {
       expect(Math.abs(hs[1] - hs[0])).toBeGreaterThan(0.3);
     }
+  });
+
+  it("opens no Call while no wall is on screen, and owes none for it", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const mac = macrophageOf(sim.boss)!;
+    let calls = 0;
+    for (let i = 0; i < 60 * 30; i++) {
+      inward(sim, 500);
+      sim.setView({ x: sim.player.x - 150, y: sim.player.y - 150, w: 300, h: 300 });
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "call") {
+          calls++;
+        }
+      }
+    }
+    expect(calls).toBe(0);
+    expect(mac["calls"]).toBe(0);
+  });
+
+  it("drops a Call whose net leaves no way out at its lock, and throws nothing", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const boss = sim.bossCreature()!;
+    const mac = macrophageOf(sim.boss)!;
+    const proof = mac["callExit"].bind(mac);
+    mac["callExit"] = (host: BossHost, call: never, wait: number, since: number) =>
+      wait < MACROPHAGE.callTell ? false : proof(host, call, wait, since);
+    let tells = 0;
+    let blocked = 0;
+    let nets = 0;
+    for (let i = 0; i < 60 * 40; i++) {
+      inward(sim, 500);
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "enemyWindup" && e.id === boss.id && e.kind === "call") {
+          tells++;
+        }
+        if (e.type === "tellCancel" && e.id === boss.id && e.reason === "blocked") {
+          blocked++;
+        }
+        if (e.type === "antibodyFire" && e.kind === "call") {
+          nets++;
+        }
+      }
+    }
+    expect(tells).toBeGreaterThan(0);
+    expect(blocked).toBeGreaterThanOrEqual(tells);
+    expect(nets).toBe(0);
+    expect(sim.creatures.some((c) => c.alive && c.species.id === "callNet")).toBe(false);
   });
 
   it("never lunges at a swimmer who has no way out of it", () => {
