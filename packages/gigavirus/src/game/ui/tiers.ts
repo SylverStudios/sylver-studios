@@ -363,9 +363,9 @@ export function popLimit(pop: number, span: number, gap: number, share = 0.8): n
 /** A focused draft card rises this far (ui px) and grows by up to FOCUS_GROW, its edge moving at most FOCUS_ROOM. */
 export const FOCUS_LIFT = 4;
 export const FOCUS_GROW = 0.06;
-export const FOCUS_ROOM = 3;
+export const FOCUS_ROOM = 2;
 /** The most a pop may move a card's edge, in ui px. */
-export const POP_ROOM = 5;
+export const POP_ROOM = 4;
 
 /** A card's focus growth for a card `chUi` ui px tall: FOCUS_GROW, or less so its edge moves at most FOCUS_ROOM. */
 export function focusGrow(chUi: number): number {

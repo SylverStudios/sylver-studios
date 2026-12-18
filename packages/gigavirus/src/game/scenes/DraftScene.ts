@@ -36,7 +36,6 @@ import {
   fanfare,
   focusGrow,
   FOCUS_LIFT,
-  FOCUS_ROOM,
   headroom,
   popClear,
   popLimit,
@@ -129,6 +128,8 @@ interface Geometry {
   cw: number;
   ch: number;
   gap: number;
+  /** The gap between rows, in ui px: room for the lower card's tier chip. */
+  rowGap: number;
   midY: number;
   top: number;
   bottom: number;
@@ -417,7 +418,8 @@ export class DraftScene extends Phaser.Scene {
     const regionH = Math.max(40 * u, regionBottom - regionTop) / u;
     const midY = Math.round((regionTop + regionBottom) / 2);
     if (this.grid) {
-      const gap = rowGap(4) + FOCUS_LIFT + FOCUS_ROOM;
+      const gap = 4;
+      const between = rowGap(gap);
       const cols = n >= 5 && Math.floor((L.uiW - 16 - 2 * gap) / 3) >= 100 ? 3 : 2;
       const rows = Math.ceil(n / cols);
       return {
@@ -425,8 +427,9 @@ export class DraftScene extends Phaser.Scene {
         grid: true,
         cols,
         gap,
+        rowGap: between,
         cw: Math.min(170, Math.floor((L.uiW - 16 - (cols - 1) * gap) / cols)),
-        ch: Math.min(90, Math.floor((regionH - (rows - 1) * gap) / rows)),
+        ch: Math.min(90, Math.floor((regionH - (rows - 1) * between) / rows)),
         midY,
         top: regionTop,
         bottom: regionBottom,
@@ -439,6 +442,7 @@ export class DraftScene extends Phaser.Scene {
         grid: false,
         cols: n,
         gap,
+        rowGap: gap,
         cw: Math.min(128, Math.floor((L.uiW - (n >= 4 ? 14 : 24) - (n - 1) * gap) / n)),
         ch: Math.min(176, Math.floor(regionH)),
         midY,
@@ -452,6 +456,7 @@ export class DraftScene extends Phaser.Scene {
       grid: false,
       cols: 1,
       gap,
+      rowGap: gap,
       cw: Math.min(210, L.uiW - 16),
       ch: Math.min(96, Math.floor((regionH - (n - 1) * gap) / n)),
       midY,
@@ -469,12 +474,12 @@ export class DraftScene extends Phaser.Scene {
       const inRow = Math.min(g.cols, n - row * g.cols);
       return {
         x: L.w / 2 + ((i % g.cols) - (inRow - 1) / 2) * (g.cw + g.gap) * u,
-        y: g.midY + (row - (rows - 1) / 2) * (g.ch + g.gap) * u,
+        y: g.midY + (row - (rows - 1) / 2) * (g.ch + g.rowGap) * u,
       };
     }
     return g.horizontal
       ? { x: L.w / 2 + (i - (n - 1) / 2) * (g.cw + g.gap) * u, y: g.midY }
-      : { x: L.w / 2, y: g.midY + (i - (n - 1) / 2) * (g.ch + g.gap) * u };
+      : { x: L.w / 2, y: g.midY + (i - (n - 1) / 2) * (g.ch + g.rowGap) * u };
   }
 
   /** Deals the cards, lowest tier first and Legendary last; returns when the last one has landed, in ms from now. */
@@ -491,7 +496,7 @@ export class DraftScene extends Phaser.Scene {
       g.ch += Math.ceil(over / u);
     }
     const rows = g.grid ? Math.ceil(n / g.cols) : g.horizontal ? 1 : n;
-    const total = (rows * g.ch + (rows - 1) * g.gap) * u;
+    const total = (rows * g.ch + (rows - 1) * g.rowGap) * u;
     this.drop = Math.max(0, total - (g.bottom - g.top));
     if (this.drop > 0) {
       g.midY = Math.round(g.top + total / 2);
@@ -526,7 +531,7 @@ export class DraftScene extends Phaser.Scene {
   private popCap(def: MutationDef, g: Geometry): number {
     const pop = this.fanfareFor(def).pop;
     const across = g.grid || g.horizontal ? popLimit(pop, g.cw, g.gap) : pop;
-    const down = g.grid || !g.horizontal ? popLimit(pop, g.ch, g.gap) : pop;
+    const down = g.grid || !g.horizontal ? popLimit(pop, g.ch, g.rowGap) : pop;
     const clear = popClear(pop, g.ch);
     return Math.min(across, down, clear);
   }
