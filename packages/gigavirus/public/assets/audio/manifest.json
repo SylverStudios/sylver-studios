@@ -80,6 +80,46 @@
     "loop": false
   },
   {
+    "key": "sfx.leech.attach",
+    "files": ["sfx.leech.attach.ogg", "sfx.leech.attach.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 2,
+    "loop": false
+  },
+  {
+    "key": "sfx.leech.drain",
+    "files": ["sfx.leech.drain.ogg", "sfx.leech.drain.mp3"],
+    "type": "sfx",
+    "volume": 0.62,
+    "variants": 1,
+    "loop": true
+  },
+  {
+    "key": "sfx.leech.release",
+    "files": ["sfx.leech.release.ogg", "sfx.leech.release.mp3"],
+    "type": "sfx",
+    "volume": 0.83,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.lysis.pass",
+    "files": ["sfx.lysis.pass.ogg", "sfx.lysis.pass.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.lysis.deflect",
+    "files": ["sfx.lysis.deflect.ogg", "sfx.lysis.deflect.mp3"],
+    "type": "sfx",
+    "volume": 0.86,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.graze",
     "files": ["sfx.graze.ogg", "sfx.graze.mp3"],
     "type": "sfx",
