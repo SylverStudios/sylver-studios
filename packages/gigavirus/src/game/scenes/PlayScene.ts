@@ -120,12 +120,6 @@ export interface PlayData {
   stageId?: string;
 }
 
-/** A share of your mass as the cash-in pop shows it: one decimal under 10%. */
-function massPct(share: number): string {
-  const pct = share * 100;
-  return `${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%`;
-}
-
 export class PlayScene extends Phaser.Scene {
   sim!: Sim;
   private bg!: DishBackground;
@@ -141,6 +135,8 @@ export class PlayScene extends Phaser.Scene {
   private payloadRush!: PayloadRushFx;
   private budding!: BuddingFx;
   private lysogeny!: LysogenyFx;
+  /** A Lysogeny plant this meal: its HALF NOW stands in for the first pounce's +25% MASS. */
+  private halfNow = false;
   /** The body the pup just caught: its catch plays its own gulp, off the Frenzy ladder. */
   private pupAte = 0;
   private player!: PlayerRenderer;
@@ -1179,7 +1175,9 @@ export class PlayScene extends Phaser.Scene {
         }
         this.camDir.addPunch(0.01 + rel * 0.025);
         hud().popScore(e.x, e.y, e.score, e.frenzy, e.pounce);
-        if (e.pounce && this.sim.run.pounces === 1) {
+        const planted = this.halfNow;
+        this.halfNow = false;
+        if (e.pounce && this.sim.run.pounces === 1 && !planted) {
           hud().popText(
             this.sim.player.x,
             this.sim.player.y - this.sim.player.r,
@@ -1540,11 +1538,17 @@ export class PlayScene extends Phaser.Scene {
         services.audio.play("sfx.hive.send");
         break;
       case "hostPlant":
-      case "hostRipen":
         lysogenySound(e);
+        this.halfNow = true;
+        hud().popText(e.x, e.y - e.r, "HALF NOW", 0xc8_a0_e0);
         break;
+      case "hostRipen":
       case "hostDecline":
       case "hostLost":
+        break;
+      case "hostOpen":
+        lysogenySound(e);
+        hud().popText(e.seen ? e.x : p.x, e.seen ? e.y : p.y - p.r, "SWIM BACK", 0xff_c8_f6);
         break;
       case "hostCash":
         lysogenySound(e);
@@ -1558,11 +1562,11 @@ export class PlayScene extends Phaser.Scene {
           0.45,
           { drag: 4 },
         );
-        hud().popText(p.x, p.y - p.r, `HOST +${massPct(e.share)}`, 0xff_c8_f6);
+        hud().popText(p.x, p.y - p.r, "2x MEAL", 0xff_c8_f6);
         break;
       case "hostSettle":
         if (p.alive) {
-          hud().popText(p.x, p.y - p.r, `HOST +${massPct(e.gain / p.mass)}`, 0xc8_a0_e0);
+          hud().popText(p.x, p.y - p.r, "HALF RETURNED", 0xc8_a0_e0);
         }
         break;
       case "hiveCatch": {

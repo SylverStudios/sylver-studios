@@ -19,9 +19,16 @@ const DASHES = 8;
 const PLANT_S = 0.3;
 const RIPEN_S = 0.5;
 const CASH_S = 0.35;
-/** The cue sits this many CSS pixels inside the screen edge, clear of the edge rail (16 px). */
-const CUE_INSET = 30;
+/** The edge rail's width in CSS pixels; the whole cue, chevron tip and pop included, stays this far plus a margin inside the screen. */
+const RAIL_PX = 16;
+const CUE_MARGIN = 8;
 const CUE_PX = 7;
+const CUE_POP = 0.5;
+/** The cue's furthest reach from its centre (the chevron tip) at full pop and beat, in multiples of its size. */
+const CUE_REACH = 3 * (1 + CUE_POP) * 1.08;
+const CUE_INSET = RAIL_PX + CUE_MARGIN + CUE_PX * CUE_REACH;
+/** Keep the cue below the HUD's top rows (score, capsids, meter). */
+const CUE_TOP = 96;
 
 interface Ring {
   x: number;
@@ -41,7 +48,7 @@ export function lysogenySound(e: SimEvent): void {
       rate: 0.8,
       volume: 0.6,
     });
-  } else if (e.type === "hostRipen") {
+  } else if (e.type === "hostOpen") {
     audio.play(audio.has("sfx.pup.claim") ? "sfx.pup.claim" : "sfx.mote", {
       rate: 1.25,
       volume: 0.8,
@@ -52,10 +59,11 @@ export function lysogenySound(e: SimEvent): void {
 }
 
 /**
- * Lysogeny on the field, all code-drawn: an unripe host is a dark husk in a dashed lilac shell around a small seed,
- * breathing slowly; a ripe host opens into six bright petals around a white core in a solid ring that beats, with a
- * soft glow. Ripening rings out once; while a ripe host is off screen, a small flower with a chevron sits inside the
- * screen edge toward it.
+ * Lysogeny on the field, all code-drawn: an unripe host (or a ripe one you have not yet swum clear of) is a dark husk
+ * in a dashed lilac shell around a small seed, breathing slowly; once ripe and clear it opens into the flower: six
+ * bright petals around a white core in a solid ring that beats, with a soft glow. Opening rings out once; while an open
+ * flower is off screen, a small flower with an open chevron sits inside the screen edge toward it, wholly clear of the
+ * edge rail and below the HUD's top rows.
  */
 export class LysogenyFx {
   private readonly g: Phaser.GameObjects.Graphics;
@@ -89,7 +97,7 @@ export class LysogenyFx {
         span: PLANT_S,
         color: SHELL,
       });
-    } else if (e.type === "hostRipen") {
+    } else if (e.type === "hostOpen") {
       this.rings.push({
         x: e.x,
         y: e.y,
@@ -126,7 +134,8 @@ export class LysogenyFx {
     const h = sim.host;
     const line = Math.max(1, 1.5 * px);
     const shown = Math.max(h.r, sim.player.r * 0.45);
-    if (visible && h.state === "unripe") {
+    const open = h.state === "ripe" && h.away;
+    if (visible && h.state !== "none" && !open) {
       const R = shown * (1 + 0.04 * Math.sin(t * 7.5));
       g.fillStyle(HUSK, 0.6);
       g.fillCircle(h.x, h.y, R * 0.85);
@@ -139,7 +148,7 @@ export class LysogenyFx {
       }
       g.fillStyle(SEED, 0.9);
       g.fillCircle(h.x, h.y, Math.max(1.5 * px, R * 0.26));
-    } else if (visible && h.state === "ripe") {
+    } else if (visible && open) {
       const beat = 0.5 + 0.5 * Math.sin(t * 15.7);
       const R = shown * (1.05 + 0.2 * beat);
       this.glow
@@ -174,7 +183,7 @@ export class LysogenyFx {
         g.strokeCircle(f.x, f.y, f.r * (1 - f.life));
       }
     }
-    if (visible && h.state === "ripe") {
+    if (visible && open) {
       this.edgeCue(sim, px, t);
     }
   }
@@ -207,13 +216,18 @@ export class LysogenyFx {
     const cy = v.y + v.h / 2;
     const dx = h.x - cx;
     const dy = h.y - cy;
-    const hw = v.w / 2 - inset;
-    const hh = v.h / 2 - inset;
-    const k = Math.min(hw / Math.max(1e-6, Math.abs(dx)), hh / Math.max(1e-6, Math.abs(dy)));
+    const x0 = v.x + inset;
+    const x1 = v.x + v.w - inset;
+    const y0 = v.y + Math.max(inset, CUE_TOP * px);
+    const y1 = v.y + v.h - inset;
+    const k = Math.min(
+      (dx > 0 ? x1 - cx : cx - x0) / Math.max(1e-6, Math.abs(dx)),
+      (dy > 0 ? y1 - cy : cy - y0) / Math.max(1e-6, Math.abs(dy)),
+    );
     const x = cx + dx * k;
     const y = cy + dy * k;
     const a = Math.atan2(dy, dx);
-    const s = CUE_PX * px * (1 + 0.8 * this.cuePop) * (1 + 0.08 * Math.sin(t * 15.7));
+    const s = CUE_PX * px * (1 + CUE_POP * this.cuePop) * (1 + 0.08 * Math.sin(t * 15.7));
     const c = this.cue;
     c.fillStyle(INK, 0.55);
     c.fillCircle(x, y, s * 1.9);

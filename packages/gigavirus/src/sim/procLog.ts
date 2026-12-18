@@ -337,8 +337,9 @@ export class ProcLog {
   }
 
   /**
-   * Lysogeny: a host planted (or declined as unsafe), ripened (on or off screen), cashed (with the seconds and the
-   * distance in your radii it took from ripening), settled at a phase boundary, or lost on death.
+   * Lysogeny: a host planted (or declined as unsafe), ripened (on or off screen), opened (ripe and swum clear, on or
+   * off screen), cashed (with the seconds from ripening and from opening, and your distance in radii at ripening),
+   * settled at a phase boundary, or lost on death.
    */
   lysogeny(k: string, n = 1): void {
     if (this.enabled) {

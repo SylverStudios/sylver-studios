@@ -265,7 +265,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Lysogeny",
     "evolution",
     1,
-    "DASH a mid-size cell: half now, and a host. Eat again to ripen it; swim back through it for 75% more.",
+    "DASH a mid-size cell for half. Eat again. Swim back to the flower for 2x total.",
     true,
   ),
 ];
@@ -394,6 +394,12 @@ export function rollEvolutions(
       !blocked.has(def.id) &&
       stackOf(stacks, def.id) === 0,
   );
+  if (!pool.some((def) => !DASH_LED.has(def.id))) {
+    const lyso = pool.findIndex((def) => def.id === "lysogeny");
+    if (lyso >= 0) {
+      pool.splice(lyso, 1);
+    }
+  }
   const picks: Array<MutationDef> = [];
   while (picks.length < count && pool.length > 0) {
     const idx = Math.floor(rng.next() * pool.length);
@@ -407,5 +413,8 @@ export function rollEvolutions(
   return picks;
 }
 
-/** Evolutions that pay only through a DASH; an Evolution menu always keeps one that does not. */
+/**
+ * Evolutions that pay only through a DASH. A menu keeps one that does not whenever any is eligible, and Lysogeny is
+ * never offered when none is, so it never makes a menu all DASH.
+ */
 export const DASH_LED: ReadonlySet<string> = new Set(["apex", "fever", "lysogeny"]);

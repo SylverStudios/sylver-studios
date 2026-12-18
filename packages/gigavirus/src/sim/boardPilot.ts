@@ -35,8 +35,8 @@ const RIM_R = 1.2;
  * Aim: the same, plus a DASH pressed only when it is aimed: at prey it can reach on a clear line, or
  * through the Bond or Wake read the body shows, toward where it is going. Meant to run with damage on.
  *
- * Hosts: with `return`, a ripe Lysogeny host is weighed like a cell worth what it pays, and the pilot swims back
- * for it when it beats the best food in reach; with `ignore`, it never steers for one.
+ * Hosts: with `return`, a ripe Lysogeny host it has swum clear of is weighed like a cell worth what it pays, and the
+ * pilot swims back for it when it beats the best food in reach; with `ignore`, it never steers for one.
  */
 export class BoardPilot {
   private targetId = 0;
@@ -154,7 +154,7 @@ export class BoardPilot {
   /** The way to a ripe host, when going back for it beats the food the pilot would otherwise chase. */
   private homeFor(sim: Sim, sense: number, beat: number): Stick | null {
     const h = sim.host;
-    if (this.hosts !== "return" || h.state !== "ripe") {
+    if (this.hosts !== "return" || h.state !== "ripe" || !h.away) {
       return null;
     }
     const p = sim.player;

@@ -147,6 +147,7 @@ export interface LysoHost {
   at: number;
   ripeAt: number;
   ripeDist: number;
+  openAt: number;
 }
 
 export interface RunStats {
@@ -428,6 +429,7 @@ export class Sim {
     at: 0,
     ripeAt: 0,
     ripeDist: 0,
+    openAt: 0,
   };
   readonly pullIds: Array<number> = [];
   speedBoost = 1;
@@ -4922,6 +4924,21 @@ export class Sim {
       this.procs.lysogeny("ripenedOff");
     }
     this.emit({ type: "hostRipen", x: h.x, y: h.y, seen });
+    if (h.away) {
+      this.openHost();
+    }
+  }
+
+  /** Ripe and swum clear of: the flower opens and asks you to swim back. */
+  private openHost(): void {
+    const h = this.host;
+    const seen = touchesView(this.view, h.x, h.y, h.r);
+    h.openAt = this.time;
+    this.procs.lysogeny("opened");
+    if (!seen) {
+      this.procs.lysogeny("openedOff");
+    }
+    this.emit({ type: "hostOpen", x: h.x, y: h.y, seen });
   }
 
   /** A ripe host pays when you swim back through it, once you have been clear of it; nothing else can touch it. */
@@ -4934,12 +4951,16 @@ export class Sim {
     const d = len(p.x - h.x, p.y - h.y);
     if (!h.away) {
       h.away = d > p.r + h.r;
+      if (h.away && h.state === "ripe") {
+        this.openHost();
+      }
       return;
     }
     if (h.state === "ripe" && d <= p.r + h.r * MT.lysogeny.reach) {
       const gain = h.carry;
       this.procs.lysogeny("cashed");
       this.procs.lysogeny("cashS", this.time - h.ripeAt);
+      this.procs.lysogeny("openS", this.time - h.openAt);
       this.procs.lysogeny("cashDist", h.ripeDist);
       this.emit({ type: "hostCash", x: h.x, y: h.y, gain, share: gain / p.mass });
       this.clearHost();

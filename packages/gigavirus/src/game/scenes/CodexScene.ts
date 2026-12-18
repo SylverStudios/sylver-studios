@@ -320,114 +320,158 @@ export class CodexScene extends Phaser.Scene {
       stroke,
       show: () => {
         const d = this.detailPanel();
-        let yy = d.y;
-        const big = this.add.image(d.cx, 0, icon.texture.key);
-        const s = Math.max(1, Math.floor((u * (this.detailBox.h < 110 ? 24 : 36)) / 32));
-        big.setScale(s).setY(yy + 16 * s);
-        if (locked) {
-          big.setTintMode(Phaser.TintModes.FILL).setTint(0x10_26_25);
+        const mark = this.detail.length;
+        if (this.mutationDetail(def, d, icon.texture.key, locked, feat, depth, false) > d.bottom) {
+          for (const o of this.detail.list.slice(mark)) {
+            o.destroy();
+          }
+          this.mutationDetail(def, d, icon.texture.key, locked, feat, depth, true);
         }
-        yy += 32 * s + 3 * u;
-        const name = pixelText(this, d.cx, yy, locked ? "???" : def.name.toUpperCase(), {
+      },
+    };
+  }
+
+  /**
+   * A mutation's detail. \`compact\` (used only when the full one would overflow the panel) drops the duplicate large
+   * icon, the selected grid cell already shows it, and puts the name and rarity on one line when they fit.
+   */
+  private mutationDetail(
+    def: MutationDef,
+    d: DetailArea,
+    iconKey: string,
+    locked: boolean,
+    feat: ReturnType<typeof featForMutation>,
+    depth: ReturnType<typeof depthUnlock>,
+    compact: boolean,
+  ): number {
+    type Shown = Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText;
+    const shown: Array<Shown> = [];
+    const put = (o: Shown | Array<Shown>): void => {
+      put(o);
+      shown.push(...(Array.isArray(o) ? o : [o]));
+    };
+    const u = services.layout.ui;
+    const meta = services.save.data.meta;
+    let yy = d.y;
+    if (!compact) {
+      const big = this.add.image(d.cx, 0, iconKey);
+      const s = Math.max(1, Math.floor((u * (this.detailBox.h < 110 ? 24 : 36)) / 32));
+      big.setScale(s).setY(yy + 16 * s);
+      if (locked) {
+        big.setTintMode(Phaser.TintModes.FILL).setTint(0x10_26_25);
+      }
+      yy += 32 * s + 3 * u;
+      put(big);
+    }
+    const name = pixelText(this, d.cx, yy, locked ? "???" : def.name.toUpperCase(), {
+      bold: true,
+      outline: true,
+      originY: 0,
+      maxWidth: d.w,
+      align: 1,
+      color: locked ? COLORS.dim : COLORS.white,
+    });
+    const rar = pixelText(
+      this,
+      d.cx,
+      yy,
+      `${tierLabel(def.rarity)}${def.maxStacks > 1 ? `  MAX ${def.maxStacks}` : ""}`,
+      { color: TIER[def.rarity].light, originY: 0 },
+    );
+    const gap = 6 * u;
+    const row = name.width + gap + rar.width;
+    if (compact && row <= d.w && name.height <= rar.height * 1.5) {
+      name.setX(d.cx - row / 2 + name.width / 2);
+      rar.setX(d.cx + row / 2 - rar.width / 2);
+      rar.setY(yy + (name.height - rar.height) / 2);
+      yy += Math.max(name.height, rar.height) + 3 * u;
+    } else {
+      yy += name.height + 2 * u;
+      rar.setY(yy);
+      yy += rar.height + 3 * u;
+    }
+    put([name, rar]);
+    if (locked && depth && !feat) {
+      const how = pixelText(this, d.cx, yy, depth.label.toUpperCase(), {
+        bold: true,
+        color: COLORS.gold,
+        originY: 0,
+        maxWidth: d.w,
+        align: 1,
+      });
+      yy += how.height + 2 * u;
+      put(how);
+    }
+    if (locked && feat) {
+      const lines = [
+        pixelText(this, d.cx, yy, `FEAT: ${feat.name.toUpperCase()}`, {
           bold: true,
-          outline: true,
+          color: COLORS.gold,
           originY: 0,
           maxWidth: d.w,
           align: 1,
-          color: locked ? COLORS.dim : COLORS.white,
-        });
-        yy += name.height + 2 * u;
-        const rar = pixelText(
-          this,
-          d.cx,
-          yy,
-          `${tierLabel(def.rarity)}${def.maxStacks > 1 ? `  MAX ${def.maxStacks}` : ""}`,
-          { color: TIER[def.rarity].light, originY: 0 },
-        );
-        yy += rar.height + 3 * u;
-        this.detail.add([big, name, rar]);
-        if (locked && depth && !feat) {
-          const how = pixelText(this, d.cx, yy, depth.label.toUpperCase(), {
-            bold: true,
-            color: COLORS.gold,
-            originY: 0,
-            maxWidth: d.w,
-            align: 1,
-          });
-          yy += how.height + 2 * u;
-          this.detail.add(how);
-        }
-        if (locked && feat) {
-          const lines = [
-            pixelText(this, d.cx, yy, `FEAT: ${feat.name.toUpperCase()}`, {
-              bold: true,
+        }),
+      ];
+      yy += lines[0].height + 2 * u;
+      const desc = pixelText(this, d.cx, yy, feat.desc, {
+        color: 0xd8_f3_ee,
+        originY: 0,
+        maxWidth: d.w,
+        align: 1,
+      });
+      yy += desc.height + 2 * u;
+      const life = {
+        deaths: services.save.data.stats.deaths,
+        bossesDevoured: services.save.data.stats.bossesDevoured,
+      };
+      const prog = featProgress(feat, meta.featBest, life);
+      const p = pixelText(
+        this,
+        d.cx,
+        yy,
+        `${feat.scope === "run" ? "Best" : "So far"} ${prog}/${feat.target}`,
+        {
+          color: COLORS.dim,
+          originY: 0,
+        },
+      );
+      put([...lines, desc, p]);
+    } else {
+      const desc = pixelText(this, d.cx, yy, def.short, {
+        color: 0xd8_f3_ee,
+        originY: 0,
+        maxWidth: d.w,
+        align: 1,
+      });
+      yy += desc.height + 3 * u;
+      put(desc);
+      if (feat) {
+        put(
+          pixelText(
+            this,
+            d.cx,
+            yy,
+            `${meta.feats.includes(feat.id) ? "Earned by" : "Unlocks with"} ${feat.name}`,
+            {
               color: COLORS.gold,
               originY: 0,
               maxWidth: d.w,
               align: 1,
-            }),
-          ];
-          yy += lines[0].height + 2 * u;
-          const desc = pixelText(this, d.cx, yy, feat.desc, {
-            color: 0xd8_f3_ee,
-            originY: 0,
-            maxWidth: d.w,
-            align: 1,
-          });
-          yy += desc.height + 2 * u;
-          const life = {
-            deaths: services.save.data.stats.deaths,
-            bossesDevoured: services.save.data.stats.bossesDevoured,
-          };
-          const prog = featProgress(feat, meta.featBest, life);
-          const p = pixelText(
-            this,
-            d.cx,
-            yy,
-            `${feat.scope === "run" ? "Best" : "So far"} ${prog}/${feat.target}`,
-            {
-              color: COLORS.dim,
-              originY: 0,
             },
-          );
-          this.detail.add([...lines, desc, p]);
-        } else {
-          const desc = pixelText(this, d.cx, yy, def.short, {
-            color: 0xd8_f3_ee,
+          ),
+        );
+      } else if (!def.implemented) {
+        put(
+          pixelText(this, d.cx, yy, "Still evolving: not in drafts yet", {
+            color: COLORS.dim,
             originY: 0,
             maxWidth: d.w,
             align: 1,
-          });
-          yy += desc.height + 3 * u;
-          this.detail.add(desc);
-          if (feat) {
-            this.detail.add(
-              pixelText(
-                this,
-                d.cx,
-                yy,
-                `${meta.feats.includes(feat.id) ? "Earned by" : "Unlocks with"} ${feat.name}`,
-                {
-                  color: COLORS.gold,
-                  originY: 0,
-                  maxWidth: d.w,
-                  align: 1,
-                },
-              ),
-            );
-          } else if (!def.implemented) {
-            this.detail.add(
-              pixelText(this, d.cx, yy, "Still evolving: not in drafts yet", {
-                color: COLORS.dim,
-                originY: 0,
-                maxWidth: d.w,
-                align: 1,
-              }),
-            );
-          }
-        }
-      },
-    };
+          }),
+        );
+      }
+    }
+    return Math.max(...shown.map((o) => o.getBounds().bottom));
   }
 
   private creatureCell(c: CodexCreature, x: number, y: number): GridCell {

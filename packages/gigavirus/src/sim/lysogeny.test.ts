@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
+import { BoardPilot } from "./boardPilot.ts";
 import { featForMutation, featMutations, lockedMutations } from "./meta/feats.ts";
+import { beginRun } from "./meta/run.ts";
+import { STRAINS } from "./meta/strains.ts";
+import { defaultSave } from "./save.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { DASH_LED, MUTATIONS, rollEvolutions } from "./mutations.ts";
 import { Rng } from "./rng.ts";
@@ -408,5 +412,88 @@ describe("Lysogeny", () => {
     expect(sim.player.mass).toBeLessThanOrEqual(mass);
     expect(events.some((e) => e.type === "hostSettle" || e.type === "hostCash")).toBe(false);
     expect(lyso(sim).lost).toBe(1);
+  });
+  it("opens (SWIM BACK) only once you have swum clear: two catches in one DASH ripen it under you, unopened", () => {
+    const sim = quietSim(["lysogeny"]);
+    const p = sim.player;
+    p.vx = sim.topSpeed();
+    held(sim.debugSpawn("amoeba", p.x + p.r * 0.2, p.y, p.r * 0.4));
+    held(sim.debugSpawn("coccus", p.x + p.r * 0.5, p.y, p.r * 0.1));
+    const events = stepN(sim, 1, { moveX: 1, moveY: 0, lunge: true });
+    expect(sim.host.state).toBe("ripe");
+    expect(sim.host.away).toBe(false);
+    expect(events.some((e) => e.type === "hostOpen")).toBe(false);
+    const pilot = new BoardPilot(false, "return");
+    expect(pilot["homeFor"](sim, 1e6, 0)).toBeNull();
+    const clear = swimTo(sim, 6);
+    expect(clear.filter((e) => e.type === "hostOpen")).toHaveLength(1);
+    expect(pilot["homeFor"](sim, 1e6, 0)).not.toBeNull();
+    expect(lyso(sim)).toMatchObject({ ripened: 1, opened: 1 });
+  });
+
+  it("never makes an Evolution menu all DASH, over every strain, feat set, Dormant state, first pick and seed", () => {
+    const featSets = [
+      [],
+      ["killing_leap"],
+      ["killing_leap", "pandemic"],
+      ["killing_leap", "stubborn"],
+      ["killing_leap", "pandemic", "stubborn"],
+    ];
+    let menus = 0;
+    let withLyso = 0;
+    const baseOnly = new Set<string>();
+    for (const strain of STRAINS) {
+      for (const feats of featSets) {
+        for (const dormant of [false, true]) {
+          if (dormant && !feats.includes("stubborn")) {
+            continue;
+          }
+          for (let seed = 1; seed <= 12; seed++) {
+            const save = defaultSave();
+            save.meta.strains = [...new Set([...save.meta.strains, strain.id])];
+            save.meta.strain = strain.id;
+            save.stats.stagesCleared = 3;
+            save.stats.bossesDevoured = feats.includes("pandemic") ? 5 : 3;
+            save.meta.feats = [...feats];
+            const ctx = beginRun(save);
+            const opts = { seed, mods: ctx.mods, blocked: ctx.blocked };
+            const first = new Sim(opts);
+            if (dormant) {
+              first.applyMutation("dormant");
+            }
+            const a = first.beginEvolution();
+            for (const pick of a) {
+              const sim = new Sim(opts);
+              if (dormant) {
+                sim.applyMutation("dormant");
+              }
+              sim.beginEvolution();
+              sim.applyEvolution(pick.id);
+              const b = new Sim({
+                ...opts,
+                stageId: "vein",
+                carry: sim.carryOut(),
+              }).beginEvolution();
+              for (const menu of [a, b]) {
+                menus++;
+                const ids = menu.map((m) => m.id);
+                if (ids.includes("lysogeny")) {
+                  withLyso++;
+                  expect(
+                    ids.every((id) => DASH_LED.has(id)),
+                    `${strain.id} ${feats.join("+")} ${seed} ${ids.join(",")}`,
+                  ).toBe(false);
+                } else if (ids.length > 0 && ids.every((id) => DASH_LED.has(id))) {
+                  baseOnly.add(ids.slice().sort().join(","));
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(withLyso).toBeGreaterThan(100);
+    expect(menus).toBeGreaterThan(1000);
+    expect([...baseOnly].sort()).toEqual(["apex,fever", "fever"]);
   });
 });

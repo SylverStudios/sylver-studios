@@ -221,7 +221,7 @@ export const MUTATION_TUNING = {
     max: 0.6,
     /** Shares of the meal's full gain: paid at the bite, paid when you swim back through the ripe host, and settled at a phase boundary instead. */
     now: 0.5,
-    later: 0.75,
+    later: 1.5,
     settle: 0.5,
     /** You cash a ripe host once your centre is within your radius plus this share of the host's. */
     reach: 0.5,
