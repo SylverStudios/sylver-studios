@@ -1870,5 +1870,38 @@
     "fps": 0,
     "loop": false,
     "slice": 8
+  },
+  {
+    "key": "ui.card.common",
+    "file": "ui.card.common.png",
+    "type": "image",
+    "frameWidth": 36,
+    "frameHeight": 36,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "slice": 12
+  },
+  {
+    "key": "ui.card.rare",
+    "file": "ui.card.rare.png",
+    "type": "image",
+    "frameWidth": 36,
+    "frameHeight": 36,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "slice": 12
+  },
+  {
+    "key": "ui.card.epic",
+    "file": "ui.card.epic.png",
+    "type": "image",
+    "frameWidth": 36,
+    "frameHeight": 36,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "slice": 12
   }
 ]
