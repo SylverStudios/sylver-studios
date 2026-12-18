@@ -310,10 +310,16 @@ the contract:
   browser's frame timestamps, and `unfocused` is the share of frames drawn
   while the window lacked focus.
 - `display`: once per session, after the first 60 visible frames, outside any
-  run: the WebGL renderer name (`gl`, unmasked where the browser allows),
-  whether it is a software renderer (`sw`), the canvas backing size (`cw`,
-  `ch`) and the median frame rate over those frames (`hz`, the refresh rate
-  unless drawing is slower).
+  run: the renderer Phaser runs (`renderer`: `webgl`, or `canvas` for its
+  fallback), the GPU name and vendor (`gl`, `vendor`, unmasked where the
+  browser allows), whether it is a software renderer (`sw`), WebGL's
+  `maxTex`, the canvas backing size (`cw`, `ch`) and the median frame rate
+  over those frames (`hz`, the refresh rate unless drawing is slower).
+- `glContext`: each WebGL context loss or restore, with the session's counts
+  so far.
+- `slowDevice`: once per session, the first visible 5 s whose raw frame rate
+  stayed under 30, with the game's mean frame work and unfocused share over
+  it. It carries the run and stage when one was open.
 - `draft`, `reroll`, `banish`, `pick`.
 - `bossStart`: player and boss mass, and the edible non-hazard food alive at
   the start.
@@ -330,7 +336,8 @@ Privacy:
 
 - No raw touch or position streams; only per-band and per-attack aggregates.
 - Personal data is limited to the optional alias, a coarse device class, and a
-  random install id, plus the GPU name the browser reports to WebGL. There is
+  random install id, plus the GPU name and vendor the browser reports to
+  WebGL. There is
   no user agent and no URL query.
 - The client address is used in memory for rate limits and never written.
 

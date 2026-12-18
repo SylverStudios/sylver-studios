@@ -383,8 +383,14 @@ export interface EventFields {
    * (the session row goes out before there is a renderer or a frame to time).
    */
   display: {
+    /** The renderer Phaser runs: "webgl", "canvas" (its fallback) or "none". */
+    renderer: string;
     /** The WebGL renderer: the unmasked GPU name where the browser gives it, else the masked one. */
     gl: string;
+    /** The GPU vendor, unmasked the same way. */
+    vendor: string;
+    /** WebGL's MAX_TEXTURE_SIZE. */
+    maxTex: number;
     /** The renderer is software (SwiftShader, llvmpipe, Microsoft Basic Render and the like). */
     sw: boolean;
     /** Canvas backing store in device pixels. */
@@ -393,6 +399,13 @@ export interface EventFields {
     /** Frames per second over the first visible frames (median raw interval): the refresh rate unless drawing is slower. */
     hz: number;
   };
+  /** The WebGL context was lost or restored; lost and restored count them for the session so far. */
+  glContext: { state: string; lost: number; restored: number };
+  /**
+   * Once per session: the first visible stretch of SLOW_WINDOW_MS whose raw frame rate stayed
+   * under SLOW_FPS, with the game's own mean frame work and unfocused share over it.
+   */
+  slowDevice: { rawFps: number; work: number; unfocused: number; s: number };
 }
 
 export type EventName = keyof EventFields;
@@ -710,7 +723,18 @@ export const EVENT_SPECS = {
     wallClockS: "num",
   },
   page: { state: "tok" },
-  display: { gl: "text", sw: "bool", cw: "num", ch: "num", hz: "num" },
+  display: {
+    renderer: "tok",
+    gl: "text",
+    vendor: "text",
+    maxTex: "num",
+    sw: "bool",
+    cw: "num",
+    ch: "num",
+    hz: "num",
+  },
+  glContext: { state: "tok", lost: "num", restored: "num" },
+  slowDevice: { rawFps: "num", work: "num", unfocused: "num", s: "num" },
 } as const satisfies Specs;
 
 export interface EventContext {

@@ -10,7 +10,7 @@ import { playVariant, steerMode } from "../input/touchVariant.ts";
 import { run } from "../run.ts";
 import { applyAudioSettings, services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
-import { displayRow, rendererName } from "./display.ts";
+import { SlowWatch, displayRow, glInfo } from "./display.ts";
 import type { Reply, Transport } from "./client.ts";
 import { SaveSync, parseConfirmed, storageStash } from "./saves.ts";
 import type { SaveDisk, SaveLedger } from "./saves.ts";
@@ -479,7 +479,7 @@ interface FrameLoop {
   events: { on(event: "prestep" | "postrender", fn: () => void): void };
   loop: { rawDelta: number };
   renderer?: DrawCalls | null;
-  canvas?: { width: number; height: number } | null;
+  canvas?: HTMLCanvasElement | null;
 }
 
 /** Sends the display row once, outside any run, after the first visible frames are timed. */
@@ -498,7 +498,8 @@ function watchDisplay(game: FrameLoop): () => void {
       return;
     }
     sent = true;
-    const row = displayRow(rendererName(game.renderer?.gl), game.canvas, intervals);
+    const r = game.renderer;
+    const row = displayRow(glInfo(r?.gl), r?.type, game.canvas, intervals);
     live()?.record(buildEvent("display", row, { t: 0, at: now(), run: "", stage: "" }));
   };
 }
@@ -507,6 +508,8 @@ function watchDisplay(game: FrameLoop): () => void {
 function watchFrames(game: FrameLoop): void {
   let counting = false;
   const display = watchDisplay(game);
+  const slow = new SlowWatch();
+  watchContext(game.canvas);
   game.events.on("prestep", () => {
     stepAt = performance.now();
     clock.rawMs = game.loop.rawDelta;
@@ -522,7 +525,26 @@ function watchFrames(game: FrameLoop): void {
     draws = 0;
     if (stepAt > 0) {
       clock.workMs = performance.now() - stepAt;
+      const visible = document.visibilityState === "visible";
+      const row = slow.frame(clock.rawMs, clock.workMs, visible, clock.focused);
+      if (row) {
+        emit("slowDevice", row);
+      }
     }
+  });
+}
+
+/** Sends a row each time the browser takes the WebGL context away or gives it back. */
+function watchContext(canvas: HTMLCanvasElement | null | undefined): void {
+  const counts = { lost: 0, restored: 0 };
+  canvas?.addEventListener("webglcontextlost", () => {
+    counts.lost++;
+    emit("glContext", { state: "lost", ...counts });
+    flush();
+  });
+  canvas?.addEventListener("webglcontextrestored", () => {
+    counts.restored++;
+    emit("glContext", { state: "restored", ...counts });
   });
 }
 
