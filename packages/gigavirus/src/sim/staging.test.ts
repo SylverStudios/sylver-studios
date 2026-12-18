@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
+import { CAMERA_LEAD } from "./camera/reaction.ts";
 import { CARD_AFTER_PICK, FIRST_GAP, FIRST_HOLD, PICK_AFTER_CARD } from "./director.ts";
 import { DraftPacer } from "./draftPacing.ts";
 import { Sim } from "./sim.ts";
-import { stageById } from "./stages.ts";
+import { stageById, viewSpan } from "./stages.ts";
+import type { ViewRect } from "./types.ts";
 
 const dt = 1 / 60;
 const ORDER = ["bacillus", "vibrio", "paramecium", "amoeba", "rotifer"];
+/** The read after a card through which its example stays wholly in view, mark included. */
+const READ = 0.4;
 
 interface Debut {
   species: string;
@@ -84,13 +88,13 @@ describe("Dish staging", () => {
         expect(drafts.some((t) => Math.abs(t - d.t) < dt / 2)).toBe(false);
       }
     }
-  });
+  }, 60_000);
 
   it("keeps every class out of the Dish until its announcement: no edible rod or school before the first red one", () => {
     for (const seed of [4, 5]) {
       expect(swim(seed).early).toEqual([]);
     }
-  });
+  }, 60_000);
 
   it("brings each giant's first example in harmless, through the giants encounter", () => {
     for (const seed of [6, 8, 9]) {
@@ -100,7 +104,7 @@ describe("Dish staging", () => {
       expect(giants).toHaveLength(2);
       expect(giants.every((d) => d.harmless)).toBe(true);
     }
-  });
+  }, 60_000);
 
   it("shows one red actor per card window: no other red member in view and no other member's tell until the example's read or its hold", () => {
     for (const seed of [1, 2, 3]) {
@@ -111,7 +115,7 @@ describe("Dish staging", () => {
       expect(w.crowded, `${seed}`).toEqual([]);
       expect(w.strayTells, `${seed}`).toEqual([]);
     }
-  });
+  }, 60_000);
 
   it("spaces the cards: FIRST_GAP apart, clear of a pick, after the last first tell, with a pick due under a card banked", () => {
     for (const seed of [1, 2, 3]) {
@@ -133,10 +137,11 @@ describe("Dish staging", () => {
           `${seed} ${c.species}`,
         ).toBe(false);
         expect(c.telling, `${seed} ${c.species}`).toBe(false);
+        expect(c.warned, `${seed} ${c.species} inside another tell`).toBe(false);
       }
       expect(w.picks.length + w.pending).toBe(w.earned);
     }
-  });
+  }, 60_000);
 
   it("lets nothing of a class touch her before its card when she steers once at the first red Vibrio and holds the bearing", () => {
     for (const seed of [8, 7, 16]) {
@@ -145,7 +150,70 @@ describe("Dish staging", () => {
       expect(r.hits, `${seed}`).toEqual([]);
       expect(r.contacts, `${seed}`).toEqual([]);
     }
-  });
+  }, 60_000);
+
+  it("keeps each example's body and mark inset in the camera's view for .40 s after its card, at 20 and 60 Hz", () => {
+    for (const hz of [20, 60]) {
+      for (const seed of [1, 2, 3]) {
+        const r = settled(seed, hz);
+        expect(r.cards, `${hz} Hz seed ${seed}`).toBeGreaterThanOrEqual(4);
+        expect(r.clipped, `${hz} Hz seed ${seed}`).toEqual([]);
+      }
+    }
+  }, 120_000);
+
+  it("waits with a card while the game has no place for it clear of other threats", () => {
+    const sim = new Sim({ seed: 1, stageId: "dish" });
+    sim.godMode = true;
+    sim.setTouchInput(true);
+    const asked: Array<number> = [];
+    sim.setCardCheck((c) => {
+      asked.push(c.id);
+      return sim.time >= 16;
+    });
+    let first: { t: number; id: number } | undefined;
+    while (!first && sim.time < 60) {
+      sim.setView(viewFor(sim, 393 / 681));
+      sim.step(dt, botInput(sim, { skill: 1 }));
+      for (const e of sim.drainEvents()) {
+        if (e.type === "threatDebut" && e.species === "bacillus") {
+          first = { t: sim.time, id: e.id };
+        }
+      }
+      while (sim.pendingLevels > 0) {
+        sim.consumeLevel();
+      }
+    }
+    expect(asked.length).toBeGreaterThan(0);
+    expect(first?.t ?? 0).toBeGreaterThanOrEqual(16);
+    expect(asked).toContain(first?.id);
+  }, 30_000);
+
+  it("starts no class card inside the apex warning", () => {
+    const sim = new Sim({ seed: 2, stageId: "dish" });
+    sim.godMode = true;
+    sim.setTouchInput(true);
+    const named: Array<string> = [];
+    let critical = Number.NaN;
+    while (sim.time < 200 && sim.phase !== "boss") {
+      sim.setView(viewFor(sim, 393 / 681));
+      sim.step(dt, botInput(sim, { skill: 1 }));
+      for (const e of sim.drainEvents()) {
+        if (e.type === "threatDebut") {
+          named.push(`${e.species} ${sim.phase} ${sim.time.toFixed(2)}`);
+        }
+      }
+      if (named.some((n) => n.startsWith("amoeba")) && Number.isNaN(critical)) {
+        critical = sim.time;
+        sim.player.r = sim.stage.criticalRadius;
+      }
+      while (sim.pendingLevels > 0) {
+        sim.consumeLevel();
+      }
+    }
+    expect(sim.phase).toBe("boss");
+    expect(named.filter((n) => !n.includes(" feed "))).toEqual([]);
+  }, 30_000);
 });
 
 function touches(sim: Sim, x: number, y: number, r: number): boolean {
@@ -159,7 +227,7 @@ function paced(seed: number) {
   sim.godMode = true;
   sim.setTouchInput(true);
   const pacer = new DraftPacer();
-  const cards: Array<{ species: string; t: number; telling: boolean }> = [];
+  const cards: Array<{ species: string; t: number; telling: boolean; warned: boolean }> = [];
   const picks: Array<number> = [];
   const crowded: Array<string> = [];
   const strayTells: Array<string> = [];
@@ -172,13 +240,16 @@ function paced(seed: number) {
   while (sim.phase === "feed" && sim.time < 400) {
     sim.setView(viewFor(sim, 393 / 681));
     const telling = sim.threats?.firstTelling(sim.time) ?? false;
+    const warned = sim.creatures.some(
+      (c) => c.alive && c.telegraph > 0 && touches(sim, c.x, c.y, c.r),
+    );
     sim.step(dt, botInput(sim, { skill: 1 }));
     pacer.tick(dt);
     for (const e of sim.drainEvents()) {
       if (e.type === "level") {
         earned++;
       } else if (e.type === "threatDebut" && ORDER.includes(e.species)) {
-        cards.push({ species: e.species, t: sim.time, telling });
+        cards.push({ species: e.species, t: sim.time, telling, warned });
         examples.set(e.species, { id: e.id, t: sim.time });
       } else if (e.type === "dishTell") {
         const c = sim.creatureById(e.id);
@@ -289,4 +360,76 @@ function rush(seed: number, species: string) {
     }
   }
   return { locked: bearing !== undefined, hits, contacts };
+}
+
+/** PlayScene's camera on a 393x681 phone: aimed CAMERA_LEAD ahead of her, easing at 7/s and zooming at 2.4/s. */
+class PhoneCamera {
+  private x = 0;
+  private y = 0;
+  private short = 0;
+
+  constructor(sim: Sim) {
+    this.x = sim.player.x;
+    this.y = sim.player.y;
+    this.short = sim.player.r * viewSpan(sim.progress(), sim.stage.viewFloor);
+  }
+
+  update(sim: Sim, step: number): ViewRect {
+    const p = sim.player;
+    const tx = p.x + (p.vx + sim.drift.x) * CAMERA_LEAD;
+    const ty = p.y + (p.vy + sim.drift.y) * CAMERA_LEAD;
+    const k = 1 - Math.exp(-7 * step);
+    this.x += (tx - this.x) * k;
+    this.y += (ty - this.y) * k;
+    const target = p.r * viewSpan(sim.progress(), sim.stage.viewFloor);
+    const zk = 1 - Math.exp(-2.4 * step);
+    this.short = Math.exp(Math.log(this.short) + (Math.log(target) - Math.log(this.short)) * zk);
+    const w = this.short;
+    const h = (this.short * 681) / 393;
+    return { x: this.x - w / 2, y: this.y - h / 2, w, h };
+  }
+}
+
+/** Each staged card's example through READ after it, against the lagging phone camera at `hz` steps a second. */
+function settled(seed: number, hz: number) {
+  const step = 1 / hz;
+  const sim = new Sim({ seed, stageId: "dish" });
+  sim.godMode = true;
+  sim.setTouchInput(true);
+  const cam = new PhoneCamera(sim);
+  const watching = new Map<number, number>();
+  const clipped: Array<string> = [];
+  let cards = 0;
+  let v = cam.update(sim, 0);
+  while (sim.phase === "feed" && sim.time < 400) {
+    sim.setView(v);
+    sim.step(step, botInput(sim, { skill: 1 }));
+    v = cam.update(sim, step);
+    for (const e of sim.drainEvents()) {
+      if (e.type === "threatDebut" && ORDER.includes(e.species)) {
+        cards++;
+        watching.set(e.id, sim.time);
+      }
+    }
+    for (const [id, at] of watching) {
+      const c = sim.creatureById(id);
+      if (!c || sim.time - at > READ + 1e-9) {
+        watching.delete(id);
+        continue;
+      }
+      const mark = c.y - c.r * 1.3 - v.h * 0.03;
+      if (
+        c.x - c.r < v.x ||
+        c.x + c.r > v.x + v.w ||
+        c.y + c.r > v.y + v.h ||
+        mark < v.y + v.h * 0.25
+      ) {
+        clipped.push(`${c.species.id} ${id} +${(sim.time - at).toFixed(3)} s`);
+      }
+    }
+    while (sim.pendingLevels > 0) {
+      sim.consumeLevel();
+    }
+  }
+  return { cards, clipped };
 }

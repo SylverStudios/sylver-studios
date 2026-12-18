@@ -11,7 +11,7 @@ import { planBankedPips } from "../ui/bankedPips.ts";
 import { CardBand } from "../ui/cardBand.ts";
 import { placeMark } from "../ui/markPlace.ts";
 import type { MarkSide } from "../ui/markPlace.ts";
-import { guardCard, planAgainstPath, popScale } from "../ui/threatCard.ts";
+import { guardCard, planAgainstPath, planClearOf, popScale } from "../ui/threatCard.ts";
 import { placeToast, toastCovers } from "../ui/toastPlace.ts";
 import { slotBelow, TEXT_RANK, yielders } from "../ui/hudSlots.ts";
 import type { HudText } from "../ui/hudSlots.ts";
@@ -27,6 +27,11 @@ import { registerHud } from "./hudBus.ts";
 import type { CalloutKind, HudApi } from "./hudBus.ts";
 import { THUMB_CSS, activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
+
+/** The disk around a box, for the pop-in check that takes disks. */
+function boxDisk(b: Box): Disk {
+  return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.hypot(b.w, b.h) / 2 };
+}
 
 function box(o: { getBounds(): Phaser.Geom.Rectangle }): Box {
   const b = o.getBounds();
@@ -225,6 +230,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private cardRect: Box | null = null;
   private cardId: number | undefined = undefined;
   private cardSize = { w: 0, h: 0 };
+  private cardSizes = new Map<string, ThreatCardInput["card"]>();
   private cardSliding = false;
   private cardEndsAt = 0;
   private toastReqs = new Map<Phaser.GameObjects.Container, ToastReq>();
@@ -259,6 +265,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.cardRect = null;
     this.cardId = undefined;
     this.cardSize = { w: 0, h: 0 };
+    this.cardSizes.clear();
     this.cardSliding = false;
     this.cardEndsAt = 0;
     this.toastReqs = new Map();
@@ -1811,6 +1818,56 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   };
 
+  cardFits(name: string, id: number): boolean {
+    if (this.fatalHold) {
+      return true;
+    }
+    if (this.centreBusy() || !this.play) {
+      return false;
+    }
+    const prev = this.cardSize;
+    this.cardSize = this.measureCard(name);
+    const bodies = this.play.bodyDisks(id);
+    const path = this.bodyPath(id);
+    const input = this.cardInput();
+    this.cardSize = prev;
+    return (
+      planClearOf(
+        input,
+        input.keep,
+        { body: [...path.body, ...bodies.telling], mark: path.mark },
+        bodies.rest,
+        bodies.threats,
+      ) !== null
+    );
+  }
+
+  /** A class card's size for `name`, as threatCallout draws it. */
+  private measureCard(name: string): ThreatCardInput["card"] {
+    const known = this.cardSizes.get(name);
+    if (known) {
+      return known;
+    }
+    const L = services.layout;
+    const u = L.ui;
+    const view = this.safeView();
+    const label = pixelText(this, 0, 0, "NEW THREAT", { size: 1, bold: true, outline: true });
+    const t = pixelText(this, 0, 0, name, {
+      size: 2,
+      bold: true,
+      outline: true,
+      fit: view.w - 12 * u,
+    });
+    const size = {
+      w: Math.max(label.displayWidth, t.displayWidth),
+      h: label.displayHeight / 2 + 15 * u + t.displayHeight / 2,
+    };
+    label.destroy();
+    t.destroy();
+    this.cardSizes.set(name, size);
+    return size;
+  }
+
   threatCallout(name: string, id?: number): void {
     if (this.fatalHold) {
       return;
@@ -1842,18 +1899,18 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.cardSize = { w: cardW, h: lh / 2 + 15 * u + nh / 2 };
     this.cardSliding = false;
     this.cardEndsAt = this.time.now + CARD_MS;
-    const bodies = this.play?.bodyDisks(id) ?? { telling: [], rest: [] };
+    const bodies = this.play?.bodyDisks(id) ?? { telling: [], rest: [], threats: [] };
     const path = this.bodyPath(id);
     const input = this.cardInput();
-    const plan = planAgainstPath(
-      input,
-      input.keep,
-      { body: [...path.body, ...bodies.telling], mark: path.mark },
-      bodies.rest,
-    );
+    const course = { body: [...path.body, ...bodies.telling], mark: path.mark };
+    const plan =
+      planClearOf(input, input.keep, course, bodies.rest, bodies.threats) ??
+      planAgainstPath(input, input.keep, course, bodies.rest);
     const pop = popScale(input, { x: plan.x, y: plan.y, w: cardW, h: this.cardSize.h }, [
       ...path.body.slice(0, 3),
+      ...path.mark.slice(0, 3).map(boxDisk),
       ...bodies.telling,
+      ...bodies.threats,
     ]);
     const cx = Math.round(plan.x + cardW / 2);
     label.setPosition(cx, Math.round(plan.y + lh / 2));
@@ -2054,12 +2111,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const y = (c.y - run.camY) * run.zoom + L.h / 2;
       const r = c.r * run.zoom + pad;
       const ahead = GUARD_AHEAD * run.zoom;
+      const mark = 15 * textScale(2);
       body.push(
         { x, y, r },
         { x: x + (c.vx - this.camV.x) * ahead, y: y + (c.vy - this.camV.y) * ahead, r },
+        { x, y: y - c.r * 1.3 * run.zoom, r: mark / 2 + pad },
       );
     }
-    const hunters = this.play.bodyDisks(id).telling.map((d) => ({ ...d, r: d.r + pad }));
+    const disks = this.play.bodyDisks(id);
+    body.push(...disks.threats.map((d) => ({ ...d, r: d.r + pad })));
+    const hunters = disks.telling.map((d) => ({ ...d, r: d.r + pad }));
     const now = this.cardSliding ? at : (this.cardNow() ?? at);
     const r = guardCard({ ...this.cardInput(), card: { w: at.w, h: at.h } }, now, body, hunters);
     if (r === "yield") {

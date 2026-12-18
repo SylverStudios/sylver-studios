@@ -131,6 +131,11 @@ export const FIRST_HOLD = 5;
 /** Seconds after a draft pick before a card may show, and after a card before a draft may open. */
 export const CARD_AFTER_PICK = 3;
 export const PICK_AFTER_CARD = 2;
+/**
+ * Seconds after a card its example keeps its readable place in view, body and mark inset, before it swims free:
+ * the first .40 s of the read with a step's margin at 20 Hz and up.
+ */
+export const FIRST_SETTLE = 0.5;
 /** Most members a staged school brings while she is still in the wave its class was introduced in. */
 const FIRST_SCHOOL = 4;
 
