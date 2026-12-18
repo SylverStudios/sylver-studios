@@ -15,6 +15,7 @@ const IDS = Object.keys(ROLES);
 const KEYS = Object.fromEntries(IDS.flatMap((id) => ROLES[id].keys.map((key) => [key, id])));
 const MAX_ROUNDS = 22;
 const EPS = 1e-7;
+const REFOCUS_MS = 350;
 const OPENING = [2, 4, 5, "tank"];
 const CHARTS = {
   gate: [
@@ -328,7 +329,7 @@ export function createFight(options = {}) {
                 : null;
     if (player.human && !bot) {
       const pace = cadence[actor];
-      if (ms - pace.last >= 350) {
+      if (ms - pace.last >= REFOCUS_MS) {
         pace.rushing = false;
       }
       pace.last = ms;
@@ -389,6 +390,19 @@ export function createFight(options = {}) {
     ms = Math.max(ms, msFuture);
   }
 
+  function signal(cue) {
+    if (!cue.human) {
+      return "ally";
+    }
+    if (cue.armed) {
+      return "locked";
+    }
+    const pace = cadence[cue.actor];
+    const offset = ms - cue.dueMs;
+    const blocked = pace.rushing && ms - pace.last < REFOCUS_MS;
+    return !blocked && offset >= -EARLY_MS - EPS && offset < LATE_MS - EPS ? "tap" : "wait";
+  }
+
   function view() {
     return {
       ms,
@@ -409,7 +423,7 @@ export function createFight(options = {}) {
         ...player,
         action: player.action ? { ...player.action } : null,
       })),
-      cues: [...cues.values()].map((cue) => ({ ...cue })),
+      cues: [...cues.values()].map((cue) => ({ ...cue, signal: signal(cue) })),
     };
   }
 
@@ -418,16 +432,9 @@ export function createFight(options = {}) {
     const observation = current.cues
       .map((cue) => {
         const destination = cue.target === "boss" ? BOSSES[boss].name : ROLES[cue.target].name;
-        const detail = cue.human ? `${cue.kind} ${cue.key.toUpperCase()}` : `${cue.kind} (ally)`;
-        const timing = cue.armed
-          ? "locked"
-          : ms >= cue.dueMs
-            ? "contact"
-            : cue.human && cue.dueMs - ms <= EARLY_MS
-              ? "tap"
-              : "approaching";
+        const detail = cue.human ? `${cue.kind} ${cue.key.toUpperCase()}` : cue.kind;
         const who = cue.human && humanCount === 1 ? "You" : ROLES[cue.actor].name;
-        return `${who} · ${detail} at ${destination} · ${timing}`;
+        return `${who} · ${detail} at ${destination} · ${cue.signal}`;
       })
       .join(" | ");
     return { ...current, seed, events: events.map((item) => ({ ...item })), observation };

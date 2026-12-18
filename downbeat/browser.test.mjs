@@ -182,6 +182,7 @@ test(
         counts.slice(0, 4).map((note) => note[3].step),
         [0, 1, 2, 3],
       );
+      assert.ok(counts.slice(0, 4).every((note) => note[3].percussive === true));
       const guardSound = trace.find(([name]) => name === "tank");
       assert.ok(
         Math.abs(guardSound[1] - startAt[1] - (4 * live.beatMs) / 1000) < 0.025,
@@ -196,6 +197,49 @@ test(
         peak > 0.02 && peak < 0.98,
         `live mix is audible without full-scale samples (peak ${peak})`,
       );
+
+      const approach = await evaluate(`(() => {
+      const drawText = CanvasRenderingContext2D.prototype.fillText;
+      let labels = [];
+      CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
+        if (this.canvas.id === "arena") labels.push({ text, x, y });
+        return drawText.call(this, text, x, y, ...rest);
+      };
+      window.timingFrame = action => {
+        labels = [];
+        action();
+        const cue = playtest.state().cues[0];
+        const keys = labels.filter(({ text }) => text === cue?.key.toUpperCase());
+        const context = document.getElementById("arena").getContext("2d");
+        const cap = keys.length === 1
+          ? context.getImageData(Math.ceil(keys[0].x) - 8, Math.floor(keys[0].y) - 8, 1, 1).data
+          : null;
+        return {
+          keyCount: keys.length,
+          luminance: cap ? cap[0] + cap[1] + cap[2] : null,
+          count: labels.map(({ text }) => text).filter(text => /^[1-4]$/.test(text)),
+          status: labels.map(({ text }) => text).filter(text => ["WAIT", "TAP", "LOCKED"].includes(text)),
+          signal: cue?.signal || null,
+        };
+      };
+      playtest.reset({ seed: 42, humans: 1, manual: true });
+      playtest.step(660);
+      return timingFrame(() => playtest.press("w"));
+    })()`);
+      assert.deepEqual(approach.count, ["1", "2", "3", "4"]);
+      assert.deepEqual(approach.status, ["WAIT"]);
+      assert.equal(approach.keyCount, 1, "approach uses one fixed key, not a duplicate moving key");
+      await capture("12-opening-wait");
+      const before = await evaluate(`timingFrame(() => {
+      const state = playtest.state();
+      playtest.step(state.cues[0].dueMs - state.ms - 186);
+    })`);
+      assert.deepEqual(before.status, ["WAIT"]);
+      const after = await evaluate("timingFrame(() => playtest.step(2))");
+      assert.deepEqual(after.status, ["TAP"]);
+      assert.equal(after.keyCount, 1);
+      assert.ok(after.luminance - before.luminance > 400, "the fixed cap visibly snaps bright");
+      await capture("13-opening-tap");
 
       const result = await evaluate(`(() => {
       const { beatMs, cues: [guard] } = playtest.reset({ seed: 42, humans: 1, manual: true });
@@ -227,8 +271,25 @@ test(
       }
     })()`);
       assert.equal(await evaluate("playtest.state().cues[0].fillTotal"), 3);
-      await evaluate("playtest.step(155)");
+      const soloWait = await evaluate("timingFrame(() => playtest.step(155))");
+      assert.deepEqual(soloWait.status, ["WAIT"]);
+      assert.equal(soloWait.keyCount, 1);
       await capture("08-rally");
+      const soloOpen = await evaluate(`timingFrame(() => {
+      const state = playtest.state();
+      playtest.step(state.cues[0].dueMs + 98 - state.ms);
+    })`);
+      assert.deepEqual(soloOpen.status, ["TAP"]);
+      const soloLocked = await evaluate(
+        "timingFrame(() => playtest.press(playtest.state().cues[0].key))",
+      );
+      assert.deepEqual(soloLocked.status, ["LOCKED"]);
+      await capture("14-solo-late-lock");
+      const nextSolo = await evaluate("timingFrame(() => playtest.step(32))");
+      assert.deepEqual(nextSolo.status, ["TAP"]);
+      assert.equal(nextSolo.keyCount, 1);
+      assert.equal(await evaluate("playtest.state().cues[0].fillIndex"), 2);
+      await capture("15-solo-next-tap");
 
       await send("Emulation.setDeviceMetricsOverride", {
         width: 390,

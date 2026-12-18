@@ -313,7 +313,7 @@ select:focus-visible {
             <button id="start" class="primary" type="button">
               Enter on the one <span aria-hidden="true">→</span>
             </button>
-            <p class="instruction">Press your marked key as the rings meet.</p>
+            <p class="instruction">Follow the count. Press when your key lights up.</p>
           </div>
         </div>
         <div id="summary" class="curtain" hidden>
@@ -501,6 +501,7 @@ select:focus-visible {
         if (!Number.isInteger(count) || count < 0 || count > 3)
           throw new RangeError("count step must be 0–3");
         tone(at, [57, 60, 64, 69][count], 0.16, 0.052 + count * 0.012, "triangle", out);
+        if (opts.percussive === true) drum(at, count === 3 ? "snare" : "hat", 0.063, out);
         if (count === 3) tone(at, 57, 0.24, 0.055, "sine", out);
       } else if (name === "impact") {
         drum(at, "kick", 0.3, out);
@@ -4323,6 +4324,7 @@ const IDS = Object.keys(ROLES);
 const KEYS = Object.fromEntries(IDS.flatMap((id) => ROLES[id].keys.map((key) => [key, id])));
 const MAX_ROUNDS = 22;
 const EPS = 1e-7;
+const REFOCUS_MS = 350;
 const OPENING = [2, 4, 5, "tank"];
 const CHARTS = {
   gate: [
@@ -4636,7 +4638,7 @@ function createFight(options = {}) {
                 : null;
     if (player.human && !bot) {
       const pace = cadence[actor];
-      if (ms - pace.last >= 350) {
+      if (ms - pace.last >= REFOCUS_MS) {
         pace.rushing = false;
       }
       pace.last = ms;
@@ -4697,6 +4699,19 @@ function createFight(options = {}) {
     ms = Math.max(ms, msFuture);
   }
 
+  function signal(cue) {
+    if (!cue.human) {
+      return "ally";
+    }
+    if (cue.armed) {
+      return "locked";
+    }
+    const pace = cadence[cue.actor];
+    const offset = ms - cue.dueMs;
+    const blocked = pace.rushing && ms - pace.last < REFOCUS_MS;
+    return !blocked && offset >= -EARLY_MS - EPS && offset < LATE_MS - EPS ? "tap" : "wait";
+  }
+
   function view() {
     return {
       ms,
@@ -4717,7 +4732,7 @@ function createFight(options = {}) {
         ...player,
         action: player.action ? { ...player.action } : null,
       })),
-      cues: [...cues.values()].map((cue) => ({ ...cue })),
+      cues: [...cues.values()].map((cue) => ({ ...cue, signal: signal(cue) })),
     };
   }
 
@@ -4726,16 +4741,9 @@ function createFight(options = {}) {
     const observation = current.cues
       .map((cue) => {
         const destination = cue.target === "boss" ? BOSSES[boss].name : ROLES[cue.target].name;
-        const detail = cue.human ? `${cue.kind} ${cue.key.toUpperCase()}` : `${cue.kind} (ally)`;
-        const timing = cue.armed
-          ? "locked"
-          : ms >= cue.dueMs
-            ? "contact"
-            : cue.human && cue.dueMs - ms <= EARLY_MS
-              ? "tap"
-              : "approaching";
+        const detail = cue.human ? `${cue.kind} ${cue.key.toUpperCase()}` : cue.kind;
         const who = cue.human && humanCount === 1 ? "You" : ROLES[cue.actor].name;
-        return `${who} · ${detail} at ${destination} · ${timing}`;
+        return `${who} · ${detail} at ${destination} · ${cue.signal}`;
       })
       .join(" | ");
     return { ...current, seed, events: events.map((item) => ({ ...item })), observation };
@@ -4996,11 +5004,12 @@ function sprite(id, view) {
   let x = point.x + Math.round((harmed ? 1 : attacking ? -1 : 0) * Math.max(0, 5 - age / 44));
   const y = point.y;
   const beat = view.ms / BEAT_MS;
+  const soloFocus = id === "boss" && view.cues.some((cue) => cue.human && cue.fillTotal > 1);
   const common = {
     beat: beat % 1,
     scale: 3,
     shadow: true,
-    flash: harmed ? 0.53 * (1 - clamp(age / 135)) : 0,
+    flash: harmed && !soloFocus ? 0.53 * (1 - clamp(age / 135)) : 0,
   };
   let meta;
   if (id === "boss") {
@@ -5022,7 +5031,7 @@ function sprite(id, view) {
       p = load;
     }
     if (pose === "hurt") {
-      p = Math.max(0.12, p);
+      p = Math.max(soloFocus ? 0.3 : 0.12, p);
     }
     const target = points[active?.target ?? guard?.target ?? "tank"];
     const options = {
@@ -5064,6 +5073,20 @@ function sprite(id, view) {
   };
 }
 
+function openingTicks(x, y, ms) {
+  const beat = ms / BEAT_MS;
+  const active = Math.min(3, Math.floor(beat));
+  for (let i = 0; i < 4; i++) {
+    const px = x + (i - 1.5) * 24;
+    const current = i === active;
+    const lift = current && beat - active < 0.22 ? 3 : 0;
+    const py = y - 72 - lift;
+    rect(px - 10, py - 9, 20, 18, current ? "#a87855" : "#594453");
+    rect(px - 9, py - 8, 18, 16, current ? "#4b3042" : "#1b1429");
+    words(String(i + 1), px, py, 12, current ? "#f1cb98" : i < active ? "#b1959a" : "#7c6c87");
+  }
+}
+
 function arc(cue, view, frames, quiet = false) {
   const info = motif[cue.kind];
   const to = points[cue.target];
@@ -5075,6 +5098,9 @@ function arc(cue, view, frames, quiet = false) {
   const left = cue.dueMs - view.ms;
   const color = info.color;
   const markColor = cue.human ? color : "#cfbacf";
+  const ready = cue.signal === "tap";
+  const locked = cue.signal === "locked";
+  const opening = cue.kind === "guard" && view.round === 1;
   const high = cue.target === "boss" ? -38 : -21;
   const scale = canvas.clientWidth < 600 ? 1.28 : 1;
   const middleX = (ox + x) / 2;
@@ -5085,7 +5111,7 @@ function arc(cue, view, frames, quiet = false) {
   ];
   g.save();
   g.globalAlpha = quiet ? 0.32 : cue.human ? 1 : 0.6;
-  g.strokeStyle = `${markColor}${cue.human ? "bd" : "7a"}`;
+  g.strokeStyle = `${markColor}${cue.human ? "83" : "65"}`;
   g.lineWidth = 2;
   g.setLineDash(cue.linked ? [10, 4] : [4, 7]);
   g.beginPath();
@@ -5096,7 +5122,7 @@ function arc(cue, view, frames, quiet = false) {
   if (!quiet) {
     const tx = to.x;
     const ty = to.y - (cue.target === "boss" ? 16 : 8);
-    oval(tx, ty, 35, 9, null, `${markColor}${left < 200 ? "cb" : "69"}`, 2);
+    oval(tx, ty, 35, 9, null, `${markColor}${ready ? "b5" : "55"}`, 2);
     const sign = Math.sign(x - tx);
     if (sign) {
       line(tx + sign * 34, ty - 2, x + sign * -30, y + 24, `${markColor}80`, 1.5);
@@ -5112,7 +5138,7 @@ function arc(cue, view, frames, quiet = false) {
     const [px, py] = along(t - lag);
     const [qx, qy] = along(Math.min(1, t - lag + 0.03));
     const a = Math.atan2(qy - py, qx - px);
-    const s = lag === 0 ? 12 : 7;
+    const s = lag === 0 ? 9 : 5;
     g.save();
     g.translate(px, py);
     g.rotate(a);
@@ -5123,13 +5149,15 @@ function arc(cue, view, frames, quiet = false) {
         [-s, s * 0.6],
         [-s * 0.57, 0],
       ],
-      lag === 0 ? color : `${color}9a`,
+      `${markColor}${lag === 0 ? "a1" : "68"}`,
     );
     g.restore();
   }
 
-  let travelTarget;
   if (!cue.human && !quiet) {
+    if (opening) {
+      openingTicks(x, y + 16, view.ms);
+    }
     oval(x, y, 22, 22, "#21192b", markColor, 2);
     art.drawGlyph(g, icon, x, y, { scale: 2, state: "idle", t: view.ms / 1000 });
     words(ROLES[cue.actor].name.toUpperCase(), x, y + 33, 12, markColor);
@@ -5137,37 +5165,44 @@ function arc(cue, view, frames, quiet = false) {
     g.translate(x, y);
     g.scale(scale, scale);
     g.translate(-x, -y);
-    const ring = left <= 0 ? 38 : 38 + 45 * (1 - life) ** 0.8;
-    const close = left <= EARLY_MS;
-    const flash = left <= 0 && !cue.armed;
-    oval(x, y, ring, ring, null, `${markColor}${close ? "f0" : "8c"}`, close ? 4 : 2.6);
-    oval(x, y, 37, 37, flash ? "#403146" : "#1b1429", markColor, close ? 3 : 2);
-    if (cue.armed) {
-      oval(x, y, 31, 31, null, "#fff3cf", 3);
+    const approachRing = left <= 0 ? 38 : 38 + 45 * (1 - life) ** 0.8;
+    const ring = ready ? Math.min(approachRing, 47) : approachRing;
+    const bright = "#fff1ce";
+    oval(x, y, ring, ring, null, ready ? bright : `${markColor}68`, ready ? 4 : 2.2);
+    oval(
+      x,
+      y,
+      37,
+      37,
+      ready ? "#37233a" : "#1b1429",
+      ready || locked ? bright : `${markColor}ac`,
+      ready ? 3 : 2,
+    );
+    if (locked) {
+      oval(x, y, 31, 31, null, "#f0d6ab", 2);
+    }
+    if (opening) {
+      openingTicks(x, y, view.ms);
     }
     for (const side of [-1, 1]) {
-      line(x + side * 44, y, x + side * 49, y, markColor, 2);
-      line(x, y + side * 41, x, y + side * 46, markColor, 2);
+      line(x + side * 44, y, x + side * 49, y, ready ? bright : `${markColor}ac`, 2);
+      line(x, y + side * 41, x, y + side * 46, ready ? bright : `${markColor}ac`, 2);
     }
     art.drawGlyph(g, icon, x - 14, y - 1, {
       scale: 2,
-      state: close && !cue.armed ? "hot" : "idle",
+      state: ready ? "hot" : "idle",
       t: view.ms / 1000,
     });
-    if (cue.armed) {
-      rect(x + 4, y - 13, 23, 23, "#fff3d2");
+    if (locked) {
+      rect(x + 4, y - 13, 23, 24, "#d5bb94");
       line(x + 9, y - 1, x + 14, y + 4, "#251c2a", 2.8);
       line(x + 14, y + 4, x + 22, y - 6, "#251c2a", 2.8);
     } else {
-      const [px, py] = along(Math.min(1, 0.06 + 0.94 * life ** 0.86));
-      const separation = Math.hypot(px - x, py - y);
-      const away = separation > 34 && life < 0.98;
-      rect(x + 4, y - 13, 23, 24, flash ? "#ffffff" : away ? "#493442" : markColor);
-      rect(x + 4, y + 11, 23, 3, away ? "#70566e" : "#8c6d84");
-      words(cue.key.toUpperCase(), x + 15.5, y, scale > 1 ? 22 : 18, away ? markColor : "#211626");
-      if (away) {
-        travelTarget = [px, py];
+      rect(x + 4, y - 13, 23, 24, ready ? bright : `${markColor}a0`);
+      if (!ready) {
+        rect(x + 6, y - 11, 19, 20, "#23192d");
       }
+      words(cue.key.toUpperCase(), x + 15.5, y, scale > 1 ? 22 : 18, ready ? "#201424" : "#f1dfd4");
     }
     const recipient = cue.target === "boss" ? "BOSS" : ROLES[cue.target].name.toUpperCase();
     const action =
@@ -5177,7 +5212,7 @@ function arc(cue, view, frames, quiet = false) {
           ? `${info.label} ${recipient}`
           : info.label;
     const owner = view.humans === 1 ? "YOU" : ROLES[cue.actor].name.toUpperCase();
-    const label = cue.armed ? "LOCKED" : `${owner} · ${action}`;
+    const label = `${owner} · ${action}`;
     if (cue.target === "boss") {
       rect(x + 47, y - 10, label.length * 8 + 12, 20, "#1e172c");
       words(label, x + 54, y, 13, markColor, "left");
@@ -5185,22 +5220,28 @@ function arc(cue, view, frames, quiet = false) {
       rect(x - (label.length * 8 + 16) / 2, y + 42, label.length * 8 + 16, 20, "#1e172c");
       words(label, x, y + 52, 13, markColor);
     }
-    if (close && !cue.armed) {
-      rect(x - 19, y - 52, 38, 16, markColor);
-      words("TAP", x, y - 44, 11, "#211626");
+    const statusWidth = locked ? 58 : 46;
+    const statusY = y - 55;
+    if (ready) {
+      rect(x - statusWidth / 2, statusY, statusWidth, 20, bright);
+    } else {
+      const ack = notice?.id === cue.id && view.ms - notice.ms < 180;
+      rect(x - statusWidth / 2, statusY, statusWidth, 20, locked || ack ? "#d5bb94" : "#62495d");
+      rect(x - statusWidth / 2 + 1, statusY + 1, statusWidth - 2, 18, "#21182c");
     }
+    words(
+      locked ? "LOCKED" : ready ? "TAP" : "WAIT",
+      x,
+      statusY + 10,
+      12,
+      ready ? "#211626" : "#dfc9c8",
+    );
     if (cue.fillTotal > 1) {
       rect(x + 47, y + 16, 83, 17, "#2a1d34");
       words(`SOLO ${cue.fillIndex}/${cue.fillTotal}`, x + 54, y + 24, 11, markColor, "left");
     }
   }
   g.restore();
-  if (travelTarget) {
-    const [px, py] = travelTarget;
-    rect(px - 12, py - 13, 24, 24, markColor);
-    rect(px - 12, py + 11, 24, 3, "#805972");
-    words(cue.key.toUpperCase(), px, py - 1, scale > 1 ? 22 : 18, "#211626");
-  }
 }
 
 function sparks(view, frames, focus) {
@@ -5327,9 +5368,7 @@ function displayStatus(view) {
     }
   }
   const phraseStart = view.cues.find((cue) => cue.kind === "guard" && view.ms - cue.bornMs < 320);
-  if (view.ms < BEAT_MS * 4 && view.phase === "playing") {
-    words("MATCH THE KEY WHEN THE RINGS MEET", 743, 515, 13, "#eedccc");
-  } else if (phraseStart && [4, 9].includes(view.round)) {
+  if (phraseStart && [4, 9].includes(view.round)) {
     words(view.movement === "answer" ? "II · THE TURN" : "III · CODA", 743, 515, 14, "#ffcd89");
   } else if (view.cues.some((cue) => cue.fillTotal > 1)) {
     words(
@@ -5342,26 +5381,6 @@ function displayStatus(view) {
   } else if (view.chain > 0 && view.phase === "playing") {
     const link = ["", "PARRY", "PARRY  ›  ECHO", "PARRY  ›  ECHO  ›  BREAK"][view.chain];
     words(link, 743, 515, 12, "#e7c39e");
-  }
-  if (
-    notice &&
-    view.ms - notice.ms < 575 &&
-    (notice.rushing ||
-      view.cues.some((cue) => cue.id === notice.id && !cue.armed && cue.dueMs - view.ms > EARLY_MS))
-  ) {
-    const p = points[notice.target];
-    const noticeX = p.markX > W / 2 ? p.markX - 56 : p.markX + 56;
-    const align = p.markX > W / 2 ? "right" : "left";
-    const width = compact ? 131 : 110;
-    rect(align === "left" ? noticeX - 5 : noticeX - width + 5, p.markY - 13, width, 27, "#20152c");
-    words(
-      notice.rushing ? "PAUSE · RETRY" : "EARLY · RETRY",
-      noticeX,
-      p.markY + 1,
-      compact ? 16 : 13,
-      "#ffddac",
-      align,
-    );
   }
 }
 
@@ -5406,7 +5425,7 @@ function scheduleCount(cue, time) {
   for (let i = 0; i < steps; i++) {
     const at = cue.dueMs - (steps === 1 ? 0.5 : 4 - i) * BEAT_MS;
     if (at >= time - 35) {
-      audio.cue("count", at, { step: steps === 1 ? 3 : i });
+      audio.cue("count", at, { step: steps === 1 ? 3 : i, percussive: steps === 4 });
     }
   }
 }
@@ -5441,15 +5460,10 @@ function drain() {
     } else if (
       item.type === "input" &&
       item.human &&
-      ((item.reason === "early" && item.target) || item.reason === "rushing")
+      item.id &&
+      (item.reason === "early" || item.reason === "rushing")
     ) {
-      notice = {
-        ms: item.ms,
-        target: item.target ?? item.actor,
-        actor: item.actor,
-        id: item.id,
-        rushing: item.reason === "rushing",
-      };
+      notice = { ms: item.ms, actor: item.actor, id: item.id };
     } else if (item.type === "hit" || item.type === "miss") {
       reactions.push(item);
       if (!manual && item.type === "miss" && !item.optional) {

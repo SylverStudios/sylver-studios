@@ -165,6 +165,7 @@
         if (!Number.isInteger(count) || count < 0 || count > 3)
           throw new RangeError("count step must be 0–3");
         tone(at, [57, 60, 64, 69][count], 0.16, 0.052 + count * 0.012, "triangle", out);
+        if (opts.percussive === true) drum(at, count === 3 ? "snare" : "hat", 0.063, out);
         if (count === 3) tone(at, 57, 0.24, 0.055, "sine", out);
       } else if (name === "impact") {
         drum(at, "kick", 0.3, out);
