@@ -267,6 +267,7 @@ function veinWorld(
   const base = host.baseTop ?? host.topSpeed;
   const shotV = base * ANTIBODY.speedFactor;
   const shotR = antibodyRadius;
+  const life = host.hazardLife ?? 1;
   const movers: Array<Mover> = [];
   const add = (c: Creature, kind: MoverKind, wait: number, act: number): Mover => {
     const m: Mover = {
@@ -302,7 +303,12 @@ function veinWorld(
     } else if (kind === "lunge") {
       add(c, kind, telling ? left : 0, telling ? (q.dashTime ?? 0.4) : left);
     } else if (kind === "volley") {
-      add(c, kind, left, c === fresh ? (paramsOf(c, p.r).shotLife ?? ANTIBODY.life) : c.shotLife);
+      add(
+        c,
+        kind,
+        left,
+        (c === fresh ? (paramsOf(c, p.r).shotLife ?? ANTIBODY.life) : c.shotLife) * life,
+      );
     } else {
       add(c, kind, telling ? left : 0, telling ? (q.chaseTime ?? 2.5) : left);
     }
@@ -326,7 +332,7 @@ function veinWorld(
       continue;
     }
     if (o.species.hazard) {
-      add(o, "shot", 0, Math.max(0, o.lifetime));
+      add(o, "shot", 0, Math.max(0, o.lifetime) * life);
       continue;
     }
     const a = veinAttack(o);

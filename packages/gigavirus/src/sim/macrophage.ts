@@ -12,6 +12,11 @@ import type { VeinExitPath } from "./veinExit.ts";
 import { VEIN_TELEGRAPH } from "./veinTelegraph.ts";
 import type { HitCredit } from "./events.ts";
 
+/** Seconds a hazard spawned with `lifetime` lasts this run: Resistance 5 counts it down slower. */
+function lifeSecs(host: BossHost, lifetime: number): number {
+  return lifetime * (host.mods?.hazardLifeMult ?? 1);
+}
+
 export const MACROPHAGE = {
   radius: 200,
   arriveTime: 2.5,
@@ -2217,7 +2222,7 @@ export class MacrophageBoss implements ApexBoss {
     const dt = MACROPHAGE.pathStep;
     const xs = this.pathX;
     const ys = this.pathY;
-    const life = MACROPHAGE.burstLife;
+    const life = lifeSecs(host, MACROPHAGE.burstLife);
     const horizon = wait + life;
     const n = Math.ceil(life / dt) + 1;
     const dr = this.dropR(c, host);
@@ -2385,7 +2390,7 @@ export class MacrophageBoss implements ApexBoss {
     call: { wx: number; wy: number; h0: number; turn: number },
   ): NetTrack {
     const dt = MACROPHAGE.pathStep;
-    const n = Math.ceil(MACROPHAGE.callLife / dt) + 1;
+    const n = Math.ceil(lifeSecs(host, MACROPHAGE.callLife) / dt) + 1;
     const v = this.netSpeed(host);
     const k = SPECIES.callNet.flowFactor ?? 1;
     const lim = host.arenaR - this.netR(host);
@@ -2502,7 +2507,7 @@ export class MacrophageBoss implements ApexBoss {
       {
         skip: -1,
         r: this.netR(host),
-        horizon: wait + MACROPHAGE.callLife,
+        horizon: wait + lifeSecs(host, MACROPHAGE.callLife),
         at: (t, o) => {
           const i = Math.round((t - wait) / dt);
           if (i > last) {
