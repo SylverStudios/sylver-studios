@@ -538,12 +538,16 @@ describe("spawn director", () => {
     expect(nearEdible.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("starts with most creatures larger than the player", () => {
+  it("starts with most creatures larger than the player, the Cortex's laddered classes held for their cards", () => {
     for (const stageId of ["vein", "cortex"]) {
       const sim = new Sim({ seed: 9, stageId });
       const pop = sim.creatures.filter(
         (c) => c.species.spawnWeight > 0 && c.species.id !== sim.stage.moteSpecies,
       );
+      if (stageId === "cortex") {
+        expect(pop.filter((c) => sim.stage.debuts?.[c.species.id] !== undefined)).toEqual([]);
+        continue;
+      }
       const larger = pop.filter((c) => c.r >= sim.player.r).length;
       expect(larger / pop.length).toBeGreaterThan(0.5);
     }

@@ -1,5 +1,6 @@
-import { afterAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, describe, expect, it, vi, beforeEach, onTestFinished } from "vite-plus/test";
 import { placeRail } from "../../sim/camera/rail.ts";
+import { pinPreLadder } from "../../sim/cortex/preLadder.ts";
 import { Sim } from "../../sim/sim.ts";
 import type { Creature, SimInput, ViewRect } from "../../sim/types.ts";
 import type { CameraDirector, CameraTarget } from "./cameraDirector.ts";
@@ -163,6 +164,9 @@ async function stagedEdge(stage: EdgeStage): Promise<EdgeRun> {
 
 describe("drawing a Cortex swimmer before its callout", () => {
   vi.stubGlobal("window", { location: { search: "" } });
+  beforeEach(() => {
+    onTestFinished(pinPreLadder());
+  });
   afterAll(() => {
     vi.unstubAllGlobals();
   });

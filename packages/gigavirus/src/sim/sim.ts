@@ -228,6 +228,10 @@ export class Sim {
   private readonly seenThreats = new Set<string>();
   private readonly introduced = new Map<string, number>();
   private lastDebut = Number.NEGATIVE_INFINITY;
+  /** When each threat class's card showed, and its example. */
+  private readonly cards = new Map<string, { id: number; at: number }>();
+  /** Seconds a level-up draft keeps class cards away: Infinity while one is open or due, else its floor left. */
+  private draftQuiet = 0;
   private readonly entrants = new Map<string, { id: number; seen: number; moved: number }>();
   private readonly firstTold = new Set<string>();
   private lastFirstTell = Number.NEGATIVE_INFINITY;
@@ -460,6 +464,24 @@ export class Sim {
 
   setTouchInput(touch: boolean): void {
     this.touchInput = touch;
+  }
+
+  /** The draft pacer's hold on class cards: Infinity while a draft is open or due, else the seconds left of its floor. */
+  setDraftQuiet(seconds: number): void {
+    this.draftQuiet = seconds;
+  }
+
+  /** Whether a draft due now should wait for a class card just shown. */
+  draftWaitsForCard(): boolean {
+    const wait = this.stage.director?.cardDraft;
+    return wait !== undefined && this.phase === "feed" && this.time - this.lastThreatDebut < wait;
+  }
+
+  /** Whether a class's card hold is on: its example the only red one of its class to be in view. */
+  cardHeld(id: string): boolean {
+    const hold = this.stage.director?.cardHold;
+    const card = this.cards.get(id);
+    return hold !== undefined && card !== undefined && this.time - card.at < hold;
   }
 
   progress(): number {
@@ -814,7 +836,7 @@ export class Sim {
     for (const [id, e] of this.entrants) {
       const c = this.byId.get(e.id);
       const plan = this.debutPlan(id);
-      if (!plan || this.seenThreats.has(id) || !c?.alive || c.r < er) {
+      if (!plan || this.seenThreats.has(id) || !c?.alive || c.species.id !== id || c.r < er) {
         this.entrants.delete(id);
         continue;
       }
@@ -848,6 +870,14 @@ export class Sim {
         if (!touchesView(v, c.x, c.y, c.r + 6)) {
           this.despawn(c);
         }
+      } else if (
+        c.alive &&
+        c.species.behavior === "anchor" &&
+        this.heldSibling(c) &&
+        !touchesView(v, c.x, c.y, c.r + 6) &&
+        touchesView(v, c.x, c.y, c.r + this.player.r * 4)
+      ) {
+        this.despawn(c);
       }
     }
   }
@@ -894,7 +924,14 @@ export class Sim {
       return Number.POSITIVE_INFINITY;
     }
     const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
-    return Math.max(0, this.lastDebut + gap - this.time, this.lastFirstTell + gap - this.time);
+    const cardGap = this.stage.director?.cardGap ?? gap;
+    const quiet = this.stage.director?.cardDraft !== undefined ? this.draftQuiet : 0;
+    return Math.max(
+      0,
+      this.lastDebut + cardGap - this.time,
+      this.lastFirstTell + gap - this.time,
+      quiet,
+    );
   }
 
   private entrantReady(id: string): boolean {
@@ -1063,7 +1100,13 @@ export class Sim {
 
   private announceThreats(): void {
     const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
-    if (this.time - this.lastDebut < gap) {
+    if (this.time - this.lastDebut < (this.stage.director?.cardGap ?? gap)) {
+      return;
+    }
+    if (
+      this.stage.director?.cardDraft !== undefined &&
+      (this.draftQuiet > 0 || this.pendingLevels > 0)
+    ) {
       return;
     }
     const twist = this.twist;
@@ -1076,6 +1119,7 @@ export class Sim {
       this.lastDebut = this.time;
       this.lastAnnounced = c.species.id;
       this.announcedPlaced = this.placed.has(c.id);
+      this.cards.set(c.species.id, { id: c.id, at: this.time });
       if ((c.species.minProgress ?? 0) > 0) {
         this.lastThreatDebut = this.time;
       }
@@ -1106,11 +1150,39 @@ export class Sim {
         : clear
           ? this.clearlyShown(c)
           : c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
-      if (shown) {
+      if (shown && (this.stage.director?.cardHold === undefined || this.soleRed(c, er))) {
         return c;
       }
     }
     return undefined;
+  }
+
+  /**
+   * Whether `c` is the only red body of its class touching the view, with no red body of another
+   * laddered class beside it whose read is still open (unnamed, or under its own card hold).
+   */
+  private soleRed(c: Creature, er: number): boolean {
+    const v = this.view;
+    return !this.creatures.some(
+      (o) =>
+        o.alive &&
+        o !== c &&
+        o.r >= er &&
+        touchesView(v, o.x, o.y, o.r) &&
+        (o.species === c.species ||
+          (this.debutPlan(o.species.id) !== undefined &&
+            (!this.seenThreats.has(o.species.id) || this.cardHeld(o.species.id)))),
+    );
+  }
+
+  /** A red body of a class under its card hold other than its example: it keeps out of view. */
+  private heldSibling(c: Creature): boolean {
+    return (
+      this.cardHeld(c.species.id) &&
+      this.cards.get(c.species.id)?.id !== c.id &&
+      !this.placed.has(c.id) &&
+      c.r >= this.edibleRadius()
+    );
   }
 
   private stepPlayer(dt: number, input: SimInput): void {
@@ -1403,7 +1475,14 @@ export class Sim {
         if (guide) {
           this.stageThreats?.guide?.(c, guide, out);
         }
-        if (this.phase === "feed" && this.unnamed(c)) {
+        if (
+          this.phase === "feed" &&
+          c.species.behavior !== "anchor" &&
+          this.heldSibling(c) &&
+          touchesView(this.view, c.x, c.y, c.r + this.player.r * 4)
+        ) {
+          this.withdraw(c, out);
+        } else if (this.phase === "feed" && this.unnamed(c)) {
           if (this.entrants.get(c.species.id)?.id !== c.id) {
             this.shy(c, out);
           } else if (
@@ -3482,6 +3561,7 @@ export class Sim {
         this.debutPlan(id) !== undefined &&
         !this.seenThreats.has(id),
       debutOpen: (id) => this.debutOpen(id),
+      cardHeld: (id) => this.cardHeld(id),
       time: this.time,
       introduced: this.introduced,
       spared: this.feast ? (id) => this.feast?.has(id) ?? false : undefined,

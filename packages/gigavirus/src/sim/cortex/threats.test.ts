@@ -414,6 +414,7 @@ describe("Cortex ordinary contact", () => {
 
   it("draws an edge mark for a body closing from off screen and none for one that is not", () => {
     const sim = quietCortex();
+    sim["seenThreats"].add("glia");
     const view: ViewRect = { x: -100, y: -100, w: 200, h: 200 };
     sim.setView(view);
     const glia = sim.debugSpawn("glia", 200, 0, 18);
