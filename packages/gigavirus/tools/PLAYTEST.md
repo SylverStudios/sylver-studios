@@ -64,6 +64,11 @@ than their real name.
   has answered.
 - `?who=-` forgets it on that device. Forgetting does not erase rows already
   stored; delete them from the database if asked.
+- `?unlock=all` (playtest only, alongside `?who=`) lets that session draft and read in
+  the Codex every card a feat still locks, without writing any feat, seen unlock or NEW
+  mark to the save; the Title shows PLAYTEST: ALL CARDS. Its `session` and `runStart`
+  events carry `unlock: "all"` (read it from `events.data`); without the parameter
+  the field is absent.
 - Without an alias, runs are grouped by a random install id. It is also kept in
   `localStorage`, and only after the server has answered.
 

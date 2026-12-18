@@ -378,6 +378,15 @@ export class TitleScene extends Phaser.Scene {
 
     const s = services.save.data.stats;
     this.buildDna();
+    if (services.unlockAll) {
+      pixelText(this, safe.left + 6 * u, safe.top + 12 * u, "PLAYTEST: ALL CARDS", {
+        size: 1,
+        bold: true,
+        outline: true,
+        color: COLORS.gold,
+        originX: 0,
+      });
+    }
     if (s.runs > 0) {
       const foot = `BEST ${s.bestScore.toLocaleString("en-US")}   RUNS ${s.runs}   WINS ${s.wins}`;
       const footer = pixelText(this, L.w / 2, L.h - safe.bottom - 10 * u, foot, {
