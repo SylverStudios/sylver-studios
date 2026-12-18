@@ -1,9 +1,9 @@
-Galmuri11 Bold (ASCII subset: Galmuri11-Bold-ascii.woff2)
-https://github.com/quiple/galmuri (release v2.40.4)
+Jersey 20 (ASCII subset: Jersey20-Regular-ascii.woff2)
+https://github.com/googlefonts/soft-type-jersey (Google Fonts ofl/jersey20, commit d8446c4)
 
-Copyright (c) 2019–2025 Lee Minseo (quiple@quiple.dev)
+Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
 
-This font software is licensed under the SIL Open Font License, Version 1.1.
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org
 
@@ -21,7 +21,7 @@ with others.
 
 The OFL allows the licensed fonts to be used, studied, modified and
 redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded,
+fonts, including any derivative works, can be bundled, embedded, 
 redistributed and/or sold with any software provided that any reserved
 names are not used by derivative works. The fonts and derivatives,
 however, cannot be released under any other type of license. The

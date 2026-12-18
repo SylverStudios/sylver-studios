@@ -1,19 +1,21 @@
 import Phaser from "phaser";
+import { CAP_PX } from "./bodyFloor.ts";
 
 interface Face {
   family: string;
   url: string;
 }
 
-const FACE: Face = { family: "GigaPixel", url: "fonts/Galmuri11-Bold-ascii.woff2" };
+const FACE: Face = { family: "GigaPixel", url: "fonts/Jersey20-Regular-ascii.woff2" };
 export const FONT = "px";
 export const FONT_OUTLINE = "px-o";
 export const FONT_BOLD = FONT;
 export const FONT_BOLD_OUTLINE = FONT_OUTLINE;
-export const FONT_SIZE = 12;
-export const LINE_HEIGHT = 15;
-export const TEXT_PITCH = 12 / LINE_HEIGHT;
-const BASELINE = 13;
+export const FONT_SIZE = 34;
+export const LINE_HEIGHT = 28;
+const CAP_PER_UI = 8.8;
+export const TEXT_PITCH = CAP_PER_UI / CAP_PX;
+const BASELINE = 23;
 const DIGITS = "0123456789";
 const CHARSET =
   " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
