@@ -54,6 +54,7 @@ import type {
   ViewRect,
   ViewZone,
 } from "./types.ts";
+import { ProcLog } from "./procLog.ts";
 
 export interface PlayerState {
   x: number;
@@ -121,6 +122,8 @@ export interface SimOptions {
   mods?: RunModifiers;
   blocked?: ReadonlySet<string>;
   finalStage?: boolean;
+  /** Keep the proc log (default on); off only to prove the log changes nothing. */
+  procLog?: boolean;
 }
 
 const SPILL_LIFETIME = 14;
@@ -200,6 +203,8 @@ export class Sim {
   private readonly pool: Array<Creature> = [];
   private readonly byId = new Map<number, Creature>();
   private nextId = 1;
+  /** Where each mutation effect came from, logged and not enforced. */
+  readonly procs: ProcLog;
   private nextGroup = 1;
   private readonly groups = new Map<number, GroupInfo>();
   readonly player: PlayerState;
@@ -274,6 +279,7 @@ export class Sim {
 
   constructor(options: SimOptions) {
     this.seed = options.seed >>> 0;
+    this.procs = new ProcLog(options.procLog ?? true);
     const stage = stageById(options.stageId ?? "dish");
     this.stage =
       stage.id === "dish"
@@ -2103,8 +2109,10 @@ export class Sim {
 
   private auraDrain(c: Creature, dt: number): void {
     const resist = c.species.shrinkResist ?? 1;
-    const lost = c.r * c.r * this.stats.auraRate * resist * dt;
-    c.r = Math.sqrt(Math.max(0, c.r * c.r - lost));
+    const before = c.r * c.r;
+    const lost = before * this.stats.auraRate * resist * dt;
+    c.r = Math.sqrt(Math.max(0, before - lost));
+    this.procs.drain(c, before, c.r * c.r, this.time);
     c.shedAcc += lost;
     const moteR = Math.max(2.5, Math.min(5, c.r * 0.3));
     if (c.shedAcc >= moteR * moteR) {
@@ -2122,7 +2130,9 @@ export class Sim {
     }
     const resist = c.species.shrinkResist ?? 1;
     const f = frac * resist;
+    const before = c.r * c.r;
     c.r *= 1 - f;
+    this.procs.shrink(c, source, before, c.r * c.r, this.time);
     this.emit({ type: "shrink", id: c.id, x: c.x, y: c.y, amount: f, source });
     if (c.r < 2.2) {
       this.dissolve(c, source);
@@ -2178,6 +2188,14 @@ export class Sim {
     const s = this.stats;
     const f = TUNING.frenzy;
     const isSpill = c.species.id === "spill";
+    this.procs.beginMeal(
+      c,
+      byClone,
+      this.mut.singularityT > 0 && this.pullIds.includes(c.id),
+      !byClone && !isSpill && p.lungeActive > 0,
+      this.run.lunges,
+      p.r,
+    );
     if (isSpill) {
       if (p.frenzyT > 0) {
         p.frenzyT = Math.max(p.frenzyT, this.frenzyWindow());
@@ -2267,6 +2285,7 @@ export class Sim {
       }
     }
     this.afterEat(c, isSpill || isBoss);
+    this.procs.endMeal();
     const parentId = c.parentId;
     this.despawn(c);
     if (parentId && this.boss && parentId === this.boss.id) {
@@ -2389,11 +2408,16 @@ export class Sim {
     if (skip) {
       return;
     }
-    if (s.chainChance > 0 && c.species.sizeClass !== "XS" && this.mutRng.chance(s.chainChance)) {
-      this.chainBurst(c.x, c.y);
+    if (s.chainChance > 0 && c.species.sizeClass !== "XS") {
+      const fired = this.mutRng.chance(s.chainChance);
+      this.procs.chainRoll(fired);
+      if (fired) {
+        this.chainBurst(c.x, c.y);
+      }
     }
     if (s.singularity && m.singularityT <= 0) {
       m.singularityCount++;
+      this.procs.singularityCharge();
       if (m.singularityCount >= MT.singularity.every) {
         m.singularityCount = 0;
         this.implode();
@@ -2421,6 +2445,7 @@ export class Sim {
         life: MT.chain.life,
       });
     }
+    this.procs.burst(this.virions.slice(this.virions.length - n));
     this.emit({ type: "chainBurst", x, y, count: n });
   }
 
@@ -2458,6 +2483,7 @@ export class Sim {
       v.y += v.vy * dt;
       if (target && len(target.x - v.x, target.y - v.y) < target.r + v.r) {
         this.emit({ type: "virionHit", id: target.id, x: v.x, y: v.y });
+        this.procs.virionHit(v);
         this.shrinkCreature(target, MT.chain.shrink, "chain");
         continue;
       }
@@ -2665,6 +2691,7 @@ export class Sim {
       this.pullIds.push(c.id);
     }
     this.mut.singularityT = MT.singularity.pullTime;
+    this.procs.pull(this.pullIds.length);
     this.emit({ type: "singularity", x: p.x, y: p.y, count: this.pullIds.length });
   }
 
@@ -3321,6 +3348,7 @@ export class Sim {
     c.alive = false;
     this.byId.delete(c.id);
     this.stageThreats?.forget(c.id);
+    this.procs.forget(c.id);
   }
 
   recueThreats(): void {

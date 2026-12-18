@@ -38,6 +38,7 @@ export type TrackedSim = Pick<
   | "picked"
   | "stacks"
   | "creatureById"
+  | "procs"
 >;
 
 /** Sim seconds between `sample` events. */
@@ -643,6 +644,7 @@ export class PlaytestTracker {
     this.endBand(sim, result);
     this.attacks.closeAll(sim);
     this.open = false;
+    this.emit("procs", sim.procs.snapshot());
     this.emit("stageEnd", this.summary(sim, result));
   }
 

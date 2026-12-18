@@ -329,6 +329,12 @@ export interface EventFields {
     /** Mean WebGL draw calls per frame since the last sample. */
     draws?: number;
   };
+  /**
+   * Proc bookkeeping for the stage, logged and not enforced: per card (`chain`, `singularity`,
+   * `spore`, `aura`, ...) its rolls, what fired and what the proposed rules would have allowed;
+   * meals by owner and parentage; effect hits by link depth; and shadow-cap overruns.
+   */
+  procs: { cards: Record<string, Counts>; meals: Counts; depth: Counts; shadow: Counts };
   stageEnd: StageSummary;
   /** The open stage so far, sent when the page is hidden; the last one stands in if no stageEnd follows. */
   stagePart: StageSummary;
@@ -632,6 +638,7 @@ export const EVENT_SPECS = {
     workHi: "num",
     draws: "num",
   },
+  procs: { cards: "nested", meals: "counts", depth: "counts", shadow: "counts" },
   stageEnd: SUMMARY,
   stagePart: SUMMARY,
   runEnd: {
