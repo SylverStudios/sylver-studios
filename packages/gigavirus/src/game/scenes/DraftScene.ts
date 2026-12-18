@@ -86,6 +86,35 @@ interface Card {
   popCap: number;
   landed: boolean;
   rarity: Rarity;
+  text: TextStack;
+}
+
+/**
+ * A card's name and body as laid out: the menu's crisp pass may change their scales after layout, so the stack is
+ * placed again from the live heights whenever a scale changes (`seen`), keeping a centred stack centred.
+ */
+interface TextStack {
+  name: Phaser.GameObjects.BitmapText;
+  body: Array<Phaser.GameObjects.BitmapText>;
+  nameGap: number;
+  gap: number;
+  centred: boolean;
+  seen: string;
+}
+
+function textScales(t: TextStack): string {
+  return [t.name, ...t.body].map((o) => o.scaleX).join(",");
+}
+
+function placeStack(t: TextStack): void {
+  let y = t.centred ? -(t.name.height + t.nameGap + stackHeight(t.body, t.gap)) / 2 : t.name.y;
+  t.name.setY(Math.round(y));
+  y += t.name.height + t.nameGap;
+  for (const b of t.body) {
+    b.setY(Math.round(y));
+    y += b.height + t.gap;
+  }
+  t.seen = textScales(t);
 }
 
 interface Slot {
@@ -869,6 +898,7 @@ export class DraftScene extends Phaser.Scene {
     const body = fitBody(face);
     const bodyH = stackHeight(body, gap);
     let y: number;
+    let nameGap: number;
     if (g.horizontal && !grid) {
       const iconScale = Math.max(
         1,
@@ -879,14 +909,16 @@ export class DraftScene extends Phaser.Scene {
       icon.setPosition(0, y + 16 * iconScale);
       y += 32 * iconScale + 6 * u;
       name.setY(Math.round(y));
-      y += name.height + 4 * u;
+      nameGap = 4 * u;
+      y += name.height + nameGap;
     } else {
       const iconScale = this.tileIconScale(g);
       icon.setScale(iconScale);
       icon.setPosition(-(cw / 2 - (grid ? 5 : 8)) * u + 16 * iconScale, 0);
-      y = -(name.height + 2 * u + bodyH) / 2;
+      nameGap = 2 * u;
+      y = -(name.height + nameGap + bodyH) / 2;
       name.setY(Math.round(y));
-      y += name.height + 2 * u;
+      y += name.height + nameGap;
     }
     parts.push(name);
     for (const t of body) {
@@ -936,7 +968,9 @@ export class DraftScene extends Phaser.Scene {
       popCap: this.popCap(def, g),
       landed: false,
       rarity: def.rarity,
+      text: { name, body, nameGap, gap, centred: !(g.horizontal && !grid), seen: "" },
     };
+    card.text.seen = textScales(card.text);
     if (f.anticipationMs > 0) {
       this.time.delayedCall(delay, () => {
         if (root.active) {
@@ -1168,6 +1202,9 @@ export class DraftScene extends Phaser.Scene {
     this.fanfare?.update(dt);
     const calm = this.fanfare?.calm ?? false;
     for (const [i, c] of this.cards.entries()) {
+      if (c.text.seen !== textScales(c.text)) {
+        placeStack(c.text);
+      }
       const target = i === this.index && !this.picked ? 1 : 0;
       c.focus += (target - c.focus) * Math.min(1, dt * 14);
       if (!this.picked && c.landed) {
