@@ -98,14 +98,53 @@ interface TextStack {
   nameGap: number;
   gap: number;
   centred: boolean;
+  /** The tier and level chips: their label never draws larger than the card name. */
+  chips: Array<Phaser.GameObjects.Container>;
+  /** The tier pips beside the tier chip (`chips[0]`), laid out for a chip `chipW` wide. */
+  pips: Phaser.GameObjects.Graphics;
+  chipW: number;
+  /** Each chip's width at scale 1. */
+  chipWs: Array<number>;
+  /** The pips' width, and the room along the top edge for both chips and the pips between them. */
+  pipsW: number;
+  edge: number;
   seen: string;
 }
 
 function textScales(t: TextStack): string {
-  return [t.name, ...t.body].map((o) => o.scaleX).join(",");
+  return [t.name, ...t.body, ...t.chips].map((o) => o.scaleX).join(",");
+}
+
+function chipLabel(chip: Phaser.GameObjects.Container): Phaser.GameObjects.BitmapText | undefined {
+  return chip.list.find((o): o is Phaser.GameObjects.BitmapText => o.type === "BitmapText");
+}
+
+/** Caps each chip's label at the name's scale (the menu's crisp pass rounds chips up), then sets the pips beside it. */
+function fitChips(t: TextStack): void {
+  for (const chip of t.chips) {
+    const label = chipLabel(chip);
+    if (label) {
+      chip.setScale(Math.min(chip.scaleX, t.name.scaleX / label.scaleX));
+    }
+  }
+  const label = t.chips[0] ? chipLabel(t.chips[0]) : undefined;
+  const k = t.chips[0]?.scaleX ?? 1;
+  const total = t.chipWs.reduce((a, b) => a + b, 0);
+  if (label && total * k + t.pipsW > t.edge) {
+    const fit = (t.edge - t.pipsW) / total;
+    const whole = Math.max(1, Math.floor(label.scaleX * fit));
+    for (const chip of t.chips) {
+      chip.setScale(Math.min(chip.scaleX, whole / label.scaleX));
+    }
+  }
+  const [tier] = t.chips;
+  if (tier) {
+    t.pips.setX(t.chipW * tier.scaleX - t.chipW);
+  }
 }
 
 function placeStack(t: TextStack): void {
+  fitChips(t);
   let y = t.centred ? -(t.name.height + t.nameGap + stackHeight(t.body, t.gap)) / 2 : t.name.y;
   t.name.setY(Math.round(y));
   y += t.name.height + t.nameGap;
@@ -200,6 +239,12 @@ export class DraftScene extends Phaser.Scene {
   private buildBtn: PixelButton | null = null;
   private tools = false;
   private regionTop = 0;
+  private header: {
+    title: Phaser.GameObjects.BitmapText;
+    sub: Phaser.GameObjects.BitmapText;
+    portrait: Array<Phaser.GameObjects.Container | Phaser.GameObjects.NineSlice>;
+    subTop: number;
+  } | null = null;
   private grid = false;
   private bodySize = 1;
   private drop = 0;
@@ -304,6 +349,7 @@ export class DraftScene extends Phaser.Scene {
       sub.y + sub.height / 2 + (grid ? 3 : 5) * u + headroom(badgeRise()) * u,
     );
     const portrait = this.portrait(title);
+    this.header = { title, sub, portrait, subTop: sub.y - sub.height / 2 };
     for (const [i, o] of [title, sub, ...portrait].entries()) {
       const y = o.y;
       o.setAlpha(0);
@@ -398,13 +444,58 @@ export class DraftScene extends Phaser.Scene {
     }
     const L = services.layout;
     const u = L.ui;
-    const top = Math.min(...this.cards.map((c) => c.homeY - c.h / 2)) - 4 * u;
+    const top = Math.min(
+      ...this.cards.map((c) => c.homeY - c.h / 2 - 4 * u),
+      (this.header?.subTop ?? Infinity) - u,
+    );
     const bottom = Math.max(...this.cards.map((c) => c.homeY + c.h / 2)) + 4 * u;
     cam.preRender();
     const seenTop = cam.getWorldPoint(0, L.safe.top).y;
     const seenBottom = cam.getWorldPoint(0, L.h - L.safe.bottom).y;
     if (bottom > seenBottom) {
       view.scrollTo(cam.scrollY + Math.min(bottom - seenBottom, Math.max(0, top - seenTop)));
+      cam.preRender();
+      this.fitTitle(cam.getWorldPoint(0, L.safe.top).y);
+    }
+  }
+
+  /**
+   * When the cards scroll the title's top out of view, MUTATE and its portrait shrink together (title at a whole
+   * scale) to fit whole between the top of the view and the subtitle, or both hide; never drawn clipped.
+   */
+  private fitTitle(seenTop: number): void {
+    const head = this.header;
+    if (!head) {
+      return;
+    }
+    const u = services.layout.ui;
+    const { title, portrait, subTop } = head;
+    const box = portrait.length > 0 ? PORTRAIT * u : 0;
+    const room = subTop - u - seenTop;
+    const tall = Math.max(title.height, box);
+    if (tall <= room) {
+      return;
+    }
+    const scale = title.scaleX;
+    const next = Math.floor((scale * room) / tall);
+    for (const o of [title, ...portrait]) {
+      this.tweens.killTweensOf(o);
+    }
+    if (next < 1) {
+      for (const o of [title, ...portrait]) {
+        o.setVisible(false);
+      }
+      return;
+    }
+    const k = next / scale;
+    title.setScale(next);
+    const y = Math.floor(subTop - u - (tall * k) / 2);
+    title.setY(y).setAlpha(1);
+    const x = title.x - title.width / 2 - 8 * u * k - (box * k) / 2;
+    for (const o of portrait) {
+      o.setScale(o.scaleX * k)
+        .setPosition(x, y)
+        .setAlpha(1);
     }
   }
 
@@ -948,9 +1039,14 @@ export class DraftScene extends Phaser.Scene {
       u,
     );
     parts.push(pips.g, chip);
+    const chips = [chip];
+    const chipWs = [chipW];
     if (level) {
       const levelColor = level === "NEW" ? COLORS.gold : COLORS.aqua;
-      parts.push(badgeChip(this, (cw / 2 - 4) * u, -(ch / 2) * u, level, levelColor));
+      const levelChip = badgeChip(this, (cw / 2 - 4) * u, -(ch / 2) * u, level, levelColor);
+      chips.push(levelChip);
+      chipWs.push(levelChip.getBounds().width);
+      parts.push(levelChip);
     }
     const root = this.add.container(hx, hy + 60 * u, parts);
     root.setSize(cw * u, ch * u);
@@ -973,8 +1069,22 @@ export class DraftScene extends Phaser.Scene {
       popCap: this.popCap(def, g),
       landed: false,
       rarity: def.rarity,
-      text: { name, body, nameGap, gap, centred: !(g.horizontal && !grid), seen: "" },
+      text: {
+        name,
+        body,
+        nameGap,
+        gap,
+        centred: !(g.horizontal && !grid),
+        chips,
+        pips: pips.g,
+        chipW,
+        chipWs,
+        pipsW: pips.w + 4 * u,
+        edge: (cw - 8) * u,
+        seen: "",
+      },
     };
+    fitChips(card.text);
     card.text.seen = textScales(card.text);
     if (f.anticipationMs > 0) {
       this.time.delayedCall(delay, () => {
