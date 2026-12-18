@@ -190,9 +190,9 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   private toTitle(delay: number): void {
-    warmBatchShaders(this.game.renderer);
-    services.audio.music("music.title", 1.6);
     this.time.delayedCall(delay, () => transitionTo(this, () => this.scene.start("Title")));
+    services.audio.music("music.title", 1.6);
+    warmBatchShaders(this.game.renderer);
   }
 
   update(_t: number, deltaMs: number): void {

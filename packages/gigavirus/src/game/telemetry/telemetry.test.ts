@@ -9,7 +9,7 @@ import type { SaveData } from "../../sim/save.ts";
 import { Sim } from "../../sim/sim.ts";
 import { stageById } from "../../sim/stages.ts";
 import type { Creature, ViewZone } from "../../sim/types.ts";
-import { FLUSH_AT, MAX_QUEUE, PlaytestClient } from "./client.ts";
+import { FLUSH_AT, MAX_QUEUE, PlaytestClient, withKeepaliveCopy } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
 import { SaveSync, memoryLedger } from "./saves.ts";
 import type { SaveDisk, SaveTransport } from "./saves.ts";
@@ -422,6 +422,43 @@ describe("telemetry client", () => {
     await c.flush();
     await settle();
     expect(io.posts.flatMap((b) => b.events.map((e) => e.state))).toEqual(["s1", "s2"]);
+    expect(c.pending).toBe(0);
+  });
+
+  it("sends a keepalive copy only beside an accepted beacon, and keeps a refused beacon's batch for the retrying sender", async () => {
+    const io = new FakeServer();
+    const copies: Array<Batch> = [];
+    let accept = false;
+    const sent: Array<Batch> = [];
+    io.beacon = withKeepaliveCopy(
+      (_url, body) => {
+        if (accept) {
+          sent.push(parseBatch(body));
+        }
+        return accept;
+      },
+      (_url, body) => {
+        copies.push(parseBatch(body));
+      },
+    );
+    const c = new PlaytestClient("/api/playtest", base, io);
+    await c.probe(ready);
+    io.status = 503;
+    c.record(ev(1));
+    c.beacon();
+    await settle();
+    expect(copies).toHaveLength(0);
+    expect(c.pending).toBe(1);
+    io.status = 200;
+    io.clock = 2000;
+    await c.flush();
+    expect(io.posts.map((b) => [b.seq, b.events.map((e) => e.state)])).toEqual([[0, ["s1"]]]);
+    expect(c.pending).toBe(0);
+    accept = true;
+    c.record(ev(2));
+    c.beacon();
+    expect(sent.map((b) => b.seq)).toEqual([1]);
+    expect(copies.map((b) => b.seq)).toEqual([1]);
     expect(c.pending).toBe(0);
   });
 

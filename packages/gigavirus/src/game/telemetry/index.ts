@@ -9,7 +9,7 @@ import type { ViewZone } from "../../sim/types.ts";
 import { playVariant, steerMode } from "../input/touchVariant.ts";
 import { run } from "../run.ts";
 import { applyAudioSettings, services } from "../services.ts";
-import { PlaytestClient } from "./client.ts";
+import { PlaytestClient, withKeepaliveCopy } from "./client.ts";
 import { FrameDiagnostics, displayRow, glInfo } from "./display.ts";
 import type { Reply, Transport } from "./client.ts";
 import { SaveSync, parseConfirmed, storageStash } from "./saves.ts";
@@ -153,12 +153,11 @@ async function probe(url: string): Promise<Reply> {
   }
 }
 
-/**
- * Starts a keepalive POST that outlives the page, alongside sendBeacon: some browser
- * setups drop beacons silently (RJ's Firefox never delivered one), and the server skips
- * the copy that lands second by its (session, seq, idx) key.
- */
-function keepalivePost(url: string, body: string): boolean {
+/** A keepalive POST that outlives the page, sent and forgotten. */
+function keepalivePost(url: string, body: string): void {
+  if (body.length >= 60_000) {
+    return;
+  }
   try {
     void fetch(url, {
       method: "POST",
@@ -167,9 +166,8 @@ function keepalivePost(url: string, body: string): boolean {
       keepalive: true,
       headers: { "content-type": "application/json" },
     }).catch(() => undefined);
-    return true;
   } catch {
-    return false;
+    // The beacon already carries the batch.
   }
 }
 
@@ -194,13 +192,12 @@ function browser(): Transport {
         window.clearTimeout(timer);
       }
     },
-    beacon: (url, body) => {
-      const fetched = body.length < 60_000 && keepalivePost(url, body);
-      const beaconed =
+    beacon: withKeepaliveCopy(
+      (url, body) =>
         typeof navigator.sendBeacon === "function" &&
-        navigator.sendBeacon(url, new Blob([body], { type: "text/plain;charset=UTF-8" }));
-      return fetched || beaconed;
-    },
+        navigator.sendBeacon(url, new Blob([body], { type: "text/plain;charset=UTF-8" })),
+      keepalivePost,
+    ),
     defer: (work) => {
       if (typeof window.requestIdleCallback === "function") {
         window.requestIdleCallback(work, { timeout: 1000 });
