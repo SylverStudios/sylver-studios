@@ -236,6 +236,7 @@ describe("Singularity Gut with Chain Lysis", () => {
     feedAtPlayer(sim);
     expect(sim.mut.singularityCount).toBe(before + 2);
     expect(sim.procs.snapshot().cards.singularity?.chainSkip).toBeUndefined();
+    expect(sim.procs.snapshot().cards.singularity?.chainHit).toBe(1);
   });
 });
 

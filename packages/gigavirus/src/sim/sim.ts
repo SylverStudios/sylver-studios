@@ -3533,6 +3533,9 @@ export class Sim {
     if (s.singularity && m.singularityT <= 0 && !meal.helper && meal.chainFlip) {
       this.procs.singularityChainSkip();
     } else if (s.singularity && m.singularityT <= 0 && !meal.helper) {
+      if (meal.kid) {
+        this.procs.singularityChainHit();
+      }
       m.singularityCount++;
       this.procs.singularityCharge();
       if (m.singularityCount >= MT.singularity.every) {
