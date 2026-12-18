@@ -2,9 +2,9 @@ export const roles = [
   {
     id: "tank",
     name: "Tank",
-    cycle: 2.15,
-    accent: 0.8,
-    phrase: [0, 1, 1, 0],
+    cycle: 2,
+    contacts: [0, 1, 2, 3],
+    potency: 1,
     hp: 136,
     reserve: 10.2,
     keys: ["Q", "W"],
@@ -14,8 +14,8 @@ export const roles = [
     id: "support",
     name: "Support",
     cycle: 2.65,
-    accent: 1.94,
-    phrase: [1, 0, 1, 1],
+    contacts: [2, 3],
+    potency: 3,
     hp: 108,
     reserve: 8.4,
     keys: ["F", "G"],
@@ -25,8 +25,8 @@ export const roles = [
     id: "striker",
     name: "Striker",
     cycle: 2,
-    accent: 1.25,
-    phrase: [0, 1, 0, 1],
+    contacts: [0, 2],
+    potency: 2,
     hp: 108,
     reserve: 5.8,
     keys: ["O", "P"],
@@ -38,6 +38,8 @@ export const waves = [
   { id: "boss", hp: 1250, first: 1.65, pulse: 2.65 },
 ];
 export const BEAT = 0.5,
+  BAR = 4,
+  CONTACT_WINDOW = 0.115,
   SUB = BEAT / 2,
   S_FLOW = 61,
   STEP = 1 / 60;
@@ -46,6 +48,14 @@ export const bossWindows = { rally: 4.2, focus: 3.5, cast: 3 };
 export const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 export const roleIds = roles.map((r) => r.id);
 export const isLive = (g) => !g.result && !g.interlude;
+export const beatAt = (time) => Math.floor((time + 1e-7) / BEAT);
+export function currentContact(wind, time) {
+  const beat = Math.round(time / BEAT);
+  return wind?.contacts.find((contact) => contact.beat === beat);
+}
+export function inContact(contact, time) {
+  return Boolean(contact && Math.abs(contact.beat * BEAT - time) <= CONTACT_WINDOW + 1e-7);
+}
 export function laneStatus(g, i) {
   const l = g.lanes[i];
   if (l.recovery?.until > g.t) {
@@ -55,16 +65,16 @@ export function laneStatus(g, i) {
   if (!l.wind) {
     return ["ready", 0];
   }
-  const { start, end, open, close } = l.wind;
+  const { start, end } = l.wind;
+  const contact = currentContact(l.wind, g.t);
   return [
-    g.t >= open && g.t <= close ? "release" : "wind",
+    contact?.mark === 0 && inContact(contact, g.t) ? "contact" : "wind",
     clamp((g.t - start) / (end - start), 0, 1),
   ];
 }
 const freshLane = (r, i, now) => ({
   hp: r.hp,
   wind: null,
-  phrase: 0,
   utility: 0,
   guard: 0,
   lastAction: now,
@@ -120,20 +130,13 @@ export function createEncounter({ humans = 1, seed = 421 } = {}) {
   };
   function wind(i) {
     const l = g.lanes[i],
-      r = roles[i],
-      off = r.phrase[l.phrase++ % r.phrase.length],
-      offset = off * SUB;
-    const target = g.t + r.accent;
-    const grid = Math.round((target - offset) / BEAT) * BEAT + offset;
-    const end = g.t + r.cycle,
-      open = Math.max(g.t + 0.45, grid - 0.21);
+      r = roles[i];
+    const first = Math.ceil((g.t - 1e-7) / BEAT);
     l.recovery = null;
     l.wind = {
-      off,
       start: g.t,
-      end,
-      open,
-      close: Math.min(end - 0.15, Math.max(open + 0.3, grid + 0.21)),
+      end: g.t + r.cycle,
+      contacts: i < humans ? r.contacts.map((offset) => ({ beat: first + offset, mark: 0 })) : [],
     };
     emit("windup", r.id, [r.id], { end: l.wind.end });
   }
@@ -303,11 +306,8 @@ export function createEncounter({ humans = 1, seed = 421 } = {}) {
         crewEngaged = true;
       }
       if (i === 0 && l.wind) {
-        const timed = laneStatus(g, i)[0] === "release";
-        cutWind(i, "cut");
-        if (timed) {
-          resolve(i, false, true);
-        }
+        l.recovery = { kind: "cut", start: g.t, until: l.wind.end };
+        l.wind = null;
       }
       resolve(i, true);
       if (g.hp <= 0) {
@@ -315,17 +315,23 @@ export function createEncounter({ humans = 1, seed = 421 } = {}) {
       }
       return true;
     }
-    const [state] = laneStatus(g, i);
-    if (!bot && state === "release") {
-      land(i, true);
+    if (!bot && l.wind) {
+      const contact = currentContact(l.wind, g.t);
+      if (!contact || contact.mark || g.t <= l.wind.start + STEP) {
+        return false;
+      }
+      if (!inContact(contact, g.t)) {
+        if (g.t < contact.beat * BEAT) {
+          contact.mark = -1;
+        }
+        return false;
+      }
+      contact.mark = 1;
+      const count = l.wind.contacts.filter(({ mark }) => mark === 1).length;
+      emit("beat-hit", roles[i].id, [roles[i].id], { beat: contact.beat, count });
       return true;
     }
-    if (!bot && state === "wind") {
-      cutWind(i, "whiff");
-      emit("whiff", roles[i].id, [roles[i].id], { until: l.recovery.until });
-      return true;
-    }
-    if (state !== "ready") {
+    if (l.wind || l.recovery?.until > g.t) {
       return false;
     }
     if (!bot) {
@@ -334,18 +340,14 @@ export function createEncounter({ humans = 1, seed = 421 } = {}) {
     wind(i);
     return true;
   }
-  function cutWind(i, kind) {
-    const l = g.lanes[i];
-    l.recovery = { kind, start: g.t, until: l.wind.end };
-    l.wind = null;
-  }
-  function land(i, timed = false) {
-    resolve(i, false, timed);
+  function land(i) {
+    const count = g.lanes[i].wind.contacts.filter(({ mark }) => mark === 1).length;
+    resolve(i, false, count);
     if (g.hp <= 0) {
       clearWave();
     }
   }
-  function resolve(i, isUtility, timed = false) {
+  function resolve(i, isUtility, contacts = 0) {
     const l = g.lanes[i],
       r = roles[i];
     if (isUtility) {
@@ -353,20 +355,20 @@ export function createEncounter({ humans = 1, seed = 421 } = {}) {
     } else {
       l.wind = null;
       l.botAt = g.t + (i === 1 ? 0.6 : 0.9);
-      l.lastRelease = { t: g.t, timed };
+      l.lastRelease = { t: g.t, timed: contacts > 0 };
       g.basics++;
     }
-    if (timed) {
+    if (contacts) {
       g.timed++;
       contribute(i, 3);
-      emit("release", r.id, [r.id]);
     }
+    const bonus = contacts * r.potency;
 
     if (i === 0 && !isUtility) {
       l.guard = g.t + 3;
-      const hit = damage(timed ? 11 : 15);
+      const hit = damage(15 + bonus);
       contribute(i, 2);
-      emit("brace", r.id, [r.id, wave().id], { damage: hit });
+      emit("brace", r.id, [r.id, wave().id], { damage: hit, bonus });
     } else if (i === 0 && isUtility) {
       if (g.cast) {
         g.cast = 0;
@@ -395,8 +397,7 @@ export function createEncounter({ humans = 1, seed = 421 } = {}) {
         0,
       );
       g.lanes.forEach(
-        (ally, j) =>
-          (ally.hp = Math.min(roles[j].hp, ally.hp + (j === target ? (timed ? 31 : 25) : 11))),
+        (ally, j) => (ally.hp = Math.min(roles[j].hp, ally.hp + (j === target ? 25 + bonus : 11))),
       );
       const hit = damage(6);
       if (hpSum() - before >= 9) {
@@ -405,6 +406,7 @@ export function createEncounter({ humans = 1, seed = 421 } = {}) {
       emit("repair", r.id, [roles[target].id, ...roleIds.filter((id) => id !== roles[target].id)], {
         damage: hit,
         heal: hpSum() - before,
+        bonus,
       });
     } else if (i === 1) {
       if (g.relay === 1) {
@@ -424,7 +426,7 @@ export function createEncounter({ humans = 1, seed = 421 } = {}) {
       l.guard = g.t + 3.4;
       emit("evade", r.id, [r.id]);
     } else if (g.relay === 2) {
-      const hit = damage((g.phase === 0 ? 69 : 118) + (timed ? 5 : 0));
+      const hit = damage((g.phase === 0 ? 69 : 118) + bonus);
       contribute(i, 32);
       g.relay = 3;
       g.relayUntil = g.t + 2;
@@ -434,11 +436,11 @@ export function createEncounter({ humans = 1, seed = 421 } = {}) {
         g.chains++;
       }
       signal("burst", hit);
-      emit("burst", r.id, [wave().id], { damage: hit });
+      emit("burst", r.id, [wave().id], { damage: hit, bonus });
     } else {
-      const hit = damage(timed ? 21 : 20);
+      const hit = damage(20 + bonus);
       contribute(i, 4);
-      emit("strike", r.id, [wave().id], { damage: hit });
+      emit("strike", r.id, [wave().id], { damage: hit, bonus });
     }
   }
 

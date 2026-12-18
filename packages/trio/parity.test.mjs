@@ -45,7 +45,6 @@ function firstRally(humans, seed) {
 
 const STEP_S = 1 / 60,
   BEAT = 0.5,
-  SUB = 0.25,
   roles = ["tank", "support", "striker"].map((id) => ({ id }));
 function ticks(run, seconds) {
   for (let i = 0; i < Math.round(seconds * 60); i++) {
@@ -55,7 +54,7 @@ function ticks(run, seconds) {
 }
 const attacks = new Set([
   "windup",
-  "release",
+  "beat-hit",
   "brace",
   "repair",
   "strike",
@@ -79,7 +78,7 @@ test("idle humans never attack, and bots stay inert until a human acts", () => {
 
 test("one tap starts exactly one windup that lands once at its deadline and never loops", () => {
   for (const [i, cycle, type] of [
-    [0, 2.15, "brace"],
+    [0, 2, "brace"],
     [1, 2.65, "repair"],
     [2, 2, "strike"],
   ]) {
@@ -103,99 +102,109 @@ test("one tap starts exactly one windup that lands once at its deadline and neve
   }
 });
 
-function opened(run, i) {
-  const s = run.snapshot();
-  return s.t >= s.lanes[i].wind.open && s.t <= s.lanes[i].wind.close;
+function go(run, to) {
+  run.tick(to - run.snapshot().t);
 }
 
-test("a fresh retap inside the flash commits the role effect; wrong-time taps and mashing do not", () => {
-  const outcomes = [0, 1, 2].map((i) => {
-    const run = coreGame(3, 4);
-    ticks(run, 0.5);
-    if (i === 1) {
-      run.act(0, 0);
-      ticks(run, 9);
-    }
-    run.act(i, 0);
-    const w = run.snapshot().lanes[i].wind;
-    assert.ok(w.open >= w.start + 0.45 && w.close <= w.end - 0.15 && w.close - w.open >= 0.3);
-    const center = (w.open + w.close) / 2,
-      offset = w.off * SUB;
-    assert.ok(
-      Math.abs((center - offset) / BEAT - Math.round((center - offset) / BEAT)) < 0.25,
-      "flash sits near the role grid",
-    );
-    while (!opened(run, i)) {
-      run.tick(STEP_S);
-    }
-    const before = run.snapshot();
-    assert.ok(run.act(i, 0));
-    const after = run.snapshot();
-    const events = run.drain().filter((e) => e.source === roles[i].id && e.type !== "windup");
-    assert.equal(events[0].type, "release");
-    assert.equal(after.lanes[i].wind, null);
-    assert.ok(after.t < w.end);
-    return { w, events, before, after };
-  });
-  assert.ok(outcomes[0].events[1].damage < 15, "quick strike costs damage");
-  assert.ok(
-    (outcomes[1].w.open - outcomes[1].w.start) / (outcomes[1].w.end - outcomes[1].w.start) >
-      (outcomes[0].w.open - outcomes[0].w.start) / (outcomes[0].w.end - outcomes[0].w.start),
-    "support flash is later",
-  );
-  const { before: b, after: a } = outcomes[1];
-  const worst = b.lanes.reduce(
-    (w, l, j) => ([136, 108, 108][j] - l.hp > [136, 108, 108][w] - b.lanes[w].hp ? j : w),
-    0,
-  );
-  assert.ok(
-    [136, 108, 108][worst] - b.lanes[worst].hp >= 31,
-    "someone is hurt enough to show the bonus",
-  );
-  assert.equal(a.lanes[worst].hp - b.lanes[worst].hp, 31, "timed mend heals 31 instead of 25");
-
-  for (const i of [0, 1, 2]) {
-    for (const edge of ["early", "late"]) {
+test("offbeat windups use the shared beat grid and resolve once at equal potency-independent deadlines", () => {
+  const roles = [
+    { source: "tank", type: "brace", offsets: [0, 1, 2, 3], bonus: 4, field: "damage" },
+    { source: "support", type: "repair", offsets: [2, 3], bonus: 6, field: "heal" },
+    { source: "striker", type: "strike", offsets: [0, 2], bonus: 4, field: "damage" },
+  ];
+  for (const [i, role] of roles.entries()) {
+    const play = (mode) => {
       const run = coreGame(3, 4);
-      run.act(i, 0);
-      const w = run.snapshot().lanes[i].wind;
-      run.tick(edge === "early" ? w.open - 0.001 : w.close + 0.001);
-      assert.ok(run.act(i, 0), "wrong-time fresh retap whiffs");
-      assert.equal(run.snapshot().lanes[i].wind, null);
-      assert.equal(run.snapshot().lanes[i].recovery.until, w.end);
-      while (run.snapshot().t + STEP_S < w.end) {
-        assert.equal(run.act(i, 0), false, "mashing cannot start another attack");
-        run.tick(STEP_S);
-      }
-      run.tick(w.end - run.snapshot().t);
-      assert.equal(run.snapshot().hp, 190);
-      assert.equal(run.snapshot().basics, 0);
-      assert.equal(run.snapshot().timed, 0);
+      const start = i === 1 ? 8.27 : 0.27;
+      ticks(run, start);
+      assert.ok(run.act(i, 0));
+      const { wind } = run.snapshot().lanes[i];
+      const expected = Math.ceil(wind.start / BEAT);
       assert.deepEqual(
-        Array.from(run.drain(), (e) => e.type),
-        ["windup", "whiff"],
+        wind.contacts.map(({ beat }) => beat),
+        role.offsets.map((o) => expected + o),
       );
-      assert.ok(run.act(i, 0), "can start the next windup at the original deadline");
-    }
+      for (const { beat } of wind.contacts) {
+        const target = beat * BEAT;
+        if (mode === "missed") {
+          go(run, target - 0.16);
+          assert.equal(run.act(i, 0), false);
+        }
+        go(run, target);
+        if (mode !== "plain") {
+          assert.equal(run.act(i, 0), mode === "perfect");
+          assert.equal(run.act(i, 0), false, "one attempt per contact, even on repeat");
+        }
+        const lane = run.snapshot().lanes[i];
+        assert.equal(lane.wind.end, wind.end);
+        assert.equal(lane.lastRelease, null);
+        assert.equal(lane.recovery, null);
+      }
+      go(run, wind.end - 0.001);
+      assert.equal(run.snapshot().basics, 0);
+      go(run, wind.end);
+      const events = run.drain().filter((e) => e.source === role.source);
+      const impact = events.find((e) => e.type === role.type);
+      assert.equal(impact.bonus, mode === "perfect" ? role.bonus : 0);
+      assert.equal(impact.t, wind.end);
+      assert.equal(
+        events.filter((e) => e.type === "beat-hit").length,
+        mode === "perfect" ? role.offsets.length : 0,
+      );
+      assert.equal(run.snapshot().basics, 1);
+      return impact[role.field];
+    };
+    const base = play("plain");
+    assert.equal(play("missed"), base);
+    assert.ok(play("perfect") >= base + role.bonus);
   }
 });
 
-test("Rimstrike cancels Stand Fast, pays its timed effect at inclusive flash bounds only, and keeps its original deadline", () => {
-  for (const [edge, offset, timed] of [
-    ["open", -0.001, false],
-    ["open", 0, true],
-    ["close", 0, true],
-    ["close", 0.001, false],
-  ]) {
-    const run = coreGame(3, 421),
-      comparison = coreGame(3, 421);
-    for (const game of [run, comparison]) {
-      game.tick(5);
-      game.act(0, 0);
+test("Tank has four distinct contacts for aligned and offbeat starts; held or mashed inputs cannot farm them", () => {
+  for (const start of [0, 0.017, 0.12, 0.249, 0.372, 0.499, 0.5, 0.501, 1.92, 2.18]) {
+    const run = coreGame(3, 421);
+    go(run, start);
+    run.act(0, 0);
+    const { wind } = run.snapshot().lanes[0];
+    assert.ok(Math.abs(wind.end - wind.start - 4 * BEAT) < 1e-7);
+    assert.equal(wind.contacts.length, 4);
+    for (const [i, { beat }] of wind.contacts.entries()) {
+      if (i > 0) {
+        assert.equal(beat, wind.contacts[i - 1].beat + 1);
+      }
+      go(run, Math.min(wind.end - 0.001, Math.max(start + 0.04, beat * BEAT)));
+      assert.equal(run.act(0, 0), true);
+      assert.equal(run.act(0, 0), false);
     }
-    const w = run.snapshot().lanes[0].wind;
-    for (const game of [run, comparison]) {
-      game.tick(w[edge] + offset - w.start);
+    go(run, wind.end);
+    assert.equal(run.drain().find((e) => e.type === "brace").bonus, 4);
+  }
+  const mash = coreGame(3, 421);
+  go(mash, 0.27);
+  mash.act(0, 0);
+  const { wind } = mash.snapshot().lanes[0];
+  for (let i = 1; i < 120; i++) {
+    go(mash, wind.start + i * STEP_S);
+    mash.act(0, 0);
+  }
+  go(mash, wind.end);
+  assert.equal(mash.drain().find((e) => e.type === "brace").bonus, 0);
+  assert.equal(mash.snapshot().basics, 1);
+});
+
+test("Rimstrike cuts Tank's phrase, saves the cast response and preserves the original deadline", () => {
+  for (const [onBeat, banked] of [
+    [false, false],
+    [true, false],
+    [true, true],
+  ]) {
+    const run = coreGame(3, 421);
+    go(run, 5.27);
+    assert.ok(run.act(0, 0));
+    const { wind } = run.snapshot().lanes[0];
+    go(run, wind.contacts[0].beat * BEAT + (onBeat ? 0 : -0.15));
+    if (banked) {
+      assert.ok(run.act(0, 0));
     }
     assert.ok(run.act(0, 1));
     const s = run.snapshot(),
@@ -203,46 +212,36 @@ test("Rimstrike cancels Stand Fast, pays its timed effect at inclusive flash bou
     assert.equal(s.cast, 0);
     assert.equal(s.relay, 1);
     assert.equal(l.wind, null);
-    assert.equal(l.recovery.until, w.end);
+    assert.equal(l.recovery.until, wind.end);
     assert.equal(l.utility, s.t + 10.2);
-    assert.equal(s.timed, Number(timed));
-    const brace = run.drain().find((e) => e.type === "brace");
-    if (timed) {
-      comparison.act(0, 0);
-      assert.equal(brace.damage, comparison.drain().find((e) => e.type === "brace").damage);
-      assert.equal(l.guard, comparison.snapshot().lanes[0].guard);
-    } else {
-      assert.equal(brace, undefined);
-      assert.equal(l.guard, 0);
-    }
-    run.tick(w.end - s.t - 0.001);
+    assert.equal(s.basics, 0);
+    assert.equal(s.timed, 0);
+    assert.equal(
+      run.drain().some((e) => e.type === "brace"),
+      false,
+    );
+    go(run, wind.end - 0.001);
     assert.equal(run.act(0, 0), false);
-    assert.equal(run.act(0, 1), false, "utility has its own longer cooldown");
-    run.tick(w.end - run.snapshot().t);
-    assert.equal(run.snapshot().basics, Number(timed), "no duplicate hit at the old deadline");
+    go(run, wind.end);
+    assert.equal(run.snapshot().basics, 0, "no duplicate at the old deadline");
     assert.ok(run.act(0, 0));
-    assert.equal(run.act(0, 1), false, "rejected utility leaves the new windup alone");
+    assert.equal(run.act(0, 1), false);
     assert.ok(run.snapshot().lanes[0].wind);
     ticks(run, 2.2);
-    assert.equal(run.snapshot().basics, Number(timed) + 1);
+    assert.equal(run.snapshot().basics, 1);
   }
-
   const ready = coreGame(3, 421);
-  ready.tick(5);
+  go(ready, 5);
   assert.ok(ready.act(0, 1), "interrupt without a windup");
   assert.equal(ready.snapshot().lanes[0].recovery, null);
   assert.ok(ready.act(0, 0), "no global recovery");
   const offCast = coreGame(3, 421);
   offCast.act(0, 0);
-  const w = offCast.snapshot().lanes[0].wind;
-  offCast.tick(w.open);
-  assert.ok(offCast.act(0, 1), "accepted off-cast utility follows the same cut rule");
-  assert.equal(
-    offCast.snapshot().lanes[0].guard,
-    w.open + 3,
-    "off-cast guard does not shorten the quick guard",
-  );
-  assert.equal(offCast.snapshot().lanes[0].recovery.until, w.end);
+  const { wind } = offCast.snapshot().lanes[0];
+  go(offCast, 0.4);
+  assert.ok(offCast.act(0, 1));
+  assert.ok(offCast.snapshot().lanes[0].guard > 0.4);
+  assert.equal(offCast.snapshot().lanes[0].recovery.until, wind.end);
 });
 
 test("utilities, taunt and rally stay available during a windup", () => {
@@ -289,7 +288,7 @@ test("bots start their own windups after a human acts and never retap", () => {
       events.filter((e) => e.source === id && e.type === "windup").length >= 3,
       `${id} bot initiates`,
     );
-    assert.equal(events.filter((e) => e.source === id && e.type === "release").length, 0);
+    assert.equal(events.filter((e) => e.source === id && e.type === "beat-hit").length, 0);
   }
 });
 
@@ -314,12 +313,16 @@ function policy(humans, seed, mode) {
         if (due(`b${i}`, 0.4)) {
           run.act(i, 0);
         }
-      } else if (
-        l.wind &&
-        ((mode === "timed" && s.t >= (l.wind.open + l.wind.close) / 2) ||
-          (mode === "sloppy" && l.phrase % 4 === 1 && s.t - l.wind.start >= 0.2))
-      ) {
-        run.act(i, 0);
+      } else if (l.wind && mode !== "plain") {
+        const offset = mode === "timed" ? 0.035 : -0.17;
+        if (
+          l.wind.contacts.some(
+            (c) =>
+              !c.mark && s.t >= c.beat * BEAT + offset && s.t < c.beat * BEAT + offset + STEP_S,
+          )
+        ) {
+          run.act(i, 0);
+        }
       }
       if (i === 0 && s.cast && due("w", 0.45)) {
         run.act(0, 1);
@@ -351,7 +354,7 @@ test("without autos every roster can still win, and timing is a bonus rather tha
   }
   for (const humans of [1, 2, 3]) {
     assert.ok(lengths[`${humans}timed`] <= lengths[`${humans}plain`]);
-    assert.ok(lengths[`${humans}plain`] < lengths[`${humans}sloppy`]);
+    assert.equal(lengths[`${humans}plain`], lengths[`${humans}sloppy`]);
   }
 });
 
