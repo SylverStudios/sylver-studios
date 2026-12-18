@@ -158,6 +158,8 @@ interface MealFacts {
   payloadBig: boolean;
   /** A Chain virion shrank it. */
   kid: boolean;
+  /** A Chain virion's hit is what turned it edible. */
+  chainFlip: boolean;
 }
 
 /** Chain Lysis's verdict on a meal: the two that roll, then the three that never do. */
@@ -265,6 +267,8 @@ export class Sim {
   readonly procs: ProcLog;
   /** Bodies a Chain virion shrank: eating one never rolls Chain again. */
   private readonly chainKids = new Set<number>();
+  /** Bodies a Chain virion's hit turned edible, not merely shrank: eating one never charges Singularity. */
+  private readonly chainFlips = new Set<number>();
   /** When each body last lost mass to a shrink or drain: a flip that soon after is the shrink's. */
   private readonly shrunkAt = new Map<number, number>();
   /** Cells Lytic Payload shrank since the last edibility pass: their flips never count toward the growth ripple. */
@@ -2712,6 +2716,7 @@ export class Sim {
       payloadBig: c.r >= MT.payload.bigMeal * p.r,
       ordinary: !isSpill && !isApex(c.species) && !this.fedPart(c),
       kid: this.chainKids.has(c.id),
+      chainFlip: this.chainFlips.has(c.id),
     };
     this.procs.beginMeal(c, byClone, meal.pulled, pounce, this.run.lunges, p.r);
     if (!byClone && c.id === this.mut.pupClaim) {
@@ -3525,7 +3530,9 @@ export class Sim {
     if (s.fever && meal.firstPounce && meal.ordinary) {
       this.feverPounce();
     }
-    if (s.singularity && m.singularityT <= 0 && !meal.helper) {
+    if (s.singularity && m.singularityT <= 0 && !meal.helper && meal.chainFlip) {
+      this.procs.singularityChainSkip();
+    } else if (s.singularity && m.singularityT <= 0 && !meal.helper) {
       m.singularityCount++;
       this.procs.singularityCharge();
       if (m.singularityCount >= MT.singularity.every) {
@@ -3597,6 +3604,9 @@ export class Sim {
         this.procs.virionHit(v);
         this.chainKids.add(target.id);
         this.shrinkCreature(target, MT.chain.shrink, "chain");
+        if (target.r < this.edibleRadius()) {
+          this.chainFlips.add(target.id);
+        }
         continue;
       }
       if (v.life > 0) {
@@ -5073,6 +5083,7 @@ export class Sim {
     this.byId.delete(c.id);
     this.stageThreats?.forget(c.id);
     this.chainKids.delete(c.id);
+    this.chainFlips.delete(c.id);
     this.shrunkAt.delete(c.id);
     this.rushFlips.delete(c.id);
     this.rushDone.delete(c.id);

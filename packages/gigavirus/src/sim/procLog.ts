@@ -326,6 +326,13 @@ export class ProcLog {
   }
 
   /** Singularity's meal counter advanced on the meal now resolving. */
+  /** A meal a Chain virion turned edible: it does not charge the next Singularity. */
+  singularityChainSkip(): void {
+    if (this.enabled) {
+      this.cardBump("singularity", "chainSkip");
+    }
+  }
+
   singularityCharge(): void {
     const m = this.meal;
     if (!this.enabled || !m) {

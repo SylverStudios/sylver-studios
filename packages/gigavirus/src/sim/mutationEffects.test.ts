@@ -185,6 +185,60 @@ describe("Singularity Gut", () => {
   });
 });
 
+function hitByVirion(sim: Sim, c: Creature): Array<SimEvent> {
+  freeze(sim, c.id);
+  sim["chainBurst"](sim.player.x, sim.player.y);
+  const events: Array<SimEvent> = [];
+  for (let f = 0; f < 240 && sim.virions.length > 0; f++) {
+    events.push(...stepN(sim, 1));
+  }
+  expect(events.some((e) => e.type === "virionHit" && e.id === c.id)).toBe(true);
+  return events;
+}
+
+function eatNow(sim: Sim, c: Creature): Array<SimEvent> {
+  c.x = sim.player.x;
+  c.y = sim.player.y;
+  const events = stepN(sim, 1);
+  expect(events.some((e) => e.type === "eat" && e.id === c.id)).toBe(true);
+  return events;
+}
+
+describe("Singularity Gut with Chain Lysis", () => {
+  it("a meal a virion turned edible does not charge the next Singularity", () => {
+    const sim = quietSim();
+    sim.godMode = true;
+    sim.applyMutation("singularity");
+    sim.applyMutation("chain");
+    const cell = sim.debugSpawn("amoeba", 80, 0, sim.edibleRadius() * 1.03);
+    const hits = hitByVirion(sim, cell);
+    expect(hits.some((e) => e.type === "flip" && e.id === cell.id && e.edible)).toBe(true);
+    const before = sim.mut.singularityCount;
+    eatNow(sim, cell);
+    expect(sim.mut.singularityCount).toBe(before);
+    expect(sim.procs.snapshot().cards.singularity?.chainSkip).toBe(1);
+  });
+
+  it("a meal a virion only shrank still charges it, as does any other meal", () => {
+    const sim = quietSim();
+    sim.godMode = true;
+    sim.applyMutation("singularity");
+    sim.applyMutation("chain");
+    const cell = sim.debugSpawn("amoeba", 80, 0, sim.edibleRadius() * 1.5);
+    hitByVirion(sim, cell);
+    expect(cell.edible).toBe(false);
+    sim.setPlayerRadius(cell.r * 1.2);
+    stepN(sim, 1);
+    expect(cell.edible).toBe(true);
+    const before = sim.mut.singularityCount;
+    eatNow(sim, cell);
+    expect(sim.mut.singularityCount).toBe(before + 1);
+    feedAtPlayer(sim);
+    expect(sim.mut.singularityCount).toBe(before + 2);
+    expect(sim.procs.snapshot().cards.singularity?.chainSkip).toBeUndefined();
+  });
+});
+
 describe("Hypermutation", () => {
   it("offers 4 draft choices and costs 1 max Capsid", () => {
     const sim = quietSim();
