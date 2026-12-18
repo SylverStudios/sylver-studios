@@ -19,6 +19,7 @@ import type { RunCarry } from "../../sim/progression.ts";
 import { MUTATIONS } from "../../sim/mutations.ts";
 import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
+import { MUTATION_TUNING } from "../../sim/mutationTuning.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { vortexRange } from "../../sim/dishPressure.ts";
@@ -1373,22 +1374,38 @@ export class PlayScene extends Phaser.Scene {
         });
         break;
       }
-      case "nova": {
-        services.audio.play("sfx.apex.shrink", { rate: 1.1 });
-        this.flashScreen(0.22, 0xbf_f8_ff);
-        this.camDir.addTrauma(0.35);
-        const v = this.viewRect();
+      case "feverHeat":
+        services.audio.play("sfx.fever.heat", { variant: e.heat - 1, jitter: 0 });
+        if (e.heat >= MUTATION_TUNING.fever.heat) {
+          services.audio.play("sfx.fever.full");
+        }
+        break;
+      case "wakePay":
+        services.audio.play("sfx.mote", { volume: 0.6 });
         this.rings.add({
           x: e.x,
           y: e.y,
-          r0: p.r,
-          r1: Math.hypot(v.w, v.h) * 0.6,
-          width: p.r * 0.5,
-          color: 0x8f_f3_ff,
-          alpha: 0.9,
-          life: 0.6,
+          r0: p.r * 0.3,
+          r1: p.r * 0.9,
+          width: p.r * 0.12,
+          color: 0xff_e7_a8,
+          alpha: 0.7,
+          life: 0.3,
         });
-        hud().callout("CYTOKINE STORM", 0x8f_f3_ff, 0.8);
+        break;
+      case "feverVent": {
+        services.audio.play("sfx.fever.vent");
+        this.camDir.addTrauma(0.2);
+        const info = services.art.get("fx.fever.vent");
+        const vent = this.add.sprite(e.x, e.y, info.tex, 0);
+        vent.setScale((2 * (e.r + p.r)) / info.fw);
+        this.worldLayer.add(vent);
+        if (info.anim) {
+          vent.play(info.anim);
+          vent.once("animationcomplete", () => vent.destroy());
+        } else {
+          this.time.delayedCall(400, () => vent.destroy());
+        }
         break;
       }
       case "titanRepel": {

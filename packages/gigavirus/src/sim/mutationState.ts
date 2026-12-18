@@ -28,6 +28,13 @@ export interface MutationState {
   hungry: boolean;
   senseClosing: boolean;
   symbiosisLevel: number;
+  /** Fever: pores lit by spent DASHes; at MT.fever.heat the next one vents. */
+  feverHeat: number;
+  /** A Wake pass that pays once you separate on the far side of this body; 0 for none. */
+  passId: number;
+  /** The pass's DASH direction: it pays only once you are out on that side. */
+  passAx: number;
+  passAy: number;
   /** Big Game: a smaller personal meal primed the next big one. */
   bigPrimed: boolean;
 }
@@ -68,6 +75,10 @@ export function newMutationState(): MutationState {
     hungry: false,
     senseClosing: false,
     symbiosisLevel: 1,
+    feverHeat: 0,
+    passId: 0,
+    passAx: 0,
+    passAy: 0,
     bigPrimed: false,
   };
 }

@@ -401,6 +401,12 @@ const hunt: BehaviorFn = (c, ctx, dt, out) => {
   if (graceHold(c, ctx, dt, out)) {
     return;
   }
+  if (prey && (c.mode === HUNT_ALERT || c.mode === HUNT_CHASE)) {
+    c.telegraph = 0;
+    c.telegraphKind = 0;
+    c.alert = 0;
+    ctx.emit({ type: "tellCancel", id: c.id, reason: "lost-target" });
+  }
   if (prey) {
     if (gap < sense * 0.8) {
       c.mode = HUNT_FLEE;

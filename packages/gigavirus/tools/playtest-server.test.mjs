@@ -158,7 +158,7 @@ describe("playtest batch validation", () => {
       aura: 3,
       molt: 1,
       enzymes: 3,
-      storm: 1,
+      fever: 1,
       swarm: 1,
       titan: 1,
     };

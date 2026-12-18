@@ -619,7 +619,7 @@ const swarm = icon((g) => {
   return PINK;
 });
 
-const storm = icon((g) => {
+const fever = icon((g) => {
   g.add(star(16, 16, 8, 14.5, 6), SKY);
   g.add(star(16, 16, 8, 8, 4.2, -Math.PI / 2 + Math.PI / 8), BONE, { sep: true });
   g.add(circle(16, 16, 3), GOLD);
@@ -716,7 +716,7 @@ export const ICONS = {
   "icon.mut.overdrive": overdrive,
   "icon.mut.apex": apex,
   "icon.mut.swarm": swarm,
-  "icon.mut.storm": storm,
+  "icon.mut.fever": fever,
   "icon.mut.titan": titan,
   "icon.mut.hunger": hunger,
   "icon.mut.symbiosis": symbiosis,

@@ -75,18 +75,6 @@ function ctxFor(stacks: Record<string, number>, choices = 3, maxCapsid = 3) {
   };
 }
 
-function stormTick(seed: number, setup: (sim: Sim) => void): Sim {
-  const sim = quietSim(seed);
-  sim.applyMutation("storm");
-  sim.setPlayerRadius(10);
-  setup(sim);
-  sim.drainEvents();
-  sim.player.stormTimer = 0.001;
-  const events = stepN(sim, 1);
-  expect(events.some((e) => e.type === "nova")).toBe(true);
-  return sim;
-}
-
 function pullsAt(stacks: number, distance: number): boolean {
   const speed = (chemotaxis: number): number => {
     const sim = quietSim(3);
@@ -209,60 +197,6 @@ describe("first draft", () => {
       plain += changesPlay(sim.rollDraft()) ? 0 : 1;
     }
     expect(plain).toBeGreaterThan(0);
-  });
-});
-
-describe("Cytokine Storm", () => {
-  it("shrinks threats only and spares edible prey", () => {
-    const sim = quietSim();
-    sim.applyMutation("storm");
-    sim.godMode = true;
-    const threat = sim.debugSpawn("amoeba", 100, 0, 30);
-    const food = sim.debugSpawn("coccus", -110, 60, 4);
-    threat.stun = 999;
-    food.stun = 999;
-    const events = stepN(sim, Math.ceil(20.05 / dt));
-    expect(events.some((e) => e.type === "nova")).toBe(true);
-    expect(threat.r).toBeCloseTo(24, 3);
-    expect(food.alive).toBe(true);
-    expect(food.r).toBe(4);
-  });
-
-  it("spares a target that the player outgrows by eating on the nova's own tick", () => {
-    let target: Creature | undefined;
-    const sim = stormTick(9, (s) => {
-      const p = s.player;
-      s.debugSpawn("coccus", p.x + 12, p.y, 8).stun = 999;
-      target = s.debugSpawn("bacillus", p.x + 80, p.y, 10.1);
-      target.stun = 999;
-      expect(target.edible).toBe(false);
-    });
-    expect(sim.player.r).toBeGreaterThan(10.1);
-    expect(target?.r).toBe(10.1);
-  });
-
-  it("taxes a target that stops being edible when a hit shrinks the player on the nova's own tick", () => {
-    let target: Creature | undefined;
-    const sim = stormTick(9, (s) => {
-      const p = s.player;
-      warned(s, s.debugSpawn("amoeba", p.x + 20, p.y, 16)).stun = 999;
-      target = s.debugSpawn("bacillus", p.x - 80, p.y, 9.8);
-      target.stun = 999;
-      expect(target.edible).toBe(true);
-    });
-    expect(sim.player.r).toBeLessThan(9.8);
-    expect(target?.r).toBeCloseTo(9.8 * 0.8, 3);
-  });
-
-  it("spares what a lunging Apex Predator can eat", () => {
-    let target: Creature | undefined;
-    stormTick(9, (s) => {
-      s.applyMutation("apex");
-      s.player.lungeActive = 0.2;
-      target = s.debugSpawn("bacillus", s.player.x - 80, s.player.y, 11);
-      target.stun = 999;
-    });
-    expect(target?.r).toBe(11);
   });
 });
 
@@ -418,7 +352,7 @@ describe("card text", () => {
   });
 
   it("names units and conditions", () => {
-    for (const id of ["spores", "molt", "chain", "storm", "titan"]) {
+    for (const id of ["spores", "molt", "chain", "fever", "titan"]) {
       expect(mutationById(id).short, id).toContain("radius");
     }
     expect(mutationById("aura").short).toContain("mass");
@@ -429,6 +363,5 @@ describe("card text", () => {
     expect(mutationById("parasite").short).toContain("12 s");
     expect(mutationById("sense").short).toContain("+15% speed");
     expect(mutationById("hypermutation").short).toContain("on top of other choice bonuses");
-    expect(mutationById("storm").short).toContain("edible prey is spared");
   });
 });

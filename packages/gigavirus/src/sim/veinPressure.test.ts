@@ -424,9 +424,9 @@ const TRACES = {
       stacks: [
         ["capsid", 3],
         ["enzymes", 2],
-        ["storm", 1],
+        ["fever", 1],
       ],
-      picked: ["capsid", "enzymes", "capsid", "enzymes", "capsid", "storm"],
+      picked: ["capsid", "enzymes", "capsid", "enzymes", "capsid", "fever"],
       score: 4277.042748801173,
       run: {
         eaten: 116,

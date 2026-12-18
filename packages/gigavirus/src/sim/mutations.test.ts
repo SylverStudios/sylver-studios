@@ -30,7 +30,7 @@ describe("mutation pool", () => {
       "gigantism",
       "dormant",
       "apex",
-      "storm",
+      "fever",
       "titan",
     ];
     for (const id of required) {

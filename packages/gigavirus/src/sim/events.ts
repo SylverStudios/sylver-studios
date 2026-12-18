@@ -96,7 +96,9 @@ export type SimEvent =
     }
   | { type: "shrink"; id: number; x: number; y: number; amount: number; source: string }
   | { type: "molt"; x: number; y: number; radius: number }
-  | { type: "nova"; x: number; y: number }
+  | { type: "feverHeat"; heat: number; x: number; y: number }
+  | { type: "feverVent"; x: number; y: number; r: number }
+  | { type: "wakePay"; id: number; x: number; y: number; gain: number }
   | { type: "titanRepel"; id: number; x: number; y: number }
   | { type: "alert"; id: number; x: number; y: number }
   | { type: "huntChase"; id: number }
