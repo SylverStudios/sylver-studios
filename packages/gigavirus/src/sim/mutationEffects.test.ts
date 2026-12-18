@@ -1,5 +1,4 @@
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
-import { CALM } from "./behaviors.ts";
+import { describe, expect, it } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
@@ -390,39 +389,6 @@ describe("Feeding Overdrive", () => {
     expect(events.some((e) => e.type === "overdrive" && !e.active)).toBe(true);
     expect(sim.mut.overdrive).toBe(false);
     expect(sim.speedBoost).toBeCloseTo(1, 2);
-  });
-});
-
-describe("Viral Swarm", () => {
-  it("three small clones orbit and eat motes and S-class prey only", () => {
-    CALM.on = false;
-    onTestFinished(() => {
-      CALM.on = true;
-    });
-    const sim = quietSim();
-    sim.godMode = true;
-    sim.applyMutation("swarm");
-    stepN(sim, 1);
-    expect(sim.swarm).toHaveLength(3);
-    for (const sw of sim.swarm) {
-      expect(sw.r).toBeLessThan(sim.player.r * 0.5);
-    }
-    const [mote, coccus, bacillus] = [
-      sim.debugSpawn("mote", 0, 45, 3),
-      sim.debugSpawn("coccus", -45, 0, 5),
-      sim.debugSpawn("bacillus", 45, 0, 5),
-    ].map((c) => {
-      freeze(sim, c.id);
-      return c.id;
-    });
-    const events = stepN(sim, 150);
-    expect(sim.creatureById(mote)).toBeUndefined();
-    expect(sim.creatureById(coccus)).toBeUndefined();
-    expect(sim.creatureById(bacillus)?.species.id).toBe("bacillus");
-    expect(events.filter((e) => e.type === "cloneEat").length).toBeGreaterThanOrEqual(2);
-    for (const sw of sim.swarm) {
-      expect(len(sw.x - sim.player.x, sw.y - sim.player.y)).toBeLessThan(sim.player.r * 4);
-    }
   });
 });
 

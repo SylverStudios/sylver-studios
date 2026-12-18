@@ -117,6 +117,19 @@ export interface AllyState {
   angle: number;
 }
 
+/** One Hive trip: where it was sent, how long it has been out or coming back, and what it carries. */
+export interface HiveTrip {
+  state: "home" | "out" | "back";
+  t: number;
+  cx: number;
+  cy: number;
+  dirX: number;
+  dirY: number;
+  pounce: boolean;
+  catches: number;
+  cargo: number;
+}
+
 export interface RunStats {
   eaten: number;
   maxFrenzy: number;
@@ -158,6 +171,8 @@ interface MealFacts {
   ordinary: boolean;
   /** At least MT.payload.bigMeal of your radius before the meal. */
   payloadBig: boolean;
+  /** Your radius before the meal. */
+  preR: number;
   /** A Chain virion shrank it. */
   kid: boolean;
   /** A Chain virion's hit is what turned it edible. */
@@ -275,7 +290,7 @@ export class Sim {
   private readonly shrunkAt = new Map<number, number>();
   /** Cells Lytic Payload shrank since the last edibility pass: their flips never count toward the growth ripple. */
   private readonly payloadFlipped = new Set<number>();
-  /** Biomass a bud's return paid since the last edibility pass: flips only it caused never trigger a proc. */
+  /** Biomass a bud's or the Hive's return paid since the last edibility pass: flips only it caused never trigger a proc. */
   private budPaid = 0;
   /** The claim you just ate yourself, so the pup's drop of it is not logged twice. */
   private pupWon = 0;
@@ -366,7 +381,19 @@ export class Sim {
   private lastLungePressed = false;
   readonly mut: MutationState = newMutationState();
   readonly virions: Array<VirionState> = [];
+  /** Hive's three units: home in formation, out to the patch along your heading, or back with what they caught. */
   readonly swarm: Array<AllyState> = [];
+  readonly hive: HiveTrip = {
+    state: "home",
+    t: 0,
+    cx: 0,
+    cy: 0,
+    dirX: 1,
+    dirY: 0,
+    pounce: false,
+    catches: 0,
+    cargo: 0,
+  };
   readonly pullIds: Array<number> = [];
   speedBoost = 1;
   private proofBoost = true;
@@ -2719,6 +2746,7 @@ export class Sim {
       firstPounce,
       big: c.r >= MT.chain.bigMeal * p.r,
       payloadBig: c.r >= MT.payload.bigMeal * p.r,
+      preR: p.r,
       ordinary: !isSpill && !isApex(c.species) && !this.fedPart(c),
       kid: this.chainKids.has(c.id),
       chainFlip: this.chainFlips.has(c.id),
@@ -3233,10 +3261,11 @@ export class Sim {
   }
 
   /**
-   * What a bud may catch: calm, on-screen, ordinary food near you that no boss owns, that the Pup has not reserved,
-   * and that you are not already going for (steering at it, or about to touch it).
+   * What a helper may catch: calm, on-screen, ordinary food that no boss owns, that the Pup has not reserved, and that
+   * you are not already going for (steering at it within `aimed` of your rim, or about to touch it). Budding and the
+   * Hive both forage by this.
    */
-  private budPrey(c: Creature): boolean {
+  private helperPrey(c: Creature, aimed = Infinity): boolean {
     const m = this.mut;
     const p = this.player;
     if (!this.isPrey(c) || !this.ordinaryCell(c) || !this.seen(c) || this.committed(c)) {
@@ -3248,17 +3277,21 @@ export class Sim {
     const dx = c.x - p.x;
     const dy = c.y - p.y;
     const d = len(dx, dy) || 1;
-    if (d - c.r > MT.budding.leash * p.r) {
-      return false;
-    }
     const stick = len(p.moveX, p.moveY);
     if (
       stick >= MT.budding.stick &&
+      d - c.r - p.r <= aimed &&
       (p.moveX * dx + p.moveY * dy) / (stick * d) >= Math.cos(MT.budding.cone)
     ) {
       return false;
     }
     return d - c.r - p.r > p.r * MT.budding.yours;
+  }
+
+  /** What a bud may catch: helper prey within its leash of you. */
+  private budPrey(c: Creature): boolean {
+    const p = this.player;
+    return len(c.x - p.x, c.y - p.y) - c.r <= MT.budding.leash * p.r && this.helperPrey(c);
   }
 
   private stepBud(dt: number): void {
@@ -3532,6 +3565,9 @@ export class Sim {
 
   private stepMutations(dt: number): void {
     if (!this.player.alive) {
+      if (this.hive.state !== "home") {
+        this.endHive("dead");
+      }
       return;
     }
     this.stepPup(dt);
@@ -3609,6 +3645,16 @@ export class Sim {
       m.budTakeoffDash === this.run.lunges
     ) {
       this.spawnBud();
+    }
+    if (
+      s.swarmCount > 0 &&
+      !meal.helper &&
+      ((meal.ordinary && c.r >= MT.hive.bigMeal * meal.preR) || this.fedPart(c)) &&
+      this.hive.state === "home" &&
+      (this.phase === "feed" || this.phase === "boss") &&
+      this.player.alive
+    ) {
+      this.sendHive(meal.pounce);
     }
     if (
       s.payloadRank > 0 &&
@@ -4507,20 +4553,60 @@ export class Sim {
     }
   }
 
-  private swarmCanEat(c: Creature): boolean {
-    const cls = c.species.sizeClass;
+  /**
+   * What a Hive unit may catch: helper prey that is also safe for a first-sight mark (no attack in any state, edible
+   * against your live size), not a bud's or another unit's target, not being pulled to you, and inside the patch.
+   */
+  private hivePrey(c: Creature, unit: AllyState): boolean {
+    const h = this.hive;
+    const reach = MT.hive.patch * this.player.r;
     return (
-      c.alive &&
-      c.edible &&
-      !c.species.hazard &&
-      c.parentId === 0 &&
-      (cls === "XS" || cls === "S") &&
-      (c.species.behavior !== "spill" || c.age > SPILL_PICKUP_DELAY)
+      len(c.x - h.cx, c.y - h.cy) - c.r <= reach &&
+      c.id !== this.mut.budTarget &&
+      !this.pullIds.includes(c.id) &&
+      !this.swarm.some((o) => o !== unit && o.targetId === c.id) &&
+      this.helperPrey(c, MT.hive.aimed * this.player.r) &&
+      this.pupSightSafe(c)
     );
+  }
+
+  /** A big personal meal (or a boss part you caught) sends the swarm out along the heading you came in on. */
+  private sendHive(pounce: boolean): void {
+    const h = this.hive;
+    const p = this.player;
+    const v = this.view;
+    const sp = len(p.vx, p.vy);
+    const dirX = sp > 1 ? p.vx / sp : p.aimX;
+    const dirY = sp > 1 ? p.vy / sp : p.aimY;
+    const far = (pounce ? MT.hive.pounceFan : MT.hive.fan) * p.r;
+    const inset = Math.min(v.w, v.h) * MT.hive.inset;
+    let cx = clamp(p.x + dirX * far, v.x + inset, v.x + v.w - inset);
+    let cy = clamp(p.y + dirY * far, v.y + inset, v.y + v.h - inset);
+    const room = this.arenaR - MT.hive.patch * p.r * 0.5;
+    const cd = len(cx, cy);
+    if (cd > room && cd > 0) {
+      cx *= room / cd;
+      cy *= room / cd;
+    }
+    h.state = "out";
+    h.t = 0;
+    h.cx = cx;
+    h.cy = cy;
+    h.dirX = dirX;
+    h.dirY = dirY;
+    h.pounce = pounce;
+    h.catches = 0;
+    h.cargo = 0;
+    for (const u of this.swarm) {
+      u.targetId = 0;
+    }
+    this.procs.hive(pounce ? "sendsPounce" : "sends");
+    this.emit({ type: "hiveSend", x: p.x, y: p.y, cx, cy, pounce });
   }
 
   private stepSwarm(dt: number): void {
     const p = this.player;
+    const h = this.hive;
     const n = this.stats.swarmCount;
     while (this.swarm.length < n) {
       const a = (this.swarm.length / n) * TAU;
@@ -4529,7 +4615,7 @@ export class Sim {
         y: p.y + Math.sin(a) * p.r * 2,
         vx: 0,
         vy: 0,
-        r: p.r * MT.swarm.size,
+        r: p.r * MT.hive.size,
         targetId: 0,
         angle: a,
       });
@@ -4537,63 +4623,155 @@ export class Sim {
     if (this.swarm.length === 0) {
       return;
     }
+    if (h.state !== "home" && this.phase !== "feed" && this.phase !== "boss") {
+      this.endHive("phase");
+    }
     const top = this.topSpeed();
-    const range = p.r * MT.swarm.range + 30;
     const k = 1 - Math.exp(-7 * dt);
+    h.t += dt;
+    if (h.state === "out" && (h.catches >= MT.hive.catches || h.t >= MT.hive.hunt)) {
+      h.state = "back";
+      h.t = 0;
+      this.procs.hive(h.catches >= MT.hive.catches ? "back:full" : "back:time");
+    }
+    let home = 0;
     for (let i = 0; i < this.swarm.length; i++) {
-      const sw = this.swarm[i];
-      sw.r = Math.max(2.2, p.r * MT.swarm.size);
-      let target = sw.targetId ? this.byId.get(sw.targetId) : undefined;
-      if (
-        target &&
-        (!this.swarmCanEat(target) || len(target.x - p.x, target.y - p.y) > range * 1.4)
-      ) {
-        target = undefined;
-      }
-      if (!target) {
-        let best = range;
-        for (const c of this.creatures) {
-          if (!this.swarmCanEat(c) || this.swarm.some((o) => o !== sw && o.targetId === c.id)) {
-            continue;
-          }
-          const d = len(c.x - p.x, c.y - p.y);
-          if (d < best) {
-            best = d;
-            target = c;
-          }
-        }
-      }
-      sw.targetId = target ? target.id : 0;
+      const u = this.swarm[i];
+      u.r = Math.max(2.2, p.r * MT.hive.size);
       const a =
         this.time * 1.3 + (i / this.swarm.length) * TAU + Math.sin(this.time * 0.7 + i * 2.1) * 0.5;
-      sw.angle = a;
+      u.angle = a;
       let tx: number;
       let ty: number;
-      if (target) {
-        tx = target.x;
-        ty = target.y;
+      let speed: number;
+      let target: Creature | undefined;
+      if (h.state === "out") {
+        target = u.targetId ? this.byId.get(u.targetId) : undefined;
+        if (target && !this.hivePrey(target, u)) {
+          target = undefined;
+        }
+        if (!target) {
+          let best = Infinity;
+          for (const c of this.creatures) {
+            const d = len(c.x - u.x, c.y - u.y) - c.r;
+            if (d < best && this.hivePrey(c, u)) {
+              best = d;
+              target = c;
+            }
+          }
+        }
+        u.targetId = target ? target.id : 0;
+        if (target) {
+          tx = target.x;
+          ty = target.y;
+        } else {
+          const side = (i - (this.swarm.length - 1) / 2) * MT.hive.spread * p.r;
+          tx = h.cx - h.dirY * side;
+          ty = h.cy + h.dirX * side;
+        }
+        speed = top * MT.hive.outSpeed;
+      } else if (h.state === "back") {
+        u.targetId = 0;
+        tx = p.x + p.vx * 0.2;
+        ty = p.y + p.vy * 0.2;
+        speed = top * MT.hive.homeSpeed;
       } else {
-        const orbit = p.r * (MT.swarm.orbit + 0.5 * Math.sin(this.time * 1.9 + i * 2.3));
+        u.targetId = 0;
+        const orbit = p.r * (MT.hive.orbit + 0.5 * Math.sin(this.time * 1.9 + i * 2.3));
         tx = p.x + Math.cos(a) * orbit;
         ty = p.y + Math.sin(a) * orbit;
+        speed = top * 1.35;
       }
-      const dx = tx - sw.x;
-      const dy = ty - sw.y;
+      const dx = tx - u.x;
+      const dy = ty - u.y;
       const d = len(dx, dy) || 1;
-      const want = Math.min(top * (target ? 1.6 : 1.35), d * 7);
-      sw.vx += ((dx / d) * want - sw.vx) * k;
-      sw.vy += ((dy / d) * want - sw.vy) * k;
-      sw.x += sw.vx * dt;
-      sw.y += sw.vy * dt;
-      const sd = len(sw.x, sw.y);
-      if (sd > this.arenaR - sw.r) {
-        sw.x *= (this.arenaR - sw.r) / sd;
-        sw.y *= (this.arenaR - sw.r) / sd;
+      const want = Math.min(speed, d * 7);
+      u.vx += ((dx / d) * want - u.vx) * k;
+      u.vy += ((dy / d) * want - u.vy) * k;
+      u.x += u.vx * dt;
+      u.y += u.vy * dt;
+      const sd = len(u.x, u.y);
+      if (sd > this.arenaR - u.r) {
+        u.x *= (this.arenaR - u.r) / sd;
+        u.y *= (this.arenaR - u.r) / sd;
       }
-      if (target && len(target.x - sw.x, target.y - sw.y) < sw.r + target.r * 0.9) {
-        this.eat(target, true, sw.x, sw.y);
-        sw.targetId = 0;
+      if (
+        h.state === "out" &&
+        target &&
+        h.catches < MT.hive.catches &&
+        len(target.x - u.x, target.y - u.y) < u.r + target.r &&
+        this.hivePrey(target, u)
+      ) {
+        this.hiveCatch(target, i);
       }
+      if (h.state === "back" && len(p.x - u.x, p.y - u.y) <= p.r * MT.hive.dock + u.r) {
+        home++;
+      }
+    }
+    if (h.state === "back") {
+      if (home === this.swarm.length) {
+        this.hiveReturn();
+      } else if (h.t >= MT.hive.homeLimit) {
+        this.endHive("late");
+      }
+    }
+  }
+
+  /** A unit takes a cell whole: it leaves the dish now and pays you once, when the swarm is home. */
+  private hiveCatch(c: Creature, unit: number): void {
+    const h = this.hive;
+    h.cargo += c.r * c.r * this.efficiency() * this.stats.biomassMult * MT.hive.pay;
+    h.catches++;
+    this.swarm[unit].targetId = 0;
+    this.procs.hive("catches");
+    this.emit({ type: "hiveCatch", id: c.id, unit, x: c.x, y: c.y, r: c.r, species: c.species.id });
+    this.despawn(c);
+  }
+
+  private hiveReturn(): void {
+    const h = this.hive;
+    const p = this.player;
+    const gain = h.cargo;
+    const catches = h.catches;
+    this.clearHive();
+    if (catches === 0) {
+      this.procs.hive("empty");
+      this.emit({ type: "hiveReturn", x: p.x, y: p.y, gain: 0, catches: 0 });
+      return;
+    }
+    const prevR = p.r;
+    p.mass += gain;
+    p.r = Math.sqrt(p.mass);
+    if (!this.growthLocked()) {
+      p.xp += gain;
+    }
+    this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
+    this.budPaid += gain;
+    this.procs.hive("paid");
+    this.procs.hive("paidCatches", catches);
+    this.emit({ type: "hiveReturn", x: p.x, y: p.y, gain, catches });
+    this.emit({ type: "grow", r: p.r, prevR });
+  }
+
+  /** A trip that never pays: the stage moved on, you died, or the swarm could not reach you in time. */
+  private endHive(why: "phase" | "late" | "dead"): void {
+    const catches = this.hive.catches;
+    this.clearHive();
+    this.procs.hive(`aborted:${why}`);
+    if (catches > 0) {
+      this.procs.hive("lostCatches", catches);
+    }
+    this.emit({ type: "hiveAbort", why, catches });
+  }
+
+  private clearHive(): void {
+    const h = this.hive;
+    h.state = "home";
+    h.t = 0;
+    h.catches = 0;
+    h.cargo = 0;
+    for (const u of this.swarm) {
+      u.targetId = 0;
     }
   }
 

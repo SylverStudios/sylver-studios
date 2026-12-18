@@ -180,11 +180,32 @@ export const MUTATION_TUNING = {
     speed: 0.2,
     chemotaxis: 2,
   },
-  swarm: {
+  hive: {
     count: 3,
     size: 0.3,
     orbit: 2.4,
-    range: 5,
+    /** A personal meal at least this share of your radius sends the swarm. */
+    bigMeal: 0.6,
+    /** Patch centre, in your radii ahead along your heading; a pounce sends it farther. */
+    fan: 6,
+    pounceFan: 9,
+    /** The patch's reach around its centre, in your radii, and the units' spread across your heading while they search. */
+    patch: 3.5,
+    spread: 1.2,
+    /** A cell you steer at within this many of your radii of your rim stays yours (Budding's cone, nearer reach). */
+    aimed: 3,
+    /** The patch centre stays this share of the shorter screen side inside the view. */
+    inset: 0.12,
+    /** Seconds out before turning back, catches before turning back early, and the share of a meal each catch pays. */
+    hunt: 2.4,
+    catches: 3,
+    pay: 0.6,
+    /** Unit speed out and home, as a share of your top speed; seconds home before a trip is lost. */
+    outSpeed: 1.6,
+    homeSpeed: 1.9,
+    homeLimit: 4,
+    /** A unit is home within this many of your radii of your centre (plus its own radius). */
+    dock: 1.5,
   },
   hunger: {
     step: 1,
