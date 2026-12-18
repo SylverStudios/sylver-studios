@@ -878,7 +878,7 @@ export class Sim {
     );
   }
 
-  /** The example of a card shown under FIRST_SETTLE ago, not telling: it keeps its readable place in view. */
+  /** The example of a card shown under FIRST_SETTLE ago, not telling: it keeps the place in view it was named at. */
   private settling(c: Creature): boolean {
     const at = this.stagedDebuts.get(c.species.id);
     return (
@@ -1350,11 +1350,9 @@ export class Sim {
         this.stagedDebuts.set(c.species.id, this.time);
         this.stagedExamples.set(c.species.id, c.id);
         this.lastCard = this.time;
-        const spot = this.enterSpots.get(c.id);
         this.enterSpots.clear();
-        if (spot) {
-          this.enterSpots.set(c.id, spot);
-        }
+        const v = this.view;
+        this.enterSpots.set(c.id, { x: (c.x - v.x) / v.w, y: (c.y - v.y) / v.h });
       }
       this.emit({ type: "threatDebut", id: c.id, species: c.species.id, x: c.x, y: c.y });
     }

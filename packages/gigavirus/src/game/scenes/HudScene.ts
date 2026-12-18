@@ -133,6 +133,10 @@ const CARD_EDGE_CSS = 6;
 const CARD_MS = 1850;
 /** How far ahead the live guard looks along the announced body's course, in seconds. */
 const GUARD_AHEAD = 0.2;
+/** The margin, in UI units, a class card is placed with from another threat's body, so the name reads as no one else's. */
+const THREAT_PAD = 8;
+/** Seconds ahead another threat's course is sampled for the card's placement: through its first read. */
+const THREAT_AHEAD = [0.15, 0.3, 0.45, 0.6, 0.9];
 const CARD_SLIDE_MS = 140;
 const SWIMMER_CLEAR_CSS = 110;
 const GROWTH_STALE_MS = 3000;
@@ -1890,9 +1894,30 @@ export class HudScene extends Phaser.Scene implements HudApi {
         input.keep,
         { body: [...path.body, ...bodies.telling], mark: path.mark },
         bodies.rest,
-        bodies.threats,
+        this.threatCourse(bodies.threats),
       ) !== null
     );
+  }
+
+  /**
+   * Other threats as the card is placed against them: each body grown by the card's margin, now and along its course
+   * through the first read against the camera's measured drift. The live guard lets one come most of that margin in.
+   */
+  private threatCourse(threats: ReadonlyArray<Disk & { vx: number; vy: number }>): Array<Disk> {
+    const L = services.layout;
+    const pad = THREAT_PAD * L.ui;
+    const cam = this.camV;
+    const out: Array<Disk> = threats.map((d) => ({ x: d.x, y: d.y, r: d.r + pad }));
+    for (const t of THREAT_AHEAD) {
+      for (const d of threats) {
+        out.push({
+          x: d.x + (d.vx - cam.x * run.zoom) * t,
+          y: d.y + (d.vy - cam.y * run.zoom) * t,
+          r: d.r + pad,
+        });
+      }
+    }
+    return out;
   }
 
   /** A class card's size for `name`, as threatCallout draws it. */
@@ -1957,13 +1982,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const input = this.cardInput();
     const course = { body: [...path.body, ...bodies.telling], mark: path.mark };
     const plan =
-      planClearOf(input, input.keep, course, bodies.rest, bodies.threats) ??
+      planClearOf(input, input.keep, course, bodies.rest, this.threatCourse(bodies.threats)) ??
       planAgainstPath(input, input.keep, course, bodies.rest);
     const pop = popScale(input, { x: plan.x, y: plan.y, w: cardW, h: this.cardSize.h }, [
       ...path.body.slice(0, 3),
       ...path.mark.slice(0, 3).map(boxDisk),
       ...bodies.telling,
-      ...bodies.threats,
+      ...this.threatCourse(bodies.threats).slice(0, bodies.threats.length),
     ]);
     const cx = Math.round(plan.x + cardW / 2);
     label.setPosition(cx, Math.round(plan.y + lh / 2));
@@ -2159,8 +2184,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   /**
-   * Every frame the card is up: if the announced body as drawn (and where it will be a fifth of a second on) or a
-   * hunter mid-tell reaches the card, the card eases to the nearest clear spot, or the name gives way.
+   * Every frame the card is up: if the announced body as drawn (and where it will be a fifth of a second on), its "!",
+   * another threat coming within a quarter of the margin the card was placed with, or a hunter mid-tell reaches
+   * the card, the card eases to the nearest clear spot, or the name gives way.
    */
   private guardCard(): void {
     const at = this.cardRect;
@@ -2185,7 +2211,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       );
     }
     const disks = this.play.bodyDisks(id);
-    body.push(...disks.threats.map((d) => ({ ...d, r: d.r + pad })));
+    body.push(...disks.threats.map((d) => ({ x: d.x, y: d.y, r: d.r + pad })));
     const hunters = disks.telling.map((d) => ({ ...d, r: d.r + pad }));
     const now = this.cardSliding ? at : (this.cardNow() ?? at);
     const r = guardCard({ ...this.cardInput(), card: { w: at.w, h: at.h } }, now, body, hunters);

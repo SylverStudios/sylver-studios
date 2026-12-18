@@ -94,14 +94,11 @@ const DISH_RELEASE: Readonly<Record<DishAttackKind, string>> = {
 export const THUMB_CSS = 24;
 
 /** Creatures' collision disks on screen: hunters mid-tell, and the rest. */
-/** The margin a class card keeps from another threat's body, in UI units, so the name reads as no one else's. */
-const THREAT_PAD = 6;
-
 export interface BodyDisks {
   telling: Array<Disk>;
   rest: Array<Disk>;
-  /** Of `rest`, the bodies that read as a threat: red ones and calm giants. */
-  threats: Array<Disk>;
+  /** Of `rest`, the bodies that read as a threat (red ones and calm giants), with their velocity on screen before the camera's drift. */
+  threats: Array<Disk & { vx: number; vy: number }>;
 }
 
 function swimHint(mode: SteerMode): string {
@@ -724,7 +721,7 @@ export class PlayScene extends Phaser.Scene {
       }
       out.rest.push(d);
       if (c.r >= er) {
-        out.threats.push({ ...d, r: d.r + THREAT_PAD * services.layout.ui });
+        out.threats.push({ ...d, vx: c.vx * run.zoom, vy: c.vy * run.zoom });
       }
     }
     return out;
