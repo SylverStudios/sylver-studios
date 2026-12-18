@@ -122,3 +122,53 @@ export class SlowWatch {
     this.unfocused = 0;
   }
 }
+
+/** Visible frames timed for the display row's frame rate. */
+export const DISPLAY_FRAMES = 60;
+
+/** What one frame gave the display row and the slow-device watch. */
+export interface DiagnosticResult {
+  /** The display row's first DISPLAY_FRAMES timed frames just completed. */
+  timed: boolean;
+  /** The slow-device row, on the frame that tripped it. */
+  slow: EventFields["slowDevice"] | null;
+}
+
+/** One frame as the display row and the slow-device watch see it. */
+export interface DiagnosticFrame {
+  rawMs: number;
+  workMs: number;
+  visible: boolean;
+  focused: boolean;
+  /** The Title or a run is up: loading is over. */
+  inGame: boolean;
+}
+
+/**
+ * Frame timing for the display row's frame rate and the slow-device row. Neither counts
+ * a frame before the first focused one from the Title or a run onward, so loading and a
+ * phone's untouched, throttled first seconds cannot pass for the device's real pace.
+ */
+export class FrameDiagnostics {
+  private armed = false;
+  private readonly intervals: Array<number> = [];
+  private readonly slow = new SlowWatch();
+
+  frame(f: DiagnosticFrame): DiagnosticResult {
+    this.armed ||= f.focused && f.inGame;
+    if (!this.armed) {
+      return { timed: false, slow: null };
+    }
+    let timed = false;
+    if (f.visible && f.rawMs > 0 && this.intervals.length < DISPLAY_FRAMES) {
+      this.intervals.push(f.rawMs);
+      timed = this.intervals.length === DISPLAY_FRAMES;
+    }
+    return { timed, slow: this.slow.frame(f.rawMs, f.workMs, f.visible, f.focused) };
+  }
+
+  /** The frames timed so far, for the display row's `hz`; none before the gate opens. */
+  get timedIntervals(): ReadonlyArray<number> {
+    return this.intervals;
+  }
+}
