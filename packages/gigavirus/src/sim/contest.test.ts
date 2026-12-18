@@ -930,7 +930,7 @@ describe("the Colony feed fight", () => {
     expect((hit - readAt + 1) * dt).toBeGreaterThanOrEqual(budget);
   });
 
-  it("throws sets at least 9.60 s apart and at least 1.5 s after the last seed clears", () => {
+  it("throws the next set a short beat after the last seed clears, never while one is alive and never on a fixed rhythm", () => {
     const sim = colonySim();
     sim.godMode = true;
     fightStarted(sim);
@@ -940,6 +940,8 @@ describe("the Colony feed fight", () => {
     const sets: Array<number> = [];
     let left = 0;
     let clearedAt = -1;
+    const waits: Array<number> = [];
+    const apart: Array<number> = [];
     for (let i = 0; i < 60 * 60 && sets.length < 5; i++) {
       openWater(sim, bearing);
       const n = landed.map((id) => sim.creatureById(id)).find((c) => c && c.alive);
@@ -952,9 +954,10 @@ describe("the Colony feed fight", () => {
         if (e.type === "partSet") {
           const t = sim.time;
           if (sets.length > 0) {
-            expect(t - sets.at(-1)!).toBeGreaterThanOrEqual(COLONY.setEvery - dt / 2);
             expect(clearedAt).toBeGreaterThan(0);
             expect(t - clearedAt).toBeGreaterThanOrEqual(COLONY.setPause - dt);
+            waits.push(t - clearedAt);
+            apart.push(t - sets.at(-1)!);
           }
           sets.push(t);
           left = e.size;
@@ -969,6 +972,164 @@ describe("the Colony feed fight", () => {
       }
     }
     expect(sets.length).toBe(5);
+    expect(Math.min(...apart)).toBeLessThan(5);
+    expect([...waits].sort((a, b) => a - b)[Math.floor(waits.length / 2)]).toBeLessThan(1.5);
+  });
+
+  it("leads each set with one pattern, never the same lead a fourth time running, keeps the Lash lesson and Bloom's weave clear, and .90 s from a throw to any new Pollen fire", () => {
+    for (const seed of [3, 5, 9]) {
+      const sim = colonySim([], seed);
+      sim.godMode = true;
+      const col = colonyOf(sim.boss)!;
+      const boss = sim.bossCreature()!;
+      fightStarted(sim);
+      const p = sim.player;
+      const rest = new Map<number, number>();
+      const sets: Array<number> = [];
+      const fires: Array<number> = [];
+      const volleys: Array<{ tell: number; fire: number }> = [];
+      const leads: Array<{ lead: string | null; phase: number }> = [];
+      let lessonFrom = -1;
+      let lessonOver = false;
+      const lessonOthers: Array<string> = [];
+      const overlap: Array<string> = [];
+      for (let i = 0; i < 60 * 300 && !boss.edible; i++) {
+        const ready = [...rest].find(([id, at]) => {
+          const n = sim.creatureById(id);
+          return n && n.alive && sim.time - at >= 0.6;
+        });
+        if (ready && i % 40 === 0) {
+          const n = sim.creatureById(ready[0])!;
+          p.x = n.x;
+          p.y = n.y;
+        }
+        const out = col.lashView(sim.time) !== null;
+        for (const e of stepN(sim, 1)) {
+          if (e.type === "partSet") {
+            sets.push(sim.time);
+          }
+          if (e.type === "partLand") {
+            rest.set(e.id, sim.time);
+          }
+          if (e.type === "colonyAttack" && e.kind === "pollen" && e.phase === "fire") {
+            fires.push(sim.time);
+          }
+          if (
+            e.type === "colonyAttack" &&
+            e.kind === "pollen" &&
+            e.phase === "tell" &&
+            fires.at(-1) !== sim.time
+          ) {
+            volleys.push({ tell: sim.time, fire: sim.time + e.lead });
+          }
+          if (e.type === "colonyAttack" && e.phase === "tell") {
+            if (e.kind === "lash" && col.phase() === 1 && lessonFrom < 0) {
+              lessonFrom = sim.time;
+            } else if (lessonFrom >= 0 && !lessonOver) {
+              lessonOthers.push(e.kind);
+            }
+            if (out && col.phase() === 2 && e.kind !== "lash") {
+              overlap.push(e.kind);
+            }
+          }
+        }
+        if (lessonFrom >= 0 && !lessonOver && col.lashView(sim.time) === null) {
+          lessonOver = true;
+        }
+        const seen = col.leadsSeen();
+        if (seen.length > leads.length) {
+          leads.push({ lead: seen.at(-1)!, phase: col.phase() });
+        }
+      }
+      expect(boss.edible).toBe(true);
+      for (const t of sets) {
+        for (const v of volleys) {
+          if (v.tell > t) {
+            expect(v.fire - t).toBeGreaterThanOrEqual(COLONY.pollenAfterSet - dt / 2);
+          }
+        }
+      }
+      for (let k = 3; k < leads.length; k++) {
+        const run = leads.slice(k - 3, k + 1).map((l) => l.lead);
+        expect(run[0] !== null && run.every((l) => l === run[0])).toBe(false);
+      }
+      expect(leads.some((l) => l.phase === 0 && l.lead === "pollen")).toBe(true);
+      expect(lessonOthers).toEqual([]);
+      expect(overlap.filter((k) => k !== "pollen")).toEqual([]);
+    }
+  });
+
+  it("replays SLOP-19's e42fb30 timing run at 20 and 60 Hz: never tosses on a Pollen release tick and starts nothing in the .95 s after a set clears", () => {
+    const quiet = COLONY.setPause + COLONY.tossHold;
+    for (const hz of [20, 60]) {
+      for (let seed = 1; seed <= 8; seed++) {
+        const sim = new Sim({ seed, view: { x: -320, y: -640, w: 640, h: 1280 } });
+        const p = sim.player;
+        sim.clearCreatures();
+        sim.graceEnabled = false;
+        sim.setPlayerRadius(57.5);
+        sim.spawnBoss();
+        sim.drainEvents();
+        const m = sim.bossCreature()!;
+        const col = colonyOf(sim.boss)!;
+        sim.setControlZones([
+          { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+          { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
+        ]);
+        sim.setTouchInput(true);
+        let clear = -100;
+        let remaining = 0;
+        let dir = 0;
+        const sets: Array<number> = [];
+        const fires: Array<number> = [];
+        const early: Array<string> = [];
+        for (let i = 0; i < hz * 175 && !m.edible && p.alive; i++) {
+          p.capsid = 3;
+          const w = col.viewShort();
+          const h = (w * 844) / 390;
+          const k = colonyFocus(p.x, p.y, m.x, m.y, m.r, w);
+          sim.setView({ x: p.x + (m.x - p.x) * k - w / 2, y: p.y + (m.y - p.y) * k - h / 2, w, h });
+          if (i % Math.round(0.1 * hz) === 0) {
+            const near = seeds(sim).sort(
+              (a, z) => len(a.x - p.x, a.y - p.y) - len(z.x - p.x, z.y - p.y),
+            )[0];
+            const gap = len(p.x - m.x, p.y - m.y) - m.r - p.r;
+            dir = near
+              ? Math.atan2(near.y - p.y, near.x - p.x)
+              : Math.atan2(m.y - p.y, m.x - p.x) + (gap > 300 ? 0 : gap < 150 ? 1.9 : 1.48);
+          }
+          sim.step(1 / hz, { moveX: Math.cos(dir), moveY: Math.sin(dir), lunge: false });
+          const ev = sim.drainEvents();
+          const t = sim.time;
+          const fired = ev.some(
+            (e) => e.type === "colonyAttack" && e.kind === "pollen" && e.phase === "fire",
+          );
+          for (const e of ev) {
+            if (e.type === "partSet") {
+              sets.push(t);
+              remaining = e.size;
+            }
+            if (e.type === "partEnd" && --remaining === 0) {
+              clear = t;
+            }
+            const start =
+              (e.type === "colonyAttack" &&
+                e.phase === "tell" &&
+                !(e.kind === "pollen" && fired)) ||
+              (e.type === "bossTelegraph" && e.kind === "surge");
+            if (start && t - clear < quiet - 1e-6) {
+              early.push(`${hz} Hz seed ${seed} t ${t.toFixed(2)} ${e.type}`);
+            }
+          }
+          if (fired) {
+            fires.push(t);
+          }
+        }
+        expect(m.edible).toBe(true);
+        expect(fires.filter((f) => sets.some((t) => Math.abs(t - f) < 1e-9))).toEqual([]);
+        expect(early).toEqual([]);
+      }
+    }
   });
 
   it("cannot be stalled by full-speed rim laps from her spawn: she commits, attacks and throws at both radii", () => {
@@ -1467,8 +1628,14 @@ describe("the Colony feed fight", () => {
     const lo = Math.max(COLONY.landGap[0] * plain, p.r * 1.5 + 40);
     const hi = COLONY.landGap[1] * plain;
     let sets = 0;
-    let first: { x: number; y: number; face: number; ri: number; bx: number; by: number } | null =
-      null;
+    let first: {
+      x: number;
+      y: number;
+      face: number;
+      ri: number;
+      bx: number;
+      by: number;
+    } | null = null;
     const ends: Array<{ x: number; y: number; a: number; dir: number }> = [];
     const chord = (q: { x: number; y: number }, n: Creature): boolean => {
       const d = len(n.x - q.x, n.y - q.y);
@@ -1516,7 +1683,7 @@ describe("the Colony feed fight", () => {
     expect(sets).toBe(6);
   });
 
-  it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed on seeds 12, 19, 63, 35 and 1", () => {
+  it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed on seeds 12, 19, 63, 35, 1, 14 and 37", () => {
     const steer =
       "UVVWWWWWWVVVWWXXACCBWWEFFFFFFFGGHHHHHMNNNNNNNNNNOTUUUUUVVWWWUNNMLLLLMWWWWWWWWWAGKFDDDPPPPOOOJNNNMLFFGGGABUUUUUTWVWWWWVVSPPOOJJJKOOJIIIWVVVVVVWWWWVOOOOONNNL";
     const dish = stageById("dish") as { arenaRadius: number };
@@ -1530,8 +1697,11 @@ describe("the Colony feed fight", () => {
       { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
     ];
     let handled = 0;
-    for (const seed of [12, 19, 63, 35, 1]) {
-      const sim = new Sim({ seed, view: { x: -320, y: -640, w: 640, h: 1280 } });
+    for (const seed of [12, 19, 63, 35, 1, 14, 37]) {
+      const sim = new Sim({
+        seed,
+        view: { x: -320, y: -640, w: 640, h: 1280 },
+      });
       sim.clearCreatures();
       sim.setPlayerRadius(57.5);
       sim.spawnBoss();
@@ -1579,58 +1749,62 @@ describe("the Colony feed fight", () => {
     expect(handled).toBeGreaterThan(0);
   });
 
-  it("re-aims a seed under the phone's own thumbs at the live arena radius", () => {
-    const sim = colonySim();
-    expect(sim.arenaR).toBe((stageById("dish") as { arenaRadius: number }).arenaRadius);
-    expect(sim.arenaR).toBeGreaterThan(1300);
-    sim.godMode = true;
-    const colony = colonyOf(sim.boss)!;
-    const boss = sim.bossCreature()!;
-    fightStarted(sim);
-    const bearing = openWater(sim);
-    const W = 1050;
-    const H = (W * 844) / 390;
-    const zones = [
-      { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
-      { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
-    ];
-    let aim: { x: number; y: number } | null = null;
-    let until = 0;
-    let sets = 0;
-    let lands = 0;
-    for (let i = 0; i < 3600 && sets < 6; i++) {
-      openWater(sim, bearing);
-      const p = sim.player;
-      if (aim && sim.time > until) {
-        aim = null;
-      }
-      const v = aim
-        ? { x: aim.x - zones[0].x * W, y: aim.y - zones[0].y * H, w: W, h: H }
-        : { x: p.x - W / 2, y: p.y - H / 2, w: W, h: H };
-      sim.setView(v);
-      sim.setControlZones(zones);
-      for (const e of stepN(sim, 1)) {
-        if (e.type === "partSet") {
-          sets++;
-          const a = Math.atan2(p.y - boss.y, p.x - boss.x);
-          aim = {
-            x: boss.x + Math.cos(a) * (boss.r + 260),
-            y: boss.y + Math.sin(a) * (boss.r + 260),
-          };
-          until = sim.time + 1.5;
+  it("re-aims a seed under the phone's own thumbs at the live arena radius, replayed on seeds 3 and 1", () => {
+    let hops = 0;
+    for (const seed of [3, 1]) {
+      const sim = colonySim([], seed);
+      expect(sim.arenaR).toBe((stageById("dish") as { arenaRadius: number }).arenaRadius);
+      expect(sim.arenaR).toBeGreaterThan(1300);
+      sim.godMode = true;
+      const colony = colonyOf(sim.boss)!;
+      const boss = sim.bossCreature()!;
+      fightStarted(sim);
+      const bearing = openWater(sim);
+      const W = 1050;
+      const H = (W * 844) / 390;
+      const zones = [
+        { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
+        { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+      ];
+      let aim: { x: number; y: number } | null = null;
+      let until = 0;
+      let sets = 0;
+      let lands = 0;
+      for (let i = 0; i < 3600 && sets < 6; i++) {
+        openWater(sim, bearing);
+        const p = sim.player;
+        if (aim && sim.time > until) {
+          aim = null;
         }
-        if (e.type === "partLand") {
-          lands++;
-          for (const z of zones) {
-            const gap = len(e.x - v.x - z.x * W, e.y - v.y - z.y * H) - z.r * W;
-            expect(gap).toBeGreaterThan(p.r * COLONY.seedRatio);
+        const v = aim
+          ? { x: aim.x - zones[0].x * W, y: aim.y - zones[0].y * H, w: W, h: H }
+          : { x: p.x - W / 2, y: p.y - H / 2, w: W, h: H };
+        sim.setView(v);
+        sim.setControlZones(zones);
+        for (const e of stepN(sim, 1)) {
+          if (e.type === "partSet") {
+            sets++;
+            const a = Math.atan2(p.y - boss.y, p.x - boss.x);
+            aim = {
+              x: boss.x + Math.cos(a) * (boss.r + 260),
+              y: boss.y + Math.sin(a) * (boss.r + 260),
+            };
+            until = sim.time + 1.5;
+          }
+          if (e.type === "partLand") {
+            lands++;
+            for (const z of zones) {
+              const gap = len(e.x - v.x - z.x * W, e.y - v.y - z.y * H) - z.r * W;
+              expect(gap).toBeGreaterThan(p.r * COLONY.seedRatio);
+            }
           }
         }
       }
+      expect(sets).toBe(6);
+      expect(lands).toBeGreaterThanOrEqual(12);
+      hops += colony.stats().hops;
     }
-    expect(sets).toBe(6);
-    expect(lands).toBeGreaterThanOrEqual(12);
-    expect(colony.stats().hops).toBeGreaterThan(0);
+    expect(hops).toBeGreaterThan(0);
   });
 
   it("re-aims a seed whose landing a thumb covers mid-flight, or withdraws it and owes it to the next set", () => {
@@ -2177,7 +2351,13 @@ describe("the Colony feed fight", () => {
       Math.pow(p.r / TUNING.startRadius, TUNING.player.topSpeedSizeExp);
     const swim = topSpeed(p.r, sim.stats);
     fightStarted(sim);
-    const runs: Array<{ gap: number; first: number; far: number; past: number; sets: number }> = [];
+    const runs: Array<{
+      gap: number;
+      first: number;
+      far: number;
+      past: number;
+      sets: number;
+    }> = [];
     const closing = COLONY.advanceSpeed * sim.mods.creatureSpeedMult;
     for (const [want, vx] of [
       [0.8, 0],

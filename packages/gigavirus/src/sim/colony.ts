@@ -42,8 +42,11 @@ export const COLONY = {
   seedHop: 0.3,
   seedHops: 2,
   hopStep: 0.2,
-  setPause: 1.5,
-  setEvery: 9.6,
+  setPause: 0.45,
+  tossHold: 0.5,
+  leadRepeat: 3,
+  leadWait: 2,
+  bloomStagger: 0.6,
   firstSet: 1.2,
   phaseCuts: [1 / 3, 2 / 3] as const,
   pursueSpeed: 48,
@@ -208,6 +211,9 @@ export const COLONY = {
   meterFloor: 2.2,
   meterPad: 1.08,
 } as const;
+
+export type ColonyAttack = "pollen" | "sling" | "surge" | "lash" | "pod";
+export type ColonyLead = ColonyAttack | "weave";
 
 const enum ColonyState {
   Arrive,
@@ -865,6 +871,17 @@ export class ColonyBoss implements ApexBoss {
   private fightT = -1;
   private readonly bornAt: number;
   private lastSet = Number.NEGATIVE_INFINITY;
+  /** The pattern that leads the set on the field: only it may start while those seeds are out. */
+  private lead: ColonyLead | null = null;
+  /** The lead seen on each set, or null for a set that showed none: a quiet set breaks a run. */
+  private leads: Array<ColonyLead | null> = [];
+  /** The Lash that teaches the cord in Split: nothing else starts while it is out. */
+  private lessonId = 0;
+  private clearAt = Number.NEGATIVE_INFINITY;
+  private shown = false;
+  private leadUntil = 0;
+  /** Bloom unfolds her pods as an opposite pair: true while the second lobe is still to come. */
+  private lobe = false;
   private setSeq = 0;
   private volley: Volley | null = null;
   private nextVolley = Number.POSITIVE_INFINITY;
@@ -987,7 +1004,11 @@ export class ColonyBoss implements ApexBoss {
         atMs: ms(host.time - seed.at),
       });
     }
+    const had = this.seeds.length;
     this.seeds = this.seeds.filter((s) => s.id !== part.id);
+    if (had > 0 && this.seeds.length === 0) {
+      this.clearAt = host.time;
+    }
     const c = host.creatureById(this.id);
     if (!c || !c.alive) {
       return;
@@ -1089,6 +1110,7 @@ export class ColonyBoss implements ApexBoss {
         const close = gap - reach * COLONY.closeStand;
         if (
           this.surgeTimer <= 0 &&
+          (gap >= reach ? this.quietOver(host) : this.allows("surge", host)) &&
           (gap < reach || close >= COLONY.closeReach[0]) &&
           !this.commitSurge(host, c, gap < reach ? 0 : Math.min(close, COLONY.closeReach[1]))
         ) {
@@ -1280,7 +1302,12 @@ export class ColonyBoss implements ApexBoss {
       }
       fallback ??= { x, y };
     }
-    return fallback ?? { x: px + Math.cos(from) * reach, y: py + Math.sin(from) * reach };
+    return (
+      fallback ?? {
+        x: px + Math.cos(from) * reach,
+        y: py + Math.sin(from) * reach,
+      }
+    );
   }
 
   private commitSurge(host: BossHost, c: Creature, far: number): boolean {
@@ -1339,6 +1366,8 @@ export class ColonyBoss implements ApexBoss {
     }
     if (far > 0) {
       this.metrics.closes++;
+    } else {
+      this.saw("surge");
     }
     this.surgeTuck = tuck;
     c.telegraphKind = 2;
@@ -2225,7 +2254,12 @@ export class ColonyBoss implements ApexBoss {
         const d = wrapAngle(want - e.bearing);
         e.bearing += clamp(d, -turn, turn);
         this.pin(c, e, n, pt, dt);
-        if (this.attacking(host) && this.phaseIdx === 0 && t >= e.next) {
+        if (
+          this.attacking(host) &&
+          this.phaseIdx === 0 &&
+          t >= e.next &&
+          this.allows("sling", host)
+        ) {
           if (this.beyond(host, n, COLONY.slingReach[1])) {
             this.sendFlank(host, c, e, n);
           } else {
@@ -2270,7 +2304,8 @@ export class ColonyBoss implements ApexBoss {
         if (
           there &&
           t >= e.next &&
-          !this.beyond(host, n, pod ? COLONY.podReach : COLONY.slingReach[1])
+          !this.beyond(host, n, pod ? COLONY.podReach : COLONY.slingReach[1]) &&
+          this.allows(pod ? "pod" : "sling", host)
         ) {
           if (pod) {
             this.armPod(host, c, e, n);
@@ -2578,6 +2613,7 @@ export class ColonyBoss implements ApexBoss {
     e.tx = tgt.x;
     e.ty = tgt.y;
     e.speed = speed;
+    this.saw("sling");
     e.state = "swell";
     e.since = t;
     e.launchAt = t + COLONY.slingSwell;
@@ -2630,6 +2666,17 @@ export class ColonyBoss implements ApexBoss {
       return;
     }
     if (e.fans.length > 0 && t >= e.fans[0] - COLONY.fanWind) {
+      if (this.fanHeld(e)) {
+        e.fans.shift();
+        return;
+      }
+      if (!this.quietOver(host)) {
+        e.fans[0] = Math.max(
+          e.fans[0],
+          this.clearAt + COLONY.setPause + COLONY.tossHold + COLONY.fanWind,
+        );
+        return;
+      }
       if (e.primeWait < 0) {
         e.primeWait = t;
       }
@@ -2949,20 +2996,136 @@ export class ColonyBoss implements ApexBoss {
       if (t >= v.at) {
         this.fireVolley(host, c, v);
       }
-    } else if (t >= this.nextVolley) {
+    } else if (t >= this.nextVolley && this.allows("pollen", host)) {
       this.planVolley(host, c);
     }
-    if (this.phaseIdx >= 1 && t >= this.nextPod) {
+    if (this.phaseIdx >= 1 && t >= this.nextPod && this.allows("pod", host)) {
       this.planPod(host, c);
     }
     if (
       this.phaseIdx >= 1 &&
       this.lash === null &&
+      this.allows("lash", host) &&
       t >= this.nextLash &&
       this.state === ColonyState.Pursue
     ) {
       this.planLash(host, c);
     }
+  }
+
+  /** Whether an attack of this kind may start now: the set's lead pattern opens it alone, and each act keeps its overlaps readable. */
+  private allows(kind: ColonyAttack, host: BossHost): boolean {
+    const lash = this.liveLash();
+    if (lash && this.phaseIdx >= 1 && kind !== "lash") {
+      if (
+        lash.id === this.lessonId ||
+        kind === "surge" ||
+        (kind === "pod" && this.phaseIdx === 2)
+      ) {
+        return false;
+      }
+      if (kind === "pollen" && this.phaseIdx === 2 && host.time < lash.chargeAt) {
+        return false;
+      }
+    }
+    if (kind === "lash" && this.phaseIdx >= 1 && this.lessonId === 0) {
+      return (
+        this.seeds.length > 0 &&
+        this.lead === "lash" &&
+        !this.shown &&
+        host.time < this.leadUntil &&
+        this.volley === null &&
+        this.escorts.every((e) => e.prime < 0 && e.fans.length === 0)
+      );
+    }
+    if (!this.quietOver(host)) {
+      return false;
+    }
+    if (this.seeds.length === 0) {
+      return true;
+    }
+    if (kind === "surge" && this.seeds.length < 2) {
+      return false;
+    }
+    const lead = this.lead;
+    if (lead === null || this.shown) {
+      return true;
+    }
+    if (host.time >= this.leadUntil) {
+      const run = this.leads.slice(-COLONY.leadRepeat);
+      return run.length < COLONY.leadRepeat || run.some((l) => l !== kind);
+    }
+    return (lead === "weave" ? "lash" : lead) === kind;
+  }
+
+  /** The beat after a set clears stays quiet for every new attack, through the next throw. */
+  private quietOver(host: BossHost): boolean {
+    return host.time - this.clearAt >= COLONY.setPause + COLONY.tossHold;
+  }
+
+  private liveLash(): Lash | null {
+    return this.lash !== null && this.lash.cancelAt < 0 ? this.lash : null;
+  }
+
+  /** A pod fan not yet shown is dropped while the lesson Lash, or Bloom's weave Lash, is out. */
+  private fanHeld(e: Escort): boolean {
+    const lash = this.liveLash();
+    return e.kind === "pod" && lash !== null && (lash.id === this.lessonId || this.phaseIdx === 2);
+  }
+
+  /** Records the first attack actually started on a set: the lead the player saw. */
+  private saw(kind: ColonyAttack): void {
+    if (this.seeds.length === 0 || this.shown) {
+      return;
+    }
+    this.shown = true;
+    const seen: ColonyLead = kind === "lash" && this.lead === "weave" ? "weave" : kind;
+    this.leads.push(seen);
+  }
+
+  /** Picks the pattern that leads the set just thrown, by act: never the same lead a fourth time running. */
+  private pickLead(host: BossHost): void {
+    if (this.lead !== null && !this.shown) {
+      this.leads.push(null);
+    }
+    const prev = this.leads.at(-1) ?? null;
+    let lead: ColonyLead;
+    if (this.phaseIdx === 0) {
+      const daughter = this.escorts.some(
+        (e) => e.kind === "daughter" && !e.retire && e.state === "rest",
+      );
+      lead =
+        prev !== "pollen"
+          ? "pollen"
+          : daughter &&
+              this.leads.filter((l) => l === "surge").length >=
+                this.leads.filter((l) => l === "sling").length
+            ? "sling"
+            : "surge";
+    } else if (this.phaseIdx === 1) {
+      lead = this.lessonId === 0 || prev !== "lash" ? "lash" : "pod";
+    } else {
+      const other =
+        this.leads.filter((l) => l === "pod" || l === "surge").at(-1) === "pod" ? "surge" : "pod";
+      lead = prev === "weave" ? other : "weave";
+    }
+    const run = this.leads.slice(-COLONY.leadRepeat);
+    if (run.length === COLONY.leadRepeat && run.every((l) => l === lead)) {
+      lead = lead === "pollen" ? "surge" : "pollen";
+    }
+    this.lead = lead;
+    this.shown = false;
+    this.leadUntil = host.time + COLONY.leadWait;
+  }
+
+  /** The leads the player saw, one per set, for telemetry and tests. */
+  leadsSeen(): ReadonlyArray<ColonyLead | null> {
+    return this.leads;
+  }
+
+  /** The lead pattern of the set on the field, for telemetry and captures. */
+  setLead(): ColonyLead | null {
+    return this.lead;
   }
 
   private seedBearings(c: Creature): Array<number> {
@@ -3046,7 +3209,10 @@ export class ColonyBoss implements ApexBoss {
       }
     }
     let angles = this.ringAngles(rot, count, seeds, keys);
-    let echo = first ? [] : this.echoAngles(host, c, rot, wind + COLONY.pollenEcho[1]);
+    let echo =
+      first || (this.phaseIdx === 2 && this.lash !== null)
+        ? []
+        : this.echoAngles(host, c, rot, wind + COLONY.pollenEcho[1]);
     const gap = echo.length > 0 ? host.rng.range(COLONY.pollenEcho[0], COLONY.pollenEcho[1]) : 0;
     const routeOk = (ring: Array<number>, wave: Array<number>): boolean => {
       const tracks = this.ringTracks(host, c, ring, wind);
@@ -3110,6 +3276,7 @@ export class ColonyBoss implements ApexBoss {
       return;
     }
     this.volleyTries = 0;
+    this.saw("pollen");
     this.ringRot = rot;
     this.volleys++;
     this.volley = {
@@ -3432,7 +3599,9 @@ export class ColonyBoss implements ApexBoss {
     e.ty = oy + Math.sin(pick) * reach;
     this.escorts.push(e);
     this.metrics.pods++;
-    this.nextPod = t + COLONY.podEvery[this.phaseIdx];
+    this.saw("pod");
+    this.lobe = this.phaseIdx === 2 && !this.lobe;
+    this.nextPod = t + (this.lobe ? COLONY.bloomStagger : COLONY.podEvery[this.phaseIdx]);
     host.emit({
       type: "colonyAttack",
       id: n.id,
@@ -3540,6 +3709,7 @@ export class ColonyBoss implements ApexBoss {
       return;
     }
     const reach = reachFor(pick);
+    this.saw("pod");
     e.state = "swell";
     e.since = t;
     e.launchAt = t + launch;
@@ -3730,6 +3900,10 @@ export class ColonyBoss implements ApexBoss {
     this.serial++;
     pick.id = -1000 - this.serial;
     this.lash = pick;
+    if (this.lessonId === 0 && this.phaseIdx >= 1) {
+      this.lessonId = pick.id;
+    }
+    this.saw("lash");
     this.metrics.lashes++;
     this.nextLash = t + host.rng.range(COLONY.lashEvery[0], COLONY.lashEvery[1]);
     const root = this.lashRoot(pick);
@@ -4133,7 +4307,11 @@ export class ColonyBoss implements ApexBoss {
       const flying = s.t < s.flight;
       s.t += dt;
       const u = s.t / s.flight;
-      if (flying && u >= 1 && this.coveredAt(host, s.x, s.y, n.r * COLONY.seedEnvelope, 0)) {
+      if (
+        flying &&
+        u >= 1 &&
+        this.coveredAt(host, s.x, s.y, Math.max(n.r, this.seedR) * COLONY.seedEnvelope, 0)
+      ) {
         if (s.hops < COLONY.seedHops && this.reaim(host, c, s, n)) {
           n.x = s.ox;
           n.y = s.oy;
@@ -4190,6 +4368,9 @@ export class ColonyBoss implements ApexBoss {
       n.vy = 0;
       this.seeds[keep++] = s;
     }
+    if (keep === 0 && this.seeds.length > 0) {
+      this.clearAt = host.time;
+    }
     this.seeds.length = keep;
     if (
       this.seeds.length > 0 ||
@@ -4199,20 +4380,16 @@ export class ColonyBoss implements ApexBoss {
       return;
     }
     this.setTimer -= dt;
-    if (
-      this.setTimer > 0 ||
-      host.time < this.lastSet + COLONY.setEvery ||
-      !host.playerAlive ||
-      this.lash !== null ||
-      this.state !== ColonyState.Pursue
-    ) {
+    if (this.setTimer > 0 || !host.playerAlive || this.state !== ColonyState.Pursue) {
       return;
     }
     const vol = this.volley;
-    if (vol && !vol.fired && vol.at - host.time < COLONY.pollenBeforeSet) {
+    const due = vol ? (!vol.fired ? vol.at : vol.echo.length > 0 ? vol.echoAt : -1) : -1;
+    if (due >= 0 && due - host.time < COLONY.pollenBeforeSet) {
       return;
     }
     if (this.throwSet(host, c, COLONY.seedSets[this.phaseIdx])) {
+      this.pickLead(host);
       this.setTimer = COLONY.setPause;
       this.throwFails = 0;
       return;
@@ -4267,7 +4444,13 @@ export class ColonyBoss implements ApexBoss {
         if (
           len(x, y) > wall ||
           len(x - host.playerX, y - host.playerY) < clear ||
-          this.coveredAt(host, x, y, n.r * COLONY.seedEnvelope, COLONY.seedHop) ||
+          this.coveredAt(
+            host,
+            x,
+            y,
+            Math.max(n.r, this.seedR) * COLONY.seedEnvelope,
+            COLONY.seedHop,
+          ) ||
           this.seeds.some((o) => o !== s && len(x - o.x, y - o.y) < COLONY.seedSpacing * this.swim)
         ) {
           continue;
