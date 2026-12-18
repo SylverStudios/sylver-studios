@@ -184,7 +184,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Singularity Gut",
     "legendary",
     1,
-    "Every 12 meals you eat yourself pull in all edible cells on screen. Cells your virions hit still pay but don't count toward the 12. Pulled meals pay 60%.",
+    "Every 12th meal you eat yourself pulls in all edible cells on screen. Virion-hit cells pay but don't count. Pulled meals pay 60%.",
     true,
     true,
   ),

@@ -402,12 +402,18 @@ export class CodexScene extends Phaser.Scene {
           this.detail.add(desc);
           if (feat) {
             this.detail.add(
-              pixelText(this, d.cx, yy, `Earned by ${feat.name}`, {
-                color: COLORS.gold,
-                originY: 0,
-                maxWidth: d.w,
-                align: 1,
-              }),
+              pixelText(
+                this,
+                d.cx,
+                yy,
+                `${meta.feats.includes(feat.id) ? "Earned by" : "Unlocks with"} ${feat.name}`,
+                {
+                  color: COLORS.gold,
+                  originY: 0,
+                  maxWidth: d.w,
+                  align: 1,
+                },
+              ),
             );
           } else if (!def.implemented) {
             this.detail.add(
