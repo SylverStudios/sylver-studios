@@ -150,7 +150,10 @@ type ChainRule = "ruleFirstPounce" | "ruleBig" | "ruleNoHelper" | "ruleNoKid" | 
 
 const SPILL_LIFETIME = 14;
 /** Shrink sources held to the secondary-shrink budget. */
-const CAPPED_SHRINK: ReadonlySet<string> = new Set(["chain", "spore"]);
+const CAPPED_SHRINK: ReadonlySet<string> = new Set(["chain", "spore", "tail"]);
+
+/** Bodies that are never ordinary food for a helper or a fork: Colony nodules and buds, Cortex anchors and sparks. */
+const NOT_ORDINARY: ReadonlySet<string> = new Set(["nodule", "bud", "arclink", "spark"]);
 
 function blankCreature(species: SpeciesDef): Creature {
   return {
@@ -231,6 +234,8 @@ export class Sim {
   readonly procs: ProcLog;
   /** Bodies a Chain virion shrank: eating one never rolls Chain again. */
   private readonly chainKids = new Set<number>();
+  /** When each body last lost mass to a shrink or drain: a flip that soon after is the shrink's. */
+  private readonly shrunkAt = new Map<number, number>();
   /** Per-body trailing windows of secondary shrink (see MT.shrinkCap). */
   private readonly shrinkWindows = new Map<number, TrailingLoss>();
   /** The Lunge whose first meal has been eaten (run.lunges at the time). */
@@ -2283,7 +2288,7 @@ export class Sim {
     const before = c.r * c.r;
     const lost = before * this.stats.auraRate * resist * dt;
     c.r = Math.sqrt(Math.max(0, before - lost));
-    this.shrinkWindow(c.id).add(this.time, before, c.r * c.r);
+    this.noteShrink(c, before, c.r * c.r);
     this.procs.drain(c, before, c.r * c.r, this.time);
     c.shedAcc += lost;
     const moteR = Math.max(2.5, Math.min(5, c.r * 0.3));
@@ -2307,12 +2312,17 @@ export class Sim {
     }
     const before = c.r * c.r;
     c.r *= 1 - f;
-    this.shrinkWindow(c.id).add(this.time, before, c.r * c.r);
+    this.noteShrink(c, before, c.r * c.r);
     this.procs.shrink(c, source, before, c.r * c.r, this.time);
     this.emit({ type: "shrink", id: c.id, x: c.x, y: c.y, amount: f, source });
     if (c.r < 2.2) {
       this.dissolve(c, source);
     }
+  }
+
+  private noteShrink(c: Creature, before: number, after: number): void {
+    this.shrinkWindow(c.id).add(this.time, before, after);
+    this.shrunkAt.set(c.id, this.time);
   }
 
   private shrinkWindow(id: number): TrailingLoss {
@@ -2552,6 +2562,33 @@ export class Sim {
     }
   }
 
+  /** Phage Tail: one fork from the eaten cell into the nearest red cells in reach, a small mass share each. */
+  private tailFork(meal: Creature): void {
+    const p = this.player;
+    const edibleR = this.currentEdibleRadius();
+    const reach = MT.tail.reach * p.r;
+    const near = this.creatures
+      .filter((c) => c !== meal && this.ordinaryCell(c) && c.r >= edibleR)
+      .map((c) => ({ c, d: len(c.x - meal.x, c.y - meal.y) - c.r }))
+      .filter((o) => o.d <= reach)
+      .sort((a, b) => a.d - b.d || a.c.id - b.c.id)
+      .slice(0, MT.tail.targets);
+    if (near.length === 0) {
+      return;
+    }
+    const mass = MT.tail.shrink[Math.min(this.stats.tailRank, MT.tail.shrink.length) - 1];
+    const frac = 1 - Math.sqrt(1 - mass);
+    for (const { c } of near) {
+      this.shrinkCreature(c, frac, "tail");
+    }
+    this.emit({
+      type: "tailFork",
+      x: meal.x,
+      y: meal.y,
+      targets: near.map(({ c }) => ({ id: c.id, x: c.x, y: c.y })),
+    });
+  }
+
   /** Fever: the first meal of a spent DASH heats one pore; with all lit, the next one vents instead. */
   private feverPounce(): void {
     const m = this.mut;
@@ -2582,6 +2619,98 @@ export class Sim {
     this.emit({ type: "feverVent", x: p.x, y: p.y, r: reach });
   }
 
+  /** A red cell just turned to food: the Pup claims a shrink's flip in reach, or else your latest outgrowth. */
+  private pupNotice(c: Creature, grew: boolean): void {
+    const p = this.player;
+    const m = this.mut;
+    const shrunk = this.time - (this.shrunkAt.get(c.id) ?? -Infinity) <= MT.pup.flipWindow;
+    if ((!shrunk && !grew) || this.phase !== "feed" || !this.ordinaryCell(c)) {
+      return;
+    }
+    if (len(c.x - p.x, c.y - p.y) - c.r > MT.pup.reach * p.r) {
+      return;
+    }
+    if (m.pupClaim !== 0 && (m.pupGoing || (m.pupShrunk && !shrunk))) {
+      return;
+    }
+    m.pupClaim = c.id;
+    m.pupClaimAt = this.time;
+    m.pupShrunk = shrunk;
+    m.pupGoing = false;
+    this.emit({ type: "pupClaim", id: c.id, x: c.x, y: c.y, shrunk });
+  }
+
+  /** Where the pup rests: on its tether behind your rear rim. */
+  pupHome(): Vec2 {
+    const p = this.player;
+    const sp = len(p.vx, p.vy);
+    const hx = sp > 1 ? p.vx / sp : p.aimX;
+    const hy = sp > 1 ? p.vy / sp : p.aimY;
+    return { x: p.x - hx * p.r * MT.pup.home, y: p.y - hy * p.r * MT.pup.home };
+  }
+
+  private stepPup(dt: number): void {
+    const m = this.mut;
+    const p = this.player;
+    if (!this.stats.pup) {
+      return;
+    }
+    const target = m.pupClaim !== 0 ? this.byId.get(m.pupClaim) : undefined;
+    if (
+      m.pupClaim !== 0 &&
+      (!target ||
+        !target.alive ||
+        !target.edible ||
+        this.phase !== "feed" ||
+        !touchesView(this.view, target.x, target.y, target.r))
+    ) {
+      m.pupClaim = 0;
+      m.pupGoing = false;
+    }
+    const home = this.pupHome();
+    if (m.pupX === 0 && m.pupY === 0) {
+      m.pupX = home.x;
+      m.pupY = home.y;
+    }
+    let goal = home;
+    if (target && m.pupClaim !== 0) {
+      const waited = this.time - m.pupClaimAt;
+      if (!m.pupGoing) {
+        const dx = target.x - p.x;
+        const dy = target.y - p.y;
+        const closing = (p.vx * dx + p.vy * dy) / (len(dx, dy) || 1) > this.topSpeed() * 0.3;
+        if ((waited >= MT.pup.headStart && !closing) || waited >= MT.pup.maxWait) {
+          m.pupGoing = true;
+          this.emit({ type: "pupGo", id: target.id });
+        }
+      }
+      if (m.pupGoing) {
+        goal = target;
+      }
+    }
+    const step = this.topSpeed() * MT.pup.speed * dt;
+    const gx = goal.x - m.pupX;
+    const gy = goal.y - m.pupY;
+    const gd = len(gx, gy);
+    if (gd <= step) {
+      m.pupX = goal.x;
+      m.pupY = goal.y;
+    } else {
+      m.pupX += (gx / gd) * step;
+      m.pupY += (gy / gd) * step;
+    }
+    if (
+      target &&
+      m.pupGoing &&
+      len(target.x - m.pupX, target.y - m.pupY) <= target.r + p.r * MT.pup.size
+    ) {
+      m.pupClaim = 0;
+      m.pupGoing = false;
+      this.emit({ type: "pupEat", id: target.id, x: target.x, y: target.y });
+      this.eat(target, true, m.pupX, m.pupY, MT.pup.pay);
+    }
+  }
+
   isPrey(c: Creature): boolean {
     return c.alive && c.edible && !c.species.hazard && c.species.behavior !== "spill";
   }
@@ -2604,6 +2733,7 @@ export class Sim {
     if (!this.player.alive) {
       return;
     }
+    this.stepPup(dt);
     this.stepSymbiosis();
     this.stepHunger(dt);
     this.stepLatch(dt);
@@ -2659,6 +2789,9 @@ export class Sim {
       if (fired) {
         this.chainBurst(c.x, c.y);
       }
+    }
+    if (s.tailRank > 0 && meal.firstPounce && meal.ordinary && this.player.alive) {
+      this.tailFork(c);
     }
     if (s.fever && meal.firstPounce && meal.ordinary) {
       this.feverPounce();
@@ -2822,6 +2955,11 @@ export class Sim {
       !isBossPart(c.species) &&
       !isApex(c.species)
     );
+  }
+
+  /** What a Tail fork may shrink or the Pup may claim: an ordinary cell, never a nodule, bud, anchor or spark. */
+  private ordinaryCell(c: Creature): boolean {
+    return this.ventable(c) && !NOT_ORDINARY.has(c.species.behavior);
   }
 
   /** What a Fever vent may touch, in any phase: an ordinary cell no boss owns. */
@@ -3298,7 +3436,7 @@ export class Sim {
       return;
     }
     c.r = Math.sqrt(mass - take);
-    this.shrinkWindow(c.id).add(this.time, mass, c.r * c.r);
+    this.noteShrink(c, mass, c.r * c.r);
     this.procs.shrink(c, "wake", mass, c.r * c.r, this.time);
     this.emit({
       type: "shrink",
@@ -3412,7 +3550,7 @@ export class Sim {
     const room = this.shrinkWindow(host.id).room(this.time, before, MT.shrinkCap.mass);
     host.r = Math.sqrt(Math.max(2.3 * 2.3, before - Math.min(want, Math.max(0, room))));
     const paid = before - host.r * host.r;
-    this.shrinkWindow(host.id).add(this.time, before, host.r * host.r);
+    this.noteShrink(host, before, host.r * host.r);
     m.latchLeft -= want;
     m.latchAcc += paid;
     if (m.latchAcc >= m.latchChunk - 1e-6) {
@@ -3735,6 +3873,9 @@ export class Sim {
         c.edible = edible;
         if (emitFlips && c.age > 0.05) {
           this.emit({ type: "flip", id: c.id, edible });
+          if (edible && this.stats.pup) {
+            this.pupNotice(c, grew);
+          }
           if (edible && grew) {
             flipsToEdible++;
           }
@@ -4166,6 +4307,7 @@ export class Sim {
     this.byId.delete(c.id);
     this.stageThreats?.forget(c.id);
     this.chainKids.delete(c.id);
+    this.shrunkAt.delete(c.id);
     this.shrinkWindows.delete(c.id);
     this.procs.forget(c.id);
   }

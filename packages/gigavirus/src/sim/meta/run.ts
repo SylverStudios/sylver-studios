@@ -248,7 +248,7 @@ export class RunContext {
       config.agility ?? null,
     );
     this.blocked = lockedMutations(meta.feats);
-    for (const id of depthLocked(stats.stagesCleared)) {
+    for (const id of depthLocked(stats.stagesCleared, meta.seenSpecies)) {
       this.blocked.add(id);
     }
     for (const id of strainById(config.strain).excluded) {

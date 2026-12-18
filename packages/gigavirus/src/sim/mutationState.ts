@@ -35,6 +35,14 @@ export interface MutationState {
   /** The pass's DASH direction: it pays only once you are out on that side. */
   passAx: number;
   passAy: number;
+  /** Phagocyte Pup: where it swims, the one cell it claimed (0 for none), when, and whether it is going. */
+  pupX: number;
+  pupY: number;
+  pupClaim: number;
+  pupClaimAt: number;
+  /** The claim came from a shrink, not your own outgrowth. */
+  pupShrunk: boolean;
+  pupGoing: boolean;
   /** Big Game: a smaller personal meal primed the next big one. */
   bigPrimed: boolean;
 }
@@ -79,6 +87,12 @@ export function newMutationState(): MutationState {
     passId: 0,
     passAx: 0,
     passAy: 0,
+    pupX: 0,
+    pupY: 0,
+    pupClaim: 0,
+    pupClaimAt: 0,
+    pupShrunk: false,
+    pupGoing: false,
     bigPrimed: false,
   };
 }
