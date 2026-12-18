@@ -5,6 +5,10 @@ import {
   ARM_MIN,
   ArmGate,
   crossesCard,
+  FOCUS_LIFT,
+  focusGrow,
+  headroom,
+  popClear,
   popLimit,
   DRAFT_PARTICLE_CAP,
   DRAFT_UNDER_CAP,
@@ -264,5 +268,19 @@ describe("neighbours", () => {
     expect(((cap - 1) * 170) / 2).toBeLessThan(4 / 2);
     expect(popLimit(1.22, 100, 400)).toBe(1.22);
     expect(popLimit(1.07, 170, 0)).toBe(1);
+  });
+});
+
+describe("draft headroom", () => {
+  it("keeps a focused, popped card and its chip below the subtitle at every card height", () => {
+    for (const rise of [6, 12, 20]) {
+      for (let ch = 40; ch <= 176; ch++) {
+        for (const pop of [1, 1.07, 1.16, 1.22]) {
+          const scale = (1 + focusGrow(ch)) * popClear(pop, ch);
+          const reach = rise + FOCUS_LIFT + (ch / 2) * (scale - 1);
+          expect(reach).toBeLessThanOrEqual(headroom(rise));
+        }
+      }
+    }
   });
 });

@@ -403,6 +403,31 @@ export function popLimit(pop: number, span: number, gap: number, share = 0.8): n
   return Math.max(1, Math.min(pop, 1 + (gap * share) / Math.max(1, span)));
 }
 
+/** A focused draft card rises this far (ui px) and grows by up to FOCUS_GROW, its edge moving at most FOCUS_ROOM. */
+export const FOCUS_LIFT = 4;
+export const FOCUS_GROW = 0.06;
+export const FOCUS_ROOM = 3;
+/** The most a pop may move a card's edge, in ui px. */
+export const POP_ROOM = 5;
+
+/** A card's focus growth for a card `chUi` ui px tall: FOCUS_GROW, or less so its edge moves at most FOCUS_ROOM. */
+export function focusGrow(chUi: number): number {
+  return Math.min(FOCUS_GROW, (2 * FOCUS_ROOM) / Math.max(1, chUi));
+}
+
+/** The pop a card `chUi` tall may reach without its edge moving more than POP_ROOM. */
+export function popClear(pop: number, chUi: number): number {
+  return popLimit(pop, chUi, 2 * POP_ROOM, 1);
+}
+
+/**
+ * Room kept clear between the draft subtitle and the top row of cards, in ui px: the tier chip's `rise` above the
+ * card's edge, the focused card's lift and growth, and the pop (with room for their product).
+ */
+export function headroom(rise: number): number {
+  return rise + FOCUS_LIFT + FOCUS_ROOM + POP_ROOM + 2;
+}
+
 /**
  * When picks open: once every dealt card has landed, but no sooner than ARM_MIN after the deal and no later than
  * ARM_CAP whatever happens.

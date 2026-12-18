@@ -14,6 +14,7 @@ import {
   COLORS,
   PixelButton,
   badgeChip,
+  badgeRise,
   bindPress,
   nine,
   pixelText,
@@ -33,6 +34,11 @@ import {
   TIER,
   TIER_MARK,
   fanfare,
+  focusGrow,
+  FOCUS_LIFT,
+  FOCUS_ROOM,
+  headroom,
+  popClear,
   popLimit,
   revealPlan,
   tierLabel,
@@ -51,6 +57,12 @@ const PORTRAIT = 30;
 /** The picked card's exit: a lift, then the flight into the swimmer; the pick ring finishes inside it. */
 const PICK_LIFT = 140;
 const PICK_FLY = 380;
+
+/** The gap between stacked rows, in ui px: at least `min`, and room for the lower card's tier chip. */
+function rowGap(min: number): number {
+  return Math.max(min, badgeRise() + 2);
+}
+
 /** A banished card's shake and shrink: picks stay shut at least this long. */
 const BANISH_SETTLE = 860;
 /** Card text keeps this far in from the card edge (ui px), clear of the heaviest frame line and the corner studs. */
@@ -258,7 +270,9 @@ export class DraftScene extends Phaser.Scene {
       },
     );
     sub.setY(Math.max(sub.y, Math.ceil(title.y + title.height / 2 + sub.height / 2 + u)));
-    this.regionTop = sub.y + sub.height / 2 + (grid ? 7 : 10) * u;
+    this.regionTop = Math.ceil(
+      sub.y + sub.height / 2 + (grid ? 3 : 5) * u + headroom(badgeRise()) * u,
+    );
     const portrait = this.portrait(title);
     for (const [i, o] of [title, sub, ...portrait].entries()) {
       const y = o.y;
@@ -374,7 +388,7 @@ export class DraftScene extends Phaser.Scene {
     const regionH = Math.max(40 * u, regionBottom - regionTop) / u;
     const midY = Math.round((regionTop + regionBottom) / 2);
     if (this.grid) {
-      const gap = 4;
+      const gap = rowGap(4) + FOCUS_LIFT + FOCUS_ROOM;
       const cols = n >= 5 && Math.floor((L.uiW - 16 - 2 * gap) / 3) >= 100 ? 3 : 2;
       const rows = Math.ceil(n / cols);
       return {
@@ -403,7 +417,7 @@ export class DraftScene extends Phaser.Scene {
         bottom: regionBottom,
       };
     }
-    const gap = n >= 5 ? 5 : 8;
+    const gap = rowGap(n >= 5 ? 5 : 8);
     return {
       horizontal,
       grid: false,
@@ -484,7 +498,8 @@ export class DraftScene extends Phaser.Scene {
     const pop = this.fanfareFor(def).pop;
     const across = g.grid || g.horizontal ? popLimit(pop, g.cw, g.gap) : pop;
     const down = g.grid || !g.horizontal ? popLimit(pop, g.ch, g.gap) : pop;
-    return Math.min(across, down);
+    const clear = popClear(pop, g.ch);
+    return Math.min(across, down, clear);
   }
 
   private fanfareFor(def: MutationDef) {
@@ -1156,10 +1171,12 @@ export class DraftScene extends Phaser.Scene {
       const target = i === this.index && !this.picked ? 1 : 0;
       c.focus += (target - c.focus) * Math.min(1, dt * 14);
       if (!this.picked && c.landed) {
-        c.root.setScale((1 + c.focus * 0.06) * Math.min(c.pop.v, c.popCap));
+        c.root.setScale(
+          (1 + c.focus * focusGrow(c.h / services.layout.ui)) * Math.min(c.pop.v, c.popCap),
+        );
         c.root.y =
           c.homeY -
-          c.focus * 4 * services.layout.ui +
+          c.focus * FOCUS_LIFT * services.layout.ui +
           (calm ? 0 : Math.sin(this.t * 2 + i) * services.layout.ui * 0.6);
       }
       const f = this.fanfareFor(c.def);

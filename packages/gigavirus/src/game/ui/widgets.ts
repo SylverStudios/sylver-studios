@@ -100,8 +100,14 @@ export function uiScale(): number {
   return services.layout.ui;
 }
 
+/** A badge chip's height in screen pixels at label scale \`s\`: the label's whole line and a pixel of frame each side. */
+function chipHeight(s: number): number {
+  return (LINE_HEIGHT + 2) * s;
+}
+
+/** How far a badge chip centred on an edge reaches past it, in ui pixels. */
 export function badgeRise(): number {
-  return Math.ceil((LINE_HEIGHT * textScale(0.75)) / 2 / uiScale());
+  return Math.ceil(chipHeight(textScale(0.75)) / 2 / uiScale());
 }
 
 export function textScale(size = 1): number {
@@ -257,11 +263,12 @@ export function badgeChip(
   const s = label.scaleX;
   const chip = scene.add.graphics();
   const w = label.width + 2 * s;
+  const h = chipHeight(s);
   const x0 = left ? -s : -w + s;
   chip.fillStyle(0x0b_16_18, 0.94);
-  chip.fillRect(x0, -5 * s, w, 10 * s);
+  chip.fillRect(x0, -h / 2, w, h);
   chip.lineStyle(s, color, 0.8);
-  chip.strokeRect(x0, -5 * s, w, 10 * s);
+  chip.strokeRect(x0, -h / 2, w, h);
   const badge = scene.add.container(x, y, [chip, label]);
   crispUp.add(badge);
   return badge;
