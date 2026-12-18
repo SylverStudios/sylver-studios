@@ -11,8 +11,8 @@ import { planBankedPips } from "../ui/bankedPips.ts";
 import { CardBand } from "../ui/cardBand.ts";
 import { placeMark } from "../ui/markPlace.ts";
 import type { MarkSide } from "../ui/markPlace.ts";
-import { guardCard, planAgainstPath } from "../ui/threatCard.ts";
-import type { BodyPath, ThreatCardInput } from "../ui/threatCard.ts";
+import { guardCard, planAgainstPath, popScale } from "../ui/threatCard.ts";
+import type { BodyPath, Disk, ThreatCardInput } from "../ui/threatCard.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
 import type { Box } from "../ui/fitPlan.ts";
@@ -117,10 +117,10 @@ interface PopBatch {
 
 const CALLOUT_MIN_HOLD = 600;
 const MARK_LIFE = 0.9;
-/** How far along the announced body's course placement looks; a straight line strays from a steering body past this. */
-const PATH_AHEAD = 1;
-/** The card's pop-in, while it is drawn up to 1.6x its size. */
-const POP_IN = 0.2;
+/** Every card stays fully readable at least this long, in seconds; placement looks this far along the body's course. */
+const MIN_READ = 1.2;
+/** The least margin the card keeps from the sides of the safe area, in CSS pixels. */
+const CARD_EDGE_CSS = 6;
 /** How far ahead the live guard looks along the announced body's course, in seconds. */
 const GUARD_AHEAD = 0.2;
 const CARD_SLIDE_MS = 140;
@@ -1625,13 +1625,19 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.cardId = id;
     this.cardSize = { w: cardW, h: lh / 2 + 15 * u + nh / 2 };
     this.cardSliding = false;
-    const bodies = this.play?.bodyBoxes(id) ?? { telling: [], rest: [] };
+    const bodies = this.play?.bodyDisks(id) ?? { telling: [], rest: [] };
+    const path = this.bodyPath(id);
+    const input = this.cardInput();
     const plan = planAgainstPath(
-      this.cardInput(),
-      [...this.cardKeep(), ...bodies.telling],
-      this.bodyPath(id),
+      input,
+      input.keep,
+      { body: [...path.body, ...bodies.telling], mark: path.mark },
       bodies.rest,
     );
+    const pop = popScale(input, { x: plan.x, y: plan.y, w: cardW, h: this.cardSize.h }, [
+      ...path.body.slice(0, 3),
+      ...bodies.telling,
+    ]);
     const cx = Math.round(plan.x + cardW / 2);
     label.setPosition(cx, Math.round(plan.y + lh / 2));
     t.setPosition(cx, Math.round(plan.y + lh / 2 + 15 * u));
@@ -1647,7 +1653,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
         }
       });
       const target = o.scaleX;
-      o.setScale(target * 1.6);
+      o.setScale(target * pop);
       o.setAlpha(0);
       this.tweens.add({ targets: o, scale: target, alpha: 1, duration: 200, ease: "Back.Out" });
       this.tweens.add({
@@ -1802,6 +1808,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       card: this.cardSize,
       controls: this.controlBoxes(),
       swimmer: { x: run.playerScreenX, y: run.playerScreenY, clear: SWIMMER_CLEAR_CSS * L.dpr },
+      edge: Math.max(4 * u, CARD_EDGE_CSS * L.dpr),
       keep: [
         ...this.cardKeep(),
         ...this.toasts.map((b) => box(b)),
@@ -1821,25 +1828,22 @@ export class HudScene extends Phaser.Scene implements HudApi {
       return;
     }
     const L = services.layout;
-    const u = L.ui;
-    const live: Array<Box> = [...this.play.bodyBoxes(id).telling];
+    const pad = 2 * L.ui;
+    const body: Array<Disk> = [];
     const c = id === undefined ? undefined : run.sim?.creatureById(id);
-    const drawn = id === undefined ? null : this.play.bodyBox(id);
-    if (c && drawn) {
-      const dx = (c.vx - this.camV.x) * GUARD_AHEAD * run.zoom;
-      const dy = (c.vy - this.camV.y) * GUARD_AHEAD * run.zoom;
-      const pad = 2 * u;
-      const x0 = Math.min(drawn.x, drawn.x + dx) - pad;
-      const y0 = Math.min(drawn.y, drawn.y + dy) - pad;
-      live.push({
-        x: x0,
-        y: y0,
-        w: drawn.w + Math.abs(dx) + 2 * pad,
-        h: drawn.h + Math.abs(dy) + 2 * pad,
-      });
+    if (c) {
+      const x = (c.x - run.camX) * run.zoom + L.w / 2;
+      const y = (c.y - run.camY) * run.zoom + L.h / 2;
+      const r = c.r * run.zoom + pad;
+      const ahead = GUARD_AHEAD * run.zoom;
+      body.push(
+        { x, y, r },
+        { x: x + (c.vx - this.camV.x) * ahead, y: y + (c.vy - this.camV.y) * ahead, r },
+      );
     }
+    const hunters = this.play.bodyDisks(id).telling.map((d) => ({ ...d, r: d.r + pad }));
     const now = this.cardSliding ? at : (this.cardNow() ?? at);
-    const r = guardCard({ ...this.cardInput(), card: { w: at.w, h: at.h } }, now, live);
+    const r = guardCard({ ...this.cardInput(), card: { w: at.w, h: at.h } }, now, body, hunters);
     if (r === "yield") {
       this.yieldCard();
     } else if (r.move) {
@@ -1847,7 +1851,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   }
 
-  /** Sideways within its band the card eases across; to the other band it dips out and back rather than cross the body. */
+  /** Sideways within its band the card eases across; to the other band it leaves at once and fades in there, never crossing the body. */
   private slideCard(x: number, y: number): void {
     const at = this.cardRect;
     const [label, name] = this.threatCard;
@@ -1864,20 +1868,14 @@ export class HudScene extends Phaser.Scene implements HudApi {
     for (const o of [label, name]) {
       if (hop) {
         const alpha = o.alpha;
+        o.setPosition(Math.round(o.x + dx), Math.round(o.y + dy));
+        o.setAlpha(0);
         this.tweens.add({
           targets: o,
-          alpha: 0,
-          duration: CARD_SLIDE_MS / 2,
+          alpha,
+          duration: CARD_SLIDE_MS,
           onComplete: () => {
-            o.setPosition(Math.round(o.x + dx), Math.round(o.y + dy));
-            this.tweens.add({
-              targets: o,
-              alpha,
-              duration: CARD_SLIDE_MS / 2,
-              onComplete: () => {
-                this.cardSliding = false;
-              },
-            });
+            this.cardSliding = false;
           },
         });
         continue;
@@ -1907,22 +1905,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const cr = c.r * run.zoom;
     const cx = (c.x - run.camX) * run.zoom + L.w / 2;
     const cy = (c.y - run.camY) * run.zoom + L.h / 2;
-    const drawn = this.play?.bodyBox(c.id) ?? { x: cx - cr, y: cy - cr, w: 2 * cr, h: 2 * cr };
     const mark = 15 * textScale(2);
     const cam = this.camV;
-    const pop = this.cardSize;
-    for (let t = 0; t <= PATH_AHEAD + 1e-6; t += 0.1) {
-      const dx = (c.vx - cam.x) * t * run.zoom;
-      const dy = (c.vy - cam.y) * t * run.zoom;
-      const sx = cx + dx;
-      const sy = cy + dy;
-      const grow = t <= POP_IN ? 0.3 : 0;
-      out.body.push({
-        x: drawn.x + dx - pop.w * grow,
-        y: drawn.y + dy - pop.h * grow,
-        w: drawn.w + 2 * pop.w * grow,
-        h: drawn.h + 2 * pop.h * grow,
-      });
+    for (let t = 0; t <= MIN_READ + 1e-6; t += 0.1) {
+      const sx = cx + (c.vx - cam.x) * t * run.zoom;
+      const sy = cy + (c.vy - cam.y) * t * run.zoom;
+      out.body.push({ x: sx, y: sy, r: cr + 2 * u });
       if (t <= MARK_LIFE) {
         const my = sy - cr * 1.3;
         out.mark.push({ x: sx - 4 * u, y: my - mark / 2 - 2 * u, w: 8 * u, h: mark + 4 * u });

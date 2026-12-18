@@ -24,6 +24,7 @@ import { CURRENT } from "../../sim/vein.ts";
 import { vortexRange } from "../../sim/dishPressure.ts";
 import { PULSE } from "../../sim/rotiferPulse.ts";
 import type { Vec2 } from "../../sim/twists.ts";
+import type { Disk } from "../ui/threatCard.ts";
 import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
@@ -92,10 +93,10 @@ const DISH_RELEASE: Readonly<Record<DishAttackKind, string>> = {
 };
 export const THUMB_CSS = 24;
 
-/** Creatures' drawn bodies on screen: hunters mid-tell, and the rest. */
-export interface BodyBoxes {
-  telling: Array<ViewRect>;
-  rest: Array<ViewRect>;
+/** Creatures' collision disks on screen: hunters mid-tell, and the rest. */
+export interface BodyDisks {
+  telling: Array<Disk>;
+  rest: Array<Disk>;
 }
 
 function swimHint(mode: SteerMode): string {
@@ -680,35 +681,23 @@ export class PlayScene extends Phaser.Scene {
     return this.zonesNow;
   }
 
-  /** A creature's body as drawn (outline included), in screen pixels; null when it is not drawn. */
-  bodyBox(id: number): ViewRect | null {
-    const v = this.creatures.get(id);
-    if (!v || !v.body.visible) {
-      return null;
-    }
-    const a = v.outline.visible ? v.outline.getBounds() : v.body.getBounds();
-    const b = v.body.getBounds();
-    const x0 = Math.min(a.x, b.x);
-    const y0 = Math.min(a.y, b.y);
-    const x1 = Math.max(a.right, b.right);
-    const y1 = Math.max(a.bottom, b.bottom);
+  /** Every live creature's collision disk on screen but one, split into hunters mid-tell and the rest. */
+  bodyDisks(except: number | undefined): BodyDisks {
+    const out: BodyDisks = { telling: [], rest: [] };
     const { w, h } = services.layout;
-    const sx = (x: number) => (x - run.camX) * run.zoom + w / 2;
-    const sy = (y: number) => (y - run.camY) * run.zoom + h / 2;
-    return { x: sx(x0), y: sy(y0), w: (x1 - x0) * run.zoom, h: (y1 - y0) * run.zoom };
-  }
-
-  /** Drawn bodies of every creature on screen but one, split into hunters mid-tell and the rest. */
-  bodyBoxes(except: number | undefined): BodyBoxes {
-    const out: BodyBoxes = { telling: [], rest: [] };
     for (const c of this.sim.creatures) {
       if (!c.alive || c.id === except) {
         continue;
       }
-      const b = this.bodyBox(c.id);
-      if (b) {
-        (c.telegraph > 0 ? out.telling : out.rest).push(b);
+      const d = {
+        x: (c.x - run.camX) * run.zoom + w / 2,
+        y: (c.y - run.camY) * run.zoom + h / 2,
+        r: c.r * run.zoom,
+      };
+      if (d.x + d.r < 0 || d.x - d.r > w || d.y + d.r < 0 || d.y - d.r > h) {
+        continue;
       }
+      (c.telegraph > 0 ? out.telling : out.rest).push(d);
     }
     return out;
   }
