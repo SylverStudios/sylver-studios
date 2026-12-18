@@ -11,7 +11,7 @@ import { services } from "../services.ts";
 import { COLORS } from "../ui/widgets.ts";
 import { BEND, TELL_CSS } from "./creatures.ts";
 import type { CreatureBend, CreatureSkin } from "./creatures.ts";
-import { threatRailMarks } from "./drawn.ts";
+import { bossRailMark, threatRailMarks } from "./drawn.ts";
 
 const INK = 0x05_0b_0d;
 const NEEDLE_TIP = 0xff_62_46;
@@ -303,6 +303,10 @@ export class DishRail {
       return;
     }
     const marks = threatRailMarks(sim, view, zoom, this.marks);
+    const boss = bossRailMark(sim, view, zoom);
+    if (boss) {
+      marks.push(boss);
+    }
     if (marks.length === 0) {
       return;
     }

@@ -42,6 +42,8 @@ export interface Arc {
   residue: number;
   seed: number;
   harmless: boolean;
+  /** A boss's bait line: it never touches the swimmer and only this creature crosses it. */
+  bait: number;
   hits: Array<number>;
   hitPlayer: boolean;
   read: number;
@@ -222,6 +224,7 @@ export class ArcField {
       residue: 0,
       seed: 0,
       harmless: false,
+      bait: 0,
       ...spec,
       phase: ArcPhase.Charge,
       shown: false,
@@ -274,6 +277,16 @@ export class ArcField {
     for (const a of this.arcs) {
       if (a.owner === owner && (!chargingOnly || a.phase === ArcPhase.Charge)) {
         a.phase = ArcPhase.Done;
+      }
+    }
+  }
+
+  /** Every live arc of `owner`, charging or firing, fades out from now and hurts no one. */
+  fadeOwned(owner: number): void {
+    for (const a of this.arcs) {
+      if (a.owner === owner && (a.phase === ArcPhase.Charge || a.phase === ArcPhase.Fire)) {
+        a.phase = ArcPhase.Fade;
+        a.t = 0;
       }
     }
   }
@@ -432,7 +445,7 @@ export class ArcField {
 
   private collide(host: ArcHost, arc: Arc): void {
     const p = host.player;
-    if (p.alive && !arc.hitPlayer && !arc.harmless) {
+    if (p.alive && !arc.hitPlayer && !arc.harmless && arc.bait === 0) {
       const hit = arcTouches(arc, p.x, p.y, p.r * ARC_HITBOX.player);
       if (
         hit &&
@@ -449,6 +462,7 @@ export class ArcField {
         c.id === arc.aId ||
         c.id === arc.bId ||
         c.id === arc.immune ||
+        (arc.bait !== 0 && c.id !== arc.bait) ||
         arc.hits.includes(c.id) ||
         host.arcImmune(c)
       ) {

@@ -1,6 +1,8 @@
 export const REACT_FLOOR = 1;
 export const REACT_BASE = 0.55;
 export const HIDDEN_AIMED = 1.25;
+/** How far ahead of the swimmer, in seconds of its velocity, the follow camera looks. */
+export const CAMERA_LEAD = 0.18;
 
 export function reactionBudget(reversal: number): number {
   return Math.max(REACT_FLOOR, REACT_BASE + reversal);

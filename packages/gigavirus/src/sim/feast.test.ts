@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 import { COLONY, COLONY_BOSS } from "./colony.ts";
-import { SYNAPSE } from "./cortex/arena.ts";
 import type { SimEvent } from "./events.ts";
 import { FEAST } from "./feast.ts";
 import { len } from "./math.ts";
@@ -282,7 +281,7 @@ describe("the boss feast", () => {
     expect(ev.filter((e) => e.type === "bossEat" && e.preyId === id)).toHaveLength(1);
   });
 
-  it("regrows Cortex neurons in the Warden fight as arc nodes too big to eat, even after she grows", () => {
+  it("regrows no Cortex neurons in the Warden fight, so her room is no food farm, even after she grows", () => {
     const sim = new Sim({ seed: 9, stageId: "cortex", view: { x: -200, y: -200, w: 400, h: 400 } });
     sim.clearCreatures();
     sim.graceEnabled = false;
@@ -291,18 +290,10 @@ describe("the boss feast", () => {
     sim.spawnBoss();
     run(sim, 10);
     const neurons = () => sim.creatures.filter((c) => c.alive && c.species.id === "neuron");
-    expect(neurons().length).toBeGreaterThan(2);
-    for (const c of neurons()) {
-      expect(c.r).toBeGreaterThanOrEqual(sim.edibleRadius() * SYNAPSE.bossRegrowOver - 1e-9);
-      expect(c.edible).toBe(false);
-    }
+    expect(neurons()).toEqual([]);
     sim.setPlayerRadius(90);
     run(sim, 3);
-    expect(neurons().length).toBeGreaterThan(2);
-    for (const c of neurons()) {
-      expect(c.r).toBeGreaterThanOrEqual(sim.edibleRadius() * SYNAPSE.bossRegrowOver - 1e-9);
-      expect(c.edible).toBe(false);
-    }
+    expect(neurons()).toEqual([]);
   });
 
   it("only bosses that opt in hold a feast", () => {

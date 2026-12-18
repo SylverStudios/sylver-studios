@@ -1,5 +1,8 @@
 import { colonyFocus } from "../../sim/colony.ts";
-import { clamp, lerp } from "../../sim/math.ts";
+import { frameBoss, keepInBox } from "../../sim/camera/frame.ts";
+import type { HeldKeep } from "../../sim/camera/frame.ts";
+import { CAMERA_LEAD } from "../../sim/camera/reaction.ts";
+import { lerp } from "../../sim/math.ts";
 import { viewSpan } from "../../sim/stages.ts";
 import type { StageDef } from "../../sim/types.ts";
 import { services, shakeScale } from "../services.ts";
@@ -28,6 +31,9 @@ export class CameraDirector {
   overrideBlend = 0;
   frame: { x: number; y: number; r: number } | null = null;
   fixedShort: number | null = null;
+  duel: { ox: number; oy: number; k: number; x?: number; y?: number; keep?: HeldKeep } | null =
+    null;
+  keep: HeldKeep | null = null;
   viewFloor: StageDef["viewFloor"];
 
   baseZoom(r: number, progress: number): number {
@@ -56,7 +62,7 @@ export class CameraDirector {
   update(dt: number, t: CameraTarget, progress: number): void {
     this.time += dt;
     let zoomTarget = this.baseZoom(t.r, progress);
-    const lead = 0.18;
+    const lead = CAMERA_LEAD;
     let tx = t.x + t.vx * lead;
     let ty = t.y + t.vy * lead;
     if (this.frame && this.fixedShort !== null) {
@@ -67,20 +73,17 @@ export class CameraDirector {
       ty = lerp(ty, this.frame.y, k);
     } else if (this.frame) {
       const { w, h } = services.layout;
-      const dx = this.frame.x - t.x;
-      const dy = this.frame.y - t.y;
-      const needX = (Math.abs(dx) + this.frame.r + 30) * 2;
-      const needY = (Math.abs(dy) + this.frame.r + 30) * 2;
-      const fit = Math.min(w / needX, h / needY) * 1.05;
-      const minZoom = zoomTarget * 0.62;
-      if (fit < zoomTarget) {
-        zoomTarget = Math.max(minZoom, fit);
-        const k = clamp((zoomTarget - fit) / zoomTarget, 0, 0.35);
-        tx = lerp(tx, (t.x + this.frame.x) / 2, 0.5 - k);
-        ty = lerp(ty, (t.y + this.frame.y) / 2, 0.5 - k);
-      }
+      const f = frameBoss(t.x, t.y, tx, ty, zoomTarget, w, h, this.frame);
+      zoomTarget = f.zoom;
+      tx = f.x;
+      ty = f.y;
     }
-    if (this.overrideBlend > 0) {
+    if (this.duel && this.frame) {
+      zoomTarget = this.baseZoom(t.r, progress) * this.duel.k;
+      tx = this.duel.x ?? t.x + t.vx * lead + this.duel.ox;
+      ty = this.duel.y ?? t.y + t.vy * lead + this.duel.oy;
+    }
+    if (this.overrideBlend > 0 && this.duel?.x === undefined) {
       zoomTarget = lerp(zoomTarget, this.overrideZoom ?? zoomTarget, this.overrideBlend);
       tx = lerp(tx, this.overrideX ?? tx, this.overrideBlend);
       ty = lerp(ty, this.overrideY ?? ty, this.overrideBlend);
@@ -91,6 +94,15 @@ export class CameraDirector {
     this.y += (ty - this.y) * kx;
     const zk = 1 - Math.exp(-(this.overrideBlend > 0 ? 3 : 2.4) * dt);
     this.zoom = Math.exp(Math.log(this.zoom) + (Math.log(zoomTarget) - Math.log(this.zoom)) * zk);
+    const keep = this.frame ? (this.duel?.keep ?? this.keep ?? undefined) : undefined;
+    if (keep) {
+      const { w, h } = services.layout;
+      const vw = w / this.effectiveZoom;
+      const vh = h / this.effectiveZoom;
+      const at = keepInBox(this.x, this.y, vw, vh, keep.box, t.x, t.y, t.r + keep.pad * vw);
+      this.x = at.x;
+      this.y = at.y;
+    }
     this.punch *= Math.exp(-9 * dt);
     this.kick *= Math.exp(-5 * dt);
     this.trauma = Math.max(0, this.trauma - dt * 1.7);

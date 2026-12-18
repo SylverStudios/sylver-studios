@@ -302,6 +302,15 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.poseOf = (c) => colonyPose(this.sim, c);
     this.creatures.tuckOf = (c) => colonyTucked(this.sim, c);
     this.creatures.calmOf = (c) => this.sim.giantQuiet(c);
+    this.creatures.inertOf = (c) => {
+      const boss = this.sim.bossCreature();
+      return boss &&
+        this.sim.phase === "boss" &&
+        !c.edible &&
+        this.sim.boss?.harmlessBody?.(c) === true
+        ? boss.r
+        : null;
+    };
     this.creatures.armingOf = (c) => this.sim.giantArming(c);
     this.creatures.armOf = (c) =>
       cortexThreatsOf(this.sim.stageThreats)?.sparkArm(c, this.sim.time);
@@ -773,6 +782,8 @@ export class PlayScene extends Phaser.Scene {
     this.camDir.frame =
       boss && boss.alive && !this.outbreak ? { x: boss.x, y: boss.y, r: boss.r } : null;
     this.camDir.fixedShort = this.camDir.frame ? (this.sim.boss?.viewShort?.() ?? null) : null;
+    this.camDir.duel = this.camDir.frame ? (this.sim.boss?.duelFrame?.() ?? null) : null;
+    this.camDir.keep = this.camDir.frame ? (this.sim.boss?.keepFrame?.() ?? null) : null;
     if (dtReal > 0) {
       const drift = this.sim.drift;
       this.camDir.update(
@@ -1441,6 +1452,8 @@ export class PlayScene extends Phaser.Scene {
       case "heldBack":
       case "attackLock":
       case "bossCast":
+      case "bossZap":
+      case "bossBait":
       case "linkTell":
       case "linkFire":
       case "linkEnd":
@@ -1696,8 +1709,10 @@ export class PlayScene extends Phaser.Scene {
         const ex = boss.x + (dx / d) * (len + boss.r);
         const ey = boss.y + (dy / d) * (len + boss.r);
         const pulse = 0.4 + 0.4 * Math.sin((this.time.now / 1000) * flickerRate(25));
-        g.lineStyle(boss.r * 1.6, 0xff_4b_2b, 0.08 + pulse * 0.08);
-        g.lineBetween(boss.x, boss.y, ex, ey);
+        if (boss.species.id !== "warden") {
+          g.lineStyle(boss.r * 1.6, 0xff_4b_2b, 0.08 + pulse * 0.08);
+          g.lineBetween(boss.x, boss.y, ex, ey);
+        }
         g.lineStyle(Math.max(2, boss.r * 0.06), 0xff_4b_2b, 0.5 + pulse * 0.4);
         g.lineBetween(boss.x + (dx / d) * boss.r, boss.y + (dy / d) * boss.r, ex, ey);
       }

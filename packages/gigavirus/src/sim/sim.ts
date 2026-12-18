@@ -25,7 +25,7 @@ import { mutationById, rollDraft, rollEvolutions } from "./mutations.ts";
 import { composeOpening } from "./opening.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
-import { slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
+import { coastDistance, slideOnDish, stepPlayerVelocity, topSpeed } from "./player.ts";
 import {
   coneAccel,
   mouthOf,
@@ -38,7 +38,7 @@ import type { PulseVec } from "./rotiferPulse.ts";
 import type { RunCarry } from "./progression.ts";
 import { Rng, hashString } from "./rng.ts";
 import { SPECIES, bodyRadius, isApex, isBossPart, speciesById } from "./species.ts";
-import { STAGES, stageById } from "./stages.ts";
+import { STAGES, stageById, viewSpan } from "./stages.ts";
 import { CHEMOTAXIS_BASE_RANGE, CHEMOTAXIS_REACH, deriveStats } from "./stats.ts";
 import type { PlayerStats } from "./stats.ts";
 import { TUNING } from "./tuning.ts";
@@ -273,6 +273,7 @@ export class Sim {
   readonly swarm: Array<AllyState> = [];
   readonly pullIds: Array<number> = [];
   speedBoost = 1;
+  private proofBoost = true;
   readonly threats: DishThreats | null;
   readonly stageThreats: StageThreats | null;
   private threatHostCache: ThreatHost | null = null;
@@ -505,6 +506,11 @@ export class Sim {
 
   topSpeed(): number {
     return topSpeed(this.player.r, this.stats) * this.speedBoost;
+  }
+
+  /** The short side, in world units, of the follow camera's own view at this size and progress. */
+  cameraShort(): number {
+    return this.player.r * viewSpan(this.progress(), this.stage.viewFloor);
   }
 
   baseTopSpeed(): number {
@@ -1986,7 +1992,13 @@ export class Sim {
     if (this.tryLatch(c)) {
       return;
     }
-    if (p.invuln > 0 || p.lungeInvuln > 0 || this.godMode || this.director.harmless(c)) {
+    if (
+      p.invuln > 0 ||
+      p.lungeInvuln > 0 ||
+      this.godMode ||
+      this.director.harmless(c) ||
+      (this.phase === "boss" && this.boss?.harmlessBody?.(c) === true)
+    ) {
       return;
     }
     let credit: HitCredit | undefined;
@@ -3490,7 +3502,15 @@ export class Sim {
         calm: (c) => this.director.harmless(c),
         quiet: (c) => this.director.quiet(c),
         veiled: (c) => this.veiled(c),
-        steer: (body, mx, my, dt) => stepPlayerVelocity(body, mx, my, this.moveStats(), dt, false),
+        steer: (body, mx, my, dt) =>
+          stepPlayerVelocity(
+            body,
+            mx,
+            my,
+            this.proofBoost ? this.moveStats() : this.stats,
+            dt,
+            false,
+          ),
       };
       this.threatHostCache = h;
     }
@@ -3575,6 +3595,10 @@ export class Sim {
 
   bossHost(): BossHost {
     const p = this.player;
+    const sp = len(p.vx, p.vy);
+    const coast = sp > 0 ? coastDistance(sp, p.r, this.moveStats()) / sp : 0;
+    const stopX = p.x + p.vx * coast;
+    const stopY = p.y + p.vy * coast;
     return {
       rng: this.worldRng,
       arenaR: this.arenaR,
@@ -3584,12 +3608,17 @@ export class Sim {
       playerR: p.r,
       playerVX: p.vx,
       playerVY: p.vy,
+      playerStopX: stopX,
+      playerStopY: stopY,
       playerTopSpeed: this.topSpeed(),
       playerBaseSpeed: this.baseTopSpeed(),
       playerSwimSpeed: topSpeed(p.r, this.stats),
       playerAlive: p.alive,
+      playerHeld: len(p.moveX, p.moveY) > 0.05,
+      playerInvuln: Math.max(p.invuln, p.lungeInvuln),
       edibleR: this.edibleRadius(),
       view: this.view,
+      viewBase: this.cameraShort(),
       zones: this.controlZones,
       reversal: this.playerReversal(),
       touch: this.touchInput,
@@ -3612,24 +3641,60 @@ export class Sim {
       twist: this.twist,
       mods: this.mods,
       feastPrey: (id) => this.feast?.has(id) ?? false,
+      growPlayer: (area) => {
+        const p = this.player;
+        this.setPlayerRadius(Math.sqrt(p.r * p.r + area));
+      },
       flowAt: (x, y, out) => this.flowAt(x, y, out),
       exitClear: (path, since) => {
         const h = this.threatHost();
         return veinExitClear(h, Math.max(0, veinReact(h) - since), undefined, path, true);
       },
       routeTaken: (route, path) => veinRouteTaken(this.threatHost(), route, path, true),
-      exitWorld: (world, rules, since) => {
+      exitWorld: (world, rules, since, still) => {
         const h = this.threatHost();
-        return exitClear(h, world, { ...rules, reactLeft: Math.max(0, veinReact(h) - since) });
+        if (still) {
+          h.player.x = stopX;
+          h.player.y = stopY;
+          h.player.vx = 0;
+          h.player.vy = 0;
+          h.player.moveX = 0;
+          h.player.moveY = 0;
+        }
+        return this.proofUnboosted(rules.unboosted, h, () =>
+          exitClear(h, world, { ...rules, reactLeft: Math.max(0, veinReact(h) - since) }),
+        );
       },
       rideWorld: (world, plan, rules, since) => {
         const h = this.threatHost();
-        return rideClear(h, world, plan, {
-          ...rules,
-          reactLeft: Math.max(0, veinReact(h) - since),
-        });
+        return this.proofUnboosted(rules.unboosted, h, () =>
+          rideClear(h, world, plan, {
+            ...rules,
+            reactLeft: Math.max(0, veinReact(h) - since),
+          }),
+        );
       },
     };
+  }
+
+  /** Runs `proof` with the swimmer steering at its unboosted speed when `unboosted` is set. */
+  private proofUnboosted(
+    unboosted: boolean | undefined,
+    h: ThreatHost,
+    proof: () => boolean,
+  ): boolean {
+    if (!unboosted) {
+      return proof();
+    }
+    const top = h.topSpeed;
+    this.proofBoost = false;
+    h.topSpeed = topSpeed(this.player.r, this.stats);
+    try {
+      return proof();
+    } finally {
+      this.proofBoost = true;
+      h.topSpeed = top;
+    }
   }
 
   private countAlive(speciesId: string): number {
