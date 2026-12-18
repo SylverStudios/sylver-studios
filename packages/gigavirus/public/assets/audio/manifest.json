@@ -40,6 +40,22 @@
     "loop": false
   },
   {
+    "key": "sfx.payload.ripple",
+    "files": ["sfx.payload.ripple.ogg", "sfx.payload.ripple.mp3"],
+    "type": "sfx",
+    "volume": 0.77,
+    "variants": 2,
+    "loop": false
+  },
+  {
+    "key": "sfx.rush.prime",
+    "files": ["sfx.rush.prime.ogg", "sfx.rush.prime.mp3"],
+    "type": "sfx",
+    "volume": 0.6,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.lunge",
     "files": ["sfx.lunge.ogg", "sfx.lunge.mp3"],
     "type": "sfx",
