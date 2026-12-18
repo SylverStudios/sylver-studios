@@ -115,7 +115,7 @@ export class SlowWatch {
     };
   }
 
-  private reset(): void {
+  reset(): void {
     this.frames = 0;
     this.rawMs = 0;
     this.workMs = 0;

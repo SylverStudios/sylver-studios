@@ -93,7 +93,10 @@ class HalfSizeNode extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader {
  * pixel, then the blur runs at quarter size with a quarter of the radius, which keeps the
  * glow's on-screen spread.
  */
-export function addBloom(camera: Phaser.Cameras.Scene2D.Camera, quarter: boolean): void {
+export function addBloom(
+  camera: Phaser.Cameras.Scene2D.Camera,
+  quarter: boolean,
+): Phaser.Filters.ParallelFilters {
   const bloom = camera.filters.external.addParallelFilters();
   bloom.top.addThreshold(BLOOM.threshold, 1);
   const scale = quarter ? 0.25 : 1;
@@ -105,6 +108,7 @@ export function addBloom(camera: Phaser.Cameras.Scene2D.Camera, quarter: boolean
   bloom.top.addBlur(0, radius, radius, 1, 0xff_ff_ff, BLOOM.steps);
   bloom.blend.blendMode = Phaser.BlendModes.ADD;
   bloom.blend.amount = BLOOM.amount;
+  return bloom;
 }
 
 export function registerFilters(
