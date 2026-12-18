@@ -521,7 +521,8 @@ describe("macrophage", () => {
     const eat = eaten.find((e) => e.type === "eat" && e.id === set[0].id);
     expect(eat?.type === "eat" && eat.gain).toBeCloseTo(MACROPHAGE.sacGain * P, 3);
     expect(eaten.some((e) => e.type === "bossShrink")).toBe(true);
-    expect(boss.r * boss.r).toBeCloseTo(r1 * r1 - MACROPHAGE.sacLoss * A, 3);
+    const floor = (sim.player.r * MACROPHAGE.flipFloor) ** 2;
+    expect(boss.r * boss.r).toBeCloseTo(r1 * r1 - (r1 * r1 - floor) / MACROPHAGE.actCatches, 3);
     expect(mac.sacsCaught()).toBe(1);
     expect(sim.bossParts()).toEqual({ left: 1, total: 2 });
     inward(sim, 500);
@@ -773,13 +774,13 @@ describe("macrophage", () => {
     expect(boss.r * boss.r).toBeCloseTo(r0 * r0 * 1.2, 0);
   });
 
-  it("renews a set on every miss, two sacs, then three from seven catches and four from fourteen", () => {
+  it("renews a set on every miss by the catches banked, 2, 2, 3 then 3, 4, and the fourteenth catch flips her", () => {
     const sim = bossSim();
     sim.godMode = true;
     const mac = macrophageOf(sim.boss)!;
     const sets: Array<number> = [];
     const caughtAt: Array<number> = [];
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < 5; k++) {
       mac["callTimer"] = 99;
       const boss = sim.bossCreature()!;
       boss.x = 0;
@@ -795,8 +796,35 @@ describe("macrophage", () => {
       inward(sim, 500);
       stepN(sim, Math.ceil((MACROPHAGE.overextendTime + MACROPHAGE.missRecover) / dt) + 2);
     }
-    expect(caughtAt).toEqual([0, 2, 4, 6, 8, 11, 14, 18]);
-    expect(sets).toEqual([2, 2, 2, 2, 3, 3, 4, 4]);
+    expect(caughtAt).toEqual([0, 2, 4, 7, 10]);
+    expect(sets).toEqual([2, 2, 3, 3, 4]);
+    expect(mac.sacsCaught()).toBe(MACROPHAGE.actCatches);
+    expect(sim.bossCreature()!.r).toBeLessThan(sim.player.r);
+  });
+
+  it("banks a partial catch toward the next set and enrages at the seventh catch, not before", () => {
+    const sim = bossSim();
+    sim.godMode = true;
+    const mac = macrophageOf(sim.boss)!;
+    const sets: Array<number> = [];
+    const enragedAt: Array<boolean> = [];
+    while (mac.sacsCaught() < MACROPHAGE.actEnrage) {
+      mac["callTimer"] = 99;
+      const boss = sim.bossCreature()!;
+      boss.x = 0;
+      boss.y = 0;
+      const over = missLunge(sim);
+      expect(over?.type).toBe("bossOverextend");
+      sets.push(over?.type === "bossOverextend" ? over.exposed : 0);
+      const [first] = parts(sim);
+      placePlayer(sim, first.x, first.y);
+      stepN(sim, 1);
+      enragedAt.push(mac.isEnraged());
+      inward(sim, 500);
+      stepN(sim, Math.ceil((MACROPHAGE.overextendTime + MACROPHAGE.missRecover) / dt) + 2);
+    }
+    expect(sets).toEqual([2, 2, 2, 2, 3, 3, 3]);
+    expect(enragedAt).toEqual([false, false, false, false, false, false, true]);
   });
 
   it("calls at most two nets from the wall and buds no recruits; each net is hers and curves", () => {
