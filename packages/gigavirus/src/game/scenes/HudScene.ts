@@ -12,6 +12,7 @@ import { CardBand } from "../ui/cardBand.ts";
 import { placeMark } from "../ui/markPlace.ts";
 import type { MarkSide } from "../ui/markPlace.ts";
 import { guardCard, planAgainstPath, popScale } from "../ui/threatCard.ts";
+import { placeToast, toastCovers } from "../ui/toastPlace.ts";
 import type { BodyPath, Disk, ThreatCardInput } from "../ui/threatCard.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
@@ -121,6 +122,8 @@ const MARK_LIFE = 0.9;
 const MIN_READ = 1.2;
 /** The least margin the card keeps from the sides of the safe area, in CSS pixels. */
 const CARD_EDGE_CSS = 6;
+/** The class card's life on screen: 1.5 s held, then a 0.35 s fade. */
+const CARD_MS = 1850;
 /** How far ahead the live guard looks along the announced body's course, in seconds. */
 const GUARD_AHEAD = 0.2;
 const CARD_SLIDE_MS = 140;
@@ -221,6 +224,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private cardId: number | undefined = undefined;
   private cardSize = { w: 0, h: 0 };
   private cardSliding = false;
+  private cardEndsAt = 0;
+  private toastReqs = new Map<Phaser.GameObjects.Container, ToastReq>();
   private camLast: { x: number; y: number } | null = null;
   private camV = { x: 0, y: 0 };
   private batch: PopBatch | null = null;
@@ -251,6 +256,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.cardId = undefined;
     this.cardSize = { w: 0, h: 0 };
     this.cardSliding = false;
+    this.cardEndsAt = 0;
+    this.toastReqs = new Map();
     this.camLast = null;
     this.camV = { x: 0, y: 0 };
     this.batch = null;
@@ -533,6 +540,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.drawLungeIndicator(g, sim, visible);
     this.drawStick(g);
     this.guardCard();
+    this.guardToasts(false);
     this.updatePops(dt);
     this.updateMarks(dt);
     this.updateKillerTag(dt);
@@ -1581,18 +1589,109 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (this.fatalHold) {
       return;
     }
-    const L = services.layout;
-    const u = L.ui;
-    const y = this.toastY();
-    const area = { x: 0, y: y - 13 * u, w: L.w, h: 46 * u };
-    if (!this.band.toast(area, { kind, name, color, icon })) {
-      return;
+    this.showToast({ kind, name, color, icon });
+  }
+
+  /**
+   * An unlock toast in its usual place, or, while a class card is up, the first place that keeps it off the announced
+   * body, its "!", the swimmer and the card; with no such place it waits for the card to end.
+   */
+  private showToast(req: ToastReq): void {
+    const y0 = this.toastY();
+    let box = showUnlockToast(this, y0, req.kind, req.name, req.color, req.icon);
+    if (this.band.isOpen) {
+      const y = this.toastSpot(box, y0, true);
+      if (y === null) {
+        box.destroy();
+        this.band.toast(null, req);
+        return;
+      }
+      if (y !== y0) {
+        box.destroy();
+        box = showUnlockToast(this, y, req.kind, req.name, req.color, req.icon);
+      }
     }
-    const box = showUnlockToast(this, this.toastY(), kind, name, color, icon);
     this.toasts.push(box);
+    this.toastReqs.set(box, req);
     box.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.toasts = this.toasts.filter((b) => b !== box);
+      this.toastReqs.delete(box);
     });
+  }
+
+  /** The panel's size and the places it may rest, bottom up from its usual one to just under the card. */
+  private toastSpot(box: Phaser.GameObjects.Container, y0: number, ahead: boolean): number | null {
+    const u = services.layout.ui;
+    const b = box.getBounds();
+    const size = { w: b.width, h: 26 * u, travel: 20 * u };
+    const ys: Array<number> = [];
+    const floor = (this.cardRect?.y ?? 0) + (this.cardRect?.h ?? 0) + 4 * u + size.h / 2;
+    for (let y = y0; y >= floor; y -= 8 * u) {
+      ys.push(y);
+    }
+    const avoid = this.toastAvoid(ahead);
+    return placeToast({ size, x: services.layout.w / 2, ys, ...avoid });
+  }
+
+  /**
+   * What a toast keeps off while a class card is up: the announced body's collision disk (until the card ends, or
+   * just now and a moment on), its "!" marks, the swimmer and the card as drawn.
+   */
+  private toastAvoid(ahead: boolean) {
+    const L = services.layout;
+    const u = L.ui;
+    const disks: Array<Disk> = [];
+    const id = this.cardId;
+    const c = id === undefined ? undefined : run.sim?.creatureById(id);
+    if (c) {
+      const x = (c.x - run.camX) * run.zoom + L.w / 2;
+      const y = (c.y - run.camY) * run.zoom + L.h / 2;
+      const r = c.r * run.zoom + 2 * u;
+      const until = ahead ? Math.max(0, this.cardEndsAt - this.time.now) / 1000 : GUARD_AHEAD;
+      for (let t = 0; t <= until + 1e-6; t += 0.1) {
+        const dt = t * run.zoom;
+        disks.push({ x: x + (c.vx - this.camV.x) * dt, y: y + (c.vy - this.camV.y) * dt, r });
+      }
+    }
+    const card = this.cardNow();
+    const boxes = [
+      ...this.marks.filter((m) => m.id === id).map((m) => box(m.text)),
+      this.cardKeep()[0] ?? { x: 0, y: 0, w: 0, h: 0 },
+      ...(card ? [card] : []),
+    ];
+    return { disks, boxes };
+  }
+
+  /**
+   * While a class card is up, a toast already showing that covers the announced body, its "!" or the swimmer moves
+   * to a clear place, or leaves and waits for the card to end. On the card's first frame the body's whole course to
+   * the card's end counts; after that, where it is and a moment on.
+   */
+  private guardToasts(opening: boolean): void {
+    if (!this.band.isOpen || this.toasts.length === 0) {
+      return;
+    }
+    const avoid = this.toastAvoid(opening);
+    for (const t of this.toasts.slice()) {
+      const req = this.toastReqs.get(t);
+      if (!req || !toastCovers(box(t), avoid.disks, avoid.boxes)) {
+        continue;
+      }
+      const y = this.toastSpot(t, this.toastY(), opening);
+      this.tweens.killTweensOf(t);
+      t.destroy();
+      if (y === null) {
+        this.band.toast(null, req);
+        continue;
+      }
+      const moved = showUnlockToast(this, y, req.kind, req.name, req.color, req.icon);
+      this.toasts.push(moved);
+      this.toastReqs.set(moved, req);
+      moved.once(Phaser.GameObjects.Events.DESTROY, () => {
+        this.toasts = this.toasts.filter((b) => b !== moved);
+        this.toastReqs.delete(moved);
+      });
+    }
   }
 
   threatCallout(name: string, id?: number): void {
@@ -1625,6 +1724,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.cardId = id;
     this.cardSize = { w: cardW, h: lh / 2 + 15 * u + nh / 2 };
     this.cardSliding = false;
+    this.cardEndsAt = this.time.now + CARD_MS;
     const bodies = this.play?.bodyDisks(id) ?? { telling: [], rest: [] };
     const path = this.bodyPath(id);
     const input = this.cardInput();
@@ -1642,6 +1742,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     label.setPosition(cx, Math.round(plan.y + lh / 2));
     t.setPosition(cx, Math.round(plan.y + lh / 2 + 15 * u));
     this.ownBand(box(label), box(t), 4 * u);
+    this.guardToasts(true);
     this.threatCard = [label, t];
     for (const o of this.threatCard) {
       this.callouts.push(o);
@@ -1753,7 +1854,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     ].map((c) => ({ ...c, at: now }));
     this.heldScore = held.score;
     for (const t of held.toasts) {
-      this.unlockToast(t.kind, t.name, t.color, t.icon);
+      this.showToast(t);
     }
     this.pumpGrowth();
   }

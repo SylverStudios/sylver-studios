@@ -63,9 +63,9 @@ export class CardBand<G, S, X> {
     return false;
   }
 
-  /** True when the toast may show now; it waits only if it would touch the card. */
-  toast(rect: Box, item: X): boolean {
-    if (!this.card || !hits(rect, this.card)) {
+  /** True when the toast may show now; it waits when it has no clear place (null) or would touch the card. */
+  toast(rect: Box | null, item: X): boolean {
+    if (!this.card || (rect && !hits(rect, this.card))) {
       return true;
     }
     this.waiting.push(item);
