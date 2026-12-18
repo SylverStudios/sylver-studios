@@ -28,10 +28,12 @@ export function layoutStageCard(i: CardInput): CardLayout {
     bigScale = Math.max(i.bigLeast, bigScale - i.bigStep);
   }
   const withSmall = stack(true, bigScale) <= room;
-  const subY = i.bottom - i.sub / 2;
+  const height = stack(withSmall, bigScale);
+  const down = Math.max(0, i.top - (i.bottom - height));
+  const subY = i.bottom - i.sub / 2 + down;
   const bigY = subY - i.sub / 2 - i.gap - bigH(bigScale) / 2;
   const smallY = withSmall ? bigY - bigH(bigScale) / 2 - i.gap - i.small / 2 : null;
-  return { smallY, bigY, subY, bigScale, height: stack(withSmall, bigScale) };
+  return { smallY, bigY, subY, bigScale, height };
 }
 
 export function cardFloor(

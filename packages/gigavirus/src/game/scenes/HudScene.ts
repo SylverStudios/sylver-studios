@@ -13,6 +13,8 @@ import { placeMark } from "../ui/markPlace.ts";
 import type { MarkSide } from "../ui/markPlace.ts";
 import { guardCard, planAgainstPath, popScale } from "../ui/threatCard.ts";
 import { placeToast, toastCovers } from "../ui/toastPlace.ts";
+import { slotBelow, TEXT_RANK, yielders } from "../ui/hudSlots.ts";
+import type { HudText } from "../ui/hudSlots.ts";
 import type { BodyPath, Disk, ThreatCardInput } from "../ui/threatCard.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
 import type { CardInput } from "../ui/cardLayout.ts";
@@ -226,6 +228,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private cardSliding = false;
   private cardEndsAt = 0;
   private toastReqs = new Map<Phaser.GameObjects.Container, ToastReq>();
+  private stageTexts: Array<Phaser.GameObjects.BitmapText> = [];
+  private yielded = new Set<Phaser.GameObjects.GameObject>();
   private camLast: { x: number; y: number } | null = null;
   private camV = { x: 0, y: 0 };
   private batch: PopBatch | null = null;
@@ -258,6 +262,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.cardSliding = false;
     this.cardEndsAt = 0;
     this.toastReqs = new Map();
+    this.stageTexts = [];
+    this.yielded = new Set();
     this.camLast = null;
     this.camV = { x: 0, y: 0 };
     this.batch = null;
@@ -370,10 +376,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
+    this.game.events.on(Phaser.Core.Events.POST_STEP, this.guardTexts, this);
     registerHud(this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       registerHud(null);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+      this.game.events.off(Phaser.Core.Events.POST_STEP, this.guardTexts, this);
     });
   }
 
@@ -819,7 +827,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const u = L.ui;
     const m = this.multText;
     const label = this.meterLabel;
-    m.y = L.safe.top + 28 * u;
+    const score = box(this.scoreText);
+    m.y = Math.max(L.safe.top + 28 * u, Math.ceil(score.y + score.h));
     if (m.text === "") {
       return;
     }
@@ -1425,14 +1434,32 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     const L = services.layout;
     const u = L.ui;
-    const y = this.meterLabel.y + this.meterLabel.height + 14 * u;
-    const t = pixelText(this, L.w / 2, y, req.text, {
+    const y0 = this.meterLabel.y + this.meterLabel.height + 14 * u;
+    const t = pixelText(this, L.w / 2, y0, req.text, {
       size: 2,
       bold: true,
       outline: true,
       color: req.color,
       fit: titleRoom(),
     });
+    const b = box(t);
+    const lift = 6 * u;
+    const foot = {
+      x: b.x - b.w * 0.2,
+      y: b.y - b.h * 0.2 - lift,
+      w: b.w * 1.4,
+      h: b.h * 1.4 + lift,
+    };
+    const want = { ...foot, y: Math.max(foot.y, this.hudBottom() + 2 * u) };
+    const top = slotBelow(want, this.shownTexts(), L.h * 0.45, 2 * u);
+    if (top === null) {
+      t.destroy();
+      this.growthQueue.unshift({ ...req, at: now });
+      this.time.delayedCall(150, () => this.pumpGrowth());
+      return;
+    }
+    const y = Math.round(y0 + top - foot.y);
+    t.y = y;
     this.growthSlot = t;
     this.growthReq = req;
     this.callouts.push(t);
@@ -1450,7 +1477,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.tweens.add({
       targets: t,
       alpha: 0,
-      y: y - 6 * u,
+      y: y - lift,
       delay: this.growthQueue.length > 0 ? 700 : 1100,
       duration: 300,
       ease: "Quad.In",
@@ -1524,6 +1551,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
       color: req.color,
       fit: titleRoom(),
     });
+    const b = box(t);
+    const foot = b.y - b.h * 0.4 - 10 * L.ui;
+    const below = this.hudBottom() + 2 * L.ui;
+    if (foot < below) {
+      t.y = Math.round(t.y + below - foot);
+    }
     const drop = this.band.centre(box(t));
     if (drop > 0) {
       t.y = Math.round(t.y + drop);
@@ -1693,6 +1726,90 @@ export class HudScene extends Phaser.Scene implements HudApi {
       });
     }
   }
+
+  /** The texts a new banner must keep off: the tally, the centre callout, toasts, the class card and a stage title. */
+  private shownTexts(): Array<Box> {
+    const live = [
+      this.tally,
+      this.calloutSlot?.text,
+      ...this.toasts,
+      ...this.threatCard,
+      ...this.stageTexts,
+    ];
+    return live.flatMap((o) => (o && o.active && o.visible ? [box(o)] : []));
+  }
+
+  /**
+   * No two HUD texts share pixels. Each frame, a text that would sit on one of higher rank gives way: a growth banner
+   * leaves and waits for a free slot below; a title, tally or lesser callout hides until the way is clear.
+   */
+  private readonly guardTexts = (): void => {
+    if (!this.sys.isActive()) {
+      return;
+    }
+    const texts: Array<
+      HudText<Phaser.GameObjects.Components.Visible & Phaser.GameObjects.GameObject>
+    > = [];
+    const add = (
+      o: (Phaser.GameObjects.BitmapText | Phaser.GameObjects.Container) | null | undefined,
+      rank: number,
+    ): void => {
+      if (!o || !o.active || (!o.visible && !this.yielded.has(o)) || o.alpha <= 0.05) {
+        return;
+      }
+      if ("text" in o && o.text.trim() === "") {
+        return;
+      }
+      texts.push({ id: o, box: box(o), rank });
+    };
+    for (const o of [
+      this.scoreText,
+      this.levelText,
+      this.capsidCount,
+      this.multText,
+      this.meterLabel,
+    ]) {
+      add(o, TEXT_RANK.fixed);
+    }
+    for (const o of this.threatCard) {
+      add(o, TEXT_RANK.warning);
+    }
+    for (const m of this.marks) {
+      add(m.text, TEXT_RANK.warning);
+    }
+    const slot = this.calloutSlot;
+    if (slot) {
+      add(slot.text, rank(slot.kind) >= rank("flip") ? TEXT_RANK.warning : TEXT_RANK.callout);
+    }
+    for (const o of this.toasts) {
+      add(o, TEXT_RANK.toast);
+    }
+    add(this.tally, TEXT_RANK.tally);
+    for (const o of this.stageTexts) {
+      add(o, TEXT_RANK.title);
+    }
+    add(this.growthSlot, TEXT_RANK.banner);
+    const out = new Set(yielders(texts));
+    for (const t of texts) {
+      const o = t.id;
+      if (!out.has(o)) {
+        if (this.yielded.delete(o)) {
+          o.setVisible(true);
+        }
+        continue;
+      }
+      if (o === this.growthSlot && this.growthReq) {
+        const req = this.growthReq;
+        this.tweens.killTweensOf(o);
+        o.destroy();
+        this.growthQueue.unshift({ ...req, at: this.time.now });
+        this.time.delayedCall(150, () => this.pumpGrowth());
+        continue;
+      }
+      this.yielded.add(o);
+      o.setVisible(false);
+    }
+  };
 
   threatCallout(name: string, id?: number): void {
     if (this.fatalHold) {
@@ -2105,7 +2222,13 @@ export class HudScene extends Phaser.Scene implements HudApi {
     sub: Phaser.GameObjects.BitmapText,
   ): void {
     const u = services.layout.ui;
-    for (const [i, p] of this.stackAbovePlayer(small, big, sub).entries()) {
+    this.stageTexts = this.stackAbovePlayer(small, big, sub);
+    for (const p of this.stageTexts) {
+      p.once(Phaser.GameObjects.Events.DESTROY, () => {
+        this.stageTexts = this.stageTexts.filter((o) => o !== p);
+      });
+    }
+    for (const [i, p] of this.stageTexts.entries()) {
       const y = p.y;
       p.y = y + 8 * u;
       this.tweens.add({
@@ -2136,7 +2259,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const L = services.layout;
     const u = L.ui;
     const gap = 3 * u;
-    const top = Math.max(this.meterLabel.y + this.meterLabel.height, L.h * 0.12) + 4 * u;
+    const top =
+      Math.max(this.hudBottom(), this.meterLabel.y + this.meterLabel.height, L.h * 0.12) + 4 * u;
     const bottom = cardFloor(
       run.playerScreenY,
       run.playerScreenR,

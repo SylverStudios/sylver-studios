@@ -47,7 +47,7 @@ export class BuildScene extends Phaser.Scene {
     this.closing = false;
     const L = services.layout;
     const u = L.ui;
-    const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_05_06, 0.95).setOrigin(0, 0);
+    const dim = this.add.rectangle(0, 0, L.w, L.h, 0x01_05_06, 1).setOrigin(0, 0);
     dim.setInteractive();
     dim.on("pointerup", () => this.close());
     const view = new MenuView(this);

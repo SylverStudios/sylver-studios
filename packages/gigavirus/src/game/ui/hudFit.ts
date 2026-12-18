@@ -159,7 +159,7 @@ function under(
       mult.feed = centred(Math.max(y + 26 * u, meterY + i.meterH), i.multW);
       mult.boss = centred(timerY + 11 * u, i.multW);
     } else {
-      const m = multWide(i.safe.top + 28 * u);
+      const m = multWide(Math.max(i.safe.top + 28 * u, Math.ceil(i.safe.top + 6 * u + i.score.h)));
       mult.feed = hits(m, feed[2]) ? multWide(meterY + i.meterH + 3 * u) : m;
       mult.boss = hits(m, boss[2]) ? multWide(labelY + i.meterH + 3 * u) : m;
     }
