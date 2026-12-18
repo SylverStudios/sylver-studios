@@ -274,8 +274,9 @@ export class CodexScene extends Phaser.Scene {
     const meta = services.save.data.meta;
     const feat = featForMutation(def.id);
     const depth = depthUnlock(def.id);
+    const earned = feat !== undefined && meta.feats.includes(feat.id);
     const locked =
-      (feat !== undefined && !meta.feats.includes(feat.id)) ||
+      (feat !== undefined && !earned && !services.unlockAll) ||
       (depth !== undefined &&
         !depthOpen(depth, services.save.data.stats.stagesCleared, meta.seenSpecies));
     const stroke = locked ? 0x2c_4a_48 : TIER[def.rarity].base;
@@ -304,7 +305,7 @@ export class CodexScene extends Phaser.Scene {
     } else if (!def.implemented) {
       icon.setAlpha(0.45);
     }
-    if (!locked && feat && !meta.seenUnlocks.includes(`mut:${def.id}`)) {
+    if (!locked && earned && !meta.seenUnlocks.includes(`mut:${def.id}`)) {
       const dot = this.add
         .image(10 * u, -10 * u, "fx.dot4")
         .setTint(COLORS.gold)

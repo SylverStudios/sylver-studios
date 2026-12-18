@@ -184,6 +184,8 @@ export interface RunConfig {
   strain: string;
   resistance: number;
   agility?: number | null;
+  /** Playtest only (`?unlock=all`): every feat-locked card may be drafted; no feat is written. */
+  unlockAll?: boolean;
 }
 
 export type Unlock =
@@ -247,7 +249,7 @@ export class RunContext {
       config.resistance,
       config.agility ?? null,
     );
-    this.blocked = lockedMutations(meta.feats);
+    this.blocked = config.unlockAll ? new Set<string>() : lockedMutations(meta.feats);
     for (const id of depthLocked(stats.stagesCleared, meta.seenSpecies)) {
       this.blocked.add(id);
     }
