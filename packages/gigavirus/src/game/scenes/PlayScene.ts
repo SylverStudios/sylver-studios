@@ -35,6 +35,7 @@ import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
+import { DashMarks } from "../render/dashMarks.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
 import { addBloom, ChromaticController, registerFilters } from "../render/filters.ts";
@@ -120,6 +121,7 @@ export class PlayScene extends Phaser.Scene {
   private overlayCam!: Phaser.Cameras.Scene2D.Camera;
   private creatures!: CreatureRenderer;
   private feastFold!: FeastFold;
+  private dashMarks!: DashMarks;
   private player!: PlayerRenderer;
   private particles!: Particles;
   private rings!: Rings;
@@ -319,6 +321,7 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.veiled = (c) => this.sim.veiled(c);
     this.feastFold = new FeastFold(this, this.worldLayer, this.creatures);
     this.dishTells = new DishTells(this, this.worldLayer);
+    this.dashMarks = new DashMarks(this, this.worldLayer);
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
     this.rings = new Rings(this, this.worldLayer, 9000);
@@ -399,6 +402,8 @@ export class PlayScene extends Phaser.Scene {
       services.audio.stopLoops();
       services.audio.setLowpass(false);
       this.feastFold.clear();
+      this.dashMarks.clear();
+      run.aimMark = null;
       run.sim = null;
       this.stageFx?.destroy();
       this.stageFx = null;
@@ -602,6 +607,13 @@ export class PlayScene extends Phaser.Scene {
     if (this.outbreak) {
       this.dissolveBySwell();
     }
+    this.dashMarks.update(
+      sim,
+      services.layout.dpr / Math.max(zoom, 1e-6),
+      this.player.visible && !this.drafting && !this.ended && sim.phase === "feed",
+    );
+    this.player.parts.dash = this.dashMarks.plan?.kind ?? null;
+    run.aimMark = this.dashMarks.mark;
     this.player.update(sim, dt, zoom, p.x, p.y);
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
@@ -993,6 +1005,7 @@ export class PlayScene extends Phaser.Scene {
       this.rewards.onset(sim.time);
     }
     this.player.parts.onEvent(e);
+    this.dashMarks.onEvent(e, sim, services.layout.dpr / Math.max(this.camDir.effectiveZoom, 1e-6));
     switch (e.type) {
       case "eat": {
         const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
@@ -1322,21 +1335,14 @@ export class PlayScene extends Phaser.Scene {
         );
         break;
       }
-      case "lysisBite": {
-        services.audio.play("sfx.eat.big", { rate: 0.7 });
-        this.camDir.addTrauma(0.25);
-        this.hitStop(40);
-        this.particles.burst(
-          e.x,
-          e.y,
-          14,
-          [0xff_ff_ff, 0xff_9e_f2, 0xb6_ff_6a],
-          200,
-          Math.max(1.5, p.r * 0.12),
-          0.4,
-        );
+      case "lysisWake":
+        this.camDir.addTrauma(0.12);
         break;
-      }
+      case "lysisDeflect":
+      case "dashBrake":
+        this.camDir.addTrauma(0.2);
+        this.hitStop(30);
+        break;
       case "shrink": {
         if (e.amount >= 1) {
           this.creatures.dissolve(e.id);
@@ -2412,7 +2418,6 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "latch": {
-        services.audio.play("sfx.eat.big", { rate: 0.6, volume: 0.9 });
         this.hitStop(30);
         this.camDir.addTrauma(0.2);
         this.particles.burst(
@@ -2424,12 +2429,10 @@ export class PlayScene extends Phaser.Scene {
           Math.max(1.2, p.r * 0.1),
           0.4,
         );
-        hud().popText(e.x, e.y - p.r, "Latched", 0xd8_a0_ff);
         haptic([10, 20, 10]);
         break;
       }
       case "unlatch": {
-        services.audio.play("sfx.mote", { rate: 0.8, volume: 0.7 });
         this.particles.burst(
           p.x,
           p.y,

@@ -34,9 +34,23 @@ export const MUTATION_TUNING = {
     cooldown: 12,
     drain: 0.2,
     latchTime: 0.9,
-    releaseInvuln: 0.6,
+    /** Steering at least this far outward (cosine from the host's centre) peels you off. */
+    peel: 0.5,
+    /** The host stays quiet only until you separate, and never longer than this. */
+    quietMax: 1,
     minChunks: 3,
     maxChunks: 6,
+  },
+  lysis: {
+    /** Clear room past the landing, in your radii, plus what a neighbour covers in the response time. */
+    landingRoom: 0.5,
+    response: 0.4,
+    /** After the DASH ends the passed body stays quiet only until you separate, at most this long. */
+    quietAfter: 0.3,
+    /** A press's promise still holds for a contact this long after the DASH ends (its exit coast). */
+    promiseGrace: 0.2,
+    /** A press re-aimed further than this from the shown outcome's direction (radians) is a deliberate re-aim. */
+    reaim: 0.06,
   },
   singularity: {
     every: 12,

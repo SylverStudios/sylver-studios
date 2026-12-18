@@ -1074,6 +1074,17 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const wide = (ready ? 4 : 3) * u;
     const px = -Math.sin(a);
     const py = Math.cos(a);
+    const mark = run.aimMark;
+    if (mark) {
+      const { w, h } = services.layout;
+      const mx = (mark.x - run.camX) * run.zoom + w / 2;
+      const my = (mark.y - run.camY) * run.zoom + h / 2;
+      const midX = cx + Math.cos(a) * len * 0.5;
+      const midY = cy + Math.sin(a) * len * 0.5;
+      if (Math.hypot(mx - midX, my - midY) < mark.r * run.zoom + Math.hypot(len * 0.5, wide)) {
+        return;
+      }
+    }
     const tipX = cx + Math.cos(a) * len;
     const tipY = cy + Math.sin(a) * len;
     g.fillStyle(0x00_00_00, ready ? 0.45 : 0.2);

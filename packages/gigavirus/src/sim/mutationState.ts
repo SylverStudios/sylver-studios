@@ -8,6 +8,20 @@ export interface MutationState {
   latchLeft: number;
   latchAcc: number;
   latchChunk: number;
+  /** Host mass when the bond attached: the drain is a share of it. */
+  latchMass: number;
+  /** The one body and outcome the last DASH promised at its press, kept until this time; 0 for none. */
+  planId: number;
+  planKind: "bond" | "pass" | "deflect";
+  planUntil: number;
+  /** The stick held at that press, which the Wake proof's landing route must keep clear on. */
+  planStickX: number;
+  planStickY: number;
+  /** A body that cannot hurt you until you separate from it (a bond release or a Wake pass), by this time at most. */
+  quietId: number;
+  quietUntil: number;
+  /** The quiet body is solid but harmless until its time, even once you separate (a brake or deflect). */
+  quietHold: boolean;
   singularityCount: number;
   singularityT: number;
   overdrive: boolean;
@@ -39,6 +53,15 @@ export function newMutationState(): MutationState {
     latchLeft: 0,
     latchAcc: 0,
     latchChunk: 1,
+    latchMass: 0,
+    planId: 0,
+    planKind: "deflect",
+    planUntil: 0,
+    planStickX: 0,
+    planStickY: 0,
+    quietId: 0,
+    quietUntil: 0,
+    quietHold: false,
     singularityCount: 0,
     singularityT: 0,
     overdrive: false,

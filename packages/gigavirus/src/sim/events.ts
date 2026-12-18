@@ -85,7 +85,15 @@ export type SimEvent =
   | { type: "frenzy"; stacks: number }
   | { type: "frenzyCallout"; stacks: number }
   | { type: "frenzyEnd"; stacks: number }
-  | { type: "lysisBite"; id: number; x: number; y: number }
+  | { type: "lysisWake"; id: number; x: number; y: number; lx: number; ly: number }
+  | { type: "lysisDeflect"; id: number; x: number; y: number }
+  | {
+      type: "dashBrake";
+      id: number;
+      x: number;
+      y: number;
+      promised: "bond" | "pass" | "deflect";
+    }
   | { type: "shrink"; id: number; x: number; y: number; amount: number; source: string }
   | { type: "molt"; x: number; y: number; radius: number }
   | { type: "nova"; x: number; y: number }

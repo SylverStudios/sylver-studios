@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { BODY_PARTS, partCap, partFrame, shownParts } from "./bodyPartRules.ts";
+import {
+  BODY_PARTS,
+  WHISKER_BEND,
+  partCap,
+  partFrame,
+  shownParts,
+  whiskerBend,
+} from "./bodyPartRules.ts";
 import type { PartState } from "./bodyPartRules.ts";
 
 const rest = { snap: 0, launched: 0, fired: 0 };
@@ -10,6 +17,9 @@ function state(stacks: Record<string, number>, more: Partial<PartState> = {}): P
     bigPrimed: false,
     pulling: false,
     frenzy: 0,
+    dash: null,
+    latched: false,
+    recovering: false,
     ...more,
   };
 }
@@ -75,5 +85,44 @@ describe("body-part overlays", () => {
     expect(shownParts(state({ twitch: 3, enzymes: 3 }), rest, 57)).toEqual([
       { id: "enzymes", frame: 2 },
     ]);
+  });
+});
+
+describe("DASH outcome reads", () => {
+  it("arms Bond's barb and shows it latched; Lysis plates read pass or deflect", () => {
+    expect(partFrame("parasite", state({ parasite: 1 }), rest)).toBe(0);
+    expect(partFrame("parasite", state({ parasite: 1 }, { dash: "bond" }), rest)).toBe(1);
+    expect(partFrame("parasite", state({ parasite: 1 }, { latched: true }), rest)).toBe(2);
+    expect(partFrame("lysis", state({ lysis: 1 }, { dash: "pass" }), rest)).toBe(1);
+    expect(partFrame("lysis", state({ lysis: 1 }, { dash: "deflect" }), rest)).toBe(2);
+  });
+
+  it("puts the armed DASH read first, and keeps whiskers and lips out of the Lysis pass gap", () => {
+    const held = { lysis: 1, chemotaxis: 3, receptor: 2, enzymes: 2 };
+    const shown = shownParts(state(held, { dash: "pass" }), rest, 57);
+    expect(shown.at(-1)).toEqual({ id: "lysis", frame: 1 });
+    expect(shown.some((p) => p.id === "chemotaxis" || p.id === "receptor")).toBe(false);
+    const deflect = shownParts(state(held, { dash: "deflect" }), rest, 57).map((p) => p.id);
+    expect(deflect).toEqual(["receptor", "lysis"]);
+  });
+});
+
+describe("Chemotaxis whiskers", () => {
+  it("bend toward the drawn prey off the body's front, never past the limit, and rest straight with none", () => {
+    expect(whiskerBend(null, 1)).toBe(0);
+    expect(whiskerBend(0.2, 0)).toBeCloseTo(0.2);
+    expect(whiskerBend(Math.PI / 2, 0)).toBe(WHISKER_BEND);
+    expect(whiskerBend(-Math.PI + 0.1, Math.PI - 0.1)).toBeCloseTo(0.2, 5);
+  });
+});
+
+describe("brake recovery", () => {
+  it("shows the recovery on her plates, and a fresh pass read over it", () => {
+    expect(partFrame("lysis", state({ lysis: 1 }, { recovering: true }), rest)).toBe(2);
+    expect(partFrame("lysis", state({ lysis: 1 }, { recovering: true, dash: "pass" }), rest)).toBe(
+      1,
+    );
+    const shown = shownParts(state({ parasite: 1, enzymes: 2 }, { recovering: true }), rest, 33);
+    expect(shown.at(-1)).toEqual({ id: "parasite", frame: 0 });
   });
 });
