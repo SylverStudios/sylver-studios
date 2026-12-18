@@ -184,6 +184,22 @@
     "loop": false
   },
   {
+    "key": "sfx.bud.release",
+    "files": ["sfx.bud.release.ogg", "sfx.bud.release.mp3"],
+    "type": "sfx",
+    "volume": 0.66,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.bud.return",
+    "files": ["sfx.bud.return.ogg", "sfx.bud.return.mp3"],
+    "type": "sfx",
+    "volume": 0.68,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.pup.claim",
     "files": ["sfx.pup.claim.ogg", "sfx.pup.claim.mp3"],
     "type": "sfx",
