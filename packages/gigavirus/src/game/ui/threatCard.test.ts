@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Box } from "./fitPlan.ts";
-import { boxDistance, planAgainstPath, planThreatCard } from "./threatCard.ts";
-import type { Disk, ThreatCardInput } from "./threatCard.ts";
+import {
+  boxDistance,
+  hitsDisk,
+  planAgainstPath,
+  planClearOf,
+  planThreatCard,
+} from "./threatCard.ts";
+import type { BodyPath, Disk, ThreatCardInput } from "./threatCard.ts";
 
 /**
  * 393x681 @3 touch: u 5, the HUD rows end near 300 device px, the swimmer sits mid-screen with a 110 CSS px clear
@@ -150,5 +156,51 @@ describe("class card placement", () => {
     const p = planThreatCard(i);
     expect(p.band).toBe("forced");
     coversNothing(i);
+  });
+});
+
+/** A body standing still at (x, y) for the card's read, with its "!". */
+function still(x: number, y: number, r: number): BodyPath {
+  return {
+    body: Array.from({ length: 13 }, () => ({ x, y, r })),
+    mark: [{ x: x - 20, y: y - r * 1.3 - 40, w: 40, h: 80 }],
+  };
+}
+
+/** The card's box at a plan. */
+function at(p: { x: number; y: number }): Box {
+  return { x: p.x, y: p.y, w: PHONE.card.w, h: PHONE.card.h };
+}
+
+describe("planClearOf", () => {
+  it("never puts the name over a calm giant where the plain fallback would", () => {
+    for (const [ex, ey, tx, ty, tr] of [
+      [590, 1450, 590, 420, 250],
+      [300, 1450, 700, 400, 200],
+      [590, 380, 590, 1460, 220],
+    ]) {
+      const path = still(ex, ey, 120);
+      const giant = { x: tx, y: ty, r: tr };
+      const plain = planAgainstPath(PHONE, PHONE.keep, path, [giant]);
+      expect(hitsDisk(at(plain), giant), `${ex},${ey}`).toBe(true);
+      const p = planClearOf(PHONE, PHONE.keep, path, [], [giant]);
+      expect(p, `${ex},${ey}`).not.toBeNull();
+      if (p) {
+        expect(hitsDisk(at(p), giant)).toBe(false);
+        expect(hitsDisk(at(p), path.body[0])).toBe(false);
+        expect(hits(at(p), path.mark[0])).toBe(false);
+      }
+    }
+  });
+
+  it("has no place, so the announcement waits, when other threats fill every band", () => {
+    const path = still(590, 900, 120);
+    const threats = [];
+    for (let y = 300; y <= 1700; y += 200) {
+      for (let x = 0; x <= 1179; x += 200) {
+        threats.push({ x, y, r: 150 });
+      }
+    }
+    expect(planClearOf(PHONE, PHONE.keep, path, [], threats)).toBeNull();
   });
 });

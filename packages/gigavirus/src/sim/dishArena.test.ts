@@ -64,13 +64,15 @@ describe("Dish arena, rim and feeding pace", () => {
 
   it("scale Dish feed growth by size band, blending one radius each side of a handoff", () => {
     const pace = stageById("dish")?.feedPace;
-    expect(feedPaceGain(pace, 12)).toBeCloseTo(0.48);
-    expect(feedPaceGain(pace, 18)).toBeCloseTo(0.57);
-    expect(feedPaceGain(pace, 27)).toBeCloseTo(0.92);
-    expect(feedPaceGain(pace, 40)).toBeCloseTo(1.15);
-    expect(feedPaceGain(pace, 52)).toBeCloseTo(0.46);
-    expect(feedPaceGain(pace, 47.5)).toBeCloseTo((1.15 + 0.46) / 2);
-    expect(feedPaceGain(pace, 47)).toBeCloseTo(1.15 - (1.15 - 0.46) * 0.25);
+    expect(feedPaceGain(pace, 12)).toBeCloseTo(0.39);
+    expect(feedPaceGain(pace, 18)).toBeCloseTo(0.55);
+    expect(feedPaceGain(pace, 27)).toBeCloseTo(1.07);
+    expect(feedPaceGain(pace, 40)).toBeCloseTo(1.48);
+    expect(feedPaceGain(pace, 52)).toBeCloseTo(0.615);
+    expect(feedPaceGain(pace, 47.5)).toBeCloseTo((1.48 + 0.615) / 2);
+    expect(feedPaceGain(pace, 47)).toBeCloseTo(1.48 - (1.48 - 0.615) * 0.25);
+    expect(feedPaceGain(pace, 53.9)).toBeCloseTo(0.615);
+    expect(feedPaceGain(pace, 54)).toBeCloseTo(0.615 * 1.6);
     expect(feedPaceGain(stageById("vein")?.feedPace, 40)).toBeCloseTo(1.9);
     expect(feedPaceGain(stageById("cortex")?.feedPace, 40)).toBeCloseTo(1.45);
   });

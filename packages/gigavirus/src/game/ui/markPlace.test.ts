@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Box } from "./fitPlan.ts";
-import { placeMark } from "./markPlace.ts";
+import { markShown, placeMark } from "./markPlace.ts";
 import type { MarkInput, MarkSide } from "./markPlace.ts";
 
 /** 393x681 @3: the card centred under the HUD, a "!" of 30x75 device px. */
@@ -113,5 +113,13 @@ describe("alert marks and the HUD rows", () => {
 
   it("keeps the mark over the head when no row is near", () => {
     expect(placeMark(free(590, 1200, 60))?.side).toBe("top");
+  });
+});
+
+describe("markShown", () => {
+  it("holds the named body's mark steady through the first read and blinks every other mark", () => {
+    const ages = Array.from({ length: 19 }, (_, k) => k * 0.05);
+    expect(ages.every((a) => markShown(a, true))).toBe(true);
+    expect(ages.some((a) => !markShown(a, false))).toBe(true);
   });
 });

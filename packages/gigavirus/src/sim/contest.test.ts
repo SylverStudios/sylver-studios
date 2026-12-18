@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { STAGED } from "./director.ts";
 import { surgePose } from "../game/render/colonyPose.ts";
 import { coverZones } from "../game/ui/coverZones.ts";
 import { placeRail, railRect } from "./camera/rail.ts";
@@ -1133,6 +1134,10 @@ describe("the Colony feed fight", () => {
   });
 
   it("teaches the Lash alone as Split's first lead and lays each set under her held-stick catch proof, on SLOP-19's replay pilot", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     let proven = 0;
     let placed = 0;
     let blind = 0;
@@ -1815,6 +1820,10 @@ describe("the Colony feed fight", () => {
   });
 
   it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed on seeds 12, 19, 63, 35, 1, 14, 37 and 13", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const steer =
       "UVVWWWWWWVVVWWXXACCBWWEFFFFFFFGGHHHHHMNNNNNNNNNNOTUUUUUVVWWWUNNMLLLLMWWWWWWWWWAGKFDDDPPPPOOOJNNNMLFFGGGABUUUUUTWVWWWWVVSPPOOJJJKOOJIIIWVVVVVVWWWWVOOOOONNNL";
     const dish = stageById("dish") as { arenaRadius: number };

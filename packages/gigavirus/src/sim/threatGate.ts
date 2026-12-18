@@ -47,6 +47,10 @@ export interface ThreatHost {
   /** Whether a class's first tell may start now, clear of the last announcement. */
   firstTellClear?(speciesId: string): boolean;
   unannounced?(speciesId: string): boolean;
+  /** When a staged class was announced, for the beat before its first attack. */
+  debutAt?(speciesId: string): number | undefined;
+  /** The announced example of a staged class while its first read is still owed to it. */
+  firstExample?(speciesId: string): number | undefined;
   /** A body that must not threaten yet: no attack, alert or pull is admitted for it. */
   calm?(c: Creature): boolean;
   /** A body that has shown no danger yet: no warning is banked while it stays quiet. */

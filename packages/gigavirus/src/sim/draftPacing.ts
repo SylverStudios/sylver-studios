@@ -1,4 +1,11 @@
+import { STAGED } from "./director.ts";
 import type { Sim } from "./sim.ts";
+
+function staged(sim: Sim): boolean {
+  return (
+    STAGED.on && sim.stage.director?.firsts !== undefined && sim.stage.director.firsts !== null
+  );
+}
 
 /** Seconds of controllable play owed between returning from a level-up draft and the next one opening. */
 export const DRAFT_SPACING = 3;
@@ -21,9 +28,15 @@ export class DraftPacer {
     this.owed = Math.max(0, this.owed - dt);
   }
 
-  /** A queued level waits only because of the floor. */
+  /** A queued level waits because of the floor, or while a class's first attack is still on screen. */
   holding(sim: Sim): boolean {
-    return sim.pendingLevels > 0 && sim.phase === "feed" && this.owed > 0;
+    return (
+      sim.pendingLevels > 0 &&
+      sim.phase === "feed" &&
+      (this.owed > 0 ||
+        sim.cardHold() ||
+        (staged(sim) && (sim.threats?.firstTelling(sim.time) ?? false)))
+    );
   }
 
   ready(sim: Sim): boolean {
