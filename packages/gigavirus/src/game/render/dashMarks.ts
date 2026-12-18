@@ -87,6 +87,22 @@ export class DashMarks {
         services.audio.play("sfx.lysis.deflect");
         this.oneShot("fx.lysis.deflect", e.x, e.y, 0, Math.max(24, (p.r * 2) / toWorld), toWorld);
         break;
+      case "dashBrake":
+        if (e.promised === "bond") {
+          services.audio.play("sfx.leech.release");
+          this.oneShot(
+            "fx.leech.release",
+            e.x,
+            e.y,
+            0,
+            Math.max(24, (p.r * 2.2) / toWorld),
+            toWorld,
+          );
+        } else {
+          services.audio.play("sfx.lysis.deflect");
+          this.oneShot("fx.lysis.deflect", e.x, e.y, 0, Math.max(24, (p.r * 2) / toWorld), toWorld);
+        }
+        break;
       default:
         break;
     }

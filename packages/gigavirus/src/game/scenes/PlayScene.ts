@@ -1336,6 +1336,7 @@ export class PlayScene extends Phaser.Scene {
         this.camDir.addTrauma(0.12);
         break;
       case "lysisDeflect":
+      case "dashBrake":
         this.camDir.addTrauma(0.2);
         this.hitStop(30);
         break;
@@ -2425,7 +2426,6 @@ export class PlayScene extends Phaser.Scene {
           Math.max(1.2, p.r * 0.1),
           0.4,
         );
-        hud().popText(e.x, e.y - p.r, "Latched", 0xd8_a0_ff);
         haptic([10, 20, 10]);
         break;
       }

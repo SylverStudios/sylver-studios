@@ -47,6 +47,8 @@ export const MUTATION_TUNING = {
     response: 0.4,
     /** After the DASH ends the passed body stays quiet only until you separate, at most this long. */
     quietAfter: 0.3,
+    /** A press's promise still holds for a contact this long after the DASH ends (its exit coast). */
+    promiseGrace: 0.2,
   },
   singularity: {
     every: 12,

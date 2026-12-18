@@ -10,9 +10,13 @@ export interface MutationState {
   latchChunk: number;
   /** Host mass when the bond attached: the drain is a share of it. */
   latchMass: number;
-  /** Serial of the current DASH; the DASH that spent its one special contact. */
-  dashId: number;
-  dashSpent: number;
+  /** The one body and outcome the last DASH promised at its press, kept until this time; 0 for none. */
+  planId: number;
+  planKind: "bond" | "pass" | "deflect";
+  planUntil: number;
+  /** The stick held at that press, which the Wake proof's landing route must keep clear on. */
+  planStickX: number;
+  planStickY: number;
   /** A body that cannot hurt you until you separate from it (a bond release or a Wake pass), by this time at most. */
   quietId: number;
   quietUntil: number;
@@ -48,8 +52,11 @@ export function newMutationState(): MutationState {
     latchAcc: 0,
     latchChunk: 1,
     latchMass: 0,
-    dashId: 0,
-    dashSpent: 0,
+    planId: 0,
+    planKind: "deflect",
+    planUntil: 0,
+    planStickX: 0,
+    planStickY: 0,
     quietId: 0,
     quietUntil: 0,
     singularityCount: 0,

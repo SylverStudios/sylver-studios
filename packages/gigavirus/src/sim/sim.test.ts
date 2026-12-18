@@ -5,7 +5,7 @@ import { GIANT_ROUTE } from "./director.ts";
 import { DISPATCH, DishThreats, HELD_STICK } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
-import { CAUGHT_PICKS, biteAsCaught, takeAsCaught } from "./caughtCards.fixture.ts";
+import { CAUGHT_PICKS, lysisAsCaught, takeAsCaught } from "./caughtCards.fixture.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
 import { STAGES, stageById } from "./stages.ts";
@@ -133,7 +133,6 @@ function phoneFlight(
   id: number,
   each?: () => void,
   caught?: Array<string>,
-  asCaught?: (e: SimEvent) => void,
 ): Array<number> {
   sim.setTouchInput(true);
   const alerts: Array<number> = [];
@@ -151,7 +150,6 @@ function phoneFlight(
     each?.();
     sim.step(dt, botInput(sim, { skill: 1 }));
     for (const e of sim.drainEvents()) {
-      asCaught?.(e);
       if (e.type === "alert" && e.id === id) {
         alerts.push(sim.time);
       }
@@ -976,25 +974,19 @@ describe("spawn director", () => {
       dishStage.feedGrowthScale = scale;
     });
     const sim = new Sim({ seed: 326, stageId: "dish" });
+    lysisAsCaught(sim);
     let k = 1;
     HELD_STICK.on = false;
     onTestFinished(() => {
       HELD_STICK.on = true;
     });
-    const alerts = phoneFlight(
-      sim,
-      103.65,
-      336,
-      () => {
-        HELD_STICK.on = sim.time >= 103.6 - 2 * dt;
-        const c = sim.creatureById(336);
-        if (c && Math.abs(sim.time - (103.6 - dt)) < dt / 2) {
-          k = sim.sizeSpeed(c);
-        }
-      },
-      undefined,
-      (e) => biteAsCaught(sim, e),
-    );
+    const alerts = phoneFlight(sim, 103.65, 336, () => {
+      HELD_STICK.on = sim.time >= 103.6 - 2 * dt;
+      const c = sim.creatureById(336);
+      if (c && Math.abs(sim.time - (103.6 - dt)) < dt / 2) {
+        k = sim.sizeSpeed(c);
+      }
+    });
     expect(k).toBeLessThan(0.93);
     expect(alerts[0]).toBeCloseTo(103.6, 3);
   });

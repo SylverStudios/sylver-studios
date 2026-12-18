@@ -1318,6 +1318,13 @@ export class Sim {
 
   private startLunge(): void {
     const p = this.player;
+    const m = this.mut;
+    const plan = this.dashPreview();
+    m.planId = plan?.id ?? 0;
+    m.planKind = plan?.kind ?? "deflect";
+    m.planUntil = this.time + TUNING.lunge.duration + MT.lysis.promiseGrace;
+    m.planStickX = p.moveX;
+    m.planStickY = p.moveY;
     const aim = this.lungeAim();
     p.lungeDirX = aim.x;
     p.lungeDirY = aim.y;
@@ -1330,7 +1337,6 @@ export class Sim {
       p.lungeCdFrom = this.time;
     }
     p.lungeCharges--;
-    this.mut.dashId++;
     this.run.lunges++;
     this.emit({ type: "lunge", dirX: p.lungeDirX, dirY: p.lungeDirY });
   }
@@ -2039,19 +2045,9 @@ export class Sim {
       c.stun = Math.max(c.stun, 0.35);
       return;
     }
-    if (p.lungeActive > 0 && m.dashSpent !== m.dashId) {
-      const plan = this.dashOutcome(c, p.x, p.y, p.lungeDirX, p.lungeDirY, p.lungeActive);
-      if (plan) {
-        m.dashSpent = m.dashId;
-        if (plan.kind === "bond") {
-          this.latch(c);
-        } else if (plan.kind === "pass") {
-          this.wakePass(c, plan);
-        } else {
-          this.wakeDeflect(c, nx, ny);
-        }
-        return;
-      }
+    if (c.id === m.planId && this.time <= m.planUntil) {
+      this.keepPromise(c, nx, ny);
+      return;
     }
     if (
       p.invuln > 0 ||
@@ -2148,6 +2144,9 @@ export class Sim {
   ): void {
     const p = this.player;
     const s = this.stats;
+    if (this.mut.latchId !== 0) {
+      this.releaseLatch("break");
+    }
     const contact = {
       nx,
       ny,
@@ -2784,11 +2783,12 @@ export class Sim {
     this.emit({ type: "hungerTick", stacks: p.frenzy });
   }
 
-  /** A body a DASH may spend its one special contact on: ordinary, red, and no part of a boss fight. */
+  /** A body a DASH may spend its one special contact on: ordinary, red, not a pounce meal, and no part of a boss fight. */
   private ordinaryBody(c: Creature): boolean {
     return (
       !c.species.hazard &&
       !c.edible &&
+      c.r >= this.pounceRadius() &&
       this.phase === "feed" &&
       !this.bossBody(c) &&
       !this.fedPart(c) &&
@@ -2803,20 +2803,112 @@ export class Sim {
     return this.stats.parasite && m.parasiteCd <= 0 && m.latchId === 0 && this.player.invuln <= 0;
   }
 
-  /** Bond's intent test: a bigger, uncommitted cell never bonded before, whose centre the DASH ray passes within its own radius. */
-  private bondAim(c: Creature, px: number, py: number, dx: number, dy: number): boolean {
-    if (c.bonded || c.r <= this.player.r || c.telegraph > 0) {
+  /** A body telling, locked or chasing: Bond never takes one mid-attack. */
+  private engaged(c: Creature): boolean {
+    return c.telegraph > 0 || c.mode !== 0 || this.threats?.tellOf(c, this.time) !== undefined;
+  }
+
+  /**
+   * Bond's admission from (px, py) along (dx, dy): a bigger, calm, uncovered cell never bonded before, whose
+   * centre the DASH ray passes within its own radius, with a proved held-stick peel from where you would sit.
+   */
+  private bondAdmits(c: Creature, px: number, py: number, dx: number, dy: number): boolean {
+    if (c.bonded || c.r <= this.player.r || this.engaged(c)) {
+      return false;
+    }
+    if (underControl(this.view, this.controlZones, c.x, c.y, c.r)) {
       return false;
     }
     const qx = c.x - px;
     const qy = c.y - py;
-    return qx * dx + qy * dy > 0 && Math.abs(qx * dy - qy * dx) < c.r;
+    if (qx * dx + qy * dy <= 0 || Math.abs(qx * dy - qy * dx) >= c.r) {
+      return false;
+    }
+    const e = len(px - c.x, py - c.y) || 1;
+    return this.peelClear(c, (px - c.x) / e, (py - c.y) / e, 0);
   }
 
   /**
-   * Lysis Wake's proof: with relative motion, the DASH still running carries you clear out the far side of
-   * this one body, and where it ends (the landing) sits inside the rim, clear of this body, on a line no
-   * other body crosses, with room no other body reaches within a response.
+   * The held-stick peel from the latched seat on the (ux, uy) side of the host, `ahead` seconds from now:
+   * release at the peel speed, stick held outward, clear of every red body and inside the rim for a fresh
+   * response time, with room to spare.
+   */
+  private peelClear(host: Creature, ux: number, uy: number, ahead: number): boolean {
+    const p = this.player;
+    const hx = host.x + host.vx * ahead;
+    const hy = host.y + host.vy * ahead;
+    const seat = host.r + p.r * 1.55;
+    const sp = this.topSpeed() * 0.9;
+    return this.routeClear(
+      hx + ux * seat,
+      hy + uy * seat,
+      ux * sp + host.vx,
+      uy * sp + host.vy,
+      [[ux, uy]],
+      ahead,
+      p.r * MT.lysis.landingRoom,
+    );
+  }
+
+  /**
+   * Your own controller from (x, y) at (vx, vy), for each held stick, over a fresh response time that starts
+   * `t0` seconds from now: inside the rim and clear of every red body on its predicted path, by `room`.
+   */
+  private routeClear(
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    sticks: ReadonlyArray<readonly [number, number]>,
+    t0: number,
+    room: number,
+  ): boolean {
+    const p = this.player;
+    const stats = this.moveStats();
+    const dt = 1 / 60;
+    const steps = Math.ceil(MT.lysis.response / dt);
+    for (const [sx, sy] of sticks) {
+      const body = { x, y, vx, vy, r: p.r };
+      for (let i = 0; i <= steps; i++) {
+        if (i > 0) {
+          stepPlayerVelocity(body, sx, sy, stats, dt, false);
+          body.x += body.vx * dt;
+          body.y += body.vy * dt;
+        }
+        if (len(body.x, body.y) > this.arenaR - p.r) {
+          return false;
+        }
+        if (!this.clearAt(body.x, body.y, t0 + i * dt, room, 0)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /** No red body, at its predicted place `t` seconds from now, within reach of you at (x, y) plus `room`. */
+  private clearAt(x: number, y: number, t: number, room: number, skipId: number): boolean {
+    const p = this.player;
+    const scale = TUNING.capsid.damageHitboxScale;
+    for (const o of this.creatures) {
+      if (!o.alive || o.id === skipId || this.boss?.intangible?.(o)) {
+        continue;
+      }
+      if (!o.species.hazard && o.r < this.edibleRadius()) {
+        continue;
+      }
+      if (len(x - o.x - o.vx * t, y - o.y - o.vy * t) < (p.r + o.r) * scale + room) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Lysis Wake's proof, swept: with relative motion the DASH left carries you out of this one body's far side;
+   * every tick of the DASH line from here to its end (the landing) is clear of every other body and inside the
+   * rim; and from the landing, at the DASH's exit speed, each of the held stick, neutral and reverse stays clear
+   * of every red body, this one included, for a fresh response time.
    */
   private wakeLanding(
     c: Creature,
@@ -2825,6 +2917,8 @@ export class Sim {
     dx: number,
     dy: number,
     remaining: number,
+    stickX: number,
+    stickY: number,
   ): { x: number; y: number; t: number } | null {
     const p = this.player;
     const scale = TUNING.capsid.damageHitboxScale;
@@ -2846,37 +2940,38 @@ export class Sim {
     if (t <= 0 || t > remaining) {
       return null;
     }
+    const room = p.r * MT.lysis.landingRoom;
+    const dt = 1 / 60;
+    for (let tau = 0; tau <= remaining + 1e-9; tau += dt) {
+      const x = px + dx * sp * tau;
+      const y = py + dy * sp * tau;
+      if (len(x, y) > this.arenaR - p.r - (tau >= remaining - dt ? room : 0)) {
+        return null;
+      }
+      if (!this.clearAt(x, y, tau, 0, c.id)) {
+        return null;
+      }
+    }
     const lx = px + dx * sp * remaining;
     const ly = py + dy * sp * remaining;
-    const room = p.r * MT.lysis.landingRoom;
-    if (len(lx, ly) > this.arenaR - p.r - room) {
-      return null;
-    }
     if (len(lx - c.x - c.vx * remaining, ly - c.y - c.vy * remaining) < h + room) {
       return null;
     }
-    const sx = lx - px;
-    const sy = ly - py;
-    const ss = sx * sx + sy * sy || 1;
-    for (const o of this.creatures) {
-      if (!o.alive || o === c || o.edible || this.boss?.intangible?.(o)) {
-        continue;
-      }
-      const hit = (p.r + o.r) * scale;
-      const k = clamp01(((o.x - px) * sx + (o.y - py) * sy) / ss);
-      if (len(px + sx * k - o.x, py + sy * k - o.y) < hit) {
-        return null;
-      }
-      const ox = o.x + o.vx * remaining;
-      const oy = o.y + o.vy * remaining;
-      if (len(lx - ox, ly - oy) < hit + room + len(o.vx, o.vy) * MT.lysis.response) {
-        return null;
-      }
+    const exit = this.topSpeed() * TUNING.lunge.exitMult;
+    const sticks: Array<readonly [number, number]> = [
+      [0, 0],
+      [-dx, -dy],
+    ];
+    if (len(stickX, stickY) >= 0.01) {
+      sticks.push([stickX, stickY]);
+    }
+    if (!this.routeClear(lx, ly, dx * exit, dy * exit, sticks, remaining, room)) {
+      return null;
     }
     return { x: lx, y: ly, t };
   }
 
-  /** One DASH contact, one outcome: a Bond when ready and aimed, else Lysis Wake's pass or deflect, else none. */
+  /** One DASH contact, one outcome: a Bond when ready and admitted, else Lysis Wake's pass or deflect, else none. */
   private dashOutcome(
     c: Creature,
     px: number,
@@ -2884,6 +2979,8 @@ export class Sim {
     dx: number,
     dy: number,
     remaining: number,
+    stickX: number,
+    stickY: number,
   ): DashPlan | null {
     if (!this.ordinaryBody(c)) {
       return null;
@@ -2893,19 +2990,22 @@ export class Sim {
     const e = len(ex, ey) || 1;
     const rimX = c.x + (ex / e) * c.r;
     const rimY = c.y + (ey / e) * c.r;
-    if (this.bondReady() && this.bondAim(c, px, py, dx, dy)) {
+    if (this.bondReady() && this.bondAdmits(c, px, py, dx, dy)) {
       return { kind: "bond", id: c.id, x: rimX, y: rimY, t: 0 };
     }
     if (!this.stats.lysis) {
       return null;
     }
-    const land = this.wakeLanding(c, px, py, dx, dy, remaining);
+    const land = this.wakeLanding(c, px, py, dx, dy, remaining, stickX, stickY);
     return land
       ? { kind: "pass", id: c.id, x: land.x, y: land.y, t: land.t }
       : { kind: "deflect", id: c.id, x: rimX, y: rimY, t: 0 };
   }
 
-  /** What a DASH pressed now along the current aim would do at its first red contact, for the body marks. */
+  /**
+   * What a DASH pressed now along the current aim would do at its first red contact, for the body marks; the
+   * press binds exactly this. Pounce meals on the way are skipped as meals; none is promised past the reach.
+   */
   dashPreview(): DashPlan | null {
     const p = this.player;
     const s = this.stats;
@@ -2922,10 +3022,11 @@ export class Sim {
     const sp = this.topSpeed() * TUNING.lunge.speedMult;
     const dur = TUNING.lunge.duration;
     const reach = sp * dur;
+    const meal = this.pounceRadius();
     let first: Creature | null = null;
     let firstS = Infinity;
     for (const c of this.creatures) {
-      if (!c.alive || c.edible || this.boss?.intangible?.(c)) {
+      if (!c.alive || this.boss?.intangible?.(c) || (!c.species.hazard && c.r < meal)) {
         continue;
       }
       const h = (p.r + c.r) * TUNING.capsid.damageHitboxScale;
@@ -2952,7 +3053,49 @@ export class Sim {
       aim.x,
       aim.y,
       dur - firstS / sp,
+      p.moveX,
+      p.moveY,
     );
+  }
+
+  /**
+   * The bound promise met its body: do what was shown, re-proved from here. A promise the world has since
+   * closed brakes off the near side, unhurt; it never turns into another outcome.
+   */
+  private keepPromise(c: Creature, nx: number, ny: number): void {
+    const p = this.player;
+    const m = this.mut;
+    const kind = m.planKind;
+    m.planId = 0;
+    if (!this.ordinaryBody(c)) {
+      this.wakeDeflect(c, nx, ny, kind);
+      return;
+    }
+    if (kind === "bond") {
+      if (this.bondReady() && this.bondAdmits(c, p.x, p.y, p.lungeDirX, p.lungeDirY)) {
+        this.latch(c);
+      } else {
+        this.wakeDeflect(c, nx, ny, kind);
+      }
+      return;
+    }
+    if (kind === "pass" && p.lungeActive > 0) {
+      const land = this.wakeLanding(
+        c,
+        p.x,
+        p.y,
+        p.lungeDirX,
+        p.lungeDirY,
+        p.lungeActive,
+        m.planStickX,
+        m.planStickY,
+      );
+      if (land) {
+        this.wakePass(c, { kind: "pass", id: c.id, x: land.x, y: land.y, t: land.t });
+        return;
+      }
+    }
+    this.wakeDeflect(c, nx, ny, kind);
   }
 
   private wakePass(c: Creature, plan: DashPlan): void {
@@ -2963,7 +3106,8 @@ export class Sim {
     this.emit({ type: "lysisWake", id: c.id, x: p.x, y: p.y, lx: plan.x, ly: plan.y });
   }
 
-  private wakeDeflect(c: Creature, nx: number, ny: number): void {
+  /** The safe near-side bounce: Wake's deflect, or a promise the world closed after the press. */
+  private wakeDeflect(c: Creature, nx: number, ny: number, kind: DashPlan["kind"]): void {
     const p = this.player;
     const m = this.mut;
     p.lungeActive = 0;
@@ -2972,7 +3116,13 @@ export class Sim {
     p.vy = -ny * bounce;
     m.quietId = c.id;
     m.quietUntil = this.time + MT.lysis.quietAfter + 0.05;
-    this.emit({ type: "lysisDeflect", id: c.id, x: p.x + nx * p.r, y: p.y + ny * p.r });
+    const x = p.x + nx * p.r;
+    const y = p.y + ny * p.r;
+    this.emit(
+      kind === "deflect"
+        ? { type: "lysisDeflect", id: c.id, x, y }
+        : { type: "dashBrake", id: c.id, x, y, promised: kind },
+    );
   }
 
   private latch(c: Creature): void {
@@ -3037,6 +3187,10 @@ export class Sim {
       (p.moveX * Math.cos(m.latchAngle) + p.moveY * Math.sin(m.latchAngle)) / steer >= t.peel
     ) {
       this.releaseLatch("peel");
+      return;
+    }
+    if (!this.peelClear(host, Math.cos(m.latchAngle), Math.sin(m.latchAngle), dt)) {
+      this.releaseLatch("done");
       return;
     }
     m.latchT -= dt;
@@ -3265,17 +3419,13 @@ export class Sim {
     if (m.adrenalineCd > 0 || p.invuln > 0 || p.lungeInvuln > 0 || m.latchId !== 0) {
       return;
     }
-    const special = p.lungeActive > 0 && m.dashSpent !== m.dashId;
     let best: Creature | undefined;
     let bestT: number = MT.adrenaline.lookahead;
     for (const c of this.creatures) {
       if (!c.alive || c.edible) {
         continue;
       }
-      if (
-        special &&
-        this.dashOutcome(c, p.x, p.y, p.lungeDirX, p.lungeDirY, p.lungeActive) !== null
-      ) {
+      if (c.id === m.planId && this.time <= m.planUntil) {
         continue;
       }
       const dx = c.x - p.x;

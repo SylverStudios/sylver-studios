@@ -287,3 +287,217 @@ describe("DASH arbitration", () => {
     expect(first.bonded || special[0].type !== "latch").toBe(true);
   });
 });
+
+interface Body {
+  at: [number, number];
+  r: number;
+  species?: string;
+  v?: [number, number];
+  live?: boolean;
+  mode?: number;
+}
+
+interface Trial {
+  hz?: number;
+  stage?: string;
+  held?: number;
+  seconds?: number;
+  cooldown?: number;
+  cover?: boolean;
+}
+
+/** SLOP-19's controlled DASH trials on king-repo#171 (dash-171.mts): one press along +x, then a held stick. */
+function trial(cards: Array<string>, bodies: Array<Body>, o: Trial = {}) {
+  const hz = o.hz ?? 60;
+  const sim = new Sim({ seed: 1, stageId: o.stage, view: { x: -150, y: -100, w: 300, h: 200 } });
+  sim.graceEnabled = false;
+  sim.clearCreatures();
+  sim.drainEvents();
+  for (const id of cards) {
+    sim.applyMutation(id);
+  }
+  aim(sim, 1, 0);
+  sim.mut.parasiteCd = o.cooldown ?? 0;
+  const made = bodies.map((b) => {
+    const c = sim.debugSpawn(b.species ?? "amoeba", b.at[0], b.at[1], b.r);
+    c.vx = b.v?.[0] ?? 0;
+    c.vy = b.v?.[1] ?? 0;
+    c.stun = b.live ? 0 : 999;
+    if (b.mode !== undefined) {
+      c.mode = b.mode;
+      c.timer = 1;
+    }
+    const gate = sim.stageThreats?.gate;
+    if (gate) {
+      gate.cue.start(c.id, sim.time - gate.hidden - 2);
+      gate.seen.add(c.id);
+    }
+    return c;
+  });
+  if (o.cover) {
+    sim.setControlZones([{ x: 0.62, y: 0.5, r: 0.15 }]);
+  }
+  const ids = made.map((c) => c.id);
+  const preview = sim.dashPreview();
+  const events: Array<SimEvent> = [];
+  const steps = Math.round(hz * (o.seconds ?? 0.9));
+  for (let i = 0; i < steps && sim.player.alive; i++) {
+    sim.step(1 / hz, { moveX: i === 0 ? 1 : (o.held ?? 1), moveY: 0, lunge: i === 0 });
+    events.push(...sim.drainEvents());
+  }
+  const kinds = events.flatMap((e) => (SPECIAL.has(e.type) || e.type === "hit" ? [e.type] : []));
+  return { sim, preview, events, kinds, made, ids };
+}
+
+describe("king-repo#171 review: the promise is the outcome", () => {
+  it("proves a pass's exit momentum: a cell just past the landing turns the promise into a deflect, at any frame rate", () => {
+    for (const hz of [20, 33, 48, 60]) {
+      const r = trial(
+        ["lysis"],
+        [
+          { at: [26, 0], r: 14 },
+          { at: [111, 0], r: 14 },
+        ],
+        {
+          hz,
+          held: -1,
+          seconds: 0.41,
+        },
+      );
+      expect(r.preview?.kind, `${hz} Hz`).toBe("deflect");
+      expect(r.kinds, `${hz} Hz`).toEqual(["lysisDeflect"]);
+    }
+    const open = trial(["lysis"], [{ at: [26, 0], r: 14 }], { held: -1, seconds: 0.9 });
+    expect(open.preview?.kind).toBe("pass");
+    expect(open.kinds).toEqual(["lysisWake"]);
+  });
+
+  it("keeps a promised Bond or deflect at the end of the DASH: never a hit on the last tick", () => {
+    for (const hz of [20, 33, 48, 60]) {
+      const bond = trial(["parasite"], [{ at: [103, 0], r: 14 }], { hz, seconds: 0.4 });
+      expect(bond.preview?.kind, `${hz} Hz`).toBe("bond");
+      expect(bond.kinds, `${hz} Hz`).toEqual(["latch"]);
+    }
+    const deflect = trial(["lysis"], [{ at: [105, 0], r: 14 }], { seconds: 0.32 });
+    expect(deflect.preview?.kind).toBe("deflect");
+    expect(deflect.kinds).toEqual(["lysisDeflect"]);
+  });
+
+  it("binds the outcome at the press: a Bond re-arming mid-flight does not take a promised pass", () => {
+    const r = trial(["parasite", "lysis"], [{ at: [40, 0], r: 16 }], { cooldown: 0.025 });
+    expect(r.preview?.kind).toBe("pass");
+    expect(r.kinds).toEqual(["lysisWake"]);
+    expect(r.made[0].bonded).toBe(false);
+  });
+
+  it("binds the target at the press: with no mark shown, no later or crossing body is latched", () => {
+    const graze = trial(
+      ["parasite"],
+      [
+        { at: [27, 19], r: 14 },
+        { at: [61, 0], r: 16 },
+      ],
+    );
+    expect(graze.preview).toBeNull();
+    expect(graze.kinds).not.toContain("latch");
+    const crossing = trial(["parasite"], [{ at: [60, 22], r: 20, v: [0, -60] }]);
+    expect(crossing.preview).toBeNull();
+    expect(crossing.kinds).not.toContain("latch");
+  });
+
+  it("shows a meal as a meal: Apex Predator's pounce on the cell is not read as a Bond", () => {
+    const r = trial(["parasite", "lysis", "apex"], [{ at: [32, 0], r: 12 }]);
+    expect(r.preview).toBeNull();
+    expect(r.events.some((e) => e.type === "eat" && e.id === r.ids[0])).toBe(true);
+    expect(r.kinds.filter((k) => k !== "hit")).toEqual([]);
+  });
+
+  it("brakes a promise the world closes after the press instead of switching outcome", () => {
+    const sim = quietSim(["parasite", "lysis"]);
+    const c = still(sim, sim.debugSpawn("amoeba", 40, 0, 16));
+    expect(sim.dashPreview()?.kind).toBe("bond");
+    stepN(sim, 1, { moveX: 1, moveY: 0, lunge: true });
+    c.mode = 2;
+    const events = stepN(sim, 20, { moveX: 1, moveY: 0, lunge: false });
+    expect(
+      events.filter((e) => SPECIAL.has(e.type) || e.type === "dashBrake").map((e) => e.type),
+    ).toEqual(["dashBrake"]);
+    expect(events.some((e) => e.type === "hit")).toBe(false);
+    expect(c.bonded).toBe(false);
+  });
+});
+
+describe("king-repo#171 review: Bond's admission and peel", () => {
+  it("does not offer or take a cell under the thumb controls", () => {
+    const r = trial(["parasite"], [{ at: [40, 0], r: 20 }], { cover: true });
+    expect(r.preview).toBeNull();
+    expect(r.kinds).not.toContain("latch");
+  });
+
+  it("does not offer or take a cell mid-attack: a chasing Lymphocyte", () => {
+    const r = trial(
+      ["parasite"],
+      [{ at: [50, 0], r: 20, species: "lymphocyte", live: true, mode: 2 }],
+      {
+        stage: "vein",
+        seconds: 0.2,
+      },
+    );
+    expect(r.preview).toBeNull();
+    expect(r.kinds).not.toContain("latch");
+  });
+
+  it("does not offer a Bond whose held-stick peel is not clear", () => {
+    const r = trial(
+      ["parasite"],
+      [
+        { at: [40, 0], r: 20 },
+        { at: [5, -23], r: 15, v: [0, 34] },
+      ],
+      { held: 0, seconds: 0.6 },
+    );
+    expect(r.preview).toBeNull();
+    expect(r.kinds).not.toContain("latch");
+  });
+
+  it("breaks at once on a hit while latched and pays only what was drained", () => {
+    const sim = quietSim(["parasite"]);
+    const host = still(sim, sim.debugSpawn("amoeba", 40, 0, 20));
+    const events = dash(sim, 1, 0, 0);
+    for (let i = 0; i < 30 && sim.mut.latchId === 0; i++) {
+      events.push(...stepN(sim, 1, idle));
+    }
+    expect(sim.mut.latchId).toBe(host.id);
+    stepN(sim, 6, idle);
+    while (sim.player.lungeInvuln > 0) {
+      stepN(sim, 1, idle);
+    }
+    expect(sim.mut.latchId).toBe(host.id);
+    const before = host.r * host.r;
+    expect(sim.hurtPlayer(sim.player.x, sim.player.y - 30)).toBe(true);
+    const after = stepN(sim, 1, idle);
+    expect(sim.mut.latchId).toBe(0);
+    expect(after.some((e) => e.type === "unlatch")).toBe(true);
+    stepN(sim, 30, idle);
+    expect(host.r * host.r).toBeCloseTo(before, 6);
+    expect(1 - before / 400).toBeLessThan(MT.parasite.drain);
+  });
+
+  it("lets go when its peel route closes while attached", () => {
+    const sim = quietSim(["parasite"]);
+    sim.godMode = true;
+    const host = still(sim, sim.debugSpawn("amoeba", 40, 0, 20));
+    dash(sim, 1, 0, 0);
+    for (let i = 0; i < 30 && sim.mut.latchId === 0; i++) {
+      stepN(sim, 1, idle);
+    }
+    expect(sim.mut.latchId).toBe(host.id);
+    const p = sim.player;
+    const intruder = sim.debugSpawn("amoeba", p.x - 60, p.y, 15);
+    intruder.stun = 999;
+    intruder.vx = 0;
+    const events = stepN(sim, 2, idle);
+    expect(events.some((e) => e.type === "unlatch")).toBe(true);
+    expect(sim.mut.latchId).toBe(0);
+  });
+});
