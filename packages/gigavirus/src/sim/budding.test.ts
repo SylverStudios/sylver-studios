@@ -47,6 +47,16 @@ function dash(sim: Sim, bite = true): Array<SimEvent> {
   return events.concat(stepN(sim, 3, { moveX: 1, moveY: 0, lunge: false }));
 }
 
+/** Held food at an offset from where you come to rest after the DASH, in your radii. */
+function near(sim: Sim, dx: number, dy: number, r = 3, sp = "coccus"): Creature {
+  const p = sim.player;
+  while (Math.hypot(p.vx, p.vy) > 5) {
+    sim.step(dt, idle);
+    sim.drainEvents();
+  }
+  return held(sim.debugSpawn(sp, p.x + dx * p.r, p.y + dy * p.r, r));
+}
+
 function budProcs(sim: Sim): Record<string, number> {
   return sim.procs.snapshot().cards.budding ?? {};
 }
@@ -78,24 +88,27 @@ describe("Budding", () => {
 
   it("catches calm food once and pays it once, only when it comes home", () => {
     const sim = quietSim(["budding"]);
-    const food = [
-      held(sim.debugSpawn("coccus", -30, 30, 3)).id,
-      held(sim.debugSpawn("coccus", -40, -30, 3)).id,
-    ];
     const events = dash(sim);
+    const food = [near(sim, -2, 2.5).id, near(sim, -3, -2.5).id];
     const caught: Array<number> = [];
-    let massAtLastCatch = 0;
     let returned: SimEvent | undefined;
+    let paidStep = 0;
+    let unpaidSteps = 0;
     for (let i = 0; i < 900 && !returned; i++) {
+      const before = sim.player.mass;
       for (const e of stepN(sim, 1)) {
         events.push(e);
         if (e.type === "budCatch") {
           caught.push(e.id);
-          massAtLastCatch = sim.player.mass;
         }
         if (e.type === "budReturn") {
           returned = e;
         }
+      }
+      if (returned) {
+        paidStep = sim.player.mass - before;
+      } else if (sim.player.mass > before + 1e-9) {
+        unpaidSteps++;
       }
     }
     expect(caught).toEqual(expect.arrayContaining(food));
@@ -105,17 +118,18 @@ describe("Budding", () => {
     expect(returned?.type === "budReturn" && returned.catches).toBe(caught.length);
     const gain = returned?.type === "budReturn" ? returned.gain : 0;
     expect(gain).toBeGreaterThan(0);
-    expect(sim.player.mass).toBeCloseTo(massAtLastCatch + gain, 6);
+    expect(paidStep).toBeCloseTo(gain, 3);
+    expect(unpaidSteps).toBe(0);
     expect(budProcs(sim)).toMatchObject({ spawns: 1, catches: caught.length, returns: 1 });
     expect(sim.budOut()).toBe(false);
   });
 
   it("goes home after 3 catches", () => {
     const sim = quietSim(["budding"]);
-    for (let i = 0; i < 5; i++) {
-      held(sim.debugSpawn("coccus", -30 - 12 * i, 30, 2.5));
-    }
     dash(sim);
+    for (let i = 0; i < 5; i++) {
+      near(sim, -2 - 0.6 * i, 2.5, 2.5);
+    }
     const events = stepN(sim, 900);
     const ret = events.find((e) => e.type === "budReturn");
     expect(ret?.type === "budReturn" && ret.catches).toBe(MT.budding.catches);
@@ -124,10 +138,10 @@ describe("Budding", () => {
 
   it("never takes a body mid-attack, the Pup's claim, or food you are steering at", () => {
     const sim = quietSim(["budding"]);
-    const busy = held(sim.debugSpawn("coccus", -30, 30, 3));
-    busy.telegraph = 5;
-    const reserved = held(sim.debugSpawn("coccus", -40, -30, 3));
     dash(sim);
+    const busy = near(sim, -2, 2.5);
+    busy.telegraph = 5;
+    const reserved = near(sim, -3, -2.5);
     sim.mut.pupClaim = reserved.id;
     const events = stepN(sim, 120);
     expect(events.some((e) => e.type === "budCatch")).toBe(false);
@@ -136,8 +150,8 @@ describe("Budding", () => {
     );
 
     const mine = quietSim(["budding"]);
-    const prey = held(mine.debugSpawn("coccus", 140, 0, 3));
     dash(mine);
+    const prey = near(mine, 0, 4);
     const p = mine.player;
     const toward = (): SimInput => ({ moveX: prey.x - p.x, moveY: prey.y - p.y, lunge: false });
     const chase = stepN(mine, 60, toward);
@@ -146,9 +160,9 @@ describe("Budding", () => {
 
   it("is lost, unpaid, when the feed ends", () => {
     const sim = quietSim(["budding"]);
-    held(sim.debugSpawn("coccus", -30, 30, 3));
     dash(sim);
-    const events = stepN(sim, 40);
+    near(sim, -2, 2.5);
+    const events = stepN(sim, 60);
     expect(events.some((e) => e.type === "budCatch")).toBe(true);
     const mass = sim.player.mass;
     sim.setPlayerRadius(sim.stage.criticalRadius + 1);
@@ -162,9 +176,9 @@ describe("Budding", () => {
 
   it("starts no helper chain: a catch fires no Payload, Pup claim or second bud", () => {
     const sim = quietSim(["budding", "payload", "pup"]);
-    held(sim.debugSpawn("amoeba", -30, 30, 15));
-    held(sim.debugSpawn("amoeba", -10, 60, 16.5));
     dash(sim);
+    near(sim, -2.5, 2, 15, "amoeba");
+    near(sim, -1, 3.5, 16.5, "amoeba");
     const events = stepN(sim, 300);
     expect(events.some((e) => e.type === "budCatch")).toBe(true);
     expect(events.some((e) => e.type === "payload")).toBe(false);

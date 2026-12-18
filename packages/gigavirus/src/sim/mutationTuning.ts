@@ -144,8 +144,13 @@ export const MUTATION_TUNING = {
     /** It never races your approach: a cell you steer at past this deflection within this cone stays yours. */
     stick: 0.2,
     cone: Math.PI / 6,
+    /** Food this close to your rim, in your radii, is yours to take. */
+    yours: 1,
     /** A bud that has not reached you this long after it turned home is lost. */
     homeLimit: 5,
+    /** It forages only within this many of your radii, so you see it work; with nothing to catch it keeps beside you at `idle`. */
+    leash: 5,
+    idle: 2.5,
   },
   rush: {
     /** Speed bonus while you steer at a primed target. */

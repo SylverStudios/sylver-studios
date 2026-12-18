@@ -3198,8 +3198,8 @@ export class Sim {
   }
 
   /**
-   * What a bud may catch: calm, on-screen, ordinary food that no boss owns, that the Pup has not reserved, and
-   * that you are not already going for (steering at it, or nearer it than the bud).
+   * What a bud may catch: calm, on-screen, ordinary food near you that no boss owns, that the Pup has not reserved,
+   * and that you are not already going for (steering at it, or about to touch it).
    */
   private budPrey(c: Creature): boolean {
     const m = this.mut;
@@ -3213,6 +3213,9 @@ export class Sim {
     const dx = c.x - p.x;
     const dy = c.y - p.y;
     const d = len(dx, dy) || 1;
+    if (d - c.r > MT.budding.leash * p.r) {
+      return false;
+    }
     const stick = len(p.moveX, p.moveY);
     if (
       stick >= MT.budding.stick &&
@@ -3220,7 +3223,7 @@ export class Sim {
     ) {
       return false;
     }
-    return d - p.r > len(c.x - m.budX, c.y - m.budY);
+    return d - c.r - p.r > p.r * MT.budding.yours;
   }
 
   private stepBud(dt: number): void {
@@ -3256,6 +3259,16 @@ export class Sim {
         if (len(target.x - m.budX, target.y - m.budY) <= target.r + r) {
           this.budCatch(target);
         }
+      } else {
+        const ax = m.budX - p.x;
+        const ay = m.budY - p.y;
+        const ad = len(ax, ay) || 1;
+        const keep = p.r * MT.budding.idle;
+        this.budSwim(
+          p.x + (ax / ad) * keep,
+          p.y + (ay / ad) * keep,
+          this.topSpeed() * MT.budding.speed * dt,
+        );
       }
       if (m.budCatches >= MT.budding.catches || m.budLife <= 0) {
         m.budLife = 0;
