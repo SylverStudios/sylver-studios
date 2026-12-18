@@ -310,6 +310,13 @@ export class ProcLog {
     }
   }
 
+  /** Budding: a bud left at a DASH's takeoff, a cell it caught, its paid return, or a bud lost with what it carried. */
+  bud(k: "spawns" | "catches" | "returns" | "lost", n = 1): void {
+    if (this.enabled) {
+      this.cardBump("budding", k, n);
+    }
+  }
+
   /** Lytic Payload rippled from a big meal and flipped this many cells. */
   payloadRipple(flipped: number): void {
     if (this.enabled) {

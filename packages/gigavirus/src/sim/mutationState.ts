@@ -57,6 +57,18 @@ export interface MutationState {
   pupScrapGain: number;
   pupScrapLife: number;
   /** Outgrowth Rush: the primed target (0 for none) and the time left on it. */
+  /** Budding: where this DASH took off, the bud (life 0 for none), what it is chasing and the catches it carries. */
+  budTakeoffX: number;
+  budTakeoffY: number;
+  budTakeoffDash: number;
+  budX: number;
+  budY: number;
+  budLife: number;
+  budHome: boolean;
+  budHomeT: number;
+  budTarget: number;
+  budCatches: number;
+  budCargo: number;
   rushId: number;
   rushT: number;
   /** Big Game: a smaller personal meal primed the next big one. */
@@ -119,6 +131,17 @@ export function newMutationState(): MutationState {
     pupScrapY: 0,
     pupScrapGain: 0,
     pupScrapLife: 0,
+    budTakeoffX: 0,
+    budTakeoffY: 0,
+    budTakeoffDash: -1,
+    budX: 0,
+    budY: 0,
+    budLife: 0,
+    budHome: false,
+    budHomeT: 0,
+    budTarget: 0,
+    budCatches: 0,
+    budCargo: 0,
     rushId: 0,
     rushT: 0,
     bigPrimed: false,

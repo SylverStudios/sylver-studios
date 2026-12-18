@@ -6,6 +6,7 @@ import {
   depthOpen,
   depthUnlock,
   featForMutation,
+  featMutations,
   featProgress,
 } from "../../sim/meta/feats.ts";
 import { strainById } from "../../sim/meta/strains.ts";
@@ -663,10 +664,12 @@ export class CodexScene extends Phaser.Scene {
     const meta = services.save.data.meta;
     let changed = false;
     for (const f of FEATS) {
-      const key = `mut:${f.unlocks}`;
-      if (meta.feats.includes(f.id) && !meta.seenUnlocks.includes(key)) {
-        meta.seenUnlocks.push(key);
-        changed = true;
+      for (const id of featMutations(f)) {
+        const key = `mut:${id}`;
+        if (meta.feats.includes(f.id) && !meta.seenUnlocks.includes(key)) {
+          meta.seenUnlocks.push(key);
+          changed = true;
+        }
       }
     }
     if (changed) {

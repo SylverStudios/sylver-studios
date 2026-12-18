@@ -46,13 +46,16 @@ function spawnAmoeba(sim: Sim): void {
   sim.debugSpawn("amoeba", 330, 70, 45).age = 10;
 }
 
+/** The draft pool these replays were recorded on: before Budding joined it. */
+const REPLAY_BLOCKED: ReadonlySet<string> = new Set(["budding"]);
+
 function playDish(
   seed: number,
   seconds: number,
   each: (sim: Sim) => boolean | void,
   zones: ReadonlyArray<ViewZone> = [],
 ): Sim {
-  const sim = new Sim({ seed, stageId: "dish" });
+  const sim = new Sim({ seed, stageId: "dish", blocked: REPLAY_BLOCKED });
   sim.setControlZones(zones);
   while (sim.time < seconds && sim.phase === "feed" && sim.player.alive) {
     sim.setView(viewFor(sim, 0.46));

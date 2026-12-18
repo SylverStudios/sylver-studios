@@ -57,8 +57,13 @@ interface Flight {
 /** Flies the skill-1 bot through the Dish, taking the first card at each level. */
 /** A save still in the Dish has not met the Colony, so the cards that open on meeting her stay closed. */
 const NOT_MET_COLONY: ReadonlySet<string> = new Set(["tail", "pup"]);
-/** The draft pool these flights were recorded on: before Lytic Payload and Outgrowth Rush joined it. */
-const REPLAY_BLOCKED: ReadonlySet<string> = new Set([...NOT_MET_COLONY, "payload", "rush"]);
+/** The draft pool these flights were recorded on: before Lytic Payload, Outgrowth Rush and Budding joined it. */
+const REPLAY_BLOCKED: ReadonlySet<string> = new Set([
+  ...NOT_MET_COLONY,
+  "payload",
+  "rush",
+  "budding",
+]);
 
 function fly(
   seed: number,

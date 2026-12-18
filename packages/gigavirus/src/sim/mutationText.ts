@@ -146,6 +146,7 @@ const VALUES = new Map<string, ValueFn>([
         : [],
   ],
   ["rush", (n) => (n > 0 ? [["Rush speed", pct(MT.rush.boost)]] : [])],
+  ["budding", (n) => (n > 0 ? [["Bud catches", `${MT.budding.catches}`]] : [])],
   ["regen", (n) => (n > 0 ? [["Heal 1 every", `${solo("regen", n).regenEvery} eats`]] : [])],
   ["chain", (n) => (n > 0 ? [["Burst chance", pct(solo("chain", n).chainChance, false)]] : [])],
   ["second_wind", (n) => [["Lunge charges", `${solo("second_wind", n).lungeCharges}`]]],

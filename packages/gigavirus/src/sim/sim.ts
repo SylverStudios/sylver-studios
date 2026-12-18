@@ -269,6 +269,8 @@ export class Sim {
   private readonly shrunkAt = new Map<number, number>();
   /** Cells Lytic Payload shrank since the last edibility pass: their flips never count toward the growth ripple. */
   private readonly payloadFlipped = new Set<number>();
+  /** Biomass a bud's return paid since the last edibility pass: flips only it caused never trigger a proc. */
+  private budPaid = 0;
   /** The claim you just ate yourself, so the pup's drop of it is not logged twice. */
   private pupWon = 0;
   /** Outgrowth Rush: cells that just turned edible on screen, and when; and the ones already primed once. */
@@ -1637,6 +1639,9 @@ export class Sim {
     }
     p.lungeCharges--;
     this.run.lunges++;
+    this.mut.budTakeoffX = p.x;
+    this.mut.budTakeoffY = p.y;
+    this.mut.budTakeoffDash = this.run.lunges;
     this.emit({ type: "lunge", dirX: p.lungeDirX, dirY: p.lungeDirY });
   }
 
@@ -2557,6 +2562,9 @@ export class Sim {
         p.alive = false;
         p.capsid = 0;
         this.phase = "dead";
+        if (this.budOut()) {
+          this.loseBud();
+        }
         if (c) {
           c.stun = Math.max(c.stun, TUNING.capsid.killerHold);
           c.vx = 0;
@@ -3171,6 +3179,183 @@ export class Sim {
     }
   }
 
+  /** A bud is out: foraging, or swimming home with what it caught. */
+  budOut(): boolean {
+    return this.mut.budLife > 0 || this.mut.budHome;
+  }
+
+  /** Budding: the first bite of a feed DASH leaves one bud at the spot the DASH took off from. */
+  private spawnBud(): void {
+    const m = this.mut;
+    m.budX = m.budTakeoffX;
+    m.budY = m.budTakeoffY;
+    m.budLife = MT.budding.forage;
+    m.budHome = false;
+    m.budHomeT = 0;
+    m.budTarget = 0;
+    m.budCatches = 0;
+    m.budCargo = 0;
+    this.procs.bud("spawns");
+    this.emit({ type: "budSpawn", x: m.budX, y: m.budY });
+  }
+
+  /**
+   * What a bud may catch: calm, on-screen, ordinary food near you that no boss owns, that the Pup has not reserved,
+   * and that you are not already going for (steering at it, or about to touch it).
+   */
+  private budPrey(c: Creature): boolean {
+    const m = this.mut;
+    const p = this.player;
+    if (!this.isPrey(c) || !this.ordinaryCell(c) || !this.seen(c) || this.committed(c)) {
+      return false;
+    }
+    if (c.r >= this.edibleRadius() || c.id === m.pupClaim || this.bossBody(c)) {
+      return false;
+    }
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    const d = len(dx, dy) || 1;
+    if (d - c.r > MT.budding.leash * p.r) {
+      return false;
+    }
+    const stick = len(p.moveX, p.moveY);
+    if (
+      stick >= MT.budding.stick &&
+      (p.moveX * dx + p.moveY * dy) / (stick * d) >= Math.cos(MT.budding.cone)
+    ) {
+      return false;
+    }
+    return d - c.r - p.r > p.r * MT.budding.yours;
+  }
+
+  private stepBud(dt: number): void {
+    const m = this.mut;
+    const p = this.player;
+    if (!this.budOut()) {
+      return;
+    }
+    if (this.phase !== "feed" || !p.alive || !this.stats.budding) {
+      this.loseBud();
+      return;
+    }
+    const r = p.r * MT.budding.size;
+    if (!m.budHome) {
+      m.budLife = Math.max(0, m.budLife - dt);
+      let target = m.budTarget !== 0 ? this.byId.get(m.budTarget) : undefined;
+      if (target && !this.budPrey(target)) {
+        target = undefined;
+      }
+      if (!target) {
+        let best = Infinity;
+        for (const c of this.creatures) {
+          const d = len(c.x - m.budX, c.y - m.budY) - c.r;
+          if (d < best && this.budPrey(c)) {
+            best = d;
+            target = c;
+          }
+        }
+      }
+      m.budTarget = target?.id ?? 0;
+      if (target) {
+        this.budSwim(target.x, target.y, this.topSpeed() * MT.budding.speed * dt);
+        if (
+          len(target.x - m.budX, target.y - m.budY) <= target.r + r &&
+          target.r < this.edibleRadius()
+        ) {
+          this.budCatch(target);
+        }
+      } else {
+        const ax = m.budX - p.x;
+        const ay = m.budY - p.y;
+        const ad = len(ax, ay) || 1;
+        const keep = p.r * MT.budding.idle;
+        this.budSwim(
+          p.x + (ax / ad) * keep,
+          p.y + (ay / ad) * keep,
+          this.topSpeed() * MT.budding.speed * dt,
+        );
+      }
+      if (m.budCatches >= MT.budding.catches || m.budLife <= 0) {
+        m.budLife = 0;
+        m.budHome = true;
+        m.budHomeT = 0;
+        m.budTarget = 0;
+      }
+      return;
+    }
+    m.budHomeT += dt;
+    this.budSwim(p.x, p.y, this.topSpeed() * MT.budding.homeSpeed * dt);
+    if (len(p.x - m.budX, p.y - m.budY) <= p.r + r) {
+      this.budReturn();
+    } else if (m.budHomeT >= MT.budding.homeLimit) {
+      this.loseBud();
+    }
+  }
+
+  private budSwim(x: number, y: number, step: number): void {
+    const m = this.mut;
+    const d = len(x - m.budX, y - m.budY);
+    if (d <= step) {
+      m.budX = x;
+      m.budY = y;
+    } else {
+      m.budX += ((x - m.budX) / d) * step;
+      m.budY += ((y - m.budY) / d) * step;
+    }
+  }
+
+  /** The bud takes a cell whole: it leaves the dish now and pays you once, when the bud comes home. */
+  private budCatch(c: Creature): void {
+    const m = this.mut;
+    m.budCargo += c.r * c.r * this.efficiency() * this.stats.biomassMult * MT.budding.pay;
+    m.budCatches++;
+    m.budTarget = 0;
+    this.procs.bud("catches");
+    this.emit({ type: "budCatch", id: c.id, x: c.x, y: c.y, r: c.r, species: c.species.id });
+    this.despawn(c);
+  }
+
+  private budReturn(): void {
+    const m = this.mut;
+    const p = this.player;
+    const gain = m.budCargo;
+    const catches = m.budCatches;
+    this.clearBud();
+    if (catches === 0) {
+      this.emit({ type: "budReturn", x: p.x, y: p.y, gain: 0, catches: 0 });
+      return;
+    }
+    const prevR = p.r;
+    p.mass += gain;
+    p.r = Math.sqrt(p.mass);
+    if (!this.growthLocked()) {
+      p.xp += gain;
+    }
+    this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
+    this.budPaid += gain;
+    this.procs.bud("returns");
+    this.emit({ type: "budReturn", x: m.budX, y: m.budY, gain, catches });
+    this.emit({ type: "grow", r: p.r, prevR });
+  }
+
+  private loseBud(): void {
+    const m = this.mut;
+    const catches = m.budCatches;
+    this.clearBud();
+    this.procs.bud("lost");
+    this.emit({ type: "budLost", x: m.budX, y: m.budY, catches });
+  }
+
+  private clearBud(): void {
+    const m = this.mut;
+    m.budLife = 0;
+    m.budHome = false;
+    m.budHomeT = 0;
+    m.budTarget = 0;
+    m.budCatches = 0;
+    m.budCargo = 0;
+  }
+
   /** The first bite of a feed DASH: the pup springs toward it, unpaid, and (trial only) a scrap may wait there. */
   private pupBite(c: Creature): void {
     const m = this.mut;
@@ -3252,6 +3437,7 @@ export class Sim {
       return;
     }
     this.stepPup(dt);
+    this.stepBud(dt);
     this.stepRush(dt);
     this.stepSymbiosis();
     this.stepHunger(dt);
@@ -3314,6 +3500,17 @@ export class Sim {
     }
     if (s.pup && meal.firstPounce && meal.ordinary && this.player.alive) {
       this.pupBite(c);
+    }
+    if (
+      s.budding &&
+      meal.firstPounce &&
+      meal.ordinary &&
+      this.player.alive &&
+      this.phase === "feed" &&
+      !this.budOut() &&
+      m.budTakeoffDash === this.run.lunges
+    ) {
+      this.spawnBud();
     }
     if (
       s.payloadRank > 0 &&
@@ -4395,6 +4592,10 @@ export class Sim {
     const edibleR = this.edibleRadius();
     const pounceR = this.pounceRadius();
     const grew = edibleR > this.prevEdibleR + 1e-6;
+    const withoutBud =
+      this.budPaid > 0
+        ? Math.sqrt(Math.max(0, this.player.mass - this.budPaid)) * this.stats.edibleMult
+        : edibleR;
     let flipsToEdible = 0;
     for (const c of this.creatures) {
       if (!c.alive) {
@@ -4408,6 +4609,10 @@ export class Sim {
         c.edible = edible;
         if (emitFlips && c.age > 0.05) {
           this.emit({ type: "flip", id: c.id, edible });
+          if (edible && !fed && c.r >= withoutBud) {
+            c.pounceable = pounceable;
+            continue;
+          }
           if (edible && this.stats.pup) {
             this.pupNotice(c, grew);
           }
@@ -4425,6 +4630,7 @@ export class Sim {
       this.emit({ type: "ripple", count: flipsToEdible });
     }
     this.payloadFlipped.clear();
+    this.budPaid = 0;
     this.prevEdibleR = edibleR;
   }
 

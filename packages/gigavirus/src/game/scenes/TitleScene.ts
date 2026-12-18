@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { STAGES } from "../../sim/stages.ts";
 import { DishBackground } from "../render/background.ts";
 import { affordableGenes } from "../../sim/meta/genes.ts";
-import { FEATS } from "../../sim/meta/feats.ts";
+import { FEATS, featMutations } from "../../sim/meta/feats.ts";
 import { activeModifiers } from "../../sim/meta/resistance.ts";
 import { strainById } from "../../sim/meta/strains.ts";
 import { run } from "../run.ts";
@@ -315,7 +315,9 @@ export class TitleScene extends Phaser.Scene {
 
     const affordable = affordableGenes(meta);
     const newMutation = FEATS.some(
-      (f) => meta.feats.includes(f.id) && !meta.seenUnlocks.includes(`mut:${f.unlocks}`),
+      (f) =>
+        meta.feats.includes(f.id) &&
+        featMutations(f).some((id) => !meta.seenUnlocks.includes(`mut:${id}`)),
     );
     const menu: Array<[string, () => void, string | undefined]> = [
       ["GENE BANK", () => this.go("GeneBank"), affordable > 0 ? `${affordable} READY` : undefined],
