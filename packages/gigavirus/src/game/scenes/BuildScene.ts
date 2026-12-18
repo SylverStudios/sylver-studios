@@ -1,6 +1,5 @@
 import Phaser from "phaser";
 import { mutationCardText, strainById, strainTierKey } from "../../sim/meta/strains.ts";
-import type { Rarity } from "../../sim/mutations.ts";
 import { buildContext, heldBuild } from "../../sim/mutationText.ts";
 import type { HeldMutation } from "../../sim/mutationText.ts";
 import { runStrain } from "../meta.ts";
@@ -8,20 +7,17 @@ import { bodyPortrait } from "../render/bodyParts.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { MenuView } from "../ui/menuView.ts";
+import { LINE_HEIGHT } from "../ui/font.ts";
+import { iconTierFrame, tierPips } from "../ui/tierFrame.ts";
+import { TIER } from "../ui/tiers.ts";
 import { COLORS, nine, pixelText } from "../ui/widgets.ts";
-
-const NAME_COLOR: Record<Rarity, number> = {
-  common: COLORS.white,
-  rare: COLORS.rare,
-  epic: COLORS.epic,
-  legendary: COLORS.legendary,
-  evolution: COLORS.evolution,
-};
 
 type Mode = "full" | "compact" | "dense";
 
 /** The build portrait's frame in ui pixels; the body inside is drawn at its 21 px master radius. */
 const PORTRAIT = 56;
+/** The pip column before a text-only row's name, in ui px: four pips and a gap. */
+const DENSE_PIPS = 18;
 
 const MODES: ReadonlyArray<Mode> = ["full", "compact", "dense"];
 
@@ -190,13 +186,22 @@ export class BuildScene extends Phaser.Scene {
     const stack = h.def.maxStacks > 1 ? `  ${h.stacks}/${h.def.maxStacks}` : "";
     const label = `${h.def.name.toUpperCase()}${stack}`;
     if (mode === "dense") {
-      const line = pixelText(this, 0, 0, h.value ? `${label}:  ${h.value}` : label, {
-        color: NAME_COLOR[h.def.rarity],
+      const col = DENSE_PIPS * u;
+      const line = pixelText(this, col, 0, h.value ? `${label}:  ${h.value}` : label, {
+        color: TIER[h.def.rarity].light,
         originX: 0,
         originY: 0,
-        maxWidth: colW * u,
+        maxWidth: colW * u - col,
       });
-      return { root: this.add.container(0, 0, [line]), h: line.height };
+      const pips = tierPips(
+        this,
+        0,
+        Math.min(line.height, LINE_HEIGHT * line.scaleY) / 2,
+        h.def.rarity,
+        u,
+        1.5,
+      );
+      return { root: this.add.container(0, 0, [pips.g, line]), h: line.height };
     }
     const iconScale = Math.max(1, Math.round(u * 0.5));
     const iconW = 32 * iconScale;
@@ -209,12 +214,13 @@ export class BuildScene extends Phaser.Scene {
     const textW = colW * u - tx - 4 * u;
     const name = pixelText(this, tx, 4 * u, label, {
       bold: true,
-      color: NAME_COLOR[h.def.rarity],
+      color: TIER[h.def.rarity].light,
       originX: 0,
       originY: 0,
       maxWidth: textW,
     });
-    const parts: Array<Phaser.GameObjects.GameObject> = [panel, icon, name];
+    const frame = iconTierFrame(this, 4 * u + iconW / 2, 4 * u + iconW / 2, iconW, h.def.rarity, u);
+    const parts: Array<Phaser.GameObjects.GameObject> = [panel, frame, icon, name];
     let y = name.y + name.height + 2 * u;
     if (h.value) {
       const value = pixelText(this, tx, y, h.value, {

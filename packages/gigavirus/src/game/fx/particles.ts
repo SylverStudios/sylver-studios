@@ -19,6 +19,9 @@ export interface ParticleSpec {
   gravityY?: number;
   stretch?: number;
   fadeIn?: number;
+  /** Sheet frames to loop through at \`fps\` (1 = a still image). */
+  frames?: number;
+  fps?: number;
 }
 
 interface Particle {
@@ -37,6 +40,8 @@ interface Particle {
   stretch: number;
   fadeIn: number;
   texW: number;
+  frames: number;
+  fps: number;
 }
 
 export class Particles {
@@ -65,12 +70,13 @@ export class Particles {
       }
     }
     const tex = spec.tex ?? "fx.dot4";
+    const frame = (spec.frames ?? 1) > 1 ? 0 : undefined;
     let img = this.free.pop();
     if (!img) {
-      img = this.scene.add.image(0, 0, tex);
+      img = this.scene.add.image(0, 0, tex, frame);
       this.layer.add(img);
     } else {
-      img.setTexture(tex);
+      img.setTexture(tex, frame);
       img.setVisible(true);
     }
     const texW = img.frame.width || 1;
@@ -97,6 +103,8 @@ export class Particles {
       stretch: spec.stretch ?? 0,
       fadeIn: spec.fadeIn ?? 0,
       texW,
+      frames: spec.frames ?? 1,
+      fps: spec.fps ?? 0,
     });
   }
 
@@ -153,6 +161,9 @@ export class Particles {
         if (p.spin !== 0) {
           img.rotation += p.spin * dt;
         }
+      }
+      if (p.frames > 1 && p.fps > 0) {
+        img.setFrame(Math.floor(p.age * p.fps) % p.frames);
       }
       const fade = p.fadeIn > 0 ? Math.min(1, p.age / p.fadeIn) : 1;
       img.setAlpha(p.alpha * fade * (t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4));
