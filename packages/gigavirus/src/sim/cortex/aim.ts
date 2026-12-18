@@ -1318,6 +1318,7 @@ export class CortexAim {
       }
     }
     const haste = host.creatureSpeed ?? 1;
+    const life = host.hazardLife ?? 1;
     const lines: Array<{
       arc: Arc | null;
       seg: Segment | null;
@@ -1415,7 +1416,7 @@ export class CortexAim {
           }
         }
         for (const o of bodies) {
-          if (o.species.hazard && t >= o.lifetime) {
+          if (o.species.hazard && t >= o.lifetime * life) {
             continue;
           }
           const tb = o.species.hazard ? t : Math.min(t, 1);

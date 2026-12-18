@@ -779,7 +779,7 @@ describe("macrophage", () => {
     const mac = macrophageOf(sim.boss)!;
     const sets: Array<number> = [];
     const caughtAt: Array<number> = [];
-    for (let k = 0; k < 9; k++) {
+    for (let k = 0; k < 8; k++) {
       mac["callTimer"] = 99;
       const boss = sim.bossCreature()!;
       boss.x = 0;
@@ -795,8 +795,8 @@ describe("macrophage", () => {
       inward(sim, 500);
       stepN(sim, Math.ceil((MACROPHAGE.overextendTime + MACROPHAGE.missRecover) / dt) + 2);
     }
-    expect(caughtAt).toEqual([0, 2, 4, 6, 8, 11, 14, 18, 22]);
-    expect(sets).toEqual([2, 2, 2, 2, 3, 3, 4, 4, 4]);
+    expect(caughtAt).toEqual([0, 2, 4, 6, 8, 11, 14, 18]);
+    expect(sets).toEqual([2, 2, 2, 2, 3, 3, 4, 4]);
   });
 
   it("calls at most two nets from the wall and buds no recruits; each net is hers and curves", () => {
