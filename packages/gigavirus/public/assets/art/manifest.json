@@ -1515,6 +1515,16 @@
     "loop": false
   },
   {
+    "key": "icon.mut.budding",
+    "file": "icon.mut.budding.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "icon.mut.pup",
     "file": "icon.mut.pup.png",
     "type": "image",
@@ -1950,6 +1960,16 @@
     "fps": 8,
     "loop": true,
     "bodyRadius": 10
+  },
+  {
+    "key": "fx.bud.pinch",
+    "file": "fx.bud.pinch.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 4,
+    "fps": 16,
+    "loop": false
   },
   {
     "key": "fx.pup.tether",
