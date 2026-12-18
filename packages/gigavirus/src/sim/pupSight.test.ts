@@ -1,5 +1,7 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
+import { BoardPilot } from "./boardPilot.ts";
+import { viewFor } from "./bot.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { Sim } from "./sim.ts";
 import type { Creature, SimInput } from "./types.ts";
@@ -132,5 +134,105 @@ describe("Phagocyte Pup first-sight trial", () => {
       expect(pupProcs(sim)).toMatchObject({ sight: 1, sightAssists: 1, "lost:player": 1 });
       expect(pupProcs(sim).sightEats).toBeUndefined();
     });
+  });
+});
+
+/** SLOP-19's #206 safety replays (handoffs/SLOP-19/pup-safety.mjs). */
+describe("first sight is safe: SLOP-19's #206 cases", () => {
+  it("never marks a body mid-attack, even one that is edible: a released Neutrophil lunge", async () => {
+    const { veinAttack } = await import("./veinBehaviors.ts");
+    const sim = new Sim({ seed: 7, stageId: "vein" });
+    const pilot = new BoardPilot(false);
+    sim.applyMutation("pup");
+    const step = (input?: SimInput): Array<SimEvent> => {
+      sim.setView(viewFor(sim, 0.5));
+      sim.step(dt, input ?? pilot.input(sim));
+      return sim.drainEvents();
+    };
+    let ev: Array<SimEvent> = [];
+    for (let f = 1; f <= 1800; f++) {
+      ev = step();
+    }
+    const lunge = ev.find((e) => e.type === "enemyLunge");
+    expect(lunge).toBeDefined();
+    const c = sim.creatureById(lunge!.type === "enemyLunge" ? lunge!.id : 0)!;
+    sim.setPlayerRadius(c.r * 1.01);
+    let attacking = 0;
+    for (let n = 0; n < 24; n++) {
+      const after = step(idle);
+      if (veinAttack(c) !== undefined) {
+        attacking++;
+        expect(after.some((e) => e.type === "pupClaim" && e.id === c.id)).toBe(false);
+        expect(sim.mut.pupClaim).not.toBe(c.id);
+      }
+    }
+    expect(attacking).toBeGreaterThan(10);
+  });
+
+  for (const when of ["mark", "catch"] as const) {
+    it(`drops the mark when a same-tick hit makes the cell too big, at the ${when}`, () => {
+      const sim = quietSim();
+      const p = sim.player;
+      const c = held(sim.debugSpawn("amoeba", 0, 118, 10.8));
+      const bad = held(sim.debugSpawn("rotifer", -85, 0, 15));
+      stepN(sim, 100);
+      sim.setPlayerRadius(11);
+      stepN(sim, 2);
+      c.y = 45;
+      const m = sim.mut;
+      let hit: Array<SimEvent> | undefined;
+      for (let k = 0; k < 90 && !hit; k++) {
+        const ready =
+          when === "mark"
+            ? k === 0
+            : m.pupGoing &&
+              Math.hypot(m.pupX - c.x, m.pupY - c.y) <=
+                p.r * 0.35 + c.r + (sim.topSpeed() * 1.25) / 60;
+        if (ready) {
+          p.invuln = 0;
+          bad.x = p.x - 10;
+          bad.y = p.y;
+        }
+        const events = stepN(sim, 1);
+        if (ready) {
+          hit = events;
+        }
+      }
+      expect(hit?.some((e) => e.type === "hit")).toBe(true);
+      expect(sim.edibleRadius()).toBeLessThan(10.8);
+      expect(
+        hit?.some((e) => (e.type === "pupClaim" || e.type === "pupEat") && e.id === c.id),
+      ).toBe(false);
+      expect(c.alive).toBe(true);
+      expect(m.pupClaim).toBe(0);
+    });
+  }
+
+  it("forgets a remembered flip when it turns red again, even while busy, and a Bud's return alone never re-arms it", () => {
+    const sim = quietSim();
+    const p = sim.player;
+    sim.applyMutation("budding");
+    sim.applyMutation("rush");
+    const a = held(sim.debugSpawn("amoeba", -50, 0, 10.1));
+    const b = held(sim.debugSpawn("amoeba", 0, 118, 10.6));
+    stepN(sim, 1);
+    sim.setPlayerRadius(11);
+    stepN(sim, 1);
+    expect(sim.mut.pupClaim).toBe(a.id);
+    expect(sim["pupSight"].has(b.id)).toBe(true);
+    p.invuln = 0;
+    sim.hurtPlayer(-30, 0);
+    stepN(sim, 1);
+    expect(b.edible).toBe(false);
+    expect(sim["pupSight"].has(b.id)).toBe(false);
+    sim["budCatch"](held(sim.debugSpawn("amoeba", 45, 20, 9)));
+    sim["budReturn"]();
+    stepN(sim, 1);
+    expect(b.edible).toBe(true);
+    expect(sim["pupSight"].has(b.id)).toBe(false);
+    a.x = -350;
+    b.y = 45;
+    const entered = stepN(sim, 30);
+    expect(entered.some((e) => e.type === "pupClaim" && e.id === b.id)).toBe(false);
   });
 });

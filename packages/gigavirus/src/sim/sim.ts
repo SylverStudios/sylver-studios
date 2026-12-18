@@ -15,9 +15,11 @@ import {
   debutRatio,
   firstOf,
   gateOf,
+  isHunter,
 } from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
+import { veinAttack } from "./veinBehaviors.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
 import { exitClear, rideClear } from "./exitTest.ts";
 import { VeinThreats } from "./veinThreats.ts";
@@ -3125,7 +3127,15 @@ export class Sim {
     let target = claimed;
     if (m.pupClaim !== 0) {
       const gone = !claimed || !claimed.alive || !claimed.edible || this.phase !== "feed";
-      if (gone || !this.ordinaryCell(claimed) || !this.seen(claimed) || this.committed(claimed)) {
+      const sightUnsafe =
+        claimed !== undefined && claimed.id === this.pupSightId && !this.pupSightSafe(claimed);
+      if (
+        gone ||
+        sightUnsafe ||
+        !this.ordinaryCell(claimed) ||
+        !this.seen(claimed) ||
+        this.committed(claimed)
+      ) {
         if (this.pupWon !== m.pupClaim) {
           this.procs.pupLost(gone ? "gone" : "unsafe");
         }
@@ -3380,6 +3390,19 @@ export class Sim {
   }
 
   /**
+   * What a first-sight mark needs, and keeps needing through the catch: edible against your live size this tick, and
+   * no attack in any state (telling, locked, alerted, chasing, lunging, firing, intercepting). Fleeing food is fine.
+   */
+  private pupSightSafe(c: Creature): boolean {
+    return (
+      c.r < this.edibleRadius() &&
+      !this.committed(c) &&
+      veinAttack(c) === undefined &&
+      !(c.mode !== 0 && isHunter(c.species))
+    );
+  }
+
+  /**
    * First-sight trial: the idle pup marks the nearest remembered flip the first time it is on screen, in reach, calm,
    * ordinary and not the cell you are steering at. Each flip is marked at most once.
    */
@@ -3401,7 +3424,7 @@ export class Sim {
         this.pupSight.delete(id);
         continue;
       }
-      if (!this.ordinaryCell(c) || !this.seen(c) || this.committed(c)) {
+      if (!this.ordinaryCell(c) || !this.seen(c) || !this.pupSightSafe(c)) {
         continue;
       }
       const dx = c.x - p.x;
@@ -4694,6 +4717,9 @@ export class Sim {
         c.edible = edible;
         if (emitFlips && c.age > 0.05) {
           this.emit({ type: "flip", id: c.id, edible });
+          if (!edible) {
+            this.pupSight.delete(c.id);
+          }
           if (edible && !fed && c.r >= withoutBud) {
             c.pounceable = pounceable;
             continue;
