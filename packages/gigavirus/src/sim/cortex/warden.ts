@@ -2,7 +2,7 @@ import { ARC_HITBOX, ArcPhase, ArcShape, arcContact } from "../arcs.ts";
 import type { Arc } from "../arcs.ts";
 import type { ApexBoss, BossDef, BossHost } from "../boss.ts";
 import { duelFrame, frameBoss, holdPan, keepInBox, usableBox } from "../camera/frame.ts";
-import type { HeldKeep } from "../camera/frame.ts";
+import type { BandBias, HeldKeep } from "../camera/frame.ts";
 import type { CameraRest } from "../camera/frame.ts";
 import { CAMERA_LEAD, CueClock, reactionBudget } from "../camera/reaction.ts";
 import { anchorFieldRadius } from "../fields.ts";
@@ -321,6 +321,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
   cast = 0;
   private locked = false;
   private lockedAt = 0;
+  /** The cast of the fight's first crossing pounce to lock: its teaching cues show strongest. */
+  private firstCross = 0;
   private lockWait = 0;
   /** The cast whose pounce last landed: each pounce pays at most once, and her body never hurts outside one. */
   private paid = 0;
@@ -785,6 +787,9 @@ export class WardenBoss implements ApexBoss, ArcTarget {
             this.blockPounce(host, c);
             break;
           }
+          if (this.bait?.called && this.firstCross === 0) {
+            this.firstCross = this.bait.cast;
+          }
           host.emit({ type: "attackLock", id: c.id });
           this.touchingAt(c);
         }
@@ -1108,6 +1113,26 @@ export class WardenBoss implements ApexBoss, ArcTarget {
 
   keepFrame(): HeldKeep | null {
     return this.lastHost ? this.keepOf(this.lastHost) : null;
+  }
+
+  bandBias(): BandBias | null {
+    const host = this.lastHost;
+    const c = host?.creatureById(this.id);
+    if (
+      !host ||
+      !c?.alive ||
+      this.holding() ||
+      this.state === State.PounceTelegraph ||
+      this.state === State.Pounce
+    ) {
+      return null;
+    }
+    return {
+      boss: { x: c.x, y: c.y, r: c.r },
+      box: this.keepOf(host).box,
+      pad: WARDEN.shownPad,
+      inner: WARDEN.heldPan.inner,
+    };
   }
 
   /** The camera holds still from her line's offer through its pounce, and through each cast's tell. */
@@ -2947,6 +2972,22 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     c.telegraph = 0;
     host.emit({ type: "bossZap", id: c.id, arc, paid: true, cast: this.cast, x, y });
     host.emit({ type: "bossShrink", id: c.id, r: c.r, x, y, self: true, lost });
+  }
+
+  /**
+   * Her crossing pounce from its lock to the end of its rush, as the teaching cues read it: the
+   * time it locked, her line, and whether it is the fight's first crossing to lock.
+   */
+  crossCue(): { at: number; arc: number; first: boolean } | null {
+    const bait = this.bait;
+    if (
+      !bait?.called ||
+      !this.locked ||
+      (this.state !== State.PounceTelegraph && this.state !== State.Pounce)
+    ) {
+      return null;
+    }
+    return { at: this.lockedAt, arc: bait.arc, first: bait.cast === this.firstCross };
   }
 
   /** Neurons and their links' bodies do the swimmer no harm while she is fought. */

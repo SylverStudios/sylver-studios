@@ -1,4 +1,4 @@
-import { keepInBox } from "./camera/frame.ts";
+import { belowBand, keepInBox } from "./camera/frame.ts";
 import { len } from "./math.ts";
 import type { Sim } from "./sim.ts";
 import type { SimInput, ViewRect } from "./types.ts";
@@ -75,7 +75,9 @@ export function viewFor(sim: Sim, aspect = 16 / 10): ViewRect {
   const w = short * Math.max(1, aspect);
   const h = short * Math.max(1, 1 / aspect);
   const cx = duel?.x ?? p.x + (duel?.ox ?? 0);
-  const cy = duel?.y ?? p.y + (duel?.oy ?? 0);
+  const band = sim.bossCreature()?.alive && duel?.x === undefined ? sim.boss?.bandBias?.() : null;
+  const cy0 = duel?.y ?? p.y + (duel?.oy ?? 0);
+  const cy = band ? belowBand(cx, cy0, w, h, band, p.y, p.r).y : cy0;
   const keep = sim.bossCreature()?.alive ? (duel?.keep ?? sim.boss?.keepFrame?.()) : null;
   const at = keep
     ? keepInBox(cx, cy, w, h, keep.box, p.x, p.y, p.r + keep.pad * w)
