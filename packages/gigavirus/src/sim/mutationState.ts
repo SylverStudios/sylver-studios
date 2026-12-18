@@ -8,12 +8,43 @@ export interface MutationState {
   latchLeft: number;
   latchAcc: number;
   latchChunk: number;
+  /** Host mass when the bond attached: the drain is a share of it. */
+  latchMass: number;
+  /** The one body and outcome the last DASH promised at its press, kept until this time; 0 for none. */
+  planId: number;
+  planKind: "bond" | "pass" | "deflect";
+  planUntil: number;
+  /** The stick held at that press, which the Wake proof's landing route must keep clear on. */
+  planStickX: number;
+  planStickY: number;
+  /** A body that cannot hurt you until you separate from it (a bond release or a Wake pass), by this time at most. */
+  quietId: number;
+  quietUntil: number;
+  /** The quiet body is solid but harmless until its time, even once you separate (a brake or deflect). */
+  quietHold: boolean;
   singularityCount: number;
   singularityT: number;
   overdrive: boolean;
   hungry: boolean;
   senseClosing: boolean;
   symbiosisLevel: number;
+  /** Fever: pores lit by spent DASHes; at MT.fever.heat the next one vents. */
+  feverHeat: number;
+  /** A Wake pass that pays once you separate on the far side of this body; 0 for none. */
+  passId: number;
+  /** The pass's DASH direction: it pays only once you are out on that side. */
+  passAx: number;
+  passAy: number;
+  /** Phagocyte Pup: where it swims, the one cell it claimed (0 for none), when, and whether it is going. */
+  pupX: number;
+  pupY: number;
+  pupClaim: number;
+  pupClaimAt: number;
+  /** The claim came from a shrink, not your own outgrowth. */
+  pupShrunk: boolean;
+  pupGoing: boolean;
+  /** You turned the stick toward the claim inside the head start and have kept it there. */
+  pupCommit: boolean;
   /** Big Game: a smaller personal meal primed the next big one. */
   bigPrimed: boolean;
 }
@@ -39,12 +70,32 @@ export function newMutationState(): MutationState {
     latchLeft: 0,
     latchAcc: 0,
     latchChunk: 1,
+    latchMass: 0,
+    planId: 0,
+    planKind: "deflect",
+    planUntil: 0,
+    planStickX: 0,
+    planStickY: 0,
+    quietId: 0,
+    quietUntil: 0,
+    quietHold: false,
     singularityCount: 0,
     singularityT: 0,
     overdrive: false,
     hungry: false,
     senseClosing: false,
     symbiosisLevel: 1,
+    feverHeat: 0,
+    passId: 0,
+    passAx: 0,
+    passAy: 0,
+    pupX: 0,
+    pupY: 0,
+    pupClaim: 0,
+    pupClaimAt: 0,
+    pupShrunk: false,
+    pupGoing: false,
+    pupCommit: false,
     bigPrimed: false,
   };
 }

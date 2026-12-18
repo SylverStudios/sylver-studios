@@ -285,7 +285,8 @@ export interface Creature {
   lastGraze: number;
   grazeArmed: boolean;
   lastSporeHit: number;
-  lastLysis: number;
+  /** Parasitic Bond attached to this body once; one attach per creature life. */
+  bonded: boolean;
   telegraph: number;
   telegraphKind: number;
   alert: number;
@@ -298,6 +299,20 @@ export interface Creature {
   slot: number;
   phase: number;
   vortex: number;
+}
+
+/** The one outcome a DASH contact resolves to: a Bond at the rim, a Lysis Wake pass to a proved landing, or a deflect. */
+export interface DashPlan {
+  kind: "bond" | "pass" | "deflect";
+  id: number;
+  /** The rim point for a bond or deflect; for a pass, the landing where the DASH ends. */
+  x: number;
+  y: number;
+  /** For a pass, seconds of DASH until clear of the body. */
+  t: number;
+  /** The DASH direction this outcome was proved along. */
+  ax: number;
+  ay: number;
 }
 
 export interface SimInput {

@@ -44,7 +44,9 @@ export class PlayerRenderer {
   private readonly spores: Array<Phaser.GameObjects.Image> = [];
   private readonly clones: Array<Phaser.GameObjects.Sprite> = [];
   private readonly seed: Phaser.GameObjects.Image;
-  private readonly stormGlow: Phaser.GameObjects.Image;
+  /** Fever's silhouette and its heat pores, children of the rotating root above the strain body. */
+  private readonly feverBody: Phaser.GameObjects.Sprite;
+  private readonly feverHeat: Phaser.GameObjects.Sprite;
   private readonly ghosts: Array<Ghost> = [];
   private ghostTimer = 0;
   readonly cosmetics: MutationCosmetics;
@@ -68,18 +70,17 @@ export class PlayerRenderer {
       .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(0x7d_ff_3a);
     this.auraGlow.setDepth(9989).setVisible(false);
-    this.stormGlow = scene.add
-      .image(0, 0, "fx.glow")
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(0x8f_f3_ff);
-    this.stormGlow.setDepth(10_002).setVisible(false);
     this.seed = scene.add.image(0, 0, "fx.seed").setDepth(10_003).setVisible(false);
     const art = services.art.get(strainTierKey(strain, 1));
     this.body = scene.add.sprite(0, 0, art.tex, 0);
-    this.root = scene.add.container(0, 0, [this.body]);
+    const fever = services.art.get("body.evo.fever");
+    const heat = services.art.get("body.evo.fever.heat");
+    this.feverBody = scene.add.sprite(0, 0, fever.tex, 0).setVisible(false);
+    this.feverHeat = scene.add.sprite(0, 0, heat.tex, 0).setVisible(false);
+    this.root = scene.add.container(0, 0, [this.body, this.feverBody, this.feverHeat]);
     this.root.setDepth(10_000);
     this.parts = new BodyParts(scene, this.root);
-    layer.add([this.glow, this.auraGlow, this.root, this.stormGlow, this.seed]);
+    layer.add([this.glow, this.auraGlow, this.root, this.seed]);
     this.setTier(1, false);
     this.cosmetics = new MutationCosmetics(scene, layer, this);
   }
@@ -115,6 +116,21 @@ export class PlayerRenderer {
 
   onHit(): void {
     this.hurt = 1;
+  }
+
+  private updateFever(on: boolean, heat: number, t: number): void {
+    this.feverBody.setVisible(on);
+    this.feverHeat.setVisible(on);
+    if (!on) {
+      return;
+    }
+    const native = this.bodyRadiusNative();
+    const fever = services.art.get("body.evo.fever");
+    const pores = services.art.get("body.evo.fever.heat");
+    this.feverBody.setFrame(Math.floor(t * fever.fps) % fever.frames);
+    this.feverBody.setScale(native / fever.bodyRadius);
+    this.feverHeat.setFrame(Math.min(heat, pores.frames - 1));
+    this.feverHeat.setScale(native / pores.bodyRadius);
   }
 
   bodyRadiusNative(): number {
@@ -191,15 +207,7 @@ export class PlayerRenderer {
       this.seed.setScale(Math.max(0.6, p.r * 0.06));
       this.seed.setRotation(a * 2);
     }
-    if (st.storm && this.visible) {
-      const charge = 1 - Math.max(0, p.stormTimer) / 20;
-      this.stormGlow.setVisible(true);
-      this.stormGlow.setPosition(x, y);
-      this.stormGlow.setScale((p.r * (2.4 + charge * 1.6)) / 64);
-      this.stormGlow.setAlpha(Math.pow(charge, 3) * (0.35 + 0.25 * Math.sin(t * 30)));
-    } else {
-      this.stormGlow.setVisible(false);
-    }
+    this.updateFever(st.fever && this.visible, sim.mut.feverHeat, t);
     this.updateGhosts(dt, p.lungeActive > 0, p.lungeInvuln > 0);
     this.cosmetics.update(sim, dt, x, y, moveAngle, t);
     this.parts.update(

@@ -25,7 +25,7 @@ export interface PlayerStats {
   cloneCount: number;
   dormant: boolean;
   apex: boolean;
-  storm: boolean;
+  fever: boolean;
   titan: boolean;
   chainChance: number;
   senseStacks: number;
@@ -37,6 +37,8 @@ export interface PlayerStats {
   draftBonus: number;
   overdrive: boolean;
   swarmCount: number;
+  tailRank: number;
+  pup: boolean;
   hunger: boolean;
   symbiosis: boolean;
 }
@@ -67,7 +69,7 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     cloneCount: s("mitosis"),
     dormant: s("dormant") > 0,
     apex: s("apex") > 0,
-    storm: s("storm") > 0,
+    fever: s("fever") > 0,
     titan: s("titan") > 0,
     chainChance: chain > 0 ? MT.chain.chance + MT.chain.chancePerStack * (chain - 1) : 0,
     senseStacks: sense,
@@ -83,6 +85,8 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     draftBonus: s("hypermutation"),
     overdrive: s("overdrive") > 0,
     swarmCount: s("swarm") > 0 ? MT.swarm.count : 0,
+    tailRank: s("tail"),
+    pup: s("pup") > 0,
     hunger: s("hunger") > 0,
     symbiosis: s("symbiosis") > 0,
   };

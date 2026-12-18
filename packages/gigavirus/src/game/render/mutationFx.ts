@@ -6,9 +6,6 @@ import type { Particles } from "../fx/particles.ts";
 
 const VIRION = 0xff_9e_f2;
 const VIRION_GLOW = 0xe0_3c_ff;
-const TENDRIL_DARK = 0x2a_08_30;
-const TENDRIL = 0xc8_3c_ff;
-const TENDRIL_LIGHT = 0xff_9e_f2;
 const VORTEX = 0x8a_5c_ff;
 
 export class MutationFx {
@@ -43,7 +40,6 @@ export class MutationFx {
     this.time += dt;
     this.g.clear();
     this.drawVirions(sim, dt, zoom);
-    this.drawTendril(sim, zoom, visible);
     this.drawSingularity(sim, zoom, visible);
   }
 
@@ -98,59 +94,6 @@ export class MutationFx {
         });
       }
     });
-  }
-
-  private drawTendril(sim: Sim, zoom: number, visible: boolean): void {
-    const m = sim.mut;
-    if (m.latchId === 0 || !visible) {
-      return;
-    }
-    const host = sim.creatureById(m.latchId);
-    if (!host || !host.alive) {
-      return;
-    }
-    const p = sim.player;
-    const dx = host.x - p.x;
-    const dy = host.y - p.y;
-    const d = len(dx, dy) || 1;
-    const ux = dx / d;
-    const uy = dy / d;
-    const sx = p.x + ux * p.r * 0.7;
-    const sy = p.y + uy * p.r * 0.7;
-    const ex = host.x - ux * host.r * 0.45;
-    const ey = host.y - uy * host.r * 0.45;
-    const segs = 12;
-    const amp = p.r * 0.22;
-    const pts: Array<Phaser.Math.Vector2> = [];
-    for (let i = 0; i <= segs; i++) {
-      const k = i / segs;
-      const wave = Math.sin(k * Math.PI) * Math.sin(this.time * 16 - k * 7) * amp;
-      pts.push(
-        new Phaser.Math.Vector2(sx + (ex - sx) * k - uy * wave, sy + (ey - sy) * k + ux * wave),
-      );
-    }
-    const g = this.g;
-    const minW = 1.5 / zoom;
-    g.lineStyle(Math.max(minW * 2, p.r * 0.44), TENDRIL_DARK, 0.85);
-    g.strokePoints(pts);
-    g.lineStyle(Math.max(minW * 1.4, p.r * 0.28), TENDRIL, 1);
-    g.strokePoints(pts);
-    g.lineStyle(Math.max(minW, p.r * 0.07), TENDRIL_LIGHT, 0.9);
-    g.strokePoints(pts);
-    const drain = 1 - Math.max(0, m.latchT) / MUTATION_TUNING.parasite.latchTime;
-    for (let b = 0; b < 4; b++) {
-      const s = (this.time * 2.4 + b / 4) % 1;
-      const idx = Math.min(segs, Math.floor((1 - s) * segs));
-      const pt = pts[idx];
-      if (!pt) {
-        continue;
-      }
-      g.fillStyle(0xff_f0_fc, 0.95);
-      g.fillCircle(pt.x, pt.y, Math.max(minW, p.r * (0.1 + 0.08 * Math.sin(s * Math.PI))));
-    }
-    const pulse = 0.5 + 0.5 * Math.sin(this.time * 20);
-    g.lineStyle(Math.max(minW, p.r * 0.08), TENDRIL_LIGHT, 0.5 + 0.4 * pulse);
-    g.strokeCircle(ex, ey, p.r * (0.28 + 0.12 * pulse + 0.2 * drain));
   }
 
   private drawSingularity(sim: Sim, zoom: number, visible: boolean): void {

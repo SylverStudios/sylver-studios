@@ -21,6 +21,7 @@ import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
 import { exitClear, rideClear } from "./exitTest.ts";
 import { VeinThreats } from "./veinThreats.ts";
+import { ARC_HITBOX, ArcPhase, arcTouches } from "./arcs.ts";
 import { cortexArenaOf } from "./cortex/arena.ts";
 import { CortexThreats, cortexThreatsOf } from "./cortex/threats.ts";
 import { Feast } from "./feast.ts";
@@ -60,6 +61,7 @@ import type { StageTwist, TwistHost, Vec2 } from "./twists.ts";
 import type {
   BehaviorId,
   Creature,
+  DashPlan,
   SimInput,
   SpeciesDef,
   StageDef,
@@ -95,7 +97,6 @@ export interface PlayerState {
   frenzyT: number;
   eatsSinceRegen: number;
   dormantUsed: boolean;
-  stormTimer: number;
   onWall: boolean;
   moveX: number;
   moveY: number;
@@ -162,7 +163,10 @@ type ChainRule = "ruleFirstPounce" | "ruleBig" | "ruleNoHelper" | "ruleNoKid" | 
 
 const SPILL_LIFETIME = 14;
 /** Shrink sources held to the secondary-shrink budget. */
-const CAPPED_SHRINK: ReadonlySet<string> = new Set(["chain", "spore"]);
+const CAPPED_SHRINK: ReadonlySet<string> = new Set(["chain", "spore", "tail"]);
+
+/** Bodies that are never ordinary food for a helper or a fork: Colony nodules and buds, Cortex anchors and sparks. */
+const NOT_ORDINARY: ReadonlySet<string> = new Set(["nodule", "bud", "arclink", "spark"]);
 
 function blankCreature(species: SpeciesDef): Creature {
   return {
@@ -193,7 +197,7 @@ function blankCreature(species: SpeciesDef): Creature {
     lastGraze: 0,
     grazeArmed: false,
     lastSporeHit: 0,
-    lastLysis: 0,
+    bonded: false,
     telegraph: 0,
     telegraphKind: 0,
     alert: 0,
@@ -258,6 +262,8 @@ export class Sim {
   readonly procs: ProcLog;
   /** Bodies a Chain virion shrank: eating one never rolls Chain again. */
   private readonly chainKids = new Set<number>();
+  /** When each body last lost mass to a shrink or drain: a flip that soon after is the shrink's. */
+  private readonly shrunkAt = new Map<number, number>();
   /** Per-body trailing windows of secondary shrink (see MT.shrinkCap). */
   private readonly shrinkWindows = new Map<number, TrailingLoss>();
   /** The Lunge whose first meal has been eaten (run.lunges at the time). */
@@ -308,6 +314,9 @@ export class Sim {
   private viewV: Vec2 = { x: 0, y: 0 };
   private viewAt: { x: number; y: number; t: number } | null = null;
   private cardCheck: ((c: Creature) => boolean) | null = null;
+  /** The DASH outcome the body showed at the end of the last step, which the next press buys unless re-aimed. */
+  shown: DashPlan | null = null;
+  private shownAt = -Infinity;
   boss: ApexBoss | null = null;
   private feast: Feast | null = null;
   readonly twist: StageTwist | null;
@@ -412,7 +421,6 @@ export class Sim {
       frenzyT: 0,
       eatsSinceRegen: 0,
       dormantUsed: false,
-      stormTimer: 20,
       onWall: false,
       moveX: 0,
       moveY: 0,
@@ -791,6 +799,7 @@ export class Sim {
       this.announceThreats();
     }
     this.compact();
+    this.dashPreview();
   }
 
   /** A feed swimmer the stage calls out before showing stays veiled until its species' own callout: nothing of it is drawn, not even an edge mark. */
@@ -1592,7 +1601,20 @@ export class Sim {
 
   private startLunge(): void {
     const p = this.player;
-    const aim = this.lungeAim();
+    const m = this.mut;
+    const now = this.lungeAim();
+    const shown = this.time - this.shownAt <= 0.1 ? this.shown : null;
+    const kept = shown !== null && now.x * shown.ax + now.y * shown.ay >= Math.cos(MT.lysis.reaim);
+    const plan = kept ? shown : this.previewPlan();
+    m.planId = plan?.id ?? 0;
+    m.planKind = plan?.kind ?? "deflect";
+    m.planUntil = this.time + TUNING.lunge.duration + MT.lysis.promiseGrace;
+    m.planStickX = p.moveX;
+    m.planStickY = p.moveY;
+    if (plan && plan.id === m.quietId) {
+      m.quietId = 0;
+    }
+    const aim = kept ? { x: shown.ax, y: shown.ay } : now;
     p.lungeDirX = aim.x;
     p.lungeDirY = aim.y;
     p.lungeActive = TUNING.lunge.duration;
@@ -2164,12 +2186,7 @@ export class Sim {
     const s = this.stats;
     const edibleR = this.currentEdibleRadius();
     const grazeGap = TUNING.graze.gapBase + TUNING.graze.gapPerRadius * p.r;
-    const chemoBase = s.chemotaxisRange > 0 ? s.chemotaxisRange * p.r + CHEMOTAXIS_REACH : 0;
-    const chemoRange = !this.mut.overdrive
-      ? chemoBase
-      : chemoBase > 0
-        ? chemoBase * MT.overdrive.chemotaxis
-        : CHEMOTAXIS_BASE_RANGE * p.r + CHEMOTAXIS_REACH;
+    const chemoRange = this.chemotaxisRange();
     const auraRange = 2.2 * p.r;
     const sporeR = this.spores.length > 0 ? this.spores[0].r : 0;
     this.grazeHolding = false;
@@ -2269,13 +2286,64 @@ export class Sim {
     this.emit({ type: "graze", id: c.id, x: c.x, y: c.y, score: bonus });
   }
 
-  private contactDanger(c: Creature, d: number, dx: number, dy: number): void {
+  /** How far Chemotaxis draws small prey in, or 0 without it. */
+  chemotaxisRange(): number {
     const p = this.player;
     const s = this.stats;
+    const base = s.chemotaxisRange > 0 ? s.chemotaxisRange * p.r + CHEMOTAXIS_REACH : 0;
+    if (!this.mut.overdrive) {
+      return base;
+    }
+    return base > 0
+      ? base * MT.overdrive.chemotaxis
+      : CHEMOTAXIS_BASE_RANGE * p.r + CHEMOTAXIS_REACH;
+  }
+
+  /** The prey Chemotaxis is drawing in nearest you, for the whiskers to bend toward. */
+  chemotaxisPrey(): Creature | null {
+    const range = this.chemotaxisRange();
+    const p = this.player;
+    if (range <= 0) {
+      return null;
+    }
+    let best: Creature | null = null;
+    let bestD = range;
+    for (const c of this.creatures) {
+      if (!c.alive || !c.edible || c.species.hazard || c.r >= p.r * 0.4 || isBossPart(c.species)) {
+        continue;
+      }
+      const d = len(c.x - p.x, c.y - p.y);
+      if (d < bestD && d > 1) {
+        bestD = d;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  private contactDanger(c: Creature, d: number, dx: number, dy: number): void {
+    const p = this.player;
     const nx = d > 0 ? dx / d : 1;
     const ny = d > 0 ? dy / d : 0;
-    if (c.id === this.mut.latchId) {
+    const m = this.mut;
+    if (c.id === m.latchId) {
       return;
+    }
+    if (c.id === m.quietId) {
+      if (this.time < m.quietUntil) {
+        if (m.quietHold) {
+          const hit = (p.r + c.r) * TUNING.capsid.damageHitboxScale;
+          p.x = c.x - nx * hit;
+          p.y = c.y - ny * hit;
+          const inward = p.vx * nx + p.vy * ny;
+          if (inward > 0) {
+            p.vx -= nx * inward;
+            p.vy -= ny * inward;
+          }
+        }
+        return;
+      }
+      m.quietId = 0;
     }
     if (!c.species.hazard && this.huntActive() && !this.fedBoss(c)) {
       const push = Math.max(len(c.vx, c.vy), this.topSpeed() * 0.8);
@@ -2284,24 +2352,8 @@ export class Sim {
       c.stun = Math.max(c.stun, 0.35);
       return;
     }
-    if (s.lysis && p.lungeActive > 0 && !c.species.hazard && !this.bossBody(c)) {
-      if (this.time - c.lastLysis < 0.4) {
-        return;
-      }
-      c.lastLysis = this.time;
-      const frac = 0.15 * (c.species.shrinkResist ?? 1);
-      const lost = c.r * c.r * frac;
-      c.r = Math.sqrt(c.r * c.r - lost);
-      this.spawnShed(c, lost, 4);
-      p.lungeActive = 0;
-      const bounce = this.topSpeed() * 1.1;
-      p.vx = -nx * bounce;
-      p.vy = -ny * bounce;
-      p.invuln = Math.max(p.invuln, 0.35);
-      this.emit({ type: "lysisBite", id: c.id, x: p.x + nx * p.r, y: p.y + ny * p.r });
-      return;
-    }
-    if (this.tryLatch(c)) {
+    if (c.id === m.planId && this.time <= m.planUntil) {
+      this.keepPromise(c, nx, ny);
       return;
     }
     if (
@@ -2399,6 +2451,9 @@ export class Sim {
   ): void {
     const p = this.player;
     const s = this.stats;
+    if (this.mut.latchId !== 0) {
+      this.releaseLatch("break");
+    }
     const contact = {
       nx,
       ny,
@@ -2516,7 +2571,7 @@ export class Sim {
     const before = c.r * c.r;
     const lost = before * this.stats.auraRate * resist * dt;
     c.r = Math.sqrt(Math.max(0, before - lost));
-    this.shrinkWindow(c.id).add(this.time, before, c.r * c.r);
+    this.noteShrink(c, before, c.r * c.r);
     this.procs.drain(c, before, c.r * c.r, this.time);
     c.shedAcc += lost;
     const moteR = Math.max(2.5, Math.min(5, c.r * 0.3));
@@ -2540,12 +2595,17 @@ export class Sim {
     }
     const before = c.r * c.r;
     c.r *= 1 - f;
-    this.shrinkWindow(c.id).add(this.time, before, c.r * c.r);
+    this.noteShrink(c, before, c.r * c.r);
     this.procs.shrink(c, source, before, c.r * c.r, this.time);
     this.emit({ type: "shrink", id: c.id, x: c.x, y: c.y, amount: f, source });
     if (c.r < 2.2) {
       this.dissolve(c, source);
     }
+  }
+
+  private noteShrink(c: Creature, before: number, after: number): void {
+    this.shrinkWindow(c.id).add(this.time, before, after);
+    this.shrunkAt.set(c.id, this.time);
   }
 
   private shrinkWindow(id: number): TrailingLoss {
@@ -2783,32 +2843,167 @@ export class Sim {
         p.frenzy = 0;
       }
     }
-    if (this.stats.storm) {
-      p.stormTimer -= dt;
-      if (p.stormTimer <= 0) {
-        p.stormTimer = 20;
-        this.nova();
-      }
-    }
   }
 
-  private nova(): void {
-    const v = this.view;
+  /** Phage Tail: one fork from the eaten cell into the nearest red cells in reach, a small mass share each. */
+  private tailFork(meal: Creature): void {
     const p = this.player;
     const edibleR = this.currentEdibleRadius();
-    for (const c of this.creatures) {
-      if (!c.alive || c.species.behavior === "spill") {
-        continue;
-      }
-      if (c.x + c.r < v.x || c.x - c.r > v.x + v.w || c.y + c.r < v.y || c.y - c.r > v.y + v.h) {
-        continue;
-      }
-      if (!c.species.hazard && c.r < edibleR) {
-        continue;
-      }
-      this.shrinkCreature(c, 0.2, "nova");
+    const reach = MT.tail.reach * p.r;
+    const near = this.creatures
+      .filter((c) => c !== meal && this.ordinaryCell(c) && c.r >= edibleR && this.seen(c))
+      .map((c) => ({ c, d: len(c.x - meal.x, c.y - meal.y) - c.r }))
+      .filter((o) => o.d <= reach)
+      .sort((a, b) => a.d - b.d || a.c.id - b.c.id)
+      .slice(0, MT.tail.targets);
+    if (near.length === 0) {
+      return;
     }
-    this.emit({ type: "nova", x: p.x, y: p.y });
+    const mass = MT.tail.shrink[Math.min(this.stats.tailRank, MT.tail.shrink.length) - 1];
+    const frac = 1 - Math.sqrt(1 - mass);
+    for (const { c } of near) {
+      this.shrinkCreature(c, frac, "tail");
+    }
+    this.emit({
+      type: "tailFork",
+      x: meal.x,
+      y: meal.y,
+      targets: near.map(({ c }) => ({ id: c.id, x: c.x, y: c.y })),
+    });
+  }
+
+  /** Fever: the first meal of a spent DASH heats one pore; with all lit, the next one vents instead. */
+  private feverPounce(): void {
+    const m = this.mut;
+    if (m.feverHeat >= MT.fever.heat) {
+      m.feverHeat = 0;
+      this.vent();
+      return;
+    }
+    m.feverHeat++;
+    const p = this.player;
+    this.emit({ type: "feverHeat", heat: m.feverHeat, x: p.x, y: p.y });
+  }
+
+  /** The local vent: ordinary threats near you shrink; edible prey, hazards, Apexes and bosses are spared. */
+  private vent(): void {
+    const p = this.player;
+    const edibleR = this.currentEdibleRadius();
+    const reach = MT.fever.ventRadius * p.r;
+    for (const c of this.creatures) {
+      if (!this.ventable(c) || c.r < edibleR) {
+        continue;
+      }
+      if (len(c.x - p.x, c.y - p.y) - c.r > reach) {
+        continue;
+      }
+      this.shrinkCreature(c, MT.fever.ventShrink, "fever");
+    }
+    this.emit({ type: "feverVent", x: p.x, y: p.y, r: reach });
+  }
+
+  /** A red cell just turned to food: the Pup claims a shrink's flip in reach, or else your latest outgrowth. */
+  private pupNotice(c: Creature, grew: boolean): void {
+    const p = this.player;
+    const m = this.mut;
+    const shrunk = this.time - (this.shrunkAt.get(c.id) ?? -Infinity) <= MT.pup.flipWindow;
+    if ((!shrunk && !grew) || this.phase !== "feed" || !this.ordinaryCell(c) || !this.seen(c)) {
+      return;
+    }
+    if (len(c.x - p.x, c.y - p.y) - c.r > MT.pup.reach * p.r) {
+      return;
+    }
+    if (m.pupClaim !== 0 && (m.pupGoing || (m.pupShrunk && !shrunk))) {
+      return;
+    }
+    m.pupClaim = c.id;
+    m.pupClaimAt = this.time;
+    m.pupShrunk = shrunk;
+    m.pupGoing = false;
+    m.pupCommit = false;
+    this.emit({ type: "pupClaim", id: c.id, x: c.x, y: c.y, shrunk });
+  }
+
+  /** On screen and not veiled: the only cells the Tail forks into or the Pup claims. */
+  private seen(c: Creature): boolean {
+    return touchesView(this.view, c.x, c.y, c.r) && !this.veiled(c);
+  }
+
+  /** Where the pup rests: on its tether behind your rear rim. */
+  pupHome(): Vec2 {
+    const p = this.player;
+    const sp = len(p.vx, p.vy);
+    const hx = sp > 1 ? p.vx / sp : p.aimX;
+    const hy = sp > 1 ? p.vy / sp : p.aimY;
+    return { x: p.x - hx * p.r * MT.pup.home, y: p.y - hy * p.r * MT.pup.home };
+  }
+
+  private stepPup(dt: number): void {
+    const m = this.mut;
+    const p = this.player;
+    if (!this.stats.pup) {
+      return;
+    }
+    const target = m.pupClaim !== 0 ? this.byId.get(m.pupClaim) : undefined;
+    if (
+      m.pupClaim !== 0 &&
+      (!target ||
+        !target.alive ||
+        !target.edible ||
+        this.phase !== "feed" ||
+        !touchesView(this.view, target.x, target.y, target.r))
+    ) {
+      m.pupClaim = 0;
+      m.pupGoing = false;
+    }
+    const home = this.pupHome();
+    if (m.pupX === 0 && m.pupY === 0) {
+      m.pupX = home.x;
+      m.pupY = home.y;
+    }
+    let goal = home;
+    if (target && m.pupClaim !== 0) {
+      const waited = this.time - m.pupClaimAt;
+      if (!m.pupGoing) {
+        const dx = target.x - p.x;
+        const dy = target.y - p.y;
+        const d = len(dx, dy) || 1;
+        const closing = (p.vx * dx + p.vy * dy) / d > this.topSpeed() * 0.3;
+        const stick = len(p.moveX, p.moveY);
+        const aimed =
+          stick >= MT.pup.commitStick &&
+          (p.moveX * dx + p.moveY * dy) / (stick * d) >= Math.cos(MT.pup.commitCone);
+        m.pupCommit = aimed && (m.pupCommit || waited < MT.pup.headStart);
+        if ((waited >= MT.pup.headStart && !closing && !m.pupCommit) || waited >= MT.pup.maxWait) {
+          m.pupGoing = true;
+          this.emit({ type: "pupGo", id: target.id });
+        }
+      }
+      if (m.pupGoing) {
+        goal = target;
+      }
+    }
+    const step = this.topSpeed() * MT.pup.speed * dt;
+    const gx = goal.x - m.pupX;
+    const gy = goal.y - m.pupY;
+    const gd = len(gx, gy);
+    if (gd <= step) {
+      m.pupX = goal.x;
+      m.pupY = goal.y;
+    } else {
+      m.pupX += (gx / gd) * step;
+      m.pupY += (gy / gd) * step;
+    }
+    if (
+      target &&
+      m.pupGoing &&
+      len(target.x - m.pupX, target.y - m.pupY) <= target.r + p.r * MT.pup.size
+    ) {
+      m.pupClaim = 0;
+      m.pupGoing = false;
+      this.emit({ type: "pupEat", id: target.id, x: target.x, y: target.y });
+      this.eat(target, true, m.pupX, m.pupY, MT.pup.pay);
+    }
   }
 
   isPrey(c: Creature): boolean {
@@ -2833,6 +3028,7 @@ export class Sim {
     if (!this.player.alive) {
       return;
     }
+    this.stepPup(dt);
     this.stepSymbiosis();
     this.stepHunger(dt);
     this.stepLatch(dt);
@@ -2888,6 +3084,12 @@ export class Sim {
       if (fired) {
         this.chainBurst(c.x, c.y);
       }
+    }
+    if (s.tailRank > 0 && meal.firstPounce && meal.ordinary && this.player.alive) {
+      this.tailFork(c);
+    }
+    if (s.fever && meal.firstPounce && meal.ordinary) {
+      this.feverPounce();
     }
     if (s.singularity && m.singularityT <= 0 && !meal.helper) {
       m.singularityCount++;
@@ -3035,31 +3237,537 @@ export class Sim {
     this.emit({ type: "hungerTick", stacks: p.frenzy });
   }
 
-  private tryLatch(c: Creature): boolean {
+  /** A body a DASH may spend its one special contact on: ordinary, red, not a pounce meal, and no part of a boss fight. */
+  private ordinaryBody(c: Creature): boolean {
+    return (
+      !c.species.hazard &&
+      !c.edible &&
+      c.r >= this.pounceRadius() &&
+      this.phase === "feed" &&
+      !this.bossBody(c) &&
+      !this.fedPart(c) &&
+      !(this.boss?.owns?.(c.id) ?? false) &&
+      !isBossPart(c.species) &&
+      !isApex(c.species)
+    );
+  }
+
+  /** What a Tail fork may shrink or the Pup may claim: an ordinary cell, never a nodule, bud, anchor or spark. */
+  private ordinaryCell(c: Creature): boolean {
+    return this.ventable(c) && !NOT_ORDINARY.has(c.species.behavior);
+  }
+
+  /** What a Fever vent may touch, in any phase: an ordinary cell no boss owns. */
+  private ventable(c: Creature): boolean {
+    return (
+      c.alive &&
+      !c.species.hazard &&
+      c.species.behavior !== "spill" &&
+      !this.bossBody(c) &&
+      !this.fedPart(c) &&
+      !(this.boss?.owns?.(c.id) ?? false) &&
+      !isBossPart(c.species) &&
+      !isApex(c.species)
+    );
+  }
+
+  /** After a brake or deflect: the bounced cell is solid but harmless while you recover the fresh response time. */
+  recovering(): boolean {
+    const m = this.mut;
+    return m.quietId !== 0 && m.quietHold && this.time < m.quietUntil;
+  }
+
+  private bondReady(): boolean {
+    const m = this.mut;
+    return this.stats.parasite && m.parasiteCd <= 0 && m.latchId === 0 && this.player.invuln <= 0;
+  }
+
+  /** A body telling, locked or chasing: Bond never takes one mid-attack. */
+  private engaged(c: Creature): boolean {
+    return c.telegraph > 0 || c.mode !== 0 || this.threats?.tellOf(c, this.time) !== undefined;
+  }
+
+  /**
+   * Bond's admission from (px, py) along (dx, dy): a bigger, calm, uncovered cell never bonded before, whose
+   * centre the DASH ray passes within its own radius, with a proved held-stick peel from where you would sit.
+   */
+  private bondAdmits(
+    c: Creature,
+    px: number,
+    py: number,
+    dx: number,
+    dy: number,
+    t0: number,
+  ): boolean {
+    if (c.bonded || c.r <= this.player.r || this.engaged(c)) {
+      return false;
+    }
+    if (underControl(this.view, this.controlZones, c.x, c.y, c.r)) {
+      return false;
+    }
+    const qx = c.x - px;
+    const qy = c.y - py;
+    if (qx * dx + qy * dy <= 0 || Math.abs(qx * dy - qy * dx) >= c.r) {
+      return false;
+    }
+    const e = len(px - c.x, py - c.y) || 1;
+    return this.peelClear(c, (px - c.x) / e, (py - c.y) / e, t0);
+  }
+
+  /**
+   * The held-stick peel from the latched seat on the (ux, uy) side of the host, `ahead` seconds from now:
+   * release at the peel speed, stick held outward, clear of every red body and inside the rim for a fresh
+   * response time, with room to spare.
+   */
+  private peelClear(host: Creature, ux: number, uy: number, ahead: number): boolean {
+    const p = this.player;
+    const hx = host.x + host.vx * ahead;
+    const hy = host.y + host.vy * ahead;
+    const seat = host.r + p.r * 1.55;
+    const sp = this.topSpeed() * 0.9;
+    return this.routeClear(
+      hx + ux * seat,
+      hy + uy * seat,
+      ux * sp + host.vx,
+      uy * sp + host.vy,
+      [[ux, uy]],
+      ahead,
+      p.r * MT.lysis.landingRoom,
+    );
+  }
+
+  /**
+   * Your own controller from (x, y) at (vx, vy), for each held stick, over a fresh response time that starts
+   * `t0` seconds from now: inside the rim and clear of every red body on its predicted path, by `room`.
+   */
+  private routeClear(
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    sticks: ReadonlyArray<readonly [number, number]>,
+    t0: number,
+    room: number,
+    quiet: Creature | null = null,
+    hold = false,
+  ): boolean {
+    const p = this.player;
+    const stats = this.moveStats();
+    const dt = 1 / 60;
+    const steps = Math.ceil(MT.lysis.response / dt);
+    const reach = quiet ? (p.r + quiet.r) * TUNING.capsid.damageHitboxScale : 0;
+    for (const [sx, sy] of sticks) {
+      const body = { x, y, vx, vy, r: p.r };
+      let skip = quiet?.id ?? 0;
+      for (let i = 0; i <= steps; i++) {
+        if (i > 0) {
+          stepPlayerVelocity(body, sx, sy, stats, dt, false);
+          body.x += body.vx * dt;
+          body.y += body.vy * dt;
+        }
+        if (len(body.x, body.y) > this.arenaR - p.r) {
+          return false;
+        }
+        const t = t0 + i * dt;
+        if (
+          quiet &&
+          !hold &&
+          skip !== 0 &&
+          len(body.x - quiet.x - quiet.vx * t, body.y - quiet.y - quiet.vy * t) >= reach + room
+        ) {
+          skip = 0;
+        }
+        if (!this.clearAt(body.x, body.y, t, room, skip)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /** No red body, at its predicted place `t` seconds from now, within reach of you at (x, y) plus `room`. */
+  private clearAt(x: number, y: number, t: number, room: number, skipId: number): boolean {
+    const p = this.player;
+    const scale = TUNING.capsid.damageHitboxScale;
+    for (const o of this.creatures) {
+      if (!o.alive || o.id === skipId || this.boss?.intangible?.(o)) {
+        continue;
+      }
+      if (!o.species.hazard && o.r < this.edibleRadius()) {
+        continue;
+      }
+      if (len(x - o.x - o.vx * t, y - o.y - o.vy * t) < (p.r + o.r) * scale + room) {
+        return false;
+      }
+    }
+    return this.arcsClearAt(x, y, t, room);
+  }
+
+  /** No charging or firing arc that will be burning `t` seconds from now touches you at (x, y), with `room`. */
+  private arcsClearAt(x: number, y: number, t: number, room: number): boolean {
+    const field = cortexArenaOf(this.twist)?.arcs;
+    if (!field) {
+      return true;
+    }
+    const r = this.player.r * ARC_HITBOX.player + room;
+    for (const arc of field.arcs) {
+      if (arc.harmless || arc.bait !== 0) {
+        continue;
+      }
+      let from: number;
+      let until: number;
+      if (arc.phase === ArcPhase.Charge) {
+        from = arc.charge - arc.t;
+        until = from + arc.fire;
+      } else if (arc.phase === ArcPhase.Fire) {
+        from = 0;
+        until = arc.fire - arc.t;
+      } else {
+        continue;
+      }
+      if (t >= from - 1 / 60 && t <= until + 1 / 60 && arcTouches(arc, x, y, r)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Lysis Wake's proof, swept: with relative motion the DASH left carries you out of this one body's far side;
+   * every tick of the DASH line from here to its end (the landing) is clear of every other body and inside the
+   * rim; and from the landing, at the DASH's exit speed, each of the held stick, neutral and reverse stays clear
+   * of every red body, this one included, for a fresh response time.
+   */
+  private wakeLanding(
+    c: Creature,
+    px: number,
+    py: number,
+    dx: number,
+    dy: number,
+    remaining: number,
+    stickX: number,
+    stickY: number,
+    t0: number,
+  ): { x: number; y: number; t: number } | null {
+    const p = this.player;
+    const scale = TUNING.capsid.damageHitboxScale;
+    const sp = this.topSpeed() * TUNING.lunge.speedMult;
+    const h = (p.r + c.r) * scale;
+    const qx = px - c.x;
+    const qy = py - c.y;
+    const vx = dx * sp - c.vx;
+    const vy = dy * sp - c.vy;
+    const a = vx * vx + vy * vy;
+    const b = qx * vx + qy * vy;
+    const disc = b * b - a * (qx * qx + qy * qy - h * h);
+    if (a < 1 || disc < 0) {
+      return null;
+    }
+    const rel = Math.sqrt(a);
+    const out = (-b + Math.sqrt(disc)) / a;
+    const t = out + (len(c.vx, c.vy) * out * 0.5) / rel;
+    if (t <= 0 || t > remaining) {
+      return null;
+    }
+    const room = p.r * MT.lysis.landingRoom;
+    const dt = 1 / 60;
+    for (let tau = 0; tau <= remaining + 1e-9; tau += dt) {
+      const x = px + dx * sp * tau;
+      const y = py + dy * sp * tau;
+      if (len(x, y) > this.arenaR - p.r - (tau >= remaining - dt ? room : 0)) {
+        return null;
+      }
+      if (!this.clearAt(x, y, t0 + tau, 0, c.id)) {
+        return null;
+      }
+    }
+    const lx = px + dx * sp * remaining;
+    const ly = py + dy * sp * remaining;
+    const tl = t0 + remaining;
+    if (len(lx - c.x - c.vx * tl, ly - c.y - c.vy * tl) < h + room) {
+      return null;
+    }
+    const exit = this.topSpeed() * TUNING.lunge.exitMult;
+    const sticks: Array<readonly [number, number]> = [
+      [0, 0],
+      [-dx, -dy],
+    ];
+    if (len(stickX, stickY) >= 0.01) {
+      sticks.push([stickX, stickY]);
+    }
+    if (!this.routeClear(lx, ly, dx * exit, dy * exit, sticks, tl, room)) {
+      return null;
+    }
+    return { x: lx, y: ly, t };
+  }
+
+  /** One DASH contact, one outcome: a Bond when ready and admitted, else Lysis Wake's pass or deflect, else none. */
+  private dashOutcome(
+    c: Creature,
+    px: number,
+    py: number,
+    dx: number,
+    dy: number,
+    remaining: number,
+    stickX: number,
+    stickY: number,
+    t0: number,
+  ): DashPlan | null {
+    if (!this.ordinaryBody(c)) {
+      return null;
+    }
+    const ex = px - c.x;
+    const ey = py - c.y;
+    const e = len(ex, ey) || 1;
+    const rimX = c.x + (ex / e) * c.r;
+    const rimY = c.y + (ey / e) * c.r;
+    if (this.bondReady() && this.bondAdmits(c, px, py, dx, dy, t0)) {
+      return { kind: "bond", id: c.id, x: rimX, y: rimY, t: 0, ax: dx, ay: dy };
+    }
+    if (!this.stats.lysis) {
+      return null;
+    }
+    const land = this.wakeLanding(c, px, py, dx, dy, remaining, stickX, stickY, t0);
+    return land
+      ? { kind: "pass", id: c.id, x: land.x, y: land.y, t: land.t, ax: dx, ay: dy }
+      : { kind: "deflect", id: c.id, x: rimX, y: rimY, t: 0, ax: dx, ay: dy };
+  }
+
+  /**
+   * What a DASH pressed now along the current aim would do at its first red contact, for the body marks; the
+   * press binds exactly this. Pounce meals on the way are skipped as meals; none is promised past the reach.
+   */
+  dashPreview(): DashPlan | null {
+    this.shown = this.previewPlan();
+    this.shownAt = this.time;
+    return this.shown;
+  }
+
+  private previewPlan(): DashPlan | null {
+    const p = this.player;
+    const s = this.stats;
+    if (
+      !(s.parasite || s.lysis) ||
+      !p.alive ||
+      p.lungeCharges <= 0 ||
+      p.lungeActive > 0 ||
+      this.mut.latchId !== 0
+    ) {
+      return null;
+    }
+    const aim = this.lungeAim();
+    const sp = this.topSpeed() * TUNING.lunge.speedMult;
+    const dur = TUNING.lunge.duration;
+    const reach = sp * dur;
+    const meal = this.pounceRadius();
+    let first: Creature | null = null;
+    let firstS = Infinity;
+    for (const c of this.creatures) {
+      if (!c.alive || this.boss?.intangible?.(c) || (!c.species.hazard && c.r < meal)) {
+        continue;
+      }
+      const h = (p.r + c.r) * TUNING.capsid.damageHitboxScale;
+      const qx = c.x - p.x;
+      const qy = c.y - p.y;
+      const along = qx * aim.x + qy * aim.y;
+      const perp2 = qx * qx + qy * qy - along * along;
+      if (perp2 >= h * h || along < 0) {
+        continue;
+      }
+      const enter = Math.max(0, along - Math.sqrt(h * h - perp2));
+      if (enter <= reach && enter < firstS) {
+        firstS = enter;
+        first = c;
+      }
+    }
+    if (!first) {
+      return null;
+    }
+    const tc = firstS / sp;
+    const cx = p.x + aim.x * firstS;
+    const cy = p.y + aim.y * firstS;
+    const plan = this.dashOutcome(first, cx, cy, aim.x, aim.y, dur - tc, p.moveX, p.moveY, tc);
+    if (!plan || !this.pinchClear(first, cx, cy, aim.x, aim.y, tc, p.moveX, p.moveY)) {
+      return null;
+    }
+    return plan;
+  }
+
+  /**
+   * The way into the promised contact and the brake out of it, proved at the press: every DASH tick to the
+   * contact clear of every other body and burn; then the near-side recoil, from the contact at its bounce speed,
+   * keeps a fresh response time on the held stick, neutral and reverse. Without both, nothing is promised.
+   */
+  private pinchClear(
+    c: Creature,
+    cx: number,
+    cy: number,
+    dx: number,
+    dy: number,
+    tc: number,
+    stickX: number,
+    stickY: number,
+  ): boolean {
+    const p = this.player;
+    const dt = 1 / 60;
+    for (let tau = 0; tau < tc; tau += dt) {
+      const k = tau / Math.max(tc, 1e-9);
+      if (!this.clearAt(p.x + (cx - p.x) * k, p.y + (cy - p.y) * k, tau, 0, c.id)) {
+        return false;
+      }
+    }
+    const hx = c.x + c.vx * tc - cx;
+    const hy = c.y + c.vy * tc - cy;
+    const h = len(hx, hy) || 1;
+    const bounce = this.topSpeed() * 1.1;
+    const sticks: Array<readonly [number, number]> = [
+      [0, 0],
+      [-dx, -dy],
+    ];
+    if (len(stickX, stickY) >= 0.01) {
+      sticks.push([stickX, stickY]);
+    }
+    return this.routeClear(
+      cx,
+      cy,
+      (-hx / h) * bounce,
+      (-hy / h) * bounce,
+      sticks,
+      tc,
+      p.r * MT.lysis.landingRoom * 0.5,
+      c,
+      true,
+    );
+  }
+
+  /**
+   * The bound promise met its body: do what was shown, re-proved from here. A promise the world has since
+   * closed brakes off the near side, unhurt; it never turns into another outcome.
+   */
+  private keepPromise(c: Creature, nx: number, ny: number): void {
+    const p = this.player;
+    const m = this.mut;
+    const kind = m.planKind;
+    m.planId = 0;
+    if (!this.ordinaryBody(c)) {
+      this.wakeDeflect(c, nx, ny, kind);
+      return;
+    }
+    if (kind === "bond") {
+      if (this.bondReady() && this.bondAdmits(c, p.x, p.y, p.lungeDirX, p.lungeDirY, 0)) {
+        this.latch(c);
+      } else {
+        this.wakeDeflect(c, nx, ny, kind);
+      }
+      return;
+    }
+    if (kind === "pass" && p.lungeActive > 0) {
+      const land = this.wakeLanding(
+        c,
+        p.x,
+        p.y,
+        p.lungeDirX,
+        p.lungeDirY,
+        p.lungeActive,
+        m.planStickX,
+        m.planStickY,
+        0,
+      );
+      if (land) {
+        this.wakePass(c, {
+          kind: "pass",
+          id: c.id,
+          x: land.x,
+          y: land.y,
+          t: land.t,
+          ax: p.lungeDirX,
+          ay: p.lungeDirY,
+        });
+        return;
+      }
+    }
+    this.wakeDeflect(c, nx, ny, kind);
+  }
+
+  private wakePass(c: Creature, plan: DashPlan): void {
+    const p = this.player;
+    const m = this.mut;
+    m.quietId = c.id;
+    m.quietHold = false;
+    m.quietUntil = this.time + p.lungeActive + MT.lysis.quietAfter;
+    m.passId = c.id;
+    m.passAx = p.lungeDirX;
+    m.passAy = p.lungeDirY;
+    this.emit({ type: "lysisWake", id: c.id, x: p.x, y: p.y, lx: plan.x, ly: plan.y });
+  }
+
+  /** The safe near-side bounce: Wake's deflect, or a promise the world closed after the press. */
+  private wakeDeflect(c: Creature, nx: number, ny: number, kind: DashPlan["kind"]): void {
+    const p = this.player;
+    const m = this.mut;
+    p.lungeActive = 0;
+    const bounce = this.topSpeed() * 1.1;
+    p.vx = -nx * bounce;
+    p.vy = -ny * bounce;
+    m.quietId = c.id;
+    m.quietHold = true;
+    m.quietUntil = this.time + MT.lysis.response;
+    const x = p.x + nx * p.r;
+    const y = p.y + ny * p.r;
+    this.emit(
+      kind === "deflect"
+        ? { type: "lysisDeflect", id: c.id, x, y }
+        : { type: "dashBrake", id: c.id, x, y, promised: kind },
+    );
+  }
+
+  /** A completed Wake pass: a small share of the passed body's area, paid once at plain food efficiency. */
+  private payPass(c: Creature): void {
+    const p = this.player;
+    const mass = c.r * c.r;
+    const want = mass * MT.lysis.passPay * (c.species.shrinkResist ?? 1);
+    const take = Math.min(want, this.shrinkWindow(c.id).room(this.time, mass, MT.shrinkCap.mass));
+    if (take <= 0) {
+      return;
+    }
+    c.r = Math.sqrt(mass - take);
+    this.noteShrink(c, mass, c.r * c.r);
+    this.procs.shrink(c, "wake", mass, c.r * c.r, this.time);
+    this.emit({
+      type: "shrink",
+      id: c.id,
+      x: c.x,
+      y: c.y,
+      amount: 1 - c.r / Math.sqrt(mass),
+      source: "wake",
+    });
+    const gain = take * this.efficiency();
+    const prevR = p.r;
+    p.mass += gain;
+    p.r = Math.sqrt(p.mass);
+    if (!this.growthLocked()) {
+      p.xp += gain;
+    }
+    this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
+    this.emit({ type: "wakePay", id: c.id, x: c.x, y: c.y, gain });
+    this.emit({ type: "grow", r: p.r, prevR });
+    this.checkGrowth();
+  }
+
+  private latch(c: Creature): void {
     const p = this.player;
     const m = this.mut;
     const t = MT.parasite;
-    if (
-      !this.stats.parasite ||
-      m.parasiteCd > 0 ||
-      m.latchId !== 0 ||
-      c.species.hazard ||
-      this.bossBody(c)
-    ) {
-      return false;
-    }
-    if (p.invuln > 0 || p.lungeInvuln > 0) {
-      return false;
-    }
     const resist = c.species.shrinkResist ?? 1;
+    c.bonded = true;
     m.latchId = c.id;
     m.latchT = t.latchTime;
     m.latchAngle = Math.atan2(p.y - c.y, p.x - c.x);
-    m.latchDrain = c.r * c.r * t.drain * resist;
+    m.latchMass = c.r * c.r;
+    m.latchDrain = m.latchMass * t.drain * resist;
     m.latchLeft = m.latchDrain;
     m.latchAcc = 0;
     m.latchChunk = m.latchDrain / clamp(Math.round(m.latchDrain / 40), t.minChunks, t.maxChunks);
-    m.parasiteCd = t.cooldown;
     c.stun = Math.max(c.stun, t.latchTime + 0.25);
     p.lungeActive = 0;
     this.emit({
@@ -3068,26 +3776,78 @@ export class Sim {
       x: c.x + Math.cos(m.latchAngle) * c.r,
       y: c.y + Math.sin(m.latchAngle) * c.r,
     });
-    return true;
+  }
+
+  /**
+   * A quiet body can hurt again once its time runs out, and a bond release's or Wake pass's also once you
+   * separate. A brake's or deflect's holds for a fresh response time, solid but harmless.
+   */
+  private stepQuiet(): void {
+    const m = this.mut;
+    if (m.passId !== 0 && m.passId !== m.quietId) {
+      m.passId = 0;
+    }
+    if (m.quietId === 0) {
+      return;
+    }
+    const q = this.byId.get(m.quietId);
+    const p = this.player;
+    if (m.passId !== 0 && q && q.alive && p.alive && this.time < m.quietUntil) {
+      const dx = p.x - q.x;
+      const dy = p.y - q.y;
+      if (
+        len(dx, dy) >= (p.r + q.r) * TUNING.capsid.damageHitboxScale &&
+        dx * m.passAx + dy * m.passAy > 0
+      ) {
+        m.passId = 0;
+        this.payPass(q);
+      }
+    }
+    if (
+      !q ||
+      !q.alive ||
+      this.time >= m.quietUntil ||
+      (!m.quietHold && len(q.x - p.x, q.y - p.y) >= (p.r + q.r) * TUNING.capsid.damageHitboxScale)
+    ) {
+      m.quietId = 0;
+    }
   }
 
   private stepLatch(dt: number): void {
     const p = this.player;
     const m = this.mut;
+    const t = MT.parasite;
     m.parasiteCd = Math.max(0, m.parasiteCd - dt);
     if (m.latchId === 0) {
+      this.stepQuiet();
       return;
     }
     const host = this.byId.get(m.latchId);
-    if (!host || !host.alive || host.edible || p.lungeActive > 0) {
-      this.releaseLatch(false);
+    if (!host || !host.alive || host.edible || p.lungeActive > 0 || this.phase !== "feed") {
+      this.releaseLatch("break");
+      return;
+    }
+    const steer = len(p.moveX, p.moveY);
+    if (
+      steer >= TUNING.lunge.aimDeliberate &&
+      (p.moveX * Math.cos(m.latchAngle) + p.moveY * Math.sin(m.latchAngle)) / steer >= t.peel
+    ) {
+      this.releaseLatch("peel");
+      return;
+    }
+    if (!this.peelClear(host, Math.cos(m.latchAngle), Math.sin(m.latchAngle), dt)) {
+      this.releaseLatch("done");
       return;
     }
     m.latchT -= dt;
-    const amount = Math.min((m.latchDrain * dt) / MT.parasite.latchTime, m.latchLeft);
-    host.r = Math.sqrt(Math.max(2.3 * 2.3, host.r * host.r - amount));
-    m.latchLeft -= amount;
-    m.latchAcc += amount;
+    const before = host.r * host.r;
+    const want = Math.min((m.latchDrain * dt) / t.latchTime, m.latchLeft);
+    const room = this.shrinkWindow(host.id).room(this.time, before, MT.shrinkCap.mass);
+    host.r = Math.sqrt(Math.max(2.3 * 2.3, before - Math.min(want, Math.max(0, room))));
+    const paid = before - host.r * host.r;
+    this.noteShrink(host, before, host.r * host.r);
+    m.latchLeft -= want;
+    m.latchAcc += paid;
     if (m.latchAcc >= m.latchChunk - 1e-6) {
       this.spawnDrainMote(host, m.latchAcc);
       m.latchAcc = 0;
@@ -3095,16 +3855,18 @@ export class Sim {
     const dist = host.r + p.r * 1.55;
     p.x = host.x + Math.cos(m.latchAngle) * dist;
     p.y = host.y + Math.sin(m.latchAngle) * dist;
+    p.vx = host.vx;
+    p.vy = host.vy;
     const pd = len(p.x, p.y);
     const lim = this.arenaR - p.r;
     if (pd > lim) {
       p.x *= lim / pd;
       p.y *= lim / pd;
+      this.releaseLatch("break");
+      return;
     }
-    p.vx = host.vx;
-    p.vy = host.vy;
     if (m.latchT <= 0) {
-      this.releaseLatch(true);
+      this.releaseLatch("done");
     }
   }
 
@@ -3127,7 +3889,7 @@ export class Sim {
     m.mode = 1;
   }
 
-  private releaseLatch(bounce: boolean): void {
+  private releaseLatch(how: "done" | "peel" | "break"): void {
     const p = this.player;
     const m = this.mut;
     const id = m.latchId;
@@ -3138,14 +3900,21 @@ export class Sim {
     m.latchAcc = 0;
     m.latchId = 0;
     m.latchT = 0;
-    p.invuln = Math.max(p.invuln, MT.parasite.releaseInvuln);
-    if (bounce && host && host.alive) {
-      const dx = p.x - host.x;
-      const dy = p.y - host.y;
-      const d = len(dx, dy) || 1;
+    m.parasiteCd = MT.parasite.cooldown;
+    m.quietId = id;
+    m.quietHold = false;
+    m.quietUntil = this.time + MT.parasite.quietMax;
+    if (how !== "break" && host && host.alive) {
+      let dx = Math.cos(m.latchAngle);
+      let dy = Math.sin(m.latchAngle);
+      if (how === "peel") {
+        const steer = len(p.moveX, p.moveY) || 1;
+        dx = p.moveX / steer;
+        dy = p.moveY / steer;
+      }
       const sp = this.topSpeed() * 0.9;
-      p.vx = (dx / d) * sp + host.vx;
-      p.vy = (dy / d) * sp + host.vy;
+      p.vx = dx * sp + host.vx;
+      p.vy = dy * sp + host.vy;
     }
     this.emit({ type: "unlatch", id, x: p.x, y: p.y });
   }
@@ -3297,15 +4066,13 @@ export class Sim {
     if (m.adrenalineCd > 0 || p.invuln > 0 || p.lungeInvuln > 0 || m.latchId !== 0) {
       return;
     }
-    const latchReady = s.parasite && m.parasiteCd <= 0;
-    const biting = s.lysis && p.lungeActive > 0;
     let best: Creature | undefined;
     let bestT: number = MT.adrenaline.lookahead;
     for (const c of this.creatures) {
       if (!c.alive || c.edible) {
         continue;
       }
-      if (!c.species.hazard && (latchReady || biting)) {
+      if (c.id === m.planId && this.time <= m.planUntil) {
         continue;
       }
       const dx = c.x - p.x;
@@ -3401,6 +4168,9 @@ export class Sim {
         c.edible = edible;
         if (emitFlips && c.age > 0.05) {
           this.emit({ type: "flip", id: c.id, edible });
+          if (edible && this.stats.pup) {
+            this.pupNotice(c, grew);
+          }
           if (edible && grew) {
             flipsToEdible++;
           }
@@ -3828,7 +4598,7 @@ export class Sim {
     c.lastGraze = -10;
     c.grazeArmed = false;
     c.lastSporeHit = -10;
-    c.lastLysis = -10;
+    c.bonded = false;
     c.telegraph = 0;
     c.telegraphKind = 0;
     c.alert = 0;
@@ -3853,6 +4623,7 @@ export class Sim {
     this.byId.delete(c.id);
     this.stageThreats?.forget(c.id);
     this.chainKids.delete(c.id);
+    this.shrunkAt.delete(c.id);
     this.shrinkWindows.delete(c.id);
     this.procs.forget(c.id);
   }

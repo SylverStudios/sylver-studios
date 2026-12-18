@@ -46,7 +46,7 @@ export const PROC_RULES = {
 } as const;
 
 /** Effects that fire on their own clock, not on a player action. */
-const PASSIVE: ReadonlySet<string> = new Set(["nova", "aura"]);
+const PASSIVE: ReadonlySet<string> = new Set(["aura"]);
 
 /**
  * A true trailing window of mass lost by one body: every loss inside the last `windowS` of sim

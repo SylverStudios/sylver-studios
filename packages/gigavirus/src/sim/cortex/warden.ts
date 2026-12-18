@@ -390,7 +390,8 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     keep?: HeldKeep;
   } | null = null;
   private quiet = false;
-  private castSpot: { x: number; y: number; b: number } | null = null;
+  /** Where she seeks to stage a cast, the bearing around the swimmer it lies on, and her distance to it at the last check. */
+  private castSpot: { x: number; y: number; b: number; d?: number } | null = null;
   private castStale: Array<number> = [];
   private castCheckAt = Number.NEGATIVE_INFINITY;
   private castBrake = false;
@@ -1569,7 +1570,7 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     if (spot && len(spot.x - c.x, spot.y - c.y) <= WARDEN.crossSlack) {
       this.castStale.push(spot.b);
     }
-    this.castSpot = this.castSpotNear(host, c);
+    this.castSpot = spot && this.keepsGoal(host, c, spot) ? spot : this.castSpotNear(host, c);
     if (!this.castSpot) {
       this.castStale = [];
       this.huntTimer =
@@ -1578,6 +1579,37 @@ export class WardenBoss implements ApexBoss, ArcTarget {
       return "none";
     }
     return "seek";
+  }
+
+  /**
+   * She keeps the bearing she seeks while its standoff (at her current gap from the swimmer, as
+   * a fresh pick would place it) is still legal (inside the glass, shown in the view the camera
+   * holds) and she is closing on it, until she is within the slack of it; only then does she look
+   * for another. Where she casts from is still proven where she stands.
+   */
+  private keepsGoal(
+    host: BossHost,
+    c: Creature,
+    spot: { x: number; y: number; b: number; d?: number },
+  ): boolean {
+    const d0 = len(c.x - host.playerStopX, c.y - host.playerStopY) - c.r - host.playerR;
+    const at = c.r + host.playerR + clamp(d0, WARDEN.castGap[0], WARDEN.castGap[1]);
+    spot.x = host.playerStopX + Math.cos(spot.b) * at;
+    spot.y = host.playerStopY + Math.sin(spot.b) * at;
+    const d = len(spot.x - c.x, spot.y - c.y);
+    const closing = spot.d === undefined || d < spot.d;
+    spot.d = d;
+    if (d <= WARDEN.crossSlack || !closing || len(spot.x, spot.y) > host.arenaR - c.r) {
+      return false;
+    }
+    this.stand = { x: spot.x, y: spot.y, r: c.r };
+    return this.shown(
+      host,
+      spot.x,
+      spot.y,
+      WARDEN.shownPad * host.view.w + c.r,
+      this.heldView(host),
+    );
   }
 
   /** The nearest standoff around the swimmer, not yet tried, from which her whole disk would read once the camera frames her there. */

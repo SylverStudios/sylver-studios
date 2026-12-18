@@ -47,12 +47,15 @@ interface Flight {
 }
 
 /** Flies the skill-1 bot through the Dish, taking the first card at each level. */
+/** A save still in the Dish has not met the Colony, so the cards that open on meeting her stay closed. */
+const NOT_MET_COLONY: ReadonlySet<string> = new Set(["tail", "pup"]);
+
 function fly(
   seed: number,
   seconds: number,
   opts: { track: boolean; god?: boolean; zones?: Array<ViewZone> },
 ): Flight {
-  const sim = new Sim({ seed, stageId: "dish" });
+  const sim = new Sim({ seed, stageId: "dish", blocked: NOT_MET_COLONY });
   sim.godMode = opts.god ?? false;
   const { rows, tracker } = tracked(sim);
   if (opts.track) {

@@ -1,0 +1,14 @@
+/** Device pixel ratio from which the bloom blurs at quarter resolution: the same glow for a sixteenth of the fill. */
+export const QUARTER_BLOOM_DPR = 2;
+
+/**
+ * Canvas backing pixels from which the bloom blurs at quarter resolution at any pixel
+ * ratio: a full-screen 1680x1050 or 1920x1080 desktop window is over it, a 1440x900
+ * one or a half-screen window under it.
+ */
+export const QUARTER_BLOOM_PIXELS = 1_500_000;
+
+/** Whether a canvas of this backing size and pixel ratio blurs its bloom at quarter resolution. */
+export function quarterBloom(w: number, h: number, dpr: number): boolean {
+  return dpr >= QUARTER_BLOOM_DPR || w * h >= QUARTER_BLOOM_PIXELS;
+}

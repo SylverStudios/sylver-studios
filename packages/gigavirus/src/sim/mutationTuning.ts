@@ -34,9 +34,61 @@ export const MUTATION_TUNING = {
     cooldown: 12,
     drain: 0.2,
     latchTime: 0.9,
-    releaseInvuln: 0.6,
+    /** Steering at least this far outward (cosine from the host's centre) peels you off. */
+    peel: 0.5,
+    /** The host stays quiet only until you separate, and never longer than this. */
+    quietMax: 1,
     minChunks: 3,
     maxChunks: 6,
+  },
+  lysis: {
+    /** Clear room past the landing, in your radii, plus what a neighbour covers in the response time. */
+    landingRoom: 0.5,
+    response: 0.4,
+    /** After the DASH ends the passed body stays quiet only until you separate, at most this long. */
+    quietAfter: 0.3,
+    /** A press's promise still holds for a contact this long after the DASH ends (its exit coast). */
+    promiseGrace: 0.2,
+    /** A press re-aimed further than this from the shown outcome's direction (radians) is a deliberate re-aim. */
+    reaim: 0.06,
+    /** A completed pass pays this share of the passed body's area, once, at plain food efficiency. */
+    passPay: 0.05,
+  },
+  fever: {
+    /** Spent DASHes with a meal that light the reserve; the next one vents. */
+    heat: 5,
+    /** Vent reach past your edge, in your radii. */
+    ventRadius: 8,
+    /** Radius share a vent takes from each ordinary threat in reach. */
+    ventShrink: 0.3,
+  },
+  tail: {
+    /** Fork reach from the eaten cell, past each target's edge, in your radii. */
+    reach: 5,
+    targets: 2,
+    /** Mass share each fork takes, by rank. */
+    shrink: [0.05, 0.08],
+  },
+  pup: {
+    /** A newly edible cell is claimable within this many of your radii. */
+    reach: 6,
+    /** Your head start on a claimed cell, in seconds; the pup holds longer while you close on it. */
+    headStart: 0.8,
+    /** The longest the pup waits on a cell you are closing on. */
+    maxWait: 2,
+    /** The stick counts as aimed at the claim past this deflection, within `commitCone` radians of it. */
+    commitStick: 0.2,
+    commitCone: Math.PI / 4,
+    /** Biomass the pup's catch pays you. */
+    pay: 0.6,
+    /** Swim speed as a share of your top speed. */
+    speed: 1.25,
+    /** Pup radius as a share of yours. */
+    size: 0.35,
+    /** Home behind your rear rim, in your radii from your centre. */
+    home: 1.7,
+    /** A shrink this recent made the flip. */
+    flipWindow: 0.3,
   },
   singularity: {
     every: 12,

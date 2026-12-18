@@ -7,7 +7,7 @@ describe("mutation pool", () => {
   it("lists every mutation from the design with unique ids", () => {
     const ids = MUTATIONS.map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBe(30);
+    expect(ids.length).toBe(32);
   });
 
   it("implements the slice set", () => {
@@ -30,7 +30,7 @@ describe("mutation pool", () => {
       "gigantism",
       "dormant",
       "apex",
-      "storm",
+      "fever",
       "titan",
     ];
     for (const id of required) {

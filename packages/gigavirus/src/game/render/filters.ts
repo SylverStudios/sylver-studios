@@ -31,9 +31,6 @@ void main() {
 /** The world camera's bloom: bright pixels past `threshold`, blurred and added back at `amount`. */
 export const BLOOM = { threshold: 0.62, radius: 3, steps: 4, amount: 0.85 };
 
-/** Device pixel ratio from which the bloom blurs at quarter resolution: the same glow for a sixteenth of the fill. */
-export const QUARTER_BLOOM_DPR = 2;
-
 const chromatic = new WeakMap<Phaser.Filters.Controller, ChromaticController>();
 
 export class ChromaticController extends Phaser.Filters.Controller {
@@ -96,10 +93,13 @@ class HalfSizeNode extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader {
  * pixel, then the blur runs at quarter size with a quarter of the radius, which keeps the
  * glow's on-screen spread.
  */
-export function addBloom(camera: Phaser.Cameras.Scene2D.Camera, dpr: number): void {
+export function addBloom(
+  camera: Phaser.Cameras.Scene2D.Camera,
+  quarter: boolean,
+): Phaser.Filters.ParallelFilters {
   const bloom = camera.filters.external.addParallelFilters();
   bloom.top.addThreshold(BLOOM.threshold, 1);
-  const scale = dpr >= QUARTER_BLOOM_DPR ? 0.25 : 1;
+  const scale = quarter ? 0.25 : 1;
   if (scale < 1) {
     bloom.top.add(new HalfSize(camera));
     bloom.top.add(new HalfSize(camera));
@@ -108,6 +108,7 @@ export function addBloom(camera: Phaser.Cameras.Scene2D.Camera, dpr: number): vo
   bloom.top.addBlur(0, radius, radius, 1, 0xff_ff_ff, BLOOM.steps);
   bloom.blend.blendMode = Phaser.BlendModes.ADD;
   bloom.blend.amount = BLOOM.amount;
+  return bloom;
 }
 
 export function registerFilters(

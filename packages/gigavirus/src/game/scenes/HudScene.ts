@@ -14,6 +14,8 @@ import type { MarkInput, MarkSide, MarkSpot } from "../ui/markPlace.ts";
 import { guardCard, planAgainstPath, planClearOf, popScale } from "../ui/threatCard.ts";
 import { placeToast, toastCovers } from "../ui/toastPlace.ts";
 import { slotBelow, TEXT_RANK, yielders } from "../ui/hudSlots.ts";
+import { join, joins, popSize } from "../ui/popGroup.ts";
+import type { PopGroup } from "../ui/popGroup.ts";
 import type { HudText } from "../ui/hudSlots.ts";
 import type { BodyPath, Disk, ThreatCardInput } from "../ui/threatCard.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
@@ -221,6 +223,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private fpsAvg = 60;
   private callouts: Array<Phaser.GameObjects.BitmapText> = [];
   private threatCard: Array<Phaser.GameObjects.BitmapText> = [];
+  private banners: Array<Phaser.GameObjects.BitmapText> = [];
   private calloutSlot: CalloutSlot | null = null;
   private toasts: Array<Phaser.GameObjects.Container> = [];
   private killerTag: KillerTag | null = null;
@@ -243,6 +246,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private stageTexts: Array<Phaser.GameObjects.BitmapText> = [];
   private yielded = new Set<Phaser.GameObjects.GameObject>();
   private probeW = 0;
+  private popGroups = new Map<Pop, PopGroup>();
   private camLast: { x: number; y: number } | null = null;
   private camV = { x: 0, y: 0 };
   private batch: PopBatch | null = null;
@@ -260,6 +264,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.pips = [];
     this.callouts = [];
     this.threatCard = [];
+    this.banners = [];
     this.calloutSlot = null;
     this.calloutQueue = [];
     this.growthSlot = null;
@@ -279,6 +284,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.stageTexts = [];
     this.yielded = new Set();
     this.probeW = 0;
+    this.popGroups = new Map();
     this.camLast = null;
     this.camV = { x: 0, y: 0 };
     this.batch = null;
@@ -1085,6 +1091,17 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const wide = (ready ? 4 : 3) * u;
     const px = -Math.sin(a);
     const py = Math.cos(a);
+    const mark = run.aimMark;
+    if (mark) {
+      const { w, h } = services.layout;
+      const mx = (mark.x - run.camX) * run.zoom + w / 2;
+      const my = (mark.y - run.camY) * run.zoom + h / 2;
+      const midX = cx + Math.cos(a) * len * 0.5;
+      const midY = cy + Math.sin(a) * len * 0.5;
+      if (Math.hypot(mx - midX, my - midY) < mark.r * run.zoom + Math.hypot(len * 0.5, wide)) {
+        return;
+      }
+    }
     const tipX = cx + Math.cos(a) * len;
     const tipY = cy + Math.sin(a) * len;
     g.fillStyle(0x00_00_00, ready ? 0.45 : 0.2);
@@ -1236,15 +1253,51 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private showPop(x: number, y: number, score: number, frenzy: number, pounce: boolean): void {
+    const L = services.layout;
+    const now = this.time.now;
+    for (const [pop, group] of this.popGroups) {
+      if (!this.pops.includes(pop)) {
+        this.popGroups.delete(pop);
+        continue;
+      }
+      const shown = box(pop.text);
+      const next = {
+        ...shown,
+        x: (x - run.camX) * run.zoom + L.w / 2 - shown.w / 2,
+        y: (y - run.camY) * run.zoom + L.h / 2 - shown.h / 2,
+      };
+      if (joins(group, now, shown, next, shown.w + 2 * run.playerScreenR)) {
+        const g = join(group, now, { wx: x, wy: y, score, frenzy, pounce });
+        this.popGroups.set(pop, g);
+        pop.wx = g.wx;
+        pop.wy = g.wy;
+        pop.age = Math.min(pop.age, 0.15);
+        this.dressPop(pop.text, g.score, g.frenzy, g.pounce);
+        return;
+      }
+    }
     const t = this.acquirePop();
+    this.dressPop(t, score, frenzy, pounce);
+    t.setPosition(
+      Math.round((x - run.camX) * run.zoom + L.w / 2),
+      Math.round((y - run.camY) * run.zoom + L.h / 2),
+    );
+    const pop = { text: t, wx: x, wy: y, age: 0, life: 0.9, rise: 26 * L.ui };
+    this.pops.push(pop);
+    this.popGroups.set(pop, { score, frenzy, pounce, at: now, wx: x, wy: y, weight: score });
+  }
+
+  private dressPop(
+    t: Phaser.GameObjects.BitmapText,
+    score: number,
+    frenzy: number,
+    pounce: boolean,
+  ): void {
     t.setText(`+${score}${pounce ? "!" : ""}`);
-    const u = services.layout.ui;
-    const size = score >= 60 ? 2 : 1;
-    t.setScale(textScale(size));
+    t.setScale(textScale(popSize(score)));
     t.setTint(
       pounce ? COLORS.pink : frenzy >= 20 ? COLORS.gold : frenzy >= 10 ? 0xff_c8_f4 : 0xff_ff_ff,
     );
-    this.pops.push({ text: t, wx: x, wy: y, age: 0, life: 0.9, rise: 26 * u });
   }
 
   popText(x: number, y: number, text: string, color: number): void {
@@ -1307,11 +1360,11 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   /** Score pops are not drawn where the class card is. */
   private underCard(o: Phaser.GameObjects.BitmapText): boolean {
-    if (this.threatCard.length === 0) {
+    if (this.threatCard.length === 0 && this.banners.length === 0) {
       return false;
     }
     const b = box(o);
-    return this.threatCard.some((c) => {
+    return [...this.threatCard, ...this.banners].some((c) => {
       const k = box(c);
       return b.x < k.x + k.w && k.x < b.x + b.w && b.y < k.y + k.h && k.y < b.y + b.h;
     });
@@ -2320,9 +2373,12 @@ export class HudScene extends Phaser.Scene implements HudApi {
       color,
       fit: L.w * 0.78,
     });
+    t.setDepth(DEPTH.over);
     this.callouts.push(t);
+    this.banners.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
+      this.banners = this.banners.filter((c) => c !== t);
     });
     const s = t.scaleX;
     t.setAlpha(0);
@@ -2493,6 +2549,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const shown = this.callouts;
     this.callouts = [];
     this.threatCard = [];
+    this.banners = [];
     for (const t of shown) {
       this.tweens.killTweensOf(t);
       t.destroy();

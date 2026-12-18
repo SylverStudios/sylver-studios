@@ -379,8 +379,9 @@ export interface EventFields {
   };
   page: { state: string };
   /**
-   * The display the game draws to, sent once per session after the first frames
-   * (the session row goes out before there is a renderer or a frame to time).
+   * The display the game draws to, sent once the first frames are timed (the session
+   * row goes out before there is a renderer or a frame to time), and again with each
+   * runStart and after a context restore, so one dropped post cannot lose it.
    */
   display: {
     /** The renderer Phaser runs: "webgl", "canvas" (its fallback) or "none". */
@@ -406,6 +407,11 @@ export interface EventFields {
    * under SLOW_FPS, with the game's own mean frame work and unfocused share over it.
    */
   slowDevice: { rawFps: number; work: number; unfocused: number; s: number };
+  /**
+   * The bloom stepped down to the quarter-size blur for the rest of the page: the gameplay
+   * stretch's raw frame rate and length, and the canvas backing size.
+   */
+  bloomStep: { rawFps: number; s: number; cw: number; ch: number };
 }
 
 export type EventName = keyof EventFields;
@@ -735,6 +741,7 @@ export const EVENT_SPECS = {
   },
   glContext: { state: "tok", lost: "num", restored: "num" },
   slowDevice: { rawFps: "num", work: "num", unfocused: "num", s: "num" },
+  bloomStep: { rawFps: "num", s: "num", cw: "num", ch: "num" },
 } as const satisfies Specs;
 
 export interface EventContext {

@@ -619,7 +619,58 @@ const swarm = icon((g) => {
   return PINK;
 });
 
-const storm = icon((g) => {
+const tail = icon((g) => {
+  g.add(
+    chain(
+      [
+        [6, 16],
+        [14, 16],
+        [19, 12],
+        [26, 6],
+      ],
+      2.2,
+      1.2,
+    ),
+    TAN,
+  );
+  g.add(
+    chain(
+      [
+        [14, 16],
+        [20, 21],
+        [26, 27],
+      ],
+      1.8,
+      1.1,
+    ),
+    TAN,
+  );
+  g.add(circle(6, 16, 4), ROSE, { sep: true });
+  g.add(circle(26, 6, 2), ROSE);
+  g.add(circle(26, 27, 2), ROSE);
+  return TAN;
+});
+
+const pup = icon((g) => {
+  g.add(
+    chain(
+      [
+        [5, 25],
+        [11, 21],
+        [16, 19],
+      ],
+      1.1,
+      1.1,
+    ),
+    PINK,
+  );
+  g.add(circle(9, 26, 4.5), PINK);
+  g.add(circle(21, 14, 8.5), PINK, { sep: true });
+  g.add(circle(22.5, 12.5, 3.5), ROSE, { sep: true });
+  return PINK;
+});
+
+const fever = icon((g) => {
   g.add(star(16, 16, 8, 14.5, 6), SKY);
   g.add(star(16, 16, 8, 8, 4.2, -Math.PI / 2 + Math.PI / 8), BONE, { sep: true });
   g.add(circle(16, 16, 3), GOLD);
@@ -716,7 +767,9 @@ export const ICONS = {
   "icon.mut.overdrive": overdrive,
   "icon.mut.apex": apex,
   "icon.mut.swarm": swarm,
-  "icon.mut.storm": storm,
+  "icon.mut.fever": fever,
+  "icon.mut.tail": tail,
+  "icon.mut.pup": pup,
   "icon.mut.titan": titan,
   "icon.mut.hunger": hunger,
   "icon.mut.symbiosis": symbiosis,

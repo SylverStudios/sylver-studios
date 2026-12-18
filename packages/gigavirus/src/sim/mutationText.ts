@@ -125,6 +125,19 @@ const VALUES = new Map<string, ValueFn>([
     (n) => (n > 0 ? [["Drain", `${pct(solo("aura", n).auraRate, false)} of mass per s`]] : []),
   ],
   ["spores", (n) => (n > 0 ? [["Spores", `${n}`]] : [])],
+  [
+    "tail",
+    (n) =>
+      n > 0
+        ? [
+            [
+              "Fork shrink",
+              `${Math.round(100 * MT.tail.shrink[Math.min(n, MT.tail.shrink.length) - 1])}%`,
+              "mass",
+            ],
+          ]
+        : [],
+  ],
   ["regen", (n) => (n > 0 ? [["Heal 1 every", `${solo("regen", n).regenEvery} eats`]] : [])],
   ["chain", (n) => (n > 0 ? [["Burst chance", pct(solo("chain", n).chainChance, false)]] : [])],
   ["second_wind", (n) => [["Lunge charges", `${solo("second_wind", n).lungeCharges}`]]],

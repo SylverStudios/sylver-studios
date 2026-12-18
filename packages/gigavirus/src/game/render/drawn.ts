@@ -52,7 +52,7 @@ export function threatRailMarks(
 
 /**
  * The boss's own edge-rail mark while her whole disk is not inside the usable view she keeps
- * the swimmer in: the rail's membrane bulge, as a stand-in for her own mark, at the edge toward her.
+ * the swimmer in, at the edge toward her: the Warden's is drawn as ui.rail.warden where it is loaded.
  */
 export function bossRailMark(sim: Sim, view: ViewRect, zoom: number): RailMark | null {
   const m = sim.bossCreature();

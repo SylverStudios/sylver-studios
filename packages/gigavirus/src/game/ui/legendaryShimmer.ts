@@ -28,3 +28,18 @@ export function shimmerPoint(w: number, h: number, k: number): SparkAt {
   d -= w;
   return { x: w / 2, y: h / 2 - d };
 }
+
+/**
+ * The frame flare's stroke: a SHIMMER_BAND-wide line whose outer edge is the card's own edge, down the left
+ * frame line from under the chips, along the bottom and up the right. Points in ui pixels, centre origin.
+ */
+export function flarePath(w: number, h: number): Array<SparkAt> {
+  const inset = SHIMMER_BAND / 2;
+  const top = -h / 2 + CHIP_DROP;
+  return [
+    { x: -w / 2 + inset, y: top },
+    { x: -w / 2 + inset, y: h / 2 - inset },
+    { x: w / 2 - inset, y: h / 2 - inset },
+    { x: w / 2 - inset, y: top },
+  ];
+}

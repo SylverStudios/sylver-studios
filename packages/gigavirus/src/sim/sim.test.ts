@@ -5,7 +5,7 @@ import { GIANT_ROUTE, STAGED } from "./director.ts";
 import { DISPATCH, DishThreats, HELD_STICK } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
-import { CAUGHT_PICKS, takeAsCaught } from "./caughtCards.fixture.ts";
+import { CAUGHT_PICKS, lysisAsCaught, takeAsCaught } from "./caughtCards.fixture.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
 import { STAGES, stageById } from "./stages.ts";
@@ -368,17 +368,6 @@ describe("lunge", () => {
 });
 
 describe("mutations in play", () => {
-  it("Lysis Lunge bites bigger creatures instead of hurting", () => {
-    const sim = quietSim();
-    sim.applyMutation("lysis");
-    const big = sim.debugSpawn("amoeba", 40, 0, 20);
-    freeze(sim, big.id);
-    const events = stepN(sim, 20, { moveX: 1, moveY: 0, lunge: true });
-    expect(events.some((e) => e.type === "lysisBite")).toBe(true);
-    expect(events.some((e) => e.type === "hit")).toBe(false);
-    expect(big.r).toBeLessThan(20);
-  });
-
   it("Titan Membrane shrinks and repels attackers", () => {
     const sim = quietSim();
     sim.applyMutation("titan");
@@ -420,17 +409,6 @@ describe("mutations in play", () => {
     sim.godMode = true;
     stepN(sim, 60);
     expect(c.r).toBeLessThan(15 * Math.sqrt(1 - 0.035));
-  });
-
-  it("Cytokine Storm shrinks on-screen creatures every 20 s", () => {
-    const sim = quietSim();
-    sim.applyMutation("storm");
-    sim.godMode = true;
-    const c = sim.debugSpawn("amoeba", 100, 0, 30);
-    freeze(sim, c.id);
-    const events = stepN(sim, Math.ceil(20.05 / dt));
-    expect(events.some((e) => e.type === "nova")).toBe(true);
-    expect(c.r).toBeCloseTo(24, 3);
   });
 });
 
@@ -1021,6 +999,7 @@ describe("spawn director", () => {
       dishStage.feedGrowthScale = scale;
     });
     const sim = new Sim({ seed: 326, stageId: "dish" });
+    lysisAsCaught(sim);
     let k = 1;
     HELD_STICK.on = false;
     onTestFinished(() => {

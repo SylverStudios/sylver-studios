@@ -19,6 +19,7 @@ import type { RunCarry } from "../../sim/progression.ts";
 import { MUTATIONS } from "../../sim/mutations.ts";
 import { Sim } from "../../sim/sim.ts";
 import { speciesById } from "../../sim/species.ts";
+import { MUTATION_TUNING } from "../../sim/mutationTuning.ts";
 import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { vortexRange } from "../../sim/dishPressure.ts";
@@ -35,8 +36,12 @@ import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
+import { DashMarks } from "../render/dashMarks.ts";
+import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
+import { quarterBloom } from "../render/bloomScale.ts";
+import { bloomStep } from "../render/bloomStep.ts";
 import { addBloom, ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
@@ -122,6 +127,10 @@ export class PlayScene extends Phaser.Scene {
   private overlayCam!: Phaser.Cameras.Scene2D.Camera;
   private creatures!: CreatureRenderer;
   private feastFold!: FeastFold;
+  private dashMarks!: DashMarks;
+  private tailPup!: TailPupFx;
+  /** The body the pup just caught: its catch plays its own gulp, off the Frenzy ladder. */
+  private pupAte = 0;
   private player!: PlayerRenderer;
   private particles!: Particles;
   private rings!: Rings;
@@ -143,6 +152,11 @@ export class PlayScene extends Phaser.Scene {
   private edge = { v: 0 };
   private telegraph!: Phaser.GameObjects.Graphics;
   private chroma: ChromaticController | null = null;
+  /** The full-size bloom and the quarter-size one it steps down to on a slow device. */
+  private bloomStepTo: {
+    full: Phaser.Filters.ParallelFilters;
+    quarter: Phaser.Filters.ParallelFilters;
+  } | null = null;
   private colorMatrix: Phaser.Filters.ColorMatrix | null = null;
   private hitstop = 0;
   private slowmo = { v: 1 };
@@ -321,6 +335,9 @@ export class PlayScene extends Phaser.Scene {
     this.creatures.veiled = (c) => this.sim.veiled(c);
     this.feastFold = new FeastFold(this, this.worldLayer, this.creatures);
     this.dishTells = new DishTells(this, this.worldLayer);
+    this.dashMarks = new DashMarks(this, this.worldLayer);
+    this.tailPup = new TailPupFx(this, this.worldLayer);
+    this.pupAte = 0;
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
     this.rings = new Rings(this, this.worldLayer, 9000);
@@ -353,7 +370,15 @@ export class PlayScene extends Phaser.Scene {
     this.layoutOverlay();
 
     if (registerFilters(this.renderer)) {
-      addBloom(this.worldCam, services.layout.dpr);
+      const { w, h, dpr } = services.layout;
+      const quarter = quarterBloom(w, h, dpr) || bloomStep.stepped;
+      const full = addBloom(this.worldCam, quarter);
+      this.bloomStepTo = null;
+      if (!quarter) {
+        const step = addBloom(this.worldCam, true);
+        step.setActive(false);
+        this.bloomStepTo = { full, quarter: step };
+      }
       this.chroma = new ChromaticController(this.worldCam);
       this.chroma.setActive(false);
       this.worldCam.filters.external.add(this.chroma);
@@ -406,6 +431,8 @@ export class PlayScene extends Phaser.Scene {
       services.audio.stopLoops();
       services.audio.setLowpass(false);
       this.feastFold.clear();
+      this.dashMarks.clear();
+      run.aimMark = null;
       run.sim = null;
       this.stageFx?.destroy();
       this.stageFx = null;
@@ -509,6 +536,35 @@ export class PlayScene extends Phaser.Scene {
     }
   };
 
+  /** Steps the bloom down to the quarter-size blur, once, when gameplay stays under 30 raw fps. */
+  private watchBloom(dt: number): void {
+    const to = this.bloomStepTo;
+    if (!to) {
+      return;
+    }
+    const menu =
+      run.paused ||
+      this.drafting ||
+      this.ended ||
+      document.visibilityState !== "visible" ||
+      !document.hasFocus();
+    if (!menu && dt <= 0) {
+      return;
+    }
+    const slow = bloomStep.frame(this.game.loop.rawDelta, !menu);
+    if (!slow) {
+      return;
+    }
+    to.full.setActive(false);
+    to.quarter.setActive(true);
+    this.bloomStepTo = null;
+    telemetry.event("bloomStep", {
+      ...slow,
+      cw: this.game.canvas.width,
+      ch: this.game.canvas.height,
+    });
+  }
+
   openPause(): void {
     if (run.paused || this.drafting || this.ended) {
       return;
@@ -591,6 +647,7 @@ export class PlayScene extends Phaser.Scene {
       telemetry.frame(sim, events, deltaMs, zones, take.from);
       this.checkUnlocks();
     }
+    this.watchBloom(dt);
     this.flipTicks = Math.max(0, this.flipTicks - dtReal * 12);
     this.updateOnboarding(dtReal);
     this.applyCamera(dtReal);
@@ -609,7 +666,21 @@ export class PlayScene extends Phaser.Scene {
     if (this.outbreak) {
       this.dissolveBySwell();
     }
+    this.dashMarks.update(
+      sim,
+      services.layout.dpr / Math.max(zoom, 1e-6),
+      this.player.visible && !this.drafting && !this.ended && sim.phase === "feed",
+    );
+    this.player.parts.dash = this.dashMarks.plan?.kind ?? null;
+    run.aimMark = this.dashMarks.mark;
     this.player.update(sim, dt, zoom, p.x, p.y);
+    this.tailPup.update(
+      sim,
+      dt,
+      this.player.root.rotation,
+      this.player.visible,
+      services.layout.dpr / Math.max(zoom, 1e-6),
+    );
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
       this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
@@ -1008,6 +1079,8 @@ export class PlayScene extends Phaser.Scene {
       this.rewards.onset(sim.time);
     }
     this.player.parts.onEvent(e);
+    this.dashMarks.onEvent(e, sim, services.layout.dpr / Math.max(this.camDir.effectiveZoom, 1e-6));
+    this.tailPup.onEvent(e);
     switch (e.type) {
       case "eat": {
         const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
@@ -1043,7 +1116,9 @@ export class PlayScene extends Phaser.Scene {
           );
         }
         if (e.byClone) {
-          services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 14), { volume: 0.45 });
+          if (e.id !== this.pupAte) {
+            services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 14), { volume: 0.45 });
+          }
           break;
         }
         if (spill) {
@@ -1337,21 +1412,14 @@ export class PlayScene extends Phaser.Scene {
         );
         break;
       }
-      case "lysisBite": {
-        services.audio.play("sfx.eat.big", { rate: 0.7 });
-        this.camDir.addTrauma(0.25);
-        this.hitStop(40);
-        this.particles.burst(
-          e.x,
-          e.y,
-          14,
-          [0xff_ff_ff, 0xff_9e_f2, 0xb6_ff_6a],
-          200,
-          Math.max(1.5, p.r * 0.12),
-          0.4,
-        );
+      case "lysisWake":
+        this.camDir.addTrauma(0.12);
         break;
-      }
+      case "lysisDeflect":
+      case "dashBrake":
+        this.camDir.addTrauma(0.2);
+        this.hitStop(30);
+        break;
       case "shrink": {
         if (e.amount >= 1) {
           this.creatures.dissolve(e.id);
@@ -1380,22 +1448,48 @@ export class PlayScene extends Phaser.Scene {
         });
         break;
       }
-      case "nova": {
-        services.audio.play("sfx.apex.shrink", { rate: 1.1 });
-        this.flashScreen(0.22, 0xbf_f8_ff);
-        this.camDir.addTrauma(0.35);
-        const v = this.viewRect();
+      case "feverHeat":
+        services.audio.play("sfx.fever.heat", { variant: e.heat - 1, jitter: 0 });
+        if (e.heat >= MUTATION_TUNING.fever.heat) {
+          services.audio.play("sfx.fever.full");
+        }
+        break;
+      case "pupEat":
+        this.pupAte = e.id;
+        tailPupSound(e);
+        break;
+      case "tailFork":
+      case "pupClaim":
+        tailPupSound(e);
+        break;
+      case "pupGo":
+        break;
+      case "wakePay":
+        services.audio.play("sfx.mote", { volume: 0.6 });
         this.rings.add({
           x: e.x,
           y: e.y,
-          r0: p.r,
-          r1: Math.hypot(v.w, v.h) * 0.6,
-          width: p.r * 0.5,
-          color: 0x8f_f3_ff,
-          alpha: 0.9,
-          life: 0.6,
+          r0: p.r * 0.3,
+          r1: p.r * 0.9,
+          width: p.r * 0.12,
+          color: 0xff_e7_a8,
+          alpha: 0.7,
+          life: 0.3,
         });
-        hud().callout("CYTOKINE STORM", 0x8f_f3_ff, 0.8);
+        break;
+      case "feverVent": {
+        services.audio.play("sfx.fever.vent");
+        this.camDir.addTrauma(0.2);
+        const info = services.art.get("fx.fever.vent");
+        const vent = this.add.sprite(e.x, e.y, info.tex, 0);
+        vent.setScale((2 * (e.r + p.r)) / info.fw);
+        this.worldLayer.add(vent);
+        if (info.anim) {
+          vent.play(info.anim);
+          vent.once("animationcomplete", () => vent.destroy());
+        } else {
+          this.time.delayedCall(400, () => vent.destroy());
+        }
         break;
       }
       case "titanRepel": {
@@ -2427,7 +2521,6 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "latch": {
-        services.audio.play("sfx.eat.big", { rate: 0.6, volume: 0.9 });
         this.hitStop(30);
         this.camDir.addTrauma(0.2);
         this.particles.burst(
@@ -2439,12 +2532,10 @@ export class PlayScene extends Phaser.Scene {
           Math.max(1.2, p.r * 0.1),
           0.4,
         );
-        hud().popText(e.x, e.y - p.r, "Latched", 0xd8_a0_ff);
         haptic([10, 20, 10]);
         break;
       }
       case "unlatch": {
-        services.audio.play("sfx.mote", { rate: 0.8, volume: 0.7 });
         this.particles.burst(
           p.x,
           p.y,

@@ -309,8 +309,8 @@ the contract:
   view, fps. `fps` comes from Phaser's smoothed delta; `rawFps` from the
   browser's frame timestamps, and `unfocused` is the share of frames drawn
   while the window lacked focus.
-- `display`: once per session, after the first 60 visible frames, outside any
-  run: the renderer Phaser runs (`renderer`: `webgl`, or `canvas` for its
+- `display`: after the first 60 visible frames, outside any run, and again
+  after each `runStart` and each context restore (then with the run): the renderer Phaser runs (`renderer`: `webgl`, or `canvas` for its
   fallback), the GPU name and vendor (`gl`, `vendor`, unmasked where the
   browser allows), whether it is a software renderer (`sw`), WebGL's
   `maxTex`, the canvas backing size (`cw`, `ch`) and the median frame rate
@@ -320,6 +320,10 @@ the contract:
 - `slowDevice`: once per session, the first visible 5 s whose raw frame rate
   stayed under 30, with the game's mean frame work and unfocused share over
   it. It carries the run and stage when one was open.
+- `bloomStep`: once per page, when five focused, visible gameplay seconds stayed
+  under 30 raw fps on a canvas still on the full-size bloom blur: the stretch's
+  raw frame rate and length and the canvas backing size. Every Play scene after
+  it uses the quarter-size blur for the rest of the page.
 - `draft`, `reroll`, `banish`, `pick`.
 - `bossStart`: player and boss mass, and the edible non-hazard food alive at
   the start.

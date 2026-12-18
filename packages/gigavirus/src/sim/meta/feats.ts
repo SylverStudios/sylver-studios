@@ -130,18 +130,39 @@ export function featForMutation(mutationId: string): FeatDef | undefined {
   return BY_MUTATION.get(mutationId);
 }
 
-/** Cards that open with depth rather than a feat: the stages a save must have cleared, and how the Codex says it. */
-export const DEPTH_UNLOCKS: ReadonlyArray<{ id: string; stages: number; label: string }> = [
+/** Cards that open with depth rather than a feat: the stages a save must have cleared or the species it must have met, and how the Codex says it. */
+export interface DepthUnlock {
+  id: string;
+  stages: number;
+  species?: string;
+  label: string;
+}
+
+export const DEPTH_UNLOCKS: ReadonlyArray<DepthUnlock> = [
   { id: "singularity", stages: 1, label: "Clear the Dish" },
+  { id: "tail", stages: 0, species: "colony", label: "Meet the Colony" },
+  { id: "pup", stages: 0, species: "colony", label: "Meet the Colony" },
 ];
 
-export function depthUnlock(mutationId: string): { stages: number; label: string } | undefined {
+export function depthUnlock(mutationId: string): DepthUnlock | undefined {
   return DEPTH_UNLOCKS.find((d) => d.id === mutationId);
 }
 
-/** Cards still closed by depth for a save that has cleared `stagesCleared` stages in all. */
-export function depthLocked(stagesCleared: number): Array<string> {
-  return DEPTH_UNLOCKS.flatMap((d) => (stagesCleared < d.stages ? [d.id] : []));
+/** Whether a save that cleared `stagesCleared` stages and met `seen` has opened this depth unlock. */
+export function depthOpen(
+  d: DepthUnlock,
+  stagesCleared: number,
+  seen: ReadonlyArray<string>,
+): boolean {
+  return stagesCleared >= d.stages && (d.species === undefined || seen.includes(d.species));
+}
+
+/** Cards still closed by depth for a save that has cleared `stagesCleared` stages and met `seen`. */
+export function depthLocked(
+  stagesCleared: number,
+  seen: ReadonlyArray<string> = [],
+): Array<string> {
+  return DEPTH_UNLOCKS.flatMap((d) => (depthOpen(d, stagesCleared, seen) ? [] : [d.id]));
 }
 
 export function lockedMutations(completed: ReadonlyArray<string>): Set<string> {

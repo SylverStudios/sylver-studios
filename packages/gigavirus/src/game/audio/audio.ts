@@ -18,6 +18,8 @@ export interface PlayOptions {
   pan?: number;
   jitter?: number;
   endIn?: number;
+  /** Play this variant (0-based) instead of a random one: a ladder such as Fever's heat. */
+  variant?: number;
 }
 
 interface Voice {
@@ -439,7 +441,12 @@ export class AudioManager {
         this.release(old, now);
       }
     }
-    const buffer = list[Math.floor(Math.random() * list.length)];
+    const buffer =
+      list[
+        options.variant === undefined
+          ? Math.floor(Math.random() * list.length)
+          : Math.max(0, Math.min(list.length - 1, options.variant))
+      ];
     if (!buffer) {
       return null;
     }

@@ -899,7 +899,7 @@ describe("The Warden", () => {
       titan: 1,
       mitosis: 1,
       lysis: 1,
-      storm: 1,
+      fever: 1,
       singularity: 1,
       molt: 1,
       spores: 1,
@@ -1073,6 +1073,38 @@ describe("The Warden", () => {
       expect(l.at).toBeCloseTo(l.t, 9);
     }
   });
+
+  it("keeps a still-legal cast goal she is closing on, so a swimmer swinging side to side never waits 18 s for a tell", () => {
+    const worst: Array<number> = [];
+    for (const seed of [2, 4]) {
+      const sim = new Sim({ seed, stageId: "cortex" });
+      sim.clearCreatures();
+      sim.setView({ x: -280, y: -485, w: 560, h: 970 });
+      sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+      for (let i = 0; i < 60 * 30 && !sim.bossCreature(); i++) {
+        stepN(sim, 1);
+      }
+      sim.godMode = true;
+      const boss = sim.bossCreature()!;
+      const t0 = sim.time;
+      let last = t0;
+      let gap = 0;
+      for (let i = 0; i < 60 * 120 && boss.alive; i++) {
+        for (const e of stepFollow(sim, 1, sweepInput(1, sim.time - t0))) {
+          if (
+            (e.type === "bossBait" && e.phase === "offer") ||
+            (e.type === "bossCast" && e.phase === "tell") ||
+            (e.type === "attackLock" && e.id === boss.id)
+          ) {
+            gap = Math.max(gap, sim.time - last);
+            last = sim.time;
+          }
+        }
+      }
+      worst.push(Math.max(gap, sim.time - last));
+    }
+    expect(Math.max(...worst)).toBeLessThan(18);
+  }, 60_000);
 
   it("shrinks only when her rush misses across her own crossing line, flees when edible, and ends the run", () => {
     const sim = wardenFight(5);
