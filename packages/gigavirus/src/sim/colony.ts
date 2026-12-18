@@ -31,7 +31,7 @@ export const COLONY = {
   firstMax: 0.9,
   firstReach: [0.5, 0.75] as const,
   playerClear: 0.3,
-  seedChord: [0.45, 0.65] as const,
+  seedChord: [0.5, 0.75] as const,
   seedArc: 110 * DEG,
   seedSpacing: 0.4,
   seedRoute: 0.75,
@@ -45,8 +45,13 @@ export const COLONY = {
   setPause: 0.45,
   tossHold: 0.5,
   leadRepeat: 3,
-  leadWait: 2,
+  leadWait: 1.2,
   bloomStagger: 0.6,
+  catchReact: 0.4,
+  innerPull: 0.15,
+  catchVeto: true,
+  catchHorizon: 6.5,
+  lessonSets: 2,
   firstSet: 1.2,
   phaseCuts: [1 / 3, 2 / 3] as const,
   pursueSpeed: 48,
@@ -491,6 +496,15 @@ export function colonyRailMarks(
   }));
 }
 
+/** How far a bearing sits off the nearest of her next ring's rays. */
+function rayOff(a: number, rays: ReadonlyArray<number>): number {
+  let best = Math.PI;
+  for (const r of rays) {
+    best = Math.min(best, Math.abs(wrapAngle(a - r)));
+  }
+  return best;
+}
+
 function ms(s: number): number {
   return Math.round(s * 1000);
 }
@@ -796,6 +810,89 @@ function escapes(f: Field, from: Walker, s: Stride, react: number): boolean {
   if (!coast(f, start, kr, s)) {
     return false;
   }
+  return exits(f, start, kr, s);
+}
+
+/**
+ * The catch proof: `react` s on the held stick, then a no-DASH turn that steers onto the seed at
+ * (tx, ty) until it is eaten within `reach`, then an exit through the rest of the field.
+ */
+function catchesThenExits(
+  f: Field,
+  from: Walker,
+  s: Stride,
+  react: number,
+  tx: number,
+  ty: number,
+  reach: number,
+): boolean {
+  const start: Walker = { ...from };
+  const kr = Math.min(f.steps, Math.round(react / COLONY.vetoDt));
+  if (!coast(f, start, kr, s)) {
+    return false;
+  }
+  const w: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
+  for (const leg of [0, ...COLONY.vetoLegs]) {
+    for (const [hx, hy] of leg === 0 ? HEADS.slice(0, 1) : HEADS.slice(1)) {
+      w.x = start.x;
+      w.y = start.y;
+      w.vx = start.vx;
+      w.vy = start.vy;
+      const k1 = Math.min(f.steps, kr + Math.round(leg / COLONY.vetoDt));
+      if (leg > 0 && !walk(f, w, kr, k1, hx, hy, s)) {
+        continue;
+      }
+      const end: Walker = { ...w };
+      if (homes(f, w, k1, s, tx, ty, reach)) {
+        return true;
+      }
+      if (leg === 0) {
+        continue;
+      }
+      const v: Walker = { x: 0, y: 0, vx: 0, vy: 0 };
+      for (const [gx, gy] of HEADS.slice(1)) {
+        if (gx * hx + gy * hy > 0.9) {
+          continue;
+        }
+        v.x = end.x;
+        v.y = end.y;
+        v.vx = end.vx;
+        v.vy = end.vy;
+        const k2 = Math.min(f.steps, k1 + Math.round(COLONY.vetoLegs[0] / COLONY.vetoDt));
+        if (walk(f, v, k1, k2, gx, gy, s) && homes(f, v, k2, s, tx, ty, reach)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/** Steers the walker onto (tx, ty) from step k0, then asks for an exit from the catch. */
+function homes(
+  f: Field,
+  w: Walker,
+  k0: number,
+  s: Stride,
+  tx: number,
+  ty: number,
+  reach: number,
+): boolean {
+  for (let k = k0; k < f.steps; k++) {
+    const dx = tx - w.x;
+    const dy = ty - w.y;
+    const d = len(dx, dy);
+    if (d <= reach) {
+      return exits(f, w, k, s);
+    }
+    if (!walk(f, w, k, k + 1, dx / d, dy / d, s)) {
+      return false;
+    }
+  }
+  return false;
+}
+
+function exits(f: Field, start: Walker, kr: number, s: Stride): boolean {
   if (kr >= f.steps) {
     return true;
   }
@@ -877,6 +974,10 @@ export class ColonyBoss implements ApexBoss {
   private leads: Array<ColonyLead | null> = [];
   /** The Lash that teaches the cord in Split: nothing else starts while it is out. */
   private lessonId = 0;
+  /** Sets thrown in Split before the lesson Lash found a legal sweep; past COLONY.lessonSets the hold lets go. */
+  private lessonSets = 0;
+  /** Whether the last planned set was laid under the catch proof (false when the held course itself had no way out). */
+  private proved = false;
   private clearAt = Number.NEGATIVE_INFINITY;
   private shown = false;
   private leadUntil = 0;
@@ -931,6 +1032,8 @@ export class ColonyBoss implements ApexBoss {
     withdrawn: 0,
     echoes: 0,
     suppressed: 0,
+    proven: 0,
+    blind: 0,
   };
   defeated = false;
 
@@ -3028,12 +3131,17 @@ export class ColonyBoss implements ApexBoss {
         return false;
       }
     }
+    const lesson =
+      this.phaseIdx >= 1 && this.lessonId === 0 && this.lessonSets <= COLONY.lessonSets;
+    if (lesson && kind !== "lash") {
+      return false;
+    }
     if (kind === "lash" && this.phaseIdx >= 1 && this.lessonId === 0) {
       return (
         this.seeds.length > 0 &&
         this.lead === "lash" &&
         !this.shown &&
-        host.time < this.leadUntil &&
+        (lesson || host.time < this.leadUntil) &&
         this.volley === null &&
         this.escorts.every((e) => e.prime < 0 && e.fans.length === 0)
       );
@@ -3088,6 +3196,9 @@ export class ColonyBoss implements ApexBoss {
     if (this.lead !== null && !this.shown) {
       this.leads.push(null);
     }
+    if (this.phaseIdx >= 1 && this.lessonId === 0) {
+      this.lessonSets++;
+    }
     const prev = this.leads.at(-1) ?? null;
     let lead: ColonyLead;
     if (this.phaseIdx === 0) {
@@ -3128,15 +3239,19 @@ export class ColonyBoss implements ApexBoss {
     return this.lead;
   }
 
-  private seedBearings(c: Creature): Array<number> {
-    const out: Array<number> = [];
+  /** The open seam: Pollen leaves its gap at the swimmer's next catch, so the rest of the set bends round the ring. */
+  private seamBearings(host: BossHost, c: Creature): Array<number> {
     const near = c.r + COLONY.landGap[1] * this.plain;
+    let best: Seed | null = null;
+    let d = Number.POSITIVE_INFINITY;
     for (const s of this.seeds) {
-      if (len(s.x - c.x, s.y - c.y) <= near) {
-        out.push(Math.atan2(s.y - c.y, s.x - c.x));
+      const e = len(s.x - host.playerX, s.y - host.playerY);
+      if (len(s.x - c.x, s.y - c.y) <= near && e < d) {
+        d = e;
+        best = s;
       }
     }
-    return out;
+    return best ? [Math.atan2(best.y - c.y, best.x - c.x)] : [];
   }
 
   private ringAngles(
@@ -3187,7 +3302,7 @@ export class ColonyBoss implements ApexBoss {
     const count = first
       ? COLONY.pollenFirstShots
       : host.rng.int(COLONY.pollenShots[0], COLONY.pollenShots[1]);
-    const seeds = this.seedBearings(c);
+    const seeds = this.seamBearings(host, c);
     const keys: Array<number> = [];
     for (let i = 0; i < COLONY.pollenSlots; i++) {
       keys.push(host.rng.next());
@@ -3859,7 +3974,8 @@ export class ColonyBoss implements ApexBoss {
       this.nextLash = Math.max(t + COLONY.vetoPostpone, this.lastSet + COLONY.lashAfterSet - lead);
       return;
     }
-    const first = host.rng.chance(0.5) ? 1 : -1;
+    const toss = host.rng.chance(0.5) ? 1 : -1;
+    const first = this.seeds.length > 0 ? -this.side : toss;
     const cross = host.rng.range(COLONY.lashStart[0], COLONY.lashStart[1]);
     const vx = c.vx;
     const vy = c.vy;
@@ -4219,7 +4335,91 @@ export class ColonyBoss implements ApexBoss {
     };
     const from: Walker = { x: host.playerX, y: host.playerY, vx: host.playerVX, vy: host.playerVY };
     const f = this.buildField(host, c, horizon, extra, extraLash, skip, skipShots, from, stride);
-    return escapes(f, from, stride, react);
+    if (!escapes(f, from, stride, react)) {
+      return false;
+    }
+    const next = this.nextCatch(host);
+    return (
+      next === null ||
+      !COLONY.catchVeto ||
+      this.catchOk(
+        host,
+        c,
+        next,
+        extra,
+        extraLash,
+        skip,
+        skipShots,
+        from,
+        stride,
+        Math.max(react, COLONY.catchReact),
+      )
+    );
+  }
+
+  /** The seed the swimmer will eat next: the nearest one already resting. */
+  private nextCatch(host: BossHost): Seed | null {
+    let best: Seed | null = null;
+    let d = Number.POSITIVE_INFINITY;
+    for (const s of this.seeds) {
+      const e = len(s.x - host.playerX, s.y - host.playerY);
+      if (s.t >= s.flight && e < d) {
+        d = e;
+        best = s;
+      }
+    }
+    return best;
+  }
+
+  private catchStride(host: BossHost): Stride {
+    const top = Math.max(1, host.playerSwimSpeed);
+    return {
+      speed: COLONY.vetoSpeed * top,
+      acc: (1.9 * top) / Math.max(0.1, host.reversal),
+      pr: host.playerR * TUNING.capsid.damageHitboxScale + COLONY.vetoMargin,
+      lim: host.arenaR - host.playerR,
+    };
+  }
+
+  private catchOk(
+    host: BossHost,
+    c: Creature,
+    s: Vec2,
+    extra: ReadonlyArray<DiscTrack>,
+    extraLash: Lash | null,
+    skip: number,
+    skipShots: ReadonlySet<number> | null,
+    from: Walker,
+    stride: Stride,
+    react: number,
+  ): boolean {
+    const reach = host.playerR + this.seedR * 0.9;
+    const route = Math.max(0, len(s.x - from.x, s.y - from.y) - reach);
+    const horizon = Math.min(
+      COLONY.catchHorizon,
+      react +
+        COLONY.vetoLegs[1] +
+        (route * 1.5) / Math.max(1, stride.speed) +
+        COLONY.vetoLegs[0] +
+        COLONY.vetoLegs[1],
+    );
+    const f = this.buildField(host, c, horizon, extra, extraLash, skip, skipShots, from, stride);
+    return catchesThenExits(f, from, stride, react, s.x, s.y, reach);
+  }
+
+  /**
+   * The held-stick catch proof for one of her seeds as the field stands now: a .40 s held course,
+   * then a no-DASH turn onto the seed's landing and an exit. Null when the id is not a seed of hers.
+   */
+  catchProof(host: BossHost, id: number): boolean | null {
+    const c = host.creatureById(this.id);
+    const s = this.seeds.find((q) => q.id === id);
+    if (!c || !s) {
+      return null;
+    }
+    const stride = this.catchStride(host);
+    const from: Walker = { x: host.playerX, y: host.playerY, vx: host.playerVX, vy: host.playerVY };
+    return this.catchOk(host, c, s, [], null, -1, null, from, stride, COLONY.catchReact);
   }
 
   private buildField(
@@ -4526,7 +4726,13 @@ export class ColonyBoss implements ApexBoss {
     return segDist2(hx, hy, { x0: from.x, y0: from.y, x1: x, y1: y, hw: 0 }) >= body * body;
   }
 
-  private planSet(host: BossHost, c: Creature, count: number, side: number): Array<Vec2> {
+  private planSet(
+    host: BossHost,
+    c: Creature,
+    count: number,
+    side: number,
+    oneWay: boolean,
+  ): Array<Vec2> {
     const rng = host.rng;
     const lead = Math.min(1, (COLONY.advanceSpeed * bossHaste(host)) / (len(c.vx, c.vy) || 1));
     const hx = c.x + c.vx * lead * COLONY.seedLead;
@@ -4544,6 +4750,20 @@ export class ColonyBoss implements ApexBoss {
     const out: Array<Vec2> = [];
     const ends: Array<SeedEnd> = [];
     const near = !this.closing && gap <= hi0;
+    const stride = this.catchStride(host);
+    const from: Walker = { x: px, y: py, vx: host.playerVX, vy: host.playerVY };
+    const prove = escapes(
+      this.buildField(host, c, COLONY.catchReact + 1.05, [], null, -1, null, from, stride),
+      from,
+      stride,
+      COLONY.catchReact,
+    );
+    this.proved = prove;
+    const ray0 = wrapAngle(this.ringRot + COLONY.pollenTurn);
+    const rays = Array.from(
+      { length: COLONY.pollenSlots },
+      (_, k) => ray0 + (k / COLONY.pollenSlots) * Math.PI * 2,
+    );
     for (let i = 0; i < count; i++) {
       const g = rng.range(lo, hi);
       const span = i === 0 ? COLONY.firstReach : COLONY.seedChord;
@@ -4552,10 +4772,12 @@ export class ColonyBoss implements ApexBoss {
         i === 0 ? [{ x: px, y: py, r: ri, a: face, route: 0, dir: -side }] : ends;
       let found: SeedEnd | null = null;
       let at = -1;
+      let off = Number.POSITIVE_INFINITY;
+      const settle = i === 0;
       for (const strict of i === 0 && near ? [true, false] : [false]) {
-        for (let e = 0; e < bases.length && !found; e++) {
+        for (let e = 0; e < bases.length && !(found && settle); e++) {
           const b = bases[e];
-          for (let q = 0; q < 12 && !found; q++) {
+          for (let q = 0; q < 12 && !(found && settle); q++) {
             const r = c.r + [g, mid, lo, hi][q % 4];
             const reach = reaches[Math.floor(q / 4)] * this.swim;
             if (Math.abs(r - b.r) > reach) {
@@ -4572,10 +4794,30 @@ export class ColonyBoss implements ApexBoss {
               if (strict && len(x - px, y - py) > COLONY.firstMax * this.swim) {
                 continue;
               }
-              if (this.landOk(host, c, hx, hy, face, x, y, b, b.route, out, tau)) {
+              const o = settle ? 0 : rayOff(a, rays) + (COLONY.innerPull * (r - c.r)) / this.plain;
+              if (
+                o < off &&
+                this.landOk(host, c, hx, hy, face, x, y, b, b.route, out, tau) &&
+                (!prove ||
+                  this.catchOk(
+                    host,
+                    c,
+                    { x, y },
+                    [],
+                    null,
+                    -1,
+                    null,
+                    from,
+                    stride,
+                    COLONY.catchReact,
+                  ))
+              ) {
                 found = { x, y, r, a, route: b.route + len(x - b.x, y - b.y), dir: b.dir };
                 at = e;
-                break;
+                off = o;
+                if (settle) {
+                  break;
+                }
               }
             }
           }
@@ -4589,7 +4831,10 @@ export class ColonyBoss implements ApexBoss {
       }
       out.push({ x: found.x, y: found.y });
       if (i === 0) {
-        ends.push({ ...found, dir: side }, { ...found, dir: -side });
+        ends.push({ ...found, dir: side });
+        if (!oneWay) {
+          ends.push({ ...found, dir: -side });
+        }
       } else {
         ends[at] = found;
       }
@@ -4602,12 +4847,19 @@ export class ColonyBoss implements ApexBoss {
     const count = base + Math.min(this.owed, COLONY.owedMax);
     this.closing = this.catchesToFlip(host) <= count + 1;
     let side = -this.side;
-    let plan = this.planSet(host, c, count, side);
-    if (plan.length < count) {
-      const other = this.planSet(host, c, count, -side);
-      if (other.length > plan.length) {
-        plan = other;
-        side = -side;
+    let plan: Array<Vec2> = [];
+    let proved = false;
+    for (const oneWay of [true, false]) {
+      for (const dir of [side, -side]) {
+        const p = this.planSet(host, c, count, dir, oneWay);
+        if (p.length > plan.length) {
+          plan = p;
+          side = dir;
+          proved = this.proved;
+        }
+      }
+      if (plan.length === count) {
+        break;
       }
     }
     if (plan.length === 0) {
@@ -4616,6 +4868,11 @@ export class ColonyBoss implements ApexBoss {
     this.side = side;
     if (plan.length < count) {
       this.metrics.shortSets++;
+    }
+    if (proved) {
+      this.metrics.proven += plan.length;
+    } else {
+      this.metrics.blind += plan.length;
     }
     this.owed = count - plan.length;
     const chosen: Array<Seed> = [];
