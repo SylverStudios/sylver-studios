@@ -371,6 +371,8 @@ export class DraftScene extends Phaser.Scene {
         size: 1,
         outline: true,
         color: COLORS.dim,
+        maxWidth: L.w - 16 * u,
+        align: 1,
       },
     );
     sub.setY(Math.max(sub.y, Math.ceil(title.y + title.height / 2 + sub.height / 2 + u)));
@@ -475,7 +477,7 @@ export class DraftScene extends Phaser.Scene {
     const u = L.ui;
     const top = Math.min(
       ...this.cards.map((c) => c.homeY - c.h / 2 - 4 * u),
-      (this.header?.subTop ?? Infinity) - u,
+      (this.header?.subTop ?? Infinity) - (1 + SCROLL_CUE) * u,
     );
     const bottom = Math.max(...this.cards.map((c) => c.homeY + c.h / 2)) + 4 * u;
     cam.preRender();
