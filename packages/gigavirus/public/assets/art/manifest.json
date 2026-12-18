@@ -1155,6 +1155,30 @@
     "bodyRadius": 21
   },
   {
+    "key": "fx.bond.notch",
+    "file": "fx.bond.notch.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 2,
+    "fps": 0,
+    "loop": false,
+    "originX": 8,
+    "originY": 8
+  },
+  {
+    "key": "fx.lysis.landing",
+    "file": "fx.lysis.landing.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 2,
+    "fps": 0,
+    "loop": false,
+    "originX": 8,
+    "originY": 8
+  },
+  {
     "key": "fx.lysis.pass",
     "file": "fx.lysis.pass.png",
     "type": "sheet",
