@@ -45,7 +45,7 @@ export interface MutationState {
   pupGoing: boolean;
   /** You turned the stick toward the claim inside the head start and have kept it there. */
   pupCommit: boolean;
-  /** The unpaid spring toward a DASH's first bite: where, and the time left on it (0 for none). */
+  /** The unpaid spring toward a DASH's first bite: the spot just outside your rim on the bite's side, from your centre, and the time left on it (0 for none). */
   pupSpringX: number;
   pupSpringY: number;
   pupSpringT: number;

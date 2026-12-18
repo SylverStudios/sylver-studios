@@ -3134,19 +3134,19 @@ export class Sim {
       goal = { x: m.pupScrapX, y: m.pupScrapY };
     } else if (m.pupSpringT > 0) {
       m.pupSpringT = Math.max(0, m.pupSpringT - dt);
-      goal = { x: m.pupSpringX, y: m.pupSpringY };
+      goal = { x: p.x + m.pupSpringX, y: p.y + m.pupSpringY };
     }
     const springing = goal !== home && !m.pupGoing && m.pupScrapLife <= 0;
-    const step = this.topSpeed() * (springing ? MT.pup.springSpeed : MT.pup.speed) * dt;
+    const step =
+      (springing
+        ? Math.max(this.topSpeed() * MT.pup.springSpeed, len(p.vx, p.vy) * 1.5)
+        : this.topSpeed() * MT.pup.speed) * dt;
     const gx = goal.x - m.pupX;
     const gy = goal.y - m.pupY;
     const gd = len(gx, gy);
     if (gd <= step) {
       m.pupX = goal.x;
       m.pupY = goal.y;
-      if (springing) {
-        m.pupSpringT = 0;
-      }
     } else {
       m.pupX += (gx / gd) * step;
       m.pupY += (gy / gd) * step;
@@ -3178,8 +3178,11 @@ export class Sim {
       return;
     }
     if (m.pupClaim === 0) {
-      m.pupSpringX = c.x;
-      m.pupSpringY = c.y;
+      const p = this.player;
+      const d = len(c.x - p.x, c.y - p.y) || 1;
+      const out = p.r * (1 + 1.5 * MT.pup.size);
+      m.pupSpringX = ((c.x - p.x) / d) * out;
+      m.pupSpringY = ((c.y - p.y) / d) * out;
       m.pupSpringT = MT.pup.springTime;
       this.procs.pupSpring();
       this.emit({ type: "pupSpring", x: c.x, y: c.y });

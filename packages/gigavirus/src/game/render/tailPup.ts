@@ -266,7 +266,7 @@ export class TailPupFx {
         : m.pupScrapLife > 0
           ? Math.atan2(m.pupScrapY - m.pupY, m.pupScrapX - m.pupX)
           : m.pupSpringT > 0
-            ? Math.atan2(m.pupSpringY - m.pupY, m.pupSpringX - m.pupX)
+            ? Math.atan2(p.y + m.pupSpringY - m.pupY, p.x + m.pupSpringX - m.pupX)
             : facing;
       this.pup.setVisible(true).setPosition(m.pupX, m.pupY).setRotation(heading);
       this.pup

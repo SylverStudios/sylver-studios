@@ -218,22 +218,21 @@ function pupProcs(sim: Sim): Record<string, number> {
 }
 
 describe("Phagocyte Pup is seen", () => {
-  it("springs toward the first bite of a feed DASH and comes home, unpaid", () => {
+  it("springs out to the first bite of a feed DASH, ahead of your rim, and comes home, unpaid", () => {
     const sim = quietSim(["pup"]);
     const p = sim.player;
     stepN(sim, 30);
-    const before = Math.hypot(sim.mut.pupX - p.x, sim.mut.pupY - p.y);
     const bite = held(sim.debugSpawn("coccus", p.x + p.r + 4, p.y, 3));
     const bx = bite.x;
     const events = stepN(sim, 1, { moveX: 1, moveY: 0, lunge: true });
     const spring = events.find((e) => e.type === "pupSpring");
     expect(spring?.type === "pupSpring" && spring.x === bx).toBe(true);
-    let nearest = Infinity;
+    let ahead = -Infinity;
     for (let i = 0; i < 30; i++) {
       events.push(...stepN(sim, 1, { moveX: 1, moveY: 0, lunge: false }));
-      nearest = Math.min(nearest, Math.hypot(sim.mut.pupX - bx, sim.mut.pupY - p.y));
+      ahead = Math.max(ahead, sim.mut.pupX - p.x);
     }
-    expect(nearest).toBeLessThan(before);
+    expect(ahead).toBeGreaterThan(p.r);
     events.push(...stepN(sim, 90));
     const home = sim.pupHome();
     expect(Math.hypot(sim.mut.pupX - home.x, sim.mut.pupY - home.y)).toBeLessThan(p.r * 0.5);
