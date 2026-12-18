@@ -73,6 +73,24 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     true,
     true,
   ),
+  m(
+    "tail",
+    "Phage Tail",
+    "rare",
+    2,
+    "A DASH that eats forks into the 2 nearest red cells within 5 radii, shrinking each 5% of its mass (8% at rank 2)",
+    true,
+    true,
+  ),
+  m(
+    "pup",
+    "Phagocyte Pup",
+    "rare",
+    1,
+    "Your pup claims a cell a shrink makes edible nearby: eat it within 0.8 s for full pay, or it takes it at 60%",
+    true,
+    true,
+  ),
   m("regen", "Regeneration", "rare", 3, "Heal 1 Capsid every 40 eats (8 fewer per stack)", true),
   m(
     "molt",
@@ -261,6 +279,8 @@ export const CHANGES_PLAY: ReadonlySet<string> = new Set([
   "parasite",
   "singularity",
   "overdrive",
+  "tail",
+  "pup",
 ]);
 
 const RARITY_ORDER: ReadonlyArray<Rarity> = ["common", "rare", "epic", "legendary", "evolution"];

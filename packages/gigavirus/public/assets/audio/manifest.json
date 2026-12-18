@@ -160,6 +160,30 @@
     "loop": false
   },
   {
+    "key": "sfx.tail.fork",
+    "files": ["sfx.tail.fork.ogg", "sfx.tail.fork.mp3"],
+    "type": "sfx",
+    "volume": 0.82,
+    "variants": 2,
+    "loop": false
+  },
+  {
+    "key": "sfx.pup.claim",
+    "files": ["sfx.pup.claim.ogg", "sfx.pup.claim.mp3"],
+    "type": "sfx",
+    "volume": 0.65,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.pup.eat",
+    "files": ["sfx.pup.eat.ogg", "sfx.pup.eat.mp3"],
+    "type": "sfx",
+    "volume": 0.65,
+    "variants": 2,
+    "loop": false
+  },
+  {
     "key": "sfx.mote",
     "files": ["sfx.mote.ogg", "sfx.mote.mp3"],
     "type": "sfx",
