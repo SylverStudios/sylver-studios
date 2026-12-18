@@ -717,6 +717,38 @@
     "bodyRadius": 13
   },
   {
+    "key": "fx.macrophage.call.net",
+    "file": "fx.macrophage.call.net.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 2,
+    "fps": 8,
+    "loop": true,
+    "bodyRadius": 18
+  },
+  {
+    "key": "fx.macrophage.call.load",
+    "file": "fx.macrophage.call.load.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 12
+  },
+  {
+    "key": "fx.macrophage.call.puff",
+    "file": "fx.macrophage.call.puff.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 4,
+    "fps": 12,
+    "loop": false
+  },
+  {
     "key": "fx.macrophage.burst.drop",
     "file": "fx.macrophage.burst.drop.png",
     "type": "sheet",
