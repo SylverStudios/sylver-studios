@@ -212,3 +212,42 @@ export function holdPan(
     swimmer.r + pad,
   );
 }
+
+/** A body the free camera would rather keep below the box's top band, with the swimmer's spare. */
+export interface BandBias {
+  boss: FramedCircle;
+  box: UsableBox;
+  /** Spare, as a fraction of view width, past her disk's edge. */
+  pad: number;
+  /** Further spare, as a fraction of view width, the swimmer keeps in from every usable edge. */
+  inner: number;
+}
+
+/**
+ * The free camera's centre (cx, cy), moved up just enough that her whole disk clears the box's
+ * top band, when that also keeps her in above its bottom and the swimmer (at y, of radius r) its full
+ * spare inside the box; otherwise, or while she is wholly above the view, unchanged.
+ */
+export function belowBand(
+  cx: number,
+  cy: number,
+  vw: number,
+  vh: number,
+  bias: BandBias,
+  y: number,
+  r: number,
+): CameraAt {
+  const { boss, box } = bias;
+  const pad = bias.pad * vw;
+  const top = (box.top - 0.5) * vh;
+  const bottom = (box.bottom - 0.5) * vh;
+  const lift = cy + top - (boss.y - boss.r - pad);
+  if (lift <= 0 || boss.y + boss.r < cy - vh / 2) {
+    return { x: cx, y: cy };
+  }
+  const at = cy - lift;
+  const soft = r + pad + bias.inner * vw;
+  const fits =
+    boss.y + boss.r + pad <= at + bottom && y - soft >= at + top && y + soft <= at + bottom;
+  return fits ? { x: cx, y: at } : { x: cx, y: cy };
+}

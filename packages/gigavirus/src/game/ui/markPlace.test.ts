@@ -78,3 +78,40 @@ describe("alert marks and the class card", () => {
     expect(placeMark(big)).toBeNull();
   });
 });
+
+describe("alert marks and the HUD rows", () => {
+  /** Compact top HUD at 393x681 @3: score row, bars, CRITICAL MASS, Frenzy line. */
+  const ROWS: Array<Box> = [
+    { x: 640, y: 30, w: 400, h: 110 },
+    { x: 180, y: 160, w: 820, h: 70 },
+    { x: 435, y: 240, w: 310, h: 60 },
+    { x: 370, y: 310, w: 440, h: 60 },
+  ];
+  const free = (x: number, y: number, r: number, last?: MarkSide): MarkInput => ({
+    body: { x, y, r },
+    mark: MARK,
+    lift: r * 1.3,
+    gap: 10,
+    card: null,
+    avoid: ROWS,
+    view: VIEW,
+    last,
+  });
+
+  it("a body swimming up under the Frenzy line takes a clear shoulder; the mark is never on a row", () => {
+    let last: MarkSide | undefined;
+    for (let y = 900; y >= 420; y -= 20) {
+      const p = placeMark(free(590, y, 60, last));
+      expect(p).not.toBeNull();
+      for (const row of ROWS) {
+        expect(hits(markBox(p ?? { x: 0, y: 0 }), row)).toBe(false);
+      }
+      last = p?.side;
+    }
+    expect(last).not.toBe("top");
+  });
+
+  it("keeps the mark over the head when no row is near", () => {
+    expect(placeMark(free(590, 1200, 60))?.side).toBe("top");
+  });
+});

@@ -23,6 +23,8 @@ import {
 } from "./schema.ts";
 import type { Batch, EventFields, EventName, TelemetryEvent } from "./schema.ts";
 import { PlaytestTracker, SAMPLE_EVERY } from "./tracker.ts";
+import { SLOW_FPS, SLOW_WINDOW_MS, SlowWatch, displayRow, glInfo } from "./display.ts";
+import type { RendererInfo } from "./display.ts";
 
 const dt = 1 / 60;
 const ctx = { t: 12.3456, at: 1500.4, run: "run000001", stage: "dish" };
@@ -1532,6 +1534,26 @@ describe("telemetry boss fight", () => {
     tracker.end(sim, "quit");
   });
 
+  it("samples the frame rate from raw frame intervals and the share of unfocused frames", () => {
+    const sim = new Sim({ seed: 5, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    for (let i = 0; sim.time < SAMPLE_EVERY + dt; i++) {
+      sim.time += dt;
+      tracker.frame(sim, [], dt, "mouse", [], "", {
+        rawMs: 100,
+        workMs: 4,
+        focused: i % 4 !== 0,
+      });
+    }
+    const [sample] = of(rows, "sample");
+    expect(Number(sample?.fps)).toBeCloseTo(60, 0);
+    expect(sample?.rawFps).toBe(10);
+    expect(Number(sample?.unfocused)).toBeCloseTo(0.25, 1);
+    expect(eventProblem(sample)).toBeNull();
+    tracker.end(sim, "quit");
+  });
+
   it("samples the camera scale, the bodies in view and the draw calls per frame", () => {
     const sim = new Sim({ seed: 5, stageId: "dish" });
     const screen = { w: 1179, h: 2043, dpr: 3, safe: { top: 0, right: 0, bottom: 0, left: 0 } };
@@ -2048,5 +2070,121 @@ describe("telemetry schema check", () => {
     expect(eventProblem({ type: "exposure", at: 1, band: 0, species: nested })).not.toBeNull();
     const wide = { type: "session", at: 1, who: "é".repeat(24) };
     expect(eventProblem(wide)).toBe("bad who");
+  });
+});
+
+function fakeGl(renderer: string | number, ext: boolean): RendererInfo {
+  return {
+    RENDERER: 0x1f_01,
+    VENDOR: 0x1f_00,
+    MAX_TEXTURE_SIZE: 0x0d_33,
+    getExtension: () =>
+      ext ? { UNMASKED_RENDERER_WEBGL: 0x92_46, UNMASKED_VENDOR_WEBGL: 0x92_45 } : null,
+    getParameter: (p: number) => {
+      switch (p) {
+        case 0x92_46:
+          return renderer;
+        case 0x92_45:
+          return "Google Inc. (NVIDIA)";
+        case 0x0d_33:
+          return 16_384;
+        case 0x1f_00:
+          return "WebKit";
+        default:
+          return "WebKit WebGL";
+      }
+    },
+  };
+}
+
+const NO_GL = { gl: "", vendor: "", maxTex: 0 };
+
+describe("telemetry display row", () => {
+  it("names the unmasked renderer and vendor where the browser gives them, else the masked ones", () => {
+    const name = "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)";
+    expect(glInfo(fakeGl(name, true))).toEqual({
+      gl: name,
+      vendor: "Google Inc. (NVIDIA)",
+      maxTex: 16_384,
+    });
+    expect(glInfo(fakeGl(name, false))).toEqual({
+      gl: "WebKit WebGL",
+      vendor: "WebKit",
+      maxTex: 16_384,
+    });
+    expect(glInfo(fakeGl("GPU\u0000<b>é", true)).gl).toBe("GPU<b>");
+    expect(glInfo(fakeGl(42, true)).gl).toBe("");
+    expect(glInfo(undefined)).toEqual(NO_GL);
+  });
+
+  it("names the renderer in use, flags software renderers and estimates the frame rate", () => {
+    const sw = "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)";
+    const info = { gl: sw, vendor: "Google Inc. (Microsoft)", maxTex: 16_384 };
+    const row = displayRow(info, 2, { width: 1920, height: 945 }, [16.7, 6.9, 7, 6.9, 200]);
+    expect(row).toMatchObject({ renderer: "webgl", sw: true, cw: 1920, ch: 945, maxTex: 16_384 });
+    expect(row.hz).toBeCloseTo(142.9, 0);
+    expect(displayRow(NO_GL, 1, null, [])).toEqual({
+      renderer: "canvas",
+      ...NO_GL,
+      sw: false,
+      cw: 0,
+      ch: 0,
+      hz: 0,
+    });
+    for (const name of ["Google SwiftShader", "llvmpipe (LLVM 15.0.7, 256 bits)"]) {
+      expect(displayRow({ ...NO_GL, gl: name }, 2, null, [16.7]).sw).toBe(true);
+    }
+    const gpu = "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11 vs_5_0 ps_5_0, D3D11)";
+    expect(displayRow({ ...NO_GL, gl: gpu }, 2, null, [16.7]).sw).toBe(false);
+    const event = buildEvent("display", row, { t: 0, at: 900, run: "", stage: "" });
+    expect(event).not.toHaveProperty("run");
+    expect(eventProblem(event)).toBeNull();
+  });
+
+  it("accepts printable text for the renderer and nothing else", () => {
+    const ok = {
+      type: "display",
+      at: 1,
+      gl: "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
+    };
+    expect(eventProblem(ok)).toBeNull();
+    expect(eventProblem({ ...ok, gl: "a\nb" })).toBe("bad gl");
+    expect(eventProblem({ ...ok, gl: "x".repeat(129) })).toBe("bad gl");
+    expect(eventProblem({ ...ok, gl: 3 })).toBe("bad gl");
+    expect(
+      eventProblem({ type: "glContext", at: 5, state: "lost", lost: 1, restored: 0 }),
+    ).toBeNull();
+  });
+
+  it("reports a device once when its raw frame rate stays under 30 for five visible seconds", () => {
+    const watch = new SlowWatch();
+    const rows = [];
+    for (let i = 0; i < 40; i++) {
+      rows.push(watch.frame(70, 4.7, true, i % 2 === 0));
+    }
+    rows.push(watch.frame(10, 1, false, true));
+    for (let i = 0; i < 80; i++) {
+      rows.push(watch.frame(i === 0 ? 400 : 68, 4.7, true, true));
+    }
+    const sent = rows.filter((r) => r !== null);
+    expect(sent).toHaveLength(1);
+    expect(Number(sent[0]?.rawFps)).toBeLessThan(SLOW_FPS);
+    expect(Number(sent[0]?.s) * 1000).toBeGreaterThanOrEqual(SLOW_WINDOW_MS);
+    expect(sent[0]?.work).toBeCloseTo(4.7, 1);
+    expect(sent[0]?.unfocused).toBe(0);
+    for (let i = 0; i < 200; i++) {
+      expect(watch.frame(100, 5, true, true)).toBeNull();
+    }
+    const ok = new SlowWatch();
+    for (let i = 0; i < 600; i++) {
+      expect(ok.frame(i % 10 === 0 ? 60 : 16.7, 2, true, true)).toBeNull();
+    }
+    const row = buildEvent("slowDevice", sent[0] ?? { rawFps: 0, work: 0, unfocused: 0, s: 0 }, {
+      t: 3,
+      at: 9000,
+      run: "run000001",
+      stage: "dish",
+    });
+    expect(eventProblem(row)).toBeNull();
   });
 });

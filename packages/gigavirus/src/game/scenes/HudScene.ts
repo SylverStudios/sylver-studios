@@ -10,7 +10,7 @@ import { flickerRate, services } from "../services.ts";
 import { planBankedPips } from "../ui/bankedPips.ts";
 import { CardBand } from "../ui/cardBand.ts";
 import { placeMark } from "../ui/markPlace.ts";
-import type { MarkSide } from "../ui/markPlace.ts";
+import type { MarkInput, MarkSide, MarkSpot } from "../ui/markPlace.ts";
 import { guardCard, planAgainstPath, planClearOf, popScale } from "../ui/threatCard.ts";
 import { placeToast, toastCovers } from "../ui/toastPlace.ts";
 import { slotBelow, TEXT_RANK, yielders } from "../ui/hudSlots.ts";
@@ -136,6 +136,8 @@ const GUARD_AHEAD = 0.2;
 const CARD_SLIDE_MS = 140;
 const SWIMMER_CLEAR_CSS = 110;
 const GROWTH_STALE_MS = 3000;
+/** Score pops draw at the base depth; banners, toasts, the class card and callouts over them; "!" marks over all. */
+const DEPTH = { over: 2, mark: 3 } as const;
 const POP_BATCH_MS = 150;
 const POP_BATCH_MAX = 60;
 
@@ -236,6 +238,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private toastReqs = new Map<Phaser.GameObjects.Container, ToastReq>();
   private stageTexts: Array<Phaser.GameObjects.BitmapText> = [];
   private yielded = new Set<Phaser.GameObjects.GameObject>();
+  private probeW = 0;
   private camLast: { x: number; y: number } | null = null;
   private camV = { x: 0, y: 0 };
   private batch: PopBatch | null = null;
@@ -271,6 +274,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.toastReqs = new Map();
     this.stageTexts = [];
     this.yielded = new Set();
+    this.probeW = 0;
     this.camLast = null;
     this.camV = { x: 0, y: 0 };
     this.batch = null;
@@ -450,6 +454,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   private readonly layout = (): void => {
     this.hudFit = null;
+    this.probeW = 0;
     const L = services.layout;
     const u = L.ui;
     const safe = L.safe;
@@ -1280,7 +1285,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       outline: true,
       color: COLORS.danger,
     });
-    t.setDepth(1);
+    t.setDepth(DEPTH.mark);
     this.marks.push({ id, text: t, age: 0 });
   }
 
@@ -1310,6 +1315,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   private updateMarks(dt: number): void {
     const L = services.layout;
+    const rows = this.marks.length > 0 && run.hudVisible ? this.hudRows() : [];
     let w = 0;
     for (const m of this.marks) {
       m.age += dt;
@@ -1319,33 +1325,65 @@ export class HudScene extends Phaser.Scene implements HudApi {
         continue;
       }
       const bounce = m.age < 0.15 ? (1 - m.age / 0.15) * 8 * L.ui : 0;
-      const at = placeMark({
+      const input: MarkInput = {
         body: {
           x: (c.x - run.camX) * run.zoom + L.w / 2,
           y: (c.y - run.camY) * run.zoom + L.h / 2,
           r: c.r * run.zoom,
         },
-        mark: { w: m.text.displayWidth, h: m.text.displayHeight },
+        mark: { w: m.text.displayWidth, h: m.text.displayHeight + 2 * bounce },
         lift: c.r * 1.3 * run.zoom,
         gap: 2 * L.ui,
         card: this.cardNow(),
+        avoid: rows,
         view: { x: 0, y: 0, w: L.w, h: L.h },
         last: m.side,
-      });
-      if (!at) {
+      };
+      const placed = placeMark(input) ?? placeMark({ ...input, avoid: [] });
+      const p = this.belowRows(
+        placed ?? {
+          x: (c.x - run.camX) * run.zoom + L.w / 2,
+          y: (c.y - c.r * 1.3 - run.camY) * run.zoom + L.h / 2,
+          side: "top" as const,
+        },
+        input,
+      );
+      const card = input.card;
+      const { w: mw, h: mh } = input.mark;
+      if (
+        !placed ||
+        (card &&
+          p.x - mw / 2 < card.x + card.w &&
+          card.x < p.x + mw / 2 &&
+          p.y - mh / 2 < card.y + card.h &&
+          card.y < p.y + mh / 2)
+      ) {
         this.yieldCard();
       }
-      const p = at ?? {
-        x: (c.x - run.camX) * run.zoom + L.w / 2,
-        y: (c.y - c.r * 1.3 - run.camY) * run.zoom + L.h / 2,
-        side: "top" as const,
-      };
       m.side = p.side;
       m.text.setPosition(Math.round(p.x), Math.round(p.y - bounce));
       m.text.setVisible(Math.sin(m.age * 30) > -0.3);
       this.marks[w++] = m;
     }
     this.marks.length = w;
+  }
+
+  /**
+   * When every side of the body touches a HUD row or the card, the mark drops to just under the rows it would sit on,
+   * level with the body; it is never hidden, and a class card in that spot yields to it.
+   */
+  private belowRows(at: MarkSpot, i: MarkInput): MarkSpot {
+    const { w, h } = i.mark;
+    const avoid = i.avoid ?? [];
+    const top = at.y - h / 2;
+    const on = avoid.some(
+      (r) => at.x - w / 2 < r.x + r.w && r.x < at.x + w / 2 && top < r.y + r.h && r.y < top + h,
+    );
+    if (!on) {
+      return at;
+    }
+    const rows = avoid.filter((r) => at.x - w / 2 < r.x + r.w && r.x < at.x + w / 2);
+    return { x: at.x, y: Math.max(...rows.map((r) => r.y + r.h)) + i.gap + h / 2, side: at.side };
   }
 
   callout(
@@ -1467,6 +1505,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
     const y = Math.round(y0 + top - foot.y);
     t.y = y;
+    t.setDepth(DEPTH.over);
     this.growthSlot = t;
     this.growthReq = req;
     this.callouts.push(t);
@@ -1519,6 +1558,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
         color: req.color,
       },
     );
+    t.setDepth(DEPTH.over);
     this.tally = t;
     this.tallyReq = req;
     this.callouts.push(t);
@@ -1568,6 +1608,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     if (drop > 0) {
       t.y = Math.round(t.y + drop);
     }
+    t.setDepth(DEPTH.over);
     this.callouts.push(t);
     t.once(Phaser.GameObjects.Events.DESTROY, () => {
       this.callouts = this.callouts.filter((c) => c !== t);
@@ -1639,18 +1680,17 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private showToast(req: ToastReq): void {
     const y0 = this.toastY();
     let box = showUnlockToast(this, y0, req.kind, req.name, req.color, req.icon);
-    if (this.band.isOpen) {
-      const y = this.toastSpot(box, y0, true);
-      if (y === null) {
-        box.destroy();
-        this.band.toast(null, req);
-        return;
-      }
-      if (y !== y0) {
-        box.destroy();
-        box = showUnlockToast(this, y, req.kind, req.name, req.color, req.icon);
-      }
+    const y = this.toastSpot(box, y0, true);
+    if (y === null && this.band.isOpen) {
+      box.destroy();
+      this.band.toast(null, req);
+      return;
     }
+    if (y !== null && y !== y0) {
+      box.destroy();
+      box = showUnlockToast(this, y, req.kind, req.name, req.color, req.icon);
+    }
+    box.setDepth(DEPTH.over);
     this.toasts.push(box);
     this.toastReqs.set(box, req);
     box.once(Phaser.GameObjects.Events.DESTROY, () => {
@@ -1681,6 +1721,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const L = services.layout;
     const u = L.ui;
     const disks: Array<Disk> = [];
+    if (!this.band.isOpen) {
+      return { disks, boxes: this.controlBoxes() };
+    }
     const id = this.cardId;
     const c = id === undefined ? undefined : run.sim?.creatureById(id);
     if (c) {
@@ -1698,6 +1741,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
       ...this.marks.filter((m) => m.id === id).map((m) => box(m.text)),
       this.cardKeep()[0] ?? { x: 0, y: 0, w: 0, h: 0 },
       ...(card ? [card] : []),
+      ...this.controlBoxes(),
     ];
     return { disks, boxes };
   }
@@ -1708,7 +1752,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
    * the card's end counts; after that, where it is and a moment on.
    */
   private guardToasts(opening: boolean): void {
-    if (!this.band.isOpen || this.toasts.length === 0) {
+    if (this.toasts.length === 0) {
       return;
     }
     const avoid = this.toastAvoid(opening);
@@ -1718,6 +1762,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
         continue;
       }
       const y = this.toastSpot(t, this.toastY(), opening);
+      if (y === null && !this.band.isOpen) {
+        continue;
+      }
       this.tweens.killTweensOf(t);
       t.destroy();
       if (y === null) {
@@ -1725,6 +1772,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
         continue;
       }
       const moved = showUnlockToast(this, y, req.kind, req.name, req.color, req.icon);
+      moved.setDepth(DEPTH.over);
       this.toasts.push(moved);
       this.toastReqs.set(moved, req);
       moved.once(Phaser.GameObjects.Events.DESTROY, () => {
@@ -1917,6 +1965,8 @@ export class HudScene extends Phaser.Scene implements HudApi {
     t.setPosition(cx, Math.round(plan.y + lh / 2 + 15 * u));
     this.ownBand(box(label), box(t), 4 * u);
     this.guardToasts(true);
+    label.setDepth(DEPTH.over);
+    t.setDepth(DEPTH.over);
     this.threatCard = [label, t];
     for (const o of this.threatCard) {
       this.callouts.push(o);
@@ -2035,13 +2085,24 @@ export class HudScene extends Phaser.Scene implements HudApi {
 
   /** Bottom of the top HUD with the Frenzy line's slot held open, so a Frenzy that starts under the card has room. */
   private hudBottom(): number {
-    const probe = pixelText(this, 0, 0, "FRENZY 99  x9.9", { size: 1, bold: true, outline: true });
-    const f = this.fitTop(Math.max(this.multW, probe.displayWidth));
-    probe.destroy();
+    return Math.max(...this.hudRows().map((b) => (b.w > 0 ? b.y + b.h : 0)));
+  }
+
+  /** The top HUD's rows as laid out, the Frenzy line's room always kept: score row, bars, CRITICAL MASS, Frenzy. */
+  private hudRows(): Array<Box> {
+    if (this.probeW === 0) {
+      const probe = pixelText(this, 0, 0, "FRENZY 99  x9.9", {
+        size: 1,
+        bold: true,
+        outline: true,
+      });
+      this.probeW = probe.displayWidth;
+      probe.destroy();
+    }
+    const f = this.fitTop(Math.max(this.multW, this.probeW));
     const boss = run.sim?.phase === "boss";
     const mult = f.multHidden ? null : boss ? f.mult.boss : f.mult.feed;
-    const rows = [f.capsid, f.label, f.score, ...(boss ? f.boss : f.feed), ...(mult ? [mult] : [])];
-    return Math.max(...rows.map((b) => (b.w > 0 ? b.y + b.h : 0)));
+    return [f.capsid, f.label, f.score, ...(boss ? f.boss : f.feed), ...(mult ? [mult] : [])];
   }
 
   /** The swimmer with her heading cue, and the pause button. */
@@ -2284,6 +2345,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   ): void {
     const u = services.layout.ui;
     this.stageTexts = this.stackAbovePlayer(small, big, sub);
+    for (const p of this.stageTexts) {
+      p.setDepth(DEPTH.over);
+    }
     for (const p of this.stageTexts) {
       p.once(Phaser.GameObjects.Events.DESTROY, () => {
         this.stageTexts = this.stageTexts.filter((o) => o !== p);

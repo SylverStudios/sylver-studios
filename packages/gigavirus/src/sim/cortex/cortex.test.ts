@@ -975,13 +975,13 @@ describe("The Warden", () => {
     expect(spokes).toBeGreaterThanOrEqual(WARDEN.spokeCount[0]);
   });
 
-  it("only opens ring gaps the player can reach inside the glass, and can walk through", () => {
-    const cases: Array<[string, number, number, number, number]> = [
-      ["near rim", 910, 0, 120, 1],
-      ["mid-arena", 500, 0, 120, 1],
-      ["near rim, three rings", 910, 0, 30, 0.6],
-    ];
-    for (const [name, x, y, seeds, scale] of cases) {
+  it.each([
+    ["near rim", 910, 0, 120, 1],
+    ["mid-arena", 500, 0, 120, 1],
+    ["near rim, three rings", 910, 0, 30, 0.6],
+  ] as const)(
+    "only opens ring gaps the player can reach inside the glass, and can walk through (%s)",
+    (name, x, y, seeds, scale) => {
       let casts = 0;
       let unreachable = 0;
       let touched = 0;
@@ -1003,8 +1003,9 @@ describe("The Warden", () => {
       if (scale < 1) {
         expect(threeRing).toBe(casts);
       }
-    }
-  }, 60_000);
+    },
+    60_000,
+  );
 
   it("falls back to spokes when no ring lane can be walked", () => {
     const blocked = planRingLane({
@@ -1037,6 +1038,39 @@ describe("The Warden", () => {
       expect(shut.fallbacks).toBeGreaterThanOrEqual(1);
       expect(shut.spokes).toBe(false);
       expect(shut.vetoes["spokes:vetoed"]).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("marks her crossing's lock as the fight's first only on its first crossing, from the lock's own frame, with no band bias in a cue", () => {
+    const sim = wardenFight(5);
+    sim.godMode = true;
+    sim.setView(ARENA_VIEW);
+    const w = wardenOf(sim.boss)!;
+    const boss = sim.bossCreature()!;
+    const locks: Array<{ at: number; arc: number; first: boolean; t: number }> = [];
+    let before = true;
+    let cueFrames = 0;
+    for (let i = 0; i < 60 * 240 && locks.length < 3; i++) {
+      const events = stepN(sim, 1);
+      if (events.some((e) => e.type === "attackLock" && e.id === boss.id)) {
+        const cue = w.crossCue();
+        if (cue) {
+          locks.push({ ...cue, t: sim.time });
+        }
+      } else if (locks.length === 0 && w.crossCue()) {
+        before = false;
+      }
+      if (w.crossCue() || w.duelFrame()?.x !== undefined) {
+        cueFrames++;
+        expect(w.bandBias()).toBeNull();
+      }
+    }
+    expect(before).toBe(true);
+    expect(cueFrames).toBeGreaterThan(0);
+    expect(locks.map((l) => l.first)).toEqual([true, false, false]);
+    expect(new Set(locks.map((l) => l.arc)).size).toBe(3);
+    for (const l of locks) {
+      expect(l.at).toBeCloseTo(l.t, 9);
     }
   });
 

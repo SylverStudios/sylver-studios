@@ -1,6 +1,6 @@
 import { colonyFocus } from "../../sim/colony.ts";
-import { frameBoss, keepInBox } from "../../sim/camera/frame.ts";
-import type { HeldKeep } from "../../sim/camera/frame.ts";
+import { belowBand, frameBoss, keepInBox } from "../../sim/camera/frame.ts";
+import type { BandBias, HeldKeep } from "../../sim/camera/frame.ts";
 import { CAMERA_LEAD } from "../../sim/camera/reaction.ts";
 import { lerp } from "../../sim/math.ts";
 import { viewSpan } from "../../sim/stages.ts";
@@ -34,6 +34,7 @@ export class CameraDirector {
   duel: { ox: number; oy: number; k: number; x?: number; y?: number; keep?: HeldKeep } | null =
     null;
   keep: HeldKeep | null = null;
+  band: BandBias | null = null;
   viewFloor: StageDef["viewFloor"];
 
   baseZoom(r: number, progress: number): number {
@@ -82,6 +83,10 @@ export class CameraDirector {
       zoomTarget = this.baseZoom(t.r, progress) * this.duel.k;
       tx = this.duel.x ?? t.x + t.vx * lead + this.duel.ox;
       ty = this.duel.y ?? t.y + t.vy * lead + this.duel.oy;
+    }
+    if (this.band && this.frame && this.duel?.x === undefined) {
+      const { w, h } = services.layout;
+      ty = belowBand(tx, ty, w / zoomTarget, h / zoomTarget, this.band, t.y, t.r).y;
     }
     if (this.overrideBlend > 0 && this.duel?.x === undefined) {
       zoomTarget = lerp(zoomTarget, this.overrideZoom ?? zoomTarget, this.overrideBlend);

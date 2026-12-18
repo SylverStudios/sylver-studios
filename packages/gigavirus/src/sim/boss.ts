@@ -1,4 +1,4 @@
-import type { HeldKeep } from "./camera/frame.ts";
+import type { BandBias, HeldKeep } from "./camera/frame.ts";
 import type { Rng } from "./rng.ts";
 import type { HitCredit, SimEvent } from "./events.ts";
 import type { ExitRules, ExitWorld } from "./exitTest.ts";
@@ -123,6 +123,8 @@ export interface ApexBoss {
   } | null;
   /** The usable box the camera keeps the swimmer's whole disk inside through her fight, if she sets one. */
   keepFrame?(): HeldKeep | null;
+  /** Outside her cues, the body the free camera would rather keep below the HUD band, when both fit. */
+  bandBias?(): BandBias | null;
   update(host: BossHost, dt: number): void;
   onPartEaten(host: BossHost, part: Creature): void;
   /** The swimmer grew mid-step, after this boss moved: what it keeps clear of her stays clear at her new size. */
