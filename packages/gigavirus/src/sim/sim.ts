@@ -267,7 +267,7 @@ export class Sim {
   readonly procs: ProcLog;
   /** Bodies a Chain virion shrank: eating one never rolls Chain again. */
   private readonly chainKids = new Set<number>();
-  /** Bodies a Chain virion's hit turned edible, not merely shrank, so the proc log can tell flips from hits. */
+  /** Bodies a Chain virion's hit turned edible (too big just before it, edible just after), so the proc log can tell flips from hits. */
   private readonly chainFlips = new Set<number>();
   /** When each body last lost mass to a shrink or drain: a flip that soon after is the shrink's. */
   private readonly shrunkAt = new Map<number, number>();
@@ -3677,8 +3677,9 @@ export class Sim {
         this.emit({ type: "virionHit", id: target.id, x: v.x, y: v.y });
         this.procs.virionHit(v);
         this.chainKids.add(target.id);
+        const wasEdible = target.r < this.edibleRadius();
         this.shrinkCreature(target, MT.chain.shrink, "chain");
-        if (target.r < this.edibleRadius()) {
+        if (!wasEdible && target.r < this.edibleRadius()) {
           this.chainFlips.add(target.id);
         }
         continue;
