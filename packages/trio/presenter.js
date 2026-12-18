@@ -29,6 +29,18 @@ const moveTips = {
 const seatShapes = ["square", "triangle", "circle"];
 const flashMarks = ["◆", "✚", "▲"];
 const RIG_ROT = { tank: [0, -112], support: [0, -38], striker: [0, 0] };
+const floorWidth = 700;
+const ringRadii = [154, 223, 292];
+const stations = [
+  { ring: 0, cardinal: 1 },
+  { ring: 2, cardinal: 2 },
+  { ring: 2, cardinal: 0 },
+];
+function project(radius, angle) {
+  const a = angle - (41 * Math.PI) / 180;
+  return [radius * Math.cos(a), radius * Math.sin(a) * 0.53];
+}
+
 function rig(role, family) {
   const sci = family === "scifi";
   const metal = sci ? "#9fb7c4" : "#cfc6b8",
@@ -40,8 +52,14 @@ function rig(role, family) {
   const legs = `<path d="M45 70 L42 84 M55 70 L58 84" stroke="${dark}" stroke-width="5" stroke-linecap="round"/>`;
   if (role === "tank") {
     return `${legs}
-    <path d="M39 47 Q50 42 61 47 L59 72 L41 72Z" fill="${metal}"/><path d="M46 50 H54 L53 72 H47Z" class="tint"/>
-    ${sci ? head : `<circle cx="50" cy="38" r="6.5" fill="${skinTone}"/><path d="M42.5 39 Q50 25 57.5 39 V41 H42.5Z" fill="${metal}"/><path d="M50 30 V41" stroke="${dark}" stroke-width="1.2"/>`}
+    <path d="M39 47 Q50 40 61 47 L58 71 L41 71Z" fill="${metal}" stroke="${dark}"/>
+    ${
+      sci
+        ? `<path d="M41 46 49 44 58 47 58 65 51 71 42 66Z" fill="${dark}"/><path d="m44 52 7-3 4 2v9l-5 4-6-3z" class="tint"/>
+           <path d="m42 38 2-7 8-3 6 5-1 10-12 2z" fill="${metal}" stroke="${dark}"/><path d="m42 37 5-3" class="blade" stroke-width="1.7"/>`
+        : `<path d="M41 46 Q49 49 57 44 L60 75 Q49 71 39 78Z" class="tint" stroke="${dark}"/><path d="M46 50 Q45 62 43 71M53 50 L55 69" stroke="${dark}" opacity=".6"/>
+           <path d="M42 38Q43 26 54 29L59 35 57 43 47 46 41 41Z" fill="${metal}" stroke="${dark}"/><path d="M42 37 50 34 55 33M49 34 53 44" stroke="${dark}" opacity=".7"/>`
+    }
     <path d="M41 50 L35 60" stroke="${metal}" stroke-width="5" stroke-linecap="round"/>
     ${sci ? `<path d="M27 53 L33 49 L39 53 V62 L33 66 L27 62Z" class="tint" stroke="${metal}" stroke-width="1.4"/>` : `<path d="M27 52 H40 V62 Q33.5 71 27 62Z" class="tint" stroke="${metal}" stroke-width="1.4"/>`}
     <g class="arm"><path d="M59 50 L67 57" stroke="${metal}" stroke-width="5" stroke-linecap="round"/><circle cx="67.5" cy="57.5" r="2.6" fill="${skinTone}"/>
@@ -77,6 +95,52 @@ const ui = {};
 for (const el of document.querySelectorAll("[id]")) {
   ui[el.id] = el;
 }
+const floor = ui.floor;
+const ringMarkup = ringRadii.map((r, ring) => {
+  const n = ring + 1;
+  return `<ellipse class="track-bed" rx="${r}" ry="${r * 0.53}"/>
+    <ellipse class="floor-ring" data-ring="${n}" rx="${r}" ry="${r * 0.53}"/>
+    ${Array.from({ length: 4 }, (_, cardinal) => {
+      const a = (cardinal * Math.PI) / 2;
+      const [x, y] = project(r, a);
+      const seat = stations.findIndex((s) => s.ring === ring && s.cardinal === cardinal);
+      const [sx, sy] = project(r, a - 0.21);
+      const [ex, ey] = project(r, a + 0.21);
+      return `${seat < 0 ? "" : `<path class="seat-arc ${roles[seat].id}" data-arc="${seat}" d="M${sx} ${sy} A${r} ${r * 0.53} 0 0 1 ${ex} ${ey}"/>`}
+        <g class="station ${seat < 0 ? "" : roles[seat].id}" data-ring="${n}" data-cardinal="${cardinal}" ${seat < 0 ? "" : `data-occupant="${seat}"`} transform="translate(${x} ${y})">
+          <path d="M-20 0 0-11 20 0 0 11Z"/><path d="M-9 0 0-5 9 0 0 5Z"/>
+        </g>`;
+    }).join("")}`;
+});
+floor.innerHTML = `<defs>
+    <linearGradient id="floor-stone" x2="0" y2="1">
+      <stop class="stone-far"/><stop class="stone-near" offset="1"/>
+    </linearGradient>
+    <linearGradient id="floor-cut">
+      <stop stop-color="#08090d"/><stop class="stone-edge" offset=".55"/><stop stop-color="#08090d" offset="1"/>
+    </linearGradient>
+  </defs>
+  <ellipse class="plinth-shadow" cy="19" rx="332" ry="174"/>
+  <path class="plinth-cut" d="M-331 0 A331 175.43 0 0 0 331 0v14 A331 175.43 0 0 1-331 14Z"/>
+  <ellipse class="plinth-top" rx="331" ry="175.43"/>
+  <ellipse class="plinth-rim" rx="315" ry="166.95"/>
+  ${Array.from({ length: 40 }, (_, i) => {
+    const a = (i * Math.PI) / 20;
+    return `<path class="floor-notch" d="M${project(i % 5 === 0 ? 303 : 310, a).join(" ")} L${project(319, a).join(" ")}"/>`;
+  }).join("")}
+  ${Array.from({ length: 4 }, (_, i) => {
+    const a = (i * Math.PI) / 2;
+    return `<path class="floor-spoke" d="M${project(62, a).join(" ")} L${project(309, a).join(" ")}"/>`;
+  }).join("")}
+  <ellipse class="enemy-pad" rx="60" ry="31.8"/>
+  <ellipse class="enemy-pad-inner" rx="49" ry="25.97"/>
+  ${ringMarkup.join("")}`;
+const floorRings = [...floor.querySelectorAll(".floor-ring")];
+const actionVisuals = stations.map((_, i) => ({
+  arc: floor.querySelector(`[data-arc="${i}"]`),
+  pad: floor.querySelector(`[data-occupant="${i}"]`),
+  until: 0,
+}));
 const checkKeys = ["A", "H", "L"];
 const defaultTactics = { rally: "Rally Check", focus: "Focused Strike" };
 const checkButtons = roles.map((role, i) => {
@@ -94,14 +158,18 @@ const checkButtons = roles.map((role, i) => {
 const focusLine = ui["focus-path"].querySelector("line");
 const units = roles.map((role, i) => {
   const el = document.createElement("div");
+  const { ring, cardinal } = stations[i];
+  const [x, y] = project(ringRadii[ring], (cardinal * Math.PI) / 2);
+  el.style.setProperty("--seat-x", `${50 + (x / floorWidth) * 100}%`);
+  el.style.setProperty("--seat-y", `${(y / floorWidth) * 100}cqw`);
   el.className = `unit ${role.id}`;
   el.dataset.seat = seatShapes[i];
-  el.innerHTML = `<div class="unit-head"><b class="seat-tag"><i aria-hidden="true"></i><span></span></b><span>${role.name}</span></div>
-    <div class="rig"><svg class="body" viewBox="0 0 100 100" aria-hidden="true">
+  el.innerHTML = `<div class="rig"><svg class="body" viewBox="0 0 100 100" aria-hidden="true">
       <circle class="track" cx="50" cy="50" r="46" pathLength="100"/><circle class="window" cx="50" cy="50" r="46" pathLength="100"/>
       <circle class="progress" cx="50" cy="50" r="46" pathLength="100"/><g class="fighter"></g></svg>
       <span class="cue" aria-hidden="true"></span><span class="unit-hit" aria-hidden="true" hidden></span><span class="deal" aria-hidden="true" hidden></span></div>
-    <span class="unit-hp"></span><div class="bar" aria-hidden="true"><i></i></div><span class="util"></span>`;
+    <div class="vitals"><div class="unit-head"><b class="seat-tag"><i aria-hidden="true"></i><span></span></b><span>${role.name}</span></div>
+      <span class="unit-hp"></span><div class="bar" aria-hidden="true"><i></i></div><span class="util"></span></div>`;
   ui.party.append(el);
   const q = (sel) => el.querySelector(sel);
   return {
@@ -137,7 +205,7 @@ const ROLE_TICKS = [
 const barrages = [false, true].map((heavy) => {
   const el = document.createElement("div");
   const heavyMark = `data-heavy="${heavy}"`;
-  el.innerHTML = `<svg class="shot-trail" ${heavyMark} viewBox="0 0 100 100" preserveAspectRatio="none"><line/><line/><line/></svg>${`<i class="shot" ${heavyMark} hidden></i>`.repeat(3)}`;
+  el.innerHTML = `<svg class="shot-trail" ${heavyMark}><line/><line/><line/></svg>${`<i class="shot" ${heavyMark} hidden></i>`.repeat(3)}`;
   ui.firefield.append(el);
   return {
     el,
@@ -191,9 +259,12 @@ let g,
   volume,
   groove,
   grooveCursor = null,
+  clickCursor = null,
+  audioClock = null,
   last = 0,
   accum = 0;
 const sounding = new Set(),
+  clicking = new Set(),
   effects = new Set();
 const text = (el, value) => {
   if (el.textContent !== value) {
@@ -243,12 +314,11 @@ function unlock() {
     audio = null;
   }
 }
-function tone(notes, type = "sine", at, musical = false) {
+function tone(notes, type = "sine", at, voices = effects) {
   if (!soundOn || audio?.state !== "running") {
     return;
   }
   const now = at ?? audio.currentTime;
-  const voices = musical ? sounding : effects;
   notes.forEach(([freq, offset, length, amp = 0.12]) => {
     const o = audio.createOscillator(),
       v = audio.createGain();
@@ -264,7 +334,7 @@ function tone(notes, type = "sine", at, musical = false) {
     voices.add(o);
     o.addEventListener("ended", () => voices.delete(o), { once: true });
     o.connect(v);
-    v.connect(musical ? groove : volume);
+    v.connect(voices === sounding ? groove : volume);
     o.start(start);
     o.stop(start + length + 0.01);
   });
@@ -281,21 +351,53 @@ function stopGroove() {
 }
 function pauseSound() {
   stopGroove();
+  stopClicks();
   stopVoices(effects);
+  audioClock = null;
 }
-function syncGroove() {
-  if (!musicOn || !soundOn || g.result || audio?.state !== "running") {
+function stopClicks() {
+  stopVoices(clicking);
+  clickCursor = null;
+}
+function beatRunning() {
+  return !g.result && (!reel || replayAt < reel.length - 1) && !ui.guide.open && !document.hidden;
+}
+function syncSound(time) {
+  if (!beatRunning() || !soundOn || audio?.state !== "running") {
     return;
   }
-  const earliest = Math.ceil((g.t - 0.025) / SUB);
-  grooveCursor = Math.max(grooveCursor ?? earliest, earliest);
   const now = audio.currentTime;
-  while (grooveCursor * SUB <= g.t + NOTE_LOOKAHEAD) {
+  const wall = performance.now();
+  if (audioClock?.time !== now) {
+    audioClock = { time: now, since: wall, stalled: false };
+  } else if (wall - audioClock.since > NOTE_LOOKAHEAD * 1000) {
+    if (!audioClock.stalled) {
+      stopGroove();
+      stopClicks();
+      audioClock.stalled = true;
+    }
+    return;
+  }
+  const next = Math.ceil((time - 1e-7) / BEAT);
+  clickCursor = Math.max(clickCursor ?? next, next);
+  while (clickCursor * BEAT <= time + NOTE_LOOKAHEAD) {
+    const beat = clickCursor++;
+    const at = now + Math.max(0, beat * BEAT - time);
+    tone([[[beat % 4 === 0 ? 1240 : 930, 460], 0, 0.033, 0.1]], "triangle", at, clicking);
+  }
+  if (musicOn) {
+    syncGroove(time, now);
+  }
+}
+function syncGroove(time, now) {
+  const earliest = Math.ceil((time - 0.025) / SUB);
+  grooveCursor = Math.max(grooveCursor ?? earliest, earliest);
+  while (grooveCursor * SUB <= time + NOTE_LOOKAHEAD) {
     const step = grooveCursor++;
-    const at = now + Math.max(0, step * SUB - g.t);
+    const at = now + Math.max(0, step * SUB - time);
     const part = step % 16,
       off = part % 2;
-    tone([[off ? 1350 : 970, 0, 0.038, off ? 0.075 : 0.14]], "triangle", at, true);
+    tone([[off ? 1350 : 970, 0, 0.038, off ? 0.075 : 0.14]], "triangle", at, sounding);
     if (part === 0 || part === 4 || part === 8 || part === 12) {
       const root = [98, 82.4, 110, 87.3][Math.floor(step / 16) % 4];
       tone(
@@ -305,7 +407,7 @@ function syncGroove() {
         ],
         "sine",
         at,
-        true,
+        sounding,
       );
       if (part === 0) {
         tone(
@@ -316,7 +418,7 @@ function syncGroove() {
           ],
           "sine",
           at,
-          true,
+          sounding,
         );
       }
     }
@@ -328,7 +430,7 @@ function syncGroove() {
         ],
         "triangle",
         at,
-        true,
+        sounding,
       );
     }
   }
@@ -467,6 +569,20 @@ const cues = {
   pulse: [[[[112, 62], 0, 0.08, 0.1]], "triangle"],
 };
 
+const floorActions = new Set([
+  "windup",
+  "brace",
+  "repair",
+  "strike",
+  "burst",
+  "interrupt",
+  "interrupt-spent",
+  "amplify",
+  "amplify-spent",
+  "evade",
+  "rally-check",
+  "taunt",
+]);
 function present(events) {
   for (const event of events) {
     if (event.seq <= seen) {
@@ -474,6 +590,9 @@ function present(events) {
     }
     seen = event.seq;
     const source = roleIds.indexOf(event.source);
+    if (source >= 0 && floorActions.has(event.type)) {
+      actionVisuals[source].until = event.t + 0.22;
+    }
     if (event.type === "release") {
       timedRelease[source] = true;
     }
@@ -495,6 +614,7 @@ function present(events) {
     }
     if (event.type === "victory" || event.type === "defeat") {
       stopGroove();
+      stopClicks();
       showResult();
       ui.result.hidden = false;
       ui.again.focus({ preventScroll: true });
@@ -613,6 +733,7 @@ function showResult() {
 const chain = ["interrupt", "amplify", "burst"];
 function clearCosmetics() {
   flash = null;
+  actionVisuals.forEach((action) => (action.until = 0));
   deals.fill(null);
   timedRelease.fill(false);
   ui.arena.querySelector(".pop")?.remove();
@@ -712,6 +833,7 @@ function advance() {
     present(frame.events);
     if (replayAt === reel.length - 1) {
       stopGroove();
+      stopClicks();
       text(ui["preview-state"], "Preview complete · press Retry to replay");
     }
     return;
@@ -725,7 +847,7 @@ function advance() {
 }
 
 function command(i, move) {
-  if (reel || i >= humans || !isLive(g) || ui.guide.open) {
+  if (reel || i >= humans || !isLive(g) || ui.guide.open || document.hidden) {
     return;
   }
   fight.act(i, move);
@@ -786,51 +908,53 @@ function renderEnemyTell() {
 function renderAttack() {
   const live = isLive(g);
   const focus = live && g.special?.kind === "focus" ? g.special : null;
+  const cast = g.cast ? g.cast - g.t : Infinity;
+  const pulse = g.nextPulse - g.t;
+  const windup = live && (pulse <= 0.6 || g.cast);
+  const visible = live && (pulse <= 0.6 || cast <= 0.54);
   ui["focus-path"].toggleAttribute("hidden", !focus);
+  ui.windup.hidden = !windup;
+  barrages.forEach(
+    ({ el, heavy }) => (el.hidden = !visible || (heavy ? cast > 0.54 : pulse > 0.6)),
+  );
+  if (!focus && !windup && !visible) {
+    return;
+  }
+  const field = ui.firefield.getBoundingClientRect();
+  const point = (el, height) => {
+    const rect = el.getBoundingClientRect();
+    return [rect.left + rect.width / 2 - field.left, rect.top + rect.height * height - field.top];
+  };
+  const [sx, sy] = point(ui.portrait, 0.53);
+  const targets = units.map(({ body }) => point(body, 0.53));
   if (focus) {
-    const field = ui.firefield.getBoundingClientRect();
-    const source = ui.portrait.getBoundingClientRect();
-    const target = units[focus.target].body.getBoundingClientRect();
+    const [x, y] = targets[focus.target];
     for (const [key, value] of Object.entries({
-      x1: source.left + source.width / 2 - field.left,
-      y1: source.top + source.height * 0.56 - field.top,
-      x2: target.left + target.width / 2 - field.left,
-      y2: target.top + target.height * 0.45 - field.top,
+      x1: sx,
+      y1: sy,
+      x2: x,
+      y2: y,
     })) {
       focusLine.setAttribute(key, value);
     }
     data(ui["focus-path"], "redirected", focus.target !== focus.original);
   }
-  const cast = g.cast ? g.cast - g.t : Infinity;
-  const pulse = g.nextPulse - g.t;
-  ui.windup.hidden = !live || !(pulse <= 0.6 || g.cast);
   const p = g.cast ? clamp(1 - cast / 3, 0, 1) : clamp(1 - pulse / 0.6, 0, 1);
+  ui.windup.style.left = `${sx}px`;
+  ui.windup.style.top = `${sy}px`;
   ui.windup.style.setProperty("--size", (0.6 + p * 0.8).toFixed(2));
   ui.windup.style.setProperty("--alpha", (0.27 + p * 0.65).toFixed(2));
-  const visible = live && (pulse <= 0.6 || cast <= 0.54);
-  const field = visible ? ui.firefield.getBoundingClientRect() : null;
-  const points = visible
-    ? units.map(({ body }) => {
-        const r = body.getBoundingClientRect();
-        return [
-          (100 * (r.left + r.width * 0.5 - field.left)) / field.width,
-          (100 * (r.top + r.height * 0.55 - field.top)) / field.height,
-        ];
-      })
-    : [];
   barrages.forEach(({ el, pellets, lines, heavy }) => {
     const due = heavy ? cast : pulse,
-      launch = heavy ? 0.45 : 0.28,
-      warn = heavy ? 0.54 : 0.6;
-    el.hidden = !live || due > warn;
+      launch = heavy ? 0.45 : 0.28;
     if (el.hidden) {
       return;
     }
     const travel = clamp(1 - due / launch, 0, 1);
     pellets.forEach((shot, i) => {
-      const [x, y] = points[i],
+      const [x, y] = targets[i],
         line = lines[i];
-      for (const [key, value] of Object.entries({ x1: 50, y1: 39, x2: x, y2: y })) {
+      for (const [key, value] of Object.entries({ x1: sx, y1: sy, x2: x, y2: y })) {
         line.setAttribute(key, value);
       }
       shot.hidden = due > launch;
@@ -838,8 +962,8 @@ function renderAttack() {
         return;
       }
       shot.style.setProperty("--size", String(heavy ? 1.75 : i === 0 ? 1.06 : 0.55));
-      shot.style.setProperty("--x", `${50 + (x - 50) * travel}%`);
-      shot.style.setProperty("--y", `${39 + (y - 39) * travel}%`);
+      shot.style.setProperty("--x", `${sx + (x - sx) * travel}px`);
+      shot.style.setProperty("--y", `${sy + (y - sy) * travel}px`);
     });
   });
 }
@@ -921,7 +1045,21 @@ function render() {
   data(ui.arena, "phase", g.phase);
   data(ui.arena, "cast", Boolean(g.cast));
   data(ui.arena, "flash", !reduced.matches && flash && g.t < flash.until ? flash.kind : "");
-  data(ui.music, "pulse", !g.result && g.t % BEAT < 0.085);
+  data(ui.beat, "pulse", beatRunning() && !reduced.matches && (g.t + accum) % BEAT < 0.09);
+  const lit = actionVisuals.map(({ arc, pad, until }, i) => {
+    const active = !g.result && g.t < until;
+    data(arc, "lit", active);
+    data(pad, "lit", active);
+    data(units[i].el, "floorAction", active);
+    return active;
+  });
+  floorRings.forEach((ring, r) => {
+    data(
+      ring,
+      "lit",
+      stations.some(({ ring }, i) => ring === r && lit[i]),
+    );
+  });
   text(ui["phase-label"], g.phase === 0 ? "01 / Drill" : "02 / Boss");
   text(ui["enemy-name"], enemy().name);
   if (ui.portrait.getAttribute("src") !== enemy().portrait) {
@@ -1000,7 +1138,6 @@ function render() {
     data(step, "state", active ? "next" : done ? "done" : "wait");
     text(step.lastElementChild, label);
   });
-  renderAttack();
   data(ui.lanes, "humans", g.humans);
   ui.lanes.style.setProperty("--humans", g.humans);
   units.forEach((unit, i) => {
@@ -1084,6 +1221,7 @@ function render() {
     const cooldown = l.utility - g.t;
     text(unit.util, live && cooldown > 0 ? `${r.keys[1]} ${secs(cooldown)}` : "");
   });
+  renderAttack();
   cards.forEach((card, i) => {
     const l = g.lanes[i],
       human = i < g.humans;
@@ -1157,9 +1295,7 @@ function loop(now) {
       advance();
       accum -= STEP;
     }
-    if (!reel || replayAt < reel.length - 1) {
-      syncGroove();
-    }
+    syncSound(g.t + accum);
     render();
   }
   requestAnimationFrame(loop);
@@ -1211,6 +1347,7 @@ ui["guide-open"].addEventListener("click", () => {
   unlock();
   pauseSound();
   ui.guide.showModal();
+  render();
   ui["guide-close"].focus();
 });
 ui["guide-close"].addEventListener("click", () => ui.guide.close());
@@ -1222,6 +1359,7 @@ document.addEventListener("visibilitychange", () => {
   last = 0;
   if (document.hidden) {
     pauseSound();
+    data(ui.beat, "pulse", false);
   }
 });
 function toggleSound() {
@@ -1239,11 +1377,10 @@ function toggleSound() {
 }
 ui.sound.addEventListener("click", toggleSound);
 ui.music.addEventListener("click", () => {
+  unlock();
   musicOn = !musicOn;
   ui.music.setAttribute("aria-pressed", String(musicOn));
-  if (musicOn) {
-    unlock();
-  } else {
+  if (!musicOn) {
     stopGroove();
   }
 });
@@ -1264,7 +1401,10 @@ modes.forEach((mode, i) =>
   }),
 );
 ui.skin.replaceChildren(...skins.map((pack) => new Option(pack.label, pack.id)));
-ui.skin.addEventListener("change", () => setSkin(skins.find((pack) => pack.id === ui.skin.value)));
+ui.skin.addEventListener("change", () => {
+  unlock();
+  setSkin(skins.find((pack) => pack.id === ui.skin.value));
+});
 ui.preview.addEventListener("click", () => {
   unlock();
   reel = reel ? null : recordPreview(previewFixture);
@@ -1274,6 +1414,7 @@ reduced.addEventListener("change", () => {
   if (reduced.matches) {
     clearCosmetics();
   }
+  render();
 });
 setSkin(skins.find((s) => s.id === "fantasy"));
 reset();
