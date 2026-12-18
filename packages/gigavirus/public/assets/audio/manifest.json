@@ -256,6 +256,30 @@
     "loop": false
   },
   {
+    "key": "sfx.fever.heat",
+    "files": ["sfx.fever.heat.ogg", "sfx.fever.heat.mp3"],
+    "type": "sfx",
+    "volume": 0.65,
+    "variants": 5,
+    "loop": false
+  },
+  {
+    "key": "sfx.fever.full",
+    "files": ["sfx.fever.full.ogg", "sfx.fever.full.mp3"],
+    "type": "sfx",
+    "volume": 0.72,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.fever.vent",
+    "files": ["sfx.fever.vent.ogg", "sfx.fever.vent.mp3"],
+    "type": "sfx",
+    "volume": 0.95,
+    "variants": 2,
+    "loop": false
+  },
+  {
     "key": "sfx.outbreak",
     "files": ["sfx.outbreak.ogg", "sfx.outbreak.mp3"],
     "type": "sfx",
