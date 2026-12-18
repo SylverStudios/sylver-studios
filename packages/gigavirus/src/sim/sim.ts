@@ -141,6 +141,8 @@ interface MealFacts {
   big: boolean;
   /** An ordinary creature, not spill, an Apex or a boss part. */
   ordinary: boolean;
+  /** At least MT.payload.bigMeal of your radius before the meal. */
+  payloadBig: boolean;
   /** A Chain virion shrank it. */
   kid: boolean;
 }
@@ -236,6 +238,9 @@ export class Sim {
   private readonly chainKids = new Set<number>();
   /** When each body last lost mass to a shrink or drain: a flip that soon after is the shrink's. */
   private readonly shrunkAt = new Map<number, number>();
+  /** Outgrowth Rush: cells that just turned edible on screen, and when; and the ones already primed once. */
+  private readonly rushFlips = new Map<number, { at: number; assisted: boolean }>();
+  private readonly rushDone = new Set<number>();
   /** Per-body trailing windows of secondary shrink (see MT.shrinkCap). */
   private readonly shrinkWindows = new Map<number, TrailingLoss>();
   /** The Lunge whose first meal has been eaten (run.lunges at the time). */
@@ -2408,6 +2413,7 @@ export class Sim {
       pounce,
       firstPounce,
       big: c.r >= MT.chain.bigMeal * p.r,
+      payloadBig: c.r >= MT.payload.bigMeal * p.r,
       ordinary: !isSpill && !isApex(c.species) && !this.fedPart(c),
       kid: this.chainKids.has(c.id),
     };
@@ -2589,6 +2595,116 @@ export class Sim {
     });
   }
 
+  /** Lytic Payload: one outward ripple from a big meal flips the nearest red cells near your size into food. */
+  private payload(meal: Creature): void {
+    const p = this.player;
+    const edibleR = this.edibleRadius();
+    const reach = MT.payload.reach * p.r;
+    const rank = Math.min(this.stats.payloadRank, MT.payload.flips.length);
+    const near = this.creatures
+      .filter(
+        (c) =>
+          c !== meal &&
+          this.ordinaryCell(c) &&
+          !c.edible &&
+          c.r >= edibleR &&
+          c.r <= edibleR * MT.payload.margin &&
+          this.seen(c),
+      )
+      .map((c) => ({ c, d: len(c.x - meal.x, c.y - meal.y) - c.r }))
+      .filter((o) => o.d <= reach)
+      .sort((a, b) => a.d - b.d || a.c.id - b.c.id)
+      .slice(0, MT.payload.flips[rank - 1]);
+    if (near.length === 0) {
+      return;
+    }
+    for (const { c } of near) {
+      this.shrinkCreature(c, 1 - (edibleR * MT.payload.under) / c.r, "payload");
+    }
+    this.procs.payloadRipple(near.length);
+    this.emit({
+      type: "payload",
+      x: meal.x,
+      y: meal.y,
+      reach,
+      targets: near.map(({ c }) => ({ id: c.id, x: c.x, y: c.y })),
+    });
+  }
+
+  /** A cell on screen just turned to food: Outgrowth Rush may prime toward it once. */
+  private rushNotice(c: Creature): void {
+    if (
+      this.phase !== "feed" ||
+      !this.ordinaryCell(c) ||
+      !this.seen(c) ||
+      this.rushDone.has(c.id)
+    ) {
+      return;
+    }
+    const assisted = this.time - (this.shrunkAt.get(c.id) ?? -Infinity) <= MT.rush.assistWindow;
+    this.rushFlips.set(c.id, { at: this.time, assisted });
+  }
+
+  /** Whether your stick is held toward `c` past the Rush deflection and inside its cone. */
+  private steeringAt(c: Creature): boolean {
+    const p = this.player;
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    const d = len(dx, dy) || 1;
+    const stick = len(p.moveX, p.moveY);
+    return (
+      stick >= MT.rush.stick &&
+      (p.moveX * dx + p.moveY * dy) / (stick * d) >= Math.cos(MT.rush.cone)
+    );
+  }
+
+  private stepRush(dt: number): void {
+    const m = this.mut;
+    if (!this.stats.rush) {
+      return;
+    }
+    if (m.rushId !== 0) {
+      const t = this.byId.get(m.rushId);
+      m.rushT -= dt;
+      const reason =
+        !t || !t.alive
+          ? "gone"
+          : !t.edible
+            ? "lost"
+            : !this.steeringAt(t)
+              ? "turned"
+              : m.rushT <= 0
+                ? "time"
+                : null;
+      if (reason) {
+        this.emit({ type: "rushEnd", id: m.rushId, reason });
+        m.rushId = 0;
+        m.rushT = 0;
+      }
+    }
+    for (const [id, f] of this.rushFlips) {
+      const c = this.byId.get(id);
+      if (
+        !c ||
+        !c.alive ||
+        !c.edible ||
+        this.time - f.at > MT.rush.window ||
+        this.rushDone.has(id)
+      ) {
+        this.rushFlips.delete(id);
+        continue;
+      }
+      if (m.rushId === 0 && this.phase === "feed" && this.steeringAt(c)) {
+        m.rushId = id;
+        m.rushT = MT.rush.time;
+        this.rushDone.add(id);
+        this.rushFlips.delete(id);
+        this.procs.rushPrime(f.assisted);
+        this.emit({ type: "rushPrime", id, assisted: f.assisted });
+      }
+    }
+  }
+
   /** Fever: the first meal of a spent DASH heats one pore; with all lit, the next one vents instead. */
   private feverPounce(): void {
     const m = this.mut;
@@ -2746,6 +2862,7 @@ export class Sim {
       return;
     }
     this.stepPup(dt);
+    this.stepRush(dt);
     this.stepSymbiosis();
     this.stepHunger(dt);
     this.stepLatch(dt);
@@ -2804,6 +2921,16 @@ export class Sim {
     }
     if (s.tailRank > 0 && meal.firstPounce && meal.ordinary && this.player.alive) {
       this.tailFork(c);
+    }
+    if (
+      s.payloadRank > 0 &&
+      meal.payloadBig &&
+      meal.ordinary &&
+      !meal.helper &&
+      !meal.kid &&
+      this.player.alive
+    ) {
+      this.payload(c);
     }
     if (s.fever && meal.firstPounce && meal.ordinary) {
       this.feverPounce();
@@ -3861,7 +3988,10 @@ export class Sim {
       this.emit({ type: "overdrive", active: over });
     }
     m.senseClosing = s.senseStacks > 0 && this.closingOnPrey();
-    const target = (over ? 1 + MT.overdrive.speed : 1) * (m.senseClosing ? 1 + s.senseSpeed : 1);
+    const target =
+      (over ? 1 + MT.overdrive.speed : 1) *
+      (m.senseClosing ? 1 + s.senseSpeed : 1) *
+      (m.rushId !== 0 ? 1 + MT.rush.boost : 1);
     this.speedBoost += (target - this.speedBoost) * (1 - Math.exp(-MT.speedBoostRate * dt));
     if (Math.abs(target - this.speedBoost) < 1e-3) {
       this.speedBoost = target;
@@ -3887,6 +4017,9 @@ export class Sim {
           this.emit({ type: "flip", id: c.id, edible });
           if (edible && this.stats.pup) {
             this.pupNotice(c, grew);
+          }
+          if (edible && this.stats.rush) {
+            this.rushNotice(c);
           }
           if (edible && grew) {
             flipsToEdible++;
@@ -4320,6 +4453,8 @@ export class Sim {
     this.stageThreats?.forget(c.id);
     this.chainKids.delete(c.id);
     this.shrunkAt.delete(c.id);
+    this.rushFlips.delete(c.id);
+    this.rushDone.delete(c.id);
     this.shrinkWindows.delete(c.id);
     this.procs.forget(c.id);
   }

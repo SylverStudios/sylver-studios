@@ -45,6 +45,9 @@ export interface MutationState {
   pupGoing: boolean;
   /** You turned the stick toward the claim inside the head start and have kept it there. */
   pupCommit: boolean;
+  /** Outgrowth Rush: the primed target (0 for none) and the time left on it. */
+  rushId: number;
+  rushT: number;
   /** Big Game: a smaller personal meal primed the next big one. */
   bigPrimed: boolean;
 }
@@ -96,6 +99,8 @@ export function newMutationState(): MutationState {
     pupShrunk: false,
     pupGoing: false,
     pupCommit: false,
+    rushId: 0,
+    rushT: 0,
     bigPrimed: false,
   };
 }

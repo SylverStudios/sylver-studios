@@ -37,6 +37,7 @@ import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { DashMarks } from "../render/dashMarks.ts";
+import { PayloadRushFx, payloadRushSound } from "../render/payloadRush.ts";
 import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
@@ -127,6 +128,7 @@ export class PlayScene extends Phaser.Scene {
   private feastFold!: FeastFold;
   private dashMarks!: DashMarks;
   private tailPup!: TailPupFx;
+  private payloadRush!: PayloadRushFx;
   /** The body the pup just caught: its catch plays its own gulp, off the Frenzy ladder. */
   private pupAte = 0;
   private player!: PlayerRenderer;
@@ -335,6 +337,7 @@ export class PlayScene extends Phaser.Scene {
     this.dishTells = new DishTells(this, this.worldLayer);
     this.dashMarks = new DashMarks(this, this.worldLayer);
     this.tailPup = new TailPupFx(this, this.worldLayer);
+    this.payloadRush = new PayloadRushFx(this, this.worldLayer);
     this.pupAte = 0;
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -674,6 +677,7 @@ export class PlayScene extends Phaser.Scene {
       this.player.visible,
       services.layout.dpr / Math.max(zoom, 1e-6),
     );
+    this.payloadRush.update(sim, dt, this.player.root.rotation, this.player.visible);
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
       this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
@@ -1066,6 +1070,7 @@ export class PlayScene extends Phaser.Scene {
     this.player.parts.onEvent(e);
     this.dashMarks.onEvent(e, sim, services.layout.dpr / Math.max(this.camDir.effectiveZoom, 1e-6));
     this.tailPup.onEvent(e);
+    this.payloadRush.onEvent(e);
     switch (e.type) {
       case "eat": {
         const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
@@ -1448,6 +1453,11 @@ export class PlayScene extends Phaser.Scene {
         tailPupSound(e);
         break;
       case "pupGo":
+      case "rushEnd":
+        break;
+      case "payload":
+      case "rushPrime":
+        payloadRushSound(e);
         break;
       case "wakePay":
         services.audio.play("sfx.mote", { volume: 0.6 });
