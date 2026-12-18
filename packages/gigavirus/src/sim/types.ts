@@ -171,6 +171,8 @@ export interface FeedPace {
   edges: ReadonlyArray<number>;
   gains: ReadonlyArray<number>;
   blend: number;
+  /** The last mouthfuls into critical, from radius `from`: growth at `gain` times, `edible` easy meals kept near, no dispatch. */
+  release?: { from: number; gain: number; edible: number };
 }
 
 export interface DirectorTuning {
@@ -229,6 +231,11 @@ export interface DirectorTuning {
   patrolAccel: number;
   patrolSpeed: number;
   debutClear: boolean;
+  /**
+   * Classes the stage introduces one at a time: from her radius `r`, each by a first example prepared out of
+   * view at `ratio` times her projected radius. Until announced, a listed class is kept out of every other spawn path.
+   */
+  firsts: Readonly<Record<string, { r: number; ratio: number }>> | null;
   /**
    * Edge recycling of one species at its native sizes over a window of progress, in place of
    * `recycleSpecies` there: whenever fewer than `redInView` red bodies are on screen, every

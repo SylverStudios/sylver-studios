@@ -1,7 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
-import { GIANT_ROUTE } from "./director.ts";
+import { GIANT_ROUTE, STAGED } from "./director.ts";
 import { DISPATCH, DishThreats, HELD_STICK } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
@@ -580,6 +580,10 @@ describe("spawn director", () => {
   });
 
   it("keeps the last of each resident giant species alive until its centre has been seen clearly", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const zones = [
       { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
       { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
@@ -622,6 +626,10 @@ describe("spawn director", () => {
   });
 
   it("routes one unseen resident giant at a time beside the swimmer's line after the pocket, in its own gait, with a lane left open and no pop-in", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const zones = [
       { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
       { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
@@ -690,6 +698,10 @@ describe("spawn director", () => {
   });
 
   it("keeps a giant species protected and routed until a sustained 1 s clear look; one clear frame is not enough", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const sim = new Sim({ seed: 1 });
     sim.setView(viewFor(sim, 0.46));
     sim.step(dt, idle);
@@ -754,6 +766,10 @@ describe("spawn director", () => {
     [40, 20.04],
   ] as const) {
     it(`never arms a giant under the swimmer after its route was abandoned before the look: SLOP-19's mortal seed ${seed}, ${overlap} units deep`, () => {
+      STAGED.on = false;
+      onTestFinished(() => {
+        STAGED.on = true;
+      });
       const { sim, rot } = abandonedRoute();
       const p = sim.player;
       const struck: Array<SimEvent> = [];
@@ -778,6 +794,10 @@ describe("spawn director", () => {
   }
 
   it("lets a rotifer that met its look exert no pull and start no inhale through its 3 s leave: SLOP-19's mortal seed 21", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const sim = new Sim({ seed: 1 });
     sim.setView(viewFor(sim, 0.46));
     sim.step(dt, idle);
@@ -817,6 +837,10 @@ describe("spawn director", () => {
   });
 
   it("keeps a met giant harmless while it leaves the view and comes back on top of the swimmer, until it is clear of him", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const { sim, rot, far } = abandonedRoute();
     const p = sim.player;
     rot.x = p.x + rot.r + p.r + 30;
@@ -843,6 +867,10 @@ describe("spawn director", () => {
   });
 
   it("swells first and stays harmless for a fresh touch reaction, so a swimmer who reverses on the swell escapes: SLOP-19's mortal seed 210", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const sim = new Sim({ seed: 1 });
     sim.setView(viewFor(sim, 0.46));
     sim.step(dt, idle);
@@ -942,6 +970,10 @@ describe("spawn director", () => {
   });
 
   it("never scales a committed chase, a hazard or an unseen resident giant", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const sim = new Sim({ seed: 1 });
     sim.setView(viewFor(sim, 0.46));
     sim.step(dt, idle);
@@ -966,6 +998,10 @@ describe("spawn director", () => {
   });
 
   it("shows the alert gate a hunter's world velocity, not its scaled one: SLOP-19's natural seed 326", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     CALM.on = false;
     onTestFinished(() => {
       CALM.on = true;
@@ -1002,6 +1038,10 @@ describe("spawn director", () => {
   });
 
   it("refuses an alert the exit proof fails at world velocity: SLOP-19's staged seed 3", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     CALM.on = false;
     onTestFinished(() => {
       CALM.on = true;
@@ -1031,6 +1071,10 @@ describe("spawn director", () => {
   });
 
   it("opens the Dish with its resident giants placed off screen and apart", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     for (let seed = 1; seed <= 6; seed++) {
       const sim = new Sim({ seed });
       sim.setView(viewFor(sim, 0.46));

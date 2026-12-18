@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { STAGED } from "./director.ts";
 import { surgePose } from "../game/render/colonyPose.ts";
 import { coverZones } from "../game/ui/coverZones.ts";
 import { placeRail, railRect } from "./camera/rail.ts";
@@ -1517,6 +1518,10 @@ describe("the Colony feed fight", () => {
   });
 
   it("never brings a seed to rest under a thumb: SLOP-19's side-stick path, replayed on seeds 12, 19, 63, 35 and 1", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     const steer =
       "UVVWWWWWWVVVWWXXACCBWWEFFFFFFFGGHHHHHMNNNNNNNNNNOTUUUUUVVWWWUNNMLLLLMWWWWWWWWWAGKFDDDPPPPOOOJNNNMLFFGGGABUUUUUTWVWWWWVVSPPOOJJJKOOJIIIWVVVVVVWWWWVOOOOONNNL";
     const dish = stageById("dish") as { arenaRadius: number };

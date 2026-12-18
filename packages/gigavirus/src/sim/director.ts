@@ -33,6 +33,12 @@ export interface DirectorHost {
   cardHeld?(id: string): boolean;
   time?: number;
   introduced?: ReadonlyMap<string, number>;
+  /** When the last staged class card showed. */
+  cardAt?: number;
+  /** A staged class card could show now. */
+  cardOpen?: boolean;
+  /** The announced example of a staged class while its other red members are held out of view. */
+  held?(speciesId: string): number | undefined;
   spared?(id: number): boolean;
   shown?(c: Creature): boolean;
   /** Attacker species the stage threats want one of brought in ahead of the player, once per call. */
@@ -109,6 +115,24 @@ const GIANT_SHOULDER = [0.25, 0.55] as const;
 const BRING_AIM = 1.2;
 /** A new native-recycle body: at most this far above her size and her edibility, in a band this wide below that. */
 const NATIVE_ABOVE = { player: 1.1, edible: 1.07, band: 1.5 };
+/** A first example is sized for her radius this many seconds ahead, from her growth over the last few seconds. */
+const FIRST_LEAD = 0.4;
+const FIRST_GROWTH_SPAN = 4;
+const FIRST_RED = 1.02;
+const FIRST_RETRY = 0.5;
+/** A first example not announced within this many seconds is replaced by a fresh one. */
+const FIRST_EXPIRE = 8;
+/** A prepared example that has fallen this far under its class's first ratio as she grew is replaced. */
+export const FIRST_SAG = 0.08;
+/** Seconds between staged class cards. */
+export const FIRST_GAP = 10;
+/** After a card, its class's other red members stay out of view until the example's first tell resolves, at most this long. */
+export const FIRST_HOLD = 5;
+/** Seconds after a draft pick before a card may show, and after a card before a draft may open. */
+export const CARD_AFTER_PICK = 3;
+export const PICK_AFTER_CARD = 2;
+/** Most members a staged school brings while she is still in the wave its class was introduced in. */
+const FIRST_SCHOOL = 4;
 
 function insideDish(x: number, y: number, lim: number): Vec2 {
   const d = len(x, y);
@@ -152,9 +176,38 @@ function introducible(host: DirectorHost, def: SpeciesDef, gap: number): boolean
     (c) =>
       c.alive &&
       c.species !== def &&
-      (c.species.minProgress ?? 0) > 0 &&
+      gateOf(host.stage, c.species) > 0 &&
       !introduced.has(c.species.id),
   );
+}
+
+/** The staged introductions: each listed class debuts by its own prepared first example. Off replays the earlier staging. */
+export const STAGED = { on: true };
+
+/** A class's staged introduction on this stage, if it has one. */
+export function firstOf(
+  stage: StageDef,
+  speciesId: string,
+): { r: number; ratio: number } | undefined {
+  return STAGED.on ? stage.director?.firsts?.[speciesId] : undefined;
+}
+
+/** The progress a class is gated at: its staged radius where it has one, otherwise its species gate. */
+export function gateOf(stage: StageDef, def: SpeciesDef): number {
+  const f = firstOf(stage, def.id);
+  return f
+    ? (f.r - stage.startRadius) / (stage.criticalRadius - stage.startRadius)
+    : (def.minProgress ?? 0);
+}
+
+/** A red body of this class must not come into view yet: its card's example is still being read. */
+function heldRed(host: DirectorHost, def: SpeciesDef, r: number): boolean {
+  return r >= host.edibleR && host.held?.(def.id) !== undefined;
+}
+
+/** A class the stage introduces by its prepared first example, not yet announced. */
+function awaitsDebut(host: DirectorHost, def: SpeciesDef): boolean {
+  return firstOf(host.stage, def.id) !== undefined && !host.seenThreats.has(def.id);
 }
 
 function unlocked(
@@ -164,13 +217,16 @@ function unlocked(
   introGap: number,
   entrant = false,
 ): boolean {
-  const gate = def.minProgress ?? 0;
+  const gate = gateOf(host.stage, def);
   if (
     host.progress < gate ||
     (gate > 0 && host.graceHold) ||
     (!entrant && host.debutHeld?.(def.id)) ||
     (!entrant && host.cardHeld?.(def.id))
   ) {
+    return false;
+  }
+  if (awaitsDebut(host, def)) {
     return false;
   }
   if (gate > 0 && !entrant && !introducible(host, def, introGap)) {
@@ -180,7 +236,7 @@ function unlocked(
     return true;
   }
   return ladder.every((d) => {
-    const g = d.minProgress ?? 0;
+    const g = gateOf(host.stage, d);
     return g <= 0 || g >= gate || host.seenThreats.has(d.id);
   });
 }
@@ -206,6 +262,10 @@ export class Director {
     | undefined;
   private readonly routeTries = new Map<string, number>();
   private lastRoute = Number.NEGATIVE_INFINITY;
+  private readonly firsts = new Map<string, { id: number; at: number }>();
+  private readonly withdrawn = new Set<number>();
+  private readonly growth: Array<[number, number]> = [];
+  private lastFirst = Number.NEGATIVE_INFINITY;
   readonly rng: Rng;
 
   constructor(rng: Rng) {
@@ -325,8 +385,15 @@ export class Director {
       this.cullTimer = 0.25;
       this.cull(host);
     }
+    if (STAGED.on && host.stage.director?.firsts) {
+      this.trackGrowth(host);
+      this.keepHeldOut(host);
+    }
     if (!spawning) {
       return;
+    }
+    if (STAGED.on && host.stage.director?.firsts) {
+      this.prepareFirst(host);
     }
     const call = host.callHunter?.();
     if (call) {
@@ -435,7 +502,13 @@ export class Director {
     }
     const def = speciesById(species);
     const redInView = native ? Math.ceil(n.redInView * season) : t.recycleRedInView;
-    if (red >= redInView || !def || !introducible(host, def, t.introGap)) {
+    if (
+      red >= redInView ||
+      !def ||
+      awaitsDebut(host, def) ||
+      host.held?.(def.id) !== undefined ||
+      !introducible(host, def, t.introGap)
+    ) {
       return;
     }
     if (far) {
@@ -529,6 +602,7 @@ export class Director {
         (def) =>
           def.spawnWeight > 0 &&
           bodyRadius(def) * VARIANCE_MAX > low &&
+          host.held?.(def.id) === undefined &&
           !this.unseen.has(def.id) &&
           unlocked(host, def, ladder, t.introGap),
       )
@@ -630,7 +704,7 @@ export class Director {
     return (
       this.tuning(host).introGap > 0 &&
       !host.bossActive &&
-      (def.minProgress ?? 0) > 0 &&
+      gateOf(host.stage, def) > 0 &&
       host.introduced !== undefined &&
       !host.introduced.has(def.id)
     );
@@ -806,6 +880,9 @@ export class Director {
       return undefined;
     }
     let count = school ? this.rng.int(p.groupMin ?? 3, p.groupMax ?? 5) : 1;
+    if (school && this.firstWave(host, def)) {
+      count = Math.min(count, FIRST_SCHOOL);
+    }
     let spread = r * 2.5;
     const spots: Array<Vec2> = [];
     if (first > 0) {
@@ -842,6 +919,18 @@ export class Director {
         continue;
       }
       const cr = school ? r * this.rng.range(0.92, 1.08) : r;
+      const v = host.view;
+      if (
+        school &&
+        firstOf(host.stage, def.id) &&
+        cr >= host.edibleR &&
+        at.x + cr > v.x &&
+        at.x - cr < v.x + v.w &&
+        at.y + cr > v.y &&
+        at.y - cr < v.y + v.h
+      ) {
+        continue;
+      }
       const c = host.spawnCreature(def, at.x, at.y, cr, groupId);
       if (Number.isFinite(heading)) {
         c.heading = heading;
@@ -853,12 +942,219 @@ export class Director {
     return last;
   }
 
+  /** She is still in the feed wave a staged class was introduced in. */
+  private firstWave(host: DirectorHost, def: SpeciesDef): boolean {
+    const f = firstOf(host.stage, def.id);
+    if (!f) {
+      return false;
+    }
+    const edges = host.stage.feedPace?.edges ?? [];
+    const next = edges.find((e) => e > f.r) ?? Number.POSITIVE_INFINITY;
+    return host.playerR < next;
+  }
+
+  /** A red body of a class not yet named, or no longer its example, swimming out of view. */
+  withdrawing(c: Creature): boolean {
+    return this.withdrawn.has(c.id);
+  }
+
+  /**
+   * No red body of a staged class shows before its card but the example, and none but the example while the
+   * card is read: red ones off screen are taken away, red ones in view swim out and are taken away once gone.
+   */
+  private keepHeldOut(host: DirectorHost): void {
+    const v = host.view;
+    for (const id of this.withdrawn) {
+      const c = host.creatures.find((o) => o.id === id);
+      if (!c?.alive) {
+        this.withdrawn.delete(id);
+        continue;
+      }
+      if (!(c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h)) {
+        host.despawn(c);
+        this.withdrawn.delete(id);
+      }
+    }
+    for (const c of host.creatures) {
+      if (!c.alive || c.r < host.edibleR || !awaitsDebut(host, c.species)) {
+        continue;
+      }
+      const held = this.firsts.get(c.species.id);
+      const shown =
+        c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h;
+      if (held?.id === c.id && (host.cardOpen !== false || !shown)) {
+        continue;
+      }
+      if (shown) {
+        this.withdrawn.add(c.id);
+        if (held?.id === c.id) {
+          this.firsts.delete(c.species.id);
+        }
+      }
+    }
+    if (!host.held) {
+      return;
+    }
+    for (const c of host.creatures) {
+      if (!c.alive || c.r < host.edibleR) {
+        continue;
+      }
+      const ex = host.held(c.species.id);
+      if (ex === undefined || ex === c.id) {
+        continue;
+      }
+      if (!(c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h)) {
+        host.despawn(c);
+      }
+    }
+  }
+
+  /** The body prepared as a staged class's first example, while it waits for its announcement. */
+  preparedFirst(speciesId: string): number | undefined {
+    return this.firsts.get(speciesId)?.id;
+  }
+
+  private trackGrowth(host: DirectorHost): void {
+    const now = host.time ?? 0;
+    const g = this.growth;
+    const last = g.at(-1);
+    if (!last || now - last[0] >= 0.25) {
+      g.push([now, host.playerR]);
+    }
+    while (g.length > 2 && now - g[0][0] > FIRST_GROWTH_SPAN) {
+      g.shift();
+    }
+  }
+
+  private projectedR(host: DirectorHost): number {
+    const g = this.growth;
+    const first = g[0];
+    const span = first ? (host.time ?? 0) - first[0] : 0;
+    const rate = span > 0.5 ? Math.max(0, (host.playerR - first[1]) / span) : 0;
+    return host.playerR + rate * FIRST_LEAD;
+  }
+
+  /**
+   * The stage's next class, once her radius reaches its gate, gets one red example prepared just out of view
+   * ahead of her, sized to its first ratio on her projected growth; another replaces it if it is lost or turns
+   * to food before its announcement. A giant example arrives through the giants encounter, harmless until looked at.
+   */
+  private prepareFirst(host: DirectorHost): void {
+    const now = host.time ?? 0;
+    for (const [id, held] of this.firsts) {
+      if (host.seenThreats.has(id)) {
+        const c = host.creatures.find((o) => o.id === held.id);
+        if (c) {
+          c.noCull = false;
+        }
+        this.firsts.delete(id);
+      }
+    }
+    if (host.bossActive || host.graceR > 0 || host.graceHold) {
+      return;
+    }
+    const def = host.stage.ladder
+      .flatMap((id) => speciesById(id) ?? [])
+      .find((d) => awaitsDebut(host, d));
+    const first = def && firstOf(host.stage, def.id);
+    if (!def || !first || host.progress < gateOf(host.stage, def)) {
+      return;
+    }
+    const held = this.firsts.get(def.id);
+    if (held !== undefined) {
+      const c = host.creatures.find((o) => o.id === held.id);
+      const v = host.view;
+      const reach = Math.max(v.w, v.h) * 1.5;
+      if (
+        c?.alive &&
+        c.r >= host.edibleR * FIRST_RED &&
+        c.r >= host.playerR * (first.ratio - FIRST_SAG) &&
+        len(c.x - host.playerX, c.y - host.playerY) < reach &&
+        now - held.at < FIRST_EXPIRE
+      ) {
+        return;
+      }
+      for (const o of host.creatures) {
+        if (o.alive && o.species === def) {
+          o.noCull = false;
+          this.withdrawn.add(o.id);
+        }
+      }
+      this.firsts.delete(def.id);
+    }
+    if (now - this.lastFirst < FIRST_RETRY || host.cardOpen === false) {
+      return;
+    }
+    this.lastFirst = now;
+    const r = Math.max(first.ratio * this.projectedR(host), host.edibleR * FIRST_RED);
+    const giant = isGiant(def);
+    const pos =
+      this.aheadEdge(host, r, giant ? GIANT_SHOULDER : BRING_SHOULDER) ?? this.edgeToward(host, r);
+    if (!pos) {
+      return;
+    }
+    const c = this.placeFirst(host, def, r, pos.x, pos.y, pos.heading);
+    if (!c) {
+      return;
+    }
+    c.noCull = true;
+    this.firsts.set(def.id, { id: c.id, at: now });
+    if (giant) {
+      this.placed.add(def.id);
+      this.unseen.add(def.id);
+      if (GIANT_ROUTE.on) {
+        this.looks.set(def.id, 0);
+      }
+    }
+  }
+
+  /** A spot just off any edge of the view, heading at her: where a first example enters while she idles. */
+  private edgeToward(
+    host: DirectorHost,
+    r: number,
+  ): { x: number; y: number; heading: number } | undefined {
+    const v = host.view;
+    const cx = v.x + v.w / 2;
+    const cy = v.y + v.h / 2;
+    const m = r + 6;
+    for (let i = 0; i < 12; i++) {
+      const a = this.rng.angle();
+      const dx = Math.cos(a);
+      const dy = Math.sin(a);
+      const tx = dx !== 0 ? (v.w / 2 + m) / Math.abs(dx) : Infinity;
+      const ty = dy !== 0 ? (v.h / 2 + m) / Math.abs(dy) : Infinity;
+      const k = Math.min(tx, ty);
+      const x = cx + dx * k;
+      const y = cy + dy * k;
+      if (len(x, y) > host.arenaR - r - 4) {
+        continue;
+      }
+      return { x, y, heading: Math.atan2(host.playerY - y, host.playerX - x) };
+    }
+    return undefined;
+  }
+
+  private placeFirst(
+    host: DirectorHost,
+    def: SpeciesDef,
+    r: number,
+    x: number,
+    y: number,
+    heading: number,
+  ): Creature | undefined {
+    const c = host.spawnCreature(def, x, y, r, 0);
+    c.heading = heading;
+    c.vx = Math.cos(heading) * def.params.speed;
+    c.vy = Math.sin(heading) * def.params.speed;
+    return c;
+  }
+
   private placeResidents(host: DirectorHost): void {
     const t = this.tuning(host);
     const slots: Array<{ def: SpeciesDef; giant: boolean; first: boolean }> = [];
     for (const [id, count] of Object.entries(t.residents)) {
       const def = speciesById(id);
-      if (!def) {
+      if (!def || awaitsDebut(host, def)) {
         continue;
       }
       const giant = isGiant(def);
@@ -889,7 +1185,7 @@ export class Director {
       );
       if (c) {
         this.unseen.add(def.id);
-        if ((def.minProgress ?? 0) > 0) {
+        if (gateOf(host.stage, def) > 0) {
           this.placed.add(def.id);
         }
         if (giant && GIANT_ROUTE.on) {
@@ -1177,7 +1473,8 @@ export class Director {
     }
     const b = bodyRadius(def);
     const variance = clamp(desiredR / b, VARIANCE_MIN, VARIANCE_MAX) * this.rng.range(0.97, 1.03);
-    return { def, r: b * clamp(variance, VARIANCE_MIN, VARIANCE_MAX) };
+    const r = b * clamp(variance, VARIANCE_MIN, VARIANCE_MAX);
+    return heldRed(host, def, r) ? undefined : { def, r };
   }
 
   chooseHunter(host: DirectorHost): { def: SpeciesDef; r: number } | undefined {
@@ -1187,6 +1484,7 @@ export class Director {
     const hunters = ladder.filter(
       (def) =>
         isHunter(def) &&
+        host.held?.(def.id) === undefined &&
         bodyRadius(def) * VARIANCE_MAX > host.edibleR * 1.02 &&
         this.countAlive(host, def.id) < aliveCap(host, def) - this.reserved(host, def) &&
         unlocked(host, def, ladder, this.tuning(host).introGap),
@@ -1337,8 +1635,13 @@ export class Director {
         count++;
       }
     }
+    const release = host.stage.feedPace?.release;
+    const want =
+      release && !host.bossActive && host.playerR >= release.from
+        ? release.edible
+        : t.guaranteeEdible;
     let guard = 0;
-    while (count < t.guaranteeEdible && guard++ < 6) {
+    while (count < want && guard++ < 6) {
       const desired = this.desiredRadius(host, false);
       const choice = this.chooseSpecies(host, desired);
       let def: SpeciesDef;

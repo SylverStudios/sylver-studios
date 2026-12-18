@@ -3,10 +3,11 @@ import { CALM } from "../../sim/behaviors.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { HUNT_CHASE } from "../../sim/behaviors.ts";
 import { botInput, viewFor } from "../../sim/bot.ts";
-import { Director } from "../../sim/director.ts";
+import { Director, STAGED } from "../../sim/director.ts";
 import { defaultSave, parseSave, serializeSave } from "../../sim/save.ts";
 import type { SaveData } from "../../sim/save.ts";
 import { Sim } from "../../sim/sim.ts";
+import { stageById } from "../../sim/stages.ts";
 import type { Creature, ViewZone } from "../../sim/types.ts";
 import { FLUSH_AT, MAX_QUEUE, PlaytestClient } from "./client.ts";
 import type { Reply, Transport } from "./client.ts";
@@ -815,13 +816,23 @@ describe("telemetry saves", () => {
   });
 });
 
-/** Runs `f` with the Dish's original jittery prey, for flights picked when the prey jittered. */
+/** Runs `f` with the Dish's original jittery prey, staging and feed pace, for flights picked on that Dish. */
 function jitteryPrey<T>(f: () => T): T {
+  const dish = stageById("dish");
+  const pace = dish.feedPace!;
+  const gains = pace.gains;
+  const scale = dish.feedGrowthScale;
   CALM.on = false;
+  STAGED.on = false;
+  pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
+  dish.feedGrowthScale = 1.28;
   try {
     return f();
   } finally {
     CALM.on = true;
+    STAGED.on = true;
+    pace.gains = gains;
+    dish.feedGrowthScale = scale;
   }
 }
 

@@ -90,6 +90,7 @@ export const THREAT = {
   gaps: [6, 0.3, 0.3, 0.3, 0.3],
   creatureCool: 1.2,
   debutGap: 5,
+  debutBeat: 1.5,
   overlapApart: (70 * Math.PI) / 180,
   reads: [1, 2, 2, 2, 3],
   readEdges: [15, 22.5, 32.5, 47.5],
@@ -429,8 +430,11 @@ export class DishThreats implements StageThreats, ThreatReader {
     struck: (x, y, r, dt) => this.struckAt(x, y, r, dt),
   };
 
-  constructor(rng: Rng) {
+  private readonly releaseR: number;
+
+  constructor(rng: Rng, releaseR = Number.POSITIVE_INFINITY) {
     this.rng = rng;
+    this.releaseR = releaseR;
   }
 
   private struckAt(x: number, y: number, r: number, dt: number, except = 0): boolean {
@@ -497,6 +501,16 @@ export class DishThreats implements StageThreats, ThreatReader {
 
   get hidden(): number {
     return this.gate.hidden;
+  }
+
+  /** A class's first attack is still telling or sweeping. */
+  firstTelling(time: number): boolean {
+    for (const a of this.attacks.values()) {
+      if (a.first && time < a.endAt) {
+        return true;
+      }
+    }
+    return false;
   }
 
   tellOf(c: Creature, time: number): DishTellView | undefined {
@@ -814,7 +828,7 @@ export class DishThreats implements StageThreats, ThreatReader {
 
   private dispatch(host: ThreatHost): void {
     const t = host.time;
-    if (!DISPATCH.on) {
+    if (!DISPATCH.on || host.player.r >= this.releaseR) {
       this.sent = undefined;
       return;
     }
@@ -825,6 +839,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     }
     const quiet = t - this.calm;
     const band = DishThreats.band(host.player.r);
+    const fresh = this.unread(host);
     if (band < THREAT.sendFrom) {
       this.sendBandAt = Number.POSITIVE_INFINITY;
     } else if (this.sendBandAt === Number.POSITIVE_INFINITY) {
@@ -833,8 +848,7 @@ export class DishThreats implements StageThreats, ThreatReader {
     if (
       host.graceR > 0 ||
       t < THREAT.openAt ||
-      band < THREAT.sendFrom ||
-      t - this.sendBandAt < THREAT.sendIntro ||
+      (fresh.length === 0 && (band < THREAT.sendFrom || t - this.sendBandAt < THREAT.sendIntro)) ||
       quiet < THREAT.sendQuiet - THREAT.sendCallLead
     ) {
       this.sent = undefined;
@@ -866,14 +880,16 @@ export class DishThreats implements StageThreats, ThreatReader {
       s.next = t + THREAT.sendEvery;
       return;
     }
-    const roster = THREAT.sendRoster[band] ?? [];
+    const roster = fresh.length > 0 ? fresh : (THREAT.sendRoster[band] ?? []);
     let best: Sent | undefined;
     let bestEta = Number.POSITIVE_INFINITY;
     let able = 0;
     const sp = len(p.vx, p.vy) || 1;
     for (const c of host.creatures) {
       const kind =
-        roster.includes(c.species.id) && this.sendable(c, host) ? this.sendKind(c) : undefined;
+        roster.includes(c.species.id) && this.sendable(c, host) && !this.awaitsRead(c, host)
+          ? this.sendKind(c)
+          : undefined;
       const abeam = kind === "inhale" ? -c.r : c.r;
       if (!kind || (c.x - p.x) * p.vx + (c.y - p.y) * p.vy <= abeam * sp) {
         continue;
@@ -895,6 +911,48 @@ export class DishThreats implements StageThreats, ThreatReader {
       this.lastCall = t;
       this.call = roster;
     }
+  }
+
+  /**
+   * A staged class's first attack waits a beat after its card, and until its first read resolves (at most its hold)
+   * only the announced example may make it.
+   */
+  private awaitsRead(c: Creature, host: ThreatHost): boolean {
+    const at = host.debutAt?.(c.species.id);
+    if (at === undefined) {
+      return false;
+    }
+    if (host.time - at < THREAT.debutBeat) {
+      return true;
+    }
+    const ex = host.firstExample?.(c.species.id);
+    return ex !== undefined && ex !== c.id;
+  }
+
+  /** A staged class's first attack has come and gone: told, then fired and finished, or called off. */
+  firstRead(speciesId: string): boolean {
+    const kind = speciesId === "rotifer" ? "inhale" : KIND_OF.get(speciesId);
+    if (!kind || this.metrics.firstAt[kind] < 0) {
+      return false;
+    }
+    for (const a of this.attacks.values()) {
+      if (a.first && a.kind === kind) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Staged classes announced but not yet read: the dispatch sends one of these for its first attack before any other. */
+  private unread(host: ThreatHost): Array<string> {
+    const out: Array<string> = [];
+    for (const id of ["bacillus", "vibrio", "paramecium", "amoeba", "rotifer"]) {
+      const kind = id === "rotifer" ? "inhale" : KIND_OF.get(id);
+      if (kind && host.debutAt?.(id) !== undefined && this.metrics.firstAt[kind] < 0) {
+        out.push(id);
+      }
+    }
+    return out;
   }
 
   /** The attacker species to bring in ahead of the player when no hunter on hand can close on him; cleared once read. */
@@ -1418,6 +1476,9 @@ export class DishThreats implements StageThreats, ThreatReader {
     if (this.metrics.firstAt[kind] < 0 && t - this.lastDebut < THREAT.debutGap) {
       return undefined;
     }
+    if (this.metrics.firstAt[kind] < 0 && this.awaitsRead(c, host)) {
+      return undefined;
+    }
     if (this.metrics.firstAt[kind] < 0 && [...this.attacks.values()].some((a) => t < a.fireAt)) {
       return undefined;
     }
@@ -1599,6 +1660,9 @@ export class DishThreats implements StageThreats, ThreatReader {
         continue;
       }
       if (this.metrics.firstAt.inhale < 0 && t - this.lastDebut < THREAT.debutGap) {
+        continue;
+      }
+      if (this.metrics.firstAt.inhale < 0 && this.awaitsRead(c, host)) {
         continue;
       }
       if (!inView(host.view, c.x, c.y, c.r) || this.gate.age(c.id, t) < seen) {
