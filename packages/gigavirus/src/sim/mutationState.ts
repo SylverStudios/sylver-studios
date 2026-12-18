@@ -45,6 +45,17 @@ export interface MutationState {
   pupGoing: boolean;
   /** You turned the stick toward the claim inside the head start and have kept it there. */
   pupCommit: boolean;
+  /** The unpaid spring toward a DASH's first bite: where, and the time left on it (0 for none). */
+  pupSpringX: number;
+  pupSpringY: number;
+  pupSpringT: number;
+  /** The scrap trial: a bite waiting on this step's claims, then the scrap the pup swims for (life 0 for none). */
+  pupScrapPending: boolean;
+  pupScrapAt: number;
+  pupScrapX: number;
+  pupScrapY: number;
+  pupScrapGain: number;
+  pupScrapLife: number;
   /** Outgrowth Rush: the primed target (0 for none) and the time left on it. */
   rushId: number;
   rushT: number;
@@ -99,6 +110,15 @@ export function newMutationState(): MutationState {
     pupShrunk: false,
     pupGoing: false,
     pupCommit: false,
+    pupSpringX: 0,
+    pupSpringY: 0,
+    pupSpringT: 0,
+    pupScrapPending: false,
+    pupScrapAt: 0,
+    pupScrapX: 0,
+    pupScrapY: 0,
+    pupScrapGain: 0,
+    pupScrapLife: 0,
     rushId: 0,
     rushT: 0,
     bigPrimed: false,

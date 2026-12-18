@@ -2704,6 +2704,11 @@ export class Sim {
       kid: this.chainKids.has(c.id),
     };
     this.procs.beginMeal(c, byClone, meal.pulled, pounce, this.run.lunges, p.r);
+    if (!byClone && c.id === this.mut.pupClaim) {
+      this.procs.pupLost("player");
+      this.mut.pupClaim = 0;
+      this.mut.pupGoing = false;
+    }
     const bigGame = this.bigGamePay(meal);
     if (isSpill) {
       if (p.frenzyT > 0) {
@@ -3040,7 +3045,13 @@ export class Sim {
     const p = this.player;
     const m = this.mut;
     const shrunk = this.time - (this.shrunkAt.get(c.id) ?? -Infinity) <= MT.pup.flipWindow;
-    if ((!shrunk && !grew) || this.phase !== "feed" || !this.ordinaryCell(c) || !this.seen(c)) {
+    if (
+      (!shrunk && !grew) ||
+      this.phase !== "feed" ||
+      !this.ordinaryCell(c) ||
+      !this.seen(c) ||
+      this.committed(c)
+    ) {
       return;
     }
     if (len(c.x - p.x, c.y - p.y) - c.r > MT.pup.reach * p.r) {
@@ -3049,6 +3060,11 @@ export class Sim {
     if (m.pupClaim !== 0 && (m.pupGoing || (m.pupShrunk && !shrunk))) {
       return;
     }
+    if (m.pupClaim !== 0) {
+      this.procs.pupLost("replaced");
+    }
+    this.procs.pupClaim(shrunk);
+    m.pupSpringT = 0;
     m.pupClaim = c.id;
     m.pupClaimAt = this.time;
     m.pupShrunk = shrunk;
@@ -3078,17 +3094,15 @@ export class Sim {
       return;
     }
     const target = m.pupClaim !== 0 ? this.byId.get(m.pupClaim) : undefined;
-    if (
-      m.pupClaim !== 0 &&
-      (!target ||
-        !target.alive ||
-        !target.edible ||
-        this.phase !== "feed" ||
-        !touchesView(this.view, target.x, target.y, target.r))
-    ) {
-      m.pupClaim = 0;
-      m.pupGoing = false;
+    if (m.pupClaim !== 0) {
+      const gone = !target || !target.alive || !target.edible || this.phase !== "feed";
+      if (gone || !this.ordinaryCell(target) || !this.seen(target) || this.committed(target)) {
+        this.procs.pupLost(gone ? "gone" : "unsafe");
+        m.pupClaim = 0;
+        m.pupGoing = false;
+      }
     }
+    this.stepPupScrap(dt);
     const home = this.pupHome();
     if (m.pupX === 0 && m.pupY === 0) {
       m.pupX = home.x;
@@ -3109,23 +3123,40 @@ export class Sim {
         m.pupCommit = aimed && (m.pupCommit || waited < MT.pup.headStart);
         if ((waited >= MT.pup.headStart && !closing && !m.pupCommit) || waited >= MT.pup.maxWait) {
           m.pupGoing = true;
+          this.procs.pupGo();
           this.emit({ type: "pupGo", id: target.id });
         }
       }
       if (m.pupGoing) {
         goal = target;
       }
+    } else if (m.pupScrapLife > 0) {
+      goal = { x: m.pupScrapX, y: m.pupScrapY };
+    } else if (m.pupSpringT > 0) {
+      m.pupSpringT = Math.max(0, m.pupSpringT - dt);
+      goal = { x: m.pupSpringX, y: m.pupSpringY };
     }
-    const step = this.topSpeed() * MT.pup.speed * dt;
+    const springing = goal !== home && !m.pupGoing && m.pupScrapLife <= 0;
+    const step = this.topSpeed() * (springing ? MT.pup.springSpeed : MT.pup.speed) * dt;
     const gx = goal.x - m.pupX;
     const gy = goal.y - m.pupY;
     const gd = len(gx, gy);
     if (gd <= step) {
       m.pupX = goal.x;
       m.pupY = goal.y;
+      if (springing) {
+        m.pupSpringT = 0;
+      }
     } else {
       m.pupX += (gx / gd) * step;
       m.pupY += (gy / gd) * step;
+    }
+    if (
+      m.pupScrapLife > 0 &&
+      m.pupClaim === 0 &&
+      len(m.pupScrapX - m.pupX, m.pupScrapY - m.pupY) <= p.r * MT.pup.size
+    ) {
+      this.payPupScrap();
     }
     if (
       target &&
@@ -3134,9 +3165,65 @@ export class Sim {
     ) {
       m.pupClaim = 0;
       m.pupGoing = false;
+      this.procs.pupEat();
       this.emit({ type: "pupEat", id: target.id, x: target.x, y: target.y });
       this.eat(target, true, m.pupX, m.pupY, MT.pup.pay);
     }
+  }
+
+  /** The first bite of a feed DASH: the pup springs toward it, unpaid, and (trial only) a scrap may wait there. */
+  private pupBite(c: Creature): void {
+    const m = this.mut;
+    if (this.phase !== "feed") {
+      return;
+    }
+    if (m.pupClaim === 0) {
+      m.pupSpringX = c.x;
+      m.pupSpringY = c.y;
+      m.pupSpringT = MT.pup.springTime;
+      this.procs.pupSpring();
+      this.emit({ type: "pupSpring", x: c.x, y: c.y });
+    }
+    if (MT.pup.scrapTrial && m.pupScrapLife <= 0) {
+      m.pupScrapPending = true;
+      m.pupScrapAt = this.time;
+      m.pupScrapX = c.x;
+      m.pupScrapY = c.y;
+      m.pupScrapGain =
+        c.r * c.r * this.efficiency() * this.stats.biomassMult * MT.pup.pay * MT.pup.scrapShare;
+    }
+  }
+
+  /** The scrap trial: once this step's flips have had their chance to be claimed, a bite with none leaves the scrap. */
+  private stepPupScrap(dt: number): void {
+    const m = this.mut;
+    if (m.pupScrapPending && this.time > m.pupScrapAt) {
+      m.pupScrapPending = false;
+      if (m.pupClaim === 0 && this.phase === "feed") {
+        m.pupScrapLife = MT.pup.scrapLife;
+        m.pupSpringT = 0;
+      }
+    }
+    if (m.pupScrapLife > 0) {
+      m.pupScrapLife = this.phase === "feed" ? Math.max(0, m.pupScrapLife - dt) : 0;
+    }
+  }
+
+  private payPupScrap(): void {
+    const m = this.mut;
+    const p = this.player;
+    const gain = m.pupScrapGain;
+    m.pupScrapLife = 0;
+    const prevR = p.r;
+    p.mass += gain;
+    p.r = Math.sqrt(p.mass);
+    if (!this.growthLocked()) {
+      p.xp += gain;
+    }
+    this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
+    this.procs.pupScrap(gain);
+    this.emit({ type: "pupScrap", x: m.pupScrapX, y: m.pupScrapY, gain });
+    this.emit({ type: "grow", r: p.r, prevR });
   }
 
   isPrey(c: Creature): boolean {
@@ -3221,6 +3308,9 @@ export class Sim {
     }
     if (s.tailRank > 0 && meal.firstPounce && meal.ordinary && this.player.alive) {
       this.tailFork(c);
+    }
+    if (s.pup && meal.firstPounce && meal.ordinary && this.player.alive) {
+      this.pupBite(c);
     }
     if (
       s.payloadRank > 0 &&

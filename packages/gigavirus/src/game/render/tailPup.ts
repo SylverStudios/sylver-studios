@@ -48,7 +48,7 @@ export function tailPupSound(e: SimEvent): void {
     }
   } else if (e.type === "pupClaim") {
     audio.play(audio.has("sfx.pup.claim") ? "sfx.pup.claim" : "sfx.draft.hover", { volume: 0.7 });
-  } else if (e.type === "pupEat") {
+  } else if (e.type === "pupEat" || e.type === "pupScrap") {
     if (audio.has("sfx.pup.eat")) {
       audio.play("sfx.pup.eat");
     } else {
@@ -261,7 +261,13 @@ export class TailPupFx {
     const c = m.pupClaim !== 0 ? sim.creatureById(m.pupClaim) : undefined;
     if (this.pup) {
       const info = services.art.get(KEY.pup);
-      const heading = c && m.pupGoing ? Math.atan2(c.y - m.pupY, c.x - m.pupX) : facing;
+      const heading = c
+        ? Math.atan2(c.y - m.pupY, c.x - m.pupX)
+        : m.pupScrapLife > 0
+          ? Math.atan2(m.pupScrapY - m.pupY, m.pupScrapX - m.pupX)
+          : m.pupSpringT > 0
+            ? Math.atan2(m.pupSpringY - m.pupY, m.pupSpringX - m.pupX)
+            : facing;
       this.pup.setVisible(true).setPosition(m.pupX, m.pupY).setRotation(heading);
       this.pup
         .setFrame(Math.floor(sim.time * info.fps) % info.frames)
@@ -271,6 +277,10 @@ export class TailPupFx {
       g.fillCircle(m.pupX, m.pupY, pr);
       g.fillStyle(PUP_CORE, 1);
       g.fillCircle(m.pupX + pr * 0.15, m.pupY - pr * 0.1, pr * 0.45);
+    }
+    if (m.pupScrapLife > 0 && !c) {
+      g.fillStyle(PUP_CORE, 0.9);
+      g.fillCircle(m.pupScrapX, m.pupScrapY, Math.max(p.r * 0.12, 2 * toWorld));
     }
     if (!c) {
       return;

@@ -89,6 +89,16 @@ export const MUTATION_TUNING = {
     home: 1.7,
     /** A shrink this recent made the flip. */
     flipWindow: 0.3,
+    /** The unpaid spring toward the first bite of a feed DASH: its speed as a share of your top speed, and its longest run. */
+    springSpeed: 2,
+    springTime: 0.45,
+    /**
+     * MEASURED TRIAL, off by default: on the first bite of a feed DASH with no flip claimed, one small scrap of
+     * that meal is left at the bite for the pup only, worth this share of the meal at the pup's pay.
+     */
+    scrapTrial: false as boolean,
+    scrapShare: 0.12,
+    scrapLife: 3,
   },
   singularity: {
     every: 12,

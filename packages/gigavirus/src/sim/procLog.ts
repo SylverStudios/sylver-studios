@@ -266,6 +266,50 @@ export class ProcLog {
     }
   }
 
+  /** Phagocyte Pup claimed a newly edible cell, from a shrink or from your own outgrowth. */
+  pupClaim(shrunk: boolean): void {
+    if (this.enabled) {
+      this.cardBump("pup", "claims");
+      this.cardBump("pup", shrunk ? "claimsShrunk" : "claimsGrew");
+    }
+  }
+
+  /** The pup went for its claim after your head start. */
+  pupGo(): void {
+    if (this.enabled) {
+      this.cardBump("pup", "go");
+    }
+  }
+
+  /** The pup ate its claim. */
+  pupEat(): void {
+    if (this.enabled) {
+      this.cardBump("pup", "eats");
+    }
+  }
+
+  /** A claim the pup lost: you ate it, it was gone or no longer safe, or a newer claim replaced it. */
+  pupLost(reason: "player" | "gone" | "unsafe" | "replaced"): void {
+    if (this.enabled) {
+      this.cardBump("pup", `lost:${reason}`);
+    }
+  }
+
+  /** The unpaid spring toward a DASH's first bite. */
+  pupSpring(): void {
+    if (this.enabled) {
+      this.cardBump("pup", "springs");
+    }
+  }
+
+  /** The scrap trial paid the pup's scrap. */
+  pupScrap(gain: number): void {
+    if (this.enabled) {
+      this.cardBump("pup", "scraps");
+      this.cardBump("pup", "scrapGain", gain);
+    }
+  }
+
   /** Lytic Payload rippled from a big meal and flipped this many cells. */
   payloadRipple(flipped: number): void {
     if (this.enabled) {

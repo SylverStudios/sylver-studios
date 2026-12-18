@@ -1471,8 +1471,10 @@ export class PlayScene extends Phaser.Scene {
         break;
       case "tailFork":
       case "pupClaim":
+      case "pupScrap":
         tailPupSound(e);
         break;
+      case "pupSpring":
       case "pupGo":
       case "rushEnd":
         break;
