@@ -18,44 +18,31 @@ import type { Fanfare } from "./tiers.ts";
 import { tierFrame } from "./tierFrame.ts";
 import { COLORS } from "./widgets.ts";
 
-/** Stand-in textures for asset rows in handoffs/SLOP-35/rarity-assets.md; the generated art wins once its key loads. */
-const STAND_IN = {
-  "fx.tier.sparkle": "fx.standin.tier.sparkle",
-  "fx.tier.mote": "fx.standin.tier.mote",
-  "fx.tier.bubble": "fx.standin.tier.bubble",
-  "fx.tier.ray": "fx.standin.tier.ray",
-  "fx.tier.sheen": "fx.standin.tier.sheen",
-} as const;
-
-type FxKey = keyof typeof STAND_IN;
+type FxKey =
+  | "fx.tier.sparkle"
+  | "fx.tier.mote"
+  | "fx.tier.bubble"
+  | "fx.tier.ray"
+  | "fx.tier.sheen";
 
 function tex(key: FxKey): string {
-  return services.art.has(key) ? services.art.get(key).tex : STAND_IN[key];
+  return services.art.get(key).tex;
 }
 
-/** The texture plus its loop for a pooled particle: a generated sheet animates, a stand-in is a still. */
+/** The texture plus its loop for a pooled particle: the sparkle sheet twinkles at its own frame rate. */
 function anim(key: FxKey): Pick<ParticleSpec, "tex" | "frames" | "fps"> {
-  if (!services.art.has(key)) {
-    return { tex: STAND_IN[key], frames: 1, fps: 0 };
-  }
   const info = services.art.get(key);
   return { tex: info.tex, frames: info.frames, fps: info.fps };
 }
 
+/** Each tier's reveal cue as its card lands; Common keeps the deal cue alone, Legendary its own stinger. */
+const REVEAL_CUE: Partial<Record<Rarity, string>> = {
+  rare: "sfx.draft.reveal.rare",
+  epic: "sfx.draft.reveal.epic",
+};
+
 /** A glint's size against the tinted particle under it: the hot near-white core that makes it shine. */
 const GLINT = 0.45;
-
-/** Stand-in cues until the reveal sounds exist: the tier's own pick cue, quieter and lifted. */
-const REVEAL_CUE: Partial<Record<Rarity, [string, string, number, number]>> = {
-  rare: ["sfx.draft.reveal.rare", "sfx.draft.pick.rare", 0.4, 1.12],
-  epic: ["sfx.draft.reveal.epic", "sfx.draft.pick.epic", 0.5, 1.08],
-};
-const ANTICIPATE_CUE: [string, string, number, number] = [
-  "sfx.draft.anticipate.legendary",
-  "sfx.draft.open",
-  0.55,
-  1.25,
-];
 
 /** The frame band the sheen and motes run in, in ui pixels: inside every content inset. */
 const BAND = 4;
@@ -140,9 +127,7 @@ export class DraftFanfare {
       return;
     }
     const c = TIER[rarity];
-    const [key, fallback, volume, rate] = ANTICIPATE_CUE;
-    const has = services.audio.has(key);
-    services.audio.play(has ? key : fallback, has ? {} : { volume, rate });
+    services.audio.play("sfx.draft.anticipate.legendary");
     const glow = this.scene.add.image(x, y, "fx.glow").setTint(c.base);
     glow.setBlendMode(this.calm ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD);
     this.layer.add(glow);
@@ -204,9 +189,7 @@ export class DraftFanfare {
     const f = fanfare(card.rarity, this.calm);
     const cue = REVEAL_CUE[card.rarity];
     if (cue) {
-      const [key, fallback, volume, rate] = cue;
-      const has = services.audio.has(key);
-      services.audio.play(has ? key : fallback, has ? {} : { volume, rate });
+      services.audio.play(cue);
     }
     this.burst(card, f, card.root.x, card.root.y);
     this.flash(card, f);
