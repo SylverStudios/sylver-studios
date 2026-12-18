@@ -320,6 +320,10 @@ the contract:
 - `slowDevice`: once per session, the first visible 5 s whose raw frame rate
   stayed under 30, with the game's mean frame work and unfocused share over
   it. It carries the run and stage when one was open.
+- `bloomStep`: once per page, when five focused, visible gameplay seconds stayed
+  under 30 raw fps on a canvas still on the full-size bloom blur: the stretch's
+  raw frame rate and length and the canvas backing size. Every Play scene after
+  it uses the quarter-size blur for the rest of the page.
 - `draft`, `reroll`, `banish`, `pick`.
 - `bossStart`: player and boss mass, and the edible non-hazard food alive at
   the start.
