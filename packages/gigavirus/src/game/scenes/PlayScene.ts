@@ -37,7 +37,7 @@ import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { DashMarks } from "../render/dashMarks.ts";
-import { TailPupFx } from "../render/tailPup.ts";
+import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
 import { quarterBloom } from "../render/bloomScale.ts";
@@ -126,6 +126,8 @@ export class PlayScene extends Phaser.Scene {
   private feastFold!: FeastFold;
   private dashMarks!: DashMarks;
   private tailPup!: TailPupFx;
+  /** The body the pup just caught: its catch plays its own gulp, off the Frenzy ladder. */
+  private pupAte = 0;
   private player!: PlayerRenderer;
   private particles!: Particles;
   private rings!: Rings;
@@ -621,7 +623,13 @@ export class PlayScene extends Phaser.Scene {
     this.player.parts.dash = this.dashMarks.plan?.kind ?? null;
     run.aimMark = this.dashMarks.mark;
     this.player.update(sim, dt, zoom, p.x, p.y);
-    this.tailPup.update(sim, dt, this.player.root.rotation, this.player.visible);
+    this.tailPup.update(
+      sim,
+      dt,
+      this.player.root.rotation,
+      this.player.visible,
+      services.layout.dpr / Math.max(zoom, 1e-6),
+    );
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
       this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
@@ -1049,7 +1057,9 @@ export class PlayScene extends Phaser.Scene {
           );
         }
         if (e.byClone) {
-          services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 14), { volume: 0.45 });
+          if (e.id !== this.pupAte) {
+            services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 14), { volume: 0.45 });
+          }
           break;
         }
         if (spill) {
@@ -1385,16 +1395,15 @@ export class PlayScene extends Phaser.Scene {
           services.audio.play("sfx.fever.full");
         }
         break;
-      case "tailFork":
-        services.audio.play("sfx.mote", { rate: 0.7, volume: 0.8 });
+      case "pupEat":
+        this.pupAte = e.id;
+        tailPupSound(e);
         break;
+      case "tailFork":
       case "pupClaim":
-        services.audio.play("sfx.draft.hover", { volume: 0.7 });
+        tailPupSound(e);
         break;
       case "pupGo":
-        break;
-      case "pupEat":
-        services.audio.play("sfx.mote", { rate: 1.3, volume: 0.7 });
         break;
       case "wakePay":
         services.audio.play("sfx.mote", { volume: 0.6 });
