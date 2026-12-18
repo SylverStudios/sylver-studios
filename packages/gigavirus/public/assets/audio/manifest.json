@@ -840,6 +840,30 @@
     "loop": false
   },
   {
+    "key": "sfx.draft.reveal.rare",
+    "files": ["sfx.draft.reveal.rare.ogg", "sfx.draft.reveal.rare.mp3"],
+    "type": "sfx",
+    "volume": 0.6,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.draft.reveal.epic",
+    "files": ["sfx.draft.reveal.epic.ogg", "sfx.draft.reveal.epic.mp3"],
+    "type": "sfx",
+    "volume": 0.7,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.draft.anticipate.legendary",
+    "files": ["sfx.draft.anticipate.legendary.ogg", "sfx.draft.anticipate.legendary.mp3"],
+    "type": "sfx",
+    "volume": 0.7,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.draft.reveal.legendary",
     "files": ["sfx.draft.reveal.legendary.ogg", "sfx.draft.reveal.legendary.mp3"],
     "type": "sfx",
