@@ -49,7 +49,7 @@ export function tierLabel(r: Rarity): string {
 
 /**
  * The reveal and pick fanfare for one tier. Times in ms, sizes in ui pixels, counts are hard caps.
- * Every tier climbs on several of these at once, so neighbours differ at a glance.
+ * Every tier climbs on several of these at once, so neighbours differ at a glance; Common stays quiet on purpose.
  */
 export interface Fanfare {
   /** Slot glow before the card turns (Legendary's anticipation beat). */
@@ -62,125 +62,141 @@ export interface Fanfare {
   ring: number;
   /** Additive burst particles from the frame. */
   burst: number;
-  /** Rays behind the card. */
+  /** Bright core flash behind the card as it lands (peak alpha, 0 = none). */
+  flash: number;
+  /** Rays behind the card, their length as a share of the card's long side, and the alpha they keep while it is up. */
   rays: number;
-  /** Sheen streaks that run the frame: once (count) or forever when `sheenLoop`. */
+  rayLen: number;
+  rayRest: number;
+  /** Sheen streaks running the frame band: a lap of \`sheenLapMs\`, then \`sheenGapMs\` dark, for as long as the card is up. */
   sheen: number;
-  sheenLoop: boolean;
-  /** Motes orbiting outside the card while it is on screen. */
+  sheenLapMs: number;
+  sheenGapMs: number;
+  /** Motes circling in the frame band while the card is up. */
   motes: number;
-  /** Live cap of falling sparkles beside the card while it is on screen. */
+  /** Live cap of falling sparkle while the card is up (half in the frame band, half beside and behind the card). */
   sparkle: number;
-  /** Landing scale pop (1 = none). */
+  /** Landing scale pop (1 = none) and how long it holds at the peak. */
   pop: number;
+  popHoldMs: number;
   /** Extra backdrop alpha this card adds while on screen. */
   dim: number;
-  /** Camera zoom punch (0 = none). */
+  /** The other cards flinch by this share as it lands (0 = none). */
   punch: number;
   /** Camera shake intensity before the player's shake setting (0 = none). */
   shake: number;
   /** Music dip depth under the fanfare (1 = none). */
   duck: number;
-  /** Resting glow alpha behind the card. */
+  /** Resting glow alpha behind the card, how much it breathes, and its size as a multiple of the card. */
   glow: number;
+  breathe: number;
+  halo: number;
 }
 
+const QUIET = {
+  anticipationMs: 0,
+  puff: 0,
+  ring: 0,
+  burst: 0,
+  flash: 0,
+  rays: 0,
+  rayLen: 0,
+  rayRest: 0,
+  sheen: 0,
+  sheenLapMs: 700,
+  sheenGapMs: 0,
+  motes: 0,
+  sparkle: 0,
+  pop: 1,
+  popHoldMs: 0,
+  dim: 0,
+  punch: 0,
+  shake: 0,
+  duck: 1,
+  breathe: 0,
+  halo: 1.5,
+} satisfies Omit<Fanfare, "dealMs" | "glow">;
+
 const FANFARE: Readonly<Record<Rarity, Fanfare>> = {
-  common: {
-    anticipationMs: 0,
-    dealMs: 300,
-    puff: 6,
-    ring: 0,
-    burst: 0,
-    rays: 0,
-    sheen: 0,
-    sheenLoop: false,
-    motes: 0,
-    sparkle: 0,
-    pop: 1,
-    dim: 0,
-    punch: 0,
-    shake: 0,
-    duck: 1,
-    glow: 0.1,
-  },
+  common: { ...QUIET, dealMs: 300, puff: 6, glow: 0.1 },
   rare: {
-    anticipationMs: 0,
+    ...QUIET,
     dealMs: 380,
     puff: 4,
     ring: 12,
-    burst: 0,
-    rays: 0,
     sheen: 1,
-    sheenLoop: false,
-    motes: 0,
-    sparkle: 0,
+    sheenLapMs: 700,
+    sheenGapMs: 1800,
     pop: 1.07,
-    dim: 0,
-    punch: 0,
-    shake: 0,
-    duck: 1,
     glow: 0.24,
+    breathe: 0.04,
   },
   epic: {
-    anticipationMs: 0,
+    ...QUIET,
     dealMs: 440,
-    puff: 0,
-    ring: 14,
-    burst: 18,
-    rays: 0,
-    sheen: 2,
-    sheenLoop: false,
-    motes: 6,
-    sparkle: 0,
-    pop: 1.12,
-    dim: 0.12,
-    punch: 0.025,
-    shake: 0,
-    duck: 1,
-    glow: 0.34,
-  },
-  legendary: {
-    anticipationMs: 380,
-    dealMs: 480,
-    puff: 0,
     ring: 16,
     burst: 28,
-    rays: 10,
+    flash: 0.45,
+    rays: 6,
+    rayLen: 1,
     sheen: 2,
-    sheenLoop: true,
-    motes: 0,
-    sparkle: 10,
+    sheenLapMs: 900,
+    sheenGapMs: 1500,
+    motes: 8,
     pop: 1.16,
-    dim: 0.22,
+    popHoldMs: 60,
+    dim: 0.14,
     punch: 0.04,
-    shake: 0.005,
+    glow: 0.34,
+    breathe: 0.14,
+    halo: 1.7,
+  },
+  legendary: {
+    ...QUIET,
+    anticipationMs: 380,
+    dealMs: 480,
+    ring: 24,
+    burst: 56,
+    flash: 1,
+    rays: 14,
+    rayLen: 1.6,
+    rayRest: 0.32,
+    sheen: 3,
+    sheenLapMs: 2400,
+    motes: 0,
+    sparkle: 18,
+    pop: 1.22,
+    popHoldMs: 200,
+    dim: 0.26,
+    punch: 0.06,
+    shake: 0.006,
     duck: 0.35,
-    glow: 0.48,
+    glow: 0.5,
+    breathe: 0.22,
+    halo: 2.1,
   },
   evolution: {
-    anticipationMs: 0,
+    ...QUIET,
     dealMs: 460,
-    puff: 0,
     ring: 12,
     burst: 12,
-    rays: 0,
     sheen: 1,
-    sheenLoop: false,
-    motes: 0,
-    sparkle: 0,
+    sheenLapMs: 700,
+    sheenGapMs: 2000,
     pop: 1.08,
-    dim: 0,
-    punch: 0,
-    shake: 0,
-    duck: 1,
     glow: 0.34,
   },
 };
 
+/** A sheen streak's lap is running at \`ms\` into its cycle (false while it rests between laps). */
+export function sheenRunning(f: Fanfare, ms: number): boolean {
+  return f.sheenGapMs <= 0 || ms % (f.sheenLapMs + f.sheenGapMs) < f.sheenLapMs;
+}
+
 /**
- * A tier's fanfare. `calm` (reduced flashing, or the OS asks for reduced motion) keeps the ranking in frame weight,
- * pips, glow, dim, deal order and a few soft particles, and drops rays, sheen runs, orbiting, sparkle, punch and shake.
+ * A tier's fanfare. \`calm\` (reduced flashing, or the OS asks for reduced motion) keeps the ranking in frame weight,
+ * pips, glow, dim, deal order and a few soft particles, and drops rays, flashes, sheen runs, motes, sparkle,
+ * breathing, punch and shake.
  */
 export function fanfare(r: Rarity, calm: boolean): Fanfare {
   const f = FANFARE[r];
@@ -189,18 +205,20 @@ export function fanfare(r: Rarity, calm: boolean): Fanfare {
   }
   return {
     ...f,
-    anticipationMs: f.anticipationMs,
     puff: Math.min(f.puff, 3),
     ring: Math.ceil(f.ring / 3),
     burst: Math.ceil(f.burst / 4),
+    flash: 0,
     rays: 0,
+    rayRest: 0,
     sheen: 0,
-    sheenLoop: false,
     motes: 0,
     sparkle: 0,
     pop: 1 + (f.pop - 1) / 3,
+    popHoldMs: 0,
     punch: 0,
     shake: 0,
+    breathe: 0,
   };
 }
 
@@ -248,7 +266,9 @@ export function revealPlan(
 }
 
 /** Total burst particles one pick can add, so the pooled emitter's cap is never the thing that trims a tier. */
-export const DRAFT_PARTICLE_CAP = 180;
+export const DRAFT_PARTICLE_CAP = 260;
+/** The pooled emitter behind the cards: bursts leaving a top or bottom edge, and sparkle beside a Legendary. */
+export const DRAFT_UNDER_CAP = 200;
 
 /**
  * A point on the frame line of a `w`×`h` card (centre origin) at progress `k` in 0..1, clockwise from the top-left
@@ -301,4 +321,47 @@ export function frameSpawn(w: number, h: number, k: number): FrameSpawn {
     return { ...p, nx: 0, ny: 1 };
   }
   return { ...p, nx: -1, ny: 0 };
+}
+
+/** How far the card face is washed toward the tier's dark step. */
+export const FACE_WASH = 0.32;
+
+function mix(a: number, b: number, t: number): number {
+  return Math.round(a + (b - a) * t);
+}
+
+/**
+ * Recolours a card panel's RGBA pixels in place for a tier: the saturated bezel (the panel's magenta, or the
+ * Legendary art's gold when \`keepBezel\` is off) takes the tier's ramp from dark to light by its brightness, and the face
+ * is washed toward the tier's dark step. Near-black outline pixels stay as they are.
+ */
+export function recolorCard(px: Uint8ClampedArray, rarity: Rarity, keepBezel: boolean): void {
+  const c = TIER[rarity];
+  const [dr, dg, db] = [(c.dark >> 16) & 0xff, (c.dark >> 8) & 0xff, c.dark & 0xff];
+  const [lr, lg, lb] = [(c.light >> 16) & 0xff, (c.light >> 8) & 0xff, c.light & 0xff];
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] === 0) {
+      continue;
+    }
+    const r = px[i];
+    const g = px[i + 1];
+    const b = px[i + 2];
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (max < 16) {
+      continue;
+    }
+    const sat = (max - min) / max;
+    const teal = g >= r && b >= r;
+    if (!keepBezel && sat > 0.45 && !teal) {
+      const t = Math.min(1, max / 230);
+      px[i] = mix(dr, lr, t);
+      px[i + 1] = mix(dg, lg, t);
+      px[i + 2] = mix(db, lb, t);
+    } else if (teal || !keepBezel) {
+      px[i] = mix(r, dr, FACE_WASH);
+      px[i + 1] = mix(g, dg, FACE_WASH);
+      px[i + 2] = mix(b, db, FACE_WASH);
+    }
+  }
 }

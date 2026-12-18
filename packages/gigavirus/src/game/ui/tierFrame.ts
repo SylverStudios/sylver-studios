@@ -14,6 +14,8 @@ export interface TierFrameOptions {
   alpha?: number;
   /** Draw the frame line (off where the caller has its own stroke). */
   line?: boolean;
+  /** Draw the pips on the bottom line (off where the caller places them with \`tierPips\`). */
+  pips?: boolean;
 }
 
 /**
@@ -78,16 +80,54 @@ export function drawTierFrame(
     }
   }
   const n = mark.pips;
-  if (n > 0) {
+  if (n > 0 && (options.pips ?? true)) {
     const s = (options.pip ?? 3) * u;
-    const step = s * 2.2;
-    const y = h / 2 - lw / 2;
-    for (let i = 0; i < n; i++) {
-      const x = (i - (n - 1) / 2) * step;
-      diamond(g, x, y, s + u, c.dark, a);
-      diamond(g, x, y, s, c.light, a);
-    }
+    drawPips(g, -((n - 1) * s * PIP_STEP) / 2, h / 2 - lw / 2, rarity, s, u, a);
   }
+}
+
+/** Pip spacing as a multiple of the pip's radius. */
+const PIP_STEP = 2.2;
+
+function drawPips(
+  g: Phaser.GameObjects.Graphics,
+  x0: number,
+  y: number,
+  rarity: Rarity,
+  s: number,
+  u: number,
+  a: number,
+): void {
+  const c = TIER[rarity];
+  for (let i = 0; i < TIER_MARK[rarity].pips; i++) {
+    const x = x0 + i * s * PIP_STEP;
+    diamond(g, x, y, s + u, c.dark, a);
+    diamond(g, x, y, s, c.light, a);
+  }
+}
+
+export interface PipRow {
+  g: Phaser.GameObjects.Graphics;
+  w: number;
+}
+
+/**
+ * A tier's pips in a row from \`x\` (left edge of the first pip's outline) centred on \`y\`, radius \`pip\` ui px; for
+ * the card's top frame line beside its tier chip and for text-only lists. Returns the graphic and its width.
+ */
+export function tierPips(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  rarity: Rarity,
+  u: number,
+  pip = 2.5,
+): PipRow {
+  const g = scene.add.graphics();
+  const s = pip * u;
+  const n = TIER_MARK[rarity].pips;
+  drawPips(g, x + s + u, y, rarity, s, u, 1);
+  return { g, w: n > 0 ? (n - 1) * s * PIP_STEP + 2 * (s + u) : 0 };
 }
 
 /** A small tier frame around a mutation icon of `size` screen pixels centred at (`x`, `y`): HUD, Build, Summary. */

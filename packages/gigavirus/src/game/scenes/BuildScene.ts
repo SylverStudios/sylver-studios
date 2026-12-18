@@ -7,7 +7,8 @@ import { bodyPortrait } from "../render/bodyParts.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { MenuView } from "../ui/menuView.ts";
-import { iconTierFrame } from "../ui/tierFrame.ts";
+import { LINE_HEIGHT } from "../ui/font.ts";
+import { iconTierFrame, tierPips } from "../ui/tierFrame.ts";
 import { TIER } from "../ui/tiers.ts";
 import { COLORS, nine, pixelText } from "../ui/widgets.ts";
 
@@ -15,6 +16,8 @@ type Mode = "full" | "compact" | "dense";
 
 /** The build portrait's frame in ui pixels; the body inside is drawn at its 21 px master radius. */
 const PORTRAIT = 56;
+/** The pip column before a text-only row's name, in ui px: four pips and a gap. */
+const DENSE_PIPS = 18;
 
 const MODES: ReadonlyArray<Mode> = ["full", "compact", "dense"];
 
@@ -183,13 +186,22 @@ export class BuildScene extends Phaser.Scene {
     const stack = h.def.maxStacks > 1 ? `  ${h.stacks}/${h.def.maxStacks}` : "";
     const label = `${h.def.name.toUpperCase()}${stack}`;
     if (mode === "dense") {
-      const line = pixelText(this, 0, 0, h.value ? `${label}:  ${h.value}` : label, {
+      const col = DENSE_PIPS * u;
+      const line = pixelText(this, col, 0, h.value ? `${label}:  ${h.value}` : label, {
         color: TIER[h.def.rarity].light,
         originX: 0,
         originY: 0,
-        maxWidth: colW * u,
+        maxWidth: colW * u - col,
       });
-      return { root: this.add.container(0, 0, [line]), h: line.height };
+      const pips = tierPips(
+        this,
+        0,
+        Math.min(line.height, LINE_HEIGHT * line.scaleY) / 2,
+        h.def.rarity,
+        u,
+        1.5,
+      );
+      return { root: this.add.container(0, 0, [pips.g, line]), h: line.height };
     }
     const iconScale = Math.max(1, Math.round(u * 0.5));
     const iconW = 32 * iconScale;

@@ -22,7 +22,8 @@ import {
 } from "../ui/widgets.ts";
 import { SHIMMER_BAND, SHIMMER_SIZE, flarePath, shimmerPoint } from "../ui/legendaryShimmer.ts";
 import { DraftFanfare } from "../ui/draftFanfare.ts";
-import { tierFrame } from "../ui/tierFrame.ts";
+import { tierPanel } from "../ui/tierCard.ts";
+import { tierFrame, tierPips } from "../ui/tierFrame.ts";
 import {
   ARM_CAP,
   ARM_MIN,
@@ -47,6 +48,10 @@ const PORTRAIT = 30;
 /** The picked card's exit: a lift, then the flight into the swimmer; the pick ring finishes inside it. */
 const PICK_LIFT = 140;
 const PICK_FLY = 380;
+/** Card text keeps this far in from the card edge (ui px), clear of the heaviest frame line and the corner studs. */
+const TEXT_INSET = 6;
+/** One breath of an Epic or Legendary card's halo, in seconds. */
+const BREATHE_S = 2.2;
 
 interface Card {
   def: MutationDef;
@@ -244,6 +249,7 @@ export class DraftScene extends Phaser.Scene {
         color: COLORS.dim,
       },
     );
+    sub.setY(Math.max(sub.y, Math.ceil(title.y + title.height / 2 + sub.height / 2 + u)));
     this.regionTop = sub.y + sub.height / 2 + (grid ? 7 : 10) * u;
     const portrait = this.portrait(title);
     for (const [i, o] of [title, sub, ...portrait].entries()) {
@@ -708,7 +714,7 @@ export class DraftScene extends Phaser.Scene {
       name,
       body,
       change: changeText,
-      room: (ch - 8) * u - name.height - 2 * u,
+      room: (ch - 2 * TEXT_INSET) * u - name.height - 2 * u,
       gap: 2 * u,
     };
   }
@@ -741,13 +747,17 @@ export class DraftScene extends Phaser.Scene {
       .image(0, 0, "fx.glow")
       .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(tier.base);
-    glow.setDisplaySize(cw * u * 1.5, ch * u * 1.5);
+    glow.setDisplaySize(cw * u * f.halo, ch * u * f.halo);
     glow.setAlpha(f.glow);
     const legendary = def.rarity === "legendary";
-    const panel = nine(this, legendary ? "ui.card.legendary" : "ui.panel", 0, 0, cw, ch);
-    const tint = legendary ? 0xff_ff_ff : tier.light;
+    const panel = tierPanel(this, def.rarity, 0, 0, cw, ch);
+    const tint = COLORS.white;
     panel.setTint(tint);
-    const frame = tierFrame(this, cw * u, ch * u, def.rarity, { u, alpha: legendary ? 0.8 : 1 });
+    const frame = tierFrame(this, cw * u, ch * u, def.rarity, {
+      u,
+      alpha: legendary ? 0.8 : 1,
+      pips: false,
+    });
     const icon = this.add.image(0, 0, services.art.get(`icon.mut.${def.id}`).tex);
     const parts: Array<Phaser.GameObjects.GameObject> = [glow, panel, frame, icon];
     const sheenIndex = 3;
@@ -790,9 +800,23 @@ export class DraftScene extends Phaser.Scene {
       parts.push(t);
       y += t.height + gap;
     }
-    parts.push(
-      badgeChip(this, -(cw / 2 - 4) * u, -(ch / 2) * u, tierLabel(def.rarity), tier.light, "left"),
+    const chip = badgeChip(
+      this,
+      -(cw / 2 - 4) * u,
+      -(ch / 2) * u,
+      tierLabel(def.rarity),
+      tier.light,
+      "left",
     );
+    const chipW = chip.getBounds().width;
+    const pips = tierPips(
+      this,
+      -(cw / 2 - 4) * u + chipW + 2 * u,
+      -(ch / 2) * u + (TIER_MARK[def.rarity].weight * u) / 2,
+      def.rarity,
+      u,
+    );
+    parts.push(pips.g, chip);
     if (level) {
       const levelColor = level === "NEW" ? COLORS.gold : COLORS.aqua;
       parts.push(badgeChip(this, (cw / 2 - 4) * u, -(ch / 2) * u, level, levelColor));
@@ -1058,8 +1082,14 @@ export class DraftScene extends Phaser.Scene {
           c.focus * 4 * services.layout.ui +
           (calm ? 0 : Math.sin(this.t * 2 + i) * services.layout.ui * 0.6);
       }
-      const base = this.fanfareFor(c.def).glow;
-      c.glow.setAlpha(base + c.focus * 0.25 + (calm ? 0 : Math.sin(this.t * 3 + i) * 0.05));
+      const f = this.fanfareFor(c.def);
+      const breathe =
+        f.breathe > 0
+          ? f.breathe * (0.5 + 0.5 * Math.sin((this.t * Math.PI * 2) / BREATHE_S + i))
+          : 0;
+      c.glow.setAlpha(
+        f.glow + breathe + c.focus * 0.25 + (calm ? 0 : Math.sin(this.t * 3 + i) * 0.03),
+      );
     }
   }
 }

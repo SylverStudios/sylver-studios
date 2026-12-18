@@ -3,14 +3,17 @@ import type { Rarity } from "../../sim/mutations.ts";
 import {
   ARM_CAP,
   DRAFT_PARTICLE_CAP,
+  DRAFT_UNDER_CAP,
   TIER,
   TIER_MARK,
   dealOrder,
   fanfare,
   framePoint,
   frameSpawn,
+  recolorCard,
   revealPlan,
 } from "./tiers.ts";
+import type { Fanfare } from "./tiers.ts";
 
 const DRAFT: ReadonlyArray<Rarity> = ["common", "rare", "epic", "legendary"];
 const DANGER = 0xff_4b_2b;
@@ -79,6 +82,10 @@ describe("tier marks", () => {
   });
 });
 
+function spawned(f: Fanfare): number {
+  return f.puff + f.ring + 2 * f.burst;
+}
+
 describe("fanfare", () => {
   for (const calm of [false, true]) {
     it(`climbs with tier${calm ? " when calm" : ""}`, () => {
@@ -100,25 +107,45 @@ describe("fanfare", () => {
     }
   });
 
-  it("only Legendary has an anticipation beat, a music dip, shake and looping foil", () => {
+  it("only Legendary has an anticipation beat, a music dip, shake, standing rays and a continuous foil", () => {
     for (const r of DRAFT) {
       const f = fanfare(r, false);
       const legendary = r === "legendary";
       expect(f.anticipationMs > 0).toBe(legendary);
       expect(f.duck < 1).toBe(legendary);
       expect(f.shake > 0).toBe(legendary);
-      expect(f.sheenLoop).toBe(legendary);
+      expect(f.rayRest > 0).toBe(legendary);
+      expect(f.sheen > 0 && f.sheenGapMs <= 0).toBe(legendary);
     }
   });
 
-  it("a full row's reveal and pick bursts fit the pooled emitter's cap", () => {
-    const land = DRAFT.reduce((n, r) => {
-      const f = fanfare(r, false);
-      return n + f.puff + f.ring + f.burst + f.sparkle;
-    }, 0);
-    const legendary = fanfare("legendary", false);
-    const pick = legendary.puff + legendary.ring + legendary.burst;
-    expect(land + pick + 10).toBeLessThanOrEqual(DRAFT_PARTICLE_CAP);
+  it("keeps something alive at rest on every tier above Common, and nothing on Common", () => {
+    const c = fanfare("common", false);
+    expect(c.sheen + c.motes + c.sparkle + c.rays * c.rayRest + c.breathe).toBe(0);
+    expect(fanfare("rare", false).sheen).toBeGreaterThan(0);
+    expect(fanfare("epic", false).motes).toBeGreaterThan(0);
+    expect(fanfare("epic", false).breathe).toBeGreaterThan(0);
+    expect(fanfare("legendary", false).sparkle).toBeGreaterThan(0);
+    expect(fanfare("legendary", false).breathe).toBeGreaterThan(fanfare("epic", false).breathe);
+  });
+
+  it("gives Legendary about twice Epic's reveal", () => {
+    const e = fanfare("epic", false);
+    const l = fanfare("legendary", false);
+    expect(l.burst).toBeGreaterThanOrEqual(2 * e.burst);
+    expect(l.rays * l.rayLen).toBeGreaterThanOrEqual(2 * e.rays * e.rayLen);
+    expect(l.flash).toBeGreaterThan(e.flash);
+    expect(l.popHoldMs).toBeGreaterThan(e.popHoldMs);
+  });
+
+  it("a full row's reveal and pick fit the two pooled emitters, glints included", () => {
+    const land = DRAFT.reduce(
+      (n, r) => n + spawned(fanfare(r, false)) + 2 * fanfare(r, false).sparkle,
+      0,
+    );
+    const pick = spawned(fanfare("legendary", false));
+    const anticipation = 14;
+    expect(land + pick + anticipation).toBeLessThanOrEqual(DRAFT_PARTICLE_CAP + DRAFT_UNDER_CAP);
   });
 });
 
@@ -165,5 +192,34 @@ describe("frameSpawn", () => {
       expect(onEdge).toBe(true);
       expect(e.x * e.nx + e.y * e.ny).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("recolorCard", () => {
+  const MAGENTA = [0xe6, 0x0c, 0xca, 255];
+  const FACE = [0x00, 0x24, 0x2a, 255];
+  const run = (rarity: Rarity, keepBezel: boolean) => {
+    const px = new Uint8ClampedArray([...MAGENTA, ...FACE, 0, 0, 0, 0]);
+    recolorCard(px, rarity, keepBezel);
+    return px;
+  };
+
+  it("turns the magenta bezel into the tier's own hue", () => {
+    for (const r of ["common", "rare", "epic"] as const) {
+      const px = run(r, false);
+      const got = (px[0] << 16) | (px[1] << 8) | px[2];
+      expect(Math.abs(hue(got) - hue(TIER[r].base))).toBeLessThan(25);
+    }
+  });
+
+  it("washes the face toward the tier and leaves transparent pixels alone", () => {
+    const px = run("common", false);
+    expect(px[5]).toBeGreaterThan(FACE[1]);
+    expect(Array.from(px.slice(8))).toEqual([0, 0, 0, 0]);
+  });
+
+  it("keeps the Legendary art's own bezel", () => {
+    const px = run("legendary", true);
+    expect(Array.from(px.slice(0, 4))).toEqual(MAGENTA);
   });
 });
