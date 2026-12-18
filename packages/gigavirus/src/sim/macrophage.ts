@@ -134,8 +134,7 @@ export const MACROPHAGE = {
   callLock: 0.55,
   /** Nets a fight may throw, and Call tells it may open. */
   callCount: 2,
-  callTries: 99,
-  callPlant: 0,
+  callTries: 3,
   /** The net's life, speed as a share of plain swim, turn in radians a second, and radius in swimmer radii. */
   callLife: 1.6,
   callSpeed: 0.9,
@@ -748,14 +747,10 @@ export class MacrophageBoss implements ApexBoss {
       }
       case State.CallTelegraph: {
         c.telegraph = Math.max(0.001, this.stateTimer);
-        if (MACROPHAGE.callPlant) {
-          accel = 400;
-        } else {
-          this.approach(host, c, gap, haste);
-          tvx = this.steer.x;
-          tvy = this.steer.y;
-          accel = this.steer.accel;
-        }
+        this.approach(host, c, gap, haste);
+        tvx = this.steer.x;
+        tvy = this.steer.y;
+        accel = this.steer.accel;
         c.heading = approachAngle(c.heading, toPlayer, MACROPHAGE.turnRate * dt);
         this.lungeTimer -= dt;
         this.burstTimer -= dt;
