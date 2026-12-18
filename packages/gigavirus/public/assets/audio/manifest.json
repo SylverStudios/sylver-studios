@@ -544,6 +544,22 @@
     "loop": false
   },
   {
+    "key": "sfx.warden.lock",
+    "files": ["sfx.warden.lock.ogg", "sfx.warden.lock.mp3"],
+    "type": "sfx",
+    "volume": 0.9,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.warden.pay",
+    "files": ["sfx.warden.pay.ogg", "sfx.warden.pay.mp3"],
+    "type": "sfx",
+    "volume": 0.85,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.arc.zap",
     "files": ["sfx.arc.zap.ogg", "sfx.arc.zap.mp3"],
     "type": "sfx",
