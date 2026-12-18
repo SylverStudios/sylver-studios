@@ -787,6 +787,66 @@
     "bodyRadius": 92.2
   },
   {
+    "key": "ui.rail.warden",
+    "file": "ui.rail.warden.png",
+    "type": "image",
+    "frameWidth": 24,
+    "frameHeight": 24,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "originX": 12,
+    "originY": 12
+  },
+  {
+    "key": "fx.warden.eye.slit",
+    "file": "fx.warden.eye.slit.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 3,
+    "fps": 25,
+    "loop": false,
+    "originX": 16,
+    "originY": 16
+  },
+  {
+    "key": "fx.warden.ripple",
+    "file": "fx.warden.ripple.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 16,
+    "frames": 4,
+    "fps": 11.4286,
+    "loop": false,
+    "originX": 32,
+    "originY": 8
+  },
+  {
+    "key": "fx.warden.pay.flash",
+    "file": "fx.warden.pay.flash.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 96,
+    "frames": 6,
+    "fps": 18.75,
+    "loop": false,
+    "originX": 48,
+    "originY": 48
+  },
+  {
+    "key": "fx.warden.eye.halo",
+    "file": "fx.warden.eye.halo.png",
+    "type": "image",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "originX": 24,
+    "originY": 24
+  },
+  {
     "key": "fx.apex.feed",
     "file": "fx.apex.feed.png",
     "type": "sheet",
@@ -1153,6 +1213,30 @@
     "fps": 0,
     "loop": false,
     "bodyRadius": 21
+  },
+  {
+    "key": "fx.bond.notch",
+    "file": "fx.bond.notch.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 2,
+    "fps": 0,
+    "loop": false,
+    "originX": 8,
+    "originY": 8
+  },
+  {
+    "key": "fx.lysis.landing",
+    "file": "fx.lysis.landing.png",
+    "type": "sheet",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 2,
+    "fps": 0,
+    "loop": false,
+    "originX": 8,
+    "originY": 8
   },
   {
     "key": "fx.lysis.pass",
