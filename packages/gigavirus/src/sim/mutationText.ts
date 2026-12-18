@@ -142,7 +142,7 @@ const VALUES = new Map<string, ValueFn>([
     "payload",
     (n) =>
       n > 0
-        ? [["Ripple flips", `${MT.payload.flips[Math.min(n, MT.payload.flips.length) - 1]}`]]
+        ? [["Ripple flips", `${MT.payload.flips[Math.min(n, MT.payload.flips.length) - 1]} calm`]]
         : [],
   ],
   ["rush", (n) => (n > 0 ? [["Rush speed", pct(MT.rush.boost)]] : [])],
