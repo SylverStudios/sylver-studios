@@ -268,7 +268,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.cardRect = null;
     this.cardId = undefined;
     this.cardSize = { w: 0, h: 0 };
-    this.cardSizes.clear();
+    this.cardSizes = new Map();
     this.cardSliding = false;
     this.cardEndsAt = 0;
     this.toastReqs = new Map();
