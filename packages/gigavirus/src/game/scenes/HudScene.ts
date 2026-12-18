@@ -14,6 +14,8 @@ import type { MarkInput, MarkSide, MarkSpot } from "../ui/markPlace.ts";
 import { guardCard, planAgainstPath, popScale } from "../ui/threatCard.ts";
 import { placeToast, toastCovers } from "../ui/toastPlace.ts";
 import { slotBelow, TEXT_RANK, yielders } from "../ui/hudSlots.ts";
+import { join, joins, popSize } from "../ui/popGroup.ts";
+import type { PopGroup } from "../ui/popGroup.ts";
 import type { HudText } from "../ui/hudSlots.ts";
 import type { BodyPath, Disk, ThreatCardInput } from "../ui/threatCard.ts";
 import { cardFloor, layoutStageCard } from "../ui/cardLayout.ts";
@@ -233,6 +235,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private stageTexts: Array<Phaser.GameObjects.BitmapText> = [];
   private yielded = new Set<Phaser.GameObjects.GameObject>();
   private probeW = 0;
+  private popGroups = new Map<Pop, PopGroup>();
   private camLast: { x: number; y: number } | null = null;
   private camV = { x: 0, y: 0 };
   private batch: PopBatch | null = null;
@@ -268,6 +271,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.stageTexts = [];
     this.yielded = new Set();
     this.probeW = 0;
+    this.popGroups = new Map();
     this.camLast = null;
     this.camV = { x: 0, y: 0 };
     this.batch = null;
@@ -1225,15 +1229,51 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   private showPop(x: number, y: number, score: number, frenzy: number, pounce: boolean): void {
+    const L = services.layout;
+    const now = this.time.now;
+    for (const [pop, group] of this.popGroups) {
+      if (!this.pops.includes(pop)) {
+        this.popGroups.delete(pop);
+        continue;
+      }
+      const shown = box(pop.text);
+      const next = {
+        ...shown,
+        x: (x - run.camX) * run.zoom + L.w / 2 - shown.w / 2,
+        y: (y - run.camY) * run.zoom + L.h / 2 - shown.h / 2,
+      };
+      if (joins(group, now, shown, next, shown.w + 2 * run.playerScreenR)) {
+        const g = join(group, now, { wx: x, wy: y, score, frenzy, pounce });
+        this.popGroups.set(pop, g);
+        pop.wx = g.wx;
+        pop.wy = g.wy;
+        pop.age = Math.min(pop.age, 0.15);
+        this.dressPop(pop.text, g.score, g.frenzy, g.pounce);
+        return;
+      }
+    }
     const t = this.acquirePop();
+    this.dressPop(t, score, frenzy, pounce);
+    t.setPosition(
+      Math.round((x - run.camX) * run.zoom + L.w / 2),
+      Math.round((y - run.camY) * run.zoom + L.h / 2),
+    );
+    const pop = { text: t, wx: x, wy: y, age: 0, life: 0.9, rise: 26 * L.ui };
+    this.pops.push(pop);
+    this.popGroups.set(pop, { score, frenzy, pounce, at: now, wx: x, wy: y, weight: score });
+  }
+
+  private dressPop(
+    t: Phaser.GameObjects.BitmapText,
+    score: number,
+    frenzy: number,
+    pounce: boolean,
+  ): void {
     t.setText(`+${score}${pounce ? "!" : ""}`);
-    const u = services.layout.ui;
-    const size = score >= 60 ? 2 : 1;
-    t.setScale(textScale(size));
+    t.setScale(textScale(popSize(score)));
     t.setTint(
       pounce ? COLORS.pink : frenzy >= 20 ? COLORS.gold : frenzy >= 10 ? 0xff_c8_f4 : 0xff_ff_ff,
     );
-    this.pops.push({ text: t, wx: x, wy: y, age: 0, life: 0.9, rise: 26 * u });
   }
 
   popText(x: number, y: number, text: string, color: number): void {
