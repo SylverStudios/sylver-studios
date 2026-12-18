@@ -48,7 +48,7 @@ export function tailPupSound(e: SimEvent): void {
     }
   } else if (e.type === "pupClaim") {
     audio.play(audio.has("sfx.pup.claim") ? "sfx.pup.claim" : "sfx.draft.hover", { volume: 0.7 });
-  } else if (e.type === "pupEat") {
+  } else if (e.type === "pupEat" || e.type === "pupScrap") {
     if (audio.has("sfx.pup.eat")) {
       audio.play("sfx.pup.eat");
     } else {
@@ -63,6 +63,15 @@ export function tailPupSound(e: SimEvent): void {
  * claimed (`fx.pup.claim`). Each piece draws its delivered art when its key is in the manifest, and a
  * code-drawn STAND-IN until then.
  */
+/** How far the drawn pup stands out toward a DASH's first bite: out fast, a short hold, then home; the sim's pup never moves for it. */
+function springReach(left: number): number {
+  if (left <= 0) {
+    return 0;
+  }
+  const u = 1 - left / MT.pup.springTime;
+  return u < 0.25 ? u / 0.25 : u > 0.7 ? (1 - u) / 0.3 : 1;
+}
+
 export class TailPupFx {
   private readonly g: Phaser.GameObjects.Graphics;
   private readonly forks: Array<Fork> = [];
@@ -237,13 +246,18 @@ export class TailPupFx {
     const g = this.g;
     const p = sim.player;
     const m = sim.mut;
-    const home = Math.hypot(m.pupX - sim.pupHome().x, m.pupY - sim.pupHome().y) < p.r * 0.5;
+    const spring = springReach(m.pupSpringT);
+    const sx = p.x + m.pupSpringX;
+    const sy = p.y + m.pupSpringY;
+    const px = m.pupX + (sx - m.pupX) * spring;
+    const py = m.pupY + (sy - m.pupY) * spring;
+    const home = Math.hypot(px - sim.pupHome().x, py - sim.pupHome().y) < p.r * 0.5;
     const pr = home
       ? p.r * MT.pup.size
       : Math.max(p.r * MT.pup.size, (PUP_FLIGHT_CSS / 2) * toWorld);
     const rx = p.x - Math.cos(facing) * p.r;
     const ry = p.y - Math.sin(facing) * p.r;
-    const span = Math.hypot(m.pupX - rx, m.pupY - ry);
+    const span = Math.hypot(px - rx, py - ry);
     if (span < p.r * 2.5) {
       if (this.tether) {
         const t = services.art.get(KEY.tether);
@@ -251,26 +265,36 @@ export class TailPupFx {
         this.tether
           .setVisible(true)
           .setPosition(rx, ry)
-          .setRotation(Math.atan2(m.pupY - ry, m.pupX - rx));
+          .setRotation(Math.atan2(py - ry, px - rx));
         this.tether.setSize(Math.max(1, (span / thick) * t.fh), t.fh).setScale(thick / t.fh);
       } else {
         g.lineStyle(Math.max(1, p.r * 0.05), PUP, 0.7);
-        g.lineBetween(rx, ry, m.pupX, m.pupY);
+        g.lineBetween(rx, ry, px, py);
       }
     }
     const c = m.pupClaim !== 0 ? sim.creatureById(m.pupClaim) : undefined;
     if (this.pup) {
       const info = services.art.get(KEY.pup);
-      const heading = c && m.pupGoing ? Math.atan2(c.y - m.pupY, c.x - m.pupX) : facing;
-      this.pup.setVisible(true).setPosition(m.pupX, m.pupY).setRotation(heading);
+      const heading = c
+        ? Math.atan2(c.y - py, c.x - px)
+        : m.pupScrapLife > 0
+          ? Math.atan2(m.pupScrapY - py, m.pupScrapX - px)
+          : spring > 0
+            ? Math.atan2(sy - p.y, sx - p.x)
+            : facing;
+      this.pup.setVisible(true).setPosition(px, py).setRotation(heading);
       this.pup
         .setFrame(Math.floor(sim.time * info.fps) % info.frames)
         .setScale(pr / info.bodyRadius);
     } else {
       g.fillStyle(PUP, 1);
-      g.fillCircle(m.pupX, m.pupY, pr);
+      g.fillCircle(px, py, pr);
       g.fillStyle(PUP_CORE, 1);
-      g.fillCircle(m.pupX + pr * 0.15, m.pupY - pr * 0.1, pr * 0.45);
+      g.fillCircle(px + pr * 0.15, py - pr * 0.1, pr * 0.45);
+    }
+    if (m.pupScrapLife > 0 && !c) {
+      g.fillStyle(PUP_CORE, 0.9);
+      g.fillCircle(m.pupScrapX, m.pupScrapY, Math.max(p.r * 0.12, 2 * toWorld));
     }
     if (!c) {
       return;

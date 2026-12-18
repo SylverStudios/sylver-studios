@@ -212,3 +212,120 @@ describe("Tail and Pup in the deck", () => {
     expect(depthLocked(0, ["colony"])).not.toContain("pup");
   });
 });
+
+function pupProcs(sim: Sim): Record<string, number> {
+  return sim.procs.snapshot().cards.pup ?? {};
+}
+
+describe("Phagocyte Pup is seen", () => {
+  it("draws a spring toward the first bite of a feed DASH, unpaid, while the simulated pup stays on its path", () => {
+    const sim = quietSim(["pup"]);
+    const p = sim.player;
+    stepN(sim, 30);
+    const bite = held(sim.debugSpawn("coccus", p.x + p.r + 4, p.y, 3));
+    const bx = bite.x;
+    const events = stepN(sim, 1, { moveX: 1, moveY: 0, lunge: true });
+    const spring = events.find((e) => e.type === "pupSpring");
+    expect(spring?.type === "pupSpring" && spring.x === bx).toBe(true);
+    expect(sim.mut.pupSpringT).toBeGreaterThan(0);
+    expect(sim.mut.pupSpringX).toBeGreaterThan(p.r);
+    let ahead = -Infinity;
+    for (let i = 0; i < 40; i++) {
+      events.push(...stepN(sim, 1, { moveX: 1, moveY: 0, lunge: false }));
+      ahead = Math.max(ahead, sim.mut.pupX - p.x);
+    }
+    expect(ahead).toBeLessThan(0);
+    expect(sim.mut.pupSpringT).toBe(0);
+    expect(events.filter((e) => e.type === "eat" && e.byClone)).toEqual([]);
+    expect(events.some((e) => e.type === "pupEat" || e.type === "pupScrap")).toBe(false);
+    expect(pupProcs(sim).springs).toBe(1);
+  });
+
+  it("never springs off a meal outside a DASH", () => {
+    const sim = quietSim(["pup"]);
+    held(sim.debugSpawn("coccus", sim.player.r + 3, 0, 3));
+    const events = stepN(sim, 20, { moveX: 1, moveY: 0, lunge: false });
+    expect(events.some((e) => e.type === "eat")).toBe(true);
+    expect(events.some((e) => e.type === "pupSpring")).toBe(false);
+  });
+
+  it("never claims a cell that is mid-attack when it flips", () => {
+    const { sim, cell } = flipSetup();
+    cell.telegraph = 5;
+    const events = pounce(sim);
+    expect(cell.edible).toBe(true);
+    expect(events.some((e) => e.type === "pupClaim")).toBe(false);
+  });
+
+  it("drops its claim, uneaten, when the cell commits to an attack before the catch", () => {
+    const { sim, cell } = flipSetup();
+    const events = pounce(sim);
+    expect(events.some((e) => e.type === "pupClaim" && e.id === cell.id)).toBe(true);
+    cell.alert = 5;
+    const later = stepN(sim, Math.ceil((MT.pup.headStart + 1) / dt));
+    expect(later.some((e) => e.type === "pupEat")).toBe(false);
+    expect(sim.mut.pupClaim).toBe(0);
+    expect(pupProcs(sim)["lost:unsafe"]).toBe(1);
+  });
+
+  it("still takes food that is only fleeing", () => {
+    const { sim, cell } = flipSetup();
+    const id = cell.id;
+    const events = pounce(sim);
+    expect(events.some((e) => e.type === "pupClaim" && e.id === id)).toBe(true);
+    cell.mode = 3;
+    const later = stepN(sim, Math.ceil((MT.pup.headStart + 1) / dt));
+    expect(later.some((e) => e.type === "pupEat" && e.id === id)).toBe(true);
+  });
+
+  it("logs claims, go-for-it moves, eats and the claims you win", () => {
+    const kept = flipSetup();
+    pounce(kept.sim);
+    stepN(kept.sim, Math.ceil((MT.pup.headStart + 1) / dt));
+    expect(pupProcs(kept.sim)).toMatchObject({
+      claims: 1,
+      claimsShrunk: 1,
+      go: 1,
+      eats: 1,
+      springs: 1,
+    });
+
+    const won = flipSetup();
+    const toward = (): SimInput => {
+      const c = won.sim.creatureById(won.cell.id);
+      const p = won.sim.player;
+      return c ? { moveX: c.x - p.x, moveY: c.y - p.y, lunge: false } : idle;
+    };
+    pounce(won.sim, toward);
+    stepN(won.sim, 60, toward);
+    expect(pupProcs(won.sim)).toMatchObject({ claims: 1, "lost:player": 1 });
+    expect(pupProcs(won.sim).eats).toBeUndefined();
+  });
+
+  it("leaves no scrap unless the trial is on, and then only when no flip was claimed, paid once", () => {
+    const off = quietSim(["pup"]);
+    stepN(off, 10);
+    const offEvents = pounce(off).concat(stepN(off, 200));
+    expect(MT.pup.scrapTrial).toBe(false);
+    expect(offEvents.some((e) => e.type === "pupScrap")).toBe(false);
+
+    (MT.pup as { scrapTrial: boolean }).scrapTrial = true;
+    try {
+      const on = quietSim(["pup"]);
+      stepN(on, 10);
+      const r0 = on.player.mass;
+      const events = pounce(on).concat(stepN(on, 200));
+      const scraps = events.filter((e) => e.type === "pupScrap");
+      expect(scraps).toHaveLength(1);
+      expect(on.player.mass).toBeGreaterThan(r0);
+      expect(pupProcs(on).scraps).toBe(1);
+
+      const claimed = flipSetup();
+      const withFlip = pounce(claimed.sim).concat(stepN(claimed.sim, 200));
+      expect(withFlip.some((e) => e.type === "pupClaim")).toBe(true);
+      expect(withFlip.some((e) => e.type === "pupScrap")).toBe(false);
+    } finally {
+      (MT.pup as { scrapTrial: boolean }).scrapTrial = false;
+    }
+  });
+});

@@ -101,6 +101,8 @@ export type SimEvent =
   | { type: "pupClaim"; id: number; x: number; y: number; shrunk: boolean }
   | { type: "pupGo"; id: number }
   | { type: "pupEat"; id: number; x: number; y: number }
+  | { type: "pupSpring"; x: number; y: number }
+  | { type: "pupScrap"; x: number; y: number; gain: number }
   | {
       type: "payload";
       x: number;
