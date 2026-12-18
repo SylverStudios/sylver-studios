@@ -1113,6 +1113,68 @@
     "loop": false
   },
   {
+    "key": "body.mut.parasite",
+    "file": "body.mut.parasite.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "fx.leech.tether",
+    "file": "fx.leech.tether.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 8,
+    "frames": 4,
+    "fps": 10,
+    "loop": true
+  },
+  {
+    "key": "fx.leech.release",
+    "file": "fx.leech.release.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 4,
+    "fps": 16,
+    "loop": false
+  },
+  {
+    "key": "body.mut.lysis",
+    "file": "body.mut.lysis.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 3,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "fx.lysis.pass",
+    "file": "fx.lysis.pass.png",
+    "type": "sheet",
+    "frameWidth": 96,
+    "frameHeight": 48,
+    "frames": 6,
+    "fps": 20,
+    "loop": false
+  },
+  {
+    "key": "fx.lysis.deflect",
+    "file": "fx.lysis.deflect.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 4,
+    "fps": 20,
+    "loop": false
+  },
+  {
     "key": "icon.mut.parasite",
     "file": "icon.mut.parasite.png",
     "type": "image",
