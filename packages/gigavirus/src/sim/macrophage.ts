@@ -105,6 +105,23 @@ export const MACROPHAGE = {
   missRecover: 0.42,
   sacSets: [2, 3, 4] as const,
   sacFrom: [0, 7, 14] as const,
+  /**
+   * TWO ACTS: a fight of `actCatches` caught sacs in two acts of seven. Set sizes follow the
+   * catches banked (2, 2, 3, then 3, 4), each catch takes an equal share of what is left of
+   * her lead over the swimmer so the last one flips her, and she enrages at `actEnrage`.
+   * Off, the fight runs on `sacSets`, `sacLoss` and `enrageMass`.
+   */
+  acts: true as boolean,
+  actSets: [2, 2, 3, 3, 4] as const,
+  actFrom: [0, 2, 4, 7, 10] as const,
+  actCatches: 14,
+  actEnrage: 7,
+  /**
+   * Seconds a teaching step waits for the attack it wants before any other may go: the first
+   * two openings prefer an attack not yet released, and the third waits for a first Burst and
+   * Call tell.
+   */
+  teachWait: 6,
   sacRadius: 0.245,
   sacLoss: 0.042,
   sacGain: 0.014,
@@ -366,6 +383,11 @@ export class MacrophageBoss implements ApexBoss {
   /** Paying attacks released, for the Engulf/Reach rotation, and whether a harvest has paid twice. */
   private turns = 0;
   private paired = false;
+  /** Sets opened, when the current teaching step began, and whether a Burst and a Call have been told. */
+  private openings = 0;
+  private teachFrom = 0;
+  private toldBurst = false;
+  private toldCall = false;
   private readonly pose: ArmPose = {
     ax: 0,
     ay: 0,
@@ -407,6 +429,7 @@ export class MacrophageBoss implements ApexBoss {
     c.mode = 0;
     c.heading = Math.atan2(host.playerY - y, host.playerX - x);
     this.id = c.id;
+    this.teachFrom = host.time;
     host.emit({ type: "bossSpawn", id: c.id, x, y });
   }
 
@@ -422,16 +445,19 @@ export class MacrophageBoss implements ApexBoss {
     return this.caught;
   }
 
-  setSize(): number {
-    return MACROPHAGE.sacSets[this.setIndex()];
+  /** Sets opened so far: overextends whose split showed at least one sac. */
+  openingsShown(): number {
+    return this.openings;
   }
 
-  private setIndex(): number {
+  setSize(): number {
+    const sets = MACROPHAGE.acts ? MACROPHAGE.actSets : MACROPHAGE.sacSets;
+    const from = MACROPHAGE.acts ? MACROPHAGE.actFrom : MACROPHAGE.sacFrom;
     let i = 0;
-    while (i + 1 < MACROPHAGE.sacFrom.length && this.caught >= MACROPHAGE.sacFrom[i + 1]) {
+    while (i + 1 < from.length && this.caught >= from[i + 1]) {
       i++;
     }
-    return i;
+    return sets[i];
   }
 
   partGain(): number {
@@ -590,7 +616,9 @@ export class MacrophageBoss implements ApexBoss {
           break;
         }
         const paying =
-          this.lungeTimer <= 0 && (gap < MACROPHAGE.lungeGap || this.reachRange(host, c));
+          this.lungeTimer <= 0 &&
+          !this.teachHold(host) &&
+          (gap < MACROPHAGE.lungeGap || this.reachRange(host, c));
         if (paying && this.tryPaying(host, c, gap, haste)) {
           break;
         }
@@ -950,7 +978,10 @@ export class MacrophageBoss implements ApexBoss {
         this.state = State.Pursue;
       }
     }
-    if (!this.enraged && !edible && c.r * c.r < this.startArea * MACROPHAGE.enrageMass) {
+    const enrage = MACROPHAGE.acts
+      ? this.caught >= MACROPHAGE.actEnrage
+      : c.r * c.r < this.startArea * MACROPHAGE.enrageMass;
+    if (!this.enraged && !edible && enrage) {
       this.enraged = true;
       c.mode = 1;
       host.emit({ type: "bossEnrage", id: c.id, x: c.x, y: c.y });
@@ -1079,16 +1110,35 @@ export class MacrophageBoss implements ApexBoss {
    * (or she enrages), a run of Engulfs waits for a Reach, at most `reachOwe` seconds.
    */
   private tryPaying(host: BossHost, c: Creature, gap: number, haste: number): boolean {
-    const owed = this.engulfs > 0;
     const engulfOk =
       this.reaches >= MACROPHAGE.reachTaught ||
       this.enraged ||
       this.engulfs < MACROPHAGE.engulfRun ||
       host.time - this.runFullAt >= MACROPHAGE.reachOwe;
+    if (MACROPHAGE.acts && this.openings < 2 && (this.lunges === 0 || this.reaches === 0)) {
+      const waited = host.time - this.teachFrom >= MACROPHAGE.teachWait;
+      return this.lunges === 0
+        ? (engulfOk && this.tryEngulf(host, c, gap, haste)) || (waited && this.tryReach(host, c))
+        : this.tryReach(host, c) || (waited && engulfOk && this.tryEngulf(host, c, gap, haste));
+    }
+    const owed = this.engulfs > 0;
     const reachFirst = owed || (this.paired ? this.turns % 3 !== 2 : this.turns % 2 === 1);
     return reachFirst
       ? this.tryReach(host, c) || (engulfOk && this.tryEngulf(host, c, gap, haste))
       : this.tryEngulf(host, c, gap, haste) || this.tryReach(host, c);
+  }
+
+  /**
+   * Before the third opening, her paying attacks wait, at most `teachWait` after the second,
+   * for a first Burst and Call tell in the pursuit gap; a missing wall never stalls it.
+   */
+  private teachHold(host: BossHost): boolean {
+    return (
+      MACROPHAGE.acts &&
+      this.openings === 2 &&
+      (!this.toldBurst || !this.toldCall) &&
+      host.time - this.teachFrom < MACROPHAGE.teachWait
+    );
   }
 
   /** Whether the swimmer sits where some shoulder's arm could scoop her. */
@@ -1957,6 +2007,18 @@ export class MacrophageBoss implements ApexBoss {
       ids.push(l.id);
     }
     this.setTotal = ids.length;
+    if (ids.length > 0) {
+      this.openings++;
+      this.teachFrom = host.time;
+      if (MACROPHAGE.acts && this.openings === 2) {
+        if (!this.toldBurst) {
+          this.burstTimer = Math.min(this.burstTimer, 0);
+        }
+        if (!this.toldCall) {
+          this.callTimer = Math.min(this.callTimer, 0);
+        }
+      }
+    }
     host.emit({
       type: "bossOverextend",
       id: c.id,
@@ -2082,8 +2144,10 @@ export class MacrophageBoss implements ApexBoss {
     this.measure(c, host);
     this.caught++;
     const before = c.r * c.r;
-    const area = before - MACROPHAGE.sacLoss * this.startArea;
     const floor = Math.min(before, (host.playerR * MACROPHAGE.flipFloor) ** 2);
+    const area = MACROPHAGE.acts
+      ? before - (before - floor) / Math.max(1, MACROPHAGE.actCatches - this.caught + 1)
+      : before - MACROPHAGE.sacLoss * this.startArea;
     c.r = Math.sqrt(Math.max(area, floor));
     const dx = c.x - host.playerX;
     const dy = c.y - host.playerY;
@@ -2178,6 +2242,7 @@ export class MacrophageBoss implements ApexBoss {
         c.telegraphKind = VEIN_TELEGRAPH.volley;
         this.beginTell(host);
         this.cast = this.serial;
+        this.toldBurst = true;
         host.emit({
           type: "enemyWindup",
           id: c.id,
@@ -2470,6 +2535,7 @@ export class MacrophageBoss implements ApexBoss {
           this.state = State.CallTelegraph;
           this.stateTimer = MACROPHAGE.callTell;
           this.callTells++;
+          this.toldCall = true;
           c.telegraphKind = VEIN_TELEGRAPH.call;
           this.beginTell(host);
           this.cast = this.serial;

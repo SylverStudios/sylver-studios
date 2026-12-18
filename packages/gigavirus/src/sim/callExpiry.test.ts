@@ -23,14 +23,17 @@ type Logged = { t: number; type: string; kind: string };
 
 const KITS: Array<Array<string>> = [[], ["enzymes", "enzymes", "cilia", "flagella", "symbiosis"]];
 
+/** These replays pin the one-act fight they were recorded on: its sacLoss, without the two acts. */
 function replay(k: Case, until: number): Array<Logged> {
-  const tune = MACROPHAGE as { sacLoss: number };
-  const keep = tune.sacLoss;
+  const tune = MACROPHAGE as { sacLoss: number; acts: boolean };
+  const keep = { sacLoss: tune.sacLoss, acts: tune.acts };
   tune.sacLoss = k.sacLoss;
+  tune.acts = false;
   try {
     return run(k, until);
   } finally {
-    tune.sacLoss = keep;
+    tune.sacLoss = keep.sacLoss;
+    tune.acts = keep.acts;
   }
 }
 
