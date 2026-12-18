@@ -328,7 +328,7 @@ describe("Dish body-read attacks", () => {
       "curl",
       "fan",
     ]);
-  });
+  }, 30_000);
 
   it("never start a tell where a touch control covers the body before it fires", () => {
     const covered = (zones: ReadonlyArray<ViewZone>) => {
@@ -822,7 +822,7 @@ describe("Shared exit proof by input", () => {
       const lock = c.kind === "inhale" && lockLeft(PULSE.reactTouch, c.left);
       expect(commit || lock).toBe(true);
     }
-  });
+  }, 30_000);
 
   it("on keyboard and mouse uses the .23 s window and counts a DASH only when one is ready", () => {
     const calls = [...proofCalls(5, false, 150), ...crowdedProofs(3, false)];

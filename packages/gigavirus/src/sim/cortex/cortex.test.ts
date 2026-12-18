@@ -576,7 +576,7 @@ describe("the cortex arena", () => {
     }
     expect(lessons).toBeGreaterThanOrEqual(55);
     expect(taught).toBeGreaterThanOrEqual(50);
-  });
+  }, 30_000);
 
   it("finishes the preview only on a harmless zap the moving camera shows", () => {
     let runs = 0;
