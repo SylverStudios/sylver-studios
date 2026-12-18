@@ -509,7 +509,7 @@ describe("sim under run modifiers", () => {
 describe("feats and unlocks", () => {
   it("locks about a third of the pool and keeps every common unlocked", () => {
     const locked = lockedMutations([]);
-    expect(locked.size).toBe(11);
+    expect(locked.size).toBe(12);
     expect(locked.size / MUTATIONS.length).toBeCloseTo(1 / 3, 1);
     for (const m of MUTATIONS.filter((x) => x.rarity === "common")) {
       expect(locked.has(m.id)).toBe(false);
@@ -595,6 +595,7 @@ describe("feats and unlocks", () => {
       "overdrive",
       "adrenaline",
       "apex",
+      "lysogeny",
       "strain",
     ]);
     expect(save.meta.strains).toContain("phage");
