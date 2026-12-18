@@ -97,6 +97,10 @@ export type SimEvent =
   | { type: "shrink"; id: number; x: number; y: number; amount: number; source: string }
   | { type: "molt"; x: number; y: number; radius: number }
   | { type: "feverHeat"; heat: number; x: number; y: number }
+  | { type: "tailFork"; x: number; y: number; targets: Array<{ id: number; x: number; y: number }> }
+  | { type: "pupClaim"; id: number; x: number; y: number; shrunk: boolean }
+  | { type: "pupGo"; id: number }
+  | { type: "pupEat"; id: number; x: number; y: number }
   | { type: "feverVent"; x: number; y: number; r: number }
   | { type: "wakePay"; id: number; x: number; y: number; gain: number }
   | { type: "titanRepel"; id: number; x: number; y: number }

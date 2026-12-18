@@ -37,6 +37,7 @@ import { CameraDirector } from "../render/cameraDirector.ts";
 import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { DashMarks } from "../render/dashMarks.ts";
+import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
 import { quarterBloom } from "../render/bloomScale.ts";
@@ -125,6 +126,9 @@ export class PlayScene extends Phaser.Scene {
   private creatures!: CreatureRenderer;
   private feastFold!: FeastFold;
   private dashMarks!: DashMarks;
+  private tailPup!: TailPupFx;
+  /** The body the pup just caught: its catch plays its own gulp, off the Frenzy ladder. */
+  private pupAte = 0;
   private player!: PlayerRenderer;
   private particles!: Particles;
   private rings!: Rings;
@@ -330,6 +334,8 @@ export class PlayScene extends Phaser.Scene {
     this.feastFold = new FeastFold(this, this.worldLayer, this.creatures);
     this.dishTells = new DishTells(this, this.worldLayer);
     this.dashMarks = new DashMarks(this, this.worldLayer);
+    this.tailPup = new TailPupFx(this, this.worldLayer);
+    this.pupAte = 0;
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
     this.rings = new Rings(this, this.worldLayer, 9000);
@@ -661,6 +667,13 @@ export class PlayScene extends Phaser.Scene {
     this.player.parts.dash = this.dashMarks.plan?.kind ?? null;
     run.aimMark = this.dashMarks.mark;
     this.player.update(sim, dt, zoom, p.x, p.y);
+    this.tailPup.update(
+      sim,
+      dt,
+      this.player.root.rotation,
+      this.player.visible,
+      services.layout.dpr / Math.max(zoom, 1e-6),
+    );
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
       this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
@@ -1052,6 +1065,7 @@ export class PlayScene extends Phaser.Scene {
     }
     this.player.parts.onEvent(e);
     this.dashMarks.onEvent(e, sim, services.layout.dpr / Math.max(this.camDir.effectiveZoom, 1e-6));
+    this.tailPup.onEvent(e);
     switch (e.type) {
       case "eat": {
         const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
@@ -1087,7 +1101,9 @@ export class PlayScene extends Phaser.Scene {
           );
         }
         if (e.byClone) {
-          services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 14), { volume: 0.45 });
+          if (e.id !== this.pupAte) {
+            services.audio.playLadder("sfx.eat", Math.min(e.frenzy, 14), { volume: 0.45 });
+          }
           break;
         }
         if (spill) {
@@ -1422,6 +1438,16 @@ export class PlayScene extends Phaser.Scene {
         if (e.heat >= MUTATION_TUNING.fever.heat) {
           services.audio.play("sfx.fever.full");
         }
+        break;
+      case "pupEat":
+        this.pupAte = e.id;
+        tailPupSound(e);
+        break;
+      case "tailFork":
+      case "pupClaim":
+        tailPupSound(e);
+        break;
+      case "pupGo":
         break;
       case "wakePay":
         services.audio.play("sfx.mote", { volume: 0.6 });
