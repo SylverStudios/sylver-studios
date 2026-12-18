@@ -59,17 +59,31 @@ export class TrailingLoss {
 
   /** Records a loss at `t` and returns the share of window-start mass lost in the trailing window. */
   add(t: number, before: number, after: number): number {
-    const lost = Math.max(0, before - after);
-    this.losses.push({ t, before, lost });
+    this.losses.push({ t, before, lost: Math.max(0, before - after) });
+    this.prune(t);
+    const start = this.losses[0].before;
+    return start > 0 ? this.sum() / start : 0;
+  }
+
+  /** Mass a body of mass `mass` may still lose at `t` before the window holds `cap` of its start mass. */
+  room(t: number, mass: number, cap: number): number {
+    this.prune(t);
+    const start = this.losses.length > 0 ? this.losses[0].before : mass;
+    return Math.max(0, cap * start - this.sum());
+  }
+
+  private prune(t: number): void {
     while (this.losses.length > 0 && t - this.losses[0].t > this.windowS) {
       this.losses.shift();
     }
-    const start = this.losses[0].before;
-    let sum = 0;
+  }
+
+  private sum(): number {
+    let s = 0;
     for (const l of this.losses) {
-      sum += l.lost;
+      s += l.lost;
     }
-    return start > 0 ? sum / start : 0;
+    return s;
   }
 }
 

@@ -5,6 +5,7 @@ import { GIANT_ROUTE } from "./director.ts";
 import { DISPATCH, DishThreats, HELD_STICK } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
+import { CAUGHT_PICKS, takeAsCaught } from "./caughtCards.fixture.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
 import { STAGES, stageById } from "./stages.ts";
@@ -122,13 +123,26 @@ const PHONE_CONTROLS: ReadonlyArray<ViewZone> = [
   { x: 97 / 390, y: 730 / 844, r: 68 / 390 },
 ];
 
-/** The skill-1 bot on a touch phone, first card each level, until `until`: when the creature `id` was alerted. */
-function phoneFlight(sim: Sim, until: number, id: number, each?: () => void): Array<number> {
+/**
+ * The skill-1 bot on a touch phone, first card each level (or the cards it was caught with), until
+ * `until`: when the creature `id` was alerted.
+ */
+function phoneFlight(
+  sim: Sim,
+  until: number,
+  id: number,
+  each?: () => void,
+  caught?: Array<string>,
+): Array<number> {
   sim.setTouchInput(true);
   const alerts: Array<number> = [];
   while (sim.time < until && sim.phase !== "dead") {
     while (sim.pendingLevels > 0) {
-      sim.applyMutation(sim.rollDraft()[0].id);
+      if (caught) {
+        takeAsCaught(sim, caught);
+      } else {
+        sim.applyMutation(sim.rollDraft()[0].id);
+      }
       sim.consumeLevel();
     }
     sim.setView(viewFor(sim, 0.46));
@@ -194,9 +208,15 @@ function seed3Replay(scaled: boolean) {
     });
     onTestFinished(() => spy.mockRestore());
   }
-  const alerts = phoneFlight(sim, 104.85, 200, () => {
-    HELD_STICK.on = sim.time >= 104.833333 - 2 * dt;
-  });
+  const alerts = phoneFlight(
+    sim,
+    104.85,
+    200,
+    () => {
+      HELD_STICK.on = sim.time >= 104.833333 - 2 * dt;
+    },
+    [...CAUGHT_PICKS.seed3],
+  );
   return { k, alerts: alerts.filter(atDecision) };
 }
 
@@ -281,7 +301,7 @@ describe("size rule", () => {
 
   it("widens the edible threshold with Wide Receptor", () => {
     const sim = quietSim();
-    const c = sim.debugSpawn("coccus", 200, 200, 10.5);
+    const c = sim.debugSpawn("coccus", 200, 200, sim.player.r * 1.02);
     stepN(sim, 1);
     expect(c.edible).toBe(false);
     sim.applyMutation("receptor");

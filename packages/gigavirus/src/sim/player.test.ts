@@ -61,7 +61,7 @@ describe("player momentum", () => {
   it("scales top speed with size and flagella", () => {
     expect(topSpeed(40, stats)).toBeGreaterThan(topSpeed(10, stats));
     const fast = deriveStats(new Map([["flagella", 2]]));
-    expect(topSpeed(10, fast)).toBeCloseTo(topSpeed(10, stats) * 1.24, 5);
+    expect(topSpeed(10, fast)).toBeCloseTo(topSpeed(10, stats) * 1.12, 5);
   });
 
   it("slides along the dish wall instead of stopping", () => {

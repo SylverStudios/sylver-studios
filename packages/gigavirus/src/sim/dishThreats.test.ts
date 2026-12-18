@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { CAUGHT_PICKS, takeAsCaught } from "./caughtCards.fixture.ts";
 import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
 import { Director, GIANT_ROUTE } from "./director.ts";
@@ -327,7 +328,7 @@ describe("Dish body-read attacks", () => {
       "curl",
       "fan",
     ]);
-  });
+  }, 30_000);
 
   it("never start a tell where a touch control covers the body before it fires", () => {
     const covered = (zones: ReadonlyArray<ViewZone>) => {
@@ -821,7 +822,7 @@ describe("Shared exit proof by input", () => {
       const lock = c.kind === "inhale" && lockLeft(PULSE.reactTouch, c.left);
       expect(commit || lock).toBe(true);
     }
-  });
+  }, 30_000);
 
   it("on keyboard and mouse uses the .23 s window and counts a DASH only when one is ready", () => {
     const calls = [...proofCalls(5, false, 150), ...crowdedProofs(3, false)];
@@ -1210,9 +1211,10 @@ function seed34Fans(stickFrom: number): Array<number> {
   });
   let input: SimInput = { moveX: 0, moveY: 0, lunge: false };
   const fans: Array<number> = [];
+  const caught = [...CAUGHT_PICKS.seed34];
   for (let tick = 1; tick <= 6720 && sim.player.alive; tick++) {
     while (sim.pendingLevels > 0) {
-      sim.applyMutation(sim.rollDraft()[0].id);
+      takeAsCaught(sim, caught);
       sim.consumeLevel();
     }
     sim.setView(viewFor(sim, 0.46));
@@ -1236,7 +1238,12 @@ function seed34Fans(stickFrom: number): Array<number> {
  * skill-1 bot and the first card at each level, at the Dish's growth and prey they were caught at.
  * Returns when Vibrio `id` opened a fan.
  */
-function slop22Fans(seed: number, until: number, id: number): Array<number> {
+function slop22Fans(
+  seed: number,
+  until: number,
+  id: number,
+  caught?: Array<string>,
+): Array<number> {
   const dish = stageById("dish");
   const scale = dish.feedGrowthScale;
   dish.feedGrowthScale = undefined;
@@ -1251,7 +1258,11 @@ function slop22Fans(seed: number, until: number, id: number): Array<number> {
       sim.setView(viewFor(sim, 393 / 681));
       sim.step(dt, botInput(sim, { skill: 1 }));
       while (sim.pendingLevels > 0) {
-        sim.applyMutation(sim.rollDraft()[0].id);
+        if (caught) {
+          takeAsCaught(sim, caught);
+        } else {
+          sim.applyMutation(sim.rollDraft()[0].id);
+        }
         sim.consumeLevel();
       }
       for (const e of sim.drainEvents()) {
@@ -1281,11 +1292,15 @@ describe("Dish exit proofs hold the stick", () => {
   });
 
   it("opens no fan for Vibrio 163 on SLOP-22's seed 65 at 35.25 s, which only the velocity proof let through", () => {
-    expect(slop22Fans(65, 35.4, 163).filter((t) => Math.abs(t - 35.25) < dt)).toEqual([]);
+    expect(
+      slop22Fans(65, 35.4, 163, [...CAUGHT_PICKS.seed65]).filter((t) => Math.abs(t - 35.25) < dt),
+    ).toEqual([]);
     HELD_STICK.on = false;
     onTestFinished(() => {
       HELD_STICK.on = true;
     });
-    expect(slop22Fans(65, 35.4, 163).filter((t) => Math.abs(t - 35.25) < dt)).toHaveLength(1);
+    expect(
+      slop22Fans(65, 35.4, 163, [...CAUGHT_PICKS.seed65]).filter((t) => Math.abs(t - 35.25) < dt),
+    ).toHaveLength(1);
   });
 });

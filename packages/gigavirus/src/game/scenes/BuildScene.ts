@@ -1,9 +1,10 @@
 import Phaser from "phaser";
-import { mutationCardText, strainById } from "../../sim/meta/strains.ts";
+import { mutationCardText, strainById, strainTierKey } from "../../sim/meta/strains.ts";
 import type { Rarity } from "../../sim/mutations.ts";
 import { buildContext, heldBuild } from "../../sim/mutationText.ts";
 import type { HeldMutation } from "../../sim/mutationText.ts";
 import { runStrain } from "../meta.ts";
+import { bodyPortrait } from "../render/bodyParts.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
 import { MenuView } from "../ui/menuView.ts";
@@ -13,10 +14,14 @@ const NAME_COLOR: Record<Rarity, number> = {
   common: COLORS.white,
   rare: COLORS.rare,
   epic: COLORS.epic,
+  legendary: COLORS.legendary,
   evolution: COLORS.evolution,
 };
 
 type Mode = "full" | "compact" | "dense";
+
+/** The build portrait's frame in ui pixels; the body inside is drawn at its 21 px master radius. */
+const PORTRAIT = 56;
 
 const MODES: ReadonlyArray<Mode> = ["full", "compact", "dense"];
 
@@ -83,7 +88,17 @@ export class BuildScene extends Phaser.Scene {
       if (sub.width > pw * u) {
         sub.setText(`${parts.slice(0, 2).join("   ")}\n${parts.slice(2).join("   ")}`);
       }
-      y += sub.height + 6 * u;
+      y += sub.height + 4 * u;
+      const box = PORTRAIT * u;
+      nine(this, "ui.portrait.frame", L.w / 2, y + box / 2, PORTRAIT, PORTRAIT);
+      const still = bodyPortrait(
+        this,
+        sim,
+        strainTierKey(runStrain(), sim.player.tier),
+        (PORTRAIT / 2 - 7) * u,
+      );
+      still.setPosition(L.w / 2, y + box / 2);
+      y += box + 6 * u;
     }
     const hint = pixelText(
       this,

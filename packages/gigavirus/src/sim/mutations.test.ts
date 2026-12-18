@@ -55,7 +55,7 @@ describe("mutation pool", () => {
 
   it("weights commons most often in stage 1", () => {
     const rng = new Rng(11);
-    const counts = { common: 0, rare: 0, epic: 0, evolution: 0 };
+    const counts = { common: 0, rare: 0, epic: 0, legendary: 0, evolution: 0 };
     for (let i = 0; i < 3000; i++) {
       const [first] = rollDraft(rng, new Map(), 1, 1);
       counts[first.rarity]++;
@@ -98,7 +98,7 @@ describe("mutation pool", () => {
   it("derives stacked stats", () => {
     const s = deriveStats(
       new Map([
-        ["receptor", 3],
+        ["receptor", 2],
         ["twitch", 2],
         ["second_wind", 1],
         ["regen", 2],
@@ -107,13 +107,13 @@ describe("mutation pool", () => {
         ["gigantism", 1],
       ]),
     );
-    expect(s.edibleMult).toBeCloseTo(1.24);
-    expect(s.lungeCooldown).toBeCloseTo(1.5 * 0.9 * 0.9);
+    expect(s.edibleMult).toBeCloseTo(1.08);
+    expect(s.lungeCooldown).toBeCloseTo(1.5 * 0.92 * 0.92);
     expect(s.lungeCharges).toBe(2);
     expect(s.regenEvery).toBe(32);
     expect(s.maxCapsidBonus).toBe(3);
-    expect(s.biomassMult).toBeCloseTo(1.2);
-    expect(s.topSpeedMult).toBeCloseTo(0.92);
+    expect(s.biomassMult).toBe(1);
+    expect(s.topSpeedMult).toBe(1);
   });
 
   it("derives the phase-2 mutation stats", () => {

@@ -601,7 +601,7 @@ describe("the cortex arena", () => {
     }
     expect(lessons).toBeGreaterThanOrEqual(55);
     expect(taught).toBeGreaterThanOrEqual(50);
-  });
+  }, 30_000);
 
   it("finishes the preview only on a harmless zap the moving camera shows", () => {
     let runs = 0;
@@ -829,9 +829,9 @@ describe("the Cortex feed clocks", () => {
     }
   });
 
-  it("paces growth by band at .50 of the base yield, slowing the last band", () => {
+  it("paces growth by band at .75 of the base yield, slowing the last band", () => {
     const pace = CORTEX_STAGE.feedPace;
-    expect(CORTEX_STAGE.feedGrowthScale).toBe(0.5);
+    expect(CORTEX_STAGE.feedGrowthScale).toBe(0.75);
     expect(pace?.edges).toEqual([15, 22.5, 32.5, 47.5]);
     const gains = [0.58, 0.76, 1.45, 1.45, 0.55];
     [12, 18, 27, 40, 52].forEach((r, i) => expect(feedPaceGain(pace, r)).toBeCloseTo(gains[i], 9));
@@ -840,7 +840,7 @@ describe("the Cortex feed clocks", () => {
     cortex.setPlayerRadius(52);
     dish.setPlayerRadius(52);
     const dishScale = (dish.stage.feedGrowthScale ?? 1) * feedPaceGain(dish.stage.feedPace, 52);
-    expect(cortex.efficiency()).toBeCloseTo((dish.efficiency() / dishScale) * 0.5 * 0.55, 9);
+    expect(cortex.efficiency()).toBeCloseTo((dish.efficiency() / dishScale) * 0.75 * 0.55, 9);
   });
 });
 

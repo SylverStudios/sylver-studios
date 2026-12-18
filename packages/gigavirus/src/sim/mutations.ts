@@ -1,6 +1,6 @@
 import type { Rng } from "./rng.ts";
 
-export type Rarity = "common" | "rare" | "epic" | "evolution";
+export type Rarity = "common" | "rare" | "epic" | "legendary" | "evolution";
 
 export interface MutationDef {
   id: string;
@@ -25,11 +25,11 @@ function m(
 }
 
 export const MUTATIONS: ReadonlyArray<MutationDef> = [
-  m("flagella", "Flagella", "common", 5, "+12% top speed per stack", true, true),
-  m("cilia", "Cilia", "common", 5, "+20% acceleration and grip per stack", true, true),
-  m("enzymes", "Digestive Enzymes", "common", 5, "+12% biomass from everything per stack", true),
+  m("flagella", "Flagella", "common", 3, "+6% top speed per stack", true, true),
+  m("cilia", "Cilia", "common", 3, "+20% acceleration and grip per stack", true, true),
+  m("enzymes", "Digestive Enzymes", "common", 3, "+5% biomass from everything per stack", true),
   m("capsid", "Thick Capsid", "common", 3, "+1 max Capsid and heal 1", true, true),
-  m("twitch", "Twitch Fibers", "common", 5, "Lunge cooldown -10% per stack", true),
+  m("twitch", "Twitch Fibers", "common", 3, "Lunge cooldown -8% per stack", true),
   m(
     "chemotaxis",
     "Chemotaxis",
@@ -38,13 +38,13 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Prey under 40% of your size drifts toward you; +35% pull range per stack",
     true,
   ),
-  m("metabolism", "Metabolism", "common", 5, "Frenzy window +0.5 s per stack", true),
+  m("metabolism", "Metabolism", "common", 3, "Frenzy window +0.4 s per stack", true),
   m(
     "receptor",
     "Wide Receptor",
     "rare",
-    3,
-    "Eat things up to 108/116/124% of your size (not the Colony)",
+    2,
+    "Eat things up to 104/108% of your size (not the Colony)",
     true,
   ),
   m(
@@ -85,9 +85,9 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
   m(
     "chain",
     "Chain Lysis",
-    "rare",
-    3,
-    "30% chance (+15% per stack) a meal bursts into 3 homing virions that shrink radius 8%",
+    "legendary",
+    2,
+    "Your first Lunge meal, or one 60%+ your size, may burst into 3 virions that shrink radius 8%: 30% (45% at 2)",
     true,
   ),
   m("second_wind", "Second Wind", "rare", 2, "+1 Lunge charge", true),
@@ -112,11 +112,19 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Mitosis",
     "epic",
     2,
-    "A half-size clone hunts and feeds you; +1 clone per stack",
+    "A small clone hunts and feeds you 60% of its catch; +1 clone per stack",
     true,
     true,
   ),
-  m("gigantism", "Gigantism", "epic", 2, "+20% biomass and -8% top speed per stack", true, true),
+  m(
+    "gigantism",
+    "Big Game",
+    "epic",
+    1,
+    "A small meal primes your mouth: the next big meal pays +12% biomass",
+    true,
+    true,
+  ),
   m(
     "parasite",
     "Parasitic Bond",
@@ -129,9 +137,9 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
   m(
     "singularity",
     "Singularity Gut",
-    "epic",
+    "legendary",
     1,
-    "Every 10th eat pulls everything edible on screen into you",
+    "Every 12th meal you eat yourself pulls everything edible on screen in; pulled meals pay 60%",
     true,
     true,
   ),
@@ -158,7 +166,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Feeding Overdrive",
     "epic",
     1,
-    "At Frenzy 10+: +25% top speed; prey under 40% of your size drifts to you",
+    "At Frenzy 10+: +20% top speed; prey under 40% of your size drifts to you",
     true,
     true,
   ),
@@ -225,13 +233,20 @@ export function stackOf(stacks: Stacks, id: string): number {
   return stacks.get(id) ?? 0;
 }
 
-export function rarityWeights(stageIndex: number): Record<"common" | "rare" | "epic", number> {
-  const drift = Math.max(0, stageIndex - 1);
-  return {
-    common: Math.max(0.35, 0.65 - 0.1 * drift),
-    rare: 0.28 + 0.06 * drift,
-    epic: 0.07 + 0.04 * drift,
-  };
+export type DraftRarity = "common" | "rare" | "epic" | "legendary";
+
+const DRAFT_RARITIES: ReadonlyArray<DraftRarity> = ["common", "rare", "epic", "legendary"];
+
+/** Per-slot tier odds by stage (Dish, Vein, Cortex); later stages hold the Cortex row. */
+const RARITY_TABLE: ReadonlyArray<Record<DraftRarity, number>> = [
+  { common: 0.63, rare: 0.28, epic: 0.07, legendary: 0.02 },
+  { common: 0.53, rare: 0.33, epic: 0.1, legendary: 0.04 },
+  { common: 0.43, rare: 0.37, epic: 0.14, legendary: 0.06 },
+];
+
+export function rarityWeights(stageIndex: number): Record<DraftRarity, number> {
+  const row = Math.min(RARITY_TABLE.length - 1, Math.max(0, stageIndex - 1));
+  return RARITY_TABLE[row];
 }
 
 export const CHANGES_PLAY: ReadonlySet<string> = new Set([
@@ -248,7 +263,7 @@ export const CHANGES_PLAY: ReadonlySet<string> = new Set([
   "overdrive",
 ]);
 
-const RARITY_ORDER: ReadonlyArray<Rarity> = ["common", "rare", "epic", "evolution"];
+const RARITY_ORDER: ReadonlyArray<Rarity> = ["common", "rare", "epic", "legendary", "evolution"];
 
 export function rollDraft(
   rng: Rng,
@@ -274,13 +289,20 @@ export function rollDraft(
   for (let i = 0; i < count && pool.length > 0; i++) {
     const available = new Set(pool.map((def) => def.rarity));
     const rarity = rng.weighted(
-      (["common", "rare", "epic"] as const).filter((r) => available.has(r)),
+      DRAFT_RARITIES.filter((r) => available.has(r)),
       (r) => weights[r],
     );
     const candidates = pool.filter((def) => def.rarity === rarity);
     const pick = rng.pick(candidates);
     picks.push(pick);
     pool.splice(pool.indexOf(pick), 1);
+    if (pick.rarity === "legendary") {
+      for (let j = pool.length - 1; j >= 0; j--) {
+        if (pool[j].rarity === "legendary") {
+          pool.splice(j, 1);
+        }
+      }
+    }
   }
   if (guaranteePlay && picks.length > 0 && !picks.some((def) => CHANGES_PLAY.has(def.id))) {
     const options = pool.filter((def) => CHANGES_PLAY.has(def.id));

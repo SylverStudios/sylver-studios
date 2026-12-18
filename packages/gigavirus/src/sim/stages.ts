@@ -87,7 +87,7 @@ export const STAGES: ReadonlyArray<StageDef> = [
     bgParticulateKey: "bg.vein.particulate",
     twist: "current",
     threats: "vein",
-    feedGrowthScale: 0.72,
+    feedGrowthScale: 0.82,
     debuts: {
       redcell: { ratio: 1.45, from: 11 },
       lymphocyte: { ratio: 1.6 },

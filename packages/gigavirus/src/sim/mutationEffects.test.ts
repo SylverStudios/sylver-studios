@@ -44,26 +44,35 @@ function feedAtPlayer(sim: Sim, species = "mote", r = 3): Array<SimEvent> {
 }
 
 describe("Chain Lysis", () => {
-  it("bursts eaten prey into 3 homing virions that each shrink a target 8%", () => {
+  it("bursts a big meal into 3 homing virions that shrink a target 8%, inside the secondary-shrink cap", () => {
     const sim = quietSim(5);
     sim.godMode = true;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 2; i++) {
       sim.applyMutation("chain");
     }
-    expect(sim.stats.chainChance).toBeCloseTo(0.6);
+    expect(sim.stats.chainChance).toBeCloseTo(0.45);
     const big = sim.debugSpawn("amoeba", 110, 0, 30);
     freeze(sim, big.id);
     const events: Array<SimEvent> = [];
     for (let i = 0; i < 30 && !events.some((e) => e.type === "chainBurst"); i++) {
-      events.push(...feedAtPlayer(sim, "coccus", 5));
+      events.push(...feedAtPlayer(sim, "coccus", sim.player.r * 0.65));
     }
     const burst = events.find((e) => e.type === "chainBurst");
     expect(burst).toMatchObject({ count: 3 });
     expect(sim.virions.length).toBeGreaterThanOrEqual(3);
-    const later = stepN(sim, 120);
-    const hits = later.filter((e) => e.type === "virionHit" && e.id === big.id).length;
+    const mass: Array<number> = [];
+    let hits = 0;
+    for (let f = 0; f < 120; f++) {
+      const before = big.r;
+      const hit = stepN(sim, 1).some((e) => e.type === "virionHit" && e.id === big.id);
+      if (hit && hits++ === 0) {
+        expect(big.r).toBeCloseTo(before * 0.92, 5);
+      }
+      mass.push(big.r * big.r);
+      const windowStart = mass[Math.max(0, mass.length - 61)];
+      expect(big.r * big.r).toBeGreaterThanOrEqual(windowStart * 0.75 - 1e-9);
+    }
     expect(hits).toBeGreaterThanOrEqual(1);
-    expect(big.r).toBeCloseTo(30 * Math.pow(0.92, hits), 5);
   });
 
   it("never bursts from motes or spilled mass", () => {
@@ -175,7 +184,7 @@ describe("Parasitic Bond", () => {
 });
 
 describe("Singularity Gut", () => {
-  it("every 10th eat pulls in everything edible on screen", () => {
+  it("every 12th eat pulls in everything edible on screen", () => {
     const sim = quietSim();
     sim.applyMutation("singularity");
     const field = [
@@ -193,13 +202,13 @@ describe("Singularity Gut", () => {
     const offscreen = sim.debugSpawn("mote", 400, 0, 3);
     freeze(sim, offscreen.id);
     const events: Array<SimEvent> = [];
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 11; i++) {
       events.push(...feedAtPlayer(sim));
     }
     expect(events.some((e) => e.type === "singularity")).toBe(false);
-    expect(sim.mut.singularityCount).toBe(9);
-    const tenth = feedAtPlayer(sim);
-    const imp = tenth.find((e) => e.type === "singularity");
+    expect(sim.mut.singularityCount).toBe(11);
+    const twelfth = feedAtPlayer(sim);
+    const imp = twelfth.find((e) => e.type === "singularity");
     expect(imp).toBeDefined();
     expect(imp?.type === "singularity" && imp.count).toBeGreaterThanOrEqual(field.length);
     stepN(sim, 60);
@@ -256,7 +265,7 @@ describe("run carry", () => {
 });
 
 describe("Feeding Overdrive", () => {
-  it("at Frenzy 10+ gives +25% speed and doubles Chemotaxis range", () => {
+  it("at Frenzy 10+ gives +20% speed and doubles Chemotaxis range", () => {
     const on = quietSim();
     const off = quietSim();
     for (const sim of [on, off]) {
@@ -271,7 +280,7 @@ describe("Feeding Overdrive", () => {
     stepN(off, 40);
     expect(events.some((e) => e.type === "overdrive" && e.active)).toBe(true);
     expect(on.mut.overdrive).toBe(true);
-    expect(on.speedBoost).toBeCloseTo(1.25, 2);
+    expect(on.speedBoost).toBeCloseTo(1.2, 2);
     expect(off.speedBoost).toBe(1);
     const moteOn = on.creatures.find((c) => c.species.id === "mote");
     const moteOff = off.creatures.find((c) => c.species.id === "mote");

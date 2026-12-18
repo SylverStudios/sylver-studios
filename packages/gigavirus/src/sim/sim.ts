@@ -21,7 +21,7 @@ import { applyRunMods, NEUTRAL_MODS } from "./meta/modifiers.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
 import { newMutationState } from "./mutationState.ts";
 import type { MutationState, VirionState } from "./mutationState.ts";
-import { mutationById, rollDraft, rollEvolutions } from "./mutations.ts";
+import { MUTATIONS, mutationById, rollDraft, rollEvolutions, stackOf } from "./mutations.ts";
 import { composeOpening } from "./opening.ts";
 import type { MutationDef, Stacks } from "./mutations.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
@@ -54,7 +54,7 @@ import type {
   ViewRect,
   ViewZone,
 } from "./types.ts";
-import { ProcLog } from "./procLog.ts";
+import { ProcLog, TrailingLoss } from "./procLog.ts";
 
 export interface PlayerState {
   x: number;
@@ -126,7 +126,30 @@ export interface SimOptions {
   procLog?: boolean;
 }
 
+/** What the sim knows about a meal as it resolves. */
+interface MealFacts {
+  /** A clone or swarm cell ate it. */
+  helper: boolean;
+  /** Singularity pulled it. */
+  pulled: boolean;
+  /** Your own meal during a Lunge. */
+  pounce: boolean;
+  /** The first such meal of that Lunge. */
+  firstPounce: boolean;
+  /** At least MT.chain.bigMeal of your radius before the meal. */
+  big: boolean;
+  /** An ordinary creature, not spill, an Apex or a boss part. */
+  ordinary: boolean;
+  /** A Chain virion shrank it. */
+  kid: boolean;
+}
+
+/** Chain Lysis's verdict on a meal: the two that roll, then the three that never do. */
+type ChainRule = "ruleFirstPounce" | "ruleBig" | "ruleNoHelper" | "ruleNoKid" | "ruleNotEligible";
+
 const SPILL_LIFETIME = 14;
+/** Shrink sources held to the secondary-shrink budget. */
+const CAPPED_SHRINK: ReadonlySet<string> = new Set(["chain", "spore"]);
 
 function blankCreature(species: SpeciesDef): Creature {
   return {
@@ -203,8 +226,14 @@ export class Sim {
   private readonly pool: Array<Creature> = [];
   private readonly byId = new Map<number, Creature>();
   private nextId = 1;
-  /** Where each mutation effect came from, logged and not enforced. */
+  /** Where each mutation effect came from. */
   readonly procs: ProcLog;
+  /** Bodies a Chain virion shrank: eating one never rolls Chain again. */
+  private readonly chainKids = new Set<number>();
+  /** Per-body trailing windows of secondary shrink (see MT.shrinkCap). */
+  private readonly shrinkWindows = new Map<number, TrailingLoss>();
+  /** The Lunge whose first meal has been eaten (run.lunges at the time). */
+  private pounceDash = -1;
   private nextGroup = 1;
   private readonly groups = new Map<number, GroupInfo>();
   readonly player: PlayerState;
@@ -1780,7 +1809,7 @@ export class Sim {
         y: p.y + Math.sin(a) * p.r * 2,
         vx: 0,
         vy: 0,
-        r: p.r * 0.5,
+        r: p.r * MT.mitosis.size,
         targetId: 0,
         angle: (this.clones.length * Math.PI) / Math.max(1, s.cloneCount) + Math.PI * 0.75,
       });
@@ -1788,7 +1817,7 @@ export class Sim {
     const top = this.topSpeed();
     for (let i = 0; i < this.clones.length; i++) {
       const cl = this.clones[i];
-      cl.r = p.r * 0.5;
+      cl.r = p.r * MT.mitosis.size;
       let target = cl.targetId ? this.byId.get(cl.targetId) : undefined;
       if (
         target &&
@@ -1841,7 +1870,7 @@ export class Sim {
         cl.y *= (this.arenaR - cl.r) / cd;
       }
       if (target && len(target.x - cl.x, target.y - cl.y) < cl.r + target.r * 0.8) {
-        this.eat(target, true, cl.x, cl.y);
+        this.eat(target, true, cl.x, cl.y, MT.mitosis.pay);
         cl.targetId = 0;
       }
     }
@@ -2204,6 +2233,7 @@ export class Sim {
     const before = c.r * c.r;
     const lost = before * this.stats.auraRate * resist * dt;
     c.r = Math.sqrt(Math.max(0, before - lost));
+    this.shrinkWindow(c.id).add(this.time, before, c.r * c.r);
     this.procs.drain(c, before, c.r * c.r, this.time);
     c.shedAcc += lost;
     const moteR = Math.max(2.5, Math.min(5, c.r * 0.3));
@@ -2221,14 +2251,41 @@ export class Sim {
       return;
     }
     const resist = c.species.shrinkResist ?? 1;
-    const f = frac * resist;
+    const f = CAPPED_SHRINK.has(source) ? this.capShrink(c, frac * resist) : frac * resist;
+    if (f <= 0) {
+      return;
+    }
     const before = c.r * c.r;
     c.r *= 1 - f;
+    this.shrinkWindow(c.id).add(this.time, before, c.r * c.r);
     this.procs.shrink(c, source, before, c.r * c.r, this.time);
     this.emit({ type: "shrink", id: c.id, x: c.x, y: c.y, amount: f, source });
     if (c.r < 2.2) {
       this.dissolve(c, source);
     }
+  }
+
+  private shrinkWindow(id: number): TrailingLoss {
+    let w = this.shrinkWindows.get(id);
+    if (!w) {
+      w = new TrailingLoss(MT.shrinkCap.windowS);
+      this.shrinkWindows.set(id, w);
+    }
+    return w;
+  }
+
+  /**
+   * Secondary shrink keeps to its per-body budget: inside any trailing window, no more than a share
+   * of the mass the body had at the window's start. Returns the radius fraction this shrink may take.
+   */
+  private capShrink(c: Creature, f: number): number {
+    const mass = c.r * c.r;
+    const want = mass * (1 - (1 - f) * (1 - f));
+    const room = this.shrinkWindow(c.id).room(this.time, mass, MT.shrinkCap.mass);
+    if (want <= room) {
+      return f;
+    }
+    return room <= 0 ? 0 : 1 - Math.sqrt(1 - room / mass);
   }
 
   private dissolve(c: Creature, source: string): void {
@@ -2275,19 +2332,27 @@ export class Sim {
     }
   }
 
-  private eat(c: Creature, byClone: boolean, atX: number, atY: number): void {
+  private eat(c: Creature, byClone: boolean, atX: number, atY: number, helperPay = 0.85): void {
     const p = this.player;
     const s = this.stats;
     const f = TUNING.frenzy;
     const isSpill = c.species.id === "spill";
-    this.procs.beginMeal(
-      c,
-      byClone,
-      this.mut.singularityT > 0 && this.pullIds.includes(c.id),
-      !byClone && !isSpill && p.lungeActive > 0,
-      this.run.lunges,
-      p.r,
-    );
+    const pounce = !byClone && !isSpill && p.lungeActive > 0;
+    const firstPounce = pounce && this.pounceDash !== this.run.lunges;
+    if (firstPounce) {
+      this.pounceDash = this.run.lunges;
+    }
+    const meal: MealFacts = {
+      helper: byClone,
+      pulled: this.mut.singularityT > 0 && this.pullIds.includes(c.id),
+      pounce,
+      firstPounce,
+      big: c.r >= MT.chain.bigMeal * p.r,
+      ordinary: !isSpill && !isApex(c.species) && !this.fedPart(c),
+      kid: this.chainKids.has(c.id),
+    };
+    this.procs.beginMeal(c, byClone, meal.pulled, pounce, this.run.lunges, p.r);
+    const bigGame = this.bigGamePay(meal);
     if (isSpill) {
       if (p.frenzyT > 0) {
         p.frenzyT = Math.max(p.frenzyT, this.frenzyWindow());
@@ -2305,7 +2370,6 @@ export class Sim {
       p.frenzyT = this.frenzyWindow();
       this.run.maxFrenzy = Math.max(this.run.maxFrenzy, p.frenzy);
     }
-    const pounce = !byClone && !isSpill && p.lungeActive > 0;
     let gain: number;
     if (isSpill) {
       gain = c.r * c.r * TUNING.capsid.spillReturn;
@@ -2319,7 +2383,9 @@ export class Sim {
         s.biomassMult *
         (1 + frenzyBonus) *
         (pounce ? 1 + TUNING.lunge.pounceBonus : 1) *
-        (byClone ? 0.85 : 1);
+        (byClone ? helperPay : 1) *
+        (meal.pulled && meal.ordinary ? MT.singularity.pulledPay : 1) *
+        bigGame;
     }
     const points = isSpill ? 0 : c.r * this.scoreMultiplier();
     this.score += points;
@@ -2376,7 +2442,7 @@ export class Sim {
         this.emit({ type: "regenTick" });
       }
     }
-    this.afterEat(c, isSpill || isBoss);
+    this.afterEat(c, isSpill || isBoss, meal);
     this.procs.endMeal();
     const parentId = c.parentId;
     this.despawn(c);
@@ -2494,20 +2560,53 @@ export class Sim {
     this.stepSpeedBoost(dt);
   }
 
-  private afterEat(c: Creature, skip: boolean): void {
+  /** Big Game: the multiplier this meal pays, and whether the next big one is primed. */
+  private bigGamePay(meal: MealFacts): number {
+    if (stackOf(this.stacks, "gigantism") <= 0 || meal.helper || !meal.ordinary) {
+      return 1;
+    }
+    const m = this.mut;
+    const paid = meal.big && m.bigPrimed;
+    if (paid) {
+      this.emit({ type: "bigGame", state: "paid" });
+    } else if (!meal.big && !m.bigPrimed) {
+      this.emit({ type: "bigGame", state: "primed" });
+    }
+    m.bigPrimed = !meal.big;
+    return paid ? 1 + MT.bigGame.bonus : 1;
+  }
+
+  /** Which meals Chain Lysis may roll on: your own first meal of a Lunge, or your own big meal. */
+  private chainRule(meal: MealFacts): ChainRule {
+    if (meal.helper) {
+      return "ruleNoHelper";
+    }
+    if (meal.kid) {
+      return "ruleNoKid";
+    }
+    if (meal.firstPounce) {
+      return "ruleFirstPounce";
+    }
+    return meal.big ? "ruleBig" : "ruleNotEligible";
+  }
+
+  private afterEat(c: Creature, skip: boolean, meal: MealFacts): void {
     const s = this.stats;
     const m = this.mut;
     if (skip) {
       return;
     }
     if (s.chainChance > 0 && c.species.sizeClass !== "XS") {
-      const fired = this.mutRng.chance(s.chainChance);
+      const rule = this.chainRule(meal);
+      const rolls = rule === "ruleFirstPounce" || rule === "ruleBig";
+      const fired =
+        rolls && this.mutRng.chance(s.chainChance * (meal.pulled ? MT.chain.pulledChance : 1));
       this.procs.chainRoll(fired);
       if (fired) {
         this.chainBurst(c.x, c.y);
       }
     }
-    if (s.singularity && m.singularityT <= 0) {
+    if (s.singularity && m.singularityT <= 0 && !meal.helper) {
       m.singularityCount++;
       this.procs.singularityCharge();
       if (m.singularityCount >= MT.singularity.every) {
@@ -2577,6 +2676,7 @@ export class Sim {
       if (target && len(target.x - v.x, target.y - v.y) < target.r + v.r) {
         this.emit({ type: "virionHit", id: target.id, x: v.x, y: v.y });
         this.procs.virionHit(v);
+        this.chainKids.add(target.id);
         this.shrinkCreature(target, MT.chain.shrink, "chain");
         continue;
       }
@@ -3178,6 +3278,13 @@ export class Sim {
   ): Array<MutationDef> {
     const guarantee = this.firstDraft() && count >= this.draftChoiceCount();
     const blocked = this.offerBlocked(exclude);
+    if (exclude.some((id) => mutationById(id).rarity === "legendary")) {
+      for (const def of MUTATIONS) {
+        if (def.rarity === "legendary") {
+          blocked.add(def.id);
+        }
+      }
+    }
     return rollDraft(this.draftRng, this.stacks, this.stage.index, count, blocked, guarantee);
   }
 
@@ -3441,6 +3548,8 @@ export class Sim {
     c.alive = false;
     this.byId.delete(c.id);
     this.stageThreats?.forget(c.id);
+    this.chainKids.delete(c.id);
+    this.shrinkWindows.delete(c.id);
     this.procs.forget(c.id);
   }
 

@@ -14,6 +14,8 @@ export interface MutationState {
   hungry: boolean;
   senseClosing: boolean;
   symbiosisLevel: number;
+  /** Big Game: a smaller personal meal primed the next big one. */
+  bigPrimed: boolean;
 }
 
 export interface VirionState {
@@ -43,5 +45,6 @@ export function newMutationState(): MutationState {
     hungry: false,
     senseClosing: false,
     symbiosisLevel: 1,
+    bigPrimed: false,
   };
 }

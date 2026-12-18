@@ -27,7 +27,7 @@ export const CORTEX_STAGE: StageDef = {
   bgParticulateKey: "bg.cortex.particulate",
   twist: "cortex",
   threats: "cortex",
-  feedGrowthScale: 0.5,
+  feedGrowthScale: 0.75,
   debuts: {
     glia: { ratio: 1.45 },
     astrocyte: { ratio: 1.6 },

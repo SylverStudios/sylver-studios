@@ -19,6 +19,7 @@ import {
   textScale,
   titleRoom,
 } from "../ui/widgets.ts";
+import { SHIMMER_SIZE, shimmerPoint } from "../ui/legendaryShimmer.ts";
 import { MenuView } from "../ui/menuView.ts";
 import { showUnlockToast } from "../ui/toast.ts";
 import { activePlay } from "./PlayScene.ts";
@@ -30,8 +31,12 @@ const RARITY_COLOR: Record<Rarity, number> = {
   common: COLORS.common,
   rare: COLORS.rare,
   epic: COLORS.epic,
+  legendary: COLORS.legendary,
   evolution: COLORS.evolution,
 };
+
+/** Sparkles that sweep a Legendary card's frame as it lands. */
+const SHIMMER_SPARKS = 3;
 
 interface Card {
   def: MutationDef;
@@ -686,10 +691,11 @@ export class DraftScene extends Phaser.Scene {
     const color = RARITY_COLOR[def.rarity];
     const glow = this.add.image(0, 0, "fx.glow").setBlendMode(Phaser.BlendModes.ADD).setTint(color);
     glow.setDisplaySize(cw * u * 1.5, ch * u * 1.5);
-    glow.setAlpha(def.rarity === "common" ? 0.12 : 0.32);
-    const panel = nine(this, "ui.panel", 0, 0, cw, ch);
+    glow.setAlpha(def.rarity === "common" ? 0.12 : def.rarity === "legendary" ? 0.45 : 0.32);
+    const legendary = def.rarity === "legendary";
+    const panel = nine(this, legendary ? "ui.card.legendary" : "ui.panel", 0, 0, cw, ch);
     const tint =
-      def.rarity === "common"
+      def.rarity === "common" || legendary
         ? 0xff_ff_ff
         : Phaser.Display.Color.ValueToColor(color).lighten(25).color;
     panel.setTint(tint);
@@ -756,6 +762,11 @@ export class DraftScene extends Phaser.Scene {
       duration: 460,
       ease: "Back.Out",
       onStart: () => services.audio.play("sfx.draft.hover", { volume: 0.6, rate: 0.9 + i * 0.12 }),
+      onComplete: () => {
+        if (legendary) {
+          this.revealLegendary(root, cw * u, ch * u);
+        }
+      },
     });
     root.setInteractive({ useHandCursor: true });
     root.on("pointerover", () => this.setFocus(i));
@@ -764,6 +775,39 @@ export class DraftScene extends Phaser.Scene {
       onDown: () => this.setFocus(i),
     });
     return { def, root, panel, glow, homeX: hx, homeY: hy, focus: 0, tint };
+  }
+
+  /** A Legendary's shimmer sweep and stinger as its card lands. */
+  private revealLegendary(root: Phaser.GameObjects.Container, w: number, h: number): void {
+    services.audio.play("sfx.draft.reveal.legendary");
+    const info = services.art.get("fx.card.legendary.reveal");
+    if (!info.anim) {
+      return;
+    }
+    const u = services.layout.ui;
+    for (let i = 0; i < SHIMMER_SPARKS; i++) {
+      const fx = this.add.sprite(0, 0, info.tex, 0).setBlendMode(Phaser.BlendModes.ADD);
+      fx.setDisplaySize(SHIMMER_SIZE * u, SHIMMER_SIZE * u).setVisible(false);
+      root.addAt(fx, 2);
+      const sweep = { k: 0 };
+      this.tweens.add({
+        targets: sweep,
+        k: 1,
+        delay: i * 90,
+        duration: 900,
+        ease: "Sine.InOut",
+        onStart: () => {
+          const p = shimmerPoint(w / u, h / u, 0);
+          fx.setPosition(p.x * u, p.y * u).setVisible(true);
+          fx.play({ key: info.anim, repeat: -1 });
+        },
+        onUpdate: () => {
+          const p = shimmerPoint(w / u, h / u, sweep.k);
+          fx.setPosition(p.x * u, p.y * u);
+        },
+        onComplete: () => fx.destroy(),
+      });
+    }
   }
 
   private moveFocus(d: number): void {
@@ -801,11 +845,13 @@ export class DraftScene extends Phaser.Scene {
     services.audio.play(
       evo
         ? "sfx.evolution.pick"
-        : rarity === "epic"
-          ? "sfx.draft.pick.epic"
-          : rarity === "rare"
-            ? "sfx.draft.pick.rare"
-            : "sfx.draft.pick.common",
+        : rarity === "legendary"
+          ? "sfx.draft.pick.legendary"
+          : rarity === "epic"
+            ? "sfx.draft.pick.epic"
+            : rarity === "rare"
+              ? "sfx.draft.pick.rare"
+              : "sfx.draft.pick.common",
     );
     haptic([12, 20, 30]);
     for (const [j, other] of this.cards.entries()) {
