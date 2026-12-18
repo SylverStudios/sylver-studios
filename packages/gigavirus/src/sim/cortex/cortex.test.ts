@@ -975,13 +975,13 @@ describe("The Warden", () => {
     expect(spokes).toBeGreaterThanOrEqual(WARDEN.spokeCount[0]);
   });
 
-  it("only opens ring gaps the player can reach inside the glass, and can walk through", () => {
-    const cases: Array<[string, number, number, number, number]> = [
-      ["near rim", 910, 0, 120, 1],
-      ["mid-arena", 500, 0, 120, 1],
-      ["near rim, three rings", 910, 0, 30, 0.6],
-    ];
-    for (const [name, x, y, seeds, scale] of cases) {
+  it.each([
+    ["near rim", 910, 0, 120, 1],
+    ["mid-arena", 500, 0, 120, 1],
+    ["near rim, three rings", 910, 0, 30, 0.6],
+  ] as const)(
+    "only opens ring gaps the player can reach inside the glass, and can walk through (%s)",
+    (name, x, y, seeds, scale) => {
       let casts = 0;
       let unreachable = 0;
       let touched = 0;
@@ -1003,8 +1003,9 @@ describe("The Warden", () => {
       if (scale < 1) {
         expect(threeRing).toBe(casts);
       }
-    }
-  }, 60_000);
+    },
+    60_000,
+  );
 
   it("falls back to spokes when no ring lane can be walked", () => {
     const blocked = planRingLane({
