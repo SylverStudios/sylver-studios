@@ -37,6 +37,7 @@ import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
+import { quarterBloom } from "../render/bloomScale.ts";
 import { addBloom, ChromaticController, registerFilters } from "../render/filters.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
@@ -351,7 +352,8 @@ export class PlayScene extends Phaser.Scene {
     this.layoutOverlay();
 
     if (registerFilters(this.renderer)) {
-      addBloom(this.worldCam, services.layout.dpr);
+      const { w, h, dpr } = services.layout;
+      addBloom(this.worldCam, quarterBloom(w, h, dpr));
       this.chroma = new ChromaticController(this.worldCam);
       this.chroma.setActive(false);
       this.worldCam.filters.external.add(this.chroma);
