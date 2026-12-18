@@ -1,3 +1,4 @@
+/* oxlint-disable curly, eqeqeq, unicorn/consistent-function-scoping, unicorn/numeric-separators-style -- Standalone Web Audio score kit. */
 (function (global) {
   "use strict";
 
@@ -25,7 +26,8 @@
     const offline = typeof ctx.startRendering === "function" && typeof ctx.length === "number";
 
     function validBpm(value) {
-      if (!Number.isFinite(value) || value < 40 || value > 240) throw new RangeError("bpm must be between 40 and 240");
+      if (!Number.isFinite(value) || value < 40 || value > 240)
+        throw new RangeError("bpm must be between 40 and 240");
       return value;
     }
     function makeBus() {
@@ -51,7 +53,10 @@
       filter.Q.value = 0.6;
       amp.gain.setValueAtTime(0.0001, at);
       amp.gain.exponentialRampToValueAtTime(velocity, at + 0.012);
-      amp.gain.exponentialRampToValueAtTime(Math.max(0.0001, velocity * 0.52), at + Math.min(0.09, duration * 0.45));
+      amp.gain.exponentialRampToValueAtTime(
+        Math.max(0.0001, velocity * 0.52),
+        at + Math.min(0.09, duration * 0.45),
+      );
       amp.gain.exponentialRampToValueAtTime(0.0001, at + duration);
       osc.connect(filter);
       filter.connect(amp);
@@ -68,7 +73,10 @@
         osc.frequency.exponentialRampToValueAtTime(43, at + 0.13);
         gain.gain.setValueAtTime(velocity, at);
         gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.19);
-        osc.connect(gain); gain.connect(target); osc.start(at); osc.stop(at + 0.2);
+        osc.connect(gain);
+        gain.connect(target);
+        osc.start(at);
+        osc.stop(at + 0.2);
       } else {
         const length = Math.max(1, Math.floor(ctx.sampleRate * 0.11));
         const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
@@ -76,7 +84,8 @@
         let seed = (Math.floor(at * 10000) + 197) | 0;
         for (let i = 0; i < length; i++) {
           seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-          data[i] = ((seed >>> 8) / 8388608 - 1) * Math.exp(-i / (length * (kind === "hat" ? 0.12 : 0.32)));
+          data[i] =
+            ((seed >>> 8) / 8388608 - 1) * Math.exp(-i / (length * (kind === "hat" ? 0.12 : 0.32)));
         }
         const source = ctx.createBufferSource();
         const filter = ctx.createBiquadFilter();
@@ -85,16 +94,24 @@
         filter.type = "highpass";
         filter.frequency.value = kind === "hat" ? 6500 : 1800;
         gain.gain.value = velocity;
-        source.connect(filter); filter.connect(gain); gain.connect(target);
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(target);
         source.start(at);
       }
     }
     function step(at, index, target) {
       const eighth = index % 8;
       const bar = Math.floor(index / 8);
-      const chord = [[45, 48, 52], [41, 45, 48], [43, 47, 50], [40, 43, 47]][bar % 4];
+      const chord = [
+        [45, 48, 52],
+        [41, 45, 48],
+        [43, 47, 50],
+        [40, 43, 47],
+      ][bar % 4];
       const beat = 60 / bpm;
-      if (eighth === 0 || eighth === 3 || (eighth === 6 && bar % 2)) drum(at, "kick", eighth === 0 ? 0.24 : 0.15, target);
+      if (eighth === 0 || eighth === 3 || (eighth === 6 && bar % 2))
+        drum(at, "kick", eighth === 0 ? 0.24 : 0.15, target);
       if (eighth === 2 || eighth === 6) drum(at, "snare", 0.12, target);
       if (eighth !== 7 || bar % 2) drum(at, "hat", eighth % 2 ? 0.026 : 0.038, target);
       if (eighth === 0 || eighth === 3 || eighth === 5 || (eighth === 7 && bar % 2)) {
@@ -102,11 +119,13 @@
         tone(at, note, beat * (eighth === 0 ? 0.7 : 0.38), 0.13, "triangle", target);
       }
       if (bar % 2 === 0 && (eighth === 1 || eighth === 4 || eighth === 7)) {
-        const note = chord[(eighth === 1 ? 1 : eighth === 4 ? 2 : 0)] + 12;
+        const note = chord[eighth === 1 ? 1 : eighth === 4 ? 2 : 0] + 12;
         tone(at, note, beat * 0.62, 0.036, "triangle", target);
         tone(at + 0.013, note + 12, beat * 0.32, 0.011, "sine", target);
       } else if (bar % 2 === 1 && (eighth === 0 || eighth === 5)) {
-        chord.forEach((note, i) => tone(at + i * 0.008, note + 12, beat * 0.9, 0.016, "sine", target));
+        chord.forEach((note, i) =>
+          tone(at + i * 0.008, note + 12, beat * 0.9, 0.016, "sine", target),
+        );
       }
     }
     function schedule() {
@@ -143,7 +162,8 @@
         tone(at + 0.075, 83, 0.16, 0.045, "sine", out);
       } else if (name === "count") {
         const count = opts.step == null ? 0 : opts.step;
-        if (!Number.isInteger(count) || count < 0 || count > 3) throw new RangeError("count step must be 0–3");
+        if (!Number.isInteger(count) || count < 0 || count > 3)
+          throw new RangeError("count step must be 0–3");
         tone(at, [57, 60, 64, 69][count], 0.16, 0.052 + count * 0.012, "triangle", out);
         if (count === 3) tone(at, 57, 0.24, 0.055, "sine", out);
       } else if (name === "impact") {
@@ -174,7 +194,9 @@
       master.gain.cancelScheduledValues(ctx.currentTime);
       master.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.01);
     }
-    function setBpm(value) { bpm = validBpm(value); }
+    function setBpm(value) {
+      bpm = validBpm(value);
+    }
     function destroy() {
       if (destroyed) return;
       stop();
