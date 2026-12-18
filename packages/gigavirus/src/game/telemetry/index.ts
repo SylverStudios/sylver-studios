@@ -17,6 +17,7 @@ import type { SaveDisk, SaveLedger } from "./saves.ts";
 import { buildEvent, ID_PATTERN, PLAYTEST_PATH, PROBE_TIMEOUT_MS, SAVE_PATH } from "./schema.ts";
 import type { EventFields, EventName } from "./schema.ts";
 import { PlaytestTracker } from "./tracker.ts";
+import { unlockField } from "../playtestUnlock.ts";
 
 declare const __GV_BUILD__: string;
 
@@ -246,6 +247,7 @@ function startSession(): void {
     debug: services.debug,
     bot: Number.isFinite(services.bot),
     started: new Date().toISOString(),
+    ...unlockField(services.unlockAll),
   });
   const ids = { iid: "", who };
   void client
@@ -427,6 +429,7 @@ function startRun(sim: Sim, granted: ReadonlyArray<string>): void {
     settings: { ...services.save.data.settings },
     debug: services.debug,
     bot: Number.isFinite(services.bot),
+    ...unlockField(services.unlockAll),
   });
   resendDisplay();
   void saves?.push(save);

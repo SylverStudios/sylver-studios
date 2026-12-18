@@ -92,6 +92,8 @@ export interface EventFields {
     debug: boolean;
     bot: boolean;
     started: string;
+    /** "all" when the session plays with ?unlock=all; absent otherwise. */
+    unlock?: string;
   };
   runStart: {
     seed: number;
@@ -120,6 +122,8 @@ export interface EventFields {
     settings: object;
     debug: boolean;
     bot: boolean;
+    /** "all" when the run plays with ?unlock=all; absent otherwise. */
+    unlock?: string;
   };
   stageStart: {
     index: number;
@@ -498,6 +502,7 @@ export const EVENT_SPECS = {
     debug: "bool",
     bot: "bool",
     started: "tok",
+    unlock: "tok",
   },
   runStart: {
     seed: "num",
@@ -524,6 +529,7 @@ export const EVENT_SPECS = {
     settings: "settings",
     debug: "bool",
     bot: "bool",
+    unlock: "tok",
   },
   stageStart: {
     index: "num",

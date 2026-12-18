@@ -4,6 +4,7 @@ import type { SaveStorage } from "../sim/save.ts";
 import { ArtRegistry } from "./assets/art.ts";
 import { AudioManager } from "./audio/audio.ts";
 import { Layout } from "./layout.ts";
+import { unlockAllParam } from "./playtestUnlock.ts";
 
 function storage(): SaveStorage | null {
   try {
@@ -58,6 +59,7 @@ export const services = {
   protoBrake: Number.parseFloat(params.get("brake") ?? ""),
   protoUsed: false,
   fadeShots: params.get("fadeshots") !== "0",
+  unlockAll: unlockAllParam(window.location.search),
 };
 
 export function haptic(pattern: number | Array<number>): void {
