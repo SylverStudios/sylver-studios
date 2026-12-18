@@ -10,6 +10,7 @@ import { playVariant, steerMode } from "../input/touchVariant.ts";
 import { run } from "../run.ts";
 import { applyAudioSettings, services } from "../services.ts";
 import { PlaytestClient } from "./client.ts";
+import { SlowWatch, displayRow, glInfo } from "./display.ts";
 import type { Reply, Transport } from "./client.ts";
 import { SaveSync, parseConfirmed, storageStash } from "./saves.ts";
 import type { SaveDisk, SaveLedger } from "./saves.ts";
@@ -37,7 +38,9 @@ let runStartedAt = 0;
 let tuning = "";
 let stepAt = 0;
 let draws = 0;
-const clock = { rawMs: 0, workMs: 0, draws: 0 };
+const clock = { rawMs: 0, workMs: 0, draws: 0, focused: true };
+/** Visible frames timed for the display row's frame rate. */
+const DISPLAY_FRAMES = 60;
 
 function now(): number {
   return performance.now();
@@ -467,6 +470,7 @@ type DrawCall = (...args: Array<never>) => void;
 /** The WebGL renderer's two draw entry points; every batch and filter pass goes through them. */
 interface DrawCalls {
   type: number;
+  gl?: WebGLRenderingContext;
   drawElements?: DrawCall;
   drawInstancedArrays?: DrawCall;
 }
@@ -475,14 +479,42 @@ interface FrameLoop {
   events: { on(event: "prestep" | "postrender", fn: () => void): void };
   loop: { rawDelta: number };
   renderer?: DrawCalls | null;
+  canvas?: HTMLCanvasElement | null;
+}
+
+/** Sends the display row once, outside any run, after the first visible frames are timed. */
+function watchDisplay(game: FrameLoop): () => void {
+  const intervals: Array<number> = [];
+  let sent = false;
+  return () => {
+    if (sent || document.visibilityState !== "visible") {
+      return;
+    }
+    const raw = game.loop.rawDelta;
+    if (raw > 0) {
+      intervals.push(raw);
+    }
+    if (intervals.length < DISPLAY_FRAMES) {
+      return;
+    }
+    sent = true;
+    const r = game.renderer;
+    const row = displayRow(glInfo(r?.gl), r?.type, game.canvas, intervals);
+    live()?.record(buildEvent("display", row, { t: 0, at: now(), run: "", stage: "" }));
+  };
 }
 
 /** Times each frame from the game loop's step to the end of its render, so samples can tell a slow frame from a capped one. */
 function watchFrames(game: FrameLoop): void {
   let counting = false;
+  const display = watchDisplay(game);
+  const slow = new SlowWatch();
+  watchContext(game.canvas);
   game.events.on("prestep", () => {
     stepAt = performance.now();
     clock.rawMs = game.loop.rawDelta;
+    clock.focused = document.hasFocus();
+    display();
     if (!counting && game.renderer) {
       countDraws(game.renderer);
       counting = true;
@@ -493,7 +525,26 @@ function watchFrames(game: FrameLoop): void {
     draws = 0;
     if (stepAt > 0) {
       clock.workMs = performance.now() - stepAt;
+      const visible = document.visibilityState === "visible";
+      const row = slow.frame(clock.rawMs, clock.workMs, visible, clock.focused);
+      if (row) {
+        emit("slowDevice", row);
+      }
     }
+  });
+}
+
+/** Sends a row each time the browser takes the WebGL context away or gives it back. */
+function watchContext(canvas: HTMLCanvasElement | null | undefined): void {
+  const counts = { lost: 0, restored: 0 };
+  canvas?.addEventListener("webglcontextlost", () => {
+    counts.lost++;
+    emit("glContext", { state: "lost", ...counts });
+    flush();
+  });
+  canvas?.addEventListener("webglcontextrestored", () => {
+    counts.restored++;
+    emit("glContext", { state: "restored", ...counts });
   });
 }
 

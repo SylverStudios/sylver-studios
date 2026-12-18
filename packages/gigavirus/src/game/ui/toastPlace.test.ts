@@ -84,3 +84,47 @@ describe("unlock toasts while a class card is up", () => {
     expect(placeToast({ size: SIZE, x: X, ys: places(), disks: away, boxes: BOXES })).toBe(USUAL);
   });
 });
+
+/** Rest places bottom up from the usual one to a top, 8u apart. */
+function below(top: number): Array<number> {
+  const out: Array<number> = [];
+  for (let y = USUAL; y >= top; y -= 8 * U) {
+    out.push(y);
+  }
+  return out;
+}
+
+describe("unlock toasts and the touch controls", () => {
+  const DASH: Box = { x: 785, y: 1519, w: 320, h: 450 };
+  const STICK: Box = { x: 102, y: 1500, w: 400, h: 400 };
+
+  it("takes the nearest slot above the DASH button, its label and the stick's zone", () => {
+    const usual = toastRect({ size: SIZE, x: X }, USUAL);
+    expect(toastCovers(usual, [], [DASH, STICK])).toBe(true);
+    const y = placeToast({ size: SIZE, x: X, ys: below(400), disks: [], boxes: [DASH, STICK] });
+    expect(y).not.toBeNull();
+    const rect = toastRect({ size: SIZE, x: X }, y ?? 0);
+    expect(toastCovers(rect, [], [DASH, STICK])).toBe(false);
+    expect(toastCovers(toastRect({ size: SIZE, x: X }, (y ?? 0) + 8 * U), [], [DASH, STICK])).toBe(
+      true,
+    );
+  });
+
+  it("a floating stick that appears under a toast already showing makes the toast yield upward", () => {
+    const shown = placeToast({ size: SIZE, x: X, ys: below(400), disks: [], boxes: [DASH] }) ?? 0;
+    const floating: Box = { x: 420, y: shown - 120, w: 300, h: 300 };
+    expect(toastCovers(toastRect({ size: SIZE, x: X }, shown), [], [DASH, floating])).toBe(true);
+    const moved = placeToast({
+      size: SIZE,
+      x: X,
+      ys: below(400),
+      disks: [],
+      boxes: [DASH, floating],
+    });
+    expect(moved).not.toBeNull();
+    expect(moved).toBeLessThan(shown);
+    expect(toastCovers(toastRect({ size: SIZE, x: X }, moved ?? 0), [], [DASH, floating])).toBe(
+      false,
+    );
+  });
+});

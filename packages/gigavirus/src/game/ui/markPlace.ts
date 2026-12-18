@@ -3,6 +3,13 @@ import type { Box } from "./fitPlan.ts";
 /** Where a creature's "!" sits: over its head, or on a shoulder or under it when the class card is there. */
 export type MarkSide = "top" | "right" | "left" | "below";
 
+/** Where a mark is drawn: its centre and the side of the body it took. */
+export interface MarkSpot {
+  x: number;
+  y: number;
+  side: MarkSide;
+}
+
 export interface MarkInput {
   /** The body on screen: centre and radius. */
   body: { x: number; y: number; r: number };
@@ -13,6 +20,8 @@ export interface MarkInput {
   gap: number;
   /** The class card, when one is up. */
   card: Box | null;
+  /** The HUD rows a mark never sits on: the score row, the bars, CRITICAL MASS, the Frenzy line. */
+  avoid?: ReadonlyArray<Box>;
   view: Box;
   /** The side the mark took last frame, tried first so it does not hop about. */
   last?: MarkSide;
@@ -25,11 +34,11 @@ function hits(a: Box, b: Box): boolean {
 const ORDER: ReadonlyArray<MarkSide> = ["top", "right", "left", "below"];
 
 /**
- * The mark's centre: over the body as always, unless that crosses the class card; then the first clear shoulder
- * (right, left) or under the body, all still touching the body so the warning stays its own. A mark keeps the side
- * it took while that stays clear, so it does not hop. Null when every side crosses the card, which then has to yield.
+ * The mark's centre: over the body as always, unless that crosses the class card or a HUD row; then the first clear
+ * shoulder (right, left) or under the body, all still touching the body so the warning stays its own. A mark keeps
+ * the side it took while that stays clear, so it does not hop. Null when every side is blocked.
  */
-export function placeMark(i: MarkInput): { x: number; y: number; side: MarkSide } | null {
+export function placeMark(i: MarkInput): MarkSpot | null {
   const { body, mark, gap } = i;
   const at = (side: MarkSide) => {
     switch (side) {
@@ -53,9 +62,9 @@ export function placeMark(i: MarkInput): { x: number; y: number; side: MarkSide 
     const inView =
       side === "top" ||
       (b.x >= i.view.x && b.x + b.w <= i.view.x + i.view.w && b.y + b.h <= i.view.y + i.view.h);
-    return inView && !(i.card && hits(b, i.card));
+    return inView && !(i.card && hits(b, i.card)) && !(i.avoid ?? []).some((a) => hits(b, a));
   };
-  if (!i.card) {
+  if (!i.card && !(i.avoid ?? []).some((a) => a.w > 0 && a.h > 0)) {
     return { ...at("top"), side: "top" };
   }
   const order = i.last ? [i.last, ...ORDER.filter((s) => s !== i.last)] : ORDER;
