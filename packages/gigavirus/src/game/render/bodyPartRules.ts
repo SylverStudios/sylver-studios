@@ -32,6 +32,8 @@ export interface PartState {
   /** What a DASH pressed now would do at its first red contact (see Sim.dashPreview). */
   dash: "bond" | "pass" | "deflect" | null;
   latched: boolean;
+  /** Recovering after a brake or deflect (see Sim.recovering). */
+  recovering: boolean;
 }
 
 export interface PartTimers {
@@ -52,7 +54,7 @@ export function partFrame(id: BodyPartId, s: PartState, timers: PartTimers): num
     case "parasite":
       return s.latched ? 2 : s.dash === "bond" ? 1 : 0;
     case "lysis":
-      return s.dash === "pass" ? 1 : s.dash === "deflect" ? 2 : 0;
+      return s.dash === "pass" ? 1 : s.recovering || s.dash === "deflect" ? 2 : 0;
     case "chain":
       return timers.launched > 0 ? 2 : Math.min(n, 2) - 1;
     case "singularity":
@@ -79,9 +81,10 @@ function armed(id: BodyPartId, frame: number): boolean {
   );
 }
 
-/** An effect happening now: Singularity pulling, Adrenaline's save, a Chain burst leaving. */
-function active(id: BodyPartId, frame: number): boolean {
+/** An effect happening now: Singularity pulling, Adrenaline's save, a Chain burst leaving, a brake's recovery. */
+function active(id: BodyPartId, frame: number, s: PartState): boolean {
   return (
+    (s.recovering && (id === "lysis" || id === "parasite")) ||
     (id === "singularity" && frame === 1) ||
     (id === "adrenaline" && frame === 1) ||
     (id === "parasite" && frame === 2) ||
@@ -120,7 +123,7 @@ export function shownParts(
   if (armedPart) {
     pick.push(armedPart);
   }
-  const activePart = held.find((p) => active(p.id, p.frame));
+  const activePart = held.find((p) => !pick.includes(p) && active(p.id, p.frame, s));
   if (activePart) {
     pick.push(activePart);
   }

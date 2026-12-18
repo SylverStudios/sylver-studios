@@ -691,3 +691,72 @@ describe("king-repo#171 review 2: the press buys what the body showed", () => {
     expect(r.bound).toBe(0);
   });
 });
+
+describe("king-repo#171 review 3", () => {
+  it("does not snap a press that clearly re-aims off the shown read onto it", () => {
+    for (const card of ["parasite", "lysis"]) {
+      for (const a of [-0.05, -0.1, -0.19]) {
+        const sim = pressSim("dish", card);
+        const id = actor(sim, 83, 13, 14).id;
+        const r = press(sim, { turn: a, stick: Math.cos(a) });
+        expect(r.preview, `${card} ${a}`).not.toBeNull();
+        expect(r.bound, `${card} ${a}`).toBe(Math.abs(a) <= MT.lysis.reaim ? id : 0);
+        if (r.bound === 0) {
+          expect(r.events.filter(([type]) => SPECIAL.has(type) || type === "dashBrake")).toEqual(
+            [],
+          );
+        }
+      }
+    }
+  });
+
+  it("lets a fresh press that shows a pass supersede the braked contact on the same cell (Second Wind)", () => {
+    for (const hz of [20, 60]) {
+      for (const delay of [0.05, 0.18]) {
+        let marked = 0;
+        let passed = 0;
+        for (const [x, r] of [
+          [62, 14],
+          [53, 32],
+          [40, 20],
+          [70, 24],
+        ]) {
+          const sim = pressSim("dish", "lysis");
+          sim.applyMutation("second_wind");
+          sim.player.lungeCharges = sim.stats.lungeCharges;
+          actor(sim, x, 0, r);
+          if (sim.dashPreview()?.kind !== "deflect") {
+            continue;
+          }
+          const events: Array<SimEvent> = [];
+          let deflectAt = -1;
+          let pressed = false;
+          for (let i = 0; i < hz * 0.9; i++) {
+            const again =
+              !pressed &&
+              deflectAt >= 0 &&
+              sim.time - deflectAt >= delay &&
+              sim.mut.quietId !== 0 &&
+              sim.shown?.kind === "pass";
+            if (again) {
+              pressed = true;
+              marked++;
+            }
+            sim.step(1 / hz, { moveX: 1, moveY: 0, lunge: i === 0 || again });
+            for (const e of sim.drainEvents()) {
+              events.push(e);
+              if (e.type === "lysisDeflect" && deflectAt < 0) {
+                deflectAt = sim.time;
+              }
+            }
+          }
+          if (pressed && events.some((e) => e.type === "lysisWake")) {
+            passed++;
+          }
+        }
+        expect(marked, `${hz} Hz, ${delay} s`).toBeGreaterThan(0);
+        expect(passed, `${hz} Hz, ${delay} s`).toBe(marked);
+      }
+    }
+  });
+});

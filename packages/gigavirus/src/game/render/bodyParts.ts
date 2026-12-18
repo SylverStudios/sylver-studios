@@ -33,6 +33,7 @@ export function bodyPortrait(
     frenzy: 0,
     dash: null,
     latched: false,
+    recovering: false,
   };
   const rest = { snap: 0, launched: 0, fired: 0 };
   for (const id of BODY_PARTS) {
@@ -70,6 +71,9 @@ export class BodyParts {
     if (id === "twitch") {
       return dashing ? 1 : TWITCH_REST_ALPHA;
     }
+    if (s.recovering && (id === "lysis" || id === "parasite")) {
+      return 0.6 + 0.4 * Math.abs(Math.sin(t * 12));
+    }
     if (id === "metabolism" && s.frenzy > 0) {
       return 0.65 + 0.35 * Math.sin(t * 9) * s.frenzy;
     }
@@ -106,6 +110,7 @@ export class BodyParts {
         sim.player.frenzyT > 0 ? sim.player.frenzyT / Math.max(sim.stats.frenzyWindow, 0.01) : 0,
       dash: this.dash,
       latched: sim.mut.latchId !== 0,
+      recovering: sim.recovering(),
     };
     const shown = visible ? shownParts(state, this.timers, diameterPx) : [];
     const prey = sim.stats.chemotaxisRange > 0 ? sim.chemotaxisPrey() : null;

@@ -1333,6 +1333,9 @@ export class Sim {
     m.planUntil = this.time + TUNING.lunge.duration + MT.lysis.promiseGrace;
     m.planStickX = p.moveX;
     m.planStickY = p.moveY;
+    if (plan && plan.id === m.quietId) {
+      m.quietId = 0;
+    }
     const aim = kept ? { x: shown.ax, y: shown.ay } : now;
     p.lungeDirX = aim.x;
     p.lungeDirY = aim.y;
@@ -2814,6 +2817,12 @@ export class Sim {
       !isBossPart(c.species) &&
       !isApex(c.species)
     );
+  }
+
+  /** After a brake or deflect: the bounced cell is solid but harmless while you recover the fresh response time. */
+  recovering(): boolean {
+    const m = this.mut;
+    return m.quietId !== 0 && m.quietHold && this.time < m.quietUntil;
   }
 
   private bondReady(): boolean {

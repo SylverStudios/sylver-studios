@@ -19,6 +19,7 @@ function state(stacks: Record<string, number>, more: Partial<PartState> = {}): P
     frenzy: 0,
     dash: null,
     latched: false,
+    recovering: false,
     ...more,
   };
 }
@@ -112,5 +113,16 @@ describe("Chemotaxis whiskers", () => {
     expect(whiskerBend(0.2, 0)).toBeCloseTo(0.2);
     expect(whiskerBend(Math.PI / 2, 0)).toBe(WHISKER_BEND);
     expect(whiskerBend(-Math.PI + 0.1, Math.PI - 0.1)).toBeCloseTo(0.2, 5);
+  });
+});
+
+describe("brake recovery", () => {
+  it("shows the recovery on her plates, and a fresh pass read over it", () => {
+    expect(partFrame("lysis", state({ lysis: 1 }, { recovering: true }), rest)).toBe(2);
+    expect(partFrame("lysis", state({ lysis: 1 }, { recovering: true, dash: "pass" }), rest)).toBe(
+      1,
+    );
+    const shown = shownParts(state({ parasite: 1, enzymes: 2 }, { recovering: true }), rest, 33);
+    expect(shown.at(-1)).toEqual({ id: "parasite", frame: 0 });
   });
 });

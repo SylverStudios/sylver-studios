@@ -34,6 +34,8 @@ export interface RunState {
   playerScreenX: number;
   playerScreenY: number;
   playerScreenR: number;
+  /** The Bond barb or deflect stop drawn this frame, in world units, for the HUD's aim arrow to give way to. */
+  aimMark: { x: number; y: number; r: number } | null;
   zoom: number;
   camX: number;
   camY: number;
@@ -54,6 +56,7 @@ export const run: RunState = {
   playerScreenX: 0,
   playerScreenY: 0,
   playerScreenR: 10,
+  aimMark: null,
   zoom: 1,
   camX: 0,
   camY: 0,

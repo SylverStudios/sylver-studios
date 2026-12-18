@@ -403,6 +403,7 @@ export class PlayScene extends Phaser.Scene {
       services.audio.setLowpass(false);
       this.feastFold.clear();
       this.dashMarks.clear();
+      run.aimMark = null;
       run.sim = null;
       this.stageFx?.destroy();
       this.stageFx = null;
@@ -612,6 +613,7 @@ export class PlayScene extends Phaser.Scene {
       this.player.visible && !this.drafting && !this.ended && sim.phase === "feed",
     );
     this.player.parts.dash = this.dashMarks.plan?.kind ?? null;
+    run.aimMark = this.dashMarks.mark;
     this.player.update(sim, dt, zoom, p.x, p.y);
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {

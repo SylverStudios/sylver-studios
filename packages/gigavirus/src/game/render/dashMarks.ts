@@ -21,6 +21,8 @@ export class DashMarks {
   private readonly tether: Phaser.GameObjects.TileSprite | null;
   private drain: PlayHandle | null = null;
   plan: DashPlan | null = null;
+  /** The barb or stop drawn this frame (world centre and half-size), or null. */
+  mark: { x: number; y: number; r: number } | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -134,10 +136,14 @@ export class DashMarks {
   ): void {
     s.setVisible(true).setFrame(frame).setPosition(x, y).setRotation(angle);
     s.setScale((css * toWorld) / s.frame.width);
+    if (s === this.notch || frame === 1) {
+      this.mark = { x, y, r: (css / 2) * toWorld };
+    }
   }
 
   /** `toWorld` is world units per CSS pixel. */
   update(sim: Sim, toWorld: number, visible: boolean): void {
+    this.mark = null;
     this.notch.setVisible(false);
     this.landing.setVisible(false);
     this.plan = visible ? sim.shown : null;
