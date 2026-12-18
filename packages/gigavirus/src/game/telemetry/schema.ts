@@ -397,13 +397,18 @@ export interface EventFields {
     /** Canvas backing store in device pixels. */
     cw: number;
     ch: number;
-    /** Frames per second over the first visible frames (median raw interval): the refresh rate unless drawing is slower. */
+    /**
+     * Frames per second over the first 60 visible frames from the first focused frame on
+     * the Title or in a run (median raw interval): the refresh rate unless drawing is
+     * slower; 0 when none were timed yet.
+     */
     hz: number;
   };
   /** The WebGL context was lost or restored; lost and restored count them for the session so far. */
   glContext: { state: string; lost: number; restored: number };
   /**
-   * Once per session: the first visible stretch of SLOW_WINDOW_MS whose raw frame rate stayed
+   * Once per session, counted from the first focused frame on the Title or in a run:
+   * the first visible stretch of SLOW_WINDOW_MS whose raw frame rate stayed
    * under SLOW_FPS, with the game's own mean frame work and unfocused share over it.
    */
   slowDevice: { rawFps: number; work: number; unfocused: number; s: number };
