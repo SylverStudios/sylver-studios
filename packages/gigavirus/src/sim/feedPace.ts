@@ -14,5 +14,5 @@ export function feedPaceGain(pace: FeedPace | undefined, r: number): number {
     const u = blend > 0 ? clamp01((r - edge + blend) / (2 * blend)) : r >= edge ? 1 : 0;
     g += (to - from) * u;
   }
-  return g;
+  return pace.release && r >= pace.release.from ? g * pace.release.gain : g;
 }

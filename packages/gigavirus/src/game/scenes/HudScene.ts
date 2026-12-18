@@ -9,9 +9,9 @@ import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
 import { planBankedPips } from "../ui/bankedPips.ts";
 import { CardBand } from "../ui/cardBand.ts";
-import { placeMark } from "../ui/markPlace.ts";
+import { markShown, placeMark } from "../ui/markPlace.ts";
 import type { MarkInput, MarkSide, MarkSpot } from "../ui/markPlace.ts";
-import { guardCard, planAgainstPath, popScale } from "../ui/threatCard.ts";
+import { guardCard, planAgainstPath, planClearOf, popScale } from "../ui/threatCard.ts";
 import { placeToast, toastCovers } from "../ui/toastPlace.ts";
 import { slotBelow, TEXT_RANK, yielders } from "../ui/hudSlots.ts";
 import { join, joins, popSize } from "../ui/popGroup.ts";
@@ -29,6 +29,11 @@ import { registerHud } from "./hudBus.ts";
 import type { CalloutKind, HudApi } from "./hudBus.ts";
 import { THUMB_CSS, activePlay } from "./PlayScene.ts";
 import type { PlayScene } from "./PlayScene.ts";
+
+/** The disk around a box, for the pop-in check that takes disks. */
+function boxDisk(b: Box): Disk {
+  return { x: b.x + b.w / 2, y: b.y + b.h / 2, r: Math.hypot(b.w, b.h) / 2 };
+}
 
 function box(o: { getBounds(): Phaser.Geom.Rectangle }): Box {
   const b = o.getBounds();
@@ -130,6 +135,10 @@ const CARD_EDGE_CSS = 6;
 const CARD_MS = 1850;
 /** How far ahead the live guard looks along the announced body's course, in seconds. */
 const GUARD_AHEAD = 0.2;
+/** The margin, in UI units, a class card is placed with from another threat's body, so the name reads as no one else's. */
+const THREAT_PAD = 8;
+/** Seconds ahead another threat's course is sampled for the card's placement: through its first read. */
+const THREAT_AHEAD = [0.15, 0.3, 0.45, 0.6, 0.9];
 const CARD_SLIDE_MS = 140;
 const SWIMMER_CLEAR_CSS = 110;
 const GROWTH_STALE_MS = 3000;
@@ -230,6 +239,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
   private cardRect: Box | null = null;
   private cardId: number | undefined = undefined;
   private cardSize = { w: 0, h: 0 };
+  private cardSizes = new Map<string, ThreatCardInput["card"]>();
   private cardSliding = false;
   private cardEndsAt = 0;
   private toastReqs = new Map<Phaser.GameObjects.Container, ToastReq>();
@@ -267,6 +277,7 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.cardRect = null;
     this.cardId = undefined;
     this.cardSize = { w: 0, h: 0 };
+    this.cardSizes = new Map();
     this.cardSliding = false;
     this.cardEndsAt = 0;
     this.toastReqs = new Map();
@@ -1408,10 +1419,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
       }
       m.side = p.side;
       m.text.setPosition(Math.round(p.x), Math.round(p.y - bounce));
-      m.text.setVisible(Math.sin(m.age * 30) > -0.3);
+      m.text.setVisible(markShown(m.age, this.readingCard(m.id)));
       this.marks[w++] = m;
     }
     this.marks.length = w;
+  }
+
+  /** The class card for this body is up: its "!" holds steady instead of blinking, so the name has one body to point at. */
+  private readingCard(id: number): boolean {
+    return this.cardId === id && this.threatCard.length > 0;
   }
 
   /**
@@ -1912,6 +1928,77 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   };
 
+  cardFits(name: string, id: number): boolean {
+    if (this.fatalHold) {
+      return true;
+    }
+    if (this.centreBusy() || !this.play) {
+      return false;
+    }
+    const prev = this.cardSize;
+    this.cardSize = this.measureCard(name);
+    const bodies = this.play.bodyDisks(id);
+    const path = this.bodyPath(id);
+    const input = this.cardInput();
+    this.cardSize = prev;
+    return (
+      planClearOf(
+        input,
+        input.keep,
+        { body: [...path.body, ...bodies.telling], mark: path.mark },
+        bodies.rest,
+        this.threatCourse(bodies.threats),
+      ) !== null
+    );
+  }
+
+  /**
+   * Other threats as the card is placed against them: each body grown by the card's margin, now and along its course
+   * through the first read against the camera's measured drift. The live guard lets one come most of that margin in.
+   */
+  private threatCourse(threats: ReadonlyArray<Disk & { vx: number; vy: number }>): Array<Disk> {
+    const L = services.layout;
+    const pad = THREAT_PAD * L.ui;
+    const cam = this.camV;
+    const out: Array<Disk> = threats.map((d) => ({ x: d.x, y: d.y, r: d.r + pad }));
+    for (const t of THREAT_AHEAD) {
+      for (const d of threats) {
+        out.push({
+          x: d.x + (d.vx - cam.x * run.zoom) * t,
+          y: d.y + (d.vy - cam.y * run.zoom) * t,
+          r: d.r + pad,
+        });
+      }
+    }
+    return out;
+  }
+
+  /** A class card's size for `name`, as threatCallout draws it. */
+  private measureCard(name: string): ThreatCardInput["card"] {
+    const known = this.cardSizes.get(name);
+    if (known) {
+      return known;
+    }
+    const L = services.layout;
+    const u = L.ui;
+    const view = this.safeView();
+    const label = pixelText(this, 0, 0, "NEW THREAT", { size: 1, bold: true, outline: true });
+    const t = pixelText(this, 0, 0, name, {
+      size: 2,
+      bold: true,
+      outline: true,
+      fit: view.w - 12 * u,
+    });
+    const size = {
+      w: Math.max(label.displayWidth, t.displayWidth),
+      h: label.displayHeight / 2 + 15 * u + t.displayHeight / 2,
+    };
+    label.destroy();
+    t.destroy();
+    this.cardSizes.set(name, size);
+    return size;
+  }
+
   threatCallout(name: string, id?: number): void {
     if (this.fatalHold) {
       return;
@@ -1943,18 +2030,18 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.cardSize = { w: cardW, h: lh / 2 + 15 * u + nh / 2 };
     this.cardSliding = false;
     this.cardEndsAt = this.time.now + CARD_MS;
-    const bodies = this.play?.bodyDisks(id) ?? { telling: [], rest: [] };
+    const bodies = this.play?.bodyDisks(id) ?? { telling: [], rest: [], threats: [] };
     const path = this.bodyPath(id);
     const input = this.cardInput();
-    const plan = planAgainstPath(
-      input,
-      input.keep,
-      { body: [...path.body, ...bodies.telling], mark: path.mark },
-      bodies.rest,
-    );
+    const course = { body: [...path.body, ...bodies.telling], mark: path.mark };
+    const plan =
+      planClearOf(input, input.keep, course, bodies.rest, this.threatCourse(bodies.threats)) ??
+      planAgainstPath(input, input.keep, course, bodies.rest);
     const pop = popScale(input, { x: plan.x, y: plan.y, w: cardW, h: this.cardSize.h }, [
       ...path.body.slice(0, 3),
+      ...path.mark.slice(0, 3).map(boxDisk),
       ...bodies.telling,
+      ...this.threatCourse(bodies.threats).slice(0, bodies.threats.length),
     ]);
     const cx = Math.round(plan.x + cardW / 2);
     label.setPosition(cx, Math.round(plan.y + lh / 2));
@@ -2150,8 +2237,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   /**
-   * Every frame the card is up: if the announced body as drawn (and where it will be a fifth of a second on) or a
-   * hunter mid-tell reaches the card, the card eases to the nearest clear spot, or the name gives way.
+   * Every frame the card is up: if the announced body as drawn (and where it will be a fifth of a second on), its "!",
+   * another threat coming within a quarter of the margin the card was placed with, or a hunter mid-tell reaches
+   * the card, the card eases to the nearest clear spot, or the name gives way.
    */
   private guardCard(): void {
     const at = this.cardRect;
@@ -2168,12 +2256,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const y = (c.y - run.camY) * run.zoom + L.h / 2;
       const r = c.r * run.zoom + pad;
       const ahead = GUARD_AHEAD * run.zoom;
+      const mark = 15 * textScale(2);
       body.push(
         { x, y, r },
         { x: x + (c.vx - this.camV.x) * ahead, y: y + (c.vy - this.camV.y) * ahead, r },
+        { x, y: y - c.r * 1.3 * run.zoom, r: mark / 2 + pad },
       );
     }
-    const hunters = this.play.bodyDisks(id).telling.map((d) => ({ ...d, r: d.r + pad }));
+    const disks = this.play.bodyDisks(id);
+    body.push(...disks.threats.map((d) => ({ x: d.x, y: d.y, r: d.r + pad })));
+    const hunters = disks.telling.map((d) => ({ ...d, r: d.r + pad }));
     const now = this.cardSliding ? at : (this.cardNow() ?? at);
     const r = guardCard({ ...this.cardInput(), card: { w: at.w, h: at.h } }, now, body, hunters);
     if (r === "yield") {

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { viewFor } from "./bot.ts";
+import { STAGED } from "./director.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { OPENING } from "./opening.ts";
@@ -291,6 +292,10 @@ describe("the fatal hit", () => {
 
 describe("opening composition", () => {
   it("composes 2-3 edible cells and a red foil on screen in both orientations", () => {
+    STAGED.on = false;
+    onTestFinished(() => {
+      STAGED.on = true;
+    });
     for (let seed = 1; seed <= 300; seed++) {
       const sim = new Sim({ seed });
       const pieces = sim.openingIds.map((id) => sim.creatureById(id)!);
@@ -322,6 +327,20 @@ describe("opening composition", () => {
           expect(c.y - c.r > v.y + hudBand && c.y + c.r < v.y + v.h, `seed ${seed} y`).toBe(true);
         }
       }
+    }
+  });
+
+  it("leaves the staged Dish opening's red foil out: only the 2-3 edible cells, on the same spots", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const staged = new Sim({ seed });
+      STAGED.on = false;
+      const plain = new Sim({ seed });
+      STAGED.on = true;
+      const pieces = staged.openingIds.map((id) => staged.creatureById(id)!);
+      const before = plain.openingIds.map((id) => plain.creatureById(id)!).slice(0, -1);
+      expect(pieces.map((c) => [c.x, c.y, c.r])).toEqual(before.map((c) => [c.x, c.y, c.r]));
+      expect(pieces.every((c) => c.edible && c.species.id === "coccus")).toBe(true);
+      expect(staged.creatures.some((c) => c.alive && c.species.id === "bacillus")).toBe(false);
     }
   });
 

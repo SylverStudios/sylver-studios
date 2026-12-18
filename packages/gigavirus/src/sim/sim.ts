@@ -2,7 +2,20 @@ import { BEHAVIORS, HUNT_ALERT, HUNT_CHASE, initBehaviorState } from "./behavior
 import type { BehaviorContext, GroupInfo, Steer } from "./behaviors.ts";
 import type { ApexBoss, BossHost, BossParts } from "./boss.ts";
 import { bossDef } from "./bosses.ts";
-import { DEBUT, Director, debutRatio } from "./director.ts";
+import {
+  CARD_AFTER_PICK,
+  DEBUT,
+  Director,
+  FIRST_GAP,
+  FIRST_HOLD,
+  FIRST_SAG,
+  FIRST_SETTLE,
+  PICK_AFTER_CARD,
+  STAGED,
+  debutRatio,
+  firstOf,
+  gateOf,
+} from "./director.ts";
 import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
@@ -213,6 +226,21 @@ const PULSE_PULL: PulseVec = { x: 0, y: 0 };
 /** A displacement under this speed (u/s) is not reported as moving the player. */
 const PULL_FELT = 1;
 
+/**
+ * The HUD band, the alert mark (its height over the body and half its own height, as shares), the inset the body
+ * keeps from the view's sides, the margin it keeps while read and the extra room its held place keeps (as shares of
+ * the view's width), and the look a card needs.
+ */
+const CARD_CLEAR = {
+  hud: 0.25,
+  mark: 1.3,
+  markH: 0.03,
+  inset: 0.03,
+  edge: 0.02,
+  room: 0.05,
+  look: 0.3,
+};
+
 export class Sim {
   readonly seed: number;
   readonly stage: StageDef;
@@ -263,6 +291,12 @@ export class Sim {
   private events: Array<SimEvent> = [];
   private readonly seenThreats = new Set<string>();
   private readonly introduced = new Map<string, number>();
+  private readonly stagedDebuts = new Map<string, number>();
+  private readonly stagedExamples = new Map<string, number>();
+  private lastCard = Number.NEGATIVE_INFINITY;
+  private readonly readableSince = new Map<number, number>();
+  private readonly enterSpots = new Map<number, Vec2>();
+  private lastPick = Number.NEGATIVE_INFINITY;
   private lastDebut = Number.NEGATIVE_INFINITY;
   /** When each threat class's card showed, and its example. */
   private readonly cards = new Map<string, { id: number; at: number }>();
@@ -278,6 +312,9 @@ export class Sim {
   private announcedPlaced = false;
   view: ViewRect;
   private controlZones: ReadonlyArray<ViewZone> = [];
+  private viewV: Vec2 = { x: 0, y: 0 };
+  private viewAt: { x: number; y: number; t: number } | null = null;
+  private cardCheck: ((c: Creature) => boolean) | null = null;
   /** The DASH outcome the body showed at the end of the last step, which the next press buys unless re-aimed. */
   shown: DashPlan | null = null;
   private shownAt = -Infinity;
@@ -344,7 +381,10 @@ export class Sim {
     this.mutRng = new Rng((this.seed ^ hashString("mutations")) >>> 0);
     this.threats =
       this.stage.threats === "dish"
-        ? new DishThreats(new Rng((this.seed ^ hashString("threats")) >>> 0))
+        ? new DishThreats(
+            new Rng((this.seed ^ hashString("threats")) >>> 0),
+            this.stage.feedPace?.release?.from,
+          )
         : null;
     this.stageThreats =
       this.threats ??
@@ -495,6 +535,28 @@ export class Sim {
 
   setView(view: ViewRect): void {
     this.view = view;
+    const x = view.x + view.w / 2;
+    const y = view.y + view.h / 2;
+    const last = this.viewAt;
+    if (last && this.time > last.t) {
+      const k = Math.min(1, (this.time - last.t) * 12);
+      const dt = this.time - last.t;
+      this.viewV = {
+        x: this.viewV.x + ((x - last.x) / dt - this.viewV.x) * k,
+        y: this.viewV.y + ((y - last.y) / dt - this.viewV.y) * k,
+      };
+    }
+    if (!last || this.time > last.t) {
+      this.viewAt = { x, y, t: this.time };
+    }
+  }
+
+  /**
+   * The game's say on a staged class card about to show: false while the card has no place clear of every other
+   * threat on screen, or another warning has the centre, so the announcement waits.
+   */
+  setCardCheck(check: ((c: Creature) => boolean) | null): void {
+    this.cardCheck = check;
   }
 
   setControlZones(zones: ReadonlyArray<ViewZone>): void {
@@ -745,7 +807,7 @@ export class Sim {
   veiled(c: Creature): boolean {
     return (
       this.phase === "feed" &&
-      (c.species.minProgress ?? 0) > 0 &&
+      gateOf(this.stage, c.species) > 0 &&
       !this.seenThreats.has(c.species.id) &&
       this.twist?.debutsFirst?.(c) === true
     );
@@ -801,6 +863,128 @@ export class Sim {
     return clamp(Math.pow(c.r / bodyRadius(def), s.pow), s.min, s.max);
   }
 
+  /** A red body of a class not yet named swims straight away from her until it is out of view. */
+  private stageWithdraw(c: Creature, out: Steer): void {
+    const p = this.player;
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    const d = len(dx, dy) || 1;
+    const accel = Math.max(c.species.params.accel, this.topSpeed() * 4);
+    out.ax = (dx / d) * accel;
+    out.ay = (dy / d) * accel;
+    out.cap = Math.max(out.cap, c.species.params.speed, this.topSpeed() * 1.15);
+  }
+
+  private stageEntering(c: Creature): boolean {
+    if (this.settling(c)) {
+      return true;
+    }
+    return (
+      STAGED.on &&
+      !!this.stage.director?.firsts &&
+      !this.seenThreats.has(c.species.id) &&
+      this.director.preparedFirst(c.species.id) === c.id &&
+      this.cardOpen()
+    );
+  }
+
+  /** The example of a card shown under FIRST_SETTLE ago, not telling: it keeps the place in view it was named at. */
+  private settling(c: Creature): boolean {
+    const at = this.stagedDebuts.get(c.species.id);
+    return (
+      at !== undefined &&
+      this.time - at < FIRST_SETTLE &&
+      this.stagedExamples.get(c.species.id) === c.id &&
+      !this.threats?.tellOf(c, this.time)
+    );
+  }
+
+  /** A prepared first example swims to the nearest place it reads clear (inset, off the thumbs and the HUD band) and holds off her until it is named, then keeps that place while it settles. */
+  private stageEnter(c: Creature, out: Steer, dt: number): void {
+    const p = this.player;
+    const dx = c.x - p.x;
+    const dy = c.y - p.y;
+    const d = len(dx, dy) || 1;
+    const accel = Math.max(c.species.params.accel, this.topSpeed() * 4);
+    out.cap = Math.max(out.cap, c.species.params.speed, this.topSpeed() * 1.15);
+    const closing = Math.max(0, -((c.vx - p.vx) * dx + (c.vy - p.vy) * dy) / d);
+    if (d - p.r - c.r < Math.max(p.r * 0.6, closing * 0.6)) {
+      out.ax = (dx / d) * accel;
+      out.ay = (dy / d) * accel;
+      return;
+    }
+    const spot = this.heldSpot(c, p.r * 2 + c.r);
+    if (this.settling(c) && dt > 0) {
+      const sx = this.viewV.x + (spot.x - c.x) * 4;
+      const sy = this.viewV.y + (spot.y - c.y) * 4;
+      const haste = this.mods.creatureSpeedMult || 1;
+      out.ax = (sx - c.vx) / (dt * haste);
+      out.ay = (sy - c.vy) / (dt * haste);
+      out.cap = Math.max(out.cap, len(sx, sy) + 1);
+      return;
+    }
+    const top = out.cap;
+    let wx = p.vx + (spot.x - c.x) * 3;
+    let wy = p.vy + (spot.y - c.y) * 3;
+    const w = len(wx, wy);
+    if (w > top) {
+      wx *= top / w;
+      wy *= top / w;
+    }
+    out.ax = clamp((wx - c.vx) * 8, -accel, accel);
+    out.ay = clamp((wy - c.vy) * 8, -accel, accel);
+  }
+
+  /** The example's place in the view, kept while it still reads clear and stands off her, so it does not chase a shifting target. */
+  private heldSpot(c: Creature, stand: number): Vec2 {
+    const v = this.view;
+    const p = this.player;
+    const kept = this.enterSpots.get(c.id);
+    if (kept) {
+      const x = v.x + v.w * kept.x;
+      const y = v.y + v.h * kept.y;
+      if (
+        len(x - p.x, y - p.y) >= stand &&
+        this.readableAt(x, y, c.r * 1.08 + v.w * CARD_CLEAR.room)
+      ) {
+        return { x, y };
+      }
+    }
+    const q = this.readableSpot(c, stand);
+    this.enterSpots.set(c.id, { x: (q.x - v.x) / v.w, y: (q.y - v.y) / v.h });
+    return q;
+  }
+
+  /** The nearest place in view an example of `c`'s size reads clear and stands at least `stand` off her. */
+  private readableSpot(c: Creature, stand: number): Vec2 {
+    const p = this.player;
+    const v = this.view;
+    let best: Vec2 | undefined;
+    let near = Number.POSITIVE_INFINITY;
+    for (let i = 1; i < 12; i++) {
+      for (let j = 1; j < 16; j++) {
+        const x = v.x + (v.w * i) / 12;
+        const y = v.y + (v.h * j) / 16;
+        if (
+          len(x - p.x, y - p.y) < stand ||
+          !this.readableAt(x, y, c.r * 1.08 + v.w * CARD_CLEAR.room)
+        ) {
+          continue;
+        }
+        const d = len(x - c.x, y - c.y);
+        if (d < near) {
+          near = d;
+          best = { x, y };
+        }
+      }
+    }
+    if (best) {
+      return best;
+    }
+    const side = c.x >= p.x ? 1 : -1;
+    return { x: p.x + side * stand, y: p.y - v.h * 0.1 };
+  }
+
   private patrol(c: Creature, out: Steer): void {
     const d = this.stage.director;
     const p = this.player;
@@ -841,7 +1025,7 @@ export class Sim {
     const v = this.view;
     for (const c of this.creatures) {
       const def = c.species;
-      if (!c.alive || (def.minProgress ?? 0) <= 0 || this.introduced.has(def.id)) {
+      if (!c.alive || gateOf(this.stage, def) <= 0 || this.introduced.has(def.id)) {
         continue;
       }
       const inside = c.x > v.x && c.x < v.x + v.w && c.y > v.y && c.y < v.y + v.h;
@@ -1144,6 +1328,7 @@ export class Sim {
   }
 
   private announceThreats(): void {
+    const staged = STAGED.on && this.stage.director?.firsts;
     const gap = this.stage.director?.debutGap ?? TUNING.director.debutGap;
     if (this.time - this.lastDebut < (this.stage.director?.cardGap ?? gap)) {
       return;
@@ -1152,6 +1337,9 @@ export class Sim {
       this.stage.director?.cardDraft !== undefined &&
       (this.draftQuiet > 0 || this.pendingLevels > 0)
     ) {
+      return;
+    }
+    if (staged && (!this.cardOpen() || this.warningOn())) {
       return;
     }
     const twist = this.twist;
@@ -1168,22 +1356,109 @@ export class Sim {
       if ((c.species.minProgress ?? 0) > 0) {
         this.lastThreatDebut = this.time;
       }
+      if (firstOf(this.stage, c.species.id)) {
+        this.stagedDebuts.set(c.species.id, this.time);
+        this.stagedExamples.set(c.species.id, c.id);
+        this.lastCard = this.time;
+        this.enterSpots.clear();
+        const v = this.view;
+        this.enterSpots.set(c.id, { x: (c.x - v.x) / v.w, y: (c.y - v.y) / v.h });
+      }
       this.emit({ type: "threatDebut", id: c.id, species: c.species.id, x: c.x, y: c.y });
     }
+  }
+
+  /** A staged class card may show now: spaced from the last card and pick, no draft due, no first attack still on. */
+  cardOpen(): boolean {
+    return (
+      this.time - this.lastCard >= FIRST_GAP &&
+      this.time - this.lastPick >= CARD_AFTER_PICK &&
+      this.pendingLevels === 0 &&
+      this.phase === "feed" &&
+      !(this.threats?.firstTelling(this.time) ?? false)
+    );
+  }
+
+  /** Another warning is on: a hunter in view mid-tell, or the apex on its way. A class card does not start inside it. */
+  private warningOn(): boolean {
+    if (this.phase !== "feed") {
+      return true;
+    }
+    const v = this.view;
+    return this.creatures.some((c) => c.alive && c.telegraph > 0 && touchesView(v, c.x, c.y, c.r));
+  }
+
+  /** The example's body and the mark over it are clear of the thumbs and the HUD band. */
+  private readable(c: Creature): boolean {
+    return this.readableAt(c.x, c.y, c.r + this.view.w * CARD_CLEAR.edge);
+  }
+
+  /** A body of radius `r` at (x, y), with its mark over it, shows inset in the view, clear of the thumbs and the HUD band. */
+  private readableAt(x: number, y: number, r: number): boolean {
+    const v = this.view;
+    if (
+      !inView(v, x, y, r, v.w * CARD_CLEAR.inset) ||
+      underControl(v, this.controlZones, x, y, r)
+    ) {
+      return false;
+    }
+    const mark = y - r * CARD_CLEAR.mark;
+    const markH = v.h * CARD_CLEAR.markH;
+    return mark - markH >= v.y + v.h * CARD_CLEAR.hud;
+  }
+
+  /** Where `c` will be against the view `t` seconds on, at its velocity relative to the camera's drift. */
+  private readableAhead(c: Creature, t: number): boolean {
+    return this.readableAt(c.x + (c.vx - this.viewV.x) * t, c.y + (c.vy - this.viewV.y) * t, c.r);
   }
 
   private debutInView(only: ((c: Creature) => boolean) | null): Creature | undefined {
     const clear = this.stage.director?.debutClear ?? TUNING.director.debutClear;
     const v = this.view;
     const er = this.edibleRadius();
+    const staged = STAGED.on && !!this.stage.director?.firsts;
     for (const c of this.creatures) {
       const def = c.species;
+      const first = staged && firstOf(this.stage, def.id) !== undefined;
       const plan = this.debutPlan(def.id);
-      if (!c.alive || ((def.minProgress ?? 0) <= 0 && !plan) || this.seenThreats.has(def.id)) {
+      if (
+        !c.alive ||
+        ((def.minProgress ?? 0) <= 0 && !plan && !first) ||
+        this.seenThreats.has(def.id)
+      ) {
         continue;
       }
       if (only && !only(c)) {
         continue;
+      }
+      if (first) {
+        const held = this.director.preparedFirst(def.id);
+        const clearFor = this.readable(c) ? (this.readableSince.get(c.id) ?? this.time) : undefined;
+        if (clearFor === undefined) {
+          this.readableSince.delete(c.id);
+        } else {
+          this.readableSince.set(c.id, clearFor);
+        }
+        if (
+          (held !== undefined && held !== c.id) ||
+          c.r < this.edibleRadius() ||
+          c.r < this.player.r * ((firstOf(this.stage, def.id)?.ratio ?? 0) - FIRST_SAG) ||
+          clearFor === undefined ||
+          this.time - clearFor < CARD_CLEAR.look ||
+          !this.readableAhead(c, FIRST_SETTLE) ||
+          this.creatures.some(
+            (o) =>
+              o !== c &&
+              o.alive &&
+              o.species === def &&
+              o.r >= this.edibleRadius() &&
+              touchesView(v, o.x, o.y, o.r),
+          ) ||
+          (this.cardCheck !== null && !this.cardCheck(c))
+        ) {
+          continue;
+        }
+        return c;
       }
       if (plan && !this.debutReady(c, plan, er)) {
         continue;
@@ -1489,6 +1764,7 @@ export class Sim {
     const guide = this.phase === "feed" && this.stageThreats?.guide ? this.threatHost() : null;
     const feastBoss = this.feast?.open ? this.bossCreature() : undefined;
     const edibleR = feastBoss ? this.currentEdibleRadius() : 0;
+    const staging = STAGED.on && !!this.stage.director?.firsts;
     for (const c of this.creatures) {
       if (!c.alive) {
         continue;
@@ -1514,6 +1790,8 @@ export class Sim {
         out.ax = -c.vx * 3;
         out.ay = -c.vy * 3;
         out.cap = 1e6;
+      } else if (staging && this.settling(c)) {
+        this.stageEnter(c, out, dt);
       } else if (this.threats?.steer(c, this.threatHost(), dt)) {
         continue;
       } else if (!this.threats?.drive(c, this.threatHost(), dt, out)) {
@@ -1555,6 +1833,11 @@ export class Sim {
         }
         if (this.patrolling(c, ctx.safeR)) {
           this.patrol(c, out);
+        }
+        if (staging && this.director.withdrawing(c)) {
+          this.stageWithdraw(c, out);
+        } else if (staging && this.stageEntering(c)) {
+          this.stageEnter(c, out, dt);
         }
       }
       if (isBossPart(c.species) || isApex(c.species)) {
@@ -4094,6 +4377,23 @@ export class Sim {
 
   consumeLevel(): void {
     this.pendingLevels = Math.max(0, this.pendingLevels - 1);
+    this.lastPick = this.time;
+  }
+
+  /** A staged class card showed moments ago: a level-up draft due now waits, banked, until it has been read. */
+  cardHold(): boolean {
+    return (
+      STAGED.on && !!this.stage.director?.firsts && this.time - this.lastCard < PICK_AFTER_CARD
+    );
+  }
+
+  /** The announced example of a staged class while the class's other red members are held out of view. */
+  heldExample(speciesId: string): number | undefined {
+    const at = this.stagedDebuts.get(speciesId);
+    if (at === undefined || this.time - at >= FIRST_HOLD || this.threats?.firstRead(speciesId)) {
+      return undefined;
+    }
+    return this.stagedExamples.get(speciesId);
   }
 
   applyMutation(id: string): void {
@@ -4177,10 +4477,14 @@ export class Sim {
     }
   }
 
+  /** Places a creature by hand; a staged class placed this way counts as already introduced. */
   debugSpawn(speciesId: string, x: number, y: number, r?: number): Creature {
     const def = speciesById(speciesId);
     if (!def) {
       throw new Error(`Unknown species ${speciesId}`);
+    }
+    if (firstOf(this.stage, def.id)) {
+      this.seenThreats.add(def.id);
     }
     const c = this.spawnCreature(def, x, y, r ?? bodyRadius(def), 0);
     this.placed.add(c.id);
@@ -4379,7 +4683,11 @@ export class Sim {
         debuted: this.seenThreats,
         firstTellClear: (id) => this.firstTellClear(id),
         unannounced: (id) =>
-          (this.director.resident(id) && !this.seenThreats.has(id)) || this.director.guarded(id),
+          ((this.director.resident(id) || firstOf(this.stage, id) !== undefined) &&
+            !this.seenThreats.has(id)) ||
+          this.director.guarded(id),
+        debutAt: (id) => this.stagedDebuts.get(id),
+        firstExample: (id) => this.heldExample(id),
         calm: (c) => this.director.harmless(c),
         quiet: (c) => this.director.quiet(c),
         veiled: (c) => this.veiled(c),
@@ -4465,6 +4773,9 @@ export class Sim {
       cardHeld: (id) => this.cardHeld(id),
       time: this.time,
       introduced: this.introduced,
+      cardAt: this.lastCard,
+      cardOpen: STAGED.on && !!this.stage.director?.firsts && this.cardOpen(),
+      held: (id) => this.heldExample(id),
       spared: this.feast ? (id) => this.feast?.has(id) ?? false : undefined,
       shown: (c) => this.clearlyShown(c),
       callHunter: this.threats ? () => this.threats?.takeCall() : undefined,

@@ -71,3 +71,8 @@ export function placeMark(i: MarkInput): MarkSpot | null {
   const side = order.find(clear);
   return side ? { ...at(side), side } : null;
 }
+
+/** Whether a "!" shows this frame: it blinks, except over the body a class card is naming, where it holds steady through the read. */
+export function markShown(age: number, naming: boolean): boolean {
+  return naming || Math.sin(age * 30) > -0.3;
+}
