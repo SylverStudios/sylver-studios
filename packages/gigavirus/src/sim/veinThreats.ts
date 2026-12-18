@@ -1,7 +1,14 @@
 import type { Steer } from "./behaviors.ts";
 import type { HitCredit } from "./events.ts";
 import { len, wrapAngle } from "./math.ts";
-import { clearOfControls, CommitSlots, inView, ThreatGate, underControl } from "./threatGate.ts";
+import {
+  clearOfControls,
+  CommitSlots,
+  inView,
+  ThreatGate,
+  touchesView,
+  underControl,
+} from "./threatGate.ts";
 import type {
   CoverNumbers,
   RailSource,
@@ -21,6 +28,7 @@ import {
   veinTelling,
 } from "./veinBehaviors.ts";
 import { VeinDispatch } from "./veinDispatch.ts";
+import { VeinFlank } from "./veinFlank.ts";
 import { VEIN_EXIT, veinExitClear, veinHeldReaches, veinReact, veinTell } from "./veinExit.ts";
 import { VEIN_LANES, VeinLanes } from "./veinLanes.ts";
 
@@ -148,6 +156,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
   );
   readonly lanes = new VeinLanes();
   readonly dispatch = new VeinDispatch();
+  readonly flank = new VeinFlank();
   private readonly steered = new Set<number>();
   private readonly slots = new CommitSlots(VEIN_SLOTS);
   private readonly tells = new Map<number, number>();
@@ -180,6 +189,13 @@ export class VeinThreats implements StageThreats, ThreatReader {
     this.steered.clear();
     this.steered.add(this.lanes.sentryId);
     this.steered.add(this.lanes.rollerId);
+    this.flank.update(
+      host,
+      host.flank === true,
+      this.contested(host),
+      (id) => this.steered.has(id) || this.dispatch.owns(id) || this.dispatch.held(id),
+    );
+    this.steered.add(this.flank.hunterId);
     this.dispatch.update(
       host,
       this.attacking(host),
@@ -199,10 +215,31 @@ export class VeinThreats implements StageThreats, ThreatReader {
     return false;
   }
 
+  /** A live committed pattern a flank must not start over: a released attack in play, or a tell she can see. */
+  private contested(host: ThreatHost): boolean {
+    for (const id of this.tells.keys()) {
+      const c = host.byId(id);
+      if (!c?.alive) {
+        continue;
+      }
+      if (veinTelling(c) ? touchesView(host.view, c.x, c.y, c.r) : veinCommitted(c)) {
+        return true;
+      }
+    }
+    return this.groups.size > 0 && [...this.groups.values()].some((g) => g.firedAt !== undefined);
+  }
+
   guide(c: Creature, host: ThreatHost, out: Steer): void {
+    if (this.flank.guide(c, host, out)) {
+      return;
+    }
     if (!this.dispatch.guide(c, host, out)) {
       this.lanes.guide(c, host, out);
     }
+  }
+
+  holdsHeading(c: Creature): boolean {
+    return this.flank.steers(c);
   }
 
   tracked(c: Creature, host: ThreatHost): boolean {
@@ -247,7 +284,11 @@ export class VeinThreats implements StageThreats, ThreatReader {
 
   admitAlert(c: Creature, host: ThreatHost): boolean {
     const t = host.time;
-    if (this.dispatch.held(c.id) || (host.active && host.player.r >= VEIN_THREAT.release)) {
+    if (
+      this.dispatch.held(c.id) ||
+      this.flank.holds(c.id) ||
+      (host.active && host.player.r >= VEIN_THREAT.release)
+    ) {
       return false;
     }
     if (!this.slots.ready(t)) {
@@ -298,6 +339,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
       this.groups.set(c.id, { start: t, firedAt: undefined, shots: new Set() });
     }
     this.metrics.starts++;
+    this.flank.alerted(c);
     return true;
   }
 
@@ -392,6 +434,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
   recue(time: number): void {
     this.gate.recue(time);
     this.recuedAt = time;
+    this.flank.recue(time);
     this.full.clear();
   }
 
@@ -402,6 +445,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
   forget(id: number): void {
     this.lanes.forget(id);
     this.dispatch.forget(id);
+    this.flank.forget(id);
     this.gate.forget(id);
     this.tells.delete(id);
     this.released.delete(id);
@@ -579,6 +623,7 @@ export class VeinThreats implements StageThreats, ThreatReader {
       return false;
     }
     this.released.set(c.id, host.time);
+    this.flank.teach(c.species.id);
     this.owed.delete(c.id);
     const g = this.groups.get(c.id);
     if (g && g.firedAt === undefined) {

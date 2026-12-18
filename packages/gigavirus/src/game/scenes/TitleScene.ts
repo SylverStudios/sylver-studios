@@ -3,7 +3,7 @@ import { STAGES } from "../../sim/stages.ts";
 import { DishBackground } from "../render/background.ts";
 import { affordableGenes } from "../../sim/meta/genes.ts";
 import { FEATS } from "../../sim/meta/feats.ts";
-import { activeModifiers } from "../../sim/meta/resistance.ts";
+import { activeModifiers, resistanceRule } from "../../sim/meta/resistance.ts";
 import { strainById } from "../../sim/meta/strains.ts";
 import { run } from "../run.ts";
 import { services } from "../services.ts";
@@ -83,6 +83,12 @@ function resText(level: number, hint: boolean): string {
   const dna = `DNA x${(1 + 0.25 * level).toFixed(2)}`;
   if (!latest) {
     return "";
+  }
+  const rule = resistanceRule(level);
+  if (rule) {
+    const also = mods.filter((m) => m.level !== level).map((m) => m.modifier);
+    also.push(latest.modifier);
+    return `R${level} ${rule.name.toUpperCase()} - ${rule.text} First in ${rule.stageName}. Also: ${also.join(", ")}. ${dna}`;
   }
   return mods.length === 1
     ? `${latest.modifier}. ${dna}`

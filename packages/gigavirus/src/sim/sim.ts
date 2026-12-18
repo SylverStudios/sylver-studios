@@ -19,6 +19,7 @@ import type { HitCredit, SimEvent } from "./events.ts";
 import { approachAngle, clamp, clamp01, len, TAU, wrapAngle } from "./math.ts";
 import { applyRunMods, NEUTRAL_MODS } from "./meta/modifiers.ts";
 import type { RunModifiers } from "./meta/modifiers.ts";
+import { resistanceRuleOn, stageHunterBias } from "./meta/resistance.ts";
 import { newMutationState } from "./mutationState.ts";
 import type { MutationState, VirionState } from "./mutationState.ts";
 import { mutationById, rollDraft, rollEvolutions } from "./mutations.ts";
@@ -1611,7 +1612,8 @@ export class Sim {
       !SELF_HEADING.has(c.species.behavior) &&
       !isBossPart(c.species) &&
       !isApex(c.species) &&
-      !this.threats?.holdsHeading(c)
+      !this.threats?.holdsHeading(c) &&
+      !(this.stageThreats?.holdsHeading?.(c) ?? false)
     ) {
       const s2 = len(c.vx, c.vy);
       if (s2 > 6) {
@@ -3520,7 +3522,14 @@ export class Sim {
     h.graceR = this.graceRadius();
     h.active = this.phase === "feed" && p.alive;
     h.armed = p.alive && this.fighting();
+    h.lastCard = this.lastThreatDebut;
+    h.flank = this.flankOn;
     return h;
+  }
+
+  /** Resistance R2's Flanker plays in this stage for this run. */
+  get flankOn(): boolean {
+    return resistanceRuleOn(this.mods.resistance, "flanker", this.stage.id);
   }
 
   private compact(): void {
@@ -3551,7 +3560,7 @@ export class Sim {
       progress: this.progress(),
       view: this.view,
       bossActive: this.phase === "boss",
-      hunterBias: this.mods.hunterBias,
+      hunterBias: stageHunterBias(this.mods, this.stage.id),
       capOf: this.threats ? (def) => dishCap(def.id) : undefined,
       graceR: this.graceRadius(),
       graceHold: this.inGraceWindow(),

@@ -411,6 +411,29 @@ export function veinPrime(c: Creature): void {
   }
 }
 
+/** A hunter drifting free, with no attack, rest or cooldown under way: its ordinary pre-alert approach. */
+export function veinFree(c: Creature): boolean {
+  switch (c.species.behavior) {
+    case "alertChase":
+      return c.mode === AC_DRIFT;
+    case "lunger":
+      return c.mode === LG_WANDER && c.timer2 <= 0;
+    default:
+      return false;
+  }
+}
+
+/** A flank that lost its read settles where it is and waits out its normal recovery. */
+export function veinSettle(c: Creature): void {
+  const p = c.species.params;
+  if (c.species.behavior === "alertChase" && c.mode === AC_DRIFT) {
+    c.mode = AC_REST;
+    c.timer = p.restTime ?? 1.5;
+  } else if (c.species.behavior === "lunger" && c.mode === LG_WANDER) {
+    c.timer2 = Math.max(c.timer2, p.restTime ?? 0.8);
+  }
+}
+
 export function veinRecovering(c: Creature): boolean {
   return c.species.behavior === "lunger" && c.mode === LG_RECOVER;
 }

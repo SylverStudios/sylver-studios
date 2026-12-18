@@ -44,6 +44,10 @@ export interface ThreatHost {
   touch?: boolean;
   bossOwns(id: number): boolean;
   debuted?: ReadonlySet<string>;
+  /** When the latest class card showed. */
+  lastCard?: number;
+  /** Resistance R2's Flanker is on in this stage for this run. */
+  flank?: boolean;
   /** Whether a class's first tell may start now, clear of the last announcement. */
   firstTellClear?(speciesId: string): boolean;
   unannounced?(speciesId: string): boolean;
@@ -103,6 +107,8 @@ export interface StageThreats {
   releaseTell?(c: Creature, host: ThreatHost): boolean;
   credit?(c: Creature, host: ThreatHost): HitCredit;
   guide?(c: Creature, host: ThreatHost, out: Steer): void;
+  /** A body whose facing this stage's threats turn themselves, not to its travel. */
+  holdsHeading?(c: Creature): boolean;
   railSources(host: ThreatHost): Array<RailSource>;
   recue(time: number): void;
   updateBudgets(reversal: number): void;
