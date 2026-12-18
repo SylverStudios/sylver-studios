@@ -1204,6 +1204,48 @@
     "loop": false
   },
   {
+    "key": "body.mut.payload",
+    "file": "body.mut.payload.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "body.mut.rush",
+    "file": "body.mut.rush.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 2,
+    "fps": 0,
+    "loop": false,
+    "bodyRadius": 21
+  },
+  {
+    "key": "fx.payload.ripple",
+    "file": "fx.payload.ripple.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 8,
+    "fps": 20,
+    "loop": false
+  },
+  {
+    "key": "fx.payload.flip",
+    "file": "fx.payload.flip.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 4,
+    "fps": 16,
+    "loop": false
+  },
+  {
     "key": "body.mut.lysis",
     "file": "body.mut.lysis.png",
     "type": "sheet",
@@ -1363,6 +1405,26 @@
   {
     "key": "icon.mut.fever",
     "file": "icon.mut.fever.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.payload",
+    "file": "icon.mut.payload.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "icon.mut.rush",
+    "file": "icon.mut.rush.png",
     "type": "image",
     "frameWidth": 32,
     "frameHeight": 32,
