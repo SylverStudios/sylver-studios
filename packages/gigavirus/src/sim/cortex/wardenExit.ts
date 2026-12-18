@@ -123,6 +123,7 @@ function wardenWorld(
   top: number = host.playerTopSpeed,
 ): ExitWorld {
   const reach = host.playerTopSpeed * 1.5 * end + host.playerR;
+  const life = host.mods?.hazardLifeMult ?? 1;
   const bodies: Array<Creature> = [];
   const webs: Array<Creature> = [];
   host.forEachCreature((o) => {
@@ -160,7 +161,10 @@ function wardenWorld(
         return true;
       }
       for (const o of bodies) {
-        if ((t > EXIT.max && o.species.params.speed > 0) || (o.species.hazard && t >= o.lifetime)) {
+        if (
+          (t > EXIT.max && o.species.params.speed > 0) ||
+          (o.species.hazard && t >= o.lifetime * life)
+        ) {
           continue;
         }
         const tb = o.species.hazard ? t : Math.min(t, WARDEN_EXIT.bodyCoast);
