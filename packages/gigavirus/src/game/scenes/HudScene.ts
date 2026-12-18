@@ -9,7 +9,7 @@ import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
 import { planBankedPips } from "../ui/bankedPips.ts";
 import { CardBand } from "../ui/cardBand.ts";
-import { placeMark } from "../ui/markPlace.ts";
+import { markShown, placeMark } from "../ui/markPlace.ts";
 import type { MarkInput, MarkSide, MarkSpot } from "../ui/markPlace.ts";
 import { guardCard, planAgainstPath, planClearOf, popScale } from "../ui/threatCard.ts";
 import { placeToast, toastCovers } from "../ui/toastPlace.ts";
@@ -1362,10 +1362,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
       }
       m.side = p.side;
       m.text.setPosition(Math.round(p.x), Math.round(p.y - bounce));
-      m.text.setVisible(Math.sin(m.age * 30) > -0.3);
+      m.text.setVisible(markShown(m.age, this.readingCard(m.id)));
       this.marks[w++] = m;
     }
     this.marks.length = w;
+  }
+
+  /** The class card for this body is up: its "!" holds steady instead of blinking, so the name has one body to point at. */
+  private readingCard(id: number): boolean {
+    return this.cardId === id && this.threatCard.length > 0;
   }
 
   /**
