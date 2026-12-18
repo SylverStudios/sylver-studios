@@ -38,7 +38,23 @@ export type TrackedSim = Pick<
   | "picked"
   | "stacks"
   | "creatureById"
+  | "procs"
 >;
+
+/** The stage's proc log as one telemetry row: the whole stage, then the feed phase alone. */
+function procsRow(sim: TrackedSim, final: boolean): EventFields["procs"] {
+  const all = sim.procs.snapshot();
+  const feed = sim.procs.feedSnapshot();
+  return {
+    ...all,
+    feedCards: feed.cards,
+    feedChainRule: feed.chainRule,
+    feedMeals: feed.meals,
+    feedDepth: feed.depth,
+    feedShadow: feed.shadow,
+    final,
+  };
+}
 
 /** Sim seconds between `sample` events. */
 export const SAMPLE_EVERY = 3;
@@ -643,12 +659,14 @@ export class PlaytestTracker {
     this.endBand(sim, result);
     this.attacks.closeAll(sim);
     this.open = false;
+    this.emit("procs", procsRow(sim, true));
     this.emit("stageEnd", this.summary(sim, result));
   }
 
   /** Sends the open stage's summary so far (the page is being hidden and may never return). */
   part(sim: TrackedSim): void {
     if (this.open) {
+      this.emit("procs", procsRow(sim, false));
       this.emit("stagePart", this.summary(sim, "open"));
     }
   }
