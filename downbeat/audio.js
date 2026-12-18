@@ -40,17 +40,24 @@ export function createSound() {
     score.stop();
   }
 
-  function start(elapsedMs = 0) {
+  function start(elapsedMs = 0, reentry = false) {
     stop();
-    const lead = 0.075;
-    fallbackOrigin = performance.now() + lead * 1000 - elapsedMs;
+    const eighth = BEAT_MS / 2;
+    const tick = Math.ceil(elapsedMs / eighth - 1e-7);
+    const firstBeat = tick * eighth;
+    const pickup = reentry ? [firstBeat - BEAT_MS, firstBeat - eighth] : [];
+    const lead = 75 + (reentry ? elapsedMs - pickup[0] : 0);
+    fallbackOrigin = performance.now() + lead - elapsedMs;
     if (!score || ctx.state !== "running") {
-      return;
+      return pickup;
     }
     running = true;
-    origin = ctx.currentTime + lead - elapsedMs / 1000;
-    const nextBar = Math.ceil(elapsedMs / (BEAT_MS * 4) - 1e-7) * (BEAT_MS * 4);
-    score.start(origin + nextBar / 1000);
+    origin = ctx.currentTime + (lead - elapsedMs) / 1000;
+    score.start(origin + firstBeat / 1000, tick);
+    pickup.forEach((at, index) => {
+      cue("count", at, { step: index === 0 ? 1 : 3, percussive: true });
+    });
+    return pickup;
   }
 
   function elapsed(now) {

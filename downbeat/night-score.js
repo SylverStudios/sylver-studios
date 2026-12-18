@@ -136,12 +136,12 @@
         nextTime += 30 / bpm;
       }
     }
-    function start(at) {
+    function start(at, startTick = 0) {
       if (destroyed) throw new Error("NightScore has been destroyed");
       if (running) return;
       running = true;
       nextTime = time(at);
-      tick = 0;
+      tick = startTick;
       schedule();
       if (!offline) timer = setInterval(schedule, 25);
     }
@@ -190,6 +190,7 @@
       old.gain.setValueAtTime(1, at);
       old.gain.linearRampToValueAtTime(0, at + 0.012);
       bus = makeBus();
+      if (!offline) setTimeout(() => old.disconnect(), (at - ctx.currentTime) * 1000 + 20);
     }
     function setMuted(muted) {
       master.gain.cancelScheduledValues(ctx.currentTime);

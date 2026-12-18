@@ -39,6 +39,8 @@ let notice = null;
 let finishAt = null;
 let liveReady = false;
 let pauseAt = null;
+let pickup = [];
+let pickupTicks = 0;
 
 function clamp(value, low = 0, high = 1) {
   return Math.min(high, Math.max(low, value));
@@ -562,6 +564,13 @@ function render(presentMs = 0) {
   if (!game) {
     return;
   }
+  if (pauseAt !== null) {
+    for (const cue of view.cues) {
+      if (cue.signal === "tap") {
+        cue.signal = "wait";
+      }
+    }
+  }
   const current = view.cues.find((cue) => !cue.optional) ?? view.cues[0];
   sparks(view, frames, current);
   for (const cue of view.cues) {
@@ -573,36 +582,52 @@ function render(presentMs = 0) {
     arc(current, view, frames);
   }
   displayStatus(view);
-}
-
-function scheduleCount(cue, time) {
-  const steps = cue.dueMs <= 4 * BEAT_MS + 1 ? 4 : 1;
-  for (let i = 0; i < steps; i++) {
-    const at = cue.dueMs - (steps === 1 ? 0.5 : 4 - i) * BEAT_MS;
-    if (at >= time - 35) {
-      audio.cue("count", at, { step: steps === 1 ? 3 : i, percussive: steps === 4 });
+  if (pauseAt !== null) {
+    rect(0, 53, W, H - 53, "#160f2778");
+    rect(671, 460, 222, 48, "#1d1528");
+    words("REJOINING", 686, 484, 16, "#f4dcc5", "left");
+    for (let i = 0; i < 2; i++) {
+      const x = 812 + i * 26;
+      rect(x, 475, 18, 18, i < pickupTicks ? "#ffce81" : "#66516c");
     }
   }
 }
 
+function scheduleCue(cue, floor) {
+  if (cue.kind === "guard") {
+    const steps = cue.dueMs <= 4 * BEAT_MS + 1 ? 4 : 1;
+    for (let i = 0; i < steps; i++) {
+      const at = cue.dueMs - (steps === 1 ? 0.5 : 4 - i) * BEAT_MS;
+      if (at >= floor) {
+        audio.cue("count", at, { step: steps === 1 ? 3 : i, percussive: steps === 4 });
+      }
+    }
+  } else if (cue.kind === "echo") {
+    for (const step of [1, 2]) {
+      const at = (cue.bornMs ?? cue.ms) + BEAT_MS * step * 0.25;
+      if (at >= floor) {
+        audio.cue("count", at, { step });
+      }
+    }
+  } else if (cue.fillIndex === 1 && cue.fillTotal > 1 && cue.dueMs - BEAT_MS * 0.5 >= floor) {
+    audio.cue("count", cue.dueMs - BEAT_MS * 0.5, { step: 3 });
+  }
+}
+
+const roleSounds = {
+  guard: "tank",
+  heal: "healer",
+  echo: "healer",
+  break: "archer",
+  weapon: "archer",
+};
+
 function drain() {
   const items = game.eventsFrom(cursor);
   cursor += items.length;
-  const roles = {
-    guard: "tank",
-    heal: "healer",
-    echo: "healer",
-    break: "archer",
-    weapon: "archer",
-  };
   for (const item of items) {
-    if (item.type === "cue" && !manual && item.kind === "guard") {
-      scheduleCount(item, game.view().ms);
-    } else if (item.type === "cue" && !manual && item.kind === "echo") {
-      audio.cue("count", item.ms + BEAT_MS * 0.25, { step: 1 });
-      audio.cue("count", item.ms + BEAT_MS * 0.5, { step: 2 });
-    } else if (item.type === "cue" && !manual && item.fillIndex === 1 && item.fillTotal > 1) {
-      audio.cue("count", item.dueMs - BEAT_MS * 0.5, { step: 3 });
+    if (item.type === "cue" && !manual) {
+      scheduleCue(item, game.view().ms - 35);
     } else if (item.type === "input" && item.accepted) {
       if (notice?.actor === item.actor) {
         notice = null;
@@ -610,7 +635,7 @@ function drain() {
       if (!manual) {
         const at =
           item.offsetMs <= 1e-7 ? item.ms - item.offsetMs : item.ms - item.offsetMs + BEAT_MS / 4;
-        audio.cue(roles[item.kind], at, { grade: item.grade });
+        audio.cue(roleSounds[item.kind], at, { grade: item.grade });
       }
     } else if (
       item.type === "input" &&
@@ -639,13 +664,18 @@ function drain() {
 }
 
 function tick(now, run) {
-  if (run !== generation || !game || manual) {
+  if (run !== generation || !game || manual || document.hidden) {
     return;
   }
-  if (pauseAt !== null) {
+  const elapsed = audio.elapsed(now);
+  if (pauseAt !== null && elapsed < pauseAt) {
+    pickupTicks = pickup.filter((at) => at <= elapsed).length;
+    render();
+    requestAnimationFrame((time) => tick(time, run));
     return;
   }
-  game.advance(audio.elapsed(now));
+  pauseAt = null;
+  game.advance(elapsed);
   drain();
   if (game.view().phase === "playing") {
     render();
@@ -659,6 +689,32 @@ function tick(now, run) {
     }
   }
   requestAnimationFrame((time) => tick(time, run));
+}
+
+function startClock(elapsed = 0, reentry = false) {
+  const run = ++generation;
+  const unlocked = audio.unlock();
+  const timeout = new Promise((resolve) => {
+    window.setTimeout(resolve, 200);
+  });
+  void Promise.race([unlocked, timeout]).then(() => {
+    if (run !== generation || !game || document.hidden) {
+      return;
+    }
+    const previouslyScheduled = cursor > 0;
+    pickup = audio.start(elapsed, reentry);
+    liveReady = true;
+    drain();
+    if (reentry && previouslyScheduled) {
+      for (const cue of game.view().cues) {
+        scheduleCue(cue, elapsed + 1e-5);
+        if (cue.armed && cue.resolveMs > elapsed) {
+          audio.cue(roleSounds[cue.kind], cue.resolveMs, { grade: cue.grade });
+        }
+      }
+    }
+    requestAnimationFrame((now) => tick(now, run));
+  });
 }
 
 function showSummary() {
@@ -702,6 +758,7 @@ function showButtons(view) {
 
 function startFight(options, test = false) {
   generation++;
+  audio.stop();
   manual = test;
   config = { ...options };
   game = createFight(config);
@@ -710,6 +767,7 @@ function startFight(options, test = false) {
   finishAt = null;
   liveReady = false;
   pauseAt = null;
+  pickupTicks = 0;
   reactions = [];
   $("menu").hidden = true;
   $("summary").hidden = true;
@@ -717,24 +775,12 @@ function startFight(options, test = false) {
   $("legend").hidden = true;
   showButtons(game.view());
   if (test) {
-    audio.stop();
     drain();
+  } else if (document.hidden) {
+    pauseAt = 0;
   } else {
     document.querySelector(":focus")?.blur?.();
-    const run = generation;
-    const unlocked = audio.unlock();
-    const timeout = new Promise((resolve) => {
-      window.setTimeout(resolve, 200);
-    });
-    void Promise.race([unlocked, timeout]).then(() => {
-      if (run !== generation || !game) {
-        return;
-      }
-      audio.start();
-      liveReady = true;
-      drain();
-      requestAnimationFrame((now) => tick(now, run));
-    });
+    startClock();
   }
   render();
 }
@@ -744,6 +790,7 @@ function showMenu() {
   audio.stop();
   game = null;
   manual = false;
+  liveReady = false;
   pauseAt = null;
   reactions = [];
   $("menu").hidden = false;
@@ -778,7 +825,7 @@ function playKey(key) {
   if (!game || pauseAt !== null || game.view().phase !== "playing") {
     return false;
   }
-  if (!manual && !liveReady) {
+  if (!manual && (!liveReady || document.hidden)) {
     return false;
   }
   if (!manual) {
@@ -843,31 +890,23 @@ window.addEventListener("keydown", (event) => {
 });
 window.addEventListener("resize", () => render());
 document.addEventListener("visibilitychange", () => {
-  if (!game || manual || !liveReady || game.view().phase !== "playing") {
+  if (!game || manual) {
     return;
   }
-  if (document.hidden && pauseAt === null) {
-    game.advance(audio.elapsed(performance.now()));
-    drain();
-    if (game.view().phase !== "playing") {
-      return;
+  if (document.hidden) {
+    generation++;
+    liveReady = false;
+    if (game.view().phase === "playing") {
+      pauseAt ??= game.view().ms;
+      pickupTicks = 0;
     }
-    pauseAt = game.view().ms;
     audio.stop();
-  } else if (!document.hidden && pauseAt !== null) {
-    const elapsed = pauseAt;
-    pauseAt = null;
-    audio.start(elapsed);
-    for (const cue of game.view().cues) {
-      if (cue.armed && cue.resolveMs >= elapsed) {
-        audio.cue(cue.optional ? "archer" : cue.actor, cue.resolveMs, { grade: cue.grade });
-      }
-      if (cue.kind === "guard") {
-        scheduleCount(cue, elapsed);
-      }
-    }
-    const run = ++generation;
-    requestAnimationFrame((now) => tick(now, run));
+  } else if (pauseAt !== null && !liveReady) {
+    render();
+    startClock(pauseAt, true);
+  } else if (game.view().phase !== "playing" && $("summary").hidden) {
+    render(650);
+    showSummary();
   }
 });
 

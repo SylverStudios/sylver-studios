@@ -37,4 +37,6 @@ At 116 BPM, one beat is approximately 517 ms. The live judge accepts a matching 
 
 An early tap leaves the key hollow and reinforces **Wait**. Repeated stray presses also hold **Wait** until you stop tapping briefly. A matching accepted tap shows a check and **Locked** until its musical resolution.
 
+Switching tabs pauses the fight. On return, two pickup ticks play while the arena is still paused, then the score continues on the same eighth-note grid. With sound off, the two pickup lights provide the same warning.
+
 `night-sprites.js` is the project’s original pixel kit (SLOP-39); `night-score.js` is its original Web Audio score (SLOP-40). The export inlines both.

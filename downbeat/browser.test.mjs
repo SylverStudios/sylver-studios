@@ -84,6 +84,16 @@ test(
         assert.ok(!result.exceptionDetails, result.exceptionDetails?.exception?.description);
         return result.result.value;
       };
+      const until = async (expression, message) => {
+        const deadline = Date.now() + 5500;
+        while (Date.now() < deadline) {
+          if (await evaluate(expression)) {
+            return;
+          }
+          await delay(15);
+        }
+        assert.fail(message);
+      };
       const capture = async (name) => {
         const output = process.env.DOWNBEAT_SCREENSHOTS;
         if (!output) {
@@ -121,10 +131,15 @@ test(
       const create = NightScore.create;
       window.trace = [];
       window.mixPeak = 0;
+      window.scoreLifecycle = [];
       window.NightScore = { create(options) {
         const monitor = options.context.createAnalyser();
         monitor.connect(options.destination);
         const samples = new Float32Array(monitor.fftSize);
+        window.outputPeak = () => {
+          monitor.getFloatTimeDomainData(samples);
+          return samples.reduce((peak, value) => Math.max(peak, Math.abs(value)), 0);
+        };
         const sample = () => {
           monitor.getFloatTimeDomainData(samples);
           for (const value of samples) mixPeak = Math.max(mixPeak, Math.abs(value));
@@ -134,7 +149,12 @@ test(
         const score = create({ ...options, destination: monitor });
         return {
           ...score,
-          start(at) { trace.push(["start", at, options.context.currentTime]); return score.start(at); },
+          start(at, tick = 0) {
+            trace.push(["start", at, options.context.currentTime, { tick }]);
+            scoreLifecycle.push("start");
+            return score.start(at, tick);
+          },
+          stop(at) { scoreLifecycle.push("stop"); return score.stop(at); },
           cue(name, at, detail) { trace.push([name, at, options.context.currentTime, detail]); return score.cue(name, at, detail); }
         };
       } };
@@ -197,6 +217,114 @@ test(
         peak > 0.02 && peak < 0.98,
         `live mix is audible without full-scale samples (peak ${peak})`,
       );
+
+      const { targetId: otherTab } = await send("Target.createTarget", {
+        url: "about:blank",
+        background: true,
+      });
+      await until("playtest.state().ms >= 3185", "live fight reaches the reported switch point");
+      await send("Target.activateTarget", { targetId: otherTab });
+      await until("document.hidden", "another real tab hides the game");
+      const paused = await evaluate("playtest.state().ms");
+      await delay(145);
+      assert.equal(await evaluate("playtest.state().ms"), paused);
+      assert.ok(
+        (await evaluate("outputPeak()")) < 0.001,
+        "the hidden score has no audible stale notes",
+      );
+      await send("Target.activateTarget", { targetId: tab.id });
+      await until(
+        "!document.hidden && scoreLifecycle.length === 3",
+        "one score restarts on tab return",
+      );
+      const resumed = await evaluate(`(() => {
+        const index = trace.findLastIndex(note => note[0] === "start");
+        return trace.slice(index, index + 3);
+      })()`);
+      const expectedBeat = Math.ceil(paused / (live.beatMs / 2) - 1e-7);
+      assert.equal(
+        resumed[0][3].tick,
+        expectedBeat,
+        "the score retains its absolute phrase position",
+      );
+      assert.deepEqual(
+        resumed.slice(1).map((note) => note[3].step),
+        [1, 3],
+      );
+      assert.ok(Math.abs(resumed[0][1] - resumed[1][1] - live.beatMs / 1000) < 1e-6);
+      assert.ok(Math.abs(resumed[0][1] - resumed[2][1] - live.beatMs / 2000) < 1e-6);
+      await delay(115);
+      assert.equal(
+        await evaluate("playtest.state().ms"),
+        paused,
+        "the audible pickup does not advance gameplay",
+      );
+      assert.equal(await evaluate('playtest.press("w")'), false);
+      await capture("16-rejoining");
+      await send("Target.activateTarget", { targetId: otherTab });
+      await until("document.hidden", "switching away again cancels the first pickup");
+      assert.equal(await evaluate("playtest.state().ms"), paused);
+      await evaluate('document.getElementById("sound").click()');
+      await send("Target.activateTarget", { targetId: tab.id });
+      await until(
+        "!document.hidden && scoreLifecycle.length === 5",
+        "only one muted pickup starts",
+      );
+      assert.equal(await evaluate("playtest.state().ms"), paused);
+      await delay(250);
+      assert.ok((await evaluate("outputPeak()")) < 0.001, "pickup respects mute");
+      await until(
+        `playtest.state().ms >= ${paused + 100}`,
+        "the fight advances after the muted visual pickup",
+      );
+      assert.deepEqual(await evaluate("scoreLifecycle"), [
+        "start",
+        "stop",
+        "start",
+        "stop",
+        "start",
+      ]);
+      assert.ok((await evaluate("outputPeak()")) < 0.001, "the resumed groove stays muted");
+      await evaluate('document.getElementById("sound").click()');
+      await until("outputPeak() > .02", "unmuting restores the same active score");
+      assert.equal(await evaluate('scoreLifecycle.filter(x => x === "start").length'), 3);
+
+      await evaluate("playtest.reset({ seed: 42, humans: 1, manual: false })");
+      await until(
+        `(() => {
+        const state = playtest.state();
+        return state.cues[0]?.signal === "tap" && state.ms < state.cues[0].dueMs && playtest.press("w");
+      })()`,
+        "the fresh live guard is locked before contact",
+      );
+      await send("Target.activateTarget", { targetId: otherTab });
+      await until("document.hidden", "the armed hit is paused before its contact");
+      const armed = await evaluate("playtest.state()");
+      assert.equal(armed.cues[0].armed, true);
+      assert.equal(
+        armed.events.some((event) => event.type === "hit" && event.kind === "guard"),
+        false,
+      );
+      await delay(170);
+      assert.ok(
+        (await evaluate("outputPeak()")) < 0.001,
+        "the old armed accent cannot play on its canceled bus",
+      );
+      const mark = await evaluate("trace.length");
+      await send("Target.activateTarget", { targetId: tab.id });
+      await until(
+        'playtest.state().events.some(event => event.type === "hit" && event.kind === "guard")',
+        "the requeued armed hit resolves",
+      );
+      const requeued = await evaluate(`trace.slice(${mark}).filter(note => note[0] === "tank")`);
+      assert.equal(requeued.length, 1, "exactly one guard accent is requeued");
+      const afterResume = await evaluate("playtest.state()");
+      const guardHits = afterResume.events.filter(
+        (event) => event.type === "hit" && event.kind === "guard",
+      );
+      assert.equal(guardHits.length, 1);
+      assert.equal(guardHits[0].ms, armed.cues[0].resolveMs);
+      await send("Target.closeTarget", { targetId: otherTab });
 
       const approach = await evaluate(`(() => {
       const drawText = CanvasRenderingContext2D.prototype.fillText;
