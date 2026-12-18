@@ -1059,6 +1059,79 @@ describe("the Colony feed fight", () => {
     }
   });
 
+  it("replays SLOP-19's e42fb30 timing run at 20 and 60 Hz: never tosses on a Pollen release tick and starts nothing in the .95 s after a set clears", () => {
+    const quiet = COLONY.setPause + COLONY.tossHold;
+    for (const hz of [20, 60]) {
+      for (let seed = 1; seed <= 8; seed++) {
+        const sim = new Sim({ seed, view: { x: -320, y: -640, w: 640, h: 1280 } });
+        const p = sim.player;
+        sim.clearCreatures();
+        sim.graceEnabled = false;
+        sim.setPlayerRadius(57.5);
+        sim.spawnBoss();
+        sim.drainEvents();
+        const m = sim.bossCreature()!;
+        const col = colonyOf(sim.boss)!;
+        sim.setControlZones([
+          { x: 317 / 390, y: 771 / 844, r: 75 / 390 },
+          { x: 94 / 390, y: 683 / 844, r: 68 / 390 },
+        ]);
+        sim.setTouchInput(true);
+        let clear = -100;
+        let remaining = 0;
+        let dir = 0;
+        const sets: Array<number> = [];
+        const fires: Array<number> = [];
+        const early: Array<string> = [];
+        for (let i = 0; i < hz * 175 && !m.edible && p.alive; i++) {
+          p.capsid = 3;
+          const w = col.viewShort();
+          const h = (w * 844) / 390;
+          const k = colonyFocus(p.x, p.y, m.x, m.y, m.r, w);
+          sim.setView({ x: p.x + (m.x - p.x) * k - w / 2, y: p.y + (m.y - p.y) * k - h / 2, w, h });
+          if (i % Math.round(0.1 * hz) === 0) {
+            const near = seeds(sim).sort(
+              (a, z) => len(a.x - p.x, a.y - p.y) - len(z.x - p.x, z.y - p.y),
+            )[0];
+            const gap = len(p.x - m.x, p.y - m.y) - m.r - p.r;
+            dir = near
+              ? Math.atan2(near.y - p.y, near.x - p.x)
+              : Math.atan2(m.y - p.y, m.x - p.x) + (gap > 300 ? 0 : gap < 150 ? 1.9 : 1.48);
+          }
+          sim.step(1 / hz, { moveX: Math.cos(dir), moveY: Math.sin(dir), lunge: false });
+          const ev = sim.drainEvents();
+          const t = sim.time;
+          const fired = ev.some(
+            (e) => e.type === "colonyAttack" && e.kind === "pollen" && e.phase === "fire",
+          );
+          for (const e of ev) {
+            if (e.type === "partSet") {
+              sets.push(t);
+              remaining = e.size;
+            }
+            if (e.type === "partEnd" && --remaining === 0) {
+              clear = t;
+            }
+            const start =
+              (e.type === "colonyAttack" &&
+                e.phase === "tell" &&
+                !(e.kind === "pollen" && fired)) ||
+              (e.type === "bossTelegraph" && e.kind === "surge");
+            if (start && t - clear < quiet - 1e-6) {
+              early.push(`${hz} Hz seed ${seed} t ${t.toFixed(2)} ${e.type}`);
+            }
+          }
+          if (fired) {
+            fires.push(t);
+          }
+        }
+        expect(m.edible).toBe(true);
+        expect(fires.filter((f) => sets.some((t) => Math.abs(t - f) < 1e-9))).toEqual([]);
+        expect(early).toEqual([]);
+      }
+    }
+  });
+
   it("cannot be stalled by full-speed rim laps from her spawn: she commits, attacks and throws at both radii", () => {
     const dish = stageById("dish") as { arenaRadius: number };
     const was = dish.arenaRadius;

@@ -1004,7 +1004,11 @@ export class ColonyBoss implements ApexBoss {
         atMs: ms(host.time - seed.at),
       });
     }
+    const had = this.seeds.length;
     this.seeds = this.seeds.filter((s) => s.id !== part.id);
+    if (had > 0 && this.seeds.length === 0) {
+      this.clearAt = host.time;
+    }
     const c = host.creatureById(this.id);
     if (!c || !c.alive) {
       return;
@@ -1106,7 +1110,7 @@ export class ColonyBoss implements ApexBoss {
         const close = gap - reach * COLONY.closeStand;
         if (
           this.surgeTimer <= 0 &&
-          (gap >= reach || this.allows("surge", host)) &&
+          (gap >= reach ? this.quietOver(host) : this.allows("surge", host)) &&
           (gap < reach || close >= COLONY.closeReach[0]) &&
           !this.commitSurge(host, c, gap < reach ? 0 : Math.min(close, COLONY.closeReach[1]))
         ) {
@@ -2666,6 +2670,13 @@ export class ColonyBoss implements ApexBoss {
         e.fans.shift();
         return;
       }
+      if (!this.quietOver(host)) {
+        e.fans[0] = Math.max(
+          e.fans[0],
+          this.clearAt + COLONY.setPause + COLONY.tossHold + COLONY.fanWind,
+        );
+        return;
+      }
       if (e.primeWait < 0) {
         e.primeWait = t;
       }
@@ -3027,8 +3038,11 @@ export class ColonyBoss implements ApexBoss {
         this.escorts.every((e) => e.prime < 0 && e.fans.length === 0)
       );
     }
+    if (!this.quietOver(host)) {
+      return false;
+    }
     if (this.seeds.length === 0) {
-      return host.time - this.clearAt >= COLONY.setPause + COLONY.tossHold;
+      return true;
     }
     if (kind === "surge" && this.seeds.length < 2) {
       return false;
@@ -3042,6 +3056,11 @@ export class ColonyBoss implements ApexBoss {
       return run.length < COLONY.leadRepeat || run.some((l) => l !== kind);
     }
     return (lead === "weave" ? "lash" : lead) === kind;
+  }
+
+  /** The beat after a set clears stays quiet for every new attack, through the next throw. */
+  private quietOver(host: BossHost): boolean {
+    return host.time - this.clearAt >= COLONY.setPause + COLONY.tossHold;
   }
 
   private liveLash(): Lash | null {
@@ -4366,7 +4385,7 @@ export class ColonyBoss implements ApexBoss {
     }
     const vol = this.volley;
     const due = vol ? (!vol.fired ? vol.at : vol.echo.length > 0 ? vol.echoAt : -1) : -1;
-    if (due >= host.time && due - host.time < COLONY.pollenBeforeSet) {
+    if (due >= 0 && due - host.time < COLONY.pollenBeforeSet) {
       return;
     }
     if (this.throwSet(host, c, COLONY.seedSets[this.phaseIdx])) {
