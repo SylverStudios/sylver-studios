@@ -219,7 +219,7 @@ describe("Singularity Gut with Chain Lysis", () => {
     expect(sim.procs.snapshot().cards.singularity?.chainSkip).toBe(1);
   });
 
-  it("a meal a virion only shrank still charges it, as does any other meal", () => {
+  it("a meal a virion only hit does not charge it either; any other meal does", () => {
     const sim = quietSim();
     sim.godMode = true;
     sim.applyMutation("singularity");
@@ -232,9 +232,9 @@ describe("Singularity Gut with Chain Lysis", () => {
     expect(cell.edible).toBe(true);
     const before = sim.mut.singularityCount;
     eatNow(sim, cell);
-    expect(sim.mut.singularityCount).toBe(before + 1);
+    expect(sim.mut.singularityCount).toBe(before);
     feedAtPlayer(sim);
-    expect(sim.mut.singularityCount).toBe(before + 2);
+    expect(sim.mut.singularityCount).toBe(before + 1);
     expect(sim.procs.snapshot().cards.singularity?.chainSkip).toBeUndefined();
     expect(sim.procs.snapshot().cards.singularity?.chainHit).toBe(1);
   });

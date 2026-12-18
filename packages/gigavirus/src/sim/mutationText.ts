@@ -181,6 +181,7 @@ const VALUES = new Map<string, ValueFn>([
       n > 0
         ? [
             ["Pull every", `${MT.singularity.every} meals`],
+            ["Virion-hit meals", "don't count"],
             ["Pulled meals pay", pct(MT.singularity.pulledPay, false)],
           ]
         : [],

@@ -333,7 +333,7 @@ export class ProcLog {
     }
   }
 
-  /** A meal a Chain virion hit without turning it edible: it still charges, and is counted apart. */
+  /** A meal a Chain virion hit without turning it edible: it does not charge the next Singularity either. */
   singularityChainHit(): void {
     if (this.enabled) {
       this.cardBump("singularity", "chainHit");
