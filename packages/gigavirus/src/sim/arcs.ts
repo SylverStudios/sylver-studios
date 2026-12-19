@@ -48,6 +48,12 @@ export interface Arc {
   hitPlayer: boolean;
   /** While firing: whether a touch would hurt her now (her warning is due on the side she is on). */
   armedForPlayer: boolean;
+  /** Her clearance outside the arc's damage boundary at its last collision check (negative inside). */
+  playerGap: number;
+  /** She was inside its damage boundary at some collision check, whether or not it hurt her. */
+  touchedPlayer: boolean;
+  /** It ran its whole fire (or closed): not cancelled, faded early or cut by a touch. */
+  fireDone: boolean;
   read: number;
   readA: number;
   readB: number;
@@ -66,6 +72,9 @@ export type ArcSpec = Partial<
     | "hits"
     | "hitPlayer"
     | "armedForPlayer"
+    | "playerGap"
+    | "touchedPlayer"
+    | "fireDone"
     | "read"
     | "readA"
     | "readB"
@@ -236,6 +245,9 @@ export class ArcField {
       hits: [],
       hitPlayer: false,
       armedForPlayer: false,
+      playerGap: Number.POSITIVE_INFINITY,
+      touchedPlayer: false,
+      fireDone: false,
       read: -1,
       readA: -1,
       readB: -1,
@@ -351,6 +363,7 @@ export class ArcField {
           if (arc.t >= arc.fire || closed) {
             arc.phase = ArcPhase.Fade;
             arc.t = 0;
+            arc.fireDone = true;
             host.onFireEnd?.(arc);
           } else {
             this.collide(host, arc);
@@ -449,6 +462,10 @@ export class ArcField {
 
   private collide(host: ArcHost, arc: Arc): void {
     const p = host.player;
+    if (p.alive && !arc.harmless && arc.bait === 0) {
+      arc.playerGap = arcContact(arc, p.x, p.y).d - arc.width - p.r * ARC_HITBOX.player;
+      arc.touchedPlayer ||= arc.playerGap <= 0;
+    }
     arc.armedForPlayer =
       p.alive &&
       !arc.harmless &&

@@ -286,9 +286,6 @@ const CARD_CLEAR = {
   look: 0.3,
 };
 
-/** The window a Weave hold pins her streak at: above one step, so nothing else reads it as running out. */
-const WEAVE_HOLD_T = 0.1;
-
 export class Sim {
   readonly seed: number;
   readonly stage: StageDef;
@@ -2971,19 +2968,6 @@ export class Sim {
 
   private stepTimers(dt: number): void {
     const p = this.player;
-    if (this.mut.weaveHolding && this.stepWeaveHold(dt)) {
-      return;
-    }
-    if (
-      this.mut.weaveBridge &&
-      p.frenzy > 0 &&
-      p.frenzyT > 0 &&
-      p.frenzyT - dt <= 0 &&
-      !this.grazeHolding
-    ) {
-      this.startWeaveHold();
-      return;
-    }
     if (p.frenzyT > 0 && !this.grazeHolding) {
       p.frenzyT -= dt;
       if (p.frenzyT <= 0) {
@@ -3894,12 +3878,6 @@ export class Sim {
     this.emit({ type: "symbiosis", x: p.x, y: p.y, healed });
   }
 
-  /** Weave: whether the bridge holds her streak now, or a bridge is ready to. */
-  weaveState(): "none" | "ready" | "holding" {
-    const m = this.mut;
-    return m.weaveHolding ? "holding" : m.weaveBridge ? "ready" : "none";
-  }
-
   /** Weave: measures every committed attack she could graze now on the geometry that lands it, and settles passes. */
   private stepWeave(): void {
     if (!this.stats.weave) {
@@ -3948,17 +3926,24 @@ export class Sim {
       });
     }
     for (const arc of cortexArenaOf(this.twist)?.arcs.arcs ?? []) {
-      if (arc.phase !== ArcPhase.Fire || arc.harmless || arc.bait !== 0) {
+      if (arc.harmless || arc.bait !== 0) {
+        continue;
+      }
+      const threat = `a${arc.id}`;
+      if (arc.phase !== ArcPhase.Fire) {
+        if (this.weaveTracker.isOpen(threat)) {
+          this.weaveTracker.verdict(threat, arc.fireDone && !arc.touchedPlayer, this.weaveOut);
+        }
+        continue;
+      }
+      const clearance = arc.touchedPlayer ? Math.min(arc.playerGap, 0) : arc.playerGap;
+      if (clearance > far && !this.weaveTracker.isOpen(threat)) {
         continue;
       }
       const hit = arcContact(arc, p.x, p.y);
-      const clearance = hit.d - (arc.width + p.r * ARC_HITBOX.player);
-      if (clearance > far && !this.weaveTracker.isOpen(`a${arc.id}`)) {
-        continue;
-      }
       const attack = this.weaveArcs.get(arc.id);
       probes.push({
-        threat: `a${arc.id}`,
+        threat,
         attack: attack ?? `arc:${arc.id}`,
         kind: "arc",
         clearance,
@@ -3992,6 +3977,11 @@ export class Sim {
     this.settleWeaves();
   }
 
+  /** Whether a Weave pass is still open and may yet step her streak. */
+  weavePending(): boolean {
+    return this.weaveTracker.pending;
+  }
+
   private weaveEvent(e: SimEvent): void {
     if (e.type === "hit") {
       this.weaveTracker.hit();
@@ -4019,7 +4009,11 @@ export class Sim {
     out.length = 0;
   }
 
-  /** A pass settled: a verified graze earns the bridge when a streak runs, none was earned since the last meal, and neither the threat nor its attack has counted before. */
+  /**
+   * A pass settled. A verified one is a streak step when neither its threat nor its attack has counted and fewer than
+   * `MT.weave.steps` steps came since her last personal meal: a new streak at Frenzy 1, or +1 and a fresh window, as a
+   * meal refreshes it. It is not a meal: no mass, no score, and nothing that counts meals sees it.
+   */
   private settleWeave(s: WeaveSettle): void {
     const p = this.player;
     const m = this.mut;
@@ -4033,10 +4027,8 @@ export class Sim {
         reject = "threatUsed";
       } else if (this.weaveAttacks.has(pass.attack)) {
         reject = "attackUsed";
-      } else if (p.frenzy < 1 || p.frenzyT <= 0) {
-        reject = "noStreak";
-      } else if (m.weaveEarned) {
-        reject = "bridged";
+      } else if (m.weaveSteps >= MT.weave.steps) {
+        reject = "capped";
       }
     }
     if (reject) {
@@ -4045,61 +4037,38 @@ export class Sim {
     }
     this.weaveThreats.add(pass.threat);
     this.weaveAttacks.add(pass.attack);
-    m.weaveEarned = true;
-    m.weaveBridge = true;
-    this.procs.weave("bridges");
-    this.procs.weave(`bridges:${pass.kind}${where}`);
-    this.emit({ type: "weave", kind: pass.kind, x: pass.x, y: pass.y, stacks: p.frenzy });
-  }
-
-  /** Her streak's window ran out with a bridge ready: the bridge holds the streak until her next meal, up to the cap. */
-  private startWeaveHold(): void {
-    const p = this.player;
-    const m = this.mut;
-    m.weaveBridge = false;
-    m.weaveHolding = true;
-    m.weaveHoldT = 0;
-    p.frenzyT = WEAVE_HOLD_T;
-    this.procs.weave("holds");
-    this.emit({ type: "weaveHold", state: "start", stacks: p.frenzy });
-  }
-
-  /** While the bridge holds: true keeps the window still this step; the hold ends at a refresh or the cap. */
-  private stepWeaveHold(dt: number): boolean {
-    const p = this.player;
-    const m = this.mut;
-    if (p.frenzy === 0 || p.frenzyT > WEAVE_HOLD_T + 1e-9) {
-      this.endWeaveHold("refresh");
-      return false;
+    m.weaveSteps++;
+    const started = p.frenzyT <= 0;
+    p.frenzy = started ? 1 : p.frenzy + 1;
+    p.frenzyT = Math.max(p.frenzyT, this.frenzyWindow());
+    this.run.maxFrenzy = Math.max(this.run.maxFrenzy, p.frenzy);
+    m.weaveStepAt = this.time;
+    this.procs.weave("steps");
+    this.procs.weave(`steps:${pass.kind}${where}`);
+    this.procs.weave(started ? "started" : "added");
+    this.procs.weave(`step${m.weaveSteps}`);
+    const callouts: ReadonlyArray<number> = TUNING.frenzy.callouts;
+    if (callouts.includes(p.frenzy)) {
+      this.emit({ type: "frenzyCallout", stacks: p.frenzy });
     }
-    m.weaveHoldT += dt;
-    if (m.weaveHoldT < MT.weave.hold) {
-      return true;
-    }
-    this.endWeaveHold("cap");
-    p.frenzyT = Math.min(p.frenzyT, dt);
-    return false;
+    this.emit({
+      type: "weave",
+      kind: pass.kind,
+      threat: pass.threat,
+      x: pass.x,
+      y: pass.y,
+      stacks: p.frenzy,
+    });
   }
 
-  private endWeaveHold(why: "meal" | "refresh" | "cap"): void {
-    const m = this.mut;
-    m.weaveHolding = false;
-    this.procs.weave(why === "cap" ? "lost:cap" : `kept:${why}`);
-    this.procs.weave(why === "cap" ? "lostS" : "keptS", m.weaveHoldT);
-    this.emit({ type: "weaveHold", state: why, stacks: this.player.frenzy });
-    m.weaveHoldT = 0;
-  }
-
-  /** A personal meal: a hold ends kept, an unused bridge lapses, and the next bridge can be earned. */
+  /** A personal meal: the next two Weave steps open again; a meal inside the window a step opened is logged. */
   private weaveMeal(): void {
     const m = this.mut;
-    if (m.weaveHolding) {
-      this.endWeaveHold("meal");
-    } else if (m.weaveBridge) {
-      this.procs.weave("unused");
+    if (m.weaveStepAt >= 0 && this.time - m.weaveStepAt <= this.frenzyWindow()) {
+      this.procs.weave("mealAfterStep");
     }
-    m.weaveBridge = false;
-    m.weaveEarned = false;
+    m.weaveStepAt = -1;
+    m.weaveSteps = 0;
   }
 
   private stepHunger(dt: number): void {

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
+import { ARC_HITBOX, arcContact } from "./arcs.ts";
+import type { Arc } from "./arcs.ts";
 import { BoardPilot } from "./boardPilot.ts";
+import { cortexArenaOf } from "./cortex/arena.ts";
 import { lockedMutations } from "./meta/feats.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { DASH_LED, MUTATIONS, rollEvolutions } from "./mutations.ts";
@@ -126,79 +129,123 @@ function frame(sim: Sim): void {
   sim.setView({ x: x - w / 2, y: y - h / 2, w, h });
 }
 
+/** The board's boss camera, frame for frame: the four false steps replay only under it. */
+function phoneCam(): (sim: Sim, layout: "right" | "left") => void {
+  const cam = { x: 0, y: 0, z: 0, set: false };
+  const zones = {
+    right: [
+      { x: 320 / 393, y: 608 / 681, r: 75 / 393 },
+      { x: 92 / 393, y: 552 / 681, r: 68 / 393 },
+    ],
+    left: [
+      { x: 73 / 393, y: 608 / 681, r: 75 / 393 },
+      { x: 301 / 393, y: 552 / 681, r: 68 / 393 },
+    ],
+  };
+  return (sim, layout) => {
+    const p = sim.player;
+    const c = sim.bossCreature();
+    let tx = p.x + p.vx * 0.18;
+    let ty = p.y + p.vy * 0.18;
+    let zt = 393 / (p.r * 10);
+    if (c) {
+      const fit =
+        Math.min(
+          393 / (2 * (Math.abs(c.x - p.x) + c.r + 30)),
+          681 / (2 * (Math.abs(c.y - p.y) + c.r + 30)),
+        ) * 1.05;
+      if (fit < zt) {
+        zt = Math.max(zt * 0.62, fit);
+        const k = 0.5 - Math.min(0.35, Math.max(0, (zt - fit) / zt));
+        tx += ((p.x + c.x - 2 * tx) * k) / 2;
+        ty += ((p.y + c.y - 2 * ty) * k) / 2;
+      }
+    }
+    if (!cam.set) {
+      cam.x = tx;
+      cam.y = ty;
+      cam.z = zt;
+      cam.set = true;
+    }
+    cam.x += (tx - cam.x) * (1 - Math.exp(-7 * dt));
+    cam.y += (ty - cam.y) * (1 - Math.exp(-7 * dt));
+    cam.z *= Math.exp(Math.log(zt / cam.z) * (1 - Math.exp(-2.4 * dt)));
+    const w = 393 / cam.z;
+    const h = 681 / cam.z;
+    sim.setView({
+      x: cam.x - w / 2,
+      y: cam.y - h / 2,
+      w,
+      h,
+      screen: { w: 786, h: 1362, dpr: 2, safe: { top: 0, bottom: 0, left: 0, right: 0 } },
+    });
+    sim.setControlZones(zones[layout]);
+  };
+}
+
 const count = (events: Array<SimEvent>, type: SimEvent["type"]) =>
   events.filter((e) => e.type === type).length;
 
 describe("Weave", () => {
-  it("a close pass at pace past a needle flying at her earns one bridge, marked where it passed", () => {
+  it("a close pass at pace past a needle flying at her is a streak step: +1 Frenzy and a fresh window", () => {
     const sim = quietSim(["weave"]);
     streak(sim);
+    stepN(sim, 40);
     const events = weavePast(sim, needle(sim, 0.5));
     const w = events.filter((e) => e.type === "weave");
     expect(w).toHaveLength(1);
-    expect(w[0]).toMatchObject({ kind: "shot", stacks: 1 });
-    expect(count(events, "hit")).toBe(0);
-    expect(sim.weaveState()).toBe("ready");
-  });
-
-  it("the bridge holds a streak whose window ran out until her next meal, which keeps the streak going", () => {
-    const sim = quietSim(["weave"]);
-    streak(sim);
-    weavePast(sim, needle(sim, 0.5));
-    const held = stepN(sim, Math.ceil((sim.frenzyWindow() + 0.5) / dt));
-    expect(held.filter((e) => e.type === "weaveHold").map((e) => e.state)).toEqual(["start"]);
-    expect(count(held, "frenzyEnd")).toBe(0);
-    expect(sim.weaveState()).toBe("holding");
-    expect(sim.player.frenzy).toBe(1);
-    const after = meal(sim);
-    expect(after.filter((e) => e.type === "weaveHold").map((e) => e.state)).toEqual(["meal"]);
+    expect(w[0]).toMatchObject({ kind: "shot", stacks: 2 });
     expect(sim.player.frenzy).toBe(2);
-    expect(sim.weaveState()).toBe("none");
-    expect(sim.procs.snapshot().cards.weave).toMatchObject({
-      bridges: 1,
-      holds: 1,
-      "kept:meal": 1,
-    });
+    expect(sim.player.frenzyT).toBeGreaterThan(sim.frenzyWindow() - 0.5);
+    expect(count(events, "hit")).toBe(0);
+    expect(sim.procs.snapshot().cards.weave).toMatchObject({ steps: 1, added: 1, step1: 1 });
   });
 
-  it("without Weave the same pass leaves the streak to end with its window", () => {
-    const sim = quietSim([]);
-    streak(sim);
-    weavePast(sim, needle(sim, 0.5));
-    const later = stepN(sim, Math.ceil((sim.frenzyWindow() + 0.5) / dt));
-    expect(count(later, "frenzyEnd")).toBe(1);
-    expect(sim.player.frenzy).toBe(0);
-  });
-
-  it("a hold never outlasts the cap: with no meal the streak ends", () => {
+  it("with no streak running, a pass starts one at Frenzy 1", () => {
     const sim = quietSim(["weave"]);
-    streak(sim);
-    weavePast(sim, needle(sim, 0.5));
-    const events = stepN(sim, Math.ceil((sim.frenzyWindow() + MT.weave.hold + 0.5) / dt));
-    expect(events.filter((e) => e.type === "weaveHold").map((e) => e.state)).toEqual([
-      "start",
-      "cap",
-    ]);
-    expect(count(events, "frenzyEnd")).toBe(1);
-    expect(sim.player.frenzy).toBe(0);
+    expect(sim.player.frenzyT).toBe(0);
+    expect(count(weavePast(sim, needle(sim, 0.5)), "weave")).toBe(1);
+    expect(sim.player.frenzy).toBe(1);
+    expect(sim.player.frenzyT).toBeGreaterThan(0);
+    expect(sim.procs.snapshot().cards.weave).toMatchObject({ started: 1 });
   });
 
-  it("one bridge per meal: a second close pass before the next meal earns nothing", () => {
+  it("a step is not a meal: no eat, no mass, no meal count, and only the ordinary graze points", () => {
+    const sim = quietSim(["weave"]);
+    const control = quietSim([]);
+    streak(sim);
+    streak(control);
+    const r = sim.player.r;
+    const eaten = sim.run.eaten;
+    const a = weavePast(sim, needle(sim, 0.5));
+    const b = weavePast(control, needle(control, 0.5));
+    expect(count(a, "eat")).toBe(0);
+    expect(sim.player.r).toBe(r);
+    expect(sim.run.eaten).toBe(eaten);
+    expect(sim.score - control.score).toBe(0);
+    expect(sim.procs.snapshot().meals).toEqual(control.procs.snapshot().meals);
+    expect(count(a, "graze")).toBe(count(b, "graze"));
+  });
+
+  it("at most two steps between personal meals; a meal opens two more", () => {
     const sim = quietSim(["weave"]);
     streak(sim);
     const a = weavePast(sim, needle(sim, 0.5));
     const b = weavePast(sim, needle(sim, 0.5, 140, -1));
-    expect(count(a, "weave")).toBe(1);
-    expect(count(b, "weave")).toBe(0);
-    expect(sim.procs.snapshot().cards.weave).toMatchObject({ "rejected:bridged": 1 });
+    const c = weavePast(sim, needle(sim, 0.5));
+    expect([count(a, "weave"), count(b, "weave"), count(c, "weave")]).toEqual([1, 1, 0]);
+    expect(sim.player.frenzy).toBe(3);
+    expect(sim.procs.snapshot().cards.weave).toMatchObject({ "rejected:capped": 1 });
     meal(sim);
     expect(count(weavePast(sim, needle(sim, 0.5)), "weave")).toBe(1);
+    expect(sim.procs.snapshot().cards.weave).toMatchObject({ mealAfterStep: 1 });
   });
 
-  it("no bridge without a streak already running", () => {
-    const sim = quietSim(["weave"]);
-    expect(count(weavePast(sim, needle(sim, 0.5)), "weave")).toBe(0);
-    expect(sim.procs.snapshot().cards.weave).toMatchObject({ "rejected:noStreak": 1 });
+  it("without Weave the same pass leaves the streak as it was", () => {
+    const sim = quietSim([]);
+    streak(sim);
+    weavePast(sim, needle(sim, 0.5));
+    expect(sim.player.frenzy).toBe(1);
   });
 
   it("never from a touch or a hit: a needle that reaches her body earns nothing", () => {
@@ -209,6 +256,20 @@ describe("Weave", () => {
     expect(count(events, "weave")).toBe(0);
     const w = sim.procs.snapshot().cards.weave ?? {};
     expect((w["rejected:touched"] ?? 0) + (w["rejected:hit"] ?? 0)).toBe(1);
+  });
+
+  it("never in i-frames: a pass while a hit's grace protects her earns nothing", () => {
+    const sim = quietSim(["weave"]);
+    streak(sim);
+    const n = needle(sim, 0.5);
+    const events: Array<SimEvent> = [];
+    for (let i = 0; i < 90 && n.x > sim.player.x - sim.player.r * 6; i++) {
+      sim.player.invuln = 1;
+      sim.player.y = 0;
+      events.push(...stepN(sim, 1, east));
+    }
+    expect(count(events, "weave")).toBe(0);
+    expect(sim.procs.snapshot().cards.weave).toMatchObject({ "rejected:immune": 1 });
   });
 
   it("a pass wider than the band, or one she only stood beside, earns nothing", () => {
@@ -250,7 +311,7 @@ describe("Weave", () => {
     expect(sim.procs.snapshot().cards.weave).toMatchObject({ "rejected:uncommitted": 2 });
   });
 
-  it("a threat counts once: the same needle passed twice bridges once", () => {
+  it("a threat counts once: the same needle passed twice steps once", () => {
     const sim = quietSim(["weave"]);
     streak(sim);
     const n = needle(sim, 0.5);
@@ -261,7 +322,7 @@ describe("Weave", () => {
     expect(sim.procs.snapshot().cards.weave).toMatchObject({ "rejected:threatUsed": 1 });
   });
 
-  it("at most once per attack: two needles of one volley bridge once", () => {
+  it("at most once per attack: two needles of one volley step once", () => {
     const t = new WeaveTracker();
     const out: Array<WeaveSettle> = [];
     t.step([volley("a", 3), volley("b", 3)], 5, false, true, out);
@@ -278,7 +339,7 @@ describe("Weave", () => {
     expect(sim.procs.snapshot().cards.weave).toMatchObject({ "rejected:attackUsed": 1 });
   });
 
-  it("the tracker never settles a pass that has not left the band; an arc that stops firing ends its pass, a vanished shot does not count", () => {
+  it("the tracker never settles a pass that has not left the band; an arc's end settles on its verdict, a vanished shot never counts", () => {
     const t = new WeaveTracker();
     const out: Array<WeaveSettle> = [];
     const q: WeaveProbe = {
@@ -295,11 +356,13 @@ describe("Weave", () => {
       t.step([{ ...q, clearance: 2 + (i % 3) }], 5, false, true, out);
     }
     expect(out).toHaveLength(0);
-    t.step([], 5, false, true, out);
+    t.verdict("x", true, out);
     expect(out.map((s) => s.reject)).toEqual([undefined]);
+    t.step([{ ...q, threat: "y" }], 5, false, true, out);
+    t.verdict("y", false, out);
     t.step([{ ...q, threat: "shot", kind: "shot" }], 5, false, true, out);
     t.step([], 5, false, true, out);
-    expect(out.map((s) => s.reject)).toEqual([undefined, "lost"]);
+    expect(out.map((s) => s.reject)).toEqual([undefined, "verdict", "lost"]);
   });
 
   it("a boss attack counts only on the boss's own clean-miss verdict", () => {
@@ -372,13 +435,13 @@ describe("Weave", () => {
       sim.player.maxCapsid = sim.player.capsid = 60;
       const pilot = new BoardPilot(true);
       const log: Array<string> = [];
-      let bridged = false;
-      for (let i = 0; i < 60 * 60 && !bridged; i++) {
+      let stepped = false;
+      for (let i = 0; i < 60 * 60 && !stepped; i++) {
         frame(sim);
         sim.step(dt, sim.phase === "boss" ? pilot.input(sim) : idle);
         for (const e of sim.drainEvents()) {
-          bridged ||= e.type === "weave";
-          if (!bridged && TELLS.has(e.type)) {
+          stepped ||= e.type === "weave";
+          if (!stepped && TELLS.has(e.type)) {
             log.push(`${sim.time.toFixed(3)} ${JSON.stringify(e)}`);
           }
         }
@@ -391,5 +454,52 @@ describe("Weave", () => {
       expect(woven.length, stage).toBeGreaterThan(5);
       expect(woven, stage).toEqual(base.slice(0, woven.length));
     }
+  });
+
+  it("a Warden spoke that fizzles on her touch never pays: the replays of the four false steps", () => {
+    const cases: Array<[number, "right" | "left", boolean]> = [
+      [9, "right", true],
+      [3, "left", true],
+      [5, "right", false],
+    ];
+    let clean = 0;
+    for (const [seed, layout, aim] of cases) {
+      const sim = new Sim({ seed, stageId: "cortex", view: { x: -200, y: -340, w: 400, h: 680 } });
+      sim.setTouchInput(true);
+      sim.clearCreatures();
+      sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+      sim.applyMutation("weave");
+      sim.player.maxCapsid = sim.player.capsid = 60;
+      const field = cortexArenaOf(sim.twist)!.arcs;
+      const touched = new Set<string>();
+      const collide = field["collide"].bind(field);
+      field["collide"] = (host: Parameters<typeof collide>[0], q: Arc) => {
+        const p = sim.player;
+        if (arcContact(q, p.x, p.y).d - q.width - p.r * ARC_HITBOX.player <= 0) {
+          touched.add(`a${q.id}`);
+        }
+        collide(host, q);
+      };
+      const pilot = new BoardPilot(aim);
+      const cam = phoneCam();
+      let start = -1;
+      for (let i = 0; i < 200 * 60; i++) {
+        if (start >= 0 && (sim.time - start > 150 || sim.phase !== "boss")) {
+          break;
+        }
+        cam(sim, layout);
+        sim.step(dt, sim.phase === "boss" ? pilot.input(sim) : idle);
+        for (const e of sim.drainEvents()) {
+          if (e.type === "bossSpawn" && start < 0) {
+            start = sim.time;
+          }
+          if (e.type === "weave" && e.kind === "arc") {
+            expect(touched.has(e.threat), `${seed} ${layout} ${e.threat} ${sim.time}`).toBe(false);
+            clean++;
+          }
+        }
+      }
+    }
+    expect(clean).toBeGreaterThan(0);
   });
 });

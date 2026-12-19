@@ -220,8 +220,8 @@ export const MUTATION_TUNING = {
     band: 0.6,
     /** She must swim faster than this share of top speed somewhere inside the band: weaving, not standing in the way. */
     pace: 0.35,
-    /** Longest a bridge holds a streak whose window ran out, waiting for your next meal (seconds). */
-    hold: 3,
+    /** Most Weave steps between two personal meals. */
+    steps: 2,
   },
   lysogeny: {
     /** A DASH's first meal plants a host when the cell's radius is this share of yours before the bite (inclusive). */

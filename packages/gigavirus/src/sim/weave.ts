@@ -1,5 +1,6 @@
 /**
- * Weave: a verified graze while a Frenzy streak runs carries the streak to the next personal meal.
+ * Weave: a verified close pass is a Frenzy streak step (a new streak at 1, or +1 and a fresh window), at most twice
+ * between personal meals. It is not a meal.
  *
  * A pass is counted only against geometry the game itself uses to land the attack, so the clearance is the
  * real distance to that attack's damage boundary:
@@ -13,8 +14,9 @@
  * Idle bodies, sparks, bait lines, lines aimed at a rim rider and anything uncommitted never count. A pass counts
  * only when it ends on the exit side: past the band and no longer closing (or, for the Macrophage, on her clean-miss
  * verdict), with no touch, no hit while it was open, no invulnerability (a hit's grace or a DASH's), and her swimming at weaving pace inside the band.
- * An arc that stops firing with her still close and clear ends its pass there (its attack is over and missed); any other
- * threat that vanishes mid-pass, and anything she only stood beside, never counts.
+ * Arcs are read at their own collision checks. One that runs its whole fire with her close but never inside its
+ * boundary ends her pass there, on that verdict; one cancelled, faded early or touched (even harmlessly) never counts,
+ * nor does any other threat that vanishes mid-pass, or anything she only stood beside.
  */
 
 export type WeaveKind = "shot" | "lunge" | "arc" | "engulf" | "reach";
@@ -27,8 +29,7 @@ export type WeaveReject =
   | "verdict"
   | "lost"
   | "still"
-  | "noStreak"
-  | "bridged"
+  | "capped"
   | "threatUsed"
   | "attackUsed";
 
@@ -129,9 +130,7 @@ export class WeaveTracker {
     for (const [key, pass] of this.open) {
       if (!seen.has(key)) {
         this.open.delete(key);
-        out.push(
-          pass.kind === "arc" && pass.last > 0 ? this.settle(pass) : { pass, reject: "lost" },
-        );
+        out.push({ pass, reject: "lost" });
       }
     }
   }
@@ -155,6 +154,11 @@ export class WeaveTracker {
 
   clear(): void {
     this.open.clear();
+  }
+
+  /** Whether any pass is still open. */
+  get pending(): boolean {
+    return this.open.size > 0;
   }
 
   /** Whether a pass with this threat is open: its probe must be reported every step until it settles. */

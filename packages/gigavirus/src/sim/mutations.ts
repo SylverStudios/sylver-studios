@@ -264,7 +264,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Weave",
     "evolution",
     1,
-    "Slip close past an attack in Frenzy: your streak waits up to 3 s for your next meal",
+    "Slip close past an attack without a hit: +1 Frenzy and a fresh streak timer. Twice between meals.",
     true,
   ),
   m("symbiosis", "Symbiosis", "evolution", 1, "Heal 1 Capsid on every Growth level", true, true),
