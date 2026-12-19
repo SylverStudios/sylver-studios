@@ -1,7 +1,7 @@
 import { AUDIO_BASE } from "../assets/manifest.ts";
 import type { AudioEntry } from "../assets/manifest.ts";
-import { DUCK, RewardDuck } from "./duck.ts";
-import { mixRole } from "./mixRoles.ts";
+import { DUCK, RewardDuck, dbGain } from "./duck.ts";
+import { YIELD_DB, mixRole, yieldersTo, yieldsTo } from "./mixRoles.ts";
 
 const LADDER_SEMITONES = [0, 2, 4, 7, 9, 12, 14, 16, 19];
 
@@ -458,6 +458,14 @@ export class AudioManager {
     src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * jitter);
     const gain = ctx.createGain();
     gain.gain.value = e.volume * (options.volume ?? 1);
+    if (yieldsTo(key).some((k) => (this.voices.get(k) ?? []).some((v) => v.src.buffer !== null))) {
+      gain.gain.value *= dbGain(YIELD_DB);
+    }
+    for (const k of yieldersTo(key)) {
+      for (const v of (this.voices.get(k) ?? []).filter((w) => w.src.buffer !== null)) {
+        v.gain.gain.setTargetAtTime(v.gain.gain.value * dbGain(YIELD_DB), now, 0.005);
+      }
+    }
     let node: AudioNode = gain;
     if (options.pan !== undefined && typeof ctx.createStereoPanner === "function") {
       const pan = ctx.createStereoPanner();

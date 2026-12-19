@@ -16,8 +16,10 @@ const FORK_PIECES = 6;
 const FIRED_S = 0.3;
 /** The claim mark's on-screen size, in CSS pixels (12 at least; at 10 an edible rim hides its jaws). */
 const CLAIM_CSS = 14;
-/** The spotter mark's alpha once your head start has run out and the pup still waits. */
+/** The code-drawn spotter mark's alpha once your head start has run out and the pup still waits. */
 const CLAIM_DIM = 0.35;
+/** The drain ring's midline radius in its native frame, laid on the claimed cell's outer lip. */
+const DRAIN_MID = 12.5;
 /** In flight, off its tether, the pup is never drawn under this many CSS pixels across. */
 const PUP_FLIGHT_CSS = 6;
 
@@ -27,6 +29,8 @@ const KEY = {
   pup: "body.pup",
   tether: "fx.pup.tether",
   claim: "fx.pup.claim",
+  drain: "fx.pup.claim.drain",
+  dim: "fx.pup.claim.dim",
 } as const;
 
 interface Fork {
@@ -50,7 +54,7 @@ export function tailPupSound(e: SimEvent): void {
     }
   } else if (e.type === "pupClaim") {
     audio.play(audio.has("sfx.pup.claim") ? "sfx.pup.claim" : "sfx.draft.hover", { volume: 0.7 });
-  } else if (e.type === "pupEat" || e.type === "pupScrap" || e.type === "pupSpot") {
+  } else if (e.type === "pupEat" || e.type === "pupScrap") {
     if (audio.has("sfx.pup.eat")) {
       audio.play("sfx.pup.eat");
     } else {
@@ -82,6 +86,8 @@ export class TailPupFx {
   private readonly pup: Phaser.GameObjects.Sprite | null = null;
   private readonly tether: Phaser.GameObjects.TileSprite | null = null;
   private readonly claim: Phaser.GameObjects.Sprite | null = null;
+  private readonly drain: Phaser.GameObjects.Sprite | null = null;
+  private readonly dim: Phaser.GameObjects.Sprite | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -110,6 +116,17 @@ export class TailPupFx {
         .setDepth(9997)
         .setVisible(false);
       layer.add(this.claim);
+    }
+    if (art.has(KEY.drain)) {
+      this.drain = scene.add
+        .sprite(0, 0, art.get(KEY.drain).tex, 0)
+        .setDepth(9995)
+        .setVisible(false);
+      layer.add(this.drain);
+    }
+    if (art.has(KEY.dim)) {
+      this.dim = scene.add.sprite(0, 0, art.get(KEY.dim).tex, 0).setDepth(9997).setVisible(false);
+      layer.add(this.dim);
     }
   }
 
@@ -159,6 +176,8 @@ export class TailPupFx {
     this.pup?.setVisible(false);
     this.tether?.setVisible(false);
     this.claim?.setVisible(false);
+    this.drain?.setVisible(false);
+    this.dim?.setVisible(false);
     for (const f of this.forks) {
       for (const piece of f.pieces) {
         piece.setVisible(visible);
@@ -307,13 +326,27 @@ export class TailPupFx {
     if (this.claim) {
       const info = services.art.get(KEY.claim);
       const size = CLAIM_CSS * toWorld;
-      this.claim
-        .setVisible(true)
-        .setPosition(c.x, c.y)
-        .setFrame(m.pupGoing ? 1 : 0)
-        .setAlpha(spotter && left <= 0 ? CLAIM_DIM : 1);
-      this.claim.setScale(size / info.fw);
-      if (spotter && left > 0) {
+      if (spotter && left <= 0 && this.dim) {
+        this.dim
+          .setVisible(true)
+          .setPosition(c.x, c.y)
+          .setScale(size / services.art.get(KEY.dim).fw);
+      } else {
+        this.claim
+          .setVisible(true)
+          .setPosition(c.x, c.y)
+          .setFrame(m.pupGoing ? 1 : 0)
+          .setAlpha(spotter && left <= 0 ? CLAIM_DIM : 1);
+        this.claim.setScale(size / info.fw);
+      }
+      if (spotter && left > 0 && this.drain) {
+        const drain = services.art.get(KEY.drain);
+        this.drain
+          .setVisible(true)
+          .setPosition(c.x, c.y)
+          .setFrame(Math.min(drain.frames - 1, Math.floor((1 - left) * drain.frames)))
+          .setScale(r / DRAIN_MID);
+      } else if (spotter && left > 0) {
         g.lineStyle(Math.max(1, p.r * 0.07), PUP_CORE, 0.95);
         g.beginPath();
         g.arc(c.x, c.y, r, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2);

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { AudioEntry } from "../assets/manifest.ts";
 import { AudioManager, clipWindow, ladderRate } from "./audio.ts";
 import { DUCK, dbGain } from "./duck.ts";
-import { mixRole } from "./mixRoles.ts";
+import { YIELD_DB, mixRole } from "./mixRoles.ts";
 
 describe("clip alignment", () => {
   it("plays from the top with no target end", () => {
@@ -480,3 +480,67 @@ function duckOf(ctx: FakeContext): FakeGain | undefined {
     (n): n is FakeGain => isGain(n) && n.outputs.some((o) => o.kind === "filter"),
   );
 }
+
+async function cues(): Promise<{ audio: AudioManager; ctx: FakeContext }> {
+  const audio = new AudioManager();
+  audio.setEntries([
+    entry("sfx.weave.step", "sfx"),
+    entry("sfx.warden.lock", "sfx"),
+    entry("sfx.eat", "sfx"),
+  ]);
+  await audio.unlock();
+  await audio.preload();
+  return { audio, ctx: contexts.at(-1)! };
+}
+
+function gainOf(source: FakeSource | undefined): FakeGain | undefined {
+  const g = source?.outputs[0];
+  return g && isGain(g) ? g : undefined;
+}
+
+describe("the Weave step under the Warden lock", () => {
+  beforeEach(() => {
+    started.length = 0;
+    contexts.length = 0;
+    vi.stubGlobal("window", {
+      AudioContext: FakeContext,
+      setTimeout: (fn: () => void) => setTimeout(fn, 0),
+    });
+    vi.stubGlobal("document", { createElement: () => ({ canPlayType: () => "probably" }) });
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve({
+        ok: true,
+        headers: { get: () => "audio/ogg" },
+        arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
+      }),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("ducks a step that starts while the lock sounds, and only the step", async () => {
+    const { audio } = await cues();
+    audio.play("sfx.warden.lock");
+    audio.play("sfx.weave.step");
+    audio.play("sfx.eat");
+    const [lock, step, eat] = started.slice(-3);
+    expect(gainOf(lock)?.gain.value).toBe(1);
+    expect(gainOf(step)?.gain.value).toBeCloseTo(dbGain(YIELD_DB), 9);
+    expect(gainOf(eat)?.gain.value).toBe(1);
+    expect(mixRole("sfx.warden.lock")).toBeUndefined();
+  });
+
+  it("ducks a sounding step when the lock starts over it, and leaves a lone step alone", async () => {
+    const { audio, ctx } = await cues();
+    audio.play("sfx.weave.step");
+    const step = started.at(-1);
+    expect(gainOf(step)?.gain.value).toBe(1);
+    expect(gainOf(step)?.gain.calls).toEqual([]);
+    audio.play("sfx.warden.lock");
+    expect(gainOf(step)?.gain.calls).toEqual([
+      { kind: "target", value: dbGain(YIELD_DB), time: ctx.currentTime },
+    ]);
+  });
+});

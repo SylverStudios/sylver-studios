@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
 import type { Sim } from "../../sim/sim.ts";
+import type { ArtInfo } from "../assets/art.ts";
 import { services } from "../services.ts";
+import { FxShots } from "./fxShots.ts";
 import {
   CUE_MARGIN,
   CUE_POP,
@@ -20,33 +22,22 @@ const HOST_DEPTH = 50;
 /** The off-screen cue: over most bodies (1000 less their radius), under every tell (above 1000). */
 const CUE_DEPTH = 990;
 /** Pale lilac and near white: never a tier colour, amber, danger red or food aqua. */
-const HUSK = 0x3a_1a_4e;
 const SHELL = 0xc8_a0_e0;
-const SEED = 0xe8_c8_ff;
 const PETAL = 0xff_c8_f6;
-const CORE = 0xff_f4_fb;
-const INK = 0x14_06_1c;
-const PETALS = 6;
-const DASHES = 8;
-const PLANT_S = 0.3;
-const RIPEN_S = 0.5;
-const CASH_S = 0.35;
+/** Each flower and one-shot's drawn width, in multiples of the host's shown radius (the plant's, of the event radius). */
+const UNRIPE_W = 2.5;
+const RIPE_W = 2.7;
+const PLANT_W = 5;
+const RIPEN_W = 7;
+const CASH_W = 2.6;
+/** The cue art's native size at scale 1, against the code-drawn cue's radius. */
+const CUE_NATIVE = 7;
 const CUE_INSET = RAIL_PX + CUE_MARGIN + CUE_PX * CUE_REACH;
 
 /** What the cue keeps clear of, in screen px: the HUD's boxes, and the live touch controls and swimmer as disks. */
 export interface CueKeep {
   avoid: ReadonlyArray<Box>;
   zones: ReadonlyArray<Disk>;
-}
-
-interface Ring {
-  x: number;
-  y: number;
-  r0: number;
-  r1: number;
-  life: number;
-  span: number;
-  color: number;
 }
 
 /** Lysogeny's own plant (one of two takes), opening and cash-in sounds at their manifest gains; a settle is silent. */
@@ -62,78 +53,77 @@ export function lysogenySound(e: SimEvent): void {
 }
 
 /**
- * Lysogeny on the field, all code-drawn: an unripe host (or a ripe one you have not yet swum clear of) is a dark husk
- * in a dashed lilac shell around a small seed, breathing slowly; once ripe and clear it opens into the flower: six
- * bright petals around a white core in a solid ring that beats, with a soft glow. Opening rings out once; while an open
- * flower is off screen, a small flower with an open chevron sits inside the screen edge toward it, wholly clear of the
- * edge rail, the HUD and the live touch controls.
+ * Lysogeny on the field: an unripe host (or a ripe one you have not yet swum clear of) is the closed bud
+ * (`fx.lysogeny.host.unripe`); once ripe and clear it opens into the flower (`fx.lysogeny.host.ripe`) over a soft glow.
+ * Planting, opening and cashing in each play their one-shot (`fx.lysogeny.plant`, `.ripen`, `.cash`) once; while an
+ * open flower is off screen, the return cue (`fx.lysogeny.cue`) sits inside the screen edge pointing toward it, wholly
+ * clear of the edge rail, the HUD and the live touch controls.
  */
 export class LysogenyFx {
   private readonly g: Phaser.GameObjects.Graphics;
-  private readonly cue: Phaser.GameObjects.Graphics;
   private readonly glow: Phaser.GameObjects.Image;
-  private readonly rings: Array<Ring> = [];
+  private readonly bud: Phaser.GameObjects.Sprite;
+  private readonly bloom: Phaser.GameObjects.Sprite;
+  private readonly cue: Phaser.GameObjects.Sprite;
+  private readonly shots: FxShots;
   private cuePop = 0;
   /** Where the cue sat last frame, in screen px; cleared whenever the cue is not shown. */
   private cueLast: CueSpot | undefined;
   private fade: { x: number; y: number; r: number; life: number } | null = null;
 
-  constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly layer: Phaser.GameObjects.Layer,
+  ) {
     this.glow = scene.add
       .image(0, 0, "fx.glow")
       .setDepth(HOST_DEPTH - 0.1)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setTint(PETAL)
       .setVisible(false);
+    this.bud = this.sprite("fx.lysogeny.host.unripe", HOST_DEPTH);
+    this.bloom = this.sprite("fx.lysogeny.host.ripe", HOST_DEPTH);
+    this.cue = this.sprite("fx.lysogeny.cue", CUE_DEPTH);
+    const cue = services.art.get("fx.lysogeny.cue");
+    this.cue.setOrigin(cue.originX, cue.originY);
     this.g = scene.add.graphics().setDepth(HOST_DEPTH);
-    this.cue = scene.add.graphics().setDepth(CUE_DEPTH);
-    layer.add([this.glow, this.g, this.cue]);
+    layer.add([this.glow, this.g]);
+    this.shots = new FxShots(scene, layer);
+  }
+
+  private sprite(key: string, depth: number): Phaser.GameObjects.Sprite {
+    const s = this.scene.add.sprite(0, 0, services.art.get(key).tex, 0);
+    s.setDepth(depth).setVisible(false);
+    this.layer.add(s);
+    return s;
   }
 
   onEvent(e: SimEvent, sim: Sim): void {
     const r = Math.max(sim.host.r, sim.player.r * 0.45);
     if (e.type === "hostPlant") {
-      this.rings.push({
-        x: e.x,
-        y: e.y,
-        r0: e.r * 2.2,
-        r1: e.r * 0.8,
-        life: PLANT_S,
-        span: PLANT_S,
-        color: SHELL,
-      });
+      this.shots.fire("fx.lysogeny.plant", e.x, e.y, e.r * PLANT_W, HOST_DEPTH + 0.2);
     } else if (e.type === "hostOpen") {
-      this.rings.push({
-        x: e.x,
-        y: e.y,
-        r0: r,
-        r1: r * 3.2,
-        life: RIPEN_S,
-        span: RIPEN_S,
-        color: CORE,
-      });
+      this.shots.fire("fx.lysogeny.ripen", e.x, e.y, r * RIPEN_W, HOST_DEPTH + 0.2);
       this.cuePop = e.seen ? 0 : 1;
     } else if (e.type === "hostCash") {
-      this.rings.push({
-        x: e.x,
-        y: e.y,
-        r0: r * 1.1,
-        r1: r * 0.2,
-        life: CASH_S,
-        span: CASH_S,
-        color: CORE,
-      });
+      this.shots.fire("fx.lysogeny.cash", e.x, e.y, r * CASH_W, HOST_DEPTH + 0.2);
     } else if (e.type === "hostLost" || e.type === "hostSettle") {
       this.fade = { x: e.x, y: e.y, r, life: 0.4 };
     }
+  }
+
+  /** A looping sheet's frame at sim time `t`; frame 0 under reduced flashing. */
+  private loopFrame(info: ArtInfo, t: number): number {
+    return services.save.data.settings.reducedFlashing ? 0 : Math.floor(t * info.fps) % info.frames;
   }
 
   /** `px` is world units per CSS pixel. */
   update(sim: Sim, dt: number, visible: boolean, px: number, keep: () => CueKeep): void {
     const g = this.g;
     g.clear();
-    this.cue.clear();
     this.glow.setVisible(false);
+    this.bud.setVisible(false);
+    this.bloom.setVisible(false);
     this.cuePop = Math.max(0, this.cuePop - dt * 2.5);
     const t = sim.time;
     const h = sim.host;
@@ -141,43 +131,27 @@ export class LysogenyFx {
     const shown = Math.max(h.r, sim.player.r * 0.45);
     const open = h.state === "ripe" && h.away;
     if (visible && h.state !== "none" && !open) {
-      const R = shown * (1 + 0.04 * Math.sin(t * 7.5));
-      g.fillStyle(HUSK, 0.6);
-      g.fillCircle(h.x, h.y, R * 0.85);
-      g.lineStyle(Math.max(1.5, 2.2 * px), SHELL, 0.9);
-      for (let i = 0; i < DASHES; i++) {
-        const a = (i / DASHES) * Math.PI * 2 + t * 0.4;
-        g.beginPath();
-        g.arc(h.x, h.y, R * 0.85, a, a + (Math.PI / DASHES) * 1.1);
-        g.strokePath();
-      }
-      g.fillStyle(SEED, 0.9);
-      g.fillCircle(h.x, h.y, Math.max(1.5 * px, R * 0.26));
+      const info = services.art.get("fx.lysogeny.host.unripe");
+      this.bud
+        .setVisible(true)
+        .setPosition(h.x, h.y)
+        .setFrame(this.loopFrame(info, t))
+        .setScale((shown * UNRIPE_W) / info.fw);
     } else if (visible && open) {
+      const info = services.art.get("fx.lysogeny.host.ripe");
       const beat = 0.5 + 0.5 * Math.sin(t * 15.7);
-      const R = shown * (1.05 + 0.2 * beat);
       this.glow
         .setVisible(true)
         .setPosition(h.x, h.y)
-        .setScale((R * 3.2) / 64)
-        .setAlpha(0.35 + 0.2 * beat);
-      g.lineStyle(Math.max(1.5, 2.5 * px), CORE, 0.95);
-      g.strokeCircle(h.x, h.y, R);
-      this.flower(g, h.x, h.y, R * 0.78, t);
+        .setScale((shown * 3.2) / 64)
+        .setAlpha(0.2 + 0.1 * beat);
+      this.bloom
+        .setVisible(true)
+        .setPosition(h.x, h.y)
+        .setFrame(this.loopFrame(info, t))
+        .setScale((shown * RIPE_W) / info.fw);
     }
-    for (let i = this.rings.length - 1; i >= 0; i--) {
-      const k = this.rings[i];
-      k.life -= dt;
-      if (k.life <= 0) {
-        this.rings.splice(i, 1);
-        continue;
-      }
-      if (visible) {
-        const run = 1 - k.life / k.span;
-        g.lineStyle(Math.max(1, 2 * px), k.color, 1 - run);
-        g.strokeCircle(k.x, k.y, k.r0 + (k.r1 - k.r0) * run);
-      }
-    }
+    this.shots.update(dt, visible);
     if (this.fade) {
       const f = this.fade;
       f.life -= dt;
@@ -188,26 +162,17 @@ export class LysogenyFx {
         g.strokeCircle(f.x, f.y, f.r * (1 - f.life));
       }
     }
-    if (!(visible && open && this.edgeCue(sim, px, t, keep))) {
+    const cued = visible && open && this.edgeCue(sim, px, t, keep);
+    this.cue.setVisible(cued);
+    if (!cued) {
       this.cueLast = undefined;
     }
   }
 
-  /** Six petals and a core: the ripe host's shape, also used small for the edge cue. */
-  private flower(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, t: number): void {
-    for (let i = 0; i < PETALS; i++) {
-      const a = (i / PETALS) * Math.PI * 2 + t * 0.8;
-      g.fillStyle(PETAL, 0.95);
-      g.fillCircle(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.38);
-    }
-    g.fillStyle(CORE, 1);
-    g.fillCircle(x, y, r * 0.48);
-  }
-
   /**
-   * A ripe host you cannot see: its small flower on the line toward it, as near the screen edge as the whole cue (chevron
-   * tip at full pop included) stays clear of the edge rail, the HUD and the live controls, and a chevron along the
-   * swimmer's heading to it, wherever the cue had to sit. Whether it drew.
+   * A ripe host you cannot see: the return cue on the line toward it, as near the screen edge as the whole cue (at full
+   * pop) stays clear of the edge rail, the HUD and the live controls, pointing along the swimmer's heading to it,
+   * wherever the cue had to sit. Whether it drew.
    */
   private edgeCue(sim: Sim, px: number, t: number, keep: () => CueKeep): boolean {
     const v = sim.view;
@@ -246,22 +211,12 @@ export class LysogenyFx {
     const p = sim.player;
     const a = Math.atan2(h.y - p.y, h.x - p.x);
     const s = CUE_PX * px * (1 + CUE_POP * this.cuePop) * (1 + 0.08 * Math.sin(t * 15.7));
-    const c = this.cue;
-    c.fillStyle(INK, 0.55);
-    c.fillCircle(x, y, s * 1.9);
-    this.flower(c, x, y, s, t);
-    const tipX = x + Math.cos(a) * s * 3;
-    const tipY = y + Math.sin(a) * s * 3;
-    const bx = x + Math.cos(a) * s * 2;
-    const by = y + Math.sin(a) * s * 2;
-    const nx = -Math.sin(a) * s * 0.9;
-    const ny = Math.cos(a) * s * 0.9;
-    c.lineStyle(Math.max(1, 2 * px), CORE, 0.95);
-    c.beginPath();
-    c.moveTo(bx + nx, by + ny);
-    c.lineTo(tipX, tipY);
-    c.lineTo(bx - nx, by - ny);
-    c.strokePath();
+    const info = services.art.get("fx.lysogeny.cue");
+    this.cue
+      .setPosition(x, y)
+      .setRotation(a)
+      .setFrame(this.loopFrame(info, t))
+      .setScale(s / CUE_NATIVE);
     return true;
   }
 }
