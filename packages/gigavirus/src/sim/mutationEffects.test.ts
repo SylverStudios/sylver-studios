@@ -50,7 +50,7 @@ describe("Chain Lysis", () => {
     for (let i = 0; i < 2; i++) {
       sim.applyMutation("chain");
     }
-    expect(sim.stats.chainChance).toBeCloseTo(0.45);
+    expect(sim.stats.chainChance).toBeCloseTo(0.35);
     const big = sim.debugSpawn("amoeba", 110, 0, 30);
     freeze(sim, big.id);
     const events: Array<SimEvent> = [];

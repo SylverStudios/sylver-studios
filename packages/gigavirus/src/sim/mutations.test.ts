@@ -127,7 +127,7 @@ describe("mutation pool", () => {
         ["swarm", 1],
       ]),
     );
-    expect(s.chainChance).toBeCloseTo(0.45);
+    expect(s.chainChance).toBeCloseTo(0.35);
     expect(s.senseSpeed).toBeCloseTo(0.15);
     expect(s.adrenalineDuration).toBeCloseTo(0.6);
     expect(s.adrenalineCooldown).toBeCloseTo(6);

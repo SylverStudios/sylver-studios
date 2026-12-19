@@ -1,6 +1,6 @@
 export const MUTATION_TUNING = {
   chain: {
-    chance: 0.3,
+    chance: 0.2,
     chancePerStack: 0.15,
     virions: 3,
     shrink: 0.08,
