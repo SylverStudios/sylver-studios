@@ -294,6 +294,22 @@ export function stackOf(stacks: Stacks, id: string): number {
   return stacks.get(id) ?? 0;
 }
 
+/** Partner cards: each enters a draft's eligible pool only once one of its partners is held. */
+export const PARTNERS: ReadonlyMap<string, ReadonlyArray<string>> = new Map([
+  ["weave", ["metabolism", "hunger", "overdrive"]],
+]);
+
+/** The Codex line that names a partner card's condition. */
+export const PARTNER_NOTE: ReadonlyMap<string, string> = new Map([
+  ["weave", "Offered with Metabolism, Endless Hunger or Overdrive"],
+]);
+
+/** Whether a card's partner condition, if it has one, is met by what is held. */
+export function partnerHeld(stacks: Stacks, id: string): boolean {
+  const partners = PARTNERS.get(id);
+  return !partners || partners.some((p) => stackOf(stacks, p) > 0);
+}
+
 export type DraftRarity = "common" | "rare" | "epic" | "legendary";
 
 const DRAFT_RARITIES: ReadonlyArray<DraftRarity> = ["common", "rare", "epic", "legendary"];
@@ -345,7 +361,8 @@ export function rollDraft(
       def.implemented &&
       def.rarity !== "evolution" &&
       !blocked.has(def.id) &&
-      stackOf(stacks, def.id) < def.maxStacks,
+      stackOf(stacks, def.id) < def.maxStacks &&
+      partnerHeld(stacks, def.id),
   );
   const perRarity = new Map<Rarity, number>();
   for (const def of pool) {

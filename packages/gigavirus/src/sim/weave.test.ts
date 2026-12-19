@@ -400,26 +400,61 @@ describe("Weave", () => {
     expect(out.map((s) => s.reject)).toEqual([undefined, "verdict"]);
   });
 
-  it("is a one-rank Rare in the Growth pool, open on a fresh save, and never an Evolution", () => {
+  it("is a one-rank partner Rare: never offered without Metabolism, Endless Hunger or Overdrive held", () => {
     const def = MUTATIONS.find((m) => m.id === "weave")!;
     expect(def).toMatchObject({ rarity: "rare", maxStacks: 1 });
     expect(lockedMutations([]).has("weave")).toBe(false);
-    const fresh = lockedMutations([]);
-    let offered = 0;
-    for (let seed = 1; seed <= 400; seed++) {
-      const menu = rollDraft(new Rng(seed), new Map(), 1, 3, fresh).map((m) => m.id);
-      offered += menu.includes("weave") ? 1 : 0;
+    const open = new Set<string>();
+    const offered = (stacks: Map<string, number>, stage: number) => {
+      let n = 0;
+      for (let seed = 1; seed <= 3000; seed++) {
+        n += rollDraft(new Rng(seed), stacks, stage, 3, open).some((m) => m.id === "weave") ? 1 : 0;
+      }
+      return n;
+    };
+    for (const stage of [1, 2, 3]) {
+      expect(offered(new Map(), stage)).toBe(0);
       expect(
-        rollDraft(new Rng(seed), new Map([["weave", 1]]), 1, 3, fresh).some(
-          (m) => m.id === "weave",
+        offered(
+          new Map([
+            ["capsid", 3],
+            ["chain", 1],
+            ["flagella", 2],
+          ]),
+          stage,
         ),
-      ).toBe(false);
+      ).toBe(0);
     }
-    expect(offered).toBeGreaterThan(10);
+    for (const partner of ["metabolism", "hunger", "overdrive"]) {
+      for (const stage of [1, 2, 3]) {
+        const held = new Map([[partner, 1]]);
+        let molt = 0;
+        for (let seed = 1; seed <= 3000; seed++) {
+          molt += rollDraft(new Rng(seed), held, stage, 3, open).some((m) => m.id === "molt")
+            ? 1
+            : 0;
+        }
+        const weave = offered(held, stage);
+        expect(weave, `${partner} ${stage}`).toBeGreaterThan(molt * 0.8);
+        expect(weave, `${partner} ${stage}`).toBeLessThan(molt * 1.2);
+      }
+    }
+    expect(
+      rollDraft(
+        new Rng(1),
+        new Map([
+          ["metabolism", 1],
+          ["weave", 1],
+        ]),
+        1,
+        40,
+        open,
+      ).some((m) => m.id === "weave"),
+    ).toBe(false);
     for (let seed = 1; seed <= 100; seed++) {
-      expect(new Sim({ seed, blocked: fresh }).beginEvolution().map((m) => m.id)).not.toContain(
-        "weave",
-      );
+      expect(
+        new Sim({ seed, blocked: lockedMutations([]) }).beginEvolution().map((m) => m.id),
+      ).not.toContain("weave");
     }
   });
 

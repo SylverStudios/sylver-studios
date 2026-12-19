@@ -10,7 +10,7 @@ import {
   featProgress,
 } from "../../sim/meta/feats.ts";
 import { strainById } from "../../sim/meta/strains.ts";
-import { MUTATIONS } from "../../sim/mutations.ts";
+import { MUTATIONS, PARTNER_NOTE } from "../../sim/mutations.ts";
 import type { MutationDef } from "../../sim/mutations.ts";
 import { services } from "../services.ts";
 import { MenuBackdrop, ensureMetaTextures, goScene, menuHeader } from "../ui/metaUi.ts";
@@ -459,6 +459,15 @@ export class CodexScene extends Phaser.Scene {
               align: 1,
             },
           ),
+        );
+      } else if (PARTNER_NOTE.has(def.id)) {
+        put(
+          pixelText(this, d.cx, yy, PARTNER_NOTE.get(def.id) ?? "", {
+            color: COLORS.gold,
+            originY: 0,
+            maxWidth: d.w,
+            align: 1,
+          }),
         );
       } else if (!def.implemented) {
         put(

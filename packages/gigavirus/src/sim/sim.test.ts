@@ -129,8 +129,6 @@ const PHONE_CONTROLS: ReadonlyArray<ViewZone> = [
  */
 /** The draft pool a seed replay was recorded on, before Lytic Payload and Outgrowth Rush joined it. */
 const BEFORE_PAYLOAD_RUSH: ReadonlySet<string> = new Set(["payload", "rush"]);
-/** The draft pool SLOP-19's natural seed 326 was recorded in: before Payload, Rush and the Rare Weave. */
-const BEFORE_WEAVE: ReadonlySet<string> = new Set([...BEFORE_PAYLOAD_RUSH, "weave"]);
 
 function phoneFlight(
   sim: Sim,
@@ -1003,7 +1001,7 @@ describe("spawn director", () => {
       pace.gains = gains;
       dishStage.feedGrowthScale = scale;
     });
-    const sim = new Sim({ seed: 326, stageId: "dish", blocked: BEFORE_WEAVE });
+    const sim = new Sim({ seed: 326, stageId: "dish", blocked: BEFORE_PAYLOAD_RUSH });
     lysisAsCaught(sim);
     let k = 1;
     HELD_STICK.on = false;
