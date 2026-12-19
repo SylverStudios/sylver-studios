@@ -315,8 +315,9 @@ export class PlayScene extends Phaser.Scene {
     this.worldCam.ignore([this.bgLayer, this.overlayLayer]);
     this.overlayCam.ignore([this.bgLayer, this.worldLayer]);
 
-    this.bg = new DishBackground(this, this.sim.stage, nextStage(this.sim.stage.id));
-    this.bgLayer.add(this.bg.shader);
+    const software = softwareRenderer(this.renderer);
+    this.bg = new DishBackground(this, this.sim.stage, nextStage(this.sim.stage.id), software);
+    this.bgLayer.add(this.bg.view);
     const pk = this.sim.stage.bgParticulateKey;
     this.specks = new ParallaxSpecks(
       this,
@@ -394,7 +395,7 @@ export class PlayScene extends Phaser.Scene {
       const { w, h, dpr } = services.layout;
       const plan = bloomPlan(w, h, dpr, {
         stepped: bloomStep.stepped,
-        software: softwareRenderer(this.renderer),
+        software,
       });
       this.bloomStepTo = null;
       if (plan !== "off") {

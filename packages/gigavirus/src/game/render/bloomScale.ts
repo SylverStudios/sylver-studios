@@ -29,3 +29,11 @@ export function bloomPlan(
   }
   return quarterBloom(w, h, dpr) || page.stepped ? "quarter" : "full";
 }
+
+/** The background shader's drawing size on a software renderer: half the width and height. */
+export const SOFTWARE_BACKGROUND_SCALE = 0.5;
+
+/** The size the background shader draws at, as a share of the screen: full on hardware renderers. */
+export function backgroundScale(software: boolean): number {
+  return software ? SOFTWARE_BACKGROUND_SCALE : 1;
+}

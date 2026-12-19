@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { softwareGl } from "../telemetry/display.ts";
-import { bloomPlan, quarterBloom } from "./bloomScale.ts";
+import { backgroundScale, bloomPlan, quarterBloom } from "./bloomScale.ts";
 
 describe("bloom blur size", () => {
   it("keeps the quarter blur phones and Retina screens already get", () => {
@@ -48,5 +48,10 @@ describe("bloom blur size", () => {
         "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       ),
     ).toBe(false);
+  });
+
+  it("draws the background shader at half size only on a software renderer", () => {
+    expect(backgroundScale(true)).toBe(0.5);
+    expect(backgroundScale(false)).toBe(1);
   });
 });

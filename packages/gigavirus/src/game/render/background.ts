@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import type { StageDef } from "../../sim/types.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { services } from "../services.ts";
+import { backgroundScale } from "./bloomScale.ts";
 
 const CAUSTIC = `
 float caustic(vec2 p, float t) {
@@ -222,6 +223,11 @@ export interface BackgroundState {
 
 export class DishBackground {
   readonly shader: Phaser.GameObjects.Shader;
+  /**
+   * What the scene adds to its layer: the shader itself, or on a software renderer the
+   * image it renders into at the software background scale, stretched to the screen.
+   */
+  readonly view: Phaser.GameObjects.Shader | Phaser.GameObjects.Image;
   readonly state: BackgroundState = {
     camX: 0,
     camY: 0,
@@ -239,8 +245,11 @@ export class DishBackground {
   private readonly bakeOrigin = [0, 0];
   private readonly bakeSize = [1, 1];
 
-  constructor(scene: Phaser.Scene, stage: StageDef, next: StageDef = stage) {
+  private readonly scale: number;
+
+  constructor(scene: Phaser.Scene, stage: StageDef, next: StageDef = stage, software = false) {
     this.scene = scene;
+    this.scale = backgroundScale(software);
     this.stage = stage;
     const tile = services.art.get(stage.bgBaseKey);
     const nextTile = services.art.get(next.bgBaseKey);
@@ -265,62 +274,80 @@ export class DishBackground {
       false,
     );
     this.bake.setRenderToTexture(bakeKey);
-    this.shader = scene.add.shader(
-      {
-        name: flows ? "DishBackgroundFlow" : "DishBackground",
-        fragmentSource: flows
-          ? FRAG.replace("precision highp float;", "precision highp float;\n#define FLOW")
-          : FRAG,
-        initialUniforms: {
-          uTile: 0,
-          uDeep: rgb(p.bgDeep),
-          uMid: rgb(p.bgMid),
-          uRim: rgb(p.rim),
-          uCaustic: rgb(p.caustic),
-          uNextTile: 1,
-          uNextDeep: rgb(n.bgDeep),
-          uNextMid: rgb(n.bgMid),
-          uNextCaustic: rgb(n.caustic),
-        },
-        setupUniforms: (setUniform: (name: string, value: number | Array<number>) => void) => {
-          const s = this.state;
-          const L = services.layout;
-          setUniform("uRes", [L.w, L.h]);
-          setUniform("uCam", [s.camX, s.camY]);
-          setUniform("uZoom", s.zoom);
-          setUniform("uDish", this.stage.arenaRadius);
-          setUniform("uTime", this.scene.time.now / 1000);
-          setUniform("uTileSize", [tile.fw, tile.fh]);
-          setUniform("uCrack", s.crack);
-          setUniform("uCrackOrigin", [s.crackX, s.crackY]);
-          setUniform("uGlow", s.glow);
-          setUniform("uFlow", s.flow);
-          setUniform("uNext", s.next);
-          setUniform("uNextTileSize", [nextTile.fw, nextTile.fh]);
-          setUniform("uFlowBand", [
-            CURRENT.bandCenter,
-            CURRENT.bandHalfWidth,
-            CURRENT.background,
-            CURRENT.wallLayer,
-          ]);
-          setUniform("uFlowMeander", [CURRENT.meander, CURRENT.meanderLobes, CURRENT.meanderSpeed]);
-          setUniform("uBake", 2);
-          setUniform("uBakeOrigin", this.bakeOrigin);
-          setUniform("uBakeSize", this.bakeSize);
-        },
+    const config: Phaser.Types.GameObjects.Shader.ShaderQuadConfig = {
+      name: flows ? "DishBackgroundFlow" : "DishBackground",
+      fragmentSource: flows
+        ? FRAG.replace("precision highp float;", "precision highp float;\n#define FLOW")
+        : FRAG,
+      initialUniforms: {
+        uTile: 0,
+        uDeep: rgb(p.bgDeep),
+        uMid: rgb(p.bgMid),
+        uRim: rgb(p.rim),
+        uCaustic: rgb(p.caustic),
+        uNextTile: 1,
+        uNextDeep: rgb(n.bgDeep),
+        uNextMid: rgb(n.bgMid),
+        uNextCaustic: rgb(n.caustic),
       },
-      0,
-      0,
-      w,
-      h,
-      [tile.tex, nextTile.tex, bakeKey],
-    );
-    this.shader.setOrigin(0, 0);
-    this.shader.setDepth(-1000);
+      setupUniforms: (setUniform: (name: string, value: number | Array<number>) => void) => {
+        const s = this.state;
+        const L = services.layout;
+        setUniform("uRes", [L.w, L.h]);
+        setUniform("uCam", [s.camX, s.camY]);
+        setUniform("uZoom", s.zoom);
+        setUniform("uDish", this.stage.arenaRadius);
+        setUniform("uTime", this.scene.time.now / 1000);
+        setUniform("uTileSize", [tile.fw, tile.fh]);
+        setUniform("uCrack", s.crack);
+        setUniform("uCrackOrigin", [s.crackX, s.crackY]);
+        setUniform("uGlow", s.glow);
+        setUniform("uFlow", s.flow);
+        setUniform("uNext", s.next);
+        setUniform("uNextTileSize", [nextTile.fw, nextTile.fh]);
+        setUniform("uFlowBand", [
+          CURRENT.bandCenter,
+          CURRENT.bandHalfWidth,
+          CURRENT.background,
+          CURRENT.wallLayer,
+        ]);
+        setUniform("uFlowMeander", [CURRENT.meander, CURRENT.meanderLobes, CURRENT.meanderSpeed]);
+        setUniform("uBake", 2);
+        setUniform("uBakeOrigin", this.bakeOrigin);
+        setUniform("uBakeSize", this.bakeSize);
+      },
+    };
+    const textures = [tile.tex, nextTile.tex, bakeKey];
+    if (this.scale < 1) {
+      const viewKey = `dish.background.${bakes}`;
+      this.shader = scene.make.shader(
+        {
+          config,
+          width: Math.ceil(w * this.scale),
+          height: Math.ceil(h * this.scale),
+          textures,
+        },
+        false,
+      );
+      this.shader.setRenderToTexture(viewKey);
+      this.view = scene.add.image(0, 0, viewKey).setDisplaySize(w, h);
+      this.shader.once("destroy", () => scene.textures.remove(viewKey));
+    } else {
+      this.shader = scene.add.shader(config, 0, 0, w, h, textures);
+      this.view = this.shader;
+    }
+    this.view.setOrigin(0, 0);
+    this.view.setDepth(-1000);
     const events = scene.game.events;
-    const bake = (): void => this.bakeCaustics();
+    const bake = (): void => {
+      this.bakeCaustics();
+      this.renderView();
+    };
     events.on("prerender", bake);
-    this.shader.once("destroy", () => {
+    this.view.once("destroy", () => {
+      if (this.view !== this.shader) {
+        this.shader.destroy();
+      }
       events.off("prerender", bake);
       this.bake.destroy();
       scene.textures.remove(bakeKey);
@@ -334,7 +361,7 @@ export class DishBackground {
    */
   private bakeCaustics(): void {
     const s = this.state;
-    if (s.flow > 0 || !this.shader.visible || !this.scene.sys.isVisible()) {
+    if (s.flow > 0 || !this.view.visible || !this.scene.sys.isVisible()) {
       return;
     }
     const { w, h } = services.layout;
@@ -354,8 +381,21 @@ export class DishBackground {
     this.bake.renderImmediate();
   }
 
+  /** On a software renderer, draws the background into its reduced-size image after the caustic bake. */
+  private renderView(): void {
+    if (this.view === this.shader || !this.view.visible || !this.scene.sys.isVisible()) {
+      return;
+    }
+    this.shader.renderImmediate();
+  }
+
   resize(): void {
     const { w, h } = services.layout;
-    this.shader.setSize(w, h);
+    if (this.view === this.shader) {
+      this.shader.setSize(w, h);
+      return;
+    }
+    this.shader.setSize(Math.ceil(w * this.scale), Math.ceil(h * this.scale));
+    this.view.setDisplaySize(w, h);
   }
 }
