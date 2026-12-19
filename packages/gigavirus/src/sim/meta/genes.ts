@@ -69,7 +69,7 @@ export const GENES: ReadonlyArray<GeneDef> = [
   {
     id: "quick",
     name: "Quick Twitch",
-    short: "-5% Lunge cooldown per level",
+    short: "-5% DASH cooldown per level",
     icon: "icon.gene.quick",
     costs: [25, 45, 80],
     effect: (n) => `-${pct(1 - Math.pow(0.95, n))} cooldown`,

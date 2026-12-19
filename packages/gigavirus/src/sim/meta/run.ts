@@ -228,10 +228,15 @@ export function selectedConfig(meta: MetaProgress): RunConfig {
   return { strain, resistance: Math.min(clampResistance(meta.resistance), meta.resistanceMax) };
 }
 
+/** Hive stays Pandemic's reward, but fills an Evolution menu that would otherwise be short or all DASH. */
+const FEAT_RESERVE: ReadonlySet<string> = new Set(["swarm"]);
+
 export class RunContext {
   readonly config: RunConfig;
   readonly mods: RunModifiers;
   readonly blocked: Set<string>;
+  /** Feat-locked Evolutions that still join an Evolution menu that would otherwise be short or all DASH. */
+  readonly reserve: Set<string>;
   readonly banished: Array<string> = [];
   readonly tracker = new RunTracker();
   readonly unlocks: Array<Unlock> = [];
@@ -250,11 +255,14 @@ export class RunContext {
       config.agility ?? null,
     );
     this.blocked = config.unlockAll ? new Set<string>() : lockedMutations(meta.feats);
+    this.reserve = new Set([...this.blocked].filter((id) => FEAT_RESERVE.has(id)));
     for (const id of depthLocked(stats.stagesCleared, meta.seenSpecies)) {
       this.blocked.add(id);
+      this.reserve.delete(id);
     }
     for (const id of strainById(config.strain).excluded) {
       this.blocked.add(id);
+      this.reserve.delete(id);
     }
     this.rerolls = this.mods.rerolls;
     this.banishes = this.mods.banishes;
