@@ -1255,7 +1255,7 @@ export class DraftScene extends Phaser.Scene {
       });
     }
     root.setInteractive({ useHandCursor: true });
-    root.on("pointerover", () => this.setFocus(i));
+    root.on("pointerover", () => this.setFocus(this.cards.indexOf(card)));
     bindPress(root, () => this.pick(this.cards.indexOf(card)), {
       armed: () => this.armed && !this.picked,
       onDown: () => this.setFocus(this.cards.indexOf(card)),
