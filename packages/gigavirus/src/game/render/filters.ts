@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { glInfo, softwareGl } from "../telemetry/display.ts";
 
 const CA_FRAG = `
 #pragma phaserTemplate(shaderName)
@@ -109,6 +110,13 @@ export function addBloom(
   bloom.blend.blendMode = Phaser.BlendModes.ADD;
   bloom.blend.amount = BLOOM.amount;
   return bloom;
+}
+
+/** Whether the game draws on a software renderer (the display row's `sw`). */
+export function softwareRenderer(
+  renderer: Phaser.Renderer.Canvas.CanvasRenderer | Phaser.Renderer.WebGL.WebGLRenderer | null,
+): boolean {
+  return renderer !== null && "gl" in renderer && softwareGl(glInfo(renderer.gl).gl);
 }
 
 export function registerFilters(

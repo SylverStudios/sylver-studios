@@ -12,3 +12,20 @@ export const QUARTER_BLOOM_PIXELS = 1_500_000;
 export function quarterBloom(w: number, h: number, dpr: number): boolean {
   return dpr >= QUARTER_BLOOM_DPR || w * h >= QUARTER_BLOOM_PIXELS;
 }
+
+/**
+ * Which bloom a Play scene builds: none on a software renderer, where every full-screen
+ * pass costs whole frames; the quarter-size blur on a dense canvas or once the page has
+ * stepped down; otherwise the full-size blur, with the quarter one ready to step down to.
+ */
+export function bloomPlan(
+  w: number,
+  h: number,
+  dpr: number,
+  page: { stepped: boolean; software: boolean },
+): "off" | "quarter" | "full" {
+  if (page.software) {
+    return "off";
+  }
+  return quarterBloom(w, h, dpr) || page.stepped ? "quarter" : "full";
+}

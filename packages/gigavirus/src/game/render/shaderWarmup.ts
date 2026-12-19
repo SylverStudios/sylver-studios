@@ -87,6 +87,29 @@ export function warmNodes(nodes: WarmNodes): number {
   return built;
 }
 
+function hasPrograms(
+  node: NamedNode | null,
+): node is NamedNode & { programManager: WarmBatch["programManager"] } {
+  return node !== null && "programManager" in node;
+}
+
+/**
+ * Builds a filter's program now, so the frame that first uses it does not compile it.
+ * Never throws: a filter that fails here compiles when it is used, as before.
+ */
+export function warmFilter(nodes: WarmNodes, name: string): boolean {
+  try {
+    const node = nodes.getNode(name);
+    if (!hasPrograms(node)) {
+      return false;
+    }
+    node.programManager.getCurrentProgramSuite();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The warm-up for the game's renderer; nothing on the canvas renderer. */
 export function warmBatchShaders(
   renderer: Phaser.Renderer.Canvas.CanvasRenderer | Phaser.Renderer.WebGL.WebGLRenderer | null,
