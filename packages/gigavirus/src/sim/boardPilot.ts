@@ -21,8 +21,12 @@ const PROGRESS_S = 1;
 const PROGRESS_R = 0.25;
 /** How long a given-up target stays out of the choice, in seconds. */
 const BAN_S = 4;
-/** With nothing eaten for this long, every food in sight is given up at once, so the pilot swims somewhere else. */
+/**
+ * With nothing eaten for this long while giving up STALL_BANS targets for no progress, the pilot is circling food it
+ * cannot reach: every food in sight is given up at once, so it swims somewhere else.
+ */
 const STALL_S = 10;
+const STALL_BANS = 4;
 /** How long food given up in a stall stays out of the choice, in seconds. */
 const STALL_BAN_S = 15;
 /** A new target must score this much better than the held one to take over. */
@@ -51,6 +55,8 @@ export class BoardPilot {
   /** The run's eaten count when it last changed, and when. */
   private eatenSeen = -1;
   private eatenAt = 0;
+  /** Targets given up for no progress since the last meal. */
+  private bansSinceEat = 0;
   /** The flower it is swimming back to (keyed by when it was planted), its best distance and when that last fell. */
   private homeKey = Number.NaN;
   private homeBestD = Infinity;
@@ -169,16 +175,17 @@ export class BoardPilot {
   }
 
   /**
-   * Whether the pilot has eaten nothing for STALL_S while still choosing targets: it is circling food it cannot reach
-   * (a cluster each given up and retried in turn). Re-arms, so it fires once per stall.
+   * Whether the pilot has eaten nothing for STALL_S and given up STALL_BANS targets meanwhile: it is circling food it
+   * cannot reach (a cluster each given up and retried in turn). Re-arms, so it fires once per stall.
    */
   private stalled(sim: Sim): boolean {
     if (sim.run.eaten !== this.eatenSeen) {
       this.eatenSeen = sim.run.eaten;
       this.eatenAt = sim.time;
+      this.bansSinceEat = 0;
       return false;
     }
-    if (sim.time - this.eatenAt > STALL_S) {
+    if (sim.time - this.eatenAt > STALL_S && this.bansSinceEat >= STALL_BANS) {
       this.eatenAt = sim.time;
       return true;
     }
@@ -251,6 +258,7 @@ export class BoardPilot {
     } else if (sim.time - this.bestAt > PROGRESS_S) {
       this.banned.set(target.id, sim.time + BAN_S);
       this.targetId = 0;
+      this.bansSinceEat++;
     }
     if (this.banned.size > 64) {
       for (const [id, until] of this.banned) {
