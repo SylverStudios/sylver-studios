@@ -38,7 +38,6 @@ describe("mix roles", () => {
       "sfx.macrophage.jaw.charge",
       "sfx.macrophage.volley.charge",
       "sfx.macrophage.bud.charge",
-      "sfx.warden.lock",
     ]) {
       expect(mixRole(key)?.role, key).toBe("warning");
     }

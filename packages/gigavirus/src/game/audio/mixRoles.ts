@@ -57,7 +57,6 @@ export const MIX_ROLES = {
   "sfx.macrophage.bud.charge": WARNING,
   "sfx.macrophage.call": WARNING,
   "sfx.arc.charge": warning(16),
-  "sfx.warden.lock": WARNING,
 
   "sfx.hit": DAMAGE,
   "sfx.needle.hit": DAMAGE,
@@ -66,6 +65,22 @@ export const MIX_ROLES = {
 } satisfies Readonly<Record<string, MixRole>>;
 
 const ROLES: ReadonlyMap<string, MixRole> = new Map(Object.entries(MIX_ROLES));
+
+/** A reward that ducks by this many dB whenever it overlaps one of the cues it yields to, and only then. */
+export const YIELD_DB = 8;
+const YIELDS: ReadonlyMap<string, ReadonlyArray<string>> = new Map([
+  ["sfx.weave.step", ["sfx.warden.lock"]],
+]);
+
+/** The cues `key` ducks under while they sound together. */
+export function yieldsTo(key: string): ReadonlyArray<string> {
+  return YIELDS.get(key) ?? [];
+}
+
+/** The rewards that duck while `key` sounds. */
+export function yieldersTo(key: string): ReadonlyArray<string> {
+  return [...YIELDS].flatMap(([k, over]) => (over.includes(key) ? [k] : []));
+}
 
 export function mixRole(key: string): MixRole | undefined {
   return ROLES.get(key);
