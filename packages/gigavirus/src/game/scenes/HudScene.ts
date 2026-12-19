@@ -12,7 +12,7 @@ import { CardBand } from "../ui/cardBand.ts";
 import { markShown, placeMark } from "../ui/markPlace.ts";
 import type { MarkInput, MarkSide, MarkSpot } from "../ui/markPlace.ts";
 import { guardCard, planAgainstPath, planClearOf, popScale } from "../ui/threatCard.ts";
-import { holdPop } from "../ui/popPlace.ts";
+import { placePops } from "../ui/popPlace.ts";
 import { placeToast, toastCovers } from "../ui/toastPlace.ts";
 import { slotBelow, TEXT_RANK, yielders } from "../ui/hudSlots.ts";
 import { join, joins, popSize } from "../ui/popGroup.ts";
@@ -52,6 +52,8 @@ interface Pop {
   age: number;
   life: number;
   rise: number;
+  /** Action words (HALF NOW, SWIM BACK), which keep their line over a score when holding brings two together. */
+  word?: boolean;
 }
 
 interface Drain {
@@ -1309,7 +1311,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
     t.setText(text);
     t.setScale(textScale());
     t.setTint(color);
-    this.pops.push({ text: t, wx: x, wy: y, age: 0, life: 0.8, rise: 18 * services.layout.ui });
+    this.pops.push({
+      text: t,
+      wx: x,
+      wy: y,
+      age: 0,
+      life: 0.8,
+      rise: 18 * services.layout.ui,
+      word: true,
+    });
   }
 
   private updatePops(dt: number): void {
@@ -1339,12 +1349,18 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const sy = (pop.wy - run.camY) * run.zoom + L.h / 2;
       const ease = 1 - Math.pow(1 - k, 3);
       pop.text.setPosition(sx, sy - pop.rise * ease);
-      const held = holdPop(box(pop.text), area, avoid, gap);
-      pop.text.setPosition(Math.round(pop.text.x + held.dx), Math.round(pop.text.y + held.dy));
-      pop.text.setAlpha(this.underCard(pop.text) ? 0 : k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
       this.pops[w++] = pop;
     }
     this.pops.length = w;
+    const spots = this.pops.map((pop) => ({ box: box(pop.text), word: pop.word === true }));
+    const places = placePops(spots, area, avoid, gap);
+    this.pops.forEach((pop, i) => {
+      const at = places[i];
+      const k = pop.age / pop.life;
+      pop.text.setPosition(Math.round(pop.text.x + at.dx), Math.round(pop.text.y + at.dy));
+      const fade = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+      pop.text.setAlpha(!at.show || this.underCard(pop.text) ? 0 : fade);
+    });
   }
 
   alertMark(id: number): void {
