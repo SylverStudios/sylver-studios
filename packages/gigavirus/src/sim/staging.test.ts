@@ -6,6 +6,10 @@ import { DraftPacer } from "./draftPacing.ts";
 import { Sim } from "./sim.ts";
 import { stageById, viewSpan } from "./stages.ts";
 import type { ViewRect } from "./types.ts";
+import { pinStagedEntrances } from "./stagedEntrances.ts";
+
+/** Recorded on the staged entrances these rules describe; the stages no longer use them. */
+pinStagedEntrances();
 
 const dt = 1 / 60;
 const ORDER = ["bacillus", "vibrio", "paramecium", "amoeba", "rotifer"];

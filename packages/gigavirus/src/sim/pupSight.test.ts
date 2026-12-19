@@ -1,10 +1,11 @@
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
 import { BoardPilot } from "./boardPilot.ts";
 import { viewFor } from "./bot.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { Sim } from "./sim.ts";
 import type { Creature, SimInput } from "./types.ts";
+import { pinStagedEntrances } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -143,6 +144,11 @@ describe("Phagocyte Pup first-sight trial", () => {
 
 /** SLOP-19's #206 safety replays (handoffs/SLOP-19/pup-safety.mjs). */
 describe("first sight is safe: SLOP-19's #206 cases", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   it("never marks a body mid-attack, even one that is edible: a released Neutrophil lunge", async () => {
     const { veinAttack } = await import("./veinBehaviors.ts");
     setSpotter(false);
@@ -275,6 +281,11 @@ describe("first sight is safe: SLOP-19's #206 cases", () => {
 });
 
 describe("no Pup claim path marks, holds, pays a bonus on or eats a body mid-attack: SLOP-19's #221 cases", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   const cases = [
     { seed: 8, spotter: false, release: 2226, bite: 2242 },
     { seed: 8, spotter: true, release: 2226, bite: 2242 },

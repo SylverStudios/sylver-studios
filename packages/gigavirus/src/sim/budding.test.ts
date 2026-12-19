@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
 import { featForMutation, featMutations, lockedMutations } from "./meta/feats.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { Sim } from "./sim.ts";
 import type { Creature, SimInput } from "./types.ts";
+import { pinStagedEntrances } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -62,6 +63,11 @@ function budProcs(sim: Sim): Record<string, number> {
 }
 
 describe("Budding", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   it("leaves one bud where the DASH took off, on its first bite only", () => {
     const sim = quietSim(["budding"]);
     const events = dash(sim);
@@ -248,6 +254,11 @@ function budReplay(kind: "death" | "spill" | "flip") {
 }
 
 describe("Budding: SLOP-19's #202 cases", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   it("catches nothing a hit just made too big: the live edible radius is checked at the catch", () => {
     const { sim, tick } = budReplay("spill");
     const m = sim.mut;

@@ -1,10 +1,10 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
-import { STAGED } from "./director.ts";
 import { CALM_PREY } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
 import { HELD_STICK } from "./dishThreats.ts";
 import { Sim } from "./sim.ts";
 import { stageById } from "./stages.ts";
+import { pinUnstagedDish } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 
@@ -80,14 +80,14 @@ describe("Calm Dish prey", () => {
   });
 
   it("turns a live edible rod's displayed facing at most 5 rad/s toward its travel, through its startles (seed 4, rod 118)", () => {
-    STAGED.on = false;
+    const unstage = pinUnstagedDish();
     const pace = stageById("dish").feedPace!;
     const gains = pace.gains;
     const scale = stageById("dish").feedGrowthScale;
     pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
     stageById("dish").feedGrowthScale = 1.28;
     onTestFinished(() => {
-      STAGED.on = true;
+      unstage();
       pace.gains = gains;
       stageById("dish").feedGrowthScale = scale;
     });

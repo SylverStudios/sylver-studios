@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { Sim } from "./sim.ts";
 import { BoardPilot } from "./boardPilot.ts";
 import { ColonyBoss } from "./colony.ts";
 import { WardenBoss } from "./cortex/warden.ts";
 import { buildModifiers } from "./meta/modifiers.ts";
 import { TUNING } from "./tuning.ts";
+import { pinStagedEntrances } from "./stagedEntrances.ts";
 
 /**
  * Resistance 5 counts a hazard's lifetime down at 1 / hazardLifeMult, so the Colony's and the
@@ -183,6 +184,11 @@ function firstChange(proto: ProofOwner, name: string, f: Fight): Verdict | undef
 }
 
 describe("hazard lifetimes in real seconds at Resistance 5 (Colony and Warden)", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   it("refuses the Colony volley vetoOk admitted at 77.9 s on raw lifetimes (seed 1, 30 Hz)", () => {
     const v = firstChange(ColonyBoss.prototype, "vetoOk", {
       stage: "dish",

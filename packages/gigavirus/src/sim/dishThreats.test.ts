@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 import { CAUGHT_PICKS, takeAsCaught } from "./caughtCards.fixture.ts";
 import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
-import { Director, GIANT_ROUTE, STAGED } from "./director.ts";
+import { Director, GIANT_ROUTE } from "./director.ts";
 import type { DirectorHost } from "./director.ts";
 import { DISPATCH, DishThreats, HELD_STICK, THREAT } from "./dishThreats.ts";
 import type { Attack, ExitCandidate, ExitProof, ThreatHost } from "./dishThreats.ts";
@@ -19,6 +19,7 @@ import { stageById } from "./stages.ts";
 import { underControl } from "./threatGate.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, SimInput, ViewRect, ViewZone } from "./types.ts";
+import { pinUnstagedDish } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 const FAR: ViewRect = { x: 5000, y: 5000, w: 300, h: 200 };
@@ -494,10 +495,7 @@ describe("Dish body-read attacks", () => {
   );
 
   it("cancel seed 27's bow 168, under the right thumb on the step that would fire it", () => {
-    STAGED.on = false;
-    onTestFinished(() => {
-      STAGED.on = true;
-    });
+    onTestFinished(pinUnstagedDish());
     CALM.on = false;
     onTestFinished(() => {
       CALM.on = true;
@@ -812,7 +810,7 @@ function lockLeft(react: number, left: number): boolean {
 
 describe("Shared exit proof by input", () => {
   it("on touch proves every commitment and lock with the .40 s window and a swim exit, even with two or three reads open and a ready DASH", () => {
-    STAGED.on = false;
+    const unstage = pinUnstagedDish();
     const dish = stageById("dish");
     const pace = dish.feedPace!;
     const gains = pace.gains;
@@ -820,7 +818,7 @@ describe("Shared exit proof by input", () => {
     pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
     dish.feedGrowthScale = 1.28;
     onTestFinished(() => {
-      STAGED.on = true;
+      unstage();
       pace.gains = gains;
       dish.feedGrowthScale = scale;
     });
@@ -855,7 +853,7 @@ describe("Shared exit proof by input", () => {
   });
 
   it("on keyboard and mouse never counts a DASH that is still recharging, at the 1.5 s recharge", () => {
-    STAGED.on = false;
+    const unstage = pinUnstagedDish();
     const dish = stageById("dish");
     const pace = dish.feedPace!;
     const gains = pace.gains;
@@ -863,7 +861,7 @@ describe("Shared exit proof by input", () => {
     pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
     dish.feedGrowthScale = 1.28;
     onTestFinished(() => {
-      STAGED.on = true;
+      unstage();
       pace.gains = gains;
       dish.feedGrowthScale = scale;
     });
@@ -1014,7 +1012,7 @@ describe("Dish dispatch", () => {
   });
 
   it("brings a called hunter in fully off screen ahead of the swimmer, still red, at its own speed, never in the grace", () => {
-    STAGED.on = false;
+    const unstage = pinUnstagedDish();
     const dish = stageById("dish");
     const pace = dish.feedPace!;
     const gains = pace.gains;
@@ -1022,7 +1020,7 @@ describe("Dish dispatch", () => {
     pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
     dish.feedGrowthScale = 1.28;
     onTestFinished(() => {
-      STAGED.on = true;
+      unstage();
       pace.gains = gains;
       dish.feedGrowthScale = scale;
     });
@@ -1332,29 +1330,20 @@ function slop22Fans(
 
 describe("Dish exit proofs hold the stick", () => {
   it("opens no fan for Vibrio 223 at 111.95 s on seed 34, where the held stick runs into incumbent Vibrio 280", () => {
-    STAGED.on = false;
-    onTestFinished(() => {
-      STAGED.on = true;
-    });
+    onTestFinished(pinUnstagedDish());
     expect(HELD_STICK.on).toBe(true);
     expect(seed34Fans(Number.POSITIVE_INFINITY)).toContain(6717);
     expect(seed34Fans(6717)).not.toContain(6717);
   });
 
   it("opens no fan for Vibrio 188 on SLOP-22's seed 196 at 66.15 s, where her held stick runs into its own body", () => {
-    STAGED.on = false;
-    onTestFinished(() => {
-      STAGED.on = true;
-    });
+    onTestFinished(pinUnstagedDish());
     const fans = slop22Fans(196, 66.3, 188);
     expect(fans.filter((t) => Math.abs(t - 66.15) < dt)).toEqual([]);
   });
 
   it("opens no fan for Vibrio 163 on SLOP-22's seed 65 at 35.25 s, which only the velocity proof let through", () => {
-    STAGED.on = false;
-    onTestFinished(() => {
-      STAGED.on = true;
-    });
+    onTestFinished(pinUnstagedDish());
     expect(
       slop22Fans(65, 35.4, 163, [...CAUGHT_PICKS.seed65]).filter((t) => Math.abs(t - 35.25) < dt),
     ).toEqual([]);

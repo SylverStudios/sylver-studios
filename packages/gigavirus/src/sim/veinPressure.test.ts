@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vite-plus/test";
 import { botInput, viewFor } from "./bot.ts";
 import { aliveCap, DEBUT } from "./director.ts";
 import { Sim } from "./sim.ts";
@@ -8,6 +8,7 @@ import { TUNING } from "./tuning.ts";
 import { buildModifiers } from "./meta/modifiers.ts";
 import type { RunCarry } from "./progression.ts";
 import type { SimInput } from "./types.ts";
+import { pinStagedEntrances } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -35,6 +36,11 @@ function radius(progress: number | undefined): number {
 }
 
 describe("Vein size windows", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   it("prepare the lymphocyte from r14, the neutrophil from r18, the B-cell from r24 and the monocyte from r32.5, at 1.60/1.75/1.90/2.05 of her radius", () => {
     expect(radius(SPECIES.lymphocyte.minProgress)).toBeCloseTo(14, 1);
     expect(radius(SPECIES.neutrophil.minProgress)).toBeCloseTo(18, 1);
@@ -721,6 +727,11 @@ function rjBoardRun(
 }
 
 describe("Vein entrances", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   it("lets no laddered class hit or touch her before its card on the full-bank seed 3, lane 3 arrival", () => {
     const run = entrances(3, SEED3_LANE3);
     expect(run.cards).toBeGreaterThan(0);

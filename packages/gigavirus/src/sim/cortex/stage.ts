@@ -28,12 +28,6 @@ export const CORTEX_STAGE: StageDef = {
   twist: "cortex",
   threats: "cortex",
   feedGrowthScale: 0.75,
-  debuts: {
-    glia: { ratio: 1.45 },
-    astrocyte: { ratio: 1.6 },
-    microglia: { ratio: 1.75 },
-    interneuron: { ratio: 1.9 },
-  },
   feedPace: {
     edges: [15, 22.5, 32.5, 47.5],
     gains: [0.58, 0.76, 1.45, 1.45, 0.55],
@@ -45,10 +39,6 @@ export const CORTEX_STAGE: StageDef = {
     graceFadeTime: 5,
     debutGap: 3,
     introGap: 3,
-    cardGap: 10,
-    cardHold: 5,
-    cardDraft: 2,
-    firstSchool: 4,
     nativeRecycle: {
       species: "microglia",
       from: 22.5 / 46,

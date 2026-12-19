@@ -3,7 +3,7 @@ import { CALM } from "../../sim/behaviors.ts";
 import type { SimEvent } from "../../sim/events.ts";
 import { HUNT_CHASE } from "../../sim/behaviors.ts";
 import { botInput, viewFor } from "../../sim/bot.ts";
-import { Director, STAGED } from "../../sim/director.ts";
+import { Director } from "../../sim/director.ts";
 import { defaultSave, parseSave, serializeSave } from "../../sim/save.ts";
 import type { SaveData } from "../../sim/save.ts";
 import { Sim } from "../../sim/sim.ts";
@@ -35,6 +35,7 @@ import {
   glInfo,
 } from "./display.ts";
 import type { DiagnosticFrame, RendererInfo } from "./display.ts";
+import { pinUnstagedDish } from "../../sim/stagedEntrances.ts";
 
 const dt = 1 / 60;
 const ctx = { t: 12.3456, at: 1500.4, run: "run000001", stage: "dish" };
@@ -882,14 +883,14 @@ function jitteryPrey<T>(f: () => T): T {
   const gains = pace.gains;
   const scale = dish.feedGrowthScale;
   CALM.on = false;
-  STAGED.on = false;
+  const unstage = pinUnstagedDish();
   pace.gains = [0.48, 0.57, 0.92, 1.15, 0.46];
   dish.feedGrowthScale = 1.28;
   try {
     return f();
   } finally {
     CALM.on = true;
-    STAGED.on = true;
+    unstage();
     pace.gains = gains;
     dish.feedGrowthScale = scale;
   }

@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vite-plus/test";
 import {
   ARC_HITBOX,
   ArcField,
@@ -39,6 +39,7 @@ import { planRingLane } from "./ringLane.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { CORTEX_STAGE } from "./stage.ts";
 import { WARDEN, wardenOf } from "./warden.ts";
+import { pinStagedEntrances } from "../stagedEntrances.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -2344,6 +2345,11 @@ function calloutFaults(seed: number): CalloutFaults {
 }
 
 describe("the Cortex debut ladder", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   it("debuts microglia for a player who never looks at the webs, after the Astrocyte's card and 10 s on", () => {
     const gate = CORTEX_SPECIES.microglia.minProgress ?? 0;
     const gap = CORTEX_STAGE.director?.cardGap ?? 0;

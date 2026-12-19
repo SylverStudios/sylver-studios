@@ -3,6 +3,7 @@ import { botInput } from "./bot.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { Sim } from "./sim.ts";
 import type { Creature } from "./types.ts";
+import { pinStagedEntrances } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 
@@ -150,6 +151,11 @@ const BASE_DIGESTS = {
 const GRID_DIGEST = "2ac9b42b1471d6ed";
 
 describe("the drawn Pup spring never moves the simulated Pup", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   const sight = MT.pup.sightTrial;
   const spotter = MT.pup.spotter;
   beforeAll(() => {

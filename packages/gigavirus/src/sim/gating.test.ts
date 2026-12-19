@@ -1,14 +1,13 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
-import { STAGED } from "./director.ts";
 import type { SimEvent } from "./events.ts";
 import { buildModifiers } from "./meta/modifiers.ts";
 import { Sim } from "./sim.ts";
 import { speciesById } from "./species.ts";
 import { STAGES, stageById } from "./stages.ts";
-import { TUNING } from "./tuning.ts";
 import type { SimInput, SpeciesDef } from "./types.ts";
+import { pinUnstagedDish } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -29,10 +28,6 @@ function gate(id: string): number {
 function residentCount(stageId: string): number {
   const list = stageById(stageId).director?.residents ?? {};
   return Object.entries(list).reduce((n, [id, k]) => n + (gate(id) > 0 ? k : 0), 0);
-}
-
-function graceOf(stageId: string): number {
-  return stageById(stageId).director?.graceTime ?? TUNING.director.graceTime;
 }
 
 function residents(sim: Sim, progress: number): Set<number> {
@@ -116,29 +111,31 @@ describe("threat gating", () => {
       sim.godMode = true;
       const placed = residents(sim, 0.9);
       const debuts: Array<number> = [];
-      for (let k = 0; k < 120; k++) {
-        for (const e of holdAt(sim, 0.9, 0.5)) {
+      let inGrace = 0;
+      for (let k = 0; k < 120 * 30; k++) {
+        for (const e of holdAt(sim, 0.9, dt)) {
           if (e.type === "threatDebut") {
             debuts.push(sim.time);
+            inGrace += sim.inGraceWindow() ? 1 : 0;
           }
         }
-        if (sim.inGraceWindow()) {
+        if (k % 30 === 29 && sim.inGraceWindow()) {
           expect(
             sim.creatures.every((c) => placed.has(c.id) || (c.species.minProgress ?? 0) <= 0),
           ).toBe(true);
         }
       }
       expect(debuts.length).toBeGreaterThan(0);
-      expect(Math.min(...debuts)).toBeGreaterThanOrEqual(graceOf(stageId));
+      expect(inGrace).toBe(0);
     }
   });
 
   it("keeps the opening grace at top Resistance, where more hunters spawn", () => {
     CALM.on = false;
-    STAGED.on = false;
+    const unstage = pinUnstagedDish();
     onTestFinished(() => {
       CALM.on = true;
-      STAGED.on = true;
+      unstage();
     });
     for (const stageId of ["dish", "vein", "cortex"]) {
       const sim = new Sim({ seed: 6, stageId, mods: RUNS[1] });

@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, onTestFinished } from "vite-plus/test";
-import { STAGED } from "./director.ts";
 import { CALM } from "./behaviors.ts";
 import {
   DISH_PRESSURE,
@@ -10,6 +9,7 @@ import {
 } from "./dishPressure.ts";
 import { Sim } from "./sim.ts";
 import type { ViewRect, ViewZone } from "./types.ts";
+import { pinUnstagedDish } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 const SAVED = { ...DISH_PRESSURE };
@@ -112,10 +112,7 @@ describe("Dish pressure", () => {
   });
 
   it("end a pursuit after chaseMost and rest chaseRest before the next alert", () => {
-    STAGED.on = false;
-    onTestFinished(() => {
-      STAGED.on = true;
-    });
+    onTestFinished(pinUnstagedDish());
     CALM.on = false;
     onTestFinished(() => {
       CALM.on = true;

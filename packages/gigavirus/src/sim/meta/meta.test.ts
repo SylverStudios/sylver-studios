@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { viewFor } from "../bot.ts";
-import { DEBUT, STAGED, isHunter } from "../director.ts";
+import { DEBUT, isHunter } from "../director.ts";
 import type { SimEvent } from "../events.ts";
 import { MUTATIONS } from "../mutations.ts";
 import { defaultSave } from "../save.ts";
@@ -17,6 +17,7 @@ import { AGILITY_CAP, applyRunMods, buildModifiers } from "./modifiers.ts";
 import { resistanceEffects } from "./resistance.ts";
 import { RunContext, beginRun } from "./run.ts";
 import { STRAINS, mutationCardText, strainById } from "./strains.ts";
+import { pinUnstagedDish } from "../stagedEntrances.ts";
 
 const dt = 1 / 60;
 
@@ -44,10 +45,10 @@ function hunterCount(stageId: string, resistance: number): number {
   const mods = buildModifiers({}, "classic", resistance);
   let n = 0;
   DEBUT.on = false;
-  STAGED.on = false;
+  const unstage = pinUnstagedDish();
   onTestFinished(() => {
     DEBUT.on = true;
-    STAGED.on = true;
+    unstage();
   });
   for (let seed = 1; seed <= 48; seed++) {
     const sim = new Sim({ seed, stageId, mods });
