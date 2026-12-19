@@ -14,9 +14,7 @@ export interface HudApi {
     interrupt?: boolean,
   ): void;
   unlockToast(kind: string, name: string, color: number, icon: string): void;
-  threatCallout(name: string, id?: number): void;
-  /** Whether a class card for `name` over body `id` has a place now clear of every other threat and warning. */
-  cardFits(name: string, id: number): boolean;
+  threatCallout(name: string): void;
   /** The HUD's boxes in screen px that an on-field cue keeps off: score row, bars, CRITICAL MASS, Frenzy, pause, DASH. */
   cueAvoid(): Array<Box>;
   levelUp(level: number): void;
@@ -56,7 +54,6 @@ const proxy: HudApi = {
   callout: (...a) => enqueue((h) => h.callout(...a)),
   unlockToast: (...a) => enqueue((h) => h.unlockToast(...a)),
   threatCallout: (...a) => enqueue((h) => h.threatCallout(...a)),
-  cardFits: (...a) => current?.cardFits(...a) ?? true,
   cueAvoid: () => current?.cueAvoid() ?? [],
   levelUp: (...a) => enqueue((h) => h.levelUp(...a)),
   capsidLost: (...a) => enqueue((h) => h.capsidLost(...a)),
