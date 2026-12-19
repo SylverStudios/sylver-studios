@@ -34,6 +34,7 @@ export const MIX_ROLES = {
   "sfx.lysogeny.ripen": REWARD,
   "sfx.lysogeny.cash": REWARD,
   "sfx.weave.step": REWARD,
+  "sfx.pup.spotter": REWARD,
 
   "sfx.enemy.alert": warning(18),
   "sfx.bacillus.coil": warning(15),

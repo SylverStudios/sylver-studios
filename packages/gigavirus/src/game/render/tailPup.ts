@@ -50,7 +50,7 @@ export function tailPupSound(e: SimEvent): void {
     }
   } else if (e.type === "pupClaim") {
     audio.play(audio.has("sfx.pup.claim") ? "sfx.pup.claim" : "sfx.draft.hover", { volume: 0.7 });
-  } else if (e.type === "pupEat" || e.type === "pupScrap" || e.type === "pupSpot") {
+  } else if (e.type === "pupEat" || e.type === "pupScrap") {
     if (audio.has("sfx.pup.eat")) {
       audio.play("sfx.pup.eat");
     } else {

@@ -1561,7 +1561,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       case "pupSpot": {
         const p = this.sim.player;
-        tailPupSound(e);
+        services.audio.play("sfx.pup.spotter");
         hud().popText(
           e.x,
           e.y - p.r,

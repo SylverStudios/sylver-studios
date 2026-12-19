@@ -60,6 +60,7 @@ describe("mix roles", () => {
       "sfx.colony.seed.catch",
       "sfx.macrophage.catch",
       "sfx.weave.step",
+      "sfx.pup.spotter",
     ]) {
       expect(mixRole(key)?.role, key).toBe("reward");
     }
