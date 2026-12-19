@@ -40,7 +40,7 @@ function fight(f: Fight, onStart?: (sim: Sim) => void): Run {
   }
   sim.godMode = true;
   onStart?.(sim);
-  const pilot = new BoardPilot(true);
+  const pilot = new BoardPilot(true, "return", false);
   const dt = 1 / f.hz;
   const log: Array<string> = [];
   const cam = { x: 0, y: 0, z: 0 };

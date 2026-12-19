@@ -67,6 +67,7 @@ export class BoardPilot {
   constructor(
     readonly aim = false,
     readonly hosts: "return" | "ignore" = "return",
+    readonly unstall = true,
   ) {}
 
   /** One tick's input; the target it is going for is told to the sim, for the proc log only. */
@@ -87,7 +88,7 @@ export class BoardPilot {
     let flee: Flee = { x: 0, y: 0, w: 0 };
     const sense = Math.max(sim.view.w, sim.view.h) * 0.75;
     const edibleR = sim.edibleRadius();
-    const stalled = this.stalled(sim);
+    const stalled = this.unstall && this.stalled(sim);
     let best: Creature | undefined;
     let bestScore = 0;
     let held: Creature | undefined;
