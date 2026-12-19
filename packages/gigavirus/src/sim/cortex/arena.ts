@@ -22,6 +22,8 @@ export interface ArcTarget {
   allowPlayerHit?(arc: Arc): boolean;
   /** One of its arcs hurt the swimmer. */
   playerHit?(arc: Arc): void;
+  /** Whether its safety veto has marked this arc to pass her harmless. */
+  vetoesArc?(arc: Arc): boolean;
   /** Whether a scheduled link from a to b, charging and firing so long, leaves the swimmer a way out. */
   admitLink?(ax: number, ay: number, bx: number, by: number, charge: number, fire: number): boolean;
 }
@@ -234,6 +236,8 @@ export class CortexArena implements StageTwist, AimArena {
       onCreatureHit: (c, arc, x, y) => this.onCreatureHit(c, arc, x, y),
       onFire: (arc) => this.onFire(arc),
       onFireEnd: (arc) => this.onFireEnd(arc),
+      onPlayerGap: (arc, gap) =>
+        self.requireHost().arcSample?.(arc.id, gap, self.target?.vetoesArc?.(arc) ?? false),
     };
   }
 

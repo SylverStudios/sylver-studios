@@ -2252,6 +2252,10 @@ export class WardenBoss implements ApexBoss, ArcTarget {
     return liveBurns(this.arena ? this.arena.arcs.arcs : []);
   }
 
+  vetoesArc(arc: Arc): boolean {
+    return this.fizzle.has(arc.id);
+  }
+
   allowPlayerHit(arc: Arc): boolean {
     if (!this.fizzle.has(arc.id)) {
       return true;

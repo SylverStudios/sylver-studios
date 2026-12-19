@@ -46,6 +46,10 @@ export interface Arc {
   bait: number;
   hits: Array<number>;
   hitPlayer: boolean;
+  /** While firing: whether a touch would hurt her now (her warning is due on the side she is on). */
+  armedForPlayer: boolean;
+  /** It ran its whole fire (or closed): not cancelled, faded early or cut by a touch. */
+  fireDone: boolean;
   read: number;
   readA: number;
   readB: number;
@@ -63,6 +67,8 @@ export type ArcSpec = Partial<
     | "age"
     | "hits"
     | "hitPlayer"
+    | "armedForPlayer"
+    | "fireDone"
     | "read"
     | "readA"
     | "readB"
@@ -102,6 +108,8 @@ export interface ArcHost {
   onCreatureHit(c: Creature, arc: Arc, x: number, y: number): void;
   onFire?(arc: Arc): void;
   onFireEnd?(arc: Arc): void;
+  /** Each collision check of a live, harmful arc: her clearance outside its damage boundary (negative inside). */
+  onPlayerGap?(arc: Arc, gap: number): void;
 }
 
 export const ARC_INSET = 0.62;
@@ -232,6 +240,8 @@ export class ArcField {
       age: 0,
       hits: [],
       hitPlayer: false,
+      armedForPlayer: false,
+      fireDone: false,
       read: -1,
       readA: -1,
       readB: -1,
@@ -347,6 +357,7 @@ export class ArcField {
           if (arc.t >= arc.fire || closed) {
             arc.phase = ArcPhase.Fade;
             arc.t = 0;
+            arc.fireDone = true;
             host.onFireEnd?.(arc);
           } else {
             this.collide(host, arc);
@@ -445,6 +456,14 @@ export class ArcField {
 
   private collide(host: ArcHost, arc: Arc): void {
     const p = host.player;
+    if (p.alive && !arc.harmless && arc.bait === 0 && host.onPlayerGap) {
+      host.onPlayerGap(arc, arcContact(arc, p.x, p.y).d - arc.width - p.r * ARC_HITBOX.player);
+    }
+    arc.armedForPlayer =
+      p.alive &&
+      !arc.harmless &&
+      arc.bait === 0 &&
+      this.warned(host, arc, this.contactRead(arc, p.x, p.y));
     if (p.alive && !arc.hitPlayer && !arc.harmless && arc.bait === 0) {
       const hit = arcTouches(arc, p.x, p.y, p.r * ARC_HITBOX.player);
       if (

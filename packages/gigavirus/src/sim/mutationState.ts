@@ -26,6 +26,9 @@ export interface MutationState {
   singularityT: number;
   overdrive: boolean;
   hungry: boolean;
+  /** Weave: streak steps since the last personal meal, and when the last one was (-1 before any since that meal). */
+  weaveSteps: number;
+  weaveStepAt: number;
   senseClosing: boolean;
   symbiosisLevel: number;
   /** Fever: pores lit by spent DASHes; at MT.fever.heat the next one vents. */
@@ -109,6 +112,8 @@ export function newMutationState(): MutationState {
     singularityT: 0,
     overdrive: false,
     hungry: false,
+    weaveSteps: 0,
+    weaveStepAt: -1,
     senseClosing: false,
     symbiosisLevel: 1,
     feverHeat: 0,

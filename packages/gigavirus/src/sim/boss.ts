@@ -132,6 +132,19 @@ export interface ApexBoss {
   partsLeft(host: BossHost): number;
   totalParts(): number;
   stateName(): string;
+  /**
+   * Weave: the committed attack she could graze now, measured on the geometry that lands it, and its key (the same
+   * cast its `bossRush` verdict names). Null outside a committed attack.
+   */
+  weaveProbe?(host: BossHost): BossWeaveProbe | null;
+}
+
+export interface BossWeaveProbe {
+  key: string;
+  kind: "engulf" | "reach";
+  clearance: number;
+  x: number;
+  y: number;
 }
 
 export interface BossDef {

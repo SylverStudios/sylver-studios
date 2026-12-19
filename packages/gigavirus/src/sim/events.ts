@@ -289,6 +289,16 @@ export type SimEvent =
   | { type: "singularity"; x: number; y: number; count: number }
   | { type: "overdrive"; active: boolean }
   | { type: "hungerTick"; stacks: number }
+  /** Weave: a verified close pass stepped her streak to `stacks`; (x, y) is the closest point of the pass. */
+  | {
+      type: "weave";
+      kind: "shot" | "lunge" | "arc" | "engulf" | "reach";
+      /** The threat it passed: `c<id>` a creature, `a<id>` an arc, or a boss attack's key. */
+      threat: string;
+      x: number;
+      y: number;
+      stacks: number;
+    }
   | { type: "symbiosis"; x: number; y: number; healed: boolean }
   | {
       type: "enemyWindup";

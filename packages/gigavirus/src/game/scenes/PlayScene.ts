@@ -92,6 +92,10 @@ let MAGENTA: ReadonlyArray<number> = [0xe0_3c_ff, 0xff_9e_f2, 0xff_ff_ff, 0xb0_2
 const FLAME = [0xff_b3_47, 0xff_5a_9e, 0xff_e6_b0, 0xff_7a_3d];
 
 const DASH_PROMPT_S = 4;
+/** With Weave, how long a pass's graze points and its WOVEN step wait for each other before showing as one line. */
+const PASS_MERGE_MS = 120;
+/** The longest a graze waits on a pass still open before it shows alone. */
+const PASS_MERGE_MAX_MS = 400;
 const DISH_WIND_UP: Readonly<Record<DishAttackKind, string>> = {
   curl: "sfx.bacillus.coil",
   fan: "sfx.vibrio.puff",
@@ -144,6 +148,7 @@ export class PlayScene extends Phaser.Scene {
   private payloadRush!: PayloadRushFx;
   private budding!: BuddingFx;
   private lysogeny!: LysogenyFx;
+  private pendingPass: { score: number; woven: boolean; at: number } | null = null;
   /** A Lysogeny plant this meal: its HALF NOW stands in for the first pounce's +25% MASS. */
   private halfNow = false;
   /** The body the pup just caught: its catch plays its own gulp, off the Frenzy ladder. */
@@ -360,6 +365,7 @@ export class PlayScene extends Phaser.Scene {
     this.budding = new BuddingFx(this, this.worldLayer, ctx.config.strain);
     this.lysogeny = new LysogenyFx(this, this.worldLayer);
     this.halfNow = false;
+    this.pendingPass = null;
     this.pupAte = 0;
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -631,6 +637,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   update(_time: number, deltaMs: number): void {
+    this.flushGraze();
     const dtReal = Math.min(deltaMs / 1000, 0.05);
     const sim = this.sim;
     const bot = Number.isFinite(services.bot);
@@ -1424,7 +1431,9 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "graze": {
-        services.audio.play("sfx.graze", { volume: 0.7 });
+        if (!this.sim.stats.weave) {
+          services.audio.play("sfx.graze", { volume: 0.7 });
+        }
         this.particles.burst(
           p.x,
           p.y,
@@ -1435,7 +1444,12 @@ export class PlayScene extends Phaser.Scene {
           0.25,
           { additive: true, stretch: 0.01, tex: "fx.line" },
         );
-        hud().popText(p.x, p.y - p.r, `GRAZE +${e.score}`, 0x9f_ff_f0);
+        if (this.sim.stats.weave) {
+          this.pendingPass ??= { score: 0, woven: false, at: this.time.now };
+          this.pendingPass.score += e.score;
+        } else {
+          hud().popText(p.x, p.y - p.r, `GRAZE +${e.score}`, 0x9f_ff_f0);
+        }
         break;
       }
       case "frenzyCallout": {
@@ -1468,6 +1482,7 @@ export class PlayScene extends Phaser.Scene {
       case "singularity":
       case "overdrive":
       case "hungerTick":
+      case "weave":
       case "symbiosis":
         this.handleMutation(e);
         break;
@@ -2655,6 +2670,28 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
+  /** With Weave, a pass's graze points and its WOVEN step land together as one line and one sound, a few frames after the first. */
+  private flushGraze(): void {
+    const g = this.pendingPass;
+    const age = g ? this.time.now - g.at : 0;
+    if (
+      !g ||
+      age < PASS_MERGE_MS ||
+      (!g.woven && this.sim.weavePending() && age < PASS_MERGE_MAX_MS)
+    ) {
+      return;
+    }
+    this.pendingPass = null;
+    const p = this.sim.player;
+    services.audio.play("sfx.graze", g.woven ? { rate: 1.3, volume: 0.7 } : { volume: 0.7 });
+    if (g.woven) {
+      const text = g.score > 0 ? `WOVEN · +1 FRENZY · +${g.score}` : "WOVEN · +1 FRENZY";
+      hud().popText(p.x, p.y - p.r, text, 0xff_ff_ff);
+    } else {
+      hud().popText(p.x, p.y - p.r, `GRAZE +${g.score}`, 0x9f_ff_f0);
+    }
+  }
+
   private handleMutation(e: SimEvent): void {
     const p = this.sim.player;
     switch (e.type) {
@@ -2766,6 +2803,21 @@ export class PlayScene extends Phaser.Scene {
             0.45,
           );
         }
+        break;
+      }
+      case "weave": {
+        this.particles.burst(
+          e.x,
+          e.y,
+          8,
+          [0xff_ff_ff, 0xff_ff_ff, 0xd3_ef_6a],
+          120,
+          Math.max(1, p.r * 0.08),
+          0.35,
+          { additive: true, stretch: 0.01, tex: "fx.line" },
+        );
+        this.pendingPass ??= { score: 0, woven: false, at: this.time.now };
+        this.pendingPass.woven = true;
         break;
       }
       case "hungerTick": {

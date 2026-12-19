@@ -1465,6 +1465,16 @@
     "loop": false
   },
   {
+    "key": "icon.mut.weave",
+    "file": "icon.mut.storm.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "icon.mut.storm",
     "file": "icon.mut.storm.png",
     "type": "image",

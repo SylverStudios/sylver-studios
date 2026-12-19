@@ -215,6 +215,14 @@ export const MUTATION_TUNING = {
     step: 1,
     fastSpeed: 0.6,
   },
+  weave: {
+    /** A pass counts as close within this many of your radii outside the attack's damage boundary. */
+    band: 0.6,
+    /** She must swim faster than this share of top speed somewhere inside the band: weaving, not standing in the way. */
+    pace: 0.35,
+    /** Most Weave steps between two personal meals. */
+    steps: 2,
+  },
   lysogeny: {
     /** A DASH's first meal plants a host when the cell's radius is this share of yours before the bite (inclusive). */
     min: 0.25,
