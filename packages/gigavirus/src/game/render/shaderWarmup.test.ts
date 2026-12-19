@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { NamedNode, WarmBatch } from "./shaderWarmup.ts";
-import { warmNodes } from "./shaderWarmup.ts";
+import { warmFilter, warmNodes } from "./shaderWarmup.ts";
 
 class FakeBatch implements NamedNode, WarmBatch {
   readonly name = "BatchHandlerQuad";
@@ -90,5 +90,37 @@ describe("shader warm-up", () => {
         },
       }),
     ).not.toThrow();
+  });
+
+  it("builds a filter's program ahead of its first use, and never throws", () => {
+    const built: Array<string> = [];
+    const half = {
+      name: "GigaHalf",
+      programManager: {
+        getCurrentProgramSuite: (): object | null => {
+          built.push("GigaHalf");
+          return {};
+        },
+      },
+    };
+    const byName = {
+      maxParallelTextureUnits: 16,
+      getNode: (name: string) => (name === half.name ? half : null),
+    };
+    expect(warmFilter(byName, "GigaHalf")).toBe(true);
+    expect(built).toEqual(["GigaHalf"]);
+    expect(warmFilter(byName, "Missing")).toBe(false);
+    const failing = {
+      maxParallelTextureUnits: 16,
+      getNode: () => ({
+        name: "GigaHalf",
+        programManager: {
+          getCurrentProgramSuite: (): object | null => {
+            throw new Error("compile failed");
+          },
+        },
+      }),
+    };
+    expect(warmFilter(failing, "GigaHalf")).toBe(false);
   });
 });

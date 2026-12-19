@@ -42,9 +42,15 @@ import { PayloadRushFx, payloadRushSound } from "../render/payloadRush.ts";
 import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
-import { quarterBloom } from "../render/bloomScale.ts";
+import { bloomPlan } from "../render/bloomScale.ts";
 import { bloomStep } from "../render/bloomStep.ts";
-import { addBloom, ChromaticController, registerFilters } from "../render/filters.ts";
+import {
+  addBloom,
+  ChromaticController,
+  registerFilters,
+  softwareRenderer,
+} from "../render/filters.ts";
+import { warmFilter } from "../render/shaderWarmup.ts";
 import { MutationFx } from "../render/mutationFx.ts";
 import { PlayerRenderer } from "../render/player.ts";
 import { SenseArrows } from "../render/senseArrows.ts";
@@ -377,13 +383,21 @@ export class PlayScene extends Phaser.Scene {
 
     if (registerFilters(this.renderer)) {
       const { w, h, dpr } = services.layout;
-      const quarter = quarterBloom(w, h, dpr) || bloomStep.stepped;
-      const full = addBloom(this.worldCam, quarter);
+      const plan = bloomPlan(w, h, dpr, {
+        stepped: bloomStep.stepped,
+        software: softwareRenderer(this.renderer),
+      });
       this.bloomStepTo = null;
-      if (!quarter) {
-        const step = addBloom(this.worldCam, true);
-        step.setActive(false);
-        this.bloomStepTo = { full, quarter: step };
+      if (plan !== "off") {
+        const full = addBloom(this.worldCam, plan === "quarter");
+        if (plan === "full") {
+          const step = addBloom(this.worldCam, true);
+          step.setActive(false);
+          this.bloomStepTo = { full, quarter: step };
+          if ("renderNodes" in this.renderer) {
+            warmFilter(this.renderer.renderNodes, "GigaHalf");
+          }
+        }
       }
       this.chroma = new ChromaticController(this.worldCam);
       this.chroma.setActive(false);

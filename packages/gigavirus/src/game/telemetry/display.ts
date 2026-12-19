@@ -4,6 +4,11 @@
 import type { EventFields } from "./schema.ts";
 
 const SOFTWARE_GL = /swiftshader|llvmpipe|softpipe|basic render|software/i;
+
+/** Whether a GPU name, as WebGL reports it, is a software renderer. */
+export function softwareGl(name: string): boolean {
+  return SOFTWARE_GL.test(name);
+}
 /** Phaser's renderer type constants: CANVAS is 1 and WEBGL 2. */
 function rendererKind(type: number | undefined): string {
   if (type === 2) {
@@ -70,7 +75,7 @@ export function displayRow(
   return {
     renderer: rendererKind(rendererType),
     ...info,
-    sw: SOFTWARE_GL.test(info.gl),
+    sw: softwareGl(info.gl),
     cw: canvas?.width ?? 0,
     ch: canvas?.height ?? 0,
     hz: mid > 0 ? 1000 / mid : 0,
