@@ -1,5 +1,5 @@
 import { CORTEX_STAGE } from "./cortex/stage.ts";
-import { STAGED } from "./director.ts";
+import { CARD_WAIT, STAGED } from "./director.ts";
 import { SPECIES } from "./species.ts";
 import { stageById } from "./stages.ts";
 import type { StageDef } from "./types.ts";
@@ -16,7 +16,7 @@ const DISH_RESIDENTS = {
   mote: 1,
 };
 
-/** The Dish's gates and residents as they were before SYL-78. Returns the undo. */
+/** The Dish's gates, residents and card spacing as they were before SYL-78. Returns the undo. */
 function pinDish(firsts: boolean): () => void {
   const dish = stageById("dish") as Mutable<StageDef>;
   const director = dish.director;
@@ -30,17 +30,23 @@ function pinDish(firsts: boolean): () => void {
     amoeba: { r: 22, ratio: 1.9 },
     rotifer: { r: 31, ratio: 2.05 },
   };
-  dish.director = director && {
-    ...director,
-    residents: DISH_RESIDENTS,
-    firsts: firsts ? firstsPin : (director.firsts ?? null),
-  };
+  if (director) {
+    const { debutGap: _gap, introGap: _intro, ...rest } = director;
+    dish.director = {
+      ...rest,
+      residents: DISH_RESIDENTS,
+      debutClear: true,
+      firsts: firsts ? firstsPin : (director.firsts ?? null),
+    };
+  }
   SPECIES.bacillus.minProgress = undefined;
   SPECIES.vibrio.minProgress = undefined;
   SPECIES.paramecium.minProgress = 0.1;
   SPECIES.amoeba.minProgress = 0.25;
   SPECIES.rotifer.minProgress = 0.42;
+  CARD_WAIT.on = false;
   return () => {
+    CARD_WAIT.on = true;
     dish.director = director;
     for (const [d, g] of gates) {
       d.minProgress = g;
