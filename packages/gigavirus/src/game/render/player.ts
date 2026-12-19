@@ -19,6 +19,27 @@ interface Ghost {
 
 const FLAGELLA_SEGMENTS = 10;
 
+/** An Evolution's mark on the body: its card id, art, quarter turn beside Fever, and when it was acquired (-1: not held). */
+interface EvoMark {
+  id: string;
+  key: string;
+  turn: number;
+  sprite: Phaser.GameObjects.Sprite;
+  since: number;
+}
+
+const EVO_MARKS = [
+  { id: "swarm", key: "body.evo.hive", turn: Math.PI / 2 },
+  { id: "lysogeny", key: "body.evo.lysogeny", turn: -Math.PI / 2 },
+];
+/** A mark's soft pulse after its first frame, and its rate. */
+const MARK_PULSE = [1, 2, 3, 2];
+const MARK_FPS = 4;
+/** Under this many CSS px across, a mark holds its first frame. */
+const MARK_STILL_CSS = 20;
+/** A mark's local X beside Fever. */
+const MARK_PRESS = 114 / 128;
+
 export class PlayerRenderer {
   readonly root: Phaser.GameObjects.Container;
   readonly body: Phaser.GameObjects.Sprite;
@@ -47,12 +68,13 @@ export class PlayerRenderer {
   /** Fever's silhouette and its heat pores, children of the rotating root above the strain body. */
   private readonly feverBody: Phaser.GameObjects.Sprite;
   private readonly feverHeat: Phaser.GameObjects.Sprite;
+  private readonly marks: Array<EvoMark>;
   private readonly ghosts: Array<Ghost> = [];
   private ghostTimer = 0;
   readonly cosmetics: MutationCosmetics;
   readonly parts: BodyParts;
   visible = true;
-  private readonly strain: string;
+  readonly strain: string;
   private readonly colors: ReadonlyArray<number>;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer, strain = "classic") {
@@ -77,7 +99,19 @@ export class PlayerRenderer {
     const heat = services.art.get("body.evo.fever.heat");
     this.feverBody = scene.add.sprite(0, 0, fever.tex, 0).setVisible(false);
     this.feverHeat = scene.add.sprite(0, 0, heat.tex, 0).setVisible(false);
-    this.root = scene.add.container(0, 0, [this.body, this.feverBody, this.feverHeat]);
+    this.marks = EVO_MARKS.map(({ id, key, turn }) => ({
+      id,
+      turn,
+      sprite: scene.add.sprite(0, 0, services.art.get(key).tex, 0).setVisible(false),
+      key,
+      since: -1,
+    }));
+    this.root = scene.add.container(0, 0, [
+      this.body,
+      ...this.marks.map((m) => m.sprite),
+      this.feverBody,
+      this.feverHeat,
+    ]);
     this.root.setDepth(10_000);
     this.parts = new BodyParts(scene, this.root);
     layer.add([this.glow, this.auraGlow, this.root, this.seed]);
@@ -131,6 +165,45 @@ export class PlayerRenderer {
     this.feverBody.setScale(native / fever.bodyRadius);
     this.feverHeat.setFrame(Math.min(heat, pores.frames - 1));
     this.feverHeat.setScale(native / pores.bodyRadius);
+  }
+
+  /**
+   * The Hive and Lysogeny body marks, under Fever and every active part, at the body's native radius with heading +X.
+   * Beside Fever each turns a quarter (Hive clockwise, Lysogeny counter-clockwise) with its local X pressed to
+   * 114/128, so Fever's pores stay on top. Frame 0 when the body is under 20 CSS px across or under reduced
+   * flashing; otherwise frame 0 on acquisition, then 1, 2, 3, 2 at 4 fps. Hidden during the hit fill and invulnerable
+   * blink.
+   */
+  private updateMarks(sim: Sim, suppress: boolean, cssDiameter: number): void {
+    const native = this.bodyRadiusNative();
+    const fever = sim.stats.fever;
+    const t = this.time;
+    for (const m of this.marks) {
+      const held = sim.stacks.has(m.id) && this.visible;
+      if (!held) {
+        m.since = -1;
+      } else if (m.since < 0) {
+        m.since = t;
+      }
+      m.sprite.setVisible(held && !suppress);
+      if (!held) {
+        continue;
+      }
+      const art = services.art.get(m.key);
+      const s = native / art.bodyRadius;
+      const age = t - m.since;
+      const still =
+        cssDiameter < MARK_STILL_CSS ||
+        services.save.data.settings.reducedFlashing ||
+        age < 1 / MARK_FPS;
+      m.sprite.setFrame(
+        still
+          ? 0
+          : (MARK_PULSE[Math.floor((age - 1 / MARK_FPS) * MARK_FPS) % MARK_PULSE.length] ?? 0),
+      );
+      m.sprite.setRotation(fever ? m.turn : 0);
+      m.sprite.setScale(fever ? s * MARK_PRESS : s, s);
+    }
   }
 
   bodyRadiusNative(): number {
@@ -208,8 +281,13 @@ export class PlayerRenderer {
       this.seed.setRotation(a * 2);
     }
     this.updateFever(st.fever && this.visible, sim.mut.feverHeat, t);
+    this.updateMarks(
+      sim,
+      this.hurt > 0 || (p.invuln > 0 && p.invuln < 99),
+      (2 * p.r * zoom) / services.layout.dpr,
+    );
     this.updateGhosts(dt, p.lungeActive > 0, p.lungeInvuln > 0);
-    this.cosmetics.update(sim, dt, x, y, moveAngle, t);
+    this.cosmetics.update(sim, dt, x, y, moveAngle, t, services.layout.dpr / Math.max(zoom, 1e-6));
     this.parts.update(
       sim,
       dt,

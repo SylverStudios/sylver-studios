@@ -9,6 +9,7 @@ import { run } from "../run.ts";
 import { flickerRate, services } from "../services.ts";
 import { planBankedPips } from "../ui/bankedPips.ts";
 import { CardBand } from "../ui/cardBand.ts";
+import { placePops } from "../ui/popPlace.ts";
 import { placeToast } from "../ui/toastPlace.ts";
 import { slotBelow, TEXT_RANK, yielders } from "../ui/hudSlots.ts";
 import { join, joins, popSize } from "../ui/popGroup.ts";
@@ -42,6 +43,8 @@ interface Pop {
   age: number;
   life: number;
   rise: number;
+  /** Action words (HALF NOW, SWIM BACK), which keep their line over a score when holding brings two together. */
+  word?: boolean;
 }
 
 interface Drain {
@@ -1265,7 +1268,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
     t.setText(text);
     t.setScale(textScale());
     t.setTint(color);
-    this.pops.push({ text: t, wx: x, wy: y, age: 0, life: 0.8, rise: 18 * services.layout.ui });
+    this.pops.push({
+      text: t,
+      wx: x,
+      wy: y,
+      age: 0,
+      life: 0.8,
+      rise: 18 * services.layout.ui,
+      word: true,
+    });
   }
 
   private updatePops(dt: number): void {
@@ -1273,6 +1284,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.flushBatch();
     }
     const L = services.layout;
+    const gap = 4 * L.dpr;
+    const top = Math.max(L.safe.top, this.pops.length > 0 ? this.hudBottom() : 0) + gap;
+    const area = {
+      x: L.safe.left + gap,
+      y: top,
+      w: L.w - L.safe.left - L.safe.right - 2 * gap,
+      h: L.h - L.safe.bottom - gap - top,
+    };
+    const avoid = this.pops.length > 0 ? this.controlBoxes() : [];
     let w = 0;
     for (const pop of this.pops) {
       pop.age += dt;
@@ -1285,11 +1305,19 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const sx = (pop.wx - run.camX) * run.zoom + L.w / 2;
       const sy = (pop.wy - run.camY) * run.zoom + L.h / 2;
       const ease = 1 - Math.pow(1 - k, 3);
-      pop.text.setPosition(Math.round(sx), Math.round(sy - pop.rise * ease));
-      pop.text.setAlpha(this.underCard(pop.text) ? 0 : k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
+      pop.text.setPosition(sx, sy - pop.rise * ease);
       this.pops[w++] = pop;
     }
     this.pops.length = w;
+    const spots = this.pops.map((pop) => ({ box: box(pop.text), word: pop.word === true }));
+    const places = placePops(spots, area, avoid, gap);
+    this.pops.forEach((pop, i) => {
+      const at = places[i];
+      const k = pop.age / pop.life;
+      pop.text.setPosition(Math.round(pop.text.x + at.dx), Math.round(pop.text.y + at.dy));
+      const fade = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+      pop.text.setAlpha(!at.show || this.underCard(pop.text) ? 0 : fade);
+    });
   }
 
   alertMark(id: number): void {

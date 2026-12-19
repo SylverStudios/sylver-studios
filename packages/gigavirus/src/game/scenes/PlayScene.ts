@@ -63,6 +63,8 @@ import {
   VeinFx,
 } from "../render/vein.ts";
 import { Particles, Rings } from "../fx/particles.ts";
+import { FxShots } from "../render/fxShots.ts";
+import { GrowthRipples } from "../render/growthRipple.ts";
 import { queueLunge, resetInput, run, takeLunge } from "../run.ts";
 import {
   currentRun,
@@ -92,6 +94,8 @@ const FLAME = [0xff_b3_47, 0xff_5a_9e, 0xff_e6_b0, 0xff_7a_3d];
 const DASH_PROMPT_S = 4;
 /** With Weave, how long a pass's graze points and its WOVEN step wait for each other before showing as one line. */
 const PASS_MERGE_MS = 120;
+/** The Weave burst's width, in body diameters. */
+const WEAVE_BURST_BODIES = 1.1;
 /** The longest a graze waits on a pass still open before it shows alone. */
 const PASS_MERGE_MAX_MS = 400;
 const DISH_WIND_UP: Readonly<Record<DishAttackKind, string>> = {
@@ -146,6 +150,8 @@ export class PlayScene extends Phaser.Scene {
   private player!: PlayerRenderer;
   private particles!: Particles;
   private rings!: Rings;
+  private growthRipples!: GrowthRipples;
+  private fxShots!: FxShots;
   private camDir!: CameraDirector;
   private controls!: Controls;
   playInput!: PlayControls;
@@ -360,6 +366,8 @@ export class PlayScene extends Phaser.Scene {
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
     this.rings = new Rings(this, this.worldLayer, 9000);
+    this.growthRipples = new GrowthRipples(this, this.worldLayer, 9000);
+    this.fxShots = new FxShots(this, this.worldLayer);
     this.telegraph = this.add.graphics().setDepth(900);
     this.worldLayer.add(this.telegraph);
     this.createMutationFx();
@@ -728,6 +736,8 @@ export class PlayScene extends Phaser.Scene {
     }
     this.particles.update(dt + (ts === 0 && this.outbreak ? dtReal * 0.2 : 0));
     this.rings.update(dt > 0 ? dt : dtReal * 0.15, zoom);
+    this.growthRipples.update(dt > 0 ? dt : dtReal * 0.15);
+    this.fxShots.update(dt > 0 ? dt : dtReal * 0.15, true);
     this.drawTelegraphs(dtReal);
     this.dishRail.update(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.colonyFx.updateRail(sim, view, dtReal, !this.drafting && !run.paused && !run.frozen);
@@ -1233,7 +1243,7 @@ export class PlayScene extends Phaser.Scene {
             life: 0.55,
             follow: () => this.sim.player,
           });
-          this.ripple(1.2);
+          this.ripple();
           hud().callout(`TIER ${e.tier}`, 0xff_9e_f2, 1);
           haptic([20, 30, 20]);
         }
@@ -1254,7 +1264,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "ripple": {
-        this.ripple(1);
+        this.ripple();
         break;
       }
       case "hit": {
@@ -1502,7 +1512,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       case "pupSpot": {
         const p = this.sim.player;
-        tailPupSound(e);
+        services.audio.play("sfx.pup.spotter");
         hud().popText(
           e.x,
           e.y - p.r,
@@ -1871,7 +1881,7 @@ export class PlayScene extends Phaser.Scene {
           );
           services.audio.dipMusic(0.5, 0.45, 0.5);
           hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3, "flip", true);
-          this.ripple(1.5);
+          this.bossFlipRing();
           this.flipBeat();
         }
         break;
@@ -1919,21 +1929,26 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
-  private ripple(strength: number): void {
+  /** The boss flip keeps its own code-drawn ring. */
+  private bossFlipRing(): void {
     const p = this.sim.player;
     const v = this.viewRect();
-    const far = Math.hypot(v.w, v.h) * 0.6;
     this.rings.add({
       x: p.x,
       y: p.y,
       r0: p.r,
-      r1: far,
-      width: p.r * 0.18 * strength,
+      r1: Math.hypot(v.w, v.h) * 0.6,
+      width: p.r * 0.18 * 1.5,
       color: 0x3d_f5_c8,
       alpha: 0.75,
       life: 0.7,
       follow: () => this.sim.player,
     });
+  }
+
+  private ripple(): void {
+    const v = this.viewRect();
+    this.growthRipples.add(this.sim.player.r, Math.hypot(v.w, v.h) * 0.6, () => this.sim.player);
   }
 
   private emitWake(dt: number): void {
@@ -2645,7 +2660,11 @@ export class PlayScene extends Phaser.Scene {
     }
     this.pendingPass = null;
     const p = this.sim.player;
-    services.audio.play("sfx.graze", g.woven ? { rate: 1.3, volume: 0.7 } : { volume: 0.7 });
+    if (g.woven) {
+      services.audio.play("sfx.weave.step");
+    } else {
+      services.audio.play("sfx.graze", { volume: 0.7 });
+    }
     if (g.woven) {
       const text = g.score > 0 ? `WOVEN · +1 FRENZY · +${g.score}` : "WOVEN · +1 FRENZY";
       hud().popText(p.x, p.y - p.r, text, 0xff_ff_ff);
@@ -2768,16 +2787,7 @@ export class PlayScene extends Phaser.Scene {
         break;
       }
       case "weave": {
-        this.particles.burst(
-          e.x,
-          e.y,
-          8,
-          [0xff_ff_ff, 0xff_ff_ff, 0xd3_ef_6a],
-          120,
-          Math.max(1, p.r * 0.08),
-          0.35,
-          { additive: true, stretch: 0.01, tex: "fx.line" },
-        );
+        this.fxShots.fire("fx.weave.burst", e.x, e.y, p.r * 2 * WEAVE_BURST_BODIES, 9001);
         this.pendingPass ??= { score: 0, woven: false, at: this.time.now };
         this.pendingPass.woven = true;
         break;
