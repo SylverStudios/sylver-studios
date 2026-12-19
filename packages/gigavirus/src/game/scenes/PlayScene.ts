@@ -1919,7 +1919,7 @@ export class PlayScene extends Phaser.Scene {
           );
           services.audio.dipMusic(0.5, 0.45, 0.5);
           hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3, "flip", true);
-          this.ripple();
+          this.bossFlipRing();
           this.flipBeat();
         }
         break;
@@ -1964,6 +1964,23 @@ export class PlayScene extends Phaser.Scene {
       hold: 200,
       yoyo: true,
       ease: "Quad.Out",
+    });
+  }
+
+  /** The boss flip keeps its own code-drawn ring. */
+  private bossFlipRing(): void {
+    const p = this.sim.player;
+    const v = this.viewRect();
+    this.rings.add({
+      x: p.x,
+      y: p.y,
+      r0: p.r,
+      r1: Math.hypot(v.w, v.h) * 0.6,
+      width: p.r * 0.18 * 1.5,
+      color: 0x3d_f5_c8,
+      alpha: 0.75,
+      life: 0.7,
+      follow: () => this.sim.player,
     });
   }
 
