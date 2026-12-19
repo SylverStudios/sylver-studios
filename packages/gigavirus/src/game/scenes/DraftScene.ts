@@ -226,7 +226,7 @@ function wholeStats(t: Phaser.GameObjects.BitmapText, text: string): void {
   }
 }
 
-function fitBody(face: CardFace): Array<Phaser.GameObjects.BitmapText> {
+function fitBody(face: CardFace, least: number): Array<Phaser.GameObjects.BitmapText> {
   const { room, gap, change } = face;
   let body = face.body;
   const stats = change ? body.at(-1) : undefined;
@@ -241,7 +241,7 @@ function fitBody(face: CardFace): Array<Phaser.GameObjects.BitmapText> {
     rule?.destroy();
     body = rest;
   }
-  const floor = bodyFloor(services.layout.dpr);
+  const floor = Math.max(bodyFloor(services.layout.dpr), least);
   while (stackHeight(body, gap) > room && body.every((t) => t.scaleX > floor)) {
     for (const t of body) {
       t.setScale(t.scaleX - 1);
@@ -276,6 +276,11 @@ export class DraftScene extends Phaser.Scene {
   } | null = null;
   private grid = false;
   private bodySize = 1;
+  /**
+   * The least scale card text is laid out at: 1 until the menu camera has to zoom out, then 1/zoom, because the crisp
+   * pass never draws text under 1 device px and would otherwise grow it past its frame after layout.
+   */
+  private textLeast = 1;
   private drop = 0;
   private view: MenuView | null = null;
   private fanfare: DraftFanfare | null = null;
@@ -308,6 +313,7 @@ export class DraftScene extends Phaser.Scene {
     this.banishBtn = null;
     this.buildBtn = null;
     this.bodySize = 1;
+    this.textLeast = 1;
     this.drop = 0;
     this.view = null;
     this.fanfare = null;
@@ -414,7 +420,6 @@ export class DraftScene extends Phaser.Scene {
         });
       }
     }
-    this.beginDeal(offers.length);
     if (Number.isFinite(services.autoDraft)) {
       const choice = ((run.sim?.seed ?? 0) + (run.sim?.player.level ?? 0)) % this.cards.length;
       this.time.delayedCall(services.autoDraft, () => this.setFocus(choice));
@@ -457,7 +462,32 @@ export class DraftScene extends Phaser.Scene {
       this.input.keyboard?.removeAllListeners(),
     );
     view.fit();
+    this.settleZoom(offers);
+    this.beginDeal(offers.length);
     this.cardsFirst();
+  }
+
+  /**
+   * Once the menu knows its zoom: if text laid out under 1 device px would be drawn larger than laid out, deal the
+   * same cards again with every card's text laid out at that size (cards grow to fit it) and fit again.
+   */
+  private settleZoom(offers: ReadonlyArray<MutationDef>): void {
+    for (let k = 0; k < 3; k++) {
+      const zoom = this.cameras.getCamera("menu")?.zoom ?? 1;
+      const least = zoom < 1 ? 1 / zoom : 1;
+      if (least <= this.textLeast + 1e-6) {
+        return;
+      }
+      this.textLeast = least;
+      for (const c of this.cards) {
+        this.fanfare?.drop(c.root);
+        this.tweens.killTweensOf(c.root);
+        c.root.destroy();
+      }
+      this.cards = [];
+      this.placeCards(offers, 140);
+      this.view?.fit(true);
+    }
   }
 
   /** A screen point (the swimmer, the screen centre) in the menu camera's world, scroll and zoom included. */
@@ -704,7 +734,7 @@ export class DraftScene extends Phaser.Scene {
     let worst = 0;
     for (const def of offers) {
       const face = this.cardFace(def, g, this.bodySize);
-      const body = fitBody(face);
+      const body = fitBody(face, this.textLeast);
       worst = Math.max(worst, stackHeight(body, face.gap) - face.room);
       face.name.destroy();
       for (const t of body) {
@@ -817,6 +847,7 @@ export class DraftScene extends Phaser.Scene {
     this.placeCards(fresh, 120);
     this.paintTools();
     this.view?.fit(true);
+    this.settleZoom(fresh);
     this.beginDeal(fresh.length, 380);
   }
 
@@ -909,10 +940,11 @@ export class DraftScene extends Phaser.Scene {
     let size = Math.max(
       textScale(g.horizontal || g.grid ? 0.75 : 1),
       bodyFloor(services.layout.dpr),
+      this.textLeast,
     );
     for (const def of offers) {
       const face = this.cardFace(def, g, size);
-      const body = fitBody(face);
+      const body = fitBody(face, this.textLeast);
       size = Math.min(size, body[0]?.scaleX ?? size);
       face.name.destroy();
       for (const t of body) {
@@ -939,6 +971,7 @@ export class DraftScene extends Phaser.Scene {
         maxWidth: inner,
         align: 1,
         originY: 0,
+        scale: Math.max(textScale(), this.textLeast),
       });
       const body = lines.map(([text, color]) =>
         pixelText(this, 0, 0, text, { color, scale: size, maxWidth: inner, align: 1, originY: 0 }),
@@ -959,6 +992,7 @@ export class DraftScene extends Phaser.Scene {
       originX: 0,
       originY: 0,
       maxWidth: width,
+      scale: Math.max(textScale(), this.textLeast),
     });
     const body = lines.map(([text, color]) =>
       pixelText(this, tx, 0, text, { color, scale: size, maxWidth: width, originX: 0, originY: 0 }),
@@ -1025,7 +1059,7 @@ export class DraftScene extends Phaser.Scene {
           : "NEW";
     const face = this.cardFace(def, g, this.bodySize);
     const { name, gap } = face;
-    const body = fitBody(face);
+    const body = fitBody(face, this.textLeast);
     const bodyH = stackHeight(body, gap);
     let y: number;
     let nameGap: number;
