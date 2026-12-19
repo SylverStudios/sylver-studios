@@ -25,4 +25,11 @@ describe("draft rows laid out again", () => {
     expect(draftSrc).toContain("this.pick(this.cards.indexOf(card))");
     expect(draftSrc).not.toContain("() => this.pick(i)");
   });
+
+  it("a card kept through a banish with no replacement takes hover focus at its current place in the row", () => {
+    expect(draftSrc).toContain(
+      'root.on("pointerover", () => this.setFocus(this.cards.indexOf(card)))',
+    );
+    expect(draftSrc).not.toContain("() => this.setFocus(i)");
+  });
 });
