@@ -1,7 +1,6 @@
 import Phaser from "phaser";
 import { MUTATION_TUNING } from "../../sim/mutationTuning.ts";
 import type { Sim } from "../../sim/sim.ts";
-import { PLAYER_TIERS } from "../assets/keys.ts";
 import { services } from "../services.ts";
 
 const SINGULARITY_DOTS = MUTATION_TUNING.singularity.every;
@@ -10,20 +9,22 @@ const LICKS = 18;
 export interface CosmeticHost {
   readonly body: Phaser.GameObjects.Sprite;
   readonly root: Phaser.GameObjects.Container;
+  readonly strain: string;
   visible: boolean;
 }
 
 /** Hive units sit under every body (bodies draw at 1000 less their radius, tells above 1000). */
 const SWARM_DEPTH = 100;
-/** A loaded unit's pip: pale, near white, never a tier colour or amber. */
-const PIP = 0xff_f4_fb;
+/** A loaded unit's cargo pip: this share of the unit's diameter, never under this many CSS px. */
+const CARGO_SHARE = 0.45;
+const CARGO_MIN_CSS = 2;
 
 export class MutationCosmetics {
   private readonly scene: Phaser.Scene;
   private readonly layer: Phaser.GameObjects.Layer;
   private readonly host: CosmeticHost;
   private readonly ringDots: Array<Phaser.GameObjects.Image> = [];
-  private readonly swarm: Array<Phaser.GameObjects.Sprite> = [];
+  private readonly swarm: Array<Phaser.GameObjects.Image> = [];
   private readonly swarmGlow: Array<Phaser.GameObjects.Image> = [];
   private readonly swarmPip: Array<Phaser.GameObjects.Image> = [];
   private readonly glitch: Array<Phaser.GameObjects.Image> = [];
@@ -62,7 +63,8 @@ export class MutationCosmetics {
     this.ringPulse = 1;
   }
 
-  update(sim: Sim, dt: number, x: number, y: number, angle: number, t: number): void {
+  /** `px` is world units per CSS pixel. */
+  update(sim: Sim, dt: number, x: number, y: number, angle: number, t: number, px: number): void {
     const p = sim.player;
     const st = sim.stats;
     const vis = this.host.visible;
@@ -70,7 +72,7 @@ export class MutationCosmetics {
     this.ringPulse = Math.max(0, this.ringPulse - dt * 1.5);
     this.updateRing(st.singularity && vis, sim, x, y, p.r, t);
     this.updateOverdrive(st.overdrive && vis, sim.mut.overdrive, dt, x, y, p.r, t);
-    this.updateSwarm(sim, vis, t);
+    this.updateSwarm(sim, vis, t, px);
     this.updateSymbiont(st.symbiosis && vis, x, y, p.r, t);
     this.updateGlitch(st.draftBonus > 0 && vis, x, y, p.r, angle, t);
   }
@@ -143,24 +145,19 @@ export class MutationCosmetics {
   }
 
   /**
-   * The Hive's units, drawn under every body so they never cover a warning stroke: your strain's tier-1 body, tinted,
-   * with its glow; a unit carrying a catch home shows a pale core pip until it docks.
+   * The Hive's units, drawn under every body so they never cover a warning stroke: your strain's magenta unit
+   * (`unit.hive.<strain>`) with its glow; a unit carrying a catch home shows the pale cargo pip until it docks.
    */
-  private updateSwarm(sim: Sim, vis: boolean, t: number): void {
-    const art = services.art.get(PLAYER_TIERS[0] ?? "player.classic.t1");
+  private updateSwarm(sim: Sim, vis: boolean, t: number, px: number): void {
+    const art = services.art.get(`unit.hive.${this.host.strain}`);
+    const cargo = services.art.get("fx.hive.cargo");
     while (this.swarm.length < sim.swarm.length) {
       const glow = this.img("fx.glow", SWARM_DEPTH - 0.1)
         .setBlendMode(Phaser.BlendModes.ADD)
         .setTint(0xff_6a_e8);
-      const s = this.scene.add.sprite(0, 0, art.tex, 0);
-      s.setDepth(SWARM_DEPTH);
-      if (art.anim) {
-        s.play(art.anim);
-      }
-      this.layer.add(s);
-      this.swarm.push(s);
+      this.swarm.push(this.img(art.tex, SWARM_DEPTH));
       this.swarmGlow.push(glow);
-      this.swarmPip.push(this.img("fx.dot2", SWARM_DEPTH + 0.1).setTint(PIP));
+      this.swarmPip.push(this.img(cargo.tex, SWARM_DEPTH + 0.1));
     }
     this.swarm.forEach((s, i) => {
       const sw = sim.swarm[i];
@@ -176,14 +173,12 @@ export class MutationCosmetics {
       s.setPosition(sw.x, sw.y);
       s.setScale((sw.r / art.bodyRadius) * (1 + Math.sin(t * 5 + i * 2) * 0.05));
       s.setRotation(t * 2.2 + i);
-      s.setTint(0xff_c8_f6);
       glow.setPosition(sw.x, sw.y);
       glow.setScale((sw.r * 4.5) / 64);
       glow.setAlpha(0.32 + 0.1 * Math.sin(t * 6 + i));
       if (pip && sw.loaded) {
         pip.setPosition(sw.x, sw.y);
-        pip.setScale(Math.max(0.6, sw.r * 0.22));
-        pip.setAlpha(0.95);
+        pip.setScale(Math.max(CARGO_MIN_CSS * px, 2 * sw.r * CARGO_SHARE) / cargo.fw);
       }
     });
   }

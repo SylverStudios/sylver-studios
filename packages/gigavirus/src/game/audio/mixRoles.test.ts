@@ -38,6 +38,7 @@ describe("mix roles", () => {
       "sfx.macrophage.jaw.charge",
       "sfx.macrophage.volley.charge",
       "sfx.macrophage.bud.charge",
+      "sfx.warden.lock",
     ]) {
       expect(mixRole(key)?.role, key).toBe("warning");
     }
@@ -59,6 +60,7 @@ describe("mix roles", () => {
       "sfx.apex.shrink",
       "sfx.colony.seed.catch",
       "sfx.macrophage.catch",
+      "sfx.weave.step",
     ]) {
       expect(mixRole(key)?.role, key).toBe("reward");
     }

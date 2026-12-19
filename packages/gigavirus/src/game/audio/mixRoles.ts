@@ -33,6 +33,7 @@ export const MIX_ROLES = {
   "sfx.lysogeny.plant": REWARD,
   "sfx.lysogeny.ripen": REWARD,
   "sfx.lysogeny.cash": REWARD,
+  "sfx.weave.step": REWARD,
 
   "sfx.enemy.alert": warning(18),
   "sfx.bacillus.coil": warning(15),
@@ -56,6 +57,7 @@ export const MIX_ROLES = {
   "sfx.macrophage.bud.charge": WARNING,
   "sfx.macrophage.call": WARNING,
   "sfx.arc.charge": warning(16),
+  "sfx.warden.lock": WARNING,
 
   "sfx.hit": DAMAGE,
   "sfx.needle.hit": DAMAGE,
