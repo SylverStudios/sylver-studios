@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { softwareGl } from "../telemetry/display.ts";
-import { backgroundScale, bloomPlan, quarterBloom } from "./bloomScale.ts";
+import { backgroundScale, bloomPlan, passiveVignette, quarterBloom } from "./bloomScale.ts";
 
 describe("bloom blur size", () => {
   it("keeps the quarter blur phones and Retina screens already get", () => {
@@ -53,5 +53,10 @@ describe("bloom blur size", () => {
   it("draws the background shader at half size only on a software renderer", () => {
     expect(backgroundScale(true)).toBe(0.5);
     expect(backgroundScale(false)).toBe(1);
+  });
+
+  it("drops the passive vignette only on a software renderer", () => {
+    expect(passiveVignette(true)).toBe(false);
+    expect(passiveVignette(false)).toBe(true);
   });
 });
