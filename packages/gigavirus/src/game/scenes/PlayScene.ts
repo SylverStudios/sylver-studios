@@ -1552,7 +1552,12 @@ export class PlayScene extends Phaser.Scene {
       case "pupSpot": {
         const p = this.sim.player;
         tailPupSound(e);
-        hud().popText(e.x, e.y - p.r, `PUP +${Math.max(1, Math.round(e.gain))}`, 0xff_c8_f6);
+        hud().popText(
+          e.x,
+          e.y - p.r,
+          `PUP +${Math.round(MUTATION_TUNING.pup.spotterShare * 100)}%`,
+          0xff_c8_f6,
+        );
         break;
       }
       case "pupSpring":

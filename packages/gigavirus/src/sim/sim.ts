@@ -2826,7 +2826,8 @@ export class Sim {
       !byClone &&
       c.id === this.mut.pupClaim &&
       !this.mut.pupGoing &&
-      this.time - this.mut.pupClaimAt < MT.pup.headStart;
+      this.time - this.mut.pupClaimAt < MT.pup.headStart &&
+      this.pupClaimSafe(c);
     if (!byClone && c.id === this.mut.pupClaim) {
       this.procs.pupLost("player");
       this.pupWon = c.id;
@@ -3205,7 +3206,7 @@ export class Sim {
     const p = this.player;
     const m = this.mut;
     const shrunk = this.time - (this.shrunkAt.get(c.id) ?? -Infinity) <= MT.pup.flipWindow;
-    if ((!shrunk && !grew) || this.phase !== "feed" || !this.ordinaryCell(c) || this.committed(c)) {
+    if ((!shrunk && !grew) || this.phase !== "feed" || !this.ordinaryCell(c) || !this.pupSafe(c)) {
       return;
     }
     if (!this.seen(c) || len(c.x - p.x, c.y - p.y) - c.r > MT.pup.reach * p.r) {
@@ -3262,14 +3263,11 @@ export class Sim {
     let target = claimed;
     if (m.pupClaim !== 0) {
       const gone = !claimed || !claimed.alive || !claimed.edible || this.phase !== "feed";
-      const sightUnsafe =
-        claimed !== undefined && claimed.id === this.pupSightId && !this.pupSightSafe(claimed);
       if (
         gone ||
-        sightUnsafe ||
         !this.ordinaryCell(claimed) ||
         !this.seen(claimed) ||
-        this.committed(claimed)
+        !this.pupClaimSafe(claimed)
       ) {
         if (this.pupWon !== m.pupClaim) {
           this.procs.pupLost(gone ? "gone" : "unsafe");
@@ -3531,16 +3529,22 @@ export class Sim {
   }
 
   /**
-   * What a first-sight mark needs, and keeps needing through the catch: edible against your live size this tick, and
-   * no attack in any state (telling, locked, alerted, chasing, lunging, firing, intercepting). Fleeing food is fine.
+   * What every Pup mark needs when it is chosen, on every step it is held, at its catch and right before a spotter
+   * bonus: edible against your live size this tick, and no attack in any state (telling, locked, alerted, chasing,
+   * lunging, firing, intercepting). Fleeing food is fine.
    */
+  private pupSafe(c: Creature): boolean {
+    return c.r < this.edibleRadius() && !this.committed(c) && veinAttack(c) === undefined;
+  }
+
+  /** A first-sight mark (and a Hive unit's prey) needs more: no hunter in any mode but idle. */
   private pupSightSafe(c: Creature): boolean {
-    return (
-      c.r < this.edibleRadius() &&
-      !this.committed(c) &&
-      veinAttack(c) === undefined &&
-      !(c.mode !== 0 && isHunter(c.species))
-    );
+    return this.pupSafe(c) && !(c.mode !== 0 && isHunter(c.species));
+  }
+
+  /** The check the mark you hold must pass: first sight's for a first-sight mark, the shared one for any other. */
+  private pupClaimSafe(c: Creature): boolean {
+    return c.id === this.pupSightId ? this.pupSightSafe(c) : this.pupSafe(c);
   }
 
   /**

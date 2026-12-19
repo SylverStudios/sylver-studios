@@ -273,3 +273,105 @@ describe("first sight is safe: SLOP-19's #206 cases", () => {
     expect(entered.some((e) => e.type === "pupClaim" && e.id === b.id)).toBe(false);
   });
 });
+
+describe("no Pup claim path marks, holds, pays a bonus on or eats a body mid-attack: SLOP-19's #221 cases", () => {
+  const cases = [
+    { seed: 8, spotter: false, release: 2226, bite: 2242 },
+    { seed: 8, spotter: true, release: 2226, bite: 2242 },
+    { seed: 9, spotter: false, release: 1713, bite: 1732 },
+    { seed: 9, spotter: true, release: 1496, bite: 1516 },
+  ];
+  for (const k of cases) {
+    it(`Vein seed ${k.seed}, spotter ${k.spotter ? "on" : "off"}: the Neutrophil released on frame ${k.release} is bitten on ${k.bite} with no mark and no bonus`, () => {
+      setSpotter(k.spotter);
+      onTestFinished(() => setSpotter(true));
+      const sim = new Sim({ seed: k.seed, stageId: "vein" });
+      const pilot = new BoardPilot(false);
+      sim.applyMutation("pup");
+      let f = 0;
+      const step = (input?: SimInput): Array<SimEvent> => {
+        f++;
+        sim.setView(viewFor(sim, 0.5));
+        sim.step(dt, input ?? pilot.input(sim));
+        return sim.drainEvents();
+      };
+      let lunge: SimEvent | undefined;
+      while (f < 4000 && !lunge) {
+        const ev = step();
+        lunge = f > 1200 ? ev.find((e) => e.type === "enemyLunge") : undefined;
+      }
+      expect(f).toBe(k.release);
+      const c = sim.creatureById(lunge?.type === "enemyLunge" ? lunge.id : 0);
+      expect(c?.species.id).toBe("neutrophil");
+      if (!c) {
+        return;
+      }
+      sim.setPlayerRadius(c.r * 1.01);
+      const touched: Array<string> = [];
+      let bitten = 0;
+      for (let n = 0; n < 90 && c.alive; n++) {
+        const p = sim.player;
+        const d = Math.hypot(c.x - p.x, c.y - p.y) || 1;
+        for (const e of step({ moveX: (c.x - p.x) / d, moveY: (c.y - p.y) / d, lunge: false })) {
+          if ((e.type === "pupClaim" || e.type === "pupEat") && e.id === c.id) {
+            touched.push(`${e.type}@${f}`);
+          }
+          if (e.type === "pupSpot") {
+            touched.push(`pupSpot@${f}`);
+          }
+          if (e.type === "eat" && e.id === c.id && !e.byClone) {
+            bitten = f;
+          }
+        }
+        if (sim.mut.pupClaim === c.id) {
+          touched.push(`held@${f}`);
+        }
+      }
+      expect(touched).toEqual([]);
+      expect(bitten).toBe(k.bite);
+    });
+  }
+});
+
+/** A Neutrophil your growth flips in sight, marked by the pup. */
+function heldNeutrophil() {
+  const sim = quietSim();
+  const cell = held(sim.debugSpawn("neutrophil", 0, 45, 10.5));
+  stepN(sim, 2);
+  sim.setPlayerRadius(11);
+  const events = stepN(sim, 2);
+  expect(events.some((e) => e.type === "pupClaim" && e.id === cell.id)).toBe(true);
+  return { sim, cell };
+}
+
+describe("a held mark that enters an attack", () => {
+  it("is dropped on the next step and never eaten", () => {
+    const { sim, cell } = heldNeutrophil();
+    cell.mode = 2;
+    expect(stepN(sim, 1).some((e) => e.type === "pupEat")).toBe(false);
+    expect(sim.mut.pupClaim).toBe(0);
+    expect(pupProcs(sim)["lost:unsafe"]).toBe(1);
+    expect(stepN(sim, 180).some((e) => e.type === "pupEat" || e.type === "pupClaim")).toBe(false);
+    expect(cell.alive).toBe(true);
+  });
+
+  for (const attacking of [false, true]) {
+    it(
+      `pays the spotter bonus on a bite in the same step only when it is ${attacking ? "not " : ""}calm`.replace(
+        "not calm",
+        "calm, never mid-lunge",
+      ),
+      () => {
+        const { sim, cell } = heldNeutrophil();
+        if (attacking) {
+          cell.mode = 2;
+        }
+        sim.player.x = cell.x;
+        sim.player.y = cell.y - 1;
+        const events = stepN(sim, 1);
+        expect(events.some((e) => e.type === "eat" && e.id === cell.id && !e.byClone)).toBe(true);
+        expect(events.some((e) => e.type === "pupSpot")).toBe(!attacking);
+      },
+    );
+  }
+});
