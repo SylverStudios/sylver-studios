@@ -89,6 +89,8 @@ interface Card {
   landed: boolean;
   rarity: Rarity;
   text: TextStack;
+  /** The row layout it was built for (size, text sizes); a card built for another layout is rebuilt on a reflow. */
+  layout: string;
 }
 
 /**
@@ -639,6 +641,30 @@ export class DraftScene extends Phaser.Scene {
   /** Deals the cards, lowest tier first and Legendary last; returns when the last one has landed, in ms from now. */
   private placeCards(offers: ReadonlyArray<MutationDef>, delay: number): number {
     const n = offers.length;
+    const g = this.rowGeometry(offers);
+    const plan = revealPlan(
+      offers.map((o) => o.rarity),
+      delay,
+      this.fanfare?.calm ?? false,
+    );
+    for (const [i, def] of offers.entries()) {
+      const at = this.slot(g, i, n);
+      this.cards.push(this.makeCard(def, i, at.x, at.y, g, plan.start[i]));
+    }
+    this.fanfare?.setBoxes(
+      this.cards.map((c) => c.root),
+      this.boxes(g, n),
+    );
+    this.placeChrome();
+    return plan.readable;
+  }
+
+  /**
+   * The row's geometry for these offers: one body size for every card, cards grown until the longest copy fits, and
+   * the row and tools dropped below the region when it has to grow past it. Sets the body size and drop it used.
+   */
+  private rowGeometry(offers: ReadonlyArray<MutationDef>): Geometry {
+    const n = offers.length;
     const g = this.geometry(n);
     const u = services.layout.ui;
     this.bodySize = this.dealBodySize(offers, g);
@@ -655,21 +681,55 @@ export class DraftScene extends Phaser.Scene {
     if (this.drop > 0) {
       g.midY = Math.round(g.top + total / 2);
     }
-    const plan = revealPlan(
-      offers.map((o) => o.rarity),
-      delay,
-      this.fanfare?.calm ?? false,
-    );
-    for (const [i, def] of offers.entries()) {
-      const at = this.slot(g, i, n);
-      this.cards.push(this.makeCard(def, i, at.x, at.y, g, plan.start[i]));
+    return g;
+  }
+
+  private layoutKey(g: Geometry): string {
+    return `${g.cw},${g.ch},${this.bodySize},${this.textLeast}`;
+  }
+
+  /**
+   * Lays the row out again for `defs` after a banish: the card at `fresh` is dealt in as usual; every other card keeps
+   * its place and state, moved to its new slot, and is rebuilt in place (landed, no deal or reveal) only when the row's
+   * size or text size changed. Then the menu fits again, and once more if its zoom grew the text.
+   */
+  private reflowRow(defs: ReadonlyArray<MutationDef>, fresh: number, delay: number): void {
+    for (let k = 0; k < 3; k++) {
+      const n = defs.length;
+      const g = this.rowGeometry(defs);
+      const key = this.layoutKey(g);
+      const next: Array<Card> = [];
+      for (const [j, def] of defs.entries()) {
+        const at = this.slot(g, j, n);
+        const old = this.cards.find((c) => c.def === def);
+        if (old && j !== fresh && old.layout === key) {
+          old.homeX = at.x;
+          old.homeY = at.y;
+          old.root.setPosition(at.x, at.y);
+          next.push(old);
+          continue;
+        }
+        if (old) {
+          this.fanfare?.drop(old.root);
+          this.tweens.killTweensOf(old.root);
+          old.root.destroy();
+        }
+        next.push(this.makeCard(def, j, at.x, at.y, g, delay, j !== fresh));
+      }
+      this.cards = next;
+      this.fanfare?.setBoxes(
+        this.cards.map((c) => c.root),
+        this.boxes(g, n),
+      );
+      this.placeChrome();
+      this.view?.fit(true);
+      const zoom = this.cameras.getCamera("menu")?.zoom ?? 1;
+      const least = zoom < 1 ? 1 / zoom : 1;
+      if (least <= this.textLeast + 1e-6) {
+        return;
+      }
+      this.textLeast = least;
     }
-    this.fanfare?.setBoxes(
-      this.cards.map((c) => c.root),
-      this.boxes(g, n),
-    );
-    this.placeChrome();
-    return plan.readable;
   }
 
   /** Every card slot's resting box, for keeping sparks off the faces beside a burst. */
@@ -916,23 +976,19 @@ export class DraftScene extends Phaser.Scene {
     });
     const others = this.cards.filter((c) => c !== card).map((c) => c.def.id);
     const replacement = sim.rollDraft(others, 1)[0];
-    const n = this.cards.length;
+    this.cards = this.cards.filter((c) => c !== card);
     this.beginDeal(replacement ? 1 : 0, BANISH_SETTLE, () => {
       if (this.cards.length === 0) {
         this.play?.onDraftPicked("", false);
         this.scene.stop();
       }
     });
+    const defs = this.cards.map((c) => c.def);
     if (replacement) {
-      const g = this.geometry(n);
-      const at = this.slot(g, i, n);
-      this.cards[i] = this.makeCard(replacement, i, at.x, at.y, g, 380);
-      this.fanfare?.setBoxes(
-        this.cards.map((c) => c.root),
-        this.boxes(g, n),
-      );
-    } else {
-      this.cards.splice(i, 1);
+      defs.splice(i, 0, replacement);
+    }
+    if (defs.length > 0) {
+      this.reflowRow(defs, replacement ? i : -1, 380);
     }
   }
 
@@ -1024,6 +1080,7 @@ export class DraftScene extends Phaser.Scene {
     hy: number,
     g: Geometry,
     delay: number,
+    instant = false,
   ): Card {
     const u = services.layout.ui;
     const { cw, ch, grid } = g;
@@ -1151,51 +1208,57 @@ export class DraftScene extends Phaser.Scene {
         edge: (cw - 8) * u,
         seen: "",
       },
+      layout: this.layoutKey(g),
     };
     fitChips(card.text);
-    if (f.anticipationMs > 0) {
+    if (instant) {
+      root.setPosition(hx, hy).setAlpha(1).setScale(1).setAngle(0);
+      card.landed = true;
+    } else if (f.anticipationMs > 0) {
       this.time.delayedCall(delay, () => {
         if (root.active) {
           this.fanfare?.anticipate(hx, hy, cw * u, ch * u, def.rarity);
         }
       });
     }
-    this.tweens.add({
-      targets: root,
-      y: hy,
-      alpha: 1,
-      scaleX: 1,
-      scaleY: 1,
-      angle: 0,
-      delay: delay + f.anticipationMs,
-      duration: f.dealMs,
-      ease: "Back.Out",
-      onStart: () =>
-        services.audio.play("sfx.draft.hover", {
-          volume: 0.6,
-          rate: 0.9 + TIER_MARK[def.rarity].rank * 0.12,
-        }),
-      onComplete: () => {
-        card.landed = true;
-        this.onLanded();
-        if (this.picked) {
-          return;
-        }
-        this.fanfare?.land(card);
-        this.fanfare?.punch(
-          card,
-          this.cards.map((c) => c.pop),
-        );
-        if (legendary) {
-          this.revealLegendary(root, cw * u, ch * u);
-        }
-      },
-    });
+    if (!instant) {
+      this.tweens.add({
+        targets: root,
+        y: hy,
+        alpha: 1,
+        scaleX: 1,
+        scaleY: 1,
+        angle: 0,
+        delay: delay + f.anticipationMs,
+        duration: f.dealMs,
+        ease: "Back.Out",
+        onStart: () =>
+          services.audio.play("sfx.draft.hover", {
+            volume: 0.6,
+            rate: 0.9 + TIER_MARK[def.rarity].rank * 0.12,
+          }),
+        onComplete: () => {
+          card.landed = true;
+          this.onLanded();
+          if (this.picked) {
+            return;
+          }
+          this.fanfare?.land(card);
+          this.fanfare?.punch(
+            card,
+            this.cards.map((c) => c.pop),
+          );
+          if (legendary) {
+            this.revealLegendary(root, cw * u, ch * u);
+          }
+        },
+      });
+    }
     root.setInteractive({ useHandCursor: true });
     root.on("pointerover", () => this.setFocus(i));
-    bindPress(root, () => this.pick(i), {
+    bindPress(root, () => this.pick(this.cards.indexOf(card)), {
       armed: () => this.armed && !this.picked,
-      onDown: () => this.setFocus(i),
+      onDown: () => this.setFocus(this.cards.indexOf(card)),
     });
     return card;
   }
@@ -1285,7 +1348,7 @@ export class DraftScene extends Phaser.Scene {
   }
 
   private pick(i: number): void {
-    if (!this.armed || this.picked) {
+    if (!this.armed || this.picked || i < 0) {
       return;
     }
     if (this.banishMode) {
