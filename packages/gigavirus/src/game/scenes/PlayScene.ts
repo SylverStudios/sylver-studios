@@ -348,6 +348,7 @@ export class PlayScene extends Phaser.Scene {
     this.payloadRush = new PayloadRushFx(this, this.worldLayer, ctx.config.strain);
     this.budding = new BuddingFx(this, this.worldLayer, ctx.config.strain);
     this.lysogeny = new LysogenyFx(this, this.worldLayer);
+    this.halfNow = false;
     this.pupAte = 0;
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -1540,7 +1541,7 @@ export class PlayScene extends Phaser.Scene {
       case "hostPlant":
         lysogenySound(e);
         this.halfNow = true;
-        hud().popText(e.x, e.y - e.r, "HALF NOW", 0xc8_a0_e0);
+        hud().popText(p.x, p.y - p.r * 1.8, "HALF NOW", 0xc8_a0_e0);
         break;
       case "hostRipen":
       case "hostDecline":

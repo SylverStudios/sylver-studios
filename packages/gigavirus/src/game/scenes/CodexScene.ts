@@ -347,7 +347,7 @@ export class CodexScene extends Phaser.Scene {
     type Shown = Phaser.GameObjects.Image | Phaser.GameObjects.BitmapText;
     const shown: Array<Shown> = [];
     const put = (o: Shown | Array<Shown>): void => {
-      put(o);
+      this.detail.add(o);
       shown.push(...(Array.isArray(o) ? o : [o]));
     };
     const u = services.layout.ui;
