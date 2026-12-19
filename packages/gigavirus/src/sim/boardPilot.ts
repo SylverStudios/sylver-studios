@@ -21,6 +21,10 @@ const PROGRESS_S = 1;
 const PROGRESS_R = 0.25;
 /** How long a given-up target stays out of the choice, in seconds. */
 const BAN_S = 4;
+/** With nothing eaten for this long, every food in sight is given up at once, so the pilot swims somewhere else. */
+const STALL_S = 10;
+/** How long food given up in a stall stays out of the choice, in seconds. */
+const STALL_BAN_S = 15;
 /** A new target must score this much better than the held one to take over. */
 const SWITCH = 1.5;
 /** Within this many radii of the rim, the pilot stops pressing outward. */
@@ -44,6 +48,9 @@ export class BoardPilot {
   private bestAt = 0;
   private readonly banned = new Map<number, number>();
   private pressed = false;
+  /** The run's eaten count when it last changed, and when. */
+  private eatenSeen = -1;
+  private eatenAt = 0;
   /** The flower it is swimming back to (keyed by when it was planted), its best distance and when that last fell. */
   private homeKey = Number.NaN;
   private homeBestD = Infinity;
@@ -74,6 +81,7 @@ export class BoardPilot {
     let flee: Flee = { x: 0, y: 0, w: 0 };
     const sense = Math.max(sim.view.w, sim.view.h) * 0.75;
     const edibleR = sim.edibleRadius();
+    const stalled = this.stalled(sim);
     let best: Creature | undefined;
     let bestScore = 0;
     let held: Creature | undefined;
@@ -89,6 +97,9 @@ export class BoardPilot {
         continue;
       }
       if (c.r < (sim.fedBoss(c) ? p.r : edibleR) && !c.species.hazard) {
+        if (stalled) {
+          this.banned.set(c.id, sim.time + STALL_BAN_S);
+        }
         if ((this.banned.get(c.id) ?? -1) > sim.time) {
           continue;
         }
@@ -155,6 +166,23 @@ export class BoardPilot {
     return press && dash
       ? { moveX: dash.x, moveY: dash.y, lunge: true }
       : { moveX: move.x, moveY: move.y, lunge: false };
+  }
+
+  /**
+   * Whether the pilot has eaten nothing for STALL_S while still choosing targets: it is circling food it cannot reach
+   * (a cluster each given up and retried in turn). Re-arms, so it fires once per stall.
+   */
+  private stalled(sim: Sim): boolean {
+    if (sim.run.eaten !== this.eatenSeen) {
+      this.eatenSeen = sim.run.eaten;
+      this.eatenAt = sim.time;
+      return false;
+    }
+    if (sim.time - this.eatenAt > STALL_S) {
+      this.eatenAt = sim.time;
+      return true;
+    }
+    return false;
   }
 
   /** The way to a ripe host, when going back for it beats the food the pilot would otherwise chase. */
