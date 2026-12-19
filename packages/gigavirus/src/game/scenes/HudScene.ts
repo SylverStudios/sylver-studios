@@ -12,6 +12,7 @@ import { CardBand } from "../ui/cardBand.ts";
 import { markShown, placeMark } from "../ui/markPlace.ts";
 import type { MarkInput, MarkSide, MarkSpot } from "../ui/markPlace.ts";
 import { guardCard, planAgainstPath, planClearOf, popScale } from "../ui/threatCard.ts";
+import { holdPop } from "../ui/popPlace.ts";
 import { placeToast, toastCovers } from "../ui/toastPlace.ts";
 import { slotBelow, TEXT_RANK, yielders } from "../ui/hudSlots.ts";
 import { join, joins, popSize } from "../ui/popGroup.ts";
@@ -1316,6 +1317,15 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.flushBatch();
     }
     const L = services.layout;
+    const gap = 4 * L.dpr;
+    const top = Math.max(L.safe.top, this.pops.length > 0 ? this.hudBottom() : 0) + gap;
+    const area = {
+      x: L.safe.left + gap,
+      y: top,
+      w: L.w - L.safe.left - L.safe.right - 2 * gap,
+      h: L.h - L.safe.bottom - gap - top,
+    };
+    const avoid = this.pops.length > 0 ? this.controlBoxes() : [];
     let w = 0;
     for (const pop of this.pops) {
       pop.age += dt;
@@ -1328,7 +1338,9 @@ export class HudScene extends Phaser.Scene implements HudApi {
       const sx = (pop.wx - run.camX) * run.zoom + L.w / 2;
       const sy = (pop.wy - run.camY) * run.zoom + L.h / 2;
       const ease = 1 - Math.pow(1 - k, 3);
-      pop.text.setPosition(Math.round(sx), Math.round(sy - pop.rise * ease));
+      pop.text.setPosition(sx, sy - pop.rise * ease);
+      const held = holdPop(box(pop.text), area, avoid, gap);
+      pop.text.setPosition(Math.round(pop.text.x + held.dx), Math.round(pop.text.y + held.dy));
       pop.text.setAlpha(this.underCard(pop.text) ? 0 : k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
       this.pops[w++] = pop;
     }
