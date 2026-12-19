@@ -242,6 +242,7 @@ export class PlayScene extends Phaser.Scene {
       carry,
       mods: ctx.mods,
       blocked: ctx.blocked,
+      reserve: ctx.reserve,
       finalStage:
         (carry?.run.stagesCleared ?? 0) + 1 >= stagesToWin() ||
         nextStage(stageId ?? "dish") === undefined,

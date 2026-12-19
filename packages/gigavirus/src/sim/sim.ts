@@ -170,6 +170,8 @@ export interface SimOptions {
   carry?: RunCarry;
   mods?: RunModifiers;
   blocked?: ReadonlySet<string>;
+  /** Blocked Evolutions that still join an Evolution menu that would otherwise be short or all DASH. */
+  reserve?: ReadonlySet<string>;
   finalStage?: boolean;
   /** Keep the proc log (default on); off only to prove the log changes nothing. */
   procLog?: boolean;
@@ -289,6 +291,7 @@ export class Sim {
   readonly rng: Rng;
   readonly mods: RunModifiers;
   readonly blocked: ReadonlySet<string>;
+  readonly reserve: ReadonlySet<string>;
   finalStage: boolean;
   private readonly worldRng: Rng;
   private readonly draftRng: Rng;
@@ -461,6 +464,7 @@ export class Sim {
     this.director = new Director(this.rng.fork("director"));
     this.mods = options.mods ?? NEUTRAL_MODS;
     this.blocked = options.blocked ?? new Set();
+    this.reserve = options.reserve ?? new Set();
     this.finalStage = options.finalStage ?? STAGES.at(-1)?.id === this.stage.id;
     this.mutRng = new Rng((this.seed ^ hashString("mutations")) >>> 0);
     this.threats =
@@ -5288,7 +5292,9 @@ export class Sim {
   beginEvolution(): Array<MutationDef> {
     this.phase = "evolution";
     this.settleHost();
-    return rollEvolutions(this.draftRng, this.stacks, 3, this.offerBlocked());
+    const dead = this.deadOffers();
+    const reserve = new Set([...this.reserve].filter((id) => !dead.has(id)));
+    return rollEvolutions(this.draftRng, this.stacks, 3, this.offerBlocked(), reserve);
   }
 
   applyEvolution(id: string): void {

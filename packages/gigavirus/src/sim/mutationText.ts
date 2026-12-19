@@ -99,7 +99,7 @@ const VALUES = new Map<string, ValueFn>([
   ],
   [
     "twitch",
-    (n, ctx) => [["Lunge cooldown", sec(solo("twitch", n).lungeCooldown * ctx.lungeCooldownMult)]],
+    (n, ctx) => [["DASH cooldown", sec(solo("twitch", n).lungeCooldown * ctx.lungeCooldownMult)]],
   ],
   [
     "chemotaxis",
@@ -149,7 +149,7 @@ const VALUES = new Map<string, ValueFn>([
   ["budding", (n) => (n > 0 ? [["Bud catches", `${MT.budding.catches}`]] : [])],
   ["regen", (n) => (n > 0 ? [["Heal 1 every", `${solo("regen", n).regenEvery} eats`]] : [])],
   ["chain", (n) => (n > 0 ? [["Burst chance", pct(solo("chain", n).chainChance, false)]] : [])],
-  ["second_wind", (n) => [["Lunge charges", `${solo("second_wind", n).lungeCharges}`]]],
+  ["second_wind", (n) => [["DASH charges", `${solo("second_wind", n).lungeCharges}`]]],
   ["sense", (n) => (n > 0 ? [["Speed while closing", pct(solo("sense", n).senseSpeed)]] : [])],
   [
     "adrenaline",

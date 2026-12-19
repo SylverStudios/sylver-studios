@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "./events.ts";
 import { BoardPilot } from "./boardPilot.ts";
-import { featForMutation, featMutations, lockedMutations } from "./meta/feats.ts";
+import { FEATS, featForMutation, featMutations, lockedMutations } from "./meta/feats.ts";
+import { GENES } from "./meta/genes.ts";
 import { beginRun } from "./meta/run.ts";
 import { STRAINS } from "./meta/strains.ts";
 import { defaultSave } from "./save.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
-import { DASH_LED, MUTATIONS, rollEvolutions } from "./mutations.ts";
+import { DASH_LED, MUTATIONS, mutationById, rollEvolutions } from "./mutations.ts";
+import { buildContext, heldBuild, stackChange } from "./mutationText.ts";
 import { Rng } from "./rng.ts";
 import { Sim } from "./sim.ts";
 import type { Creature, SimInput } from "./types.ts";
@@ -93,16 +95,31 @@ function swimTo(sim: Sim, dx: number): Array<SimEvent> {
   return stepN(sim, 1);
 }
 
+/** Where Hive fills an Evolution menu before Pandemic: strain, which menu, feats; and how many of the sweep's menus. */
+const HIVE_FILLS = {
+  "prion second killing_leap": 12,
+  "prion second killing_leap+stubborn": 12,
+  "prion second none": 36,
+  "prion second stubborn": 36,
+};
+
 describe("Lysogeny", () => {
-  it("is an Evolution that Killing Leap opens alongside Apex Predator; a save without the feat never sees it", () => {
+  it("is the Evolution Killing Leap opens, alone; a save without the feat never sees it", () => {
     const def = MUTATIONS.find((m) => m.id === "lysogeny");
     expect(def?.rarity).toBe("evolution");
     expect(def?.implemented).toBe(true);
     const feat = featForMutation("lysogeny");
     expect(feat?.id).toBe("killing_leap");
-    expect(feat && featMutations(feat)).toEqual(["apex", "lysogeny"]);
+    expect(feat && featMutations(feat)).toEqual(["lysogeny"]);
     expect(lockedMutations([]).has("lysogeny")).toBe(true);
     expect(lockedMutations(["killing_leap"]).has("lysogeny")).toBe(false);
+    expect(lockedMutations([]).has("apex")).toBe(false);
+    expect(featForMutation("apex")).toBeUndefined();
+    expect(beginRun(defaultSave()).reserve).toEqual(new Set(["swarm"]));
+    expect(
+      beginRun({ ...defaultSave(), meta: { ...defaultSave().meta, feats: ["pandemic"] } }).reserve
+        .size,
+    ).toBe(0);
     const locked = lockedMutations([]);
     for (let seed = 1; seed <= 300; seed++) {
       const offer = new Sim({ seed, blocked: locked }).beginEvolution().map((m) => m.id);
@@ -485,23 +502,46 @@ describe("Lysogeny", () => {
     expect(sim.host.state === "ripe" && sim.host.away).toBe(true);
   });
 
-  it("never makes an Evolution menu all DASH, over every strain, feat set, Dormant state, first pick and seed", () => {
+  it("no card, card value, feat, strain or gene line a player reads says Lunge: it is DASH", () => {
+    const sim = new Sim({ seed: 1 });
+    for (const def of MUTATIONS) {
+      sim.applyMutation(def.id);
+    }
+    const ctx = buildContext(sim);
+    const lines = [
+      ...MUTATIONS.flatMap((d) => [
+        d.name,
+        d.short,
+        stackChange(d, buildContext(new Sim({ seed: 1 }))) ?? "",
+      ]),
+      ...heldBuild(ctx).map((h) => h.value ?? ""),
+      ...FEATS.flatMap((f) => [f.name, f.desc]),
+      ...STRAINS.flatMap((st) => [st.name, st.tagline, ...st.rules]),
+      ...GENES.flatMap((g) => [g.name, g.short, g.effect(1), g.effect(2)]),
+    ];
+    expect(lines.filter((l) => /lunge/i.test(l))).toEqual([]);
+    expect(mutationById("apex").short).toContain("DASH");
+    expect(featForMutation("lysogeny")?.desc).toContain("DASH");
+    expect(lines.filter((l) => /DASH (cooldown|charge)/.test(l)).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("every Evolution menu offers three cards and one outside DASH, over every strain, feat set, Dormant state, first pick and seed", () => {
     const featSets = [
       [],
       ["killing_leap"],
+      ["pandemic"],
+      ["stubborn"],
       ["killing_leap", "pandemic"],
       ["killing_leap", "stubborn"],
+      ["pandemic", "stubborn"],
       ["killing_leap", "pandemic", "stubborn"],
     ];
     let menus = 0;
     let withLyso = 0;
-    const baseOnly = new Set<string>();
+    const hive = new Map<string, number>();
     for (const strain of STRAINS) {
       for (const feats of featSets) {
         for (const dormant of [false, true]) {
-          if (dormant && !feats.includes("stubborn")) {
-            continue;
-          }
           for (let seed = 1; seed <= 12; seed++) {
             const save = defaultSave();
             save.meta.strains = [...new Set([...save.meta.strains, strain.id])];
@@ -510,44 +550,58 @@ describe("Lysogeny", () => {
             save.stats.bossesDevoured = feats.includes("pandemic") ? 5 : 3;
             save.meta.feats = [...feats];
             const ctx = beginRun(save);
-            const opts = { seed, mods: ctx.mods, blocked: ctx.blocked };
-            const first = new Sim(opts);
-            if (dormant) {
-              first.applyMutation("dormant");
-            }
-            const a = first.beginEvolution();
-            for (const pick of a) {
-              const sim = new Sim(opts);
+            const pairs = (reserve: ReadonlySet<string>) => {
+              const opts = { seed, mods: ctx.mods, blocked: ctx.blocked, reserve };
+              const first = new Sim(opts);
               if (dormant) {
-                sim.applyMutation("dormant");
+                first.applyMutation("dormant");
               }
-              sim.beginEvolution();
-              sim.applyEvolution(pick.id);
-              const b = new Sim({
-                ...opts,
-                stageId: "vein",
-                carry: sim.carryOut(),
-              }).beginEvolution();
-              for (const menu of [a, b]) {
-                menus++;
-                const ids = menu.map((m) => m.id);
-                if (ids.includes("lysogeny")) {
-                  withLyso++;
-                  expect(
-                    ids.every((id) => DASH_LED.has(id)),
-                    `${strain.id} ${feats.join("+")} ${seed} ${ids.join(",")}`,
-                  ).toBe(false);
-                } else if (ids.length > 0 && ids.every((id) => DASH_LED.has(id))) {
-                  baseOnly.add(ids.slice().sort().join(","));
+              const a = first.beginEvolution().map((m) => m.id);
+              return a.map((pick) => {
+                const sim = new Sim(opts);
+                if (dormant) {
+                  sim.applyMutation("dormant");
                 }
+                sim.beginEvolution();
+                sim.applyEvolution(pick);
+                const left = new Sim({ ...opts, stageId: "vein", carry: sim.carryOut() });
+                return { a, b: left.beginEvolution().map((m) => m.id), left };
+              });
+            };
+            const held = pairs(new Set());
+            const live = pairs(ctx.reserve);
+            const states = [
+              { menu: live[0].a, was: held[0].a, which: "first" },
+              ...live.map((l, i) => ({ menu: l.b, was: held[i].b, which: "second" })),
+            ];
+            for (const { menu, was, which } of states) {
+              menus++;
+              const tag = `${strain.id} ${feats.join("+") || "none"}${dormant ? " dormant" : ""} ${seed} ${which} ${menu.join(",")}`;
+              expect(menu, tag).toHaveLength(3);
+              expect(new Set(menu).size, tag).toBe(3);
+              expect(
+                menu.some((id) => !DASH_LED.has(id)),
+                tag,
+              ).toBe(true);
+              withLyso += menu.includes("lysogeny") ? 1 : 0;
+              if (was.length === 3 && was.some((id) => !DASH_LED.has(id))) {
+                expect(menu, tag).toEqual(was);
+              } else {
+                expect(ctx.reserve.has("swarm"), tag).toBe(true);
+                expect(menu, tag).toContain("swarm");
+                const key = `${strain.id} ${which} ${feats.join("+") || "none"}${dormant ? " dormant" : ""}`;
+                hive.set(key, (hive.get(key) ?? 0) + 1);
               }
+            }
+            for (const l of live) {
+              expect(l.left.reserve).toBe(ctx.reserve);
             }
           }
         }
       }
     }
+    expect(menus).toBe(3072);
     expect(withLyso).toBeGreaterThan(100);
-    expect(menus).toBeGreaterThan(1000);
-    expect([...baseOnly].sort()).toEqual(["apex,fever", "fever"]);
+    expect(Object.fromEntries(hive)).toEqual(HIVE_FILLS);
   });
 });

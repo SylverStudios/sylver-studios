@@ -509,7 +509,7 @@ describe("sim under run modifiers", () => {
 describe("feats and unlocks", () => {
   it("locks about a third of the pool and keeps every common unlocked", () => {
     const locked = lockedMutations([]);
-    expect(locked.size).toBe(12);
+    expect(locked.size).toBe(11);
     expect(locked.size / MUTATIONS.length).toBeCloseTo(1 / 3, 1);
     for (const m of MUTATIONS.filter((x) => x.rarity === "common")) {
       expect(locked.has(m.id)).toBe(false);
@@ -521,7 +521,10 @@ describe("feats and unlocks", () => {
       ).toBe(true);
     }
     expect(new Set(FEATS.map((f) => f.unlocks)).size).toBe(FEATS.length);
-    expect(locked.has("overdrive") && locked.has("adrenaline") && locked.has("apex")).toBe(true);
+    expect(locked.has("overdrive") && locked.has("adrenaline") && locked.has("lysogeny")).toBe(
+      true,
+    );
+    expect(locked.has("apex")).toBe(false);
     expect(lockedMutations(FEATS.map((f) => f.id)).size).toBe(0);
   });
 
@@ -594,7 +597,6 @@ describe("feats and unlocks", () => {
     expect(fresh.map((u) => (u.kind === "mutation" ? u.mutation : u.kind))).toEqual([
       "overdrive",
       "adrenaline",
-      "apex",
       "lysogeny",
       "strain",
     ]);
@@ -824,7 +826,7 @@ describe("a real three-stage run", () => {
         { kind: "strain", strain: "prion" },
         { kind: "resistance", level: 1 },
         expect.objectContaining({ kind: "mutation", mutation: "swarm" }),
-        expect.objectContaining({ kind: "mutation", mutation: "apex" }),
+        expect.objectContaining({ kind: "mutation", mutation: "lysogeny" }),
       ]),
     );
   });

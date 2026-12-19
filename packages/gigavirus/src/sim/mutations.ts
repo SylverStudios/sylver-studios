@@ -29,7 +29,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
   m("cilia", "Cilia", "common", 3, "+20% acceleration and grip per stack", true, true),
   m("enzymes", "Digestive Enzymes", "common", 3, "+5% biomass from everything per stack", true),
   m("capsid", "Thick Capsid", "common", 3, "+1 max Capsid and heal 1", true, true),
-  m("twitch", "Twitch Fibers", "common", 3, "Lunge cooldown -8% per stack", true),
+  m("twitch", "Twitch Fibers", "common", 3, "DASH cooldown -8% per stack", true),
   m(
     "chemotaxis",
     "Chemotaxis",
@@ -132,10 +132,10 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Chain Lysis",
     "legendary",
     2,
-    "Your first Lunge meal, or one 60%+ your size, may burst into 3 virions that shrink radius 8%: 30% (45% at 2)",
+    "Your first DASH meal, or one 60%+ your size, may burst into 3 virions that shrink radius 8%: 30% (45% at 2)",
     true,
   ),
-  m("second_wind", "Second Wind", "rare", 2, "+1 Lunge charge", true),
+  m("second_wind", "Second Wind", "rare", 2, "+1 DASH charge", true),
   m(
     "sense",
     "Predator Sense",
@@ -220,7 +220,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Apex Predator",
     "evolution",
     1,
-    "Your Lunge devours creatures up to 130% of your size",
+    "Your DASH devours creatures up to 130% of your size",
     true,
     true,
   ),
@@ -386,14 +386,15 @@ export function rollEvolutions(
   stacks: Stacks,
   count: number,
   blocked: ReadonlySet<string> = new Set(),
+  reserve: ReadonlySet<string> = new Set(),
 ): Array<MutationDef> {
-  const pool = MUTATIONS.filter(
-    (def) =>
-      def.implemented &&
-      def.rarity === "evolution" &&
-      !blocked.has(def.id) &&
-      stackOf(stacks, def.id) === 0,
-  );
+  const open = (def: MutationDef) =>
+    def.implemented && def.rarity === "evolution" && stackOf(stacks, def.id) === 0;
+  const base = MUTATIONS.filter((def) => open(def) && !blocked.has(def.id));
+  const short = base.length < count || !base.some((def) => !DASH_LED.has(def.id));
+  const pool = short
+    ? MUTATIONS.filter((def) => open(def) && (!blocked.has(def.id) || reserve.has(def.id)))
+    : base;
   if (!pool.some((def) => !DASH_LED.has(def.id))) {
     const lyso = pool.findIndex((def) => def.id === "lysogeny");
     if (lyso >= 0) {
@@ -415,6 +416,7 @@ export function rollEvolutions(
 
 /**
  * Evolutions that pay only through a DASH. A menu keeps one that does not whenever any is eligible, and Lysogeny is
- * never offered when none is, so it never makes a menu all DASH.
+ * never offered when none is, so it never makes a menu all DASH. A reserve card (Hive before its feat) joins the pool
+ * only when the pool would otherwise have no card outside this set or fewer cards than the menu shows.
  */
 export const DASH_LED: ReadonlySet<string> = new Set(["apex", "fever", "lysogeny"]);
