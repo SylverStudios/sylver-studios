@@ -2821,6 +2821,12 @@ export class Sim {
     if (!byClone && !isSpill && this.host.state === "unripe") {
       this.ripenHost();
     }
+    const spotted =
+      MT.pup.spotter &&
+      !byClone &&
+      c.id === this.mut.pupClaim &&
+      !this.mut.pupGoing &&
+      this.time - this.mut.pupClaimAt < MT.pup.headStart;
     if (!byClone && c.id === this.mut.pupClaim) {
       this.procs.pupLost("player");
       this.pupWon = c.id;
@@ -2942,6 +2948,31 @@ export class Sim {
       p.invuln = 99;
       this.emit({ type: "bossDevour", id: c.id, x: c.x, y: c.y, r: c.r });
     }
+    this.checkGrowth();
+    if (spotted) {
+      this.pupSpot(c, gain * MT.pup.spotterShare);
+    }
+  }
+
+  /** Spotter: you bit the pup's mark inside your head start, so it darts in beside the bite and the meal pays a bonus. */
+  private pupSpot(c: Creature, gain: number): void {
+    const m = this.mut;
+    const p = this.player;
+    const d = len(c.x - p.x, c.y - p.y) || 1;
+    const out = p.r * (1 + 1.5 * MT.pup.size);
+    m.pupSpringX = ((c.x - p.x) / d) * out;
+    m.pupSpringY = ((c.y - p.y) / d) * out;
+    m.pupSpringT = MT.pup.springTime;
+    const prevR = p.r;
+    p.mass += gain;
+    p.r = Math.sqrt(p.mass);
+    if (!this.growthLocked()) {
+      p.xp += gain;
+    }
+    this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
+    this.procs.pupSpot(gain);
+    this.emit({ type: "pupSpot", x: c.x, y: c.y, gain });
+    this.emit({ type: "grow", r: p.r, prevR });
     this.checkGrowth();
   }
 

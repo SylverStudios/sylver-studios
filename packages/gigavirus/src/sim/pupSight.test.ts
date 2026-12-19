@@ -72,6 +72,10 @@ function intoSight(cell: Creature): void {
   cell.y = 45;
 }
 
+function setSpotter(on: boolean): void {
+  (MT.pup as { spotter: boolean }).spotter = on;
+}
+
 function setTrial(on: boolean): void {
   (MT.pup as { sightTrial: boolean }).sightTrial = on;
 }
@@ -141,6 +145,8 @@ describe("Phagocyte Pup first-sight trial", () => {
 describe("first sight is safe: SLOP-19's #206 cases", () => {
   it("never marks a body mid-attack, even one that is edible: a released Neutrophil lunge", async () => {
     const { veinAttack } = await import("./veinBehaviors.ts");
+    setSpotter(false);
+    onTestFinished(() => setSpotter(true));
     const sim = new Sim({ seed: 7, stageId: "vein" });
     const pilot = new BoardPilot(false);
     sim.applyMutation("pup");
@@ -156,6 +162,37 @@ describe("first sight is safe: SLOP-19's #206 cases", () => {
     const lunge = ev.find((e) => e.type === "enemyLunge");
     expect(lunge).toBeDefined();
     const c = sim.creatureById(lunge!.type === "enemyLunge" ? lunge!.id : 0)!;
+    sim.setPlayerRadius(c.r * 1.01);
+    let attacking = 0;
+    for (let n = 0; n < 24; n++) {
+      const after = step(idle);
+      if (veinAttack(c) !== undefined) {
+        attacking++;
+        expect(after.some((e) => e.type === "pupClaim" && e.id === c.id)).toBe(false);
+        expect(sim.mut.pupClaim).not.toBe(c.id);
+      }
+    }
+    expect(attacking).toBeGreaterThan(10);
+  });
+
+  it("never marks a body mid-attack with the spotter on: the same run's first released Neutrophil lunge", async () => {
+    const { veinAttack } = await import("./veinBehaviors.ts");
+    expect(MT.pup.spotter).toBe(true);
+    const sim = new Sim({ seed: 7, stageId: "vein" });
+    const pilot = new BoardPilot(false);
+    sim.applyMutation("pup");
+    const step = (input?: SimInput): Array<SimEvent> => {
+      sim.setView(viewFor(sim, 0.5));
+      sim.step(dt, input ?? pilot.input(sim));
+      return sim.drainEvents();
+    };
+    let lunge: SimEvent | undefined;
+    for (let f = 1; f <= 2400 && !lunge; f++) {
+      const ev = step();
+      lunge = f >= 1200 ? ev.find((e) => e.type === "enemyLunge") : undefined;
+    }
+    expect(lunge).toBeDefined();
+    const c = sim.creatureById(lunge!.type === "enemyLunge" ? lunge.id : 0)!;
     sim.setPlayerRadius(c.r * 1.01);
     let attacking = 0;
     for (let n = 0; n < 24; n++) {

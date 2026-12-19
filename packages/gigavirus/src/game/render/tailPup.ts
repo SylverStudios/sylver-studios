@@ -16,6 +16,8 @@ const FORK_PIECES = 6;
 const FIRED_S = 0.3;
 /** The claim mark's on-screen size, in CSS pixels (12 at least; at 10 an edible rim hides its jaws). */
 const CLAIM_CSS = 14;
+/** The spotter mark's alpha once your head start has run out and the pup still waits. */
+const CLAIM_DIM = 0.35;
 /** In flight, off its tether, the pup is never drawn under this many CSS pixels across. */
 const PUP_FLIGHT_CSS = 6;
 
@@ -48,7 +50,7 @@ export function tailPupSound(e: SimEvent): void {
     }
   } else if (e.type === "pupClaim") {
     audio.play(audio.has("sfx.pup.claim") ? "sfx.pup.claim" : "sfx.draft.hover", { volume: 0.7 });
-  } else if (e.type === "pupEat" || e.type === "pupScrap") {
+  } else if (e.type === "pupEat" || e.type === "pupScrap" || e.type === "pupSpot") {
     if (audio.has("sfx.pup.eat")) {
       audio.play("sfx.pup.eat");
     } else {
@@ -299,16 +301,31 @@ export class TailPupFx {
     if (!c) {
       return;
     }
+    const left = Math.max(0, 1 - (sim.time - m.pupClaimAt) / MT.pup.headStart);
+    const spotter = MT.pup.spotter && !m.pupGoing;
+    const r = c.r + p.r * 0.25;
     if (this.claim) {
       const info = services.art.get(KEY.claim);
+      const size = CLAIM_CSS * toWorld;
       this.claim
         .setVisible(true)
         .setPosition(c.x, c.y)
-        .setFrame(m.pupGoing ? 1 : 0);
-      this.claim.setScale((CLAIM_CSS * toWorld) / info.fw);
+        .setFrame(m.pupGoing ? 1 : 0)
+        .setAlpha(spotter && left <= 0 ? CLAIM_DIM : 1);
+      this.claim.setScale(size / info.fw);
+      if (spotter && left > 0) {
+        g.lineStyle(Math.max(1, p.r * 0.07), PUP_CORE, 0.95);
+        g.beginPath();
+        g.arc(c.x, c.y, r, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2);
+        g.strokePath();
+      }
       return;
     }
-    const r = c.r + p.r * 0.25;
+    if (spotter && left <= 0) {
+      g.lineStyle(Math.max(1, p.r * 0.07), PUP_CORE, CLAIM_DIM);
+      g.strokeCircle(c.x, c.y, r);
+      return;
+    }
     g.lineStyle(Math.max(1, p.r * 0.07), m.pupGoing ? PUP : PUP_CORE, 0.95);
     if (m.pupGoing) {
       for (let i = 0; i < 8; i++) {
@@ -319,7 +336,6 @@ export class TailPupFx {
       }
       return;
     }
-    const left = Math.max(0, 1 - (sim.time - m.pupClaimAt) / MT.pup.headStart);
     g.beginPath();
     g.arc(c.x, c.y, r, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2);
     g.strokePath();

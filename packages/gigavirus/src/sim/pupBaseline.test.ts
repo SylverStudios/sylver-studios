@@ -148,11 +148,14 @@ const GRID_DIGEST = "2ac9b42b1471d6ed";
 
 describe("the drawn Pup spring never moves the simulated Pup", () => {
   const sight = MT.pup.sightTrial;
+  const spotter = MT.pup.spotter;
   beforeAll(() => {
     (MT.pup as { sightTrial: boolean }).sightTrial = false;
+    (MT.pup as { spotter: boolean }).spotter = false;
   });
   afterAll(() => {
     (MT.pup as { sightTrial: boolean }).sightTrial = sight;
+    (MT.pup as { spotter: boolean }).spotter = spotter;
   });
 
   it("SLOP-19's #200 case: the pup still goes on frame 48 and catches on 68", () => {

@@ -32,4 +32,9 @@ describe("draft rows laid out again", () => {
     );
     expect(draftSrc).not.toContain("() => this.setFocus(i)");
   });
+
+  it("the header counts the row a banish leaves", () => {
+    expect(method("banishCard")).toContain("this.header?.sub.setText(this.subText(defs.length))");
+    expect(draftSrc.match(/pick 1 of \$\{n\}/g)?.length).toBe(1);
+  });
 });
