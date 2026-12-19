@@ -95,13 +95,11 @@ function swimTo(sim: Sim, dx: number): Array<SimEvent> {
   return stepN(sim, 1);
 }
 
-/** Where Hive fills an Evolution menu before Pandemic: strain, which menu, feats; and how many of the sweep's menus. */
-const HIVE_FILLS = {
-  "prion second killing_leap": 12,
-  "prion second killing_leap+stubborn": 12,
-  "prion second none": 36,
-  "prion second stubborn": 36,
-};
+/**
+ * Where Hive fills an Evolution menu before Pandemic: strain, which menu, feats; and how many of the sweep's menus.
+ * None since Weave joined the fresh-save pool: Prion's second menu, the only one that ran short, now has Weave.
+ */
+const HIVE_FILLS = {};
 
 describe("Lysogeny", () => {
   it("is the Evolution Killing Leap opens, alone; a save without the feat never sees it", () => {

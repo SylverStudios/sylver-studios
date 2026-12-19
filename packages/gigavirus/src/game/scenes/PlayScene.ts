@@ -1468,6 +1468,8 @@ export class PlayScene extends Phaser.Scene {
       case "singularity":
       case "overdrive":
       case "hungerTick":
+      case "weave":
+      case "weaveHold":
       case "symbiosis":
         this.handleMutation(e);
         break;
@@ -2765,6 +2767,28 @@ export class PlayScene extends Phaser.Scene {
             Math.max(1, p.r * 0.12),
             0.45,
           );
+        }
+        break;
+      }
+      case "weave": {
+        services.audio.play("sfx.graze", { rate: 1.3, volume: 0.6 });
+        this.particles.burst(
+          e.x,
+          e.y,
+          8,
+          [0xff_ff_ff, 0xff_ff_ff, 0xd3_ef_6a],
+          120,
+          Math.max(1, p.r * 0.08),
+          0.35,
+          { additive: true, stretch: 0.01, tex: "fx.line" },
+        );
+        hud().popText(p.x, p.y - p.r * 2.2, "WOVEN", 0xff_ff_ff);
+        break;
+      }
+      case "weaveHold": {
+        if (e.state === "start") {
+          services.audio.play("sfx.graze", { rate: 0.8, volume: 0.45 });
+          hud().popText(p.x, p.y - p.r * 1.5, "HELD", 0xff_ff_ff);
         }
         break;
       }

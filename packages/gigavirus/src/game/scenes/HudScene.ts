@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { bossDef } from "../../sim/bosses.ts";
 import { clamp } from "../../sim/math.ts";
+import { MUTATION_TUNING } from "../../sim/mutationTuning.ts";
 import { OPENING } from "../../sim/opening.ts";
 import { formatSeed } from "../../sim/rng.ts";
 import type { Creature } from "../../sim/types.ts";
@@ -980,14 +981,24 @@ export class HudScene extends Phaser.Scene implements HudApi {
     const r = run.playerScreenR * 1.35 + 4 * u;
     const tier = p.frenzy >= 20 ? COLORS.gold : p.frenzy >= 10 ? COLORS.pink : COLORS.aqua;
     const color = sim.mut.hungry ? 0xff_8a_3d : tier;
+    const weave = sim.weaveState();
+    const x = run.playerScreenX;
+    const y = run.playerScreenY;
     g.lineStyle(Math.max(2, u), 0x00_00_00, 0.35);
     g.beginPath();
-    g.arc(run.playerScreenX, run.playerScreenY, r, 0, Math.PI * 2);
+    g.arc(x, y, r, 0, Math.PI * 2);
     g.strokePath();
+    if (weave === "holding") {
+      drawStitches(g, x, y, r, 1 - sim.mut.weaveHoldT / MUTATION_TUNING.weave.hold, u, color);
+      return;
+    }
     g.lineStyle(Math.max(2, u), color, 0.9);
     g.beginPath();
-    g.arc(run.playerScreenX, run.playerScreenY, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
+    g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
     g.strokePath();
+    if (weave === "ready") {
+      drawKnot(g, x, y - r, u);
+    }
   }
 
   private drawLungeIndicator(
@@ -2793,4 +2804,44 @@ export class HudScene extends Phaser.Scene implements HudApi {
     this.promptPlate.setPosition(t.x, t.y);
     this.promptPlate.setSize(t.width + 12 * u, t.height + 6 * u);
   }
+}
+
+/** Weave holding her streak: the ring is stitched white instead of solid, the stitches running down as the hold's time does. */
+function drawStitches(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  r: number,
+  k: number,
+  u: number,
+  under: number,
+): void {
+  const n = 16;
+  const step = (Math.PI * 2) / n;
+  const lit = Math.ceil(n * Math.max(0, Math.min(1, k)));
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + i * step;
+    g.lineStyle(
+      Math.max(2, u) + (i < lit ? u : 0),
+      i < lit ? COLORS.white : under,
+      i < lit ? 1 : 0.3,
+    );
+    g.beginPath();
+    g.arc(x, y, r, a + step * 0.15, a + step * 0.75);
+    g.strokePath();
+  }
+}
+
+/** Weave's bridge is ready: a white knot on top of the Frenzy ring. */
+function drawKnot(g: Phaser.GameObjects.Graphics, x: number, y: number, u: number): void {
+  const s = 3 * u;
+  g.fillStyle(0x00_00_00, 0.5);
+  g.fillCircle(x, y, s * 1.6);
+  g.lineStyle(Math.max(2, u), COLORS.white, 1);
+  g.beginPath();
+  g.moveTo(x - s, y - s);
+  g.lineTo(x + s, y + s);
+  g.moveTo(x + s, y - s);
+  g.lineTo(x - s, y + s);
+  g.strokePath();
 }

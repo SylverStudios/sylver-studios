@@ -347,6 +347,16 @@ export class ProcLog {
     }
   }
 
+  /**
+   * Weave: passes verified or rejected (and why), by kind; bridges earned, unused, used to hold a streak, and how
+   * each hold ended (kept by a meal or another refresh, or lost at the cap) with the seconds it held.
+   */
+  weave(k: string, n = 1): void {
+    if (this.enabled) {
+      this.cardBump("weave", k, n);
+    }
+  }
+
   /** Budding: a bud left at a DASH's takeoff, a cell it caught, its paid return, or a bud lost with what it carried. */
   bud(k: "spawns" | "catches" | "returns" | "lost", n = 1): void {
     if (this.enabled) {

@@ -259,6 +259,14 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Moving above 60% of top speed, Frenzy loses 1 stack per second instead of ending",
     true,
   ),
+  m(
+    "weave",
+    "Weave",
+    "evolution",
+    1,
+    "Slip close past an attack in Frenzy: your streak waits up to 3 s for your next meal",
+    true,
+  ),
   m("symbiosis", "Symbiosis", "evolution", 1, "Heal 1 Capsid on every Growth level", true, true),
   m(
     "lysogeny",

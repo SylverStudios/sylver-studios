@@ -46,6 +46,8 @@ export interface Arc {
   bait: number;
   hits: Array<number>;
   hitPlayer: boolean;
+  /** While firing: whether a touch would hurt her now (her warning is due on the side she is on). */
+  armedForPlayer: boolean;
   read: number;
   readA: number;
   readB: number;
@@ -63,6 +65,7 @@ export type ArcSpec = Partial<
     | "age"
     | "hits"
     | "hitPlayer"
+    | "armedForPlayer"
     | "read"
     | "readA"
     | "readB"
@@ -232,6 +235,7 @@ export class ArcField {
       age: 0,
       hits: [],
       hitPlayer: false,
+      armedForPlayer: false,
       read: -1,
       readA: -1,
       readB: -1,
@@ -445,6 +449,11 @@ export class ArcField {
 
   private collide(host: ArcHost, arc: Arc): void {
     const p = host.player;
+    arc.armedForPlayer =
+      p.alive &&
+      !arc.harmless &&
+      arc.bait === 0 &&
+      this.warned(host, arc, this.contactRead(arc, p.x, p.y));
     if (p.alive && !arc.hitPlayer && !arc.harmless && arc.bait === 0) {
       const hit = arcTouches(arc, p.x, p.y, p.r * ARC_HITBOX.player);
       if (

@@ -26,6 +26,11 @@ export interface MutationState {
   singularityT: number;
   overdrive: boolean;
   hungry: boolean;
+  /** Weave: a bridge earned since the last personal meal, whether it is holding the streak now, and for how long. */
+  weaveBridge: boolean;
+  weaveEarned: boolean;
+  weaveHolding: boolean;
+  weaveHoldT: number;
   senseClosing: boolean;
   symbiosisLevel: number;
   /** Fever: pores lit by spent DASHes; at MT.fever.heat the next one vents. */
@@ -109,6 +114,10 @@ export function newMutationState(): MutationState {
     singularityT: 0,
     overdrive: false,
     hungry: false,
+    weaveBridge: false,
+    weaveEarned: false,
+    weaveHolding: false,
+    weaveHoldT: 0,
     senseClosing: false,
     symbiosisLevel: 1,
     feverHeat: 0,

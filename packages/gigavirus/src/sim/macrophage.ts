@@ -1,6 +1,6 @@
 import { antibodyRadius, fireAntibody } from "./antibody.ts";
 import { bossHaste } from "./boss.ts";
-import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
+import type { ApexBoss, BossDef, BossHost, BossWeaveProbe } from "./boss.ts";
 import { CueClock, hiddenBudget, reactionBudget } from "./camera/reaction.ts";
 import { FEAST } from "./feast.ts";
 import { approachAngle, clamp, len, lerp, smoothstep } from "./math.ts";
@@ -400,6 +400,18 @@ export class MacrophageBoss implements ApexBoss {
     k: 0,
     phase: "tell",
   };
+  private readonly weavePose: ArmPose = {
+    ax: 0,
+    ay: 0,
+    bx: 0,
+    by: 0,
+    half: 0,
+    tip: 0,
+    side: 0,
+    aim: 0,
+    k: 0,
+    phase: "reach",
+  };
   private readonly probe: ArmPose = {
     ax: 0,
     ay: 0,
@@ -515,6 +527,34 @@ export class MacrophageBoss implements ApexBoss {
 
   stateName(): string {
     return STATE_NAMES[this.state];
+  }
+
+  weaveProbe(host: BossHost): BossWeaveProbe | null {
+    const c = host.creatureById(this.id);
+    if (!c || !c.alive || !host.playerAlive) {
+      return null;
+    }
+    if (this.state === State.Lunge) {
+      const d = len(host.playerX - c.x, host.playerY - c.y);
+      return {
+        key: `engulf:${this.id}:${this.cast}`,
+        kind: "engulf",
+        clearance: d - (c.r + host.playerR) * MACROPHAGE.connectScale,
+        x: c.x,
+        y: c.y,
+      };
+    }
+    if (this.state === State.Reach && this.arm) {
+      const q = armAt(this.arm, c.x, c.y, c.r, this.armAge, this.weavePose);
+      return {
+        key: `reach:${this.id}:${this.cast}`,
+        kind: "reach",
+        clearance: armGap(q, host.playerX, host.playerY, host.playerR),
+        x: q.bx,
+        y: q.by,
+      };
+    }
+    return null;
   }
 
   isEnraged(): boolean {

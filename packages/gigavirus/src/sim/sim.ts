@@ -23,7 +23,7 @@ import { veinAttack } from "./veinBehaviors.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
 import { exitClear, rideClear } from "./exitTest.ts";
 import { VeinThreats } from "./veinThreats.ts";
-import { ARC_HITBOX, ArcPhase, arcTouches } from "./arcs.ts";
+import { ARC_HITBOX, ArcPhase, arcContact, arcTouches } from "./arcs.ts";
 import { cortexArenaOf } from "./cortex/arena.ts";
 import { CortexThreats, cortexThreatsOf } from "./cortex/threats.ts";
 import { Feast } from "./feast.ts";
@@ -72,6 +72,8 @@ import type {
   ViewZone,
 } from "./types.ts";
 import { ProcLog, TrailingLoss } from "./procLog.ts";
+import { WeaveTracker } from "./weave.ts";
+import type { WeaveProbe, WeaveReject, WeaveSettle } from "./weave.ts";
 
 export interface PlayerState {
   x: number;
@@ -284,6 +286,9 @@ const CARD_CLEAR = {
   look: 0.3,
 };
 
+/** The window a Weave hold pins her streak at: above one step, so nothing else reads it as running out. */
+const WEAVE_HOLD_T = 0.1;
+
 export class Sim {
   readonly seed: number;
   readonly stage: StageDef;
@@ -398,6 +403,12 @@ export class Sim {
   /** When she first reached the stage's first feed wave edge in this feed, if she has. */
   private bankedAt = Number.POSITIVE_INFINITY;
   grazeHolding = false;
+  private readonly weaveTracker = new WeaveTracker();
+  /** Arcs cast at her (a Warden cast or a feed link across her route), with the attack each belongs to. */
+  private readonly weaveArcs = new Map<number, string>();
+  private readonly weaveThreats = new Set<string>();
+  private readonly weaveAttacks = new Set<string>();
+  private readonly weaveOut: Array<WeaveSettle> = [];
   openingIds: ReadonlyArray<number> = [];
   private prevEdibleR = 0;
   private readonly steer: Steer = { ax: 0, ay: 0, cap: 0 };
@@ -588,6 +599,9 @@ export class Sim {
 
   emit(event: SimEvent): void {
     this.events.push(event);
+    if (this.stats.weave) {
+      this.weaveEvent(event);
+    }
     if (event.type === "alert" || event.type === "enemyWindup") {
       const id = this.byId.get(event.id)?.species.id;
       if (id && this.debutPlan(id) && !this.firstTold.has(id)) {
@@ -2829,6 +2843,9 @@ export class Sim {
       }
       p.frenzyT = this.frenzyWindow();
       this.run.maxFrenzy = Math.max(this.run.maxFrenzy, p.frenzy);
+      if (!byClone && this.stats.weave) {
+        this.weaveMeal();
+      }
     }
     let gain: number;
     if (isSpill) {
@@ -2954,6 +2971,19 @@ export class Sim {
 
   private stepTimers(dt: number): void {
     const p = this.player;
+    if (this.mut.weaveHolding && this.stepWeaveHold(dt)) {
+      return;
+    }
+    if (
+      this.mut.weaveBridge &&
+      p.frenzy > 0 &&
+      p.frenzyT > 0 &&
+      p.frenzyT - dt <= 0 &&
+      !this.grazeHolding
+    ) {
+      this.startWeaveHold();
+      return;
+    }
     if (p.frenzyT > 0 && !this.grazeHolding) {
       p.frenzyT -= dt;
       if (p.frenzyT <= 0) {
@@ -3631,6 +3661,7 @@ export class Sim {
     this.stepRush(dt);
     this.stepSymbiosis();
     this.stepHunger(dt);
+    this.stepWeave();
     this.stepLatch(dt);
     this.stepSingularity(dt);
     this.stepVirions(dt);
@@ -3861,6 +3892,214 @@ export class Sim {
       this.emit({ type: "heal", capsid: p.capsid });
     }
     this.emit({ type: "symbiosis", x: p.x, y: p.y, healed });
+  }
+
+  /** Weave: whether the bridge holds her streak now, or a bridge is ready to. */
+  weaveState(): "none" | "ready" | "holding" {
+    const m = this.mut;
+    return m.weaveHolding ? "holding" : m.weaveBridge ? "ready" : "none";
+  }
+
+  /** Weave: measures every committed attack she could graze now on the geometry that lands it, and settles passes. */
+  private stepWeave(): void {
+    if (!this.stats.weave) {
+      return;
+    }
+    const p = this.player;
+    const band = MT.weave.band * p.r;
+    const far = band * 3;
+    const probes: Array<WeaveProbe> = [];
+    const edibleR = this.currentEdibleRadius();
+    const boss = this.boss;
+    for (const c of this.creatures) {
+      if (!c.alive || boss?.intangible?.(c) || boss?.harmlessBody?.(c)) {
+        continue;
+      }
+      const shot = c.species.hazard;
+      if (!shot && (c.species.behavior !== "lunger" || c.r < edibleR)) {
+        continue;
+      }
+      const dx = c.x - p.x;
+      const dy = c.y - p.y;
+      const d = len(dx, dy) || 1;
+      const clearance = d - (p.r + c.r) * TUNING.capsid.damageHitboxScale;
+      const threat = `c${c.id}`;
+      if (clearance > far && !this.weaveTracker.isOpen(threat)) {
+        continue;
+      }
+      let committed: boolean;
+      if (shot) {
+        committed = c.species.id !== "spark" && c.vx * dx + c.vy * dy < 0;
+      } else {
+        const a = veinAttack(c);
+        committed = a?.kind === "lunge" && !a.telling;
+      }
+      probes.push({
+        threat,
+        attack: shot
+          ? `shot:${c.parentId || c.species.id}:${Math.round((this.time - c.age) * 20)}`
+          : `lunge:${c.id}`,
+        kind: shot ? "shot" : "lunge",
+        clearance,
+        committed,
+        verdict: false,
+        x: c.x - (dx / d) * c.r,
+        y: c.y - (dy / d) * c.r,
+      });
+    }
+    for (const arc of cortexArenaOf(this.twist)?.arcs.arcs ?? []) {
+      if (arc.phase !== ArcPhase.Fire || arc.harmless || arc.bait !== 0) {
+        continue;
+      }
+      const hit = arcContact(arc, p.x, p.y);
+      const clearance = hit.d - (arc.width + p.r * ARC_HITBOX.player);
+      if (clearance > far && !this.weaveTracker.isOpen(`a${arc.id}`)) {
+        continue;
+      }
+      const attack = this.weaveArcs.get(arc.id);
+      probes.push({
+        threat: `a${arc.id}`,
+        attack: attack ?? `arc:${arc.id}`,
+        kind: "arc",
+        clearance,
+        committed: attack !== undefined && arc.armedForPlayer && !arc.hitPlayer,
+        verdict: false,
+        x: hit.x,
+        y: hit.y,
+      });
+    }
+    const bp = boss?.weaveProbe?.(this.bossHost());
+    if (bp && (bp.clearance <= far || this.weaveTracker.isOpen(bp.key))) {
+      probes.push({
+        threat: bp.key,
+        attack: bp.key,
+        kind: bp.kind,
+        clearance: bp.clearance,
+        committed: true,
+        verdict: true,
+        x: bp.x,
+        y: bp.y,
+      });
+    }
+    const moving = len(p.vx, p.vy) > this.topSpeed() * MT.weave.pace;
+    this.weaveTracker.step(
+      probes,
+      band,
+      p.invuln > 0 || p.lungeInvuln > 0 || this.godMode,
+      moving,
+      this.weaveOut,
+    );
+    this.settleWeaves();
+  }
+
+  private weaveEvent(e: SimEvent): void {
+    if (e.type === "hit") {
+      this.weaveTracker.hit();
+    } else if (e.type === "linkTell" && (e.target === "cross" || e.target === "deny")) {
+      this.weaveArcs.set(e.arc, `link:${e.arc}`);
+    } else if (e.type === "bossCast" && e.phase === "fire") {
+      for (const id of e.arcs ?? []) {
+        this.weaveArcs.set(id, `cast:${e.id}:${e.cast}`);
+      }
+    } else if (e.type === "bossRush") {
+      this.weaveTracker.verdict(
+        `${e.kind === "reach" ? "reach" : "engulf"}:${e.id}:${e.cast}`,
+        e.out === "whiff",
+        this.weaveOut,
+      );
+      this.settleWeaves();
+    }
+  }
+
+  private settleWeaves(): void {
+    const out = this.weaveOut;
+    for (const settle of out) {
+      this.settleWeave(settle);
+    }
+    out.length = 0;
+  }
+
+  /** A pass settled: a verified graze earns the bridge when a streak runs, none was earned since the last meal, and neither the threat nor its attack has counted before. */
+  private settleWeave(s: WeaveSettle): void {
+    const p = this.player;
+    const m = this.mut;
+    const { pass } = s;
+    const where = this.phase === "boss" ? ":boss" : "";
+    let reject: WeaveReject | undefined = s.reject;
+    if (!reject) {
+      this.procs.weave("verified");
+      this.procs.weave(`verified:${pass.kind}${where}`);
+      if (this.weaveThreats.has(pass.threat)) {
+        reject = "threatUsed";
+      } else if (this.weaveAttacks.has(pass.attack)) {
+        reject = "attackUsed";
+      } else if (p.frenzy < 1 || p.frenzyT <= 0) {
+        reject = "noStreak";
+      } else if (m.weaveEarned) {
+        reject = "bridged";
+      }
+    }
+    if (reject) {
+      this.procs.weave(`rejected:${reject}`);
+      return;
+    }
+    this.weaveThreats.add(pass.threat);
+    this.weaveAttacks.add(pass.attack);
+    m.weaveEarned = true;
+    m.weaveBridge = true;
+    this.procs.weave("bridges");
+    this.procs.weave(`bridges:${pass.kind}${where}`);
+    this.emit({ type: "weave", kind: pass.kind, x: pass.x, y: pass.y, stacks: p.frenzy });
+  }
+
+  /** Her streak's window ran out with a bridge ready: the bridge holds the streak until her next meal, up to the cap. */
+  private startWeaveHold(): void {
+    const p = this.player;
+    const m = this.mut;
+    m.weaveBridge = false;
+    m.weaveHolding = true;
+    m.weaveHoldT = 0;
+    p.frenzyT = WEAVE_HOLD_T;
+    this.procs.weave("holds");
+    this.emit({ type: "weaveHold", state: "start", stacks: p.frenzy });
+  }
+
+  /** While the bridge holds: true keeps the window still this step; the hold ends at a refresh or the cap. */
+  private stepWeaveHold(dt: number): boolean {
+    const p = this.player;
+    const m = this.mut;
+    if (p.frenzy === 0 || p.frenzyT > WEAVE_HOLD_T + 1e-9) {
+      this.endWeaveHold("refresh");
+      return false;
+    }
+    m.weaveHoldT += dt;
+    if (m.weaveHoldT < MT.weave.hold) {
+      return true;
+    }
+    this.endWeaveHold("cap");
+    p.frenzyT = Math.min(p.frenzyT, dt);
+    return false;
+  }
+
+  private endWeaveHold(why: "meal" | "refresh" | "cap"): void {
+    const m = this.mut;
+    m.weaveHolding = false;
+    this.procs.weave(why === "cap" ? "lost:cap" : `kept:${why}`);
+    this.procs.weave(why === "cap" ? "lostS" : "keptS", m.weaveHoldT);
+    this.emit({ type: "weaveHold", state: why, stacks: this.player.frenzy });
+    m.weaveHoldT = 0;
+  }
+
+  /** A personal meal: a hold ends kept, an unused bridge lapses, and the next bridge can be earned. */
+  private weaveMeal(): void {
+    const m = this.mut;
+    if (m.weaveHolding) {
+      this.endWeaveHold("meal");
+    } else if (m.weaveBridge) {
+      this.procs.weave("unused");
+    }
+    m.weaveBridge = false;
+    m.weaveEarned = false;
   }
 
   private stepHunger(dt: number): void {

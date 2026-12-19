@@ -289,6 +289,16 @@ export type SimEvent =
   | { type: "singularity"; x: number; y: number; count: number }
   | { type: "overdrive"; active: boolean }
   | { type: "hungerTick"; stacks: number }
+  /** Weave: a verified graze earned a bridge at (x, y), the closest point of the pass. */
+  | {
+      type: "weave";
+      kind: "shot" | "lunge" | "arc" | "engulf" | "reach";
+      x: number;
+      y: number;
+      stacks: number;
+    }
+  /** Weave: the bridge started holding a streak whose window ran out, or the hold ended (a meal, another refresh, or the cap). */
+  | { type: "weaveHold"; state: "start" | "meal" | "refresh" | "cap"; stacks: number }
   | { type: "symbiosis"; x: number; y: number; healed: boolean }
   | {
       type: "enemyWindup";
