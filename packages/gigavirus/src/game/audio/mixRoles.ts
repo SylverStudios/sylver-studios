@@ -30,6 +30,9 @@ export const MIX_ROLES = {
   "sfx.rush.prime": REWARD,
   "sfx.bud.release": REWARD,
   "sfx.bud.return": REWARD,
+  "sfx.lysogeny.plant": REWARD,
+  "sfx.lysogeny.ripen": REWARD,
+  "sfx.lysogeny.cash": REWARD,
 
   "sfx.enemy.alert": warning(18),
   "sfx.bacillus.coil": warning(15),

@@ -11,6 +11,7 @@ import {
   cueMetrics,
   placeCue,
 } from "../ui/cuePlace.ts";
+import type { CueSpot } from "../ui/cuePlace.ts";
 import type { Box } from "../ui/fitPlan.ts";
 import type { Disk } from "../ui/threatCard.ts";
 
@@ -48,21 +49,15 @@ interface Ring {
   color: number;
 }
 
-/** Lysogeny's plant, ripen and cash-in cue sounds: stand-ins from shipped sounds until its own are ordered. */
+/** Lysogeny's own plant (one of two takes), opening and cash-in sounds at their manifest gains; a settle is silent. */
 export function lysogenySound(e: SimEvent): void {
   const audio = services.audio;
   if (e.type === "hostPlant") {
-    audio.play(audio.has("sfx.bud.release") ? "sfx.bud.release" : "sfx.mote", {
-      rate: 0.8,
-      volume: 0.6,
-    });
+    audio.play("sfx.lysogeny.plant");
   } else if (e.type === "hostOpen") {
-    audio.play(audio.has("sfx.pup.claim") ? "sfx.pup.claim" : "sfx.mote", {
-      rate: 1.25,
-      volume: 0.8,
-    });
+    audio.play("sfx.lysogeny.ripen");
   } else if (e.type === "hostCash") {
-    audio.play(audio.has("sfx.bud.return") ? "sfx.bud.return" : "sfx.pup.eat", { rate: 0.85 });
+    audio.play("sfx.lysogeny.cash");
   }
 }
 
@@ -79,6 +74,8 @@ export class LysogenyFx {
   private readonly glow: Phaser.GameObjects.Image;
   private readonly rings: Array<Ring> = [];
   private cuePop = 0;
+  /** Where the cue sat last frame, in screen px; cleared whenever the cue is not shown. */
+  private cueLast: CueSpot | undefined;
   private fade: { x: number; y: number; r: number; life: number } | null = null;
 
   constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Layer) {
@@ -191,8 +188,8 @@ export class LysogenyFx {
         g.strokeCircle(f.x, f.y, f.r * (1 - f.life));
       }
     }
-    if (visible && open) {
-      this.edgeCue(sim, px, t, keep);
+    if (!(visible && open && this.edgeCue(sim, px, t, keep))) {
+      this.cueLast = undefined;
     }
   }
 
@@ -209,9 +206,10 @@ export class LysogenyFx {
 
   /**
    * A ripe host you cannot see: its small flower on the line toward it, as near the screen edge as the whole cue (chevron
-   * tip at full pop included) stays clear of the edge rail, the HUD and the live controls, and a chevron pointing there.
+   * tip at full pop included) stays clear of the edge rail, the HUD and the live controls, and a chevron along the
+   * swimmer's heading to it, wherever the cue had to sit. Whether it drew.
    */
-  private edgeCue(sim: Sim, px: number, t: number, keep: () => CueKeep): void {
+  private edgeCue(sim: Sim, px: number, t: number, keep: () => CueKeep): boolean {
     const v = sim.view;
     const h = sim.host;
     const inset = CUE_INSET * px;
@@ -221,7 +219,7 @@ export class LysogenyFx {
       h.y + h.r > v.y + inset * 0.5 &&
       h.y - h.r < v.y + v.h - inset * 0.5
     ) {
-      return;
+      return false;
     }
     const scr = v.screen;
     const k = scr ? scr.w / v.w : 1 / px;
@@ -237,13 +235,16 @@ export class LysogenyFx {
       dy: h.y - (v.y + v.h / 2),
       avoid,
       zones,
+      last: this.cueLast,
     });
     if (!spot) {
-      return;
+      return false;
     }
+    this.cueLast = spot;
     const x = v.x + spot.x / k;
     const y = v.y + spot.y / k;
-    const a = Math.atan2(h.y - y, h.x - x);
+    const p = sim.player;
+    const a = Math.atan2(h.y - p.y, h.x - p.x);
     const s = CUE_PX * px * (1 + CUE_POP * this.cuePop) * (1 + 0.08 * Math.sin(t * 15.7));
     const c = this.cue;
     c.fillStyle(INK, 0.55);
@@ -261,5 +262,6 @@ export class LysogenyFx {
     c.lineTo(tipX, tipY);
     c.lineTo(bx - nx, by - ny);
     c.strokePath();
+    return true;
   }
 }
