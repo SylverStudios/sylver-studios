@@ -105,6 +105,13 @@ export const MUTATION_TUNING = {
      */
     sightTrial: true as boolean,
     sightMemory: 3,
+    /**
+     * Spotter (on; set false to turn it off cleanly): when you bite the marked cell inside your head start, the pup
+     * darts in beside the bite and that meal pays this share of its immediate biomass on top. Not a second meal: it
+     * counts toward no proc.
+     */
+    spotter: true as boolean,
+    spotterShare: 0.15,
   },
   singularity: {
     every: 12,

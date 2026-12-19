@@ -121,7 +121,10 @@ function feedDigest(stageId: string, seed: number): string {
   return h.hex();
 }
 
-/** Digests taken on gigavirus 67374bc. */
+/**
+ * Digests taken on gigavirus 67374bc, except Vein 3: there 67374bc claimed a chasing Lymphocyte (frame 3430), which no
+ * Pup claim may mark since #221.
+ */
 const BASE_DIGESTS = {
   "dish:1": "9daba80a97ce6ba0",
   "dish:2": "44d14654f3666a30",
@@ -131,7 +134,7 @@ const BASE_DIGESTS = {
   "dish:6": "094ff0990cf67f8b",
   "vein:1": "15ab013629ba53ec",
   "vein:2": "45e0b46cc703d50e",
-  "vein:3": "1fc3d5d2a9390012",
+  "vein:3": "6a16a1b51891c2d3",
   "vein:4": "3dedd909d114780d",
   "vein:5": "9a8d0ce133b68037",
   "vein:6": "82ea9af24fe5704a",
@@ -148,11 +151,14 @@ const GRID_DIGEST = "2ac9b42b1471d6ed";
 
 describe("the drawn Pup spring never moves the simulated Pup", () => {
   const sight = MT.pup.sightTrial;
+  const spotter = MT.pup.spotter;
   beforeAll(() => {
     (MT.pup as { sightTrial: boolean }).sightTrial = false;
+    (MT.pup as { spotter: boolean }).spotter = false;
   });
   afterAll(() => {
     (MT.pup as { sightTrial: boolean }).sightTrial = sight;
+    (MT.pup as { spotter: boolean }).spotter = spotter;
   });
 
   it("SLOP-19's #200 case: the pup still goes on frame 48 and catches on 68", () => {
