@@ -136,6 +136,14 @@
     "loop": false
   },
   {
+    "key": "sfx.weave.step",
+    "files": ["sfx.weave.step.ogg", "sfx.weave.step.mp3"],
+    "type": "sfx",
+    "volume": 0.72,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.graze",
     "files": ["sfx.graze.ogg", "sfx.graze.mp3"],
     "type": "sfx",
@@ -253,6 +261,14 @@
     "type": "sfx",
     "volume": 0.65,
     "variants": 2,
+    "loop": false
+  },
+  {
+    "key": "sfx.pup.spotter",
+    "files": ["sfx.pup.spotter.ogg", "sfx.pup.spotter.mp3"],
+    "type": "sfx",
+    "volume": 0.73,
+    "variants": 1,
     "loop": false
   },
   {

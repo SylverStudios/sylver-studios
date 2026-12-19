@@ -1414,6 +1414,48 @@
     "bodyRadius": 42
   },
   {
+    "key": "body.evo.hive",
+    "file": "body.evo.hive.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4,
+    "fps": 4,
+    "loop": true,
+    "bodyRadius": 21
+  },
+  {
+    "key": "body.evo.lysogeny",
+    "file": "body.evo.lysogeny.png",
+    "type": "sheet",
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "frames": 4,
+    "fps": 4,
+    "loop": true,
+    "bodyRadius": 21
+  },
+  {
+    "key": "fx.growth.ripple",
+    "file": "fx.growth.ripple.png",
+    "type": "sheet",
+    "frameWidth": 128,
+    "frameHeight": 128,
+    "frames": 8,
+    "fps": 12,
+    "loop": false
+  },
+  {
+    "key": "fx.weave.burst",
+    "file": "fx.weave.burst.png",
+    "type": "sheet",
+    "frameWidth": 48,
+    "frameHeight": 48,
+    "frames": 6,
+    "fps": 18,
+    "loop": false
+  },
+  {
     "key": "body.evo.fever.heat",
     "file": "body.evo.fever.heat.png",
     "type": "sheet",
