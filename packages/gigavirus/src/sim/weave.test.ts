@@ -5,8 +5,9 @@ import type { Arc } from "./arcs.ts";
 import { BoardPilot } from "./boardPilot.ts";
 import { cortexArenaOf } from "./cortex/arena.ts";
 import { lockedMutations } from "./meta/feats.ts";
+import { RunTracker } from "./meta/run.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
-import { DASH_LED, MUTATIONS, rollEvolutions } from "./mutations.ts";
+import { MUTATIONS, rollDraft } from "./mutations.ts";
 import { Rng } from "./rng.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
@@ -241,6 +242,17 @@ describe("Weave", () => {
     expect(sim.procs.snapshot().cards.weave).toMatchObject({ mealAfterStep: 1 });
   });
 
+  it("a peak reached only by a step counts in the run tracker", () => {
+    const sim = quietSim(["weave"]);
+    streak(sim);
+    const tracker = new RunTracker();
+    for (const e of weavePast(sim, needle(sim, 0.5))) {
+      tracker.onEvent(e, sim);
+    }
+    expect(sim.player.frenzy).toBe(2);
+    expect(tracker.maxFrenzy).toBe(2);
+  });
+
   it("without Weave the same pass leaves the streak as it was", () => {
     const sim = quietSim([]);
     streak(sim);
@@ -388,28 +400,26 @@ describe("Weave", () => {
     expect(out.map((s) => s.reject)).toEqual([undefined, "verdict"]);
   });
 
-  it("is a steering-led Evolution open on a fresh save, and Hive still fills a menu that would run short", () => {
-    expect(DASH_LED.has("weave")).toBe(false);
+  it("is a one-rank Rare in the Growth pool, open on a fresh save, and never an Evolution", () => {
+    const def = MUTATIONS.find((m) => m.id === "weave")!;
+    expect(def).toMatchObject({ rarity: "rare", maxStacks: 1 });
     expect(lockedMutations([]).has("weave")).toBe(false);
+    const fresh = lockedMutations([]);
     let offered = 0;
-    for (let seed = 1; seed <= 300; seed++) {
-      const menu = new Sim({ seed, blocked: lockedMutations([]) })
-        .beginEvolution()
-        .map((m) => m.id);
-      expect(menu).toHaveLength(3);
-      expect(menu.some((id) => !DASH_LED.has(id))).toBe(true);
+    for (let seed = 1; seed <= 400; seed++) {
+      const menu = rollDraft(new Rng(seed), new Map(), 1, 3, fresh).map((m) => m.id);
       offered += menu.includes("weave") ? 1 : 0;
+      expect(
+        rollDraft(new Rng(seed), new Map([["weave", 1]]), 1, 3, fresh).some(
+          (m) => m.id === "weave",
+        ),
+      ).toBe(false);
     }
-    expect(offered).toBeGreaterThan(60);
-    const blocked = new Set(
-      MUTATIONS.filter((m) => m.rarity === "evolution" && !DASH_LED.has(m.id)).map((m) => m.id),
-    );
-    for (let seed = 1; seed <= 50; seed++) {
-      const menu = rollEvolutions(new Rng(seed), new Map(), 3, blocked, new Set(["swarm"])).map(
-        (m) => m.id,
+    expect(offered).toBeGreaterThan(10);
+    for (let seed = 1; seed <= 100; seed++) {
+      expect(new Sim({ seed, blocked: fresh }).beginEvolution().map((m) => m.id)).not.toContain(
+        "weave",
       );
-      expect(menu).toContain("swarm");
-      expect(menu).toHaveLength(3);
     }
   });
 
@@ -456,12 +466,15 @@ describe("Weave", () => {
     }
   });
 
-  it("a Warden spoke that fizzles on her touch never pays: the replays of the four false steps", () => {
+  it("a Warden arc pays only on its final clean verdict: never before its fire ends, never touched, vetoed or slow", () => {
     const cases: Array<[number, "right" | "left", boolean]> = [
       [9, "right", true],
       [3, "left", true],
       [5, "right", false],
+      [5, "left", true],
+      [9, "left", true],
     ];
+    const denied = new Set(["5 left a20", "9 left a8", "9 right a8"]);
     let clean = 0;
     for (const [seed, layout, aim] of cases) {
       const sim = new Sim({ seed, stageId: "cortex", view: { x: -200, y: -340, w: 400, h: 680 } });
@@ -470,14 +483,20 @@ describe("Weave", () => {
       sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
       sim.applyMutation("weave");
       sim.player.maxCapsid = sim.player.capsid = 60;
-      const field = cortexArenaOf(sim.twist)!.arcs;
-      const touched = new Set<string>();
+      const arena = cortexArenaOf(sim.twist)!;
+      const field = arena.arcs;
+      const seen = new Map<string, { touched: boolean; vetoed: boolean; pace: number }>();
       const collide = field["collide"].bind(field);
       field["collide"] = (host: Parameters<typeof collide>[0], q: Arc) => {
         const p = sim.player;
-        if (arcContact(q, p.x, p.y).d - q.width - p.r * ARC_HITBOX.player <= 0) {
-          touched.add(`a${q.id}`);
+        const gap = arcContact(q, p.x, p.y).d - q.width - p.r * ARC_HITBOX.player;
+        const r = seen.get(`a${q.id}`) ?? { touched: false, vetoed: false, pace: 0 };
+        r.touched ||= gap <= 0;
+        r.vetoed ||= arena.target?.vetoesArc?.(q) ?? false;
+        if (gap <= MT.weave.band * p.r) {
+          r.pace = Math.max(r.pace, Math.hypot(p.vx, p.vy) / sim.topSpeed());
         }
+        seen.set(`a${q.id}`, r);
         collide(host, q);
       };
       const pilot = new BoardPilot(aim);
@@ -494,7 +513,15 @@ describe("Weave", () => {
             start = sim.time;
           }
           if (e.type === "weave" && e.kind === "arc") {
-            expect(touched.has(e.threat), `${seed} ${layout} ${e.threat} ${sim.time}`).toBe(false);
+            const id = Number(e.threat.slice(1));
+            const arc = field.arcs.find((q) => q.id === id);
+            const r = seen.get(e.threat)!;
+            const at = `${seed} ${layout} ${e.threat} ${sim.time}`;
+            expect(denied.has(`${seed} ${layout} ${e.threat}`), at).toBe(false);
+            expect(arc?.fireDone ?? true, at).toBe(true);
+            expect(r.touched, at).toBe(false);
+            expect(r.vetoed, at).toBe(false);
+            expect(r.pace, at).toBeGreaterThan(MT.weave.pace);
             clean++;
           }
         }

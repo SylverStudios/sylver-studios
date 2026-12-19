@@ -403,6 +403,11 @@ export class Sim {
   private readonly weaveTracker = new WeaveTracker();
   /** Arcs cast at her (a Warden cast or a feed link across her route), with the attack each belongs to. */
   private readonly weaveArcs = new Map<number, string>();
+  /** Weave: each firing arc's collision-frame record of her pass, kept until its final verdict. */
+  private readonly weaveArcLatch = new Map<
+    number,
+    { gap: number; touched: boolean; vetoed: boolean; paced: boolean; immune: boolean }
+  >();
   private readonly weaveThreats = new Set<string>();
   private readonly weaveAttacks = new Set<string>();
   private readonly weaveOut: Array<WeaveSettle> = [];
@@ -3925,18 +3930,23 @@ export class Sim {
         y: c.y - (dy / d) * c.r,
       });
     }
-    for (const arc of cortexArenaOf(this.twist)?.arcs.arcs ?? []) {
-      if (arc.harmless || arc.bait !== 0) {
+    const arcs = cortexArenaOf(this.twist)?.arcs.arcs ?? [];
+    for (const arc of arcs) {
+      const latch = this.weaveArcLatch.get(arc.id);
+      if (!latch) {
         continue;
       }
       const threat = `a${arc.id}`;
       if (arc.phase !== ArcPhase.Fire) {
         if (this.weaveTracker.isOpen(threat)) {
-          this.weaveTracker.verdict(threat, arc.fireDone && !arc.touchedPlayer, this.weaveOut);
+          const clean =
+            arc.fireDone && !latch.touched && !latch.vetoed && latch.paced && !latch.immune;
+          this.weaveTracker.verdict(threat, clean, this.weaveOut);
         }
+        this.weaveArcLatch.delete(arc.id);
         continue;
       }
-      const clearance = arc.touchedPlayer ? Math.min(arc.playerGap, 0) : arc.playerGap;
+      const clearance = latch.touched ? Math.min(latch.gap, 0) : latch.gap;
       if (clearance > far && !this.weaveTracker.isOpen(threat)) {
         continue;
       }
@@ -3947,11 +3957,21 @@ export class Sim {
         attack: attack ?? `arc:${arc.id}`,
         kind: "arc",
         clearance,
-        committed: attack !== undefined && arc.armedForPlayer && !arc.hitPlayer,
-        verdict: false,
+        committed: attack !== undefined && arc.armedForPlayer && !arc.hitPlayer && !latch.vetoed,
+        verdict: true,
+        immune: latch.immune,
+        moving: latch.paced,
         x: hit.x,
         y: hit.y,
       });
+    }
+    if (this.weaveArcLatch.size > arcs.length) {
+      const live = new Set(arcs.map((a) => a.id));
+      for (const id of this.weaveArcLatch.keys()) {
+        if (!live.has(id)) {
+          this.weaveArcLatch.delete(id);
+        }
+      }
     }
     const bp = boss?.weaveProbe?.(this.bossHost());
     if (bp && (bp.clearance <= far || this.weaveTracker.isOpen(bp.key))) {
@@ -3975,6 +3995,29 @@ export class Sim {
       this.weaveOut,
     );
     this.settleWeaves();
+  }
+
+  /**
+   * Weave: an arc's collision check on her. Her clearance, a touch (even one that deals nothing), a safety veto, and her
+   * immunity and pace inside the band are all read here, on the frame the arc itself measures her.
+   */
+  private weaveArcSample(arcId: number, gap: number, vetoed: boolean): void {
+    if (!this.stats.weave) {
+      return;
+    }
+    const p = this.player;
+    let latch = this.weaveArcLatch.get(arcId);
+    if (!latch) {
+      latch = { gap, touched: false, vetoed: false, paced: false, immune: false };
+      this.weaveArcLatch.set(arcId, latch);
+    }
+    latch.gap = gap;
+    latch.touched ||= gap <= 0;
+    latch.vetoed ||= vetoed;
+    if (gap <= MT.weave.band * p.r) {
+      latch.immune ||= p.invuln > 0 || p.lungeInvuln > 0 || this.godMode;
+      latch.paced ||= len(p.vx, p.vy) > this.topSpeed() * MT.weave.pace;
+    }
   }
 
   /** Whether a Weave pass is still open and may yet step her streak. */
@@ -6127,6 +6170,7 @@ export class Sim {
       creatureById: (id) => this.byId.get(id),
       shrinkCreature: (c, frac, source) => this.shrinkCreature(c, frac, source),
       hurtPlayer: (x, y, arcId) => this.hurtPlayer(x, y, "arc", arcId),
+      arcSample: (arcId, gap, vetoed) => this.weaveArcSample(arcId, gap, vetoed),
       mods: this.mods,
       debuted: this.seenThreats,
       debutAt: this.lastDebut,

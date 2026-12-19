@@ -32,6 +32,8 @@ export interface TwistHost {
   creatureById(id: number): Creature | undefined;
   shrinkCreature(c: Creature, frac: number, source: string): void;
   hurtPlayer(fromX: number, fromY: number, arcId?: number): boolean;
+  /** An arc's collision check on her: her clearance outside its damage boundary, and whether a safety veto marks it. */
+  arcSample?(arcId: number, gap: number, vetoed: boolean): void;
   mods?: RunModifiers;
   /** Species whose first sight has been announced, and when the last one was. */
   debuted?: ReadonlySet<string>;

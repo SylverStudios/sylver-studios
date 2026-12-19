@@ -46,6 +46,9 @@ export interface WeaveProbe {
   committed: boolean;
   /** Settled by the attacker's own verdict instead of by separation. */
   verdict: boolean;
+  /** Sampled on the attack's own collision frame instead of the step's: her immunity and pace inside the band. */
+  immune?: boolean;
+  moving?: boolean;
   x: number;
   y: number;
 }
@@ -114,10 +117,10 @@ export class WeaveTracker {
       if (q.clearance <= 0) {
         pass.touched = true;
       }
-      if (immune && q.clearance <= band) {
+      if ((q.immune ?? immune) && q.clearance <= band) {
         pass.immune = true;
       }
-      if (moving && q.clearance <= band) {
+      if ((q.moving ?? moving) && q.clearance <= band) {
         pass.moved = true;
       }
       const closing = q.clearance < pass.last;

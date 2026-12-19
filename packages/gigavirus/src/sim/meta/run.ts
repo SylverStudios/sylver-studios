@@ -122,6 +122,7 @@ export class RunTracker {
         break;
       }
       case "frenzy":
+      case "weave":
         this.maxFrenzy = Math.max(this.maxFrenzy, e.stacks);
         break;
       case "graze":
