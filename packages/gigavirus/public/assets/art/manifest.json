@@ -2181,6 +2181,26 @@
     "loop": false
   },
   {
+    "key": "fx.pup.claim.drain",
+    "file": "fx.pup.claim.drain.png",
+    "type": "sheet",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 16,
+    "fps": 0,
+    "loop": false
+  },
+  {
+    "key": "fx.pup.claim.dim",
+    "file": "fx.pup.claim.dim.png",
+    "type": "image",
+    "frameWidth": 16,
+    "frameHeight": 16,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "body.mut.twitch",
     "file": "body.mut.twitch.png",
     "type": "sheet",
