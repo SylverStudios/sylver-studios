@@ -369,21 +369,13 @@ export class DraftScene extends Phaser.Scene {
       color: evo ? COLORS.evolution : COLORS.pink,
       fit: titleRoom(),
     });
-    const sub = pixelText(
-      this,
-      L.w / 2,
-      top + (grid ? 13 : 20) * u,
-      evo
-        ? `Pick 1 of ${n} and heal 1 Capsid`
-        : `Growth level ${sim.player.level - sim.pendingLevels + 1}: pick 1 of ${n}`,
-      {
-        size: 1,
-        outline: true,
-        color: COLORS.dim,
-        maxWidth: L.w - 16 * u,
-        align: 1,
-      },
-    );
+    const sub = pixelText(this, L.w / 2, top + (grid ? 13 : 20) * u, this.subText(n), {
+      size: 1,
+      outline: true,
+      color: COLORS.dim,
+      maxWidth: L.w - 16 * u,
+      align: 1,
+    });
     sub.setY(Math.max(sub.y, Math.ceil(title.y + title.height / 2 + sub.height / 2 + u)));
     this.regionTop = Math.ceil(
       sub.y + sub.height / 2 + (grid ? 3 : 5) * u + headroom(badgeRise()) * u,
@@ -988,8 +980,17 @@ export class DraftScene extends Phaser.Scene {
       defs.splice(i, 0, replacement);
     }
     if (defs.length > 0) {
+      this.header?.sub.setText(this.subText(defs.length));
       this.reflowRow(defs, replacement ? i : -1, 380);
     }
+  }
+
+  private subText(n: number): string {
+    const sim = run.sim;
+    if (this.kind === "evolution") {
+      return `Pick 1 of ${n} and heal 1 Capsid`;
+    }
+    return `Growth level ${(sim?.player.level ?? 1) - (sim?.pendingLevels ?? 0) + 1}: pick 1 of ${n}`;
   }
 
   private dealBodySize(offers: ReadonlyArray<MutationDef>, g: Geometry): number {

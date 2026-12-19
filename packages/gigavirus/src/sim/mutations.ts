@@ -96,7 +96,7 @@ export const MUTATIONS: ReadonlyArray<MutationDef> = [
     "Phagocyte Pup",
     "rare",
     1,
-    "Your pup marks a nearby cell that turned edible. You get a 0.8 s head start. Your catch pays full; your pup's pays 60%.",
+    "Your pup marks food nearby. Bite it within 0.8 s for +15% mass, or your pup eats it for 60%.",
     true,
     true,
   ),

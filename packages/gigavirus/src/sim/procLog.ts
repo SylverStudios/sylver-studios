@@ -321,6 +321,14 @@ export class ProcLog {
     }
   }
 
+  /** Spotter: you bit the mark inside your head start and the meal paid the pup's bonus. */
+  pupSpot(gain: number): void {
+    if (this.enabled) {
+      this.cardBump("pup", "spots");
+      this.cardBump("pup", "spotGain", gain);
+    }
+  }
+
   /** The scrap trial paid the pup's scrap. */
   pupScrap(gain: number): void {
     if (this.enabled) {
