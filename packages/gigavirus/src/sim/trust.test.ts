@@ -1,11 +1,11 @@
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { viewFor } from "./bot.ts";
-import { STAGED } from "./director.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { OPENING } from "./opening.ts";
 import { defaultSave, parseSave, serializeSave } from "./save.ts";
 import { Sim } from "./sim.ts";
+import { SPECIES } from "./species.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, SimInput } from "./types.ts";
 
@@ -292,9 +292,10 @@ describe("the fatal hit", () => {
 
 describe("opening composition", () => {
   it("composes 2-3 edible cells and a red foil on screen in both orientations", () => {
-    STAGED.on = false;
+    const gate = SPECIES.bacillus.minProgress;
+    SPECIES.bacillus.minProgress = undefined;
     onTestFinished(() => {
-      STAGED.on = true;
+      SPECIES.bacillus.minProgress = gate;
     });
     for (let seed = 1; seed <= 300; seed++) {
       const sim = new Sim({ seed });
@@ -330,12 +331,13 @@ describe("opening composition", () => {
     }
   });
 
-  it("leaves the staged Dish opening's red foil out: only the 2-3 edible cells, on the same spots", () => {
+  it("leaves a gated foil out of the Dish opening: only the 2-3 edible cells, on the same spots", () => {
+    const gate = SPECIES.bacillus.minProgress;
     for (let seed = 1; seed <= 60; seed++) {
       const staged = new Sim({ seed });
-      STAGED.on = false;
+      SPECIES.bacillus.minProgress = undefined;
       const plain = new Sim({ seed });
-      STAGED.on = true;
+      SPECIES.bacillus.minProgress = gate;
       const pieces = staged.openingIds.map((id) => staged.creatureById(id)!);
       const before = plain.openingIds.map((id) => plain.creatureById(id)!).slice(0, -1);
       expect(pieces.map((c) => [c.x, c.y, c.r])).toEqual(before.map((c) => [c.x, c.y, c.r]));

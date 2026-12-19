@@ -24,8 +24,6 @@ import { TUNING } from "../../sim/tuning.ts";
 import { CURRENT } from "../../sim/vein.ts";
 import { vortexRange } from "../../sim/dishPressure.ts";
 import { PULSE } from "../../sim/rotiferPulse.ts";
-import type { Vec2 } from "../../sim/twists.ts";
-import type { Disk } from "../ui/threatCard.ts";
 import type { ViewRect, ViewZone } from "../../sim/types.ts";
 import type { Controls } from "../input/controls.ts";
 import { PlayControls } from "../input/playControls.ts";
@@ -117,14 +115,6 @@ const DISH_RELEASE: Readonly<Record<DishAttackKind, string>> = {
 export const THUMB_CSS = 24;
 /** CSS px the off-screen flower cue keeps from the swimmer's body. */
 const SWIMMER_CUE_CSS = 12;
-
-/** Creatures' collision disks on screen: hunters mid-tell, and the rest. */
-export interface BodyDisks {
-  telling: Array<Disk>;
-  rest: Array<Disk>;
-  /** Of `rest`, the bodies that read as a threat (red ones and calm giants), with their velocity on screen before the camera's drift. */
-  threats: Array<Disk & { vx: number; vy: number }>;
-}
 
 function swimHint(mode: SteerMode): string {
   return services.layout.touch
@@ -434,11 +424,6 @@ export class PlayScene extends Phaser.Scene {
       this.colorMatrix.setActive(false);
     }
 
-    this.sim.setCardCheck(
-      (c) =>
-        this.outbreak ||
-        hud().cardFits((speciesById(c.species.id)?.name ?? c.species.id).toUpperCase(), c.id),
-    );
     this.camDir = new CameraDirector();
     this.camDir.viewFloor = this.sim.stage.viewFloor;
     this.camDir.snapTo({ ...this.sim.player, vx: 0, vy: 0 }, 0);
@@ -833,40 +818,6 @@ export class PlayScene extends Phaser.Scene {
   /** The touch control zones (stick, DASH, prompt) as of the last simulated frame, in screen fractions. */
   controlZonesNow(): ReadonlyArray<ViewZone> {
     return this.zonesNow;
-  }
-
-  /** Every live creature's collision disk on screen but one, split into hunters mid-tell and the rest. */
-  bodyDisks(except: number | undefined): BodyDisks {
-    const out: BodyDisks = { telling: [], rest: [], threats: [] };
-    const er = this.sim.edibleRadius();
-    const { w, h } = services.layout;
-    for (const c of this.sim.creatures) {
-      if (!c.alive || c.id === except) {
-        continue;
-      }
-      const d = {
-        x: (c.x - run.camX) * run.zoom + w / 2,
-        y: (c.y - run.camY) * run.zoom + h / 2,
-        r: c.r * run.zoom,
-      };
-      if (d.x + d.r < 0 || d.x - d.r > w || d.y + d.r < 0 || d.y - d.r > h) {
-        continue;
-      }
-      if (c.telegraph > 0) {
-        out.telling.push(d);
-        continue;
-      }
-      out.rest.push(d);
-      if (c.r >= er) {
-        out.threats.push({ ...d, vx: c.vx * run.zoom, vy: c.vy * run.zoom });
-      }
-    }
-    return out;
-  }
-
-  /** Where the camera is aimed this frame, without shake. */
-  cameraNow(): Vec2 {
-    return { x: this.camDir.x, y: this.camDir.y };
   }
 
   setPromptBox(box: ViewRect | null): void {
@@ -1740,7 +1691,7 @@ export class PlayScene extends Phaser.Scene {
           break;
         }
         const name = speciesById(e.species)?.name ?? e.species;
-        hud().threatCallout(name.toUpperCase(), e.id);
+        hud().threatCallout(name.toUpperCase());
         hud().alertMark(e.id);
         services.audio.play("sfx.enemy.alert", { volume: 0.85, rate: 0.8 });
         break;

@@ -14,6 +14,7 @@ import {
   STAGED,
   debutRatio,
   firstOf,
+  CARD_WAIT,
   gateOf,
   isHunter,
 } from "./director.ts";
@@ -369,6 +370,7 @@ export class Sim {
   private lastAnnounced = "";
   private lastThreatDebut = Number.NEGATIVE_INFINITY;
   private readonly placed = new Set<number>();
+  private readonly handKinds = new Set<string>();
   private announcedPlaced = false;
   view: ViewRect;
   private controlZones: ReadonlyArray<ViewZone> = [];
@@ -1781,6 +1783,7 @@ export class Sim {
       admitAlert: gate?.admitAlert
         ? (c) =>
             !this.director.harmless(c) &&
+            !this.awaitsCard(c) &&
             this.inWorldUnits(c, () => hunting?.admitAlert?.(c, this.threatHost()) ?? false)
         : undefined,
       releaseTell: gate?.releaseTell
@@ -1981,7 +1984,7 @@ export class Sim {
         const pulse = this.threats?.pull(c, this.time);
         if (pulse) {
           this.applyPulse(c, pulse.aim, pulse.prey, dt);
-        } else if (c.vortex > 0.05 && !this.director.harmless(c)) {
+        } else if (c.vortex > 0.05 && !this.director.harmless(c) && !this.awaitsCard(c)) {
           this.applyVortex(c, dt);
         }
       }
@@ -1999,6 +2002,20 @@ export class Sim {
   /** The rotifer whose inhale or vortex moved the player this step, or 0. */
   pulledBy(): number {
     return this.pullOnPlayer()?.pullBy ?? 0;
+  }
+
+  /** A feed body of a gated kind whose card has not shown: it may not alert, pull or hurt by contact. */
+  awaitsCard(c: Creature): boolean {
+    return (
+      this.phase === "feed" && this.gatedId(c.species.id) && !this.seenThreats.has(c.species.id)
+    );
+  }
+
+  private gatedId(id: string): boolean {
+    const def = speciesById(id);
+    return (
+      CARD_WAIT.on && def !== undefined && !this.handKinds.has(id) && gateOf(this.stage, def) > 0
+    );
   }
 
   /** A giant that cannot hurt yet: unseen, or met and not yet armed (3 s past his look, swollen for a fresh reaction, clear of him). */
@@ -2131,7 +2148,12 @@ export class Sim {
       if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible || p.r >= rot.r) {
         continue;
       }
-      if (rot.vortex <= 0.05 || this.director.harmless(rot) || this.threats?.pull(rot, this.time)) {
+      if (
+        rot.vortex <= 0.05 ||
+        this.director.harmless(rot) ||
+        this.awaitsCard(rot) ||
+        this.threats?.pull(rot, this.time)
+      ) {
         continue;
       }
       const range = vortexRange(rot);
@@ -2472,6 +2494,7 @@ export class Sim {
       p.lungeInvuln > 0 ||
       this.godMode ||
       this.director.harmless(c) ||
+      this.awaitsCard(c) ||
       (this.phase === "boss" && this.boss?.harmlessBody?.(c) === true)
     ) {
       return;
@@ -5759,12 +5782,13 @@ export class Sim {
     }
   }
 
-  /** Places a creature by hand; a staged class placed this way counts as already introduced. */
+  /** Places a creature by hand; a staged class placed this way counts as already introduced, and no placed class waits for its card. */
   debugSpawn(speciesId: string, x: number, y: number, r?: number): Creature {
     const def = speciesById(speciesId);
     if (!def) {
       throw new Error(`Unknown species ${speciesId}`);
     }
+    this.handKinds.add(def.id);
     if (firstOf(this.stage, def.id)) {
       this.seenThreats.add(def.id);
     }
@@ -5969,7 +5993,9 @@ export class Sim {
         debuted: this.seenThreats,
         firstTellClear: (id) => this.firstTellClear(id),
         unannounced: (id) =>
-          ((this.director.resident(id) || firstOf(this.stage, id) !== undefined) &&
+          ((this.director.resident(id) ||
+            firstOf(this.stage, id) !== undefined ||
+            this.gatedId(id)) &&
             !this.seenThreats.has(id)) ||
           this.director.guarded(id),
         debutAt: (id) => this.stagedDebuts.get(id),

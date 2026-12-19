@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vite-plus/test";
 import { DEBUT, rimFoodSpot } from "./director.ts";
 import { len } from "./math.ts";
 import { Rng } from "./rng.ts";
@@ -7,6 +7,7 @@ import { stageById } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import type { DirectorTuning, SimInput, ViewRect } from "./types.ts";
 import { VEIN_LANES } from "./veinLanes.ts";
+import { pinStagedEntrances } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -56,6 +57,11 @@ function rimRun(rim: boolean) {
 }
 
 describe("Vein wall and late supply", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   it("thin new rich food toward 50% over the last 140 units, in the feed only", () => {
     const t = tuning();
     expect(t.rimFoodBand).toBe(140);

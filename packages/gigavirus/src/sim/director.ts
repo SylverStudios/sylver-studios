@@ -189,6 +189,9 @@ function introducible(host: DirectorHost, def: SpeciesDef, gap: number): boolean
 /** The staged introductions: each listed class debuts by its own prepared first example. Off replays the earlier staging. */
 export const STAGED = { on: true };
 
+/** A gated kind may not alert, pull or hurt by contact before its card. Off replays the entrances recorded before SYL-78. */
+export const CARD_WAIT = { on: true };
+
 /** A class's staged introduction on this stage, if it has one. */
 export function firstOf(
   stage: StageDef,

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, onTestFinished } from "vite-plus/test";
 import { HUNT_CHASE, chaseTarget, rimFollowPoint } from "./behaviors.ts";
 import { rimFoodSpot } from "./director.ts";
 import { DISH_PRESSURE, setDishPressure } from "./dishPressure.ts";
@@ -8,6 +8,7 @@ import { Sim } from "./sim.ts";
 import { stageById } from "./stages.ts";
 import { TUNING } from "./tuning.ts";
 import type { DirectorTuning } from "./types.ts";
+import { pinStagedEntrances } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 const SAVED = { ...DISH_PRESSURE };
@@ -114,6 +115,7 @@ describe("Dish arena, rim and feeding pace", () => {
   });
 
   it("let a pursuing hunter slide along the wall instead of bouncing off it", () => {
+    onTestFinished(pinStagedEntrances());
     const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
     const on = seeds.map(wallRun);
     const gaps = on.map((r) => r.maxGap).sort((a, b) => a - b);

@@ -1,4 +1,4 @@
-import { firstOf } from "./director.ts";
+import { firstOf, gateOf } from "./director.ts";
 import { TAU, len } from "./math.ts";
 import type { Rng } from "./rng.ts";
 import { bodyRadius, speciesById } from "./species.ts";
@@ -90,7 +90,7 @@ export function composeOpening(host: OpeningHost, rng: Rng): Array<Creature> {
     a += TAU / 24;
     spots = layout(a, first, turn, steps, foodR, foilR);
   }
-  const staged = firstOf(host.stage, foilDef.id) !== undefined;
+  const staged = firstOf(host.stage, foilDef.id) !== undefined || gateOf(host.stage, foilDef) > 0;
   return (staged ? spots.slice(0, -1) : spots).map((s, i) => {
     const foil = i === spots.length - 1 && !staged;
     const c = host.spawnCreature(

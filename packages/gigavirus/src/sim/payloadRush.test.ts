@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { botInput } from "./bot.ts";
 import { cortexArenaOf } from "./cortex/arena.ts";
 import { cortexThreatsOf } from "./cortex/threats.ts";
@@ -7,6 +7,7 @@ import type { SimEvent } from "./events.ts";
 import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import { Sim } from "./sim.ts";
 import type { Creature, SimInput } from "./types.ts";
+import { pinStagedEntrances } from "./stagedEntrances.ts";
 
 const dt = 1 / 60;
 const idle: SimInput = { moveX: 0, moveY: 0, lunge: false };
@@ -250,6 +251,11 @@ function replay(seed: number, until: number, id: number): Replay {
 }
 
 describe("Lytic Payload never cancels a commitment", () => {
+  let unpin: (() => void) | undefined;
+  beforeAll(() => {
+    unpin = pinStagedEntrances();
+  });
+  afterAll(() => unpin?.());
   for (const [state, set] of [
     ["telling", (c: Creature) => (c.telegraph = 5)],
     ["chasing or locked", (c: Creature) => (c.mode = 1)],

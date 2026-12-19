@@ -6,6 +6,10 @@ import { underControl } from "../threatGate.ts";
 import type { Creature, ViewRect, ViewZone } from "../types.ts";
 import { CORTEX_SPECIES } from "./species.ts";
 import { CORTEX_STAGE } from "./stage.ts";
+import { pinStagedEntrances } from "../stagedEntrances.ts";
+
+/** Recorded on the staged entrances these rules describe; the stages no longer use them. */
+pinStagedEntrances();
 
 const dt = 1 / 60;
 const ZONES: ReadonlyArray<ViewZone> = [
