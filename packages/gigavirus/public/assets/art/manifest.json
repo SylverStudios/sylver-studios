@@ -1435,6 +1435,16 @@
     "loop": false
   },
   {
+    "key": "icon.mut.lysogeny",
+    "file": "icon.mut.lysogeny.png",
+    "type": "image",
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "frames": 1,
+    "fps": 0,
+    "loop": false
+  },
+  {
     "key": "icon.mut.fever",
     "file": "icon.mut.fever.png",
     "type": "image",
@@ -1466,7 +1476,7 @@
   },
   {
     "key": "icon.mut.weave",
-    "file": "icon.mut.storm.png",
+    "file": "icon.mut.weave.png",
     "type": "image",
     "frameWidth": 32,
     "frameHeight": 32,
@@ -1821,6 +1831,17 @@
     "loop": false,
     "originX": 1,
     "originY": 20
+  },
+  {
+    "key": "ui.card.evolution",
+    "file": "ui.card.evolution.png",
+    "type": "image",
+    "frameWidth": 36,
+    "frameHeight": 36,
+    "frames": 1,
+    "fps": 0,
+    "loop": false,
+    "slice": 12
   },
   {
     "key": "ui.card.legendary",
