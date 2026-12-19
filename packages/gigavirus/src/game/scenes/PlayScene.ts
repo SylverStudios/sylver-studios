@@ -38,6 +38,8 @@ import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { DashMarks } from "../render/dashMarks.ts";
 import { BuddingFx, buddingSound } from "../render/budding.ts";
+import { LysogenyFx, lysogenySound } from "../render/lysogeny.ts";
+import type { CueKeep } from "../render/lysogeny.ts";
 import { PayloadRushFx, payloadRushSound } from "../render/payloadRush.ts";
 import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
@@ -105,6 +107,8 @@ const DISH_RELEASE: Readonly<Record<DishAttackKind, string>> = {
   inhale: "sfx.rotifer.inhale",
 };
 export const THUMB_CSS = 24;
+/** CSS px the off-screen flower cue keeps from the swimmer's body. */
+const SWIMMER_CUE_CSS = 12;
 
 /** Creatures' collision disks on screen: hunters mid-tell, and the rest. */
 export interface BodyDisks {
@@ -139,6 +143,9 @@ export class PlayScene extends Phaser.Scene {
   private tailPup!: TailPupFx;
   private payloadRush!: PayloadRushFx;
   private budding!: BuddingFx;
+  private lysogeny!: LysogenyFx;
+  /** A Lysogeny plant this meal: its HALF NOW stands in for the first pounce's +25% MASS. */
+  private halfNow = false;
   /** The body the pup just caught: its catch plays its own gulp, off the Frenzy ladder. */
   private pupAte = 0;
   private player!: PlayerRenderer;
@@ -349,6 +356,8 @@ export class PlayScene extends Phaser.Scene {
     this.tailPup = new TailPupFx(this, this.worldLayer);
     this.payloadRush = new PayloadRushFx(this, this.worldLayer, ctx.config.strain);
     this.budding = new BuddingFx(this, this.worldLayer, ctx.config.strain);
+    this.lysogeny = new LysogenyFx(this, this.worldLayer);
+    this.halfNow = false;
     this.pupAte = 0;
     this.player = new PlayerRenderer(this, this.worldLayer, ctx.config.strain);
     this.particles = new Particles(this, this.worldLayer);
@@ -709,6 +718,13 @@ export class PlayScene extends Phaser.Scene {
       services.layout.dpr / Math.max(zoom, 1e-6),
     );
     this.budding.update(sim, dt, this.player.visible);
+    this.lysogeny.update(
+      sim,
+      dt,
+      this.player.visible,
+      services.layout.dpr / Math.max(zoom, 1e-6),
+      () => this.cueKeep(),
+    );
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
       this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
@@ -833,6 +849,23 @@ export class PlayScene extends Phaser.Scene {
 
   setPromptBox(box: ViewRect | null): void {
     this.promptBox = box;
+  }
+
+  /** What the off-screen flower cue keeps clear of: the HUD, the live touch controls, pause, and the swimmer. */
+  private cueKeep(): CueKeep {
+    const L = services.layout;
+    return {
+      avoid: hud().cueAvoid(),
+      zones: [
+        ...this.zonesNow.map((z) => ({ x: z.x * L.w, y: z.y * L.h, r: z.r * L.w })),
+        ...this.controls.blockZones,
+        {
+          x: run.playerScreenX,
+          y: run.playerScreenY,
+          r: run.playerScreenR + SWIMMER_CUE_CSS * L.dpr,
+        },
+      ],
+    };
   }
 
   private controlZones(): Array<ViewZone> {
@@ -1111,6 +1144,7 @@ export class PlayScene extends Phaser.Scene {
     this.tailPup.onEvent(e);
     this.payloadRush.onEvent(e);
     this.budding.onEvent(e, sim);
+    this.lysogeny.onEvent(e, sim);
     switch (e.type) {
       case "eat": {
         const rel = clamp(e.r / Math.max(p.r, 1), 0, 1.5);
@@ -1182,7 +1216,9 @@ export class PlayScene extends Phaser.Scene {
         }
         this.camDir.addPunch(0.01 + rel * 0.025);
         hud().popScore(e.x, e.y, e.score, e.frenzy, e.pounce);
-        if (e.pounce && this.sim.run.pounces === 1) {
+        const planted = this.halfNow;
+        this.halfNow = false;
+        if (e.pounce && this.sim.run.pounces === 1 && !planted) {
           hud().popText(
             this.sim.player.x,
             this.sim.player.y - this.sim.player.r,
@@ -1541,6 +1577,38 @@ export class PlayScene extends Phaser.Scene {
       }
       case "hiveSend":
         services.audio.play("sfx.hive.send");
+        break;
+      case "hostPlant":
+        lysogenySound(e);
+        this.halfNow = true;
+        hud().popText(p.x, p.y - p.r * 1.8, "HALF NOW", 0xc8_a0_e0);
+        break;
+      case "hostRipen":
+      case "hostDecline":
+      case "hostLost":
+        break;
+      case "hostOpen":
+        lysogenySound(e);
+        hud().popText(e.seen ? e.x : p.x, e.seen ? e.y : p.y - p.r, "SWIM BACK", 0xff_c8_f6);
+        break;
+      case "hostCash":
+        lysogenySound(e);
+        this.particles.burst(
+          e.x,
+          e.y,
+          10,
+          [0xff_c8_f6, 0xff_ff_ff],
+          70 + p.r * 3,
+          Math.max(1.5, p.r * 0.12),
+          0.45,
+          { drag: 4 },
+        );
+        hud().popText(p.x, p.y - p.r, "2x MEAL", 0xff_c8_f6);
+        break;
+      case "hostSettle":
+        if (p.alive) {
+          hud().popText(p.x, p.y - p.r, "HALF RETURNED", 0xc8_a0_e0);
+        }
         break;
       case "hiveCatch": {
         const unit = e.unit;

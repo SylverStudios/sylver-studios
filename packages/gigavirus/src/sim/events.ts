@@ -128,6 +128,13 @@ export type SimEvent =
     }
   | { type: "hiveReturn"; x: number; y: number; gain: number; catches: number }
   | { type: "hiveAbort"; why: "phase" | "late" | "dead"; catches: number }
+  | { type: "hostPlant"; x: number; y: number; r: number; carry: number }
+  | { type: "hostDecline"; x: number; y: number; why: "edge" | "hazard" }
+  | { type: "hostRipen"; x: number; y: number; seen: boolean }
+  | { type: "hostOpen"; x: number; y: number; seen: boolean }
+  | { type: "hostCash"; x: number; y: number; gain: number; share: number }
+  | { type: "hostSettle"; x: number; y: number; gain: number; ripe: boolean }
+  | { type: "hostLost"; x: number; y: number; ripe: boolean }
   | { type: "feverVent"; x: number; y: number; r: number }
   | { type: "wakePay"; id: number; x: number; y: number; gain: number }
   | { type: "titanRepel"; id: number; x: number; y: number }

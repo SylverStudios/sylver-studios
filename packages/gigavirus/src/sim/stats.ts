@@ -43,6 +43,7 @@ export interface PlayerStats {
   rush: boolean;
   budding: boolean;
   hunger: boolean;
+  lysogeny: boolean;
   symbiosis: boolean;
 }
 
@@ -93,6 +94,7 @@ export function deriveStats(stacks: Stacks): PlayerStats {
     payloadRank: s("payload"),
     rush: s("rush") > 0,
     budding: s("budding") > 0,
+    lysogeny: s("lysogeny") > 0,
     hunger: s("hunger") > 0,
     symbiosis: s("symbiosis") > 0,
   };

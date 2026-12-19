@@ -132,6 +132,24 @@ export interface HiveTrip {
   cargo: number;
 }
 
+/** Lysogeny's one host: where the planted cell was, what it pays on your return, and what a phase boundary settles. */
+export interface LysoHost {
+  state: "none" | "unripe" | "ripe";
+  x: number;
+  y: number;
+  r: number;
+  carry: number;
+  owed: number;
+  phase: StagePhase;
+  /** You have swum clear of it since planting; only then does swimming through it pay. */
+  away: boolean;
+  /** When it was planted and when it ripened, and how far you were (in your radii) when it did. */
+  at: number;
+  ripeAt: number;
+  ripeDist: number;
+  openAt: number;
+}
+
 export interface RunStats {
   eaten: number;
   maxFrenzy: number;
@@ -397,6 +415,21 @@ export class Sim {
     pounce: false,
     catches: 0,
     cargo: 0,
+  };
+  /** Lysogeny's host, if one is out: untouchable, not a body; only your own swim back through it pays. */
+  readonly host: LysoHost = {
+    state: "none",
+    x: 0,
+    y: 0,
+    r: 0,
+    carry: 0,
+    owed: 0,
+    phase: "feed",
+    away: false,
+    at: 0,
+    ripeAt: 0,
+    ripeDist: 0,
+    openAt: 0,
   };
   readonly pullIds: Array<number> = [];
   speedBoost = 1;
@@ -841,6 +874,9 @@ export class Sim {
     this.stepFeast();
     this.refreshEdibility(true);
     this.stepPhase(dt);
+    if (this.host.state !== "none" && this.phase !== this.host.phase && this.phase !== "dead") {
+      this.settleHost();
+    }
     this.director.update(this.directorHost(), dt, this.phase === "feed");
     if (this.twist) {
       this.twist.update(this.twistHost(), dt);
@@ -2608,6 +2644,9 @@ export class Sim {
         if (this.hive.state !== "home") {
           this.endHive("dead");
         }
+        if (this.host.state !== "none") {
+          this.loseHost();
+        }
         if (c) {
           c.stun = Math.max(c.stun, TUNING.capsid.killerHold);
           c.vx = 0;
@@ -2759,6 +2798,9 @@ export class Sim {
       chainFlip: this.chainFlips.has(c.id),
     };
     this.procs.beginMeal(c, byClone, meal.pulled, pounce, this.run.lunges, p.r);
+    if (!byClone && !isSpill && this.host.state === "unripe") {
+      this.ripenHost();
+    }
     if (!byClone && c.id === this.mut.pupClaim) {
       this.procs.pupLost("player");
       this.pupWon = c.id;
@@ -2800,6 +2842,9 @@ export class Sim {
         (byClone ? helperPay : 1) *
         (meal.pulled && meal.ordinary ? MT.singularity.pulledPay : 1) *
         bigGame;
+      if (this.hostEligible(c, meal)) {
+        gain = this.plantHost(c, gain);
+      }
     }
     const points = isSpill ? 0 : c.r * this.scoreMultiplier();
     this.score += points;
@@ -2869,6 +2914,7 @@ export class Sim {
     if (isBoss) {
       this.run.bossesDevoured++;
       this.phase = "outbreak";
+      this.settleHost();
       this.phaseTimer = 0;
       p.invuln = 99;
       this.emit({ type: "bossDevour", id: c.id, x: c.x, y: c.y, r: c.r });
@@ -3585,6 +3631,7 @@ export class Sim {
     this.stepSingularity(dt);
     this.stepVirions(dt);
     this.stepSwarm(dt);
+    this.stepHost();
     this.stepAdrenaline(dt);
     this.stepSpeedBoost(dt);
   }
@@ -4803,6 +4850,174 @@ export class Sim {
     }
   }
 
+  /** Lysogeny: your own DASH's first meal, on an ordinary cell of the host band, with no host already out. */
+  private hostEligible(c: Creature, meal: MealFacts): boolean {
+    const t = MT.lysogeny;
+    return (
+      this.stats.lysogeny &&
+      meal.firstPounce &&
+      meal.ordinary &&
+      !meal.helper &&
+      this.host.state === "none" &&
+      this.player.alive &&
+      (this.phase === "feed" || this.phase === "critical" || this.phase === "boss") &&
+      c.r >= t.min * meal.preR &&
+      c.r <= t.max * meal.preR &&
+      this.ordinaryCell(c)
+    );
+  }
+
+  /** Why a host may not sit here: too near the dish wall, or on a hazard or a live arc you would have to cross. */
+  private hostUnsafe(x: number, y: number, r: number): "edge" | "hazard" | null {
+    const p = this.player;
+    if (len(x, y) > this.arenaR - r - MT.lysogeny.edge) {
+      return "edge";
+    }
+    const reach = Math.max(r, p.r);
+    for (const c of this.creatures) {
+      if (c.alive && c.species.hazard && len(c.x - x, c.y - y) < c.r + reach) {
+        return "hazard";
+      }
+    }
+    for (const a of cortexArenaOf(this.twist)?.arcs.arcs ?? []) {
+      if (!a.harmless && a.phase !== ArcPhase.Done && arcTouches(a, x, y, reach)) {
+        return "hazard";
+      }
+    }
+    return null;
+  }
+
+  /** Plant the host where the cell was and return what the bite pays now; an unsafe spot pays in full and plants nothing. */
+  private plantHost(c: Creature, full: number): number {
+    const t = MT.lysogeny;
+    const why = this.hostUnsafe(c.x, c.y, c.r);
+    if (why) {
+      this.procs.lysogeny(`declined:${why}`);
+      this.emit({ type: "hostDecline", x: c.x, y: c.y, why });
+      return full;
+    }
+    const h = this.host;
+    h.state = "unripe";
+    h.x = c.x;
+    h.y = c.y;
+    h.r = c.r;
+    h.carry = full * t.later;
+    h.owed = full * t.settle;
+    h.phase = this.phase;
+    h.away = false;
+    h.at = this.time;
+    this.procs.lysogeny("planted");
+    this.procs.lysogeny(`planted:${this.phase}`);
+    this.emit({ type: "hostPlant", x: h.x, y: h.y, r: h.r, carry: h.carry });
+    return full * t.now;
+  }
+
+  private ripenHost(): void {
+    const h = this.host;
+    const p = this.player;
+    const seen = touchesView(this.view, h.x, h.y, h.r);
+    h.state = "ripe";
+    h.ripeAt = this.time;
+    h.ripeDist = len(h.x - p.x, h.y - p.y) / p.r;
+    this.procs.lysogeny("ripened");
+    if (!seen) {
+      this.procs.lysogeny("ripenedOff");
+    }
+    this.emit({ type: "hostRipen", x: h.x, y: h.y, seen });
+    if (h.away) {
+      this.openHost();
+    }
+  }
+
+  /** Ripe and swum clear of: the flower opens and asks you to swim back. */
+  private openHost(): void {
+    const h = this.host;
+    const seen = touchesView(this.view, h.x, h.y, h.r);
+    h.openAt = this.time;
+    this.procs.lysogeny("opened");
+    if (!seen) {
+      this.procs.lysogeny("openedOff");
+    }
+    this.emit({ type: "hostOpen", x: h.x, y: h.y, seen });
+  }
+
+  /** A ripe host pays when you swim back through it, once you have been clear of it; nothing else can touch it. */
+  private stepHost(): void {
+    const h = this.host;
+    const p = this.player;
+    if (h.state === "none") {
+      return;
+    }
+    const d = len(p.x - h.x, p.y - h.y);
+    if (!h.away) {
+      h.away = d > p.r + h.r;
+      if (h.away && h.state === "ripe") {
+        this.openHost();
+      }
+      return;
+    }
+    if (h.state === "ripe" && d <= p.r + h.r * MT.lysogeny.reach) {
+      const gain = h.carry;
+      this.procs.lysogeny("cashed");
+      this.procs.lysogeny("cashS", this.time - h.ripeAt);
+      this.procs.lysogeny("openS", this.time - h.openAt);
+      this.procs.lysogeny("cashDist", h.ripeDist);
+      this.emit({ type: "hostCash", x: h.x, y: h.y, gain, share: gain / p.mass });
+      this.clearHost();
+      this.payHost(gain);
+    }
+  }
+
+  /** The stage moved on: the host's unpaid ordinary half pays once, before the Feast, never as XP after the lock. */
+  private settleHost(): void {
+    const h = this.host;
+    if (h.state === "none") {
+      return;
+    }
+    const gain = h.owed;
+    const ripe = h.state === "ripe";
+    this.procs.lysogeny("settled");
+    this.procs.lysogeny(ripe ? "settled:ripe" : "settled:unripe");
+    this.emit({ type: "hostSettle", x: h.x, y: h.y, gain, ripe });
+    this.clearHost();
+    if (this.player.alive) {
+      this.payHost(gain);
+    }
+  }
+
+  private loseHost(): void {
+    const h = this.host;
+    const ripe = h.state === "ripe";
+    this.procs.lysogeny("lost");
+    if (ripe) {
+      this.procs.lysogeny("lost:ripe");
+    }
+    this.emit({ type: "hostLost", x: h.x, y: h.y, ripe });
+    this.clearHost();
+  }
+
+  private clearHost(): void {
+    const h = this.host;
+    h.state = "none";
+    h.carry = 0;
+    h.owed = 0;
+  }
+
+  /** A payment, not a meal: growth and XP (before the lock) only, its flips kept out of every proc. */
+  private payHost(gain: number): void {
+    const p = this.player;
+    const prevR = p.r;
+    p.mass += gain;
+    p.r = Math.sqrt(p.mass);
+    if (!this.growthLocked()) {
+      p.xp += gain;
+    }
+    this.run.maxRadius = Math.max(this.run.maxRadius, p.r);
+    this.budPaid += gain;
+    this.emit({ type: "grow", r: p.r, prevR });
+    this.checkGrowth();
+  }
+
   private stepAdrenaline(dt: number): void {
     const s = this.stats;
     const p = this.player;
@@ -4955,6 +5170,7 @@ export class Sim {
     const p = this.player;
     if (this.phase === "feed" && p.r >= this.stage.criticalRadius) {
       this.phase = "critical";
+      this.settleHost();
       this.phaseTimer = TUNING.boss.warningTime;
       if (bossDef(this.stage.bossSpecies).feast) {
         this.feast = new Feast(this.creatures);
@@ -4997,6 +5213,7 @@ export class Sim {
       best.y *= lim / fc;
     }
     this.phase = "boss";
+    this.settleHost();
     this.boss = def.create(this.bossHost(), best.x, best.y);
     const bossBody = this.bossCreature();
     if (bossBody) {
@@ -5070,6 +5287,7 @@ export class Sim {
 
   beginEvolution(): Array<MutationDef> {
     this.phase = "evolution";
+    this.settleHost();
     return rollEvolutions(this.draftRng, this.stacks, 3, this.offerBlocked());
   }
 
@@ -5086,6 +5304,7 @@ export class Sim {
   completeStage(): void {
     this.run.stagesCleared++;
     this.phase = "complete";
+    this.settleHost();
   }
 
   draftChoiceCount(): number {

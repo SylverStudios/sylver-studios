@@ -7,7 +7,7 @@ describe("mutation pool", () => {
   it("lists every mutation from the design with unique ids", () => {
     const ids = MUTATIONS.map((m) => m.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.length).toBe(35);
+    expect(ids.length).toBe(36);
   });
 
   it("implements the slice set", () => {
@@ -72,9 +72,9 @@ describe("mutation pool", () => {
     }
   });
 
-  it("draws 3 distinct evolutions out of all 6, varying between runs", () => {
+  it("draws 3 distinct evolutions out of all 7, varying between runs", () => {
     const all = MUTATIONS.filter((m) => m.rarity === "evolution").map((m) => m.id);
-    expect(all).toHaveLength(6);
+    expect(all).toHaveLength(7);
     const combos = new Set<string>();
     const seen = new Set<string>();
     for (let seed = 1; seed <= 60; seed++) {

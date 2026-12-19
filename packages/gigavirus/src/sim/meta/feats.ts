@@ -52,6 +52,7 @@ export const FEATS: ReadonlyArray<FeatDef> = [
     name: "Killing Leap",
     desc: "Devour an Apex mid-lunge",
     unlocks: "apex",
+    alsoUnlocks: ["lysogeny"],
     target: 1,
     scope: "run",
     metric: (r) => r.apexLunge,

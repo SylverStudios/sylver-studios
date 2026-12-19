@@ -1,4 +1,5 @@
 import { len } from "./math.ts";
+import { MUTATION_TUNING as MT } from "./mutationTuning.ts";
 import type { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature, SimInput } from "./types.ts";
@@ -33,6 +34,9 @@ const RIM_R = 1.2;
  *
  * Aim: the same, plus a DASH pressed only when it is aimed: at prey it can reach on a clear line, or
  * through the Bond or Wake read the body shows, toward where it is going. Meant to run with damage on.
+ *
+ * Hosts: with `return`, a ripe Lysogeny host it has swum clear of is weighed like a cell worth what it pays, and the
+ * pilot swims back for it when it beats the best food in reach; with `ignore`, it never steers for one.
  */
 export class BoardPilot {
   private targetId = 0;
@@ -40,8 +44,17 @@ export class BoardPilot {
   private bestAt = 0;
   private readonly banned = new Map<number, number>();
   private pressed = false;
+  /** The flower it is swimming back to (keyed by when it was planted), its best distance and when that last fell. */
+  private homeKey = Number.NaN;
+  private homeBestD = Infinity;
+  private homeBestAt = 0;
+  /** A flower it gave up on for no progress, and until when. */
+  private homeBan = { key: Number.NaN, until: 0 };
 
-  constructor(readonly aim = false) {}
+  constructor(
+    readonly aim = false,
+    readonly hosts: "return" | "ignore" = "return",
+  ) {}
 
   /** One tick's input; the target it is going for is told to the sim, for the proc log only. */
   input(sim: Sim): SimInput {
@@ -105,9 +118,16 @@ export class BoardPilot {
         }
       }
     }
-    const target = held && heldScore * SWITCH >= bestScore ? held : best;
+    let target = held && heldScore * SWITCH >= bestScore ? held : best;
+    const home = this.homeFor(sim, sense, target === held ? heldScore * SWITCH : bestScore);
+    if (home) {
+      target = undefined;
+    }
     this.track(sim, target);
-    if (target) {
+    if (home) {
+      ax += home.x;
+      ay += home.y;
+    } else if (target) {
       const dx = target.x - p.x;
       const dy = target.y - p.y;
       const d = len(dx, dy) || 1;
@@ -135,6 +155,52 @@ export class BoardPilot {
     return press && dash
       ? { moveX: dash.x, moveY: dash.y, lunge: true }
       : { moveX: move.x, moveY: move.y, lunge: false };
+  }
+
+  /** The way to a ripe host, when going back for it beats the food the pilot would otherwise chase. */
+  private homeFor(sim: Sim, sense: number, beat: number): Stick | null {
+    const h = sim.host;
+    if (this.hosts !== "return" || h.state !== "ripe" || !h.away) {
+      return null;
+    }
+    const p = sim.player;
+    const dx = h.x - p.x;
+    const dy = h.y - p.y;
+    const d = len(dx, dy);
+    if (d > sense * 1.5) {
+      this.homeKey = Number.NaN;
+      return null;
+    }
+    if (this.homeBan.key === h.at && this.homeBan.until > sim.time) {
+      return null;
+    }
+    const value = (h.r * h.r * MT.lysogeny.later) / Math.pow(d + 20, 1.35);
+    if (value <= beat) {
+      this.homeKey = Number.NaN;
+      return null;
+    }
+    return this.homeProgress(sim, h.at, d - h.r - p.r)
+      ? { x: dx / (d || 1), y: dy / (d || 1) }
+      : null;
+  }
+
+  /** The no-progress rule for the way back, per flower: give a flower up for a while once the pilot stops closing on it. */
+  private homeProgress(sim: Sim, key: number, d: number): boolean {
+    if (key !== this.homeKey) {
+      this.homeKey = key;
+      this.homeBestD = d;
+      this.homeBestAt = sim.time;
+      return true;
+    }
+    if (d < this.homeBestD - PROGRESS_R * sim.player.r) {
+      this.homeBestD = d;
+      this.homeBestAt = sim.time;
+    } else if (sim.time - this.homeBestAt > PROGRESS_S) {
+      this.homeBan = { key, until: sim.time + BAN_S };
+      this.homeKey = Number.NaN;
+      return false;
+    }
+    return true;
   }
 
   /** Commit to the chosen target while it gets closer; give it up for a while once it stops. */
