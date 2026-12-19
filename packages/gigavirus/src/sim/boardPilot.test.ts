@@ -48,6 +48,42 @@ describe("board pilot", () => {
     expect(off(sim, input.moveX, input.moveY, b)).toBeLessThan(0.3);
   });
 
+  it("gives up every food in sight after 10 s with nothing eaten, and keeps it given up while still stalled", () => {
+    const sim = quietSim();
+    const pilot = new BoardPilot();
+    const food = new Set<Creature>();
+    for (const [x, y] of [
+      [160, 0],
+      [-160, 20],
+      [0, 170],
+    ]) {
+      food.add(held(sim.debugSpawn("coccus", x, y, 6)));
+    }
+    const p = sim.player;
+    const targets: Array<[number, number]> = [];
+    for (let i = 0; i < 30 * 60; i++) {
+      for (const c of sim.creatures) {
+        if (c.alive && !food.has(c)) {
+          sim["despawn"](c);
+        }
+      }
+      const input = pilot.input(sim);
+      targets.push([sim.time, sim.pilotTargetId]);
+      sim.step(dt, { ...input, lunge: false });
+      sim.drainEvents();
+      p.x = 0;
+      p.y = 0;
+      p.vx = 0;
+      p.vy = 0;
+    }
+    expect(sim.run.eaten).toBe(0);
+    const at = (from: number, to: number) =>
+      targets.flatMap(([t, id]) => (t >= from && t < to ? [id] : []));
+    expect(at(0, 10).filter((id) => id !== 0).length).toBeGreaterThan(0.6 * at(0, 10).length);
+    expect(new Set(at(0, 10)).size).toBeGreaterThan(1);
+    expect([...new Set(at(10.2, 30))]).toEqual([0]);
+  });
+
   it("keeps a target it is closing on", () => {
     const sim = quietSim();
     const pilot = new BoardPilot();
