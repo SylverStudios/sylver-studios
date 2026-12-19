@@ -3531,10 +3531,15 @@ export class Sim {
   /**
    * What every Pup mark needs when it is chosen, on every step it is held, at its catch and right before a spotter
    * bonus: edible against your live size this tick, and no attack in any state (telling, locked, alerted, chasing,
-   * lunging, firing, intercepting). Fleeing food is fine.
+   * lunging, firing, intercepting), a Dish hunter still alerted or chasing included. Fleeing food is fine.
    */
   private pupSafe(c: Creature): boolean {
-    return c.r < this.edibleRadius() && !this.committed(c) && veinAttack(c) === undefined;
+    return (
+      c.r < this.edibleRadius() &&
+      !this.committed(c) &&
+      veinAttack(c) === undefined &&
+      !(c.species.behavior === "hunt" && (c.mode === HUNT_ALERT || c.mode === HUNT_CHASE))
+    );
   }
 
   /** A first-sight mark (and a Hive unit's prey) needs more: no hunter in any mode but idle. */

@@ -375,3 +375,52 @@ describe("a held mark that enters an attack", () => {
     );
   }
 });
+
+/**
+ * An Amoeba just too big to eat, in `mode`: your bite on a coccus beside you grows you past it inside the step, after
+ * the Amoeba's own behaviour ran (SLOP-19's typical seed 2000 Dish case, Amoeba 229 at 70.067 s, unstunned) or while
+ * it is stunned (typical seed 10001, Amoeba 157 at 90.683 s).
+ */
+function growPast(mode: number, stunned: boolean) {
+  const sim = quietSim();
+  const cell = held(sim.debugSpawn("amoeba", 0, 45, 10.5));
+  stepN(sim, 1);
+  let r = 11;
+  sim.setPlayerRadius(r);
+  while (sim.edibleRadius() > 10.5) {
+    r -= 0.01;
+    sim.setPlayerRadius(r);
+  }
+  stepN(sim, 1);
+  expect(cell.edible).toBe(false);
+  cell.mode = mode;
+  cell.stun = stunned ? 999 : 0;
+  held(sim.debugSpawn("coccus", sim.player.x + 1, sim.player.y, 3));
+  const events = stepN(sim, 1);
+  expect(events.some((e) => e.type === "flip" && e.id === cell.id)).toBe(true);
+  expect(cell.mode).toBe(mode);
+  return { sim, cell, events };
+}
+
+describe("a Dish hunter turned food while it still chases", () => {
+  for (const mode of [2, 3]) {
+    const chasing = mode === 2;
+    for (const stunned of chasing ? [false, true] : [true]) {
+      it(`is ${chasing ? "never" : "still"} marked when your growth flips it in mode ${mode} (${chasing ? "chase" : "flee"}), ${stunned ? "stunned" : "unstunned"}`, () => {
+        const { cell, events } = growPast(mode, stunned);
+        expect(events.some((e) => e.type === "pupClaim" && e.id === cell.id)).toBe(!chasing);
+      });
+    }
+
+    it(`pays ${chasing ? "no" : "the"} spotter bonus on a bite in the same step it turns to mode ${mode}`, () => {
+      const { sim, cell } = growPast(3, true);
+      expect(sim.mut.pupClaim).toBe(cell.id);
+      cell.mode = mode;
+      sim.player.x = cell.x;
+      sim.player.y = cell.y - 1;
+      const events = stepN(sim, 1);
+      expect(events.some((e) => e.type === "eat" && e.id === cell.id && !e.byClone)).toBe(true);
+      expect(events.some((e) => e.type === "pupSpot")).toBe(!chasing);
+    });
+  }
+});
