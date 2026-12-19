@@ -109,6 +109,8 @@ const SCREENS = [
 ];
 
 const DIRECTIONS = 360;
+/** The most the cue may move, in px, for a 1 degree turn of the flower. */
+const JUMP_MAX = 60;
 
 function input(w: number, h: number, l: Layout, a: number): CueInput {
   return {
@@ -132,7 +134,7 @@ function centreOnly(i: CueInput): CueSpot {
     (i.dx > 0 ? w - inset - cx : cx - inset) / Math.max(1e-6, Math.abs(i.dx)),
     (i.dy > 0 ? h - inset - cy : cy - Math.max(inset, 96)) / Math.max(1e-6, Math.abs(i.dy)),
   );
-  return { x: cx + i.dx * k, y: cy + i.dy * k };
+  return { x: cx + i.dx * k, y: cy + i.dy * k, turn: 0 };
 }
 
 /** Degrees between the cue's bearing from the screen centre and the flower's. */
@@ -164,6 +166,53 @@ describe("the off-screen flower cue", () => {
       });
     }
   }
+
+  it(
+    "never jumps or flips sides while the flower wobbles a degree either way, at any bearing",
+    { timeout: 60_000 },
+    () => {
+      const bad: Array<string> = [];
+      for (const s of SCREENS) {
+        const u = uiUnit(s.w, s.h);
+        for (const l of layouts(s.w, s.h, u)) {
+          for (let d = 0; d < DIRECTIONS; d++) {
+            let last = placeCue(input(s.w, s.h, l, (d / DIRECTIONS) * Math.PI * 2))!;
+            last = placeCue({ ...input(s.w, s.h, l, ((d + 1) / DIRECTIONS) * Math.PI * 2), last })!;
+            for (const e of [d, d + 1, d - 1, d, d + 1, d]) {
+              const p = placeCue({ ...input(s.w, s.h, l, (e / DIRECTIONS) * Math.PI * 2), last })!;
+              const jump = Math.hypot(p.x - last.x, p.y - last.y);
+              if (jump > JUMP_MAX) {
+                bad.push(`${s.w}x${s.h} ${l.name} ${d}->${e}: ${jump.toFixed(0)} px`);
+              }
+              last = p;
+            }
+          }
+        }
+      }
+      expect(bad).toEqual([]);
+    },
+  );
+
+  it("moves at most JUMP_MAX px a degree through the 165-180 degree turn a held thumb on the left used to flip", () => {
+    for (const s of SCREENS) {
+      const u = uiUnit(s.w, s.h);
+      for (const l of layouts(s.w, s.h, u).filter((x) => x.name.includes("floating"))) {
+        let last: CueSpot | undefined;
+        const spots: Array<CueSpot> = [];
+        for (let d = 165; d <= 180; d++) {
+          const p = placeCue({ ...input(s.w, s.h, l, (d / 180) * Math.PI), last })!;
+          last = p;
+          spots.push(p);
+        }
+        for (let k = 1; k < spots.length; k++) {
+          const jump = Math.hypot(spots[k].x - spots[k - 1].x, spots[k].y - spots[k - 1].y);
+          expect(jump, `${s.w}x${s.h} ${l.name} ${164 + k} -> ${165 + k}`).toBeLessThanOrEqual(
+            JUMP_MAX,
+          );
+        }
+      }
+    }
+  });
 
   it("stays out on the screen edge when nothing is in its way", () => {
     const i = input(393, 681, { name: "bare", avoid: [], zones: [] }, Math.PI / 2);
