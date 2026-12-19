@@ -39,6 +39,7 @@ import { CreatureRenderer } from "../render/creatures.ts";
 import { DashMarks } from "../render/dashMarks.ts";
 import { BuddingFx, buddingSound } from "../render/budding.ts";
 import { LysogenyFx, lysogenySound } from "../render/lysogeny.ts";
+import type { CueKeep } from "../render/lysogeny.ts";
 import { PayloadRushFx, payloadRushSound } from "../render/payloadRush.ts";
 import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
@@ -100,6 +101,8 @@ const DISH_RELEASE: Readonly<Record<DishAttackKind, string>> = {
   inhale: "sfx.rotifer.inhale",
 };
 export const THUMB_CSS = 24;
+/** CSS px the off-screen flower cue keeps from the swimmer's body. */
+const SWIMMER_CUE_CSS = 12;
 
 /** Creatures' collision disks on screen: hunters mid-tell, and the rest. */
 export interface BodyDisks {
@@ -701,7 +704,13 @@ export class PlayScene extends Phaser.Scene {
       services.layout.dpr / Math.max(zoom, 1e-6),
     );
     this.budding.update(sim, dt, this.player.visible);
-    this.lysogeny.update(sim, dt, this.player.visible, services.layout.dpr / Math.max(zoom, 1e-6));
+    this.lysogeny.update(
+      sim,
+      dt,
+      this.player.visible,
+      services.layout.dpr / Math.max(zoom, 1e-6),
+      () => this.cueKeep(),
+    );
     this.emitWake(dt);
     if (this.outbreak && this.swellR > 0) {
       this.player.root.setScale(this.swellR / this.player.bodyRadiusNative());
@@ -826,6 +835,23 @@ export class PlayScene extends Phaser.Scene {
 
   setPromptBox(box: ViewRect | null): void {
     this.promptBox = box;
+  }
+
+  /** What the off-screen flower cue keeps clear of: the HUD, the live touch controls, pause, and the swimmer. */
+  private cueKeep(): CueKeep {
+    const L = services.layout;
+    return {
+      avoid: hud().cueAvoid(),
+      zones: [
+        ...this.zonesNow.map((z) => ({ x: z.x * L.w, y: z.y * L.h, r: z.r * L.w })),
+        ...this.controls.blockZones,
+        {
+          x: run.playerScreenX,
+          y: run.playerScreenY,
+          r: run.playerScreenR + SWIMMER_CUE_CSS * L.dpr,
+        },
+      ],
+    };
   }
 
   private controlZones(): Array<ViewZone> {

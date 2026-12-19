@@ -1,3 +1,5 @@
+import type { Box } from "../ui/fitPlan.ts";
+
 export type CalloutKind = "survival" | "flip" | "growth" | "score";
 
 export interface HudApi {
@@ -15,6 +17,8 @@ export interface HudApi {
   threatCallout(name: string, id?: number): void;
   /** Whether a class card for `name` over body `id` has a place now clear of every other threat and warning. */
   cardFits(name: string, id: number): boolean;
+  /** The HUD's boxes in screen px that an on-field cue keeps off: score row, bars, CRITICAL MASS, Frenzy, pause, DASH. */
+  cueAvoid(): Array<Box>;
   levelUp(level: number): void;
   capsidLost(capsid: number): void;
   capsidGained(capsid: number): void;
@@ -53,6 +57,7 @@ const proxy: HudApi = {
   unlockToast: (...a) => enqueue((h) => h.unlockToast(...a)),
   threatCallout: (...a) => enqueue((h) => h.threatCallout(...a)),
   cardFits: (...a) => current?.cardFits(...a) ?? true,
+  cueAvoid: () => current?.cueAvoid() ?? [],
   levelUp: (...a) => enqueue((h) => h.levelUp(...a)),
   capsidLost: (...a) => enqueue((h) => h.capsidLost(...a)),
   capsidGained: (...a) => enqueue((h) => h.capsidGained(...a)),

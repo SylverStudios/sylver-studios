@@ -44,6 +44,12 @@ export class BoardPilot {
   private bestAt = 0;
   private readonly banned = new Map<number, number>();
   private pressed = false;
+  /** The flower it is swimming back to (keyed by when it was planted), its best distance and when that last fell. */
+  private homeKey = Number.NaN;
+  private homeBestD = Infinity;
+  private homeBestAt = 0;
+  /** A flower it gave up on for no progress, and until when. */
+  private homeBan = { key: Number.NaN, until: 0 };
 
   constructor(
     readonly aim = false,
@@ -162,10 +168,39 @@ export class BoardPilot {
     const dy = h.y - p.y;
     const d = len(dx, dy);
     if (d > sense * 1.5) {
+      this.homeKey = Number.NaN;
+      return null;
+    }
+    if (this.homeBan.key === h.at && this.homeBan.until > sim.time) {
       return null;
     }
     const value = (h.r * h.r * MT.lysogeny.later) / Math.pow(d + 20, 1.35);
-    return value > beat ? { x: dx / (d || 1), y: dy / (d || 1) } : null;
+    if (value <= beat) {
+      this.homeKey = Number.NaN;
+      return null;
+    }
+    return this.homeProgress(sim, h.at, d - h.r - p.r)
+      ? { x: dx / (d || 1), y: dy / (d || 1) }
+      : null;
+  }
+
+  /** The no-progress rule for the way back, per flower: give a flower up for a while once the pilot stops closing on it. */
+  private homeProgress(sim: Sim, key: number, d: number): boolean {
+    if (key !== this.homeKey) {
+      this.homeKey = key;
+      this.homeBestD = d;
+      this.homeBestAt = sim.time;
+      return true;
+    }
+    if (d < this.homeBestD - PROGRESS_R * sim.player.r) {
+      this.homeBestD = d;
+      this.homeBestAt = sim.time;
+    } else if (sim.time - this.homeBestAt > PROGRESS_S) {
+      this.homeBan = { key, until: sim.time + BAN_S };
+      this.homeKey = Number.NaN;
+      return false;
+    }
+    return true;
   }
 
   /** Commit to the chosen target while it gets closer; give it up for a while once it stops. */

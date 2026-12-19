@@ -431,6 +431,60 @@ describe("Lysogeny", () => {
     expect(lyso(sim)).toMatchObject({ ripened: 1, opened: 1 });
   });
 
+  it("gives up the way back to one flower for 4 s after 1 s without closing a quarter radius, then tries it again", () => {
+    const sim = quietSim(["lysogeny"]);
+    const p = sim.player;
+    p.vx = sim.topSpeed();
+    held(sim.debugSpawn("amoeba", p.x + p.r * 0.2, p.y, p.r * 0.4));
+    held(sim.debugSpawn("coccus", p.x + p.r * 0.5, p.y, p.r * 0.1));
+    stepN(sim, 1, { moveX: 1, moveY: 0, lunge: true });
+    swimTo(sim, 6);
+    expect(sim.host.state === "ripe" && sim.host.away).toBe(true);
+    const pilot = new BoardPilot(false, "return");
+    const home = () => pilot["homeFor"](sim, 1e6, 0);
+    let at = 6;
+    const stuck = () => {
+      p.x = sim.host.x + at * p.r;
+      p.y = sim.host.y;
+      p.vx = 0;
+      p.vy = 0;
+    };
+    stuck();
+    expect(home()).not.toBeNull();
+    for (let t = 0; t < 3; t += dt) {
+      at -= 0.5 * dt;
+      stuck();
+      stepN(sim, 1);
+      expect(home()).not.toBeNull();
+    }
+    const start = sim.time;
+    let off = Number.NaN;
+    while (sim.time - start < 2) {
+      stuck();
+      stepN(sim, 1);
+      if (!home()) {
+        off = sim.time;
+        break;
+      }
+    }
+    expect(off - start).toBeGreaterThan(0.4);
+    expect(off - start).toBeLessThan(1.1);
+    while (sim.time - off < 3.9) {
+      stuck();
+      stepN(sim, 1);
+      expect(home()).toBeNull();
+    }
+    sim.host.at += 0.001;
+    expect(home()).not.toBeNull();
+    sim.host.at -= 0.001;
+    while (sim.time - off < 4.1) {
+      stuck();
+      stepN(sim, 1);
+    }
+    expect(home()).not.toBeNull();
+    expect(sim.host.state === "ripe" && sim.host.away).toBe(true);
+  });
+
   it("never makes an Evolution menu all DASH, over every strain, feat set, Dormant state, first pick and seed", () => {
     const featSets = [
       [],

@@ -2,6 +2,17 @@ import Phaser from "phaser";
 import type { SimEvent } from "../../sim/events.ts";
 import type { Sim } from "../../sim/sim.ts";
 import { services } from "../services.ts";
+import {
+  CUE_MARGIN,
+  CUE_POP,
+  CUE_PX,
+  CUE_REACH,
+  RAIL_PX,
+  cueMetrics,
+  placeCue,
+} from "../ui/cuePlace.ts";
+import type { Box } from "../ui/fitPlan.ts";
+import type { Disk } from "../ui/threatCard.ts";
 
 /** Under threat marks (55), ripples (54) and every body, so a host never covers a warning. */
 const HOST_DEPTH = 50;
@@ -19,16 +30,13 @@ const DASHES = 8;
 const PLANT_S = 0.3;
 const RIPEN_S = 0.5;
 const CASH_S = 0.35;
-/** The edge rail's width in CSS pixels; the whole cue, chevron tip and pop included, stays this far plus a margin inside the screen. */
-const RAIL_PX = 16;
-const CUE_MARGIN = 8;
-const CUE_PX = 7;
-const CUE_POP = 0.5;
-/** The cue's furthest reach from its centre (the chevron tip) at full pop and beat, in multiples of its size. */
-const CUE_REACH = 3 * (1 + CUE_POP) * 1.08;
 const CUE_INSET = RAIL_PX + CUE_MARGIN + CUE_PX * CUE_REACH;
-/** Keep the cue below the HUD's top rows (score, capsids, meter). */
-const CUE_TOP = 96;
+
+/** What the cue keeps clear of, in screen px: the HUD's boxes, and the live touch controls and swimmer as disks. */
+export interface CueKeep {
+  avoid: ReadonlyArray<Box>;
+  zones: ReadonlyArray<Disk>;
+}
 
 interface Ring {
   x: number;
@@ -63,7 +71,7 @@ export function lysogenySound(e: SimEvent): void {
  * in a dashed lilac shell around a small seed, breathing slowly; once ripe and clear it opens into the flower: six
  * bright petals around a white core in a solid ring that beats, with a soft glow. Opening rings out once; while an open
  * flower is off screen, a small flower with an open chevron sits inside the screen edge toward it, wholly clear of the
- * edge rail and below the HUD's top rows.
+ * edge rail, the HUD and the live touch controls.
  */
 export class LysogenyFx {
   private readonly g: Phaser.GameObjects.Graphics;
@@ -124,7 +132,7 @@ export class LysogenyFx {
   }
 
   /** `px` is world units per CSS pixel. */
-  update(sim: Sim, dt: number, visible: boolean, px: number): void {
+  update(sim: Sim, dt: number, visible: boolean, px: number, keep: () => CueKeep): void {
     const g = this.g;
     g.clear();
     this.cue.clear();
@@ -184,7 +192,7 @@ export class LysogenyFx {
       }
     }
     if (visible && open) {
-      this.edgeCue(sim, px, t);
+      this.edgeCue(sim, px, t, keep);
     }
   }
 
@@ -199,8 +207,11 @@ export class LysogenyFx {
     g.fillCircle(x, y, r * 0.48);
   }
 
-  /** A ripe host you cannot see: its small flower inside the screen edge on the line toward it, and a chevron pointing there. */
-  private edgeCue(sim: Sim, px: number, t: number): void {
+  /**
+   * A ripe host you cannot see: its small flower on the line toward it, as near the screen edge as the whole cue (chevron
+   * tip at full pop included) stays clear of the edge rail, the HUD and the live controls, and a chevron pointing there.
+   */
+  private edgeCue(sim: Sim, px: number, t: number, keep: () => CueKeep): void {
     const v = sim.view;
     const h = sim.host;
     const inset = CUE_INSET * px;
@@ -212,21 +223,27 @@ export class LysogenyFx {
     ) {
       return;
     }
-    const cx = v.x + v.w / 2;
-    const cy = v.y + v.h / 2;
-    const dx = h.x - cx;
-    const dy = h.y - cy;
-    const x0 = v.x + inset;
-    const x1 = v.x + v.w - inset;
-    const y0 = v.y + Math.max(inset, CUE_TOP * px);
-    const y1 = v.y + v.h - inset;
-    const k = Math.min(
-      (dx > 0 ? x1 - cx : cx - x0) / Math.max(1e-6, Math.abs(dx)),
-      (dy > 0 ? y1 - cy : cy - y0) / Math.max(1e-6, Math.abs(dy)),
-    );
-    const x = cx + dx * k;
-    const y = cy + dy * k;
-    const a = Math.atan2(dy, dx);
+    const scr = v.screen;
+    const k = scr ? scr.w / v.w : 1 / px;
+    const dpr = scr?.dpr ?? 1;
+    const sw = v.w * k;
+    const sh = v.h * k;
+    const { avoid, zones } = keep();
+    const spot = placeCue({
+      ...cueMetrics(dpr, scr?.safe.top ?? 0),
+      view: { x: 0, y: 0, w: sw, h: sh },
+      from: { x: sw / 2, y: sh / 2 },
+      dx: h.x - (v.x + v.w / 2),
+      dy: h.y - (v.y + v.h / 2),
+      avoid,
+      zones,
+    });
+    if (!spot) {
+      return;
+    }
+    const x = v.x + spot.x / k;
+    const y = v.y + spot.y / k;
+    const a = Math.atan2(h.y - y, h.x - x);
     const s = CUE_PX * px * (1 + CUE_POP * this.cuePop) * (1 + 0.08 * Math.sin(t * 15.7));
     const c = this.cue;
     c.fillStyle(INK, 0.55);

@@ -1928,6 +1928,16 @@ export class HudScene extends Phaser.Scene implements HudApi {
     }
   };
 
+  cueAvoid(): Array<Box> {
+    const u = services.layout.ui;
+    const p = this.pauseBtn;
+    return [
+      ...this.hudRows(),
+      { x: p.x - 9 * u, y: p.y - 9 * u, w: 18 * u, h: 18 * u },
+      ...this.dashBox(),
+    ];
+  }
+
   cardFits(name: string, id: number): boolean {
     if (this.fatalHold) {
       return true;
@@ -2344,17 +2354,21 @@ export class HudScene extends Phaser.Scene implements HudApi {
   }
 
   /** The DASH pad with its label and teaching arrow, and the stick, as drawn (without the thumb reach). */
+  /** The DASH pad with its label and first-run cue above it, while the pad shows. */
+  private dashBox(): Array<Box> {
+    if (!this.lungeBtn.visible) {
+      return [];
+    }
+    const pad = box(this.lungeBtn);
+    const label = this.dashLabel;
+    const cue = services.save.data.meta.dashed ? 0 : 12 * services.layout.ui;
+    const labelTop = label.y - label.displayHeight - cue;
+    return [{ x: pad.x, y: Math.min(pad.y, labelTop), w: pad.w, h: pad.y + pad.h - labelTop }];
+  }
+
   private controlBoxes(): Array<Box> {
     const L = services.layout;
-    const u = L.ui;
-    const out: Array<Box> = [];
-    if (this.lungeBtn.visible) {
-      const pad = box(this.lungeBtn);
-      const label = this.dashLabel;
-      const cue = services.save.data.meta.dashed ? 0 : 12 * u;
-      const labelTop = label.y - label.displayHeight - cue;
-      out.push({ x: pad.x, y: Math.min(pad.y, labelTop), w: pad.w, h: pad.y + pad.h - labelTop });
-    }
+    const out: Array<Box> = this.dashBox();
     for (const z of this.play?.controlZonesNow() ?? []) {
       const r = z.r * L.w - THUMB_CSS * L.dpr;
       if (r > 0) {
