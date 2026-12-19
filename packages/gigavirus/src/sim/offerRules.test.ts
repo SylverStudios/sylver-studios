@@ -326,7 +326,7 @@ describe("card text", () => {
       "Speed while closing +15% -> +20%",
     );
     expect(stackChange(mutationById("chain"), ctxFor({ chain: 1 }))).toBe(
-      "Burst chance 30% -> 45%",
+      "Burst chance 20% -> 35%",
     );
     expect(stackChange(mutationById("hypermutation"), ctxFor({}, 4))).toBe(
       "Draft choices 4 -> 5; Max Capsid 3 -> 2",
