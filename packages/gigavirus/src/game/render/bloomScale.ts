@@ -37,3 +37,12 @@ export const SOFTWARE_BACKGROUND_SCALE = 0.5;
 export function backgroundScale(software: boolean): number {
   return software ? SOFTWARE_BACKGROUND_SCALE : 1;
 }
+
+/**
+ * Whether the Play scene draws its passive edge vignette: not on a software renderer,
+ * where the full-screen pass costs as much as the world. Hit, flash, rail and adrenaline
+ * cues are separate and draw on every renderer.
+ */
+export function passiveVignette(software: boolean): boolean {
+  return !software;
+}

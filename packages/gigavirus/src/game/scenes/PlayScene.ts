@@ -44,7 +44,7 @@ import { PayloadRushFx, payloadRushSound } from "../render/payloadRush.ts";
 import { TailPupFx, tailPupSound } from "../render/tailPup.ts";
 import { FeastFold } from "../render/feastFold.ts";
 import { DishRail, DishTells, dishBend, rotiferSkin } from "../render/dishThreatsFx.ts";
-import { bloomPlan } from "../render/bloomScale.ts";
+import { bloomPlan, passiveVignette } from "../render/bloomScale.ts";
 import { bloomStep } from "../render/bloomStep.ts";
 import {
   addBloom,
@@ -384,7 +384,10 @@ export class PlayScene extends Phaser.Scene {
       [0.03, 0.07],
       true,
     );
-    this.vignette = this.add.image(0, 0, "fx.vignette").setOrigin(0, 0);
+    this.vignette = this.add
+      .image(0, 0, "fx.vignette")
+      .setOrigin(0, 0)
+      .setVisible(passiveVignette(software));
     this.flashRect = this.add.image(0, 0, "fx.px").setOrigin(0, 0).setAlpha(0);
     this.edgeRect = this.add.image(0, 0, "fx.edge").setOrigin(0, 0).setAlpha(0);
     this.overlayLayer.add([this.vignette, this.edgeRect, this.flashRect]);

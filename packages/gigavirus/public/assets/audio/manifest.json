@@ -184,6 +184,30 @@
     "loop": false
   },
   {
+    "key": "sfx.lysogeny.plant",
+    "files": ["sfx.lysogeny.plant.ogg", "sfx.lysogeny.plant.mp3"],
+    "type": "sfx",
+    "volume": 0.51,
+    "variants": 2,
+    "loop": false
+  },
+  {
+    "key": "sfx.lysogeny.ripen",
+    "files": ["sfx.lysogeny.ripen.ogg", "sfx.lysogeny.ripen.mp3"],
+    "type": "sfx",
+    "volume": 0.84,
+    "variants": 1,
+    "loop": false
+  },
+  {
+    "key": "sfx.lysogeny.cash",
+    "files": ["sfx.lysogeny.cash.ogg", "sfx.lysogeny.cash.mp3"],
+    "type": "sfx",
+    "volume": 0.87,
+    "variants": 1,
+    "loop": false
+  },
+  {
     "key": "sfx.hive.send",
     "files": ["sfx.hive.send.ogg", "sfx.hive.send.mp3"],
     "type": "sfx",
