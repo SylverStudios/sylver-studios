@@ -85,7 +85,7 @@ interface Frame {
   marks: Array<Mark & { i: number }>;
 }
 
-function pulseScene(steps = 200) {
+function pulseScene(steps = 320) {
   const pool = new Pool();
   const unstage = pinUnstagedDish();
   const sim = new Sim({ seed: 7, stageId: "dish", view: PORTRAIT });

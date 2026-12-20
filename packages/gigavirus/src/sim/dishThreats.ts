@@ -2114,9 +2114,6 @@ export class DishThreats implements StageThreats, ThreatReader {
     a.qy = c.y + Math.sin(a.aim) * c.r * PULSE.mouth;
     c.telegraph = telling ? Math.max(0.001, a.fireAt - t) : 0;
     c.telegraphKind = telling ? PULSE_TELL : 0;
-    if (!telling) {
-      c.vortex = 1;
-    }
   }
 
   private planFor(

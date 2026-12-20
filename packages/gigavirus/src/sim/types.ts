@@ -300,7 +300,6 @@ export interface Creature {
   parentId: number;
   slot: number;
   phase: number;
-  vortex: number;
 }
 
 /** The one outcome a DASH contact resolves to: a Bond at the rim, a Lysis Wake pass to a proved landing, or a deflect. */

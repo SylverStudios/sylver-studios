@@ -9,8 +9,6 @@ import type { Creature } from "./types.ts";
  * `takeAsCaught` gives each its old value, so the replay still reaches the moment it was caught at.
  */
 export const CAUGHT_PICKS = {
-  seed3: ["twitch", "regen", "overdrive"],
-  seed34: ["flagella"],
   seed65: ["flagella"],
 } as const;
 

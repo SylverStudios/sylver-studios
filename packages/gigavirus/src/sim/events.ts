@@ -95,6 +95,8 @@ export type SimEvent =
       promised: "bond" | "pass" | "deflect";
     }
   | { type: "shrink"; id: number; x: number; y: number; amount: number; source: string }
+  /** A rotifer's inhale took a creature that reached its mouth: gone, worth nothing to anyone. */
+  | { type: "swallow"; id: number; by: number; species: string; x: number; y: number; r: number }
   | { type: "molt"; x: number; y: number; radius: number }
   | { type: "feverHeat"; heat: number; x: number; y: number }
   | { type: "tailFork"; x: number; y: number; targets: Array<{ id: number; x: number; y: number }> }

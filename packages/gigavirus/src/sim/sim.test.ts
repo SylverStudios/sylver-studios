@@ -1,11 +1,11 @@
-import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
 import { GIANT_ROUTE } from "./director.ts";
-import { DISPATCH, DishThreats, HELD_STICK } from "./dishThreats.ts";
+import { DISPATCH, HELD_STICK } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
-import { CAUGHT_PICKS, lysisAsCaught, takeAsCaught } from "./caughtCards.fixture.ts";
+import { lysisAsCaught } from "./caughtCards.fixture.ts";
 import { Sim } from "./sim.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
 import { STAGES, stageById } from "./stages.ts";
@@ -131,22 +131,12 @@ const PHONE_CONTROLS: ReadonlyArray<ViewZone> = [
 /** The draft pool a seed replay was recorded on, before Lytic Payload and Outgrowth Rush joined it. */
 const BEFORE_PAYLOAD_RUSH: ReadonlySet<string> = new Set(["payload", "rush"]);
 
-function phoneFlight(
-  sim: Sim,
-  until: number,
-  id: number,
-  each?: () => void,
-  caught?: Array<string>,
-): Array<number> {
+function phoneFlight(sim: Sim, until: number, id: number, each?: () => void): Array<number> {
   sim.setTouchInput(true);
   const alerts: Array<number> = [];
   while (sim.time < until && sim.phase !== "dead") {
     while (sim.pendingLevels > 0) {
-      if (caught) {
-        takeAsCaught(sim, caught);
-      } else {
-        sim.applyMutation(sim.rollDraft()[0].id);
-      }
+      sim.applyMutation(sim.rollDraft()[0].id);
       sim.consumeLevel();
     }
     sim.setView(viewFor(sim, 0.46));
@@ -174,54 +164,37 @@ function warned(sim: Sim, c: Creature): Creature {
   return c;
 }
 
-function atDecision(t: number): boolean {
-  return Math.abs(t - 104.833333) < dt / 2;
-}
-
-function seed3Replay(scaled: boolean) {
+/**
+ * A staged alert decision: a seen amoeba, a quarter over its nominal size, crossing her path while
+ * she swims down-left. `scaled` hands the gate its size-scaled velocity instead of its world one.
+ */
+function stagedAlert(scaled: boolean) {
   HELD_STICK.on = false;
-  const sim = new Sim({ seed: 3, stageId: "dish" });
-  const sizeSpeed = sim.sizeSpeed.bind(sim);
-  let k = 1;
-  vi.spyOn(sim, "sizeSpeed").mockImplementation((c) => {
-    if (c.id === 200 && k === 1 && atDecision(sim.time)) {
-      expect([c.vx, c.vy]).toEqual([expect.closeTo(-11.09794, 4), expect.closeTo(46.80528, 4)]);
-      c.x = -416.4071825985864;
-      c.y = -92.67654114876596;
-      k = sizeSpeed(c);
-    }
-    return sizeSpeed(c);
-  });
-  if (scaled) {
-    const admit = DishThreats.prototype.admitAlert;
-    const spy = vi.spyOn(DishThreats.prototype, "admitAlert").mockImplementation(function (
-      this: DishThreats,
-      c,
-      host,
-    ) {
-      if (c.id !== 200 || !atDecision(sim.time)) {
-        return admit.call(this, c, host);
-      }
-      const [vx, vy] = [c.vx, c.vy];
-      c.vx = vx / k;
-      c.vy = vy / k;
-      const out = admit.call(this, c, host);
-      c.vx = vx;
-      c.vy = vy;
-      return out;
-    });
-    onTestFinished(() => spy.mockRestore());
+  const sim = new Sim({ seed: 7, stageId: "dish" });
+  sim.clearCreatures();
+  sim.graceEnabled = false;
+  sim.setTouchInput(true);
+  sim.setPlayerRadius(30);
+  const at = { x: 0, y: 0, vx: -200, vy: 170 };
+  const from = { x: -200, y: 80, vx: 100, vy: 0 };
+  Object.assign(sim.player, at);
+  const c = sim.debugSpawn("amoeba", from.x, from.y, bodyRadius(SPECIES.amoeba) * 1.25);
+  Object.assign(c, { age: 10, vx: from.vx, vy: from.vy });
+  const view = { x: -300, y: -600, w: 600, h: 1200 };
+  const host = (time: number) => ({ ...sim.threatHost(), time, view, zones: [], progress: 0.5 });
+  const th = sim.threats!;
+  let t = 50;
+  for (; t < 50.8; t += dt) {
+    th.update(host(t), dt);
   }
-  const alerts = phoneFlight(
-    sim,
-    104.85,
-    200,
-    () => {
-      HELD_STICK.on = sim.time >= 104.833333 - 2 * dt;
-    },
-    [...CAUGHT_PICKS.seed3],
-  );
-  return { k, alerts: alerts.filter(atDecision) };
+  Object.assign(sim.player, at);
+  Object.assign(c, from);
+  const k = sim.sizeSpeed(c);
+  if (scaled) {
+    c.vx /= k;
+    c.vy /= k;
+  }
+  return { k, admitted: th.admitAlert(c, host(t)) };
 }
 
 describe("size rule", () => {
@@ -791,7 +764,6 @@ describe("spawn director", () => {
     for (let t = 0; t < 2.8; t += dt) {
       beside();
       rot.heading = Math.PI;
-      rot.vortex = 1;
       sim.setView(watch(sim, rot));
       sim.step(dt, idle);
       own.push(...sim.drainEvents().filter((e) => "id" in e && e.id === rot.id));
@@ -955,7 +927,7 @@ describe("spawn director", () => {
     expect(sim.sizeSpeed(needle)).toBe(1);
   });
 
-  it("shows the alert gate a hunter's world velocity, not its scaled one: SLOP-19's natural seed 326", () => {
+  it("shows the alert gate a hunter's world velocity, not its scaled one: SLOP-19's natural flight, seed 314", () => {
     onTestFinished(pinUnstagedDish());
     CALM.on = false;
     onTestFinished(() => {
@@ -975,25 +947,25 @@ describe("spawn director", () => {
       pace.gains = gains;
       dishStage.feedGrowthScale = scale;
     });
-    const sim = new Sim({ seed: 326, stageId: "dish", blocked: BEFORE_PAYLOAD_RUSH });
+    const sim = new Sim({ seed: 314, stageId: "dish", blocked: BEFORE_PAYLOAD_RUSH });
     lysisAsCaught(sim);
     let k = 1;
     HELD_STICK.on = false;
     onTestFinished(() => {
       HELD_STICK.on = true;
     });
-    const alerts = phoneFlight(sim, 103.65, 336, () => {
-      HELD_STICK.on = sim.time >= 103.6 - 2 * dt;
-      const c = sim.creatureById(336);
-      if (c && Math.abs(sim.time - (103.6 - dt)) < dt / 2) {
+    const alerts = phoneFlight(sim, 54.2833, 209, () => {
+      HELD_STICK.on = sim.time >= 54.2333 - 2 * dt;
+      const c = sim.creatureById(209);
+      if (c && Math.abs(sim.time - (54.2333 - dt)) < dt / 2) {
         k = sim.sizeSpeed(c);
       }
     });
     expect(k).toBeLessThan(0.93);
-    expect(alerts[0]).toBeCloseTo(103.6, 3);
+    expect(alerts[0]).toBeCloseTo(54.2333, 3);
   });
 
-  it("refuses an alert the exit proof fails at world velocity: SLOP-19's staged seed 3", () => {
+  it("refuses an alert the exit proof fails at world velocity, which its scaled velocity would pass", () => {
     onTestFinished(pinUnstagedDish());
     CALM.on = false;
     onTestFinished(() => {
@@ -1015,12 +987,12 @@ describe("spawn director", () => {
       pace.gains = gains;
       dishStage.feedGrowthScale = scale;
     });
-    const world = seed3Replay(false);
-    expect(world.k).toBeCloseTo(1.077195, 5);
-    expect(world.alerts).toEqual([]);
-    const scaled = seed3Replay(true);
-    expect(scaled.k).toBeCloseTo(1.077195, 5);
-    expect(scaled.alerts).toHaveLength(1);
+    const world = stagedAlert(false);
+    expect(world.k).toBeGreaterThan(1.05);
+    expect(world.admitted).toBe(false);
+    const scaled = stagedAlert(true);
+    expect(scaled.k).toBe(world.k);
+    expect(scaled.admitted).toBe(true);
   });
 
   it("opens the Dish with its resident giants placed off screen and apart", () => {
