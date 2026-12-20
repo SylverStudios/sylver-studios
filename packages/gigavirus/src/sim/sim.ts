@@ -2193,10 +2193,7 @@ export class Sim {
       if (isApex(c.species) || !touchesView(this.view, c.x, c.y, c.r)) {
         continue;
       }
-      if (
-        len(c.x - m.x, c.y - m.y) < rot.r * PULSE.gulp + c.r ||
-        len(c.x - rot.x, c.y - rot.y) < rot.r
-      ) {
+      if (len(c.x - m.x, c.y - m.y) < rot.r * PULSE.gulp + c.r) {
         this.emit({
           type: "swallow",
           id: c.id,

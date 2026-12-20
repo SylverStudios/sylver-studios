@@ -309,10 +309,10 @@ describe("Lytic Payload never cancels a commitment", () => {
     expect(run.events.some((e) => e.type === "hit")).toBe(true);
   }, 30_000);
 
-  it("leaves seed 7's telling Rotifer to lock and fire (SLOP-19's replay)", () => {
-    const run = replay(7, 160.05 + 1.6, 569);
+  it("leaves seed 60's locked Rotifer to fire (SLOP-19's replay)", () => {
+    const run = replay(60, 111.6 + 1.6, 300);
     expect(run.midAttack).toBe(0);
-    expect(run.touched).not.toContain(569);
+    expect(run.touched).not.toContain(300);
     expect(run.events.map((e) => e.type)).toEqual(
       expect.arrayContaining(["dishTell", "attackLock", "dishFire"]),
     );

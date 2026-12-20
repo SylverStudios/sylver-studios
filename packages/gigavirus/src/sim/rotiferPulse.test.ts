@@ -869,6 +869,24 @@ describe("Rotifer pulse read and force", () => {
     }
   });
 
+  it("swallows nothing through the back of its body: food behind it stays and slides out to the rim", () => {
+    const s = scene();
+    const food = s.sim.debugSpawn("coccus", 200, -400, 6);
+    food.age = 10;
+    s.keep.add(food);
+    const id = food.id;
+    const run = replay(s, 200, (k) => {
+      if (k === 40) {
+        Object.assign(food, { x: 6, y: -240, vx: 0, vy: 0 });
+      }
+      return { moveX: 0, moveY: 1 };
+    });
+    expect(run.fired).toBe(true);
+    expect(run.swallowed).toEqual([]);
+    expect(s.sim.creatureById(id)).toBe(food);
+    expect(len(food.x - s.rot.x, food.y - s.rot.y)).toBeGreaterThanOrEqual(s.rot.r - 1e-6);
+  });
+
   it("adds no ambient pull from another rotifer before, during or after the inhale", () => {
     const s = scene();
     const side = rotifer(s.sim, 200, 0, Math.PI);
