@@ -40,3 +40,23 @@ An early tap leaves the key hollow and reinforces **Wait**. A single stray tap i
 Switching tabs pauses the fight. On return, two pickup ticks play while the arena is still paused, then the score continues on the same eighth-note grid. With sound off, the two pickup lights provide the same warning.
 
 `night-sprites.js` is the project’s original pixel kit (SLOP-39); `night-score.js` is its original Web Audio score (SLOP-40). The export inlines both.
+
+### Tank percussion study
+
+Open [tank/tank.html](tank/tank.html) directly for the separate tank-only experiment. The original game above is still available. The Cantor and Archer are bots in the study; no extra player inputs are needed.
+
+| Kit            | Q             | W               | Repeating phrase after beat 1       |
+| -------------- | ------------- | --------------- | ----------------------------------- |
+| Sword & Shield | Sword thump   | Shield rim      | 2 W · 3 Q · 4 W                     |
+| Twin Maces     | Left low mace | Right high mace | 2 W · 2& Q · rest on 3 · 4 Q · 4& W |
+
+- **Beat 1:** choose **Q Press** for double strike damage or **W Brace** for 75% less incoming damage until the next bar. Missing 1 leaves neither stance but does not affect later notes.
+- **Battle calls:** the lower strip shows the next bar's notes and events before the boundary. The Cantor buffs on 2 and the Archer exposes the boss on 4. On a charge, dashed **Q Break** can replace **W** on 2, cancel the blow and expose the boss. Break cools down for one full bar; the regular W is still playable. On a slam, brace ahead of the contact beat. The charge begins at its marked beat; damage waits briefly for the late input window to close.
+- **Hear & try groove** loops the selected kit over the original ensemble with a quiet guide part. Q/W also audition the individual timbres in setup. Esc returns to setup; the pads below the score duplicate the keys.
+
+```sh
+node downbeat/tank/build.mjs
+node --test downbeat/tank/core.test.mjs downbeat/tank/browser.test.mjs
+```
+
+The browser test accepts `CHROMIUM_BIN` and optionally `DOWNBEAT_TANK_SCREENSHOTS`.
