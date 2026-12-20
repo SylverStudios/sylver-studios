@@ -60,3 +60,24 @@ node --test downbeat/tank/core.test.mjs downbeat/tank/browser.test.mjs
 ```
 
 The browser test accepts `CHROMIUM_BIN` and optionally `DOWNBEAT_TANK_SCREENSHOTS`.
+
+### Rolling revision
+
+Open [tank/tank-rolling.html](tank/tank-rolling.html) offline. The previous fixed-score `tank.html` remains separate. Pick a speed before battle or rehearsal: **80 BPM** (default), **96 BPM**, or **116 BPM**. The score rolls toward a fixed line and keeps an entire upcoming bar visible.
+
+| Key           | Action                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q / W         | Play the shown hand. The ordinary Q on beat 1 never changes stance. Sword & Shield: sword/rim. Twin Maces: low left/high right.                                  |
+| E             | Instead of Q on beat 1, switch to the indicated Attack or Brace stance. It stays active until switched again.                                                    |
+| R             | Instead of Q on beat 1, play the previewed fill. It trades cover for ×3 damage, automatically returns to your stance after one bar, and cools for two full bars. |
+| Dashed Q on 2 | Instead of W during a charge, interrupt and expose the boss.                                                                                                     |
+| Esc           | Return to setup.                                                                                                                                                 |
+
+Attack and Brace still mean ×2 strike damage and 75% cover respectively. A cymbal marks E/R and the hats and supporting drums change with the state. Missing the one or an optional activation leaves the later notes and clock intact.
+
+```sh
+node downbeat/tank/rolling/build.mjs
+node --test downbeat/tank/rolling/core.test.mjs downbeat/tank/rolling/browser.test.mjs
+```
+
+Set `DOWNBEAT_ROLLING_SCREENSHOTS` to a scratch output folder for desktop and phone captures.
