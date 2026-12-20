@@ -494,7 +494,7 @@ describe("Dish body-read attacks", () => {
     },
   );
 
-  it("cancel seed 27's bow 168, under the right thumb on the step that would fire it", () => {
+  it("cancel seed 116's bow 181, under a thumb on the step that would fire it", () => {
     onTestFinished(pinUnstagedDish());
     CALM.on = false;
     onTestFinished(() => {
@@ -514,13 +514,13 @@ describe("Dish body-read attacks", () => {
     dishStage.feedGrowthScale = undefined;
     try {
       playDish(
-        27,
-        79,
+        116,
+        55,
         (sim) => {
           for (const e of sim.drainEvents()) {
             if (
               (e.type === "dishTell" || e.type === "dishFire" || e.type === "tellCancel") &&
-              e.id === 168
+              e.id === 181
             ) {
               seen.push(
                 `${e.type === "tellCancel" ? e.type : `${e.type} ${e.kind}`} ${sim.time.toFixed(3)}`,
@@ -537,7 +537,7 @@ describe("Dish body-read attacks", () => {
       DISPATCH.on = true;
       GIANT_ROUTE.on = true;
     }
-    expect(seen.slice(-2)).toEqual(["dishTell bow 77.083", "tellCancel 77.950"]);
+    expect(seen.slice(-2)).toEqual(["dishTell bow 53.133", "tellCancel 53.983"]);
   });
 
   it("cancel an unfired attack when its owner turns edible", () => {
@@ -1231,11 +1231,12 @@ describe("Inhale keep-winding", () => {
 });
 
 /**
- * SLOP-19's seed-34 phone replay: the skill-1 bot sampled on ticks 1, 10, 19, ... and held
- * between, lunge off, first card each level, at the Dish's growth and prey it was caught at. Exit proofs hold her heading at her pace until
- * `stickFrom`, then the stick she holds. Returns the ticks Vibrio 223 opened a fan on.
+ * SLOP-19's phone replay: the skill-1 bot sampled on ticks 1, 10, 19, ... and held between,
+ * lunge off, first card each level, at the Dish's growth and prey it was caught at. Exit proofs
+ * hold her heading at her pace until `stickFrom`, then the stick she holds. Returns the ticks
+ * Vibrio `id` opened a fan on.
  */
-function seed34Fans(stickFrom: number): Array<number> {
+function phoneFans(seed: number, id: number, stickFrom: number, ticks: number): Array<number> {
   const dish = stageById("dish");
   const scale = dish.feedGrowthScale;
   const pace = dish.feedPace!;
@@ -1248,7 +1249,7 @@ function seed34Fans(stickFrom: number): Array<number> {
     pace.gains = gains;
     CALM.on = true;
   });
-  const sim = new Sim({ seed: 34, stageId: "dish" });
+  const sim = new Sim({ seed, stageId: "dish" });
   sim.setTouchInput(true);
   HELD_STICK.on = false;
   onTestFinished(() => {
@@ -1256,10 +1257,9 @@ function seed34Fans(stickFrom: number): Array<number> {
   });
   let input: SimInput = { moveX: 0, moveY: 0, lunge: false };
   const fans: Array<number> = [];
-  const caught = [...CAUGHT_PICKS.seed34];
-  for (let tick = 1; tick <= 6720 && sim.player.alive; tick++) {
+  for (let tick = 1; tick <= ticks && sim.player.alive; tick++) {
     while (sim.pendingLevels > 0) {
-      takeAsCaught(sim, caught);
+      sim.applyMutation(sim.rollDraft()[0].id);
       sim.consumeLevel();
     }
     sim.setView(viewFor(sim, 0.46));
@@ -1270,7 +1270,7 @@ function seed34Fans(stickFrom: number): Array<number> {
     HELD_STICK.on = tick >= stickFrom;
     sim.step(dt, input);
     for (const e of sim.drainEvents()) {
-      if (e.type === "dishTell" && e.id === 223 && e.kind === "fan") {
+      if (e.type === "dishTell" && e.kind === "fan" && e.id === id) {
         fans.push(tick);
       }
     }
@@ -1329,11 +1329,11 @@ function slop22Fans(
 }
 
 describe("Dish exit proofs hold the stick", () => {
-  it("opens no fan for Vibrio 223 at 111.95 s on seed 34, where the held stick runs into incumbent Vibrio 280", () => {
+  it("opens no fan for Vibrio 80 at tick 815 on seed 57 once the proof holds the stick", () => {
     onTestFinished(pinUnstagedDish());
     expect(HELD_STICK.on).toBe(true);
-    expect(seed34Fans(Number.POSITIVE_INFINITY)).toContain(6717);
-    expect(seed34Fans(6717)).not.toContain(6717);
+    expect(phoneFans(57, 80, Number.POSITIVE_INFINITY, 820)).toContain(815);
+    expect(phoneFans(57, 80, 815, 820)).not.toContain(815);
   });
 
   it("opens no fan for Vibrio 188 on SLOP-22's seed 196 at 66.15 s, where her held stick runs into its own body", () => {
@@ -1342,17 +1342,17 @@ describe("Dish exit proofs hold the stick", () => {
     expect(fans.filter((t) => Math.abs(t - 66.15) < dt)).toEqual([]);
   });
 
-  it("opens no fan for Vibrio 163 on SLOP-22's seed 65 at 35.25 s, which only the velocity proof let through", () => {
+  it("opens no fan for Vibrio 167 on SLOP-22's seed 65 at 36.867 s, which only the velocity proof let through", () => {
     onTestFinished(pinUnstagedDish());
     expect(
-      slop22Fans(65, 35.4, 163, [...CAUGHT_PICKS.seed65]).filter((t) => Math.abs(t - 35.25) < dt),
+      slop22Fans(65, 37, 167, [...CAUGHT_PICKS.seed65]).filter((t) => Math.abs(t - 36.867) < dt),
     ).toEqual([]);
     HELD_STICK.on = false;
     onTestFinished(() => {
       HELD_STICK.on = true;
     });
     expect(
-      slop22Fans(65, 35.4, 163, [...CAUGHT_PICKS.seed65]).filter((t) => Math.abs(t - 35.25) < dt),
+      slop22Fans(65, 37, 167, [...CAUGHT_PICKS.seed65]).filter((t) => Math.abs(t - 36.867) < dt),
     ).toHaveLength(1);
   });
 });

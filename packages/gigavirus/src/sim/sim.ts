@@ -18,7 +18,7 @@ import {
   gateOf,
   isHunter,
 } from "./director.ts";
-import { DISH_PRESSURE, chaseSpeed, dishCap, vortexRange } from "./dishPressure.ts";
+import { DISH_PRESSURE, chaseSpeed, dishCap } from "./dishPressure.ts";
 import { DishThreats, reversalOf } from "./dishThreats.ts";
 import { veinAttack } from "./veinBehaviors.ts";
 import { veinExitClear, veinReact, veinRouteTaken } from "./veinExit.ts";
@@ -255,7 +255,6 @@ function blankCreature(species: SpeciesDef): Creature {
     parentId: 0,
     slot: 0,
     phase: 0,
-    vortex: 0,
   };
 }
 const SPILL_PICKUP_DELAY = 0.55;
@@ -387,9 +386,8 @@ export class Sim {
   readonly pulseFlow: Vec2 = { x: 0, y: 0 };
   private scaledBody: Creature | null = null;
   private scaledK = 1;
-  /** The rotifer whose inhale last fed `pulseFlow`, and the one whose vortex pulls the player this step. */
+  /** The rotifer whose inhale last fed `pulseFlow`. */
   private pulseFrom = 0;
-  private vortexFrom = 0;
   private touchInput = false;
   private readonly flowTmp: Vec2 = { x: 0, y: 0 };
   private levelOffset = 0;
@@ -1984,8 +1982,46 @@ export class Sim {
         const pulse = this.threats?.pull(c, this.time);
         if (pulse) {
           this.applyPulse(c, pulse.aim, pulse.prey, dt);
-        } else if (c.vortex > 0.05 && !this.director.harmless(c) && !this.awaitsCard(c)) {
-          this.applyVortex(c, dt);
+        }
+      }
+    }
+    if (this.phase === "feed") {
+      this.clearRotiferBodies();
+    }
+  }
+
+  /** Nothing rests inside a rotifer: the smaller of a rotifer and a body overlapping its middle slides out to the larger one's rim. */
+  private clearRotiferBodies(): void {
+    for (const rot of this.creatures) {
+      if (!rot.alive || rot.species.behavior !== "vortex") {
+        continue;
+      }
+      for (const o of this.creatures) {
+        if (
+          !o.alive ||
+          o === rot ||
+          o.species.hazard ||
+          isBossPart(o.species) ||
+          isApex(o.species)
+        ) {
+          continue;
+        }
+        const rim = Math.max(rot.r, o.r);
+        const dx = o.x - rot.x;
+        const dy = o.y - rot.y;
+        const d = len(dx, dy);
+        if (d >= rim) {
+          continue;
+        }
+        const nx = d > 1e-6 ? dx / d : Math.cos(rot.heading + Math.PI);
+        const ny = d > 1e-6 ? dy / d : Math.sin(rot.heading + Math.PI);
+        const [moved, still, sign] = o.r < rot.r ? [o, rot, 1] : [rot, o, -1];
+        moved.x = still.x + nx * sign * rim;
+        moved.y = still.y + ny * sign * rim;
+        const inward = (moved.vx * nx + moved.vy * ny) * sign;
+        if (inward < 0) {
+          moved.vx -= nx * sign * inward;
+          moved.vy -= ny * sign * inward;
         }
       }
     }
@@ -1999,7 +2035,7 @@ export class Sim {
     }
   }
 
-  /** The rotifer whose inhale or vortex moved the player this step, or 0. */
+  /** The rotifer whose inhale moved the player this step, or 0. */
   pulledBy(): number {
     return this.pullOnPlayer()?.pullBy ?? 0;
   }
@@ -2129,76 +2165,16 @@ export class Sim {
     const p = this.player;
     PULSE_PULL.x = 0;
     PULSE_PULL.y = 0;
-    this.vortexFrom = 0;
     const live = p.alive && this.phase !== "dead" && this.graceRadius() <= 0;
     const cut = this.threats?.takeFlowCut() ?? false;
-    const pulsing = live && this.pulsePlayer();
+    if (live) {
+      this.pulsePlayer();
+    }
     if (p.lungeActive > 0 || cut) {
       this.pulseFlow.x = 0;
       this.pulseFlow.y = 0;
     } else {
       stepPulseFlow(this.pulseFlow, PULSE_PULL.x, PULSE_PULL.y, dt, this.topSpeed());
-    }
-    if (!live || pulsing) {
-      return;
-    }
-    const edible = this.edibleRadius();
-    let strongest = 0;
-    for (const rot of this.creatures) {
-      if (!rot.alive || rot.species.behavior !== "vortex" || rot.r < edible || p.r >= rot.r) {
-        continue;
-      }
-      if (
-        rot.vortex <= 0.05 ||
-        this.director.harmless(rot) ||
-        this.awaitsCard(rot) ||
-        this.threats?.pull(rot, this.time)
-      ) {
-        continue;
-      }
-      const range = vortexRange(rot);
-      const mx = rot.x + Math.cos(rot.heading) * rot.r * 0.85;
-      const my = rot.y + Math.sin(rot.heading) * rot.r * 0.85;
-      const dx = mx - p.x;
-      const dy = my - p.y;
-      const d = len(dx, dy);
-      if (d < range && d > 1) {
-        const f =
-          DISH_PRESSURE.pullStrength *
-          rot.vortex *
-          DISH_PRESSURE.pullPlayer *
-          (1 - d / range) *
-          (0.55 + 0.45 * (1 - p.r / rot.r));
-        p.vx += (dx / d) * f * dt;
-        p.vy += (dy / d) * f * dt;
-        if (f > strongest) {
-          strongest = f;
-          this.vortexFrom = rot.id;
-        }
-      }
-    }
-  }
-
-  private applyVortex(rot: Creature, dt: number): void {
-    const range = vortexRange(rot);
-    const strength = DISH_PRESSURE.pullStrength * rot.vortex;
-    const mx = rot.x + Math.cos(rot.heading) * rot.r * 0.85;
-    const my = rot.y + Math.sin(rot.heading) * rot.r * 0.85;
-    for (const c of this.creatures) {
-      if (!c.alive || c === rot || c.r >= rot.r * 0.7 || isBossPart(c.species)) {
-        continue;
-      }
-      if (isApex(c.species)) {
-        continue;
-      }
-      const dx = mx - c.x;
-      const dy = my - c.y;
-      const d = len(dx, dy);
-      if (d < range && d > rot.r * 0.3) {
-        const f = strength * 1.2 * (1 - d / range);
-        c.vx += (dx / d) * f * dt;
-        c.vy += (dy / d) * f * dt;
-      }
     }
   }
 
@@ -2217,12 +2193,22 @@ export class Sim {
       if (isApex(c.species) || !touchesView(this.view, c.x, c.y, c.r)) {
         continue;
       }
+      if (len(c.x - m.x, c.y - m.y) < rot.r * PULSE.gulp + c.r) {
+        this.emit({
+          type: "swallow",
+          id: c.id,
+          by: rot.id,
+          species: c.species.id,
+          x: c.x,
+          y: c.y,
+          r: c.r,
+        });
+        this.despawn(c);
+        continue;
+      }
       coneAccel(m.x, m.y, aim, reach, c.x, c.y, strength, PULSE_PULL);
       c.vx += PULSE_PULL.x * dt;
       c.vy += PULSE_PULL.y * dt;
-    }
-    if (rot.vortex > 0.05) {
-      this.applyVortex(rot, dt);
     }
   }
 
@@ -2548,12 +2534,12 @@ export class Sim {
   }
 
   /**
-   * What else is moving the player as she is hit, for telemetry: a rotifer's inhale (its flow),
-   * a rotifer's vortex (folded into her own velocity), or a current. `pullVx`/`pullVy` is the
+   * What else is moving the player as she is hit, for telemetry: a rotifer's inhale (its flow)
+   * or a current. `pullVx`/`pullVy` is the
    * displacement on top of her own velocity.
    */
   private pullOnPlayer(): {
-    pull: "inhale" | "vortex" | "current";
+    pull: "inhale" | "current";
     pullBy?: number;
     pullVx: number;
     pullVy: number;
@@ -2563,9 +2549,6 @@ export class Sim {
     const flow = { pullVx: f.x + d.x, pullVy: f.y + d.y };
     if (this.pulseFrom > 0 && len(f.x, f.y) >= PULL_FELT) {
       return { pull: "inhale", pullBy: this.pulseFrom, ...flow };
-    }
-    if (this.vortexFrom > 0) {
-      return { pull: "vortex", pullBy: this.vortexFrom, ...flow };
     }
     if (len(d.x, d.y) >= PULL_FELT) {
       return { pull: "current", ...flow };
@@ -5915,7 +5898,6 @@ export class Sim {
     c.shotLife = 0;
     c.parentId = 0;
     c.slot = 0;
-    c.vortex = 0;
     initBehaviorState(c, rng, this.arenaR);
     this.creatures.push(c);
     this.byId.set(c.id, c);

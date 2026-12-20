@@ -897,11 +897,11 @@ function jitteryPrey<T>(f: () => T): T {
 }
 
 describe("telemetry tracker", () => {
-  const flight = jitteryPrey(() => fly(4, 150, { track: true }));
+  const flight = jitteryPrey(() => fly(6, 150, { track: true }));
   const rows = flight.rows;
 
   it("leaves the sim's event stream exactly as it was", () => {
-    const plain = jitteryPrey(() => fly(4, 150, { track: false }));
+    const plain = jitteryPrey(() => fly(6, 150, { track: false }));
     expect(plain.stream).toEqual(flight.stream);
   });
 
@@ -1492,11 +1492,11 @@ describe("telemetry boss fight", () => {
         by: amoeba.id,
         atk: "contact",
         atkId: null,
-        closeIn: 0,
         pull: "inhale",
         pullBy: rot.id,
         pullAtkId: 1,
       });
+      expect(Math.abs(Number(hit?.closeIn))).toBe(0);
       expect(Number(hit?.pullSpd)).toBeGreaterThan(100);
       expect(Number(hit?.pullClose)).toBeGreaterThan(50);
       const inhale = of(rows, "attack")[0];

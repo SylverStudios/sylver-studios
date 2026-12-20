@@ -1056,13 +1056,17 @@ export class PlayScene extends Phaser.Scene {
     const p = this.sim.player;
     let best = 0;
     for (const c of this.sim.creatures) {
-      if (!c.alive || c.species.behavior !== "vortex" || c.vortex < 0.05 || c.edible) {
+      if (!c.alive || c.species.behavior !== "vortex" || c.edible) {
+        continue;
+      }
+      const pull = this.sim.threats?.pull(c, this.sim.time);
+      if (!pull?.live) {
         continue;
       }
       const range = vortexRange(c);
       const d = Math.hypot(c.x - p.x, c.y - p.y);
       if (d < range * 1.4) {
-        best = Math.max(best, (1 - d / (range * 1.4)) * c.vortex);
+        best = Math.max(best, (1 - d / (range * 1.4)) * pull.player);
       }
     }
     services.audio.setLoop("sfx.vortex", run.paused ? 0 : best * 0.8);
@@ -1467,6 +1471,33 @@ export class PlayScene extends Phaser.Scene {
         this.camDir.addTrauma(0.2);
         this.hitStop(30);
         break;
+      case "swallow": {
+        const mouth = { x: e.x, y: e.y };
+        const track = () => {
+          const c = this.sim.creatureById(e.by);
+          if (c?.alive) {
+            mouth.x = c.x + Math.cos(c.heading) * c.r * PULSE.mouth;
+            mouth.y = c.y + Math.sin(c.heading) * c.r * PULSE.mouth;
+          }
+          return mouth;
+        };
+        track();
+        this.creatures.eaten(e.id, track);
+        this.particles.burst(
+          mouth.x,
+          mouth.y,
+          6,
+          this.colorsOf(e.species),
+          50 + e.r * 4,
+          Math.max(1.5, e.r * 0.22),
+          0.35,
+          {
+            drag: 4,
+          },
+        );
+        services.audio.play("sfx.eat", { rate: 0.55, volume: 0.5 });
+        break;
+      }
       case "shrink": {
         if (e.amount >= 1) {
           this.creatures.dissolve(e.id);

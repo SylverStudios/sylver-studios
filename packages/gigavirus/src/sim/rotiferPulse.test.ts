@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, onTestFinished } from "vite-plus/test";
 import { coverZones } from "../game/ui/coverZones.ts";
 import { Director } from "./director.ts";
-import { DISH_PRESSURE, setDishPressure } from "./dishPressure.ts";
+import { DISH_PRESSURE } from "./dishPressure.ts";
 import type { ThreatHost } from "./dishThreats.ts";
 import type { SimEvent } from "./events.ts";
 import { len, wrapAngle } from "./math.ts";
@@ -88,22 +88,15 @@ function tells(events: ReadonlyArray<SimEvent & { at: number }>): Array<number> 
   return events.flatMap((e) => (e.type === "dishTell" && e.kind === "inhale" ? [e.at] : []));
 }
 
-function passive(scale: number) {
-  const before = DISH_PRESSURE.pullPlayer;
-  setDishPressure({ pullPlayer: scale });
-  try {
-    const sim = quiet();
-    const rot = rotifer(sim, 150, 0, Math.PI);
-    rot.vortex = 1;
-    const food = sim.debugSpawn("coccus", 40, 40, 8);
-    food.age = 10;
-    food.vx = 0;
-    food.vy = 0;
-    sim.step(dt, idle);
-    return { player: sim.player.vx, food: food.vx };
-  } finally {
-    setDishPressure({ pullPlayer: before });
-  }
+function passive() {
+  const sim = quiet();
+  const rot = rotifer(sim, 150, 0, Math.PI);
+  const food = sim.debugSpawn("coccus", 40, 40, 8);
+  food.age = 10;
+  food.vx = 0;
+  food.vy = 0;
+  sim.step(dt, idle);
+  return { player: sim.player.vx, food: food.vx, rot };
 }
 
 function zoneAt(x: number, y: number): ViewZone {
@@ -321,15 +314,23 @@ function pullGain(shift: number) {
 }
 
 describe("Rotifer pulse", () => {
-  it("pulls the swimmer at 0.15x the old passive strength while food keeps streaming", () => {
-    const none = passive(0);
-    const old = passive(1);
-    const now = passive(DISH_PRESSURE.pullPlayer);
-    expect(DISH_PRESSURE.pullPlayer).toBe(0.15);
-    expect(old.player - none.player).toBeGreaterThan(0);
-    expect((now.player - none.player) / (old.player - none.player)).toBeCloseTo(0.15, 5);
-    expect(now.food).toBeCloseTo(old.food, 9);
-    expect(now.food).toBeGreaterThan(0);
+  it("pulls nothing outside an inhale: neither the swimmer nor food drifts toward an idle rotifer", () => {
+    const now = passive();
+    expect(now.player).toBe(0);
+    expect(now.food).toBeLessThanOrEqual(0);
+    expect(DISH_PRESSURE).not.toHaveProperty("pullPlayer");
+  });
+
+  it("lets nothing rest inside a rotifer: a smaller body in its middle slides out to its rim", () => {
+    const sim = quiet();
+    const rot = rotifer(sim, 150, 0, Math.PI);
+    const food = sim.debugSpawn("coccus", 160, 5, 8);
+    food.age = 10;
+    const amoeba = sim.debugSpawn("amoeba", 140, -10, 40);
+    amoeba.age = 10;
+    sim.step(dt, idle);
+    expect(len(food.x - rot.x, food.y - rot.y)).toBeGreaterThanOrEqual(rot.r - 1e-6);
+    expect(len(amoeba.x - rot.x, amoeba.y - rot.y)).toBeGreaterThanOrEqual(rot.r - 1e-6);
   });
 
   it("patrols at 45 instead of 24", () => {
@@ -358,7 +359,7 @@ describe("Rotifer pulse", () => {
     }
   });
 
-  it("draws only through a fixed +-32 degree cone that tapers at its edge and ends at 4.9 radii", () => {
+  it("draws only through a fixed +-48 degree cone that tapers at its edge and ends at 4.9 radii", () => {
     const out = { x: 0, y: 0 };
     const reach = 4.9 * 60;
     const at = (deg: number, d: number) => {
@@ -367,9 +368,10 @@ describe("Rotifer pulse", () => {
     };
     expect(at(0, 100)).toBeCloseTo(100, 6);
     expect(at(15, 100)).toBeCloseTo(100, 6);
-    expect(at(28, 100)).toBeGreaterThan(0);
-    expect(at(28, 100)).toBeLessThan(at(20, 100));
-    expect(at(32.5, 100)).toBe(0);
+    expect(at(30, 100)).toBeCloseTo(100, 6);
+    expect(at(42, 100)).toBeGreaterThan(0);
+    expect(at(42, 100)).toBeLessThan(at(35, 100));
+    expect(at(48.5, 100)).toBe(0);
     expect(at(90, 100)).toBe(0);
     expect(at(0, reach + 1)).toBe(0);
     expect(at(0, reach * 0.95)).toBeLessThan(100);
@@ -531,9 +533,8 @@ describe("Rotifer pulse", () => {
   it("bends a held-key crossing with a current that steering grip does not cancel", () => {
     const mid = heldDeflection(0.6);
     const inner = heldDeflection(0.3);
-    expect(mid).toBeGreaterThanOrEqual(0.75);
+    expect(mid).toBeGreaterThanOrEqual(2.5);
     expect(inner).toBeGreaterThanOrEqual(1.9);
-    expect(inner).toBeGreaterThan(mid);
   });
 
   it("kills the current the moment the swimmer DASHes", () => {
@@ -604,6 +605,7 @@ interface Replay {
   fired: boolean;
   cancels: Array<string>;
   locks: number;
+  swallowed: Array<number>;
 }
 
 interface Scene {
@@ -644,6 +646,7 @@ function replay(
   let fired = false;
   const cancels: Array<string> = [];
   let locks = 0;
+  const swallowed: Array<number> = [];
   for (let i = 0; i < steps; i++) {
     let input: SimInput = { moveX: 0, moveY: 0, lunge: false };
     if (told < 0) {
@@ -671,6 +674,9 @@ function replay(
       if (e.type === "attackLock" && e.id === rot.id) {
         locks++;
       }
+      if (e.type === "swallow" && e.by === rot.id) {
+        swallowed.push(e.id);
+      }
     }
     const tv = th.tellOf(rot, sim.time);
     const pull = th.pull(rot, sim.time);
@@ -688,7 +694,7 @@ function replay(
       py: p.y,
     });
   }
-  return { frames, told, fired, cancels, locks };
+  return { frames, told, fired, cancels, locks, swallowed };
 }
 
 describe("Rotifer pulse read and force", () => {
@@ -819,12 +825,73 @@ describe("Rotifer pulse read and force", () => {
     }
   });
 
-  it("replaces the ambient pull instead of adding to it", () => {
+  it("swallows food that reaches its mouth during the inhale: gone, worth nothing, and the rotifer does not grow", () => {
+    const s = scene();
+    const food = s.sim.debugSpawn("coccus", 8, -110, 6);
+    food.age = 10;
+    s.keep.add(food);
+    const rotR = s.rot.r;
+    const mass = s.sim.player.mass;
+    const score = s.sim.score;
+    const id = food.id;
+    const run = replay(s, 200, () => ({ moveX: 0, moveY: 1 }));
+    expect(run.fired).toBe(true);
+    expect(s.sim.creatureById(id)).toBeUndefined();
+    expect(s.rot.r).toBe(rotR);
+    expect(s.sim.player.mass).toBeLessThanOrEqual(mass);
+    expect(s.sim.score).toBe(score);
+    expect(run.swallowed).toEqual([id]);
+  });
+
+  it("holds a swimmer who swims straight away from inside the strong zone roughly in place; a sidestep leaves the cone", () => {
+    const away = scene(30, 55, -130);
+    const top = away.sim.topSpeed();
+    const held = replay(away, 200, () => ({ moveX: 0, moveY: 1 }));
+    const sweep = held.frames.filter((f) => f.phase === "sweep");
+    expect(held.fired).toBe(true);
+    expect(sweep.length).toBeGreaterThan(80);
+    const m = mouthOf(away.rot, sweep[0].aim!, { x: 0, y: 0 });
+    expect(len(sweep[0].px - m.x, sweep[0].py - m.y)).toBeLessThan(
+      pulseReach(away.rot) * PULSE.fadeFrom,
+    );
+    const gained = sweep.at(-1)!.py - sweep[0].py;
+    expect(gained).toBeLessThan(top * PULSE.pull * 0.25);
+    const side = scene(30, 55, -130);
+    const out = replay(side, 200, () => ({ moveX: 1, moveY: 0 }));
+    const last = out.frames.filter((f) => f.phase === "sweep").at(-1)!;
+    const sm = mouthOf(side.rot, last.aim!, { x: 0, y: 0 });
+    expect(out.fired).toBe(true);
+    expect(coneWeight(sm.x, sm.y, last.aim!, pulseReach(side.rot), last.px, last.py)).toBe(0);
+    for (const f of out.frames) {
+      expect(len(f.px - side.rot.x, f.py - side.rot.y)).toBeGreaterThan(
+        side.rot.r + side.sim.player.r,
+      );
+    }
+  });
+
+  it("swallows nothing through the back of its body: food behind it stays and slides out to the rim", () => {
+    const s = scene();
+    const food = s.sim.debugSpawn("coccus", 200, -400, 6);
+    food.age = 10;
+    s.keep.add(food);
+    const id = food.id;
+    const run = replay(s, 200, (k) => {
+      if (k === 40) {
+        Object.assign(food, { x: 6, y: -240, vx: 0, vy: 0 });
+      }
+      return { moveX: 0, moveY: 1 };
+    });
+    expect(run.fired).toBe(true);
+    expect(run.swallowed).toEqual([]);
+    expect(s.sim.creatureById(id)).toBe(food);
+    expect(len(food.x - s.rot.x, food.y - s.rot.y)).toBeGreaterThanOrEqual(s.rot.r - 1e-6);
+  });
+
+  it("adds no ambient pull from another rotifer before, during or after the inhale", () => {
     const s = scene();
     const side = rotifer(s.sim, 200, 0, Math.PI);
     side.r = 55;
     side.stun = 1e6;
-    side.vortex = 1;
     s.keep.add(side);
     const run = replay(s, 260, () => {});
     expect(run.fired).toBe(true);
@@ -837,7 +904,10 @@ describe("Rotifer pulse read and force", () => {
     );
     const tell = run.frames.filter((f) => f.phase === "tell");
     expect(sweep.length).toBeGreaterThan(30);
-    expect(Math.max(...tell.map((f) => f.pvx))).toBeGreaterThan(0.1);
+    expect(tell.length).toBeGreaterThan(10);
+    for (const f of tell) {
+      expect(f.pvx).toBeLessThanOrEqual(1e-9);
+    }
     for (const f of sweep) {
       expect(f.pvx).toBeLessThanOrEqual(1e-9);
     }

@@ -79,7 +79,7 @@ describe("Calm Dish prey", () => {
     expect(turned / (frames * dt)).toBeLessThan(4);
   });
 
-  it("turns a live edible rod's displayed facing at most 5 rad/s toward its travel, through its startles (seed 4, rod 118)", () => {
+  it("turns a live edible rod's displayed facing at most 5 rad/s toward its travel, through its startles (seed 3, rod 89)", () => {
     const unstage = pinUnstagedDish();
     const pace = stageById("dish").feedPace!;
     const gains = pace.gains;
@@ -95,7 +95,7 @@ describe("Calm Dish prey", () => {
     onTestFinished(() => {
       HELD_STICK.on = true;
     });
-    const sim = new Sim({ seed: 4, stageId: "dish" });
+    const sim = new Sim({ seed: 3, stageId: "dish" });
     sim.setTouchInput(true);
     sim.setControlZones([
       { x: 312 / 390, y: 766 / 844, r: 80 / 390 },
@@ -123,11 +123,11 @@ describe("Calm Dish prey", () => {
         if (was !== undefined) {
           const step = Math.abs(Math.atan2(Math.sin(c.heading - was), Math.cos(c.heading - was)));
           worst = Math.max(worst, step);
-          if (c.id === 118) {
+          if (c.id === 89) {
             rodSteps++;
           }
         }
-        if (c.id === 118) {
+        if (c.id === 89) {
           rodStartles += c.mode === 1 && rodMode !== 1 ? 1 : 0;
           rodMode = c.mode;
         }

@@ -495,12 +495,10 @@ const vortex: BehaviorFn = (c, ctx, dt, out) => {
   if (prey && ctx.player.alive && gapToPlayer(c, ctx) < (p.sense ?? 240)) {
     flee(c, ctx.player.x, ctx.player.y, p.accel * 1.6, out);
     out.cap = p.speed * 1.4;
-    c.vortex = Math.max(0, c.vortex - dt * 2);
   } else {
     const follow = rimFollowPoint(c, ctx);
     seek(c, follow?.x ?? c.tx, follow?.y ?? c.ty, p.accel, out);
     out.cap = p.speed;
-    c.vortex = Math.min(1, c.vortex + dt * 0.8);
   }
   noise(ctx, p.jitter ?? 20, dt, out);
   wallBias(c, ctx, out);
