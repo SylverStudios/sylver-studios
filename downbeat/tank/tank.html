@@ -5988,7 +5988,7 @@ window.addEventListener("keydown", (event) => {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || !["q", "w"].includes(key)) {
     return;
   }
-  if (event.target instanceof HTMLSelectElement && !run) {
+  if (!run && event.target === $("boss")) {
     return;
   }
   event.preventDefault();
