@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { bossDef } from "../../sim/bosses.ts";
+import { colonyOf } from "../../sim/colony.ts";
 import { clamp } from "../../sim/math.ts";
 import { OPENING } from "../../sim/opening.ts";
 import { formatSeed } from "../../sim/rng.ts";
@@ -494,7 +495,17 @@ export class HudScene extends Phaser.Scene implements HudApi {
       this.drawMeter(g, sim);
     }
     if (boss && p.alive && run.letterbox < 0.5) {
-      this.drawBossMarker(g, boss);
+      const col = colonyOf(sim.boss);
+      if (col?.broken()) {
+        for (const id of col.chunkIds()) {
+          const n = sim.creatureById(id);
+          if (n && n.alive) {
+            this.drawBossMarker(g, n);
+          }
+        }
+      } else {
+        this.drawBossMarker(g, boss);
+      }
     }
     this.drawPartPointers(g, sim, dt);
     const bars = this.bars();

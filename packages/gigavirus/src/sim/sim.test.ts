@@ -1,3 +1,4 @@
+import { colonyOf } from "./colony.ts";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 import { CALM } from "./behaviors.ts";
 import { botInput, viewFor } from "./bot.ts";
@@ -472,17 +473,28 @@ describe("stage flow", () => {
         sim.player.y = seed.y;
       }
       sim.setView({ x: sim.player.x - 1400, y: sim.player.y - 1400, w: 2800, h: 2800 });
+      expect(boss.r).toBe(r0);
       for (const e of stepN(sim, 1)) {
         caught += e.type === "eat" && e.species === "nodule" ? 1 : 0;
       }
-      expect(boss.r).toBe(r0);
     }
     expect(caught).toBeGreaterThan(8);
     expect(boss.edible).toBe(true);
-    sim.player.x = boss.x;
-    sim.player.y = boss.y;
-    events = stepN(sim, 1);
-    expect(events.some((e) => e.type === "bossDevour")).toBe(true);
+    const col = colonyOf(sim.boss)!;
+    let devoured = false;
+    for (let i = 0; i < 60 * 20 && !devoured; i++) {
+      const chunk = col
+        .chunkIds()
+        .map((id) => sim.creatureById(id))
+        .find((c) => c?.alive);
+      if (chunk) {
+        sim.player.x = chunk.x;
+        sim.player.y = chunk.y;
+      }
+      events = stepN(sim, 1);
+      devoured = events.some((e) => e.type === "bossDevour");
+    }
+    expect(devoured).toBe(true);
     expect(sim.phase).toBe("outbreak");
     const evo = sim.beginEvolution();
     expect(evo).toHaveLength(3);

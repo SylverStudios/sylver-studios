@@ -278,6 +278,8 @@ export type SimEvent =
   /** The Colony lobbed a bud that will root into a satellite at (x, y) of radius r; it rooted. */
   | { type: "colonyPlant"; id: number; x: number; y: number; r: number }
   | { type: "colonyRoot"; id: number; x: number; y: number; r: number }
+  /** The swimmer outgrew the Colony: she broke into \`count\` chunks of radius r that flee until all are eaten. */
+  | { type: "colonyBreak"; id: number; x: number; y: number; count: number; r: number }
   | { type: "bossDevour"; id: number; x: number; y: number; r: number }
   | { type: "regenTick" }
   | { type: "cloneEat"; x: number; y: number }

@@ -82,8 +82,6 @@ export const COLONY = {
   standOff: 520,
   arriveSpeed: 170,
   arriveMax: 5,
-  fleeSpeedFactor: 0.5,
-  fleeAccel: 520,
   fleeLook: 0.45,
   scatterKick: 220,
   visibleBudget: 1.14,
@@ -151,6 +149,22 @@ export const COLONY = {
   satChannel: 3,
   satChannelMin: 160,
   satTries: 40,
+  /** The ending: she breaks into this many chunks sharing this share of her area. */
+  chunks: 7,
+  chunkArea: 1,
+  /** Chunks flee at this share of the swimmer's swim speed, always slower than it. */
+  chunkSpeed: 0.6,
+  chunkAccel: 900,
+  /** They burst outward from her this fast, slowing with this drag, for chunkScatter seconds before fleeing. */
+  chunkBurst: 520,
+  chunkDrag: 2.2,
+  chunkScatter: 0.6,
+  /** Chunks keep this far apart, in their radii, steering off each other. */
+  chunkSpacing: 2.6,
+  /** Swimmer growth per chunk eaten, as a share of its area (before biomass and frenzy). */
+  chunkGain: 0.5,
+  /** Her own body's radius while it hides among the chunks. */
+  hiddenR: 1,
 } as const;
 
 export type ColonyAttackKind = "streamer" | "burst" | "swarm" | "satellite";
@@ -159,6 +173,7 @@ export type ColonyAttackPhase = "warn" | "live" | "cool";
 const enum ColonyState {
   Arrive,
   Fight,
+  /** She has broken into chunks that flee; eating the last one ends the fight. */
   Flee,
 }
 
@@ -368,6 +383,11 @@ export class ColonyBoss implements ApexBoss {
   private attacks: Array<Attack> = [];
   private phase = 1;
   private sats: Array<Satellite> = [];
+  /** The ending: her chunks (part ids) and when she broke; once one is left she takes its place. */
+  private chunks: Array<number> = [];
+  private chunkTotal = 0;
+  private brokeAt = -1;
+  private lastChunk = false;
   /** When each eaten satellite's replacement may be planted. */
   private replants: Array<number> = [];
   private plantAt = Number.POSITIVE_INFINITY;
@@ -424,12 +444,22 @@ export class ColonyBoss implements ApexBoss {
     return this.id;
   }
 
+  /** In the ending, the chunks still to eat. */
   partsLeft(): number {
-    return 0;
+    return this.chunks.length + (this.lastChunk ? 1 : 0);
   }
 
   totalParts(): number {
-    return 0;
+    return this.chunkTotal;
+  }
+
+  /** Whether she has broken into chunks, and the chunk creatures still out (her own body when it is the last). */
+  broken(): boolean {
+    return this.brokeAt >= 0;
+  }
+
+  chunkIds(): ReadonlyArray<number> {
+    return this.lastChunk ? [this.id] : this.chunks;
   }
 
   stats(): Readonly<typeof this.metrics> {
@@ -441,11 +471,17 @@ export class ColonyBoss implements ApexBoss {
     if (part && this.sats.some((s) => s.id === part.id)) {
       return part.r * part.r * COLONY.satGain;
     }
+    if (part && this.chunks.includes(part.id)) {
+      return part.r * part.r * COLONY.chunkGain;
+    }
     return this.area0 * COLONY.cellGain;
   }
 
   /** A satellite still growing in cannot be touched or eaten. */
   intangible(c: Creature): boolean {
+    if (c.id === this.id) {
+      return this.broken() && !this.lastChunk;
+    }
     return this.sats.some((s) => s.id === c.id && s.state === "grow");
   }
 
@@ -486,6 +522,19 @@ export class ColonyBoss implements ApexBoss {
   }
 
   onPartEaten(host: BossHost, part: Creature): void {
+    const ci = this.chunks.indexOf(part.id);
+    if (ci >= 0) {
+      this.chunks.splice(ci, 1);
+      host.emit({
+        type: "partEnd",
+        id: part.id,
+        set: 0,
+        how: "caught",
+        atMs: ms(host.time - this.brokeAt),
+      });
+      this.takeLast(host);
+      return;
+    }
     const si = this.sats.findIndex((s) => s.id === part.id);
     if (si >= 0) {
       const s = this.sats[si];
@@ -565,6 +614,9 @@ export class ColonyBoss implements ApexBoss {
     this.landPending(host, c);
     this.updateCue(host, c);
     this.stepLoose(host, c, dt);
+    if (this.broken()) {
+      this.stepChunks(host, c, dt);
+    }
     if (this.attacking(host)) {
       this.stepPhase(host, c);
       this.stepAttack(host, c);
@@ -768,6 +820,9 @@ export class ColonyBoss implements ApexBoss {
   }
 
   private settle(host: BossHost, c: Creature): void {
+    if (this.broken()) {
+      return;
+    }
     const edible = c.r < host.playerR;
     if (edible === this.wasEdible) {
       return;
@@ -781,6 +836,7 @@ export class ColonyBoss implements ApexBoss {
       c.telegraphKind = 0;
       this.cancelAttack(host, c);
       this.scatter(host);
+      this.breakApart(host, c);
     } else if (this.state === ColonyState.Flee) {
       this.state = ColonyState.Fight;
       this.nextAt = host.time + COLONY.gap[1];
@@ -1673,10 +1729,11 @@ export class ColonyBoss implements ApexBoss {
         l.homing = true;
       }
       if (l.homing) {
-        const dx = c.x - n.x;
-        const dy = c.y - n.y;
+        const to = this.broken() ? (this.nearestChunk(host, n.x, n.y) ?? c) : c;
+        const dx = to.x - n.x;
+        const dy = to.y - n.y;
         const d = len(dx, dy) || 1;
-        if (d < c.r + n.r * 0.2) {
+        if (d < to.r + n.r * 0.2) {
           host.emit({ type: "bossReabsorb", id: n.id, x: n.x, y: n.y });
           host.emit({ type: "partEnd", id: n.id, set: 0, how: "withdrawn", atMs: ms(t - l.born) });
           host.despawn(n);
@@ -1755,12 +1812,7 @@ export class ColonyBoss implements ApexBoss {
         break;
       }
       case ColonyState.Flee: {
-        const speed = host.playerSwimSpeed * COLONY.fleeSpeedFactor;
-        const away = this.fleeDir(host, c, -dx / d, -dy / d, speed);
-        tvx = away.x * speed;
-        tvy = away.y * speed;
-        accel = COLONY.fleeAccel;
-        break;
+        return;
       }
     }
     const ddx = tvx - c.vx;
@@ -1776,9 +1828,203 @@ export class ColonyBoss implements ApexBoss {
     }
   }
 
-  private fleeDir(host: BossHost, c: Creature, ax: number, ay: number, speed: number): Vec2 {
+  /**
+   * The moment the swimmer outgrows her she breaks into chunks: every attack stops, a pending hit is
+   * dropped, satellites still standing are food, and her loose cells head for the nearest chunk.
+   */
+  private breakApart(host: BossHost, c: Creature): void {
+    const t = host.time;
+    for (const s of this.sats) {
+      const n = s.id ? host.creatureById(s.id) : undefined;
+      if (n && n.alive && s.state === "grow") {
+        n.r = s.r;
+      }
+      if (s.state !== "lob") {
+        this.outgrow(host, s);
+      }
+    }
+    this.sats = this.sats.filter((s) => s.state !== "lob");
+    this.replants.length = 0;
+    const count = COLONY.chunks;
+    const r = c.r * Math.sqrt(COLONY.chunkArea / count);
+    const away = Math.atan2(c.y - host.playerY, c.x - host.playerX);
+    for (let i = 0; i < count; i++) {
+      const a = away + (i / count) * Math.PI * 2 + host.rng.range(-0.15, 0.15);
+      const off = Math.max(0, c.r - r) * 0.55;
+      const n = host.spawnCreature(
+        SPECIES.chunk,
+        c.x + Math.cos(a) * off,
+        c.y + Math.sin(a) * off,
+        r,
+        0,
+      );
+      n.noCull = true;
+      n.parentId = c.id;
+      n.vx = c.vx + Math.cos(a) * COLONY.chunkBurst;
+      n.vy = c.vy + Math.sin(a) * COLONY.chunkBurst;
+      n.heading = a;
+      this.chunks.push(n.id);
+    }
+    this.chunkTotal = count;
+    this.brokeAt = t;
+    for (const l of this.loose) {
+      l.sw = null;
+      l.homing = true;
+    }
+    host.emit({ type: "colonyBreak", id: c.id, x: c.x, y: c.y, count, r });
+    c.r = COLONY.hiddenR;
+    c.vx = 0;
+    c.vy = 0;
+    this.takeLast(host);
+  }
+
+  /** With one chunk left, her own body takes its place, so eating it is eating her and ends the fight. */
+  private takeLast(host: BossHost): void {
+    if (this.lastChunk || this.chunks.length !== 1) {
+      return;
+    }
+    const n = host.creatureById(this.chunks[0]);
+    const c = host.creatureById(this.id);
+    if (!n || !c) {
+      return;
+    }
+    c.x = n.x;
+    c.y = n.y;
+    c.vx = n.vx;
+    c.vy = n.vy;
+    c.r = n.r;
+    c.heading = n.heading;
+    this.chunks.length = 0;
+    this.lastChunk = true;
+    host.despawn(n);
+  }
+
+  /** The chunk nearest a point: her hidden body waits at the one nearest the swimmer, and each loose cell goes home to the one nearest it. */
+  private nearestChunk(host: BossHost, x: number, y: number): Creature | undefined {
+    let best: Creature | undefined;
+    let bd = Number.POSITIVE_INFINITY;
+    for (const id of this.chunkIds()) {
+      const n = host.creatureById(id);
+      if (!n || !n.alive) {
+        continue;
+      }
+      const d = len(n.x - x, n.y - y);
+      if (d < bd) {
+        bd = d;
+        best = n;
+      }
+    }
+    return best;
+  }
+
+  /** Chunks burst out from where she broke, then flee the swimmer, slower than it swims, inside the dish. */
+  private stepChunks(host: BossHost, c: Creature, dt: number): void {
+    this.chunks = this.chunks.filter((id) => host.creatureById(id)?.alive === true);
+    this.takeLast(host);
+    const bodies: Array<Creature> = [];
+    for (const id of this.chunkIds()) {
+      const n = host.creatureById(id);
+      if (n && n.alive) {
+        bodies.push(n);
+      }
+    }
+    const scatter = host.time - this.brokeAt < COLONY.chunkScatter;
+    const speed = host.playerSwimSpeed * COLONY.chunkSpeed;
+    for (const n of bodies) {
+      if (scatter) {
+        const k = Math.exp(-COLONY.chunkDrag * dt);
+        n.vx *= k;
+        n.vy *= k;
+      } else {
+        const dx = n.x - host.playerX;
+        const dy = n.y - host.playerY;
+        const d = len(dx, dy) || 1;
+        let ax = dx / d;
+        let ay = dy / d;
+        for (const o of bodies) {
+          if (o === n) {
+            continue;
+          }
+          const ox = n.x - o.x;
+          const oy = n.y - o.y;
+          const od = len(ox, oy) || 1;
+          const keep = (n.r + o.r) * COLONY.chunkSpacing * 0.5;
+          if (od < keep) {
+            const w = (1 - od / keep) * 0.8;
+            ax += (ox / od) * w;
+            ay += (oy / od) * w;
+          }
+        }
+        const al = len(ax, ay) || 1;
+        const dir = this.fleeDir(host, n, ax / al, ay / al, speed, this.chunkRoom(host, n));
+        const tvx = dir.x * speed * bossHaste(host);
+        const tvy = dir.y * speed * bossHaste(host);
+        const ddx = tvx - n.vx;
+        const ddy = tvy - n.vy;
+        const dl = len(ddx, ddy);
+        const step = COLONY.chunkAccel * dt;
+        if (dl <= step) {
+          n.vx = tvx;
+          n.vy = tvy;
+        } else {
+          n.vx += (ddx / dl) * step;
+          n.vy += (ddy / dl) * step;
+        }
+      }
+      if (n.id === this.id) {
+        this.keepInside(host, n);
+        continue;
+      }
+      n.x += n.vx * dt;
+      n.y += n.vy * dt;
+      this.keepInside(host, n);
+      if (len(n.vx, n.vy) > 1) {
+        n.heading = Math.atan2(n.vy, n.vx);
+      }
+    }
+    if (!this.lastChunk) {
+      const near = this.nearestChunk(host, host.playerX, host.playerY);
+      if (near) {
+        c.x = near.x;
+        c.y = near.y;
+      }
+      c.vx = 0;
+      c.vy = 0;
+    }
+  }
+
+  /**
+   * How far from the dish centre a chunk may go: never nearer the wall than the swimmer's own radius,
+   * so wherever it flees the swimmer's mouth can reach it.
+   */
+  private chunkRoom(host: BossHost, n: Creature): number {
+    return host.arenaR - Math.max(n.r, host.playerR);
+  }
+
+  private keepInside(host: BossHost, n: Creature): void {
+    const lim = this.chunkRoom(host, n);
+    const r = len(n.x, n.y);
+    if (r > lim) {
+      n.x *= lim / r;
+      n.y *= lim / r;
+      const out = (n.vx * n.x + n.vy * n.y) / lim;
+      if (out > 0) {
+        n.vx -= (n.x / lim) * out;
+        n.vy -= (n.y / lim) * out;
+      }
+    }
+  }
+
+  private fleeDir(
+    host: BossHost,
+    c: Creature,
+    ax: number,
+    ay: number,
+    speed: number,
+    lim: number,
+  ): Vec2 {
     const toC = len(c.x, c.y);
-    const room = host.arenaR - c.r - toC;
+    const room = lim - toC;
     const look = Math.max(24, speed * COLONY.fleeLook);
     if (toC < 1 || room > look) {
       return { x: ax, y: ay };
@@ -1838,7 +2084,7 @@ export const COLONY_BOSS: BossDef = {
   partColor: 0xf3_f5_6a,
   partEmptyColor: 0x3a_44_20,
   cue: "EAT HER LOOSE CELLS",
-  devourCue: "TOUCH TO DEVOUR",
+  devourCue: "EAT EVERY CHUNK",
   feast: true,
   create: (host, x, y) => new ColonyBoss(host, x, y),
 };
