@@ -370,6 +370,61 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     expect(ev.some((e) => e.type === "hit" || e.type === "colonyRoot")).toBe(false);
   });
 
+  it("sends each bud to a spot fully in the swimmer's view, on his side of her and beside the line between them, never on it", () => {
+    for (const [w, h] of [
+      [1625, 2816],
+      [2600, 1625],
+    ]) {
+      for (const [f, seed] of [
+        [0.02, 3],
+        [0.02, 4],
+        [0.02, 5],
+        [0.4, 6],
+        [0.4, 7],
+        [0.4, 8],
+      ] as const) {
+        const sim = colonySim(seed);
+        sim.godMode = true;
+        fightOn(sim);
+        const boss = sim.bossCreature()!;
+        const p = sim.player;
+        const r = p.r + (boss.r - p.r) * f;
+        let plants = 0;
+        for (let i = 0; i < 60 * 10 && plants < 1; i++) {
+          sim.setPlayerRadius(r);
+          const a = Math.atan2(-boss.y, -boss.x) + 0.6;
+          const d = boss.r + r + 480;
+          p.x = boss.x + Math.cos(a) * d;
+          p.y = boss.y + Math.sin(a) * d;
+          p.vx = 0;
+          p.vy = 0;
+          const v = { x: p.x - w / 2, y: p.y - h / 2, w, h };
+          sim.setView(v);
+          sim.step(dt, idle);
+          for (const e of sim.drainEvents()) {
+            if (e.type !== "colonyPlant") {
+              continue;
+            }
+            plants++;
+            const ring = e.r * COLONY.satRing;
+            expect(e.x - ring).toBeGreaterThanOrEqual(v.x);
+            expect(e.x + ring).toBeLessThanOrEqual(v.x + w);
+            expect(e.y - ring).toBeGreaterThanOrEqual(v.y);
+            expect(e.y + ring).toBeLessThanOrEqual(v.y + h);
+            const ux = Math.cos(a);
+            const uy = Math.sin(a);
+            expect((e.x - boss.x) * ux + (e.y - boss.y) * uy).toBeGreaterThan(0);
+            const along = Math.max(0, Math.min(d, (e.x - boss.x) * ux + (e.y - boss.y) * uy));
+            const off = len(e.x - boss.x - ux * along, e.y - boss.y - uy * along);
+            expect(off - ring).toBeGreaterThanOrEqual(COLONY.satChannelMin - 1);
+            expect(len(e.x - p.x, e.y - p.y) - e.r - r).toBeGreaterThan(e.r * COLONY.satTrigger);
+          }
+        }
+        expect(plants).toBe(1);
+      }
+    }
+  });
+
   it("plants nothing while there is no size left between the swimmer and her", () => {
     const sim = colonySim();
     sim.godMode = true;
@@ -479,8 +534,10 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     ).toBe(true);
     const after = stepN(sim, 60 * 2, idle, () => {
       sim.setPlayerRadius(big);
-      p.x = s.x + 2000;
-      p.y = s.y;
+      const m = sim.bossCreature()!;
+      const far = (sim.arenaR - big - 10) / len(m.x, m.y);
+      p.x = -m.x * far;
+      p.y = -m.y * far;
       p.vx = 0;
       p.vy = 0;
     });
@@ -497,6 +554,7 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     expect(p.r * p.r - before).toBeGreaterThanOrEqual(gain * 0.99);
     expect(gain).toBeCloseTo(s.r * s.r * COLONY.satGain * sim.stats.biomassMult, 6);
     const eatenAt = sim.time;
+    sim.godMode = true;
     const grown = p.r;
     const cap = COLONY.satCap[col(sim).phaseNow() - 1];
     let full = -1;

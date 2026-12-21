@@ -138,6 +138,8 @@ export const COLONY = {
   satSettle: 2.5,
   /** A bud crawls from her side to its spot at this speed, world units per second: slower than a loose cell swims home. */
   budSpeed: 170,
+  /** Times a bud near its spot turns to another because the swimmer's view has moved off it. */
+  budTurns: 2,
   /** Swimmer growth for a bud eaten on its way, in loose cells' worth. */
   budCells: 3,
   /** A bud is never bigger than this share of what the swimmer can eat, so he can always eat it. */
@@ -154,8 +156,11 @@ export const COLONY = {
   satReplant: 5,
   /** Swimmer growth for a satellite eaten whole, as a share of its area (before biomass and frenzy). */
   satGain: 0.35,
-  /** Clear water kept around a new satellite, in swimmer radii, at least satChannelMin world units. */
-  satChannel: 3,
+  /**
+   * Clear water kept around a new satellite, in swimmer radii, at least satChannelMin world units: the
+   * widest of these at which a spot in view exists. The last still lets the swimmer through.
+   */
+  satChannel: [3, 2.6, 2.2] as const,
   satChannelMin: 160,
   satTries: 40,
   /** The ending: she breaks into this many chunks sharing this share of her area. */
@@ -267,6 +272,8 @@ interface Satellite {
   /** The bud's own radius while it crawls. */
   bud: number;
   tryAt: number;
+  /** Times the bud has turned to a new spot because its own had left the swimmer's view. */
+  turns: number;
 }
 
 /** A satellite for drawing: its crawling bud, or its body and how far into a swell it is. */
@@ -1593,14 +1600,14 @@ export class ColonyBoss implements ApexBoss {
     return r < pr * COLONY.satMinOver || r > c.r * COLONY.satMaxOfHer ? 0 : r;
   }
 
-  /** Clear water a new satellite keeps round its ring. */
-  private channel(host: BossHost): number {
-    return Math.max(COLONY.satChannelMin, host.playerR * COLONY.satChannel);
+  /** The least clear water a new satellite keeps round its ring. */
+  private channel(host: BossHost, radii: number = COLONY.satChannel[2]): number {
+    return Math.max(COLONY.satChannelMin, host.playerR * radii);
   }
 
-  /** How far from the swimmer's centre a satellite of radius r must root. */
-  private berth(host: BossHost, r: number): number {
-    return r * (COLONY.satRing + COLONY.satTrigger) + host.playerR + this.channel(host);
+  /** How far from the swimmer's centre a satellite of radius r must root, with ch of clear water. */
+  private berth(host: BossHost, r: number, ch: number): number {
+    return r * (COLONY.satRing + COLONY.satTrigger) + host.playerR + ch;
   }
 
   /** Whether a satellite of radius r may root at a point: clear of the wall, her, the swimmer and every other satellite. */
@@ -1611,42 +1618,83 @@ export class ColonyBoss implements ApexBoss {
     y: number,
     r: number,
     self?: Satellite,
-  ) {
+    ch = this.channel(host),
+  ): boolean {
     const ring = r * COLONY.satRing;
-    const ch = this.channel(host);
     return (
       len(x, y) <= host.arenaR - ring - ch &&
       len(x - c.x, y - c.y) >= c.r + ring + ch &&
-      len(x - host.playerX, y - host.playerY) >= this.berth(host, r) &&
+      len(x - host.playerX, y - host.playerY) >= this.berth(host, r, ch) &&
       this.sats.every(
         (o) => o === self || len(x - o.tx, y - o.ty) >= ring + o.r * COLONY.satRing + ch,
       )
     );
   }
 
-  /** A random clear spot; for a bud already crawling, the nearest to it of those tried. */
+  /**
+   * Where a satellite should root: fully in the swimmer's view, on his side of her and to one side of the
+   * line between them, where a Streamer and the way out of it run. Of the spots tried it is the one nearest
+   * the swimmer, or for a bud already crawling the one nearest the bud. With no such spot, any clear one near him.
+   */
   private findSpot(host: BossHost, c: Creature, r: number, self?: Satellite): Vec2 | null {
-    const maxR = host.arenaR - r * COLONY.satRing - this.channel(host);
-    let best: Vec2 | null = null;
-    let bd = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < COLONY.satTries && maxR > 0; i++) {
-      const a = host.rng.range(0, Math.PI * 2);
-      const d = Math.sqrt(host.rng.next()) * maxR;
-      const x = Math.cos(a) * d;
-      const y = Math.sin(a) * d;
-      if (!this.clearSpot(host, c, x, y, r, self)) {
-        continue;
+    const v = host.view;
+    const ring = r * COLONY.satRing;
+    const dx = host.playerX - c.x;
+    const dy = host.playerY - c.y;
+    const d = len(dx, dy) || 1;
+    const ux = dx / d;
+    const uy = dy / d;
+    const nearest = (
+      ch: number,
+      at: () => Vec2,
+      ok: (x: number, y: number) => boolean,
+    ): Vec2 | null => {
+      let best: Vec2 | null = null;
+      let bd = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < COLONY.satTries; i++) {
+        const q = at();
+        const far = self
+          ? len(q.x - self.x, q.y - self.y)
+          : len(q.x - host.playerX, q.y - host.playerY);
+        if (far < bd && ok(q.x, q.y) && this.clearSpot(host, c, q.x, q.y, r, self, ch)) {
+          bd = far;
+          best = q;
+        }
       }
-      if (!self) {
-        return { x, y };
-      }
-      const far = len(x - self.x, y - self.y);
-      if (far < bd) {
-        bd = far;
-        best = { x, y };
+      return best;
+    };
+    const w = v.w - ring * 2;
+    const h = v.h - ring * 2;
+    if (w > 0 && h > 0) {
+      for (const radii of COLONY.satChannel) {
+        const ch = this.channel(host, radii);
+        const spot = nearest(
+          ch,
+          () => ({
+            x: v.x + ring + host.rng.next() * w,
+            y: v.y + ring + host.rng.next() * h,
+          }),
+          (x, y) =>
+            (x - c.x) * ux + (y - c.y) * uy > 0 && segDist(x, y, c.x, c.y, ux, uy, d) >= ring + ch,
+        );
+        if (spot) {
+          return spot;
+        }
       }
     }
-    return best;
+    const ch = this.channel(host);
+    const maxR = host.arenaR - ring - ch;
+    return maxR <= 0
+      ? null
+      : nearest(
+          ch,
+          () => {
+            const a = host.rng.range(0, Math.PI * 2);
+            const q = Math.sqrt(host.rng.next()) * maxR;
+            return { x: Math.cos(a) * q, y: Math.sin(a) * q };
+          },
+          () => true,
+        );
   }
 
   /** A bud comes away from her side and crawls to a clear spot, where it roots into a satellite. The swimmer can eat it on the way. */
@@ -1678,6 +1726,7 @@ export class ColonyBoss implements ApexBoss {
       dir,
       bud,
       tryAt: 0,
+      turns: 0,
     });
     this.metrics.planted++;
     this.plantAt = t + COLONY.satStagger;
@@ -1695,8 +1744,17 @@ export class ColonyBoss implements ApexBoss {
     n.r = bud;
     const r = Math.max(s.r, this.satelliteSize(host, c));
     const left = len(s.tx - s.x, s.ty - s.y);
-    if (left < COLONY.budSpeed && t >= s.tryAt && !this.clearSpot(host, c, s.tx, s.ty, r, s)) {
+    const lost =
+      s.turns < COLONY.budTurns &&
+      !insideView(host.view, s.tx, s.ty, r) &&
+      insideView(host.view, s.x, s.y, 0);
+    if (
+      left < COLONY.budSpeed &&
+      t >= s.tryAt &&
+      (lost || !this.clearSpot(host, c, s.tx, s.ty, r, s))
+    ) {
       s.tryAt = t + 0.25;
+      s.turns += lost ? 1 : 0;
       const spot = this.findSpot(host, c, r, s);
       if (spot) {
         s.tx = spot.x;
