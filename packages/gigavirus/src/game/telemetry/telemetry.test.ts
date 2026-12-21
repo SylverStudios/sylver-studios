@@ -1044,6 +1044,43 @@ describe("telemetry dash source", () => {
 });
 
 describe("telemetry boss fight", () => {
+  it("records where the Colony plants, roots and loses a satellite, and how far the player was", () => {
+    const sim = new Sim({ seed: 3, stageId: "dish" });
+    const { rows, tracker } = tracked(sim);
+    tracker.begin(sim);
+    const frame = (events: Array<SimEvent>) => tracker.frame(sim, events, dt, "touch");
+    sim.phase = "boss";
+    frame([{ type: "bossSpawn", id: 900, x: 0, y: 0 }]);
+    const { x, y, r } = sim.player;
+    frame([{ type: "colonyPlant", id: 900, x: x + 300, y: y + 400, r: 130 }]);
+    frame([{ type: "colonyRoot", id: 901, x: x + 600, y, r: 130 }]);
+    frame([
+      {
+        type: "eat",
+        id: 901,
+        species: "satellite",
+        x: x + 50,
+        y,
+        r: 130,
+        score: 1,
+        gain: 1,
+        pounce: false,
+        frenzy: 0,
+        byClone: false,
+        boss: false,
+      },
+    ]);
+    const got = of(rows, "bossSatellite");
+    expect(got.map((s) => [s.what, Math.round(Number(s.dist)), s.r, s.pr])).toEqual([
+      ["plant", 500, 130, r],
+      ["root", 600, 130, r],
+      ["eat", 50, 130, r],
+    ]);
+    for (const row of got) {
+      expect(eventProblem(row)).toBeNull();
+    }
+  });
+
   it("follows a Colony fight through seeds, the flip and the devour", () => {
     const sim = new Sim({ seed: 3, stageId: "dish" });
     const { rows, tracker } = tracked(sim);

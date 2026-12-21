@@ -267,6 +267,18 @@ export interface EventFields {
   };
   bossPhase: { boss: string; name: string; ft: number };
   bossMeal: { boss: string; who: string; prey: number; species: string; gain: number };
+  /** A Colony satellite: "plant" as its bud sets off for x, y, "root" where it took hold, "eat" when the player ate it, "eatBud" when he ate the bud on its way. */
+  bossSatellite: {
+    boss: string;
+    what: string;
+    ft: number;
+    x: number;
+    y: number;
+    r: number;
+    /** From the player's centre, and the player's radius then. */
+    dist: number;
+    pr: number;
+  };
   bossSet: {
     boss: string;
     set: number;
@@ -665,6 +677,16 @@ export const EVENT_SPECS = {
   },
   bossPhase: { boss: "tok", name: "tok", ft: "num" },
   bossMeal: { boss: "tok", who: "tok", prey: "num", species: "tok", gain: "num" },
+  bossSatellite: {
+    boss: "tok",
+    what: "tok",
+    ft: "num",
+    x: "num",
+    y: "num",
+    r: "num",
+    dist: "num",
+    pr: "num",
+  },
   bossSet: {
     boss: "tok",
     set: "num",
