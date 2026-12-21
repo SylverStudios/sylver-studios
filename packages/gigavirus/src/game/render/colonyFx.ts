@@ -241,21 +241,19 @@ export class ColonyFx {
     const ca = Math.cos(a.aim);
     const sa = Math.sin(a.aim);
     const cool = a.phase === "cool" ? a.u : 0;
-    const hw = Math.max(a.hw, 3 * css);
+    const hw = Math.max(a.hw, 3 * css) * (1 - 0.5 * a.back);
     const tip = a.tip;
-    F.lineStyle(hw * 2, COL.ropeSlime, 0.85 * (1 - cool));
+    F.lineStyle(hw * 2, mix(COL.ropeSlime, COL.slime, cool), 0.85);
     F.lineBetween(a.x0, a.y0, a.x0 + ca * tip, a.y0 + sa * tip);
     const step = a.cell * 2 * 1.25;
     const start = a.cell * 1.5 + step * 0.5;
-    const spread = 1 + 0.25 * cool;
-    const cr = Math.max(a.cell, 2.5 * css);
+    const cr = Math.max(a.cell, 2.5 * css) * (1 - 0.4 * a.back);
     for (let s = start; s <= tip; s += step) {
-      const k = (s - start) * spread + start;
-      const x = a.x0 + ca * k;
-      const y = a.y0 + sa * k;
-      F.fillStyle(mix(COL.hot, COL.food, cool), 1);
+      const x = a.x0 + ca * s;
+      const y = a.y0 + sa * s;
+      F.fillStyle(mix(COL.hot, COL.cellRim, cool), 1);
       F.fillCircle(x, y, cr);
-      F.fillStyle(mix(COL.hotCore, COL.nucleus, cool), 1);
+      F.fillStyle(mix(COL.hotCore, COL.cell, cool), 1);
       F.fillCircle(x - cr * 0.2, y - cr * 0.2, cr * 0.35);
     }
     if (a.phase === "live") {

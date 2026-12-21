@@ -22,14 +22,14 @@ export const COLONY = {
   /** Loose cell radius as a share of the swimmer's entry radius, floored at the nodule body. */
   cellRatio: 0.3,
   /** Swimmer growth per loose cell eaten, as a share of her spawn area (before biomass and frenzy). */
-  cellGain: 0.003,
+  cellGain: 0.013,
   /** Seconds a loose cell drifts on its throw before it turns for home. */
-  cellDrift: 1.6,
+  cellDrift: 0.8,
   /** Drag on a drifting cell, per second. */
-  cellDrag: 2.4,
+  cellDrag: 3.2,
   /** Home swim speed as a share of the entry swimmer's plain top speed. */
-  cellHome: 0.35,
-  cellHomeAccel: 420,
+  cellHome: 0.55,
+  cellHomeAccel: 700,
   /** Seconds between one attack's danger ending and the next warning. */
   gap: [0.2, 0.4] as const,
   /** First warning after she settles in. */
@@ -43,11 +43,15 @@ export const COLONY = {
   /** Rope half-width as a share of the entry swimmer's radius. */
   streamerWidth: 0.45,
   streamerHold: 0.35,
-  /** Harmless, visibly cold rope before it breaks into cells. */
+  /** Harmless, visibly cold rope before it pulls back into her. */
   streamerCool: 0.3,
-  /** Spacing of the cells the rope breaks into, in cell diameters. */
+  /** Seconds the cold rope takes to pull back into her, leaving its stragglers where they were. */
+  streamerRetract: 0.15,
+  /** Edible stragglers the rope leaves along its line as it pulls back. */
+  streamerStragglers: 4,
+  /** Spacing of the beads drawn along the rope, in cell diameters. */
   streamerSpacing: 1.25,
-  /** Throw speed of rope cells across the line, world units per second. */
+  /** Throw speed of stragglers across the line, world units per second. */
   streamerScatter: 90,
   /** Burst triggers on a swimmer whose skin is this close to hers, as a share of her radius. */
   burstNear: 1,
@@ -65,7 +69,7 @@ export const COLONY = {
   burstRoutes: 180,
   burstBrake: 900,
   burstCool: 0.15,
-  burstCells: 10,
+  burstCells: 5,
   burstSpread: 75 * DEG,
   burstThrow: 420,
   /** Seconds before the patch is whole and she can Burst again, anywhere on her. */
@@ -119,6 +123,8 @@ interface Attack {
   ox: number;
   oy: number;
   hit: boolean;
+  /** Whether a cold Streamer has left its stragglers and is pulling back. */
+  spilled: boolean;
   /** How long this attack's warning lasts. */
   warn: number;
 }
@@ -137,7 +143,7 @@ export interface ColonyAttackView {
   el: number;
   u: number;
   aim: number;
-  /** Streamer: rope start, full end, current tip length, full length and half-width. */
+  /** Streamer: rope start, full end, current tip length, full length and half-width; back is how far a cold rope has pulled back into her (0 to 1). */
   x0: number;
   y0: number;
   x1: number;
@@ -145,6 +151,7 @@ export interface ColonyAttackView {
   tip: number;
   reach: number;
   hw: number;
+  back: number;
   /** Burst: patch centre, current ring radius and full pop radius. */
   px: number;
   py: number;
@@ -410,15 +417,19 @@ export class ColonyBoss implements ApexBoss {
 
   private viewOf(a: Attack, time: number): ColonyAttackView {
     const el = Math.max(0, time - a.at);
-    const span = this.phaseSpan(a);
+    const coldRope = a.kind === "streamer" && a.phase === "cool";
+    const span = coldRope ? COLONY.streamerCool : this.phaseSpan(a);
     const u = clamp01(el / Math.max(1e-6, span));
+    const back = coldRope
+      ? clamp01((el - COLONY.streamerCool) / Math.max(1e-6, COLONY.streamerRetract))
+      : 0;
     const pop = this.r0 * COLONY.burstRadius;
     const live = a.phase === "live";
     const tip =
       a.kind === "streamer" && a.phase !== "warn"
         ? live
           ? Math.min(a.reach, el * COLONY.streamerSpeed)
-          : a.reach
+          : a.reach * (1 - back)
         : 0;
     const ring =
       a.kind === "burst" && a.phase !== "warn"
@@ -439,6 +450,7 @@ export class ColonyBoss implements ApexBoss {
       tip,
       reach: a.reach,
       hw: this.hw,
+      back,
       px: a.x0,
       py: a.y0,
       ring,
@@ -484,7 +496,7 @@ export class ColonyBoss implements ApexBoss {
         ? a.warn
         : a.phase === "live"
           ? a.reach / COLONY.streamerSpeed + COLONY.streamerHold
-          : COLONY.streamerCool;
+          : COLONY.streamerCool + COLONY.streamerRetract;
     }
     return a.phase === "warn" ? a.warn : a.phase === "live" ? COLONY.burstPop : COLONY.burstCool;
   }
@@ -616,6 +628,9 @@ export class ColonyBoss implements ApexBoss {
     const t = host.time;
     let keep = 0;
     for (const cold of this.cooling) {
+      if (cold.kind === "streamer" && !cold.spilled && t - cold.at >= COLONY.streamerCool) {
+        this.breakUp(host, c, cold);
+      }
       if (t - cold.at >= this.phaseSpan(cold)) {
         this.breakUp(host, c, cold);
       } else {
@@ -782,6 +797,7 @@ export class ColonyBoss implements ApexBoss {
         ox: sx - c.x,
         oy: sy - c.y,
         hit: false,
+        spilled: false,
         warn: burstWarn,
       };
       this.metrics.bursts++;
@@ -806,6 +822,7 @@ export class ColonyBoss implements ApexBoss {
         ox: sx - c.x,
         oy: sy - c.y,
         hit: false,
+        spilled: false,
         warn: COLONY.streamerWarn,
       };
       this.metrics.streamers++;
@@ -822,8 +839,12 @@ export class ColonyBoss implements ApexBoss {
     });
   }
 
-  /** The attack's danger is over: it comes apart into loose cells where it was. */
+  /** The attack's danger is over: a cold Streamer leaves a few stragglers on its line as it pulls back; a Burst throws its cells. */
   private breakUp(host: BossHost, c: Creature, a: Attack): void {
+    if (a.spilled) {
+      return;
+    }
+    a.spilled = true;
     const before = this.loose.length;
     this.spill(host, c, a);
     host.emit({ type: "bossSeeds", id: c.id, count: this.loose.length - before, x: a.x0, y: a.y0 });
@@ -831,12 +852,13 @@ export class ColonyBoss implements ApexBoss {
 
   private spill(host: BossHost, c: Creature, a: Attack): void {
     if (a.kind === "streamer") {
-      const step = this.cellR * 2 * COLONY.streamerSpacing;
-      const n = Math.max(1, Math.floor((a.reach - this.cellR) / step));
+      const n = COLONY.streamerStragglers;
+      const from = this.cellR * 3;
+      const bin = Math.max(0, a.reach - this.cellR - from) / n;
       const ux = Math.cos(a.aim);
       const uy = Math.sin(a.aim);
       for (let i = 0; i < n; i++) {
-        const s = this.cellR * 1.5 + step * (i + 0.5);
+        const s = from + bin * (i + host.rng.range(0.25, 0.75));
         const side = host.rng.range(-1, 1);
         this.spawnLoose(
           host,
