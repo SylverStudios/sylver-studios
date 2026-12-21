@@ -580,7 +580,7 @@ export class ColonyBoss implements ApexBoss {
         return true;
       }
       this.settleSatellites(host);
-      return sat.state !== "food";
+      return c.r >= host.edibleR;
     }
     if (this.disarmed(host)) {
       return false;

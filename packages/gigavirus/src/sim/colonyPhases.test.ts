@@ -123,7 +123,7 @@ function satelliteBite(biteAt: number): { ev: Array<SimEvent>; hitAt: number } {
 }
 
 /** Puts the swimmer just smaller than a resting satellite, `gap` beyond its damage reach; with `bite` he eats a cell, met before the satellite in the same step, that outgrows it. */
-function satelliteTouch(gap: number, bite: boolean): Array<SimEvent> {
+function satelliteTouch(gap: number, bite: boolean, outgrownFirst = false): Array<SimEvent> {
   const sim = colonySim();
   sim.godMode = true;
   fightOn(sim);
@@ -145,6 +145,17 @@ function satelliteTouch(gap: number, bite: boolean): Array<SimEvent> {
   stepN(sim, 60 * 2, idle, wait);
   const s = sats(sim)[0];
   expect(sim.creatures.indexOf(cell)).toBeLessThan(sim.creatures.indexOf(s));
+  if (outgrownFirst) {
+    stepN(sim, 1, idle, () => {
+      wait();
+      sim.setPlayerRadius(s.r + 2);
+    });
+    expect(
+      col(sim)
+        .satelliteViews(sim.time)
+        .find((v) => v.id === s.id)?.state,
+    ).toBe("food");
+  }
   const pr = s.r - 0.05;
   sim.setPlayerRadius(pr);
   const d = (pr + s.r) * TUNING.capsid.damageHitboxScale + gap;
@@ -452,12 +463,13 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     }
   });
 
-  it("a bite that outgrows a resting satellite as the swimmer reaches its body never hurts; without the bite, touching it does", () => {
+  it("a bite that outgrows a resting satellite as the swimmer reaches its body never hurts; without the bite, touching it does, even one he outgrew before and shrank back under", () => {
     const bitten = satelliteTouch(0.03, true);
     expect(bitten.some((e) => e.type === "eat" && e.species === "nodule")).toBe(true);
     expect(bitten.filter((e) => e.type === "hit")).toEqual([]);
     expect(satelliteTouch(0.03, false).some((e) => e.type === "hit")).toBe(false);
     expect(satelliteTouch(-1, false).some((e) => e.type === "hit")).toBe(true);
+    expect(satelliteTouch(-1, false, true).some((e) => e.type === "hit")).toBe(true);
   });
 
   it("in phase 3 runs at most two attacks at once, never two of one kind, a swelling satellite counting as one", () => {
