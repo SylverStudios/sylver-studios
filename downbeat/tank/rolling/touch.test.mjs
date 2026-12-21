@@ -92,7 +92,7 @@ async function connect(profile) {
       void Promise.all([
         send("Runtime.enable", {}, sessionId),
         send("Network.enable", {}, sessionId),
-      ]).catch((error) => exceptions.push(error.message));
+      ]).catch(() => exceptions.push("Could not enable iframe runtime and network events"));
     } else if (event.method === "Runtime.exceptionThrown") {
       exceptions.push(event.params.exceptionDetails.text);
     } else if (event.method === "Runtime.executionContextCreated") {
