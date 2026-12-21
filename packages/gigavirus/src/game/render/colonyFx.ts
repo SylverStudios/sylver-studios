@@ -158,6 +158,7 @@ export class ColonyFx {
     }
     const css = services.layout.dpr / Math.max(zoom, 1e-3);
     if (col.broken()) {
+      this.drawBuds(col, sim, css);
       let top = 0;
       for (const id of col.chunkIds()) {
         const n = sim.creatureById(id);
@@ -172,6 +173,7 @@ export class ColonyFx {
     const views = col.attackViews(sim.time);
     const warns = views.filter((v) => v.phase === "warn" && v.kind !== "satellite");
     B.setDepth(1000 - m.r + 0.001);
+    this.drawBuds(col, sim, css);
     this.drawBody(sim, m, warns, col.patchView(sim.time), css);
     for (const v of views) {
       if (v.kind === "streamer") {
@@ -205,22 +207,10 @@ export class ColonyFx {
     }
   }
 
-  /** Buds in flight, and the warning glow of a swelling satellite (its body is the creature sprite). */
+  /** The warning glow of a swelling satellite (its body is the creature sprite). */
   private drawSatellites(col: ColonyBoss, sim: Sim, css: number): void {
     const F = this.fx;
     for (const s of col.satelliteViews(sim.time)) {
-      if (s.state === "lob") {
-        const k = smoothstep(s.u);
-        const x = s.fx + (s.x - s.fx) * k;
-        const y = s.fy + (s.y - s.fy) * k - Math.sin(Math.PI * s.u) * 120;
-        F.fillStyle(COL.bud, 0.35);
-        F.fillCircle(s.x, s.y, Math.max(8, s.r * 0.3) * (0.4 + 0.6 * s.u));
-        F.fillStyle(COL.bud, 1);
-        F.fillCircle(x, y, Math.max(10, s.r * 0.18));
-        F.fillStyle(COL.nucleus, 1);
-        F.fillCircle(x - 3, y - 3, Math.max(3, s.r * 0.05));
-        continue;
-      }
       if (s.state === "swell") {
         const k = smoothstep(s.u);
         const pulse = 0.5 + 0.5 * Math.sin(sim.time * 18);
@@ -228,6 +218,45 @@ export class ColonyFx {
         F.fillCircle(s.x, s.y, s.r * (1 + 0.22 * k));
         F.lineStyle(Math.max(2 * css, 1.5), COL.hotCore, 0.4 + 0.5 * k);
         F.strokeCircle(s.x, s.y, s.r * (1 + 0.22 * k));
+      }
+    }
+  }
+
+  /**
+   * Crawling buds, over the bud's creature sprite, whose edible outline shows round it: a soft, dull slug that stretches and bunches as it creeps and
+   * leaves a slime trail. Stand-in for boss.colony.bud. Nothing in it is a danger colour.
+   */
+  private drawBuds(col: ColonyBoss, sim: Sim, css: number): void {
+    const B = this.body;
+    const F = this.fx;
+    for (const s of col.satelliteViews(sim.time)) {
+      if (s.state !== "crawl") {
+        continue;
+      }
+      const r = Math.max(s.bud, 9 * css);
+      const ca = Math.cos(s.dir);
+      const sa = Math.sin(s.dir);
+      const inch = col.broken() ? 0 : Math.sin(sim.time * 5);
+      for (let i = 5; i >= 1; i--) {
+        B.fillStyle(COL.slimeLit, 0.5 * (1 - i / 6));
+        B.fillCircle(s.x - ca * r * i * 0.75, s.y - sa * r * i * 0.75, r * (0.85 - i * 0.08));
+      }
+      const parts = [
+        [-0.75 - 0.2 * inch, 0.62],
+        [0, 0.9 - 0.08 * inch],
+        [0.6 + 0.2 * inch, 0.7],
+      ] as const;
+      for (const [k, pr] of parts) {
+        F.fillStyle(COL.cellRim, 1);
+        F.fillCircle(s.x + ca * r * k, s.y + sa * r * k, r * pr);
+      }
+      for (const [k, pr] of parts) {
+        F.fillStyle(COL.bud, 1);
+        F.fillCircle(s.x + ca * r * k, s.y + sa * r * k, r * pr * 0.84);
+      }
+      for (const [k, pr] of parts) {
+        F.fillStyle(COL.cellRim, 0.55);
+        F.fillCircle(s.x + ca * r * k, s.y + sa * r * k, r * pr * 0.3);
       }
     }
   }

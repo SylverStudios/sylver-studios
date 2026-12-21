@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { COLONY, colonyOf } from "./colony.ts";
-import type { ColonyBoss } from "./colony.ts";
+import type { ColonyBoss, ColonySatelliteView } from "./colony.ts";
 import { canEscape } from "./colonyEscape.ts";
 import type { EscapeDanger } from "./colonyEscape.ts";
 import type { SimEvent } from "./events.ts";
@@ -67,6 +67,20 @@ function park(sim: Sim, r: number): () => void {
     p.vx = 0;
     p.vy = 0;
   };
+}
+
+function crawling(sim: Sim): ColonySatelliteView | undefined {
+  return col(sim)
+    .satelliteViews(sim.time)
+    .find((s) => s.state === "crawl");
+}
+
+/** Waits, parked at radius r, until a bud leaves her. */
+function untilBud(sim: Sim, r: number): ColonySatelliteView {
+  for (let i = 0; i < 60 * 10 && !crawling(sim); i++) {
+    stepN(sim, 1, idle, park(sim, r));
+  }
+  return crawling(sim)!;
 }
 
 /** A disc of radius r round the origin, live for 0.2 s from \`from\` seconds. */
@@ -236,6 +250,124 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
       }
       expect(sats(sim).length).toBe(cap);
     }
+  });
+
+  it("a bud crawls out from her side, slower than a loose cell swims home, and roots at a clear spot", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const sim = colonySim(seed);
+      sim.godMode = true;
+      fightOn(sim);
+      const boss = sim.bossCreature()!;
+      const r = sim.player.r;
+      const first = untilBud(sim, r);
+      expect(len(first.x - boss.x, first.y - boss.y)).toBeLessThan(boss.r + 10);
+      expect(first.bud).toBeGreaterThan(r * COLONY.cellRatio * 1.5);
+      expect(COLONY.budSpeed).toBeLessThan(sim.topSpeed() * COLONY.cellHome);
+      let last = first;
+      let rooted: Extract<SimEvent, { type: "colonyRoot" }> | undefined;
+      for (let i = 0; i < 60 * 30 && !rooted; i++) {
+        rooted = stepN(sim, 1, idle, park(sim, r)).find((e) => e.type === "colonyRoot");
+        const now = crawling(sim);
+        if (now) {
+          expect(sats(sim)).toHaveLength(0);
+          expect(col(sim).satelliteViews(sim.time)).toHaveLength(1);
+          const moved = len(now.x - last.x, now.y - last.y);
+          expect(moved).toBeLessThanOrEqual(COLONY.budSpeed * dt + 1e-6);
+          last = now;
+        }
+      }
+      expect(rooted).toBeDefined();
+      const p = sim.player;
+      const far = len(rooted!.x - p.x, rooted!.y - p.y);
+      expect(far).toBeGreaterThan(rooted!.r * COLONY.satRing + p.r);
+      expect(sim.creatures.some((c) => c.alive && c.species.id === "satbud")).toBe(false);
+    }
+  });
+
+  it("a crawling bud never hurts and can be eaten at any size: a small meal, and she replaces it after the usual delay", () => {
+    for (const shrink of [1, 0.5]) {
+      const sim = colonySim();
+      sim.godMode = true;
+      fightOn(sim);
+      const p = sim.player;
+      const r = p.r;
+      const bud = untilBud(sim, r);
+      stepN(sim, 30, idle, park(sim, r));
+      const small = r * shrink;
+      stepN(sim, 1, idle, park(sim, small));
+      const at = crawling(sim)!;
+      expect(at.bud).toBeLessThan(small);
+      sim.godMode = false;
+      p.invuln = 0;
+      p.x = at.x;
+      p.y = at.y;
+      const before = p.r * p.r;
+      const ev = stepN(sim, 1);
+      expect(ev.some((e) => e.type === "hit")).toBe(false);
+      const eat = ev.find((e) => e.type === "eat" && e.species === "satbud");
+      expect(eat).toBeDefined();
+      const cell = col(sim).partGain();
+      expect(p.r * p.r - before).toBeGreaterThanOrEqual(cell * COLONY.budCells * 0.99);
+      expect(p.r * p.r - before).toBeLessThan(bud.r * bud.r * COLONY.satGain * 0.5);
+      expect(col(sim).satelliteViews(sim.time)).toHaveLength(0);
+      sim.godMode = true;
+      const start = sim.time;
+      let again = -1;
+      for (let i = 0; i < 60 * 12 && again < 0; i++) {
+        if (stepN(sim, 1, idle, park(sim, r)).some((e) => e.type === "colonyPlant")) {
+          again = sim.time - start;
+        }
+      }
+      expect(again).toBeGreaterThanOrEqual(COLONY.satReplant - dt * 2);
+    }
+  });
+
+  it("a swimmer waiting on the spot is gone round: the bud turns to another clear spot and never roots on him", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const sim = colonySim(seed);
+      sim.godMode = true;
+      fightOn(sim);
+      const p = sim.player;
+      const r = p.r;
+      let spot: { x: number; y: number } | undefined;
+      let rooted: Extract<SimEvent, { type: "colonyRoot" }> | undefined;
+      for (let i = 0; i < 60 * 40 && !rooted; i++) {
+        const ev = stepN(sim, 1, idle, () => {
+          park(sim, r)();
+          if (spot) {
+            p.x = spot.x;
+            p.y = spot.y;
+          }
+        });
+        spot ??= ev.find((e) => e.type === "colonyPlant");
+        rooted = ev.find((e) => e.type === "colonyRoot");
+      }
+      expect(rooted).toBeDefined();
+      const gap = len(rooted!.x - p.x, rooted!.y - p.y) - rooted!.r * COLONY.satRing - p.r;
+      expect(gap).toBeGreaterThanOrEqual(COLONY.satChannelMin);
+    }
+  });
+
+  it("a bud still crawling when she breaks stops where it is and stays food", () => {
+    const sim = colonySim();
+    sim.godMode = true;
+    fightOn(sim);
+    const p = sim.player;
+    const boss = sim.bossCreature()!;
+    const at = untilBud(sim, p.r);
+    sim.setPlayerRadius(boss.r + 2);
+    col(sim).playerGrew(sim.bossHost());
+    expect(col(sim).broken()).toBe(true);
+    p.x = -boss.x;
+    p.y = -boss.y;
+    const ev = stepN(sim, 60);
+    const bud = sim.creatures.find((c) => c.alive && c.species.id === "satbud")!;
+    expect(len(bud.x - at.x, bud.y - at.y)).toBeLessThan(1);
+    p.x = bud.x;
+    p.y = bud.y;
+    ev.push(...stepN(sim, 1));
+    expect(ev.some((e) => e.type === "eat" && e.species === "satbud")).toBe(true);
+    expect(ev.some((e) => e.type === "hit" || e.type === "colonyRoot")).toBe(false);
   });
 
   it("plants nothing while there is no size left between the swimmer and her", () => {
