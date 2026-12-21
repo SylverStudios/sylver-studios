@@ -87,21 +87,36 @@ async function connect(profile) {
         call.resolve(event.result);
       }
     }
-    if (event.method === "Runtime.exceptionThrown") {
+    if (event.method === "Target.attachedToTarget" && event.params.targetInfo.type === "iframe") {
+      const { sessionId } = event.params;
+      void Promise.all([
+        send("Runtime.enable", {}, sessionId),
+        send("Network.enable", {}, sessionId),
+      ]).catch((error) => exceptions.push(error.message));
+    } else if (event.method === "Runtime.exceptionThrown") {
       exceptions.push(event.params.exceptionDetails.text);
     } else if (event.method === "Runtime.executionContextCreated") {
       const { context } = event.params;
       if (context.auxData?.isDefault) {
-        contexts.set(context.auxData.frameId, context.id);
+        contexts.set(context.auxData.frameId, {
+          contextId: context.id,
+          sessionId: event.sessionId,
+        });
+      }
+    } else if (event.method === "Runtime.executionContextsCleared") {
+      for (const [frameId, entry] of contexts) {
+        if (entry.sessionId === event.sessionId) {
+          contexts.delete(frameId);
+        }
       }
     } else if (event.method === "Network.requestWillBeSent") {
       requests.push(event.params.request.url);
     }
   };
-  const send = (method, params = {}) =>
+  const send = (method, params = {}, sessionId) =>
     new Promise((resolve, reject) => {
       pending.set(++serial, { resolve, reject });
-      ws.send(JSON.stringify({ id: serial, method, params }));
+      ws.send(JSON.stringify({ id: serial, method, params, sessionId }));
     });
   return { send, ws, exceptions, requests, contexts };
 }
@@ -129,13 +144,13 @@ test(
     try {
       const { send, ws, exceptions, requests, contexts } = await connect(profile);
       socket = ws;
-      const context = { id: undefined };
+      const context = { child: undefined };
       const evaluate = async (expression) => {
-        const result = await send("Runtime.evaluate", {
-          expression,
-          contextId: context.id,
-          returnByValue: true,
-        });
+        const result = await send(
+          "Runtime.evaluate",
+          { expression, contextId: context.child?.contextId, returnByValue: true },
+          context.child?.sessionId,
+        );
         assert.ok(!result.exceptionDetails, result.exceptionDetails?.exception?.description);
         return result.result.value;
       };
@@ -198,6 +213,11 @@ test(
         assert.equal(screen.zoom, 1);
       };
       await Promise.all([send("Page.enable"), send("Runtime.enable"), send("Network.enable")]);
+      await send("Target.setAutoAttach", {
+        autoAttach: true,
+        waitForDebuggerOnStart: false,
+        flatten: true,
+      });
       await send("Network.emulateNetworkConditions", {
         offline: true,
         latency: 0,
@@ -279,7 +299,7 @@ test(
       await until(mark(1, 0, "hit"));
 
       await viewport(390, 844, 1);
-      await send("Page.navigate", { url: "about:blank" });
+      const { frameId: topFrame } = await send("Page.navigate", { url: "about:blank" });
       await until(`location.href === 'about:blank' && document.body`);
       const payload = (await readFile(uri, "utf8")).replace(
         "<head>",
@@ -299,14 +319,13 @@ test(
     })()`);
       let child;
       for (let i = 0; i < 70 && !child; i++) {
-        const { frameTree } = await send("Page.getFrameTree");
-        child = contexts.get(frameTree.childFrames?.[0]?.frame.id);
+        child = [...contexts].find(([frameId]) => frameId !== topFrame)?.[1];
         if (!child) {
           await delay(25);
         }
       }
       assert.ok(child, "sandbox frame had no execution context");
-      context.id = child;
+      context.child = child;
       await until("document.querySelector('#thumb-deck')");
       assert.equal(await evaluate("self.origin"), "null");
       assert.equal(
@@ -316,7 +335,9 @@ test(
         "SecurityError",
       );
       await evaluate(audioProbe);
+      await send("Page.captureScreenshot", { format: "jpeg" });
       await tap("#start");
+      await until(inGame);
       await until(near(1, 0));
       await tap(pad("q"));
       await until(mark(1, 0, "hit"));
@@ -332,7 +353,7 @@ test(
       socket?.close();
       chrome.kill();
       await end.catch(() => {});
-      await rm(profile, { recursive: true, force: true });
+      await rm(profile, { recursive: true, force: true, maxRetries: 5 });
     }
   },
 );
