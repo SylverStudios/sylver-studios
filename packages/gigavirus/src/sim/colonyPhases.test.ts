@@ -380,7 +380,7 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     expect(full - eatenAt).toBeGreaterThanOrEqual(COLONY.satReplant - dt);
   });
 
-  it("swarms only from phase 2: one loop round the dish and back, big cells in front, small edible cells behind that rejoin her", () => {
+  it("swarms only from phase 2: a wide front with one gap, only a little faster than the swimmer, that covers him if he keeps still and turns for home cold", () => {
     const sim = colonySim();
     sim.godMode = true;
     fightOn(sim);
@@ -389,68 +389,130 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     const one = stepN(sim, 60 * 30, idle, park(sim, entry + (boss.r - entry) * 0.2));
     expect(one.some((e) => e.type === "colonyAttack" && e.kind === "swarm")).toBe(false);
     const r = entry + (boss.r - entry) * 0.45;
-    let fire = -1;
-    for (let i = 0; i < 60 * 40 && fire < 0; i++) {
+    const p = sim.player;
+    const reach = r * TUNING.capsid.damageHitboxScale;
+    const swim = () =>
+      TUNING.player.baseTopSpeed * (r / TUNING.startRadius) ** TUNING.player.topSpeedSizeExp;
+    const gaps: Array<number> = [];
+    const fates = new Map<number, string>();
+    let trail = new Set<number>();
+    let live = false;
+    let covered = false;
+    let last: { x: number; y: number } | null = null;
+    for (let i = 0; i < 60 * 90 && gaps.length < 4; i++) {
       for (const e of stepN(sim, 1, idle, park(sim, r))) {
-        if (e.type === "colonyAttack" && e.kind === "swarm" && e.phase === "fire") {
-          fire = sim.time;
-        }
-      }
-    }
-    expect(fire).toBeGreaterThan(0);
-    const trail = new Map<number, Creature>();
-    const fates: Map<number, string> = new Map();
-    const note = (ev: Array<SimEvent>) => {
-      for (const e of ev) {
         if (e.type === "partEnd") {
           fates.set(e.id, e.how);
         }
-      }
-      return ev;
-    };
-    let maxAngle = 0;
-    let lastA = Number.NaN;
-    let ended = -1;
-    for (let i = 0; i < 60 * 12 && ended < 0; i++) {
-      for (const e of note(stepN(sim, 1, idle, park(sim, r)))) {
-        if (e.type === "colonyAttack" && e.kind === "swarm" && e.phase === "end") {
-          ended = sim.time;
+        if (e.type !== "colonyAttack" || e.kind !== "swarm") {
+          continue;
+        }
+        if (e.phase === "fire") {
+          live = true;
+          covered = false;
+          trail = new Set();
+          last = null;
+        } else if (e.phase === "end") {
+          live = false;
+          expect(covered).toBe(true);
+          expect(trail.size).toBeGreaterThanOrEqual(COLONY.swarmTrail);
+          expect(
+            col(sim)
+              .swarmFront(sim.time, boss)
+              .every((c) => c.cold),
+          ).toBe(true);
         }
       }
-      const front = col(sim).swarmFront(sim.time);
-      if (front.length > 0) {
-        const a = Math.atan2(front[0].y, front[0].x);
-        if (!Number.isNaN(lastA)) {
-          maxAngle += Math.abs(Math.atan2(Math.sin(a - lastA), Math.cos(a - lastA)));
-        }
-        lastA = a;
-        expect(front[0].r).toBeGreaterThan(sim.player.r * 0.3);
+      const front = col(sim).swarmFront(sim.time, boss);
+      if (!live || front.length === 0) {
+        continue;
       }
+      const ux = (p.x - boss.x) / len(p.x - boss.x, p.y - boss.y);
+      const uy = (p.y - boss.y) / len(p.x - boss.x, p.y - boss.y);
+      const lats = front.map((c) => -(c.x - p.x) * uy + (c.y - p.y) * ux).sort((a, b) => a - b);
+      expect(front.every((c) => !c.cold)).toBe(true);
+      covered ||= front.some((c) => len(c.x - p.x, c.y - p.y) < c.r + reach);
+      if (last) {
+        const along = (front[0].x - last.x) * ux + (front[0].y - last.y) * uy;
+        expect(along / dt).toBeLessThan(swim() * COLONY.swarmSpeed * 1.05);
+      }
+      last = front[0];
       for (const c of sim.creatures) {
         if (c.alive && c.species.id === "nodule" && c.parentId === boss.id) {
-          trail.set(c.id, c);
-          expect(c.r).toBeLessThan(sim.player.r);
+          trail.add(c.id);
         }
       }
-    }
-    expect(ended).toBeGreaterThan(fire);
-    expect(maxAngle).toBeGreaterThan(Math.PI * 1.9);
-    expect(trail.size).toBeGreaterThanOrEqual(COLONY.swarmTrail);
-    const rejoined: Array<number> = [];
-    for (let i = 0; i < 60 * 4; i++) {
-      for (const e of note(stepN(sim, 1, idle, park(sim, r)))) {
-        if (e.type === "bossReabsorb") {
-          rejoined.push(e.id);
-          const c = trail.get(e.id);
-          if (c) {
-            expect(len(c.x - boss.x, c.y - boss.y)).toBeLessThan(boss.r + 40);
-          }
+      if (front.some((c) => len(c.x - p.x, c.y - p.y) < c.r + reach) && gaps.length < 4) {
+        const clear = lats
+          .slice(1)
+          .map((x, k) => ({ w: x - lats[k] - front[0].r * 2, at: (x + lats[k]) / 2 }));
+        const wide = clear.filter((g) => g.w > reach * 2);
+        expect(wide).toHaveLength(1);
+        if (
+          gaps[gaps.length - 1] !== undefined &&
+          Math.abs(gaps[gaps.length - 1] - wide[0].at) < 12
+        ) {
+          continue;
         }
+        gaps.push(wide[0].at);
+        expect(lats[lats.length - 1] - lats[0]).toBeGreaterThan(col(sim).viewShort() * 0.5);
       }
     }
-    for (const c of trail.values()) {
-      expect(c.alive || fates.has(c.id)).toBe(true);
+    expect(gaps).toHaveLength(4);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeGreaterThan(100);
+    stepN(sim, 60 * 8, idle, park(sim, r)).forEach((e) => {
+      if (e.type === "partEnd") {
+        fates.set(e.id, e.how);
+      }
+    });
+    for (const id of trail) {
+      expect(fates.has(id) || sim.creatureById(id)?.alive).toBe(true);
     }
+  });
+
+  it("a swimmer who steers for the Swarm's gap 0.4 s after her glow begins comes through unhurt and eats from the tail behind it", () => {
+    let through = 0;
+    let ate = 0;
+    for (const seed of [3, 4, 5, 6]) {
+      const sim = colonySim(seed);
+      sim.godMode = true;
+      fightOn(sim);
+      const boss = sim.bossCreature()!;
+      const r = sim.player.r + (boss.r - sim.player.r) * 0.45;
+      const p = sim.player;
+      let tell = -1;
+      for (let i = 0; i < 60 * 60 && tell < 0; i++) {
+        const ev = stepN(sim, 1, idle, park(sim, r));
+        if (ev.some((e) => e.type === "colonyAttack" && e.kind === "swarm" && e.phase === "tell")) {
+          tell = sim.time;
+        }
+      }
+      const v = col(sim)
+        .attackViews(sim.time)
+        .find((a) => a.kind === "swarm")!;
+      const ux = Math.cos(v.aim);
+      const uy = Math.sin(v.aim);
+      const off = v.gap * ((col(sim).viewShort() * COLONY.swarmWidth) / 2);
+      const goal = { x: p.x - uy * off, y: p.y + ux * off };
+      sim.godMode = false;
+      p.invuln = 0;
+      let hits = 0;
+      for (let done = false, i = 0; i < 60 * 8 && !done; i++) {
+        const dx = goal.x - p.x;
+        const dy = goal.y - p.y;
+        const l = len(dx, dy) || 1;
+        const k = sim.time - tell < 0.4 ? 0 : Math.min(1, l / 60);
+        for (const e of stepN(sim, 1, { moveX: (dx / l) * k, moveY: (dy / l) * k, lunge: false })) {
+          hits += e.type === "hit" && e.bySpecies === "swarm" ? 1 : 0;
+          ate += e.type === "eat" && e.species === "nodule" ? 1 : 0;
+          done ||= e.type === "colonyAttack" && e.kind === "swarm" && e.phase === "end";
+        }
+      }
+      expect(hits).toBe(0);
+      through++;
+    }
+    expect(through).toBe(4);
+    expect(ate).toBeGreaterThan(6);
   });
 
   it("a bite that outgrows a popping satellite in the step its strike is found, or just before, never hurts; without the bite it does", () => {

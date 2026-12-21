@@ -42,6 +42,8 @@ const GLOW = {
   pulses: 2.6,
   band: 0.24,
   stripe: 0.4,
+  /** Half-width of the dark notch in a Swarm's glow that shows where the front's gap will be. */
+  notch: 0.2,
   nub: 0.55,
   swell: 0.45,
   push: 0.12,
@@ -108,10 +110,17 @@ export function colonyGlow(a: ColonyAttackView, x: number, y: number): number {
   const lat = Math.abs(-x * sa + y * ca);
   const ramp = 0.35 + 0.65 * a.u;
   const phase = a.el * GLOW.pulses;
-  if (a.kind === "streamer" || a.kind === "swarm") {
+  if (a.kind === "swarm") {
+    const across = -x * sa + y * ca;
     const w = -1.2 + 2.6 * frac(phase);
     const band = Math.exp(-(((s - w) / GLOW.band) ** 2));
-    const mask = Math.exp(-((lat / (a.kind === "swarm" ? GLOW.stripe * 1.8 : GLOW.stripe)) ** 2));
+    const notch = 1 - Math.exp(-(((across - a.gap * 0.95) / GLOW.notch) ** 2));
+    return clamp01(notch * (ramp * band + (0.35 + 0.65 * a.u) * smoothstep((s + 0.35) / 0.8)));
+  }
+  if (a.kind === "streamer") {
+    const w = -1.2 + 2.6 * frac(phase);
+    const band = Math.exp(-(((s - w) / GLOW.band) ** 2));
+    const mask = Math.exp(-((lat / GLOW.stripe) ** 2));
     return clamp01(mask * (ramp * band + (0.3 + 0.7 * a.u) * smoothstep((s + 0.3) / 1.1)));
   }
   const dT = Math.hypot(x - ca * 0.92, y - sa * 0.92);
@@ -172,13 +181,19 @@ export class ColonyFx {
       }
     }
     this.drawSatellites(col, sim, css);
-    this.drawSwarm(col, sim, css);
+    this.drawSwarm(col, sim, m, css);
   }
 
-  private drawSwarm(col: ColonyBoss, sim: Sim, css: number): void {
+  private drawSwarm(col: ColonyBoss, sim: Sim, m: Creature, css: number): void {
     const F = this.fx;
-    const t = sim.time;
-    for (const c of col.swarmFront(t)) {
+    for (const c of col.swarmFront(sim.time, m)) {
+      if (c.cold) {
+        F.fillStyle(COL.cellRim, 0.8);
+        F.fillCircle(c.x, c.y, c.r * 0.8);
+        F.fillStyle(COL.cell, 0.7);
+        F.fillCircle(c.x - c.r * 0.2, c.y - c.r * 0.2, c.r * 0.22);
+        continue;
+      }
       F.fillStyle(COL.swarmGlow, 0.35);
       F.fillCircle(c.x, c.y, c.r * 1.3);
       F.fillStyle(COL.swarmCell, 1);
