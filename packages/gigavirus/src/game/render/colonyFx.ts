@@ -1,840 +1,287 @@
 import type Phaser from "phaser";
-import { COLONY, colonyOf, colonyRailMarks } from "../../sim/colony.ts";
-import type {
-  ColonyBoss,
-  ColonyLashEdge,
-  ColonyLashView,
-  ColonyLean,
-  ColonyVolleyView,
-} from "../../sim/colony.ts";
-import { clamp, lerp, smoothstep } from "../../sim/math.ts";
+import { colonyOf } from "../../sim/colony.ts";
+import type { ColonyAttackView, ColonyBoss, ColonyPatchView } from "../../sim/colony.ts";
+import { clamp01, smoothstep, wrapAngle } from "../../sim/math.ts";
 import type { Sim } from "../../sim/sim.ts";
-import type { Creature, ViewRect } from "../../sim/types.ts";
-import { RAIL_COLORS, drawRail, railRect, railScreen } from "../camera/edgeRail.ts";
-import type { PlacedMark } from "../camera/edgeRail.ts";
+import type { Creature } from "../../sim/types.ts";
 import { services } from "../services.ts";
-import { surgePose } from "./colonyPose.ts";
-import { poseScale } from "./creatures.ts";
-import type { CreaturePose } from "./creatures.ts";
 
-const KEY = {
-  shoulder: "fx.colony.shoulder",
-  port: "fx.colony.port",
-  cheek: "fx.colony.fan.cheek",
-  tip: "fx.colony.fan.tip",
+/**
+ * Stand-in art for the Colony, drawn in code until generated sheets replace it: her body as many
+ * cells in slime, the one warning glow that ripples through them toward the part about to act,
+ * the Streamer rope, the Burst patch and its ring, and the gap the Burst leaves while it regrows.
+ */
+
+const DEPTH_FX = 1000.9;
+
+const COL = {
+  slime: 0x24_3d_14,
+  slimeLit: 0x35_5e_20,
+  cell: 0x9c_cf_3e,
+  cellRim: 0x4d_7a_22,
+  nucleus: 0xe9_f7_74,
+  edible: 0x5f_f0_e0,
+  /** Streamer warning: a narrow bright-yellow stripe running to her facing side, ending in a pointed nub. */
+  streamGlow: 0xff_f2_6a,
+  /** Burst warning: a wide red-orange patch that swells out of her rim. */
+  burstGlow: 0xff_4a_2a,
+  hot: 0xff_5a_2a,
+  hotCore: 0xff_d0_80,
+  ropeSlime: 0x5a_1a_10,
+  food: 0xf3_f5_6a,
+  ring: 0xff_40_20,
+  ringEdge: 0xff_e0_b0,
 } as const;
 
-const DEPTH = 1000.9;
-
-const LEAN = {
-  start: 0.5,
-  full: 0.72,
-  reach: 0.1,
-  axial: 1.16,
-  transverse: 0.89,
-  recoilAxial: 0.88,
-  recoilTransverse: 1.1,
-  recoil: 0.12,
+const GLOW = {
+  pulses: 2.6,
+  band: 0.24,
+  stripe: 0.4,
+  nub: 0.55,
+  swell: 0.45,
+  push: 0.12,
+  patchReach: 0.5,
 } as const;
 
-const PIECE = {
-  shoulderMother: 177,
-  shoulderFloor: 0.242,
-  shoulderChild: 103,
-  portAt: 1.04,
-  portRatio: 162,
-  portFloor: 0.29,
-  cheekAt: 0.895,
-  cheekRatio: 51,
-  cheekStep: 0.1,
-  tipFrom: 1.18,
-  tipTo: 1.35,
-  tipMove: 0.32,
-  tipRatio: 0.016,
-  tipCss: [0.315, 0.44] as const,
-} as const;
-
-interface Pt {
+interface BodyCell {
   x: number;
   y: number;
+  r: number;
+  ph: number;
+  rim: boolean;
 }
 
-const PT: Pt = { x: 0, y: 0 };
-
-function leanPose(l: ColonyLean, r: number): CreaturePose | undefined {
-  const L = LEAN;
-  if (l.after < 0) {
-    const k = smoothstep((l.u - L.start) / (L.full - L.start));
-    if (k <= 0) {
-      return undefined;
+/** A fixed layout of cells in the unit disc: a centre cell and four rings, the outer one on her rim. */
+const CELLS: ReadonlyArray<BodyCell> = (() => {
+  const out: Array<BodyCell> = [{ x: 0, y: 0, r: 0.15, ph: 0, rim: false }];
+  const rings: ReadonlyArray<readonly [number, number, number]> = [
+    [0.3, 7, 0.135],
+    [0.53, 13, 0.125],
+    [0.75, 19, 0.115],
+    [0.92, 26, 0.095],
+  ];
+  let k = 1;
+  for (const [rad, n, r] of rings) {
+    for (let i = 0; i < n; i++) {
+      const a = ((i + (k % 2) * 0.5) / n) * Math.PI * 2;
+      out.push({
+        x: Math.cos(a) * rad,
+        y: Math.sin(a) * rad,
+        r,
+        ph: (k * 7.31 + i * 2.17) % 6.283,
+        rim: rad > 0.9,
+      });
     }
-    return {
-      aim: l.aim,
-      offset: L.reach * k * r,
-      axial: lerp(1, L.axial, k),
-      transverse: lerp(1, L.transverse, k),
-    };
+    k++;
   }
-  if (l.after < L.recoil) {
-    const k = smoothstep(l.after / L.recoil);
-    return {
-      aim: l.aim,
-      offset: L.reach * (1 - k) * r,
-      axial: lerp(L.axial, L.recoilAxial, k),
-      transverse: lerp(L.transverse, L.recoilTransverse, k),
-    };
-  }
-  if (l.after < L.recoil * 2) {
-    const k = smoothstep(l.after / L.recoil - 1);
-    return {
-      aim: l.aim,
-      offset: 0,
-      axial: lerp(L.recoilAxial, 1, k),
-      transverse: lerp(L.recoilTransverse, 1, k),
-    };
-  }
-  return undefined;
+  return out;
+})();
+
+function mix(a: number, b: number, t: number): number {
+  const k = clamp01(t);
+  const ar = (a >> 16) & 255;
+  const ag = (a >> 8) & 255;
+  const ab = a & 255;
+  const r = Math.round(ar + (((b >> 16) & 255) - ar) * k);
+  const g = Math.round(ag + (((b >> 8) & 255) - ag) * k);
+  const bl = Math.round(ab + ((b & 255) - ab) * k);
+  return (r << 16) | (g << 8) | bl;
 }
 
-function poseIn(col: ColonyBoss, sim: Sim, c: Creature): CreaturePose | undefined {
-  if (c.id === col.id) {
-    const s = col.surgeView(sim.time, c);
-    return s ? surgePose(s, c.r) : undefined;
-  }
-  if (c.parentId !== col.id) {
-    return undefined;
-  }
-  const l = col.leanOf(c.id, sim.time);
-  return l ? leanPose(l, c.r * poseScale(c)) : undefined;
+function frac(x: number): number {
+  return x - Math.floor(x);
 }
 
-export function colonyTucked(sim: Sim, c: Creature): boolean {
-  const col = colonyOf(sim.boss);
-  return col !== null && c.alive && col.travelling(c);
-}
-
-export function colonyPose(sim: Sim, c: Creature): CreaturePose | undefined {
-  const col = colonyOf(sim.boss);
-  return col && c.alive ? poseIn(col, sim, c) : undefined;
-}
-
-function skin(
-  x: number,
-  y: number,
-  r: number,
-  pose: CreaturePose | undefined,
-  a: number,
-  k: number,
-): Pt {
-  let dx = Math.cos(a) * k * r;
-  let dy = Math.sin(a) * k * r;
-  PT.x = x;
-  PT.y = y;
-  if (pose) {
-    const ca = Math.cos(pose.aim);
-    const sa = Math.sin(pose.aim);
-    const along = (dx * ca + dy * sa) * pose.axial;
-    const across = (dy * ca - dx * sa) * pose.transverse;
-    dx = along * ca - across * sa;
-    dy = along * sa + across * ca;
-    PT.x += ca * pose.offset;
-    PT.y += sa * pose.offset;
+/** How strongly the warning glow lights one body cell at unit offset (x, y), 0 to 1. */
+export function colonyGlow(a: ColonyAttackView, x: number, y: number): number {
+  if (a.phase !== "warn") {
+    return 0;
   }
-  PT.x += dx;
-  PT.y += dy;
-  return PT;
-}
-
-function frameAt(el: number, step: number, last: number): number {
-  return Math.max(0, Math.min(last, Math.floor(el / step)));
-}
-
-class Pieces {
-  private readonly pool: Array<Phaser.GameObjects.Image> = [];
-  private used = 0;
-
-  constructor(
-    private readonly scene: Phaser.Scene,
-    private readonly layer: Phaser.GameObjects.Layer,
-    private readonly depth: number = DEPTH,
-  ) {}
-
-  begin(): void {
-    this.used = 0;
+  const ca = Math.cos(a.aim);
+  const sa = Math.sin(a.aim);
+  const s = x * ca + y * sa;
+  const lat = Math.abs(-x * sa + y * ca);
+  const ramp = 0.35 + 0.65 * a.u;
+  const phase = a.el * GLOW.pulses;
+  if (a.kind === "streamer") {
+    const w = -1.2 + 2.6 * frac(phase);
+    const band = Math.exp(-(((s - w) / GLOW.band) ** 2));
+    const mask = Math.exp(-((lat / GLOW.stripe) ** 2));
+    return clamp01(mask * (ramp * band + (0.3 + 0.7 * a.u) * smoothstep((s + 0.3) / 1.1)));
   }
-
-  put(
-    key: string,
-    frame: number,
-    x: number,
-    y: number,
-    rot: number,
-    scale: number,
-  ): Phaser.GameObjects.Image | null {
-    if (!services.art.has(key)) {
-      return null;
-    }
-    const art = services.art.get(key);
-    let img = this.pool[this.used];
-    if (!img) {
-      img = this.scene.add.image(0, 0, art.tex, 0);
-      this.layer.add(img);
-      this.pool.push(img);
-    }
-    this.used++;
-    img
-      .setTexture(art.tex, Math.max(0, Math.min(art.frames - 1, frame)))
-      .setOrigin(art.originX, art.originY)
-      .setPosition(x, y)
-      .setRotation(rot)
-      .setScale(scale)
-      .setDepth(this.depth)
-      .setFlip(false, false)
-      .setAlpha(1)
-      .setVisible(true);
-    img.setCrop();
-    return img;
-  }
-
-  end(): void {
-    for (let i = this.used; i < this.pool.length; i++) {
-      this.pool[i].setVisible(false);
-    }
-  }
-}
-
-const LASH_KEY = {
-  base: "fx.colony.lash.base",
-  slack: "fx.colony.lash.slack",
-  taut: "fx.colony.lash.taut",
-  tip: "fx.colony.lash.tip",
-} as const;
-
-const LASH = {
-  repeat: 62,
-  crop: [1, 1, 62, 30] as const,
-  tipCrop: [1, 5, 46, 30] as const,
-  tipLen: 46,
-  tipCss: 30,
-  sub: 8,
-  baseTexels: 78,
-  baseRatio: 180,
-  baseCss: [16, 24] as const,
-  baseAt: [0.1, 0.22, 0.36] as const,
-  tipAt: [0.28, 0.55] as const,
-  slackAt: 0.45,
-  slack: 0.7,
-  minCss: 0.75,
-  lead: 0.55,
-  trail: 0.5,
-  foldCss: 120,
-  foldRate: 2,
-  foldIn: 0.3,
-  foldShift: 0.25,
-  foldSqueeze: 0.3,
-  foldShade: 0.45,
-  pinch: 0.4,
-  pinchCss: 26,
-  shade: {
-    curl: [0xd8, 0x8c],
-    lock: [0xb4, 0x6e],
-    live: [0xff, 0x9a],
-    reel: [0x74, 0x56],
-  } as const,
-  cancelShade: 0.85,
-  buckleCss: 5.6,
-  pattern: [1, 2, 1, 1, 2] as const,
-  beat: 0.15,
-  dim: 0.6,
-  edgeCss: 24,
-} as const;
-
-interface StripFrame {
-  u0: number;
-  v0: number;
-  du: number;
-  dv: number;
-}
-
-class Strip {
-  private rope: Phaser.GameObjects.Rope | null = null;
-  private key = "";
-  private cap = 0;
-  private used = 0;
-  private readonly frames = new Map<string, Array<StripFrame>>();
-
-  constructor(
-    private readonly scene: Phaser.Scene,
-    private readonly layer: Phaser.GameObjects.Layer,
-    private readonly depth: number,
-  ) {}
-
-  begin(key: string, count: number): boolean {
-    if (!services.art.has(key)) {
-      this.hide();
-      return false;
-    }
-    const art = services.art.get(key);
-    if (art.placeholder) {
-      this.hide();
-      return false;
-    }
-    let rope = this.rope;
-    if (!rope) {
-      rope = this.scene.add.rope(0, 0, art.tex, 0, [
-        { x: 0, y: 0 },
-        { x: 1, y: 0 },
-      ]);
-      this.layer.add(rope);
-      this.rope = rope;
-      this.cap = 2;
-    }
-    if (this.key !== art.tex) {
-      rope.setTexture(art.tex, 0);
-      this.key = art.tex;
-    }
-    if (this.cap < count) {
-      this.cap = Math.max(count, Math.ceil(this.cap * 1.5));
-      rope.setPoints(this.cap);
-    }
-    this.used = 0;
-    rope.setPosition(0, 0).setRotation(0).setScale(1).setDepth(this.depth).setVisible(true);
-    return true;
-  }
-
-  frame(key: string, i: number): StripFrame {
-    let list = this.frames.get(key);
-    if (!list) {
-      list = [];
-      const art = services.art.get(key);
-      const tex = this.scene.textures.get(art.tex);
-      for (let f = 0; f < art.frames; f++) {
-        const fr = tex.get(f);
-        const w = fr.source.width;
-        const h = fr.source.height;
-        list.push({ u0: fr.cutX / w, v0: fr.v0, du: 1 / w, dv: -1 / h });
-      }
-      this.frames.set(key, list);
-    }
-    return list[Math.max(0, Math.min(list.length - 1, i))];
-  }
-
-  push(
-    x: number,
-    y: number,
-    nx: number,
-    ny: number,
-    edge: LashEdgeAt,
-    u: number,
-    f: StripFrame,
-    v: readonly [number, number],
-    flip: boolean,
-  ): void {
-    const rope = this.rope;
-    if (!rope || this.used >= this.cap) {
-      return;
-    }
-    const i = this.used * 4;
-    const vx = rope.vertices;
-    const uv = rope.uv;
-    const c = rope.colors;
-    vx[i] = x + nx * edge.hp;
-    vx[i + 1] = y + ny * edge.hp;
-    vx[i + 2] = x - nx * edge.hm;
-    vx[i + 3] = y - ny * edge.hm;
-    c[this.used * 2] = edge.cp;
-    c[this.used * 2 + 1] = edge.cm;
-    const top = f.v0 + v[0] * f.dv;
-    const bottom = f.v0 + v[1] * f.dv;
-    uv[i] = f.u0 + u * f.du;
-    uv[i + 1] = flip ? top : bottom;
-    uv[i + 2] = uv[i];
-    uv[i + 3] = flip ? bottom : top;
-    this.used++;
-  }
-
-  end(alpha: number): void {
-    const rope = this.rope;
-    if (!rope) {
-      return;
-    }
-    if (this.used < 2) {
-      this.hide();
-      return;
-    }
-    const vx = rope.vertices;
-    const uv = rope.uv;
-    const c = rope.colors;
-    const last = (this.used - 1) * 4;
-    for (let i = this.used * 4; i < this.cap * 4; i += 4) {
-      for (let k = 0; k < 4; k++) {
-        vx[i + k] = vx[last + k];
-        uv[i + k] = uv[last + k];
-      }
-      c[i / 2] = c[last / 2];
-      c[i / 2 + 1] = c[last / 2 + 1];
-    }
-    rope.dirty = false;
-    rope.setAlpha(alpha);
-  }
-
-  hide(): void {
-    this.rope?.setVisible(false);
-  }
-}
-
-function lashKey(l: ColonyLashView): string {
-  return l.phase === "lock" || l.phase === "live" ? LASH_KEY.taut : LASH_KEY.slack;
-}
-
-interface LashEdgeAt {
-  hp: number;
-  hm: number;
-  cp: number;
-  cm: number;
-}
-
-class LashPath {
-  z: Array<number> = [];
-  x: Array<number> = [];
-  y: Array<number> = [];
-  nx: Array<number> = [];
-  ny: Array<number> = [];
-  e: Array<LashEdgeAt> = [];
-
-  clear(): void {
-    this.z.length = 0;
-    this.x.length = 0;
-    this.y.length = 0;
-    this.nx.length = 0;
-    this.ny.length = 0;
-    this.e.length = 0;
-  }
-}
-
-function gray(g: number): number {
-  const k = Math.round(clamp(g, 0, 255));
-  return (k << 16) | (k << 8) | k;
-}
-
-function lashAt(l: ColonyLashView, z: number, out: Pt): number {
-  let lo = 1;
-  let hi = l.n - 1;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (l.z[mid] < z) {
-      lo = mid + 1;
-    } else {
-      hi = mid;
-    }
-  }
-  const i = lo;
-  const k = clamp((z - l.z[i - 1]) / Math.max(1e-6, l.z[i] - l.z[i - 1]), 0, 1);
-  out.x = lerp(l.px[i - 1], l.px[i], k);
-  out.y = lerp(l.py[i - 1], l.py[i], k);
-  return lerp(l.hw[i - 1], l.hw[i], k);
+  const dT = Math.hypot(x - ca * 0.92, y - sa * 0.92);
+  const w = 2 * (1 - frac(phase));
+  const band = Math.exp(-(((dT - w) / GLOW.band) ** 2));
+  const patch = dT < GLOW.patchReach ? smoothstep(1 - dT / GLOW.patchReach) : 0;
+  return clamp01(ramp * band * 0.8 + patch * (0.3 + 0.7 * a.u));
 }
 
 export class ColonyFx {
-  private readonly rail: Phaser.GameObjects.Graphics;
-  private readonly pieces: Pieces;
-  private readonly marks: Pieces;
-  private readonly shaft: Strip;
-  private readonly tip: Strip;
-  private readonly path = new LashPath();
-  private time = 0;
+  private readonly body: Phaser.GameObjects.Graphics;
+  private readonly fx: Phaser.GameObjects.Graphics;
 
   constructor(
     scene: Phaser.Scene,
     world: Phaser.GameObjects.Layer,
     overlay: Phaser.GameObjects.Layer,
   ) {
-    this.rail = scene.add.graphics().setDepth(56);
-    overlay.add(this.rail);
-    this.pieces = new Pieces(scene, world);
-    this.marks = new Pieces(scene, overlay, 57);
-    this.shaft = new Strip(scene, world, DEPTH + 0.002);
-    this.tip = new Strip(scene, world, DEPTH + 0.003);
+    void overlay;
+    this.body = scene.add.graphics();
+    this.fx = scene.add.graphics().setDepth(DEPTH_FX);
+    world.add(this.body);
+    world.add(this.fx);
   }
 
   draw(sim: Sim, zoom: number): void {
-    const P = this.pieces;
-    P.begin();
+    const B = this.body;
+    const F = this.fx;
+    B.clear();
+    F.clear();
     const col = colonyOf(sim.boss);
     const m = sim.bossCreature();
     if (!col || !m || !m.alive) {
-      this.shaft.hide();
-      this.tip.hide();
+      return;
     }
-    if (col && m && m.alive) {
-      const css = services.layout.dpr / Math.max(zoom, 1e-3);
-      const pose = poseIn(col, sim, m);
-      this.drawSurge(col, sim, m, pose, css);
-      const v = col.volleyView(sim.time);
-      if (v) {
-        this.drawPorts(v, m, pose, css);
-      }
-      const l = col.lashView(sim.time);
-      if (l) {
-        this.drawLash(l, m, pose, css);
+    const css = services.layout.dpr / Math.max(zoom, 1e-3);
+    const a = col.attackView(sim.time);
+    B.setDepth(1000 - m.r + 0.001);
+    this.drawBody(col, sim, m, a, col.patchView(sim.time), css);
+    for (const v of col.attackViews(sim.time)) {
+      if (v.kind === "streamer") {
+        this.drawRope(v, css);
       } else {
-        this.shaft.hide();
-        this.tip.hide();
-      }
-      for (const c of sim.creatures) {
-        if (c.alive && c.parentId === col.id) {
-          this.drawLean(col, sim, c);
-        }
-      }
-      for (const f of col.fanViews(sim, sim.time)) {
-        const f0 = frameAt(f.el, PIECE.cheekStep, 3);
-        P.put(
-          KEY.cheek,
-          f0,
-          f.x + Math.cos(f.aim) * f.r * PIECE.cheekAt,
-          f.y + Math.sin(f.aim) * f.r * PIECE.cheekAt,
-          f.aim,
-          f.r / PIECE.cheekRatio,
-        );
-        const out = lerp(PIECE.tipFrom, PIECE.tipTo, Math.min(1, f.el / PIECE.tipMove)) * f.r;
-        const tip = clamp((PIECE.tipRatio * f.r) / css, PIECE.tipCss[0], PIECE.tipCss[1]) * css;
-        for (const a of f.angles) {
-          P.put(KEY.tip, f0, f.x + Math.cos(a) * out, f.y + Math.sin(a) * out, a, tip);
-        }
+        this.drawRing(v, css);
       }
     }
-    P.end();
   }
 
-  private drawSurge(
+  private drawBody(
     col: ColonyBoss,
     sim: Sim,
     m: Creature,
-    pose: CreaturePose | undefined,
+    a: ColonyAttackView | null,
+    patch: ColonyPatchView | null,
     css: number,
   ): void {
-    const s = col.surgeView(sim.time, m);
-    if (!s || !pose) {
-      return;
-    }
-    const frame = s.phase === "tell" ? frameAt((4 * s.el) / COLONY.surgeTelegraph, 1, 3) : 3;
-    const p = skin(m.x, m.y, m.r, pose, s.aim, 1);
-    const scale = Math.max(m.r / PIECE.shoulderMother, PIECE.shoulderFloor * css);
-    this.pieces.put(KEY.shoulder, frame, p.x, p.y, s.aim, scale);
-  }
-
-  private drawLean(col: ColonyBoss, sim: Sim, c: Creature): void {
-    const l = col.leanOf(c.id, sim.time);
-    if (!l || l.after >= LEAN.recoil) {
-      return;
-    }
-    const r = c.r * poseScale(c);
-    const pose = leanPose(l, r);
-    const frame = l.after >= 0 ? 3 : frameAt(4 * l.u, 1, 3);
-    const p = skin(c.x, c.y, r, pose, l.aim, 1);
-    this.pieces.put(KEY.shoulder, frame, p.x, p.y, l.aim, r / PIECE.shoulderChild);
-  }
-
-  private drawPorts(
-    v: ColonyVolleyView,
-    m: Creature,
-    pose: CreaturePose | undefined,
-    css: number,
-  ): void {
-    const frame = frameAt(v.u * 4, 1, 3);
-    const scale = Math.max(PIECE.portFloor * css, m.r / PIECE.portRatio);
-    for (const a of v.angles) {
-      const p = skin(m.x, m.y, m.r, pose, a, PIECE.portAt);
-      this.pieces.put(KEY.port, frame, p.x, p.y, a, scale);
-    }
-  }
-
-  private drawLash(
-    l: ColonyLashView,
-    m: Creature,
-    pose: CreaturePose | undefined,
-    css: number,
-  ): void {
-    const full = l.z[Math.max(0, l.n - 1)];
-    const zEnd =
-      l.phase === "payout"
-        ? full * smoothstep(l.el / COLONY.lashPayout)
-        : l.phase === "reel"
-          ? full * (1 - l.reel)
-          : full;
-    if (l.n < 2 || zEnd < 2) {
-      this.shaft.hide();
-      this.tip.hide();
-      return;
-    }
-    const P = this.path;
-    P.clear();
-    const tipLen = Math.max(LASH.tipLen, LASH.tipCss * css);
-    const shaftEnd = Math.max(0, zEnd - Math.min(tipLen, zEnd / 2));
-    const marks: Array<number> = [];
-    for (let i = 0; i < l.n && l.z[i] < zEnd; i++) {
-      marks.push(l.z[i]);
-    }
-    for (let b = LASH.repeat; b < shaftEnd; b += LASH.repeat) {
-      marks.push(b);
-    }
-    marks.push(shaftEnd, zEnd);
-    marks.sort((a, b) => a - b);
-    let prev = -1;
-    for (const z of marks) {
-      if (z - prev < 1e-3) {
-        continue;
-      }
-      if (prev >= 0) {
-        const k = Math.ceil((z - prev) / LASH.sub);
-        for (let j = 1; j < k; j++) {
-          P.z.push(prev + ((z - prev) * j) / k);
-        }
-      }
-      P.z.push(z);
-      prev = z;
-    }
-    const count = P.z.length;
-    const tight = smoothstep((l.el - (l.lead - COLONY.lashLock)) / COLONY.lashSettle);
-    const telling = l.phase === "payout" || l.phase === "curl";
-    const foldAmp =
-      telling || l.phase === "lock"
-        ? smoothstep(l.el / LASH.foldIn) * (l.phase === "lock" ? 1 - tight : 1)
-        : 0;
-    const foldLen = LASH.foldCss * css;
-    const foldAt = l.el * LASH.foldRate;
-    const snap = l.phase === "lock" ? tight : l.phase === "live" ? 1 : 0;
-    const pinchLen = LASH.pinchCss * css;
-    const S0 = LASH.shade;
-    const shade =
-      l.phase === "live"
-        ? S0.live
-        : l.phase === "reel"
-          ? S0.reel
-          : l.phase === "lock"
-            ? ([lerp(S0.curl[0], S0.lock[0], tight), lerp(S0.curl[1], S0.lock[1], tight)] as const)
-            : S0.curl;
-    const dim = l.cancelled ? LASH.cancelShade : 1;
-    const ahead = l.sign > 0;
-    const floor = LASH.minCss * css;
-    const fold: Array<number> = [];
-    for (const z of P.z) {
-      const hw = lashAt(l, z, PT);
-      P.x.push(PT.x);
-      P.y.push(PT.y);
-      const phase = 2 * Math.PI * (z / foldLen - foldAt);
-      const shift = foldAmp * LASH.foldShift * Math.sin(phase);
-      const squeeze = 1 + foldAmp * LASH.foldSqueeze * Math.cos(phase);
-      let lead = hw;
-      let trail = hw;
-      if (telling) {
-        lead = hw * (LASH.lead + shift) * squeeze;
-        trail = hw * (LASH.trail - shift) * squeeze;
-      } else if (l.phase === "lock") {
-        lead = hw * lerp((LASH.lead + shift) * squeeze, 1, tight);
-        trail = hw * lerp((LASH.trail - shift) * squeeze, 1, tight);
-      } else if (l.phase !== "live") {
-        lead = hw * LASH.slack;
-        trail = lead;
-      }
-      const pinch = 1 - LASH.pinch * snap * (1 - smoothstep(z / pinchLen));
-      lead = Math.min(hw, Math.max(lead * pinch, floor));
-      trail = Math.min(hw, Math.max(trail * pinch, floor));
-      const glow = dim * (1 + foldAmp * LASH.foldShade * Math.sin(phase));
-      const lit = gray(shade[0] * glow);
-      const dark = gray(shade[1] * glow);
-      P.e.push({
-        hp: ahead ? lead : trail,
-        hm: ahead ? trail : lead,
-        cp: ahead ? lit : dark,
-        cm: ahead ? dark : lit,
-      });
-      fold.push(l.phase === "reel" ? this.buckleAt(l, z, zEnd, css) : 0);
-    }
-    const shiftX = l.phase === "reel" ? m.x - l.x : 0;
-    const shiftY = l.phase === "reel" ? m.y - l.y : 0;
-    for (let pass = 0; pass < 2; pass++) {
-      for (let j = 0; j < count; j++) {
-        const a = Math.max(0, j - 1);
-        const b = Math.min(count - 1, j + 1);
-        const tx = P.x[b] - P.x[a];
-        const ty = P.y[b] - P.y[a];
-        const tl = Math.hypot(tx, ty) || 1;
-        P.nx[j] = -ty / tl;
-        P.ny[j] = tx / tl;
-      }
-      if (pass === 0) {
-        for (let j = 0; j < count; j++) {
-          P.x[j] += P.nx[j] * fold[j] + shiftX;
-          P.y[j] += P.ny[j] * fold[j] + shiftY;
-        }
-      }
-    }
-    const alpha = l.cancelled ? LASH.dim : 1;
-    const flip = l.sign < 0;
-    const key = lashKey(l);
-    const S = this.shaft;
-    if (S.begin(key, count * 2 + 2)) {
-      const R = LASH.repeat;
-      const c = LASH.crop;
-      const v = [c[1], c[1] + c[3]] as const;
-      const frameOf = (t: number): number => {
-        if (l.phase === "live") {
-          const shift = Math.floor((l.el - l.lead) / LASH.beat);
-          const n = LASH.pattern.length;
-          return LASH.pattern[(((t - shift) % n) + n) % n];
-        }
-        if (l.phase === "lock" || l.phase === "reel") {
-          return 0;
-        }
-        return l.el >= LASH.slackAt ? 1 : 0;
-      };
-      for (let j = 0; j < count && P.z[j] <= shaftEnd + 1e-6; j++) {
-        const z = P.z[j];
-        const t = Math.max(0, Math.ceil(z / R - 1e-9) - 1);
-        S.push(
-          P.x[j],
-          P.y[j],
-          P.nx[j],
-          P.ny[j],
-          P.e[j],
-          c[0] + z - t * R,
-          S.frame(key, frameOf(t)),
-          v,
-          flip,
-        );
-        if (z > 0 && Math.abs(z / R - Math.round(z / R)) < 1e-9 && z < shaftEnd - 1e-6) {
-          S.push(
-            P.x[j],
-            P.y[j],
-            P.nx[j],
-            P.ny[j],
-            P.e[j],
-            c[0],
-            S.frame(key, frameOf(t + 1)),
-            v,
-            flip,
-          );
-        }
-      }
-      S.end(alpha);
-    }
-    const T = this.tip;
-    if (T.begin(LASH_KEY.tip, count + 2)) {
-      const c = LASH.tipCrop;
-      const v = [c[1], c[1] + c[3]] as const;
-      const span = Math.max(1e-3, zEnd - shaftEnd);
-      const frame = T.frame(LASH_KEY.tip, this.tipFrame(l));
-      for (let j = 0; j < count; j++) {
-        const z = P.z[j];
-        if (z < shaftEnd - 1e-6) {
+    void col;
+    const B = this.body;
+    const t = sim.time;
+    const R = m.r;
+    const edible = m.edible;
+    B.fillStyle(COL.slime, 1);
+    B.fillCircle(m.x, m.y, R * 1.05);
+    B.fillStyle(edible ? mix(COL.slimeLit, COL.edible, 0.35) : COL.slimeLit, 0.9);
+    B.fillCircle(m.x, m.y, R * 0.98);
+    const warn = a && a.phase === "warn" ? a : null;
+    const burstWarn = warn?.kind === "burst" ? warn : null;
+    const glowColor = warn?.kind === "streamer" ? COL.streamGlow : COL.burstGlow;
+    for (const c of CELLS) {
+      let scale = 1;
+      let px = c.x;
+      let py = c.y;
+      const ang = Math.atan2(c.y, c.x);
+      if (patch && c.rim && Math.abs(wrapAngle(ang - patch.aim)) < 0.56) {
+        scale = smoothstep(patch.regrow);
+        if (scale <= 0.02) {
           continue;
         }
-        T.push(
-          P.x[j],
-          P.y[j],
-          P.nx[j],
-          P.ny[j],
-          P.e[j],
-          c[0] + ((z - shaftEnd) / span) * c[2],
-          frame,
-          v,
-          flip,
+      }
+      if (burstWarn) {
+        const dT = Math.hypot(
+          c.x - Math.cos(burstWarn.aim) * 0.92,
+          c.y - Math.sin(burstWarn.aim) * 0.92,
         );
-      }
-      T.end(alpha);
-    }
-    const rCss = m.r / css;
-    const baseCss = clamp(
-      (LASH.baseTexels * rCss) / LASH.baseRatio,
-      LASH.baseCss[0],
-      LASH.baseCss[1],
-    );
-    const root = skin(m.x, m.y, m.r, pose, Math.atan2(l.py[0] - l.y, l.px[0] - l.x), 1);
-    const img = this.pieces.put(
-      LASH_KEY.base,
-      this.baseFrame(l),
-      root.x,
-      root.y,
-      Math.atan2(P.y[1] - P.y[0], P.x[1] - P.x[0]),
-      (baseCss / LASH.baseTexels) * css,
-    );
-    img?.setFlipY(flip).setAlpha(alpha);
-  }
-
-  private buckleAt(l: ColonyLashView, z: number, zEnd: number, css: number): number {
-    const bend = Math.sin((Math.PI * z) / Math.max(1, zEnd));
-    return LASH.buckleCss * css * l.sign * bend * smoothstep(l.reel / 0.3);
-  }
-
-  private tipFrame(l: ColonyLashView): number {
-    switch (l.phase) {
-      case "payout":
-      case "curl":
-        return l.el < LASH.tipAt[0] ? 0 : l.el < LASH.tipAt[1] ? 1 : 2;
-      case "lock":
-        return 3;
-      case "live":
-        return 4;
-      case "reel":
-        return l.reel < 1 / 3 ? 2 : l.reel < 2 / 3 ? 1 : 0;
-    }
-  }
-
-  private baseFrame(l: ColonyLashView): number {
-    switch (l.phase) {
-      case "payout":
-      case "curl": {
-        let f = 0;
-        for (const at of LASH.baseAt) {
-          f += l.el >= at ? 1 : 0;
+        if (dT < GLOW.patchReach) {
+          const k = smoothstep(1 - dT / GLOW.patchReach) * smoothstep(burstWarn.u);
+          scale *= 1 + GLOW.swell * k;
+          px += Math.cos(burstWarn.aim) * GLOW.push * k;
+          py += Math.sin(burstWarn.aim) * GLOW.push * k;
         }
-        return f;
       }
-      case "lock":
-      case "live":
-        return 4;
-      case "reel":
-        return 5;
+      const wob = 0.018 * Math.sin(t * 2.3 + c.ph);
+      const x = m.x + (px + wob) * R;
+      const y = m.y + (py - wob) * R;
+      const r = c.r * R * scale * (1 + 0.04 * Math.sin(t * 3.1 + c.ph * 1.7));
+      const g = warn ? colonyGlow(warn, c.x, c.y) : 0;
+      const base = edible ? mix(COL.cell, COL.edible, 0.65) : COL.cell;
+      if (g > 0.05) {
+        B.fillStyle(glowColor, 0.45 * g);
+        B.fillCircle(x, y, r * 1.45);
+      }
+      B.fillStyle(COL.cellRim, 1);
+      B.fillCircle(x, y, r);
+      B.fillStyle(mix(base, glowColor, g), 1);
+      B.fillCircle(x, y, r * 0.82);
+      B.fillStyle(mix(COL.nucleus, 0xff_ff_ff, g), 1);
+      B.fillCircle(x - r * 0.18, y - r * 0.18, Math.max(r * 0.26, css));
+    }
+    if (warn?.kind === "streamer") {
+      const k = smoothstep(warn.u);
+      const ca = Math.cos(warn.aim);
+      const sa = Math.sin(warn.aim);
+      const n = 4;
+      for (let i = 0; i < n; i++) {
+        const s = R * (0.96 + (GLOW.nub * (i + 1) * k) / n);
+        const r = R * 0.09 * (1 - i * 0.15);
+        const x = m.x + ca * s;
+        const y = m.y + sa * s;
+        B.fillStyle(COL.streamGlow, 0.5);
+        B.fillCircle(x, y, r * 1.6);
+        B.fillStyle(mix(COL.cell, COL.streamGlow, 0.85), 1);
+        B.fillCircle(x, y, r);
+      }
     }
   }
 
-  updateRail(sim: Sim, view: ViewRect, dt: number, visible: boolean): void {
-    this.marks.begin();
-    this.railMarks(sim, view, dt, visible);
-    this.marks.end();
-  }
-
-  private railMarks(sim: Sim, view: ViewRect, dt: number, visible: boolean): void {
-    const g = this.rail;
-    g.clear();
-    this.time += dt;
-    const col = colonyOf(sim.boss);
-    if (!col || !visible || !sim.player.alive || sim.phase !== "boss") {
+  private drawRope(a: ColonyAttackView, css: number): void {
+    if (a.phase === "warn") {
       return;
     }
-    const sources = col.railSources({
-      view,
-      time: sim.time,
-      creatureById: (id) => sim.creatureById(id),
-    });
-    if (sources.length === 0) {
-      return;
+    const F = this.fx;
+    const ca = Math.cos(a.aim);
+    const sa = Math.sin(a.aim);
+    const cool = a.phase === "cool" ? a.u : 0;
+    const hw = Math.max(a.hw, 3 * css);
+    const tip = a.tip;
+    F.lineStyle(hw * 2, COL.ropeSlime, 0.85 * (1 - cool));
+    F.lineBetween(a.x0, a.y0, a.x0 + ca * tip, a.y0 + sa * tip);
+    const step = a.cell * 2 * 1.25;
+    const start = a.cell * 1.5 + step * 0.5;
+    const spread = 1 + 0.25 * cool;
+    const cr = Math.max(a.cell, 2.5 * css);
+    for (let s = start; s <= tip; s += step) {
+      const k = (s - start) * spread + start;
+      const x = a.x0 + ca * k;
+      const y = a.y0 + sa * k;
+      F.fillStyle(mix(COL.hot, COL.food, cool), 1);
+      F.fillCircle(x, y, cr);
+      F.fillStyle(mix(COL.hotCore, COL.nucleus, cool), 1);
+      F.fillCircle(x - cr * 0.2, y - cr * 0.2, cr * 0.35);
     }
-    const s = railScreen(view);
-    const edge = col.lashEdge(view, sim.time);
-    const own = edge ? (q: PlacedMark): boolean => this.edgeMark(q, edge, s.dpr) : undefined;
-    drawRail(g, railRect(s), colonyRailMarks(sources, view), this.time, s.dpr, RAIL_COLORS, own);
+    if (a.phase === "live") {
+      const x = a.x0 + ca * tip;
+      const y = a.y0 + sa * tip;
+      F.fillStyle(COL.hot, 1);
+      F.fillCircle(x, y, cr * 1.3);
+      F.lineStyle(Math.max(1.5 * css, 1), COL.hotCore, 0.9);
+      F.strokeCircle(x, y, cr * 1.3);
+    }
   }
 
-  private edgeMark(q: PlacedMark, e: ColonyLashEdge, dpr: number): boolean {
-    if (q.kind !== "sweep" || !q.keys.includes(e.id)) {
-      return false;
+  private drawRing(a: ColonyAttackView, css: number): void {
+    if (a.phase === "warn") {
+      return;
     }
-    const frame = e.phase === "live" ? 4 : e.phase === "lock" ? 3 : 2;
-    const scale = (LASH.edgeCss * dpr) / LASH.tipLen;
-    const img = this.marks.put(LASH_KEY.tip, frame, q.x, q.y, e.heading, scale);
-    img?.setFlipY(e.sign < 0);
-    return img !== null;
+    const F = this.fx;
+    if (a.phase === "live") {
+      F.fillStyle(COL.ring, 0.3);
+      F.fillCircle(a.px, a.py, a.ring);
+      F.lineStyle(Math.max(3 * css, 2), COL.ringEdge, 0.95);
+      F.strokeCircle(a.px, a.py, a.ring);
+      return;
+    }
+    const k = 1 - a.u;
+    F.lineStyle(Math.max(2 * css, 1.5), 0xff_ff_ff, 0.7 * k);
+    F.strokeCircle(a.px, a.py, a.pop * (1 + 0.06 * a.u));
   }
 }

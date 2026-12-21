@@ -2310,6 +2310,8 @@ export class Sim {
     const sporeR = this.spores.length > 0 ? this.spores[0].r : 0;
     this.grazeHolding = false;
     const boss = this.boss;
+    const bodyLast = boss?.bodyAfterBites === true;
+    let heldBody: Creature | null = null;
     for (const c of this.creatures) {
       if (!c.alive || boss?.intangible?.(c)) {
         continue;
@@ -2344,6 +2346,10 @@ export class Sim {
         if (d < hitDist) {
           c.grazeArmed = false;
           c.lastGraze = this.time;
+          if (bodyLast && this.bossBody(c)) {
+            heldBody = c;
+            continue;
+          }
           this.contactDanger(c, d, dx, dy);
           if (!p.alive || this.phase === "dead") {
             return;
@@ -2388,6 +2394,14 @@ export class Sim {
             c.vy += (ky / kd) * kick;
           }
         }
+      }
+    }
+    if (heldBody && heldBody.alive && p.alive && heldBody.r >= this.bossEdibleRadius()) {
+      const dx = heldBody.x - p.x;
+      const dy = heldBody.y - p.y;
+      const d = len(dx, dy);
+      if (d < (p.r + heldBody.r) * TUNING.capsid.damageHitboxScale) {
+        this.contactDanger(heldBody, d, dx, dy);
       }
     }
   }
@@ -2520,7 +2534,7 @@ export class Sim {
     return true;
   }
 
-  hurtPlayer(fromX: number, fromY: number, source = "arc", arcId?: number): boolean {
+  hurtPlayer(fromX: number, fromY: number, source = "arc", arcId?: number, by?: number): boolean {
     const p = this.player;
     const active = this.fighting();
     if (!p.alive || !active || p.invuln > 0 || p.lungeInvuln > 0 || this.godMode) {
@@ -2529,7 +2543,17 @@ export class Sim {
     const dx = fromX - p.x;
     const dy = fromY - p.y;
     const d = len(dx, dy);
-    this.hit(null, d > 0 ? dx / d : 1, d > 0 ? dy / d : 0, fromX, fromY, source, undefined, arcId);
+    this.hit(
+      null,
+      d > 0 ? dx / d : 1,
+      d > 0 ? dy / d : 0,
+      fromX,
+      fromY,
+      source,
+      undefined,
+      arcId,
+      by,
+    );
     return true;
   }
 
@@ -2565,6 +2589,7 @@ export class Sim {
     source = "",
     credit?: HitCredit,
     arcId?: number,
+    by?: number,
   ): void {
     const p = this.player;
     const s = this.stats;
@@ -2616,6 +2641,7 @@ export class Sim {
       ...contact,
       ...credit,
       ...(arcId === undefined ? null : { arcId }),
+      ...(by === undefined ? null : { byParent: by }),
     });
     if (s.titan && c) {
       this.shrinkCreature(c, 0.3, "titan");
@@ -6110,7 +6136,7 @@ export class Sim {
       reversal: this.playerReversal(),
       touch: this.touchInput,
       fadeShots: this.fadeShots,
-      hurt: (x, y, source) => this.hurtPlayer(x, y, source),
+      hurt: (x, y, source, by) => this.hurtPlayer(x, y, source, undefined, by),
       strike: (by, x, y) => this.bossStrike(by, x, y),
       spawnCreature: (def, x, y, r, g) => this.spawnCreature(def, x, y, r, g),
       creatureById: (id) => this.byId.get(id),

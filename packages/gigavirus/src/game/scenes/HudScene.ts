@@ -777,6 +777,17 @@ export class HudScene extends Phaser.Scene implements HudApi {
       g.fillStyle(0xff_ff_ff, 0.9);
       g.fillRect(you, y, end - you, u);
     }
+    const base = sim.boss?.meterBase?.() ?? 0;
+    if (base > 0 && boss.r > base) {
+      const from =
+        x + Math.round(w * clamp(base / Math.max(1, sim.bossEdibleRadius()) / span, 0, 1));
+      if (end > from) {
+        g.fillStyle(boss.edible ? COLORS.aqua : def.labelColor, 0.95);
+        g.fillRect(from, y + u, end - from, h - u);
+        g.fillStyle(0x02_0b_0c, 1);
+        g.fillRect(from, y, u, h);
+      }
+    }
     g.fillStyle(0x02_0b_0c, 1);
     g.fillRect(you - u, y - 3 * u, 3 * u, h + 6 * u);
     g.fillStyle(boss.edible ? COLORS.aqua : COLORS.white, 1);

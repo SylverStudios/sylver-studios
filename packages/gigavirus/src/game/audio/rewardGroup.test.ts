@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { SimEvent } from "../../sim/events.ts";
 import type { PlayHandle } from "./audio.ts";
-import { fanBurst, isWindUp, REWARD_QUIET_S, RewardGroup } from "./rewardGroup.ts";
+import { isWindUp, REWARD_QUIET_S, RewardGroup } from "./rewardGroup.ts";
 
 const CATCH_S = 0.38;
 const SHRINK_S = 1.05;
@@ -150,35 +150,22 @@ describe("the Colony reward group never masks a wind-up", () => {
     expect(audio.audibleDuring(1.31, 1.32)).toBe(1);
   });
 
-  it("treats every Colony wind-up and the flip as an onset", () => {
+  it("treats every Colony warning and the flip as an onset", () => {
     const base = { id: 1, x: 0, y: 0, lead: 0.75 };
     const windUps: Array<SimEvent> = [
-      { type: "colonyAttack", kind: "pollen", phase: "tell", ...base },
-      { type: "colonyAttack", kind: "pollen", phase: "charge", ...base },
-      { type: "colonyAttack", kind: "sling", phase: "tell", ...base },
-      { type: "colonyAttack", kind: "pod", phase: "tell", ...base },
-      { type: "colonyAttack", kind: "fan", phase: "tell", ...base },
-      { type: "colonyAttack", kind: "lash", phase: "tell", ...base },
-      { type: "colonyAttack", kind: "lash", phase: "charge", ...base },
+      { type: "colonyAttack", kind: "streamer", phase: "tell", ...base },
+      { type: "colonyAttack", kind: "burst", phase: "tell", ...base },
       { type: "bossTelegraph", id: 1, kind: "surge", x: 0, y: 0, tx: 1, ty: 0 },
       { type: "bossEdible", id: 1, edible: true },
     ];
     for (const e of windUps) {
       expect(isWindUp(e)).toBe(true);
     }
-    expect(isWindUp({ type: "colonyAttack", kind: "pollen", phase: "fire", ...base })).toBe(false);
-    expect(isWindUp({ type: "colonyAttack", kind: "fan", phase: "fire", ...base })).toBe(false);
+    expect(isWindUp({ type: "colonyAttack", kind: "streamer", phase: "fire", ...base })).toBe(
+      false,
+    );
+    expect(isWindUp({ type: "colonyAttack", kind: "burst", phase: "end", ...base })).toBe(false);
+    expect(isWindUp({ type: "colonyAttack", kind: "burst", phase: "cancel", ...base })).toBe(false);
     expect(isWindUp({ type: "bossEdible", id: 1, edible: false })).toBe(false);
-  });
-
-  it("plays the fan burst once for a fan that fires and never for one that is cancelled", () => {
-    const base = { id: 7, x: 0, y: 0, lead: 0 };
-    const tell: SimEvent = { type: "colonyAttack", kind: "fan", phase: "tell", ...base, lead: 0.5 };
-    const fire: SimEvent = { type: "colonyAttack", kind: "fan", phase: "fire", ...base };
-    const cancel: SimEvent = { type: "colonyAttack", kind: "fan", phase: "cancel", ...base };
-    expect([tell, cancel].filter(fanBurst)).toHaveLength(0);
-    expect([tell, fire].filter(fanBurst)).toHaveLength(1);
-    expect(isWindUp(tell)).toBe(true);
-    expect(isWindUp(cancel)).toBe(false);
   });
 });

@@ -6,16 +6,12 @@ const KEEP_S = 3;
 
 export function isWindUp(e: SimEvent): boolean {
   if (e.type === "colonyAttack") {
-    return e.phase === "tell" || e.phase === "charge";
+    return e.phase === "tell";
   }
   if (e.type === "bossTelegraph") {
     return e.kind === "surge";
   }
   return e.type === "bossEdible" && e.edible;
-}
-
-export function fanBurst(e: SimEvent): boolean {
-  return e.type === "colonyAttack" && e.kind === "fan" && e.phase === "fire";
 }
 
 export class RewardGroup {

@@ -266,8 +266,9 @@ export type SimEvent =
   | {
       type: "colonyAttack";
       id: number;
-      kind: "pollen" | "sling" | "pod" | "lash" | "fan" | "surge";
-      phase: "tell" | "charge" | "fire" | "cancel";
+      kind: "streamer" | "burst";
+      /** tell: the warning starts; fire: the danger starts; end: the danger is over; cancel: dropped before its danger. */
+      phase: "tell" | "fire" | "end" | "cancel";
       x: number;
       y: number;
       lead: number;

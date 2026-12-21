@@ -126,6 +126,8 @@ export class AttackLedger {
           this.release(sim, e.id, e.kind);
         } else if (e.phase === "cancel") {
           this.cancel(sim, e.id, e.kind);
+        } else if (e.phase === "end") {
+          this.ended(sim, e.id, e.kind, "nohit");
         } else if (!this.telling(e.id, e.kind)) {
           this.start(sim, e.id, e.kind);
         }
