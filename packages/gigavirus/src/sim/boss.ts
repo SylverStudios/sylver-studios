@@ -36,7 +36,8 @@ export interface BossHost {
   /** The swimmer steers by touch, so her reaction is the slower touch one. */
   touch?: boolean;
   fadeShots: boolean;
-  hurt(fromX: number, fromY: number, source: string): boolean;
+  /** `by`, when set, names the boss whose attack struck, for the hit record. */
+  hurt(fromX: number, fromY: number, source: string, by?: number): boolean;
   /**
    * A contact by `by` (or a limb of it) from (fromX, fromY), judged like a body touch: held
    * back if the boss's own cue is too young, credited to it, ignored while she cannot be hit.
@@ -108,6 +109,8 @@ export interface ApexBoss {
   harmlessBody?(c: Creature): boolean;
   recue?(time: number): void;
   meterSpan?(): number;
+  /** Her radius before anything grew her this fight: the bar reads size above it as bonus. */
+  meterBase?(): number;
   viewShort?(): number;
   /**
    * While she duels, the camera rests this far (ox, oy) from the swimmer at `k` of its own zoom,

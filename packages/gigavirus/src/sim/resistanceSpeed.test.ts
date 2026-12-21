@@ -40,13 +40,13 @@ function bossSim(stageId: string, mods: RunModifiers): Sim {
   return sim;
 }
 
-function bossTopSpeed(stageId: string, mods: RunModifiers): number {
+function bossTopSpeed(stageId: string, mods: RunModifiers, gap = 90): number {
   const sim = bossSim(stageId, mods);
   const boss = sim.bossCreature();
   expect(boss).toBeDefined();
   let top = 0;
   for (let i = 0; i < 60 * 12 && boss; i++) {
-    sim.player.x = boss.x + boss.r + sim.player.r + 90;
+    sim.player.x = boss.x + boss.r + sim.player.r + gap;
     sim.player.y = boss.y;
     sim.player.vx = 0;
     sim.player.vy = 0;
@@ -104,7 +104,7 @@ describe("Agile Hosts reaches creatures that set their own speed", () => {
   });
 
   it("speeds up The Colony", () => {
-    const ratio = bossTopSpeed("dish", AGILE) / bossTopSpeed("dish", NEUTRAL_MODS);
+    const ratio = bossTopSpeed("dish", AGILE, 900) / bossTopSpeed("dish", NEUTRAL_MODS, 900);
     expect(ratio).toBeGreaterThan(1.1);
     expect(ratio).toBeLessThan(1.2);
   });

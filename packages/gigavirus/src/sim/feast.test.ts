@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { COLONY, COLONY_BOSS } from "./colony.ts";
+import { COLONY_BOSS } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
 import { FEAST } from "./feast.ts";
 import { len } from "./math.ts";
@@ -305,7 +305,7 @@ describe("the boss feast", () => {
     });
   });
 
-  it("the Colony keeps what she won at the feast through every later catch", () => {
+  it("the Colony keeps what she won at the feast, and nothing the swimmer eats takes from her", () => {
     const sim = arena("dish");
     fan(sim, "coccus", 10, 700, 14);
     sim.spawnBoss();
@@ -328,6 +328,6 @@ describe("the boss feast", () => {
     expect(boss.r * boss.r).toBeCloseTo(mass0 + fed, 6);
     const stand = sim.debugSpawn("coccus", -1500, 0, 6);
     sim.boss!.onPartEaten(sim.bossHost(), stand);
-    expect(boss.r * boss.r).toBeCloseTo(mass0 * (1 - COLONY.seedLoss) + fed, 6);
+    expect(boss.r * boss.r).toBeCloseTo(mass0 + fed, 6);
   });
 });

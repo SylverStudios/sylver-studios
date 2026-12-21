@@ -1,5 +1,4 @@
 import Phaser from "phaser";
-import { COLONY, POSE_KIND } from "../../sim/colony.ts";
 import { CORTEX_AIM, INTERCEPT_TELL } from "../../sim/cortex/aim.ts";
 import type { Creature } from "../../sim/types.ts";
 import type { ArtInfo } from "../assets/art.ts";
@@ -110,14 +109,6 @@ function armSkin(c: Creature, arm: CreatureArm, lit: number): CreatureSkin | und
     return { key: armKey(c), frame: Math.min(ARM_FRAMES, Math.max(0, frame)) };
   }
   return lit < 1 ? { key: armKey(c), frame: ARM_LIVE_FRAME } : undefined;
-}
-
-export function poseScale(c: Creature): number {
-  if (c.telegraphKind !== POSE_KIND || c.telegraph <= 0) {
-    return 1;
-  }
-  const u = Math.min(1, Math.max(0, 1 - c.telegraph / COLONY.podSwell));
-  return 0.35 + 0.65 * u * u * (3 - 2 * u);
 }
 
 function lerpColor(a: number, b: number, t: number): number {
@@ -505,7 +496,6 @@ export class CreatureRenderer {
     }
     const screenR = (c.r * zoom * armK) / dpr;
     const floor = c.species.hazard && screenR > 0 ? Math.max(1, MIN_HAZARD_CSS / screenR) : 1;
-    const attached = c.telegraphKind === POSE_KIND && c.telegraph > 0;
     const tucked = this.tuckOf?.(c) === true;
     if (v.tucked !== tucked) {
       v.tucked = tucked;
@@ -519,8 +509,7 @@ export class CreatureRenderer {
       c.species.id === "lysosome" && screenR > 0 ? Math.max(1, PART_CSS / 2 / screenR) : 1;
     v.swell = Math.max(0, v.swell - dt);
     const swellK = 1 + SEPARATE.gain * Math.sin((Math.PI * v.swell) / SEPARATE.time);
-    const scale =
-      baseScale * shrinkK * floor * part * swellK * armK * poseScale(c) * (tucked ? TUCK.scale : 1);
+    const scale = baseScale * shrinkK * floor * part * swellK * armK * (tucked ? TUCK.scale : 1);
     v.body.setPosition(c.x, c.y);
     v.body.setScale(scale * sx, scale * sy);
     const under = this.inertOf?.(c) ?? null;
@@ -594,7 +583,7 @@ export class CreatureRenderer {
     const grow = 1 + v.pop * 0.35 + pulse * 0.03;
     const k = ((R - 1 + sepTexels + ringTexels) / R) * grow;
     const o = v.outline;
-    o.setVisible(!attached && !tucked);
+    o.setVisible(!tucked);
     o.setPosition(c.x, c.y);
     o.setRotation(v.body.rotation);
     o.setScale(scale * sx * k, scale * sy * k);
@@ -602,7 +591,7 @@ export class CreatureRenderer {
     o.setAlpha(alpha);
     o.setDepth(1000 - depthR - 0.01);
     const sep = v.sep;
-    sep.setVisible(separated && !attached && !tucked);
+    sep.setVisible(separated && !tucked);
     const ks = ((R - 1 + sepTexels) / R) * grow;
     if (separated) {
       sep.setPosition(c.x, c.y);
@@ -613,7 +602,7 @@ export class CreatureRenderer {
     }
     const pose = this.poseOf?.(c);
     if (pose) {
-      this.placePose(c, v, pose, scale, sx, sy, k, ks, attached, separated, color, alpha);
+      this.placePose(c, v, pose, scale, sx, sy, k, ks, false, separated, color, alpha);
       return;
     }
     const bend = this.bendOf?.(c);
@@ -621,7 +610,7 @@ export class CreatureRenderer {
       if (v.ropes) {
         this.dropRopes(v);
         v.body.setVisible(true);
-        o.setVisible(!attached && !tucked);
+        o.setVisible(!tucked);
       }
       return;
     }

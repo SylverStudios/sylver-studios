@@ -462,7 +462,6 @@ describe("stage flow", () => {
     expect(boss.edible).toBe(false);
     sim.godMode = true;
     const r0 = boss.r;
-    let split = false;
     let caught = 0;
     for (let i = 0; i < 60 * 240 && !boss.edible; i++) {
       const seed = sim.creatures.find(
@@ -472,14 +471,13 @@ describe("stage flow", () => {
         sim.player.x = seed.x;
         sim.player.y = seed.y;
       }
+      sim.setView({ x: sim.player.x - 1400, y: sim.player.y - 1400, w: 2800, h: 2800 });
       for (const e of stepN(sim, 1)) {
-        split ||= e.type === "bossSplit";
         caught += e.type === "eat" && e.species === "nodule" ? 1 : 0;
       }
+      expect(boss.r).toBe(r0);
     }
-    expect(split).toBe(true);
     expect(caught).toBeGreaterThan(8);
-    expect(boss.r).toBeLessThan(r0 * 0.6);
     expect(boss.edible).toBe(true);
     sim.player.x = boss.x;
     sim.player.y = boss.y;

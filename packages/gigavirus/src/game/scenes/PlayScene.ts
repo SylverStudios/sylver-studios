@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import type { PlayHandle } from "../audio/audio.ts";
-import { fanBurst, isWindUp, RewardGroup } from "../audio/rewardGroup.ts";
+import { isWindUp, RewardGroup } from "../audio/rewardGroup.ts";
 import { coverZones } from "../ui/coverZones.ts";
 import { trackThumb } from "../ui/thumbCover.ts";
 import type { ThumbCover } from "../ui/thumbCover.ts";
@@ -32,7 +32,7 @@ import { FleckSprites, ParallaxSpecks } from "../render/ambience.ts";
 import { REACH_FLECKS, ReachFlecks } from "../render/reachFlecks.ts";
 import { DishBackground } from "../render/background.ts";
 import { CameraDirector } from "../render/cameraDirector.ts";
-import { ColonyFx, colonyPose, colonyTucked } from "../render/colonyFx.ts";
+import { ColonyFx } from "../render/colonyFx.ts";
 import { CreatureRenderer } from "../render/creatures.ts";
 import { DashMarks } from "../render/dashMarks.ts";
 import { BuddingFx, buddingSound } from "../render/budding.ts";
@@ -335,8 +335,6 @@ export class PlayScene extends Phaser.Scene {
     this.flecks = new FleckSprites(this, this.bgLayer, REACH_FLECKS.max);
     this.creatures = new CreatureRenderer(this, this.worldLayer);
     this.creatures.bendOf = (c) => dishBend(this.sim, c);
-    this.creatures.poseOf = (c) => colonyPose(this.sim, c);
-    this.creatures.tuckOf = (c) => colonyTucked(this.sim, c);
     this.creatures.calmOf = (c) => this.sim.giantQuiet(c);
     this.creatures.inertOf = (c) => {
       const boss = this.sim.bossCreature();
@@ -740,7 +738,6 @@ export class PlayScene extends Phaser.Scene {
     this.fxShots.update(dt > 0 ? dt : dtReal * 0.15, true);
     this.drawTelegraphs(dtReal);
     this.dishRail.update(sim, view, zoom, dtReal, !this.drafting && !run.paused && !run.frozen);
-    this.colonyFx.updateRail(sim, view, dtReal, !this.drafting && !run.paused && !run.frozen);
     this.specks.update(dtReal, this.camDir.x, this.camDir.y, zoom);
     this.reachFlecks.update(
       sim,
@@ -981,63 +978,24 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private onColonyAttack(e: Extract<SimEvent, { type: "colonyAttack" }>): void {
-    switch (e.kind) {
-      case "pollen": {
-        if (e.phase === "charge") {
-          this.colonyCue("pollen", "sfx.colony.pollen.charge", "sfx.enemy.alert");
-        } else if (e.phase === "fire") {
-          this.colonyCues.delete("pollen");
-          services.audio.play("sfx.colony.pollen");
-        } else if (e.phase === "cancel") {
-          this.cutColonyCue("pollen");
-        }
-        break;
+    const slot = e.kind;
+    if (e.phase === "tell") {
+      const charge = e.kind === "streamer" ? "sfx.colony.scar.charge" : "sfx.colony.surge.charge";
+      this.colonyCue(
+        slot,
+        charge,
+        "sfx.enemy.alert",
+        e.kind === "streamer" ? 1.65 / Math.max(0.5, e.lead) : 1,
+      );
+    } else if (e.phase === "fire") {
+      if (e.kind === "streamer") {
+        this.colonyCue(slot, "sfx.colony.lash", "sfx.colony.scar");
+      } else {
+        this.colonyCue(slot, "sfx.colony.surge", "sfx.colony.pollen");
+        this.camDir.addTrauma(0.2);
       }
-      case "sling":
-      case "pod": {
-        const slot = `swell:${e.id}`;
-        if (e.phase === "tell") {
-          const own = e.kind === "sling" || services.audio.has("sfx.colony.pod");
-          const key = e.kind === "sling" ? "sfx.colony.sling" : "sfx.colony.pod";
-          this.colonyCue(slot, own ? key : "sfx.colony.sling", "sfx.colony.sling", own ? 1 : 0.85);
-        } else if (e.phase === "cancel") {
-          this.cutColonyCue(slot);
-        }
-        break;
-      }
-      case "surge": {
-        if (e.phase === "cancel") {
-          this.cutColonyCue("surge");
-        }
-        break;
-      }
-      case "fan": {
-        if (!fanBurst(e)) {
-          break;
-        }
-        if (services.audio.has("sfx.colony.fan")) {
-          services.audio.play("sfx.colony.fan", { volume: 0.6, jitter: 0 });
-        } else {
-          services.audio.play("sfx.colony.pollen", { volume: 0.6, rate: 1.15 });
-        }
-        break;
-      }
-      case "lash": {
-        if (e.phase === "charge") {
-          this.colonyCue(
-            "lash",
-            "sfx.colony.scar.charge",
-            "sfx.enemy.alert",
-            1.65 / Math.max(0.5, e.lead),
-          );
-        } else if (e.phase === "fire") {
-          this.colonyCue("lash", "sfx.colony.lash", "sfx.colony.scar");
-          this.camDir.addTrauma(0.25);
-        } else if (e.phase === "cancel") {
-          this.cutColonyCue("lash");
-        }
-        break;
-      }
+    } else if (e.phase === "cancel") {
+      this.cutColonyCue(slot);
     }
   }
 
@@ -1881,7 +1839,9 @@ export class PlayScene extends Phaser.Scene {
       case "bossSeeds": {
         services.audio.play("sfx.colony.seed.throw");
         this.particles.burst(e.x, e.y, 10, this.bossColors(), 140, 3, 0.45);
-        hud().pointParts(1.6);
+        if (this.partHint) {
+          hud().pointParts(1.6);
+        }
         break;
       }
       case "bossReabsorb": {
@@ -2200,7 +2160,7 @@ export class PlayScene extends Phaser.Scene {
     if (def.species === "colony") {
       this.time.delayedCall(2300, () => {
         this.partHint = true;
-        hud().prompt("Catch her seeds", 0x3d_f5_c8);
+        hud().prompt("Eat her loose cells", 0x3d_f5_c8);
       });
       this.time.delayedCall(7500, () => this.clearPartHint());
     }

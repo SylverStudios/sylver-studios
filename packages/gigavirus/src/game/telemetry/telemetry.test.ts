@@ -897,11 +897,11 @@ function jitteryPrey<T>(f: () => T): T {
 }
 
 describe("telemetry tracker", () => {
-  const flight = jitteryPrey(() => fly(6, 150, { track: true }));
+  const flight = jitteryPrey(() => fly(6, 135, { track: true }));
   const rows = flight.rows;
 
   it("leaves the sim's event stream exactly as it was", () => {
-    const plain = jitteryPrey(() => fly(6, 150, { track: false }));
+    const plain = jitteryPrey(() => fly(6, 135, { track: false }));
     expect(plain.stream).toEqual(flight.stream);
   });
 

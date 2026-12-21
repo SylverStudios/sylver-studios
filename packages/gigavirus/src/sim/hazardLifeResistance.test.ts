@@ -1,15 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { Sim } from "./sim.ts";
 import { BoardPilot } from "./boardPilot.ts";
-import { ColonyBoss } from "./colony.ts";
 import { WardenBoss } from "./cortex/warden.ts";
 import { buildModifiers } from "./meta/modifiers.ts";
 import { TUNING } from "./tuning.ts";
 import { pinStagedEntrances } from "./stagedEntrances.ts";
 
 /**
- * Resistance 5 counts a hazard's lifetime down at 1 / hazardLifeMult, so the Colony's and the
- * Warden's escape proofs must read it in real seconds. Replays of the SLOP-32 A/B
+ * Resistance 5 counts a hazard's lifetime down at 1 / hazardLifeMult, so the Warden's escape
+ * proofs must read it in real seconds. Replays of the SLOP-32 A/B
  * (handoffs/SLOP-32/lifetime/ab.mjs): BoardPilot with aim, god mode, a camera that fits her.
  */
 interface Fight {
@@ -120,7 +119,7 @@ function digest(log: ReadonlyArray<string>): string {
 type Proof = (this: ProofOwner, ...args: Array<unknown>) => boolean;
 
 /** The bosses whose proofs these replays watch. */
-type ProofOwner = ColonyBoss | WardenBoss;
+type ProofOwner = WardenBoss;
 
 function isProof(f: unknown): f is Proof {
   return typeof f === "function";
@@ -183,34 +182,12 @@ function firstChange(proto: ProofOwner, name: string, f: Fight): Verdict | undef
   return seen[0];
 }
 
-describe("hazard lifetimes in real seconds at Resistance 5 (Colony and Warden)", () => {
+describe("hazard lifetimes in real seconds at Resistance 5 (Warden)", () => {
   let unpin: (() => void) | undefined;
   beforeAll(() => {
     unpin = pinStagedEntrances();
   });
   afterAll(() => unpin?.());
-  it("refuses the Colony volley vetoOk admitted at 77.9 s on raw lifetimes (seed 1, 30 Hz)", () => {
-    const v = firstChange(ColonyBoss.prototype, "vetoOk", {
-      stage: "dish",
-      seed: 1,
-      hz: 30,
-      res: 5,
-      secs: 79,
-    });
-    expect(v).toEqual({ t: 77.9, real: false, raw: true });
-  });
-
-  it("refuses the Colony throwSet catchOk admitted at 54.983 s on raw lifetimes (seed 2, 60 Hz)", () => {
-    const v = firstChange(ColonyBoss.prototype, "catchOk", {
-      stage: "dish",
-      seed: 2,
-      hz: 60,
-      res: 5,
-      secs: 56,
-    });
-    expect(v).toEqual({ t: 54.983, real: false, raw: true });
-  });
-
   it("refuses the Warden pounceExit admitted at 160.033 s on raw lifetimes (seed 5, 30 Hz)", () => {
     const v = firstChange(WardenBoss.prototype, "pounceExit", {
       stage: "cortex",
@@ -246,21 +223,21 @@ describe("hazard lifetimes in real seconds at Resistance 5 (Colony and Warden)",
   });
 });
 
-/** Event-log digests from gigavirus 1befc21, before the fix. */
+/** Event-log digests from gigavirus 1befc21, before the fix; the dish rows re-pinned for the SYL-80 Colony (Streamer and Burst). */
 const GOLDEN = {
-  "dish 0": "473:422f041d",
+  "dish 0": "1155:931b83b7",
   "cortex 0": "114:114984b9",
   "cortex feed 0": "359:482d2d65",
-  "dish 1": "564:4b8c906c",
+  "dish 1": "1149:35ae6dff",
   "cortex 1": "106:ed076850",
   "cortex feed 1": "349:eed1ab77",
-  "dish 2": "564:4b8c906c",
+  "dish 2": "1149:35ae6dff",
   "cortex 2": "106:ed076850",
   "cortex feed 2": "362:1e0e274e",
-  "dish 3": "564:4b8c906c",
+  "dish 3": "1149:35ae6dff",
   "cortex 3": "106:ed076850",
   "cortex feed 3": "362:1e0e274e",
-  "dish 4": "535:89f134bc",
+  "dish 4": "1149:7be248b5",
   "cortex 4": "119:9c4561a0",
   "cortex feed 4": "362:1e0e274e",
 } satisfies Record<string, string>;
