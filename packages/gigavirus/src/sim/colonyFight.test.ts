@@ -5,7 +5,6 @@ import { viewFor } from "./bot.ts";
 import type { ColonyBoss } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
-import { topSpeed } from "./player.ts";
 import { Sim } from "./sim.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature } from "./types.ts";
@@ -607,7 +606,7 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
     expect(Math.max(...gaps)).toBeLessThan(3.5);
   });
 
-  it("outgrowing her cancels damage due in the same step, then she turns edible and flees as before", () => {
+  it("outgrowing her cancels damage due in the same step, then she breaks into chunks", () => {
     const sim = colonySim();
     fightOn(sim);
     const boss = sim.bossCreature()!;
@@ -640,14 +639,8 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
     expect(ev.some((e) => e.type === "bossEdible" && e.edible)).toBe(true);
     expect(col(sim).stateName()).toBe("flee");
     expect(col(sim).attackView(sim.time)).toBeNull();
-    const swim = topSpeed(p.r, sim.stats);
-    p.x = boss.x - boss.r - p.r * 3;
-    p.y = boss.y;
-    stepN(sim, 60);
-    expect(len(boss.vx, boss.vy)).toBeCloseTo(swim * COLONY.fleeSpeedFactor, 0);
-    p.x = boss.x;
-    p.y = boss.y;
-    expect(stepN(sim, 1).some((e) => e.type === "bossDevour")).toBe(true);
+    expect(ev.some((e) => e.type === "colonyBreak" && e.count === COLONY.chunks)).toBe(true);
+    expect(col(sim).partsLeft()).toBe(COLONY.chunks);
   });
 
   it("widens the fight camera from 720 to 1,250, keeps the growing swimmer inside it, and returns to 875 for the Hunt", () => {
@@ -666,7 +659,7 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
     sim.setPlayerRadius(COLONY.radius + 2);
     stepN(sim, 300);
     expect(c.stateName()).toBe("flee");
-    expect(c.viewShort()).toBeLessThan(1600);
+    expect(c.viewShort()).toBeLessThan(Math.max(1600, (2 * sim.player.r) / COLONY.viewPlayer + 1));
   });
 
   it("reads Feast growth as bonus: her base stays her arrival size while the bar spans her whole size", () => {

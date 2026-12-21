@@ -148,6 +148,18 @@ export class ColonyFx {
       return;
     }
     const css = services.layout.dpr / Math.max(zoom, 1e-3);
+    if (col.broken()) {
+      let top = 0;
+      for (const id of col.chunkIds()) {
+        const n = sim.creatureById(id);
+        if (n && n.alive) {
+          top = Math.max(top, n.r);
+          this.drawBody(sim, n, [], null, css);
+        }
+      }
+      B.setDepth(1000 - top + 0.001);
+      return;
+    }
     const views = col.attackViews(sim.time);
     const warns = views.filter((v) => v.phase === "warn" && v.kind !== "satellite");
     B.setDepth(1000 - m.r + 0.001);

@@ -1783,6 +1783,11 @@ export class PlayScene extends Phaser.Scene {
         services.audio.play("sfx.colony.sling", { volume: 0.6 });
         break;
       }
+      case "colonyBreak": {
+        services.audio.play("sfx.colony.split", { volume: 0.9 });
+        this.camDir.addTrauma(0.35);
+        break;
+      }
       case "colonyRoot": {
         services.audio.play("sfx.colony.pod", { volume: 0.6 });
         break;
@@ -1891,7 +1896,13 @@ export class PlayScene extends Phaser.Scene {
             { jitter: 0 },
           );
           services.audio.dipMusic(0.5, 0.45, 0.5);
-          hud().callout("DEVOUR IT!", 0x3d_f5_c8, 1.3, "flip", true);
+          hud().callout(
+            sim.boss?.kind === "colony" ? "EAT EVERY CHUNK!" : "DEVOUR IT!",
+            0x3d_f5_c8,
+            1.3,
+            "flip",
+            true,
+          );
           this.bossFlipRing();
           this.flipBeat();
         }
