@@ -2310,6 +2310,8 @@ export class Sim {
     const sporeR = this.spores.length > 0 ? this.spores[0].r : 0;
     this.grazeHolding = false;
     const boss = this.boss;
+    const bodyLast = boss?.bodyAfterBites === true;
+    let heldBody: Creature | null = null;
     for (const c of this.creatures) {
       if (!c.alive || boss?.intangible?.(c)) {
         continue;
@@ -2344,6 +2346,10 @@ export class Sim {
         if (d < hitDist) {
           c.grazeArmed = false;
           c.lastGraze = this.time;
+          if (bodyLast && this.bossBody(c)) {
+            heldBody = c;
+            continue;
+          }
           this.contactDanger(c, d, dx, dy);
           if (!p.alive || this.phase === "dead") {
             return;
@@ -2388,6 +2394,14 @@ export class Sim {
             c.vy += (ky / kd) * kick;
           }
         }
+      }
+    }
+    if (heldBody && heldBody.alive && p.alive && heldBody.r >= this.bossEdibleRadius()) {
+      const dx = heldBody.x - p.x;
+      const dy = heldBody.y - p.y;
+      const d = len(dx, dy);
+      if (d < (p.r + heldBody.r) * TUNING.capsid.damageHitboxScale) {
+        this.contactDanger(heldBody, d, dx, dy);
       }
     }
   }

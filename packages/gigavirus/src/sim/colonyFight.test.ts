@@ -300,7 +300,8 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
         }
       }
     }
-    expect(popAt - tellAt).toBeCloseTo(COLONY.burstWarn, 1);
+    expect(popAt - tellAt).toBeGreaterThanOrEqual(COLONY.burstWarn - dt);
+    expect(popAt - tellAt).toBeLessThanOrEqual(COLONY.burstWarnMax + dt);
     expect(hits).toHaveLength(1);
     expect(hits[0].bySpecies).toBe("burst");
     expect(col(sim).patchView(sim.time)!.regrow).toBeGreaterThan(0);
@@ -319,33 +320,104 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
     expect(next - popAt).toBeGreaterThanOrEqual(COLONY.burstCooldown - dt);
   });
 
-  it("spares a swimmer who backs out of the Burst during its warning and throws her cells out past him", () => {
-    const sim = colonySim();
-    fightOn(sim);
-    const p = sim.player;
-    const boss = sim.bossCreature()!;
-    const bearing = Math.atan2(-boss.y, -boss.x);
-    nextTell(sim, "burst", { gap: 60, bearing });
-    const v = col(sim).attackView(sim.time)!;
-    const away = v.pop + p.r + 20;
-    p.x = v.px + Math.cos(bearing) * away;
-    p.y = v.py + Math.sin(bearing) * away;
-    p.invuln = 0;
-    const before = new Set(cells(sim).map((c) => c.id));
-    let thrown: Array<Creature> = [];
-    for (let i = 0; i < 60 * 2 && thrown.length === 0; i++) {
-      p.vx = 0;
-      p.vy = 0;
-      for (const e of stepN(sim, 1)) {
-        expect(e.type).not.toBe("hit");
+  it("lets a swimmer who walked in, then reacts 0.4 s late, steer out of the Burst without DASH; her cells land outside the ring", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const sim = colonySim([], seed);
+      fightOn(sim);
+      const p = sim.player;
+      const boss = sim.bossCreature()!;
+      const toHer = () => Math.atan2(boss.y - p.y, boss.x - p.x);
+      const face = (a: number) => ({ moveX: Math.cos(a), moveY: Math.sin(a), lunge: false });
+      sim.godMode = true;
+      let tell = false;
+      for (let round = 0; round < 20 && !tell; round++) {
+        nextTell(sim, "streamer", { gap: 230 });
+        while (col(sim).attackView(sim.time)) {
+          stepN(sim, 1);
+        }
+        for (let i = 0; i < 60 && !tell; i++) {
+          const ev = stepN(sim, 1, face(toHer()));
+          const t = ev.find((e) => e.type === "colonyAttack" && e.phase === "tell");
+          if (t?.type === "colonyAttack") {
+            tell = t.kind === "burst";
+            break;
+          }
+        }
       }
-      thrown = cells(sim).filter((c) => !before.has(c.id));
+      expect(tell).toBe(true);
+      const inward = -(p.vx * Math.cos(toHer() + Math.PI) + p.vy * Math.sin(toHer() + Math.PI));
+      expect(inward).toBeGreaterThan(0);
+      sim.godMode = false;
+      p.invuln = 0;
+      const v = col(sim).attackView(sim.time)!;
+      const before = new Set(cells(sim).map((c) => c.id));
+      const ev = stepN(sim, Math.round(COLONY.burstReact / dt));
+      let thrown: Array<Creature> = [];
+      for (let i = 0; i < 60 * 3 && thrown.length === 0; i++) {
+        ev.push(...stepN(sim, 1, face(toHer() + Math.PI)));
+        thrown = cells(sim).filter((c) => !before.has(c.id));
+      }
+      expect(ev.filter((e) => e.type === "hit")).toEqual([]);
+      expect(ev.some((e) => e.type === "colonyAttack" && e.kind === "burst" && e.phase === "fire")).toBe(true);
+      expect(thrown).toHaveLength(COLONY.burstCells);
+      sim.godMode = true;
+      stepN(sim, 50);
+      const far = thrown.filter((c) => c.alive && len(c.x - v.px, c.y - v.py) > v.pop);
+      expect(far.length).toBeGreaterThan(COLONY.burstCells / 2);
     }
-    expect(thrown).toHaveLength(COLONY.burstCells);
-    sim.godMode = true;
-    stepN(sim, 50);
-    const far = thrown.filter((c) => len(c.x - v.px, c.y - v.py) > len(p.x - v.px, p.y - v.py));
-    expect(far.length).toBeGreaterThan(COLONY.burstCells / 2);
+  });
+
+  it("a bite that outgrows her wins over her body touched in the same step; without the cell the body hits", () => {
+    for (const withCell of [true, false]) {
+      const sim = colonySim();
+      fightOn(sim);
+      const p = sim.player;
+      const boss = sim.bossCreature()!;
+      sim.godMode = true;
+      let cell: Creature | undefined;
+      for (let i = 0; i < 60 * 30 && !cell; i++) {
+        nextTell(sim, "streamer", { gap: 400 });
+        while (col(sim).attackView(sim.time) || cells(sim).length === 0) {
+          stepN(sim, 1);
+        }
+        cell = cells(sim)[0];
+      }
+      sim.godMode = false;
+      p.invuln = 0;
+      p.capsid = 1;
+      sim.setPlayerRadius(boss.r - 0.1);
+      const top = sim.topSpeed();
+      const hitDist = (boss.r + p.r) * TUNING.capsid.damageHitboxScale;
+      const bite = p.r + 0.9 * cell!.r;
+      const nd = len(cell!.x - boss.x, cell!.y - boss.y);
+      const td = hitDist - 1;
+      const a =
+        Math.atan2(cell!.y - boss.y, cell!.x - boss.x) +
+        Math.acos((nd ** 2 + td ** 2 - (bite - 4) ** 2) / (2 * nd * td));
+      const d = hitDist - 1 + top * dt;
+      p.x = boss.x + Math.cos(a) * d;
+      p.y = boss.y + Math.sin(a) * d;
+      p.vx = -top * Math.cos(a);
+      p.vy = -top * Math.sin(a);
+      expect(len(p.x - boss.x, p.y - boss.y)).toBeGreaterThan(hitDist);
+      expect(len(p.x - cell!.x, p.y - cell!.y)).toBeGreaterThan(bite);
+      if (!withCell) {
+        for (const c of cells(sim)) {
+          c.alive = false;
+        }
+      }
+      const ev = stepN(sim, 1, { moveX: -Math.cos(a), moveY: -Math.sin(a), lunge: false });
+      expect(len(p.x - boss.x, p.y - boss.y)).toBeLessThan(hitDist);
+      const types = ev.map((e) => e.type);
+      if (withCell) {
+        expect(types).toContain("bossEdible");
+        expect(types).not.toContain("hit");
+        expect(p.alive).toBe(true);
+      } else {
+        expect(types).toContain("hit");
+        expect(types).not.toContain("bossEdible");
+      }
+    }
   });
 
   it("loose cells drift, then swim home and rejoin her; none fades or vanishes in place", () => {

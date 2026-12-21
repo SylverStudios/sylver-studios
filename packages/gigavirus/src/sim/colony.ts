@@ -51,10 +51,17 @@ export const COLONY = {
   streamerScatter: 90,
   /** Burst triggers on a swimmer whose skin is this close to hers, as a share of her radius. */
   burstNear: 1,
-  burstWarn: 0.75,
+  burstWarn: 0.6,
   /** Pop radius from the patch on her skin, as a share of her radius. */
   burstRadius: 1.6,
   burstPop: 0.2,
+  /** A Burst's warning stretches until a swimmer who starts reacting this late can steer clear of the full ring. */
+  burstReact: 0.4,
+  burstSpinUp: 0.23,
+  burstTurn: 0.7,
+  burstMargin: 8,
+  burstWarnMax: 1.9,
+  burstBrake: 900,
   burstCool: 0.15,
   burstCells: 10,
   burstSpread: 75 * DEG,
@@ -110,6 +117,8 @@ interface Attack {
   ox: number;
   oy: number;
   hit: boolean;
+  /** How long this attack's warning lasts. */
+  warn: number;
 }
 
 interface Loose {
@@ -217,6 +226,7 @@ export class ColonyBoss implements ApexBoss {
   private hw = 1;
   private fightT = -1;
   private readonly bornAt: number;
+  readonly bodyAfterBites = true;
   private attack: Attack | null = null;
   /** Attacks whose danger is over, going cold before they break into cells; the next warning may already run. */
   private cooling: Array<Attack> = [];
@@ -469,13 +479,13 @@ export class ColonyBoss implements ApexBoss {
   private phaseSpan(a: Attack): number {
     if (a.kind === "streamer") {
       return a.phase === "warn"
-        ? COLONY.streamerWarn
+        ? a.warn
         : a.phase === "live"
           ? a.reach / COLONY.streamerSpeed + COLONY.streamerHold
           : COLONY.streamerCool;
     }
     return a.phase === "warn"
-      ? COLONY.burstWarn
+      ? a.warn
       : a.phase === "live"
         ? COLONY.burstPop
         : COLONY.burstCool;
@@ -693,6 +703,25 @@ export class ColonyBoss implements ApexBoss {
     }
   }
 
+  /** The shortest warning from which a swimmer reacting late, and turning around first, still steers out of the ring. */
+  private burstWarn(host: BossHost, gap: number, aim: number): number {
+    const top = Math.max(1, host.playerSwimSpeed);
+    const scale = TUNING.capsid.damageHitboxScale;
+    const need =
+      this.r0 * COLONY.burstRadius + host.playerR * scale - (gap + host.playerR) + COLONY.burstMargin;
+    const inward = Math.max(
+      0,
+      -(host.playerVX * Math.cos(aim) + host.playerVY * Math.sin(aim)),
+    );
+    const span =
+      Math.max(0, need) / top +
+      COLONY.burstReact +
+      COLONY.burstSpinUp +
+      (COLONY.burstTurn * inward) / top -
+      COLONY.burstPop;
+    return clamp(span, COLONY.burstWarn, COLONY.burstWarnMax);
+  }
+
   private startAttack(host: BossHost, c: Creature): void {
     const t = host.time;
     const dx = host.playerX - c.x;
@@ -722,6 +751,7 @@ export class ColonyBoss implements ApexBoss {
         ox: sx - c.x,
         oy: sy - c.y,
         hit: false,
+        warn: this.burstWarn(host, gap, aim),
       };
       this.metrics.bursts++;
     } else {
@@ -745,6 +775,7 @@ export class ColonyBoss implements ApexBoss {
         ox: sx - c.x,
         oy: sy - c.y,
         hit: false,
+        warn: COLONY.streamerWarn,
       };
       this.metrics.streamers++;
     }
@@ -915,7 +946,7 @@ export class ColonyBoss implements ApexBoss {
         break;
       }
       case ColonyState.Fight: {
-        accel = 90;
+        accel = this.attack?.kind === "burst" ? COLONY.burstBrake : 90;
         if (!this.attack && gap > COLONY.standOff) {
           tvx = (dx / d) * COLONY.pursueSpeed * haste;
           tvy = (dy / d) * COLONY.pursueSpeed * haste;

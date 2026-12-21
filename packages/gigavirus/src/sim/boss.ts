@@ -107,6 +107,8 @@ export interface ApexBoss {
   intangible?(c: Creature): boolean;
   /** A room body that does the swimmer no harm while this boss is fought. */
   harmlessBody?(c: Creature): boolean;
+  /** Her body's contact is judged after every bite of the same step, so a bite that outgrows her wins. */
+  bodyAfterBites?: boolean;
   recue?(time: number): void;
   meterSpan?(): number;
   /** Her radius before anything grew her this fight: the bar reads size above it as bonus. */
