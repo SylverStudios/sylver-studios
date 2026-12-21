@@ -87,7 +87,7 @@ export const COLONY = {
   visibleBudget: 1.14,
   heldGap: 0.5,
   viewEntry: 720,
-  viewFight: 1250,
+  viewFight: 1625,
   viewHunt: 875,
   viewRate: 1.2,
   viewExp: 0.75,
