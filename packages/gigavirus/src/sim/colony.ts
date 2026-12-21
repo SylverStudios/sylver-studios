@@ -1,7 +1,9 @@
 import { bossHaste } from "./boss.ts";
 import type { ApexBoss, BossDef, BossHost } from "./boss.ts";
 import { CueClock, reactionBudget } from "./camera/reaction.ts";
-import { clamp, clamp01, len, wrapAngle } from "./math.ts";
+import { canEscape } from "./colonyEscape.ts";
+import type { EscapeDanger, EscapeShape } from "./colonyEscape.ts";
+import { clamp, clamp01, len, smoothstep, wrapAngle } from "./math.ts";
 import { SPECIES, bodyRadius } from "./species.ts";
 import { TUNING } from "./tuning.ts";
 import type { Vec2 } from "./twists.ts";
@@ -95,9 +97,61 @@ export const COLONY = {
   viewPlayer: 0.27,
   meterFloor: 2.2,
   meterPad: 1.08,
+  /** Seconds between checks along each escape route when she decides whether an attack may start. */
+  escapeStep: 0.05,
+  /** A swimmer who lets go coasts this many seconds' worth of its speed, spread over escapeCoastT seconds. */
+  escapeCoast: 0.46,
+  escapeCoastT: 0.9,
+  /** The phase advances when the swimmer has grown this share of the way from her entry size to her size. */
+  phaseAt: [1 / 3, 2 / 3] as const,
+  phaseNames: ["Settle", "Swarm", "Disperse"] as const,
+  /** In phase 3, the earliest a second attack can start after the first, seconds. */
+  overlapStagger: 0.7,
+  swarmWarn: 1.1,
+  swarmSpeed: 1200,
+  /** The loop's radius around the dish centre, as a share of the dish radius. */
+  swarmLoop: 0.45,
+  swarmLead: 6,
+  /** Big lead cell radius as a share of the swimmer's entry radius, and their spacing in radii. */
+  swarmBig: 0.8,
+  swarmBigSpacing: 2.2,
+  swarmTrail: 14,
+  /** Distance between the last big cell and the first small one, and small cell spacing in diameters. */
+  swarmTrailGap: 160,
+  swarmTrailSpacing: 1.3,
+  swarmCool: 0.25,
+  swarmCooldown: 6,
+  swarmChance: 0.45,
+  /** Satellites alive at once in phases 1, 2 and 3. */
+  satCap: [1, 2, 3] as const,
+  /** A new satellite's radius: this share of the way from the swimmer's radius to hers. */
+  satShare: 0.5,
+  satMinOver: 1.04,
+  satMaxOfHer: 0.95,
+  /** Pop radius as a share of the satellite's radius. */
+  satRing: 1.3,
+  /** It swells on a swimmer whose skin comes within this share of its radius. */
+  satTrigger: 0.5,
+  satWarn: 1,
+  satPop: 0.15,
+  satCool: 0.2,
+  satSettle: 2.5,
+  satLob: 0.9,
+  satGrow: 1,
+  /** Radius share a satellite roots at before it grows to full size. */
+  satSeed: 0.3,
+  satFirst: 2,
+  satStagger: 1.5,
+  satReplant: 5,
+  /** Swimmer growth for a satellite eaten whole, as a share of its area (before biomass and frenzy). */
+  satGain: 0.35,
+  /** Clear water kept around a new satellite, in swimmer radii, at least satChannelMin world units. */
+  satChannel: 3,
+  satChannelMin: 160,
+  satTries: 40,
 } as const;
 
-export type ColonyAttackKind = "streamer" | "burst";
+export type ColonyAttackKind = "streamer" | "burst" | "swarm" | "satellite";
 export type ColonyAttackPhase = "warn" | "live" | "cool";
 
 const enum ColonyState {
@@ -127,12 +181,84 @@ interface Attack {
   spilled: boolean;
   /** How long this attack's warning lasts. */
   warn: number;
+  /** When its danger began. */
+  fire: number;
+  /** Burst and satellite: full pop radius. */
+  ring: number;
+  /** Satellite: the satellite's creature id. */
+  sat: number;
+  /** Swarm: its loop, and how many trailing cells have left her. */
+  sw: SwarmPath | null;
+  trail: number;
+}
+
+/**
+ * A swarm's loop: out from her rim at (px, py) to (qx, qy) on a circle of radius rl round the dish
+ * centre, once round it from angle th in direction dir, then back to her rim (her centre cx, cy).
+ */
+interface SwarmPath {
+  px: number;
+  py: number;
+  qx: number;
+  qy: number;
+  cx: number;
+  cy: number;
+  rl: number;
+  th: number;
+  dir: number;
+  l1: number;
+  l2: number;
+  l3: number;
+  hr: number;
+}
+
+function swarmAt(sw: SwarmPath, s: number): Vec2 {
+  if (s <= sw.l1) {
+    const k = sw.l1 > 0 ? s / sw.l1 : 1;
+    return { x: sw.px + (sw.qx - sw.px) * k, y: sw.py + (sw.qy - sw.py) * k };
+  }
+  if (s <= sw.l1 + sw.l2) {
+    const a = sw.th + (sw.dir * (s - sw.l1)) / sw.rl;
+    return { x: Math.cos(a) * sw.rl, y: Math.sin(a) * sw.rl };
+  }
+  const back = len(sw.qx - sw.cx, sw.qy - sw.cy) || 1;
+  const k = Math.min(sw.l3, s - sw.l1 - sw.l2) / back;
+  return { x: sw.qx + (sw.cx - sw.qx) * k, y: sw.qy + (sw.cy - sw.qy) * k };
+}
+
+/** A satellite: lobbed, growing, resting, swelling (its attack runs), settling after a pop, or food once outgrown. */
+interface Satellite {
+  id: number;
+  state: "lob" | "grow" | "rest" | "swell" | "settle" | "food";
+  at: number;
+  x: number;
+  y: number;
+  r: number;
+  /** Where the bud left her, for drawing its flight. */
+  fx: number;
+  fy: number;
+  tryAt: number;
+}
+
+/** A satellite for drawing: its bud in flight, or its body and how far into a swell it is. */
+export interface ColonySatelliteView {
+  id: number;
+  state: Satellite["state"];
+  x: number;
+  y: number;
+  r: number;
+  /** Lob: share of the flight done and the start point. Swell: share of the warning done. */
+  u: number;
+  fx: number;
+  fy: number;
 }
 
 interface Loose {
   id: number;
   born: number;
   homing: boolean;
+  /** A swarm's trailing cell rides its loop this far behind the front, then rejoins her. */
+  sw: { a: Attack; lag: number } | null;
 }
 
 /** The current attack, for drawing: phase timings and geometry in world units. */
@@ -236,14 +362,27 @@ export class ColonyBoss implements ApexBoss {
   private fightT = -1;
   private readonly bornAt: number;
   readonly bodyAfterBites = true;
-  private attack: Attack | null = null;
+  /** Attacks in their warning or danger: one at a time, two in phase 3, a swelling satellite counting as one. */
+  private attacks: Array<Attack> = [];
+  private phase = 1;
+  private sats: Array<Satellite> = [];
+  /** When each eaten satellite's replacement may be planted. */
+  private replants: Array<number> = [];
+  private plantAt = Number.POSITIVE_INFINITY;
+  private swarmReady = Number.NEGATIVE_INFINITY;
   /** Attacks whose danger is over, going cold before they break into cells; the next warning may already run. */
   private cooling: Array<Attack> = [];
   private nextAt = Number.POSITIVE_INFINITY;
   private burstReady = Number.NEGATIVE_INFINITY;
   private patch: { aim: number; at: number } | null = null;
   private loose: Array<Loose> = [];
-  private pending: { x: number; y: number; src: ColonyAttackKind } | null = null;
+  private pending: {
+    x: number;
+    y: number;
+    src: ColonyAttackKind;
+    a: Attack;
+    sat: number;
+  } | null = null;
   private viewNow: number = COLONY.viewEntry;
   private playerR = 0;
   private readonly cue = new CueClock();
@@ -252,6 +391,11 @@ export class ColonyBoss implements ApexBoss {
   private readonly metrics = {
     streamers: 0,
     bursts: 0,
+    swarms: 0,
+    swells: 0,
+    planted: 0,
+    satsEaten: 0,
+    vetoed: 0,
     cells: 0,
     eaten: 0,
     rejoined: 0,
@@ -290,9 +434,37 @@ export class ColonyBoss implements ApexBoss {
     return this.metrics;
   }
 
-  /** Growth per loose cell: a fixed share of her spawn area, never taken from her. */
-  partGain(): number {
+  /** Growth per loose cell: a fixed share of her spawn area, never taken from her; a satellite pays a share of its own. */
+  partGain(part?: Creature): number {
+    if (part && this.sats.some((s) => s.id === part.id)) {
+      return part.r * part.r * COLONY.satGain;
+    }
     return this.area0 * COLONY.cellGain;
+  }
+
+  /** A satellite still growing in cannot be touched or eaten. */
+  intangible(c: Creature): boolean {
+    return this.sats.some((s) => s.id === c.id && s.state === "grow");
+  }
+
+  /** Her phase, 1 to 3. */
+  phaseNow(): number {
+    return this.phase;
+  }
+
+  satelliteViews(time: number): Array<ColonySatelliteView> {
+    return this.sats.map((s) => {
+      const a = this.attacks.find((o) => o.kind === "satellite" && o.sat === s.id);
+      const u =
+        s.state === "lob"
+          ? clamp01((time - s.at) / COLONY.satLob)
+          : a && a.phase === "warn"
+            ? clamp01((time - a.at) / a.warn)
+            : s.state === "swell"
+              ? 1
+              : 0;
+      return { id: s.id, state: s.state, x: s.x, y: s.y, r: s.r, u, fx: s.fx, fy: s.fy };
+    });
   }
 
   /** Her radius when she arrived, before the Feast: the bar reads anything above it as bonus. */
@@ -312,6 +484,24 @@ export class ColonyBoss implements ApexBoss {
   }
 
   onPartEaten(host: BossHost, part: Creature): void {
+    const si = this.sats.findIndex((s) => s.id === part.id);
+    if (si >= 0) {
+      const s = this.sats[si];
+      if (s.state !== "food") {
+        this.outgrow(host, s);
+      }
+      this.sats.splice(si, 1);
+      this.metrics.satsEaten++;
+      this.replants.push(host.time + COLONY.satReplant);
+      host.emit({
+        type: "partEnd",
+        id: part.id,
+        set: 0,
+        how: "caught",
+        atMs: ms(host.time - s.at),
+      });
+      return;
+    }
     const i = this.loose.findIndex((l) => l.id === part.id);
     if (i < 0) {
       return;
@@ -361,6 +551,7 @@ export class ColonyBoss implements ApexBoss {
     this.updateCue(host, c);
     this.stepLoose(host, c, dt);
     if (this.attacking(host)) {
+      this.stepPhase(host, c);
       this.stepAttack(host, c);
     }
     this.updateView(dt);
@@ -388,7 +579,9 @@ export class ColonyBoss implements ApexBoss {
   }
 
   owns(id: number): boolean {
-    return id === this.id || this.loose.some((l) => l.id === id);
+    return (
+      id === this.id || this.loose.some((l) => l.id === id) || this.sats.some((s) => s.id === id)
+    );
   }
 
   recue(time: number): void {
@@ -401,16 +594,42 @@ export class ColonyBoss implements ApexBoss {
     return ["arrive", "fight", "flee"][this.state];
   }
 
-  /** The attack in its warning or danger, or null between attacks. */
+  /** Her own attack (not a satellite's) in its warning or danger, the earliest first, or null between attacks. */
   attackView(time: number): ColonyAttackView | null {
-    return this.attack ? this.viewOf(this.attack, time) : null;
+    const a = this.attacks.find((o) => o.kind !== "satellite");
+    return a ? this.viewOf(a, time) : null;
   }
 
-  /** Every attack to draw now: those going cold, then the one in its warning or danger. */
+  /** Every attack to draw now: those going cold, then those in their warning or danger. */
   attackViews(time: number): Array<ColonyAttackView> {
-    const out = this.cooling.map((a) => this.viewOf(a, time));
-    if (this.attack) {
-      out.push(this.viewOf(this.attack, time));
+    return [...this.cooling, ...this.attacks].map((a) => this.viewOf(a, time));
+  }
+
+  /** The big cells at the front of each swarm out now, for drawing. */
+  swarmFront(time: number): Array<{ x: number; y: number; r: number }> {
+    const out: Array<EscapeShape> = [];
+    for (const a of this.attacks) {
+      if (a.kind === "swarm" && a.phase === "live") {
+        this.swarmCells(a, time - a.at, out);
+      }
+    }
+    return out.map((s) => ({ x: s.x0, y: s.y0, r: s.r }));
+  }
+
+  /** Points along a warning or flying swarm's loop ahead of its front, for drawing its track. */
+  swarmTrack(time: number): Array<{ x: number; y: number; live: boolean }> {
+    const out: Array<{ x: number; y: number; live: boolean }> = [];
+    for (const a of this.attacks) {
+      if (a.kind !== "swarm" || !a.sw) {
+        continue;
+      }
+      const sw = a.sw;
+      const total = sw.l1 + sw.l2 + sw.l3;
+      const head = a.phase === "live" ? (time - a.at) * COLONY.swarmSpeed : 0;
+      for (let s = head; s <= total; s += 90) {
+        const p = swarmAt(sw, s);
+        out.push({ x: p.x, y: p.y, live: a.phase === "live" });
+      }
     }
     return out;
   }
@@ -423,7 +642,7 @@ export class ColonyBoss implements ApexBoss {
     const back = coldRope
       ? clamp01((el - COLONY.streamerCool) / Math.max(1e-6, COLONY.streamerRetract))
       : 0;
-    const pop = this.r0 * COLONY.burstRadius;
+    const pop = a.ring;
     const live = a.phase === "live";
     const tip =
       a.kind === "streamer" && a.phase !== "warn"
@@ -431,10 +650,11 @@ export class ColonyBoss implements ApexBoss {
           ? Math.min(a.reach, el * COLONY.streamerSpeed)
           : a.reach * (1 - back)
         : 0;
+    const popT = a.kind === "satellite" ? COLONY.satPop : COLONY.burstPop;
     const ring =
-      a.kind === "burst" && a.phase !== "warn"
+      (a.kind === "burst" || a.kind === "satellite") && a.phase !== "warn"
         ? live
-          ? pop * Math.min(1, el / COLONY.burstPop)
+          ? pop * Math.min(1, el / popT)
           : pop
         : 0;
     return {
@@ -469,19 +689,32 @@ export class ColonyBoss implements ApexBoss {
     return regrow >= 1 ? null : { aim: p.aim, regrow };
   }
 
-  /** Every shape the current attack holds or will hold before it ends: what a reader of her warning knows. */
+  /**
+   * Every shape the running attacks hold or will hold before they end: what a reader of the warnings
+   * knows. A swarm's big cells are given as short capsules along the stretch of loop each covers next.
+   */
   dangerShapes(time: number): Array<ColonyDanger> {
-    const a = this.attack;
-    if (!a || a.phase === "cool") {
-      return [];
+    const out: Array<ColonyDanger> = [];
+    for (const a of this.attacks) {
+      const key = `${a.kind}${a.t0}${a.sat}`;
+      const live = a.phase === "live";
+      if (a.kind === "streamer") {
+        out.push({ key, live, seg: [a.x0, a.y0, a.x1, a.y1, this.hw] });
+      } else if (a.kind === "swarm") {
+        const el = live ? time - a.at : 0;
+        const now: Array<EscapeShape> = [];
+        const soon: Array<EscapeShape> = [];
+        this.swarmCells(a, Math.max(el, 0.001), now);
+        this.swarmCells(a, el + 0.5, soon);
+        for (let i = 0; i < now.length; i++) {
+          const b = soon[i] ?? now[i];
+          out.push({ key: `${key}:${i}`, live, seg: [now[i].x0, now[i].y0, b.x0, b.y0, now[i].r] });
+        }
+      } else {
+        out.push({ key, live, disc: [a.x0, a.y0, a.ring] });
+      }
     }
-    const key = `${a.kind}${a.t0}`;
-    const live = a.phase === "live";
-    if (a.kind === "streamer") {
-      return [{ key, live, seg: [a.x0, a.y0, a.x1, a.y1, this.hw] }];
-    }
-    void time;
-    return [{ key, live, disc: [a.x0, a.y0, this.r0 * COLONY.burstRadius] }];
+    return out;
   }
 
   /** The loose cells out now, for drawing: whether each has turned for home. */
@@ -498,7 +731,17 @@ export class ColonyBoss implements ApexBoss {
           ? a.reach / COLONY.streamerSpeed + COLONY.streamerHold
           : COLONY.streamerCool + COLONY.streamerRetract;
     }
-    return a.phase === "warn" ? a.warn : a.phase === "live" ? COLONY.burstPop : COLONY.burstCool;
+    if (a.phase === "warn") {
+      return a.warn;
+    }
+    if (a.phase === "live") {
+      return this.liveSpan(a);
+    }
+    return a.kind === "burst"
+      ? COLONY.burstCool
+      : a.kind === "satellite"
+        ? COLONY.satCool
+        : COLONY.swarmCool;
   }
 
   private measure(c: Creature): void {
@@ -547,20 +790,23 @@ export class ColonyBoss implements ApexBoss {
       this.breakUp(host, c, a);
     }
     this.cooling.length = 0;
-    const a = this.attack;
-    if (!a) {
-      return;
+    for (const a of this.attacks) {
+      host.emit({
+        type: "colonyAttack",
+        id: this.attackId(c, a),
+        kind: a.kind,
+        phase: a.phase === "warn" ? "cancel" : "end",
+        x: a.x0,
+        y: a.y0,
+        lead: 0,
+      });
+      const s = this.sats.find((o) => o.id === a.sat);
+      if (s && s.state === "swell") {
+        s.state = "settle";
+        s.at = host.time;
+      }
     }
-    this.attack = null;
-    host.emit({
-      type: "colonyAttack",
-      id: c.id,
-      kind: a.kind,
-      phase: a.phase === "warn" ? "cancel" : "end",
-      x: c.x,
-      y: c.y,
-      lead: 0,
-    });
+    this.attacks.length = 0;
   }
 
   private scatter(host: BossHost): void {
@@ -590,7 +836,13 @@ export class ColonyBoss implements ApexBoss {
     if (!p || this.disarmed(host) || !host.playerAlive) {
       return;
     }
-    host.hurt(p.x, p.y, p.src, c.id);
+    if (p.sat) {
+      const s = this.sats.find((o) => o.id === p.sat);
+      if (!s || s.state === "food") {
+        return;
+      }
+    }
+    host.hurt(p.x, p.y, p.src, p.sat || c.id);
   }
 
   private updateCue(host: BossHost, c: Creature): void {
@@ -622,6 +874,7 @@ export class ColonyBoss implements ApexBoss {
     }
     this.fightT = host.time;
     this.nextAt = host.time + COLONY.firstAttack;
+    this.plantAt = host.time + COLONY.satFirst;
   }
 
   private stepAttack(host: BossHost, c: Creature): void {
@@ -638,13 +891,26 @@ export class ColonyBoss implements ApexBoss {
       }
     }
     this.cooling.length = keep;
-    const a = this.attack;
-    if (!a) {
-      if (t >= this.nextAt) {
-        this.startAttack(host, c);
-      }
-      return;
+    for (const a of this.attacks.slice()) {
+      this.advance(host, c, a);
     }
+    this.stepSatellites(host, c);
+    if (t >= this.nextAt && this.attacks.length < this.cap()) {
+      this.startAttack(host, c);
+    }
+  }
+
+  /** How many attacks may run at once: one, or two in phase 3. A swelling or popping satellite counts. */
+  private cap(): number {
+    return this.phase >= 3 ? 2 : 1;
+  }
+
+  private attackId(c: Creature, a: Attack): number {
+    return a.kind === "satellite" ? a.sat : c.id;
+  }
+
+  private advance(host: BossHost, c: Creature, a: Attack): void {
+    const t = host.time;
     const el = t - a.at;
     if (a.phase === "warn") {
       if (a.kind === "burst") {
@@ -654,13 +920,14 @@ export class ColonyBoss implements ApexBoss {
       if (el >= this.phaseSpan(a)) {
         a.phase = "live";
         a.at = t;
+        a.fire = t;
         if (a.kind === "burst") {
           this.patch = { aim: a.aim, at: t };
           this.burstReady = t + COLONY.burstCooldown;
         }
         host.emit({
           type: "colonyAttack",
-          id: c.id,
+          id: this.attackId(c, a),
           kind: a.kind,
           phase: "fire",
           x: a.x0,
@@ -670,24 +937,39 @@ export class ColonyBoss implements ApexBoss {
       }
       return;
     }
-    if (a.phase === "live") {
-      this.touch(host, a, Math.min(el, this.phaseSpan(a)));
-      if (el >= this.phaseSpan(a) && !this.pending) {
-        a.phase = "cool";
-        a.at = t;
-        this.attack = null;
-        this.cooling.push(a);
-        this.nextAt = t + host.rng.range(COLONY.gap[0], COLONY.gap[1]);
-        host.emit({
-          type: "colonyAttack",
-          id: c.id,
-          kind: a.kind,
-          phase: "end",
-          x: a.x0,
-          y: a.y0,
-          lead: 0,
-        });
+    const span = this.phaseSpan(a);
+    if (a.kind === "swarm") {
+      this.releaseTrail(host, c, a, t);
+    }
+    this.touch(host, a, Math.min(el, span));
+    if (el >= span && !(this.pending && this.pending.a === a)) {
+      a.phase = "cool";
+      a.at = t;
+      this.attacks.splice(this.attacks.indexOf(a), 1);
+      this.cooling.push(a);
+      const gap = host.rng.range(COLONY.gap[0], COLONY.gap[1]);
+      if (a.kind === "satellite") {
+        const s = this.sats.find((o) => o.id === a.sat);
+        if (s && s.state !== "food") {
+          s.state = "settle";
+          s.at = t;
+        }
+        this.nextAt = Math.max(this.nextAt, t + COLONY.gap[0]);
+      } else {
+        this.nextAt = t + gap;
+        if (a.kind === "swarm") {
+          this.swarmReady = t + COLONY.swarmCooldown;
+        }
       }
+      host.emit({
+        type: "colonyAttack",
+        id: this.attackId(c, a),
+        kind: a.kind,
+        phase: "end",
+        x: a.x0,
+        y: a.y0,
+        lead: 0,
+      });
     }
   }
 
@@ -698,29 +980,49 @@ export class ColonyBoss implements ApexBoss {
     const pr = host.playerR * TUNING.capsid.damageHitboxScale;
     const px = host.playerX;
     const py = host.playerY;
+    const land = (x: number, y: number): void => {
+      a.hit = true;
+      this.pending = { x, y, src: a.kind, a, sat: a.kind === "satellite" ? a.sat : 0 };
+    };
     if (a.kind === "streamer") {
       const tip = Math.min(a.reach, el * COLONY.streamerSpeed);
       const ux = Math.cos(a.aim);
       const uy = Math.sin(a.aim);
       if (segDist(px, py, a.x0, a.y0, ux, uy, tip) < this.hw + pr) {
         const along = clamp((px - a.x0) * ux + (py - a.y0) * uy, 0, tip);
-        a.hit = true;
-        this.pending = { x: a.x0 + ux * along, y: a.y0 + uy * along, src: "streamer" };
+        land(a.x0 + ux * along, a.y0 + uy * along);
       }
       return;
     }
-    const ring = this.r0 * COLONY.burstRadius * Math.min(1, el / COLONY.burstPop);
+    if (a.kind === "swarm") {
+      const out: Array<EscapeShape> = [];
+      this.swarmCells(a, el, out);
+      for (const s of out) {
+        if (len(px - s.x0, py - s.y0) < s.r + pr) {
+          land(s.x0, s.y0);
+          return;
+        }
+      }
+      return;
+    }
+    const pop = a.kind === "burst" ? COLONY.burstPop : COLONY.satPop;
+    const ring = a.ring * Math.min(1, el / pop);
     if (len(px - a.x0, py - a.y0) < ring + pr) {
-      a.hit = true;
-      this.pending = { x: a.x0, y: a.y0, src: "burst" };
+      land(a.x0, a.y0);
     }
   }
 
   /**
    * The shortest warning from which a swimmer reacting late, and turning first, still steers out of the ring
-   * by the nearest way the dish wall and her body leave open; null when no warning up to the longest does.
+   * by the nearest way the dish wall and her body leave open, and that way out; null when no warning up to
+   * the longest does.
    */
-  private burstWarn(host: BossHost, c: Creature, sx: number, sy: number): number | null {
+  private burstWarn(
+    host: BossHost,
+    c: Creature,
+    sx: number,
+    sy: number,
+  ): { warn: number; out: readonly [number, number] } | null {
     const top = Math.max(1, host.playerSwimSpeed);
     const pr = host.playerR;
     const px = host.playerX;
@@ -764,7 +1066,10 @@ export class ColonyBoss implements ApexBoss {
       COLONY.burstSpinUp +
       (COLONY.burstTurn * inward) / top -
       COLONY.burstPop;
-    return span > COLONY.burstWarnMax ? null : Math.max(span, COLONY.burstWarn);
+    if (span > COLONY.burstWarnMax) {
+      return null;
+    }
+    return { warn: Math.max(span + 0.03, COLONY.burstWarn), out: [px + bx, py + by] };
   }
 
   private startAttack(host: BossHost, c: Creature): void {
@@ -780,68 +1085,470 @@ export class ColonyBoss implements ApexBoss {
       this.nextAt = t + 0.2;
       return;
     }
+    const running = (k: ColonyAttackKind): boolean => this.attacks.some((a) => a.kind === k);
+    const base = {
+      phase: "warn" as const,
+      at: t,
+      t0: t,
+      aim,
+      x0: sx,
+      y0: sy,
+      x1: sx,
+      y1: sy,
+      reach: 0,
+      ox: sx - c.x,
+      oy: sy - c.y,
+      hit: false,
+      spilled: false,
+      fire: 0,
+      ring: 0,
+      sat: 0,
+      sw: null,
+      trail: 0,
+    };
+    const tries: Array<{ a: Attack; hints: ReadonlyArray<readonly [number, number]> }> = [];
     const near = gap < c.r * COLONY.burstNear;
-    const burstWarn = near && t >= this.burstReady ? this.burstWarn(host, c, sx, sy) : null;
-    if (burstWarn !== null) {
-      this.attack = {
-        kind: "burst",
-        phase: "warn",
-        at: t,
-        t0: t,
-        aim,
-        x0: sx,
-        y0: sy,
-        x1: sx,
-        y1: sy,
-        reach: 0,
-        ox: sx - c.x,
-        oy: sy - c.y,
-        hit: false,
-        spilled: false,
-        warn: burstWarn,
-      };
-      this.metrics.bursts++;
-    } else {
+    if (near && t >= this.burstReady && !running("burst")) {
+      const bw = this.burstWarn(host, c, sx, sy);
+      if (bw) {
+        tries.push({
+          a: { ...base, kind: "burst", warn: bw.warn, ring: this.r0 * COLONY.burstRadius },
+          hints: [bw.out],
+        });
+      }
+    }
+    if (
+      this.phase >= 2 &&
+      t >= this.swarmReady &&
+      !running("swarm") &&
+      host.rng.next() < COLONY.swarmChance
+    ) {
+      for (const sw of this.swarmRoutes(host, c)) {
+        const rx = c.x + Math.cos(sw.aim) * c.r;
+        const ry = c.y + Math.sin(sw.aim) * c.r;
+        if (!readable(host.view, host.zones, rx, ry, 0)) {
+          continue;
+        }
+        tries.push({
+          a: {
+            ...base,
+            kind: "swarm",
+            aim: sw.aim,
+            x0: rx,
+            y0: ry,
+            ox: rx - c.x,
+            oy: ry - c.y,
+            warn: COLONY.swarmWarn,
+            sw: sw.path,
+          },
+          hints: [],
+        });
+      }
+    }
+    if (!running("streamer")) {
       const lim = host.arenaR - this.cellR;
       const want = d - c.r + COLONY.streamerPast * this.plain;
       const reach = Math.min(
         clamp(want, COLONY.streamerReach[0], COLONY.streamerReach[1]),
         wallReach(sx, sy, aim, lim),
       );
-      this.attack = {
-        kind: "streamer",
+      tries.push({
+        a: {
+          ...base,
+          kind: "streamer",
+          x1: sx + Math.cos(aim) * reach,
+          y1: sy + Math.sin(aim) * reach,
+          reach,
+          warn: COLONY.streamerWarn,
+        },
+        hints: [],
+      });
+    }
+    for (const { a, hints } of tries) {
+      if (!this.escapable(host, c, a, hints)) {
+        this.metrics.vetoed++;
+        continue;
+      }
+      this.attacks.push(a);
+      this.metrics[
+        a.kind === "streamer" ? "streamers" : a.kind === "burst" ? "bursts" : "swarms"
+      ]++;
+      this.nextAt =
+        this.attacks.length < this.cap() ? t + COLONY.overlapStagger : Number.POSITIVE_INFINITY;
+      host.emit({
+        type: "colonyAttack",
+        id: c.id,
+        kind: a.kind,
+        phase: "tell",
+        x: a.x0,
+        y: a.y0,
+        lead: this.phaseSpan(a),
+      });
+      return;
+    }
+    this.nextAt = t + 0.2;
+  }
+
+  /** Whether the swimmer can still steer clear of everything running plus `extra`, after a late reaction. */
+  private escapable(
+    host: BossHost,
+    c: Creature,
+    extra: Attack,
+    hints: ReadonlyArray<readonly [number, number]>,
+  ): boolean {
+    const dangers = [...this.attacks, extra].map((a) => this.dangerOf(host, a));
+    const scale = TUNING.capsid.damageHitboxScale;
+    const walls: Array<EscapeShape> = [{ x0: c.x, y0: c.y, x1: c.x, y1: c.y, r: c.r * scale }];
+    for (const s of this.sats) {
+      const n = s.id ? host.creatureById(s.id) : undefined;
+      if (n && n.alive && s.state !== "food" && s.state !== "grow") {
+        walls.push({ x0: n.x, y0: n.y, x1: n.x, y1: n.y, r: n.r * scale });
+      }
+    }
+    return canEscape(
+      {
+        x: host.playerX,
+        y: host.playerY,
+        vx: host.playerVX,
+        vy: host.playerVY,
+        hit: host.playerR * scale,
+        r: host.playerR,
+        top: host.playerSwimSpeed,
+        arenaR: host.arenaR,
+      },
+      dangers,
+      walls,
+      {
+        react: COLONY.burstReact,
+        spinUp: COLONY.burstSpinUp,
+        turn: COLONY.burstTurn,
+        margin: COLONY.burstMargin,
+        step: COLONY.escapeStep,
+        coast: COLONY.escapeCoast,
+        coastT: COLONY.escapeCoastT,
+      },
+      hints,
+    );
+  }
+
+  /** What one attack can still do from now on, for the escape check. */
+  private dangerOf(host: BossHost, a: Attack): EscapeDanger {
+    const t = host.time;
+    const fireIn = a.phase === "warn" ? a.warn - (t - a.at) : -(t - a.at);
+    const live = a.phase === "cool" ? 0 : this.liveSpan(a);
+    const from = Math.max(0, fireIn);
+    const to = Math.max(from, fireIn + live);
+    if (a.kind === "streamer") {
+      const ux = Math.cos(a.aim);
+      const uy = Math.sin(a.aim);
+      return {
+        from,
+        to,
+        at: (tt, out) => {
+          const tip = Math.min(a.reach, Math.max(0, tt - fireIn) * COLONY.streamerSpeed);
+          out.push({ x0: a.x0, y0: a.y0, x1: a.x0 + ux * tip, y1: a.y0 + uy * tip, r: this.hw });
+        },
+      };
+    }
+    if (a.kind === "swarm") {
+      return { from, to, at: (tt, out) => this.swarmCells(a, tt - fireIn, out) };
+    }
+    const pop = a.kind === "burst" ? COLONY.burstPop : COLONY.satPop;
+    return {
+      from,
+      to,
+      at: (tt, out) => {
+        const r = a.ring * clamp01((tt - fireIn) / pop);
+        out.push({ x0: a.x0, y0: a.y0, x1: a.x0, y1: a.y0, r });
+      },
+    };
+  }
+
+  private liveSpan(a: Attack): number {
+    if (a.kind === "streamer") {
+      return a.reach / COLONY.streamerSpeed + COLONY.streamerHold;
+    }
+    if (a.kind === "burst") {
+      return COLONY.burstPop;
+    }
+    if (a.kind === "satellite") {
+      return COLONY.satPop;
+    }
+    const sw = a.sw!;
+    return (
+      (sw.l1 + sw.l2 + sw.l3 + (COLONY.swarmLead - 1) * this.swarmSpacing()) / COLONY.swarmSpeed
+    );
+  }
+
+  private swarmSpacing(): number {
+    return this.swarmBig() * COLONY.swarmBigSpacing;
+  }
+
+  private swarmBig(): number {
+    return this.entryR * COLONY.swarmBig;
+  }
+
+  /** The big cells at the front of a swarm `el` seconds after it set off: each a disc on its loop. */
+  private swarmCells(a: Attack, el: number, out: Array<EscapeShape>): void {
+    const sw = a.sw!;
+    const total = sw.l1 + sw.l2 + sw.l3;
+    const head = el * COLONY.swarmSpeed;
+    const big = this.swarmBig();
+    const gap = this.swarmSpacing();
+    for (let i = 0; i < COLONY.swarmLead; i++) {
+      const s = head - i * gap;
+      if (s < 0 || s > total) {
+        continue;
+      }
+      const p = swarmAt(sw, s);
+      out.push({ x0: p.x, y0: p.y, x1: p.x, y1: p.y, r: big });
+    }
+  }
+
+  /** Swarm loops she could fly now, best first: released on the side away from the swimmer. */
+  private swarmRoutes(host: BossHost, c: Creature): Array<{ aim: number; path: SwarmPath }> {
+    const rl = host.arenaR * COLONY.swarmLoop;
+    const away = Math.atan2(c.y - host.playerY, c.x - host.playerX);
+    const out: Array<{ aim: number; path: SwarmPath; score: number }> = [];
+    for (let i = 0; i < 8; i++) {
+      const th = (i / 8) * Math.PI * 2;
+      const qx = Math.cos(th) * rl;
+      const qy = Math.sin(th) * rl;
+      const aim = Math.atan2(qy - c.y, qx - c.x);
+      const px = c.x + Math.cos(aim) * c.r;
+      const py = c.y + Math.sin(aim) * c.r;
+      const l1 = len(qx - px, qy - py);
+      if (len(qx - c.x, qy - c.y) < c.r + this.swarmBig() * 2) {
+        continue;
+      }
+      for (const dir of [1, -1]) {
+        const path: SwarmPath = {
+          px,
+          py,
+          qx,
+          qy,
+          cx: c.x,
+          cy: c.y,
+          rl,
+          th,
+          dir,
+          l1,
+          l2: Math.PI * 2 * rl,
+          l3: Math.max(0, len(qx - c.x, qy - c.y) - c.r),
+          hr: c.r,
+        };
+        out.push({ aim, path, score: Math.abs(wrapAngle(aim - away)) + dir * 0.01 });
+      }
+    }
+    out.sort((x, y) => x.score - y.score);
+    return out.slice(0, 6);
+  }
+
+  /** A swarm's trailing small cells leave her one by one once the big front has gone ahead. */
+  private releaseTrail(host: BossHost, c: Creature, a: Attack, t: number): void {
+    const sw = a.sw!;
+    const head = (t - a.fire) * COLONY.swarmSpeed;
+    const lead = (COLONY.swarmLead - 1) * this.swarmSpacing() + COLONY.swarmTrailGap;
+    const step = this.cellR * 2 * COLONY.swarmTrailSpacing;
+    while (a.trail < COLONY.swarmTrail && head - lead - a.trail * step >= 0) {
+      const lag = lead + a.trail * step;
+      const p = swarmAt(sw, Math.max(0, head - lag));
+      this.spawnLoose(host, c, p.x, p.y, 0, 0, { a, lag });
+      a.trail++;
+    }
+  }
+
+  private stepPhase(host: BossHost, c: Creature): void {
+    const span = this.rNow - this.entryR;
+    if (span <= 0) {
+      return;
+    }
+    const f = (host.playerR - this.entryR) / span;
+    const want = f >= COLONY.phaseAt[1] ? 3 : f >= COLONY.phaseAt[0] ? 2 : 1;
+    if (want <= this.phase) {
+      return;
+    }
+    this.phase = want;
+    this.plantAt = Math.min(this.plantAt, host.time + COLONY.satStagger);
+    host.emit({
+      type: "colonyPhase",
+      id: c.id,
+      phase: want,
+      name: COLONY.phaseNames[want - 1],
+    });
+  }
+
+  /** Plants, grows and arms her satellites, and starts a swell on a swimmer who comes close to one. */
+  private stepSatellites(host: BossHost, c: Creature): void {
+    const t = host.time;
+    const cap = COLONY.satCap[this.phase - 1];
+    this.replants = this.replants.filter((at) => at > t);
+    if (this.sats.length + this.replants.length < cap && t >= this.plantAt) {
+      this.plant(host, c);
+    }
+    for (const s of this.sats) {
+      const n = s.id ? host.creatureById(s.id) : undefined;
+      if (s.state === "lob") {
+        if (t - s.at >= COLONY.satLob) {
+          const m = host.spawnCreature(SPECIES.satellite, s.x, s.y, s.r * COLONY.satSeed, 0);
+          m.noCull = true;
+          m.parentId = c.id;
+          s.id = m.id;
+          s.state = "grow";
+          s.at = t;
+          host.emit({ type: "colonyRoot", id: m.id, x: s.x, y: s.y, r: s.r });
+        }
+        continue;
+      }
+      if (!n || !n.alive) {
+        continue;
+      }
+      if (s.state === "grow") {
+        const u = clamp01((t - s.at) / COLONY.satGrow);
+        n.r = s.r * (COLONY.satSeed + (1 - COLONY.satSeed) * smoothstep(u));
+        if (u >= 1) {
+          s.state = "rest";
+          s.at = t;
+        }
+        continue;
+      }
+      if (s.state !== "food" && n.r < host.edibleR) {
+        this.outgrow(host, s);
+        continue;
+      }
+      if (s.state === "settle" && t - s.at >= COLONY.satSettle) {
+        s.state = "rest";
+        s.at = t;
+      }
+      if (s.state !== "rest" || t < s.tryAt) {
+        continue;
+      }
+      const gap = len(host.playerX - n.x, host.playerY - n.y) - n.r - host.playerR;
+      if (gap > n.r * COLONY.satTrigger) {
+        continue;
+      }
+      if (
+        this.attacks.length >= this.cap() ||
+        this.attacks.some((a) => a.kind === "satellite") ||
+        !readable(host.view, host.zones, n.x, n.y, 0)
+      ) {
+        s.tryAt = t + 0.1;
+        continue;
+      }
+      const a: Attack = {
+        kind: "satellite",
         phase: "warn",
         at: t,
         t0: t,
-        aim,
-        x0: sx,
-        y0: sy,
-        x1: sx + Math.cos(aim) * reach,
-        y1: sy + Math.sin(aim) * reach,
-        reach,
-        ox: sx - c.x,
-        oy: sy - c.y,
+        aim: Math.atan2(host.playerY - n.y, host.playerX - n.x),
+        x0: n.x,
+        y0: n.y,
+        x1: n.x,
+        y1: n.y,
+        reach: 0,
+        ox: 0,
+        oy: 0,
         hit: false,
         spilled: false,
-        warn: COLONY.streamerWarn,
+        warn: COLONY.satWarn,
+        fire: 0,
+        ring: n.r * COLONY.satRing,
+        sat: n.id,
+        sw: null,
+        trail: 0,
       };
-      this.metrics.streamers++;
+      if (!this.escapable(host, c, a, [])) {
+        this.metrics.vetoed++;
+        s.tryAt = t + 0.1;
+        continue;
+      }
+      s.state = "swell";
+      s.at = t;
+      this.attacks.push(a);
+      this.metrics.swells++;
+      host.emit({
+        type: "colonyAttack",
+        id: n.id,
+        kind: "satellite",
+        phase: "tell",
+        x: n.x,
+        y: n.y,
+        lead: a.warn,
+      });
     }
-    const a = this.attack;
-    host.emit({
-      type: "colonyAttack",
-      id: c.id,
-      kind: a.kind,
-      phase: "tell",
-      x: a.x0,
-      y: a.y0,
-      lead: this.phaseSpan(a),
-    });
+  }
+
+  /** The swimmer outgrew a satellite: any swell or pop of it stops at once and it is food from now on. */
+  private outgrow(host: BossHost, s: Satellite): void {
+    s.state = "food";
+    if (this.pending && this.pending.sat === s.id) {
+      this.pending = null;
+    }
+    const i = this.attacks.findIndex((a) => a.kind === "satellite" && a.sat === s.id);
+    if (i >= 0) {
+      const a = this.attacks[i];
+      this.attacks.splice(i, 1);
+      host.emit({
+        type: "colonyAttack",
+        id: s.id,
+        kind: "satellite",
+        phase: a.phase === "warn" ? "cancel" : "end",
+        x: a.x0,
+        y: a.y0,
+        lead: 0,
+      });
+    }
+  }
+
+  /** She lobs a bud that roots into a satellite bigger than the swimmer and smaller than her, clear of the way out. */
+  private plant(host: BossHost, c: Creature): void {
+    const t = host.time;
+    const pr = host.playerR;
+    const r = pr + COLONY.satShare * (c.r - pr);
+    if (r < pr * COLONY.satMinOver || r > c.r * COLONY.satMaxOfHer) {
+      this.plantAt = t + 0.5;
+      return;
+    }
+    const ring = r * COLONY.satRing;
+    const ch = Math.max(COLONY.satChannelMin, pr * COLONY.satChannel);
+    const maxR = host.arenaR - ring - ch;
+    for (let i = 0; i < COLONY.satTries && maxR > 0; i++) {
+      const a = host.rng.range(0, Math.PI * 2);
+      const d = Math.sqrt(host.rng.next()) * maxR;
+      const x = Math.cos(a) * d;
+      const y = Math.sin(a) * d;
+      if (len(x - c.x, y - c.y) < c.r + ring + ch) {
+        continue;
+      }
+      if (len(x - host.playerX, y - host.playerY) < ring + pr + ch + r * COLONY.satTrigger) {
+        continue;
+      }
+      if (this.sats.some((o) => len(x - o.x, y - o.y) < ring + o.r * COLONY.satRing + ch)) {
+        continue;
+      }
+      const aim = Math.atan2(y - c.y, x - c.x);
+      this.sats.push({
+        id: 0,
+        state: "lob",
+        at: t,
+        x,
+        y,
+        r,
+        fx: c.x + Math.cos(aim) * c.r,
+        fy: c.y + Math.sin(aim) * c.r,
+        tryAt: 0,
+      });
+      this.metrics.planted++;
+      this.plantAt = t + COLONY.satStagger;
+      host.emit({ type: "colonyPlant", id: c.id, x, y, r });
+      return;
+    }
+    this.plantAt = t + 0.5;
   }
 
   /** The attack's danger is over: a cold Streamer leaves a few stragglers on its line as it pulls back; a Burst throws its cells. */
   private breakUp(host: BossHost, c: Creature, a: Attack): void {
-    if (a.spilled) {
+    if (a.kind === "swarm" || a.kind === "satellite" || a.spilled) {
       return;
     }
     a.spilled = true;
@@ -895,6 +1602,7 @@ export class ColonyBoss implements ApexBoss {
     y: number,
     vx: number,
     vy: number,
+    sw: Loose["sw"] = null,
   ): void {
     const lim = host.arenaR - this.cellR - 2;
     const l = len(x, y);
@@ -908,7 +1616,7 @@ export class ColonyBoss implements ApexBoss {
     n.vx = vx;
     n.vy = vy;
     n.heading = Math.atan2(vy, vx);
-    this.loose.push({ id: n.id, born: host.time, homing: false });
+    this.loose.push({ id: n.id, born: host.time, homing: false, sw });
     this.metrics.cells++;
   }
 
@@ -920,6 +1628,29 @@ export class ColonyBoss implements ApexBoss {
     for (const l of this.loose) {
       const n = host.creatureById(l.id);
       if (!n || !n.alive) {
+        continue;
+      }
+      if (l.sw) {
+        const sw = l.sw.a.sw!;
+        const s = (t - l.sw.a.fire) * COLONY.swarmSpeed - l.sw.lag;
+        if (s >= sw.l1 + sw.l2 + sw.l3) {
+          host.emit({ type: "bossReabsorb", id: n.id, x: n.x, y: n.y });
+          host.emit({ type: "partEnd", id: n.id, set: 0, how: "withdrawn", atMs: ms(t - l.born) });
+          host.despawn(n);
+          this.metrics.rejoined++;
+          continue;
+        }
+        const p = swarmAt(sw, Math.max(0, s));
+        if (dt > 0) {
+          n.vx = (p.x - n.x) / dt;
+          n.vy = (p.y - n.y) / dt;
+        }
+        n.x = p.x;
+        n.y = p.y;
+        if (len(n.vx, n.vy) > 1) {
+          n.heading = Math.atan2(n.vy, n.vx);
+        }
+        this.loose[keep++] = l;
         continue;
       }
       if (!l.homing && t - l.born >= COLONY.cellDrift) {
@@ -999,8 +1730,9 @@ export class ColonyBoss implements ApexBoss {
         break;
       }
       case ColonyState.Fight: {
-        accel = this.attack?.kind === "burst" ? COLONY.burstBrake : 90;
-        if (!this.attack && gap > COLONY.standOff) {
+        const own = this.attacks.filter((a) => a.kind !== "satellite");
+        accel = own.some((a) => a.kind !== "streamer") ? COLONY.burstBrake : 90;
+        if (own.length === 0 && gap > COLONY.standOff) {
           tvx = (dx / d) * COLONY.pursueSpeed * haste;
           tvy = (dy / d) * COLONY.pursueSpeed * haste;
         }

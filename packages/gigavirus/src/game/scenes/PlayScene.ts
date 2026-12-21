@@ -978,21 +978,28 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private onColonyAttack(e: Extract<SimEvent, { type: "colonyAttack" }>): void {
-    const slot = e.kind;
+    const slot = e.kind === "satellite" ? `satellite${e.id}` : e.kind;
+    const charge: Record<typeof e.kind, string> = {
+      streamer: "sfx.colony.scar.charge",
+      burst: "sfx.colony.surge.charge",
+      swarm: "sfx.colony.pollen.charge",
+      satellite: "sfx.colony.surge.charge",
+    };
     if (e.phase === "tell") {
-      const charge = e.kind === "streamer" ? "sfx.colony.scar.charge" : "sfx.colony.surge.charge";
       this.colonyCue(
         slot,
-        charge,
+        charge[e.kind],
         "sfx.enemy.alert",
-        e.kind === "streamer" ? 1.65 / Math.max(0.5, e.lead) : 1,
+        e.kind === "streamer" ? 1.65 / Math.max(0.5, e.lead) : e.kind === "satellite" ? 1.25 : 1,
       );
     } else if (e.phase === "fire") {
       if (e.kind === "streamer") {
         this.colonyCue(slot, "sfx.colony.lash", "sfx.colony.scar");
+      } else if (e.kind === "swarm") {
+        this.colonyCue(slot, "sfx.colony.seed.throw", "sfx.colony.pollen");
       } else {
         this.colonyCue(slot, "sfx.colony.surge", "sfx.colony.pollen");
-        this.camDir.addTrauma(0.2);
+        this.camDir.addTrauma(e.kind === "burst" ? 0.2 : 0.12);
       }
     } else if (e.phase === "cancel") {
       this.cutColonyCue(slot);
@@ -1765,6 +1772,19 @@ export class PlayScene extends Phaser.Scene {
       }
       case "colonyAttack": {
         this.onColonyAttack(e);
+        break;
+      }
+      case "colonyPhase": {
+        hud().callout(e.name.toUpperCase(), 0xd3_ef_6a, 1.2, "flip", true);
+        services.audio.play("sfx.colony.bloom", { volume: 0.8 });
+        break;
+      }
+      case "colonyPlant": {
+        services.audio.play("sfx.colony.sling", { volume: 0.6 });
+        break;
+      }
+      case "colonyRoot": {
+        services.audio.play("sfx.colony.pod", { volume: 0.6 });
         break;
       }
       case "bossTelegraph": {

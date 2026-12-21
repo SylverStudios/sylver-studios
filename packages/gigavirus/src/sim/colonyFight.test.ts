@@ -46,7 +46,9 @@ function stepN(sim: Sim, n: number, input = idle): Array<SimEvent> {
 
 function cells(sim: Sim): Array<Creature> {
   const boss = sim.bossCreature();
-  return sim.creatures.filter((c) => boss && c.alive && c.parentId === boss.id);
+  return sim.creatures.filter(
+    (c) => boss && c.alive && c.parentId === boss.id && c.species.id === "nodule",
+  );
 }
 
 function col(sim: Sim): ColonyBoss {
@@ -84,6 +86,60 @@ function fightOn(sim: Sim): void {
   for (let i = 0; i < 600 && col(sim).stateName() === "arrive"; i++) {
     stepN(sim, 1);
   }
+}
+
+function face(a: number): { moveX: number; moveY: number; lunge: boolean } {
+  return { moveX: Math.cos(a), moveY: Math.sin(a), lunge: false };
+}
+
+function mean(a: Array<number>): number {
+  return a.reduce((s, x) => s + x, 0) / a.length;
+}
+
+/** Phone swimmer at the dish wall: idle to her first warning, wait 0.4 s, then hold one heading. */
+function wallAttempt(heading: number): { hit: boolean; burst: boolean } {
+  const sim = new Sim({ seed: 3, stageId: "dish" });
+  sim.setTouchInput(true);
+  sim.clearCreatures();
+  sim.graceEnabled = false;
+  sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+  const p = sim.player;
+  p.x = sim.arenaR - p.r;
+  p.y = 0;
+  let tellAt = -1;
+  let aim = 0;
+  let burst = false;
+  for (let i = 0; i < 60 * 20; i++) {
+    const t = tellAt < 0 ? -1 : i - tellAt - Math.round(COLONY.burstReact / dt);
+    const input =
+      t > 0
+        ? { moveX: Math.cos(aim + heading), moveY: Math.sin(aim + heading), lunge: false }
+        : idle;
+    const b = sim.bossCreature();
+    if (b && sim.boss?.viewShort) {
+      const w = sim.boss.viewShort();
+      const h = (w * 681) / 393;
+      const k = colonyFocus(p.x, p.y, b.x, b.y, b.r, w);
+      sim.setView({ x: p.x + (b.x - p.x) * k - w / 2, y: p.y + (b.y - p.y) * k - h / 2, w, h });
+    } else {
+      sim.setView(viewFor(sim, 393 / 681));
+    }
+    sim.step(dt, input);
+    for (const e of sim.drainEvents()) {
+      if (e.type === "colonyAttack" && e.phase === "tell" && tellAt < 0) {
+        tellAt = i;
+        burst = e.kind === "burst";
+        aim = col(sim).attackView(sim.time)!.aim;
+      }
+      if (e.type === "hit") {
+        return { hit: true, burst };
+      }
+      if (e.type === "colonyAttack" && e.phase === "end" && tellAt >= 0) {
+        return { hit: false, burst };
+      }
+    }
+  }
+  throw new Error("no attack ended");
 }
 
 describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
@@ -154,9 +210,11 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
     const kinds = new Set<string>();
     let open: string | null = null;
     let ended = 0;
-    let cellsSeen = new Set<number>();
+    const cellsSeen = new Set<number>();
     const p = sim.player;
+    const r = p.r;
     for (let i = 0; i < 60 * 90; i++) {
+      sim.setPlayerRadius(r);
       const a = (i / 600) * Math.PI;
       const d = boss.r + p.r + (i % 1200 < 600 ? 90 : 650);
       p.x = boss.x + Math.cos(a) * d;
@@ -187,19 +245,22 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
         if (!c.alive || c.id === boss.id) {
           continue;
         }
+        if (c.species.id === "satellite") {
+          continue;
+        }
         expect(c.species.id).toBe("nodule");
         expect(c.parentId).toBe(boss.id);
         if (!cellsSeen.has(c.id)) {
           cellsSeen.add(c.id);
-          expect(open === null || col(sim).attackView(sim.time)?.phase === "warn").toBe(true);
+          expect(col(sim).attackView(sim.time)?.phase).not.toBe("live");
           expect(c.r).toBeLessThan(p.r);
         }
       }
     }
-    expect([...kinds].sort()).toEqual(["burst", "streamer"]);
+    expect(kinds.has("burst") && kinds.has("streamer")).toBe(true);
+    expect([...kinds].every((k) => ["burst", "streamer", "satellite"].includes(k))).toBe(true);
     expect(ended).toBeGreaterThan(20);
     expect(cellsSeen.size).toBeGreaterThan(100);
-    cellsSeen = new Set();
   });
 
   it("aims the Streamer where the swimmer was when its warning began and hurts one who stays on the line, for one pip", () => {
@@ -365,7 +426,6 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
       const p = sim.player;
       const boss = sim.bossCreature()!;
       const toHer = () => Math.atan2(boss.y - p.y, boss.x - p.x);
-      const face = (a: number) => ({ moveX: Math.cos(a), moveY: Math.sin(a), lunge: false });
       sim.godMode = true;
       let tell = false;
       for (let round = 0; round < 20 && !tell; round++) {
@@ -388,12 +448,21 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
       sim.godMode = false;
       p.invuln = 0;
       const v = col(sim).attackView(sim.time)!;
-      const before = new Set(cells(sim).map((c) => c.id));
       const ev = stepN(sim, Math.round(COLONY.burstReact / dt));
+      let before: Set<number> | null = null;
       let thrown: Array<Creature> = [];
       for (let i = 0; i < 60 * 3 && thrown.length === 0; i++) {
-        ev.push(...stepN(sim, 1, face(toHer() + Math.PI)));
-        thrown = cells(sim).filter((c) => !before.has(c.id));
+        const step = stepN(sim, 1, face(toHer() + Math.PI));
+        ev.push(...step);
+        if (
+          !before &&
+          step.some((e) => e.type === "colonyAttack" && e.kind === "burst" && e.phase === "end")
+        ) {
+          before = new Set(cells(sim).map((c) => c.id));
+        }
+        if (before) {
+          thrown = cells(sim).filter((c) => !before!.has(c.id));
+        }
       }
       expect(ev.filter((e) => e.type === "hit")).toEqual([]);
       expect(
@@ -408,51 +477,7 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
   });
 
   it("at the dish wall, where backing straight away is blocked, a phone swimmer reacting 0.4 s late still steers out sideways", () => {
-    const attempt = (heading: number): { hit: boolean; burst: boolean } => {
-      const sim = new Sim({ seed: 3, stageId: "dish" });
-      sim.setTouchInput(true);
-      sim.clearCreatures();
-      sim.graceEnabled = false;
-      sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
-      const p = sim.player;
-      p.x = sim.arenaR - p.r;
-      p.y = 0;
-      let tellAt = -1;
-      let aim = 0;
-      let burst = false;
-      for (let i = 0; i < 60 * 20; i++) {
-        const t = tellAt < 0 ? -1 : i - tellAt - Math.round(COLONY.burstReact / dt);
-        const input =
-          t > 0
-            ? { moveX: Math.cos(aim + heading), moveY: Math.sin(aim + heading), lunge: false }
-            : idle;
-        const b = sim.bossCreature();
-        if (b && sim.boss?.viewShort) {
-          const w = sim.boss.viewShort();
-          const h = (w * 681) / 393;
-          const k = colonyFocus(p.x, p.y, b.x, b.y, b.r, w);
-          sim.setView({ x: p.x + (b.x - p.x) * k - w / 2, y: p.y + (b.y - p.y) * k - h / 2, w, h });
-        } else {
-          sim.setView(viewFor(sim, 393 / 681));
-        }
-        sim.step(dt, input);
-        for (const e of sim.drainEvents()) {
-          if (e.type === "colonyAttack" && e.phase === "tell" && tellAt < 0) {
-            tellAt = i;
-            burst = e.kind === "burst";
-            aim = col(sim).attackView(sim.time)!.aim;
-          }
-          if (e.type === "hit") {
-            return { hit: true, burst };
-          }
-          if (e.type === "colonyAttack" && e.phase === "end" && tellAt >= 0) {
-            return { hit: false, burst };
-          }
-        }
-      }
-      throw new Error("no attack ended");
-    };
-    const runs = Array.from({ length: 36 }, (_, i) => attempt((i / 36) * Math.PI * 2));
+    const runs = Array.from({ length: 36 }, (_, i) => wallAttempt((i / 36) * Math.PI * 2));
     expect(runs[0].burst).toBe(true);
     expect(runs.filter((r) => !r.hit).length).toBeGreaterThan(0);
   });
@@ -556,18 +581,19 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
     const boss = sim.bossCreature()!;
     const p = sim.player;
     const tells: Array<{ t: number; lead: number; kind: string }> = [];
+    const r = p.r;
     for (let i = 0; i < 60 * 120; i++) {
       p.x = boss.x + boss.r + p.r + 600;
       p.y = boss.y;
+      sim.setPlayerRadius(r);
       for (const e of stepN(sim, 1)) {
-        if (e.type === "colonyAttack" && e.phase === "tell") {
+        if (e.type === "colonyAttack" && e.phase === "tell" && e.kind !== "satellite") {
           tells.push({ t: sim.time, lead: e.lead, kind: e.kind });
         }
       }
     }
     const gaps = tells.slice(1).map((x, i) => x.t - tells[i].t);
     const half = Math.floor(gaps.length / 2);
-    const mean = (a: Array<number>) => a.reduce((s, x) => s + x, 0) / a.length;
     expect(mean(gaps.slice(half))).toBeGreaterThan(mean(gaps.slice(0, half)) * 0.9);
     for (const x of tells) {
       expect(x.lead).toBeCloseTo(x.kind === "streamer" ? COLONY.streamerWarn : COLONY.burstWarn, 6);
@@ -654,7 +680,7 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
   it("names Streamer and Burst in the attack record and credits their hits to them, not her body", () => {
     const rec: Array<{ kind: string; fields: Record<string, unknown> }> = [];
     const ledger = new AttackLedger((kind, fields) =>
-      rec.push({ kind, fields: fields as Record<string, unknown> }),
+      rec.push({ kind, fields: Object.fromEntries(Object.entries(fields)) }),
     );
     const sim = colonySim();
     fightOn(sim);
