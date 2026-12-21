@@ -81,3 +81,14 @@ node --test downbeat/tank/rolling/core.test.mjs downbeat/tank/rolling/browser.te
 ```
 
 Set `DOWNBEAT_ROLLING_SCREENSHOTS` to a scratch output folder for desktop and phone captures.
+
+### Phone touch export
+
+Open [tank/tank-mobile.html](tank/tank-mobile.html) in a script-capable browser or the private Capy HTML viewer. It contains the same rolling game and score, with left/right thumb pads that play on touch-down. The nearby dashed E/R pads are optional replacements for beat 1. Setup, rehearsal, battle, pause, resume, and restart all work by touch; rotation pauses rather than costing a note. The desktop and first tank downloads remain separate.
+
+```sh
+node downbeat/tank/rolling/build.mjs --mobile
+node --test downbeat/tank/rolling/touch.test.mjs
+```
+
+`DOWNBEAT_TOUCH_SCREENSHOTS` collects portrait, landscape, and sandbox captures. The test uses Chromium touch emulation, not native iOS Safari or an Android handset. A phone's file preview may not execute HTML; use a browser or the private attachment viewer.
