@@ -1729,10 +1729,11 @@ export class ColonyBoss implements ApexBoss {
         l.homing = true;
       }
       if (l.homing) {
-        const dx = c.x - n.x;
-        const dy = c.y - n.y;
+        const to = this.broken() ? (this.nearestChunk(host, n.x, n.y) ?? c) : c;
+        const dx = to.x - n.x;
+        const dy = to.y - n.y;
         const d = len(dx, dy) || 1;
-        if (d < c.r + n.r * 0.2) {
+        if (d < to.r + n.r * 0.2) {
           host.emit({ type: "bossReabsorb", id: n.id, x: n.x, y: n.y });
           host.emit({ type: "partEnd", id: n.id, set: 0, how: "withdrawn", atMs: ms(t - l.born) });
           host.despawn(n);
@@ -1898,7 +1899,7 @@ export class ColonyBoss implements ApexBoss {
     host.despawn(n);
   }
 
-  /** The chunk nearest the swimmer: where her hidden body waits, and where loose cells go home to. */
+  /** The chunk nearest a point: her hidden body waits at the one nearest the swimmer, and each loose cell goes home to the one nearest it. */
   private nearestChunk(host: BossHost, x: number, y: number): Creature | undefined {
     let best: Creature | undefined;
     let bd = Number.POSITIVE_INFINITY;

@@ -136,6 +136,33 @@ describe("the Colony: the ending in chunks (SYL-82)", () => {
     }
   });
 
+  it("a loose cell going home rejoins whichever chunk it reaches, not only the one nearest the swimmer", () => {
+    const sim = colonySim();
+    breakHer(sim);
+    const p = sim.player;
+    const boss = sim.bossCreature()!;
+    stepN(sim, Math.ceil(COLONY.chunkScatter * 60) + 1);
+    const far = chunks(sim).reduce((a, b) =>
+      len(b.x - p.x, b.y - p.y) > len(a.x - p.x, a.y - p.y) ? b : a,
+    );
+    const near = chunks(sim).reduce((a, b) =>
+      len(b.x - p.x, b.y - p.y) < len(a.x - p.x, a.y - p.y) ? b : a,
+    );
+    expect(far.id).not.toBe(near.id);
+    const cell = sim.creatures.find(
+      (c) => c.alive && c.parentId === boss.id && c.species.id === "nodule",
+    );
+    expect(cell).toBeDefined();
+    const id = cell!.id;
+    const a = Math.atan2(p.y - far.y, p.x - far.x) + Math.PI;
+    cell!.x = far.x + Math.cos(a) * far.r * 0.9;
+    cell!.y = far.y + Math.sin(a) * far.r * 0.9;
+    cell!.vx = 0;
+    cell!.vy = 0;
+    const ev = stepN(sim, 1);
+    expect(ev.some((e) => e.type === "bossReabsorb" && e.id === id)).toBe(true);
+  });
+
   it("only eating the last chunk ends the fight", () => {
     const sim = colonySim();
     breakHer(sim);
