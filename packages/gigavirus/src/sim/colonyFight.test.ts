@@ -346,7 +346,11 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
         .attackViews(sim.time)
         .find((a) => a.kind === "streamer" && a.phase === "cool");
     expect(rope()!.tip).toBeLessThan(v.reach);
-    expect(col(sim).dangerShapes(sim.time)).toEqual([]);
+    expect(
+      col(sim)
+        .dangerShapes(sim.time)
+        .filter((d) => d.seg && d.seg[0] === v.x0 && d.seg[1] === v.y0 && d.seg[2] === v.x1),
+    ).toEqual([]);
     let tip = rope()!.tip;
     let gone = -1;
     for (let i = 0; i < 60 && gone < 0; i++) {
@@ -517,8 +521,10 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
       expect(len(p.x - boss.x, p.y - boss.y)).toBeGreaterThan(hitDist);
       expect(len(p.x - cell!.x, p.y - cell!.y)).toBeGreaterThan(bite);
       if (!withCell) {
-        for (const c of cells(sim)) {
-          c.alive = false;
+        for (const c of sim.creatures) {
+          if (c.parentId === boss.id) {
+            c.alive = false;
+          }
         }
       }
       const ev = stepN(sim, 1, { moveX: -Math.cos(a), moveY: -Math.sin(a), lunge: false });

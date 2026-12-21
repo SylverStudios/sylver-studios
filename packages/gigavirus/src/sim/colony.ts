@@ -107,6 +107,8 @@ export const COLONY = {
   phaseNames: ["Settle", "Swarm", "Disperse"] as const,
   /** In phase 3, the earliest a second attack can start after the first, seconds. */
   overlapStagger: 0.7,
+  /** A Swarm warning, whose only cue is her glow, never starts within this angle of another warning on her, nor another beside it. */
+  overlapApart: 50 * DEG,
   swarmWarn: 1.1,
   swarmSpeed: 1200,
   /** The loop's radius around the dish centre, as a share of the dish radius. */
@@ -115,10 +117,10 @@ export const COLONY = {
   /** Big lead cell radius as a share of the swimmer's entry radius, and their spacing in radii. */
   swarmBig: 0.8,
   swarmBigSpacing: 2.2,
-  swarmTrail: 14,
+  swarmTrail: 5,
   /** Distance between the last big cell and the first small one, and small cell spacing in diameters. */
   swarmTrailGap: 160,
-  swarmTrailSpacing: 1.3,
+  swarmTrailSpacing: 4,
   swarmCool: 0.25,
   swarmCooldown: 6,
   swarmChance: 0.45,
@@ -533,7 +535,19 @@ export class ColonyBoss implements ApexBoss {
     const c = host.creatureById(this.id);
     if (c && c.alive) {
       this.playerR = host.playerR;
+      this.settleSatellites(host);
       this.settle(host, c);
+    }
+  }
+
+  /** Every satellite the swimmer has outgrown turns to food now, cancelling its swell or a strike still to land. */
+  private settleSatellites(host: BossHost): void {
+    for (const s of this.sats) {
+      const n = s.id ? host.creatureById(s.id) : undefined;
+      const armed = s.state !== "food" && s.state !== "lob" && s.state !== "grow";
+      if (armed && n && n.alive && n.r < host.edibleR) {
+        this.outgrow(host, s);
+      }
     }
   }
 
@@ -545,6 +559,7 @@ export class ColonyBoss implements ApexBoss {
     this.measure(c);
     this.rNow = Math.max(this.rNow, c.r);
     this.playerR = host.playerR;
+    this.settleSatellites(host);
     this.settle(host, c);
     this.budget = Math.max(COLONY.visibleBudget, reactionBudget(host.reversal));
     this.landPending(host, c);
@@ -614,24 +629,6 @@ export class ColonyBoss implements ApexBoss {
       }
     }
     return out.map((s) => ({ x: s.x0, y: s.y0, r: s.r }));
-  }
-
-  /** Points along a warning or flying swarm's loop ahead of its front, for drawing its track. */
-  swarmTrack(time: number): Array<{ x: number; y: number; live: boolean }> {
-    const out: Array<{ x: number; y: number; live: boolean }> = [];
-    for (const a of this.attacks) {
-      if (a.kind !== "swarm" || !a.sw) {
-        continue;
-      }
-      const sw = a.sw;
-      const total = sw.l1 + sw.l2 + sw.l3;
-      const head = a.phase === "live" ? (time - a.at) * COLONY.swarmSpeed : 0;
-      for (let s = head; s <= total; s += 90) {
-        const p = swarmAt(sw, s);
-        out.push({ x: p.x, y: p.y, live: a.phase === "live" });
-      }
-    }
-    return out;
   }
 
   private viewOf(a: Attack, time: number): ColonyAttackView {
@@ -1165,6 +1162,9 @@ export class ColonyBoss implements ApexBoss {
       });
     }
     for (const { a, hints } of tries) {
+      if (this.hidesWarning(a)) {
+        continue;
+      }
       if (!this.escapable(host, c, a, hints)) {
         this.metrics.vetoed++;
         continue;
@@ -1187,6 +1187,17 @@ export class ColonyBoss implements ApexBoss {
       return;
     }
     this.nextAt = t + 0.2;
+  }
+
+  /** Whether a new warning would share her side with a running one where a Swarm's glow could hide the other. */
+  private hidesWarning(a: Attack): boolean {
+    return this.attacks.some(
+      (o) =>
+        o.kind !== "satellite" &&
+        o.phase === "warn" &&
+        (o.kind === "swarm" || a.kind === "swarm") &&
+        Math.abs(wrapAngle(o.aim - a.aim)) < COLONY.overlapApart,
+    );
   }
 
   /** Whether the swimmer can still steer clear of everything running plus `extra`, after a late reaction. */

@@ -6,6 +6,7 @@ import type { EscapeDanger } from "./colonyEscape.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
 import { Sim } from "./sim.ts";
+import { SPECIES } from "./species.ts";
 import { TUNING } from "./tuning.ts";
 import type { Creature } from "./types.ts";
 
@@ -71,6 +72,54 @@ function park(sim: Sim, r: number): () => void {
 /** A disc of radius r round the origin, live for 0.2 s from \`from\` seconds. */
 function disc(r: number, from: number): EscapeDanger {
   return { from, to: from + 0.2, at: (_t, out) => out.push({ x0: 0, y0: 0, x1: 0, y1: 0, r }) };
+}
+
+/** Holds the swimmer just smaller than a satellite, beside it, through its pop; at `biteAt` steps after the swell begins he bites a cell that outgrows it. */
+function satelliteBite(biteAt: number): { ev: Array<SimEvent>; hitAt: number } {
+  const sim = colonySim();
+  sim.godMode = true;
+  fightOn(sim);
+  const p = sim.player;
+  const r = p.r;
+  for (let i = 0; i < 60 * 10 && sats(sim).length === 0; i++) {
+    stepN(sim, 1, idle, park(sim, r));
+  }
+  stepN(sim, 60 * 2, idle, park(sim, r));
+  const s = sats(sim)[0];
+  let pr = r;
+  const hold = () => {
+    sim.setPlayerRadius(pr);
+    p.x = s.x + s.r + pr + 4;
+    p.y = s.y;
+    p.vx = 0;
+    p.vy = 0;
+  };
+  let tell = false;
+  for (let i = 0; i < 60 * 6 && !tell; i++) {
+    tell = stepN(sim, 1, idle, hold).some(
+      (e) => e.type === "colonyAttack" && e.kind === "satellite" && e.phase === "tell",
+    );
+  }
+  expect(tell).toBe(true);
+  sim.godMode = false;
+  p.invuln = 0;
+  p.capsid = 1;
+  pr = s.r - 0.004;
+  const ev: Array<SimEvent> = [];
+  let hitAt = -1;
+  for (let i = 1; i < 60 * 2 && p.alive; i++) {
+    if (i === biteAt) {
+      sim.bossHost().spawnCreature(SPECIES.nodule, p.x, p.y, 10, 0).noCull = true;
+    }
+    const step = stepN(sim, 1, idle, biteAt > 0 && i >= biteAt ? undefined : hold);
+    p.vx = 0;
+    p.vy = 0;
+    ev.push(...step);
+    if (hitAt < 0 && step.some((e) => e.type === "hit")) {
+      hitAt = i;
+    }
+  }
+  return { ev, hitAt };
 }
 
 describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
@@ -345,6 +394,16 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     }
     for (const c of trail.values()) {
       expect(c.alive || fates.has(c.id)).toBe(true);
+    }
+  });
+
+  it("a bite that outgrows a popping satellite in the step its strike is found, or just before, never hurts; without the bite it does", () => {
+    const control = satelliteBite(-1);
+    expect(control.hitAt).toBeGreaterThan(Math.round(COLONY.satWarn * 60) - 1);
+    for (const at of [control.hitAt - 3, control.hitAt - 2, control.hitAt - 1]) {
+      const run = satelliteBite(at);
+      expect(run.ev.some((e) => e.type === "eat" && e.species === "nodule")).toBe(true);
+      expect(run.ev.filter((e) => e.type === "hit")).toEqual([]);
     }
   });
 

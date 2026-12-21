@@ -148,11 +148,11 @@ export class ColonyFx {
       return;
     }
     const css = services.layout.dpr / Math.max(zoom, 1e-3);
-    const a = col.attackView(sim.time);
+    const views = col.attackViews(sim.time);
+    const warns = views.filter((v) => v.phase === "warn" && v.kind !== "satellite");
     B.setDepth(1000 - m.r + 0.001);
-    this.drawBody(col, sim, m, a, col.patchView(sim.time), css);
-    this.drawTrack(col, sim, css);
-    for (const v of col.attackViews(sim.time)) {
+    this.drawBody(sim, m, warns, col.patchView(sim.time), css);
+    for (const v of views) {
       if (v.kind === "streamer") {
         this.drawRope(v, css);
       } else if (v.kind !== "swarm") {
@@ -161,15 +161,6 @@ export class ColonyFx {
     }
     this.drawSatellites(col, sim, css);
     this.drawSwarm(col, sim, css);
-  }
-
-  /** A faint dotted track along the loop a warning or flying swarm will still cover. */
-  private drawTrack(col: ColonyBoss, sim: Sim, css: number): void {
-    const F = this.fx;
-    for (const p of col.swarmTrack(sim.time)) {
-      F.fillStyle(COL.swarmGlow, p.live ? 0.45 : 0.35);
-      F.fillCircle(p.x, p.y, Math.max(9, 4 * css));
-    }
   }
 
   private drawSwarm(col: ColonyBoss, sim: Sim, css: number): void {
@@ -214,15 +205,14 @@ export class ColonyFx {
     }
   }
 
+  /** Her body, with every mother warning running now glowing for its whole length, overlaps included. */
   private drawBody(
-    col: ColonyBoss,
     sim: Sim,
     m: Creature,
-    a: ColonyAttackView | null,
+    warns: ReadonlyArray<ColonyAttackView>,
     patch: ColonyPatchView | null,
     css: number,
   ): void {
-    void col;
     const B = this.body;
     const t = sim.time;
     const R = m.r;
@@ -231,14 +221,8 @@ export class ColonyFx {
     B.fillCircle(m.x, m.y, R * 1.05);
     B.fillStyle(edible ? mix(COL.slimeLit, COL.edible, 0.35) : COL.slimeLit, 0.9);
     B.fillCircle(m.x, m.y, R * 0.98);
-    const warn = a && a.phase === "warn" ? a : null;
-    const burstWarn = warn?.kind === "burst" ? warn : null;
-    const glowColor =
-      warn?.kind === "streamer"
-        ? COL.streamGlow
-        : warn?.kind === "swarm"
-          ? COL.swarmGlow
-          : COL.burstGlow;
+    const glowOf = (w: ColonyAttackView): number =>
+      w.kind === "streamer" ? COL.streamGlow : w.kind === "swarm" ? COL.swarmGlow : COL.burstGlow;
     for (const c of CELLS) {
       let scale = 1;
       let px = c.x;
@@ -250,7 +234,10 @@ export class ColonyFx {
           continue;
         }
       }
-      if (burstWarn) {
+      for (const burstWarn of warns) {
+        if (burstWarn.kind !== "burst") {
+          continue;
+        }
         const dT = Math.hypot(
           c.x - Math.cos(burstWarn.aim) * 0.92,
           c.y - Math.sin(burstWarn.aim) * 0.92,
@@ -266,7 +253,15 @@ export class ColonyFx {
       const x = m.x + (px + wob) * R;
       const y = m.y + (py - wob) * R;
       const r = c.r * R * scale * (1 + 0.04 * Math.sin(t * 3.1 + c.ph * 1.7));
-      const g = warn ? colonyGlow(warn, c.x, c.y) : 0;
+      let g = 0;
+      let glowColor: number = COL.burstGlow;
+      for (const w of warns) {
+        const gw = colonyGlow(w, c.x, c.y);
+        if (gw > g) {
+          g = gw;
+          glowColor = glowOf(w);
+        }
+      }
       const base = edible ? mix(COL.cell, COL.edible, 0.65) : COL.cell;
       if (g > 0.05) {
         B.fillStyle(glowColor, 0.45 * g);
@@ -279,7 +274,10 @@ export class ColonyFx {
       B.fillStyle(mix(COL.nucleus, 0xff_ff_ff, g), 1);
       B.fillCircle(x - r * 0.18, y - r * 0.18, Math.max(r * 0.26, css));
     }
-    if (warn?.kind === "streamer") {
+    for (const warn of warns) {
+      if (warn.kind !== "streamer") {
+        continue;
+      }
       const k = smoothstep(warn.u);
       const ca = Math.cos(warn.aim);
       const sa = Math.sin(warn.aim);
