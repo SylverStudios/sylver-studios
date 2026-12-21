@@ -575,7 +575,12 @@ export class ColonyBoss implements ApexBoss {
 
   allowHit(c: Creature, host: BossHost): boolean {
     if (c.id !== this.id) {
-      return true;
+      const sat = this.sats.find((o) => o.id === c.id);
+      if (!sat) {
+        return true;
+      }
+      this.settleSatellites(host);
+      return sat.state !== "food";
     }
     if (this.disarmed(host)) {
       return false;

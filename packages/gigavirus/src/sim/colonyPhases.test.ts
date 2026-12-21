@@ -122,6 +122,51 @@ function satelliteBite(biteAt: number): { ev: Array<SimEvent>; hitAt: number } {
   return { ev, hitAt };
 }
 
+/** Puts the swimmer just smaller than a resting satellite, `gap` beyond its damage reach; with `bite` he eats a cell, met before the satellite in the same step, that outgrows it. */
+function satelliteTouch(gap: number, bite: boolean): Array<SimEvent> {
+  const sim = colonySim();
+  sim.godMode = true;
+  fightOn(sim);
+  const p = sim.player;
+  const r = p.r;
+  const cell = sim.bossHost().spawnCreature(SPECIES.nodule, 0, 0, 40, 0);
+  cell.noCull = true;
+  const away = park(sim, r);
+  const wait = () => {
+    away();
+    cell.x = -p.x;
+    cell.y = -p.y;
+    cell.vx = 0;
+    cell.vy = 0;
+  };
+  for (let i = 0; i < 60 * 10 && sats(sim).length === 0; i++) {
+    stepN(sim, 1, idle, wait);
+  }
+  stepN(sim, 60 * 2, idle, wait);
+  const s = sats(sim)[0];
+  expect(sim.creatures.indexOf(cell)).toBeLessThan(sim.creatures.indexOf(s));
+  const pr = s.r - 0.05;
+  sim.setPlayerRadius(pr);
+  const d = (pr + s.r) * TUNING.capsid.damageHitboxScale + gap;
+  p.x = s.x + d;
+  p.y = s.y;
+  p.vx = 0;
+  p.vy = 0;
+  sim.godMode = false;
+  p.invuln = 0;
+  p.capsid = 1;
+  if (bite) {
+    cell.x = p.x;
+    cell.y = p.y;
+  } else {
+    cell.alive = false;
+  }
+  return stepN(sim, 2, idle, () => {
+    p.vx = 0;
+    p.vy = 0;
+  });
+}
+
 describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
   it("moves to Swarm and Disperse at one and two thirds of the way from entry size to hers, never back", () => {
     const sim = colonySim();
@@ -405,6 +450,14 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
       expect(run.ev.some((e) => e.type === "eat" && e.species === "nodule")).toBe(true);
       expect(run.ev.filter((e) => e.type === "hit")).toEqual([]);
     }
+  });
+
+  it("a bite that outgrows a resting satellite as the swimmer reaches its body never hurts; without the bite, touching it does", () => {
+    const bitten = satelliteTouch(0.03, true);
+    expect(bitten.some((e) => e.type === "eat" && e.species === "nodule")).toBe(true);
+    expect(bitten.filter((e) => e.type === "hit")).toEqual([]);
+    expect(satelliteTouch(0.03, false).some((e) => e.type === "hit")).toBe(false);
+    expect(satelliteTouch(-1, false).some((e) => e.type === "hit")).toBe(true);
   });
 
   it("in phase 3 runs at most two attacks at once, never two of one kind, a swelling satellite counting as one", () => {
