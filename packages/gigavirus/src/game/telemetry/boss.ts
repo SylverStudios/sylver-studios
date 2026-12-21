@@ -136,7 +136,16 @@ export class BossTracker {
       return;
     }
     switch (e.type) {
+      case "colonyPlant":
+        this.satellite(sim, f, "plant", e);
+        break;
+      case "colonyRoot":
+        this.satellite(sim, f, "root", e);
+        break;
       case "eat": {
+        if (e.species === "satellite" || e.species === "satbud") {
+          this.satellite(sim, f, e.species === "satbud" ? "eatBud" : "eat", e);
+        }
         const set = this.partSet.get(e.id);
         if (set) {
           f.caught++;
@@ -303,6 +312,25 @@ export class BossTracker {
       bossMass: boss ? boss.r * boss.r : 0,
       food,
       foodMass,
+    });
+  }
+
+  private satellite(
+    sim: TrackedSim,
+    f: Fight,
+    what: string,
+    at: { x: number; y: number; r: number },
+  ): void {
+    const p = sim.player;
+    this.emit("bossSatellite", {
+      boss: f.boss,
+      what,
+      ft: sim.time - f.t0,
+      x: at.x,
+      y: at.y,
+      r: at.r,
+      dist: Math.hypot(at.x - p.x, at.y - p.y),
+      pr: p.r,
     });
   }
 

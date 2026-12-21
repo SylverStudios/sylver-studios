@@ -244,7 +244,7 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
         if (!c.alive || c.id === boss.id) {
           continue;
         }
-        if (c.species.id === "satellite") {
+        if (c.species.id === "satellite" || c.species.id === "satbud") {
           continue;
         }
         expect(c.species.id).toBe("nodule");

@@ -344,6 +344,10 @@ the contract:
 - `bossPhase`.
 - `bossMeal`: the meals in the fight, with prey id and mass gained: the
   player's, and the boss's own at the feast (`who: "boss"`).
+- `bossSatellite`: the Colony's satellites: `what` is `plant` as a bud sets off
+  (`x`, `y` is the spot it heads for), `root` where it took hold, `eat` when the
+  player ate it and `eatBud` when the player ate the bud on its way, with `dist` from the player's centre, its radius `r` and
+  the player's radius `pr`
 - `bossSet`: each seed or sac set, with caught, expired, left, and the mean gap
   from the boss's skin when each part settled.
 - `bossEnd`.
