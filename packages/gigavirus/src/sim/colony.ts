@@ -136,9 +136,18 @@ export const COLONY = {
   satPop: 0.15,
   satCool: 0.2,
   satSettle: 2.5,
-  satLob: 0.9,
+  /** A bud crawls from her side to its spot at this speed, world units per second: slower than a loose cell swims home. */
+  budSpeed: 170,
+  /** Swimmer growth for a bud eaten on its way, in loose cells' worth. */
+  budCells: 3,
+  /** A bud is never bigger than this share of what the swimmer can eat, so he can always eat it. */
+  budEdible: 0.9,
+  /** Skin gap a crawling bud keeps from the swimmer, her and rooted satellites as it goes round them. */
+  budGap: 30,
+  /** It starts to turn this far before that gap. */
+  budLook: 90,
   satGrow: 1,
-  /** Radius share a satellite roots at before it grows to full size. */
+  /** The bud's radius as a share of its satellite's, which is also what it roots at. */
   satSeed: 0.3,
   satFirst: 2,
   satStagger: 1.5,
@@ -243,31 +252,35 @@ function swarmAt(sw: SwarmPath, s: number): Vec2 {
   return { x: sw.qx + (sw.cx - sw.qx) * k, y: sw.qy + (sw.cy - sw.qy) * k };
 }
 
-/** A satellite: lobbed, growing, resting, swelling (its attack runs), settling after a pop, or food once outgrown. */
+/** A satellite: crawling out as a bud, growing, resting, swelling (its attack runs), settling after a pop, or food once outgrown. */
 interface Satellite {
   id: number;
-  state: "lob" | "grow" | "rest" | "swell" | "settle" | "food";
+  state: "crawl" | "grow" | "rest" | "swell" | "settle" | "food";
   at: number;
   x: number;
   y: number;
   r: number;
-  /** Where the bud left her, for drawing its flight. */
-  fx: number;
-  fy: number;
+  /** The spot a bud is crawling to, and its bearing; once rooted, the spot is where it stands. */
+  tx: number;
+  ty: number;
+  dir: number;
+  /** The bud's own radius while it crawls. */
+  bud: number;
   tryAt: number;
 }
 
-/** A satellite for drawing: its bud in flight, or its body and how far into a swell it is. */
+/** A satellite for drawing: its crawling bud, or its body and how far into a swell it is. */
 export interface ColonySatelliteView {
   id: number;
   state: Satellite["state"];
   x: number;
   y: number;
   r: number;
-  /** Lob: share of the flight done and the start point. Swell: share of the warning done. */
+  /** Swell: share of the warning done. */
   u: number;
-  fx: number;
-  fy: number;
+  /** Crawl: the bud's radius and bearing. */
+  bud: number;
+  dir: number;
 }
 
 interface Loose {
@@ -417,6 +430,7 @@ export class ColonyBoss implements ApexBoss {
     swells: 0,
     planted: 0,
     satsEaten: 0,
+    budsEaten: 0,
     vetoed: 0,
     cells: 0,
     eaten: 0,
@@ -468,6 +482,9 @@ export class ColonyBoss implements ApexBoss {
 
   /** Growth per loose cell: a fixed share of her spawn area, never taken from her; a satellite pays a share of its own. */
   partGain(part?: Creature): number {
+    if (part?.species.id === SPECIES.satbud.id) {
+      return this.area0 * COLONY.cellGain * COLONY.budCells;
+    }
     if (part && this.sats.some((s) => s.id === part.id)) {
       return part.r * part.r * COLONY.satGain;
     }
@@ -494,14 +511,9 @@ export class ColonyBoss implements ApexBoss {
     return this.sats.map((s) => {
       const a = this.attacks.find((o) => o.kind === "satellite" && o.sat === s.id);
       const u =
-        s.state === "lob"
-          ? clamp01((time - s.at) / COLONY.satLob)
-          : a && a.phase === "warn"
-            ? clamp01((time - a.at) / a.warn)
-            : s.state === "swell"
-              ? 1
-              : 0;
-      return { id: s.id, state: s.state, x: s.x, y: s.y, r: s.r, u, fx: s.fx, fy: s.fy };
+        a && a.phase === "warn" ? clamp01((time - a.at) / a.warn) : s.state === "swell" ? 1 : 0;
+      const bud = s.state === "crawl" ? s.bud : 0;
+      return { id: s.id, state: s.state, x: s.x, y: s.y, r: s.r, u, bud, dir: s.dir };
     });
   }
 
@@ -538,11 +550,15 @@ export class ColonyBoss implements ApexBoss {
     const si = this.sats.findIndex((s) => s.id === part.id);
     if (si >= 0) {
       const s = this.sats[si];
-      if (s.state !== "food") {
+      if (s.state === "crawl") {
+        this.metrics.budsEaten++;
+      } else {
+        this.metrics.satsEaten++;
+      }
+      if (s.state !== "food" && s.state !== "crawl") {
         this.outgrow(host, s);
       }
       this.sats.splice(si, 1);
-      this.metrics.satsEaten++;
       this.replants.push(host.time + COLONY.satReplant);
       host.emit({
         type: "partEnd",
@@ -586,6 +602,12 @@ export class ColonyBoss implements ApexBoss {
       this.playerR = host.playerR;
       this.settleSatellites(host);
       this.settle(host, c);
+      for (const id of this.chunkIds()) {
+        const n = host.creatureById(id);
+        if (n && n.alive) {
+          this.keepInside(host, n);
+        }
+      }
     }
   }
 
@@ -593,7 +615,7 @@ export class ColonyBoss implements ApexBoss {
   private settleSatellites(host: BossHost): void {
     for (const s of this.sats) {
       const n = s.id ? host.creatureById(s.id) : undefined;
-      const armed = s.state !== "food" && s.state !== "lob" && s.state !== "grow";
+      const armed = s.state !== "food" && s.state !== "crawl" && s.state !== "grow";
       if (armed && n && n.alive && n.r < host.edibleR) {
         this.outgrow(host, s);
       }
@@ -619,7 +641,7 @@ export class ColonyBoss implements ApexBoss {
     }
     if (this.attacking(host)) {
       this.stepPhase(host, c);
-      this.stepAttack(host, c);
+      this.stepAttack(host, c, dt);
     }
     this.updateView(dt);
     this.move(host, c, dt);
@@ -935,7 +957,7 @@ export class ColonyBoss implements ApexBoss {
     this.plantAt = host.time + COLONY.satFirst;
   }
 
-  private stepAttack(host: BossHost, c: Creature): void {
+  private stepAttack(host: BossHost, c: Creature, dt: number): void {
     const t = host.time;
     let keep = 0;
     for (const cold of this.cooling) {
@@ -952,7 +974,7 @@ export class ColonyBoss implements ApexBoss {
     for (const a of this.attacks.slice()) {
       this.advance(host, c, a);
     }
-    this.stepSatellites(host, c);
+    this.stepSatellites(host, c, dt);
     if (t >= this.nextAt && this.attacks.length < this.cap()) {
       this.startAttack(host, c);
     }
@@ -1273,7 +1295,7 @@ export class ColonyBoss implements ApexBoss {
     const walls: Array<EscapeShape> = [{ x0: c.x, y0: c.y, x1: c.x, y1: c.y, r: c.r * scale }];
     for (const s of this.sats) {
       const n = s.id ? host.creatureById(s.id) : undefined;
-      if (n && n.alive && s.state !== "food" && s.state !== "grow") {
+      if (n && n.alive && s.state !== "food" && s.state !== "grow" && s.state !== "crawl") {
         walls.push({ x0: n.x, y0: n.y, x1: n.x, y1: n.y, r: n.r * scale });
       }
     }
@@ -1451,7 +1473,7 @@ export class ColonyBoss implements ApexBoss {
   }
 
   /** Plants, grows and arms her satellites, and starts a swell on a swimmer who comes close to one. */
-  private stepSatellites(host: BossHost, c: Creature): void {
+  private stepSatellites(host: BossHost, c: Creature, dt: number): void {
     const t = host.time;
     const cap = COLONY.satCap[this.phase - 1];
     this.replants = this.replants.filter((at) => at > t);
@@ -1460,19 +1482,11 @@ export class ColonyBoss implements ApexBoss {
     }
     for (const s of this.sats) {
       const n = s.id ? host.creatureById(s.id) : undefined;
-      if (s.state === "lob") {
-        if (t - s.at >= COLONY.satLob) {
-          const m = host.spawnCreature(SPECIES.satellite, s.x, s.y, s.r * COLONY.satSeed, 0);
-          m.noCull = true;
-          m.parentId = c.id;
-          s.id = m.id;
-          s.state = "grow";
-          s.at = t;
-          host.emit({ type: "colonyRoot", id: m.id, x: s.x, y: s.y, r: s.r });
-        }
+      if (!n || !n.alive) {
         continue;
       }
-      if (!n || !n.alive) {
+      if (s.state === "crawl") {
+        this.crawl(host, c, s, n, dt);
         continue;
       }
       if (s.state === "grow") {
@@ -1572,50 +1586,184 @@ export class ColonyBoss implements ApexBoss {
     }
   }
 
-  /** She lobs a bud that roots into a satellite bigger than the swimmer and smaller than her, clear of the way out. */
-  private plant(host: BossHost, c: Creature): void {
-    const t = host.time;
+  /** The size a satellite planted now would have: bigger than the swimmer and smaller than her, or 0 with no room between. */
+  private satelliteSize(host: BossHost, c: Creature): number {
     const pr = host.playerR;
     const r = pr + COLONY.satShare * (c.r - pr);
-    if (r < pr * COLONY.satMinOver || r > c.r * COLONY.satMaxOfHer) {
-      this.plantAt = t + 0.5;
-      return;
-    }
+    return r < pr * COLONY.satMinOver || r > c.r * COLONY.satMaxOfHer ? 0 : r;
+  }
+
+  /** Clear water a new satellite keeps round its ring. */
+  private channel(host: BossHost): number {
+    return Math.max(COLONY.satChannelMin, host.playerR * COLONY.satChannel);
+  }
+
+  /** How far from the swimmer's centre a satellite of radius r must root. */
+  private berth(host: BossHost, r: number): number {
+    return r * (COLONY.satRing + COLONY.satTrigger) + host.playerR + this.channel(host);
+  }
+
+  /** Whether a satellite of radius r may root at a point: clear of the wall, her, the swimmer and every other satellite. */
+  private clearSpot(
+    host: BossHost,
+    c: Creature,
+    x: number,
+    y: number,
+    r: number,
+    self?: Satellite,
+  ) {
     const ring = r * COLONY.satRing;
-    const ch = Math.max(COLONY.satChannelMin, pr * COLONY.satChannel);
-    const maxR = host.arenaR - ring - ch;
+    const ch = this.channel(host);
+    return (
+      len(x, y) <= host.arenaR - ring - ch &&
+      len(x - c.x, y - c.y) >= c.r + ring + ch &&
+      len(x - host.playerX, y - host.playerY) >= this.berth(host, r) &&
+      this.sats.every(
+        (o) => o === self || len(x - o.tx, y - o.ty) >= ring + o.r * COLONY.satRing + ch,
+      )
+    );
+  }
+
+  /** A random clear spot; for a bud already crawling, the nearest to it of those tried. */
+  private findSpot(host: BossHost, c: Creature, r: number, self?: Satellite): Vec2 | null {
+    const maxR = host.arenaR - r * COLONY.satRing - this.channel(host);
+    let best: Vec2 | null = null;
+    let bd = Number.POSITIVE_INFINITY;
     for (let i = 0; i < COLONY.satTries && maxR > 0; i++) {
       const a = host.rng.range(0, Math.PI * 2);
       const d = Math.sqrt(host.rng.next()) * maxR;
       const x = Math.cos(a) * d;
       const y = Math.sin(a) * d;
-      if (len(x - c.x, y - c.y) < c.r + ring + ch) {
+      if (!this.clearSpot(host, c, x, y, r, self)) {
         continue;
       }
-      if (len(x - host.playerX, y - host.playerY) < ring + pr + ch + r * COLONY.satTrigger) {
-        continue;
+      if (!self) {
+        return { x, y };
       }
-      if (this.sats.some((o) => len(x - o.x, y - o.y) < ring + o.r * COLONY.satRing + ch)) {
-        continue;
+      const far = len(x - self.x, y - self.y);
+      if (far < bd) {
+        bd = far;
+        best = { x, y };
       }
-      const aim = Math.atan2(y - c.y, x - c.x);
-      this.sats.push({
-        id: 0,
-        state: "lob",
-        at: t,
-        x,
-        y,
-        r,
-        fx: c.x + Math.cos(aim) * c.r,
-        fy: c.y + Math.sin(aim) * c.r,
-        tryAt: 0,
-      });
-      this.metrics.planted++;
-      this.plantAt = t + COLONY.satStagger;
-      host.emit({ type: "colonyPlant", id: c.id, x, y, r });
+    }
+    return best;
+  }
+
+  /** A bud comes away from her side and crawls to a clear spot, where it roots into a satellite. The swimmer can eat it on the way. */
+  private plant(host: BossHost, c: Creature): void {
+    const t = host.time;
+    const r = this.satelliteSize(host, c);
+    const spot = r > 0 ? this.findSpot(host, c, r) : null;
+    if (!spot) {
+      this.plantAt = t + 0.5;
       return;
     }
-    this.plantAt = t + 0.5;
+    const dir = Math.atan2(spot.y - c.y, spot.x - c.x);
+    const x = c.x + Math.cos(dir) * c.r;
+    const y = c.y + Math.sin(dir) * c.r;
+    const bud = Math.min(r * COLONY.satSeed, host.edibleR * COLONY.budEdible);
+    const n = host.spawnCreature(SPECIES.satbud, x, y, bud, 0);
+    n.noCull = true;
+    n.parentId = c.id;
+    n.heading = dir;
+    this.sats.push({
+      id: n.id,
+      state: "crawl",
+      at: t,
+      x,
+      y,
+      r,
+      tx: spot.x,
+      ty: spot.y,
+      dir,
+      bud,
+      tryAt: 0,
+    });
+    this.metrics.planted++;
+    this.plantAt = t + COLONY.satStagger;
+    host.emit({ type: "colonyPlant", id: c.id, x: spot.x, y: spot.y, r });
+  }
+
+  /**
+   * Moves a bud toward its spot, round the swimmer, her and rooted satellites. It is harmless.
+   * If its spot is no longer clear as it draws near, it turns to the nearest one that is.
+   */
+  private crawl(host: BossHost, c: Creature, s: Satellite, n: Creature, dt: number): void {
+    const t = host.time;
+    const bud = Math.min(s.bud, host.edibleR * COLONY.budEdible);
+    s.bud = bud;
+    n.r = bud;
+    const r = Math.max(s.r, this.satelliteSize(host, c));
+    const left = len(s.tx - s.x, s.ty - s.y);
+    if (left < COLONY.budSpeed && t >= s.tryAt && !this.clearSpot(host, c, s.tx, s.ty, r, s)) {
+      s.tryAt = t + 0.25;
+      const spot = this.findSpot(host, c, r, s);
+      if (spot) {
+        s.tx = spot.x;
+        s.ty = spot.y;
+      }
+    }
+    const step = COLONY.budSpeed * dt;
+    const dx = s.tx - s.x;
+    const dy = s.ty - s.y;
+    const d = len(dx, dy);
+    if (d <= step) {
+      if (this.clearSpot(host, c, s.tx, s.ty, r, s)) {
+        s.x = s.tx;
+        s.y = s.ty;
+        s.r = r;
+        this.root(host, c, s);
+        host.despawn(n);
+        host.emit({ type: "colonyRoot", id: s.id, x: s.x, y: s.y, r: s.r });
+      }
+      return;
+    }
+    let ux = dx / d;
+    let uy = dy / d;
+    const round = (x: number, y: number, or: number): void => {
+      const ox = x - s.x;
+      const oy = y - s.y;
+      const od = len(ox, oy) || 1;
+      const keep = or + bud + COLONY.budGap;
+      const w = clamp01((keep + COLONY.budLook - od) / COLONY.budLook);
+      const inward = (ux * ox + uy * oy) / od;
+      if (w <= 0 || inward <= 0) {
+        return;
+      }
+      const side = ox * uy - oy * ux >= 0 ? 1 : -1;
+      const push = inward * w + Math.max(0, 1 - od / keep);
+      ux += (-ox * push - oy * side * inward * w) / od;
+      uy += (-oy * push + ox * side * inward * w) / od;
+    };
+    round(c.x, c.y, c.r);
+    for (const o of this.sats) {
+      if (o !== s && o.state !== "crawl") {
+        round(o.x, o.y, o.r);
+      }
+    }
+    round(host.playerX, host.playerY, host.playerR);
+    s.dir = Math.atan2(uy, ux);
+    s.x += Math.cos(s.dir) * step;
+    s.y += Math.sin(s.dir) * step;
+    const lim = host.arenaR - bud;
+    const out = len(s.x, s.y);
+    if (out > lim) {
+      s.x *= lim / out;
+      s.y *= lim / out;
+    }
+    n.x = s.x;
+    n.y = s.y;
+    n.heading = s.dir;
+  }
+
+  /** The bud becomes a satellite body where it stands and starts to grow. */
+  private root(host: BossHost, c: Creature, s: Satellite): void {
+    const m = host.spawnCreature(SPECIES.satellite, s.x, s.y, s.r * COLONY.satSeed, 0);
+    m.noCull = true;
+    m.parentId = c.id;
+    s.id = m.id;
+    s.state = "grow";
+    s.at = host.time;
   }
 
   /** The attack's danger is over: a cold Streamer leaves a few stragglers on its line as it pulls back; a Burst throws its cells. */
@@ -1830,7 +1978,7 @@ export class ColonyBoss implements ApexBoss {
 
   /**
    * The moment the swimmer outgrows her she breaks into chunks: every attack stops, a pending hit is
-   * dropped, satellites still standing are food, and her loose cells head for the nearest chunk.
+   * dropped, satellites still standing or growing are food, a crawling bud stops where it is and stays edible, and her loose cells head for the nearest chunk.
    */
   private breakApart(host: BossHost, c: Creature): void {
     const t = host.time;
@@ -1839,11 +1987,10 @@ export class ColonyBoss implements ApexBoss {
       if (n && n.alive && s.state === "grow") {
         n.r = s.r;
       }
-      if (s.state !== "lob") {
+      if (s.state !== "crawl") {
         this.outgrow(host, s);
       }
     }
-    this.sats = this.sats.filter((s) => s.state !== "lob");
     this.replants.length = 0;
     const count = COLONY.chunks;
     const r = c.r * Math.sqrt(COLONY.chunkArea / count);

@@ -275,7 +275,7 @@ export type SimEvent =
     }
   /** The Colony moved on to a later phase, by the swimmer's size. */
   | { type: "colonyPhase"; id: number; phase: number; name: string }
-  /** The Colony lobbed a bud that will root into a satellite at (x, y) of radius r; it rooted. */
+  /** A bud left the Colony's side to crawl to (x, y) and root into a satellite of radius r; it rooted, at that spot or a nearer clear one. */
   | { type: "colonyPlant"; id: number; x: number; y: number; r: number }
   | { type: "colonyRoot"; id: number; x: number; y: number; r: number }
   /** The swimmer outgrew the Colony: she broke into \`count\` chunks of radius r that flee until all are eaten. */
