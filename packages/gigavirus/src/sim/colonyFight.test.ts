@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { AttackLedger } from "../game/telemetry/attacks.ts";
-import { COLONY, colonyOf } from "./colony.ts";
+import { COLONY, colonyFocus, colonyOf } from "./colony.ts";
+import { viewFor } from "./bot.ts";
 import type { ColonyBoss } from "./colony.ts";
 import type { SimEvent } from "./events.ts";
 import { len } from "./math.ts";
@@ -358,13 +359,65 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
         thrown = cells(sim).filter((c) => !before.has(c.id));
       }
       expect(ev.filter((e) => e.type === "hit")).toEqual([]);
-      expect(ev.some((e) => e.type === "colonyAttack" && e.kind === "burst" && e.phase === "fire")).toBe(true);
+      expect(
+        ev.some((e) => e.type === "colonyAttack" && e.kind === "burst" && e.phase === "fire"),
+      ).toBe(true);
       expect(thrown).toHaveLength(COLONY.burstCells);
       sim.godMode = true;
       stepN(sim, 50);
       const far = thrown.filter((c) => c.alive && len(c.x - v.px, c.y - v.py) > v.pop);
       expect(far.length).toBeGreaterThan(COLONY.burstCells / 2);
     }
+  });
+
+  it("at the dish wall, where backing straight away is blocked, a phone swimmer reacting 0.4 s late still steers out sideways", () => {
+    const attempt = (heading: number): { hit: boolean; burst: boolean } => {
+      const sim = new Sim({ seed: 3, stageId: "dish" });
+      sim.setTouchInput(true);
+      sim.clearCreatures();
+      sim.graceEnabled = false;
+      sim.setPlayerRadius(TUNING.criticalRadius + 0.5);
+      const p = sim.player;
+      p.x = sim.arenaR - p.r;
+      p.y = 0;
+      let tellAt = -1;
+      let aim = 0;
+      let burst = false;
+      for (let i = 0; i < 60 * 20; i++) {
+        const t = tellAt < 0 ? -1 : i - tellAt - Math.round(COLONY.burstReact / dt);
+        const input =
+          t > 0
+            ? { moveX: Math.cos(aim + heading), moveY: Math.sin(aim + heading), lunge: false }
+            : idle;
+        const b = sim.bossCreature();
+        if (b && sim.boss?.viewShort) {
+          const w = sim.boss.viewShort();
+          const h = (w * 681) / 393;
+          const k = colonyFocus(p.x, p.y, b.x, b.y, b.r, w);
+          sim.setView({ x: p.x + (b.x - p.x) * k - w / 2, y: p.y + (b.y - p.y) * k - h / 2, w, h });
+        } else {
+          sim.setView(viewFor(sim, 393 / 681));
+        }
+        sim.step(dt, input);
+        for (const e of sim.drainEvents()) {
+          if (e.type === "colonyAttack" && e.phase === "tell" && tellAt < 0) {
+            tellAt = i;
+            burst = e.kind === "burst";
+            aim = col(sim).attackView(sim.time)!.aim;
+          }
+          if (e.type === "hit") {
+            return { hit: true, burst };
+          }
+          if (e.type === "colonyAttack" && e.phase === "end" && tellAt >= 0) {
+            return { hit: false, burst };
+          }
+        }
+      }
+      throw new Error("no attack ended");
+    };
+    const runs = Array.from({ length: 36 }, (_, i) => attempt((i / 36) * Math.PI * 2));
+    expect(runs[0].burst).toBe(true);
+    expect(runs.filter((r) => !r.hit).length).toBeGreaterThan(0);
   });
 
   it("a bite that outgrows her wins over her body touched in the same step; without the cell the body hits", () => {

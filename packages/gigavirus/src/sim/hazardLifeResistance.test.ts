@@ -225,19 +225,19 @@ describe("hazard lifetimes in real seconds at Resistance 5 (Warden)", () => {
 
 /** Event-log digests from gigavirus 1befc21, before the fix; the dish rows re-pinned for the SYL-80 Colony (Streamer and Burst). */
 const GOLDEN = {
-  "dish 0": "1070:789ad735",
+  "dish 0": "1093:4f7c0712",
   "cortex 0": "114:114984b9",
   "cortex feed 0": "359:482d2d65",
-  "dish 1": "1186:22dc0fe6",
+  "dish 1": "1034:760fd141",
   "cortex 1": "106:ed076850",
   "cortex feed 1": "349:eed1ab77",
-  "dish 2": "1186:22dc0fe6",
+  "dish 2": "1034:760fd141",
   "cortex 2": "106:ed076850",
   "cortex feed 2": "362:1e0e274e",
-  "dish 3": "1186:22dc0fe6",
+  "dish 3": "1034:760fd141",
   "cortex 3": "106:ed076850",
   "cortex feed 3": "362:1e0e274e",
-  "dish 4": "1226:3c367fb5",
+  "dish 4": "1001:6dd5bbb9",
   "cortex 4": "119:9c4561a0",
   "cortex feed 4": "362:1e0e274e",
 } satisfies Record<string, string>;
