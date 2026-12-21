@@ -239,7 +239,7 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
     expect(p.capsid).toBe(pips - 1);
   });
 
-  it("misses a swimmer who leaves the line during the warning, then breaks into cells only after it goes cold", () => {
+  it("misses a swimmer who leaves the line during the warning, goes cold, then snaps back into her and leaves a handful of stragglers that swim home", () => {
     const sim = colonySim();
     fightOn(sim);
     const boss = sim.bossCreature()!;
@@ -271,7 +271,44 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
     expect(endAt).toBeGreaterThan(0);
     expect(firstCell - endAt).toBeGreaterThanOrEqual(COLONY.streamerCool - dt);
     const line = cells(sim).filter((c) => !before.has(c.id));
-    expect(line.length).toBeGreaterThan(8);
+    expect(line).toHaveLength(COLONY.streamerStragglers);
+    const ids = line.map((c) => c.id);
+    for (const c of line) {
+      const along = (c.x - v.x0) * Math.cos(v.aim) + (c.y - v.y0) * Math.sin(v.aim);
+      const across = -(c.x - v.x0) * Math.sin(v.aim) + (c.y - v.y0) * Math.cos(v.aim);
+      expect(along).toBeGreaterThan(0);
+      expect(along).toBeLessThan(v.reach);
+      expect(Math.abs(across)).toBeLessThan(v.hw + c.r * 2);
+    }
+    const rope = () =>
+      col(sim)
+        .attackViews(sim.time)
+        .find((a) => a.kind === "streamer" && a.phase === "cool");
+    expect(rope()!.tip).toBeLessThan(v.reach);
+    expect(col(sim).dangerShapes(sim.time)).toEqual([]);
+    let tip = rope()!.tip;
+    let gone = -1;
+    for (let i = 0; i < 60 && gone < 0; i++) {
+      stepN(sim, 1);
+      const r = rope();
+      if (!r) {
+        gone = sim.time - firstCell;
+      } else {
+        expect(r.tip).toBeLessThanOrEqual(tip);
+        tip = r.tip;
+      }
+    }
+    expect(gone).toBeGreaterThan(0);
+    expect(gone).toBeLessThanOrEqual(COLONY.streamerRetract + dt);
+    const home = new Set<number>();
+    for (let i = 0; i < 60 * 6; i++) {
+      for (const e of stepN(sim, 1)) {
+        if (e.type === "bossReabsorb" || e.type === "eat") {
+          home.add(e.id);
+        }
+      }
+    }
+    expect(ids.every((id) => home.has(id))).toBe(true);
     expect(boss.r).toBeCloseTo(COLONY.radius, 6);
   });
 
