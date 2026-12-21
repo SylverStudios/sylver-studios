@@ -266,13 +266,18 @@ export type SimEvent =
   | {
       type: "colonyAttack";
       id: number;
-      kind: "streamer" | "burst";
+      kind: "streamer" | "burst" | "swarm" | "satellite";
       /** tell: the warning starts; fire: the danger starts; end: the danger is over; cancel: dropped before its danger. */
       phase: "tell" | "fire" | "end" | "cancel";
       x: number;
       y: number;
       lead: number;
     }
+  /** The Colony moved on to a later phase, by the swimmer's size. */
+  | { type: "colonyPhase"; id: number; phase: number; name: string }
+  /** The Colony lobbed a bud that will root into a satellite at (x, y) of radius r; it rooted. */
+  | { type: "colonyPlant"; id: number; x: number; y: number; r: number }
+  | { type: "colonyRoot"; id: number; x: number; y: number; r: number }
   | { type: "bossDevour"; id: number; x: number; y: number; r: number }
   | { type: "regenTick" }
   | { type: "cloneEat"; x: number; y: number }

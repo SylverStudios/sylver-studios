@@ -223,21 +223,21 @@ describe("hazard lifetimes in real seconds at Resistance 5 (Warden)", () => {
   });
 });
 
-/** Event-log digests from gigavirus 1befc21, before the fix; the dish rows re-pinned for the SYL-80 Colony (Streamer and Burst) and again for SYL-85 (fewer, faster-homing loose cells). */
+/** Event-log digests from gigavirus 1befc21, before the fix; the dish rows re-pinned for the SYL-80 Colony (Streamer and Burst) again for SYL-85 (fewer, faster-homing loose cells) and for SYL-81 (Swarm, satellites, three phases). */
 const GOLDEN = {
-  "dish 0": "402:8db6d5cf",
+  "dish 0": "248:408f44f1",
   "cortex 0": "114:114984b9",
   "cortex feed 0": "359:482d2d65",
-  "dish 1": "411:1ba46a44",
+  "dish 1": "386:bc97583",
   "cortex 1": "106:ed076850",
   "cortex feed 1": "349:eed1ab77",
-  "dish 2": "411:1ba46a44",
+  "dish 2": "386:bc97583",
   "cortex 2": "106:ed076850",
   "cortex feed 2": "362:1e0e274e",
-  "dish 3": "411:1ba46a44",
+  "dish 3": "386:bc97583",
   "cortex 3": "106:ed076850",
   "cortex feed 3": "362:1e0e274e",
-  "dish 4": "431:3c8204c7",
+  "dish 4": "244:59072b41",
   "cortex 4": "119:9c4561a0",
   "cortex feed 4": "362:1e0e274e",
 } satisfies Record<string, string>;
