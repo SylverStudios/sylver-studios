@@ -3,7 +3,7 @@
 <info face="title" size="20"/>
 <common lineHeight="23" base="17" scaleW="512" scaleH="111" pages="1"/>
 <pages><page id="0" file="title.png"/></pages>
-<chars count="105">
+<chars count="108">
 <char id="32" x="0" y="0" width="12" height="27" xoffset="-4" yoffset="-2" xadvance="4" page="0" chnl="15"/>
 <char id="33" x="13" y="0" width="11" height="27" xoffset="-4" yoffset="-2" xadvance="3" page="0" chnl="15"/>
 <char id="34" x="25" y="0" width="14" height="27" xoffset="-4" yoffset="-2" xadvance="6" page="0" chnl="15"/>
@@ -109,5 +109,8 @@
 <char id="215" x="205" y="84" width="17" height="27" xoffset="-4" yoffset="-2" xadvance="9" page="0" chnl="15"/>
 <char id="8226" x="223" y="84" width="12" height="27" xoffset="-4" yoffset="-2" xadvance="4" page="0" chnl="15"/>
 <char id="233" x="236" y="84" width="17" height="27" xoffset="-4" yoffset="-2" xadvance="9" page="0" chnl="15"/>
+<char id="162" x="254" y="84" width="17" height="27" xoffset="-4" yoffset="-2" xadvance="9" page="0" chnl="15"/>
+<char id="186" x="272" y="84" width="17" height="27" xoffset="-4" yoffset="-2" xadvance="9" page="0" chnl="15"/>
+<char id="8208" x="290" y="84" width="16" height="27" xoffset="-4" yoffset="-2" xadvance="8" page="0" chnl="15"/>
 </chars>
 </font>

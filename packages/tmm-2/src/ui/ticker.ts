@@ -1,6 +1,5 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
-import type { Quote } from "../content/quotes.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 
@@ -8,7 +7,7 @@ const SPEED = 52;
 const GAP = 46;
 const FLAG = 92;
 
-/** Real quotes only, each with who said it and where. */
+/** Real news only, each with who said it and where. */
 export class Ticker {
   private readonly scene: Phaser.Scene;
   private readonly bar: Phaser.GameObjects.Rectangle;
@@ -16,14 +15,14 @@ export class Ticker {
   private readonly flag: Phaser.GameObjects.Rectangle;
   private readonly flagText: Phaser.GameObjects.BitmapText;
   private readonly lines: Array<Phaser.GameObjects.BitmapText> = [];
-  private readonly quotes: ReadonlyArray<Quote>;
-  private queue: Array<Quote> = [];
+  private readonly news: ReadonlyArray<string>;
+  private queue: Array<string> = [];
   private rect: Rect = { x: 0, y: 0, width: 100, height: 24 };
   private time = 0;
 
-  constructor(scene: Phaser.Scene, quotes: ReadonlyArray<Quote>) {
+  constructor(scene: Phaser.Scene, news: ReadonlyArray<string>) {
     this.scene = scene;
-    this.quotes = quotes;
+    this.news = news;
     this.bar = scene.add.rectangle(0, 0, 10, 10, 0x14_09_0d).setOrigin(0).setDepth(DEPTH.hud);
     this.trim = scene.add
       .rectangle(0, 0, 10, 2, PALETTE.gold)
@@ -69,13 +68,11 @@ export class Ticker {
 
   private add(x: number): void {
     if (this.queue.length === 0) {
-      this.queue = [...this.quotes].sort(() => Math.random() - 0.5);
+      this.queue = [...this.news].sort(() => Math.random() - 0.5);
     }
-    const { text, who, where, date } = this.queue.pop()!;
+    const line = this.queue.pop()!;
     this.lines.push(
-      this.scene.add
-        .bitmapText(x, this.rect.y, "title", `“${text}” – ${who}, ${where}, ${date.slice(0, 4)}`)
-        .setDepth(DEPTH.hud + 1),
+      this.scene.add.bitmapText(x, this.rect.y, "title", line).setDepth(DEPTH.hud + 1),
     );
   }
 }

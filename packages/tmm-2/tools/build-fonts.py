@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).parent
 OUT = HERE.parent / "public" / "fonts"
-CHARS = [chr(c) for c in range(32, 127)] + list("’‘“”–—…×•é")
+CHARS = [chr(c) for c in range(32, 127)] + list("’‘“”–—…×•é¢º‐")
 INK = (38, 14, 20)
 
 
@@ -25,9 +25,10 @@ def build(name, file, size, scale=1, outline=1, shadow=0, colours=None):
     height = ascent + descent
     glyphs = []
     for char in CHARS:
-        advance = round(font.getlength(char))
+        glyph = "-" if char == "‐" else char
+        advance = round(font.getlength(glyph))
         mask = Image.new("L", (max(1, advance) + 4, height), 0)
-        ImageDraw.Draw(mask).text((2, 0), char, font=font, fill=255)
+        ImageDraw.Draw(mask).text((2, 0), glyph, font=font, fill=255)
         ink = np.array(mask) > 127
         ink = ink.repeat(scale, 0).repeat(scale, 1)
         pad = outline + shadow

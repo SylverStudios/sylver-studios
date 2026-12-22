@@ -17,7 +17,7 @@ Keys: Space clicks, `M` mints, `T` hires, `1` buys a tenement. Hold a shop butto
 - `src/scenes/game.ts` turns actions into spectacle. The effects are in `src/juice`, the pieces of the screen in `src/ui`.
 - `src/display.ts` sets the internal resolution, which is the size of an art pixel.
 - `src/art/art.ts` lists every texture and its size. A sheet named in `FINAL_ART` loads from `public/art`; the rest are drawn by `placeholders.ts`.
-- `src/content/quotes.ts` feeds the ticker. Real quotes only, each with its source.
+- `src/content/news.ts` picks what the ticker runs from `public/content/news-bank.json`, 585 real quotes and headlines tagged by era and topic. Everything on the ticker is real and sourced. An entry's `note` is our commentary, never a quote. An excerpt whose cut end is unknown stays off the ticker until `CUT_AT_END` or its text says where the ellipsis goes.
 
 ## Generated assets
 

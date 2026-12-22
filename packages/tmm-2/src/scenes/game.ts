@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { FONT_SIZE, PALETTE, preloadArt } from "../art/art.ts";
 import { drawPlaceholders } from "../art/placeholders.ts";
 import { AudioDirector } from "../audio/director.ts";
-import { QUOTES } from "../content/quotes.ts";
+import { newsForSlice, readBank } from "../content/news.ts";
 import { DENOMINATIONS, PROPERTIES, TELLER } from "../economy/balance.ts";
 import {
   canAfford,
@@ -76,6 +76,7 @@ export class GameScene extends Phaser.Scene {
 
   preload(): void {
     preloadArt(this);
+    this.load.json("news-bank", "content/news-bank.json");
     AudioDirector.preload(this);
   }
 
@@ -103,7 +104,7 @@ export class GameScene extends Phaser.Scene {
     this.tellers = new Tellers(this);
     this.tellers.setStaff(this.session.state.tellers, false);
     this.tellers.onStamp = (at, share) => this.stamp(at, share);
-    this.ticker = new Ticker(this, QUOTES);
+    this.ticker = new Ticker(this, newsForSlice(readBank(this.cache.json.get("news-bank"))));
     this.banner = new Banner(this);
     this.letter = new Letter(this);
     this.createButtons();
