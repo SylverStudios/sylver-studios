@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vite-plus/test";
+import { OFFLINE_CAP_SECONDS } from "./balance.ts";
+import { createGame } from "./economy.ts";
+import { duration, money, rate, shortMoney } from "./format.ts";
+import { catchUp, deserialize, serialize } from "./save.ts";
+
+const landlord = {
+  ...createGame(),
+  cash: 12.34,
+  lifetimeEarned: 50,
+  mintTier: 3,
+  properties: { tenement: { owned: 100, revenue: 7 } },
+  effects: [{ id: "chapter-11", target: "all", multiplier: 1, secondsLeft: null } as const],
+};
+
+describe("saving", () => {
+  it("round-trips a game", () => {
+    expect(deserialize(serialize(landlord, 1000))).toEqual({ state: landlord, savedAt: 1000 });
+  });
+
+  it("refuses junk and unknown versions", () => {
+    expect(deserialize(null)).toBeNull();
+    expect(deserialize("{nope")).toBeNull();
+    expect(deserialize('{"version":99,"state":{}}')).toBeNull();
+  });
+
+  it("repairs missing and impossible fields", () => {
+    const loaded = deserialize(
+      '{"version":1,"savedAt":5,"state":{"cash":-4,"mintTier":400,"tellers":2.7}}',
+    );
+    expect(loaded?.state).toEqual({ ...createGame(), mintTier: 9, tellers: 2 });
+  });
+});
+
+describe("offline income", () => {
+  it("pays rent for time away", () => {
+    const report = catchUp(landlord, 0, 60_000);
+    expect(report.seconds).toBe(60);
+    expect(report.earned).toBeCloseTo(180);
+    expect(report.state.cash).toBeCloseTo(192.34);
+  });
+
+  it("caps a long absence and ignores a clock set backwards", () => {
+    expect(catchUp(landlord, 0, 1e12).seconds).toBe(OFFLINE_CAP_SECONDS);
+    expect(catchUp(landlord, 5000, 0).earned).toBe(0);
+  });
+});
+
+describe("formatting", () => {
+  it("reads like money at every size", () => {
+    expect([0.29, 1234.5, 250_000, 1_234_567, 9.99e12].map(money)).toEqual([
+      "$0.29",
+      "$1,234.50",
+      "$250,000",
+      "$1.23M",
+      "$9.99T",
+    ]);
+    expect([0.05, 1, 8.99, 3799.99].map(shortMoney)).toEqual(["$0.05", "$1", "$8.99", "$3,799"]);
+    expect([0, 0.0025, 0.03, 0.25, 12.5].map(rate)).toEqual([
+      "$0/SEC",
+      "$0.003/SEC",
+      "$0.03/SEC",
+      "$0.25/SEC",
+      "$12.50/SEC",
+    ]);
+    expect([42, 600, 3700].map(duration)).toEqual(["42 seconds", "10 min", "1 hr 1 min"]);
+  });
+});
