@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { COLONY, colonyOf } from "./colony.ts";
+import { COLONY, colonyFocus, colonyOf } from "./colony.ts";
 import type { ColonyBoss, ColonySatelliteView } from "./colony.ts";
 import { canEscape } from "./colonyEscape.ts";
 import type { EscapeDanger } from "./colonyEscape.ts";
@@ -642,6 +642,222 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     }
     expect(through).toBe(4);
     expect(ate).toBeGreaterThan(6);
+  });
+
+  it("threatens the swimmer at every distance and in every phase: past the Streamer's range only Swarms come", () => {
+    for (const f of [0.05, 0.45, 0.8, 0.97]) {
+      for (const gap of [300, 600, 900, 1200, 1800, 2400]) {
+        const sim = colonySim();
+        sim.godMode = true;
+        fightOn(sim);
+        const boss = sim.bossCreature()!;
+        const p = sim.player;
+        const r = p.r + (boss.r - p.r) * f;
+        const kinds = new Set<string>();
+        const w = Math.max(COLONY.viewFight, (2 * r) / COLONY.viewPlayer);
+        for (let i = 0; i < 60 * 24; i++) {
+          sim.setPlayerRadius(r);
+          boss.x = -1200;
+          boss.y = 0;
+          p.x = Math.min(sim.arenaR - r - 2, boss.x + boss.r + r + gap);
+          p.y = 0;
+          p.vx = 0;
+          p.vy = 0;
+          sim.setView({ x: p.x - w / 2, y: p.y - w * 0.866, w, h: w * 1.733 });
+          sim.step(dt, idle);
+          for (const e of sim.drainEvents()) {
+            if (e.type === "colonyAttack" && e.kind !== "satellite" && e.phase === "fire") {
+              kinds.add(e.kind);
+            }
+          }
+        }
+        const at = `phase share ${f}, gap ${gap}`;
+        expect(kinds.size, at).toBeGreaterThan(0);
+        expect(kinds.has("streamer"), at).toBe(gap <= COLONY.streamerFar);
+        if (gap > COLONY.streamerFar) {
+          expect([...kinds], at).toEqual(["swarm"]);
+        }
+      }
+    }
+  });
+
+  it("a Swarm sent from past the Streamer's range follows a moving swimmer out of his sight, then holds its line and gap from before he can see it", () => {
+    for (const side of [-1, 1]) {
+      const sim = colonySim();
+      sim.godMode = true;
+      fightOn(sim);
+      const boss = sim.bossCreature()!;
+      const p = sim.player;
+      const r = p.r;
+      const w = COLONY.viewFight;
+      let told = false;
+      let slid = 0;
+      let first = Number.NaN;
+      let held = Number.NaN;
+      let seenFor = 0;
+      let done = false;
+      for (let i = 0; i < 60 * 30 && !done; i++) {
+        sim.setPlayerRadius(r);
+        boss.x = -1200;
+        boss.y = 0;
+        if (!told) {
+          p.x = 1200;
+          p.y = 0;
+          p.vx = 0;
+          p.vy = 0;
+        }
+        const k = colonyFocus(p.x, p.y, boss.x, boss.y, boss.r, w);
+        const v = {
+          x: p.x + (boss.x - p.x) * k - w / 2,
+          y: p.y + (boss.y - p.y) * k - w * 0.866,
+          w,
+          h: w * 1.733,
+        };
+        sim.setView(v);
+        sim.step(dt, { moveX: 0, moveY: told ? side : 0, lunge: false });
+        for (const e of sim.drainEvents()) {
+          if (e.type === "colonyAttack" && e.kind === "swarm") {
+            told ||= e.phase === "tell";
+            done ||= e.phase === "end";
+          }
+        }
+        const front = col(sim)
+          .swarmFront(sim.time, boss)
+          .filter((c) => !c.cold);
+        if (front.length === 0 || front[0].x < boss.x + boss.r + COLONY.swarmOpen + 10) {
+          continue;
+        }
+        const ys = front.map((c) => c.y).sort((a, b) => a - b);
+        let line = 0;
+        let wide = 0;
+        for (let q = 1; q < ys.length; q++) {
+          if (ys[q] - ys[q - 1] > wide) {
+            wide = ys[q] - ys[q - 1];
+            line = (ys[q] + ys[q - 1]) / 2;
+          }
+        }
+        if (wide < front[0].r * 3) {
+          continue;
+        }
+        if (Number.isNaN(first)) {
+          first = line;
+        }
+        const seen = front.some(
+          (c) =>
+            c.x + c.r > v.x && c.x - c.r < v.x + v.w && c.y + c.r > v.y && c.y - c.r < v.y + v.h,
+        );
+        if (!seen && seenFor === 0) {
+          slid = line - first;
+          continue;
+        }
+        if (seenFor === 0) {
+          held = line;
+        }
+        seenFor++;
+        expect(Math.abs(line - held)).toBeLessThan(0.5);
+      }
+      expect(told).toBe(true);
+      expect(seenFor).toBeGreaterThan(30);
+      expect(slid * side).toBeGreaterThan(150);
+    }
+  });
+
+  it("a big swimmer rushing at her from far away, who steers for the gap 0.4 s after the front comes into view, is not hit", () => {
+    const w = COLONY.viewFight;
+    for (const r of [175, 195]) {
+      for (const seed of [2, 3, 4, 5, 6, 7, 8, 9]) {
+        for (const gap of [1600, 1900, 2200]) {
+          const sim = colonySim(seed);
+          sim.godMode = true;
+          fightOn(sim);
+          const boss = sim.bossCreature()!;
+          const p = sim.player;
+          const swim =
+            TUNING.player.baseTopSpeed * (r / TUNING.startRadius) ** TUNING.player.topSpeedSizeExp;
+          const ux = Math.cos(seed * 1.3);
+          const uy = Math.sin(seed * 1.3);
+          const room = sim.arenaR - r - 2;
+          const d = boss.r + r + gap;
+          const back = Math.min(1600, Math.max(0, d - room));
+          const from = Math.min(d, room + back) - back;
+          let told = false;
+          let seenAt = -1;
+          let done = false;
+          let hits = 0;
+          for (let i = 0; i < 60 * 30 && !done; i++) {
+            if (!told) {
+              sim.setPlayerRadius(r);
+              boss.x = -ux * back;
+              boss.y = -uy * back;
+              p.x = ux * from;
+              p.y = uy * from;
+              p.vx = -ux * swim;
+              p.vy = -uy * swim;
+            }
+            const k = colonyFocus(p.x, p.y, boss.x, boss.y, boss.r, w);
+            const v = {
+              x: p.x + (boss.x - p.x) * k - w * 0.8,
+              y: p.y + (boss.y - p.y) * k - w / 2,
+              w: w * 1.6,
+              h: w,
+            };
+            sim.setView(v);
+            const a = col(sim)
+              .attackViews(sim.time)
+              .find((o) => o.kind === "swarm");
+            const inView = (x: number, y: number) =>
+              x > v.x && x < v.x + v.w && y > v.y && y < v.y + v.h;
+            if (
+              told &&
+              seenAt < 0 &&
+              ((a && inView(a.x0, a.y0)) ||
+                col(sim)
+                  .swarmFront(sim.time, boss)
+                  .some((c) => inView(c.x, c.y)))
+            ) {
+              seenAt = sim.time;
+            }
+            let input = { moveX: told ? -ux : 0, moveY: told ? -uy : 0, lunge: false };
+            if (seenAt >= 0 && sim.time - seenAt >= 0.4) {
+              const front = col(sim)
+                .swarmFront(sim.time, boss)
+                .map((c) => -c.x * uy + c.y * ux)
+                .sort((x, y) => x - y);
+              let goal = 0;
+              let wide = 0;
+              for (let q = 1; q < front.length; q++) {
+                if (front[q] - front[q - 1] > wide) {
+                  wide = front[q] - front[q - 1];
+                  goal = (front[q] + front[q - 1]) / 2;
+                }
+              }
+              const off = Math.max(-1, Math.min(1, (goal - (-p.x * uy + p.y * ux)) / 60));
+              input = { moveX: -uy * off, moveY: ux * off, lunge: false };
+            }
+            sim.step(dt, input);
+            for (const e of sim.drainEvents()) {
+              if (e.type === "colonyAttack" && e.kind === "swarm" && e.phase === "tell" && !told) {
+                told = true;
+                sim.godMode = false;
+                p.invuln = 0;
+              }
+              hits += told && e.type === "hit" && e.bySpecies === "swarm" ? 1 : 0;
+              done ||= told && e.type === "colonyAttack" && e.kind === "swarm" && e.phase === "end";
+            }
+          }
+          expect(told).toBe(true);
+          expect(seenAt).toBeGreaterThan(0);
+          expect(hits, `radius ${r}, seed ${seed}, gap ${gap}`).toBe(0);
+        }
+      }
+    }
+  });
+
+  it("keeps the swimmer well inside the view however far she is", () => {
+    for (let d = 0; d <= 3800; d += 100) {
+      const k = colonyFocus(d, 0, 0, 0, COLONY.radius, COLONY.viewFight);
+      expect(k * d).toBeLessThanOrEqual(COLONY.viewFight * 0.3 + 1e-6);
+    }
   });
 
   it("a bite that outgrows a popping satellite in the step its strike is found, or just before, never hurts; without the bite it does", () => {
