@@ -107,19 +107,28 @@ export const COLONY = {
   overlapStagger: 0.7,
   /** A Swarm warning, whose only cue is her glow, never starts within this angle of another warning on her, nor another beside it. */
   overlapApart: 50 * DEG,
-  swarmWarn: 1.1,
-  swarmSpeed: 1200,
-  /** The loop's radius around the dish centre, as a share of the dish radius. */
-  swarmLoop: 0.45,
-  swarmLead: 6,
-  /** Big lead cell radius as a share of the swimmer's entry radius, and their spacing in radii. */
+  /** A Swarm's warning, the shortest of these from which the swimmer can still reach the front's gap. */
+  swarmWarn: [0.9, 1.1, 1.3, 1.5] as const,
+  /** Front speed as a share of the swimmer's own swim speed when the warning begins. */
+  swarmSpeed: 1.25,
+  /** Front width as a share of the fight camera's short side. */
+  swarmWidth: 0.7,
+  /** It opens from her side to full width over this distance, starting at this share of its width. */
+  swarmOpen: 320,
+  swarmTight: 0.3,
+  /** It goes on this far past where the swimmer was when the warning began, then turns for home. */
+  swarmPast: 450,
+  /** Big cell radius as a share of the swimmer's entry radius, and their spacing in radii. */
   swarmBig: 0.8,
-  swarmBigSpacing: 2.2,
-  swarmTrail: 5,
-  /** Distance between the last big cell and the first small one, and small cell spacing in diameters. */
-  swarmTrailGap: 160,
-  swarmTrailSpacing: 4,
-  swarmCool: 0.25,
+  swarmBigSpacing: 2.1,
+  /** Room the front's one gap leaves on each side of the swimmer's hit circle: this many of his radii, at least swarmGapMin. */
+  swarmGap: 0.35,
+  swarmGapMin: 45,
+  swarmGapTries: 3,
+  swarmTrail: 6,
+  /** Distance from the front to the first small cell behind the gap, and small cell spacing in diameters. */
+  swarmTrailGap: 120,
+  swarmTrailSpacing: 2,
   swarmCooldown: 6,
   swarmChance: 0.45,
   /** Satellites alive at once in phases 1, 2 and 3. */
@@ -213,43 +222,41 @@ interface Attack {
   ring: number;
   /** Satellite: the satellite's creature id. */
   sat: number;
-  /** Swarm: its loop, and how many trailing cells have left her. */
+  /** Swarm: its front, and how many trailing cells have left her. */
   sw: SwarmPath | null;
   trail: number;
 }
 
 /**
- * A swarm's loop: out from her rim at (px, py) to (qx, qy) on a circle of radius rl round the dish
- * centre, once round it from angle th in direction dir, then back to her rim (her centre cx, cy).
+ * A swarm's front: a line of big cells across the way it flies, with one gap. It leaves her rim at
+ * (x0, y0) along (ux, uy), opens to full width, turns after `out` units and flies home to her rim.
  */
 interface SwarmPath {
-  px: number;
-  py: number;
-  qx: number;
-  qy: number;
-  cx: number;
-  cy: number;
-  rl: number;
-  th: number;
-  dir: number;
-  l1: number;
-  l2: number;
-  l3: number;
-  hr: number;
+  x0: number;
+  y0: number;
+  ux: number;
+  uy: number;
+  out: number;
+  speed: number;
+  /** Where each big cell sits across the front, and the middle of the gap. */
+  cells: ReadonlyArray<number>;
+  gap: number;
+  half: number;
+  /** The dish radius: the part of the front beyond the wall is not there. */
+  rim: number;
 }
 
-function swarmAt(sw: SwarmPath, s: number): Vec2 {
-  if (s <= sw.l1) {
-    const k = sw.l1 > 0 ? s / sw.l1 : 1;
-    return { x: sw.px + (sw.qx - sw.px) * k, y: sw.py + (sw.qy - sw.py) * k };
-  }
-  if (s <= sw.l1 + sw.l2) {
-    const a = sw.th + (sw.dir * (s - sw.l1)) / sw.rl;
-    return { x: Math.cos(a) * sw.rl, y: Math.sin(a) * sw.rl };
-  }
-  const back = len(sw.qx - sw.cx, sw.qy - sw.cy) || 1;
-  const k = Math.min(sw.l3, s - sw.l1 - sw.l2) / back;
-  return { x: sw.qx + (sw.cx - sw.qx) * k, y: sw.qy + (sw.cy - sw.qy) * k };
+/** Where a swarm cell `lat` across the front is once it has flown `s` units; (hx, hy) is her rim now. */
+function swarmAt(sw: SwarmPath, s: number, lat: number, hx: number, hy: number): Vec2 {
+  const back = Math.max(0, s - sw.out);
+  const along = Math.max(0, sw.out - Math.abs(s - sw.out));
+  const k = back > 0 ? Math.min(1, back / sw.out) : 0;
+  const w =
+    lat * (COLONY.swarmTight + (1 - COLONY.swarmTight) * smoothstep(along / COLONY.swarmOpen));
+  return {
+    x: sw.x0 + (hx - sw.x0) * k + sw.ux * along - sw.uy * w,
+    y: sw.y0 + (hy - sw.y0) * k + sw.uy * along + sw.ux * w,
+  };
 }
 
 /** A satellite: crawling out as a bud, growing, resting, swelling (its attack runs), settling after a pop, or food once outgrown. */
@@ -287,7 +294,7 @@ interface Loose {
   id: number;
   born: number;
   homing: boolean;
-  /** A swarm's trailing cell rides its loop this far behind the front, then rejoins her. */
+  /** A swarm's trailing cell follows its gap this far behind the front, out and back, then rejoins her. */
   sw: { a: Attack; lag: number } | null;
 }
 
@@ -313,6 +320,8 @@ export interface ColonyAttackView {
   py: number;
   ring: number;
   pop: number;
+  /** Swarm: where its gap is across the front, from -1 to 1. */
+  gap: number;
   /** Radius of the loose cells the attack breaks into. */
   cell: number;
 }
@@ -699,15 +708,19 @@ export class ColonyBoss implements ApexBoss {
     return [...this.cooling, ...this.attacks].map((a) => this.viewOf(a, time));
   }
 
-  /** The big cells at the front of each swarm out now, for drawing. */
-  swarmFront(time: number): Array<{ x: number; y: number; r: number }> {
-    const out: Array<EscapeShape> = [];
-    for (const a of this.attacks) {
-      if (a.kind === "swarm" && a.phase === "live") {
-        this.swarmCells(a, time - a.at, out);
+  /** The big cells at the front of each swarm out now, for drawing; cold once it has turned for home. */
+  swarmFront(time: number, c: Creature): Array<{ x: number; y: number; r: number; cold: boolean }> {
+    const out: Array<{ x: number; y: number; r: number; cold: boolean }> = [];
+    for (const a of [...this.cooling, ...this.attacks]) {
+      if (a.kind === "swarm" && a.phase !== "warn") {
+        const shapes: Array<EscapeShape> = [];
+        this.swarmCells(a, time - a.fire, shapes, c);
+        for (const s of shapes) {
+          out.push({ x: s.x0, y: s.y0, r: s.r, cold: a.phase === "cool" });
+        }
       }
     }
-    return out.map((s) => ({ x: s.x0, y: s.y0, r: s.r }));
+    return out;
   }
 
   private viewOf(a: Attack, time: number): ColonyAttackView {
@@ -751,6 +764,7 @@ export class ColonyBoss implements ApexBoss {
       py: a.y0,
       ring,
       pop,
+      gap: a.sw ? a.sw.gap / a.sw.half : 0,
       cell: this.cellR,
     };
   }
@@ -767,7 +781,7 @@ export class ColonyBoss implements ApexBoss {
 
   /**
    * Every shape the running attacks hold or will hold before they end: what a reader of the warnings
-   * knows. A swarm's big cells are given as short capsules along the stretch of loop each covers next.
+   * knows. A swarm's big cells are given as short capsules along the stretch each covers next.
    */
   dangerShapes(time: number): Array<ColonyDanger> {
     const out: Array<ColonyDanger> = [];
@@ -817,7 +831,7 @@ export class ColonyBoss implements ApexBoss {
       ? COLONY.burstCool
       : a.kind === "satellite"
         ? COLONY.satCool
-        : COLONY.swarmCool;
+        : a.sw!.out / a.sw!.speed;
   }
 
   private measure(c: Creature): void {
@@ -1203,26 +1217,8 @@ export class ColonyBoss implements ApexBoss {
       !running("swarm") &&
       host.rng.next() < COLONY.swarmChance
     ) {
-      for (const sw of this.swarmRoutes(host, c)) {
-        const rx = c.x + Math.cos(sw.aim) * c.r;
-        const ry = c.y + Math.sin(sw.aim) * c.r;
-        if (!readable(host.view, host.zones, rx, ry, 0)) {
-          continue;
-        }
-        tries.push({
-          a: {
-            ...base,
-            kind: "swarm",
-            aim: sw.aim,
-            x0: rx,
-            y0: ry,
-            ox: rx - c.x,
-            oy: ry - c.y,
-            warn: COLONY.swarmWarn,
-            sw: sw.path,
-          },
-          hints: [],
-        });
+      for (const { warn, path, hint } of this.swarmFronts(host, sx, sy, aim)) {
+        tries.push({ a: { ...base, kind: "swarm", warn, sw: path }, hints: [hint] });
       }
     }
     if (!running("streamer")) {
@@ -1368,85 +1364,99 @@ export class ColonyBoss implements ApexBoss {
     if (a.kind === "satellite") {
       return COLONY.satPop;
     }
-    const sw = a.sw!;
-    return (
-      (sw.l1 + sw.l2 + sw.l3 + (COLONY.swarmLead - 1) * this.swarmSpacing()) / COLONY.swarmSpeed
-    );
-  }
-
-  private swarmSpacing(): number {
-    return this.swarmBig() * COLONY.swarmBigSpacing;
+    return a.sw!.out / a.sw!.speed;
   }
 
   private swarmBig(): number {
     return this.entryR * COLONY.swarmBig;
   }
 
-  /** The big cells at the front of a swarm `el` seconds after it set off: each a disc on its loop. */
-  private swarmCells(a: Attack, el: number, out: Array<EscapeShape>): void {
+  /** The big cells of a swarm's front `el` seconds after it set off, leaving out those beyond the dish wall. */
+  private swarmCells(a: Attack, el: number, out: Array<EscapeShape>, c?: Creature): void {
     const sw = a.sw!;
-    const total = sw.l1 + sw.l2 + sw.l3;
-    const head = el * COLONY.swarmSpeed;
     const big = this.swarmBig();
-    const gap = this.swarmSpacing();
-    for (let i = 0; i < COLONY.swarmLead; i++) {
-      const s = head - i * gap;
-      if (s < 0 || s > total) {
-        continue;
+    const s = el * sw.speed;
+    const hx = c ? c.x + a.ox : sw.x0;
+    const hy = c ? c.y + a.oy : sw.y0;
+    for (const lat of sw.cells) {
+      const p = swarmAt(sw, s, lat, hx, hy);
+      if (len(p.x, p.y) <= sw.rim) {
+        out.push({ x0: p.x, y0: p.y, x1: p.x, y1: p.y, r: big });
       }
-      const p = swarmAt(sw, s);
-      out.push({ x0: p.x, y0: p.y, x1: p.x, y1: p.y, r: big });
     }
   }
 
-  /** Swarm loops she could fly now, best first: released on the side away from the swimmer. */
-  private swarmRoutes(host: BossHost, c: Creature): Array<{ aim: number; path: SwarmPath }> {
-    const rl = host.arenaR * COLONY.swarmLoop;
-    const away = Math.atan2(c.y - host.playerY, c.x - host.playerX);
-    const out: Array<{ aim: number; path: SwarmPath; score: number }> = [];
-    for (let i = 0; i < 8; i++) {
-      const th = (i / 8) * Math.PI * 2;
-      const qx = Math.cos(th) * rl;
-      const qy = Math.sin(th) * rl;
-      const aim = Math.atan2(qy - c.y, qx - c.x);
-      const px = c.x + Math.cos(aim) * c.r;
-      const py = c.y + Math.sin(aim) * c.r;
-      const l1 = len(qx - px, qy - py);
-      if (len(qx - c.x, qy - c.y) < c.r + this.swarmBig() * 2) {
-        continue;
+  /**
+   * Fronts she could send at the swimmer now, shortest warning first: each covers the spot he is on,
+   * with its gap to one side, at a random place he can reach before the front does.
+   */
+  private swarmFronts(
+    host: BossHost,
+    sx: number,
+    sy: number,
+    aim: number,
+  ): Array<{ warn: number; path: SwarmPath; hint: readonly [number, number] }> {
+    const ux = Math.cos(aim);
+    const uy = Math.sin(aim);
+    const top = Math.max(1, host.playerSwimSpeed);
+    const speed = top * COLONY.swarmSpeed;
+    const pr = host.playerR;
+    const hit = pr * TUNING.capsid.damageHitboxScale;
+    const big = this.swarmBig();
+    const pitch = big * COLONY.swarmBigSpacing;
+    const half = (this.viewShort() * COLONY.swarmWidth) / 2;
+    const open = hit + Math.max(COLONY.swarmGapMin, pr * COLONY.swarmGap);
+    const d = (host.playerX - sx) * ux + (host.playerY - sy) * uy;
+    const out = Math.min(d + COLONY.swarmPast, wallReach(sx, sy, aim, host.arenaR - big));
+    const near = open;
+    const rim = half - open - big * 2;
+    const far = Math.min(rim, Math.max(near * 1.25, rim - pitch));
+    const across = -host.playerVX * uy + host.playerVY * ux;
+    const found: Array<{ warn: number; path: SwarmPath; hint: readonly [number, number] }> = [];
+    if (far <= near || d < COLONY.swarmOpen) {
+      return found;
+    }
+    for (const warn of COLONY.swarmWarn) {
+      const free = warn + (d - big - hit) / speed - COLONY.burstReact - COLONY.burstSpinUp;
+      for (let i = 0; i < COLONY.swarmGapTries; i++) {
+        const side = host.rng.next() < 0.5 ? -1 : 1;
+        const gap = side * host.rng.range(near, far);
+        const coast = across * COLONY.escapeCoast;
+        const turn = (COLONY.burstTurn * Math.max(0, -across * side)) / top;
+        const need = Math.abs(gap - coast) - (open - hit - COLONY.burstMargin);
+        const hx = host.playerX - uy * gap;
+        const hy = host.playerY + ux * gap;
+        if (need > (free - turn) * top || len(hx, hy) > host.arenaR - pr) {
+          continue;
+        }
+        const cells: Array<number> = [];
+        for (let lat = gap + open + big; lat <= half - big * 0.5; lat += pitch) {
+          cells.push(lat);
+        }
+        for (let lat = gap - open - big; lat >= -half + big * 0.5; lat -= pitch) {
+          cells.push(lat);
+        }
+        found.push({
+          warn,
+          path: { x0: sx, y0: sy, ux, uy, out, speed, cells, gap, half, rim: host.arenaR },
+          hint: [hx, hy],
+        });
       }
-      for (const dir of [1, -1]) {
-        const path: SwarmPath = {
-          px,
-          py,
-          qx,
-          qy,
-          cx: c.x,
-          cy: c.y,
-          rl,
-          th,
-          dir,
-          l1,
-          l2: Math.PI * 2 * rl,
-          l3: Math.max(0, len(qx - c.x, qy - c.y) - c.r),
-          hr: c.r,
-        };
-        out.push({ aim, path, score: Math.abs(wrapAngle(aim - away)) + dir * 0.01 });
+      if (found.length > 0) {
+        return found;
       }
     }
-    out.sort((x, y) => x.score - y.score);
-    return out.slice(0, 6);
+    return found;
   }
 
-  /** A swarm's trailing small cells leave her one by one once the big front has gone ahead. */
+  /** A swarm's small cells leave her one by one behind its gap. */
   private releaseTrail(host: BossHost, c: Creature, a: Attack, t: number): void {
     const sw = a.sw!;
-    const head = (t - a.fire) * COLONY.swarmSpeed;
-    const lead = (COLONY.swarmLead - 1) * this.swarmSpacing() + COLONY.swarmTrailGap;
+    const head = (t - a.fire) * sw.speed;
     const step = this.cellR * 2 * COLONY.swarmTrailSpacing;
-    while (a.trail < COLONY.swarmTrail && head - lead - a.trail * step >= 0) {
-      const lag = lead + a.trail * step;
-      const p = swarmAt(sw, Math.max(0, head - lag));
+    while (a.trail < COLONY.swarmTrail && head - COLONY.swarmTrailGap - a.trail * step >= 0) {
+      const lag = COLONY.swarmTrailGap + a.trail * step;
+      const p = swarmAt(sw, head - lag, sw.gap, sw.x0, sw.y0);
       this.spawnLoose(host, c, p.x, p.y, 0, 0, { a, lag });
       a.trail++;
     }
@@ -1852,15 +1862,20 @@ export class ColonyBoss implements ApexBoss {
       }
       if (l.sw) {
         const sw = l.sw.a.sw!;
-        const s = (t - l.sw.a.fire) * COLONY.swarmSpeed - l.sw.lag;
-        if (s >= sw.l1 + sw.l2 + sw.l3) {
+        const s = (t - l.sw.a.fire) * sw.speed - l.sw.lag;
+        if (s >= sw.out * 2) {
           host.emit({ type: "bossReabsorb", id: n.id, x: n.x, y: n.y });
           host.emit({ type: "partEnd", id: n.id, set: 0, how: "withdrawn", atMs: ms(t - l.born) });
           host.despawn(n);
           this.metrics.rejoined++;
           continue;
         }
-        const p = swarmAt(sw, Math.max(0, s));
+        const p = swarmAt(sw, Math.max(0, s), sw.gap, c.x + l.sw.a.ox, c.y + l.sw.a.oy);
+        const pl = len(p.x, p.y);
+        if (pl > lim) {
+          p.x *= lim / pl;
+          p.y *= lim / pl;
+        }
         if (dt > 0) {
           n.vx = (p.x - n.x) / dt;
           n.vy = (p.y - n.y) / dt;
