@@ -644,6 +644,43 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
     expect(ate).toBeGreaterThan(6);
   });
 
+  it("threatens the swimmer at every distance and in every phase: past the Streamer's range only Swarms come", () => {
+    for (const f of [0.05, 0.45, 0.8]) {
+      for (const gap of [300, 600, 900, 1200, 1800, 2400]) {
+        const sim = colonySim();
+        sim.godMode = true;
+        fightOn(sim);
+        const boss = sim.bossCreature()!;
+        const p = sim.player;
+        const r = p.r + (boss.r - p.r) * f;
+        const kinds = new Set<string>();
+        const w = Math.max(COLONY.viewFight, (2 * r) / COLONY.viewPlayer);
+        for (let i = 0; i < 60 * 24; i++) {
+          sim.setPlayerRadius(r);
+          boss.x = -1200;
+          boss.y = 0;
+          p.x = Math.min(sim.arenaR - r - 2, boss.x + boss.r + r + gap);
+          p.y = 0;
+          p.vx = 0;
+          p.vy = 0;
+          sim.setView({ x: p.x - w / 2, y: p.y - w * 0.866, w, h: w * 1.733 });
+          sim.step(dt, idle);
+          for (const e of sim.drainEvents()) {
+            if (e.type === "colonyAttack" && e.kind !== "satellite" && e.phase === "fire") {
+              kinds.add(e.kind);
+            }
+          }
+        }
+        const at = `phase share ${f}, gap ${gap}`;
+        expect(kinds.size, at).toBeGreaterThan(0);
+        expect(kinds.has("streamer"), at).toBe(gap <= COLONY.streamerFar);
+        if (gap > COLONY.streamerFar) {
+          expect([...kinds], at).toEqual(["swarm"]);
+        }
+      }
+    }
+  });
+
   it("a bite that outgrows a popping satellite in the step its strike is found, or just before, never hurts; without the bite it does", () => {
     const control = satelliteBite(-1);
     expect(control.hitAt).toBeGreaterThan(Math.round(COLONY.satWarn * 60) - 1);
