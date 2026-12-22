@@ -223,7 +223,7 @@ describe("hazard lifetimes in real seconds at Resistance 5 (Warden)", () => {
   });
 });
 
-/** Event-log digests from gigavirus 1befc21, before the fix; the dish rows re-pinned for the SYL-80 Colony (Streamer and Burst), SYL-85 (fewer, faster-homing loose cells), SYL-81 (Swarm, satellites, three phases) SYL-82 (the ending in chunks), SYL-86 (crawling buds) and SYL-87 (the wide Swarm). */
+/** Event-log digests from gigavirus 1befc21, before the fix; the dish rows re-pinned for the SYL-80 Colony (Streamer and Burst), SYL-85 (fewer, faster-homing loose cells), SYL-81 (Swarm, satellites, three phases) SYL-82 (the ending in chunks), SYL-86 (crawling buds), SYL-87 (the wide Swarm) and SYL-90 (Swarms at any range). */
 const GOLDEN = {
   "dish 0": "311:9a2f7d35",
   "cortex 0": "114:114984b9",
@@ -237,7 +237,7 @@ const GOLDEN = {
   "dish 3": "335:e8c3454a",
   "cortex 3": "106:ed076850",
   "cortex feed 3": "362:1e0e274e",
-  "dish 4": "383:27c095ed",
+  "dish 4": "327:73f83468",
   "cortex 4": "119:9c4561a0",
   "cortex feed 4": "362:1e0e274e",
 } satisfies Record<string, string>;
