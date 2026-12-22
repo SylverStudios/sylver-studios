@@ -1449,7 +1449,7 @@ export class ColonyBoss implements ApexBoss {
     const hit = pr * TUNING.capsid.damageHitboxScale;
     const big = this.swarmBig();
     const pitch = big * COLONY.swarmBigSpacing;
-    const half = (this.viewShort() * COLONY.swarmWidth) / 2;
+    const half = (Math.max(COLONY.viewFight, this.viewShort()) * COLONY.swarmWidth) / 2;
     const open = hit + Math.max(COLONY.swarmGapMin, pr * COLONY.swarmGap);
     const d = (host.playerX - sx) * ux + (host.playerY - sy) * uy;
     const out = Math.min(d + COLONY.swarmPast, wallReach(sx, sy, aim, host.arenaR - big));
