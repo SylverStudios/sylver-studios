@@ -87,7 +87,7 @@ export const COLONY = {
   visibleBudget: 1.14,
   heldGap: 0.5,
   viewEntry: 720,
-  viewFight: 1250,
+  viewFight: 1625,
   viewHunt: 875,
   viewRate: 1.2,
   viewExp: 0.75,
@@ -1409,7 +1409,8 @@ export class ColonyBoss implements ApexBoss {
     const d = (host.playerX - sx) * ux + (host.playerY - sy) * uy;
     const out = Math.min(d + COLONY.swarmPast, wallReach(sx, sy, aim, host.arenaR - big));
     const near = open;
-    const far = half - open - big * 2;
+    const rim = half - open - big * 2;
+    const far = Math.min(rim, Math.max(near * 1.25, rim - pitch));
     const across = -host.playerVX * uy + host.playerVY * ux;
     const found: Array<{ warn: number; path: SwarmPath; hint: readonly [number, number] }> = [];
     if (far <= near || d < COLONY.swarmOpen) {

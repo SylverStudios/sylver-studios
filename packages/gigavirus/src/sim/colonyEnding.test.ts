@@ -137,7 +137,7 @@ describe("the Colony: the ending in chunks (SYL-82)", () => {
   });
 
   it("a loose cell going home rejoins whichever chunk it reaches, not only the one nearest the swimmer", () => {
-    const sim = colonySim();
+    const sim = colonySim(5);
     breakHer(sim);
     const p = sim.player;
     const boss = sim.bossCreature()!;

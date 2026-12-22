@@ -580,14 +580,11 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
           .map((x, k) => ({ w: x - lats[k] - front[0].r * 2, at: (x + lats[k]) / 2 }));
         const wide = clear.filter((g) => g.w > reach * 2);
         expect(wide).toHaveLength(1);
-        if (
-          gaps[gaps.length - 1] !== undefined &&
-          Math.abs(gaps[gaps.length - 1] - wide[0].at) < 12
-        ) {
+        if (gaps.length > 0 && Math.abs(gaps.at(-1)! - wide[0].at) < 12) {
           continue;
         }
         gaps.push(wide[0].at);
-        expect(lats[lats.length - 1] - lats[0]).toBeGreaterThan(col(sim).viewShort() * 0.5);
+        expect(lats.at(-1)! - lats[0]).toBeGreaterThan(col(sim).viewShort() * 0.5);
       }
     }
     expect(gaps).toHaveLength(4);
