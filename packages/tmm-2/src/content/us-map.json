@@ -1,6 +1,6 @@
 {
-  "width": 272,
-  "height": 170,
+  "width": 256,
+  "height": 160,
   "states": [
     "Alabama",
     "Alaska",
@@ -57,218 +57,218 @@
   "cities": [
     {
       "name": "Queens, NY",
-      "x": 248,
-      "y": 58,
+      "x": 233,
+      "y": 54,
       "state": 37
     },
     {
       "name": "Cincinnati, OH",
-      "x": 202,
-      "y": 76,
-      "state": 38
+      "x": 190,
+      "y": 72,
+      "state": 31
     },
     {
       "name": "Las Vegas, NV",
-      "x": 58,
-      "y": 88,
+      "x": 55,
+      "y": 82,
       "state": 48
     },
     {
       "name": "Miami, FL",
-      "x": 234,
-      "y": 152,
+      "x": 220,
+      "y": 142,
       "state": 5
     },
     {
       "name": "Chicago, IL",
-      "x": 185,
-      "y": 61,
-      "state": 23
+      "x": 175,
+      "y": 58,
+      "state": 7
     },
     {
       "name": "Dallas, TX",
-      "x": 145,
-      "y": 117,
+      "x": 136,
+      "y": 110,
       "state": 18
     },
     {
       "name": "Los Angeles, CA",
-      "x": 40,
-      "y": 97,
+      "x": 38,
+      "y": 91,
       "state": 26
     },
     {
       "name": "Charlotte, NC",
-      "x": 222,
-      "y": 97,
+      "x": 209,
+      "y": 91,
       "state": 13
     },
     {
       "name": "Denver, CO",
-      "x": 108,
-      "y": 74,
+      "x": 101,
+      "y": 69,
       "state": 4
     },
     {
       "name": "Seattle, WA",
-      "x": 43,
+      "x": 41,
       "y": 13,
       "state": 43
     },
     {
       "name": "New Orleans, LA",
-      "x": 179,
-      "y": 133,
+      "x": 169,
+      "y": 125,
       "state": 50
     },
     {
       "name": "Minneapolis, MN",
-      "x": 160,
-      "y": 44,
+      "x": 151,
+      "y": 41,
       "state": 11
     },
     {
       "name": "Phoenix, AZ",
-      "x": 69,
-      "y": 107,
+      "x": 65,
+      "y": 101,
       "state": 3
     },
     {
       "name": "Kansas City, MO",
-      "x": 155,
-      "y": 79,
+      "x": 146,
+      "y": 75,
       "state": 21
     },
     {
       "name": "Atlanta, GA",
-      "x": 206,
-      "y": 108,
+      "x": 194,
+      "y": 102,
       "state": 6
     },
     {
       "name": "Boise, ID",
-      "x": 62,
-      "y": 43,
+      "x": 59,
+      "y": 40,
       "state": 47
     },
     {
       "name": "Pittsburgh, PA",
-      "x": 221,
-      "y": 65,
+      "x": 208,
+      "y": 61,
       "state": 16
     },
     {
       "name": "Houston, TX",
-      "x": 152,
-      "y": 135,
+      "x": 143,
+      "y": 127,
       "state": 18
     },
     {
       "name": "Salt Lake City, UT",
-      "x": 78,
-      "y": 63,
+      "x": 73,
+      "y": 59,
       "state": 41
     },
     {
       "name": "Omaha, NE",
-      "x": 149,
-      "y": 66,
+      "x": 140,
+      "y": 62,
       "state": 30
     },
     {
       "name": "Bangor, ME",
-      "x": 263,
-      "y": 29,
+      "x": 247,
+      "y": 27,
       "state": 9
     },
     {
       "name": "Nashville, TN",
-      "x": 193,
-      "y": 95,
+      "x": 181,
+      "y": 89,
       "state": 40
     },
     {
       "name": "San Francisco, CA",
-      "x": 27,
-      "y": 70,
+      "x": 26,
+      "y": 66,
       "state": 26
     },
     {
       "name": "Tulsa, OK",
-      "x": 149,
-      "y": 97,
+      "x": 140,
+      "y": 92,
       "state": 15
     },
     {
       "name": "Fargo, ND",
-      "x": 145,
-      "y": 32,
+      "x": 136,
+      "y": 30,
       "state": 14
     },
     {
       "name": "Albuquerque, NM",
-      "x": 97,
-      "y": 101,
+      "x": 92,
+      "y": 95,
       "state": 24
     },
     {
       "name": "Detroit, MI",
-      "x": 204,
-      "y": 56,
+      "x": 192,
+      "y": 52,
       "state": 33
     },
     {
       "name": "Billings, MT",
-      "x": 97,
-      "y": 36,
+      "x": 91,
+      "y": 33,
       "state": 35
     },
     {
       "name": "Tampa, FL",
-      "x": 223,
-      "y": 139,
+      "x": 209,
+      "y": 131,
       "state": 5
     },
     {
       "name": "Little Rock, AR",
-      "x": 167,
-      "y": 106,
+      "x": 157,
+      "y": 99,
       "state": 25
     },
     {
       "name": "Portland, OR",
-      "x": 41,
-      "y": 32,
+      "x": 39,
+      "y": 30,
       "state": 39
     },
     {
       "name": "El Paso, TX",
-      "x": 105,
-      "y": 125,
+      "x": 99,
+      "y": 117,
       "state": 18
     },
     {
       "name": "Cheyenne, WY",
-      "x": 103,
-      "y": 56,
+      "x": 97,
+      "y": 52,
       "state": 19
     },
     {
       "name": "Anchorage, AK",
-      "x": 47,
-      "y": 143,
+      "x": 44,
+      "y": 135,
       "state": 2
     },
     {
       "name": "Honolulu, HI",
-      "x": 96,
-      "y": 150,
+      "x": 89,
+      "y": 141,
       "state": 29
     },
     {
       "name": "Jackson, MS",
-      "x": 181,
-      "y": 118,
+      "x": 170,
+      "y": 110,
       "state": 34
     }
   ]

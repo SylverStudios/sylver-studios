@@ -1,13 +1,11 @@
 import type Phaser from "phaser";
-import { PALETTE } from "../art/art.ts";
+import { FRAME, PALETTE } from "../art/art.ts";
 import mapData from "../content/us-map.json";
 import { DEPTH } from "../juice/juice.ts";
 import type { Juice, Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 
 const { width: W, height: H, cities } = mapData;
-const CLIFF = 3;
-const TRIM = 7;
 
 const channels = (hex: string): [number, number, number] => [
   Number.parseInt(hex.slice(1, 3), 16),
@@ -18,11 +16,13 @@ const channels = (hex: string): [number, number, number] => [
 /** The country, repainted in gold one state at a time as you buy it up. */
 export class UsMap {
   private readonly scene: Phaser.Scene;
-  private readonly sea: Phaser.GameObjects.TileSprite;
+  private readonly sea: Phaser.GameObjects.Rectangle;
   private readonly frame: Phaser.GameObjects.NineSlice;
+  private readonly eagle: Phaser.GameObjects.Image;
   private readonly image: Phaser.GameObjects.Image;
   private readonly title: Phaser.GameObjects.BitmapText;
-  private readonly states: Uint8Array;
+  private readonly states: Uint8ClampedArray;
+  private readonly land: Uint8ClampedArray;
   private readonly texture: Phaser.Textures.CanvasTexture;
   private readonly pins: Array<Phaser.GameObjects.Image> = [];
   private readonly gilded = new Set<number>();
@@ -30,22 +30,15 @@ export class UsMap {
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    this.sea = scene.add.tileSprite(0, 0, 10, 10, "sea").setOrigin(0).setDepth(DEPTH.panel);
+    this.sea = scene.add.rectangle(0, 0, 10, 10, PALETTE.sea).setOrigin(0).setDepth(DEPTH.panel);
     this.frame = scene.add
-      .nineslice(0, 0, "panel", 0, 100, 100, 8, 8, 8, 8)
+      .nineslice(0, 0, "frame", 0, 100, 100, FRAME.corner, FRAME.corner, FRAME.corner, FRAME.corner)
       .setOrigin(0)
-      .setDepth(DEPTH.panel - 1);
-    const scratch = document.createElement("canvas");
-    scratch.width = W;
-    scratch.height = H;
-    const context = scratch.getContext("2d", { willReadFrequently: true })!;
-    const source = scene.textures.get("us-states").getSourceImage();
-    if ("nodeName" in source) {
-      context.drawImage(source, 0, 0);
-    }
-    const pixels = context.getImageData(0, 0, W, H).data;
-    this.states = Uint8Array.from({ length: W * H }, (_, i) => pixels[i * 4]!);
-    this.texture = scene.textures.createCanvas("us-map", W, H + CLIFF)!;
+      .setDepth(DEPTH.frame);
+    this.eagle = scene.add.image(0, 0, "eagle").setOrigin(0.5, 1).setDepth(DEPTH.frame);
+    this.states = this.pixels("us-states");
+    this.land = this.pixels("us-land");
+    this.texture = scene.textures.createCanvas("us-map", W, H)!;
     this.image = scene.add.image(0, 0, "us-map").setOrigin(0).setDepth(DEPTH.map);
     this.title = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5, 0).setDepth(DEPTH.hud);
     this.paint();
@@ -53,15 +46,17 @@ export class UsMap {
 
   place(rect: Rect): void {
     this.frame.setPosition(rect.x, rect.y).setSize(rect.width, rect.height);
-    this.sea
-      .setPosition(rect.x + TRIM, rect.y + TRIM)
-      .setSize(rect.width - TRIM * 2, rect.height - TRIM * 2);
+    const { width, height } = this.scene.scale;
+    this.eagle
+      .setVisible(width >= height)
+      .setPosition(Math.round(rect.x + rect.width / 2), rect.y + FRAME.border + 3);
+    this.sea.setPosition(rect.x + 6, rect.y + 6).setSize(rect.width - 12, rect.height - 12);
     this.origin = {
       x: Math.round(rect.x + (rect.width - W) / 2),
       y: Math.round(rect.y + (rect.height - H) / 2),
     };
     this.image.setPosition(this.origin.x, this.origin.y);
-    this.title.setPosition(rect.x + rect.width / 2, rect.y + 8);
+    this.title.setPosition(rect.x + rect.width * 0.55, rect.y + rect.height - FRAME.border - 11);
     this.pins.forEach((pin, i) => {
       const spot = this.spot(i);
       pin.setPosition(spot.x, spot.y);
@@ -146,39 +141,45 @@ export class UsMap {
     );
   }
 
+  private pixels(key: string): Uint8ClampedArray {
+    const scratch = document.createElement("canvas");
+    scratch.width = W;
+    scratch.height = H;
+    const context = scratch.getContext("2d")!;
+    const source = this.scene.textures.get(key).getSourceImage();
+    if ("nodeName" in source) {
+      context.drawImage(source, 0, 0);
+    }
+    return context.getImageData(0, 0, W, H).data;
+  }
+
+  /** Keeps the painted terrain, and turns its light and shade into gold where states are owned. */
   private paint(): void {
-    const { land, gilded, border, gildedBorder, shore, cliff } = PALETTE.map;
-    const plain = land.map(channels);
-    const gold = gilded.map(channels);
-    const edges = { plain: channels(border), gold: channels(gildedBorder) };
-    const beach = channels(shore);
-    const rock = channels(cliff);
-    const picture = this.texture.context.createImageData(W, H + CLIFF);
-    const at = (x: number, y: number): number =>
-      x < 0 || y < 0 || x >= W || y >= H ? 0 : this.states[y * W + x]!;
-    for (let y = 0; y < H + CLIFF; y++) {
+    const gold = PALETTE.gilding.map(channels);
+    const border = channels(PALETTE.gildedBorder);
+    const picture = this.texture.context.createImageData(W, H);
+    picture.data.set(this.land);
+    const at = (x: number, y: number): number => this.states[(y * W + x) * 4] ?? 0;
+    for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const state = at(x, y);
-        let colour: [number, number, number] | undefined;
-        if (state) {
-          const isGold = this.gilded.has(state);
-          const right = at(x + 1, y);
-          const below = at(x, y + 1);
-          if (!at(x, y - 1) || !at(x - 1, y)) {
-            colour = beach;
-          } else if ((right && right !== state) || (below && below !== state)) {
-            colour = isGold ? edges.gold : edges.plain;
-          } else {
-            const shades = isGold ? gold : plain;
-            const glint = isGold && (x + y) % 11 < 2;
-            colour = glint ? shades[3] : shades[state % 3];
-          }
-        } else if (at(x, y - 1) || at(x, y - 2) || at(x, y - CLIFF)) {
-          colour = rock;
+        if (!this.gilded.has(state)) {
+          continue;
         }
-        if (colour) {
-          picture.data.set([...colour, 255], (y * W + x) * 4);
+        const i = (y * W + x) * 4;
+        if (at(x - 1, y) !== state || at(x, y - 1) !== state) {
+          picture.data.set(border, i);
+          continue;
         }
+        const [red, green, blue] = this.land.subarray(i, i + 3);
+        const light = (red! * 0.3 + green! * 0.59 + blue! * 0.11) / 255;
+        const step = Math.min(gold.length - 1.001, (0.3 + light * 0.95) * (gold.length - 1));
+        const low = gold[Math.floor(step)]!;
+        const high = gold[Math.floor(step) + 1]!;
+        picture.data.set(
+          low.map((channel, c) => channel + (high[c]! - channel) * (step % 1)),
+          i,
+        );
       }
     }
     this.texture.context.putImageData(picture, 0, 0);

@@ -81,5 +81,7 @@ def build(name, file, size, scale=1, outline=1, shadow=0, colours=None):
 
 
 build("label", "Silkscreen-Regular.ttf", 8)
+build("label-plain", "Silkscreen-Regular.ttf", 8, outline=0)
 build("title", "Jersey10-Regular.ttf", 20, shadow=1)
+build("title-plain", "Jersey10-Regular.ttf", 20, outline=0)
 build("cash", "Jersey10-Regular.ttf", 20, scale=2, shadow=2, colours=((255, 247, 170), (240, 160, 20)))

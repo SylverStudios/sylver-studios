@@ -1,51 +1,47 @@
 import type Phaser from "phaser";
-import { DENOMINATIONS } from "../economy/balance.ts";
 
-export interface Sheet {
-  width: number;
-  height: number;
-  frames: number;
-}
-
-/** Every drawn texture in the game, at art-pixel size. Placeholders and final art share these. */
-export const SHEETS = {
-  money: { width: 24, height: 24, frames: DENOMINATIONS.length },
-  trump: { width: 128, height: 160, frames: 10 },
-  teller: { width: 28, height: 34, frames: 2 },
-  tenement: { width: 20, height: 24, frames: 1 },
-  marble: { width: 64, height: 64, frames: 1 },
-  sea: { width: 32, height: 32, frames: 1 },
-  counter: { width: 32, height: 16, frames: 1 },
-  panel: { width: 24, height: 24, frames: 1 },
-  button: { width: 24, height: 24, frames: 3 },
-  toggles: { width: 16, height: 16, frames: 4 },
-} satisfies Record<string, Sheet>;
-export type SheetKey = keyof typeof SHEETS;
-
-export const SHEET_KEYS: ReadonlyArray<SheetKey> = [
-  "money",
-  "trump",
-  "teller",
-  "tenement",
+/** Generated art in public/art, at art-pixel size. Sheets list their frame size. */
+const IMAGES = [
+  "room",
   "marble",
-  "sea",
-  "counter",
-  "panel",
-  "button",
-  "toggles",
+  "frame",
+  "eagle",
+  "plaque",
+  "logo",
+  "logo-small",
+  "us-land",
+  "us-states",
+  "tenement",
+  "tenement-shop",
 ];
-
-/** Sheets that exist as files in public/art. Anything not listed is drawn by placeholders.ts. */
-export const FINAL_ART: ReadonlyArray<SheetKey> = [];
-
-export const TRUMP_FRAMES = {
-  idle: { frames: [0, 1, 2, 3], fps: 4, repeat: -1 },
-  grab: { frames: [4, 5], fps: 14, repeat: 0 },
-  cheer: { frames: [6, 7, 8, 9], fps: 10, repeat: -1 },
+const SHEETS = {
+  trump: { frameWidth: 256, frameHeight: 256 },
+  "trump-small": { frameWidth: 160, frameHeight: 160 },
+  money: { frameWidth: 40, frameHeight: 26 },
+  mint: { frameWidth: 48, frameHeight: 44 },
+  teller: { frameWidth: 56, frameHeight: 56 },
 };
 
+/** Frame corners that keep their shape when a nine-slice stretches, and the border's thickness. */
+export const FRAME = { corner: 20, border: 12 };
+
+export const TRUMP_FRAMES = {
+  idle: { frames: [0, 1, 2, 3, 4, 5], fps: 5, repeat: -1 },
+  grab: { frames: [6, 7, 8, 9], fps: 16, repeat: 0 },
+  cheer: { frames: [10, 11, 12, 13, 14], fps: 10, repeat: -1 },
+};
+
+/** Teller frames from stamp raised to stamp down. */
+export const TELLER_FRAMES = { raised: 0, halfway: 1, down: 2 };
+
 /** Native size of each bitmap font. They are pixel fonts, so other sizes blur the grid. */
-export const FONT_SIZE = { label: 8, title: 20, cash: 40 };
+export const FONT_SIZE = {
+  label: 8,
+  "label-plain": 8,
+  title: 20,
+  "title-plain": 20,
+  cash: 40,
+};
 export type FontKey = keyof typeof FONT_SIZE;
 
 /** Colours the game paints with in code: the map, the text tints and the light show. */
@@ -57,23 +53,24 @@ export const PALETTE = {
   ink: 0x26_0e_14,
   dim: 0xc9_a9_8f,
   rays: 0xff_c8_3a,
-  map: {
-    land: ["#6f8f5a", "#7a9a5f", "#668554", "#83a268"],
-    border: "#4b653f",
-    shore: "#e9d8a6",
-    cliff: "#3a2a24",
-    gilded: ["#f2b632", "#ffc94a", "#e8a724", "#ffd766"],
-    gildedBorder: "#a8690f",
-  },
+  /** Print on marble. */
+  brown: 0x4a_1a_12,
+  crimson: 0xa8_12_1e,
+  forest: 0x1c_6b_2a,
+  faded: 0x4e_3a_36,
+  velvet: 0x3a_0d_16,
+  sea: 0x0f_2c_53,
+  /** The gold a bought state turns, dark to light, and its border. */
+  gilding: ["#5a2c08", "#a8690f", "#e8a724", "#ffd766", "#fff6c8"],
+  gildedBorder: "#6b3a08",
 };
 
 export function preloadArt(scene: Phaser.Scene): void {
-  scene.load.image("us-states", "art/us-states.png");
-  for (const key of FINAL_ART) {
-    scene.load.spritesheet(key, `art/${key}.png`, {
-      frameWidth: SHEETS[key].width,
-      frameHeight: SHEETS[key].height,
-    });
+  for (const key of IMAGES) {
+    scene.load.image(key, `art/${key}.png`);
+  }
+  for (const [key, size] of Object.entries(SHEETS)) {
+    scene.load.spritesheet(key, `art/${key}.png`, size);
   }
   for (const font of Object.keys(FONT_SIZE)) {
     scene.load.bitmapFont(font, `fonts/${font}.png`, `fonts/${font}.xml`);

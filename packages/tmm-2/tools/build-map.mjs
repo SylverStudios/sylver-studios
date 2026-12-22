@@ -5,8 +5,8 @@ import { geoAlbersUsa, geoPath } from "d3-geo";
 import { PNG } from "pngjs";
 import { feature } from "topojson-client";
 
-const WIDTH = 272;
-const HEIGHT = 170;
+const WIDTH = 256;
+const HEIGHT = 160;
 
 const CITIES = [
   ["Queens", "NY", -73.8, 40.7],

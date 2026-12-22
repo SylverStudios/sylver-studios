@@ -1,6 +1,6 @@
 import Phaser from "phaser";
-import { FONT_SIZE, PALETTE, preloadArt } from "../art/art.ts";
-import { drawPlaceholders } from "../art/placeholders.ts";
+import { PALETTE, preloadArt } from "../art/art.ts";
+import { drawInterface } from "../art/drawn.ts";
 import { AudioDirector } from "../audio/director.ts";
 import { newsForSlice, readBank } from "../content/news.ts";
 import { DENOMINATIONS, PROPERTIES, TELLER } from "../economy/balance.ts";
@@ -63,7 +63,7 @@ export class GameScene extends Phaser.Scene {
   private tellerButton!: ShopButton;
   private tenementButton!: ShopButton;
   private sealed!: Phaser.GameObjects.BitmapText;
-  private logo!: Phaser.GameObjects.BitmapText;
+  private logo!: Phaser.GameObjects.Image;
   private soundToggle!: Phaser.GameObjects.Image;
   private musicToggle!: Phaser.GameObjects.Image;
   private sinceClick = 0;
@@ -81,7 +81,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    drawPlaceholders(this);
+    drawInterface(this);
     const offline = this.session.load();
     this.audio = new AudioDirector(this);
     this.juice = new Juice(this);
@@ -90,7 +90,7 @@ export class GameScene extends Phaser.Scene {
       this.audio.play("coin-land", 0.22, 0.95 + this.trump.excitement * 0.4);
     };
     this.backdrop = this.add
-      .tileSprite(-20, -20, 10, 10, "marble")
+      .tileSprite(-20, -20, 10, 10, "room")
       .setOrigin(0)
       .setDepth(DEPTH.backdrop);
     this.trump = new Trump(this);
@@ -147,7 +147,7 @@ export class GameScene extends Phaser.Scene {
 
   private createButtons(): void {
     this.mintButton = new ShopButton(this, this.audio, {
-      icon: "money",
+      icon: "mint",
       key: "M",
       buy: () => this.upgradeMint(),
     });
@@ -157,7 +157,7 @@ export class GameScene extends Phaser.Scene {
       buy: () => this.hireTeller(),
     });
     this.tenementButton = new ShopButton(this, this.audio, {
-      icon: "tenement",
+      icon: "tenement-shop",
       key: PROPERTIES.tenement.hotkey,
       buy: () => this.buyTenement(),
     });
@@ -166,12 +166,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setTint(PALETTE.dim)
       .setDepth(DEPTH.hud);
-    this.logo = this.add
-      .bitmapText(0, 0, "title", "TRUMP MONEY\nMAKER 2", FONT_SIZE.title, 1)
-      .setOrigin(0.5, 1)
-      .setLineSpacing(-5)
-      .setTint(PALETTE.gold)
-      .setDepth(DEPTH.hud);
+    this.logo = this.add.image(0, 0, "logo-small").setOrigin(0.5, 1).setDepth(DEPTH.hud);
     const toggle = (base: number, isOn: () => boolean, flip: () => void) => {
       const image = this.add
         .image(0, 0, "toggles", base + (isOn() ? 0 : 1))
@@ -200,22 +195,24 @@ export class GameScene extends Phaser.Scene {
   private place(): void {
     const { width, height } = this.scale;
     const spots = layout(width, height);
-    this.backdrop.setSize(width + 40, height + 40);
+    this.backdrop
+      .setSize(width + 40, height + 40)
+      .setTilePosition(Math.round((640 - width) / 2) - 20, -20);
     this.trump.place(spots.trump);
     this.cash.place(spots.cash);
     this.map.place(spots.map);
-    this.tellers.place(spots.tellers);
+    this.tellers.place(spots.tellers, spots.staffFrom);
     this.ticker.place(spots.ticker);
     this.letter.place(width, height);
     const { shop } = spots;
     const gap = 3;
-    const roomy = shop.height > 220;
-    const tall = Math.min(66, Math.floor((shop.height - (roomy ? 34 : 0)) / 3) - gap);
+    const roomy = shop.height > 250;
+    const tall = Math.min(62, Math.floor((shop.height - (roomy ? 88 : 0)) / 3) - gap);
     [this.mintButton, this.tellerButton, this.tenementButton].forEach((button, i) =>
       button.place({ x: shop.x, y: shop.y + i * (tall + gap), width: shop.width, height: tall }),
     );
     this.sealed
-      .setPosition(shop.x + shop.width / 2, shop.y + 3 * (tall + gap) + 14)
+      .setPosition(shop.x + shop.width / 2, shop.y + 3 * (tall + gap) + 11)
       .setVisible(roomy);
     this.logo.setPosition(shop.x + shop.width / 2, shop.y + shop.height - 2).setVisible(roomy);
     this.soundToggle.setPosition(spots.toggles.x, spots.toggles.y);
@@ -262,7 +259,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.letter.show(
       {
-        title: "TRUMP MONEY MAKER 2",
+        title: "",
         amount: this.session.returning ? money(this.session.state.cash) : "$413,000,000",
         body: this.session.returning
           ? "Right where you left it. The accountants checked."
@@ -308,6 +305,8 @@ export class GameScene extends Phaser.Scene {
       frame: state.mintTier,
       count: 2 + Math.round(excitement * 3),
       power: 1.05 + excitement * 0.45,
+      spread: 1.5,
+      behind: true,
       target: this.cash.point,
     });
     this.juice.words(x + (Math.random() - 0.5) * 76, y - 20, `+${shortMoney(perClick)}`, {
@@ -450,7 +449,8 @@ export class GameScene extends Phaser.Scene {
     this.tellerButton.show({
       title: "Hire Teller",
       price: shortMoney(wage),
-      detail: `OWN ${state.tellers}  +${rate(tellerClick / TELLER.secondsPerClick)}`,
+      detail: `+${rate(tellerClick / TELLER.secondsPerClick)}`,
+      owned: state.tellers,
       progress: state.cash / wage,
       ready: canAfford(state, wage),
       frame: 0,
@@ -460,7 +460,8 @@ export class GameScene extends Phaser.Scene {
     this.tenementButton.show({
       title: def.name,
       price: shortMoney(price),
-      detail: `OWN ${state.properties.tenement.owned}  +${rate(def.baseIncome)}`,
+      detail: `+${rate(def.baseIncome)}`,
+      owned: state.properties.tenement.owned,
       progress: state.cash / price,
       ready: canAfford(state, price),
       frame: 0,

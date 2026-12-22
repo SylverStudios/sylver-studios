@@ -6,10 +6,14 @@ export const DEPTH = {
   backdrop: 0,
   rays: 5,
   trump: 10,
-  rain: 15,
+  rain: 8,
   panel: 20,
   map: 22,
+  frame: 23,
   pins: 24,
+  trumpInFront: 26,
+  tellers: 27,
+  counter: 28,
   hud: 30,
   money: 40,
   words: 45,
@@ -43,6 +47,8 @@ export interface BurstOptions {
   power?: number;
   target?: Point | null;
   spread?: number;
+  /** Sends most of it up from behind Trump, so it never buries his face. */
+  behind?: boolean;
 }
 
 /** Everything that makes a hit feel like a hit: money physics, words, shake, flash and hit-pause. */
@@ -99,7 +105,7 @@ export class Juice {
   }
 
   burst(x: number, y: number, options: BurstOptions): void {
-    const { frame, count, power = 1, target = null, spread = 1 } = options;
+    const { frame, count, power = 1, target = null, spread = 1, behind = false } = options;
     for (let i = 0; i < count; i++) {
       const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9 * spread;
       const speed = (130 + Math.random() * 190) * power;
@@ -108,6 +114,7 @@ export class Juice {
         vy: Math.sin(angle) * speed,
         homeAt: target ? 0.35 + Math.random() * 0.3 : Infinity,
         target,
+        behind: behind && i > 0,
       });
     }
   }
@@ -131,7 +138,7 @@ export class Juice {
         vy: 20 + Math.random() * 80,
         homeAt: Infinity,
         target: null,
-        falling: true,
+        behind: true,
       });
     }
   }
@@ -211,14 +218,14 @@ export class Juice {
     x: number,
     y: number,
     frame: number,
-    motion: Pick<Chip, "vx" | "vy" | "homeAt" | "target"> & { falling?: boolean },
+    motion: Pick<Chip, "vx" | "vy" | "homeAt" | "target"> & { behind?: boolean },
   ): void {
     if (this.chips.length >= MAX_MONEY) {
       return;
     }
     const image = this.spare.pop() ?? this.scene.add.image(0, 0, "money");
     image
-      .setDepth(motion.falling ? DEPTH.rain : DEPTH.money)
+      .setDepth(motion.behind ? DEPTH.rain : DEPTH.money)
       .setFrame(frame)
       .setPosition(x, y)
       .setScale(1)
@@ -244,6 +251,7 @@ export class Juice {
       chip.age += dt;
       let done = image.y > floor;
       if (target && chip.age > chip.homeAt) {
+        image.setDepth(DEPTH.money);
         const dx = target.x - image.x;
         const dy = target.y - image.y;
         const far = Math.hypot(dx, dy) || 1;

@@ -8,6 +8,7 @@ import type { Rect } from "../layout.ts";
 
 /** The big number. Rolls toward the real balance and jumps when money lands on it. */
 export class CashReadout {
+  private readonly plaque: Phaser.GameObjects.NineSlice;
   private readonly text: Phaser.GameObjects.BitmapText;
   private readonly rate: Phaser.GameObjects.BitmapText;
   private readonly bump = new Spring(1, 560, 16);
@@ -16,12 +17,16 @@ export class CashReadout {
   private room = 100;
 
   constructor(scene: Phaser.Scene) {
+    this.plaque = scene.add
+      .nineslice(0, 0, "plaque", 0, 200, 56, 26, 26, 25, 25)
+      .setOrigin(0)
+      .setDepth(DEPTH.hud);
     this.text = scene.add.bitmapText(0, 0, "cash", "").setOrigin(0.5).setDepth(DEPTH.hud);
     this.rate = scene.add
-      .bitmapText(0, 0, "label", "")
+      .bitmapText(0, 0, "label-plain", "")
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
-      .setTint(PALETTE.green);
+      .setTint(PALETTE.forest);
   }
 
   get point(): Point {
@@ -29,9 +34,13 @@ export class CashReadout {
   }
 
   place(rect: Rect): void {
-    this.room = rect.width - 12;
-    this.text.setPosition(Math.round(rect.x + rect.width / 2), rect.y + 20);
-    this.rate.setPosition(this.text.x, rect.y + 45);
+    const width = Math.min(rect.width - 8, 260);
+    this.room = width - 44;
+    this.plaque
+      .setPosition(Math.round(rect.x + (rect.width - width) / 2), rect.y)
+      .setSize(width, 56);
+    this.text.setPosition(Math.round(rect.x + rect.width / 2), rect.y + 19);
+    this.rate.setPosition(this.text.x, rect.y + 39);
   }
 
   snap(cash: number): void {

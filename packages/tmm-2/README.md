@@ -16,11 +16,12 @@ Keys: Space clicks, `M` mints, `T` hires, `1` buys a tenement. Hold a shop butto
 - `src/session.ts` connects the economy to the clock and `localStorage`.
 - `src/scenes/game.ts` turns actions into spectacle. The effects are in `src/juice`, the pieces of the screen in `src/ui`.
 - `src/display.ts` sets the internal resolution, which is the size of an art pixel.
-- `src/art/art.ts` lists every texture and its size. A sheet named in `FINAL_ART` loads from `public/art`; the rest are drawn by `placeholders.ts`.
+- `src/art/art.ts` lists every texture in `public/art` with its frame size, Trump's animations and the shared colours. `src/art/drawn.ts` draws the button rims, toggles and counter edge in code, because they have to meet the pixel grid exactly.
 - `src/content/news.ts` picks what the ticker runs from `public/content/news-bank.json`, 585 real quotes and headlines tagged by era and topic. Everything on the ticker is real and sourced. An entry's `note` is our commentary, never a quote. An excerpt whose cut end is unknown stays off the ticker until `CUT_AT_END` or its text says where the ellipsis goes.
 
 ## Generated assets
 
 - `node tools/build-map.mjs` redraws the state map and city list from Census shapes.
 - `python3 tools/build-fonts.py` rebuilds the bitmap fonts from the OFL fonts in `tools/fonts`.
+- `public/art` was made with Retro Diffusion (`rd_core__painterly` for Trump, the frame and the map, `rd_lite__painterly` for small props), then cut out, shrunk and packed into sheets. Trump comes in two sizes: `trump` for wide screens and `trump-small` for phones. The land in `us-land.png` is painted over the shapes from `build-map.mjs`, so changing the map size means repainting it.
 - Sound effects (`eleven_text_to_sound_v3`) and music (`eleven_music_v2_5`) in `public/audio` were made with ElevenLabs, then trimmed, levelled and, for music, crossfaded into loops.

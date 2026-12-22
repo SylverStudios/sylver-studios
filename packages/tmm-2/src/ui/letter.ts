@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { FRAME, PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 
 /** A framed card over a dimmed screen that waits for one tap anywhere. */
@@ -6,6 +7,8 @@ export class Letter {
   private readonly scene: Phaser.Scene;
   private readonly root: Phaser.GameObjects.Container;
   private readonly shade: Phaser.GameObjects.Rectangle;
+  private readonly velvet: Phaser.GameObjects.Rectangle;
+  private readonly logo: Phaser.GameObjects.Image;
   private readonly card: Phaser.GameObjects.NineSlice;
   private readonly title: Phaser.GameObjects.BitmapText;
   private readonly amount: Phaser.GameObjects.BitmapText;
@@ -16,7 +19,10 @@ export class Letter {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     this.shade = scene.add.rectangle(0, 0, 10, 10, 0x12_06_0a, 0.78).setInteractive();
-    this.card = scene.add.nineslice(0, 0, "panel", 0, 264, 184, 8, 8, 8, 8);
+    this.velvet = scene.add.rectangle(0, 0, 262, 182, PALETTE.velvet);
+    this.logo = scene.add.image(0, -84, "logo");
+    const { corner } = FRAME;
+    this.card = scene.add.nineslice(0, 0, "frame", 0, 276, 196, corner, corner, corner, corner);
     this.title = scene.add.bitmapText(0, -70, "title", "").setOrigin(0.5).setTint(0xff_d5_4a);
     this.amount = scene.add.bitmapText(0, -40, "cash", "").setOrigin(0.5);
     this.body = scene.add
@@ -26,7 +32,16 @@ export class Letter {
       .setCenterAlign();
     this.action = scene.add.bitmapText(0, 70, "title", "").setOrigin(0.5).setTint(0x8d_ff_7a);
     this.root = scene.add
-      .container(0, 0, [this.shade, this.card, this.title, this.amount, this.body, this.action])
+      .container(0, 0, [
+        this.shade,
+        this.velvet,
+        this.card,
+        this.logo,
+        this.title,
+        this.amount,
+        this.body,
+        this.action,
+      ])
       .setDepth(DEPTH.overlay)
       .setVisible(false);
     this.shade.on("pointerdown", () => this.dismiss());
@@ -46,10 +61,15 @@ export class Letter {
     copy: { title: string; amount: string; body: string; action: string },
     onClose: () => void,
   ): void {
+    const branded = copy.title === "";
+    this.logo.setVisible(branded);
+    this.amount.setY(branded ? -16 : -40);
+    this.body.setY(branded ? 3 : -14);
+    this.action.setY(branded ? 73 : 70);
     this.title.setText(copy.title);
     this.amount.setText(copy.amount).setScale(1);
-    this.amount.setScale(Math.min(1, 246 / this.amount.width));
-    this.body.setText(copy.body).setMaxWidth(236);
+    this.amount.setScale(Math.min(1, 230 / this.amount.width));
+    this.body.setText(copy.body).setMaxWidth(232);
     this.action.setText(copy.action);
     this.close = onClose;
     this.root.setVisible(true);
