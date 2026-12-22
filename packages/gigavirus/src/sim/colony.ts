@@ -121,7 +121,7 @@ export const COLONY = {
   /** It opens from her side to full width over this distance, starting at this share of its width. */
   swarmOpen: 320,
   swarmTight: 0.3,
-  /** It goes on this far past where the swimmer was when the warning began, then turns for home. */
+  /** It goes on this far past where the swimmer was when the warning began, then turns for home; past the Streamer's range it goes on to the wall. */
   swarmPast: 450,
   /** Big cell radius as a share of the swimmer's entry radius, and their spacing in radii. */
   swarmBig: 0.8,
@@ -133,6 +133,8 @@ export const COLONY = {
   swarmTrail: 6,
   /** Tail cells of a Swarm sent past the Streamer's range: keeping far away is a poorer place to eat. */
   swarmFarTrail: 3,
+  /** Out of his sight, a far front slides toward a swimmer who moves this many times as fast as he swims. */
+  swarmFollow: 2,
   /** Distance from the front to the first small cell behind the gap, and small cell spacing in diameters. */
   swarmTrailGap: 120,
   swarmTrailSpacing: 2,
@@ -257,6 +259,8 @@ interface SwarmPath {
   rim: number;
   /** Whether her warning was in the swimmer's view when it began. */
   seen: boolean;
+  /** A front sent from past the Streamer's range that still slides with the swimmer, until it comes into his view. */
+  follow: boolean;
 }
 
 /** Where a swarm cell `lat` across the front is once it has flown `s` units; (hx, hy) is her rim now. */
@@ -1001,7 +1005,7 @@ export class ColonyBoss implements ApexBoss {
     }
     this.cooling.length = keep;
     for (const a of this.attacks.slice()) {
-      this.advance(host, c, a);
+      this.advance(host, c, a, dt);
     }
     this.stepSatellites(host, c, dt);
     if (t >= this.nextAt && this.attacks.length < this.cap()) {
@@ -1018,9 +1022,12 @@ export class ColonyBoss implements ApexBoss {
     return a.kind === "satellite" ? a.sat : c.id;
   }
 
-  private advance(host: BossHost, c: Creature, a: Attack): void {
+  private advance(host: BossHost, c: Creature, a: Attack, dt: number): void {
     const t = host.time;
     const el = t - a.at;
+    if (a.sw?.follow) {
+      this.follow(host, a.sw, a.phase === "warn" ? 0 : el * a.sw.speed, dt);
+    }
     if (a.phase === "warn") {
       if (a.kind === "burst") {
         a.x0 = c.x + a.ox;
@@ -1452,7 +1459,8 @@ export class ColonyBoss implements ApexBoss {
     const half = (Math.max(COLONY.viewFight, this.viewShort()) * COLONY.swarmWidth) / 2;
     const open = hit + Math.max(COLONY.swarmGapMin, pr * COLONY.swarmGap);
     const d = (host.playerX - sx) * ux + (host.playerY - sy) * uy;
-    const out = Math.min(d + COLONY.swarmPast, wallReach(sx, sy, aim, host.arenaR - big));
+    const wall = wallReach(sx, sy, aim, host.arenaR - big);
+    const out = this.far ? wall : Math.min(d + COLONY.swarmPast, wall);
     const near = open;
     const rim = half - open - big * 2;
     const far = Math.min(rim, Math.max(near * 1.25, rim - pitch));
@@ -1480,6 +1488,7 @@ export class ColonyBoss implements ApexBoss {
           half,
           rim: host.arenaR,
           seen,
+          follow: this.far && !seen,
         };
         const qx = sx - uy * gap;
         const qy = sy + ux * gap;
@@ -1508,6 +1517,45 @@ export class ColonyBoss implements ApexBoss {
       }
     }
     return found;
+  }
+
+  /**
+   * Slides a far front that has flown `flown` units sideways with the swimmer. It holds its line for good
+   * just before any of it comes into his view, or sooner if he needs the time to reach the gap.
+   */
+  private follow(host: BossHost, sw: SwarmPath, flown: number, dt: number): void {
+    const top = Math.max(1, host.playerSwimSpeed);
+    const hit = host.playerR * TUNING.capsid.damageHitboxScale;
+    const big = this.swarmBig();
+    const open = hit + Math.max(COLONY.swarmGapMin, host.playerR * COLONY.swarmGap);
+    const need = Math.max(0, Math.abs(sw.gap) - (open - hit - COLONY.burstMargin));
+    const time = need / top + COLONY.escapeCoast + COLONY.burstReact + COLONY.burstSpinUp;
+    const px = host.playerX - sw.x0;
+    const py = host.playerY - sw.y0;
+    const d = px * sw.ux + py * sw.uy;
+    const pad = big + (sw.speed + top * COLONY.swarmFollow) * dt * 3;
+    const v = host.view;
+    const near = sw.cells.some((lat) => {
+      const p = swarmAt(sw, flown, lat, sw.x0, sw.y0);
+      return p.x > v.x - pad && p.x < v.x + v.w + pad && p.y > v.y - pad && p.y < v.y + v.h + pad;
+    });
+    if (near || d - flown < sw.speed * time + big + hit) {
+      sw.follow = false;
+      return;
+    }
+    const step = top * COLONY.swarmFollow * dt;
+    const lat = clamp(-px * sw.uy + py * sw.ux, -step, step);
+    const x = sw.x0 - sw.uy * lat;
+    const y = sw.y0 + sw.ux * lat;
+    const qx = x - sw.uy * sw.gap;
+    const qy = y + sw.ux * sw.gap;
+    const aim = Math.atan2(sw.uy, sw.ux);
+    const short = d - wallReach(qx, qy, aim, host.arenaR - host.playerR);
+    if (len(qx, qy) < host.arenaR && short < need) {
+      sw.x0 = x;
+      sw.y0 = y;
+      sw.out = wallReach(x, y, aim, host.arenaR - big);
+    }
   }
 
   /** A swarm's small cells leave her one by one behind its gap. */
