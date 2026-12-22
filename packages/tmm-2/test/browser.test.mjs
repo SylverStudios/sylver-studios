@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -34,7 +35,9 @@ before(async () => {
   await once(server.listen(0, "127.0.0.1"), "listening");
   url = `http://127.0.0.1:${server.address().port}/`;
   browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_BIN || "chromium",
+    executablePath: execFileSync("which", [process.env.CHROMIUM_BIN || "chromium"], {
+      encoding: "utf8",
+    }).trim(),
     args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
   });
 });
