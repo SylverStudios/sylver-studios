@@ -643,7 +643,7 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
     expect(col(sim).partsLeft()).toBe(COLONY.chunks);
   });
 
-  it("widens the fight camera from 720 to 1,250, keeps the growing swimmer inside it, and returns to 875 for the Hunt", () => {
+  it("widens the fight camera from 720 to 1,625, keeps the growing swimmer inside it, and returns to 875 for the Hunt", () => {
     const sim = colonySim();
     sim.godMode = true;
     const c = col(sim);
@@ -651,7 +651,8 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
     expect(c.viewShort()).toBeLessThan(760);
     fightOn(sim);
     stepN(sim, 300);
-    expect(c.viewShort()).toBeGreaterThan(1200);
+    expect(c.viewShort()).toBeGreaterThan(1560);
+    expect(c.viewShort()).toBeLessThanOrEqual(COLONY.viewFight);
     expect(c.meterSpan()).toBeCloseTo((1.08 * COLONY.radius) / (TUNING.criticalRadius + 0.5), 6);
     sim.setPlayerRadius(200);
     stepN(sim, 1);
