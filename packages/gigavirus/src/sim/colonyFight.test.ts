@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { AttackLedger } from "../game/telemetry/attacks.ts";
+import type { EventFields, EventName } from "../game/telemetry/schema.ts";
 import { COLONY, colonyFocus, colonyOf } from "./colony.ts";
 import { viewFor } from "./bot.ts";
 import type { ColonyBoss } from "./colony.ts";
@@ -87,8 +88,17 @@ function fightOn(sim: Sim): void {
   }
 }
 
-function face(a: number): { moveX: number; moveY: number; lunge: boolean } {
+function face(a: number) {
   return { moveX: Math.cos(a), moveY: Math.sin(a), lunge: false };
+}
+
+interface Row<K extends EventName> {
+  kind: K;
+  fields: EventFields[K];
+}
+
+function isAttack(row: Row<EventName>): row is Row<"attack"> {
+  return row.kind === "attack";
 }
 
 function mean(a: Array<number>): number {
@@ -96,7 +106,7 @@ function mean(a: Array<number>): number {
 }
 
 /** Phone swimmer at the dish wall: idle to her first warning, wait 0.4 s, then hold one heading. */
-function wallAttempt(heading: number): { hit: boolean; burst: boolean } {
+function wallAttempt(heading: number) {
   const sim = new Sim({ seed: 3, stageId: "dish" });
   sim.setTouchInput(true);
   sim.clearCreatures();
@@ -678,10 +688,13 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
   });
 
   it("names Streamer and Burst in the attack record and credits their hits to them, not her body", () => {
-    const rec: Array<{ kind: string; fields: Record<string, unknown> }> = [];
-    const ledger = new AttackLedger((kind, fields) =>
-      rec.push({ kind, fields: Object.fromEntries(Object.entries(fields)) }),
-    );
+    const done: Array<EventFields["attack"]> = [];
+    const ledger = new AttackLedger((kind, fields) => {
+      const row = { kind, fields: { ...fields } };
+      if (isAttack(row)) {
+        done.push(row.fields);
+      }
+    });
     const sim = colonySim();
     fightOn(sim);
     const boss = sim.bossCreature()!;
@@ -717,7 +730,6 @@ describe("the Colony: fixed size, Streamer and Burst (SYL-80)", () => {
       );
     }
     expect(ended).toBe(true);
-    const done = rec.filter((r) => r.kind === "attack").map((r) => r.fields);
     expect(done.some((f) => f.kind === "streamer" && f.out === "hit" && f.actor === "colony")).toBe(
       true,
     );

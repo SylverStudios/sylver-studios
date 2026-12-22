@@ -89,7 +89,7 @@ function disc(r: number, from: number): EscapeDanger {
 }
 
 /** Holds the swimmer just smaller than a satellite, beside it, through its pop; at `biteAt` steps after the swell begins he bites a cell that outgrows it. */
-function satelliteBite(biteAt: number): { ev: Array<SimEvent>; hitAt: number } {
+function satelliteBite(biteAt: number) {
   const sim = colonySim();
   sim.godMode = true;
   fightOn(sim);
