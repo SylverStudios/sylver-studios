@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { COLONY, colonyOf } from "./colony.ts";
+import { COLONY, colonyFocus, colonyOf } from "./colony.ts";
 import type { ColonyBoss, ColonySatelliteView } from "./colony.ts";
 import { canEscape } from "./colonyEscape.ts";
 import type { EscapeDanger } from "./colonyEscape.ts";
@@ -678,6 +678,13 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
           expect([...kinds], at).toEqual(["swarm"]);
         }
       }
+    }
+  });
+
+  it("keeps the swimmer well inside the view however far she is", () => {
+    for (let d = 0; d <= 3800; d += 100) {
+      const k = colonyFocus(d, 0, 0, 0, COLONY.radius, COLONY.viewFight);
+      expect(k * d).toBeLessThanOrEqual(COLONY.viewFight * 0.3 + 1e-6);
     }
   });
 

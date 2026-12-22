@@ -2282,7 +2282,8 @@ export function colonyFocus(
   short: number,
 ): number {
   const d = len(bx - px, by - py);
-  return 0.3 * clamp01((d + 0.4 * br - 0.45 * short) / (0.5 * short));
+  const pull = 0.3 * clamp01((d + 0.4 * br - 0.45 * short) / (0.5 * short));
+  return Math.min(pull, (0.3 * short) / Math.max(1, d));
 }
 
 /** Bearing difference helper for drawing: how far angle a sits from b, in [0, pi]. */
