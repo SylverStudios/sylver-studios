@@ -2,9 +2,10 @@ import type { PropertyId } from "./economy/balance.ts";
 import {
   advance,
   buyProperty,
-  buyTeller,
   click,
   createGame,
+  fire,
+  hire,
   upgradeMint,
 } from "./economy/economy.ts";
 import type { GameState } from "./economy/economy.ts";
@@ -65,8 +66,12 @@ export class Session {
     this.state = click(this.state);
   }
 
-  buyTeller(): boolean {
-    return this.commit(buyTeller(this.state));
+  hire(id: string): boolean {
+    return this.commit(hire(this.state, id));
+  }
+
+  fire(id: string): boolean {
+    return this.commit(fire(this.state, id));
   }
 
   upgradeMint(): boolean {

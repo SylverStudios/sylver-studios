@@ -5,8 +5,10 @@ export const SOUNDS = [
   "click-coin",
   "click-bill",
   "coin-land",
-  "teller-stamp",
-  "buy-teller",
+  "withdrawal",
+  "hire",
+  "raise",
+  "fired",
   "mint-upgrade",
   "buy-property",
   "build-thud",
@@ -21,6 +23,13 @@ export const SOUNDS = [
   "whoosh",
 ] as const;
 export type SoundKey = (typeof SOUNDS)[number];
+/**
+ * Real recordings of Trump, as files in public/audio. A line with no file yet is
+ * silent, so a clip goes live by adding it here.
+ */
+const VOICE_CLIPS: Partial<Record<"youre-fired", string>> = {};
+type VoiceKey = keyof typeof VOICE_CLIPS;
+
 type MusicKey = "music-march" | "music-lounge";
 
 type Track = Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound | Phaser.Sound.NoAudioSound;
@@ -33,7 +42,7 @@ const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
   "click-coin": 35,
   "click-bill": 35,
   "coin-land": 45,
-  "teller-stamp": 120,
+  withdrawal: 120,
   rent: 150,
   "ui-hover": 60,
 };
@@ -61,6 +70,9 @@ export class AudioDirector {
     for (const key of [...SOUNDS, "music-march", "music-lounge"]) {
       scene.load.audio(key, `audio/${key}.mp3`);
     }
+    for (const [key, file] of Object.entries(VOICE_CLIPS)) {
+      scene.load.audio(`voice-${key}`, `audio/${file}`);
+    }
   }
 
   play(key: SoundKey, volume = 1, rate = 1): void {
@@ -73,6 +85,13 @@ export class AudioDirector {
     }
     this.lastPlayed.set(key, now);
     this.scene.sound.play(key, { volume, rate: rate * (0.97 + Math.random() * 0.06) });
+  }
+
+  /** Trump says it, if there is a recording of him saying it. */
+  speak(key: VoiceKey): void {
+    if (this.soundOn && VOICE_CLIPS[key]) {
+      this.scene.sound.play(`voice-${key}`);
+    }
   }
 
   /** Drops the music under a big moment. */

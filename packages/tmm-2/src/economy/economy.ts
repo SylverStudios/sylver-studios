@@ -1,7 +1,9 @@
-import { DENOMINATIONS, PROPERTIES, TELLER } from "./balance.ts";
+import { DENOMINATIONS, PROPERTIES } from "./balance.ts";
 import type { Denomination, PropertyDef, PropertyId } from "./balance.ts";
+import { GRUDGE, PEOPLE, person, SECONDS_PER_WITHDRAWAL, SEVERANCE_SHARE } from "./cabinet.ts";
+import { stateOfBuilding } from "./territory.ts";
 
-export type EffectTarget = "click" | "teller" | "property" | "all" | PropertyId;
+export type EffectTarget = "click" | "withdrawal" | "property" | "all" | PropertyId;
 
 /** A multiplier on some income. Permanent ones have `secondsLeft: null`. */
 export interface Effect {
@@ -16,20 +18,31 @@ export interface PropertyState {
   revenue: number;
 }
 
+export interface Member {
+  /** Zero when out of office. */
+  level: number;
+  /** What they have made you since they were hired. */
+  earned: number;
+  firings: number;
+}
+
 export interface GameState {
   cash: number;
   lifetimeEarned: number;
   clicks: number;
   mintTier: number;
-  tellers: number;
+  /** By person id. Someone you never hired may be missing. */
+  cabinet: Readonly<Record<string, Member>>;
   properties: Record<PropertyId, PropertyState>;
+  /** Names of the states that have turned gold, in order. */
+  gilded: ReadonlyArray<string>;
   effects: ReadonlyArray<Effect>;
 }
 
 export interface Rates {
   perClick: number;
-  tellerClick: number;
-  tellers: number;
+  /** What one withdrawal by the Cabinet brings in. */
+  withdrawal: number;
   properties: Record<PropertyId, number>;
   perSecond: number;
 }
@@ -40,8 +53,9 @@ export function createGame(): GameState {
     lifetimeEarned: 0,
     clicks: 0,
     mintTier: 0,
-    tellers: 0,
+    cabinet: {},
     properties: mapProperties(() => ({ owned: 0, revenue: 0 })),
+    gilded: [],
     effects: [],
   };
 }
@@ -59,33 +73,62 @@ export function nextDenomination(state: GameState): Denomination | null {
   return DENOMINATIONS[state.mintTier + 1] ?? null;
 }
 
+export function member(state: GameState, id: string): Member {
+  return state.cabinet[id] ?? { level: 0, earned: 0, firings: 0 };
+}
+
+function withMember(state: GameState, id: string, patch: Partial<Member>): GameState {
+  return { ...state, cabinet: { ...state.cabinet, [id]: { ...member(state, id), ...patch } } };
+}
+
 function multiplier(state: GameState, ...targets: Array<EffectTarget>): number {
-  return state.effects
-    .filter((effect) => effect.target === "all" || targets.includes(effect.target))
+  const applies = (target: EffectTarget): boolean => target === "all" || targets.includes(target);
+  const effects = state.effects
+    .filter((effect) => applies(effect.target))
     .reduce((product, effect) => product * effect.multiplier, 1);
+  return PEOPLE.reduce(
+    (product, { id, job }) =>
+      job.kind === "boost" && applies(job.target)
+        ? product * (1 + job.perLevel * member(state, id).level)
+        : product,
+    effects,
+  );
 }
 
 export function rates(state: GameState): Rates {
   const face = denomination(state).value;
-  const tellerClick = face * multiplier(state, "teller");
-  const tellers = (state.tellers * tellerClick) / TELLER.secondsPerClick;
+  const hands = PEOPLE.filter(({ job }) => job.kind === "withdraw").reduce(
+    (sum, { id }) => sum + member(state, id).level,
+    0,
+  );
+  const withdrawal = hands * face * multiplier(state, "withdrawal");
   const properties = mapProperties(
     (def) =>
       state.properties[def.id].owned * def.baseIncome * multiplier(state, "property", def.id),
   );
   return {
     perClick: face * multiplier(state, "click"),
-    tellerClick,
-    tellers,
+    withdrawal,
     properties,
-    perSecond: tellers + Object.values(properties).reduce((sum, income) => sum + income, 0),
+    perSecond: Object.values(properties).reduce(
+      (sum, income) => sum + income,
+      withdrawal / SECONDS_PER_WITHDRAWAL,
+    ),
   };
 }
 
 const toCents = (amount: number): number => Math.round(amount * 100) / 100;
 
-export function tellerPrice(state: GameState): number {
-  return toCents(TELLER.basePrice * TELLER.priceRatio ** state.tellers);
+/** The price to hire someone, or to take them up a level once they are in. */
+export function personPrice(state: GameState, id: string): number {
+  const { basePrice, priceRatio } = person(id);
+  const { level, firings } = member(state, id);
+  return toCents(basePrice * priceRatio ** level * GRUDGE ** firings);
+}
+
+/** The burst of cash that firing someone pays right now. */
+export function severance(state: GameState, id: string): number {
+  return member(state, id).earned * SEVERANCE_SHARE;
 }
 
 export function propertyPrice(state: GameState, id: PropertyId): number {
@@ -110,14 +153,41 @@ function spend(state: GameState, price: number): GameState | null {
   return canAfford(state, price) ? { ...state, cash: Math.max(0, state.cash - price) } : null;
 }
 
+/** Notes what each person added to some income, by asking what it would be without them. */
+function credit(state: GameState, income: (rates: Rates) => number, times = 1): GameState {
+  const total = income(rates(state));
+  return PEOPLE.reduce((credited, { id }) => {
+    const { level, earned } = member(state, id);
+    if (level === 0) {
+      return credited;
+    }
+    const without = income(rates(withMember(state, id, { level: 0 })));
+    return withMember(credited, id, { earned: earned + (total - without) * times });
+  }, state);
+}
+
 export function click(state: GameState): GameState {
-  return { ...earn(state, rates(state).perClick), clicks: state.clicks + 1 };
+  const { perClick } = rates(state);
+  const credited = credit(state, (income) => income.perClick);
+  return { ...earn(credited, perClick), clicks: state.clicks + 1 };
 }
 
 /** Purchases return null when the check would bounce. */
-export function buyTeller(state: GameState): GameState | null {
-  const paid = spend(state, tellerPrice(state));
-  return paid && { ...paid, tellers: paid.tellers + 1 };
+export function hire(state: GameState, id: string): GameState | null {
+  const paid = spend(state, personPrice(state, id));
+  return paid && withMember(paid, id, { level: member(paid, id).level + 1 });
+}
+
+/** Empties the seat and pays out. Null when there is nobody in it. */
+export function fire(state: GameState, id: string): GameState | null {
+  const { level, firings } = member(state, id);
+  return level === 0
+    ? null
+    : withMember(earn(state, severance(state, id)), id, {
+        level: 0,
+        earned: 0,
+        firings: firings + 1,
+      });
 }
 
 export function upgradeMint(state: GameState): GameState | null {
@@ -132,9 +202,12 @@ export function buyProperty(state: GameState, id: PropertyId): GameState | null 
     return null;
   }
   const property = paid.properties[id];
+  const owned = property.owned + 1;
+  const place = stateOfBuilding(owned);
   return {
     ...paid,
-    properties: { ...paid.properties, [id]: { ...property, owned: property.owned + 1 } },
+    properties: { ...paid.properties, [id]: { ...property, owned } },
+    gilded: paid.gilded.includes(place) ? paid.gilded : [...paid.gilded, place],
   };
 }
 
@@ -149,7 +222,10 @@ export function advance(state: GameState, seconds: number): GameState {
     );
     const income = rates(current);
     current = {
-      ...earn(current, income.perSecond * span),
+      ...earn(
+        credit(current, (each) => each.perSecond, span),
+        income.perSecond * span,
+      ),
       properties: mapProperties((def) => ({
         ...current.properties[def.id],
         revenue: current.properties[def.id].revenue + income.properties[def.id] * span,

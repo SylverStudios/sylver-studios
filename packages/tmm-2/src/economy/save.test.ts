@@ -9,6 +9,8 @@ const landlord = {
   cash: 12.34,
   lifetimeEarned: 50,
   mintTier: 3,
+  cabinet: { "roy-cohn": { level: 1, earned: 9, firings: 2 } },
+  gilded: ["New York", "Ohio"],
   properties: { tenement: { owned: 100, revenue: 7 } },
   effects: [{ id: "chapter-11", target: "all", multiplier: 1, secondsLeft: null } as const],
 };
@@ -22,13 +24,19 @@ describe("saving", () => {
     expect(deserialize(null)).toBeNull();
     expect(deserialize("{nope")).toBeNull();
     expect(deserialize('{"version":99,"state":{}}')).toBeNull();
+    expect(deserialize('{"version":1,"state":{"tellers":4}}')).toBeNull();
   });
 
   it("repairs missing and impossible fields", () => {
     const loaded = deserialize(
-      '{"version":1,"savedAt":5,"state":{"cash":-4,"mintTier":400,"tellers":2.7}}',
+      '{"version":2,"savedAt":5,"state":{"cash":-4,"mintTier":400,"gilded":["Ohio","Ohio","Narnia"],"cabinet":{"fred-trump":{"level":2.7},"nobody":{"level":1}}}}',
     );
-    expect(loaded?.state).toEqual({ ...createGame(), mintTier: 9, tellers: 2 });
+    expect(loaded?.state).toEqual({
+      ...createGame(),
+      mintTier: 9,
+      gilded: ["Ohio"],
+      cabinet: { "fred-trump": { level: 2, earned: 0, firings: 0 } },
+    });
   });
 });
 
@@ -36,8 +44,8 @@ describe("offline income", () => {
   it("pays rent for time away", () => {
     const report = catchUp(landlord, 0, 60_000);
     expect(report.seconds).toBe(60);
-    expect(report.earned).toBeCloseTo(180);
-    expect(report.state.cash).toBeCloseTo(192.34);
+    expect(report.earned).toBeCloseTo(360);
+    expect(report.state.cash).toBeCloseTo(372.34);
   });
 
   it("caps a long absence and ignores a clock set backwards", () => {

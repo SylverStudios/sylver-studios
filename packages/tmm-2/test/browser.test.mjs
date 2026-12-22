@@ -102,16 +102,49 @@ test("a phone earns while away and can tap the shop", { timeout: 90_000 }, async
   const { page, errors, context } = await open(
     { width: 390, height: 760 },
     {
-      version: 1,
+      version: 2,
       savedAt: Date.now() - 3_600_000,
-      state: { cash: 5, tellers: 4, properties: { tenement: { owned: 10 } } },
+      state: {
+        cash: 5,
+        cabinet: { "fred-trump": { level: 4 } },
+        properties: { tenement: { owned: 10 } },
+      },
     },
   );
   const back = await savedState(page);
-  assert.ok(back.cash > 1100 && back.cash < 1200, `an hour of rent and tellers: ${back.cash}`);
+  assert.ok(back.cash > 1100 && back.cash < 1200, `an hour of rent and loans: ${back.cash}`);
   await page.mouse.click(195, 380);
   await page.mouse.click(300, 110);
   assert.equal((await savedState(page)).mintTier, 1);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("hire Fred, then hold FIRE to be rid of him", { timeout: 90_000 }, async () => {
+  const seated = { "fred-trump": { level: 5, earned: 100 } };
+  const { page, errors, context } = await open(
+    { width: 1280, height: 720 },
+    { version: 2, savedAt: Date.now(), state: { cash: 50, cabinet: seated } },
+  );
+  const fred = async () => (await savedState(page)).cabinet["fred-trump"];
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(200);
+  await page.mouse.move(662, 660);
+  await page.mouse.down();
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  assert.equal((await fred()).level, 5, "a quick tap on FIRE fires nobody");
+
+  await page.mouse.down();
+  await page.waitForTimeout(3000);
+  await page.mouse.up();
+  const { cash, cabinet } = await savedState(page);
+  assert.equal(cabinet["fred-trump"].level, 0);
+  assert.equal(cabinet["fred-trump"].firings, 1);
+  assert.ok(cash >= 100, `severance paid: ${cash}`);
+
+  await page.keyboard.press("f");
+  assert.equal((await fred()).level, 1);
   assert.deepEqual(errors, []);
   await context.close();
 });

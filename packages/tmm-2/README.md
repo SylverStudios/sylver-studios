@@ -1,6 +1,6 @@
 # Trump Money Maker 2
 
-A Phaser remake of [Trump Money Maker](https://github.com/SylverStudios/trump-money-maker). This is the vertical slice: click the trust fund, mint bigger money, hire tellers and cover the map in tenements.
+A Phaser remake of [Trump Money Maker](https://github.com/SylverStudios/trump-money-maker). This is the vertical slice: click the trust fund, mint bigger money, hire (and fire) the Cabinet and cover the map in tenements.
 
 ```sh
 pnpm dev           # http://127.0.0.1:5274
@@ -8,21 +8,24 @@ pnpm test          # economy, saves and formatting
 pnpm test:browser  # plays the built game in Chromium (set CHROMIUM_BIN)
 ```
 
-Keys: Space clicks, `M` mints, `T` hires, `1` buys a tenement. Hold a shop button to keep buying.
+Keys: Space clicks, `M` mints, `F` hires Fred Trump or takes another loan, `R` does the same for Roy Cohn, `1` buys a tenement. Hold a button to keep buying, and hold FIRE to fire someone.
 
 ## Where things live
 
 - `src/economy` is the whole game with no Phaser in it. State is plain data and every action returns a new state, or `null` when the check bounces. Timed or permanent multipliers go in `state.effects`; a new property goes in `balance.ts`, and the compiler lists what else it needs.
+- `src/economy/cabinet.ts` lists the people you can hire. Adding one is a row there and a sheet at `public/art/person-<id>.png` with nine 72px frames: standing, four doing their job, four being fired. A new kind of job also needs a line in `rates`. Firing someone pays half of what they alone earned you since they were hired, and triples their next asking price.
+- `state.gilded` lists the states that have turned gold; `gildedShare` in `src/economy/territory.ts` reaches 1 at fifty.
 - `src/session.ts` connects the economy to the clock and `localStorage`.
 - `src/scenes/game.ts` turns actions into spectacle. The effects are in `src/juice`, the pieces of the screen in `src/ui`.
 - `src/ui/us-map.ts` gives a city its own building only where there is room (`PLOT`). Other cities build in the nearest of those, and a number counts what stands there, so the map holds any number of buildings.
 - `src/display.ts` sets the internal resolution, which is the size of an art pixel.
 - `src/art/art.ts` lists every texture in `public/art` with its frame size, Trump's animations and the shared colours. `src/art/drawn.ts` draws the button rims, toggles and counter edge in code, because they have to meet the pixel grid exactly.
+- `src/audio/director.ts` has `VOICE_CLIPS`, the real recordings of Trump. The game already calls `speak("youre-fired")` on a firing, which stays silent until a file is listed there.
 - `src/content/news.ts` picks what the ticker runs from `public/content/news-bank.json`, 585 real quotes and headlines tagged by era and topic. Everything on the ticker is real and sourced. An entry's `note` is our commentary, never a quote. An excerpt whose cut end is unknown stays off the ticker until `CUT_AT_END` or its text says where the ellipsis goes.
 
 ## Generated assets
 
 - `node tools/build-map.mjs` redraws the state map and city list from Census shapes.
 - `python3 tools/build-fonts.py` rebuilds the bitmap fonts from the OFL fonts in `tools/fonts`.
-- `public/art` was made with Retro Diffusion (`rd_core__painterly` for Trump, the frame and the map, `rd_lite__painterly` for small props), then cut out, shrunk and packed into sheets. Trump comes in two sizes: `trump` for wide screens and `trump-small` for phones. The small one has its eyes redrawn larger so the squint reads. Short shop buttons use the `-small` icons. The land in `us-land.png` is painted over the shapes from `build-map.mjs`, so changing the map size means repainting it.
+- `public/art` was made with Retro Diffusion (`rd_core__painterly` for Trump, the Cabinet, the frame and the map, `rd_lite__painterly` for small props), then cut out, shrunk and packed into sheets. Trump comes in two sizes: `trump` for wide screens and `trump-small` for phones. The small one has its eyes redrawn larger so the squint reads. Short shop buttons use the `-small` icons. The land in `us-land.png` is painted over the shapes from `build-map.mjs`, so changing the map size means repainting it.
 - Sound effects (`eleven_text_to_sound_v3`) and music (`eleven_music_v2_5`) in `public/audio` were made with ElevenLabs, then trimmed, levelled and, for music, crossfaded into loops.

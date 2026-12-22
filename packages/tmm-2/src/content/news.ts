@@ -92,6 +92,8 @@ const ANY_ERA = new Set([
   "h-20150723-lets-remember-the-time-donald",
   "h-20180420-ex-forbes-writer-trump-lied",
   "h-20190507-decade-in-the-red-trump",
+  "h-20040319-trump-seeks-trademark-to-put",
+  "h-20040830-fired-topped-by-hired-at",
   "q-2007-my-net-worth-fluctuates-and",
   "q-20121014-i-have-never-seen-a",
   "q-20121119-it-makes-me-feel-so",
@@ -112,7 +114,7 @@ const ANY_ERA = new Set([
   "h-20261025-trump-on-high-gas-prices",
 ]);
 
-/** What the ticker runs while the game is a trust fund, a mint, some tellers and tenements. */
+/** What the ticker runs while the game is a trust fund, a mint, a father, a lawyer and tenements. */
 export function newsForSlice(bank: ReadonlyArray<NewsItem>): Array<string> {
   const fitting = bank.filter(
     (item) =>

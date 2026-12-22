@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { PEOPLE } from "../economy/cabinet.ts";
 
 /** Generated art in public/art, at art-pixel size. Sheets list their frame size. */
 const IMAGES = [
@@ -13,7 +14,6 @@ const IMAGES = [
   "us-states",
   "tenement",
   "tenement-shop",
-  "teller-small",
 ];
 const SHEETS = {
   trump: { frameWidth: 256, frameHeight: 256 },
@@ -21,7 +21,6 @@ const SHEETS = {
   money: { frameWidth: 40, frameHeight: 26 },
   "mint-small": { frameWidth: 48, frameHeight: 34 },
   mint: { frameWidth: 48, frameHeight: 44 },
-  teller: { frameWidth: 56, frameHeight: 56 },
 };
 
 /** Frame corners that keep their shape when a nine-slice stretches, and the border's thickness. */
@@ -33,8 +32,9 @@ export const TRUMP_FRAMES = {
   cheer: { frames: [10, 11, 12, 13, 14], fps: 10, repeat: -1 },
 };
 
-/** Teller frames from stamp raised to stamp down. */
-export const TELLER_FRAMES = { raised: 0, halfway: 1, down: 2 };
+/** Every person's sheet has the same frames: standing, doing their job, and being fired. */
+export const PERSON_FRAMES = { stand: 0, act: [1, 2, 3, 4], shock: [5, 6, 7, 8] };
+export const personSheet = (id: string): string => `person-${id}`;
 
 /** Native size of each bitmap font. They are pixel fonts, so other sizes blur the grid. */
 export const FONT_SIZE = {
@@ -73,6 +73,12 @@ export function preloadArt(scene: Phaser.Scene): void {
   }
   for (const [key, size] of Object.entries(SHEETS)) {
     scene.load.spritesheet(key, `art/${key}.png`, size);
+  }
+  for (const { id } of PEOPLE) {
+    scene.load.spritesheet(personSheet(id), `art/${personSheet(id)}.png`, {
+      frameWidth: 72,
+      frameHeight: 72,
+    });
   }
   for (const font of Object.keys(FONT_SIZE)) {
     scene.load.bitmapFont(font, `fonts/${font}.png`, `fonts/${font}.xml`);

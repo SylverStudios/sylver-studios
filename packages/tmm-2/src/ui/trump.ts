@@ -25,6 +25,7 @@ export class Trump {
   private feet = { x: 0, y: 0 };
   private time = 0;
   private cheerMs = 0;
+  private shoutMs = 0;
 
   constructor(scene: Phaser.Scene) {
     for (const size of ["trump", "trump-small"]) {
@@ -83,9 +84,17 @@ export class Trump {
     this.excitement = Math.min(1, this.excitement + 0.085);
     this.squash.kick(-2.4 - this.excitement * 1.2);
     this.lean.kick(x < this.feet.x ? 1.5 : -1.5);
-    if (this.excitement < 0.55 && this.cheerMs <= 0) {
+    if (this.excitement < 0.55 && this.cheerMs <= 0 && this.shoutMs <= 0) {
       this.pose("grab", true);
     }
+  }
+
+  /** Bellows with his mouth wide open. */
+  shout(ms: number): void {
+    this.shoutMs = ms;
+    this.hop.kick(-200);
+    this.squash.kick(-5);
+    this.pose("grab", true);
   }
 
   cheer(ms: number): void {
@@ -98,7 +107,12 @@ export class Trump {
     this.time += deltaMs;
     this.excitement = Math.max(0, this.excitement - deltaMs / 1700);
     this.cheerMs = Math.max(0, this.cheerMs - deltaMs);
-    if (this.cheerMs > 0 || this.excitement >= 0.55) {
+    this.shoutMs = Math.max(0, this.shoutMs - deltaMs);
+    if (this.shoutMs > 0) {
+      if (this.sprite.anims.getName() !== `${this.sheet}-grab`) {
+        this.pose("grab");
+      }
+    } else if (this.cheerMs > 0 || this.excitement >= 0.55) {
       this.pose("cheer");
     } else if (
       this.sprite.anims.getName() !== `${this.sheet}-grab` ||

@@ -12,7 +12,7 @@ export const DEPTH = {
   frame: 23,
   pins: 24,
   trumpInFront: 26,
-  tellers: 27,
+  cabinet: 27,
   counter: 28,
   hud: 30,
   money: 40,
@@ -21,6 +21,7 @@ export const DEPTH = {
   words: 45,
   flash: 60,
   banner: 70,
+  ejected: 75,
   overlay: 80,
 };
 
@@ -95,7 +96,8 @@ export class Juice {
   flash(colour = 0xff_ff_ff, alpha = 0.7, ms = 220): void {
     this.scene.tweens.killTweensOf(this.flashRect);
     this.flashRect
-      .setSize(this.scene.scale.width, this.scene.scale.height)
+      .setPosition(-40, -40)
+      .setSize(this.scene.scale.width + 80, this.scene.scale.height + 80)
       .setFillStyle(colour)
       .setAlpha(this.calm ? alpha * 0.3 : alpha);
     this.scene.tweens.add({

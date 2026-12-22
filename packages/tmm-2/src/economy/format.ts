@@ -27,7 +27,7 @@ export function shortMoney(value: number): string {
   return money(value);
 }
 
-/** Income per second, with the tenths of a cent that early tellers earn. */
+/** Income per second, with the tenths of a cent that the first loans earn. */
 export function rate(perSecond: number): string {
   const digits = perSecond > 0 && perSecond < 0.1 ? 3 : 2;
   const amount = perSecond < 1 ? `$${Number(perSecond.toFixed(digits))}` : shortMoney(perSecond);

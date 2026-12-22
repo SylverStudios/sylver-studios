@@ -1,11 +1,12 @@
 import type Phaser from "phaser";
 import { FRAME, PALETTE } from "../art/art.ts";
 import mapData from "../content/us-map.json";
+import { gildedShare } from "../economy/territory.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Juice, Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 
-const { width: W, height: H, cities } = mapData;
+const { width: W, height: H, cities, states: STATE_NAMES } = mapData;
 
 /** Room a building needs before a neighbour gets its own spot, in art pixels. */
 const PLOT = { width: 20, height: 24 };
@@ -53,7 +54,7 @@ export class UsMap {
   private readonly land: Uint8ClampedArray;
   private readonly texture: Phaser.Textures.CanvasTexture;
   private readonly blocks = new Map<(typeof cities)[number], Block>();
-  private readonly gilded = new Set<number>();
+  private gilded = new Set<number>();
   private origin: Point = { x: 0, y: 0 };
 
   constructor(scene: Phaser.Scene) {
@@ -92,16 +93,20 @@ export class UsMap {
   }
 
   /** Puts already owned buildings on the map without any fuss. */
-  restore(owned: number): void {
+  restore(owned: number, gilded: ReadonlyArray<string>): void {
     for (let i = 0; i < owned; i++) {
       this.add(i % cities.length);
     }
-    this.paint();
-    this.label(owned);
+    this.gild(gilded);
   }
 
   /** Drops a building on its city, where it joins any that already stand there. */
-  build(owned: number, juice: Juice, onImpact: (at: Point, city: string) => void): void {
+  build(
+    owned: number,
+    gilded: ReadonlyArray<string>,
+    juice: Juice,
+    onImpact: (at: Point, city: string) => void,
+  ): void {
     const slot = (owned - 1) % cities.length;
     const spot = this.spot(hubOf[slot]!);
     const falling = this.scene.add
@@ -117,8 +122,7 @@ export class UsMap {
       onComplete: () => {
         falling.destroy();
         const block = this.add(slot);
-        this.label(owned);
-        this.paint();
+        this.gild(gilded);
         juice.ring(spot.x, spot.y - 4, 26);
         this.wobble(block.pin, 1.5, 0.45);
         block.count.setScale(1.8);
@@ -157,7 +161,6 @@ export class UsMap {
     block.count
       .setText(owned > 999 ? `${Math.floor(owned / 1000)}K` : `${owned}`)
       .setVisible(owned > 1);
-    this.gilded.add(cities[slot]!.state);
     return block;
   }
 
@@ -189,13 +192,10 @@ export class UsMap {
     this.scene.tweens.add({ targets: pin, scale: 1, duration: 520, ease: "Elastic.easeOut" });
   }
 
-  private label(owned: number): void {
-    const states = this.gilded.size;
-    this.title.setText(
-      owned === 0
-        ? "AMERICA (UNDEVELOPED)"
-        : `${states} ${states === 1 ? "STATE" : "STATES"} IMPROVED`,
-    );
+  private gild(names: ReadonlyArray<string>): void {
+    this.gilded = new Set(names.map((name) => STATE_NAMES.indexOf(name) + 1));
+    this.title.setText(`AMERICA: ${Math.floor(gildedShare(names) * 100)}% GILDED`);
+    this.paint();
   }
 
   private pixels(key: string): Uint8ClampedArray {

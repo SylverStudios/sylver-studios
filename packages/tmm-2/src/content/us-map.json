@@ -64,8 +64,8 @@
     {
       "name": "Cincinnati, OH",
       "x": 190,
-      "y": 72,
-      "state": 31
+      "y": 71,
+      "state": 38
     },
     {
       "name": "Las Vegas, NV",
@@ -81,9 +81,9 @@
     },
     {
       "name": "Chicago, IL",
-      "x": 175,
+      "x": 174,
       "y": 58,
-      "state": 7
+      "state": 23
     },
     {
       "name": "Dallas, TX",
@@ -172,8 +172,8 @@
     {
       "name": "Omaha, NE",
       "x": 140,
-      "y": 62,
-      "state": 30
+      "y": 63,
+      "state": 45
     },
     {
       "name": "Bangor, ME",

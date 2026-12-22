@@ -12,15 +12,18 @@ import {
   parseJson,
   picklist,
   pipe,
+  record,
   safeParse,
   string,
   transform,
 } from "valibot";
 import { DENOMINATIONS, OFFLINE_CAP_SECONDS } from "./balance.ts";
+import { PEOPLE } from "./cabinet.ts";
 import { advance } from "./economy.ts";
 import type { GameState } from "./economy.ts";
+import { isState } from "./territory.ts";
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 interface SaveFile {
   version: number;
@@ -51,12 +54,31 @@ const count = pipe(
 
 const effectSchema = object({
   id: string(),
-  target: picklist(["click", "teller", "property", "all", "tenement"]),
+  target: picklist(["click", "withdrawal", "property", "all", "tenement"]),
   multiplier: pipe(number(), finite(), minValue(0)),
   secondsLeft: nullable(pipe(number(), finite(), gtValue(0))),
 });
 
 const propertySchema = object({ owned: optional(count, 0), revenue: optional(amount, 0) });
+
+const memberSchema = object({
+  level: optional(count, 0),
+  earned: optional(amount, 0),
+  firings: optional(count, 0),
+});
+
+/** Drops anyone who no longer exists. */
+const cabinetSchema = pipe(
+  record(string(), memberSchema),
+  transform((cabinet) =>
+    Object.fromEntries(Object.entries(cabinet).filter(([id]) => PEOPLE.some((p) => p.id === id))),
+  ),
+);
+
+const gildedSchema = pipe(
+  array(string()),
+  transform((names) => [...new Set(names)].filter(isState)),
+);
 
 /** Every field has a default, so a save from before a mechanic existed still loads. */
 const saveSchema = object({
@@ -70,7 +92,8 @@ const saveSchema = object({
       optional(count, 0),
       transform((tier) => Math.min(tier, DENOMINATIONS.length - 1)),
     ),
-    tellers: optional(count, 0),
+    cabinet: optional(fallback(cabinetSchema, {}), {}),
+    gilded: optional(fallback(gildedSchema, []), []),
     properties: optional(object({ tenement: optional(propertySchema, {}) }), {}),
     effects: optional(fallback(array(effectSchema), []), []),
   }),

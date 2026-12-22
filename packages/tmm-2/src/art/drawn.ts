@@ -41,7 +41,7 @@ const toggles: Draw = (ctx, frame) => {
   }
 };
 
-/** A tileable gold lip and shadow that sits on the marble of the teller counter. */
+/** A tileable gold lip and shadow that sits on the marble of the Cabinet counter. */
 const lip: Draw = (ctx) => {
   box(ctx, INK, [0, 0, 32, 1], [0, 6, 32, 1]);
   box(ctx, "#fff3b0", [0, 1, 32, 1]);

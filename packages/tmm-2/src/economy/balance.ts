@@ -31,8 +31,6 @@ export const DENOMINATIONS: ReadonlyArray<Denomination> = [
   { id: "hundred", name: "$100 bill", value: 100, price: 70_000, kind: "bill" },
 ];
 
-export const TELLER = { basePrice: 1, priceRatio: 1.2, secondsPerClick: 4 } as const;
-
 export const PROPERTIES: Readonly<Record<PropertyId, PropertyDef>> = {
   tenement: {
     id: "tenement",

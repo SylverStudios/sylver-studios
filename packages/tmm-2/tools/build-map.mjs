@@ -47,6 +47,41 @@ const CITIES = [
   ["Jackson", "MS", -89.6, 32.6],
 ];
 
+const STATE_NAMES = {
+  NY: "New York",
+  OH: "Ohio",
+  NV: "Nevada",
+  FL: "Florida",
+  IL: "Illinois",
+  TX: "Texas",
+  CA: "California",
+  NC: "North Carolina",
+  CO: "Colorado",
+  WA: "Washington",
+  LA: "Louisiana",
+  MN: "Minnesota",
+  AZ: "Arizona",
+  MO: "Missouri",
+  GA: "Georgia",
+  ID: "Idaho",
+  PA: "Pennsylvania",
+  UT: "Utah",
+  NE: "Nebraska",
+  ME: "Maine",
+  TN: "Tennessee",
+  OK: "Oklahoma",
+  ND: "North Dakota",
+  NM: "New Mexico",
+  MI: "Michigan",
+  MT: "Montana",
+  AR: "Arkansas",
+  OR: "Oregon",
+  WY: "Wyoming",
+  AK: "Alaska",
+  HI: "Hawaii",
+  MS: "Mississippi",
+};
+
 const atlas = JSON.parse(
   await readFile(createRequire(import.meta.url).resolve("us-atlas/states-10m.json"), "utf8"),
 );
@@ -107,18 +142,19 @@ for (const shape of features) {
 
 const cities = CITIES.map(([name, code, lon, lat]) => {
   const [cx, cy] = projection([lon, lat]);
+  const home = states.indexOf(STATE_NAMES[code]) + 1;
   const land = [];
   for (let y = Math.round(cy) - 4; y <= cy + 4; y++) {
     for (let x = Math.round(cx) - 4; x <= cx + 4; x++) {
       const state = png.data[(y * WIDTH + x) * 4];
-      if (state) {
+      if (home && state === home) {
         land.push({ x, y, state, far: Math.hypot(x - cx, y - cy) });
       }
     }
   }
   const spot = land.sort((a, b) => a.far - b.far)[0];
   if (!spot) {
-    throw new Error(`${name} landed in the sea`);
+    throw new Error(`${name} is not in ${STATE_NAMES[code]}`);
   }
   return { name: `${name}, ${code}`, x: spot.x, y: spot.y, state: spot.state };
 });
