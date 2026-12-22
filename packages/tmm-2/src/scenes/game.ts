@@ -394,7 +394,7 @@ export class GameScene extends Phaser.Scene {
       spread: 1.6,
       target: this.cash.point,
     });
-    this.juice.words(at.x, at.y - 24, `+${shortMoney(payout)}`, {
+    this.juice.words(Math.max(at.x, 76), at.y - 24, `+${shortMoney(payout)}`, {
       tint: PALETTE.green,
       scale: 1.6,
       ms: 1900,

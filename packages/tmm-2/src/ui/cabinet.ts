@@ -182,7 +182,7 @@ export class Cabinet {
     const body = this.scene.add
       .sprite(from.x, from.y + 6, personSheet(id))
       .setDepth(DEPTH.ejected)
-      .play(`${id}-shock`);
+      .play(`${id}-fly`);
     seat.fireMs = -1;
     seat.sprite.stop();
     const away = from.x > width / 2 ? -1 : 1;
@@ -281,6 +281,12 @@ export class Cabinet {
     scene.anims.create({
       key: `${def.id}-shock`,
       frames: scene.anims.generateFrameNumbers(sheet, { frames: shock }),
+      frameRate: 10,
+      repeat: -1,
+    });
+    scene.anims.create({
+      key: `${def.id}-fly`,
+      frames: scene.anims.generateFrameNumbers(sheet, { frames: shock.slice(1) }),
       frameRate: 10,
       repeat: -1,
     });
