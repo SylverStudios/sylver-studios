@@ -72,7 +72,7 @@ function breakHer(sim: Sim): Array<SimEvent> {
   return stepN(sim, 1);
 }
 
-function chase(sim: Sim, seconds: number): { done: boolean; at: number; events: Array<SimEvent> } {
+function chase(sim: Sim, seconds: number) {
   const p = sim.player;
   const start = sim.time;
   const events: Array<SimEvent> = [];
