@@ -16,6 +16,8 @@ export const DEPTH = {
   counter: 28,
   hud: 30,
   money: 40,
+  /** Above the money, so a burst never hides a price. */
+  shop: 42,
   words: 45,
   flash: 60,
   banner: 70,

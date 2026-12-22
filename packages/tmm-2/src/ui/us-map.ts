@@ -7,6 +7,34 @@ import type { Rect } from "../layout.ts";
 
 const { width: W, height: H, cities } = mapData;
 
+/** Room a building needs before a neighbour gets its own spot, in art pixels. */
+const PLOT = { width: 20, height: 24 };
+
+interface Block {
+  city: (typeof cities)[number];
+  pin: Phaser.GameObjects.Image;
+  count: Phaser.GameObjects.BitmapText;
+  owned: number;
+}
+
+const apart = (a: Point, b: Point): boolean =>
+  Math.abs(a.x - b.x) >= PLOT.width || Math.abs(a.y - b.y) >= PLOT.height;
+
+/** Cities with a spot of their own, earliest first. The rest build in the nearest of these. */
+const hubs: typeof cities = [];
+for (const city of cities) {
+  if (hubs.every((hub) => apart(hub, city))) {
+    hubs.push(city);
+  }
+}
+const hubOf = cities.map((city) =>
+  hubs.reduce((best, hub) =>
+    Math.hypot(hub.x - city.x, hub.y - city.y) < Math.hypot(best.x - city.x, best.y - city.y)
+      ? hub
+      : best,
+  ),
+);
+
 const channels = (hex: string): [number, number, number] => [
   Number.parseInt(hex.slice(1, 3), 16),
   Number.parseInt(hex.slice(3, 5), 16),
@@ -24,7 +52,7 @@ export class UsMap {
   private readonly states: Uint8ClampedArray;
   private readonly land: Uint8ClampedArray;
   private readonly texture: Phaser.Textures.CanvasTexture;
-  private readonly pins: Array<Phaser.GameObjects.Image> = [];
+  private readonly blocks = new Map<(typeof cities)[number], Block>();
   private readonly gilded = new Set<number>();
   private origin: Point = { x: 0, y: 0 };
 
@@ -57,74 +85,103 @@ export class UsMap {
     };
     this.image.setPosition(this.origin.x, this.origin.y);
     this.title.setPosition(rect.x + rect.width * 0.55, rect.y + rect.height - FRAME.border - 11);
-    this.pins.forEach((pin, i) => {
-      const spot = this.spot(i);
-      pin.setPosition(spot.x, spot.y);
-    });
+    for (const block of this.blocks.values()) {
+      this.scene.tweens.killTweensOf(block.pin);
+      this.settle(block);
+    }
   }
 
   /** Puts already owned buildings on the map without any fuss. */
   restore(owned: number): void {
-    while (this.pins.length < Math.min(owned, cities.length)) {
-      this.addPin();
+    for (let i = 0; i < owned; i++) {
+      this.add(i % cities.length);
     }
     this.paint();
     this.label(owned);
   }
 
+  /** Drops a building on its city, where it joins any that already stand there. */
   build(owned: number, juice: Juice, onImpact: (at: Point, city: string) => void): void {
     const slot = (owned - 1) % cities.length;
-    const city = cities[slot]!;
-    const fresh = this.pins.length <= slot;
-    const pin = fresh ? this.addPin() : this.pins[slot]!;
-    const spot = this.spot(slot);
-    this.scene.tweens.killTweensOf(pin);
-    pin
-      .setPosition(spot.x, spot.y - 70)
+    const spot = this.spot(hubOf[slot]!);
+    const falling = this.scene.add
+      .image(spot.x, spot.y - 70, "tenement")
+      .setOrigin(0.5, 1)
       .setScale(1, 1.3)
-      .setAlpha(1);
-    this.label(owned);
+      .setDepth(DEPTH.pins + 1);
     this.scene.tweens.add({
-      targets: pin,
+      targets: falling,
       y: spot.y,
       duration: 190,
       ease: "Quad.easeIn",
       onComplete: () => {
+        falling.destroy();
+        const block = this.add(slot);
+        this.label(owned);
         this.paint();
         juice.ring(spot.x, spot.y - 4, 26);
-        this.wobble(pin, 1.5, 0.45);
-        onImpact(spot, city.name);
+        this.wobble(block.pin, 1.5, 0.45);
+        block.count.setScale(1.8);
+        this.scene.tweens.add({
+          targets: block.count,
+          scale: 1,
+          duration: 300,
+          ease: "Back.easeOut",
+        });
+        onImpact(this.spot(block.city), cities[slot]!.name);
       },
     });
   }
 
   /** Bounces one building as it pays up, and says where its rent came from. */
   collect(): Point | null {
-    const slot = Math.floor(Math.random() * this.pins.length);
-    const pin = this.pins[slot];
-    if (!pin || this.scene.tweens.isTweening(pin)) {
+    const blocks = [...this.blocks.values()];
+    const block = blocks[Math.floor(Math.random() * blocks.length)];
+    if (!block || this.scene.tweens.isTweening(block.pin)) {
       return null;
     }
-    this.wobble(pin, 0.8, 1.3);
-    const spot = this.spot(slot);
+    this.wobble(block.pin, 0.8, 1.3);
+    const spot = this.spot(block.city);
     return { x: spot.x, y: spot.y - 18 };
   }
 
-  private spot(slot: number): Point {
-    const city = cities[slot]!;
+  private spot(city: Point): Point {
     return { x: this.origin.x + city.x, y: this.origin.y + city.y + 3 };
   }
 
-  private addPin(): Phaser.GameObjects.Image {
-    const slot = this.pins.length;
-    const spot = this.spot(slot);
-    const pin = this.scene.add
-      .image(spot.x, spot.y, "tenement")
-      .setOrigin(0.5, 1)
-      .setDepth(DEPTH.pins + cities[slot]!.y / 1000);
-    this.pins.push(pin);
+  private add(slot: number): Block {
+    const city = hubOf[slot]!;
+    const block = this.blocks.get(city) ?? this.breakGround(city);
+    block.owned += 1;
+    const { owned } = block;
+    block.count
+      .setText(owned > 999 ? `${Math.floor(owned / 1000)}K` : `${owned}`)
+      .setVisible(owned > 1);
     this.gilded.add(cities[slot]!.state);
-    return pin;
+    return block;
+  }
+
+  private breakGround(city: (typeof cities)[number]): Block {
+    const depth = DEPTH.pins + city.y / 1000;
+    const block = {
+      city,
+      pin: this.scene.add.image(0, 0, "tenement").setOrigin(0.5, 1).setDepth(depth),
+      count: this.scene.add
+        .bitmapText(0, 0, "label", "")
+        .setOrigin(0.5)
+        .setTint(PALETTE.gold)
+        .setDepth(DEPTH.pins + 0.5),
+      owned: 0,
+    };
+    this.blocks.set(city, block);
+    this.settle(block);
+    return block;
+  }
+
+  private settle({ city, pin, count }: Block): void {
+    const spot = this.spot(city);
+    pin.setPosition(spot.x, spot.y).setScale(1);
+    count.setPosition(spot.x, spot.y + 1);
   }
 
   private wobble(pin: Phaser.GameObjects.Image, x: number, y: number): void {

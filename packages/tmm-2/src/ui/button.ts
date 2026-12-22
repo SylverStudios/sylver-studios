@@ -41,6 +41,7 @@ export class ShopButton {
   private readonly scene: Phaser.Scene;
   private readonly audio: AudioDirector;
   private readonly buy: () => boolean;
+  private readonly icons: { icon: string; smallIcon: string };
   private rect: Rect = { x: 0, y: 0, width: 100, height: 40 };
   private ready: boolean | null = null;
   private hovered = false;
@@ -50,11 +51,12 @@ export class ShopButton {
   constructor(
     scene: Phaser.Scene,
     audio: AudioDirector,
-    options: { icon: string; key: string; buy: () => boolean },
+    options: { icon: string; smallIcon: string; key: string; buy: () => boolean },
   ) {
     this.scene = scene;
     this.audio = audio;
     this.buy = options.buy;
+    this.icons = options;
     this.stone = scene.add
       .tileSprite(0, 0, 100, 40, "marble")
       .setTilePosition(Math.random() * 300, Math.random() * 300);
@@ -84,7 +86,7 @@ export class ShopButton {
         this.owned,
         this.key,
       ])
-      .setDepth(DEPTH.hud);
+      .setDepth(DEPTH.shop);
     this.plate.setInteractive({ useHandCursor: true });
     this.plate.on("pointerover", () => {
       this.hovered = true;
@@ -117,13 +119,14 @@ export class ShopButton {
     const top = -rect.height / 2;
     this.plate.setSize(rect.width, rect.height);
     this.stone.setSize(rect.width - 4, rect.height - 4);
+    const roomy = rect.height > 56;
+    this.icon.setTexture(roomy ? this.icons.icon : this.icons.smallIcon);
     const room = rect.height - 10;
     const cut = Math.max(0, this.icon.height - room);
     const side = Math.max(0, this.icon.width / 2 - ICON + 4);
     this.icon
       .setPosition(left + ICON, cut > 0 ? top + 4 + this.icon.height / 2 : -1)
       .setCrop(side, 0, this.icon.width - side, this.icon.height - cut);
-    const roomy = rect.height > 56;
     const first = top + (roomy ? 1 : -3);
     this.title.setPosition(left + TEXT_LEFT, first);
     this.price.setPosition(left + TEXT_LEFT, first + (roomy ? 19 : 16));

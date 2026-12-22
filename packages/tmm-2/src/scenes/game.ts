@@ -148,16 +148,19 @@ export class GameScene extends Phaser.Scene {
   private createButtons(): void {
     this.mintButton = new ShopButton(this, this.audio, {
       icon: "mint",
+      smallIcon: "mint-small",
       key: "M",
       buy: () => this.upgradeMint(),
     });
     this.tellerButton = new ShopButton(this, this.audio, {
       icon: "teller",
+      smallIcon: "teller-small",
       key: "T",
       buy: () => this.hireTeller(),
     });
     this.tenementButton = new ShopButton(this, this.audio, {
       icon: "tenement-shop",
+      smallIcon: "tenement",
       key: PROPERTIES.tenement.hotkey,
       buy: () => this.buyTenement(),
     });

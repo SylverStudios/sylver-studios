@@ -13,11 +13,13 @@ const IMAGES = [
   "us-states",
   "tenement",
   "tenement-shop",
+  "teller-small",
 ];
 const SHEETS = {
   trump: { frameWidth: 256, frameHeight: 256 },
   "trump-small": { frameWidth: 160, frameHeight: 160 },
   money: { frameWidth: 40, frameHeight: 26 },
+  "mint-small": { frameWidth: 48, frameHeight: 34 },
   mint: { frameWidth: 48, frameHeight: 44 },
   teller: { frameWidth: 56, frameHeight: 56 },
 };
