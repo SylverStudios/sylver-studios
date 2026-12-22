@@ -645,7 +645,7 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
   });
 
   it("threatens the swimmer at every distance and in every phase: past the Streamer's range only Swarms come", () => {
-    for (const f of [0.05, 0.45, 0.8]) {
+    for (const f of [0.05, 0.45, 0.8, 0.97]) {
       for (const gap of [300, 600, 900, 1200, 1800, 2400]) {
         const sim = colonySim();
         sim.godMode = true;
@@ -759,6 +759,97 @@ describe("the Colony: Swarm, satellites and three phases (SYL-81)", () => {
       expect(told).toBe(true);
       expect(seenFor).toBeGreaterThan(30);
       expect(slid * side).toBeGreaterThan(150);
+    }
+  });
+
+  it("a big swimmer rushing at her from far away, who steers for the gap 0.4 s after the front comes into view, is not hit", () => {
+    const w = COLONY.viewFight;
+    for (const r of [175, 195]) {
+      for (const seed of [2, 3, 4, 5, 6, 7, 8, 9]) {
+        for (const gap of [1600, 1900, 2200]) {
+          const sim = colonySim(seed);
+          sim.godMode = true;
+          fightOn(sim);
+          const boss = sim.bossCreature()!;
+          const p = sim.player;
+          const swim =
+            TUNING.player.baseTopSpeed * (r / TUNING.startRadius) ** TUNING.player.topSpeedSizeExp;
+          const ux = Math.cos(seed * 1.3);
+          const uy = Math.sin(seed * 1.3);
+          const room = sim.arenaR - r - 2;
+          const d = boss.r + r + gap;
+          const back = Math.min(1600, Math.max(0, d - room));
+          const from = Math.min(d, room + back) - back;
+          let told = false;
+          let seenAt = -1;
+          let done = false;
+          let hits = 0;
+          for (let i = 0; i < 60 * 30 && !done; i++) {
+            if (!told) {
+              sim.setPlayerRadius(r);
+              boss.x = -ux * back;
+              boss.y = -uy * back;
+              p.x = ux * from;
+              p.y = uy * from;
+              p.vx = -ux * swim;
+              p.vy = -uy * swim;
+            }
+            const k = colonyFocus(p.x, p.y, boss.x, boss.y, boss.r, w);
+            const v = {
+              x: p.x + (boss.x - p.x) * k - w * 0.8,
+              y: p.y + (boss.y - p.y) * k - w / 2,
+              w: w * 1.6,
+              h: w,
+            };
+            sim.setView(v);
+            const a = col(sim)
+              .attackViews(sim.time)
+              .find((o) => o.kind === "swarm");
+            const inView = (x: number, y: number) =>
+              x > v.x && x < v.x + v.w && y > v.y && y < v.y + v.h;
+            if (
+              told &&
+              seenAt < 0 &&
+              ((a && inView(a.x0, a.y0)) ||
+                col(sim)
+                  .swarmFront(sim.time, boss)
+                  .some((c) => inView(c.x, c.y)))
+            ) {
+              seenAt = sim.time;
+            }
+            let input = { moveX: told ? -ux : 0, moveY: told ? -uy : 0, lunge: false };
+            if (seenAt >= 0 && sim.time - seenAt >= 0.4) {
+              const front = col(sim)
+                .swarmFront(sim.time, boss)
+                .map((c) => -c.x * uy + c.y * ux)
+                .sort((x, y) => x - y);
+              let goal = 0;
+              let wide = 0;
+              for (let q = 1; q < front.length; q++) {
+                if (front[q] - front[q - 1] > wide) {
+                  wide = front[q] - front[q - 1];
+                  goal = (front[q] + front[q - 1]) / 2;
+                }
+              }
+              const off = Math.max(-1, Math.min(1, (goal - (-p.x * uy + p.y * ux)) / 60));
+              input = { moveX: -uy * off, moveY: ux * off, lunge: false };
+            }
+            sim.step(dt, input);
+            for (const e of sim.drainEvents()) {
+              if (e.type === "colonyAttack" && e.kind === "swarm" && e.phase === "tell" && !told) {
+                told = true;
+                sim.godMode = false;
+                p.invuln = 0;
+              }
+              hits += told && e.type === "hit" && e.bySpecies === "swarm" ? 1 : 0;
+              done ||= told && e.type === "colonyAttack" && e.kind === "swarm" && e.phase === "end";
+            }
+          }
+          expect(told).toBe(true);
+          expect(seenAt).toBeGreaterThan(0);
+          expect(hits, `radius ${r}, seed ${seed}, gap ${gap}`).toBe(0);
+        }
+      }
     }
   });
 
