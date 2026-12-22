@@ -237,7 +237,7 @@ const GOLDEN = {
   "dish 3": "335:e8c3454a",
   "cortex 3": "106:ed076850",
   "cortex feed 3": "362:1e0e274e",
-  "dish 4": "327:73f83468",
+  "dish 4": "407:3ba12467",
   "cortex 4": "119:9c4561a0",
   "cortex feed 4": "362:1e0e274e",
 } satisfies Record<string, string>;
