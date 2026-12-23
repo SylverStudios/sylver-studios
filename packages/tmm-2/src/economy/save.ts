@@ -20,7 +20,7 @@ import {
 } from "valibot";
 import type { InferOutput } from "valibot";
 import { DENOMINATIONS, OFFLINE_CAP_SECONDS, UPGRADES } from "./balance.ts";
-import { PEOPLE, SEATS } from "./cabinet.ts";
+import { isAround, PEOPLE, seatsIn } from "./cabinet.ts";
 import { advance, mapProperties } from "./economy.ts";
 import type { GameState } from "./economy.ts";
 import { eraIndex, ERAS, FIRST_ERA, reached } from "./eras.ts";
@@ -95,6 +95,8 @@ const memberSchema = object({
   earned: optional(amount, 0),
   served: optional(amount, 0),
   away: optional(amount, 0),
+  unpaid: optional(amount),
+  transition: optional(object({ left: amount, perSecond: amount })),
 });
 
 /** Drops anyone who no longer exists. */
@@ -107,14 +109,17 @@ const cabinetSchema = pipe(
 
 const seatsSchema = array(nullable(string()));
 
-/** Seats only people who are here and hired. A save from before there were seats gives them to whoever was hired first. */
+/** Seats only people who are here, hired and of this era, on as many chairs as the era has. A save from before there were seats gives them to whoever was hired first. */
 function seatsFor(
+  era: EraId,
   cabinet: GameState["cabinet"],
   saved: ReadonlyArray<string | null> | undefined,
 ): Array<string | null> {
-  const hired = PEOPLE.map(({ id }) => id).filter((id) => (cabinet[id]?.level ?? 0) > 0);
+  const hired = PEOPLE.filter((def) => (cabinet[def.id]?.level ?? 0) > 0 && isAround(def, era)).map(
+    ({ id }) => id,
+  );
   const wanted = (saved ?? hired).map((id) => (id !== null && hired.includes(id) ? id : null));
-  return Array.from({ length: SEATS }, (_, i) => {
+  return Array.from({ length: seatsIn(era) }, (_, i) => {
     const id = wanted[i] ?? null;
     return wanted.indexOf(id) === i ? id : null;
   });
@@ -174,7 +179,7 @@ const saveSchema = object({
     transform((state) => ({
       ...state,
       mintTier: Math.min(state.mintTier, tiersBy(state.era)),
-      seats: seatsFor(state.cabinet, state.seats),
+      seats: seatsFor(state.era, state.cabinet, state.seats),
       eraStarts: startsFor(state.era, state.eraStarts, state.seconds),
       mechanics: slicesFor(state.mechanics),
     })),

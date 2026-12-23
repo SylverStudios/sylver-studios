@@ -8,7 +8,7 @@ import type { Milestone } from "../content/story.ts";
 import { TIPS } from "../content/tips.ts";
 import { DENOMINATIONS, PROPERTIES } from "../economy/balance.ts";
 import type { PropertyId } from "../economy/balance.ts";
-import { PEOPLE, person } from "../economy/cabinet.ts";
+import { calledBy, PEOPLE, person } from "../economy/cabinet.ts";
 import {
   canAfford,
   denomination,
@@ -20,6 +20,7 @@ import {
   propertyPrice,
   rates,
   severance,
+  staff,
   standing,
   yieldOf,
 } from "../economy/economy.ts";
@@ -43,16 +44,20 @@ import { Curtain } from "../ui/curtain.ts";
 import { Dock } from "../ui/dock.ts";
 import type { DockButton } from "../ui/dock.ts";
 import { EraBar } from "../ui/era-bar.ts";
+import { Exits } from "../ui/exits.ts";
 import { Letter } from "../ui/letter.ts";
 import { Overlays } from "../ui/overlays.ts";
 import type { OverlayId } from "../ui/overlays.ts";
 import { openSaveBox } from "../ui/save-box.ts";
+import { SendOff } from "../ui/send-off.ts";
+import type { Leaver } from "../ui/send-off.ts";
 import { settingsPage } from "../ui/settings-page.ts";
 import { Shop } from "../ui/shop.ts";
 import { Ticker } from "../ui/ticker.ts";
 import { Tips } from "../ui/tips.ts";
 import { Trump } from "../ui/trump.ts";
 import { UsMap } from "../ui/us-map.ts";
+import { Verdict } from "../ui/verdict.ts";
 
 const IDLE_MS = 25_000;
 /** You hear of a property once you have earned this share of what it costs. */
@@ -78,6 +83,9 @@ export class GameScene extends Phaser.Scene {
   private ticker!: Ticker;
   private banner!: Banner;
   private letter!: Letter;
+  private verdict!: Verdict;
+  private exits!: Exits;
+  private sendOff!: SendOff;
   private curtain!: Curtain;
   private tips!: Tips;
   private mintButton!: ShopButton;
@@ -141,10 +149,34 @@ export class GameScene extends Phaser.Scene {
       fire: (id) => this.fire(id),
       refuse: ({ x, y }, why) =>
         this.juice.words(x, y, why, { font: "label", tint: PALETTE.red, ms: 1300, rise: 20 }),
+      calm: () => this.settings.now.reducedMotion,
+      boast: ({ x, y }, what, good) =>
+        this.juice.words(x, y, what, {
+          font: "label",
+          tint: good ? PALETTE.gold : PALETTE.red,
+          ms: 1500,
+          rise: 20,
+        }),
     });
     this.cabinet.onWithdraw = (at) => this.withdrawal(at);
     this.ticker = new Ticker(this, trumpQuotes(readBank(this.cache.json.get("news-bank"))));
     this.banner = new Banner(this);
+    this.verdict = new Verdict(this);
+    this.exits = new Exits({
+      scene: this,
+      audio: this.audio,
+      juice: this.juice,
+      banner: this.banner,
+      verdict: this.verdict,
+      cabinet: this.cabinet,
+      trump: this.trump,
+      money: () => ({ frame: this.session.state.mintTier, till: this.cash.point }),
+    });
+    this.sendOff = new SendOff(this);
+    this.sendOff.onShow = ({ def }) => {
+      this.audio.play("cabinet/sendoff", 0.9);
+      this.time.delayedCall(700, () => this.audio.speak(def.farewell));
+    };
     this.letter = new Letter(this);
     this.curtain = new Curtain(this, this.settings.now);
     this.eraBar = new EraBar(this, this.tips, this.session.state);
@@ -219,6 +251,7 @@ export class GameScene extends Phaser.Scene {
       this.letter.open ||
       this.overlays.open ||
       this.curtain.open ||
+      this.sendOff.open ||
       this.views.covering
     );
   }
@@ -273,7 +306,7 @@ export class GameScene extends Phaser.Scene {
       if (now === "turned" && standing(before, id) === "loyal") {
         this.turn(id);
       } else if (now === "away") {
-        this.flip(id, seat, flipCost(before, id));
+        this.leave(id, seat, flipCost(before, id));
       }
     });
   }
@@ -285,6 +318,18 @@ export class GameScene extends Phaser.Scene {
     this.juice.shake(0.35);
     this.juice.ring(x, y, 70, PALETTE.red);
     this.banner.show(...person(id).turned);
+  }
+
+  /** What comes of waiting too long depends on who it is. */
+  private leave(id: string, seat: number, cost: number): void {
+    const { exit } = person(id);
+    if (exit === "fall") {
+      this.exits.fall(id, seat);
+    } else if (exit === "stiffed") {
+      this.exits.collapse(id, seat);
+    } else {
+      this.flip(id, seat, cost);
+    }
   }
 
   /** What waiting too long costs: they talk to the press, and the money goes with them. */
@@ -310,6 +355,8 @@ export class GameScene extends Phaser.Scene {
       rise: -14,
     });
     this.time.delayedCall(1300, () => this.audio.speak("flipped"));
+    const def = person(id);
+    this.time.delayedCall(2400, () => this.verdict.show(def, def.later ?? def.quote));
   }
 
   private createButtons(): void {
@@ -475,6 +522,9 @@ export class GameScene extends Phaser.Scene {
     this.cabinet.place(spots.cabinet, spots.cabinetFrom);
     this.ticker.place(spots.ticker);
     this.letter.place(width, height);
+    this.sendOff.place();
+    const { x, y, width: chest } = spots.trump;
+    this.verdict.place({ x, y, width: chest, height: spots.dock.y - y - 4 });
     if (this.curtain.open) {
       this.curtain.place();
     }
@@ -505,6 +555,12 @@ export class GameScene extends Phaser.Scene {
         }
         return;
       }
+      if (this.sendOff.open) {
+        if (!event.repeat && (event.key === " " || event.key === "Enter")) {
+          this.sendOff.dismiss();
+        }
+        return;
+      }
       if (this.overlays.open) {
         if (event.key === "Escape") {
           this.overlays.close();
@@ -520,7 +576,7 @@ export class GameScene extends Phaser.Scene {
         const { x, y } = this.trump.handPoint;
         this.withdraw(x + (Math.random() - 0.5) * 50, y);
       } else if (!this.shop.key(key, event.repeat)) {
-        const hire = PEOPLE.find(({ hotkey }) => hotkey === key);
+        const hire = calledBy(key, this.session.state.era);
         if (hire) {
           this.cabinet.press(hire.id, event.repeat);
         } else {
@@ -674,19 +730,41 @@ export class GameScene extends Phaser.Scene {
     this.juice.words(
       x + 10,
       y - 30,
-      wasIn ? news : level > 1 ? `${they.toUpperCase()}'S BACK!` : "HIRED!",
+      wasIn
+        ? news
+        : level > 1
+          ? `${they.toUpperCase()}${they === "they" ? "'RE" : "'S"} BACK!`
+          : "HIRED!",
       {
         tint: PALETTE.gold,
       },
     );
     this.juice.shake(0.25);
     this.celebrate(milestone);
+    const { welcome } = person(id);
+    if (welcome && level === 1) {
+      this.verdict.show(person(id), welcome);
+    }
     return true;
   }
 
   /** The best moment in the game: the line, a beat, then everything goes off at once. */
   private fire(id: string): void {
     if (this.firing) {
+      return;
+    }
+    const { exit } = person(id);
+    if (exit === "promoted" || exit === "stiffed") {
+      const seat = this.session.state.seats.indexOf(id);
+      const paid = severance(this.session.state, id);
+      if (!this.session.fire(id)) {
+        return;
+      }
+      if (exit === "promoted") {
+        this.exits.promote(id, seat, paid);
+      } else {
+        this.exits.stiff(id, paid);
+      }
       return;
     }
     this.firing = true;
@@ -732,7 +810,7 @@ export class GameScene extends Phaser.Scene {
         this.trump.cheer(1800);
       });
     }
-    this.time.delayedCall(2000, () => this.audio.speak(person(id).farewell));
+    this.exits.remark(id, 2000);
   }
 
   private buyProperty(id: PropertyId): boolean {
@@ -797,6 +875,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private closeEra(): boolean {
+    const before = this.session.state;
     if (!this.session.closeEra()) {
       return false;
     }
@@ -804,6 +883,9 @@ export class GameScene extends Phaser.Scene {
     if (next === "trust-fund-kid") {
       return true;
     }
+    const leavers: ReadonlyArray<Leaver> = staff(before)
+      .filter(({ id }) => standing(this.session.state, id) === "gone")
+      .map((def) => ({ def, paid: severance(before, def.id) }));
     this.audio.play("mint-upgrade", 0.8);
     this.audio.play("whoosh", 0.8);
     this.audio.duck(9000);
@@ -821,6 +903,7 @@ export class GameScene extends Phaser.Scene {
         this.audio.play("fanfare", 0.6);
         this.juice.rain([this.session.state.mintTier], 80);
         this.trump.cheer(2400);
+        this.sendOff.show(leavers);
       },
     );
     return true;

@@ -41,12 +41,12 @@ export const DEALS: ReadonlyArray<Deal> = deals;
 
 /** What the first one costs, and how much dearer each is than the last. */
 const FIRST_PRICE = 3e19;
-const DEARER = 1.3;
+const DEARER = 2.2;
 /**
  * A deal pays for itself in this many seconds, before anything multiplies it. The fees so far can
  * then always save up for the next one, even when nobody in the Cabinet is any help.
  */
-const PAYBACK = 1200;
+const PAYBACK = 4000;
 /** How long the letters take to go up. Nothing else gets his name meanwhile. */
 export const CREW_SECONDS = 12;
 /** Each kind of money with his own face on it makes everything pay this much more. */
