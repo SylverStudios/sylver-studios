@@ -147,7 +147,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     },
     sources: [
       "https://www.newyorker.com/news/ryan-lizza/anthony-scaramucci-called-me-to-unload-about-white-house-leakers-reince-priebus-and-steve-bannon",
-      "http://www.politico.com/story/2017/08/02/anthony-scaramucci-explains-new-yorker-rant-241238",
+      "https://www.politico.com/story/2017/08/02/anthony-scaramucci-explains-new-yorker-rant-241238",
     ],
   },
   {

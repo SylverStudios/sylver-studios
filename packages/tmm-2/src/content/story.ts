@@ -87,7 +87,7 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     quote: "Whoa. That is some group of people. Thousands.",
     where: "Trump Tower, June 16, 2015",
     source: "https://www.youtube.com/watch?v=apjNfkysjbM",
-    second_source: "http://www.cnn.com/TRANSCRIPTS/1506/16/ath.01.html",
+    second_source: "https://www.cnn.com/TRANSCRIPTS/1506/16/ath.01.html",
     voice: "era-first-term",
     fact: {
       text: "A casting company had offered background actors $50 each to come and cheer.",
