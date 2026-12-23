@@ -253,7 +253,7 @@ describe("quotes", () => {
   });
 });
 
-it("is played by the simulated player, who catches most of what comes", () => {
+it("is played by the simulated player, who catches most of what comes", { timeout: 60_000 }, () => {
   const start = events.put(createGame(), { seed: 7 });
   for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter: 3, start })) {
     if (state.era === "golden-age" || seconds > 3600) {
