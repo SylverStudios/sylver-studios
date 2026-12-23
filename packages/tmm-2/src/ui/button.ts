@@ -35,7 +35,7 @@ const TEXT_LEFT = 53;
 /** Below this height the name is always in small capitals. */
 const SHORT = 45;
 /** Below this one the price is small too, or it would run into the line under it. */
-const TINY = 42;
+const TINY = 38;
 const HOLD_DELAY_MS = 380;
 const HOLD_REPEAT_MS = 95;
 
