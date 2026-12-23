@@ -49,6 +49,19 @@ export class Views {
     }
   }
 
+  /** Whether any of them is covering the game. */
+  get covering(): boolean {
+    return [...this.shown.values()].some((view) => view.covers?.() ?? false);
+  }
+
+  /** What the first of them with something to say has to say about a new run. */
+  greeting(): string | null {
+    return [...this.shown.values()].reduce<string | null>(
+      (said, view) => said ?? view.greeting?.() ?? null,
+      null,
+    );
+  }
+
   key(key: string, repeat: boolean): boolean {
     return [...this.shown.values()].some((view) => view.key?.(key, repeat) ?? false);
   }

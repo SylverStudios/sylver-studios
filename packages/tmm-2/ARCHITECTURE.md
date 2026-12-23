@@ -35,7 +35,8 @@ export default defineMechanic(cans, {
 - **Events.** `react` hears clicks, purchases, hires, firings, flips and new eras. To tell other mechanics something, use `emit(state, { type: "mechanic", from, what, amount })`. That is how posting should raise Heat.
 - **Money.** `earn` and `spend` are the only ways to move it. `spend` returns null when it bounces.
 - **The map.** `gild(state, "Alaska")` turns states gold, and each one raises every rent by 2% (`GILDED_BONUS`). The properties can reach 35 states. The other fifteen are left for the Golden Age. Only gild a state for something of his that was really there, and give its source.
-- **Bankruptcy.** `keep` returns what survives `restart`. Without it, nothing does.
+- **Bankruptcy.** `keep` returns what survives `restart`. Without it, nothing does. If yours keeps something, add it to `SURVIVES` in `src/mechanics/bankruptcy/model.test.ts`, which checks every mechanic.
+- **Interruptions.** `wake` runs once on a save that has just been read. Use it to finish something the game was closed in the middle of.
 - **Pacing.** `purchases` lists what you sell and `autoplay` does what a sensible player would. The simulated player in `player.ts` uses both, so the pacing tests include your mechanic.
 
 Nothing here runs before the `unlock` era.
@@ -63,6 +64,8 @@ It runs once, when its era begins or a later save loads, so it never has to hide
 - **Overlays.** `stage.overlays.fill("achievements", page)` says what a card holds. The game counts as unwatched while one is open.
 - **Tooltips.** Every compact label needs one: `stage.tips.add({ bounds, tip })`. Anything pressable under a label must ask `tips.claims(pointer)` first.
 - **Settings.** `juice` already respects shake and reduced motion. For movement of your own, check `stage.settings.reducedMotion`.
+- **Covering the game.** While `covers()` returns true, the game counts as unwatched, nothing under your view can be pressed and every key goes to `key`. Draw at `DEPTH.overlay` or above. The gold coming off the map does this.
+- **A new run.** `greeting()` is what the letter at the start of a run says, for a mechanic that remembers earlier runs.
 - **Depths** are in `DEPTH` in `src/juice/juice.ts`.
 
 ### Files: `assets.ts`
@@ -70,6 +73,12 @@ It runs once, when its era begins or a later save loads, so it never has to hide
 Every key starts with the mechanic's id: `diet-coke/can` is `public/art/diet-coke/can.png`, and `diet-coke/hiss` is `public/audio/diet-coke/hiss.mp3`. Play it with `audio.play("diet-coke/hiss")`.
 
 For his voice, list moments under `voice`, put clips in `public/audio/voice`, and account for them in a `sources-<mechanic>.json` beside them. Then call `audio.speak("diet-coke/refreshed")`.
+
+## Bankruptcy
+
+`src/mechanics/bankruptcy` is the loop. `declare` sets `filing` in its slice, with the terms fixed at that moment. The view sees that, takes the gold off the map, and calls `stage.restart()`. A save made in between has `filing` set, and `wake` finishes the job on loading.
+
+`filings`, `stiffed` and `runs` (every run's time, and whether it gilded all fifty states) last for ever. `declare` emits `{ from: "bankruptcy", what: "declared", amount }`, where the amount is which bankruptcy it is, so the sixth is 6.
 
 ## The Cabinet
 
@@ -107,9 +116,9 @@ Everything here follows the music volume and drops while he talks. A mechanic pl
 
 - `audio.layer("frenzy", 1)` puts percussion over the era's music, from the next bar line and at the era's tempo. `audio.layer("frenzy", 0)` takes it off. Posting plays it for as long as its frenzy lasts. The first call loads the file even at 0, so call it before you need it.
 - `audio.layer("heat", heat)` does the same for Heat, from 0 to 1. It is a clock and a heartbeat, so bring it in only when Heat is high.
-- `audio.sting("bankruptcy")` (15 seconds) and `audio.sting("ending")` (35 seconds) stop the loops, play once and let them back in. Call `stage.restart()` after the bankruptcy one has finished, because restarting stops all sound.
+- `audio.sting("bankruptcy")` (15 seconds) and `audio.sting("ending")` (35 seconds) stop the loops, play once and let them back in. Call `stage.restart()` after the bankruptcy one has finished, because restarting stops all sound. `audio.stinging` says whether one is still playing.
 
-Stings load on first use. Nothing calls the Heat layer or those two stings yet.
+Stings load on first use.
 
 To replace a loop, keep `LOOP_LEAD` seconds of it wrapped round each end of the file. MP3 encoding spoils the first and last few milliseconds, and the wrapped part keeps that out of the join. Then set its tempo, key and length in `TEMPO`.
 

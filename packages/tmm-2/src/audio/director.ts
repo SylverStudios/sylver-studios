@@ -142,6 +142,11 @@ export class AudioDirector {
     this.band.play(name);
   }
 
+  /** Whether a sting is playing, or is about to. */
+  get stinging(): boolean {
+    return this.band.stinging;
+  }
+
   /** Percussion over the era's music, from 0 for none to 1 for full. */
   layer(name: LayerName, level: number): void {
     this.band.setLayer(name, level);
