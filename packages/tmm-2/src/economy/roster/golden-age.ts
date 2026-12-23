@@ -27,6 +27,8 @@ export const GOLDEN_AGE_PEOPLE: ReadonlyArray<PersonDef> = [
       date: "2022-09-17",
       source:
         "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-youngstown-ohio-september-17-2022/#116",
+      second_source:
+        "https://www.nbcnews.com/meet-the-press/meetthepressblog/midterm-elections-roundup-trump-hits-trail-ohio-rcna48295",
     },
     ended: {
       text: "JD is still in office. In 2025 he became the first Vice President to run his party's fundraising as well.",
@@ -34,12 +36,17 @@ export const GOLDEN_AGE_PEOPLE: ReadonlyArray<PersonDef> = [
       sources: [
         "https://apnews.com/article/trump-vance-rnc-finance-chair-midterms-successor-6c1f3727c757bcd61e817e479da92428",
         "https://gop.com/press-release/vice-president-jd-vance-to-serve-as-republican-national-committee-finance-chairman/",
+        "https://www.nytimes.com/2025/03/18/us/politics/jd-vance-republicans-2028.html",
+        "https://www.npr.org/2025/03/18/nx-s1-5332228/vice-president-vance-republican-national-committee",
       ],
     },
     sources: [
       "https://www.reuters.com/world/us/jd-vance-once-compared-trump-hitler-now-they-are-running-mates-2024-07-15/",
       "https://www.politico.com/news/2026/11/04/jd-vance-iran-war-midterms-01148838",
       "https://www.cbsnews.com/news/jd-vance-2026-midterms-iran/",
+      "https://www.snopes.com/fact-check/vance-trump-hitler-quote/",
+      "https://www.businessinsider.com/jd-vance-roommate-says-published-donald-trump-america-hitler-message-2024-7",
+      "https://www.pbs.org/newshour/politics/vance-blames-iran-war-for-gop-midterm-losses",
     ],
   },
   {
@@ -71,19 +78,27 @@ export const GOLDEN_AGE_PEOPLE: ReadonlyArray<PersonDef> = [
       text: 'I agree that Pete is a "Bad Ass," but actually, for the position of Secretary of War, that is exactly what I want.',
       date: "2026-12-03",
       source: "https://truthsocial.com/@realDonaldTrump/117722534629698996",
+      second_source: "https://www.trumpstruth.org/statuses/43798",
     },
     ended: {
-      text: "Pete is still in office. In 2025 you gave the Defense Department its old name back, so he is Secretary of War.",
+      text: "Pete is still in office. In 2025 you signed an order letting him go by Secretary of War. Congress never made it law.",
       date: "2025-09-05",
       sources: [
         "https://www.reuters.com/world/us/trump-orders-return-us-war-department-2025-09-05/",
         "https://www.whitehouse.gov/fact-sheets/2025/09/fact-sheet-president-donald-j-trump-restores-the-united-states-department-of-war/",
+        "https://www.militarytimes.com/news/2026/12/09/congress-drops-pentagon-request-to-rename-defense-department-to-department-of-war/",
+        "https://abcnews.com/Politics/congress-rejects-trumps-department-war-change/story?id=138799969",
+        "https://www.war.gov/About/Secretary-of-war/",
       ],
     },
     sources: [
       "https://apnews.com/article/pete-hegseth-defense-secretary-trump-cabinet-confirmation-12491935023692bce0a04d149663e784",
       "https://www.theatlantic.com/politics/archive/2025/03/trump-administration-accidentally-texted-me-its-war-plans/682151/",
       "https://www.nbcnews.com/politics/trump-administration/atlantic-publishes-full-signal-chat-messages-showing-military-plans-us-rcna198148",
+      "https://www.senate.gov/legislative/LIS/roll_call_votes/vote1191/vote_119_1_00015.htm",
+      "https://deadline.com/2025/01/pete-hegseth-confirmed-defense-secretary-1236267619/",
+      "https://www.axios.com/2025/03/26/atlantic-signal-trump-hegseth-war-plans-yemen",
+      "https://apnews.com/article/hegseth-atlantic-war-plans-signal-yemen-houthis-c0addd08c627ab01a37ea63621cb695e",
     ],
   },
 ];
