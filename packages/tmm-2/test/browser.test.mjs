@@ -54,8 +54,12 @@ const savedState = (page) =>
     return JSON.parse(localStorage.getItem("tmm2.save")).state;
   });
 
-async function open(viewport, save, hasTouch = false) {
+/** `ownClock` lets the test stop the game's clock and move it by hand. */
+async function open(viewport, save, hasTouch = false, ownClock = false) {
   const context = await browser.newContext({ viewport, hasTouch });
+  if (ownClock) {
+    await context.clock.install();
+  }
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
@@ -371,25 +375,37 @@ const called = (id) => ({
   heat: { heat: 100, news: 900, trial: { id, seconds: 14, size: 1, delays: 0 } },
 });
 
+const stopClock = async (page) => page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+
+/** Moves a stopped clock on by this many frames, however long they take to draw. */
+async function frames(page, count, ms = 33) {
+  for (let i = 0; i < count; i++) {
+    await page.clock.fastForward(ms);
+  }
+}
+
 test("a finger shouts a case down, and lawyers settle the next", { timeout: 90_000 }, async () => {
   const phone = { width: 390, height: 760 };
-  const first = await open(phone, richAt("exile", called("documents")), true);
+  const first = await open(phone, richAt("exile", called("documents")), true, true);
+  await stopClock(first.page);
   await first.page.touchscreen.tap(195, 380);
-  await first.page.waitForTimeout(900);
+  await frames(first.page, 27);
   await first.page.touchscreen.tap(108, 673);
-  await first.page.waitForTimeout(200);
+  await frames(first.page, 6);
   for (let i = 0; i < 25; i++) {
     await first.page.touchscreen.tap(108, 673);
-    await first.page.waitForTimeout(60);
+    await frames(first.page, 2);
   }
-  const { heat } = (await until(first.page, (state) => !state.mechanics.heat.trial)).mechanics;
+  await frames(first.page, 8, 500);
+  const { heat } = (await savedState(first.page)).mechanics;
   assert.equal(heat.buried, 1);
   assert.deepEqual(first.errors, []);
   await first.context.close();
 
-  const next = await open(phone, richAt("exile", called("documents")), true);
+  const next = await open(phone, richAt("exile", called("documents")), true, true);
+  await stopClock(next.page);
   await next.page.touchscreen.tap(195, 380);
-  await next.page.waitForTimeout(900);
+  await frames(next.page, 27);
   await next.page.touchscreen.tap(194, 673);
   assert.equal((await savedState(next.page)).mechanics.heat.settled, 1);
   assert.deepEqual(next.errors, []);
