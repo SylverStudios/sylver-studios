@@ -37,6 +37,10 @@ const newsSchema = variant("type", [
     speaker: string(),
     platform: optional(string()),
     excerpt: optional(boolean(), false),
+    /** Which end of an excerpt is missing. */
+    cut: optional(picklist(["start", "end", "both"])),
+    /** Absurd enough for the ticker. Plain, boastful and political quotes stay off it. */
+    ticker: optional(boolean(), false),
   }),
 ]);
 
@@ -47,18 +51,13 @@ export function readBank(json: unknown): Array<NewsItem> {
   return parse(array(newsSchema), json);
 }
 
-/** Excerpts that read as whole sentences, where the source shows the post carried on. */
-const CUT_AT_END = new Set(["q-20250420-the-golden-rule-of-negotiating"]);
-
 /** Marks where a quote was cut. Null when the entry does not say which end is missing. */
 export function quoted(item: Extract<NewsItem, { type: "quote" }>): string | null {
-  const { id, text, excerpt } = item;
+  const { text, excerpt, cut } = item;
   if (!excerpt) {
     return `“${text}”`;
   }
-  const start = /^[a-z]/.test(text);
-  const end = CUT_AT_END.has(id) || !/[.!?]["”’)]*$/.test(text);
-  return start || end ? `“${start ? "…" : ""}${text}${end ? "…" : ""}”` : null;
+  return cut ? `“${cut === "end" ? "" : "…"}${text}${cut === "start" ? "" : "…"}”` : null;
 }
 
 export function headline(item: NewsItem): string | null {
@@ -71,10 +70,10 @@ export function headline(item: NewsItem): string | null {
   return words && `${words} – ${item.speaker}, ${where}${year}`;
 }
 
-/** What the ticker runs: Trump in his own words. The headlines and co-written lines in the bank wait their turn. */
+/** What the ticker runs: the quotes marked for it, all Trump in his own words. */
 export function trumpQuotes(bank: ReadonlyArray<NewsItem>): Array<string> {
   return [...bank, ...CLASSICS]
-    .filter((item) => item.type === "quote" && item.speaker === "Donald Trump")
+    .filter((item) => item.type === "quote" && item.ticker)
     .flatMap((item) => headline(item) ?? []);
 }
 
@@ -92,6 +91,7 @@ export const CLASSICS: ReadonlyArray<NewsItem> = [
     era: "apprentice",
     topics: [],
     excerpt: false,
+    ticker: true,
   },
   {
     type: "quote",
@@ -104,6 +104,7 @@ export const CLASSICS: ReadonlyArray<NewsItem> = [
     era: "apprentice",
     topics: [],
     excerpt: false,
+    ticker: true,
   },
   {
     type: "quote",
@@ -117,6 +118,8 @@ export const CLASSICS: ReadonlyArray<NewsItem> = [
     era: "apprentice",
     topics: [],
     excerpt: true,
+    cut: "start",
+    ticker: true,
   },
   {
     type: "quote",
@@ -129,6 +132,7 @@ export const CLASSICS: ReadonlyArray<NewsItem> = [
     era: "apprentice",
     topics: [],
     excerpt: false,
+    ticker: true,
   },
   {
     type: "quote",
@@ -141,6 +145,7 @@ export const CLASSICS: ReadonlyArray<NewsItem> = [
     era: "apprentice",
     topics: [],
     excerpt: false,
+    ticker: true,
   },
   {
     type: "quote",
@@ -153,5 +158,6 @@ export const CLASSICS: ReadonlyArray<NewsItem> = [
     era: "apprentice",
     topics: [],
     excerpt: false,
+    ticker: true,
   },
 ];
