@@ -14,10 +14,7 @@
   </head>
   <body>
     <div id="safe" aria-hidden="true"></div>
-    <canvas
-      id="game"
-      aria-label="Downbeat fight. Q and W play, E switches stance, R plays a fill."
-    ></canvas>
+    <canvas id="game" aria-label="Downbeat fight. Q plays the left pad and W the right."></canvas>
 
     <section data-screen="menu">
       <h1 data-text="DOWNBEAT" data-color="#ffe680"></h1>
@@ -58,14 +55,39 @@
             <i data-text="116"></i>
           </button>
         </div>
-        <div class="group go">
-          <button id="practice" type="button">
-            <i data-icon="drum"></i><i data-text="PRACTICE"></i>
+        <div class="group" role="group" aria-label="Length">
+          <button type="button" data-form="24" aria-label="Full song, 24 bars">
+            <i data-text="24 BARS"></i>
           </button>
-          <button id="fight" class="main first" type="button">
-            <i data-icon="play"></i><i data-text="FIGHT"></i>
+          <button type="button" data-form="12" aria-label="Short warm-up, 12 bars">
+            <i data-text="WARM-UP"></i>
           </button>
         </div>
+        <div class="group go">
+          <button id="learn" type="button" aria-label="Play the first minute again">
+            <i data-icon="drum"></i><i data-text="LEARN"></i>
+          </button>
+          <button id="play" class="main first" type="button">
+            <i data-icon="play"></i><i data-text="PLAY"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section data-screen="play" hidden>
+      <button class="fight skip" type="button" aria-label="Skip to the fight">
+        <i data-text="SKIP"></i><i data-icon="skip"></i>
+      </button>
+    </section>
+    <p id="say" aria-live="polite"></p>
+
+    <section data-screen="ready" role="dialog" aria-label="Ready" hidden>
+      <div class="card row">
+        <button class="home" type="button" aria-label="Menu" data-icon="home"></button>
+        <button class="again" type="button" aria-label="Once more" data-icon="again"></button>
+        <button class="fight main first" type="button">
+          <i data-icon="play"></i><i data-text="FIGHT"></i>
+        </button>
       </div>
     </section>
 

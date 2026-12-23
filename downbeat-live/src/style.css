@@ -115,6 +115,45 @@ button:focus-visible {
 .main:active {
   background: var(--gold);
 }
+section[data-screen="play"] {
+  pointer-events: none;
+}
+.skip {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + var(--px) * 15);
+  right: calc(env(safe-area-inset-right, 0px) + var(--px) * 30);
+  pointer-events: auto;
+}
+:root:not([data-mode="lesson"]) .skip {
+  display: none;
+}
+#say {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+section[data-screen="ready"],
+section[data-screen="result"] {
+  justify-content: flex-end;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--px) * 12);
+}
+[data-shape="landscape"] section[data-screen="result"] {
+  justify-content: center;
+}
+/* A loss is shown by the fight itself, so its card keeps off the stage and the lane. */
+[data-won="false"] .tally {
+  display: none;
+}
+[data-shape="landscape"] section[data-won="false"][data-screen="result"] {
+  justify-content: flex-start;
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 18);
+}
+[data-shape="landscape"] [data-won="false"] .card {
+  flex-direction: row;
+  padding: calc(var(--px) * 5);
+}
 .corner {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + var(--px) * 4);

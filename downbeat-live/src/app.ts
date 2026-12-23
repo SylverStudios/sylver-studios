@@ -1,36 +1,36 @@
 import { RenderTexture, Sprite, TextureSource, WebGLRenderer, Container } from "pixi.js";
 import "pixi.js/unsafe-eval";
 import { CALIBRATE_TAPS, createCalibration, median } from "./calibrate.ts";
-import type {
-  BossId,
-  CoreEvent,
-  CreateStage,
-  Density,
-  Key,
-  KitId,
-  Stage,
-  View,
-} from "./contract.ts";
+import type { BossId, CoreEvent, Density, Form, Key, KitId, Stage, View } from "./contract.ts";
 import { createRun } from "./core.ts";
-import type { Run } from "./core.ts";
+import type { Run, RunOptions } from "./core.ts";
 import { RULES, TEMPOS } from "./data/rules.ts";
-import { createPercussion } from "./kits/percussion.ts";
-import { createStage as createKit } from "./kits/stage.ts";
+import { createPercussion, prepare } from "./percussion/percussion.js";
 import { Lane } from "./lane.ts";
+import type { Coach } from "./lane.ts";
 import { computeLayout } from "./layout.ts";
 import { Pads } from "./pads.ts";
+import { recall, remember } from "./memory.ts";
 import { Painter } from "./painter.ts";
+import { textTexture } from "./plates.ts";
+import { createTape, losingMoment } from "./replay.ts";
+import type { Clip, Input, Tape } from "./replay.ts";
 import { createSound } from "./sound.ts";
+import { createStage } from "./stage/stage.js";
 import { createTransport } from "./transport.ts";
+import { INK } from "./theme.ts";
 import { createMenus } from "./ui.ts";
 
-export type Screen = "menu" | "play" | "paused" | "result" | "calibrate";
+export type Screen = "menu" | "play" | "paused" | "ready" | "result" | "calibrate";
+/** lesson = the first minute. */
+export type Mode = "fight" | "lesson";
 
 export interface Choice {
   kit: KitId;
   boss: BossId;
   tempo: number;
   density: Density;
+  form: Form;
 }
 export interface Summary {
   won: boolean;
@@ -39,18 +39,28 @@ export interface Summary {
   /** Median timing error in ms, positive when late. Null with too few notes to tell. */
   drift: number | null;
 }
+interface Lesson {
+  led: boolean;
+  blocked: number | null;
+}
 export interface TestOptions extends Partial<Choice> {
   seed?: number;
   practice?: boolean;
+  lesson?: boolean;
   manual?: boolean;
 }
 
 const LEAD_MS = 140;
 const PICKUP = 2;
 const MAX_STEP = 100;
-/** A kit may prepare its art before the stage is ready. */
-const createStage: CreateStage = createKit;
-const KEYS = new Set(["q", "w", "e", "r"]);
+const KEYS = new Set(["q", "w"]);
+/** Time to see the boss fall, or the party, before the result covers it. */
+const CURTAIN_MS = 2200;
+/** Beats between the block that ends the lesson and the way into the fight. */
+const APPLAUSE = 2.5;
+/** The replay of a loss runs a little slower than the fight and rests before it starts over. */
+const REPLAY_SPEED = 0.8;
+const REPLAY_REST = 1.5;
 const isKey = (key: string): key is Key => KEYS.has(key);
 
 const sorted = (values: Array<number>) => values.toSorted((a, b) => a - b);
@@ -110,15 +120,18 @@ export async function createApp(canvas: HTMLCanvasElement) {
   let layout = measure();
   let target = RenderTexture.create({ width: layout.width, height: layout.height });
   const transport = createTransport();
-  const sound = createSound(transport, createPercussion);
+  transport.prime();
+  transport.setOffset(recall().offset);
+  const sound = createSound(transport, { createPercussion, prepare });
   const calibration = createCalibration(transport, sound);
   const lane = new Lane(overlay, layout);
   const pads = new Pads(overlay, layout);
 
   let screen: Screen = "menu";
-  let choice: Choice = { kit: "shield", boss: "gate", tempo: TEMPOS[0], density: 2 };
-  let practice = false;
-  let run: Run = createRun({ practice: true });
+  let choice: Choice = { kit: "shield", boss: "gate", tempo: TEMPOS[0], density: 2, form: 24 };
+  let mode: Mode = "fight";
+  let options: RunOptions = { practice: true };
+  let run: Run = createRun(options);
   let view: View = run.view();
   let stage: Stage | null = null;
   let mounted = "";
@@ -128,9 +141,18 @@ export async function createApp(canvas: HTMLCanvasElement) {
   /** Set while the score rolls back in after a pause. */
   let resumeAt: number | null = null;
   let rollFrom = 0;
+  /** When the fight ended, so the band can ring out. */
+  let ended: number | null = null;
+  let endedAt = 0;
   let last = performance.now();
   let turn = 0;
-  let inputs: Array<{ beat: number; key: Key; accepted: boolean }> = [];
+  let inputs: Array<Input> = [];
+  let coach: Coach | null = null;
+  /** The lesson is learned by doing it: lead a 1, then block a crash. */
+  let lesson: Lesson = { led: false, blocked: null };
+  let replay: { clip: Clip; tape: Tape; cursor: number; beat: number } | null = null;
+  /** When each crash could first be seen, by the 1 it lands on. For playtests. */
+  let cues = new Map<number, { lane: number; windup: number | null; ward: number | null }>();
   const spent: Array<number> = [];
   const gaps: Array<number> = [];
 
@@ -186,33 +208,47 @@ export async function createApp(canvas: HTMLCanvasElement) {
     resumeAt = null;
     run = createRun({ ...choice, bpm: choice.tempo, practice: true });
     view = run.view();
+    replay = null;
     eventCursor = 0;
     lane.reset();
+    pads.reset();
     stage?.reset(view);
     show("menu");
   }
 
-  function prepare(options: { seed: number; practice: boolean }) {
-    ({ practice } = options);
-    run = createRun({ ...choice, bpm: choice.tempo, ...options });
+  function prepareRun(change: Partial<RunOptions>) {
+    options = { ...choice, bpm: choice.tempo, ...change };
+    if (mode === "lesson") {
+      // One thing to look at: slow and sparse, whatever the menu says.
+      options = { ...options, lesson: true, practice: true, density: 1, bpm: TEMPOS[0] };
+    }
+    run = createRun(options);
     view = run.view();
     eventCursor = 0;
     offsets = [];
     inputs = [];
+    coach = null;
+    lesson = { led: false, blocked: null };
+    replay = null;
+    cues = new Map();
     resumeAt = null;
+    ended = null;
+    menus.mode(mode);
     lane.reset();
+    pads.reset();
     stage?.reset(view);
   }
 
-  async function play(rehearse: boolean) {
+  async function play(next: Mode) {
     const mine = ++turn;
     sound.stop();
     await Promise.all([transport.unlock(), mount(choice)]);
     if (mine !== turn) {
       return;
     }
+    mode = next;
     const seed = Math.floor(Math.random() * 2 ** 32);
-    prepare({ seed, practice: rehearse });
+    prepareRun({ seed });
     sound.load(view, seed);
     transport.begin(view.beat, view.bpm, LEAD_MS);
     sound.start(view.beat);
@@ -220,7 +256,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
   }
 
   function pause() {
-    if (screen !== "play" || manual) {
+    if (screen !== "play" || manual || ended !== null) {
       return;
     }
     turn++;
@@ -245,8 +281,37 @@ export async function createApp(canvas: HTMLCanvasElement) {
     show("play");
   }
 
+  /** What the lesson points at now, and the few words that go with it. */
+  function teach() {
+    if (lesson.blocked !== null) {
+      coach = null;
+      return;
+    }
+    const { crash, start, end } = view.phrase;
+    if (!lesson.led) {
+      const one = view.bars.find(({ notes }) => notes[0]?.state === "upcoming");
+      coach = one ? { beat: one.start, keys: ["q", "w"] } : null;
+    } else if (view.crash?.beat === start && view.crash.state === "landed") {
+      coach = { beat: start, keys: ["w"] };
+    } else {
+      coach = crash?.state === "winding" ? { beat: end, keys: ["w"] } : null;
+    }
+    menus.say(coach ? (lesson.led ? "Guard on 1" : "Tap on 1") : "");
+  }
+
+  function graduate() {
+    turn++;
+    remember({ learned: true });
+    sound.stop();
+    show("ready");
+  }
+
   function finish() {
     turn++;
+    const clip = losingMoment(run.events);
+    if (clip) {
+      rewind(clip);
+    }
     const drift = offsets.length >= 12 ? Math.round(median(offsets)) : null;
     menus.result({ won: view.phase === "won", hits: view.hits, misses: view.misses, drift });
     show("result");
@@ -258,8 +323,14 @@ export async function createApp(canvas: HTMLCanvasElement) {
       if (event.type === "armed") {
         offsets.push(event.offset * view.beatMs);
       }
+      if (event.type === "hit" && event.move === "lead") {
+        lesson.led = true;
+      } else if (event.type === "block" && event.actor === "tank") {
+        lesson.blocked ??= event.beat;
+      }
       stage?.event(event, view);
       lane.event(event);
+      pads.event(event);
       if (!manual) {
         sound.event(event, view);
       }
@@ -267,9 +338,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
   }
 
   function press(key: Key, beat: number) {
+    const now = view.beat;
     const accepted = run.press(key, beat);
-    inputs.push({ beat, key, accepted });
-    pads.press(key);
+    inputs.push({ beat, now, key, accepted });
     view = run.view();
     drain();
     return accepted;
@@ -279,6 +350,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     if (screen === "calibrate") {
       if (calibration.tap(at) >= CALIBRATE_TAPS) {
         transport.setOffset(calibration.result());
+        remember({ offset: transport.offset });
         menus.calibrated(transport.offset);
       } else {
         menus.tapped(calibration.count);
@@ -286,28 +358,98 @@ export async function createApp(canvas: HTMLCanvasElement) {
       return;
     }
     const beat = transport.heard(at);
+    if (ended !== null) {
+      pads.touch(key);
+      return;
+    }
     const rolling = resumeAt !== null && beat < resumeAt - RULES.windows.early;
-    if (screen === "play" && !manual && !rolling) {
-      press(key, beat);
+    if (screen === "play" && !manual) {
+      if (rolling) {
+        pads.touch(key);
+      } else {
+        press(key, beat);
+      }
     }
   }
 
-  function draw(beat: number, dt: number) {
+  /** Notes when each warning reached the screen. */
+  function witness(seen: View) {
+    const { crash, start } = seen.phrase;
+    const { w, x, hitX, beatW } = layout.lane;
+    if (!crash || seen.beat < crash.from - (x + w - hitX) / beatW || seen.beat < start) {
+      return;
+    }
+    const cue = cues.get(crash.beat) ?? { lane: seen.beat, windup: null, ward: null };
+    if (crash.state === "winding") {
+      cue.windup ??= seen.beat;
+    }
+    if (seen.warded) {
+      cue.ward ??= seen.beat;
+    }
+    cues.set(crash.beat, cue);
+  }
+
+  function prompt(words: string) {
+    const { x, w, y } = layout.lane;
+    const texture = textTexture(words, "#f7efd8");
+    const width = texture.width * 2;
+    overlay.rect(x + (w - width) / 2 - 3, y - 23, width + 6, 21, INK, 0.92);
+    overlay.image(texture, x + w / 2, y - 12, { scale: 2 });
+  }
+
+  function draw(shown: View, beat: number, dt: number) {
     if (stage) {
       renderer.render({ container: stage.view, target, clear: true });
     }
     overlay.begin();
     if (screen === "play" || screen === "paused") {
-      lane.draw(view, beat, dt);
-      pads.draw(view, beat, dt);
+      witness(shown);
+      lane.draw(shown, beat, { dt, coach });
+      pads.draw(shown, beat, { dt, coach });
+      if (mode === "lesson" && coach) {
+        prompt(lesson.led ? "GUARD ON 1" : "TAP ON 1");
+      }
+    } else if (replay) {
+      lane.draw(shown, beat, { dt, coach: replay.clip.coach });
+      pads.draw(shown, beat, { dt, coach: replay.clip.coach });
     }
     overlay.end();
     renderer.render(root);
   }
 
-  function paint(beat: number, dt: number) {
-    stage?.update(view, dt);
-    draw(beat, dt);
+  function paint(shown: View, beat: number, dt: number) {
+    const over = shown.phase === "won" || shown.phase === "lost";
+    stage?.update(over ? { ...shown, beat } : shown, dt);
+    draw(shown, beat, dt);
+  }
+
+  function rewind(clip: Clip) {
+    const tape = createTape(options, inputs);
+    tape.advance(clip.from);
+    const { run: again } = tape;
+    replay = { clip, tape, cursor: again.events.length, beat: clip.from };
+    lane.reset();
+    pads.reset();
+    stage?.reset(again.view());
+  }
+
+  function playBack(show: NonNullable<typeof replay>, dt: number) {
+    const { clip, tape } = show;
+    show.beat += (dt / view.beatMs) * REPLAY_SPEED;
+    if (show.beat > clip.to + REPLAY_REST) {
+      rewind(clip);
+      return;
+    }
+    const beat = Math.min(show.beat, clip.to);
+    tape.advance(beat);
+    const shown = tape.run.view();
+    for (; show.cursor < tape.run.events.length; show.cursor++) {
+      const event = tape.run.events[show.cursor];
+      stage?.event(event, shown);
+      lane.event(event);
+      pads.event(event);
+    }
+    paint(shown, beat, dt);
   }
 
   /** Move the fight to a beat. */
@@ -315,6 +457,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
     run.advance(beat);
     view = run.view();
     drain();
+    if (mode === "lesson") {
+      teach();
+    }
   }
 
   function frame(now: number) {
@@ -322,7 +467,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const gap = now - last;
     const dt = Math.min(MAX_STEP, Math.max(0, gap));
     last = now;
-    if (manual) {
+    if (manual && !replay) {
       return;
     }
     const began = performance.now();
@@ -332,29 +477,42 @@ export async function createApp(canvas: HTMLCanvasElement) {
       if (resumeAt !== null && heard >= resumeAt) {
         resumeAt = null;
       }
-      if (resumeAt === null) {
+      if (ended !== null) {
+        paint(view, ended + (now - endedAt) / view.beatMs, dt);
+        if (now - endedAt > CURTAIN_MS) {
+          finish();
+        }
+      } else if (resumeAt === null) {
         advance(heard);
-        paint(view.beat, dt);
+        paint(view, view.beat, dt);
+        if (lesson.blocked !== null && mode === "lesson" && heard > lesson.blocked + APPLAUSE) {
+          graduate();
+        } else if (view.phase === "won" || view.phase === "lost") {
+          ended = view.beat;
+          endedAt = now;
+        }
       } else {
         const settle = Math.max(0, Math.min(1, (heard - rollFrom) * 2));
-        paint(view.beat + (heard - view.beat) * settle, dt);
+        paint(view, view.beat + (heard - view.beat) * settle, dt);
       }
-      sound.pump(view);
-      if (view.phase === "won" || view.phase === "lost") {
-        finish();
+      if (ended === null && screen === "play") {
+        sound.pump(view);
       }
       if (transport.context && !transport.running() && screen === "play") {
         pause();
       }
     } else if (screen === "paused") {
-      paint(view.beat, 0);
+      paint(view, view.beat, 0);
+    } else if (replay) {
+      playBack(replay, dt);
     } else {
       if (screen === "calibrate") {
         calibration.pump();
-      } else if (screen === "menu") {
+      } else if (screen === "menu" || screen === "ready") {
         view = { ...view, beat: now / view.beatMs - 1e6, phase: "count" };
+        sound.warm(choice.kit);
       }
-      paint(view.beat, dt);
+      paint(view, view.beat, dt);
     }
     if (screen === "play") {
       spent.push(performance.now() - began);
@@ -375,7 +533,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
     },
     play,
     resume,
-    again: () => play(practice),
+    learned: () => recall().learned,
+    again: () => play(mode),
     home: idle,
     muted: () => sound.muted,
     mute() {
@@ -384,6 +543,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     offset: () => transport.offset,
     setOffset(ms) {
       transport.setOffset(ms);
+      remember({ offset: ms });
     },
     async calibrate() {
       const mine = ++turn;
@@ -462,7 +622,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
     fit();
     if (manual) {
-      paint(view.beat, 0);
+      paint(view, view.beat, 0);
     }
   });
   calm.addEventListener("change", () => stage?.configure({ reducedMotion: calm.matches }));
@@ -474,14 +634,15 @@ export async function createApp(canvas: HTMLCanvasElement) {
 
   /** For agents and tests. Manual mode is silent and only moves on step(). */
   const playtest = {
-    async reset(options: TestOptions = {}) {
+    async reset(test: TestOptions = {}) {
       turn++;
       sound.stop();
-      const { seed = 42, practice: rehearse = false, manual: byHand = true, ...change } = options;
+      const { seed = 42, practice, lesson: learn = false, manual: byHand = true, ...change } = test;
       choice = { ...choice, ...change };
       manual = byHand;
       await mount(choice);
-      prepare({ seed, practice: rehearse });
+      mode = learn ? "lesson" : "fight";
+      prepareRun({ seed, practice });
       if (!manual) {
         await transport.unlock();
         sound.load(view, seed);
@@ -489,7 +650,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
         sound.start(view.beat);
       }
       show("play");
-      paint(view.beat, 0);
+      paint(view, view.beat, 0);
       return playtest.state();
     },
     step(ms: number) {
@@ -498,7 +659,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
         advance(view.beat + dt / view.beatMs);
         stage?.update(view, dt);
       }
-      draw(view.beat, ms);
+      draw(view, view.beat, ms);
       if (view.phase === "won" || view.phase === "lost") {
         finish();
       }
@@ -510,7 +671,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
         return false;
       }
       const accepted = press(name, manual ? view.beat : transport.heard(performance.now()));
-      paint(view.beat, 0);
+      paint(view, view.beat, 0);
       return accepted;
     },
     state() {
@@ -527,6 +688,15 @@ export async function createApp(canvas: HTMLCanvasElement) {
         layout,
         inputs: inputs.map((input) => ({ ...input, ms: ms(input.beat) })),
         events: run.events.map((event) => ({ ...event, ms: ms(event.beat) })),
+        /** Every crash so far: when it was first on screen, and when its 1 could be played. */
+        cues: [...cues].map(([one, { lane: seen, windup, ward }]) => ({
+          one: ms(one),
+          lane: ms(seen),
+          windup: windup === null ? null : ms(windup),
+          ward: ward === null ? null : ms(ward),
+          opens: ms(one - RULES.windows.early),
+          closes: ms(one + RULES.windows.late),
+        })),
       });
     },
     /** Script time and time between frames during live play, in ms. */

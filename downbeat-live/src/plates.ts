@@ -15,8 +15,8 @@ function keep(name: string, make: () => HTMLCanvasElement) {
 }
 
 export const iconTexture = (name: IconName) => keep(`icon ${name}`, () => icon(name));
-export const plateTexture = (kind: Plate, picture: IconName, ghost = false) =>
-  keep(`plate ${kind} ${picture} ${ghost}`, () => plate(kind, picture, ghost));
+export const plateTexture = (kind: Plate, picture: IconName) =>
+  keep(`plate ${kind} ${picture}`, () => plate(kind, picture));
 export const keyTexture = (key: string) => keep(`key ${key}`, () => keycap(key));
 export const textTexture = (content: string, color: string) =>
   keep(`text ${content} ${color}`, () => text(content, color));

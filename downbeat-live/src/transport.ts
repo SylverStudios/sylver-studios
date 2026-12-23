@@ -5,6 +5,8 @@
 export interface Transport {
   readonly context: AudioContext | null;
   readonly offset: number;
+  /** Opens the device early, silent, to learn its sample rate. */
+  prime(): void;
   /** Must be called from a user gesture. Resolves whether or not sound is available. */
   unlock(): Promise<void>;
   running(): boolean;
@@ -67,6 +69,13 @@ export function createTransport(): Transport {
       return offset;
     },
     running,
+    prime() {
+      try {
+        context ??= new AudioContext({ latencyHint: "interactive" });
+      } catch {
+        context = null;
+      }
+    },
     async unlock() {
       try {
         context ??= new AudioContext({ latencyHint: "interactive" });

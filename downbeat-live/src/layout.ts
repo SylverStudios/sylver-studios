@@ -3,6 +3,7 @@ import type { Layout, Rect } from "./contract.ts";
 /** Smallest canvas in art pixels. The scale is the largest whole number that keeps it. */
 const PORTRAIT = [180, 320];
 const LANDSCAPE = [320, 180];
+const LANE_H = 50;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 
 export interface Screen {
@@ -31,61 +32,44 @@ export function computeLayout({ width, height, dpr = 1, touch = true, safe }: Sc
   };
   const thumbs = touch || orientation === "portrait";
   const gap = 3;
-  const laneH = 44;
   let lane: Rect;
   let pads: Layout["pads"];
   let fight: Rect;
 
   if (orientation === "portrait") {
-    const strokeH = Math.round(clamp(H * 0.2, 60, 88));
-    const optionH = 26;
+    const padH = Math.round(clamp(H * 0.21, 64, 92));
     const left = edge.left + gap;
     const right = W - edge.right - gap;
     const half = Math.floor((right - left - gap) / 2);
-    const strokeY = H - edge.bottom - gap - strokeH;
-    const optionY = strokeY - gap - optionH;
+    const y = H - edge.bottom - gap - padH;
     pads = {
-      q: { x: left, y: strokeY, w: half, h: strokeH },
-      w: { x: right - half, y: strokeY, w: half, h: strokeH },
-      e: { x: left, y: optionY, w: half, h: optionH },
-      r: { x: right - half, y: optionY, w: half, h: optionH },
+      q: { x: left, y, w: half, h: padH },
+      w: { x: right - half, y, w: half, h: padH },
     };
-    lane = { x: 0, y: optionY - gap - laneH, w: W, h: laneH };
-    fight = {
-      x: edge.left,
-      y: edge.top,
-      w: W - edge.left - edge.right,
-      h: lane.y - edge.top,
-    };
+    lane = { x: 0, y: y - gap - LANE_H, w: W, h: LANE_H };
+    fight = { x: edge.left, y: edge.top, w: W - edge.left - edge.right, h: lane.y - edge.top };
   } else if (thumbs) {
     const padW = Math.round(clamp(W * 0.17, 58, 76));
-    const strokeH = Math.round(clamp(H * 0.42, 74, 92));
-    const optionH = 28;
+    const padH = Math.round(clamp(H * 0.55, 92, 112));
     const left = edge.left + gap;
     const right = W - edge.right - gap;
-    const strokeY = H - edge.bottom - gap - strokeH;
-    const optionY = strokeY - gap - optionH;
+    const y = H - edge.bottom - gap - padH;
     pads = {
-      q: { x: left, y: strokeY, w: padW, h: strokeH },
-      w: { x: right - padW, y: strokeY, w: padW, h: strokeH },
-      e: { x: left, y: optionY, w: padW, h: optionH },
-      r: { x: right - padW, y: optionY, w: padW, h: optionH },
+      q: { x: left, y, w: padW, h: padH },
+      w: { x: right - padW, y, w: padW, h: padH },
     };
     const x = left + padW + gap;
-    lane = { x, y: H - edge.bottom - gap - laneH, w: right - padW - gap - x, h: laneH };
+    lane = { x, y: H - edge.bottom - gap - LANE_H, w: right - padW - gap - x, h: LANE_H };
     fight = { x, y: edge.top, w: lane.w, h: lane.y - edge.top };
   } else {
     const keyW = 22;
-    const keyH = 20;
-    const y = H - edge.bottom - gap - laneH;
+    const y = H - edge.bottom - gap - LANE_H;
     pads = {
-      w: { x: gap, y: y + 1, w: keyW, h: keyH },
-      q: { x: gap, y: y + 23, w: keyW, h: keyH },
-      e: { x: W - gap - keyW, y: y + 1, w: keyW, h: keyH },
-      r: { x: W - gap - keyW, y: y + 23, w: keyW, h: keyH },
+      w: { x: gap, y: y + 8, w: keyW, h: 20 },
+      q: { x: gap, y: y + 29, w: keyW, h: 20 },
     };
     const x = gap + keyW + gap;
-    lane = { x, y, w: W - 2 * x, h: laneH };
+    lane = { x, y, w: W - x - gap, h: LANE_H };
     fight = { x: 0, y: edge.top, w: W, h: y - edge.top };
   }
 
@@ -100,8 +84,8 @@ export function computeLayout({ width, height, dpr = 1, touch = true, safe }: Sc
     lane: {
       ...lane,
       hitX: lane.x + 22,
-      beatW: Math.round(clamp((lane.w - 22) / 5.5, 26, 40)),
-      rows: { w: lane.y + 12, q: lane.y + 32 },
+      beatW: Math.round(clamp((lane.w - 22) / 4.6, 32, 42)),
+      rows: { w: lane.y + 18, q: lane.y + 39 },
     },
     pads,
     pause: { x: W - edge.right - 21, y: edge.top + 3, w: 18, h: 18 },

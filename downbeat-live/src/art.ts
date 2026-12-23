@@ -1,5 +1,6 @@
 import NS from "../../downbeat/night-sprites.js";
 import type { BossId } from "./contract.ts";
+import { WEAPON_COLORS, WEAPONS } from "./stage/weapons.js";
 
 export { NS };
 
@@ -25,51 +26,6 @@ const INK = new Map(
   }),
 );
 
-const SWORD = [
-  "..........kkk",
-  ".........kwwk",
-  "........kwwsk",
-  ".......kwwsk.",
-  "......kwwsk..",
-  ".....kwwsk...",
-  ".kk.kwwsk....",
-  ".kgkwwsk.....",
-  "..kgksk......",
-  "..kkgk.......",
-  ".kbkkgk......",
-  "kbk..kk......",
-  "kk...........",
-];
-const SHIELD = [
-  ".kkkkkkkkkkk.",
-  ".kwwwwwwwwsk.",
-  ".kwrrrwrrrsk.",
-  ".kwrrrwrrrsk.",
-  ".kwwwwwwwwsk.",
-  ".kwrrrwrrrsk.",
-  ".kwrrrwrrrsk.",
-  "..kwrrwrrsk..",
-  "..kwrrwrrsk..",
-  "...kwrwrsk...",
-  "....kwwsk....",
-  ".....ksk.....",
-  "......k......",
-];
-const MACE = [
-  ".kkkkkkk.....",
-  "kGggggook....",
-  "kGggggook....",
-  "kkkkkkkkk....",
-  "kGggggook....",
-  "kGggggook....",
-  ".kkkkkkkbk...",
-  "......kbbk...",
-  ".......kbbk..",
-  "........kbbk.",
-  ".........kbbk",
-  "..........kbk",
-  "...........k.",
-];
 const BOLT = [
   "......kkkkk..",
   ".....kGggk...",
@@ -99,36 +55,6 @@ const SLAM = [
   "....kRrrk....",
   ".....krk.....",
   "......k......",
-];
-const RALLY = [
-  "....kkkkk....",
-  "....kLLlk....",
-  "....kLLlk....",
-  "....kLLlk....",
-  "kkkkkLLlkkkkk",
-  "kLLLLLLllllk.",
-  "kLLLLLLlllllk",
-  "klllllllllllk",
-  "kkkkkLLlkkkkk",
-  "....kLLlk....",
-  "....kLLlk....",
-  "....kLllk....",
-  "....kkkkk....",
-];
-const AIM = [
-  "....kkkkk....",
-  "..kkGGGGGkk..",
-  ".kGGkkkkkGGk.",
-  ".kGkk.G.kkGk.",
-  "kGkk..G..kkGk",
-  "kGk.......kGk",
-  "kGk.GG.GG.kGk",
-  "kGk.......kGk",
-  "kGkk..G..kkGk",
-  ".kGkk.G.kkGk.",
-  ".kGGkkkkkGGk.",
-  "..kkGGGGGkk..",
-  "....kkkkk....",
 ];
 const PLAY = [
   ".ww......",
@@ -200,6 +126,85 @@ const TIMING = [
   "...www...",
   "wwwwwwwww",
 ];
+/** Signs over a 1, white so the lane can tint them. */
+const SIGN_CRASH = [
+  "wwwwwwwww",
+  ".wwwwwww.",
+  ".wwwwwww.",
+  "..wwwww..",
+  "...www...",
+  "...www...",
+  "....w....",
+];
+const SIGN_WARD = [
+  "...www...",
+  ".wwwwwww.",
+  ".ww...ww.",
+  "ww.....ww",
+  "ww.....ww",
+  "ww.....ww",
+  "wwwwwwwww",
+];
+const SIGN_FILL = [
+  ".....ww..",
+  "....ww...",
+  "...ww....",
+  "..wwwwww.",
+  "....ww...",
+  "...ww....",
+  "..ww.....",
+];
+const DOME = [
+  "....kkkkk....",
+  "..kkTTTTTkk..",
+  ".kTTtttttTTk.",
+  ".kTttttttttk.",
+  "kTtttwwwtttTk",
+  "kTtttwwwtttTk",
+  "kTtwwwwwwwtTk",
+  "kTtwwwwwwwtTk",
+  "kTtttwwwtttTk",
+  "kTtttwwwtttTk",
+  "kTtttttttttTk",
+  "kTTTTTTTTTTTk",
+  "kkkkkkkkkkkkk",
+];
+const BOW = [
+  ".kkkkk...",
+  ".kLLlkk..",
+  "..kkwllk.",
+  "...kwklk.",
+  "kkkkkklLk",
+  "kwwwwwwLk",
+  "kkkkkklLk",
+  "...kwklk.",
+  "..kkwllk.",
+  ".kLLlkk..",
+  ".kkkkk...",
+];
+const LAMP = [
+  "...kkk...",
+  "..kgggk..",
+  "..kgkgk..",
+  ".kkgggkk.",
+  "kTTttttTk",
+  "kTwwTttTk",
+  "kTwTTttTk",
+  "kTTTtttTk",
+  "kTtttttTk",
+  ".kgggggk.",
+  "..kkkkk..",
+];
+const SKIP = [
+  "w...w..ww",
+  "ww..ww.ww",
+  "www.wwwww",
+  "wwwwwwwww",
+  "wwwwwwwww",
+  "www.wwwww",
+  "ww..ww.ww",
+  "w...w..ww",
+];
 const DRUM = [
   "w.......w",
   ".w.....w.",
@@ -220,11 +225,11 @@ function canvas(width: number, height: number) {
   return { node, ctx };
 }
 
-function plot(rows: Array<string>, swap: Record<string, string> = {}) {
+function plot(rows: Array<string>) {
   const { node, ctx } = canvas(rows[0].length, rows.length);
   for (const [y, row] of rows.entries()) {
     for (const [x, code] of row.split("").entries()) {
-      const color = INK.get(swap[code] ?? code);
+      const color = INK.get(code);
       if (color) {
         ctx.fillStyle = color;
         ctx.fillRect(x, y, 1, 1);
@@ -234,14 +239,15 @@ function plot(rows: Array<string>, swap: Record<string, string> = {}) {
   return node;
 }
 
-const mirror = (rows: Array<string>) => rows.map((row) => row.split("").toReversed().join(""));
-const turn = (rows: Array<string>) =>
-  Array.from({ length: rows[0].length }, (_, y) => rows.map((row) => row[y]).join(""));
-
-function layer(...parts: Array<HTMLCanvasElement>) {
-  const { node, ctx } = canvas(parts[0].width, parts[0].height);
-  for (const part of parts) {
-    ctx.drawImage(part, 0, 0);
+function weapon(rows: Array<string>) {
+  const { node, ctx } = canvas(16, 16);
+  for (const [y, row] of rows.entries()) {
+    for (const [x, code] of row.split("").entries()) {
+      if (Object.hasOwn(WEAPON_COLORS, code)) {
+        ctx.fillStyle = `#${WEAPON_COLORS[code].toString(16).padStart(6, "0")}`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
   }
   return node;
 }
@@ -251,40 +257,42 @@ export type IconName =
   | "shield"
   | "maceLow"
   | "maceHigh"
-  | "attack"
-  | "maces"
-  | "brace"
   | "fill"
-  | "slam"
-  | "charge"
-  | "rally"
-  | "opening"
+  | "crash"
+  | "ward"
+  | "signCrash"
+  | "signWard"
+  | "signFill"
+  | "archer"
+  | "healer"
   | "play"
   | "pause"
   | "again"
   | "home"
+  | "skip"
   | "sound"
   | "mute"
   | "timing"
   | "drum";
 
 const MAKERS: Record<IconName, () => HTMLCanvasElement> = {
-  sword: () => plot(SWORD),
-  shield: () => plot(SHIELD),
-  maceLow: () => plot(MACE),
-  maceHigh: () => plot(mirror(MACE), { G: "w", g: "s", o: "d" }),
-  attack: () => layer(plot(mirror(SWORD)), plot(SWORD)),
-  maces: () => layer(plot(mirror(MACE), { G: "w", g: "s", o: "d" }), plot(MACE)),
-  brace: () => plot(SHIELD, { r: "t", w: "T" }),
+  sword: () => weapon(WEAPONS.shield.q),
+  shield: () => weapon(WEAPONS.shield.w),
+  maceLow: () => weapon(WEAPONS.mace.q),
+  maceHigh: () => weapon(WEAPONS.mace.w),
   fill: () => plot(BOLT),
-  slam: () => plot(SLAM),
-  charge: () => plot(turn(mirror(SLAM.toReversed()))),
-  rally: () => plot(RALLY),
-  opening: () => plot(AIM),
+  crash: () => plot(SLAM),
+  ward: () => plot(DOME),
+  signCrash: () => plot(SIGN_CRASH),
+  signWard: () => plot(SIGN_WARD),
+  signFill: () => plot(SIGN_FILL),
+  archer: () => plot(BOW),
+  healer: () => plot(LAMP),
   play: () => plot(PLAY),
   pause: () => plot(PAUSE),
   again: () => plot(AGAIN),
   home: () => plot(HOME),
+  skip: () => plot(SKIP),
   sound: () => plot(SOUND),
   mute: () => plot(MUTE),
   timing: () => plot(TIMING),
@@ -303,44 +311,39 @@ export function icon(name: IconName) {
   return node;
 }
 
-export type Plate = "q" | "w" | "e" | "r" | "break";
-const PLATES: Record<Plate, { rim: string; shade: string; face: string }> = {
-  q: { rim: "#f5b835", shade: "#c47a22", face: "#4a2c1c" },
-  w: { rim: "#ddc1ff", shade: "#a184dc", face: "#3d2f6b" },
-  e: { rim: "#9ff5da", shade: "#3cc7b2", face: "#174a63" },
-  r: { rim: "#ffe680", shade: "#f5b835", face: "#7a4416" },
-  break: { rim: "#ff8561", shade: "#d9414d", face: "#4e1236" },
+export type Plate = "q" | "w" | "attack" | "guard";
+/** The two hands keep their shape everywhere; a lead wears the colour of the groove it starts. */
+const PLATES: Record<Plate, { round: boolean; rim: string; shade: string; face: string }> = {
+  q: { round: true, rim: "#f5b835", shade: "#c47a22", face: "#4a2c1c" },
+  w: { round: false, rim: "#a9d8ff", shade: "#7162da", face: "#2f2a66" },
+  attack: { round: true, rim: "#ff8561", shade: "#d9414d", face: "#5a1f2c" },
+  guard: { round: false, rim: "#9ff5da", shade: "#3cc7b2", face: "#174a63" },
 };
-export const PLATE_SIZE = 19;
 
-/** Left hand is round, right hand is square, a change is a diamond. Shape, colour and row agree. */
-function inside(plate: Plate, x: number, y: number, radius: number) {
+function inside(round: boolean, x: number, y: number, radius: number) {
   const dx = Math.abs(x);
   const dy = Math.abs(y);
-  if (plate === "w") {
-    return dx <= radius - 1 && dy <= radius - 1 && dx + dy <= radius * 2 - 4;
-  }
-  if (plate === "e" || plate === "r") {
-    return dx + dy <= radius * 1.45 && dx <= radius && dy <= radius;
-  }
-  return dx * dx + dy * dy <= (radius + 0.3) ** 2;
+  return round
+    ? dx * dx + dy * dy <= (radius + 0.3) ** 2
+    : dx <= radius - 1 && dy <= radius - 1 && dx + dy <= radius * 2 - 4;
 }
 
-/** One note head: a plate with a picture on it. A ghost is an offer, drawn as a dashed rim. */
-export function plate(kind: Plate, picture: IconName, ghost = false) {
-  const { node, ctx } = canvas(PLATE_SIZE, PLATE_SIZE);
-  const { rim, shade, face } = PLATES[kind];
-  const mid = (PLATE_SIZE - 1) / 2;
-  for (let y = 0; y < PLATE_SIZE; y++) {
-    for (let x = 0; x < PLATE_SIZE; x++) {
-      const at = (radius: number) => inside(kind, x - mid, y - mid, radius);
+/** One note head: a plate with the weapon on it. A lead is a size larger and has a double rim. */
+export function plate(kind: Plate, picture: IconName) {
+  const { round, rim, shade, face } = PLATES[kind];
+  const lead = kind === "attack" || kind === "guard";
+  const radius = lead ? 10 : 9;
+  const size = radius * 2 + 1;
+  const { node, ctx } = canvas(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const at = (reach: number) => inside(round, x - radius, y - radius, reach);
       let color = "";
-      if (at(7)) {
+      if (at(radius - (lead ? 3 : 2))) {
         color = face;
-      } else if (at(8)) {
-        const dash = !ghost || (x + y * 3) % 6 < 4;
-        color = dash ? (y > mid + 2 ? shade : rim) : face;
-      } else if (at(9)) {
+      } else if (at(radius - 1)) {
+        color = y > radius + 2 ? shade : rim;
+      } else if (at(radius)) {
         color = "#120d1f";
       }
       if (color) {
@@ -350,9 +353,7 @@ export function plate(kind: Plate, picture: IconName, ghost = false) {
     }
   }
   const image = icon(picture);
-  const x = Math.round((PLATE_SIZE - image.width) / 2);
-  const y = Math.round((PLATE_SIZE - image.height) / 2);
-  ctx.drawImage(image, x, y);
+  ctx.drawImage(image, Math.round((size - image.width) / 2), Math.round((size - image.height) / 2));
   return node;
 }
 

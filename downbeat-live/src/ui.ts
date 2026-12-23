@@ -1,12 +1,15 @@
 import { face, icon, isIcon, text } from "./art.ts";
-import type { Choice, Screen, Summary } from "./app.ts";
+import type { Choice, Mode, Screen, Summary } from "./app.ts";
 import type { Layout } from "./contract.ts";
 import { TEMPOS } from "./data/rules.ts";
+import { remember } from "./memory.ts";
 
 interface Actions {
   choice(): Choice;
   choose(change: Partial<Choice>): void;
-  play(practice: boolean): Promise<void>;
+  play(mode: Mode): Promise<void>;
+  /** Has the first minute been played or skipped? */
+  learned(): boolean;
   resume(): Promise<void>;
   again(): Promise<void>;
   home(): void;
@@ -62,7 +65,7 @@ export function createMenus(actions: Actions) {
   }
 
   function refresh() {
-    const { kit, boss, tempo } = actions.choice();
+    const { kit, boss, tempo, form } = actions.choice();
     for (const node of $$("[data-kit]")) {
       node.setAttribute("aria-pressed", String(node.dataset.kit === kit));
     }
@@ -72,6 +75,10 @@ export function createMenus(actions: Actions) {
     for (const node of $$("[data-tempo]")) {
       node.setAttribute("aria-pressed", String(node.dataset.tempo === String(tempo)));
     }
+    for (const node of $$("[data-form]")) {
+      node.setAttribute("aria-pressed", String(node.dataset.form === String(form)));
+    }
+    $("#learn").hidden = !actions.learned();
     for (const node of $$(".mute")) {
       const muted = actions.muted();
       picture(node, icon(muted ? "mute" : "sound"));
@@ -104,8 +111,19 @@ export function createMenus(actions: Actions) {
       refresh();
     });
   }
-  on("#fight", () => void actions.play(false));
-  on("#practice", () => void actions.play(true));
+  for (const form of [24, 12] as const) {
+    on(`[data-form="${form}"]`, () => {
+      actions.choose({ form });
+      refresh();
+    });
+  }
+  // The first Play is the first minute. After that it is the fight.
+  on("#play", () => void actions.play(actions.learned() ? "fight" : "lesson"));
+  on("#learn", () => void actions.play("lesson"));
+  on(".fight", () => {
+    remember({ learned: true });
+    void actions.play("fight");
+  });
   on("#resume", () => void actions.resume());
   on(".again", () => void actions.again());
   on(".home", () => actions.home());
@@ -142,6 +160,15 @@ export function createMenus(actions: Actions) {
       dataset.shape = orientation;
       style.setProperty("--px", `${scale / (devicePixelRatio || 1)}px`);
     },
+    mode(mode: Mode) {
+      document.documentElement.dataset.mode = mode;
+    },
+    /** The lesson's words, for a screen reader. */
+    say(words: string) {
+      if ($("#say").textContent !== words) {
+        $("#say").textContent = words;
+      }
+    },
     show(screen: Screen) {
       document.documentElement.dataset.screen = screen;
       for (const node of $$("section[data-screen]")) {
@@ -151,12 +178,13 @@ export function createMenus(actions: Actions) {
       $(`section[data-screen="${screen}"] .first`)?.focus({ preventScroll: true });
     },
     result({ won, hits, misses, drift }: Summary) {
+      $("section[data-screen=result]").dataset.won = String(won);
       picture($("#verdict"), text(won ? "BOSS DOWN" : "THEY FELL", won ? "#ffe680" : "#ff8561"));
       $("#verdict").firstElementChild?.setAttribute("alt", won ? "Boss down" : "The party fell");
       picture($("#hits"), text(String(hits), "#9ff5da"), `${hits} notes hit`);
       picture($("#misses"), text(String(misses), "#ff8561"), `${misses} notes missed`);
       const off = drift !== null && Math.abs(drift) >= STEADY_MS;
-      $("#drift").hidden = drift === null;
+      $("#drift").hidden = drift === null || (!won && !off);
       $("#fix").hidden = !off;
       if (drift !== null) {
         const side = off ? (drift > 0 ? "LATE" : "EARLY") : "STEADY";

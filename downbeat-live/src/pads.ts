@@ -1,17 +1,21 @@
-import type { Key, Layout, Rect, View } from "./contract.ts";
-import { CHARTS } from "./data/charts.ts";
+import type { CoreEvent, Key, Layout, Rect, View } from "./contract.ts";
 import { RULES } from "./data/rules.ts";
-import { advice } from "./lane.ts";
+import { judge, VERDICT_COLOR } from "./feedback.ts";
+import type { Verdict } from "./feedback.ts";
+import type { Coach } from "./lane.ts";
 import type { Painter } from "./painter.ts";
-import { iconTexture, keyTexture, plateTexture } from "./plates.ts";
-import { BONE, DUSK, GOLD, HAZE, INK, LIGHT, MINT, NIGHT, PICTURES, RED, VIOLET } from "./theme.ts";
+import { iconTexture, keyTexture } from "./plates.ts";
+import { HAND_COLOR, HAZE, INK, MODE_COLOR, NIGHT, PICTURES, WHITE } from "./theme.ts";
 
-const COLOR: Record<Key, number> = { q: GOLD, w: VIOLET, e: MINT, r: LIGHT };
-const PRESS_MS = 150;
+const KEYS: Array<Key> = ["q", "w"];
+const FLASH_MS = 240;
 
-/** The four pads. Each one fills as its next moment comes closer and lights while it is open. */
+/** The two pads. Each fills as its next moment comes closer and is bright while it can be hit. */
 export class Pads {
-  #pressed: Record<Key, number> = { q: Infinity, w: Infinity, e: Infinity, r: Infinity };
+  #flash: Record<Key, { verdict: Verdict; age: number }> = {
+    q: { verdict: "free", age: Infinity },
+    w: { verdict: "free", age: Infinity },
+  };
   #layout: Layout;
   readonly #painter: Painter;
 
@@ -24,143 +28,139 @@ export class Pads {
     this.#layout = layout;
   }
 
-  press(key: Key) {
-    this.#pressed[key] = 0;
+  reset() {
+    for (const key of KEYS) {
+      this.#flash[key] = { verdict: "free", age: Infinity };
+    }
   }
 
-  /** Thumb zones are larger than the drawn pads: everything below the lane belongs to one. */
+  event(event: CoreEvent) {
+    const verdict = judge(event);
+    if (verdict) {
+      this.#flash[verdict.key] = { verdict: verdict.verdict, age: 0 };
+    }
+  }
+
+  /** A touch that cannot count right now still shows. */
+  touch(key: Key) {
+    this.#flash[key] = { verdict: "free", age: 0 };
+  }
+
+  /** Thumb zones are larger than the drawn pads: each takes the whole corner around it. */
   at(x: number, y: number): Key | null {
-    const { controls, pads, width } = this.#layout;
-    const keys: Array<Key> = ["q", "w", "e", "r"];
+    const { controls, orientation, pads, width } = this.#layout;
     if (controls === "keys") {
       return (
-        keys.find((key) => {
-          const pad = pads[key];
-          return x >= pad.x && x < pad.x + pad.w && y >= pad.y && y < pad.y + pad.h;
+        KEYS.find((key) => {
+          const { x: left, y: top, w, h } = pads[key];
+          return x >= left && x < left + w && y >= top && y < top + h;
         }) ?? null
       );
     }
-    const left = x < width / 2;
-    const [option, stroke]: [Key, Key] = left ? ["e", "q"] : ["r", "w"];
-    const { [stroke]: big, [option]: small } = pads;
-    const outside = left ? x > big.x + big.w + 4 : x < big.x - 4;
-    if (outside || y < small.y - 1) {
-      return null;
-    }
-    return y < big.y - 1 ? option : stroke;
+    const key = x < width / 2 ? "q" : "w";
+    const { x: left, y: top, w } = pads[key];
+    const outside = orientation === "landscape" && (x < left - 8 || x > left + w + 8);
+    return y < top - 2 && (orientation === "portrait" || y < top - 24)
+      ? null
+      : outside && x > w && x < width - w
+        ? null
+        : key;
   }
 
-  draw(view: View, beat: number, dt: number) {
+  draw(view: View, beat: number, { dt, coach }: { dt: number; coach: Coach | null }) {
     const { pads, pause, controls } = this.#layout;
     const paint = this.#painter;
     const pictures = PICTURES[view.kit];
-    for (const key of ["q", "w", "e", "r"] as const) {
-      this.#pressed[key] += dt;
-    }
     const upcoming = view.bars
       .flatMap(({ notes }) => notes)
       .filter(({ state }) => state === "upcoming");
-    for (const key of ["q", "w"] as const) {
-      const next = upcoming.find((note) => note.key === key);
+    for (const key of KEYS) {
+      const flash = this.#flash[key];
+      flash.age += dt;
+      const next = upcoming.find(({ keys }) => keys.includes(key));
       const near = next ? Math.max(0, 1 - Math.max(0, next.beat - beat)) : 0;
+      const until = view.closed[key];
+      const shut = until === null ? 0 : Math.min(1, until - beat);
+      const lead = next?.keys.length === 2;
+      const color = lead ? MODE_COLOR[key === "w" ? "guard" : "attack"] : HAND_COLOR[key];
       const pad = pads[key];
-      this.#face(key, pad, near);
-      const middle = pad.y + pad.h / 2;
+      const wanted = coach?.keys.includes(key) && coach.beat - beat < 4;
+      this.#face(pad, { key, near, shut, color });
+      if (wanted) {
+        const glow = 0.5 + 0.5 * Math.cos(beat * Math.PI * 2);
+        paint.frame(pad.x - 2, pad.y - 2, pad.w + 4, pad.h + 4, WHITE, glow);
+        paint.frame(pad.x - 1, pad.y - 1, pad.w + 2, pad.h + 2, color, 1);
+      }
+      this.#mark(pad, key);
+      const age = Math.min(1, flash.age / FLASH_MS);
+      const jolt =
+        flash.verdict === "shut" && age < 1 ? (Math.floor(flash.age / 30) % 2) * 2 - 1 : 0;
+      const middle = pad.y + pad.h / 2 + (flash.verdict === "shut" ? 0 : Math.round((1 - age) * 3));
+      const alpha = shut ? 0.25 : 1;
       if (controls === "thumbs") {
-        paint.image(iconTexture(pictures[key]), pad.x + pad.w / 2, middle, { scale: 3 });
+        paint.image(iconTexture(pictures[key]), pad.x + pad.w / 2 + jolt, middle, {
+          scale: 3,
+          alpha,
+        });
       } else {
-        paint.image(keyTexture(key), pad.x + pad.w / 2, middle);
+        paint.image(keyTexture(key), pad.x + pad.w / 2 + jolt, middle, { alpha });
       }
     }
-    this.#options(view, beat);
     paint.rect(pause.x, pause.y, pause.w, pause.h, INK, 0.55);
     paint.image(iconTexture("pause"), pause.x + pause.w / 2, pause.y + pause.h / 2, { alpha: 0.8 });
   }
 
-  #face(key: Key, { x, y, w, h }: Rect, near: number, live = 1) {
+  #face(
+    { x, y, w, h }: Rect,
+    { near, shut, color }: { key: Key; near: number; shut: number; color: number },
+  ) {
     const paint = this.#painter;
-    const color = COLOR[key];
-    const press = Math.max(0, 1 - this.#pressed[key] / PRESS_MS);
     const open = near >= 1 - RULES.windows.early;
-    paint.rect(x + 1, y + 1, w - 2, h - 2, NIGHT, 0.82);
-    paint.rect(x + 1, y + h - 1 - (h - 2) * near, w - 2, (h - 2) * near, color, 0.2 * live);
-    paint.rect(x + 1, y + 1, w - 2, h - 2, color, press * 0.6);
-    paint.frame(x, y, w, h, open || press ? color : HAZE, live * (open || press ? 1 : 0.55));
-    if (open || press) {
-      paint.frame(x + 1, y + 1, w - 2, h - 2, color, live);
-    }
-  }
-
-  /** E and R only ever answer the next 1, so both count down to it. */
-  #options(view: View, beat: number) {
-    const paint = this.#painter;
-    const { pads, controls } = this.#layout;
-    const pictures = PICTURES[view.kit];
-    const bar = view.bars.find(
-      ({ notes }) => notes[0]?.state === "upcoming" && notes[0].beat + RULES.windows.late > beat,
-    );
-    const near = bar ? Math.max(0, 1 - Math.max(0, bar.start - beat) / 4) : 0;
-    const share = near < 1 ? near * (1 - RULES.windows.early) : 1;
-    const hint = bar ? advice(bar) : null;
-    const beatGlow = 0.5 + 0.5 * Math.cos(beat * Math.PI * 2);
-    const thumbs = controls === "thumbs";
-
-    const to = (bar?.mode ?? view.stance) === "brace" ? pictures.attack : "brace";
-    this.#face("e", pads.e, bar && bar.start - beat < RULES.windows.early ? 1 : share * 0.6);
-    const e = { x: pads.e.x + pads.e.w / 2, y: pads.e.y + pads.e.h / 2 };
-    if (hint === "e") {
-      const danger = to === "brace";
-      paint.frame(
-        pads.e.x - 1,
-        pads.e.y - 1,
-        pads.e.w + 2,
-        pads.e.h + 2,
-        danger ? RED : MINT,
-        beatGlow,
-      );
-    }
-    if (thumbs) {
-      paint.image(plateTexture("e", to), e.x, e.y);
-    } else {
-      paint.image(keyTexture("e"), e.x, e.y);
-    }
-
-    const ready = Boolean(bar?.notes[0]?.options.some(({ move }) => move === "fill"));
-    const wait = Math.max(0, view.fill.readyBar - (bar?.index ?? view.bar));
-    this.#face(
-      "r",
-      pads.r,
-      ready ? (bar && bar.start - beat < RULES.windows.early ? 1 : share * 0.6) : 0,
-      ready ? 1 : 0.4,
-    );
-    if (hint === "r") {
-      paint.frame(pads.r.x - 1, pads.r.y - 1, pads.r.w + 2, pads.r.h + 2, LIGHT, beatGlow);
-    }
-    if (!thumbs) {
-      const middle = pads.r.y + pads.r.h / 2;
-      paint.image(keyTexture("r"), pads.r.x + pads.r.w / 2, middle, { alpha: ready ? 1 : 0.35 });
-      return;
-    }
-    const middle = pads.r.y + pads.r.h / 2;
-    paint.image(plateTexture("r", "fill"), pads.r.x + 14, middle, { alpha: ready ? 1 : 0.35 });
-    this.#preview(view, { x: pads.r.x + 28, y: middle, w: pads.r.w - 34 }, ready, wait);
-  }
-
-  /** The fill as dots on two rows, or the bars left before it is ready again. */
-  #preview(view: View, box: { x: number; y: number; w: number }, ready: boolean, wait: number) {
-    const paint = this.#painter;
-    if (!ready) {
-      for (let i = 0; i < 2; i++) {
-        const done = i >= wait;
-        paint.rect(box.x + i * 9, box.y - 3, 6, 6, done ? LIGHT : DUSK);
+    paint.rect(x, y, w, h, NIGHT, 0.88);
+    if (shut) {
+      const step = 6;
+      for (let i = 0; i < w + h; i += step) {
+        for (let j = Math.max(0, i - w + 2); j < Math.min(h, i); j += 2) {
+          paint.rect(x + i - j - 1, y + j, 1, 1, HAZE, 0.5);
+        }
       }
+      paint.rect(x, y + h - 3, w * shut, 3, HAZE);
+      paint.frame(x, y, w, h, HAZE);
       return;
     }
-    paint.rect(box.x, box.y, box.w, 1, DUSK);
-    for (const { step, key } of CHARTS[view.kit].fill[view.density].notes) {
-      const x = box.x + (step / 4) * box.w;
-      const tint = step === 0 ? BONE : COLOR[key];
-      paint.rect(Math.round(x), key === "q" ? box.y + 2 : box.y - 5, 4, 4, tint);
+    const rise = (h - 2) * near;
+    paint.rect(x + 1, y + h - 1 - rise, w - 2, rise, color, open ? 0.42 : 0.24);
+    paint.frame(x, y, w, h, color, open ? 1 : 0.5);
+    if (open) {
+      paint.frame(x + 1, y + 1, w - 2, h - 2, color);
+    }
+  }
+
+  /** The answer to a touch, on the pad itself. Early leans right and late leans left, as on the line. */
+  #mark({ x, y, w, h }: Rect, key: Key) {
+    const paint = this.#painter;
+    const { verdict, age } = this.#flash[key];
+    const p = age / FLASH_MS;
+    if (p >= 1) {
+      return;
+    }
+    const color = VERDICT_COLOR[verdict];
+    const fade = 1 - p;
+    if (verdict === "perfect") {
+      paint.rect(x, y, w, h, WHITE, fade * 0.35);
+      paint.rect(x, y, w, h, color, fade * 0.6);
+      const grow = Math.round(p * 4);
+      paint.frame(x - grow, y - grow, w + grow * 2, h + grow * 2, WHITE, fade);
+    } else if (verdict === "early" || verdict === "late") {
+      const half = Math.floor(w / 2);
+      paint.rect(verdict === "early" ? x + w - half : x, y, half, h, color, fade * 0.7);
+      paint.frame(x, y, w, h, color, fade);
+    } else if (verdict === "miss") {
+      paint.frame(x, y, w, h, color, fade);
+      paint.frame(x + 1, y + 1, w - 2, h - 2, color, fade);
+      paint.frame(x + 2, y + 2, w - 4, h - 4, color, fade * 0.6);
+    } else {
+      paint.frame(x, y, w, h, color, fade);
     }
   }
 }
