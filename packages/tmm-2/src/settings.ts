@@ -13,6 +13,7 @@ import {
   pipe,
 } from "valibot";
 import type { InferOutput } from "valibot";
+import { keep, recall } from "./store.ts";
 
 const SETTINGS_KEY = "tmm2.settings";
 /** Two on and off switches, from before there were volumes. */
@@ -60,15 +61,15 @@ export class SettingsStore {
 
   constructor() {
     this.now = readSettings(
-      localStorage.getItem(SETTINGS_KEY),
-      localStorage.getItem(OLD_AUDIO_KEY),
+      recall(SETTINGS_KEY),
+      recall(OLD_AUDIO_KEY),
       matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
   }
 
   set(patch: Partial<Settings>): void {
     Object.assign(this.now, patch);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(this.now));
+    keep(SETTINGS_KEY, JSON.stringify(this.now));
   }
 
   flip(key: SwitchKey): boolean {

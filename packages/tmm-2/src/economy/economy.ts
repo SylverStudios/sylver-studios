@@ -799,7 +799,7 @@ export function advance(
         watching ? [secondsLeft(current, def.id), nextPhase(current, def)] : [],
       ),
       ...openMechanics(current).map((mechanic) =>
-        Math.max(SHORTEST_STEP, mechanic.nextChange?.(current) ?? Infinity),
+        Math.max(SHORTEST_STEP, mechanic.nextChange?.(current, watching) ?? Infinity),
       ),
     );
     const income = rates(current);

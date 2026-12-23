@@ -1,4 +1,15 @@
-import { finite, integer, minValue, number, object, optional, pipe, record, string } from "valibot";
+import {
+  finite,
+  integer,
+  minValue,
+  number,
+  object,
+  optional,
+  pipe,
+  record,
+  string,
+  transform,
+} from "valibot";
 import { canAfford, rates, spend } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { eraIndex, reached } from "../../economy/eras.ts";
@@ -103,6 +114,12 @@ const STEP = 0.5;
 const count = pipe(number(), finite(), integer(), minValue(0));
 const seconds = pipe(number(), finite(), minValue(0));
 
+/** Drops anything he never sold. */
+const sold = pipe(
+  record(string(), seconds),
+  transform((saved) => Object.fromEntries(Object.entries(saved).filter(([id]) => terms.has(id)))),
+);
+
 export const grift = defineSlot(
   "grift",
   { launches: {}, running: {}, collapses: 0 },
@@ -110,7 +127,7 @@ export const grift = defineSlot(
     /** How often each has been launched this run. */
     launches: optional(record(string(), count), {}),
     /** Seconds since launch of each that is still selling. */
-    running: optional(record(string(), seconds), {}),
+    running: optional(sold, {}),
     /** How many have failed, ever. */
     collapses: optional(count, 0),
   }),
@@ -209,7 +226,8 @@ export default defineMechanic(grift, {
   unlock: "apprentice",
   income: (state) =>
     Object.keys(grift.of(state).running).reduce((sum, id) => sum + flow(id, hype(state, id)), 0),
-  nextChange: (state) => (Object.keys(grift.of(state).running).length > 0 ? STEP : Infinity),
+  nextChange: (state) =>
+    Object.keys(grift.of(state).running).some((id) => hype(state, id) > 0) ? STEP : Infinity,
   /** Sales fall whether or not anybody is watching, but a collapse waits for an audience. */
   advance(state, elapsed, watching) {
     const { running } = grift.of(state);

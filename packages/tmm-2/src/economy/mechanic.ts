@@ -48,8 +48,11 @@ export interface Hooks<S extends Slice> {
   modifiers?(state: GameState): ReadonlyArray<Modifier>;
   /** Income of its own, per second. Multipliers aimed at the mechanic's id or at "all" apply to it. */
   income?(state: GameState): number;
-  /** Seconds until `modifiers` or `income` would change by themselves, so no step runs past it. */
-  nextChange?(state: GameState): number;
+  /**
+   * Seconds until `modifiers` or `income` would change by themselves, so no step runs past it. Leave
+   * out clocks that stand still while nobody is `watching`, or hours away are worked out in tiny steps.
+   */
+  nextChange?(state: GameState, watching: boolean): number;
   /** Time passing. `watching` is false while the game is closed or behind a card. */
   advance?(state: GameState, seconds: number, watching: boolean): GameState;
   /** Something happened. The state already includes it. */

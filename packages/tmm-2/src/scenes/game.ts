@@ -115,6 +115,10 @@ export class GameScene extends Phaser.Scene {
   private frenzied = false;
   /** He has said the line, and the cannon is about to go off. */
   private firing = false;
+  /** The player knows that the last save failed. */
+  private warned = false;
+  /** Another tab has the game now. */
+  private aside = false;
   /** Which column the next click's number goes up. */
   private column = 0;
 
@@ -241,6 +245,8 @@ export class GameScene extends Phaser.Scene {
   private listen(): void {
     const save = (): void => this.session.save();
     const place = (): void => this.place();
+    const checkTab = (): void => this.session.checkTab();
+    window.addEventListener("storage", checkTab);
     this.scale.on(Phaser.Scale.Events.RESIZE, place);
     this.game.events.on(Phaser.Core.Events.HIDDEN, save);
     window.addEventListener("pagehide", save);
@@ -248,6 +254,7 @@ export class GameScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, place);
       this.game.events.off(Phaser.Core.Events.HIDDEN, save);
       window.removeEventListener("pagehide", save);
+      window.removeEventListener("storage", checkTab);
       this.sound.removeAll();
     });
   }
@@ -285,6 +292,33 @@ export class GameScene extends Phaser.Scene {
     };
   }
 
+  /** Says so once when the browser will not save, and stands aside for a newer tab. */
+  private checkSave(): void {
+    const { unsaved, displaced } = this.session;
+    if (unsaved && !this.warned) {
+      this.banner.show(
+        "NOT SAVED",
+        "This browser refuses to save your fortune. Copy your save from Settings before you go.",
+        { rank: "alarm", fresh: Infinity },
+      );
+    }
+    this.warned = unsaved;
+    if (displaced && !this.aside) {
+      this.aside = true;
+      this.overlays.close();
+      this.sound.mute = true;
+      this.letter.show(
+        {
+          title: "ANOTHER TAB",
+          amount: "TWO TRUMPS",
+          body: "The game is open somewhere else, and only that one is saved. This one has stopped.",
+          action: "PLAY HERE INSTEAD",
+        },
+        () => location.reload(),
+      );
+    }
+  }
+
   /** Whether a card is covering the game. Nobody turns or flips behind one. */
   private get covered(): boolean {
     return (
@@ -300,6 +334,7 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     const before = this.session.state;
     const away = this.session.tick(!this.covered);
+    this.checkSave();
     if (away && this.started && !this.letter.open) {
       this.overlays.close();
       this.showOffline(away);
