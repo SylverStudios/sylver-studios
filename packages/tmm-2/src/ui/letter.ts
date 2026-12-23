@@ -62,10 +62,19 @@ export class Letter {
   }
 
   show(
-    copy: { title: string; amount: string; body: string; action: string; staged?: boolean },
+    copy: {
+      title: string;
+      amount: string;
+      body: string;
+      action: string;
+      staged?: boolean;
+      /** Over everything, even the ending. */
+      last?: boolean;
+    },
     onClose: () => void,
   ): void {
     const branded = copy.title === "";
+    this.root.setDepth(DEPTH.overlay + (copy.last ? 6 : 0));
     this.logo.setVisible(branded);
     this.shade.setAlpha(copy.staged ? 0.3 : 0.78);
     if (copy.staged && !this.calm()) {

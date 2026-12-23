@@ -299,7 +299,7 @@ export class GameScene extends Phaser.Scene {
       this.banner.show(
         "NOT SAVED",
         "This browser refuses to save your fortune. Copy your save from Settings before you go.",
-        { rank: "alarm", fresh: Infinity },
+        { kind: "unsaved", rank: "alarm", fresh: Infinity },
       );
     }
     this.warned = unsaved;
@@ -313,6 +313,7 @@ export class GameScene extends Phaser.Scene {
           amount: "TWO TRUMPS",
           body: "The game is open somewhere else, and only that one is saved. This one has stopped.",
           action: "PLAY HERE INSTEAD",
+          last: true,
         },
         () => location.reload(),
       );
