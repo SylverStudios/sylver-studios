@@ -21,9 +21,12 @@ import { gildedCount, gildedShare } from "../../economy/territory.ts";
 export const BONUS = 0.02;
 /** Nobody to stiff until you have made this much. */
 const FIRST_JOB = 100_000;
-/** How many contractors the first tenfold after that is worth. Later ones are worth a little more. */
-const PER_TENFOLD = 1.6;
-const STEEPER = 1.15;
+/**
+ * How many contractors the first tenfold after that is worth. Later ones are worth a little less, so
+ * that giving up early is worth something to a player who is stuck, and finishing is worth more.
+ */
+const PER_TENFOLD = 4;
+const FLATTER = 0.8;
 /** The most past runs worth remembering. */
 const REMEMBERED = 50;
 /** He stopped here. */
@@ -58,12 +61,12 @@ export const bankruptcy = defineSlot(
 /** How many contractors a run has left unpaid so far. */
 export function stiffs(state: GameState): number {
   const tenfolds = Math.log10(Math.max(FIRST_JOB, state.lifetimeEarned) / FIRST_JOB);
-  return Math.floor(PER_TENFOLD * tenfolds ** STEEPER + 1e-9);
+  return Math.floor(PER_TENFOLD * tenfolds ** FLATTER + 1e-9);
 }
 
 /** What a run must have made in all before one more goes unpaid. */
 export function nextStiffAt(state: GameState): number {
-  return FIRST_JOB * 10 ** (((stiffs(state) + 1) / PER_TENFOLD) ** (1 / STEEPER));
+  return FIRST_JOB * 10 ** (((stiffs(state) + 1) / PER_TENFOLD) ** (1 / FLATTER));
 }
 
 /** What everything is multiplied by after stiffing this many. */

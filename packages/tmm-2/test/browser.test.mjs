@@ -247,7 +247,7 @@ test("the dead are seen off between eras, and the game plays on", { timeout: 90_
       version: 3,
       savedAt: Date.now(),
       state: {
-        cash: 6e7,
+        cash: 2.1e8,
         era: "casinos",
         mintTier: 9,
         cabinet: { "fred-trump": { level: 3, earned: 400 }, "roy-cohn": { level: 1 } },
@@ -354,6 +354,7 @@ const richAt = (era, mechanics) => ({
 
 test("a finger sells a grift, and it collapses", { timeout: 90_000 }, async () => {
   const save = richAt("first-term", { heat: { news: 900 } });
+  save.state.lifetimeEarned = 5e12;
   const { page, errors, context } = await open({ width: 390, height: 760 }, save, true);
   await page.touchscreen.tap(195, 380);
   await page.waitForTimeout(500);

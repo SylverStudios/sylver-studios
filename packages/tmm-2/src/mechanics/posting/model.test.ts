@@ -10,6 +10,7 @@ import {
   FRENZY,
   frenzy,
   FULL,
+  MARK_PAYS,
   marks,
   MOST_MARKS,
   nextPost,
@@ -53,7 +54,9 @@ describe("the meter", () => {
     expect(marks(during("apprentice", FULL + PER_MARK))).toBe(1);
     const shouting = clicks(during("exile", FULL), 500);
     expect(marks(shouting)).toBe(MOST_MARKS);
-    expect(frenzy(post(shouting, NOON)!)?.multiplier).toBe(FRENZY.multiplier + MOST_MARKS);
+    expect(frenzy(post(shouting, NOON)!)?.multiplier).toBe(
+      FRENZY.multiplier + MARK_PAYS * MOST_MARKS,
+    );
   });
 });
 
@@ -74,7 +77,7 @@ describe("a post", () => {
   });
 
   it("pays double between midnight and five", () => {
-    expect([23, 0, 4, 5].map(pays)).toEqual([3, 6, 6, 3]);
+    expect([23, 0, 4, 5].map(pays)).toEqual([2.5, 5, 5, 2.5]);
   });
 
   it("tells the other mechanics, louder for more exclamation marks", () => {

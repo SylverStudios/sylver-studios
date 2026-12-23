@@ -29,6 +29,12 @@ export interface Habits {
   start?: GameState;
   /** Seconds between looks at the shop. Always looking, unless given. */
   shopsEvery?: number;
+  /** Stops to read this often, and does nothing at all for this long. */
+  reads?: { every: number; seconds: number };
+  /** Mechanics the player never touches, by id. */
+  ignores?: ReadonlyArray<string>;
+  /** Anything else the player does every half second. */
+  also?: (state: GameState) => GameState;
 }
 
 const STEP = 0.5;
@@ -82,6 +88,9 @@ export function* play({
   firesAfter,
   hires,
   shopsEvery = 0,
+  reads,
+  ignores = [],
+  also = (state) => state,
   start = createGame(),
 }: Habits): Generator<{
   seconds: number;
@@ -99,6 +108,9 @@ export function* play({
   for (let seconds = 0; ; seconds += STEP) {
     yield { seconds, state };
     state = advance(state, STEP);
+    if (reads && seconds % (reads.every + reads.seconds) >= reads.every) {
+      continue;
+    }
     for (clicks += clicksPerSecond * STEP; clicks >= 1; clicks--) {
       state = click(state);
     }
@@ -109,9 +121,10 @@ export function* play({
         state = fire(state, id) ?? state;
       }
     }
-    state = openMechanics(state).reduce(
-      (current, mechanic) => mechanic.autoplay?.(current) ?? current,
-      state,
+    state = also(
+      openMechanics(state)
+        .filter(({ slot }) => !ignores.includes(slot.id))
+        .reduce((current, mechanic) => mechanic.autoplay?.(current) ?? current, state),
     );
     if (seconds - shopped < shopsEvery) {
       continue;

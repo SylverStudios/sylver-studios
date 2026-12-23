@@ -154,7 +154,7 @@ export const SEVERANCE = { loyal: 0.25, turned: 1 };
 export const FLIP_LIMIT = 0.5;
 
 /** How long someone stops taking your calls after they leave. */
-export const AWAY_SECONDS = { fired: 45, flipped: 120, jailed: 150, collapsed: 90 };
+export const AWAY_SECONDS = { fired: 45, flipped: 90, jailed: 150, collapsed: 90 };
 
 /** A promotion pays this much more than a firing, but over this many seconds. */
 export const TRANSITION = { seconds: 10, bonus: 1.2 };
