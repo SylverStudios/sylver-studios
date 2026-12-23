@@ -51,6 +51,10 @@ export interface Live {
 
 type Mode = "news" | "trial" | "verdict";
 
+/** Money flying off him must not cover what the case says, but each shout has to be seen to count. */
+const OVER_NUMBERS = DEPTH.words + 0.4;
+const UNDER_NUMBERS = DEPTH.words - 0.5;
+
 /** The case file: a cutting when something is only in the news, and a courtroom when it is not. */
 export class Docket {
   readonly shoutPress: Press;
@@ -132,10 +136,7 @@ export class Docket {
       this.lawyersPress.root,
       this.delayPress.root,
     ]);
-    this.root = scene.add
-      .container(0, 0, [this.page])
-      .setDepth(DEPTH.words - 0.5)
-      .setVisible(false);
+    this.root = scene.add.container(0, 0, [this.page]).setDepth(OVER_NUMBERS).setVisible(false);
   }
 
   get visible(): boolean {
@@ -207,6 +208,7 @@ export class Docket {
     }
     this.staysMs -= deltaMs;
     const hammering = live.shouting > 0 && this.mode !== "verdict";
+    this.root.setDepth(hammering ? UNDER_NUMBERS : OVER_NUMBERS);
     if (this.staysMs <= 0 && !hammering) {
       this.dismiss();
       return;
