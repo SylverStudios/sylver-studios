@@ -5,9 +5,10 @@ import { ERAS } from "./eras.ts";
 import { play } from "./player.ts";
 import type { Habits } from "./player.ts";
 import { gildedShare } from "./territory.ts";
-import { declare } from "../mechanics/bankruptcy/model.ts";
+import { bankruptcy, declare } from "../mechanics/bankruptcy/model.ts";
 import { events } from "../mechanics/events/slot.ts";
 import { goldenAge } from "../mechanics/golden-age/model.ts";
+import { grift } from "../mechanics/grift/model.ts";
 
 const secondsTo = (tier: number, firesAfter: number): number => {
   for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter })) {
@@ -33,44 +34,67 @@ test("firing people when they turn beats letting them flip", () => {
 });
 
 interface Run {
-  /** Minutes to the Golden Age. */
-  door: number;
-  /** Seconds between one new thing and the next. */
-  gaps: Array<number>;
+  state: GameState;
+  /** How many minutes each era lasted, in order. */
+  eras: Array<number>;
+  /** Minutes until America was gold. */
+  minutes: number;
+  /** The longest the player went without buying, hiring or gilding something new, in seconds. */
+  dull: number;
+  /** The longest the player went without buying anything at all, in seconds. */
+  broke: number;
   /** The share of America gilded as each era ended. */
   gilded: Array<number>;
 }
 
-/** Plays to the Golden Age's door, noting when each era began and how gold the map was by then. */
-function run(habits: Habits): Run {
-  const gaps: Array<number> = [];
-  const gilded: Array<number> = [];
-  let before: ReadonlyArray<string> = [];
-  let last = 0;
+const TOO_LONG = 3 * 60 * 60;
+
+/** Notes the longest stretch in which what it is shown stays the same. */
+function stopwatch() {
   let had = "";
+  let since = 0;
+  let longest = 0;
+  return (seconds: number, ...things: ReadonlyArray<unknown>): number => {
+    const has = JSON.stringify(things);
+    longest = Math.max(longest, seconds - since);
+    if (has !== had) {
+      had = has;
+      since = seconds;
+    }
+    return longest;
+  };
+}
+
+/** Plays until all of America is gold. */
+function run(habits: Habits): Run {
+  const something = stopwatch();
+  const anything = stopwatch();
+  const starts = [0];
+  const gilded: Array<number> = [];
   let era = ERAS[0]!.id;
+  let share = 0;
   for (const { seconds, state } of play(habits)) {
     const { mintTier, properties, cabinet } = state;
-    const things = Object.values(properties).map(({ owned, upgrades }) => [owned > 0, upgrades]);
-    const has = JSON.stringify([
-      mintTier,
-      things,
-      Object.keys(cabinet),
-      state.gilded.length,
-      state.era,
-    ]);
-    if (has !== had) {
-      gaps.push(seconds - last);
-      last = seconds;
-      had = has;
-    }
+    const levels = Object.values(cabinet).map(({ level }) => level);
+    const { named, won } = goldenAge.of(state);
+    const steps = Object.values(properties).map(({ owned, upgrades }) => [owned > 0, upgrades]);
+    const news = [mintTier, steps, levels, state.gilded.length, state.era, named.length];
+    /** Events and cases come by themselves, so they are left out. Every wait here ends in a choice. */
+    const dull = something(seconds, ...news);
+    const owned = Object.values(properties).map((property) => property.owned);
+    const broke = anything(seconds, ...news, owned, grift.of(state).launches);
     if (state.era !== era) {
       era = state.era;
-      gilded.push(gildedShare(before));
+      starts.push(seconds);
+      gilded.push(share);
     }
-    before = state.gilded;
-    if (era === "golden-age" || seconds > 7200) {
-      return { door: seconds / 60, gaps, gilded };
+    share = gildedShare(state.gilded);
+    if (won !== null) {
+      const eras = starts.map((start, i) => ((starts[i + 1] ?? seconds) - start) / 60);
+      return { state, eras, minutes: seconds / 60, dull, broke, gilded };
+    }
+    if (seconds > TOO_LONG) {
+      break;
     }
   }
   throw new Error("The run never ends");
@@ -82,102 +106,97 @@ const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const mean = (values: ReadonlyArray<number>): number =>
   values.reduce((sum, value) => sum + value, 0) / values.length;
 
-function runs(habits: Habits) {
-  const all = SEEDS.map((seed) => run({ ...habits, start: events.put(createGame(), { seed }) }));
-  return {
-    door: mean(all.map(({ door }) => door)),
-    longest: mean(all.map(({ gaps }) => Math.max(...gaps))),
-    all,
-  };
+const averages = new Map<Habits, ReadonlyArray<Run>>();
+
+/** Every seed, played once however many tests ask. */
+function runs(habits: Habits): ReadonlyArray<Run> {
+  const all =
+    averages.get(habits) ??
+    SEEDS.map((seed) => run({ ...habits, start: events.put(createGame(), { seed }) }));
+  averages.set(habits, all);
+  return all;
 }
 
-/** Each mechanic adds income of its own, so the door comes a little sooner with every one. */
-describe("the run to the Golden Age's door, on average", () => {
-  const steady = runs({ clicksPerSecond: 5, firesAfter: 3 });
+const STEADY: Habits = { clicksPerSecond: 5, firesAfter: 3 };
+const FAST: Habits = { clicksPerSecond: 8, firesAfter: 1 };
+const SLOW: Habits = { clicksPerSecond: 3, firesAfter: 20, shopsEvery: 20 };
+const CARELESS: Habits = { clicksPerSecond: 2, firesAfter: Infinity, shopsEvery: 20 };
 
-  /**
-   * The real target is 25 to 35 minutes, which SYL-113 restores when it balances the whole game.
-   * Until then the floor is only here to catch runaway income.
-   */
-  it("does not run away from a steady player", () => {
-    expect(steady.door).toBeGreaterThan(18);
-    expect(steady.door).toBeLessThan(35);
+/**
+ * A first run should take somebody who stops to read 30 to 45 minutes. These players never do, so
+ * they are a little quicker.
+ */
+describe("the first run, from the trust fund to a gilded America", { timeout: 240_000 }, () => {
+  it("takes a steady player about half an hour, whatever crosses the screen", () => {
+    const minutes = runs(STEADY).map((each) => each.minutes);
+    expect(mean(minutes)).toBeGreaterThan(30);
+    expect(mean(minutes)).toBeLessThan(36);
+    expect(Math.min(...minutes)).toBeGreaterThan(27);
+    expect(Math.max(...minutes)).toBeLessThan(40);
   });
 
-  /**
-   * An average too. The 130 is an interim limit: SYL-113 restores the real one, 100 seconds. It
-   * swings by 20 seconds on changes that move the door by seconds, so do not tune to defend it.
-   */
-  it("brings a steady player something new every half minute or so", () => {
-    expect(mean(steady.all.flatMap(({ gaps }) => gaps))).toBeLessThan(30);
-    expect(steady.longest).toBeLessThan(130);
+  it("gives every era time to be seen, and none time to drag", () => {
+    const lengths = ERAS.map((_, i) => mean(runs(STEADY).map(({ eras }) => eras[i]!)));
+    lengths.forEach((length, i) => {
+      expect(length, ERAS[i]!.name).toBeGreaterThan(2.5);
+      expect(length, ERAS[i]!.name).toBeLessThan(8);
+    });
+    expect(Math.max(...lengths) / Math.min(...lengths)).toBeGreaterThan(1.5);
+  });
+
+  it("always has something new to buy before long", () => {
+    const waits = runs(STEADY).map(({ dull }) => dull);
+    expect(mean(waits)).toBeLessThan(100);
+    expect(Math.max(...waits)).toBeLessThan(150);
   });
 
   it("gilds the map all the way, a tenth or so of America an era", () => {
     const targets = [0.1, 0.2, 0.35, 0.5, 0.6, 0.7];
     targets.forEach((target, i) => {
-      const share = mean(steady.all.map(({ gilded }) => gilded[i]!));
+      const share = mean(runs(STEADY).map(({ gilded }) => gilded[i]!));
       expect(Math.abs(share - target), ERAS[i]!.name).toBeLessThanOrEqual(0.021);
     });
   });
 
-  /** The floor is an interim limit: SYL-113 sets the real one with the steady player's 25 to 35 minutes. */
-  it("is quicker for a fast player, but no sprint", { timeout: 60_000 }, () => {
-    const { door } = runs({ clicksPerSecond: 8, firesAfter: 1 });
-    expect(door).toBeGreaterThan(14);
-    expect(door).toBeLessThan(steady.door);
+  /** The Captain asked for about 24 at the least. The mean moves by half a minute from one set of seeds to another. */
+  it("is quicker for a fast player, but no sprint", () => {
+    const minutes = mean(runs(FAST).map((each) => each.minutes));
+    expect(minutes).toBeGreaterThan(23);
+    expect(minutes).toBeLessThan(mean(runs(STEADY).map((each) => each.minutes)));
   });
 
-  /** The 45 minutes and the 220 seconds are interim limits: SYL-113 restores the real wait, 180 seconds. */
-  it(
-    "still ends for a slow one who only looks at the shop now and then",
-    { timeout: 60_000 },
-    () => {
-      const { door, longest } = runs({ clicksPerSecond: 3, firesAfter: 20, shopsEvery: 20 });
-      expect(door).toBeLessThan(45);
-      expect(longest).toBeLessThan(220);
-    },
-  );
+  /** And for about 50 at the most. */
+  it("still ends for a slow one who only looks at the shop now and then", () => {
+    const all = runs(SLOW);
+    expect(mean(all.map(({ minutes }) => minutes))).toBeLessThan(52);
+    expect(mean(all.map(({ dull }) => dull))).toBeLessThan(180);
+  });
 
-  /** An interim limit too, which SYL-113 revisits with the others. */
-  it("still ends for a careless one who lets everybody flip", { timeout: 120_000 }, () => {
-    const { door } = runs({ clicksPerSecond: 2, firesAfter: Infinity, shopsEvery: 20 });
-    expect(door).toBeLessThan(100);
+  /** Nobody waits more than about five minutes to buy something, however badly they have played. */
+  it("never strands a careless one who lets everybody flip", () => {
+    const all = runs(CARELESS);
+    expect(Math.max(...all.map(({ broke }) => broke))).toBeLessThan(320);
+    expect(mean(all.map(({ minutes }) => minutes))).toBeLessThan(110);
   });
 });
 
-/** Plays until the last state turns gold, noting when the Golden Age began. */
-function wholeRun(start: GameState) {
-  let door = Infinity;
-  for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter: 3, start })) {
-    if (state.era === "golden-age") {
-      door = Math.min(door, seconds);
-    }
-    if (goldenAge.of(state).won !== null || seconds > 7200) {
-      return { state, age: (seconds - door) / 60, minutes: seconds / 60 };
-    }
-  }
-  throw new Error("The run never ends");
-}
-
-/** SYL-113 moves the door later, and the whole first run to between 30 and 45 minutes. */
-describe("the run to a gilded America, and the one after it", () => {
-  const pairs = SEEDS.slice(0, 4).map((seed) => {
-    const first = wholeRun(events.put(createGame(), { seed }));
-    return { first, second: wholeRun(restart(declare(first.state)!)) };
-  });
-
-  it("ends, after a Golden Age that is neither a sprint nor a slog", () => {
-    expect(pairs.every(({ first }) => goldenAge.of(first.state).won !== null)).toBe(true);
-    const age = mean(pairs.map(({ first }) => first.age));
-    expect(age).toBeGreaterThan(5);
-    expect(age).toBeLessThan(12);
-    expect(mean(pairs.map(({ first }) => first.minutes))).toBeLessThan(45);
-  });
-
-  it("goes clearly faster the second time, but not by itself", () => {
+describe("the run after bankruptcy", { timeout: 240_000 }, () => {
+  it("takes half to two thirds as long, and still passes through every era", () => {
+    const pairs = runs(STEADY)
+      .slice(0, 6)
+      .map((first) => ({
+        first,
+        second: run({ ...STEADY, start: restart(declare(first.state)!) }),
+      }));
     const share = mean(pairs.map(({ first, second }) => second.minutes / first.minutes));
-    expect(share).toBeGreaterThan(0.35);
-    expect(share).toBeLessThan(0.75);
+    expect(share).toBeGreaterThan(0.47);
+    expect(share).toBeLessThan(0.67);
+    expect(pairs.every(({ second }) => second.eras.length === ERAS.length)).toBe(true);
+  });
+
+  /** Fifteen finished runs' worth of contractors, which is more than twice his six. */
+  it("never becomes a formality", () => {
+    const start = bankruptcy.put(createGame(), { stiffed: 800 });
+    expect(run({ ...STEADY, start }).minutes).toBeGreaterThan(5.5);
   });
 });

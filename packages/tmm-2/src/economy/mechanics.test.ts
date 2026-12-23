@@ -156,7 +156,7 @@ describe("every installed mechanic", () => {
 
 describe("eras", () => {
   it("end one after another with their signature purchases", () => {
-    let state: GameState = { ...createGame(), cash: 1e20 };
+    let state: GameState = { ...createGame(), cash: 1e24 };
     for (const next of ERAS.slice(1)) {
       expect(closeEra({ ...state, cash: 0 })).toBeNull();
       state = closeEra(advance(state, 60))!;
