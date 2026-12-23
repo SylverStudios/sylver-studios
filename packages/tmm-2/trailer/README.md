@@ -24,4 +24,4 @@ TRAILER_URL=EXAMPLE.COM node trailer/cut.mjs
 - `page.js` runs in the page. It replaces the game's clock, so that a slow machine still films every frame, and renders its sound in step on three tracks: voice, music and effects.
 - `cut.mjs` draws the title cards, mixes the sound (`sound.mjs`) and encodes. The picture is blown up exactly three times, so every pixel stays square.
 
-His lines are the game's own recordings, played whole. A shot may choose which of a moment's lines he says, never what he says. The words on our own cards are ours.
+His lines are the game's own recordings, played whole. A shot chooses which of them he says, never what he says. All but two say a line the game has for that moment: Mar-a-Lago borrows one from the documents case, and the map of his name borrows the one for naming a single thing. The words on our own cards are ours.

@@ -2,7 +2,7 @@
  * What is filmed. Each take is the real game, opened on a staged save and played by a script.
  *
  * - `save` is the game it opens on, from saves.mjs. Without one, it opens like the first time.
- * - `voice` says which of a moment's own recordings he uses. A moment not listed passes in silence,
+ * - `voice` says which of the game's recordings he uses at a moment. A moment not listed passes in silence,
  *   as many do in the game.
  * - `seed` is its luck, where the one it would get puts the wrong quote on the ticker.
  * - `before` runs off camera, `lead` seconds pass, then `script` runs at these times in seconds.
