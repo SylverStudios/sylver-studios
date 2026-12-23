@@ -150,20 +150,26 @@
         justify-content: flex-end;
         padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--px) * 12);
       }
+      /* Wide screens are short, so results lie along an edge and leave the band and the boss in view. */
+      [data-shape="landscape"] section[data-screen="ready"],
       [data-shape="landscape"] section[data-screen="result"] {
-        justify-content: center;
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--px) * 8);
       }
-      /* A loss is shown by the fight itself, so its card keeps off the stage and the lane. */
+      [data-shape="landscape"] section[data-screen="ready"] .card,
+      [data-shape="landscape"] section[data-screen="result"] .card {
+        flex-direction: row;
+        padding: calc(var(--px) * 5) calc(var(--px) * 8);
+      }
+      [data-shape="landscape"] .ruler {
+        display: none;
+      }
+      /* A loss is shown by the fight itself, so its card keeps off the lane. */
       [data-won="false"] .tally {
         display: none;
       }
       [data-shape="landscape"] section[data-won="false"][data-screen="result"] {
         justify-content: flex-start;
-        padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 18);
-      }
-      [data-shape="landscape"] [data-won="false"] .card {
-        flex-direction: row;
-        padding: calc(var(--px) * 5);
+        padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 16);
       }
       .corner {
         position: absolute;
@@ -862,13 +868,13 @@
         L,
         R,
         z,
-        ee,
         B,
-        V,
+        ee,
         te,
+        V,
+        H,
         ne,
         re,
-        H,
         U,
         ie,
         ae,
@@ -925,15 +931,15 @@
                 return (L(e, t) << 4) | L(e, t + 1);
               },
               z = [],
-              ee = 0;
-            ee < 256;
-            ee++
+              B = 0;
+            B < 256;
+            B++
           )
-            z.push((ee < 16 ? `0` : ``) + ee.toString(16));
-          ((B = function (e) {
+            z.push((B < 16 ? `0` : ``) + B.toString(16));
+          ((ee = function (e) {
             return z[j(e, 0, 255)];
           }),
-            (V = function (e) {
+            (te = function (e) {
               var t = e.r,
                 n = e.g,
                 r = e.b,
@@ -948,7 +954,7 @@
                 a: i,
               };
             }),
-            (te = function (e) {
+            (V = function (e) {
               var t = e.h,
                 n = e.s,
                 r = e.v,
@@ -969,14 +975,14 @@
                 a: i,
               };
             }),
-            (ne = function (e) {
+            (H = function (e) {
               return { h: M(e.h), s: j(e.s, 0, 100), l: j(e.l, 0, 100), a: j(e.a) };
             }),
-            (re = function (e) {
+            (ne = function (e) {
               return { h: N(e.h), s: k(e.s + 1e-9), l: k(e.l), a: A(e.a) };
             }),
-            (H = function (e) {
-              return te(
+            (re = function (e) {
+              return V(
                 ((n = (t = e).s),
                 {
                   h: t.h,
@@ -990,7 +996,7 @@
             }),
             (U = function (e) {
               return {
-                h: (t = V(e)).h,
+                h: (t = te(e)).h,
                 s:
                   (i = ((200 - (n = t.s)) * (r = t.v)) / 100) > 0 && i < 200
                     ? ((n * r) / 100 / (i <= 100 ? i : 200 - i)) * 100
@@ -1048,8 +1054,8 @@
                     var t = ie.exec(e) || ae.exec(e);
                     if (!t) return null;
                     var n, r;
-                    return H(
-                      ne({
+                    return re(
+                      H({
                         h:
                           ((n = t[1]),
                           (r = t[2]),
@@ -1087,7 +1093,7 @@
                       a = i === void 0 ? 1 : i;
                     return !O(t) || !O(n) || !O(r)
                       ? null
-                      : H(ne({ h: Number(t), s: Number(n), l: Number(r), a: Number(a) }));
+                      : re(H({ h: Number(t), s: Number(n), l: Number(r), a: Number(a) }));
                   },
                   `hsl`,
                 ],
@@ -1100,7 +1106,7 @@
                       a = i === void 0 ? 1 : i;
                     return !O(t) || !O(n) || !O(r)
                       ? null
-                      : te(
+                      : V(
                           (function (e) {
                             return { h: M(e.h), s: j(e.s, 0, 100), v: j(e.v, 0, 100), a: j(e.a) };
                           })({ h: Number(t), s: Number(n), v: Number(r), a: Number(a) }),
@@ -1158,8 +1164,8 @@
                     (t = e.r),
                     (n = e.g),
                     (r = e.b),
-                    (a = (i = e.a) < 1 ? B(k(255 * i)) : ``),
-                    `#` + B(t) + B(n) + B(r) + a
+                    (a = (i = e.a) < 1 ? ee(k(255 * i)) : ``),
+                    `#` + ee(t) + ee(n) + ee(r) + a
                   );
                   var e, t, n, r, i, a;
                 }),
@@ -1179,11 +1185,11 @@
                   var e, t, n, r, i;
                 }),
                 (e.prototype.toHsl = function () {
-                  return re(U(this.rgba));
+                  return ne(U(this.rgba));
                 }),
                 (e.prototype.toHslString = function () {
                   return (
-                    (e = re(U(this.rgba))),
+                    (e = ne(U(this.rgba))),
                     (t = e.h),
                     (n = e.s),
                     (r = e.l),
@@ -1195,7 +1201,7 @@
                 }),
                 (e.prototype.toHsv = function () {
                   return (
-                    (e = V(this.rgba)), { h: N(e.h), s: k(e.s + 1e-9), v: k(e.v), a: A(e.a) }
+                    (e = te(this.rgba)), { h: N(e.h), s: k(e.s + 1e-9), v: k(e.v), a: A(e.a) }
                   );
                   var e;
                 }),
@@ -20862,7 +20868,7 @@ fn mainFragment(
               },
             };
           v.push(f);
-          for (let e = 0; e < 4; e++) B(f, e);
+          for (let e = 0; e < 4; e++) ee(f, e);
           (u &&
             I(u.from, () => {
               v.includes(f) &&
@@ -20870,17 +20876,17 @@ fn mainFragment(
             }),
             i &&
               (I(l - c.windup, () => z(`tank`, `boss`, { type: `gather`, lands: l })),
-              B(f, 4),
+              ee(f, 4),
               I(l + d.late + 3 * Ag, ae)));
         }
         function z(e, t, n) {
           F({ ...n, bar: Bg(x), actor: e, target: t });
         }
-        function ee(e) {
+        function B(e) {
           let { ward: t } = e;
           t && !t.up && ((t.up = !0), z(`healer`, `party`, { type: `ward`, until: t.until }));
         }
-        function B(e, t) {
+        function ee(e, t) {
           let n = e.start + t * 4,
             r = {
               index: n / 4,
@@ -20893,21 +20899,21 @@ fn mainFragment(
           (y.push(r),
             I(n, () => {
               y.includes(r) &&
-                ((t === 0 || t === 4) && V(e, t === 4 ? e : v[v.indexOf(e) - 1]),
-                e.ward && t < 4 && n >= e.ward.from - Ag && ee(e),
+                ((t === 0 || t === 4) && te(e, t === 4 ? e : v[v.indexOf(e) - 1]),
+                e.ward && t < 4 && n >= e.ward.from - Ag && B(e),
                 z(`tank`, `party`, { type: `bar`, mode: r.mode, groove: E }),
                 t === 3 && e.light !== `tank` && me(e, e.light, `fill`));
             }),
             se(r));
           for (let e of Ng) r.parts[e] = le(r, e);
         }
-        function V(e, t) {
+        function te(e, t) {
           if (t) {
-            if ((te(t), t === e)) {
+            if ((V(t), t === e)) {
               z(`tank`, `boss`, { type: `finish` });
               return;
             }
-            t.crash ? ne(t, t.crash) : re();
+            t.crash ? H(t, t.crash) : ne();
           }
           let { index: n, role: r, light: i, crash: a } = e;
           if (r === `return` && M === 3) {
@@ -20922,7 +20928,7 @@ fn mainFragment(
           }
           z(i, `party`, { type: `phrase`, index: n, role: r, light: i, crash: !!a });
         }
-        function te({ fill: e, charge: t, tally: n }) {
+        function V({ fill: e, charge: t, tally: n }) {
           if (!e) return;
           let r = [`tank`, ...Ng].filter((t) => t !== e.actor && Ig(n[t]) >= c.hold - Ag),
             i = t * r.length * c.payoff[e.kind];
@@ -20930,22 +20936,22 @@ fn mainFragment(
             ie(i),
             e.kind === `solo` && (P = `none`));
         }
-        function ne(e, t) {
+        function H(e, t) {
           let n = !!e.ward?.up;
           ((t.state = `landed`),
             z(`boss`, `party`, { type: `crash`, warded: n }),
             n
-              ? H(t, `healer`)
+              ? re(t, `healer`)
               : e.fill?.actor === `tank`
                 ? U(t, `filling`)
                 : I(t.beat + d.late + 2 * Ag, () => U(t, `missed`)),
-            I(t.beat + 1, re));
+            I(t.beat + 1, ne));
         }
-        function re() {
+        function ne() {
           let e = s ? c.hp - C : Math.min(c.mend, c.hp - C);
           e > 0 && ((C += e), z(`healer`, `party`, { type: `mend`, heal: e }));
         }
-        function H(e, t) {
+        function re(e, t) {
           e.state === `landed` && ((e.state = `blocked`), z(t, `boss`, { type: `block` }));
         }
         function U(e, t) {
@@ -21097,7 +21103,7 @@ fn mainFragment(
             ue(n === `tank` ? (t.grade === `perfect` ? f.perfect : f.good) : f.partner),
             ie(u));
           let d = v[v.indexOf(a) - 1]?.crash;
-          i === `lead` && d?.beat === t.beat && (t.key === `w` ? H(d, `tank`) : U(d, `sword`));
+          i === `lead` && d?.beat === t.beat && (t.key === `w` ? re(d, `tank`) : U(d, `sword`));
         }
         function pe() {
           E !== D && ((D = E), z(`tank`, `tank`, { type: `groove`, groove: E }));
@@ -22258,7 +22264,7 @@ fn mainFragment(
           t.tune.forEach((t, n) => T(p.band, `chime`, e + n * 0.03, 0.2, { midi: t, pan: -0.45 }));
           for (let n of t.pad) T(p.band, `choir`, e, 0.07, { midi: n, rate: 2, pan: -0.2 });
         }
-        function ee({ from: e, to: t, when: r, view: i }) {
+        function B({ from: e, to: t, when: r, view: i }) {
           if (i.phase !== `won` && i.phase !== `lost`) {
             for (let n of [i.phrase.crash, i.next?.crash, i.crash])
               !n ||
@@ -22297,7 +22303,7 @@ fn mainFragment(
                 i.call.beat < e - 4 && f.delete(n));
           }
         }
-        function B(e, t, r) {
+        function ee(e, t, r) {
           if (e.actor === `archer` || e.actor === `healer`) {
             let n = r.bars.find((t) => t.index === e.bar),
               i = n?.parts?.[e.actor]?.find((t) => t.id === e.note);
@@ -22319,13 +22325,13 @@ fn mainFragment(
           let c = e.grade === `perfect`;
           O(o, Math.min(1, s * (c ? 1 : 0.88)), t);
         }
-        function V(e) {
+        function te(e) {
           let t = p.hole.frequency;
           (t.setTargetAtTime(700, e, 0.012), t.setTargetAtTime(18e3, e + s * 0.4, 0.05));
         }
-        function te(e, t, r) {
-          if (e.type === `armed`) B(e, t, r);
-          else if (e.type === `miss` && e.actor === `tank`) V(t);
+        function V(e, t, r) {
+          if (e.type === `armed`) ee(e, t, r);
+          else if (e.type === `miss` && e.actor === `tank`) te(t);
           else if (e.type === `stray` && e.actor === `tank`)
             T(p.lead, `thud`, t, 0.42, {
               pan: e.key === `w` ? 0.16 : -0.12,
@@ -22353,7 +22359,7 @@ fn mainFragment(
             for (let e of _g.pad) T(p.duck, `choir`, t, 0.07, { midi: e, rate: 0.5 });
           }
         }
-        function ne() {
+        function H() {
           if (!g) return;
           g = !1;
           let t = e.currentTime,
@@ -22370,15 +22376,15 @@ fn mainFragment(
           for (let e of Object.keys(D)) delete D[e];
           p = w();
         }
-        function re(e) {
-          (ne(),
+        function ne(e) {
+          (H(),
             (l = Hg((a ^ 0x5bd1e995) + Math.round(e * 4))),
             (u = {}),
             (f = new Map()),
             (h = new Set()),
             (m = 0));
         }
-        function H(e, t) {
+        function re(e, t) {
           O(n === `mace` ? (e === `q` ? `don` : `ka`) : e === `q` ? `sword` : `shield`, 1, t);
         }
         function U(e, t, n) {
@@ -22387,14 +22393,14 @@ fn mainFragment(
         return (
           (p = w()),
           {
-            start: re,
-            pump: ee,
-            event: te,
-            audition: H,
+            start: ne,
+            pump: B,
+            event: V,
+            audition: re,
             tick: U,
-            stop: ne,
+            stop: H,
             destroy() {
-              (ne(), p.trim.disconnect(), _.disconnect(), c.clear());
+              (H(), p.trim.disconnect(), _.disconnect(), c.clear());
             },
             get voices() {
               return d.size;
@@ -24216,47 +24222,47 @@ fn mainFragment(
                   for (c = 0; c < 4; c++) {
                     var R = L[c],
                       z = i.cnt > c,
-                      ee = A - 17 - (c === 1 || c === 2);
-                    (r.rect(R + 0.5, ee + 3, 1, 4, n.gold3),
-                      r.rect(R - 1, ee - 2, 4, 5, n.ink),
+                      B = A - 17 - (c === 1 || c === 2);
+                    (r.rect(R + 0.5, B + 3, 1, 4, n.gold3),
+                      r.rect(R - 1, B - 2, 4, 5, n.ink),
                       z
-                        ? (r.rect(R - 1, ee - 2, 4, 5, n.gold1),
-                          r.rect(R, ee - 1, 2, 3, n.gold0),
-                          r.px(R, ee - 1, n.white),
-                          r.px(R - 2, ee, n.gold1),
-                          r.px(R + 3, ee, n.gold1),
-                          r.px(R + 0.5, ee - 3, n.gold1),
+                        ? (r.rect(R - 1, B - 2, 4, 5, n.gold1),
+                          r.rect(R, B - 1, 2, 3, n.gold0),
+                          r.px(R, B - 1, n.white),
+                          r.px(R - 2, B, n.gold1),
+                          r.px(R + 3, B, n.gold1),
+                          r.px(R + 0.5, B - 3, n.gold1),
                           i.cnt === 4 &&
-                            (r.px(R - 3, ee - 1, n.red0),
-                            r.px(R + 4, ee - 1, n.red0),
-                            r.px(R + 0.5, ee - 4, n.red0)))
-                        : (r.rect(R, ee - 1, 2, 3, n.n3), r.px(R, ee - 1, n.n4)));
+                            (r.px(R - 3, B - 1, n.red0),
+                            r.px(R + 4, B - 1, n.red0),
+                            r.px(R + 0.5, B - 4, n.red0)))
+                        : (r.rect(R, B - 1, 2, 3, n.n3), r.px(R, B - 1, n.n4)));
                   }
                   if (i.dizzy)
                     for (c = 0; c < 3; c++) {
-                      var B = (c / 3) * 6.28 + i.sw * 1.2,
-                        V = k + Math.cos(B) * 12,
-                        te = A - 20 + Math.sin(B) * 2.5;
-                      (r.rect(V, te, 2, 2, n.gold0),
-                        r.px(V - 1, te + 0.5, n.gold1),
-                        r.px(V + 2, te + 0.5, n.gold1),
-                        r.px(V + 0.5, te - 1, n.white));
+                      var ee = (c / 3) * 6.28 + i.sw * 1.2,
+                        te = k + Math.cos(ee) * 12,
+                        V = A - 20 + Math.sin(ee) * 2.5;
+                      (r.rect(te, V, 2, 2, n.gold0),
+                        r.px(te - 1, V + 0.5, n.gold1),
+                        r.px(te + 2, V + 0.5, n.gold1),
+                        r.px(te + 0.5, V - 1, n.white));
                     }
-                  var ne = [m + 4 + s * 0.7, u + 4],
-                    re = v(ne[0], ne[1], i.H[0] + 1, i.H[1], 15, 15, -1);
-                  i.sm > 0 && D(r, ne[0] - 4, ne[1] + 2, 46, -150, 55, 7, n.white, n.gold0);
-                  var H = i.H,
+                  var H = [m + 4 + s * 0.7, u + 4],
+                    ne = v(H[0], H[1], i.H[0] + 1, i.H[1], 15, 15, -1);
+                  i.sm > 0 && D(r, H[0] - 4, H[1] + 2, 46, -150, 55, 7, n.white, n.gold0);
+                  var re = i.H,
                     U = i.W,
-                    ie = U[0] - H[0],
-                    ae = U[1] - H[1],
+                    ie = U[0] - re[0],
+                    ae = U[1] - re[1],
                     W = Math.sqrt(ie * ie + ae * ae) || 1,
                     oe = ie / W,
                     se = ae / W;
                   for (
-                    r.line(H[0] - oe * 5, H[1] - se * 5, U[0], U[1], n.steel3, 5),
+                    r.line(re[0] - oe * 5, re[1] - se * 5, U[0], U[1], n.steel3, 5),
                       r.line(
-                        H[0] - oe * 5 - 0.6,
-                        H[1] - se * 5 - 0.6,
+                        re[0] - oe * 5 - 0.6,
+                        re[1] - se * 5 - 0.6,
                         U[0] - 0.6,
                         U[1] - 0.6,
                         n.steel1,
@@ -24268,8 +24274,8 @@ fn mainFragment(
                   ) {
                     var ce = c / 5;
                     r.rect(
-                      H[0] + ie * ce - 2,
-                      H[1] + ae * ce - 2,
+                      re[0] + ie * ce - 2,
+                      re[1] + ae * ce - 2,
                       4,
                       3,
                       c % 2 ? n.gold2 : n.steel2,
@@ -24295,10 +24301,10 @@ fn mainFragment(
                       c % 2 ? n.gold3 : n.gold0,
                     );
                   }
-                  (r.limb(ne[0], ne[1], re[0], re[1], 7, t),
-                    r.limb(re[0], re[1], re[2], re[3], 7, t),
-                    r.rect(re[2] - 3, re[3] - 4, 8, 3, n.gold1),
-                    r.ellS(re[2], re[3], 5, 5, e));
+                  (r.limb(H[0], H[1], ne[0], ne[1], 7, t),
+                    r.limb(ne[0], ne[1], ne[2], ne[3], 7, t),
+                    r.rect(ne[2] - 3, ne[3] - 4, 8, 3, n.gold1),
+                    r.ellS(ne[2], ne[3], 5, 5, e));
                 }
                 function c(e) {
                   return {
@@ -25125,7 +25131,7 @@ fn mainFragment(
                   u
                 );
               }
-              function ee(e, t, n, r, i, a, o) {
+              function B(e, t, n, r, i, a, o) {
                 ((e.fillStyle = a),
                   e.fillRect(
                     Math.round(t),
@@ -25134,7 +25140,7 @@ fn mainFragment(
                     Math.max(1, Math.round(i * o)),
                   ));
               }
-              var B = {
+              var ee = {
                   w: 320,
                   h: 180,
                   floorY: 132,
@@ -25142,17 +25148,17 @@ fn mainFragment(
                   lanes: [142, 152, 162],
                   bossY: 152,
                 },
-                V = {};
-              function te() {
+                te = {};
+              function V() {
                 return new i(352, 180, 16, 0);
               }
-              function ne(e) {
+              function H(e) {
                 var t = e >>> 0;
                 return function () {
                   return ((t = (t * 1664525 + 0x3c6ef35f) >>> 0), t / 4294967296);
                 };
               }
-              function re(e, t, n, r, i) {
+              function ne(e, t, n, r, i) {
                 for (var a = r.length, o = (n - t) / a, s = t; s < n; s++)
                   for (var c = -16; c < 336; c++) {
                     var l = (s - t) / o,
@@ -25166,22 +25172,22 @@ fn mainFragment(
                       e.px(c, s, f));
                   }
               }
-              function H(e, t, n, r, i, a, o) {
+              function re(e, t, n, r, i, a, o) {
                 for (var s = n; s < i; s++)
                   for (var c = t; c < r; c++) y(c + 16, s, o) && e.px(c, s, a);
               }
               function U(e, t, n, r, i) {
                 e.ell(t, n, r, r, i);
               }
-              ((V.foundry = (function () {
+              ((te.foundry = (function () {
                 var e = {};
                 return (
                   (e.sky = function () {
-                    var e = te();
-                    re(e, 0, 132, [n.n0, n.n1, n.n1, n.n2, n.red3, n.red2], 7);
+                    var e = V();
+                    ne(e, 0, 132, [n.n0, n.n1, n.n1, n.n2, n.red3, n.red2], 7);
                     for (var t = 6; t < 132; t += 8)
                       for (var r = -16; r < 336; r++) y(r + 16, t, 0.35) && e.px(r, t, n.n0);
-                    for (var i = ne(7), a = 0; a < 80; a++) {
+                    for (var i = H(7), a = 0; a < 80; a++) {
                       var o = Math.floor(i() * 352) - 16,
                         s = Math.floor(i() * 16) * 8 + 7;
                       s < 124 && (e.px(o, s - 8, n.n0), e.px(o, s - 9, n.n0));
@@ -25200,7 +25206,7 @@ fn mainFragment(
                         e.ell(r, i + 20, 8, 16, n.gold2),
                         e.rect(r - 8, i + 44, 16, 22, n.red1),
                         e.rect(r - 8, i + 56, 16, 10, n.red2),
-                        H(e, r - 8, i + 36, r + 8, i + 52, n.red1, 0.5),
+                        re(e, r - 8, i + 36, r + 8, i + 52, n.red1, 0.5),
                         e.rect(r - 1, i + 4, 2, 64, n.n0),
                         e.rect(r - 9, i + 36, 18, 2, n.n0),
                         e.rect(r - 9, i + 54, 18, 2, n.n0),
@@ -25216,7 +25222,7 @@ fn mainFragment(
                       U(e, l, u, 30, n.gold3),
                       U(e, l, u, 28, n.red2),
                       U(e, l, u, 20, n.red1),
-                      H(e, l - 28, u - 28, l + 28, u + 28, n.gold2, 0));
+                      re(e, l - 28, u - 28, l + 28, u + 28, n.gold2, 0));
                     for (var d = 0; d < 12; d++) {
                       var f = (d * Math.PI) / 6;
                       e.line(
@@ -25235,12 +25241,12 @@ fn mainFragment(
                       U(e, l, u, 11, n.gold3),
                       U(e, l, u, 9, n.gold1),
                       U(e, l - 1, u - 1, 6, n.gold0),
-                      H(e, l - 20, u - 20, l + 20, u + 20, n.red0, 0),
+                      re(e, l - 20, u - 20, l + 20, u + 20, n.red0, 0),
                       c(e)
                     );
                   }),
                   (e.far = function () {
-                    for (var e = te(), t = ne(11), r = -16; r < 336;) {
+                    for (var e = V(), t = H(11), r = -16; r < 336;) {
                       var i = 14 + Math.floor(t() * 22),
                         a = 18 + Math.floor(t() * 30),
                         o = 132 - a;
@@ -25266,7 +25272,7 @@ fn mainFragment(
                     for (var u = 0; u < 5; u++) {
                       var d = Math.floor(t() * 320),
                         f = 66 + Math.floor(t() * 30);
-                      H(e, d, f, d + 26, f + 10, n.n2, 0.4);
+                      re(e, d, f, d + 26, f + 10, n.n2, 0.4);
                     }
                     e.rect(-16, 84, 352, 2, n.n0);
                     for (var p = -16; p < 336; p += 12)
@@ -25274,7 +25280,7 @@ fn mainFragment(
                     return (e.rect(-16, 96, 352, 1, n.n0), c(e));
                   }),
                   (e.mid = function () {
-                    var e = te();
+                    var e = V();
                     (e.rect(-16, 0, 352, 11, n.n0),
                       e.rect(-16, 11, 352, 2, n.n2),
                       e.rect(-16, 13, 352, 1, n.ink));
@@ -25312,7 +25318,7 @@ fn mainFragment(
                         e.rect(t - 5, 120, r + 10, 12, n.n2),
                         e.rect(t - 5, 120, r + 10, 2, n.n4),
                         e.rect(t - 5, 130, r + 10, 2, n.n0),
-                        H(e, t + 7, 12, t + r - 5, 120, n.n0, 0.18));
+                        re(e, t + 7, 12, t + r - 5, 120, n.n0, 0.18));
                     }
                     (r(-2, 26),
                       r(294, 26),
@@ -25339,7 +25345,7 @@ fn mainFragment(
                     );
                   }),
                   (e.floor = function () {
-                    var e = te();
+                    var e = V();
                     e.rect(-16, 132, 352, 48, n.n1);
                     for (var t = 132; t < 180; t++)
                       for (var r = -16; r < 336; r++)
@@ -25397,11 +25403,11 @@ fn mainFragment(
                       var d = 60 + u * 25;
                       e.px(d, 141, n.gold0);
                     }
-                    return (H(e, 52, 150, 268, 174, n.n2, 0.12), c(e));
+                    return (re(e, 52, 150, 268, 174, n.n2, 0.12), c(e));
                   }),
                   (e.front = function () {
-                    var e = te();
-                    ne(3);
+                    var e = V();
+                    H(3);
                     for (var t = 6, r = 192, i = 0; i < 16; i++) {
                       var a = (i * Math.PI) / 8;
                       e.rr(
@@ -25528,13 +25534,13 @@ fn mainFragment(
                   e
                 );
               })()),
-                (V.grotto = (function () {
+                (te.grotto = (function () {
                   var e = {};
                   return (
                     (e.sky = function () {
-                      var e = te(),
-                        t = ne(5);
-                      re(e, 0, 132, [n.n0, n.n1, n.n2, n.teal3, n.teal2], 8);
+                      var e = V(),
+                        t = H(5);
+                      ne(e, 0, 132, [n.n0, n.n1, n.n2, n.teal3, n.teal2], 8);
                       for (var r = 0; r < 90; r++) {
                         var i = Math.floor(t() * 352) - 16,
                           a = Math.floor(t() * 100);
@@ -25542,7 +25548,7 @@ fn mainFragment(
                       }
                       var o = 92,
                         s = 50;
-                      (U(e, o, s, 46, n.n2), H(e, o - 46, s - 46, o + 46, s + 46, n.n3, 0));
+                      (U(e, o, s, 46, n.n2), re(e, o - 46, s - 46, o + 46, s + 46, n.n3, 0));
                       for (var l = s - 46; l < s + 46; l++)
                         for (var u = o - 46; u < o + 46; u++) {
                           var d = Math.hypot(u - o, l - s);
@@ -25565,12 +25571,12 @@ fn mainFragment(
                             (U(e, o + t[0], s + t[1], t[2], n.bone1),
                               U(e, o + t[0] - 1, s + t[1] - 1, t[2] - 1.5, n.bone0));
                           }),
-                          H(e, o + 4, s - 24, o + 26, s + 24, n.bone1, 0.25),
+                          re(e, o + 4, s - 24, o + 26, s + 24, n.bone1, 0.25),
                           r = 0;
                         r < 6;
                         r++
                       )
-                        H(
+                        re(
                           e,
                           Math.floor(t() * 300) - 10,
                           20 + Math.floor(t() * 70),
@@ -25586,7 +25592,7 @@ fn mainFragment(
                           [20, 92, 80],
                         ].forEach(function (t) {
                           for (var r = 0; r < 3; r++)
-                            H(
+                            re(
                               e,
                               t[0],
                               t[1] + r * 2,
@@ -25600,10 +25606,10 @@ fn mainFragment(
                       );
                     }),
                     (e.far = function () {
-                      var e = te();
-                      ne(21);
+                      var e = V();
+                      H(21);
                       function t(t, n, r, i, a) {
-                        for (var o = ne(i), s = t, c = -16; c < 336; c += a) {
+                        for (var o = H(i), s = t, c = -16; c < 336; c += a) {
                           var l = t - n * o();
                           (e.poly(
                             [
@@ -25618,7 +25624,7 @@ fn mainFragment(
                         }
                       }
                       (t(100, 44, n.n2, 1, 9),
-                        H(e, -16, 84, 336, 124, n.n3, 0),
+                        re(e, -16, 84, 336, 124, n.n3, 0),
                         t(114, 36, n.n1, 2, 11),
                         [
                           [170, 70],
@@ -25639,15 +25645,15 @@ fn mainFragment(
                             e.px(t[0], t[1] + 8, n.gold0),
                             e.rect(t[0] - 1, t[1] + 22, 3, 5, n.gold2));
                         }));
-                      for (var r = 104; r < 134; r += 3) H(e, -16, r, 336, r + 2, n.teal3, 0);
+                      for (var r = 104; r < 134; r += 3) re(e, -16, r, 336, r + 2, n.teal3, 0);
                       for (r = 112; r < 134; r++)
                         for (var i = -16; i < 336; i++)
                           y(i + 16, r, (r - 112) / 34) && e.px(i, r, n.teal2);
                       return c(e);
                     }),
                     (e.mid = function () {
-                      var e = te(),
-                        t = ne(9);
+                      var e = V(),
+                        t = H(9);
                       function r(r, i, a, o, s, c, l) {
                         (e.rect(r - 4, i - a, 8, a, n.bone2),
                           e.rect(r - 4, i - a, 3, a, n.bone1),
@@ -25721,8 +25727,8 @@ fn mainFragment(
                       return c(e);
                     }),
                     (e.floor = function () {
-                      var e = te(),
-                        t = ne(13);
+                      var e = V(),
+                        t = H(13);
                       e.rect(-16, 132, 352, 48, n.teal3);
                       for (var r = 132; r < 180; r++)
                         for (var i = -16; i < 336; i++)
@@ -25738,7 +25744,7 @@ fn mainFragment(
                           e.ell(160, 151, 148, 20, n.n2),
                           e.ell(160, 149, 144, 17, n.n3),
                           e.ell(160, 148, 138, 14, n.n2),
-                          H(e, 40, 140, 280, 166, n.n3, 0.2),
+                          re(e, 40, 140, 280, 166, n.n3, 0.2),
                           a = 0;
                         a < 18;
                         a++
@@ -25766,8 +25772,8 @@ fn mainFragment(
                       return c(e);
                     }),
                     (e.front = function () {
-                      var e = te();
-                      ne(4);
+                      var e = V();
+                      H(4);
                       function t(t, r, i, a, o) {
                         for (var s = 0; s < a; s++) {
                           ((-80 + (s * 30) / (a / 5) - 10 + 0) * Math.PI) / 180;
@@ -25889,7 +25895,7 @@ fn mainFragment(
               var ie = { sky: 0.1, far: 0.25, mid: 0.55, floor: 0, front: 1.2 };
               function ae(e, t, n, r) {
                 r ||= {};
-                var i = V[t];
+                var i = te[t];
                 if (!i) throw Error(`unknown stage ` + t);
                 var a = r.scale || 1,
                   o = Math.round(r.x || 0),
@@ -25900,7 +25906,7 @@ fn mainFragment(
                   f = Math.round(c * 6 * ie[n]),
                   p = e.imageSmoothingEnabled;
                 ((e.imageSmoothingEnabled = !1),
-                  e.drawImage(d.cv, o - (B.margin - f) * a, s, 352 * a, 180 * a),
+                  e.drawImage(d.cv, o - (ee.margin - f) * a, s, 352 * a, 180 * a),
                   (e.imageSmoothingEnabled = p),
                   i.dyn[n] &&
                     i.dyn[n](function (t, n, r, i, c) {
@@ -26026,7 +26032,7 @@ fn mainFragment(
                     c = o.flip ? -1 : 1;
                   a = d(a, 0, 1);
                   var l = function (t, n, a, o, l) {
-                      ee(
+                      B(
                         e,
                         r + t * c * s - (c < 0 ? ((o || 1) - 1) * s : 0),
                         i + n * s,
@@ -26142,30 +26148,30 @@ fn mainFragment(
                     var L = o.dx == null ? 90 : o.dx,
                       R = o.dy == null ? 0 : o.dy,
                       z = m(a) * 0.35 + a * 0.65,
-                      B = L * z,
-                      V = R * z - Math.sin(z * 3.14) * 6,
-                      te = Math.atan2(R * 0.1 - Math.cos(z * 3.14) * 6 * 0.1, L);
+                      ee = L * z,
+                      te = R * z - Math.sin(z * 3.14) * 6,
+                      V = Math.atan2(R * 0.1 - Math.cos(z * 3.14) * 6 * 0.1, L);
                     for (u = 0; u < 12; u++)
                       l(
-                        B - u * 2 * Math.cos(te),
-                        V - u * 2 * Math.sin(te),
+                        ee - u * 2 * Math.cos(V),
+                        te - u * 2 * Math.sin(V),
                         u < 4 ? t.white : u < 8 ? t.leaf0 : t.leaf2,
                         u < 6 ? 2 : 1,
                         1,
                       );
-                    (l(B - 1, V - 1, t.bone0, 12, 2),
-                      l(B + 8, V - 2, t.steel0, 3, 4),
-                      l(B + 10, V - 1, t.white, 3, 2),
-                      l(B - 12, V - 3, t.red1, 3, 2),
-                      l(B - 12, V + 1, t.red1, 3, 2));
+                    (l(ee - 1, te - 1, t.bone0, 12, 2),
+                      l(ee + 8, te - 2, t.steel0, 3, 4),
+                      l(ee + 10, te - 1, t.white, 3, 2),
+                      l(ee - 12, te - 3, t.red1, 3, 2),
+                      l(ee - 12, te + 1, t.red1, 3, 2));
                   } else if (n === `echo`)
                     for (u = 0; u < 3; u++) {
-                      var ne = 4 + h(d(a * 1.2 - u * 0.12, 0, 1)) * 24;
+                      var H = 4 + h(d(a * 1.2 - u * 0.12, 0, 1)) * 24;
                       if (!(a * 1.2 - u * 0.12 <= 0))
                         for (f = -0.9; f <= 0.9; f += 0.15)
                           l(
-                            Math.cos(f) * ne,
-                            Math.sin(f) * ne,
+                            Math.cos(f) * H,
+                            Math.sin(f) * H,
                             u === 0 ? t.white : u === 1 ? t.teal0 : t.teal1,
                             3,
                             3,
@@ -26197,7 +26203,7 @@ fn mainFragment(
                   boss: { w: O.w, h: O.h, ax: O.ax, ay: O.ay },
                   glyph: 16,
                   glyphCell: { w: P.w, h: P.h, cx: P.cx, cy: P.cy },
-                  stage: { w: B.w, h: B.h, floorY: B.floorY, lanes: B.lanes, bossY: B.bossY },
+                  stage: { w: ee.w, h: ee.h, floorY: ee.floorY, lanes: ee.lanes, bossY: ee.bossY },
                 }),
                 (W.heroes = [`tank`, `healer`, `archer`]),
                 (W.weapons = {
@@ -26255,7 +26261,7 @@ fn mainFragment(
                     W.stages.forEach(function (e) {
                       [`sky`, `far`, `mid`, `floor`, `front`].forEach(function (t) {
                         var n = `s|` + e + `|` + t;
-                        l[n] || (l[n] = { cv: V[e][t]() });
+                        l[n] || (l[n] = { cv: te[e][t]() });
                       });
                     }),
                     W.glyphs.forEach(function (e) {
@@ -26666,30 +26672,21 @@ fn mainFragment(
         let { node: t, ctx: n } = D1(15, 16);
         return (o1.default.drawKey(n, e, 7, 8, { scale: 1, state: `idle`, t: 0 }), t);
       }
-      function z1(e) {
-        let { node: t, ctx: n } = D1(30, 24);
-        return (
-          e === `gate`
-            ? o1.default.drawBoss(n, `warden`, 14, 99, { pose: `idle`, beat: 0.4, scale: 1 })
-            : o1.default.drawBoss(n, `moth`, 18, 89, { pose: `idle`, beat: 0.4, scale: 1 }),
-          t
-        );
+      var z1 = new Map();
+      function B1(e, t) {
+        let n = z1.get(e);
+        return (n || ((n = Y.from(t())), (n.source.scaleMode = `nearest`), z1.set(e, n)), n);
       }
-      var B1 = new Map();
-      function V1(e, t) {
-        let n = B1.get(e);
-        return (n || ((n = Y.from(t())), (n.source.scaleMode = `nearest`), B1.set(e, n)), n);
-      }
-      var H1 = (e) => V1(`icon ${e}`, () => N1(e)),
-        U1 = (e, t) => V1(`plate ${e} ${t}`, () => I1(e, t)),
-        W1 = (e) => V1(`key ${e}`, () => R1(e)),
-        G1 = (e, t) => V1(`text ${e} ${t}`, () => L1(e, t)),
-        K1 = [`q`, `w`],
-        q1 = [`archer`, `healer`],
-        J1 = { perfect: 300, early: 340, late: 340, shut: 260, free: 160, miss: 340 },
-        Y1 = 220,
-        X1 = 4,
-        Z1 = class {
+      var V1 = (e) => B1(`icon ${e}`, () => N1(e)),
+        H1 = (e, t) => B1(`plate ${e} ${t}`, () => I1(e, t)),
+        U1 = (e) => B1(`key ${e}`, () => R1(e)),
+        W1 = (e, t) => B1(`text ${e} ${t}`, () => L1(e, t)),
+        G1 = [`q`, `w`],
+        K1 = [`archer`, `healer`],
+        q1 = { perfect: 300, early: 340, late: 340, shut: 260, free: 160, miss: 340 },
+        J1 = 220,
+        Y1 = 4,
+        X1 = class {
           #e = [];
           #t = { archer: { age: 1 / 0, hit: !0 }, healer: { age: 1 / 0, hit: !0 } };
           #n;
@@ -26703,7 +26700,7 @@ fn mainFragment(
           }
           reset() {
             this.#e = [];
-            for (let e of q1) this.#t[e] = { age: 1 / 0, hit: !0 };
+            for (let e of K1) this.#t[e] = { age: 1 / 0, hit: !0 };
           }
           event(e) {
             let t = a1(e);
@@ -26760,13 +26757,13 @@ fn mainFragment(
                 o = a ? J_ : Y_;
               if ((this.#l(i.beat, o, r), this.#c(i.beat))) {
                 let e = a ? `signWard` : `signCrash`;
-                t.image(H1(e), this.#r(i.beat), n + X1, { tint: r ? U_ : a ? 0x9ff5da : 0xff8561 });
+                t.image(V1(e), this.#r(i.beat), n + Y1, { tint: r ? U_ : a ? 0x9ff5da : 0xff8561 });
               }
             }
             let i = e.bars.find(({ step4: e }) => e === 4);
             if (i && (this.#l(i.start, K_, !1), this.#c(i.start)))
               for (let [e, r] of [`archer`, `tank`, `healer`].entries())
-                t.image(H1(`signFill`), this.#r(i.start) + (e - 1) * 8, n + X1, { tint: n1[r] });
+                t.image(V1(`signFill`), this.#r(i.start) + (e - 1) * 8, n + Y1, { tint: n1[r] });
           }
           #c(e) {
             let { x: t } = this.#n.lane,
@@ -26798,7 +26795,7 @@ fn mainFragment(
             (r.rect(o - 3, i + 3, 7, a - 5, c, 0.12 + l * 0.2), r.rect(o, i + 1, 1, a - 3, Q_));
             let u = e.bars.find(({ start: e }) => Math.abs(e - t) <= 1 && e >= t - 0.25),
               d = u?.notes[0]?.state === `upcoming` && u.notes[0].keys.length === 2;
-            for (let i of K1) {
+            for (let i of G1) {
               let a = e.closed[i],
                 c = t1[i],
                 l = s[i] - 10,
@@ -26828,7 +26825,7 @@ fn mainFragment(
               let a = this.#r(i - 4);
               if (this.#c(i - 4)) {
                 let o = Math.abs(a - r) < 9;
-                e.image(G1(String(i + 1), `#f7efd8`), a, t + n / 2 + 3, {
+                e.image(W1(String(i + 1), `#f7efd8`), a, t + n / 2 + 3, {
                   scale: o ? 3 : 2,
                   alpha: a < r - 9 ? 0.25 : 1,
                 });
@@ -26856,7 +26853,7 @@ fn mainFragment(
             let f = e.step4 === 3 && e.light !== `tank`;
             if (d || f) {
               let t = d ? K_ : n1[e.light];
-              n.image(H1(`signFill`), o, r + X1, { alpha: s, tint: t });
+              n.image(V1(`signFill`), o, r + Y1, { alpha: s, tint: t });
             }
           }
           #m({ state: e, beat: t, key: n, keys: r }, i) {
@@ -26868,7 +26865,7 @@ fn mainFragment(
               u = r.length === 2;
             for (let e of u ? r : [n]) {
               let n = u ? (e === `w` ? `guard` : `attack`) : e;
-              this.#i.image(U1(n, c[e]), s, a[e] + (l ? Math.min(7, (i.beat - t) * 7) : 0), {
+              this.#i.image(H1(n, c[e]), s, a[e] + (l ? Math.min(7, (i.beat - t) * 7) : 0), {
                 alpha: this.#f(s) * (l ? 0.45 : 1),
                 tint: l ? 0xc04058 : Q_,
               });
@@ -26901,7 +26898,7 @@ fn mainFragment(
             for (let a of this.#e) {
               a.age += e;
               let { key: o, verdict: s, offset: c } = a,
-                l = a.age / J1[s];
+                l = a.age / q1[s];
               if (l >= 1) continue;
               let u = i[o],
                 d = i1[s],
@@ -26939,21 +26936,21 @@ fn mainFragment(
                 t.frame(n - 11 + e, u - 11, 23, 23, d, f);
               }
             }
-            this.#e = this.#e.filter(({ age: e, verdict: t }) => e < J1[t]);
+            this.#e = this.#e.filter(({ age: e, verdict: t }) => e < q1[t]);
           }
           #_({ phrase: { light: e }, hold: t }, n) {
             let r = this.#i,
               { x: i, h: a, y: o, rows: s } = this.#n.lane;
             r.rect(i, o + 1, 11, a - 1, B_, 0.9);
-            for (let [a, o] of q1.entries()) {
+            for (let [a, o] of K1.entries()) {
               let c = this.#t[o];
               c.age += n;
-              let l = Math.max(0, 1 - c.age / Y1),
+              let l = Math.max(0, 1 - c.age / J1),
                 u = n1[o],
                 d = a ? s.q : s.w;
               (e === o && r.rect(i, d - 10, 11, 20, u, 0.45),
                 r.rect(i, d - 8, 11, 16, c.hit ? u : Y_, l * 0.8),
-                r.image(H1(o), i + 5.5, d + (c.hit ? -l * 2 : l * 3), {
+                r.image(V1(o), i + 5.5, d + (c.hit ? -l * 2 : l * 3), {
                   alpha: l || e === o ? 1 : 0.55,
                   tint: c.hit || !l ? Q_ : 0xc04058,
                 }));
@@ -26962,13 +26959,13 @@ fn mainFragment(
             }
           }
         },
-        Q1 = [180, 320],
-        $1 = [320, 180],
-        e0 = 50,
-        t0 = (e, t, n) => Math.max(t, Math.min(n, e));
-      function n0({ width: e, height: t, dpr: n = 1, touch: r = !0, safe: i }) {
+        Z1 = [180, 320],
+        Q1 = [320, 180],
+        $1 = 50,
+        e0 = (e, t, n) => Math.max(t, Math.min(n, e));
+      function t0({ width: e, height: t, dpr: n = 1, touch: r = !0, safe: i }) {
         let a = t >= e ? `portrait` : `landscape`,
-          [o, s] = a === `portrait` ? Q1 : $1,
+          [o, s] = a === `portrait` ? Z1 : Q1,
           c = Math.round(e * n),
           l = Math.round(t * n),
           u = Math.max(1, Math.floor(Math.min(c / o, l / s))),
@@ -26981,28 +26978,28 @@ fn mainFragment(
           _,
           v;
         if (a === `portrait`) {
-          let e = Math.round(t0(f * 0.21, 64, 92)),
+          let e = Math.round(e0(f * 0.21, 64, 92)),
             t = m.left + 3,
             n = d - m.right - 3,
             r = Math.floor((n - t - 3) / 2),
             i = f - m.bottom - 3 - e;
           ((_ = { q: { x: t, y: i, w: r, h: e }, w: { x: n - r, y: i, w: r, h: e } }),
-            (g = { x: 0, y: i - 3 - e0, w: d, h: e0 }),
+            (g = { x: 0, y: i - 3 - $1, w: d, h: $1 }),
             (v = { x: m.left, y: m.top, w: d - m.left - m.right, h: g.y - m.top }));
         } else if (h) {
-          let e = Math.round(t0(d * 0.17, 58, 76)),
-            t = Math.round(t0(f * 0.55, 92, 112)),
+          let e = Math.round(e0(d * 0.17, 58, 76)),
+            t = Math.round(e0(f * 0.55, 92, 112)),
             n = m.left + 3,
             r = d - m.right - 3,
             i = f - m.bottom - 3 - t;
           _ = { q: { x: n, y: i, w: e, h: t }, w: { x: r - e, y: i, w: e, h: t } };
           let a = n + e + 3;
-          ((g = { x: a, y: f - m.bottom - 3 - e0, w: r - e - 3 - a, h: e0 }),
+          ((g = { x: a, y: f - m.bottom - 3 - $1, w: r - e - 3 - a, h: $1 }),
             (v = { x: a, y: m.top, w: g.w, h: g.y - m.top }));
         } else {
-          let e = f - m.bottom - 3 - e0;
+          let e = f - m.bottom - 3 - $1;
           ((_ = { w: { x: 3, y: e + 8, w: 22, h: 20 }, q: { x: 3, y: e + 29, w: 22, h: 20 } }),
-            (g = { x: 28, y: e, w: d - 28 - 3, h: e0 }),
+            (g = { x: 28, y: e, w: d - 28 - 3, h: $1 }),
             (v = { x: 0, y: m.top, w: d, h: e - m.top }));
         }
         return {
@@ -27016,16 +27013,16 @@ fn mainFragment(
           lane: {
             ...g,
             hitX: g.x + 22,
-            beatW: Math.round(t0((g.w - 22) / 4.6, 32, 42)),
+            beatW: Math.round(e0((g.w - 22) / 4.6, 32, 42)),
             rows: { w: g.y + 18, q: g.y + 39 },
           },
           pads: _,
           pause: { x: d - m.right - 21, y: m.top + 3, w: 18, h: 18 },
         };
       }
-      var r0 = [`q`, `w`],
-        i0 = 240,
-        a0 = class {
+      var n0 = [`q`, `w`],
+        r0 = 240,
+        i0 = class {
           #e = { q: { verdict: `free`, age: 1 / 0 }, w: { verdict: `free`, age: 1 / 0 } };
           #t;
           #n;
@@ -27036,7 +27033,7 @@ fn mainFragment(
             this.#t = e;
           }
           reset() {
-            for (let e of r0) this.#e[e] = { verdict: `free`, age: 1 / 0 };
+            for (let e of n0) this.#e[e] = { verdict: `free`, age: 1 / 0 };
           }
           event(e) {
             let t = a1(e);
@@ -27049,7 +27046,7 @@ fn mainFragment(
             let { controls: n, orientation: r, pads: i, width: a } = this.#t;
             if (n === `keys`)
               return (
-                r0.find((n) => {
+                n0.find((n) => {
                   let { x: r, y: a, w: o, h: s } = i[n];
                   return e >= r && e < r + o && t >= a && t < a + s;
                 }) ?? null
@@ -27066,7 +27063,7 @@ fn mainFragment(
               s = this.#n,
               c = r1[e.kit],
               l = e.bars.flatMap(({ notes: e }) => e).filter(({ state: e }) => e === `upcoming`);
-            for (let a of r0) {
+            for (let a of n0) {
               let u = this.#e[a];
               u.age += n;
               let d = l.find(({ keys: e }) => e.includes(a)),
@@ -27082,16 +27079,16 @@ fn mainFragment(
                   s.frame(g.x - 1, g.y - 1, g.w + 2, g.h + 2, h, 1));
               }
               this.#i(g, a);
-              let v = Math.min(1, u.age / i0),
+              let v = Math.min(1, u.age / r0),
                 y = u.verdict === `shut` && v < 1 ? (Math.floor(u.age / 30) % 2) * 2 - 1 : 0,
                 b = g.y + g.h / 2 + (u.verdict === `shut` ? 0 : Math.round((1 - v) * 3)),
                 x = m ? 0.25 : 1;
               o === `thumbs`
-                ? s.image(H1(c[a]), g.x + g.w / 2 + y, b, { scale: 3, alpha: x })
-                : s.image(W1(a), g.x + g.w / 2 + y, b, { alpha: x });
+                ? s.image(V1(c[a]), g.x + g.w / 2 + y, b, { scale: 3, alpha: x })
+                : s.image(U1(a), g.x + g.w / 2 + y, b, { alpha: x });
             }
             (s.rect(a.x, a.y, a.w, a.h, B_, 0.55),
-              s.image(H1(`pause`), a.x + a.w / 2, a.y + a.h / 2, { alpha: 0.8 }));
+              s.image(V1(`pause`), a.x + a.w / 2, a.y + a.h / 2, { alpha: 0.8 }));
           }
           #r({ x: e, y: t, w: n, h: r }, { near: i, shut: a, color: o }) {
             let s = this.#n,
@@ -27111,7 +27108,7 @@ fn mainFragment(
           #i({ x: e, y: t, w: n, h: r }, i) {
             let a = this.#n,
               { verdict: o, age: s } = this.#e[i],
-              c = s / i0;
+              c = s / r0;
             if (c >= 1) return;
             let l = i1[o],
               u = 1 - c;
@@ -27131,11 +27128,11 @@ fn mainFragment(
                 : a.frame(e, t, n, r, l, u);
           }
         },
-        o0 = `downbeat-live`;
-      function s0() {
+        a0 = `downbeat-live`;
+      function o0() {
         let e = { learned: !1, offset: 0 };
         try {
-          let t = JSON.parse(localStorage.getItem(o0) ?? `{}`);
+          let t = JSON.parse(localStorage.getItem(a0) ?? `{}`);
           return typeof t != `object` || !t
             ? e
             : {
@@ -27146,12 +27143,12 @@ fn mainFragment(
           return e;
         }
       }
-      function c0(e) {
+      function s0(e) {
         try {
-          localStorage.setItem(o0, JSON.stringify({ ...s0(), ...e }));
+          localStorage.setItem(a0, JSON.stringify({ ...o0(), ...e }));
         } catch {}
       }
-      var l0 = class {
+      var c0 = class {
         constructor() {
           ((this.view = new nr()), (this.grid = 1), (this.#e = 0), (this.#t = []));
         }
@@ -27204,7 +27201,7 @@ fn mainFragment(
             (o.alpha = i));
         }
       };
-      function u0(e) {
+      function l0(e) {
         let t = e.findLast(({ type: e }) => e === `lost`);
         if (t?.type !== `lost`) return null;
         if (t.why === `outlasted`) return { from: t.beat - 4 - 0.75, to: t.beat + 2, coach: null };
@@ -27214,7 +27211,7 @@ fn mainFragment(
           ? { from: r - 4 - 1.5, to: r + 1.5, coach: { beat: r - 4, keys: [`q`] } }
           : { from: r - 4 - 0.5, to: r + 1.5, coach: { beat: r, keys: [`w`] } };
       }
-      function d0(e, t) {
+      function u0(e, t) {
         let n = Vg(e),
           r = 0;
         return {
@@ -27228,10 +27225,10 @@ fn mainFragment(
           },
         };
       }
-      var f0 = 150,
-        p0 = 0.8,
-        m0 = 7;
-      function h0(e, { createPercussion: t, prepare: n }) {
+      var d0 = 150,
+        f0 = 0.8,
+        p0 = 7;
+      function m0(e, { createPercussion: t, prepare: n }) {
         let r = null,
           i = null,
           a = ``,
@@ -27247,7 +27244,7 @@ fn mainFragment(
               (t.attack.value = 0.002),
               (t.release.value = 0.09),
               (r = e.createGain()),
-              (r.gain.value = s ? 0 : p0),
+              (r.gain.value = s ? 0 : f0),
               r.connect(t).connect(e.destination));
           }
           return r;
@@ -27264,7 +27261,7 @@ fn mainFragment(
             if (!r) return !0;
             let i = c.get(t) ?? n(t, r.sampleRate);
             c.set(t, i);
-            let a = performance.now() + m0;
+            let a = performance.now() + p0;
             for (; performance.now() < a;) if (i.next().done) return !0;
             return !1;
           },
@@ -27281,7 +27278,7 @@ fn mainFragment(
           },
           pump(t) {
             let n = e.edge(),
-              r = n + f0 / t.beatMs,
+              r = n + d0 / t.beatMs,
               a = Math.max(o, n - 0.05);
             !i || r <= a || (i.pump({ from: a, to: r, when: (t) => e.when(t), view: t }), (o = r));
           },
@@ -27300,50 +27297,50 @@ fn mainFragment(
           setMuted(t) {
             s = t;
             let { context: n } = e;
-            r && n && r.gain.setTargetAtTime(s ? 0 : p0, n.currentTime, 0.01);
+            r && n && r.gain.setTargetAtTime(s ? 0 : f0, n.currentTime, 0.01);
           },
         };
       }
-      var g0 = Uint8Array,
-        _0 = Uint16Array,
-        v0 = Int32Array,
-        y0 = new g0([
+      var h0 = Uint8Array,
+        g0 = Uint16Array,
+        _0 = Int32Array,
+        v0 = new h0([
           0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0, 0,
           0, 0,
         ]),
-        b0 = new g0([
+        y0 = new h0([
           0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12,
           13, 13, 0, 0,
         ]),
-        x0 = new g0([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]),
-        S0 = function (e, t) {
-          for (var n = new _0(31), r = 0; r < 31; ++r) n[r] = t += 1 << e[r - 1];
-          for (var i = new v0(n[30]), r = 1; r < 30; ++r)
+        b0 = new h0([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]),
+        x0 = function (e, t) {
+          for (var n = new g0(31), r = 0; r < 31; ++r) n[r] = t += 1 << e[r - 1];
+          for (var i = new _0(n[30]), r = 1; r < 30; ++r)
             for (var a = n[r]; a < n[r + 1]; ++a) i[a] = ((a - n[r]) << 5) | r;
           return { b: n, r: i };
         },
-        C0 = S0(y0, 2),
-        w0 = C0.b,
-        T0 = C0.r;
-      ((w0[28] = 258), (T0[258] = 28));
-      var E0 = S0(b0, 0),
-        D0 = E0.b;
-      E0.r;
-      var O0 = new _0(32768);
-      for (A0 = 0; A0 < 32768; ++A0)
-        ((k0 = ((A0 & 43690) >> 1) | ((A0 & 21845) << 1)),
-          (k0 = ((k0 & 52428) >> 2) | ((k0 & 13107) << 2)),
-          (k0 = ((k0 & 61680) >> 4) | ((k0 & 3855) << 4)),
-          (O0[A0] = (((k0 & 65280) >> 8) | ((k0 & 255) << 8)) >> 1));
-      var k0,
-        A0,
-        j0 = function (e, t, n) {
-          for (var r = e.length, i = 0, a = new _0(t); i < r; ++i) e[i] && ++a[e[i] - 1];
-          var o = new _0(t);
+        S0 = x0(v0, 2),
+        C0 = S0.b,
+        w0 = S0.r;
+      ((C0[28] = 258), (w0[258] = 28));
+      var T0 = x0(y0, 0),
+        E0 = T0.b;
+      T0.r;
+      var D0 = new g0(32768);
+      for (k0 = 0; k0 < 32768; ++k0)
+        ((O0 = ((k0 & 43690) >> 1) | ((k0 & 21845) << 1)),
+          (O0 = ((O0 & 52428) >> 2) | ((O0 & 13107) << 2)),
+          (O0 = ((O0 & 61680) >> 4) | ((O0 & 3855) << 4)),
+          (D0[k0] = (((O0 & 65280) >> 8) | ((O0 & 255) << 8)) >> 1));
+      var O0,
+        k0,
+        A0 = function (e, t, n) {
+          for (var r = e.length, i = 0, a = new g0(t); i < r; ++i) e[i] && ++a[e[i] - 1];
+          var o = new g0(t);
           for (i = 1; i < t; ++i) o[i] = (o[i - 1] + a[i - 1]) << 1;
           var s;
           if (n) {
-            s = new _0(1 << t);
+            s = new g0(1 << t);
             var c = 15 - t;
             for (i = 0; i < r; ++i)
               if (e[i])
@@ -27355,46 +27352,46 @@ fn mainFragment(
                   d <= f;
                   ++d
                 )
-                  s[O0[d] >> c] = l;
+                  s[D0[d] >> c] = l;
           } else
-            for (s = new _0(r), i = 0; i < r; ++i)
-              e[i] && (s[i] = O0[o[e[i] - 1]++] >> (15 - e[i]));
+            for (s = new g0(r), i = 0; i < r; ++i)
+              e[i] && (s[i] = D0[o[e[i] - 1]++] >> (15 - e[i]));
           return s;
         },
-        M0 = new g0(288);
-      for (A0 = 0; A0 < 144; ++A0) M0[A0] = 8;
-      for (var A0 = 144; A0 < 256; ++A0) M0[A0] = 9;
-      for (var A0 = 256; A0 < 280; ++A0) M0[A0] = 7;
-      for (var A0 = 280; A0 < 288; ++A0) M0[A0] = 8;
-      var A0,
-        N0 = new g0(32);
-      for (A0 = 0; A0 < 32; ++A0) N0[A0] = 5;
-      var A0,
-        P0 = j0(M0, 9, 1),
-        F0 = j0(N0, 5, 1),
-        I0 = function (e) {
+        j0 = new h0(288);
+      for (k0 = 0; k0 < 144; ++k0) j0[k0] = 8;
+      for (var k0 = 144; k0 < 256; ++k0) j0[k0] = 9;
+      for (var k0 = 256; k0 < 280; ++k0) j0[k0] = 7;
+      for (var k0 = 280; k0 < 288; ++k0) j0[k0] = 8;
+      var k0,
+        M0 = new h0(32);
+      for (k0 = 0; k0 < 32; ++k0) M0[k0] = 5;
+      var k0,
+        N0 = A0(j0, 9, 1),
+        P0 = A0(M0, 5, 1),
+        F0 = function (e) {
           for (var t = e[0], n = 1; n < e.length; ++n) e[n] > t && (t = e[n]);
           return t;
         },
-        L0 = function (e, t, n) {
+        I0 = function (e, t, n) {
           var r = (t / 8) | 0;
           return ((e[r] | (e[r + 1] << 8)) >> (t & 7)) & n;
         },
-        R0 = function (e, t) {
+        L0 = function (e, t) {
           var n = (t / 8) | 0;
           return (e[n] | (e[n + 1] << 8) | (e[n + 2] << 16)) >> (t & 7);
         },
-        z0 = function (e) {
+        R0 = function (e) {
           return ((e + 7) / 8) | 0;
         },
-        B0 = function (e, t, n) {
+        z0 = function (e, t, n) {
           return (
             (t == null || t < 0) && (t = 0),
             (n == null || n > e.length) && (n = e.length),
-            new g0(e.subarray(t, n))
+            new h0(e.subarray(t, n))
           );
         },
-        V0 = [
+        B0 = [
           `unexpected EOF`,
           `invalid block type`,
           `invalid length/literal`,
@@ -27411,13 +27408,13 @@ fn mainFragment(
           `invalid zip data`,
           `comment too long`,
         ],
-        H0 = function (e, t, n) {
-          var r = Error(t || V0[e]);
-          if (((r.code = e), Error.captureStackTrace && Error.captureStackTrace(r, H0), !n))
+        V0 = function (e, t, n) {
+          var r = Error(t || B0[e]);
+          if (((r.code = e), Error.captureStackTrace && Error.captureStackTrace(r, V0), !n))
             throw r;
           return r;
         },
-        U0 = function (e, t, n, r) {
+        H0 = function (e, t, n, r) {
           var i = e.length,
             a = r ? r.length : 0,
             o = i * 8,
@@ -27431,31 +27428,31 @@ fn mainFragment(
             m = t.d,
             h = t.m,
             g = t.n;
-          if (!i || (u && !p)) return s ? new g0(0) : n.subarray(0, t.b || 0);
-          s && (n = new g0(i * 3));
+          if (!i || (u && !p)) return s ? new h0(0) : n.subarray(0, t.b || 0);
+          s && (n = new h0(i * 3));
           var _ = function (e) {
             var t = n.length;
             if (e > t) {
-              var r = new g0(Math.max(t * 2, e));
+              var r = new h0(Math.max(t * 2, e));
               (r.set(n), (n = r));
             }
           };
           do {
             if (!p) {
-              u = L0(e, d, 1);
-              var v = L0(e, d + 1, 3);
+              u = I0(e, d, 1);
+              var v = I0(e, d + 1, 3);
               if (((d += 3), v)) {
-                if (v == 1) ((p = P0), (m = F0), (h = 9), (g = 5));
+                if (v == 1) ((p = N0), (m = P0), (h = 9), (g = 5));
                 else if (v == 2) {
-                  var y = L0(e, d, 31) + 257,
-                    b = L0(e, d + 10, 15) + 4,
-                    x = y + L0(e, d + 5, 31) + 1;
+                  var y = I0(e, d, 31) + 257,
+                    b = I0(e, d + 10, 15) + 4,
+                    x = y + I0(e, d + 5, 31) + 1;
                   d += 14;
-                  for (var S = new g0(x), C = new g0(19), w = 0; w < b; ++w)
-                    C[x0[w]] = L0(e, d + w * 3, 7);
+                  for (var S = new h0(x), C = new h0(19), w = 0; w < b; ++w)
+                    C[b0[w]] = I0(e, d + w * 3, 7);
                   d += b * 3;
-                  for (var T = I0(C), E = (1 << T) - 1, D = j0(C, T, 1), w = 0; w < x;) {
-                    var O = D[L0(e, d, E)];
+                  for (var T = F0(C), E = (1 << T) - 1, D = A0(C, T, 1), w = 0; w < x;) {
+                    var O = D[I0(e, d, E)];
                     d += O & 15;
                     var k = O >> 4;
                     if (k < 16) S[w++] = k;
@@ -27464,10 +27461,10 @@ fn mainFragment(
                         j = 0;
                       for (
                         k == 16
-                          ? ((j = 3 + L0(e, d, 3)), (d += 2), (A = S[w - 1]))
+                          ? ((j = 3 + I0(e, d, 3)), (d += 2), (A = S[w - 1]))
                           : k == 17
-                            ? ((j = 3 + L0(e, d, 7)), (d += 3))
-                            : k == 18 && ((j = 11 + L0(e, d, 127)), (d += 7));
+                            ? ((j = 3 + I0(e, d, 7)), (d += 3))
+                            : k == 18 && ((j = 11 + I0(e, d, 127)), (d += 7));
                         j--;
                       )
                         S[w++] = A;
@@ -27475,14 +27472,14 @@ fn mainFragment(
                   }
                   var M = S.subarray(0, y),
                     N = S.subarray(y);
-                  ((h = I0(M)), (g = I0(N)), (p = j0(M, h, 1)), (m = j0(N, g, 1)));
-                } else H0(1);
+                  ((h = F0(M)), (g = F0(N)), (p = A0(M, h, 1)), (m = A0(N, g, 1)));
+                } else V0(1);
               } else {
-                var k = z0(d) + 4,
+                var k = R0(d) + 4,
                   P = e[k - 4] | (e[k - 3] << 8),
                   F = k + P;
                 if (F > i) {
-                  c && H0(0);
+                  c && V0(0);
                   break;
                 }
                 (l && _(f + P),
@@ -27493,49 +27490,49 @@ fn mainFragment(
                 continue;
               }
               if (d > o) {
-                c && H0(0);
+                c && V0(0);
                 break;
               }
             }
             l && _(f + 131072);
             for (var I = (1 << h) - 1, L = (1 << g) - 1, R = d; ; R = d) {
-              var A = p[R0(e, d) & I],
+              var A = p[L0(e, d) & I],
                 z = A >> 4;
               if (((d += A & 15), d > o)) {
-                c && H0(0);
+                c && V0(0);
                 break;
               }
-              if ((A || H0(2), z < 256)) n[f++] = z;
+              if ((A || V0(2), z < 256)) n[f++] = z;
               else if (z == 256) {
                 ((R = d), (p = null));
                 break;
               } else {
-                var ee = z - 254;
+                var B = z - 254;
                 if (z > 264) {
                   var w = z - 257,
-                    B = y0[w];
-                  ((ee = L0(e, d, (1 << B) - 1) + w0[w]), (d += B));
+                    ee = v0[w];
+                  ((B = I0(e, d, (1 << ee) - 1) + C0[w]), (d += ee));
                 }
-                var V = m[R0(e, d) & L],
-                  te = V >> 4;
-                (V || H0(3), (d += V & 15));
-                var N = D0[te];
-                if (te > 3) {
-                  var B = b0[te];
-                  ((N += R0(e, d) & ((1 << B) - 1)), (d += B));
+                var te = m[L0(e, d) & L],
+                  V = te >> 4;
+                (te || V0(3), (d += te & 15));
+                var N = E0[V];
+                if (V > 3) {
+                  var ee = y0[V];
+                  ((N += L0(e, d) & ((1 << ee) - 1)), (d += ee));
                 }
                 if (d > o) {
-                  c && H0(0);
+                  c && V0(0);
                   break;
                 }
                 l && _(f + 131072);
-                var ne = f + ee;
+                var H = f + B;
                 if (f < N) {
-                  var re = a - N,
-                    H = Math.min(N, ne);
-                  for (re + f < 0 && H0(3); f < H; ++f) n[f] = r[re + f];
+                  var ne = a - N,
+                    re = Math.min(N, H);
+                  for (ne + f < 0 && V0(3); f < re; ++f) n[f] = r[ne + f];
                 }
-                for (; f < ne; ++f) n[f] = n[f - N];
+                for (; f < H; ++f) n[f] = n[f - N];
               }
             }
             ((t.l = p),
@@ -27544,17 +27541,17 @@ fn mainFragment(
               (t.f = u),
               p && ((u = 1), (t.m = h), (t.d = m), (t.n = g)));
           } while (!u && (l || f < n.length));
-          return f != n.length && s ? B0(n, 0, f) : n.subarray(0, f);
+          return f != n.length && s ? z0(n, 0, f) : n.subarray(0, f);
         },
-        W0 = new g0(0);
-      function G0(e, t) {
-        return U0(e, { i: 2 }, t && t.out, t && t.dictionary);
+        U0 = new h0(0);
+      function W0(e, t) {
+        return H0(e, { i: 2 }, t && t.out, t && t.dictionary);
       }
-      var K0 = typeof TextDecoder < `u` && new TextDecoder();
+      var G0 = typeof TextDecoder < `u` && new TextDecoder();
       try {
-        K0.decode(W0, { stream: !0 });
+        G0.decode(U0, { stream: !0 });
       } catch {}
-      var q0 = [
+      var K0 = [
           0, 0, 0, 18, 13, 31, 26, 19, 48, 42, 31, 74, 61, 47, 107, 90, 74, 143, 135, 118, 184, 247,
           239, 216, 220, 203, 165, 168, 151, 122, 255, 230, 128, 245, 184, 53, 196, 122, 34, 122,
           68, 22, 255, 133, 97, 217, 65, 77, 143, 34, 71, 78, 18, 54, 159, 245, 218, 60, 199, 178,
@@ -27565,11 +27562,11 @@ fn mainFragment(
           106, 46, 194, 47, 42, 109, 90, 85, 108, 95, 142, 74, 63, 112, 51, 42, 85, 34, 27, 62, 22,
           22, 22, 44, 44, 44, 74, 74, 74, 112, 112, 112, 156, 156, 156, 204, 204, 204,
         ],
-        J0 = {
+        q0 = {
           tall: { w: 352, wall: 300, floor: 300, ring: [76, 20] },
           wide: { w: 512, wall: 190, floor: 170, ring: [122, 19] },
         },
-        Y0 = {
+        J0 = {
           foundry: {
             props: {
               tall: {
@@ -27653,7 +27650,7 @@ fn mainFragment(
             tints: { wall: 0xffffff },
           },
         },
-        X0 = {
+        Y0 = {
           shield: {
             w: 1024,
             h: 550,
@@ -28880,24 +28877,24 @@ fn mainFragment(
             z: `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`,
           },
         },
-        Z0 = (e) => {
+        X0 = (e) => {
           let t = atob(e),
             n = new Uint8Array(t.length);
           for (let e = 0; e < t.length; e++) n[e] = t.charCodeAt(e);
           return n;
         },
-        Q0 = class {
+        Z0 = class {
           constructor(e, t) {
-            let n = X0[e],
+            let n = Y0[e],
               r = n.w * n.h,
-              i = G0(Z0(n.z), { out: new Uint8Array(r) }),
+              i = W0(X0(n.z), { out: new Uint8Array(r) }),
               a = new Uint8Array(r * 4),
               o = new Uint32Array(256),
               s = new DataView(o.buffer);
-            for (let e = 1; e < q0.length / 3; e++)
+            for (let e = 1; e < K0.length / 3; e++)
               s.setUint32(
                 e * 4,
-                ((q0[e * 3] << 24) | (q0[e * 3 + 1] << 16) | (q0[e * 3 + 2] << 8) | 255) >>> 0,
+                ((K0[e * 3] << 24) | (K0[e * 3 + 1] << 16) | (K0[e * 3 + 2] << 8) | 255) >>> 0,
               );
             let c = new Uint32Array(a.buffer);
             for (let e = 0; e < r; e++) c[e] = o[i[e]];
@@ -28950,13 +28947,13 @@ fn mainFragment(
           }
         },
         Q = (e, t = 0, n = 1) => (e < t ? t : e > n ? n : e),
-        $0 = (e, t, n) => e + (t - e) * n,
-        ev = (e, t) => ((e % t) + t) % t,
-        tv = (e) => 1 - (1 - e) * (1 - e),
-        nv = (e) => e * e,
-        rv = (e) => (e < 0.5 ? 2 * e * e : 1 - 2 * (1 - e) * (1 - e)),
-        iv = (e) => (--e, e * e * (2.7 * e + 1.7) + 1),
-        av = (e) => 4 * e * (1 - e),
+        Q0 = (e, t, n) => e + (t - e) * n,
+        $0 = (e, t) => ((e % t) + t) % t,
+        ev = (e) => 1 - (1 - e) * (1 - e),
+        tv = (e) => e * e,
+        nv = (e) => (e < 0.5 ? 2 * e * e : 1 - 2 * (1 - e) * (1 - e)),
+        rv = (e) => (--e, e * e * (2.7 * e + 1.7) + 1),
+        iv = (e) => 4 * e * (1 - e),
         $ = (e, t, n) => {
           n = n < 0 ? 0 : n > 1 ? 1 : n;
           let r = (e >> 16) + ((t >> 16) - (e >> 16)) * n,
@@ -28964,15 +28961,15 @@ fn mainFragment(
             a = (e & 255) + ((t & 255) - (e & 255)) * n;
           return (r << 16) | (i << 8) | a;
         },
-        ov = (e, t) => (
+        av = (e, t) => (
           (t = t < 0 ? 0 : t > 1 ? 1 : t),
           (((e >> 16) * t) << 16) | ((((e >> 8) & 255) * t) << 8) | ((e & 255) * t)
         ),
-        sv = (e) => {
+        ov = (e) => {
           let t = e >>> 0;
           return () => ((t = (Math.imul(t, 1664525) + 0x3c6ef35f) >>> 0), t / 4294967296);
         },
-        cv = {
+        sv = {
           attack: 0xff9a3c,
           brace: 3662032,
           fill: 0xff5fd0,
@@ -28982,13 +28979,13 @@ fn mainFragment(
           open: 0xffd34d,
           cool: 8359896,
         },
-        lv = class {
+        cv = class {
           constructor(e, t) {
             ((this.page = e),
               (this.view = new nr()),
               (this.lit = new nr()),
               (this.lit.blendMode = `add`),
-              (this.r = sv(77)),
+              (this.r = ov(77)),
               (this.p = []),
               (this.n = 0),
               (this.max = t),
@@ -29002,7 +28999,7 @@ fn mainFragment(
             ((this.iN = 0), (this.iL = 1));
           }
           clear() {
-            ((this.r = sv(77)), (this.iN = 0), (this.iL = 1));
+            ((this.r = ov(77)), (this.iN = 0), (this.iL = 1));
             for (let e of this.p) ((e.on = !1), (e.s.visible = !1));
           }
           emit(e, t) {
@@ -29092,7 +29089,7 @@ fn mainFragment(
             }
           }
         };
-      function uv(e) {
+      function lv(e) {
         let t = e.fight,
           n = e.orientation === `portrait`,
           r = Math.round(t.x + t.w / 2),
@@ -29142,32 +29139,32 @@ fn mainFragment(
           screen: e,
         };
       }
-      var dv = {
+      var uv = {
           gate: [`warden`, `foundry`, `brass`, `horns`],
           moth: [`moth`, `grotto`, `fuzz`, `eye`],
         },
-        fv = (e) => {
-          let t = ev(e, 1);
+        dv = (e) => {
+          let t = $0(e, 1);
           return t < 0.5 ? (1 - t * 2) ** 1.6 : 0;
         },
-        pv = { tank: 0xffd98a, healer: 6287576, archer: 0xc1ec6e },
-        mv = { q: 0xffc35a, w: 9031167 },
-        hv = class {
+        fv = { tank: 0xffd98a, healer: 6287576, archer: 0xc1ec6e },
+        pv = { q: 0xffc35a, w: 9031167 },
+        mv = class {
           constructor(e) {
-            let [t, n, r, i] = dv[e.boss] || dv.gate;
+            let [t, n, r, i] = uv[e.boss] || uv.gate;
             ((this.o = { ...e }),
               (this.kit = e.kit === `mace` ? `mace` : `shield`),
               (this.themeName = n),
               (this.chip = r),
               (this.icon = i),
-              (this.theme = Y0[n] || Y0.foundry),
+              (this.theme = J0[n] || J0.foundry),
               (this.pg = {
-                fx: new Q0(`fx`, !0),
-                tank: new Q0(this.kit, !0),
-                boss: new Q0(t, !0),
-                ally: new Q0(`allies`, !0),
-                tall: new Q0(n + `.tall`),
-                wide: new Q0(n + `.wide`),
+                fx: new Z0(`fx`, !0),
+                tank: new Z0(this.kit, !0),
+                boss: new Z0(t, !0),
+                ally: new Z0(`allies`, !0),
+                tall: new Z0(n + `.tall`),
+                wide: new Z0(n + `.wide`),
               }),
               (this.view = new nr()),
               (this.root = new nr()),
@@ -29250,7 +29247,7 @@ fn mainFragment(
               (this.domeC.blendMode = `add`),
               (this.dome = this.spr(this.pg.fx, `dome`, this.domeC)),
               (this.domeRing = this.spr(this.pg.fx, `shock`, this.domeC, 1)),
-              (this.parts = new lv(this.pg.fx, 300)),
+              (this.parts = new cv(this.pg.fx, 300)),
               this.root.addChild(this.parts.view),
               (this.cue = a()),
               (this.ward = this.spr(this.pg.fx, `ward1`, this.cue)),
@@ -29283,7 +29280,7 @@ fn mainFragment(
               (this.hud = new nr()),
               this.view.addChild(this.hud),
               (this.bars = { boss: this.meter(i, 0xff6b4a), party: this.meter(`heart`, 7331946) }),
-              (this.r = sv(9)),
+              (this.r = ov(9)),
               this.configure(e),
               this.clear(),
               this.resize(e.layout));
@@ -29411,7 +29408,7 @@ fn mainFragment(
           resize(e) {
             (this.c && this.c.tall !== (e.orientation === `portrait`) && this.parts.clear(),
               (this.o.layout = e));
-            let t = (this.c = uv(e)),
+            let t = (this.c = lv(e)),
               n = this.pg[t.kind],
               r = this.theme.props[t.kind],
               { cx: i, hz: a } = t,
@@ -29454,7 +29451,7 @@ fn mainFragment(
                   e.fire.position.set(c, l - 22),
                   e.glow.position.set(c, l - 32));
               }));
-            let l = J0[t.kind].ring,
+            let l = q0[t.kind].ring,
               u = a + (t.tall ? 34 : 29);
             ((this.arena = { x: i, y: u, rx: l[0], ry: l[1] }),
               this.arcs.forEach((e, n) => {
@@ -29462,7 +29459,7 @@ fn mainFragment(
               }));
             for (let e of this.crowd) (e.s.destroy(), e.t.destroy());
             this.crowd = [];
-            let d = sv(21),
+            let d = ov(21),
               f = Math.min(o / 2 + 6, -r.crowd[0] + 40),
               p = this.hq ? 12 : 22;
             for (let e = -f; e < f; e += p) {
@@ -29505,7 +29502,7 @@ fn mainFragment(
               this.last && this.draw(this.last, 0));
           }
           clear() {
-            ((this.r = sv(9)),
+            ((this.r = ov(9)),
               (this.domeB = null),
               (this.domeAt = null),
               this.parts.clear(),
@@ -29647,7 +29644,7 @@ fn mainFragment(
               ? e
               : n < t.h
                 ? t.from
-                : $0(t.from, t.b + t.h + t.r, (n - t.h) / t.r);
+                : Q0(t.from, t.b + t.h + t.r, (n - t.h) / t.r);
           }
           kick(e, t, n) {
             this.calm || this.shakes.push({ px: e * 0.75, d: t, b: n });
@@ -29703,8 +29700,8 @@ fn mainFragment(
               let t = e / 6;
               this.parts.emit(n, {
                 a: `plus`,
-                x: $0(i.x, r.x, t),
-                y: $0(i.y, r.y - 26, t) - av(t) * 20,
+                x: Q0(i.x, r.x, t),
+                y: Q0(i.y, r.y - 26, t) - iv(t) * 20,
                 delay: e * 24,
                 life: 400,
                 vy: -18,
@@ -29848,15 +29845,15 @@ fn mainFragment(
               (this.bossHit = { at: a, power: n ? 3 : 2 }));
             for (let e of o) {
               let t = this[e],
-                n = pv[e],
+                n = fv[e],
                 a = t.px ?? t.x,
                 o = (t.py ?? t.y) - 30,
                 s = this.hq ? 15 : 8;
               for (let e = 0; e < s; e++)
                 this.parts.emit(r, {
                   a: e % 3 ? `dot4` : `twinkle`,
-                  x: $0(a, i.x, e / s),
-                  y: $0(o, i.y, e / s),
+                  x: Q0(a, i.x, e / s),
+                  y: Q0(o, i.y, e / s),
                   life: 260 + e * 10,
                   delay: e * 4,
                   tint: n,
@@ -29940,7 +29937,7 @@ fn mainFragment(
               this.freeze(n, p, t),
               c)
             ) {
-              let e = u ? cv.brace : cv.attack;
+              let e = u ? sv.brace : sv.attack;
               ((this.floorHit = { at: n, x: i.x, y: i.y, n: 3, tint: e }),
                 this.parts.emit(r, {
                   a: `glow90`,
@@ -29972,13 +29969,13 @@ fn mainFragment(
             }
             let m = this.core(),
               h = l ? -16 : 12,
-              g = $0(m.x, i.x, 0.16) + (l ? -2 : -6),
+              g = Q0(m.x, i.x, 0.16) + (l ? -2 : -6),
               _ = m.y + h,
               v = a
                 ? [0xffe27a, 0xff8fe0, 0x9ff5da][this.combo % 3]
                 : o
-                  ? cv.fill
-                  : mv[e.key] || 0xffffff;
+                  ? sv.fill
+                  : pv[e.key] || 0xffffff;
             ((this.bossHit = { at: n, power: f, x: g, y: _ }),
               (!c || s) && this.kick(f * (s ? 1.25 : 1), 0.22 + 0.08 * f, n),
               this.parts.emit(r, {
@@ -30128,7 +30125,7 @@ fn mainFragment(
               i = e.beat - t,
               a = Q(r - Math.ceil(i - 1e-4), 0, r - 1),
               o = a === 0 ? t - e.from : t - (e.beat - (r - a));
-            return { p: Q((a + iv(Q(o / 0.32))) / r), n: r, i: a, left: i, since: o };
+            return { p: Q((a + rv(Q(o / 0.32))) / r), n: r, i: a, left: i, since: o };
           }
           draw(e, t) {
             this.last = {
@@ -30156,9 +30153,9 @@ fn mainFragment(
               i = this.ms(e),
               a = this.c,
               o = this.L,
-              s = fv(n),
-              c = ev(n, 4),
-              l = fv(+n) * +(c < 1),
+              s = dv(n),
+              c = $0(n, 4),
+              l = dv(+n) * +(c < 1),
               u = e.flow.tier,
               d = e.mode,
               f = this.fresh ? 1 : 1 - Math.exp(-t / 120),
@@ -30184,7 +30181,7 @@ fn mainFragment(
               (o.threat += ((b ? 0.3 + 0.7 * b.p : 0) - o.threat) * f),
               (o.solo += (+!!g - o.solo) * f));
             let C = Q(Math.max(o.flow, (u / 3) * 0.92) + o.solo),
-              w = $($($(cv.attack, cv.brace, o.brace), cv.fill, o.fill), cv.solo, o.solo),
+              w = $($($(sv.attack, sv.brace, o.brace), sv.fill, o.fill), sv.solo, o.solo),
               T = this.end && !this.end.won;
             ((this.stanceCol = w), (this.n = m));
             let E = $(
@@ -30192,13 +30189,13 @@ fn mainFragment(
               $($(0xff9f6b, 4775935, o.brace), 0xff9fe8, o.fill * 0.8),
               0.51 + 0.18 * s * C - 0.18 * C,
             );
-            ((E = ov(
+            ((E = av(
               $(E, 0xff7a7a, o.threat * 0.65),
               1 - o.threat * 0.38 - o.solo * 0.45 - (T ? 0.35 : 0),
             )),
               (this.wall.tint = E),
               (this.rail.tint = $(E, 0xffffff, 0.12)),
-              (this.floor.tint = ov(
+              (this.floor.tint = av(
                 $($(9407680, 0xffffff, C), $(0xffbb73, 5499647, o.brace), 0.5),
                 1 - o.threat * 0.22 - o.solo * 0.4,
               )),
@@ -30221,7 +30218,7 @@ fn mainFragment(
                   e,
                   this.pg.fx.loop(this.themeName === `grotto` ? `veil` : `banner`, n / 2 + t * 0.3),
                 ),
-                (e.tint = ov(
+                (e.tint = av(
                   $(0x9a94c8, 0xffffff, C),
                   0.55 + 0.35 * C - o.threat * 0.2 - o.solo * 0.2,
                 )));
@@ -30251,18 +30248,18 @@ fn mainFragment(
                         (this.calm ? 0 : Math.sin((n / 8 + t * 0.21) * Math.PI * 2) * 0.32) +
                         (t & 1 ? 0.12 : -0.12)),
                       (e.alpha = (0.3 + 0.6 * C) * (0.6 + 0.4 * s) + (g ? 0.14 : 0)),
-                      (e.tint = t & 1 ? $(w, 0xffffff, 0.2) : $(w, cv.fill, 0.35))));
+                      (e.tint = t & 1 ? $(w, 0xffffff, 0.2) : $(w, sv.fill, 0.35))));
                 }));
             let k = (n - this.roar < 4 && n >= this.roar) || g || e.phase === `won`;
-            ev(n, 1);
+            $0(n, 1);
             for (let e of this.crowd) {
-              let t = ev(n - e.d, 1),
+              let t = $0(n - e.d, 1),
                 r = u > 0 || k || e.k < 0.5,
                 i = k || u === 3 ? 2 : +((u === 2 || (u === 1 && e.k > 0.35)) && t < 0.5);
               this.put(e.s, this.pg.fx.a[`crowd${e.v}_${T ? 0 : i}`][0]);
-              let a = i === 2 && !this.calm ? Math.round(av(Q(t / 0.7)) * (k ? 6 : 4)) : 0;
+              let a = i === 2 && !this.calm ? Math.round(iv(Q(t / 0.7)) * (k ? 6 : 4)) : 0;
               (e.s.position.set(e.x, e.y - a + (r ? 0 : 7)),
-                (e.s.tint = ov(
+                (e.s.tint = av(
                   $(0xffffff, w, 0.3 * C),
                   Q(0.45 + 0.5 * C + s * 0.15 - o.threat * 0.25),
                 )),
@@ -30291,13 +30288,13 @@ fn mainFragment(
             (this.arcs.forEach((e, t) => {
               ((e.alpha =
                 Q((t === j ? 0.55 + 0.45 * s : t < j ? 0.34 : 0.07) + l * 0.45) * (h ? 0.3 : 1)),
-                (e.tint = v ? $(w, cv.danger, 0.55) : w));
+                (e.tint = v ? $(w, sv.danger, 0.55) : w));
             }),
               this.pool.position.set(this.tank.x, this.tank.y),
               (this.pool.tint = w),
               (this.pool.alpha = Q(0.38 + 0.25 * C + s * 0.3 + o.solo * 0.4)),
               this.poolB.position.set(this.boss.x, this.boss.y),
-              (this.poolB.tint = v ? cv.danger : 5917327),
+              (this.poolB.tint = v ? sv.danger : 5917327),
               (this.poolB.alpha = 0.25 + (b ? b.p * 0.55 : 0)),
               (this.dim.alpha = Q(o.solo * 0.55 + o.threat * 0.16 + (T ? 0.4 : 0))));
             let M = this.floorHit;
@@ -30306,7 +30303,7 @@ fn mainFragment(
                 let r = M ? n - M.at - t * 0.09 : -1;
                 ((e.visible = !!M && t < M.n && r >= 0 && r < 0.62),
                   e.visible &&
-                    (this.put(e, this.pg.fx.at(`shock`, tv(r / 0.62))),
+                    (this.put(e, this.pg.fx.at(`shock`, ev(r / 0.62))),
                     e.position.set(M.x, M.y),
                     (e.tint = t === 1 ? 0xffffff : M.tint),
                     (e.alpha = 1 - r / 0.62)));
@@ -30401,7 +30398,7 @@ fn mainFragment(
             let L = v && !x && !g && b.left < 1.02 ? 0.35 + 0.65 * s : 0;
             (this.edge.forEach((e, t) => {
               if (((e.visible = L > 0), !L)) return;
-              ((e.tint = cv.danger), (e.alpha = L));
+              ((e.tint = sv.danger), (e.alpha = L));
               let n = a.f;
               t < 2
                 ? (e.position.set(n.x, t ? n.y + n.h - 2 : n.y), e.scale.set(n.w, 2))
@@ -30440,7 +30437,7 @@ fn mainFragment(
                 (c = (Math.floor(t * 16) & 1 ? 1 : -1) * Math.round(n * 1.6)),
                 (d = 1 + 0.04 * Q(1 - _.since / 0.3) + 0.02 * n),
                 (u = 1 - (d - 1) * 0.7),
-                (f = cv.danger),
+                (f = sv.danger),
                 (p = 0.45 + 0.55 * Math.max(r.pulse, n)),
                 (h = $(0xffffff, f, 0.12 + 0.18 * n)));
             } else if (x < 1.1)
@@ -30449,8 +30446,8 @@ fn mainFragment(
             else if (S < 1.05) {
               let e = S;
               ((s = e < 0.5 ? a.at(`broken`, (e / 0.5) * 0.42) : a.at(`hurt`, (e - 0.5) / 0.55)),
-                (c = Math.round(16 * tv(Q(e / 0.22)) * (1 - rv(Q((e - 0.5) / 0.55))))),
-                (l = -Math.round(av(Q(e / 0.4)) * 7)),
+                (c = Math.round(16 * ev(Q(e / 0.22)) * (1 - nv(Q((e - 0.5) / 0.55))))),
+                (l = -Math.round(iv(Q(e / 0.4)) * 7)),
                 (f = 0xffffff),
                 (p = 1 - e / 1.05),
                 (m = e < 0.07 ? 0.5 : 0),
@@ -30463,7 +30460,7 @@ fn mainFragment(
             else if (y < 0.34 && v && v.power > 1.9) s = a.at(`hurt`, (n - v.at) / 0.34);
             else {
               s = a.loop(`idle`, n / 2);
-              let e = fv(n);
+              let e = dv(n);
               ((d = 1 - 0.018 * e), (u = 1 + 0.018 * e));
             }
             if (v && y < 0.4 && !this.end) {
@@ -30489,7 +30486,7 @@ fn mainFragment(
             let E = this.core();
             (this.haloB.position.set(E.x, E.y),
               (this.haloB.tint = g
-                ? cv.danger
+                ? sv.danger
                 : e.phrase.crash && !e.phrase.crash.last
                   ? 0xe04b32
                   : 4009835),
@@ -30554,15 +30551,15 @@ fn mainFragment(
             else if (y < 0.6 && (!g || g.at <= v.at + 0.07 || y < 0.24))
               v.cov
                 ? ((o = a.at(`block`, y / 0.6)),
-                  (s = -Math.round(9 * tv(Q(y / 0.18)) * (1 - rv(Q((y - 0.25) / 0.35))))),
+                  (s = -Math.round(9 * ev(Q(y / 0.18)) * (1 - nv(Q((y - 0.25) / 0.35))))),
                   (d = y < 0.08 ? 0.45 : 0),
-                  (f = cv.brace),
+                  (f = sv.brace),
                   (p = 1))
                 : ((o = a.at(`hurt`, y / 0.6)),
-                  (s = -Math.round(15 * tv(Q(y / 0.2)) * (1 - rv(Q((y - 0.25) / 0.35))))),
-                  (c = -Math.round(av(Q(y / 0.3)) * 5)),
+                  (s = -Math.round(15 * ev(Q(y / 0.2)) * (1 - nv(Q((y - 0.25) / 0.35))))),
+                  (c = -Math.round(iv(Q(y / 0.3)) * 5)),
                   (d = y < 0.1 ? 0.6 : 0),
-                  (f = cv.danger),
+                  (f = sv.danger),
                   (p = 1));
             else if (
               _ < g?.hold + b &&
@@ -30575,7 +30572,7 @@ fn mainFragment(
                   ? a.at(m ? `toBrace` : `toAttack`, (x - 0.3) / 0.5)
                   : a.at(g.pose, Math.min(1, x * 1.25));
               let t = (g.sw ? 3 : m ? 7 : 12) * Math.min(1.5, g.power);
-              ((s = Math.round(t * (1 - rv(Q((x - 0.25) / 0.75))))),
+              ((s = Math.round(t * (1 - nv(Q((x - 0.25) / 0.75))))),
                 this.c.tall && (c = -Math.round(s * 0.35)));
               let n = Q(1 - _ / 0.16);
               ((l = 1 + 0.1 * n * Math.min(1.4, g.power)),
@@ -30618,7 +30615,7 @@ fn mainFragment(
                     (p = 0.8));
             } else {
               o = a.loop(r.solo || e.phase === `won` ? `cheer` : h, n);
-              let t = fv(n);
+              let t = dv(n);
               ((u = 1 - 0.045 * t), (l = 1 + 0.04 * t));
             }
             let C = r.mode === `fill`;
@@ -30688,7 +30685,7 @@ fn mainFragment(
                   e + `.` + (r.solo ? `cheer` : f ? `shine` : `idle`),
                   n + (e === `archer` ? 0.04 : -0.03),
                 );
-                let t = fv(n);
+                let t = dv(n);
                 ((h = 1 - 0.035 * t), (g = 1 + 0.03 * t));
               }
               let _ = d < 0.22 && !o.miss,
@@ -30700,7 +30697,7 @@ fn mainFragment(
                 0,
                 g * v,
                 h * v,
-                _ || f || p ? pv[e] : l,
+                _ || f || p ? fv[e] : l,
                 _ || p ? 1 : f ? 0.7 : u,
                 _ && !this.calm ? 0.28 * (1 - d / 0.22) : 0,
                 $(0xb9b4e0, 0xffffff, f ? 1 : 0.3 + 0.2 * r.F),
@@ -30770,7 +30767,7 @@ fn mainFragment(
                 (this.zone.alpha = 0.35 + 0.45 * e),
                 this.put(this.zoneRing, i.a.shock[Q(Math.round(1 + o.left * 2), 1, 8)]),
                 this.zoneRing.position.set(r.x + 4, r.y),
-                (this.zoneRing.tint = cv.danger),
+                (this.zoneRing.tint = sv.danger),
                 (this.zoneRing.alpha = 0.55 + 0.35 * n.pulse));
               let t = Q(Math.ceil(4 - (o.left - 1e-4) * (o.n >= 4 ? 1 : 4 / o.n)), 1, 4);
               this.put(this.ward, i.a[`ward` + t][0]);
@@ -30786,8 +30783,8 @@ fn mainFragment(
               if (n < 1 && i !== this.blow.n) {
                 this.blow.n = i;
                 let t = this.blow.from,
-                  n = $0(t.x, r.x + 8, (i + 0.6) / 6),
-                  a = $0(t.y, r.y, (i + 0.6) / 6),
+                  n = Q0(t.x, r.x + 8, (i + 0.6) / 6),
+                  a = Q0(t.y, r.y, (i + 0.6) / 6),
                   o = this.ms(e);
                 (this.parts.spray(
                   o,
@@ -30819,25 +30816,25 @@ fn mainFragment(
             if (((a.visible = o.visible = this.crown.visible = s), !s)) return;
             let c = this[this.lightTo],
               l = this.lightFrom ? this[this.lightFrom] : c,
-              u = this.calm ? 1 : rv(Q((e - this.lightAt) / 0.7)),
-              d = $0(l.x, c.x, u),
-              f = $0(l.y, c.y, u),
+              u = this.calm ? 1 : nv(Q((e - this.lightAt) / 0.7)),
+              d = Q0(l.x, c.x, u),
+              f = Q0(l.y, c.y, u),
               p = this.c.f.y - 30,
               m = f - p;
-            (a.position.set(Math.round($0(d, this.c.cx, 0.28)), p),
+            (a.position.set(Math.round(Q0(d, this.c.cx, 0.28)), p),
               a.scale.set(0.95, Math.hypot(m, (d - this.c.cx) * 0.28) / 240),
-              (a.rotation = Math.atan2($0(d, this.c.cx, 0.28) - d, m)),
-              (a.tint = pv[this.lightTo]),
+              (a.rotation = Math.atan2(Q0(d, this.c.cx, 0.28) - d, m)),
+              (a.tint = fv[this.lightTo]),
               (a.alpha = 0.78 + 0.22 * n),
               this.crown.position.set(
                 Math.round(d),
                 Math.round(f - (this.lightTo === `healer` ? 82 : 76) - n * 3),
               ),
-              (this.crown.tint = pv[this.lightTo]),
+              (this.crown.tint = fv[this.lightTo]),
               this.crown.scale.set(0.8 + 0.2 * n),
               o.position.set(Math.round(d), Math.round(f)),
               o.scale.set(0.62, 0.8),
-              (o.tint = pv[this.lightTo]),
+              (o.tint = fv[this.lightTo]),
               (o.alpha = 0.75 + 0.25 * n));
           }
           drawLinks(e, t, n, r) {
@@ -30849,9 +30846,9 @@ fn mainFragment(
                 let o = this[r];
                 for (let t = 0; t < 9 && i < this.linkDots.length; t++, i++) {
                   let s = this.linkDots[i],
-                    c = (t + ev(e * 2, 1)) / 9,
-                    l = $0(o.x, a.x, c),
-                    u = $0(o.y - 30, a.y - 30, c) - av(c) * (this.c.tall ? 26 : 30);
+                    c = (t + $0(e * 2, 1)) / 9,
+                    l = Q0(o.x, a.x, c),
+                    u = Q0(o.y - 30, a.y - 30, c) - iv(c) * (this.c.tall ? 26 : 30);
                   ((s.visible = !0),
                     this.put(
                       s,
@@ -30859,7 +30856,7 @@ fn mainFragment(
                     ),
                     (s.tint = r === `tank` ? this.stanceCol : 0xffffff),
                     s.position.set(Math.round(l), Math.round(u)),
-                    (s.alpha = Q(av(c) * 1.6) * (0.45 + 0.55 * n)));
+                    (s.alpha = Q(iv(c) * 1.6) * (0.45 + 0.55 * n)));
                 }
               }
             for (; i < this.linkDots.length; i++) this.linkDots[i].visible = !1;
@@ -30886,7 +30883,7 @@ fn mainFragment(
               !o.up)
             )
               return;
-            let s = this.calm ? 1 : 0.86 + 0.14 * iv(Q((e - this.wardState.at) / 0.48)),
+            let s = this.calm ? 1 : 0.86 + 0.14 * rv(Q((e - this.wardState.at) / 0.48)),
               c = this.c,
               l = c.tall ? c.cx - 4 : Math.round((c.healer.x + c.tank.x) / 2 + 6),
               u = c.tall ? c.archer.y + 4 : c.tank.y + 3,
@@ -30919,10 +30916,10 @@ fn mainFragment(
               if (((r.visible = a), !a)) continue;
               let o = Q(i / 2),
                 s = this.tank,
-                c = Math.ceil(i) - 1 + nv(ev(i, 1) || +(i > 0)),
+                c = Math.ceil(i) - 1 + tv($0(i, 1) || +(i > 0)),
                 l = 6 + (34 * Math.max(0, c)) / 2 + o * 8;
               (this.put(r, this.pg.fx.loop(`orbq`, e * 4)),
-                (r.tint = t ? mv.w : mv.q),
+                (r.tint = t ? pv.w : pv.q),
                 r.position.set(Math.round(s.x + (t ? l : -l)), Math.round(s.y - 30 - (1 - o) * 6)),
                 r.scale.set(1 + (1 - o) * 0.5),
                 (r.alpha = 0.7 + 0.3 * (1 - o)));
@@ -30942,7 +30939,7 @@ fn mainFragment(
                 (this.spot.alpha = o * (0.7 + 0.3 * l))),
               this.drums.forEach((e, t) => {
                 if (((e.visible = o > 0.02), !e.visible)) return;
-                let n = iv(Q(o)),
+                let n = rv(Q(o)),
                   r = l * ((i?.n || 0) % 2 === t ? 1 : 0.25);
                 (e.scale.set(1 + 0.12 * r, (1 - 0.14 * r) * Math.max(0.05, n)),
                   (e.tint = $(0xffffff, 0xffe27a, r * 0.6)));
@@ -30960,14 +30957,14 @@ fn mainFragment(
               f = this.o.layout.width,
               p = a.tall ? 62 : 54,
               m = Math.round(d.y + d.h * (a.tall ? 0.3 : 0.36)),
-              h = tv(Q(u / 0.12)) * (1 - nv(Q((u - 0.95) / 0.2))),
+              h = ev(Q(u / 0.12)) * (1 - tv(Q((u - 0.95) / 0.2))),
               g = Math.round(p * h),
               _ =
                 u < 0.2
-                  ? $0(-150, -6, tv(u / 0.2))
+                  ? Q0(-150, -6, ev(u / 0.2))
                   : u < 0.9
-                    ? $0(-6, 8, (u - 0.2) / 0.7)
-                    : $0(8, f, nv((u - 0.9) / 0.25));
+                    ? Q0(-6, 8, (u - 0.2) / 0.7)
+                    : Q0(8, f, tv((u - 0.9) / 0.25));
             (this.cutBar.position.set(-20, m - (g >> 1)),
               this.cutBar.scale.set(f + 40, g),
               this.cutEdge.forEach((e, t) => {
@@ -30977,7 +30974,7 @@ fn mainFragment(
               }),
               this.cutLines.forEach((e, n) => {
                 let r = 1.6 + ((n * 37) % 10) / 6,
-                  i = f - ev(t * f * r * 2 + n * 67, f + 80);
+                  i = f - $0(t * f * r * 2 + n * 67, f + 80);
                 (e.position.set(Math.round(i), m - (g >> 1) + Math.round(((n + 0.5) / 12) * g)),
                   e.scale.set(30 + ((n * 13) % 40), 1 + +(n % 3 == 0)),
                   (e.tint = n % 3 ? 9380423 : 0xff8561),
@@ -31004,12 +31001,12 @@ fn mainFragment(
             for (let e of Object.values(this.pg)) e.destroy();
           }
         };
-      function gv(e) {
-        return new hv(e);
+      function hv(e) {
+        return new mv(e);
       }
-      var _v = 0.045,
-        vv = 0.06;
-      function yv() {
+      var gv = 0.045,
+        _v = 0.06;
+      function vv() {
         let e = null,
           t = 0,
           n = 0.75,
@@ -31030,7 +31027,7 @@ fn mainFragment(
         }
         function c() {
           let e = s();
-          ((i = !a || Math.abs(e - i) > _v ? e : i + (e - i) * vv), (a = !0));
+          ((i = !a || Math.abs(e - i) > gv ? e : i + (e - i) * _v), (a = !0));
         }
         let l = () => (o() && e ? e.currentTime : performance.now() / 1e3);
         return {
@@ -31081,34 +31078,39 @@ fn mainFragment(
           sync: c,
         };
       }
-      var bv = (e) => document.querySelector(e),
+      var yv = {
+          gate: `data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAaCAYAAADMp76xAAAB/UlEQVR4nMXXrU7EUBAF4PsCmBVYEhQJBMcDkKBIwGF4B4JBVe1b8AQkq1E4DI4XWIFGgiAEgSiZhnMzPZ25P9sWNjnZ/rD063TaextCCGGxtdN+va8HeXm+a2Vf+7rsIst6fYrgf0pCyYexgpSsbpsIfmp2Z4+GJ0+Aof8J1seVbxN+dXnRQ+rIPvlBc7I9ewDmggEewfxHgsQ3lvVlevv4jrl/XPciPfn5cNTlernq5fj0phe+/HyFuYgRzZUFVIehm4BTaF1NQFEsDe/QKWgKzNgSsIUGHA59pbnKsi3ksFNWOFVpvn+4l7HcA1uPFqt356iwvmfwzdgOrLH62bx3cN7FgnkZU+Gz/cMYq397YH7WabCXkhOoqTDHq7IJBtpqh9yJeCfF+xhsHR9YjQ/eEJjqZ8Sqas0JAZ4ycJVHgWsjLeFVOlfl2BIlYBk6UzMuDK21KWmLwU1XDManApybUtb08Z9UuGQOPFuFS2ZbY9oiBdbDdYSlwHOGn8UeNoIxMllwbCsZlnMDRunwjGNas0gZBYMeThnugVPoMVgBaaCe52DIDhprwb0KT4VmLM8UZbu2uGCJfjkEFuvAeevAeevcu8Chkro9tMkF8wsig1HhGrAGepOexe/MjaFZsIfetMJcUSzjsciv+55pAJYfMdYCj62w93xPYSU/J8xwisakkSEAAAAASUVORK5CYII=`,
+          moth: `data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAaCAYAAADMp76xAAABuklEQVR4nM3XvU3DUBQFYC9AQ0fFCjTMwARIiIYJWIAqG1AyAYgRGICOHlFQIloqROnoIZ2nw8n9s2VHWLqyk/glX867fk6GgbbDg+Ox1evFc99z/Xy99WOcOxhbe35zctvr7Ojqd48xOLbGztoYrmBGAx5hFYxzFsPyBzPKSrkCBnbxVD2wlTbQnBi3CKP1eDXwQFNngVsBicf8HL+2St9mcG0PQBjrVXSBrormxBgzBb063pv2asrvL/d9z7XaSpElVklXsXsD67RW0HvDKhi476fTPxWhLSzAi6P1IlPg+LnZgUezAezj3U2vxdCabANhY7CH9mZiEXTWlxmY0UDxGH0twpbw7V5vlaYFXAbW9tGUFcx3U3zevwRfX567M6q/UWaBgc56mFtC8YxFeRenHnfw+PAxalk97KUYga10Gctoa+nD0lgG47ZqLWvZKqDJWVhN1Vqrd36DWGCgdVqiG0cD6SrAVUmVS8d3sP4NQgFd+dZTsRnYe58QXEkgQ3rYCOxBcb4Jjt4sQlawUd9m2B1w5SLIoFGiU9rAGz8wFn8WLSyfNwc7t620UrBiLbCXxtTpz3q+1RaN6CSv6ssWnQAAAABJRU5ErkJggg==`,
+        },
+        bv = (e) => document.querySelector(e),
         xv = (e) => document.querySelectorAll(e),
         Sv = `#f7efd8`,
-        Cv = 12;
-      function wv(e, t, n = ``) {
+        Cv = 12,
+        wv = { width: 44, height: 26 };
+      function Tv(e, t, n = ``) {
         let r = document.createElement(`img`);
-        ((r.src = t.toDataURL()),
+        ((r.src = `src` in t ? t.src : t.toDataURL()),
           (r.alt = n),
           (r.draggable = !1),
           r.style.setProperty(`--w`, String(t.width)),
           r.style.setProperty(`--h`, String(t.height)),
           e.replaceChildren(r));
       }
-      var Tv = (e) => `${e > 0 ? `+` : ``}${e} MS`,
-        Ev = (e, t) => {
+      var Ev = (e) => `${e > 0 ? `+` : ``}${e} MS`,
+        Dv = (e, t) => {
           for (let n of xv(e)) n.addEventListener(`click`, () => t(n));
         };
-      function Dv(e) {
+      function Ov(e) {
         for (let [t, n] of xv(`#taps i`).entries()) n.className = t < e ? `on` : ``;
       }
-      function Ov(e) {
+      function kv(e) {
         for (let e of xv(`[data-icon]`)) {
           let t = e.dataset.icon ?? ``;
-          M1(t) && wv(e, N1(t));
+          M1(t) && Tv(e, N1(t));
         }
         for (let e of xv(`[data-text]`)) {
           let t = e.dataset.text ?? ``;
-          wv(e, L1(t, e.dataset.color ?? Sv), t);
+          Tv(e, L1(t, e.dataset.color ?? Sv), t);
         }
         function t() {
           let { kit: t, boss: n, tempo: r, form: i } = e.choice();
@@ -31123,46 +31125,46 @@ fn mainFragment(
           bv(`#learn`).hidden = !e.learned();
           for (let t of xv(`.mute`)) {
             let n = e.muted();
-            (wv(t, N1(n ? `mute` : `sound`)),
+            (Tv(t, N1(n ? `mute` : `sound`)),
               t.setAttribute(`aria-label`, n ? `Turn sound on` : `Turn sound off`),
               t.setAttribute(`aria-pressed`, String(!n)));
           }
         }
         function n(e) {
-          wv(bv(`#offset`), L1(Tv(e), `#ffe680`), `Offset ${e} milliseconds`);
+          Tv(bv(`#offset`), L1(Ev(e), `#ffe680`), `Offset ${e} milliseconds`);
         }
         for (let n of [`shield`, `mace`])
-          Ev(`[data-kit="${n}"]`, () => {
+          Dv(`[data-kit="${n}"]`, () => {
             (e.choose({ kit: n }), t(), e.audition(`q`));
           });
         for (let n of [`gate`, `moth`])
-          (wv(bv(`[data-face="${n}"]`), z1(n)),
-            Ev(`[data-boss="${n}"]`, () => {
+          (Tv(bv(`[data-face="${n}"]`), { ...wv, src: yv[n] }),
+            Dv(`[data-boss="${n}"]`, () => {
               (e.choose({ boss: n }), t());
             }));
         for (let n of Sg)
-          Ev(`[data-tempo="${n}"]`, () => {
+          Dv(`[data-tempo="${n}"]`, () => {
             (e.choose({ tempo: n }), t());
           });
         for (let n of [24, 12])
-          Ev(`[data-form="${n}"]`, () => {
+          Dv(`[data-form="${n}"]`, () => {
             (e.choose({ form: n }), t());
           });
-        (Ev(`#play`, () => void e.play(e.learned() ? `fight` : `lesson`)),
-          Ev(`#learn`, () => void e.play(`lesson`)),
-          Ev(`.fight`, () => {
-            (c0({ learned: !0 }), e.play(`fight`));
+        (Dv(`#play`, () => void e.play(e.learned() ? `fight` : `lesson`)),
+          Dv(`#learn`, () => void e.play(`lesson`)),
+          Dv(`.fight`, () => {
+            (s0({ learned: !0 }), e.play(`fight`));
           }),
-          Ev(`#resume`, () => void e.resume()),
-          Ev(`.again`, () => void e.again()),
-          Ev(`.home`, () => e.home()),
-          Ev(`.mute`, () => {
+          Dv(`#resume`, () => void e.resume()),
+          Dv(`.again`, () => void e.again()),
+          Dv(`.home`, () => e.home()),
+          Dv(`.mute`, () => {
             (e.mute(), t());
           }),
-          Ev(`.timing`, () => {
-            (Dv(0), (bv(`#calibrate`).dataset.done = `false`), e.calibrate());
+          Dv(`.timing`, () => {
+            (Ov(0), (bv(`#calibrate`).dataset.done = `false`), e.calibrate());
           }),
-          Ev(`[data-nudge]`, (t) => {
+          Dv(`[data-nudge]`, (t) => {
             (e.setOffset(e.offset() + Number(t.dataset.nudge)), n(e.offset()));
           }),
           bv(`#calibrate`).addEventListener(`pointerdown`, (t) => {
@@ -31171,7 +31173,7 @@ fn mainFragment(
         for (let e of xv(`#calibrate button`))
           e.addEventListener(`pointerdown`, (e) => e.stopPropagation());
         return (
-          Ev(`#fix`, (t) => {
+          Dv(`#fix`, (t) => {
             (e.setOffset(e.offset() + Number(t.dataset.drift)), (t.hidden = !0));
           }),
           {
@@ -31192,31 +31194,28 @@ fn mainFragment(
             },
             result({ won: e, hits: t, misses: n, drift: r }) {
               ((bv(`section[data-screen=result]`).dataset.won = String(e)),
-                wv(bv(`#verdict`), L1(e ? `BOSS DOWN` : `THEY FELL`, e ? `#ffe680` : `#ff8561`)),
+                Tv(bv(`#verdict`), L1(e ? `BOSS DOWN` : `THEY FELL`, e ? `#ffe680` : `#ff8561`)),
                 bv(`#verdict`).firstElementChild?.setAttribute(
                   `alt`,
                   e ? `Boss down` : `The party fell`,
                 ),
-                wv(bv(`#hits`), L1(String(t), `#9ff5da`), `${t} notes hit`),
-                wv(bv(`#misses`), L1(String(n), `#ff8561`), `${n} notes missed`));
+                Tv(bv(`#hits`), L1(String(t), `#9ff5da`), `${t} notes hit`),
+                Tv(bv(`#misses`), L1(String(n), `#ff8561`), `${n} notes missed`));
               let i = r !== null && Math.abs(r) >= Cv;
-              if (
-                ((bv(`#drift`).hidden = r === null || (!e && !i)),
-                (bv(`#fix`).hidden = !i),
-                r !== null)
-              ) {
-                let e = i ? (r > 0 ? `LATE` : `EARLY`) : `STEADY`;
-                (wv(bv(`#drift-text`), L1(i ? `${Math.abs(r)} MS ${e}` : e, Sv), e),
+              if (((bv(`#drift`).hidden = !i), i)) {
+                let e = `${Math.abs(r)} MS ${r > 0 ? `LATE` : `EARLY`}`;
+                (Tv(bv(`#drift-text`), L1(e, Sv), e),
                   bv(`#needle`).style.setProperty(
                     `--at`,
                     String(Math.max(-1, Math.min(1, r / 120))),
                   ),
-                  (bv(`#fix`).dataset.drift = String(r)));
+                  (bv(`#fix`).dataset.drift = String(r)),
+                  (bv(`#fix`).hidden = !1));
               }
             },
-            tapped: Dv,
+            tapped: Ov,
             calibrated(e) {
-              (Dv(8),
+              (Ov(8),
                 n(e),
                 (bv(`#calibrate`).dataset.done = `true`),
                 bv(`#calibrate .home`).focus({ preventScroll: !0 }));
@@ -31224,23 +31223,25 @@ fn mainFragment(
           }
         );
       }
-      var kv = 140,
-        Av = 2,
-        jv = 100,
-        Mv = new Set([`q`, `w`]),
-        Nv = 2200,
-        Pv = 2.5,
-        Fv = 0.8,
-        Iv = 1.5,
-        Lv = (e) => Mv.has(e),
-        Rv = (e) => e.toSorted((e, t) => e - t),
-        zv = (e, t) => (e.length ? e[Math.min(e.length - 1, Math.floor(e.length * t))] : 0),
-        Bv = (e) => ({ p50: zv(e, 0.5), p95: zv(e, 0.95), max: zv(e, 1) });
-      function Vv(e) {
+      var Av = 140,
+        jv = 2,
+        Mv = 100,
+        Nv = new Set([`q`, `w`]),
+        Pv = 2200,
+        Fv = 2.5,
+        Iv = 0.8,
+        Lv = 1.5,
+        Rv = 90,
+        zv = 21,
+        Bv = (e) => Nv.has(e),
+        Vv = (e) => e.toSorted((e, t) => e - t),
+        Hv = (e, t) => (e.length ? e[Math.min(e.length - 1, Math.floor(e.length * t))] : 0),
+        Uv = (e) => ({ p50: Hv(e, 0.5), p95: Hv(e, 0.95), max: Hv(e, 1) });
+      function Wv(e) {
         let t = performance.now();
         return e.timeStamp > 0 && t - e.timeStamp < 400 && e.timeStamp <= t ? e.timeStamp : t;
       }
-      async function Hv(e) {
+      async function Gv(e) {
         hn.defaultOptions.scaleMode = `nearest`;
         let t = new Sh();
         await t.init({
@@ -31257,7 +31258,7 @@ fn mainFragment(
           i = document.querySelector(`#safe`),
           a = new nr(),
           o = new la(),
-          s = new l0();
+          s = new c0();
         a.addChild(o, s.view);
         function c() {
           let {
@@ -31266,7 +31267,7 @@ fn mainFragment(
             paddingBottom: n,
             paddingLeft: a,
           } = getComputedStyle(i);
-          return n0({
+          return t0({
             width: innerWidth,
             height: innerHeight,
             dpr: devicePixelRatio || 1,
@@ -31281,12 +31282,12 @@ fn mainFragment(
         }
         let l = c(),
           u = _d.create({ width: l.width, height: l.height }),
-          d = yv();
-        (d.prime(), d.setOffset(s0().offset));
-        let f = h0(d, { createPercussion: z_, prepare: R_ }),
+          d = vv();
+        (d.prime(), d.setOffset(o0().offset));
+        let f = m0(d, { createPercussion: z_, prepare: R_ }),
           p = Jh(d, f),
-          m = new Z1(s, l),
-          h = new a0(s, l),
+          m = new X1(s, l),
+          h = new i0(s, l),
           g = `menu`,
           _ = { kit: `shield`, boss: `gate`, tempo: Sg[0], density: 2, form: 24 },
           v = `fight`,
@@ -31309,8 +31310,9 @@ fn mainFragment(
           F = { led: !1, blocked: null },
           I = null,
           L = new Map(),
-          R = [],
-          z = [];
+          R = `high`,
+          z = [],
+          B = [];
         function ee() {
           ((l = c()),
             t.resize(
@@ -31325,25 +31327,24 @@ fn mainFragment(
             S?.resize(l),
             m.resize(l),
             h.resize(l),
-            _e.layout(l));
+            be.layout(l));
         }
-        async function B({ kit: e, boss: t }) {
+        async function te({ kit: e, boss: t }) {
           let r = `${e} ${t}`;
           if (r === C) return;
           C = r;
-          let i = await gv({
-            kit: e,
-            boss: t,
-            layout: l,
-            quality: `high`,
-            reducedMotion: n.matches,
-          });
-          C === r ? (S?.destroy(), (S = i), S.resize(l), S.reset(x)) : i.destroy();
+          let i = await hv({ kit: e, boss: t, layout: l, quality: R, reducedMotion: n.matches });
+          C === r
+            ? (S?.destroy(), (S = i), S.resize(l), S.reset(g === `menu` ? H(j) : x))
+            : i.destroy();
         }
         function V(e) {
-          ((g = e), _e.show(e));
+          ((g = e), be.show(e));
         }
-        function te() {
+        function H(e) {
+          return { ...x, beat: e / x.beatMs - 1e6, phase: `count` };
+        }
+        function ne() {
           (f.stop(),
             (E = !1),
             (D = null),
@@ -31353,10 +31354,10 @@ fn mainFragment(
             (w = 0),
             m.reset(),
             h.reset(),
-            S?.reset(x),
+            S?.reset(H(j)),
             V(`menu`));
         }
-        function ne(e) {
+        function re(e) {
           ((y = { ..._, bpm: _.tempo, ...e }),
             v === `lesson` && (y = { ...y, lesson: !0, practice: !0, density: 1, bpm: Sg[0] }),
             (b = Vg(y)),
@@ -31370,30 +31371,30 @@ fn mainFragment(
             (L = new Map()),
             (D = null),
             (k = null),
-            _e.mode(v),
+            be.mode(v),
             m.reset(),
             h.reset(),
             S?.reset(x));
         }
-        async function re(e) {
+        async function U(e) {
           let t = ++M;
-          if ((f.stop(), await Promise.all([d.unlock(), B(_)]), t !== M)) return;
+          if ((f.stop(), await Promise.all([d.unlock(), te(_)]), t !== M)) return;
           v = e;
           let n = Math.floor(Math.random() * 2 ** 32);
-          (ne({ seed: n }), f.load(x, n), d.begin(x.beat, x.bpm, kv), f.start(x.beat), V(`play`));
+          (re({ seed: n }), f.load(x, n), d.begin(x.beat, x.bpm, Av), f.start(x.beat), V(`play`));
         }
-        function H() {
+        function ie() {
           g !== `play` || E || k !== null || (M++, (D = null), f.stop(), V(`paused`));
         }
-        async function U() {
+        async function ae() {
           let e = ++M;
           if ((await d.unlock(), e === M && g === `paused`)) {
-            ((D = x.beat), (O = Math.ceil(x.beat) - Av), d.begin(O, x.bpm, kv), f.start(x.beat));
-            for (let e = 0; e < Av; e++) f.tick(O + e, e, Av);
+            ((D = x.beat), (O = Math.ceil(x.beat) - jv), d.begin(O, x.bpm, Av), f.start(x.beat));
+            for (let e = 0; e < jv; e++) f.tick(O + e, e, jv);
             V(`play`);
           }
         }
-        function ie() {
+        function W() {
           if (F.blocked !== null) {
             P = null;
             return;
@@ -31410,20 +31411,20 @@ fn mainFragment(
             let e = x.bars.find(({ notes: e }) => e[0]?.state === `upcoming`);
             P = e ? { beat: e.start, keys: [`q`, `w`] } : null;
           }
-          _e.say(P ? (F.led ? `Guard on 1` : `Tap on 1`) : ``);
-        }
-        function ae() {
-          (M++, c0({ learned: !0 }), f.stop(), V(`ready`));
-        }
-        function W() {
-          M++;
-          let e = u0(b.events);
-          e && pe(e);
-          let t = T.length >= 12 ? Math.round(qh(T)) : null;
-          (_e.result({ won: x.phase === `won`, hits: x.hits, misses: x.misses, drift: t }),
-            V(`result`));
+          be.say(P ? (F.led ? `Guard on 1` : `Tap on 1`) : ``);
         }
         function oe() {
+          (M++, s0({ learned: !0 }), f.stop(), S?.reset(H(j)), V(`ready`));
+        }
+        function se() {
+          M++;
+          let e = l0(b.events);
+          e && he(e);
+          let t = T.length >= 12 ? Math.round(qh(T)) : null;
+          (be.result({ won: x.phase === `won`, hits: x.hits, misses: x.misses, drift: t }),
+            V(`result`));
+        }
+        function ce() {
           for (; w < b.events.length; w++) {
             let e = b.events[w];
             (e.type === `armed` && T.push(e.offset * x.beatMs),
@@ -31436,16 +31437,16 @@ fn mainFragment(
               E || f.event(e, x));
           }
         }
-        function se(e, t) {
+        function le(e, t) {
           let n = x.beat,
             r = b.press(e, t);
-          return (N.push({ beat: t, now: n, key: e, accepted: r }), (x = b.view()), oe(), r);
+          return (N.push({ beat: t, now: n, key: e, accepted: r }), (x = b.view()), ce(), r);
         }
-        function ce(e, t) {
+        function ue(e, t) {
           if (g === `calibrate`) {
             p.tap(t) >= 8
-              ? (d.setOffset(p.result()), c0({ offset: d.offset }), _e.calibrated(d.offset))
-              : _e.tapped(p.count);
+              ? (d.setOffset(p.result()), s0({ offset: d.offset }), be.calibrated(d.offset))
+              : be.tapped(p.count);
             return;
           }
           let n = d.heard(t);
@@ -31454,9 +31455,9 @@ fn mainFragment(
             return;
           }
           let r = D !== null && n < D - xg.windows.early;
-          g === `play` && !E && (r ? h.touch(e) : se(e, n));
+          g === `play` && !E && (r ? h.touch(e) : le(e, n));
         }
-        function le(e) {
+        function de(e) {
           let { crash: t, start: n } = e.phrase,
             { w: r, x: i, hitX: a, beatW: o } = l.lane;
           if (!t || e.beat < t.from - (i + r - a) / o || e.beat < n) return;
@@ -31465,33 +31466,33 @@ fn mainFragment(
             e.warded && (s.ward ??= e.beat),
             L.set(t.beat, s));
         }
-        function ue(e) {
+        function fe(e) {
           let { x: t, w: n, y: r } = l.lane,
-            i = G1(e, `#f7efd8`),
+            i = W1(e, `#f7efd8`),
             a = i.width * 2;
           (s.rect(t + (n - a) / 2 - 3, r - 23, a + 6, 21, B_, 0.92),
             s.image(i, t + n / 2, r - 12, { scale: 2 }));
         }
-        function de(e, n, r) {
+        function pe(e, n, r) {
           (S && t.render({ container: S.view, target: u, clear: !0 }),
             s.begin(),
             g === `play` || g === `paused`
-              ? (le(e),
+              ? (de(e),
                 m.draw(e, n, { dt: r, coach: P }),
                 h.draw(e, n, { dt: r, coach: P }),
-                v === `lesson` && P && ue(F.led ? `GUARD ON 1` : `TAP ON 1`))
+                v === `lesson` && P && fe(F.led ? `GUARD ON 1` : `TAP ON 1`))
               : I &&
                 (m.draw(e, n, { dt: r, coach: I.clip.coach }),
                 h.draw(e, n, { dt: r, coach: I.clip.coach })),
             s.end(),
             t.render(a));
         }
-        function fe(e, t, n) {
+        function me(e, t, n) {
           let r = e.phase === `won` || e.phase === `lost`;
-          (S?.update(r ? { ...e, beat: t } : e, n), de(e, t, n));
+          (S?.update(r ? { ...e, beat: t } : e, n), pe(e, t, n));
         }
-        function pe(e) {
-          let t = d0(y, N);
+        function he(e) {
+          let t = u0(y, N);
           t.advance(e.from);
           let { run: n } = t;
           ((I = { clip: e, tape: t, cursor: n.events.length, beat: e.from }),
@@ -31499,10 +31500,10 @@ fn mainFragment(
             h.reset(),
             S?.reset(n.view()));
         }
-        function me(e, t) {
+        function ge(e, t) {
           let { clip: n, tape: r } = e;
-          if (((e.beat += (t / x.beatMs) * Fv), e.beat > n.to + Iv)) {
-            pe(n);
+          if (((e.beat += (t / x.beatMs) * Iv), e.beat > n.to + Lv)) {
+            he(n);
             return;
           }
           let i = Math.min(e.beat, n.to);
@@ -31512,63 +31513,71 @@ fn mainFragment(
             let t = r.run.events[e.cursor];
             (S?.event(t, a), m.event(t), h.event(t));
           }
-          fe(a, i, t);
+          me(a, i, t);
         }
-        function he(e) {
-          (b.advance(e), (x = b.view()), oe(), v === `lesson` && ie());
+        function _e(e) {
+          (b.advance(e), (x = b.view()), ce(), v === `lesson` && W());
         }
-        function ge(e) {
-          requestAnimationFrame(ge);
+        function ve() {
+          R === `low` ||
+            B.length < Rv ||
+            B.length % 30 ||
+            (Hv(Vv(B.slice(-90)), 0.5) > zv && ((R = `low`), S?.configure({ quality: R })));
+        }
+        function ye(e) {
+          requestAnimationFrame(ye);
           let t = e - j,
-            n = Math.min(jv, Math.max(0, t));
+            n = Math.min(Mv, Math.max(0, t));
           if (((j = e), E && !I)) return;
           let r = performance.now();
           if ((d.sync(), g === `play`)) {
             let t = d.heard(e);
             if ((D !== null && t >= D && (D = null), k !== null))
-              (fe(x, k + (e - A) / x.beatMs, n), e - A > Nv && W());
+              (me(x, k + (e - A) / x.beatMs, n), e - A > Pv && se());
             else if (D === null)
-              (he(t),
-                fe(x, x.beat, n),
-                F.blocked !== null && v === `lesson` && t > F.blocked + Pv
-                  ? ae()
+              (_e(t),
+                me(x, x.beat, n),
+                F.blocked !== null && v === `lesson` && t > F.blocked + Fv
+                  ? oe()
                   : (x.phase === `won` || x.phase === `lost`) && ((k = x.beat), (A = e)));
             else {
               let e = Math.max(0, Math.min(1, (t - O) * 2));
-              fe(x, x.beat + (t - x.beat) * e, n);
+              me(x, x.beat + (t - x.beat) * e, n);
             }
             (k === null && g === `play` && f.pump(x),
-              d.context && !d.running() && g === `play` && H());
+              d.context && !d.running() && g === `play` && ie());
           } else
             g === `paused`
-              ? fe(x, x.beat, 0)
+              ? me(x, x.beat, 0)
               : I
-                ? me(I, n)
+                ? ge(I, n)
                 : (g === `calibrate`
                     ? p.pump()
-                    : (g === `menu` || g === `ready`) &&
-                      ((x = { ...x, beat: e / x.beatMs - 1e6, phase: `count` }), f.warm(_.kit)),
-                  fe(x, x.beat, n));
+                    : (g === `menu` || g === `ready`) && ((x = H(e)), f.warm(_.kit)),
+                  me(x, x.beat, n));
           g === `play` &&
-            (R.push(performance.now() - r), z.push(t), R.length > 4e3 && (R.shift(), z.shift()));
+            (z.push(performance.now() - r),
+            B.push(t),
+            z.length > 4e3 && (z.shift(), B.shift()),
+            ve());
         }
-        let _e = Ov({
+        let be = kv({
           choice: () => _,
           choose(e) {
-            ((_ = { ..._, ...e }), te(), B(_));
+            ((_ = { ..._, ...e }), ne(), te(_));
           },
-          play: re,
-          resume: U,
-          learned: () => s0().learned,
-          again: () => re(v),
-          home: te,
+          play: U,
+          resume: ae,
+          learned: () => o0().learned,
+          again: () => U(v),
+          home: ne,
           muted: () => f.muted,
           mute() {
             f.setMuted(!f.muted);
           },
           offset: () => d.offset,
           setOffset(e) {
-            (d.setOffset(e), c0({ offset: e }));
+            (d.setOffset(e), s0({ offset: e }));
           },
           async calibrate() {
             let e = ++M;
@@ -31579,7 +31588,7 @@ fn mainFragment(
               f.load(Vg({ ..._, bpm: _.tempo, practice: !0 }).view(), 1),
               f.audition(e));
           },
-          tap: (e) => ce(`q`, e),
+          tap: (e) => ue(`q`, e),
         });
         (e.addEventListener(`pointerdown`, (e) => {
           if ((e.preventDefault(), e.button !== 0)) return;
@@ -31587,66 +31596,68 @@ fn mainFragment(
             n = (e.clientY * devicePixelRatio) / l.scale,
             { pause: r } = l;
           if (t > r.x - 8 && n < r.y + r.h + 8) {
-            H();
+            ie();
             return;
           }
           let i = h.at(t, n);
-          i && ce(i, Vv(e));
+          i && ue(i, Wv(e));
         }),
           window.addEventListener(`keydown`, (e) => {
             if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
             if (e.key === `Escape`) {
-              g === `play` ? H() : g !== `menu` && te();
+              g === `play` ? ie() : g !== `menu` && ne();
               return;
             }
             let t = e.key.toLowerCase();
-            g === `calibrate` && (t === ` ` || Lv(t))
-              ? (e.preventDefault(), ce(`q`, Vv(e)))
-              : g === `play` && Lv(t) && (e.preventDefault(), ce(t, Vv(e)));
+            g === `calibrate` && (t === ` ` || Bv(t))
+              ? (e.preventDefault(), ue(`q`, Wv(e)))
+              : g === `play` && Bv(t) && (e.preventDefault(), ue(t, Wv(e)));
           }));
         for (let t of [`touchstart`, `touchmove`, `gesturestart`, `contextmenu`])
           e.addEventListener(t, (e) => e.preventDefault(), { passive: !1 });
         document.addEventListener(`visibilitychange`, () => {
-          document.hidden && (g === `calibrate` && te(), H());
+          document.hidden && (g === `calibrate` && ne(), ie());
         });
-        let ve = `${innerWidth > innerHeight}`;
+        let xe = `${innerWidth > innerHeight}`;
         (window.addEventListener(`resize`, () => {
           let e = `${innerWidth > innerHeight}`;
-          (e !== ve && ((ve = e), H()), ee(), E && fe(x, x.beat, 0));
+          (e !== xe && ((xe = e), ie()), ee(), E && me(x, x.beat, 0));
         }),
           n.addEventListener(`change`, () => S?.configure({ reducedMotion: n.matches })),
           ee(),
-          await B(_),
+          await te(_),
           V(`menu`),
-          requestAnimationFrame(ge));
-        let ye = {
+          requestAnimationFrame(ye));
+        let Se = {
           async reset(e = {}) {
             (M++, f.stop());
             let { seed: t = 42, practice: n, lesson: r = !1, manual: i = !0, ...a } = e;
             return (
               (_ = { ..._, ...a }),
               (E = i),
-              await B(_),
+              await te(_),
               (v = r ? `lesson` : `fight`),
-              ne({ seed: t, practice: n }),
-              E || (await d.unlock(), f.load(x, t), d.begin(x.beat, x.bpm, kv), f.start(x.beat)),
+              re({ seed: t, practice: n }),
+              E || (await d.unlock(), f.load(x, t), d.begin(x.beat, x.bpm, Av), f.start(x.beat)),
               V(`play`),
-              fe(x, x.beat, 0),
-              ye.state()
+              me(x, x.beat, 0),
+              Se.state()
             );
           },
           step(e) {
             for (let t = e; E && t > 0; t -= 16) {
               let e = Math.min(16, t);
-              (he(x.beat + e / x.beatMs), S?.update(x, e));
+              (_e(x.beat + e / x.beatMs), S?.update(x, e));
             }
-            return (de(x, x.beat, e), (x.phase === `won` || x.phase === `lost`) && W(), ye.state());
+            return (
+              pe(x, x.beat, e), (x.phase === `won` || x.phase === `lost`) && se(), Se.state()
+            );
           },
           press(e) {
             let t = e.toLowerCase();
-            if (!Lv(t) || g !== `play`) return !1;
-            let n = se(t, E ? x.beat : d.heard(performance.now()));
-            return (fe(x, x.beat, 0), n);
+            if (!Bv(t) || g !== `play`) return !1;
+            let n = le(t, E ? x.beat : d.heard(performance.now()));
+            return (me(x, x.beat, 0), n);
           },
           state() {
             let { beatMs: e } = x,
@@ -31674,12 +31685,13 @@ fn mainFragment(
           },
           timing(e = !1) {
             let n = {
-              frames: R.length,
-              work: Bv(Rv(R)),
-              gap: Bv(Rv(z)),
+              frames: z.length,
+              work: Uv(Vv(z)),
+              gap: Uv(Vv(B)),
+              quality: R,
               renderer: String(t.gl.getParameter(t.gl.VERSION)),
             };
-            return (e && ((R.length = 0), (z.length = 0)), n);
+            return (e && ((z.length = 0), (B.length = 0)), n);
           },
           clock: () => ({
             running: d.running(),
@@ -31690,10 +31702,10 @@ fn mainFragment(
           }),
           output: () => f.output,
         };
-        return ye;
+        return Se;
       }
       try {
-        window.playtest = await Hv(document.querySelector(`#game`));
+        window.playtest = await Gv(document.querySelector(`#game`));
       } catch (e) {
         console.error(e);
         let t = document.createElement(`p`);

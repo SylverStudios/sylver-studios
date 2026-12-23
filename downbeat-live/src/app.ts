@@ -61,6 +61,10 @@ const APPLAUSE = 2.5;
 /** The replay of a loss runs a little slower than the fight and rests before it starts over. */
 const REPLAY_SPEED = 0.8;
 const REPLAY_REST = 1.5;
+/** A second and a half of frames is enough to tell a slow phone from one hiccup. */
+const TRIAL = 90;
+/** Median time between frames, in ms, above which effects are cut to get 60 a second back. */
+const SLOW_GAP = 21;
 const isKey = (key: string): key is Key => KEYS.has(key);
 
 const sorted = (values: Array<number>) => values.toSorted((a, b) => a - b);
@@ -153,6 +157,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
   let replay: { clip: Clip; tape: Tape; cursor: number; beat: number } | null = null;
   /** When each crash could first be seen, by the 1 it lands on. For playtests. */
   let cues = new Map<number, { lane: number; windup: number | null; ward: number | null }>();
+  let quality: "high" | "low" = "high";
   const spent: Array<number> = [];
   const gaps: Array<number> = [];
 
@@ -183,7 +188,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
       kit,
       boss,
       layout,
-      quality: "high",
+      quality,
       reducedMotion: calm.matches,
     });
     if (mounted !== wanted) {
@@ -193,7 +198,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     stage?.destroy();
     stage = next;
     stage.resize(layout);
-    stage.reset(view);
+    stage.reset(screen === "menu" ? pulse(last) : view);
   }
 
   function show(next: Screen) {
@@ -201,7 +206,11 @@ export async function createApp(canvas: HTMLCanvasElement) {
     menus.show(next);
   }
 
-  /** The fight idles behind the menu, long before its count-in. */
+  /** Behind a menu the stage only keeps the pulse, long before any count-in. */
+  function pulse(now: number): View {
+    return { ...view, beat: now / view.beatMs - 1e6, phase: "count" };
+  }
+
   function idle() {
     sound.stop();
     manual = false;
@@ -212,7 +221,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     eventCursor = 0;
     lane.reset();
     pads.reset();
-    stage?.reset(view);
+    stage?.reset(pulse(last));
     show("menu");
   }
 
@@ -303,6 +312,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     turn++;
     remember({ learned: true });
     sound.stop();
+    stage?.reset(pulse(last));
     show("ready");
   }
 
@@ -462,6 +472,17 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
   }
 
+  /** Fewer effects for the rest of the visit when the phone cannot hold 60 frames a second. */
+  function pace() {
+    if (quality === "low" || gaps.length < TRIAL || gaps.length % 30) {
+      return;
+    }
+    if (quantile(sorted(gaps.slice(-TRIAL)), 0.5) > SLOW_GAP) {
+      quality = "low";
+      stage?.configure({ quality });
+    }
+  }
+
   function frame(now: number) {
     requestAnimationFrame(frame);
     const gap = now - last;
@@ -509,7 +530,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
       if (screen === "calibrate") {
         calibration.pump();
       } else if (screen === "menu" || screen === "ready") {
-        view = { ...view, beat: now / view.beatMs - 1e6, phase: "count" };
+        view = pulse(now);
         sound.warm(choice.kit);
       }
       paint(view, view.beat, dt);
@@ -521,6 +542,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
         spent.shift();
         gaps.shift();
       }
+      pace();
     }
   }
 
@@ -705,6 +727,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
         frames: spent.length,
         work: spread(sorted(spent)),
         gap: spread(sorted(gaps)),
+        quality,
         renderer: String(renderer.gl.getParameter(renderer.gl.VERSION)),
       };
       if (clear) {

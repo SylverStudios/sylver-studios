@@ -1,8 +1,9 @@
-import { face, icon, isIcon, text } from "./art.ts";
+import { icon, isIcon, text } from "./art.ts";
 import type { Choice, Mode, Screen, Summary } from "./app.ts";
 import type { Layout } from "./contract.ts";
 import { TEMPOS } from "./data/rules.ts";
 import { remember } from "./memory.ts";
+import { FACES } from "./stage/faces.js";
 
 interface Actions {
   choice(): Choice;
@@ -28,9 +29,16 @@ const BONE = "#f7efd8";
 /** Timing errors smaller than this are not worth correcting. */
 const STEADY_MS = 12;
 
-function picture(node: HTMLElement, source: HTMLCanvasElement, label = "") {
+interface Picture {
+  src: string;
+  width: number;
+  height: number;
+}
+const FACE = { width: 44, height: 26 };
+
+function picture(node: HTMLElement, source: HTMLCanvasElement | Picture, label = "") {
   const image = document.createElement("img");
-  image.src = source.toDataURL();
+  image.src = "src" in source ? source.src : source.toDataURL();
   image.alt = label;
   image.draggable = false;
   image.style.setProperty("--w", String(source.width));
@@ -99,7 +107,7 @@ export function createMenus(actions: Actions) {
     });
   }
   for (const boss of ["gate", "moth"] as const) {
-    picture($(`[data-face="${boss}"]`), face(boss));
+    picture($(`[data-face="${boss}"]`), { ...FACE, src: FACES[boss] });
     on(`[data-boss="${boss}"]`, () => {
       actions.choose({ boss });
       refresh();
@@ -184,13 +192,14 @@ export function createMenus(actions: Actions) {
       picture($("#hits"), text(String(hits), "#9ff5da"), `${hits} notes hit`);
       picture($("#misses"), text(String(misses), "#ff8561"), `${misses} notes missed`);
       const off = drift !== null && Math.abs(drift) >= STEADY_MS;
-      $("#drift").hidden = drift === null || (!won && !off);
-      $("#fix").hidden = !off;
-      if (drift !== null) {
-        const side = off ? (drift > 0 ? "LATE" : "EARLY") : "STEADY";
-        picture($("#drift-text"), text(off ? `${Math.abs(drift)} MS ${side}` : side, BONE), side);
+      $("#drift").hidden = !off;
+      if (off) {
+        const side = drift > 0 ? "LATE" : "EARLY";
+        const words = `${Math.abs(drift)} MS ${side}`;
+        picture($("#drift-text"), text(words, BONE), words);
         $("#needle").style.setProperty("--at", String(Math.max(-1, Math.min(1, drift / 120))));
         $("#fix").dataset.drift = String(drift);
+        $("#fix").hidden = false;
       }
     },
     tapped: dots,

@@ -1,5 +1,4 @@
 import NS from "../../downbeat/night-sprites.js";
-import type { BossId } from "./contract.ts";
 import { WEAPON_COLORS, WEAPONS } from "./stage/weapons.js";
 
 export { NS };
@@ -366,16 +365,5 @@ export function text(content: string, color: string) {
 export function keycap(key: string) {
   const { node, ctx } = canvas(15, 16);
   NS.drawKey(ctx, key, 7, 8, { scale: 1, state: "idle", t: 0 });
-  return node;
-}
-
-/** A boss's head, cut from its own sprite, for the menu. */
-export function face(boss: BossId) {
-  const { node, ctx } = canvas(30, 24);
-  if (boss === "gate") {
-    NS.drawBoss(ctx, "warden", 14, 99, { pose: "idle", beat: 0.4, scale: 1 });
-  } else {
-    NS.drawBoss(ctx, "moth", 18, 89, { pose: "idle", beat: 0.4, scale: 1 });
-  }
   return node;
 }

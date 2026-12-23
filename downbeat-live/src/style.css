@@ -139,20 +139,26 @@ section[data-screen="result"] {
   justify-content: flex-end;
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--px) * 12);
 }
+/* Wide screens are short, so results lie along an edge and leave the band and the boss in view. */
+[data-shape="landscape"] section[data-screen="ready"],
 [data-shape="landscape"] section[data-screen="result"] {
-  justify-content: center;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--px) * 8);
 }
-/* A loss is shown by the fight itself, so its card keeps off the stage and the lane. */
+[data-shape="landscape"] section[data-screen="ready"] .card,
+[data-shape="landscape"] section[data-screen="result"] .card {
+  flex-direction: row;
+  padding: calc(var(--px) * 5) calc(var(--px) * 8);
+}
+[data-shape="landscape"] .ruler {
+  display: none;
+}
+/* A loss is shown by the fight itself, so its card keeps off the lane. */
 [data-won="false"] .tally {
   display: none;
 }
 [data-shape="landscape"] section[data-won="false"][data-screen="result"] {
   justify-content: flex-start;
-  padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 18);
-}
-[data-shape="landscape"] [data-won="false"] .card {
-  flex-direction: row;
-  padding: calc(var(--px) * 5);
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 16);
 }
 .corner {
   position: absolute;
