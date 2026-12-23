@@ -19,16 +19,19 @@ def ramp(height, top, bottom):
     return (np.array(top) * (1 - t) + np.array(bottom) * t).round().astype(np.uint8)
 
 
-def build(name, file, size, scale=1, outline=1, shadow=0, colours=None):
+def build(name, file, size, scale=1, outline=1, shadow=0, colours=None, steady=False):
+    """steady gives every digit the widest one's width, so a running count holds still."""
     font = ImageFont.truetype(str(HERE / "fonts" / file), size)
     ascent, descent = font.getmetrics()
     height = ascent + descent
     glyphs = []
+    widest = max(round(font.getlength(digit)) for digit in "0123456789")
     for char in CHARS:
         glyph = "-" if char == "‐" else char
-        advance = round(font.getlength(glyph))
+        natural = round(font.getlength(glyph))
+        advance = widest if steady and char.isdigit() else natural
         mask = Image.new("L", (max(1, advance) + 4, height), 0)
-        ImageDraw.Draw(mask).text((2, 0), glyph, font=font, fill=255)
+        ImageDraw.Draw(mask).text((2 + (advance - natural) // 2, 0), glyph, font=font, fill=255)
         ink = np.array(mask) > 127
         ink = ink.repeat(scale, 0).repeat(scale, 1)
         pad = outline + shadow
@@ -80,8 +83,8 @@ def build(name, file, size, scale=1, outline=1, shadow=0, colours=None):
     return sheet
 
 
-build("label", "Silkscreen-Regular.ttf", 8)
-build("label-plain", "Silkscreen-Regular.ttf", 8, outline=0)
+build("label", "Silkscreen-Regular.ttf", 8, steady=True)
+build("label-plain", "Silkscreen-Regular.ttf", 8, outline=0, steady=True)
 build("title", "Jersey10-Regular.ttf", 20, shadow=1)
 build("title-plain", "Jersey10-Regular.ttf", 20, outline=0)
-build("cash", "Jersey10-Regular.ttf", 20, scale=2, shadow=2, colours=((255, 247, 170), (240, 160, 20)))
+build("cash", "Jersey10-Regular.ttf", 20, scale=2, shadow=2, steady=True, colours=((255, 247, 170), (240, 160, 20)))
