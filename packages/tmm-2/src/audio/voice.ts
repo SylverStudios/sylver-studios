@@ -6,6 +6,8 @@ import { PROPERTY_LINES, VOICE_LINES } from "./lines.ts";
 /** What gives way to what, quietest first. A line only cuts off one that matters less. */
 const RANKS = ["bark", "remark", "moment", "showpiece"] as const;
 export type Rank = (typeof RANKS)[number];
+/** Worth hearing late. Anything less is stale by the time it has been fetched. */
+const WAITS: ReadonlySet<Rank> = new Set(["moment", "showpiece"]);
 
 export interface Lines {
   /** Names of recordings in public/audio/voice, which the sources files there account for. */
@@ -56,7 +58,7 @@ export interface Situation {
   era: EraId;
   /** What he is in the middle of saying. */
   talking: Rank | null;
-  /** Whether a recording has arrived. */
+  /** Whether a recording has arrived. A big moment is worth waiting for one that has not. */
   ready?: (clip: string) => boolean;
 }
 
@@ -96,7 +98,9 @@ export class Voice {
     if (this.random() >= chance) {
       return null;
     }
-    const clip = this.next(moment, poolOf(lines, era), inOrder, ready);
+    const pool = poolOf(lines, era);
+    const waits = WAITS.has(rank) && !pool.some(ready);
+    const clip = this.next(moment, pool, inOrder, waits ? () => true : ready);
     if (clip === null) {
       return null;
     }

@@ -104,12 +104,23 @@ test("after a run of lines he gives the chatter a rest, but not the big moments"
   expect(voice.pick("click", quiet(200_000))).not.toBeNull();
 });
 
+const none = (): boolean => false;
+const another = (clip: string): boolean => clip === "great-to-be-back";
+
+test("a big moment waits for a line that has not arrived, unless another has", () => {
+  const voice = new Voice(() => 0);
+  expect(voice.pick("inherit", { ...quiet(), ready: none })?.clip).toBe("small-loan");
+  expect(voice.pick("golden-age/last-words-0", { ...quiet(), ready: none })).not.toBeNull();
+  expect(voice.pick("welcome-back", { ...quiet(), ready: another })?.clip).toBe("great-to-be-back");
+});
+
 const ready = (clip: string): boolean => clip === "best-words";
 
 test("a clip that has not arrived is passed over, not waited for", () => {
   const voice = new Voice(() => 0);
   expect(voice.pick("frenzy", { ...quiet(), ready })?.clip).toBe("best-words");
   expect(voice.pick("frenzy", { ...quiet(1e6), ready })).toBeNull();
+  expect(voice.pick("hire", { ...quiet(1e6), ready: none })).toBeNull();
 });
 
 test("clips held for a listen stay out of the game", () => {
