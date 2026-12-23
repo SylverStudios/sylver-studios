@@ -104,6 +104,11 @@ export class Visitor {
     return boundsOf(this.label);
   }
 
+  /** All of it, with its label and its buttons. */
+  get bounds(): Rect {
+    return this.root.getBounds();
+  }
+
   get point(): Point {
     return { x: this.root.x, y: this.root.y };
   }

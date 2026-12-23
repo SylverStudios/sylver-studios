@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { fitView } from "./display.ts";
-import { layout } from "./layout.ts";
+import { layout, overlap } from "./layout.ts";
 import type { Layout, Rect } from "./layout.ts";
 
 const SCREENS = {
@@ -13,9 +13,6 @@ const SCREENS = {
   "tall phone": [412, 915, 2.6],
   "phone on its side": [844, 390, 3],
 } as const;
-
-const overlap = (a: Rect, b: Rect): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /** Regions that hold something to press or read, so none may cover another. */
 const APART = [

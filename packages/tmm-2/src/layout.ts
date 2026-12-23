@@ -5,6 +5,9 @@ export interface Rect {
   height: number;
 }
 
+export const overlap = (a: Rect, b: Rect): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
 /** Where everything goes. `?regions` in the address draws these over the running game. */
 export interface Layout {
   cash: Rect;

@@ -197,7 +197,7 @@ export default defineMechanic(events, {
   },
   advance(state, seconds, watching) {
     const current = settle(sign(state, seconds), seconds);
-    if (!watching) {
+    if (!watching || events.of(current).behind) {
       return current;
     }
     const { now, wait, left } = events.of(current);

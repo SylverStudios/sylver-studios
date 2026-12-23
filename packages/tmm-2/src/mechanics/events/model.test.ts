@@ -81,6 +81,23 @@ describe("what crosses the screen", () => {
     expect(crossing(away)?.progress).toBe(0);
   });
 
+  it("stands still behind a card, and then has the time it had left", () => {
+    const met = advance(meet("windmill"), 4);
+    const { left } = events.of(met);
+    const waited = advance(events.put(met, { behind: true }), 60);
+    const after = events.put(waited, { behind: false });
+    expect(events.of(after)).toMatchObject({ now: "windmill", left });
+    expect(crossing(advance(after, left - 0.1))?.id).toBe("windmill");
+    expect(crossing(advance(after, left + 0.1))).toBeNull();
+  });
+
+  it("sends nobody while a card is in the way, and picks the wait up where it was", () => {
+    const soon = events.put(during("casinos"), { wait: 5, behind: true });
+    const after = advance(soon, 60);
+    expect(events.of(after)).toMatchObject({ now: null, wait: 5 });
+    expect(crossing(advance(events.put(after, { behind: false }), 5.1))).not.toBeNull();
+  });
+
   it("costs nothing to miss, except where that is the joke", () => {
     const costly = EPISODES.map(({ id }) => id).filter((id) => {
       const missed = gone(meet(id));
