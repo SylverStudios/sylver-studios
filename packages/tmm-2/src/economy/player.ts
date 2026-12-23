@@ -13,12 +13,14 @@ import {
 import type { GameState } from "./economy.ts";
 import { openMechanics } from "./mechanics.ts";
 
-interface Habits {
+export interface Habits {
   clicksPerSecond: number;
   /** Seconds someone sweats before the player fires them. Infinity lets everyone flip. */
   firesAfter: number;
   /** Who the player will hire. Everyone, unless given. */
   hires?: ReadonlyArray<string>;
+  /** Seconds between looks at the shop. Always looking, unless given. */
+  shopsEvery?: number;
 }
 
 const STEP = 0.5;
@@ -30,7 +32,7 @@ const isPerson = (id: string): boolean => PEOPLE.some((person) => person.id === 
  * A simulated player who always buys whatever pays for itself soonest, and moves on to the next era
  * as soon as it can be paid for. Used to check pacing.
  */
-export function* play({ clicksPerSecond, firesAfter, hires }: Habits): Generator<{
+export function* play({ clicksPerSecond, firesAfter, hires, shopsEvery = 0 }: Habits): Generator<{
   seconds: number;
   state: GameState;
 }> {
@@ -41,6 +43,7 @@ export function* play({ clicksPerSecond, firesAfter, hires }: Habits): Generator
   const wants = (id: string): boolean => !hires || hires.includes(id) || !isPerson(id);
   let state = createGame();
   let clicks = 0;
+  let shopped = 0;
   const sweating = new Map<string, number>();
   for (let seconds = 0; ; seconds += STEP) {
     yield { seconds, state };
@@ -59,6 +62,10 @@ export function* play({ clicksPerSecond, firesAfter, hires }: Habits): Generator
       (current, mechanic) => mechanic.autoplay?.(current) ?? current,
       state,
     );
+    if (seconds - shopped < shopsEvery) {
+      continue;
+    }
+    shopped = seconds;
     state = closeEra(state) ?? state;
     for (;;) {
       const current = { ...state, cash: Infinity };

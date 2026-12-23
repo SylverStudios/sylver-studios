@@ -1,0 +1,380 @@
+{
+  "tenement": {
+    "paid": {
+      "text": "Fred bought the 1,200-unit complex at a foreclosure auction for just under $5.7 million while Donald was in high school.",
+      "date": "1964",
+      "source": "https://www.theoaklandpress.com/2018/02/28/the-tall-tale-of-president-trumps-cincinnati-success-2/"
+    },
+    "upgrades": [
+      {
+        "name": "First Big Deal",
+        "text": "In The Art of the Deal it is \"my first big deal\", with a $6 million profit. A fact-check put it nearer $1 million, before costs.",
+        "date": "1987",
+        "source": "https://www.theoaklandpress.com/2018/02/28/the-tall-tale-of-president-trumps-cincinnati-success-2/"
+      },
+      {
+        "name": "Better Element",
+        "text": "His book says he evicted tenants to attract \"a better element\".",
+        "date": "1987",
+        "source": "https://www.theoaklandpress.com/2018/02/28/the-tall-tale-of-president-trumps-cincinnati-success-2/"
+      },
+      {
+        "name": "Quota System",
+        "text": "A 1969 class action by a young Black couple alleged the Trumps' company used racial quotas.",
+        "date": "1969",
+        "source": "https://www.theoaklandpress.com/2018/02/28/the-tall-tale-of-president-trumps-cincinnati-success-2/"
+      }
+    ]
+  },
+  "grand-hyatt": {
+    "paid": {
+      "text": "With a city tax break, Trump and Hyatt spent $100 million rebuilding the Commodore Hotel.",
+      "date": "1980",
+      "source": "https://en.wikipedia.org/wiki/Grand_Hyatt_New_York"
+    },
+    "upgrades": [
+      {
+        "name": "Two-Day Notice",
+        "text": "The city approved the abatement two days after the old hotel shut.",
+        "date": "1976",
+        "source": "https://en.wikipedia.org/wiki/Grand_Hyatt_New_York"
+      },
+      {
+        "name": "Mirror Finish",
+        "text": "The renovation removed almost all of the hotel's original decoration and wrapped it in glass.",
+        "date": "1980",
+        "source": "https://en.wikipedia.org/wiki/Grand_Hyatt_New_York"
+      },
+      {
+        "name": "Forgiveness",
+        "text": "Critics put the cost of his tax break to the city at $4 million a year.",
+        "date": "1976",
+        "source": "https://en.wikipedia.org/wiki/Grand_Hyatt_New_York"
+      }
+    ]
+  },
+  "casino": {
+    "paid": {
+      "text": "He raised $675 million to buy and finish it, mostly in junk bonds at 14% interest.",
+      "date": "1988",
+      "source": "https://en.wikipedia.org/wiki/Hard_Rock_Hotel_&_Casino_Atlantic_City"
+    },
+    "upgrades": [
+      {
+        "name": "Eighth Wonder",
+        "text": "It was advertised as the eighth wonder of the world.",
+        "date": "1990",
+        "source": "https://abcnews.com/US/trumps-taj-mahal-casino-8th-world-closure-years/story?id=42762369"
+      },
+      {
+        "name": "Dad's Chips",
+        "text": "In December 1990 Fred bought $3.5 million in casino chips so the Castle could pay its bondholders. That was an illegal loan. The fine was $65,000.",
+        "date": "1990-12",
+        "source": "https://www.upi.com/Archives/1991/06/26/New-Jersey-regulators-set-deadline-for-Trump-Castle/9887677908800/"
+      },
+      {
+        "name": "Regulars",
+        "text": "Early on it was the \"preferred gambling spot for Russian mobsters living in Brooklyn\", according to federal investigators.",
+        "date": "1990",
+        "source": "https://en.wikipedia.org/wiki/Hard_Rock_Hotel_&_Casino_Atlantic_City"
+      }
+    ]
+  },
+  "shuttle": {
+    "paid": {
+      "text": "He paid $365 million for Eastern's hourly shuttle and 17 old Boeing 727s.",
+      "date": "1989",
+      "source": "https://en.wikipedia.org/wiki/Trump_Shuttle"
+    },
+    "upgrades": [
+      {
+        "name": "Gold Lavatories",
+        "text": "He refitted commuter jets with maple veneer, chrome seat belt latches and gold colored lavatory fixtures.",
+        "date": "1989",
+        "source": "https://en.wikipedia.org/wiki/Trump_Shuttle"
+      },
+      {
+        "name": "Nose First",
+        "text": "In its third month a jet landed in Boston on its nose. Trump flew in for a news conference: \"I think the public confidence might be greater because of our crew.\"",
+        "date": "1989-08-10",
+        "source": "https://www.washingtonpost.com/archive/politics/1989/08/11/disabled-jet-lands-safely-in-boston/b6ea3eb5-8061-4553-b7d7-05b7c413be7c/"
+      },
+      {
+        "name": "His Word",
+        "text": "He had personally guaranteed $135 million of its debt.",
+        "date": "1990",
+        "source": "https://en.wikipedia.org/wiki/Trump_Shuttle"
+      }
+    ]
+  },
+  "golf": {
+    "paid": {
+      "text": "He bought it out of bankruptcy for $27 million, three years after the 18th hole slid toward the Pacific.",
+      "date": "2002-11-26",
+      "source": "https://en.wikipedia.org/wiki/Trump_National_Golf_Club,_Los_Angeles"
+    },
+    "upgrades": [
+      {
+        "name": "Oceanfront",
+        "text": "The 18th hole slid toward the ocean in June 1999, before the course had opened.",
+        "date": "1999-06",
+        "source": "https://en.wikipedia.org/wiki/Trump_National_Golf_Club,_Los_Angeles"
+      },
+      {
+        "name": "Most Expensive",
+        "text": "At $264 million it is called the most expensive golf course ever built.",
+        "date": "2006",
+        "source": "https://en.wikipedia.org/wiki/Trump_National_Golf_Club,_Los_Angeles"
+      },
+      {
+        "name": "Two Prices",
+        "text": "When it suited them, his representatives said the same course was worth $10 million.",
+        "date": "2015",
+        "source": "https://en.wikipedia.org/wiki/Trump_National_Golf_Club,_Los_Angeles"
+      }
+    ]
+  },
+  "licensed": {
+    "paid": {
+      "text": "All 462 units sold in one day for $700 million. None of it was his: he rented them the name.",
+      "date": "2006-11-10",
+      "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Honolulu)"
+    },
+    "upgrades": [
+      {
+        "name": "Name Only",
+        "text": "The hotel was not owned, developed or sold by Trump or his company.",
+        "date": "2009",
+        "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Honolulu)"
+      },
+      {
+        "name": "Sold Out",
+        "text": "Three months after opening, 361 of the 462 sold-out units were empty.",
+        "date": "2010-02",
+        "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Honolulu)"
+      },
+      {
+        "name": "Buyout",
+        "text": "In the end the owners paid to take his name off.",
+        "date": "2023-11",
+        "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Honolulu)"
+      }
+    ]
+  },
+  "chicago": {
+    "paid": {
+      "text": "Built with a $640 million Deutsche Bank loan and his own $40 million guarantee.",
+      "date": "2005-02-08",
+      "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Chicago)"
+    },
+    "upgrades": [
+      {
+        "name": "Act of God",
+        "text": "When the loan came due he argued the 2008 financial crisis was \"force majeure\", and sued the bank he owed.",
+        "date": "2008-11",
+        "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Chicago)"
+      },
+      {
+        "name": "Letterhead",
+        "text": "The sign spells TRUMP across 141 feet, about 200 feet up.",
+        "date": "2014-05",
+        "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Chicago)"
+      },
+      {
+        "name": "River Intake",
+        "text": "A court found its cooling system was \"a public nuisance in violation of Illinois law\".",
+        "date": "2024",
+        "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Chicago)"
+      }
+    ]
+  },
+  "dc-hotel": {
+    "paid": {
+      "text": "He leased the Old Post Office from the federal government for 60 years at $250,000 a month, then became his own landlord.",
+      "date": "2013",
+      "source": "https://en.wikipedia.org/wiki/Waldorf_Astoria_Washington_DC"
+    },
+    "upgrades": [
+      {
+        "name": "Tax Waiver",
+        "text": "He asked the city to waive the hotel's property tax. The city said no.",
+        "date": "2012",
+        "source": "https://en.wikipedia.org/wiki/Waldorf_Astoria_Washington_DC"
+      },
+      {
+        "name": "Diplomatic Rate",
+        "text": "Foreign governments spent an estimated $3.7 million there. It still lost money.",
+        "date": "2021-10-08",
+        "source": "https://www.pbs.org/newshour/politics/trump-hotel-lost-70m-during-presidency-got-help-from-bank"
+      },
+      {
+        "name": "Self Dealing",
+        "text": "Another of his companies lent the hotel over $27 million, most of which was never repaid.",
+        "date": "2021-10-08",
+        "source": "https://en.wikipedia.org/wiki/Waldorf_Astoria_Washington_DC"
+      }
+    ]
+  },
+  "wall": {
+    "paid": {
+      "text": "In 2016 he said it would cost $8 billion and Mexico would pay. By the end of 2020 it had been given about $15 billion, by the Pentagon and Congress.",
+      "date": "2020-12",
+      "source": "https://en.wikipedia.org/wiki/Mexico–United_States_border_wall"
+    },
+    "upgrades": [
+      {
+        "name": "Paint It Black",
+        "text": "He wanted it painted black, at up to $1.2 million a mile.",
+        "date": "2020-05-28",
+        "source": "https://ktla.com/news/nationworld/trump-wants-the-border-wall-painted-black-and-it-could-cost-an-extra-1-million-per-mile/"
+      },
+      {
+        "name": "French Doors",
+        "text": "In an Oval Office meeting he also asked for French-style doors.",
+        "date": "2019",
+        "source": "https://ktla.com/news/nationworld/trump-wants-the-border-wall-painted-black-and-it-could-cost-an-extra-1-million-per-mile/"
+      },
+      {
+        "name": "Impenetrable",
+        "text": "He called it \"virtually impenetrable\". Smugglers sawed through it with cheap power tools.",
+        "date": "2019",
+        "source": "https://en.wikipedia.org/wiki/Mexico–United_States_border_wall"
+      }
+    ]
+  },
+  "rally": {
+    "paid": {
+      "text": "The first rally of his 2020 campaign was in Melbourne, Florida, on February 18, 2017. He had been president for 29 days.",
+      "date": "2017-02-18",
+      "source": "https://en.wikipedia.org/wiki/Donald_Trump_2020_presidential_campaign"
+    },
+    "upgrades": [
+      {
+        "name": "29 Days In",
+        "text": "His campaign for a second term held its first rally 29 days into the first one.",
+        "date": "2017-02-18",
+        "source": "https://en.wikipedia.org/wiki/Donald_Trump_2020_presidential_campaign"
+      },
+      {
+        "name": "Net Never",
+        "text": "El Paso sent a bill for $470,417 in police and safety costs. It went unpaid, so the city added a 21% late fee.",
+        "date": "2019-08-05",
+        "source": "https://www.texastribune.org/2019/08/05/donald-trump-campaign-el-paso-shooting/"
+      },
+      {
+        "name": "Full House",
+        "text": "He said almost one million people had asked for tickets in Tulsa. The fire department counted about 6,200.",
+        "date": "2020-06-20",
+        "source": "https://en.wikipedia.org/wiki/2020_Donald_Trump_rally_in_Tulsa"
+      }
+    ]
+  },
+  "mar-a-lago": {
+    "paid": {
+      "text": "He paid $7 million in 1985. The heirs had turned down his offer of $15 million.",
+      "date": "1985",
+      "source": "https://en.wikipedia.org/wiki/Mar-a-Lago"
+    },
+    "upgrades": [
+      {
+        "name": "Block the View",
+        "text": "He bought the beach in front of it from the former owner of KFC and said he would build a house to block the view. The price came down.",
+        "date": "1985",
+        "source": "https://en.wikipedia.org/wiki/Mar-a-Lago"
+      },
+      {
+        "name": "Best Meatloaf",
+        "text": "He says the club has the best meatloaf in America.",
+        "date": "2011-12-29",
+        "source": "https://twitter.com/realDonaldTrump/status/152454671510929409"
+      },
+      {
+        "name": "Filing System",
+        "text": "Classified documents were kept in a bathroom, beside the shower.",
+        "date": "2021",
+        "source": "https://www.cnn.com/2023/06/09/politics/heres-where-donald-trump-allegedly-kept-classified-documents-at-mar-a-lago"
+      }
+    ]
+  },
+  "truth-social": {
+    "paid": {
+      "text": "Launched on Presidents' Day 2022, after Twitter and Facebook banned him.",
+      "date": "2022-02-21",
+      "source": "https://en.wikipedia.org/wiki/Truth_Social"
+    },
+    "upgrades": [
+      {
+        "name": "From the Desk",
+        "text": "Its predecessor, a blog called From the Desk of Donald J. Trump, lasted less than a month.",
+        "date": "2021-06",
+        "source": "https://en.wikipedia.org/wiki/Truth_Social"
+      },
+      {
+        "name": "Fundamentals",
+        "text": "On its first day trading as DJT the company was worth $8 billion. The quarter it was in, it took in $770,500.",
+        "date": "2024-03-26",
+        "source": "https://en.wikipedia.org/wiki/Trump_Media_&_Technology_Group"
+      },
+      {
+        "name": "31 Employees",
+        "text": "The company had 31 employees in 2025.",
+        "date": "2025",
+        "source": "https://en.wikipedia.org/wiki/Trump_Media_&_Technology_Group"
+      }
+    ]
+  },
+  "gold-card": {
+    "paid": {
+      "text": "Permanent residence for a $1 million gift to the government; $2 million if your employer pays.",
+      "date": "2025-09-19",
+      "source": "https://en.wikipedia.org/wiki/Trump_Gold_Card"
+    },
+    "upgrades": [
+      {
+        "name": "Processing Fee",
+        "text": "There is a $15,000 processing fee on top.",
+        "date": "2026-05",
+        "source": "https://en.wikipedia.org/wiki/Trump_Gold_Card"
+      },
+      {
+        "name": "Waiting List",
+        "text": "In June 2025 the Commerce Secretary said almost 70,000 people had signed up. By May 2026, 338 had applied.",
+        "date": "2026-05",
+        "source": "https://en.wikipedia.org/wiki/Trump_Gold_Card"
+      },
+      {
+        "name": "Comped",
+        "text": "The one approved holder was assumed to be Nicki Minaj, who got hers free.",
+        "date": "2026",
+        "source": "https://en.wikipedia.org/wiki/Trump_Gold_Card"
+      }
+    ]
+  },
+  "ballroom": {
+    "paid": {
+      "text": "Announced at $200 million, and climbing: $300 million, $400 million, $600 million.",
+      "date": "2025-07-31",
+      "source": "https://en.wikipedia.org/wiki/White_House_State_Ballroom"
+    },
+    "upgrades": [
+      {
+        "name": "Not Touching It",
+        "text": "The 1902 East Wing was demolished for it in October 2025.",
+        "date": "2025-10",
+        "source": "https://en.wikipedia.org/wiki/White_House_State_Ballroom"
+      },
+      {
+        "name": "Fine Arts",
+        "text": "He fired all six members of the commission that would have reviewed the design.",
+        "date": "2025-10",
+        "source": "https://en.wikipedia.org/wiki/White_House_State_Ballroom"
+      },
+      {
+        "name": "Six-Story Shed",
+        "text": "Underneath is a six-story bunker with a military hospital. The ballroom \"essentially becomes a shed for what's being built under\".",
+        "date": "2026-05",
+        "source": "https://en.wikipedia.org/wiki/White_House_State_Ballroom"
+      }
+    ]
+  }
+}

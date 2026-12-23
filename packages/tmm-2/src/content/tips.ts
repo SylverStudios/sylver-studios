@@ -1,4 +1,5 @@
-import { PROPERTIES } from "../economy/balance.ts";
+import { CLICK_SHARE, PROPERTIES } from "../economy/balance.ts";
+import type { PropertyId } from "../economy/balance.ts";
 import {
   AWAY_SECONDS,
   FLIP_LIMIT,
@@ -14,17 +15,24 @@ import {
   boost,
   denomination,
   member,
+  clickShare,
   nextDenomination,
+  nextSite,
+  nextUpgrade,
   personPrice,
   rates,
   secondsLeft,
   severance,
   standing,
+  statesBonus,
   worth,
+  yieldOf,
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { era } from "../economy/eras.ts";
 import type { EraId } from "../economy/eras.ts";
+import { gildedCount } from "../economy/territory.ts";
+import { FACTS } from "./story.ts";
 import { clock, factor, money, rate, shortMoney } from "../economy/format.ts";
 
 export interface Tip {
@@ -38,7 +46,8 @@ const PRONOUNS = {
 };
 
 /** Says it the way people do: "$3.10 a second". */
-const perSecond = (amount: number): string => rate(Math.abs(amount)).replace("/SEC", " a second");
+const perSecond = (amount: number): string =>
+  rate(Math.abs(amount)).toLowerCase().replace("/sec", " a second");
 
 const levelName = ({ deeds, level }: PersonDef, at: number): string =>
   deeds?.[at - 1]?.name ?? `${level} ${at}`;
@@ -78,47 +87,51 @@ export const TIPS = {
   clickPays: (state: GameState): Tip => {
     const next = nextDenomination(state);
     const { perClick } = rates(state);
-    const bonus = perClick / denomination(state).value;
     const now = `A click on Trump pays you ${shortMoney(perClick)} now`;
-    const then = next ? `, and ${shortMoney(next.value * bonus)} once you mint this.` : ".";
-    const helped = bonus === 1 ? "" : ` That includes ${factor(bonus)} from your Cabinet.`;
+    const then = next
+      ? `, and ${shortMoney(rates({ ...state, mintTier: state.mintTier + 1 }).perClick)} once you mint this.`
+      : ".";
+    const share = clickShare(state);
+    const fame =
+      share > 0 ? ` That includes ${Math.round(share * 100)}% of a second's income.` : "";
     return {
       title: "WHAT A CLICK PAYS",
-      body: `${now}${then}${helped} Dad withdraws the same bills.`,
+      body: `${now}${then}${fame} Dad withdraws the same bills.`,
     };
   },
 
-  propertyRate: (state: GameState): Tip => {
-    const def = PROPERTIES.tenement;
-    const { owned } = state.properties.tenement;
-    const each = rates({
-      ...state,
-      properties: { ...state.properties, tenement: { owned: 1, revenue: 0 } },
-    }).properties.tenement;
-    const changed =
-      Math.abs(each - def.baseIncome) < 1e-9 ? "" : ` Your Cabinet makes that ${perSecond(each)}.`;
-    const total = owned ? ` Yours bring in ${perSecond(each * owned)}.` : "";
+  propertyRate: (state: GameState, id: PropertyId): Tip => {
+    const { plural, name } = PROPERTIES[id];
+    const { owned } = state.properties[id];
+    const each = yieldOf(state, id);
+    const total = owned > 0 ? ` Your ${owned} bring in ${perSecond(each * owned)}.` : "";
     return {
-      title: "RENT",
-      body: `Each tenement pays ${perSecond(def.baseIncome)}, whether you click or not.${changed}${total}`,
+      title: name,
+      body: `${FACTS[id].paid.text} One more of your ${plural} earns ${perSecond(each)}.${total}`,
     };
   },
 
-  propertyCount: (state: GameState): Tip => {
-    const { owned, revenue } = state.properties.tenement;
+  propertyCount: (state: GameState, id: PropertyId): Tip => {
+    const { owned, revenue } = state.properties[id];
+    const { name, state: where } = nextSite(state, id);
+    const dearer = Math.round((PROPERTIES[id].priceRatio - 1) * 100);
+    const gilds = state.gilded.includes(where) ? "" : `, which turns ${where} gold`;
     return {
       title: `YOU OWN ${owned}`,
-      body: `They have made you ${money(revenue)} so far. Each one you buy makes the next cost 7% more.`,
+      body: `They have made you ${money(revenue)}. Each one makes the next cost ${dearer}% more. Next stop: ${name}${gilds}.`,
     };
   },
 
-  gilded: (state: GameState): Tip => {
-    const { length } = state.gilded;
-    return {
-      title: "GILDING AMERICA",
-      body: `A state turns gold the first time you build in it. ${length} of 50 so far, and you want them all.`,
-    };
+  upgrade: (state: GameState, id: PropertyId): Tip => {
+    const next = nextUpgrade(state, id);
+    const fact = FACTS[id].upgrades[next?.step ?? 0]!;
+    return { title: `${fact.name}, ${fact.date.slice(0, 4)}`, body: fact.text };
   },
+
+  gilded: (state: GameState): Tip => ({
+    title: "GILDING AMERICA",
+    body: `A state turns gold when something of yours has really been there. ${gildedCount(state.gilded)} of 50 so far, and together they raise every rent by ${Math.round((statesBonus(state) - 1) * 100)}%.`,
+  }),
 
   seats: (state: GameState): Tip => {
     const waiting = applicants(state).filter(({ id }) => standing(state, id) === "available");
@@ -275,7 +288,7 @@ export const TIPS = {
     const { name, signature } = era(state.era);
     return {
       title: signature?.name ?? name,
-      body: `${signature?.note ?? ""} Buying it ends this era and opens new things to buy.`,
+      body: `${signature?.note ?? ""} Ends this era, opens new things to buy, and every click pays another ${CLICK_SHARE * 100}% of a second's income.`,
     };
   },
 

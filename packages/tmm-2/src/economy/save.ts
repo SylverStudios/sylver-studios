@@ -19,9 +19,9 @@ import {
   transform,
 } from "valibot";
 import type { InferOutput } from "valibot";
-import { DENOMINATIONS, OFFLINE_CAP_SECONDS } from "./balance.ts";
+import { DENOMINATIONS, OFFLINE_CAP_SECONDS, UPGRADES } from "./balance.ts";
 import { PEOPLE, SEATS } from "./cabinet.ts";
-import { advance } from "./economy.ts";
+import { advance, mapProperties } from "./economy.ts";
 import type { GameState } from "./economy.ts";
 import { eraIndex, ERAS, FIRST_ERA } from "./eras.ts";
 import type { EraId } from "./eras.ts";
@@ -81,7 +81,14 @@ const effectSchema = object({
   secondsLeft: nullable(pipe(number(), finite(), gtValue(0))),
 });
 
-const propertySchema = object({ owned: optional(count, 0), revenue: optional(amount, 0) });
+const propertySchema = object({
+  owned: optional(count, 0),
+  revenue: optional(amount, 0),
+  upgrades: pipe(
+    optional(count, 0),
+    transform((upgrades) => Math.min(upgrades, UPGRADES.length)),
+  ),
+});
 
 const memberSchema = object({
   level: optional(count, 0),
@@ -156,7 +163,7 @@ const saveSchema = object({
       cabinet: optional(fallback(cabinetSchema, {}), {}),
       seats: optional(fallback(optional(seatsSchema), undefined)),
       gilded: optional(fallback(gildedSchema, []), []),
-      properties: optional(object({ tenement: optional(propertySchema, {}) }), {}),
+      properties: optional(object(mapProperties(() => optional(propertySchema, {}))), {}),
       effects: optional(fallback(array(effectSchema), []), []),
       era: optional(eraSchema, FIRST_ERA),
       seconds: optional(amount, 0),
