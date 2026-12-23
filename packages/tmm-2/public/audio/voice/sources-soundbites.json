@@ -2613,22 +2613,6 @@
       "publicDomain": false
     },
     {
-      "file": "not-allowed-to-run.mp3",
-      "transcript": "I'm not allowed to run. It's too bad.",
-      "duration": 2.12,
-      "use": ["click (from golden-age)"],
-      "background": ["crowd-or-room-noise"],
-      "event": "Remarks to reporters, Air Force One",
-      "recordedDate": "2025-10-29",
-      "dateIsApproximate": false,
-      "sourceTitle": "Trump on possible third term: 'I’m not allowed to run. It’s too bad'",
-      "sourceChannel": "Associated Press",
-      "sourceUrl": "https://www.youtube.com/watch?v=pixe8O6Fkgg",
-      "sourceStart": 34.82,
-      "sourceEnd": 36.94,
-      "publicDomain": false
-    },
-    {
       "file": "not-doing-well.mp3",
       "transcript": "I'm hearing I'm not doing well.",
       "duration": 1.85,
@@ -3385,7 +3369,7 @@
       "file": "very-beautiful-face.mp3",
       "transcript": "I've seen a lot of coins out there using my very beautiful face. I'm a very beautiful guy.",
       "duration": 6.02,
-      "use": ["own-face", "events/statue", "grift/meme-coin"],
+      "use": ["click (from golden-age)", "own-face", "events/statue", "grift/meme-coin"],
       "background": ["music-likely"],
       "event": "Trump Coins announcement",
       "recordedDate": "2024-09-21",
@@ -3640,8 +3624,8 @@
     },
     {
       "file": "zero-idea.mp3",
-      "transcript": "I have zero idea, David. It depends on what's happening",
-      "duration": 5.27,
+      "transcript": "Zero idea, David. It depends on what's happening with the world and the market.",
+      "duration": 3.39,
       "use": ["click (from casinos)"],
       "background": ["crowd-or-room-noise"],
       "event": "Late Night with David Letterman, NBC",
@@ -3650,8 +3634,8 @@
       "sourceTitle": "Donald Trump on Letterman, 1986-87",
       "sourceChannel": "Don Giller",
       "sourceUrl": "https://www.youtube.com/watch?v=wVsAir5fDbs",
-      "sourceStart": 353.43,
-      "sourceEnd": 358.7,
+      "sourceStart": 356.45,
+      "sourceEnd": 359.84,
       "publicDomain": false
     },
     {
@@ -3857,7 +3841,12 @@
       "transcript": "One trillion dollars. That's a lot of money.",
       "duration": 2.02,
       "tier": "extra",
-      "use": ["buy (from second-term)", "own-face", "property/gold-card"],
+      "use": [
+        "click (from golden-age)",
+        "buy (from second-term)",
+        "own-face",
+        "property/gold-card"
+      ],
       "eras": ["second-term", "golden-age"],
       "background": [],
       "event": "Remarks to generals and admirals, Quantico, Virginia",

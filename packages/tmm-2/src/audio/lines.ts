@@ -91,7 +91,7 @@ export const VOICE_LINES = {
         "drip-drip-drip",
         "manifest-destiny",
       ],
-      "golden-age": ["not-allowed-to-run"],
+      "golden-age": ["very-beautiful-face", "trillion-lot-of-money"],
     },
     quietMs: 20_000,
     chance: 0.08,

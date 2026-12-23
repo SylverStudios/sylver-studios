@@ -26,7 +26,7 @@ import {
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { era, reached } from "../economy/eras.ts";
-import { duration, factor, money, rate, shortMoney } from "../economy/format.ts";
+import { duration, factor, money, shortMoney, tightMoney, tightRate } from "../economy/format.ts";
 import type { OfflineReport } from "../economy/save.ts";
 import { DEPTH, Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
@@ -45,6 +45,7 @@ import { Dock } from "../ui/dock.ts";
 import type { DockButton } from "../ui/dock.ts";
 import { EraBar } from "../ui/era-bar.ts";
 import { Exits } from "../ui/exits.ts";
+import { Floor } from "../ui/floor.ts";
 import { Letter } from "../ui/letter.ts";
 import { Overlays } from "../ui/overlays.ts";
 import type { OverlayId } from "../ui/overlays.ts";
@@ -63,8 +64,12 @@ const IDLE_MS = 25_000;
 /** You hear of a property once you have earned this share of what it costs. */
 const HEARSAY = 0.4;
 const RENT_MS = 1600;
+/** The numbers off each click take turns, so that none lands on the last. */
+const COLUMNS = [-34, 38, 2, -58, 62];
 /** He says "You're fired" first. Then the cannon. */
 const LAUNCH_DELAY_MS = 620;
+/** The banner leaves in time for what he really said about them. */
+const FIRED_MS = 2500;
 /** Excitement that sets off a frenzy line, and how far it must fall before the next one. */
 const FRENZY = { at: 0.9, over: 0.4 };
 /** Below this, time away is too short to be worth a letter. */
@@ -73,6 +78,7 @@ const WORTH_MENTIONING_SECONDS = 60;
 export class GameScene extends Phaser.Scene {
   private readonly session = new Session();
   private readonly settings = new SettingsStore();
+  private floor!: Floor;
   private audio!: AudioDirector;
   private juice!: Juice;
   private backdrop!: Phaser.GameObjects.TileSprite;
@@ -100,6 +106,8 @@ export class GameScene extends Phaser.Scene {
   private frenzied = false;
   /** He has said the line, and the cannon is about to go off. */
   private firing = false;
+  /** Which column the next click's number goes up. */
+  private column = 0;
 
   constructor() {
     super("game");
@@ -117,6 +125,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     this.started = false;
     this.firing = false;
+    this.floor = new Floor();
     drawInterface(this);
     composeArt(this);
     const offline = this.session.load();
@@ -136,10 +145,15 @@ export class GameScene extends Phaser.Scene {
       this.withdraw(pointer.worldX, pointer.worldY),
     );
     this.cash = new CashReadout(this);
+    this.juice.keepClear = () => [
+      this.cash.bounds,
+      layout(this.scale.width, this.scale.height).ticker,
+    ];
     this.cash.snap(this.session.state.cash);
     this.map = new UsMap(this);
     this.map.restore(this.session.state);
     this.tips = new Tips(this);
+    this.tips.card = () => this.floor.bounds;
     this.tips.add(
       { bounds: () => this.cash.rateBounds, tip: () => TIPS.cashRate(this.session.state) },
       { bounds: () => this.map.titleBounds, tip: () => TIPS.gilded(this.session.state) },
@@ -160,8 +174,8 @@ export class GameScene extends Phaser.Scene {
     });
     this.cabinet.onWithdraw = (at) => this.withdrawal(at);
     this.ticker = new Ticker(this, trumpQuotes(readBank(this.cache.json.get("news-bank"))));
-    this.banner = new Banner(this);
-    this.verdict = new Verdict(this);
+    this.banner = new Banner(this, this.floor);
+    this.verdict = new Verdict(this, this.floor);
     this.exits = new Exits({
       scene: this,
       audio: this.audio,
@@ -223,6 +237,7 @@ export class GameScene extends Phaser.Scene {
       audio: this.audio,
       juice: this.juice,
       banner: this.banner,
+      floor: this.floor,
       tips: this.tips,
       shop: this.shop,
       overlays: this.overlays,
@@ -283,6 +298,7 @@ export class GameScene extends Phaser.Scene {
     this.tips.update(delta);
     this.noticeTraitors(before);
     this.views.update(delta);
+    this.keepFloor(delta);
     if (this.juice.frozen) {
       return;
     }
@@ -297,6 +313,18 @@ export class GameScene extends Phaser.Scene {
       delta,
       Object.values(income.properties).reduce((sum, each) => sum + each, 0),
     );
+  }
+
+  /** Nothing is read behind a card, and nothing is left lying under a curtain or the ending. */
+  private keepFloor(delta: number): void {
+    const { floor } = this;
+    const swept = this.curtain.open || this.views.covering;
+    if (swept && !floor.closed) {
+      floor.clear();
+    }
+    floor.closed = this.covered;
+    floor.update(delta);
+    document.body.dataset.card = floor.kind ?? "";
   }
 
   /** Spots anyone who turned or flipped since the last frame. */
@@ -321,7 +349,7 @@ export class GameScene extends Phaser.Scene {
     this.audio.play("turn", 0.8);
     this.juice.shake(0.35);
     this.juice.ring(x, y, 70, PALETTE.red);
-    this.banner.show(...person(id).turned);
+    this.banner.show(...person(id).turned, { rank: "alarm" });
   }
 
   /** What comes of waiting too long depends on who it is. */
@@ -352,7 +380,7 @@ export class GameScene extends Phaser.Scene {
       power: 1.2,
       spread: 2.4,
     });
-    this.juice.words(point.x, point.y + 34, `-${shortMoney(cost)}`, {
+    this.juice.words(point.x, point.y + 34, `-${tightMoney(cost)}`, {
       tint: PALETTE.red,
       scale: 1.6,
       ms: 2600,
@@ -378,7 +406,7 @@ export class GameScene extends Phaser.Scene {
           next && {
             title: `Mint ${next.name}`,
             price: shortMoney(next.price),
-            detail: `CLICK PAYS ${shortMoney(next.value)}`,
+            detail: `CLICK PAYS ${tightMoney(next.value)}`,
             progress: state.cash / next.price,
             ready: canAfford(state, next.price),
             frame: state.mintTier + 1,
@@ -436,7 +464,7 @@ export class GameScene extends Phaser.Scene {
         return {
           title: def.name,
           price: shortMoney(price),
-          detail: `+${rate(yieldOf(state, id))}`,
+          detail: `+${tightRate(yieldOf(state, id))}`,
           owned,
           progress: state.cash / price,
           ready: canAfford(state, price),
@@ -533,6 +561,8 @@ export class GameScene extends Phaser.Scene {
       this.curtain.place();
     }
     this.eraBar.place(spots.era);
+    const upright = height > width;
+    this.banner.place(upright ? spots.map.y + 40 : spots.cabinet.y + 4);
     this.shop.place(spots.tabs, spots.shop);
     this.dock.place(spots.dock);
     this.views.place(spots);
@@ -658,7 +688,8 @@ export class GameScene extends Phaser.Scene {
       inFront: excitement < 0.15 ? 1 : 0,
       target: this.cash.point,
     });
-    this.juice.words(x + (Math.random() - 0.5) * 76, y - 20, `+${shortMoney(perClick)}`, {
+    this.column = (this.column + 1) % COLUMNS.length;
+    this.juice.words(x + COLUMNS[this.column]!, y - 20, `+${tightMoney(perClick)}`, {
       tint: excitement > 0.75 ? PALETTE.gold : 0xff_ff_ff,
       scale: 1 + excitement * 0.35,
       rise: 74,
@@ -775,7 +806,7 @@ export class GameScene extends Phaser.Scene {
     this.audio.duck(LAUNCH_DELAY_MS + 2600);
     this.audio.speak("fire");
     this.trump.shout(LAUNCH_DELAY_MS + 1100);
-    this.banner.show("YOU'RE FIRED!", person(id).fired);
+    this.banner.show("YOU'RE FIRED!", person(id).fired, { now: true, lasts: FIRED_MS });
     this.juice.shake(0.4);
     this.time.delayedCall(LAUNCH_DELAY_MS, () => this.launch(id));
   }
@@ -801,7 +832,7 @@ export class GameScene extends Phaser.Scene {
       spread: 1.6,
       target: this.cash.point,
     });
-    this.juice.words(Math.max(at.x, 76), at.y - 24, `+${shortMoney(payout)}`, {
+    this.juice.words(Math.max(at.x, 76), at.y - 24, `+${tightMoney(payout)}`, {
       tint: PALETTE.green,
       scale: inTime ? 2 : 1.2,
       ms: 1900,
@@ -851,6 +882,7 @@ export class GameScene extends Phaser.Scene {
           tint: PALETTE.gold,
           ms: 1300,
           rise: 24,
+          as: "place",
         },
       );
       if (milestone) {
@@ -940,7 +972,7 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < bills && !taking; i++) {
       this.juice.deliver(at, this.cash.point, state.mintTier);
     }
-    this.juice.words(at.x, at.y - 22, `${taking ? "-" : "+"}${shortMoney(Math.abs(amount))}`, {
+    this.juice.words(at.x, at.y - 22, `${taking ? "-" : "+"}${tightMoney(Math.abs(amount))}`, {
       font: "label",
       tint: taking ? PALETTE.red : PALETTE.green,
       rise: 18,
@@ -966,7 +998,7 @@ export class GameScene extends Phaser.Scene {
       }
     }
     this.juice.deliver(spot.at, this.cash.point, this.session.state.mintTier);
-    this.juice.words(spot.at.x, spot.at.y - 4, `+${shortMoney(rent)}`, {
+    this.juice.words(spot.at.x, spot.at.y - 4, `+${tightMoney(rent)}`, {
       font: "label",
       tint: PALETTE.green,
       rise: 20,

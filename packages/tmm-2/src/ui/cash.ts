@@ -37,6 +37,11 @@ export class CashReadout {
       .setTint(PALETTE.forest);
   }
 
+  get bounds(): Rect {
+    const { x, y, width, height } = this.plaque;
+    return { x, y, width, height };
+  }
+
   get rateBounds(): Rect | null {
     return boundsOf(this.rate);
   }

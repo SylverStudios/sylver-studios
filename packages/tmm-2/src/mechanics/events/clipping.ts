@@ -3,6 +3,7 @@ import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import type { Tip } from "../../content/tips.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
+import type { Floor } from "../../ui/floor.ts";
 import { boundsOf } from "../../ui/tips.ts";
 import type { Episode, Quote } from "./episodes.ts";
 import { byline, dateline } from "./words.ts";
@@ -17,6 +18,7 @@ const GREY = 0x6b_5a_4a;
 /** A cutting from the papers: what he said about it, or what happened if he never did. */
 export class Clipping {
   private readonly scene: Phaser.Scene;
+  private readonly floor: Floor;
   private readonly root: Phaser.GameObjects.Container;
   private readonly paper: Phaser.GameObjects.Graphics;
   private readonly name: Phaser.GameObjects.BitmapText;
@@ -27,8 +29,13 @@ export class Clipping {
   private map: Rect = { x: 0, y: 0, width: 200, height: 150 };
   private shown: Episode | null = null;
 
-  constructor(scene: Phaser.Scene, claims: (pointer: Phaser.Input.Pointer) => boolean) {
+  constructor(
+    scene: Phaser.Scene,
+    floor: Floor,
+    claims: (pointer: Phaser.Input.Pointer) => boolean,
+  ) {
     this.scene = scene;
+    this.floor = floor;
     this.paper = scene.add.graphics();
     this.name = scene.add.bitmapText(PAD, 5, "label-plain", "").setTint(PALETTE.crimson);
     this.text = scene.add.bitmapText(PAD, TOP, "title-plain", "").setTint(PALETTE.ink);
@@ -42,8 +49,8 @@ export class Clipping {
     });
     this.root = scene.add
       .container(0, 0, [this.paper, this.name, this.text, this.source, this.more, this.zone])
-      // Over the dots and the rent of whatever it covers, so it draws its own.
-      .setDepth(DEPTH.words + 0.5)
+      // Over the dots of whatever it covers, so it draws its own.
+      .setDepth(DEPTH.card)
       .setVisible(false);
   }
 
@@ -63,6 +70,18 @@ export class Clipping {
 
   /** Goes at the foot of the map, or at the head of it if there is something to see below. */
   show(shown: Episode, quote: Quote | null, high: boolean, calm: boolean): void {
+    const letters = quote ? quote.text.length + 2 : shown.fact.length;
+    this.floor.ask({
+      kind: "clipping",
+      rank: "chatter",
+      lasts: Math.min(STAY.most, STAY.least + letters * STAY.perLetter),
+      show: () => this.open(shown, quote, high, calm),
+      hide: () => this.fold(),
+      bounds: () => this.zone.getBounds(),
+    });
+  }
+
+  private open(shown: Episode, quote: Quote | null, high: boolean, calm: boolean): void {
     this.shown = shown;
     const width = Math.min(WIDEST, this.map.width - 8);
     this.name.setText(shown.name.toUpperCase());
@@ -113,17 +132,19 @@ export class Clipping {
         ease: "Back.easeOut",
       });
     }
-    this.scene.tweens.add({
-      targets: this.root,
-      alpha: 0,
-      delay: Math.min(STAY.most, STAY.least + this.text.text.length * STAY.perLetter),
-      duration: 220,
-      onComplete: () => this.root.setVisible(false),
-    });
   }
 
   close(): void {
+    this.floor.done("clipping");
+  }
+
+  private fold(): void {
     this.scene.tweens.killTweensOf(this.root);
-    this.root.setVisible(false);
+    this.scene.tweens.add({
+      targets: this.root,
+      alpha: 0,
+      duration: 160,
+      onComplete: () => this.root.setVisible(false),
+    });
   }
 }

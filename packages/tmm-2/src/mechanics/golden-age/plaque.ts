@@ -3,6 +3,7 @@ import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
+import type { Floor } from "../../ui/floor.ts";
 import type { Deal } from "./model.ts";
 
 const WIDEST = 246;
@@ -20,6 +21,7 @@ interface Size {
 /** Goes up when his name does: what it is, what really happened, and whether it stayed. */
 export class Plaque {
   private readonly scene: Phaser.Scene;
+  private readonly floor: Floor;
   private readonly root: Phaser.GameObjects.Container;
   private readonly brass: Phaser.GameObjects.Graphics;
   private readonly heading: Phaser.GameObjects.BitmapText;
@@ -34,8 +36,9 @@ export class Plaque {
   private readonly zone: Phaser.GameObjects.Zone;
   private rect: Rect = { x: 0, y: 0, width: 200, height: 200 };
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, floor: Floor) {
     this.scene = scene;
+    this.floor = floor;
     const print = (font: "title" | "label", tint: number) =>
       scene.add.bitmapText(0, 0, font, "").setTint(tint);
     this.brass = scene.add.graphics();
@@ -67,7 +70,7 @@ export class Plaque {
         this.fate,
         this.zone,
       ])
-      .setDepth(DEPTH.banner + 1)
+      .setDepth(DEPTH.card)
       .setVisible(false);
   }
 
@@ -78,7 +81,18 @@ export class Plaque {
 
   /** `onFate` runs when what became of it lands on the picture. */
   show(deal: Deal, calm: boolean, onFate: (at: Point) => void): void {
-    this.dismiss();
+    this.floor.ask({
+      kind: "plaque",
+      rank: "deed",
+      lasts: STAY_MS,
+      show: () => this.open(deal, calm, onFate),
+      hide: () => this.close(),
+      bounds: () => this.zone.getBounds(),
+    });
+  }
+
+  private open(deal: Deal, calm: boolean, onFate: (at: Point) => void): void {
+    this.scene.tweens.killTweensOf([this.root, this.plate, this.fate]);
     const { width, height } = this.write(deal);
     const x = Math.round(this.rect.x + (this.rect.width - width) / 2);
     const y = Math.round(this.rect.y + (this.rect.height - height) / 2);
@@ -133,18 +147,20 @@ export class Plaque {
         });
       }
     }
-    this.scene.tweens.add({
-      targets: this.root,
-      alpha: 0,
-      delay: STAY_MS,
-      duration: 180,
-      onComplete: () => this.root.setVisible(false),
-    });
   }
 
   dismiss(): void {
+    this.floor.done("plaque");
+  }
+
+  private close(): void {
     this.scene.tweens.killTweensOf([this.root, this.plate, this.fate]);
-    this.root.setVisible(false);
+    this.scene.tweens.add({
+      targets: this.root,
+      alpha: 0,
+      duration: 160,
+      onComplete: () => this.root.setVisible(false),
+    });
   }
 
   /** Lays it out from its top left corner, and says how big it came out. */

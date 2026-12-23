@@ -4,6 +4,7 @@ import type { PersonDef, Quote } from "../economy/cabinet.ts";
 import { dated } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
+import type { Floor } from "./floor.ts";
 
 const WIDEST = 260;
 /** Time to notice it, and then to read it. */
@@ -12,6 +13,7 @@ const STAY = { least: 2600, perLetter: 42 };
 /** What he really said about somebody, or what really became of them, on a card that comes and goes by itself. It stays over his chest, clear of the map, where Heat puts its cases. */
 export class Verdict {
   private readonly scene: Phaser.Scene;
+  private readonly floor: Floor;
   private readonly root: Phaser.GameObjects.Container;
   private readonly card: Phaser.GameObjects.Rectangle;
   private readonly words: Phaser.GameObjects.BitmapText;
@@ -19,8 +21,9 @@ export class Verdict {
   private readonly heard = new Set<Quote>();
   private spot: Rect = { x: 0, y: 0, width: WIDEST, height: 0 };
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, floor: Floor) {
     this.scene = scene;
+    this.floor = floor;
     this.card = scene.add
       .rectangle(0, 0, 10, 10, PALETTE.velvet, 0.94)
       .setOrigin(0.5, 1)
@@ -31,7 +34,7 @@ export class Verdict {
     this.where = text(PALETTE.gold);
     this.root = scene.add
       .container(0, 0, [this.card, this.words, this.where])
-      .setDepth(DEPTH.banner + 1)
+      .setDepth(DEPTH.card)
       .setVisible(false);
   }
 
@@ -54,6 +57,17 @@ export class Verdict {
   }
 
   private write(text: string, where: string): void {
+    this.floor.ask({
+      kind: "verdict",
+      rank: "chatter",
+      lasts: STAY.least + text.length * STAY.perLetter,
+      show: () => this.open(text, where),
+      hide: () => this.close(),
+      bounds: () => this.card.getBounds(),
+    });
+  }
+
+  private open(text: string, where: string): void {
     const room = Math.min(WIDEST, this.spot.width - 24);
     this.words.setText(text).setMaxWidth(room);
     this.where.setText(where.toUpperCase()).setMaxWidth(room);
@@ -64,11 +78,14 @@ export class Verdict {
     this.scene.tweens.killTweensOf(this.root);
     this.root.setAlpha(0).setVisible(true);
     this.scene.tweens.add({ targets: this.root, alpha: 1, duration: 180 });
+  }
+
+  private close(): void {
+    this.scene.tweens.killTweensOf(this.root);
     this.scene.tweens.add({
       targets: this.root,
       alpha: 0,
-      delay: STAY.least + text.length * STAY.perLetter,
-      duration: 260,
+      duration: 160,
       onComplete: () => this.root.setVisible(false),
     });
   }
