@@ -1,6 +1,13 @@
 import { SITES } from "../content/sites.ts";
 import type { Site } from "../content/sites.ts";
-import { CLICK_SHARE, DENOMINATIONS, GILDED_BONUS, PROPERTIES, UPGRADES } from "./balance.ts";
+import {
+  ALL_THE_MONEY,
+  CLICK_SHARE,
+  DENOMINATIONS,
+  GILDED_BONUS,
+  PROPERTIES,
+  UPGRADES,
+} from "./balance.ts";
 import type { Denomination, PropertyDef, PropertyId } from "./balance.ts";
 import {
   AWAY_SECONDS,
@@ -437,14 +444,14 @@ export function propertyPrice(state: GameState, id: PropertyId): number {
 
 /** Tolerates float drift, so fifty pennies always buy a 50 cent tenement. */
 export function canAfford(state: GameState, price: number): boolean {
-  return state.cash + 1e-6 * Math.max(1, price) >= price;
+  return price <= ALL_THE_MONEY && state.cash + 1e-6 * Math.max(1, price) >= price;
 }
 
 export function earn(state: GameState, amount: number): GameState {
   return {
     ...state,
-    cash: Math.max(0, state.cash + amount),
-    lifetimeEarned: state.lifetimeEarned + Math.max(0, amount),
+    cash: Math.min(ALL_THE_MONEY, Math.max(0, state.cash + amount)),
+    lifetimeEarned: Math.min(ALL_THE_MONEY, state.lifetimeEarned + Math.max(0, amount)),
   };
 }
 

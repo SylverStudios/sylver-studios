@@ -25,6 +25,10 @@ const refit = (): void => {
 };
 window.addEventListener("resize", refit);
 window.addEventListener("orientationchange", refit);
-// A long press asks what something does, so the browser keeps its own menu to itself.
-window.addEventListener("contextmenu", (event) => event.preventDefault());
+// A long press asks what something does, so the browser keeps its own menu to itself. A save still has to be pasted somewhere.
+window.addEventListener("contextmenu", (event) => {
+  if (event.target !== document.querySelector("textarea")) {
+    event.preventDefault();
+  }
+});
 pine();
