@@ -3,10 +3,10 @@ import { CARELESS, mean, runs, SLOW } from "./pace.ts";
 
 /** Apart from the quicker players, so that both can be simulated at once. */
 describe("the first run of somebody who plays it badly", { timeout: 240_000 }, () => {
-  /** And for about 50 at the most. */
+  /** About what a finger on a phone takes, and inside the 45 minutes a first run may last. */
   it("still ends for a slow one who only looks at the shop now and then", () => {
     const all = runs(SLOW);
-    expect(mean(all.map(({ minutes }) => minutes))).toBeLessThan(52);
+    expect(mean(all.map(({ minutes }) => minutes))).toBeLessThan(45);
     expect(mean(all.map(({ dull }) => dull))).toBeLessThan(180);
   });
 
@@ -14,6 +14,6 @@ describe("the first run of somebody who plays it badly", { timeout: 240_000 }, (
   it("never strands a careless one who lets everybody flip", () => {
     const all = runs(CARELESS);
     expect(Math.max(...all.map(({ broke }) => broke))).toBeLessThan(320);
-    expect(mean(all.map(({ minutes }) => minutes))).toBeLessThan(110);
+    expect(mean(all.map(({ minutes }) => minutes))).toBeLessThan(90);
   });
 });

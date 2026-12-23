@@ -29,7 +29,7 @@ export const ERAS: ReadonlyArray<Era> = [
     id: "trust-fund-kid",
     name: "Trust-Fund Kid",
     years: "1968-1982",
-    signature: { name: "Trump Tower", note: "58 floors. You number them to 68.", price: 180_000 },
+    signature: { name: "Trump Tower", note: "58 floors. You number them to 68.", price: 140_000 },
   },
   {
     id: "casinos",
@@ -38,32 +38,32 @@ export const ERAS: ReadonlyArray<Era> = [
     signature: {
       name: "The Apprentice",
       note: "NBC needs a billionaire. You apply.",
-      price: 1.8e8,
+      price: 1.4e8,
     },
   },
   {
     id: "apprentice",
     name: "The Apprentice",
     years: "2004-2015",
-    signature: { name: "The Escalator", note: "One floor down. No way back up.", price: 1.2e11 },
+    signature: { name: "The Escalator", note: "One floor down. No way back up.", price: 9.2e10 },
   },
   {
     id: "first-term",
     name: "First Term",
     years: "2017-2021",
-    signature: { name: "2020 Election", note: "You lose it. You deny it.", price: 1.5e15 },
+    signature: { name: "2020 Election", note: "You lose it. You deny it.", price: 1.2e15 },
   },
   {
     id: "exile",
     name: "Mar-a-Lago Exile",
     years: "2021-2024",
-    signature: { name: "2024 Election", note: "You win this one, so it was fair.", price: 3.5e18 },
+    signature: { name: "2024 Election", note: "You win this one, so it was fair.", price: 2.7e18 },
   },
   {
     id: "second-term",
     name: "Second Term",
     years: "2025-2026",
-    signature: { name: "The Golden Age", note: "It begins right now.", price: 1.5e22 },
+    signature: { name: "The Golden Age", note: "It begins right now.", price: 1.2e22 },
   },
   { id: "golden-age", name: "The Golden Age", years: "Now", signature: null },
 ];
