@@ -163,13 +163,29 @@
       [data-shape="landscape"] .ruler {
         display: none;
       }
-      /* A loss is shown by the fight itself, so its card keeps off the lane. */
+      /* A loss is shown by the fight itself, so its card is one line along the very top. */
       [data-won="false"] .tally {
         display: none;
       }
-      [data-shape="landscape"] section[data-won="false"][data-screen="result"] {
+      [data-shape] section[data-won="false"][data-screen="result"] {
         justify-content: flex-start;
-        padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 16);
+        padding-top: env(safe-area-inset-top, 0);
+      }
+      [data-shape] section[data-won="false"][data-screen="result"] .card {
+        flex-flow: row wrap;
+        width: 100%;
+        justify-content: center;
+        gap: calc(var(--px) * 8);
+        padding: calc(var(--px) * 3);
+      }
+      [data-won="false"] .card h2 {
+        --k: 1;
+      }
+      [data-won="false"] .ruler {
+        display: none;
+      }
+      [data-won="false"] .card .main {
+        min-height: calc(var(--px) * 24);
       }
       .corner {
         position: absolute;
@@ -26846,9 +26862,11 @@ fn mainFragment(
               { offer: l, light: u } = t.phrase,
               d = u === `tank` && l?.beat === e.start && c.length > 0;
             if (c.length === 2 || d) {
-              let e = d ? 0.6 + 0.4 * Math.cos(t.beat * Math.PI * 2) : 1;
-              (n.rect(o - 3, i.w, 7, i.q - i.w, K_, s * e),
-                n.frame(o - 12, i.w - 12, 25, i.q - i.w + 24, K_, s * e));
+              let e = d ? 0.8 + 0.2 * Math.cos(t.beat * Math.PI * 2) : 1,
+                r = i.q - i.w;
+              (n.rect(o - 5, i.w, 11, r, K_, s * e),
+                n.frame(o - 12, i.w - 12, 25, r + 24, K_, s * e),
+                n.frame(o - 13, i.w - 13, 27, r + 26, K_, s * e));
             }
             let f = e.step4 === 3 && e.light !== `tank`;
             if (d || f) {
@@ -26873,8 +26891,9 @@ fn mainFragment(
           }
           #h({ beat: e, keys: t }, n) {
             let { rows: r, hitX: i } = this.#n.lane,
-              a = this.#i,
-              o = Math.round(1 + Math.cos(n * Math.PI * 2));
+              a = this.#i;
+            if (n > e + 0.5) return;
+            let o = Math.round(1 + Math.cos(n * Math.PI * 2));
             for (let n of t)
               for (let t of new Set([Math.max(i, this.#r(e)), i])) {
                 let e = 13 + o;
@@ -27072,13 +27091,13 @@ fn mainFragment(
                 m = p === null ? 0 : Math.min(1, p - t),
                 h = d?.keys.length === 2 ? $_[a === `w` ? `guard` : `attack`] : t1[a],
                 g = i[a],
-                _ = r?.keys.includes(a) && r.beat - t < 4;
-              if ((this.#r(g, { key: a, near: f, shut: m, color: h }), _)) {
+                _ = r?.keys.includes(a) && Math.abs(r.beat - t - 1.75) < 2.25;
+              if ((this.#i(g, { key: a, near: f, shut: m, color: h }), _)) {
                 let e = 0.5 + 0.5 * Math.cos(t * Math.PI * 2);
                 (s.frame(g.x - 2, g.y - 2, g.w + 4, g.h + 4, Q_, e),
                   s.frame(g.x - 1, g.y - 1, g.w + 2, g.h + 2, h, 1));
               }
-              this.#i(g, a);
+              this.#a(g, a);
               let v = Math.min(1, u.age / r0),
                 y = u.verdict === `shut` && v < 1 ? (Math.floor(u.age / 30) % 2) * 2 - 1 : 0,
                 b = g.y + g.h / 2 + (u.verdict === `shut` ? 0 : Math.round((1 - v) * 3)),
@@ -27087,10 +27106,34 @@ fn mainFragment(
                 ? s.image(V1(c[a]), g.x + g.w / 2 + y, b, { scale: 3, alpha: x })
                 : s.image(U1(a), g.x + g.w / 2 + y, b, { alpha: x });
             }
-            (s.rect(a.x, a.y, a.w, a.h, B_, 0.55),
+            (this.#r(e, t),
+              s.rect(a.x, a.y, a.w, a.h, B_, 0.55),
               s.image(V1(`pause`), a.x + a.w / 2, a.y + a.h / 2, { alpha: 0.8 }));
           }
-          #r({ x: e, y: t, w: n, h: r }, { near: i, shut: a, color: o }) {
+          #r(e, t) {
+            let { offer: n, light: r } = e.phrase,
+              i = e.bars.some(
+                ({ start: e, notes: t }) => e === n?.beat && t[0]?.state !== `upcoming`,
+              );
+            if (!n || r !== `tank` || i || t < n.beat - 4) return;
+            let a = this.#n,
+              { pads: o, controls: s } = this.#t,
+              { q: c, w: l } = o,
+              u = 0.65 + 0.35 * Math.cos(t * Math.PI * 2);
+            for (let e of [c, l])
+              (a.frame(e.x - 1, e.y - 1, e.w + 2, e.h + 2, K_, u),
+                a.frame(e.x + 1, e.y + 1, e.w - 2, e.h - 2, K_, u));
+            if (s === `keys`) {
+              a.image(V1(`signFill`), c.x + c.w - 1, c.y - 1, { tint: K_ });
+              return;
+            }
+            let d = l.x - c.x - c.w < 12;
+            for (let e of d ? [(c.x + c.w + l.x) / 2] : [c.x + c.w / 2, l.x + l.w / 2]) {
+              let t = d ? c.y + c.h / 2 : c.y + 12;
+              a.image(V1(`fill`), e, t, { scale: d ? 2 : 1, alpha: 0.5 + u / 2 });
+            }
+          }
+          #i({ x: e, y: t, w: n, h: r }, { near: i, shut: a, color: o }) {
             let s = this.#n,
               c = i >= 1 - xg.windows.early;
             if ((s.rect(e, t, n, r, V_, 0.88), a)) {
@@ -27105,7 +27148,7 @@ fn mainFragment(
               s.frame(e, t, n, r, o, c ? 1 : 0.5),
               c && s.frame(e + 1, t + 1, n - 2, r - 2, o));
           }
-          #i({ x: e, y: t, w: n, h: r }, i) {
+          #a({ x: e, y: t, w: n, h: r }, i) {
             let a = this.#n,
               { verdict: o, age: s } = this.#e[i],
               c = s / r0;
@@ -31450,12 +31493,13 @@ fn mainFragment(
             return;
           }
           let n = d.heard(t);
+          if (g !== `play`) return;
           if (k !== null) {
             h.touch(e);
             return;
           }
           let r = D !== null && n < D - xg.windows.early;
-          g === `play` && !E && (r ? h.touch(e) : le(e, n));
+          E || (r ? h.touch(e) : le(e, n));
         }
         function de(e) {
           let { crash: t, start: n } = e.phrase,

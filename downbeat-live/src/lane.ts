@@ -265,9 +265,11 @@ export class Lane {
     const { offer, light } = view.phrase;
     const offered = light === "tank" && offer?.beat === bar.start && pair.length > 0;
     if (pair.length === 2 || offered) {
-      const blink = offered ? 0.6 + 0.4 * Math.cos(view.beat * Math.PI * 2) : 1;
-      paint.rect(at - 3, rows.w, 7, rows.q - rows.w, LIGHT, alpha * blink);
-      paint.frame(at - 12, rows.w - 12, 25, rows.q - rows.w + 24, LIGHT, alpha * blink);
+      const blink = offered ? 0.8 + 0.2 * Math.cos(view.beat * Math.PI * 2) : 1;
+      const tall = rows.q - rows.w;
+      paint.rect(at - 5, rows.w, 11, tall, LIGHT, alpha * blink);
+      paint.frame(at - 12, rows.w - 12, 25, tall + 24, LIGHT, alpha * blink);
+      paint.frame(at - 13, rows.w - 13, 27, tall + 26, LIGHT, alpha * blink);
     }
     const partner = bar.step4 === 3 && bar.light !== "tank";
     if (offered || partner) {
@@ -302,6 +304,9 @@ export class Lane {
   #point({ beat, keys }: Coach, now: number) {
     const { rows, hitX } = this.#layout.lane;
     const paint = this.#painter;
+    if (now > beat + 0.5) {
+      return;
+    }
     const grow = Math.round(1 + Math.cos(now * Math.PI * 2));
     for (const key of keys) {
       for (const x of new Set([Math.max(hitX, this.#at(beat)), hitX])) {

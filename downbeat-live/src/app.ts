@@ -368,12 +368,15 @@ export async function createApp(canvas: HTMLCanvasElement) {
       return;
     }
     const beat = transport.heard(at);
+    if (screen !== "play") {
+      return;
+    }
     if (ended !== null) {
       pads.touch(key);
       return;
     }
     const rolling = resumeAt !== null && beat < resumeAt - RULES.windows.early;
-    if (screen === "play" && !manual) {
+    if (!manual) {
       if (rolling) {
         pads.touch(key);
       } else {

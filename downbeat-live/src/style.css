@@ -152,13 +152,29 @@ section[data-screen="result"] {
 [data-shape="landscape"] .ruler {
   display: none;
 }
-/* A loss is shown by the fight itself, so its card keeps off the lane. */
+/* A loss is shown by the fight itself, so its card is one line along the very top. */
 [data-won="false"] .tally {
   display: none;
 }
-[data-shape="landscape"] section[data-won="false"][data-screen="result"] {
+[data-shape] section[data-won="false"][data-screen="result"] {
   justify-content: flex-start;
-  padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 16);
+  padding-top: env(safe-area-inset-top, 0);
+}
+[data-shape] section[data-won="false"][data-screen="result"] .card {
+  flex-flow: row wrap;
+  width: 100%;
+  justify-content: center;
+  gap: calc(var(--px) * 8);
+  padding: calc(var(--px) * 3);
+}
+[data-won="false"] .card h2 {
+  --k: 1;
+}
+[data-won="false"] .ruler {
+  display: none;
+}
+[data-won="false"] .card .main {
+  min-height: calc(var(--px) * 24);
 }
 .corner {
   position: absolute;

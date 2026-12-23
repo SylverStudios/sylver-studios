@@ -5,7 +5,7 @@ import type { Verdict } from "./feedback.ts";
 import type { Coach } from "./lane.ts";
 import type { Painter } from "./painter.ts";
 import { iconTexture, keyTexture } from "./plates.ts";
-import { HAND_COLOR, HAZE, INK, MODE_COLOR, NIGHT, PICTURES, WHITE } from "./theme.ts";
+import { HAND_COLOR, HAZE, INK, LIGHT, MODE_COLOR, NIGHT, PICTURES, WHITE } from "./theme.ts";
 
 const KEYS: Array<Key> = ["q", "w"];
 const FLASH_MS = 240;
@@ -84,7 +84,7 @@ export class Pads {
       const lead = next?.keys.length === 2;
       const color = lead ? MODE_COLOR[key === "w" ? "guard" : "attack"] : HAND_COLOR[key];
       const pad = pads[key];
-      const wanted = coach?.keys.includes(key) && coach.beat - beat < 4;
+      const wanted = coach?.keys.includes(key) && Math.abs(coach.beat - beat - 1.75) < 2.25;
       this.#face(pad, { key, near, shut, color });
       if (wanted) {
         const glow = 0.5 + 0.5 * Math.cos(beat * Math.PI * 2);
@@ -106,8 +106,38 @@ export class Pads {
         paint.image(keyTexture(key), pad.x + pad.w / 2 + jolt, middle, { alpha });
       }
     }
+    this.#together(view, beat);
     paint.rect(pause.x, pause.y, pause.w, pause.h, INK, 0.55);
     paint.image(iconTexture("pause"), pause.x + pause.w / 2, pause.y + pause.h / 2, { alpha: 0.8 });
+  }
+
+  /** Both pads at once: one frame around the two and a bolt between them, for the bar before. */
+  #together(view: View, beat: number) {
+    const { offer, light } = view.phrase;
+    const taken = view.bars.some(
+      ({ start, notes }) => start === offer?.beat && notes[0]?.state !== "upcoming",
+    );
+    if (!offer || light !== "tank" || taken || beat < offer.beat - 4) {
+      return;
+    }
+    const paint = this.#painter;
+    const { pads, controls } = this.#layout;
+    const { q, w } = pads;
+    const alpha = 0.65 + 0.35 * Math.cos(beat * Math.PI * 2);
+    for (const pad of [q, w]) {
+      paint.frame(pad.x - 1, pad.y - 1, pad.w + 2, pad.h + 2, LIGHT, alpha);
+      paint.frame(pad.x + 1, pad.y + 1, pad.w - 2, pad.h - 2, LIGHT, alpha);
+    }
+    if (controls === "keys") {
+      paint.image(iconTexture("signFill"), q.x + q.w - 1, q.y - 1, { tint: LIGHT });
+      return;
+    }
+    // Side by side the bolt sits in the gap. In wide view each pad carries its own.
+    const near = w.x - q.x - q.w < 12;
+    for (const x of near ? [(q.x + q.w + w.x) / 2] : [q.x + q.w / 2, w.x + w.w / 2]) {
+      const y = near ? q.y + q.h / 2 : q.y + 12;
+      paint.image(iconTexture("fill"), x, y, { scale: near ? 2 : 1, alpha: 0.5 + alpha / 2 });
+    }
   }
 
   #face(
