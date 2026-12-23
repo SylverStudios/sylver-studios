@@ -6,7 +6,10 @@
     "hint": "Take money out of the trust fund 295 times.",
     "fact": "Fred set up 295 income streams for Donald, who was a millionaire by age 8.",
     "date": "2018-10-02",
-    "sources": ["https://en.wikipedia.org/wiki/Fred_Trump"],
+    "sources": [
+      "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
+      "https://www.usatoday.com/story/news/politics/2018/10/03/trump-taxes-new-york-times-report-what-know/1508749002/"
+    ],
     "art": "person-fred-trump"
   },
   {
@@ -16,7 +19,10 @@
     "hint": "Look up how well you are doing.",
     "fact": "A 1973 profile had him first in his class at Wharton. The 1968 graduation program does not list him with honors of any kind.",
     "date": "1968",
-    "sources": ["https://en.wikipedia.org/wiki/False_or_misleading_statements_by_Donald_Trump"],
+    "sources": [
+      "https://www.nytimes.com/2015/09/29/business/dealbook/decades-old-questions-over-trumps-wealth-and-education.html",
+      "https://www.snopes.com/news/2026/04/26/trump-364th-college-class/"
+    ],
     "art": "events/tv"
   },
   {
@@ -26,7 +32,10 @@
     "hint": "Hire Roy Cohn.",
     "fact": "Roy Cohn countersued the government for $100 million. The countersuit failed.",
     "date": "1973",
-    "sources": ["https://en.wikipedia.org/wiki/Roy_Cohn"],
+    "sources": [
+      "https://www.nytimes.com/1973/12/13/archives/realty-company-asks-100million-bias-damages-no-names-or-addresses.html",
+      "https://clearinghouse.net/case/15342/"
+    ],
     "art": "person-roy-cohn"
   },
   {
@@ -37,7 +46,8 @@
     "fact": "Fred picked loose nails up off his building sites and had workers reuse them.",
     "date": "2016-07-16",
     "sources": [
-      "https://www.bostonglobe.com/news/politics/2016/07/16/donald-trump-ambition-and-taste-for-glitz-drove-him-surpass-his-own-father-considerable-success/w9GNiWpAsqzbTSsgkhVBhJ/story.html"
+      "https://www.bostonglobe.com/news/politics/2016/07/16/donald-trump-ambition-and-taste-for-glitz-drove-him-surpass-his-own-father-considerable-success/w9GNiWpAsqzbTSsgkhVBhJ/story.html",
+      "https://www.city-journal.org/article/fred-trump-middle-class-hero"
     ],
     "art": "tenement-shop"
   },
@@ -46,9 +56,12 @@
     "era": "trust-fund-kid",
     "name": "A Small Loan",
     "hint": "Let Father help you in fifteen different ways.",
-    "fact": "His father's loans to him came to over $60.7 million, largely never repaid.",
+    "fact": "His father's loans to him came to at least $60.7 million. Much of it was never repaid.",
     "date": "2018-10-02",
-    "sources": ["https://en.wikipedia.org/wiki/Fred_Trump"],
+    "sources": [
+      "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
+      "https://www.nytimes.com/2018/10/02/us/politics/donald-trump-wealth-fred-trump.html"
+    ],
     "art": "achievements/loan"
   },
   {
@@ -56,9 +69,12 @@
     "era": "trust-fund-kid",
     "name": "John Barron, Spokesman",
     "hint": "Leave your spokesman in the job until he talks.",
-    "fact": "Through the 1980s he rang reporters pretending to be his own spokesman, John Barron. He stopped after having to admit it in court.",
+    "fact": "Through the 1980s he rang reporters pretending to be his own spokesman, John Barron. He dropped the name after admitting it in court.",
     "date": "1990",
-    "sources": ["https://en.wikipedia.org/wiki/Pseudonyms_used_by_Donald_Trump"],
+    "sources": [
+      "https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/",
+      "https://fortune.com/2016/05/18/donald-trump-fake-names/"
+    ],
     "art": "person-john-barron"
   },
   {
@@ -66,9 +82,12 @@
     "era": "trust-fund-kid",
     "name": "Thanks, New York",
     "hint": "Buy the Grand Hyatt.",
-    "fact": "With a city tax break, Trump and Hyatt spent $100 million rebuilding an old hotel. Critics put the cost of the break to the city at $4 million a year.",
-    "date": "1980",
-    "sources": ["https://en.wikipedia.org/wiki/Grand_Hyatt_New_York"],
+    "fact": "With a city tax break, Trump and Hyatt spent $100 million rebuilding an old hotel. The city put the cost of the break at $4 million a year. It was more.",
+    "date": "1980-09-25",
+    "sources": [
+      "https://www.upi.com/Archives/1980/09/26/Mayor-Edward-Koch-says-developer-Donald-Trump-took-a/7817338788800/",
+      "https://www.nytimes.com/2016/09/18/nyregion/donald-trump-tax-breaks-real-estate.html"
+    ],
     "art": "grand-hyatt-shop"
   },
   {
@@ -88,10 +107,11 @@
     "era": "trust-fund-kid",
     "name": "Without Artistic Merit",
     "hint": "Put up Trump Tower.",
-    "fact": "He promised a department store's sculptures to the Metropolitan Museum, then had them destroyed. His company called them \"without artistic merit\".",
-    "date": "1980-11",
+    "fact": "He promised a department store's sculptures to the Metropolitan Museum, then had them destroyed. His spokesman John Baron, who was him, said appraisers found them \"without artistic merit\".",
+    "date": "1980-06-06",
     "sources": [
-      "https://en.wikipedia.org/wiki/Trump_Tower",
+      "https://www.nytimes.com/1980/06/06/archives/developer-scraps-bonwit-sculptures-builder-orders-bonwit-art-deco.html",
+      "https://www.townandcountrymag.com/leisure/arts-and-culture/a12030857/donald-trump-bonwit-teller/",
       "https://web.archive.org/web/20150907210338/http:/www.nytimes.com/2014/10/05/realestate/fifth-avenue-bonwit-teller-opulence-lost.html"
     ],
     "art": "golden-age/granite"
@@ -103,7 +123,10 @@
     "hint": "Make $1 million in the first eight minutes of a run.",
     "fact": "By the New York Times's count he was a millionaire at eight.",
     "date": "1954",
-    "sources": ["https://en.wikipedia.org/wiki/Fred_Trump"],
+    "sources": [
+      "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
+      "https://www.usatoday.com/story/news/politics/2018/10/03/trump-taxes-new-york-times-report-what-know/1508749002/"
+    ],
     "art": "events/home-alone"
   },
   {
@@ -113,7 +136,10 @@
     "hint": "Buy a casino.",
     "fact": "The Taj Mahal opened on April 2, 1990 with 120,000 square feet of gaming space and billed itself as the eighth wonder of the world.",
     "date": "1990-04-02",
-    "sources": ["https://en.wikipedia.org/wiki/Hard_Rock_Hotel_&_Casino_Atlantic_City"],
+    "sources": [
+      "https://www.latimes.com/archives/la-xpm-1990-04-03-mn-740-story.html",
+      "https://abcnews.com/US/trumps-taj-mahal-casino-8th-world-closure-years/story?id=42762369"
+    ],
     "art": "casino-shop"
   },
   {
@@ -124,7 +150,8 @@
     "fact": "In the Trump Shuttle's third month a jet landed in Boston on its nose.",
     "date": "1989-08-10",
     "sources": [
-      "https://www.washingtonpost.com/archive/politics/1989/08/11/disabled-jet-lands-safely-in-boston/b6ea3eb5-8061-4553-b7d7-05b7c413be7c/"
+      "https://www.washingtonpost.com/archive/politics/1989/08/11/disabled-jet-lands-safely-in-boston/b6ea3eb5-8061-4553-b7d7-05b7c413be7c/",
+      "https://www.latimes.com/archives/la-xpm-1989-08-12-mn-226-story.html"
     ],
     "art": "shuttle-shop"
   },
@@ -133,10 +160,11 @@
     "era": "casinos",
     "name": "Thirteen Cents",
     "hint": "Cash a very small check.",
-    "fact": "In 1990 Spy magazine posted rich people a check for $1.11 to see who would bother. Those who cashed it got one for 64 cents, then one for 13 cents. Two men cashed that: Donald Trump and an arms dealer.",
+    "fact": "Spy magazine posted rich people a check for $1.11 to see who would bother. Those who cashed it got one for 64 cents, then one for 13 cents. Two men cashed that: Donald Trump and an arms dealer.",
     "date": "1990-06-06",
     "sources": [
-      "https://www.deseret.com/1990/6/6/18865093/trump-khashoggi-tie-for-honors-as-america-s-cheapest-zillionaires/"
+      "https://www.deseret.com/1990/6/6/18865093/trump-khashoggi-tie-for-honors-as-america-s-cheapest-zillionaires/",
+      "https://spymagazine.substack.com/p/who-is-americas-cheapest-zillionaire"
     ],
     "art": "achievements/penny"
   },
@@ -147,7 +175,10 @@
     "hint": "Own 58 of one thing. Number them to 68.",
     "fact": "Trump Tower has 58 floors. The top one is numbered 68.",
     "date": "1983",
-    "sources": ["https://en.wikipedia.org/wiki/Trump_Tower"],
+    "sources": [
+      "https://www.businessinsider.com/trump-tower-is-not-as-tall-as-trump-says-2016-10",
+      "https://www.townandcountrymag.com/society/politics/a12015156/trump-tower-new-york-facts/"
+    ],
     "art": "events/sixty-eight"
   },
   {
@@ -157,7 +188,10 @@
     "hint": "Go bankrupt.",
     "fact": "A casino owner bet him $1 million on a game. He declined: \"It's always possible to lose, even for someone who's used to winning.\"",
     "date": "1989-03",
-    "sources": ["https://en.wikipedia.org/wiki/Trump:_The_Game"],
+    "sources": [
+      "https://www.latimes.com/archives/la-xpm-1989-03-07-fi-348-story.html",
+      "https://www.poker.org/latest-news/before-the-presidency-trump-ducked-a-1m-bet-from-a-wsop-bracelet-winner-aJNZH0w7h1pP/"
+    ],
     "art": "heat/hush-money"
   },
   {
@@ -165,9 +199,11 @@
     "era": "casinos",
     "name": "The Analyst Was Right",
     "hint": "Buy a casino, and be bankrupt within the minute.",
-    "fact": "The analyst who said the Taj Mahal could not pay its way lost his job for it, sued, and was awarded $750,000.",
-    "date": "1990",
+    "fact": "The analyst who said the Taj Mahal could not pay its way lost his job for it. An arbitration panel awarded him $750,000.",
+    "date": "1991-03",
     "sources": [
+      "https://www.politico.com/magazine/story/2016/04/donald-trump-marvin-roffman-casino-lawsuit-213855",
+      "https://www.mcall.com/1991/03/17/with-award-trump-critic-feels-vindicated-for-himself-industry/",
       "https://abcnews.com/US/trumps-taj-mahal-casino-8th-world-closure-years/story?id=42762369"
     ],
     "art": "golden-age/nowhere-casino",
@@ -180,7 +216,10 @@
     "hint": "Go bankrupt as often as he did.",
     "fact": "Six business bankruptcies: the Taj Mahal in 1991; the Castle, the Plaza casino and the Plaza Hotel in 1992; and the casino company in 2004 and 2009.",
     "date": "2016-06-24",
-    "sources": ["https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376"],
+    "sources": [
+      "https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376",
+      "https://politifact.com/factchecks/2024/sep/20/kamala-harris/kamala-harris-exaggerates-scale-of-donald-trumps-i/"
+    ],
     "art": "golden-age/derangement-bill"
   },
   {
@@ -191,6 +230,7 @@
     "fact": "Producers scouting Trump Tower noticed the stench first: \"a musty carpet odor that followed them like an invisible cloud\".",
     "date": "2003",
     "sources": [
+      "https://www.nytimes.com/2024/09/14/business/donald-trump-apprentice.html",
       "https://www.huffpost.com/entry/donald-trump-apprentice-producers-tell-all_n_66e80166e4b0da0e85161719"
     ],
     "art": "events/camera"
@@ -200,9 +240,13 @@
     "era": "apprentice",
     "name": "Not His Building",
     "hint": "Rent somebody your name.",
-    "fact": "All 462 units of the Trump tower in Waikiki sold in one day for $700 million. He had rented them the name.",
-    "date": "2006-11-10",
-    "sources": ["https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Honolulu)"],
+    "fact": "All 464 units of the Trump tower in Waikiki sold in one day for $700 million. He had rented them the name.",
+    "date": "2006-11-09",
+    "sources": [
+      "https://www.deseret.com/2006/11/12/19985160/buyers-snap-up-suites-in-single-day-at-waikiki-trump-hotel/",
+      "https://the.honoluluadvertiser.com/article/2006/Nov/11/bz/FP611110339.html",
+      "https://www.bloomberg.com/news/articles/2023-11-10/hawaii-luxury-hotel-reaches-buyout-deal-to-ditch-trump-brand"
+    ],
     "art": "licensed-shop"
   },
   {
@@ -210,9 +254,13 @@
     "era": "apprentice",
     "name": "Goat Farmer",
     "hint": "Buy a golf course.",
-    "fact": "A small herd of goats helps part of his Bedminster golf course qualify as farmland for tax.",
-    "date": "2016",
-    "sources": ["https://en.wikipedia.org/wiki/Trump_National_Golf_Club_Bedminster"],
+    "fact": "For years a dozen goats helped part of his Bedminster golf course count as farmland for tax. The goats have gone. The tax break has not.",
+    "date": "2025-07",
+    "sources": [
+      "https://www.ft.com/stream/866e7e9a-2795-440a-9313-f395e89ebc09",
+      "https://www.forbes.com/sites/brettknight/2026/06/17/inside-donald-trumps-billion-dollar-golf-empire/",
+      "https://www.nj.com/politics/2016/04/have_goats_given_donald_trump_a_tax_break_in_nj.html"
+    ],
     "art": "golf-shop"
   },
   {
@@ -222,7 +270,10 @@
     "hint": "Put up a very big sign.",
     "fact": "When the loan on his Chicago tower came due he called the financial crisis \"force majeure\" and sued the bank he owed.",
     "date": "2008-11",
-    "sources": ["https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Chicago)"],
+    "sources": [
+      "https://www.theguardian.com/business/2017/feb/16/how-donald-trump-became-deutsche-bank-biggest-headache",
+      "https://www.wsj.com/articles/SB122610459432510207"
+    ],
     "art": "chicago-shop"
   },
   {
@@ -232,7 +283,10 @@
     "hint": "Launch the steaks.",
     "fact": "\"We literally sold almost no steaks,\" said the head of the shop that sold Trump Steaks.",
     "date": "2007",
-    "sources": ["https://en.wikipedia.org/wiki/Trump_Steaks"],
+    "sources": [
+      "https://archive.thinkprogress.org/a-definitive-history-of-trump-steaks-e0e6fc31b689/",
+      "https://www.cnbc.com/2016/03/09/trumps-product-claims-more-sizzle-than-steak.html"
+    ],
     "art": "grift/trump-steaks"
   },
   {
@@ -241,9 +295,11 @@
     "name": "Not an Orangutan",
     "hint": "Answer a question about your father.",
     "fact": "A comedian offered $5 million if he could prove his father was not an orangutan. He sent his birth certificate and sued for the money. Eight weeks later he dropped it.",
-    "date": "2013-04-02",
+    "date": "2013-03-29",
     "sources": [
-      "https://www.reuters.com/article/lifestyle/trump-withdraws-orangutan-lawsuit-against-comic-bill-maher-idUSBRE9310PL/"
+      "https://www.reuters.com/article/lifestyle/trump-withdraws-orangutan-lawsuit-against-comic-bill-maher-idUSBRE9310PL/",
+      "https://deadline.com/2013/04/donald-trump-pulls-plug-on-5m-bill-maher-lawsuit-465394/",
+      "https://www.politico.com/story/2013/04/donald-trump-bill-maher-lawsuit-089530"
     ],
     "art": "events/orangutan"
   },
@@ -267,7 +323,8 @@
     "fact": "For his campaign launch a casting company offered actors $50 each to wear T-shirts, carry signs and cheer.",
     "date": "2015-06-12",
     "sources": [
-      "https://www.hollywoodreporter.com/news/politics-news/donald-trump-campaign-offered-actors-803161/"
+      "https://www.hollywoodreporter.com/news/politics-news/donald-trump-campaign-offered-actors-803161/",
+      "https://www.fec.gov/files/legal/murs/6961/17044405316.pdf"
     ],
     "art": "rally-shop"
   },
@@ -278,7 +335,10 @@
     "hint": "Build some wall.",
     "fact": "He called his border wall \"virtually impenetrable\". Smugglers sawed through it with cheap power tools.",
     "date": "2019",
-    "sources": ["https://en.wikipedia.org/wiki/Mexico–United_States_border_wall"],
+    "sources": [
+      "https://nypost.com/2019/11/03/trumps-virtually-impenetrable-new-wall-getting-breached-by-cordless-power-tools-report/",
+      "https://www.vox.com/policy-and-politics/2019/11/2/20945336/trump-border-wall-smugglers-saw-us-mexico"
+    ],
     "art": "wall-shop"
   },
   {
@@ -288,7 +348,10 @@
     "hint": "Buy the D.C. hotel.",
     "fact": "He leased the Old Post Office from the federal government for 60 years at $250,000 a month, then became his own landlord.",
     "date": "2013",
-    "sources": ["https://en.wikipedia.org/wiki/Waldorf_Astoria_Washington_DC"],
+    "sources": [
+      "https://www.govinfo.gov/content/pkg/CHRG-116hhrg41130/html/CHRG-116hhrg41130.htm",
+      "https://www.gsa.gov/about-gsa/newsroom/congressional-testimony/landlord-and-tenant-the-trump-administrations-oversight-of-the-trump-international-hotel-lease-09252019"
+    ],
     "art": "dc-hotel-shop"
   },
   {
@@ -296,9 +359,12 @@
     "era": "first-term",
     "name": "Covfefe",
     "hint": "Post between midnight and 5 a.m., by your own clock.",
-    "fact": "At 12:06 a.m. on May 31, 2017 he posted an unfinished sentence and went to bed. It stayed up for six hours. His press secretary said he and \"a small group of people know exactly what he meant.\"",
+    "fact": "At 12:06 a.m. on May 31, 2017 he posted an unfinished sentence and went to bed. It stayed up for nearly six hours. His press secretary said he and \"a small group of people know exactly what he meant.\"",
     "date": "2017-05-31",
-    "sources": ["https://en.wikipedia.org/wiki/Covfefe"],
+    "sources": [
+      "https://abcnews.com/US/trumps-covfefe-heard-round-world/story?id=47739450",
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-covfefe-tweet-sean-spicer-president-small-group-explanation-a7766141.html"
+    ],
     "art": "posting/avatar"
   },
   {
@@ -308,7 +374,10 @@
     "hint": "Fire somebody during a posting frenzy.",
     "fact": "His Secretary of State, Rex Tillerson, learned from a tweet that he had been fired.",
     "date": "2018-03-13",
-    "sources": ["https://en.wikipedia.org/wiki/Rex_Tillerson"],
+    "sources": [
+      "https://www.cnbc.com/2018/03/13/tillerson-learned-he-was-fired-from-trumps-tweet.html",
+      "https://abcnews.com/Politics/hours-fired-emotional-tillerson-tells-side-story/story?id=53715748"
+    ],
     "art": "grift/trump-phone",
     "hidden": true
   },
@@ -317,11 +386,11 @@
     "era": "first-term",
     "name": "One Scaramucci",
     "hint": "Lose Anthony Scaramucci.",
-    "fact": "Anthony Scaramucci was dismissed ten days after his appointment. Trump always says eleven.",
+    "fact": "Anthony Scaramucci was dismissed ten days after his appointment. Trump says eleven.",
     "date": "2017-07-31",
     "sources": [
-      "https://en.wikipedia.org/wiki/Anthony_Scaramucci",
-      "https://twitter.com/realDonaldTrump/status/1160382091592384513"
+      "https://twitter.com/realDonaldTrump/status/1160382091592384513",
+      "https://www.bbc.com/news/world-us-canada-40684697"
     ],
     "art": "person-anthony-scaramucci"
   },
@@ -332,7 +401,10 @@
     "hint": "Get impeached.",
     "fact": "The House impeached him on December 18, 2019. The Senate acquitted him on February 5, 2020, with 48 voting guilty on the first article.",
     "date": "2019-12-18",
-    "sources": ["https://en.wikipedia.org/wiki/First_impeachment_of_Donald_Trump"],
+    "sources": [
+      "https://www.nytimes.com/2019/12/18/us/politics/trump-impeached.html",
+      "https://rollcall.com/2020/02/05/senate-votes-to-acquit-trump-on-both-impeachment-charges/"
+    ],
     "art": "heat/impeachment-1"
   },
   {
@@ -342,7 +414,10 @@
     "hint": "Shout a case down with FAKE NEWS.",
     "fact": "The Mueller report said it did not exonerate him. He announced total exoneration.",
     "date": "2019-03-24",
-    "sources": ["https://en.wikipedia.org/wiki/Mueller_report"],
+    "sources": [
+      "https://apnews.com/article/north-america-donald-trump-russia-robert-mueller-politics-6d63e85b34dd44789ee27de4c3d61752",
+      "https://www.cbsnews.com/news/mueller-report-trump-calls-report-complete-and-total-exoneration-illegal-takedown-that-failed-today-2019-03-24/"
+    ],
     "art": "grift/truth-social"
   },
   {
@@ -351,8 +426,11 @@
     "name": "Graduate",
     "hint": "Settle the university case, or lose it.",
     "fact": "He settled three Trump University lawsuits for $25 million ten days after winning the election, having repeatedly insisted he would not settle.",
-    "date": "2016-11",
-    "sources": ["https://en.wikipedia.org/wiki/Trump_University"],
+    "date": "2016-11-18",
+    "sources": [
+      "https://www.cnn.com/2016/11/18/news/trump-university-settlement",
+      "https://www.politico.com/blogs/donald-trump-administration/2016/11/trump-claims-he-settled-fraud-case-because-he-was-too-busy-231662"
+    ],
     "art": "grift/trump-university"
   },
   {
@@ -364,7 +442,7 @@
     "date": "2016-07-13",
     "sources": [
       "https://www.democracynow.org/2016/7/13/headlines/donald_trump_has_sued_or_been_sued_3_500_times_since_1970",
-      "https://en.wikipedia.org/wiki/Personal_and_business_legal_affairs_of_Donald_Trump"
+      "https://www.usatoday.com/story/news/politics/onpolitics/2016/07/07/new-usa-today-interactive-database-shows-trump-lawsuits-surpass-4000/86809010/"
     ],
     "art": "events/served"
   },
@@ -378,7 +456,9 @@
     "sources": [
       "https://www.vox.com/2019/1/15/18183480/trump-hamberders-clemson-football",
       "https://www.nbcnews.com/politics/2024-election/trump-tries-troll-harris-serving-french-fries-mcdonalds-rcna176294",
-      "https://twitter.com/realDonaldTrump/status/1085159285208858624"
+      "https://twitter.com/realDonaldTrump/status/1085159285208858624",
+      "https://www.reuters.com/article/us-usa-shutdown-trump-burgers/burgers-by-candlelight-trump-lays-out-fast-food-for-college-football-champs-idUSKCN1P900X/",
+      "https://www.latimes.com/sports/sportsnow/la-sp-trump-fast-food-20190114-story.html"
     ],
     "art": "events/hamberders"
   },
@@ -387,11 +467,12 @@
     "era": "first-term",
     "name": "The Fall Guy",
     "hint": "Stand by your accountant. He will stand by you.",
-    "fact": "Allen Weisselberg went to jail twice, for tax fraud in 2023 and for perjury in 2024. Prosecutors went after him because he would not turn on Trump.",
+    "fact": "Allen Weisselberg went to jail twice, for tax fraud in 2023 and for perjury in 2024. Prosecutors pressed him to turn on Trump. He would not.",
     "date": "2024-04-10",
     "sources": [
       "https://apnews.com/article/weisselberg-trump-perjury-new-york-b76cde56c6cb983ab8789f95d5a0c6c0",
-      "https://www.nytimes.com/2024/04/10/nyregion/allen-weisselberg-sentenced-trump.html"
+      "https://www.nytimes.com/2024/04/10/nyregion/allen-weisselberg-sentenced-trump.html",
+      "https://www.nytimes.com/2024/03/04/nyregion/weisselberg-guilty-trump-business.html"
     ],
     "art": "person-allen-weisselberg"
   },
@@ -404,7 +485,9 @@
     "date": "2026-11-24",
     "sources": [
       "https://www.newsweek.com/rudy-giuliani-blasts-trump-campaign-over-failure-pay-him-1868566",
-      "https://www.reuters.com/world/us/trump-awards-rudy-giuliani-medal-freedom-2026-11-24/"
+      "https://www.reuters.com/world/us/trump-awards-rudy-giuliani-medal-freedom-2026-11-24/",
+      "https://apnews.com/article/trump-medal-freedom-giuliani-976fc5b276e6e590c2d28e82a81a6e63",
+      "https://www.politico.com/news/2024/07/12/rudy-giuliani-bankruptcy-case-dismissed-00167885"
     ],
     "art": "person-rudy-giuliani"
   },
@@ -415,7 +498,10 @@
     "hint": "Lose an election.",
     "fact": "His lawyers held their election press conference at a landscaping firm called Four Seasons, on the same block as a sex shop and across from a crematorium.",
     "date": "2020-11-07",
-    "sources": ["https://en.wikipedia.org/wiki/Four_Seasons_Total_Landscaping_press_conference"],
+    "sources": [
+      "https://www.inquirer.com/news/philadelphia/trump-four-seasons-total-landscaping-what-happened-20201201.html",
+      "https://www.theguardian.com/us-news/2020/nov/08/the-other-four-seasons-trump-team-holds-press-conference-at-suburban-garden-centre"
+    ],
     "art": "golden-age/every-highway"
   },
   {
@@ -423,11 +509,11 @@
     "era": "exile",
     "name": "Boxes on the Stage",
     "hint": "Buy Mar-a-Lago.",
-    "fact": "Boxes of government documents were kept in his bathroom, his shower, his bedroom, and on the stage of his ballroom.",
+    "fact": "The indictment says boxes of government documents were kept in his bathroom, his shower, his bedroom, and on the stage of his ballroom.",
     "date": "2021",
     "sources": [
-      "https://en.wikipedia.org/wiki/Federal_prosecution_of_Donald_Trump_(classified_documents_case)",
-      "https://en.wikipedia.org/wiki/FBI_search_of_Mar-a-Lago"
+      "https://www.cnn.com/2023/06/09/politics/heres-where-donald-trump-allegedly-kept-classified-documents-at-mar-a-lago",
+      "https://www.nytimes.com/interactive/2023/06/09/us/politics/trump-indictment-documents-mar-a-lago.html"
     ],
     "art": "heat/documents"
   },
@@ -438,7 +524,10 @@
     "hint": "Have your phone taken away.",
     "fact": "The blog he started after Twitter banned him drew fewer visitors than a pet adoption site, and closed in under a month.",
     "date": "2021-06",
-    "sources": ["https://en.wikipedia.org/wiki/Social_media_use_by_Donald_Trump"],
+    "sources": [
+      "https://www.seattletimes.com/nation-world/trump-ends-blog-after-29-days-infuriated-by-measly-readership/",
+      "https://www.forbes.com/sites/markjoyella/2021/05/29/ari-melber-trumps-blog-a-colossal-failure-less-traffic-than-petfinder/"
+    ],
     "art": "heat/twitter-ban"
   },
   {
@@ -446,9 +535,12 @@
     "era": "exile",
     "name": "Fundamentals",
     "hint": "Own a social network.",
-    "fact": "On its first day trading as DJT the company was worth $8 billion. The quarter it was in, it took in $770,500.",
+    "fact": "On its first day trading as DJT the company was worth nearly $8 billion. The quarter it was in, it took in $770,500.",
     "date": "2024-03-26",
-    "sources": ["https://en.wikipedia.org/wiki/Trump_Media_&_Technology_Group"],
+    "sources": [
+      "https://www.cnbc.com/2024/05/20/trump-media-djt-q1-2024-earnings.html",
+      "https://www.nytimes.com/2024/03/26/business/trump-media-stock.html"
+    ],
     "art": "truth-social-shop"
   },
   {
@@ -456,9 +548,12 @@
     "era": "exile",
     "name": "Never Surrender",
     "hint": "Be booked, and have something new on sale within ninety seconds.",
-    "fact": "Ninety minutes after he was booked at the Fulton County Jail, his campaign was selling the mug shot.",
-    "date": "2023-08-26",
-    "sources": ["https://en.wikipedia.org/wiki/Mug_shot_of_Donald_Trump"],
+    "fact": "Ninety minutes after he walked out of the Fulton County Jail, his campaign was selling the mug shot.",
+    "date": "2023-08-24",
+    "sources": [
+      "https://www.seattletimes.com/nation-world/nation-politics/trump-is-selling-his-mug-shot-on-shirts-koozies-and-bumper-stickers/",
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-t-shirt-mug-shot-arrest-b2399285.html"
+    ],
     "art": "heat/georgia-mugshot",
     "hidden": true
   },
@@ -469,7 +564,10 @@
     "hint": "Launch the Bible.",
     "fact": "Nearly 120,000 of his $59.99 Bibles were printed in Hangzhou, China, for less than $3 each.",
     "date": "2024-10",
-    "sources": ["https://en.wikipedia.org/wiki/God_Bless_the_USA_Bible"],
+    "sources": [
+      "https://apnews.com/article/trump-god-bless-usa-bible-china-32a80611605d4052d8238064bbcace4c",
+      "https://www.wcnc.com/article/news/verify/donald-trump/trump-bibles-china-god-bless-usa-shipment-amendments-fact-check/536-acf4ee7e-4e1c-4f05-b9ed-2d6e483dc6f8"
+    ],
     "art": "grift/bible"
   },
   {
@@ -479,7 +577,10 @@
     "hint": "Be found guilty on all counts.",
     "fact": "A New York jury convicted him on all 34 counts of falsifying business records on May 30, 2024, making him the first president convicted of a felony. The records hid a $130,000 payment.",
     "date": "2024-05-30",
-    "sources": ["https://en.wikipedia.org/wiki/Prosecution_of_Donald_Trump_in_New_York"],
+    "sources": [
+      "https://manhattanda.org/d-a-bragg-announces-34-count-felony-trial-conviction-of-donald-j-trump/",
+      "https://www.bbc.com/articles/cj77l0145mgo"
+    ],
     "art": "heat/gavel"
   },
   {
@@ -489,7 +590,10 @@
     "hint": "Win an election with a case still open.",
     "fact": "He was sentenced to an unconditional discharge on January 10, 2025: no jail, no fine, ten days before he became president again.",
     "date": "2025-01-10",
-    "sources": ["https://en.wikipedia.org/wiki/Prosecution_of_Donald_Trump_in_New_York"],
+    "sources": [
+      "https://www.npr.org/2025/01/10/nx-s1-5253927/trump-sentencing-new-york",
+      "https://www.pbs.org/newshour/politics/trump-was-sentenced-to-an-unconditional-discharge-in-his-hush-money-conviction-heres-what-that-means"
+    ],
     "art": "heat/civil-fraud"
   },
   {
@@ -499,7 +603,11 @@
     "hint": "Do nothing at all for eight seconds in court.",
     "fact": "He was reported to have dozed off in court on the first day of his criminal trial. He said he was closing his eyes to listen.",
     "date": "2024-05-02",
-    "sources": ["https://truthsocial.com/@realDonaldTrump/112372819456433498"],
+    "sources": [
+      "https://truthsocial.com/@realDonaldTrump/112372819456433498",
+      "https://www.nytimes.com/2024/04/15/nyregion/trump-asleep-criminal-trial.html",
+      "https://www.cnn.com/politics/live-news/trump-hush-money-trial-04-15-24"
+    ],
     "art": "golden-age/portrait",
     "hidden": true
   },
@@ -511,7 +619,9 @@
     "fact": "At rallies he described a choice between being electrocuted by a sinking electric boat and being eaten by a shark.",
     "date": "2024-06-09",
     "sources": [
-      "https://www.usatoday.com/story/news/politics/elections/2024/06/10/trump-sharks-vegas-nevada-speech/74042419007/"
+      "https://www.usatoday.com/story/news/politics/elections/2024/06/10/trump-sharks-vegas-nevada-speech/74042419007/",
+      "https://www.newsweek.com/donald-trump-mocked-rally-sharks-rant-las-vegas-boats-1910275",
+      "https://www.theguardian.com/us-news/2023/oct/02/donald-trump-electrocution-campaign-event-iowa"
     ],
     "art": "events/shark"
   },
@@ -522,7 +632,10 @@
     "hint": "Find 11,780 clicks.",
     "fact": "In an hour-long call on January 2, 2021 he pressed Georgia's secretary of state to find 11,780 votes.",
     "date": "2021-01-02",
-    "sources": ["https://en.wikipedia.org/wiki/Trump–Raffensperger_phone_call"],
+    "sources": [
+      "https://www.govinfo.gov/content/pkg/GPO-J6-REPORT/html-submitted/ch2.html",
+      "https://www.theguardian.com/us-news/2021/jan/03/trump-georgia-raffensperger-call-biden-washington-post"
+    ],
     "art": "heat/jan-6-indictment"
   },
   {
@@ -531,8 +644,11 @@
     "name": "A Dollar in Damages",
     "hint": "Be left with $3 or less by a judgment.",
     "fact": "His football league sued the NFL and won: $1, tripled to $3. It never played again.",
-    "date": "1986",
-    "sources": ["https://en.wikipedia.org/wiki/United_States_Football_League"],
+    "date": "1986-07-29",
+    "sources": [
+      "https://www.nytimes.com/1986/07/30/sports/usfl-loses-in-antitrust-case-jury-assigns-just-1-in-damages.html",
+      "https://www.espn.com/nfl/columns/lawsuit/1518733.html"
+    ],
     "art": "achievements/dollar",
     "hidden": true
   },
@@ -544,7 +660,9 @@
     "fact": "His tariffs of April 2, 2025 included 10% on the Heard and McDonald Islands, population: penguins.",
     "date": "2025-04-02",
     "sources": [
-      "https://www.snopes.com/fact-check/trump-tariffs-heard-and-mcdonald-islands-penguins/"
+      "https://www.snopes.com/fact-check/trump-tariffs-heard-and-mcdonald-islands-penguins/",
+      "https://www.wired.com/story/trump-tariffs-antarctic-islands-heard-mcdonald/",
+      "https://www.npr.org/2025/04/03/nx-s1-5350897/trump-tariffs-heard-mcdonald-remote-islands"
     ],
     "art": "events/penguins"
   },
@@ -555,7 +673,10 @@
     "hint": "Launch the coin, and see it through.",
     "fact": "By June 2026, 988,905 wallets had lost $3.81 billion on his coin. He had made $636 million.",
     "date": "2026-06",
-    "sources": ["https://en.wikipedia.org/wiki/$Trump"],
+    "sources": [
+      "https://www.nytimes.com/2026/07/04/us/politics/trump-coin-crypto-investors-loss.html",
+      "https://www.theblock.co/news/business/2026-07-04-nearly-1-million-wallets-are-down-3-81-billion-on-trumps-memecoin-report-407170"
+    ],
     "art": "grift/meme-coin"
   },
   {
@@ -565,7 +686,10 @@
     "hint": "Sell a Gold Card.",
     "fact": "Almost 70,000 people were said to be waiting for a Trump Gold Card. By April 2026 one had been approved.",
     "date": "2026-04-23",
-    "sources": ["https://en.wikipedia.org/wiki/Trump_Gold_Card"],
+    "sources": [
+      "https://www.cbsnews.com/news/trump-gold-card-visa-one-application-approved-lutnick/",
+      "https://www.forbes.com/sites/saradorn/2026/04/23/trumps-gold-card-visa-flops-only-one-approved-so-far/"
+    ],
     "art": "gold-card-shop"
   },
   {
@@ -577,7 +701,9 @@
     "date": "2025-09-23",
     "sources": [
       "https://apnews.com/article/trump-un-escalator-teleprompter-ddfc0875301f29d71625b353f2c2f832",
-      "https://truthsocial.com/@realDonaldTrump/115261466629181518"
+      "https://truthsocial.com/@realDonaldTrump/115261466629181518",
+      "https://www.reuters.com/world/us/who-stopped-un-escalator-likely-trumps-videographer-says-un-2025-09-24/",
+      "https://www.bbc.com/news/articles/cn76kyxp6epo"
     ],
     "art": "events/un-escalator"
   },
@@ -590,7 +716,8 @@
     "date": "2026-10-16",
     "sources": [
       "https://www.foxnews.com/politics/leavitt-opens-helping-trump-find-new-press-secretary-zacharia-debacle-wasnt-her",
-      "https://www.newsweek.com/katie-zacharia-leavitt-scaramucci-white-house-press-secretaries-12581460"
+      "https://www.newsweek.com/katie-zacharia-leavitt-scaramucci-white-house-press-secretaries-12581460",
+      "https://www.nytimes.com/2026/10/16/us/politics/katie-zacharia-fired-press-secretary.html"
     ],
     "art": "achievements/stopwatch",
     "hidden": true
@@ -600,9 +727,11 @@
     "era": "second-term",
     "name": "Seventeen Seventy-Six",
     "hint": "Settle a case while you are President again.",
-    "fact": "He settled his lawsuit against his own government with a fund of exactly $1.776 billion.",
+    "fact": "He settled his lawsuit against his own government with a fund of exactly $1.776 billion. The fund was cancelled that August.",
     "date": "2026-05-18",
     "sources": [
+      "https://www.justice.gov/opa/pr/justice-department-announces-anti-weaponization-fund",
+      "https://www.justice.gov/ag/media/1455261/dl?inline",
       "https://www.nbcnews.com/politics/donald-trump/trump-voluntarily-drops-10-billion-lawsuit-irs-leaked-tax-records-rcna345193"
     ],
     "art": "heat/tariffs-struck"
@@ -614,7 +743,10 @@
     "hint": "Build the ballroom.",
     "fact": "He said the ballroom would not touch the White House, and that he was its biggest fan. Then the East Wing came down.",
     "date": "2025-10",
-    "sources": ["https://en.wikipedia.org/wiki/White_House_State_Ballroom"],
+    "sources": [
+      "https://politifact.com/factchecks/2025/oct/22/donald-trump/white-house-east-wing-demolition-flip-flop/",
+      "https://apnews.com/article/trump-ballroom-white-house-east-wing-demolish-a3efb2973d4d4e45f98b02e55210c538"
+    ],
     "art": "ballroom-shop"
   },
   {
@@ -622,11 +754,13 @@
     "era": "second-term",
     "name": "No Such Job",
     "hint": "Promote somebody out of the way.",
-    "fact": "Kristi Noem was the first out in the second term, in March 2026. She was moved to a job that had not existed the day before.",
+    "fact": "Kristi Noem was the first secretary out in the second term, in March 2026. She was moved to a job that had not existed the day before.",
     "date": "2026-03-05",
     "sources": [
       "https://www.nytimes.com/2026/03/05/us/politics/kristi-noem-markwayne-mullin-trump.html",
-      "https://apnews.com/article/trump-homeland-security-noem-mullin-38c583b3cef97b4ef60d84b8f8b5961a"
+      "https://apnews.com/article/trump-homeland-security-noem-mullin-38c583b3cef97b4ef60d84b8f8b5961a",
+      "https://www.axios.com/2026/03/05/kristi-noem-trump-ice-dhs",
+      "https://www.bbc.com/news/articles/cx20zw32lpgo"
     ],
     "art": "person-kristi-noem"
   },
@@ -638,7 +772,8 @@
     "fact": "His name was printed on the Covid relief checks in April 2020.",
     "date": "2020-04-15",
     "sources": [
-      "https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-coronavirus-briefing-april-15-2020/#130"
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-coronavirus-briefing-april-15-2020/#130",
+      "https://apnews.com/article/virus-outbreak-donald-trump-us-news-business-ap-top-news-8eafb90e92a676278a5644a2b72b734c"
     ],
     "art": "golden-age/flag"
   },
@@ -649,7 +784,10 @@
     "hint": "Mint a dollar with your own face on it.",
     "fact": "A $1 coin with his face on it costs up to $2.44.",
     "date": "2026-09-02",
-    "sources": ["https://www.cbsnews.com/news/trump-1-dollar-coins-us-mint-sale/"],
+    "sources": [
+      "https://www.cbsnews.com/news/trump-1-dollar-coins-us-mint-sale/",
+      "https://apnews.com/article/trump-coin-america-250-gold-817c62abfcec862b8c1ec622e5809ab4"
+    ],
     "art": "achievements/trump-dollar"
   },
   {
@@ -659,7 +797,10 @@
     "hint": "Have yourself added to a mountain.",
     "fact": "On January 28, 2025 a Florida congresswoman introduced a bill to carve him into Mount Rushmore.",
     "date": "2025-01-28",
-    "sources": ["https://luna.house.gov/news/documentsingle.aspx?DocumentID=711"],
+    "sources": [
+      "https://luna.house.gov/news/documentsingle.aspx?DocumentID=711",
+      "https://www.congress.gov/bill/119th-congress/house-bill/792"
+    ],
     "art": "golden-age/rushmore"
   },
   {
@@ -670,7 +811,8 @@
     "fact": "The Post counted 30,573 false or misleading claims over the four years.",
     "date": "2021-01-24",
     "sources": [
-      "https://www.washingtonpost.com/politics/2021/01/24/trumps-false-or-misleading-claims-total-30573-over-four-years/"
+      "https://www.washingtonpost.com/politics/2021/01/24/trumps-false-or-misleading-claims-total-30573-over-four-years/",
+      "https://thehill.com/homenews/media/535081-wapost-counts-30573-false-or-misleading-claims-in-four-years-by-trump/"
     ],
     "art": "events/short-fingers"
   },
@@ -682,7 +824,8 @@
     "fact": "On Air Force One in October 2025 he said he did not think anything would get him into heaven.",
     "date": "2025-10-12",
     "sources": [
-      "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-air-force-one-october-12-2025/#149"
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-air-force-one-october-12-2025/#149",
+      "https://www.fox5dc.com/news/im-not-sure-im-going-be-able-make-heaven-trump-tells-press-air-force-one"
     ],
     "art": "events/jesus"
   },
@@ -694,7 +837,8 @@
     "fact": "The Constitution limits presidents to two terms. In July 2026 he put on a Trump 2028 hat at a dinner and joked about a fourth.",
     "date": "2026-07-24",
     "sources": [
-      "https://www.usatoday.com/story/news/politics/2026/12/14/donald-trump-2028-third-term/93227771007/"
+      "https://www.usatoday.com/story/news/politics/2026/12/14/donald-trump-2028-third-term/93227771007/",
+      "https://www.theguardian.com/us-news/video/2026/jul/25/donald-trump-dons-trump-2028-hat-and-jokes-about-fourth-term-video"
     ],
     "art": "events/shoes"
   },
@@ -705,7 +849,10 @@
     "hint": "Catch the moth.",
     "fact": "A moth is named after him for the hair on its head. Its genitals are smaller than those of its nearest relative.",
     "date": "2017-01",
-    "sources": ["https://en.wikipedia.org/wiki/Neopalpa_donaldtrumpi"],
+    "sources": [
+      "https://www.vice.com/en/article/moth-with-golden-scaled-head-and-small-genitals-named-after-trump/",
+      "https://www.snopes.com/news/2017/01/18/moth-named-for-donald-trump/"
+    ],
     "art": "achievements/moth",
     "hidden": true
   }

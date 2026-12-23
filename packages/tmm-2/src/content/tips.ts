@@ -385,7 +385,7 @@ export const TIPS = {
     if (def.exit === "promoted") {
       return {
         title: turned ? "PROMOTE NOW!" : "HOLD TO PROMOTE",
-        body: `Nobody is fired in the second term. Give ${them} a grander title somewhere else. It pays ${now} over ${TRANSITION.seconds} seconds, as a transition, and frees the seat.`,
+        body: `You do not fire this one. You promote. Give ${them} a grander title somewhere else. It pays ${now} over ${TRANSITION.seconds} seconds, as a transition, and frees the seat.`,
       };
     }
     return {

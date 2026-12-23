@@ -59,7 +59,7 @@ export const DENOMINATIONS: ReadonlyArray<Denomination> = [
     price: 3e19,
     kind: "coin",
     opens: "golden-age",
-    note: "WORTH $1. THE MINT CHARGES $61 FOR 25.",
+    note: "WORTH $1. THE MINT CHARGED $61 FOR 25.",
   },
   {
     id: "two-fifty",

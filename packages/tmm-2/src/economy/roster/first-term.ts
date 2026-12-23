@@ -32,18 +32,23 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       text: "Mike Pence didn’t have the courage to do what should have been done",
       date: "2021-01-06",
       source: "https://twitter.com/realDonaldTrump/status/1346900434540240897",
+      second_source: "https://americanoversight.org/timeline/224-p-m/",
     },
     later: {
       text: "Mike Pence is an innocent man. He never did anything knowingly dishonest in his life. Leave him alone!!!",
       date: "2023-01-24",
       source: "https://truthsocial.com/@realDonaldTrump/109745609909293294",
+      second_source: "https://www.trumpstruth.org/statuses/17395",
     },
     ended: {
-      text: "Mike was four years loyal, less one afternoon. He certified the election on January 6, then ran against you and would not endorse you.",
+      text: "Mike was four years loyal, less one afternoon. He certified the election, then ran against you and would not endorse you.",
       date: "2024-03-15",
       sources: [
         "https://www.reuters.com/world/us/pence-christmas-call-star-trump-indictment-2023-08-02/",
         "https://apnews.com/article/pence-trump-endorsement-c05ffad1e20381fed3cfc87b7071ba4c",
+        "https://www.cbsnews.com/live-updates/electoral-college-vote-count-biden-victory/",
+        "https://www.cnbc.com/2021/01/06/electoral-vote-update-congress-resumes-counting-after-pro-trump-rioters-invade-capitol.html",
+        "https://www.npr.org/2024/03/15/1238909445/mike-pence-endorse-donald-trump-2024-vice-president",
       ],
     },
     sources: [
@@ -84,12 +89,17 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
         "https://www.pbs.org/newshour/politics/steve-bannon-released-from-prison-after-serving-4-months-for-contempt-of-congress",
         "https://www.npr.org/2021/01/20/934139723/trump-pardons-steve-bannon-lil-wayne-in-final-clemency-flurry",
         "https://www.bbc.com/news/articles/cx2n71vr21yo",
+        "https://www.nytimes.com/2017/08/18/us/politics/steve-bannon-trump-white-house.html",
+        "https://www.nytimes.com/2021/01/19/us/politics/trump-pardons-bannon.html",
       ],
     },
     sources: [
       "https://www.bloomberg.com/opinion/articles/2018-02-09/has-anyone-seen-the-president",
       "https://www.npr.org/sections/thetwo-way/2018/01/03/575295244/steve-bannon-is-quoted-saying-trump-tower-meeting-was-treasonous",
       "https://www.nytimes.com/2018/01/12/books/review/michael-wolff-fire-and-fury-best-sellers.html",
+      "https://www.cnn.com/2021/11/16/media/steve-bannon-reliable-sources/index.html",
+      "https://www.theguardian.com/us-news/2018/jan/03/donald-trump-russia-steve-bannon-michael-wolff",
+      "https://money.cnn.com/2018/01/10/media/fire-and-fury-sales/index.html",
     ],
   },
   {
@@ -118,6 +128,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       text: "I barely knew him until his 11 days of gross incompetence-made a fool of himself, bad on TV.",
       date: "2019-08-19",
       source: "https://twitter.com/realDonaldTrump/status/1163423229584826368",
+      second_source: "https://www.presidency.ucsb.edu/documents/tweets-august-19-2019",
     },
     later: {
       text: "I seldom had time to return his many calls to me. He just wanted to be on TV!",
@@ -130,10 +141,13 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       sources: [
         "https://www.vox.com/policy-and-politics/2017/7/31/16071702/anthony-scaramucci-fired-sean-spicer-outlast",
         "https://www.nbcwashington.com/news/national-international/late-night-hosts-look-back-anthony-scaramucci-short-tenure/2019251/",
+        "https://trumpwhitehouse.archives.gov/presidential-actions/president-donald-j-trump-appoints-anthony-scaramucci-white-house-communications-director/",
+        "https://www.cnbc.com/2017/07/31/trump-removes-anthony-scaramucci-from-communications-director-role-ny-times.html",
       ],
     },
     sources: [
       "https://www.newyorker.com/news/ryan-lizza/anthony-scaramucci-called-me-to-unload-about-white-house-leakers-reince-priebus-and-steve-bannon",
+      "https://www.politico.com/story/2017/08/02/anthony-scaramucci-explains-new-yorker-rant-241238",
     ],
   },
   {
@@ -167,6 +181,9 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       sources: [
         "https://www.newsweek.com/rudy-giuliani-blasts-trump-campaign-over-failure-pay-him-1868566",
         "https://www.reuters.com/world/us/trump-awards-rudy-giuliani-medal-freedom-2026-11-24/",
+        "https://www.the-independent.com/news/world/americas/us-politics/giuliani-trump-defamation-lawsuit-b2626560.html",
+        "https://apnews.com/article/trump-medal-freedom-giuliani-976fc5b276e6e590c2d28e82a81a6e63",
+        "https://www.cbsnews.com/news/trump-rudy-giuliani-presidential-medal-of-freedom-white-house/",
       ],
     },
     sources: [
@@ -174,6 +191,10 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
       "https://www.inquirer.com/news/four-seasons-landscaping-philly-trump-giuliani-hotel-biden-20201108.html",
       "https://www.businessinsider.com/trump-told-aides-not-pay-rudy-giuliani-upset-2021-1",
       "https://www.theguardian.com/us-news/2021/jan/14/trump-refusing-to-pay-rudy-giuliani-legal-fees-after-falling-out",
+      "https://thehill.com/homenews/526360-giuliani-denies-asking-for-20000-a-day-to-do-legal-work-for-trump/",
+      "https://www.nytimes.com/2021/01/22/us/giuliani-concedes-that-an-associate-did-ask-for-20000-a-day-to-help-trump-post-election.html",
+      "https://www.politico.com/news/2024/07/12/rudy-giuliani-bankruptcy-case-dismissed-00167885",
+      "https://electionlawblog.org/2024/guess-whos-going-to-own-a-claim-to-2-in-debt-from-the-trump-campaign-ruby-freeman-and-wandrea-moss/",
     ],
   },
 ];

@@ -13,7 +13,8 @@
     "sources": [
       "https://www.latimes.com/archives/la-xpm-1991-07-18-fi-3338-story.html",
       "https://www.nytimes.com/1991/08/29/business/company-news-court-backs-trump-s-plan-to-shed-half-of-taj-mahal.html",
-      "https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376"
+      "https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376",
+      "https://www.bostonglobe.com/news/nation/2015/09/26/trump-wins-and-loses-atlantic-city/zLBn9KaakWUU84xOyDmnRL/story.html"
     ]
   },
   {
@@ -23,7 +24,9 @@
     "fact": "It filed on the same day, in the same court, as his other casino. Bondholders took half of it.",
     "sources": [
       "https://www.upi.com/Archives/1992/03/09/Trumps-Castle-and-Plaza-file-for-bankruptcy/3105700117200/",
-      "https://politifact.com/factchecks/2016/jun/21/hillary-clinton/yep-donald-trumps-companies-have-declared-bankrupt/"
+      "https://politifact.com/factchecks/2016/jun/21/hillary-clinton/yep-donald-trumps-companies-have-declared-bankrupt/",
+      "https://www.latimes.com/archives/la-xpm-1992-03-10-fi-3691-story.html",
+      "https://www.bostonglobe.com/news/nation/2015/09/26/trump-wins-and-loses-atlantic-city/zLBn9KaakWUU84xOyDmnRL/story.html"
     ]
   },
   {
@@ -34,7 +37,8 @@
     "sources": [
       "https://www.upi.com/Archives/1992/03/09/Trumps-Castle-and-Plaza-file-for-bankruptcy/3105700117200/",
       "https://lopucki.law.ufl.edu/companyinfo.php?name=Trump+Plaza+Funding+Inc.",
-      "https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376"
+      "https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376",
+      "https://www.latimes.com/archives/la-xpm-1992-03-10-fi-3691-story.html"
     ]
   },
   {
@@ -44,7 +48,8 @@
     "fact": "The Plaza Hotel. He owed $550 million on it. He stayed on as chief executive, with no pay and no part in running it.",
     "sources": [
       "https://www.upi.com/Archives/1992/11/04/Plaza-Hotel-files-for-bankruptcy-protection-under-Trump-plan/5512720853200/",
-      "https://www.nytimes.com/1992/12/12/business/company-news-trump-s-plaza-hotel-bankruptcy-plan-approved.html"
+      "https://www.nytimes.com/1992/12/12/business/company-news-trump-s-plaza-hotel-bankruptcy-plan-approved.html",
+      "https://www.abi.org/feed-item/donald-trump-business-bankruptcies-a-summary"
     ]
   },
   {
@@ -56,11 +61,13 @@
       "text": "I don't think it's a failure, it's a success",
       "when": "THE NEXT DAY",
       "date": "2004-11-22",
-      "source": "https://www.nbcnews.com/id/wbna6556470"
+      "source": "https://www.nbcnews.com/id/wbna6556470",
+      "second_source": "https://www.cbsnews.com/news/trump-sees-silver-lining/"
     },
     "sources": [
       "https://www.nbcnews.com/id/wbna6556470",
-      "https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376"
+      "https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376",
+      "https://www.cbsnews.com/news/trump-sees-silver-lining/"
     ]
   },
   {
@@ -72,12 +79,14 @@
       "text": "Other than the fact that it has my name on it — which I'm not thrilled about — I have nothing to do with the company",
       "when": "THAT MORNING",
       "date": "2009-02-17",
-      "source": "https://www.nbcnews.com/id/wbna29227730"
+      "source": "https://www.nbcnews.com/id/wbna29227730",
+      "second_source": "https://www.denverpost.com/2009/02/17/3-atlantic-city-casinos-once-run-by-trump-file-chapter-11/"
     },
     "sources": [
       "https://www.sec.gov/Archives/edgar/data/943320/000090951809000127/mm02-1709_8k.htm",
       "https://www.reuters.com/article/legal/government/trump-entertainment-files-for-chapter-11-idUSBNG354402/",
-      "https://www.nbcnews.com/id/wbna29227730"
+      "https://www.nbcnews.com/id/wbna29227730",
+      "https://www.denverpost.com/2009/02/17/3-atlantic-city-casinos-once-run-by-trump-file-chapter-11/"
     ]
   }
 ]

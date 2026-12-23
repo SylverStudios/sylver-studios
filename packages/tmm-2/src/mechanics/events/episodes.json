@@ -3,10 +3,11 @@
     "id": "thirteen-cents",
     "name": "A Check for 13 Cents",
     "eras": ["casinos"],
-    "fact": "In 1990 Spy magazine posted rich people a check for $1.11 to see who would bother. Those who cashed it got one for 64 cents, then one for 13 cents. Two men cashed that: Donald Trump and an arms dealer.",
+    "fact": "Spy magazine posted rich people a check for $1.11 to see who would bother. Those who cashed it got one for 64 cents, then one for 13 cents. Two men cashed that: Donald Trump and an arms dealer.",
     "happened": "1990-06-06",
     "sources": [
-      "https://www.deseret.com/1990/6/6/18865093/trump-khashoggi-tie-for-honors-as-america-s-cheapest-zillionaires/"
+      "https://www.deseret.com/1990/6/6/18865093/trump-khashoggi-tie-for-honors-as-america-s-cheapest-zillionaires/",
+      "https://spymagazine.substack.com/p/who-is-americas-cheapest-zillionaire"
     ],
     "quotes": []
   },
@@ -16,17 +17,22 @@
     "eras": ["casinos", "apprentice"],
     "fact": "An editor called him a \"short-fingered vulgarian\" in the 1980s. For 25 years he posted the man photographs of himself with the hands circled in gold marker.",
     "happened": "2015-10-07",
-    "sources": ["https://www.vanityfair.com/culture/2015/10/graydon-carter-donald-trump"],
+    "sources": [
+      "https://www.vanityfair.com/culture/2015/10/graydon-carter-donald-trump",
+      "https://people.com/celebrity/donald-trump-sends-vanity-fair-editor-photos-of-his-hands/"
+    ],
     "quotes": [
       {
         "text": "See, not so short!",
         "said": "2015",
-        "url": "https://www.vanityfair.com/culture/2015/10/graydon-carter-donald-trump"
+        "url": "https://www.vanityfair.com/culture/2015/10/graydon-carter-donald-trump",
+        "second_source": "https://people.com/celebrity/donald-trump-sends-vanity-fair-editor-photos-of-his-hands/"
       },
       {
         "text": "Look at my hands. They're fine.",
         "said": "2016-03-21",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-washington-post-march-21-2016/#171"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-washington-post-march-21-2016/#171",
+        "second_source": "https://whyy.org/articles/most-republicans-are-embarrassed-by-their-campaign-heres-the-embarrassment/"
       }
     ]
   },
@@ -36,12 +42,17 @@
     "eras": ["casinos"],
     "fact": "He and Ivana, divorced, made a Pizza Hut commercial in 1995 in which the scandalous thing they were about to do was eat it crust first.",
     "happened": "1995",
-    "sources": ["https://time.com/3996936/donald-trump-pizza-hut-ad/"],
+    "sources": [
+      "https://time.com/3996936/donald-trump-pizza-hut-ad/",
+      "https://people.com/politics/donald-trump-jr-shares-ivana-trump-1995-pizza-commercial-tribute/",
+      "https://www.popisms.com/TelevisionCommercial/128500/Pizza-Hut-Commercial-1995"
+    ],
     "quotes": [
       {
         "text": "Do you really think this is the right thing for us to be doing, Ivana?",
         "said": "1995",
-        "url": "https://time.com/3996936/donald-trump-pizza-hut-ad/"
+        "url": "https://time.com/3996936/donald-trump-pizza-hut-ad/",
+        "second_source": "https://people.com/politics/donald-trump-jr-shares-ivana-trump-1995-pizza-commercial-tribute/"
       }
     ]
   },
@@ -53,18 +64,22 @@
     "happened": "1992",
     "sources": [
       "https://people.com/movies/home-alone-2-director-says-donald-trump-bullied-his-way-into-the-movie/",
-      "https://truthsocial.com/@realDonaldTrump/111654383742529804"
+      "https://truthsocial.com/@realDonaldTrump/111654383742529804",
+      "https://www.sfchronicle.com/entertainment/article/trump-chris-columbus-home-alone-2-20274381.php",
+      "https://www.businessinsider.com/donald-trump-denies-bullying-home-alone-2-cameo-chris-columbus-2023-12"
     ],
     "quotes": [
       {
         "text": "That little cameo took off like a rocket",
         "said": "2023-12-27",
-        "url": "https://truthsocial.com/@realDonaldTrump/111654383742529804"
+        "url": "https://truthsocial.com/@realDonaldTrump/111654383742529804",
+        "second_source": "https://www.trumpstruth.org/statuses/7111"
       },
       {
         "text": "Now, however, 30 years later, Columbus (what was his real name?) put out a statement that I bullied myself into the movie.",
         "said": "2023-12-27",
-        "url": "https://truthsocial.com/@realDonaldTrump/111654383742529804"
+        "url": "https://truthsocial.com/@realDonaldTrump/111654383742529804",
+        "second_source": "https://www.trumpstruth.org/statuses/7111"
       }
     ]
   },
@@ -75,9 +90,9 @@
     "fact": "Trump Tower has 58 floors. The top one is numbered 68.",
     "happened": "1983",
     "sources": [
-      "https://en.wikipedia.org/wiki/Trump_Tower",
       "https://www.businessinsider.com/trump-tower-is-not-as-tall-as-trump-says-2016-10",
-      "https://www.timesunion.com/news/article/Trump-Tower-shorts-stories-9140286.php"
+      "https://www.timesunion.com/news/article/Trump-Tower-shorts-stories-9140286.php",
+      "https://www.lubbockonline.com/story/news/nation-world/2016/08/13/trump-tower-not-huge-he-says-it/14900882007/"
     ],
     "quotes": []
   },
@@ -85,17 +100,19 @@
     "id": "john-barron",
     "name": "A Call from John Barron",
     "eras": ["casinos"],
-    "fact": "Through the 1980s he rang reporters pretending to be his own spokesman, John Barron. He stopped after having to admit it in court.",
+    "fact": "Through the 1980s he rang reporters pretending to be his own spokesman, John Barron. He dropped the name after admitting it in court.",
     "happened": "1990",
     "sources": [
-      "https://en.wikipedia.org/wiki/Pseudonyms_used_by_Donald_Trump",
-      "https://ktla.com/news/politics/donald-trump-denies-he-posed-as-own-spokesman-in-recording/"
+      "https://ktla.com/news/politics/donald-trump-denies-he-posed-as-own-spokesman-in-recording/",
+      "https://fortune.com/2016/05/18/donald-trump-fake-names/",
+      "https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/",
+      "https://www.nbcnews.com/politics/2016-election/trump-denies-posing-publicist-1991-interview-n573766"
     ],
     "quotes": [
       {
         "text": "I don't know if it's going to happen or not, but it is a possibility.",
         "said": "1980-05-07",
-        "url": "https://en.wikipedia.org/wiki/Pseudonyms_used_by_Donald_Trump"
+        "url": "https://www.newspapers.com/clip/68590298/donald-trump-statement-under-pseudonym/"
       }
     ]
   },
@@ -106,13 +123,15 @@
     "fact": "On June 16, 2015 he rode down the escalator at Trump Tower to say he was running for president.",
     "happened": "2015-06-16",
     "sources": [
-      "https://www.politico.com/magazine/story/2019/06/14/donald-trump-campaign-announcement-tower-escalator-oral-history-227148/"
+      "https://www.politico.com/magazine/story/2019/06/14/donald-trump-campaign-announcement-tower-escalator-oral-history-227148/",
+      "https://www.cbsnews.com/news/transcript-donald-trump-announces-his-presidential-candidacy/"
     ],
     "quotes": [
       {
         "text": "Wow. Whoa. That is some group of people. Thousands.",
         "said": "2015-06-16",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-announcement-speech-new-york-ny-june-16-2015/"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-announcement-speech-new-york-ny-june-16-2015/",
+        "second_source": "https://www.cbsnews.com/news/transcript-donald-trump-announces-his-presidential-candidacy/"
       }
     ]
   },
@@ -123,13 +142,16 @@
     "fact": "In August 2015 he posed for Time with a bald eagle named Uncle Sam. It flapped in his hair, then lunged at him when he reached for some aspirin.",
     "happened": "2015-08",
     "sources": [
-      "https://www.abc.net.au/news/2015-12-10/donald-trump-dodges-attack-from-bald-eagle/7015976"
+      "https://www.abc.net.au/news/2015-12-10/donald-trump-dodges-attack-from-bald-eagle/7015976",
+      "https://time.com/4003904/donald-trump-bald-eagle/",
+      "https://www.independent.co.uk/news/world/americas/donald-trump-narrowly-escapes-being-attacked-by-a-bald-eagle-on-time-magazine-shoot-a6767501.html"
     ],
     "quotes": [
       {
         "text": "How's my hair look?",
         "said": "2015-08",
-        "url": "https://www.abc.net.au/news/2015-12-10/donald-trump-dodges-attack-from-bald-eagle/7015976"
+        "url": "https://www.abc.net.au/news/2015-12-10/donald-trump-dodges-attack-from-bald-eagle/7015976",
+        "second_source": "https://www.eonline.com/news/722631/donald-trump-nearly-attacked-by-bald-eagle-and-there-s-video"
       }
     ]
   },
@@ -140,23 +162,28 @@
     "fact": "He fought a wind farm in sight of his Scottish golf course, lost, and paid 225,000 pounds in costs.",
     "happened": "2019-11-12",
     "sources": [
-      "https://www.theguardian.com/uk-news/2019/nov/12/trump-firm-settles-legal-bill-over-scottish-windfarm-dispute"
+      "https://www.theguardian.com/uk-news/2019/nov/12/trump-firm-settles-legal-bill-over-scottish-windfarm-dispute",
+      "https://www.scotsman.com/regions/aberdeen-and-north-east/donald-trumps-firm-to-pay-ps225000-to-scottish-government-to-cover-legal-bills-1402588",
+      "https://www.independent.co.uk/news/uk/home-news/trump-scotland-wind-farm-fight-payout-golf-course-a9201096.html"
     ],
     "quotes": [
       {
         "text": "And they say the noise causes cancer. You told me that one. Okay.",
         "said": "2019-04-02",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-rncc-fundraiser-dinner-april-2-2019/#80"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-rncc-fundraiser-dinner-april-2-2019/#80",
+        "second_source": "https://www.cnn.com/2019/04/03/politics/trumps-war-on-windmills-now-includes-wild-cancer-claim"
       },
       {
         "text": "You want to see a bird cemetery? Go under a windmill someday that hasn't been cleaned out with all the bird carcasses.",
         "said": "2024-10-25",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-joe-rogan-podcast-austin-texas-october-25-2024/#374"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-joe-rogan-podcast-austin-texas-october-25-2024/#374",
+        "second_source": "https://www.presidency.ucsb.edu/documents/interview-the-joe-rogan-experience"
       },
       {
         "text": "The windmills are driving the whales crazy, obviously.",
         "said": "2025-01-07",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-mar-a-lago-january-7-2025/#71"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-mar-a-lago-january-7-2025/#71",
+        "second_source": "https://www.boston.com/news/local-news/2025/01/12/are-wind-farms-are-driving-the-whales-crazy/"
       },
       {
         "text": "It's Friday. How many bald eagles did wind turbines kill today?",
@@ -166,7 +193,8 @@
       {
         "text": "I want to watch television tonight and there's no damn wind.",
         "said": "2019-12-10",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-kag-rally-hershey-pennsylvania-december-10-2019/#57"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-kag-rally-hershey-pennsylvania-december-10-2019/#57",
+        "second_source": "https://www.presidency.ucsb.edu/documents/remarks-keep-america-great-rally-hershey-pennsylvania"
       }
     ]
   },
@@ -178,14 +206,15 @@
     "happened": "2016-07-13",
     "sources": [
       "https://www.democracynow.org/2016/7/13/headlines/donald_trump_has_sued_or_been_sued_3_500_times_since_1970",
-      "https://en.wikipedia.org/wiki/Personal_and_business_legal_affairs_of_Donald_Trump",
-      "https://www.usatoday.com/pages/interactives/trump-lawsuits/"
+      "https://www.usatoday.com/pages/interactives/trump-lawsuits/",
+      "https://www.usatoday.com/story/news/politics/onpolitics/2016/07/07/new-usa-today-interactive-database-shows-trump-lawsuits-surpass-4000/86809010/"
     ],
     "quotes": [
       {
         "text": "I don't get sued too often, because I don't settle cases, I win cases in court.",
         "said": "2016-03-03",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-morning-joe-march-3-2016/#18"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-morning-joe-march-3-2016/#18",
+        "second_source": "https://news.grabien.com/story/trump-trump-u-march-i-dont-settle-cases-i-win-cases-court"
       },
       {
         "text": "Number one, it was all declassified. Number two, they didn’t need to “seize” anything.",
@@ -205,12 +234,16 @@
     "eras": ["apprentice", "first-term"],
     "fact": "At least five of his golf clubs hung a Time cover of him dated March 1, 2009. Time never printed it. That week's real cover was Kate Winslet.",
     "happened": "2017-06-28",
-    "sources": ["https://www.bbc.com/news/world-us-canada-40427357"],
+    "sources": [
+      "https://www.bbc.com/news/world-us-canada-40427357",
+      "https://www.washingtonpost.com/politics/a-time-magazine-with-trump-on-the-cover-hangs-in-his-golf-clubs-its-fake/2017/06/27/0adf96de-5850-11e7-ba90-f5875b7d1876_story.html"
+    ],
     "quotes": [
       {
         "text": "I thought I'd get it, Dario, I've gotten it for every damn year.",
         "said": "2026-12-14",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-g20-banquet-dinner-mar-a-lago-december-14-2026/#10"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-g20-banquet-dinner-mar-a-lago-december-14-2026/#10",
+        "second_source": "https://www.ibtimes.co.uk/trump-angry-time-person-year-anthropic-ceo-1839146"
       },
       {
         "text": "They \"disappeared\" my hair, and then had something floating on top of my head that looked like a floating crown, but an extremely small one.",
@@ -223,17 +256,20 @@
     "id": "golf-ball",
     "name": "The Golf Ball",
     "eras": ["apprentice", "first-term", "exile", "second-term", "golden-age"],
-    "fact": "He says he has won 38 club championships. One of them is dated 1999, at a course that had not opened.",
+    "fact": "In 2025 he said he had won 38 club championships. One of them is dated 1999, at a course that had not opened.",
     "happened": "2025-11-27",
     "sources": [
-      "https://en.wikipedia.org/wiki/Donald_Trump_and_golf",
-      "https://www.theguardian.com/sport/2019/apr/02/donald-trump-golf-28-club-championships"
+      "https://www.theguardian.com/sport/2019/apr/02/donald-trump-golf-28-club-championships",
+      "https://www.palmbeachpost.com/story/news/trump/2026/08/28/after-40th-club-championship-check-out-donald-trump-golfing-in-west-palm-beach-trump-international/91481512007/",
+      "https://www.golfmonthly.com/features/how-many-club-championships-has-donald-trump-reportedly-won",
+      "https://golf.com/lifestyle/celebrities/president-trump-club-championship-did-not-enter/"
     ],
     "quotes": [
       {
         "text": "I've won 38 club championships and I don't get to practice much.",
         "said": "2025-11-27",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-thanksgiving-videoconference-servicemembers-november-27-2025/#221"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-thanksgiving-videoconference-servicemembers-november-27-2025/#221",
+        "second_source": "https://www.huffpost.com/entry/trump-38-championships_n_692916e1e4b0bf7d7e2c2036"
       },
       {
         "text": "Golf match? I've won 18 Club Championships including this weekend.",
@@ -252,9 +288,12 @@
     "name": "The Birth Certificate",
     "eras": ["apprentice"],
     "fact": "A comedian offered $5 million if he could prove his father was not an orangutan. He sent his birth certificate and sued for the money. Eight weeks later he dropped it.",
-    "happened": "2013-04-02",
+    "happened": "2013-03-29",
     "sources": [
-      "https://www.reuters.com/article/lifestyle/trump-withdraws-orangutan-lawsuit-against-comic-bill-maher-idUSBRE9310PL/"
+      "https://www.reuters.com/article/lifestyle/trump-withdraws-orangutan-lawsuit-against-comic-bill-maher-idUSBRE9310PL/",
+      "https://deadline.com/2013/04/donald-trump-pulls-plug-on-5m-bill-maher-lawsuit-465394/",
+      "https://www.politico.com/story/2013/04/donald-trump-bill-maher-lawsuit-089530",
+      "https://talkingpointsmemo.com/livewire/donald-trump-withdraws-lawsuit-against-bill-maher"
     ],
     "quotes": [
       {
@@ -268,11 +307,13 @@
     "id": "covfefe",
     "name": "covfefe",
     "eras": ["first-term"],
-    "fact": "At 12:06 a.m. on May 31, 2017 he posted an unfinished sentence and went to bed. It stayed up for six hours. His press secretary said he and \"a small group of people know exactly what he meant.\"",
+    "fact": "At 12:06 a.m. on May 31, 2017 he posted an unfinished sentence and went to bed. It stayed up for nearly six hours. His press secretary said he and \"a small group of people know exactly what he meant.\"",
     "happened": "2017-05-31",
     "sources": [
-      "https://en.wikipedia.org/wiki/Covfefe",
-      "https://www.politico.com/story/2017/05/31/trump-covfefe-tweet-238967"
+      "https://www.politico.com/story/2017/05/31/trump-covfefe-tweet-238967",
+      "https://www.adn.com/nation-world/2017/05/31/trump-targets-negative-press-covfefe-in-garbled-midnight-tweet/",
+      "https://nypost.com/2017/05/31/trump-challenges-america-with-mysterious-late-night-tweet/",
+      "https://theweek.com/speedreads/876206/trump-reportedly-fell-asleep-writing-infamous-covfefe-tweet"
     ],
     "quotes": [
       {
@@ -283,7 +324,8 @@
       {
         "text": "Who can figure out the true meaning of \"covfefe\" ??? Enjoy!",
         "said": "2017-05-31",
-        "url": "https://twitter.com/realDonaldTrump/status/869858333477523458"
+        "url": "https://twitter.com/realDonaldTrump/status/869858333477523458",
+        "second_source": "https://nypost.com/2017/05/31/trump-challenges-america-with-mysterious-late-night-tweet/"
       }
     ]
   },
@@ -294,8 +336,8 @@
     "fact": "He said a hurricane would hit Alabama. It would not. Three days later he held up the official map with a loop added in black marker so that it did.",
     "happened": "2019-09-04",
     "sources": [
-      "https://en.wikipedia.org/wiki/Hurricane_Dorian–Alabama_controversy",
-      "https://www.cnn.com/2019/09/04/politics/donald-trump-hurricane-alabama-map"
+      "https://www.cnn.com/2019/09/04/politics/donald-trump-hurricane-alabama-map",
+      "https://www.nytimes.com/2019/09/04/us/politics/trump-hurricane-alabama-sharpie.html"
     ],
     "quotes": [
       {
@@ -318,7 +360,9 @@
     "happened": "2025-01-21",
     "sources": [
       "https://www.foxnews.com/politics/trump-brings-back-diet-coke-button-white-house-oval-office",
-      "https://www.snopes.com/fact-check/trump-diet-coke-button-oval/"
+      "https://www.snopes.com/fact-check/trump-diet-coke-button-oval/",
+      "https://www.usatoday.com/story/news/politics/2025/01/21/diet-coke-button-donald-trump/77856559007/",
+      "https://www.newsweek.com/donald-trump-brings-back-diet-coke-button-oval-office-2018336"
     ],
     "quotes": [
       {
@@ -346,8 +390,9 @@
     "happened": "2019-01-14",
     "sources": [
       "https://www.vox.com/2019/1/15/18183480/trump-hamberders-clemson-football",
-      "https://www.nbcnews.com/politics/2024-election/trump-tries-troll-harris-serving-french-fries-mcdonalds-rcna176294",
-      "https://twitter.com/realDonaldTrump/status/1085159285208858624"
+      "https://twitter.com/realDonaldTrump/status/1085159285208858624",
+      "https://www.reuters.com/article/us-usa-shutdown-trump-burgers/burgers-by-candlelight-trump-lays-out-fast-food-for-college-football-champs-idUSKCN1P900X/",
+      "https://www.latimes.com/sports/sportsnow/la-sp-trump-fast-food-20190114-story.html"
     ],
     "quotes": [
       {
@@ -368,12 +413,16 @@
     "eras": ["first-term", "exile"],
     "fact": "White House staff kept finding wads of paper blocking a toilet and believed he was flushing documents. He denied it. There are photographs.",
     "happened": "2022-08-08",
-    "sources": ["https://www.axios.com/2022/08/08/trump-toilet-photos-maggie-haberman"],
+    "sources": [
+      "https://www.axios.com/2022/08/08/trump-toilet-photos-maggie-haberman",
+      "https://www.cnn.com/2022/08/08/politics/trump-white-house-notes-toilet-photos-cnntv"
+    ],
     "quotes": [
       {
         "text": "People are flushing toilets 10 times, 15 times, as opposed to once.",
         "said": "2019-12-06",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-roundtable-small-business-red-tape-december-6-2019/#33"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-roundtable-small-business-red-tape-december-6-2019/#33",
+        "second_source": "https://www.nbcnews.com/politics/donald-trump/trump-says-epa-looking-toilets-my-suggestion-n1097511"
       }
     ]
   },
@@ -383,7 +432,10 @@
     "eras": ["first-term"],
     "fact": "He came out on the balcony for the eclipse of August 21, 2017 and looked straight at it.",
     "happened": "2017-08-21",
-    "sources": ["https://www.cnn.com/2017/08/21/politics/trump-solar-eclipse"],
+    "sources": [
+      "https://www.cnn.com/2017/08/21/politics/trump-solar-eclipse",
+      "https://www.cbsnews.com/philadelphia/news/trump-solar-eclipse-glasses/"
+    ],
     "quotes": []
   },
   {
@@ -393,18 +445,21 @@
     "fact": "In July 2020 he explained on television how hard a memory test had been, by reciting it.",
     "happened": "2020-07-22",
     "sources": [
-      "https://www.theguardian.com/us-news/2020/jul/23/person-woman-man-camera-tv-trump-insists-cognition-test-was-difficult"
+      "https://www.theguardian.com/us-news/2020/jul/23/person-woman-man-camera-tv-trump-insists-cognition-test-was-difficult",
+      "https://www.cbsnews.com/news/trump-cognitive-test-difficulty-claim/"
     ],
     "quotes": [
       {
         "text": "And you go, person, woman, man, camera TV. If you get it in order, you get extra points. They said, nobody gets it in order.",
         "said": "2020-07-22",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-marc-siegel-fox-news-july-22-2020/#44"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-marc-siegel-fox-news-july-22-2020/#44",
+        "second_source": "https://www.cbs17.com/news/national-news/person-woman-man-camera-tv-trump-campaign-takes-detour-into-politics-of-dementia/amp/"
       },
       {
         "text": "they show you a lion, a bear, a giraffe, and a snake, and they say which one is the lion?",
         "said": "2026-10-14",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-midterm-political-rally-bullhead-city-arizona-october-14-2026/#194"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-midterm-political-rally-bullhead-city-arizona-october-14-2026/#194",
+        "second_source": "https://www.huffpost.com/entry/trump-freaking-genius-status-arizona-rally_n_6ad0e2d3e4b0f62da4462db7"
       }
     ]
   },
@@ -416,7 +471,9 @@
     "happened": "2017-05-21",
     "sources": [
       "https://www.npr.org/sections/thetwo-way/2017/05/22/529482915/heres-the-deal-with-that-glowing-orb-and-plenty-of-notes-on-what-it-isnt",
-      "https://www.theguardian.com/us-news/2020/mar/04/trump-orb-saudi-arabia-mbs-book"
+      "https://www.theguardian.com/us-news/2020/mar/04/trump-orb-saudi-arabia-mbs-book",
+      "https://www.nytimes.com/2017/05/22/world/middleeast/trump-glowing-orb-saudi.html",
+      "https://thehill.com/policy/international/middle-east-north-africa/485982-glowing-saudi-orb-trump-touched-now-hidden-by/"
     ],
     "quotes": []
   },
@@ -426,12 +483,17 @@
     "eras": ["first-term"],
     "fact": "He proposed holding a world summit at his own hotel and then had to say this.",
     "happened": "2019-08-27",
-    "sources": ["https://twitter.com/realDonaldTrump/status/1166359891193344000"],
+    "sources": [
+      "https://twitter.com/realDonaldTrump/status/1166359891193344000",
+      "https://www.miamiherald.com/news/business/tourism-cruises/article234424562.html",
+      "https://www.nbcnews.com/politics/donald-trump/no-bedbugs-doral-trump-defends-florida-club-he-offered-site-n1046811"
+    ],
     "quotes": [
       {
         "text": "No bedbugs at Doral.",
         "said": "2019-08-27",
-        "url": "https://twitter.com/realDonaldTrump/status/1166359891193344000"
+        "url": "https://twitter.com/realDonaldTrump/status/1166359891193344000",
+        "second_source": "https://www.miamiherald.com/news/business/tourism-cruises/article234424562.html"
       }
     ]
   },
@@ -442,13 +504,16 @@
     "fact": "At rallies he described a choice between being electrocuted by a sinking electric boat and being eaten by a shark.",
     "happened": "2024-06-09",
     "sources": [
-      "https://www.usatoday.com/story/news/politics/elections/2024/06/10/trump-sharks-vegas-nevada-speech/74042419007/"
+      "https://www.usatoday.com/story/news/politics/elections/2024/06/10/trump-sharks-vegas-nevada-speech/74042419007/",
+      "https://www.newsweek.com/donald-trump-mocked-rally-sharks-rant-las-vegas-boats-1910275",
+      "https://www.theguardian.com/us-news/2023/oct/02/donald-trump-electrocution-campaign-event-iowa"
     ],
     "quotes": [
       {
         "text": "Do I stay on top of the boat and get electrocuted, or do I jump over by the shark and not get electrocuted?",
         "said": "2024-06-09",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-las-vegas-june-9-2024/#107"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-las-vegas-june-9-2024/#107",
+        "second_source": "https://www.rev.com/transcripts/donald-trump-rally-in-nevada"
       },
       {
         "text": "I will take electrocution every single day.",
@@ -469,18 +534,21 @@
     "fact": "He worked the fryer at a McDonald's that was closed for the occasion. The customers had been chosen, screened and searched.",
     "happened": "2024-10-20",
     "sources": [
-      "https://www.nbcnews.com/politics/2024-election/trump-tries-troll-harris-serving-french-fries-mcdonalds-rcna176294"
+      "https://www.nbcnews.com/politics/2024-election/trump-tries-troll-harris-serving-french-fries-mcdonalds-rcna176294",
+      "https://www.cbsnews.com/news/trump-mcdonalds-feasterville-pennsylvania-yelp-reviews/"
     ],
     "quotes": [
       {
         "text": "I am going to McDonald's to stand over the french fries, so I can see how hard her job that never turned out would be.",
         "said": "2024-10-13",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-prescott-valley-arizona-october-13-2024/#226"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-campaign-rally-prescott-valley-arizona-october-13-2024/#226",
+        "second_source": "https://www.dailymail.com/news/us-politics/article-13964329/donald-trump-work-fry-cooker-mcdonalds-pennsylvania.html"
       },
       {
         "text": "I'm honored to stand before you as the very first former McDonald's fry cook ever to become president of the United States.",
         "said": "2025-11-17",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-mcdonalds-impact-summit-washington-november-17-2025/#2"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-mcdonalds-impact-summit-washington-november-17-2025/#2",
+        "second_source": "https://www.govinfo.gov/content/pkg/DCPD-202501129/html/DCPD-202501129.htm"
       }
     ]
   },
@@ -488,16 +556,19 @@
     "id": "garbage-truck",
     "name": "The Garbage Truck",
     "eras": ["exile"],
-    "fact": "He went to a rally in Green Bay in a garbage truck and gave the speech in an orange safety vest.",
+    "fact": "He met the press in a garbage truck in Green Bay, then gave a rally speech in an orange safety vest.",
     "happened": "2024-10-30",
     "sources": [
-      "https://wjla.com/news/nation-world/donald-trump-jokes-about-wearing-garbage-vest-that-made-him-look-thinner-green-bay-wisconsin"
+      "https://wjla.com/news/nation-world/donald-trump-jokes-about-wearing-garbage-vest-that-made-him-look-thinner-green-bay-wisconsin",
+      "https://www.wane.com/top-stories/ap-top-headlines/ap-donald-trump-boards-a-garbage-truck-to-draw-attention-to-biden-remark/",
+      "https://www.nbc26.com/greenbay/an-unexpected-encounter-meet-the-guys-who-helped-deliver-a-garbage-truck-to-trump"
     ],
     "quotes": [
       {
         "text": "How do you like my garbage truck. This truck is in honor of Kamala and Joe Biden.",
         "said": "2024-10-30",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-garbage-truck-green-bay-wisconsin-october-30-2024/#36"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-garbage-truck-green-bay-wisconsin-october-30-2024/#36",
+        "second_source": "https://fox4kc.com/news/national/how-trumps-viral-garbage-truck-came-to-be/"
       },
       {
         "text": "Sir, would you like to drive a garbage truck?",
@@ -513,18 +584,22 @@
     "fact": "He talked about a fictional cannibal at rally after rally, and as president said he was not fictional.",
     "happened": "2025-04-08",
     "sources": [
-      "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-nrcc-republican-dinner-april-8-2025/#72"
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-nrcc-republican-dinner-april-8-2025/#72",
+      "https://www.nbcnews.com/politics/2024-election/trumps-fixation-predators-prey-rcna170936",
+      "https://www.govinfo.gov/content/pkg/DCPD-202500449/html/DCPD-202500449.htm"
     ],
     "quotes": [
       {
         "text": "the late, great Hannibal Lecter, he'd like to have you over for dinner.",
         "said": "2024-06-28",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-chesapeake-virginia-june-28-2024/#63"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-chesapeake-virginia-june-28-2024/#63",
+        "second_source": "https://www.irishstar.com/news/us-news/trump-remark-cannibal-post-debate-33133030"
       },
       {
         "text": "The fake news would say, why does he talk about that? He's a fictional character. He's actually not.",
         "said": "2025-04-08",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-nrcc-republican-dinner-april-8-2025/#72"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-nrcc-republican-dinner-april-8-2025/#72",
+        "second_source": "https://www.govinfo.gov/content/pkg/DCPD-202500449/html/DCPD-202500449.htm"
       }
     ]
   },
@@ -536,28 +611,34 @@
     "happened": "2025-09-23",
     "sources": [
       "https://apnews.com/article/trump-un-escalator-teleprompter-ddfc0875301f29d71625b353f2c2f832",
-      "https://truthsocial.com/@realDonaldTrump/115261466629181518"
+      "https://truthsocial.com/@realDonaldTrump/115261466629181518",
+      "https://www.reuters.com/world/us/who-stopped-un-escalator-likely-trumps-videographer-says-un-2025-09-24/",
+      "https://www.bbc.com/news/articles/cn76kyxp6epo"
     ],
     "quotes": [
       {
         "text": "All I got from the United Nations was an escalator that, on the way up, stopped right in the middle.",
         "said": "2025-09-23",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-80th-united-nations-general-assembly-september-23-2025/#17"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-80th-united-nations-general-assembly-september-23-2025/#17",
+        "second_source": "https://www.cbsnews.com/news/trump-un-escalator-teleprompter-united-nations-white-house/"
       },
       {
         "text": "It stopped on a dime. It's amazing that Melania and I didn't fall forward onto the sharp edges of these steel steps, face first.",
         "said": "2025-09-24",
-        "url": "https://truthsocial.com/@realDonaldTrump/115261466629181518"
+        "url": "https://truthsocial.com/@realDonaldTrump/115261466629181518",
+        "second_source": "https://www.trumpstruth.org/statuses/33076"
       },
       {
         "text": "The people that did it should be arrested!",
         "said": "2025-09-24",
-        "url": "https://truthsocial.com/@realDonaldTrump/115261466629181518"
+        "url": "https://truthsocial.com/@realDonaldTrump/115261466629181518",
+        "second_source": "https://www.trumpstruth.org/statuses/33076"
       },
       {
         "text": "All security tapes at the escalator should be saved, especially the emergency stop button.",
         "said": "2025-09-24",
-        "url": "https://truthsocial.com/@realDonaldTrump/115261466629181518"
+        "url": "https://truthsocial.com/@realDonaldTrump/115261466629181518",
+        "second_source": "https://www.trumpstruth.org/statuses/33076"
       }
     ]
   },
@@ -566,9 +647,11 @@
     "name": "The Autopen",
     "eras": ["second-term", "golden-age"],
     "fact": "He hung a portrait of every president at the White House. Joe Biden's is a photograph of a signing machine.",
-    "happened": "2025-12-17",
+    "happened": "2025-09-24",
     "sources": [
-      "https://www.pbs.org/newshour/politics/fact-checking-trumps-plaques-for-past-presidents-at-the-white-house-walk-of-fame"
+      "https://www.pbs.org/newshour/politics/fact-checking-trumps-plaques-for-past-presidents-at-the-white-house-walk-of-fame",
+      "https://abcnews.com/Politics/trump-subs-photo-biden-autopen-new-white-house/story?id=125902014",
+      "https://thehill.com/homenews/administration/5519938-presidential-walk-of-fame/"
     ],
     "quotes": [
       {
@@ -584,12 +667,17 @@
     "eras": ["second-term", "golden-age"],
     "fact": "FIFA invented a peace prize and gave it to him.",
     "happened": "2025-12-05",
-    "sources": ["https://truthsocial.com/@realDonaldTrump/115670459480108739"],
+    "sources": [
+      "https://truthsocial.com/@realDonaldTrump/115670459480108739",
+      "https://www.bbc.com/sport/football/articles/cy5gw0wv5zqo",
+      "https://apnews.com/article/trump-world-cup-fifa-peace-prize-e14f95b8adaa197c869cad407b6ef604"
+    ],
     "quotes": [
       {
-        "text": "They gave me their first peace prize. They gave me a peace prize. I think they saw that I got screwed by Norway and they said, let's give them a peace prize.",
+        "text": "They gave me their first peace prize. They gave me a peace prize. I think they saw that I got screwed by Norway and they said, let's give him a peace prize.",
         "said": "2026-02-19",
-        "url": "https://rollcall.com/factbase/trump/transcript/doanld-trump-speech-board-of-peace-february-19-2026/#106"
+        "url": "https://rollcall.com/factbase/trump/transcript/doanld-trump-speech-board-of-peace-february-19-2026/#106",
+        "second_source": "https://www.nj.com/politics/2026/02/trump-wont-stop-talking-about-a-nobel-peace-prize-i-got-screwed.html"
       }
     ]
   },
@@ -600,7 +688,9 @@
     "fact": "His tariffs of April 2, 2025 included 10% on the Heard and McDonald Islands, population: penguins.",
     "happened": "2025-04-02",
     "sources": [
-      "https://www.snopes.com/fact-check/trump-tariffs-heard-and-mcdonald-islands-penguins/"
+      "https://www.snopes.com/fact-check/trump-tariffs-heard-and-mcdonald-islands-penguins/",
+      "https://www.wired.com/story/trump-tariffs-antarctic-islands-heard-mcdonald/",
+      "https://www.npr.org/2025/04/03/nx-s1-5350897/trump-tariffs-heard-mcdonald-remote-islands"
     ],
     "quotes": []
   },
@@ -610,7 +700,10 @@
     "eras": ["golden-age", "second-term"],
     "fact": "He posted 55 times in three hours on the night of May 11, 2026.",
     "happened": "2026-05-11",
-    "sources": ["https://www.snopes.com/fact-check/trump-55-posts-3-hours/"],
+    "sources": [
+      "https://www.snopes.com/fact-check/trump-55-posts-3-hours/",
+      "https://www.trumpstruth.org/"
+    ],
     "quotes": []
   },
   {
@@ -619,7 +712,11 @@
     "eras": ["second-term", "golden-age"],
     "fact": "He posted an image of himself as Jesus on April 12, 2026, and took it down the next day. He said he had thought it was a doctor.",
     "happened": "2026-04-13",
-    "sources": ["https://www.cbsnews.com/news/trump-posts-ai-image-jesus-christ/"],
+    "sources": [
+      "https://www.cbsnews.com/news/trump-posts-ai-image-jesus-christ/",
+      "https://www.bbc.com/news/articles/c17v8y0z9z2o",
+      "https://www.cnbc.com/2026/04/13/trump-jesus-truth-social-pope-leo.html"
+    ],
     "quotes": [
       {
         "text": "I did post it, and I thought it was me as a doctor",
@@ -629,7 +726,8 @@
       {
         "text": "It's supposed to be me as a doctor, making people better, and I do make people better.",
         "said": "2026-04-13",
-        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-outside-oval-office-april-13-2026/#37"
+        "url": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-outside-oval-office-april-13-2026/#37",
+        "second_source": "https://www.cnn.com/2026/04/13/politics/trump-jesus-post-pope-feud"
       }
     ]
   },
@@ -637,14 +735,19 @@
     "id": "shoes",
     "name": "The Shoes",
     "eras": ["second-term", "golden-age"],
-    "fact": "He guesses visitors' shoe sizes and has $145 dress shoes sent to them. Marco Rubio was photographed in a pair that looked too big.",
+    "fact": "He guesses visitors' shoe sizes and has $145 dress shoes sent to them. Marco Rubio was photographed in shoes that looked too big.",
     "happened": "2026-03-10",
-    "sources": ["https://www.theguardian.com/us-news/2026/mar/10/trump-florsheim-shoes"],
+    "sources": [
+      "https://www.theguardian.com/us-news/2026/mar/10/trump-florsheim-shoes",
+      "https://people.com/donald-trump-matching-shoes-closest-advisers-11924020",
+      "https://www.wsj.com/style/fashion/trump-florsheim-shoes-tucker-carlson-jd-vance-bessent-448567ab"
+    ],
     "quotes": [
       {
         "text": "You can tell a lot about a man by his shoe size.",
         "said": "2025-12",
-        "url": "https://www.theguardian.com/us-news/2026/mar/10/trump-florsheim-shoes"
+        "url": "https://www.theguardian.com/us-news/2026/mar/10/trump-florsheim-shoes",
+        "second_source": "https://www.independent.co.uk/news/world/americas/us-politics/jd-vance-trump-shoe-size-b2880222.html"
       }
     ]
   },
@@ -655,20 +758,24 @@
     "fact": "A gold statue of him, 15 feet tall, stands at his golf resort at Doral.",
     "happened": "2026-05-15",
     "sources": [
-      "https://en.wikipedia.org/wiki/Don_Colossus",
       "https://truthsocial.com/@realDonaldTrump/116577975964537452",
-      "https://www.theatlantic.com/ideas/2026/12/trump-gold-statue-g20/689793/"
+      "https://www.theatlantic.com/ideas/2026/12/trump-gold-statue-g20/689793/",
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-gold-statue-golf-course-pastor-b2972303.html",
+      "https://nymag.com/intelligencer/article/gold-trump-statue-doral-false-idol.html",
+      "https://thehill.com/policy/international/6279260-trump-gold-statue-g20-summit/"
     ],
     "quotes": [
       {
         "text": "With time, it will become a Landmark! President DJT",
         "said": "2026-05-15",
-        "url": "https://truthsocial.com/@realDonaldTrump/116577975964537452"
+        "url": "https://truthsocial.com/@realDonaldTrump/116577975964537452",
+        "second_source": "https://www.trumpstruth.org/statuses/38457"
       },
       {
         "text": "commissioned by a large group of political supporters who just wanted a statue of yours truly.",
         "said": "2026-05-15",
-        "url": "https://truthsocial.com/@realDonaldTrump/116577975964537452"
+        "url": "https://truthsocial.com/@realDonaldTrump/116577975964537452",
+        "second_source": "https://www.trumpstruth.org/statuses/38457"
       }
     ]
   }

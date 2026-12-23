@@ -27,6 +27,7 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
       text: "MS. POWELL WAS NOT MY ATTORNEY, AND NEVER WAS.",
       date: "2023-10-22",
       source: "https://truthsocial.com/@realDonaldTrump/111278893201615481",
+      second_source: "https://www.trumpstruth.org/statuses/9214",
     },
     welcome: {
       text: "Rudy Giuliani, Joseph diGenova, Victoria Toensing, Sidney Powell, and Jenna Ellis, a truly great team",
@@ -39,11 +40,16 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
       sources: [
         "https://apnews.com/article/sidney-powell-plea-testify-trump-fraud-trial-4165fcbc1d97f65fd1cba54a88b3efb8",
         "https://www.reuters.com/legal/former-trump-lawyer-powell-pleads-guilty-georgia-election-subversion-case-2023-10-19/",
+        "https://www.abajournal.com/news/article/trump-lawyer-agrees-to-write-letter-of-apology-as-part-of-plea-deal-in-election-interference-case",
+        "https://statesunited.org/resources/powell-hearing/",
+        "https://www.wabe.org/apology-letters-by-sidney-powell-and-kenneth-chesebro-in-georgia-election-case-are-one-sentence-long/",
       ],
     },
     sources: [
       "https://www.courtlistener.com/opinion/4906885/us-dominion-inc-v-powell/",
       "https://www.nytimes.com/2023/10/19/us/sidney-powell-guilty-plea-trump-georgia.html",
+      "https://www.cbsnews.com/news/sidney-powell-dominion-defamation-lawsuit-voter-fraud/",
+      "https://www.nbcnews.com/politics/donald-trump/sidney-powell-s-legal-defense-reasonable-people-wouldn-t-believe-n1261809",
     ],
   },
   {
@@ -68,14 +74,19 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     farewell: "cabinet/sad",
     ended: {
       text: "Mike ran for Governor of Minnesota with your endorsement. He lost the primary by 11 points, and refused to concede.",
-      date: "2026-08-12",
+      date: "2026-08-11",
       sources: [
         "https://www.theguardian.com/us-news/2026/aug/12/mike-lindell-refuses-concede-minnesota-primary",
         "https://www.usatoday.com/story/news/politics/elections/2026/08/12/mike-lindell-pillow-guy-trump-minnesota-republican-primary/91270669007/",
+        "https://people.com/mike-lindell-refuses-to-concede-minnesota-governor-primary-12058089",
+        "https://www.mprnews.org/story/2026/08/29/mike-lindell-recount-bid-in-gop-governor-primary-loss-denied-by-minnesotas-highest-court",
       ],
     },
     sources: [
       "https://apnews.com/article/mike-lindell-mypillow-no-money-election-lawsuits-047932c7207734c080b07dca8d8868a5",
+      "https://www.cbsnews.com/news/my-pillow-mike-lindell-attorneys-millions-unpaid-fees/",
+      "https://thehill.com/regulation/court-battles/6059439-minnesota-court-rejects-lindell-recount/",
+      "https://kstp.com/kstp-news/top-news/minnesota-supreme-court-denies-mike-lindells-recount-request/",
     ],
   },
 ];

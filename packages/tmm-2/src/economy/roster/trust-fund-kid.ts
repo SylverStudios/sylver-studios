@@ -35,6 +35,8 @@ const SCHEMES: ReadonlyArray<Deed> = [
     note: "He guarantees half of the Grand Hyatt's $70 million construction loan.",
     source:
       "https://www.politico.com/magazine/story/2016/05/donald-trump-2016-father-artifice-of-the-deal-213888",
+    second_source:
+      "https://www.heraldnet.com/2016/03/03/fact-checker-trumps-false-claim-he-built-his-empire-with-a-small-loan-from-his-father/",
   },
   {
     name: "Loan",
@@ -47,6 +49,8 @@ const SCHEMES: ReadonlyArray<Deed> = [
     note: "He buys $3.5 million in chips at your casino and does not play them. The state fines it $65,000.",
     source:
       "https://www.upi.com/Archives/1991/06/26/New-Jersey-regulators-set-deadline-for-Trump-Castle/9887677908800/",
+    second_source:
+      "https://www.motherjones.com/2020-elections/2020/09/trump-files-fred-trump-funneled-cash-donald-using-casino-chips/",
   },
   {
     name: "Palace",
@@ -74,11 +78,15 @@ const FAVORS: ReadonlyArray<Deed> = [
     note: "She got him his DJT license plate. He hired her for it.",
     source:
       "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
+    second_source:
+      "https://www.pbs.org/wgbh/frontline/article/the-frontline-interview-louise-sunshine/",
   },
   {
     name: "Taxes",
     note: "Forty years of tax abatement for the Grand Hyatt.",
     source: "https://www.pbs.org/wgbh/frontline/article/the-frontline-interview-louise-sunshine/",
+    second_source:
+      "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
   },
   {
     name: "Bonwit's",
@@ -110,7 +118,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
     fired: "YOUR OWN FATHER. HE'S ALMOST PROUD.",
     milestones: {
       10: ["10 SCHEMES", "ALL OF THE LOANS WERE SMALL."],
-      25: ["25 SCHEMES", "NONE OF IT REPAID."],
+      25: ["25 SCHEMES", "MANY NEVER REPAID."],
       50: ["50 SCHEMES", "SELF-MADE."],
     },
     bark: "father",
@@ -120,13 +128,16 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
       date: "2015-06-16",
       source:
         "https://rollcall.com/factbase/trump/transcript/donald-trump-announcement-speech-new-york-ny-june-16-2015/#154",
+      second_source:
+        "https://www.presidency.ucsb.edu/documents/remarks-announcing-candidacy-for-president-new-york-city",
     },
     ended: {
-      text: "Fred died on June 25, 1999. His children valued his buildings at $41.4 million for tax, then sold them for over 16 times that.",
+      text: "Fred died on June 25, 1999. For tax, his buildings had been worth $41.4 million. His children sold them for over 16 times that.",
       date: "1999-06-25",
       sources: [
         "https://www.nytimes.com/1999/06/26/nyregion/fred-c-trump-postwar-master-builder-of-housing-for-middle-class-dies-at-93.html",
         TIMES,
+        "https://www.southcoasttoday.com/story/news/nation-world/1999/06/26/frederick-trump-father-donald-dies/50510922007/",
       ],
     },
     sources: [
@@ -163,6 +174,8 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
       date: "2019-06-23",
       source:
         "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-nbc-meet-the-press-june-23-2019/#235",
+      second_source:
+        "https://www.nbcnews.com/politics/meet-the-press/president-trump-s-full-unedited-interview-meet-press-n1020731",
     },
     ended: {
       text: "Roy was disbarred on June 23, 1986. He died on August 2, less than six weeks later.",
@@ -170,12 +183,17 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
       sources: [
         "https://www.nytimes.com/library/national/science/aids/080386sci-aids.html",
         "https://www.nytimes.com/1986/06/24/nyregion/new-york-court-disbars-roy-cohn-on-charges-of-unethical-conduct.html",
+        "https://www.encyclopedia.com/law/encyclopedias-almanacs-transcripts-and-maps/cohn-roy-marcus",
+        "https://portside.org/2016-05-30/he-brutalized-you",
       ],
     },
     sources: [
       "https://www.nytimes.com/1973/12/13/archives/realty-company-asks-100million-bias-damages-no-names-or-addresses.html",
       "https://www.nytimes.com/1986/06/24/nyregion/new-york-court-disbars-roy-cohn-on-charges-of-unethical-conduct.html",
       "https://www.washingtonpost.com/politics/trump-cohen-and-cohn-when-my-attorney-becomes-just-one-of-my-lawyers/2018/04/18/03c3bcd2-4255-11e8-ad8f-27a8c409298b_story.html",
+      "https://clearinghouse.net/case/15342/",
+      "https://www.pbs.org/wgbh/frontline/article/donald-trump-roy-cohn-race-discrimination-lawsuit-fight-documentary-excerpt/",
+      "https://portside.org/2016-05-30/he-brutalized-you",
     ],
   },
   {
@@ -204,6 +222,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
       date: "1990",
       source:
         "https://www.cnn.com/2016/05/13/politics/donald-trump-recording-john-miller-barron-fake-press",
+      second_source: "https://fortune.com/2016/05/18/donald-trump-fake-names/",
     },
     ended: {
       text: "Barron stopped calling reporters after you admitted under oath, in 1990, that you had used the name. In 2006 you gave it to your youngest son.",
@@ -211,11 +230,16 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
       sources: [
         "https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/",
         "https://www.nbcnews.com/politics/2016-election/trump-denies-posing-publicist-1991-interview-n573766",
+        "https://www.standard.co.uk/news/us-politics/complete-list-pseudonyms-of-donald-trump-president-elect-fake-names-b1205818.html",
+        "https://www.cbsnews.com/news/fifth-child-for-donald-trump/",
+        "https://www.upi.com/Entertainment_News/2006/03/21/New-Trump-baby-is-named-Barron/89381142979266/",
       ],
     },
     sources: [
       "https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/",
       "https://www.cnbc.com/2018/04/20/trump-used-fake-persona-to-lie-about-his-wealth-ex-forbes-reporter-says.html",
+      "https://www.cnn.com/videos/politics/2018/04/20/jonathan-greenberg-intv-forbes-400-trump-john-barron-recording-sot-newday.cnn",
+      "https://jonathangreenberg.com/washington-post-exposing-trumps-forbes-400-john-barron-scam/",
     ],
   },
   {
@@ -247,11 +271,13 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
     bark: "hire",
     farewell: "farewell-her",
     ended: {
-      text: "Louise left after 15 years, over a tax bill. She started her own company and sold New York without you.",
+      text: "Louise left in 1985, after a fight over a tax bill. She started her own company and sold New York without you.",
       date: "1985",
       sources: [
         "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
         "https://www.wsj.com/articles/a-power-broker-who-once-worked-for-trump-gets-a-new-direction-1456105423",
+        "https://therealdeal.com/magazine/miami-march-2019/louise-sunshine-four-seasons-fort-lauderdale/",
+        "https://www.pbs.org/wgbh/frontline/article/the-frontline-interview-louise-sunshine/",
       ],
     },
     sources: [

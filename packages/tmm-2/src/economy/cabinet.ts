@@ -54,6 +54,8 @@ export interface Deed {
   name: string;
   note: string;
   source: string;
+  /** Another record of it, from somebody else. */
+  second_source?: string;
 }
 
 /** Donald Trump's own words, exactly. */
@@ -61,6 +63,7 @@ export interface Quote {
   text: string;
   date: string;
   source: string;
+  second_source?: string;
 }
 
 export interface PersonDef {
