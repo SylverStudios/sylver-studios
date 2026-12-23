@@ -30,8 +30,8 @@ test("firing people when they turn beats letting them flip", () => {
 
 /**
  * A first run should take somebody who stops to read 30 to 45 minutes. This one plays at the pace of
- * a real hand but never reads, which leaves about ten minutes for that. A real mouse needs a minute
- * or so more than is simulated here, and a finger on a phone about ten.
+ * a real hand but never reads, which leaves about ten minutes for that. A real mouse needs about
+ * two more than are simulated here, and a finger on a phone about ten.
  */
 describe("the first run, from the trust fund to a gilded America", { timeout: 240_000 }, () => {
   it("takes a real hand about 35 minutes, whatever crosses the screen", () => {
