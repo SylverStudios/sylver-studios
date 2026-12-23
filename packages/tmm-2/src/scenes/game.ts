@@ -32,6 +32,10 @@ import { UsMap } from "../ui/us-map.ts";
 
 const IDLE_MS = 25_000;
 const RENT_MS = 1600;
+/** He says "You're fired" first. Then the cannon. */
+const LAUNCH_DELAY_MS = 620;
+/** Excitement that sets off a frenzy line, and how far it must fall before the next one. */
+const FRENZY = { at: 0.9, over: 0.4 };
 /** Below this, time away is too short to be worth a letter. */
 const WORTH_MENTIONING_SECONDS = 60;
 
@@ -65,6 +69,7 @@ export class GameScene extends Phaser.Scene {
   private sinceClick = 0;
   private rentMs = 0;
   private started = false;
+  private frenzied = false;
 
   constructor() {
     super("game");
@@ -90,6 +95,7 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(DEPTH.backdrop);
     this.trump = new Trump(this);
+    this.audio.onSpeak = (ms) => this.trump.talk(ms);
     this.trump.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) =>
       this.withdraw(pointer.worldX, pointer.worldY),
     );
@@ -248,6 +254,7 @@ export class GameScene extends Phaser.Scene {
       this.started = true;
       this.sinceClick = 0;
       this.audio.startMusic();
+      this.audio.speak(this.session.returning ? "welcome-back" : "inherit");
       this.audio.play("news-stinger", 0.5);
       this.juice.rain([this.session.state.mintTier], 40);
       this.trump.cheer(900);
@@ -279,6 +286,7 @@ export class GameScene extends Phaser.Scene {
       },
       () => {
         after?.();
+        this.audio.speak("welcome-back");
         this.audio.play("jackpot", 0.5);
         this.juice.burst(this.scale.width / 2, this.scale.height / 2, {
           frame: this.session.state.mintTier,
@@ -316,6 +324,14 @@ export class GameScene extends Phaser.Scene {
     if (excitement > 0.75) {
       this.juice.shake(0.22);
     }
+    if (excitement < FRENZY.over) {
+      this.frenzied = false;
+    }
+    if (excitement > FRENZY.at && !this.frenzied) {
+      this.frenzied = this.audio.speak("frenzy");
+    } else {
+      this.audio.speak("click");
+    }
     const sound = denomination(state).kind === "coin" ? "click-coin" : "click-bill";
     this.audio.play(sound, 0.55, 0.92 + excitement * 0.45);
   }
@@ -327,6 +343,7 @@ export class GameScene extends Phaser.Scene {
     const tier = this.session.state.mintTier;
     const face = DENOMINATIONS[tier]!;
     const { x, y } = this.mintButton.iconPoint;
+    this.audio.speak("mint");
     this.audio.play("mint-upgrade", 0.8);
     this.audio.duck(1800);
     this.juice.flash(0xff_f2_b0, 0.8, 320);
@@ -348,12 +365,16 @@ export class GameScene extends Phaser.Scene {
       return false;
     }
     const { level } = member(this.session.state, id);
-    const { hired, milestones, level: rung } = person(id);
+    const { hired, milestones, level: rung, bark } = person(id);
+    const milestone = level === 1 ? hired : milestones[level];
     const { x, y } = this.cabinet.head(id);
     if (level === 1) {
       this.cabinet.arrive(id);
     } else {
       this.cabinet.act(id);
+    }
+    if (milestone) {
+      this.audio.speak(bark);
     }
     this.audio.play(level === 1 ? "hire" : "raise", 0.6);
     this.juice.ring(x, y, level === 1 ? 60 : 34);
@@ -366,27 +387,32 @@ export class GameScene extends Phaser.Scene {
       tint: PALETTE.gold,
     });
     this.juice.shake(0.25);
-    this.celebrate(level === 1 ? hired : milestones[level]);
+    this.celebrate(milestone);
     return true;
   }
 
-  /** The best moment in the game, so everything goes off at once. */
+  /** The best moment in the game: the line, a beat, then everything goes off at once. */
   private fire(id: string): void {
+    this.audio.duck(LAUNCH_DELAY_MS + 2600);
+    this.audio.speak("fire");
+    this.trump.shout(LAUNCH_DELAY_MS + 1100);
+    this.banner.show("YOU'RE FIRED!", person(id).fired);
+    this.juice.shake(0.4);
+    this.time.delayedCall(LAUNCH_DELAY_MS, () => this.launch(id));
+  }
+
+  private launch(id: string): void {
     const payout = severance(this.session.state, id);
     if (!this.session.fire(id)) {
       return;
     }
     const at = this.cabinet.head(id);
-    this.audio.duck(2600);
-    this.audio.speak("youre-fired");
     this.audio.play("fired", 0.9);
-    this.trump.shout(1700);
     this.cabinet.eject(id);
     this.juice.hitPause(170);
     this.juice.flash(0xff_3a_2a, 0.85, 420);
     this.juice.shake(1);
     this.juice.ring(at.x, at.y, 140, PALETTE.red);
-    this.banner.show("YOU'RE FIRED!", person(id).fired);
     this.juice.burst(at.x, at.y, {
       frame: this.session.state.mintTier,
       count: 70,
@@ -404,6 +430,7 @@ export class GameScene extends Phaser.Scene {
       this.audio.play("jackpot", 0.6);
       this.juice.rain([this.session.state.mintTier], 60);
     });
+    this.time.delayedCall(2000, () => this.audio.speak("good-riddance"));
   }
 
   private buyTenement(): boolean {
@@ -411,6 +438,10 @@ export class GameScene extends Phaser.Scene {
       return false;
     }
     const { owned } = this.session.state.properties.tenement;
+    const milestone = TENEMENT_MILESTONES.get(owned);
+    if (!milestone) {
+      this.audio.speak("buy");
+    }
     this.audio.play("buy-property", 0.6);
     this.audio.play("whoosh", 0.35);
     this.map.build(owned, this.session.state.gilded, this.juice, (at, city) => {
@@ -427,7 +458,10 @@ export class GameScene extends Phaser.Scene {
         ms: 1300,
         rise: 24,
       });
-      this.celebrate(TENEMENT_MILESTONES.get(owned));
+      if (milestone) {
+        this.audio.speak("tenement-milestone");
+      }
+      this.celebrate(milestone);
     });
     return true;
   }

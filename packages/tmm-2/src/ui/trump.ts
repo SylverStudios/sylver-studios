@@ -26,6 +26,7 @@ export class Trump {
   private time = 0;
   private cheerMs = 0;
   private shoutMs = 0;
+  private talkMs = 0;
 
   constructor(scene: Phaser.Scene) {
     for (const size of ["trump", "trump-small"]) {
@@ -97,6 +98,11 @@ export class Trump {
     this.pose("grab", true);
   }
 
+  /** Moves his mouth for as long as a line lasts. */
+  talk(ms: number): void {
+    this.talkMs = ms;
+  }
+
   cheer(ms: number): void {
     this.cheerMs = Math.max(this.cheerMs, ms);
     this.hop.kick(-300);
@@ -108,12 +114,15 @@ export class Trump {
     this.excitement = Math.max(0, this.excitement - deltaMs / 1700);
     this.cheerMs = Math.max(0, this.cheerMs - deltaMs);
     this.shoutMs = Math.max(0, this.shoutMs - deltaMs);
+    this.talkMs = Math.max(0, this.talkMs - deltaMs);
     if (this.shoutMs > 0) {
       if (this.sprite.anims.getName() !== `${this.sheet}-grab`) {
         this.pose("grab");
       }
     } else if (this.cheerMs > 0 || this.excitement >= 0.55) {
       this.pose("cheer");
+    } else if (this.talkMs > 0) {
+      this.pose("grab");
     } else if (
       this.sprite.anims.getName() !== `${this.sheet}-grab` ||
       !this.sprite.anims.isPlaying

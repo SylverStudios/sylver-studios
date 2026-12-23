@@ -20,7 +20,8 @@ Keys: Space clicks, `M` mints, `F` hires Fred Trump or takes another loan, `R` d
 - `src/ui/us-map.ts` gives a city its own building only where there is room (`PLOT`). Other cities build in the nearest of those, and a number counts what stands there, so the map holds any number of buildings.
 - `src/display.ts` sets the internal resolution, which is the size of an art pixel.
 - `src/art/art.ts` lists every texture in `public/art` with its frame size, Trump's animations and the shared colours. `src/art/drawn.ts` draws the button rims, toggles and counter edge in code, because they have to meet the pixel grid exactly.
-- `src/audio/director.ts` has `VOICE_CLIPS`, the real recordings of Trump. The game already calls `speak("youre-fired")` on a firing, which stays silent until a file is listed there.
+- `src/audio/voice.ts` lists what Trump says at each moment and how long he must have been quiet first. Every line is a real recording in `public/audio/voice`, and `sources.json` beside them gives its transcript, event, date and URL; a test fails if a clip and its source ever part ways. To add a line, copy both in and name the clip in `VOICE_LINES`.
+- `src/audio/director.ts` plays everything. He never talks over himself, and music and effects drop while he speaks.
 - `src/content/news.ts` picks what the ticker runs from `public/content/news-bank.json`, 585 real quotes and headlines tagged by era and topic. Everything on the ticker is real and sourced. An entry's `note` is our commentary, never a quote. An excerpt whose cut end is unknown stays off the ticker until `CUT_AT_END` or its text says where the ellipsis goes.
 
 ## Generated assets

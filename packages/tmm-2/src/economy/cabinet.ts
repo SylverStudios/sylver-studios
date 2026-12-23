@@ -1,3 +1,4 @@
+import type { VoiceMoment } from "../audio/voice.ts";
 import type { EffectTarget } from "./economy.ts";
 
 type Line = [title: string, note: string];
@@ -21,6 +22,8 @@ export interface PersonDef {
   /** Said under "You're fired". */
   fired: string;
   milestones: Readonly<Record<number, Line>>;
+  /** What Trump has to say when they are hired and at each milestone. */
+  bark: VoiceMoment;
 }
 
 /** Everyone who can stand in the Cabinet, in the order they turn up. Adding a person is a row here and a sheet. */
@@ -40,6 +43,7 @@ export const PEOPLE: ReadonlyArray<PersonDef> = [
       25: ["25 LOANS", "NONE OF THEM REPAID."],
       50: ["50 LOANS", "SELF-MADE."],
     },
+    bark: "father",
   },
   {
     id: "roy-cohn",
@@ -52,6 +56,7 @@ export const PEOPLE: ReadonlyArray<PersonDef> = [
     hired: ["LAWYERED UP", "THE TENANTS SUED. HE SUED THEM BACK. RENT DOUBLES."],
     fired: "YOU DROPPED HIM. HE TAUGHT YOU THAT.",
     milestones: { 5: ["5 LAWSUITS", "THE TENANTS' LAWYER NOW HAS A LAWYER."] },
+    bark: "hire",
   },
 ];
 

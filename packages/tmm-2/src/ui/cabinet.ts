@@ -152,7 +152,7 @@ export class Cabinet {
     }
     seat.heldMs = -1;
     seat.shake.kick(200);
-    this.audio.play("denied", 0.45);
+    this.audio.deny();
   }
 
   /** Pops up from behind the counter. */

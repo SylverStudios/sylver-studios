@@ -178,7 +178,7 @@ export class ShopButton {
       this.failed = 260;
       this.heldMs = -1;
       this.shiver.kick(260);
-      this.audio.play("denied", 0.45);
+      this.audio.deny();
     }
   }
 
