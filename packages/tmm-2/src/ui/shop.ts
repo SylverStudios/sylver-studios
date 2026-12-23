@@ -45,7 +45,7 @@ interface Shelved {
 }
 
 const GAP = 3;
-const ROW = { least: 50, most: 58 };
+const ROW = { least: 49, most: 58 };
 const PAGER = 16;
 
 /** Everything for sale, one tab at a time and one page at a time. */

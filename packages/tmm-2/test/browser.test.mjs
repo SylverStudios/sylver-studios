@@ -204,19 +204,31 @@ test("tapping a label on a phone explains it and buys nothing", { timeout: 90_00
   await context.close();
 });
 
-test("a signature purchase starts the next era", { timeout: 90_000 }, async () => {
+const ERAS = ["casinos", "apprentice", "first-term", "exile", "second-term", "golden-age"];
+
+test("signature purchases lead through all seven eras", { timeout: 120_000 }, async () => {
   const { page, errors, context } = await open(
     { width: 1280, height: 720 },
-    { version: 3, savedAt: Date.now(), state: { cash: 1e6, seconds: 500 } },
+    { version: 3, savedAt: Date.now(), state: { cash: 1e30, seconds: 500, mintTier: 9 } },
   );
   await page.keyboard.press("Enter");
   await page.waitForTimeout(200);
-  await page.mouse.click(1110, 345);
-  const { era, eraStarts, cash } = await until(page, (state) => state.era === "casinos");
-  assert.equal(era, "casinos");
+  let spent = 1e30;
+  for (const next of ERAS) {
+    await page.mouse.click(1110, 100);
+    const { era, cash } = await until(page, (state) => state.era === next);
+    assert.equal(era, next);
+    assert.ok(cash <= spent, "it cost something");
+    spent = cash;
+    await page.waitForTimeout(1600);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(900);
+  }
+  const { eraStarts, clicks } = await savedState(page);
+  assert.equal(eraStarts.length, 7);
   assert.ok(eraStarts[1] >= 500, `noted when: ${eraStarts[1]}`);
-  assert.ok(cash < 1e6, "it cost something");
-  await page.waitForTimeout(1500);
+  await page.keyboard.press("Space");
+  assert.equal((await savedState(page)).clicks, clicks + 1, "the curtain is open again");
   assert.deepEqual(errors, []);
   await context.close();
 });

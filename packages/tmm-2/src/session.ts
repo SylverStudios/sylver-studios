@@ -9,6 +9,7 @@ import {
   hire,
   restart,
   upgradeMint,
+  upgradeProperty,
 } from "./economy/economy.ts";
 import type { GameState } from "./economy/economy.ts";
 import { catchUp, deserialize, pack, serialize, unpack } from "./economy/save.ts";
@@ -121,6 +122,10 @@ export class Session {
 
   buyProperty(id: PropertyId): boolean {
     return this.commit(buyProperty(this.state, id));
+  }
+
+  upgradeProperty(id: PropertyId): boolean {
+    return this.commit(upgradeProperty(this.state, id));
   }
 
   private commit(next: GameState | null): boolean {

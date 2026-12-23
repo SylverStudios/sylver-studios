@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { PEOPLE, person } from "../economy/cabinet.ts";
-import { createGame } from "../economy/economy.ts";
+import { createGame, estate } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
 import { TIPS } from "./tips.ts";
 
@@ -10,7 +10,7 @@ const office = (id: string, served = 0): GameState => ({
   mintTier: 4,
   cabinet: { [id]: { level: 2, earned: 400, served, away: 0 } },
   seats: [id, null],
-  properties: { tenement: { owned: 10, revenue: 55.5 } },
+  properties: { ...estate(), tenement: { owned: 10, revenue: 55.5, upgrades: 0 } },
 });
 
 test("a rent multiplier says what it does and what it is worth now", () => {

@@ -17,15 +17,7 @@ const shared = {
   /** A year, a year and month, or a full date. */
   date: string(),
   source_url: string(),
-  era: picklist([
-    "trust-fund-kid",
-    "casinos",
-    "apprentice",
-    "first-term",
-    "exile",
-    "second-term",
-    "space",
-  ]),
+  era: picklist(["trust-fund-kid", "casinos", "apprentice", "first-term", "exile", "second-term"]),
   topics: array(string()),
 };
 

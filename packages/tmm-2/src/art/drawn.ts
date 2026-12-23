@@ -1,4 +1,7 @@
 import type Phaser from "phaser";
+import { PROPERTIES } from "../economy/balance.ts";
+import { ERAS } from "../economy/eras.ts";
+import { roomKey, shopArt, upgradeArt } from "./art.ts";
 
 type Draw = (ctx: CanvasRenderingContext2D, frame: number) => void;
 
@@ -168,5 +171,80 @@ export function drawInterface(scene: Phaser.Scene): void {
       texture.add(frame, 0, frame * width, 0, width, height);
     }
     texture.refresh();
+  }
+}
+
+/** The room as a tile that meets its own reflection, so it covers any screen without a seam. */
+export const wallpaper = (room: string): string => `${room}-tile`;
+
+/** A fat green arrow, for whatever is about to get better. */
+const ARROW = [
+  [6, 0, 4, 2],
+  [4, 2, 8, 2],
+  [2, 4, 12, 2],
+  [0, 6, 16, 2],
+  [5, 8, 6, 8],
+];
+
+/** Pictures put together from other pictures. */
+export function composeArt(scene: Phaser.Scene): void {
+  const canvas = (
+    key: string,
+    from: string,
+    paint: (ctx: CanvasRenderingContext2D, source: CanvasImageSource) => void,
+    scale = 1,
+  ): void => {
+    const source = scene.textures.get(from).getSourceImage();
+    if (scene.textures.exists(key) || !("nodeName" in source)) {
+      return;
+    }
+    const texture = scene.textures.createCanvas(key, source.width * scale, source.height * scale)!;
+    paint(texture.context, source);
+    texture.refresh();
+  };
+  for (const { id } of ERAS) {
+    canvas(
+      wallpaper(roomKey(id)),
+      roomKey(id),
+      (ctx, source) => {
+        const { width, height } = ctx.canvas;
+        for (const [x, y] of [
+          [1, 1],
+          [-1, 1],
+          [1, -1],
+          [-1, -1],
+        ] as const) {
+          ctx.setTransform(x, 0, 0, y, x < 0 ? width : 0, y < 0 ? height : 0);
+          ctx.drawImage(source, 0, 0);
+        }
+      },
+      2,
+    );
+  }
+  for (const { id } of Object.values(PROPERTIES)) {
+    canvas(upgradeArt(id), shopArt(id), (ctx, source) => {
+      ctx.drawImage(source, 0, 0);
+      const left = ctx.canvas.width - 17;
+      const top = ctx.canvas.height - 18;
+      for (const [grow, colour] of [
+        [1, INK],
+        [0, "#5adf5a"],
+      ] as const) {
+        const rects = ARROW.map(([x = 0, y = 0, w = 0, h = 0]) => [
+          left + x - grow,
+          top + y - grow,
+          w + grow * 2,
+          h + grow * 2,
+        ]);
+        box(ctx, colour, ...rects);
+      }
+      box(
+        ctx,
+        "#d8ffc8",
+        [left + 7, top + 1, 1, 3],
+        [left + 5, top + 3, 1, 2],
+        [left + 6, top + 8, 1, 7],
+      );
+    });
   }
 }

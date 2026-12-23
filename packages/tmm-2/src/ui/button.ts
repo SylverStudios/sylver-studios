@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { PALETTE } from "../art/art.ts";
+import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
@@ -45,6 +45,8 @@ export class ShopButton {
   private readonly icon: Phaser.GameObjects.Image;
   private readonly title: Phaser.GameObjects.BitmapText;
   private readonly price: Phaser.GameObjects.BitmapText;
+  /** "Million" and up, small beside the figure so that it always fits. */
+  private readonly word: Phaser.GameObjects.BitmapText;
   private readonly detail: Phaser.GameObjects.BitmapText;
   private readonly owned: Phaser.GameObjects.BitmapText;
   private readonly key: Phaser.GameObjects.BitmapText;
@@ -60,6 +62,7 @@ export class ShopButton {
   private hovered = false;
   private heldMs = -1;
   private failed = 0;
+  private named = "";
 
   constructor(scene: Phaser.Scene, audio: AudioDirector, tips: Tips, options: ButtonOptions) {
     this.scene = scene;
@@ -75,8 +78,9 @@ export class ShopButton {
     this.icon = scene.add.image(0, 0, options.icon);
     this.title = scene.add.bitmapText(0, 0, "title-plain", "");
     this.price = scene.add.bitmapText(0, 0, "title-plain", "");
+    this.word = scene.add.bitmapText(0, 0, "label-plain", "");
     this.detail = scene.add.bitmapText(0, 0, "label-plain", "");
-    this.owned = scene.add.bitmapText(0, 0, "title-plain", "").setOrigin(1, 0);
+    this.owned = scene.add.bitmapText(0, 0, "label", "").setOrigin(1, 1).setTint(PALETTE.gold);
     this.key = scene.add
       .bitmapText(0, 0, "label-plain", options.key ?? "")
       .setOrigin(1, 0)
@@ -91,6 +95,7 @@ export class ShopButton {
         this.icon,
         this.title,
         this.price,
+        this.word,
         this.detail,
         this.owned,
         this.key,
@@ -164,16 +169,30 @@ export class ShopButton {
     const first = top + (roomy ? 1 : -3);
     this.title.setPosition(left + TEXT_LEFT, first);
     this.price.setPosition(left + TEXT_LEFT, first + (roomy ? 19 : 16));
-    this.owned.setPosition(-left - 7, this.price.y);
+    this.owned.setPosition(left + TEXT_LEFT - 4, -top - 7);
+    this.name(this.named);
     this.detail.setPosition(left + TEXT_LEFT, top + rect.height - (roomy ? 19 : 15));
     this.key.setPosition(-left - 5, top + 4);
     this.fill.setPosition(left + 4, -top - 6);
   }
 
   show(face: ButtonFace): void {
-    this.title.setText(face.title);
-    this.price.setText(face.price);
+    if (this.named !== face.title) {
+      this.name(face.title);
+    }
+    const [figure = "", word = ""] = face.price.split(" ");
+    this.price.setText(figure);
+    this.word
+      .setLetterSpacing(0)
+      .setText(word.toUpperCase())
+      .setPosition(this.price.x + this.price.width + 2, this.price.y + 6);
+    if (this.word.x + this.word.width > this.rect.width / 2 - 5) {
+      this.word.setLetterSpacing(-1);
+    }
     this.detail.setText(face.detail);
+    if (this.detail.width > this.rect.width - TEXT_LEFT - 4) {
+      this.detail.setText(face.detail.replace("/SEC", ""));
+    }
     this.owned.setText(face.owned ? `x${face.owned}` : "");
     if (this.icon.texture.frameTotal > 2) {
       this.icon.setFrame(face.frame);
@@ -191,10 +210,26 @@ export class ShopButton {
     this.affordable = face.ready;
     this.stone.setTint(face.ready ? 0xff_ff_ff : 0xc4_b8_b4);
     this.price.setTint(face.ready ? PALETTE.crimson : PALETTE.faded);
+    this.word.setTint(face.ready ? PALETTE.crimson : PALETTE.faded);
     this.title.setTint(face.ready ? PALETTE.brown : PALETTE.faded);
-    this.owned.setTint(face.ready ? PALETTE.brown : PALETTE.faded);
     this.detail.setTint(face.ready ? PALETTE.forest : PALETTE.faded);
     this.icon.setTint(face.ready ? 0xff_ff_ff : 0xc4_b8_b4);
+  }
+
+  /** Long names go in small capitals, on two lines if they must. */
+  private name(title: string): void {
+    this.named = title;
+    const room = this.rect.width - TEXT_LEFT - 14;
+    const top = -this.rect.height / 2 + (this.rect.height > 53 ? 1 : -3);
+    this.title.setFont("title-plain", FONT_SIZE["title-plain"]).setMaxWidth(0).setText(title);
+    this.title.setY(top);
+    if (this.title.width > room) {
+      this.title.setFont("label-plain", FONT_SIZE["label-plain"]);
+      this.title
+        .setText(title.toUpperCase())
+        .setMaxWidth(room + 6)
+        .setY(top + 6);
+    }
   }
 
   /** A held key asks again and again, so a repeat that cannot pay stays quiet. */

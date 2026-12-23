@@ -1,0 +1,391 @@
+{
+  "tenement": [
+    {
+      "name": "Swifton Village, Cincinnati",
+      "state": "Ohio",
+      "x": 190,
+      "y": 71,
+      "source": "https://www.theoaklandpress.com/2018/02/28/the-tall-tale-of-president-trumps-cincinnati-success-2/"
+    },
+    {
+      "name": "Trump Village, Brooklyn",
+      "state": "New York",
+      "x": 233,
+      "y": 54,
+      "source": "https://en.wikipedia.org/wiki/Trump_Village"
+    },
+    {
+      "name": "Norfolk, Virginia",
+      "state": "Virginia",
+      "x": 228,
+      "y": 78,
+      "source": "https://en.wikipedia.org/wiki/Fred_Trump"
+    },
+    {
+      "name": "Seat Pleasant, Maryland",
+      "state": "Maryland",
+      "x": 223,
+      "y": 67,
+      "source": "https://en.wikipedia.org/wiki/Fred_Trump"
+    },
+    {
+      "name": "Chester, Pennsylvania",
+      "state": "Pennsylvania",
+      "x": 227,
+      "y": 60,
+      "source": "https://en.wikipedia.org/wiki/Fred_Trump"
+    }
+  ],
+  "grand-hyatt": [
+    {
+      "name": "42nd Street, New York",
+      "state": "New York",
+      "x": 232,
+      "y": 54,
+      "source": "https://en.wikipedia.org/wiki/Grand_Hyatt_New_York"
+    }
+  ],
+  "casino": [
+    {
+      "name": "Trump Taj Mahal, Atlantic City",
+      "state": "New Jersey",
+      "x": 232,
+      "y": 61,
+      "source": "https://en.wikipedia.org/wiki/Hard_Rock_Hotel_&_Casino_Atlantic_City"
+    },
+    {
+      "name": "Trump Casino, Gary",
+      "state": "Indiana",
+      "x": 176,
+      "y": 59,
+      "source": "https://www.in.gov/igc/files/publications/trump-5.pdf"
+    },
+    {
+      "name": "Trump's Castle, Atlantic City",
+      "state": "New Jersey",
+      "x": 232,
+      "y": 61,
+      "source": "https://en.wikipedia.org/wiki/Golden_Nugget_Atlantic_City"
+    },
+    {
+      "name": "Trump Plaza, Atlantic City",
+      "state": "New Jersey",
+      "x": 232,
+      "y": 61,
+      "source": "https://en.wikipedia.org/wiki/Trump_Plaza_Hotel_and_Casino"
+    }
+  ],
+  "shuttle": [
+    {
+      "name": "LaGuardia, New York",
+      "state": "New York",
+      "x": 233,
+      "y": 54,
+      "source": "https://en.wikipedia.org/wiki/Trump_Shuttle"
+    },
+    {
+      "name": "Logan, Boston",
+      "state": "Massachusetts",
+      "x": 242,
+      "y": 43,
+      "source": "https://en.wikipedia.org/wiki/Trump_Shuttle"
+    },
+    {
+      "name": "Nelson Mandela to Atlanta",
+      "state": "Georgia",
+      "x": 194,
+      "y": 102,
+      "source": "https://www.latimes.com/archives/la-xpm-1990-07-01-mn-929-story.html"
+    },
+    {
+      "name": "Troops to Dover, Delaware",
+      "state": "Delaware",
+      "x": 228,
+      "y": 65,
+      "source": "https://en.wikipedia.org/wiki/Trump_Shuttle"
+    },
+    {
+      "name": "National, Washington",
+      "state": "District of Columbia",
+      "x": 222,
+      "y": 67,
+      "source": "https://en.wikipedia.org/wiki/Trump_Shuttle"
+    }
+  ],
+  "golf": [
+    {
+      "name": "Rancho Palos Verdes, California",
+      "state": "California",
+      "x": 38,
+      "y": 93,
+      "source": "https://en.wikipedia.org/wiki/Trump_National_Golf_Club,_Los_Angeles"
+    },
+    {
+      "name": "Jupiter, Florida",
+      "state": "Florida",
+      "x": 219,
+      "y": 136,
+      "source": "https://en.wikipedia.org/wiki/Trump_National_Golf_Club_Jupiter"
+    },
+    {
+      "name": "Mooresville, North Carolina",
+      "state": "North Carolina",
+      "x": 209,
+      "y": 89,
+      "source": "https://mecktimes.com/news/2012/04/05/trump-finalizes-purchase-of-the-point/"
+    },
+    {
+      "name": "Briarcliff Manor, New York",
+      "state": "New York",
+      "x": 232,
+      "y": 52,
+      "source": "https://en.wikipedia.org/wiki/Trump_National_Golf_Club_Westchester"
+    },
+    {
+      "name": "Bedminster, New Jersey",
+      "state": "New Jersey",
+      "x": 230,
+      "y": 55,
+      "source": "https://en.wikipedia.org/wiki/Trump_National_Golf_Club_Bedminster"
+    }
+  ],
+  "licensed": [
+    {
+      "name": "Waikiki, Hawaii",
+      "state": "Hawaii",
+      "x": 86,
+      "y": 140,
+      "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Honolulu)"
+    },
+    {
+      "name": "Stamford, Connecticut",
+      "state": "Connecticut",
+      "x": 233,
+      "y": 52,
+      "source": "https://en.wikipedia.org/wiki/Trump_Parc_Stamford"
+    }
+  ],
+  "chicago": [
+    {
+      "name": "Chicago, Illinois",
+      "state": "Illinois",
+      "x": 174,
+      "y": 57,
+      "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Chicago)"
+    },
+    {
+      "name": "Las Vegas, Nevada",
+      "state": "Nevada",
+      "x": 54,
+      "y": 83,
+      "source": "https://en.wikipedia.org/wiki/Trump_International_Hotel_Las_Vegas"
+    }
+  ],
+  "dc-hotel": [
+    {
+      "name": "Pennsylvania Avenue, Washington",
+      "state": "District of Columbia",
+      "x": 222,
+      "y": 67,
+      "source": "https://en.wikipedia.org/wiki/Waldorf_Astoria_Washington_DC"
+    }
+  ],
+  "wall": [
+    {
+      "name": "San Luis, Arizona",
+      "state": "Arizona",
+      "x": 52,
+      "y": 103,
+      "source": "https://en.wikipedia.org/wiki/Mexico%E2%80%93United_States_border_wall"
+    },
+    {
+      "name": "El Paso, Texas",
+      "state": "Texas",
+      "x": 90,
+      "y": 113,
+      "source": "https://en.wikipedia.org/wiki/Mexico%E2%80%93United_States_border_wall"
+    },
+    {
+      "name": "Santa Teresa, New Mexico",
+      "state": "New Mexico",
+      "x": 89,
+      "y": 112,
+      "source": "https://en.wikipedia.org/wiki/Mexico%E2%80%93United_States_border_wall"
+    },
+    {
+      "name": "San Diego, California",
+      "state": "California",
+      "x": 42,
+      "y": 100,
+      "source": "https://en.wikipedia.org/wiki/Mexico%E2%80%93United_States_border_wall"
+    }
+  ],
+  "rally": [
+    {
+      "name": "Nashville, Tennessee",
+      "state": "Tennessee",
+      "x": 182,
+      "y": 89,
+      "year": "2017",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2016%E2%80%932022)"
+    },
+    {
+      "name": "Louisville, Kentucky",
+      "state": "Kentucky",
+      "x": 185,
+      "y": 77,
+      "year": "2017",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2016%E2%80%932022)"
+    },
+    {
+      "name": "Cedar Rapids, Iowa",
+      "state": "Iowa",
+      "x": 158,
+      "y": 58,
+      "year": "2017",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2016%E2%80%932022)"
+    },
+    {
+      "name": "Huntington, West Virginia",
+      "state": "West Virginia",
+      "x": 199,
+      "y": 74,
+      "year": "2017",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2016%E2%80%932022)"
+    },
+    {
+      "name": "Huntsville, Alabama",
+      "state": "Alabama",
+      "x": 183,
+      "y": 97,
+      "year": "2017",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2016%E2%80%932022)"
+    },
+    {
+      "name": "Florence, South Carolina",
+      "state": "South Carolina",
+      "x": 215,
+      "y": 95,
+      "year": "2022",
+      "opens": "exile",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2016%E2%80%932022)"
+    },
+    {
+      "name": "Greenwood, Nebraska",
+      "state": "Nebraska",
+      "x": 138,
+      "y": 64,
+      "year": "2022",
+      "opens": "exile",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2016%E2%80%932022)"
+    },
+    {
+      "name": "Casper, Wyoming",
+      "state": "Wyoming",
+      "x": 98,
+      "y": 51,
+      "year": "2022",
+      "opens": "exile",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2016%E2%80%932022)"
+    },
+    {
+      "name": "Anchorage, Alaska",
+      "state": "Alaska",
+      "x": 44,
+      "y": 135,
+      "year": "2022",
+      "opens": "exile",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2016%E2%80%932022)"
+    },
+    {
+      "name": "Rapid City, South Dakota",
+      "state": "South Dakota",
+      "x": 111,
+      "y": 45,
+      "year": "2023",
+      "opens": "exile",
+      "source": "https://en.wikipedia.org/wiki/List_of_rallies_for_the_2024_Donald_Trump_presidential_campaign"
+    },
+    {
+      "name": "Chippewa Falls, Wisconsin",
+      "state": "Wisconsin",
+      "x": 158,
+      "y": 41,
+      "year": "2026",
+      "opens": "second-term",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2025%E2%80%93present)"
+    },
+    {
+      "name": "Milford, Michigan",
+      "state": "Michigan",
+      "x": 191,
+      "y": 51,
+      "year": "2026",
+      "opens": "second-term",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2025%E2%80%93present)"
+    },
+    {
+      "name": "Kalispell, Montana",
+      "state": "Montana",
+      "x": 71,
+      "y": 17,
+      "year": "2026",
+      "opens": "second-term",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2025%E2%80%93present)"
+    },
+    {
+      "name": "Park City, Kansas",
+      "state": "Kansas",
+      "x": 134,
+      "y": 82,
+      "year": "2026",
+      "opens": "second-term",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2025%E2%80%93present)"
+    },
+    {
+      "name": "Corinth, Mississippi",
+      "state": "Mississippi",
+      "x": 175,
+      "y": 96,
+      "year": "2026",
+      "opens": "second-term",
+      "source": "https://en.wikipedia.org/wiki/List_of_Donald_Trump_rallies_(2025%E2%80%93present)"
+    }
+  ],
+  "mar-a-lago": [
+    {
+      "name": "Palm Beach, Florida",
+      "state": "Florida",
+      "x": 220,
+      "y": 138,
+      "source": "https://en.wikipedia.org/wiki/Mar-a-Lago"
+    }
+  ],
+  "truth-social": [
+    {
+      "name": "Sarasota, Florida",
+      "state": "Florida",
+      "x": 208,
+      "y": 135,
+      "source": "https://en.wikipedia.org/wiki/Trump_Media_%26_Technology_Group"
+    }
+  ],
+  "gold-card": [
+    {
+      "name": "Washington",
+      "state": "District of Columbia",
+      "x": 222,
+      "y": 67,
+      "source": "https://en.wikipedia.org/wiki/Trump_Gold_Card"
+    }
+  ],
+  "ballroom": [
+    {
+      "name": "The East Wing, Washington",
+      "state": "District of Columbia",
+      "x": 222,
+      "y": 67,
+      "source": "https://en.wikipedia.org/wiki/White_House_State_Ballroom"
+    }
+  ]
+}

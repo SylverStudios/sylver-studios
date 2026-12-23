@@ -12,7 +12,7 @@ export interface Slice {
 export type GameEvent =
   | { type: "click" }
   | { type: "mint" }
-  | { type: "buy"; property: string }
+  | { type: "buy" | "upgrade"; property: string }
   | { type: "hire" | "fire" | "flip"; person: string }
   | { type: "era"; era: EraId }
   /** One mechanic telling the others. `amount` means whatever its sender says it means. */

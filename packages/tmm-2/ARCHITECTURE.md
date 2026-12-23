@@ -34,7 +34,7 @@ export default defineMechanic(cans, {
 - **Time.** `advance` runs as time passes. When `watching` is false the game is closed or behind a card, so do nothing the player should have seen. If your income changes by itself, `nextChange` says in how many seconds, and no step runs past it.
 - **Events.** `react` hears clicks, purchases, hires, firings, flips and new eras. To tell other mechanics something, use `emit(state, { type: "mechanic", from, what, amount })`. That is how posting should raise Heat.
 - **Money.** `earn` and `spend` are the only ways to move it. `spend` returns null when it bounces.
-- **The map.** `gild(state, "Alaska")` turns states gold.
+- **The map.** `gild(state, "Alaska")` turns states gold, and each one raises every rent by 2% (`GILDED_BONUS`). The properties can reach 35 states. The other fifteen are left for the Golden Age. Only gild a state for something of his that was really there, and give its source.
 - **Bankruptcy.** `keep` returns what survives `restart`. Without it, nothing does.
 - **Pacing.** `purchases` lists what you sell and `autoplay` does what a sensible player would. The simulated player in `player.ts` uses both, so the pacing tests include your mechanic.
 
@@ -59,6 +59,7 @@ It runs once, when its era begins or a later save loads, so it never has to hide
 
 - **Regions** are in `src/layout.ts`: `phone` beside Trump, `era` and `heat` above the map, `tabs` and `shop` on the right, `dock` and `bankruptcy` at the bottom left. `layout.test.ts` keeps them apart at eight screen sizes. Open the game with `?regions` to see them drawn.
 - **Selling things.** `stage.shop.add({ tab, order, face, buy, ... })` puts a button in `build`, `upgrades` or `grifts`. `face` returns null to keep it off the shelf. The shop handles pages, its `key`, holding a button down and the green dot on a tab with something affordable.
+- **Landmarks.** A state gilded in the model lights up by itself. To leave something standing on it, call `stage.map.stamp("fort-trump", "naming/fort", "Alaska")` with an id, a texture, and a state or a point in map pixels. It returns the spot on screen, for a burst. Stamps are not saved, so stamp what your slice already holds when the view is made.
 - **Overlays.** `stage.overlays.fill("achievements", page)` says what a card holds. The game counts as unwatched while one is open.
 - **Tooltips.** Every compact label needs one: `stage.tips.add({ bounds, tip })`. Anything pressable under a label must ask `tips.claims(pointer)` first.
 - **Settings.** `juice` already respects shake and reduced motion. For movement of your own, check `stage.settings.reducedMotion`.
@@ -69,6 +70,13 @@ It runs once, when its era begins or a later save loads, so it never has to hide
 Every key starts with the mechanic's id: `diet-coke/can` is `public/art/diet-coke/can.png`, and `diet-coke/hiss` is `public/audio/diet-coke/hiss.mp3`. Play it with `audio.play("diet-coke/hiss")`.
 
 For his voice, list moments under `voice`, put clips in `public/audio/voice`, and account for them in a `sources-<mechanic>.json` beside them. Then call `audio.speak("diet-coke/refreshed")`.
+
+## Properties and eras
+
+- **Prices** are in `src/economy/balance.ts` and `eras.ts`. After changing one, run `player.test.ts`: it plays the whole run as five kinds of player.
+- **Facts.** `src/content/properties.json` has what each property cost and its three upgrades, `sites.json` where each copy goes, and `story.ts` the words on the curtain between eras. Everything has a source.
+- **Pictures.** A property is `<id>.png` on the map and `<id>-shop.png` in the shop. An era's room is `room-<era>.png`.
+- **The curtain.** `closeEra` in `scenes/game.ts` closes it, changes the room, voice and music behind it, and opens it. The game counts as unwatched while it is closed.
 
 ## Music
 

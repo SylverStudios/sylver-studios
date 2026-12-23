@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { OFFLINE_CAP_SECONDS } from "./balance.ts";
-import { createGame } from "./economy.ts";
-import { duration, money, rate, shortMoney } from "./format.ts";
+import { createGame, estate } from "./economy.ts";
+import { duration, money, rate, shortMoney, split } from "./format.ts";
 import { catchUp, deserialize, pack, serialize, unpack } from "./save.ts";
 
 const landlord = {
@@ -12,7 +12,7 @@ const landlord = {
   cabinet: { "roy-cohn": { level: 1, earned: 9, served: 30, away: 0 } },
   seats: [null, "roy-cohn"],
   gilded: ["New York", "Ohio"],
-  properties: { tenement: { owned: 100, revenue: 7 } },
+  properties: { ...estate(), tenement: { owned: 100, revenue: 7, upgrades: 0 } },
   effects: [{ id: "chapter-11", target: "all", multiplier: 1, secondsLeft: null } as const],
 };
 
@@ -86,11 +86,11 @@ describe("carrying a save by hand", () => {
 });
 
 describe("offline income", () => {
-  it("pays rent for time away", () => {
+  it("pays rent for time away, raised by the two gold states", () => {
     const report = catchUp(landlord, 0, 60_000);
     expect(report.seconds).toBe(60);
-    expect(report.earned).toBeCloseTo(360);
-    expect(report.state.cash).toBeCloseTo(372.34);
+    expect(report.earned).toBeCloseTo(360 * 1.04);
+    expect(report.state.cash).toBeCloseTo(12.34 + 360 * 1.04);
   });
 
   it("caps a long absence and ignores a clock set backwards", () => {
@@ -100,13 +100,24 @@ describe("offline income", () => {
 });
 
 describe("formatting", () => {
+  it("keeps the number still as it climbs past each new word", () => {
+    expect([999_999, 1e6, 12_345_678, 123_456_789, 1e9, 4.2e15].map((n) => split(n, 4))).toEqual([
+      { figure: "$999,999", word: "" },
+      { figure: "$1.000", word: "million" },
+      { figure: "$12.34", word: "million" },
+      { figure: "$123.4", word: "million" },
+      { figure: "$1.000", word: "billion" },
+      { figure: "$4.200", word: "quadrillion" },
+    ]);
+  });
+
   it("reads like money at every size", () => {
     expect([0.29, 1234.5, 250_000, 1_234_567, 9.99e12].map(money)).toEqual([
       "$0.29",
       "$1,234.50",
       "$250,000",
-      "$1.23M",
-      "$9.99T",
+      "$1.23 million",
+      "$9.99 trillion",
     ]);
     expect([0.05, 1, 8.99, 3799.99].map(shortMoney)).toEqual(["$0.05", "$1", "$8.99", "$3,799"]);
     expect([0, 0.0025, 0.03, 0.25, 0.9, 12.5].map(rate)).toEqual([

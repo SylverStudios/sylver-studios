@@ -1,21 +1,19 @@
 import type Phaser from "phaser";
+import { PROPERTIES } from "../economy/balance.ts";
+import type { PropertyId } from "../economy/balance.ts";
 import { PEOPLE } from "../economy/cabinet.ts";
+import { ERAS } from "../economy/eras.ts";
+import type { EraId } from "../economy/eras.ts";
 import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 
+/** The room behind Trump, one for each era. */
+export const roomKey = (era: EraId): string => `room-${era}`;
+/** A property on the map, and in the shop. */
+export const shopArt = (id: PropertyId): string => `${id}-shop`;
+export const upgradeArt = (id: PropertyId): string => `${id}-upgrade`;
+
 /** Generated art in public/art, at art-pixel size. Sheets list their frame size. */
-const IMAGES = [
-  "room",
-  "marble",
-  "frame",
-  "eagle",
-  "plaque",
-  "logo",
-  "logo-small",
-  "us-land",
-  "us-states",
-  "tenement",
-  "tenement-shop",
-];
+const IMAGES = ["marble", "frame", "eagle", "plaque", "logo", "logo-small", "us-land", "us-states"];
 const SHEETS = {
   trump: { frameWidth: 256, frameHeight: 256 },
   "trump-small": { frameWidth: 160, frameHeight: 160 },
@@ -70,7 +68,9 @@ export const PALETTE = {
 
 export function preloadArt(scene: Phaser.Scene): void {
   const own = MECHANIC_ASSETS.flatMap(({ images = [] }) => images);
-  for (const key of [...IMAGES, ...own]) {
+  const properties = Object.values(PROPERTIES).flatMap(({ id }) => [id, shopArt(id)]);
+  const rooms = ERAS.map(({ id }) => roomKey(id));
+  for (const key of [...IMAGES, ...properties, ...rooms, ...own]) {
     scene.load.image(key, `art/${key}.png`);
   }
   const sheets = MECHANIC_ASSETS.flatMap(({ sheets = {} }) => Object.entries(sheets));
