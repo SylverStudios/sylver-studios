@@ -271,7 +271,7 @@ export class Juice {
       }
       image.x += chip.vx * dt;
       image.y += chip.vy * dt;
-      image.scaleX = Math.cos(chip.phase + chip.age * chip.spin);
+      image.scaleX = Math.abs(Math.cos(chip.phase + chip.age * chip.spin));
       image.rotation = chip.vx * 0.0015;
       if (done) {
         image.setVisible(false);

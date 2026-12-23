@@ -18,7 +18,7 @@ const IMAGES = [
 const SHEETS = {
   trump: { frameWidth: 256, frameHeight: 256 },
   "trump-small": { frameWidth: 160, frameHeight: 160 },
-  money: { frameWidth: 60, frameHeight: 42 },
+  money: { frameWidth: 80, frameHeight: 40 },
   "mint-small": { frameWidth: 48, frameHeight: 34 },
   mint: { frameWidth: 48, frameHeight: 44 },
 };
