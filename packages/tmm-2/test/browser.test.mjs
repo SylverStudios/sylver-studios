@@ -684,8 +684,9 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
   await page.reload();
   await page.waitForFunction(() => document.body.dataset.ready === "true");
   await page.keyboard.press("Enter");
+  // On a slow machine these clicks come too slowly to excite him, but a bounced check always annoys him.
   for (let i = 0; i < 400; i++) {
-    await page.keyboard.press("Space");
+    await page.keyboard.press(i % 25 === 24 ? "m" : "Space");
     await page.waitForTimeout(60);
   }
   const said = await page.evaluate(() => window.said);
