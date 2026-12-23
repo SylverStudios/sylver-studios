@@ -4,6 +4,7 @@ import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
 import type { Floor, Turn } from "../../ui/floor.ts";
+import type { Tips } from "../../ui/tips.ts";
 import { ANSWER, FULL, SAFE, SHOUT } from "./model.ts";
 import type { Case } from "./model.ts";
 import { pictureOf } from "./pictures.ts";
@@ -91,7 +92,7 @@ export class Docket {
   /** Where the row of buttons ends. The big one ends there too, so a finger already on it stays on it. */
   private end = 0;
 
-  constructor(scene: Phaser.Scene, floor: Floor, presses: Presses) {
+  constructor(scene: Phaser.Scene, floor: Floor, tips: Tips, presses: Presses) {
     this.scene = scene;
     this.floor = floor;
     const print = (font: "title-plain" | "label-plain" | "label", tint: number) =>
@@ -116,9 +117,9 @@ export class Docket {
         this.dismiss();
       }
     });
-    this.shoutPress = new Press(scene, PALETTE.crimson, presses.shout);
-    this.lawyersPress = new Press(scene, PALETTE.forest, presses.lawyers);
-    this.delayPress = new Press(scene, 0x9a_5a_0a, presses.delay);
+    this.shoutPress = new Press(scene, PALETTE.crimson, tips, presses.shout);
+    this.lawyersPress = new Press(scene, PALETTE.forest, tips, presses.lawyers);
+    this.delayPress = new Press(scene, 0x9a_5a_0a, tips, presses.delay);
     this.page = scene.add.container(0, 0, [
       this.paper,
       this.court,

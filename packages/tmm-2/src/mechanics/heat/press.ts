@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
 import { Spring } from "../../juice/spring.ts";
 import type { Rect } from "../../layout.ts";
+import type { Tips } from "../../ui/tips.ts";
 
 export interface Face {
   label: string;
@@ -22,15 +23,15 @@ export class Press {
   private size = { width: 10, height: 10 };
   private ready = true;
 
-  constructor(scene: Phaser.Scene, colour: number, press: () => void) {
+  constructor(scene: Phaser.Scene, colour: number, tips: Tips, press: () => void) {
     this.colour = colour;
     this.plate = scene.add.graphics();
     this.label = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5);
     this.note = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5);
     this.zone = scene.add.zone(0, 0, 10, 10).setInteractive({ useHandCursor: true });
-    this.zone.on("pointerdown", () => {
+    this.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       this.hop.kick(-4);
-      press();
+      tips.tap(pointer, press);
     });
     this.root = scene.add.container(0, 0, [this.plate, this.label, this.note, this.zone]);
   }

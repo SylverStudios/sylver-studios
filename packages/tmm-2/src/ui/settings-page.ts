@@ -112,6 +112,7 @@ export function settingsPage(
       button(wide / 2 + 6, 120, "KEYBOARD (?)", openKeys);
     } else {
       button(0, wide, "EXPORT OR IMPORT SAVE", openSave);
+      label(0, y + 26, "HOLD A BUTTON TO SEE WHAT IT DOES").setOrigin(0.5);
     }
   };
 }

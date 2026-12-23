@@ -346,7 +346,7 @@ export class GameScene extends Phaser.Scene {
   private pointOut(delta: number): void {
     const next = this.covered
       ? null
-      : nudge(this.session.state, this.shop.offers("upgrades"), VERB);
+      : nudge(this.session.state, this.shop.offers("upgrades"), VERB, this.tips.asked);
     this.guide.update(delta, next, next && this.spot(next));
   }
 
@@ -563,7 +563,7 @@ export class GameScene extends Phaser.Scene {
       isOn: () => true,
       press: () => overlays.show(id),
     });
-    this.dock = new Dock(this, [
+    this.dock = new Dock(this, this.tips, [
       {
         frame: 0,
         isOn: () => settings.now.soundOn,

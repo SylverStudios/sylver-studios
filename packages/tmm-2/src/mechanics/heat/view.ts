@@ -167,31 +167,31 @@ const view: MakeView = (stage) => {
     }
   };
 
-  const docket = new Docket(scene, stage.floor, { shout: hammer, lawyers, delay });
+  const docket = new Docket(scene, stage.floor, tips, { shout: hammer, lawyers, delay });
   const { shoutPress, lawyersPress, delayPress } = docket;
   tips.add(
-    { bounds: () => meter.bounds, tip: () => meterTip(stage.state), mouseOnly: true },
+    { bounds: () => meter.bounds, tip: () => meterTip(stage.state), press: true },
     {
       bounds: () => shoutPress.bounds,
       tip: () => shoutTip(stage.state),
-      mouseOnly: true,
+      press: true,
       onCard: true,
     },
     {
       bounds: () => lawyersPress.bounds,
       tip: () => lawyersTip(stage.state),
-      mouseOnly: true,
+      press: true,
       onCard: true,
     },
     {
       bounds: () => delayPress.bounds,
       tip: () => delayTip(stage.state),
-      mouseOnly: true,
+      press: true,
       onCard: true,
     },
     { bounds: () => gag.bounds, tip: () => gag.tip(posting.of(stage.state).hushed) },
   );
-  meter.zone.on("pointerdown", () => {
+  const open = (): void => {
     const { trial, inNews } = heat.of(stage.state);
     if (trial) {
       return;
@@ -202,7 +202,8 @@ const view: MakeView = (stage) => {
     }
     audio.play("ui-press", 0.4);
     docket.news(dossier(inNews ?? "4000-lawsuits"), true, calm());
-  });
+  };
+  meter.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => tips.tap(pointer, open));
 
   stage.shop.add({
     tab: "grifts",

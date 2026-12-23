@@ -170,9 +170,7 @@ const view: MakeView = (stage) => {
     quoting?.remove();
     visitor = new Visitor(scene, id, path, scene.scale.width, events.of(stage.state).seed, calm, {
       press(choice, pointer) {
-        if (tips.claims(pointer)) {
-          return;
-        }
+        tips.take(pointer);
         poke(choice);
         if (RULES.get(id)?.held) {
           heldMs = 0;

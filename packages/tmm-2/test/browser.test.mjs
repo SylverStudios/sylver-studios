@@ -193,19 +193,31 @@ test("someone left to sweat flips and takes the money", { timeout: 90_000 }, asy
   await context.close();
 });
 
-test("tapping a label on a phone explains it and buys nothing", { timeout: 90_000 }, async () => {
-  const save = { version: 2, savedAt: Date.now(), state: { cash: 5 } };
-  const { page, errors, context } = await open({ width: 390, height: 760 }, save, true);
-  await page.touchscreen.tap(195, 380);
-  await page.waitForTimeout(500);
-  await page.touchscreen.tap(270, 121);
-  await page.waitForTimeout(500);
-  assert.equal((await savedState(page)).mintTier, 0, "CLICK PAYS is a label");
-  await page.touchscreen.tap(270, 95);
-  await page.waitForTimeout(500);
-  assert.equal((await savedState(page)).mintTier, 1, "the price is still the button");
-  assert.deepEqual(errors, []);
-  await context.close();
+/** Holds a finger still, for longer than a tap. */
+async function hold(page, x, y, ms = 700) {
+  const session = await page.context().newCDPSession(page);
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  await page.waitForTimeout(ms);
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+test("a hold explains a button and buys nothing, and a tap buys", { timeout: 90_000 }, async () => {
+  const save = { version: 2, savedAt: Date.now(), state: { cash: 5, lifetimeEarned: 5 } };
+  const tall = { viewport: { width: 390, height: 760 }, scale: 1, label: [270, 121] };
+  const short = { viewport: { width: 390, height: 664 }, scale: 3, label: [287, 131] };
+  for (const { viewport, scale, label } of [tall, short]) {
+    const { page, errors, context } = await open(viewport, save, true, false, scale);
+    await page.touchscreen.tap(195, 380);
+    await page.waitForTimeout(500);
+    await hold(page, ...label);
+    await page.waitForTimeout(300);
+    assert.equal((await savedState(page)).mintTier, 0, "a hold only asks");
+    await page.touchscreen.tap(...label);
+    await page.waitForTimeout(500);
+    assert.equal((await savedState(page)).mintTier, 1, "a tap buys, label or not");
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
 });
 
 test("a finger in the middle of a short button buys", { timeout: 90_000 }, async () => {

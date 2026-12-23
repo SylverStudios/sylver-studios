@@ -92,7 +92,8 @@ export class Shop {
         .setDepth(DEPTH.shop)
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-          if (!tips.claims(pointer)) {
+          if (this.unlocked(opens)) {
+            tips.take(pointer);
             this.show(id);
           }
         });

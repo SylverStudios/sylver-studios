@@ -8,16 +8,31 @@ import type { Rect } from "../layout.ts";
 export interface TipSpot {
   bounds: () => Rect | null;
   tip: () => Tip;
-  /** For things a finger has to press. A mouse still gets the tip by hovering. */
-  mouseOnly?: boolean | (() => boolean);
+  /** The whole of it is something to press, so a finger has to hold it to ask. */
+  press?: boolean;
+  /** Of no use to a finger, like the name of a key. */
+  mouseOnly?: boolean;
   /** Pressing it does nothing until it is held, so a finger gets the tip and the press. */
   heldToUse?: boolean;
   /** It is printed on a card, so it answers even where a card covers the game. */
   onCard?: boolean;
 }
 
-const forMouse = ({ mouseOnly }: TipSpot): boolean =>
-  typeof mouseOnly === "function" ? mouseOnly() : mouseOnly === true;
+/** Does what the button does. `down` says the finger or mouse is still on it and may be held there. */
+type Act = (down: boolean) => void;
+
+interface Touch {
+  act: Act;
+  spot: TipSpot;
+  pointer: Phaser.Input.Pointer;
+  ms: number;
+}
+
+/** A finger still down after this long is asking, not pressing. */
+const ASK_MS = 380;
+/** A second tap this soon after the first is no question, so it acts at once and can be held. */
+const AGAIN_MS = 400;
+const SLIP = 14;
 
 /** Fingers are bigger than labels. */
 const REACH = { mouse: { x: 3, y: 3, least: 0 }, touch: { x: 5, y: 3, least: 17 } };
@@ -35,9 +50,14 @@ const covers = (card: Rect, { x, y, width, height }: Rect): boolean => {
   return across >= 0 && across <= card.width && down >= 0 && down <= card.height;
 };
 
-/** Explains whatever label you hover over or tap. Dotted lines mark the ones that can be tapped. */
+/**
+ * Explains whatever you hover over, or hold a finger on. A tap acts, wherever there is something to
+ * press, and explains where there is not. Dotted lines mark the labels with something to say.
+ */
 export class Tips {
   enabled = false;
+  /** Whether anybody has held a finger on something to see what it does. */
+  asked = false;
   /** Whatever card is up. A label underneath it is out of reach. */
   card: () => Rect | null = () => null;
   private readonly scene: Phaser.Scene;
@@ -53,6 +73,9 @@ export class Tips {
   private hoverMs = 0;
   /** Someone clicking wants the button, not the explanation, until they point at something else. */
   private quiet = false;
+  private readonly touches = new Map<number, Touch>();
+  private readonly taken = new Set<number>();
+  private lastTap: { spot: TipSpot; at: number } | null = null;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -72,8 +95,23 @@ export class Tips {
         this.open(null);
         return;
       }
-      const spot = this.at(pointer, "touch");
-      this.open(spot === this.shown ? null : spot, true);
+      const taken = this.taken.delete(pointer.id);
+      const spot = taken ? null : this.at(pointer, "touch");
+      this.open(!spot || spot.press || spot === this.shown ? null : spot, true);
+    });
+    scene.input.on("pointerup", ({ id, downTime, upTime }: Phaser.Input.Pointer) => {
+      const touch = this.touches.get(id);
+      if (!touch) {
+        return;
+      }
+      this.touches.delete(id);
+      // By the browser's clock, for a phone too busy to have drawn a frame in between.
+      if (upTime - downTime >= ASK_MS) {
+        this.ask(touch);
+      } else {
+        this.lastTap = { spot: touch.spot, at: scene.time.now };
+        touch.act(false);
+      }
     });
   }
 
@@ -81,14 +119,38 @@ export class Tips {
     this.spots.push(...spots);
   }
 
-  /** Whether this press was a finger asking what a label means, so nothing under it should react. */
+  /** Whether this press was a finger on a label printed on a card, so the card should stay. */
   claims(pointer: Phaser.Input.Pointer): boolean {
     const spot = pointer.wasTouch ? this.at(pointer, "touch") : null;
-    return spot !== null && !spot.heldToUse;
+    return spot?.onCard === true && !spot.press;
+  }
+
+  /** This press is spoken for, so no label near it answers. */
+  take({ id, wasTouch }: Phaser.Input.Pointer): void {
+    if (wasTouch) {
+      this.taken.add(id);
+    }
+  }
+
+  /**
+   * Every button with a tip is pressed through this. A mouse acts at once. A finger acts when it
+   * lifts, or gets the explanation if it stays: whatever label is under it, or else `spot`.
+   */
+  tap(pointer: Phaser.Input.Pointer, act: Act, spot: TipSpot | null = null): void {
+    this.take(pointer);
+    const asked = pointer.wasTouch && this.enabled ? (this.at(pointer, "touch") ?? spot) : null;
+    const { now } = this.scene.time;
+    if (!asked || (this.lastTap?.spot === asked && now - this.lastTap.at < AGAIN_MS)) {
+      this.lastTap = asked && { spot: asked, at: now };
+      act(true);
+      return;
+    }
+    this.touches.set(pointer.id, { act, spot: asked, pointer, ms: 0 });
   }
 
   update(deltaMs: number): void {
     this.drawDots();
+    this.wait(deltaMs);
     if (!this.enabled) {
       this.open(null);
       return;
@@ -97,6 +159,24 @@ export class Tips {
       this.hover(deltaMs);
     }
     this.refresh();
+  }
+
+  private wait(deltaMs: number): void {
+    for (const [id, touch] of this.touches) {
+      touch.ms += deltaMs;
+      const { downX, downY, worldX, worldY } = touch.pointer;
+      if (Math.hypot(worldX - downX, worldY - downY) > SLIP) {
+        this.touches.delete(id);
+      } else if (touch.ms >= ASK_MS) {
+        this.touches.delete(id);
+        this.ask(touch);
+      }
+    }
+  }
+
+  private ask({ spot }: Touch): void {
+    this.asked = true;
+    this.open(spot, true);
   }
 
   private hover(deltaMs: number): void {
@@ -124,7 +204,7 @@ export class Tips {
     let closest: TipSpot | null = null;
     let least = Infinity;
     for (const spot of this.spots) {
-      const area = by === "touch" && forMouse(spot) ? null : spot.bounds();
+      const area = by === "touch" && spot.mouseOnly ? null : spot.bounds();
       if (!area || (card && !spot.onCard && covers(card, area))) {
         continue;
       }
@@ -190,7 +270,7 @@ export class Tips {
       return;
     }
     for (const spot of this.spots) {
-      const area = forMouse(spot) || spot.heldToUse ? null : spot.bounds();
+      const area = spot.mouseOnly || spot.press || spot.heldToUse ? null : spot.bounds();
       if (!area) {
         continue;
       }

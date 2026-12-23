@@ -123,7 +123,7 @@ const view: MakeView = (stage) => {
   stage.tips.add({
     bounds: () => button,
     tip: () => ({ title: "Statistics", body: "What you have done, and what he did." }),
-    mouseOnly: true,
+    press: true,
   });
   return {
     place({ dock }) {
