@@ -104,9 +104,9 @@ export class Pads {
         flash.verdict === "shut" && age < 1 ? (Math.floor(flash.age / 30) % 2) * 2 - 1 : 0;
       const middle = pad.y + pad.h / 2 + (flash.verdict === "shut" ? 0 : Math.round((1 - age) * 3));
       const danger = openCrash(view);
-      const answer = danger !== null && next?.beat === danger.beat && danger.beat - beat < 4;
-      const guard = answer && key === "w";
-      const alpha = shut ? 0.55 : answer && key === "q" ? 0.4 : 1;
+      const guard =
+        key === "w" && danger !== null && next?.beat === danger.beat && danger.beat - beat < 4;
+      const alpha = shut ? 0.55 : 1;
       if (controls === "thumbs") {
         const shield = guardSize(1);
         const fits = Math.min(pad.w / shield.width, pad.h / shield.height);
