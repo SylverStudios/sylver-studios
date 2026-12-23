@@ -8,7 +8,7 @@ import type { Outcome, Press } from "./rules.ts";
 import { chance, events, FIRST_WAIT, takings, WALL } from "./slot.ts";
 
 /** Few things happened to him in the casinos, so they are spread out. */
-const WAIT = { few: { least: 80, most: 130 }, many: { least: 45, most: 85 } };
+const WAIT = { few: { least: 105, most: 170 }, many: { least: 60, most: 110 } };
 const FEW = 8;
 /** After John Barron calls. */
 const LEAK_WAIT = 6;

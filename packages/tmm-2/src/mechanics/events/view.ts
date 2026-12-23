@@ -12,7 +12,7 @@ import { Notes } from "./notes.ts";
 import { ground } from "./paths.ts";
 import type { Ground, Path } from "./paths.ts";
 import { CARDS, RULES } from "./rules.ts";
-import { events } from "./slot.ts";
+import { events, UNDRAWN } from "./slot.ts";
 import type { Told } from "./slot.ts";
 import { MapMarks } from "./map-marks.ts";
 import { Visitor } from "./visitor.ts";
@@ -102,6 +102,11 @@ const view: MakeView = (stage) => {
   let heldMs: number | null = null;
   let quoting: Phaser.Time.TimerEvent | null = null;
   let last: Point = { x: 0, y: 0 };
+
+  if (events.of(stage.state).seed === UNDRAWN) {
+    const seed = 1 + Math.floor(Math.random() * 0xff_ff_ff_fe);
+    stage.act((state) => events.put(state, { seed }));
+  }
 
   tips.add(
     {

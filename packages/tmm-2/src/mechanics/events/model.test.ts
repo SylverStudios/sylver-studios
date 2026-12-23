@@ -253,13 +253,28 @@ describe("quotes", () => {
   });
 });
 
-it("is played by the simulated player, who catches a dozen on the way to the Golden Age", () => {
-  for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter: 3 })) {
+it("is played by the simulated player, who catches most of what comes", () => {
+  const start = events.put(createGame(), { seed: 7 });
+  for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter: 3, start })) {
     if (state.era === "golden-age" || seconds > 3600) {
-      expect(Object.keys(events.of(state).caught).length).toBeGreaterThanOrEqual(12);
+      const { caught } = events.of(state);
+      expect(Object.keys(caught).length).toBeGreaterThanOrEqual(8);
       return;
     }
   }
+});
+
+const orderFor = (seed: number): string => {
+  let state = events.put({ ...createGame(), era: "first-term" }, { seed });
+  for (let i = 0; i < 8; i++) {
+    state = events.put(arrive(state), { now: null });
+  }
+  return events.of(state).seen.join();
+};
+
+it("comes in a different order in a different game", () => {
+  expect(orderFor(7)).toBe(orderFor(7));
+  expect(new Set([1, 2, 3, 4].map(orderFor)).size).toBe(4);
 });
 
 it("does not mistake a click on him for a click on them", () => {

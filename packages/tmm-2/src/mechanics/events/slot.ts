@@ -16,6 +16,8 @@ import { rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { defineSlot } from "../../economy/mechanic.ts";
 
+/** The seed of a game that has not been given one of its own yet. */
+export const UNDRAWN = 0;
 export const FIRST_WAIT = 30;
 export const WALL = { each: 0.02, most: 8 };
 
@@ -31,6 +33,7 @@ export type Told = {
 };
 
 type Events = {
+  /** Decides what comes, and when. Drawn once for each new game, and then kept in the save. */
   seed: number;
   /** Seconds until the next one. */
   wait: number;
@@ -65,7 +68,7 @@ const whole = optional(pipe(number(), integer(), minValue(0)), 0);
 export const events = defineSlot<Events>(
   "events",
   {
-    seed: 1,
+    seed: UNDRAWN,
     wait: FIRST_WAIT,
     now: null,
     left: 0,
@@ -123,8 +126,8 @@ export function chance(seed: number): number {
   return ((mixed ^ (mixed >>> 15)) >>> 0) / 2 ** 32;
 }
 
-/** Set by the pacing test in player.test.ts. More than this and the run is over too soon. */
-const SHARE = 0.5;
+/** Low, so that catching everything takes about three minutes off a run of 25. */
+const SHARE = 0.25;
 
 /** What catching something is worth: a share of so many seconds of the game as it is now. */
 export function takings(state: GameState, seconds: number): number {

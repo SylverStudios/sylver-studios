@@ -19,6 +19,8 @@ export interface Habits {
   firesAfter: number;
   /** Who the player will hire. Everyone, unless given. */
   hires?: ReadonlyArray<string>;
+  /** The game to pick up. A new one, unless given. */
+  start?: GameState;
   /** Seconds between looks at the shop. Always looking, unless given. */
   shopsEvery?: number;
 }
@@ -32,7 +34,13 @@ const isPerson = (id: string): boolean => PEOPLE.some((person) => person.id === 
  * A simulated player who always buys whatever pays for itself soonest, and moves on to the next era
  * as soon as it can be paid for. Used to check pacing.
  */
-export function* play({ clicksPerSecond, firesAfter, hires, shopsEvery = 0 }: Habits): Generator<{
+export function* play({
+  clicksPerSecond,
+  firesAfter,
+  hires,
+  shopsEvery = 0,
+  start = createGame(),
+}: Habits): Generator<{
   seconds: number;
   state: GameState;
 }> {
@@ -41,7 +49,7 @@ export function* play({ clicksPerSecond, firesAfter, hires, shopsEvery = 0 }: Ha
     return perClick * clicksPerSecond + perSecond;
   };
   const wants = (id: string): boolean => !hires || hires.includes(id) || !isPerson(id);
-  let state = createGame();
+  let state = start;
   let clicks = 0;
   let shopped = 0;
   const sweating = new Map<string, number>();
