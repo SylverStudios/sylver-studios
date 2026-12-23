@@ -34,8 +34,8 @@ export function steadyMoney(value: number): string {
 
 /** Income per second, with the tenths of a cent that the first loans earn. */
 export function rate(perSecond: number): string {
-  const digits = perSecond > 0 && perSecond < 0.1 ? 3 : 2;
-  const amount = perSecond < 1 ? `$${Number(perSecond.toFixed(digits))}` : shortMoney(perSecond);
+  const small = perSecond < 0.1 ? Number(perSecond.toFixed(3)) : perSecond.toFixed(2);
+  const amount = perSecond < 1 ? `$${small}` : shortMoney(perSecond);
   return `${amount}/SEC`;
 }
 

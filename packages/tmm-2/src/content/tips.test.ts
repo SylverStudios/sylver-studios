@@ -17,7 +17,7 @@ test("a rent multiplier says what it does and what it is worth now", () => {
   const { title, body } = TIPS.perk(office("roy-cohn"), "roy-cohn");
   expect(title).toBe("Rent X3");
   expect(body).toContain("multiplied by 3 while Roy is here");
-  expect(body).toContain("$0.6 a second more");
+  expect(body).toContain("$0.60 a second more");
 });
 
 test("the loyalty tip says when to fire, and the turned one what waiting costs", () => {

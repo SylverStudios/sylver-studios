@@ -10,6 +10,7 @@ type Job =
 
 /** A level that really happened. The note is our telling of it, and the source is the record. */
 interface Deed {
+  /** Short, because it shares a small button with a price. */
   name: string;
   note: string;
   source: string;
@@ -56,21 +57,21 @@ const SCHEMES: ReadonlyArray<Deed> = [
     note: "$200,000 a year in today's money. You are three.",
     source: TIMES,
   },
-  { name: "Trust fund", note: "The first of three. One is never enough.", source: TIMES },
+  { name: "Trust", note: "The first of three trust funds. One is never enough.", source: TIMES },
   {
     name: "Laundry",
     note: "The coins from the washing machines in his buildings go to you.",
     source: TIMES,
   },
-  { name: "Xmas check", note: "$10,000, from Santa's accountant.", source: TIMES },
+  { name: "Xmas", note: "A $10,000 check, from Santa's accountant.", source: TIMES },
   {
-    name: "52 units",
-    note: "Part of an apartment building, by the time you are 17.",
+    name: "Units",
+    note: "Part of a 52-unit apartment building, by the time you are 17.",
     source: TIMES,
   },
   { name: "Salary", note: "You work for Dad. Attendance is not taken.", source: TIMES },
-  { name: "Consulting", note: "Dad pays you again, for advice about Dad.", source: TIMES },
-  { name: "Car money", note: "He pays for the car. You pay for nothing.", source: TIMES },
+  { name: "Advice", note: "Dad pays you again, for advice about Dad.", source: TIMES },
+  { name: "Car", note: "He pays for it. You pay for nothing.", source: TIMES },
   {
     name: "Office",
     note: "Your first Manhattan office, and then the renovation of it.",
@@ -83,8 +84,8 @@ const SCHEMES: ReadonlyArray<Deed> = [
       "https://www.politico.com/magazine/story/2016/05/donald-trump-2016-father-artifice-of-the-deal-213888",
   },
   {
-    name: "Small loan",
-    note: "At least $60.7 million of them. Many were never repaid.",
+    name: "Loan",
+    note: "The small ones came to at least $60.7 million. Many were never repaid.",
     source:
       "https://www.cnbc.com/2018/10/02/trumps-small-loan-from-his-father-was-more-like-60point7-million-nyt.html",
   },
@@ -115,13 +116,13 @@ const SCHEMES: ReadonlyArray<Deed> = [
 /** What she really got him. */
 const FAVORS: ReadonlyArray<Deed> = [
   {
-    name: "DJT plates",
-    note: "She got him his vanity license plate. He hired her for it.",
+    name: "Plates",
+    note: "She got him his DJT license plate. He hired her for it.",
     source:
       "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
   },
   {
-    name: "Tax cut",
+    name: "Taxes",
     note: "Forty years of tax abatement for the Grand Hyatt.",
     source: "https://www.pbs.org/wgbh/frontline/article/the-frontline-interview-louise-sunshine/",
   },

@@ -79,11 +79,12 @@ describe("formatting", () => {
       "$9.99T",
     ]);
     expect([0.05, 1, 8.99, 3799.99].map(shortMoney)).toEqual(["$0.05", "$1", "$8.99", "$3,799"]);
-    expect([0, 0.0025, 0.03, 0.25, 12.5].map(rate)).toEqual([
+    expect([0, 0.0025, 0.03, 0.25, 0.9, 12.5].map(rate)).toEqual([
       "$0/SEC",
       "$0.003/SEC",
       "$0.03/SEC",
       "$0.25/SEC",
+      "$0.90/SEC",
       "$12.50/SEC",
     ]);
     expect([42, 600, 3700].map(duration)).toEqual(["42 seconds", "10 min", "1 hr 1 min"]);

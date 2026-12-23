@@ -54,8 +54,8 @@ const savedState = (page) =>
     return JSON.parse(localStorage.getItem("tmm2.save")).state;
   });
 
-async function open(viewport, save) {
-  const context = await browser.newContext({ viewport });
+async function open(viewport, save, hasTouch = false) {
+  const context = await browser.newContext({ viewport, hasTouch });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
@@ -120,33 +120,86 @@ test("a phone earns while away and can tap the shop", { timeout: 90_000 }, async
   await context.close();
 });
 
+/** Fred's FIRE button at 1280 by 720. */
+const FIRE = [662, 660];
+const fredAt = (served, level = 5) => ({
+  version: 2,
+  savedAt: Date.now(),
+  state: { cash: 500, cabinet: { "fred-trump": { level, earned: 100, served } } },
+});
+
+async function until(page, done) {
+  let state = await savedState(page);
+  for (let i = 0; i < 60 && !done(state); i++) {
+    await page.waitForTimeout(500);
+    state = await savedState(page);
+  }
+  return state;
+}
+
 test("hire Fred, then hold FIRE to be rid of him", { timeout: 90_000 }, async () => {
-  const seated = { "fred-trump": { level: 5, earned: 100 } };
-  const { page, errors, context } = await open(
-    { width: 1280, height: 720 },
-    { version: 2, savedAt: Date.now(), state: { cash: 50, cabinet: seated } },
-  );
-  const fred = async () => (await savedState(page)).cabinet["fred-trump"];
+  const { page, errors, context } = await open({ width: 1280, height: 720 }, fredAt(0));
   await page.keyboard.press("Enter");
   await page.waitForTimeout(200);
-  await page.mouse.move(662, 660);
+  await page.mouse.move(...FIRE);
   await page.mouse.down();
   await page.waitForTimeout(100);
   await page.mouse.up();
-  assert.equal((await fred()).level, 5, "a quick tap on FIRE fires nobody");
+  await page.waitForTimeout(1500);
+  assert.equal((await savedState(page)).seats[0], "fred-trump", "a quick tap fires nobody loyal");
 
   await page.mouse.down();
-  for (let i = 0; i < 40 && (await fred()).level > 0; i++) {
-    await page.waitForTimeout(500);
-  }
+  const { cash, seats, cabinet } = await until(page, (state) => state.seats[0] === null);
   await page.mouse.up();
-  const { cash, cabinet } = await savedState(page);
-  assert.equal(cabinet["fred-trump"].level, 0);
-  assert.equal(cabinet["fred-trump"].firings, 1);
-  assert.ok(cash >= 100, `severance paid: ${cash}`);
+  assert.deepEqual(seats, [null, null]);
+  assert.ok(cash >= 525 && cash < 560, `a quarter of what he made: ${cash}`);
+  assert.equal(cabinet["fred-trump"].level, 5);
 
   await page.keyboard.press("f");
-  assert.equal((await fred()).level, 1);
+  assert.deepEqual((await savedState(page)).seats, [null, null], "he is not taking calls");
+  await page.keyboard.press("r");
+  assert.deepEqual((await savedState(page)).seats, [null, "roy-cohn"]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test(
+  "one tap fires someone who has turned, for all they made you",
+  { timeout: 90_000 },
+  async () => {
+    const { page, errors, context } = await open({ width: 1280, height: 720 }, fredAt(121));
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(200);
+    await page.mouse.click(...FIRE);
+    const { cash } = await until(page, (state) => state.seats[0] === null);
+    assert.ok(cash > 595 && cash <= 600, `all of it: ${cash}`);
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+test("someone left to sweat flips and takes the money", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await open({ width: 1280, height: 720 }, fredAt(149));
+  await page.keyboard.press("Enter");
+  const { cash, seats } = await until(page, (state) => state.seats[0] === null);
+  assert.deepEqual(seats, [null, null]);
+  assert.ok(cash > 390 && cash <= 400, `cost what he made: ${cash}`);
+  await page.waitForTimeout(3500);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("tapping a label on a phone explains it and buys nothing", { timeout: 90_000 }, async () => {
+  const save = { version: 2, savedAt: Date.now(), state: { cash: 5 } };
+  const { page, errors, context } = await open({ width: 390, height: 760 }, save, true);
+  await page.touchscreen.tap(195, 380);
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(270, 107);
+  await page.waitForTimeout(500);
+  assert.equal((await savedState(page)).mintTier, 0, "CLICK PAYS is a label");
+  await page.touchscreen.tap(270, 85);
+  await page.waitForTimeout(500);
+  assert.equal((await savedState(page)).mintTier, 1, "the price is still the button");
   assert.deepEqual(errors, []);
   await context.close();
 });

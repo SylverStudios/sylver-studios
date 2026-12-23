@@ -385,8 +385,6 @@ export class Cabinet {
     seat.glow.setVisible(turned);
     if (!turned) {
       seat.side.setScale(1);
-      seat.sideLabel.setScale(1);
-      seat.payout.setScale(1);
       return;
     }
     seat.sweat.setPosition(seat.sprite.x, this.top - 52);
@@ -398,10 +396,9 @@ export class Cabinet {
       seat.sprite.setFrame(this.time % 1300 < 260 ? PERSON_FRAMES.shock[0]! : PERSON_FRAMES.stand);
     }
     seat.side.setScale(1.06 + 0.1 * beat).setFillStyle(lit ? PALETTE.gold : ALARM);
-    seat.sideLabel.setScale(1.06 + 0.1 * beat);
     seat.glow.setScale(1 + ((this.time % 520) / 520) * 0.7, 1 + ((this.time % 520) / 520) * 1.1);
     seat.glow.setAlpha(1 - (this.time % 520) / 520);
-    seat.payout.setScale(1 + 0.08 * beat);
+    seat.payout.setY(this.top - 15 + Math.round(1.6 * beat));
   }
 
   private showSeat(seat: Seat): void {
@@ -431,10 +428,14 @@ export class Cabinet {
       seat.hop.kick(3);
     }
     seat.ready = ready;
-    seat.name.setText(def.name.toUpperCase());
     seat.level
       .setText(seated ? `${def.level.toUpperCase()} ${level}` : place === "away" ? "GONE" : "OPEN")
       .setTint(seated ? PALETTE.brown : PALETTE.crimson);
+    const [initial, last] = [def.name[0], def.name.split(" ").at(-1)];
+    seat.name.setText(def.name.toUpperCase());
+    if (seat.name.width + seat.level.width > seat.width - 14) {
+      seat.name.setText(`${initial}. ${last}`.toUpperCase());
+    }
     const deed = def.deeds?.[level]?.name ?? def.level;
     const verb = seated ? deed : level > 0 ? "Rehire" : "Hire";
     const left = secondsLeft(state, id);
@@ -445,6 +446,9 @@ export class Cabinet {
           ? `BACK IN ${clock(away)}`
           : `${verb.toUpperCase()} ${shortMoney(price)}`,
     );
+    if (seat.label.width > seat.plate.width - 4) {
+      seat.label.setText(shortMoney(price));
+    }
     seat.label.setTint(turned ? 0xff_ff_ff : ready ? PALETTE.brown : PALETTE.faded);
     seat.plate.setFillStyle(turned ? PALETTE.velvet : ready ? PALETTE.gold : PALETTE.dim);
     seat.plateFill

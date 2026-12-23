@@ -38,6 +38,8 @@ export class Tips {
   private shown: TipSpot | null = null;
   private pinned = false;
   private hoverMs = 0;
+  /** Someone clicking wants the button, not the explanation, until they point at something else. */
+  private quiet = false;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -53,6 +55,8 @@ export class Tips {
       .setVisible(false);
     scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (!pointer.wasTouch) {
+        this.quiet = true;
+        this.open(null);
         return;
       }
       const spot = this.at(pointer, "touch");
@@ -86,6 +90,12 @@ export class Tips {
     const { mousePointer, isOver } = this.scene.input;
     const mouse = mousePointer && isOver && !mousePointer.wasTouch;
     const spot = mouse ? this.at(mousePointer, "mouse") : null;
+    if (!spot) {
+      this.quiet = false;
+    }
+    if (this.quiet) {
+      return;
+    }
     this.hoverMs = spot ? this.hoverMs + deltaMs : 0;
     if (!spot || this.shown || this.hoverMs >= HOVER_MS) {
       this.open(spot);
