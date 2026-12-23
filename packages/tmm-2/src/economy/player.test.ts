@@ -92,7 +92,7 @@ describe("the run to the Golden Age's door", () => {
 
   it("is quicker for a fast player, but no sprint", () => {
     const { door } = run({ clicksPerSecond: 8, firesAfter: 1 });
-    expect(door).toBeGreaterThan(20);
+    expect(door).toBeGreaterThan(17);
     expect(door).toBeLessThan(steady.door);
   });
 

@@ -213,17 +213,20 @@ test("signature purchases lead through all seven eras", { timeout: 120_000 }, as
   );
   await page.keyboard.press("Enter");
   await page.waitForTimeout(200);
-  let spent = 1e30;
+  let state = await savedState(page);
   for (const next of ERAS) {
-    await page.mouse.click(1110, 100);
-    const { era, cash } = await until(page, (state) => state.era === next);
-    assert.equal(era, next);
-    assert.ok(cash <= spent, "it cost something");
-    spent = cash;
-    await page.waitForTimeout(1600);
-    await page.keyboard.press("Enter");
-    await page.waitForTimeout(900);
+    const { cash } = state;
+    for (let i = 0; i < 40 && state.era !== next; i++) {
+      await page.mouse.click(1110, 100);
+      await page.waitForTimeout(300);
+      state = await savedState(page);
+    }
+    assert.equal(state.era, next);
+    assert.ok(state.cash <= cash, "it cost something");
   }
+  await page.waitForTimeout(4000);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1500);
   const { eraStarts, clicks } = await savedState(page);
   assert.equal(eraStarts.length, 7);
   assert.ok(eraStarts[1] >= 500, `noted when: ${eraStarts[1]}`);

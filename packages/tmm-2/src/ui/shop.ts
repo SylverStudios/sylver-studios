@@ -246,7 +246,8 @@ export class Shop {
     this.perPage = fits(room);
     const pages = Math.max(1, Math.ceil(shelf.length / this.perPage));
     this.page = Math.min(this.page, pages - 1);
-    const tall = Math.min(ROW.most, Math.floor((room + GAP) / this.perPage) - GAP);
+    const rows = Math.max(1, Math.min(this.perPage, shelf.length));
+    const tall = Math.min(ROW.most, Math.floor((room + GAP) / rows) - GAP);
     const from = this.page * this.perPage;
     const shown = shelf.slice(from, from + this.perPage);
     for (const { button } of this.items) {

@@ -189,9 +189,13 @@ export class ShopButton {
     if (this.word.x + this.word.width > this.rect.width / 2 - 5) {
       this.word.setLetterSpacing(-1);
     }
-    this.detail.setText(face.detail);
-    if (this.detail.width > this.rect.width - TEXT_LEFT - 4) {
+    const room = this.rect.width - TEXT_LEFT - 4;
+    this.detail.setLetterSpacing(0).setText(face.detail);
+    if (this.detail.width > room) {
       this.detail.setText(face.detail.replace("/SEC", ""));
+    }
+    if (this.detail.width > room) {
+      this.detail.setLetterSpacing(-1);
     }
     this.owned.setText(face.owned ? `x${face.owned}` : "");
     if (this.icon.texture.frameTotal > 2) {
