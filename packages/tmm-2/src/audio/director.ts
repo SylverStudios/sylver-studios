@@ -3,7 +3,8 @@ import { Voice, VOICE_CLIPS } from "./voice.ts";
 import type { VoiceMoment } from "./voice.ts";
 import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 import type { EraId } from "../economy/eras.ts";
-import { MUSIC, tracksOf } from "./music.ts";
+import { Band } from "./band.ts";
+import type { LayerName, StingName } from "./music.ts";
 import type { Settings } from "../settings.ts";
 
 export const SOUNDS = [
@@ -37,6 +38,7 @@ type Track = Phaser.Sound.WebAudioSound | Phaser.Sound.HTML5AudioSound | Phaser.
 /** Room for a voice, a cannon and a brass band at once without clipping. */
 const MASTER_VOLUME = 0.75;
 const MUSIC_VOLUME = 0.45;
+const STING_VOLUME = 0.8;
 /** How far everything else steps back while he talks. */
 const UNDER_VOICE = { music: 0.4, effects: 0.5 };
 const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
@@ -53,9 +55,7 @@ export class AudioDirector {
   private readonly settings: Readonly<Settings>;
   private readonly scene: Phaser.Scene;
   private readonly lastPlayed = new Map<SoundKey, number>();
-  private readonly tracks = new Map<string, { sound: Track; level: number }>();
-  private era: EraId | null = null;
-  private started = false;
+  private readonly band: Band;
   private duckUntil = 0;
   private readonly voice = new Voice();
   private line: Track | null = null;
@@ -64,6 +64,7 @@ export class AudioDirector {
   constructor(scene: Phaser.Scene, settings: Readonly<Settings>) {
     this.scene = scene;
     this.settings = settings;
+    this.band = new Band(scene);
     scene.sound.volume = MASTER_VOLUME;
   }
 
@@ -80,6 +81,9 @@ export class AudioDirector {
   play(key: SoundKey, volume = 1, rate = 1): void {
     const { soundOn, effects } = this.settings;
     if (!soundOn || effects === 0) {
+      return;
+    }
+    if (key === "fanfare" && this.musicVolume > 0 && this.band.stinging) {
       return;
     }
     const now = performance.now();
@@ -125,23 +129,22 @@ export class AudioDirector {
   }
 
   startMusic(): void {
-    this.started = true;
+    this.band.start();
   }
 
-  /** Changes the music when the era does. Tracks load as their era comes and fade in when ready. */
+  /** Changes the music when the era does, with a fanfare in between. */
   follow(era: EraId): void {
-    if (era === this.era) {
-      return;
-    }
-    this.era = era;
-    const { cache, load } = this.scene;
-    const missing = tracksOf(era).filter((track) => !cache.audio.exists(track));
-    for (const track of missing) {
-      load.audio(track, `audio/${track}.mp3`);
-    }
-    if (missing.length > 0) {
-      load.start();
-    }
+    this.band.follow(era);
+  }
+
+  /** Stops the music for a piece that plays once. */
+  sting(name: StingName): void {
+    this.band.play(name);
+  }
+
+  /** Percussion over the era's music, from 0 for none to 1 for full. */
+  layer(name: LayerName, level: number): void {
+    this.band.setLayer(name, level);
   }
 
   /** One track plays while you work; the other takes over when you idle. */
@@ -151,34 +154,18 @@ export class AudioDirector {
     if (this.lineMs <= 0) {
       this.hush();
     }
-    const wanted = this.era && MUSIC[this.era][idle ? "idle" : "work"];
-    if (
-      this.started &&
-      wanted &&
-      !this.tracks.has(wanted) &&
-      this.scene.cache.audio.exists(wanted)
-    ) {
-      const sound = this.scene.sound.add(wanted, { loop: true, volume: 0 });
-      sound.play();
-      this.tracks.set(wanted, { sound, level: 0 });
-    }
-    const { musicOn, music } = this.settings;
     const talking = this.line ? UNDER_VOICE.music : 1;
     const ducked = performance.now() < this.duckUntil ? 0.25 : talking;
-    for (const [key, track] of this.tracks) {
-      const target = musicOn && key === wanted ? MUSIC_VOLUME * music * ducked : 0;
-      const speed = ducked < 1 ? 12 : 1.5;
-      track.level += (target - track.level) * (1 - Math.exp((-speed * deltaMs) / 1000));
-      track.sound.setVolume(track.level);
-      if (target === 0 && track.level < 0.001 && !this.plays(key)) {
-        track.sound.destroy();
-        this.tracks.delete(key);
-      }
-    }
+    this.band.update(deltaMs, {
+      idle,
+      loops: MUSIC_VOLUME * this.musicVolume * ducked,
+      sting: STING_VOLUME * this.musicVolume * talking,
+      speed: ducked < 1 ? 12 : 1.5,
+    });
   }
 
-  private plays(track: string): boolean {
-    return this.era !== null && tracksOf(this.era).includes(track);
+  private get musicVolume(): number {
+    return this.settings.musicOn ? this.settings.music : 0;
   }
 
   /** Stops talking at once. */
