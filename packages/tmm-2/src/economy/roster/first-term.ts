@@ -15,7 +15,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "n",
     basePrice: 2e10,
     priceRatio: 9,
-    job: { kind: "boost", target: "all", starts: 1.75, perLevel: 0.25, label: "ALL" },
+    job: { kind: "boost", target: "property", starts: 2, perLevel: 0.5, label: "RENT" },
     shelfLife: 200,
     level: "Prayer",
     hired: ["THE GOOD SOLDIER", "HE AGREES WITH EVERYTHING YOU HAVEN'T SAID YET."],

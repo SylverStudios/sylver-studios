@@ -3,7 +3,10 @@ import { addEffect, boost, member, rates, staff, standing, thank } from "../../e
 import type { GameState } from "../../economy/economy.ts";
 import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
+import { TROUBLE } from "../../economy/cabinet.ts";
 import type { PersonDef } from "../../economy/cabinet.ts";
+import { reached } from "../../economy/eras.ts";
+import heatMechanic, { heat, raise } from "../heat/model.ts";
 
 /** Stop clicking for this long and you count as asleep. */
 export const DROPS_OFF = 5;
@@ -61,6 +64,30 @@ function hear(
   return state;
 }
 
+/** What the Cabinet's own news does to Heat. Heat hears of firings and flips by itself, so only what is worse than that counts here. */
+function trouble(state: GameState, what: string, amount: number): GameState {
+  if (!reached(state.era, heatMechanic.unlock)) {
+    return state;
+  }
+  switch (what) {
+    case "stiffed":
+    case "heated":
+    case "leaked": {
+      return raise(state, amount);
+    }
+    case "flipped": {
+      return raise(state, Math.max(0, amount - TROUBLE.flipped));
+    }
+    case "hushed":
+    case "took-the-fall": {
+      return heat.put(state, { heat: Math.max(0, heat.of(state).heat - amount) });
+    }
+    default: {
+      return state;
+    }
+  }
+}
+
 export default defineMechanic(cabinet, {
   unlock: "trust-fund-kid",
   modifiers: (state) =>
@@ -81,8 +108,11 @@ export default defineMechanic(cabinet, {
     if (event.type === "click") {
       return cabinet.of(state).idle > 0 ? cabinet.put(state, { idle: 0 }) : state;
     }
-    return event.type === "mechanic" && event.from !== "cabinet"
-      ? staff(state).reduce((current, def) => hear(current, def, event), state)
-      : state;
+    if (event.type !== "mechanic") {
+      return state;
+    }
+    return event.from === "cabinet"
+      ? trouble(state, event.what, event.amount ?? 0)
+      : staff(state).reduce((current, def) => hear(current, def, event), state);
   },
 });

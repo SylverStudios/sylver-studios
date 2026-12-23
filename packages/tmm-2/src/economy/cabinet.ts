@@ -83,8 +83,8 @@ export interface PersonDef {
   shelfLife: number;
   /** Seconds they sweat before they flip. `SWEAT_SECONDS`, unless given. */
   sweats?: number;
-  /** Something they keep doing while they are loyal, which other mechanics may care about. */
-  habit?: { what: string; every: number; amount: number };
+  /** Something they keep doing while they are loyal, which adds Heat or takes it off. */
+  habit?: { what: "heated" | "leaked" | "hushed"; every: number; amount: number };
   /** How much Heat it is worth when they flip. `TROUBLE`, unless given. */
   trouble?: number;
   /** What a level is called once the deeds run out. */
@@ -162,8 +162,8 @@ export const UNPAID = { seconds: 45, strength: 0.5 };
 /** The most Cabinet people can take off a price, or slow a clock, by themselves. */
 export const MOST = { cuts: 2, hush: 3 };
 
-/** What people do to Heat, for the mechanic that keeps it. */
-export const TROUBLE = { fired: 1, stiffed: 1, flipped: 3, fall: 5 };
+/** How much Heat people are worth, out of 100. Whoever takes the fall takes this much off. */
+export const TROUBLE = { fired: 3, stiffed: 3, flipped: 6, fall: 30 };
 
 const BY_ID = new Map(PEOPLE.map((def) => [def.id, def]));
 

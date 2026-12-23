@@ -53,7 +53,7 @@ export const GOLDEN_AGE_PEOPLE: ReadonlyArray<PersonDef> = [
     basePrice: 1.5e19,
     priceRatio: 9,
     job: { kind: "bursts", perLevel: 0.5, label: "FIRINGS" },
-    habit: { what: "leaked", every: 30, amount: 1 },
+    habit: { what: "leaked", every: 30, amount: 6 },
     shelfLife: 130,
     level: "Strike",
     hired: ["LIVE FROM THE PENTAGON", "HE HOSTED FOX & FRIENDS WEEKEND. CONFIRMED 50-50."],

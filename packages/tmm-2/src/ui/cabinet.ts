@@ -693,7 +693,7 @@ export class Cabinet {
               tinyMoney(price).slice(1),
             ];
     for (const shorter of shorts) {
-      if (seat.label.width > seat.plate.width - 4) {
+      if (seat.label.width > seat.plate.width - 1) {
         seat.label.setText(shorter);
       }
     }

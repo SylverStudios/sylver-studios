@@ -717,9 +717,10 @@ function age(state: GameState, id: string, seconds: number): GameState {
   const loyal = standing(state, id) === "loyal";
   const now = served + seconds / (loyal ? calm(state, id) : 1);
   const aged = withMember(state, id, { served: now });
-  const { what, every, amount } = def.habit ?? { what: "", every: Infinity, amount: 0 };
-  const again = loyal && Math.floor(now / every) > Math.floor(served / every);
-  return again ? announce(aged, what, amount) : aged;
+  const { habit } = def;
+  const times =
+    habit && loyal ? Math.floor(now / habit.every) - Math.floor(served / habit.every) : 0;
+  return habit && times > 0 ? announce(aged, habit.what, habit.amount * times) : aged;
 }
 
 /** Lets time pass for someone who has left. A promotion keeps paying for a while. */

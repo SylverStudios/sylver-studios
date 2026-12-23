@@ -10,6 +10,7 @@ import {
   SEVERANCE,
   SWEAT_SECONDS,
   TRANSITION,
+  TROUBLE,
   UNPAID,
 } from "./cabinet.ts";
 import {
@@ -39,7 +40,9 @@ import type { GameEvent } from "./mechanic.ts";
 import { defineMechanic, defineSlot } from "./mechanic.ts";
 import { emit, install } from "./mechanics.ts";
 import { catchUp, deserialize, serialize } from "./save.ts";
-import { DROPS_OFF } from "../mechanics/cabinet/model.ts";
+import { heat } from "../mechanics/heat/model.ts";
+import { grift } from "../mechanics/grift/model.ts";
+import { cabinet, DROPS_OFF } from "../mechanics/cabinet/model.ts";
 import { FRENZY } from "../mechanics/posting/model.ts";
 import { object } from "valibot";
 
@@ -84,6 +87,9 @@ function announced(run: () => void): Array<[string, number | undefined]> {
 }
 
 const TURNED = (id: string) => ({ served: person(id).shelfLife });
+
+/** Half way to a trial, with nothing in the news. */
+const hot = (state: GameState): GameState => heat.put(state, { heat: 50, news: 1e6 });
 
 describe("the roster", () => {
   it("brings at least two new people in every era", () => {
@@ -201,7 +207,7 @@ describe("what people do", () => {
 
   /** Any longer and something may cross the screen, which is up to chance. */
   it("goes the same way in one step as in many", () => {
-    const start = office("golden-age", ["jd-vance"], ["mike-lindell"], ["pete-hegseth"]);
+    const start = hot(office("golden-age", ["jd-vance"], ["mike-lindell"], ["pete-hegseth"]));
     const once = advance(start, 28);
     let often = start;
     for (let i = 0; i < 280; i++) {
@@ -219,7 +225,7 @@ describe("the ways to leave", () => {
       expect(after.cash).toBe(1400);
       expect(standing(after, "mike-pence")).toBe("away");
     });
-    expect(said).toEqual([["fired", 1]]);
+    expect(said).toEqual([["fired", TROUBLE.fired]]);
   });
 
   it("promotes them instead in the second term, and pays it as a transition", () => {
@@ -249,7 +255,7 @@ describe("the ways to leave", () => {
     const said = announced(() => {
       after = advance(state, SWEAT_SECONDS);
     });
-    expect(said).toEqual([["took-the-fall", 5]]);
+    expect(said).toEqual([["took-the-fall", TROUBLE.fall]]);
     expect(after.cash).toBeGreaterThan(state.cash);
     expect(member(after, "allen-weisselberg").away).toBe(AWAY_SECONDS.jailed);
     expect(after.seats).not.toContain("allen-weisselberg");
@@ -295,7 +301,7 @@ describe("the ways to leave", () => {
       announced(() => {
         advance(state, SWEAT_SECONDS);
       }),
-    ).toEqual([["flipped", 5]]);
+    ).toEqual([["flipped", person("michael-cohen").trouble]]);
   });
 
   it("gives Anthony Scaramucci eleven seconds", () => {
@@ -304,6 +310,47 @@ describe("the ways to leave", () => {
     expect(standing(advance(state, 11), "anthony-scaramucci")).toBe("turned");
     expect(advance(state, 22).seats).not.toContain("anthony-scaramucci");
   });
+});
+
+/** How much of it there is after somebody has been here this long. */
+const heatAfter = (now: EraId, id: string, seconds: number, member?: Partial<Member>): number =>
+  heat.of(advance(hot(office(now, [id, member])), seconds)).heat;
+
+describe("Heat", () => {
+  it("comes down when Allen Weisselberg takes the fall, and goes up when others flip", () => {
+    const fell = heatAfter(
+      "exile",
+      "allen-weisselberg",
+      SWEAT_SECONDS,
+      TURNED("allen-weisselberg"),
+    );
+    expect(fell).toBe(50 - TROUBLE.fall);
+    const pence = heatAfter("first-term", "mike-pence", SWEAT_SECONDS, TURNED("mike-pence"));
+    const cohen = heatAfter("first-term", "michael-cohen", SWEAT_SECONDS, TURNED("michael-cohen"));
+    expect(pence).toBe(50 + TROUBLE.flipped);
+    expect(cohen).toBe(50 + person("michael-cohen").trouble!);
+  });
+
+  it("is hushed up by Michael Cohen, and stoked by Sidney Powell and Pete Hegseth", () => {
+    expect(heatAfter("first-term", "michael-cohen", 41)).toBe(40);
+    expect(heatAfter("exile", "sidney-powell", 61)).toBe(62);
+    expect(heatAfter("golden-age", "pete-hegseth", 31)).toBe(56);
+  });
+
+  it("does not exist before the First Term", () => {
+    expect(heatAfter("apprentice", "michael-cohen", 41)).toBe(50);
+  });
+
+  it("goes up when you stiff somebody, who then works on", () => {
+    const state = hot(office("first-term", ["rudy-giuliani", TURNED("rudy-giuliani")]));
+    expect(heat.of(fire(state, "rudy-giuliani")!).heat).toBe(50 + TROUBLE.stiffed);
+  });
+});
+
+it("makes grifts pay more too, while Mike Lindell has you asleep", () => {
+  const state = grift.put(office("exile", ["mike-lindell"]), { running: { bible: 0 } });
+  const asleep = cabinet.put(state, { idle: DROPS_OFF });
+  expect(rates(asleep).mechanics.grift!).toBeGreaterThan(rates(state).mechanics.grift! * 2);
 });
 
 /** With the price of the next era in hand. */

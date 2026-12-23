@@ -80,7 +80,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     hotkey: "n",
     basePrice: 4e15,
     priceRatio: 9,
-    job: { kind: "boost", target: "all", starts: 6, perLevel: 0.5, label: "ALL" },
+    job: { kind: "boost", target: "property", starts: 5, perLevel: 0.5, label: "RENT" },
     shelfLife: 140,
     level: "Ad",
     hired: ["SHE'S IN THE AD", "$220 MILLION OF PUBLIC MONEY. SHE HAS A HORSE."],

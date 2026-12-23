@@ -8,6 +8,7 @@ import {
   SEVERANCE,
   sweatFor,
   TRANSITION,
+  TROUBLE,
   UNPAID,
 } from "../economy/cabinet.ts";
 import type { Job, PersonDef } from "../economy/cabinet.ts";
@@ -31,7 +32,7 @@ import {
   yieldOf,
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
-import { era } from "../economy/eras.ts";
+import { era, reached } from "../economy/eras.ts";
 import type { EraId } from "../economy/eras.ts";
 import { gildedCount } from "../economy/territory.ts";
 import { DROPS_OFF } from "../mechanics/cabinet/model.ts";
@@ -109,6 +110,17 @@ const BACKFIRES: Readonly<Record<Exclude<Job["kind"], "withdraw" | "boost">, str
 };
 
 /** What every compact label/** What every compact label on the screen means, and what it is doing for you right now. */
+/** What somebody keeps doing to Heat, once there is any. */
+function heating({ habit, they }: PersonDef, state: GameState): string {
+  if (!habit || !reached(state.era, "first-term")) {
+    return "";
+  }
+  const { They } = PRONOUNS[they];
+  return habit.what === "hushed"
+    ? ` ${They} also takes ${habit.amount} off the Heat every ${habit.every} seconds.`
+    : ` ${They} also adds ${habit.amount} Heat every ${habit.every} seconds.`;
+}
+
 export const TIPS = {
   cashRate: (state: GameState): Tip => {
     const { perSecond: total, withdrawal } = rates(state);
@@ -217,7 +229,7 @@ export const TIPS = {
           }
         : {
             title: `WHAT ${def.first} DOES`,
-            body: `${pitch(def, level)}.${def.job.kind === "sleep" ? ` ${DROPS_OFF} seconds without a click and you are asleep. Closing the game counts too.` : ""}${def.exit === "fades" ? ` It gets weaker every day.` : ` ${They} get${PRONOUNS[def.they].s} better with every ${def.level.toLowerCase()}.`}`,
+            body: `${pitch(def, level)}.${def.job.kind === "sleep" ? ` ${DROPS_OFF} seconds without a click and you are asleep. Closing the game counts too.` : ""}${def.exit === "fades" ? ` It gets weaker every day.` : ` ${They} get${PRONOUNS[def.they].s} better with every ${def.level.toLowerCase()}.`}${heating(def, state)}`,
           };
     }
     const what = EARNS[def.job.target];
@@ -251,7 +263,7 @@ export const TIPS = {
         }
       : {
           title: `${what} ${factor(boost(state, def))}`,
-          body: `${what} ${what === "Clicks" ? "are" : "is"} multiplied by ${Math.round(boost(state, def) * 100) / 100} while ${def.first} ${def.they === "they" ? "are" : "is"} here. That earns you ${size} more. ${better}`,
+          body: `${what} ${what === "Clicks" ? "are" : "is"} multiplied by ${Math.round(boost(state, def) * 100) / 100} while ${def.first} ${def.they === "they" ? "are" : "is"} here. That earns you ${size} more. ${better}${heating(def, state)}`,
         };
   },
 
@@ -303,7 +315,7 @@ export const TIPS = {
       return turned
         ? {
             title: `${def.first} IS INDICTED`,
-            body: `Wait ${clock(left)} and ${they} goes to jail for you, and takes some of the Heat along. ${They} never flips. Or fire ${them} now, for more money.`,
+            body: `Wait ${clock(left)} and ${they} goes to jail for you, and takes ${TROUBLE.fall} off the Heat. ${They} never flips. Or fire ${them} now, for more money.`,
           }
         : {
             title: `${def.first}'S FREEDOM`,

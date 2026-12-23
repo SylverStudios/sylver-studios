@@ -79,16 +79,16 @@ People are rows in `src/economy/roster`, one file per era, plus a sheet at `publ
 - **Endings** (`Exit`): `fired`, `promoted`, `fall`, `stiffed`, `fades`, `family`. The shows are in `src/ui/exits.ts`.
 - **Eras.** `opens` and `leaves` are when they were really around. `closeEra` retires whoever was gone by then, and `src/ui/send-off.ts` says how it ended. `seatsIn` is how many chairs an era has.
 - **Quotes** are his real words with a date and a source. Somebody he never disowned has none, and `ended` is shown instead. Never make one up.
-- **What it tells the others.** `{ type: "mechanic", from: "cabinet", what, amount }`, where `amount` is how much Heat it is worth:
+- **What it tells the others.** `{ type: "mechanic", from: "cabinet", what, amount }`, where `amount` is Heat out of 100. `src/mechanics/cabinet` passes it on to Heat, except for firings and flips, which Heat hears by itself.
 
-| `what`                             | When                                                               | `amount`                  |
-| ---------------------------------- | ------------------------------------------------------------------ | ------------------------- |
-| `fired`, `stiffed`                 | You got rid of them, or stopped paying                             | 1                         |
-| `flipped`                          | They talked                                                        | 3, or their own `trouble` |
-| `took-the-fall`                    | They went to jail for you. **Take this much Heat off**             | 5                         |
-| `hushed`                           | Every 20 seconds of a loyal Michael Cohen. **Take this much off**  | 1                         |
-| `heated`, `leaked`                 | Every 30 seconds of a loyal Sidney Powell, or Pete Hegseth. Add it | 1                         |
-| `promoted`, `collapsed`, `retired` | They left without a fuss                                           | 0                         |
+| `what`                             | When                                                       | `amount`                                      |
+| ---------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
+| `fired`, `stiffed`                 | You got rid of them, or stopped paying                     | 3                                             |
+| `flipped`                          | They talked                                                | 6, or their own `trouble` (Michael Cohen: 15) |
+| `took-the-fall`                    | They went to jail for you                                  | 30 off                                        |
+| `hushed`                           | Every 20 seconds of a loyal Michael Cohen                  | 5 off                                         |
+| `heated`, `leaked`                 | Every 30 seconds of a loyal Sidney Powell, or Pete Hegseth | 6                                             |
+| `promoted`, `collapsed`, `retired` | They left without a fuss                                   | 0                                             |
 
 ## Properties and eras
 
