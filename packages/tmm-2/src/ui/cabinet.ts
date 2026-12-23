@@ -1,14 +1,9 @@
 import type Phaser from "phaser";
 import { PALETTE, PERSON_FRAMES, personSheet } from "../art/art.ts";
 import type { AudioDirector } from "../audio/director.ts";
-import { TIPS } from "../content/tips.ts";
-import {
-  PEOPLE,
-  person,
-  SEATS,
-  SECONDS_PER_WITHDRAWAL,
-  SWEAT_SECONDS,
-} from "../economy/cabinet.ts";
+import { saving, TIPS } from "../content/tips.ts";
+import { PEOPLE, person, SECONDS_PER_WITHDRAWAL, sweatFor } from "../economy/cabinet.ts";
+import type { Exit } from "../economy/cabinet.ts";
 import {
   applicants,
   boost,
@@ -21,11 +16,13 @@ import {
   standing,
 } from "../economy/economy.ts";
 import type { GameState, Standing } from "../economy/economy.ts";
-import { clock, factor, rate, shortMoney, steadyMoney } from "../economy/format.ts";
+import { clock, factor, rate, shortMoney, steadyMoney, tinyMoney } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
+
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
+import { cabinet as tidings } from "../mechanics/cabinet/model.ts";
 import { boundsOf } from "./tips.ts";
 import type { Tips } from "./tips.ts";
 
@@ -34,15 +31,29 @@ const COUNTER = 30;
 const SUNK = 9;
 const SEAT = { max: 142, person: 70, height: 84 };
 const KEY = 14;
-const SIDE_WIDTH = 36;
+const SIDE = { roomy: 36, tight: 26 };
+/** A seat narrower than this keeps its words short, and puts them over the person's chest. */
+const TIGHT = 110;
 const FIRE_HOLD_MS = 700;
 const REPEAT = { delay: 380, every: 95 };
 const EMPTY_SEAT = 0x1e_10_18;
 const LOYALTY = { width: 42, height: 5 };
+/** Bars come down on whoever takes the fall. */
+const CELL = { bars: 7, width: 64, height: 62 };
 const FIRE_RED = 0xa8_12_1e;
 const ALARM = 0xff_2a_1a;
 /** Someone who flips talks to the press this long before walking out. */
 const PRESS_MS = 2600;
+
+/** The button that gets rid of them, and what happens if you never press it. */
+const ENDS: Readonly<Record<Exit, { button: string; soon: string }>> = {
+  fired: { button: "FIRE", soon: "FLIPS" },
+  promoted: { button: "MOVE", soon: "FLIPS" },
+  fall: { button: "FIRE", soon: "JAIL" },
+  stiffed: { button: "STIFF", soon: "DONE" },
+  fades: { button: "FIRE", soon: "" },
+  family: { button: "FIRE", soon: "" },
+};
 
 interface Seat {
   index: number;
@@ -51,6 +62,9 @@ interface Seat {
   standing: Standing;
   x: number;
   width: number;
+  /** Where whoever is in it stands. */
+  middle: number;
+  side0: number;
   sprite: Phaser.GameObjects.Sprite;
   sweat: Phaser.GameObjects.Particles.ParticleEmitter;
   alarm: Phaser.GameObjects.Rectangle;
@@ -86,12 +100,20 @@ interface Actions {
   fire: (id: string) => void;
   /** Says why a press did nothing. */
   refuse: (at: Point, why: string) => void;
+  /** Whether to keep still. People who leave then fade away where they stand. */
+  calm: () => boolean;
+  /** Says what somebody just did for you, or to you. */
+  boast: (at: Point, what: string, good: boolean) => void;
 }
 
-const inOffice = (place: Standing): boolean => place === "loyal" || place === "turned";
+const inOffice = (place: Standing): boolean =>
+  place === "loyal" || place === "turned" || place === "unpaid";
 
 const when = (test: () => boolean, label: Phaser.GameObjects.BitmapText) => () =>
   test() ? boundsOf(label) : null;
+
+/** A thin bar is hard to point at. */
+const grown = ({ x, y, width, height }: Rect): Rect => ({ x, y: y - 2, width, height: height + 4 });
 
 /** His people, behind the counter. Tap one to hire or promote, hold FIRE to get rid of them. */
 export class Cabinet {
@@ -104,9 +126,11 @@ export class Cabinet {
   private readonly lip: Phaser.GameObjects.TileSprite;
   private readonly sign: Phaser.GameObjects.Rectangle;
   private readonly signText: Phaser.GameObjects.BitmapText;
-  private readonly seats: ReadonlyArray<Seat>;
+  private readonly seats: Array<Seat>;
   private state: GameState;
   private top = 0;
+  private spot: { rect: Rect; from: number } | null = null;
+  private told: number;
   private time = 0;
 
   constructor(
@@ -136,11 +160,13 @@ export class Cabinet {
       .setTint(PALETTE.brown)
       .setDepth(DEPTH.hud);
     this.createAnimations();
-    this.seats = Array.from({ length: SEATS }, (_, i) => this.createSeat(i));
+    this.seats = state.seats.map((_, i) => this.createSeat(i));
+    this.told = tidings.of(state).told?.n ?? 0;
     tips.add({ bounds: () => boundsOf(this.signText), tip: () => TIPS.seats(this.state) });
   }
 
   place(rect: Rect, from: number): void {
+    this.spot = { rect, from };
     this.top = rect.y + rect.height - COUNTER;
     this.counter.setPosition(rect.x, this.top).setSize(rect.width, COUNTER);
     this.lip.setPosition(rect.x, this.top - 3).setSize(rect.width, 7);
@@ -149,40 +175,77 @@ export class Cabinet {
     const middle = Math.round(from + (width * this.seats.length) / 2);
     this.sign.setPosition(middle, rect.y - 9);
     this.signText.setPosition(middle, rect.y - 9);
-    const y = this.top;
     for (const seat of this.seats) {
-      const x = from + seat.index * width;
-      const right = x + width - 5;
-      seat.x = x;
+      seat.x = from + seat.index * width;
       seat.width = width;
-      seat.alarm
-        .setPosition(x + 1, y - SEAT.height + COUNTER + 2)
-        .setSize(width - 4, SEAT.height - COUNTER);
-      seat.name.setPosition(x + 3, y + 5);
-      seat.level.setPosition(right, y + 5);
+      seat.hireZone.setPosition(seat.x, rect.y).setSize(width, rect.height);
+      this.arrange(seat);
+    }
+  }
+
+  /** Lays one seat out for its width. In a tight one, FIRE takes up the whole row once they turn. */
+  private arrange(seat: Seat): void {
+    const { x, width } = seat;
+    const y = this.top;
+    const tight = width < TIGHT;
+    const urgent = tight && seat.standing === "turned";
+    const right = x + width - (tight ? 3 : 5);
+    const wide = urgent ? width - 6 : tight ? SIDE.tight : SIDE.roomy;
+    seat.middle = tight ? x + Math.round(width / 2) : x + SEAT.person / 2;
+    seat.side0 = wide;
+    seat.alarm
+      .setPosition(x + 1, y - SEAT.height + COUNTER + 2)
+      .setSize(width - (tight ? 2 : 4), SEAT.height - COUNTER);
+    seat.name.setPosition(x + 3, y + 5);
+    seat.level.setPosition(right, y + 5);
+    seat.loyalty.setPosition(right, y - 25);
+    if (tight) {
+      seat.perk
+        .setOrigin(0.5, 1)
+        .setCenterAlign()
+        .setLineSpacing(-4)
+        .setPosition(seat.middle, y - 13);
+      seat.payout.setOrigin(0.5).setPosition(seat.middle, y - 9);
+      seat.loyaltyBack.setPosition(x + 3, y - 3).setSize(width - 6, LOYALTY.height);
+    } else {
       seat.perk.setPosition(right, y - 42);
-      seat.loyalty.setPosition(right, y - 25);
-      seat.loyaltyBack.setPosition(right - LOYALTY.width, y - 19);
-      seat.loyaltyFill.setPosition(right - LOYALTY.width + 1, y - 18);
       seat.payout.setPosition(right, y - 8);
-      const side = right - SIDE_WIDTH / 2;
-      seat.glow.setPosition(side, y + 15 + KEY / 2);
-      seat.side.setPosition(side, y + 15 + KEY / 2);
-      seat.sideFill.setPosition(right - SIDE_WIDTH + 1, y + 16);
-      seat.sideLabel.setPosition(side, y + 15 + KEY / 2);
-      const plate = width - 8 - SIDE_WIDTH - 3;
-      seat.plate.setPosition(x + 3, y + 15).setSize(plate, KEY);
-      seat.plateFill.setPosition(x + 4, y + 16);
-      seat.label.setPosition(x + 3 + plate / 2, y + 15 + KEY / 2);
-      seat.hireZone.setPosition(x, rect.y).setSize(width, rect.height);
-      seat.sideZone
-        .setPosition(right - SIDE_WIDTH - 1, y + 10)
-        .setSize(SIDE_WIDTH + 6, COUNTER - 10);
+      seat.loyaltyBack.setPosition(right - LOYALTY.width, y - 19);
+    }
+    seat.loyaltyFill.setPosition(seat.loyaltyBack.x + 1, seat.loyaltyBack.y + 1);
+    const side = right - wide / 2;
+    const row = y + 15;
+    seat.glow.setPosition(side, row + KEY / 2).setSize(wide, KEY);
+    seat.side.setPosition(side, row + KEY / 2).setSize(wide, KEY);
+    seat.sideFill.setPosition(right - wide + 1, row + 1);
+    seat.sideLabel.setPosition(side, row + KEY / 2);
+    const plate = Math.max(1, right - wide - 3 - (x + 3));
+    seat.plate
+      .setPosition(x + 3, row)
+      .setSize(plate, KEY)
+      .setVisible(!urgent);
+    seat.plateFill.setPosition(x + 4, row + 1);
+    seat.label.setPosition(x + 3 + plate / 2, row + KEY / 2).setVisible(!urgent);
+    seat.sideZone.setPosition(right - wide - 1, y + 10).setSize(wide + 6, COUNTER - 10);
+  }
+
+  /** Brings in the chairs a new era comes with. */
+  private furnish(count: number): void {
+    if (this.seats.length >= count) {
+      return;
+    }
+    while (this.seats.length < count) {
+      this.seats.push(this.createSeat(this.seats.length));
+    }
+    if (this.spot) {
+      this.place(this.spot.rect, this.spot.from);
     }
   }
 
   show(state: GameState): void {
     this.state = state;
+    this.furnish(state.seats.length);
+    this.hear(state);
     for (const seat of this.seats) {
       seat.id = state.seats[seat.index] ?? this.candidate(seat);
     }
@@ -194,9 +257,26 @@ export class Cabinet {
     ).length;
     const taken = state.seats.filter((id) => id !== null).length;
     this.signText.setText(
-      `SEATS ${taken}/${SEATS}${taken === SEATS && waiting > 0 ? ` - ${waiting} WAITING` : ""}`,
+      `SEATS ${taken}/${this.seats.length}${taken === this.seats.length && waiting > 0 ? ` - ${waiting} WAITING` : ""}`,
     );
     this.sign.setSize(this.signText.width + 12, 12).setOrigin(0.5);
+  }
+
+  /** Shows what somebody did about something they heard. */
+  private hear(state: GameState): void {
+    const { told } = tidings.of(state);
+    if (!told || told.n === this.told) {
+      return;
+    }
+    this.told = told.n;
+    this.act(told.id);
+    const { x, y } = this.head(told.id);
+    const longer = told.seconds > 0;
+    this.actions.boast(
+      { x, y: y - 14 },
+      `FRENZY ${longer ? "+" : "-"}${Math.abs(told.seconds)} SEC`,
+      longer,
+    );
   }
 
   /** Hires, promotes, or says why not. The keyboard comes here too. */
@@ -209,14 +289,17 @@ export class Cabinet {
     const seat = seated ?? open;
     const def = person(id);
     const them = def.they === "he" ? "HIM" : "HER";
+    const { button } = ENDS[def.exit];
     const why =
       place === "turned"
-        ? `FIRE ${them}!`
-        : place === "away"
-          ? "NOT TAKING YOUR CALLS"
-          : seat
-            ? null
-            : "NO SEATS! FIRE SOMEBODY";
+        ? `${button} ${them}!`
+        : place === "unpaid"
+          ? "WORKING FOR FREE"
+          : place === "away"
+            ? "NOT TAKING YOUR CALLS"
+            : seat
+              ? null
+              : "NO SEATS! FIRE SOMEBODY";
     if (repeat && (why || !canAfford(this.state, personPrice(this.state, id)))) {
       return;
     }
@@ -257,7 +340,7 @@ export class Cabinet {
 
   head(id: string): Point {
     const seat = this.seats.find((each) => each.id === id) ?? this.seats[0]!;
-    return { x: seat.x + SEAT.person / 2, y: this.top - 42 };
+    return { x: seat.middle, y: this.top - 42 };
   }
 
   /** Launches someone out of the building, screaming. */
@@ -273,6 +356,10 @@ export class Cabinet {
       seat.fireMs = -1;
       seat.sprite.stop();
       seat.hiddenMs = 900;
+    }
+    if (this.actions.calm()) {
+      this.fade(body, 900);
+      return;
     }
     const away = from.x > width / 2 ? -1 : 1;
     this.scene.tweens.add({
@@ -297,7 +384,7 @@ export class Cabinet {
   betray(id: string, index: number): void {
     const { scene } = this;
     const seat = this.seats[index]!;
-    const x = seat.x + SEAT.person / 2;
+    const x = seat.middle;
     const y = this.top + SUNK;
     seat.hiddenMs = PRESS_MS + 300;
     seat.fireMs = -1;
@@ -346,6 +433,121 @@ export class Cabinet {
     });
   }
 
+  /** Kicked upstairs: straight up, on a ray of light, waving. */
+  promote(id: string, index: number): void {
+    const { scene } = this;
+    const seat = this.seats[index]!;
+    seat.fireMs = -1;
+    seat.sprite.stop();
+    seat.hiddenMs = 1900;
+    const y = this.top + SUNK;
+    const light = scene.add
+      .rectangle(seat.middle, this.top, 54, scene.scale.height, 0xff_f2_b0, 0.5)
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.cabinet - 0.2);
+    const body = scene.add
+      .sprite(seat.middle, y, personSheet(id))
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.ejected)
+      .play({ key: `${id}-act`, repeat: -1 });
+    scene.tweens.add({
+      targets: light,
+      alpha: 0,
+      scaleX: 0.2,
+      delay: 1500,
+      duration: 500,
+      onComplete: () => light.destroy(),
+    });
+    if (this.actions.calm()) {
+      this.fade(body, 1200);
+      return;
+    }
+    scene.tweens.add({
+      targets: body,
+      y: -20,
+      delay: 250,
+      duration: 2000,
+      ease: "Quad.easeIn",
+      onComplete: () => body.destroy(),
+    });
+  }
+
+  private fade(who: Phaser.GameObjects.Sprite | Phaser.GameObjects.Container, delay: number): void {
+    this.scene.tweens.add({
+      targets: who,
+      alpha: 0,
+      delay,
+      duration: 500,
+      onComplete: () => who.destroy(),
+    });
+  }
+
+  /** The bars come down, and then the whole cell does. */
+  jail(id: string, index: number): void {
+    const { scene } = this;
+    const seat = this.seats[index]!;
+    seat.fireMs = -1;
+    seat.hiddenMs = PRESS_MS + 300;
+    const floor = this.top + SUNK;
+    const cell = scene.add.container(seat.middle, floor).setDepth(DEPTH.cabinet);
+    const body = scene.add.sprite(0, 0, personSheet(id)).setOrigin(0.5, 1).play(`${id}-shock`);
+    const calm = this.actions.calm();
+    const bars = scene.add.container(0, calm ? 0 : -160);
+    const step = CELL.width / (CELL.bars - 1);
+    for (let i = 0; i < CELL.bars; i++) {
+      const x = Math.round(i * step - CELL.width / 2);
+      bars.add([
+        scene.add.rectangle(x, 0, 4, CELL.height, PALETTE.ink).setOrigin(0.5, 1),
+        scene.add.rectangle(x, 0, 2, CELL.height, 0x9a_a4_b0).setOrigin(0.5, 1),
+      ]);
+    }
+    bars.add(
+      scene.add
+        .rectangle(0, -CELL.height, CELL.width + 6, 5, 0x6a_74_80)
+        .setStrokeStyle(1, PALETTE.ink),
+    );
+    cell.add([body, bars]);
+    if (calm) {
+      this.fade(cell, PRESS_MS - 400);
+      return;
+    }
+    scene.tweens.add({ targets: bars, y: 0, duration: 260, ease: "Quad.easeIn" });
+    scene.tweens.add({
+      targets: cell,
+      y: floor + 84,
+      delay: PRESS_MS - 400,
+      duration: 700,
+      ease: "Quad.easeIn",
+      onComplete: () => cell.destroy(),
+    });
+  }
+
+  /** Runs out of whatever was keeping them up, and slides down behind the counter. */
+  collapse(id: string, index: number): void {
+    const { scene } = this;
+    const seat = this.seats[index]!;
+    seat.fireMs = -1;
+    seat.hiddenMs = 1900;
+    const y = this.top + SUNK;
+    const body = scene.add
+      .sprite(seat.middle, y, personSheet(id), PERSON_FRAMES.shock[0])
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.cabinet)
+      .play({ key: `${id}-shock`, frameRate: 3, repeat: 0 });
+    if (this.actions.calm()) {
+      this.fade(body, 1200);
+      return;
+    }
+    scene.tweens.add({
+      targets: body,
+      y: y + 70,
+      delay: 1200,
+      duration: 500,
+      ease: "Quad.easeIn",
+      onComplete: () => body.destroy(),
+    });
+  }
+
   update(deltaMs: number): void {
     this.time += deltaMs;
     const pressed = this.scene.input.manager.pointers.some((pointer) => pointer.isDown);
@@ -368,12 +570,12 @@ export class Cabinet {
       const breath = seated ? Math.sin(this.time * 0.0028 + seat.index * 2) * 0.012 : 0;
       seat.sprite
         .setPosition(
-          seat.x + SEAT.person / 2 + seat.shake.update(deltaMs) + (Math.random() - 0.5) * tremble,
+          seat.middle + seat.shake.update(deltaMs) + (Math.random() - 0.5) * tremble,
           this.top + SUNK + Math.max(-14, seat.hop.update(deltaMs)),
         )
         .setScale(1, 1 + breath)
         .setVisible(seat.hiddenMs === 0);
-      seat.sideFill.width = (SIDE_WIDTH - 2) * Math.min(1, fear);
+      seat.sideFill.width = (seat.side0 - 2) * Math.min(1, fear);
       this.updatePanic(seat, turned);
     }
   }
@@ -395,10 +597,12 @@ export class Cabinet {
     if (!seat.sprite.anims.isPlaying) {
       seat.sprite.setFrame(this.time % 1300 < 260 ? PERSON_FRAMES.shock[0]! : PERSON_FRAMES.stand);
     }
-    seat.side.setScale(1.06 + 0.1 * beat).setFillStyle(lit ? PALETTE.gold : ALARM);
+    seat.side
+      .setScale(seat.width < TIGHT ? 1 : 1.06 + 0.1 * beat, 1.06 + 0.1 * beat)
+      .setFillStyle(lit ? PALETTE.gold : ALARM);
     seat.glow.setScale(1 + ((this.time % 520) / 520) * 0.7, 1 + ((this.time % 520) / 520) * 1.1);
     seat.glow.setAlpha(1 - (this.time % 520) / 520);
-    seat.payout.setY(this.top - 15 + Math.round(1.6 * beat));
+    seat.payout.setY(this.top - (seat.width < TIGHT ? 9 : 15) + Math.round(1.6 * beat));
   }
 
   private showSeat(seat: Seat): void {
@@ -416,37 +620,79 @@ export class Cabinet {
       seat.standing = place;
       seat.fireMs = -1;
       sprite.stop().setFrame(PERSON_FRAMES.stand);
+      this.arrange(seat);
     }
-    if (place === "loyal") {
+    if (place === "loyal" || place === "unpaid") {
       sprite.clearTint().setAlpha(1);
     } else if (!seated) {
       sprite.setTint(EMPTY_SEAT).setAlpha(0.8);
     }
     const price = personPrice(state, id);
-    const ready = place !== "turned" && place !== "away" && canAfford(state, price);
+    const ready = (place === "loyal" || place === "available") && canAfford(state, price);
     if (ready && !seat.ready && !seated) {
       seat.hop.kick(3);
     }
     seat.ready = ready;
+    const tight = seat.width < TIGHT;
+    const urgent = tight && turned;
+    const left = secondsLeft(state, id);
+    const { button, soon } = ENDS[def.exit];
+    const until = Number.isFinite(left) ? `${soon} IN ${Math.ceil(left)}` : "NO USE";
+    const unit = def.level.toUpperCase();
     seat.level
-      .setText(seated ? `${def.level.toUpperCase()} ${level}` : place === "away" ? "GONE" : "OPEN")
+      .setText(
+        urgent
+          ? ""
+          : seated
+            ? tight
+              ? `${level}`
+              : `${unit} ${level}`
+            : tight
+              ? ""
+              : place === "away"
+                ? "GONE"
+                : "OPEN",
+      )
       .setTint(seated ? PALETTE.brown : PALETTE.crimson);
-    const [initial, last] = [def.name[0], def.name.split(" ").at(-1)];
-    seat.name.setText(def.name.toUpperCase());
-    if (seat.name.width + seat.level.width > seat.width - 14) {
-      seat.name.setText(`${initial}. ${last}`.toUpperCase());
+    const words = def.name.split(" ");
+    const [initial, last] = [def.name[0], words.at(-1)!];
+    const names = [
+      def.name,
+      ...(initial === "T" && words[0] === "The" ? [] : [`${initial}. ${last}`]),
+      last,
+      def.first,
+      def.first.replace(/^The /, ""),
+    ];
+    seat.name.setTint(urgent ? PALETTE.crimson : PALETTE.brown);
+    for (const shorter of urgent ? [until] : names) {
+      seat.name.setText(shorter.toUpperCase());
+      if (seat.name.width + seat.level.width <= seat.width - (tight ? 8 : 14)) {
+        break;
+      }
     }
     const deed = def.deeds?.[level]?.name ?? def.level;
     const verb = seated ? deed : level > 0 ? "Rehire" : "Hire";
-    const left = secondsLeft(state, id);
     seat.label.setText(
       turned
-        ? `FLIPS IN ${Math.ceil(left)}`
-        : place === "away"
-          ? `BACK IN ${clock(away)}`
-          : `${verb.toUpperCase()} ${shortMoney(price)}`,
+        ? until
+        : place === "unpaid"
+          ? `${soon} IN ${Math.ceil(left)}`
+          : place === "away"
+            ? `BACK IN ${clock(away)}`
+            : `${verb.toUpperCase()} ${shortMoney(price)}`,
     );
-    for (const shorter of [`ADD ${shortMoney(price)}`, shortMoney(price)]) {
+    const shorts =
+      place === "away"
+        ? [clock(away)]
+        : place === "unpaid"
+          ? [`${Math.ceil(left)}`]
+          : [
+              `ADD ${shortMoney(price)}`,
+              shortMoney(price),
+              tinyMoney(price),
+              tinyMoney(price).slice(1),
+            ];
+    for (const shorter of shorts) {
       if (seat.label.width > seat.plate.width - 4) {
         seat.label.setText(shorter);
       }
@@ -454,34 +700,43 @@ export class Cabinet {
     seat.label.setTint(turned ? 0xff_ff_ff : ready ? PALETTE.brown : PALETTE.faded);
     seat.plate.setFillStyle(turned ? PALETTE.velvet : ready ? PALETTE.gold : PALETTE.dim);
     seat.plateFill
-      .setVisible(turned)
-      .setSize(((seat.plate.width - 2) * left) / SWEAT_SECONDS, KEY - 2);
+      .setVisible(turned && !urgent && Number.isFinite(left))
+      .setSize(((seat.plate.width - 2) * Math.min(left, sweatFor(def))) / sweatFor(def), KEY - 2);
     seat.sideLabel
-      .setText(seated ? "FIRE" : "NEXT")
+      .setText(place === "unpaid" ? "$0" : seated ? button : "NEXT")
       .setTint(turned ? 0xff_ff_ff : seated ? 0xff_ff_ff : PALETTE.gold);
-    seat.side.setFillStyle(seated ? FIRE_RED : PALETTE.velvet);
+    seat.side.setFillStyle(
+      seated && place !== "unpaid" && def.exit !== "family" ? FIRE_RED : PALETTE.velvet,
+    );
     const shows = [seat.side, seat.sideLabel, seat.sideZone];
     for (const part of shows) {
       part.setVisible(
-        seated || applicants(state).length > SEATS - state.seats.filter(Boolean).length,
+        seated || applicants(state).length > state.seats.filter((each) => each === null).length,
       );
     }
-    for (const part of [seat.perk, seat.payout]) {
-      part.setVisible(seated);
-    }
-    for (const part of [seat.loyalty, seat.loyaltyBack, seat.loyaltyFill]) {
-      part.setVisible(place === "loyal");
-    }
+    seat.perk.setVisible(seated);
+    seat.payout.setVisible(seated && place !== "unpaid" && def.exit !== "family");
+    const loyal = place === "loyal";
+    seat.loyalty.setText(def.exit === "family" ? "FAMILY" : "LOYALTY").setVisible(loyal && !tight);
+    seat.loyaltyBack.setVisible(loyal);
+    seat.loyaltyFill.setVisible(loyal);
     if (!seated) {
       return;
     }
-    seat.perk.setText(this.perk(id)).setTint(turned ? PALETTE.red : PALETTE.gold);
-    const share = left / def.shelfLife;
+    const perk = this.perk(id);
+    seat.perk.setText(tight ? perk.replace("\n", " ") : perk);
+    if (seat.perk.width > seat.width - 2) {
+      seat.perk.setText(perk);
+    }
+    seat.perk.setTint(turned ? PALETTE.red : PALETTE.gold);
+    const share = Number.isFinite(def.shelfLife) ? 1 - member(state, id).served / def.shelfLife : 1;
     seat.loyaltyFill
-      .setSize((LOYALTY.width - 2) * share, LOYALTY.height - 2)
+      .setSize((seat.loyaltyBack.width - 2) * Math.max(0, share), LOYALTY.height - 2)
       .setFillStyle(share > 0.5 ? PALETTE.green : share > 0.2 ? PALETTE.gold : PALETTE.red);
     const payout = `+${steadyMoney(severance(state, id))}`;
-    if (turned) {
+    if (tight) {
+      seat.payout.setText(`+${tinyMoney(severance(state, id))}`);
+    } else if (turned) {
       seat.payout
         .setFont("title", 20)
         .setText(payout)
@@ -495,13 +750,25 @@ export class Cabinet {
   }
 
   private perk(id: string): string {
-    const { job } = person(id);
+    const def = person(id);
+    const { job } = def;
+    const { level } = member(this.state, id);
+    const turned = standing(this.state, id) === "turned";
     if (job.kind === "withdraw") {
       const { withdrawal } = rates(this.state);
       const amount = rate(Math.abs(withdrawal) / SECONDS_PER_WITHDRAWAL).replace("/", "\n/");
       return withdrawal < 0 ? `-${amount}` : amount;
     }
-    const times = boost(this.state, person(id));
+    if (job.kind === "frenzy") {
+      return `${job.label}\n${turned ? "-" : "+"}${job.seconds * level} SEC`;
+    }
+    const times = boost(this.state, def);
+    if (turned && times === 1) {
+      return "NO HELP";
+    }
+    if (job.kind === "cuts") {
+      return `${job.label}\n${times < 1 ? `+${Math.round((1 / times - 1) * 100)}` : `-${saving(times).slice(0, -1)}`}%`;
+    }
     return `${job.label}\n${times < 1 ? `-${Math.round((1 - times) * 100)}%` : factor(times)}`;
   }
 
@@ -527,9 +794,9 @@ export class Cabinet {
     const taken = new Set(
       this.seats.filter((other) => other !== seat).map((other) => this.occupant(other)),
     );
-    const free = PEOPLE.map(({ id }) => id).filter(
-      (id) => !this.state.seats.includes(id) && !taken.has(id),
-    );
+    const free = applicants(this.state)
+      .map(({ id }) => id)
+      .filter((id) => !taken.has(id));
     seat.id = free[(free.indexOf(seat.id) + 1) % free.length] ?? seat.id;
     seat.hop.value = 26;
     this.audio.play("ui-press", 0.5);
@@ -601,13 +868,17 @@ export class Cabinet {
       scene.add.bitmapText(0, 0, font, "").setTint(tint).setDepth(DEPTH.hud);
     const box = (width: number, height: number, colour?: number) =>
       scene.add.rectangle(0, 0, width, height, colour).setDepth(DEPTH.counter);
-    const id = this.state.seats[index] ?? PEOPLE[index]!.id;
+    const { seats } = this.state;
+    const empty = seats.slice(0, index).filter((each) => each === null).length;
+    const id = seats[index] ?? (applicants(this.state)[empty] ?? PEOPLE[0]!).id;
     const seat: Seat = {
       index,
       id,
       standing: "available",
       x: 0,
       width: 100,
+      middle: 0,
+      side0: SIDE.roomy,
       alarm: scene.add
         .rectangle(0, 0, 10, 10, ALARM)
         .setOrigin(0)
@@ -639,8 +910,8 @@ export class Cabinet {
         .setOrigin(0)
         .setVisible(false),
       label: text("label-plain", PALETTE.crimson).setOrigin(0.5),
-      glow: box(SIDE_WIDTH, KEY).setStrokeStyle(2, PALETTE.gold).setVisible(false),
-      side: box(SIDE_WIDTH, KEY, FIRE_RED).setStrokeStyle(1, PALETTE.ink),
+      glow: box(SIDE.roomy, KEY).setStrokeStyle(2, PALETTE.gold).setVisible(false),
+      side: box(SIDE.roomy, KEY, FIRE_RED).setStrokeStyle(1, PALETTE.ink),
       sideFill: box(0, KEY - 2, PALETTE.gold).setOrigin(0),
       sideLabel: text("label", 0xff_ff_ff).setOrigin(0.5),
       hireZone: scene.add.zone(0, 0, 10, 10).setOrigin(0).setDepth(DEPTH.hud),
@@ -667,8 +938,11 @@ export class Cabinet {
     seat.sideZone
       .setInteractive({ useHandCursor: true })
       .on("pointerdown", () => {
+        const { exit } = person(seat.id);
         if (!inOffice(seat.standing)) {
           this.next(seat);
+        } else if (seat.standing === "unpaid" || exit === "family") {
+          this.shrug(seat);
         } else if (seat.standing === "turned") {
           this.actions.fire(seat.id);
         } else {
@@ -682,6 +956,24 @@ export class Cabinet {
     return seat;
   }
 
+  /** Some people cannot be fired. The children take it as a compliment. */
+  private shrug(seat: Seat): void {
+    const family = person(seat.id).exit === "family";
+    if (family) {
+      seat.sprite.play({ key: `${seat.id}-shock`, repeat: 1 });
+      seat.hop.kick(-60);
+    } else {
+      seat.shake.kick(160);
+    }
+    this.audio.play("denied", 0.45);
+    this.audio.speak(person(seat.id).farewell);
+    const x = Math.max(this.seats[0]!.x + 60, seat.middle);
+    this.actions.refuse(
+      { x, y: this.top - 40 },
+      family ? "YOU CANNOT FIRE FAMILY" : "ALREADY WORKING FOR FREE",
+    );
+  }
+
   private addTips(seat: Seat): void {
     const seated = (): boolean => inOffice(seat.standing);
     const about = (tip: (state: GameState, id: string) => ReturnType<typeof TIPS.perk>) => () =>
@@ -690,9 +982,19 @@ export class Cabinet {
       { bounds: when(seated, seat.perk), tip: about(TIPS.perk) },
       { bounds: when(seated, seat.level), tip: about(TIPS.level) },
       { bounds: when(seated, seat.loyalty), tip: about(TIPS.loyalty) },
+      {
+        bounds: () =>
+          seat.loyaltyBack.visible
+            ? grown(seat.loyaltyBack.getBounds())
+            : seat.standing === "turned" && !seat.plate.visible
+              ? boundsOf(seat.name)
+              : null,
+        tip: about(TIPS.loyalty),
+      },
       { bounds: when(seated, seat.payout), tip: about(TIPS.payout) },
       {
-        bounds: () => (seat.standing === "turned" ? seat.plate.getBounds() : null),
+        bounds: () =>
+          seat.standing === "turned" && seat.plate.visible ? seat.plate.getBounds() : null,
         tip: about(TIPS.loyalty),
       },
       {

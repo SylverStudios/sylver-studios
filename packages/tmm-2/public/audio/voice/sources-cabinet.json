@@ -1,0 +1,24 @@
+{
+  "format": "MP3, mono, 44.1 kHz, 96 kbps, about -16 LUFS",
+  "speaker": "Donald J. Trump",
+  "clips": [
+    {
+      "file": "a-star-is-born.mp3",
+      "transcript": "We have a new star. A star is born: Elon.",
+      "duration": 3.9,
+      "tier": "core",
+      "use": ["cabinet-hire"],
+      "eras": ["second-term"],
+      "background": ["crowd-or-room-noise"],
+      "event": "Election night victory speech, West Palm Beach",
+      "recordedDate": "2024-11-06",
+      "dateIsApproximate": false,
+      "sourceTitle": "FULL SPEECH: Trump projected winner of 2024 presidential election",
+      "sourceChannel": "FOX 5 Washington DC",
+      "sourceUrl": "https://www.youtube.com/watch?v=q_Q4o0sMBBA",
+      "sourceStart": 885.55,
+      "sourceEnd": 889.45,
+      "publicDomain": false
+    }
+  ]
+}

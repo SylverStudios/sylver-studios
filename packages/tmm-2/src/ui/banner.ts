@@ -19,7 +19,7 @@ export class Banner {
     this.edge = scene.add.rectangle(0, 0, 10, 56, PALETTE.gold);
     this.stripe = scene.add.rectangle(0, 0, 10, 50, 0x9c_11_1c);
     this.title = scene.add.bitmapText(0, -8, "cash", "").setOrigin(0.5);
-    this.note = scene.add.bitmapText(0, 15, "label", "").setOrigin(0.5);
+    this.note = scene.add.bitmapText(0, 11, "label", "").setOrigin(0.5, 0).setCenterAlign();
     this.root = scene.add
       .container(0, 0, [this.edge, this.stripe, this.title, this.note])
       .setDepth(DEPTH.banner)
@@ -29,13 +29,14 @@ export class Banner {
   show(title: string, note: string): void {
     const { width, height } = this.scene.scale;
     this.scene.tweens.killTweensOf([this.root, this.title]);
-    this.edge.setSize(width + 40, 56);
-    this.stripe.setSize(width + 40, 50);
     this.title.setFont("cash", FONT_SIZE.cash).setText(title);
     if (this.title.width > width - 12) {
       this.title.setFont("title", FONT_SIZE.title);
     }
-    this.note.setText(note);
+    this.note.setText(note).setMaxWidth(width - 16);
+    const extra = Math.max(0, Math.round(this.note.height) - 8);
+    this.edge.setSize(width + 40, 56 + extra).setPosition(0, extra / 2);
+    this.stripe.setSize(width + 40, 50 + extra).setPosition(0, extra / 2);
     this.root
       .setPosition(width / 2, Math.round(height * 0.4))
       .setScale(1, 0)
