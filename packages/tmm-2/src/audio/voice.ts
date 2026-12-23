@@ -12,6 +12,8 @@ export interface Lines {
   clips: ReadonlyArray<string>;
   /** More for the same moment. Each era's join the pool when it opens, and stay. */
   eras?: Readonly<Partial<Record<EraId, ReadonlyArray<string>>>>;
+  /** The era it can first happen in, so nothing is fetched for it before. From the start, unless given. */
+  from?: EraId;
   /** How long he must have been silent before this is worth saying. */
   quietMs: number;
   /** How often he bothers. Always, unless given. */
@@ -36,7 +38,9 @@ const everything = ({ clips, eras = {} }: Lines): ReadonlyArray<string> => [
   ...Object.values(eras).flat(),
 ];
 
-export const VOICE_CLIPS: ReadonlySet<string> = new Set([...ALL_LINES.values()].flatMap(everything));
+export const VOICE_CLIPS: ReadonlySet<string> = new Set(
+  [...ALL_LINES.values()].flatMap(everything),
+);
 
 /** Everything he might say for a moment once an era has opened. */
 export function poolOf({ clips, eras = {} }: Lines, era: EraId): ReadonlyArray<string> {
@@ -65,7 +69,7 @@ export interface Utterance {
 export class Voice {
   private readonly random: () => number;
   /** What has been said for each moment since its pool was last full. */
-  private readonly spent = new Map<VoiceMoment, Set<string>>();
+  private readonly spent = new Map<string, Set<string>>();
   /** When each clip was last heard, for any moment, as a count of lines. */
   private readonly heard = new Map<string, number>();
   private recent: Array<number> = [];
@@ -77,7 +81,7 @@ export class Voice {
   }
 
   /** What to say now, or null to hold his tongue. */
-  pick(moment: VoiceMoment, { now, era, talking, ready = () => true }: Situation): Utterance | null {
+  pick(moment: string, { now, era, talking, ready = () => true }: Situation): Utterance | null {
     const lines = ALL_LINES.get(moment);
     if (!lines) {
       throw new Error(`Nothing to say for ${moment}`);
@@ -113,7 +117,7 @@ export class Voice {
 
   /** Nothing comes round again until the whole pool has been said, and what another moment has used goes last. */
   private next(
-    moment: VoiceMoment,
+    moment: string,
     pool: ReadonlyArray<string>,
     inOrder: boolean,
     ready: (clip: string) => boolean,

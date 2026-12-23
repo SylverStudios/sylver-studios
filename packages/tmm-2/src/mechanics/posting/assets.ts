@@ -5,6 +5,7 @@ const assets: MechanicAssets = {
   sounds: ["posting/type", "posting/ready", "posting/slam", "posting/frenzy", "posting/over"],
   voice: {
     "posting/tweeted": {
+      from: "first-term",
       clips: [
         "best-words",
         "win-so-much",
@@ -21,6 +22,7 @@ const assets: MechanicAssets = {
       rank: "moment",
     },
     "posting/truthed": {
+      from: "exile",
       clips: [
         "winning-like-nobody",
         "did-nothing-wrong",
@@ -38,6 +40,7 @@ const assets: MechanicAssets = {
     },
     /** In the small hours, when it pays double. */
     "posting/at-night": {
+      from: "first-term",
       clips: ["speaking-with-myself", "consultant-is-myself", "very-good-brain"],
       quietMs: 0,
       rank: "moment",

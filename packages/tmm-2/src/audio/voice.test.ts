@@ -62,7 +62,7 @@ test("no clip comes round again until its pool is spent", () => {
       let now = 0;
       const next = (): string => {
         now += 1_000_000;
-        const said = voice.pick(moment as `${string}/${string}`, { now, era, talking: null });
+        const said = voice.pick(moment, { now, era, talking: null });
         voice.finished(now);
         return said!.clip;
       };
@@ -104,9 +104,10 @@ test("after a run of lines he gives the chatter a rest, but not the big moments"
   expect(voice.pick("click", quiet(200_000))).not.toBeNull();
 });
 
+const ready = (clip: string): boolean => clip === "best-words";
+
 test("a clip that has not arrived is passed over, not waited for", () => {
   const voice = new Voice(() => 0);
-  const ready = (clip: string): boolean => clip === "best-words";
   expect(voice.pick("frenzy", { ...quiet(), ready })?.clip).toBe("best-words");
   expect(voice.pick("frenzy", { ...quiet(1e6), ready })).toBeNull();
 });

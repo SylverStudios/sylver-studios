@@ -53,8 +53,9 @@ const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
   "ui-hover": 60,
 };
 
-/** Outlives a bankruptcy, so a new run does not start by repeating the last one. */
+/** These outlive a bankruptcy, so a new run neither repeats the last one nor fetches it again. */
 const VOICE = new Voice();
+const RECORDINGS = new Recordings();
 
 export class AudioDirector {
   onSpeak: ((ms: number) => void) | null = null;
@@ -63,8 +64,6 @@ export class AudioDirector {
   private readonly lastPlayed = new Map<SoundKey, number>();
   private readonly band: Band;
   private duckUntil = 0;
-  private readonly voice = VOICE;
-  private readonly recordings: Recordings;
   private era: EraId = "trust-fund-kid";
   /** What he is saying. It has no sound until it has been decoded. */
   private line: (Utterance & { sound: Track | null }) | null = null;
@@ -74,7 +73,6 @@ export class AudioDirector {
     this.scene = scene;
     this.settings = settings;
     this.band = new Band(scene);
-    this.recordings = new Recordings(scene);
     scene.sound.volume = MASTER_VOLUME;
   }
 
@@ -110,11 +108,11 @@ export class AudioDirector {
     if (!soundOn || voice === 0) {
       return false;
     }
-    const said = this.voice.pick(moment, {
+    const said = VOICE.pick(moment, {
       now: performance.now(),
       era: this.era,
       talking: this.line?.rank ?? null,
-      ready: (clip) => this.recordings.has(clip),
+      ready: (clip) => RECORDINGS.has(clip),
     });
     if (!said) {
       return false;
@@ -127,9 +125,9 @@ export class AudioDirector {
   private async say(line: NonNullable<AudioDirector["line"]>): Promise<void> {
     this.line = line;
     this.lineMs = DECODING_MS;
-    const key = await this.recordings.decode(line.clip);
+    const key = await RECORDINGS.decode(line.clip, this.scene);
     if (this.line !== line) {
-      this.recordings.drop(line.clip);
+      RECORDINGS.drop(line.clip, this.scene);
       return;
     }
     if (!key) {
@@ -163,7 +161,7 @@ export class AudioDirector {
   follow(era: EraId): void {
     this.era = era;
     this.band.follow(era);
-    this.recordings.open(era);
+    RECORDINGS.open(era);
   }
 
   /** Stops the music for a piece that plays once. */
@@ -206,9 +204,9 @@ export class AudioDirector {
   hush(): void {
     if (this.line) {
       this.line.sound?.destroy();
-      this.recordings.drop(this.line.clip);
+      RECORDINGS.drop(this.line.clip, this.scene);
       this.line = null;
-      this.voice.finished(performance.now());
+      VOICE.finished(performance.now());
     }
   }
 }

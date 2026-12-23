@@ -13,11 +13,14 @@ const assets: MechanicAssets = {
   sounds: ["heat/news", "heat/trial", "heat/gavel", "heat/shout", "heat/lawyers", "heat/delay"],
   voice: {
     ...Object.fromEntries(
-      cases.flatMap(({ id, voice }) =>
-        voice ? [[`heat/${id}`, { clips: [voice], quietMs: 0, rank: "moment" }]] : [],
+      cases.flatMap(({ id, eras, voice }) =>
+        voice
+          ? [[`heat/${id}`, { clips: [voice], from: eras[0], quietMs: 0, rank: "moment" }]]
+          : [],
       ),
     ),
     "heat/fake-news": {
+      from: "first-term",
       clips: [
         "very-fake-news",
         "cnn-is-fake-news",
@@ -39,6 +42,7 @@ const assets: MechanicAssets = {
       rank: "moment",
     },
     "heat/trial": {
+      from: "first-term",
       clips: [
         "did-nothing-wrong",
         "single-greatest-witch-hunt",
@@ -52,8 +56,13 @@ const assets: MechanicAssets = {
       quietMs: 0,
       rank: "moment",
     },
-    "heat/landed": { clips: ["very-sad", "its-a-disgrace", "no-responsibility", "how-ridiculous"], quietMs: 0 },
+    "heat/landed": {
+      from: "first-term",
+      clips: ["very-sad", "its-a-disgrace", "no-responsibility", "how-ridiculous"],
+      quietMs: 0,
+    },
     "heat/escaped": {
+      from: "first-term",
       clips: [
         "fought-back",
         "smart-person",

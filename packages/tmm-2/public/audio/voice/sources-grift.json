@@ -93,24 +93,6 @@
       "sourceStart": 0,
       "sourceEnd": 1.75,
       "publicDomain": false
-    },
-    {
-      "file": "rich-as-hell.mp3",
-      "transcript": "We're becoming rich as hell.",
-      "duration": 1.45,
-      "tier": "core",
-      "use": ["click", "milestone", "frenzy"],
-      "eras": ["second-term", "golden-age"],
-      "background": [],
-      "event": "Remarks to generals and admirals, Quantico, Virginia",
-      "recordedDate": "2025-09-30",
-      "dateIsApproximate": false,
-      "sourceTitle": "WATCH: 'I love tariffs,' Trump says, 'we're becoming rich as hell'",
-      "sourceChannel": "PBS NewsHour",
-      "sourceUrl": "https://www.youtube.com/watch?v=SVQFn2047gw",
-      "sourceStart": 20.8,
-      "sourceEnd": 22.25,
-      "publicDomain": false
     }
   ]
 }

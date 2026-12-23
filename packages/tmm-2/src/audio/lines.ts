@@ -1,3 +1,4 @@
+import { PROPERTIES } from "../economy/balance.ts";
 import type { PropertyId } from "../economy/balance.ts";
 import type { Lines } from "./voice.ts";
 
@@ -6,7 +7,7 @@ const MOMENT = { quietMs: 0, rank: "moment" } as const;
 const CURTAIN = { quietMs: 0, rank: "showpiece" } as const;
 
 /** For the first of each property, and for its upgrades. */
-const PROPERTIES = {
+const PITCHES = {
   tenement: ["buildings-all-over", "largest-developer", "father-happy-with-me"],
   "grand-hyatt": ["great-deals", "own-this-town", "making-deals-young"],
   casino: ["great-job-for-my-company", "hell-of-a-lot", "king-of-debt-b"],
@@ -159,7 +160,12 @@ export const VOICE_LINES = {
     ...MOMENT,
     inOrder: true,
   },
-  "own-face": { clips: ["very-beautiful-face", "trillion-lot-of-money"], ...MOMENT, inOrder: true },
+  "own-face": {
+    clips: ["very-beautiful-face", "trillion-lot-of-money"],
+    from: "golden-age",
+    ...MOMENT,
+    inOrder: true,
+  },
   "tenement-milestone": {
     clips: ["building-like-this", "buildings-all-over", "largest-developer"],
     ...MOMENT,
@@ -185,14 +191,17 @@ export const VOICE_LINES = {
   },
   "sound-check": { clips: ["im-really-rich"], quietMs: 0 },
   "good-riddance": { clips: ["hell-out-of-here", "showboat", "thats-enough"], ...MOMENT },
-  "era-casinos": { clips: ["building-like-this"], ...CURTAIN },
-  "era-apprentice": { clips: ["billions-in-debt"], ...CURTAIN },
-  "era-first-term": { clips: ["wow-group-of-people"], ...CURTAIN },
-  "era-exile": { clips: ["back-in-some-form", "frankly-we-won"], ...CURTAIN },
-  "era-second-term": { clips: ["golden-age"], ...CURTAIN },
-  "era-golden-age": { clips: ["golden-age-rally"], ...CURTAIN },
+  "era-casinos": { clips: ["building-like-this"], from: "casinos", ...CURTAIN },
+  "era-apprentice": { clips: ["billions-in-debt"], from: "apprentice", ...CURTAIN },
+  "era-first-term": { clips: ["wow-group-of-people"], from: "first-term", ...CURTAIN },
+  "era-exile": { clips: ["back-in-some-form", "frankly-we-won"], from: "exile", ...CURTAIN },
+  "era-second-term": { clips: ["golden-age"], from: "second-term", ...CURTAIN },
+  "era-golden-age": { clips: ["golden-age-rally"], from: "golden-age", ...CURTAIN },
   "farewell-dad": { clips: ["own-money", "great-negotiator-dad"], ...MOMENT },
-  "farewell-self": { clips: ["consultant-is-myself", "speaking-with-myself", "smart-person"], ...MOMENT },
+  "farewell-self": {
+    clips: ["consultant-is-myself", "speaking-with-myself", "smart-person"],
+    ...MOMENT,
+  },
   "farewell-her": { clips: ["wish-her-well"], ...MOMENT },
   flipped: {
     clips: ["no-responsibility", "very-innocent-man", "its-a-hoax", "how-ridiculous"],
@@ -201,6 +210,9 @@ export const VOICE_LINES = {
 } satisfies Record<string, Lines>;
 
 /** The same, as "property/<id>". */
-export const PROPERTY_LINES: ReadonlyArray<[string, Lines]> = Object.entries(PROPERTIES).map(
-  ([id, clips]) => [`property/${id}`, { clips, ...MOMENT, inOrder: true }],
+export const PROPERTY_LINES: ReadonlyArray<[string, Lines]> = Object.values(PROPERTIES).map(
+  ({ id, opens }) => [
+    `property/${id}`,
+    { clips: PITCHES[id], from: opens, ...MOMENT, inOrder: true },
+  ],
 );

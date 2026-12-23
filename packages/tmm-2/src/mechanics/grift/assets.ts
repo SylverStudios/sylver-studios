@@ -17,11 +17,13 @@ const assets: MechanicAssets = {
         "beautiful-thing",
         "nobody-ever-seen",
       ],
+      from: "apprentice",
       quietMs: 0,
       rank: "moment",
     },
     "grift/collapsed": {
       clips: ["no-responsibility", "so-sad", "very-sad", "airline-i-sold", "its-a-disgrace"],
+      from: "apprentice",
       quietMs: 6000,
     },
   },
