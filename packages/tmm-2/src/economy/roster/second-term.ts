@@ -13,7 +13,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     opens: "second-term",
     leaves: "second-term",
     exit: "promoted",
-    hotkey: "x",
+    hotkey: "u",
     basePrice: 8e15,
     priceRatio: 9,
     job: { kind: "cuts", target: "all", perLevel: 0.25, label: "PRICES" },

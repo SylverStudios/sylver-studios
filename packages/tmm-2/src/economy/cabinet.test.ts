@@ -109,6 +109,9 @@ describe("the roster", () => {
       "m",
       "p",
       "e",
+      "x",
+      "k",
+      "z",
       ...Object.values(PROPERTIES).map(({ hotkey }) => hotkey),
     ]);
     for (const { id } of ERAS) {

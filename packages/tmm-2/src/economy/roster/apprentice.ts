@@ -142,7 +142,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     they: "they",
     opens: "apprentice",
     exit: "family",
-    hotkey: "k",
+    hotkey: "t",
     basePrice: 2e6,
     priceRatio: 14,
     job: { kind: "boost", target: "all", starts: 2, perLevel: 0.25, label: "ALL" },

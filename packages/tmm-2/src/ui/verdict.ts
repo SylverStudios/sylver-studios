@@ -3,12 +3,13 @@ import { PALETTE } from "../art/art.ts";
 import type { PersonDef, Quote } from "../economy/cabinet.ts";
 import { dated } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
+import type { Rect } from "../layout.ts";
 
-const WIDEST = 300;
+const WIDEST = 260;
 /** Time to notice it, and then to read it. */
 const STAY = { least: 2600, perLetter: 42 };
 
-/** What he really said about somebody, or what really became of them, on a card that comes and goes by itself. */
+/** What he really said about somebody, or what really became of them, on a card that comes and goes by itself. It stays over his chest, clear of the map, where Heat puts its cases. */
 export class Verdict {
   private readonly scene: Phaser.Scene;
   private readonly root: Phaser.GameObjects.Container;
@@ -16,6 +17,7 @@ export class Verdict {
   private readonly words: Phaser.GameObjects.BitmapText;
   private readonly where: Phaser.GameObjects.BitmapText;
   private readonly heard = new Set<Quote>();
+  private spot: Rect = { x: 0, y: 0, width: WIDEST, height: 0 };
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -33,6 +35,12 @@ export class Verdict {
       .setVisible(false);
   }
 
+  /** Goes at the foot of this. */
+  place(spot: Rect): void {
+    this.spot = spot;
+    this.root.setPosition(Math.round(spot.x + spot.width / 2), spot.y + spot.height);
+  }
+
   /** Shows the first of these he has not been heard to say yet. Without any, it tells the truth instead. */
   show({ name, ended }: PersonDef, ...quotes: ReadonlyArray<Quote | undefined>): void {
     const said = quotes.filter((quote) => quote !== undefined);
@@ -46,19 +54,15 @@ export class Verdict {
   }
 
   private write(text: string, where: string): void {
-    const { width, height } = this.scene.scale;
-    const room = Math.min(WIDEST, width - 28);
+    const room = Math.min(WIDEST, this.spot.width - 24);
     this.words.setText(text).setMaxWidth(room);
-    this.where.setText(where.toUpperCase());
+    this.where.setText(where.toUpperCase()).setMaxWidth(room);
     const tall = this.words.height + this.where.height + 18;
     this.card.setSize(Math.max(this.words.width, this.where.width) + 18, tall).setPosition(0, 0);
     this.words.setPosition(0, 6 - tall);
     this.where.setPosition(0, -this.where.height - 6);
     this.scene.tweens.killTweensOf(this.root);
-    this.root
-      .setPosition(Math.round(width / 2), height - 126)
-      .setAlpha(0)
-      .setVisible(true);
+    this.root.setAlpha(0).setVisible(true);
     this.scene.tweens.add({ targets: this.root, alpha: 1, duration: 180 });
     this.scene.tweens.add({
       targets: this.root,
