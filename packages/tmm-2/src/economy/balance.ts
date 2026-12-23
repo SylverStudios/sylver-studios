@@ -92,7 +92,7 @@ export const PROPERTIES: Readonly<Record<PropertyId, PropertyDef>> = {
     plural: "tenements",
     opens: "trust-fund-kid",
     hotkey: "1",
-    basePrice: 0.4,
+    basePrice: 0.5,
     priceRatio: 1.07,
     baseIncome: 0.03,
   },

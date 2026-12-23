@@ -82,10 +82,10 @@ test("inherit, click, buy and come back", { timeout: 90_000 }, async () => {
   for (let i = 0; i < 5; i++) {
     await page.mouse.click(150, 420);
   }
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < 55; i++) {
     await page.keyboard.press("Space");
   }
-  assert.equal((await savedState(page)).clicks, 50);
+  assert.equal((await savedState(page)).clicks, 60);
 
   await page.keyboard.press("1");
   const bought = await savedState(page);
