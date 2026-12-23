@@ -83,7 +83,7 @@ describe("buying", () => {
 
   it("stops upgrading the mint at the hundred", () => {
     let state: GameState | null = rich();
-    for (let i = 1; i < DENOMINATIONS.length; i++) {
+    for (let i = 1; i < DENOMINATIONS.filter(({ opens }) => !opens).length; i++) {
       state = upgradeMint(state!);
     }
     expect(rates(state!).perClick).toBe(100);

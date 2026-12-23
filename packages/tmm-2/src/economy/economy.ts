@@ -156,7 +156,8 @@ export function denomination(state: GameState): Denomination {
 }
 
 export function nextDenomination(state: GameState): Denomination | null {
-  return DENOMINATIONS[state.mintTier + 1] ?? null;
+  const next = DENOMINATIONS[state.mintTier + 1];
+  return next && (!next.opens || reached(state.era, next.opens)) ? next : null;
 }
 
 export function member(state: GameState, id: string): Member {

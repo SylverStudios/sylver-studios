@@ -1,0 +1,312 @@
+[
+  {
+    "id": "fire-station",
+    "state": "Arkansas",
+    "name": "Fire Station",
+    "joke": "The mayor said he would have taken Mickey Mouse.",
+    "fact": "Everton, Arkansas, population 104, got a free fire station on one condition: his name goes on it.",
+    "date": "2024-04-13",
+    "fate": null,
+    "sources": [
+      "https://www.nwaonline.com/news/2024/apr/07/businessman-gives-boone-county-town-a-new-fire/",
+      "https://encyclopediaofarkansas.net/entries/everton-boone-county-7133/",
+      "https://downhomearkansas.net/evertons-donald-j-trump-fire-station/"
+    ]
+  },
+  {
+    "id": "trumprx",
+    "state": null,
+    "name": "TrumpRx",
+    "joke": "Your name is worth 16 points. Minus 16.",
+    "fact": "Asked about the government's new drug website, 57% approved. Told it was called TrumpRx, 41% did.",
+    "date": "2026-02",
+    "fate": null,
+    "sources": [
+      "https://yougov.com/en-us/articles/54126-many-americans-like-the-concept-of-trumprx-but-the-name-turns-off-some-of-them"
+    ]
+  },
+  {
+    "id": "highway",
+    "state": "Oklahoma",
+    "name": "Trump Highway",
+    "joke": "You were too alive. They fixed the law.",
+    "fact": "Oklahoma put his name on 20 miles of Panhandle road. First it had to drop the rule that you must be dead.",
+    "date": "2021-11-01",
+    "fate": null,
+    "sources": [
+      "https://okenergytoday.com/2021/05/president-donald-j-trump-highway-is-an-oklahoma-reality/",
+      "https://oklahoma.gov/odot/about-us/newsroom/2026/july-commission-meeting-wrap-up--america-s-milestones-reflected-.html"
+    ]
+  },
+  {
+    "id": "bricks",
+    "state": "Oregon",
+    "name": "Two Bricks",
+    "joke": "$100 each, up to 18 characters.",
+    "fact": "Two bricks in a Portland square carry his name. One is missing a period. He is not the one who bought it.",
+    "date": "2017",
+    "fate": null,
+    "sources": [
+      "https://www.oregonlive.com/portland/2025/03/why-is-donald-trumps-name-etched-onto-this-portland-landmark.html",
+      "https://www.koin.com/news/donald-j-trump-brick-lives-at-pioneer-courthouse-square/"
+    ]
+  },
+  {
+    "id": "mckinley",
+    "state": null,
+    "name": "Mount McKinley",
+    "joke": "Not your name. But you got to pick it.",
+    "fact": "He renamed Denali. Within 18 days both houses of Alaska's legislature had voted to ask for Denali back.",
+    "date": "2025-01-20",
+    "fate": null,
+    "sources": [
+      "https://www.akleg.gov/basis/Bill/Detail/34?Root=HJR4",
+      "https://www.adn.com/politics/2025/01/20/as-he-takes-office-trump-says-hes-changing-the-name-of-denali-to-mount-mckinley/"
+    ]
+  },
+  {
+    "id": "flag",
+    "state": "Vermont",
+    "name": "One Flag",
+    "joke": "Vermont is yours. One flagpole of it.",
+    "fact": "Someone burned a Trump 2020 flag in Burlington. His family mailed a new one. About 75 people watched it go up.",
+    "date": "2019-01-12",
+    "fate": null,
+    "sources": [
+      "https://www.burlingtonfreepress.com/story/news/local/2019/01/12/trump-2020-flag-rises-again-vermont-after-presidents-family-replaces-vandalized-one/2546540002/"
+    ]
+  },
+  {
+    "id": "mile-wide",
+    "state": "North Dakota",
+    "name": "Mile-Wide Name",
+    "joke": "Best seen from your own jet.",
+    "fact": "A farmer in Edgeley, North Dakota plowed the Trump logo into his field, one mile wide.",
+    "date": "2016-08-01",
+    "fate": null,
+    "sources": [
+      "https://www.kfyrtv.com/content/news/Edgeley-farmer-plows-Trump-logo-into-field-388846592.html"
+    ]
+  },
+  {
+    "id": "institute-of-peace",
+    "state": null,
+    "name": "Institute of Peace",
+    "joke": "Peace, held on with bolts.",
+    "fact": "His name is bolted to the peace institute, so it can come off. A court stopped him from carving it in the stone.",
+    "date": "2026-09-30",
+    "fate": "BOLTS ONLY",
+    "sources": [
+      "https://news.bloomberglaw.com/us-law-week/trumps-name-cant-be-carved-into-institute-of-peace-court-says",
+      "https://cbs4local.com/news/nation-world/appeals-court-blocks-trump-from-engraving-his-name-onto-us-institute-of-peace-building-doge-ronald-reagan-doj-supreme-court"
+    ]
+  },
+  {
+    "id": "every-highway",
+    "state": "Missouri",
+    "name": "Every Highway",
+    "joke": "Why pick one?",
+    "fact": "A 2025 bill would have named every unnamed state highway in Missouri after him, outside a few counties. It failed.",
+    "date": "2025-01-08",
+    "fate": "BILL FAILED",
+    "sources": [
+      "https://www.ksdk.com/article/news/politics/missouri-trump-highway-st-louis-area-lawmakers/63-ae177e85-c6da-4e6e-a009-15970d37fa6a",
+      "https://47watch.org/named"
+    ]
+  },
+  {
+    "id": "gulf",
+    "state": "Louisiana",
+    "name": "Gulf of America",
+    "joke": "The fish were not consulted.",
+    "fact": "Louisiana's governor gave the state until May 20, 2025 to write Gulf of America in all its rules.",
+    "date": "2025-03-13",
+    "fate": null,
+    "sources": [
+      "https://gov.louisiana.gov/assets/ExecutiveOrders/2025/JML-Exective-Order-25-027.pdf",
+      "https://doe.louisiana.gov/about/news-releases/release/2025/03/12/louisiana-adds-gulf-of-america-to-k-12-social-studies-standards"
+    ]
+  },
+  {
+    "id": "scenic-highway",
+    "state": "Utah",
+    "name": "Scenic Highway",
+    "joke": "All roads lead back to her.",
+    "fact": "Utah nearly named a scenic highway for him. A senator offered to call its frontage road the Stormy Daniels rampway.",
+    "date": "2018-03-07",
+    "fate": "WITHDRAWN",
+    "sources": [
+      "https://thehill.com/homenews/state-watch/376974-utah-dem-to-propose-stormy-daniels-rampway-for-highway-to-be-named-after/",
+      "https://www.kuer.org/utah-politics/2018-03-07/utah-lawmaker-slams-the-brakes-on-trump-highway"
+    ]
+  },
+  {
+    "id": "banners",
+    "state": null,
+    "name": "The Banners",
+    "joke": "In case anyone forgot who is president.",
+    "fact": "Two banners on the Agriculture building, his face and Lincoln's, cost $16,400. They came down soon after.",
+    "date": "2025-05",
+    "fate": "TAKEN DOWN",
+    "sources": [
+      "https://washingtonian.com/2025/08/12/usda-banners-trump-lincoln-cost/",
+      "https://www.theatlantic.com/politics/2026/08/trump-name-on-everything/688090/"
+    ]
+  },
+  {
+    "id": "granite",
+    "state": "New Hampshire",
+    "name": "Name in Granite",
+    "joke": "It is the Granite State. There is more.",
+    "fact": "Concord put his name on a granite block for winning the primary. One morning in 2018 someone smashed it.",
+    "date": "2018-08-10",
+    "fate": "SMASHED",
+    "sources": [
+      "https://www.nhpr.org/nh-news/2018-08-10/vandal-smashes-marker-of-trumps-n-h-primary-win",
+      "https://www.cbsnews.com/boston/news/president-donald-trump-memorial-destroyed-concord-new-hampshire/"
+    ]
+  },
+  {
+    "id": "nowhere-casino",
+    "state": "Rhode Island",
+    "name": "Johnston Casino",
+    "joke": "It is on the map now. This one.",
+    "fact": "In 2006 his company planned a 5,000-slot casino in Johnston, Rhode Island, a year out of bankruptcy.",
+    "date": "2006-02-15",
+    "fate": "NEVER BUILT",
+    "sources": [
+      "https://www.golocalprov.com/news/trump-wanted-to-build-a-mega-casino-in-johnston-ri-who-what-when-where-and",
+      "https://indianz.com/IndianGaming/2006/012545.asp",
+      "https://www.casinocitytimes.com/news/article/trump-pushes-for-rhode-island-resort-156617"
+    ]
+  },
+  {
+    "id": "kennedy-center",
+    "state": null,
+    "name": "Kennedy Center",
+    "joke": "Ask not whose name goes first.",
+    "fact": "His name went up above Kennedy's. A judge had it taken off. His lawyers say the building \"cannot survive\" without it.",
+    "date": "2026-12-21",
+    "fate": "JUDGE SAYS NO",
+    "sources": [
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-rename-kennedy-center-plaza-b3107223.html",
+      "https://www.npr.org/2026/07/08/nx-s1-5886099/appeals-court-denies-president-trumps-request-to-halt-removing-his-name-from-the-kennedy-center"
+    ]
+  },
+  {
+    "id": "derangement-bill",
+    "state": "Minnesota",
+    "name": "Derangement Bill",
+    "joke": "Disliking you, now covered by insurance.",
+    "fact": "Five Minnesota senators tried to list Trump Derangement Syndrome as a mental illness. The bill died.",
+    "date": "2025-03-17",
+    "fate": "BILL DIED",
+    "sources": [
+      "https://www.mprnews.org/story/2025/03/17/trump-derangement-syndrome-bill-causes-minnesota-capitol-discord",
+      "https://www.revisor.mn.gov/bills/94/2025/0/SF/2589/"
+    ]
+  },
+  {
+    "id": "airport",
+    "state": null,
+    "name": "Trump Airport",
+    "joke": "Your initials on every lost suitcase.",
+    "fact": "Palm Beach's airport took his name on July 9, 2026. In August its code became DJT.",
+    "date": "2026-07-09",
+    "fate": null,
+    "sources": [
+      "https://www.npr.org/2026/07/09/nx-s1-5825868/trump-airport-florida-pbi-trademark",
+      "https://flydjt.org/articles/post/airport-iata-code-changes-from-pbi-to-djt/"
+    ]
+  },
+  {
+    "id": "park-pass",
+    "state": "Washington",
+    "name": "The Park Pass",
+    "joke": "Nature, but with you in front.",
+    "fact": "His face replaced the scenery on the 2026 parks pass. For $12 you can hide it behind Mount Rainier. The 2027 pass has a forest.",
+    "date": "2026-12-17",
+    "fate": "FACE REMOVED",
+    "sources": [
+      "https://www.spokesman.com/stories/2026/jun/24/im-there-to-enjoy-the-outdoors-trumps-national-par/",
+      "https://www.straitstimes.com/world/united-states/trump-loses-face-on-us-park-pass"
+    ]
+  },
+  {
+    "id": "colossus",
+    "state": null,
+    "name": "Golden Statue",
+    "joke": "Life-size, if you ask you.",
+    "fact": "A gold-plated statue of him, 15 feet high, stood by the first tee while he hosted the G20 at his golf resort.",
+    "date": "2026-12-15",
+    "fate": null,
+    "sources": [
+      "https://www.theguardian.com/us-news/2026/dec/15/trump-branded-g20-summit-miami-resorts"
+    ]
+  },
+  {
+    "id": "statue",
+    "state": "Idaho",
+    "name": "Statue No. 6",
+    "joke": "Your garden. Your list. Your statue.",
+    "fact": "An Idaho county put him on its list for his own statue garden. He is number six. Lincoln is number nine.",
+    "date": "2020-08-01",
+    "fate": null,
+    "sources": [
+      "https://www.doi.gov/sites/default/files/custer-county-id.pdf",
+      "https://apnews.com/general-news-d488abb17e877d7c6cd49350ef18b262"
+    ]
+  },
+  {
+    "id": "rushmore",
+    "state": null,
+    "name": "The Fifth Head",
+    "joke": "The other four could scoot over.",
+    "fact": "The bill to carve him on Mount Rushmore got no co-sponsors and no hearing.",
+    "date": "2026-12-21",
+    "fate": "NO ROOM",
+    "sources": [
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-mount-rushmore-ballroom-construction-b3107192.html",
+      "https://www.congress.gov/bill/119th-congress/house-bill/792"
+    ]
+  },
+  {
+    "id": "arch",
+    "state": null,
+    "name": "The Arch",
+    "joke": "Paris has one, and you do not even own Paris.",
+    "fact": "He wants a triumphal arch in Washington. A judge has blocked it twice. He appealed, citing national security.",
+    "date": "2026-12-14",
+    "fate": "BLOCKED TWICE",
+    "sources": [
+      "https://www.pbs.org/newshour/politics/trump-administration-cites-national-security-in-asking-an-appeals-court-to-allow-arch-construction-to-begin"
+    ]
+  },
+  {
+    "id": "battleship",
+    "state": "Maine",
+    "name": "Trump-Class Ship",
+    "joke": "She sails in your fourth term.",
+    "fact": "Bath, Maine said it was ready to help build his Trump-class battleship. Designing it should take six years.",
+    "date": "2025-12-22",
+    "fate": "NOT STARTED",
+    "sources": [
+      "https://www.pressherald.com/2025/12/22/bath-iron-works-eager-to-build-trumps-battleship/",
+      "https://maritime-executive.com/editorials/analysts-question-whether-trump-class-battleship-will-be-built"
+    ]
+  },
+  {
+    "id": "portrait",
+    "state": "Colorado",
+    "name": "The Portrait",
+    "joke": "America is yours. All of it. Look at it glimmer.",
+    "fact": "He called his portrait in Colorado's capitol \"truly the worst\". A new one went up, then all the presidents went into storage.",
+    "date": "2025-11-14",
+    "fate": "IN STORAGE",
+    "sources": [
+      "https://www.cpr.org/2025/06/28/trump-portrait-capitol-replacement/",
+      "https://coloradosun.com/2025/11/14/colorado-presidential-portrait-gallery/",
+      "https://www.aspenpublicradio.org/government/2026-04-17/new-exhibit-replaces-u-s-presidential-portraits-at-state-capitol"
+    ]
+  }
+]

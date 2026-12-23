@@ -80,6 +80,22 @@ For his voice, list moments under `voice`, put clips in `public/audio/voice`, an
 
 `filings`, `stiffed` and `runs` (every run's time, and whether it gilded all fifty states) last for ever. `declare` emits `{ from: "bankruptcy", what: "declared", amount }`, where the amount is which bankruptcy it is, so the sixth is 6.
 
+## The Golden Age
+
+`src/mechanics/golden-age` is the last era. The next names to buy sit where the signature purchase used to, two at a time, in the order of `deals.json`. Fifteen of them turn the states that no property reaches, and a test checks that the two lists make fifty. Each pays a fee of its own, so the next one can always be saved for, and takes `CREW_SECONDS` before another can be bought.
+
+- **A deal** is a row in `deals.json`, plus `<id>.png` for the shop and `<id>-stamp.png` for the map. `fate` is stamped on it if the name came off again or never went on. Everything in it is true, so check the status before a release: several are still in court.
+- **His own money.** The last two rows of `DENOMINATIONS` have `opens: "golden-age"`, and each makes everything pay `OWN_FACE` more.
+- **Branding.** `brand.ts` puts his name on the ticker, the map's frame, the wallpaper, the buttons (`stage.shop.dress`), the cursor and the browser tab. `BRANDED` says at what share of America each one goes up.
+- **The ending.** The state that makes fifty sets `won`, however it was gilded. From then on the view covers the game. `ending.ts` plays `ending.json` and then `last-words.json`, sets `seen`, and leaves one button, which calls `declare`. A save made in the middle plays it again from the top.
+- **What it tells the others.** All of these are `{ type: "mechanic", from: "golden-age", what, amount }`:
+  - `named`: a naming deal was bought. The amount is how many he has now, 24 at most. The last id in the slice's `named` is the one just bought.
+  - `won`: the fiftieth state turned gold, before the ending plays. The amount is the run's seconds.
+  - `watched`: the ending has played through to the bill. The amount is the seconds the run took to win. It comes once a run, even if the game is closed and opened on the bill.
+  - The bankruptcy that follows is `declared`, from `bankruptcy`, as above.
+
+Your own view can ask `stage.started` whether the opening letter has been put away.
+
 ## The Cabinet
 
 People are rows in `src/economy/roster`, one file per era, plus a sheet at `public/art/person-<id>.png`: nine frames of 72 by 72, standing, four at work, four in trouble. `src/economy/cabinet.ts` has what a row can say and the numbers they all share. Hiring, firing and ageing are in `economy.ts`.

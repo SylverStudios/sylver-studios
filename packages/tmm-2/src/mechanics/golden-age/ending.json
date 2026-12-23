@@ -1,0 +1,71 @@
+[
+  {
+    "id": "airport",
+    "picture": "golden-age/airport",
+    "frame": 0,
+    "title": "Trump International Airport",
+    "text": "Palm Beach's airport took his name on July 9, 2026. The code on your luggage is now DJT.",
+    "answer": null,
+    "where": null,
+    "fate": null,
+    "ms": 5200,
+    "sources": [
+      "https://www.npr.org/2026/07/09/nx-s1-5825868/trump-airport-florida-pbi-trademark",
+      "https://flydjt.org/articles/post/airport-iata-code-changes-from-pbi-to-djt/"
+    ]
+  },
+  {
+    "id": "coin",
+    "picture": "money",
+    "frame": 10,
+    "title": "The Trump dollar",
+    "text": "On sale at noon on September 2, 2026. Out of stock that afternoon. A roll of 25 costs $61.",
+    "answer": null,
+    "where": null,
+    "fate": null,
+    "ms": 5400,
+    "sources": ["https://www.cnn.com/2026/09/02/politics/trump-coins-out-of-stock"]
+  },
+  {
+    "id": "kennedy-center",
+    "picture": "golden-age/kennedy-center",
+    "frame": 0,
+    "title": "The Trump Kennedy Center",
+    "text": "A judge had his name taken off. His lawyers told the next court the building \"cannot survive\" without it.",
+    "answer": null,
+    "where": null,
+    "fate": "JUDGE SAYS NO",
+    "ms": 5600,
+    "sources": [
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-rename-kennedy-center-plaza-b3107223.html",
+      "https://www.npr.org/2026/07/08/nx-s1-5886099/appeals-court-denies-president-trumps-request-to-halt-removing-his-name-from-the-kennedy-center"
+    ]
+  },
+  {
+    "id": "rushmore",
+    "picture": "golden-age/rushmore",
+    "frame": 0,
+    "title": "The fifth head",
+    "text": "The bill got no co-sponsors and no hearing. The sculptor had written in 1936 that he doubted a fifth would fit.",
+    "answer": null,
+    "where": null,
+    "fate": "NO ROOM",
+    "ms": 5800,
+    "sources": [
+      "https://www.independent.co.uk/news/world/americas/us-politics/trump-mount-rushmore-ballroom-construction-b3107192.html",
+      "https://www.nbcnews.com/politics/politics-news/donald-trump-mount-rushmore-no-room-stone-rcna227086"
+    ]
+  },
+  {
+    "id": "arch",
+    "picture": "golden-age/arch",
+    "frame": 0,
+    "title": "The triumphal arch",
+    "text": "A reporter asked him who it was for.",
+    "answer": "“Me.”",
+    "where": "Oval Office, October 15, 2025",
+    "fate": null,
+    "ms": 5600,
+    "sources": ["https://time.com/7326081/trump-president-arch-washington-project-construction/"]
+  }
+]
