@@ -313,7 +313,7 @@ export class GameScene extends Phaser.Scene {
       count: 2 + Math.round(excitement * 2),
       power: 1.05 + excitement * 0.45,
       spread: 1.5,
-      inFront: excitement < 0.3 ? 1 : 0,
+      inFront: excitement < 0.15 ? 1 : 0,
       target: this.cash.point,
     });
     this.juice.words(x + (Math.random() - 0.5) * 76, y - 20, `+${shortMoney(perClick)}`, {
