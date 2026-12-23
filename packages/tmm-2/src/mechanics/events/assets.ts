@@ -1,6 +1,13 @@
+import type { EraId } from "../../economy/eras.ts";
 import type { MechanicAssets } from "../assets.ts";
 
-const says = (...clips: ReadonlyArray<string>) => ({ clips, quietMs: 0 });
+const says = (from: EraId, ...clips: ReadonlyArray<string>) => ({
+  from,
+  clips,
+  quietMs: 0,
+  inOrder: true,
+  rank: "moment" as const,
+});
 
 const assets: MechanicAssets = {
   images: [
@@ -60,14 +67,48 @@ const assets: MechanicAssets = {
     "events/squeak",
     "events/zap",
   ],
+  /** Said when one is caught. The rest pass without comment. */
   voice: {
-    "events/escalator": says("wow-group-of-people"),
-    "events/un-escalator": says("un-escalator"),
-    "events/windmill": says("windmill-cancer"),
-    "events/covfefe": says("i-hear-covfefe"),
-    "events/five-words": says("person-woman-man"),
-    "events/hannibal": says("hannibal-lecter"),
-    "events/penguins": says("i-love-tariffs"),
+    "events/thirteen-cents": says("casinos", "lousy-tipper"),
+    "events/short-fingers": says("casinos", "look-at-those-hands", "no-problem-guarantee"),
+    "events/pizza": says("casinos", "right-thing-ivana"),
+    "events/escalator": says("apprentice", "wow-group-of-people"),
+    "events/eagle": says("apprentice", "hair-is-real"),
+    "events/windmill": says(
+      "apprentice",
+      "windmill-cancer",
+      "bird-cemetery",
+      "windmills-very-much",
+      "whales-crazy",
+      "wind-isnt-blowing",
+    ),
+    "events/served": says("apprentice", "dont-settle", "known-as-a-settler"),
+    "events/golf-ball": says("apprentice", "club-championships", "no-time-for-golf"),
+    "events/covfefe": says("first-term", "i-hear-covfefe"),
+    "events/sharpie-map": says("first-term", "i-dont-know-sharpie"),
+    "events/diet-coke": says("first-term", "get-you-a-coke"),
+    "events/hamberders": says("first-term", "three-hundred-burgers"),
+    "events/toilet": says("first-term", "flushing-toilets"),
+    "events/five-words": says(
+      "first-term",
+      "person-woman-man",
+      "which-ones-the-giraffe",
+      "passed-all-three",
+    ),
+    "events/shark": says("exile", "electrocuted-or-shark", "take-electrocution"),
+    "events/fries": says("exile", "fifteen-minutes", "like-it-all"),
+    "events/garbage-truck": says("exile", "garbage-truck"),
+    "events/hannibal": says("exile", "hannibal-lecter", "friend-for-dinner"),
+    "events/un-escalator": says("second-term", "un-escalator", "two-things-from-un"),
+    "events/peace-prize": says(
+      "second-term",
+      "screwed-by-norway",
+      "norway-stain",
+      "never-heard-of-person",
+    ),
+    "events/penguins": says("second-term", "i-love-tariffs"),
+    "events/jesus": says("second-term", "me-as-a-doctor"),
+    "events/statue": says("golden-age", "very-beautiful-face"),
   },
 };
 

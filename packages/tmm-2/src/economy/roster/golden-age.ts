@@ -20,8 +20,8 @@ export const GOLDEN_AGE_PEOPLE: ReadonlyArray<PersonDef> = [
     promotion: "FINANCE CHAIRMAN OF THE PARTY",
     fired: "HE WAS ELECTED, SO YOU CAN ONLY GIVE HIM MORE JOBS.",
     milestones: { 5: ["5 YEARS", "HE HAS STARTED MEASURING THE BALLROOM."] },
-    bark: "hire",
-    farewell: "cabinet/thanks",
+    bark: "cabinet/vance",
+    farewell: "cabinet/vance-out",
     quote: {
       text: "JD is kissing my ass. He wants my support.",
       date: "2022-09-17",
