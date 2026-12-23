@@ -5,6 +5,7 @@ import { gildedShare } from "../economy/territory.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Juice, Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
+import { boundsOf } from "./tips.ts";
 
 const { width: W, height: H, cities, states: STATE_NAMES } = mapData;
 
@@ -71,6 +72,10 @@ export class UsMap {
     this.image = scene.add.image(0, 0, "us-map").setOrigin(0).setDepth(DEPTH.map);
     this.title = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5, 0).setDepth(DEPTH.hud);
     this.paint();
+  }
+
+  get titleBounds(): Rect | null {
+    return boundsOf(this.title);
   }
 
   place(rect: Rect): void {

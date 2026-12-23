@@ -5,6 +5,7 @@ import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
+import { boundsOf } from "./tips.ts";
 
 /** The big number. Rolls toward the real balance and jumps when money lands on it. */
 export class CashReadout {
@@ -27,6 +28,10 @@ export class CashReadout {
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
       .setTint(PALETTE.forest);
+  }
+
+  get rateBounds(): Rect | null {
+    return boundsOf(this.rate);
   }
 
   get point(): Point {
@@ -61,6 +66,8 @@ export class CashReadout {
     this.text.setText(money(this.shown));
     this.fit = Math.min(1, this.room / (this.text.width / this.text.scaleX));
     this.text.setScale(this.fit * this.bump.update(deltaMs));
-    this.rate.setText(rate(perSecond));
+    const losing = perSecond < 0;
+    this.rate.setText(losing ? `-${rate(-perSecond)}` : rate(perSecond));
+    this.rate.setTint(losing ? PALETTE.crimson : PALETTE.forest);
   }
 }

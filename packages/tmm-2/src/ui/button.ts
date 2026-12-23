@@ -5,6 +5,9 @@ import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
+import { boundsOf } from "./tips.ts";
+import type { Tips } from "./tips.ts";
+import type { Tip } from "../content/tips.ts";
 
 export interface ButtonFace {
   title: string;
@@ -51,7 +54,14 @@ export class ShopButton {
   constructor(
     scene: Phaser.Scene,
     audio: AudioDirector,
-    options: { icon: string; smallIcon: string; key: string; buy: () => boolean },
+    tips: Tips,
+    options: {
+      icon: string;
+      smallIcon: string;
+      key: string;
+      buy: () => boolean;
+      tips: Record<"detail" | "owned" | "key", () => Tip>;
+    },
   ) {
     this.scene = scene;
     this.audio = audio;
@@ -98,11 +108,19 @@ export class ShopButton {
       this.scale.target = 1;
       this.heldMs = -1;
     });
-    this.plate.on("pointerdown", () => {
+    this.plate.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      if (tips.claims(pointer)) {
+        return;
+      }
       this.heldMs = 0;
       this.press();
     });
     this.plate.on("pointerup", () => (this.heldMs = -1));
+    tips.add(
+      { bounds: () => boundsOf(this.detail), tip: options.tips.detail },
+      { bounds: () => boundsOf(this.owned), tip: options.tips.owned },
+      { bounds: () => boundsOf(this.key), tip: options.tips.key, mouseOnly: true },
+    );
   }
 
   get centre(): Point {

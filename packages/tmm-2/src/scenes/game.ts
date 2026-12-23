@@ -3,18 +3,21 @@ import { PALETTE, preloadArt } from "../art/art.ts";
 import { drawInterface } from "../art/drawn.ts";
 import { AudioDirector } from "../audio/director.ts";
 import { readBank, trumpQuotes } from "../content/news.ts";
+import { TIPS } from "../content/tips.ts";
 import { DENOMINATIONS, PROPERTIES } from "../economy/balance.ts";
-import { PEOPLE, person, SECONDS_PER_WITHDRAWAL } from "../economy/cabinet.ts";
+import { PEOPLE, person } from "../economy/cabinet.ts";
 import {
   canAfford,
   denomination,
+  flipCost,
   member,
   nextDenomination,
-  personPrice,
   propertyPrice,
   rates,
   severance,
+  standing,
 } from "../economy/economy.ts";
+import type { GameState } from "../economy/economy.ts";
 import { duration, money, rate, shortMoney } from "../economy/format.ts";
 import type { OfflineReport } from "../economy/save.ts";
 import { DEPTH, Juice } from "../juice/juice.ts";
@@ -27,6 +30,7 @@ import { Cabinet } from "../ui/cabinet.ts";
 import { CashReadout } from "../ui/cash.ts";
 import { Letter } from "../ui/letter.ts";
 import { Ticker } from "../ui/ticker.ts";
+import { Tips } from "../ui/tips.ts";
 import { Trump } from "../ui/trump.ts";
 import { UsMap } from "../ui/us-map.ts";
 
@@ -60,6 +64,7 @@ export class GameScene extends Phaser.Scene {
   private ticker!: Ticker;
   private banner!: Banner;
   private letter!: Letter;
+  private tips!: Tips;
   private mintButton!: ShopButton;
   private tenementButton!: ShopButton;
   private sealed!: Phaser.GameObjects.BitmapText;
@@ -70,6 +75,8 @@ export class GameScene extends Phaser.Scene {
   private rentMs = 0;
   private started = false;
   private frenzied = false;
+  /** He has said the line, and the cannon is about to go off. */
+  private firing = false;
 
   constructor() {
     super("game");
@@ -104,9 +111,16 @@ export class GameScene extends Phaser.Scene {
     this.map = new UsMap(this);
     const { properties, gilded } = this.session.state;
     this.map.restore(properties.tenement.owned, gilded);
-    this.cabinet = new Cabinet(this, this.audio, {
-      hire: (id) => this.hire(id),
+    this.tips = new Tips(this);
+    this.tips.add(
+      { bounds: () => this.cash.rateBounds, tip: () => TIPS.cashRate(this.session.state) },
+      { bounds: () => this.map.titleBounds, tip: () => TIPS.gilded(this.session.state) },
+    );
+    this.cabinet = new Cabinet(this, this.audio, this.tips, this.session.state, {
+      hire: (id, seat) => this.hire(id, seat),
       fire: (id) => this.fire(id),
+      refuse: ({ x, y }, why) =>
+        this.juice.words(x, y, why, { font: "label", tint: PALETTE.red, ms: 1300, rise: 20 }),
     });
     this.cabinet.onWithdraw = (at) => this.withdrawal(at);
     this.ticker = new Ticker(this, trumpQuotes(readBank(this.cache.json.get("news-bank"))));
@@ -124,7 +138,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    const away = this.session.tick();
+    const before = this.session.state;
+    const away = this.session.tick(this.started && !this.letter.open);
     if (away && this.started && !this.letter.open) {
       this.showOffline(away);
     }
@@ -135,6 +150,9 @@ export class GameScene extends Phaser.Scene {
     this.cash.update(delta, state.cash, income.perSecond);
     this.audio.update(delta, this.sinceClick > IDLE_MS);
     this.refreshButtons();
+    this.tips.enabled = this.started && !this.letter.open;
+    this.tips.update(delta);
+    this.noticeTraitors(before);
     if (this.juice.frozen) {
       return;
     }
@@ -150,18 +168,78 @@ export class GameScene extends Phaser.Scene {
     this.collectRent(delta, income.properties.tenement);
   }
 
+  /** Spots anyone who turned or flipped since the last frame. */
+  private noticeTraitors(before: GameState): void {
+    const { state } = this.session;
+    before.seats.forEach((id, seat) => {
+      if (id === null || !this.started) {
+        return;
+      }
+      const now = standing(state, id);
+      if (now === "turned" && standing(before, id) === "loyal") {
+        this.turn(id);
+      } else if (now === "away") {
+        this.flip(id, seat, flipCost(before, id));
+      }
+    });
+  }
+
+  private turn(id: string): void {
+    const { x, y } = this.cabinet.head(id);
+    this.audio.duck(1500);
+    this.audio.play("turn", 0.8);
+    this.juice.shake(0.35);
+    this.juice.ring(x, y, 70, PALETTE.red);
+    this.banner.show(...person(id).turned);
+  }
+
+  /** What waiting too long costs: they talk to the press, and the money goes with them. */
+  private flip(id: string, seat: number, cost: number): void {
+    const { point } = this.cash;
+    this.cabinet.betray(id, seat);
+    this.audio.duck(3000);
+    this.audio.play("flip", 0.9);
+    this.banner.show(...person(id).flipped);
+    this.juice.hitPause(120);
+    this.juice.flash(0xff_ff_ff, 0.8, 380);
+    this.juice.shake(0.9);
+    this.juice.burst(point.x, point.y, {
+      frame: this.session.state.mintTier,
+      count: 34,
+      power: 1.2,
+      spread: 2.4,
+    });
+    this.juice.words(point.x, point.y + 34, `-${shortMoney(cost)}`, {
+      tint: PALETTE.red,
+      scale: 1.6,
+      ms: 2600,
+      rise: -14,
+    });
+    this.time.delayedCall(1300, () => this.audio.speak("flipped"));
+  }
+
   private createButtons(): void {
-    this.mintButton = new ShopButton(this, this.audio, {
+    this.mintButton = new ShopButton(this, this.audio, this.tips, {
       icon: "mint",
       smallIcon: "mint-small",
       key: "M",
       buy: () => this.upgradeMint(),
+      tips: {
+        detail: () => TIPS.clickPays(this.session.state),
+        owned: () => TIPS.clickPays(this.session.state),
+        key: () => TIPS.hotkey("the next bill", "M"),
+      },
     });
-    this.tenementButton = new ShopButton(this, this.audio, {
+    this.tenementButton = new ShopButton(this, this.audio, this.tips, {
       icon: "tenement-shop",
       smallIcon: "tenement",
       key: PROPERTIES.tenement.hotkey,
       buy: () => this.buyTenement(),
+      tips: {
+        detail: () => TIPS.propertyRate(this.session.state),
+        owned: () => TIPS.propertyCount(this.session.state),
+        key: () => TIPS.hotkey("a tenement", PROPERTIES.tenement.hotkey),
+      },
     });
     this.sealed = this.add
       .bitmapText(0, 0, "label", "NEXT PROPERTY: CLASSIFIED\nFILED IN THE BATHROOM", 8, 1)
@@ -360,15 +438,17 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
-  private hire(id: string): boolean {
-    if (!this.session.hire(id)) {
+  private hire(id: string, seat: number): boolean {
+    const wasIn = this.session.state.seats.includes(id);
+    if (!this.session.hire(id, seat)) {
       return false;
     }
+    this.cabinet.show(this.session.state);
     const { level } = member(this.session.state, id);
-    const { hired, milestones, level: rung, bark } = person(id);
+    const { hired, milestones, level: unit, deeds, bark, they } = person(id);
     const milestone = level === 1 ? hired : milestones[level];
     const { x, y } = this.cabinet.head(id);
-    if (level === 1) {
+    if (!wasIn) {
       this.cabinet.arrive(id);
     } else {
       this.cabinet.act(id);
@@ -376,16 +456,22 @@ export class GameScene extends Phaser.Scene {
     if (milestone) {
       this.audio.speak(bark);
     }
-    this.audio.play(level === 1 ? "hire" : "raise", 0.6);
-    this.juice.ring(x, y, level === 1 ? 60 : 34);
+    this.audio.play(wasIn ? "raise" : "hire", 0.6);
+    this.juice.ring(x, y, wasIn ? 34 : 60);
     this.juice.burst(x, y, {
       frame: this.session.state.mintTier,
-      count: level === 1 ? 18 : 8,
+      count: wasIn ? 8 : 18,
       power: 0.8,
     });
-    this.juice.words(x, y - 30, level === 1 ? "HIRED!" : `${rung} ${level}`, {
-      tint: PALETTE.gold,
-    });
+    const news = deeds?.[level - 1]?.name.toUpperCase() ?? `${unit} ${level}`;
+    this.juice.words(
+      x + 10,
+      y - 30,
+      wasIn ? news : level > 1 ? `${they.toUpperCase()}'S BACK!` : "HIRED!",
+      {
+        tint: PALETTE.gold,
+      },
+    );
     this.juice.shake(0.25);
     this.celebrate(milestone);
     return true;
@@ -393,6 +479,10 @@ export class GameScene extends Phaser.Scene {
 
   /** The best moment in the game: the line, a beat, then everything goes off at once. */
   private fire(id: string): void {
+    if (this.firing) {
+      return;
+    }
+    this.firing = true;
     this.audio.duck(LAUNCH_DELAY_MS + 2600);
     this.audio.speak("fire");
     this.trump.shout(LAUNCH_DELAY_MS + 1100);
@@ -402,6 +492,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private launch(id: string): void {
+    this.firing = false;
+    const inTime = standing(this.session.state, id) === "turned";
     const payout = severance(this.session.state, id);
     if (!this.session.fire(id)) {
       return;
@@ -415,22 +507,25 @@ export class GameScene extends Phaser.Scene {
     this.juice.ring(at.x, at.y, 140, PALETTE.red);
     this.juice.burst(at.x, at.y, {
       frame: this.session.state.mintTier,
-      count: 70,
+      count: inTime ? 90 : 26,
       power: 1.7,
       spread: 1.6,
       target: this.cash.point,
     });
     this.juice.words(Math.max(at.x, 76), at.y - 24, `+${shortMoney(payout)}`, {
       tint: PALETTE.green,
-      scale: 1.6,
+      scale: inTime ? 2 : 1.2,
       ms: 1900,
       rise: 16,
     });
-    this.time.delayedCall(650, () => {
-      this.audio.play("jackpot", 0.6);
-      this.juice.rain([this.session.state.mintTier], 60);
-    });
-    this.time.delayedCall(2000, () => this.audio.speak("good-riddance"));
+    if (inTime) {
+      this.time.delayedCall(650, () => {
+        this.audio.play("jackpot", 0.6);
+        this.juice.rain([this.session.state.mintTier], 90);
+        this.trump.cheer(1800);
+      });
+    }
+    this.time.delayedCall(2000, () => this.audio.speak(person(id).farewell));
   }
 
   private buyTenement(): boolean {
@@ -483,14 +578,15 @@ export class GameScene extends Phaser.Scene {
   private withdrawal(at: Point): void {
     const { state } = this.session;
     const amount = rates(state).withdrawal;
+    const taking = amount < 0;
     this.audio.play("withdrawal", 0.3);
-    const bills = Math.min(8, Math.ceil(amount / denomination(state).value));
-    for (let i = 0; i < bills; i++) {
+    const bills = Math.min(8, Math.ceil(Math.abs(amount) / denomination(state).value));
+    for (let i = 0; i < bills && !taking; i++) {
       this.juice.deliver(at, this.cash.point, state.mintTier);
     }
-    this.juice.words(at.x, at.y - 22, `+${shortMoney(amount)}`, {
+    this.juice.words(at.x, at.y - 22, `${taking ? "-" : "+"}${shortMoney(Math.abs(amount))}`, {
       font: "label",
-      tint: PALETTE.green,
+      tint: taking ? PALETTE.red : PALETTE.green,
       rise: 18,
       ms: 900,
     });
@@ -509,7 +605,7 @@ export class GameScene extends Phaser.Scene {
     this.rentMs = 0;
     this.audio.play("rent", 0.16);
     for (const { id, job } of PEOPLE) {
-      if (job.kind === "boost" && member(this.session.state, id).level > 0) {
+      if (job.kind === "boost" && standing(this.session.state, id) === "loyal") {
         this.cabinet.act(id);
       }
     }
@@ -533,21 +629,7 @@ export class GameScene extends Phaser.Scene {
       ready: next !== null && canAfford(state, next.price),
       frame: state.mintTier + (next ? 1 : 0),
     });
-    const income = rates(state);
-    for (const { id, job } of PEOPLE) {
-      const { level } = member(state, id);
-      const cost = personPrice(state, id);
-      this.cabinet.show(id, {
-        level,
-        price: shortMoney(cost),
-        ready: canAfford(state, cost),
-        perk:
-          job.kind === "withdraw"
-            ? rate(income.withdrawal / SECONDS_PER_WITHDRAWAL).replace("/", "\n/")
-            : `${job.label}\nX${1 + job.perLevel * level}`,
-        severance: shortMoney(severance(state, id)),
-      });
-    }
+    this.cabinet.show(state);
     const def = PROPERTIES.tenement;
     const price = propertyPrice(state, "tenement");
     this.tenementButton.show({

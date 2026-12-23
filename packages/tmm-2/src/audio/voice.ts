@@ -49,6 +49,14 @@ export const VOICE_LINES = {
     interrupts: true,
   },
   "good-riddance": { clips: ["hell-out-of-here", "showboat"], quietMs: 0, inOrder: true },
+  "farewell-dad": { clips: ["own-money"], quietMs: 0 },
+  "farewell-self": { clips: ["smart-person"], quietMs: 0 },
+  "farewell-her": { clips: ["wish-her-well"], quietMs: 0 },
+  flipped: {
+    clips: ["no-responsibility", "very-innocent-man", "its-a-hoax"],
+    quietMs: 0,
+    inOrder: true,
+  },
 } satisfies Record<string, Lines>;
 export type VoiceMoment = keyof typeof VOICE_LINES;
 

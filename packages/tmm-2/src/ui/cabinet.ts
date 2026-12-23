@@ -1,85 +1,143 @@
 import type Phaser from "phaser";
 import { PALETTE, PERSON_FRAMES, personSheet } from "../art/art.ts";
 import type { AudioDirector } from "../audio/director.ts";
-import { PEOPLE, SECONDS_PER_WITHDRAWAL } from "../economy/cabinet.ts";
-import type { PersonDef } from "../economy/cabinet.ts";
+import { TIPS } from "../content/tips.ts";
+import {
+  PEOPLE,
+  person,
+  SEATS,
+  SECONDS_PER_WITHDRAWAL,
+  SWEAT_SECONDS,
+} from "../economy/cabinet.ts";
+import {
+  applicants,
+  boost,
+  canAfford,
+  member,
+  personPrice,
+  rates,
+  secondsLeft,
+  severance,
+  standing,
+} from "../economy/economy.ts";
+import type { GameState, Standing } from "../economy/economy.ts";
+import { clock, factor, rate, shortMoney, steadyMoney } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
 import type { Rect } from "../layout.ts";
+import { boundsOf } from "./tips.ts";
+import type { Tips } from "./tips.ts";
 
 const COUNTER = 30;
 /** People are cut off at the waist, so they stand this deep behind the counter. */
 const SUNK = 9;
-const SEAT = { max: 142, person: 70 };
+const SEAT = { max: 142, person: 70, height: 84 };
 const KEY = 14;
-const FIRE_WIDTH = 36;
+const SIDE_WIDTH = 36;
 const FIRE_HOLD_MS = 700;
 const REPEAT = { delay: 380, every: 95 };
 const EMPTY_SEAT = 0x1e_10_18;
-
-export interface SeatFace {
-  level: number;
-  price: string;
-  ready: boolean;
-  /** What they do for you right now. */
-  perk: string;
-  severance: string;
-}
+const LOYALTY = { width: 42, height: 5 };
+const FIRE_RED = 0xa8_12_1e;
+const ALARM = 0xff_2a_1a;
+/** Someone who flips talks to the press this long before walking out. */
+const PRESS_MS = 2600;
 
 interface Seat {
-  def: PersonDef;
+  index: number;
+  /** Who is in it, or who is being considered for it. */
+  id: string;
+  standing: Standing;
   x: number;
   width: number;
   sprite: Phaser.GameObjects.Sprite;
+  sweat: Phaser.GameObjects.Particles.ParticleEmitter;
+  alarm: Phaser.GameObjects.Rectangle;
   hop: Spring;
   shake: Spring;
   name: Phaser.GameObjects.BitmapText;
   level: Phaser.GameObjects.BitmapText;
   perk: Phaser.GameObjects.BitmapText;
-  severance: Phaser.GameObjects.BitmapText;
+  loyalty: Phaser.GameObjects.BitmapText;
+  loyaltyBack: Phaser.GameObjects.Rectangle;
+  loyaltyFill: Phaser.GameObjects.Rectangle;
+  payout: Phaser.GameObjects.BitmapText;
   plate: Phaser.GameObjects.Rectangle;
+  plateFill: Phaser.GameObjects.Rectangle;
   label: Phaser.GameObjects.BitmapText;
-  firePlate: Phaser.GameObjects.Rectangle;
-  fireFill: Phaser.GameObjects.Rectangle;
-  fireLabel: Phaser.GameObjects.BitmapText;
+  glow: Phaser.GameObjects.Rectangle;
+  side: Phaser.GameObjects.Rectangle;
+  sideFill: Phaser.GameObjects.Rectangle;
+  sideLabel: Phaser.GameObjects.BitmapText;
   hireZone: Phaser.GameObjects.Zone;
-  fireZone: Phaser.GameObjects.Zone;
-  filled: boolean;
+  sideZone: Phaser.GameObjects.Zone;
   ready: boolean;
   heldMs: number;
   fireMs: number;
   workMs: number;
+  /** Counts down while the last person in the seat is still making a scene in front of it. */
+  hiddenMs: number;
 }
+
+interface Actions {
+  /** False when the check bounced. */
+  hire: (id: string, seat: number) => boolean;
+  fire: (id: string) => void;
+  /** Says why a press did nothing. */
+  refuse: (at: Point, why: string) => void;
+}
+
+const inOffice = (place: Standing): boolean => place === "loyal" || place === "turned";
+
+const when = (test: () => boolean, label: Phaser.GameObjects.BitmapText) => () =>
+  test() ? boundsOf(label) : null;
 
 /** His people, behind the counter. Tap one to hire or promote, hold FIRE to get rid of them. */
 export class Cabinet {
   onWithdraw: ((at: Point) => void) | null = null;
   private readonly scene: Phaser.Scene;
   private readonly audio: AudioDirector;
-  private readonly hire: (id: string) => boolean;
-  private readonly fire: (id: string) => void;
+  private readonly tips: Tips;
+  private readonly actions: Actions;
   private readonly counter: Phaser.GameObjects.TileSprite;
   private readonly lip: Phaser.GameObjects.TileSprite;
+  private readonly sign: Phaser.GameObjects.Rectangle;
+  private readonly signText: Phaser.GameObjects.BitmapText;
   private readonly seats: ReadonlyArray<Seat>;
+  private state: GameState;
   private top = 0;
   private time = 0;
 
   constructor(
     scene: Phaser.Scene,
     audio: AudioDirector,
-    actions: { hire: (id: string) => boolean; fire: (id: string) => void },
+    tips: Tips,
+    state: GameState,
+    actions: Actions,
   ) {
     this.scene = scene;
     this.audio = audio;
-    this.hire = actions.hire;
-    this.fire = actions.fire;
+    this.tips = tips;
+    this.state = state;
+    this.actions = actions;
     this.counter = scene.add
       .tileSprite(0, 0, 10, COUNTER, "marble")
       .setOrigin(0)
       .setDepth(DEPTH.counter);
     this.lip = scene.add.tileSprite(0, 0, 10, 7, "lip").setOrigin(0).setDepth(DEPTH.counter);
-    this.seats = PEOPLE.map((def) => this.createSeat(def));
+    this.sign = scene.add
+      .rectangle(0, 0, 10, 12, PALETTE.gold)
+      .setStrokeStyle(1, PALETTE.ink)
+      .setDepth(DEPTH.hud);
+    this.signText = scene.add
+      .bitmapText(0, 0, "label-plain", "")
+      .setOrigin(0.5)
+      .setTint(PALETTE.brown)
+      .setDepth(DEPTH.hud);
+    this.createAnimations();
+    this.seats = Array.from({ length: SEATS }, (_, i) => this.createSeat(i));
+    tips.add({ bounds: () => boundsOf(this.signText), tip: () => TIPS.seats(this.state) });
   }
 
   place(rect: Rect, from: number): void {
@@ -88,103 +146,134 @@ export class Cabinet {
     this.lip.setPosition(rect.x, this.top - 3).setSize(rect.width, 7);
     const room = rect.x + rect.width - from;
     const width = Math.min(SEAT.max, Math.floor(room / this.seats.length));
+    const middle = Math.round(from + (width * this.seats.length) / 2);
+    this.sign.setPosition(middle, rect.y - 9);
+    this.signText.setPosition(middle, rect.y - 9);
     const y = this.top;
-    this.seats.forEach((seat, i) => {
-      const x = from + i * width;
+    for (const seat of this.seats) {
+      const x = from + seat.index * width;
       const right = x + width - 5;
       seat.x = x;
       seat.width = width;
-      seat.sprite.setX(x + SEAT.person / 2);
+      seat.alarm
+        .setPosition(x + 1, y - SEAT.height + COUNTER + 2)
+        .setSize(width - 4, SEAT.height - COUNTER);
       seat.name.setPosition(x + 3, y + 5);
       seat.level.setPosition(right, y + 5);
-      seat.perk.setPosition(right, y - 45);
-      seat.severance.setPosition(right, y - 8);
-      seat.firePlate.setPosition(right - FIRE_WIDTH, y + 15);
-      seat.fireFill.setPosition(right - FIRE_WIDTH + 1, y + 16);
-      seat.fireLabel.setPosition(right - FIRE_WIDTH / 2, y + 15 + KEY / 2);
+      seat.perk.setPosition(right, y - 42);
+      seat.loyalty.setPosition(right, y - 25);
+      seat.loyaltyBack.setPosition(right - LOYALTY.width, y - 19);
+      seat.loyaltyFill.setPosition(right - LOYALTY.width + 1, y - 18);
+      seat.payout.setPosition(right, y - 8);
+      const side = right - SIDE_WIDTH / 2;
+      seat.glow.setPosition(side, y + 15 + KEY / 2);
+      seat.side.setPosition(side, y + 15 + KEY / 2);
+      seat.sideFill.setPosition(right - SIDE_WIDTH + 1, y + 16);
+      seat.sideLabel.setPosition(side, y + 15 + KEY / 2);
+      const plate = width - 8 - SIDE_WIDTH - 3;
+      seat.plate.setPosition(x + 3, y + 15).setSize(plate, KEY);
+      seat.plateFill.setPosition(x + 4, y + 16);
+      seat.label.setPosition(x + 3 + plate / 2, y + 15 + KEY / 2);
       seat.hireZone.setPosition(x, rect.y).setSize(width, rect.height);
-      seat.fireZone
-        .setPosition(right - FIRE_WIDTH - 3, y - 14)
-        .setSize(FIRE_WIDTH + 8, COUNTER + 14);
-      this.fitPlate(seat);
-    });
+      seat.sideZone
+        .setPosition(right - SIDE_WIDTH - 1, y + 10)
+        .setSize(SIDE_WIDTH + 6, COUNTER - 10);
+    }
   }
 
-  show(id: string, face: SeatFace): void {
-    const seat = this.seat(id);
-    const { def, sprite } = seat;
-    const filled = face.level > 0;
-    if (filled !== seat.filled) {
-      seat.filled = filled;
-      this.fitPlate(seat);
-      for (const part of [seat.firePlate, seat.fireLabel, seat.fireZone, seat.severance]) {
-        part.setVisible(filled);
-      }
+  show(state: GameState): void {
+    this.state = state;
+    for (const seat of this.seats) {
+      seat.id = state.seats[seat.index] ?? this.candidate(seat);
     }
-    if (filled) {
-      sprite.clearTint().setAlpha(1);
-    } else {
-      sprite.setTint(EMPTY_SEAT).setAlpha(0.8).setFrame(PERSON_FRAMES.stand);
+    for (const seat of this.seats) {
+      this.showSeat(seat);
     }
-    const level = def.level.toUpperCase();
-    seat.level.setText(filled ? `${level} ${face.level}` : "VACANT");
-    seat.level.setTint(filled ? PALETTE.brown : PALETTE.crimson);
-    seat.perk.setText(face.perk).setVisible(filled);
-    seat.severance.setText(`+${face.severance}`);
-    seat.label.setText(`${filled ? level : "HIRE"} ${face.price}`);
-    if (face.ready && !seat.ready && !filled) {
-      seat.hop.kick(3);
-    }
-    seat.ready = face.ready;
-    seat.plate.setFillStyle(face.ready ? PALETTE.gold : PALETTE.dim);
-    seat.label.setTint(face.ready ? PALETTE.brown : PALETTE.faded);
+    const waiting = applicants(state).filter(
+      ({ id }) => standing(state, id) === "available",
+    ).length;
+    const taken = state.seats.filter((id) => id !== null).length;
+    this.signText.setText(
+      `SEATS ${taken}/${SEATS}${taken === SEATS && waiting > 0 ? ` - ${waiting} WAITING` : ""}`,
+    );
+    this.sign.setSize(this.signText.width + 12, 12).setOrigin(0.5);
   }
 
-  /** Taps the hire button from the keyboard. */
+  /** Hires, promotes, or says why not. The keyboard comes here too. */
   press(id: string, repeat = false): void {
-    const seat = this.seat(id);
-    if (repeat && !seat.ready) {
+    const seated = this.seatOf(id);
+    const place = standing(this.state, id);
+    const open =
+      this.seats.find((each) => each.id === id && !inOffice(each.standing)) ??
+      this.seats.find((each) => !inOffice(each.standing));
+    const seat = seated ?? open;
+    const def = person(id);
+    const them = def.they === "he" ? "HIM" : "HER";
+    const why =
+      place === "turned"
+        ? `FIRE ${them}!`
+        : place === "away"
+          ? "NOT TAKING YOUR CALLS"
+          : seat
+            ? null
+            : "NO SEATS! FIRE SOMEBODY";
+    if (repeat && (why || !canAfford(this.state, personPrice(this.state, id)))) {
       return;
     }
-    if (this.hire(id)) {
+    if (!why && seat && this.actions.hire(id, seat.index)) {
       this.audio.play("ui-press", 0.5);
       return;
     }
-    seat.heldMs = -1;
-    seat.shake.kick(200);
-    this.audio.deny();
+    const at = seat ?? this.seats[0]!;
+    at.heldMs = -1;
+    at.shake.kick(200);
+    if (why) {
+      this.audio.play("denied", 0.45);
+      const x = seat ? seat.x + seat.width / 2 : this.sign.x;
+      this.actions.refuse({ x, y: this.top - 40 }, why);
+    } else {
+      this.audio.deny();
+    }
   }
 
   /** Pops up from behind the counter. */
   arrive(id: string): void {
-    const seat = this.seat(id);
-    seat.hop.value = 60;
-    seat.hop.kick(-200);
-    this.act(id);
+    const seat = this.seatOf(id);
+    if (seat) {
+      seat.hop.value = 60;
+      seat.hop.kick(-200);
+      seat.workMs = 0;
+      this.act(id);
+    }
   }
 
   act(id: string): void {
-    const { sprite, hop } = this.seat(id);
-    sprite.play(`${id}-act`);
-    hop.kick(-46);
+    const seat = this.seatOf(id);
+    if (seat && seat.fireMs < 0) {
+      seat.sprite.play(`${id}-act`);
+      seat.hop.kick(-46);
+    }
   }
 
   head(id: string): Point {
-    const { sprite } = this.seat(id);
-    return { x: sprite.x, y: this.top - 42 };
+    const seat = this.seats.find((each) => each.id === id) ?? this.seats[0]!;
+    return { x: seat.x + SEAT.person / 2, y: this.top - 42 };
   }
 
   /** Launches someone out of the building, screaming. */
   eject(id: string): void {
-    const seat = this.seat(id);
+    const seat = this.seatOf(id);
     const { width, height } = this.scene.scale;
     const from = this.head(id);
     const body = this.scene.add
       .sprite(from.x, from.y + 6, personSheet(id))
       .setDepth(DEPTH.ejected)
       .play(`${id}-fly`);
-    seat.fireMs = -1;
-    seat.sprite.stop();
+    if (seat) {
+      seat.fireMs = -1;
+      seat.sprite.stop();
+      seat.hiddenMs = 900;
+    }
     const away = from.x > width / 2 ? -1 : 1;
     this.scene.tweens.add({
       targets: body,
@@ -204,29 +293,241 @@ export class Cabinet {
     });
   }
 
+  /** Tells the press everything, then walks out. */
+  betray(id: string, index: number): void {
+    const { scene } = this;
+    const seat = this.seats[index]!;
+    const x = seat.x + SEAT.person / 2;
+    const y = this.top + SUNK;
+    seat.hiddenMs = PRESS_MS + 300;
+    seat.fireMs = -1;
+    const body = scene.add
+      .sprite(x, y, personSheet(id))
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.cabinet)
+      .play({ key: `${id}-act`, repeat: -1 });
+    const mics = scene.add
+      .image(x, y + 30, "mics")
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.cabinet);
+    scene.tweens.add({ targets: mics, y: this.top + 2, duration: 220, ease: "Back.easeOut" });
+    for (let i = 0; i < 12; i++) {
+      scene.time.delayedCall(120 + i * 170 + Math.random() * 90, () => {
+        const bulb = scene.add
+          .star(
+            x + (Math.random() - 0.5) * 100,
+            this.top - 8 - Math.random() * 44,
+            4,
+            3,
+            15,
+            0xff_ff_ff,
+          )
+          .setDepth(DEPTH.hud);
+        scene.tweens.add({
+          targets: bulb,
+          scale: 0.1,
+          alpha: 0,
+          duration: 200,
+          onComplete: () => bulb.destroy(),
+        });
+      });
+    }
+    scene.tweens.add({ targets: mics, y: y + 40, delay: PRESS_MS - 500, duration: 260 });
+    scene.tweens.add({
+      targets: body,
+      y: y + 74,
+      delay: PRESS_MS - 250,
+      duration: 480,
+      ease: "Back.easeIn",
+      onComplete: () => {
+        body.destroy();
+        mics.destroy();
+      },
+    });
+  }
+
   update(deltaMs: number): void {
     this.time += deltaMs;
     const pressed = this.scene.input.manager.pointers.some((pointer) => pointer.isDown);
-    this.seats.forEach((seat, i) => {
+    for (const seat of this.seats) {
       this.updateHolds(seat, pressed ? deltaMs : null);
-      if (seat.filled && seat.def.job.kind === "withdraw") {
+      const def = person(seat.id);
+      const seated = inOffice(seat.standing);
+      const turned = seat.standing === "turned";
+      if (seated && def.job.kind === "withdraw") {
         seat.workMs += deltaMs;
         if (seat.workMs > SECONDS_PER_WITHDRAWAL * 1000) {
           seat.workMs %= SECONDS_PER_WITHDRAWAL * 1000;
-          this.act(seat.def.id);
+          this.act(seat.id);
           this.onWithdraw?.({ x: seat.sprite.x + 26, y: this.top - 34 });
         }
       }
+      seat.hiddenMs = Math.max(0, seat.hiddenMs - deltaMs);
       const fear = Math.max(0, seat.fireMs) / FIRE_HOLD_MS;
-      const breath = seat.filled ? Math.sin(this.time * 0.0028 + i * 2) * 0.012 : 0;
+      const tremble = turned ? 2 : 7 * fear;
+      const breath = seated ? Math.sin(this.time * 0.0028 + seat.index * 2) * 0.012 : 0;
       seat.sprite
         .setPosition(
-          seat.x + SEAT.person / 2 + seat.shake.update(deltaMs) + (Math.random() - 0.5) * 7 * fear,
+          seat.x + SEAT.person / 2 + seat.shake.update(deltaMs) + (Math.random() - 0.5) * tremble,
           this.top + SUNK + Math.max(-14, seat.hop.update(deltaMs)),
         )
-        .setScale(1, 1 + breath);
-      seat.fireFill.width = (FIRE_WIDTH - 2) * Math.min(1, fear);
-    });
+        .setScale(1, 1 + breath)
+        .setVisible(seat.hiddenMs === 0);
+      seat.sideFill.width = (SIDE_WIDTH - 2) * Math.min(1, fear);
+      this.updatePanic(seat, turned);
+    }
+  }
+
+  /** Red light, sweat and a FIRE button you cannot miss. */
+  private updatePanic(seat: Seat, turned: boolean): void {
+    seat.sweat.emitting = turned;
+    seat.alarm.setVisible(turned);
+    seat.glow.setVisible(turned);
+    if (!turned) {
+      seat.side.setScale(1);
+      seat.sideLabel.setScale(1);
+      seat.payout.setScale(1);
+      return;
+    }
+    seat.sweat.setPosition(seat.sprite.x, this.top - 52);
+    const beat = Math.sin(this.time * 0.012);
+    const lit = beat > 0;
+    seat.alarm.setAlpha(0.2 + 0.2 * beat);
+    seat.sprite.setTint(lit ? 0xff_b4_a0 : 0xff_e8_dc);
+    if (!seat.sprite.anims.isPlaying) {
+      seat.sprite.setFrame(this.time % 1300 < 260 ? PERSON_FRAMES.shock[0]! : PERSON_FRAMES.stand);
+    }
+    seat.side.setScale(1.06 + 0.1 * beat).setFillStyle(lit ? PALETTE.gold : ALARM);
+    seat.sideLabel.setScale(1.06 + 0.1 * beat);
+    seat.glow.setScale(1 + ((this.time % 520) / 520) * 0.7, 1 + ((this.time % 520) / 520) * 1.1);
+    seat.glow.setAlpha(1 - (this.time % 520) / 520);
+    seat.payout.setScale(1 + 0.08 * beat);
+  }
+
+  private showSeat(seat: Seat): void {
+    const { state } = this;
+    const { id, sprite } = seat;
+    const def = person(id);
+    const place = standing(state, id);
+    const seated = inOffice(place);
+    const turned = place === "turned";
+    const { level, away } = member(state, id);
+    if (sprite.texture.key !== personSheet(id)) {
+      sprite.stop().setTexture(personSheet(id), PERSON_FRAMES.stand);
+    }
+    if (place !== seat.standing) {
+      seat.standing = place;
+      seat.fireMs = -1;
+      sprite.stop().setFrame(PERSON_FRAMES.stand);
+    }
+    if (place === "loyal") {
+      sprite.clearTint().setAlpha(1);
+    } else if (!seated) {
+      sprite.setTint(EMPTY_SEAT).setAlpha(0.8);
+    }
+    const price = personPrice(state, id);
+    const ready = place !== "turned" && place !== "away" && canAfford(state, price);
+    if (ready && !seat.ready && !seated) {
+      seat.hop.kick(3);
+    }
+    seat.ready = ready;
+    seat.name.setText(def.name.toUpperCase());
+    seat.level
+      .setText(seated ? `${def.level.toUpperCase()} ${level}` : place === "away" ? "GONE" : "OPEN")
+      .setTint(seated ? PALETTE.brown : PALETTE.crimson);
+    const deed = def.deeds?.[level]?.name ?? def.level;
+    const verb = seated ? deed : level > 0 ? "Rehire" : "Hire";
+    const left = secondsLeft(state, id);
+    seat.label.setText(
+      turned
+        ? `FLIPS IN ${Math.ceil(left)}`
+        : place === "away"
+          ? `BACK IN ${clock(away)}`
+          : `${verb.toUpperCase()} ${shortMoney(price)}`,
+    );
+    seat.label.setTint(turned ? 0xff_ff_ff : ready ? PALETTE.brown : PALETTE.faded);
+    seat.plate.setFillStyle(turned ? PALETTE.velvet : ready ? PALETTE.gold : PALETTE.dim);
+    seat.plateFill
+      .setVisible(turned)
+      .setSize(((seat.plate.width - 2) * left) / SWEAT_SECONDS, KEY - 2);
+    seat.sideLabel
+      .setText(seated ? "FIRE" : "NEXT")
+      .setTint(turned ? 0xff_ff_ff : seated ? 0xff_ff_ff : PALETTE.gold);
+    seat.side.setFillStyle(seated ? FIRE_RED : PALETTE.velvet);
+    const shows = [seat.side, seat.sideLabel, seat.sideZone];
+    for (const part of shows) {
+      part.setVisible(
+        seated || applicants(state).length > SEATS - state.seats.filter(Boolean).length,
+      );
+    }
+    for (const part of [seat.perk, seat.payout]) {
+      part.setVisible(seated);
+    }
+    for (const part of [seat.loyalty, seat.loyaltyBack, seat.loyaltyFill]) {
+      part.setVisible(place === "loyal");
+    }
+    if (!seated) {
+      return;
+    }
+    seat.perk.setText(this.perk(id)).setTint(turned ? PALETTE.red : PALETTE.gold);
+    const share = left / def.shelfLife;
+    seat.loyaltyFill
+      .setSize((LOYALTY.width - 2) * share, LOYALTY.height - 2)
+      .setFillStyle(share > 0.5 ? PALETTE.green : share > 0.2 ? PALETTE.gold : PALETTE.red);
+    const payout = `+${steadyMoney(severance(state, id))}`;
+    if (turned) {
+      seat.payout
+        .setFont("title", 20)
+        .setText(payout)
+        .setY(this.top - 15);
+    } else {
+      seat.payout
+        .setFont("label", 8)
+        .setText(payout)
+        .setY(this.top - 8);
+    }
+  }
+
+  private perk(id: string): string {
+    const { job } = person(id);
+    if (job.kind === "withdraw") {
+      const { withdrawal } = rates(this.state);
+      const amount = rate(Math.abs(withdrawal) / SECONDS_PER_WITHDRAWAL).replace("/", "\n/");
+      return withdrawal < 0 ? `-${amount}` : amount;
+    }
+    const times = boost(this.state, person(id));
+    return `${job.label}\n${times < 1 ? `-${Math.round((1 - times) * 100)}%` : factor(times)}`;
+  }
+
+  /** Keeps considering the same person for an empty seat until they take one. */
+  private candidate(seat: Seat): string {
+    const taken = new Set(
+      this.seats.filter((other) => other !== seat).map((other) => this.occupant(other)),
+    );
+    const free = applicants(this.state).map(({ id }) => id);
+    const wanted = seat.standing === "available" || seat.standing === "away" ? seat.id : null;
+    if (wanted && free.includes(wanted) && !taken.has(wanted)) {
+      return wanted;
+    }
+    return free.find((id) => !taken.has(id)) ?? seat.id;
+  }
+
+  private occupant({ index, id }: Seat): string {
+    return this.state.seats[index] ?? id;
+  }
+
+  /** Considers somebody else for an empty seat. */
+  private next(seat: Seat): void {
+    const taken = new Set(
+      this.seats.filter((other) => other !== seat).map((other) => this.occupant(other)),
+    );
+    const free = PEOPLE.map(({ id }) => id).filter(
+      (id) => !this.state.seats.includes(id) && !taken.has(id),
+    );
+    seat.id = free[(free.indexOf(seat.id) + 1) % free.length] ?? seat.id;
+    seat.hop.value = 26;
+    this.audio.play("ui-press", 0.5);
+    this.showSeat(seat);
   }
 
   private updateHolds(seat: Seat, deltaMs: number | null): void {
@@ -239,14 +540,14 @@ export class Cabinet {
       seat.heldMs += deltaMs;
       if (seat.heldMs > REPEAT.delay + REPEAT.every) {
         seat.heldMs -= REPEAT.every;
-        this.press(seat.def.id, true);
+        this.press(seat.id, true);
       }
     }
     if (seat.fireMs >= 0) {
       seat.fireMs += deltaMs;
       if (seat.fireMs >= FIRE_HOLD_MS) {
         seat.fireMs = -1;
-        this.fire(seat.def.id);
+        this.actions.fire(seat.id);
       }
     }
   }
@@ -259,92 +560,150 @@ export class Cabinet {
     }
   }
 
-  private seat(id: string): Seat {
-    return this.seats.find((seat) => seat.def.id === id)!;
+  private seatOf(id: string): Seat | undefined {
+    return this.seats[this.state.seats.indexOf(id)];
   }
 
-  private fitPlate(seat: Seat): void {
-    const width = seat.width - 8 - (seat.filled ? FIRE_WIDTH + 3 : 0);
-    seat.plate.setPosition(seat.x + 3, this.top + 15).setSize(width, KEY);
-    seat.label.setPosition(seat.x + 3 + width / 2, this.top + 15 + KEY / 2);
-  }
-
-  private createSeat(def: PersonDef): Seat {
-    const { scene } = this;
-    const sheet = personSheet(def.id);
+  private createAnimations(): void {
+    const { anims } = this.scene;
     const { act, shock, stand } = PERSON_FRAMES;
-    scene.anims.create({
-      key: `${def.id}-act`,
-      frames: scene.anims.generateFrameNumbers(sheet, { frames: [...act, stand] }),
-      frameRate: 9,
-    });
-    scene.anims.create({
-      key: `${def.id}-shock`,
-      frames: scene.anims.generateFrameNumbers(sheet, { frames: shock }),
-      frameRate: 10,
-      repeat: -1,
-    });
-    scene.anims.create({
-      key: `${def.id}-fly`,
-      frames: scene.anims.generateFrameNumbers(sheet, { frames: shock.slice(1) }),
-      frameRate: 10,
-      repeat: -1,
-    });
+    for (const { id } of PEOPLE) {
+      const sheet = personSheet(id);
+      anims.create({
+        key: `${id}-act`,
+        frames: anims.generateFrameNumbers(sheet, { frames: [...act, stand] }),
+        frameRate: 9,
+      });
+      anims.create({
+        key: `${id}-shock`,
+        frames: anims.generateFrameNumbers(sheet, { frames: shock }),
+        frameRate: 10,
+        repeat: -1,
+      });
+      anims.create({
+        key: `${id}-fly`,
+        frames: anims.generateFrameNumbers(sheet, { frames: shock.slice(1) }),
+        frameRate: 10,
+        repeat: -1,
+      });
+    }
+  }
+
+  private createSeat(index: number): Seat {
+    const { scene } = this;
     const text = (font: "label" | "label-plain", tint: number) =>
       scene.add.bitmapText(0, 0, font, "").setTint(tint).setDepth(DEPTH.hud);
+    const box = (width: number, height: number, colour?: number) =>
+      scene.add.rectangle(0, 0, width, height, colour).setDepth(DEPTH.counter);
+    const id = this.state.seats[index] ?? PEOPLE[index]!.id;
     const seat: Seat = {
-      def,
+      index,
+      id,
+      standing: "available",
       x: 0,
       width: 100,
-      sprite: scene.add.sprite(0, 0, sheet).setOrigin(0.5, 1).setDepth(DEPTH.cabinet),
+      alarm: scene.add
+        .rectangle(0, 0, 10, 10, ALARM)
+        .setOrigin(0)
+        .setDepth(DEPTH.cabinet - 0.5)
+        .setVisible(false),
+      sprite: scene.add.sprite(0, 0, personSheet(id)).setOrigin(0.5, 1).setDepth(DEPTH.cabinet),
+      sweat: scene.add
+        .particles(0, 0, "sweat", {
+          x: { min: -17, max: 17 },
+          speedX: { min: -46, max: 46 },
+          speedY: { min: -72, max: -20 },
+          gravityY: 230,
+          lifespan: 620,
+          frequency: 85,
+          emitting: false,
+        })
+        .setDepth(DEPTH.hud - 0.5),
       hop: new Spring(0, 300, 14),
       shake: new Spring(0, 900, 13),
-      name: text("label-plain", PALETTE.brown).setText(def.name.toUpperCase()),
+      name: text("label-plain", PALETTE.brown),
       level: text("label-plain", PALETTE.crimson).setOrigin(1, 0),
       perk: text("label", PALETTE.gold).setOrigin(1, 0.5).setRightAlign(),
-      severance: text("label", PALETTE.green).setOrigin(1, 0.5).setVisible(false),
-      plate: scene.add
-        .rectangle(0, 0, 60, KEY)
+      loyalty: text("label", 0xff_ff_ff).setOrigin(1, 0.5).setText("LOYALTY"),
+      loyaltyBack: box(LOYALTY.width, LOYALTY.height, PALETTE.ink).setOrigin(0),
+      loyaltyFill: box(1, LOYALTY.height - 2).setOrigin(0),
+      payout: text("label", PALETTE.green).setOrigin(1, 0.5),
+      plate: box(60, KEY).setOrigin(0).setStrokeStyle(1, PALETTE.ink),
+      plateFill: box(1, KEY - 2, FIRE_RED)
         .setOrigin(0)
-        .setStrokeStyle(1, PALETTE.ink)
-        .setDepth(DEPTH.counter),
-      label: text("label-plain", PALETTE.crimson).setOrigin(0.5),
-      firePlate: scene.add
-        .rectangle(0, 0, FIRE_WIDTH, KEY, 0xa8_12_1e)
-        .setOrigin(0)
-        .setStrokeStyle(1, PALETTE.ink)
-        .setDepth(DEPTH.counter)
         .setVisible(false),
-      fireFill: scene.add
-        .rectangle(0, 0, 0, KEY - 2, PALETTE.gold)
-        .setOrigin(0)
-        .setDepth(DEPTH.counter),
-      fireLabel: text("label", 0xff_ff_ff).setOrigin(0.5).setText("FIRE").setVisible(false),
+      label: text("label-plain", PALETTE.crimson).setOrigin(0.5),
+      glow: box(SIDE_WIDTH, KEY).setStrokeStyle(2, PALETTE.gold).setVisible(false),
+      side: box(SIDE_WIDTH, KEY, FIRE_RED).setStrokeStyle(1, PALETTE.ink),
+      sideFill: box(0, KEY - 2, PALETTE.gold).setOrigin(0),
+      sideLabel: text("label", 0xff_ff_ff).setOrigin(0.5),
       hireZone: scene.add.zone(0, 0, 10, 10).setOrigin(0).setDepth(DEPTH.hud),
-      fireZone: scene.add
+      sideZone: scene.add
         .zone(0, 0, 10, 10)
         .setOrigin(0)
-        .setDepth(DEPTH.hud + 1)
-        .setVisible(false),
-      filled: false,
+        .setDepth(DEPTH.hud + 1),
       ready: false,
       heldMs: -1,
       fireMs: -1,
       workMs: 0,
+      hiddenMs: 0,
     };
-    seat.hireZone.setInteractive({ useHandCursor: true }).on("pointerdown", () => {
-      seat.heldMs = 0;
-      this.press(def.id);
-    });
-    seat.hireZone.on("pointerout", () => (seat.heldMs = -1));
-    seat.fireZone.setInteractive({ useHandCursor: true }).on("pointerdown", () => {
-      if (seat.filled) {
-        seat.fireMs = 0;
-        seat.sprite.play(`${def.id}-shock`);
-        this.audio.play("whoosh", 0.35, 0.7);
-      }
-    });
-    seat.fireZone.on("pointerout", () => this.spare(seat));
+    seat.hireZone
+      .setInteractive({ useHandCursor: true })
+      .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+        if (this.tips.claims(pointer)) {
+          return;
+        }
+        seat.heldMs = 0;
+        this.press(seat.id);
+      })
+      .on("pointerout", () => (seat.heldMs = -1));
+    seat.sideZone
+      .setInteractive({ useHandCursor: true })
+      .on("pointerdown", () => {
+        if (!inOffice(seat.standing)) {
+          this.next(seat);
+        } else if (seat.standing === "turned") {
+          this.actions.fire(seat.id);
+        } else {
+          seat.fireMs = 0;
+          seat.sprite.play(`${seat.id}-shock`);
+          this.audio.play("whoosh", 0.35, 0.7);
+        }
+      })
+      .on("pointerout", () => this.spare(seat));
+    this.addTips(seat);
     return seat;
+  }
+
+  private addTips(seat: Seat): void {
+    const seated = (): boolean => inOffice(seat.standing);
+    const about = (tip: (state: GameState, id: string) => ReturnType<typeof TIPS.perk>) => () =>
+      tip(this.state, seat.id);
+    this.tips.add(
+      { bounds: when(seated, seat.perk), tip: about(TIPS.perk) },
+      { bounds: when(seated, seat.level), tip: about(TIPS.level) },
+      { bounds: when(seated, seat.loyalty), tip: about(TIPS.loyalty) },
+      { bounds: when(seated, seat.payout), tip: about(TIPS.payout) },
+      {
+        bounds: () => (seat.standing === "turned" ? seat.plate.getBounds() : null),
+        tip: about(TIPS.loyalty),
+      },
+      {
+        bounds: () => (seat.standing === "turned" ? null : seat.plate.getBounds()),
+        tip: about(TIPS.hire),
+        mouseOnly: true,
+      },
+      {
+        bounds: () => (seated() ? seat.side.getBounds() : null),
+        tip: about(TIPS.fire),
+        heldToUse: true,
+      },
+      {
+        bounds: when(() => !seated(), seat.sideLabel),
+        tip: () => TIPS.next(this.state),
+        mouseOnly: true,
+      },
+    );
   }
 }
