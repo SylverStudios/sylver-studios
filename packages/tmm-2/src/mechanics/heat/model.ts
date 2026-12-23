@@ -91,9 +91,9 @@ export const SAFE = 70;
 /** Where Heat settles once a case has landed. */
 export const SPENT = 20;
 /** What the base adds to grifts, and to posts, at full Heat. */
-export const LOVE = { grifts: 1, posts: 0.3 };
+export const LOVE = { grifts: 1, posts: 0.1 };
 /** What it takes off his properties at full Heat. Banks and golf tours read the news too. */
-export const SHUN = { most: 0.4 };
+export const SHUN = { most: 0.45 };
 /** When a stubborn case lands, the base pays this instead. */
 const SULK = 0.5;
 
@@ -110,13 +110,13 @@ export const LAWYERS = { cools: 30, share: 0.012, dearer: 1.5, dearest: 3 };
 /** Nobody can sue him for more than this many seconds' income, whatever he once made. */
 const FORTUNE = 1200;
 /** Heat from things that are not cases. */
-const SOURCES = { post: 4, fire: 3, flip: 10, start: 12 };
+const SOURCES = { post: 4, fire: 5, flip: 2, start: 12 };
 /** Seconds between one case in the news and the next. */
-const NEWS = { first: 7, every: 32 };
+const NEWS = { first: 7, every: 45 };
 /** How bad each penalty is, before postponements. */
 export const PENALTIES = {
   /** A share of his fortune. */
-  judgment: 0.03,
+  judgment: 0.025,
   freeze: 30,
   gag: 45,
   court: 20,

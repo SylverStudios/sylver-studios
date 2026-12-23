@@ -24,15 +24,17 @@
         ]
       },
       {
-        "text": "He admitted it may have been too complicated. The rules ran to more than 12 pages.",
-        "date": "1990-08",
-        "sources": ["https://en.wikipedia.org/wiki/Trump:_The_Game"]
+        "text": "\"The game was just nailed to the shelf,\" said the boss of the company that made it. Trump called it \"too complicated\".",
+        "date": "1990",
+        "sources": [
+          "https://www.thedrum.com/news/the-failure-awards-defunct-branding-10-trump-the-game"
+        ]
       }
     ],
     "pitch": {
       "text": "I really like the game. It's much more sophisticated than Monopoly",
       "date": "1989-02-07",
-      "source": "https://en.wikipedia.org/wiki/Trump:_The_Game"
+      "source": "https://www.latimes.com/archives/la-xpm-1989-02-08-fi-2071-story.html"
     }
   },
   {
@@ -72,11 +74,11 @@
     "price": null,
     "caption": "First prize: water.",
     "launched": {
-      "text": "Bottled water with his face on it. The winner of The Apprentice was put in charge of it.",
-      "date": "2005",
+      "text": "Bottled water with his face on it, from his casinos. Contestants on The Apprentice were sent out to sell it.",
+      "date": "2004",
       "sources": [
-        "https://en.wikipedia.org/wiki/Trump_Ice",
-        "https://en.wikipedia.org/wiki/Trump_Ice"
+        "https://www.wwdmag.com/water/news/10909054/trumps-bottled-water-goes-national",
+        "https://nymag.com/nymetro/news/people/columns/intelligencer/n_9436/"
       ]
     },
     "during": [],

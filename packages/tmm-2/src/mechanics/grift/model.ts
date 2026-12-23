@@ -43,32 +43,32 @@ interface Terms {
 
 /** What each launch costs and leaves behind. What it pays follows from the price. */
 const TERMS = {
-  "board-game": { opens: "apprentice", price: 3e5, lasts: 22, heat: 3 },
-  ties: { opens: "apprentice", price: 6.5e5, lasts: 34, heat: 3 },
-  "trump-ice": { opens: "apprentice", price: 1.2e6, lasts: 26, heat: 3 },
-  "trump-magazine": { opens: "apprentice", price: 2.5e6, lasts: 24, heat: 4 },
-  "trump-vodka": { opens: "apprentice", price: 5e6, lasts: 28, heat: 4 },
-  "trump-university": { opens: "apprentice", price: 1e7, lasts: 36, heat: 10 },
-  gotrump: { opens: "apprentice", price: 1.9e7, lasts: 18, heat: 3 },
-  "trump-mortgage": { opens: "apprentice", price: 3.5e7, lasts: 20, heat: 5 },
-  "trump-steaks": { opens: "apprentice", price: 6.5e7, lasts: 14, heat: 3 },
-  baja: { opens: "apprentice", price: 1.2e8, lasts: 30, heat: 8 },
-  "trump-network": { opens: "apprentice", price: 2.2e8, lasts: 24, heat: 6 },
-  "success-cologne": { opens: "apprentice", price: 4e8, lasts: 26, heat: 3 },
-  inauguration: { opens: "first-term", price: 6e8, lasts: 20, heat: 7 },
-  "american-idea": { opens: "first-term", price: 2.5e9, lasts: 22, heat: 4 },
-  foundation: { opens: "first-term", price: 1.1e10, lasts: 32, heat: 8 },
-  straws: { opens: "first-term", price: 5e10, lasts: 18, heat: 4 },
-  "defense-fund": { opens: "first-term", price: 2e11, lasts: 26, heat: 10 },
-  "trump-cards": { opens: "exile", price: 1e12, lasts: 20, heat: 5 },
-  sneakers: { opens: "exile", price: 5e12, lasts: 14, heat: 5 },
-  bible: { opens: "exile", price: 2.2e13, lasts: 30, heat: 6 },
-  "truth-social": { opens: "exile", price: 1e14, lasts: 34, heat: 7 },
-  watches: { opens: "exile", price: 4e14, lasts: 24, heat: 5 },
-  "fragrance-fight": { opens: "second-term", price: 1e15, lasts: 28, heat: 5 },
-  "meme-coin": { opens: "second-term", price: 6e15, lasts: 16, heat: 12 },
-  "trump-phone": { opens: "second-term", price: 3.5e16, lasts: 36, heat: 7 },
-  wlfi: { opens: "second-term", price: 1.8e17, lasts: 32, heat: 12 },
+  "board-game": { opens: "apprentice", price: 1.5e5, lasts: 22, heat: 3 },
+  ties: { opens: "apprentice", price: 3.2e5, lasts: 34, heat: 3 },
+  "trump-ice": { opens: "apprentice", price: 6e5, lasts: 26, heat: 3 },
+  "trump-magazine": { opens: "apprentice", price: 1.2e6, lasts: 24, heat: 4 },
+  "trump-vodka": { opens: "apprentice", price: 2.5e6, lasts: 28, heat: 4 },
+  "trump-university": { opens: "apprentice", price: 5e6, lasts: 36, heat: 10 },
+  gotrump: { opens: "apprentice", price: 9.5e6, lasts: 18, heat: 3 },
+  "trump-mortgage": { opens: "apprentice", price: 1.8e7, lasts: 20, heat: 5 },
+  "trump-steaks": { opens: "apprentice", price: 3.2e7, lasts: 14, heat: 3 },
+  baja: { opens: "apprentice", price: 6e7, lasts: 30, heat: 8 },
+  "trump-network": { opens: "apprentice", price: 1.1e8, lasts: 24, heat: 6 },
+  "success-cologne": { opens: "apprentice", price: 2e8, lasts: 26, heat: 3 },
+  inauguration: { opens: "first-term", price: 3e8, lasts: 20, heat: 7 },
+  "american-idea": { opens: "first-term", price: 1.2e9, lasts: 22, heat: 4 },
+  foundation: { opens: "first-term", price: 5.5e9, lasts: 32, heat: 8 },
+  straws: { opens: "first-term", price: 2.5e10, lasts: 18, heat: 4 },
+  "defense-fund": { opens: "first-term", price: 1e11, lasts: 26, heat: 10 },
+  "trump-cards": { opens: "exile", price: 5e11, lasts: 20, heat: 5 },
+  sneakers: { opens: "exile", price: 2.5e12, lasts: 14, heat: 5 },
+  bible: { opens: "exile", price: 1.1e13, lasts: 30, heat: 6 },
+  "truth-social": { opens: "exile", price: 5e13, lasts: 34, heat: 7 },
+  watches: { opens: "exile", price: 2e14, lasts: 24, heat: 5 },
+  "fragrance-fight": { opens: "second-term", price: 5e14, lasts: 28, heat: 5 },
+  "meme-coin": { opens: "second-term", price: 3e15, lasts: 16, heat: 12 },
+  "trump-phone": { opens: "second-term", price: 1.8e16, lasts: 36, heat: 7 },
+  wlfi: { opens: "second-term", price: 9e16, lasts: 32, heat: 12 },
 } satisfies Readonly<Record<string, Terms>>;
 
 const terms = new Map<string, Terms>(Object.entries(TERMS));
@@ -92,11 +92,11 @@ export const STALLS = 3;
 const TAKE = 1.3;
 const takings = (id: string): number => termsOf(id).price * TAKE;
 /** Every launch makes the next one this much dearer. The suckers remember. */
-export const DEARER = 2;
+export const DEARER = 4;
 /** Eras before nobody will buy it again. */
 const SHELF_LIFE = 2;
 /** You hear of a product once you have earned this many times its price. */
-const HEARSAY = 12;
+const HEARSAY = 24;
 /** How finely the falling income is cut up when time passes in long steps. */
 const STEP = 0.5;
 

@@ -276,7 +276,7 @@ test("settings stay put, and a save can be carried over by hand", { timeout: 90_
 });
 
 const richAt = (era, mechanics) => ({
-  version: 2,
+  version: 3,
   savedAt: Date.now(),
   state: {
     cash: 6e12,
