@@ -247,7 +247,7 @@ test("the dead are seen off between eras, and the game plays on", { timeout: 90_
       version: 3,
       savedAt: Date.now(),
       state: {
-        cash: 6e7,
+        cash: 2.1e8,
         era: "casinos",
         mintTier: 9,
         cabinet: { "fred-trump": { level: 3, earned: 400 }, "roy-cohn": { level: 1 } },
