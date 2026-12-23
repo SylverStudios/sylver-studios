@@ -14,6 +14,7 @@ import {
 } from "valibot";
 import { PROPERTIES } from "../../economy/balance.ts";
 import type { PropertyId } from "../../economy/balance.ts";
+import { person } from "../../economy/cabinet.ts";
 import { addEffect, canAfford, earn, rates, spend } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
@@ -110,7 +111,7 @@ export const LAWYERS = { cools: 30, share: 0.012, dearer: 1.5, dearest: 3 };
 /** Nobody can sue him for more than this many seconds' income, whatever he once made. */
 const FORTUNE = 1200;
 /** Heat from things that are not cases. */
-const SOURCES = { post: 4, fire: 3, flip: 6, start: 12 };
+const SOURCES = { post: 4, fire: 3, flip: 6, start: 12, event: 2 };
 /** Seconds between one case in the news and the next. */
 const NEWS = { first: 7, every: 45 };
 /** How bad each penalty is, before postponements. */
@@ -319,6 +320,10 @@ function nextNews(state: GameState): string | null {
   return (fresh[0] ?? again.find(({ id }) => id !== inNews) ?? again[0])?.id ?? null;
 }
 
+/** Turns it down. A case that has been called still has to be answered. */
+export const cool = (state: GameState, by: number): GameState =>
+  heat.put(state, { heat: Math.max(0, heat.of(state).heat - by) });
+
 /** Turns it up. At full, the next big case is in front of him. */
 export function raise(state: GameState, by: number): GameState {
   const { heat: now, trial, pending } = heat.of(state);
@@ -496,7 +501,8 @@ function react(state: GameState, event: GameEvent): GameState {
     case "click":
       return garnish(state, rates(state).perClick);
     case "fire":
-      return raise(state, SOURCES.fire);
+      /** A promotion is the clean way out. */
+      return person(event.person).exit === "promoted" ? state : raise(state, SOURCES.fire);
     case "flip":
       return raise(state, SOURCES.flip);
     case "era":
@@ -507,6 +513,12 @@ function react(state: GameState, event: GameEvent): GameState {
       }
       if (event.from === "grift" && event.what === "collapsed") {
         return raise(state, event.amount ?? 0);
+      }
+      if (event.from === "events" && event.what === "heated") {
+        return raise(state, SOURCES.event * (event.amount ?? 1));
+      }
+      if (event.from === "events" && event.what === "cooled") {
+        return cool(state, SOURCES.event * (event.amount ?? 1));
       }
       return state;
     default:

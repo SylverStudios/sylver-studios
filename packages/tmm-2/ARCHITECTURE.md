@@ -79,7 +79,7 @@ People are rows in `src/economy/roster`, one file per era, plus a sheet at `publ
 - **Endings** (`Exit`): `fired`, `promoted`, `fall`, `stiffed`, `fades`, `family`. The shows are in `src/ui/exits.ts`.
 - **Eras.** `opens` and `leaves` are when they were really around. `closeEra` retires whoever was gone by then, and `src/ui/send-off.ts` says how it ended. `seatsIn` is how many chairs an era has.
 - **Quotes** are his real words with a date and a source. Somebody he never disowned has none, and `ended` is shown instead. Never make one up.
-- **What it tells the others.** `{ type: "mechanic", from: "cabinet", what, amount }`, where `amount` is Heat out of 100. `src/mechanics/cabinet` passes it on to Heat, except for firings and flips, which Heat hears by itself.
+- **What it tells the others.** `{ type: "mechanic", from: "cabinet", what, amount }`, where `amount` is Heat out of 100. `src/mechanics/cabinet` passes it on to Heat, except for firings and flips, which Heat hears by itself. A promotion fires the same `fire` event, and Heat lets it go by.
 
 | `what`                             | When                                                       | `amount`                                      |
 | ---------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |

@@ -62,6 +62,20 @@ export function tinyMoney(value: number): string {
   return word ? `${figure}${LETTERS[WORDS.indexOf(word)]}` : shortMoney(value);
 }
 
+/** When even that is too long: rounded up, "$3QA" for $2.9 quadrillion and "$.65QI" for $648 quadrillion. */
+export function tiniestMoney(value: number): string {
+  const { word } = split(value, 2);
+  const group = WORDS.indexOf(word);
+  if (group < 0) {
+    return shortMoney(value);
+  }
+  const scaled = value / 1000 ** (group + 2);
+  const next = LETTERS[group + 1];
+  return scaled >= 100 && next
+    ? `$${(Math.ceil(scaled / 10 - 1e-9) / 100).toFixed(2).replace(/^0/, "")}${next}`
+    : `$${Math.ceil(scaled - 1e-9)}${LETTERS[group]}`;
+}
+
 /** For amounts that climb while you watch: always two decimals, until cents stop mattering. */
 export function steadyMoney(value: number): string {
   return value < 1000 ? money(value) : shortMoney(value);

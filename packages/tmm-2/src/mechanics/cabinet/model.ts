@@ -6,7 +6,7 @@ import type { GameEvent } from "../../economy/mechanic.ts";
 import { TROUBLE } from "../../economy/cabinet.ts";
 import type { PersonDef } from "../../economy/cabinet.ts";
 import { reached } from "../../economy/eras.ts";
-import heatMechanic, { heat, raise } from "../heat/model.ts";
+import heatMechanic, { cool, raise } from "../heat/model.ts";
 
 /** Stop clicking for this long and you count as asleep. */
 export const DROPS_OFF = 5;
@@ -80,7 +80,7 @@ function trouble(state: GameState, what: string, amount: number): GameState {
     }
     case "hushed":
     case "took-the-fall": {
-      return heat.put(state, { heat: Math.max(0, heat.of(state).heat - amount) });
+      return cool(state, amount);
     }
     default: {
       return state;

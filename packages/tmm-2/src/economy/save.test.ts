@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { OFFLINE_CAP_SECONDS } from "./balance.ts";
 import { createGame, estate } from "./economy.ts";
-import { duration, money, rate, shortMoney, split } from "./format.ts";
+import { duration, money, rate, shortMoney, split, tiniestMoney, tinyMoney } from "./format.ts";
 import { catchUp, deserialize, pack, serialize, unpack } from "./save.ts";
 
 const landlord = {
@@ -130,4 +130,9 @@ describe("formatting", () => {
     ]);
     expect([42, 600, 3700].map(duration)).toEqual(["42 seconds", "10 min", "1 hr 1 min"]);
   });
+});
+
+it("shortens a price for the narrowest labels, and never below what it costs", () => {
+  expect([7.6e10, 2.9e15, 6.48e17].map(tinyMoney)).toEqual(["$76B", "$2.9Qa", "$648Qa"]);
+  expect([7.6e10, 2.9e15, 6.48e17].map(tiniestMoney)).toEqual(["$76B", "$3Qa", "$.65Qi"]);
 });
