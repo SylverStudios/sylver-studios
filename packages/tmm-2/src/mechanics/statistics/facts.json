@@ -1,0 +1,71 @@
+[
+  {
+    "id": "father",
+    "text": "His father's empire put at least $413 million, in 2018 dollars, into his pockets.",
+    "date": "2018-10-02",
+    "sources": [
+      "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
+    ]
+  },
+  {
+    "id": "claims",
+    "text": "The Washington Post counted 30,573 false or misleading claims in his first four years.",
+    "date": "2021-01-24",
+    "sources": ["https://en.wikipedia.org/wiki/False_or_misleading_statements_by_Donald_Trump"]
+  },
+  {
+    "id": "triplex",
+    "text": "He told lenders his apartment was 30,000 square feet. It is 10,996.",
+    "date": "2024-02-16",
+    "sources": ["https://ag.ny.gov/sites/default/files/decisions/trump-decision.pdf"]
+  },
+  {
+    "id": "turnover",
+    "text": "By the end of his first term, 92% of his top White House staff had turned over.",
+    "date": "2021-01-20",
+    "sources": ["https://www.brookings.edu/articles/tracking-turnover-in-the-trump-administration/"]
+  },
+  {
+    "id": "unpaid",
+    "text": "USA Today found at least 60 lawsuits accusing him and his businesses of not paying people for their work.",
+    "date": "2016-06-09",
+    "sources": [
+      "https://www.usatoday.com/story/news/politics/elections/2016/06/09/donald-trump-unpaid-bills-republican-president-laswuits/85297274/"
+    ]
+  },
+  {
+    "id": "cohen",
+    "text": "His lawyer Michael Cohen testified that Trump had ordered the payment. The jury convicted him on all 34 counts.",
+    "date": "2024-05-13",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Michael_Cohen_(lawyer)",
+      "https://en.wikipedia.org/wiki/Prosecution_of_Donald_Trump_in_New_York"
+    ]
+  },
+  {
+    "id": "tweets",
+    "text": "He tweeted more than 25,000 times as president. Before he took office he said he would be \"very restrained, if I use it at all.\"",
+    "date": "2021-01",
+    "sources": ["https://en.wikipedia.org/wiki/Use_of_X_by_Donald_Trump"]
+  },
+  {
+    "id": "two-hundred",
+    "text": "His record as president is 200 tweets and retweets in one day.",
+    "date": "2020-06-05",
+    "sources": [
+      "https://www.businessinsider.com/trump-breaks-record-most-tweets-in-a-single-day-2020-6"
+    ]
+  },
+  {
+    "id": "cannon",
+    "text": "The judge in his documents case, whom he had appointed, threw the case out.",
+    "date": "2024-07-15",
+    "sources": ["https://en.wikipedia.org/wiki/Aileen_Cannon"]
+  },
+  {
+    "id": "carried",
+    "text": "He carried 31 states in 2024.",
+    "date": "2024-11-05",
+    "sources": ["https://en.wikipedia.org/wiki/2024_United_States_presidential_election"]
+  }
+]

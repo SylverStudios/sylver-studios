@@ -491,3 +491,31 @@ test(
     await context.close();
   },
 );
+
+test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async () => {
+  const save = richAt("casinos", { heat: { news: 900 } });
+  const { page, errors, context } = await open({ width: 390, height: 760 }, save, true);
+  await page.touchscreen.tap(195, 380);
+  const told = await until(page, ({ mechanics }) => mechanics.achievements.backdated === 0);
+  const { earned, fresh } = told.mechanics.achievements;
+  assert.ok("eighth-wonder" in earned, "an old save is given what it shows it has done");
+  assert.deepEqual(fresh, [], "in one notice, not one each");
+
+  await page.touchscreen.tap(72, 408);
+  await page.waitForTimeout(600);
+  const read = (await savedState(page)).mechanics.achievements;
+  assert.ok(read.earned["first-in-his-class"] > 0, "looking yourself up counts, and is dated");
+  assert.deepEqual(read.fresh, ["first-in-his-class"], "the news waits for the card to close");
+  await page.touchscreen.tap(360, 254);
+  await until(page, ({ mechanics }) => mechanics.achievements.fresh.length === 0);
+
+  await page.touchscreen.tap(52, 408);
+  await page.waitForTimeout(600);
+  assert.deepEqual((await savedState(page)).mechanics.achievements.unread, []);
+  await page.touchscreen.tap(360, 254);
+  await page.waitForTimeout(300);
+  await page.touchscreen.tap(80, 330);
+  assert.equal((await savedState(page)).clicks, 1, "the game plays on");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -18,6 +18,7 @@ import {
   nextStiffAt,
   stiffs,
 } from "./model.ts";
+import { statistics } from "../statistics/model.ts";
 import { CONTRACTORS, FILINGS, filingTitle, greeting } from "./words.ts";
 
 const during = (era: GameState["era"], lifetimeEarned = 1e9): GameState => ({
@@ -33,7 +34,8 @@ const ALL_STATES = (await import("../../content/us-map.json")).default.states;
 /** What each mechanic lets through a bankruptcy. Everything it does not list must start over. */
 const SURVIVES = new Map<string, ReadonlyArray<string>>(
   Object.entries({
-    statistics: ["clicks", "minted", "bought", "hired", "fired", "flipped"],
+    statistics: Object.keys(statistics.initial),
+    achievements: ["earned", "fresh", "unread", "backdated"],
     events: ["seed", "seen", "caught"],
     posting: ["posts", "nightPosts", "seen"],
     grift: ["collapses"],
@@ -132,8 +134,8 @@ describe("declaring bankruptcy", () => {
 });
 
 describe("what bankruptcy clears", () => {
-  const before = played();
-  const after = restart(declare(before)!);
+  const before = declare(played())!;
+  const after = restart(before);
 
   it("starts the run over", () => {
     expect({ ...after, mechanics: {} }).toEqual(createGame());

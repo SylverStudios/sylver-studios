@@ -150,3 +150,12 @@ Settings belong to the browser and are in `src/settings.ts`.
 pnpm check && pnpm test && pnpm test:browser   # here
 pnpm ready                                     # at the root: format and lint
 ```
+
+## Achievements and statistics
+
+`src/mechanics/achievements` and `src/mechanics/statistics` only listen. Neither pays anything, so neither can move the pacing.
+
+- **Adding an achievement.** Add an entry to `achievements.json` (the name and hint are ours, the fact is true and has a source), a trigger with the same id to `triggers.ts`, a way to earn it to `WAYS` in `model.test.ts`, and a 28 by 28 picture to the "achievements/icons" sheet, in the same place as in the JSON.
+- **Triggers.** `when` looks at the state, so an older save gets it too. `on` hears one event. The first look at a save from before achievements grants what it shows, with one notice for all of them.
+- **The notice** turns the news ticker over. It waits while anything covers the game, and nothing else may be drawn there.
+- **What they listen for.** Heat says how each case ended: `landed`, `settled`, `buried` or `dropped`, with its id last in `tried`. Events says `missed` when something gets away unpressed.

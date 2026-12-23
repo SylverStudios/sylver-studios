@@ -1,0 +1,712 @@
+[
+  {
+    "id": "self-made",
+    "era": "trust-fund-kid",
+    "name": "Self-Made",
+    "hint": "Take money out of the trust fund 295 times.",
+    "fact": "Fred set up 295 income streams for Donald, who was a millionaire by age 8.",
+    "date": "2018-10-02",
+    "sources": ["https://en.wikipedia.org/wiki/Fred_Trump"],
+    "art": "person-fred-trump"
+  },
+  {
+    "id": "first-in-his-class",
+    "era": "trust-fund-kid",
+    "name": "First in His Class",
+    "hint": "Look up how well you are doing.",
+    "fact": "A 1973 profile had him first in his class at Wharton. The 1968 graduation program does not list him with honors of any kind.",
+    "date": "1968",
+    "sources": ["https://en.wikipedia.org/wiki/False_or_misleading_statements_by_Donald_Trump"],
+    "art": "events/tv"
+  },
+  {
+    "id": "countersue",
+    "era": "trust-fund-kid",
+    "name": "Countersue",
+    "hint": "Hire Roy Cohn.",
+    "fact": "Roy Cohn countersued the government for $100 million. The countersuit failed.",
+    "date": "1973",
+    "sources": ["https://en.wikipedia.org/wiki/Roy_Cohn"],
+    "art": "person-roy-cohn"
+  },
+  {
+    "id": "reduce-reuse-re-nail",
+    "era": "trust-fund-kid",
+    "name": "Reduce, Reuse, Re-nail",
+    "hint": "Improve a tenement.",
+    "fact": "Fred picked loose nails up off his building sites and had workers reuse them.",
+    "date": "2016-07-16",
+    "sources": [
+      "https://www.bostonglobe.com/news/politics/2016/07/16/donald-trump-ambition-and-taste-for-glitz-drove-him-surpass-his-own-father-considerable-success/w9GNiWpAsqzbTSsgkhVBhJ/story.html"
+    ],
+    "art": "tenement-shop"
+  },
+  {
+    "id": "a-small-loan",
+    "era": "trust-fund-kid",
+    "name": "A Small Loan",
+    "hint": "Let Father help you in fifteen different ways.",
+    "fact": "His father's loans to him came to over $60.7 million, largely never repaid.",
+    "date": "2018-10-02",
+    "sources": ["https://en.wikipedia.org/wiki/Fred_Trump"],
+    "art": "achievements/loan"
+  },
+  {
+    "id": "john-barron",
+    "era": "trust-fund-kid",
+    "name": "John Barron, Spokesman",
+    "hint": "Leave your spokesman in the job until he talks.",
+    "fact": "Through the 1980s he rang reporters pretending to be his own spokesman, John Barron. He stopped after having to admit it in court.",
+    "date": "1990",
+    "sources": ["https://en.wikipedia.org/wiki/Pseudonyms_used_by_Donald_Trump"],
+    "art": "person-john-barron"
+  },
+  {
+    "id": "city-money",
+    "era": "trust-fund-kid",
+    "name": "Thanks, New York",
+    "hint": "Buy the Grand Hyatt.",
+    "fact": "With a city tax break, Trump and Hyatt spent $100 million rebuilding an old hotel. Critics put the cost of the break to the city at $4 million a year.",
+    "date": "1980",
+    "sources": ["https://en.wikipedia.org/wiki/Grand_Hyatt_New_York"],
+    "art": "grand-hyatt-shop"
+  },
+  {
+    "id": "cheese-sandwiches",
+    "era": "trust-fund-kid",
+    "name": "Guests Were Served Cheese Sandwiches",
+    "hint": "Reach the casinos without improving anything.",
+    "fact": "When guests came to see Fred Trump, they were served cheese sandwiches.",
+    "date": "2016-07-16",
+    "sources": [
+      "https://www.bostonglobe.com/news/politics/2016/07/16/donald-trump-ambition-and-taste-for-glitz-drove-him-surpass-his-own-father-considerable-success/w9GNiWpAsqzbTSsgkhVBhJ/story.html"
+    ],
+    "art": "achievements/sandwich"
+  },
+  {
+    "id": "artistic-merit",
+    "era": "trust-fund-kid",
+    "name": "Without Artistic Merit",
+    "hint": "Put up Trump Tower.",
+    "fact": "He promised a department store's sculptures to the Metropolitan Museum, then had them destroyed. His company called them \"without artistic merit\".",
+    "date": "1980-11",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Trump_Tower",
+      "https://web.archive.org/web/20150907210338/http:/www.nytimes.com/2014/10/05/realestate/fifth-avenue-bonwit-teller-opulence-lost.html"
+    ],
+    "art": "golden-age/granite"
+  },
+  {
+    "id": "millionaire-at-eight",
+    "era": "trust-fund-kid",
+    "name": "Millionaire at Eight",
+    "hint": "Make $1 million in the first eight minutes of a run.",
+    "fact": "By the New York Times's count he was a millionaire at eight.",
+    "date": "1954",
+    "sources": ["https://en.wikipedia.org/wiki/Fred_Trump"],
+    "art": "events/home-alone"
+  },
+  {
+    "id": "eighth-wonder",
+    "era": "casinos",
+    "name": "Eighth Wonder of the World",
+    "hint": "Buy a casino.",
+    "fact": "The Taj Mahal opened on April 2, 1990 with 120,000 square feet of gaming space and billed itself as the eighth wonder of the world.",
+    "date": "1990-04-02",
+    "sources": ["https://en.wikipedia.org/wiki/Hard_Rock_Hotel_&_Casino_Atlantic_City"],
+    "art": "casino-shop"
+  },
+  {
+    "id": "nose-first",
+    "era": "casinos",
+    "name": "Nose First",
+    "hint": "Buy the Shuttle.",
+    "fact": "In the Trump Shuttle's third month a jet landed in Boston on its nose.",
+    "date": "1989-08-10",
+    "sources": [
+      "https://www.washingtonpost.com/archive/politics/1989/08/11/disabled-jet-lands-safely-in-boston/b6ea3eb5-8061-4553-b7d7-05b7c413be7c/"
+    ],
+    "art": "shuttle-shop"
+  },
+  {
+    "id": "thirteen-cents",
+    "era": "casinos",
+    "name": "Thirteen Cents",
+    "hint": "Cash a very small check.",
+    "fact": "In 1990 Spy magazine posted rich people a check for $1.11 to see who would bother. Those who cashed it got one for 64 cents, then one for 13 cents. Two men cashed that: Donald Trump and an arms dealer.",
+    "date": "1990-06-06",
+    "sources": [
+      "https://www.deseret.com/1990/6/6/18865093/trump-khashoggi-tie-for-honors-as-america-s-cheapest-zillionaires/"
+    ],
+    "art": "achievements/penny"
+  },
+  {
+    "id": "floor-68",
+    "era": "casinos",
+    "name": "Floor 68",
+    "hint": "Own 58 of one thing. Number them to 68.",
+    "fact": "Trump Tower has 58 floors. The top one is numbered 68.",
+    "date": "1983",
+    "sources": ["https://en.wikipedia.org/wiki/Trump_Tower"],
+    "art": "events/sixty-eight"
+  },
+  {
+    "id": "used-to-winning",
+    "era": "casinos",
+    "name": "Even for Someone Used to Winning",
+    "hint": "Go bankrupt.",
+    "fact": "A casino owner bet him $1 million on a game. He declined: \"It's always possible to lose, even for someone who's used to winning.\"",
+    "date": "1989-03",
+    "sources": ["https://en.wikipedia.org/wiki/Trump:_The_Game"],
+    "art": "heat/hush-money"
+  },
+  {
+    "id": "the-analyst-was-right",
+    "era": "casinos",
+    "name": "The Analyst Was Right",
+    "hint": "Buy a casino, and be bankrupt within the minute.",
+    "fact": "The analyst who said the Taj Mahal could not pay its way lost his job for it, sued, and was awarded $750,000.",
+    "date": "1990",
+    "sources": [
+      "https://abcnews.com/US/trumps-taj-mahal-casino-8th-world-closure-years/story?id=42762369"
+    ],
+    "art": "golden-age/nowhere-casino",
+    "hidden": true
+  },
+  {
+    "id": "six-times",
+    "era": "casinos",
+    "name": "Six Times",
+    "hint": "Go bankrupt as often as he did.",
+    "fact": "Six business bankruptcies: the Taj Mahal in 1991; the Castle, the Plaza casino and the Plaza Hotel in 1992; and the casino company in 2004 and 2009.",
+    "date": "2016-06-24",
+    "sources": ["https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376"],
+    "art": "golden-age/derangement-bill"
+  },
+  {
+    "id": "musty-carpet",
+    "era": "apprentice",
+    "name": "Musty Carpet",
+    "hint": "Get your own television show.",
+    "fact": "Producers scouting Trump Tower noticed the stench first: \"a musty carpet odor that followed them like an invisible cloud\".",
+    "date": "2003",
+    "sources": [
+      "https://www.huffpost.com/entry/donald-trump-apprentice-producers-tell-all_n_66e80166e4b0da0e85161719"
+    ],
+    "art": "events/camera"
+  },
+  {
+    "id": "not-his-building",
+    "era": "apprentice",
+    "name": "Not His Building",
+    "hint": "Rent somebody your name.",
+    "fact": "All 462 units of the Trump tower in Waikiki sold in one day for $700 million. He had rented them the name.",
+    "date": "2006-11-10",
+    "sources": ["https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Honolulu)"],
+    "art": "licensed-shop"
+  },
+  {
+    "id": "goat-farmer",
+    "era": "apprentice",
+    "name": "Goat Farmer",
+    "hint": "Buy a golf course.",
+    "fact": "A small herd of goats helps part of his Bedminster golf course qualify as farmland for tax.",
+    "date": "2016",
+    "sources": ["https://en.wikipedia.org/wiki/Trump_National_Golf_Club_Bedminster"],
+    "art": "golf-shop"
+  },
+  {
+    "id": "force-majeure",
+    "era": "apprentice",
+    "name": "Force Majeure",
+    "hint": "Put up a very big sign.",
+    "fact": "When the loan on his Chicago tower came due he called the financial crisis \"force majeure\" and sued the bank he owed.",
+    "date": "2008-11",
+    "sources": ["https://en.wikipedia.org/wiki/Trump_International_Hotel_and_Tower_(Chicago)"],
+    "art": "chicago-shop"
+  },
+  {
+    "id": "almost-no-steaks",
+    "era": "apprentice",
+    "name": "Literally Almost No Steaks",
+    "hint": "Launch the steaks.",
+    "fact": "\"We literally sold almost no steaks,\" said the head of the shop that sold Trump Steaks.",
+    "date": "2007",
+    "sources": ["https://en.wikipedia.org/wiki/Trump_Steaks"],
+    "art": "grift/trump-steaks"
+  },
+  {
+    "id": "not-an-orangutan",
+    "era": "apprentice",
+    "name": "Not an Orangutan",
+    "hint": "Answer a question about your father.",
+    "fact": "A comedian offered $5 million if he could prove his father was not an orangutan. He sent his birth certificate and sued for the money. Eight weeks later he dropped it.",
+    "date": "2013-04-02",
+    "sources": [
+      "https://www.reuters.com/article/lifestyle/trump-withdraws-orangutan-lawsuit-against-comic-bill-maher-idUSBRE9310PL/"
+    ],
+    "art": "events/orangutan"
+  },
+  {
+    "id": "with-a-squeegee",
+    "era": "first-term",
+    "name": "With a Squeegee",
+    "hint": "Buy the escalator.",
+    "fact": "Before he rode down the escalator to run for president, a man rode it with a squeegee.",
+    "date": "2015-06-16",
+    "sources": [
+      "https://www.politico.com/magazine/story/2019/06/14/donald-trump-campaign-announcement-tower-escalator-oral-history-227148/"
+    ],
+    "art": "events/escalator"
+  },
+  {
+    "id": "fifty-dollars-a-cheer",
+    "era": "first-term",
+    "name": "Fifty Dollars a Cheer",
+    "hint": "Hold a rally.",
+    "fact": "For his campaign launch a casting company offered actors $50 each to wear T-shirts, carry signs and cheer.",
+    "date": "2015-06-12",
+    "sources": [
+      "https://www.hollywoodreporter.com/news/politics-news/donald-trump-campaign-offered-actors-803161/"
+    ],
+    "art": "rally-shop"
+  },
+  {
+    "id": "virtually-impenetrable",
+    "era": "first-term",
+    "name": "Virtually Impenetrable",
+    "hint": "Build some wall.",
+    "fact": "He called his border wall \"virtually impenetrable\". Smugglers sawed through it with cheap power tools.",
+    "date": "2019",
+    "sources": ["https://en.wikipedia.org/wiki/Mexico–United_States_border_wall"],
+    "art": "wall-shop"
+  },
+  {
+    "id": "own-landlord",
+    "era": "first-term",
+    "name": "His Own Landlord",
+    "hint": "Buy the D.C. hotel.",
+    "fact": "He leased the Old Post Office from the federal government for 60 years at $250,000 a month, then became his own landlord.",
+    "date": "2013",
+    "sources": ["https://en.wikipedia.org/wiki/Waldorf_Astoria_Washington_DC"],
+    "art": "dc-hotel-shop"
+  },
+  {
+    "id": "covfefe",
+    "era": "first-term",
+    "name": "Covfefe",
+    "hint": "Post between midnight and 5 a.m., by your own clock.",
+    "fact": "At 12:06 a.m. on May 31, 2017 he posted an unfinished sentence and went to bed. It stayed up for six hours. His press secretary said he and \"a small group of people know exactly what he meant.\"",
+    "date": "2017-05-31",
+    "sources": ["https://en.wikipedia.org/wiki/Covfefe"],
+    "art": "posting/avatar"
+  },
+  {
+    "id": "learned-it-from-a-tweet",
+    "era": "first-term",
+    "name": "Learned It from a Tweet",
+    "hint": "Fire somebody during a posting frenzy.",
+    "fact": "His Secretary of State, Rex Tillerson, learned from a tweet that he had been fired.",
+    "date": "2018-03-13",
+    "sources": ["https://en.wikipedia.org/wiki/Rex_Tillerson"],
+    "art": "grift/trump-phone",
+    "hidden": true
+  },
+  {
+    "id": "one-scaramucci",
+    "era": "first-term",
+    "name": "One Scaramucci",
+    "hint": "Lose Anthony Scaramucci.",
+    "fact": "Anthony Scaramucci was dismissed ten days after his appointment. Trump always says eleven.",
+    "date": "2017-07-31",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Anthony_Scaramucci",
+      "https://twitter.com/realDonaldTrump/status/1160382091592384513"
+    ],
+    "art": "person-anthony-scaramucci"
+  },
+  {
+    "id": "perfect-call",
+    "era": "first-term",
+    "name": "Perfect Call",
+    "hint": "Get impeached.",
+    "fact": "The House impeached him on December 18, 2019. The Senate acquitted him on February 5, 2020, with 48 voting guilty on the first article.",
+    "date": "2019-12-18",
+    "sources": ["https://en.wikipedia.org/wiki/First_impeachment_of_Donald_Trump"],
+    "art": "heat/impeachment-1"
+  },
+  {
+    "id": "total-exoneration",
+    "era": "first-term",
+    "name": "Total Exoneration",
+    "hint": "Shout a case down with FAKE NEWS.",
+    "fact": "The Mueller report said it did not exonerate him. He announced total exoneration.",
+    "date": "2019-03-24",
+    "sources": ["https://en.wikipedia.org/wiki/Mueller_report"],
+    "art": "grift/truth-social"
+  },
+  {
+    "id": "graduate",
+    "era": "first-term",
+    "name": "Graduate",
+    "hint": "Settle the university case, or lose it.",
+    "fact": "He settled three Trump University lawsuits for $25 million ten days after winning the election, having repeatedly insisted he would not settle.",
+    "date": "2016-11",
+    "sources": ["https://en.wikipedia.org/wiki/Trump_University"],
+    "art": "grift/trump-university"
+  },
+  {
+    "id": "four-thousand-lawsuits",
+    "era": "first-term",
+    "name": "Four Thousand Lawsuits",
+    "hint": "See the end of twenty cases.",
+    "fact": "USA Today counted more than 4,000 lawsuits in which Trump or his companies had sued or been sued.",
+    "date": "2016-07-13",
+    "sources": [
+      "https://www.democracynow.org/2016/7/13/headlines/donald_trump_has_sued_or_been_sued_3_500_times_since_1970",
+      "https://en.wikipedia.org/wiki/Personal_and_business_legal_affairs_of_Donald_Trump"
+    ],
+    "art": "events/served"
+  },
+  {
+    "id": "hamberders",
+    "era": "first-term",
+    "name": "Hamberders",
+    "hint": "Cater a dinner.",
+    "fact": "In a shutdown he served college football champions fast food on silver platters. He told reporters 300 burgers. Minutes later he told the players 1,000. By morning it was over 1,000.",
+    "date": "2019-01-14",
+    "sources": [
+      "https://www.vox.com/2019/1/15/18183480/trump-hamberders-clemson-football",
+      "https://www.nbcnews.com/politics/2024-election/trump-tries-troll-harris-serving-french-fries-mcdonalds-rcna176294",
+      "https://twitter.com/realDonaldTrump/status/1085159285208858624"
+    ],
+    "art": "events/hamberders"
+  },
+  {
+    "id": "fall-guy",
+    "era": "first-term",
+    "name": "The Fall Guy",
+    "hint": "Stand by your accountant. He will stand by you.",
+    "fact": "Allen Weisselberg went to jail twice, for tax fraud in 2023 and for perjury in 2024. Prosecutors went after him because he would not turn on Trump.",
+    "date": "2024-04-10",
+    "sources": [
+      "https://apnews.com/article/weisselberg-trump-perjury-new-york-b76cde56c6cb983ab8789f95d5a0c6c0",
+      "https://www.nytimes.com/2024/04/10/nyregion/allen-weisselberg-sentenced-trump.html"
+    ],
+    "art": "person-allen-weisselberg"
+  },
+  {
+    "id": "in-the-mail",
+    "era": "first-term",
+    "name": "The Check Is in the Mail",
+    "hint": "Stop paying your lawyer.",
+    "fact": "Rudy Giuliani was disbarred, bankrupt and owed about $2 million: “They never paid the legal fees.” In 2026 Trump gave him a medal instead.",
+    "date": "2026-11-24",
+    "sources": [
+      "https://www.newsweek.com/rudy-giuliani-blasts-trump-campaign-over-failure-pay-him-1868566",
+      "https://www.reuters.com/world/us/trump-awards-rudy-giuliani-medal-freedom-2026-11-24/"
+    ],
+    "art": "person-rudy-giuliani"
+  },
+  {
+    "id": "landscaped",
+    "era": "exile",
+    "name": "Be There, Will Be Landscaped",
+    "hint": "Lose an election.",
+    "fact": "His lawyers held their election press conference at a landscaping firm called Four Seasons, on the same block as a sex shop and across from a crematorium.",
+    "date": "2020-11-07",
+    "sources": ["https://en.wikipedia.org/wiki/Four_Seasons_Total_Landscaping_press_conference"],
+    "art": "golden-age/every-highway"
+  },
+  {
+    "id": "boxes-on-the-stage",
+    "era": "exile",
+    "name": "Boxes on the Stage",
+    "hint": "Buy Mar-a-Lago.",
+    "fact": "Boxes of government documents were kept in his bathroom, his shower, his bedroom, and on the stage of his ballroom.",
+    "date": "2021",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Federal_prosecution_of_Donald_Trump_(classified_documents_case)",
+      "https://en.wikipedia.org/wiki/FBI_search_of_Mar-a-Lago"
+    ],
+    "art": "heat/documents"
+  },
+  {
+    "id": "petfinder",
+    "era": "exile",
+    "name": "Petfinder",
+    "hint": "Have your phone taken away.",
+    "fact": "The blog he started after Twitter banned him drew fewer visitors than a pet adoption site, and closed in under a month.",
+    "date": "2021-06",
+    "sources": ["https://en.wikipedia.org/wiki/Social_media_use_by_Donald_Trump"],
+    "art": "heat/twitter-ban"
+  },
+  {
+    "id": "fundamentals",
+    "era": "exile",
+    "name": "Fundamentals",
+    "hint": "Own a social network.",
+    "fact": "On its first day trading as DJT the company was worth $8 billion. The quarter it was in, it took in $770,500.",
+    "date": "2024-03-26",
+    "sources": ["https://en.wikipedia.org/wiki/Trump_Media_&_Technology_Group"],
+    "art": "truth-social-shop"
+  },
+  {
+    "id": "never-surrender",
+    "era": "exile",
+    "name": "Never Surrender",
+    "hint": "Be booked, and have something new on sale within ninety seconds.",
+    "fact": "Ninety minutes after he was booked at the Fulton County Jail, his campaign was selling the mug shot.",
+    "date": "2023-08-26",
+    "sources": ["https://en.wikipedia.org/wiki/Mug_shot_of_Donald_Trump"],
+    "art": "heat/georgia-mugshot",
+    "hidden": true
+  },
+  {
+    "id": "printed-in-hangzhou",
+    "era": "exile",
+    "name": "Printed in Hangzhou",
+    "hint": "Launch the Bible.",
+    "fact": "Nearly 120,000 of his $59.99 Bibles were printed in Hangzhou, China, for less than $3 each.",
+    "date": "2024-10",
+    "sources": ["https://en.wikipedia.org/wiki/God_Bless_the_USA_Bible"],
+    "art": "grift/bible"
+  },
+  {
+    "id": "thirty-four",
+    "era": "exile",
+    "name": "Thirty-Four",
+    "hint": "Be found guilty on all counts.",
+    "fact": "A New York jury convicted him on all 34 counts of falsifying business records on May 30, 2024, making him the first president convicted of a felony. The records hid a $130,000 payment.",
+    "date": "2024-05-30",
+    "sources": ["https://en.wikipedia.org/wiki/Prosecution_of_Donald_Trump_in_New_York"],
+    "art": "heat/gavel"
+  },
+  {
+    "id": "ten-days-before",
+    "era": "exile",
+    "name": "Ten Days Before",
+    "hint": "Win an election with a case still open.",
+    "fact": "He was sentenced to an unconditional discharge on January 10, 2025: no jail, no fine, ten days before he became president again.",
+    "date": "2025-01-10",
+    "sources": ["https://en.wikipedia.org/wiki/Prosecution_of_Donald_Trump_in_New_York"],
+    "art": "heat/civil-fraud"
+  },
+  {
+    "id": "beautiful-blue-eyes",
+    "era": "exile",
+    "name": "Beautiful Blue Eyes",
+    "hint": "Do nothing at all for eight seconds in court.",
+    "fact": "He was reported to have dozed off in court on the first day of his criminal trial. He said he was closing his eyes to listen.",
+    "date": "2024-05-02",
+    "sources": ["https://truthsocial.com/@realDonaldTrump/112372819456433498"],
+    "art": "golden-age/portrait",
+    "hidden": true
+  },
+  {
+    "id": "shark-or-battery",
+    "era": "exile",
+    "name": "Shark or Battery",
+    "hint": "Choose the battery.",
+    "fact": "At rallies he described a choice between being electrocuted by a sinking electric boat and being eaten by a shark.",
+    "date": "2024-06-09",
+    "sources": [
+      "https://www.usatoday.com/story/news/politics/elections/2024/06/10/trump-sharks-vegas-nevada-speech/74042419007/"
+    ],
+    "art": "events/shark"
+  },
+  {
+    "id": "one-more-than-we-have",
+    "era": "exile",
+    "name": "One More Than We Have",
+    "hint": "Find 11,780 clicks.",
+    "fact": "In an hour-long call on January 2, 2021 he pressed Georgia's secretary of state to find 11,780 votes.",
+    "date": "2021-01-02",
+    "sources": ["https://en.wikipedia.org/wiki/Trump–Raffensperger_phone_call"],
+    "art": "heat/jan-6-indictment"
+  },
+  {
+    "id": "a-dollar-in-damages",
+    "era": "exile",
+    "name": "A Dollar in Damages",
+    "hint": "Be left with $3 or less by a judgment.",
+    "fact": "His football league sued the NFL and won: $1, tripled to $3. It never played again.",
+    "date": "1986",
+    "sources": ["https://en.wikipedia.org/wiki/United_States_Football_League"],
+    "art": "achievements/dollar",
+    "hidden": true
+  },
+  {
+    "id": "ten-percent-on-penguins",
+    "era": "second-term",
+    "name": "Ten Percent on Penguins",
+    "hint": "Raise money from an uninhabited island.",
+    "fact": "His tariffs of April 2, 2025 included 10% on the Heard and McDonald Islands, population: penguins.",
+    "date": "2025-04-02",
+    "sources": [
+      "https://www.snopes.com/fact-check/trump-tariffs-heard-and-mcdonald-islands-penguins/"
+    ],
+    "art": "events/penguins"
+  },
+  {
+    "id": "sold-at-the-top",
+    "era": "second-term",
+    "name": "988,905 Wallets",
+    "hint": "Launch the coin, and see it through.",
+    "fact": "By June 2026, 988,905 wallets had lost $3.81 billion on his coin. He had made $636 million.",
+    "date": "2026-06",
+    "sources": ["https://en.wikipedia.org/wiki/$Trump"],
+    "art": "grift/meme-coin"
+  },
+  {
+    "id": "one-approved",
+    "era": "second-term",
+    "name": "One Approved",
+    "hint": "Sell a Gold Card.",
+    "fact": "Almost 70,000 people were said to be waiting for a Trump Gold Card. By April 2026 one had been approved.",
+    "date": "2026-04-23",
+    "sources": ["https://en.wikipedia.org/wiki/Trump_Gold_Card"],
+    "art": "gold-card-shop"
+  },
+  {
+    "id": "stupid-escalator",
+    "era": "second-term",
+    "name": "Stupid Escalator",
+    "hint": "Step on the other escalator.",
+    "fact": "At the United Nations on September 23, 2025 the escalator stopped as he stepped on. He called it sabotage. The UN said someone from his own party had run ahead and set off the stop mechanism.",
+    "date": "2025-09-23",
+    "sources": [
+      "https://apnews.com/article/trump-un-escalator-teleprompter-ddfc0875301f29d71625b353f2c2f832",
+      "https://truthsocial.com/@realDonaldTrump/115261466629181518"
+    ],
+    "art": "events/un-escalator"
+  },
+  {
+    "id": "half-a-scaramucci",
+    "era": "second-term",
+    "name": "Half a Scaramucci",
+    "hint": "Fire somebody within five seconds of hiring them.",
+    "fact": "His press secretary was out after five days in October 2026. Newsweek measured it as half a Scaramucci.",
+    "date": "2026-10-16",
+    "sources": [
+      "https://www.foxnews.com/politics/leavitt-opens-helping-trump-find-new-press-secretary-zacharia-debacle-wasnt-her",
+      "https://www.newsweek.com/katie-zacharia-leavitt-scaramucci-white-house-press-secretaries-12581460"
+    ],
+    "art": "achievements/stopwatch",
+    "hidden": true
+  },
+  {
+    "id": "seventeen-seventy-six",
+    "era": "second-term",
+    "name": "Seventeen Seventy-Six",
+    "hint": "Settle a case while you are President again.",
+    "fact": "He settled his lawsuit against his own government with a fund of exactly $1.776 billion.",
+    "date": "2026-05-18",
+    "sources": [
+      "https://www.nbcnews.com/politics/donald-trump/trump-voluntarily-drops-10-billion-lawsuit-irs-leaked-tax-records-rcna345193"
+    ],
+    "art": "heat/tariffs-struck"
+  },
+  {
+    "id": "biggest-fan",
+    "era": "second-term",
+    "name": "The Biggest Fan",
+    "hint": "Build the ballroom.",
+    "fact": "He said the ballroom would not touch the White House, and that he was its biggest fan. Then the East Wing came down.",
+    "date": "2025-10",
+    "sources": ["https://en.wikipedia.org/wiki/White_House_State_Ballroom"],
+    "art": "ballroom-shop"
+  },
+  {
+    "id": "no-such-job",
+    "era": "second-term",
+    "name": "No Such Job",
+    "hint": "Promote somebody out of the way.",
+    "fact": "Kristi Noem was the first out in the second term, in March 2026. She was moved to a job that had not existed the day before.",
+    "date": "2026-03-05",
+    "sources": [
+      "https://www.nytimes.com/2026/03/05/us/politics/kristi-noem-markwayne-mullin-trump.html",
+      "https://apnews.com/article/trump-homeland-security-noem-mullin-38c583b3cef97b4ef60d84b8f8b5961a"
+    ],
+    "art": "person-kristi-noem"
+  },
+  {
+    "id": "my-name-is-on-it",
+    "era": "golden-age",
+    "name": "My Name Is on It",
+    "hint": "Put your name on something that is not yours.",
+    "fact": "His name was printed on the Covid relief checks in April 2020.",
+    "date": "2020-04-15",
+    "sources": [
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-coronavirus-briefing-april-15-2020/#130"
+    ],
+    "art": "golden-age/flag"
+  },
+  {
+    "id": "two-dollars-and-forty-four-cents",
+    "era": "golden-age",
+    "name": "$2.44",
+    "hint": "Mint a dollar with your own face on it.",
+    "fact": "A $1 coin with his face on it costs up to $2.44.",
+    "date": "2026-09-02",
+    "sources": ["https://www.cbsnews.com/news/trump-1-dollar-coins-us-mint-sale/"],
+    "art": "achievements/trump-dollar"
+  },
+  {
+    "id": "a-fifth-head",
+    "era": "golden-age",
+    "name": "A Fifth Head",
+    "hint": "Have yourself added to a mountain.",
+    "fact": "On January 28, 2025 a Florida congresswoman introduced a bill to carve him into Mount Rushmore.",
+    "date": "2025-01-28",
+    "sources": ["https://luna.house.gov/news/documentsingle.aspx?DocumentID=711"],
+    "art": "golden-age/rushmore"
+  },
+  {
+    "id": "claims",
+    "era": "golden-age",
+    "name": "30,573",
+    "hint": "Click 30,573 times, in all your runs together.",
+    "fact": "The Post counted 30,573 false or misleading claims over the four years.",
+    "date": "2021-01-24",
+    "sources": [
+      "https://www.washingtonpost.com/politics/2021/01/24/trumps-false-or-misleading-claims-total-30573-over-four-years/"
+    ],
+    "art": "events/short-fingers"
+  },
+  {
+    "id": "not-heaven-bound",
+    "era": "golden-age",
+    "name": "Not Heaven-Bound",
+    "hint": "Turn all fifty states gold.",
+    "fact": "On Air Force One in October 2025 he said he did not think anything would get him into heaven.",
+    "date": "2025-10-12",
+    "sources": [
+      "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-air-force-one-october-12-2025/#149"
+    ],
+    "art": "events/jesus"
+  },
+  {
+    "id": "again",
+    "era": "golden-age",
+    "name": "Again",
+    "hint": "Gild America. Then start over.",
+    "fact": "The Constitution limits presidents to two terms. In July 2026 he put on a Trump 2028 hat at a dinner and joked about a fourth.",
+    "date": "2026-07-24",
+    "sources": [
+      "https://www.usatoday.com/story/news/politics/2026/12/14/donald-trump-2028-third-term/93227771007/"
+    ],
+    "art": "events/shoes"
+  },
+  {
+    "id": "smallest-of-its-kind",
+    "era": "golden-age",
+    "name": "Smallest of Its Kind",
+    "hint": "Catch the moth.",
+    "fact": "A moth is named after him for the hair on its head. Its genitals are smaller than those of its nearest relative.",
+    "date": "2017-01",
+    "sources": ["https://en.wikipedia.org/wiki/Neopalpa_donaldtrumpi"],
+    "art": "achievements/moth",
+    "hidden": true
+  }
+]

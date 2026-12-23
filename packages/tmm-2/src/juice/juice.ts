@@ -142,7 +142,8 @@ export class Juice {
   /** Money falling behind the panels, so it never hides a price. */
   rain(frames: Array<number>, count: number): void {
     const { width } = this.scene.scale;
-    for (let i = 0; i < count; i++) {
+    const drops = this.settings.reducedMotion ? count / 5 : count;
+    for (let i = 0; i < drops; i++) {
       this.addChip(Math.random() * width, -10 - Math.random() * 160, frames[i % frames.length]!, {
         vx: (Math.random() - 0.5) * 40,
         vy: 20 + Math.random() * 80,
