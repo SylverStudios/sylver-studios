@@ -42,8 +42,8 @@ const MUSIC_VOLUME = 0.45;
 const STING_VOLUME = 0.8;
 /** How far everything else steps back while he talks. */
 const UNDER_VOICE = { music: 0.4, effects: 0.5 };
-/** Longer than this to get a line ready, and the moment for it has gone. A busy machine can take seconds. */
-const DECODING_MS = 6000;
+/** Longer than this to get a line ready, and the moment for it has gone. */
+const DECODING_MS = 1500;
 const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
   "click-coin": 35,
   "click-bill": 35,
