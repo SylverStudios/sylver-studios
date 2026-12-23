@@ -52,7 +52,8 @@ export class Curtain {
     this.words = scene.add.container(0, 0, [this.plaque, ...Object.values(this.lines)]);
     this.root = scene.add
       .container(0, 0, [this.shade, ...this.halves, this.words])
-      .setDepth(DEPTH.overlay)
+      // The letter that opens a run is read in front of it.
+      .setDepth(DEPTH.overlay - 0.5)
       .setVisible(false);
   }
 
@@ -64,6 +65,7 @@ export class Curtain {
   play(next: Exclude<EraId, "trust-fund-kid">, onClosed: () => void, onOpen: () => void): void {
     this.showing = true;
     this.readMs = 0;
+    this.shade.setVisible(true);
     this.onOpen = onOpen;
     this.write(next);
     this.place();
@@ -82,6 +84,24 @@ export class Curtain {
       });
       this.readMs = STAY_MS;
     });
+  }
+
+  /** Closed before anything has begun. `raise` opens it. */
+  drop(): void {
+    this.showing = true;
+    this.readMs = 0;
+    this.place();
+    this.words.setVisible(false);
+    this.halves.forEach((velvet) => velvet.setAlpha(1));
+    this.root.setVisible(true);
+  }
+
+  /** The game goes on behind it from the first moment, so that no click is lost. */
+  raise(onOpen: () => void): void {
+    this.onOpen = onOpen;
+    this.showing = false;
+    this.shade.setVisible(false);
+    this.part();
   }
 
   /** Counts down the reading time. */

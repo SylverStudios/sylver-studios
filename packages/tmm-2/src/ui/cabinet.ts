@@ -343,6 +343,12 @@ export class Cabinet {
     }
   }
 
+  /** The button that hires somebody, if they are the one being considered. */
+  offer(id: string): Rect | null {
+    const seat = this.seats.find((each) => each.id === id && each.standing === "available");
+    return seat ? { x: seat.x, y: this.top - 44, width: seat.width, height: 44 } : null;
+  }
+
   head(id: string): Point {
     const seat = this.seats.find((each) => each.id === id) ?? this.seats[0]!;
     return { x: seat.middle, y: this.top - 42 };
