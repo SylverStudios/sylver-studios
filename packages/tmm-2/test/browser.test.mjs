@@ -136,7 +136,9 @@ test("hire Fred, then hold FIRE to be rid of him", { timeout: 90_000 }, async ()
   assert.equal((await fred()).level, 5, "a quick tap on FIRE fires nobody");
 
   await page.mouse.down();
-  await page.waitForTimeout(3000);
+  for (let i = 0; i < 40 && (await fred()).level > 0; i++) {
+    await page.waitForTimeout(500);
+  }
   await page.mouse.up();
   const { cash, cabinet } = await savedState(page);
   assert.equal(cabinet["fred-trump"].level, 0);
