@@ -4,7 +4,6 @@ import type { GameState } from "../../economy/economy.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Juice, Point } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
-import type { UsMap } from "../../ui/us-map.ts";
 
 /** The middles of two states, in the map's own pixels. */
 const ALABAMA = { x: 183, y: 108 };
@@ -15,18 +14,15 @@ const POINTS = 40;
 /** What he does to the map with a marker, and with a statue. */
 export class MapMarks {
   private readonly scene: Phaser.Scene;
-  private readonly map: UsMap;
   private readonly calm: () => boolean;
   private readonly ink: Phaser.GameObjects.Graphics;
   private readonly pen: Phaser.GameObjects.Image;
   private origin: Point = { x: 0, y: 0 };
   /** How much of the loop has been drawn, from 0 to 1. */
   private drawn = { share: 1 };
-  private gilded: GameState["gilded"] | null = null;
 
-  constructor(scene: Phaser.Scene, map: UsMap, calm: () => boolean) {
+  constructor(scene: Phaser.Scene, calm: () => boolean) {
     this.scene = scene;
-    this.map = map;
     this.calm = calm;
     this.ink = scene.add.graphics().setDepth(DEPTH.pins + 1);
     this.pen = scene.add
@@ -72,13 +68,9 @@ export class MapMarks {
     juice.burst(x, y, { frame, count: 16, power: 0.8, spread: 2.4 });
   }
 
-  /** The loop lasts as long as the forecast does, and Alabama is gold inside it. */
-  update({ effects, gilded }: GameState): void {
+  /** The loop lasts as long as the forecast does. */
+  update({ effects }: GameState): void {
     const fixed = effects.some(({ id }) => id === "events-sharpie-map");
-    if (fixed ? gilded !== this.gilded : this.gilded) {
-      this.map.restore(0, fixed ? [...gilded, "Alabama"] : gilded);
-      this.gilded = fixed ? gilded : null;
-    }
     this.ink.clear();
     if (!fixed) {
       return;

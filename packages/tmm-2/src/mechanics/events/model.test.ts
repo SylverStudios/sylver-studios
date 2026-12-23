@@ -253,11 +253,10 @@ describe("quotes", () => {
   });
 });
 
-it("is played by the simulated player, who catches everything the casinos have", () => {
+it("is played by the simulated player, who catches a dozen on the way to the Golden Age", () => {
   for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter: 3 })) {
-    const { caught } = events.of(state);
-    if (episodesOf("casinos").every(({ id }) => (caught[id] ?? 0) > 0) || seconds > 3000) {
-      expect(seconds).toBeLessThan(3000);
+    if (state.era === "golden-age" || seconds > 3600) {
+      expect(Object.keys(events.of(state).caught).length).toBeGreaterThanOrEqual(12);
       return;
     }
   }

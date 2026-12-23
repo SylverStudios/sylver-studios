@@ -91,7 +91,7 @@ const view: MakeView = (stage) => {
   const calm = (): boolean => settings.reducedMotion;
   const clipping = new Clipping(scene, (pointer) => tips.claims(pointer));
   const notes = new Notes(scene, tips);
-  const marks = new MapMarks(scene, stage.map, calm);
+  const marks = new MapMarks(scene, calm);
   const dark = scene.add
     .rectangle(0, 0, 10, 10, 0x05_03_12)
     .setOrigin(0)
@@ -211,7 +211,6 @@ const view: MakeView = (stage) => {
         juice.ring(x, y, 170, PALETTE.gold);
         break;
       case "statue":
-        stage.map.restore(0, stage.state.gilded);
         marks.shine(juice, stage.state.mintTier);
         juice.shake(0.5);
         break;

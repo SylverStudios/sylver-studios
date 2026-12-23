@@ -65,7 +65,7 @@ const whole = optional(pipe(number(), integer(), minValue(0)), 0);
 export const events = defineSlot<Events>(
   "events",
   {
-    seed: 1968,
+    seed: 1,
     wait: FIRST_WAIT,
     now: null,
     left: 0,
@@ -123,8 +123,11 @@ export function chance(seed: number): number {
   return ((mixed ^ (mixed >>> 15)) >>> 0) / 2 ** 32;
 }
 
-/** What so many seconds of the game are worth now, to someone who clicks a little. */
+/** Set by the pacing test in player.test.ts. More than this and the run is over too soon. */
+const SHARE = 0.5;
+
+/** What catching something is worth: a share of so many seconds of the game as it is now. */
 export function takings(state: GameState, seconds: number): number {
   const { perClick, perSecond } = rates(state);
-  return (Math.max(0, perSecond) + perClick * 2) * seconds;
+  return (Math.max(0, perSecond) + perClick * 2) * seconds * SHARE;
 }

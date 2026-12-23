@@ -207,7 +207,7 @@ export const PROPERTIES: Readonly<Record<PropertyId, PropertyDef>> = {
 };
 
 /** After each signature purchase a click also pays this much more of a second's income. */
-export const CLICK_SHARE = 0.02;
+export const CLICK_SHARE = 0.0075;
 
 /** What each gold state adds to the rent from every property. */
 export const GILDED_BONUS = 0.02;
