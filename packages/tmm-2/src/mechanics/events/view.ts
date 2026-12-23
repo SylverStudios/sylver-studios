@@ -1,7 +1,7 @@
 import { PALETTE } from "../../art/art.ts";
 import type { SoundKey } from "../../audio/director.ts";
 import type { VoiceMoment } from "../../audio/voice.ts";
-import { shortMoney } from "../../economy/format.ts";
+import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
 import type { MakeView } from "../../stage/stage.ts";
@@ -89,7 +89,7 @@ const KEY = "e";
 const view: MakeView = (stage) => {
   const { scene, audio, juice, settings, tips } = stage;
   const calm = (): boolean => settings.reducedMotion;
-  const clipping = new Clipping(scene, (pointer) => tips.claims(pointer));
+  const clipping = new Clipping(scene, stage.floor, (pointer) => tips.claims(pointer));
   const notes = new Notes(scene, tips);
   const marks = new MapMarks(scene, calm);
   const dark = scene.add
@@ -113,7 +113,7 @@ const view: MakeView = (stage) => {
       bounds: () => visitor?.labelBounds ?? null,
       tip: () => (visitor ? visitorTip(visitor.id) : { title: "", body: "" }),
     },
-    { bounds: () => clipping.moreBounds, tip: () => clipping.moreTip },
+    { bounds: () => clipping.moreBounds, tip: () => clipping.moreTip, onCard: true },
   );
 
   /** Keeps shouting on the screen, however far off the thing itself is. */
@@ -171,7 +171,6 @@ const view: MakeView = (stage) => {
   const welcome = (id: string): void => {
     const { path = "cross", arrives = "events/arrive" } = MANNERS.get(id) ?? {};
     quoting?.remove();
-    clipping.close();
     visitor = new Visitor(scene, id, path, scene.scale.width, events.of(stage.state).seed, calm, {
       press(choice, pointer) {
         if (tips.claims(pointer)) {
@@ -252,7 +251,7 @@ const view: MakeView = (stage) => {
     if (pay !== 0) {
       shout(
         spot,
-        `${pay > 0 ? "+" : "-"}${shortMoney(Math.abs(pay))}`,
+        `${pay > 0 ? "+" : "-"}${tightMoney(Math.abs(pay))}`,
         pay > 0 ? PALETTE.green : PALETTE.red,
         SHOUT_MS,
       );

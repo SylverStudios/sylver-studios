@@ -1,5 +1,5 @@
 import type { GameState } from "../../economy/economy.ts";
-import { clock, dated, duration, money, tinyMoney } from "../../economy/format.ts";
+import { clock, dated, duration, money, tightMoney } from "../../economy/format.ts";
 import { gildedCount } from "../../economy/territory.ts";
 import { ACHIEVEMENTS, achievement } from "../achievements/list.ts";
 import { achievements } from "../achievements/slot.ts";
@@ -75,8 +75,8 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
       return [
         {
           label: "MONEY MADE",
-          run: tinyMoney(run.earned).toUpperCase(),
-          ever: tinyMoney(ever.earned).toUpperCase(),
+          run: tightMoney(run.earned),
+          ever: tightMoney(ever.earned),
           remark:
             ever.earned < FATHER
               ? `You have made ${money(ever.earned)}. You would be richer if you had stayed in bed.`

@@ -1,6 +1,6 @@
 import type { Tip } from "../../content/tips.ts";
 import type { GameState } from "../../economy/economy.ts";
-import { clock, factor, shortMoney } from "../../economy/format.ts";
+import { clock, factor, tightMoney } from "../../economy/format.ts";
 import { crossing, RESTART } from "./model.ts";
 import { episode } from "./episodes.ts";
 import type { Quote } from "./episodes.ts";
@@ -143,7 +143,7 @@ export function notices(state: GameState): Array<Notice> {
   }
   if (due > 0) {
     const body = "The lawsuit was dropped. What you have not spent goes back.";
-    add("orangutan", `OWED ${shortMoney(debt)} ${clock(due)}`, false, body);
+    add("orangutan", `OWED ${tightMoney(debt)} ${clock(due)}`, false, body);
   }
   if (leaked) {
     add(

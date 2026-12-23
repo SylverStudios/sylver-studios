@@ -54,31 +54,31 @@ export function shortMoney(value: number): string {
   return money(value);
 }
 
-/** The first letters of each word, for the smallest labels: "$76B", "$1.2Qi". */
-const LETTERS = ["M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No"];
+/** The first letters of each word, for where the word itself does not fit. */
+const LETTERS = ["M", "B", "T", "QA", "QI", "SX", "SP", "OC", "NO"];
 
-export function tinyMoney(value: number): string {
-  const { figure, word } = split(value, 2);
-  return word ? `${figure}${LETTERS[WORDS.indexOf(word)]}` : shortMoney(value);
-}
-
-/** When even that is too long: rounded up, "$3QA" for $2.9 quadrillion and "$.65QI" for $648 quadrillion. */
-export function tiniestMoney(value: number): string {
-  const { word } = split(value, 2);
-  const group = WORDS.indexOf(word);
-  if (group < 0) {
+/**
+ * The same amount for tight spaces: "$76B", "$1.25QI". Every small label and floating number is
+ * written this way, with fewer digits where there is less room. One digit is rounded up, so that a
+ * price never looks lower than it is. Whatever has room, and every tooltip, uses the word.
+ */
+export function tightMoney(value: number, digits: 1 | 2 | 3 = 3): string {
+  const { figure, word } = split(value, digits);
+  if (!word) {
     return shortMoney(value);
   }
-  const scaled = value / 1000 ** (group + 2);
-  const next = LETTERS[group + 1];
-  return scaled >= 100 && next
-    ? `$${(Math.ceil(scaled / 10 - 1e-9) / 100).toFixed(2).replace(/^0/, "")}${next}`
-    : `$${Math.ceil(scaled - 1e-9)}${LETTERS[group]}`;
+  const group = WORDS.indexOf(word);
+  const shown =
+    digits === 1 ? `$${Math.ceil(value / 1000 ** (group + 2) - 1e-9)}` : trimmed(figure);
+  return `${shown}${LETTERS[group]}`;
 }
+
+const trimmed = (figure: string): string =>
+  figure.includes(".") ? figure.replace(/\.?0+$/, "") : figure;
 
 /** For amounts that climb while you watch: always two decimals, until cents stop mattering. */
 export function steadyMoney(value: number): string {
-  return value < 1000 ? money(value) : shortMoney(value);
+  return value < 1000 ? money(value) : tightMoney(value);
 }
 
 /** Income per second, with the tenths of a cent that the first loans earn. */
@@ -86,6 +86,11 @@ export function rate(perSecond: number): string {
   const small = perSecond < 0.1 ? Number(perSecond.toFixed(3)) : perSecond.toFixed(2);
   const amount = perSecond < 1 ? `$${small}` : shortMoney(perSecond).toUpperCase();
   return `${amount}/SEC`;
+}
+
+/** The same for tight spaces. */
+export function tightRate(perSecond: number): string {
+  return perSecond < 1_000_000 ? rate(perSecond) : `${tightMoney(perSecond)}/SEC`;
 }
 
 /** A multiplier, as in "X1.5". */

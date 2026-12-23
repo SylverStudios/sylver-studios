@@ -3,6 +3,7 @@ import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
+import type { Floor } from "../../ui/floor.ts";
 import type { Notice } from "./words.ts";
 
 const WIDEST = 252;
@@ -32,6 +33,7 @@ export interface Goods {
 /** An advertisement for something of his, and later the notice of how it ended. */
 export class Poster {
   private readonly scene: Phaser.Scene;
+  private readonly floor: Floor;
   private readonly root: Phaser.GameObjects.Container;
   private readonly page: Phaser.GameObjects.Container;
   private readonly paper: Phaser.GameObjects.Graphics;
@@ -49,8 +51,9 @@ export class Poster {
   private readonly zone: Phaser.GameObjects.Zone;
   private rect: Rect = { x: 0, y: 0, width: 200, height: 200 };
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, floor: Floor) {
     this.scene = scene;
+    this.floor = floor;
     const print = (font: "title-plain" | "label-plain" | "label", tint: number) =>
       scene.add.bitmapText(0, 0, font, "").setTint(tint);
     this.paper = scene.add.graphics();
@@ -89,10 +92,7 @@ export class Poster {
       this.stamp,
       this.zone,
     ]);
-    this.root = scene.add
-      .container(0, 0, [this.page])
-      .setDepth(DEPTH.words - 2)
-      .setVisible(false);
+    this.root = scene.add.container(0, 0, [this.page]).setDepth(DEPTH.card).setVisible(false);
   }
 
   place(rect: Rect): void {
@@ -102,6 +102,18 @@ export class Poster {
 
   /** Puts it up. `onLand` runs when it is there, or when the stamp comes down on it. */
   show(goods: Goods, calm: boolean, onLand: (at: Point) => void): void {
+    const over = goods.stamp !== null;
+    this.floor.ask({
+      kind: over ? "obituary" : "advert",
+      rank: over ? "chatter" : "deed",
+      lasts: STAY_MS,
+      show: () => this.open(goods, calm, onLand),
+      hide: () => this.close(),
+      bounds: () => this.zone.getBounds(),
+    });
+  }
+
+  private open(goods: Goods, calm: boolean, onLand: (at: Point) => void): void {
     const { width, height } = this.write(goods);
     const x = Math.round(this.rect.x + this.rect.width / 2);
     const y = Math.round(this.rect.y + this.rect.height / 2);
@@ -134,19 +146,22 @@ export class Poster {
     } else {
       onLand({ x: x - width / 2 + PAD + PICTURE / 2, y: y - height / 2 + HEADER + PICTURE / 2 });
     }
+  }
+
+  dismiss(): void {
+    this.floor.done("advert");
+    this.floor.done("obituary");
+  }
+
+  private close(): void {
+    this.scene.tweens.killTweensOf([this.root, this.stamp]);
     this.scene.tweens.add({
       targets: this.root,
       scaleY: 0,
-      delay: STAY_MS,
       duration: 150,
       ease: "Back.easeIn",
       onComplete: () => this.root.setVisible(false),
     });
-  }
-
-  dismiss(): void {
-    this.scene.tweens.killTweensOf(this.root);
-    this.root.setVisible(false);
   }
 
   /** Lays it out from the top left corner, and says how big it came out. */

@@ -3,6 +3,7 @@ import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
+import type { Floor, Turn } from "../../ui/floor.ts";
 import { ANSWER, FULL, SAFE, SHOUT } from "./model.ts";
 import type { Case } from "./model.ts";
 import { pictureOf } from "./pictures.ts";
@@ -51,8 +52,7 @@ export interface Live {
 
 type Mode = "news" | "trial" | "verdict";
 
-/** Money flying off him must not cover what the case says, but each shout has to be seen to count. */
-const OVER_NUMBERS = DEPTH.words + 0.4;
+/** Each shout has to be seen to count, so its numbers fly over the case and nothing else does. */
 const UNDER_NUMBERS = DEPTH.words - 0.5;
 
 /** The case file: a cutting when something is only in the news, and a courtroom when it is not. */
@@ -61,6 +61,7 @@ export class Docket {
   readonly lawyersPress: Press;
   readonly delayPress: Press;
   private readonly scene: Phaser.Scene;
+  private readonly floor: Floor;
   private readonly root: Phaser.GameObjects.Container;
   private readonly page: Phaser.GameObjects.Container;
   private readonly paper: Phaser.GameObjects.Graphics;
@@ -84,15 +85,15 @@ export class Docket {
   private file: Case | null = null;
   private verdict: Verdict | null = null;
   private hammering = false;
-  private staysMs = 0;
   private size = { width: 10, height: 10 };
   private rule = 0;
   private foot = 0;
   /** Where the row of buttons ends. The big one ends there too, so a finger already on it stays on it. */
   private end = 0;
 
-  constructor(scene: Phaser.Scene, presses: Presses) {
+  constructor(scene: Phaser.Scene, floor: Floor, presses: Presses) {
     this.scene = scene;
+    this.floor = floor;
     const print = (font: "title-plain" | "label-plain" | "label", tint: number) =>
       scene.add.bitmapText(0, 0, font, "").setTint(tint);
     this.paper = scene.add.graphics();
@@ -136,7 +137,7 @@ export class Docket {
       this.lawyersPress.root,
       this.delayPress.root,
     ]);
-    this.root = scene.add.container(0, 0, [this.page]).setDepth(OVER_NUMBERS).setVisible(false);
+    this.root = scene.add.container(0, 0, [this.page]).setDepth(DEPTH.card).setVisible(false);
   }
 
   get visible(): boolean {
@@ -167,20 +168,30 @@ export class Docket {
 
   /** Something in the news. It goes away by itself, unless he asked for it. */
   news(file: Case, stays: boolean, calm: boolean): void {
-    this.open("news", file, null, calm);
-    this.staysMs = stays ? Infinity : NEWS_MS;
+    this.ask(
+      stays
+        ? { rank: "deed", now: true, lasts: Infinity, fresh: 0 }
+        : { rank: "chatter", lasts: NEWS_MS },
+      () => this.open("news", file, null, calm),
+    );
   }
 
   /** The case is called. It stays until he has dealt with it. */
   trial(file: Case, calm: boolean): void {
-    this.open("trial", file, null, calm);
-    this.staysMs = Infinity;
+    this.ask({ rank: "court", now: true, lasts: Infinity, fresh: Infinity }, () =>
+      this.open("trial", file, null, calm),
+    );
   }
 
   /** How it came out, stamped on the file. `onStamp` runs when the stamp comes down. */
   close(file: Case, verdict: Verdict, calm: boolean, onStamp: (at: Point) => void): void {
-    this.open("verdict", file, verdict, calm);
-    this.staysMs = VERDICT_MS;
+    this.ask({ rank: "court", now: true, lasts: VERDICT_MS, fresh: Infinity }, () => {
+      this.open("verdict", file, verdict, calm);
+      this.bring(calm, onStamp);
+    });
+  }
+
+  private bring(calm: boolean, onStamp: (at: Point) => void): void {
     this.scene.tweens.killTweensOf(this.stamp);
     this.stamp
       .setAngle(-6)
@@ -198,21 +209,32 @@ export class Docket {
   }
 
   dismiss(): void {
-    this.scene.tweens.killTweensOf(this.root);
+    this.floor.done("case");
+  }
+
+  private ask(turn: Pick<Turn, "rank" | "lasts" | "now" | "fresh">, show: () => void): void {
+    this.floor.ask({
+      kind: "case",
+      ...turn,
+      show,
+      hide: () => this.shut(),
+      held: () => this.hammering,
+      bounds: () => this.zone.getBounds(),
+    });
+  }
+
+  private shut(): void {
+    this.scene.tweens.killTweensOf([this.root, this.stamp]);
     this.root.setVisible(false);
+    this.hammering = false;
   }
 
   update(deltaMs: number, live: Live): void {
     if (!this.root.visible) {
       return;
     }
-    this.staysMs -= deltaMs;
     const hammering = live.shouting > 0 && this.mode !== "verdict";
-    this.root.setDepth(hammering ? UNDER_NUMBERS : OVER_NUMBERS);
-    if (this.staysMs <= 0 && !hammering) {
-      this.dismiss();
-      return;
-    }
+    this.root.setDepth(hammering ? UNDER_NUMBERS : DEPTH.card);
     if (hammering !== this.hammering) {
       this.hammering = hammering;
       this.write();

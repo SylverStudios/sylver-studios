@@ -520,3 +520,26 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("one card at a time, and a case outranks the rest", { timeout: 90_000 }, async () => {
+  const save = richAt("exile", called("documents"));
+  save.state.cash = 1e18;
+  const { page, errors, context } = await open({ width: 1280, height: 720 }, save, false, true);
+  const card = () => page.evaluate(() => document.body.dataset.card);
+  await stopClock(page);
+  await page.keyboard.press("Enter");
+  await frames(page, 6);
+  assert.equal(await card(), "case");
+  await page.keyboard.press("m");
+  await page.keyboard.press("8");
+  await frames(page, 40);
+  assert.equal(await card(), "case", "nothing a purchase says covers it");
+  await page.keyboard.press("k");
+  await frames(page, 4);
+  assert.equal((await savedState(page)).mechanics.heat.settled, 1);
+  assert.equal(await card(), "case", "the verdict is on the same file");
+  await frames(page, 200);
+  assert.notEqual(await card(), "case", "and then the room is free");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

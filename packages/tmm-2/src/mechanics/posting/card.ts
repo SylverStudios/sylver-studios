@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
+import type { Floor } from "../../ui/floor.ts";
 import { drawIcons, icon } from "./icons.ts";
 import type { Post } from "./model.ts";
 import { stamp } from "./words.ts";
@@ -35,6 +36,7 @@ export interface Brand {
 /** One of his posts, as it looked, landing on the map like a rubber stamp. */
 export class Card {
   private readonly scene: Phaser.Scene;
+  private readonly floor: Floor;
   private readonly root: Phaser.GameObjects.Container;
   private readonly page: Phaser.GameObjects.Container;
   private readonly paper: Phaser.GameObjects.Graphics;
@@ -52,9 +54,10 @@ export class Card {
   private readonly zone: Phaser.GameObjects.Zone;
   private rect: Rect = { x: 0, y: 0, width: 200, height: 200 };
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, floor: Floor) {
     drawIcons(scene);
     this.scene = scene;
+    this.floor = floor;
     const print = (font: "title-plain" | "label-plain", tint: number) =>
       scene.add.bitmapText(0, 0, font, "").setTint(tint);
     this.paper = scene.add.graphics();
@@ -89,10 +92,7 @@ export class Card {
       this.bonus,
       this.zone,
     ]);
-    this.root = scene.add
-      .container(0, 0, [this.page])
-      .setDepth(DEPTH.words - 1)
-      .setVisible(false);
+    this.root = scene.add.container(0, 0, [this.page]).setDepth(DEPTH.card).setVisible(false);
   }
 
   place(rect: Rect): void {
@@ -102,8 +102,36 @@ export class Card {
     }
   }
 
-  /** Brings it down hard. `onLand` runs when it hits. */
+  /**
+   * Brings it down hard. `onLand` runs when it hits, or at once if there is no room for the card:
+   * a post counts whether or not anyone can see it.
+   */
   slam(
+    post: Post,
+    brand: Brand,
+    bonus: string | null,
+    calm: boolean,
+    onLand: (x: number, y: number) => void,
+  ): void {
+    const shown = this.floor.ask({
+      kind: "post",
+      rank: "deed",
+      lasts: STAY_MS,
+      now: true,
+      fresh: 0,
+      show: () => this.open(post, brand, bonus, calm, onLand),
+      hide: () => this.close(),
+      bounds: () => this.zone.getBounds(),
+    });
+    if (!shown) {
+      onLand(
+        Math.round(this.rect.x + this.rect.width / 2),
+        Math.round(this.rect.y + this.rect.height / 2),
+      );
+    }
+  }
+
+  private open(
     post: Post,
     brand: Brand,
     bonus: string | null,
@@ -138,19 +166,21 @@ export class Card {
         }
       },
     });
+  }
+
+  private dismiss(): void {
+    this.floor.done("post");
+  }
+
+  private close(): void {
+    this.scene.tweens.killTweensOf(this.root);
     this.scene.tweens.add({
       targets: this.root,
       scaleY: 0,
-      delay: STAY_MS,
       duration: 150,
       ease: "Back.easeIn",
       onComplete: () => this.root.setVisible(false),
     });
-  }
-
-  private dismiss(): void {
-    this.scene.tweens.killTweensOf(this.root);
-    this.root.setVisible(false);
   }
 
   /** Lays it out from the top left corner, and says how big it came out. */
