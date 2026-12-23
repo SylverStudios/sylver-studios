@@ -102,6 +102,59 @@ test("inherit, click, buy and come back", { timeout: 90_000 }, async () => {
   await context.close();
 });
 
+test(
+  "the tab opened last has the save, and the other one can take it back",
+  { timeout: 90_000 },
+  async () => {
+    const { page: older, errors, context } = await open({ width: 1280, height: 720 });
+    await older.keyboard.press("Enter");
+    for (let i = 0; i < 5; i++) {
+      await older.keyboard.press("Space");
+    }
+    assert.equal((await savedState(older)).clicks, 5);
+
+    const newer = await context.newPage();
+    await newer.goto(url);
+    await newer.waitForFunction(() => document.body.dataset.ready === "true");
+    await newer.keyboard.press("Enter");
+    await newer.keyboard.press("Space");
+    assert.equal((await savedState(newer)).clicks, 6);
+
+    await older.bringToFront();
+    await older.waitForTimeout(500);
+    assert.equal((await savedState(older)).clicks, 6, "the older tab saves nothing");
+    await Promise.all([older.waitForEvent("load"), older.keyboard.press("Enter")]);
+    await older.waitForFunction(() => document.body.dataset.ready === "true");
+    await older.keyboard.press("Enter");
+    await older.keyboard.press("Space");
+    assert.equal((await savedState(older)).clicks, 7, "until it is opened again");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+test("plays without storage, and says that nothing is saved", { timeout: 90_000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await context.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Denied", "SecurityError");
+      },
+    }),
+  );
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.goto(url);
+  await page.waitForFunction(() => document.body.dataset.ready === "true");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.body.dataset.card === "banner", null, {
+    timeout: 30_000,
+  });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("a phone earns while away and can tap the shop", { timeout: 90_000 }, async () => {
   const { page, errors, context } = await open(
     { width: 390, height: 760 },

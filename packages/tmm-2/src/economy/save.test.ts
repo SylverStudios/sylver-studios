@@ -44,7 +44,21 @@ describe("saving", () => {
     expect(deserialize(null)).toBeNull();
     expect(deserialize("{nope")).toBeNull();
     expect(deserialize('{"version":99,"state":{}}')).toBeNull();
-    expect(deserialize('{"version":1,"state":{"tellers":4}}')).toBeNull();
+    expect(deserialize('{"version":0,"state":{"tellers":4}}')).toBeNull();
+  });
+
+  it("reads a save from the first evening, when tellers had no names", () => {
+    const loaded = deserialize(
+      '{"version":1,"savedAt":5,"state":{"cash":1.88,"lifetimeEarned":17.35,"clicks":458,"mintTier":1,"tellers":2,"properties":{"tenement":{"owned":14,"revenue":11.67}},"effects":[]}}',
+    );
+    expect(loaded?.state).toEqual({
+      ...createGame(),
+      cash: 1.88,
+      lifetimeEarned: 17.35,
+      clicks: 458,
+      mintTier: 1,
+      properties: { ...estate(), tenement: { owned: 14, revenue: 11.67, upgrades: 0 } },
+    });
   });
 
   it("repairs missing and impossible fields", () => {

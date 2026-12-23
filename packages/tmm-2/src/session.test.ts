@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { createGame, estate } from "./economy/economy.ts";
+import { deserialize, pack, serialize } from "./economy/save.ts";
+import { declare } from "./mechanics/bankruptcy/model.ts";
+import { Session } from "./session.ts";
+
+const SAVE = "tmm2.save";
+const rich = {
+  ...createGame(),
+  cash: 1e6,
+  lifetimeEarned: 1e7,
+  era: "casinos",
+  eraStarts: [0, 0],
+  properties: estate({ tenement: 10 }),
+} as const;
+
+let kept: Map<string, string>;
+let full: boolean;
+
+function open(): Session {
+  const session = new Session();
+  session.load();
+  return session;
+}
+
+const savedCash = (): number | undefined => deserialize(kept.get(SAVE)!)?.state.cash;
+
+beforeEach(() => {
+  kept = new Map();
+  full = false;
+  vi.useFakeTimers({ now: 1e12 });
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem(key: string, value: string) {
+      if (full) {
+        throw new Error("QuotaExceededError");
+      }
+      kept.set(key, value);
+    },
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("a browser that will not save", () => {
+  it("still plays where storage is blocked, and can carry a save in by hand", () => {
+    vi.stubGlobal("localStorage", undefined);
+    const session = open();
+    session.click();
+    session.save();
+    expect(session.unsaved).toBe(true);
+    expect(session.import(pack(serialize(rich, Date.now())))).toBe(true);
+    session.load();
+    expect(session.state.cash).toBe(1e6);
+  });
+
+  it("says so when storage is full, and stops saying so when there is room", () => {
+    const session = open();
+    full = true;
+    session.save();
+    expect(session.unsaved).toBe(true);
+    full = false;
+    session.save();
+    expect(session.unsaved).toBe(false);
+  });
+
+  it("does not undo a bankruptcy that it could not save", () => {
+    kept.set(SAVE, serialize(rich, Date.now()));
+    const session = open();
+    full = true;
+    session.act(declare);
+    session.restart();
+    session.load();
+    expect(session.returning).toBe(false);
+    expect(session.state.cash).toBe(0);
+  });
+});
+
+describe("two tabs", () => {
+  it("leaves the save to the one opened last", () => {
+    kept.set(SAVE, serialize(rich, Date.now()));
+    const older = open();
+    const newer = open();
+    newer.act((state) => ({ ...state, cash: 5e6 }));
+    older.save();
+    expect(older.displaced).toBe(true);
+    expect(newer.displaced).toBe(false);
+    expect(savedCash()).toBe(5e6);
+  });
+
+  it("starts saving again when the browser's storage has been cleared", () => {
+    const session = open();
+    kept.clear();
+    session.save();
+    expect(kept.has(SAVE)).toBe(true);
+  });
+});
+
+describe("a save that cannot be read", () => {
+  it("is put aside, and the game starts over", () => {
+    kept.set(SAVE, '{"version":99}');
+    expect(open().state).toEqual(createGame());
+    expect(kept.get("tmm2.save.unreadable")).toBe('{"version":99}');
+  });
+
+  it("changes nothing when it is pasted in", () => {
+    const session = open();
+    session.act((state) => ({ ...state, cash: 7 }));
+    expect(session.import("covfefe")).toBe(false);
+    expect(session.import(pack('{"version":99}'))).toBe(false);
+    expect(savedCash()).toBe(7);
+  });
+});
+
+it("neither pays nor charges for a clock that is set back", () => {
+  kept.set(SAVE, serialize(rich, Date.now()));
+  const session = open();
+  vi.setSystemTime(1e12 - 3_600_000);
+  session.tick(true);
+  expect(session.state.cash).toBe(1e6);
+  vi.setSystemTime(1e12 - 3_599_000);
+  session.tick(true);
+  expect(session.state.cash).toBeGreaterThan(1e6);
+});
