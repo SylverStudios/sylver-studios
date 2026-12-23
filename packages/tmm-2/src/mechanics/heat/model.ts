@@ -130,7 +130,7 @@ const GARNISH = 0.5;
 /** Seconds of income that a mug shot sells. */
 const MERCH = 12;
 
-export const IMMUNITY = { opens: "exile", price: 2e17, spares: 0.5 } as const;
+export const IMMUNITY = { opens: "exile", price: 1.5e17, spares: 0.5 } as const;
 
 const amount = pipe(number(), finite(), minValue(0));
 const count = pipe(number(), finite(), integer(), minValue(0));
