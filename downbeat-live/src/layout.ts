@@ -3,7 +3,7 @@ import type { Layout, Rect } from "./contract.ts";
 /** Smallest canvas in art pixels. The scale is the largest whole number that keeps it. */
 const PORTRAIT = [180, 320];
 const LANDSCAPE = [320, 180];
-const LANE_H = 50;
+const LANE_H = 54;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 
 export interface Screen {
@@ -62,11 +62,11 @@ export function computeLayout({ width, height, dpr = 1, touch = true, safe }: Sc
     lane = { x, y: H - edge.bottom - gap - LANE_H, w: right - padW - gap - x, h: LANE_H };
     fight = { x, y: edge.top, w: lane.w, h: lane.y - edge.top };
   } else {
-    const keyW = 22;
+    const keyW = 42;
     const y = H - edge.bottom - gap - LANE_H;
     pads = {
-      w: { x: gap, y: y + 8, w: keyW, h: 20 },
-      q: { x: gap, y: y + 29, w: keyW, h: 20 },
+      w: { x: gap, y: y + 7, w: keyW, h: 23 },
+      q: { x: gap, y: y + 31, w: keyW, h: 23 },
     };
     const x = gap + keyW + gap;
     lane = { x, y, w: W - x - gap, h: LANE_H };
@@ -85,7 +85,7 @@ export function computeLayout({ width, height, dpr = 1, touch = true, safe }: Sc
       ...lane,
       hitX: lane.x + 22,
       beatW: Math.round(clamp((lane.w - 22) / 4.6, 32, 42)),
-      rows: { w: lane.y + 18, q: lane.y + 39 },
+      rows: { w: lane.y + 18, q: lane.y + 42 },
     },
     pads,
     pause: { x: W - edge.right - 21, y: edge.top + 3, w: 18, h: 18 },

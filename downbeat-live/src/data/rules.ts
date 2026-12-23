@@ -13,6 +13,8 @@ export interface Rules {
   windup: number;
   hp: number;
   crash: Record<Form, number>;
+  /** In the first minute a crash that lands only stings. */
+  lessonCrash: number;
   mend: number;
   bossHp: Record<BossId, Record<Form, number>>;
   /** Damage a perfect bar is worth at force 1. Split evenly over the bar's notes. */
@@ -47,6 +49,7 @@ export const RULES: Rules = {
   windup: 4,
   hp: 100,
   crash: { 24: 50, 12: 55 },
+  lessonCrash: 25,
   mend: 6,
   bossHp: { gate: { 24: 1330, 12: 640 }, moth: { 24: 1330, 12: 640 } },
   bar: { tank: 24, partner: 12 },

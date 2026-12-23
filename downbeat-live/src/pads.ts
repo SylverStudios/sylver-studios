@@ -2,9 +2,11 @@ import type { CoreEvent, Key, Layout, Rect, View } from "./contract.ts";
 import { RULES } from "./data/rules.ts";
 import { judge, VERDICT_COLOR } from "./feedback.ts";
 import type { Verdict } from "./feedback.ts";
+import { openCrash } from "./lane.ts";
 import type { Coach } from "./lane.ts";
 import type { Painter } from "./painter.ts";
-import { iconTexture, keyTexture } from "./plates.ts";
+import { guardSize } from "./art.ts";
+import { guardTexture, iconTexture } from "./plates.ts";
 import { HAND_COLOR, HAZE, INK, LIGHT, MODE_COLOR, NIGHT, PICTURES, WHITE } from "./theme.ts";
 
 const KEYS: Array<Key> = ["q", "w"];
@@ -41,6 +43,12 @@ export class Pads {
     }
   }
 
+  /** Moves the flashes on by some milliseconds. */
+  age(dt: number) {
+    this.#flash.q.age += dt;
+    this.#flash.w.age += dt;
+  }
+
   /** A touch that cannot count right now still shows. */
   touch(key: Key) {
     this.#flash[key] = { verdict: "free", age: 0 };
@@ -67,7 +75,7 @@ export class Pads {
         : key;
   }
 
-  draw(view: View, beat: number, { dt, coach }: { dt: number; coach: Coach | null }) {
+  draw(view: View, beat: number, coach: Coach | null) {
     const { pads, pause, controls } = this.#layout;
     const paint = this.#painter;
     const pictures = PICTURES[view.kit];
@@ -76,7 +84,6 @@ export class Pads {
       .filter(({ state }) => state === "upcoming");
     for (const key of KEYS) {
       const flash = this.#flash[key];
-      flash.age += dt;
       const next = upcoming.find(({ keys }) => keys.includes(key));
       const near = next ? Math.max(0, 1 - Math.max(0, next.beat - beat)) : 0;
       const until = view.closed[key];
@@ -96,14 +103,26 @@ export class Pads {
       const jolt =
         flash.verdict === "shut" && age < 1 ? (Math.floor(flash.age / 30) % 2) * 2 - 1 : 0;
       const middle = pad.y + pad.h / 2 + (flash.verdict === "shut" ? 0 : Math.round((1 - age) * 3));
-      const alpha = shut ? 0.25 : 1;
+      const danger = openCrash(view);
+      const answer = danger !== null && next?.beat === danger.beat && danger.beat - beat < 4;
+      const guard = answer && key === "w";
+      const alpha = shut ? 0.55 : answer && key === "q" ? 0.4 : 1;
       if (controls === "thumbs") {
-        paint.image(iconTexture(pictures[key]), pad.x + pad.w / 2 + jolt, middle, {
-          scale: 3,
+        const shield = guardSize(1);
+        const fits = Math.min(pad.w / shield.width, pad.h / shield.height);
+        const size = Math.max(1, Math.min(3, Math.floor(fits * 2) / 2));
+        const x = pad.x + pad.w / 2 + jolt;
+        if (guard) {
+          paint.image(guardTexture(size), x, middle);
+        }
+        paint.image(iconTexture(pictures[key]), x, middle - (guard ? size * 2 : 0), {
+          scale: guard ? Math.floor(size) : 3,
           alpha,
         });
       } else {
-        paint.image(keyTexture(key), pad.x + pad.w / 2 + jolt, middle, { alpha });
+        const letter = key === "q" ? "keyQ" : "keyW";
+        paint.image(iconTexture(letter), pad.x + 12 + jolt, middle, { scale: 2 });
+        paint.image(iconTexture(pictures[key]), pad.x + 31 + jolt, middle, { alpha });
       }
     }
     this.#together(view, beat);
@@ -148,13 +167,9 @@ export class Pads {
     const open = near >= 1 - RULES.windows.early;
     paint.rect(x, y, w, h, NIGHT, 0.88);
     if (shut) {
-      const step = 6;
-      for (let i = 0; i < w + h; i += step) {
-        for (let j = Math.max(0, i - w + 2); j < Math.min(h, i); j += 2) {
-          paint.rect(x + i - j - 1, y + j, 1, 1, HAZE, 0.5);
-        }
+      for (let row = 2; row < (h - 2) * shut; row += 4) {
+        paint.rect(x + 1, y + row, w - 2, 2, HAZE, 0.35);
       }
-      paint.rect(x, y + h - 3, w * shut, 3, HAZE);
       paint.frame(x, y, w, h, HAZE);
       return;
     }

@@ -9,7 +9,7 @@ export default defineConfig({
     "*": "vp check --fix",
   },
   fmt: {
-    ignorePatterns: ["packages/trio/trio.html", ...kits],
+    ignorePatterns: ["packages/trio/trio.html", "downbeat-live/downbeat-live.html", ...kits],
   },
   lint: {
     extends: [cloudflare],

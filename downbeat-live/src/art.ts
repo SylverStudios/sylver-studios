@@ -153,6 +153,25 @@ const SIGN_FILL = [
   "...ww....",
   "..ww.....",
 ];
+const SIGN_NO = [
+  "....wwwww....",
+  "..wwwwwwwww..",
+  ".wwwwwwwwwww.",
+  ".wwwwwwwwwww.",
+  "wwwwwwwwwwwww",
+  "www.......www",
+  "www.......www",
+  "www.......www",
+  "wwwwwwwwwwwww",
+  ".wwwwwwwwwww.",
+  ".wwwwwwwwwww.",
+  "..wwwwwwwww..",
+  "....wwwww....",
+];
+const LETTERS = {
+  q: [".wwwww.", "ww...ww", "ww...ww", "ww...ww", "ww.w.ww", "ww..ww.", ".www.ww"],
+  w: ["w.....w", "w.....w", "w.....w", "w..w..w", "w..w..w", "ww.w.ww", ".ww.ww."],
+};
 const DOME = [
   "....kkkkk....",
   "..kkTTTTTkk..",
@@ -262,6 +281,10 @@ export type IconName =
   | "signCrash"
   | "signWard"
   | "signFill"
+  | "signNo"
+  | "keyQ"
+  | "keyW"
+  | "rewind"
   | "archer"
   | "healer"
   | "play"
@@ -285,6 +308,10 @@ const MAKERS: Record<IconName, () => HTMLCanvasElement> = {
   signCrash: () => plot(SIGN_CRASH),
   signWard: () => plot(SIGN_WARD),
   signFill: () => plot(SIGN_FILL),
+  signNo: () => plot(SIGN_NO),
+  keyQ: () => plot(LETTERS.q),
+  keyW: () => plot(LETTERS.w),
+  rewind: () => plot(SKIP.map((row) => row.split("").toReversed().join(""))),
   archer: () => plot(BOW),
   healer: () => plot(LAMP),
   play: () => plot(PLAY),
@@ -356,14 +383,75 @@ export function plate(kind: Plate, picture: IconName) {
   return node;
 }
 
-export function text(content: string, color: string) {
-  const { node, ctx } = canvas(NS.textWidth(content) + 4, 11);
-  NS.drawText(ctx, content, 2, 2, { color });
+/** Half the width of the shield the stage raises over the tank, by height, both from -1 to 1. */
+const GUARD: Array<[number, number]> = [
+  [-1, 0],
+  [-0.83, 0.89],
+  [0, 1],
+  [0.6, 0.58],
+  [1, 0],
+];
+function guardReach(y: number) {
+  const below = GUARD.findIndex(([height]) => height >= y);
+  if (below < 1) {
+    return y === -1 ? 0 : -1;
+  }
+  const [top, from] = GUARD[below - 1];
+  const [bottom, to] = GUARD[below];
+  return from + ((to - from) * (y - top)) / (bottom - top);
+}
+export const guardSize = (scale: number) => ({ width: 27 * scale, height: 33 * scale });
+
+/** That shield as an outline, white so it can be tinted. */
+export function guardShape(scale: number) {
+  const { width, height } = guardSize(scale);
+  const { node, ctx } = canvas(width, height);
+  const rx = width / 2;
+  const ry = height / 2;
+  const covers = (x: number, y: number, rim: number) =>
+    Math.abs((x + 0.5 - rx) / (rx - rim)) <= guardReach((y + 0.5 - ry) / (ry - rim * 1.3));
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (covers(x, y, 0) && !covers(x, y, 2 + scale * 1.5)) {
+        const line = covers(x, y, 1) && !covers(x, y, 1 + scale * 1.5);
+        ctx.fillStyle = line ? "#ffffff" : "#120d1f";
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
   return node;
 }
 
-export function keycap(key: string) {
-  const { node, ctx } = canvas(15, 16);
-  NS.drawKey(ctx, key, 7, 8, { scale: 1, state: "idle", t: 0 });
+/** The hand that stops a crash, wearing that shield. */
+export function guardHand(picture: IconName) {
+  const node = guardShape(1);
+  const image = icon(picture);
+  node.getContext("2d")!.drawImage(image, Math.round((node.width - image.width) / 2), 7);
+  return node;
+}
+
+/** A fill is one object across both rows: two hands on one plate. */
+export function joinedPlate(low: IconName, high: IconName, apart: number) {
+  const width = 25;
+  const height = apart + 23;
+  const { node, ctx } = canvas(width, height);
+  const box = (inset: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(inset + 2, inset, width - inset * 2 - 4, height - inset * 2);
+    ctx.fillRect(inset, inset + 2, width - inset * 2, height - inset * 2 - 4);
+    ctx.fillRect(inset + 1, inset + 1, width - inset * 2 - 2, height - inset * 2 - 2);
+  };
+  box(0, "#120d1f");
+  box(1, "#ffe680");
+  box(3, "#7a4416");
+  ctx.drawImage(icon(high), 4, 4);
+  ctx.drawImage(icon(low), 4, height - 20);
+  ctx.drawImage(icon("signFill"), 8, (height - 7) / 2);
+  return node;
+}
+
+export function text(content: string, color: string) {
+  const { node, ctx } = canvas(NS.textWidth(content) + 4, 11);
+  NS.drawText(ctx, content, 2, 2, { color });
   return node;
 }

@@ -1,9 +1,10 @@
-import { icon, isIcon, text } from "./art.ts";
+import { guardHand, icon, isIcon, joinedPlate, text } from "./art.ts";
 import type { Choice, Mode, Screen, Summary } from "./app.ts";
 import type { Layout } from "./contract.ts";
 import { TEMPOS } from "./data/rules.ts";
 import { remember } from "./memory.ts";
 import { FACES } from "./stage/faces.js";
+import { PICTURES } from "./theme.ts";
 
 interface Actions {
   choice(): Choice;
@@ -163,10 +164,11 @@ export function createMenus(actions: Actions) {
   });
 
   return {
-    layout({ orientation, scale }: Layout) {
+    layout({ orientation, scale, fight }: Layout) {
       const { style, dataset } = document.documentElement;
       dataset.shape = orientation;
       style.setProperty("--px", `${scale / (devicePixelRatio || 1)}px`);
+      style.setProperty("--fight-x", String(fight.x));
     },
     mode(mode: Mode) {
       document.documentElement.dataset.mode = mode;
@@ -185,10 +187,22 @@ export function createMenus(actions: Actions) {
       refresh();
       $(`section[data-screen="${screen}"] .first`)?.focus({ preventScroll: true });
     },
-    result({ won, hits, misses, drift }: Summary) {
+    result({ won, stands, hits, misses, drift }: Summary) {
       $("section[data-screen=result]").dataset.won = String(won);
       picture($("#verdict"), text(won ? "BOSS DOWN" : "THEY FELL", won ? "#ffe680" : "#ff8561"));
       $("#verdict").firstElementChild?.setAttribute("alt", won ? "Boss down" : "The party fell");
+      // The cause, as a picture: the crash and the hand that stops it, or the boss and a missing fill.
+      const { kit, boss } = actions.choice();
+      const { q, w } = PICTURES[kit];
+      $("#cause").hidden = won;
+      $("#cause").setAttribute(
+        "aria-label",
+        stands
+          ? "The boss was still standing. Fills with both pads hurt it most."
+          : "A crash landed. The right pad on the 1 stops it.",
+      );
+      picture($("#blow"), stands ? { ...FACE, src: FACES[boss] } : icon("crash"));
+      picture($("#answer"), stands ? joinedPlate(q, w, 18) : guardHand(w));
       picture($("#hits"), text(String(hits), "#9ff5da"), `${hits} notes hit`);
       picture($("#misses"), text(String(misses), "#ff8561"), `${misses} notes missed`);
       const off = drift !== null && Math.abs(drift) >= STEADY_MS;

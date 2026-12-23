@@ -6,13 +6,13 @@ import { createRun } from "./core.ts";
 import type { Run, RunOptions } from "./core.ts";
 import { RULES, TEMPOS } from "./data/rules.ts";
 import { createPercussion, prepare } from "./percussion/percussion.js";
-import { Lane } from "./lane.ts";
+import { Lane, openCrash } from "./lane.ts";
 import type { Coach } from "./lane.ts";
 import { computeLayout } from "./layout.ts";
 import { Pads } from "./pads.ts";
 import { recall, remember } from "./memory.ts";
 import { Painter } from "./painter.ts";
-import { textTexture } from "./plates.ts";
+import { iconTexture, textTexture } from "./plates.ts";
 import { createTape, losingMoment } from "./replay.ts";
 import type { Clip, Input, Tape } from "./replay.ts";
 import { createSound } from "./sound.ts";
@@ -34,6 +34,8 @@ export interface Choice {
 }
 export interface Summary {
   won: boolean;
+  /** The song ended with the boss still up, rather than on a crash. */
+  stands: boolean;
   hits: number;
   misses: number;
   /** Median timing error in ms, positive when late. Null with too few notes to tell. */
@@ -60,7 +62,7 @@ const CURTAIN_MS = 2200;
 const APPLAUSE = 2.5;
 /** The replay of a loss runs a little slower than the fight and rests before it starts over. */
 const REPLAY_SPEED = 0.8;
-const REPLAY_REST = 1.5;
+const REPLAY_REST = 3;
 /** A second and a half of frames is enough to tell a slow phone from one hiccup. */
 const TRIAL = 90;
 /** Median time between frames, in ms, above which effects are cut to get 60 a second back. */
@@ -154,6 +156,10 @@ export async function createApp(canvas: HTMLCanvasElement) {
   let coach: Coach | null = null;
   /** The lesson is learned by doing it: lead a 1, then block a crash. */
   let lesson: Lesson = { led: false, blocked: null };
+  /** Open crashes that still get the words in a fight: one if none was ever stopped, one after a hit. */
+  let reminders = 0;
+  let reminded = false;
+  let words = "";
   let replay: { clip: Clip; tape: Tape; cursor: number; beat: number } | null = null;
   /** When each crash could first be seen, by the 1 it lands on. For playtests. */
   let cues = new Map<number, { lane: number; windup: number | null; ward: number | null }>();
@@ -238,6 +244,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
     inputs = [];
     coach = null;
     lesson = { led: false, blocked: null };
+    reminders = mode === "fight" && !recall().guarded ? 1 : 0;
+    reminded = false;
+    words = "";
     replay = null;
     cues = new Map();
     resumeAt = null;
@@ -248,10 +257,19 @@ export async function createApp(canvas: HTMLCanvasElement) {
     stage?.reset(view);
   }
 
+  /** Finishes the drums a slice at a time, so a quick Play does not freeze the screen. */
+  async function warmUp(kit: KitId) {
+    while (!sound.warm(kit)) {
+      await new Promise((resolve) => {
+        setTimeout(resolve);
+      });
+    }
+  }
+
   async function play(next: Mode) {
     const mine = ++turn;
     sound.stop();
-    await Promise.all([transport.unlock(), mount(choice)]);
+    await Promise.all([transport.unlock(), mount(choice), warmUp(choice.kit)]);
     if (mine !== turn) {
       return;
     }
@@ -290,22 +308,36 @@ export async function createApp(canvas: HTMLCanvasElement) {
     show("play");
   }
 
-  /** What the lesson points at now, and the few words that go with it. */
+  /** What to point at now, and the few words that go with it. */
   function teach() {
-    if (lesson.blocked !== null) {
-      coach = null;
-      return;
-    }
-    const { crash, start, end } = view.phrase;
-    if (!lesson.led) {
+    const crash = openCrash(view);
+    const near = crash?.state === "winding" || crash?.state === "landed";
+    coach = null;
+    const due = mode === "lesson" ? lesson.blocked === null : reminders > 0;
+    if (crash && near && due) {
+      coach = { beat: crash.beat, keys: ["w"] };
+    } else if (mode === "lesson" && !lesson.led) {
       const one = view.bars.find(({ notes }) => notes[0]?.state === "upcoming");
       coach = one ? { beat: one.start, keys: ["q", "w"] } : null;
-    } else if (view.crash?.beat === start && view.crash.state === "landed") {
-      coach = { beat: start, keys: ["w"] };
-    } else {
-      coach = crash?.state === "winding" ? { beat: end, keys: ["w"] } : null;
     }
-    menus.say(coach ? (lesson.led ? "Guard on 1" : "Tap on 1") : "");
+    words = coach ? (coach.keys.length === 2 ? "Tap on 1" : "Guard on 1") : "";
+    menus.say(words);
+  }
+
+  /** Follows what the player has shown they can do. */
+  function learn(event: CoreEvent) {
+    if (event.type === "hit" && event.move === "lead") {
+      lesson.led = true;
+    } else if (event.type === "block" && event.actor === "tank") {
+      lesson.blocked ??= event.beat;
+      reminders = 0;
+      if (!manual) {
+        remember({ guarded: true });
+      }
+    } else if (event.type === "impact" && mode === "fight") {
+      reminders = reminded ? 0 : 1;
+      reminded = true;
+    }
   }
 
   function graduate() {
@@ -323,7 +355,14 @@ export async function createApp(canvas: HTMLCanvasElement) {
       rewind(clip);
     }
     const drift = offsets.length >= 12 ? Math.round(median(offsets)) : null;
-    menus.result({ won: view.phase === "won", hits: view.hits, misses: view.misses, drift });
+    const lost = run.events.at(-1);
+    menus.result({
+      won: view.phase === "won",
+      stands: lost?.type === "lost" && lost.why === "outlasted",
+      hits: view.hits,
+      misses: view.misses,
+      drift,
+    });
     show("result");
   }
 
@@ -333,13 +372,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
       if (event.type === "armed") {
         offsets.push(event.offset * view.beatMs);
       }
-      if (event.type === "hit" && event.move === "lead") {
-        lesson.led = true;
-      } else if (event.type === "block" && event.actor === "tank") {
-        lesson.blocked ??= event.beat;
-      }
+      learn(event);
       stage?.event(event, view);
-      lane.event(event);
+      lane.event(event, view);
       pads.event(event);
       if (!manual) {
         sound.event(event, view);
@@ -402,29 +437,36 @@ export async function createApp(canvas: HTMLCanvasElement) {
     cues.set(crash.beat, cue);
   }
 
-  function prompt(words: string) {
-    const { x, w, y } = layout.lane;
-    const texture = textTexture(words, "#f7efd8");
-    const width = texture.width * 2;
-    overlay.rect(x + (w - width) / 2 - 3, y - 23, width + 6, 21, INK, 0.92);
-    overlay.image(texture, x + w / 2, y - 12, { scale: 2 });
+  /** The few words, right over the hit line where the eyes are. */
+  function prompt(said: string) {
+    const { hitX, y } = layout.lane;
+    const texture = textTexture(said.toUpperCase(), "#f7efd8");
+    const left = hitX - 11;
+    overlay.rect(left, y - 23, texture.width * 2 + 6, 21, INK, 0.92);
+    overlay.image(texture, left + 3 + texture.width, y - 12, { scale: 2 });
   }
 
-  function draw(shown: View, beat: number, dt: number) {
+  function draw(shown: View, beat: number) {
     if (stage) {
       renderer.render({ container: stage.view, target, clear: true });
     }
     overlay.begin();
     if (screen === "play" || screen === "paused") {
       witness(shown);
-      lane.draw(shown, beat, { dt, coach });
-      pads.draw(shown, beat, { dt, coach });
-      if (mode === "lesson" && coach) {
-        prompt(lesson.led ? "GUARD ON 1" : "TAP ON 1");
+      const counting = mode === "lesson" && !lesson.led;
+      lane.draw(shown, beat, { coach, counting });
+      pads.draw(shown, beat, coach);
+      if (words) {
+        prompt(words);
       }
     } else if (replay) {
-      lane.draw(shown, beat, { dt, coach: replay.clip.coach });
-      pads.draw(shown, beat, { dt, coach: replay.clip.coach });
+      lane.draw(shown, beat, { coach: replay.clip.coach });
+      pads.draw(shown, beat, replay.clip.coach);
+      const { lane: strip } = layout;
+      if (performance.now() % 1000 < 650) {
+        overlay.rect(strip.x + strip.w - 24, strip.y + 5, 22, 14, INK, 0.9);
+        overlay.image(iconTexture("rewind"), strip.x + strip.w - 13, strip.y + 12);
+      }
     }
     overlay.end();
     renderer.render(root);
@@ -433,7 +475,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
   function paint(shown: View, beat: number, dt: number) {
     const over = shown.phase === "won" || shown.phase === "lost";
     stage?.update(over ? { ...shown, beat } : shown, dt);
-    draw(shown, beat, dt);
+    lane.age(dt);
+    pads.age(dt);
+    draw(shown, beat);
   }
 
   function rewind(clip: Clip) {
@@ -459,7 +503,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     for (; show.cursor < tape.run.events.length; show.cursor++) {
       const event = tape.run.events[show.cursor];
       stage?.event(event, shown);
-      lane.event(event);
+      lane.event(event, shown);
       pads.event(event);
     }
     paint(shown, beat, dt);
@@ -470,9 +514,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     run.advance(beat);
     view = run.view();
     drain();
-    if (mode === "lesson") {
-      teach();
-    }
+    teach();
   }
 
   /** Fewer effects for the rest of the visit when the phone cannot hold 60 frames a second. */
@@ -683,8 +725,10 @@ export async function createApp(canvas: HTMLCanvasElement) {
         const dt = Math.min(16, rest);
         advance(view.beat + dt / view.beatMs);
         stage?.update(view, dt);
+        lane.age(dt);
+        pads.age(dt);
       }
-      draw(view, view.beat, ms);
+      draw(view, view.beat);
       if (view.phase === "won" || view.phase === "lost") {
         finish();
       }

@@ -164,6 +164,8 @@ export function createRun({
   let tier: View["flow"]["tier"] = 0;
   let streak = 0;
   let solo: View["flow"]["solo"] = "none";
+  /** In the lesson only the 1s are written until the player has led one. */
+  let led = !lesson;
 
   function emit(event: Loose<CoreEvent>) {
     events.push({ ...event, seq: events.length, beat: now });
@@ -345,7 +347,7 @@ export function createRun({
       return;
     }
     crash.state = "hit";
-    const damage = Math.min(hp, rules.crash[form]);
+    const damage = Math.min(hp, lesson ? rules.lessonCrash : rules.crash[form]);
     hp = practice ? Math.max(rules.mend, hp - damage) : hp - damage;
     say("boss", "party", { type: "impact", damage, why });
     if (hp <= 0) {
@@ -400,7 +402,8 @@ export function createRun({
       const from = phrase.fill ? (phrase.fill.from - phrase.start) / BAR : step4;
       return slice(charts[kit][mode][density].notes, step4 - from);
     }
-    return slice(charts[kit][mode][density].notes, step4);
+    const notes = slice(charts[kit][mode][density].notes, step4);
+    return led ? notes : notes.filter(({ step }) => step === 0);
   }
 
   function makeNote(bar: Bar, written: ChartNote, actor: Player): Note {
@@ -702,7 +705,8 @@ export function createRun({
     if (note.move === "lead") {
       note.came = groove;
       groove = key === "w" ? "guard" : "attack";
-      if (bar.mode !== groove) {
+      if (bar.mode !== groove || !led) {
+        led = true;
         follow(bar);
       }
     }
