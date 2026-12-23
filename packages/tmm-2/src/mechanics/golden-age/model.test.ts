@@ -122,7 +122,7 @@ describe("the fiftieth state", () => {
     });
     const wins = events.filter((event) => event.type === "mechanic" && event.what === "won");
     expect(wins).toHaveLength(1);
-    expect(wins[0]).toMatchObject({ from: "golden-age", amount: 1800 + 24 * CREW_SECONDS });
+    expect(wins[0]).toMatchObject({ from: "golden-age", amount: 1800 + 25 * CREW_SECONDS });
     const named = events.filter((event) => event.type === "mechanic" && event.what === "named");
     expect(named.at(-1)).toMatchObject({ amount: DEALS.length });
   });
@@ -131,7 +131,7 @@ describe("the fiftieth state", () => {
     const events = listening(() => watched(watched(signAll(door()))));
     const ends = events.filter((event) => event.type === "mechanic" && event.what === "watched");
     expect(ends).toHaveLength(1);
-    expect(ends[0]).toMatchObject({ from: "golden-age", amount: 1800 + 24 * CREW_SECONDS });
+    expect(ends[0]).toMatchObject({ from: "golden-age", amount: 1800 + 25 * CREW_SECONDS });
   });
 
   it("wins with a building too, if that is the one that was missing", () => {
@@ -144,7 +144,7 @@ describe("the fiftieth state", () => {
 
   it("loads on the ending, whether or not it had been watched", () => {
     const won = signAll(door());
-    expect(goldenAge.of(load(won))).toMatchObject({ seen: false, won: 1800 + 24 * CREW_SECONDS });
+    expect(goldenAge.of(load(won))).toMatchObject({ seen: false, won: 1800 + 25 * CREW_SECONDS });
     expect(goldenAge.of(load(watched(won))).seen).toBe(true);
   });
 
@@ -153,7 +153,7 @@ describe("the fiftieth state", () => {
     expect(goldenAge.of(next)).toEqual(goldenAge.initial);
     expect(next.gilded).toEqual([]);
     expect(bankruptcy.of(next).runs).toMatchObject([{ states: 50, finished: true }]);
-    expect(bestTime(next)).toBe(1800 + 24 * CREW_SECONDS);
+    expect(bestTime(next)).toBe(1800 + 25 * CREW_SECONDS);
   });
 });
 
@@ -190,6 +190,6 @@ describe("the record", () => {
 
 test("the bill lists what stuck and what fell off", () => {
   const rows = new Map(results(signAll(door())));
-  expect(rows.get("THINGS WITH YOUR NAME ON")).toBe("24");
-  expect(rows.get("OF THOSE, STUCK OR FELL OFF")).toBe("11 / 13");
+  expect(rows.get("THINGS WITH YOUR NAME ON")).toBe("25");
+  expect(rows.get("OF THOSE, STUCK OR FELL OFF")).toBe("10 / 15");
 });

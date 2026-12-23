@@ -68,18 +68,17 @@
     ]
   },
   {
-    "id": "flag",
+    "id": "trump-bear",
     "state": "Vermont",
-    "name": "One Flag",
-    "joke": "Vermont is yours. One flagpole of it.",
-    "fact": "Someone burned a Trump 2020 flag in Burlington. His family mailed a new one. About 75 people watched it go up.",
-    "date": "2019-01-12",
-    "fate": null,
+    "name": "Trump Bear",
+    "joke": "Your hair. Their money.",
+    "fact": "Vermont Teddy Bear sold a Trump Bear holding cash, for $79.99. In 2016 it had to stop and order more \"Trump hair\".",
+    "date": "2016-08-04",
+    "fate": "NOT YOUR SHOP",
     "sources": [
-      "https://www.burlingtonfreepress.com/story/news/local/2019/01/12/trump-2020-flag-rises-again-vermont-after-presidents-family-replaces-vandalized-one/2546540002/",
-      "https://www.wcax.com/content/news/New-Trump-flag-from-White-House-for-Vt-family-targeted-by-vandals-504233081.html",
-      "https://www.sevendaysvt.com/news/bagpipes-speeches-and-hecklers-mark-the-raising-of-new-trump-flag-24904639/",
-      "https://apnews.com/general-news-united-states-presidential-election-04b2de7ad8e84abba09031f7e5bd9152"
+      "https://vtdigger.org/2015/10/20/the-unbearable-likeness-of-bernie-captured-by-vermont-teddy-bear/",
+      "https://www.mychamplainvalley.com/news/more-political-bears-to-come-to-vermont-teddy-bear/",
+      "https://vermontbiz.com/news/2015/october/14/vermont-teddy-bear-rolls-out-new-presidential-candidate-bears"
     ]
   },
   {
@@ -240,8 +239,22 @@
     ]
   },
   {
-    "id": "park-pass",
+    "id": "seattle-tower",
     "state": "Washington",
+    "name": "Seattle Tower",
+    "joke": "Ivanka took a two-hour tour. That was the tower.",
+    "fact": "In 2007 his company wanted a hotel and condo tower in downtown Seattle. It had a developer. Then the talks broke off.",
+    "date": "2007-03-08",
+    "fate": "NEVER BUILT",
+    "sources": [
+      "https://www.seattletimes.com/nation-world/a-trump-tower-in-seattle-it-could-happen/",
+      "https://www.seattlemet.com/news-and-city-life/donald-trump-almost-built-a-hotel-in-seattle/",
+      "https://www.seattletimes.com/business/seattle-may-get-new-trump-hotel/"
+    ]
+  },
+  {
+    "id": "park-pass",
+    "state": null,
     "name": "The Park Pass",
     "joke": "Nature, but with you in front.",
     "fact": "His face replaced the scenery on the 2026 parks pass. For $12 you could hide it behind Mount Rainier. The 2027 pass has a forest.",

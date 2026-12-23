@@ -4,6 +4,8 @@ import deals from "./deals.json";
 const assets: MechanicAssets = {
   images: [
     "golden-age/nameplate",
+    /** For an achievement. */
+    "golden-age/flag",
     ...deals.flatMap(({ id }) => [`golden-age/${id}` as const, `golden-age/${id}-stamp` as const]),
   ],
   sounds: ["golden-age/mount", "golden-age/strike", "golden-age/brand", "golden-age/gild"],
