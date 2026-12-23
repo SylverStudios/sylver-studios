@@ -39,6 +39,8 @@ type OldSave = InferOutput<typeof versioned>;
  * the schema below. Raise `SAVE_VERSION` and add one when the meaning of a saved field changes.
  */
 const MIGRATIONS = new Map<number, (save: OldSave) => OldSave["state"]>([
+  // The first tellers had no names, so there is nobody to seat. The money and the buildings stay.
+  [1, ({ state }) => state],
   // Before there were eras, everybody was a trust-fund kid.
   [2, ({ state }) => ({ ...state, era: FIRST_ERA, seconds: 0, eraStarts: [0] })],
 ]);

@@ -11,6 +11,7 @@ import {
   optional,
   pipe,
   string,
+  transform,
 } from "valibot";
 import { PROPERTIES } from "../../economy/balance.ts";
 import type { PropertyId } from "../../economy/balance.ts";
@@ -146,6 +147,19 @@ const file = object({
   delays: count,
 });
 
+const goesToCourt = (id: string): boolean =>
+  isPenalty(CASES.find((each) => each.id === id)?.penalty);
+
+/** Only a case that can go to court. A save that names another has none. */
+const called = pipe(
+  nullable(file),
+  transform((saved) => (saved && goesToCourt(saved.id) ? saved : null)),
+);
+const reported = pipe(
+  nullable(string()),
+  transform((saved) => (CASES.some(({ id }) => id === saved) ? saved : null)),
+);
+
 type Trouble = {
   heat: number;
   trial: File | null;
@@ -202,9 +216,9 @@ export const heat = defineSlot(
   object({
     heat: optional(pipe(amount, maxValue(FULL)), 0),
     /** The case he must answer now. */
-    trial: optional(nullable(file), null),
+    trial: optional(called, null),
     /** The one he has put off. Heat stays full until it comes back. */
-    pending: optional(nullable(file), null),
+    pending: optional(called, null),
     /** Seconds of shouting left, and seconds until it would work again. */
     shouting: since(0),
     rest: since(0),
@@ -221,9 +235,15 @@ export const heat = defineSlot(
     immune: optional(boolean(), false),
     /** Seconds until the next case is in the news, and the last one that was. */
     news: since(NEWS.every),
-    inNews: optional(nullable(string()), null),
+    inNews: optional(reported, null),
     heard: optional(array(string()), []),
-    tried: optional(array(string()), []),
+    tried: optional(
+      pipe(
+        array(string()),
+        transform((ids) => ids.filter(goesToCourt)),
+      ),
+      [],
+    ),
     /** How cases have ended, ever. */
     landed: tally,
     settled: tally,
@@ -245,7 +265,7 @@ export function dossier(id: string): Case {
 }
 
 const isPenalty = (name: string | undefined): name is Penalty =>
-  name !== undefined && name in PENALTIES;
+  name !== undefined && Object.hasOwn(PENALTIES, name);
 
 export function penaltyOf(id: string): Penalty {
   const { penalty } = dossier(id);
@@ -255,7 +275,7 @@ export function penaltyOf(id: string): Penalty {
   return penalty;
 }
 
-const isProperty = (id: string): id is PropertyId => id in PROPERTIES;
+const isProperty = (id: string): id is PropertyId => Object.hasOwn(PROPERTIES, id);
 
 /** The property that earns nothing for now. */
 export function frozenProperty(state: GameState): PropertyId | null {
@@ -622,13 +642,17 @@ export default defineMechanic(heat, {
       ...(frozen ? [{ target: frozen, multiplier: 0 }] : []),
     ];
   },
-  nextChange(state) {
+  nextChange(state, watching) {
     const slice = heat.of(state);
     const clocks = [
-      ...CLOCKS.map((clock) => slice[clock]),
-      slice.shouting,
-      slice.trial?.seconds ?? 0,
-      slice.pending?.seconds ?? 0,
+      ...(watching
+        ? [
+            ...CLOCKS.map((clock) => slice[clock]),
+            slice.shouting,
+            slice.trial?.seconds ?? 0,
+            slice.pending?.seconds ?? 0,
+          ]
+        : []),
       slice.owed > 0 ? slice.owed / Math.max(1e-9, rates(state).perSecond) : 0,
     ];
     return Math.min(...clocks.filter((clock) => clock > 0), Infinity);

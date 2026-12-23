@@ -9,12 +9,15 @@ export interface TipSpot {
   bounds: () => Rect | null;
   tip: () => Tip;
   /** For things a finger has to press. A mouse still gets the tip by hovering. */
-  mouseOnly?: boolean;
+  mouseOnly?: boolean | (() => boolean);
   /** Pressing it does nothing until it is held, so a finger gets the tip and the press. */
   heldToUse?: boolean;
   /** It is printed on a card, so it answers even where a card covers the game. */
   onCard?: boolean;
 }
+
+const forMouse = ({ mouseOnly }: TipSpot): boolean =>
+  typeof mouseOnly === "function" ? mouseOnly() : mouseOnly === true;
 
 /** Fingers are bigger than labels. */
 const REACH = { mouse: { x: 3, y: 3, least: 0 }, touch: { x: 5, y: 3, least: 17 } };
@@ -121,7 +124,7 @@ export class Tips {
     let closest: TipSpot | null = null;
     let least = Infinity;
     for (const spot of this.spots) {
-      const area = by === "touch" && spot.mouseOnly ? null : spot.bounds();
+      const area = by === "touch" && forMouse(spot) ? null : spot.bounds();
       if (!area || (card && !spot.onCard && covers(card, area))) {
         continue;
       }
@@ -187,7 +190,7 @@ export class Tips {
       return;
     }
     for (const spot of this.spots) {
-      const area = spot.mouseOnly || spot.heldToUse ? null : spot.bounds();
+      const area = forMouse(spot) || spot.heldToUse ? null : spot.bounds();
       if (!area) {
         continue;
       }
