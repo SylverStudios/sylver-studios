@@ -34,6 +34,8 @@ const view: MakeView = (stage) => {
   const phone = new Phone(scene, calm);
   const glow = new Glow(scene, calm);
   let sinceLike = 0;
+  /** The most seconds this frenzy has had left. Somebody in the Cabinet may stretch it. */
+  let longest = FRENZY.seconds;
   /** What he had made in his life when the frenzy began. */
   let earnedBefore = stage.state.lifetimeEarned;
   let middle = { x: 0, y: 0 };
@@ -150,6 +152,7 @@ const view: MakeView = (stage) => {
           }
         }
       }
+      longest = now ? Math.max(longest, now.secondsLeft) : FRENZY.seconds;
       if (now) {
         sinceLike += deltaMs;
         const { x, y } = phone.bounds;
@@ -174,7 +177,7 @@ const view: MakeView = (stage) => {
         send: isReady(state) ? { label: `POST${"!".repeat(marks(state))}` } : null,
         frenzy: now && {
           multiplier: now.multiplier,
-          left: now.secondsLeft / FRENZY.seconds,
+          left: now.secondsLeft / longest,
           seconds: Math.ceil(now.secondsLeft),
         },
         night,
