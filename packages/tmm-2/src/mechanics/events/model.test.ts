@@ -236,7 +236,7 @@ it("tells Heat what cools it and what does not", () => {
   pressed(meet("toilet"), FLUSHES);
   gone(meet("served"));
   undo();
-  expect(heard).toEqual(["cooled 2", "caught", "heated 1"]);
+  expect(heard).toEqual(["cooled 2", "caught", "heated 1", "missed"]);
 });
 
 describe("quotes", () => {
