@@ -253,14 +253,15 @@ describe("quotes", () => {
   });
 });
 
-it("is played by the simulated player, who catches most of what comes", { timeout: 60_000 }, () => {
+it("is played by the simulated player, who catches most of what comes", () => {
   const start = events.put(createGame(), { seed: 7 });
   for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter: 3, start })) {
-    if (state.era === "golden-age" || seconds > 3600) {
-      const { caught } = events.of(state);
-      expect(Object.keys(caught).length).toBeGreaterThanOrEqual(8);
+    const caught = Object.keys(events.of(state).caught).length;
+    if (caught >= 8) {
       return;
     }
+    expect(state.era, `${caught} caught`).not.toBe("golden-age");
+    expect(seconds, `${caught} caught`).toBeLessThan(3600);
   }
 });
 
