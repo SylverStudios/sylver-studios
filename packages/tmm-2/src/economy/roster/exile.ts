@@ -21,8 +21,8 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     flipped: ["SIDNEY PLEADED GUILTY!", "SIX TIMES. AND SHE'LL TESTIFY."],
     fired: "THE KRAKEN HAS BEEN RELEASED.",
     milestones: { 5: ["5 KRAKENS", "THE OCEAN HAS ASKED YOU TO STOP."] },
-    bark: "hire",
-    farewell: "cabinet/hoax",
+    bark: "cabinet/powell",
+    farewell: "cabinet/powell-out",
     quote: {
       text: "MS. POWELL WAS NOT MY ATTORNEY, AND NEVER WAS.",
       date: "2023-10-22",
@@ -71,7 +71,7 @@ export const EXILE_PEOPLE: ReadonlyArray<PersonDef> = [
     fired: "HE'S DOWN BY 11 POINTS AND WANTS A RECOUNT.",
     milestones: { 5: ["5 PILLOWS", "USE CODE TRUMP AT CHECKOUT."] },
     bark: "hire",
-    farewell: "cabinet/sad",
+    farewell: "cabinet/lindell-out",
     ended: {
       text: "Mike ran for Governor of Minnesota with your endorsement. He lost the primary by 11 points, and refused to concede.",
       date: "2026-08-11",

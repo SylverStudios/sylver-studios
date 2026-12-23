@@ -51,7 +51,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     fired: "IT DOES NOT OPEN ANYTHING.",
     milestones: { 5: ["5 CUTS", "NOBODY IS LEFT TO COUNT THE SAVINGS."] },
     bark: "cabinet/elon",
-    farewell: "cabinet/thanks",
+    farewell: "cabinet/elon-out",
     quote: {
       text: "This will be his last day, but not really, because he will, always, be with us, helping all the way. Elon is terrific!",
       date: "2025-05-29",
@@ -106,7 +106,7 @@ export const SECOND_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     promotion: "SPECIAL ENVOY FOR THE SHIELD OF THE AMERICAS",
     fired: "THE JOB DID NOT EXIST UNTIL YOU GAVE IT TO HER.",
     milestones: { 5: ["5 ADS", "THE HORSE NOW HAS AN AGENT."] },
-    bark: "hire",
+    bark: "cabinet/noem",
     farewell: "farewell-her",
     quote: {
       text: "The current Secretary, Kristi Noem, who has served us well, and has had numerous and spectacular results (especially on the Border!), will be moving to be Special Envoy for The Shield of the Americas",

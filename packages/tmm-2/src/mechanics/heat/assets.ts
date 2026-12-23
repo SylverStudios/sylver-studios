@@ -14,21 +14,54 @@ const assets: MechanicAssets = {
   voice: {
     ...Object.fromEntries(
       cases.flatMap(({ id, voice }) =>
-        voice ? [[`heat/${id}`, { clips: [voice], quietMs: 0, interrupts: true }]] : [],
+        voice ? [[`heat/${id}`, { clips: [voice], quietMs: 0, rank: "moment" }]] : [],
       ),
     ),
-    "heat/fake-news": { clips: ["youre-fake-news-b"], quietMs: 0, interrupts: true },
-    "heat/trial": {
-      clips: ["did-nothing-wrong", "its-a-hoax", "very-innocent-man", "its-a-disgrace"],
+    "heat/fake-news": {
+      clips: [
+        "very-fake-news",
+        "cnn-is-fake-news",
+        "thats-enough",
+        "terrible-reporter",
+        "quiet-disrespectful",
+        "talk-to-the-president",
+        "rude-terrible-person",
+        "what-a-stupid-question",
+        "lot-of-stupid-questions",
+        "nasty-question",
+        "enemy-of-the-people",
+        "put-down-the-mic",
+        "fake-news-deal",
+        "disgrace-will-never-make-it",
+      ],
+      eras: { "second-term": ["sick-person"] },
       quietMs: 0,
-      inOrder: true,
-      interrupts: true,
+      rank: "moment",
     },
-    "heat/landed": { clips: ["very-sad", "its-a-disgrace", "no-responsibility"], quietMs: 0 },
-    "heat/escaped": {
-      clips: ["never-lose", "tired-of-winning", "fought-back", "smart-person"],
+    "heat/trial": {
+      clips: [
+        "did-nothing-wrong",
+        "single-greatest-witch-hunt",
+        "its-a-hoax",
+        "how-ridiculous",
+        "no-quid-pro-quo",
+        "by-thinking-about-it",
+        "very-innocent-man",
+        "its-a-disgrace",
+      ],
       quietMs: 0,
-      inOrder: true,
+      rank: "moment",
+    },
+    "heat/landed": { clips: ["very-sad", "its-a-disgrace", "no-responsibility", "how-ridiculous"], quietMs: 0 },
+    "heat/escaped": {
+      clips: [
+        "fought-back",
+        "smart-person",
+        "winning-temperament",
+        "chosen-one",
+        "tired-of-winning",
+      ],
+      quietMs: 0,
     },
   },
 };

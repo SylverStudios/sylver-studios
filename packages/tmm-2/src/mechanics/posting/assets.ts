@@ -12,9 +12,13 @@ const assets: MechanicAssets = {
         "cant-stand-winning",
         "tired-of-winning",
         "billions-debate",
+        "let-them-talk",
+        "made-up-story",
+        "very-fake-news",
+        "chosen-one",
       ],
       quietMs: 0,
-      inOrder: true,
+      rank: "moment",
     },
     "posting/truthed": {
       clips: [
@@ -24,9 +28,19 @@ const assets: MechanicAssets = {
         "its-a-disgrace",
         "cant-stand-winning",
         "rigged-trial",
+        "fraud-on-public",
+        "never-concede",
+        "your-retribution",
+        "enemy-of-the-people",
       ],
       quietMs: 0,
-      inOrder: true,
+      rank: "moment",
+    },
+    /** In the small hours, when it pays double. */
+    "posting/at-night": {
+      clips: ["speaking-with-myself", "consultant-is-myself", "very-good-brain"],
+      quietMs: 0,
+      rank: "moment",
     },
   },
 };

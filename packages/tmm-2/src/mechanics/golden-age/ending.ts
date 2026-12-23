@@ -37,6 +37,8 @@ export class Ending {
   private tick: ((ms: number) => void) | null = null;
   private step = -1;
   private ms = 0;
+  /** How many of his last words have been said. */
+  private spoken = 0;
 
   constructor(stage: Stage, onSeen: () => void, onDeclare: () => void) {
     this.stage = stage;
@@ -121,8 +123,10 @@ export class Ending {
   }
 
   private go(step: number): void {
+    this.stage.audio.hush();
     this.step = step;
     this.ms = 0;
+    this.spoken = 0;
     this.draw();
     const { scene } = this.stage;
     this.page!.setAlpha(0);
@@ -322,7 +326,7 @@ export class Ending {
 
   /** Everything he wanted, and the one place he does not think he is getting into. */
   private lastWords(): (ms: number) => void {
-    const { scene } = this.stage;
+    const { scene, audio } = this.stage;
     const { height } = scene.scale;
     const lines = LAST_WORDS.lines.map((line) => this.text("title", 0, `“${line}”`, 0xff_ff_ff));
     const where = this.text(
@@ -337,11 +341,16 @@ export class Ending {
       line.setY(y).setAlpha(0);
       y += Math.round(line.height) + 12;
     }
-    return (ms) =>
+    return (ms) => {
+      if (this.spoken < lines.length && ms >= WORDS.from + WORDS.each * this.spoken) {
+        audio.speak(`golden-age/last-words-${this.spoken}`);
+        this.spoken++;
+      }
       all.forEach((line, i) => {
         const since = ms - WORDS.from - WORDS.each * Math.min(i, lines.length - 1);
         line.setAlpha(Math.min(1, Math.max(0, since / 500)));
       });
+    };
   }
 
   /** What is left when the music stops. */

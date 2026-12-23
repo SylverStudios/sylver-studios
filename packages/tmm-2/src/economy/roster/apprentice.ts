@@ -72,7 +72,7 @@ export const APPRENTICE_PEOPLE: ReadonlyArray<PersonDef> = [
     fired: "HE SAID HE'D TAKE A BULLET. HE'S TAKING A PLEA.",
     milestones: { 5: ["5 PAYOFFS", "HE IS LISTED AS A LEGAL EXPENSE."] },
     bark: "hire",
-    farewell: "good-riddance",
+    farewell: "cabinet/cohen-out",
     quote: {
       text: "If anyone is looking for a good lawyer, I would strongly suggest that you don’t retain the services of Michael Cohen!",
       date: "2018-08-22",

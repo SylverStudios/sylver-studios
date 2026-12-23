@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
-import { Voice, VOICE_CLIPS } from "./voice.ts";
-import type { VoiceMoment } from "./voice.ts";
+import { Voice } from "./voice.ts";
+import type { Utterance, VoiceMoment } from "./voice.ts";
+import { Recordings } from "./recordings.ts";
 import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 import type { EraId } from "../economy/eras.ts";
 import { Band } from "./band.ts";
@@ -41,6 +42,8 @@ const MUSIC_VOLUME = 0.45;
 const STING_VOLUME = 0.8;
 /** How far everything else steps back while he talks. */
 const UNDER_VOICE = { music: 0.4, effects: 0.5 };
+/** Longer than this to get a line ready, and the moment for it has gone. */
+const DECODING_MS = 1500;
 const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
   "click-coin": 35,
   "click-bill": 35,
@@ -50,6 +53,9 @@ const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
   "ui-hover": 60,
 };
 
+/** Outlives a bankruptcy, so a new run does not start by repeating the last one. */
+const VOICE = new Voice();
+
 export class AudioDirector {
   onSpeak: ((ms: number) => void) | null = null;
   private readonly settings: Readonly<Settings>;
@@ -57,14 +63,18 @@ export class AudioDirector {
   private readonly lastPlayed = new Map<SoundKey, number>();
   private readonly band: Band;
   private duckUntil = 0;
-  private readonly voice = new Voice();
-  private line: Track | null = null;
+  private readonly voice = VOICE;
+  private readonly recordings: Recordings;
+  private era: EraId = "trust-fund-kid";
+  /** What he is saying. It has no sound until it has been decoded. */
+  private line: (Utterance & { sound: Track | null }) | null = null;
   private lineMs = 0;
 
   constructor(scene: Phaser.Scene, settings: Readonly<Settings>) {
     this.scene = scene;
     this.settings = settings;
     this.band = new Band(scene);
+    this.recordings = new Recordings(scene);
     scene.sound.volume = MASTER_VOLUME;
   }
 
@@ -72,9 +82,6 @@ export class AudioDirector {
     const own = MECHANIC_ASSETS.flatMap(({ sounds = [] }) => sounds);
     for (const key of [...SOUNDS, ...own]) {
       scene.load.audio(key, `audio/${key}.mp3`);
-    }
-    for (const clip of VOICE_CLIPS) {
-      scene.load.audio(`voice-${clip}`, `audio/voice/${clip}.mp3`);
     }
   }
 
@@ -103,18 +110,38 @@ export class AudioDirector {
     if (!soundOn || voice === 0) {
       return false;
     }
-    const clip = this.voice.pick(moment, performance.now(), this.line !== null);
-    if (!clip) {
+    const said = this.voice.pick(moment, {
+      now: performance.now(),
+      era: this.era,
+      talking: this.line?.rank ?? null,
+      ready: (clip) => this.recordings.has(clip),
+    });
+    if (!said) {
       return false;
     }
     this.hush();
-    const line = this.scene.sound.add(`voice-${clip}`, { volume: voice });
-    this.line = line;
-    this.lineMs = line.duration * 1000 + 100;
-    line.once("complete", () => this.hush());
-    line.play();
-    this.onSpeak?.(line.duration * 1000);
+    void this.say({ ...said, sound: null });
     return true;
+  }
+
+  private async say(line: NonNullable<AudioDirector["line"]>): Promise<void> {
+    this.line = line;
+    this.lineMs = DECODING_MS;
+    const key = await this.recordings.decode(line.clip);
+    if (this.line !== line) {
+      this.recordings.drop(line.clip);
+      return;
+    }
+    if (!key) {
+      this.hush();
+      return;
+    }
+    const sound: Track = this.scene.sound.add(key, { volume: this.settings.voice });
+    line.sound = sound;
+    this.lineMs = sound.duration * 1000 + 100;
+    sound.once("complete", () => this.line === line && this.hush());
+    sound.play();
+    this.onSpeak?.(sound.duration * 1000);
   }
 
   /** The buzzer for a purchase that bounced. */
@@ -134,7 +161,9 @@ export class AudioDirector {
 
   /** Changes the music when the era does, with a fanfare in between. */
   follow(era: EraId): void {
+    this.era = era;
     this.band.follow(era);
+    this.recordings.open(era);
   }
 
   /** Stops the music for a piece that plays once. */
@@ -176,7 +205,8 @@ export class AudioDirector {
   /** Stops talking at once. */
   hush(): void {
     if (this.line) {
-      this.line.destroy();
+      this.line.sound?.destroy();
+      this.recordings.drop(this.line.clip);
       this.line = null;
       this.voice.finished(performance.now());
     }

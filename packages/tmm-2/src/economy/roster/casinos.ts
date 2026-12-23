@@ -20,8 +20,8 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
     flipped: ["IVANA SETTLED!", "$14 MILLION AND A 45-ROOM MANSION IN CONNECTICUT."],
     fired: "THE LOCKS AT THE PLAZA HAVE BEEN CHANGED.",
     milestones: { 5: ["5 DRESSES", "THE HOTEL HAS NEVER LOOKED BETTER. NEITHER HAS THE DEBT."] },
-    bark: "hire",
-    farewell: "farewell-her",
+    bark: "cabinet/ivana",
+    farewell: "cabinet/ivana-out",
     quote: {
       text: "I think that putting a wife to work is a very dangerous thing",
       date: "1994-03-10",
@@ -71,7 +71,7 @@ export const CASINO_PEOPLE: ReadonlyArray<PersonDef> = [
     fired: "HE KEPT YOUR SECRETS. YOU KEPT HIS PARKING SPACE.",
     milestones: { 5: ["5 LEDGERS", "ONE FOR THE BANK. ONE FOR THE TAXMAN. THREE SPARES."] },
     bark: "hire",
-    farewell: "cabinet/fell",
+    farewell: "cabinet/allen-out",
     quote: {
       text: "Allen Weisselberg is a CRIME VICTIM, and so am I.",
       date: "2023-01-19",

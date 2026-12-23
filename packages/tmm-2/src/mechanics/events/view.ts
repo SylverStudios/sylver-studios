@@ -1,6 +1,6 @@
 import { PALETTE } from "../../art/art.ts";
 import type { SoundKey } from "../../audio/director.ts";
-import type { VoiceMoment } from "../../audio/voice.ts";
+import { ALL_LINES } from "../../audio/voice.ts";
 import { shortMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -26,7 +26,6 @@ interface Manner {
   pressed?: SoundKey;
   /** When it is done, along with the till. */
   caught?: SoundKey;
-  says?: VoiceMoment;
 }
 
 const MANNERS_BY_ID = {
@@ -34,38 +33,36 @@ const MANNERS_BY_ID = {
   pizza: { path: "halt", caught: "events/chomp" },
   "sixty-eight": { path: "halt" },
   "john-barron": { path: "halt", arrives: "events/ring" },
-  escalator: { path: "ride", caught: "crowd-cheer", says: "events/escalator" },
+  escalator: { path: "ride", caught: "crowd-cheer" },
   eagle: { path: "swoop", arrives: "events/eagle", caught: "whoosh" },
   windmill: {
     arrives: "whoosh",
     pressed: "whoosh",
     caught: "events/halt",
-    says: "events/windmill",
   },
   served: { path: "drift", pressed: "whoosh", caught: "events/gavel" },
   "golf-ball": { path: "halt", caught: "events/putt" },
   orangutan: { caught: "jackpot" },
-  covfefe: { path: "drift", says: "events/covfefe" },
+  covfefe: { path: "drift" },
   "sharpie-map": { path: "drift", caught: "events/squeak" },
   "diet-coke": { path: "halt", pressed: "events/fizz", caught: "events/fizz" },
   hamberders: { caught: "events/chomp" },
   toilet: { path: "halt", pressed: "ui-press", caught: "events/flush" },
   eclipse: { path: "halt" },
-  "five-words": { path: "halt", pressed: "ui-press", says: "events/five-words" },
+  "five-words": { path: "halt", pressed: "ui-press" },
   orb: { path: "halt", arrives: "events/orb", caught: "events/choir" },
   bedbug: { path: "scurry", caught: "events/splat" },
   shark: { path: "halt" },
   fries: { caught: "events/chomp" },
   "garbage-truck": { arrives: "events/horn", pressed: "events/catch", caught: "events/horn" },
-  hannibal: { path: "halt", caught: "events/chomp", says: "events/hannibal" },
-  "un-escalator": { path: "climb", caught: "events/halt", says: "events/un-escalator" },
+  hannibal: { path: "halt", caught: "events/chomp" },
+  "un-escalator": { path: "climb", caught: "events/halt" },
   autopen: { path: "halt", caught: "events/pen" },
   "peace-prize": { path: "halt" },
   penguins: {
     arrives: "events/squawk",
     pressed: "events/squawk",
     caught: "events/squawk",
-    says: "events/penguins",
   },
   "fifty-five": { path: "halt", arrives: "events/ping", caught: "events/ping" },
   jesus: { path: "halt", arrives: "events/choir", caught: "events/choir" },
@@ -232,9 +229,9 @@ const view: MakeView = (stage) => {
   };
 
   const conclude = ({ id, words, pay, good, times }: Told, caught: boolean): void => {
-    const { caught: sound, says } = MANNERS.get(id) ?? {};
-    if (says && caught) {
-      audio.speak(says);
+    const { caught: sound } = MANNERS.get(id) ?? {};
+    if (caught && ALL_LINES.has(`events/${id}`)) {
+      audio.speak(`events/${id}`);
     }
     audio.play(good ? "events/catch" : "events/miss", good ? 0.5 : 0.7);
     if (sound && (caught || id === "golf-ball")) {

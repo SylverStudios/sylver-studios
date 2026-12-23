@@ -26,8 +26,8 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     flipped: ["MIKE CERTIFIED IT!", "HE COUNTED THE VOTES. ALL OF THEM."],
     fired: "HE FORGIVES YOU. THAT MAKES IT WORSE.",
     milestones: { 5: ["5 PRAYERS", "THE FLY HAS BEEN GIVEN AN OFFICE."] },
-    bark: "hire",
-    farewell: "cabinet/sad",
+    bark: "cabinet/pence",
+    farewell: "cabinet/pence-out",
     quote: {
       text: "Mike Pence didn’t have the courage to do what should have been done",
       date: "2021-01-06",
@@ -75,8 +75,8 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     flipped: ["STEVE IS IN A BOOK!", "IT WENT STRAIGHT TO NUMBER ONE."],
     fired: "ALL OF HIS SHIRTS ARE CRYING.",
     milestones: { 5: ["5 SHIRTS", "HE IS WEARING ALL OF THEM."] },
-    bark: "hire",
-    farewell: "good-riddance",
+    bark: "cabinet/bannon",
+    farewell: "cabinet/bannon-out",
     quote: {
       text: "Sloppy Steve Bannon, who cried when he got fired and begged for his job. Now Sloppy Steve has been dumped like a dog by almost everyone. Too bad!",
       date: "2018-01-05",
@@ -123,7 +123,7 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     fired: "ELEVEN DAYS. TEN, IF YOU COUNT.",
     milestones: { 5: ["5 SCARAMUCCIS", "FIFTY-FIVE DAYS. A RECORD."] },
     bark: "hire",
-    farewell: "cabinet/showboat",
+    farewell: "cabinet/mooch-out",
     quote: {
       text: "I barely knew him until his 11 days of gross incompetence-made a fool of himself, bad on TV.",
       date: "2019-08-19",
@@ -168,8 +168,8 @@ export const FIRST_TERM_PEOPLE: ReadonlyArray<PersonDef> = [
     flipped: ["RUDY COLLAPSED", "DISBARRED, BANKRUPT, AND STILL WAITING FOR HIS CHECK."],
     fired: "THE BILL IS $2 MILLION. HE'S BACK AT HIS DESK.",
     milestones: { 5: ["5 PRESSERS", "THE CREMATORIUM ACROSS THE STREET HAS COMPLAINED."] },
-    bark: "hire",
-    farewell: "cabinet/stiffed",
+    bark: "cabinet/rudy",
+    farewell: "cabinet/rudy-out",
     quote: {
       text: "He may seem a little rough around the edges sometimes, but he is also a great guy and wonderful lawyer.",
       date: "2019-10-12",

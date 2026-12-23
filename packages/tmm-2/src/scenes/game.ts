@@ -268,7 +268,11 @@ export class GameScene extends Phaser.Scene {
     this.sinceClick += delta;
     this.juice.update(delta);
     this.cash.update(delta, state.cash, income.perSecond);
-    this.audio.update(delta, this.sinceClick > IDLE_MS);
+    const idle = this.sinceClick > IDLE_MS;
+    this.audio.update(delta, idle);
+    if (idle && !this.covered) {
+      this.audio.speak("idle");
+    }
     this.cabinet.show(state);
     this.eraBar.show(state);
     this.map.show(state);
@@ -681,7 +685,7 @@ export class GameScene extends Phaser.Scene {
     const tier = this.session.state.mintTier;
     const face = DENOMINATIONS[tier]!;
     const { x, y } = this.mintButton.iconPoint;
-    this.audio.speak("mint");
+    this.audio.speak(face.opens ? "own-face" : "mint");
     this.audio.play("mint-upgrade", 0.8);
     this.audio.duck(1800);
     this.juice.flash(0xff_f2_b0, 0.8, 320);
@@ -850,7 +854,7 @@ export class GameScene extends Phaser.Scene {
         },
       );
       if (milestone) {
-        this.audio.speak("tenement-milestone");
+        this.audio.speak(owned === 1 ? `property/${id}` : "tenement-milestone");
       }
       this.celebrate(milestone);
     });
@@ -863,7 +867,7 @@ export class GameScene extends Phaser.Scene {
       return false;
     }
     const { name, text } = FACTS[id].upgrades[step]!;
-    this.audio.speak("buy");
+    this.audio.speak(`property/${id}`);
     this.audio.play("raise", 0.7);
     this.audio.play("fanfare", 0.45);
     this.audio.duck(1500);

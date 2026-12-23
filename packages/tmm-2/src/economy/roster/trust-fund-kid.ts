@@ -167,7 +167,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
     flipped: ["ROY FLIPPED!", "DISBARRED FOR UNETHICAL CONDUCT. HE BILLED YOU FOR THE HEARING."],
     fired: "YOU DROPPED HIM. HE TAUGHT YOU THAT.",
     milestones: { 5: ["5 LAWSUITS", "THE TENANTS' LAWYER NOW HAS A LAWYER."] },
-    bark: "hire",
+    bark: "cabinet/roy",
     farewell: "good-riddance",
     quote: {
       text: "Roy was one of them. He was a tough guy.",
