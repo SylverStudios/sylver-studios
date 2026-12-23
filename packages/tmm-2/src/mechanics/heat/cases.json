@@ -6,6 +6,7 @@
     "number": "4,000",
     "means": "lawsuits, and counting",
     "heat": 10,
+    "voice": "dont-settle",
     "fact": {
       "text": "USA Today counted more than 4,000 lawsuits he or his companies had been in. He was about to be nominated for president.",
       "date": "2016-07-13",
@@ -28,6 +29,7 @@
     "number": "0",
     "means": "speech cases he had ever won in a public court",
     "heat": 8,
+    "voice": "known-as-a-settler",
     "fact": {
       "text": "A report for the American Bar Association called him a libel bully and a libel loser. It was held back over fears that he would sue.",
       "date": "2016-10",
@@ -46,6 +48,7 @@
     "number": "100,000",
     "means": "people reading it at the same moment",
     "heat": 14,
+    "voice": "locker-room-talk",
     "fact": {
       "text": "More than 100,000 people read the Washington Post story at the same moment. It was the most the site had ever had.",
       "date": "2016-10-07",
@@ -69,6 +72,7 @@
     "number": "$25 million",
     "means": "to settle with his own students",
     "heat": 12,
+    "voice": "trump-u-start-up",
     "fact": {
       "text": "He said he would never settle. Ten days after winning the election he settled, for $25 million.",
       "date": "2016-11-18",
@@ -106,7 +110,7 @@
       "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-nbc-lester-holt-may-11-2017/#9",
       "second_source": "https://www.ms.now/transcript/2017-05-11-msna989511"
     },
-    "voice": "showboat"
+    "voice": "made-up-story"
   },
   {
     "id": "mueller",
@@ -137,6 +141,7 @@
     "number": "$2 million",
     "means": "for misusing his own charity",
     "heat": 12,
+    "voice": "nice-person",
     "fact": {
       "text": "A judge ordered him to pay $2 million for using his own charity for business and politics. It had bought a portrait of him.",
       "date": "2019-11-07",
@@ -159,6 +164,7 @@
     "number": "230 to 197",
     "means": "the House vote to impeach him",
     "heat": 12,
+    "voice": "call-was-perfect",
     "fact": {
       "text": "The House impeached him for abuse of power. The Senate acquitted him.",
       "date": "2019-12-18",
@@ -182,6 +188,7 @@
     "number": "$750",
     "means": "his income tax, as president",
     "heat": 12,
+    "voice": "under-audit",
     "fact": {
       "text": "He paid $750 in federal income tax the year he became president.",
       "date": "2020-09-27",
@@ -248,6 +255,7 @@
     "number": "232 to 197",
     "means": "the vote to impeach him again",
     "heat": 12,
+    "voice": "anti-impeachment",
     "fact": {
       "text": "The first president impeached twice. Fifty-seven senators voted guilty. It takes 67.",
       "date": "2021-01-13",
@@ -293,6 +301,7 @@
     "number": "337",
     "means": "classified documents that came back",
     "heat": 12,
+    "voice": "as-president-declassified",
     "fact": {
       "text": "The indictment says he kept classified documents in a bathroom, a shower and a ballroom, stacked on the stage.",
       "date": "2023-06-09",
@@ -325,6 +334,7 @@
     "number": "$5 million",
     "means": "what the jury said he owed",
     "heat": 12,
+    "voice": "its-marla",
     "fact": {
       "text": "A jury found him liable for sexual abuse and defamation. He said she was not his type, then under oath took her photo for his second wife.",
       "date": "2023-05-09",
@@ -348,6 +358,7 @@
     "number": "4",
     "means": "federal charges for one election",
     "heat": 12,
+    "voice": "more-than-capone",
     "fact": {
       "text": "A grand jury charged him over his attempt to stay president after losing.",
       "date": "2023-08-01",
@@ -380,6 +391,7 @@
     "number": "$7.1 million",
     "means": "raised on the mug shot, in two days",
     "heat": 12,
+    "voice": "mug-shot-was-big",
     "fact": {
       "text": "He had his mug shot taken at an Atlanta jail and put it on T-shirts. The campaign said it raised $7.1 million in two days.",
       "date": "2023-08-26",
@@ -434,6 +446,7 @@
     "number": "10",
     "means": "times he broke it, at $1,000 each",
     "heat": 12,
+    "voice": "gag-order",
     "fact": {
       "text": "The judge told him to stop posting about the witnesses. He was held in contempt ten times, at $1,000 each.",
       "date": "2024-05-06",
@@ -490,6 +503,7 @@
     "number": "$354.8 million",
     "means": "for lying about his money",
     "heat": 12,
+    "voice": "fine-355-million",
     "fact": {
       "text": "A judge ruled that he had lied about his wealth. He said his apartment was 30,000 square feet. It is 10,996.",
       "date": "2024-02-16",
@@ -581,6 +595,7 @@
     "number": "1",
     "means": "journalist in the war plans chat",
     "heat": 12,
+    "voice": "dont-know-signal",
     "fact": {
       "text": "His national security adviser added the editor of The Atlantic to the group chat about bombing Yemen.",
       "date": "2025-03-24",
@@ -603,6 +618,7 @@
     "number": "$400 million",
     "means": "worth of airplane, as a gift",
     "heat": 14,
+    "voice": "stupid-person-plane",
     "fact": {
       "text": "Qatar gave him a Boeing 747. It became Air Force One.",
       "date": "2025-05-11",
@@ -627,6 +643,7 @@
     "number": "$10 billion",
     "means": "is what he wants from the BBC",
     "heat": 10,
+    "voice": "suing-bbc",
     "fact": {
       "text": "He sued the BBC for $10 billion and the New York Times for $15 billion. ABC and CBS had each settled for $16 million.",
       "date": "2025-12",
@@ -705,6 +722,7 @@
     "number": "$130.94 billion",
     "means": "in tariffs repaid by November",
     "heat": 12,
+    "voice": "ashamed-of-court",
     "fact": {
       "text": "The Supreme Court ruled that he never had the power to impose his emergency tariffs. The money is going back.",
       "date": "2026-02-20",
@@ -728,6 +746,7 @@
     "number": "$172,539",
     "means": "what it cost his teleprompter man",
     "heat": 10,
+    "voice": "two-things-from-un",
     "fact": {
       "text": "The man who ran his teleprompter had been betting on which words he would say. He had to pay $172,539.",
       "date": "2026-08-28",

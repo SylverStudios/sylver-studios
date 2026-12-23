@@ -540,6 +540,65 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   await context.close();
 });
 
+test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await open({ width: 1280, height: 720 });
+  await page.addInitScript(() => {
+    window.said = [];
+    const his = new WeakSet();
+    window.AudioContext = class extends AudioContext {
+      // The effects are ready before the game is, so a short sound decoded later is him.
+      async decodeAudioData(...args) {
+        const buffer = await super.decodeAudioData(...args);
+        if (document.body.dataset.ready && buffer.duration < 10) {
+          his.add(buffer);
+        }
+        return buffer;
+      }
+      createBufferSource() {
+        const source = super.createBufferSource();
+        const line = { from: 0, to: 0 };
+        const over = () => (line.to ||= performance.now());
+        const [start, stop] = [source.start.bind(source), source.stop.bind(source)];
+        source.start = (...args) => {
+          if (his.has(source.buffer)) {
+            line.from = performance.now();
+            window.said.push(line);
+            source.addEventListener("ended", over);
+          }
+          start(...args);
+        };
+        source.stop = (...args) => {
+          over();
+          stop(...args);
+        };
+        return source;
+      }
+    };
+  });
+  const fetched = new Set();
+  page.on("request", (request) => {
+    if (request.url().includes("/audio/voice/")) {
+      fetched.add(request.url());
+    }
+  });
+  await page.reload();
+  await page.waitForFunction(() => document.body.dataset.ready === "true");
+  await page.keyboard.press("Enter");
+  for (let i = 0; i < 400; i++) {
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(60);
+  }
+  const said = await page.evaluate(() => window.said);
+  assert.ok(said.length >= 2, `he spoke ${said.length} times`);
+  for (let i = 1; i < said.length; i++) {
+    const { to } = said[i - 1];
+    assert.ok(to > 0 && to <= said[i].from + 5, `line ${i} waited for the one before`);
+  }
+  assert.ok(fetched.size > 20 && fetched.size < 200, `${fetched.size} recordings fetched`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("one card at a time, and a case outranks the rest", { timeout: 90_000 }, async () => {
   const save = richAt("exile", called("documents"));
   save.state.cash = 1e18;

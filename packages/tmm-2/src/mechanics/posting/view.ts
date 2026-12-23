@@ -85,9 +85,8 @@ const view: MakeView = (stage) => {
         ms: 1900,
         rise: 20,
       });
-      scene.time.delayedCall(750, () =>
-        audio.speak(onTruthSocial(stage.state) ? "posting/truthed" : "posting/tweeted"),
-      );
+      const app = onTruthSocial(stage.state) ? "posting/truthed" : "posting/tweeted";
+      scene.time.delayedCall(750, () => audio.speak(bonus ? "posting/at-night" : app));
     });
   };
 
