@@ -230,7 +230,7 @@ export class GameScene extends Phaser.Scene {
     this.tips.enabled = !this.covered;
     this.tips.update(delta);
     this.noticeTraitors(before);
-    this.views.update(delta, before);
+    this.views.update(delta);
     if (this.juice.frozen) {
       return;
     }

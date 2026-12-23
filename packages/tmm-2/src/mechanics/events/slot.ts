@@ -1,0 +1,130 @@
+import {
+  array,
+  boolean,
+  finite,
+  integer,
+  minValue,
+  nullable,
+  number,
+  object,
+  optional,
+  pipe,
+  record,
+  string,
+} from "valibot";
+import { rates } from "../../economy/economy.ts";
+import type { GameState } from "../../economy/economy.ts";
+import { defineSlot } from "../../economy/mechanic.ts";
+
+export const FIRST_WAIT = 30;
+export const WALL = { each: 0.02, most: 8 };
+
+/** What came of the last one. `n` counts them, so the view can tell two apart. */
+export type Told = {
+  n: number;
+  id: string;
+  words: string;
+  pay: number;
+  good: boolean;
+  /** How often it had been caught before, which picks the quote. */
+  times: number;
+};
+
+type Events = {
+  seed: number;
+  /** Seconds until the next one. */
+  wait: number;
+  /** What is crossing now, and how many seconds it has left. */
+  now: string | null;
+  left: number;
+  hits: number;
+  /** What the last press of it said, if it is still there. */
+  said: string;
+  /** Which of several targets have been hit, one bit each. */
+  taken: number;
+  seen: Array<string>;
+  /** A story he leaked himself. The next one pays double. */
+  leaked: boolean;
+  /** Things with his face or his name on them, hung on the wall. */
+  wall: number;
+  /** Seconds until everything starts again. */
+  stalled: number;
+  /** Seconds the autopen has left, and the part of a click it is in the middle of. */
+  pen: number;
+  ink: number;
+  /** Money that goes back, and in how many seconds. */
+  debt: number;
+  due: number;
+  caught: Record<string, number>;
+  told: Told | null;
+};
+
+const amount = optional(pipe(number(), finite(), minValue(0)), 0);
+const whole = optional(pipe(number(), integer(), minValue(0)), 0);
+
+export const events = defineSlot<Events>(
+  "events",
+  {
+    seed: 1968,
+    wait: FIRST_WAIT,
+    now: null,
+    left: 0,
+    hits: 0,
+    said: "",
+    taken: 0,
+    seen: [],
+    leaked: false,
+    wall: 0,
+    stalled: 0,
+    pen: 0,
+    ink: 0,
+    debt: 0,
+    due: 0,
+    caught: {},
+    told: null,
+  },
+  object({
+    seed: whole,
+    wait: optional(pipe(number(), finite(), minValue(0)), FIRST_WAIT),
+    now: optional(nullable(string()), null),
+    left: amount,
+    hits: whole,
+    said: optional(string(), ""),
+    taken: whole,
+    seen: optional(array(string()), []),
+    leaked: optional(boolean(), false),
+    wall: whole,
+    stalled: amount,
+    pen: amount,
+    ink: amount,
+    debt: amount,
+    due: amount,
+    caught: optional(record(string(), whole), {}),
+    told: optional(
+      nullable(
+        object({
+          n: whole,
+          id: string(),
+          words: string(),
+          pay: number(),
+          good: boolean(),
+          times: whole,
+        }),
+      ),
+      null,
+    ),
+  }),
+);
+
+/** A fair number from 0 to 1 that is the same every time for the same seed. */
+export function chance(seed: number): number {
+  let mixed = Math.imul(seed ^ (seed >>> 15), 0x2c_1b_3c_6d);
+  mixed = Math.imul(mixed ^ (mixed >>> 12), 0x29_7a_2d_39);
+  return ((mixed ^ (mixed >>> 15)) >>> 0) / 2 ** 32;
+}
+
+/** What so many seconds of the game are worth now, to someone who clicks a little. */
+export function takings(state: GameState, seconds: number): number {
+  const { perClick, perSecond } = rates(state);
+  return (Math.max(0, perSecond) + perClick * 2) * seconds;
+}

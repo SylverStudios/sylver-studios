@@ -10,9 +10,12 @@ export class Views {
   private readonly stage: Stage;
   private readonly shown = new Map<string, MechanicView>();
   private layout: Layout | null = null;
+  /** What the views were last shown. Clicks and keys change the game between frames. */
+  private before: GameState;
 
   constructor(stage: Stage) {
     this.stage = stage;
+    this.before = stage.state;
   }
 
   /** Opens anything the current era has brought. */
@@ -37,7 +40,9 @@ export class Views {
     }
   }
 
-  update(deltaMs: number, before: GameState): void {
+  update(deltaMs: number): void {
+    const { before } = this;
+    this.before = this.stage.state;
     this.open();
     for (const view of this.shown.values()) {
       view.update?.(deltaMs, before);

@@ -146,7 +146,7 @@ export class Phone {
     const caret = this.time % 700 < 350 && !send ? "_" : "";
     const draft = this.lines(`${typed}${caret}`, inside).slice(-rows);
     this.count
-      .setText(width - 8 > ROOMY && !night ? `${letters}/${full}` : `${letters}`)
+      .setText(width - 8 > ROOMY && !night && !send ? `${letters}/${full}` : `${letters}`)
       .setPosition(left + 5, top + 8)
       .setTint(send ? 0xff_ff_ff : PALETTE.dim)
       .setVisible(!frenzy);
