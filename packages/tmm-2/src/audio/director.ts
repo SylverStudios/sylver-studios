@@ -85,7 +85,8 @@ export class AudioDirector {
 
   play(key: SoundKey, volume = 1, rate = 1): void {
     const { soundOn, effects } = this.settings;
-    if (!soundOn || effects === 0) {
+    // One that did not download is missed. It must not stop whatever it was for.
+    if (!soundOn || effects === 0 || !this.scene.cache.audio.exists(key)) {
       return;
     }
     if (key === "fanfare" && this.musicVolume > 0 && this.band.stinging) {

@@ -15,7 +15,7 @@ export class Ticker {
   private readonly flag: Phaser.GameObjects.Rectangle;
   private readonly flagText: Phaser.GameObjects.BitmapText;
   private readonly lines: Array<Phaser.GameObjects.BitmapText> = [];
-  private readonly news: ReadonlyArray<string>;
+  private news: ReadonlyArray<string>;
   private queue: Array<string> = [];
   private rect: Rect = { x: 0, y: 0, width: 100, height: 24 };
   private time = 0;
@@ -36,6 +36,12 @@ export class Ticker {
       .bitmapText(0, 0, "label", "BREAKING NEWS")
       .setDepth(DEPTH.hud + 3)
       .setOrigin(0.5);
+  }
+
+  /** More to run, once it has arrived. */
+  extend(news: ReadonlyArray<string>): void {
+    this.news = news;
+    this.queue = [];
   }
 
   place(rect: Rect): void {

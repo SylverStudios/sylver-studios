@@ -155,6 +155,41 @@ test("plays without storage, and says that nothing is saved", { timeout: 90_000 
   await context.close();
 });
 
+test("plays without its sounds or its news", { timeout: 90_000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.route(/click-|whoosh|build-thud|news-bank|music-/, (route) => route.abort());
+  await page.goto(url);
+  await page.waitForFunction(() => document.body.dataset.ready === "true");
+  await page.keyboard.press("Enter");
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press("Space");
+  }
+  assert.equal((await savedState(page)).clicks, 5);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test(
+  "says so when it cannot start, and tries again when pressed",
+  { timeout: 90_000 },
+  async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    await page.route(/fonts\//, (route) => route.abort());
+    await page.goto(url);
+    await page.waitForFunction(() =>
+      document.querySelector("#loading p")?.textContent.includes("walked out"),
+    );
+    await page.unroute(/fonts\//);
+    await page.click("#loading");
+    await page.waitForFunction(() => document.body.dataset.ready === "true");
+    await context.close();
+  },
+);
+
 test("a phone earns while away and can tap the shop", { timeout: 90_000 }, async () => {
   const { page, errors, context } = await open(
     { width: 390, height: 760 },
@@ -615,7 +650,7 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   await context.close();
 });
 
-test("he speaks one line at a time, fetching only his era's", { timeout: 240_000 }, async () => {
+test("he speaks one line at a time, fetching only his era's", { timeout: 120_000 }, async () => {
   const { page, errors, context } = await open({ width: 1280, height: 720 });
   await page.addInitScript(() => {
     window.said = [];
@@ -659,11 +694,22 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 240_000
   await page.reload();
   await page.waitForFunction(() => document.body.dataset.ready === "true");
   await page.keyboard.press("Enter");
-  for (let i = 0; i < 400; i++) {
-    await page.keyboard.press("Space");
+  // A browser that is slow to draw puts keys before downloads, so each press waits for the one before
+  // to be drawn. That may be too slow to excite him, but a bounced check always annoys him.
+  let said = [];
+  const until = Date.now() + 60_000;
+  for (let i = 0; Date.now() < until && (said.length < 4 || fetched.size <= 20); i++) {
+    await page.keyboard.press(i % 25 === 24 ? "m" : "Space");
     await page.waitForTimeout(60);
+    said = await page.evaluate(
+      () =>
+        new Promise((done) => {
+          requestAnimationFrame(() => {
+            setTimeout(() => done(window.said));
+          });
+        }),
+    );
   }
-  const said = await page.evaluate(() => window.said);
   assert.ok(said.length >= 2, `he spoke ${said.length} times`);
   for (let i = 1; i < said.length; i++) {
     const { to } = said[i - 1];
