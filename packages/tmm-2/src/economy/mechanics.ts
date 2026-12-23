@@ -1,0 +1,34 @@
+import type { GameState } from "./economy.ts";
+import { reached } from "./eras.ts";
+import type { GameEvent, Mechanic } from "./mechanic.ts";
+
+const modules = import.meta.glob<{ default: Mechanic }>("../mechanics/*/model.ts", { eager: true });
+
+let installed: ReadonlyArray<Mechanic> | null = null;
+
+/** Every folder in src/mechanics. Read on first use, because the models import the economy too. */
+export function mechanics(): ReadonlyArray<Mechanic> {
+  installed ??= Object.values(modules).map((module) => module.default);
+  return installed;
+}
+
+/** Adds a mechanic that has no folder, and returns a function that takes it out. For tests. */
+export function install(...extra: ReadonlyArray<Mechanic>): () => void {
+  const before = mechanics();
+  installed = [...before, ...extra];
+  return () => {
+    installed = before;
+  };
+}
+
+export function openMechanics(state: GameState): ReadonlyArray<Mechanic> {
+  return mechanics().filter(({ unlock }) => reached(state.era, unlock));
+}
+
+/** Tells every open mechanic what just happened. */
+export function emit(state: GameState, event: GameEvent): GameState {
+  return openMechanics(state).reduce(
+    (current, mechanic) => mechanic.react?.(current, event) ?? current,
+    state,
+  );
+}

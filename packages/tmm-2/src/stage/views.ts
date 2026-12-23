@@ -1,0 +1,50 @@
+import type { GameState } from "../economy/economy.ts";
+import { openMechanics } from "../economy/mechanics.ts";
+import type { Layout } from "../layout.ts";
+import type { MakeView, MechanicView, Stage } from "./stage.ts";
+
+const modules = import.meta.glob<{ default: MakeView }>("../mechanics/*/view.ts", { eager: true });
+
+/** Puts each mechanic on screen when its era comes, and keeps it running from then on. */
+export class Views {
+  private readonly stage: Stage;
+  private readonly shown = new Map<string, MechanicView>();
+  private layout: Layout | null = null;
+
+  constructor(stage: Stage) {
+    this.stage = stage;
+  }
+
+  /** Opens anything the current era has brought. */
+  open(): void {
+    for (const { slot } of openMechanics(this.stage.state)) {
+      const make = modules[`../mechanics/${slot.id}/view.ts`]?.default;
+      if (!make || this.shown.has(slot.id)) {
+        continue;
+      }
+      const view = make(this.stage);
+      this.shown.set(slot.id, view);
+      if (this.layout) {
+        view.place?.(this.layout);
+      }
+    }
+  }
+
+  place(layout: Layout): void {
+    this.layout = layout;
+    for (const view of this.shown.values()) {
+      view.place?.(layout);
+    }
+  }
+
+  update(deltaMs: number, before: GameState): void {
+    this.open();
+    for (const view of this.shown.values()) {
+      view.update?.(deltaMs, before);
+    }
+  }
+
+  key(key: string, repeat: boolean): boolean {
+    return [...this.shown.values()].some((view) => view.key?.(key, repeat) ?? false);
+  }
+}

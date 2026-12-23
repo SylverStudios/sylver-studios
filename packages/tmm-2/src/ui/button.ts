@@ -20,6 +20,16 @@ export interface ButtonFace {
   frame: number;
 }
 
+export interface ButtonOptions {
+  icon: string;
+  /** For short buttons. */
+  smallIcon: string;
+  /** The key that presses it, if it has one. */
+  key?: string;
+  buy: () => boolean;
+  tips: { detail: () => Tip; owned?: () => Tip; key?: () => Tip };
+}
+
 const ICON = 27;
 const TEXT_LEFT = 53;
 const HOLD_DELAY_MS = 380;
@@ -46,23 +56,12 @@ export class ShopButton {
   private readonly buy: () => boolean;
   private readonly icons: { icon: string; smallIcon: string };
   private rect: Rect = { x: 0, y: 0, width: 100, height: 40 };
-  private ready: boolean | null = null;
+  private affordable: boolean | null = null;
   private hovered = false;
   private heldMs = -1;
   private failed = 0;
 
-  constructor(
-    scene: Phaser.Scene,
-    audio: AudioDirector,
-    tips: Tips,
-    options: {
-      icon: string;
-      smallIcon: string;
-      key: string;
-      buy: () => boolean;
-      tips: Record<"detail" | "owned" | "key", () => Tip>;
-    },
-  ) {
+  constructor(scene: Phaser.Scene, audio: AudioDirector, tips: Tips, options: ButtonOptions) {
     this.scene = scene;
     this.audio = audio;
     this.buy = options.buy;
@@ -79,7 +78,7 @@ export class ShopButton {
     this.detail = scene.add.bitmapText(0, 0, "label-plain", "");
     this.owned = scene.add.bitmapText(0, 0, "title-plain", "").setOrigin(1, 0);
     this.key = scene.add
-      .bitmapText(0, 0, "label-plain", options.key)
+      .bitmapText(0, 0, "label-plain", options.key ?? "")
       .setOrigin(1, 0)
       .setTint(PALETTE.faded)
       .setVisible(!matchMedia("(hover: none)").matches);
@@ -116,11 +115,28 @@ export class ShopButton {
       this.press();
     });
     this.plate.on("pointerup", () => (this.heldMs = -1));
+    const shown = (label: Phaser.GameObjects.BitmapText) => () =>
+      this.root.visible ? boundsOf(label) : null;
     tips.add(
-      { bounds: () => boundsOf(this.detail), tip: options.tips.detail },
-      { bounds: () => boundsOf(this.owned), tip: options.tips.owned },
-      { bounds: () => boundsOf(this.key), tip: options.tips.key, mouseOnly: true },
+      { bounds: shown(this.detail), tip: options.tips.detail },
+      { bounds: shown(this.owned), tip: options.tips.owned ?? options.tips.detail },
     );
+    if (options.tips.key) {
+      tips.add({ bounds: shown(this.key), tip: options.tips.key, mouseOnly: true });
+    }
+  }
+
+  get ready(): boolean {
+    return this.affordable === true;
+  }
+
+  get visible(): boolean {
+    return this.root.visible;
+  }
+
+  setVisible(visible: boolean): void {
+    this.root.setVisible(visible);
+    this.heldMs = -1;
   }
 
   get centre(): Point {
@@ -137,7 +153,7 @@ export class ShopButton {
     const top = -rect.height / 2;
     this.plate.setSize(rect.width, rect.height);
     this.stone.setSize(rect.width - 4, rect.height - 4);
-    const roomy = rect.height > 56;
+    const roomy = rect.height > 53;
     this.icon.setTexture(roomy ? this.icons.icon : this.icons.smallIcon);
     const room = rect.height - 10;
     const cut = Math.max(0, this.icon.height - room);
@@ -165,14 +181,14 @@ export class ShopButton {
     this.fill.width = (this.rect.width - 8) * Math.min(1, face.progress);
     this.fill.setVisible(!face.ready && face.progress > 0);
     this.plate.setFrame(face.ready ? (this.hovered ? 1 : 0) : 2);
-    if (face.ready === this.ready) {
+    if (face.ready === this.affordable) {
       return;
     }
-    if (face.ready && this.ready === false) {
+    if (face.ready && this.affordable === false) {
       this.iconHop.kick(7);
       this.sweep();
     }
-    this.ready = face.ready;
+    this.affordable = face.ready;
     this.stone.setTint(face.ready ? 0xff_ff_ff : 0xc4_b8_b4);
     this.price.setTint(face.ready ? PALETTE.crimson : PALETTE.faded);
     this.title.setTint(face.ready ? PALETTE.brown : PALETTE.faded);
@@ -183,7 +199,7 @@ export class ShopButton {
 
   /** A held key asks again and again, so a repeat that cannot pay stays quiet. */
   press(repeat = false): void {
-    if (repeat && !this.ready) {
+    if (repeat && !this.affordable) {
       return;
     }
     this.scale.kick(-3.4);

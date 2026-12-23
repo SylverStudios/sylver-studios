@@ -68,6 +68,7 @@ export class UsMap {
     this.eagle = scene.add.image(0, 0, "eagle").setOrigin(0.5, 1).setDepth(DEPTH.frame);
     this.states = this.pixels("us-states");
     this.land = this.pixels("us-land");
+    scene.textures.remove("us-map");
     this.texture = scene.textures.createCanvas("us-map", W, H)!;
     this.image = scene.add.image(0, 0, "us-map").setOrigin(0).setDepth(DEPTH.map);
     this.title = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5, 0).setDepth(DEPTH.hud);

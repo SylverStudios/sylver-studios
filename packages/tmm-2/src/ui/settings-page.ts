@@ -1,0 +1,110 @@
+import type Phaser from "phaser";
+import { PALETTE } from "../art/art.ts";
+import type { AudioDirector } from "../audio/director.ts";
+import type { SettingsStore, SwitchKey, VolumeKey } from "../settings.ts";
+import type { Page } from "./overlays.ts";
+
+const VOLUMES: ReadonlyArray<{ key: VolumeKey; label: string }> = [
+  { key: "music", label: "MUSIC" },
+  { key: "effects", label: "EFFECTS" },
+  { key: "voice", label: "HIS VOICE" },
+];
+const SWITCHES: ReadonlyArray<{ key: SwitchKey; label: string }> = [
+  { key: "shake", label: "SCREEN SHAKE" },
+  { key: "reducedMotion", label: "LESS MOTION" },
+];
+const ROW = 26;
+const KNOB = 9;
+
+/** Volumes, comfort, and the save's way in and out. */
+export function settingsPage(
+  scene: Phaser.Scene,
+  audio: AudioDirector,
+  settings: SettingsStore,
+  openSave: () => void,
+): Page {
+  return (card, area) => {
+    const label = (x: number, y: number, text: string) => {
+      const words = scene.add.bitmapText(x, y, "label", text).setOrigin(0, 0.5);
+      card.add(words);
+      return words;
+    };
+    const track = { x: area.x + 74, width: area.width - 74 - 34 };
+
+    const slider = ({ key, label: name }: (typeof VOLUMES)[number], y: number): void => {
+      label(area.x, y, name);
+      const groove = scene.add
+        .rectangle(track.x, y, track.width, 5, PALETTE.ink)
+        .setOrigin(0, 0.5)
+        .setStrokeStyle(1, PALETTE.goldDark);
+      const fill = scene.add.rectangle(track.x, y, 1, 3, PALETTE.gold).setOrigin(0, 0.5);
+      const knob = scene.add.rectangle(0, y, KNOB, 15, PALETTE.gold).setStrokeStyle(1, PALETTE.ink);
+      const zone = scene.add
+        .zone(track.x - 8, y - ROW / 2, track.width + 16, ROW)
+        .setOrigin(0)
+        .setInteractive({ useHandCursor: true, draggable: true });
+      card.add([groove, fill, knob, zone]);
+      const amount = label(track.x + track.width + 10, y, "");
+      const draw = (): void => {
+        const value = settings.now[key];
+        fill.width = track.width * value;
+        knob.setX(track.x + track.width * value);
+        amount.setText(`${Math.round(value * 100)}`);
+      };
+      const slide = (pointer: Phaser.Input.Pointer): void => {
+        const along = (pointer.worldX - card.x - track.x) / track.width;
+        settings.set({ [key]: Math.round(Math.min(1, Math.max(0, along)) * 20) / 20 });
+        draw();
+      };
+      zone.on("pointerdown", slide).on("drag", slide);
+      zone.on("pointerup", () => {
+        if (key === "voice") {
+          audio.hush();
+          audio.speak("sound-check");
+        } else if (key === "effects") {
+          audio.play("jackpot", 0.5);
+        }
+      });
+      draw();
+    };
+
+    const flip = ({ key, label: name }: (typeof SWITCHES)[number], y: number): void => {
+      label(area.x, y, name);
+      const plate = scene.add
+        .rectangle(area.x + area.width - 22, y, 44, 17)
+        .setStrokeStyle(1, PALETTE.ink);
+      const word = scene.add.bitmapText(plate.x, y, "label", "").setOrigin(0.5);
+      const zone = scene.add
+        .zone(area.x, y - ROW / 2, area.width, ROW)
+        .setOrigin(0)
+        .setInteractive({ useHandCursor: true });
+      const draw = (): void => {
+        plate.setFillStyle(settings.now[key] ? PALETTE.forest : PALETTE.ink);
+        word.setText(settings.now[key] ? "ON" : "OFF");
+      };
+      zone.on("pointerdown", () => {
+        settings.flip(key);
+        audio.play("ui-press", 0.5);
+        draw();
+      });
+      card.add([plate, word, zone]);
+      draw();
+    };
+
+    VOLUMES.forEach((volume, i) => slider(volume, area.y + 12 + i * ROW));
+    SWITCHES.forEach((entry, i) => flip(entry, area.y + 18 + (VOLUMES.length + i) * ROW));
+    const y = area.y + 30 + (VOLUMES.length + SWITCHES.length) * ROW;
+    const button = scene.add
+      .rectangle(0, y, Math.min(190, area.width), 24, PALETTE.gold)
+      .setStrokeStyle(1, PALETTE.ink)
+      .setInteractive({ useHandCursor: true })
+      .on("pointerup", openSave);
+    card.add([
+      button,
+      scene.add
+        .bitmapText(0, y, "label-plain", "EXPORT OR IMPORT SAVE")
+        .setOrigin(0.5)
+        .setTint(PALETTE.brown),
+    ]);
+  };
+}

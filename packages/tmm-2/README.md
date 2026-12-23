@@ -1,6 +1,8 @@
 # Trump Money Maker 2
 
-A Phaser remake of [Trump Money Maker](https://github.com/SylverStudios/trump-money-maker). This is the vertical slice: click the trust fund, mint bigger money, hire (and fire) the Cabinet and cover the map in tenements.
+A Phaser remake of [Trump Money Maker](https://github.com/SylverStudios/trump-money-maker). Click the trust fund, mint bigger money, hire (and fire) the Cabinet, build on the map, and buy your way from one era of his life to the next.
+
+To add a mechanic, read [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```sh
 pnpm dev           # http://127.0.0.1:5274
@@ -22,11 +24,14 @@ Keys: Space clicks, `M` mints, `1` buys a tenement, and `F`, `R`, `B` and `L` hi
 - `src/economy/player.ts` is a simulated player. Its test fails if the first run gets much faster or slower, or if firing people on time stops being worth it.
 - `src/content/tips.ts` writes every tooltip from the current state, and `src/ui/tips.ts` shows them. A new label needs a `TipSpot` with its bounds and its text. Anything pressable under a label must ask `tips.claims(pointer)` first, so that a tap for an explanation does nothing else.
 - `state.gilded` lists the states that have turned gold; `gildedShare` in `src/economy/territory.ts` reaches 1 at fifty.
+- `src/economy/eras.ts` lists the seven eras and the purchase that ends each. `src/mechanics` holds everything that plugs into them.
+- `src/settings.ts` keeps volumes, shake and reduced motion, apart from the save.
+- `src/layout.ts` places every region of the screen. Add `?regions` to the address to see them.
 - `src/session.ts` connects the economy to the clock and `localStorage`.
 - `src/scenes/game.ts` turns actions into spectacle. The effects are in `src/juice`, the pieces of the screen in `src/ui`.
 - `src/ui/us-map.ts` gives a city its own building only where there is room (`PLOT`). Other cities build in the nearest of those, and a number counts what stands there, so the map holds any number of buildings.
 - `src/display.ts` sets the internal resolution, which is the size of an art pixel.
-- `src/art/art.ts` lists every texture in `public/art` with its frame size, Trump's animations and the shared colours. `src/art/drawn.ts` draws the button rims, toggles and counter edge in code, because they have to meet the pixel grid exactly.
+- `src/art/art.ts` lists every texture in `public/art` with its frame size, Trump's animations and the shared colours. `src/art/drawn.ts` draws the button rims, dock buttons and counter edge in code, because they have to meet the pixel grid exactly.
 - `src/audio/voice.ts` lists what Trump says at each moment and how long he must have been quiet first. Every line is a real recording in `public/audio/voice`, and `sources.json` beside them gives its transcript, event, date and URL; a test fails if a clip and its source ever part ways. To add a line, copy both in and name the clip in `VOICE_LINES`.
 - `src/audio/director.ts` plays everything. He never talks over himself, and music and effects drop while he speaks.
 - `src/content/news.ts` runs Trump's own quotes on the ticker, from `public/content/news-bank.json`. The bank holds 585 real quotes and headlines tagged by era and topic; the headlines and co-written lines are not shown for now. Everything in it is sourced. An entry's `note` is our commentary, never a quote. An excerpt whose cut end is unknown stays off the ticker until `CUT_AT_END` or its text says where the ellipsis goes.

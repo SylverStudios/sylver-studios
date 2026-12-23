@@ -3,16 +3,20 @@ import {
   advance,
   buyProperty,
   click,
+  closeEra,
   createGame,
   fire,
   hire,
+  restart,
   upgradeMint,
 } from "./economy/economy.ts";
 import type { GameState } from "./economy/economy.ts";
-import { catchUp, deserialize, serialize } from "./economy/save.ts";
+import { catchUp, deserialize, pack, serialize, unpack } from "./economy/save.ts";
 import type { OfflineReport } from "./economy/save.ts";
 
 const SAVE_KEY = "tmm2.save";
+/** Where a save goes when this version cannot read it, rather than being written over. */
+const UNREADABLE_KEY = "tmm2.save.unreadable";
 const AUTOSAVE_MS = 5000;
 /** A gap this long between ticks means the tab slept, so nobody turns or flips in it. */
 const ASLEEP_MS = 2000;
@@ -27,9 +31,13 @@ export class Session {
   private lastSave = Date.now();
 
   load(): OfflineReport | null {
-    const saved = deserialize(localStorage.getItem(SAVE_KEY));
+    const raw = localStorage.getItem(SAVE_KEY);
+    const saved = deserialize(raw);
     this.lastTick = Date.now();
     if (!saved) {
+      if (raw) {
+        localStorage.setItem(UNREADABLE_KEY, raw);
+      }
       return null;
     }
     this.returning = true;
@@ -66,6 +74,33 @@ export class Session {
     } catch (error) {
       console.error("Could not save the game", error);
     }
+  }
+
+  export(): string {
+    return pack(serialize(this.state, Date.now()));
+  }
+
+  /** Swaps the save for an exported one, which `load` then reads. False if it is not one. */
+  import(code: string): boolean {
+    const raw = unpack(code);
+    if (!raw) {
+      return false;
+    }
+    localStorage.setItem(SAVE_KEY, raw);
+    return true;
+  }
+
+  /** Makes a purchase or any other change. False when it bounced. */
+  act(change: (state: GameState) => GameState | null): boolean {
+    return this.commit(change(this.state));
+  }
+
+  restart(): void {
+    this.act(restart);
+  }
+
+  closeEra(): boolean {
+    return this.act(closeEra);
   }
 
   click(): void {

@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import { PEOPLE } from "../economy/cabinet.ts";
+import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 
 /** Generated art in public/art, at art-pixel size. Sheets list their frame size. */
 const IMAGES = [
@@ -68,10 +69,12 @@ export const PALETTE = {
 };
 
 export function preloadArt(scene: Phaser.Scene): void {
-  for (const key of IMAGES) {
+  const own = MECHANIC_ASSETS.flatMap(({ images = [] }) => images);
+  for (const key of [...IMAGES, ...own]) {
     scene.load.image(key, `art/${key}.png`);
   }
-  for (const [key, size] of Object.entries(SHEETS)) {
+  const sheets = MECHANIC_ASSETS.flatMap(({ sheets = {} }) => Object.entries(sheets));
+  for (const [key, size] of [...Object.entries(SHEETS), ...sheets]) {
     scene.load.spritesheet(key, `art/${key}.png`, size);
   }
   for (const { id } of PEOPLE) {

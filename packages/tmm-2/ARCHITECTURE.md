@@ -1,0 +1,88 @@
+# How the game fits together
+
+Two halves. `src/economy` is the whole game as plain data and pure functions, with no Phaser. The rest shows it. A `GameState` goes in, a new one comes out, and `null` means the check bounced.
+
+A run is seven eras (`src/economy/eras.ts`). Each ends when its signature purchase is bought (`closeEra`), and most things name the era they open in.
+
+## Adding a mechanic
+
+A mechanic is a folder in `src/mechanics`. The folders are found on their own, so you should not have to edit a shared file. The folder's name is the mechanic's id.
+
+| File            | What it holds                                                             |
+| --------------- | ------------------------------------------------------------------------- |
+| `model.ts`      | Its rules. The default export is `defineMechanic(slot, hooks)`. Required. |
+| `model.test.ts` | Tests of those rules                                                      |
+| `view.ts`       | What it looks like. The default export is a `MakeView`.                   |
+| `assets.ts`     | Its files. The default export is a `MechanicAssets`.                      |
+
+`src/mechanics/statistics` is a small real one. `src/economy/mechanics.test.ts` has a made-up one, the Diet Coke button, that uses every hook.
+
+### Rules: `model.ts`
+
+```ts
+export const cans = defineSlot("diet-coke", { fizz: 0 }, object({ fizz: number() }));
+
+export default defineMechanic(cans, {
+  unlock: "casinos",
+  react: (state, { type }) =>
+    type === "click" ? cans.put(state, { fizz: cans.of(state).fizz + 1 }) : state,
+});
+```
+
+- **State and saving.** `slot.of(state)` reads your slice and `slot.put(state, patch)` changes it. It is saved for you, and checked against the schema on loading. A slice that does not fit starts over alone. Give a field you add later a default with `optional(...)`, or old saves lose the slice.
+- **Income.** `income` is a stream of your own. `modifiers` multiply other income for as long as you return them. For a timed boost, call `addEffect(state, { id, target, multiplier, secondsLeft })`. A target is `click`, `withdrawal`, `property`, `all`, one property's id or one mechanic's id.
+- **Time.** `advance` runs as time passes. When `watching` is false the game is closed or behind a card, so do nothing the player should have seen. If your income changes by itself, `nextChange` says in how many seconds, and no step runs past it.
+- **Events.** `react` hears clicks, purchases, hires, firings, flips and new eras. To tell other mechanics something, use `emit(state, { type: "mechanic", from, what, amount })`. That is how posting should raise Heat.
+- **Money.** `earn` and `spend` are the only ways to move it. `spend` returns null when it bounces.
+- **The map.** `gild(state, "Alaska")` turns states gold.
+- **Bankruptcy.** `keep` returns what survives `restart`. Without it, nothing does.
+- **Pacing.** `purchases` lists what you sell and `autoplay` does what a sensible player would. The simulated player in `player.ts` uses both, so the pacing tests include your mechanic.
+
+Nothing here runs before the `unlock` era.
+
+### Looks: `view.ts`
+
+```ts
+const view: MakeView = (stage) => {
+  const can = stage.scene.add.image(0, 0, "diet-coke/can").setDepth(DEPTH.hud);
+  return {
+    place: ({ phone }) => can.setPosition(phone.x, phone.y),
+    update: (_, before) => {
+      /* compare `before` with stage.state */
+    },
+  };
+};
+export default view;
+```
+
+It runs once, when its era begins or a later save loads, so it never has to hide while locked. `stage` holds the shared pieces: `audio`, `juice`, `banner`, `tips`, `shop`, `overlays`, `map`, `trump`, `settings`. Change the game with `stage.act((state) => ...)`, which saves and returns false when it bounced.
+
+- **Regions** are in `src/layout.ts`: `phone` beside Trump, `era` and `heat` above the map, `tabs` and `shop` on the right, `dock` and `bankruptcy` at the bottom left. `layout.test.ts` keeps them apart at eight screen sizes. Open the game with `?regions` to see them drawn.
+- **Selling things.** `stage.shop.add({ tab, order, face, buy, ... })` puts a button in `build`, `upgrades` or `grifts`. `face` returns null to keep it off the shelf. The shop handles pages, its `key`, holding a button down and the green dot on a tab with something affordable.
+- **Overlays.** `stage.overlays.fill("achievements", page)` says what a card holds. The game counts as unwatched while one is open.
+- **Tooltips.** Every compact label needs one: `stage.tips.add({ bounds, tip })`. Anything pressable under a label must ask `tips.claims(pointer)` first.
+- **Settings.** `juice` already respects shake and reduced motion. For movement of your own, check `stage.settings.reducedMotion`.
+- **Depths** are in `DEPTH` in `src/juice/juice.ts`.
+
+### Files: `assets.ts`
+
+Every key starts with the mechanic's id: `diet-coke/can` is `public/art/diet-coke/can.png`, and `diet-coke/hiss` is `public/audio/diet-coke/hiss.mp3`. Play it with `audio.play("diet-coke/hiss")`.
+
+For his voice, list moments under `voice`, put clips in `public/audio/voice`, and account for them in a `sources-<mechanic>.json` beside them. Then call `audio.speak("diet-coke/refreshed")`.
+
+## Music
+
+`src/audio/music.ts` names two tracks for each era, one for working and one for idling. Add the files to `public/audio` and change the names there. Tracks load when their era comes and fade in.
+
+## Saves
+
+`src/economy/save.ts` reads and checks the save. A new field in the core state needs a default in the schema. If a saved field changes meaning, raise `SAVE_VERSION` and add a step to `MIGRATIONS`. A save that cannot be read is moved to `tmm2.save.unreadable`, not written over.
+
+Settings belong to the browser and are in `src/settings.ts`.
+
+## Before a pull request
+
+```sh
+pnpm check && pnpm test && pnpm test:browser   # here
+pnpm ready                                     # at the root: format and lint
+```

@@ -4,6 +4,7 @@ import {
   finite,
   gtValue,
   literal,
+  looseObject,
   minValue,
   nullable,
   number,
@@ -17,13 +18,34 @@ import {
   string,
   transform,
 } from "valibot";
+import type { InferOutput } from "valibot";
 import { DENOMINATIONS, OFFLINE_CAP_SECONDS } from "./balance.ts";
 import { PEOPLE, SEATS } from "./cabinet.ts";
 import { advance } from "./economy.ts";
 import type { GameState } from "./economy.ts";
+import { eraIndex, ERAS, FIRST_ERA } from "./eras.ts";
+import type { EraId } from "./eras.ts";
+import { mechanics } from "./mechanics.ts";
 import { isState } from "./territory.ts";
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
+
+const versioned = looseObject({ version: number(), state: optional(looseObject({}), {}) });
+type OldSave = InferOutput<typeof versioned>;
+
+/**
+ * How to read each old version as the next one. A new field needs no entry here, only a default in
+ * the schema below. Raise `SAVE_VERSION` and add one when the meaning of a saved field changes.
+ */
+const MIGRATIONS = new Map<number, (save: OldSave) => OldSave["state"]>([
+  // Before there were eras, everybody was a trust-fund kid.
+  [2, ({ state }) => ({ ...state, era: FIRST_ERA, seconds: 0, eraStarts: [0] })],
+]);
+
+function migrate(save: OldSave): OldSave {
+  const step = MIGRATIONS.get(save.version);
+  return step ? migrate({ ...save, version: save.version + 1, state: step(save) }) : save;
+}
 
 interface SaveFile {
   version: number;
@@ -54,7 +76,7 @@ const count = pipe(
 
 const effectSchema = object({
   id: string(),
-  target: picklist(["click", "withdrawal", "property", "all", "tenement"]),
+  target: string(),
   multiplier: pipe(number(), finite(), minValue(0)),
   secondsLeft: nullable(pipe(number(), finite(), gtValue(0))),
 });
@@ -96,6 +118,28 @@ const gildedSchema = pipe(
   transform((names) => [...new Set(names)].filter(isState)),
 );
 
+const eraSchema = fallback(picklist(ERAS.map(({ id }) => id)), FIRST_ERA);
+
+/** One start per era so far, so that a run can always say how long each took. */
+function startsFor(era: EraId, saved: ReadonlyArray<number>, seconds: number): Array<number> {
+  return Array.from({ length: eraIndex(era) + 1 }, (_, i) =>
+    i === 0 ? 0 : Math.min(saved[i] ?? seconds, seconds),
+  );
+}
+
+const savedSlices = record(string(), looseObject({}));
+type SavedSlices = InferOutput<typeof savedSlices>;
+
+/** Hands each mechanic its own slice to check. One that does not fit starts over on its own. */
+function slicesFor(saved: SavedSlices): GameState["mechanics"] {
+  return Object.fromEntries(
+    mechanics().flatMap(({ slot }) => {
+      const slice = slot.id in saved ? safeParse(slot.schema, saved[slot.id]) : null;
+      return slice?.success ? [[slot.id, slice.output]] : [];
+    }),
+  );
+}
+
 /** Every field has a default, so a save from before a mechanic existed still loads. */
 const saveSchema = object({
   version: literal(SAVE_VERSION),
@@ -114,16 +158,41 @@ const saveSchema = object({
       gilded: optional(fallback(gildedSchema, []), []),
       properties: optional(object({ tenement: optional(propertySchema, {}) }), {}),
       effects: optional(fallback(array(effectSchema), []), []),
+      era: optional(eraSchema, FIRST_ERA),
+      seconds: optional(amount, 0),
+      eraStarts: optional(fallback(array(amount), []), []),
+      mechanics: optional(fallback(savedSlices, {}), {}),
     }),
-    transform((state) => ({ ...state, seats: seatsFor(state.cabinet, state.seats) })),
+    transform((state) => ({
+      ...state,
+      seats: seatsFor(state.cabinet, state.seats),
+      eraStarts: startsFor(state.era, state.eraStarts, state.seconds),
+      mechanics: slicesFor(state.mechanics),
+    })),
   ),
 });
 
-const jsonSave = pipe(string(), parseJson(), saveSchema);
+const jsonSave = pipe(string(), parseJson(), versioned, transform(migrate), saveSchema);
 
 export function deserialize(raw: string | null): LoadedGame | null {
   const save = safeParse(jsonSave, raw);
   return save.success ? { state: save.output.state, savedAt: save.output.savedAt } : null;
+}
+
+/** A save as one line of letters and digits, for moving to another browser. */
+export function pack(raw: string): string {
+  return btoa(String.fromCodePoint(...new TextEncoder().encode(raw)));
+}
+
+/** Null when it is not a save this version can read. */
+export function unpack(code: string): string | null {
+  try {
+    const bytes = Uint8Array.from(atob(code.trim()), (letter) => letter.codePointAt(0)!);
+    const raw = new TextDecoder().decode(bytes);
+    return deserialize(raw) ? raw : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Income for time away. Nobody turns or flips behind your back, and anyone who already had turned waits for you. */

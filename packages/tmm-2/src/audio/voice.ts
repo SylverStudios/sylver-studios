@@ -1,4 +1,6 @@
-interface Lines {
+import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
+
+export interface Lines {
   /** Names of recordings in public/audio/voice, which sources.json there accounts for. */
   clips: ReadonlyArray<string>;
   /** How long he must have been silent before this is worth saying. */
@@ -48,6 +50,7 @@ export const VOICE_LINES = {
     inOrder: true,
     interrupts: true,
   },
+  "sound-check": { clips: ["im-really-rich"], quietMs: 0 },
   "good-riddance": { clips: ["hell-out-of-here", "showboat"], quietMs: 0, inOrder: true },
   "farewell-dad": { clips: ["own-money"], quietMs: 0 },
   "farewell-self": { clips: ["smart-person"], quietMs: 0 },
@@ -58,10 +61,16 @@ export const VOICE_LINES = {
     inOrder: true,
   },
 } satisfies Record<string, Lines>;
-export type VoiceMoment = keyof typeof VOICE_LINES;
+/** Moments the game itself knows, and any that a mechanic brings, as "<mechanic>/<moment>". */
+export type VoiceMoment = keyof typeof VOICE_LINES | `${string}/${string}`;
+
+const ALL_LINES = new Map<string, Lines>([
+  ...Object.entries(VOICE_LINES),
+  ...MECHANIC_ASSETS.flatMap(({ voice }) => Object.entries(voice ?? {})),
+]);
 
 export const VOICE_CLIPS: ReadonlySet<string> = new Set(
-  Object.values(VOICE_LINES).flatMap(({ clips }) => clips),
+  [...ALL_LINES.values()].flatMap(({ clips }) => clips),
 );
 
 /** Decides whether he speaks, so that he punctuates the game instead of narrating it. */
@@ -76,7 +85,11 @@ export class Voice {
 
   /** The clip to play now, or null to hold his tongue. */
   pick(moment: VoiceMoment, now: number, talking: boolean): string | null {
-    const { clips, quietMs, chance = 1, inOrder, interrupts }: Lines = VOICE_LINES[moment];
+    const lines = ALL_LINES.get(moment);
+    if (!lines) {
+      throw new Error(`Nothing to say for ${moment}`);
+    }
+    const { clips, quietMs, chance = 1, inOrder, interrupts } = lines;
     if (talking && !interrupts) {
       return null;
     }

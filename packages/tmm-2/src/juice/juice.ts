@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { FONT_SIZE } from "../art/art.ts";
 import type { FontKey } from "../art/art.ts";
+import type { Settings } from "../settings.ts";
 
 export const DEPTH = {
   backdrop: 0,
@@ -63,13 +64,14 @@ export class Juice {
   private readonly spare: Array<Phaser.GameObjects.Image> = [];
   private readonly spareWords: Array<Phaser.GameObjects.BitmapText> = [];
   private readonly flashRect: Phaser.GameObjects.Rectangle;
-  private readonly calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  private readonly settings: Readonly<Settings>;
   private trauma = 0;
   private frozenMs = 0;
   private time = 0;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, settings: Readonly<Settings>) {
     this.scene = scene;
+    this.settings = settings;
     this.flashRect = scene.add
       .rectangle(0, 0, 10, 10, 0xff_ff_ff)
       .setOrigin(0)
@@ -82,13 +84,16 @@ export class Juice {
   }
 
   shake(amount: number): void {
-    if (!this.calm) {
+    if (this.settings.shake) {
       this.trauma = Math.min(1, Math.max(this.trauma, amount));
     }
   }
 
   /** Stops the picture dead for a beat so the hit lands. The economy keeps running. */
   hitPause(ms: number): void {
+    if (this.settings.reducedMotion) {
+      return;
+    }
     this.frozenMs = Math.max(this.frozenMs, ms);
     this.scene.tweens.timeScale = 0;
     this.scene.anims.globalTimeScale = 0;
@@ -100,7 +105,7 @@ export class Juice {
       .setPosition(-40, -40)
       .setSize(this.scene.scale.width + 80, this.scene.scale.height + 80)
       .setFillStyle(colour)
-      .setAlpha(this.calm ? alpha * 0.3 : alpha);
+      .setAlpha(this.settings.reducedMotion ? alpha * 0.3 : alpha);
     this.scene.tweens.add({
       targets: this.flashRect,
       alpha: 0,

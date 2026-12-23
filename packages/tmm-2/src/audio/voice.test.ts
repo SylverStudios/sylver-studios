@@ -6,9 +6,14 @@ const FOLDER = new URL("../../public/audio/voice/", import.meta.url);
 
 test("every line has a recording, and every recording has a source", () => {
   const files = readdirSync(FOLDER).filter((file) => file.endsWith(".mp3"));
-  const { clips }: { clips: Array<Record<string, string>> } = JSON.parse(
-    readFileSync(new URL("sources.json", FOLDER), "utf8"),
-  );
+  const clips = readdirSync(FOLDER)
+    .filter((file) => /^sources.*\.json$/.test(file))
+    .flatMap((file) => {
+      const list: { clips: Array<Record<string, string>> } = JSON.parse(
+        readFileSync(new URL(file, FOLDER), "utf8"),
+      );
+      return list.clips;
+    });
   const wanted = new Set([...VOICE_CLIPS].map((clip) => `${clip}.mp3`));
   expect(new Set(files)).toEqual(wanted);
   expect(new Set(clips.map(({ file }) => file))).toEqual(wanted);
