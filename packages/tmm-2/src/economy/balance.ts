@@ -6,6 +6,10 @@ export interface Denomination {
   value: number;
   price: number;
   kind: "coin" | "bill";
+  /** Open from the start, unless given. */
+  opens?: EraId;
+  /** What the banner says when it is minted, if not what a click now pays. */
+  note?: string;
 }
 
 export type PropertyId =
@@ -48,6 +52,24 @@ export const DENOMINATIONS: ReadonlyArray<Denomination> = [
   { id: "twenty", name: "$20 bill", value: 20, price: 3799.99, kind: "bill" },
   { id: "fifty", name: "$50 bill", value: 50, price: 27_000, kind: "bill" },
   { id: "hundred", name: "$100 bill", value: 100, price: 70_000, kind: "bill" },
+  {
+    id: "trump-dollar",
+    name: "Trump $1",
+    value: 1,
+    price: 3e19,
+    kind: "coin",
+    opens: "golden-age",
+    note: "WORTH $1. THE MINT CHARGES $61 FOR 25.",
+  },
+  {
+    id: "two-fifty",
+    name: "$250 bill",
+    value: 250,
+    price: 9e20,
+    kind: "bill",
+    opens: "golden-age",
+    note: "THE TREASURY PREPARED IT. CONGRESS WENT HOME.",
+  },
 ];
 
 /** Three steps each, named in src/content/properties.json for things that happened. */

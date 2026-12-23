@@ -131,6 +131,11 @@ export class ShopButton {
     }
   }
 
+  /** Changes what it is made of. */
+  dress(stone: string): void {
+    this.stone.setTexture(stone);
+  }
+
   get ready(): boolean {
     return this.affordable === true;
   }

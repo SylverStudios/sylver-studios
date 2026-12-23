@@ -23,7 +23,7 @@ import { DENOMINATIONS, OFFLINE_CAP_SECONDS, UPGRADES } from "./balance.ts";
 import { PEOPLE, SEATS } from "./cabinet.ts";
 import { advance, mapProperties } from "./economy.ts";
 import type { GameState } from "./economy.ts";
-import { eraIndex, ERAS, FIRST_ERA } from "./eras.ts";
+import { eraIndex, ERAS, FIRST_ERA, reached } from "./eras.ts";
 import type { EraId } from "./eras.ts";
 import { mechanics, openMechanics } from "./mechanics.ts";
 import { isState } from "./territory.ts";
@@ -134,6 +134,10 @@ function startsFor(era: EraId, saved: ReadonlyArray<number>, seconds: number): A
   );
 }
 
+/** The best money there is by an era. */
+const tiersBy = (era: EraId): number =>
+  DENOMINATIONS.filter(({ opens }) => !opens || reached(era, opens)).length - 1;
+
 const savedSlices = record(string(), looseObject({}));
 type SavedSlices = InferOutput<typeof savedSlices>;
 
@@ -156,10 +160,7 @@ const saveSchema = object({
       cash: optional(amount, 0),
       lifetimeEarned: optional(amount, 0),
       clicks: optional(count, 0),
-      mintTier: pipe(
-        optional(count, 0),
-        transform((tier) => Math.min(tier, DENOMINATIONS.length - 1)),
-      ),
+      mintTier: optional(count, 0),
       cabinet: optional(fallback(cabinetSchema, {}), {}),
       seats: optional(fallback(optional(seatsSchema), undefined)),
       gilded: optional(fallback(gildedSchema, []), []),
@@ -172,6 +173,7 @@ const saveSchema = object({
     }),
     transform((state) => ({
       ...state,
+      mintTier: Math.min(state.mintTier, tiersBy(state.era)),
       seats: seatsFor(state.cabinet, state.seats),
       eraStarts: startsFor(state.era, state.eraStarts, state.seconds),
       mechanics: slicesFor(state.mechanics),

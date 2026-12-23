@@ -182,7 +182,11 @@ export class GameScene extends Phaser.Scene {
 
   private stage(): Stage {
     const { session, cash } = this;
+    const started = (): boolean => this.started;
     return {
+      get started() {
+        return started();
+      },
       scene: this,
       audio: this.audio,
       juice: this.juice,
@@ -631,7 +635,10 @@ export class GameScene extends Phaser.Scene {
     this.juice.burst(x, y, { frame: tier, count: 36, power: 1.5, spread: 2.4 });
     this.juice.rain([tier], 60);
     this.trump.cheer(2200);
-    this.banner.show(face.name.toUpperCase(), `EVERY CLICK NOW PAYS ${shortMoney(face.value)}`);
+    this.banner.show(
+      face.name.toUpperCase(),
+      face.note ?? `EVERY CLICK NOW PAYS ${shortMoney(face.value)}`,
+    );
     if (face.kind === "bill") {
       this.audio.play("crowd-cheer", 0.7);
     }

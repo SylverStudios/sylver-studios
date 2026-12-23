@@ -73,6 +73,7 @@ export class Shop {
   private perPage = 1;
   private state: GameState;
   private shelfKey = "";
+  private stone = "marble";
 
   constructor(scene: Phaser.Scene, audio: AudioDirector, tips: Tips, state: GameState) {
     this.scene = scene;
@@ -140,6 +141,14 @@ export class Shop {
     this.items.sort((a, b) => a.item.order - b.item.order);
     this.shelfKey = "";
     return button;
+  }
+
+  /** Changes what every button is made of. */
+  dress(stone: string): void {
+    if (stone !== this.stone) {
+      this.stone = stone;
+      this.items.forEach(({ button }) => button.dress(stone));
+    }
   }
 
   place(tabs: Rect, shop: Rect): void {
