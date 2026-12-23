@@ -650,7 +650,7 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   await context.close();
 });
 
-test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 }, async () => {
+test("he speaks one line at a time, fetching only his era's", { timeout: 120_000 }, async () => {
   const { page, errors, context } = await open({ width: 1280, height: 720 });
   await page.addInitScript(() => {
     window.said = [];
@@ -694,12 +694,22 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 90_000 
   await page.reload();
   await page.waitForFunction(() => document.body.dataset.ready === "true");
   await page.keyboard.press("Enter");
-  // On a slow machine these clicks come too slowly to excite him, but a bounced check always annoys him.
-  for (let i = 0; i < 400; i++) {
+  // A browser that is slow to draw puts keys before downloads, so each press waits for the one before
+  // to be drawn. That may be too slow to excite him, but a bounced check always annoys him.
+  let said = [];
+  const until = Date.now() + 60_000;
+  for (let i = 0; Date.now() < until && (said.length < 4 || fetched.size <= 20); i++) {
     await page.keyboard.press(i % 25 === 24 ? "m" : "Space");
     await page.waitForTimeout(60);
+    said = await page.evaluate(
+      () =>
+        new Promise((done) => {
+          requestAnimationFrame(() => {
+            setTimeout(() => done(window.said));
+          });
+        }),
+    );
   }
-  const said = await page.evaluate(() => window.said);
   assert.ok(said.length >= 2, `he spoke ${said.length} times`);
   for (let i = 1; i < said.length; i++) {
     const { to } = said[i - 1];
