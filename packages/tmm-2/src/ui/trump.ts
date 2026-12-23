@@ -7,6 +7,8 @@ import type { Rect } from "../layout.ts";
 
 /** He is cut off at the waist, so he stands behind the ledge deep enough to hop. */
 const SUNK = 12;
+/** With nothing to do, he finds something. */
+const FIDGET = { least: 3500, most: 9000 };
 
 type Pose = keyof typeof TRUMP_FRAMES;
 
@@ -23,6 +25,9 @@ export class Trump {
   private readonly hop = new Spring(0, 460, 18);
   private sheet: "trump" | "trump-small" = "trump";
   private feet = { x: 0, y: 0 };
+  /** How far below his mark he is, while he makes an entrance. */
+  private readonly below = new Spring(0, 120, 11);
+  private fidgetMs = FIDGET.least;
   private time = 0;
   private cheerMs = 0;
   private shoutMs = 0;
@@ -64,6 +69,33 @@ export class Trump {
 
   get handPoint(): Point {
     return { x: this.feet.x, y: this.feet.y - this.sprite.height * 0.6 };
+  }
+
+  /** The knot of his tie. */
+  get chest(): Point {
+    return { x: this.feet.x, y: this.feet.y - this.sprite.height * 0.47 };
+  }
+
+  /** Comes up from under the counter like a man on a stage lift. */
+  enter(calm: boolean): void {
+    if (!calm) {
+      this.below.value = this.sprite.height * 0.9;
+    }
+    this.cheer(1600);
+  }
+
+  /** A shrug, a sway, a word to nobody. */
+  private fidget(): void {
+    const mood = Math.random();
+    if (mood < 0.4) {
+      this.lean.kick(Math.random() < 0.5 ? 0.9 : -0.9);
+    } else if (mood < 0.75) {
+      this.squash.kick(-1.6);
+      this.pose("grab", true);
+    } else {
+      this.hop.kick(-110);
+      this.squash.kick(1.6);
+    }
   }
 
   place(rect: Rect): void {
@@ -129,11 +161,19 @@ export class Trump {
     ) {
       this.pose("idle");
     }
+    const busy = this.excitement > 0 || this.cheerMs + this.shoutMs + this.talkMs > 0;
+    this.fidgetMs -= deltaMs;
+    if (busy || this.fidgetMs <= 0) {
+      if (!busy && !calm) {
+        this.fidget();
+      }
+      this.fidgetMs = FIDGET.least + Math.random() * (FIDGET.most - FIDGET.least);
+    }
     const breath = Math.sin(this.time * 0.0032) * 0.012;
     const squash = Phaser.Math.Clamp(this.squash.update(deltaMs) + breath, -0.3, 0.3);
     const lift = Math.min(0, this.hop.update(deltaMs));
     this.sprite
-      .setPosition(this.feet.x, this.feet.y + lift)
+      .setPosition(this.feet.x, this.feet.y + lift + Math.max(0, this.below.update(deltaMs)))
       .setScale(1 - squash * 0.8, 1 + squash)
       .setRotation(this.lean.update(deltaMs) * 0.5);
     const glow = Math.max(this.excitement, this.cheerMs > 0 ? 0.8 : 0);

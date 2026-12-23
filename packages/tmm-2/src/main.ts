@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { fitView } from "./display.ts";
+import { pine } from "./loading.ts";
 import { GameScene } from "./scenes/game.ts";
 
 const measure = () => fitView(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
@@ -24,3 +25,4 @@ const refit = (): void => {
 };
 window.addEventListener("resize", refit);
 window.addEventListener("orientationchange", refit);
+pine();

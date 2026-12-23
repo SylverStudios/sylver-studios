@@ -46,6 +46,8 @@ interface Shelved {
 
 const GAP = 3;
 const ROW = { least: 49, most: 58 };
+/** Where there is little room, a shorter button beats another page to turn. */
+const CROWDED = { below: 200, least: 34 };
 const PAGER = 16;
 
 /** Everything for sale, one tab at a time and one page at a time. */
@@ -212,6 +214,34 @@ export class Shop {
     }
   }
 
+  /** Whether anything in a tab can be bought now. */
+  offers(tab: TabId): boolean {
+    return this.items.some(
+      ({ item, onShelf, button }) => onShelf && item.tab === tab && button.ready,
+    );
+  }
+
+  /** Where to press next to get at something: its button, its page or its tab. */
+  way(tab: TabId, icon: string | null): { at: Rect; to: "button" | "page" | "tab" } | null {
+    if (tab !== this.open) {
+      return { at: this.tabs.find(({ id }) => id === tab)!.plate.getBounds(), to: "tab" };
+    }
+    const shelf = this.items.filter(({ item, onShelf }) => onShelf && item.tab === tab);
+    const found = shelf.findIndex(({ item, button }) =>
+      icon === null ? button.ready : item.icon === icon,
+    );
+    if (found < 0) {
+      return null;
+    }
+    const { button } = shelf[found]!;
+    return button.visible
+      ? { at: button.area, to: "button" }
+      : {
+          at: this.turners[Math.floor(found / this.perPage) < this.page ? 0 : 1]!.zone.getBounds(),
+          to: "page",
+        };
+  }
+
   /** Presses whatever is for sale under a key, whichever tab it is in. */
   key(key: string, repeat: boolean): boolean {
     const entry = this.items.find(
@@ -248,8 +278,8 @@ export class Shop {
 
   private arrange(shelf: ReadonlyArray<Shelved>): void {
     const { x, y, width, height } = this.area;
-    const fits = (room: number): number =>
-      Math.max(1, Math.floor((room + GAP) / (ROW.least + GAP)));
+    const least = height < CROWDED.below ? CROWDED.least : ROW.least;
+    const fits = (room: number): number => Math.max(1, Math.floor((room + GAP) / (least + GAP)));
     const paged = shelf.length > fits(height);
     const room = paged ? height - PAGER : height;
     this.perPage = fits(room);

@@ -6,6 +6,8 @@ import { readBank, trumpQuotes } from "../content/news.ts";
 import { FACTS, FIRSTS, TENEMENT_MILESTONES, TRANSITIONS } from "../content/story.ts";
 import type { Milestone } from "../content/story.ts";
 import { TIPS } from "../content/tips.ts";
+import { nudge } from "../content/guide.ts";
+import type { Nudge } from "../content/guide.ts";
 import { DENOMINATIONS, PROPERTIES } from "../economy/balance.ts";
 import type { PropertyId } from "../economy/balance.ts";
 import { calledBy, PEOPLE, person } from "../economy/cabinet.ts";
@@ -31,6 +33,7 @@ import type { OfflineReport } from "../economy/save.ts";
 import { DEPTH, Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { layout } from "../layout.ts";
+import { doneLoading, showProgress } from "../loading.ts";
 import { SettingsStore } from "../settings.ts";
 import { showRegions } from "../stage/region-guide.ts";
 import type { Stage } from "../stage/stage.ts";
@@ -46,6 +49,8 @@ import type { DockButton } from "../ui/dock.ts";
 import { EraBar } from "../ui/era-bar.ts";
 import { Exits } from "../ui/exits.ts";
 import { Floor } from "../ui/floor.ts";
+import { above, below, beside, Guide } from "../ui/guide.ts";
+import type { Spot } from "../ui/guide.ts";
 import { Letter } from "../ui/letter.ts";
 import { Overlays } from "../ui/overlays.ts";
 import type { OverlayId } from "../ui/overlays.ts";
@@ -60,6 +65,7 @@ import { Trump } from "../ui/trump.ts";
 import { UsMap } from "../ui/us-map.ts";
 import { Verdict } from "../ui/verdict.ts";
 
+const VERB = matchMedia("(hover: none)").matches ? "TAP" : "CLICK";
 const IDLE_MS = 25_000;
 /** You hear of a property once you have earned this share of what it costs. */
 const HEARSAY = 0.4;
@@ -93,6 +99,7 @@ export class GameScene extends Phaser.Scene {
   private exits!: Exits;
   private sendOff!: SendOff;
   private curtain!: Curtain;
+  private guide!: Guide;
   private tips!: Tips;
   private mintButton!: ShopButton;
   private shop!: Shop;
@@ -117,6 +124,7 @@ export class GameScene extends Phaser.Scene {
     if (this.textures.exists("marble")) {
       return;
     }
+    this.load.on(Phaser.Loader.Events.PROGRESS, showProgress);
     preloadArt(this);
     this.load.json("news-bank", "content/news-bank.json");
     AudioDirector.preload(this);
@@ -191,7 +199,12 @@ export class GameScene extends Phaser.Scene {
       this.audio.play("cabinet/sendoff", 0.9);
       this.time.delayedCall(700, () => this.audio.speak(def.farewell));
     };
-    this.letter = new Letter(this);
+    this.letter = new Letter(this, () => this.settings.now.reducedMotion);
+    this.letter.onStamp = () => {
+      this.audio.play("build-thud", 0.8);
+      this.juice.shake(0.5);
+    };
+    this.guide = new Guide(this, () => this.settings.now.reducedMotion);
     this.curtain = new Curtain(this, this.settings.now);
     this.eraBar = new EraBar(this, this.tips, this.session.state);
     this.overlays = new Overlays(this, this.audio);
@@ -209,6 +222,7 @@ export class GameScene extends Phaser.Scene {
     this.listen();
     this.greet(offline);
     document.body.dataset.ready = "true";
+    doneLoading();
   }
 
   /** Listens to the window for as long as this scene runs. */
@@ -304,11 +318,40 @@ export class GameScene extends Phaser.Scene {
     if (!this.started) {
       return;
     }
+    this.pointOut(delta);
     this.cabinet.update(delta);
     this.collectRent(
       delta,
       Object.values(income.properties).reduce((sum, each) => sum + each, 0),
     );
+  }
+
+  /** Shows somebody new what to press next. */
+  private pointOut(delta: number): void {
+    const next = this.covered
+      ? null
+      : nudge(this.session.state, this.shop.offers("upgrades"), VERB);
+    this.guide.update(delta, next, next && this.spot(next));
+  }
+
+  private spot({ at }: Nudge): Spot | null {
+    if (at === "him") {
+      return { ...this.trump.chest, way: "up" };
+    }
+    if (at === "fred") {
+      const seat = this.cabinet.offer("fred-trump");
+      return seat && above(seat);
+    }
+    const way =
+      at === "upgrades"
+        ? this.shop.way("upgrades", null)
+        : this.shop.way(
+            "build",
+            { tenement: shopArt("tenement"), mint: "mint", signature: "seal" }[at],
+          );
+    // On a phone he stands where the arrow would.
+    const upright = this.scale.height > this.scale.width;
+    return way && (way.to === "tab" || upright ? below(way.at) : beside(way.at));
   }
 
   /** Nothing is read behind a card, and nothing is left lying under a curtain or the ending. */
@@ -617,7 +660,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private greet(offline: OfflineReport | null): void {
+    const staged = !this.session.returning;
     const begin = (): void => {
+      if (staged) {
+        this.curtain.raise(() => this.trump.enter(this.settings.now.reducedMotion));
+        this.audio.play("whoosh", 0.7);
+        this.audio.play("crowd-cheer", 0.5);
+        this.audio.play("fanfare", 0.5);
+      }
       this.started = true;
       this.sinceClick = 0;
       this.audio.startMusic();
@@ -630,15 +680,19 @@ export class GameScene extends Phaser.Scene {
       this.showOffline(offline, begin);
       return;
     }
+    if (staged) {
+      this.curtain.drop();
+    }
     this.letter.show(
       {
+        staged,
         title: "",
         amount: this.session.returning ? money(this.session.state.cash) : "$413,000,000",
         body: this.session.returning
           ? "Right where you left it. The accountants checked."
           : (this.views.greeting() ??
-            "You are Donald Trump. Father has left you a trust fund. Click it until money comes out."),
-        action: this.session.returning ? "BACK TO WORK" : "TAP TO INHERIT",
+            `You are Donald Trump. Father has left you a trust fund. ${VERB === "TAP" ? "Tap" : "Click"} it until money comes out.`),
+        action: this.session.returning ? "BACK TO WORK" : `${VERB} TO INHERIT`,
       },
       begin,
     );
@@ -672,6 +726,7 @@ export class GameScene extends Phaser.Scene {
     }
     const { state } = this.session;
     const { perClick } = rates(state);
+    const first = state.lifetimeEarned === 0;
     this.session.click();
     this.sinceClick = 0;
     this.trump.poke(x);
@@ -703,6 +758,29 @@ export class GameScene extends Phaser.Scene {
     }
     const sound = denomination(state).kind === "coin" ? "click-coin" : "click-bill";
     this.audio.play(sound, 0.55, 0.92 + excitement * 0.45);
+    if (first) {
+      this.firstCent(x, y);
+    }
+  }
+
+  /** One cent, and all the ceremony it deserves. */
+  private firstCent(x: number, y: number): void {
+    const { point } = this.cash;
+    this.audio.play("jackpot", 0.6);
+    this.audio.play("fanfare", 0.5);
+    this.juice.hitPause(110);
+    this.juice.flash(0xff_f2_b0, 0.7, 320);
+    this.juice.shake(0.6);
+    this.juice.ring(x, y, 120);
+    this.juice.burst(x, y, {
+      frame: this.session.state.mintTier,
+      count: 30,
+      power: 1.4,
+      spread: 2.2,
+      target: point,
+    });
+    this.trump.cheer(1500);
+    this.banner.show("SELF-MADE MAN!", "ONE WHOLE CENT. NOBODY HELPED YOU.", { lasts: 3000 });
   }
 
   private upgradeMint(): boolean {

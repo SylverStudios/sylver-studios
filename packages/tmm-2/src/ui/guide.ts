@@ -1,0 +1,122 @@
+import type Phaser from "phaser";
+import { PALETTE } from "../art/art.ts";
+import type { Nudge } from "../content/guide.ts";
+import type { Rect } from "../layout.ts";
+import { DEPTH } from "../juice/juice.ts";
+
+/** Which way it points, and where its tip goes. */
+export interface Spot {
+  x: number;
+  y: number;
+  way: "up" | "down" | "right";
+}
+
+const ARROW = "guide-arrow";
+const TURN = { up: 180, down: 0, right: -90 };
+const SIZE = 19;
+/** An arrow pointing down, a row at a time: how far in from the left it starts. */
+const ROWS = [6, 6, 6, 6, 6, 6, 6, 6, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+/** A fat gold arrow with two words on it, for somebody who has never done this before. */
+export class Guide {
+  private readonly scene: Phaser.Scene;
+  private readonly root: Phaser.GameObjects.Container;
+  private readonly arrow: Phaser.GameObjects.Image;
+  private readonly plate: Phaser.GameObjects.Rectangle;
+  private readonly words: Phaser.GameObjects.BitmapText;
+  private readonly calm: () => boolean;
+  private waiting = "";
+  private waited = 0;
+  private time = 0;
+
+  constructor(scene: Phaser.Scene, calm: () => boolean) {
+    this.scene = scene;
+    this.calm = calm;
+    this.draw();
+    this.arrow = scene.add.image(0, 0, ARROW);
+    this.plate = scene.add.rectangle(0, 0, 10, 17, PALETTE.velvet).setStrokeStyle(2, PALETTE.gold);
+    this.words = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5);
+    this.root = scene.add
+      .container(0, 0, [this.arrow, this.plate, this.words])
+      .setDepth(DEPTH.words + 1)
+      .setVisible(false);
+  }
+
+  /** Every frame. It waits a while before it says anything, and goes the moment it is done. */
+  update(deltaMs: number, nudge: Nudge | null, spot: Spot | null): void {
+    this.time += deltaMs;
+    const key = nudge ? `${nudge.at} ${nudge.says}` : "";
+    if (key !== this.waiting) {
+      this.waiting = key;
+      this.waited = 0;
+    }
+    this.waited += deltaMs;
+    const shown = nudge !== null && spot !== null && this.waited >= nudge.afterMs;
+    if (shown && !this.root.visible) {
+      this.root.setScale(this.calm() ? 1 : 0.2);
+      this.scene.tweens.add({ targets: this.root, scale: 1, duration: 260, ease: "Back.easeOut" });
+    }
+    this.root.setVisible(shown);
+    if (!shown) {
+      return;
+    }
+    this.words.setText(nudge.says);
+    const width = Math.ceil(this.words.width) + 12;
+    this.plate.setSize(width, 17).setOrigin(0.5);
+    const bob = this.calm() ? 0 : Math.round(Math.abs(Math.sin(this.time * 0.006)) * 5);
+    const { way } = spot;
+    const [dx, dy] = way === "right" ? [-1, 0] : way === "up" ? [0, 1] : [0, -1];
+    const back = SIZE / 2 + bob;
+    this.arrow.setAngle(TURN[way]).setPosition(dx * back, dy * back);
+    const far = SIZE + bob + 11;
+    const middle = way === "right" ? { x: -SIZE - bob - width / 2, y: 0 } : { x: 0, y: dy * far };
+    // On a narrow screen the words may have to slide along to stay on it.
+    const reach = this.scene.scale.width - width / 2 - 3;
+    const x = Math.min(reach, Math.max(width / 2 + 3, spot.x + middle.x)) - spot.x;
+    this.plate.setPosition(Math.round(x), middle.y);
+    this.words.setPosition(Math.round(x), middle.y + 1);
+    this.root.setPosition(Math.round(spot.x), Math.round(spot.y));
+  }
+
+  private draw(): void {
+    if (this.scene.textures.exists(ARROW)) {
+      return;
+    }
+    const texture = this.scene.textures.createCanvas(ARROW, SIZE + 1, SIZE + 1)!;
+    const { context } = texture;
+    const rows = (inset: number, colour: string): void => {
+      context.fillStyle = colour;
+      ROWS.forEach((from, y) => {
+        const width = SIZE + 1 - (from + inset) * 2;
+        if (width > 0) {
+          context.fillRect(from + inset, y + inset, width, 1);
+        }
+      });
+    };
+    rows(0, "#260e14");
+    context.fillStyle = "#ffd54a";
+    ROWS.forEach((from, y) => {
+      const width = SIZE - 3 - from * 2;
+      if (width > 0 && y > 0 && y < ROWS.length - 1) {
+        context.fillRect(from + 2, y, width, 1);
+      }
+    });
+    context.fillStyle = "#fff6c8";
+    context.fillRect(8, 1, 1, 9);
+    texture.refresh();
+  }
+}
+
+/** The left edge of a button, or the top of it, for the arrow to touch. */
+export const beside = ({ x, y, height }: Rect): Spot => ({
+  x: x - 2,
+  y: y + height / 2,
+  way: "right",
+});
+export const above = ({ x, y, width }: Rect): Spot => ({ x: x + width / 2, y: y - 2, way: "down" });
+/** Under a tab, which is at the top of the screen. */
+export const below = ({ x, y, width, height }: Rect): Spot => ({
+  x: x + width / 2,
+  y: y + height + 2,
+  way: "up",
+});

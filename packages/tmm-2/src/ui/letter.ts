@@ -4,7 +4,10 @@ import { DEPTH } from "../juice/juice.ts";
 
 /** A framed card over a dimmed screen that waits for one tap anywhere. */
 export class Letter {
+  /** The title lands on the card. */
+  onStamp: (() => void) | null = null;
   private readonly scene: Phaser.Scene;
+  private readonly calm: () => boolean;
   private readonly root: Phaser.GameObjects.Container;
   private readonly shade: Phaser.GameObjects.Rectangle;
   private readonly velvet: Phaser.GameObjects.Rectangle;
@@ -16,9 +19,10 @@ export class Letter {
   private readonly action: Phaser.GameObjects.BitmapText;
   private close: (() => void) | null = null;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, calm: () => boolean) {
     this.scene = scene;
-    this.shade = scene.add.rectangle(0, 0, 10, 10, 0x12_06_0a, 0.78).setInteractive();
+    this.calm = calm;
+    this.shade = scene.add.rectangle(0, 0, 10, 10, 0x12_06_0a).setInteractive();
     this.velvet = scene.add.rectangle(0, 0, 262, 182, PALETTE.velvet);
     this.logo = scene.add.image(0, -84, "logo");
     const { corner } = FRAME;
@@ -58,11 +62,24 @@ export class Letter {
   }
 
   show(
-    copy: { title: string; amount: string; body: string; action: string },
+    copy: { title: string; amount: string; body: string; action: string; staged?: boolean },
     onClose: () => void,
   ): void {
     const branded = copy.title === "";
     this.logo.setVisible(branded);
+    this.shade.setAlpha(copy.staged ? 0.3 : 0.78);
+    if (copy.staged && !this.calm()) {
+      this.logo.setScale(3).setAlpha(0);
+      this.scene.tweens.add({
+        targets: this.logo,
+        scale: 1,
+        alpha: 1,
+        delay: 260,
+        duration: 170,
+        ease: "Cubic.easeIn",
+        onComplete: () => this.onStamp?.(),
+      });
+    }
     this.amount.setY(branded ? -16 : -40);
     this.body.setY(branded ? 3 : -14);
     this.action.setY(branded ? 73 : 70);
