@@ -63,7 +63,11 @@ export class CashReadout {
     if (Math.abs(cash - this.shown) < 0.005) {
       this.shown = cash;
     }
-    this.text.setText(money(this.shown));
+    const total = money(this.shown);
+    if (total.length !== this.text.text.length) {
+      this.hit();
+    }
+    this.text.setText(total);
     this.fit = Math.min(1, this.room / (this.text.width / this.text.scaleX));
     this.text.setScale(this.fit * this.bump.update(deltaMs));
     const losing = perSecond < 0;
