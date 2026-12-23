@@ -24,6 +24,8 @@ const TURN_MS = 420;
 const DIM_MS = 700;
 const BLACK = 0x0a_04_06;
 
+const lastWord = (i: number) => `golden-age/last-words-${i}` as const;
+
 type Text = Phaser.GameObjects.BitmapText;
 
 /** All of America is gold. Then what that looked like, what he thinks comes next, and the bill. */
@@ -60,6 +62,7 @@ export class Ending {
   play(): void {
     this.stage.audio.hush();
     this.stage.audio.sting("ending");
+    this.stage.audio.prepare("golden-age/rushmore", ...LAST_WORDS.lines.map((_, i) => lastWord(i)));
     this.stage.juice.flash(0xff_f2_b0, 1, 700);
     this.go(0);
   }
@@ -88,7 +91,7 @@ export class Ending {
     }
     this.ms += deltaMs;
     this.tick?.(this.ms);
-    if (this.step < this.last && this.ms >= this.lasts) {
+    if (this.step < this.last && this.ms >= this.lasts && !this.speaking) {
       this.go(this.step + 1);
     }
   }
@@ -115,6 +118,16 @@ export class Ending {
 
   private get calm(): boolean {
     return this.stage.settings.reducedMotion;
+  }
+
+  /** His last words are heard out, however long a slow phone takes over them. */
+  private get speaking(): boolean {
+    const { audio } = this.stage;
+    return (
+      this.step === this.last - 1 &&
+      !audio.muzzled &&
+      (this.spoken < LAST_WORDS.lines.length || audio.talking)
+    );
   }
 
   private get lasts(): number {
@@ -381,8 +394,8 @@ export class Ending {
       y += Math.round(line.height) + 12;
     }
     return (ms) => {
-      if (this.spoken < lines.length && ms >= WORDS.from + WORDS.each * this.spoken) {
-        audio.speak(`golden-age/last-words-${this.spoken}`);
+      const due = this.spoken < lines.length && ms >= WORDS.from + WORDS.each * this.spoken;
+      if (due && audio.speak(lastWord(this.spoken))) {
         this.spoken++;
       }
       all.forEach((line, i) => {
