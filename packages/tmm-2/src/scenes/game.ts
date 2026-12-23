@@ -51,6 +51,7 @@ import { Exits } from "../ui/exits.ts";
 import { Floor } from "../ui/floor.ts";
 import { above, below, beside, Guide } from "../ui/guide.ts";
 import type { Spot } from "../ui/guide.ts";
+import { keysPage } from "../ui/keys-page.ts";
 import { Letter } from "../ui/letter.ts";
 import { Overlays } from "../ui/overlays.ts";
 import type { OverlayId } from "../ui/overlays.ts";
@@ -65,7 +66,8 @@ import { Trump } from "../ui/trump.ts";
 import { UsMap } from "../ui/us-map.ts";
 import { Verdict } from "../ui/verdict.ts";
 
-const VERB = matchMedia("(hover: none)").matches ? "TAP" : "CLICK";
+const HOVERS = !matchMedia("(hover: none)").matches;
+const VERB = HOVERS ? "CLICK" : "TAP";
 const IDLE_MS = 25_000;
 /** You hear of a property once you have earned this share of what it costs. */
 const HEARSAY = 0.4;
@@ -214,7 +216,17 @@ export class GameScene extends Phaser.Scene {
     this.overlays = new Overlays(this, this.audio);
     this.overlays.fill(
       "settings",
-      settingsPage(this, this.audio, this.settings, () => this.moveSave()),
+      settingsPage(
+        this,
+        this.audio,
+        this.settings,
+        () => this.moveSave(),
+        HOVERS ? () => this.overlays.show("keys") : null,
+      ),
+    );
+    this.overlays.fill(
+      "keys",
+      keysPage(this, () => this.session.state.era),
     );
     this.createButtons();
     this.createDock();
@@ -369,7 +381,7 @@ export class GameScene extends Phaser.Scene {
   private pointOut(delta: number): void {
     const next = this.covered
       ? null
-      : nudge(this.session.state, this.shop.offers("upgrades"), VERB);
+      : nudge(this.session.state, this.shop.offers("upgrades"), VERB, this.tips.asked);
     this.guide.update(delta, next, next && this.spot(next));
   }
 
@@ -586,7 +598,7 @@ export class GameScene extends Phaser.Scene {
       isOn: () => true,
       press: () => overlays.show(id),
     });
-    this.dock = new Dock(this, [
+    this.dock = new Dock(this, this.tips, [
       {
         frame: 0,
         isOn: () => settings.now.soundOn,
@@ -687,6 +699,8 @@ export class GameScene extends Phaser.Scene {
       if ((key === " " || key === "enter") && !event.repeat) {
         const { x, y } = this.trump.handPoint;
         this.withdraw(x + (Math.random() - 0.5) * 50, y);
+      } else if (key === "?") {
+        this.overlays.show("keys");
       } else if (!this.shop.key(key, event.repeat)) {
         const hire = calledBy(key, this.session.state.era);
         if (hire) {

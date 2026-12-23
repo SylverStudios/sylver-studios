@@ -18,7 +18,10 @@ const FATE_MS = 2500;
 const WORDS = { from: 1000, each: 2700, stay: 3600 };
 /** So the click that won the game does not also skip the ending. */
 const LEAST_MS = 900;
-const FADE_MS = 260;
+/** One page pushes the last one off, so that there is never an empty screen between them. */
+const TURN_MS = 420;
+/** Except before his last words, when the lights go down on it. */
+const DIM_MS = 700;
 const BLACK = 0x0a_04_06;
 
 type Text = Phaser.GameObjects.BitmapText;
@@ -34,6 +37,8 @@ export class Ending {
   private readonly onDeclare: () => void;
   /** Everything on the current page. */
   private page: Phaser.GameObjects.Container | null = null;
+  /** The page before it, on its way out. */
+  private leaving: Phaser.GameObjects.Container | null = null;
   private tick: ((ms: number) => void) | null = null;
   private step = -1;
   private ms = 0;
@@ -126,13 +131,50 @@ export class Ending {
     this.stage.audio.hush();
     this.step = step;
     this.ms = 0;
+    this.drop(this.leaving);
+    this.leaving = this.calm ? null : this.page;
+    if (this.leaving) {
+      this.page = null;
+    }
     this.spoken = 0;
     this.draw();
-    const { scene } = this.stage;
-    this.page!.setAlpha(0);
-    scene.tweens.add({ targets: this.page, alpha: 1, duration: FADE_MS });
+    this.turn();
     if (step === this.last) {
       this.onSeen();
+    }
+  }
+
+  private turn(): void {
+    const { leaving: old, page } = this;
+    if (!old || !page) {
+      return;
+    }
+    const { scene, audio } = this.stage;
+    const { width } = scene.scale;
+    const onComplete = (): void => {
+      this.drop(old);
+      this.leaving = null;
+    };
+    if (this.step === this.last - 1) {
+      scene.tweens.add({ targets: old, alpha: 0, duration: DIM_MS, onComplete });
+      return;
+    }
+    audio.play("whoosh", 0.4);
+    page.setX(width);
+    scene.tweens.add({ targets: page, x: 0, duration: TURN_MS, ease: "Cubic.easeOut" });
+    scene.tweens.add({
+      targets: old,
+      x: -width,
+      duration: TURN_MS,
+      ease: "Cubic.easeOut",
+      onComplete,
+    });
+  }
+
+  private drop(page: Phaser.GameObjects.Container | null): void {
+    if (page) {
+      this.stage.scene.tweens.killTweensOf([page, ...page.list]);
+      page.destroy();
     }
   }
 
@@ -145,10 +187,7 @@ export class Ending {
       .setSize(width + 40, height + 40)
       .setFillStyle(quiet ? BLACK : PALETTE.velvet);
     this.wall.setSize(width, height).setVisible(!quiet);
-    if (this.page) {
-      scene.tweens.killTweensOf([this.page, ...this.page.list]);
-      this.page.destroy();
-    }
+    this.drop(this.page);
     this.page = scene.add.container(0, 0);
     this.root.add(this.page);
     const beat = BEATS[this.step - 1];

@@ -21,6 +21,20 @@ test("a new player is always pointed at the next thing he can do", () => {
   expect(at({ ...minted, cash: 1e6 })).toBe("signature");
 });
 
+test("a finger is told once that it can hold a button to ask", () => {
+  const state = {
+    ...createGame(),
+    clicks: 60,
+    cash: 1,
+    mintTier: 1,
+    properties: housed,
+    cabinet: fred,
+  };
+  expect(nudge(state, false, "TAP")?.says).toBe("HOLD TO ASK");
+  expect(nudge(state, false, "TAP", true)).toBeNull();
+  expect(nudge(state, false, "CLICK")).toBeNull();
+});
+
 test("nobody is told anything twice, or after the first era of the first run", () => {
   const state = { ...createGame(), clicks: 60, cash: 0, properties: housed, cabinet: fred };
   expect(nudge(state, false)).toBeNull();

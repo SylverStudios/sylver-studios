@@ -22,6 +22,7 @@ export function nudge(
   state: GameState,
   upgradable: boolean,
   verb: "CLICK" | "TAP" = "CLICK",
+  asked = false,
 ): Nudge | null {
   if (state.era !== "trust-fund-kid" || bankruptcy.of(state).filings > 0) {
     return null;
@@ -41,6 +42,9 @@ export function nudge(
   const next = nextDenomination(state);
   if (state.mintTier === 0 && next && canAfford(state, next.price)) {
     return { at: "mint", says: "BIGGER MONEY", afterMs: 3500 };
+  }
+  if (verb === "TAP" && !asked) {
+    return { at: "tenement", says: "HOLD TO ASK", afterMs: 3000 };
   }
   if (upgradable && Object.values(state.properties).every(({ upgrades }) => upgrades === 0)) {
     return { at: "upgrades", says: "MAKE IT WORSE", afterMs: 5000 };

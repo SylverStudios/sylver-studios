@@ -116,22 +116,25 @@ export class ShopButton {
       this.scale.target = 1;
       this.heldMs = -1;
     });
-    this.plate.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (tips.claims(pointer)) {
-        return;
-      }
-      this.heldMs = 0;
-      this.press();
-    });
-    this.plate.on("pointerup", () => (this.heldMs = -1));
     const shown = (label: Phaser.GameObjects.BitmapText) => () =>
       this.root.visible ? boundsOf(label) : null;
-    // A finger cannot miss the labels on a short button, so there it buys if it can and asks if not.
-    const mouseOnly = (): boolean => this.rect.height < SHORT && this.ready;
-    tips.add(
-      { bounds: shown(this.detail), tip: options.tips.detail, mouseOnly },
-      { bounds: shown(this.owned), tip: options.tips.owned ?? options.tips.detail, mouseOnly },
-    );
+    const detail = { bounds: shown(this.detail), tip: options.tips.detail };
+    this.plate.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      this.scale.target = pointer.wasTouch ? 0.96 : this.scale.target;
+      tips.tap(
+        pointer,
+        (down) => {
+          this.heldMs = down ? 0 : -1;
+          this.press();
+        },
+        detail,
+      );
+    });
+    this.plate.on("pointerup", () => (this.heldMs = -1));
+    tips.add(detail, {
+      bounds: shown(this.owned),
+      tip: options.tips.owned ?? options.tips.detail,
+    });
     if (options.tips.key) {
       tips.add({ bounds: shown(this.key), tip: options.tips.key, mouseOnly: true });
     }

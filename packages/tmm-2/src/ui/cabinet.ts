@@ -943,23 +943,22 @@ export class Cabinet {
     seat.hireZone
       .setInteractive({ useHandCursor: true })
       .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-        if (this.tips.claims(pointer)) {
-          return;
-        }
-        seat.heldMs = 0;
-        this.press(seat.id);
+        this.tips.tap(pointer, (down) => {
+          seat.heldMs = down ? 0 : -1;
+          this.press(seat.id);
+        });
       })
       .on("pointerout", () => (seat.heldMs = -1));
     seat.sideZone
       .setInteractive({ useHandCursor: true })
-      .on("pointerdown", () => {
+      .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
         const { exit } = person(seat.id);
         if (!inOffice(seat.standing)) {
-          this.next(seat);
+          this.tips.tap(pointer, () => this.next(seat));
         } else if (seat.standing === "unpaid" || exit === "family") {
-          this.shrug(seat);
+          this.tips.tap(pointer, () => this.shrug(seat));
         } else if (seat.standing === "turned") {
-          this.actions.fire(seat.id);
+          this.tips.tap(pointer, () => this.actions.fire(seat.id));
         } else {
           seat.fireMs = 0;
           seat.sprite.play(`${seat.id}-shock`);
@@ -1015,7 +1014,7 @@ export class Cabinet {
       {
         bounds: () => (seat.standing === "turned" ? null : seat.plate.getBounds()),
         tip: about(TIPS.hire),
-        mouseOnly: true,
+        press: true,
       },
       {
         bounds: () => (seat.standing === "loyal" ? seat.side.getBounds() : null),
@@ -1025,12 +1024,12 @@ export class Cabinet {
       {
         bounds: () => (seat.standing === "turned" ? seat.side.getBounds() : null),
         tip: about(TIPS.fire),
-        mouseOnly: true,
+        press: true,
       },
       {
         bounds: when(() => !seated(), seat.sideLabel),
         tip: () => TIPS.next(this.state),
-        mouseOnly: true,
+        press: true,
       },
     );
   }

@@ -40,7 +40,7 @@ const view: MakeView = (stage) => {
 
   stage.tips.add(
     { bounds: () => phone.countBounds, tip: () => phoneTip(stage.state, hour()) },
-    { bounds: () => phone.bounds, tip: () => phoneTip(stage.state, hour()), mouseOnly: true },
+    { bounds: () => phone.bounds, tip: () => phoneTip(stage.state, hour()), press: true },
   );
 
   const send = (): void => {
@@ -104,9 +104,7 @@ const view: MakeView = (stage) => {
   };
 
   phone.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-    if (isReady(stage.state) || !stage.tips.claims(pointer)) {
-      send();
-    }
+    stage.tips.tap(pointer, send);
   });
 
   return {

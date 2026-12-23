@@ -77,6 +77,10 @@ Every key starts with the mechanic's id: `diet-coke/can` is `public/art/diet-cok
 
 For his voice, list moments under `voice`, put clips in `public/audio/voice`, and account for them in a `sources-<mechanic>.json` beside them. Then call `audio.speak("diet-coke/refreshed")`.
 
+## Tips and touch
+
+Everything explains itself: a mouse hovers, and a finger holds. A tap acts, and explains only where there is nothing to press. Give a button a spot with `press: true` through `stage.tips.add` and press it through `stage.tips.tap(pointer, act)`, which acts when the finger lifts and explains instead if it stays. A second tap soon after the first acts at once, so tap and then hold keeps buying.
+
 ## His voice
 
 `src/audio/lines.ts` has the game's own moments and each `assets.ts` has its mechanic's. A moment is a pool of clips, and `src/audio/voice.ts` decides whether he speaks and which one it is.

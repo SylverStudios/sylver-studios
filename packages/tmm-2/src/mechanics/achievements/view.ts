@@ -74,7 +74,7 @@ const view: MakeView = (stage) => {
       title: "Achievements",
       body: `${earnedCount(stage.state)} of ${ACHIEVEMENTS.length}. They pay nothing. He would say otherwise.`,
     }),
-    mouseOnly: true,
+    press: true,
   });
 
   return {

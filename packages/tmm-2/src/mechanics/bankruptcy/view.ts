@@ -37,16 +37,16 @@ const view: MakeView = (stage) => {
   zone
     .on("pointerover", () => plate.setFillStyle(offered ? PALETTE.crimson : PALETTE.velvet))
     .on("pointerout", () => plate.setFillStyle(PALETTE.velvet))
-    .on("pointerdown", () => {
+    .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (offered && !overlays.open) {
-        overlays.show("petition");
+        tips.tap(pointer, () => overlays.show("petition"));
       }
     });
   tips.add(
     {
       bounds: () => (offered ? boundsOf(label) : null),
       tip: () => declareTip(stage.state),
-      mouseOnly: true,
+      press: true,
     },
     { bounds: () => (offered ? null : boundsOf(label)), tip: () => stiffedTip(stage.state) },
   );

@@ -25,4 +25,6 @@ const refit = (): void => {
 };
 window.addEventListener("resize", refit);
 window.addEventListener("orientationchange", refit);
+// A long press asks what something does, so the browser keeps its own menu to itself.
+window.addEventListener("contextmenu", (event) => event.preventDefault());
 pine();
