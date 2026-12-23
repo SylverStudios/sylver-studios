@@ -164,6 +164,7 @@ const view: MakeView = (stage) => {
         finish();
       }
       glow.update(deltaMs, now !== null);
+      audio.layer("frenzy", now ? 1 : 0);
       const night = isNight(hour());
       const { text } = nextPost(state, hour());
       phone.update(deltaMs, {

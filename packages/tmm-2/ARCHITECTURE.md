@@ -78,11 +78,11 @@ Each era has two loops, one for working and one for idling. They share a key and
 
 Everything here follows the music volume and drops while he talks. A mechanic plays music through `stage.audio`:
 
-- `audio.layer("frenzy", 1)` puts percussion over the era's music, from the next bar line and at the era's tempo. `audio.layer("frenzy", 0)` takes it off. Posting should turn it on for as long as its frenzy lasts.
+- `audio.layer("frenzy", 1)` puts percussion over the era's music, from the next bar line and at the era's tempo. `audio.layer("frenzy", 0)` takes it off. Posting plays it for as long as its frenzy lasts. The first call loads the file even at 0, so call it before you need it.
 - `audio.layer("heat", heat)` does the same for Heat, from 0 to 1. It is a clock and a heartbeat, so bring it in only when Heat is high.
 - `audio.sting("bankruptcy")` (15 seconds) and `audio.sting("ending")` (35 seconds) stop the loops, play once and let them back in. Call `stage.restart()` after the bankruptcy one has finished, because restarting stops all sound.
 
-The files load on first use. Nothing calls the layers or those two stings yet.
+Stings load on first use. Nothing calls the Heat layer or those two stings yet.
 
 To replace a loop, keep `LOOP_LEAD` seconds of it wrapped round each end of the file. MP3 encoding spoils the first and last few milliseconds, and the wrapped part keeps that out of the join. Then set its tempo, key and length in `TEMPO`.
 

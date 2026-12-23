@@ -114,12 +114,10 @@ export class Band {
     this.load(STINGS[name]);
   }
 
-  /** Brings a layer in, from 0 for silent to 1 for full. */
+  /** Brings a layer in, from 0 for silent to 1 for full. The first call loads it, even at 0. */
   setLayer(name: LayerName, level: number): void {
     this.layers[name] = level;
-    if (level > 0) {
-      this.load(LAYERS[name].file);
-    }
+    this.load(LAYERS[name].file);
   }
 
   update(deltaMs: number, conducting: Conducting): void {
