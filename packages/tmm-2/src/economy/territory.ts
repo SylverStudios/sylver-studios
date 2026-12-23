@@ -4,12 +4,7 @@ import type { GameState } from "./economy.ts";
 /** America is won when this many states are gold. */
 const STATES = 50;
 
-const { cities, states } = mapData;
-
-/** Where the nth building goes up, counting from one. */
-export function stateOfBuilding(nth: number): string {
-  return states[cities[(nth - 1) % cities.length]!.state - 1]!;
-}
+const { states } = mapData;
 
 export function isState(name: string): boolean {
   return states.includes(name);

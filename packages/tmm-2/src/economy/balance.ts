@@ -1,3 +1,5 @@
+import type { EraId } from "./eras.ts";
+
 export interface Denomination {
   id: string;
   name: string;
@@ -6,13 +8,30 @@ export interface Denomination {
   kind: "coin" | "bill";
 }
 
-export type PropertyId = "tenement";
+export type PropertyId =
+  | "tenement"
+  | "grand-hyatt"
+  | "casino"
+  | "shuttle"
+  | "golf"
+  | "licensed"
+  | "chicago"
+  | "dc-hotel"
+  | "wall"
+  | "rally"
+  | "mar-a-lago"
+  | "truth-social"
+  | "gold-card"
+  | "ballroom";
 
 export interface PropertyDef {
   id: PropertyId;
+  /** Short enough for a shop button. */
   name: string;
+  /** What several of them are called in a sentence. */
+  plural: string;
+  opens: EraId;
   hotkey: string;
-  flavor: string;
   basePrice: number;
   priceRatio: number;
   baseIncome: number;
@@ -31,16 +50,166 @@ export const DENOMINATIONS: ReadonlyArray<Denomination> = [
   { id: "hundred", name: "$100 bill", value: 100, price: 70_000, kind: "bill" },
 ];
 
+/** Three steps each, named in src/content/properties.json for things that happened. */
+export const UPGRADES: ReadonlyArray<{
+  /** How many you must own first. */
+  needs: number;
+  /** Price, as a multiple of what the first one cost. */
+  cost: number;
+  multiplier: number;
+}> = [
+  { needs: 5, cost: 10, multiplier: 2 },
+  { needs: 15, cost: 80, multiplier: 2 },
+  { needs: 30, cost: 700, multiplier: 2 },
+];
+
 export const PROPERTIES: Readonly<Record<PropertyId, PropertyDef>> = {
   tenement: {
     id: "tenement",
     name: "Tenement",
+    plural: "tenements",
+    opens: "trust-fund-kid",
     hotkey: "1",
-    flavor: "A small stinky room in a dangerous part of town.",
     basePrice: 0.5,
     priceRatio: 1.07,
     baseIncome: 0.03,
   },
+  "grand-hyatt": {
+    id: "grand-hyatt",
+    name: "Grand Hyatt",
+    plural: "hotels",
+    opens: "trust-fund-kid",
+    hotkey: "2",
+    basePrice: 8000,
+    priceRatio: 1.15,
+    baseIncome: 35,
+  },
+  casino: {
+    id: "casino",
+    name: "Casino",
+    plural: "casinos",
+    opens: "casinos",
+    hotkey: "3",
+    basePrice: 200_000,
+    priceRatio: 1.15,
+    baseIncome: 900,
+  },
+  shuttle: {
+    id: "shuttle",
+    name: "Shuttle",
+    plural: "jets",
+    opens: "casinos",
+    hotkey: "4",
+    basePrice: 1.9e6,
+    priceRatio: 1.15,
+    baseIncome: 6500,
+  },
+  golf: {
+    id: "golf",
+    name: "Golf Course",
+    plural: "golf courses",
+    opens: "apprentice",
+    hotkey: "5",
+    basePrice: 5.4e7,
+    priceRatio: 1.15,
+    baseIncome: 81_000,
+  },
+  licensed: {
+    id: "licensed",
+    name: "Rented Name",
+    plural: "rented names",
+    opens: "apprentice",
+    hotkey: "6",
+    basePrice: 2.3e8,
+    priceRatio: 1.15,
+    baseIncome: 340_000,
+  },
+  chicago: {
+    id: "chicago",
+    name: "Big Sign",
+    plural: "signs",
+    opens: "apprentice",
+    hotkey: "7",
+    basePrice: 6.1e8,
+    priceRatio: 1.15,
+    baseIncome: 910_000,
+  },
+  "dc-hotel": {
+    id: "dc-hotel",
+    name: "D.C. Hotel",
+    plural: "hotels",
+    opens: "first-term",
+    hotkey: "8",
+    basePrice: 2.4e10,
+    priceRatio: 1.15,
+    baseIncome: 2.2e7,
+  },
+  wall: {
+    id: "wall",
+    name: "The Wall",
+    plural: "stretches of wall",
+    opens: "first-term",
+    hotkey: "9",
+    basePrice: 2.1e11,
+    priceRatio: 1.15,
+    baseIncome: 1.2e8,
+  },
+  rally: {
+    id: "rally",
+    name: "Rally",
+    plural: "rallies",
+    opens: "first-term",
+    hotkey: "0",
+    basePrice: 1.2e12,
+    priceRatio: 1.15,
+    baseIncome: 5.9e8,
+  },
+  "mar-a-lago": {
+    id: "mar-a-lago",
+    name: "Mar-a-Lago",
+    plural: "clubs",
+    opens: "exile",
+    hotkey: "-",
+    basePrice: 5.2e13,
+    priceRatio: 1.15,
+    baseIncome: 3.1e10,
+  },
+  "truth-social": {
+    id: "truth-social",
+    name: "Truth Social",
+    plural: "servers",
+    opens: "exile",
+    hotkey: "=",
+    basePrice: 4.7e14,
+    priceRatio: 1.15,
+    baseIncome: 1.7e11,
+  },
+  "gold-card": {
+    id: "gold-card",
+    name: "Gold Card",
+    plural: "cards",
+    opens: "second-term",
+    hotkey: "[",
+    basePrice: 2.5e16,
+    priceRatio: 1.15,
+    baseIncome: 1.1e13,
+  },
+  ballroom: {
+    id: "ballroom",
+    name: "Ballroom",
+    plural: "ballrooms",
+    opens: "second-term",
+    hotkey: "]",
+    basePrice: 1.9e17,
+    priceRatio: 1.15,
+    baseIncome: 6e13,
+  },
 };
+
+/** After each signature purchase a click also pays this much more of a second's income. */
+export const CLICK_SHARE = 0.02;
+
+/** What each gold state adds to the rent from every property. */
+export const GILDED_BONUS = 0.02;
 
 export const OFFLINE_CAP_SECONDS = 12 * 60 * 60;

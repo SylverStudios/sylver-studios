@@ -1,24 +1,29 @@
-import { describe, expect, it } from "vite-plus/test";
-import { DENOMINATIONS } from "./balance.ts";
+import { describe, expect, it, test } from "vite-plus/test";
+import { SITES } from "../content/sites.ts";
+import { FACTS, TRANSITIONS } from "../content/story.ts";
+import { CLICK_SHARE, DENOMINATIONS, PROPERTIES, UPGRADES } from "./balance.ts";
 import {
   advance,
   buyProperty,
   click,
   createGame,
+  estate,
   fire,
   flipCost,
   hire,
   member,
+  nextSite,
   personPrice,
   propertyPrice,
   rates,
   severance,
   standing,
   upgradeMint,
+  upgradeProperty,
 } from "./economy.ts";
 import { AWAY_SECONDS, PEOPLE, person, SWEAT_SECONDS } from "./cabinet.ts";
 import type { GameState, Member } from "./economy.ts";
-import { gildedShare } from "./territory.ts";
+import { gildedShare, isState } from "./territory.ts";
 
 const rich = (patch: Partial<GameState> = {}): GameState => ({
   ...createGame(),
@@ -39,7 +44,7 @@ const withFred = (patch: Partial<Member> = {}): GameState =>
   rich({
     cabinet: { "fred-trump": hired(4, patch) },
     seats: ["fred-trump", null],
-    properties: { tenement: { owned: 10, revenue: 0 } },
+    properties: estate({ tenement: 10 }),
   });
 const FRED = person("fred-trump");
 
@@ -91,7 +96,7 @@ describe("passive income", () => {
     ...createGame(),
     cabinet: { "fred-trump": hired(4) },
     seats: ["fred-trump", null],
-    properties: { tenement: { owned: 10, revenue: 0 } },
+    properties: estate({ tenement: 10 }),
   };
 
   it("adds one click per scheme every four seconds, plus rent", () => {
@@ -133,7 +138,7 @@ describe("passive income", () => {
 });
 
 describe("the Cabinet", () => {
-  const landlord = rich({ properties: { tenement: { owned: 10, revenue: 0 } } });
+  const landlord = rich({ properties: estate({ tenement: 10 }) });
 
   it("lets Roy Cohn multiply the rent and nothing else", () => {
     const lawyered = hire(landlord, "roy-cohn")!;
@@ -189,7 +194,7 @@ describe("turning on you", () => {
     const sour = rich({
       cabinet: { "roy-cohn": hired(2, { served: person("roy-cohn").shelfLife }) },
       seats: ["roy-cohn", null],
-      properties: { tenement: { owned: 10, revenue: 0 } },
+      properties: estate({ tenement: 10 }),
     });
     expect(rates(sour).perSecond).toBeCloseTo(0.1);
   });
@@ -257,14 +262,87 @@ describe("turning on you", () => {
   });
 });
 
+const rent = (gilded: ReadonlyArray<string>): number =>
+  rates(rich({ properties: estate({ casino: 2 }), gilded: [...gilded] })).perSecond;
+
 describe("gilding America", () => {
-  it("turns a state gold the first time you build in it", () => {
+  it("turns a state gold when something of his was really there, one new state at a time", () => {
     let state = rich();
-    for (let i = 0; i < 72; i++) {
+    for (let i = 0; i < 12; i++) {
       state = buyProperty(state, "tenement")!;
     }
-    expect(state.gilded.slice(0, 2)).toEqual(["New York", "Ohio"]);
-    expect(new Set(state.gilded).size).toBe(state.gilded.length);
-    expect(gildedShare(state.gilded)).toBe(0.64);
+    expect(state.gilded).toEqual(["Ohio", "New York", "Virginia", "Maryland", "Pennsylvania"]);
+    expect(gildedShare(state.gilded)).toBe(0.1);
   });
+
+  it("raises every rent a little for each gold state, but not for the capital", () => {
+    expect(rent(["Ohio", "Alaska", "District of Columbia"])).toBeCloseTo(rent([]) * 1.04);
+  });
+
+  it("skips to somewhere new when another property got there first", () => {
+    const state = rich({ gilded: ["Ohio", "New York"] });
+    expect(nextSite(state, "tenement").state).toBe("Virginia");
+  });
+
+  it("takes rallies to new states in each era", () => {
+    const early = rich({ era: "first-term" });
+    const late = rich({ era: "exile", gilded: SITES.rally.slice(0, 5).map((site) => site.state) });
+    expect(nextSite(early, "rally").state).toBe("Tennessee");
+    expect(nextSite(late, "rally").state).toBe("South Carolina");
+  });
+});
+
+describe("the property ladder", () => {
+  const all = Object.values(PROPERTIES);
+
+  it("only sells what its era has reached", () => {
+    expect(buyProperty(rich(), "casino")).toBeNull();
+    expect(buyProperty(rich({ era: "casinos" }), "casino")?.properties.casino.owned).toBe(1);
+  });
+
+  it("sells each upgrade once you own enough, and multiplies that property alone", () => {
+    const four = rich({ properties: estate({ tenement: 4, "grand-hyatt": 1 }) });
+    expect(upgradeProperty(four, "tenement")).toBeNull();
+    const five = buyProperty(four, "tenement")!;
+    const better = upgradeProperty(five, "tenement")!;
+    expect(five.cash - better.cash).toBeCloseTo(PROPERTIES.tenement.basePrice * UPGRADES[0]!.cost);
+    expect(rates(better).properties.tenement).toBeCloseTo(rates(five).properties.tenement * 2);
+    expect(rates(better).properties["grand-hyatt"]).toBe(rates(five).properties["grand-hyatt"]);
+    expect(upgradeProperty(better, "tenement")).toBeNull();
+  });
+
+  it("pays part of a second's income for each click once he is famous", () => {
+    const owned = { properties: estate({ casino: 10 }), cash: 0 };
+    const { perClick, perSecond } = rates(rich({ ...owned, era: "apprentice" }));
+    expect(perClick).toBeCloseTo(0.01 + perSecond * CLICK_SHARE * 2);
+  });
+
+  it("gives every property a key, three true stories and sourced places in real states", () => {
+    expect(new Set(all.map(({ hotkey }) => hotkey)).size).toBe(all.length);
+    for (const { id } of all) {
+      const { paid, upgrades } = FACTS[id];
+      expect(upgrades).toHaveLength(UPGRADES.length);
+      expect(upgrades.filter(({ name }) => name.length > 15)).toEqual([]);
+      for (const { source } of [paid, ...upgrades, ...SITES[id]]) {
+        expect(source, id).toMatch(/^https:/);
+      }
+      expect(
+        SITES[id].every(({ state }) => isState(state)),
+        id,
+      ).toBe(true);
+    }
+  });
+
+  it("leaves fifteen states for the Golden Age", () => {
+    const reachable = new Set(all.flatMap(({ id }) => SITES[id].map(({ state }) => state)));
+    expect(gildedShare([...reachable])).toBe(0.7);
+  });
+});
+
+test("every era after the first opens with his own words", () => {
+  for (const { source, quote, fact } of Object.values(TRANSITIONS)) {
+    expect(source).toMatch(/^https:/);
+    expect(fact.source).toMatch(/^https:/);
+    expect(quote.length).toBeLessThan(80);
+  }
 });

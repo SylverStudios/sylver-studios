@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
-import { money, rate } from "../economy/format.ts";
+import { rate, split } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
@@ -11,11 +11,13 @@ import { boundsOf } from "./tips.ts";
 export class CashReadout {
   private readonly plaque: Phaser.GameObjects.NineSlice;
   private readonly text: Phaser.GameObjects.BitmapText;
+  private readonly word: Phaser.GameObjects.BitmapText;
   private readonly rate: Phaser.GameObjects.BitmapText;
   private readonly bump = new Spring(1, 560, 16);
   private shown = 0;
   private fit = 1;
   private room = 100;
+  private middle = 0;
 
   constructor(scene: Phaser.Scene) {
     this.plaque = scene.add
@@ -23,6 +25,11 @@ export class CashReadout {
       .setOrigin(0)
       .setDepth(DEPTH.hud);
     this.text = scene.add.bitmapText(0, 0, "cash", "").setOrigin(0.5).setDepth(DEPTH.hud);
+    this.word = scene.add
+      .bitmapText(0, 0, "label", "")
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud)
+      .setTint(PALETTE.gold);
     this.rate = scene.add
       .bitmapText(0, 0, "label-plain", "")
       .setOrigin(0.5)
@@ -44,8 +51,10 @@ export class CashReadout {
     this.plaque
       .setPosition(Math.round(rect.x + (rect.width - width) / 2), rect.y)
       .setSize(width, 56);
-    this.text.setPosition(Math.round(rect.x + rect.width / 2), rect.y + 19);
-    this.rate.setPosition(this.text.x, rect.y + 39);
+    this.middle = Math.round(rect.x + rect.width / 2);
+    this.text.setPosition(this.middle, rect.y + 19);
+    this.word.setY(rect.y + 25);
+    this.rate.setPosition(this.middle, rect.y + 39);
   }
 
   snap(cash: number): void {
@@ -63,13 +72,17 @@ export class CashReadout {
     if (Math.abs(cash - this.shown) < 0.005) {
       this.shown = cash;
     }
-    const total = money(this.shown);
-    if (total.length !== this.text.text.length) {
+    const { figure, word } = split(this.shown, 4);
+    if (figure.length !== this.text.text.length) {
       this.hit();
     }
-    this.text.setText(total);
-    this.fit = Math.min(1, this.room / (this.text.width / this.text.scaleX));
+    this.text.setText(figure);
+    this.word.setText(word.toUpperCase());
+    const beside = word ? this.word.width + 2 : 0;
+    this.fit = Math.min(1, (this.room + 12 - beside) / (this.text.width / this.text.scaleX));
     this.text.setScale(this.fit * this.bump.update(deltaMs));
+    this.text.setX(Math.round(this.middle - beside / 2));
+    this.word.setX(Math.round(this.text.x + this.text.width / 2) + 2);
     const losing = perSecond < 0;
     this.rate.setText(losing ? `-${rate(-perSecond)}` : rate(perSecond));
     this.rate.setTint(losing ? PALETTE.crimson : PALETTE.forest);

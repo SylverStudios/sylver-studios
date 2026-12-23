@@ -7,6 +7,7 @@ import {
   click,
   closeEra,
   createGame,
+  estate,
   purchases,
   rates,
   restart,
@@ -95,7 +96,7 @@ describe("a mechanic", () => {
     uninstall = install(dietCoke);
     const landlord = casinos({
       cash: 100,
-      properties: { ...createGame().properties, tenement: { owned: 10, revenue: 0 } },
+      properties: estate({ tenement: 10 }),
     });
     const cooled = buyFridge(landlord)!;
     expect(cooled.cash).toBe(0);
@@ -155,7 +156,7 @@ describe("every installed mechanic", () => {
 
 describe("eras", () => {
   it("end one after another with their signature purchases", () => {
-    let state: GameState = { ...createGame(), cash: 1e15 };
+    let state: GameState = { ...createGame(), cash: 1e20 };
     for (const next of ERAS.slice(1)) {
       expect(closeEra({ ...state, cash: 0 })).toBeNull();
       state = closeEra(advance(state, 60))!;

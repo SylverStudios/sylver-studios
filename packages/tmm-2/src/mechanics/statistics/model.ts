@@ -29,7 +29,7 @@ const COUNTED = {
 export default defineMechanic(statistics, {
   unlock: "trust-fund-kid",
   react(state, { type }) {
-    if (type === "era" || type === "mechanic") {
+    if (type === "era" || type === "upgrade" || type === "mechanic") {
       return state;
     }
     const key = COUNTED[type];

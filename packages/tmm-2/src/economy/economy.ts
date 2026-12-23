@@ -1,4 +1,6 @@
-import { DENOMINATIONS, PROPERTIES } from "./balance.ts";
+import { SITES } from "../content/sites.ts";
+import type { Site } from "../content/sites.ts";
+import { CLICK_SHARE, DENOMINATIONS, GILDED_BONUS, PROPERTIES, UPGRADES } from "./balance.ts";
 import type { Denomination, PropertyDef, PropertyId } from "./balance.ts";
 import {
   AWAY_SECONDS,
@@ -11,11 +13,11 @@ import {
   SWEAT_SECONDS,
 } from "./cabinet.ts";
 import type { PersonDef } from "./cabinet.ts";
-import { era, ERAS, eraIndex, FIRST_ERA } from "./eras.ts";
+import { era, ERAS, eraIndex, FIRST_ERA, reached } from "./eras.ts";
 import type { EraId } from "./eras.ts";
 import type { Purchase, Slice } from "./mechanic.ts";
 import { emit, mechanics, openMechanics } from "./mechanics.ts";
-import { gild, stateOfBuilding } from "./territory.ts";
+import { gild, gildedCount } from "./territory.ts";
 
 /** Kinds of income. "all" is every kind, including what mechanics earn. */
 export const TARGETS = ["click", "withdrawal", "property", "all"] as const;
@@ -34,6 +36,8 @@ export interface Effect {
 export interface PropertyState {
   owned: number;
   revenue: number;
+  /** How many of its upgrades you have. */
+  upgrades: number;
 }
 
 export interface Member {
@@ -90,7 +94,7 @@ export function createGame(): GameState {
     mintTier: 0,
     cabinet: {},
     seats: Array.from({ length: SEATS }, () => null),
-    properties: mapProperties(() => ({ owned: 0, revenue: 0 })),
+    properties: estate(),
     gilded: [],
     effects: [],
     era: FIRST_ERA,
@@ -98,6 +102,13 @@ export function createGame(): GameState {
     eraStarts: [0],
     mechanics: {},
   };
+}
+
+/** What you own, given how many of each. */
+export function estate(
+  owned: Partial<Record<PropertyId, number>> = {},
+): Record<PropertyId, PropertyState> {
+  return mapProperties(({ id }) => ({ owned: owned[id] ?? 0, revenue: 0, upgrades: 0 }));
 }
 
 /** Back to the trust fund, with only what each mechanic keeps. */
@@ -110,7 +121,22 @@ export function restart(state: GameState): GameState {
 
 /** Lists every property by hand so the compiler points here when a new one is added. */
 export function mapProperties<T>(make: (def: PropertyDef) => T): Record<PropertyId, T> {
-  return { tenement: make(PROPERTIES.tenement) };
+  return {
+    tenement: make(PROPERTIES.tenement),
+    "grand-hyatt": make(PROPERTIES["grand-hyatt"]),
+    casino: make(PROPERTIES.casino),
+    shuttle: make(PROPERTIES.shuttle),
+    golf: make(PROPERTIES.golf),
+    licensed: make(PROPERTIES.licensed),
+    chicago: make(PROPERTIES.chicago),
+    "dc-hotel": make(PROPERTIES["dc-hotel"]),
+    wall: make(PROPERTIES.wall),
+    rally: make(PROPERTIES.rally),
+    "mar-a-lago": make(PROPERTIES["mar-a-lago"]),
+    "truth-social": make(PROPERTIES["truth-social"]),
+    "gold-card": make(PROPERTIES["gold-card"]),
+    ballroom: make(PROPERTIES.ballroom),
+  };
 }
 
 export function denomination(state: GameState): Denomination {
@@ -166,8 +192,12 @@ export function boost(state: GameState, { id, job }: PersonDef): number {
   return standing(state, id) === "turned" ? 1 / strength : strength;
 }
 
+/** Everything multiplying these kinds of income now. */
 function multiplier(state: GameState, ...targets: Array<EffectTarget>): number {
-  const applies = (target: EffectTarget): boolean => target === "all" || targets.includes(target);
+  return product(state, (target) => target === "all" || targets.includes(target));
+}
+
+function product(state: GameState, applies: (target: EffectTarget) => boolean): number {
   const effects = state.effects
     .filter((effect) => applies(effect.target))
     .reduce((product, effect) => product * effect.multiplier, 1);
@@ -182,6 +212,24 @@ function multiplier(state: GameState, ...targets: Array<EffectTarget>): number {
   );
 }
 
+/** What its upgrades multiply a property's income by. */
+export function upgraded(state: GameState, id: PropertyId): number {
+  return UPGRADES.slice(0, state.properties[id].upgrades).reduce(
+    (product, step) => product * step.multiplier,
+    1,
+  );
+}
+
+/** Every state that turns gold raises all the rents. */
+export function statesBonus(state: GameState): number {
+  return 1 + GILDED_BONUS * gildedCount(state.gilded);
+}
+
+/** How much of a second's income each click brings in on top of the bill. */
+export function clickShare(state: GameState): number {
+  return CLICK_SHARE * eraIndex(state.era);
+}
+
 export function rates(state: GameState): Rates {
   const face = denomination(state).value;
   const hands = PEOPLE.filter(
@@ -192,8 +240,7 @@ export function rates(state: GameState): Rates {
   }, 0);
   const withdrawal = hands * face * multiplier(state, "withdrawal");
   const properties = mapProperties(
-    (def) =>
-      state.properties[def.id].owned * def.baseIncome * multiplier(state, "property", def.id),
+    (def) => state.properties[def.id].owned * yieldOf(state, def.id),
   );
   const own = Object.fromEntries(
     openMechanics(state).flatMap((mechanic) => {
@@ -202,15 +249,18 @@ export function rates(state: GameState): Rates {
       return income === 0 ? [] : [[id, income * multiplier(state, id)]];
     }),
   );
+  const perSecond = [...Object.values(properties), ...Object.values(own)].reduce(
+    (sum, income) => sum + income,
+    withdrawal / SECONDS_PER_WITHDRAWAL,
+  );
   return {
-    perClick: face * multiplier(state, "click"),
+    perClick:
+      face * multiplier(state, "click") +
+      clickShare(state) * Math.max(0, perSecond) * product(state, (target) => target === "click"),
     withdrawal,
     properties,
     mechanics: own,
-    perSecond: [...Object.values(properties), ...Object.values(own)].reduce(
-      (sum, income) => sum + income,
-      withdrawal / SECONDS_PER_WITHDRAWAL,
-    ),
+    perSecond,
   };
 }
 
@@ -340,15 +390,82 @@ export function upgradeMint(state: GameState): GameState | null {
   return paid && emit({ ...paid, mintTier: paid.mintTier + 1 }, { type: "mint" });
 }
 
+/** Where the next one goes: somewhere new while there is anywhere left, then round the list again. */
+export function nextSite(state: GameState, id: PropertyId): Site {
+  const open = SITES[id].filter(({ opens }) => !opens || reached(state.era, opens));
+  return (
+    open.find((site) => !state.gilded.includes(site.state)) ??
+    open[state.properties[id].owned % open.length]!
+  );
+}
+
+/** Everywhere his properties have been, oldest property first. */
+export function visited(state: GameState): ReadonlyArray<{ id: PropertyId; site: Site }> {
+  return Object.values(PROPERTIES).flatMap(({ id, opens }) =>
+    state.properties[id].owned > 0 && reached(state.era, opens)
+      ? SITES[id]
+          .filter((site) => !site.opens || reached(state.era, site.opens))
+          .filter((site) => state.gilded.includes(site.state))
+          .slice(0, state.properties[id].owned)
+          .map((site) => ({ id, site }))
+      : [],
+  );
+}
+
+/** What one more of a property would earn a second, with everything that multiplies it. */
+export function yieldOf(state: GameState, id: PropertyId): number {
+  return (
+    PROPERTIES[id].baseIncome *
+    statesBonus(state) *
+    upgraded(state, id) *
+    multiplier(state, "property", id)
+  );
+}
+
 export function buyProperty(state: GameState, id: PropertyId): GameState | null {
-  const paid = spend(state, propertyPrice(state, id));
+  const paid = reached(state.era, PROPERTIES[id].opens)
+    ? spend(state, propertyPrice(state, id))
+    : null;
   if (!paid) {
     return null;
   }
   const property = paid.properties[id];
   const owned = property.owned + 1;
   const built = { ...paid, properties: { ...paid.properties, [id]: { ...property, owned } } };
-  return emit(gild(built, stateOfBuilding(owned)), { type: "buy", property: id });
+  return emit(gild(built, nextSite(state, id).state), { type: "buy", property: id });
+}
+
+/** A property's next upgrade, whether or not you own enough yet. Null once it has them all. */
+export function nextUpgrade(
+  state: GameState,
+  id: PropertyId,
+): { step: number; needs: number; price: number; multiplier: number } | null {
+  const step = state.properties[id].upgrades;
+  const next = UPGRADES[step];
+  return next
+    ? {
+        step,
+        needs: next.needs,
+        price: PROPERTIES[id].basePrice * next.cost,
+        multiplier: next.multiplier,
+      }
+    : null;
+}
+
+export function upgradeProperty(state: GameState, id: PropertyId): GameState | null {
+  const next = nextUpgrade(state, id);
+  const property = state.properties[id];
+  const paid = next && property.owned >= next.needs ? spend(state, next.price) : null;
+  if (!paid) {
+    return null;
+  }
+  return emit(
+    {
+      ...paid,
+      properties: { ...paid.properties, [id]: { ...property, upgrades: property.upgrades + 1 } },
+    },
+    { type: "upgrade", property: id },
+  );
 }
 
 /** Buys the era's signature purchase, which starts the next era. */
@@ -372,11 +489,27 @@ export function purchases(state: GameState): ReadonlyArray<Purchase> {
   return [
     ...(mint ? [{ id: "mint", price: mint.price, buy: upgradeMint }] : []),
     ...(signature ? [{ id: "era", price: signature.price, buy: closeEra }] : []),
-    ...Object.values(PROPERTIES).map(({ id }) => ({
-      id,
-      price: propertyPrice(state, id),
-      buy: (from: GameState) => buyProperty(from, id),
-    })),
+    ...Object.values(PROPERTIES)
+      .filter(({ opens }) => reached(state.era, opens))
+      .flatMap(({ id }) => {
+        const next = nextUpgrade(state, id);
+        return [
+          {
+            id,
+            price: propertyPrice(state, id),
+            buy: (from: GameState) => buyProperty(from, id),
+          },
+          ...(next && state.properties[id].owned >= next.needs
+            ? [
+                {
+                  id: `${id} upgrade ${next.step + 1}`,
+                  price: next.price,
+                  buy: (from: GameState) => upgradeProperty(from, id),
+                },
+              ]
+            : []),
+        ];
+      }),
     ...PEOPLE.map(({ id }) => ({
       id,
       price: personPrice(state, id),
