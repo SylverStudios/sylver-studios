@@ -96,6 +96,22 @@
       <div><i></i></div>
       <p>Counting Father's money...</p>
     </div>
+    <script>
+      // If the game cannot start, say so. This stands apart from the game, in case that is what is missing.
+      addEventListener(
+        "error",
+        ({ target, message }) => {
+          const page = document.querySelector("#loading:not(.done)");
+          if (page && (message || target.tagName === "SCRIPT")) {
+            page.querySelector("p").textContent =
+              "The contractors walked out halfway. Press to send for them again.";
+            page.style.cursor = "pointer";
+            page.onclick = () => location.reload();
+          }
+        },
+        true,
+      );
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
