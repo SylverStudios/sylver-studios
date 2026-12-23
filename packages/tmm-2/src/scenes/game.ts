@@ -336,7 +336,7 @@ export class GameScene extends Phaser.Scene {
     const before = this.session.state;
     const away = this.session.tick(!this.covered);
     this.checkSave();
-    if (away && this.started && !this.letter.open) {
+    if (away && this.started && !this.letter.open && !this.views.covering) {
       this.overlays.close();
       this.showOffline(away);
     }

@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { FRAME, PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 
-/** A framed card over a dimmed screen that waits for one tap anywhere. */
+/** A framed card over a dimmed screen that waits for one tap anywhere. Nothing goes over it, because it takes every key. */
 export class Letter {
   /** The title lands on the card. */
   onStamp: (() => void) | null = null;
@@ -46,7 +46,7 @@ export class Letter {
         this.body,
         this.action,
       ])
-      .setDepth(DEPTH.overlay)
+      .setDepth(DEPTH.overlay + 6)
       .setVisible(false);
     this.shade.on("pointerdown", () => this.dismiss());
     scene.tweens.add({ targets: this.action, alpha: 0.35, duration: 520, yoyo: true, repeat: -1 });
