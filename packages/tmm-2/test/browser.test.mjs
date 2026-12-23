@@ -274,3 +274,63 @@ test("settings stay put, and a save can be carried over by hand", { timeout: 90_
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+const richAt = (era, mechanics) => ({
+  version: 2,
+  savedAt: Date.now(),
+  state: {
+    cash: 6e12,
+    lifetimeEarned: 1.8e13,
+    era,
+    properties: { tenement: { owned: 40 }, casino: { owned: 30 } },
+    mechanics,
+  },
+});
+
+test("a finger sells a grift, and it collapses", { timeout: 90_000 }, async () => {
+  const save = richAt("first-term", { heat: { news: 900 } });
+  const { page, errors, context } = await open({ width: 390, height: 760 }, save, true);
+  await page.touchscreen.tap(195, 380);
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(355, 70);
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(214, 98);
+  const sold = await savedState(page);
+  const [id] = Object.keys(sold.mechanics.grift.running);
+  assert.ok(id, "it is on sale");
+  assert.ok(sold.cash < 6e12, "and it cost something");
+  const over = await until(page, (state) => !(id in state.mechanics.grift.running));
+  assert.equal(over.mechanics.grift.collapses, 1);
+  assert.ok(over.mechanics.heat.heat > 0, "it left Heat behind");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+const called = (id) => ({
+  heat: { heat: 100, news: 900, trial: { id, seconds: 14, size: 1, delays: 0 } },
+});
+
+test("a finger shouts a case down, and lawyers settle the next", { timeout: 90_000 }, async () => {
+  const phone = { width: 390, height: 760 };
+  const first = await open(phone, richAt("exile", called("documents")), true);
+  await first.page.touchscreen.tap(195, 380);
+  await first.page.waitForTimeout(900);
+  await first.page.touchscreen.tap(108, 673);
+  await first.page.waitForTimeout(200);
+  for (let i = 0; i < 25; i++) {
+    await first.page.touchscreen.tap(108, 673);
+    await first.page.waitForTimeout(60);
+  }
+  const { heat } = (await until(first.page, (state) => !state.mechanics.heat.trial)).mechanics;
+  assert.equal(heat.buried, 1);
+  assert.deepEqual(first.errors, []);
+  await first.context.close();
+
+  const next = await open(phone, richAt("exile", called("documents")), true);
+  await next.page.touchscreen.tap(195, 380);
+  await next.page.waitForTimeout(900);
+  await next.page.touchscreen.tap(194, 673);
+  assert.equal((await savedState(next.page)).mechanics.heat.settled, 1);
+  assert.deepEqual(next.errors, []);
+  await next.context.close();
+});

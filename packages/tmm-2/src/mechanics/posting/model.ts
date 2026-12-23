@@ -32,7 +32,7 @@ const count = optional(pipe(number(), finite(), minValue(0)), 0);
 
 export const posting = defineSlot(
   "posting",
-  { typed: 0, posts: 0, nightPosts: 0, seen: [] },
+  { typed: 0, posts: 0, nightPosts: 0, seen: [], hushed: 0 },
   object({
     /** Letters typed towards the next post. */
     typed: optional(pipe(number(), integer(), minValue(0)), 0),
@@ -40,8 +40,14 @@ export const posting = defineSlot(
     nightPosts: count,
     /** Links of the posts already shown, so none repeats until all of its era's have run. */
     seen: optional(array(string()), []),
+    /** Seconds until he is allowed to post again. */
+    hushed: count,
   }),
 );
+
+/** Takes his phone away for a while. What he had typed goes with it. */
+export const hush = (state: GameState, seconds: number): GameState =>
+  posting.put(state, { typed: 0, hushed: seconds });
 
 /** He tweets until they ban him, and then he owns the place. */
 export const onTruthSocial = (state: GameState): boolean => reached(state.era, "exile");
@@ -126,13 +132,19 @@ export default defineMechanic(posting, {
   unlock: "apprentice",
   /** He types with every click, except while he is busy enjoying the last one. */
   react(state, { type }) {
-    if (type !== "click" || frenzy(state)) {
+    if (type !== "click" || frenzy(state) || posting.of(state).hushed > 0) {
       return state;
     }
     const most = FULL + PER_MARK * MOST_MARKS;
     const { typed } = posting.of(state);
     return posting.put(state, { typed: Math.min(most, typed + perClick(state)) });
   },
-  keep: (slice) => ({ ...slice, typed: 0 }),
+  advance(state, seconds, watching) {
+    const { hushed } = posting.of(state);
+    return watching && hushed > 0
+      ? posting.put(state, { hushed: Math.max(0, hushed - seconds) })
+      : state;
+  },
+  keep: (slice) => ({ ...slice, typed: 0, hushed: 0 }),
   autoplay: (state) => post(state, NOON) ?? state,
 });
