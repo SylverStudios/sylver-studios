@@ -10,7 +10,7 @@ const WIDEST = 260;
 /** Time to notice it, and then to read it. */
 const STAY = { least: 2600, perLetter: 42 };
 
-/** What he really said about somebody, or what really became of them, on a card that comes and goes by itself. It stays over his chest, clear of the map, where Heat puts its cases. */
+/** What he really said about somebody, or what really became of them, on a card that comes and goes by itself. It stays over his chest, or at the top of the map if it would reach up to the cash from there. */
 export class Verdict {
   private readonly scene: Phaser.Scene;
   private readonly floor: Floor;
@@ -19,7 +19,8 @@ export class Verdict {
   private readonly words: Phaser.GameObjects.BitmapText;
   private readonly where: Phaser.GameObjects.BitmapText;
   private readonly heard = new Set<Quote>();
-  private spot: Rect = { x: 0, y: 0, width: WIDEST, height: 0 };
+  private chest: Rect = { x: 0, y: 0, width: WIDEST, height: 0 };
+  private map: Rect = this.chest;
 
   constructor(scene: Phaser.Scene, floor: Floor) {
     this.scene = scene;
@@ -38,10 +39,30 @@ export class Verdict {
       .setVisible(false);
   }
 
-  /** Goes at the foot of this. */
-  place(spot: Rect): void {
-    this.spot = spot;
-    this.root.setPosition(Math.round(spot.x + spot.width / 2), spot.y + spot.height);
+  /** Goes at the foot of his chest, or at the head of the map. */
+  place(chest: Rect, map: Rect): void {
+    this.chest = chest;
+    this.map = map;
+    this.settle();
+  }
+
+  /** Lays the words out where they fit. */
+  private settle(): void {
+    const fits = this.fit(this.chest.width) <= this.chest.height;
+    const { x, y, width, height } = fits ? this.chest : this.map;
+    const tall = fits ? height : this.fit(width) + 6;
+    this.root.setPosition(Math.round(x + width / 2), Math.round(y + tall));
+  }
+
+  private fit(width: number): number {
+    const room = Math.min(WIDEST, width - 24);
+    this.words.setMaxWidth(room);
+    this.where.setMaxWidth(room);
+    const tall = this.words.height + this.where.height + 18;
+    this.card.setSize(Math.max(this.words.width, this.where.width) + 18, tall).setPosition(0, 0);
+    this.words.setPosition(0, 6 - tall);
+    this.where.setPosition(0, -this.where.height - 6);
+    return tall;
   }
 
   /** Shows the first of these he has not been heard to say yet. Without any, it tells the truth instead. */
@@ -68,13 +89,9 @@ export class Verdict {
   }
 
   private open(text: string, where: string): void {
-    const room = Math.min(WIDEST, this.spot.width - 24);
-    this.words.setText(text).setMaxWidth(room);
-    this.where.setText(where.toUpperCase()).setMaxWidth(room);
-    const tall = this.words.height + this.where.height + 18;
-    this.card.setSize(Math.max(this.words.width, this.where.width) + 18, tall).setPosition(0, 0);
-    this.words.setPosition(0, 6 - tall);
-    this.where.setPosition(0, -this.where.height - 6);
+    this.words.setText(text);
+    this.where.setText(where.toUpperCase());
+    this.settle();
     this.scene.tweens.killTweensOf(this.root);
     this.root.setAlpha(0).setVisible(true);
     this.scene.tweens.add({ targets: this.root, alpha: 1, duration: 180 });
