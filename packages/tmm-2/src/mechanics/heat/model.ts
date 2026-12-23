@@ -21,6 +21,7 @@ import { reached } from "../../economy/eras.ts";
 import type { EraId } from "../../economy/eras.ts";
 import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
+import { emit } from "../../economy/mechanics.ts";
 import { grift } from "../grift/model.ts";
 import { hush } from "../posting/model.ts";
 import cases from "./cases.json";
@@ -339,22 +340,27 @@ export function raise(state: GameState, by: number): GameState {
   });
 }
 
+/** Tells the others how the last case in `tried` ended. */
+const announce = (state: GameState, what: "landed" | "settled" | "buried" | "dropped"): GameState =>
+  emit(state, { type: "mechanic", from: "heat", what });
+
 /** Pays them to make it go away. Settles a case that is waiting, or just cools things down. */
 export function payLawyers(state: GameState): GameState | null {
   const { heat: now, trial, pending, bills, settled } = heat.of(state);
   const paid = now > 0 ? spend(state, lawyerPrice(state)) : null;
+  if (!paid) {
+    return null;
+  }
   const case_ = trial ?? pending;
-  return (
-    paid &&
-    heat.put(paid, {
-      heat: Math.max(0, now - LAWYERS.cools),
-      trial: null,
-      pending: null,
-      shouting: 0,
-      bills: bills + 1,
-      settled: settled + (case_ ? 1 : 0),
-    })
-  );
+  const cooled = heat.put(paid, {
+    heat: Math.max(0, now - LAWYERS.cools),
+    trial: null,
+    pending: null,
+    shouting: 0,
+    bills: bills + 1,
+    settled: settled + (case_ ? 1 : 0),
+  });
+  return case_ ? announce(cooled, "settled") : cooled;
 }
 
 export const canDelay = (state: GameState): boolean => {
@@ -408,7 +414,9 @@ function stopShouting(state: GameState): GameState {
   if (!trial) {
     return quiet;
   }
-  return now <= SAFE ? heat.put(quiet, { trial: null, buried: buried + 1 }) : land(quiet, trial);
+  return now <= SAFE
+    ? announce(heat.put(quiet, { trial: null, buried: buried + 1 }), "buried")
+    : land(quiet, trial);
 }
 
 function bestProperty(state: GameState): PropertyId | null {
@@ -426,7 +434,9 @@ export const judgment = (state: GameState, size: number): number =>
 export const spared = (state: GameState): number => (heat.of(state).immune ? IMMUNITY.spares : 1);
 
 /** The penalty, at last. */
-function land(state: GameState, { id, size }: File): GameState {
+const land = (state: GameState, file: File): GameState => announce(punish(state, file), "landed");
+
+function punish(state: GameState, { id, size }: File): GameState {
   const { landed, owed } = heat.of(state);
   const { pays } = dossier(id);
   const over = heat.put(state, {
@@ -492,7 +502,10 @@ function newEra(state: GameState, era: EraId): GameState {
   const { trial, pending, dropped } = heat.of(state);
   const open = trial ?? pending;
   return era === "second-term" && open && dossier(open.id).dropped
-    ? heat.put(fresh, { heat: 0, trial: null, pending: null, dropped: dropped + 1 })
+    ? announce(
+        heat.put(fresh, { heat: 0, trial: null, pending: null, dropped: dropped + 1 }),
+        "dropped",
+      )
     : fresh;
 }
 

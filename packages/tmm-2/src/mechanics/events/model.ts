@@ -136,7 +136,8 @@ function escape(state: GameState): GameState {
   const missed =
     rule?.miss?.({ state, hits, takings: (seconds) => takings(state, seconds) }) ?? null;
   const half: Outcome | null = hits > 0 ? { words: "" } : null;
-  return leave(state, missed ?? half, hits > 0);
+  const gone = leave(state, missed ?? half, hits > 0);
+  return hits > 0 ? gone : emit(gone, { type: "mechanic", from: "events", what: "missed" });
 }
 
 /** Signs for him, and so clicks for him. */
