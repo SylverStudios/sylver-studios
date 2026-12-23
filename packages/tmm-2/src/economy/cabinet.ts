@@ -1,18 +1,65 @@
 import type { VoiceMoment } from "../audio/voice.ts";
-import type { EffectTarget } from "./economy.ts";
+import { eraIndex, reached } from "./eras.ts";
+import type { EraId } from "./eras.ts";
+import { APPRENTICE_PEOPLE } from "./roster/apprentice.ts";
+import { CASINO_PEOPLE } from "./roster/casinos.ts";
+import { EXILE_PEOPLE } from "./roster/exile.ts";
+import { FIRST_TERM_PEOPLE } from "./roster/first-term.ts";
+import { GOLDEN_AGE_PEOPLE } from "./roster/golden-age.ts";
+import { SECOND_TERM_PEOPLE } from "./roster/second-term.ts";
+import { TRUST_FUND_KIDS } from "./roster/trust-fund-kid.ts";
 
 type Line = readonly [title: string, note: string];
 
-/** What someone does for you at each level: work the trust fund, or multiply some other income. */
-type Job =
+/** What someone does for you at each level. `label` is the word beside them on the strip. */
+export type Job =
+  /** Works the trust fund. */
   | { kind: "withdraw" }
-  | { kind: "boost"; target: EffectTarget; perLevel: number; label: string };
+  /** Multiplies some income: by `starts` when they are hired, and by `perLevel` more for each level after that. */
+  | {
+      kind: "boost";
+      target: "click" | "property" | "all";
+      perLevel: number;
+      /** One and a `perLevel`, unless given. Whoever follows a big name has to start big. */
+      starts?: number;
+      /** Gets better the longer they stay. */
+      over?: "grows";
+      label: string;
+    }
+  /** Multiplies everything while you are not clicking, or not there at all. */
+  | { kind: "sleep"; perLevel: number; label: string }
+  /** Divides prices in the shop: property alone, or its upgrades too. */
+  | { kind: "cuts"; target: "property" | "all"; perLevel: number; label: string }
+  /** Keeps everybody else loyal for longer. */
+  | { kind: "hush"; perLevel: number; label: string }
+  /** Multiplies what firing anybody else pays. */
+  | { kind: "bursts"; perLevel: number; label: string }
+  /** Makes each frenzy after a post longer, by this many seconds a level. */
+  | { kind: "frenzy"; seconds: number; label: string };
+
+/**
+ * How somebody's time ends.
+ * - `fired`: with an insult. Leave it too long and they flip.
+ * - `promoted`: with a compliment and a grander title, paid out as a transition. They can flip too.
+ * - `fall`: they never flip. They go to jail for you, and take some Heat with them.
+ * - `stiffed`: you stop paying. They work on at half strength until they collapse.
+ * - `fades`: they get weaker every day, and are no use by the end. They never turn on you.
+ * - `family`: it never does.
+ */
+export type Exit = "fired" | "promoted" | "fall" | "stiffed" | "fades" | "family";
 
 /** A level that really happened. The note is our telling of it, and the source is the record. */
-interface Deed {
+export interface Deed {
   /** Short, because it shares a small button with a price. */
   name: string;
   note: string;
+  source: string;
+}
+
+/** Donald Trump's own words, exactly. */
+export interface Quote {
+  text: string;
+  date: string;
   source: string;
 }
 
@@ -22,13 +69,24 @@ export interface PersonDef {
   name: string;
   /** What to call them mid-sentence, and which pronouns to use. */
   first: string;
-  they: "he" | "she";
+  they: "he" | "she" | "they";
+  /** The era they turn up in, and the last one they were really around for. */
+  opens: EraId;
+  leaves?: EraId;
+  exit: Exit;
+  /** Free to use again once whoever had it has left. */
   hotkey: string;
   basePrice: number;
   priceRatio: number;
   job: Job;
   /** Seconds in office before they turn. */
   shelfLife: number;
+  /** Seconds they sweat before they flip. `SWEAT_SECONDS`, unless given. */
+  sweats?: number;
+  /** Something they keep doing while they are loyal, which adds Heat or takes it off. */
+  habit?: { what: "heated" | "leaked" | "hushed"; every: number; amount: number };
+  /** How much Heat it is worth when they flip. `TROUBLE`, unless given. */
+  trouble?: number;
   /** What a level is called once the deeds run out. */
   level: string;
   /** The first levels by name, in order. */
@@ -36,218 +94,49 @@ export interface PersonDef {
   hired: Line;
   /** How they turn. True to life, as is how they flip, and `sources` backs both up. */
   turned: Line;
+  /** What happens if you wait: they flip, or go to jail, or collapse. */
   flipped: Line;
-  /** Said under "You're fired". */
+  /** Said under "You're fired", or under the new title. */
   fired: string;
+  /** The grander title for those who are promoted out. */
+  promotion?: string;
   milestones: Readonly<Record<number, Line>>;
   /** What Trump has to say when they are hired and at each milestone. */
   bark: VoiceMoment;
   /** What he has to say about them once they are out of the building. */
   farewell: VoiceMoment;
+  /** What he really said about them: on the way in, on the way out, and once they had flipped. */
+  welcome?: Quote;
+  quote?: Quote;
+  later?: Quote;
+  /** How it really ended. Shown when their era closes, or in place of a quote if there is none. */
+  ended: { text: string; date: string; sources: ReadonlyArray<string> };
   sources: ReadonlyArray<string>;
 }
 
-const TIMES =
-  "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html";
-
-/** Fred's real channels for moving money to his son. */
-const SCHEMES: ReadonlyArray<Deed> = [
-  {
-    name: "Allowance",
-    note: "$200,000 a year in today's money. You are three.",
-    source: TIMES,
-  },
-  { name: "Trust", note: "The first of three trust funds. One is never enough.", source: TIMES },
-  {
-    name: "Laundry",
-    note: "The coins from the washing machines in his buildings go to you.",
-    source: TIMES,
-  },
-  { name: "Xmas", note: "A $10,000 check, from Santa's accountant.", source: TIMES },
-  {
-    name: "Units",
-    note: "Part of a 52-unit apartment building, by the time you are 17.",
-    source: TIMES,
-  },
-  { name: "Salary", note: "You work for Dad. Attendance is not taken.", source: TIMES },
-  { name: "Advice", note: "Dad pays you again, for advice about Dad.", source: TIMES },
-  { name: "Car", note: "He pays for it. You pay for nothing.", source: TIMES },
-  {
-    name: "Office",
-    note: "Your first Manhattan office, and then the renovation of it.",
-    source: TIMES,
-  },
-  {
-    name: "Co-sign",
-    note: "He guarantees half of the Grand Hyatt's $70 million construction loan.",
-    source:
-      "https://www.politico.com/magazine/story/2016/05/donald-trump-2016-father-artifice-of-the-deal-213888",
-  },
-  {
-    name: "Loan",
-    note: "The small ones came to at least $60.7 million. Many were never repaid.",
-    source:
-      "https://www.cnbc.com/2018/10/02/trumps-small-loan-from-his-father-was-more-like-60point7-million-nyt.html",
-  },
-  {
-    name: "Chips",
-    note: "He buys $3.5 million in chips at your casino and does not play them.",
-    source: TIMES,
-  },
-  {
-    name: "Palace",
-    note: "He buys into Trump Palace for $15.5 million and sells for $10,000.",
-    source:
-      "https://therealdeal.com/new-york/2018/10/02/how-the-trumps-bilked-the-irs-out-of-hundreds-of-millions-in-taxes-on-their-real-estate-empire-nyt-report/",
-  },
-  {
-    name: "Boilers",
-    note: "All County Building Supply bills Dad extra for boilers. The family keeps the extra.",
-    source: TIMES,
-  },
-  {
-    name: "GRAT",
-    note: "His empire, passed on at $41.4 million. Banks later said nearly $900 million.",
-    source:
-      "https://web.archive.org/web/20200711080021/www.nytimes.com/2018/10/02/us/politics/donald-trump-wealth-fred-trump.html",
-  },
-];
-
-/** What she really got him. */
-const FAVORS: ReadonlyArray<Deed> = [
-  {
-    name: "Plates",
-    note: "She got him his DJT license plate. He hired her for it.",
-    source:
-      "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
-  },
-  {
-    name: "Taxes",
-    note: "Forty years of tax abatement for the Grand Hyatt.",
-    source: "https://www.pbs.org/wgbh/frontline/article/the-frontline-interview-louise-sunshine/",
-  },
-  {
-    name: "Bonwit's",
-    note: "She introduced him to the man behind Bonwit Teller. Trump Tower stands there now.",
-    source:
-      "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
-  },
-];
-
-/** Everyone who can stand in the Cabinet, in the order they turn up. Adding a person is a row here and a sheet. */
+/** Everyone who can stand in the Cabinet, in the order they turn up. Adding a person is a row in a roster and a sheet. */
 export const PEOPLE: ReadonlyArray<PersonDef> = [
-  {
-    id: "fred-trump",
-    name: "Fred Trump",
-    first: "Fred",
-    they: "he",
-    hotkey: "f",
-    basePrice: 1,
-    priceRatio: 1.2,
-    job: { kind: "withdraw" },
-    shelfLife: 120,
-    level: "Scheme",
-    deeds: SCHEMES,
-    hired: ["DAD'S IN", "HE OPENS THE TRUST FUND SO YOU DON'T HAVE TO."],
-    turned: ["FRED READ THE WILL", "YOU HAD IT REWRITTEN. HE NOTICED. FIRE HIM BEFORE HE FLIPS!"],
-    flipped: ["FRED FLIPPED!", "HE HIRED NEW LAWYERS TO PROTECT HIS MONEY FROM YOU."],
-    fired: "YOUR OWN FATHER. HE'S ALMOST PROUD.",
-    milestones: {
-      10: ["10 SCHEMES", "ALL OF THE LOANS WERE SMALL."],
-      25: ["25 SCHEMES", "NONE OF IT REPAID."],
-      50: ["50 SCHEMES", "SELF-MADE."],
-    },
-    bark: "father",
-    farewell: "farewell-dad",
-    sources: [
-      "https://www.seattletimes.com/nation-world/donald-trump-facing-financial-ruin-sought-control-of-his-elderly-fathers-estate-leading-to-an-epic-family-fight/",
-      "https://www.businessinsider.com/nyt-trump-tried-change-fred-trump-will-2018-10",
-    ],
-  },
-  {
-    id: "roy-cohn",
-    name: "Roy Cohn",
-    first: "Roy",
-    they: "he",
-    hotkey: "r",
-    basePrice: 25,
-    priceRatio: 7,
-    job: { kind: "boost", target: "property", perLevel: 1, label: "RENT" },
-    shelfLife: 150,
-    level: "Suit",
-    hired: ["LAWYERED UP", "THE GOVERNMENT SUED. HE SUED IT BACK. RENT DOUBLES."],
-    turned: [
-      "ROY IS BEING DISBARRED",
-      "YOU HAVE STARTED CALLING OTHER LAWYERS. FIRE HIM BEFORE HE FLIPS!",
-    ],
-    flipped: ["ROY FLIPPED!", "DISBARRED FOR UNETHICAL CONDUCT. HE BILLED YOU FOR THE HEARING."],
-    fired: "YOU DROPPED HIM. HE TAUGHT YOU THAT.",
-    milestones: { 5: ["5 LAWSUITS", "THE TENANTS' LAWYER NOW HAS A LAWYER."] },
-    bark: "hire",
-    farewell: "good-riddance",
-    sources: [
-      "https://www.nytimes.com/1973/12/13/archives/realty-company-asks-100million-bias-damages-no-names-or-addresses.html",
-      "https://www.nytimes.com/1986/06/24/nyregion/new-york-court-disbars-roy-cohn-on-charges-of-unethical-conduct.html",
-      "https://www.washingtonpost.com/politics/trump-cohen-and-cohn-when-my-attorney-becomes-just-one-of-my-lawyers/2018/04/18/03c3bcd2-4255-11e8-ad8f-27a8c409298b_story.html",
-    ],
-  },
-  {
-    id: "john-barron",
-    name: "John Barron",
-    first: "Barron",
-    they: "he",
-    hotkey: "b",
-    basePrice: 150,
-    priceRatio: 10,
-    job: { kind: "boost", target: "click", perLevel: 0.5, label: "CLICKS" },
-    shelfLife: 100,
-    level: "Call",
-    hired: ["MEET YOUR SPOKESMAN", "HE SOUNDS JUST LIKE YOU. CLICKS PAY 1.5 TIMES AS MUCH."],
-    turned: ["BARRON GOT A SUBPOENA", "HE HAS TO SWEAR TO WHO HE IS. FIRE HIM BEFORE HE FLIPS!"],
-    flipped: ["BARRON FLIPPED!", "UNDER OATH, HE ADMITTED THAT HE IS YOU."],
-    fired: "YOU FIRED YOURSELF. YOU TOOK IT WELL.",
-    milestones: { 5: ["5 CALLS", "FORBES HAS PUT YOU ON THE LIST."] },
-    bark: "hire",
-    farewell: "farewell-self",
-    sources: [
-      "https://www.seattletimes.com/nation-world/trumps-old-spokesman-john-barron-was-actually-donald-trump-himself/",
-      "https://www.cnbc.com/2018/04/20/trump-used-fake-persona-to-lie-about-his-wealth-ex-forbes-reporter-says.html",
-    ],
-  },
-  {
-    id: "louise-sunshine",
-    name: "Louise Sunshine",
-    first: "Louise",
-    they: "she",
-    hotkey: "l",
-    basePrice: 600,
-    priceRatio: 10,
-    job: { kind: "boost", target: "all", perLevel: 0.5, label: "ALL" },
-    shelfLife: 180,
-    level: "Favor",
-    deeds: FAVORS,
-    hired: [
-      "CONNECTED",
-      "THE GOVERNOR'S FUNDRAISER WORKS FOR YOU. EVERYTHING PAYS 1.5 TIMES AS MUCH.",
-    ],
-    turned: [
-      "LOUISE GOT HER TAX BILL",
-      "YOUR ACCOUNTING LEFT HER OWING $1 MILLION. FIRE HER BEFORE SHE FLIPS!",
-    ],
-    flipped: ["LOUISE FLIPPED!", "SHE CALLED A BILLIONAIRE. YOU BOUGHT HER OUT FOR $2.7 MILLION."],
-    fired: "SHE KNEW EVERYONE. NOW YOU'VE NEVER MET.",
-    milestones: { 5: ["5 FAVORS", "ALBANY HAS STOPPED ASKING WHAT THEY'RE FOR."] },
-    bark: "hire",
-    farewell: "farewell-her",
-    sources: [
-      "https://www.vanityfair.com/magazine/2015/07/donald-ivana-trump-divorce-prenup-marie-brenner",
-      "https://www.pbs.org/wgbh/frontline/article/the-frontline-interview-louise-sunshine/",
-    ],
-  },
+  ...TRUST_FUND_KIDS,
+  ...CASINO_PEOPLE,
+  ...APPRENTICE_PEOPLE,
+  ...FIRST_TERM_PEOPLE,
+  ...EXILE_PEOPLE,
+  ...SECOND_TERM_PEOPLE,
+  ...GOLDEN_AGE_PEOPLE,
 ];
 
-/** How many can be in office at once. */
-export const SEATS = 2;
+/** How many can be in office at once. A third chair comes with the boardroom, a fourth with the White House. */
+const SEATS: Readonly<Record<EraId, number>> = {
+  "trust-fund-kid": 2,
+  casinos: 2,
+  apprentice: 3,
+  "first-term": 4,
+  exile: 4,
+  "second-term": 4,
+  "golden-age": 4,
+};
+
+export const seatsIn = (era: EraId): number => SEATS[era];
 
 /** The withdraw job takes one click's worth per level this often. */
 export const SECONDS_PER_WITHDRAWAL = 4;
@@ -262,12 +151,36 @@ export const SEVERANCE = { loyal: 0.25, turned: 1 };
 export const FLIP_LIMIT = 0.5;
 
 /** How long someone stops taking your calls after they leave. */
-export const AWAY_SECONDS = { fired: 45, flipped: 120 };
+export const AWAY_SECONDS = { fired: 45, flipped: 120, jailed: 150, collapsed: 90 };
+
+/** A promotion pays this much more than a firing, but over this many seconds. */
+export const TRANSITION = { seconds: 10, bonus: 1.2 };
+
+/** How long someone works on once you have stopped paying them, and how well. */
+export const UNPAID = { seconds: 45, strength: 0.5 };
+
+/** The most Cabinet people can take off a price, or slow a clock, by themselves. */
+export const MOST = { cuts: 2, hush: 3 };
+
+/** How much Heat people are worth, out of 100. Whoever takes the fall takes this much off. */
+export const TROUBLE = { fired: 3, stiffed: 3, flipped: 6, fall: 30 };
+
+const BY_ID = new Map(PEOPLE.map((def) => [def.id, def]));
 
 export function person(id: string): PersonDef {
-  const def = PEOPLE.find((candidate) => candidate.id === id);
+  const def = BY_ID.get(id);
   if (!def) {
     throw new Error(`Nobody called ${id} works here`);
   }
   return def;
 }
+
+/** Whether they were really around then. */
+export const isAround = ({ opens, leaves }: PersonDef, era: EraId): boolean =>
+  reached(era, opens) && (leaves === undefined || eraIndex(era) <= eraIndex(leaves));
+
+/** Whoever answers to a key in this era. */
+export const calledBy = (hotkey: string, era: EraId): PersonDef | undefined =>
+  PEOPLE.find((def) => def.hotkey === hotkey && isAround(def, era));
+
+export const sweatFor = ({ sweats = SWEAT_SECONDS }: PersonDef): number => sweats;

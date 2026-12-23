@@ -54,6 +54,14 @@ export function shortMoney(value: number): string {
   return money(value);
 }
 
+/** The first letters of each word, for the smallest labels: "$76B", "$1.2Qi". */
+const LETTERS = ["M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No"];
+
+export function tinyMoney(value: number): string {
+  const { figure, word } = split(value, 2);
+  return word ? `${figure}${LETTERS[WORDS.indexOf(word)]}` : shortMoney(value);
+}
+
 /** For amounts that climb while you watch: always two decimals, until cents stop mattering. */
 export function steadyMoney(value: number): string {
   return value < 1000 ? money(value) : shortMoney(value);
@@ -84,4 +92,14 @@ export function duration(seconds: number): string {
   }
   const hours = Math.floor(minutes / 60);
   return hours < 1 ? `${minutes} min` : `${hours} hr ${minutes % 60} min`;
+}
+
+/** "2018-08-22" as "Aug 22, 2018". A year or a month alone stays one. */
+export function dated(date: string): string {
+  const [year, month, day] = date.split("-");
+  if (!month) {
+    return date;
+  }
+  const name = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[Number(month) - 1];
+  return day ? `${name} ${Number(day)}, ${year}` : `${name} ${year}`;
 }

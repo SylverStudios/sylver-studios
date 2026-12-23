@@ -236,6 +236,67 @@ test("signature purchases lead through all seven eras", { timeout: 120_000 }, as
   await context.close();
 });
 
+test("the dead are seen off between eras, and the game plays on", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await open(
+    { width: 1280, height: 720 },
+    {
+      version: 3,
+      savedAt: Date.now(),
+      state: {
+        cash: 6e7,
+        era: "casinos",
+        mintTier: 9,
+        cabinet: { "fred-trump": { level: 3, earned: 400 }, "roy-cohn": { level: 1 } },
+        seats: ["fred-trump", "roy-cohn"],
+      },
+    },
+  );
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  await page.mouse.click(1110, 100);
+  const state = await until(page, ({ era }) => era === "apprentice");
+  assert.deepEqual(state.seats, [null, null, null]);
+  let played = state.clicks;
+  for (let i = 0; i < 40 && played === state.clicks; i++) {
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Space");
+    played = (await savedState(page)).clicks;
+  }
+  assert.ok(played > state.clicks, "both cards were dismissed");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("on a phone with every seat full, one tap stiffs Rudy", { timeout: 90_000 }, async () => {
+  const people = {
+    "the-children": { level: 2 },
+    "mike-pence": { level: 1 },
+    "steve-bannon": { level: 1 },
+    "rudy-giuliani": { level: 1, earned: 5000, served: 121 },
+  };
+  const save = {
+    version: 3,
+    savedAt: Date.now(),
+    state: { cash: 5, era: "first-term", mintTier: 9, cabinet: people, seats: Object.keys(people) },
+  };
+  const { page, errors, context } = await open({ width: 390, height: 664 }, save, true);
+  await page.touchscreen.tap(200, 300);
+  await page.waitForTimeout(600);
+  await page.touchscreen.tap(338, 626);
+  const { cabinet, seats, cash } = await until(
+    page,
+    (state) => state.cabinet["rudy-giuliani"].unpaid > 0,
+  );
+  assert.equal(seats[3], "rudy-giuliani", "he is still at his desk");
+  assert.ok(cabinet["rudy-giuliani"].unpaid > 0);
+  assert.ok(cash >= 5000);
+  await page.touchscreen.tap(80, 626);
+  await page.waitForTimeout(1200);
+  assert.equal((await savedState(page)).seats[0], "the-children", "nobody fires family");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("settings stay put, and a save can be carried over by hand", { timeout: 90_000 }, async () => {
   const { page, errors, context } = await open(
     { width: 1280, height: 720 },
