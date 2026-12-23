@@ -40,6 +40,8 @@ type Events = {
   /** What is crossing now, and how many seconds it has left. */
   now: string | null;
   left: number;
+  /** A card is in the way. Until it goes, what is crossing stands still and nothing else comes. */
+  behind: boolean;
   hits: number;
   /** What the last press of it said, if it is still there. */
   said: string;
@@ -72,6 +74,7 @@ export const events = defineSlot<Events>(
     wait: FIRST_WAIT,
     now: null,
     left: 0,
+    behind: false,
     hits: 0,
     said: "",
     taken: 0,
@@ -91,6 +94,7 @@ export const events = defineSlot<Events>(
     wait: optional(pipe(number(), finite(), minValue(0)), FIRST_WAIT),
     now: optional(nullable(string()), null),
     left: amount,
+    behind: optional(boolean(), false),
     hits: whole,
     said: optional(string(), ""),
     taken: whole,

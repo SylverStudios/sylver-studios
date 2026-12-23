@@ -4,6 +4,7 @@ import { ALL_LINES } from "../../audio/voice.ts";
 import { tightMoney } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
+import { overlap } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import { Clipping } from "./clipping.ts";
 import { episode, quoteFor } from "./episodes.ts";
@@ -181,6 +182,16 @@ const view: MakeView = (stage) => {
     audio.play(arrives, 0.5);
   };
 
+  /** A case stops everything. Any other card only stops what it lies on. */
+  const wait = (): void => {
+    const { kind, bounds } = stage.floor;
+    const behind =
+      kind === "case" || (bounds !== null && visitor !== null && overlap(bounds, visitor.bounds));
+    if (events.of(stage.state).behind !== behind) {
+      stage.act((state) => events.put(state, { behind }));
+    }
+  };
+
   /** Each big one gets a moment of its own. */
   const flourish = (id: string, good: boolean, { x, y }: Point): void => {
     switch (id) {
@@ -336,6 +347,7 @@ const view: MakeView = (stage) => {
         visitor?.update(deltaMs, here.progress, hits, taken, where);
         last = visitor?.point ?? last;
       }
+      wait();
       const night =
         here?.id === "eclipse" ? NIGHTFALL * Math.max(0, Math.sin(here.progress * Math.PI)) : 0;
       dark.setAlpha(dark.alpha + (night - dark.alpha) * Math.min(1, deltaMs / 160));
