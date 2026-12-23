@@ -446,8 +446,10 @@ export class Cabinet {
           ? `BACK IN ${clock(away)}`
           : `${verb.toUpperCase()} ${shortMoney(price)}`,
     );
-    if (seat.label.width > seat.plate.width - 4) {
-      seat.label.setText(shortMoney(price));
+    for (const shorter of [`ADD ${shortMoney(price)}`, shortMoney(price)]) {
+      if (seat.label.width > seat.plate.width - 4) {
+        seat.label.setText(shorter);
+      }
     }
     seat.label.setTint(turned ? 0xff_ff_ff : ready ? PALETTE.brown : PALETTE.faded);
     seat.plate.setFillStyle(turned ? PALETTE.velvet : ready ? PALETTE.gold : PALETTE.dim);
@@ -699,9 +701,14 @@ export class Cabinet {
         mouseOnly: true,
       },
       {
-        bounds: () => (seated() ? seat.side.getBounds() : null),
+        bounds: () => (seat.standing === "loyal" ? seat.side.getBounds() : null),
         tip: about(TIPS.fire),
         heldToUse: true,
+      },
+      {
+        bounds: () => (seat.standing === "turned" ? seat.side.getBounds() : null),
+        tip: about(TIPS.fire),
+        mouseOnly: true,
       },
       {
         bounds: when(() => !seated(), seat.sideLabel),
