@@ -214,7 +214,11 @@ export class GameScene extends Phaser.Scene {
 
   private stage(): Stage {
     const { session, cash } = this;
+    const started = (): boolean => this.started;
     return {
+      get started() {
+        return started();
+      },
       scene: this,
       audio: this.audio,
       juice: this.juice,
@@ -233,7 +237,8 @@ export class GameScene extends Phaser.Scene {
       },
       act: (change) => session.act(change),
       restart: () => {
-        session.restart();
+        // Once this scene has stopped, so that nothing on it has to show a run it was not made for.
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => session.restart());
         this.scene.restart();
       },
     };
@@ -246,7 +251,8 @@ export class GameScene extends Phaser.Scene {
       this.letter.open ||
       this.overlays.open ||
       this.curtain.open ||
-      this.sendOff.open
+      this.sendOff.open ||
+      this.views.covering
     );
   }
 
@@ -562,6 +568,10 @@ export class GameScene extends Phaser.Scene {
         return;
       }
       const key = event.key.toLowerCase();
+      if (this.views.covering) {
+        this.views.key(key, event.repeat);
+        return;
+      }
       if ((key === " " || key === "enter") && !event.repeat) {
         const { x, y } = this.trump.handPoint;
         this.withdraw(x + (Math.random() - 0.5) * 50, y);
@@ -596,7 +606,8 @@ export class GameScene extends Phaser.Scene {
         amount: this.session.returning ? money(this.session.state.cash) : "$413,000,000",
         body: this.session.returning
           ? "Right where you left it. The accountants checked."
-          : "You are Donald Trump. Father has left you a trust fund. Click it until money comes out.",
+          : (this.views.greeting() ??
+            "You are Donald Trump. Father has left you a trust fund. Click it until money comes out."),
         action: this.session.returning ? "BACK TO WORK" : "TAP TO INHERIT",
       },
       begin,
@@ -680,7 +691,10 @@ export class GameScene extends Phaser.Scene {
     this.juice.burst(x, y, { frame: tier, count: 36, power: 1.5, spread: 2.4 });
     this.juice.rain([tier], 60);
     this.trump.cheer(2200);
-    this.banner.show(face.name.toUpperCase(), `EVERY CLICK NOW PAYS ${shortMoney(face.value)}`);
+    this.banner.show(
+      face.name.toUpperCase(),
+      face.note ?? `EVERY CLICK NOW PAYS ${shortMoney(face.value)}`,
+    );
     if (face.kind === "bill") {
       this.audio.play("crowd-cheer", 0.7);
     }

@@ -4,12 +4,13 @@ import type { AudioDirector } from "../audio/director.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 
-export type OverlayId = "achievements" | "statistics" | "settings";
+export type OverlayId = "achievements" | "statistics" | "settings" | "petition";
 
 const TITLES: Readonly<Record<OverlayId, string>> = {
   achievements: "ACHIEVEMENTS",
   statistics: "STATISTICS",
   settings: "SETTINGS",
+  petition: "CHAPTER 11",
 };
 
 /**

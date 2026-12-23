@@ -24,6 +24,8 @@ export interface Stage {
   trump: Trump;
   settings: Readonly<Settings>;
   readonly state: GameState;
+  /** Whether the letter that opens the game has been put away. */
+  readonly started: boolean;
   /** Where money lands. */
   readonly till: Point;
   /** Changes the game and saves it. False when the change returned null, as a bounced check does. */
@@ -37,6 +39,13 @@ export interface MechanicView {
   place?: (layout: Layout) => void;
   /** Every frame. `before` is the state one frame ago, so compare it with `stage.state`. */
   update?: (deltaMs: number, before: GameState) => void;
+  /**
+   * Whether it is covering the game now. While it is, the game counts as unwatched, nothing under it
+   * can be pressed, and every key comes here.
+   */
+  covers?: () => boolean;
+  /** What the letter at the start of a run says, for a mechanic that remembers earlier runs. */
+  greeting?: () => string | null;
   /** A key nobody else wanted. Return true if it was yours. */
   key?: (key: string, repeat: boolean) => boolean;
 }

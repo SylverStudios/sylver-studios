@@ -1,10 +1,13 @@
 import { describe, expect, it, test } from "vite-plus/test";
-import { createGame } from "./economy.ts";
+import { createGame, restart } from "./economy.ts";
+import type { GameState } from "./economy.ts";
 import { ERAS } from "./eras.ts";
 import { play } from "./player.ts";
 import type { Habits } from "./player.ts";
 import { gildedShare } from "./territory.ts";
+import { declare } from "../mechanics/bankruptcy/model.ts";
 import { events } from "../mechanics/events/slot.ts";
+import { goldenAge } from "../mechanics/golden-age/model.ts";
 
 const secondsTo = (tier: number, firesAfter: number): number => {
   for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter })) {
@@ -140,5 +143,41 @@ describe("the run to the Golden Age's door, on average", () => {
   it("still ends for a careless one who lets everybody flip", { timeout: 120_000 }, () => {
     const { door } = runs({ clicksPerSecond: 2, firesAfter: Infinity, shopsEvery: 20 });
     expect(door).toBeLessThan(100);
+  });
+});
+
+/** Plays until the last state turns gold, noting when the Golden Age began. */
+function wholeRun(start: GameState) {
+  let door = Infinity;
+  for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter: 3, start })) {
+    if (state.era === "golden-age") {
+      door = Math.min(door, seconds);
+    }
+    if (goldenAge.of(state).won !== null || seconds > 7200) {
+      return { state, age: (seconds - door) / 60, minutes: seconds / 60 };
+    }
+  }
+  throw new Error("The run never ends");
+}
+
+/** SYL-113 moves the door later, and the whole first run to between 30 and 45 minutes. */
+describe("the run to a gilded America, and the one after it", () => {
+  const pairs = SEEDS.slice(0, 4).map((seed) => {
+    const first = wholeRun(events.put(createGame(), { seed }));
+    return { first, second: wholeRun(restart(declare(first.state)!)) };
+  });
+
+  it("ends, after a Golden Age that is neither a sprint nor a slog", () => {
+    expect(pairs.every(({ first }) => goldenAge.of(first.state).won !== null)).toBe(true);
+    const age = mean(pairs.map(({ first }) => first.age));
+    expect(age).toBeGreaterThan(5);
+    expect(age).toBeLessThan(12);
+    expect(mean(pairs.map(({ first }) => first.minutes))).toBeLessThan(45);
+  });
+
+  it("goes clearly faster the second time, but not by itself", () => {
+    const share = mean(pairs.map(({ first, second }) => second.minutes / first.minutes));
+    expect(share).toBeGreaterThan(0.35);
+    expect(share).toBeLessThan(0.75);
   });
 });

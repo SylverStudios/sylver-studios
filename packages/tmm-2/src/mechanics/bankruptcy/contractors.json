@@ -1,0 +1,79 @@
+[
+  {
+    "name": "The Paint Spot, Miami",
+    "fact": "Owed $32,535 for paint. Not paying it cost him over $300,000.",
+    "sources": [
+      "https://caselaw.findlaw.com/court/fl-district-court-of-appeal/1856565.html",
+      "https://www.nbcnews.com/news/us-news/paint-shop-owner-juan-carlos-enriquez-took-trump-won-n747756"
+    ]
+  },
+  {
+    "name": "253 subcontractors, Taj Mahal",
+    "fact": "Owed $69.5 million between them for the eighth wonder of the world.",
+    "sources": [
+      "https://www.wcnc.com/article/news/politics/national-politics/trumps-trail-of-unpaid-bills/275-238179758",
+      "https://www.usatoday.com/story/news/politics/elections/2016/06/09/donald-trump-unpaid-bills-republican-president-laswuits/85297274/"
+    ]
+  },
+  {
+    "name": "The onion domes",
+    "fact": "He ordered 70. They arrived. The builder lost $2 million on them.",
+    "sources": ["https://apnews.com/article/10bbe40a86774bac9ad1fbd3a936c808"]
+  },
+  {
+    "name": "The pianos",
+    "fact": "He bought eight for $100,000, and paid $70,000.",
+    "sources": [
+      "https://www.courierpostonline.com/story/news/local/new-jersey/2016/07/19/trump-payback-millstone-man-shady-piano-deal/87322496/"
+    ]
+  },
+  {
+    "name": "The bathroom stalls",
+    "fact": "Owed $231,000, by the bankruptcy claim. He paid $70,000.",
+    "sources": ["https://www.cnn.com/2016/09/13/politics/trump-small-business-owners"]
+  },
+  {
+    "name": "The Carrara marble",
+    "fact": "Owed $3.9 million. Court papers suggest he paid about a third of it.",
+    "sources": ["https://apnews.com/article/10bbe40a86774bac9ad1fbd3a936c808"]
+  },
+  {
+    "name": "The glass walls",
+    "fact": "Owed $1.1 million, by a contractor who had to settle.",
+    "sources": ["https://apnews.com/article/10bbe40a86774bac9ad1fbd3a936c808"]
+  },
+  {
+    "name": "The Trump Tower demolition crew",
+    "fact": "12-hour shifts at under half the union wage. He settled, in secret, 18 years later.",
+    "sources": [
+      "https://apnews.com/article/lawsuits-courts-donald-trump-loretta-preska-north-america-7116f03206f64a968e8e95e7fa57c063"
+    ]
+  },
+  {
+    "name": "The architect of his golf clubhouse",
+    "fact": "Owed $140,000. He offered $25,000.",
+    "sources": ["https://www.fastcompany.com/3064121/the-architect-trump-screwed-over/"]
+  },
+  {
+    "name": "The Las Vegas curtains",
+    "fact": "The maker held on to the fabric until he was paid. Sheriff's deputies came for it.",
+    "sources": [
+      "https://lasvegassun.com/news/2016/oct/21/trump-business-controversy-nevada/",
+      "https://theweek.com/articles/783976/brief-history-trumps-smalltime-swindles"
+    ]
+  },
+  {
+    "name": "The slot machine cabinets",
+    "fact": "The last bill was $83,600. The family says it never came.",
+    "sources": [
+      "https://www.usatoday.com/story/news/politics/elections/2016/06/09/donald-trump-unpaid-bills-republican-president-laswuits/85297274/"
+    ]
+  },
+  {
+    "name": "A Mar-a-Lago dishwasher",
+    "fact": "Sued over three years of overtime. Got $7,500 and a ban on discussing it.",
+    "sources": [
+      "https://www.jsonline.com/story/news/politics/elections/2016/06/09/donald-trumps-trail-of-unpaid-bills/85685206/"
+    ]
+  }
+]

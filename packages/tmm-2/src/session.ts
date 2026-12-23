@@ -27,6 +27,7 @@ const AWAY_MS = 60_000;
 /** Holds the running game: turns wall-clock time into income and keeps the save fresh. */
 export class Session {
   state: GameState = createGame();
+  /** Whether this run has begun. Not true of the one that follows a bankruptcy. */
   returning = false;
   private lastTick = Date.now();
   private lastSave = Date.now();
@@ -41,8 +42,8 @@ export class Session {
       }
       return null;
     }
-    this.returning = true;
     const report = catchUp(saved.state, saved.savedAt, this.lastTick);
+    this.returning = report.state.lifetimeEarned > 0;
     this.state = report.state;
     return report;
   }

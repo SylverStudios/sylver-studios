@@ -56,6 +56,8 @@ export interface Hooks<S extends Slice> {
   react?(state: GameState, event: GameEvent): GameState;
   /** What survives bankruptcy. Nothing, unless given. */
   keep?(slice: S): S;
+  /** A save has been read. Finishes anything the game was closed in the middle of. */
+  wake?(state: GameState): GameState;
   /** What the simulated player can buy here. */
   purchases?(state: GameState): ReadonlyArray<Purchase>;
   /** What a sensible player does here every half second. Only the simulation calls it. */

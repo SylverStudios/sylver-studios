@@ -411,3 +411,83 @@ test("a finger shouts a case down, and lawyers settle the next", { timeout: 90_0
   assert.deepEqual(next.errors, []);
   await next.context.close();
 });
+
+test("a finger declares bankruptcy, and the next run pays more", { timeout: 90_000 }, async () => {
+  const save = richAt("first-term", { heat: { news: 900 } });
+  save.state.gilded = ["Ohio", "Texas", "Alaska"];
+  const { page, errors, context } = await open({ width: 390, height: 760 }, save, true);
+  await page.touchscreen.tap(195, 380);
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(144, 408);
+  await page.waitForTimeout(500);
+  assert.equal((await savedState(page)).era, "first-term", "it asks first");
+  await page.touchscreen.tap(195, 501);
+  const filed = await until(page, (state) => state.mechanics.bankruptcy);
+  assert.equal(filed.era, "first-term", "the gold comes off before the run ends");
+  assert.ok(filed.mechanics.bankruptcy.filing.stiffs > 10);
+  const next = await until(page, (state) => state.era === "trust-fund-kid");
+  const { filings, stiffed, runs } = next.mechanics.bankruptcy;
+  assert.deepEqual([next.cash, next.gilded, filings], [0, [], 1]);
+  assert.equal(stiffed, filed.mechanics.bankruptcy.filing.stiffs);
+  assert.equal(runs[0].states, 3);
+  await page.waitForTimeout(1500);
+  await page.touchscreen.tap(195, 380);
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(80, 330);
+  const { cash } = await savedState(page);
+  assert.ok(cash > 0.01 && cash < 0.02, `more than a penny: ${cash}`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test(
+  "a finger gilds the last state, and the ending leaves one button",
+  { timeout: 120_000 },
+  async () => {
+    const [map, deals] = await Promise.all(
+      ["../src/content/us-map.json", "../src/mechanics/golden-age/deals.json"].map(async (file) =>
+        JSON.parse(await readFile(new URL(file, import.meta.url), "utf8")),
+      ),
+    );
+    const last = deals.at(-1);
+    const save = richAt("golden-age", {
+      heat: { news: 900 },
+      "golden-age": { named: deals.slice(0, -1).map(({ id }) => id) },
+    });
+    Object.assign(save.state, {
+      cash: 1e30,
+      mintTier: 11,
+      seconds: 1500,
+      gilded: map.states.filter((state) => state !== last.state),
+    });
+    const { page, errors, context } = await open({ width: 390, height: 760 }, save, true);
+    await page.touchscreen.tap(195, 380);
+    await page.waitForTimeout(600);
+    await page.touchscreen.tap(320, 104);
+    const won = await until(page, (state) => state.mechanics["golden-age"].won !== null);
+    assert.ok(won.gilded.includes(last.state));
+    assert.equal(won.mechanics["golden-age"].seen, false);
+    await page.waitForTimeout(3500);
+    const seen = await (async () => {
+      for (let i = 0; i < 12; i++) {
+        await page.touchscreen.tap(195, 700);
+        await page.waitForTimeout(1200);
+        const state = await savedState(page);
+        if (state.mechanics["golden-age"].seen) {
+          return state;
+        }
+      }
+      return null;
+    })();
+    assert.ok(seen, "each press moves it along");
+    assert.equal(seen.era, "golden-age");
+    await page.waitForTimeout(1000);
+    await page.touchscreen.tap(195, 459);
+    const next = await until(page, (state) => state.era === "trust-fund-kid");
+    const { runs, filings } = next.mechanics.bankruptcy;
+    assert.equal(filings, 1);
+    assert.equal(runs[0].finished, true);
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);

@@ -184,6 +184,12 @@ export class UsMap {
     return { x: image.x, y: image.y };
   }
 
+  /** Where a point in map pixels, or the middle of a state, is on screen. */
+  locate(at: Point | string): Point {
+    const { x, y } = typeof at === "string" ? this.middle(at) : at;
+    return { x: this.origin.x + x, y: this.origin.y + y };
+  }
+
   /** The middle of a state, in map pixels. */
   middle(name: string): Point {
     const wanted = STATE_NAMES.indexOf(name) + 1;
