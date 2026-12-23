@@ -269,7 +269,8 @@ export class Tips {
       this.open(null);
       return;
     }
-    const { title, body } = this.shown.tip();
+    const { title, body: all } = this.shown.tip();
+    const body = this.pinned ? all.replace(/ Key: .\.$/, "") : all;
     const { width, height } = this.scene.scale;
     const heading = title.toUpperCase();
     if (this.title.text !== heading) {
