@@ -46,7 +46,8 @@
     "fact": "Fred picked loose nails up off his building sites and had workers reuse them.",
     "date": "2016-07-16",
     "sources": [
-      "https://www.bostonglobe.com/news/politics/2016/07/16/donald-trump-ambition-and-taste-for-glitz-drove-him-surpass-his-own-father-considerable-success/w9GNiWpAsqzbTSsgkhVBhJ/story.html"
+      "https://www.bostonglobe.com/news/politics/2016/07/16/donald-trump-ambition-and-taste-for-glitz-drove-him-surpass-his-own-father-considerable-success/w9GNiWpAsqzbTSsgkhVBhJ/story.html",
+      "https://www.city-journal.org/article/fred-trump-middle-class-hero"
     ],
     "art": "tenement-shop"
   },
@@ -149,7 +150,8 @@
     "fact": "In the Trump Shuttle's third month a jet landed in Boston on its nose.",
     "date": "1989-08-10",
     "sources": [
-      "https://www.washingtonpost.com/archive/politics/1989/08/11/disabled-jet-lands-safely-in-boston/b6ea3eb5-8061-4553-b7d7-05b7c413be7c/"
+      "https://www.washingtonpost.com/archive/politics/1989/08/11/disabled-jet-lands-safely-in-boston/b6ea3eb5-8061-4553-b7d7-05b7c413be7c/",
+      "https://www.latimes.com/archives/la-xpm-1989-08-12-mn-226-story.html"
     ],
     "art": "shuttle-shop"
   },
@@ -158,10 +160,11 @@
     "era": "casinos",
     "name": "Thirteen Cents",
     "hint": "Cash a very small check.",
-    "fact": "In 1990 Spy magazine posted rich people a check for $1.11 to see who would bother. Those who cashed it got one for 64 cents, then one for 13 cents. Two men cashed that: Donald Trump and an arms dealer.",
+    "fact": "Spy magazine posted rich people a check for $1.11 to see who would bother. Those who cashed it got one for 64 cents, then one for 13 cents. Two men cashed that: Donald Trump and an arms dealer.",
     "date": "1990-06-06",
     "sources": [
-      "https://www.deseret.com/1990/6/6/18865093/trump-khashoggi-tie-for-honors-as-america-s-cheapest-zillionaires/"
+      "https://www.deseret.com/1990/6/6/18865093/trump-khashoggi-tie-for-honors-as-america-s-cheapest-zillionaires/",
+      "https://spymagazine.substack.com/p/who-is-americas-cheapest-zillionaire"
     ],
     "art": "achievements/penny"
   },
@@ -213,7 +216,10 @@
     "hint": "Go bankrupt as often as he did.",
     "fact": "Six business bankruptcies: the Taj Mahal in 1991; the Castle, the Plaza casino and the Plaza Hotel in 1992; and the casino company in 2004 and 2009.",
     "date": "2016-06-24",
-    "sources": ["https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376"],
+    "sources": [
+      "https://www.nbcnews.com/news/us-news/trump-bankruptcy-math-doesn-t-add-n598376",
+      "https://politifact.com/factchecks/2024/sep/20/kamala-harris/kamala-harris-exaggerates-scale-of-donald-trumps-i/"
+    ],
     "art": "golden-age/derangement-bill"
   },
   {
@@ -289,9 +295,11 @@
     "name": "Not an Orangutan",
     "hint": "Answer a question about your father.",
     "fact": "A comedian offered $5 million if he could prove his father was not an orangutan. He sent his birth certificate and sued for the money. Eight weeks later he dropped it.",
-    "date": "2013-04-02",
+    "date": "2013-03-29",
     "sources": [
-      "https://www.reuters.com/article/lifestyle/trump-withdraws-orangutan-lawsuit-against-comic-bill-maher-idUSBRE9310PL/"
+      "https://www.reuters.com/article/lifestyle/trump-withdraws-orangutan-lawsuit-against-comic-bill-maher-idUSBRE9310PL/",
+      "https://deadline.com/2013/04/donald-trump-pulls-plug-on-5m-bill-maher-lawsuit-465394/",
+      "https://www.politico.com/story/2013/04/donald-trump-bill-maher-lawsuit-089530"
     ],
     "art": "events/orangutan"
   },
@@ -315,7 +323,8 @@
     "fact": "For his campaign launch a casting company offered actors $50 each to wear T-shirts, carry signs and cheer.",
     "date": "2015-06-12",
     "sources": [
-      "https://www.hollywoodreporter.com/news/politics-news/donald-trump-campaign-offered-actors-803161/"
+      "https://www.hollywoodreporter.com/news/politics-news/donald-trump-campaign-offered-actors-803161/",
+      "https://www.fec.gov/files/legal/murs/6961/17044405316.pdf"
     ],
     "art": "rally-shop"
   },
@@ -447,7 +456,9 @@
     "sources": [
       "https://www.vox.com/2019/1/15/18183480/trump-hamberders-clemson-football",
       "https://www.nbcnews.com/politics/2024-election/trump-tries-troll-harris-serving-french-fries-mcdonalds-rcna176294",
-      "https://twitter.com/realDonaldTrump/status/1085159285208858624"
+      "https://twitter.com/realDonaldTrump/status/1085159285208858624",
+      "https://www.reuters.com/article/us-usa-shutdown-trump-burgers/burgers-by-candlelight-trump-lays-out-fast-food-for-college-football-champs-idUSKCN1P900X/",
+      "https://www.latimes.com/sports/sportsnow/la-sp-trump-fast-food-20190114-story.html"
     ],
     "art": "events/hamberders"
   },
@@ -456,11 +467,12 @@
     "era": "first-term",
     "name": "The Fall Guy",
     "hint": "Stand by your accountant. He will stand by you.",
-    "fact": "Allen Weisselberg went to jail twice, for tax fraud in 2023 and for perjury in 2024. Prosecutors went after him because he would not turn on Trump.",
+    "fact": "Allen Weisselberg went to jail twice, for tax fraud in 2023 and for perjury in 2024. Prosecutors pressed him to turn on Trump. He would not.",
     "date": "2024-04-10",
     "sources": [
       "https://apnews.com/article/weisselberg-trump-perjury-new-york-b76cde56c6cb983ab8789f95d5a0c6c0",
-      "https://www.nytimes.com/2024/04/10/nyregion/allen-weisselberg-sentenced-trump.html"
+      "https://www.nytimes.com/2024/04/10/nyregion/allen-weisselberg-sentenced-trump.html",
+      "https://www.nytimes.com/2024/03/04/nyregion/weisselberg-guilty-trump-business.html"
     ],
     "art": "person-allen-weisselberg"
   },
@@ -473,7 +485,9 @@
     "date": "2026-11-24",
     "sources": [
       "https://www.newsweek.com/rudy-giuliani-blasts-trump-campaign-over-failure-pay-him-1868566",
-      "https://www.reuters.com/world/us/trump-awards-rudy-giuliani-medal-freedom-2026-11-24/"
+      "https://www.reuters.com/world/us/trump-awards-rudy-giuliani-medal-freedom-2026-11-24/",
+      "https://apnews.com/article/trump-medal-freedom-giuliani-976fc5b276e6e590c2d28e82a81a6e63",
+      "https://www.politico.com/news/2024/07/12/rudy-giuliani-bankruptcy-case-dismissed-00167885"
     ],
     "art": "person-rudy-giuliani"
   },
@@ -589,7 +603,11 @@
     "hint": "Do nothing at all for eight seconds in court.",
     "fact": "He was reported to have dozed off in court on the first day of his criminal trial. He said he was closing his eyes to listen.",
     "date": "2024-05-02",
-    "sources": ["https://truthsocial.com/@realDonaldTrump/112372819456433498"],
+    "sources": [
+      "https://truthsocial.com/@realDonaldTrump/112372819456433498",
+      "https://www.nytimes.com/2024/04/15/nyregion/trump-asleep-criminal-trial.html",
+      "https://www.cnn.com/politics/live-news/trump-hush-money-trial-04-15-24"
+    ],
     "art": "golden-age/portrait",
     "hidden": true
   },
@@ -601,7 +619,9 @@
     "fact": "At rallies he described a choice between being electrocuted by a sinking electric boat and being eaten by a shark.",
     "date": "2024-06-09",
     "sources": [
-      "https://www.usatoday.com/story/news/politics/elections/2024/06/10/trump-sharks-vegas-nevada-speech/74042419007/"
+      "https://www.usatoday.com/story/news/politics/elections/2024/06/10/trump-sharks-vegas-nevada-speech/74042419007/",
+      "https://www.newsweek.com/donald-trump-mocked-rally-sharks-rant-las-vegas-boats-1910275",
+      "https://www.theguardian.com/us-news/2023/oct/02/donald-trump-electrocution-campaign-event-iowa"
     ],
     "art": "events/shark"
   },
@@ -640,7 +660,9 @@
     "fact": "His tariffs of April 2, 2025 included 10% on the Heard and McDonald Islands, population: penguins.",
     "date": "2025-04-02",
     "sources": [
-      "https://www.snopes.com/fact-check/trump-tariffs-heard-and-mcdonald-islands-penguins/"
+      "https://www.snopes.com/fact-check/trump-tariffs-heard-and-mcdonald-islands-penguins/",
+      "https://www.wired.com/story/trump-tariffs-antarctic-islands-heard-mcdonald/",
+      "https://www.npr.org/2025/04/03/nx-s1-5350897/trump-tariffs-heard-mcdonald-remote-islands"
     ],
     "art": "events/penguins"
   },
@@ -679,7 +701,9 @@
     "date": "2025-09-23",
     "sources": [
       "https://apnews.com/article/trump-un-escalator-teleprompter-ddfc0875301f29d71625b353f2c2f832",
-      "https://truthsocial.com/@realDonaldTrump/115261466629181518"
+      "https://truthsocial.com/@realDonaldTrump/115261466629181518",
+      "https://www.reuters.com/world/us/who-stopped-un-escalator-likely-trumps-videographer-says-un-2025-09-24/",
+      "https://www.bbc.com/news/articles/cn76kyxp6epo"
     ],
     "art": "events/un-escalator"
   },
@@ -787,7 +811,8 @@
     "fact": "The Post counted 30,573 false or misleading claims over the four years.",
     "date": "2021-01-24",
     "sources": [
-      "https://www.washingtonpost.com/politics/2021/01/24/trumps-false-or-misleading-claims-total-30573-over-four-years/"
+      "https://www.washingtonpost.com/politics/2021/01/24/trumps-false-or-misleading-claims-total-30573-over-four-years/",
+      "https://thehill.com/homenews/media/535081-wapost-counts-30573-false-or-misleading-claims-in-four-years-by-trump/"
     ],
     "art": "events/short-fingers"
   },
