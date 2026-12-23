@@ -1,0 +1,701 @@
+[
+  {
+    "id": "4000-lawsuits",
+    "name": "Four Thousand Lawsuits",
+    "eras": ["first-term"],
+    "number": "4,000",
+    "means": "lawsuits, and counting",
+    "heat": 10,
+    "fact": {
+      "text": "USA Today counted more than 4,000 lawsuits he or his companies had been in. He was about to be nominated for president.",
+      "date": "2016-07-13",
+      "sources": [
+        "https://www.democracynow.org/2016/7/13/headlines/donald_trump_has_sued_or_been_sued_3_500_times_since_1970"
+      ]
+    },
+    "answer": {
+      "text": "I don't get sued too often, because I don't settle cases, I win cases in court.",
+      "date": "2016-03-03",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-morning-joe-march-3-2016/#18"
+    }
+  },
+  {
+    "id": "libel-bully",
+    "name": "The Libel Bully",
+    "eras": ["first-term"],
+    "number": "0",
+    "means": "speech cases he had ever won in a public court",
+    "heat": 8,
+    "fact": {
+      "text": "Lawyers at the American Bar Association wrote that he is a libel bully and a libel loser. It was held back over fears that he would sue.",
+      "date": "2016-10",
+      "sources": [
+        "https://www.abajournal.com/news/article/aba_official_criticized_but_didnt_ban_report_calling_trump_a_libel_bully_sp",
+        "https://www.americanbar.org/content/dam/aba/publications/communications_lawyer/fall2016/cl32-3.pdf"
+      ]
+    }
+  },
+  {
+    "id": "access-hollywood",
+    "name": "The Tape",
+    "eras": ["first-term"],
+    "number": "100,000",
+    "means": "people reading it at the same moment",
+    "heat": 14,
+    "fact": {
+      "text": "More than 100,000 people read the Washington Post story at the same moment. It was the most the site had ever had.",
+      "date": "2016-10-07",
+      "sources": [
+        "https://www.washingtonpost.com/lifestyle/style/the-caller-had-a-lewd-tape-of-donald-trump-then-the-race-was-on/2016/10/07/31d74714-8ce5-11e6-875e-2c1bfe943b66_story.html"
+      ]
+    },
+    "answer": {
+      "text": "And when you're a star they let you do it. You can do anything.",
+      "date": "2005-09-13",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-access-hollywood-september-13-2005/#8"
+    }
+  },
+  {
+    "id": "trump-university",
+    "name": "Trump University",
+    "eras": ["first-term"],
+    "number": "$25 million",
+    "means": "to settle with his own students",
+    "heat": 12,
+    "fact": {
+      "text": "He said he would never settle. Ten days after winning the election he settled, for $25 million.",
+      "date": "2016-11-18",
+      "sources": [
+        "https://ag.ny.gov/press-release/2016/statement-ag-schneiderman-25-million-settlement-agreement-reached-trump",
+        "https://www.reuters.com/article/us-trump-lawsuit-idUSKBN13D1UI/"
+      ]
+    },
+    "answer": {
+      "text": "The ONLY bad thing about winning the Presidency is that I did not have the time to go through a long but winning trial on Trump U.",
+      "date": "2016-11-19",
+      "source": "https://twitter.com/realDonaldTrump/status/799970371705380864"
+    },
+    "penalty": "judgment"
+  },
+  {
+    "id": "comey",
+    "name": "The Showboat",
+    "eras": ["first-term"],
+    "number": "6",
+    "means": "years left on the FBI director's term",
+    "heat": 14,
+    "fact": {
+      "text": "He fired the FBI director, four years into a ten-year term, while the FBI was looking into his campaign.",
+      "date": "2017-05-09",
+      "sources": [
+        "https://www.npr.org/2017/05/09/527663050/president-trump-fires-fbi-director-james-comey"
+      ]
+    },
+    "answer": {
+      "text": "this Russia thing with Trump and Russia is a made-up story.",
+      "date": "2017-05-11",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-nbc-lester-holt-may-11-2017/#9"
+    },
+    "voice": "showboat"
+  },
+  {
+    "id": "mueller",
+    "name": "The Mueller Report",
+    "eras": ["first-term"],
+    "number": "448",
+    "means": "pages, none of which exonerate him",
+    "heat": 14,
+    "fact": {
+      "text": "It said it did not exonerate him. He announced that it had.",
+      "date": "2019-03-24",
+      "sources": [
+        "https://www.pbs.org/newshour/politics/ap-fact-check-trump-teams-distortions-on-mueller-report",
+        "https://www.bbc.com/news/world-us-canada-49100778"
+      ]
+    },
+    "answer": {
+      "text": "No Collusion, No Obstruction, Complete and Total EXONERATION.",
+      "date": "2019-03-24",
+      "source": "https://twitter.com/realDonaldTrump/status/1109918388133023744"
+    },
+    "voice": "no-collusion"
+  },
+  {
+    "id": "foundation",
+    "name": "The Charity",
+    "eras": ["first-term"],
+    "number": "$2 million",
+    "means": "for misusing his own charity",
+    "heat": 12,
+    "fact": {
+      "text": "A judge ordered him to pay $2 million for using his own charity for business and politics. It had bought a portrait of him.",
+      "date": "2019-11-07",
+      "sources": [
+        "https://ag.ny.gov/press-release/2019/ag-james-secures-court-order-against-donald-j-trump-trump-children-and-trump",
+        "https://www.nytimes.com/2019/11/07/nyregion/trump-charities-new-york.html",
+        "https://en.wikipedia.org/wiki/Donald_J._Trump_Foundation"
+      ]
+    },
+    "answer": {
+      "text": "The Trump Foundation has done great work",
+      "date": "2018-12-19",
+      "source": "https://twitter.com/realDonaldTrump/status/1075401544131076096"
+    },
+    "penalty": "judgment"
+  },
+  {
+    "id": "impeachment-1",
+    "name": "The Perfect Phone Call",
+    "eras": ["first-term"],
+    "number": "230 to 197",
+    "means": "the House vote to impeach him",
+    "heat": 12,
+    "fact": {
+      "text": "The House impeached him for abuse of power. The Senate acquitted him.",
+      "date": "2019-12-18",
+      "sources": [
+        "https://www.nytimes.com/2019/12/18/us/politics/trump-impeached.html",
+        "https://www.c-span.org/clip/us-house-of-representatives/house-impeaches-president-trump-for-abuse-of-power-230-197-1/4840697"
+      ]
+    },
+    "answer": {
+      "text": "I JUST GOT IMPEACHED FOR MAKING A PERFECT PHONE CALL!",
+      "date": "2020-01-16",
+      "source": "https://twitter.com/realDonaldTrump/status/1217909231946477575"
+    },
+    "penalty": "court"
+  },
+  {
+    "id": "emails-taxes",
+    "name": "The Audit",
+    "eras": ["first-term", "exile"],
+    "number": "$750",
+    "means": "his income tax, as president",
+    "heat": 12,
+    "fact": {
+      "text": "He paid $750 in federal income tax the year he became president.",
+      "date": "2020-09-27",
+      "sources": [
+        "https://www.nytimes.com/interactive/2020/09/27/us/donald-trump-taxes.html",
+        "https://www.nytimes.com/2020/09/29/us/trump-750-taxes.html"
+      ]
+    },
+    "answer": {
+      "text": "when you're under audit, you don't do it. You don't do that.",
+      "date": "2020-09-27",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-white-house-september-27-2020/#113"
+    }
+  },
+  {
+    "id": "find-votes",
+    "name": "11,780 Votes",
+    "eras": ["first-term", "exile"],
+    "number": "11,780",
+    "means": "votes he asked Georgia to find",
+    "heat": 16,
+    "fact": {
+      "text": "He phoned the man who counts Georgia's votes and asked him for 11,780 more. The call was recorded.",
+      "date": "2021-01-02",
+      "sources": [
+        "https://www.brennancenter.org/our-work/research-reports/fact-check-trumps-georgia-call-raffensperger",
+        "https://www.youtube.com/watch?v=VIJU3M-kKhI"
+      ]
+    },
+    "answer": {
+      "text": "I just want to find, uh, 11,780 votes",
+      "date": "2021-01-02",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-leaked-remarks-call-georgia-secretary-of-state-january-2-2021/#164"
+    },
+    "voice": "find-votes"
+  },
+  {
+    "id": "twitter-ban",
+    "name": "The Ban",
+    "eras": ["first-term"],
+    "number": "88 million",
+    "means": "followers, gone in one evening",
+    "heat": 12,
+    "fact": {
+      "text": "Twitter shut his account for good, \"due to the risk of further incitement of violence\".",
+      "date": "2021-01-08",
+      "sources": [
+        "https://www.npr.org/2021/01/08/954760928/twitter-bans-president-trump-citing-risk-of-further-incitement-of-violence",
+        "https://www.nytimes.com/2021/01/08/technology/twitter-trump-suspended.html",
+        "https://www.reuters.com/world/us/twitter-permanently-suspends-trumps-account-cites-incitement-violence-risk-2021-01-09/"
+      ]
+    },
+    "penalty": "gag"
+  },
+  {
+    "id": "impeachment-2",
+    "name": "The Sequel",
+    "eras": ["first-term"],
+    "number": "232 to 197",
+    "means": "the vote to impeach him again",
+    "heat": 12,
+    "fact": {
+      "text": "The first president impeached twice. Fifty-seven senators voted guilty. It takes 67.",
+      "date": "2021-01-13",
+      "sources": [
+        "https://apnews.com/article/trump-impeachment-vote-capitol-siege-0a6f2a348a6e43f27d5e1dc486027860",
+        "https://www.reuters.com/world/us/us-house-impeaches-trump-second-time-10-republicans-vote-yes-2021-01-13/"
+      ]
+    },
+    "answer": {
+      "text": "I become good at anti-impeachment. I call it the anti-impeachment movement.",
+      "date": "2026-10-15",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-rob-finnerty-newsmax-white-house-october-15-2026/#89"
+    },
+    "penalty": "court"
+  },
+  {
+    "id": "trump-org-taxes",
+    "name": "Seventeen Counts",
+    "eras": ["exile"],
+    "number": "$1.6 million",
+    "means": "the largest fine the law allows",
+    "heat": 12,
+    "fact": {
+      "text": "His company was convicted of 17 felonies, tax fraud among them, and given the largest fine the law allows.",
+      "date": "2023-01-13",
+      "sources": ["https://www.cnn.com/2023/01/13/politics/trump-org-sentencing"]
+    },
+    "answer": {
+      "text": "Allen Weisselberg is a CRIME VICTIM, and so am I.",
+      "date": "2023-01-19",
+      "source": "https://truthsocial.com/@realDonaldTrump/109719207111345935"
+    }
+  },
+  {
+    "id": "documents",
+    "name": "The Boxes",
+    "eras": ["exile"],
+    "number": "337",
+    "means": "classified documents that came back",
+    "heat": 12,
+    "fact": {
+      "text": "He kept classified documents in a bathroom, a shower and a ballroom, where they were stacked on the stage.",
+      "date": "2023-06-09",
+      "sources": [
+        "https://www.pbs.org/newshour/politics/photos-from-trump-indictment-show-boxes-of-classified-documents-stored-in-mar-a-lago-shower-ballroom",
+        "https://www.bbc.com/news/world-us-canada-65862115"
+      ]
+    },
+    "answer": {
+      "text": "Thought they wanted them kept Secret? Lucky I Declassified!",
+      "date": "2022-08-31",
+      "source": "https://truthsocial.com/@realDonaldTrump/108917523934541907"
+    },
+    "penalty": "freeze",
+    "dropped": {
+      "text": "The judge he had appointed threw the case out.",
+      "date": "2024-07-15",
+      "sources": [
+        "https://www.reuters.com/legal/judge-tosses-trump-documents-case-ruling-prosecutor-unlawfully-appointed-2024-07-15/",
+        "https://www.nbcnews.com/politics/donald-trump/florida-judge-dismisses-trump-classified-documents-case-rcna161878"
+      ]
+    }
+  },
+  {
+    "id": "carroll-1",
+    "name": "The Photograph",
+    "eras": ["exile", "second-term"],
+    "number": "$5 million",
+    "means": "what the jury said he owed",
+    "heat": 12,
+    "fact": {
+      "text": "A jury ordered him to pay $5 million. He had said she was not his type. Shown her photograph under oath, he said it was his second wife.",
+      "date": "2023-05-09",
+      "sources": ["https://www.bbc.com/news/world-us-canada-65486437"]
+    },
+    "answer": {
+      "text": "It's Marla,",
+      "date": "2022-10",
+      "source": "https://www.bbc.com/news/world-us-canada-65486437"
+    }
+  },
+  {
+    "id": "jan-6-indictment",
+    "name": "Four Counts in Washington",
+    "eras": ["exile"],
+    "number": "4",
+    "means": "federal charges for one election",
+    "heat": 12,
+    "fact": {
+      "text": "A grand jury charged him over his attempt to stay president after losing.",
+      "date": "2023-08-01",
+      "sources": [
+        "https://www.justice.gov/storage/US_v_Trump_23_cr_257.pdf",
+        "https://apnews.com/article/trump-indicted-jan-6-investigation-special-counsel-debb59bb7a4d9f93f7e2dace01feccdc"
+      ]
+    },
+    "answer": {
+      "text": "I've been indicted more than Alphonse Capone.",
+      "date": "2024-09-07",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-political-rally-mosinee-wisconsin-september-7-2024/#39"
+    },
+    "penalty": "freeze",
+    "dropped": {
+      "text": "The charges were dropped, because he had won the election.",
+      "date": "2024-11-25",
+      "sources": [
+        "https://www.reuters.com/world/us/us-prosecutor-smith-asks-judge-dismiss-2020-election-subversion-case-against-2024-11-25/"
+      ]
+    }
+  },
+  {
+    "id": "georgia-mugshot",
+    "name": "Inmate P01135809",
+    "eras": ["exile"],
+    "number": "$7.1 million",
+    "means": "raised on the mug shot, in two days",
+    "heat": 12,
+    "fact": {
+      "text": "He had his mug shot taken at an Atlanta jail and put it on T-shirts. The campaign said it raised $7.1 million in two days.",
+      "date": "2023-08-26",
+      "sources": [
+        "https://www.cnn.com/2023/08/26/politics/trump-mugshot-fundraising-campaign",
+        "https://www.politico.com/news/2023/08/26/trump-mugshot-fundraising-00113118"
+      ]
+    },
+    "answer": {
+      "text": "The mug shot was big.",
+      "date": "2024-10-21",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-calaway-lyda-six-feet-under-podcast-october-21-2024/#390"
+    },
+    "penalty": "freeze",
+    "pays": true,
+    "dropped": {
+      "text": "A new prosecutor dropped every charge.",
+      "date": "2025-11-26",
+      "sources": [
+        "https://www.npr.org/2025/11/26/nx-s1-5611431/georgia-trump-election-case-dismissed"
+      ]
+    }
+  },
+  {
+    "id": "courtroom-nap",
+    "name": "Beautiful Blue Eyes",
+    "eras": ["exile"],
+    "number": "1",
+    "means": "former president asleep at his own trial",
+    "heat": 8,
+    "fact": {
+      "text": "Reporters saw him nod off on the first day of his own criminal trial. He says he was listening.",
+      "date": "2024-05-02",
+      "sources": ["https://truthsocial.com/@realDonaldTrump/112372819456433498"]
+    },
+    "answer": {
+      "text": "I simply close my beautiful blue eyes, sometimes, listen intensely, and take it ALL in!!!",
+      "date": "2024-05-02",
+      "source": "https://truthsocial.com/@realDonaldTrump/112372819456433498"
+    }
+  },
+  {
+    "id": "gag-order",
+    "name": "The Gag Order",
+    "eras": ["exile"],
+    "number": "10",
+    "means": "times he broke it, at $1,000 each",
+    "heat": 12,
+    "fact": {
+      "text": "The judge told him to stop posting about the witnesses. He was held in contempt ten times, at $1,000 each.",
+      "date": "2024-05-06",
+      "sources": [
+        "https://www.cnn.com/2024/05/06/politics/merchan-trump-gag-order-contempt",
+        "https://www.reuters.com/world/us/trump-return-new-york-courtroom-criminal-hush-money-trial-2024-05-06/"
+      ]
+    },
+    "answer": {
+      "text": "I can't talk about it because this judge has given me a gag order",
+      "date": "2024-05-06",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-after-court-day-12-new-york-may-6-2024/#6"
+    },
+    "penalty": "gag"
+  },
+  {
+    "id": "hush-money",
+    "name": "Guilty on All Counts",
+    "eras": ["exile", "second-term", "golden-age"],
+    "number": "34",
+    "means": "felony counts. Guilty on 34.",
+    "heat": 12,
+    "fact": {
+      "text": "A New York jury found him guilty of 34 felonies. He is the first president to be a convicted felon.",
+      "date": "2024-05-30",
+      "sources": [
+        "https://www.nycourts.gov/LegacyPDFS/press/PDFs/Trump-Verdict-Sheet.pdf",
+        "https://www.nycourts.gov/reporter/3dseries/2024/2024_24328.htm"
+      ]
+    },
+    "answer": {
+      "text": "This was a rigged, disgraceful trial.",
+      "date": "2024-05-30",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-after-court-day-23-conviction-new-york-may-30-2024/"
+    },
+    "penalty": "court",
+    "voice": "rigged-trial",
+    "dropped": {
+      "text": "Sentence: no jail, no fine, nothing. Ten days later he was president.",
+      "date": "2025-01-10",
+      "sources": [
+        "https://www.npr.org/2025/01/10/nx-s1-5253927/trump-sentencing-new-york",
+        "https://www.pbs.org/newshour/politics/trump-was-sentenced-to-an-unconditional-discharge-in-his-hush-money-conviction-heres-what-that-means"
+      ]
+    }
+  },
+  {
+    "id": "civil-fraud",
+    "name": "The Triplex",
+    "eras": ["exile", "second-term", "golden-age"],
+    "number": "$354.8 million",
+    "means": "for lying about his money",
+    "heat": 12,
+    "fact": {
+      "text": "A judge ruled that he had lied about his wealth. He said his apartment was 30,000 square feet. It is 10,996.",
+      "date": "2024-02-16",
+      "sources": [
+        "https://ag.ny.gov/sites/default/files/decisions/trump-decision.pdf",
+        "https://apnews.com/article/trump-fraud-letitia-james-new-york-engoron-38bc3a7f2ccb22555c026e9bf70fd5bb"
+      ]
+    },
+    "answer": {
+      "text": "I have to pay a fine of $355 million for having built a perfect company",
+      "date": "2024-02-16",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-civil-fraud-trial-palm-beach-florida-february-16-2024/#2"
+    },
+    "penalty": "judgment",
+    "dropped": {
+      "text": "An appeals court kept the fraud and threw out the fine.",
+      "date": "2025-08-21",
+      "sources": [
+        "https://en.wikipedia.org/wiki/New_York_business_fraud_lawsuit_against_the_Trump_Organization",
+        "https://candiddragon.com/trump-claims-tracker/"
+      ]
+    }
+  },
+  {
+    "id": "carroll-2",
+    "name": "Repeating Himself",
+    "eras": ["exile", "second-term", "golden-age"],
+    "number": "$83.3 million",
+    "means": "for saying it again",
+    "heat": 12,
+    "fact": {
+      "text": "A jury had already made him pay for defaming her. He said it again. A second jury made it $83.3 million.",
+      "date": "2024-01-26",
+      "sources": [
+        "https://apnews.com/article/trump-carroll-defamation-trial-e4ea8b93cdeb29857864ffd8d14be888",
+        "https://www.nytimes.com/2024/01/26/nyregion/trump-defamation-trial-carroll-verdict.html"
+      ]
+    },
+    "penalty": "judgment",
+    "sticks": true
+  },
+  {
+    "id": "immunity",
+    "name": "Absolute Immunity",
+    "eras": ["exile", "second-term"],
+    "number": "6 to 3",
+    "means": "the vote that put him above it",
+    "heat": 6,
+    "fact": {
+      "text": "The Supreme Court ruled that a president cannot be prosecuted for using his core powers. He appointed three of the six.",
+      "date": "2024-07-01",
+      "sources": [
+        "https://www.supremecourt.gov/opinions/23pdf/23-939_e2pg.pdf",
+        "https://en.wikipedia.org/wiki/Trump_v._United_States"
+      ]
+    },
+    "answer": {
+      "text": "And yes, I do have an absolute right to pardon myself.",
+      "date": "2018-06-08",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-marine-one-departure-june-8-2018/#38"
+    }
+  },
+  {
+    "id": "clinton-suit",
+    "name": "The Frivolous One",
+    "eras": ["exile", "second-term"],
+    "number": "$1 million",
+    "means": "nearly, for suing Hillary Clinton",
+    "heat": 10,
+    "fact": {
+      "text": "An appeals court upheld almost $1 million in penalties against him and his lawyer for suing Hillary Clinton.",
+      "date": "2025-11-26",
+      "sources": [
+        "https://www.nbcnews.com/politics/donald-trump/appeals-court-1-million-penalty-trump-bad-faith-hillary-clinton-rcna246067"
+      ]
+    }
+  },
+  {
+    "id": "signal",
+    "name": "The Group Chat",
+    "eras": ["second-term"],
+    "number": "1",
+    "means": "journalist in the war plans chat",
+    "heat": 12,
+    "fact": {
+      "text": "His national security adviser added the editor of The Atlantic to the group chat about bombing Yemen.",
+      "date": "2025-03-24",
+      "sources": [
+        "https://en.wikipedia.org/wiki/United_States_government_group_chat_leaks",
+        "https://www.theatlantic.com/politics/archive/2025/03/trump-administration-accidentally-texted-me-its-war-plans/682151/"
+      ]
+    },
+    "answer": {
+      "text": "I don't know anything about Signal.",
+      "date": "2025-03-25",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-ambassador-oval-office-march-25-2025/#155"
+    }
+  },
+  {
+    "id": "qatar-jet",
+    "name": "The Free Airplane",
+    "eras": ["second-term", "golden-age"],
+    "number": "$400 million",
+    "means": "worth of airplane, as a gift",
+    "heat": 14,
+    "fact": {
+      "text": "Qatar gave him a Boeing 747. It is Air Force One now.",
+      "date": "2025-05-11",
+      "sources": [
+        "https://truthsocial.com/@realDonaldTrump/114492082555622686",
+        "https://apnews.com/article/trump-air-force-one-plane-qatar-8eb5da68e95d583b14811f85e62cbcd1"
+      ]
+    },
+    "answer": {
+      "text": "I could be a stupid person say, no, we don't want a free very expensive airplane.",
+      "date": "2025-05-12",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-conference-hhs-kennedy-white-house-may-12-2025/#144"
+    }
+  },
+  {
+    "id": "media-suits",
+    "name": "Suing the News",
+    "eras": ["second-term", "golden-age"],
+    "number": "$10 billion",
+    "means": "is what he wants from the BBC",
+    "heat": 10,
+    "fact": {
+      "text": "He sued the BBC for $10 billion and the New York Times for $15 billion. ABC and CBS had each paid him $16 million.",
+      "date": "2025-12",
+      "sources": [
+        "https://www.newsweek.com/trump-media-lawsuits-bbc-defamation-deposition-list-12827868"
+      ]
+    },
+    "answer": {
+      "text": "I'm suing the BBC for putting words in my mouth, literally.",
+      "date": "2025-12-15",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-mexican-border-medal-presentation-december-15-2025/#85"
+    }
+  },
+  {
+    "id": "suing-himself",
+    "name": "Trump v. Trump",
+    "eras": ["second-term", "golden-age"],
+    "number": "$10 billion",
+    "means": "he asked for, from himself",
+    "heat": 16,
+    "fact": {
+      "text": "He sued the IRS for $10 billion. He runs the IRS. The two sides reached a settlement.",
+      "date": "2026-05-18",
+      "sources": [
+        "https://www.nbcnews.com/politics/donald-trump/trump-voluntarily-drops-10-billion-lawsuit-irs-leaked-tax-records-rcna345193"
+      ]
+    },
+    "answer": {
+      "text": "I'm supposed to work out a settlement with myself.",
+      "date": "2026-01-31",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-air-force-one-january-31-2026/#35"
+    }
+  },
+  {
+    "id": "epstein",
+    "name": "The Epstein Files",
+    "eras": ["first-term", "second-term", "golden-age"],
+    "number": "415 to 5",
+    "means": "the House vote against his veto",
+    "heat": 12,
+    "fact": {
+      "text": "He vetoed a bill to release more of them. The House overrode him 415 to 5, and the Senate 98 to 1.",
+      "date": "2026-12-17",
+      "sources": [
+        "https://www.wral.com/news/state/fact-check-president-trump-jeffrey-epstein-veto-message-december-2026/"
+      ]
+    },
+    "answer": {
+      "text": "Are you still talking about Jeffrey Epstein?",
+      "date": "2025-07-08",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-remarks-cabinet-meeting-july-8-2025/#128"
+    },
+    "penalty": "base",
+    "voice": "still-epstein",
+    "stubborn": true,
+    "aftermath": {
+      "text": "I don’t want their support anymore!",
+      "date": "2025-07-16",
+      "source": "https://www.cnn.com/2025/07/16/politics/trump-epstein-weaklings-supporters"
+    }
+  },
+  {
+    "id": "tariffs-struck",
+    "name": "The Refund",
+    "eras": ["second-term", "golden-age"],
+    "number": "$130.94 billion",
+    "means": "in tariffs sent back so far",
+    "heat": 12,
+    "fact": {
+      "text": "The Supreme Court ruled that he never had the power to impose his emergency tariffs. The money is going back.",
+      "date": "2026-02-20",
+      "sources": [
+        "https://www.supremecourt.gov/opinions/25pdf/24-1287_4gcj.pdf",
+        "https://marketstory.com/data/tariff-refunds"
+      ]
+    },
+    "answer": {
+      "text": "Their decision was ridiculous",
+      "date": "2026-02-20",
+      "source": "https://truthsocial.com/@realDonaldTrump/116105691693335080"
+    },
+    "penalty": "judgment"
+  },
+  {
+    "id": "teleprompter",
+    "name": "The Teleprompter Bets",
+    "eras": ["golden-age"],
+    "number": "$172,539",
+    "means": "what it cost his teleprompter man",
+    "heat": 10,
+    "fact": {
+      "text": "The man who ran his teleprompter had been betting on which words he would say. He had to pay $172,539.",
+      "date": "2026-08-28",
+      "sources": [
+        "https://www.cftc.gov/PressRoom/PressReleases/9289-26",
+        "https://abcnews.com/US/white-house-teleprompter-operator-made-100k-betting-trumps/story?id=134764573"
+      ]
+    }
+  },
+  {
+    "id": "impeachment-3",
+    "name": "The Third Try",
+    "eras": ["second-term", "golden-age"],
+    "number": "232 to 149",
+    "means": "the vote to drop it, for now",
+    "heat": 12,
+    "fact": {
+      "text": "The House voted 232 to 149 to set aside a third impeachment. Forty-four members just said \"present\".",
+      "date": "2026-12",
+      "sources": [
+        "https://legis1.com/news/trump-impeachment-resolution-house-tables-al",
+        "https://en.wikipedia.org/wiki/Second_presidency_of_Donald_Trump"
+      ]
+    },
+    "answer": {
+      "text": "there are those that say it helped me as opposed to hurt me",
+      "date": "2026-10-15",
+      "source": "https://rollcall.com/factbase/trump/transcript/donald-trump-interview-rob-finnerty-newsmax-white-house-october-15-2026/#89"
+    },
+    "penalty": "court"
+  }
+]
