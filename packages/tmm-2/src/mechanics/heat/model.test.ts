@@ -76,6 +76,23 @@ describe("the meter", () => {
     expect(flipped).toBeGreaterThan(fired);
   });
 
+  it("lets a promotion go by, since nobody was fired", () => {
+    const state = during("second-term", { heat: 50 });
+    expect(heat.of(emit(state, { type: "fire", person: "elon-musk" })).heat).toBe(50);
+  });
+
+  it("hears what comes across the screen, for better and worse", () => {
+    const state = during("exile", { heat: 50 });
+    const after = (what: string, amount: number) =>
+      heat.of(emit(state, { type: "mechanic", from: "events", what, amount })).heat;
+    expect(after("cooled", 3)).toBe(44);
+    expect(after("cooled", 1)).toBe(48);
+    expect(after("heated", 1)).toBe(52);
+    const cold = heat.put(state, { heat: 1 });
+    const served = emit(cold, { type: "mechanic", from: "events", what: "cooled", amount: 3 });
+    expect(heat.of(served).heat).toBe(0);
+  });
+
   it("starts with whatever the grifts left behind", () => {
     const opened = emit(during("first-term"), { type: "era", era: "first-term" });
     expect(heat.of(opened).heat).toBeGreaterThan(0);

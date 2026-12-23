@@ -16,7 +16,15 @@ import {
   standing,
 } from "../economy/economy.ts";
 import type { GameState, Standing } from "../economy/economy.ts";
-import { clock, factor, rate, shortMoney, steadyMoney, tinyMoney } from "../economy/format.ts";
+import {
+  clock,
+  factor,
+  rate,
+  shortMoney,
+  steadyMoney,
+  tiniestMoney,
+  tinyMoney,
+} from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 
@@ -32,6 +40,8 @@ const SUNK = 9;
 const SEAT = { max: 142, person: 70, height: 84 };
 const KEY = 14;
 const SIDE = { roomy: 36, tight: 26 };
+/** One narrower than this has no room to spare, so its button is only as wide as its word. */
+const CRAMPED = 66;
 /** A seat narrower than this keeps its words short, and puts them over the person's chest. */
 const TIGHT = 110;
 const FIRE_HOLD_MS = 700;
@@ -45,10 +55,10 @@ const ALARM = 0xff_2a_1a;
 /** Someone who flips talks to the press this long before walking out. */
 const PRESS_MS = 2600;
 
-/** The button that gets rid of them, and what happens if you never press it. */
-const ENDS: Readonly<Record<Exit, { button: string; soon: string }>> = {
+/** The button that gets rid of them, what it says in a tight seat, and what happens if you never press it. */
+const ENDS: Readonly<Record<Exit, { button: string; brief?: string; soon: string }>> = {
   fired: { button: "FIRE", soon: "FLIPS" },
-  promoted: { button: "MOVE", soon: "FLIPS" },
+  promoted: { button: "PROMOTE", brief: "UP", soon: "FLIPS" },
   fall: { button: "FIRE", soon: "JAIL" },
   stiffed: { button: "STIFF", soon: "DONE" },
   fades: { button: "FIRE", soon: "" },
@@ -189,8 +199,11 @@ export class Cabinet {
     const y = this.top;
     const tight = width < TIGHT;
     const urgent = tight && seat.standing === "turned";
-    const right = x + width - (tight ? 3 : 5);
-    const wide = urgent ? width - 6 : tight ? SIDE.tight : SIDE.roomy;
+    const cramped = width < CRAMPED;
+    const edge = cramped ? 2 : 3;
+    const right = x + width - (tight ? edge : 5);
+    const word = cramped ? Math.ceil(seat.sideLabel.width) + 1 : SIDE.tight;
+    const wide = urgent ? width - 6 : tight ? word : SIDE.roomy;
     seat.middle = tight ? x + Math.round(width / 2) : x + SEAT.person / 2;
     seat.side0 = wide;
     seat.alarm
@@ -219,13 +232,13 @@ export class Cabinet {
     seat.side.setPosition(side, row + KEY / 2).setSize(wide, KEY);
     seat.sideFill.setPosition(right - wide + 1, row + 1);
     seat.sideLabel.setPosition(side, row + KEY / 2);
-    const plate = Math.max(1, right - wide - 3 - (x + 3));
+    const plate = Math.max(1, right - wide - (cramped ? 1 : 3) - (x + edge));
     seat.plate
-      .setPosition(x + 3, row)
+      .setPosition(x + edge, row)
       .setSize(plate, KEY)
       .setVisible(!urgent);
-    seat.plateFill.setPosition(x + 4, row + 1);
-    seat.label.setPosition(x + 3 + plate / 2, row + KEY / 2).setVisible(!urgent);
+    seat.plateFill.setPosition(x + edge + 1, row + 1);
+    seat.label.setPosition(x + edge + plate / 2, row + KEY / 2).setVisible(!urgent);
     seat.sideZone.setPosition(right - wide - 1, y + 10).setSize(wide + 6, COUNTER - 10);
   }
 
@@ -433,7 +446,7 @@ export class Cabinet {
     });
   }
 
-  /** Kicked upstairs: straight up, on a ray of light, waving. */
+  /** Kicked upstairs: straight up, on a ray of light, waving, and behind the banner so it can be read. */
   promote(id: string, index: number): void {
     const { scene } = this;
     const seat = this.seats[index]!;
@@ -448,7 +461,7 @@ export class Cabinet {
     const body = scene.add
       .sprite(seat.middle, y, personSheet(id))
       .setOrigin(0.5, 1)
-      .setDepth(DEPTH.ejected)
+      .setDepth(DEPTH.banner - 1)
       .play({ key: `${id}-act`, repeat: -1 });
     scene.tweens.add({
       targets: light,
@@ -616,10 +629,17 @@ export class Cabinet {
     if (sprite.texture.key !== personSheet(id)) {
       sprite.stop().setTexture(personSheet(id), PERSON_FRAMES.stand);
     }
+    const { button, brief = button, soon } = ENDS[def.exit];
+    const act = seat.width < TIGHT && !turned ? brief : button;
+    const word = place === "unpaid" ? "$0" : seated ? act : "NEXT";
+    const moved = place !== seat.standing || word !== seat.sideLabel.text;
+    seat.sideLabel.setText(word);
     if (place !== seat.standing) {
       seat.standing = place;
       seat.fireMs = -1;
       sprite.stop().setFrame(PERSON_FRAMES.stand);
+    }
+    if (moved) {
       this.arrange(seat);
     }
     if (place === "loyal" || place === "unpaid") {
@@ -636,7 +656,6 @@ export class Cabinet {
     const tight = seat.width < TIGHT;
     const urgent = tight && turned;
     const left = secondsLeft(state, id);
-    const { button, soon } = ENDS[def.exit];
     const until = Number.isFinite(left) ? `${soon} IN ${Math.ceil(left)}` : "NO USE";
     const unit = def.level.toUpperCase();
     seat.level
@@ -685,13 +704,8 @@ export class Cabinet {
       place === "away"
         ? [clock(away)]
         : place === "unpaid"
-          ? [`${Math.ceil(left)}`]
-          : [
-              `ADD ${shortMoney(price)}`,
-              shortMoney(price),
-              tinyMoney(price),
-              tinyMoney(price).slice(1),
-            ];
+          ? [`${Math.ceil(left)} SEC`]
+          : [`ADD ${shortMoney(price)}`, shortMoney(price), tinyMoney(price), tiniestMoney(price)];
     for (const shorter of shorts) {
       if (seat.label.width > seat.plate.width - 1) {
         seat.label.setText(shorter);
@@ -702,9 +716,7 @@ export class Cabinet {
     seat.plateFill
       .setVisible(turned && !urgent && Number.isFinite(left))
       .setSize(((seat.plate.width - 2) * Math.min(left, sweatFor(def))) / sweatFor(def), KEY - 2);
-    seat.sideLabel
-      .setText(place === "unpaid" ? "$0" : seated ? button : "NEXT")
-      .setTint(turned ? 0xff_ff_ff : seated ? 0xff_ff_ff : PALETTE.gold);
+    seat.sideLabel.setTint(turned ? 0xff_ff_ff : seated ? 0xff_ff_ff : PALETTE.gold);
     seat.side.setFillStyle(
       seated && place !== "unpaid" && def.exit !== "family" ? FIRE_RED : PALETTE.velvet,
     );
