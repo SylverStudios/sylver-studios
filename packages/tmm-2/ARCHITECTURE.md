@@ -88,7 +88,11 @@ For his voice, list moments under `voice`, put clips in `public/audio/voice`, an
 - **His own money.** The last two rows of `DENOMINATIONS` have `opens: "golden-age"`, and each makes everything pay `OWN_FACE` more.
 - **Branding.** `brand.ts` puts his name on the ticker, the map's frame, the wallpaper, the buttons (`stage.shop.dress`), the cursor and the browser tab. `BRANDED` says at what share of America each one goes up.
 - **The ending.** The state that makes fifty sets `won`, however it was gilded. From then on the view covers the game. `ending.ts` plays `ending.json` and then `last-words.json`, sets `seen`, and leaves one button, which calls `declare`. A save made in the middle plays it again from the top.
-- **What it tells the others.** `{ from: "golden-age", what: "named", amount }` with how many so far, and `{ what: "won", amount }` with the run's seconds.
+- **What it tells the others.** All of these are `{ type: "mechanic", from: "golden-age", what, amount }`:
+  - `named`: a naming deal was bought. The amount is how many he has now, 24 at most. The last id in the slice's `named` is the one just bought.
+  - `won`: the fiftieth state turned gold, before the ending plays. The amount is the run's seconds.
+  - `watched`: the ending has played through to the bill. The amount is the seconds the run took to win. It comes once a run, even if the game is closed and opened on the bill.
+  - The bankruptcy that follows is `declared`, from `bankruptcy`, as above.
 
 Your own view can ask `stage.started` whether the opening letter has been put away.
 

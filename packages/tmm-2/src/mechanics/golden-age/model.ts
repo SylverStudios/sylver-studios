@@ -145,7 +145,15 @@ export function name(state: GameState, id: string): GameState | null {
 }
 
 /** The ending has been watched, and all that is left is the bill. */
-export const watched = (state: GameState): GameState => goldenAge.put(state, { seen: true });
+export const watched = (state: GameState): GameState =>
+  goldenAge.of(state).seen
+    ? state
+    : emit(goldenAge.put(state, { seen: true }), {
+        type: "mechanic",
+        from: "golden-age",
+        what: "watched",
+        amount: goldenAge.of(state).won ?? state.seconds,
+      });
 
 export default defineMechanic(goldenAge, {
   unlock: "golden-age",

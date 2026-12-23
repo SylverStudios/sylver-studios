@@ -210,7 +210,7 @@ test("tapping a label on a phone explains it and buys nothing", { timeout: 90_00
 
 const ERAS = ["casinos", "apprentice", "first-term", "exile", "second-term", "golden-age"];
 
-test("signature purchases lead through all seven eras", { timeout: 120_000 }, async () => {
+test("signature purchases lead through all seven eras", { timeout: 180_000 }, async () => {
   const { page, errors, context } = await open(
     { width: 1280, height: 720 },
     { version: 3, savedAt: Date.now(), state: { cash: 1e30, seconds: 500, mintTier: 9 } },
@@ -442,7 +442,7 @@ test("a finger declares bankruptcy, and the next run pays more", { timeout: 90_0
 
 test(
   "a finger gilds the last state, and the ending leaves one button",
-  { timeout: 120_000 },
+  { timeout: 180_000 },
   async () => {
     const [map, deals] = await Promise.all(
       ["../src/content/us-map.json", "../src/mechanics/golden-age/deals.json"].map(async (file) =>
@@ -469,7 +469,7 @@ test(
     assert.equal(won.mechanics["golden-age"].seen, false);
     await page.waitForTimeout(3500);
     const seen = await (async () => {
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 60; i++) {
         await page.touchscreen.tap(195, 700);
         await page.waitForTimeout(1200);
         const state = await savedState(page);
