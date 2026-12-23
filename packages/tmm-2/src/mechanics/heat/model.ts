@@ -110,7 +110,7 @@ export const LAWYERS = { cools: 30, share: 0.012, dearer: 1.5, dearest: 3 };
 /** Nobody can sue him for more than this many seconds' income, whatever he once made. */
 const FORTUNE = 1200;
 /** Heat from things that are not cases. */
-const SOURCES = { post: 4, fire: 5, flip: 2, start: 12 };
+const SOURCES = { post: 4, fire: 3, flip: 6, start: 12 };
 /** Seconds between one case in the news and the next. */
 const NEWS = { first: 7, every: 45 };
 /** How bad each penalty is, before postponements. */
