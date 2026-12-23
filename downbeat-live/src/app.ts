@@ -437,13 +437,14 @@ export async function createApp(canvas: HTMLCanvasElement) {
     cues.set(crash.beat, cue);
   }
 
-  /** The few words, right over the hit line where the eyes are. */
+  /** The few words, over the hit line where the eyes are and clear of the bars above the lane. */
   function prompt(said: string) {
     const { hitX, y } = layout.lane;
     const texture = textTexture(said.toUpperCase(), "#f7efd8");
     const left = hitX - 11;
-    overlay.rect(left, y - 23, texture.width * 2 + 6, 21, INK, 0.92);
-    overlay.image(texture, left + 3 + texture.width, y - 12, { scale: 2 });
+    const top = y - (layout.orientation === "portrait" ? 37 : 28);
+    overlay.rect(left, top, texture.width * 2 + 6, 21, INK, 0.92);
+    overlay.image(texture, left + 3 + texture.width, top + 11, { scale: 2 });
   }
 
   function draw(shown: View, beat: number) {

@@ -19,7 +19,7 @@ pnpm --filter downbeat-live test:browser  # needs Chromium; CHROMIUM_BIN picks o
 | `src/contract.ts`               | The snapshot and events the kits read                    |
 | `src/transport.ts`              | The one clock, taken from what the speaker is playing    |
 | `src/lane.ts`, `src/pads.ts`    | The score, the pads and the answer to each touch         |
-| `src/stage/`, `src/percussion/` | The art and sound kits, copied in unchanged              |
+| `src/stage/`, `src/percussion/` | The art and sound kits, built elsewhere                  |
 
 ## Playtest from a script
 

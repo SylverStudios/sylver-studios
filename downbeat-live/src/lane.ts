@@ -437,9 +437,10 @@ export class Lane {
         const edge = hitX + side * gap;
         paint.rect(Math.min(hitX, edge), y - 4, gap, 9, color, fade * 0.85);
         paint.rect(edge - 1, y - 10, 3, 21, WHITE, fade);
+        // The arrow points the way the press was off. The partners' column leaves it no room past a late edge.
+        const tail = side > 0 ? edge + 4 : hitX + 9;
         for (let i = 0; i < 3; i++) {
-          const x = edge + side * (4 + i * 2);
-          paint.rect(x - (side < 0 ? 1 : 0), y - 5 + i * 2, 2, 11 - i * 4, color, fade);
+          paint.rect(tail + side * i * 2, y - 5 + i * 2, 2, 11 - i * 4, color, fade);
         }
       } else if (verdict === "miss") {
         // The note breaks: two halves of an empty ring fall apart.

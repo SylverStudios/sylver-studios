@@ -1,7 +1,7 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
-/** Downbeat Live's sound and art kits are built elsewhere and copied in unchanged. */
+/** Downbeat Live's sound and art kits are built elsewhere and copied in as they are. */
 const kits = ["downbeat-live/src/percussion/*.js", "downbeat-live/src/stage/*.js"];
 
 export default defineConfig({
