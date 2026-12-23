@@ -7,7 +7,7 @@ const SPEED = 52;
 const GAP = 46;
 const FLAG = 92;
 
-/** Real news only, each with who said it and where. */
+/** Real quotes only, each with who said it and where. */
 export class Ticker {
   private readonly scene: Phaser.Scene;
   private readonly bar: Phaser.GameObjects.Rectangle;

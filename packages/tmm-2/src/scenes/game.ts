@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { PALETTE, preloadArt } from "../art/art.ts";
 import { drawInterface } from "../art/drawn.ts";
 import { AudioDirector } from "../audio/director.ts";
-import { newsForSlice, readBank } from "../content/news.ts";
+import { readBank, trumpQuotes } from "../content/news.ts";
 import { DENOMINATIONS, PROPERTIES } from "../economy/balance.ts";
 import { PEOPLE, person, SECONDS_PER_WITHDRAWAL } from "../economy/cabinet.ts";
 import {
@@ -109,7 +109,7 @@ export class GameScene extends Phaser.Scene {
       fire: (id) => this.fire(id),
     });
     this.cabinet.onWithdraw = (at) => this.withdrawal(at);
-    this.ticker = new Ticker(this, newsForSlice(readBank(this.cache.json.get("news-bank"))));
+    this.ticker = new Ticker(this, trumpQuotes(readBank(this.cache.json.get("news-bank"))));
     this.banner = new Banner(this);
     this.letter = new Letter(this);
     this.createButtons();
@@ -310,10 +310,10 @@ export class GameScene extends Phaser.Scene {
     const { excitement } = this.trump;
     this.juice.burst(x, y, {
       frame: state.mintTier,
-      count: 2 + Math.round(excitement * 3),
+      count: 2 + Math.round(excitement * 2),
       power: 1.05 + excitement * 0.45,
       spread: 1.5,
-      behind: true,
+      inFront: excitement < 0.3 ? 1 : 0,
       target: this.cash.point,
     });
     this.juice.words(x + (Math.random() - 0.5) * 76, y - 20, `+${shortMoney(perClick)}`, {

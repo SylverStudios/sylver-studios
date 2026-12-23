@@ -71,58 +71,11 @@ export function headline(item: NewsItem): string | null {
   return words && `${words} – ${item.speaker}, ${where}${year}`;
 }
 
-const SLICE_TOPICS = new Set(["tenements", "housing-suit", "currency"]);
-
-/** Lines about money and ego that fit any era. */
-const ANY_ERA = new Set([
-  "h-19840408-the-expanding-empire-of-donald",
-  "q-1987-i-prefer-to-own-slot",
-  "q-1987-i-call-it-truthful-hyperbole",
-  "q-1987-sometimes-it-pays-to-be",
-  "q-1987-the-point-is-that-you",
-  "q-19900301-props-for-the-show",
-  "q-19900301-the-show-is-trump-and",
-  "q-19900301-i-sometimes-use-flash-which",
-  "q-19900301-every-building-casts-a-shadow",
-  "q-19900301-far-greater-egos-than-you",
-  "h-19900606-trump-khashoggi-tie-for-honors",
-  "h-19900625-trump-allowance-450-000-a",
-  "h-19900626-quick-whod-have-trouble-living",
-  "q-20131119-always-borrow-money-from-a",
-  "h-20150723-lets-remember-the-time-donald",
-  "h-20180420-ex-forbes-writer-trump-lied",
-  "h-20190507-decade-in-the-red-trump",
-  "h-20040319-trump-seeks-trademark-to-put",
-  "h-20040830-fired-topped-by-hired-at",
-  "q-2007-my-net-worth-fluctuates-and",
-  "q-20121014-i-have-never-seen-a",
-  "q-20121119-it-makes-me-feel-so",
-  "q-20130508-im-giving-away-money-11am",
-  "q-20141231-to-everyone-including-all-haters",
-  "q-20150616-im-not-using-donors-i",
-  "q-20150616-i-hire-people-they-do",
-  "h-20160601-exclusive-trumps-3-500-lawsuits",
-  "h-20160609-usa-today-exclusive-hundreds-allege",
-  "h-20160622-trump-im-the-king-of",
-  "q-20160926-that-makes-me-smart",
-  "q-20160926-thats-called-business-by-the",
-  "q-20250420-the-golden-rule-of-negotiating",
-  "h-20250620-after-years-of-lying-trump",
-  "q-20250928-make-crime-illegal-again",
-  "q-20260417-anyone-sick-of-winning-yet",
-  "q-20260913-massively-expensive-but-free-of",
-  "h-20261025-trump-on-high-gas-prices",
-]);
-
-/** What the ticker runs while the game is a trust fund, a mint, a father, a lawyer and tenements. */
-export function newsForSlice(bank: ReadonlyArray<NewsItem>): Array<string> {
-  const fitting = bank.filter(
-    (item) =>
-      item.era === "trust-fund-kid" ||
-      ANY_ERA.has(item.id) ||
-      item.topics.some((topic) => SLICE_TOPICS.has(topic)),
-  );
-  return [...fitting, ...CLASSICS].flatMap((item) => headline(item) ?? []);
+/** What the ticker runs: Trump in his own words. The headlines and co-written lines in the bank wait their turn. */
+export function trumpQuotes(bank: ReadonlyArray<NewsItem>): Array<string> {
+  return [...bank, ...CLASSICS]
+    .filter((item) => item.type === "quote" && item.speaker === "Donald Trump")
+    .flatMap((item) => headline(item) ?? []);
 }
 
 /** Lines from the 2019 game that are not in the bank, checked against their sources. */

@@ -50,8 +50,8 @@ export interface BurstOptions {
   power?: number;
   target?: Point | null;
   spread?: number;
-  /** Sends most of it up from behind Trump, so it never buries his face. */
-  behind?: boolean;
+  /** How many fly in front of Trump. The rest go behind him all the way to the till. All of them, unless given. */
+  inFront?: number;
 }
 
 /** Everything that makes a hit feel like a hit: money physics, words, shake, flash and hit-pause. */
@@ -109,7 +109,7 @@ export class Juice {
   }
 
   burst(x: number, y: number, options: BurstOptions): void {
-    const { frame, count, power = 1, target = null, spread = 1, behind = false } = options;
+    const { frame, count, power = 1, target = null, spread = 1, inFront = count } = options;
     for (let i = 0; i < count; i++) {
       const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9 * spread;
       const speed = (130 + Math.random() * 190) * power;
@@ -118,7 +118,7 @@ export class Juice {
         vy: Math.sin(angle) * speed,
         homeAt: target ? 0.35 + Math.random() * 0.3 : Infinity,
         target,
-        behind: behind && i > 0,
+        behind: i >= inFront,
       });
     }
   }
@@ -255,7 +255,6 @@ export class Juice {
       chip.age += dt;
       let done = image.y > floor;
       if (target && chip.age > chip.homeAt) {
-        image.setDepth(DEPTH.money);
         const dx = target.x - image.x;
         const dy = target.y - image.y;
         const far = Math.hypot(dx, dy) || 1;

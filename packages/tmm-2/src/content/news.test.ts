@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vite-plus/test";
-import { CLASSICS, headline, newsForSlice, readBank } from "./news.ts";
+import { CLASSICS, headline, readBank, trumpQuotes } from "./news.ts";
 
 const bank = readBank(
   JSON.parse(
@@ -30,9 +30,10 @@ describe("the news bank", () => {
     expect(headline(whole)).toBeNull();
   });
 
-  it("gives the slice a long, unrepeated run", () => {
-    const lines = newsForSlice(bank);
-    expect(lines.length).toBeGreaterThan(70);
+  it("runs a long, unrepeated list of Trump quotes and nothing else", () => {
+    const lines = trumpQuotes(bank);
+    expect(lines.length).toBeGreaterThan(200);
+    expect(lines.filter((text) => !/^“.*” – Donald Trump, /.test(text))).toEqual([]);
     expect(new Set(lines).size).toBe(lines.length);
   });
 

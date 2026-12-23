@@ -2,6 +2,9 @@ import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 
+/** Long enough to read the title and the joke under it. */
+const STAY_MS = 4200;
+
 /** A full-width headline for big moments. A new one replaces whatever is up. */
 export class Banner {
   private readonly scene: Phaser.Scene;
@@ -44,7 +47,7 @@ export class Banner {
     this.scene.tweens.add({
       targets: this.root,
       scaleY: 0,
-      delay: 1500,
+      delay: STAY_MS,
       duration: 160,
       ease: "Back.easeIn",
       onComplete: () => this.root.setVisible(false),
