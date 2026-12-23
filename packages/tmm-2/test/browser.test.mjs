@@ -404,6 +404,16 @@ test("settings stay put, and a save can be carried over by hand", { timeout: 90_
   await page.mouse.click(640, 456);
   const code = await page.locator(".save-box textarea").inputValue();
   assert.equal(JSON.parse(Buffer.from(code, "base64").toString()).state.era, "casinos");
+  const keepsMenu = (selector) =>
+    page.evaluate(
+      (at) =>
+        document
+          .querySelector(at)
+          .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })),
+      selector,
+    );
+  assert.equal(await keepsMenu(".save-box textarea"), true, "right click still pastes");
+  assert.equal(await keepsMenu("canvas"), false, "a long press on the game is a question");
   await page.locator(".save-box textarea").fill("very legal, very cool");
   await page.locator(".save-box button", { hasText: "Load" }).click();
   assert.match(await page.locator(".save-box output").innerText(), /not a save/);
