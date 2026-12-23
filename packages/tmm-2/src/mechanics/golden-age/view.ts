@@ -34,7 +34,8 @@ const SPOTS = new Map<string, Point>(
   Object.entries({
     trumprx: { x: 108, y: 158 },
     mckinley: { x: 44, y: 131 },
-    flag: { x: 212, y: 28 },
+    "trump-bear": { x: 212, y: 28 },
+    "park-pass": { x: 92, y: 48 },
     "institute-of-peace": { x: 186, y: 14 },
     banners: { x: 9, y: 118 },
     granite: { x: 232, y: 24 },

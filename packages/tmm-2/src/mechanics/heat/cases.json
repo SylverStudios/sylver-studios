@@ -524,7 +524,7 @@
     "means": "for calling her a liar",
     "heat": 12,
     "fact": {
-      "text": "A jury had already made him pay for defaming her. A second jury added $83.3 million for what he said as president.",
+      "text": "In January 2024 a jury ordered him to pay E. Jean Carroll $83.3 million for defaming her. The Supreme Court took the case on December 16, 2026.",
       "date": "2024-01-26",
       "sources": [
         "https://apnews.com/article/trump-carroll-defamation-trial-e4ea8b93cdeb29857864ffd8d14be888",
@@ -533,8 +533,7 @@
         "https://www.nbcnews.com/politics/supreme-court/supreme-court-agrees-hear-trump-e-jean-carroll-83-million-verdict-rcna610230"
       ]
     },
-    "penalty": "judgment",
-    "sticks": true
+    "penalty": "judgment"
   },
   {
     "id": "immunity",
