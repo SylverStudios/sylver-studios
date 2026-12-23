@@ -282,7 +282,7 @@ export class GameScene extends Phaser.Scene {
     if (this.juice.frozen) {
       return;
     }
-    this.trump.update(delta);
+    this.trump.update(delta, this.settings.now.reducedMotion);
     this.shop.update(delta);
     this.ticker.update(delta);
     if (!this.started) {

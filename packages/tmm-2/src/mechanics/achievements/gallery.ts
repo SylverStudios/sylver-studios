@@ -217,16 +217,18 @@ function describe(
       .setOrigin(0, 1)
       .setLineSpacing(3)
       .setTint(PALETTE.dim);
-  const won = time ? day(time).toUpperCase() : "BEFORE WE COUNTED";
+  const won = time ? `SINCE ${day(time).toUpperCase()}` : "ALREADY";
   const notes = small
     ? [
         note(x, earned ? cite(it) : "NOT YET"),
-        ...(earned ? [note(area.x, `YOURS\n${won.replace(", ", "\n")}`)] : []),
+        ...(earned
+          ? [note(area.x, `YOURS ${won}`.replaceAll(/ (?=[A-Z]{3} |ALREADY)|, /g, "\n"))]
+          : []),
       ]
-    : [note(x, earned ? `${cite(it)}. YOURS ${time ? "SINCE" : "FROM"} ${won}.` : "NOT YET")];
+    : [note(x, earned ? `${cite(it)}. YOURS ${won}.` : "NOT YET")];
   body.setY(Math.round(name.y + name.height - (name.fontSize === FONT_SIZE.label ? 0 : 3)));
   if (body.y + body.height > bottom - 9) {
-    body.setFont("label", FONT_SIZE.label).setLineSpacing(small ? 1 : 3);
+    body.setFont("label", FONT_SIZE.label).setLineSpacing(small ? 1 : 2);
     body.setText(body.text.toUpperCase()).setY(body.y + 3);
   }
   return [picture(), name, body, ...notes];

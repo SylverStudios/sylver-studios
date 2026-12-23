@@ -109,7 +109,7 @@ export class Trump {
     this.squash.kick(4);
   }
 
-  update(deltaMs: number): void {
+  update(deltaMs: number, calm: boolean): void {
     this.time += deltaMs;
     this.excitement = Math.max(0, this.excitement - deltaMs / 1700);
     this.cheerMs = Math.max(0, this.cheerMs - deltaMs);
@@ -137,7 +137,7 @@ export class Trump {
       .setScale(1 - squash * 0.8, 1 + squash)
       .setRotation(this.lean.update(deltaMs) * 0.5);
     const glow = Math.max(this.excitement, this.cheerMs > 0 ? 0.8 : 0);
-    this.rays.rotation += (deltaMs / 1000) * (0.1 + glow * 1.4);
+    this.rays.rotation += calm ? 0 : (deltaMs / 1000) * (0.1 + glow * 1.4);
     this.rays.setAlpha(0.22 + glow * 0.4);
     this.halo.setAlpha(0.5 + glow * 0.5).setScale(1.5 + glow * 0.5);
   }

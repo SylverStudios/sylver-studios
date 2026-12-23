@@ -33,16 +33,20 @@ import { announced, date, earnedCount, isEarned, read } from "./model.ts";
 import { achievements } from "./slot.ts";
 import { TRIGGERS } from "./triggers.ts";
 
+/** A game that has been going since there were achievements. */
+const counting = (state: GameState): GameState => achievements.put(state, {});
+
 /** Somebody with money to burn, at the start of an era. */
-const rich = (era: EraId = "trust-fund-kid", patch: Partial<GameState> = {}): GameState => ({
-  ...createGame(),
-  cash: 1e30,
-  era,
-  eraStarts: ERAS.slice(0, ERAS.findIndex(({ id }) => id === era) + 1).map(() => 0),
-  seats: Array.from({ length: 4 }, () => null),
-  seconds: 1000,
-  ...patch,
-});
+const rich = (era: EraId = "trust-fund-kid", patch: Partial<GameState> = {}): GameState =>
+  counting({
+    ...createGame(),
+    cash: 1e30,
+    era,
+    eraStarts: ERAS.slice(0, ERAS.findIndex(({ id }) => id === era) + 1).map(() => 0),
+    seats: Array.from({ length: 4 }, () => null),
+    seconds: 1000,
+    ...patch,
+  });
 
 const tick = (state: GameState, seconds = 0.1): GameState => advance(state, seconds);
 const buys = (id: PropertyId) => () => buyProperty(rich(PROPERTIES[id].opens), id);
@@ -53,7 +57,7 @@ const catches =
 const launches = (id: string, era: EraId) => (): GameState | null =>
   launch({ ...rich(era), lifetimeEarned: 1e30 }, id);
 const clicked = (times: number) => (): GameState =>
-  click(statistics.put(createGame(), { clicks: times - 1 }));
+  click(statistics.put(counting(createGame()), { clicks: times - 1 }));
 
 /** Puts one big case in front of him. */
 const tried = (id: string, era: EraId, patch: Partial<GameState> = {}): GameState =>
@@ -79,7 +83,7 @@ const WAYS = new Map<string, () => GameState | null>(
   Object.entries({
     "self-made": clicked(295),
     "first-in-his-class": () =>
-      emit(createGame(), { type: "mechanic", from: "statistics", what: "opened" }),
+      emit(counting(createGame()), { type: "mechanic", from: "statistics", what: "opened" }),
     countersue: () => hire(rich(), "roy-cohn"),
     "reduce-reuse-re-nail": () => {
       let state = rich();
@@ -99,7 +103,11 @@ const WAYS = new Map<string, () => GameState | null>(
     "city-money": buys("grand-hyatt"),
     "cheese-sandwiches": () => closeEra(rich()),
     "artistic-merit": () => closeEra(rich()),
-    "millionaire-at-eight": () => ({ ...createGame(), lifetimeEarned: 1e6, seconds: 470 }),
+    "millionaire-at-eight": () => ({
+      ...counting(createGame()),
+      lifetimeEarned: 1e6,
+      seconds: 470,
+    }),
     "eighth-wonder": buys("casino"),
     "nose-first": buys("shuttle"),
     "thirteen-cents": catches("thirteen-cents", "casinos"),
@@ -199,7 +207,7 @@ const WAYS = new Map<string, () => GameState | null>(
     },
     again: () => restart(declare(gilded())!),
     "smallest-of-its-kind": () =>
-      emit(createGame(), { type: "mechanic", from: "achievements", what: "moth" }),
+      emit(counting(createGame()), { type: "mechanic", from: "achievements", what: "moth" }),
   }),
 );
 
@@ -227,7 +235,7 @@ describe("every achievement", () => {
 });
 
 test("nobody gets one for nothing", () => {
-  const quiet = tick(click(createGame()), 60);
+  const quiet = tick(click(counting(createGame())), 60);
   expect(earnedCount(quiet)).toBe(0);
   expect(earnedCount(tick(rich("golden-age", { gilded: [] }), 1))).toBeLessThan(8);
 });
@@ -286,7 +294,7 @@ const old = (): string => {
 
 describe("saves and bankruptcy", () => {
   it("gives an old save what it has plainly done, without a storm", () => {
-    const { state } = deserialize(old())!;
+    const state = tick(deserialize(old())!.state);
     const { earned, fresh, unread, backdated } = achievements.of(state);
     const ids =
       "self-made a-small-loan eighth-wonder virtually-impenetrable hamberders perfect-call";
@@ -301,16 +309,18 @@ describe("saves and bankruptcy", () => {
   });
 
   it("says so only once", () => {
-    const { state } = deserialize(old())!;
+    const state = tick(deserialize(old())!.state);
     const said = achievements.put(state, { backdated: 0 });
-    expect(achievements.of(deserialize(serialize(said, 5))!.state).backdated).toBe(0);
+    expect(achievements.of(tick(deserialize(serialize(said, 5))!.state)).backdated).toBe(0);
   });
 
   it("announces what was earned while the game was closed", () => {
     const save = serialize(rich("casinos", { lifetimeEarned: 5 }), 1000);
     const { state } = deserialize(save)!;
     const away = catchUp(heat.put(state, {}), 1000, 61_000).state;
-    expect(earnedCount(away)).toBe(earnedCount(state));
+    expect(earnedCount(state)).toBe(0);
+    expect(achievements.of(away).fresh).toEqual(["artistic-merit"]);
+    expect(achievements.of(away).backdated).toBe(0);
   });
 
   it("keeps them, and the queue, through a bankruptcy", () => {

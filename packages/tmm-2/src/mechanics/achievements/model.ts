@@ -90,6 +90,12 @@ function doze(state: GameState, seconds: number): GameState {
   return dozing > 0 ? achievements.put(state, { dozing: 0 }) : state;
 }
 
+/** The first look at a game: whatever an older save shows it has done, it gets without a fuss. */
+function backdate(state: GameState): GameState {
+  const ids = due(state);
+  return achievements.put(state, { earned: add({}, ids), backdated: ids.length });
+}
+
 /** They pay nothing, so that nobody has to earn them to keep up. */
 export default defineMechanic(achievements, {
   unlock: "trust-fund-kid",
@@ -99,15 +105,10 @@ export default defineMechanic(achievements, {
     }
     return grant(note(state, event), event);
   },
-  advance: (state, seconds, watching) => grant(watching ? doze(state, seconds) : state),
-  /** Whatever an older save shows it has done, it gets without a fuss. */
-  wake(state) {
-    const ids = due(state);
-    const { earned, backdated } = achievements.of(state);
-    return ids.length > 0
-      ? achievements.put(state, { earned: add(earned, ids), backdated: backdated + ids.length })
-      : state;
-  },
+  advance: (state, seconds, watching) =>
+    achievements.id in state.mechanics
+      ? grant(watching ? doze(state, seconds) : state)
+      : backdate(state),
   keep: ({ earned, fresh, unread, backdated }) => ({
     ...achievements.initial,
     earned,
