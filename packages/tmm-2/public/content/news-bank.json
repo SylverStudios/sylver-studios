@@ -14586,7 +14586,7 @@
     "mechanics": ["posting"],
     "topics": ["comeback"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/22289",
     "length": 18,
     "long": false,
     "ticker": true
@@ -14603,7 +14603,7 @@
     "mechanics": ["posting"],
     "topics": ["media"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/22706",
     "length": 22,
     "long": false,
     "ticker": true
@@ -14622,7 +14622,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/22452",
     "length": 43,
     "long": false,
     "ticker": true
@@ -14657,7 +14657,7 @@
     "mechanics": ["posting"],
     "topics": ["media"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/22314",
     "length": 31,
     "long": false,
     "ticker": true
@@ -14689,7 +14689,7 @@
     "mechanics": ["posting", "heat"],
     "topics": ["lawsuits"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/22074",
     "length": 65,
     "long": false,
     "ticker": true
@@ -14706,7 +14706,7 @@
     "mechanics": ["posting", "heat"],
     "topics": ["lawsuits"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/22070",
     "length": 34,
     "long": false,
     "ticker": true
@@ -14723,7 +14723,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Musk walks away from Twitter; Trump plugs his own site.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/21938",
     "length": 47,
     "long": false
   },
@@ -14754,7 +14754,7 @@
     "mechanics": ["posting"],
     "topics": ["power"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/21707",
     "length": 50,
     "long": false,
     "ticker": true
@@ -14802,7 +14802,7 @@
     "mechanics": ["posting"],
     "topics": ["media"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/21310",
     "length": 110,
     "long": false,
     "ticker": true
@@ -14819,7 +14819,7 @@
     "mechanics": ["posting"],
     "topics": ["food"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/1820",
     "length": 81,
     "long": false,
     "ticker": true
@@ -14838,7 +14838,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/20646",
     "length": 56,
     "long": false,
     "ticker": true
@@ -14887,7 +14887,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/20391",
     "length": 37,
     "long": false,
     "ticker": true
@@ -14954,7 +14954,7 @@
     "mechanics": ["posting"],
     "topics": ["power"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/19853",
     "length": 121,
     "long": false,
     "ticker": true
@@ -15023,7 +15023,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/19086",
     "length": 41,
     "long": false,
     "ticker": true
@@ -15071,7 +15071,7 @@
     "topics": ["january-6"],
     "note": "On the Constitution.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/18685",
     "length": 148,
     "long": true
   },
@@ -15087,7 +15087,7 @@
     "mechanics": ["posting"],
     "topics": ["election"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/18637",
     "length": 48,
     "long": false,
     "ticker": true
@@ -15104,7 +15104,7 @@
     "mechanics": ["grift", "posting"],
     "topics": ["nft"],
     "note": "The superhero turned out to be trading cards.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/18289",
     "length": 85,
     "long": false,
     "ticker": true
@@ -15122,7 +15122,7 @@
     "topics": ["nft"],
     "note": "The major announcement.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/18282",
     "length": 65,
     "long": false
   },
@@ -15183,7 +15183,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/17936",
     "length": 99,
     "long": false,
     "ticker": true
@@ -15200,7 +15200,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Sooo great.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/17532",
     "length": 27,
     "long": false,
     "ticker": true
@@ -15218,7 +15218,7 @@
     "topics": [],
     "note": "The WIDEST expectations. Typo is original.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/17338",
     "length": 63,
     "long": false
   },
@@ -15234,7 +15234,7 @@
     "mechanics": ["posting"],
     "topics": ["luck"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/17316",
     "length": 12,
     "long": false,
     "ticker": true
@@ -15251,7 +15251,7 @@
     "mechanics": ["posting"],
     "topics": ["balloon"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/17021",
     "length": 23,
     "long": false,
     "ticker": true
@@ -15268,7 +15268,7 @@
     "mechanics": ["posting"],
     "topics": ["sotu"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/16920",
     "length": 106,
     "long": false,
     "ticker": true
@@ -15285,7 +15285,7 @@
     "mechanics": ["posting"],
     "topics": ["sotu"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/16916",
     "length": 104,
     "long": false,
     "ticker": true
@@ -15302,7 +15302,7 @@
     "mechanics": ["posting"],
     "topics": ["sotu"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/16907",
     "length": 27,
     "long": false,
     "ticker": true
@@ -15319,7 +15319,7 @@
     "mechanics": ["posting"],
     "topics": ["sotu"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/16902",
     "length": 128,
     "long": false,
     "ticker": true
@@ -15338,7 +15338,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/16704",
     "length": 56,
     "long": false,
     "ticker": true
@@ -15355,7 +15355,7 @@
     "mechanics": ["posting"],
     "topics": ["florida"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/16380",
     "length": 129,
     "long": false,
     "ticker": true
@@ -15372,7 +15372,7 @@
     "mechanics": ["heat", "posting"],
     "topics": ["indictments"],
     "note": "Apostrophe is original.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/15866",
     "length": 113,
     "long": false,
     "ticker": true
@@ -15391,7 +15391,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/15906",
     "length": 39,
     "long": false,
     "ticker": true
@@ -15408,7 +15408,7 @@
     "mechanics": ["posting", "heat"],
     "topics": ["documents"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/15566",
     "length": 91,
     "long": false,
     "ticker": true
@@ -15427,7 +15427,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/15370",
     "length": 89,
     "long": false,
     "ticker": true
@@ -15444,7 +15444,7 @@
     "mechanics": ["grift"],
     "topics": ["nft"],
     "note": "It must be that people love the art.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/15202",
     "length": 138,
     "long": false,
     "ticker": true
@@ -15461,7 +15461,7 @@
     "mechanics": ["posting"],
     "topics": ["royals"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/14815",
     "length": 118,
     "long": false,
     "ticker": true
@@ -15479,7 +15479,7 @@
     "topics": ["carroll"],
     "note": "After the first Carroll verdict.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/14734",
     "length": 71,
     "long": false,
     "cut": "end"
@@ -15496,7 +15496,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/14657",
     "length": 51,
     "long": false,
     "ticker": true
@@ -15514,7 +15514,7 @@
     "topics": [],
     "note": "A Mother's Day card.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/14630",
     "length": 125,
     "long": false,
     "ticker": true,
@@ -15532,7 +15532,7 @@
     "mechanics": ["cabinet", "posting"],
     "topics": ["comey"],
     "note": "Still proud, six years on.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/14608",
     "length": 45,
     "long": false
   },
@@ -15548,7 +15548,7 @@
     "mechanics": ["posting"],
     "topics": ["media"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/14519",
     "length": 63,
     "long": false,
     "ticker": true
@@ -15565,7 +15565,7 @@
     "mechanics": ["posting"],
     "topics": ["fashion"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/14289",
     "length": 22,
     "long": false,
     "ticker": true
@@ -15582,7 +15582,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/14280",
     "length": 17,
     "long": false,
     "ticker": true
@@ -15599,7 +15599,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Magadonians.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/14013",
     "length": 152,
     "long": true,
     "ticker": true
@@ -15617,7 +15617,7 @@
     "topics": ["documents"],
     "note": "Defence of the boxes.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/13852",
     "length": 141,
     "long": true
   },
@@ -15663,7 +15663,7 @@
     "mechanics": ["heat", "posting"],
     "topics": ["indictments"],
     "note": "Commute update.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/13653",
     "length": 43,
     "long": false
   },
@@ -15694,7 +15694,7 @@
     "mechanics": ["posting"],
     "topics": ["work"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/13125",
     "length": 40,
     "long": false,
     "ticker": true
@@ -15727,7 +15727,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["golf"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/12281",
     "length": 40,
     "long": false,
     "ticker": true
@@ -15744,7 +15744,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/1135",
     "length": 16,
     "long": false,
     "ticker": true
@@ -15761,7 +15761,7 @@
     "mechanics": ["heat", "posting"],
     "topics": ["indictments"],
     "note": "Heat as a resource.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/1074",
     "length": 49,
     "long": false,
     "ticker": true
@@ -15778,7 +15778,7 @@
     "mechanics": ["heat", "posting"],
     "topics": ["indictments"],
     "note": "Posted a day after his January 6 arraignment.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/1039",
     "length": 41,
     "long": false
   },
@@ -15794,7 +15794,7 @@
     "mechanics": ["posting", "heat"],
     "topics": ["lawsuits"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/12208",
     "length": 27,
     "long": false,
     "ticker": true
@@ -15811,7 +15811,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/12240",
     "length": 50,
     "long": false,
     "ticker": true
@@ -15828,7 +15828,7 @@
     "mechanics": ["posting"],
     "topics": ["food"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/12227",
     "length": 54,
     "long": false,
     "ticker": true
@@ -15863,7 +15863,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["golf"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/11758",
     "length": 62,
     "long": false,
     "ticker": true
@@ -15880,7 +15880,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/11710",
     "length": 85,
     "long": false,
     "ticker": true
@@ -15897,7 +15897,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Home at last.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/11535",
     "length": 37,
     "long": false,
     "ticker": true
@@ -15929,7 +15929,7 @@
     "mechanics": ["heat"],
     "topics": ["indictments"],
     "note": "Polls and indictments, correlated.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/11476",
     "length": 117,
     "long": false,
     "ticker": true
@@ -15961,7 +15961,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/11234",
     "length": 26,
     "long": false,
     "ticker": true
@@ -15978,7 +15978,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/11125",
     "length": 149,
     "long": true,
     "ticker": true
@@ -16013,7 +16013,7 @@
     "mechanics": ["posting"],
     "topics": ["food"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/10770",
     "length": 117,
     "long": false,
     "ticker": true
@@ -16050,7 +16050,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/10362",
     "length": 92,
     "long": false,
     "ticker": true
@@ -16116,7 +16116,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["golf"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/10006",
     "length": 112,
     "long": false,
     "ticker": true
@@ -16135,7 +16135,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/9958",
     "length": 67,
     "long": false,
     "ticker": true
@@ -16154,7 +16154,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/9879",
     "length": 83,
     "long": false,
     "ticker": true
@@ -16186,7 +16186,7 @@
     "mechanics": ["posting"],
     "topics": ["war"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/9653",
     "length": 124,
     "long": false,
     "ticker": true
@@ -16205,7 +16205,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/9198",
     "length": 143,
     "long": true,
     "ticker": true
@@ -16240,7 +16240,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/8858",
     "length": 98,
     "long": false,
     "ticker": true
@@ -16293,7 +16293,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/8366",
     "length": 52,
     "long": false,
     "ticker": true
@@ -16312,7 +16312,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/7977",
     "length": 35,
     "long": false,
     "ticker": true
@@ -16347,7 +16347,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/7841",
     "length": 63,
     "long": false,
     "ticker": true
@@ -16365,7 +16365,7 @@
     "topics": ["nft", "indictments"],
     "note": "Relics of the saint.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/7702",
     "length": 78,
     "long": false,
     "ticker": true,
@@ -16384,7 +16384,7 @@
     "topics": [],
     "note": "A Christmas card.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/7235",
     "length": 45,
     "long": false,
     "ticker": true,
@@ -16402,7 +16402,7 @@
     "mechanics": ["posting"],
     "topics": ["movies"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/7233",
     "length": 13,
     "long": false,
     "ticker": true
@@ -16419,7 +16419,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The compliment sandwich.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/6837",
     "length": 95,
     "long": false,
     "ticker": true
@@ -16486,7 +16486,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/6386",
     "length": 28,
     "long": false,
     "ticker": true
@@ -16503,7 +16503,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "On Nikki Haley's New Hampshire result, in a two-person race.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/5780",
     "length": 31,
     "long": false,
     "ticker": true
@@ -16520,7 +16520,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/5786",
     "length": 13,
     "long": false,
     "ticker": true
@@ -16583,7 +16583,7 @@
     "mechanics": ["posting"],
     "topics": ["looks"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/5390",
     "length": 137,
     "long": false,
     "ticker": true
@@ -16600,7 +16600,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/5294",
     "length": 130,
     "long": false,
     "ticker": true
@@ -16617,7 +16617,7 @@
     "mechanics": ["posting"],
     "topics": ["genes"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/5171",
     "length": 60,
     "long": false,
     "ticker": true
@@ -16634,7 +16634,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/5086",
     "length": 101,
     "long": false,
     "ticker": true
@@ -16744,7 +16744,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Live-posting the State of the Union.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/4201",
     "length": 26,
     "long": false,
     "ticker": true
@@ -16761,7 +16761,7 @@
     "mechanics": ["posting"],
     "topics": ["sotu"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/4220",
     "length": 96,
     "long": false,
     "ticker": true
@@ -16778,7 +16778,7 @@
     "mechanics": ["posting"],
     "topics": ["hair"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/4218",
     "length": 54,
     "long": false,
     "ticker": true
@@ -16795,7 +16795,7 @@
     "mechanics": ["posting"],
     "topics": ["sotu"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/4216",
     "length": 135,
     "long": false,
     "ticker": true
@@ -16812,7 +16812,7 @@
     "mechanics": ["posting"],
     "topics": ["sotu"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/4200",
     "length": 49,
     "long": false,
     "ticker": true
@@ -16829,7 +16829,7 @@
     "mechanics": ["posting"],
     "topics": ["food"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/4194",
     "length": 72,
     "long": false,
     "ticker": true
@@ -16846,7 +16846,7 @@
     "mechanics": ["posting"],
     "topics": ["sotu"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/4188",
     "length": 77,
     "long": false,
     "ticker": true
@@ -16863,7 +16863,7 @@
     "mechanics": ["posting"],
     "topics": ["sotu"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/4169",
     "length": 59,
     "long": false,
     "ticker": true
@@ -16914,7 +16914,7 @@
     "mechanics": ["heat", "posting"],
     "topics": ["january-6"],
     "note": "Day-one to-do list.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/4039",
     "length": 146,
     "long": true
   },
@@ -16932,7 +16932,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/3979",
     "length": 112,
     "long": false,
     "ticker": true
@@ -16949,7 +16949,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/3888",
     "length": 32,
     "long": false,
     "ticker": true
@@ -16998,7 +16998,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/3340",
     "length": 77,
     "long": false,
     "ticker": true
@@ -17066,7 +17066,7 @@
     "mechanics": ["heat"],
     "topics": ["trial"],
     "note": "Trial popup.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/554",
     "length": 34,
     "long": false
   },
@@ -17082,7 +17082,7 @@
     "mechanics": ["posting", "heat"],
     "topics": ["lawsuits"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/2901",
     "length": 137,
     "long": false,
     "ticker": true
@@ -17099,7 +17099,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/2636",
     "length": 50,
     "long": false,
     "ticker": true
@@ -17162,7 +17162,7 @@
     "mechanics": ["posting"],
     "topics": ["media"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/2346",
     "length": 150,
     "long": true,
     "ticker": true,
@@ -17180,7 +17180,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/2319",
     "length": 52,
     "long": false,
     "ticker": true
@@ -17324,7 +17324,7 @@
     "mechanics": ["heat"],
     "topics": ["trial"],
     "note": "The hush money defence as algebra.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/2005",
     "length": 32,
     "long": false,
     "ticker": true
@@ -17342,7 +17342,7 @@
     "topics": ["trial"],
     "note": "Jury out, posting on.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/2003",
     "length": 60,
     "long": false
   },
@@ -17358,7 +17358,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/248",
     "length": 11,
     "long": false,
     "ticker": true
@@ -17375,7 +17375,7 @@
     "mechanics": ["posting", "heat"],
     "topics": ["lawsuits"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/200",
     "length": 96,
     "long": false,
     "ticker": true
@@ -17392,7 +17392,7 @@
     "mechanics": ["posting"],
     "topics": ["school"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/202",
     "length": 48,
     "long": false,
     "ticker": true
@@ -17411,7 +17411,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/242",
     "length": 92,
     "long": false,
     "ticker": true
@@ -17460,7 +17460,7 @@
     "topics": ["sneakers"],
     "note": "Sneaker upgrade.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/22780",
     "length": 59,
     "long": false,
     "ticker": true,
@@ -17510,7 +17510,7 @@
     "mechanics": ["posting"],
     "topics": ["pope"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/22931",
     "length": 67,
     "long": false,
     "ticker": true
@@ -17529,7 +17529,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23112",
     "length": 89,
     "long": false,
     "ticker": true
@@ -17578,7 +17578,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23217",
     "length": 77,
     "long": false,
     "ticker": true
@@ -17595,7 +17595,7 @@
     "mechanics": ["posting"],
     "topics": ["animals"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23232",
     "length": 72,
     "long": false,
     "ticker": true
@@ -17613,7 +17613,7 @@
     "topics": ["trial"],
     "note": "Gag order.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23497",
     "length": 58,
     "long": false,
     "ticker": true,
@@ -17632,7 +17632,7 @@
     "topics": ["bible"],
     "note": "Bible upgrade.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23538",
     "length": 58,
     "long": false
   },
@@ -17650,7 +17650,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23804",
     "length": 110,
     "long": false,
     "ticker": true
@@ -17669,7 +17669,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23804",
     "length": 38,
     "long": false,
     "ticker": true
@@ -17688,7 +17688,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23825",
     "length": 88,
     "long": false,
     "ticker": true
@@ -17768,7 +17768,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23955",
     "length": 110,
     "long": false,
     "ticker": true
@@ -17785,7 +17785,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23950",
     "length": 76,
     "long": false,
     "ticker": true
@@ -17802,7 +17802,7 @@
     "mechanics": ["posting"],
     "topics": ["slogans"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23944",
     "length": 33,
     "long": false,
     "ticker": true
@@ -17819,7 +17819,7 @@
     "mechanics": ["posting"],
     "topics": ["slogans"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23946",
     "length": 35,
     "long": false,
     "ticker": true
@@ -17836,7 +17836,7 @@
     "mechanics": ["event", "posting"],
     "topics": ["assassination-attempt"],
     "note": "Ten days after Butler. Dark.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/23992",
     "length": 141,
     "long": true,
     "mature": true,
@@ -17935,7 +17935,7 @@
     "mechanics": ["posting"],
     "topics": ["celebrities"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/24722",
     "length": 110,
     "long": false,
     "ticker": true
@@ -17970,7 +17970,7 @@
     "mechanics": ["heat", "posting"],
     "topics": ["january-6"],
     "note": "He pardoned some 1,500 of them on day one.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/24788",
     "length": 61,
     "long": false
   },
@@ -18038,7 +18038,7 @@
     "mechanics": ["posting"],
     "topics": ["fashion"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/25189",
     "length": 28,
     "long": false,
     "ticker": true
@@ -18055,7 +18055,7 @@
     "mechanics": ["posting"],
     "topics": ["wall"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/25260",
     "length": 137,
     "long": false,
     "ticker": true
@@ -18072,7 +18072,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/25277",
     "length": 41,
     "long": false,
     "ticker": true
@@ -18089,7 +18089,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/25286",
     "length": 24,
     "long": false,
     "ticker": true
@@ -18138,7 +18138,7 @@
     "mechanics": ["posting"],
     "topics": ["food"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/25924",
     "length": 115,
     "long": false,
     "ticker": true
@@ -18187,7 +18187,7 @@
     "mechanics": ["posting"],
     "topics": ["debate"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/26036",
     "length": 78,
     "long": false,
     "ticker": true
@@ -18224,7 +18224,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/26193",
     "length": 100,
     "long": false,
     "ticker": true
@@ -18241,7 +18241,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The complete post.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/26247",
     "length": 20,
     "long": false,
     "ticker": true
@@ -18338,7 +18338,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/26781",
     "length": 123,
     "long": false,
     "ticker": true
@@ -18355,7 +18355,7 @@
     "mechanics": ["posting"],
     "topics": ["debate"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/26867",
     "length": 41,
     "long": false,
     "ticker": true
@@ -18372,7 +18372,7 @@
     "mechanics": ["posting"],
     "topics": ["debate"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/26869",
     "length": 109,
     "long": false,
     "ticker": true
@@ -18389,7 +18389,7 @@
     "mechanics": ["posting"],
     "topics": ["debate"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/26872",
     "length": 68,
     "long": false,
     "ticker": true
@@ -18406,7 +18406,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/27077",
     "length": 18,
     "long": false,
     "ticker": true
@@ -18457,7 +18457,7 @@
     "mechanics": ["posting"],
     "topics": ["crowds"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/27294",
     "length": 39,
     "long": false,
     "ticker": true
@@ -18658,7 +18658,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/27577",
     "length": 56,
     "long": false,
     "ticker": true
@@ -18757,7 +18757,7 @@
     "mechanics": ["event", "posting"],
     "topics": ["fast-food"],
     "note": "A campaign promise.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/27829",
     "length": 75,
     "long": false,
     "ticker": true
@@ -18988,7 +18988,7 @@
     "mechanics": ["posting"],
     "topics": ["media"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28104",
     "length": 139,
     "long": false,
     "ticker": true
@@ -19039,7 +19039,7 @@
     "mechanics": ["posting"],
     "topics": ["sports"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28231",
     "length": 58,
     "long": false,
     "ticker": true
@@ -19086,7 +19086,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28416",
     "length": 10,
     "long": false,
     "ticker": true
@@ -19103,7 +19103,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28432",
     "length": 25,
     "long": false,
     "ticker": true
@@ -19121,7 +19121,7 @@
     "topics": ["crypto"],
     "note": "Bitcoin passes $100,000.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28451",
     "length": 59,
     "long": false,
     "ticker": true,
@@ -19140,7 +19140,7 @@
     "topics": ["fragrance"],
     "note": "Christmas gift idea.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28481",
     "length": 105,
     "long": false
   },
@@ -19156,7 +19156,7 @@
     "mechanics": ["posting"],
     "topics": ["friends"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28682",
     "length": 34,
     "long": false,
     "ticker": true
@@ -19173,7 +19173,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28741",
     "length": 35,
     "long": false,
     "ticker": true
@@ -19192,7 +19192,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28816",
     "length": 24,
     "long": false,
     "ticker": true
@@ -19211,7 +19211,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28931",
     "length": 53,
     "long": false,
     "ticker": true
@@ -19230,7 +19230,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/28931",
     "length": 32,
     "long": false,
     "ticker": true
@@ -19311,7 +19311,7 @@
     "mechanics": ["posting"],
     "topics": ["water"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29088",
     "length": 54,
     "long": false,
     "ticker": true
@@ -19330,7 +19330,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29083",
     "length": 56,
     "long": false,
     "ticker": true
@@ -19348,7 +19348,7 @@
     "topics": ["meme-coin"],
     "note": "Three days before the inauguration.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29196",
     "length": 115,
     "long": false
   },
@@ -19424,7 +19424,7 @@
     "mechanics": ["posting"],
     "topics": ["winning"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29279",
     "length": 39,
     "long": false,
     "ticker": true
@@ -19442,7 +19442,7 @@
     "topics": ["meme-coin"],
     "note": "A president on his own coin.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29386",
     "length": 15,
     "long": false
   },
@@ -19476,7 +19476,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29473",
     "length": 68,
     "long": false,
     "ticker": true
@@ -19493,7 +19493,7 @@
     "mechanics": ["posting"],
     "topics": ["straws"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29507",
     "length": 147,
     "long": true,
     "ticker": true
@@ -19510,7 +19510,7 @@
     "mechanics": ["posting"],
     "topics": ["celebrities"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29538",
     "length": 143,
     "long": true,
     "ticker": true
@@ -19529,7 +19529,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "start",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29537",
     "length": 84,
     "long": false,
     "ticker": true
@@ -19580,7 +19580,7 @@
     "mechanics": ["posting"],
     "topics": ["power"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29637",
     "length": 50,
     "long": false,
     "ticker": true
@@ -19597,7 +19597,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29773",
     "length": 91,
     "long": false,
     "ticker": true
@@ -19631,7 +19631,7 @@
     "topics": ["musk"],
     "note": "Encouraging restraint.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29829",
     "length": 75,
     "long": false
   },
@@ -19648,7 +19648,7 @@
     "topics": ["musk"],
     "note": "Everyone is fine.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29873",
     "length": 50,
     "long": false
   },
@@ -19666,7 +19666,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29906",
     "length": 98,
     "long": false,
     "ticker": true,
@@ -19684,7 +19684,7 @@
     "mechanics": ["cabinet", "posting"],
     "topics": [],
     "note": "On his own former national security adviser.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/29936",
     "length": 54,
     "long": false
   },
@@ -19701,7 +19701,7 @@
     "topics": ["musk"],
     "note": "Everyone is still fine.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30007",
     "length": 87,
     "long": false
   },
@@ -19717,7 +19717,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30017",
     "length": 111,
     "long": false,
     "ticker": true
@@ -19785,7 +19785,7 @@
     "mechanics": ["posting"],
     "topics": ["cars"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30152",
     "length": 30,
     "long": false,
     "ticker": true
@@ -19820,7 +19820,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30179",
     "length": 95,
     "long": false,
     "ticker": true
@@ -19837,7 +19837,7 @@
     "mechanics": ["posting"],
     "topics": ["autopen"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/36140",
     "length": 50,
     "long": false,
     "ticker": true
@@ -19874,7 +19874,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/36125",
     "length": 83,
     "long": false,
     "ticker": true
@@ -19923,7 +19923,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30425",
     "length": 64,
     "long": false,
     "ticker": true
@@ -20002,7 +20002,7 @@
     "mechanics": ["event", "posting"],
     "topics": ["tariffs"],
     "note": "HANK TOUGH. He reposted it corrected.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30532",
     "length": 95,
     "long": false,
     "ticker": true
@@ -20019,7 +20019,7 @@
     "mechanics": ["event", "posting"],
     "topics": ["tariffs"],
     "note": "Posted during the tariff crash.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30539",
     "length": 24,
     "long": false,
     "ticker": true
@@ -20038,7 +20038,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30552",
     "length": 66,
     "long": false,
     "ticker": true
@@ -20087,7 +20087,7 @@
     "mechanics": ["event", "grift", "posting"],
     "topics": ["tariffs"],
     "note": "Posted hours before he paused the tariffs and stocks soared.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30586",
     "length": 34,
     "long": false,
     "ticker": true
@@ -20104,7 +20104,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30585",
     "length": 98,
     "long": false,
     "ticker": true
@@ -20139,7 +20139,7 @@
     "mechanics": ["posting"],
     "topics": ["genius"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30640",
     "length": 75,
     "long": false,
     "ticker": true
@@ -20157,7 +20157,7 @@
     "topics": [],
     "note": "Easter Sunday wisdom.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30712",
     "length": 80,
     "long": false,
     "ticker": true,
@@ -20176,7 +20176,7 @@
     "topics": ["deportations"],
     "note": "An Easter card.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30707",
     "length": 56,
     "long": false,
     "ticker": true,
@@ -20194,7 +20194,7 @@
     "mechanics": ["posting"],
     "topics": ["food"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30758",
     "length": 108,
     "long": false,
     "ticker": true
@@ -20247,7 +20247,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30781",
     "length": 52,
     "long": false,
     "ticker": true
@@ -20344,7 +20344,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31010",
     "length": 47,
     "long": false,
     "ticker": true
@@ -20361,7 +20361,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Signs off Mother's Day like Santa.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31040",
     "length": 52,
     "long": false,
     "ticker": true
@@ -20378,7 +20378,7 @@
     "mechanics": ["posting"],
     "topics": ["media"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31047",
     "length": 88,
     "long": false,
     "ticker": true
@@ -20395,7 +20395,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31052",
     "length": 117,
     "long": false,
     "ticker": true
@@ -20413,7 +20413,7 @@
     "topics": ["jet", "qatar-jet"],
     "note": "The free plane.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31078",
     "length": 64,
     "long": false
   },
@@ -20429,7 +20429,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Causation.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31120",
     "length": 83,
     "long": false,
     "ticker": true
@@ -20446,7 +20446,7 @@
     "mechanics": ["posting"],
     "topics": ["genes"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31133",
     "length": 79,
     "long": false,
     "ticker": true
@@ -20465,7 +20465,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31123",
     "length": 91,
     "long": false,
     "ticker": true
@@ -20497,7 +20497,7 @@
     "mechanics": ["posting"],
     "topics": ["animals"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31232",
     "length": 79,
     "long": false,
     "ticker": true
@@ -20515,7 +20515,7 @@
     "topics": ["musk"],
     "note": "The break-up, itemised.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31374",
     "length": 139,
     "long": false
   },
@@ -20546,7 +20546,7 @@
     "mechanics": ["posting"],
     "topics": ["winning"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31383",
     "length": 99,
     "long": false,
     "ticker": true
@@ -20594,7 +20594,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31478",
     "length": 15,
     "long": false,
     "ticker": true
@@ -20612,7 +20612,7 @@
     "topics": ["parade"],
     "note": "His birthday parade.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31499",
     "length": 46,
     "long": false,
     "ticker": true,
@@ -20630,7 +20630,7 @@
     "mechanics": ["posting"],
     "topics": ["media"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31516",
     "length": 91,
     "long": false,
     "ticker": true
@@ -20649,7 +20649,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31540",
     "length": 116,
     "long": false,
     "ticker": true
@@ -20699,7 +20699,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31588",
     "length": 55,
     "long": false,
     "ticker": true
@@ -20716,7 +20716,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31617",
     "length": 108,
     "long": false,
     "ticker": true
@@ -20733,7 +20733,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31616",
     "length": 68,
     "long": false,
     "ticker": true
@@ -20767,7 +20767,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/35906",
     "length": 110,
     "long": false,
     "ticker": true
@@ -20785,7 +20785,7 @@
     "topics": ["fragrance"],
     "note": "They're all about winning.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31794",
     "length": 110,
     "long": false
   },
@@ -20933,7 +20933,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31847",
     "length": 89,
     "long": false,
     "ticker": true
@@ -20950,7 +20950,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31884",
     "length": 58,
     "long": false,
     "ticker": true
@@ -20968,7 +20968,7 @@
     "topics": ["musk"],
     "note": "The break-up, continued.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31910",
     "length": 124,
     "long": false
   },
@@ -21000,7 +21000,7 @@
     "mechanics": ["posting"],
     "topics": ["sports"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/31983",
     "length": 65,
     "long": false,
     "ticker": true
@@ -21018,7 +21018,7 @@
     "topics": ["diet-coke"],
     "note": "Presidential action on soda.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32028",
     "length": 122,
     "long": false,
     "ticker": true,
@@ -21068,7 +21068,7 @@
     "topics": ["epstein"],
     "note": "Files that did not exist, then did.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32063",
     "length": 27,
     "long": false
   },
@@ -21086,7 +21086,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32105",
     "length": 111,
     "long": false,
     "ticker": true
@@ -21103,7 +21103,7 @@
     "mechanics": ["heat"],
     "topics": ["epstein"],
     "note": "Epstein popup.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32152",
     "length": 149,
     "long": true
   },
@@ -21119,7 +21119,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32275",
     "length": 125,
     "long": false,
     "ticker": true
@@ -21138,7 +21138,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32281",
     "length": 40,
     "long": false,
     "ticker": true
@@ -21155,7 +21155,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32315",
     "length": 29,
     "long": false,
     "ticker": true
@@ -21174,7 +21174,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32364",
     "length": 68,
     "long": false,
     "ticker": true
@@ -21191,7 +21191,7 @@
     "mechanics": ["property"],
     "topics": ["golf"],
     "note": "The complete post.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32383",
     "length": 22,
     "long": false,
     "ticker": true
@@ -21208,7 +21208,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32393",
     "length": 98,
     "long": false,
     "ticker": true
@@ -21227,7 +21227,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/35757",
     "length": 112,
     "long": false,
     "ticker": true
@@ -21246,7 +21246,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "start",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32478",
     "length": 26,
     "long": false,
     "ticker": true
@@ -21279,7 +21279,7 @@
     "mechanics": ["posting"],
     "topics": ["war"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32546",
     "length": 14,
     "long": false,
     "ticker": true
@@ -21297,7 +21297,7 @@
     "topics": ["windmills"],
     "note": "Ongoing.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32632",
     "length": 49,
     "long": false,
     "ticker": true,
@@ -21348,7 +21348,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32715",
     "length": 49,
     "long": false,
     "ticker": true
@@ -21383,7 +21383,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32739",
     "length": 75,
     "long": false,
     "ticker": true
@@ -21402,7 +21402,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32773",
     "length": 83,
     "long": false,
     "ticker": true
@@ -21456,7 +21456,7 @@
     "topics": ["deportations"],
     "note": "Rosie, 19 years in.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32851",
     "length": 75,
     "long": false,
     "ticker": true,
@@ -21474,7 +21474,7 @@
     "mechanics": ["posting"],
     "topics": ["tariffs"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32867",
     "length": 145,
     "long": true,
     "ticker": true
@@ -21493,7 +21493,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32884",
     "length": 45,
     "long": false,
     "ticker": true
@@ -21542,7 +21542,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32906",
     "length": 42,
     "long": false,
     "ticker": true
@@ -21559,7 +21559,7 @@
     "mechanics": ["posting"],
     "topics": ["buildings"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/32953",
     "length": 61,
     "long": false,
     "ticker": true
@@ -21576,7 +21576,7 @@
     "mechanics": ["posting"],
     "topics": ["war"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33058",
     "length": 80,
     "long": false,
     "ticker": true
@@ -21595,7 +21595,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "start",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33072",
     "length": 40,
     "long": false,
     "ticker": true
@@ -21664,7 +21664,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33076",
     "length": 83,
     "long": false,
     "ticker": true
@@ -21683,7 +21683,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33076",
     "length": 93,
     "long": false,
     "ticker": true
@@ -21702,7 +21702,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33076",
     "length": 90,
     "long": false,
     "ticker": true
@@ -21719,7 +21719,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33082",
     "length": 102,
     "long": false,
     "ticker": true
@@ -21736,7 +21736,7 @@
     "mechanics": ["posting", "heat"],
     "topics": [],
     "note": "From a man with 34 felony convictions.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33123",
     "length": 25,
     "long": false,
     "ticker": true
@@ -21753,7 +21753,7 @@
     "mechanics": ["posting"],
     "topics": ["food"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33231",
     "length": 83,
     "long": false,
     "ticker": true
@@ -21804,7 +21804,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33307",
     "length": 140,
     "long": false,
     "ticker": true
@@ -21838,7 +21838,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33467",
     "length": 117,
     "long": false,
     "ticker": true
@@ -21855,7 +21855,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Diplomacy in Korea.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33480",
     "length": 71,
     "long": false,
     "ticker": true
@@ -21872,7 +21872,7 @@
     "mechanics": ["posting"],
     "topics": ["tariffs"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33514",
     "length": 33,
     "long": false,
     "ticker": true
@@ -21889,7 +21889,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33533",
     "length": 87,
     "long": false,
     "ticker": true
@@ -21908,7 +21908,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33541",
     "length": 99,
     "long": false,
     "ticker": true
@@ -21927,7 +21927,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33746",
     "length": 52,
     "long": false,
     "ticker": true
@@ -21944,7 +21944,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Campaign slogan.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33757",
     "length": 23,
     "long": false
   },
@@ -21960,7 +21960,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Policy paper.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/33754",
     "length": 62,
     "long": false
   },
@@ -22056,7 +22056,7 @@
     "mechanics": ["posting"],
     "topics": ["words"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34023",
     "length": 134,
     "long": false,
     "ticker": true
@@ -22075,7 +22075,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34024",
     "length": 68,
     "long": false,
     "ticker": true
@@ -22126,7 +22126,7 @@
     "mechanics": ["posting"],
     "topics": ["words"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34040",
     "length": 12,
     "long": false,
     "ticker": true
@@ -22143,7 +22143,7 @@
     "mechanics": ["posting"],
     "topics": ["winning"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34053",
     "length": 23,
     "long": false,
     "ticker": true
@@ -22160,7 +22160,7 @@
     "mechanics": ["posting"],
     "topics": ["sports"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34062",
     "length": 137,
     "long": false,
     "ticker": true
@@ -22195,7 +22195,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "start",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/35213",
     "length": 48,
     "long": false,
     "ticker": true
@@ -22280,7 +22280,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34222",
     "length": 102,
     "long": false,
     "ticker": true
@@ -22362,7 +22362,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34298",
     "length": 95,
     "long": false,
     "ticker": true
@@ -22380,7 +22380,7 @@
     "topics": [],
     "note": "Christmas Eve.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34314",
     "length": 136,
     "long": false,
     "ticker": true,
@@ -22399,7 +22399,7 @@
     "topics": ["epstein"],
     "note": "Christmas Day.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34357",
     "length": 79,
     "long": false,
     "ticker": true,
@@ -22417,7 +22417,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34356",
     "length": 112,
     "long": false,
     "ticker": true
@@ -22434,7 +22434,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/35059",
     "length": 24,
     "long": false,
     "ticker": true
@@ -22453,7 +22453,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34399",
     "length": 99,
     "long": false,
     "ticker": true
@@ -22470,7 +22470,7 @@
     "mechanics": ["posting"],
     "topics": ["windmills"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/35054",
     "length": 30,
     "long": false,
     "ticker": true
@@ -22487,7 +22487,7 @@
     "mechanics": ["posting"],
     "topics": ["windmills"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/35053",
     "length": 18,
     "long": false,
     "ticker": true
@@ -22688,7 +22688,7 @@
     "mechanics": ["posting", "event"],
     "topics": ["third-term"],
     "note": "The arithmetic is his.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34806",
     "length": 66,
     "long": false,
     "ticker": true
@@ -22706,7 +22706,7 @@
     "topics": [],
     "note": "Disinvites Canada from the Board of Peace.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34709",
     "length": 66,
     "long": false,
     "cut": "start"
@@ -22738,7 +22738,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/36423",
     "length": 72,
     "long": false,
     "ticker": true
@@ -22757,7 +22757,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/36421",
     "length": 124,
     "long": false,
     "ticker": true
@@ -22792,7 +22792,7 @@
     "mechanics": ["posting", "heat"],
     "topics": ["lawsuits"],
     "note": "The complete post.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/36577",
     "length": 33,
     "long": false,
     "ticker": true
@@ -22809,7 +22809,7 @@
     "mechanics": ["posting"],
     "topics": ["sports"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/36604",
     "length": 149,
     "long": true,
     "ticker": true
@@ -22843,7 +22843,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/36855",
     "length": 100,
     "long": false,
     "ticker": true
@@ -22860,7 +22860,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["money"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37027",
     "length": 31,
     "long": false,
     "ticker": true
@@ -22960,7 +22960,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37360",
     "length": 53,
     "long": false,
     "ticker": true
@@ -23072,7 +23072,7 @@
     "topics": ["bondi"],
     "note": "The send-off, on the day he removed her.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37567",
     "length": 122,
     "long": false
   },
@@ -23103,7 +23103,7 @@
     "mechanics": ["posting", "event"],
     "topics": ["iran"],
     "note": "The complete post.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37576",
     "length": 21,
     "long": false,
     "ticker": true
@@ -23136,7 +23136,7 @@
     "topics": ["iran"],
     "note": "Easter Sunday 2026. Strong language.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37602",
     "length": 106,
     "long": false,
     "mature": true,
@@ -23156,7 +23156,7 @@
     "topics": ["greenland"],
     "note": "On Greenland.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37670",
     "length": 57,
     "long": false,
     "ticker": true,
@@ -23174,7 +23174,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Feud upkeep.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37724",
     "length": 45,
     "long": false,
     "ticker": true
@@ -23270,7 +23270,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37783",
     "length": 74,
     "long": false,
     "ticker": true
@@ -23287,7 +23287,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Winning counter.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37862",
     "length": 27,
     "long": false,
     "ticker": true
@@ -23306,7 +23306,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "start",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37835",
     "length": 25,
     "long": false,
     "ticker": true
@@ -23323,7 +23323,7 @@
     "mechanics": ["posting"],
     "topics": ["winning"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37836",
     "length": 44,
     "long": false,
     "ticker": true
@@ -23340,7 +23340,7 @@
     "mechanics": ["posting"],
     "topics": ["celebrities"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37861",
     "length": 125,
     "long": false,
     "ticker": true
@@ -23358,7 +23358,7 @@
     "topics": [],
     "note": "Four years in, still in love.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38019",
     "length": 20,
     "long": false
   },
@@ -23427,7 +23427,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38108",
     "length": 96,
     "long": false,
     "ticker": true
@@ -23523,7 +23523,7 @@
     "mechanics": ["posting"],
     "topics": ["pool"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38622",
     "length": 103,
     "long": false,
     "ticker": true
@@ -23571,7 +23571,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38741",
     "length": 25,
     "long": false,
     "ticker": true
@@ -23590,7 +23590,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38824",
     "length": 163,
     "long": true,
     "ticker": true
@@ -23622,7 +23622,7 @@
     "mechanics": ["posting"],
     "topics": ["pope"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38911",
     "length": 142,
     "long": true,
     "ticker": true
@@ -23639,7 +23639,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38940",
     "length": 80,
     "long": false,
     "ticker": true
@@ -23658,7 +23658,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38947",
     "length": 126,
     "long": false,
     "ticker": true
@@ -23676,7 +23676,7 @@
     "topics": ["reflecting-pool"],
     "note": "It turned green.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38960",
     "length": 96,
     "long": false
   },
@@ -23694,7 +23694,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38955",
     "length": 67,
     "long": false,
     "ticker": true
@@ -23712,7 +23712,7 @@
     "topics": [],
     "note": "The same question.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/38974",
     "length": 40,
     "long": false,
     "ticker": true,
@@ -23731,7 +23731,7 @@
     "topics": [],
     "note": "A question.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39071",
     "length": 39,
     "long": false,
     "ticker": true,
@@ -23750,7 +23750,7 @@
     "topics": ["reflecting-pool"],
     "note": "The pool Warriors.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39087",
     "length": 63,
     "long": false
   },
@@ -23766,7 +23766,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Arrives with no context at all in the ticker.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39128",
     "length": 66,
     "long": false,
     "ticker": true
@@ -23783,7 +23783,7 @@
     "mechanics": ["posting"],
     "topics": ["war"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39140",
     "length": 75,
     "long": false,
     "ticker": true
@@ -23861,7 +23861,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39455",
     "length": 96,
     "long": false,
     "ticker": true
@@ -23879,7 +23879,7 @@
     "topics": [],
     "note": "The real polls.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39512",
     "length": 57,
     "long": false
   },
@@ -23895,7 +23895,7 @@
     "mechanics": ["posting"],
     "topics": ["pool"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39515",
     "length": 88,
     "long": false,
     "ticker": true
@@ -23912,7 +23912,7 @@
     "mechanics": ["posting"],
     "topics": ["pool"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39560",
     "length": 27,
     "long": false,
     "ticker": true
@@ -23929,7 +23929,7 @@
     "mechanics": ["posting"],
     "topics": ["pool"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39561",
     "length": 27,
     "long": false,
     "ticker": true
@@ -23946,7 +23946,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39624",
     "length": 61,
     "long": false,
     "ticker": true
@@ -23980,7 +23980,7 @@
     "topics": [],
     "note": "Fourth of July storm delay.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39701",
     "length": 43,
     "long": false,
     "ticker": true,
@@ -23998,7 +23998,7 @@
     "mechanics": ["posting"],
     "topics": ["comeback"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39702",
     "length": 15,
     "long": false,
     "ticker": true
@@ -24015,7 +24015,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39766",
     "length": 42,
     "long": false,
     "ticker": true
@@ -24080,7 +24080,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39944",
     "length": 110,
     "long": false,
     "ticker": true
@@ -24097,7 +24097,7 @@
     "mechanics": ["posting"],
     "topics": ["pool"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/39987",
     "length": 30,
     "long": false,
     "ticker": true
@@ -24114,7 +24114,7 @@
     "mechanics": ["posting"],
     "topics": ["celebrities"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/40148",
     "length": 131,
     "long": false,
     "ticker": true
@@ -24182,7 +24182,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/40611",
     "length": 141,
     "long": true,
     "ticker": true
@@ -24199,7 +24199,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/40643",
     "length": 13,
     "long": false,
     "ticker": true
@@ -24218,7 +24218,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/40794",
     "length": 48,
     "long": false,
     "ticker": true
@@ -24284,7 +24284,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41118",
     "length": 93,
     "long": false,
     "ticker": true
@@ -24352,7 +24352,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41185",
     "length": 120,
     "long": false,
     "ticker": true
@@ -24399,7 +24399,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41307",
     "length": 143,
     "long": true,
     "ticker": true
@@ -24416,7 +24416,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["decor"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41321",
     "length": 113,
     "long": false,
     "ticker": true
@@ -24434,7 +24434,7 @@
     "topics": [],
     "note": "FCC to the rescue.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41387",
     "length": 18,
     "long": false,
     "ticker": true,
@@ -24453,7 +24453,7 @@
     "topics": ["lake-america"],
     "note": "Ratified by Apple Maps.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41487",
     "length": 71,
     "long": false,
     "cut": "start"
@@ -24470,7 +24470,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41489",
     "length": 13,
     "long": false,
     "ticker": true
@@ -24503,7 +24503,7 @@
     "topics": ["lake-america"],
     "note": "Lakeside economics.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41516",
     "length": 98,
     "long": false,
     "ticker": true,
@@ -24554,7 +24554,7 @@
     "mechanics": ["posting", "property"],
     "topics": ["golf"],
     "note": "He plays rather a lot.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41699",
     "length": 63,
     "long": false,
     "ticker": true
@@ -24572,7 +24572,7 @@
     "topics": ["ballroom"],
     "note": "Ballroom upgrade.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41707",
     "length": 64,
     "long": false,
     "ticker": true,
@@ -24591,7 +24591,7 @@
     "topics": [],
     "note": "AI safety policy.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41712",
     "length": 89,
     "long": false,
     "ticker": true,
@@ -24611,7 +24611,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "end",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41722",
     "length": 61,
     "long": false,
     "ticker": true
@@ -24644,7 +24644,7 @@
     "mechanics": ["posting", "event"],
     "topics": ["third-term"],
     "note": "He is in his second.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41804",
     "length": 43,
     "long": false,
     "ticker": true
@@ -24663,7 +24663,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41808",
     "length": 38,
     "long": false,
     "ticker": true
@@ -24695,7 +24695,7 @@
     "mechanics": ["posting"],
     "topics": ["words"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/41829",
     "length": 117,
     "long": false,
     "ticker": true
@@ -24731,7 +24731,7 @@
     "topics": ["jet"],
     "note": "A compliment to Boeing.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/42061",
     "length": 78,
     "long": false,
     "cut": "end"
@@ -24832,7 +24832,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "Four weeks before the party lost both chambers.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/42181",
     "length": 52,
     "long": false,
     "ticker": true
@@ -24850,7 +24850,7 @@
     "topics": ["nobel"],
     "note": "On the 2026 Nobel laureate.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/42220",
     "length": 62,
     "long": false
   },
@@ -24868,7 +24868,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/42220",
     "length": 65,
     "long": false,
     "ticker": true
@@ -25018,7 +25018,7 @@
     "topics": ["arch"],
     "note": "Arch math.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/42474",
     "length": 101,
     "long": false,
     "ticker": true,
@@ -25068,7 +25068,7 @@
     "mechanics": ["posting"],
     "topics": ["health"],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/42688",
     "length": 109,
     "long": false,
     "ticker": true
@@ -25436,7 +25436,7 @@
     "topics": ["reflecting-pool"],
     "note": "It was a joke.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43450",
     "length": 70,
     "long": false,
     "ticker": true,
@@ -25454,7 +25454,7 @@
     "mechanics": ["posting"],
     "topics": [],
     "note": "The post in full.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43482",
     "length": 130,
     "long": false,
     "ticker": true
@@ -25488,7 +25488,7 @@
     "topics": ["midterms"],
     "note": "Two days after losing the House and Senate.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43493",
     "length": 73,
     "long": false
   },
@@ -25522,7 +25522,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43581",
     "length": 68,
     "long": false,
     "ticker": true
@@ -25600,7 +25600,7 @@
     "topics": ["iowa"],
     "note": "Thanksgiving in Iowa.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43733",
     "length": 122,
     "long": false,
     "ticker": true,
@@ -25619,7 +25619,7 @@
     "topics": [],
     "note": "He likes accuracy.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43771",
     "length": 52,
     "long": false,
     "ticker": true,
@@ -25638,7 +25638,7 @@
     "topics": ["nobel"],
     "note": "Your favorite President.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43797",
     "length": 88,
     "long": false,
     "ticker": true,
@@ -25657,7 +25657,7 @@
     "topics": ["hegseth"],
     "note": "A vote of confidence.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43798",
     "length": 114,
     "long": false,
     "ticker": true,
@@ -25691,7 +25691,7 @@
     "topics": ["bolton"],
     "note": "Bolton, the last entry.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43820",
     "length": 72,
     "long": false,
     "cut": "end"
@@ -25725,7 +25725,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43824",
     "length": 75,
     "long": false,
     "ticker": true
@@ -25744,7 +25744,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43919",
     "length": 106,
     "long": false,
     "ticker": true
@@ -25762,7 +25762,7 @@
     "topics": [],
     "note": "To the Fed.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43931",
     "length": 32,
     "long": false
   },
@@ -25779,7 +25779,7 @@
     "topics": ["heliport"],
     "note": "Heliport upgrade.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43950",
     "length": 65,
     "long": false,
     "ticker": true,
@@ -25813,7 +25813,7 @@
     "topics": ["epstein"],
     "note": "Congress overrode it the same day.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/43977",
     "length": 125,
     "long": false
   },
@@ -25860,7 +25860,7 @@
     "topics": ["ballroom"],
     "note": "Column news.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/44036",
     "length": 101,
     "long": false,
     "ticker": true,
@@ -25894,7 +25894,7 @@
     "topics": ["greenland"],
     "note": "The newest entry in the bank.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/44039",
     "length": 120,
     "long": false,
     "ticker": true,
@@ -25914,7 +25914,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/44039",
     "length": 70,
     "long": false,
     "ticker": true
@@ -26209,7 +26209,7 @@
     "mechanics": ["space", "cabinet"],
     "topics": ["musk"],
     "note": "The day after Musk's capsule brought home two NASA astronauts.",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/30267",
     "length": 21,
     "long": false
   },
@@ -26226,7 +26226,7 @@
     "topics": ["golden-dome", "greenland"],
     "note": "Dome diplomacy.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/34697",
     "length": 111,
     "long": false,
     "ticker": true,
@@ -26275,7 +26275,7 @@
     "topics": ["artemis"],
     "note": "Launch day.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37552",
     "length": 61,
     "long": false,
     "ticker": true,
@@ -26294,7 +26294,7 @@
     "topics": ["artemis"],
     "note": "Phoning the Moon.",
     "excerpt": true,
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37622",
     "length": 116,
     "long": false
   },
@@ -26375,7 +26375,7 @@
     "note": "Cut from a longer post.",
     "excerpt": true,
     "cut": "both",
-    "verified_against": "CNN Truth Social archive",
+    "verified_against": "CNN Truth Social archive; trumpstruth.org/statuses/37702",
     "length": 50,
     "long": false,
     "ticker": true
