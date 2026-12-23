@@ -25,7 +25,7 @@ import { advance, mapProperties } from "./economy.ts";
 import type { GameState } from "./economy.ts";
 import { eraIndex, ERAS, FIRST_ERA } from "./eras.ts";
 import type { EraId } from "./eras.ts";
-import { mechanics } from "./mechanics.ts";
+import { mechanics, openMechanics } from "./mechanics.ts";
 import { isState } from "./territory.ts";
 
 export const SAVE_VERSION = 3;
@@ -183,7 +183,17 @@ const jsonSave = pipe(string(), parseJson(), versioned, transform(migrate), save
 
 export function deserialize(raw: string | null): LoadedGame | null {
   const save = safeParse(jsonSave, raw);
-  return save.success ? { state: save.output.state, savedAt: save.output.savedAt } : null;
+  if (!save.success) {
+    return null;
+  }
+  const saved: LoadedGame = save.output;
+  return {
+    savedAt: saved.savedAt,
+    state: openMechanics(saved.state).reduce(
+      (state, mechanic) => mechanic.wake?.(state) ?? state,
+      saved.state,
+    ),
+  };
 }
 
 /** A save as one line of letters and digits, for moving to another browser. */
