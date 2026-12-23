@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { PROPERTIES } from "../economy/balance.ts";
 import { PEOPLE, person } from "../economy/cabinet.ts";
 import { createGame, estate } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
@@ -26,6 +27,12 @@ test("the loyalty tip says when to fire, and the turned one what waiting costs",
   expect(TIPS.loyalty(turned, "roy-cohn").body).toContain("In 0:20 he flips on you and takes $400");
   expect(TIPS.payout(turned, "roy-cohn").title).toBe("FIRE him FOR $400");
   expect(TIPS.payout(office("roy-cohn"), "roy-cohn").title).toBe("FIRE him FOR $100");
+});
+
+test("an upgrade's tip gives the whole year", () => {
+  for (const { id } of Object.values(PROPERTIES)) {
+    expect(TIPS.upgrade(office("roy-cohn"), id).title, id).toMatch(/, \d{4}$/);
+  }
 });
 
 test("every person has something to say about every label, loyal or not", () => {

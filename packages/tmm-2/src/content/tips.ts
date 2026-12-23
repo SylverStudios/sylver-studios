@@ -182,7 +182,7 @@ export const TIPS = {
   upgrade: (state: GameState, id: PropertyId): Tip => {
     const next = nextUpgrade(state, id);
     const fact = FACTS[id].upgrades[next?.step ?? 0]!;
-    return { title: `${fact.name}, ${fact.date.slice(0, 3)}`, body: fact.text };
+    return { title: `${fact.name}, ${fact.date.slice(0, 4)}`, body: fact.text };
   },
 
   gilded: (state: GameState): Tip => ({
