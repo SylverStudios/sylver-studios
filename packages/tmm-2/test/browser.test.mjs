@@ -55,8 +55,8 @@ const savedState = (page) =>
   });
 
 /** `ownClock` lets the test stop the game's clock and move it by hand. */
-async function open(viewport, save, hasTouch = false, ownClock = false) {
-  const context = await browser.newContext({ viewport, hasTouch });
+async function open(viewport, save, hasTouch = false, ownClock = false, deviceScaleFactor = 1) {
+  const context = await browser.newContext({ viewport, hasTouch, deviceScaleFactor });
   if (ownClock) {
     await context.clock.install();
   }
@@ -204,6 +204,25 @@ test("tapping a label on a phone explains it and buys nothing", { timeout: 90_00
   await page.touchscreen.tap(270, 95);
   await page.waitForTimeout(500);
   assert.equal((await savedState(page)).mintTier, 1, "the price is still the button");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a finger in the middle of a short button buys", { timeout: 90_000 }, async () => {
+  const save = { version: 2, savedAt: Date.now(), state: { cash: 5, lifetimeEarned: 5 } };
+  const { page, errors, context } = await open({ width: 390, height: 664 }, save, true, false, 3);
+  const [tenement, mint] = [
+    [287, 245],
+    [287, 131],
+  ];
+  await page.touchscreen.tap(195, 380);
+  await page.waitForTimeout(500);
+  await page.touchscreen.tap(...tenement);
+  await page.waitForTimeout(500);
+  assert.equal((await savedState(page)).properties.tenement.owned, 1);
+  await page.touchscreen.tap(...mint);
+  await page.waitForTimeout(500);
+  assert.equal((await savedState(page)).mintTier, 1);
   assert.deepEqual(errors, []);
   await context.close();
 });

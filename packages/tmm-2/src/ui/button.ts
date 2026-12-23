@@ -126,9 +126,11 @@ export class ShopButton {
     this.plate.on("pointerup", () => (this.heldMs = -1));
     const shown = (label: Phaser.GameObjects.BitmapText) => () =>
       this.root.visible ? boundsOf(label) : null;
+    // A finger cannot miss the labels on a short button, so there it buys if it can and asks if not.
+    const mouseOnly = (): boolean => this.rect.height < SHORT && this.ready;
     tips.add(
-      { bounds: shown(this.detail), tip: options.tips.detail },
-      { bounds: shown(this.owned), tip: options.tips.owned ?? options.tips.detail },
+      { bounds: shown(this.detail), tip: options.tips.detail, mouseOnly },
+      { bounds: shown(this.owned), tip: options.tips.owned ?? options.tips.detail, mouseOnly },
     );
     if (options.tips.key) {
       tips.add({ bounds: shown(this.key), tip: options.tips.key, mouseOnly: true });
