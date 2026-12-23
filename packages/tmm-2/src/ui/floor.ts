@@ -58,7 +58,7 @@ export class Floor {
   ask(turn: Turn): boolean {
     if (!this.closed && this.yields(turn)) {
       this.waiting = this.waiting.filter(
-        (each) => each.turn.kind !== turn.kind || isMust(each.turn),
+        (each) => each.turn.kind !== turn.kind || (isMust(each.turn) && !isMust(turn)),
       );
       this.give(turn);
       return true;

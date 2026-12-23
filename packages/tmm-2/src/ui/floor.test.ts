@@ -114,6 +114,14 @@ describe("the floor", () => {
     expect(up).toEqual([]);
   });
 
+  test("a case settled before it comes back stays settled", () => {
+    floor.ask(turn("case", "court", { lasts: Infinity, fresh: Infinity }));
+    floor.clear();
+    floor.ask(turn("case", "court", { now: true, lasts: 3000, fresh: Infinity }));
+    pass(3500);
+    expect(up).toEqual([]);
+  });
+
   test("a card in use does not run out", () => {
     let held = true;
     floor.ask(turn("case", "chatter", { held: () => held }));
