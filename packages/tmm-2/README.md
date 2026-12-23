@@ -5,12 +5,31 @@ A Phaser remake of [Trump Money Maker](https://github.com/SylverStudios/trump-mo
 To add a mechanic, read [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```sh
+pnpm install       # once, from the top of the repository
 pnpm dev           # http://127.0.0.1:5274
-pnpm test          # economy, saves and formatting
-pnpm test:browser  # plays the built game in Chromium (set CHROMIUM_BIN)
+pnpm check         # types
+pnpm test          # rules, saves, facts and pacing: a few minutes, because it plays whole games
+pnpm test:browser  # builds the game and plays it in Chromium (set CHROMIUM_BIN)
 ```
 
-Keys: Space clicks, `M` mints, `1` buys a tenement, and `F`, `R`, `B` and `L` hire Fred Trump, Roy Cohn, John Barron and Louise Sunshine or take them up a level. Hold a button to keep buying. Hold FIRE to fire someone loyal; once they turn, one press does it. Hover over a label, or tap it on a phone, to have it explained.
+Keys: Space clicks, `M` mints, `1` buys a tenement, and `F`, `R`, `B` and `L` hire Fred Trump, Roy Cohn, John Barron and Louise Sunshine or take them up a level. Hold a button to keep buying. Hold FIRE to fire someone loyal; once they turn, one press does it. Hover over a label, or hold a finger on it, to have it explained.
+
+## Hosting it
+
+`pnpm build` puts the whole game in `dist`. Copy that folder anywhere that serves static files, in a subfolder if you like: every address in it is relative. There is no server side.
+
+- Link to the folder with its last slash (`/games/tmm-2/`), or the files are looked for one level up.
+- The names in `dist/assets` change with every build, so they can be cached for ever. Everything else keeps its name, so let browsers check those again.
+- For a picture when the link is shared, `og:image` in `index.html` needs the full address of `share.png`, which depends on where the game ends up.
+- Read [CREDITS.md](CREDITS.md) first. The rights to the voice recordings are not cleared.
+
+The save is in the player's browser, under `tmm2.save`, and belongs to the address it was played at. Moving the game to another domain starts everybody over, unless they carry their save across from the settings.
+
+## Looking inside
+
+- `?regions` draws every region of the screen.
+- `document.body.dataset.ready` is `"true"` once the game can be played, and `dataset.card` says which card or banner is up. The browser tests wait for both.
+- To start from any point, put a save in `localStorage["tmm2.save"]` before the page loads. Only `version` and the fields you care about are needed: `{"version":3,"state":{"era":"exile","cash":1e16}}`. Without `savedAt` it counts as twelve hours away, so add the time in milliseconds to skip that.
 
 ## Where things live
 

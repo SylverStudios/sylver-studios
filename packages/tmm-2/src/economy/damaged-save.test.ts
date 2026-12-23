@@ -37,7 +37,7 @@ const BUSY = {
   "golden-age": { named: ["seattle-tower"], crew: 5, won: null, seen: false },
 } satisfies Record<string, Slice>;
 
-const JUNK: ReadonlyArray<Json> = ["nobody", "constructor", "", -1, 0, 0.01, 1e15, null, [], {}];
+const JUNK: ReadonlyArray<Json> = ["nobody", "constructor", "", -1, 0, 0.01, 1e300, null, [], {}];
 
 const isSlice = (value: Json): value is Slice =>
   typeof value === "object" && value !== null && !Array.isArray(value);

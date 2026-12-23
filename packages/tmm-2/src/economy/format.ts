@@ -8,6 +8,17 @@ const WORDS = [
   "septillion",
   "octillion",
   "nonillion",
+  "decillion",
+  "undecillion",
+  "duodecillion",
+  "tredecillion",
+  "quattuordecillion",
+  "quindecillion",
+  "sexdecillion",
+  "septendecillion",
+  "octodecillion",
+  "novemdecillion",
+  "vigintillion",
 ];
 
 export interface SplitMoney {
@@ -55,7 +66,7 @@ export function shortMoney(value: number): string {
 }
 
 /** The first letters of each word, for where the word itself does not fit. */
-const LETTERS = ["M", "B", "T", "QA", "QI", "SX", "SP", "OC", "NO"];
+const LETTERS = "M B T QA QI SX SP OC NO DC UD DD TD QAD QID SXD SPD OCD NOD VG".split(" ");
 
 /**
  * The same amount for tight spaces: "$76B", "$1.25QI". Every small label and floating number is

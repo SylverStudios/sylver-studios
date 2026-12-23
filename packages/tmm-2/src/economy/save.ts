@@ -19,12 +19,13 @@ import {
   transform,
 } from "valibot";
 import type { InferOutput } from "valibot";
-import { DENOMINATIONS, OFFLINE_CAP_SECONDS, UPGRADES } from "./balance.ts";
+import { ALL_THE_MONEY, DENOMINATIONS, OFFLINE_CAP_SECONDS, UPGRADES } from "./balance.ts";
 import { isAround, PEOPLE, seatsIn } from "./cabinet.ts";
-import { advance, mapProperties } from "./economy.ts";
+import { advance, mapProperties, rates } from "./economy.ts";
 import type { GameState } from "./economy.ts";
 import { eraIndex, ERAS, FIRST_ERA, reached } from "./eras.ts";
 import type { EraId } from "./eras.ts";
+import type { Json } from "./mechanic.ts";
 import { mechanics, openMechanics } from "./mechanics.ts";
 import { isState } from "./territory.ts";
 
@@ -188,7 +189,17 @@ const saveSchema = object({
   ),
 });
 
-const jsonSave = pipe(string(), parseJson(), versioned, transform(migrate), saveSchema);
+/** Nothing in a real save is larger than all the money, and sums with anything larger overflow. */
+const sane = (_: string, value: Json): Json =>
+  typeof value === "number" ? Math.min(ALL_THE_MONEY, Math.max(-ALL_THE_MONEY, value)) : value;
+
+const jsonSave = pipe(
+  string(),
+  parseJson({ reviver: sane }),
+  versioned,
+  transform(migrate),
+  saveSchema,
+);
 
 export function deserialize(raw: string | null): LoadedGame | null {
   const save = safeParse(jsonSave, raw);
@@ -196,13 +207,12 @@ export function deserialize(raw: string | null): LoadedGame | null {
     return null;
   }
   const saved: LoadedGame = save.output;
-  return {
-    savedAt: saved.savedAt,
-    state: openMechanics(saved.state).reduce(
-      (state, mechanic) => mechanic.wake?.(state) ?? state,
-      saved.state,
-    ),
-  };
+  const state = openMechanics(saved.state).reduce(
+    (current, mechanic) => mechanic.wake?.(current) ?? current,
+    saved.state,
+  );
+  const { perClick, perSecond } = rates(state);
+  return Number.isFinite(perClick + perSecond) ? { savedAt: saved.savedAt, state } : null;
 }
 
 /** A save as one line of letters and digits, for moving to another browser. */
