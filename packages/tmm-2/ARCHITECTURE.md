@@ -56,12 +56,15 @@ const view: MakeView = (stage) => {
 export default view;
 ```
 
-It runs once, when its era begins or a later save loads, so it never has to hide while locked. `stage` holds the shared pieces: `audio`, `juice`, `banner`, `tips`, `shop`, `overlays`, `map`, `trump`, `settings`. Change the game with `stage.act((state) => ...)`, which saves and returns false when it bounced.
+It runs once, when its era begins or a later save loads, so it never has to hide while locked. `stage` holds the shared pieces: `audio`, `juice`, `banner`, `floor`, `tips`, `shop`, `overlays`, `map`, `trump`, `settings`. Change the game with `stage.act((state) => ...)`, which saves and returns false when it bounced.
 
 - **Regions** are in `src/layout.ts`: `phone` beside Trump, `era` and `heat` above the map, `tabs` and `shop` on the right, `dock` and `bankruptcy` at the bottom left. `layout.test.ts` keeps them apart at eight screen sizes. Open the game with `?regions` to see them drawn.
 - **Selling things.** `stage.shop.add({ tab, order, face, buy, ... })` puts a button in `build`, `upgrades` or `grifts`. `face` returns null to keep it off the shelf. The shop handles pages, its `key`, holding a button down and the green dot on a tab with something affordable.
 - **Landmarks.** A state gilded in the model lights up by itself. To leave something standing on it, call `stage.map.stamp("fort-trump", "naming/fort", "Alaska")` with an id, a texture, and a state or a point in map pixels. It returns the spot on screen, for a burst. Stamps are not saved, so stamp what your slice already holds when the view is made.
 - **Overlays.** `stage.overlays.fill("achievements", page)` says what a card holds. The game counts as unwatched while one is open.
+- **Cards and banners.** One is up at a time. Ask for a turn with `stage.floor.ask({ kind, rank, lasts, show, hide, bounds })`, draw at `DEPTH.card`, and call `floor.done(kind)` when it is pressed away. A `court` card cuts in on an `alarm`, that on a `deed` (what the player just did), and that on `chatter`. The others wait, and are dropped once they are old. `fresh: Infinity` is for a hint that must be read. The curtain and the ending clear the floor. `banner.show` asks for you.
+- **Money and words in the air.** `juice.burst` flies behind everything printed. `juice.words` stays on the screen and off the cash and the news. Give a run of them the same `as` and each takes the last one's place.
+- **Amounts.** `shortMoney` ("$1.25 quintillion") where there is room and in every tooltip, `tightMoney` ("$1.25QI") in small labels and floating words. There is no third way.
 - **Tooltips.** Every compact label needs one: `stage.tips.add({ bounds, tip })`. Anything pressable under a label must ask `tips.claims(pointer)` first.
 - **Settings.** `juice` already respects shake and reduced motion. For movement of your own, check `stage.settings.reducedMotion`.
 - **Covering the game.** While `covers()` returns true, the game counts as unwatched, nothing under your view can be pressed and every key goes to `key`. Draw at `DEPTH.overlay` or above. The gold coming off the map does this.

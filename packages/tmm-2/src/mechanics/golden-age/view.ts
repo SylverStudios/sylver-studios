@@ -1,6 +1,6 @@
 import { PALETTE } from "../../art/art.ts";
 import { canAfford } from "../../economy/economy.ts";
-import { factor, rate, shortMoney } from "../../economy/format.ts";
+import { factor, shortMoney, tightRate } from "../../economy/format.ts";
 import { gildedShare } from "../../economy/territory.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Point } from "../../juice/juice.ts";
@@ -58,7 +58,7 @@ const spotOf = (id: string): Point | string => SPOTS.get(id) ?? deal(id).state ?
 const view: MakeView = (stage) => {
   const { scene, audio, juice, map, settings, shop, tips, trump } = stage;
   const brand = new Brand(stage);
-  const plaque = new Plaque(scene);
+  const plaque = new Plaque(scene, stage.floor);
   const buttons = new Map<string, ShopButton>();
   const landed = new Map<string, Point>();
   let ending: Ending | null = null;
@@ -142,7 +142,7 @@ const view: MakeView = (stage) => {
           return null;
         }
         const waiting = crew > 0;
-        const pays = place ? `GILDS ${place.toUpperCase()}` : `+${rate(takings(state, id))}`;
+        const pays = place ? `GILDS ${place.toUpperCase()}` : `+${tightRate(takings(state, id))}`;
         return {
           title,
           price: shortMoney(price(id)),
@@ -182,7 +182,6 @@ const view: MakeView = (stage) => {
     }
     sinceWon += deltaMs;
     if (!ending && (seen || sinceWon >= SAVOUR_MS)) {
-      plaque.dismiss();
       ending = new Ending(
         stage,
         () => stage.act(watched),
@@ -212,6 +211,7 @@ const view: MakeView = (stage) => {
         stage.banner.show(
           "PUT YOUR NAME ON IT",
           "FIFTEEN STATES LEFT. EVERY ONE OF THESE IS REAL.",
+          { fresh: Infinity },
         );
       }
       if (state.gilded !== before.gilded) {

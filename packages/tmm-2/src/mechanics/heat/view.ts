@@ -2,7 +2,7 @@ import { PALETTE } from "../../art/art.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { canAfford } from "../../economy/economy.ts";
 import { reached } from "../../economy/eras.ts";
-import { shortMoney } from "../../economy/format.ts";
+import { shortMoney, tightMoney } from "../../economy/format.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import { posting } from "../posting/model.ts";
 import { Docket } from "./docket.ts";
@@ -65,7 +65,7 @@ const live = (state: GameState): Live => {
     },
     lawyers: {
       label: "LAWYERS",
-      note: now > 0 ? shortMoney(cost).toUpperCase() : `-${LAWYERS.cools}`,
+      note: now > 0 ? tightMoney(cost) : `-${LAWYERS.cools}`,
       ready: now > 0 && canAfford(state, cost),
     },
     delay: trial && {
@@ -144,14 +144,14 @@ const view: MakeView = (stage) => {
       if (now === 0) {
         refuse("FOR WHAT?");
       } else {
-        refuse(`THEY WANT ${shortMoney(cost).toUpperCase()}`);
+        refuse(`THEY WANT ${tightMoney(cost)}`);
       }
       return;
     }
     audio.play("heat/lawyers", 0.7);
     const { x, y } = stage.till;
     juice.burst(x, y, { frame: state.mintTier, count: 24, power: 0.9, target: docket.middle });
-    juice.words(Math.max(x, 90), y + 34, `-${shortMoney(cost)}`, {
+    juice.words(Math.max(x, 90), y + 34, `-${tightMoney(cost)}`, {
       tint: PALETTE.red,
       rise: -14,
       ms: 1800,
@@ -167,13 +167,28 @@ const view: MakeView = (stage) => {
     }
   };
 
-  const docket = new Docket(scene, { shout: hammer, lawyers, delay });
+  const docket = new Docket(scene, stage.floor, { shout: hammer, lawyers, delay });
   const { shoutPress, lawyersPress, delayPress } = docket;
   tips.add(
     { bounds: () => meter.bounds, tip: () => meterTip(stage.state), mouseOnly: true },
-    { bounds: () => shoutPress.bounds, tip: () => shoutTip(stage.state), mouseOnly: true },
-    { bounds: () => lawyersPress.bounds, tip: () => lawyersTip(stage.state), mouseOnly: true },
-    { bounds: () => delayPress.bounds, tip: () => delayTip(stage.state), mouseOnly: true },
+    {
+      bounds: () => shoutPress.bounds,
+      tip: () => shoutTip(stage.state),
+      mouseOnly: true,
+      onCard: true,
+    },
+    {
+      bounds: () => lawyersPress.bounds,
+      tip: () => lawyersTip(stage.state),
+      mouseOnly: true,
+      onCard: true,
+    },
+    {
+      bounds: () => delayPress.bounds,
+      tip: () => delayTip(stage.state),
+      mouseOnly: true,
+      onCard: true,
+    },
     { bounds: () => gag.bounds, tip: () => gag.tip(posting.of(stage.state).hushed) },
   );
   meter.zone.on("pointerdown", () => {
@@ -274,7 +289,7 @@ const view: MakeView = (stage) => {
       if (penalty === "judgment") {
         const { x, y } = stage.till;
         juice.burst(x, y, { frame: state.mintTier, count: 60, power: 1.5, spread: 2.6 });
-        juice.words(Math.max(x, 112), y + 36, `-${shortMoney(bill)}`, {
+        juice.words(Math.max(x, 112), y + 36, `-${tightMoney(bill)}`, {
           tint: PALETTE.red,
           scale: 1.5,
           ms: 2800,
@@ -393,7 +408,9 @@ const view: MakeView = (stage) => {
       last = state;
       if (greeting && state.seconds > began + 0.5) {
         greeting = false;
-        banner.show("HEAT", "TROUBLE PAYS. AT 100, IT COLLECTS. TAP THE METER.");
+        banner.show("HEAT", "TROUBLE PAYS. AT 100, IT COLLECTS. TAP THE METER.", {
+          fresh: Infinity,
+        });
       }
       const slice = heat.of(state);
       const hot = slice.trial !== null || slice.pending !== null;

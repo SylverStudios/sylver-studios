@@ -1,7 +1,9 @@
 import type Phaser from "phaser";
 import { FONT_SIZE } from "../art/art.ts";
 import type { FontKey } from "../art/art.ts";
+import type { Rect } from "../layout.ts";
 import type { Settings } from "../settings.ts";
+import { settle } from "./settle.ts";
 
 export const DEPTH = {
   backdrop: 0,
@@ -14,12 +16,14 @@ export const DEPTH = {
   pins: 24,
   trumpInFront: 26,
   cabinet: 27,
+  /** Under everything that is printed, so a burst never hides his cash, a price or the news. */
+  money: 27.5,
   counter: 28,
   hud: 30,
-  money: 40,
-  /** Above the money, so a burst never hides a price. */
   shop: 42,
   words: 45,
+  /** Whatever has the floor. Nothing flies over something that is there to be read. */
+  card: 50,
   flash: 60,
   banner: 70,
   ejected: 75,
@@ -63,6 +67,9 @@ export class Juice {
   private readonly chips: Array<Chip> = [];
   private readonly spare: Array<Phaser.GameObjects.Image> = [];
   private readonly spareWords: Array<Phaser.GameObjects.BitmapText> = [];
+  private readonly named = new Map<string, Phaser.GameObjects.BitmapText>();
+  /** Print that floating words must not cross. */
+  keepClear: () => ReadonlyArray<Rect> = () => [];
   private readonly flashRect: Phaser.GameObjects.Rectangle;
   private readonly settings: Readonly<Settings>;
   private trauma = 0;
@@ -158,34 +165,64 @@ export class Juice {
     x: number,
     y: number,
     text: string,
-    options: { font?: FontKey; tint?: number; rise?: number; ms?: number; scale?: number } = {},
+    options: {
+      font?: FontKey;
+      tint?: number;
+      rise?: number;
+      ms?: number;
+      scale?: number;
+      /** Takes the place of the last one with the same name, so that a run of them can be read. */
+      as?: string;
+    } = {},
   ): void {
-    const { font = "title", tint = 0xff_ff_ff, rise = 46, ms = 850, scale = 1 } = options;
+    const { font = "title", tint = 0xff_ff_ff, rise = 46, ms = 850, scale = 1, as } = options;
+    const last = as === undefined ? undefined : this.named.get(as);
+    if (last) {
+      this.scene.tweens.killTweensOf(last);
+      this.retire(last);
+    }
     const label = this.spareWords.pop() ?? this.scene.add.bitmapText(0, 0, font, "");
     this.scene.tweens.killTweensOf(label);
     label
       .setFont(font, FONT_SIZE[font])
       .setText(text)
       .setOrigin(0.5)
-      .setPosition(Math.round(x), y)
       .setTint(tint)
       .setDepth(DEPTH.words)
       .setAlpha(1)
-      .setScale(0.3)
       .setAngle((Math.random() - 0.5) * 14)
       .setVisible(true);
+    const { width, height } = this.scene.scale;
+    const size = { width: (label.width / label.scaleX) * scale, height: FONT_SIZE[font] * scale };
+    const path = settle({ x, y, rise }, size, { width, height }, this.keepClear());
+    label.setScale(0.3).setPosition(Math.round(path.x), path.y);
+    if (as !== undefined) {
+      this.named.set(as, label);
+    }
     this.scene.tweens.add({ targets: label, scale, angle: 0, duration: 260, ease: "Back.easeOut" });
-    this.scene.tweens.add({ targets: label, y: y - rise, duration: ms, ease: "Cubic.easeOut" });
+    this.scene.tweens.add({
+      targets: label,
+      y: path.y - path.rise,
+      duration: ms,
+      ease: "Cubic.easeOut",
+    });
     this.scene.tweens.add({
       targets: label,
       alpha: 0,
       delay: ms * 0.6,
       duration: ms * 0.4,
-      onComplete: () => {
-        label.setVisible(false);
-        this.spareWords.push(label);
-      },
+      onComplete: () => this.retire(label),
     });
+  }
+
+  private retire(label: Phaser.GameObjects.BitmapText): void {
+    for (const [name, each] of this.named) {
+      if (each === label) {
+        this.named.delete(name);
+      }
+    }
+    label.setVisible(false);
+    this.spareWords.push(label);
   }
 
   ring(x: number, y: number, radius: number, colour = 0xff_e2_7a): void {

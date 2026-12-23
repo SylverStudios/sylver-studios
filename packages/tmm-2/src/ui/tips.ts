@@ -12,6 +12,8 @@ export interface TipSpot {
   mouseOnly?: boolean;
   /** Pressing it does nothing until it is held, so a finger gets the tip and the press. */
   heldToUse?: boolean;
+  /** It is printed on a card, so it answers even where a card covers the game. */
+  onCard?: boolean;
 }
 
 /** Fingers are bigger than labels. */
@@ -24,14 +26,22 @@ const GAP = 6;
 export const boundsOf = (object: Phaser.GameObjects.BitmapText): Rect | null =>
   object.visible && object.text !== "" ? object.getBounds() : null;
 
+/** Whether a card lies over the middle of a label. */
+const covers = (card: Rect, { x, y, width, height }: Rect): boolean => {
+  const [across, down] = [x + width / 2 - card.x, y + height / 2 - card.y];
+  return across >= 0 && across <= card.width && down >= 0 && down <= card.height;
+};
+
 /** Explains whatever label you hover over or tap. Dotted lines mark the ones that can be tapped. */
 export class Tips {
   enabled = false;
+  /** Whatever card is up. A label underneath it is out of reach. */
+  card: () => Rect | null = () => null;
   private readonly scene: Phaser.Scene;
   private readonly spots: Array<TipSpot> = [];
   private readonly dots: Phaser.GameObjects.Graphics;
   private readonly root: Phaser.GameObjects.Container;
-  private readonly card: Phaser.GameObjects.Rectangle;
+  private readonly plate: Phaser.GameObjects.Rectangle;
   private readonly trim: Phaser.GameObjects.Rectangle;
   private readonly title: Phaser.GameObjects.BitmapText;
   private readonly body: Phaser.GameObjects.BitmapText;
@@ -44,13 +54,13 @@ export class Tips {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
     this.dots = scene.add.graphics().setDepth(DEPTH.shop + 1);
-    this.card = scene.add.rectangle(0, 0, 10, 10, PALETTE.gold).setOrigin(0);
-    this.card.setStrokeStyle(1, PALETTE.ink);
+    this.plate = scene.add.rectangle(0, 0, 10, 10, PALETTE.gold).setOrigin(0);
+    this.plate.setStrokeStyle(1, PALETTE.ink);
     this.trim = scene.add.rectangle(2, 2, 10, 10, PALETTE.velvet).setOrigin(0);
     this.title = scene.add.bitmapText(PAD.x, PAD.y + 1, "label", "").setTint(PALETTE.gold);
     this.body = scene.add.bitmapText(PAD.x, PAD.y + 11, "title", "").setLineSpacing(-6);
     this.root = scene.add
-      .container(0, 0, [this.card, this.trim, this.title, this.body])
+      .container(0, 0, [this.plate, this.trim, this.title, this.body])
       .setDepth(DEPTH.tip)
       .setVisible(false);
     scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
@@ -107,11 +117,12 @@ export class Tips {
       return null;
     }
     const reach = REACH[by];
+    const card = this.card();
     let closest: TipSpot | null = null;
     let least = Infinity;
     for (const spot of this.spots) {
       const area = by === "touch" && spot.mouseOnly ? null : spot.bounds();
-      if (!area) {
+      if (!area || (card && !spot.onCard && covers(card, area))) {
         continue;
       }
       const dx = Math.abs(worldX - area.x - area.width / 2);
@@ -162,7 +173,7 @@ export class Tips {
     }
     const wide = Math.ceil(Math.max(this.title.width, this.body.width)) + PAD.x * 2;
     const tall = Math.ceil(this.body.y + this.body.height) + PAD.y;
-    this.card.setSize(wide, tall);
+    this.plate.setSize(wide, tall);
     this.trim.setSize(wide - 4, tall - 4);
     const x = Math.min(width - wide - 3, Math.max(3, area.x + area.width / 2 - wide / 2));
     const above = area.y - tall - GAP;

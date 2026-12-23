@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import type { AudioDirector } from "../audio/director.ts";
 import { person, TRANSITION } from "../economy/cabinet.ts";
-import { shortMoney } from "../economy/format.ts";
+import { tightMoney } from "../economy/format.ts";
 import { PALETTE } from "../art/art.ts";
 import type { Juice, Point } from "../juice/juice.ts";
 import type { Banner } from "./banner.ts";
@@ -42,7 +42,7 @@ export class Exits {
     juice.flash(0xff_f2_b0, 0.6, 420);
     juice.ring(x, y, 110);
     juice.burst(x, y, { frame, count: 30, power: 1.1, spread: 1.4, target: till });
-    juice.words(Math.max(x, 76), y - 24, `+${shortMoney(paid)}`, {
+    juice.words(Math.max(x, 76), y - 24, `+${tightMoney(paid)}`, {
       tint: PALETTE.green,
       scale: 1.4,
       ms: 1900,
@@ -69,7 +69,7 @@ export class Exits {
     banner.show("STIFFED!", person(id).fired);
     juice.shake(0.4);
     juice.burst(x, y, { frame, count: 40, power: 1.2, spread: 1.4, target: till });
-    juice.words(Math.max(x, 76), y - 24, `+${shortMoney(paid)}`, {
+    juice.words(Math.max(x, 76), y - 24, `+${tightMoney(paid)}`, {
       tint: PALETTE.green,
       scale: 1.5,
       ms: 1900,

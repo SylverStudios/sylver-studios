@@ -5,6 +5,7 @@ import type { Juice, Point } from "../juice/juice.ts";
 import type { Layout } from "../layout.ts";
 import type { Settings } from "../settings.ts";
 import type { Banner } from "../ui/banner.ts";
+import type { Floor } from "../ui/floor.ts";
 import type { Overlays } from "../ui/overlays.ts";
 import type { Shop } from "../ui/shop.ts";
 import type { Tips } from "../ui/tips.ts";
@@ -17,6 +18,8 @@ export interface Stage {
   audio: AudioDirector;
   juice: Juice;
   banner: Banner;
+  /** Whose turn it is to be read. Every card asks it. */
+  floor: Floor;
   tips: Tips;
   shop: Shop;
   overlays: Overlays;

@@ -16,15 +16,7 @@ import {
   standing,
 } from "../economy/economy.ts";
 import type { GameState, Standing } from "../economy/economy.ts";
-import {
-  clock,
-  factor,
-  rate,
-  shortMoney,
-  steadyMoney,
-  tiniestMoney,
-  tinyMoney,
-} from "../economy/format.ts";
+import { clock, factor, steadyMoney, tightMoney, tightRate } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 
@@ -698,14 +690,19 @@ export class Cabinet {
           ? `${soon} IN ${Math.ceil(left)}`
           : place === "away"
             ? `BACK IN ${clock(away)}`
-            : `${verb.toUpperCase()} ${shortMoney(price)}`,
+            : `${verb.toUpperCase()} ${tightMoney(price)}`,
     );
     const shorts =
       place === "away"
         ? [clock(away)]
         : place === "unpaid"
           ? [`${Math.ceil(left)} SEC`]
-          : [`ADD ${shortMoney(price)}`, shortMoney(price), tinyMoney(price), tiniestMoney(price)];
+          : [
+              `ADD ${tightMoney(price)}`,
+              tightMoney(price),
+              tightMoney(price, 2),
+              tightMoney(price, 1),
+            ];
     for (const shorter of shorts) {
       if (seat.label.width > seat.plate.width - 1) {
         seat.label.setText(shorter);
@@ -747,7 +744,7 @@ export class Cabinet {
       .setFillStyle(share > 0.5 ? PALETTE.green : share > 0.2 ? PALETTE.gold : PALETTE.red);
     const payout = `+${steadyMoney(severance(state, id))}`;
     if (tight) {
-      seat.payout.setText(`+${tinyMoney(severance(state, id))}`);
+      seat.payout.setText(`+${tightMoney(severance(state, id), 2)}`);
     } else if (turned) {
       seat.payout
         .setFont("title", 20)
@@ -768,7 +765,7 @@ export class Cabinet {
     const turned = standing(this.state, id) === "turned";
     if (job.kind === "withdraw") {
       const { withdrawal } = rates(this.state);
-      const amount = rate(Math.abs(withdrawal) / SECONDS_PER_WITHDRAWAL).replace("/", "\n/");
+      const amount = tightRate(Math.abs(withdrawal) / SECONDS_PER_WITHDRAWAL).replace("/", "\n/");
       return withdrawal < 0 ? `-${amount}` : amount;
     }
     if (job.kind === "frenzy") {

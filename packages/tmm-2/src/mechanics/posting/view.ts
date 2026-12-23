@@ -1,5 +1,5 @@
 import { PALETTE } from "../../art/art.ts";
-import { shortMoney } from "../../economy/format.ts";
+import { tightMoney } from "../../economy/format.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import { Card } from "./card.ts";
 import type { Brand } from "./card.ts";
@@ -30,7 +30,7 @@ const view: MakeView = (stage) => {
   const { scene, audio, juice, settings, trump } = stage;
   const calm = (): boolean => settings.reducedMotion;
   const brand = (): Brand => (onTruthSocial(stage.state) ? TRUTH : TWITTER);
-  const card = new Card(scene);
+  const card = new Card(scene, stage.floor);
   const phone = new Phone(scene, calm);
   const glow = new Glow(scene, calm);
   let sinceLike = 0;
@@ -97,7 +97,7 @@ const view: MakeView = (stage) => {
     phone.jolt();
     juice.shake(0.2);
     juice.words(middle.x, middle.y, "FRENZY OVER", { font: "label", ms: 2600, rise: 14 });
-    juice.words(middle.x, middle.y + 18, `IT MADE ${shortMoney(made)}`, {
+    juice.words(middle.x, middle.y + 18, `IT MADE ${tightMoney(made)}`, {
       tint: PALETTE.green,
       ms: 2600,
       rise: 14,
@@ -147,7 +147,9 @@ const view: MakeView = (stage) => {
           const { x, y } = phone.bounds;
           juice.ring(x + 23, y + 50, 60, brand().colour);
           if (posts === 0 && !louder) {
-            stage.banner.show("HE HAS A PHONE", "TAP IT, OR PRESS P. NOTHING CAN STOP HIM NOW.");
+            stage.banner.show("HE HAS A PHONE", "TAP IT, OR PRESS P. NOTHING CAN STOP HIM NOW.", {
+              fresh: Infinity,
+            });
           }
         }
       }

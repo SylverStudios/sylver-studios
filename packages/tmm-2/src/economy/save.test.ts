@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { OFFLINE_CAP_SECONDS } from "./balance.ts";
 import { createGame, estate } from "./economy.ts";
-import { duration, money, rate, shortMoney, split, tiniestMoney, tinyMoney } from "./format.ts";
+import { duration, money, rate, shortMoney, split, tightMoney, tightRate } from "./format.ts";
 import { play } from "./player.ts";
 import { catchUp, deserialize, pack, serialize, unpack } from "./save.ts";
 
@@ -146,7 +146,35 @@ describe("formatting", () => {
   });
 });
 
-it("shortens a price for the narrowest labels, and never below what it costs", () => {
-  expect([7.6e10, 2.9e15, 6.48e17].map(tinyMoney)).toEqual(["$76B", "$2.9Qa", "$648Qa"]);
-  expect([7.6e10, 2.9e15, 6.48e17].map(tiniestMoney)).toEqual(["$76B", "$3Qa", "$.65Qi"]);
+it("writes every tight amount one way, with fewer digits where there is less room", () => {
+  const amounts = [950, 7.6e10, 2.96e15, 6.48e17, 5e18, 3.128e21];
+  expect(amounts.map((amount) => tightMoney(amount))).toEqual([
+    "$950",
+    "$76B",
+    "$2.96QA",
+    "$648QA",
+    "$5QI",
+    "$3.12SX",
+  ]);
+  expect(amounts.map((amount) => tightMoney(amount, 2))).toEqual([
+    "$950",
+    "$76B",
+    "$2.9QA",
+    "$648QA",
+    "$5QI",
+    "$3.1SX",
+  ]);
+  expect(amounts.map((amount) => tightMoney(amount, 1))).toEqual([
+    "$950",
+    "$76B",
+    "$3QA",
+    "$648QA",
+    "$5QI",
+    "$4SX",
+  ]);
+  expect([0.03, 39_600, 1.32e22].map(tightRate)).toEqual([
+    "$0.03/SEC",
+    "$39,600/SEC",
+    "$13.2SX/SEC",
+  ]);
 });

@@ -1,7 +1,7 @@
 import { PALETTE } from "../../art/art.ts";
 import { canAfford } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
-import { shortMoney } from "../../economy/format.ts";
+import { shortMoney, tightMoney } from "../../economy/format.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import type { ButtonFace, ShopButton } from "../../ui/button.ts";
 import { heat } from "../heat/model.ts";
@@ -37,7 +37,7 @@ const selling = (state: GameState) =>
 const view: MakeView = (stage) => {
   const { scene, audio, juice, settings, trump, tips } = stage;
   const calm = (): boolean => settings.reducedMotion;
-  const poster = new Poster(scene);
+  const poster = new Poster(scene, stage.floor);
   const stalls = new Stalls(scene);
   const buttons = new Map<string, ShopButton>();
   /** What each has brought in since it was launched. Missing for one from an older sitting. */
@@ -133,7 +133,7 @@ const view: MakeView = (stage) => {
       });
     }
     if (takings) {
-      juice.words(Math.max(at.x, 74), at.y + 44, `IT MADE ${shortMoney(takings)}`, {
+      juice.words(Math.max(at.x, 74), at.y + 44, `IT MADE ${tightMoney(takings)}`, {
         font: "label",
         tint: PALETTE.green,
         rise: -8,
@@ -174,7 +174,7 @@ const view: MakeView = (stage) => {
     return {
       ...base,
       price: shortMoney(cost),
-      detail: full ? `ONLY ${STALLS} AT ONCE` : `PAYS ${shortMoney(haul(id, boostNow(state)))}`,
+      detail: full ? `ONLY ${STALLS} AT ONCE` : `PAYS ${tightMoney(haul(id, boostNow(state)))}`,
       progress: state.cash / cost,
       ready: !full && canAfford(state, cost),
     };
@@ -213,7 +213,9 @@ const view: MakeView = (stage) => {
       const running = selling(state);
       if (greeting && state.seconds > began + 0.5) {
         greeting = false;
-        stage.banner.show("SELL THE NAME", "GRIFTS PAY FAST, THEN COLLAPSE. OPEN THE NEW TAB.");
+        stage.banner.show("SELL THE NAME", "GRIFTS PAY FAST, THEN COLLAPSE. OPEN THE NEW TAB.", {
+          fresh: Infinity,
+        });
       }
       for (const id of Object.keys(grift.of(before).running)) {
         if (!isRunning(state, id)) {
@@ -236,9 +238,6 @@ const view: MakeView = (stage) => {
             juice.deliver(stalls.spot(id), stage.till, state.mintTier);
           }
         }
-      }
-      if (inCourt()) {
-        poster.dismiss();
       }
     },
   };
