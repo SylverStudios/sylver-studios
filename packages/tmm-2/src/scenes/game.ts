@@ -313,7 +313,6 @@ export class GameScene extends Phaser.Scene {
           amount: "TWO TRUMPS",
           body: "The game is open somewhere else, and only that one is saved. This one has stopped.",
           action: "PLAY HERE INSTEAD",
-          last: true,
         },
         () => location.reload(),
       );
