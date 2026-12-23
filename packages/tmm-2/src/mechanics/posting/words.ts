@@ -6,6 +6,7 @@ import {
   FULL,
   isNight,
   isReady,
+  MARK_PAYS,
   marks,
   MOST_MARKS,
   NIGHT,
@@ -50,7 +51,7 @@ export function phoneTip(state: GameState, hour: number): Tip {
   if (isReady(state)) {
     const more =
       marks(state) < MOST_MARKS
-        ? ` Every ${PER_MARK} more letters add an exclamation mark, and X1.`
+        ? ` Every ${PER_MARK} more letters add an exclamation mark, and X${MARK_PAYS} more.`
         : " There is no room for another exclamation mark.";
     return {
       title: "READY TO POST",

@@ -20,10 +20,14 @@ export interface Post {
 
 /** What fits in a tweet, as it was when he learned to type. */
 export const FULL = 140;
-/** Every this many more adds an exclamation mark, and one more to the multiplier. */
+/**
+ * Every this many more adds an exclamation mark, and this much to the multiplier. Waiting for one
+ * pays about as well as posting at once, so it depends on what else is going on.
+ */
 export const PER_MARK = 70;
+export const MARK_PAYS = 0.5;
 export const MOST_MARKS = 3;
-export const FRENZY = { multiplier: 3, seconds: 12 };
+export const FRENZY = { multiplier: 2.5, seconds: 12 };
 /** Posts sent while the rest of the country sleeps pay this much better. */
 export const NIGHT = { from: 0, until: 5, bonus: 2 };
 const FRENZY_ID = "posting";
@@ -67,7 +71,7 @@ export function marks(state: GameState): number {
 
 /** What the frenzy multiplies everything by if he posts now. */
 export function strength(state: GameState, hour: number): number {
-  return (FRENZY.multiplier + marks(state)) * (isNight(hour) ? NIGHT.bonus : 1);
+  return (FRENZY.multiplier + MARK_PAYS * marks(state)) * (isNight(hour) ? NIGHT.bonus : 1);
 }
 
 export interface Frenzy {
