@@ -1,9 +1,10 @@
 import type Phaser from "phaser";
-import { Voice } from "./voice.ts";
-import type { Utterance, VoiceMoment } from "./voice.ts";
+import { ALL_LINES, Voice } from "./voice.ts";
+import type { Rank, Utterance, VoiceMoment } from "./voice.ts";
 import { Recordings } from "./recordings.ts";
 import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 import type { EraId } from "../economy/eras.ts";
+import { ERAS } from "../economy/eras.ts";
 import { Band } from "./band.ts";
 import type { LayerName, StingName } from "./music.ts";
 import type { Settings } from "../settings.ts";
@@ -42,8 +43,20 @@ const MUSIC_VOLUME = 0.45;
 const STING_VOLUME = 0.8;
 /** How far everything else steps back while he talks. */
 const UNDER_VOICE = { music: 0.4, effects: 0.5 };
-/** Longer than this to get a line ready, and the moment for it has gone. */
-const DECODING_MS = 1500;
+/**
+ * Longer than this to get a line ready, and the moment for it has gone. A slow phone can take
+ * seconds. A curtain or the ending is never given up on.
+ */
+const PATIENCE_MS: Readonly<Record<Rank, number>> = {
+  bark: 1500,
+  remark: 2000,
+  moment: 8000,
+  showpiece: Infinity,
+};
+/** One of these is his first line, as soon as the game opens. */
+const GREETINGS: ReadonlyArray<VoiceMoment> = ["inherit", "welcome-back"];
+/** What somebody new hears soonest after that. */
+const FIRST_LINES: ReadonlyArray<VoiceMoment> = ["property/tenement", "mint"];
 const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
   "click-coin": 35,
   "click-bill": 35,
@@ -56,6 +69,12 @@ const MIN_GAP_MS: Partial<Record<SoundKey, number>> = {
 /** These outlive a bankruptcy, so a new run neither repeats the last one nor fetches it again. */
 const VOICE = new Voice();
 const RECORDINGS = new Recordings();
+
+/** What he can say for a moment, or only the first of what he goes through in order. */
+const clipsOf = (moment: VoiceMoment): ReadonlyArray<string> => {
+  const { clips = [], inOrder = false } = ALL_LINES.get(moment) ?? {};
+  return inOrder ? clips.slice(0, 1) : clips;
+};
 
 export class AudioDirector {
   onSpeak: ((ms: number) => void) | null = null;
@@ -81,6 +100,7 @@ export class AudioDirector {
     for (const key of [...SOUNDS, ...own]) {
       scene.load.audio(key, `audio/${key}.mp3`);
     }
+    RECORDINGS.preload(GREETINGS.flatMap(clipsOf), scene);
   }
 
   play(key: SoundKey, volume = 1, rate = 1): void {
@@ -98,22 +118,21 @@ export class AudioDirector {
     }
     this.lastPlayed.set(key, now);
     this.scene.sound.play(key, {
-      volume: volume * effects * (this.line ? UNDER_VOICE.effects : 1),
+      volume: volume * effects * (this.line?.sound ? UNDER_VOICE.effects : 1),
       rate: rate * (0.97 + Math.random() * 0.06),
     });
   }
 
   /** Gives Trump the chance to say something. Call it before the effects it should be heard over. */
   speak(moment: VoiceMoment): boolean {
-    const { soundOn, voice } = this.settings;
-    if (!soundOn || voice === 0) {
+    if (this.muzzled) {
       return false;
     }
     const said = VOICE.pick(moment, {
       now: performance.now(),
       era: this.era,
       talking: this.line?.rank ?? null,
-      ready: (clip) => RECORDINGS.has(clip),
+      ready: (clip) => RECORDINGS.has(clip, this.scene),
     });
     if (!said) {
       return false;
@@ -125,7 +144,7 @@ export class AudioDirector {
 
   private async say(line: NonNullable<AudioDirector["line"]>): Promise<void> {
     this.line = line;
-    this.lineMs = DECODING_MS;
+    this.lineMs = PATIENCE_MS[line.rank];
     const key = await RECORDINGS.decode(line.clip, this.scene);
     if (this.line !== line) {
       RECORDINGS.drop(line.clip, this.scene);
@@ -163,6 +182,28 @@ export class AudioDirector {
     this.era = era;
     this.band.follow(era);
     RECORDINGS.open(era);
+    const next = ERAS[ERAS.findIndex(({ id }) => id === era) + 1]?.id;
+    if (next && next !== "trust-fund-kid") {
+      this.prepare(`era-${next}`);
+    }
+    if (era === "trust-fund-kid") {
+      this.prepare(...FIRST_LINES);
+    }
+  }
+
+  /** Gets the lines for these ready to be said at once. Decoded they are large, so only for what comes next. */
+  prepare(...moments: ReadonlyArray<VoiceMoment>): void {
+    RECORDINGS.prepare(moments.flatMap(clipsOf), this.scene);
+  }
+
+  /** Whether he is saying something, or about to. */
+  get talking(): boolean {
+    return this.line !== null;
+  }
+
+  /** Whether he has been told to keep quiet. */
+  get muzzled(): boolean {
+    return !this.settings.soundOn || this.settings.voice === 0;
   }
 
   /** Stops the music for a piece that plays once. */
@@ -187,7 +228,7 @@ export class AudioDirector {
     if (this.lineMs <= 0) {
       this.hush();
     }
-    const talking = this.line ? UNDER_VOICE.music : 1;
+    const talking = this.line?.sound ? UNDER_VOICE.music : 1;
     const ducked = performance.now() < this.duckUntil ? 0.25 : talking;
     this.band.update(deltaMs, {
       idle,

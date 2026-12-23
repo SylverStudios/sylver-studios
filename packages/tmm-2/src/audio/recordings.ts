@@ -6,6 +6,9 @@ import { ALL_LINES, poolOf } from "./voice.ts";
 /** Few enough at a time to leave room for the music. */
 const LANES = 3;
 
+const keyOf = (clip: string): string => `voice-${clip}`;
+const fileOf = (clip: string): string => `audio/voice/${clip}.mp3`;
+
 /**
  * His recordings, kept as the small files they arrive as. Decoded, they would take ten times the
  * memory, so each is decoded as he says it and dropped afterwards.
@@ -13,6 +16,9 @@ const LANES = 3;
 export class Recordings {
   private readonly files = new Map<string, ArrayBuffer>();
   private readonly asked = new Set<string>();
+  private readonly flying = new Map<string, Promise<void>>();
+  /** Decoded ahead of time, or about to be. */
+  private readonly warm = new Map<string, Promise<AudioBuffer | null>>();
   private queue: Array<string> = [];
   private lanes = 0;
 
@@ -35,41 +41,86 @@ export class Recordings {
     }
   }
 
-  has(clip: string): boolean {
-    return this.files.has(clip);
+  /** Has the game itself wait for these, because he says one of them the moment it opens. */
+  preload(clips: ReadonlyArray<string>, { load }: Phaser.Scene): void {
+    for (const clip of clips) {
+      load.audio(keyOf(clip), fileOf(clip));
+    }
   }
 
-  /** The recording, ready to play. Null if this browser cannot. */
-  async decode(clip: string, { sound, cache }: Phaser.Scene): Promise<string | null> {
-    const file = this.files.get(clip);
-    if (!file || !("context" in sound)) {
+  has(clip: string, { cache }: Phaser.Scene): boolean {
+    return this.files.has(clip) || cache.audio.exists(keyOf(clip));
+  }
+
+  /** Decodes these now, so that he can say them at once. Only for what he is about to say. */
+  prepare(clips: ReadonlyArray<string>, scene: Phaser.Scene): void {
+    for (const clip of clips) {
+      if (!this.warm.has(clip) && !scene.cache.audio.exists(keyOf(clip))) {
+        this.warm.set(clip, this.ready(clip, scene));
+      }
+    }
+  }
+
+  /** The recording, ready to play. Fetches it first if it has not arrived. Null if it cannot be had. */
+  async decode(clip: string, scene: Phaser.Scene): Promise<string | null> {
+    const { audio } = scene.cache;
+    const key = keyOf(clip);
+    if (audio.exists(key)) {
+      return key;
+    }
+    const buffer = await (this.warm.get(clip) ?? this.ready(clip, scene));
+    this.warm.delete(clip);
+    if (!buffer) {
       return null;
     }
-    const key = `voice-${clip}`;
+    audio.add(key, buffer);
+    return key;
+  }
+
+  drop(clip: string, { cache }: Phaser.Scene): void {
+    cache.audio.remove(keyOf(clip));
+  }
+
+  private async ready(clip: string, { sound }: Phaser.Scene): Promise<AudioBuffer | null> {
+    if (!("context" in sound)) {
+      return null;
+    }
+    if (!this.files.has(clip)) {
+      this.asked.add(clip);
+      this.queue = this.queue.filter((each) => each !== clip);
+      await this.fetch(clip);
+    }
+    const file = this.files.get(clip);
     try {
-      cache.audio.add(key, await sound.context.decodeAudioData(file.slice(0)));
-      return key;
+      return file ? await sound.context.decodeAudioData(file.slice(0)) : null;
     } catch {
       return null;
     }
   }
 
-  drop(clip: string, { cache }: Phaser.Scene): void {
-    cache.audio.remove(`voice-${clip}`);
-  }
-
   private async fetchAll(): Promise<void> {
     for (let clip = this.queue.shift(); clip !== undefined; clip = this.queue.shift()) {
-      try {
-        const response = await fetch(`audio/voice/${clip}.mp3`);
-        if (response.ok) {
-          this.files.set(clip, await response.arrayBuffer());
-        }
-      } catch {
-        // Asked for again when the next era opens.
-        this.asked.delete(clip);
-      }
+      await this.fetch(clip);
     }
     this.lanes -= 1;
+  }
+
+  private fetch(clip: string): Promise<void> {
+    const flying = this.flying.get(clip) ?? this.download(clip);
+    this.flying.set(clip, flying);
+    return flying;
+  }
+
+  private async download(clip: string): Promise<void> {
+    try {
+      const response = await fetch(fileOf(clip));
+      if (response.ok) {
+        this.files.set(clip, await response.arrayBuffer());
+      }
+    } catch {
+      // Asked for again when the next era opens.
+      this.asked.delete(clip);
+    }
+    this.flying.delete(clip);
   }
 }
