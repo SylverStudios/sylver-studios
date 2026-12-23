@@ -22,6 +22,8 @@ export function settingsPage(
   audio: AudioDirector,
   settings: SettingsStore,
   openSave: () => void,
+  /** Left out where there is no keyboard to speak of. */
+  openKeys: (() => void) | null,
 ): Page {
   return (card, area) => {
     const label = (x: number, y: number, text: string) => {
@@ -94,17 +96,22 @@ export function settingsPage(
     VOLUMES.forEach((volume, i) => slider(volume, area.y + 12 + i * ROW));
     SWITCHES.forEach((entry, i) => flip(entry, area.y + 18 + (VOLUMES.length + i) * ROW));
     const y = area.y + 30 + (VOLUMES.length + SWITCHES.length) * ROW;
-    const button = scene.add
-      .rectangle(0, y, Math.min(190, area.width), 24, PALETTE.gold)
-      .setStrokeStyle(1, PALETTE.ink)
-      .setInteractive({ useHandCursor: true })
-      .on("pointerup", openSave);
-    card.add([
-      button,
-      scene.add
-        .bitmapText(0, y, "label-plain", "EXPORT OR IMPORT SAVE")
-        .setOrigin(0.5)
-        .setTint(PALETTE.brown),
-    ]);
+    const button = (x: number, wide: number, words: string, press: () => void): void => {
+      card.add([
+        scene.add
+          .rectangle(x, y, wide, 24, PALETTE.gold)
+          .setStrokeStyle(1, PALETTE.ink)
+          .setInteractive({ useHandCursor: true })
+          .on("pointerup", press),
+        scene.add.bitmapText(x, y, "label-plain", words).setOrigin(0.5).setTint(PALETTE.brown),
+      ]);
+    };
+    const wide = Math.min(190, area.width);
+    if (openKeys) {
+      button(-60, wide, "EXPORT OR IMPORT SAVE", openSave);
+      button(wide / 2 + 6, 120, "KEYBOARD (?)", openKeys);
+    } else {
+      button(0, wide, "EXPORT OR IMPORT SAVE", openSave);
+    }
   };
 }
