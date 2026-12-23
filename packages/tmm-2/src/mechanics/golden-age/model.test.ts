@@ -127,6 +127,13 @@ describe("the fiftieth state", () => {
     expect(named.at(-1)).toMatchObject({ amount: DEALS.length });
   });
 
+  it("tells the others once that the ending has been watched", () => {
+    const events = listening(() => watched(watched(signAll(door()))));
+    const ends = events.filter((event) => event.type === "mechanic" && event.what === "watched");
+    expect(ends).toHaveLength(1);
+    expect(ends[0]).toMatchObject({ from: "golden-age", amount: 1800 + 24 * CREW_SECONDS });
+  });
+
   it("wins with a building too, if that is the one that was missing", () => {
     const almost = signAll({ ...door(), gilded: THEIRS.filter((state) => state !== "Ohio") });
     expect(goldenAge.of(almost).won).toBeNull();
