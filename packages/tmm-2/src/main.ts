@@ -1,0 +1,26 @@
+import Phaser from "phaser";
+import { fitView } from "./display.ts";
+import { GameScene } from "./scenes/game.ts";
+
+const measure = () => fitView(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+
+const view = measure();
+const game = new Phaser.Game({
+  type: Phaser.WEBGL,
+  width: view.width,
+  height: view.height,
+  zoom: view.zoom,
+  backgroundColor: "#3a1420",
+  pixelArt: true,
+  scale: { mode: Phaser.Scale.NONE },
+  input: { activePointers: 5 },
+  scene: GameScene,
+});
+
+const refit = (): void => {
+  const { width, height, zoom } = measure();
+  game.scale.setZoom(zoom);
+  game.scale.resize(width, height);
+};
+window.addEventListener("resize", refit);
+window.addEventListener("orientationchange", refit);

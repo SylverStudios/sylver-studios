@@ -1,0 +1,224 @@
+import type Phaser from "phaser";
+import { PALETTE } from "../art/art.ts";
+import type { AudioDirector } from "../audio/director.ts";
+import { DEPTH } from "../juice/juice.ts";
+import type { Point } from "../juice/juice.ts";
+import { Spring } from "../juice/spring.ts";
+import type { Rect } from "../layout.ts";
+
+export interface ButtonFace {
+  title: string;
+  price: string;
+  detail: string;
+  /** How many you have, shown big. */
+  owned?: number;
+  progress: number;
+  ready: boolean;
+  frame: number;
+}
+
+const ICON = 27;
+const TEXT_LEFT = 53;
+const HOLD_DELAY_MS = 380;
+const HOLD_REPEAT_MS = 95;
+
+/** A gold-rimmed marble shop button: fills up as you save, pops when you can afford it, repeats while held. */
+export class ShopButton {
+  private readonly root: Phaser.GameObjects.Container;
+  private readonly plate: Phaser.GameObjects.NineSlice;
+  private readonly stone: Phaser.GameObjects.TileSprite;
+  private readonly fill: Phaser.GameObjects.Rectangle;
+  private readonly shine: Phaser.GameObjects.Rectangle;
+  private readonly icon: Phaser.GameObjects.Image;
+  private readonly title: Phaser.GameObjects.BitmapText;
+  private readonly price: Phaser.GameObjects.BitmapText;
+  private readonly detail: Phaser.GameObjects.BitmapText;
+  private readonly owned: Phaser.GameObjects.BitmapText;
+  private readonly key: Phaser.GameObjects.BitmapText;
+  private readonly scale = new Spring(1, 520, 17);
+  private readonly shiver = new Spring(0, 900, 13);
+  private readonly iconHop = new Spring(1, 480, 11);
+  private readonly scene: Phaser.Scene;
+  private readonly audio: AudioDirector;
+  private readonly buy: () => boolean;
+  private readonly icons: { icon: string; smallIcon: string };
+  private rect: Rect = { x: 0, y: 0, width: 100, height: 40 };
+  private ready: boolean | null = null;
+  private hovered = false;
+  private heldMs = -1;
+  private failed = 0;
+
+  constructor(
+    scene: Phaser.Scene,
+    audio: AudioDirector,
+    options: { icon: string; smallIcon: string; key: string; buy: () => boolean },
+  ) {
+    this.scene = scene;
+    this.audio = audio;
+    this.buy = options.buy;
+    this.icons = options;
+    this.stone = scene.add
+      .tileSprite(0, 0, 100, 40, "marble")
+      .setTilePosition(Math.random() * 300, Math.random() * 300);
+    this.plate = scene.add.nineslice(0, 0, "button", 0, 100, 40, 6, 6, 6, 7);
+    this.fill = scene.add.rectangle(0, 0, 10, 3, PALETTE.forest).setOrigin(0, 0.5);
+    this.shine = scene.add.rectangle(0, 0, 12, 30, 0xff_ff_ff, 0.55).setAngle(18).setVisible(false);
+    this.icon = scene.add.image(0, 0, options.icon);
+    this.title = scene.add.bitmapText(0, 0, "title-plain", "");
+    this.price = scene.add.bitmapText(0, 0, "title-plain", "");
+    this.detail = scene.add.bitmapText(0, 0, "label-plain", "");
+    this.owned = scene.add.bitmapText(0, 0, "title-plain", "").setOrigin(1, 0);
+    this.key = scene.add
+      .bitmapText(0, 0, "label-plain", options.key)
+      .setOrigin(1, 0)
+      .setTint(PALETTE.faded)
+      .setVisible(!matchMedia("(hover: none)").matches);
+    this.root = scene.add
+      .container(0, 0, [
+        this.stone,
+        this.shine,
+        this.plate,
+        this.fill,
+        this.icon,
+        this.title,
+        this.price,
+        this.detail,
+        this.owned,
+        this.key,
+      ])
+      .setDepth(DEPTH.shop);
+    this.plate.setInteractive({ useHandCursor: true });
+    this.plate.on("pointerover", () => {
+      this.hovered = true;
+      this.scale.target = 1.03;
+      this.audio.play("ui-hover", 0.35);
+    });
+    this.plate.on("pointerout", () => {
+      this.hovered = false;
+      this.scale.target = 1;
+      this.heldMs = -1;
+    });
+    this.plate.on("pointerdown", () => {
+      this.heldMs = 0;
+      this.press();
+    });
+    this.plate.on("pointerup", () => (this.heldMs = -1));
+  }
+
+  get centre(): Point {
+    return { x: this.rect.x + this.rect.width / 2, y: this.rect.y + this.rect.height / 2 };
+  }
+
+  get iconPoint(): Point {
+    return { x: this.rect.x + ICON, y: this.rect.y + this.rect.height / 2 };
+  }
+
+  place(rect: Rect): void {
+    this.rect = rect;
+    const left = -rect.width / 2;
+    const top = -rect.height / 2;
+    this.plate.setSize(rect.width, rect.height);
+    this.stone.setSize(rect.width - 4, rect.height - 4);
+    const roomy = rect.height > 56;
+    this.icon.setTexture(roomy ? this.icons.icon : this.icons.smallIcon);
+    const room = rect.height - 10;
+    const cut = Math.max(0, this.icon.height - room);
+    const side = Math.max(0, this.icon.width / 2 - ICON + 4);
+    this.icon
+      .setPosition(left + ICON, cut > 0 ? top + 4 + this.icon.height / 2 : -1)
+      .setCrop(side, 0, this.icon.width - side, this.icon.height - cut);
+    const first = top + (roomy ? 1 : -3);
+    this.title.setPosition(left + TEXT_LEFT, first);
+    this.price.setPosition(left + TEXT_LEFT, first + (roomy ? 19 : 16));
+    this.owned.setPosition(-left - 7, this.price.y);
+    this.detail.setPosition(left + TEXT_LEFT, top + rect.height - (roomy ? 19 : 15));
+    this.key.setPosition(-left - 5, top + 4);
+    this.fill.setPosition(left + 4, -top - 6);
+  }
+
+  show(face: ButtonFace): void {
+    this.title.setText(face.title);
+    this.price.setText(face.price);
+    this.detail.setText(face.detail);
+    this.owned.setText(face.owned ? `x${face.owned}` : "");
+    if (this.icon.texture.frameTotal > 2) {
+      this.icon.setFrame(face.frame);
+    }
+    this.fill.width = (this.rect.width - 8) * Math.min(1, face.progress);
+    this.fill.setVisible(!face.ready && face.progress > 0);
+    this.plate.setFrame(face.ready ? (this.hovered ? 1 : 0) : 2);
+    if (face.ready === this.ready) {
+      return;
+    }
+    if (face.ready && this.ready === false) {
+      this.iconHop.kick(7);
+      this.sweep();
+    }
+    this.ready = face.ready;
+    this.stone.setTint(face.ready ? 0xff_ff_ff : 0xc4_b8_b4);
+    this.price.setTint(face.ready ? PALETTE.crimson : PALETTE.faded);
+    this.title.setTint(face.ready ? PALETTE.brown : PALETTE.faded);
+    this.owned.setTint(face.ready ? PALETTE.brown : PALETTE.faded);
+    this.detail.setTint(face.ready ? PALETTE.forest : PALETTE.faded);
+    this.icon.setTint(face.ready ? 0xff_ff_ff : 0xc4_b8_b4);
+  }
+
+  /** A held key asks again and again, so a repeat that cannot pay stays quiet. */
+  press(repeat = false): void {
+    if (repeat && !this.ready) {
+      return;
+    }
+    this.scale.kick(-3.4);
+    if (this.buy()) {
+      this.failed = 0;
+      this.iconHop.kick(9);
+      this.audio.play("ui-press", 0.5);
+      this.sweep();
+    } else {
+      this.failed = 260;
+      this.heldMs = -1;
+      this.shiver.kick(260);
+      this.audio.deny();
+    }
+  }
+
+  update(deltaMs: number): void {
+    if (this.heldMs >= 0) {
+      this.heldMs += deltaMs;
+      if (!this.scene.input.activePointer.isDown && !this.anyPointerDown()) {
+        this.heldMs = -1;
+      } else if (this.heldMs > HOLD_DELAY_MS + HOLD_REPEAT_MS) {
+        this.heldMs -= HOLD_REPEAT_MS;
+        this.press(true);
+      }
+    }
+    const pressed = this.heldMs >= 0 ? 2 : 0;
+    this.root
+      .setScale(this.scale.update(deltaMs))
+      .setPosition(this.centre.x + this.shiver.update(deltaMs), this.centre.y + pressed);
+    this.icon.setScale(this.iconHop.update(deltaMs));
+    this.failed = Math.max(0, this.failed - deltaMs);
+    this.plate.setTint(this.failed > 0 ? PALETTE.red : 0xff_ff_ff);
+    this.stone.setAlpha(this.failed > 0 ? 0.6 : 1);
+  }
+
+  private anyPointerDown(): boolean {
+    return this.scene.input.manager.pointers.some((pointer) => pointer.isDown);
+  }
+
+  private sweep(): void {
+    const reach = this.rect.width / 2 - 14;
+    this.scene.tweens.killTweensOf(this.shine);
+    this.shine
+      .setVisible(true)
+      .setSize(10, this.rect.height - 10)
+      .setX(-reach);
+    this.scene.tweens.add({
+      targets: this.shine,
+      x: reach,
+      duration: 260,
+      ease: "Sine.easeIn",
+      onComplete: () => this.shine.setVisible(false),
+    });
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "tmm-2",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "preview": "vp preview",
+    "check": "tsc --noEmit",
+    "test": "vp test run",
+    "test:browser": "vp build && node --test test/browser.test.mjs",
+    "assets:map": "node tools/build-map.mjs"
+  },
+  "dependencies": {
+    "phaser": "catalog:",
+    "valibot": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "d3-geo": "catalog:",
+    "playwright-core": "catalog:",
+    "pngjs": "catalog:",
+    "topojson-client": "catalog:",
+    "typescript": "catalog:",
+    "us-atlas": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

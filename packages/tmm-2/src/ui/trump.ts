@@ -1,0 +1,148 @@
+import Phaser from "phaser";
+import { PALETTE, TRUMP_FRAMES } from "../art/art.ts";
+import { DEPTH } from "../juice/juice.ts";
+import type { Point } from "../juice/juice.ts";
+import { Spring } from "../juice/spring.ts";
+import type { Rect } from "../layout.ts";
+
+/** He is cut off at the waist, so he stands behind the ledge deep enough to hop. */
+const SUNK = 12;
+
+type Pose = keyof typeof TRUMP_FRAMES;
+
+/** The trust fund himself. Squashes from the waist, leans away from pokes and gets giddy with speed. */
+export class Trump {
+  /** 0 when bored, 1 when being clicked as fast as a person can click. */
+  excitement = 0;
+  readonly zone: Phaser.GameObjects.Zone;
+  private readonly sprite: Phaser.GameObjects.Sprite;
+  private readonly rays: Phaser.GameObjects.Graphics;
+  private readonly halo: Phaser.GameObjects.Graphics;
+  private readonly squash = new Spring(0, 520, 13);
+  private readonly lean = new Spring(0, 340, 12);
+  private readonly hop = new Spring(0, 460, 18);
+  private sheet: "trump" | "trump-small" = "trump";
+  private feet = { x: 0, y: 0 };
+  private time = 0;
+  private cheerMs = 0;
+  private shoutMs = 0;
+  private talkMs = 0;
+
+  constructor(scene: Phaser.Scene) {
+    for (const size of ["trump", "trump-small"]) {
+      for (const [pose, { frames, fps, repeat }] of Object.entries(TRUMP_FRAMES)) {
+        scene.anims.create({
+          key: `${size}-${pose}`,
+          frames: scene.anims.generateFrameNumbers(size, { frames }),
+          frameRate: fps,
+          repeat,
+        });
+      }
+    }
+    this.rays = scene.add.graphics().setDepth(DEPTH.rays);
+    this.halo = scene.add.graphics().setDepth(DEPTH.rays);
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      this.rays
+        .fillStyle(PALETTE.rays, 1)
+        .fillTriangle(
+          0,
+          0,
+          Math.cos(angle) * 420,
+          Math.sin(angle) * 420,
+          Math.cos(angle + 0.26) * 420,
+          Math.sin(angle + 0.26) * 420,
+        );
+    }
+    for (let i = 5; i > 0; i--) {
+      this.halo.fillStyle(PALETTE.gold, 0.09).fillCircle(0, 0, i * 20);
+    }
+    this.sprite = scene.add.sprite(0, 0, "trump").setOrigin(0.5, 1).setDepth(DEPTH.trump);
+    this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
+    this.pose("idle");
+  }
+
+  get handPoint(): Point {
+    return { x: this.feet.x, y: this.feet.y - this.sprite.height * 0.6 };
+  }
+
+  place(rect: Rect): void {
+    const big = rect.height > 205 && rect.width > 180;
+    this.sheet = big ? "trump" : "trump-small";
+    this.pose("idle");
+    this.sprite.setDepth(big ? DEPTH.trumpInFront : DEPTH.trump);
+    this.feet = {
+      x: Math.round(Math.max(rect.x + rect.width / 2, this.sprite.width * 0.45)),
+      y: rect.y + rect.height + SUNK,
+    };
+    this.zone.setPosition(rect.x, rect.y).setSize(rect.width, rect.height);
+    for (const light of [this.rays, this.halo]) {
+      light.setPosition(this.handPoint.x, this.handPoint.y);
+    }
+  }
+
+  poke(x: number): void {
+    this.excitement = Math.min(1, this.excitement + 0.085);
+    this.squash.kick(-2.4 - this.excitement * 1.2);
+    this.lean.kick(x < this.feet.x ? 1.5 : -1.5);
+    if (this.excitement < 0.55 && this.cheerMs <= 0 && this.shoutMs <= 0) {
+      this.pose("grab", true);
+    }
+  }
+
+  /** Bellows with his mouth wide open. */
+  shout(ms: number): void {
+    this.shoutMs = ms;
+    this.hop.kick(-200);
+    this.squash.kick(-5);
+    this.pose("grab", true);
+  }
+
+  /** Moves his mouth for as long as a line lasts. */
+  talk(ms: number): void {
+    this.talkMs = ms;
+  }
+
+  cheer(ms: number): void {
+    this.cheerMs = Math.max(this.cheerMs, ms);
+    this.hop.kick(-300);
+    this.squash.kick(4);
+  }
+
+  update(deltaMs: number): void {
+    this.time += deltaMs;
+    this.excitement = Math.max(0, this.excitement - deltaMs / 1700);
+    this.cheerMs = Math.max(0, this.cheerMs - deltaMs);
+    this.shoutMs = Math.max(0, this.shoutMs - deltaMs);
+    this.talkMs = Math.max(0, this.talkMs - deltaMs);
+    if (this.shoutMs > 0) {
+      if (this.sprite.anims.getName() !== `${this.sheet}-grab`) {
+        this.pose("grab");
+      }
+    } else if (this.cheerMs > 0 || this.excitement >= 0.55) {
+      this.pose("cheer");
+    } else if (this.talkMs > 0) {
+      this.pose("grab");
+    } else if (
+      this.sprite.anims.getName() !== `${this.sheet}-grab` ||
+      !this.sprite.anims.isPlaying
+    ) {
+      this.pose("idle");
+    }
+    const breath = Math.sin(this.time * 0.0032) * 0.012;
+    const squash = Phaser.Math.Clamp(this.squash.update(deltaMs) + breath, -0.3, 0.3);
+    const lift = Math.min(0, this.hop.update(deltaMs));
+    this.sprite
+      .setPosition(this.feet.x, this.feet.y + lift)
+      .setScale(1 - squash * 0.8, 1 + squash)
+      .setRotation(this.lean.update(deltaMs) * 0.5);
+    const glow = Math.max(this.excitement, this.cheerMs > 0 ? 0.8 : 0);
+    this.rays.rotation += (deltaMs / 1000) * (0.1 + glow * 1.4);
+    this.rays.setAlpha(0.22 + glow * 0.4);
+    this.halo.setAlpha(0.5 + glow * 0.5).setScale(1.5 + glow * 0.5);
+  }
+
+  private pose(pose: Pose, restart = false): void {
+    this.sprite.play(`${this.sheet}-${pose}`, !restart);
+  }
+}

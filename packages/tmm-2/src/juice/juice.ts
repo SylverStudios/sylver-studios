@@ -1,0 +1,284 @@
+import type Phaser from "phaser";
+import { FONT_SIZE } from "../art/art.ts";
+import type { FontKey } from "../art/art.ts";
+
+export const DEPTH = {
+  backdrop: 0,
+  rays: 5,
+  trump: 10,
+  rain: 8,
+  panel: 20,
+  map: 22,
+  frame: 23,
+  pins: 24,
+  trumpInFront: 26,
+  cabinet: 27,
+  counter: 28,
+  hud: 30,
+  money: 40,
+  /** Above the money, so a burst never hides a price. */
+  shop: 42,
+  words: 45,
+  flash: 60,
+  banner: 70,
+  ejected: 75,
+  overlay: 80,
+};
+
+const MAX_MONEY = 260;
+const GRAVITY = 520;
+
+interface Chip {
+  image: Phaser.GameObjects.Image;
+  vx: number;
+  vy: number;
+  spin: number;
+  phase: number;
+  age: number;
+  homeAt: number;
+  target: Point | null;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface BurstOptions {
+  frame: number;
+  count: number;
+  power?: number;
+  target?: Point | null;
+  spread?: number;
+  /** How many fly in front of Trump. The rest go behind him all the way to the till. All of them, unless given. */
+  inFront?: number;
+}
+
+/** Everything that makes a hit feel like a hit: money physics, words, shake, flash and hit-pause. */
+export class Juice {
+  onLand: (() => void) | null = null;
+  private readonly scene: Phaser.Scene;
+  private readonly chips: Array<Chip> = [];
+  private readonly spare: Array<Phaser.GameObjects.Image> = [];
+  private readonly spareWords: Array<Phaser.GameObjects.BitmapText> = [];
+  private readonly flashRect: Phaser.GameObjects.Rectangle;
+  private readonly calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  private trauma = 0;
+  private frozenMs = 0;
+  private time = 0;
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+    this.flashRect = scene.add
+      .rectangle(0, 0, 10, 10, 0xff_ff_ff)
+      .setOrigin(0)
+      .setDepth(DEPTH.flash)
+      .setAlpha(0);
+  }
+
+  get frozen(): boolean {
+    return this.frozenMs > 0;
+  }
+
+  shake(amount: number): void {
+    if (!this.calm) {
+      this.trauma = Math.min(1, Math.max(this.trauma, amount));
+    }
+  }
+
+  /** Stops the picture dead for a beat so the hit lands. The economy keeps running. */
+  hitPause(ms: number): void {
+    this.frozenMs = Math.max(this.frozenMs, ms);
+    this.scene.tweens.timeScale = 0;
+    this.scene.anims.globalTimeScale = 0;
+  }
+
+  flash(colour = 0xff_ff_ff, alpha = 0.7, ms = 220): void {
+    this.scene.tweens.killTweensOf(this.flashRect);
+    this.flashRect
+      .setPosition(-40, -40)
+      .setSize(this.scene.scale.width + 80, this.scene.scale.height + 80)
+      .setFillStyle(colour)
+      .setAlpha(this.calm ? alpha * 0.3 : alpha);
+    this.scene.tweens.add({
+      targets: this.flashRect,
+      alpha: 0,
+      duration: ms,
+      ease: "Quad.easeOut",
+    });
+  }
+
+  burst(x: number, y: number, options: BurstOptions): void {
+    const { frame, count, power = 1, target = null, spread = 1, inFront = count } = options;
+    for (let i = 0; i < count; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9 * spread;
+      const speed = (130 + Math.random() * 190) * power;
+      this.addChip(x, y, frame, {
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        homeAt: target ? 0.35 + Math.random() * 0.3 : Infinity,
+        target,
+        behind: i >= inFront,
+      });
+    }
+  }
+
+  /** Sends one coin straight to where the cash is counted. */
+  deliver(from: Point, target: Point, frame: number): void {
+    this.addChip(from.x, from.y, frame, {
+      vx: (Math.random() - 0.5) * 60,
+      vy: -90 - Math.random() * 50,
+      homeAt: 0.2,
+      target,
+    });
+  }
+
+  /** Money falling behind the panels, so it never hides a price. */
+  rain(frames: Array<number>, count: number): void {
+    const { width } = this.scene.scale;
+    for (let i = 0; i < count; i++) {
+      this.addChip(Math.random() * width, -10 - Math.random() * 160, frames[i % frames.length]!, {
+        vx: (Math.random() - 0.5) * 40,
+        vy: 20 + Math.random() * 80,
+        homeAt: Infinity,
+        target: null,
+        behind: true,
+      });
+    }
+  }
+
+  words(
+    x: number,
+    y: number,
+    text: string,
+    options: { font?: FontKey; tint?: number; rise?: number; ms?: number; scale?: number } = {},
+  ): void {
+    const { font = "title", tint = 0xff_ff_ff, rise = 46, ms = 850, scale = 1 } = options;
+    const label = this.spareWords.pop() ?? this.scene.add.bitmapText(0, 0, font, "");
+    this.scene.tweens.killTweensOf(label);
+    label
+      .setFont(font, FONT_SIZE[font])
+      .setText(text)
+      .setOrigin(0.5)
+      .setPosition(Math.round(x), y)
+      .setTint(tint)
+      .setDepth(DEPTH.words)
+      .setAlpha(1)
+      .setScale(0.3)
+      .setAngle((Math.random() - 0.5) * 14)
+      .setVisible(true);
+    this.scene.tweens.add({ targets: label, scale, angle: 0, duration: 260, ease: "Back.easeOut" });
+    this.scene.tweens.add({ targets: label, y: y - rise, duration: ms, ease: "Cubic.easeOut" });
+    this.scene.tweens.add({
+      targets: label,
+      alpha: 0,
+      delay: ms * 0.6,
+      duration: ms * 0.4,
+      onComplete: () => {
+        label.setVisible(false);
+        this.spareWords.push(label);
+      },
+    });
+  }
+
+  ring(x: number, y: number, radius: number, colour = 0xff_e2_7a): void {
+    const ring = this.scene.add
+      .circle(x, y, radius)
+      .setStrokeStyle(3, colour)
+      .setDepth(DEPTH.money)
+      .setScale(0.15);
+    this.scene.tweens.add({
+      targets: ring,
+      scale: 1,
+      alpha: 0,
+      duration: 380,
+      ease: "Cubic.easeOut",
+      onComplete: () => ring.destroy(),
+    });
+  }
+
+  update(deltaMs: number): void {
+    if (this.frozenMs > 0) {
+      this.frozenMs -= deltaMs;
+      if (this.frozenMs <= 0) {
+        this.scene.tweens.timeScale = 1;
+        this.scene.anims.globalTimeScale = 1;
+      }
+    } else {
+      this.moveChips(Math.min(deltaMs, 50) / 1000);
+    }
+    this.time += deltaMs;
+    this.trauma = Math.max(0, this.trauma - deltaMs / 550);
+    const kick = this.trauma ** 2;
+    const camera = this.scene.cameras.main;
+    camera.setScroll(
+      Math.sin(this.time * 0.061) * 12 * kick,
+      Math.sin(this.time * 0.083 + 2) * 12 * kick,
+    );
+    camera.setRotation(Math.sin(this.time * 0.047 + 1) * 0.018 * kick);
+  }
+
+  private addChip(
+    x: number,
+    y: number,
+    frame: number,
+    motion: Pick<Chip, "vx" | "vy" | "homeAt" | "target"> & { behind?: boolean },
+  ): void {
+    if (this.chips.length >= MAX_MONEY) {
+      return;
+    }
+    const image = this.spare.pop() ?? this.scene.add.image(0, 0, "money");
+    image
+      .setDepth(motion.behind ? DEPTH.rain : DEPTH.money)
+      .setFrame(frame)
+      .setPosition(x, y)
+      .setScale(1)
+      .setRotation(0)
+      .setVisible(true);
+    this.chips.push({
+      image,
+      vx: motion.vx,
+      vy: motion.vy,
+      homeAt: motion.homeAt,
+      target: motion.target,
+      spin: 7 + Math.random() * 11,
+      phase: Math.random() * 6,
+      age: 0,
+    });
+  }
+
+  private moveChips(dt: number): void {
+    const floor = this.scene.scale.height + 30;
+    for (let i = this.chips.length - 1; i >= 0; i--) {
+      const chip = this.chips[i]!;
+      const { image, target } = chip;
+      chip.age += dt;
+      let done = image.y > floor;
+      if (target && chip.age > chip.homeAt) {
+        const dx = target.x - image.x;
+        const dy = target.y - image.y;
+        const far = Math.hypot(dx, dy) || 1;
+        const speed = 260 + (chip.age - chip.homeAt) * 1500;
+        const steer = 1 - Math.exp(-14 * dt);
+        chip.vx += ((dx / far) * speed - chip.vx) * steer;
+        chip.vy += ((dy / far) * speed - chip.vy) * steer;
+        if (far < Math.max(12, speed * dt)) {
+          done = true;
+          this.onLand?.();
+        }
+      } else {
+        chip.vy += GRAVITY * dt;
+      }
+      image.x += chip.vx * dt;
+      image.y += chip.vy * dt;
+      image.scaleX = Math.cos(chip.phase + chip.age * chip.spin);
+      image.rotation = chip.vx * 0.0015;
+      if (done) {
+        image.setVisible(false);
+        this.spare.push(image);
+        this.chips[i] = this.chips.at(-1)!;
+        this.chips.pop();
+      }
+    }
+  }
+}
