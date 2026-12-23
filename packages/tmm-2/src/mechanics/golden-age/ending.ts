@@ -349,7 +349,7 @@ export class Ending {
     const { scene } = this.stage;
     const { width, height } = scene.scale;
     const rows = results(this.stage.state);
-    const wide = Math.min(width - 24, 330);
+    const wide = Math.min(width - 40, 330);
     const tall = 66 + rows.length * 15 + 78;
     let y = Math.round((height - tall) / 2);
     const back = scene.add.graphics();

@@ -176,8 +176,8 @@ export class Plaque {
     this.fateText.setText(fate ?? "");
     this.fatePlate.setSize(this.fateText.width + 12, 17).setOrigin(0.5);
     this.fate
-      .setPosition(Math.max(this.fateText.width / 2 + 4, middle.x), middle.y + 2)
-      .setAngle(-9);
+      .setPosition(Math.max(this.fateText.width / 2 + 4, middle.x), middle.y + 17)
+      .setAngle(-6);
     this.zone.setSize(width, height);
     this.brass
       .clear()
