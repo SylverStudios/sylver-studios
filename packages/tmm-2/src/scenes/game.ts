@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { PALETTE, preloadArt, roomKey, shopArt, upgradeArt } from "../art/art.ts";
 import { composeArt, drawInterface, wallpaper } from "../art/drawn.ts";
 import { AudioDirector } from "../audio/director.ts";
-import { readBank, trumpQuotes } from "../content/news.ts";
+import { fetchQuotes, trumpQuotes } from "../content/news.ts";
 import { FACTS, FIRSTS, TENEMENT_MILESTONES, TRANSITIONS } from "../content/story.ts";
 import type { Milestone } from "../content/story.ts";
 import { TIPS } from "../content/tips.ts";
@@ -132,7 +132,6 @@ export class GameScene extends Phaser.Scene {
     }
     this.load.on(Phaser.Loader.Events.PROGRESS, showProgress);
     preloadArt(this);
-    this.load.json("news-bank", "content/news-bank.json");
     AudioDirector.preload(this);
   }
 
@@ -187,7 +186,9 @@ export class GameScene extends Phaser.Scene {
         }),
     });
     this.cabinet.onWithdraw = (at) => this.withdrawal(at);
-    this.ticker = new Ticker(this, trumpQuotes(readBank(this.cache.json.get("news-bank"))));
+    const ticker = new Ticker(this, trumpQuotes([]));
+    this.ticker = ticker;
+    void fetchQuotes().then((quotes) => ticker.extend(quotes));
     this.banner = new Banner(this, this.floor);
     this.verdict = new Verdict(this, this.floor);
     this.exits = new Exits({

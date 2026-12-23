@@ -43,6 +43,19 @@ export function readBank(json: unknown): Array<NewsItem> {
   return parse(array(newsSchema), json);
 }
 
+let arriving: Promise<Array<string>> | null = null;
+
+/** Fetches the ticker's lines once, behind the game: they are a megabyte that nobody should wait for. Without them it runs the classics. */
+export function fetchQuotes(): Promise<Array<string>> {
+  arriving ??= fetch("content/news-bank.json")
+    .then(async (response) => trumpQuotes(readBank(await response.json())))
+    .catch(() => {
+      arriving = null;
+      return trumpQuotes([]);
+    });
+  return arriving;
+}
+
 /** Marks where a quote was cut. Null when the entry does not say which end is missing. */
 export function quoted(item: Extract<NewsItem, { type: "quote" }>): string | null {
   const { text, excerpt, cut } = item;
