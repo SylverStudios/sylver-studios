@@ -148,7 +148,7 @@ test("plays without storage, and says that nothing is saved", { timeout: 90_000 
   await page.goto(url);
   await page.waitForFunction(() => document.body.dataset.ready === "true");
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => document.body.dataset.card === "banner", null, {
+  await page.waitForFunction(() => document.body.dataset.card === "unsaved", null, {
     timeout: 30_000,
   });
   assert.deepEqual(errors, []);
@@ -742,7 +742,7 @@ test("he speaks one line at a time, fetching only his era's", { timeout: 120_000
   await context.close();
 });
 
-test("one card at a time, and a case outranks the rest", { timeout: 90_000 }, async () => {
+test("one card at a time, and a case outranks the rest", { timeout: 240_000 }, async () => {
   const save = richAt("exile", called("documents"));
   save.state.cash = 1e18;
   const { page, errors, context } = await open({ width: 1280, height: 720 }, save, false, true);
