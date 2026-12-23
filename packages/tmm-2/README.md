@@ -8,12 +8,19 @@ pnpm test          # economy, saves and formatting
 pnpm test:browser  # plays the built game in Chromium (set CHROMIUM_BIN)
 ```
 
-Keys: Space clicks, `M` mints, `F` hires Fred Trump or takes another loan, `R` does the same for Roy Cohn, `1` buys a tenement. Hold a button to keep buying, and hold FIRE to fire someone.
+Keys: Space clicks, `M` mints, `1` buys a tenement, and `F`, `R`, `B` and `L` hire Fred Trump, Roy Cohn, John Barron and Louise Sunshine or take them up a level. Hold a button to keep buying. Hold FIRE to fire someone loyal; once they turn, one press does it. Hover over a label, or tap it on a phone, to have it explained.
 
 ## Where things live
 
 - `src/economy` is the whole game with no Phaser in it. State is plain data and every action returns a new state, or `null` when the check bounces. Timed or permanent multipliers go in `state.effects`; a new property goes in `balance.ts`, and the compiler lists what else it needs.
-- `src/economy/cabinet.ts` lists the people you can hire. Adding one is a row there and a sheet at `public/art/person-<id>.png` with nine 72px frames: standing, four doing their job, four being fired. A new kind of job also needs a line in `rates`. Firing someone pays half of what they alone earned you since they were hired, and triples their next asking price.
+- `src/economy/cabinet.ts` lists the people you can hire and every number in the rules below. Adding one is a row there and a sheet at `public/art/person-<id>.png` with nine 72px frames: standing, four doing their job, four being fired. How they turn, how they flip and their named levels (`deeds`) are real events, so each carries its source. A new kind of job also needs a line in `rates`.
+  - There are fewer seats than people. `state.seats` says who is in office.
+  - Loyalty lasts `shelfLife` seconds of play. Then they turn: their buff becomes a cost for `SWEAT_SECONDS`, and firing them pays everything they earned you since they were hired. Firing them earlier pays a quarter.
+  - Leave them to sweat and they flip, which costs that same amount, up to half your cash.
+  - Whoever leaves keeps their level and stays away for a while, longer after a flip.
+  - None of this moves while the game is closed, asleep or behind a letter (`watching` in `advance`).
+- `src/economy/player.ts` is a simulated player. Its test fails if the first run gets much faster or slower, or if firing people on time stops being worth it.
+- `src/content/tips.ts` writes every tooltip from the current state, and `src/ui/tips.ts` shows them. A new label needs a `TipSpot` with its bounds and its text. Anything pressable under a label must ask `tips.claims(pointer)` first, so that a tap for an explanation does nothing else.
 - `state.gilded` lists the states that have turned gold; `gildedShare` in `src/economy/territory.ts` reaches 1 at fifty.
 - `src/session.ts` connects the economy to the clock and `localStorage`.
 - `src/scenes/game.ts` turns actions into spectacle. The effects are in `src/juice`, the pieces of the screen in `src/ui`.

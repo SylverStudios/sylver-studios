@@ -49,7 +49,31 @@ const lip: Draw = (ctx) => {
   box(ctx, "#8a5310", [0, 4, 32, 2], [6, 2, 1, 2], [22, 2, 1, 2]);
 };
 
+/** A bead of sweat. */
+const sweat: Draw = (ctx) => {
+  box(ctx, "#2a5a9a", [1, 0, 2, 1], [0, 2, 4, 3], [1, 5, 2, 1], [1, 1, 2, 1]);
+  box(ctx, "#9fe4ff", [1, 1, 2, 4]);
+  box(ctx, "#ffffff", [1, 2, 1, 2]);
+};
+
+/** Press microphones, for someone who has decided to talk. */
+const mics: Draw = (ctx) => {
+  for (const [x, y, colour] of [
+    [3, 5, "#c4141f"],
+    [15, 1, "#2a5a9a"],
+    [27, 4, "#e8a724"],
+  ] as const) {
+    box(ctx, INK, [x, y, 9, 11], [x + 2, y + 11, 5, 24 - y]);
+    box(ctx, "#8d8d99", [x + 1, y + 1, 7, 5]);
+    box(ctx, "#d9d9e2", [x + 2, y + 1, 2, 4], [x + 5, y + 2, 1, 2]);
+    box(ctx, colour, [x + 1, y + 6, 7, 4]);
+    box(ctx, "#5a5a66", [x + 3, y + 11, 3, 24 - y]);
+  }
+};
+
 const DRAWN = {
+  sweat: { width: 4, height: 6, frames: 1, draw: sweat },
+  mics: { width: 39, height: 28, frames: 1, draw: mics },
   button: { width: 24, height: 24, frames: 3, draw: button },
   toggles: { width: 16, height: 16, frames: 4, draw: toggles },
   lip: { width: 32, height: 7, frames: 1, draw: lip },

@@ -22,6 +22,7 @@ export const DEPTH = {
   flash: 60,
   banner: 70,
   ejected: 75,
+  tip: 78,
   overlay: 80,
 };
 

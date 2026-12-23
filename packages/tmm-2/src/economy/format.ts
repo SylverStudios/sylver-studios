@@ -27,11 +27,27 @@ export function shortMoney(value: number): string {
   return money(value);
 }
 
+/** For amounts that climb while you watch: always two decimals, until cents stop mattering. */
+export function steadyMoney(value: number): string {
+  return value < 1000 ? money(value) : shortMoney(value);
+}
+
 /** Income per second, with the tenths of a cent that the first loans earn. */
 export function rate(perSecond: number): string {
-  const digits = perSecond > 0 && perSecond < 0.1 ? 3 : 2;
-  const amount = perSecond < 1 ? `$${Number(perSecond.toFixed(digits))}` : shortMoney(perSecond);
+  const small = perSecond < 0.1 ? Number(perSecond.toFixed(3)) : perSecond.toFixed(2);
+  const amount = perSecond < 1 ? `$${small}` : shortMoney(perSecond);
   return `${amount}/SEC`;
+}
+
+/** A multiplier, as in "X1.5". */
+export function factor(times: number): string {
+  return `X${Number(times.toFixed(2))}`;
+}
+
+/** Time left, as in "1:05". */
+export function clock(seconds: number): string {
+  const whole = Math.ceil(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
 export function duration(seconds: number): string {

@@ -9,11 +9,17 @@ const landlord = {
   cash: 12.34,
   lifetimeEarned: 50,
   mintTier: 3,
-  cabinet: { "roy-cohn": { level: 1, earned: 9, firings: 2 } },
+  cabinet: { "roy-cohn": { level: 1, earned: 9, served: 30, away: 0 } },
+  seats: [null, "roy-cohn"],
   gilded: ["New York", "Ohio"],
   properties: { tenement: { owned: 100, revenue: 7 } },
   effects: [{ id: "chapter-11", target: "all", multiplier: 1, secondsLeft: null } as const],
 };
+
+const load = (state: {
+  cabinet: Record<string, { level: number }>;
+  seats: Array<string> | string;
+}) => deserialize(JSON.stringify({ version: 2, state }))?.state.seats;
 
 describe("saving", () => {
   it("round-trips a game", () => {
@@ -35,8 +41,17 @@ describe("saving", () => {
       ...createGame(),
       mintTier: 9,
       gilded: ["Ohio"],
-      cabinet: { "fred-trump": { level: 2, earned: 0, firings: 0 } },
+      cabinet: { "fred-trump": { level: 2, earned: 0, served: 0, away: 0 } },
+      seats: ["fred-trump", null],
     });
+  });
+
+  it("only seats people who exist, are hired and are not already sitting", () => {
+    const seats = ["fred-trump", "fred-trump", "roy-cohn"];
+    const cabinet = { "fred-trump": { level: 1 } };
+    expect(load({ cabinet, seats })).toEqual(["fred-trump", null]);
+    expect(load({ cabinet, seats: ["nobody"] })).toEqual([null, null]);
+    expect(load({ cabinet, seats: "junk" })).toEqual(["fred-trump", null]);
   });
 });
 
@@ -64,11 +79,12 @@ describe("formatting", () => {
       "$9.99T",
     ]);
     expect([0.05, 1, 8.99, 3799.99].map(shortMoney)).toEqual(["$0.05", "$1", "$8.99", "$3,799"]);
-    expect([0, 0.0025, 0.03, 0.25, 12.5].map(rate)).toEqual([
+    expect([0, 0.0025, 0.03, 0.25, 0.9, 12.5].map(rate)).toEqual([
       "$0/SEC",
       "$0.003/SEC",
       "$0.03/SEC",
       "$0.25/SEC",
+      "$0.90/SEC",
       "$12.50/SEC",
     ]);
     expect([42, 600, 3700].map(duration)).toEqual(["42 seconds", "10 min", "1 hr 1 min"]);

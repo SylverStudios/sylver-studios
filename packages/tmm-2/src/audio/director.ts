@@ -11,6 +11,8 @@ export const SOUNDS = [
   "hire",
   "raise",
   "fired",
+  "turn",
+  "flip",
   "mint-upgrade",
   "buy-property",
   "build-thud",

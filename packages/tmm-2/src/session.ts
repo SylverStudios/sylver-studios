@@ -14,7 +14,9 @@ import type { OfflineReport } from "./economy/save.ts";
 
 const SAVE_KEY = "tmm2.save";
 const AUTOSAVE_MS = 5000;
-/** A gap this long between ticks means the tab slept, so it is reported as time away. */
+/** A gap this long between ticks means the tab slept, so nobody turns or flips in it. */
+const ASLEEP_MS = 2000;
+/** One this long is worth reporting as time away. */
 const AWAY_MS = 60_000;
 
 /** Holds the running game: turns wall-clock time into income and keeps the save fresh. */
@@ -36,7 +38,8 @@ export class Session {
     return report;
   }
 
-  tick(): OfflineReport | null {
+  /** While nobody is watching, nobody turns or flips. */
+  tick(watching: boolean): OfflineReport | null {
     const now = Date.now();
     const since = this.lastTick;
     this.lastTick = now;
@@ -46,7 +49,10 @@ export class Session {
       this.save();
       return report;
     }
-    this.state = advance(this.state, (now - since) / 1000);
+    this.state =
+      watching && now - since < ASLEEP_MS
+        ? advance(this.state, (now - since) / 1000)
+        : catchUp(this.state, since, now).state;
     if (now - this.lastSave > AUTOSAVE_MS) {
       this.save();
     }
@@ -66,8 +72,8 @@ export class Session {
     this.state = click(this.state);
   }
 
-  hire(id: string): boolean {
-    return this.commit(hire(this.state, id));
+  hire(id: string, seat: number): boolean {
+    return this.commit(hire(this.state, id, seat));
   }
 
   fire(id: string): boolean {
