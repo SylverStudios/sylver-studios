@@ -1,20 +1,17 @@
 import { PEOPLE } from "./cabinet.ts";
 import {
   advance,
-  buyProperty,
   canAfford,
   click,
+  closeEra,
   createGame,
   fire,
-  hire,
-  nextDenomination,
-  personPrice,
-  propertyPrice,
+  purchases,
   rates,
   standing,
-  upgradeMint,
 } from "./economy.ts";
 import type { GameState } from "./economy.ts";
+import { openMechanics } from "./mechanics.ts";
 
 interface Habits {
   clicksPerSecond: number;
@@ -27,7 +24,12 @@ interface Habits {
 const STEP = 0.5;
 const SMALL = 1e-9;
 
-/** A simulated player who always buys whatever pays for itself soonest. Used to check pacing. */
+const isPerson = (id: string): boolean => PEOPLE.some((person) => person.id === id);
+
+/**
+ * A simulated player who always buys whatever pays for itself soonest, and moves on to the next era
+ * as soon as it can be paid for. Used to check pacing.
+ */
 export function* play({ clicksPerSecond, firesAfter, hires }: Habits): Generator<{
   seconds: number;
   state: GameState;
@@ -36,7 +38,7 @@ export function* play({ clicksPerSecond, firesAfter, hires }: Habits): Generator
     const { perClick, perSecond } = rates(state);
     return perClick * clicksPerSecond + perSecond;
   };
-  const staff = PEOPLE.filter(({ id }) => hires?.includes(id) ?? true);
+  const wants = (id: string): boolean => !hires || hires.includes(id) || !isPerson(id);
   let state = createGame();
   let clicks = 0;
   const sweating = new Map<string, number>();
@@ -53,25 +55,22 @@ export function* play({ clicksPerSecond, firesAfter, hires }: Habits): Generator
         state = fire(state, id) ?? state;
       }
     }
+    state = openMechanics(state).reduce(
+      (current, mechanic) => mechanic.autoplay?.(current) ?? current,
+      state,
+    );
+    state = closeEra(state) ?? state;
     for (;;) {
       const current = { ...state, cash: Infinity };
       const now = income(state);
-      const options = [
-        { price: nextDenomination(state)?.price ?? Infinity, buy: upgradeMint },
-        {
-          price: propertyPrice(state, "tenement"),
-          buy: (from: GameState) => buyProperty(from, "tenement"),
-        },
-        ...staff.map(({ id }) => ({
-          price: personPrice(state, id),
-          buy: (from: GameState) => hire(from, id),
-        })),
-      ].map(({ price, buy }) => {
-        const after = buy(current);
-        const gain = after ? income(after) - now : 0;
-        const wait = Math.max(0, price - state.cash) / Math.max(now, SMALL);
-        return { price, buy, payback: gain > 0 ? price / gain + wait : Infinity };
-      });
+      const options = purchases(state)
+        .filter(({ id }) => wants(id))
+        .map(({ price, buy }) => {
+          const after = buy(current);
+          const gain = after ? income(after) - now : 0;
+          const wait = Math.max(0, price - state.cash) / Math.max(now, SMALL);
+          return { price, buy, payback: gain > 0 ? price / gain + wait : Infinity };
+        });
       const best = options.reduce((a, b) => (b.payback < a.payback ? b : a));
       if (best.payback === Infinity || !canAfford(state, best.price)) {
         break;

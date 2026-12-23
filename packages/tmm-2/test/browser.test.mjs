@@ -194,12 +194,68 @@ test("tapping a label on a phone explains it and buys nothing", { timeout: 90_00
   const { page, errors, context } = await open({ width: 390, height: 760 }, save, true);
   await page.touchscreen.tap(195, 380);
   await page.waitForTimeout(500);
-  await page.touchscreen.tap(270, 107);
+  await page.touchscreen.tap(270, 121);
   await page.waitForTimeout(500);
   assert.equal((await savedState(page)).mintTier, 0, "CLICK PAYS is a label");
-  await page.touchscreen.tap(270, 85);
+  await page.touchscreen.tap(270, 95);
   await page.waitForTimeout(500);
   assert.equal((await savedState(page)).mintTier, 1, "the price is still the button");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a signature purchase starts the next era", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await open(
+    { width: 1280, height: 720 },
+    { version: 3, savedAt: Date.now(), state: { cash: 1e6, seconds: 500 } },
+  );
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(200);
+  await page.mouse.click(1110, 345);
+  const { era, eraStarts, cash } = await until(page, (state) => state.era === "casinos");
+  assert.equal(era, "casinos");
+  assert.ok(eraStarts[1] >= 500, `noted when: ${eraStarts[1]}`);
+  assert.ok(cash < 1e6, "it cost something");
+  await page.waitForTimeout(1500);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("settings stay put, and a save can be carried over by hand", { timeout: 90_000 }, async () => {
+  const { page, errors, context } = await open(
+    { width: 1280, height: 720 },
+    { version: 3, savedAt: Date.now(), state: { cash: 5, era: "casinos" } },
+  );
+  const settings = () => page.evaluate(() => JSON.parse(localStorage.getItem("tmm2.settings")));
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  await page.mouse.click(184, 650);
+  await page.waitForTimeout(500);
+  await page.mouse.click(408, 160);
+  await page.mouse.click(976, 328);
+  await page.waitForTimeout(300);
+  assert.equal((await settings()).music, 0);
+  assert.equal((await settings()).shake, false);
+
+  await page.mouse.click(640, 456);
+  const code = await page.locator(".save-box textarea").inputValue();
+  assert.equal(JSON.parse(Buffer.from(code, "base64").toString()).state.era, "casinos");
+  await page.locator(".save-box textarea").fill("very legal, very cool");
+  await page.locator(".save-box button", { hasText: "Load" }).click();
+  assert.match(await page.locator(".save-box output").innerText(), /not a save/);
+
+  const other = { version: 3, savedAt: Date.now(), state: { cash: 777, era: "exile" } };
+  const packed = Buffer.from(JSON.stringify(other)).toString("base64");
+  await page.locator(".save-box textarea").fill(packed);
+  await page.locator(".save-box button", { hasText: "Load" }).click();
+  await page.waitForTimeout(1500);
+  const { cash, era } = await savedState(page);
+  assert.deepEqual([cash, era], [777, "exile"]);
+  assert.equal((await settings()).music, 0);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  await page.keyboard.press("Space");
+  assert.equal((await savedState(page)).clicks, 1, "the game plays on after loading");
   assert.deepEqual(errors, []);
   await context.close();
 });

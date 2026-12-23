@@ -18,17 +18,30 @@ import {
   standing,
 } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
+import { era } from "../economy/eras.ts";
 import { duration, money, rate, shortMoney } from "../economy/format.ts";
 import type { OfflineReport } from "../economy/save.ts";
 import { DEPTH, Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { layout } from "../layout.ts";
+import { SettingsStore } from "../settings.ts";
+import { showRegions } from "../stage/region-guide.ts";
+import type { Stage } from "../stage/stage.ts";
+import { Views } from "../stage/views.ts";
 import { Session } from "../session.ts";
 import { Banner } from "../ui/banner.ts";
-import { ShopButton } from "../ui/button.ts";
+import type { ShopButton } from "../ui/button.ts";
 import { Cabinet } from "../ui/cabinet.ts";
 import { CashReadout } from "../ui/cash.ts";
+import { Dock } from "../ui/dock.ts";
+import type { DockButton } from "../ui/dock.ts";
+import { EraBar } from "../ui/era-bar.ts";
 import { Letter } from "../ui/letter.ts";
+import { Overlays } from "../ui/overlays.ts";
+import type { OverlayId } from "../ui/overlays.ts";
+import { openSaveBox } from "../ui/save-box.ts";
+import { settingsPage } from "../ui/settings-page.ts";
+import { Shop } from "../ui/shop.ts";
 import { Ticker } from "../ui/ticker.ts";
 import { Tips } from "../ui/tips.ts";
 import { Trump } from "../ui/trump.ts";
@@ -54,6 +67,7 @@ type Milestone = readonly [title: string, note: string];
 
 export class GameScene extends Phaser.Scene {
   private readonly session = new Session();
+  private readonly settings = new SettingsStore();
   private audio!: AudioDirector;
   private juice!: Juice;
   private backdrop!: Phaser.GameObjects.TileSprite;
@@ -66,11 +80,11 @@ export class GameScene extends Phaser.Scene {
   private letter!: Letter;
   private tips!: Tips;
   private mintButton!: ShopButton;
-  private tenementButton!: ShopButton;
-  private sealed!: Phaser.GameObjects.BitmapText;
-  private logo!: Phaser.GameObjects.Image;
-  private soundToggle!: Phaser.GameObjects.Image;
-  private musicToggle!: Phaser.GameObjects.Image;
+  private shop!: Shop;
+  private dock!: Dock;
+  private eraBar!: EraBar;
+  private overlays!: Overlays;
+  private views!: Views;
   private sinceClick = 0;
   private rentMs = 0;
   private started = false;
@@ -83,16 +97,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   preload(): void {
+    if (this.textures.exists("room")) {
+      return;
+    }
     preloadArt(this);
     this.load.json("news-bank", "content/news-bank.json");
     AudioDirector.preload(this);
   }
 
   create(): void {
+    this.started = false;
+    this.firing = false;
     drawInterface(this);
     const offline = this.session.load();
-    this.audio = new AudioDirector(this);
-    this.juice = new Juice(this);
+    this.audio = new AudioDirector(this, this.settings.now);
+    this.juice = new Juice(this, this.settings.now);
     this.juice.onLand = () => {
       this.cash.hit();
       this.audio.play("coin-land", 0.22, 0.95 + this.trump.excitement * 0.4);
@@ -126,21 +145,76 @@ export class GameScene extends Phaser.Scene {
     this.ticker = new Ticker(this, trumpQuotes(readBank(this.cache.json.get("news-bank"))));
     this.banner = new Banner(this);
     this.letter = new Letter(this);
+    this.eraBar = new EraBar(this, this.tips, this.session.state);
+    this.overlays = new Overlays(this, this.audio);
+    this.overlays.fill(
+      "settings",
+      settingsPage(this, this.audio, this.settings, () => this.moveSave()),
+    );
     this.createButtons();
+    this.createDock();
+    this.views = new Views(this.stage());
+    this.views.open();
+    this.audio.follow(this.session.state.era);
     this.place();
-    this.scale.on(Phaser.Scale.Events.RESIZE, () => this.place());
     this.bindKeys();
-    const save = (): void => this.session.save();
-    this.game.events.on(Phaser.Core.Events.HIDDEN, save);
-    window.addEventListener("pagehide", save);
+    this.listen();
     this.greet(offline);
     document.body.dataset.ready = "true";
   }
 
+  /** Listens to the window for as long as this scene runs. */
+  private listen(): void {
+    const save = (): void => this.session.save();
+    const place = (): void => this.place();
+    this.scale.on(Phaser.Scale.Events.RESIZE, place);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, save);
+    window.addEventListener("pagehide", save);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, place);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, save);
+      window.removeEventListener("pagehide", save);
+      this.sound.removeAll();
+    });
+  }
+
+  private stage(): Stage {
+    const { session, cash } = this;
+    return {
+      scene: this,
+      audio: this.audio,
+      juice: this.juice,
+      banner: this.banner,
+      tips: this.tips,
+      shop: this.shop,
+      overlays: this.overlays,
+      map: this.map,
+      trump: this.trump,
+      settings: this.settings.now,
+      get state() {
+        return session.state;
+      },
+      get till() {
+        return cash.point;
+      },
+      act: (change) => session.act(change),
+      restart: () => {
+        session.restart();
+        this.scene.restart();
+      },
+    };
+  }
+
+  /** Whether a card is covering the game. Nobody turns or flips behind one. */
+  private get covered(): boolean {
+    return !this.started || this.letter.open || this.overlays.open;
+  }
+
   update(_time: number, delta: number): void {
     const before = this.session.state;
-    const away = this.session.tick(this.started && !this.letter.open);
+    const away = this.session.tick(!this.covered);
     if (away && this.started && !this.letter.open) {
+      this.overlays.close();
       this.showOffline(away);
     }
     const { state } = this.session;
@@ -149,17 +223,19 @@ export class GameScene extends Phaser.Scene {
     this.juice.update(delta);
     this.cash.update(delta, state.cash, income.perSecond);
     this.audio.update(delta, this.sinceClick > IDLE_MS);
-    this.refreshButtons();
-    this.tips.enabled = this.started && !this.letter.open;
+    this.cabinet.show(state);
+    this.eraBar.show(state);
+    this.shop.refresh(state);
+    this.overlays.update(delta);
+    this.tips.enabled = !this.covered;
     this.tips.update(delta);
     this.noticeTraitors(before);
+    this.views.update(delta, before);
     if (this.juice.frozen) {
       return;
     }
     this.trump.update(delta);
-    for (const button of [this.mintButton, this.tenementButton]) {
-      button.update(delta);
-    }
+    this.shop.update(delta);
     this.ticker.update(delta);
     if (!this.started) {
       return;
@@ -219,57 +295,118 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createButtons(): void {
-    this.mintButton = new ShopButton(this, this.audio, this.tips, {
+    this.shop = new Shop(this, this.audio, this.tips, this.session.state);
+    this.mintButton = this.shop.add({
+      tab: "build",
+      order: 0,
       icon: "mint",
       smallIcon: "mint-small",
       key: "M",
       buy: () => this.upgradeMint(),
+      face: (state) => {
+        const next = nextDenomination(state);
+        return {
+          title: next ? `Mint ${next.name}` : "Mint maxed",
+          price: next ? shortMoney(next.price) : "SOLD OUT",
+          detail: next ? `CLICK PAYS ${shortMoney(next.value)}` : "THE FED SAYS STOP",
+          progress: next ? state.cash / next.price : 0,
+          ready: next !== null && canAfford(state, next.price),
+          frame: state.mintTier + (next ? 1 : 0),
+        };
+      },
       tips: {
         detail: () => TIPS.clickPays(this.session.state),
-        owned: () => TIPS.clickPays(this.session.state),
         key: () => TIPS.hotkey("the next bill", "M"),
       },
     });
-    this.tenementButton = new ShopButton(this, this.audio, this.tips, {
+    this.shop.add({
+      tab: "build",
+      order: 20,
       icon: "tenement-shop",
       smallIcon: "tenement",
       key: PROPERTIES.tenement.hotkey,
       buy: () => this.buyTenement(),
+      face: (state) => {
+        const def = PROPERTIES.tenement;
+        const price = propertyPrice(state, "tenement");
+        return {
+          title: def.name,
+          price: shortMoney(price),
+          detail: `+${rate(def.baseIncome)}`,
+          owned: state.properties.tenement.owned,
+          progress: state.cash / price,
+          ready: canAfford(state, price),
+          frame: 0,
+        };
+      },
       tips: {
         detail: () => TIPS.propertyRate(this.session.state),
         owned: () => TIPS.propertyCount(this.session.state),
         key: () => TIPS.hotkey("a tenement", PROPERTIES.tenement.hotkey),
       },
     });
-    this.sealed = this.add
-      .bitmapText(0, 0, "label", "NEXT PROPERTY: CLASSIFIED\nFILED IN THE BATHROOM", 8, 1)
-      .setOrigin(0.5)
-      .setTint(PALETTE.dim)
-      .setDepth(DEPTH.hud);
-    this.logo = this.add.image(0, 0, "logo-small").setOrigin(0.5, 1).setDepth(DEPTH.hud);
-    const toggle = (base: number, isOn: () => boolean, flip: () => void) => {
-      const image = this.add
-        .image(0, 0, "toggles", base + (isOn() ? 0 : 1))
-        .setDepth(DEPTH.hud)
-        .setInteractive({ useHandCursor: true });
-      image.on("pointerdown", () => {
-        flip();
-        image.setFrame(base + (isOn() ? 0 : 1)).setScale(1.4);
-        this.tweens.add({ targets: image, scale: 1, duration: 300, ease: "Back.easeOut" });
-        this.audio.play("ui-press", 0.5);
-      });
-      return image;
-    };
-    this.soundToggle = toggle(
-      0,
-      () => this.audio.soundOn,
-      () => this.audio.toggleSound(),
-    );
-    this.musicToggle = toggle(
-      2,
-      () => this.audio.musicOn,
-      () => this.audio.toggleMusic(),
-    );
+    this.shop.add({
+      tab: "build",
+      order: 90,
+      icon: "seal",
+      smallIcon: "seal",
+      buy: () => this.closeEra(),
+      face: (state) => {
+        const { signature } = era(state.era);
+        return (
+          signature && {
+            title: signature.name,
+            price: shortMoney(signature.price),
+            detail: "NEXT ERA",
+            progress: state.cash / signature.price,
+            ready: canAfford(state, signature.price),
+            frame: 0,
+          }
+        );
+      },
+      tips: { detail: () => TIPS.signature(this.session.state) },
+    });
+  }
+
+  private createDock(): void {
+    const { settings, audio, overlays } = this;
+    const opens = (frame: number, id: OverlayId): DockButton => ({
+      frame,
+      isOn: () => true,
+      press: () => overlays.show(id),
+    });
+    this.dock = new Dock(this, [
+      {
+        frame: 0,
+        isOn: () => settings.now.soundOn,
+        press: () => {
+          settings.flip("soundOn");
+          audio.hush();
+          audio.play("ui-press", 0.5);
+        },
+      },
+      {
+        frame: 2,
+        isOn: () => settings.now.musicOn,
+        press: () => {
+          settings.flip("musicOn");
+          audio.play("ui-press", 0.5);
+        },
+      },
+      opens(4, "achievements"),
+      opens(6, "statistics"),
+      opens(8, "settings"),
+    ]);
+  }
+
+  private moveSave(): void {
+    openSaveBox(this.session.export(), (code) => {
+      if (!this.session.import(code)) {
+        return false;
+      }
+      this.scene.restart();
+      return true;
+    });
   }
 
   private place(): void {
@@ -284,19 +421,14 @@ export class GameScene extends Phaser.Scene {
     this.cabinet.place(spots.cabinet, spots.cabinetFrom);
     this.ticker.place(spots.ticker);
     this.letter.place(width, height);
-    const { shop } = spots;
-    const gap = 3;
-    const roomy = shop.height > 250;
-    const tall = Math.min(62, Math.floor((shop.height - (roomy ? 88 : 0)) / 2) - gap);
-    [this.mintButton, this.tenementButton].forEach((button, i) =>
-      button.place({ x: shop.x, y: shop.y + i * (tall + gap), width: shop.width, height: tall }),
-    );
-    this.sealed
-      .setPosition(shop.x + shop.width / 2, shop.y + 2 * (tall + gap) + 24)
-      .setVisible(roomy);
-    this.logo.setPosition(shop.x + shop.width / 2, shop.y + shop.height - 2).setVisible(roomy);
-    this.soundToggle.setPosition(spots.toggles.x, spots.toggles.y);
-    this.musicToggle.setPosition(spots.toggles.x + 20, spots.toggles.y);
+    this.eraBar.place(spots.era);
+    this.shop.place(spots.tabs, spots.shop);
+    this.dock.place(spots.dock);
+    this.views.place(spots);
+    this.overlays.build();
+    if (new URLSearchParams(location.search).has("regions")) {
+      showRegions(this, spots);
+    }
   }
 
   private bindKeys(): void {
@@ -310,18 +442,22 @@ export class GameScene extends Phaser.Scene {
         }
         return;
       }
+      if (this.overlays.open) {
+        if (event.key === "Escape") {
+          this.overlays.close();
+        }
+        return;
+      }
       const key = event.key.toLowerCase();
       if ((key === " " || key === "enter") && !event.repeat) {
         const { x, y } = this.trump.handPoint;
         this.withdraw(x + (Math.random() - 0.5) * 50, y);
-      } else if (key === "m" && !event.repeat) {
-        this.mintButton.press();
-      } else if (key === PROPERTIES.tenement.hotkey) {
-        this.tenementButton.press(event.repeat);
-      } else {
+      } else if (!this.shop.key(key, event.repeat)) {
         const hire = PEOPLE.find(({ hotkey }) => hotkey === key);
         if (hire) {
           this.cabinet.press(hire.id, event.repeat);
+        } else {
+          this.views.key(key, event.repeat);
         }
       }
     });
@@ -377,7 +513,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private withdraw(x: number, y: number): void {
-    if (this.letter.open) {
+    if (this.letter.open || this.overlays.open) {
       return;
     }
     const { state } = this.session;
@@ -561,6 +697,18 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
+  private closeEra(): boolean {
+    if (!this.session.closeEra()) {
+      return false;
+    }
+    const next = era(this.session.state.era);
+    this.audio.follow(next.id);
+    this.audio.play("mint-upgrade", 0.8);
+    this.audio.play("crowd-cheer", 0.7);
+    this.celebrate([next.name.toUpperCase(), next.years.toUpperCase()]);
+    return true;
+  }
+
   private celebrate(milestone: Milestone | undefined): void {
     if (!milestone) {
       return;
@@ -615,31 +763,6 @@ export class GameScene extends Phaser.Scene {
       tint: PALETTE.green,
       rise: 20,
       ms: 900,
-    });
-  }
-
-  private refreshButtons(): void {
-    const { state } = this.session;
-    const next = nextDenomination(state);
-    this.mintButton.show({
-      title: next ? `Mint ${next.name}` : "Mint maxed",
-      price: next ? shortMoney(next.price) : "SOLD OUT",
-      detail: next ? `CLICK PAYS ${shortMoney(next.value)}` : "THE FED SAYS STOP",
-      progress: next ? state.cash / next.price : 0,
-      ready: next !== null && canAfford(state, next.price),
-      frame: state.mintTier + (next ? 1 : 0),
-    });
-    this.cabinet.show(state);
-    const def = PROPERTIES.tenement;
-    const price = propertyPrice(state, "tenement");
-    this.tenementButton.show({
-      title: def.name,
-      price: shortMoney(price),
-      detail: `+${rate(def.baseIncome)}`,
-      owned: state.properties.tenement.owned,
-      progress: state.cash / price,
-      ready: canAfford(state, price),
-      frame: 0,
     });
   }
 }

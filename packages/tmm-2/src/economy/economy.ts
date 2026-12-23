@@ -11,9 +11,17 @@ import {
   SWEAT_SECONDS,
 } from "./cabinet.ts";
 import type { PersonDef } from "./cabinet.ts";
-import { stateOfBuilding } from "./territory.ts";
+import { era, ERAS, eraIndex, FIRST_ERA } from "./eras.ts";
+import type { EraId } from "./eras.ts";
+import type { Purchase, Slice } from "./mechanic.ts";
+import { emit, mechanics, openMechanics } from "./mechanics.ts";
+import { gild, stateOfBuilding } from "./territory.ts";
 
-export type EffectTarget = "click" | "withdrawal" | "property" | "all" | PropertyId;
+/** Kinds of income. "all" is every kind, including what mechanics earn. */
+export const TARGETS = ["click", "withdrawal", "property", "all"] as const;
+
+/** What a multiplier applies to: a kind of income, one property by id, or one mechanic by id. */
+export type EffectTarget = (typeof TARGETS)[number] | PropertyId | (string & {});
 
 /** A multiplier on some income. Permanent ones have `secondsLeft: null`. */
 export interface Effect {
@@ -55,6 +63,13 @@ export interface GameState {
   /** Names of the states that have turned gold, in order. */
   gilded: ReadonlyArray<string>;
   effects: ReadonlyArray<Effect>;
+  era: EraId;
+  /** Seconds played this run, not counting time away. */
+  seconds: number;
+  /** When each era so far began, in seconds played. */
+  eraStarts: ReadonlyArray<number>;
+  /** Each mechanic's own state by id, read and written through its slot. */
+  mechanics: Readonly<Record<string, Slice>>;
 }
 
 export interface Rates {
@@ -62,6 +77,8 @@ export interface Rates {
   /** What one withdrawal by the Cabinet brings in. Negative once whoever makes it has turned. */
   withdrawal: number;
   properties: Record<PropertyId, number>;
+  /** What each mechanic brings in by itself. */
+  mechanics: Readonly<Record<string, number>>;
   perSecond: number;
 }
 
@@ -76,7 +93,19 @@ export function createGame(): GameState {
     properties: mapProperties(() => ({ owned: 0, revenue: 0 })),
     gilded: [],
     effects: [],
+    era: FIRST_ERA,
+    seconds: 0,
+    eraStarts: [0],
+    mechanics: {},
   };
+}
+
+/** Back to the trust fund, with only what each mechanic keeps. */
+export function restart(state: GameState): GameState {
+  return mechanics().reduce(
+    (fresh, mechanic) => mechanic.slot.put(fresh, mechanic.keep?.(mechanic.slot.of(state)) ?? {}),
+    createGame(),
+  );
 }
 
 /** Lists every property by hand so the compiler points here when a new one is added. */
@@ -111,6 +140,9 @@ export function secondsLeft(state: GameState, id: string): number {
   return Math.max(0, shelfLife + (turned ? SWEAT_SECONDS : 0) - member(state, id).served);
 }
 
+/** Keeps a mechanic that is always about to change from stopping the clock. */
+const SHORTEST_STEP = 0.05;
+
 /** Absorbs the float drift of adding up frames. */
 const DRIFT = 1e-6;
 
@@ -139,10 +171,14 @@ function multiplier(state: GameState, ...targets: Array<EffectTarget>): number {
   const effects = state.effects
     .filter((effect) => applies(effect.target))
     .reduce((product, effect) => product * effect.multiplier, 1);
+  const modifiers = openMechanics(state)
+    .flatMap((mechanic) => mechanic.modifiers?.(state) ?? [])
+    .filter((modifier) => applies(modifier.target))
+    .reduce((product, modifier) => product * modifier.multiplier, effects);
   return PEOPLE.reduce(
     (product, def) =>
       def.job.kind === "boost" && applies(def.job.target) ? product * boost(state, def) : product,
-    effects,
+    modifiers,
   );
 }
 
@@ -159,11 +195,19 @@ export function rates(state: GameState): Rates {
     (def) =>
       state.properties[def.id].owned * def.baseIncome * multiplier(state, "property", def.id),
   );
+  const own = Object.fromEntries(
+    openMechanics(state).flatMap((mechanic) => {
+      const { id } = mechanic.slot;
+      const income = mechanic.income?.(state) ?? 0;
+      return income === 0 ? [] : [[id, income * multiplier(state, id)]];
+    }),
+  );
   return {
     perClick: face * multiplier(state, "click"),
     withdrawal,
     properties,
-    perSecond: Object.values(properties).reduce(
+    mechanics: own,
+    perSecond: [...Object.values(properties), ...Object.values(own)].reduce(
       (sum, income) => sum + income,
       withdrawal / SECONDS_PER_WITHDRAWAL,
     ),
@@ -213,7 +257,7 @@ export function canAfford(state: GameState, price: number): boolean {
   return state.cash + 1e-6 * Math.max(1, price) >= price;
 }
 
-function earn(state: GameState, amount: number): GameState {
+export function earn(state: GameState, amount: number): GameState {
   return {
     ...state,
     cash: Math.max(0, state.cash + amount),
@@ -221,8 +265,17 @@ function earn(state: GameState, amount: number): GameState {
   };
 }
 
-function spend(state: GameState, price: number): GameState | null {
+/** Null when the check bounces. */
+export function spend(state: GameState, price: number): GameState | null {
   return canAfford(state, price) ? { ...state, cash: Math.max(0, state.cash - price) } : null;
+}
+
+/** Starts a multiplier, or starts it over if it is already running. */
+export function addEffect(state: GameState, effect: Effect): GameState {
+  return {
+    ...state,
+    effects: [...state.effects.filter(({ id }) => id !== effect.id), effect],
+  };
 }
 
 /** Notes what each loyal person added to some income. */
@@ -238,7 +291,8 @@ function credit(state: GameState, income: "perSecond" | "perClick", times = 1): 
 
 export function click(state: GameState): GameState {
   const { perClick } = rates(state);
-  return { ...earn(credit(state, "perClick"), perClick), clicks: state.clicks + 1 };
+  const paid = earn(credit(state, "perClick"), perClick);
+  return emit({ ...paid, clicks: state.clicks + 1 }, { type: "click" });
 }
 
 /**
@@ -260,7 +314,10 @@ export function hire(
     return null;
   }
   const promoted = withMember(paid, id, { level: member(paid, id).level + 1 });
-  return seated ? promoted : { ...promoted, seats: paid.seats.with(seat, id) };
+  return emit(seated ? promoted : { ...promoted, seats: paid.seats.with(seat, id) }, {
+    type: "hire",
+    person: id,
+  });
 }
 
 function vacate(state: GameState, id: string, away: number): GameState {
@@ -270,14 +327,17 @@ function vacate(state: GameState, id: string, away: number): GameState {
 /** Empties the seat and pays out. Null when they are not in it. */
 export function fire(state: GameState, id: string): GameState | null {
   return state.seats.includes(id)
-    ? vacate(earn(state, severance(state, id)), id, AWAY_SECONDS.fired)
+    ? emit(vacate(earn(state, severance(state, id)), id, AWAY_SECONDS.fired), {
+        type: "fire",
+        person: id,
+      })
     : null;
 }
 
 export function upgradeMint(state: GameState): GameState | null {
   const next = nextDenomination(state);
   const paid = next && spend(state, next.price);
-  return paid && { ...paid, mintTier: paid.mintTier + 1 };
+  return paid && emit({ ...paid, mintTier: paid.mintTier + 1 }, { type: "mint" });
 }
 
 export function buyProperty(state: GameState, id: PropertyId): GameState | null {
@@ -287,12 +347,43 @@ export function buyProperty(state: GameState, id: PropertyId): GameState | null 
   }
   const property = paid.properties[id];
   const owned = property.owned + 1;
-  const place = stateOfBuilding(owned);
-  return {
-    ...paid,
-    properties: { ...paid.properties, [id]: { ...property, owned } },
-    gilded: paid.gilded.includes(place) ? paid.gilded : [...paid.gilded, place],
-  };
+  const built = { ...paid, properties: { ...paid.properties, [id]: { ...property, owned } } };
+  return emit(gild(built, stateOfBuilding(owned)), { type: "buy", property: id });
+}
+
+/** Buys the era's signature purchase, which starts the next era. */
+export function closeEra(state: GameState): GameState | null {
+  const { signature } = era(state.era);
+  const next = ERAS[eraIndex(state.era) + 1];
+  const paid = signature && next ? spend(state, signature.price) : null;
+  if (!paid || !next) {
+    return null;
+  }
+  return emit(
+    { ...paid, era: next.id, eraStarts: [...paid.eraStarts, paid.seconds] },
+    { type: "era", era: next.id },
+  );
+}
+
+/** Everything for sale, whether or not there is money for it. */
+export function purchases(state: GameState): ReadonlyArray<Purchase> {
+  const mint = nextDenomination(state);
+  const { signature } = era(state.era);
+  return [
+    ...(mint ? [{ id: "mint", price: mint.price, buy: upgradeMint }] : []),
+    ...(signature ? [{ id: "era", price: signature.price, buy: closeEra }] : []),
+    ...Object.values(PROPERTIES).map(({ id }) => ({
+      id,
+      price: propertyPrice(state, id),
+      buy: (from: GameState) => buyProperty(from, id),
+    })),
+    ...PEOPLE.map(({ id }) => ({
+      id,
+      price: personPrice(state, id),
+      buy: (from: GameState) => hire(from, id),
+    })),
+    ...openMechanics(state).flatMap((mechanic) => mechanic.purchases?.(state) ?? []),
+  ];
 }
 
 /** Moves everyone's clock on, and lets anyone who has sweated long enough flip. */
@@ -316,7 +407,7 @@ function serve(state: GameState, seconds: number, watching: boolean): GameState 
 
 function flip(state: GameState, id: string): GameState {
   const cash = state.cash - flipCost(state, id);
-  return vacate({ ...state, cash }, id, AWAY_SECONDS.flipped);
+  return emit(vacate({ ...state, cash }, id, AWAY_SECONDS.flipped), { type: "flip", person: id });
 }
 
 /**
@@ -341,9 +432,12 @@ export function advance(
       left,
       ...current.effects.map((effect) => effect.secondsLeft ?? Infinity),
       ...current.seats.map((id) => (id && watching ? secondsLeft(current, id) : Infinity)),
+      ...openMechanics(current).map((mechanic) =>
+        Math.max(SHORTEST_STEP, mechanic.nextChange?.(current) ?? Infinity),
+      ),
     );
     const income = rates(current);
-    const paid = {
+    const paid: GameState = {
       ...earn(credit(current, "perSecond", span), income.perSecond * span),
       properties: mapProperties((def) => ({
         ...current.properties[def.id],
@@ -355,8 +449,12 @@ export function advance(
           secondsLeft: effect.secondsLeft === null ? null : effect.secondsLeft - span,
         }))
         .filter((effect) => effect.secondsLeft === null || effect.secondsLeft > 0),
+      seconds: current.seconds + (watching ? span : 0),
     };
-    current = serve(paid, span, watching);
+    current = openMechanics(paid).reduce(
+      (aged, mechanic) => mechanic.advance?.(aged, span, watching) ?? aged,
+      serve(paid, span, watching),
+    );
     left -= span;
   }
   return { ...current, seats: current.seats.map((id, i) => waiting[i] ?? id) };

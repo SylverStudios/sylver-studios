@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { OFFLINE_CAP_SECONDS } from "./balance.ts";
 import { createGame } from "./economy.ts";
 import { duration, money, rate, shortMoney } from "./format.ts";
-import { catchUp, deserialize, serialize } from "./save.ts";
+import { catchUp, deserialize, pack, serialize, unpack } from "./save.ts";
 
 const landlord = {
   ...createGame(),
@@ -52,6 +52,36 @@ describe("saving", () => {
     expect(load({ cabinet, seats })).toEqual(["fred-trump", null]);
     expect(load({ cabinet, seats: ["nobody"] })).toEqual([null, null]);
     expect(load({ cabinet, seats: "junk" })).toEqual(["fred-trump", null]);
+  });
+});
+
+const era = (state: string) => deserialize(`{"version":3,"state":${state}}`)?.state;
+
+describe("eras in a save", () => {
+  it("starts an older save in the first era", () => {
+    const loaded = deserialize('{"version":2,"savedAt":5,"state":{"cash":4}}');
+    expect(loaded?.state).toEqual({ ...createGame(), cash: 4 });
+  });
+
+  it("repairs an era that does not exist and starts that do not add up", () => {
+    expect(era('{"era":"prison"}')?.era).toBe("trust-fund-kid");
+    expect(era('{"era":"apprentice","seconds":50,"eraStarts":[9,20,70]}')?.eraStarts).toEqual([
+      0, 20, 50,
+    ]);
+    expect(era('{"era":"casinos","seconds":50}')?.eraStarts).toEqual([0, 50]);
+  });
+});
+
+describe("carrying a save by hand", () => {
+  it("packs it as plain text and unpacks the same thing", () => {
+    const raw = serialize(landlord, 1000);
+    expect(pack(raw)).toMatch(/^[\w+/=]+$/);
+    expect(unpack(` ${pack(raw)}\n`)).toBe(raw);
+  });
+
+  it("refuses anything that is not a save", () => {
+    expect(unpack("covfefe")).toBeNull();
+    expect(unpack(pack('{"version":99}'))).toBeNull();
   });
 });
 

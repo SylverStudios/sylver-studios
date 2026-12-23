@@ -1,0 +1,45 @@
+import type Phaser from "phaser";
+import type { AudioDirector } from "../audio/director.ts";
+import type { GameState } from "../economy/economy.ts";
+import type { Juice, Point } from "../juice/juice.ts";
+import type { Layout } from "../layout.ts";
+import type { Settings } from "../settings.ts";
+import type { Banner } from "../ui/banner.ts";
+import type { Overlays } from "../ui/overlays.ts";
+import type { Shop } from "../ui/shop.ts";
+import type { Tips } from "../ui/tips.ts";
+import type { Trump } from "../ui/trump.ts";
+import type { UsMap } from "../ui/us-map.ts";
+
+/** Everything a mechanic may use on screen. */
+export interface Stage {
+  scene: Phaser.Scene;
+  audio: AudioDirector;
+  juice: Juice;
+  banner: Banner;
+  tips: Tips;
+  shop: Shop;
+  overlays: Overlays;
+  map: UsMap;
+  trump: Trump;
+  settings: Readonly<Settings>;
+  readonly state: GameState;
+  /** Where money lands. */
+  readonly till: Point;
+  /** Changes the game and saves it. False when the change returned null, as a bounced check does. */
+  act: (change: (state: GameState) => GameState | null) => boolean;
+  /** Throws the run away, except for what mechanics keep, and shows the new one. */
+  restart: () => void;
+}
+
+export interface MechanicView {
+  /** Called once at the start and again whenever the window changes size. */
+  place?: (layout: Layout) => void;
+  /** Every frame. `before` is the state one frame ago, so compare it with `stage.state`. */
+  update?: (deltaMs: number, before: GameState) => void;
+  /** A key nobody else wanted. Return true if it was yours. */
+  key?: (key: string, repeat: boolean) => boolean;
+}
+
+/** The default export of a mechanic's `view.ts`. Runs once, when its era begins or the game loads. */
+export type MakeView = (stage: Stage) => MechanicView;
