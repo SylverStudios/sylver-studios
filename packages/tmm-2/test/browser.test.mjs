@@ -155,6 +155,41 @@ test("plays without storage, and says that nothing is saved", { timeout: 90_000 
   await context.close();
 });
 
+test("plays without its sounds or its news", { timeout: 90_000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.route(/click-|whoosh|build-thud|news-bank|music-/, (route) => route.abort());
+  await page.goto(url);
+  await page.waitForFunction(() => document.body.dataset.ready === "true");
+  await page.keyboard.press("Enter");
+  for (let i = 0; i < 5; i++) {
+    await page.keyboard.press("Space");
+  }
+  assert.equal((await savedState(page)).clicks, 5);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test(
+  "says so when it cannot start, and tries again when pressed",
+  { timeout: 90_000 },
+  async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    await page.route(/fonts\//, (route) => route.abort());
+    await page.goto(url);
+    await page.waitForFunction(() =>
+      document.querySelector("#loading p")?.textContent.includes("walked out"),
+    );
+    await page.unroute(/fonts\//);
+    await page.click("#loading");
+    await page.waitForFunction(() => document.body.dataset.ready === "true");
+    await context.close();
+  },
+);
+
 test("a phone earns while away and can tap the shop", { timeout: 90_000 }, async () => {
   const { page, errors, context } = await open(
     { width: 390, height: 760 },
