@@ -611,7 +611,7 @@ export class GameScene extends Phaser.Scene {
     this.letter.place(width, height);
     this.sendOff.place();
     const { x, y, width: chest } = spots.trump;
-    this.verdict.place({ x, y, width: chest, height: spots.dock.y - y - 4 });
+    this.verdict.place({ x, y, width: chest, height: spots.dock.y - y - 4 }, spots.map);
     if (this.curtain.open) {
       this.curtain.place();
     }
