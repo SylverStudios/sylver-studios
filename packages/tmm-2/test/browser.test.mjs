@@ -577,6 +577,28 @@ test(
   },
 );
 
+test(
+  "coming back after hours does not get between him and the bill",
+  { timeout: 90_000 },
+  async () => {
+    const save = richAt("golden-age", {
+      heat: { news: 900 },
+      "golden-age": { won: 1500, seen: true },
+    });
+    const { page, errors, context } = await open({ width: 1280, height: 720 }, save, false, true);
+    await page.keyboard.press("Enter");
+    await stopClock(page);
+    await frames(page, 60);
+    await page.clock.fastForward(3_600_000);
+    await frames(page, 60);
+    await page.keyboard.press("Enter");
+    await frames(page, 4);
+    assert.ok((await savedState(page)).mechanics.bankruptcy.filing, "one press declares it");
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
 test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async () => {
   const save = richAt("casinos", { heat: { news: 900 } });
   const { page, errors, context } = await open({ width: 390, height: 760 }, save, true);
