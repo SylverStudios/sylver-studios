@@ -213,9 +213,11 @@ export class EraMap implements TableMap {
 
   find({ x, y }: Point): Rect | null {
     const front = [...this.sites.values()].toSorted((a, b) => b.image.depth - a.image.depth);
-    const hit = front.find(({ image: { x: across, y: foot, width, height } }) => {
+    const near = front.filter(({ image: { x: across, y: foot, width, height } }) => {
       return x >= across - width / 2 && x <= across + width / 2 && y >= foot - height && y <= foot;
     });
+    // What can be seen there comes before the empty corner of a picture in front of it.
+    const hit = near.find(({ image }) => this.painted(image, x, y)) ?? near[0];
     this.found = hit
       ? {
           thing: hit.thing,
@@ -228,6 +230,16 @@ export class EraMap implements TableMap {
         }
       : null;
     return this.found?.area ?? null;
+  }
+
+  private painted(
+    { x, y, width, height, texture }: Phaser.GameObjects.Image,
+    across: number,
+    down: number,
+  ) {
+    const left = Math.floor(across - (x - width / 2));
+    const top = Math.floor(down - (y - height));
+    return (this.scene.textures.getPixelAlpha(left, top, texture.key) ?? 0) > 0;
   }
 
   collect(): { at: Point } | null {

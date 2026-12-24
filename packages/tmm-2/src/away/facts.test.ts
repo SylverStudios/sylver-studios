@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { PNG } from "pngjs";
 import { describe, expect, it } from "vite-plus/test";
 import { DILEMMAS, outcomeFor } from "./dilemmas.ts";
 import { isThing, THINGS, thingOf } from "./facts.ts";
@@ -28,6 +29,30 @@ describe("everything he had", () => {
     expect(new Set(THINGS.map(({ id }) => id)).size).toBe(THINGS.length);
     const keys = THINGS.flatMap(({ art }) => [onMap(art), inShop(art).icon, upClose(art)]);
     keys.forEach((key) => expect(existsSync(picture(key)), key).toBe(true));
+  });
+
+  it("can all be seen on a finished map", () => {
+    for (const era of ["trust-fund-kid", "casinos"]) {
+      const shown = new Map<string, string>();
+      const painted = THINGS.filter((each) => each.era === era)
+        .toSorted((a, b) => a.at.y - b.at.y)
+        .map(({ id, art, at }) => {
+          const { width, height, data } = PNG.sync.read(readFileSync(picture(onMap(art))));
+          let count = 0;
+          for (let i = 0; i < width * height; i++) {
+            if (data[i * 4 + 3]! > 0) {
+              const x = at.x - Math.floor(width / 2) + (i % width);
+              shown.set(`${x},${at.y - height + Math.floor(i / width)}`, id);
+              count++;
+            }
+          }
+          return { id, count };
+        });
+      const seen = [...shown.values()];
+      for (const { id, count } of painted) {
+        expect(seen.filter((each) => each === id).length / count, id).toBeGreaterThan(0.4);
+      }
+    }
   });
 
   it("takes longer to build what costs more", () => {

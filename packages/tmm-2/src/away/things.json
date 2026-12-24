@@ -118,8 +118,8 @@
     "claimants": ["irs-park-briar"],
     "art": "sunnyside-towers",
     "at": {
-      "x": 213,
-      "y": 74
+      "x": 215,
+      "y": 81
     },
     "lights": ["QN02"]
   },
@@ -225,7 +225,7 @@
     "claimants": ["justice-department"],
     "art": "rail-yards",
     "at": {
-      "x": 145,
+      "x": 163,
       "y": 78
     },
     "lights": ["MN04", "MN07"]
@@ -261,7 +261,7 @@
     "claimants": ["new-york-state"],
     "art": "convention-center",
     "at": {
-      "x": 142,
+      "x": 121,
       "y": 106
     },
     "lights": []
@@ -459,8 +459,8 @@
     "claimants": ["taj-bondholders"],
     "art": "worlds-fair",
     "at": {
-      "x": 233,
-      "y": 147
+      "x": 229,
+      "y": 155
     },
     "lights": []
   },
@@ -585,7 +585,7 @@
     "art": "wollman-rink",
     "at": {
       "x": 187,
-      "y": 83
+      "y": 74
     },
     "lights": ["New York"]
   },
@@ -710,8 +710,8 @@
     "claimants": ["paving-stones"],
     "art": "tour-de-trump",
     "at": {
-      "x": 190,
-      "y": 93
+      "x": 212,
+      "y": 75
     },
     "lights": ["Pennsylvania", "Maryland", "Virginia", "Delaware", "race"]
   },

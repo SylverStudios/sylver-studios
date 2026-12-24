@@ -16,9 +16,9 @@ import { Showing } from "./showing.ts";
 import { aboutOf, oddsOf } from "./words.ts";
 
 /** How wide a card may be beside the map, depending on where the thing stands, and on a phone. */
-const WIDE = { least: 226, beside: 284, above: 300 };
-/** How much of the thing a card must leave in sight: most of it, or all of it. */
-const CLEAR = { least: 10, all: 24 };
+const WIDE = { least: 220, beside: 284, above: 300 };
+/** How far from the middle of the thing a card stays, so that the thing and the mark on it can be seen. */
+const CLEAR = 20;
 const LAST_PAGE_MS = 2600;
 
 type OnTable = NonNullable<ReturnType<typeof onTheTable>>;
@@ -114,14 +114,14 @@ const view: MakeView = (stage) => {
       return;
     }
     const at = stage.map.locate(thingOf(thing).at);
-    const room = across - 4 - at.x - CLEAR.least;
+    const room = across - 4 - at.x - CLEAR;
     const beside = room >= WIDE.least;
-    const width = Math.min(WIDE.beside, beside ? room : at.x - CLEAR.all - 4);
+    const width = Math.min(WIDE.beside, beside ? room : at.x - CLEAR - 4);
     card.place({
       width,
       tallest: foot - 6,
       middle: (height) => ({
-        x: Math.round(beside ? across - 4 - width / 2 : at.x - CLEAR.all - width / 2),
+        x: Math.round(beside ? across - 4 - width / 2 : at.x - CLEAR - width / 2),
         y: Math.round(Math.max(height / 2 + 5, foot / 2)),
       }),
     });
