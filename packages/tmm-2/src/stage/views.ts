@@ -27,6 +27,7 @@ export class Views {
       }
       const view = make(this.stage);
       this.shown.set(slot.id, view);
+      view.dress?.(this.stage.look);
       if (this.layout) {
         view.place?.(this.layout);
       }
@@ -37,6 +38,12 @@ export class Views {
     this.layout = layout;
     for (const view of this.shown.values()) {
       view.place?.(layout);
+    }
+  }
+
+  dress(): void {
+    for (const view of this.shown.values()) {
+      view.dress?.(this.stage.look);
     }
   }
 

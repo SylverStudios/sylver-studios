@@ -28,6 +28,7 @@ import {
   standing,
   statesBonus,
   strengthAt,
+  visited,
   worth,
   yieldOf,
 } from "../economy/economy.ts";
@@ -183,6 +184,28 @@ export const TIPS = {
     const next = nextUpgrade(state, id);
     const fact = FACTS[id].upgrades[next?.step ?? 0]!;
     return { title: `${fact.name}, ${fact.date.slice(0, 4)}`, body: fact.text };
+  },
+
+  /** A building on the map. */
+  building: (state: GameState, id: PropertyId): Tip => {
+    const { name } = PROPERTIES[id];
+    const { owned, revenue } = state.properties[id];
+    return {
+      title: owned === 1 ? name : `${name} x${owned}`,
+      body: `${owned === 1 ? "It earns" : "Together they earn"} ${perSecond(yieldOf(state, id) * owned)}, and ${owned === 1 ? "has" : "have"} made you ${money(revenue)}.`,
+    };
+  },
+
+  /** A state on the map. */
+  ground: (state: GameState, name: string): Tip => {
+    const sites = visited(state).filter(({ site }) => site.state === name);
+    const what = [...new Set(sites.map(({ site }) => site.name))].join(", ");
+    return {
+      title: name,
+      body: state.gilded.includes(name)
+        ? `Gold${what ? `: ${what}` : ""}.`
+        : "Not gold yet. That takes something of yours that was really there.",
+    };
   },
 
   gilded: (state: GameState): Tip => ({

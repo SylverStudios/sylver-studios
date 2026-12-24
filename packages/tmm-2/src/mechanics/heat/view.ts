@@ -380,6 +380,8 @@ const view: MakeView = (stage) => {
   }
 
   return {
+    dress: (id) => meter.dress(id),
+
     place(layout) {
       screen = { width: scene.scale.width, height: layout.ticker.y };
       meter.place(layout.heat);

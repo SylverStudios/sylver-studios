@@ -2,6 +2,18 @@ import type Phaser from "phaser";
 import { PROPERTIES } from "../economy/balance.ts";
 import { ERAS } from "../economy/eras.ts";
 import { roomKey, shopArt, upgradeArt } from "./art.ts";
+import {
+  CARD_CORNER,
+  cardKey,
+  cashKey,
+  counterKey,
+  dockKey,
+  lipKey,
+  look,
+  LOOK_IDS,
+  stockKey,
+} from "./looks.ts";
+import type { Look, Metal, Stuff } from "./looks.ts";
 
 type Draw = (ctx: CanvasRenderingContext2D, frame: number) => void;
 
@@ -13,23 +25,6 @@ function box(ctx: CanvasRenderingContext2D, colour: string, ...rects: Array<Arra
     ctx.fillRect(x, y, w, h);
   }
 }
-
-/** Thin gold rims for marble buttons: ready, hovered, too expensive. The middle stays clear. */
-const RIMS = [
-  ["#fff3b0", "#e8b43a", "#8a5310"],
-  ["#ffffff", "#ffd75e", "#a8690f"],
-  ["#c9b9a0", "#9a8668", "#5a4a40"],
-];
-const button: Draw = (ctx, frame) => {
-  const [light, gold, dark] = RIMS[frame]!;
-  box(ctx, INK, [0, 0, 24, 24]);
-  box(ctx, gold!, [1, 1, 22, 21]);
-  box(ctx, light!, [1, 1, 22, 1], [1, 1, 1, 20]);
-  box(ctx, dark!, [1, 20, 22, 3], [22, 2, 1, 20]);
-  box(ctx, dark!, [3, 3, 18, 17]);
-  ctx.clearRect(4, 4, 16, 15);
-  box(ctx, light!, [4, 18, 16, 1]);
-};
 
 /** Sound, music, achievements, statistics and settings, each followed by itself switched off. */
 const DOCK: ReadonlyArray<Array<Array<number>>> = [
@@ -72,9 +67,9 @@ const DOCK: ReadonlyArray<Array<Array<number>>> = [
     [11, 11, 2, 2],
   ],
 ];
-const dock: Draw = (ctx, frame) => {
+const dock = (ctx: CanvasRenderingContext2D, frame: number, lit: string): void => {
   const off = frame % 2 === 1;
-  const plate = off ? "#6b4a4a" : "#ffd54a";
+  const plate = off ? "#6b4a4a" : lit;
   const icon = Math.floor(frame / 2);
   box(ctx, INK, [0, 0, 16, 16]);
   box(ctx, plate, [1, 1, 14, 14]);
@@ -117,12 +112,12 @@ const seal: Draw = (ctx) => {
   box(ctx, "#fff3b0", [12, 6, 4, 1], [9, 9, 2, 3]);
 };
 
-/** A tileable gold lip and shadow that sits on the marble of the Cabinet counter. */
-const lip: Draw = (ctx) => {
+/** A tileable lip and shadow that sits on the counter of the Cabinet. */
+const lip = (ctx: CanvasRenderingContext2D, { light, middle, dark }: Metal): void => {
   box(ctx, INK, [0, 0, 32, 1], [0, 6, 32, 1]);
-  box(ctx, "#fff3b0", [0, 1, 32, 1]);
-  box(ctx, "#e8b43a", [0, 2, 32, 2]);
-  box(ctx, "#8a5310", [0, 4, 32, 2], [6, 2, 1, 2], [22, 2, 1, 2]);
+  box(ctx, light, [0, 1, 32, 1]);
+  box(ctx, middle, [0, 2, 32, 2]);
+  box(ctx, dark, [0, 4, 32, 2], [6, 2, 1, 2], [22, 2, 1, 2]);
 };
 
 /** A bead of sweat. */
@@ -147,13 +142,179 @@ const mics: Draw = (ctx) => {
   }
 };
 
+/** Gilt leaves in the corners of a card. */
+const LEAVES = [
+  [0, 0, 9, 2],
+  [0, 0, 2, 9],
+  [3, 3, 5, 1],
+  [3, 3, 1, 5],
+  [8, 2, 2, 2],
+  [2, 8, 2, 2],
+  [5, 5, 2, 2],
+];
+
+/**
+ * The rim of a card, with a coloured band along its foot: ready, pointed at, too expensive. The
+ * middle stays clear for what it is made of.
+ */
+function card(ctx: CanvasRenderingContext2D, frame: number, { card: made }: Look): void {
+  const { rim, thick, band, scrolls } = made;
+  const size = CARD_CORNER * 2 + 4;
+  const { light, middle, dark } =
+    frame === 2 ? { light: "#c9b9a0", middle: "#9a8668", dark: "#5a4a40" } : rim;
+  const edge = (inset: number, top: string, foot: string): void => {
+    const long = size - inset * 2;
+    box(ctx, top, [inset, inset, long, 1], [inset, inset, 1, long]);
+    const far = size - 1 - inset;
+    box(ctx, foot, [inset, far, long, 1], [far, inset, 1, long]);
+  };
+  box(ctx, frame === 2 ? "#7a6a5c" : band, [thick + 1, size - thick - 4, size - thick * 2 - 2, 3]);
+  if (thick === 0) {
+    edge(0, middle, dark);
+  } else {
+    edge(0, INK, INK);
+    for (let i = 1; i <= thick; i++) {
+      const [first, last] = [i === 1, i === thick];
+      edge(i, first ? light : last ? dark : middle, first ? dark : last ? light : middle);
+    }
+  }
+  if (frame === 1) {
+    edge(Math.min(1, thick), "#ffffff", "#ffffff");
+  }
+  if (scrolls) {
+    for (const [across, down] of [
+      [1, 1],
+      [-1, 1],
+      [1, -1],
+      [-1, -1],
+    ] as const) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, frame * size, 0);
+      ctx.translate(across < 0 ? size : 0, down < 0 ? size : 0);
+      ctx.scale(across, down);
+      box(ctx, dark, ...LEAVES.map(([x = 0, y = 0, w = 0, h = 0]) => [x + 3, y + 3, w, h]));
+      box(ctx, light, ...LEAVES.map(([x = 0, y = 0, w = 0, h = 0]) => [x + 2, y + 2, w, h]));
+      ctx.restore();
+    }
+  }
+}
+
+/** The same scatter every time. */
+function scatter(count: number, put: (random: () => number) => void): void {
+  let dice = 7;
+  const random = (): number => {
+    dice = (dice * 16_807) % 2_147_483_647;
+    return (dice % 65_536) / 65_536;
+  };
+  for (let i = 0; i < count; i++) {
+    put(random);
+  }
+}
+
+/** Paints a tile of what something is made of. */
+function fill(ctx: CanvasRenderingContext2D, stuff: Stuff, marble: CanvasImageSource): void {
+  const { width, height } = ctx.canvas;
+  const flecks = (colours: ReadonlyArray<string>, share: number, longest: number): void =>
+    scatter(width * height * share, (random) => {
+      const colour = colours[Math.floor(random() * colours.length)]!;
+      const long = 1 + Math.floor(random() * longest);
+      box(ctx, colour, [Math.floor(random() * width), Math.floor(random() * height), long, 1]);
+    });
+  switch (stuff.kind) {
+    case "paper":
+      box(ctx, stuff.base, [0, 0, width, height]);
+      flecks(stuff.flecks, 0.05, 2);
+      break;
+    case "stripes":
+      box(ctx, stuff.base, [0, 0, width, height]);
+      for (let x = 2; x < width; x += 10) {
+        box(ctx, stuff.stripe, [x, 0, 4, height]);
+      }
+      break;
+    case "wood":
+      box(ctx, stuff.base, [0, 0, width, height]);
+      for (let y = 0; y < height; y++) {
+        const grain = Math.sin(y * 1.3) + Math.sin(y * 0.37 + 2);
+        if (Math.abs(grain) > 1) {
+          box(ctx, grain > 0 ? stuff.dark : stuff.light, [0, y, width, 1]);
+        }
+      }
+      flecks([stuff.dark, stuff.light], 0.012, 14);
+      break;
+    case "marble":
+      ctx.drawImage(marble, 0, 0);
+      ctx.globalAlpha = stuff.share;
+      box(ctx, stuff.veil, [0, 0, width, height]);
+      ctx.globalAlpha = 1;
+  }
+}
+
+/** The big number in another ink. The font keeps its shape. */
+function reprint(scene: Phaser.Scene, key: string, ramp: ReadonlyArray<string>): void {
+  const source = scene.textures.get("cash").getSourceImage();
+  const fonts = scene.cache.bitmapFont;
+  if (!("nodeName" in source) || fonts.exists(key)) {
+    return;
+  }
+  const texture = scene.textures.createCanvas(key, source.width, source.height)!;
+  const { context } = texture;
+  context.drawImage(source, 0, 0);
+  const print = context.getImageData(0, 0, source.width, source.height);
+  const inks = ramp.map((ink) => [1, 3, 5].map((at) => Number.parseInt(ink.slice(at, at + 2), 16)));
+  for (let i = 0; i < print.data.length; i += 4) {
+    const [red = 0, green = 0, blue = 0] = print.data.subarray(i, i + 3);
+    const light = (red * 0.3 + green * 0.59 + blue * 0.11) / 256;
+    print.data.set(inks[Math.floor(light * inks.length)]!, i);
+  }
+  context.putImageData(print, 0, 0);
+  texture.refresh();
+  fonts.add(key, { ...fonts.get("cash"), texture: key });
+}
+
+/** The panels of each era, plain at first and gaudier every time. */
+export function drawLooks(scene: Phaser.Scene): void {
+  const marble = scene.textures.get("marble").getSourceImage();
+  if (!("nodeName" in marble)) {
+    return;
+  }
+  const sheet = (key: string, width: number, height: number, frames: number, draw: Draw): void => {
+    if (scene.textures.exists(key)) {
+      return;
+    }
+    const texture = scene.textures.createCanvas(key, width * frames, height)!;
+    for (let frame = 0; frame < frames; frame++) {
+      texture.context.save();
+      texture.context.translate(frame * width, 0);
+      draw(texture.context, frame);
+      texture.context.restore();
+      if (frames > 1) {
+        texture.add(frame, 0, frame * width, 0, width, height);
+      }
+    }
+    texture.refresh();
+  };
+  const side = CARD_CORNER * 2 + 4;
+  for (const id of LOOK_IDS) {
+    const made = look(id);
+    const tile = (stuff: Stuff): [number, number] =>
+      stuff.kind === "marble" ? [marble.width, marble.height] : [160, 120];
+    sheet(stockKey(id), ...tile(made.card.stock), 1, (ctx) => fill(ctx, made.card.stock, marble));
+    sheet(counterKey(id), ...tile(made.counter.stuff), 1, (ctx) =>
+      fill(ctx, made.counter.stuff, marble),
+    );
+    sheet(cardKey(id), side, side, 3, (ctx, frame) => card(ctx, frame, made));
+    sheet(lipKey(id), 32, 7, 1, (ctx) => lip(ctx, made.counter.lip));
+    sheet(dockKey(id), 16, 16, 10, (ctx, frame) => dock(ctx, frame, made.dock));
+    if (made.cash) {
+      reprint(scene, cashKey(id), made.cash);
+    }
+  }
+}
+
 const DRAWN = {
   sweat: { width: 4, height: 6, frames: 1, draw: sweat },
   mics: { width: 39, height: 28, frames: 1, draw: mics },
-  button: { width: 24, height: 24, frames: 3, draw: button },
-  dock: { width: 16, height: 16, frames: 10, draw: dock },
   seal: { width: 42, height: 44, frames: 1, draw: seal },
-  lip: { width: 32, height: 7, frames: 1, draw: lip },
 };
 
 /** Small interface pieces that have to meet the pixel grid exactly, so they are drawn in code. */

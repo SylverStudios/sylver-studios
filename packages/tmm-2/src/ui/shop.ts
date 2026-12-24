@@ -1,5 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
+import { look, LOOK_IDS } from "../art/looks.ts";
+import type { LookId } from "../art/looks.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import { TIPS } from "../content/tips.ts";
 import type { GameState } from "../economy/economy.ts";
@@ -45,7 +47,7 @@ interface Shelved {
 }
 
 const GAP = 3;
-const ROW = { least: 49, most: 58 };
+const ROW = { least: 49, most: 54 };
 /** Where there is little room, a shorter button beats another page to turn. */
 const CROWDED = { below: 200, least: 34 };
 const PAGER = 16;
@@ -75,7 +77,8 @@ export class Shop {
   private perPage = 1;
   private state: GameState;
   private shelfKey = "";
-  private stone = "marble";
+  private look: LookId = LOOK_IDS[0]!;
+  private stone: string | undefined;
 
   constructor(scene: Phaser.Scene, audio: AudioDirector, tips: Tips, state: GameState) {
     this.scene = scene;
@@ -140,18 +143,22 @@ export class Shop {
   add(item: ShopItem): ShopButton {
     const button = new ShopButton(this.scene, this.audio, this.tips, item);
     button.setVisible(false);
+    button.dress(this.look, this.stone);
     this.items.push({ item, button, onShelf: false });
     this.items.sort((a, b) => a.item.order - b.item.order);
     this.shelfKey = "";
     return button;
   }
 
-  /** Changes what every button is made of. */
-  dress(stone: string): void {
-    if (stone !== this.stone) {
+  /** Changes what every button is made of, and optionally what is in the middle of it. */
+  dress(id: LookId, stone?: string): void {
+    if (stone !== this.stone || id !== this.look) {
+      this.look = id;
       this.stone = stone;
-      this.items.forEach(({ button }) => button.dress(stone));
+      this.items.forEach(({ button }) => button.dress(id, stone));
     }
+    this.pager.setTint(look(id).plate.text);
+    this.turners.forEach(({ arrow }) => arrow.setTint(look(id).plate.text));
   }
 
   place(tabs: Rect, shop: Rect): void {
@@ -198,12 +205,15 @@ export class Shop {
         }
       }
     }
+    const { tab: colours, plate: signs } = look(this.look);
     for (const { id, plate, label, pip } of this.tabs) {
       const open = this.unlocked(TABS.find((tab) => tab.id === id)!.opens);
       const current = id === this.open;
-      plate.setFillStyle(current ? PALETTE.crimson : PALETTE.velvet, open ? 1 : 0.6);
+      plate
+        .setFillStyle(current ? colours.open : colours.fill, open ? 1 : 0.6)
+        .setStrokeStyle(1, signs.trim);
       label
-        .setTint(current ? 0xff_ff_ff : open ? PALETTE.gold : PALETTE.dim)
+        .setTint(current ? 0xff_ff_ff : open ? colours.text : signs.dim)
         .setAlpha(open ? 1 : 0.45);
       pip.setVisible(!current && open && shelves.has(id));
     }

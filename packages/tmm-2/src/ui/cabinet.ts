@@ -1,5 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE, PERSON_FRAMES, personSheet } from "../art/art.ts";
+import { counterKey, lipKey, look, LOOK_IDS } from "../art/looks.ts";
+import type { LookId } from "../art/looks.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import { saving, TIPS } from "../content/tips.ts";
 import { PEOPLE, person, SECONDS_PER_WITHDRAWAL, sweatFor } from "../economy/cabinet.ts";
@@ -133,6 +135,7 @@ export class Cabinet {
   private top = 0;
   private spot: { rect: Rect; from: number } | null = null;
   private told: number;
+  private printed = look(LOOK_IDS[0]!).counter;
   private time = 0;
 
   constructor(
@@ -148,10 +151,13 @@ export class Cabinet {
     this.state = state;
     this.actions = actions;
     this.counter = scene.add
-      .tileSprite(0, 0, 10, COUNTER, "marble")
+      .tileSprite(0, 0, 10, COUNTER, counterKey(LOOK_IDS[0]!))
       .setOrigin(0)
       .setDepth(DEPTH.counter);
-    this.lip = scene.add.tileSprite(0, 0, 10, 7, "lip").setOrigin(0).setDepth(DEPTH.counter);
+    this.lip = scene.add
+      .tileSprite(0, 0, 10, 7, lipKey(LOOK_IDS[0]!))
+      .setOrigin(0)
+      .setDepth(DEPTH.counter);
     this.sign = scene.add
       .rectangle(0, 0, 10, 12, PALETTE.gold)
       .setStrokeStyle(1, PALETTE.ink)
@@ -165,6 +171,16 @@ export class Cabinet {
     this.seats = state.seats.map((_, i) => this.createSeat(i));
     this.told = tidings.of(state).told?.n ?? 0;
     tips.add({ bounds: () => boundsOf(this.signText), tip: () => TIPS.seats(this.state) });
+  }
+
+  /** Changes the counter, and the colours of what is printed on it. */
+  dress(id: LookId): void {
+    const { counter, plate } = look(id);
+    this.printed = counter;
+    this.counter.setTexture(counterKey(id));
+    this.lip.setTexture(lipKey(id));
+    this.sign.setFillStyle(plate.fill).setStrokeStyle(1, plate.trim);
+    this.signText.setTint(plate.text);
   }
 
   place(rect: Rect, from: number): void {
@@ -670,7 +686,7 @@ export class Cabinet {
                 ? "GONE"
                 : "OPEN",
       )
-      .setTint(seated ? PALETTE.brown : PALETTE.crimson);
+      .setTint(seated ? this.printed.ink : this.printed.alarm);
     const words = def.name.split(" ");
     const [initial, last] = [def.name[0], words.at(-1)!];
     const names = [
@@ -680,7 +696,7 @@ export class Cabinet {
       def.first,
       def.first.replace(/^The /, ""),
     ];
-    seat.name.setTint(urgent ? PALETTE.crimson : PALETTE.brown);
+    seat.name.setTint(urgent ? this.printed.alarm : this.printed.ink);
     for (const shorter of urgent ? [until] : names) {
       seat.name.setText(shorter.toUpperCase());
       if (seat.name.width + seat.level.width <= seat.width - (tight ? 8 : 14)) {

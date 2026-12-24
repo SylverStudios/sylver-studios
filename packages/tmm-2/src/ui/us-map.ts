@@ -1,5 +1,7 @@
 import type Phaser from "phaser";
-import { FRAME, PALETTE } from "../art/art.ts";
+import { PALETTE } from "../art/art.ts";
+import { look } from "../art/looks.ts";
+import type { LookId } from "../art/looks.ts";
 import { PINS } from "../content/sites.ts";
 import type { Site } from "../content/sites.ts";
 import mapData from "../content/us-map.json";
@@ -11,6 +13,7 @@ import { gildedShare } from "../economy/territory.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Juice, Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
+import { lay, lift, middleOf, TABLE } from "./tilt.ts";
 import { boundsOf } from "./tips.ts";
 
 const { width: W, height: H, states: STATE_NAMES } = mapData;
@@ -22,6 +25,10 @@ interface Pin {
   count: Phaser.GameObjects.BitmapText;
 }
 
+/** What the picture of the land has to hold: the states, and the edge of the board they are cut from. */
+const EDGE = 3;
+const BOARD = { width: TABLE.land.front, height: TABLE.land.tall + EDGE };
+
 /** A pin further than this from the place it stands for gets a line to it. */
 const NEAR = 12;
 
@@ -31,17 +38,34 @@ const channels = (hex: string): [number, number, number] => [
   Number.parseInt(hex.slice(5, 7), 16),
 ];
 
-/** The country, repainted in gold one state at a time as you buy it up. */
+/** Something on the map, and where it is on the screen: a building or a state. */
+type Found = ({ building: PropertyId } | { state: string }) & { area: Rect };
+
+/** The colour this far along a ramp of them, from 0 to 1. */
+function shade(ramp: ReadonlyArray<ReadonlyArray<number>>, share: number): Array<number> {
+  const step = Math.min(ramp.length - 1.001, Math.max(0, share) * (ramp.length - 1));
+  const low = ramp[Math.floor(step)]!;
+  const high = ramp[Math.floor(step) + 1]!;
+  return low.map((channel, c) => channel + (high[c]! - channel) * (step % 1));
+}
+
+const GILDING = PALETTE.gilding.map(channels);
+const GILDED_BORDER = channels(PALETTE.gildedBorder);
+
+/** The country, as it lies on the table in the room, repainted in gold one state at a time as you buy it up. */
 export class UsMap {
   private readonly scene: Phaser.Scene;
-  private readonly sea: Phaser.GameObjects.Rectangle;
-  private readonly frame: Phaser.GameObjects.NineSlice;
-  private readonly eagle: Phaser.GameObjects.Image;
   private readonly image: Phaser.GameObjects.Image;
+  private readonly sign: Phaser.GameObjects.Rectangle;
   private readonly title: Phaser.GameObjects.BitmapText;
   private readonly states: Uint8ClampedArray;
   private readonly land: Uint8ClampedArray;
-  private readonly texture: Phaser.Textures.CanvasTexture;
+  /** The flat map, for whoever takes it off the table. */
+  private readonly flat: Phaser.Textures.CanvasTexture;
+  private readonly board: Phaser.Textures.CanvasTexture;
+  /** Which state is under each pixel of the board, and how light its ground is. */
+  private readonly ids = new Uint8Array(BOARD.width * BOARD.height);
+  private readonly light = new Float32Array(BOARD.width * BOARD.height);
   private readonly pins = new Map<PropertyId, Pin>();
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly stamps = new Map<string, { image: Phaser.GameObjects.Image; at: Point }>();
@@ -49,49 +73,70 @@ export class UsMap {
   private gilded = new Set<number>();
   private known: ReadonlyArray<string> = [];
   private readonly glints: Array<Phaser.GameObjects.Rectangle> = [];
+  /** The middle of the land's far edge, on the screen. */
   private origin: Point = { x: 0, y: 0 };
+  private dressed: LookId;
+  private found: Found | null = null;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene, id: LookId) {
     this.scene = scene;
-    this.sea = scene.add.rectangle(0, 0, 10, 10, PALETTE.sea).setOrigin(0).setDepth(DEPTH.panel);
-    this.frame = scene.add
-      .nineslice(0, 0, "frame", 0, 100, 100, FRAME.corner, FRAME.corner, FRAME.corner, FRAME.corner)
-      .setOrigin(0)
-      .setDepth(DEPTH.frame);
-    this.eagle = scene.add.image(0, 0, "eagle").setOrigin(0.5, 1).setDepth(DEPTH.frame);
+    this.dressed = id;
     this.states = this.pixels("us-states");
     this.land = this.pixels("us-land");
-    scene.textures.remove("us-map");
-    this.texture = scene.textures.createCanvas("us-map", W, H)!;
-    this.image = scene.add.image(0, 0, "us-map").setOrigin(0).setDepth(DEPTH.map);
+    const canvas = (key: string, width: number, height: number) => {
+      scene.textures.remove(key);
+      return scene.textures.createCanvas(key, width, height)!;
+    };
+    this.flat = canvas("us-map", W, H);
+    this.board = canvas("us-board", BOARD.width, BOARD.height);
+    this.survey();
+    this.image = scene.add.image(0, 0, "us-board").setOrigin(0.5, 0).setDepth(DEPTH.map);
     this.marks = scene.add.graphics().setDepth(DEPTH.map + 0.5);
-    this.title = scene.add.bitmapText(0, 0, "label", "").setOrigin(0.5, 0).setDepth(DEPTH.hud);
-    this.paint();
+    this.sign = scene.add.rectangle(0, 0, 10, 13).setDepth(DEPTH.map + 0.6);
+    this.title = scene.add
+      .bitmapText(0, 0, "label", "")
+      .setOrigin(0.5)
+      .setDepth(DEPTH.map + 0.7);
+    this.dress(id);
   }
 
   get titleBounds(): Rect | null {
     return boundsOf(this.title);
   }
 
+  /** Changes the colours of whatever is not gold yet, and the sign. */
+  dress(id: LookId): void {
+    this.dressed = id;
+    const { fill, trim, text } = look(id).plate;
+    this.sign.setFillStyle(fill).setStrokeStyle(1, trim);
+    this.title.setTint(text);
+    this.paint();
+  }
+
+  /** What was last found under a finger or the mouse. */
+  get pointed(): Found | null {
+    return this.found;
+  }
+
+  /** Finds the building at a point on the screen, or else the state, or the nearest within reach. */
+  find({ x, y }: Point, reach: number): Rect | null {
+    this.found = this.building(x, y) ?? this.ground(x, y, reach);
+    return this.found?.area ?? null;
+  }
+
   place(rect: Rect): void {
-    this.frame.setPosition(rect.x, rect.y).setSize(rect.width, rect.height);
-    const { width, height } = this.scene.scale;
-    this.eagle
-      .setVisible(width >= height)
-      .setPosition(Math.round(rect.x + rect.width / 2), rect.y + FRAME.border + 3);
-    this.sea.setPosition(rect.x + 6, rect.y + 6).setSize(rect.width - 12, rect.height - 12);
-    this.origin = {
-      x: Math.round(rect.x + (rect.width - W) / 2),
-      y: Math.round(rect.y + (rect.height - H) / 2),
-    };
-    this.image.setPosition(this.origin.x, this.origin.y);
-    this.title.setPosition(rect.x + rect.width * 0.55, rect.y + rect.height - FRAME.border - 11);
+    this.origin = middleOf(rect);
+    const { x, y } = this.origin;
+    this.image.setPosition(x, y);
+    this.sign.setPosition(x, y - 10);
+    this.title.setPosition(x, y - 10);
     for (const pin of this.pins.values()) {
       this.scene.tweens.killTweensOf(pin.image);
       this.settle(pin);
     }
     for (const { image, at } of this.stamps.values()) {
-      image.setPosition(this.origin.x + at.x, this.origin.y + at.y);
+      const spot = this.locate(at);
+      image.setPosition(spot.x, spot.y);
     }
     this.mark();
   }
@@ -104,6 +149,7 @@ export class UsMap {
       this.known = state.gilded;
       this.gilded = new Set(state.gilded.map((name) => STATE_NAMES.indexOf(name) + 1));
       this.title.setText(`AMERICA: ${Math.floor(gildedShare(state.gilded) * 100)}% GILDED`);
+      this.sign.setSize(this.title.width + 12, 13).setOrigin(0.5);
       this.paint();
       if (!restoring) {
         fresh.forEach((name) => this.glint(name));
@@ -180,13 +226,14 @@ export class UsMap {
         .setOrigin(0.5, 1)
         .setDepth(DEPTH.pins + point.y / 1000);
     this.stamps.set(id, { image, at: point });
-    image.setPosition(this.origin.x + point.x, this.origin.y + point.y);
-    return { x: image.x, y: image.y };
+    const spot = this.locate(point);
+    image.setPosition(spot.x, spot.y);
+    return spot;
   }
 
   /** Where a point in map pixels, or the middle of a state, is on screen. */
   locate(at: Point | string): Point {
-    const { x, y } = typeof at === "string" ? this.middle(at) : at;
+    const { x, y } = lay(typeof at === "string" ? this.middle(at) : at);
     return { x: this.origin.x + x, y: this.origin.y + y };
   }
 
@@ -217,7 +264,7 @@ export class UsMap {
   }
 
   private spot(id: PropertyId): Point {
-    return { x: this.origin.x + PINS[id].x, y: this.origin.y + PINS[id].y };
+    return this.locate(PINS[id]);
   }
 
   private tally(id: PropertyId, owned: number): Pin {
@@ -252,13 +299,19 @@ export class UsMap {
     count.setPosition(spot.x, spot.y + 1);
   }
 
-  /** A red dot wherever he has been, and a line to the picture if that had to stand somewhere else. */
+  /**
+   * What the buildings throw on the table, a red dot wherever he has been, and a line to the picture
+   * if that had to stand somewhere else.
+   */
   private mark(): void {
-    this.marks.clear();
+    this.marks.clear().fillStyle(0, 0.35);
+    for (const { id, image } of this.pins.values()) {
+      const { x, y } = this.spot(id);
+      this.marks.fillEllipse(x + 3, y - 1, image.width, 7);
+    }
     const lined = new Set<PropertyId>();
     for (const { id, site } of this.marked) {
-      const x = this.origin.x + site.x;
-      const y = this.origin.y + site.y;
+      const { x, y } = this.locate(site);
       const far = Math.hypot(PINS[id].x - site.x, PINS[id].y - 6 - site.y) > NEAR;
       if (far && !lined.has(id) && id !== "rally") {
         const to = this.spot(id);
@@ -272,16 +325,13 @@ export class UsMap {
 
   /** Sparks over a state as it turns. */
   private glint(name: string): void {
-    const { x, y } = this.middle(name);
+    const { x, y } = this.locate(name);
     for (let i = 0; i < 10; i++) {
       const spark =
         this.glints.pop() ??
         this.scene.add.rectangle(0, 0, 2, 2, 0xff_f6_c8).setDepth(DEPTH.pins + 0.8);
       const angle = (i / 10) * Math.PI * 2;
-      spark
-        .setPosition(this.origin.x + x, this.origin.y + y)
-        .setAlpha(1)
-        .setVisible(true);
+      spark.setPosition(x, y).setAlpha(1).setVisible(true);
       this.scene.tweens.add({
         targets: spark,
         x: spark.x + Math.cos(angle) * 22,
@@ -311,11 +361,112 @@ export class UsMap {
     return context.getImageData(0, 0, W, H).data;
   }
 
-  /** Keeps the painted terrain, and turns its light and shade into gold where states are owned. */
+  /** The building in front at a point on the screen. Only its own pixels count. */
+  private building(x: number, y: number): Found | null {
+    const inFront = [...this.pins.values()].toSorted((a, b) => b.image.depth - a.image.depth);
+    for (const { id, image } of inFront) {
+      const { width, height } = image;
+      const area = { x: image.x - width / 2, y: image.y - height, width, height };
+      const [across, down] = [Math.floor(x - area.x), Math.floor(y - area.y)];
+      const inside = across >= 0 && down >= 0 && across < width && down < height;
+      if (inside && this.scene.textures.getPixelAlpha(across, down, id)) {
+        return { building: id, area };
+      }
+    }
+    return null;
+  }
+
+  /** The state at a point on the screen, or the nearest this many pixels away. */
+  private ground(x: number, y: number, reach: number): Found | null {
+    const column = Math.floor(x - this.origin.x + BOARD.width / 2);
+    const row = Math.floor(y - this.origin.y);
+    let [nearest, least] = [0, Infinity];
+    for (let down = -reach; down <= reach; down++) {
+      for (let across = -reach; across <= reach; across++) {
+        const [u, v] = [column + across, row + down];
+        const id = u >= 0 && u < BOARD.width ? this.ids[v * BOARD.width + u] : 0;
+        const far = Math.hypot(across, down);
+        if (id && far < least) {
+          [nearest, least] = [id, far];
+        }
+      }
+    }
+    const state = STATE_NAMES[nearest - 1];
+    if (state === undefined) {
+      return null;
+    }
+    const at = this.locate(state);
+    return { state, area: { x: at.x - 4, y: at.y - 4, width: 8, height: 8 } };
+  }
+
+  /** Works out which bit of the flat map each pixel of the board shows. */
+  private survey(): void {
+    const put = (at: number, x: number, y: number): void => {
+      const i = (Math.floor(y) * W + Math.floor(x)) * 4;
+      this.ids[at] = this.states[i]!;
+      const [red = 0, green = 0, blue = 0] = this.land.subarray(i, i + 3);
+      this.light[at] = (red * 0.3 + green * 0.59 + blue * 0.11) / 255;
+    };
+    for (let row = 0; row < TABLE.land.tall; row++) {
+      for (let column = 0; column < BOARD.width; column++) {
+        const { x, y } = lift({ x: column + 0.5 - BOARD.width / 2, y: row + 0.5 });
+        if (x >= 0 && x < W) {
+          put(row * BOARD.width + column, x, y);
+        }
+      }
+    }
+    // One too small to survive the tilt still gets its pixel.
+    STATE_NAMES.forEach((name, i) => {
+      if (!this.ids.includes(i + 1)) {
+        const middle = this.middle(name);
+        const { x, y } = lay(middle);
+        put(y * BOARD.width + x + BOARD.width / 2, middle.x, middle.y);
+        this.ids[y * BOARD.width + x + BOARD.width / 2] = i + 1;
+      }
+    });
+  }
+
   private paint(): void {
-    const gold = PALETTE.gilding.map(channels);
-    const border = channels(PALETTE.gildedBorder);
-    const picture = this.texture.context.createImageData(W, H);
+    this.paintFlat();
+    this.paintBoard();
+  }
+
+  /** The map as it lies on the table, in the colours of the room until a state is gold. */
+  private paintBoard(): void {
+    const { width, height } = BOARD;
+    const { land } = look(this.dressed);
+    const ramp = land.ramp.map(channels);
+    const [border, side] = [channels(land.border), channels(land.side)];
+    const picture = this.board.context.createImageData(width, height);
+    const at = (x: number, y: number): number =>
+      x < 0 || y < 0 || x >= width ? 0 : (this.ids[y * width + x] ?? 0);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const state = at(x, y);
+        const gold = this.gilded.has(state);
+        const light = this.light[y * width + x]!;
+        let colour: ReadonlyArray<number>;
+        if (state === 0) {
+          const above = [1, 2, 3].find((up) => at(x, y - up) !== 0);
+          if (above === undefined) {
+            continue;
+          }
+          colour = above === EDGE ? [0x1a, 0x0c, 0x10] : side;
+        } else if (at(x - 1, y) !== state || at(x, y - 1) !== state) {
+          colour = gold ? GILDED_BORDER : border;
+        } else {
+          colour = gold ? shade(GILDING, 0.3 + light * 0.95) : shade(ramp, 0.1 + light * 1.5);
+        }
+        picture.data.set([...colour, 255], (y * width + x) * 4);
+      }
+    }
+    this.board.context.putImageData(picture, 0, 0);
+    this.board.refresh();
+  }
+
+  /** Keeps the painted terrain, and turns its light and shade into gold where states are owned. */
+  private paintFlat(): void {
+    const picture = this.flat.context.createImageData(W, H);
     picture.data.set(this.land);
     const at = (x: number, y: number): number => this.states[(y * W + x) * 4] ?? 0;
     for (let y = 0; y < H; y++) {
@@ -326,21 +477,15 @@ export class UsMap {
         }
         const i = (y * W + x) * 4;
         if (at(x - 1, y) !== state || at(x, y - 1) !== state) {
-          picture.data.set(border, i);
+          picture.data.set(GILDED_BORDER, i);
           continue;
         }
         const [red, green, blue] = this.land.subarray(i, i + 3);
         const light = (red! * 0.3 + green! * 0.59 + blue! * 0.11) / 255;
-        const step = Math.min(gold.length - 1.001, (0.3 + light * 0.95) * (gold.length - 1));
-        const low = gold[Math.floor(step)]!;
-        const high = gold[Math.floor(step) + 1]!;
-        picture.data.set(
-          low.map((channel, c) => channel + (high[c]! - channel) * (step % 1)),
-          i,
-        );
+        picture.data.set(shade(GILDING, 0.3 + light * 0.95), i);
       }
     }
-    this.texture.context.putImageData(picture, 0, 0);
-    this.texture.refresh();
+    this.flat.context.putImageData(picture, 0, 0);
+    this.flat.refresh();
   }
 }

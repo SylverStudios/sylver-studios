@@ -1,5 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
+import { look, LOOK_IDS } from "../art/looks.ts";
+import type { LookId } from "../art/looks.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 import { Rundown } from "./rundown.ts";
@@ -19,6 +21,7 @@ export class Ticker {
   private lines: Array<Phaser.GameObjects.BitmapText> = [];
   private rect: Rect = { x: 0, y: 0, width: 100, height: 24 };
   private time = 0;
+  private flash = look(LOOK_IDS[0]!).ticker.flag;
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
@@ -49,6 +52,13 @@ export class Ticker {
     });
   }
 
+  dress(id: LookId): void {
+    const { bar, trim, flag } = look(id).ticker;
+    this.bar.setFillStyle(bar);
+    this.trim.setFillStyle(trim);
+    this.flash = flag;
+  }
+
   place(rect: Rect): void {
     this.rect = rect;
     this.bar.setPosition(rect.x, rect.y).setSize(rect.width, rect.height);
@@ -62,7 +72,7 @@ export class Ticker {
 
   update(deltaMs: number): void {
     this.time += deltaMs;
-    this.flag.setFillStyle(this.time % 1200 < 600 ? 0xc4_14_1f : 0xe8_32_3a);
+    this.flag.setFillStyle(this.flash[this.time % 1200 < 600 ? 0 : 1]);
     for (const line of this.lines) {
       line.x -= (SPEED * deltaMs) / 1000;
     }

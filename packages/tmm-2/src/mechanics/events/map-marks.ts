@@ -1,9 +1,8 @@
 import type Phaser from "phaser";
-import mapData from "../../content/us-map.json";
 import type { GameState } from "../../economy/economy.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Juice, Point } from "../../juice/juice.ts";
-import type { Rect } from "../../layout.ts";
+import type { UsMap } from "../../ui/us-map.ts";
 
 /** The middles of two states, in the map's own pixels. */
 const ALABAMA = { x: 183, y: 108 };
@@ -14,15 +13,16 @@ const POINTS = 40;
 /** What he does to the map with a marker, and with a statue. */
 export class MapMarks {
   private readonly scene: Phaser.Scene;
+  private readonly map: UsMap;
   private readonly calm: () => boolean;
   private readonly ink: Phaser.GameObjects.Graphics;
   private readonly pen: Phaser.GameObjects.Image;
-  private origin: Point = { x: 0, y: 0 };
   /** How much of the loop has been drawn, from 0 to 1. */
   private drawn = { share: 1 };
 
-  constructor(scene: Phaser.Scene, calm: () => boolean) {
+  constructor(scene: Phaser.Scene, map: UsMap, calm: () => boolean) {
     this.scene = scene;
+    this.map = map;
     this.calm = calm;
     this.ink = scene.add.graphics().setDepth(DEPTH.pins + 1);
     this.pen = scene.add
@@ -30,13 +30,6 @@ export class MapMarks {
       .setOrigin(0.02, 0.98)
       .setDepth(DEPTH.pins + 1.5)
       .setVisible(false);
-  }
-
-  place({ x, y, width, height }: Rect): void {
-    this.origin = {
-      x: Math.round(x + (width - mapData.width) / 2),
-      y: Math.round(y + (height - mapData.height) / 2),
-    };
   }
 
   draw(from: Point): void {
@@ -63,7 +56,7 @@ export class MapMarks {
 
   /** Light off a new statue. */
   shine(juice: Juice, frame: number): void {
-    const { x, y } = { x: this.origin.x + FLORIDA.x, y: this.origin.y + FLORIDA.y };
+    const { x, y } = this.map.locate(FLORIDA);
     juice.ring(x, y, 60);
     juice.burst(x, y, { frame, count: 16, power: 0.8, spread: 2.4 });
   }
@@ -91,9 +84,9 @@ export class MapMarks {
   private loop(share: number): Point {
     const angle = 0.5 + share * Math.PI * 2.12;
     const wobble = 1 + Math.sin(share * 9) * 0.07 + share * 0.05;
-    return {
-      x: this.origin.x + ALABAMA.x + Math.cos(angle) * 21 * wobble,
-      y: this.origin.y + ALABAMA.y + Math.sin(angle) * 19 * wobble,
-    };
+    return this.map.locate({
+      x: ALABAMA.x + Math.cos(angle) * 21 * wobble,
+      y: ALABAMA.y + Math.sin(angle) * 19 * wobble,
+    });
   }
 }

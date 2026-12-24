@@ -85,7 +85,8 @@ export class Brand {
 
   /** Puts up everything this much gold has earned. Anything new arrives with a bang if `loud`. */
   show(share: number, loud: boolean): void {
-    const { scene, shop, settings, audio } = this.stage;
+    const { stage } = this;
+    const { scene, shop, settings, audio } = stage;
     const before = this.share;
     this.share = share;
     const now = (at: number): boolean => share >= at;
@@ -96,7 +97,7 @@ export class Brand {
       now(BRANDED.wall) ? 0.18 + (0.5 * (share - BRANDED.wall)) / (1 - BRANDED.wall) : 0,
     );
     if (now(BRANDED.buttons)) {
-      shop.dress("golden-age-marble");
+      shop.dress(stage.look, "golden-age-marble");
     }
     if (now(BRANDED.cursor)) {
       this.point();

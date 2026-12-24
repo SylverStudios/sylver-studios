@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import type { Tip } from "../content/tips.ts";
 import { DEPTH } from "../juice/juice.ts";
+import type { Point } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
 
 /** A label that explains itself. Null bounds mean it is not on screen. */
@@ -14,6 +15,11 @@ export interface TipSpot {
   mouseOnly?: boolean;
   /** Pressing it does nothing until it is held, so a finger gets the tip and the press. */
   heldToUse?: boolean;
+  /**
+   * For something with no box, like a country: finds what of it is at a point, or this near. Bounds
+   * are those of the last thing found. It answers after every label, and never under a button.
+   */
+  find?: (point: Point, reach: number) => Rect | null;
   /** It is printed on a card, so it answers even where a card covers the game. */
   onCard?: boolean;
 }
@@ -37,7 +43,10 @@ const SLIP = 14;
 const STAY = { least: 2600, perLetter: 45 };
 
 /** Fingers are bigger than labels. */
-const REACH = { mouse: { x: 3, y: 3, least: 0 }, touch: { x: 5, y: 3, least: 17 } };
+const REACH = {
+  mouse: { x: 3, y: 3, least: 0, find: 1 },
+  touch: { x: 5, y: 3, least: 17, find: 5 },
+};
 const HOVER_MS = 220;
 const PAD = { x: 9, y: 6 };
 const WIDEST = 208;
@@ -94,13 +103,18 @@ export class Tips {
       .setVisible(false);
     scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (!pointer.wasTouch) {
-        this.quiet = true;
-        this.open(null);
+        const spot = this.at(pointer, "mouse");
+        const found = spot?.find ? spot : null;
+        this.quiet = found === null;
+        this.open(found);
         return;
       }
       const taken = this.taken.delete(pointer.id);
+      const last = this.shown?.bounds();
       const spot = taken ? null : this.at(pointer, "touch");
-      this.open(!spot || spot.press || spot === this.shown ? null : spot, true);
+      const next = spot?.bounds();
+      const again = spot === this.shown && last?.x === next?.x && last?.y === next?.y;
+      this.open(!spot || spot.press || again ? null : spot, true);
     });
     scene.input.on("pointerup", ({ id, downTime, upTime }: Phaser.Input.Pointer) => {
       const touch = this.touches.get(id);
@@ -219,16 +233,28 @@ export class Tips {
     }
   }
 
-  private at({ worldX, worldY }: Phaser.Input.Pointer, by: "mouse" | "touch"): TipSpot | null {
+  /** What has no box of its own at a point, unless there is something to press or a card in front. */
+  private under(pointer: Phaser.Input.Pointer, reach: number): TipSpot | null {
+    const { worldX: x, worldY: y } = pointer;
+    const card = this.card();
+    const behind = card && covers(card, { x, y, width: 0, height: 0 });
+    if (behind || this.scene.input.hitTestPointer(pointer).length > 0) {
+      return null;
+    }
+    return this.spots.find((spot) => spot.find?.({ x, y }, reach)) ?? null;
+  }
+
+  private at(pointer: Phaser.Input.Pointer, by: "mouse" | "touch"): TipSpot | null {
     if (!this.enabled) {
       return null;
     }
+    const { worldX, worldY } = pointer;
     const reach = REACH[by];
     const card = this.card();
     let closest: TipSpot | null = null;
     let least = Infinity;
     for (const spot of this.spots) {
-      const area = by === "touch" && spot.mouseOnly ? null : spot.bounds();
+      const area = spot.find || (by === "touch" && spot.mouseOnly) ? null : spot.bounds();
       if (!area || (card && !spot.onCard && covers(card, area))) {
         continue;
       }
@@ -243,7 +269,7 @@ export class Tips {
         least = far;
       }
     }
-    return closest;
+    return closest ?? this.under(pointer, reach.find);
   }
 
   private open(spot: TipSpot | null, pinned = false): void {
@@ -296,7 +322,8 @@ export class Tips {
       return;
     }
     for (const spot of this.spots) {
-      const area = spot.mouseOnly || spot.press || spot.heldToUse ? null : spot.bounds();
+      const plain = !spot.mouseOnly && !spot.press && !spot.heldToUse && !spot.find;
+      const area = plain ? spot.bounds() : null;
       if (!area) {
         continue;
       }

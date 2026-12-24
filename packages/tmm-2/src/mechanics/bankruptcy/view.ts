@@ -1,4 +1,5 @@
 import { PALETTE } from "../../art/art.ts";
+import { look } from "../../art/looks.ts";
 import { reached } from "../../economy/eras.ts";
 import { factor } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
@@ -24,6 +25,7 @@ const view: MakeView = (stage) => {
     .setOrigin(0.5)
     .setTint(PALETTE.gold)
     .setDepth(DEPTH.hud);
+  let colours = look(stage.look).plate;
   let show: Peel | null = null;
   let offered = canDeclare(stage.state);
 
@@ -35,8 +37,8 @@ const view: MakeView = (stage) => {
     }),
   );
   zone
-    .on("pointerover", () => plate.setFillStyle(offered ? PALETTE.crimson : PALETTE.velvet))
-    .on("pointerout", () => plate.setFillStyle(PALETTE.velvet))
+    .on("pointerover", () => plate.setFillStyle(offered ? PALETTE.crimson : colours.fill))
+    .on("pointerout", () => plate.setFillStyle(colours.fill))
     .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (offered && !overlays.open) {
         tips.tap(pointer, () => overlays.show("petition"));
@@ -74,6 +76,11 @@ const view: MakeView = (stage) => {
   };
 
   return {
+    dress(id) {
+      colours = look(id).plate;
+      plate.setFillStyle(colours.fill).setStrokeStyle(1, colours.trim);
+      label.setTint(colours.text);
+    },
     place({ bankruptcy: spot }) {
       const { x, y, width, height } = spot;
       const middle = { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };

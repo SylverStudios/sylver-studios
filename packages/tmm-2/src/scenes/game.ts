@@ -1,12 +1,15 @@
 import Phaser from "phaser";
-import { PALETTE, preloadArt, roomKey, shopArt, upgradeArt } from "../art/art.ts";
-import { composeArt, drawInterface, wallpaper } from "../art/drawn.ts";
+import { PALETTE, preloadArt, shopArt, upgradeArt } from "../art/art.ts";
+import { composeArt, drawInterface, drawLooks } from "../art/drawn.ts";
+import { lookIn } from "../art/looks.ts";
+import type { LookId } from "../art/looks.ts";
 import { AudioDirector } from "../audio/director.ts";
 import { fetchBank, trumpQuotes } from "../content/news.ts";
 import type { NewsItem } from "../content/news.ts";
 import { FACTS, FIRSTS, TENEMENT_MILESTONES, TRANSITIONS } from "../content/story.ts";
 import type { Milestone } from "../content/story.ts";
 import { TIPS } from "../content/tips.ts";
+import type { Tip } from "../content/tips.ts";
 import { nudge } from "../content/guide.ts";
 import type { Nudge } from "../content/guide.ts";
 import { DENOMINATIONS, PROPERTIES } from "../economy/balance.ts";
@@ -31,7 +34,7 @@ import type { GameState } from "../economy/economy.ts";
 import { era, reached } from "../economy/eras.ts";
 import { duration, factor, money, shortMoney, tightMoney, tightRate } from "../economy/format.ts";
 import type { OfflineReport } from "../economy/save.ts";
-import { DEPTH, Juice } from "../juice/juice.ts";
+import { Juice } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { layout } from "../layout.ts";
 import { doneLoading, showProgress } from "../loading.ts";
@@ -56,6 +59,7 @@ import { keysPage } from "../ui/keys-page.ts";
 import { Letter } from "../ui/letter.ts";
 import { Overlays } from "../ui/overlays.ts";
 import type { OverlayId } from "../ui/overlays.ts";
+import { Room } from "../ui/room.ts";
 import { openSaveBox } from "../ui/save-box.ts";
 import { SendOff } from "../ui/send-off.ts";
 import type { Leaver } from "../ui/send-off.ts";
@@ -90,7 +94,8 @@ export class GameScene extends Phaser.Scene {
   private floor!: Floor;
   private audio!: AudioDirector;
   private juice!: Juice;
-  private backdrop!: Phaser.GameObjects.TileSprite;
+  private room!: Room;
+  private look!: LookId;
   private trump!: Trump;
   private cash!: CashReadout;
   private map!: UsMap;
@@ -142,34 +147,38 @@ export class GameScene extends Phaser.Scene {
     this.floor = new Floor();
     drawInterface(this);
     composeArt(this);
+    drawLooks(this);
     const offline = this.session.load();
+    this.look = lookIn(this.session.state.era);
     this.audio = new AudioDirector(this, this.settings.now);
     this.juice = new Juice(this, this.settings.now);
     this.juice.onLand = () => {
       this.cash.hit();
       this.audio.play("coin-land", 0.22, 0.95 + this.trump.excitement * 0.4);
     };
-    this.backdrop = this.add
-      .tileSprite(-20, -20, 10, 10, wallpaper(roomKey(this.session.state.era)))
-      .setOrigin(0)
-      .setDepth(DEPTH.backdrop);
+    this.room = new Room(this, this.session.state.era, this.look);
     this.trump = new Trump(this);
     this.trump.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) =>
       this.withdraw(pointer.worldX, pointer.worldY),
     );
-    this.cash = new CashReadout(this);
+    this.cash = new CashReadout(this, this.look);
     this.juice.keepClear = () => [
       this.cash.bounds,
       layout(this.scale.width, this.scale.height).ticker,
     ];
     this.cash.snap(this.session.state.cash);
-    this.map = new UsMap(this);
+    this.map = new UsMap(this, this.look);
     this.map.restore(this.session.state);
     this.tips = new Tips(this);
     this.tips.card = () => this.floor.bounds;
     this.tips.add(
       { bounds: () => this.cash.rateBounds, tip: () => TIPS.cashRate(this.session.state) },
       { bounds: () => this.map.titleBounds, tip: () => TIPS.gilded(this.session.state) },
+      {
+        bounds: () => this.map.pointed?.area ?? null,
+        find: (point, reach) => this.map.find(point, reach),
+        tip: () => this.explainMap(),
+      },
     );
     this.cabinet = new Cabinet(this, this.audio, this.tips, this.session.state, {
       hire: (id, seat) => this.hire(id, seat),
@@ -187,7 +196,6 @@ export class GameScene extends Phaser.Scene {
     });
     this.cabinet.onWithdraw = (at) => this.withdrawal(at);
     this.ticker = new Ticker(this);
-    this.runQuotes();
     this.banner = new Banner(this, this.floor);
     this.verdict = new Verdict(this, this.floor);
     this.exits = new Exits({
@@ -231,6 +239,7 @@ export class GameScene extends Phaser.Scene {
     this.createButtons();
     this.createDock();
     this.views = new Views(this.stage());
+    this.decorate();
     this.views.open();
     this.audio.follow(this.session.state.era);
     this.place();
@@ -261,6 +270,7 @@ export class GameScene extends Phaser.Scene {
 
   private stage(): Stage {
     const { session, cash } = this;
+    const dressed = (): LookId => this.look;
     const started = (): boolean => this.started;
     return {
       get started() {
@@ -279,6 +289,9 @@ export class GameScene extends Phaser.Scene {
       settings: this.settings.now,
       get state() {
         return session.state;
+      },
+      get look() {
+        return dressed();
       },
       get till() {
         return cash.point;
@@ -635,9 +648,7 @@ export class GameScene extends Phaser.Scene {
   private place(): void {
     const { width, height } = this.scale;
     const spots = layout(width, height);
-    this.backdrop
-      .setSize(width + 40, height + 40)
-      .setTilePosition(Math.round((640 - width) / 2) - 20, -20);
+    this.room.place(spots);
     this.trump.place(spots.trump);
     this.cash.place(spots.cash);
     this.map.place(spots.map);
@@ -1072,9 +1083,37 @@ export class GameScene extends Phaser.Scene {
     return true;
   }
 
+  /** Furnishes the room, and dresses everything in it to match. */
   private decorate(): void {
-    this.backdrop.setTexture(wallpaper(roomKey(this.session.state.era)));
+    const { era: now } = this.session.state;
+    const id = lookIn(now);
+    this.look = id;
+    this.room.dress(now, id);
+    for (const part of [
+      this.map,
+      this.cash,
+      this.cabinet,
+      this.eraBar,
+      this.shop,
+      this.dock,
+      this.ticker,
+    ]) {
+      part.dress(id);
+    }
+    this.views.dress();
     this.runQuotes();
+  }
+
+  /** What the building or the state pointed at on the map is. */
+  private explainMap(): Tip {
+    const { state } = this.session;
+    const { pointed } = this.map;
+    if (!pointed) {
+      return { title: "", body: "" };
+    }
+    return "building" in pointed
+      ? TIPS.building(state, pointed.building)
+      : TIPS.ground(state, pointed.state);
   }
 
   /** Puts what he said in this era on the ticker, and nothing from any other. */
