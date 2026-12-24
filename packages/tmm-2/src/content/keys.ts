@@ -16,7 +16,7 @@ const builds = Object.values(PROPERTIES).map(({ hotkey }) => hotkey);
 export function keyList(era: EraId): KeyList {
   return {
     does: [
-      ["SPACE", "Click him"],
+      ["SPACE", "Click yourself"],
       [`${builds[0]} TO ${builds.at(-1)}`, "Build. Hold for more"],
       ["M", "Bigger money"],
       ["P", "Post something"],

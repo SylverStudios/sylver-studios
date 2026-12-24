@@ -122,7 +122,10 @@ const view: MakeView = (stage) => {
 
   stage.tips.add({
     bounds: () => button,
-    tip: () => ({ title: "Statistics", body: "What you have done, and what he did." }),
+    tip: () => ({
+      title: "Statistics",
+      body: "What you have done here, and what you did for real.",
+    }),
     press: true,
   });
   return {

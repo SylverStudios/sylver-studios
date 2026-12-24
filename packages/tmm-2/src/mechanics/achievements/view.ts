@@ -72,7 +72,7 @@ const view: MakeView = (stage) => {
     bounds: () => button,
     tip: () => ({
       title: "Achievements",
-      body: `${earnedCount(stage.state)} of ${ACHIEVEMENTS.length}. They pay nothing. He would say otherwise.`,
+      body: `${earnedCount(stage.state)} of ${ACHIEVEMENTS.length}. They pay nothing. You would say otherwise.`,
     }),
     press: true,
   });

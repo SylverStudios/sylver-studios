@@ -28,7 +28,7 @@ export function nudge(
     return null;
   }
   if (state.clicks < CLICKS) {
-    return { at: "him", says: state.clicks === 0 ? `${verb} HIM` : "AGAIN", afterMs: 700 };
+    return { at: "him", says: state.clicks === 0 ? `${verb} YOURSELF` : "AGAIN", afterMs: 700 };
   }
   const { tenement } = state.properties;
   if (tenement.owned === 0) {

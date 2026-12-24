@@ -77,7 +77,7 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     second_source: "https://www.npr.org/transcripts/555768139",
     voice: "era-apprentice",
     fact: {
-      text: "The first season paid $25,000 an episode. For the second he asked for $6 million an episode.",
+      text: "The first season paid $25,000 an episode. For the second you asked for $6 million an episode.",
       date: "2004",
       source:
         "https://people.com/donald-trump-wanted-6-million-apprentice-salary-book-excerpt-8659327",
@@ -118,7 +118,7 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
     second_source: "https://www.whitehouse.gov/remarks/2025/01/the-inaugural-address/",
     voice: "era-second-term",
     fact: {
-      text: "He won 312 electoral votes to 226, and 49.8% of the popular vote.",
+      text: "You won 312 electoral votes to 226, and 49.8% of the popular vote.",
       date: "2024-11-05",
       source: "https://www.archives.gov/electoral-college/2024",
       second_source: "https://www.fec.gov/resources/cms-content/documents/2024presgeresults.pdf",
@@ -132,7 +132,7 @@ export const TRANSITIONS: Readonly<Record<Exclude<EraId, "trust-fund-kid">, Tran
       "https://rollcall.com/factbase/trump/transcript/donald-trump-speech-midterm-political-rally-park-city-kansas-october-19-2026/#104",
     voice: "era-golden-age",
     fact: {
-      text: "The ballroom went from $200 million to more than $600 million. Then he announced a souvenir shop.",
+      text: "The ballroom went from $200 million to more than $600 million. Then you announced a souvenir shop.",
       date: "2026-12-02",
       source:
         "https://moneywise.com/news/top-stories/trump-oval-office-gold-cost-ballroom-souvenir-shop",

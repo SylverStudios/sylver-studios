@@ -34,16 +34,16 @@ export function stamp({ posted }: Post): string {
 /** What the phone says when you ask it. */
 export function phoneTip(state: GameState, hour: number): Tip {
   const truth = onTruthSocial(state);
-  const title = truth ? "TRUTH SOCIAL" : "HIS PHONE";
+  const title = truth ? "TRUTH SOCIAL" : "YOUR PHONE";
   const now = frenzy(state);
   if (now) {
     return {
       title: "ALL CAPS FRENZY",
-      body: `Everything pays X${now.multiplier} for ${Math.ceil(now.secondsLeft)} more seconds. He is too busy counting likes to type.`,
+      body: `Everything pays X${now.multiplier} for ${Math.ceil(now.secondsLeft)} more seconds. You are too busy counting likes to type.`,
     };
   }
   const alsoAtNight = postedAtNight(nextPost(state, hour))
-    ? " He really sent this one in the small hours."
+    ? " You really sent this one in the small hours."
     : "";
   const night = isNight(hour)
     ? ` It is after midnight, so it pays X${NIGHT.bonus} on top.${alsoAtNight}`
@@ -59,10 +59,10 @@ export function phoneTip(state: GameState, hour: number): Tip {
     };
   }
   const speed = truth
-    ? `They banned him from Twitter, so he owns this one. Each click types ${perClick(state)} letters.`
+    ? `They banned you from Twitter, so you own this one. Each click types ${perClick(state)} letters.`
     : "Each click types a letter.";
   return {
     title,
-    body: `${speed} At ${FULL} he can post it, and everything pays X${FRENZY.multiplier} for ${FRENZY.seconds} seconds. ${FULL - posting.of(state).typed} to go.${night}`,
+    body: `${speed} At ${FULL} you can post it, and everything pays X${FRENZY.multiplier} for ${FRENZY.seconds} seconds. ${FULL - posting.of(state).typed} to go.${night}`,
   };
 }

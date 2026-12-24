@@ -144,7 +144,7 @@ export const TIPS = {
   clickPays: (state: GameState): Tip => {
     const next = nextDenomination(state);
     const { perClick } = rates(state);
-    const now = `A click on Trump pays you ${shortMoney(perClick)} now`;
+    const now = `Clicking yourself pays ${shortMoney(perClick)} now`;
     const then = next
       ? `, and ${shortMoney(rates({ ...state, mintTier: state.mintTier + 1 }).perClick)} once you mint this.`
       : ".";
@@ -274,7 +274,7 @@ export const TIPS = {
     const story = deed
       ? `${deed.name}: ${deed.note}`
       : def.job.kind === "withdraw"
-        ? "The New York Times counted 295 streams of money from Fred to Donald."
+        ? "The New York Times counted 295 streams of money from Fred to you."
         : `A new ${def.level.toLowerCase()}, and ${PRONOUNS[def.they].they} come${PRONOUNS[def.they].s} back as good as ever.`;
     return {
       title: `${def.level} ${level}`,

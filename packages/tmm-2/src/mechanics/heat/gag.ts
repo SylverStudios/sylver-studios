@@ -32,7 +32,7 @@ export class Gag {
   tip(left: number): Tip {
     return {
       title: "GAGGED",
-      body: `They took his phone. It types nothing for another ${Math.ceil(left)} seconds. In real life he was held in contempt ten times, and kept the phone.`,
+      body: `They took your phone. It types nothing for another ${Math.ceil(left)} seconds. In real life you were held in contempt ten times, and kept the phone.`,
     };
   }
 

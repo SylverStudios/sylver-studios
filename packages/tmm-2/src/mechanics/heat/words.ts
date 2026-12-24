@@ -40,11 +40,11 @@ export function threat(state: GameState, { id, size }: File): string {
   const penalty = penaltyOf(id);
   switch (penalty) {
     case "judgment":
-      return `HE PAYS ${shortMoney(judgment(state, size)).toUpperCase()}`;
+      return `YOU PAY ${shortMoney(judgment(state, size)).toUpperCase()}`;
     case "freeze":
-      return `HIS BEST PROPERTY FREEZES, ${long(state, penalty, size)}S`;
+      return `YOUR BEST PROPERTY FREEZES, ${long(state, penalty, size)}S`;
     case "gag":
-      return `THEY TAKE HIS PHONE, ${long(state, penalty, size)}S`;
+      return `THEY TAKE YOUR PHONE, ${long(state, penalty, size)}S`;
     case "court":
       return `HALF PAY, ${long(state, penalty, size)}S IN COURT`;
     case "base":
@@ -67,7 +67,7 @@ export function meterTip(state: GameState): Tip {
   const posts = factor(love(state, "posts"));
   return {
     title: `HEAT ${Math.floor(now)} OF ${FULL}`,
-    body: `The more trouble he is in, the more the base pays: grifts ${grifts}, posts ${posts}. Respectable people leave: properties ${factor(shunned(state))}. At ${FULL} something real lands on him.`,
+    body: `The more trouble you are in, the more the base pays: grifts ${grifts}, posts ${posts}. Respectable people leave: properties ${factor(shunned(state))}. At ${FULL} something real lands on you.`,
   };
 }
 
@@ -78,7 +78,7 @@ export function shoutTip(state: GameState): Tip {
   const goal = trial ? ` Get Heat under ${SAFE} and the case goes away.` : "";
   return {
     title: "FAKE NEWS",
-    body: `Press it as fast as you can for ${SHOUT.seconds} seconds. Each one takes off ${shoutPower(state).toFixed(1)} Heat, and less every time he does this.${goal}${wait} Key: X.`,
+    body: `Press it as fast as you can for ${SHOUT.seconds} seconds. Each one takes off ${shoutPower(state).toFixed(1)} Heat, and less every time you do this.${goal}${wait} Key: X.`,
   };
 }
 
@@ -86,7 +86,7 @@ export const lawyersTip = (state: GameState): Tip => {
   const { trial, pending } = heat.of(state);
   return {
     title: "PAY THE LAWYERS",
-    body: `${trial || pending ? "Settles the case, and takes" : "Takes"} ${LAWYERS.cools} off his Heat. They charge more every time, until the next era. Key: K.`,
+    body: `${trial || pending ? "Settles the case, and takes" : "Takes"} ${LAWYERS.cools} off your Heat. They charge more every time, until the next era. Key: K.`,
   };
 };
 
@@ -137,11 +137,11 @@ export function tags(state: GameState): ReadonlyArray<Tag> {
   if (owed > 0) {
     list.push({
       id: "owed",
-      text: "HE OWES",
+      text: "YOU OWE",
       colour: RED,
       tip: {
         title: "THE JUDGMENT",
-        body: `He still owes ${shortMoney(owed)}. Half of everything that comes in goes to them until it is paid.`,
+        body: `You still owe ${shortMoney(owed)}. Half of everything that comes in goes to them until it is paid.`,
       },
     });
   }
@@ -152,7 +152,7 @@ export function tags(state: GameState): ReadonlyArray<Tag> {
       colour: ICE,
       tip: {
         title: `${propertyName(frozen)}: FROZEN`,
-        body: `It earns nothing for another ${seconds(frozenFor)} seconds. It was his best one.`,
+        body: `It earns nothing for another ${seconds(frozenFor)} seconds. It was your best one.`,
       },
     });
   }
@@ -162,8 +162,8 @@ export function tags(state: GameState): ReadonlyArray<Tag> {
       text: `IN COURT ${seconds(court)}`,
       colour: GREY,
       tip: {
-        title: "HE HAS TO BE THERE",
-        body: `Everything pays half for another ${seconds(court)} seconds. He may close his eyes.`,
+        title: "YOU HAVE TO BE THERE",
+        body: `Everything pays half for another ${seconds(court)} seconds. You may close your eyes.`,
       },
     });
   }

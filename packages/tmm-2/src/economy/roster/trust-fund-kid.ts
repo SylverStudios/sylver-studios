@@ -75,7 +75,7 @@ const SCHEMES: ReadonlyArray<Deed> = [
 const FAVORS: ReadonlyArray<Deed> = [
   {
     name: "Plates",
-    note: "She got him his DJT license plate. He hired her for it.",
+    note: "She got you your DJT license plate. You hired her for it.",
     source:
       "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
     second_source:
@@ -90,7 +90,7 @@ const FAVORS: ReadonlyArray<Deed> = [
   },
   {
     name: "Bonwit's",
-    note: "She introduced him to the man behind Bonwit Teller. Trump Tower stands there now.",
+    note: "She introduced you to the man behind Bonwit Teller. Trump Tower stands there now.",
     source:
       "https://www.yahoo.com/news/donald-trumps-original-apprentice-louise-sunshine-recalls-her-magical-years-and-the-not-so-happy-ending-090040690.html",
   },
@@ -132,7 +132,7 @@ export const TRUST_FUND_KIDS: ReadonlyArray<PersonDef> = [
         "https://www.presidency.ucsb.edu/documents/remarks-announcing-candidacy-for-president-new-york-city",
     },
     ended: {
-      text: "Fred died on June 25, 1999. For tax, his buildings had been worth $41.4 million. His children sold them for over 16 times that.",
+      text: "Fred died on June 25, 1999. For tax, his buildings had been worth $41.4 million. You and your siblings sold them for over 16 times that.",
       date: "1999-06-25",
       sources: [
         "https://www.nytimes.com/1999/06/26/nyregion/fred-c-trump-postwar-master-builder-of-housing-for-middle-class-dies-at-93.html",

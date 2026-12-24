@@ -38,7 +38,7 @@ const LABELS_BY_ID = {
   ],
   orb: ["HOLD IT", "Put your hand on the orb and keep it there."],
   bedbug: ["THERE ARE NONE", "Squash it before anyone sees."],
-  shark: ["CHOOSE!", "He has thought about this a great deal."],
+  shark: ["CHOOSE!", "You have thought about this a great deal."],
   fries: ["WORK A SHIFT", "Half an hour at minimum wage, paid at once."],
   "garbage-truck": ["GRAB THE TRASH", "Every click pays, until it is gone."],
   hannibal: ["DINNER?", "He would like to have you over for dinner. Think about it."],

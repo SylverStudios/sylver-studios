@@ -7,7 +7,7 @@ import type { Page } from "./overlays.ts";
 const VOLUMES: ReadonlyArray<{ key: VolumeKey; label: string }> = [
   { key: "music", label: "MUSIC" },
   { key: "effects", label: "EFFECTS" },
-  { key: "voice", label: "HIS VOICE" },
+  { key: "voice", label: "YOUR VOICE" },
 ];
 const SWITCHES: ReadonlyArray<{ key: SwitchKey; label: string }> = [
   { key: "shake", label: "SCREEN SHAKE" },
