@@ -188,12 +188,7 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
           remark: `${of(ever.posts, "post")} so far. You would call ${BEST_DAY} a Friday.`,
           fact: own("two-hundred"),
         },
-        count(
-          "OPPORTUNITIES TAKEN",
-          "caught",
-          "You would have cashed the check too.",
-          known("thirteen-cents"),
-        ),
+        count("OPPORTUNITIES TAKEN", "caught", "You cash every check.", known("thirteen-cents")),
         count(
           "OPPORTUNITIES MISSED",
           "missed",
