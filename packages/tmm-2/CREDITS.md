@@ -23,6 +23,7 @@ Every one is real and carries its source where it is stored: `public/content/new
 | ------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
 | [Jersey 10](https://github.com/scfried/soft-type-jersey)      | The Soft Type Project Authors              | SIL Open Font License 1.1, in `tools/fonts/Jersey10-OFL.txt`   |
 | [Silkscreen](https://github.com/googlefonts/silkscreen)       | The Silkscreen Project Authors             | SIL Open Font License 1.1, in `tools/fonts/Silkscreen-OFL.txt` |
+| [Galmuri9](https://github.com/quiple/galmuri)                 | Lee Minseo                                 | SIL Open Font License 1.1, in `tools/fonts/Galmuri-OFL.txt`    |
 | [Phaser](https://phaser.io)                                   | Phaser Studio                              | MIT                                                            |
 | [Valibot](https://valibot.dev)                                | Fabian Hiller and contributors             | MIT                                                            |
 | [us-atlas](https://github.com/topojson/us-atlas), for the map | Mike Bostock, from US Census Bureau shapes | ISC                                                            |

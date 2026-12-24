@@ -50,6 +50,8 @@ export const FONT_SIZE = {
   "label-plain": 8,
   title: 20,
   "title-plain": 20,
+  /** For anything longer than a line. */
+  body: 10,
   cash: 40,
 };
 export type FontKey = keyof typeof FONT_SIZE;
