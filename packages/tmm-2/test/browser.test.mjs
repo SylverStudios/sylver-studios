@@ -219,8 +219,12 @@ test("plays without storage, and says that nothing is saved", { timeout: 90_000 
   await page.goto(url);
   await reopened(page);
   await page.keyboard.press("Enter");
-  await play(page, 6);
-  assert.equal(await page.evaluate(() => document.body.dataset.card), "unsaved");
+  let card = "";
+  for (let i = 0; i < 12 && card !== "unsaved"; i++) {
+    await play(page, 0.5);
+    card = await page.evaluate(() => document.body.dataset.card);
+  }
+  assert.equal(card, "unsaved");
   assert.deepEqual(errors, []);
   await context.close();
 });

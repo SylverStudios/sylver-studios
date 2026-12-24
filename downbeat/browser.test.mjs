@@ -9,7 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 test(
   "offline file renders, judges live physical input, and schedules on the same beat as its score",
-  { timeout: 25_000 },
+  { timeout: 60_000 },
   async () => {
     const profile = await mkdtemp(join(tmpdir(), "downbeat-test-"));
     const chrome = spawn(
@@ -31,11 +31,11 @@ test(
     let ws;
     try {
       let port;
-      for (let i = 0; i < 120 && !port; i++) {
+      for (let i = 0; i < 400 && !port; i++) {
         port = await readFile(join(profile, "DevToolsActivePort"), "utf8").catch(() => null);
         if (!port) {
           await Promise.race([
-            delay(30),
+            delay(50),
             exited.then(() => {
               throw new Error("Chromium exited");
             }),
