@@ -13,7 +13,7 @@ import { ADMIRED } from "./balance.ts";
 import { thingOf, thingsOf } from "./facts.ts";
 import type { Thing } from "./facts.ts";
 import maps from "./maps.json";
-import { admired, FINALE, progress, shutFor, works } from "./model.ts";
+import { admired, FINALE, progress, stopFor, works } from "./model.ts";
 import { onMap } from "./pictures.ts";
 
 interface Cut {
@@ -184,11 +184,16 @@ export class EraMap implements TableMap {
     // Trump Tower goes up where the map says MANHATTAN, and he would not have it the other way round.
     const covered = FINALE in works.of(state).jobs ? MANHATTAN : 0;
     this.labels.setCrop(0, covered, this.labels.width, this.labels.height - covered);
+    const { waiting, open } = works.of(state);
+    waiting.forEach((id) => this.point(thingOf(id), false));
+    if (open) {
+      this.point(thingOf(open.thing), true);
+    }
     for (const [row, { thing: id, left }] of Object.entries(works.of(state).jobs)) {
       const thing = thingOf(id);
       if (thing.era === this.dressed && thing !== last) {
         const early = thing.row === null ? ADMIRED : 0;
-        this.raise(thing, 1 - (left - early) / (thing.seconds - early), shutFor(state, row) > 0);
+        this.raise(thing, 1 - (left - early) / (thing.seconds - early), stopFor(state, row) > 0);
       }
     }
   }
@@ -317,6 +322,36 @@ export class EraMap implements TableMap {
     this.work
       .fillStyle(stopped ? PALETTE.red : PALETTE.gold)
       .fillRect(left + 1, y + 3, Math.round((right - left - 1) * share), 2);
+  }
+
+  /** Marks a thing with something to decide about it: an arrow for the one he is deciding, and a sign for one that waits. */
+  private point(thing: Thing, now: boolean): void {
+    if (thing.era !== this.dressed) {
+      return;
+    }
+    const { x, y, height } = this.site(thing).image;
+    const beat = now ? Math.round(Math.sin(this.scene.time.now / 160) * 2) : 0;
+    const top = y - height - 13 + beat;
+    if (!now) {
+      this.work.fillStyle(PALETTE.ink).fillRect(x - 4, top, 9, 11);
+      this.work.fillStyle(PALETTE.gold).fillRect(x - 3, top + 1, 7, 9);
+      this.work
+        .fillStyle(PALETTE.ink)
+        .fillRect(x, top + 2, 1, 4)
+        .fillRect(x, top + 8, 1, 1);
+      return;
+    }
+    this.work.lineStyle(1, PALETTE.gold, 0.9).strokeEllipse(x, y - 1, 34 - beat * 2, 12 - beat);
+    for (const [colour, grown] of [
+      [PALETTE.ink, 1],
+      [PALETTE.gold, 0],
+    ] as const) {
+      this.work.fillStyle(colour).fillRect(x - 2 - grown, top - 6 - grown, 5 + grown * 2, 8);
+      for (let i = 0; i < 6 + grown; i++) {
+        const half = 5 + grown - i;
+        this.work.fillRect(x - half, top + 1 + i, half * 2 + 1, 1);
+      }
+    }
   }
 
   private light(name: string, flash: boolean): void {

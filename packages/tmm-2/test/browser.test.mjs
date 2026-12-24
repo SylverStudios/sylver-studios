@@ -819,33 +819,119 @@ test("what crosses the screen waits behind a card", { timeout: 240_000 }, async 
   await posting.context.close();
 });
 
+const awaySave = {
+  version: 4,
+  state: {
+    era: "trust-fund-kid",
+    cash: 5000,
+    lifetimeEarned: 9000,
+    clicks: 50,
+    seconds: 300,
+    mechanics: {
+      visitors: { seed: 7, wait: 900 },
+      works: {
+        seed: 7,
+        done: ["shore-haven", "beach-haven", "patio-gardens", "rail-yards", "commodore"],
+        jobs: {
+          manhattan: { thing: "convention-center", left: 2 },
+          brooklyn: { thing: "trump-village", left: 60 },
+        },
+      },
+    },
+  },
+};
+
+/** The game at away.html, with its clock stopped and its opening letter put away. */
+async function openAway(viewport, save) {
+  const opened = await open(viewport, null, false, true);
+  const { page } = opened;
+  if (save) {
+    await page.evaluate((raw) => {
+      localStorage.setItem("tmm2.away.save", JSON.stringify({ ...raw, savedAt: Date.now() }));
+    }, save);
+  }
+  await page.goto(`${url}away.html`);
+  await page.waitForFunction(() => document.body.dataset.ready === "true");
+  await stopClock(page);
+  await page.keyboard.press("Enter");
+  const tick = (seconds) => frames(page, seconds * 4, 250);
+  await tick(1);
+  const state = () =>
+    page.evaluate(() => {
+      window.dispatchEvent(new Event("pagehide"));
+      return JSON.parse(localStorage.getItem("tmm2.away.save")).state;
+    });
+  return { ...opened, tick, state };
+}
+
 test(
-  "the other game builds first, is owed for it, and keeps its own save",
+  "the other game wants its money first, takes time to build, and keeps its own save",
   { timeout: 90_000 },
   async () => {
-    const { page, errors, context } = await open({ width: 1280, height: 720 }, null, false, true);
-    await page.goto(`${url}away.html`);
+    const { page, errors, context, tick, state } = await openAway({ width: 1280, height: 720 });
     const usual = await page.evaluate(() => localStorage.getItem("tmm2.save"));
-    const tick = (seconds) => frames(page, seconds * 4, 250);
+    await page.keyboard.press("1");
+    assert.deepEqual((await state()).mechanics.works.jobs, {}, "nothing without the money");
+    for (let i = 0; i < 55; i++) {
+      await page.keyboard.press("Space");
+    }
+    await page.keyboard.press("1");
+    const paid = await state();
+    assert.equal(paid.mechanics.works.jobs.brooklyn.thing, "shore-haven");
+    assert.ok(paid.cash < 0.2, `paid for it, ${paid.cash} left`);
+    await tick(7);
+    assert.deepEqual((await state()).mechanics.works.done, ["shore-haven"]);
+    assert.equal(await page.evaluate(() => localStorage.getItem("tmm2.save")), usual);
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
+
+test(
+  "a finished building asks for a decision, and nothing is for sale until it has one",
+  {
+    timeout: 90_000,
+  },
+  async () => {
+    const { page, errors, context, tick, state } = await openAway(
+      { width: 1280, height: 720 },
+      awaySave,
+    );
+    await tick(6);
+    assert.equal(await cardUp(page), "dilemma");
+    const asked = await state();
+    assert.equal(asked.mechanics.works.open.thing, "convention-center");
+    await page.keyboard.press("m");
+    await page.keyboard.press("3");
+    await page.keyboard.press("f");
+    const held = await state();
+    assert.equal(held.mintTier, asked.mintTier);
+    assert.deepEqual(held.cabinet, asked.cabinet);
+    assert.deepEqual(Object.keys(held.mechanics.works.jobs), ["brooklyn"]);
+    await tick(20);
+    const later = await state();
+    assert.equal(await cardUp(page), "dilemma", "it does not go away by itself");
+    assert.ok(later.cash > held.cash, "money keeps coming in");
+    assert.ok(later.mechanics.works.jobs.brooklyn.left < 45, "and work goes on");
+    assert.equal(later.mechanics.visitors.wait, asked.mechanics.visitors.wait);
+    await page.keyboard.press("2");
+    await tick(1);
+    const { said } = (await state()).mechanics.works.open;
+    assert.equal(said.answer, 1);
+    await page.clock.resume();
+    await page.reload();
     await page.waitForFunction(() => document.body.dataset.ready === "true");
     await stopClock(page);
     await page.keyboard.press("Enter");
     await tick(1);
-    const works = () =>
-      page.evaluate(() => {
-        window.dispatchEvent(new Event("pagehide"));
-        return JSON.parse(localStorage.getItem("tmm2.away.save")).state.mechanics.works;
-      });
-    await page.keyboard.press("1");
+    assert.deepEqual((await state()).mechanics.works.open.said, said, "a reload changes nothing");
+    assert.equal(await cardUp(page), "dilemma");
+    await page.keyboard.press("Enter");
     await tick(1);
-    assert.equal((await works()).jobs.brooklyn.thing, "shore-haven", "ordered without a cent");
-    await tick(7);
-    const built = await works();
-    assert.deepEqual(built.done, ["shore-haven"]);
-    assert.equal(built.line.length, 1, "somebody is at the door");
-    await tick(13);
-    assert.equal((await works()).tally["gave-up"].people, 1, "and goes home with nothing");
-    assert.equal(await page.evaluate(() => localStorage.getItem("tmm2.save")), usual);
+    assert.equal((await state()).mechanics.works.open, null);
+    assert.notEqual(await cardUp(page), "dilemma");
+    await page.keyboard.press("m");
+    assert.equal((await state()).mintTier, asked.mintTier + 1, "the shop is open again");
     assert.deepEqual(errors, []);
     await context.close();
   },

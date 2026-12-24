@@ -35,6 +35,10 @@ export function openMechanics(state: GameState): ReadonlyArray<Mechanic> {
   return mechanics().filter(({ unlock }) => reached(state.era, unlock));
 }
 
+/** Whether one of them is holding the game until he has decided something. */
+export const isHeld = (state: GameState): boolean =>
+  openMechanics(state).some((mechanic) => mechanic.holds?.(state) ?? false);
+
 /** Tells every open mechanic what just happened. */
 export function emit(state: GameState, event: GameEvent): GameState {
   return openMechanics(state).reduce(

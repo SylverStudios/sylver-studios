@@ -63,6 +63,8 @@ export interface Hooks<S extends Slice> {
   keep?(slice: S): S;
   /** A save has been read. Finishes anything the game was closed in the middle of. */
   wake?(state: GameState): GameState;
+  /** While true, nobody else comes up with anything new, and visitors stay away. Time goes on. */
+  holds?(state: GameState): boolean;
   /** What the simulated player can buy here. */
   purchases?(state: GameState): ReadonlyArray<Purchase>;
   /** What a sensible player does here every half second. Only the simulation calls it. */

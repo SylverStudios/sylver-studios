@@ -1,47 +1,102 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
-import { CLAIMANTS, THINGS } from "./facts.ts";
-import { inShop, onMap, personKey } from "./pictures.ts";
+import { DILEMMAS, outcomeFor } from "./dilemmas.ts";
+import { isThing, THINGS, thingOf } from "./facts.ts";
+import { inShop, onMap, upClose } from "./pictures.ts";
 
 const picture = (key: string): URL => new URL(`../../public/art/${key}.png`, import.meta.url);
 const WEB = /^https?:\/\/[^/\s]+\/\S+$/;
 
-describe("everything he had, and everybody he owed", () => {
+describe("everything he had", () => {
   it("says when, and where that comes from", () => {
     for (const { id, text, date, source, second_source: second } of THINGS) {
       expect(text && date, id).toBeTruthy();
       expect(source, id).toMatch(WEB);
       expect(second ?? source, id).toMatch(WEB);
     }
-    for (const { id, who, text, ended, date, sources } of CLAIMANTS) {
-      expect(who && text && ended && date, id).toBeTruthy();
-      expect(sources.length, id).toBeGreaterThan(0);
-      sources.forEach((source) => expect(source, id).toMatch(WEB));
-    }
   });
 
   it("never rests on an encyclopedia anybody can edit", () => {
     const sources = [
       ...THINGS.flatMap(({ source, second_source: second }) => [source, second ?? ""]),
-      ...CLAIMANTS.flatMap((each) => each.sources),
+      ...DILEMMAS.flatMap((each) => each.sources),
     ];
     expect(sources.filter((source) => source.includes("wikipedia"))).toEqual([]);
   });
 
-  it("has somebody real at the door for everything but what ends an era", () => {
-    const known = new Set(CLAIMANTS.map(({ id }) => id));
-    for (const { id, row, claimants } of THINGS) {
-      expect(claimants.length > 0, id).toBe(row !== null);
-      claimants.forEach((each) => expect(known, id).toContain(each));
+  it("has each thing once, and a picture of it", () => {
+    expect(new Set(THINGS.map(({ id }) => id)).size).toBe(THINGS.length);
+    const keys = THINGS.flatMap(({ art }) => [onMap(art), inShop(art).icon, upClose(art)]);
+    keys.forEach((key) => expect(existsSync(picture(key)), key).toBe(true));
+  });
+
+  it("takes longer to build what costs more", () => {
+    for (const era of ["trust-fund-kid", "casinos"]) {
+      const all = THINGS.filter((each) => each.era === era).toSorted((a, b) => a.price - b.price);
+      const seconds = all.map((each) => each.seconds);
+      expect(seconds).toEqual(seconds.toSorted((a, b) => a - b));
+      expect(seconds.at(-1)).toBeGreaterThan(2 * seconds[0]!);
+    }
+  });
+});
+
+describe("what he has to decide", () => {
+  it("is about something he had, once each, and says who tells what really happened", () => {
+    expect(new Set(DILEMMAS.map(({ thing }) => thing)).size).toBe(DILEMMAS.length);
+    for (const { thing, heading, text, after, byline, sources } of DILEMMAS) {
+      expect(isThing(thing), thing).toBe(true);
+      expect(heading && text && after && byline, thing).toBeTruthy();
+      expect(sources.length, thing).toBeGreaterThan(0);
+      sources.forEach((source) => expect(source, thing).toMatch(WEB));
     }
   });
 
-  it("has each thing once, and a picture of it and of everybody in the line", () => {
-    expect(new Set(THINGS.map(({ id }) => id)).size).toBe(THINGS.length);
-    const keys = [
-      ...THINGS.flatMap(({ art }) => [onMap(art), inShop(art).icon, inShop(art).smallIcon]),
-      ...CLAIMANTS.map(({ looks }) => personKey(looks)),
-    ].filter((key) => key.startsWith("away/"));
-    keys.forEach((key) => expect(existsSync(picture(key)), key).toBe(true));
+  it("has two or three answers, and one of them is what he really did", () => {
+    for (const { thing, answers } of DILEMMAS) {
+      expect([2, 3], thing).toContain(answers.length);
+      expect(answers.filter(({ really }) => really).length, thing).toBe(1);
+    }
+  });
+
+  it("has odds that add up, and lean toward what really came of it", () => {
+    for (const { thing, answers } of DILEMMAS) {
+      for (const { outcomes, really } of answers) {
+        expect(
+          outcomes.reduce((sum, { odds }) => sum + odds, 0),
+          thing,
+        ).toBe(100);
+        const [real, ...others] = outcomes.filter((each) => each.really);
+        expect(others, thing).toEqual([]);
+        expect(real !== undefined, thing).toBe(really);
+        if (real) {
+          expect(real.odds, thing).toBe(Math.max(...outcomes.map(({ odds }) => odds)));
+        }
+      }
+    }
+  });
+
+  it("goes bankrupt only in the casinos", () => {
+    const bankrupt = DILEMMAS.filter(({ answers }) =>
+      answers.some(({ outcomes }) => outcomes.some(({ effects }) => effects.bankrupt)),
+    );
+    expect(bankrupt.map(({ thing }) => thing)).toEqual([
+      "trumps-castle",
+      "taj-mahal",
+      "plaza-hotel",
+    ]);
+    bankrupt.forEach(({ thing }) => expect(thingOf(thing).era).toBe("casinos"));
+  });
+
+  it("never says our word for it", () => {
+    expect(JSON.stringify(DILEMMAS).toLowerCase()).not.toContain("dilemma");
+  });
+
+  it("comes out as often as the odds say", () => {
+    const answer = DILEMMAS.flatMap(({ answers }) => answers).find(
+      ({ outcomes }) => outcomes[0]?.odds === 75,
+    )!;
+    const picks = Array.from({ length: 100 }, (_, i) => outcomeFor(answer, i / 100));
+    expect(picks.filter((pick) => pick === 0)).toHaveLength(75);
+    expect(outcomeFor(answer, 1)).toBe(1);
   });
 });
