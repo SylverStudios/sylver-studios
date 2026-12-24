@@ -826,15 +826,9 @@ test(
     const { page, errors, context } = await open({ width: 1280, height: 720 }, null, false, true);
     await page.goto(`${url}away.html`);
     const usual = await page.evaluate(() => localStorage.getItem("tmm2.save"));
-    const tick = async (seconds) => {
-      for (let i = 0; i < seconds * 10; i++) {
-        await page.clock.runFor(100);
-      }
-    };
-    while (!(await page.evaluate(() => document.body.dataset.ready === "true"))) {
-      await page.clock.runFor(100);
-    }
-    await tick(1);
+    const tick = (seconds) => frames(page, seconds * 4, 250);
+    await page.waitForFunction(() => document.body.dataset.ready === "true");
+    await stopClock(page);
     await page.keyboard.press("Enter");
     await tick(1);
     const works = () =>
