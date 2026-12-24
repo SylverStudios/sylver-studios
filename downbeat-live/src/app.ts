@@ -589,24 +589,19 @@ export async function createApp(canvas: HTMLCanvasElement) {
       return;
     }
     const { fight, orientation } = layout;
-    const size = orientation === "portrait" ? 4 : 3;
+    const tall = orientation === "portrait";
+    // A short screen has less open wall beside the boss.
+    const size = tall && fight.h < 180 ? 2 : 3;
     const apart = size * 7 + 3;
     const short = crash.dome ? 0 : Math.max(0, crash.size - shown.stacks.now);
     const bars = Math.max(1, Math.ceil((crash.beat - Math.max(0, shown.beat)) / 4));
     const urgent = bars <= 1 && short > 0;
     const beating = ((shown.beat % 1) + 1) % 1 < 0.5;
-    const wide = Math.max(crash.size * apart + 6, 62);
-    const boss = stage.anchor("boss");
-    // Over the boss's head on a tall screen; on a wide one there is no room there, so beside him,
-    // under his health and clear of the pause button.
-    const tall = orientation === "portrait";
-    const edge = fight.x + fight.w - wide / 2 - 2;
-    const middle = Math.round(
-      tall ? Math.min(edge, Math.max(fight.x + wide / 2 + 2, boss.x)) : edge,
-    );
-    const top = Math.round(
-      tall ? Math.max(stage.bossBar.y + 10, boss.y - 88) : layout.pause.y + layout.pause.h + 2,
-    );
+    const wide = tall ? Math.max(crash.size * apart + 4, 50) : Math.max(crash.size * apart + 6, 62);
+    // Beside the boss, never over his head: on the open wall to his left on a tall screen, and past
+    // him on a wide one, under the pause button.
+    const middle = Math.round(tall ? fight.x + wide / 2 + 2 : fight.x + fight.w - wide / 2 - 2);
+    const top = tall ? stage.bossBar.y + 18 : layout.pause.y + layout.pause.h + 2;
     overlay.rect(middle - wide / 2, top, wide, size * 7 + 24, INK, 0.82);
     if (urgent && beating) {
       overlay.frame(middle - wide / 2, top, wide, size * 7 + 24, RED);
