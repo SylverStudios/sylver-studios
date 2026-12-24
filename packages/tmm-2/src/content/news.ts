@@ -34,10 +34,13 @@ const newsSchema = variant("type", [
     cut: optional(picklist(["start", "end", "both"])),
     /** Absurd enough for the ticker. Plain, boastful and political quotes stay off it. */
     ticker: optional(boolean(), false),
+    /** The era he was looking back on, when he said it in another one. The ticker runs it in both. */
+    about: optional(picklist(["trust-fund-kid"])),
   }),
 ]);
 
 export type NewsItem = InferOutput<typeof newsSchema>;
+type Quote = Extract<NewsItem, { type: "quote" }>;
 
 /** Reads public/content/news-bank.json. Every entry in it is real and sourced. */
 export function readBank(json: unknown): Array<NewsItem> {
@@ -58,7 +61,7 @@ export function fetchBank(): Promise<Array<NewsItem>> {
 }
 
 /** Marks where a quote was cut. Null when the entry does not say which end is missing. */
-export function quoted(item: Extract<NewsItem, { type: "quote" }>): string | null {
+export function quoted(item: Quote): string | null {
   const { text, excerpt, cut } = item;
   if (!excerpt) {
     return `“${text}”`;
@@ -91,17 +94,22 @@ const SPANS: Readonly<Record<EraId, readonly [from: string, until: string]>> = {
   "golden-age": ["2025", "9999"],
 };
 
-/** Whether he said it in that era. It goes by the date: an item's own `era` is the one it is about. */
+/** Whether he said it in that era. It goes by the date alone, because an item's own `era` is a looser tag. */
 export function saidIn(era: EraId, date: string): boolean {
   const [from, until] = SPANS[era];
   // A bare "2021" could be either side of the inauguration, so it is neither.
   return date >= from && date < until && !until.startsWith(date);
 }
 
+/** Whether a quote belongs on an era's ticker: he said it then, or said it later about then and it is marked so. */
+function belongs(era: EraId, { about, date }: Quote): boolean {
+  return about === era || saidIn(era, date);
+}
+
 /** What the ticker runs: the quotes marked for it, all Trump in his own words, from one era or from all of them. */
 export function trumpQuotes(bank: ReadonlyArray<NewsItem>, era?: EraId): Array<string> {
   return [...bank, ...CLASSICS]
-    .filter((item) => item.type === "quote" && item.ticker && (!era || saidIn(era, item.date)))
+    .filter((item) => item.type === "quote" && item.ticker && (!era || belongs(era, item)))
     .flatMap((item) => headline(item) ?? []);
 }
 

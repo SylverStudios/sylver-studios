@@ -100,10 +100,11 @@ describe("the news bank", () => {
   });
 
   it("gives each era the lines dated within its own years, and First Term the campaign", () => {
+    const dated = bank.filter((item) => item.type === "headline" || !item.about);
     for (const { id, years } of ERAS) {
       const [from, last] = years === "Now" ? [2025, Infinity] : years.split("-").map(Number);
       const first = id === "first-term" ? 2016 : from;
-      const said = trumpQuotes(bank, id).map((text) => Number(text.slice(-4)));
+      const said = trumpQuotes(dated, id).map((text) => Number(text.slice(-4)));
       expect(said.length, id).toBeGreaterThan(0);
       expect(
         said.filter((year) => year < first! || year > last!),
@@ -115,6 +116,19 @@ describe("the news bank", () => {
   it("finds an era for every line it has", () => {
     const run = new Set(ERAS.flatMap(({ id }) => trumpQuotes(bank, id)));
     expect(trumpQuotes(bank).filter((text) => !run.has(text))).toEqual([]);
+  });
+
+  it("also runs what he said later about an era, and keeps it where he said it", () => {
+    const loan = line("q-20151026-my-father-gave-me-a");
+    expect(
+      ERAS.filter(({ id }) => trumpQuotes(bank, id).includes(loan!)).map(({ id }) => id),
+    ).toEqual(["trust-fund-kid", "apprentice"]);
+  });
+
+  it("only marks a line as about an era when he said it in another", () => {
+    const marked = bank.filter((item) => item.type === "quote" && item.about && item.ticker);
+    expect(marked.length).toBeGreaterThan(0);
+    expect(marked.filter(({ date }) => saidIn("trust-fund-kid", date))).toEqual([]);
   });
 
   it.each([
