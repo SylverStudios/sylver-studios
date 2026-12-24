@@ -99,7 +99,7 @@ export function productTip(state: GameState, id: string, haul: number): Tip {
 /** What a stall says while it is selling. */
 export const sellingTip = (state: GameState, id: string): Tip => ({
   title: `${product(id).name} is on sale`,
-  body: `Bringing in ${rate(takes(state, id)).toLowerCase().replace("/sec", " a second")}, and less every second. Gone in ${seconds(timeLeft(state, id))}. He can sell ${STALLS} things at once.`,
+  body: `Bringing in ${rate(takes(state, id)).toLowerCase().replace("/sec", " a second")}, and less every second. Gone in ${seconds(timeLeft(state, id))}. You can sell ${STALLS} things at once.`,
 });
 
 export const launchesTip = (state: GameState, id: string): Tip => {

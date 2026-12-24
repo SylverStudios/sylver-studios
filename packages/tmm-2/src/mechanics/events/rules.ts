@@ -244,7 +244,7 @@ const RULES_BY_ID = {
   },
   eclipse: {
     seconds: 13,
-    press: ({ takings }) => ({ words: "HE LOOKED", pay: takings(90) }),
+    press: ({ takings }) => ({ words: "YOU LOOKED", pay: takings(90) }),
   },
   "five-words": {
     seconds: 16,

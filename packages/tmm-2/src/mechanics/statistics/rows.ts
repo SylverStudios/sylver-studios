@@ -80,13 +80,13 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
           remark:
             ever.earned < FATHER
               ? `You have made ${money(ever.earned)}. You would be richer if you had stayed in bed.`
-              : `You have made ${money(ever.earned)}. That is ${some(ever.earned / FATHER)} times what Father gave him.`,
+              : `You have made ${money(ever.earned)}. That is ${some(ever.earned / FATHER)} times what Father gave you.`,
           fact: own("father"),
         },
         count(
           "CLICKS",
           "clicks",
-          `At that rate, ${of(ever.clicks, "falsehood")} would have taken him ${some(ever.clicks / CLAIMS_A_DAY)} days.`,
+          `At that rate, ${of(ever.clicks, "falsehood")} would have taken you ${some(ever.clicks / CLAIMS_A_DAY)} days.`,
           own("claims"),
         ),
         {
@@ -99,7 +99,7 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
         count(
           "PROPERTIES BOUGHT",
           "bought",
-          `You own up to ${whole(ever.bought)}. Measured his way, it is ${whole(ever.bought * TRIPLEX)}.`,
+          `You own up to ${whole(ever.bought)}. Measured your way, it is ${whole(ever.bought * TRIPLEX)}.`,
           own("triplex"),
         ),
         count(
@@ -111,7 +111,7 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
         count(
           "NEW MONEY MINTED",
           "minted",
-          "He would have put his face on all of them.",
+          "You would have put your face on all of them.",
           known("two-dollars-and-forty-four-cents"),
         ),
       ];
@@ -120,7 +120,7 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
         count(
           "HIRED",
           "hired",
-          `Only the best people. At his rate, ${whole(ever.hired * TURNOVER)} of your ${whole(ever.hired)} would be gone.`,
+          `Only the best people. At your real rate, ${whole(ever.hired * TURNOVER)} of your ${whole(ever.hired)} would be gone.`,
           own("turnover"),
         ),
         count("FIRED", "fired", "You did it to their faces.", known("learned-it-from-a-tweet")),
@@ -129,8 +129,8 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
           "STIFFED",
           "stiffed",
           ever.stiffed < UNPAID_LAWSUITS
-            ? `${whole(UNPAID_LAWSUITS - ever.stiffed)} more and you have caught up with him.`
-            : "You have caught up with him.",
+            ? `${whole(UNPAID_LAWSUITS - ever.stiffed)} more and you have caught up with yourself.`
+            : "You have caught up with yourself.",
           own("unpaid"),
         ),
         count("FLIPPED", "flipped", "You hardly knew them.", own("cohen")),
@@ -144,8 +144,8 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
           ever: whole(faced(ever)),
           remark:
             faced(ever) < LAWSUITS
-              ? `${whole(LAWSUITS - faced(ever))} more and you have caught up with him.`
-              : "You have caught up with him. Nobody thought it could be done.",
+              ? `${whole(LAWSUITS - faced(ever))} more and you have caught up with yourself.`
+              : "You have caught up with yourself. Nobody thought it could be done.",
           fact: known("four-thousand-lawsuits"),
         },
         count("LOST", "landed", "Very unfair, all of them.", known("thirty-four")),
@@ -185,7 +185,7 @@ function rowsOf(tab: Tab, state: GameState, run: Tally, ever: Tally): ReadonlyAr
           label: "TIME IN A FRENZY",
           run: clock(run.frenzied),
           ever: clock(ever.frenzied),
-          remark: `${of(ever.posts, "post")} so far. He would call ${BEST_DAY} a Friday.`,
+          remark: `${of(ever.posts, "post")} so far. You would call ${BEST_DAY} a Friday.`,
           fact: own("two-hundred"),
         },
         count(
@@ -218,10 +218,10 @@ function legacy(state: GameState): ReadonlyArray<Row> {
       ever: whole(filings),
       remark:
         filings < HIS_FILINGS
-          ? `${whole(HIS_FILINGS - filings)} more and you are as good at this as he is.`
+          ? `${whole(HIS_FILINGS - filings)} more and you have matched your own record.`
           : filings === HIS_FILINGS
-            ? "Level with the master."
-            : "You are better at this than he is.",
+            ? "Your personal best, equaled."
+            : "You have outdone yourself.",
       fact: known("six-times"),
     },
     {
@@ -230,8 +230,8 @@ function legacy(state: GameState): ReadonlyArray<Row> {
       ever: whole(mostGilded(state)),
       remark:
         gold > CARRIED
-          ? `You have ${whole(gold)}. That is ${whole(gold - CARRIED)} more than he does.`
-          : `You have ${whole(gold)}. He would say 50.`,
+          ? `You have ${whole(gold)}. That is ${whole(gold - CARRIED)} more than you carried in 2024.`
+          : `You have ${whole(gold)}. You would say 50.`,
       fact: own("carried"),
     },
     ...PODIUM.slice(0, Math.max(1, best.length)).map((label, i) => ({
@@ -248,7 +248,7 @@ function legacy(state: GameState): ReadonlyArray<Row> {
       label: "ACHIEVEMENTS",
       run: null,
       ever: `${whole(earned)} OF ${ACHIEVEMENTS.length}`,
-      remark: "For the record, he was first in his class. He says.",
+      remark: "For the record, you were first in your class. You say.",
       fact: known("first-in-his-class"),
     },
   ];

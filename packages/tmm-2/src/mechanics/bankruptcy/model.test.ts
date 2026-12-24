@@ -187,7 +187,7 @@ describe("the record", () => {
   it("has his six filings in order, and none after them", () => {
     expect(FILINGS).toHaveLength(HIS_FILINGS);
     expect(FILINGS.map(({ year }) => year)).toEqual([1991, 1992, 1992, 1992, 2004, 2009]);
-    expect(filingTitle(HIS_FILINGS)).toBe("He stopped at six");
+    expect(filingTitle(HIS_FILINGS)).toBe("You stopped at six");
   });
 
   it("has a source for everyone, and more than Wikipedia for each filing", () => {

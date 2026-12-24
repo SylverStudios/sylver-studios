@@ -40,11 +40,11 @@ export const filingLine = (index: number): string =>
 
 export function filingTitle(index: number): string {
   const filing = filingFor(index);
-  return filing ? `${filing.name}, ${filing.year}` : "He stopped at six";
+  return filing ? `${filing.name}, ${filing.year}` : "You stopped at six";
 }
 
 export const filingFact = (index: number): string =>
-  filingFor(index)?.fact ?? "You did not. There are no more of his to re-enact.";
+  filingFor(index)?.fact ?? "Until now. There are no more of yours to re-enact.";
 
 export function stiffedTip(state: GameState): Tip {
   const { stiffed, filings: times } = bankruptcy.of(state);

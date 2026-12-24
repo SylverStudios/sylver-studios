@@ -8,7 +8,7 @@
     "heat": 10,
     "voice": "dont-settle",
     "fact": {
-      "text": "USA Today counted more than 4,000 lawsuits he or his companies had been in. He was about to be nominated for president.",
+      "text": "USA Today counted more than 4,000 lawsuits you or your companies had been in. You were about to be nominated for president.",
       "date": "2016-07-13",
       "sources": [
         "https://www.democracynow.org/2016/7/13/headlines/donald_trump_has_sued_or_been_sued_3_500_times_since_1970",
@@ -27,11 +27,11 @@
     "name": "The Libel Bully",
     "eras": ["first-term"],
     "number": "0",
-    "means": "speech cases he had ever won in a public court",
+    "means": "speech cases you had ever won in a public court",
     "heat": 8,
     "voice": "known-as-a-settler",
     "fact": {
-      "text": "A report for the American Bar Association called him a libel bully and a libel loser. It was held back over fears that he would sue.",
+      "text": "A report for the American Bar Association called you a libel bully and a libel loser. It was held back over fears that you would sue.",
       "date": "2016-10",
       "sources": [
         "https://www.abajournal.com/news/article/aba_official_criticized_but_didnt_ban_report_calling_trump_a_libel_bully_sp",
@@ -70,11 +70,11 @@
     "name": "Trump University",
     "eras": ["first-term"],
     "number": "$25 million",
-    "means": "to settle with his own students",
+    "means": "to settle with your own students",
     "heat": 12,
     "voice": "trump-u-start-up",
     "fact": {
-      "text": "He said he would never settle. Ten days after winning the election he settled, for $25 million.",
+      "text": "You said you would never settle. Ten days after winning the election you settled, for $25 million.",
       "date": "2016-11-18",
       "sources": [
         "https://ag.ny.gov/press-release/2016/statement-ag-schneiderman-25-million-settlement-agreement-reached-trump",
@@ -97,7 +97,7 @@
     "means": "years left on the FBI director's term",
     "heat": 14,
     "fact": {
-      "text": "He fired the FBI director, four years into a ten-year term, while the FBI was looking into his campaign.",
+      "text": "You fired the FBI director, four years into a ten-year term, while the FBI was looking into your campaign.",
       "date": "2017-05-09",
       "sources": [
         "https://www.npr.org/2017/05/09/527663050/president-trump-fires-fbi-director-james-comey",
@@ -117,10 +117,10 @@
     "name": "The Mueller Report",
     "eras": ["first-term"],
     "number": "448",
-    "means": "pages, none of which exonerate him",
+    "means": "pages, none of which exonerate you",
     "heat": 14,
     "fact": {
-      "text": "It said it did not exonerate him. He announced that it had.",
+      "text": "It said it did not exonerate you. You announced that it had.",
       "date": "2019-03-24",
       "sources": [
         "https://www.pbs.org/newshour/politics/ap-fact-check-trump-teams-distortions-on-mueller-report",
@@ -139,11 +139,11 @@
     "name": "The Charity",
     "eras": ["first-term"],
     "number": "$2 million",
-    "means": "for misusing his own charity",
+    "means": "for misusing your own charity",
     "heat": 12,
     "voice": "nice-person",
     "fact": {
-      "text": "A judge ordered him to pay $2 million for using his own charity for business and politics. It had bought a portrait of him.",
+      "text": "A judge ordered you to pay $2 million for using your own charity for business and politics. It had bought a portrait of you.",
       "date": "2019-11-07",
       "sources": [
         "https://ag.ny.gov/press-release/2019/ag-james-secures-court-order-against-donald-j-trump-trump-children-and-trump",
@@ -162,11 +162,11 @@
     "name": "The Perfect Phone Call",
     "eras": ["first-term"],
     "number": "230 to 197",
-    "means": "the House vote to impeach him",
+    "means": "the House vote to impeach you",
     "heat": 12,
     "voice": "call-was-perfect",
     "fact": {
-      "text": "The House impeached him for abuse of power. The Senate acquitted him.",
+      "text": "The House impeached you for abuse of power. The Senate acquitted you.",
       "date": "2019-12-18",
       "sources": [
         "https://www.nytimes.com/2019/12/18/us/politics/trump-impeached.html",
@@ -186,11 +186,11 @@
     "name": "The Audit",
     "eras": ["first-term", "exile"],
     "number": "$750",
-    "means": "his income tax, as president",
+    "means": "your income tax, as president",
     "heat": 12,
     "voice": "under-audit",
     "fact": {
-      "text": "He paid $750 in federal income tax the year he became president.",
+      "text": "You paid $750 in federal income tax the year you became president.",
       "date": "2020-09-27",
       "sources": [
         "https://www.nytimes.com/interactive/2020/09/27/us/donald-trump-taxes.html",
@@ -209,10 +209,10 @@
     "name": "11,780 Votes",
     "eras": ["first-term", "exile"],
     "number": "11,780",
-    "means": "votes he asked Georgia to find",
+    "means": "votes you asked Georgia to find",
     "heat": 16,
     "fact": {
-      "text": "He phoned the man who counts Georgia's votes and asked him for 11,780 more. The call was recorded.",
+      "text": "You phoned the man who counts Georgia's votes and asked him for 11,780 more. The call was recorded.",
       "date": "2021-01-02",
       "sources": [
         "https://www.brennancenter.org/our-work/research-reports/fact-check-trumps-georgia-call-raffensperger",
@@ -236,7 +236,7 @@
     "means": "followers, gone in one evening",
     "heat": 12,
     "fact": {
-      "text": "Twitter shut his account for good, \"due to the risk of further incitement of violence\".",
+      "text": "Twitter shut your account for good, \"due to the risk of further incitement of violence\".",
       "date": "2021-01-08",
       "sources": [
         "https://www.npr.org/2021/01/08/954760928/twitter-bans-president-trump-citing-risk-of-further-incitement-of-violence",
@@ -253,11 +253,11 @@
     "name": "The Sequel",
     "eras": ["first-term"],
     "number": "232 to 197",
-    "means": "the vote to impeach him again",
+    "means": "the vote to impeach you again",
     "heat": 12,
     "voice": "anti-impeachment",
     "fact": {
-      "text": "The first president impeached twice. Fifty-seven senators voted guilty. It takes 67.",
+      "text": "You are the first president impeached twice. Fifty-seven senators voted guilty. It takes 67.",
       "date": "2021-01-13",
       "sources": [
         "https://apnews.com/article/trump-impeachment-vote-capitol-siege-0a6f2a348a6e43f27d5e1dc486027860",
@@ -281,7 +281,7 @@
     "means": "the largest fine the law allows",
     "heat": 12,
     "fact": {
-      "text": "His company was convicted of 17 felonies, tax fraud among them, and given the largest fine the law allows.",
+      "text": "Your company was convicted of 17 felonies, tax fraud among them, and given the largest fine the law allows.",
       "date": "2023-01-13",
       "sources": [
         "https://www.cnn.com/2023/01/13/politics/trump-org-sentencing",
@@ -303,7 +303,7 @@
     "heat": 12,
     "voice": "as-president-declassified",
     "fact": {
-      "text": "The indictment says he kept classified documents in a bathroom, a shower and a ballroom, stacked on the stage.",
+      "text": "The indictment says you kept classified documents in a bathroom, a shower and a ballroom, stacked on the stage.",
       "date": "2023-06-09",
       "sources": [
         "https://www.pbs.org/newshour/politics/photos-from-trump-indictment-show-boxes-of-classified-documents-stored-in-mar-a-lago-shower-ballroom",
@@ -318,7 +318,7 @@
     },
     "penalty": "freeze",
     "dropped": {
-      "text": "The judge he had appointed threw the case out.",
+      "text": "The judge you had appointed threw the case out.",
       "date": "2024-07-15",
       "sources": [
         "https://www.reuters.com/legal/judge-tosses-trump-documents-case-ruling-prosecutor-unlawfully-appointed-2024-07-15/",
@@ -332,11 +332,11 @@
     "name": "The Photograph",
     "eras": ["exile", "second-term"],
     "number": "$5 million",
-    "means": "what the jury said he owed",
+    "means": "what the jury said you owed",
     "heat": 12,
     "voice": "its-marla",
     "fact": {
-      "text": "A jury found him liable for sexual abuse and defamation. He said she was not his type, then under oath took her photo for his second wife.",
+      "text": "A jury found you liable for sexual abuse and defamation. You said she was not your type, then under oath took her photo for your second wife.",
       "date": "2023-05-09",
       "sources": [
         "https://www.bbc.com/news/world-us-canada-65486437",
@@ -360,7 +360,7 @@
     "heat": 12,
     "voice": "more-than-capone",
     "fact": {
-      "text": "A grand jury charged him over his attempt to stay president after losing.",
+      "text": "A grand jury charged you over your attempt to stay president after losing.",
       "date": "2023-08-01",
       "sources": [
         "https://www.justice.gov/storage/US_v_Trump_23_cr_257.pdf",
@@ -376,7 +376,7 @@
     },
     "penalty": "freeze",
     "dropped": {
-      "text": "The charges were dropped, because he had won the election.",
+      "text": "The charges were dropped, because you had won the election.",
       "date": "2024-11-25",
       "sources": [
         "https://www.reuters.com/world/us/us-prosecutor-smith-asks-judge-dismiss-2020-election-subversion-case-against-2024-11-25/",
@@ -393,7 +393,7 @@
     "heat": 12,
     "voice": "mug-shot-was-big",
     "fact": {
-      "text": "He had his mug shot taken at an Atlanta jail and put it on T-shirts. The campaign said it raised $7.1 million in two days.",
+      "text": "You had your mug shot taken at an Atlanta jail and put it on T-shirts. The campaign said it raised $7.1 million in two days.",
       "date": "2023-08-26",
       "sources": [
         "https://www.cnn.com/2023/08/26/politics/trump-mugshot-fundraising-campaign",
@@ -421,10 +421,10 @@
     "name": "Beautiful Blue Eyes",
     "eras": ["exile"],
     "number": "1",
-    "means": "former president asleep at his own trial",
+    "means": "former president asleep at trial: you",
     "heat": 8,
     "fact": {
-      "text": "Reporters saw him nod off on the first day of his own criminal trial. He says he was listening.",
+      "text": "Reporters saw you nod off on the first day of your own criminal trial. You say you were listening.",
       "date": "2024-04-15",
       "sources": [
         "https://truthsocial.com/@realDonaldTrump/112372819456433498",
@@ -444,11 +444,11 @@
     "name": "The Gag Order",
     "eras": ["exile"],
     "number": "10",
-    "means": "times he broke it, at $1,000 each",
+    "means": "times you broke it, at $1,000 each",
     "heat": 12,
     "voice": "gag-order",
     "fact": {
-      "text": "The judge told him to stop posting about the witnesses. He was held in contempt ten times, at $1,000 each.",
+      "text": "The judge told you to stop posting about the witnesses. You were held in contempt ten times, at $1,000 each.",
       "date": "2024-05-06",
       "sources": [
         "https://www.cnn.com/2024/05/06/politics/merchan-trump-gag-order-contempt",
@@ -471,7 +471,7 @@
     "means": "felony counts. Guilty on 34.",
     "heat": 12,
     "fact": {
-      "text": "A New York jury found him guilty of 34 felonies. He is the first president to be a convicted felon.",
+      "text": "A New York jury found you guilty of 34 felonies. You are the first president to be a convicted felon.",
       "date": "2024-05-30",
       "sources": [
         "https://www.nycourts.gov/LegacyPDFS/press/PDFs/Trump-Verdict-Sheet.pdf",
@@ -488,7 +488,7 @@
     "penalty": "court",
     "voice": "rigged-trial",
     "dropped": {
-      "text": "Sentence: no jail, no fine, nothing. Ten days later he was president.",
+      "text": "Sentence: no jail, no fine, nothing. Ten days later you were president.",
       "date": "2025-01-10",
       "sources": [
         "https://www.npr.org/2025/01/10/nx-s1-5253927/trump-sentencing-new-york",
@@ -501,11 +501,11 @@
     "name": "The Triplex",
     "eras": ["exile", "second-term", "golden-age"],
     "number": "$354.8 million",
-    "means": "for lying about his money",
+    "means": "for lying about your money",
     "heat": 12,
     "voice": "fine-355-million",
     "fact": {
-      "text": "A judge ruled that he had lied about his wealth. He said his apartment was 30,000 square feet. It is 10,996.",
+      "text": "A judge ruled that you had lied about your wealth. You said your apartment was 30,000 square feet. It is 10,996.",
       "date": "2024-02-16",
       "sources": [
         "https://ag.ny.gov/sites/default/files/decisions/trump-decision.pdf",
@@ -532,13 +532,13 @@
   },
   {
     "id": "carroll-2",
-    "name": "Repeating Himself",
+    "name": "Repeating Yourself",
     "eras": ["exile", "second-term", "golden-age"],
     "number": "$83.3 million",
     "means": "for calling her a liar",
     "heat": 12,
     "fact": {
-      "text": "In January 2024 a jury ordered him to pay E. Jean Carroll $83.3 million for defaming her. The Supreme Court took the case on December 16, 2026.",
+      "text": "In January 2024 a jury ordered you to pay E. Jean Carroll $83.3 million for defaming her. The Supreme Court took the case on December 16, 2026.",
       "date": "2024-01-26",
       "sources": [
         "https://apnews.com/article/trump-carroll-defamation-trial-e4ea8b93cdeb29857864ffd8d14be888",
@@ -554,10 +554,10 @@
     "name": "Absolute Immunity",
     "eras": ["exile", "second-term"],
     "number": "6 to 3",
-    "means": "the vote that put him above it",
+    "means": "the vote that put you above it",
     "heat": 6,
     "fact": {
-      "text": "The Supreme Court ruled that a president cannot be prosecuted for using his core powers. He appointed three of the six.",
+      "text": "The Supreme Court ruled that a president cannot be prosecuted for using core powers. You appointed three of the six.",
       "date": "2024-07-01",
       "sources": [
         "https://www.supremecourt.gov/opinions/23pdf/23-939_e2pg.pdf",
@@ -580,7 +580,7 @@
     "means": "nearly, for suing Hillary Clinton",
     "heat": 10,
     "fact": {
-      "text": "An appeals court upheld almost $1 million in penalties against him and his lawyer for suing Hillary Clinton.",
+      "text": "An appeals court upheld almost $1 million in penalties against you and your lawyer for suing Hillary Clinton.",
       "date": "2025-11-26",
       "sources": [
         "https://www.nbcnews.com/politics/donald-trump/appeals-court-1-million-penalty-trump-bad-faith-hillary-clinton-rcna246067",
@@ -597,7 +597,7 @@
     "heat": 12,
     "voice": "dont-know-signal",
     "fact": {
-      "text": "His national security adviser added the editor of The Atlantic to the group chat about bombing Yemen.",
+      "text": "Your national security adviser added the editor of The Atlantic to the group chat about bombing Yemen.",
       "date": "2025-03-24",
       "sources": [
         "https://www.theatlantic.com/politics/archive/2025/03/trump-administration-accidentally-texted-me-its-war-plans/682151/",
@@ -620,7 +620,7 @@
     "heat": 14,
     "voice": "stupid-person-plane",
     "fact": {
-      "text": "Qatar gave him a Boeing 747. It became Air Force One.",
+      "text": "Qatar gave you a Boeing 747. It became Air Force One.",
       "date": "2025-05-11",
       "sources": [
         "https://truthsocial.com/@realDonaldTrump/114492082555622686",
@@ -641,11 +641,11 @@
     "name": "Suing the News",
     "eras": ["second-term", "golden-age"],
     "number": "$10 billion",
-    "means": "is what he wants from the BBC",
+    "means": "is what you want from the BBC",
     "heat": 10,
     "voice": "suing-bbc",
     "fact": {
-      "text": "He sued the BBC for $10 billion and the New York Times for $15 billion. ABC and CBS had each settled for $16 million.",
+      "text": "You sued the BBC for $10 billion and the New York Times for $15 billion. ABC and CBS had each settled for $16 million.",
       "date": "2025-12",
       "sources": [
         "https://www.newsweek.com/trump-media-lawsuits-bbc-defamation-deposition-list-12827868",
@@ -666,10 +666,10 @@
     "name": "Trump v. Trump",
     "eras": ["second-term", "golden-age"],
     "number": "$10 billion",
-    "means": "he asked for, from himself",
+    "means": "you asked for, from yourself",
     "heat": 16,
     "fact": {
-      "text": "He sued the IRS for $10 billion. He runs the IRS. The two sides reached a settlement.",
+      "text": "You sued the IRS for $10 billion. You run the IRS. The two sides reached a settlement.",
       "date": "2026-05-18",
       "sources": [
         "https://www.nbcnews.com/politics/donald-trump/trump-voluntarily-drops-10-billion-lawsuit-irs-leaked-tax-records-rcna345193",
@@ -689,10 +689,10 @@
     "name": "The Epstein Files",
     "eras": ["first-term", "second-term", "golden-age"],
     "number": "415 to 5",
-    "means": "the House vote against his veto",
+    "means": "the House vote against your veto",
     "heat": 12,
     "fact": {
-      "text": "He vetoed a bill to release more of them. The House overrode him 415 to 5, and the Senate 98 to 1.",
+      "text": "You vetoed a bill to release more of them. The House overrode you 415 to 5, and the Senate 98 to 1.",
       "date": "2026-12-17",
       "sources": [
         "https://www.wral.com/news/state/fact-check-president-trump-jeffrey-epstein-veto-message-december-2026/",
@@ -724,7 +724,7 @@
     "heat": 12,
     "voice": "ashamed-of-court",
     "fact": {
-      "text": "The Supreme Court ruled that he never had the power to impose his emergency tariffs. The money is going back.",
+      "text": "The Supreme Court ruled that you never had the power to impose your emergency tariffs. The money is going back.",
       "date": "2026-02-20",
       "sources": [
         "https://www.supremecourt.gov/opinions/25pdf/24-1287_4gcj.pdf",
@@ -744,11 +744,11 @@
     "name": "The Teleprompter Bets",
     "eras": ["golden-age"],
     "number": "$172,539",
-    "means": "what it cost his teleprompter man",
+    "means": "what it cost your teleprompter man",
     "heat": 10,
     "voice": "two-things-from-un",
     "fact": {
-      "text": "The man who ran his teleprompter had been betting on which words he would say. He had to pay $172,539.",
+      "text": "The man who ran your teleprompter had been betting on which words you would say. He had to pay $172,539.",
       "date": "2026-08-28",
       "sources": [
         "https://www.cftc.gov/PressRoom/PressReleases/9289-26",

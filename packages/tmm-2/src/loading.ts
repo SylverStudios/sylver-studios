@@ -30,7 +30,7 @@ export function doneLoading(): void {
 }
 
 /** What the tab says while nobody is looking at it. */
-const PINING = "He noticed you left";
+const PINING = "The money noticed you left";
 
 /** Calls you back from another tab, and stops as soon as you are. */
 export function pine(): void {

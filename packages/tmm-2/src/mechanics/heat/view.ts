@@ -218,7 +218,7 @@ const view: MakeView = (stage) => {
       audio.play("heat/gavel", 0.6);
       juice.flash(0xff_f2_b0, 0.7, 320);
       juice.shake(0.5);
-      banner.show("ABSOLUTE IMMUNITY", "SIX TO THREE. HE HAD APPOINTED THREE OF THE SIX.");
+      banner.show("ABSOLUTE IMMUNITY", "SIX TO THREE. YOU HAD APPOINTED THREE OF THE SIX.");
       return true;
     },
     face: (state) =>
@@ -278,8 +278,8 @@ const view: MakeView = (stage) => {
       freeze: frozen
         ? `${propertyName(frozen)} earns nothing for a while.`
         : "Nothing left to freeze.",
-      gag: "They took his phone. No posting for a while.",
-      court: "Everything pays half while he has to sit there.",
+      gag: "They took your phone. No posting for a while.",
+      court: "Everything pays half while you have to sit there.",
       base: aftermath
         ? `“${aftermath.text}” So they stopped paying.`
         : "Even the base stopped paying.",
@@ -325,7 +325,7 @@ const view: MakeView = (stage) => {
       escaped(open.id, {
         stamp: "BURIED",
         good: true,
-        text: "He shouted until they talked about the shouting.",
+        text: "You shouted until they talked about the shouting.",
       });
     } else if (open && now.settled > was.settled) {
       escaped(open.id, {

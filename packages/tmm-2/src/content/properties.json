@@ -1,7 +1,7 @@
 {
   "tenement": {
     "paid": {
-      "text": "Fred bought the 1,168-unit complex at a foreclosure auction for just under $5.7 million while Donald was in high school.",
+      "text": "Fred bought the 1,168-unit complex at a foreclosure auction for just under $5.7 million while you were in high school.",
       "date": "1964",
       "source": "https://www.theoaklandpress.com/2018/02/28/the-tall-tale-of-president-trumps-cincinnati-success-2/",
       "second_source": "https://www.cincinnatimagazine.com/article/back-in-the-day-you-might-have-thought-everyone-in-cincinnati-loved-fred-c-trump/"
@@ -16,13 +16,13 @@
       },
       {
         "name": "Better Element",
-        "text": "His book says he evicted tenants to attract \"a better element\".",
+        "text": "Your book says you evicted tenants to attract \"a better element\".",
         "date": "1987",
         "source": "https://www.theoaklandpress.com/2018/02/28/the-tall-tale-of-president-trumps-cincinnati-success-2/"
       },
       {
         "name": "Quota System",
-        "text": "A 1969 class action by a young Black couple alleged the Trumps' company used racial quotas.",
+        "text": "A 1969 class action by a young Black couple alleged your family's company used racial quotas.",
         "date": "1969",
         "source": "https://www.theoaklandpress.com/2018/02/28/the-tall-tale-of-president-trumps-cincinnati-success-2/",
         "second_source": "https://www.latimes.com/politics/la-na-pol-donald-trump-housing-20160815-snap-story.html"
@@ -31,7 +31,7 @@
   },
   "grand-hyatt": {
     "paid": {
-      "text": "With a city tax break, Trump and Hyatt spent $100 million rebuilding the Commodore Hotel.",
+      "text": "With a city tax break, you and Hyatt spent $100 million rebuilding the Commodore Hotel.",
       "date": "1980",
       "source": "https://www.nytimes.com/1976/05/21/archives/tax-plan-voted-to-permit-rebuilding-of-commodore.html",
       "second_source": "https://culturenow.org/site/63d806f6-0620-47fe-b796-dda824368516"
@@ -52,7 +52,7 @@
       },
       {
         "name": "Forgiveness",
-        "text": "The city itself put the cost of his tax break at $4 million a year.",
+        "text": "The city itself put the cost of your tax break at $4 million a year.",
         "date": "1976",
         "source": "https://www.nytimes.com/2016/09/18/nyregion/donald-trump-tax-breaks-real-estate.html",
         "second_source": "https://www.nytimes.com/1976/05/21/archives/tax-plan-voted-to-permit-rebuilding-of-commodore.html"
@@ -61,7 +61,7 @@
   },
   "casino": {
     "paid": {
-      "text": "He raised $675 million in junk bonds, at 14% interest, to buy and finish it.",
+      "text": "You raised $675 million in junk bonds, at 14% interest, to buy and finish it.",
       "date": "1988",
       "source": "https://law.resource.org/pub/us/case/reporter/F3/007/7.F3d.357.92-5350.html",
       "second_source": "https://www.latimes.com/archives/la-xpm-1991-07-18-fi-3338-story.html"
@@ -91,7 +91,7 @@
   },
   "shuttle": {
     "paid": {
-      "text": "He paid $365 million for Eastern's hourly shuttle and 17 old Boeing 727s.",
+      "text": "You paid $365 million for Eastern's hourly shuttle and 17 old Boeing 727s.",
       "date": "1989",
       "source": "https://time.com/4343030/donald-trump-failures/",
       "second_source": "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html"
@@ -99,21 +99,21 @@
     "upgrades": [
       {
         "name": "Gold Lavatories",
-        "text": "He refitted commuter jets with maple veneer, chrome seat belt latches and gold colored lavatory fixtures.",
+        "text": "You refitted commuter jets with maple veneer, chrome seat belt latches and gold colored lavatory fixtures.",
         "date": "1989",
         "source": "https://time.com/4343030/donald-trump-failures/",
         "second_source": "https://www.thrillist.com/travel/nation/donald-trumps-airline-failure-trump-shuttle"
       },
       {
         "name": "Nose First",
-        "text": "In its third month a jet landed in Boston on its nose. Trump flew in for a news conference: \"I think the public confidence might be greater because of our crew.\"",
+        "text": "In its third month a jet landed in Boston on its nose. You flew in for a news conference: \"I think the public confidence might be greater because of our crew.\"",
         "date": "1989-08-10",
         "source": "https://www.washingtonpost.com/archive/politics/1989/08/11/disabled-jet-lands-safely-in-boston/b6ea3eb5-8061-4553-b7d7-05b7c413be7c/",
         "second_source": "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html"
       },
       {
-        "name": "His Word",
-        "text": "He had personally guaranteed $135 million of its debt.",
+        "name": "Your Word",
+        "text": "You had personally guaranteed $135 million of its debt.",
         "date": "1990",
         "source": "https://www.nytimes.com/1991/12/20/business/deal-made-on-trump-shuttle.html",
         "second_source": "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html"
@@ -122,7 +122,7 @@
   },
   "golf": {
     "paid": {
-      "text": "He bought it out of bankruptcy for $27 million, three years after the 18th hole slid toward the Pacific.",
+      "text": "You bought it out of bankruptcy for $27 million, three years after the 18th hole slid toward the Pacific.",
       "date": "2002-11-26",
       "source": "https://www.latimes.com/archives/la-xpm-2002-nov-27-fi-golf27-story.html",
       "second_source": "https://www.dailynews.com/2016/07/24/donald-trump-didnt-forget-failed-la-real-estate-deal/"
@@ -137,14 +137,14 @@
       },
       {
         "name": "Most Expensive",
-        "text": "He said it cost $264 million: the most expensive golf course in the world.",
+        "text": "You said it cost $264 million: the most expensive golf course in the world.",
         "date": "2006",
         "source": "https://variety.com/2016/biz/news/donald-trump-national-golf-club-palos-verdes-golf-course-value-1201791482/",
         "second_source": "https://labusinessjournal.com/real-estate/trumps-l-golf-course-still-carrying-handicap/"
       },
       {
         "name": "Two Prices",
-        "text": "When it suited them, his representatives said the same course was worth $10 million.",
+        "text": "When it suited them, your representatives said the same course was worth $10 million.",
         "date": "2008",
         "source": "https://variety.com/2016/biz/news/donald-trump-national-golf-club-palos-verdes-golf-course-value-1201791482/"
       }
@@ -152,7 +152,7 @@
   },
   "licensed": {
     "paid": {
-      "text": "All 464 units sold in one day for $700 million. None of it was his: he rented them the name.",
+      "text": "All 464 units sold in one day for $700 million. None of it was yours: you rented them the name.",
       "date": "2006-11-09",
       "source": "https://www.deseret.com/2006/11/12/19985160/buyers-snap-up-suites-in-single-day-at-waikiki-trump-hotel/",
       "second_source": "https://the.honoluluadvertiser.com/article/2006/Nov/11/bz/FP611110339.html"
@@ -160,7 +160,7 @@
     "upgrades": [
       {
         "name": "Name Only",
-        "text": "The hotel was not owned, developed or sold by Trump or his company.",
+        "text": "The hotel was not owned, developed or sold by you or your company.",
         "date": "2009",
         "source": "https://www.cbsnews.com/news/donald-trump-claims-he-employs-many-people-at-honolulu-hotel/",
         "second_source": "https://www.hawaiimagazine.com/is-donald-trumps-name-still-on-waikikis-nearly-done-trump-hotel/"
@@ -173,7 +173,7 @@
       },
       {
         "name": "Buyout",
-        "text": "In the end the owners paid to take his name off.",
+        "text": "In the end the owners paid to take your name off.",
         "date": "2023-11",
         "source": "https://www.cnn.com/2023/11/13/business/trump-hotel-waikiki",
         "second_source": "https://www.prnewswire.com/news-releases/trump-hotels-and-irongate-reach-a-deal-for-the-significant-buyout-of-trump-international-hotel-waikiki-301984995.html"
@@ -182,7 +182,7 @@
   },
   "chicago": {
     "paid": {
-      "text": "Built with a $640 million Deutsche Bank loan and his own $40 million guarantee.",
+      "text": "Built with a $640 million Deutsche Bank loan and your own $40 million guarantee.",
       "date": "2005",
       "source": "https://www.cnbc.com/2008/12/05/trump-sees-act-of-god-in-recession.html",
       "second_source": "https://www.chicagotribune.com/2008/12/02/trump-receives-cash-from-deutsche-bank/"
@@ -190,7 +190,7 @@
     "upgrades": [
       {
         "name": "Act of God",
-        "text": "When the loan came due he argued the 2008 financial crisis was \"force majeure\", and sued the bank he owed.",
+        "text": "When the loan came due you argued the 2008 financial crisis was \"force majeure\", and sued the bank you owed.",
         "date": "2008-11",
         "source": "https://www.cnbc.com/2008/12/05/trump-sees-act-of-god-in-recession.html",
         "second_source": "https://www.chicagotribune.com/2008/12/02/trump-receives-cash-from-deutsche-bank/"
@@ -213,7 +213,7 @@
   },
   "dc-hotel": {
     "paid": {
-      "text": "He leased the Old Post Office from the federal government for 60 years at $250,000 a month, then became his own landlord.",
+      "text": "You leased the Old Post Office from the federal government for 60 years at $250,000 a month, then became your own landlord.",
       "date": "2013",
       "source": "https://abcnews.com/blogs/politics/2013/06/donald-trump-to-rent-a-white-house-view-for-250k-a-month",
       "second_source": "https://www.gsa.gov/orphaned/gsa-home-page/about-gsa/newsroom/congressional-testimony/landlord-and-tenant-the-trump-administrations-oversight-of-the-trump-international-hotel-lease-09252019"
@@ -221,7 +221,7 @@
     "upgrades": [
       {
         "name": "Tax Waiver",
-        "text": "He asked the city to waive the hotel's property tax. The city said no.",
+        "text": "You asked the city to waive the hotel's property tax. The city said no.",
         "date": "2013-01",
         "source": "https://www.politico.com/story/2013/01/dc-turns-down-donald-trumps-request-for-tax-break-086796",
         "second_source": "https://www.nbcwashington.com/news/local/trump-must-pay-dc-property-taxes-for-old-post-office/1938210/"
@@ -235,7 +235,7 @@
       },
       {
         "name": "Self Dealing",
-        "text": "Another of his companies lent the hotel over $27 million, most of which was never repaid.",
+        "text": "Another of your companies lent the hotel over $27 million, most of which was never repaid.",
         "date": "2021-10-08",
         "source": "https://www.cnn.com/2021/10/08/politics/trump-hotel-dc",
         "second_source": "https://www.pbs.org/newshour/politics/trump-hotel-lost-70m-during-presidency-got-help-from-bank"
@@ -244,7 +244,7 @@
   },
   "wall": {
     "paid": {
-      "text": "In 2016 he said it would cost $8 billion and Mexico would pay. By the end of 2020 it had been given about $15 billion, by the Pentagon and Congress.",
+      "text": "In 2016 you said it would cost $8 billion and Mexico would pay. By the end of 2020 it had been given about $15 billion, by the Pentagon and Congress.",
       "date": "2020-12",
       "source": "https://www.nbcnews.com/politics/donald-trump/fact-check-mexico-never-paid-it-what-about-trump-s-n1253983",
       "second_source": "https://www.bbc.com/news/world-us-canada-46748492"
@@ -252,21 +252,21 @@
     "upgrades": [
       {
         "name": "Paint It Black",
-        "text": "He wanted it painted black, at up to $1.2 million a mile.",
+        "text": "You wanted it painted black, at up to $1.2 million a mile.",
         "date": "2020-05-28",
         "source": "https://ktla.com/news/nationworld/trump-wants-the-border-wall-painted-black-and-it-could-cost-an-extra-1-million-per-mile/",
         "second_source": "https://www.newsweek.com/trumps-new-border-wall-contract-will-cost-more-30-million-per-mile-1505341"
       },
       {
         "name": "French Doors",
-        "text": "In an Oval Office meeting he also asked for French-style doors.",
+        "text": "In an Oval Office meeting you also asked for French-style doors.",
         "date": "2019",
         "source": "https://ktla.com/news/nationworld/trump-wants-the-border-wall-painted-black-and-it-could-cost-an-extra-1-million-per-mile/",
         "second_source": "https://www.cnn.com/2020/06/23/politics/trump-us-mexico-border-wall"
       },
       {
         "name": "Impenetrable",
-        "text": "He called it \"virtually impenetrable\". Smugglers sawed through it with cheap power tools.",
+        "text": "You called it \"virtually impenetrable\". Smugglers sawed through it with cheap power tools.",
         "date": "2019",
         "source": "https://www.cnn.com/2019/11/02/politics/smugglers-saw-through-trump-border-wall",
         "second_source": "https://www.cbsnews.com/news/trump-touts-virtually-impenetrable-border-barriers-during-visit-to-california/"
@@ -275,7 +275,7 @@
   },
   "rally": {
     "paid": {
-      "text": "The first rally of his 2020 campaign was in Melbourne, Florida, on February 18, 2017. He had been president for 29 days.",
+      "text": "The first rally of your 2020 campaign was in Melbourne, Florida, on February 18, 2017. You had been president for 29 days.",
       "date": "2017-02-18",
       "source": "https://www.c-span.org/clip/white-house-event/president-trumps-first-campaign-2020-rally-in-melbourne-florida/4793648",
       "second_source": "https://www.npr.org/sections/thetwo-way/2017/02/18/516002758/after-turbulent-week-trump-holds-campaign-rally"
@@ -283,7 +283,7 @@
     "upgrades": [
       {
         "name": "29 Days In",
-        "text": "His campaign for a second term held its first rally 29 days into the first one.",
+        "text": "Your campaign for a second term held its first rally 29 days into the first one.",
         "date": "2017-02-18",
         "source": "https://www.c-span.org/clip/white-house-event/president-trumps-first-campaign-2020-rally-in-melbourne-florida/4793648",
         "second_source": "https://www.npr.org/sections/thetwo-way/2017/02/18/516002758/after-turbulent-week-trump-holds-campaign-rally"
@@ -297,7 +297,7 @@
       },
       {
         "name": "Full House",
-        "text": "He said almost one million people had asked for tickets in Tulsa. The fire department counted about 6,200.",
+        "text": "You said almost one million people had asked for tickets in Tulsa. The fire department counted about 6,200.",
         "date": "2020-06-20",
         "source": "https://apnews.com/article/pop-music-music-donald-trump-us-news-united-states-2f18f18a8b40a4635fd3590fd159241c",
         "second_source": "https://www.forbes.com/sites/tommybeer/2020/06/15/trump-says-nearly-1-million-people-have-requested-tickets-to-tulsa-rally/"
@@ -306,7 +306,7 @@
   },
   "mar-a-lago": {
     "paid": {
-      "text": "He paid $7 million in 1985. The heirs had turned down his offer of $15 million.",
+      "text": "You paid $7 million in 1985. The heirs had turned down your offer of $15 million.",
       "date": "1985",
       "source": "https://www.newsweek.com/trump-bought-mar-lago-crucial-detail-bargain-891498",
       "second_source": "https://web.archive.org/web/20170428154114/http:/www.apnewsarchive.com/1988/Trump-Fights-Property-Taxes/id-7e30551e15715cb19a0a0906f407a91d"
@@ -314,14 +314,14 @@
     "upgrades": [
       {
         "name": "Block the View",
-        "text": "He bought the beach in front of it from the former owner of KFC and said he would build a house to block the view. The price came down.",
+        "text": "You bought the beach in front of it from the former owner of KFC and said you would build a house to block the view. The price came down.",
         "date": "1985",
         "source": "https://www.independent.co.uk/news/world/americas/trump-mar-a-lago-history-palm-beach-florida-b1780645.html",
         "second_source": "https://therealdeal.com/magazine/miami-march-2017/mar-a-lagos-journey-to-winter-white-house/"
       },
       {
         "name": "Best Meatloaf",
-        "text": "He says the club has the best meatloaf in America.",
+        "text": "You say the club has the best meatloaf in America.",
         "date": "2011-12-29",
         "source": "https://twitter.com/realDonaldTrump/status/152454671510929409"
       },
@@ -336,7 +336,7 @@
   },
   "truth-social": {
     "paid": {
-      "text": "Launched on Presidents' Day 2022, after Twitter and Facebook banned him.",
+      "text": "Launched on Presidents' Day 2022, after Twitter and Facebook banned you.",
       "date": "2022-02-21",
       "source": "https://www.npr.org/2022/02/22/1082243094/trumps-social-media-app-launches-year-after-twitter-ban",
       "second_source": "https://digitalis.com/news/truth-social-trumps-social-platform/"
@@ -366,7 +366,7 @@
   },
   "gold-card": {
     "paid": {
-      "text": "Permanent residence for a $1 million gift to the government; $2 million if your employer pays.",
+      "text": "Permanent residence for a $1 million gift to the government; $2 million if an employer pays.",
       "date": "2025-09-19",
       "source": "https://www.whitehouse.gov/presidential-actions/2025/09/the-gold-card/",
       "second_source": "https://www.trumpcard.gov/"
@@ -412,7 +412,7 @@
       },
       {
         "name": "Fine Arts",
-        "text": "He fired all six members of the commission that would have reviewed the design.",
+        "text": "You fired all six members of the commission that would have reviewed the design.",
         "date": "2025-10",
         "source": "https://www.cbsnews.com/news/trump-fires-board-that-oversees-d-c-construction-projects-as-he-plans-major-changes-to-white-house/",
         "second_source": "https://www.cnn.com/2025/10/28/politics/trump-fine-arts-commission-firings"
