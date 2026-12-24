@@ -8,7 +8,7 @@ describe("the list of keys", () => {
   it("never gives one key two jobs", () => {
     for (const { id } of ERAS) {
       const { does, people } = keyList(id);
-      const builds = Object.values(PROPERTIES).map(({ hotkey }) => hotkey);
+      const builds = Object.values(PROPERTIES).map(({ hotkey }) => hotkey.toUpperCase());
       const keys = [...builds, ...[...does, ...people].map(([key]) => key)];
       expect(new Set(keys).size, id).toBe(keys.length);
     }

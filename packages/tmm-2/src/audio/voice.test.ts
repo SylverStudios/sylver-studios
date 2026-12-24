@@ -26,6 +26,12 @@ test("every line has a recording, and every recording has a source", () => {
 
 const quiet = (now = 0): Situation => ({ now, era: "golden-age", talking: null });
 
+test("he finishes a sentence before starting another, unless he is firing someone", () => {
+  const voice = new Voice(() => 0);
+  expect(voice.pick("hire", { ...quiet(), talking: "remark" })).toBeNull();
+  expect(voice.pick("fire", { ...quiet(), talking: "remark" })?.clip).toBe("youre-fired-rod");
+});
+
 test("a line only cuts off one that matters less", () => {
   const voice = new Voice(() => 0);
   expect(voice.pick("frenzy", { ...quiet(), talking: "bark" })).not.toBeNull();
