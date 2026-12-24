@@ -700,13 +700,13 @@ test("a finger reads the gallery and the statistics", { timeout: 90_000 }, async
   const read = (await savedState(page)).mechanics.achievements;
   assert.ok(read.earned["first-in-his-class"] > 0, "looking yourself up counts, and is dated");
   assert.deepEqual(read.fresh, ["first-in-his-class"], "the news waits for the card to close");
-  await page.touchscreen.tap(360, 247);
+  await page.touchscreen.tap(360, 254);
   await until(page, ({ mechanics }) => mechanics.achievements.fresh.length === 0);
 
   await page.touchscreen.tap(52, 408);
   await play(page, 0.6);
   assert.deepEqual((await savedState(page)).mechanics.achievements.unread, []);
-  await page.touchscreen.tap(360, 247);
+  await page.touchscreen.tap(360, 254);
   await play(page, 0.3);
   await page.touchscreen.tap(80, 330);
   assert.equal((await savedState(page)).clicks, 1, "the game plays on");
