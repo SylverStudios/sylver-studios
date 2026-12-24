@@ -64,14 +64,6 @@ export function openCrash({ crash, warded }: View) {
   return live && !crash.dome && !warded ? crash : null;
 }
 
-/** Would a solo started on this bar leave the tank open to a crash? */
-export function soloRisk({ phrase, next }: View, start: number) {
-  const crash = [phrase.crash, next?.crash].find(
-    (each) => each && each.beat > start && each.beat <= start + 8,
-  );
-  return crash ? (crash.dome ? "dome" : "broken") : null;
-}
-
 /** The rolling score. Notes travel right to left and are played on the hit line. */
 export class Lane {
   #pops: Array<Pop> = [];
@@ -380,13 +372,6 @@ export class Lane {
         paint.frame(at - 8, top - 10, 21, 21, LIGHT, alpha * (0.4 + beating * 0.6));
       }
       paint.image(plateTexture(key, picture, true), at + 2, top, { alpha });
-      const risk = combo === "solo" ? soloRisk(view, bar.start) : null;
-      if (risk) {
-        paint.image(iconTexture(risk), at + 16, top, {
-          alpha,
-          tint: risk === "dome" ? MINT : WHITE,
-        });
-      }
     }
   }
 

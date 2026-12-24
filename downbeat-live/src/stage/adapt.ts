@@ -72,7 +72,7 @@ export const createStage: CreateStage = async (options) => {
       } else if (event.type === "crash") {
         send({ ...event, last: false }, view);
       } else if (event.type === "impact") {
-        send({ ...event, why: event.why === "solo" ? "filling" : "missed" }, view);
+        send({ ...event, why: "missed" }, view);
       } else if (event.type === "solo") {
         send({ ...event, type: "flow", tier: view.flow.tier, up: true }, view);
       } else {

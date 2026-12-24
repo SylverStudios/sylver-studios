@@ -10,13 +10,6 @@ export function dice(seed) {
   };
 }
 
-/** Does a solo started on this bar have a crash it would leave the tank open to? */
-function exposed(view, bar) {
-  return [view.phrase.crash, view.next?.crash].some(
-    (crash) => crash && !crash.dome && crash.beat > bar.start && crash.beat <= bar.start + 8,
-  );
-}
-
 /** How each kind of player picks on a 1. */
 export const PICKS = {
   offence: () => "offence",
@@ -32,7 +25,7 @@ export const PICKS = {
       }
     }
     const solo = bar.openings.find(({ combo }) => combo === "solo")?.ready;
-    return solo && !exposed(view, bar) && start >= 0 ? "solo" : "offence";
+    return solo && start >= 0 ? "solo" : "offence";
   },
 };
 

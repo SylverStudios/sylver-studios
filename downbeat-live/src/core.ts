@@ -251,6 +251,9 @@ export function createRun({
       if (step4 === 0 || step4 === 4) {
         turnPhrase(phrase, step4 === 4 ? phrase : phrases[phrases.indexOf(phrase) - 1]);
       }
+      if (phase !== "playing") {
+        return;
+      }
       if (phrase.ward && step4 < 4 && start >= phrase.ward.from - EPS) {
         raise(phrase);
       }
@@ -290,6 +293,9 @@ export function createRun({
       } else {
         rest();
       }
+      if (phase !== "playing") {
+        return;
+      }
     }
     const { index, role, crash } = phrase;
     say("boss", "party", { type: "phrase", index, role, crash: crash?.size ?? 0 });
@@ -301,8 +307,6 @@ export function createRun({
     say("boss", "party", { type: "crash", size: crash.size, warded });
     if (warded) {
       block(crash, "healer");
-    } else if (playing && crash.beat > playing.from + EPS && crash.beat <= playing.until + EPS) {
-      impact(crash, crash.size, "solo");
     } else {
       const spent = Math.min(stacks.length, crash.size);
       if (spent) {
@@ -312,7 +316,7 @@ export function createRun({
       if (spent === crash.size) {
         block(crash, "tank");
       } else {
-        impact(crash, crash.size - spent, "short");
+        impact(crash, crash.size - spent);
       }
     }
     schedule(crash.beat + 1, rest);
@@ -332,11 +336,11 @@ export function createRun({
     say(actor, "boss", { type: "block" });
   }
 
-  function impact(crash: CrashView, pips: number, why: "short" | "solo") {
+  function impact(crash: CrashView, pips: number) {
     crash.state = "hit";
     const damage = Math.min(hp, lesson ? rules.lessonCrash : pips * rules.pip);
     hp = practice ? Math.max(rules.mend, hp - damage) : hp - damage;
-    say("boss", "party", { type: "impact", damage, pips, why });
+    say("boss", "party", { type: "impact", damage, pips });
     if (hp <= 0) {
       phase = "lost";
       say("boss", "party", { type: "lost", why: "fell" });

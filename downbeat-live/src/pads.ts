@@ -2,11 +2,10 @@ import type { CoreEvent, Key, Layout, Rect, View } from "./contract.ts";
 import { RULES } from "./data/rules.ts";
 import { judge, VERDICT_COLOR } from "./feedback.ts";
 import type { Verdict } from "./feedback.ts";
-import { soloRisk } from "./lane.ts";
 import type { Coach } from "./lane.ts";
 import type { Painter } from "./painter.ts";
 import { iconTexture } from "./plates.ts";
-import { HAND_COLOR, HAZE, INK, LIGHT, MINT, NIGHT, PICTURES, WHITE } from "./theme.ts";
+import { HAND_COLOR, HAZE, INK, LIGHT, NIGHT, PICTURES, WHITE } from "./theme.ts";
 
 const KEYS: Array<Key> = ["guard", "light", "heavy"];
 const LETTER = { guard: "keyF", light: "keyJ", heavy: "keyK" } as const;
@@ -151,11 +150,7 @@ export class Pads {
       this.#stacks(view, pad);
     }
     if (key === "heavy" && ready) {
-      const risk = soloRisk(view, Math.ceil(beat / 4) * 4);
-      paint.image(iconTexture(risk ?? "solo"), pad.x + pad.w / 2, pad.y + 8, {
-        scale: risk === "broken" ? 1 : 2,
-        tint: risk === "dome" ? MINT : risk ? WHITE : LIGHT,
-      });
+      paint.image(iconTexture("solo"), pad.x + pad.w / 2, pad.y + 8, { scale: 2, tint: LIGHT });
     } else if (key === "heavy") {
       // What the solo still needs.
       const { charge, need } = view.solo;

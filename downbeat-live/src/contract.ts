@@ -229,8 +229,8 @@ export type CoreEvent = Base &
     | { type: "finish" }
     /** Fully stopped. actor = tank (stacks) or healer (dome). The boss recoils. */
     | { type: "block" }
-    /** Some of it got through. why: not enough stacks, or a solo left no hand for them. */
-    | { type: "impact"; damage: number; pips: number; why: "short" | "solo" }
+    /** There were not enough stacks: `pips` of it got through. */
+    | { type: "impact"; damage: number; pips: number }
     | { type: "mend"; heal: number }
     /** The boss has no health left. It stays down, throws no more crashes and falls on the last 1. */
     | { type: "reeling" }
