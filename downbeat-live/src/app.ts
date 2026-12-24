@@ -555,20 +555,6 @@ export async function createApp(canvas: HTMLCanvasElement) {
     overlay.image(iconTexture("signFill"), x + w - 4, top + 2, { tint });
   }
 
-  /** Stacks worn on the tank's body, one shield for each. */
-  function armour(shown: View, beat: number) {
-    if (!stage) {
-      return;
-    }
-    const { x, y } = stage.anchor("tank");
-    const { now } = shown.stacks;
-    const bob = Math.round(Math.sin(beat * Math.PI));
-    for (let i = 0; i < now; i++) {
-      const left = x + (i - (now - 1) / 2) * 15;
-      overlay.image(iconTexture("stack"), left, y + 6 + bob * (i % 2 ? 1 : -1), { scale: 2 });
-    }
-  }
-
   /** The size of the coming crash under the boss's health, with the bars left to answer it. */
   function threat(shown: View) {
     if (!stage || (shown.practice && mode !== "lesson")) {
@@ -636,7 +622,6 @@ export async function createApp(canvas: HTMLCanvasElement) {
     if (screen === "play" || screen === "paused") {
       witness(shown);
       const counting = mode === "lesson" && !lesson.offence && shown.beat < 4;
-      armour(shown, beat);
       threat(shown);
       combos(shown);
       lane.draw(shown, beat, { coach, counting });
@@ -646,7 +631,6 @@ export async function createApp(canvas: HTMLCanvasElement) {
       }
       song(shown, beat);
     } else if (replay) {
-      armour(shown, beat);
       threat(shown);
       song(shown, beat);
       lane.draw(shown, beat, { coach: replay.clip.coach });

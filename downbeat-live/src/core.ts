@@ -451,6 +451,12 @@ export function createRun({
 
   const soloReady = (bar: Bar) => charge >= rules.soloNeed && bars[bar.index + 1]?.step4 < 4;
 
+  /** Whether Heavy would open the solo on the next 1 still to be decided. */
+  function opensNext() {
+    const next = bars.find((bar) => !bar.chosen && bar.index * BAR >= now - rules.windows.late);
+    return !next || soloReady(next);
+  }
+
   function choose(bar: Bar, combo: ComboId, by: "press" | "default") {
     bar.combo = combo;
     bar.chosen = true;
@@ -790,7 +796,7 @@ export function createRun({
       solo: {
         charge,
         need: rules.soloNeed,
-        ready: charge >= rules.soloNeed,
+        ready: charge >= rules.soloNeed && opensNext(),
         playing: playing && now < playing.until ? playing : null,
       },
       closed: { guard: null, light: open("light"), heavy: open("heavy") },
