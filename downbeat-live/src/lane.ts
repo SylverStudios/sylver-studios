@@ -37,7 +37,8 @@ const HOP_MS = 220;
 /** Room over the rows for the sign on the 1 that closes the song. */
 const SIGN_Y = 4;
 /** The three openings on a 1, top to bottom. */
-const FORK: Record<Key, number> = { guard: 10, heavy: 27, light: 44 };
+/** Where each opening sits in the fork on a 1, as a share of the lane's height. */
+const FORK: Record<Key, number> = { guard: 0.18, heavy: 0.5, light: 0.82 };
 
 interface Pop {
   key: Key;
@@ -355,17 +356,26 @@ export class Lane {
     }
     const alpha = this.#fade(at);
     const beating = 0.5 + 0.5 * Math.cos(view.beat * Math.PI * 2);
-    const { y } = this.#layout.lane;
-    paint.rect(at - 17, y + 27, 8, 1, WHITE, alpha);
+    const { y, h } = this.#layout.lane;
+    paint.rect(at - 17, y + Math.round(h / 2), 8, 1, WHITE, alpha);
     for (const { key, ready, combo } of bar.openings) {
-      const top = y + FORK[key];
-      const side = Math.sign(top - y - 27);
+      const top = y + Math.round(h * FORK[key]);
+      const middle = Math.round(h / 2);
+      const side = Math.sign(top - y - middle);
       for (let i = 0; i < 6; i++) {
-        paint.rect(at - 11 + i, y + 26 + side * i * 2.4, 2, 3, WHITE, alpha * (ready ? 0.9 : 0.2));
+        const rise = (Math.abs(top - y - middle) / 6) * i;
+        paint.rect(
+          at - 11 + i,
+          y + middle - 1 + side * rise,
+          2,
+          3,
+          WHITE,
+          alpha * (ready ? 0.9 : 0.15),
+        );
       }
       const picture = pictures[key];
       if (!ready) {
-        paint.image(ghostTexture(key, picture), at + 2, top, { alpha: alpha * 0.9 });
+        paint.image(ghostTexture(key, picture), at + 2, top, { alpha: alpha * 0.35 });
         continue;
       }
       if (combo === "solo") {

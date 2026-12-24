@@ -56,6 +56,8 @@ export interface TestOptions extends Partial<Choice> {
 
 const LEAD_MS = 140;
 const LAG_MS = 250;
+/** Clean offence and defence bars after which the combo list thins to the one in hand. */
+const KNOWN = 3;
 const PICKUP = 2;
 const MAX_STEP = 100;
 const KEYS = { f: "guard", j: "light", k: "heavy" } as const;
@@ -91,6 +93,12 @@ function stamp(event: Event) {
   return event.timeStamp > 0 && now - event.timeStamp < 1000 && event.timeStamp <= now
     ? event.timeStamp
     : now;
+}
+
+/** Every combo finished a few times, the solo once: the list is no longer needed. */
+function knows() {
+  const { offence, defence, solo } = recall().finished;
+  return offence >= KNOWN && defence >= KNOWN && solo >= 1;
 }
 
 export async function createApp(canvas: HTMLCanvasElement) {
@@ -168,6 +176,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
   /** Crashes that still get the words in a fight: one if no stack was ever built, one after a hit. */
   let reminders = 0;
   let reminded = false;
+  let practised = knows();
   let words = "";
   /** Fingers and keys holding each input down, so two of them lift once. */
   const holding = new Map<string, Key>();
@@ -369,6 +378,10 @@ export async function createApp(canvas: HTMLCanvasElement) {
       if (!manual) {
         remember({ guarded: true });
       }
+    } else if (event.type === "clean" && !manual) {
+      const { finished } = recall();
+      remember({ finished: { ...finished, [event.combo]: finished[event.combo] + 1 } });
+      practised = knows();
     } else if (event.type === "block" && event.actor === "tank") {
       lesson.blocked ??= event.beat;
     } else if (event.type === "stack" && event.why !== "earned" && event.now === 0) {
@@ -508,7 +521,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const { hitX, y } = layout.lane;
     const texture = textTexture(said.toUpperCase(), "#f7efd8");
     const left = hitX - 11;
-    const top = y - (layout.orientation === "portrait" ? 37 : 28);
+    const top = y - (layout.orientation === "portrait" ? layout.cards.h + 35 : 28);
     overlay.rect(left, top, texture.width * 2 + 6, 21, INK, 0.92);
     overlay.image(texture, left + 3 + texture.width, top + 11, { scale: 2 });
   }
@@ -558,7 +571,10 @@ export async function createApp(canvas: HTMLCanvasElement) {
     overlay.image(iconTexture("signFill"), x + w - 4, top + 2, { tint });
   }
 
-  /** The size of the coming crash under the boss's health, with the bars left to answer it. */
+  /**
+   * The coming crash, big, over the boss: a mark for each pip, teal where a stack will take it, what
+   * that adds up to, and a block for each bar left to answer it.
+   */
   function threat(shown: View) {
     if (!stage || (shown.practice && mode !== "lesson")) {
       return;
@@ -569,45 +585,78 @@ export async function createApp(canvas: HTMLCanvasElement) {
     if (!crash) {
       return;
     }
-    const { x, y } = stage.bossBar;
-    const top = y + 24;
-    const bars = Math.ceil((crash.beat - Math.max(0, shown.beat)) / 4);
-    overlay.rect(x - 1, top - 8, 76, 16, INK, 0.85);
+    const { fight, orientation } = layout;
+    const size = orientation === "portrait" ? 4 : 3;
+    const apart = size * 7 + 3;
+    const short = crash.dome ? 0 : Math.max(0, crash.size - shown.stacks.now);
+    const bars = Math.max(1, Math.ceil((crash.beat - Math.max(0, shown.beat)) / 4));
+    const urgent = bars <= 1 && short > 0;
+    const beating = ((shown.beat % 1) + 1) % 1 < 0.5;
+    const wide = Math.max(crash.size * apart + 6, 62);
+    const boss = stage.anchor("boss");
+    // Over the boss's head on a tall screen; on a wide one there is no room there, so beside him,
+    // under his health and clear of the pause button.
+    const tall = orientation === "portrait";
+    const edge = fight.x + fight.w - wide / 2 - 2;
+    const middle = Math.round(
+      tall ? Math.min(edge, Math.max(fight.x + wide / 2 + 2, boss.x)) : edge,
+    );
+    const top = Math.round(
+      tall ? Math.max(stage.bossBar.y + 10, boss.y - 88) : layout.pause.y + layout.pause.h + 2,
+    );
+    overlay.rect(middle - wide / 2, top, wide, size * 7 + 24, INK, 0.82);
+    if (urgent && beating) {
+      overlay.frame(middle - wide / 2, top, wide, size * 7 + 24, RED);
+    }
+    const row = top + 3 + (size * 7) / 2;
     for (let i = 0; i < crash.size; i++) {
+      const x = middle + (i - (crash.size - 1) / 2) * apart;
       const stopped = crash.dome || i < shown.stacks.now;
-      overlay.image(iconTexture(stopped ? "stack" : "pip"), x + 7 + i * 14, top, {
-        scale: 2,
+      overlay.image(iconTexture(stopped ? "stack" : "pip"), x, row, {
+        scale: size,
         tint: crash.dome ? MINT : WHITE,
+        alpha: crash.dome ? 0.45 : 1,
       });
     }
     if (crash.dome) {
-      overlay.image(iconTexture("dome"), x + 7 + crash.size * 14, top, { tint: MINT });
+      overlay.image(iconTexture("dome"), middle, row, { scale: size + 1, tint: MINT });
     }
-    for (let i = 0; i < Math.min(bars, 8); i++) {
-      overlay.rect(x + 56 + i * 4, top - 4, 3, 8, bars <= 1 ? RED : HAZE);
+    const word = crash.dome ? "DOME" : short ? `NEED ${short}` : "BLOCKED";
+    const color = crash.dome ? "#9fffe0" : short ? "#ff6a6a" : "#9fffe0";
+    overlay.image(textTexture(word, color), middle, top + size * 7 + 11);
+    const count = Math.min(bars, 4);
+    for (let i = 0; i < count; i++) {
+      const x = middle + (i - (count - 1) / 2) * 12;
+      overlay.rect(x - 5, top + size * 7 + 18, 10, 4, urgent ? RED : BONE);
     }
   }
 
   /** The weapon's combos, small, with the one being played lit. */
   function combos(shown: View) {
-    const { fight, orientation } = layout;
+    const { cards, orientation } = layout;
     const bar = shown.bars.find(({ index }) => index === shown.bar);
     const tall = orientation === "portrait";
-    // Under the party on a tall screen; on a wide one, stacked in the corner past the boss.
-    let x = fight.x + 2;
-    let bottom = fight.y + fight.h - 1;
-    for (const id of tall ? OPENINGS : OPENINGS.toReversed()) {
+    // A row on a tall screen; on a wide one a column, filled from the bottom.
+    let x = cards.x + 2;
+    let bottom = cards.y + cards.h - 1;
+    if (tall) {
+      overlay.rect(0, cards.y, layout.width, cards.h, INK);
+    }
+    // Once each has been finished a few times, only the one in hand stays.
+    const playing = bar?.combo ?? "offence";
+    const listed = practised ? [playing] : tall ? OPENINGS : OPENINGS.toReversed();
+    for (const id of listed) {
       const texture = cardTexture(shown.kit, id);
       const lit = bar?.chosen && bar.combo === id && shown.beat >= 0;
       const ready = id !== "solo" || shown.solo.ready || shown.solo.playing;
-      const left = tall ? x : fight.x + fight.w - texture.width - 3;
+      const left = tall ? x : cards.x + Math.round((cards.w - texture.width) / 2);
       const top = bottom - texture.height;
       overlay.rect(left, top, texture.width + 1, texture.height, INK, 0.72);
       if (lit) {
         overlay.frame(left - 1, top - 1, texture.width + 3, texture.height + 2, LIGHT);
       }
       overlay.image(texture, left + texture.width / 2, top + texture.height / 2, {
-        alpha: lit ? 1 : ready ? 0.75 : 0.35,
+        alpha: practised ? 0.5 : lit ? 1 : ready ? 0.75 : 0.35,
       });
       if (tall) {
         x += texture.width + 3;

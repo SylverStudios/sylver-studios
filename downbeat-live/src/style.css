@@ -190,19 +190,26 @@ section[data-screen="ready"] .fight {
 #combos {
   display: flex;
   flex-direction: column;
+  align-self: center;
   align-items: center;
   gap: calc(var(--px) * 3);
+  padding: calc(var(--px) * 4);
+  background: #120d1f;
+  box-shadow: 0 0 0 var(--px) var(--dusk);
   --k: 1.5;
 }
 #combos i {
   padding: calc(var(--px) * 2);
-  background: #120d1fd9;
   box-shadow: 0 0 0 var(--px) var(--dusk);
 }
 [data-shape="landscape"] #combos {
   flex-direction: row;
   align-items: stretch;
+  padding: var(--px);
   --k: 1;
+}
+[data-shape="landscape"] #combos i {
+  padding: var(--px);
 }
 .corner {
   position: absolute;

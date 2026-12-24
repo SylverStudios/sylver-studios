@@ -262,6 +262,8 @@ export interface Layout {
   strip: Rect;
   pads: Record<Key, Rect>;
   pause: Rect;
+  /** The combo list's own place: a row above the lane on a tall screen, off the stage on a wide one. */
+  cards: Rect;
 }
 
 /* ------------------------------- stage kit ------------------------------- */
