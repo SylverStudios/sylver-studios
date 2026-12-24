@@ -2,7 +2,7 @@ import { expect, it } from "vite-plus/test";
 import { advance, createGame, rates } from "./economy.ts";
 import { ERAS } from "./eras.ts";
 import type { Json, Slice } from "./mechanic.ts";
-import { catchUp, deserialize } from "./save.ts";
+import { catchUp, deserialize, SAVE_VERSION } from "./save.ts";
 
 /** Every mechanic in the middle of something. */
 const BUSY = {
@@ -20,7 +20,7 @@ const BUSY = {
     heard: ["4000-lawsuits"],
     tried: ["documents"],
   },
-  events: {
+  visitors: {
     seed: 9,
     now: "thirteen-cents",
     left: 5,
@@ -64,12 +64,28 @@ const SAVES = Object.entries(BUSY).flatMap(([id, slice]) =>
 it.each(ERAS.map(({ id }) => id))("plays on from any damaged save in %s", (era) => {
   for (const mechanics of SAVES) {
     const state = { cash: 1e6, lifetimeEarned: 1e9, properties: { casino: { owned: 9 } } };
-    const raw = JSON.stringify({ version: 3, savedAt: 0, state: { ...state, era, mechanics } });
+    const raw = JSON.stringify({
+      version: SAVE_VERSION,
+      savedAt: 0,
+      state: { ...state, era, mechanics },
+    });
     const loaded = deserialize(raw);
     const played = loaded && advance(advance(loaded.state, 1), 15);
     const what = JSON.stringify(mechanics);
     expect(played && rates(played).perSecond, what).toBeGreaterThanOrEqual(0);
     expect(played?.cash, what).toBeGreaterThanOrEqual(0);
+  }
+});
+
+/** Visitors were called events until version 4, and could be damaged then too. */
+it("reads any damaged save from before visitors had their name", () => {
+  const { visitors, ...others } = BUSY;
+  for (const events of damaged(visitors)) {
+    for (const mechanics of [{ ...others, events }, events]) {
+      const state = { cash: 5, lifetimeEarned: 9, era: "casinos", effects: [events], mechanics };
+      const loaded = deserialize(JSON.stringify({ version: 3, savedAt: 0, state }));
+      expect(loaded?.state.cash, JSON.stringify(events)).toBe(5);
+    }
   }
 });
 
@@ -79,7 +95,9 @@ it("works out half a day away in a blink, whatever was going on", () => {
     ...BUSY,
     heat: { ...BUSY.heat, trial: { id: "documents", seconds: 0.01, size: 1, delays: 0 } },
   };
-  const loaded = deserialize(JSON.stringify({ version: 3, state: { ...state, mechanics } }))!;
+  const loaded = deserialize(
+    JSON.stringify({ version: SAVE_VERSION, state: { ...state, mechanics } }),
+  )!;
   const start = performance.now();
   expect(catchUp(loaded.state, 0, 12 * 3_600_000).earned).toBeGreaterThan(0);
   expect(performance.now() - start).toBeLessThan(500);

@@ -36,7 +36,7 @@ const SURVIVES = new Map<string, ReadonlyArray<string>>(
   Object.entries({
     statistics: Object.keys(statistics.initial),
     achievements: ["earned", "fresh", "unread", "backdated"],
-    events: ["seed", "seen", "caught"],
+    visitors: ["seed", "seen", "caught"],
     posting: ["posts", "nightPosts", "seen"],
     grift: ["collapses"],
     heat: ["landed", "settled", "buried", "delays", "dropped"],

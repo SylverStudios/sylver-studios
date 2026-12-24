@@ -5,7 +5,7 @@ import type { GameState, Rates } from "../economy/economy.ts";
 import { canAfford, nextDenomination } from "../economy/economy.ts";
 import { shortMoney, tightRate } from "../economy/format.ts";
 import { GameScene } from "../scenes/game.ts";
-import visitors from "../mechanics/events/view.ts";
+import visitors from "../mechanics/visitors/view.ts";
 import { Session } from "../session.ts";
 import { Views } from "../stage/views.ts";
 import type { MakeView, TableMap } from "../stage/stage.ts";
@@ -101,7 +101,7 @@ export class AwayScene extends GameScene {
   }
 
   protected override makeViews(): Views {
-    return new Views(this.stage(), { [works.id]: view, events: overTheTable });
+    return new Views(this.stage(), { [works.id]: view, visitors: overTheTable });
   }
 
   protected override sellThings(): void {

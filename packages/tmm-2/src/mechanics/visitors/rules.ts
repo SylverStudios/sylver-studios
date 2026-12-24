@@ -3,7 +3,7 @@ import type { EffectTarget, GameState } from "../../economy/economy.ts";
 import type { Modifier } from "../../economy/mechanic.ts";
 import { emit } from "../../economy/mechanics.ts";
 import { gild } from "../../economy/territory.ts";
-import { events, WALL } from "./slot.ts";
+import { visitors, WALL } from "./slot.ts";
 
 export interface Press {
   state: GameState;
@@ -48,18 +48,18 @@ export interface Rule {
   miss?: (missed: Pick<Press, "state" | "hits" | "takings">) => Outcome | null;
 }
 
-/** A timed multiplier named after its episode, so the screen can say where it came from. */
+/** A timed multiplier named after its visitor, so the screen can say where it came from. */
 const boost = (
   state: GameState,
   id: string,
   target: EffectTarget,
   multiplier: number,
   secondsLeft: number,
-): GameState => addEffect(state, { id: `events-${id}`, target, multiplier, secondsLeft });
+): GameState => addEffect(state, { id: `visitors-${id}`, target, multiplier, secondsLeft });
 
 /** For Heat, which listens for "cooled" and "heated". */
 const heat = (state: GameState, what: "cooled" | "heated", amount: number): GameState =>
-  emit(state, { type: "mechanic", from: "events", what, amount });
+  emit(state, { type: "mechanic", from: "visitors", what, amount });
 
 const clicks = (state: GameState, times: number): GameState => {
   let clicked = state;
@@ -71,9 +71,9 @@ const clicks = (state: GameState, times: number): GameState => {
 
 /** Up on the wall, where it helps for the rest of the run. */
 const hang = ({ state, takings }: Press, words: string): Outcome => {
-  const { wall } = events.of(state);
+  const { wall } = visitors.of(state);
   return wall < WALL.most
-    ? { state: events.put(state, { wall: wall + 1 }), words: `${words} EVERYTHING +2%` }
+    ? { state: visitors.put(state, { wall: wall + 1 }), words: `${words} EVERYTHING +2%` }
     : { words: "NO ROOM ON THE WALL. SOLD", pay: takings(60) };
 };
 
@@ -198,7 +198,7 @@ const RULES_BY_ID = {
       const debt = Math.min(LAWSUIT.most, takings(240));
       const lent = { ...state, cash: state.cash + debt };
       return {
-        state: events.put(lent, { debt: events.of(state).debt + debt, due: LAWSUIT.back }),
+        state: visitors.put(lent, { debt: visitors.of(state).debt + debt, due: LAWSUIT.back }),
         words: "PAID! FOR NOW. SPEND IT QUICKLY",
       };
     },
@@ -306,14 +306,14 @@ const RULES_BY_ID = {
   "un-escalator": {
     seconds: 14,
     press: ({ state }) => ({
-      state: events.put(boost(state, "un-escalator", "all", 0, 3), { stalled: 3 }),
+      state: visitors.put(boost(state, "un-escalator", "all", 0, 3), { stalled: 3 }),
       words: "EVERYTHING HAS STOPPED",
     }),
   },
   autopen: {
     seconds: 11,
     press: ({ state }) => ({
-      state: events.put(state, { pen: 10, ink: 0 }),
+      state: visitors.put(state, { pen: 10, ink: 0 }),
       words: "IT CLICKS FOR YOU",
     }),
   },

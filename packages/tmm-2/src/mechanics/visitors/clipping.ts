@@ -5,7 +5,7 @@ import { DEPTH } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
 import type { Floor } from "../../ui/floor.ts";
 import { boundsOf } from "../../ui/tips.ts";
-import type { Episode, Quote } from "./episodes.ts";
+import type { VisitorFacts, Quote } from "./visitors.ts";
 import { byline, dateline } from "./words.ts";
 
 const WIDEST = 268;
@@ -27,7 +27,7 @@ export class Clipping {
   private readonly more: Phaser.GameObjects.BitmapText;
   private readonly zone: Phaser.GameObjects.Zone;
   private map: Rect = { x: 0, y: 0, width: 200, height: 150 };
-  private shown: Episode | null = null;
+  private shown: VisitorFacts | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -69,7 +69,7 @@ export class Clipping {
   }
 
   /** Goes at the foot of the map, or at the head of it if there is something to see below. */
-  show(shown: Episode, quote: Quote | null, high: boolean, calm: boolean): void {
+  show(shown: VisitorFacts, quote: Quote | null, high: boolean, calm: boolean): void {
     const letters = quote ? quote.text.length + 2 : shown.fact.length;
     this.floor.ask({
       kind: "clipping",
@@ -81,7 +81,7 @@ export class Clipping {
     });
   }
 
-  private open(shown: Episode, quote: Quote | null, high: boolean, calm: boolean): void {
+  private open(shown: VisitorFacts, quote: Quote | null, high: boolean, calm: boolean): void {
     this.shown = shown;
     const width = Math.min(WIDEST, this.map.width - 8);
     this.name.setText(shown.name.toUpperCase());

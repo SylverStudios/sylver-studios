@@ -32,7 +32,7 @@ export type Told = {
   times: number;
 };
 
-type Events = {
+type Visitors = {
   /** Decides what comes, and when. Drawn once for each new game, and then kept in the save. */
   seed: number;
   /** Seconds until the next one. */
@@ -67,8 +67,8 @@ type Events = {
 const amount = optional(pipe(number(), finite(), minValue(0)), 0);
 const whole = optional(pipe(number(), integer(), minValue(0)), 0);
 
-export const events = defineSlot<Events>(
-  "events",
+export const visitors = defineSlot<Visitors>(
+  "visitors",
   {
     seed: UNDRAWN,
     wait: FIRST_WAIT,

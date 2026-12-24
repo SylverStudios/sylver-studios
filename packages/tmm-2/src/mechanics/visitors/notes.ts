@@ -9,7 +9,7 @@ import type { Notice } from "./words.ts";
 const MOST = 6;
 const ROW = 14;
 
-/** What the events are doing to the money, listed in the corner of the map. */
+/** What the visitors are doing to the money, listed in the corner of the map. */
 export class Notes {
   private readonly plates: Phaser.GameObjects.Graphics;
   private readonly rows: ReadonlyArray<Phaser.GameObjects.BitmapText>;

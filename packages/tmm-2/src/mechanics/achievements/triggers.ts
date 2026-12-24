@@ -6,7 +6,7 @@ import { reached } from "../../economy/eras.ts";
 import type { EraId } from "../../economy/eras.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
 import { bankruptcy, HIS_FILINGS } from "../bankruptcy/model.ts";
-import { events } from "../events/slot.ts";
+import { visitors } from "../visitors/slot.ts";
 import { goldenAge } from "../golden-age/model.ts";
 import { isRunning, launches } from "../grift/model.ts";
 import { heat, penaltyOf } from "../heat/model.ts";
@@ -40,7 +40,7 @@ const owns =
   (state: GameState): boolean =>
     state.properties[id].owned > 0;
 const by = (era: EraId) => (state: GameState) => reached(state.era, era);
-const caught = (id: string) => (state: GameState) => (events.of(state).caught[id] ?? 0) > 0;
+const caught = (id: string) => (state: GameState) => (visitors.of(state).caught[id] ?? 0) > 0;
 const launched = (id: string) => (state: GameState) => launches(state, id) > 0;
 const named = (id: string) => (state: GameState) => goldenAge.of(state).named.includes(id);
 
@@ -139,7 +139,9 @@ export const TRIGGERS: ReadonlyMap<string, Trigger> = new Map<string, Trigger>(
     },
     "ten-days-before": { when: (state) => heat.of(state).dropped > 0 },
     "beautiful-blue-eyes": { when: (state) => achievements.of(state).dozing >= SECONDS.asleep },
-    "shark-or-battery": { when: ({ effects }) => effects.some(({ id }) => id === "events-shark") },
+    "shark-or-battery": {
+      when: ({ effects }) => effects.some(({ id }) => id === "visitors-shark"),
+    },
     "one-more-than-we-have": { when: (state) => statistics.of(state).clicks >= VOTES },
     "a-dollar-in-damages": {
       on(state, event) {

@@ -44,7 +44,7 @@ import {
 } from "./model.ts";
 import type { Order } from "./model.ts";
 import { thingOf } from "./facts.ts";
-import events from "../mechanics/events/model.ts";
+import visitors from "../mechanics/visitors/model.ts";
 
 /** How somebody deals with the people at the door. */
 export interface Manners {
@@ -191,7 +191,7 @@ export function run(
   watch?: (state: GameState, seconds: number) => void,
 ): Run {
   const { clicksPerSecond, firesAfter, shopsEvery, reads } = habits;
-  let state = events.slot.put(createGame(), { seed });
+  let state = visitors.slot.put(createGame(), { seed });
   let clicks = 0;
   let shopped = -Infinity;
   let looked = -Infinity;
@@ -229,7 +229,7 @@ export function run(
         state = fire(state, id) ?? state;
       }
     }
-    state = events.autoplay?.(state) ?? state;
+    state = visitors.autoplay?.(state) ?? state;
     if (seconds - looked >= 3) {
       looked = seconds;
       state = manners.door(state);

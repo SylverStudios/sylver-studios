@@ -7,13 +7,13 @@ import type { Point } from "../../juice/juice.ts";
 import { overlap } from "../../layout.ts";
 import type { MakeView } from "../../stage/stage.ts";
 import { Clipping } from "./clipping.ts";
-import { episode, quoteFor } from "./episodes.ts";
+import { factsOf, quoteFor } from "./visitors.ts";
 import { crossing, press } from "./model.ts";
 import { Notes } from "./notes.ts";
 import { ground } from "./paths.ts";
 import type { Ground, Path } from "./paths.ts";
 import { CARDS, RULES } from "./rules.ts";
-import { events, UNDRAWN } from "./slot.ts";
+import { UNDRAWN, visitors } from "./slot.ts";
 import type { Told } from "./slot.ts";
 import { MapMarks } from "./map-marks.ts";
 import { Visitor } from "./visitor.ts";
@@ -30,45 +30,45 @@ interface Manner {
 }
 
 const MANNERS_BY_ID = {
-  "thirteen-cents": { caught: "events/pen" },
-  pizza: { path: "halt", caught: "events/chomp" },
+  "thirteen-cents": { caught: "visitors/pen" },
+  pizza: { path: "halt", caught: "visitors/chomp" },
   "sixty-eight": { path: "halt" },
-  "john-barron": { path: "halt", arrives: "events/ring" },
+  "john-barron": { path: "halt", arrives: "visitors/ring" },
   escalator: { path: "ride", caught: "crowd-cheer" },
-  eagle: { path: "swoop", arrives: "events/eagle", caught: "whoosh" },
+  eagle: { path: "swoop", arrives: "visitors/eagle", caught: "whoosh" },
   windmill: {
     arrives: "whoosh",
     pressed: "whoosh",
-    caught: "events/halt",
+    caught: "visitors/halt",
   },
-  served: { path: "drift", pressed: "whoosh", caught: "events/gavel" },
-  "golf-ball": { path: "halt", caught: "events/putt" },
+  served: { path: "drift", pressed: "whoosh", caught: "visitors/gavel" },
+  "golf-ball": { path: "halt", caught: "visitors/putt" },
   orangutan: { caught: "jackpot" },
   covfefe: { path: "drift" },
-  "sharpie-map": { path: "drift", caught: "events/squeak" },
-  "diet-coke": { path: "halt", pressed: "events/fizz", caught: "events/fizz" },
-  hamberders: { caught: "events/chomp" },
-  toilet: { path: "halt", pressed: "ui-press", caught: "events/flush" },
+  "sharpie-map": { path: "drift", caught: "visitors/squeak" },
+  "diet-coke": { path: "halt", pressed: "visitors/fizz", caught: "visitors/fizz" },
+  hamberders: { caught: "visitors/chomp" },
+  toilet: { path: "halt", pressed: "ui-press", caught: "visitors/flush" },
   eclipse: { path: "halt" },
   "five-words": { path: "halt", pressed: "ui-press" },
-  orb: { path: "halt", arrives: "events/orb", caught: "events/choir" },
-  bedbug: { path: "scurry", caught: "events/splat" },
+  orb: { path: "halt", arrives: "visitors/orb", caught: "visitors/choir" },
+  bedbug: { path: "scurry", caught: "visitors/splat" },
   shark: { path: "halt" },
-  fries: { caught: "events/chomp" },
-  "garbage-truck": { arrives: "events/horn", pressed: "events/catch", caught: "events/horn" },
-  hannibal: { path: "halt", caught: "events/chomp" },
-  "un-escalator": { path: "climb", caught: "events/halt" },
-  autopen: { path: "halt", caught: "events/pen" },
+  fries: { caught: "visitors/chomp" },
+  "garbage-truck": { arrives: "visitors/horn", pressed: "visitors/catch", caught: "visitors/horn" },
+  hannibal: { path: "halt", caught: "visitors/chomp" },
+  "un-escalator": { path: "climb", caught: "visitors/halt" },
+  autopen: { path: "halt", caught: "visitors/pen" },
   "peace-prize": { path: "halt" },
   penguins: {
-    arrives: "events/squawk",
-    pressed: "events/squawk",
-    caught: "events/squawk",
+    arrives: "visitors/squawk",
+    pressed: "visitors/squawk",
+    caught: "visitors/squawk",
   },
-  "fifty-five": { path: "halt", arrives: "events/ping", caught: "events/ping" },
-  jesus: { path: "halt", arrives: "events/choir", caught: "events/choir" },
+  "fifty-five": { path: "halt", arrives: "visitors/ping", caught: "visitors/ping" },
+  jesus: { path: "halt", arrives: "visitors/choir", caught: "visitors/choir" },
   shoes: { caught: "hire" },
-  statue: { path: "halt", caught: "events/choir" },
+  statue: { path: "halt", caught: "visitors/choir" },
 } satisfies Record<string, Manner>;
 const MANNERS: ReadonlyMap<string, Manner> = new Map(Object.entries(MANNERS_BY_ID));
 
@@ -101,9 +101,9 @@ const view: MakeView = (stage) => {
   let quoting: Phaser.Time.TimerEvent | null = null;
   let last: Point = { x: 0, y: 0 };
 
-  if (events.of(stage.state).seed === UNDRAWN) {
+  if (visitors.of(stage.state).seed === UNDRAWN) {
     const seed = 1 + Math.floor(Math.random() * 0xff_ff_ff_fe);
-    stage.act((state) => events.put(state, { seed }));
+    stage.act((state) => visitors.put(state, { seed }));
   }
 
   tips.add(
@@ -133,12 +133,12 @@ const view: MakeView = (stage) => {
       return;
     }
     const before = stage.state;
-    const { n = 0 } = events.of(before).told ?? {};
+    const { n = 0 } = visitors.of(before).told ?? {};
     const at = choice === null ? visitor.point : visitor.target(choice);
     if (!stage.act((state) => press(state, choice ?? 0, new Date().getHours()))) {
       return;
     }
-    const { told, said } = events.of(stage.state);
+    const { told, said } = visitors.of(stage.state);
     if (told && told.n !== n) {
       last = at;
       return;
@@ -147,7 +147,7 @@ const view: MakeView = (stage) => {
     visitor.hit();
     const sound = MANNERS.get(id)?.pressed;
     if (sound) {
-      audio.play(sound, 0.4, 0.9 + events.of(stage.state).hits * 0.04);
+      audio.play(sound, 0.4, 0.9 + visitors.of(stage.state).hits * 0.04);
     }
     if (said !== "") {
       shout({ x: at.x + (Math.random() - 0.5) * 40, y: at.y - 30 }, said, 0xff_ff_ff, 700);
@@ -167,9 +167,9 @@ const view: MakeView = (stage) => {
   };
 
   const welcome = (id: string): void => {
-    const { path = "cross", arrives = "events/arrive" } = MANNERS.get(id) ?? {};
+    const { path = "cross", arrives = "visitors/arrive" } = MANNERS.get(id) ?? {};
     quoting?.remove();
-    visitor = new Visitor(scene, id, path, scene.scale.width, events.of(stage.state).seed, calm, {
+    visitor = new Visitor(scene, id, path, scene.scale.width, visitors.of(stage.state).seed, calm, {
       press(choice, pointer) {
         tips.take(pointer);
         poke(choice);
@@ -187,8 +187,8 @@ const view: MakeView = (stage) => {
     const { kind, bounds } = stage.floor;
     const behind =
       kind === "case" || (bounds !== null && visitor !== null && overlap(bounds, visitor.bounds));
-    if (events.of(stage.state).behind !== behind) {
-      stage.act((state) => events.put(state, { behind }));
+    if (visitors.of(stage.state).behind !== behind) {
+      stage.act((state) => visitors.put(state, { behind }));
     }
   };
 
@@ -204,7 +204,7 @@ const view: MakeView = (stage) => {
         juice.hitPause(110);
         juice.flash(good ? 0x9f_e4_ff : 0xa8_12_1e, 0.85, 500);
         juice.shake(0.9);
-        audio.play(good ? "events/zap" : "events/chomp", 0.8);
+        audio.play(good ? "visitors/zap" : "visitors/chomp", 0.8);
         break;
       case "hannibal":
         if (!good) {
@@ -238,10 +238,10 @@ const view: MakeView = (stage) => {
 
   const conclude = ({ id, words, pay, good, times }: Told, caught: boolean): void => {
     const { caught: sound } = MANNERS.get(id) ?? {};
-    if (caught && ALL_LINES.has(`events/${id}`)) {
-      audio.speak(`events/${id}`);
+    if (caught && ALL_LINES.has(`visitors/${id}`)) {
+      audio.speak(`visitors/${id}`);
     }
-    audio.play(good ? "events/catch" : "events/miss", good ? 0.5 : 0.7);
+    audio.play(good ? "visitors/catch" : "visitors/miss", good ? 0.5 : 0.7);
     if (sound && (caught || id === "golf-ball")) {
       audio.play(sound, 0.65);
     }
@@ -272,7 +272,7 @@ const view: MakeView = (stage) => {
       });
     }
     flourish(id, good, spot);
-    const shown = episode(id);
+    const shown = factsOf(id);
     quoting?.remove();
     quoting = scene.time.delayedCall(QUOTE_AFTER_MS, () => {
       clipping.show(shown, quoteFor(shown, stage.state.era, times), ON_MAP.has(id), calm());
@@ -310,7 +310,7 @@ const view: MakeView = (stage) => {
         scene.input.keyboard?.once("keyup", release);
       }
       if (!repeat) {
-        const { hits, taken } = events.of(stage.state);
+        const { hits, taken } = visitors.of(stage.state);
         const free = CARDS.findIndex((_, i) => (taken & (1 << i)) === 0);
         poke(targets ? (here.id === "five-words" ? hits : free) : null);
       }
@@ -319,10 +319,10 @@ const view: MakeView = (stage) => {
 
     update(deltaMs, before) {
       const { state } = stage;
-      const { told, hits, taken } = events.of(state);
+      const { told, hits, taken } = visitors.of(state);
       const here = crossing(state);
-      if (visitor && told && told.n !== events.of(before).told?.n) {
-        conclude(told, events.of(state).caught[told.id] !== events.of(before).caught[told.id]);
+      if (visitor && told && told.n !== visitors.of(before).told?.n) {
+        conclude(told, visitors.of(state).caught[told.id] !== visitors.of(before).caught[told.id]);
         visitor.destroy();
         visitor = null;
       } else if (visitor && visitor.id !== here?.id) {

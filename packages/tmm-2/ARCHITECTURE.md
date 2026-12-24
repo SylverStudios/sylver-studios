@@ -4,9 +4,15 @@ Two halves. `src/economy` is the whole game as plain data and pure functions, wi
 
 A run is seven eras (`src/economy/eras.ts`). Each ends when its signature purchase is bought (`closeEra`), and most things name the era they open in.
 
+## Words
+
+- **Visitors** cross the screen: the eagle, the windmill, the subpoena (`src/mechanics/visitors`). Some offer a choice. They leave on their own, and they never hold the game.
+- **Dilemmas** are cards that hold the game until they are answered, and print their odds. There are none yet. The word is ours alone, and never on the screen.
+- **Events** are neither. A `GameEvent` is one part of the code telling the others what has just happened.
+
 ## Adding a mechanic
 
-A mechanic is a folder in `src/mechanics`. The folders are found on their own, so you should not have to edit a shared file. The folder's name is the mechanic's id.
+A mechanic is a folder in `src/mechanics`. The folders are found on their own, so you should not have to edit a shared file. They take turns in the order of their names, except that visitors go right after the Cabinet. The folder's name is the mechanic's id.
 
 | File            | What it holds                                                             |
 | --------------- | ------------------------------------------------------------------------- |
@@ -91,7 +97,7 @@ Everything explains itself: a mouse hovers, and a finger holds. A tap acts, and 
 - **Rank.** `bark`, `remark`, `moment`, `showpiece`. A line only cuts off one that matters less, and is dropped otherwise. Use `moment` for something the player did, and `showpiece` for a firing or a curtain.
 - **Silence.** `quietMs` is how long he must have been quiet first. After four lines in 75 seconds the barks stop for a while.
 - **Loading.** A moment's clips are fetched when the era in its `from` opens, or at the start without one, and decoded as he says them. One that has not arrived is passed over.
-- **An event** speaks if `events/<id>` has lines, **a Heat case** if it has a `voice`, and **a property** from `property/<id>` in `lines.ts`.
+- **A visitor** speaks if `visitors/<id>` has lines, **a Heat case** if it has a `voice`, and **a property** from `property/<id>` in `lines.ts`.
 - **His hands** play the accordion while a clip sounds (`src/ui/accordion.ts`), under whatever face he is making. `audio.voice` says how loud he is, or null, and moves his mouth. Nothing has to start or stop them. A frame added to `trump.png` needs its head in `trump-talk.png`, and `trump-small.png` likewise.
 - **Every clip** is a real recording, trimmed and never spliced. The tests want each one used, and accounted for in a sources file with its exact words, date and link.
 
@@ -179,7 +185,7 @@ pnpm ready                                     # at the root: format and lint
 - **Adding an achievement.** Add an entry to `achievements.json` (the name and hint are ours, the fact is true and has a source), a trigger with the same id to `triggers.ts`, a way to earn it to `WAYS` in `model.test.ts`, and a 28 by 28 picture to the "achievements/icons" sheet, in the same place as in the JSON.
 - **Triggers.** `when` looks at the state, so an older save gets it too. `on` hears one event. The first look at a save from before achievements grants what it shows, with one notice for all of them.
 - **The notice** turns the news ticker over. It waits while anything covers the game, and nothing else may be drawn there.
-- **What they listen for.** Heat says how each case ended: `landed`, `settled`, `buried` or `dropped`, with its id last in `tried`. Events says `missed` when something gets away unpressed.
+- **What they listen for.** Heat says how each case ended: `landed`, `settled`, `buried` or `dropped`, with its id last in `tried`. Visitors says `missed` when one gets away unpressed.
 
 ## The other game: `away.html`
 

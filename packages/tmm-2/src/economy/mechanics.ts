@@ -4,11 +4,16 @@ import type { GameEvent, Mechanic } from "./mechanic.ts";
 
 const modules = import.meta.glob<{ default: Mechanic }>("../mechanics/*/model.ts", { eager: true });
 
+/** They take turns by the name of their folder, but visitors go right after the Cabinet. The balance depends on it. */
+const turn = (path: string): string => path.replace("/visitors/", "/cabinet/visitors/");
+
 let installed: ReadonlyArray<Mechanic> | null = null;
 
 /** Every folder in src/mechanics. Read on first use, because the models import the economy too. */
 export function mechanics(): ReadonlyArray<Mechanic> {
-  installed ??= Object.values(modules).map((module) => module.default);
+  installed ??= Object.keys(modules)
+    .toSorted((a, b) => (turn(a) < turn(b) ? -1 : 1))
+    .map((path) => modules[path]!.default);
   return installed;
 }
 

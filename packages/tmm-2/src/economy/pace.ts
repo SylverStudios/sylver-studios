@@ -4,7 +4,7 @@ import { ERAS } from "./eras.ts";
 import { play } from "./player.ts";
 import type { Habits } from "./player.ts";
 import { gildedShare } from "./territory.ts";
-import { events } from "../mechanics/events/slot.ts";
+import { visitors } from "../mechanics/visitors/slot.ts";
 import { goldenAge } from "../mechanics/golden-age/model.ts";
 import { grift } from "../mechanics/grift/model.ts";
 
@@ -54,7 +54,7 @@ export function run(habits: Habits): Run {
     const { named, won } = goldenAge.of(state);
     const steps = Object.values(properties).map(({ owned, upgrades }) => [owned > 0, upgrades]);
     const news = [mintTier, steps, levels, state.gilded.length, state.era, named.length];
-    /** Events and cases come by themselves, so they are left out. Every wait here ends in a choice. */
+    /** Visitors and cases come by themselves, so they are left out. Every wait here ends in a choice. */
     const dull = something(seconds, ...news);
     const owned = Object.values(properties).map((property) => property.owned);
     const broke = anything(seconds, ...news, owned, grift.of(state).launches);
@@ -87,7 +87,7 @@ const averages = new Map<Habits, ReadonlyArray<Run>>();
 export function runs(habits: Habits): ReadonlyArray<Run> {
   const all =
     averages.get(habits) ??
-    SEEDS.map((seed) => run({ ...habits, start: events.put(createGame(), { seed }) }));
+    SEEDS.map((seed) => run({ ...habits, start: visitors.put(createGame(), { seed }) }));
   averages.set(habits, all);
   return all;
 }

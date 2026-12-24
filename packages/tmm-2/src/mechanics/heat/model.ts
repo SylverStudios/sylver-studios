@@ -113,7 +113,7 @@ export const LAWYERS = { cools: 30, share: 0.012, dearer: 1.5, dearest: 3 };
 /** Nobody can sue him for more than this many seconds' income, whatever he once made. */
 const FORTUNE = 1200;
 /** Heat from things that are not cases. */
-const SOURCES = { post: 4, fire: 3, flip: 6, start: 12, event: 2 };
+const SOURCES = { post: 4, fire: 3, flip: 6, start: 12, visitor: 2 };
 /** Seconds between one case in the news and the next. */
 const NEWS = { first: 7, every: 45 };
 /** How bad each penalty is, before postponements. */
@@ -547,11 +547,11 @@ function react(state: GameState, event: GameEvent): GameState {
       if (event.from === "grift" && event.what === "collapsed") {
         return raise(state, event.amount ?? 0);
       }
-      if (event.from === "events" && event.what === "heated") {
-        return raise(state, SOURCES.event * (event.amount ?? 1));
+      if (event.from === "visitors" && event.what === "heated") {
+        return raise(state, SOURCES.visitor * (event.amount ?? 1));
       }
-      if (event.from === "events" && event.what === "cooled") {
-        return cool(state, SOURCES.event * (event.amount ?? 1));
+      if (event.from === "visitors" && event.what === "cooled") {
+        return cool(state, SOURCES.visitor * (event.amount ?? 1));
       }
       return state;
     default:

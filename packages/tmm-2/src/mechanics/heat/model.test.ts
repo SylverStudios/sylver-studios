@@ -84,12 +84,12 @@ describe("the meter", () => {
   it("hears what comes across the screen, for better and worse", () => {
     const state = during("exile", { heat: 50 });
     const after = (what: string, amount: number) =>
-      heat.of(emit(state, { type: "mechanic", from: "events", what, amount })).heat;
+      heat.of(emit(state, { type: "mechanic", from: "visitors", what, amount })).heat;
     expect(after("cooled", 3)).toBe(44);
     expect(after("cooled", 1)).toBe(48);
     expect(after("heated", 1)).toBe(52);
     const cold = heat.put(state, { heat: 1 });
-    const served = emit(cold, { type: "mechanic", from: "events", what: "cooled", amount: 3 });
+    const served = emit(cold, { type: "mechanic", from: "visitors", what: "cooled", amount: 3 });
     expect(heat.of(served).heat).toBe(0);
   });
 

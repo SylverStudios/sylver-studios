@@ -2,10 +2,10 @@ import type { Tip } from "../../content/tips.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { clock, factor, tightMoney } from "../../economy/format.ts";
 import { crossing, RESTART } from "./model.ts";
-import { episode } from "./episodes.ts";
-import type { Quote } from "./episodes.ts";
+import { factsOf } from "./visitors.ts";
+import type { Quote } from "./visitors.ts";
 import { burgers, RULES } from "./rules.ts";
-import { events, WALL } from "./slot.ts";
+import { visitors, WALL } from "./slot.ts";
 
 /** What hangs under each one, and what it means when you ask. */
 type Label = readonly [tag: string, how: string];
@@ -77,7 +77,7 @@ export function tag(id: string, progress: number, hits: number): string {
 }
 
 export function visitorTip(id: string): Tip {
-  return { title: episode(id).name, body: LABELS.get(id)?.[1] ?? "" };
+  return { title: factsOf(id).name, body: LABELS.get(id)?.[1] ?? "" };
 }
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -105,14 +105,14 @@ const KINDS = new Map([
   ["property", "PROPERTY"],
 ]);
 
-/** What the events are doing to the money right now, a line each. */
+/** What the visitors are doing to the money right now, a line each. */
 export function notices(state: GameState): Array<Notice> {
-  const { wall, pen, debt, due, leaked } = events.of(state);
+  const { wall, pen, debt, due, leaked } = visitors.of(state);
   const here = crossing(state);
   const during = here && RULES.get(here.id)?.during;
   const list: Array<Notice> = [];
   const add = (id: string, text: string, good: boolean, body: string): void => {
-    list.push({ text, good, tip: { title: episode(id).name, body } });
+    list.push({ text, good, tip: { title: factsOf(id).name, body } });
   };
   if (here && during) {
     add(
@@ -123,14 +123,14 @@ export function notices(state: GameState): Array<Notice> {
     );
   }
   for (const { id, target, multiplier, secondsLeft } of state.effects) {
-    if (id.startsWith("events-") && secondsLeft !== null) {
+    if (id.startsWith("visitors-") && secondsLeft !== null) {
       const kind = KINDS.get(target) ?? target.toUpperCase();
       const body =
         multiplier === 0
           ? `It stopped right in the middle. Then everything pays ${factor(RESTART.multiplier)}.`
           : `${kind === "EVERYTHING" ? "Everything pays" : `${kind.charAt(0)}${kind.slice(1).toLowerCase()} pay`.replace("Property pay", "Property pays")} ${factor(multiplier)} until the clock runs out.`;
       const text = multiplier === 0 ? "STOPPED" : `${kind} ${factor(multiplier)}`;
-      add(id.slice("events-".length), `${text} ${clock(secondsLeft)}`, multiplier >= 1, body);
+      add(id.slice("visitors-".length), `${text} ${clock(secondsLeft)}`, multiplier >= 1, body);
     }
   }
   if (pen > 0) {
