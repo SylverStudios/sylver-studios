@@ -2,7 +2,8 @@ import Phaser from "phaser";
 import { PALETTE, preloadArt, roomKey, shopArt, upgradeArt } from "../art/art.ts";
 import { composeArt, drawInterface, wallpaper } from "../art/drawn.ts";
 import { AudioDirector } from "../audio/director.ts";
-import { fetchQuotes, trumpQuotes } from "../content/news.ts";
+import { fetchBank, trumpQuotes } from "../content/news.ts";
+import type { NewsItem } from "../content/news.ts";
 import { FACTS, FIRSTS, TENEMENT_MILESTONES, TRANSITIONS } from "../content/story.ts";
 import type { Milestone } from "../content/story.ts";
 import { TIPS } from "../content/tips.ts";
@@ -185,9 +186,8 @@ export class GameScene extends Phaser.Scene {
         }),
     });
     this.cabinet.onWithdraw = (at) => this.withdrawal(at);
-    const ticker = new Ticker(this, trumpQuotes([]));
-    this.ticker = ticker;
-    void fetchQuotes().then((quotes) => ticker.extend(quotes));
+    this.ticker = new Ticker(this);
+    this.runQuotes();
     this.banner = new Banner(this, this.floor);
     this.verdict = new Verdict(this, this.floor);
     this.exits = new Exits({
@@ -1074,6 +1074,16 @@ export class GameScene extends Phaser.Scene {
 
   private decorate(): void {
     this.backdrop.setTexture(wallpaper(roomKey(this.session.state.era)));
+    this.runQuotes();
+  }
+
+  /** Puts what he said in this era on the ticker, and nothing from any other. */
+  private runQuotes(): void {
+    const { ticker, session } = this;
+    const run = (bank: ReadonlyArray<NewsItem>): void =>
+      ticker.run(trumpQuotes(bank, session.state.era));
+    run([]);
+    void fetchBank().then(run);
   }
 
   private celebrate(milestone: Milestone | undefined): void {
