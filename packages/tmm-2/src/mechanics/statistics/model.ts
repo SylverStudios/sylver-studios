@@ -15,7 +15,7 @@ import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import type { GameEvent } from "../../economy/mechanic.ts";
 import { gildedCount } from "../../economy/territory.ts";
 import { bankruptcy } from "../bankruptcy/model.ts";
-import { events } from "../events/slot.ts";
+import { visitors } from "../visitors/slot.ts";
 import { grift } from "../grift/model.ts";
 import { heat } from "../heat/model.ts";
 import { frenzy, posting } from "../posting/model.ts";
@@ -100,7 +100,7 @@ export function allTime(state: GameState): Tally {
     buried,
     dropped,
     delays,
-    caught: Object.values(events.of(state).caught).reduce((sum, times) => sum + times, 0),
+    caught: Object.values(visitors.of(state).caught).reduce((sum, times) => sum + times, 0),
   };
 }
 
@@ -159,7 +159,7 @@ const NEWS = new Map<string, Counted>(
     "cabinet stiffed": "stiffed",
     "cabinet took-the-fall": "jailed",
     "grift launched": "launched",
-    "events missed": "missed",
+    "visitors missed": "missed",
   }),
 );
 

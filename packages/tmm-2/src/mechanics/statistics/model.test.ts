@@ -109,7 +109,7 @@ test("reads a save from before there was so much to count", () => {
 });
 
 test("hears that something got away", () => {
-  const missed = emit(createGame(), { type: "mechanic", from: "events", what: "missed" });
+  const missed = emit(createGame(), { type: "mechanic", from: "visitors", what: "missed" });
   expect(statistics.of(missed).missed).toBe(1);
 });
 

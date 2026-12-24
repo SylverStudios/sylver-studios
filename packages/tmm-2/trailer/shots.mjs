@@ -266,15 +266,15 @@ export const SHOTS = {
     /** Six minutes past midnight, when it happened. */
     at: Date.parse("2026-12-23T00:06:00-05:00"),
     save: reach("first-term", { ...STAFF["first-term"], mechanics: READ }),
-    voice: { "events/covfefe": "i-hear-covfefe" },
-    before: (_, rig) => rig.slot("events", { now: "covfefe", left: 9, hits: 0, taken: 0 }),
+    voice: { "visitors/covfefe": "i-hear-covfefe" },
+    before: (_, rig) => rig.slot("visitors", { now: "covfefe", left: 9, hits: 0, taken: 0 }),
     script: [[0.8, (_, rig) => rig.key("e")]],
   },
   penguins: {
     seconds: 6,
     save: reach("second-term", { ...STAFF["second-term"], mechanics: READ }),
-    voice: { "events/penguins": "i-love-tariffs" },
-    before: (_, rig) => rig.slot("events", { now: "penguins", left: 9, hits: 0, taken: 0 }),
+    voice: { "visitors/penguins": "i-love-tariffs" },
+    before: (_, rig) => rig.slot("visitors", { now: "penguins", left: 9, hits: 0, taken: 0 }),
     script: [0.5, 0.75, 1, 1.25, 1.5].map((when) => [when, (_, rig) => rig.key("e")]),
   },
   launch: {

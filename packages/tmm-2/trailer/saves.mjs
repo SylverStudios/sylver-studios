@@ -47,7 +47,7 @@ export function reach(era, patch = {}) {
     ...rest,
     properties: { ...Object.fromEntries(owned), ...properties },
     mechanics: {
-      events: { seed: 5, wait: 900 },
+      visitors: { seed: 5, wait: 900 },
       heat: { news: 900 },
       achievements: { earned: HONORS },
       ...mechanics,

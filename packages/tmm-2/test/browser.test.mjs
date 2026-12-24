@@ -470,7 +470,7 @@ test("settings stay put, and a save can be carried over by hand", { timeout: 90_
 });
 
 const richAt = (era, mechanics) => ({
-  version: 3,
+  version: 4,
   savedAt: Date.now(),
   state: {
     cash: 6e12,
@@ -766,7 +766,7 @@ test("one card at a time, and a case outranks the rest", { timeout: 240_000 }, a
 });
 
 const cardUp = (page) => page.evaluate(() => document.body.dataset.card);
-const eventsIn = async (page) => (await savedState(page)).mechanics.events;
+const visitorsIn = async (page) => (await savedState(page)).mechanics.visitors;
 
 test("what crosses the screen waits behind a card", { timeout: 240_000 }, async () => {
   const crossing = { now: "diet-coke", left: 8, seed: 7 };
@@ -774,23 +774,23 @@ test("what crosses the screen waits behind a card", { timeout: 240_000 }, async 
 
   const sued = await open(
     phone,
-    richAt("exile", { ...called("documents"), events: crossing }),
+    richAt("exile", { ...called("documents"), visitors: crossing }),
     true,
     true,
   );
   await stopClock(sued.page);
   await sued.page.touchscreen.tap(195, 380);
   await frames(sued.page, 6);
-  const { left } = await eventsIn(sued.page);
+  const { left } = await visitorsIn(sued.page);
   assert.ok(left > 7);
   await frames(sued.page, 300);
   assert.equal(await cardUp(sued.page), "case");
-  assert.equal((await eventsIn(sued.page)).left, left, "longer than it had, behind the case");
+  assert.equal((await visitorsIn(sued.page)).left, left, "longer than it had, behind the case");
   for (let i = 0; i < 600 && (await cardUp(sued.page)) === "case"; i++) {
     await frames(sued.page, 1);
   }
   await frames(sued.page, 10);
-  const freed = await eventsIn(sued.page);
+  const freed = await visitorsIn(sued.page);
   assert.equal(freed.now, "diet-coke", "still there to be caught");
   assert.ok(freed.left < left, "and it goes on");
   assert.deepEqual(sued.errors, []);
@@ -798,7 +798,7 @@ test("what crosses the screen waits behind a card", { timeout: 240_000 }, async 
 
   const posting = await open(
     phone,
-    richAt("exile", { heat: { news: 900 }, posting: { typed: 140 }, events: crossing }),
+    richAt("exile", { heat: { news: 900 }, posting: { typed: 140 }, visitors: crossing }),
     true,
     true,
   );
@@ -808,11 +808,11 @@ test("what crosses the screen waits behind a card", { timeout: 240_000 }, async 
   await posting.page.keyboard.press("p");
   await frames(posting.page, 4);
   assert.equal(await cardUp(posting.page), "post");
-  const covered = await eventsIn(posting.page);
+  const covered = await visitorsIn(posting.page);
   await frames(posting.page, 60);
-  assert.equal((await eventsIn(posting.page)).left, covered.left, "the post lies on it");
+  assert.equal((await visitorsIn(posting.page)).left, covered.left, "the post lies on it");
   await frames(posting.page, 140);
-  const after = await eventsIn(posting.page);
+  const after = await visitorsIn(posting.page);
   assert.equal(after.now, "diet-coke");
   assert.ok(after.left < covered.left);
   assert.deepEqual(posting.errors, []);

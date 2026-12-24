@@ -5,7 +5,7 @@ import { chance } from "./slot.ts";
 
 type Piece = Phaser.GameObjects.Image | Phaser.GameObjects.Graphics | Phaser.GameObjects.BitmapText;
 
-/** What an episode looks like, drawn around 0, 0. */
+/** What a visitor looks like, drawn around 0, 0. */
 export interface Body {
   pieces: ReadonlyArray<Piece>;
   width: number;
@@ -32,7 +32,7 @@ function print(
 }
 
 function picture(scene: Phaser.Scene, key: string): Body {
-  const image = scene.add.image(0, 0, `events/${key}`);
+  const image = scene.add.image(0, 0, `visitors/${key}`);
   return { pieces: [image], width: image.width, height: image.height };
 }
 
@@ -245,7 +245,7 @@ function cards(scene: Phaser.Scene, room: number, seed: number): Body {
       y,
       pieces: [
         back,
-        scene.add.image(x, y - 6, `events/${name}`),
+        scene.add.image(x, y - 6, `visitors/${name}`),
         print(scene, x, y + 21, CARDS[card]!, INK).setOrigin(0.5),
       ],
     };
@@ -261,7 +261,7 @@ function cards(scene: Phaser.Scene, room: number, seed: number): Body {
 function penguins(scene: Phaser.Scene): Body {
   const targets = Array.from({ length: PENGUINS }, (_, i) => {
     const x = (i - (PENGUINS - 1) / 2) * STEP;
-    return { x, y: 0, pieces: [scene.add.image(x, 0, "events/penguins")] };
+    return { x, y: 0, pieces: [scene.add.image(x, 0, "visitors/penguins")] };
   });
   return {
     pieces: targets.flatMap(({ pieces }) => pieces),

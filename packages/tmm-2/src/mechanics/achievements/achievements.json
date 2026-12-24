@@ -23,7 +23,7 @@
       "https://www.nytimes.com/2015/09/29/business/dealbook/decades-old-questions-over-trumps-wealth-and-education.html",
       "https://www.snopes.com/news/2026/04/26/trump-364th-college-class/"
     ],
-    "art": "events/tv"
+    "art": "visitors/tv"
   },
   {
     "id": "countersue",
@@ -127,7 +127,7 @@
       "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
       "https://www.usatoday.com/story/news/politics/2018/10/03/trump-taxes-new-york-times-report-what-know/1508749002/"
     ],
-    "art": "events/home-alone"
+    "art": "visitors/home-alone"
   },
   {
     "id": "eighth-wonder",
@@ -179,7 +179,7 @@
       "https://www.businessinsider.com/trump-tower-is-not-as-tall-as-trump-says-2016-10",
       "https://www.townandcountrymag.com/society/politics/a12015156/trump-tower-new-york-facts/"
     ],
-    "art": "events/sixty-eight"
+    "art": "visitors/sixty-eight"
   },
   {
     "id": "used-to-winning",
@@ -233,7 +233,7 @@
       "https://www.nytimes.com/2024/09/14/business/donald-trump-apprentice.html",
       "https://www.huffpost.com/entry/donald-trump-apprentice-producers-tell-all_n_66e80166e4b0da0e85161719"
     ],
-    "art": "events/camera"
+    "art": "visitors/camera"
   },
   {
     "id": "not-his-building",
@@ -301,7 +301,7 @@
       "https://deadline.com/2013/04/donald-trump-pulls-plug-on-5m-bill-maher-lawsuit-465394/",
       "https://www.politico.com/story/2013/04/donald-trump-bill-maher-lawsuit-089530"
     ],
-    "art": "events/orangutan"
+    "art": "visitors/orangutan"
   },
   {
     "id": "with-a-squeegee",
@@ -313,7 +313,7 @@
     "sources": [
       "https://www.politico.com/magazine/story/2019/06/14/donald-trump-campaign-announcement-tower-escalator-oral-history-227148/"
     ],
-    "art": "events/escalator"
+    "art": "visitors/escalator"
   },
   {
     "id": "fifty-dollars-a-cheer",
@@ -444,7 +444,7 @@
       "https://www.democracynow.org/2016/7/13/headlines/donald_trump_has_sued_or_been_sued_3_500_times_since_1970",
       "https://www.usatoday.com/story/news/politics/onpolitics/2016/07/07/new-usa-today-interactive-database-shows-trump-lawsuits-surpass-4000/86809010/"
     ],
-    "art": "events/served"
+    "art": "visitors/served"
   },
   {
     "id": "hamberders",
@@ -460,7 +460,7 @@
       "https://www.reuters.com/article/us-usa-shutdown-trump-burgers/burgers-by-candlelight-trump-lays-out-fast-food-for-college-football-champs-idUSKCN1P900X/",
       "https://www.latimes.com/sports/sportsnow/la-sp-trump-fast-food-20190114-story.html"
     ],
-    "art": "events/hamberders"
+    "art": "visitors/hamberders"
   },
   {
     "id": "fall-guy",
@@ -623,7 +623,7 @@
       "https://www.newsweek.com/donald-trump-mocked-rally-sharks-rant-las-vegas-boats-1910275",
       "https://www.theguardian.com/us-news/2023/oct/02/donald-trump-electrocution-campaign-event-iowa"
     ],
-    "art": "events/shark"
+    "art": "visitors/shark"
   },
   {
     "id": "one-more-than-we-have",
@@ -664,7 +664,7 @@
       "https://www.wired.com/story/trump-tariffs-antarctic-islands-heard-mcdonald/",
       "https://www.npr.org/2025/04/03/nx-s1-5350897/trump-tariffs-heard-mcdonald-remote-islands"
     ],
-    "art": "events/penguins"
+    "art": "visitors/penguins"
   },
   {
     "id": "sold-at-the-top",
@@ -705,7 +705,7 @@
       "https://www.reuters.com/world/us/who-stopped-un-escalator-likely-trumps-videographer-says-un-2025-09-24/",
       "https://www.bbc.com/news/articles/cn76kyxp6epo"
     ],
-    "art": "events/un-escalator"
+    "art": "visitors/un-escalator"
   },
   {
     "id": "half-a-scaramucci",
@@ -814,7 +814,7 @@
       "https://www.washingtonpost.com/politics/2021/01/24/trumps-false-or-misleading-claims-total-30573-over-four-years/",
       "https://thehill.com/homenews/media/535081-wapost-counts-30573-false-or-misleading-claims-in-four-years-by-trump/"
     ],
-    "art": "events/short-fingers"
+    "art": "visitors/short-fingers"
   },
   {
     "id": "not-heaven-bound",
@@ -827,7 +827,7 @@
       "https://rollcall.com/factbase/trump/transcript/donald-trump-press-gaggle-air-force-one-october-12-2025/#149",
       "https://www.fox5dc.com/news/im-not-sure-im-going-be-able-make-heaven-trump-tells-press-air-force-one"
     ],
-    "art": "events/jesus"
+    "art": "visitors/jesus"
   },
   {
     "id": "again",
@@ -840,7 +840,7 @@
       "https://www.usatoday.com/story/news/politics/2026/12/14/donald-trump-2028-third-term/93227771007/",
       "https://www.theguardian.com/us-news/video/2026/jul/25/donald-trump-dons-trump-2028-hat-and-jokes-about-fourth-term-video"
     ],
-    "art": "events/shoes"
+    "art": "visitors/shoes"
   },
   {
     "id": "smallest-of-its-kind",

@@ -8,10 +8,10 @@ import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import { object } from "valibot";
 import { play } from "../../economy/player.ts";
 import { deserialize, serialize } from "../../economy/save.ts";
-import { EPISODES, episode, episodesOf, quoteFor } from "./episodes.ts";
+import { factsOf, quoteFor, VISITORS, visitorsIn } from "./visitors.ts";
 import model, { arrive, crossing, press } from "./model.ts";
 import { CARDS, FLUSHES, PENGUINS, RULES } from "./rules.ts";
-import { events, FIRST_WAIT, WALL } from "./slot.ts";
+import { FIRST_WAIT, visitors, WALL } from "./slot.ts";
 import { notices, tag, visitorTip } from "./words.ts";
 
 const NOON = 12;
@@ -27,19 +27,19 @@ const during = (era: EraId, patch: Partial<GameState> = {}): GameState => ({
   ...patch,
 });
 const meet = (id: string, state = during(eraOf(id))): GameState => arrive(state, id);
-const eraOf = (id: string): EraId => ERAS.find((era) => episode(id).eras.includes(era.id))!.id;
+const eraOf = (id: string): EraId => ERAS.find((era) => factsOf(id).eras.includes(era.id))!.id;
 const pressed = (state: GameState, times: number, choice = 0): GameState =>
   Array.from({ length: times }).reduce<GameState>(
     (current) => press(current, choice, NOON) ?? current,
     state,
   );
 const gone = (state: GameState): GameState => advance(state, 60);
-const told = (state: GameState) => events.of(state).told;
+const told = (state: GameState) => visitors.of(state).told;
 
 describe("what crosses the screen", () => {
-  it("has a rule, a label and a source for every episode, and nothing else", () => {
-    expect([...RULES.keys()].toSorted()).toEqual(EPISODES.map(({ id }) => id).toSorted());
-    for (const { id, fact, sources, quotes } of EPISODES) {
+  it("has a rule, a label and a source for every visitor, and nothing else", () => {
+    expect([...RULES.keys()].toSorted()).toEqual(VISITORS.map(({ id }) => id).toSorted());
+    for (const { id, fact, sources, quotes } of VISITORS) {
       expect(visitorTip(id).body, id).not.toBe("");
       expect(tag(id, 0, 0), id).not.toBe("");
       expect(fact, id).not.toBe("");
@@ -63,15 +63,15 @@ describe("what crosses the screen", () => {
 
   it("shows everything from the era before anything twice", () => {
     for (const { id: era } of ERAS.slice(1)) {
-      const all = episodesOf(era).map(({ id }) => id);
+      const all = visitorsIn(era).map(({ id }) => id);
       let state = during(era);
       const met = all.map(() => {
         state = arrive(state);
-        return events.of(state).now;
+        return visitors.of(state).now;
       });
       expect(new Set(met), era).toEqual(new Set(all));
       const last = met.at(-1);
-      expect(events.of(arrive(state)).now, era).not.toBe(last);
+      expect(visitors.of(arrive(state)).now, era).not.toBe(last);
     }
   });
 
@@ -83,23 +83,23 @@ describe("what crosses the screen", () => {
 
   it("stands still behind a card, and then has the time it had left", () => {
     const met = advance(meet("windmill"), 4);
-    const { left } = events.of(met);
-    const waited = advance(events.put(met, { behind: true }), 60);
-    const after = events.put(waited, { behind: false });
-    expect(events.of(after)).toMatchObject({ now: "windmill", left });
+    const { left } = visitors.of(met);
+    const waited = advance(visitors.put(met, { behind: true }), 60);
+    const after = visitors.put(waited, { behind: false });
+    expect(visitors.of(after)).toMatchObject({ now: "windmill", left });
     expect(crossing(advance(after, left - 0.1))?.id).toBe("windmill");
     expect(crossing(advance(after, left + 0.1))).toBeNull();
   });
 
   it("sends nobody while a card is in the way, and picks the wait up where it was", () => {
-    const soon = events.put(during("casinos"), { wait: 5, behind: true });
+    const soon = visitors.put(during("casinos"), { wait: 5, behind: true });
     const after = advance(soon, 60);
-    expect(events.of(after)).toMatchObject({ now: null, wait: 5 });
-    expect(crossing(advance(events.put(after, { behind: false }), 5.1))).not.toBeNull();
+    expect(visitors.of(after)).toMatchObject({ now: null, wait: 5 });
+    expect(crossing(advance(visitors.put(after, { behind: false }), 5.1))).not.toBeNull();
   });
 
   it("costs nothing to miss, except where that is the joke", () => {
-    const costly = EPISODES.map(({ id }) => id).filter((id) => {
+    const costly = VISITORS.map(({ id }) => id).filter((id) => {
       const missed = gone(meet(id));
       return told(missed)?.good === false;
     });
@@ -109,11 +109,11 @@ describe("what crosses the screen", () => {
   it("survives a save", () => {
     const state = pressed(meet("toilet"), 3);
     const back = deserialize(serialize(state, 0))?.state;
-    expect(back && events.of(back)).toEqual(events.of(state));
+    expect(back && visitors.of(back)).toEqual(visitors.of(state));
   });
 
   it("keeps what has been seen through bankruptcy, but not what is on the wall", () => {
-    const after = events.of(restart(pressed(meet("time-cover"), 1)));
+    const after = visitors.of(restart(pressed(meet("time-cover"), 1)));
     expect(after).toMatchObject({ wall: 0, now: null, caught: { "time-cover": 1 } });
   });
 });
@@ -155,7 +155,7 @@ describe("each one does something else", () => {
     const one = press(meet("penguins"), 2, NOON)!;
     expect(press(one, 2, NOON)).toBeNull();
     const all = [0, 1, 3, 4].reduce((current, i) => press(current, i, NOON)!, one);
-    expect(events.of(all).caught.penguins).toBe(1);
+    expect(visitors.of(all).caught.penguins).toBe(1);
     expect(PENGUINS).toBe(5);
   });
 
@@ -186,7 +186,7 @@ describe("each one does something else", () => {
     const plain = meet("pizza");
     const leaked = arrive(called, "pizza");
     expect(told(pressed(leaked, 1, 1))!.pay).toBeCloseTo(told(pressed(plain, 1, 1))!.pay * 2);
-    expect(events.of(pressed(leaked, 1, 1)).leaked).toBe(false);
+    expect(visitors.of(pressed(leaked, 1, 1)).leaked).toBe(false);
   });
 
   it("fills the wall and then sells the rest", () => {
@@ -194,7 +194,7 @@ describe("each one does something else", () => {
     for (let i = 0; i < WALL.most + 2; i++) {
       state = pressed(meet("time-cover", state), 1);
     }
-    expect(events.of(state).wall).toBe(WALL.most);
+    expect(visitors.of(state).wall).toBe(WALL.most);
     expect(told(state)?.pay).toBeGreaterThan(0);
   });
 
@@ -243,7 +243,7 @@ it("tells Heat what cools it and what does not", () => {
     defineMechanic(defineSlot("heat-ear", {}, object({})), {
       unlock: "casinos",
       react(state, event) {
-        if (event.type === "mechanic" && event.from === "events") {
+        if (event.type === "mechanic" && event.from === "visitors") {
           heard.push(`${event.what} ${event.amount ?? ""}`.trim());
         }
         return state;
@@ -259,21 +259,21 @@ it("tells Heat what cools it and what does not", () => {
 describe("quotes", () => {
   it("come from the era or before it, if he had said anything by then", () => {
     for (let times = 0; times < 6; times++) {
-      expect(quoteFor(episode("windmill"), "apprentice", times)?.said).toBe("2012-08-24");
+      expect(quoteFor(factsOf("windmill"), "apprentice", times)?.said).toBe("2012-08-24");
     }
-    expect(quoteFor(episode("orb"), "first-term", 0)).toBeNull();
+    expect(quoteFor(factsOf("orb"), "first-term", 0)).toBeNull();
   });
 
   it("change each time", () => {
-    const texts = [0, 1, 2].map((times) => quoteFor(episode("shark"), "exile", times)?.text);
+    const texts = [0, 1, 2].map((times) => quoteFor(factsOf("shark"), "exile", times)?.text);
     expect(new Set(texts).size).toBe(3);
   });
 });
 
 it("is played by the simulated player, who catches most of what comes", () => {
-  const start = events.put(createGame(), { seed: 7 });
+  const start = visitors.put(createGame(), { seed: 7 });
   for (const { seconds, state } of play({ clicksPerSecond: 5, firesAfter: 3, start })) {
-    const caught = Object.keys(events.of(state).caught).length;
+    const caught = Object.keys(visitors.of(state).caught).length;
     if (caught >= 8) {
       return;
     }
@@ -283,11 +283,11 @@ it("is played by the simulated player, who catches most of what comes", () => {
 });
 
 const orderFor = (seed: number): string => {
-  let state = events.put({ ...createGame(), era: "first-term" }, { seed });
+  let state = visitors.put({ ...createGame(), era: "first-term" }, { seed });
   for (let i = 0; i < 8; i++) {
-    state = events.put(arrive(state), { now: null });
+    state = visitors.put(arrive(state), { now: null });
   }
-  return events.of(state).seen.join();
+  return visitors.of(state).seen.join();
 };
 
 it("comes in a different order in a different game", () => {
@@ -298,5 +298,5 @@ it("comes in a different order in a different game", () => {
 it("does not mistake a click on him for a click on them", () => {
   const state = meet("escalator");
   expect(crossing(click(state))?.id).toBe("escalator");
-  expect(model.slot.id).toBe("events");
+  expect(model.slot.id).toBe("visitors");
 });

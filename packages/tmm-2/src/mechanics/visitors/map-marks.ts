@@ -26,7 +26,7 @@ export class MapMarks {
     this.calm = calm;
     this.ink = scene.add.graphics().setDepth(DEPTH.pins + 1);
     this.pen = scene.add
-      .image(0, 0, "events/sharpie-map")
+      .image(0, 0, "visitors/sharpie-map")
       .setOrigin(0.02, 0.98)
       .setDepth(DEPTH.pins + 1.5)
       .setVisible(false);
@@ -63,7 +63,7 @@ export class MapMarks {
 
   /** The loop lasts as long as the forecast does. */
   update({ effects }: GameState): void {
-    const fixed = effects.some(({ id }) => id === "events-sharpie-map");
+    const fixed = effects.some(({ id }) => id === "visitors-sharpie-map");
     this.ink.clear();
     if (!fixed) {
       return;

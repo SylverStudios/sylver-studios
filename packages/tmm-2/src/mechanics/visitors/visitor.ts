@@ -25,7 +25,7 @@ interface Reactions {
   release: () => void;
 }
 
-/** One episode on its way across, with its label, its buttons and everything there is to press. */
+/** One visitor on its way across, with its label, its buttons and everything there is to press. */
 export class Visitor {
   readonly id: string;
   private readonly root: Phaser.GameObjects.Container;

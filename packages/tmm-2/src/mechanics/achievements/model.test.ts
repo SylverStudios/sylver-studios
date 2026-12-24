@@ -21,8 +21,8 @@ import { ERAS } from "../../economy/eras.ts";
 import { emit } from "../../economy/mechanics.ts";
 import { catchUp, deserialize, serialize } from "../../economy/save.ts";
 import { declare } from "../bankruptcy/model.ts";
-import { arrive, press } from "../events/model.ts";
-import { PENGUINS } from "../events/rules.ts";
+import { arrive, press } from "../visitors/model.ts";
+import { PENGUINS } from "../visitors/rules.ts";
 import { DEALS, goldenAge, name } from "../golden-age/model.ts";
 import { launch } from "../grift/model.ts";
 import { heat, payLawyers, raise, shout, startShouting } from "../heat/model.ts";
@@ -285,7 +285,7 @@ const old = (): string => {
       cabinet: { "fred-trump": { level: 20 } },
       mechanics: {
         statistics: { clicks: 5000 },
-        events: { caught: { hamberders: 2 } },
+        visitors: { caught: { hamberders: 2 } },
         heat: { landed: 1, tried: ["impeachment-1"] },
       },
     },

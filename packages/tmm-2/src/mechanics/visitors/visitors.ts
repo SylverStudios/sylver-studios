@@ -1,6 +1,6 @@
 import type { EraId } from "../../economy/eras.ts";
 import { ERAS } from "../../economy/eras.ts";
-import list from "./episodes.json";
+import list from "./visitors.json";
 
 /** Something he really said, word for word. */
 export interface Quote {
@@ -11,7 +11,7 @@ export interface Quote {
 }
 
 /** Something that really happened to him, and now crosses the screen. */
-export interface Episode {
+export interface VisitorFacts {
   id: string;
   name: string;
   eras: ReadonlyArray<string>;
@@ -22,24 +22,24 @@ export interface Episode {
   quotes: ReadonlyArray<Quote>;
 }
 
-export const EPISODES: ReadonlyArray<Episode> = list;
+export const VISITORS: ReadonlyArray<VisitorFacts> = list;
 
-export function episode(id: string): Episode {
-  const found = EPISODES.find((each) => each.id === id);
+export function factsOf(id: string): VisitorFacts {
+  const found = VISITORS.find((each) => each.id === id);
   if (!found) {
-    throw new Error(`No episode called ${id}`);
+    throw new Error(`No visitor called ${id}`);
   }
   return found;
 }
 
-export const episodesOf = (era: EraId): ReadonlyArray<Episode> =>
-  EPISODES.filter(({ eras }) => eras.includes(era));
+export const visitorsIn = (era: EraId): ReadonlyArray<VisitorFacts> =>
+  VISITORS.filter(({ eras }) => eras.includes(era));
 
 const lastYear = (era: EraId): number =>
   Number(/\d{4}$/.exec(ERAS.find(({ id }) => id === era)!.years)?.[0] ?? Infinity);
 
 /** A different one each time, from those he had already said by then if there are any. */
-export function quoteFor({ quotes }: Episode, era: EraId, times: number): Quote | null {
+export function quoteFor({ quotes }: VisitorFacts, era: EraId, times: number): Quote | null {
   const spoken = quotes.filter(({ said }) => Number(said.slice(0, 4)) <= lastYear(era));
   const fitting = spoken.length > 0 ? spoken : quotes;
   return fitting[times % fitting.length] ?? null;

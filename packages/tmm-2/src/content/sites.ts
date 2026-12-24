@@ -13,7 +13,7 @@ interface Spot {
 export interface Site extends Spot {
   name: string;
   state: string;
-  /** For events. */
+  /** For something that happened once. */
   year?: string | undefined;
   /** Open from the start, unless given. */
   opens?: EraId | undefined;

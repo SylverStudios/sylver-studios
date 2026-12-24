@@ -3,6 +3,7 @@ import {
   fallback,
   finite,
   gtValue,
+  is,
   literal,
   looseObject,
   minValue,
@@ -17,6 +18,7 @@ import {
   safeParse,
   string,
   transform,
+  unknown,
 } from "valibot";
 import type { InferOutput } from "valibot";
 import { ALL_THE_MONEY, DENOMINATIONS, OFFLINE_CAP_SECONDS, UPGRADES } from "./balance.ts";
@@ -29,10 +31,33 @@ import type { Json } from "./mechanic.ts";
 import { mechanics, openMechanics } from "./mechanics.ts";
 import { isState } from "./territory.ts";
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const versioned = looseObject({ version: number(), state: optional(looseObject({}), {}) });
 type OldSave = InferOutput<typeof versioned>;
+
+/** What crosses the screen used to be called an event, in the save as well. */
+const OLD = { slice: "events", effect: "events-" };
+const VISITORS = "visitors";
+const slices = record(string(), unknown());
+const effectList = array(looseObject({ id: string() }));
+
+function renameVisitors(state: OldSave["state"]): OldSave["state"] {
+  const { mechanics, effects } = state;
+  const patch: OldSave["state"] = {};
+  if (is(slices, mechanics) && OLD.slice in mechanics) {
+    const { [OLD.slice]: slice, ...others } = mechanics;
+    patch["mechanics"] = { ...others, [VISITORS]: slice };
+  }
+  if (is(effectList, effects)) {
+    patch["effects"] = effects.map((effect) =>
+      effect.id.startsWith(OLD.effect)
+        ? { ...effect, id: `${VISITORS}-${effect.id.slice(OLD.effect.length)}` }
+        : effect,
+    );
+  }
+  return { ...state, ...patch };
+}
 
 /**
  * How to read each old version as the next one. A new field needs no entry here, only a default in
@@ -43,6 +68,7 @@ const MIGRATIONS = new Map<number, (save: OldSave) => OldSave["state"]>([
   [1, ({ state }) => state],
   // Before there were eras, everybody was a trust-fund kid.
   [2, ({ state }) => ({ ...state, era: FIRST_ERA, seconds: 0, eraStarts: [0] })],
+  [3, ({ state }) => renameVisitors(state)],
 ]);
 
 function migrate(save: OldSave): OldSave {
