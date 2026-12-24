@@ -48,6 +48,8 @@ export interface Hooks<S extends Slice> {
   modifiers?(state: GameState): ReadonlyArray<Modifier>;
   /** Income of its own, per second. Multipliers aimed at the mechanic's id or at "all" apply to it. */
   income?(state: GameState): number;
+  /** That income is rent, so whatever multiplies what his properties pay multiplies it too. */
+  rent?: true;
   /**
    * Seconds until `modifiers` or `income` would change by themselves, so no step runs past it. Leave
    * out clocks that stand still while nobody is `watching`, or hours away are worked out in tiny steps.

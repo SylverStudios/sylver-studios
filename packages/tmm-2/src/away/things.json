@@ -1,0 +1,771 @@
+[
+  {
+    "id": "shore-haven",
+    "row": "brooklyn",
+    "name": "Shore Haven",
+    "place": "Brooklyn",
+    "year": "1949",
+    "text": "With Beach Haven it took about $26 million in federal loans. Then Father made his children his landlords.",
+    "date": "late 1940s",
+    "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
+    "second_source": "https://www.nytimes.com/1973/01/28/archives/a-builder-looks-backand-moves-forward-builder-looks-back-but-moves.html",
+    "claimants": ["justice-department"],
+    "art": "fred-garden",
+    "at": {
+      "x": 169,
+      "y": 149
+    },
+    "lights": ["BK11"]
+  },
+  {
+    "id": "beach-haven",
+    "row": "brooklyn",
+    "name": "Beach Haven",
+    "place": "Brooklyn",
+    "year": "1950",
+    "text": "Officials told the Senate the loans came to $3.5 million more than it cost to build.",
+    "date": "1954-07-12",
+    "source": "https://www.historyworm.com/gazete/evening_star/1954-07-13/5",
+    "second_source": "https://phenomenalworld.org/analysis/adding-value/",
+    "claimants": ["prince-georges"],
+    "art": "fred-garden",
+    "at": {
+      "x": 173,
+      "y": 164
+    },
+    "lights": ["BK13"]
+  },
+  {
+    "id": "patio-gardens",
+    "row": "brooklyn",
+    "name": "Patio Gardens",
+    "place": "Brooklyn",
+    "year": "1962",
+    "text": "The agent at Shore Haven told a Black applicant nothing was free there, and to try this one instead.",
+    "date": "1972-07-22",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
+    "second_source": "https://clearinghouse.net/case/15342/",
+    "claimants": ["irs-park-briar"],
+    "art": "fred-garden",
+    "at": {
+      "x": 194,
+      "y": 117
+    },
+    "lights": ["BK09"]
+  },
+  {
+    "id": "trump-village",
+    "row": "brooklyn",
+    "name": "Trump Village",
+    "place": "Brooklyn",
+    "year": "1964",
+    "text": "Father billed the state $21,000 to lease a dump truck. The truck was worth $3,600.",
+    "date": "1966-01",
+    "source": "https://www.cityandstateny.com/policy/2018/10/why-donald-and-fred-trump-got-away-with-it/178060/",
+    "second_source": "https://www.villagevoice.com/how-a-young-donald-trump-forced-his-way-from-avenue-z-to-manhattan/",
+    "claimants": ["new-york-state"],
+    "art": "fred-tower",
+    "at": {
+      "x": 194,
+      "y": 169
+    },
+    "lights": ["BK15"]
+  },
+  {
+    "id": "westminster-hall",
+    "row": "brooklyn",
+    "name": "Westminster Hall",
+    "place": "Brooklyn",
+    "year": "before 1972",
+    "text": "The super kept a sham lease and check to show Black applicants. His son told the Justice Department.",
+    "date": "1974",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
+    "claimants": ["hoyts"],
+    "art": "fred-block",
+    "at": {
+      "x": 189,
+      "y": 127
+    },
+    "lights": ["BK14", "BK12"]
+  },
+  {
+    "id": "nautilus-hall",
+    "row": "brooklyn",
+    "name": "Nautilus Hall",
+    "place": "Brooklyn",
+    "year": "before 1972",
+    "text": "One of Father's luxury ones. In 1973 a two-bedroom was $350 a month.",
+    "date": "1973-01-28",
+    "source": "https://www.nytimes.com/1973/01/28/archives/a-builder-looks-backand-moves-forward-builder-looks-back-but-moves.html",
+    "claimants": ["justice-department"],
+    "art": "fred-block",
+    "at": {
+      "x": 210,
+      "y": 154
+    },
+    "lights": []
+  },
+  {
+    "id": "sunnyside-towers",
+    "row": "queens",
+    "name": "Sunnyside Towers",
+    "place": "Queens",
+    "year": "bought 1968",
+    "text": "Father gave each child a 15% share. It was worth $93,750. He told the tax man $6,516.",
+    "date": "1969",
+    "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
+    "second_source": "https://www.tampabay.com/news/nationworld/trump-engaged-in-suspect-tax-schemes-as-he-reaped-riches-from-his-father-20181003/",
+    "claimants": ["irs-park-briar"],
+    "art": "fred-block",
+    "at": {
+      "x": 213,
+      "y": 74
+    },
+    "lights": ["QN02"]
+  },
+  {
+    "id": "wilshire-hall",
+    "row": "queens",
+    "name": "Wilshire Hall",
+    "place": "Queens",
+    "year": "1964",
+    "text": "A nurse applied. Father said to put the application in a drawer and leave it there. She was Black.",
+    "date": "1963",
+    "source": "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
+    "second_source": "https://www.congress.gov/118/meeting/house/117470/documents/HHRG-118-GO00-20240627-SD010.pdf",
+    "claimants": ["maxine-brown"],
+    "art": "fred-block",
+    "at": {
+      "x": 288,
+      "y": 92
+    },
+    "lights": ["QN08"]
+  },
+  {
+    "id": "kendall-hall",
+    "row": "queens",
+    "name": "Kendall Hall",
+    "place": "Queens",
+    "year": "before 1970",
+    "text": "The super was told to clip a sheet marked \"C\" to any application from a Black renter.",
+    "date": "1974",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Discrimination%20case%20%20US%20v%20Trump%20case%20via%20National%20Archives%20FOIA_djvu.txt",
+    "second_source": "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
+    "claimants": ["justice-department"],
+    "art": "fred-garden",
+    "at": {
+      "x": 260,
+      "y": 67
+    },
+    "lights": ["QN07"]
+  },
+  {
+    "id": "park-briar",
+    "row": "queens",
+    "name": "Park Briar",
+    "place": "Queens",
+    "year": "before 1972",
+    "text": "Worth $17.1 million under oath. Eighteen days later your brother died, and the tax return said $2.9 million.",
+    "date": "1981-09",
+    "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
+    "claimants": ["irs-park-briar"],
+    "art": "fred-block",
+    "at": {
+      "x": 249,
+      "y": 89
+    },
+    "lights": ["QN06"]
+  },
+  {
+    "id": "grymes-hill",
+    "row": "staten-island",
+    "name": "Grymes Hill",
+    "place": "Staten Island",
+    "year": "bought 1956",
+    "text": "You came along as a boy and emptied the coins from the tenants' laundry machines.",
+    "date": "1950s to 1960s",
+    "source": "https://www.silive.com/news/2021/01/as-trump-leave-office-a-look-at-his-staten-island-ties.html",
+    "second_source": "https://www.silive.com/opinion/columns/2015/08/trumps_staten_island_launching.html",
+    "claimants": ["prince-georges"],
+    "art": "fred-block",
+    "at": {
+      "x": 119,
+      "y": 139
+    },
+    "lights": ["SI01"]
+  },
+  {
+    "id": "tysens-park-3",
+    "row": "staten-island",
+    "name": "Tysens Park",
+    "place": "Staten Island",
+    "year": "before 1972",
+    "text": "1,019 apartments in all. On Father's estate tax return, the space for their value was left blank.",
+    "date": "1999 to 2000",
+    "source": "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html",
+    "second_source": "https://www.silive.com/news/2018/10/5_takeaways_from_investigation.html",
+    "claimants": ["irs-park-briar"],
+    "art": "fred-garden",
+    "at": {
+      "x": 108,
+      "y": 165
+    },
+    "lights": ["SI03"]
+  },
+  {
+    "id": "rail-yards",
+    "row": "manhattan",
+    "name": "The Rail Yards",
+    "place": "Manhattan",
+    "year": "1974",
+    "text": "You got the rights to two railroad yards on the Hudson for a promise of $62 million. You put up no cash.",
+    "date": "1974",
+    "source": "https://www.villagevoice.com/donald-trumps-seventies-convention-center-purchase-was-as-suspect-as-any-of-his-deals-today/",
+    "second_source": "https://www.villagevoice.com/how-a-young-donald-trump-forced-his-way-from-avenue-z-to-manhattan/",
+    "claimants": ["justice-department"],
+    "art": "rail-yards",
+    "at": {
+      "x": 145,
+      "y": 78
+    },
+    "lights": ["MN04", "MN07"]
+  },
+  {
+    "id": "commodore",
+    "row": "manhattan",
+    "name": "The Commodore",
+    "place": "Manhattan",
+    "year": "1976",
+    "text": "The city forgave its taxes for 40 years. By 2016 that had cost the city $360 million.",
+    "date": "1976",
+    "source": "https://www.nytimes.com/2016/09/18/nyregion/donald-trump-tax-breaks-real-estate.html",
+    "second_source": "https://www.nytimes.com/1976/05/21/archives/tax-plan-voted-to-permit-rebuilding-of-commodore.html",
+    "claimants": ["penn-central"],
+    "art": "commodore",
+    "at": {
+      "x": 194,
+      "y": 81
+    },
+    "lights": ["MN06"]
+  },
+  {
+    "id": "convention-center",
+    "row": "manhattan",
+    "name": "Convention Site",
+    "place": "Manhattan",
+    "year": "1978",
+    "text": "You'd waive your $4.4 million fee if they named it for Father. Then someone read the contract: $500,000.",
+    "date": "1978",
+    "source": "https://www.jezebel.com/clinton-s-election-party-in-the-trump-center-the-donal-1793863567",
+    "second_source": "https://www.nickdavies.net/1987/12/01/ducking-and-diving-with-donald-trump/",
+    "claimants": ["new-york-state"],
+    "art": "convention",
+    "at": {
+      "x": 142,
+      "y": 106
+    },
+    "lights": []
+  },
+  {
+    "id": "bonwit-teller",
+    "row": "manhattan",
+    "name": "Bonwit Teller",
+    "place": "Manhattan",
+    "year": "1979",
+    "text": "A department store on Fifth Avenue, with Art Deco carvings on the front. You bought it to knock it down.",
+    "date": "1979",
+    "source": "https://www.nytimes.com/1980/06/06/archives/developer-scraps-bonwit-sculptures-builder-orders-bonwit-art-deco.html",
+    "second_source": "https://news.artnet.com/art-world/donald-trump-bonwit-teller-friezes-met-2132673",
+    "claimants": ["met-museum"],
+    "art": "bonwit",
+    "at": {
+      "x": 212,
+      "y": 72
+    },
+    "lights": ["MN08"]
+  },
+  {
+    "id": "demolition",
+    "row": "manhattan",
+    "name": "The Demolition",
+    "place": "Manhattan",
+    "year": "1980",
+    "text": "200 undocumented Polish workers took the store down in 12-hour shifts, without gloves, hard hats or masks.",
+    "date": "1980",
+    "source": "https://www.nytimes.com/2017/11/27/nyregion/trump-tower-illegal-immigrant-workers-union-settlement.html",
+    "second_source": "https://law.resource.org/pub/us/case/reporter/F2/874/874.F2d.912.88-7882.729.html",
+    "claimants": ["wojciech-kozak", "lien-workers"],
+    "art": "wrecking",
+    "at": {
+      "x": 226,
+      "y": 78
+    },
+    "lights": []
+  },
+  {
+    "id": "grand-hyatt",
+    "row": "manhattan",
+    "name": "Grand Hyatt",
+    "place": "Manhattan",
+    "year": "1980",
+    "text": "The city asked for your option on the old hotel. You sent one signed only by you. You had not paid the $250,000.",
+    "date": "1975 to 1976",
+    "source": "https://www.latimes.com/nation/la-xpm-2011-may-11-la-na-trump-20110511-story.html",
+    "second_source": "https://www.villagevoice.com/the-dirty-deal-that-helped-make-donald-trump/",
+    "claimants": ["subway-stairs"],
+    "art": "grand-hyatt",
+    "at": {
+      "x": 192,
+      "y": 97
+    },
+    "lights": ["MN05"]
+  },
+  {
+    "id": "central-park-south",
+    "row": "manhattan",
+    "name": "100 Central Park S.",
+    "place": "Manhattan",
+    "year": "1981",
+    "text": "The tenants would not leave, so you offered the empty apartments to the homeless. The city said no.",
+    "date": "1982",
+    "source": "https://www.motherjones.com/politics/2020/07/the-donald-trump-files-homeless-100-central-park-south/",
+    "second_source": "https://thetenant.org/how-rent-stabilized-tenants-foiled-donald-trump/",
+    "claimants": ["park-south-tenants"],
+    "art": "fred-tower",
+    "at": {
+      "x": 180,
+      "y": 62
+    },
+    "lights": ["MN64"]
+  },
+  {
+    "id": "trump-tower",
+    "row": "finale-trust-fund-kid",
+    "name": "Trump Tower",
+    "place": "Manhattan",
+    "year": "1983",
+    "text": "It has 58 floors. You skipped ten numbers and called the top one 68.",
+    "date": "1983",
+    "source": "https://www.villagevoice.com/donald-trumps-tower-of-trouble/",
+    "second_source": "https://www.nytimes.com/2016/09/18/nyregion/donald-trump-tax-breaks-real-estate.html",
+    "claimants": [],
+    "art": "trump-tower",
+    "at": {
+      "x": 142,
+      "y": 126
+    },
+    "lights": ["tower"]
+  },
+  {
+    "id": "harrahs-trump-plaza",
+    "row": "atlantic-city",
+    "name": "Trump Plaza",
+    "place": "Atlantic City",
+    "year": "1984",
+    "text": "Opened at 2 P.M. with play money at the tables. At 2:40 construction dust set off the alarm and 9,000 people were sent out.",
+    "date": "1984-05-14",
+    "source": "https://www.nytimes.com/1984/05/15/nyregion/10th-and-largest-casino-opens-in-atlantic-city.html",
+    "second_source": "https://www.bostonglobe.com/news/nation/2015/09/26/trump-wins-and-loses-atlantic-city/zLBn9KaakWUU84xOyDmnRL/story.html",
+    "claimants": ["slot-cabinets"],
+    "art": "plaza-casino",
+    "at": {
+      "x": 207,
+      "y": 127
+    },
+    "lights": ["New Jersey"]
+  },
+  {
+    "id": "trumps-castle",
+    "row": "atlantic-city",
+    "name": "Trump's Castle",
+    "place": "Atlantic City",
+    "year": "1985",
+    "text": "Hilton spent $308 million building it and was refused a casino license. You bought it, unopened, two months later.",
+    "date": "1985-04-27",
+    "source": "https://www.nytimes.com/1985/04/28/nyregion/trump-buys-hilton-s-hotel-in-atlantic-city.html",
+    "second_source": "https://www.latimes.com/archives/la-xpm-1985-04-28-mn-21327-story.html",
+    "claimants": ["harrahs"],
+    "art": "castle",
+    "at": {
+      "x": 194,
+      "y": 118
+    },
+    "lights": []
+  },
+  {
+    "id": "trump-regency",
+    "row": "atlantic-city",
+    "name": "Trump Regency",
+    "place": "Atlantic City",
+    "year": "1989",
+    "text": "You paid $63 million for the closed Atlantis. The name changed on the telephone first. The signs took a little longer.",
+    "date": "1989-07-07",
+    "source": "https://www.upi.com/Archives/1989/07/07/Atlantis-renamed-Trump-Regency/2604615787200/",
+    "second_source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
+    "claimants": ["casino-commission"],
+    "art": "hotel-slab",
+    "at": {
+      "x": 223,
+      "y": 133
+    },
+    "lights": []
+  },
+  {
+    "id": "penthouse-site",
+    "row": "atlantic-city",
+    "name": "Penthouse Site",
+    "place": "Atlantic City",
+    "year": "1989",
+    "text": "$52 million for an unfinished casino and a parking lot. Vera Coking's house stood in the middle of the job.",
+    "date": "1989-03",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
+    "second_source": "https://ij.org/case/casino-reinvestment-development-authority-v-coking/",
+    "claimants": ["vera-coking"],
+    "art": "frame",
+    "at": {
+      "x": 200,
+      "y": 139
+    },
+    "lights": []
+  },
+  {
+    "id": "taj-mahal",
+    "row": "atlantic-city",
+    "name": "The Taj Mahal",
+    "place": "Atlantic City",
+    "year": "1990",
+    "text": "You opened it by rubbing a giant glowing lamp. The junk bonds cost $94 million a year.",
+    "date": "1990-04-05",
+    "source": "https://www.upi.com/Archives/1990/04/05/Trump-officially-opens-Taj-Mahal/2036639288000/",
+    "second_source": "https://www.upi.com/Archives/1990/03/29/Trump-wins-license-to-open-Taj-Mahal-casino/5682638686800/",
+    "claimants": ["onion-domes", "pianos", "glass-walls", "carrara-marble", "stone-elephants"],
+    "art": "casino",
+    "at": {
+      "x": 240,
+      "y": 135
+    },
+    "lights": []
+  },
+  {
+    "id": "worlds-fair",
+    "row": "atlantic-city",
+    "name": "World's Fair",
+    "place": "Atlantic City",
+    "year": "1996",
+    "text": "You spent $48 million turning it into a casino. Three years later you got permission to demolish it.",
+    "date": "1996-05",
+    "source": "https://www.nytimes.com/1999/09/24/nyregion/metro-business-trump-is-allowed-to-demolish-casino.html",
+    "second_source": "https://www.nytimes.com/1996/05/12/nyregion/new-jersey-co-presenting-a-brand-new-sort-of-trump-casino.html",
+    "claimants": ["taj-bondholders"],
+    "art": "hotel-slab",
+    "at": {
+      "x": 233,
+      "y": 147
+    },
+    "lights": []
+  },
+  {
+    "id": "mar-a-lago",
+    "row": "toys",
+    "name": "Mar-a-Lago",
+    "place": "Palm Beach",
+    "year": "1985",
+    "text": "A $10 million purchase. You put in $2,812 of your own money.",
+    "date": "1985-12-27",
+    "source": "https://www.palmbeachpost.com/story/news/1989/06/18/art-of-deal-may-haunt-trump-in-mar-a-lago-tax-fight/6000550007/",
+    "second_source": "https://www.miamiherald.com/news/state/florida/article298165538.html",
+    "claimants": ["palm-beach-county"],
+    "art": "mar-a-lago",
+    "at": {
+      "x": 331,
+      "y": 153
+    },
+    "lights": ["Florida"]
+  },
+  {
+    "id": "trump-princess",
+    "row": "toys",
+    "name": "Trump Princess",
+    "place": "East River",
+    "year": "1988",
+    "text": "The yacht was $29 million. So was the loan. It had 210 telephones.",
+    "date": "1988-07-04",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
+    "second_source": "https://www.latimes.com/archives/la-xpm-1988-07-08-vw-6809-story.html",
+    "claimants": ["yacht-lender"],
+    "art": "yacht",
+    "at": {
+      "x": 277,
+      "y": 110
+    },
+    "lights": []
+  },
+  {
+    "id": "plaza-hotel",
+    "row": "toys",
+    "name": "The Plaza Hotel",
+    "place": "Manhattan",
+    "year": "1988",
+    "text": "You paid about $409 million, or about 25 times what the hotel cleared that year.",
+    "date": "1988-03",
+    "source": "https://www.nytimes.com/1992/03/19/business/debt-deal-for-trump-on-plaza.html",
+    "second_source": "https://www.nytimes.com/1988/03/27/nyregion/plaza-hotel-is-sold-to-donald-trump-for-390-million.html",
+    "claimants": ["plaza-lenders"],
+    "art": "plaza",
+    "at": {
+      "x": 209,
+      "y": 95
+    },
+    "lights": ["New York"]
+  },
+  {
+    "id": "trump-air",
+    "row": "toys",
+    "name": "Trump Air",
+    "place": "West 30th Street",
+    "year": "1988",
+    "text": "You paid $4.5 million for it and it borrowed $50 million. Two of its helicopters were sold to haul logs in Oregon.",
+    "date": "1988-11",
+    "source": "https://archive.org/stream/DonaldTrumpArchive/Atlantic%20City%20casinos%20%20Trump%20Hearing%208-16-1990%20-%20D-2%20DGE%20Preliminary%20Report%20on%20the%20Financial%20Condition%20of%20the%20DJT%20Organization%20Post-Restructuring_djvu.txt",
+    "second_source": "https://archive.seattletimes.com/archive/19910210/1265418/two-former-trump-helicopters-switched-to-blue-collar-roles",
+    "claimants": ["the-banks"],
+    "art": "helicopter",
+    "at": {
+      "x": 246,
+      "y": 91
+    },
+    "lights": []
+  },
+  {
+    "id": "trump-shuttle",
+    "row": "toys",
+    "name": "Trump Shuttle",
+    "place": "LaGuardia",
+    "year": "1989",
+    "text": "21 old Boeing 727s, worth about $4 million each. You spent about $1 million apiece redecorating them.",
+    "date": "1989-06-08",
+    "source": "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html",
+    "second_source": "https://www.upi.com/Archives/1989/06/08/First-flights-take-off-on-Trumps-renamed-Northeast-shuttle/6472613281600/",
+    "claimants": ["shuttle-lenders"],
+    "art": "shuttle",
+    "at": {
+      "x": 280,
+      "y": 85
+    },
+    "lights": ["Massachusetts", "District of Columbia", "shuttle"]
+  },
+  {
+    "id": "the-727",
+    "row": "toys",
+    "name": "Your 727, Again",
+    "place": "Atlantic City",
+    "year": "1994",
+    "text": "You had sold your own 727 when money was short. In 1994 you bought it back.",
+    "date": "1994-09",
+    "source": "https://www.deseret.com/1994/9/21/19131938/high-flying-trump-gets-727-jet-at-low-level-price/",
+    "claimants": ["mansion-lender"],
+    "art": "jet",
+    "at": {
+      "x": 164,
+      "y": 125
+    },
+    "lights": []
+  },
+  {
+    "id": "wollman-rink",
+    "row": "new-york",
+    "name": "Wollman Rink",
+    "place": "Central Park",
+    "year": "1986",
+    "text": "Finished $750,000 under budget. One press conference for the pipes, another the next day for the cement.",
+    "date": "1986-11-13",
+    "source": "https://www.nytimes.com/1986/11/15/nyregion/about-new-york-pssst-here-s-a-secret-trump-rebuilds-ice-rink.html",
+    "second_source": "https://time.com/archive/6707636/end-of-the-six-year-ice-follies/",
+    "claimants": ["tower-taxes"],
+    "art": "rink",
+    "at": {
+      "x": 187,
+      "y": 83
+    },
+    "lights": ["New York"]
+  },
+  {
+    "id": "empire-state",
+    "row": "new-york",
+    "name": "Empire State",
+    "place": "Manhattan",
+    "year": "1994",
+    "text": "You got half of it for nothing. The tenant had it leased until 2075, for $1.9 million a year.",
+    "date": "1994-07-07",
+    "source": "https://www.latimes.com/archives/la-xpm-1994-07-08-fi-13416-story.html",
+    "second_source": "https://www.npr.org/2016/05/10/477041094/the-empire-state-building-and-the-art-of-trumps-deal",
+    "claimants": ["corcoran"],
+    "art": "empire",
+    "at": {
+      "x": 226,
+      "y": 99
+    },
+    "lights": []
+  },
+  {
+    "id": "40-wall-street",
+    "row": "new-york",
+    "name": "40 Wall Street",
+    "place": "Manhattan",
+    "year": "1995",
+    "text": "You got it for $1 million. Earlier owners who could not make it work included Ferdinand Marcos.",
+    "date": "1995",
+    "source": "https://www.eastbaytimes.com/2004/06/23/trump-hopes-to-make-big-bucks-on-building/",
+    "second_source": "https://www.nytimes.com/1995/07/12/business/about-real-estate-trump-to-buy-leasehold-at-40-wall-st.html",
+    "claimants": ["harry-diduck"],
+    "art": "forty-wall",
+    "at": {
+      "x": 194,
+      "y": 102
+    },
+    "lights": []
+  },
+  {
+    "id": "gm-building",
+    "row": "new-york",
+    "name": "The GM Building",
+    "place": "Fifth Avenue",
+    "year": "1998",
+    "text": "Of the $878 million it cost, $11 million came from you.",
+    "date": "1998-05-29",
+    "source": "https://www.insurancejournal.com/news/east/2003/06/16/29868.htm",
+    "second_source": "https://www.nytimes.com/1998/05/31/nyregion/trump-buying-the-landmark-gm-building.html",
+    "claimants": ["conseco"],
+    "art": "gm",
+    "at": {
+      "x": 181,
+      "y": 101
+    },
+    "lights": []
+  },
+  {
+    "id": "trump-world-tower",
+    "row": "new-york",
+    "name": "World Tower",
+    "place": "United Nations Plaza",
+    "year": "2001",
+    "text": "You billed it as 90 stories. It has 72.",
+    "date": "2001",
+    "source": "https://www.france24.com/en/20170919-feuds-flattery-trump-quirky-history-with-un",
+    "second_source": "https://www.newyorker.com/magazine/1999/02/22/zone-defense",
+    "claimants": ["hyatt-rent"],
+    "art": "world-tower",
+    "at": {
+      "x": 239,
+      "y": 97
+    },
+    "lights": []
+  },
+  {
+    "id": "nj-generals",
+    "row": "spectacles",
+    "name": "NJ Generals",
+    "place": "The Meadowlands",
+    "year": "1983",
+    "text": "Your football league sued the NFL for $1.7 billion. The jury found for you and awarded $1.",
+    "date": "1983-09-22",
+    "source": "https://www.courtlistener.com/opinion/503755/united-states-football-league-v-national-football-league/",
+    "second_source": "https://www.upi.com/Archives/1983/09/22/Realtor-Donald-J-Trump-announced-Thursday-the-purchase-of/1290433051200/",
+    "claimants": ["verina-hixon"],
+    "art": "helmet",
+    "at": {
+      "x": 198,
+      "y": 100
+    },
+    "lights": ["New Jersey"]
+  },
+  {
+    "id": "tyson-spinks",
+    "row": "spectacles",
+    "name": "Tyson vs. Spinks",
+    "place": "Atlantic City",
+    "year": "1988",
+    "text": "You paid a record $11 million to have the fight. It lasted 91 seconds.",
+    "date": "1988-06-27",
+    "source": "https://www.latimes.com/archives/la-xpm-1988-02-25-sp-45056-story.html",
+    "second_source": "https://www.upi.com/Archives/1988/07/06/Mike-Tyson-will-earn-just-under-21-million-for/7606584164800/",
+    "claimants": ["bathroom-stalls"],
+    "art": "ring",
+    "at": {
+      "x": 181,
+      "y": 129
+    },
+    "lights": []
+  },
+  {
+    "id": "tour-de-trump",
+    "row": "spectacles",
+    "name": "Tour de Trump",
+    "place": "Albany to Atlantic City",
+    "year": "1989",
+    "text": "837 miles through five states. The man whose idea it was had planned to call it the Tour de Jersey.",
+    "date": "1989-05-05",
+    "source": "https://www.nytimes.com/1989/05/05/sports/what-s-in-a-name-it-s-tour-de-trump.html",
+    "second_source": "https://www.upi.com/Archives/1989/05/04/Tour-de-Trump-cycle-race-opens-this-weekend/8524610257600/",
+    "claimants": ["paving-stones"],
+    "art": "cyclists",
+    "at": {
+      "x": 190,
+      "y": 93
+    },
+    "lights": ["Pennsylvania", "Maryland", "Virginia", "Delaware", "race"]
+  },
+  {
+    "id": "trump-the-game",
+    "row": "spectacles",
+    "name": "Trump: The Game",
+    "place": "Trump Tower",
+    "year": "1989",
+    "text": "It was expected to sell 2 million copies and sold 800,000. On the die, the six is a T.",
+    "date": "1989-02",
+    "source": "https://www.newsweek.com/donald-trump-swedish-museum-failure-game-president-foundation-1280883",
+    "second_source": "https://www.good.is/donald-trump-board-game/",
+    "claimants": ["small-206"],
+    "art": "game",
+    "at": {
+      "x": 155,
+      "y": 95
+    },
+    "lights": []
+  },
+  {
+    "id": "miss-universe",
+    "row": "spectacles",
+    "name": "Miss Universe",
+    "place": "New York",
+    "year": "1996",
+    "text": "Three pageants in one purchase. Asked if they had cost tens of millions of dollars, you said, \"Why not?\"",
+    "date": "1996-10-23",
+    "source": "https://www.deseret.com/1996/10/24/19273261/trump-going-into-beauty-queen-business/",
+    "second_source": "https://www.latimes.com/archives/la-xpm-1996-10-24-fi-57103-story.html",
+    "claimants": ["taj-253"],
+    "art": "crown",
+    "at": {
+      "x": 133,
+      "y": 97
+    },
+    "lights": []
+  },
+  {
+    "id": "the-apprentice",
+    "row": "finale-casinos",
+    "name": "The Apprentice",
+    "place": "Trump Tower",
+    "year": "2004",
+    "text": "18.49 million people watched the first one. At nine o'clock, 27.48 million were watching CSI.",
+    "date": "2004-01-08",
+    "source": "https://variety.com/2004/tv/news/nbc-s-apprentice-gets-off-to-fast-start-1117898177/",
+    "claimants": [],
+    "art": "tv",
+    "at": {
+      "x": 167,
+      "y": 89
+    },
+    "lights": []
+  }
+]

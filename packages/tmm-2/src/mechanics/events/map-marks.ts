@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import type { GameState } from "../../economy/economy.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Juice, Point } from "../../juice/juice.ts";
-import type { UsMap } from "../../ui/us-map.ts";
+import type { TableMap } from "../../stage/stage.ts";
 
 /** The middles of two states, in the map's own pixels. */
 const ALABAMA = { x: 183, y: 108 };
@@ -13,14 +13,14 @@ const POINTS = 40;
 /** What he does to the map with a marker, and with a statue. */
 export class MapMarks {
   private readonly scene: Phaser.Scene;
-  private readonly map: UsMap;
+  private readonly map: TableMap;
   private readonly calm: () => boolean;
   private readonly ink: Phaser.GameObjects.Graphics;
   private readonly pen: Phaser.GameObjects.Image;
   /** How much of the loop has been drawn, from 0 to 1. */
   private drawn = { share: 1 };
 
-  constructor(scene: Phaser.Scene, map: UsMap, calm: () => boolean) {
+  constructor(scene: Phaser.Scene, map: TableMap, calm: () => boolean) {
     this.scene = scene;
     this.map = map;
     this.calm = calm;

@@ -21,6 +21,11 @@ export function install(...extra: ReadonlyArray<Mechanic>): () => void {
   };
 }
 
+/** Plays with these and no others, for a game that is not the usual one. Call it before anything else. */
+export function playWith(...chosen: ReadonlyArray<Mechanic>): void {
+  installed = chosen;
+}
+
 export function openMechanics(state: GameState): ReadonlyArray<Mechanic> {
   return mechanics().filter(({ unlock }) => reached(state.era, unlock));
 }

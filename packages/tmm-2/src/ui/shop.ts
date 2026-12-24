@@ -15,7 +15,14 @@ import type { Tips } from "./tips.ts";
 export type TabId = "build" | "upgrades" | "grifts";
 
 /** The era a tab opens in, and what it says while there is nothing in it. */
-const TABS: ReadonlyArray<{ id: TabId; label: string; opens: EraId; empty: string }> = [
+export interface TabDef {
+  id: TabId;
+  label: string;
+  opens: EraId;
+  empty: string;
+}
+
+const TABS: ReadonlyArray<TabDef> = [
   { id: "build", label: "BUILD", opens: "trust-fund-kid", empty: "" },
   {
     id: "upgrades",
@@ -57,6 +64,7 @@ export class Shop {
   private readonly audio: AudioDirector;
   private readonly tips: Tips;
   private readonly items: Array<Shelved> = [];
+  private readonly defs: ReadonlyArray<TabDef>;
   private readonly tabs: ReadonlyArray<{
     id: TabId;
     plate: Phaser.GameObjects.Rectangle;
@@ -79,14 +87,21 @@ export class Shop {
   private look: EraId = FIRST_LOOK;
   private stone: string | undefined;
 
-  constructor(scene: Phaser.Scene, audio: AudioDirector, tips: Tips, state: GameState) {
+  constructor(
+    scene: Phaser.Scene,
+    audio: AudioDirector,
+    tips: Tips,
+    state: GameState,
+    defs: ReadonlyArray<TabDef> = TABS,
+  ) {
     this.scene = scene;
+    this.defs = defs;
     this.audio = audio;
     this.tips = tips;
     this.state = state;
     const text = (label = "") =>
       scene.add.bitmapText(0, 0, "label", label).setOrigin(0.5).setDepth(DEPTH.shop);
-    this.tabs = TABS.map(({ id, label, opens }) => {
+    this.tabs = defs.map(({ id, label, opens }) => {
       const plate = scene.add
         .rectangle(0, 0, 10, 10)
         .setOrigin(0)
@@ -178,7 +193,7 @@ export class Shop {
   }
 
   show(tab: TabId): void {
-    const opens = TABS.find(({ id }) => id === tab)!.opens;
+    const opens = this.defs.find(({ id }) => id === tab)!.opens;
     if (!this.unlocked(opens)) {
       this.audio.play("denied", 0.3);
       return;
@@ -206,7 +221,7 @@ export class Shop {
     }
     const { tab: colours, plate: signs } = look(this.look);
     for (const { id, plate, label, pip } of this.tabs) {
-      const open = this.unlocked(TABS.find((tab) => tab.id === id)!.opens);
+      const open = this.unlocked(this.defs.find((tab) => tab.id === id)!.opens);
       const current = id === this.open;
       plate
         .setFillStyle(current ? colours.open : colours.fill, open ? 1 : 0.6)
@@ -327,7 +342,7 @@ export class Shop {
       .setPosition(middle, foot - 2)
       .setVisible(!paged && height - used > this.logo.height + 6);
     this.empty
-      .setText(shelf.length === 0 ? TABS.find(({ id }) => id === this.open)!.empty : "")
+      .setText(shelf.length === 0 ? this.defs.find(({ id }) => id === this.open)!.empty : "")
       .setPosition(middle, y + Math.min(60, height / 2));
   }
 }

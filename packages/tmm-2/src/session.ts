@@ -16,11 +16,6 @@ import { catchUp, deserialize, pack, serialize, unpack } from "./economy/save.ts
 import type { OfflineReport } from "./economy/save.ts";
 import { keep, recall } from "./store.ts";
 
-const SAVE_KEY = "tmm2.save";
-/** Where a save goes when this version cannot read it, rather than being written over. */
-const UNREADABLE_KEY = "tmm2.save.unreadable";
-/** Which tab the save belongs to: the one that opened last. */
-const TAB_KEY = "tmm2.tab";
 const AUTOSAVE_MS = 5000;
 /** A gap this long between ticks means the tab slept, so nobody turns or flips in it. */
 const ASLEEP_MS = 2000;
@@ -36,11 +31,23 @@ export class Session {
   unsaved = false;
   /** Another tab has opened the game since. This one must leave the save alone. */
   displaced = false;
+  private readonly keys: Readonly<Record<"save" | "unreadable" | "tab", string>>;
   private readonly tab = crypto.getRandomValues(new Uint32Array(4)).join("-");
   private opened = false;
   private away: OfflineReport | null = null;
   private lastTick = Date.now();
   private lastSave = Date.now();
+
+  /** Two games in one browser need two names, or they would write over each other. */
+  constructor(name = "tmm2") {
+    this.keys = {
+      save: `${name}.save`,
+      // Where a save goes when this version cannot read it, rather than being written over.
+      unreadable: `${name}.save.unreadable`,
+      // Which tab the save belongs to: the one that opened last.
+      tab: `${name}.tab`,
+    };
+  }
 
   /**
    * Reads the save the first time. After that the game in memory is the newer one, even when the
@@ -49,10 +56,10 @@ export class Session {
   load(): OfflineReport | null {
     if (!this.opened) {
       this.opened = true;
-      keep(TAB_KEY, this.tab);
-      const raw = recall(SAVE_KEY);
+      keep(this.keys.tab, this.tab);
+      const raw = recall(this.keys.save);
       if (raw && !this.resume(raw)) {
-        keep(UNREADABLE_KEY, raw);
+        keep(this.keys.unreadable, raw);
       }
     }
     const report = this.away;
@@ -61,11 +68,16 @@ export class Session {
     return report;
   }
 
+  /** Whether a save belongs to this game. */
+  protected accepts(_state: GameState): boolean {
+    return true;
+  }
+
   /** Carries on from a save. False, and nothing changes, if it cannot be played. */
   private resume(raw: string): boolean {
     try {
       const saved = deserialize(raw);
-      if (!saved) {
+      if (!saved || !this.accepts(saved.state)) {
         return false;
       }
       const now = Date.now();
@@ -81,7 +93,7 @@ export class Session {
 
   /** Whether another tab has taken over. Looked at before every save, and when that tab says so. */
   checkTab(): void {
-    const owner = recall(TAB_KEY);
+    const owner = recall(this.keys.tab);
     this.displaced = owner !== null && owner !== this.tab;
   }
 
@@ -112,7 +124,7 @@ export class Session {
       return;
     }
     this.lastSave = Date.now();
-    this.unsaved = !keep(SAVE_KEY, serialize(this.state, this.lastTick));
+    this.unsaved = !keep(this.keys.save, serialize(this.state, this.lastTick));
   }
 
   export(): string {
@@ -125,7 +137,7 @@ export class Session {
     if (!raw || !this.resume(raw)) {
       return false;
     }
-    keep(TAB_KEY, this.tab);
+    keep(this.keys.tab, this.tab);
     this.save();
     return true;
   }

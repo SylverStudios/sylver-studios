@@ -818,3 +818,35 @@ test("what crosses the screen waits behind a card", { timeout: 240_000 }, async 
   assert.deepEqual(posting.errors, []);
   await posting.context.close();
 });
+
+test(
+  "the other game builds first, is owed for it, and keeps its own save",
+  { timeout: 90_000 },
+  async () => {
+    const { page, errors, context } = await open({ width: 1280, height: 720 }, null, false, true);
+    await page.goto(`${url}away.html`);
+    const usual = await page.evaluate(() => localStorage.getItem("tmm2.save"));
+    const tick = (seconds) => frames(page, seconds * 4, 250);
+    await page.waitForFunction(() => document.body.dataset.ready === "true");
+    await stopClock(page);
+    await page.keyboard.press("Enter");
+    await tick(1);
+    const works = () =>
+      page.evaluate(() => {
+        window.dispatchEvent(new Event("pagehide"));
+        return JSON.parse(localStorage.getItem("tmm2.away.save")).state.mechanics.works;
+      });
+    await page.keyboard.press("1");
+    await tick(1);
+    assert.equal((await works()).jobs.brooklyn.thing, "shore-haven", "ordered without a cent");
+    await tick(7);
+    const built = await works();
+    assert.deepEqual(built.done, ["shore-haven"]);
+    assert.equal(built.line.length, 1, "somebody is at the door");
+    await tick(13);
+    assert.equal((await works()).tally["gave-up"].people, 1, "and goes home with nothing");
+    assert.equal(await page.evaluate(() => localStorage.getItem("tmm2.save")), usual);
+    assert.deepEqual(errors, []);
+    await context.close();
+  },
+);
