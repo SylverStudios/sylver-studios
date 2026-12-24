@@ -40,15 +40,15 @@ export interface Deal {
 export const DEALS: ReadonlyArray<Deal> = deals;
 
 /** What the first one costs, and how much dearer each is than the last. */
-const FIRST_PRICE = 4.6e21;
+const FIRST_PRICE = 7e20;
 const DEARER = 2;
 /**
  * A deal pays for itself in this many seconds, before anything multiplies it. The fees so far can
  * then always save up for the next one, even when nobody in the Cabinet is any help.
  */
-const PAYBACK = 620;
+const PAYBACK = 20;
 /** How long the letters take to go up. Nothing else gets his name meanwhile. */
-export const CREW_SECONDS = 12;
+export const CREW_SECONDS = 4;
 /** Each kind of money with his own face on it makes everything pay this much more. */
 export const OWN_FACE = 1.1;
 /** How many are on the shelf at once. */

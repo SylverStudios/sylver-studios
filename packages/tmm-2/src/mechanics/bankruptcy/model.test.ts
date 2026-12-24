@@ -47,7 +47,7 @@ const SURVIVES = new Map<string, ReadonlyArray<string>>(
 /** A game that somebody has played for a while, with every mechanic open and used. */
 function played(): GameState {
   for (const { state } of play({ clicksPerSecond: 6, firesAfter: 3 })) {
-    if (state.era === "exile" && state.seconds > (state.eraStarts.at(-1) ?? 0) + 60) {
+    if (state.era === "exile" && state.seconds > (state.eraStarts.at(-1) ?? 0) + 10) {
       return state;
     }
   }

@@ -38,32 +38,32 @@ export const ERAS: ReadonlyArray<Era> = [
     signature: {
       name: "The Apprentice",
       note: "NBC needs a billionaire. You apply.",
-      price: 1.4e8,
+      price: 4.5e7,
     },
   },
   {
     id: "apprentice",
     name: "The Apprentice",
     years: "2004-2015",
-    signature: { name: "The Escalator", note: "One floor down. No way back up.", price: 9.2e10 },
+    signature: { name: "The Escalator", note: "One floor down. No way back up.", price: 2.5e10 },
   },
   {
     id: "first-term",
     name: "First Term",
     years: "2017-2021",
-    signature: { name: "2020 Election", note: "You lose it. You deny it.", price: 1.2e15 },
+    signature: { name: "2020 Election", note: "You lose it. You deny it.", price: 3e14 },
   },
   {
     id: "exile",
     name: "Mar-a-Lago Exile",
     years: "2021-2024",
-    signature: { name: "2024 Election", note: "You win this one, so it was fair.", price: 2.7e18 },
+    signature: { name: "2024 Election", note: "You win this one, so it was fair.", price: 2.5e17 },
   },
   {
     id: "second-term",
     name: "Second Term",
     years: "2025-2026",
-    signature: { name: "The Golden Age", note: "It begins right now.", price: 1.2e22 },
+    signature: { name: "The Golden Age", note: "It begins right now.", price: 1e21 },
   },
   { id: "golden-age", name: "The Golden Age", years: "Now", signature: null },
 ];
