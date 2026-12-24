@@ -5,7 +5,7 @@ import type { PropertyId } from "../../economy/balance.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
 import type { Tips } from "../../ui/tips.ts";
-import type { UsMap } from "../../ui/us-map.ts";
+import type { TableMap } from "../../stage/stage.ts";
 import type { Tag } from "./words.ts";
 
 const TALL = 13;
@@ -18,11 +18,11 @@ export class Marks {
   private readonly plates: Phaser.GameObjects.Graphics;
   private readonly ice: Phaser.GameObjects.Graphics;
   private readonly labels: ReadonlyArray<Phaser.GameObjects.BitmapText>;
-  private readonly map: UsMap;
+  private readonly map: TableMap;
   private corner = { x: 0, y: 0 };
   private shown: ReadonlyArray<Tag> = [];
 
-  constructor(scene: Phaser.Scene, map: UsMap, tips: Tips) {
+  constructor(scene: Phaser.Scene, map: TableMap, tips: Tips) {
     this.map = map;
     if (!scene.textures.exists(SPOT)) {
       scene.textures.createCanvas(SPOT, 1, 1);

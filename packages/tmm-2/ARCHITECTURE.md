@@ -180,3 +180,13 @@ pnpm ready                                     # at the root: format and lint
 - **Triggers.** `when` looks at the state, so an older save gets it too. `on` hears one event. The first look at a save from before achievements grants what it shows, with one notice for all of them.
 - **The notice** turns the news ticker over. It waits while anything covers the game, and nothing else may be drawn there.
 - **What they listen for.** Heat says how each case ended: `landed`, `settled`, `buried` or `dropped`, with its id last in `tried`. Events says `missed` when something gets away unpressed.
+
+## The other game: `away.html`
+
+`src/away` is a slice of a redesign, playable at `away.html` beside the usual game at `index.html`. It covers two eras, Trust-Fund Kid and Casinos. You order work for nothing, it takes time to build, and then whoever did it stands at the door with a bill that you pay or do not.
+
+- **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and line at the door, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), so a change to the usual game reaches both.
+- **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
+- **Rules.** `model.ts` holds all of them in one slot, `works`, and `balance.ts` every number. `player.ts` plays it three ways, and `player.test.ts` holds it to the point of the thing: a con man who minds the door beats somebody who pays, who beats somebody who never answers.
+- **Facts.** `things.json` and `claimants.json` hold what he had and whom he owed, each with its date and sources. A claimant is `meek` if they really gave up or took what they were given, and `fierce` if they really went after him.
+- **Left behind.** Whoever is still in the line when an era ends goes into `leftBehind` in the save. Nothing reads it yet. A later era will.

@@ -369,7 +369,8 @@ export function rates(state: GameState): Rates {
     openMechanics(state).flatMap((mechanic) => {
       const { id } = mechanic.slot;
       const income = mechanic.income?.(state) ?? 0;
-      return income === 0 ? [] : [[id, income * multiplier(active, id)]];
+      const kinds = mechanic.rent ? ["property", id] : [id];
+      return income === 0 ? [] : [[id, income * multiplier(active, ...kinds)]];
     }),
   );
   const perSecond = [...Object.values(properties), ...Object.values(own)].reduce(
@@ -567,6 +568,17 @@ export function fire(state: GameState, id: string): GameState | null {
   return announce(emit(gone, { type: "fire", person: id }), "fired", TROUBLE.fired);
 }
 
+/** Sends somebody in office to jail for something you did. Null when they are not there to blame. */
+export function blame(state: GameState, id: string): GameState | null {
+  return isToBlame(state, id)
+    ? announce(vacate(state, id, AWAY_SECONDS.jailed), "took-the-fall", TROUBLE.fall)
+    : null;
+}
+
+/** Family cannot be blamed, and neither can anybody who is not being paid. */
+export const isToBlame = (state: GameState, id: string): boolean =>
+  state.seats.includes(id) && person(id).exit !== "family" && standing(state, id) !== "unpaid";
+
 export function upgradeMint(state: GameState): GameState | null {
   const next = nextDenomination(state);
   const paid = next && spend(state, next.price);
@@ -656,12 +668,17 @@ export function upgradeProperty(state: GameState, id: PropertyId): GameState | n
 /** Buys the era's signature purchase, which starts the next era. */
 export function closeEra(state: GameState): GameState | null {
   const { signature } = era(state.era);
+  const paid = signature ? spend(state, signature.price) : null;
+  return paid && moveOn(paid);
+}
+
+/** Starts the next era. Null in the last one. */
+export function moveOn(state: GameState): GameState | null {
   const next = ERAS[eraIndex(state.era) + 1];
-  const paid = signature && next ? spend(state, signature.price) : null;
-  if (!paid || !next) {
+  if (!next) {
     return null;
   }
-  const moved = { ...paid, era: next.id, eraStarts: [...paid.eraStarts, paid.seconds] };
+  const moved = { ...state, era: next.id, eraStarts: [...state.eraStarts, state.seconds] };
   return emit(retire(moved), { type: "era", era: next.id });
 }
 

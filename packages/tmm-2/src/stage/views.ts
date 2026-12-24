@@ -13,15 +13,19 @@ export class Views {
   /** What the views were last shown. Clicks and keys change the game between frames. */
   private before: GameState;
 
-  constructor(stage: Stage) {
+  /** For a mechanic that lives somewhere else, by its id. */
+  private readonly others: Readonly<Record<string, MakeView>>;
+
+  constructor(stage: Stage, others: Readonly<Record<string, MakeView>> = {}) {
     this.stage = stage;
+    this.others = others;
     this.before = stage.state;
   }
 
   /** Opens anything the current era has brought. */
   open(): void {
     for (const { slot } of openMechanics(this.stage.state)) {
-      const make = modules[`../mechanics/${slot.id}/view.ts`]?.default;
+      const make = this.others[slot.id] ?? modules[`../mechanics/${slot.id}/view.ts`]?.default;
       if (!make || this.shown.has(slot.id)) {
         continue;
       }

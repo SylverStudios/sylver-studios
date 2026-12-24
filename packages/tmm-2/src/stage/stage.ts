@@ -3,7 +3,7 @@ import type { EraId } from "../economy/eras.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import type { GameState } from "../economy/economy.ts";
 import type { Juice, Point } from "../juice/juice.ts";
-import type { Layout } from "../layout.ts";
+import type { Layout, Rect } from "../layout.ts";
 import type { Settings } from "../settings.ts";
 import type { Banner } from "../ui/banner.ts";
 import type { Floor } from "../ui/floor.ts";
@@ -11,7 +11,23 @@ import type { Overlays } from "../ui/overlays.ts";
 import type { Shop } from "../ui/shop.ts";
 import type { Tips } from "../ui/tips.ts";
 import type { Trump } from "../ui/trump.ts";
-import type { UsMap } from "../ui/us-map.ts";
+
+/** Whatever map is lying on the table. */
+export interface TableMap {
+  readonly titleBounds: Rect | null;
+  /** What was last found under a finger or the mouse. */
+  readonly pointed: { area: Rect } | null;
+  dress: (id: EraId) => void;
+  place: (rect: Rect) => void;
+  restore: (state: GameState) => void;
+  show: (state: GameState) => void;
+  find: (point: Point, reach: number) => Rect | null;
+  /** Bounces something as it pays up, and says where its money came from. */
+  collect: () => { at: Point } | null;
+  stamp: (id: string, texture: string, at: Point | string) => Point;
+  locate: (at: Point | string) => Point;
+  middle: (name: string) => Point;
+}
 
 /** Everything a mechanic may use on screen. */
 export interface Stage {
@@ -24,7 +40,7 @@ export interface Stage {
   tips: Tips;
   shop: Shop;
   overlays: Overlays;
-  map: UsMap;
+  map: TableMap;
   trump: Trump;
   settings: Readonly<Settings>;
   readonly state: GameState;

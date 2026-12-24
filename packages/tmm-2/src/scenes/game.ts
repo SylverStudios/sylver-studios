@@ -29,7 +29,7 @@ import {
   standing,
   yieldOf,
 } from "../economy/economy.ts";
-import type { GameState } from "../economy/economy.ts";
+import type { GameState, Rates } from "../economy/economy.ts";
 import { era, reached } from "../economy/eras.ts";
 import { duration, factor, money, shortMoney, tightMoney, tightRate } from "../economy/format.ts";
 import type { OfflineReport } from "../economy/save.ts";
@@ -39,7 +39,7 @@ import { layout } from "../layout.ts";
 import { doneLoading, showProgress } from "../loading.ts";
 import { SettingsStore } from "../settings.ts";
 import { showRegions } from "../stage/region-guide.ts";
-import type { Stage } from "../stage/stage.ts";
+import type { Stage, TableMap } from "../stage/stage.ts";
 import { Views } from "../stage/views.ts";
 import { Session } from "../session.ts";
 import { Banner } from "../ui/banner.ts";
@@ -88,17 +88,18 @@ const FRENZY = { at: 0.9, over: 0.4 };
 const WORTH_MENTIONING_SECONDS = 60;
 
 export class GameScene extends Phaser.Scene {
-  private readonly session = new Session();
-  private readonly settings = new SettingsStore();
-  private floor!: Floor;
-  private audio!: AudioDirector;
-  private juice!: Juice;
+  protected readonly session = this.openSession();
+  protected readonly settings = new SettingsStore();
+  protected floor!: Floor;
+  protected audio!: AudioDirector;
+  protected juice!: Juice;
   private room!: Room;
-  private look!: EraId;
-  private trump!: Trump;
+  protected look!: EraId;
+  protected trump!: Trump;
   private cash!: CashReadout;
-  private map!: UsMap;
-  private cabinet!: Cabinet;
+  private map!: TableMap;
+  private country!: UsMap;
+  protected cabinet!: Cabinet;
   private ticker!: Ticker;
   private banner!: Banner;
   private letter!: Letter;
@@ -107,9 +108,9 @@ export class GameScene extends Phaser.Scene {
   private sendOff!: SendOff;
   private curtain!: Curtain;
   private guide!: Guide;
-  private tips!: Tips;
+  protected tips!: Tips;
   private mintButton!: ShopButton;
-  private shop!: Shop;
+  protected shop!: Shop;
   private dock!: Dock;
   private eraBar!: EraBar;
   private overlays!: Overlays;
@@ -166,13 +167,13 @@ export class GameScene extends Phaser.Scene {
       layout(this.scale.width, this.scale.height).ticker,
     ];
     this.cash.snap(this.session.state.cash);
-    this.map = new UsMap(this, this.look);
+    this.map = this.makeMap();
     this.map.restore(this.session.state);
     this.tips = new Tips(this);
     this.tips.card = () => this.floor.bounds;
     this.tips.add(
-      { bounds: () => this.cash.rateBounds, tip: () => TIPS.cashRate(this.session.state) },
-      { bounds: () => this.map.titleBounds, tip: () => TIPS.gilded(this.session.state) },
+      { bounds: () => this.cash.rateBounds, tip: () => this.explainRate() },
+      { bounds: () => this.map.titleBounds, tip: () => this.explainSign() },
       {
         bounds: () => this.map.pointed?.area ?? null,
         find: (point, reach) => this.map.find(point, reach),
@@ -237,7 +238,7 @@ export class GameScene extends Phaser.Scene {
     );
     this.createButtons();
     this.createDock();
-    this.views = new Views(this.stage());
+    this.views = this.makeViews();
     this.decorate();
     this.views.open();
     this.audio.follow(this.session.state.era);
@@ -247,6 +248,23 @@ export class GameScene extends Phaser.Scene {
     this.greet(offline);
     document.body.dataset.ready = "true";
     doneLoading();
+  }
+
+  protected openSession(): Session {
+    return new Session();
+  }
+
+  protected makeMap(): TableMap {
+    this.country = new UsMap(this, this.look);
+    return this.country;
+  }
+
+  protected makeShop(): Shop {
+    return new Shop(this, this.audio, this.tips, this.session.state);
+  }
+
+  protected makeViews(): Views {
+    return new Views(this.stage());
   }
 
   /** Listens to the window for as long as this scene runs. */
@@ -267,7 +285,7 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private stage(): Stage {
+  protected stage(): Stage {
     const { session, cash } = this;
     const dressed = (): EraId => this.look;
     const started = (): boolean => this.started;
@@ -383,18 +401,22 @@ export class GameScene extends Phaser.Scene {
     }
     this.pointOut(delta);
     this.cabinet.update(delta);
-    this.collectRent(
-      delta,
-      Object.values(income.properties).reduce((sum, each) => sum + each, 0),
-    );
+    this.collectRent(delta, this.rent(income));
+  }
+
+  protected rent({ properties }: Rates): number {
+    return Object.values(properties).reduce((sum, each) => sum + each, 0);
   }
 
   /** Shows somebody new what to press next. */
   private pointOut(delta: number): void {
-    const next = this.covered
-      ? null
-      : nudge(this.session.state, this.shop.offers("upgrades"), VERB, this.tips.asked);
-    this.guide.update(delta, next, next && this.spot(next));
+    const next = this.covered ? null : this.hint();
+    this.guide.update(delta, next && next.nudge, next && next.spot);
+  }
+
+  protected hint(): { nudge: Nudge; spot: Spot | null } | null {
+    const next = nudge(this.session.state, this.shop.offers("upgrades"), VERB, this.tips.asked);
+    return next && { nudge: next, spot: this.spot(next) };
   }
 
   private spot({ at }: Nudge): Spot | null {
@@ -455,7 +477,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** What comes of waiting too long depends on who it is. */
-  private leave(id: string, seat: number, cost: number): void {
+  protected leave(id: string, seat: number, cost: number): void {
     const { exit } = person(id);
     if (exit === "fall") {
       this.exits.fall(id, seat);
@@ -494,7 +516,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createButtons(): void {
-    this.shop = new Shop(this, this.audio, this.tips, this.session.state);
+    this.shop = this.makeShop();
+    this.sellMint();
+    this.sellThings();
+  }
+
+  protected sellMint(): void {
     this.mintButton = this.shop.add({
       tab: "build",
       order: 0,
@@ -520,6 +547,10 @@ export class GameScene extends Phaser.Scene {
         key: () => TIPS.hotkey("the next bill", "M"),
       },
     });
+  }
+
+  /** Everything the shop has besides bigger money. */
+  protected sellThings(): void {
     const properties = Object.values(PROPERTIES);
     properties.forEach(({ id }, i) => this.sell(id, properties.length - i));
     this.shop.add({
@@ -999,7 +1030,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.audio.play("buy-property", 0.6);
     this.audio.play("whoosh", 0.35);
-    this.map.build(state, id, this.juice, (at) => {
+    this.country.build(state, id, this.juice, (at) => {
       this.audio.play("build-thud", 0.7);
       this.juice.shake(0.42);
       this.juice.burst(at.x, at.y - 6, {
@@ -1040,7 +1071,7 @@ export class GameScene extends Phaser.Scene {
     this.audio.play("raise", 0.7);
     this.audio.play("fanfare", 0.45);
     this.audio.duck(1500);
-    this.map.boast(id, this.juice);
+    this.country.boast(id, this.juice);
     this.juice.flash(0xff_f2_b0, 0.5, 260);
     this.juice.shake(0.4);
     this.banner.show(name.toUpperCase(), text.toUpperCase());
@@ -1052,9 +1083,15 @@ export class GameScene extends Phaser.Scene {
     if (!this.session.closeEra()) {
       return false;
     }
+    this.enterEra(before);
+    return true;
+  }
+
+  /** Closes the curtain on the last era, and opens it on this one. */
+  protected enterEra(before: GameState): void {
     const next = this.session.state.era;
     if (next === "trust-fund-kid") {
-      return true;
+      return;
     }
     const leavers: ReadonlyArray<Leaver> = staff(before)
       .filter(({ id }) => standing(this.session.state, id) === "gone")
@@ -1079,7 +1116,6 @@ export class GameScene extends Phaser.Scene {
         this.sendOff.show(leavers);
       },
     );
-    return true;
   }
 
   /** Furnishes the room, and dresses everything in it to match. */
@@ -1102,10 +1138,18 @@ export class GameScene extends Phaser.Scene {
     this.runQuotes();
   }
 
+  protected explainRate(): Tip {
+    return TIPS.cashRate(this.session.state);
+  }
+
+  protected explainSign(): Tip {
+    return TIPS.gilded(this.session.state);
+  }
+
   /** What the building or the state pointed at on the map is. */
-  private explainMap(): Tip {
+  protected explainMap(): Tip {
     const { state } = this.session;
-    const { pointed } = this.map;
+    const { pointed } = this.country;
     if (!pointed) {
       return { title: "", body: "" };
     }

@@ -15,11 +15,13 @@ export interface ButtonFace {
   title: string;
   price: string;
   detail: string;
-  /** How many you have, shown big. */
-  owned?: number;
+  /** How many you have, or how many out of how many, shown big. */
+  owned?: number | string;
   progress: number;
   ready: boolean;
   frame: number;
+  /** For a button that does not always sell the same thing. */
+  picture?: { icon: string; smallIcon: string };
 }
 
 export interface ButtonOptions {
@@ -63,7 +65,7 @@ export class ShopButton {
   private readonly scene: Phaser.Scene;
   private readonly audio: AudioDirector;
   private readonly buy: () => boolean;
-  private readonly icons: { icon: string; smallIcon: string };
+  private icons: { icon: string; smallIcon: string };
   private inks = look(FIRST_LOOK).inks;
   private rect: Rect = { x: 0, y: 0, width: 100, height: 40 };
   private affordable: boolean | null = null;
@@ -228,6 +230,10 @@ export class ShopButton {
     if (this.named !== face.title) {
       this.name(face.title);
     }
+    if (face.picture && face.picture.icon !== this.icons.icon) {
+      this.icons = face.picture;
+      this.place(this.rect);
+    }
     const [figure = "", word = ""] = face.price.split(" ");
     this.price.setText(figure);
     const tiny = this.rect.height < TINY;
@@ -246,7 +252,9 @@ export class ShopButton {
     if (this.detail.width > room) {
       this.detail.setLetterSpacing(-1);
     }
-    this.owned.setText(face.owned ? `x${face.owned}` : "");
+    this.owned.setText(
+      typeof face.owned === "string" ? face.owned : face.owned ? `x${face.owned}` : "",
+    );
     if (this.icon.texture.frameTotal > 2) {
       this.icon.setFrame(face.frame);
     }
