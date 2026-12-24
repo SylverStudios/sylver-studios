@@ -919,8 +919,10 @@ test(
       await tick(1);
       const { said } = (await state()).mechanics.works.open;
       assert.equal(said.answer, 1);
+      await page.clock.resume();
       await page.reload();
       await page.waitForFunction(() => document.body.dataset.ready === "true");
+      await stopClock(page);
       await page.keyboard.press("Enter");
       await tick(1);
       assert.deepEqual((await state()).mechanics.works.open.said, said, "a reload changes nothing");
