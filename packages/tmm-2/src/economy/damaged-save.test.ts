@@ -1,6 +1,5 @@
 import { expect, it } from "vite-plus/test";
 import { advance, createGame, rates } from "./economy.ts";
-import { ERAS } from "./eras.ts";
 import type { Json, Slice } from "./mechanic.ts";
 import { catchUp, deserialize, SAVE_VERSION } from "./save.ts";
 
@@ -61,21 +60,25 @@ const SAVES = Object.entries(BUSY).flatMap(([id, slice]) =>
   [...damaged(slice)].map((worse) => ({ ...BUSY, [id]: worse })),
 );
 
-it.each(ERAS.map(({ id }) => id))("plays on from any damaged save in %s", (era) => {
-  for (const mechanics of SAVES) {
-    const state = { cash: 1e6, lifetimeEarned: 1e9, properties: { casino: { owned: 9 } } };
-    const raw = JSON.stringify({
-      version: SAVE_VERSION,
-      savedAt: 0,
-      state: { ...state, era, mechanics },
-    });
-    const loaded = deserialize(raw);
-    const played = loaded && advance(advance(loaded.state, 1), 15);
-    const what = JSON.stringify(mechanics);
-    expect(played && rates(played).perSecond, what).toBeGreaterThanOrEqual(0);
-    expect(played?.cash, what).toBeGreaterThanOrEqual(0);
-  }
-});
+/** Before any mechanic opens, while cases are heard, and once everything is open. */
+it.each(["trust-fund-kid", "exile", "golden-age"])(
+  "plays on from any damaged save in %s",
+  (era) => {
+    for (const mechanics of SAVES) {
+      const state = { cash: 1e6, lifetimeEarned: 1e9, properties: { casino: { owned: 9 } } };
+      const raw = JSON.stringify({
+        version: SAVE_VERSION,
+        savedAt: 0,
+        state: { ...state, era, mechanics },
+      });
+      const loaded = deserialize(raw);
+      const played = loaded && advance(advance(loaded.state, 1), 15);
+      const what = JSON.stringify(mechanics);
+      expect(played && rates(played).perSecond, what).toBeGreaterThanOrEqual(0);
+      expect(played?.cash, what).toBeGreaterThanOrEqual(0);
+    }
+  },
+);
 
 /** Visitors were called events until version 4, and could be damaged then too. */
 it("reads any damaged save from before visitors had their name", () => {

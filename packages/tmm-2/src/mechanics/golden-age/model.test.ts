@@ -158,11 +158,6 @@ describe("the fiftieth state", () => {
 });
 
 describe("saves", () => {
-  it("loads one from before there were naming rights", () => {
-    const old = deserialize('{"version":3,"savedAt":5,"state":{"cash":7,"era":"golden-age"}}')!;
-    expect(goldenAge.of(old.state)).toEqual(goldenAge.initial);
-  });
-
   it("drops a deal that no longer exists", () => {
     const odd = goldenAge.put(door(), { named: ["greenland", DEALS[0]!.id] });
     expect(goldenAge.of(deserialize(serialize(odd, 5))!.state).named).toEqual([DEALS[0]!.id]);

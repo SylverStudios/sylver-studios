@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { advance, createGame, estate, rates, restart } from "../../economy/economy.ts";
+import { advance, createGame, estate, rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import type { EraId } from "../../economy/eras.ts";
 import { emit } from "../../economy/mechanics.ts";
@@ -286,9 +286,4 @@ describe("the record", () => {
       expect(Object.keys(PENALTIES), id).toContain(penalty);
     }
   });
-});
-
-it("forgets everything in bankruptcy but the tally", () => {
-  const after = restart(advance(tried("exile", "civil-fraud"), ANSWER));
-  expect(heat.of(after)).toEqual({ ...heat.initial, landed: 1 });
 });

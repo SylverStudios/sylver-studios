@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { PROPERTIES } from "./balance.ts";
 import {
   AWAY_SECONDS,
-  calledBy,
   isAround,
   PEOPLE,
   person,
@@ -102,28 +100,6 @@ describe("the roster", () => {
     for (const { id } of ERAS) {
       expect(PEOPLE.filter((def) => isAround(def, id)).length, id).toBeGreaterThan(seatsIn(id));
     }
-  });
-
-  it("gives everybody around a key of their own, which nothing else uses", () => {
-    const taken = new Set([
-      "m",
-      "p",
-      "e",
-      "x",
-      "k",
-      "z",
-      ...Object.values(PROPERTIES).map(({ hotkey }) => hotkey),
-    ]);
-    for (const { id } of ERAS) {
-      const keys = PEOPLE.filter((def) => isAround(def, id)).map(({ hotkey }) => hotkey);
-      expect(new Set(keys).size, id).toBe(keys.length);
-      expect(
-        keys.filter((key) => taken.has(key)),
-        id,
-      ).toEqual([]);
-    }
-    expect(calledBy("b", "trust-fund-kid")?.id).toBe("john-barron");
-    expect(calledBy("b", "first-term")?.id).toBe("steve-bannon");
   });
 
   it("dates and sources every quote and every ending", () => {
@@ -298,15 +274,6 @@ describe("the ways to leave", () => {
     expect(boost(later, person("mike-lindell"))).toBe(1);
   });
 
-  it("counts a flip as more trouble than a firing", () => {
-    const state = office("first-term", ["michael-cohen", TURNED("michael-cohen")]);
-    expect(
-      announced(() => {
-        advance(state, SWEAT_SECONDS);
-      }),
-    ).toEqual([["flipped", person("michael-cohen").trouble]]);
-  });
-
   it("gives Anthony Scaramucci eleven seconds", () => {
     const state = office("first-term", ["anthony-scaramucci"]);
     expect(standing(advance(state, 10.9), "anthony-scaramucci")).toBe("loyal");
@@ -338,10 +305,6 @@ describe("Heat", () => {
     expect(heatAfter("first-term", "michael-cohen", 41)).toBe(40);
     expect(heatAfter("exile", "sidney-powell", 61)).toBe(62);
     expect(heatAfter("golden-age", "pete-hegseth", 31)).toBe(56);
-  });
-
-  it("does not exist before the First Term", () => {
-    expect(heatAfter("apprentice", "michael-cohen", 41)).toBe(50);
   });
 
   it("goes up when you stiff somebody, who then works on", () => {

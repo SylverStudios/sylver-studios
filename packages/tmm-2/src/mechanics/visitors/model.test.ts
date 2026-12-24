@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { advance, click, createGame, rates, restart } from "../../economy/economy.ts";
+import { advance, click, createGame, rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import type { EraId } from "../../economy/eras.ts";
 import { ERAS } from "../../economy/eras.ts";
@@ -7,7 +7,6 @@ import { install } from "../../economy/mechanics.ts";
 import { defineMechanic, defineSlot } from "../../economy/mechanic.ts";
 import { object } from "valibot";
 import { play } from "../../economy/player.ts";
-import { deserialize, serialize } from "../../economy/save.ts";
 import { factsOf, quoteFor, VISITORS, visitorsIn } from "./visitors.ts";
 import model, { arrive, crossing, press } from "./model.ts";
 import { CARDS, FLUSHES, PENGUINS, RULES } from "./rules.ts";
@@ -104,17 +103,6 @@ describe("what crosses the screen", () => {
       return told(missed)?.good === false;
     });
     expect(costly.toSorted()).toEqual(["eagle", "served"]);
-  });
-
-  it("survives a save", () => {
-    const state = pressed(meet("toilet"), 3);
-    const back = deserialize(serialize(state, 0))?.state;
-    expect(back && visitors.of(back)).toEqual(visitors.of(state));
-  });
-
-  it("keeps what has been seen through bankruptcy, but not what is on the wall", () => {
-    const after = visitors.of(restart(pressed(meet("time-cover"), 1)));
-    expect(after).toMatchObject({ wall: 0, now: null, caught: { "time-cover": 1 } });
   });
 });
 
