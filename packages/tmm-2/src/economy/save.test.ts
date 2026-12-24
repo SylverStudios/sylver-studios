@@ -31,7 +31,7 @@ describe("saving", () => {
     let state = createGame();
     for (const step of play({ clicksPerSecond: 6, firesAfter: 3 })) {
       ({ state } = step);
-      if (state.era === "second-term") {
+      if (state.era === "golden-age") {
         break;
       }
     }
