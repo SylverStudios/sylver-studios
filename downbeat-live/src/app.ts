@@ -16,7 +16,7 @@ import { cardTexture, iconTexture, textTexture } from "./plates.ts";
 import { createTape, losingMoment } from "./replay.ts";
 import type { Clip, Input, Tape } from "./replay.ts";
 import { createSound } from "./sound.ts";
-import { createStage } from "./stage/adapt.ts";
+import { createStage } from "./stage/stage.js";
 import { createTransport } from "./transport.ts";
 import { OPENINGS } from "./data/combos.ts";
 import { BONE, DUSK, EMBER, GOLD, HAZE, INK, LIGHT, MINT, RED, WHITE } from "./theme.ts";
