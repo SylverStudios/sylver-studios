@@ -212,7 +212,7 @@ test("the lesson ends with the block and the way into the fight", async () => {
 test("warnings are on screen before the 1 they are about", async () => {
   await open(SIZES[0]);
   await evaluate("playtest.reset({ seed: 11 })");
-  await evaluate("(() => { for (let i = 0; i < 330; i++) playtest.step(100); })()");
+  await evaluate("(() => { for (let i = 0; i < 480; i++) playtest.step(100); })()");
   const { cues, beatMs } = await evaluate("playtest.state()");
   const shown = cues.filter(({ windup }) => windup !== null);
   assert.ok(shown.length >= 2);
@@ -232,11 +232,14 @@ test("a loss replays its crash", async () => {
   })()`);
   await onScreen("result");
   const card = await evaluate(`(() => {
-    const { bottom } = document.querySelector('[data-won="false"] .card').getBoundingClientRect();
-    const { layout } = playtest.state();
-    return { bottom, lane: layout.lane.y * layout.scale };
+    const { top, bottom } = document
+      .querySelector('[data-won="false"] .card')
+      .getBoundingClientRect();
+    const { fight, scale } = playtest.state().layout;
+    return { top, bottom, boss: (fight.y + 11) * scale, party: (fight.y + fight.h - 11) * scale };
   })()`);
-  assert.ok(card.bottom < card.lane, "the card leaves the lane and the pads in view");
+  assert.ok(card.top >= card.boss, "the card leaves the boss's health in view");
+  assert.ok(card.bottom <= card.party, "the card leaves the party's health, the lane and the pads");
 });
 
 test("tapping late along with the click sets a late offset", async () => {

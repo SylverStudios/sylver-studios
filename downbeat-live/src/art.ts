@@ -18,6 +18,7 @@ const INK = new Map(
     r: "#d9414d",
     T: "#9ff5da",
     t: "#3cc7b2",
+    B: "#414a74",
     v: "#ddc1ff",
     V: "#a184dc",
     L: "#c1ec6e",
@@ -153,6 +154,29 @@ const SIGN_FILL = [
   "...ww....",
   "..ww.....",
 ];
+/** A fill that leaves the tank open to a crash. The stage shows the same shield when it lands. */
+const BROKEN = [
+  "..kkkkwwwwwkk......",
+  ".kwwwwwwwwwwwk.....",
+  ".kwwwwBBBBBwR...k..",
+  ".kwBBBBBBBBBkkkRwk.",
+  "kwwBBBBBBBBBBkkwwk.",
+  "kwwBBBBBBBBBRkkBwk.",
+  "kwwBBBBBBBRkkkkRwwk",
+  "kwwBBBBBBRkkkkRBwwk",
+  "kwwBBBBBBkkkRBBBwwk",
+  ".kwBBBBBBBkkBBBBwwk",
+  ".kwwBBBBBRkkBBBBwwk",
+  "..kwwBBRkkkkRBBBwk.",
+  "..kwwBRkkkkRBBBwwk.",
+  "...kwwkkkRBBBBwwk..",
+  "....kwwkkBBBBBwwk..",
+  ".....kkkkBBBwwwR...",
+  ".........RBwwwR....",
+  "........kwwwkk.....",
+  ".........kwk.......",
+  "..........k........",
+];
 const SIGN_NO = [
   "....wwwww....",
   "..wwwwwwwww..",
@@ -282,6 +306,7 @@ export type IconName =
   | "signWard"
   | "signFill"
   | "signNo"
+  | "broken"
   | "keyQ"
   | "keyW"
   | "rewind"
@@ -309,6 +334,7 @@ const MAKERS: Record<IconName, () => HTMLCanvasElement> = {
   signWard: () => plot(SIGN_WARD),
   signFill: () => plot(SIGN_FILL),
   signNo: () => plot(SIGN_NO),
+  broken: () => plot(BROKEN),
   keyQ: () => plot(LETTERS.q),
   keyW: () => plot(LETTERS.w),
   rewind: () => plot(SKIP.map((row) => row.split("").toReversed().join(""))),

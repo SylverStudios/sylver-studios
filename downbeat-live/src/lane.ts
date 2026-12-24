@@ -30,6 +30,11 @@ const POP_MS: Record<Verdict, number> = {
   miss: 460,
 };
 const LAMP_MS = 220;
+/** Both pads on a 1 that asks for one: the fork comes back and each branch lights in turn. */
+const FORK_MS = 640;
+const BREAK_MS = 900;
+/** The ward goes up four beats before the fill it covers, so nothing is said before that. */
+const BADGE_FROM = 4;
 /** Room over the rows for the sign on each 1. */
 const SIGN_Y = 4;
 
@@ -52,16 +57,28 @@ export interface LaneMood {
   counting?: boolean;
 }
 
-/** The crash still to be answered by hand, if there is one. */
-export function openCrash({ crash, warded }: View) {
+/** The crash still to be answered by hand, if there is one. In a fill both hands are busy. */
+export function openCrash({ crash, warded, phrase }: View) {
   const live =
     crash?.state === "waiting" || crash?.state === "winding" || crash?.state === "landed";
-  return live && !warded ? crash : null;
+  const busy = phrase.fill?.actor === "tank" && crash?.beat === phrase.end;
+  return live && !warded && !busy ? crash : null;
+}
+
+/** What an offered fill leaves the tank with when the crash comes, or null if none is coming. */
+export function cover({ phrase, warded, beat }: View) {
+  const { offer, crash, light } = phrase;
+  if (!offer || light !== "tank" || !crash || offer.beat - beat > BADGE_FROM) {
+    return null;
+  }
+  return warded ? "ward" : "broken";
 }
 
 /** The rolling score. Notes travel right to left and are played on the hit line. */
 export class Lane {
   #pops: Array<Pop> = [];
+  #fork = Infinity;
+  #broken = Infinity;
   #lamps: Record<Partner, { age: number; hit: boolean }> = {
     archer: { age: Infinity, hit: true },
     healer: { age: Infinity, hit: true },
@@ -81,12 +98,23 @@ export class Lane {
 
   reset() {
     this.#pops = [];
+    this.#fork = Infinity;
+    this.#broken = Infinity;
     for (const name of BAND) {
       this.#lamps[name] = { age: Infinity, hit: true };
     }
   }
 
   event(event: CoreEvent, view: View) {
+    if (event.type === "choice") {
+      this.#pops = [];
+      this.#fork = 0;
+      return;
+    }
+    if (event.type === "impact" && event.why === "filling") {
+      this.#broken = 0;
+      return;
+    }
     const verdict = judge(event);
     if (verdict) {
       const other = view.bars.some(({ notes }) =>
@@ -111,6 +139,8 @@ export class Lane {
     for (const mark of [...this.#pops, this.#lamps.archer, this.#lamps.healer]) {
       mark.age += dt;
     }
+    this.#fork += dt;
+    this.#broken += dt;
     this.#pops = this.#pops.filter(({ age, verdict }) => age < POP_MS[verdict]);
   }
 
@@ -137,7 +167,13 @@ export class Lane {
       if (counting && bar.start >= 0) {
         this.#count(bar.start, 1);
       }
-      for (const note of bar.notes.filter(({ keys }) => keys.length === 1)) {
+      // Everyone strikes the last 1 together, so its two notes are one plate as well.
+      const { notes, step4, start } = bar;
+      if (step4 === 4 && notes.every(({ state }) => state === "upcoming")) {
+        this.#joined(start, view, null);
+        continue;
+      }
+      for (const note of notes.filter(({ keys }) => keys.length === 1)) {
         this.#note(note, view);
       }
       this.#one(bar, view);
@@ -146,7 +182,11 @@ export class Lane {
       this.#point(coach, beat);
     }
     this.#burst();
-    this.#band(view);
+    this.#answer(view);
+    // What the others hold only matters to the player who is about to choose a fill.
+    if (view.phrase.light === "tank" && (view.phrase.offer || view.phrase.fill)) {
+      this.#band(view);
+    }
     paint.rect(x, y, w, 1, MODE_COLOR[view.mode]);
   }
 
@@ -159,7 +199,7 @@ export class Lane {
       const color = MODE_COLOR[mode];
       paint.rect(left, y, end - left, h, color, mode === "attack" ? 0.07 : 0.15);
       paint.rect(left, y + 1, end - left, 2, color, 0.9);
-      const filling = step4 === 3;
+      const filling = step4 === 3 && light === "tank";
       paint.rect(left, y + h - 2, end - left, 2, LIGHT_COLOR[light], filling ? 1 : 0.45);
     }
     for (let step = 0; step < (step4 === 4 ? 1 : 4); step++) {
@@ -185,7 +225,10 @@ export class Lane {
       const safe = done ? crash.state === "blocked" : view.warded;
       const color = safe ? TEAL : RED;
       this.#swell(crash.beat, color, done);
-      if (this.#seen(crash.beat)) {
+      const { fill, end } = view.phrase;
+      if (fill?.actor === "tank" && crash.beat === end && !safe) {
+        paint.image(iconTexture("broken"), this.#at(crash.beat), y + 4);
+      } else if (this.#seen(crash.beat)) {
         const sign = safe ? "signWard" : "signCrash";
         paint.image(iconTexture(sign), this.#at(crash.beat), y + SIGN_Y, {
           tint: done ? HAZE : safe ? 0x9f_f5_da : 0xff_85_61,
@@ -286,23 +329,18 @@ export class Lane {
   }
 
   /**
-   * What a 1 asks for. A choice is a fork: two separate notes on two branches. A fill is one plate
-   * across both rows. Before a crash the hand that stops it wears the shield the tank raises.
+   * What a 1 asks for. A choice is a fork: two separate notes on two branches. The player's own fill is
+   * one plate across both rows. Before a crash the hand that stops it wears the shield the tank raises.
    */
   #one(bar: BarView, view: View) {
     const paint = this.#painter;
-    const { y, rows, hitX } = this.#layout.lane;
+    const { rows, hitX } = this.#layout.lane;
     const at = this.#at(bar.start);
     const alpha = this.#fade(at);
     const ones = bar.notes.filter(({ step, keys }) => step === 0 && keys.length === 2);
     const offered = view.phrase.light === "tank" && view.phrase.offer?.beat === bar.start;
-    const partner = bar.step4 === 3 && bar.light !== "tank";
     if (at < hitX - 14 || at > this.#right - 3) {
       return;
-    }
-    if (partner) {
-      const tint = LIGHT_COLOR[bar.light];
-      paint.image(iconTexture("signFill"), at, y + SIGN_Y, { alpha, tint });
     }
     const [note] = ones;
     if (!note || note.state !== "upcoming") {
@@ -311,46 +349,17 @@ export class Lane {
       }
       return;
     }
+    if (offered) {
+      this.#joined(bar.start, view, cover(view));
+      return;
+    }
     const pictures = PICTURES[view.kit];
     const middle = (rows.q + rows.w) / 2;
     const beating = 0.5 + 0.5 * Math.cos(view.beat * Math.PI * 2);
-    if (offered) {
-      const plate = joinedTexture(pictures.q, pictures.w, rows.q - rows.w);
-      // Under an open crash a fill is a risk, so it is only sketched over the choice.
-      const safe = view.warded || !view.phrase.crash;
-      if (safe) {
-        const { width, height } = plate;
-        const grow = Math.round(beating * 2);
-        const left = at - width / 2 - grow;
-        paint.frame(
-          left,
-          middle - height / 2 - grow,
-          width + grow * 2,
-          height + grow * 2,
-          LIGHT,
-          alpha,
-        );
-        paint.image(plate, at, middle, { alpha });
-        return;
-      }
-      paint.frame(
-        at - 13,
-        rows.w - 13,
-        27,
-        rows.q - rows.w + 27,
-        LIGHT,
-        alpha * (0.4 + beating * 0.4),
-      );
-      paint.image(iconTexture("signFill"), at, y + SIGN_Y, { alpha, tint: LIGHT });
-    }
     const danger = openCrash(view)?.beat === bar.start;
+    this.#branches(at, { middle, alpha, faint: danger ? "q" : null });
     for (const key of KEYS) {
       const quiet = danger && key === "q";
-      const side = key === "w" ? -1 : 1;
-      for (let i = 0; i < 6; i++) {
-        const height = middle + side * (i * 1.2) - 1;
-        paint.rect(at - 14 + i, height, 2, 3, WHITE, alpha * (quiet ? 0.25 : 1));
-      }
       if (danger && key === "w") {
         paint.image(guardTexture(1), at, rows.w + 2, {
           alpha,
@@ -361,6 +370,79 @@ export class Lane {
       paint.image(plateTexture(kind, pictures[key]), at, rows[key], {
         alpha: alpha * (quiet ? 0.35 : 1),
       });
+    }
+  }
+
+  /** Both hands as one note, with what it does to the tank's guard: a broken shield, or the dome over it. */
+  #joined(start: number, view: View, guard: ReturnType<typeof cover>) {
+    const paint = this.#painter;
+    const { rows, hitX } = this.#layout.lane;
+    const at = this.#at(start);
+    if (at < hitX - 14 || at > this.#right - 3) {
+      return;
+    }
+    const { q, w } = PICTURES[view.kit];
+    const plate = joinedTexture(q, w, rows.q - rows.w);
+    const { width, height } = plate;
+    const alpha = this.#fade(at);
+    const middle = (rows.q + rows.w) / 2;
+    const grow = Math.round(1 + Math.cos(view.beat * Math.PI * 2));
+    const left = at - width / 2 - grow;
+    paint.frame(
+      left,
+      middle - height / 2 - grow,
+      width + grow * 2,
+      height + grow * 2,
+      LIGHT,
+      alpha,
+    );
+    paint.image(plate, at, middle, { alpha });
+    if (guard) {
+      paint.image(iconTexture(guard), at, middle, { alpha });
+    }
+  }
+
+  /** At the line: the fork nobody took, and the guard a fill gave away. */
+  #answer(view: View) {
+    const paint = this.#painter;
+    const { hitX, rows } = this.#layout.lane;
+    const middle = (rows.q + rows.w) / 2;
+    if (this.#fork < FORK_MS) {
+      const pictures = PICTURES[view.kit];
+      const lit = Math.floor((this.#fork / FORK_MS) * 4) % 2 ? "q" : "w";
+      const fade = Math.min(1, (FORK_MS - this.#fork) / 160);
+      paint.rect(hitX - 11, rows.w - 12, 23, rows.q - rows.w + 24, INK, fade * 0.8);
+      for (const key of KEYS) {
+        const on = key === lit;
+        const kind = key === "w" ? "guard" : "attack";
+        paint.image(plateTexture(kind, pictures[key]), hitX + 0.5, rows[key] + 0.5, {
+          alpha: fade * (on ? 1 : 0.3),
+        });
+        if (on) {
+          paint.frame(hitX - 12, rows[key] - 12, 25, 25, WHITE, fade);
+        }
+      }
+      this.#branches(hitX, { middle, alpha: fade, faint: lit === "w" ? "q" : "w" });
+    }
+    if (this.#broken < BREAK_MS) {
+      const fade = Math.min(1, (BREAK_MS - this.#broken) / 200);
+      const scale = this.#broken < 90 ? 3 : 2;
+      paint.image(iconTexture("broken"), hitX + 0.5, middle, { scale, alpha: fade });
+    }
+  }
+
+  /** The two prongs in front of a choice. */
+  #branches(
+    at: number,
+    { middle, alpha, faint }: { middle: number; alpha: number; faint: Key | null },
+  ) {
+    const paint = this.#painter;
+    for (const key of KEYS) {
+      const side = key === "w" ? -1 : 1;
+      for (let i = 0; i < 6; i++) {
+        const height = middle + side * (i * 1.2) - 1;
+        paint.rect(at - 14 + i, height, 2, 3, WHITE, alpha * (faint === key ? 0.25 : 1));
+      }
     }
     paint.rect(at - 19, middle - 1, 6, 2, WHITE, alpha);
   }
@@ -492,10 +574,10 @@ export class Lane {
       if (light === name) {
         paint.rect(x, top - 10, 11, 20, color, 0.45);
       }
-      paint.rect(x, top - 8, 11, 16, lamp.hit ? color : RED, lit * 0.8);
+      paint.rect(x, top - 8, 11, 16, lamp.hit ? color : DUSK, lit * 0.8);
       paint.image(iconTexture(name), x + 5.5, top + (lamp.hit ? -lit * 2 : lit * 3), {
         alpha: lit || light === name ? 1 : 0.55,
-        tint: lamp.hit || !lit ? WHITE : 0xc0_40_58,
+        tint: lamp.hit || !lit ? WHITE : HAZE,
       });
       const full = hold[name] >= RULES.hold;
       paint.rect(x + 1, top + 8, Math.round(9 * hold[name]), 2, full ? color : DUSK);

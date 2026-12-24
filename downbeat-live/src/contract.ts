@@ -178,6 +178,8 @@ export type CoreEvent = Base &
     | ({ type: "miss" } & OnNote)
     /** A press that matched no note. `until` = beat its pad reopens, null if it did not close. */
     | { type: "stray"; key: Key; until: number | null }
+    /** Both pads on a 1 that asks for one. The old groove stays, and a block it had made is taken back. */
+    | { type: "choice"; note: number }
     | { type: "groove"; groove: Groove }
     /** Any player starts a fill or solo. */
     | { type: "fill"; kind: "fill" | "solo"; until: number }
@@ -196,7 +198,7 @@ export type CoreEvent = Base &
     /** Not stopped. why = the visible reason to show. */
     | { type: "impact"; damage: number; why: "sword" | "missed" | "filling" }
     | { type: "mend"; heal: number }
-    /** The boss has no health left. It hangs on until the last 1. */
+    /** The boss has no health left. It stays down, throws no more crashes and falls on the last 1. */
     | { type: "reeling" }
     | { type: "flow"; tier: 0 | 1 | 2 | 3; up: boolean }
     | { type: "solo"; state: "earned" }
@@ -249,6 +251,8 @@ export interface Stage {
   update(view: View, dt: number): void;
   /** Chest-height point in art pixels, for effects that leave the lane. */
   anchor(name: Anchor): { x: number; y: number };
+  /** Where the boss's health is drawn, in art pixels. The engine writes FINISH over it once it is empty. */
+  readonly bossBar: Rect;
   destroy(): void;
 }
 export type CreateStage = (options: StageOptions) => Stage | Promise<Stage>;

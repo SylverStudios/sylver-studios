@@ -18,7 +18,7 @@ import type { Clip, Input, Tape } from "./replay.ts";
 import { createSound } from "./sound.ts";
 import { createStage } from "./stage/stage.js";
 import { createTransport } from "./transport.ts";
-import { INK } from "./theme.ts";
+import { GOLD, INK, WHITE } from "./theme.ts";
 import { createMenus } from "./ui.ts";
 
 export type Screen = "menu" | "play" | "paused" | "ready" | "result" | "calibrate";
@@ -42,7 +42,8 @@ export interface Summary {
   drift: number | null;
 }
 interface Lesson {
-  led: boolean;
+  /** The note that led it. */
+  led: number | null;
   blocked: number | null;
 }
 export interface TestOptions extends Partial<Choice> {
@@ -155,7 +156,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
   let inputs: Array<Input> = [];
   let coach: Coach | null = null;
   /** The lesson is learned by doing it: lead a 1, then block a crash. */
-  let lesson: Lesson = { led: false, blocked: null };
+  let lesson: Lesson = { led: null, blocked: null };
   /** Open crashes that still get the words in a fight: one if none was ever stopped, one after a hit. */
   let reminders = 0;
   let reminded = false;
@@ -243,7 +244,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     offsets = [];
     inputs = [];
     coach = null;
-    lesson = { led: false, blocked: null };
+    lesson = { led: null, blocked: null };
     reminders = mode === "fight" && !recall().guarded ? 1 : 0;
     reminded = false;
     words = "";
@@ -316,7 +317,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     const due = mode === "lesson" ? lesson.blocked === null : reminders > 0;
     if (crash && near && due) {
       coach = { beat: crash.beat, keys: ["w"] };
-    } else if (mode === "lesson" && !lesson.led) {
+    } else if (mode === "lesson" && lesson.led === null) {
       const one = view.bars.find(({ notes }) => notes[0]?.state === "upcoming");
       coach = one ? { beat: one.start, keys: ["q", "w"] } : null;
     }
@@ -327,16 +328,24 @@ export async function createApp(canvas: HTMLCanvasElement) {
   /** Follows what the player has shown they can do. */
   function learn(event: CoreEvent) {
     if (event.type === "hit" && event.move === "lead") {
-      lesson.led = true;
+      lesson.led ??= event.note;
+    } else if (event.type === "choice" && event.note === lesson.led) {
+      lesson.led = null;
     } else if (event.type === "block" && event.actor === "tank") {
       lesson.blocked ??= event.beat;
       reminders = 0;
       if (!manual) {
         remember({ guarded: true });
       }
-    } else if (event.type === "impact" && mode === "fight") {
-      reminders = reminded ? 0 : 1;
-      reminded = true;
+    } else if (event.type === "impact") {
+      // Both pads take back a block that was already made.
+      if (lesson.blocked !== null && event.beat - lesson.blocked < 1) {
+        lesson.blocked = null;
+      }
+      if (mode === "fight") {
+        reminders = reminded ? 0 : 1;
+        reminded = true;
+      }
     }
   }
 
@@ -447,6 +456,27 @@ export async function createApp(canvas: HTMLCanvasElement) {
     overlay.image(texture, left + 3 + texture.width, top + 11, { scale: 2 });
   }
 
+  /** An empty bar is an order: strike together on the last 1, which wears the same bolts on the lane. */
+  function finisher(beat: number) {
+    if (!stage) {
+      return;
+    }
+    const { x, y, w } = stage.bossBar;
+    const middle = x + w / 2;
+    const beating = 1 - (((beat % 1) + 1) % 1);
+    overlay.rect(x - 1, y - 4, w + 2, 12, INK);
+    overlay.rect(x, y - 3, w, 10, GOLD);
+    overlay.rect(x, y - 3, w, 10, WHITE, beating * 0.6);
+    const word = textTexture("FINISH", "#fffbe8");
+    overlay.image(word, middle, y + 2);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 2; i++) {
+        const left = middle + side * (word.width / 2 + 9 + i * 10);
+        overlay.image(iconTexture("signFill"), left, y + 2, { tint: INK });
+      }
+    }
+  }
+
   function draw(shown: View, beat: number) {
     if (stage) {
       renderer.render({ container: stage.view, target, clear: true });
@@ -454,7 +484,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     overlay.begin();
     if (screen === "play" || screen === "paused") {
       witness(shown);
-      const counting = mode === "lesson" && !lesson.led;
+      const counting = mode === "lesson" && lesson.led === null;
       lane.draw(shown, beat, { coach, counting });
       pads.draw(shown, beat, coach);
       if (words) {
@@ -468,6 +498,13 @@ export async function createApp(canvas: HTMLCanvasElement) {
         overlay.rect(strip.x + strip.w - 24, strip.y + 5, 22, 14, INK, 0.9);
         overlay.image(iconTexture("rewind"), strip.x + strip.w - 13, strip.y + 12);
       }
+    }
+    if (
+      shown.bossHp.reeling &&
+      shown.phase === "playing" &&
+      (screen === "play" || screen === "paused")
+    ) {
+      finisher(beat);
     }
     overlay.end();
     renderer.render(root);

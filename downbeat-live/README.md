@@ -2,7 +2,7 @@
 
 A tank rhythm fight for a phone or a keyboard. Open `downbeat-live.html`: it is the whole game in one file, with no server and no network. It needs WebGL.
 
-Two pads and nothing else. On every 1 either pad may lead: the left one (Q) starts the attack groove, the right one (W) the guard groove, and you stay in it until you lead with the other. A crash lands on a 1 after a four-beat windup; leading with the guard stops it. When the light is yours, both pads together on the marked 1 play a fill, which leaves you open unless the healer's dome is up. The song is 24 bars, or a 12-bar warm-up, and the boss falls only on its last 1.
+Two pads and nothing else. On every 1 either pad may lead: the left one (Q) starts the attack groove, the right one (W) the guard groove, and you stay in it until you lead with the other. A crash lands on a 1 after a four-beat windup; leading with the guard stops it. When the light is yours, both pads together on the marked 1 play a fill, which leaves you open unless the healer's dome is up. On any other 1 both pads together choose nothing: the groove stays as it was and nothing is blocked. The song is 24 bars, or a 12-bar warm-up, and the boss falls only on its last 1. If his health runs out sooner he stays down, throws no more crashes, and the band goes to the last phrase at the next boundary.
 
 ## Work on it
 

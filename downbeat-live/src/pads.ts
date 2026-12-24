@@ -2,7 +2,7 @@ import type { CoreEvent, Key, Layout, Rect, View } from "./contract.ts";
 import { RULES } from "./data/rules.ts";
 import { judge, VERDICT_COLOR } from "./feedback.ts";
 import type { Verdict } from "./feedback.ts";
-import { openCrash } from "./lane.ts";
+import { cover, openCrash } from "./lane.ts";
 import type { Coach } from "./lane.ts";
 import type { Painter } from "./painter.ts";
 import { guardSize } from "./art.ts";
@@ -37,6 +37,12 @@ export class Pads {
   }
 
   event(event: CoreEvent) {
+    if (event.type === "choice") {
+      // Neither hand was the answer, so neither pad keeps the look of a hit.
+      this.touch("q");
+      this.touch("w");
+      return;
+    }
     const verdict = judge(event);
     if (verdict) {
       this.#flash[verdict.key] = { verdict: verdict.verdict, age: 0 };
@@ -143,6 +149,7 @@ export class Pads {
     const { pads, controls } = this.#layout;
     const { q, w } = pads;
     const alpha = 0.65 + 0.35 * Math.cos(beat * Math.PI * 2);
+    const guard = cover(view);
     for (const pad of [q, w]) {
       paint.frame(pad.x - 1, pad.y - 1, pad.w + 2, pad.h + 2, LIGHT, alpha);
       paint.frame(pad.x + 1, pad.y + 1, pad.w - 2, pad.h - 2, LIGHT, alpha);
@@ -155,7 +162,8 @@ export class Pads {
     const near = w.x - q.x - q.w < 12;
     for (const x of near ? [(q.x + q.w + w.x) / 2] : [q.x + q.w / 2, w.x + w.w / 2]) {
       const y = near ? q.y + q.h / 2 : q.y + 12;
-      paint.image(iconTexture("fill"), x, y, { scale: near ? 2 : 1, alpha: 0.5 + alpha / 2 });
+      const scale = near ? 2 : 1;
+      paint.image(iconTexture(guard ?? "fill"), x, y, { scale, alpha: 0.5 + alpha / 2 });
     }
   }
 

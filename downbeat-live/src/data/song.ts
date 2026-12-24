@@ -7,31 +7,34 @@ export interface Plan {
   ending: Ending;
 }
 
-/** Endings to choose from. The first is always open, so the block is learned early. */
+/**
+ * Endings to choose from. The first is always open, so the block is learned early. In a full song three of
+ * the first four are open: that many end a tank who never guards, before the boss can run out of health.
+ */
 const ENDINGS: Record<BossId, Record<Form, Array<string>>> = {
   gate: {
     24: [
-      "crash crash ward ward crash",
-      "crash ward crash ward crash",
-      "crash ward ward crash crash",
       "crash ward crash crash ward",
-      "crash crash ward crash ward",
-      "crash crash rest ward crash",
-      "crash ward crash rest crash",
-      "crash rest crash ward crash",
+      "crash ward crash crash crash",
+      "crash ward crash crash rest",
+      "crash crash crash ward crash",
+      "crash crash crash ward ward",
+      "crash crash crash ward rest",
+      "crash rest crash crash ward",
+      "crash crash crash rest ward",
     ],
     12: ["crash crash", "crash crash", "crash crash", "crash ward", "ward crash"],
   },
   moth: {
     24: [
-      "crash rest crash ward crash",
-      "crash ward rest crash crash",
-      "crash crash rest ward crash",
-      "crash rest ward crash crash",
-      "crash ward crash rest crash",
-      "crash crash ward rest crash",
       "crash rest crash crash ward",
-      "crash crash rest crash ward",
+      "crash rest crash crash crash",
+      "crash ward crash crash rest",
+      "crash ward crash crash crash",
+      "crash crash crash rest ward",
+      "crash crash crash rest crash",
+      "crash crash crash ward rest",
+      "crash crash crash ward crash",
     ],
     12: ["crash crash", "crash crash", "crash crash", "crash ward", "ward crash"],
   },

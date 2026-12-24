@@ -159,7 +159,7 @@ section[data-screen="result"] {
 }
 [data-shape] section[data-won="false"][data-screen="result"] {
   justify-content: flex-start;
-  padding-top: env(safe-area-inset-top, 0);
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 14);
 }
 [data-shape] section[data-won="false"][data-screen="result"] .card {
   flex-flow: row wrap;

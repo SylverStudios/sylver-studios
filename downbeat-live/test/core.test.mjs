@@ -145,6 +145,51 @@ test("two pads within 80 ms on the offered 1 play a fill; further apart they do 
   assert.notEqual(of(flammed(95), "fill").at(-1)?.actor, "tank");
 });
 
+test("both pads on a 1 without a fill choose nothing", () => {
+  for (const [first, second] of [
+    ["q", "w"],
+    ["w", "q"],
+  ]) {
+    for (const early of [0.05, 0, -0.05]) {
+      const run = perform(createRun({ seed: 3 }), { until: 15.5 });
+      const { groove } = run.view();
+      assert.equal(run.press(first, 16 - early), true);
+      assert.equal(run.press(second, 16 - early + 0.04), true);
+      run.advance(16.4);
+      const view = run.view();
+      assert.equal(view.groove, groove, "the groove stays");
+      assert.deepEqual(view.closed, { q: null, w: null }, "no pad shuts");
+      assert.equal(of(run, "choice").length, 1);
+      assert.equal(of(run, "impact").length, 1, "the crash is not blocked");
+      assert.equal(view.hp.now, RULES.hp - RULES.crash[24]);
+      const one = view.bars.find(({ index }) => index === 4);
+      assert.equal(one.notes.filter(({ step }) => step === 0).length, 1);
+      assert.equal(one.notes[0].state, "hit");
+    }
+  }
+});
+
+test("a boss without health stays down and the band goes to the last phrase", () => {
+  const rules = { ...RULES, bossHp: { ...RULES.bossHp, gate: { 24: 600, 12: 300 } } };
+  let dropped = 0;
+  for (let seed = 0; seed < 24; seed++) {
+    const run = perform(createRun({ seed, rules }), { lead: "reads" });
+    const [down] = of(run, "reeling");
+    const after = run.events.slice(run.events.indexOf(down) + 1);
+    const swings = after.filter(({ type }) => ["windup", "crash", "impact"].includes(type));
+    // A crash that reached its 1 together with the last hit has already landed.
+    assert.ok(swings.every(({ beat }) => beat - down.beat < 0.3));
+    const last = after.filter(({ type }) => type === "phrase").at(-1);
+    assert.equal(last.index, 5);
+    assert.ok(last.beat - down.beat <= 16, "at the next boundary");
+    assert.equal(run.events.at(-1).type, "won");
+    assert.ok(Math.abs(of(run, "finish")[0].beat - last.beat - 16) < 1e-6);
+    const windup = of(run, "windup").at(-1);
+    dropped += windup && !of(run, "crash").some(({ beat }) => beat === windup.lands) ? 1 : 0;
+  }
+  assert.ok(dropped > 0, "one of them was hit out of a windup");
+});
+
 test("a wild press shuts only its own pad, for one beat", () => {
   const run = createRun();
   run.press("q", 0);

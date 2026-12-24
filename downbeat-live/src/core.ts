@@ -164,8 +164,8 @@ export function createRun({
   let tier: View["flow"]["tier"] = 0;
   let streak = 0;
   let solo: View["flow"]["solo"] = "none";
-  /** In the lesson only the 1s are written until the player has led one. */
-  let led = !lesson;
+  /** The note that first led a 1. In the lesson only the 1s are written until there is one. */
+  let leader: number | null = null;
 
   function emit(event: Loose<CoreEvent>) {
     events.push({ ...event, seq: events.length, beat: now });
@@ -209,7 +209,7 @@ export function createRun({
     }
     if (crash) {
       schedule(crash.from, () => {
-        if (phrases.includes(phrase)) {
+        if (phrases.includes(phrase) && phrase.crash) {
           crash.state = "winding";
           say("boss", "party", { type: "windup", lands: end });
         }
@@ -366,6 +366,15 @@ export function createRun({
     }
     bossHp = 0;
     reeling = true;
+    // He never gets up again: whatever he was winding up is dropped.
+    for (const phrase of phrases) {
+      if (phrase.crash?.state === "waiting" || phrase.crash?.state === "winding") {
+        phrase.crash = null;
+      }
+      if (phrase.ward && !phrase.ward.up) {
+        phrase.ward = null;
+      }
+    }
     say("tank", "boss", { type: "reeling" });
     // The band skips to the last phrase, so a strong team still gets the ending.
     const current = phraseAt(now);
@@ -403,7 +412,7 @@ export function createRun({
       return slice(charts[kit][mode][density].notes, step4 - from);
     }
     const notes = slice(charts[kit][mode][density].notes, step4);
-    return led ? notes : notes.filter(({ step }) => step === 0);
+    return lesson && leader === null ? notes.filter(({ step }) => step === 0) : notes;
   }
 
   function makeNote(bar: Bar, written: ChartNote, actor: Player): Note {
@@ -429,10 +438,12 @@ export function createRun({
     const written = tankChart(bar);
     const worth = rules.bar.tank / Math.max(1, written.length);
     const stroke: Move = bar.mode === "fill" || bar.mode === "solo" ? bar.mode : "strike";
+    const alone = written.filter(({ step }) => step === 0).length === 1;
     bar.notes = written.map((entry) => {
       const kept = bar.notes.find(
         ({ step, key, state }) =>
-          step === entry.step && (key === entry.key || (step === 0 && state === "upcoming")),
+          step === entry.step &&
+          (key === entry.key || (step === 0 && (alone || state === "upcoming"))),
       );
       const note = kept ?? makeNote(bar, entry, "tank");
       note.worth = worth;
@@ -613,23 +624,44 @@ export function createRun({
     return lands;
   }
 
-  /** The second pad of a flam on the offered 1 turns the lead into a fill. */
+  /** Both pads on a 1 that asks for one: nobody chose, so the groove and the crash go on as they were. */
+  function refuse(bar: Bar, first: Note) {
+    groove = first.came;
+    first.move = "strike";
+    if (leader === first.id) {
+      leader = null;
+    }
+    follow(bar);
+    say("tank", "tank", { type: "choice", note: first.id });
+    if (first.state === "hit") {
+      announce();
+      const done = phrases[phrases.indexOf(bar.phrase) - 1];
+      if (done?.crash?.beat === first.beat && done.crash.state === "blocked" && !done.ward?.up) {
+        done.crash.state = "landed";
+        impact(done.crash, "missed");
+      }
+    }
+  }
+
+  /** The second pad of a flam on a 1 turns the lead into a fill, if one is offered. */
   function flam(key: Key, at: number) {
-    const phrase = phraseAt(at + windows.early);
-    const { offer } = phrase;
-    const bar = bars.find(({ index }) => index * BAR === offer?.beat);
+    const bar = bars.find(({ index }) => Math.abs(index * BAR - at) < 1);
     const first = bar?.notes[0];
     if (
-      !offer ||
       !bar ||
       !first ||
-      phrase.light !== "tank" ||
-      phrase.fill ||
+      first.move !== "lead" ||
       first.key === key ||
       (first.state !== "locked" && first.state !== "hit") ||
       Math.abs(at - first.pressed) * beatMs > rules.flamMs + EPS
     ) {
       return false;
+    }
+    const { phrase } = bar;
+    const { offer } = phrase;
+    if (offer?.beat !== bar.index * BAR || phrase.light !== "tank" || phrase.fill) {
+      refuse(bar, first);
+      return true;
     }
     groove = first.came;
     startFill(phrase, "tank", offer.kind);
@@ -705,8 +737,8 @@ export function createRun({
     if (note.move === "lead") {
       note.came = groove;
       groove = key === "w" ? "guard" : "attack";
-      if (bar.mode !== groove || !led) {
-        led = true;
+      if (bar.mode !== groove || leader === null) {
+        leader ??= note.id;
         follow(bar);
       }
     }

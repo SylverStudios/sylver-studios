@@ -409,6 +409,12 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
         if (entry.landed) silence(entry, at + 0.025, 0.11);
       }
       play(bus.lead, e.actor === "healer" ? "bell" : "guard", at, 0.66, { rate: e.actor === "healer" ? 1.7 : 1.26, pan: e.actor === "healer" ? -0.3 : 0.2 });
+    } else if (e.type === "reeling") {
+      // A crash he can no longer throw goes quiet, even one already scheduled for this beat.
+      for (const entry of swells.values()) {
+        if (entry.call.beat >= e.beat - EPS && entry.call.beat !== view.crash?.beat) silence(entry, at, 0.08);
+      }
+      play(bus.foe, "impact", at, 0.5, { rate: 0.7 });
     } else if (e.type === "ward") {
       const bar = view.bars.find((b) => b.index === e.bar);
       ward(at, bar ? chordOf(view, bar) : HOME);
