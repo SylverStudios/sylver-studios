@@ -1284,7 +1284,12 @@ select:focus-visible {
         eg = ik(sh[0], sh[1], P.g[0] - 1, P.g[1] + 2, 6, 6, -1);
       b.limb(sh[0], sh[1], eg[0], eg[1], 3, STEEL);
       b.limb(eg[0], eg[1], eg[2], eg[3], 3, STEEL);
-      drawShield(b, P);
+      if (weapon === "twin") {
+        var offAngle = -135 + (P.g[0] + 1) * 19;
+        drawMaul(b, P.g[0] - 1, P.g[1] + 2, offAngle, P);
+      } else {
+        drawShield(b, P);
+      }
       /* weapon arm */
       var shw = [sx + 5, shY + 3],
         ew = ik(shw[0], shw[1], P.h[0], P.h[1], 6, 6, -1);
