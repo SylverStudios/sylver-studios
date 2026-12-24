@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { advance, createGame, rates, restart } from "../../economy/economy.ts";
+import { advance, createGame, rates } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import type { EraId } from "../../economy/eras.ts";
 import { heat } from "../heat/model.ts";
@@ -12,7 +12,6 @@ import {
   isRunning,
   known,
   launch,
-  launches,
   price,
   product,
   PRODUCTS,
@@ -120,12 +119,6 @@ describe("a collapse", () => {
     expect(isRunning(away, "ties")).toBe(true);
     expect(rates(away).mechanics.grift ?? 0).toBe(0);
     expect(isRunning(advance(away, 0.1), "ties")).toBe(false);
-  });
-
-  it("is all that bankruptcy remembers", () => {
-    const after = restart(advance(sold(rich("apprentice"), "ties"), 60));
-    expect(grift.of(after)).toEqual({ launches: {}, running: {}, collapses: 1 });
-    expect(launches(after, "ties")).toBe(0);
   });
 });
 

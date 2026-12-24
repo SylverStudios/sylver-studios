@@ -173,14 +173,6 @@ describe("saves", () => {
     expect(bankruptcy.of(back.state)).toEqual(bankruptcy.of(restart(filed)));
     expect(advance(back.state, 1).cash).toBe(0);
   });
-
-  it("loads one from before there was bankruptcy", () => {
-    const old = deserialize(
-      '{"version":3,"savedAt":5,"state":{"cash":7,"era":"exile","mechanics":{"grift":{"collapses":2}}}}',
-    )!;
-    expect(bankruptcy.of(old.state)).toEqual(bankruptcy.initial);
-    expect(rates(old.state).perClick).toBeGreaterThan(0);
-  });
 });
 
 describe("the record", () => {

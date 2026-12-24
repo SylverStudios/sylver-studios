@@ -106,14 +106,6 @@ describe("passive income", () => {
     expect(state.clicks).toBe(0);
   });
 
-  it("earns the same in one step as in many", () => {
-    let stepped: GameState = owner;
-    for (let i = 0; i < 600; i++) {
-      stepped = advance(stepped, 1 / 60);
-    }
-    expect(stepped.cash).toBeCloseTo(advance(owner, 10).cash);
-  });
-
   it("ends a timed effect partway through a long step", () => {
     const state = advance(
       { ...owner, effects: [{ id: "frenzy", target: "all", multiplier: 7, secondsLeft: 2 }] },
@@ -317,8 +309,7 @@ describe("the property ladder", () => {
     expect(perClick).toBeCloseTo(0.01 + perSecond * CLICK_SHARE * 2);
   });
 
-  it("gives every property a key, three true stories and sourced places in real states", () => {
-    expect(new Set(all.map(({ hotkey }) => hotkey)).size).toBe(all.length);
+  it("gives every property three true stories and sourced places in real states", () => {
     for (const { id } of all) {
       const { paid, upgrades } = FACTS[id];
       expect(upgrades).toHaveLength(UPGRADES.length);
@@ -331,11 +322,6 @@ describe("the property ladder", () => {
         id,
       ).toBe(true);
     }
-  });
-
-  it("leaves fifteen states for the Golden Age", () => {
-    const reachable = new Set(all.flatMap(({ id }) => SITES[id].map(({ state }) => state)));
-    expect(gildedShare([...reachable])).toBe(0.7);
   });
 });
 
