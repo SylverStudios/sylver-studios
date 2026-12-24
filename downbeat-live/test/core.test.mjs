@@ -10,6 +10,9 @@ const KITS = ["shield", "mace"];
 const of = (run, ...types) => run.events.filter(({ type }) => types.includes(type));
 const barAt = (run, index) => run.view().bars.find((bar) => bar.index === index);
 const spots = (notes) => notes.map(({ step, key }) => `${step} ${key}`);
+const written = (kit, id) => spots(notesOf(WEAPON_SETS[kit][id]));
+/** A player who defends every other bar without looking. */
+const alternate = (_, bar) => (bar.index % 2 ? "defence" : "offence");
 
 /** Plays one bar of a combo exactly as written, lifting guard when its tail ends. */
 function play(run, combo, index, { skip = () => false } = {}) {
@@ -41,7 +44,6 @@ test("the same seed and inputs play the same fight", () => {
 });
 
 test("the combos are the ones on the card", () => {
-  const written = (kit, id) => spots(notesOf(WEAPON_SETS[kit][id]));
   assert.deepEqual(written("shield", "offence"), ["0 light", "1 light", "2 light", "3 heavy"]);
   assert.deepEqual(written("shield", "defence"), [
     "0 guard",
@@ -274,7 +276,6 @@ test("reading the boss wins; one combo, a stuck thumb and mashing do not", () =>
     for (const bpm of TEMPOS) {
       assert.ok(wins(12, { kit, bpm }, { pick: "reads", accuracy: 0.85 }) >= 10, `${kit} ${bpm}`);
     }
-    const alternate = (_, bar) => (bar.index % 2 ? "defence" : "offence");
     for (const accuracy of [0.85, 0.7]) {
       const read = wins(40, { kit }, { pick: "reads", accuracy });
       assert.ok(read > wins(40, { kit }, { pick: alternate, accuracy }), `${kit} ${accuracy}`);
