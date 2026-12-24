@@ -3,7 +3,14 @@ import { judge, VERDICT_COLOR } from "./feedback.ts";
 import type { Verdict } from "./feedback.ts";
 import { RULES } from "./data/rules.ts";
 import type { Painter } from "./painter.ts";
-import { guardTexture, iconTexture, joinedTexture, plateTexture, textTexture } from "./plates.ts";
+import {
+  ghostTexture,
+  guardTexture,
+  iconTexture,
+  joinedTexture,
+  plateTexture,
+  textTexture,
+} from "./plates.ts";
 import {
   DUSK,
   FLOW_COLOR,
@@ -35,6 +42,8 @@ const FORK_MS = 640;
 const BREAK_MS = 900;
 /** The ward goes up four beats before the fill it covers, so nothing is said before that. */
 const BADGE_FROM = 4;
+/** How long a note the choice took away still shows. */
+const GONE_MS = 220;
 /** Room over the rows for the sign on each 1. */
 const SIGN_Y = 4;
 
@@ -50,6 +59,8 @@ interface Pop {
 export interface Coach {
   beat: number;
   keys: Array<Key>;
+  /** The pads as one answer, for a fill, rather than either of them. */
+  together?: boolean;
 }
 export interface LaneMood {
   coach: Coach | null;
@@ -74,9 +85,16 @@ export function cover({ phrase, warded, beat }: View) {
   return warded ? "ward" : "broken";
 }
 
+type Spot = Pick<NoteView, "beat" | "key">;
+const at = (some: Array<Spot>, { beat, key }: Spot) =>
+  some.some((other) => other.beat === beat && other.key === key);
+
 /** The rolling score. Notes travel right to left and are played on the hit line. */
 export class Lane {
   #pops: Array<Pop> = [];
+  /** Ghosts on the lane in the last frame, and those a hand has just ruled out. */
+  #ghosts: Array<Spot> = [];
+  #gone: Array<Spot & { age: number }> = [];
   #fork = Infinity;
   #broken = Infinity;
   #lamps: Record<Partner, { age: number; hit: boolean }> = {
@@ -98,6 +116,8 @@ export class Lane {
 
   reset() {
     this.#pops = [];
+    this.#ghosts = [];
+    this.#gone = [];
     this.#fork = Infinity;
     this.#broken = Infinity;
     for (const name of BAND) {
@@ -139,6 +159,10 @@ export class Lane {
     for (const mark of [...this.#pops, this.#lamps.archer, this.#lamps.healer]) {
       mark.age += dt;
     }
+    for (const note of this.#gone) {
+      note.age += dt;
+    }
+    this.#gone = this.#gone.filter(({ age }) => age < GONE_MS);
     this.#fork += dt;
     this.#broken += dt;
     this.#pops = this.#pops.filter(({ age, verdict }) => age < POP_MS[verdict]);
@@ -174,11 +198,14 @@ export class Lane {
         continue;
       }
       for (const note of notes.filter(({ keys }) => keys.length === 1)) {
-        this.#note(note, view);
+        if (!at(bar.ghosts, note)) {
+          this.#note(note, view);
+        }
       }
       this.#one(bar, view);
     }
-    if (coach) {
+    this.#maybe(view);
+    if (coach && !coach.together) {
       this.#point(coach, beat);
     }
     this.#burst();
@@ -445,6 +472,32 @@ export class Lane {
       }
     }
     paint.rect(at - 19, middle - 1, 6, 2, WHITE, alpha);
+  }
+
+  /** Notes that hang on the next hand. Once it lands they turn solid, or fade where they stood. */
+  #maybe(view: View) {
+    const { x, rows } = this.#layout.lane;
+    const pictures = PICTURES[view.kit];
+    const ghosts = view.bars.flatMap((bar) => bar.ghosts);
+    const notes = view.bars.flatMap((bar) => bar.notes);
+    for (const old of this.#ghosts) {
+      if (!at(ghosts, old) && !at(notes, old)) {
+        this.#gone.push({ ...old, age: 0 });
+      }
+    }
+    this.#ghosts = ghosts;
+    for (const { beat, key, age } of [
+      ...ghosts.map((ghost) => ({ ...ghost, age: 0 })),
+      ...this.#gone,
+    ]) {
+      const left = this.#at(beat);
+      if (left < this.#right - 3 && left > x + 6) {
+        this.#painter.image(ghostTexture(key, pictures[key]), left, rows[key], {
+          alpha: this.#fade(left) * (1 - age / GONE_MS),
+          scale: 1 + (age / GONE_MS) * 0.4,
+        });
+      }
+    }
   }
 
   #note({ state, beat, key }: NoteView, view: View) {

@@ -79,6 +79,8 @@ export interface BarView {
   /** Projected: already includes a lead or fill that is locked in but has not landed. */
   mode: Mode;
   notes: Array<NoteView>; // the tank's
+  /** While this bar's 1 is undecided: the notes only one of the two grooves plays. Empty once it is. */
+  ghosts: Array<{ beat: number; key: Key }>;
   parts: Record<Partner, Array<NoteView>>;
 }
 

@@ -46,6 +46,8 @@ export interface RunOptions {
   practice?: boolean;
   /** Practice for the first minute: every phrase ends in an open crash and nobody fills. */
   lesson?: boolean;
+  /** The player has never played a fill, so their first light comes under the ward. */
+  welcome?: boolean;
   rules?: Rules;
   charts?: Record<KitId, KitCharts>;
   parts?: Record<KitId, PartCharts>;
@@ -124,6 +126,9 @@ function viewNote({ pressed: _, worth: __, came: ___, ...note }: Note): NoteView
 
 const barAt = (beat: number) => Math.max(0, Math.floor((beat + EPS) / BAR));
 
+const without = (some: Array<ChartNote>, others: Array<ChartNote>) =>
+  some.filter(({ step, key }) => !others.some((o) => o.step === step && o.key === key));
+
 export function createRun({
   kit = "shield",
   boss = "gate",
@@ -133,6 +138,7 @@ export function createRun({
   form = 24,
   lesson = false,
   practice = lesson,
+  welcome = false,
   rules = RULES,
   charts = CHARTS,
   parts = PARTS,
@@ -143,7 +149,7 @@ export function createRun({
     ? LESSON
     : practice
       ? DRILL
-      : planSong(boss, form, chance(seed, 1));
+      : planSong({ boss, form, roll: chance(seed, 1), welcome });
   const maxBoss = rules.bossHp[boss][form];
   const events: Array<CoreEvent> = [];
   const queue: Array<{ at: number; action: () => void }> = [];
@@ -402,6 +408,36 @@ export function createRun({
   }
 
   /* -------------------------------- charts -------------------------------- */
+
+  /** By bar of the phrase: what either groove plays after the 1, and what only one of them plays. */
+  const grooves = [0, 1, 2, 3].map((step4) => {
+    const [attack, guard] = (["attack", "guard"] as const).map((mode) =>
+      slice(charts[kit][mode][density].notes, step4).filter(({ step }) => step > 0),
+    );
+    return {
+      all: [...attack, ...guard],
+      split: [...without(attack, guard), ...without(guard, attack)],
+    };
+  });
+
+  /** Is this bar still waiting for a hand on its 1? */
+  const undecided = ({ step4, notes: [one] }: Bar) =>
+    step4 < 4 &&
+    !(lesson && leader === null) &&
+    one?.step === 0 &&
+    one.keys.length === 2 &&
+    one.state === "upcoming";
+
+  /** Did the choice on this bar's 1 take away a note that was drawn here? */
+  const vanished = (bar: Bar, key: Key, beat: number) =>
+    bar.step4 < 4 &&
+    !undecided(bar) &&
+    grooves[bar.step4].all.some(
+      (note) =>
+        note.key === key &&
+        Math.abs(bar.index * BAR + note.step - beat) <= windows.early + EPS &&
+        !bar.notes.some((kept) => kept.step === note.step && kept.key === key),
+    );
 
   function tankChart({ phrase, step4, mode }: Bar): Array<ChartNote> {
     if (step4 === 4) {
@@ -724,9 +760,12 @@ export function createRun({
       }
     }
     if (!chosen) {
-      // Trying the pads during the count-in is free.
-      const until = beat < -windows.early ? null : beat + rules.closed;
-      closed[key] = until;
+      // Trying the pads during the count-in is free, and so is a note the choice took away.
+      const gone =
+        !shut &&
+        bars.slice(Math.max(0, here - 1), here + 2).some((bar) => vanished(bar, key, beat));
+      const until = beat < -windows.early || gone ? null : beat + rules.closed;
+      closed[key] = until ?? closed[key];
       say("tank", "tank", { type: "stray", key, until });
       if (until !== null) {
         sway(-feel.stray);
@@ -800,16 +839,22 @@ export function createRun({
       bar: current,
       mode: bars[current].mode,
       groove,
-      bars: shown.map(({ index, phrase: home, step4, mode, notes, parts: band }): BarView => ({
-        index,
-        start: index * BAR,
-        phrase: home.index,
-        step4,
-        light: home.light,
-        mode,
-        notes: notes.map(viewNote),
-        parts: { archer: band.archer.map(viewNote), healer: band.healer.map(viewNote) },
-      })),
+      bars: shown.map((bar): BarView => {
+        const { index, phrase: home, step4, mode, notes, parts: band } = bar;
+        return {
+          index,
+          start: index * BAR,
+          phrase: home.index,
+          step4,
+          light: home.light,
+          mode,
+          notes: notes.map(viewNote),
+          ghosts: undecided(bar)
+            ? grooves[step4].split.map(({ step, key }) => ({ beat: index * BAR + step, key }))
+            : [],
+          parts: { archer: band.archer.map(viewNote), healer: band.healer.map(viewNote) },
+        };
+      }),
       phrase: viewPhrase(phrase),
       next: phrases[place + 1] ? viewPhrase(phrases[place + 1]) : null,
       crash: crash ? viewCrash(crash) : null,

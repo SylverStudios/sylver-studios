@@ -7,6 +7,8 @@ import { createTape, losingMoment } from "../src/replay.ts";
 const KITS = ["shield", "mace"];
 const of = (run, ...types) => run.events.filter(({ type }) => types.includes(type));
 
+const spots = (notes) => notes.map(({ beat, key }) => `${beat} ${key}`);
+
 /** Repeatable numbers for the scripted players. */
 function dice(seed) {
   let state = (seed * 2_654_435_761) >>> 0;
@@ -198,6 +200,60 @@ test("a wild press shuts only its own pad, for one beat", () => {
   assert.equal(run.press("w", 1), true);
   run.advance(1.6);
   assert.equal(run.view().closed.q, null);
+});
+
+test("notes that hang on the next hand are ghosts, and tapping one it took away shuts no pad", () => {
+  let settled = 0;
+  for (const kit of KITS) {
+    for (const density of [1, 2, 3]) {
+      const lead = (key) => {
+        const run = perform(createRun({ kit, density, seed: 3 }), { until: 7.9 });
+        const bar = () => run.view().bars.find(({ index }) => index === 2);
+        const before = bar();
+        run.press(key, 8);
+        return { run, before, after: bar() };
+      };
+      const [attack, guard] = [lead("q"), lead("w")];
+      const solid = (some) => spots(some.after.notes.filter(({ step }) => step > 0));
+      const split = [solid(attack), solid(guard)].flatMap((some, i, both) =>
+        some.filter((spot) => !both[1 - i].includes(spot)),
+      );
+      assert.deepEqual(new Set(spots(attack.before.ghosts)), new Set(split), "only one plays them");
+      for (const { run, before, after } of [attack, guard]) {
+        assert.deepEqual(after.ghosts, [], "the hand settles them");
+        const kept = spots(after.notes);
+        for (const ghost of before.ghosts.filter((spot) => !kept.includes(spots([spot])[0]))) {
+          const { beat, key } = ghost;
+          run.advance(beat);
+          const [near] = after.notes.filter(
+            (note) => note.key === key && Math.abs(note.beat - beat) <= RULES.windows.early,
+          );
+          if (!near) {
+            assert.equal(run.press(key, beat), false);
+            assert.equal(run.view().closed[key], null);
+            assert.equal(of(run, "stray").at(-1).until, null);
+            settled++;
+          }
+        }
+      }
+    }
+  }
+  assert.ok(settled > 0);
+});
+
+test("the first light of someone who has never filled is under the ward", () => {
+  for (const boss of ["gate", "moth"]) {
+    for (const form of [24, 12]) {
+      for (let seed = 0; seed < 12; seed++) {
+        const run = createRun({ boss, form, seed, welcome: true });
+        while (run.view().phrase.light !== "tank") {
+          run.advance(run.view().phrase.end + 0.1);
+        }
+        run.advance(run.view().phrase.offer.beat);
+        assert.equal(run.view().warded, true, `${boss} ${form} ${seed}`);
+      }
+    }
+  }
 });
 
 test("nobody plays on beat 4 of a groove's last bar, and both pads are open on the crash", () => {

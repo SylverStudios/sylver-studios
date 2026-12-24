@@ -97,7 +97,8 @@ export class Pads {
       const lead = next?.keys.length === 2;
       const color = lead ? MODE_COLOR[key === "w" ? "guard" : "attack"] : HAND_COLOR[key];
       const pad = pads[key];
-      const wanted = coach?.keys.includes(key) && Math.abs(coach.beat - beat - 1.75) < 2.25;
+      const wanted =
+        !coach?.together && coach?.keys.includes(key) && Math.abs(coach.beat - beat - 1.75) < 2.25;
       this.#face(pad, { key, near, shut, color });
       if (wanted) {
         const glow = 0.5 + 0.5 * Math.cos(beat * Math.PI * 2);
@@ -131,13 +132,13 @@ export class Pads {
         paint.image(iconTexture(pictures[key]), pad.x + 31 + jolt, middle, { alpha });
       }
     }
-    this.#together(view, beat);
+    this.#together(view, beat, coach);
     paint.rect(pause.x, pause.y, pause.w, pause.h, INK, 0.55);
     paint.image(iconTexture("pause"), pause.x + pause.w / 2, pause.y + pause.h / 2, { alpha: 0.8 });
   }
 
   /** Both pads at once: one frame around the two and a bolt between them, for the bar before. */
-  #together(view: View, beat: number) {
+  #together(view: View, beat: number, coach: Coach | null) {
     const { offer, light } = view.phrase;
     const taken = view.bars.some(
       ({ start, notes }) => start === offer?.beat && notes[0]?.state !== "upcoming",
@@ -150,6 +151,9 @@ export class Pads {
     const { q, w } = pads;
     const alpha = 0.65 + 0.35 * Math.cos(beat * Math.PI * 2);
     const guard = cover(view);
+    if (coach?.together) {
+      this.#press(beat);
+    }
     for (const pad of [q, w]) {
       paint.frame(pad.x - 1, pad.y - 1, pad.w + 2, pad.h + 2, LIGHT, alpha);
       paint.frame(pad.x + 1, pad.y + 1, pad.w - 2, pad.h - 2, LIGHT, alpha);
@@ -164,6 +168,30 @@ export class Pads {
       const y = near ? q.y + q.h / 2 : q.y + 12;
       const scale = near ? 2 : 1;
       paint.image(iconTexture(guard ?? "fill"), x, y, { scale, alpha: 0.5 + alpha / 2 });
+    }
+  }
+
+  /** The first fill: both pads swell and light on the beat as one thing to press. */
+  #press(beat: number) {
+    const paint = this.#painter;
+    const { q, w } = this.#layout.pads;
+    const beating = 1 - (((beat % 1) + 1) % 1);
+    const x = Math.min(q.x, w.x);
+    const y = Math.min(q.y, w.y);
+    const joined = {
+      x,
+      y,
+      w: Math.max(q.x + q.w, w.x + w.w) - x,
+      h: Math.max(q.y + q.h, w.y + w.h) - y,
+    };
+    const apart = joined.w > q.w + w.w + 12;
+    for (const box of apart ? [q, w] : [joined]) {
+      paint.rect(box.x, box.y, box.w, box.h, LIGHT, 0.08 + beating * 0.3);
+      for (let i = 0; i < 3; i++) {
+        const grow = i + 1 - Math.round(beating * 3);
+        const tint = i === 1 ? LIGHT : WHITE;
+        paint.frame(box.x - grow, box.y - grow, box.w + grow * 2, box.h + grow * 2, tint);
+      }
     }
   }
 

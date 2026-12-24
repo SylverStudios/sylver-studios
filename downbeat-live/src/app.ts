@@ -18,7 +18,7 @@ import type { Clip, Input, Tape } from "./replay.ts";
 import { createSound } from "./sound.ts";
 import { createStage } from "./stage/stage.js";
 import { createTransport } from "./transport.ts";
-import { GOLD, INK, WHITE } from "./theme.ts";
+import { BONE, DUSK, EMBER, GOLD, HAZE, INK, LIGHT, RED, WHITE } from "./theme.ts";
 import { createMenus } from "./ui.ts";
 
 export type Screen = "menu" | "play" | "paused" | "ready" | "result" | "calibrate";
@@ -50,6 +50,8 @@ export interface TestOptions extends Partial<Choice> {
   seed?: number;
   practice?: boolean;
   lesson?: boolean;
+  /** Pick the song as for someone who has never played a fill. */
+  welcome?: boolean;
   manual?: boolean;
 }
 
@@ -61,6 +63,8 @@ const KEYS = new Set(["q", "w"]);
 const CURTAIN_MS = 2200;
 /** Beats between the block that ends the lesson and the way into the fight. */
 const APPLAUSE = 2.5;
+/** Beats the card after the first minute waits before the fight starts by itself. */
+const READY_BEATS = 6;
 /** The replay of a loss runs a little slower than the fight and rests before it starts over. */
 const REPLAY_SPEED = 0.8;
 const REPLAY_REST = 3;
@@ -68,6 +72,7 @@ const REPLAY_REST = 3;
 const TRIAL = 90;
 /** Median time between frames, in ms, above which effects are cut to get 60 a second back. */
 const SLOW_GAP = 21;
+const PHRASE_BARS = 4;
 const isKey = (key: string): key is Key => KEYS.has(key);
 
 const sorted = (values: Array<number>) => values.toSorted((a, b) => a - b);
@@ -150,6 +155,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
   let rollFrom = 0;
   /** When the fight ended, so the band can ring out. */
   let ended: number | null = null;
+  /** When the card after the first minute goes on to the fight by itself. */
+  let onward = Infinity;
   let endedAt = 0;
   let last = performance.now();
   let turn = 0;
@@ -160,6 +167,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
   /** Open crashes that still get the words in a fight: one if none was ever stopped, one after a hit. */
   let reminders = 0;
   let reminded = false;
+  /** The 1 of the first safe fill, which gets the words until the player has ever played one. */
+  let firstFill: number | null = null;
+  let filled = true;
   let words = "";
   let replay: { clip: Clip; tape: Tape; cursor: number; beat: number } | null = null;
   /** When each crash could first be seen, by the 1 it lands on. For playtests. */
@@ -210,7 +220,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
 
   function show(next: Screen) {
     screen = next;
-    menus.show(next);
+    onward = Infinity;
+    menus.show(next, view.beatMs);
   }
 
   /** Behind a menu the stage only keeps the pulse, long before any count-in. */
@@ -247,6 +258,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
     lesson = { led: null, blocked: null };
     reminders = mode === "fight" && !recall().guarded ? 1 : 0;
     reminded = false;
+    firstFill = null;
+    filled = mode !== "fight" || recall().filled;
     words = "";
     replay = null;
     cues = new Map();
@@ -276,7 +289,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
     mode = next;
     const seed = Math.floor(Math.random() * 2 ** 32);
-    prepareRun({ seed });
+    // The warm-up keeps its own mix: with every first light safe, its one crash could not end a fight.
+    prepareRun({ seed, welcome: mode === "fight" && choice.form === 24 && !recall().filled });
     sound.load(view, seed);
     transport.begin(view.beat, view.bpm, LEAD_MS);
     sound.start(view.beat);
@@ -321,7 +335,19 @@ export async function createApp(canvas: HTMLCanvasElement) {
       const one = view.bars.find(({ notes }) => notes[0]?.state === "upcoming");
       coach = one ? { beat: one.start, keys: ["q", "w"] } : null;
     }
-    words = coach ? (coach.keys.length === 2 ? "Tap on 1" : "Guard on 1") : "";
+    const { offer, light, crash: next } = view.phrase;
+    const safe = !next || view.warded;
+    const soon = offer && offer.beat - view.beat <= RULES.windup;
+    if (!coach && !filled && light === "tank" && soon && safe) {
+      firstFill ??= offer.beat;
+      if (firstFill === offer.beat) {
+        coach = { beat: offer.beat, keys: ["q", "w"], together: true };
+      }
+    }
+    words = "";
+    if (coach) {
+      words = coach.together ? "Hit both" : coach.keys.length === 2 ? "Tap on 1" : "Guard on 1";
+    }
     menus.say(words);
   }
 
@@ -336,6 +362,11 @@ export async function createApp(canvas: HTMLCanvasElement) {
       reminders = 0;
       if (!manual) {
         remember({ guarded: true });
+      }
+    } else if (event.type === "fill" && event.actor === "tank") {
+      filled = true;
+      if (!manual) {
+        remember({ filled: true });
       }
     } else if (event.type === "impact") {
       // Both pads take back a block that was already made.
@@ -355,6 +386,7 @@ export async function createApp(canvas: HTMLCanvasElement) {
     sound.stop();
     stage?.reset(pulse(last));
     show("ready");
+    onward = performance.now() + READY_BEATS * view.beatMs;
   }
 
   function finish() {
@@ -477,6 +509,30 @@ export async function createApp(canvas: HTMLCanvasElement) {
     }
   }
 
+  /** One mark per phrase, filling as the song goes. The last one warns while the boss still stands. */
+  function song(shown: View, beat: number) {
+    if (!stage || shown.practice) {
+      return;
+    }
+    const { x, y, w } = stage.bossBar;
+    const count = shown.form / PHRASE_BARS;
+    const { index, start, end } = shown.phrase;
+    const done = Math.max(0, Math.min(1, (beat - start) / (end - start)));
+    const step = (w - 10) / count;
+    const top = y + 11;
+    for (let i = 0; i < count; i++) {
+      const left = Math.round(x + i * step);
+      const wide = Math.round(x + (i + 1) * step) - left - 2;
+      const late = i === count - 1 && index === i && shown.bossHp.now > 0;
+      const tint = late ? (((beat % 1) + 1) % 1 < 0.5 ? RED : EMBER) : BONE;
+      overlay.rect(left - 1, top - 1, wide + 2, 6, INK);
+      overlay.rect(left, top, wide, 4, DUSK);
+      overlay.rect(left, top, wide * (i < index ? 1 : i > index ? 0 : done), 4, tint);
+    }
+    const tint = index === count - 1 ? LIGHT : HAZE;
+    overlay.image(iconTexture("signFill"), x + w - 4, top + 2, { tint });
+  }
+
   function draw(shown: View, beat: number) {
     if (stage) {
       renderer.render({ container: stage.view, target, clear: true });
@@ -490,7 +546,9 @@ export async function createApp(canvas: HTMLCanvasElement) {
       if (words) {
         prompt(words);
       }
+      song(shown, beat);
     } else if (replay) {
+      song(shown, beat);
       lane.draw(shown, beat, { coach: replay.clip.coach });
       pads.draw(shown, beat, replay.clip.coach);
       const { lane: strip } = layout;
@@ -617,6 +675,10 @@ export async function createApp(canvas: HTMLCanvasElement) {
         sound.warm(choice.kit);
       }
       paint(view, view.beat, dt);
+      if (now > onward) {
+        onward = Infinity;
+        void play("fight");
+      }
     }
     if (screen === "play") {
       spent.push(performance.now() - began);
@@ -711,6 +773,11 @@ export async function createApp(canvas: HTMLCanvasElement) {
     canvas.addEventListener(type, (event) => event.preventDefault(), { passive: false });
   }
   document.addEventListener("visibilitychange", () => {
+    if (screen === "ready") {
+      // Nobody watched the card while the page was away.
+      show("ready");
+      onward = performance.now() + READY_BEATS * view.beatMs;
+    }
     if (document.hidden) {
       if (screen === "calibrate") {
         idle();
@@ -742,12 +809,13 @@ export async function createApp(canvas: HTMLCanvasElement) {
     async reset(test: TestOptions = {}) {
       turn++;
       sound.stop();
-      const { seed = 42, practice, lesson: learn = false, manual: byHand = true, ...change } = test;
-      choice = { ...choice, ...change };
+      const { seed = 42, practice, welcome, lesson: learn = false, manual: byHand = true } = test;
+      const { kit, boss, tempo, density, form } = { ...choice, ...test };
+      choice = { kit, boss, tempo, density, form };
       manual = byHand;
       await mount(choice);
       mode = learn ? "lesson" : "fight";
-      prepareRun({ seed, practice });
+      prepareRun({ seed, practice, welcome });
       if (!manual) {
         await transport.unlock();
         sound.load(view, seed);

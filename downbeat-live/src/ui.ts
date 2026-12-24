@@ -163,6 +163,29 @@ export function createMenus(actions: Actions) {
     node.hidden = true;
   });
 
+  let deafUntil = 0;
+  let opening = 0;
+  let waking = 0;
+  let pressed = 0;
+  document.addEventListener(
+    "pointerdown",
+    ({ timeStamp }) => {
+      pressed = timeStamp;
+    },
+    { capture: true },
+  );
+  document.addEventListener(
+    "click",
+    (event) => {
+      // A click from the keyboard has no press of its own.
+      if ((event.detail === 0 ? event.timeStamp : pressed) < deafUntil) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    { capture: true },
+  );
+
   return {
     layout({ orientation, scale, fight }: Layout) {
       const { style, dataset } = document.documentElement;
@@ -179,29 +202,55 @@ export function createMenus(actions: Actions) {
         $("#say").textContent = words;
       }
     },
-    show(screen: Screen) {
-      document.documentElement.dataset.screen = screen;
+    show(screen: Screen, beatMs: number) {
+      const root = document.documentElement;
+      const before = root.dataset.screen;
+      root.dataset.screen = screen;
+      root.style.setProperty("--beat-ms", `${beatMs}ms`);
+      // A thumb still on the beat must not press what has just appeared under it. The beat is counted
+      // from the frame after the one that draws the panel, however late that comes. A choice in the menu
+      // shows the menu again, which is not a new panel.
+      if (before !== screen) {
+        const panel = before !== undefined && screen !== "play";
+        cancelAnimationFrame(opening);
+        clearTimeout(waking);
+        root.toggleAttribute("data-deaf", panel);
+        deafUntil = panel ? Infinity : 0;
+        if (panel) {
+          opening = requestAnimationFrame(() => {
+            opening = requestAnimationFrame(() => {
+              deafUntil = performance.now() + beatMs;
+              waking = window.setTimeout(() => root.removeAttribute("data-deaf"), beatMs);
+            });
+          });
+        }
+      }
       for (const node of $$("section[data-screen]")) {
-        node.hidden = node.dataset.screen !== screen;
+        node.hidden = true;
+      }
+      // Laid out without them, so a card that opens again starts filling from nothing.
+      root.getBoundingClientRect();
+      for (const node of $$(`section[data-screen="${screen}"]`)) {
+        node.hidden = false;
       }
       refresh();
       $(`section[data-screen="${screen}"] .first`)?.focus({ preventScroll: true });
     },
     result({ won, stands, hits, misses, drift }: Summary) {
       $("section[data-screen=result]").dataset.won = String(won);
-      picture($("#verdict"), text(won ? "BOSS DOWN" : "THEY FELL", won ? "#ffe680" : "#ff8561"));
-      $("#verdict").firstElementChild?.setAttribute("alt", won ? "Boss down" : "The party fell");
-      // The cause, as a picture: the crash and the hand that stops it, or the boss and a missing fill.
-      const { kit, boss } = actions.choice();
-      const { q, w } = PICTURES[kit];
+      const verdict = won ? "Boss down" : stands ? "Boss got away" : "They fell";
+      const color = won ? "#ffe680" : stands ? BONE : "#ff8561";
+      picture($("#verdict"), text(verdict.toUpperCase(), color), verdict);
+      // The cause, as a picture: the crash and the hand that stops it, or the boss running and a fill.
+      const { q, w } = PICTURES[actions.choice().kit];
       $("#cause").hidden = won;
       $("#cause").setAttribute(
         "aria-label",
         stands
-          ? "The boss was still standing. Fills with both pads hurt it most."
+          ? "The song ran out and the boss ran off. Fills with both pads hurt it most."
           : "A crash landed. The right pad on the 1 stops it.",
       );
-      picture($("#blow"), stands ? { ...FACE, src: FACES[boss] } : icon("crash"));
+      picture($("#blow"), icon(stands ? "skip" : "crash"));
       picture($("#answer"), stands ? joinedPlate(q, w, 18) : guardHand(w));
       picture($("#hits"), text(String(hits), "#9ff5da"), `${hits} notes hit`);
       picture($("#misses"), text(String(misses), "#ff8561"), `${misses} notes missed`);
@@ -211,7 +260,6 @@ export function createMenus(actions: Actions) {
         const side = drift > 0 ? "LATE" : "EARLY";
         const words = `${Math.abs(drift)} MS ${side}`;
         picture($("#drift-text"), text(words, BONE), words);
-        $("#needle").style.setProperty("--at", String(Math.max(-1, Math.min(1, drift / 120))));
         $("#fix").dataset.drift = String(drift);
         $("#fix").hidden = false;
       }

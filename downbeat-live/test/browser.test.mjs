@@ -106,6 +106,56 @@ async function click(selector) {
     await send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
   }
 }
+/** A panel ignores presses for its first beat. */
+const listening = () =>
+  until("!document.documentElement.hasAttribute('data-deaf')", "the panel listens");
+/** Where the open card is, against everything it must leave in view. */
+const cardFits = () =>
+  evaluate(`(() => {
+    const { layout } = playtest.state();
+    const { fight, lane, pads, scale } = layout;
+    const { left, right, top, bottom } = [...document.querySelectorAll(".card")]
+      .map((node) => node.getBoundingClientRect())
+      .find(({ width }) => width > 0);
+    const k = scale / devicePixelRatio;
+    const covers = ({ x, y, w, h }) =>
+      left < (x + w) * k && right > x * k && top < (y + h) * k && bottom > y * k;
+    return {
+      bars: top >= (fight.y + 17) * k && bottom <= (fight.y + fight.h - 11) * k,
+      controls: ![lane, pads.q, pads.w].some(covers),
+      screen: left >= 0 && right <= innerWidth,
+    };
+  })()`);
+const CLEAR = { bars: true, controls: true, screen: true };
+/** Plays a whole fight by hand: the pads for a 1, or none, and whether to play the other notes. */
+const fightOut = (one, rest) =>
+  evaluate(`(async () => {
+    await playtest.reset({ seed: 3 });
+    const done = new Set();
+    while (playtest.state().screen === "play") {
+      const { view, beatMs } = playtest.state();
+      const next = view.bars
+        .flatMap(({ notes }) => notes)
+        .filter(({ id, state }) => state === "upcoming" && !done.has(id))
+        .toSorted((a, b) => a.beat - b.beat)[0];
+      playtest.step(Math.max(1, ((next?.beat ?? view.beat + 1) - view.beat) * beatMs));
+      if (next) {
+        done.add(next.id);
+        const keys = next.keys.length === 2 ? (${one})(view, next.beat) : ${rest} ? next.key : "";
+        for (const key of keys) playtest.press(key);
+      }
+    }
+  })()`);
+const ENDS = [
+  {
+    verdict: "Boss down",
+    one: `({ phrase: { light, offer }, crash }, beat) =>
+      light === "tank" && offer?.beat === beat ? "qw" : crash?.beat === beat ? "w" : "q"`,
+    rest: true,
+  },
+  { verdict: "They fell", one: `() => "q"`, rest: true },
+  { verdict: "Boss got away", one: `(_, beat) => (beat > 90 ? "" : "w")`, rest: false },
+];
 const onScreen = (name) => until(`document.documentElement.dataset.screen === "${name}"`, name);
 
 before(async () => {
@@ -167,6 +217,7 @@ test("pads, lane and fight fit every screen without covering each other", async 
 test("the first Play teaches the 1, a skip starts the fight, and pause holds it", async () => {
   await open(SIZES[3]);
   await evaluate("localStorage.clear()");
+  await click('[data-tempo="80"]');
   await click("#play");
   await onScreen("play");
   assert.equal(await evaluate("document.documentElement.dataset.mode"), "lesson");
@@ -181,6 +232,7 @@ test("the first Play teaches the 1, a skip starts the fight, and pause holds it"
   const held = await evaluate("playtest.state().view.beat");
   await delay(400);
   assert.equal(await evaluate("playtest.state().view.beat"), held);
+  await listening();
   await click("#resume");
   await onScreen("play");
   await until(`playtest.state().view.beat > ${held + 1}`, "the fight goes on");
@@ -209,6 +261,52 @@ test("the lesson ends with the block and the way into the fight", async () => {
   assert.equal(events.findLast(({ type }) => type === "block").actor, "tank");
 });
 
+test("the card after the lesson ignores a thumb on the beat and goes on to the fight", async () => {
+  await open(SIZES[0]);
+  await evaluate("localStorage.clear()");
+  await evaluate("playtest.reset({ lesson: true, manual: false })");
+  await until("playtest.clock().heard > -0.05", "the first 1");
+  await evaluate("playtest.press('q')");
+  await until("playtest.clock().heard > 15.95", "the crash");
+  await evaluate("playtest.press('w')");
+  await onScreen("ready");
+  assert.deepEqual(await cardFits(), CLEAR);
+  const pad = await evaluate(`(() => {
+    const { pads: { q }, scale } = playtest.state().layout;
+    return { x: (q.x + q.w / 2) * scale, y: (q.y + q.h / 2) * scale };
+  })()`);
+  for (let i = 0; i < 3; i++) {
+    await touch(pad.x, pad.y);
+    await delay(300);
+    assert.equal(await evaluate("document.documentElement.dataset.screen"), "ready");
+  }
+  await until(`document.documentElement.dataset.mode === "fight"`, "the fight starts by itself");
+  await onScreen("play");
+});
+
+test("each ending has its own words, and its card leaves the fight and the pads alone", async () => {
+  for (const size of [SIZES[0], SIZES[2]]) {
+    await open(size);
+    for (const { verdict, one, rest } of ENDS) {
+      await fightOut(one, rest);
+      await onScreen("result");
+      assert.equal(await evaluate(`document.querySelector("#verdict img").alt`), verdict);
+      assert.deepEqual(await cardFits(), CLEAR, `${size.name}: ${verdict}`);
+    }
+  }
+});
+
+test("a result ignores presses for a beat", async () => {
+  await open(SIZES[0]);
+  await fightOut(ENDS[0].one, true);
+  await click('section[data-screen="result"] .home');
+  await delay(50);
+  assert.equal(await evaluate("document.documentElement.dataset.screen"), "result");
+  await listening();
+  await click('section[data-screen="result"] .home');
+  await onScreen("menu");
+});
+
 test("warnings are on screen before the 1 they are about", async () => {
   await open(SIZES[0]);
   await evaluate("playtest.reset({ seed: 11 })");
@@ -231,15 +329,7 @@ test("a loss replays its crash", async () => {
     while (playtest.state().screen === "play") playtest.step(400);
   })()`);
   await onScreen("result");
-  const card = await evaluate(`(() => {
-    const { top, bottom } = document
-      .querySelector('[data-won="false"] .card')
-      .getBoundingClientRect();
-    const { fight, scale } = playtest.state().layout;
-    return { top, bottom, boss: (fight.y + 11) * scale, party: (fight.y + fight.h - 11) * scale };
-  })()`);
-  assert.ok(card.top >= card.boss, "the card leaves the boss's health in view");
-  assert.ok(card.bottom <= card.party, "the card leaves the party's health, the lane and the pads");
+  assert.deepEqual(await cardFits(), CLEAR);
 });
 
 test("tapping late along with the click sets a late offset", async () => {

@@ -635,7 +635,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     this.r = rng(9), this.domeB = null, this.domeAt = null, this.parts.clear(), this.act = null, this.wind = null, this.hurtT = null, this.bossHit = null, this.stop = null, this.shakes = [], this.landed = null, this.end = null, this.solo = null, this.roar = -99, this.blow = null, this.combo = 0, this.lastDecay = null, this.flashes = [], this.L = { brace: 0, fill: 0, flow: 0, threat: 0, solo: 0 }, this.fresh = !0, this.play = { healer: null, archer: null }, this.recoil = null, this.wardState = null, this.lightFrom = null, this.lightTo = null, this.lightAt = -99, this.V = 0, this.bm = 750, this.floorHit = null, this.embers = 0, this.fault = null, this.closed = { q: null, w: null }, this.last = null, this.lastStrike = null, this.finalTime = 0, this.grooveAt = -99;
   }
   reset(view) {
-    this.clear(), this.bm = view.beatMs, this.closed = { ...view.closed }, this.bars.boss.lag = this.bars.boss.now = view.bossHp.now / view.bossHp.max, this.bars.party.lag = this.bars.party.now = view.hp.now / view.hp.max, view.flow.solo === "playing" && (this.solo = { at: view.phrase.fill?.from ?? view.beat - 8, on: !0 }), (view.phase === "won" || view.phase === "lost") && (this.end = { at: view.beat - 4, won: view.phase === "won" }), this.draw(view, 0);
+    this.clear(), this.bm = view.beatMs, this.closed = { ...view.closed }, this.bars.boss.lag = this.bars.boss.now = view.bossHp.now / view.bossHp.max, this.bars.party.lag = this.bars.party.now = view.hp.now / view.hp.max, view.flow.solo === "playing" && (this.solo = { at: view.phrase.fill?.from ?? view.beat - 8, on: !0 }), (view.phase === "won" || view.phase === "lost") && (this.end = { at: view.beat - 4, won: view.phase === "won", fled: view.phase === "lost" && view.hp.now > 0 }), this.draw(view, 0);
   }
   /* ---- events: only record what happened and when; everything is drawn from the beat ---- */
   event(e, view) {
@@ -687,7 +687,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
         break;
       case "won":
       case "lost":
-        this.end = { at: b, won: e.type === "won" }, this.freeze(b, e.type === "won" ? 180 : 100, view), this.kick(7, 0.95, b), e.type === "won" && this.onWin(b, view);
+        this.end = { at: b, won: e.type === "won", fled: e.why === "outlasted" }, this.freeze(b, e.type === "won" ? 180 : 100, view), this.kick(7, 0.95, b), e.type === "won" && this.onWin(b, view);
         break;
     }
   }
@@ -1037,7 +1037,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     this.fresh = !1;
     let n = this.norm(view), over = view.phase === "won" || view.phase === "lost", solo = !over && !!(this.solo?.on || view.flow.solo === "playing"), winding = view.crash?.state === "winding" ? view.crash : null, threat = winding && !winding.last ? winding : null, final = view.finish && b < view.finish.beat ? this.ratchet(view.finish, b) : winding?.last ? this.ratchet(winding, b) : null, R = threat ? this.ratchet(threat, b) : null, covered = !!n.ward.up, locked = view.phrase.fill?.actor === "tank" && !covered;
     L.brace += ((mode === "guard" ? 1 : 0) - L.brace) * k, L.fill += ((mode === "fill" ? 1 : 0) - L.fill) * k, L.flow += (view.flow.level - L.flow) * ks, L.threat += ((R ? 0.3 + 0.7 * R.p : 0) - L.threat) * k, L.solo += ((solo ? 1 : 0) - L.solo) * k;
-    let F = clamp(Math.max(L.flow, tier / 3 * 0.92) + L.solo), stanceCol = mix(mix(mix(COL.attack, COL.brace, L.brace), COL.fill, L.fill), COL.solo, L.solo), dead = this.end && !this.end.won;
+    let F = clamp(Math.max(L.flow, tier / 3 * 0.92) + L.solo), stanceCol = mix(mix(mix(COL.attack, COL.brace, L.brace), COL.fill, L.fill), COL.solo, L.solo), dead = this.end && !this.end.won && !this.end.fled;
     this.stanceCol = stanceCol, this.n = n;
     let quiet = mix(5723519, 16777215, F), stanceWall = mix(mix(16752491, 4775935, L.brace), 16752616, L.fill * 0.8), wall = mix(quiet, stanceWall, 0.51 + 0.18 * pulse * F - 0.18 * F);
     wall = mul(mix(wall, 16743034, L.threat * 0.65), 1 - L.threat * 0.38 - L.solo * 0.45 - (dead ? 0.35 : 0)), this.wall.tint = wall, this.rail.tint = mix(wall, 16777215, 0.12), this.floor.tint = mul(
@@ -1156,7 +1156,9 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     }
     moth && tall && (dx -= 17), s.solo && (tint = mix(tint, 10123472, 0.45)), !view.phrase.crash && !this.end && !threat && !s.final && (sy *= 0.85, tint = mix(tint, 8616087, 0.35));
     let frame = pg.f[i2], f = this.c.f, scale = Math.min(this.bossScale, (B.y + dy - f.y - 10) / Math.max(1, sy * frame[5]));
-    sx *= scale, sy *= scale, dx = clamp(dx, f.x + frame[4] * sx - B.x, f.x + f.w - (frame[2] - frame[4]) * sx - B.x), this.pose(B, i2, dx, dy, sx, sy, trim, ta, this.calm ? flash * 0.4 : flash, tint);
+    sx *= scale, sy *= scale, dx = clamp(dx, f.x + frame[4] * sx - B.x, f.x + f.w - (frame[2] - frame[4]) * sx - B.x);
+    let away = this.end?.fled ? clamp((V - this.end.at - 0.6) / 1.9) : 0;
+    B.c.alpha = 1 - clamp((away - 0.75) / 0.25), away && (dx += Math.round(eIn(away) * (this.c.screen.width - B.x + frame[4] * sx)), dy -= Math.round(arc(away * 5 % 1) * 9), tint = mix(tint, 6971278, away * 0.6)), this.pose(B, i2, dx, dy, sx, sy, trim, ta, this.calm ? flash * 0.4 : flash, tint);
     let k = this.core();
     this.haloB.position.set(k.x, k.y), this.haloB.tint = threat ? COL.danger : view.phrase.crash && !view.phrase.crash.last ? 14699314 : 4009835, this.haloB.alpha = this.end ? 0 : threat ? 0.12 + 0.5 * R.p + 0.15 * s.pulse : 0.16 + 0.2 * s.pulse;
     let dizzy = view.bossHp.reeling && !this.end;
@@ -1187,7 +1189,7 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
   }
   drawTank(view, b, V, s) {
     let T = this.tank, pg = this.pg.tank, i2, dx = 0, dy = 0, sx = 1, sy = 1, flash = 0, trim = s.stanceCol, ta = 0.55 + 0.35 * s.pulse, brace = s.mode === "guard", base = brace ? "brace" : "attack", A = this.act, age = A ? b - A.at : 9, H = this.hurtT, hu = this.since(H?.at, b), dur = A && A.power > 1.9 ? 0.5 : 0.4, p = A ? clamp((age - A.hold) / dur) : 1, ghosts = 0;
-    if (this.end) i2 = this.end.won ? pg.loop("cheer", b) : pg.at("down", (V - this.end.at) / 0.8);
+    if (this.end && !this.end.fled) i2 = this.end.won ? pg.loop("cheer", b) : pg.at("down", (V - this.end.at) / 0.8);
     else if (hu < 0.6 && (!A || A.at <= H.at + 0.07 || hu < 0.24))
       H.cov ? (i2 = pg.at("block", hu / 0.6), dx = -Math.round(9 * eOut(clamp(hu / 0.18)) * (1 - eIO(clamp((hu - 0.25) / 0.35)))), flash = hu < 0.08 ? 0.45 : 0, trim = COL.brace, ta = 1) : (i2 = pg.at("hurt", hu / 0.6), dx = -Math.round(15 * eOut(clamp(hu / 0.2)) * (1 - eIO(clamp((hu - 0.25) / 0.35)))), dy = -Math.round(arc(clamp(hu / 0.3)) * 5), flash = hu < 0.1 ? 0.6 : 0, trim = COL.danger, ta = 1);
     else if (age < A?.hold + dur && !(this.fault && this.fault.at > A.at) && !(this.wind && b > A.at + 0.02 && this.wind.from > A.at)) {
@@ -1224,10 +1226,10 @@ var BOSS = { gate: ["warden", "foundry", "brass", "horns"], moth: ["moth", "grot
     });
   }
   drawAllies(view, b, V, s) {
-    let pg = this.pg.ally, H = this.healer, A = this.archer, up = this.c.archer.up, low = this.end && !this.end.won, hu = this.hurtT && !this.hurtT.cov ? this.since(this.hurtT.at, b) : 99, trim = s.tier === 3 || s.solo ? 16758085 : s.stanceCol, ta = s.tier >= 2 || s.solo ? 0.3 + 0.4 * s.pulse : 0;
+    let pg = this.pg.ally, H = this.healer, A = this.archer, up = this.c.archer.up, low = this.end && !this.end.won, over = this.end && !this.end.fled, hu = this.hurtT && !this.hurtT.cov ? this.since(this.hurtT.at, b) : 99, trim = s.tier === 3 || s.solo ? 16758085 : s.stanceCol, ta = s.tier >= 2 || s.solo ? 0.3 + 0.4 * s.pulse : 0;
     for (let r of ["archer", "healer"]) {
       let a = this[r], play = this.play[r], age = this.since(play?.at, b), lit = this.n.light === r, ward = r === "healer" && this.n.ward.up, i2, dy = 0, sy = 1, sx = 1;
-      if (this.end)
+      if (over)
         i2 = low ? pg.at(r + ".down", (V - this.end.at) / 0.8) : pg.loop(r + ".cheer", b + (r === "archer" ? 0.12 : 0));
       else if (hu < 0.4) i2 = pg.at(r + ".hurt", hu / 0.4);
       else if (age < 0.39) {

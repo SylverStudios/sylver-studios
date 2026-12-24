@@ -23,7 +23,7 @@ export function losingMoment(events: ReadonlyArray<CoreEvent>): Clip | null {
     return null;
   }
   if (lost.why === "outlasted") {
-    return { from: lost.beat - BAR - 0.75, to: lost.beat + 2, coach: null };
+    return { from: lost.beat - BAR - 0.75, to: lost.beat + 3, coach: null };
   }
   const blow = events.findLast(({ type }) => type === "impact");
   const one = Math.floor((lost.beat + 0.01) / BAR) * BAR;

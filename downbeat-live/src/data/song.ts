@@ -50,11 +50,22 @@ export function lights(phrases: number): Array<Player> {
   );
 }
 
+export interface SongPick {
+  boss: BossId;
+  form: Form;
+  roll: number;
+  /** Only songs where the player's first light is under the ward, so a first fill is safe. */
+  welcome: boolean;
+}
+
 /** The last ending is the song's last 1, where the boss falls or the party does. */
-export function planSong(boss: BossId, form: Form, roll: number): Array<Plan> {
-  const options = ENDINGS[boss][form];
-  const endings = options[Math.floor(roll * options.length)].split(" ").filter(isEnding);
-  const order = lights(endings.length + 1);
+export function planSong({ boss, form, roll, welcome }: SongPick): Array<Plan> {
+  const order = lights(ENDINGS[boss][form][0].split(" ").length + 1);
+  const first = order.indexOf("tank");
+  const songs = ENDINGS[boss][form]
+    .map((song) => song.split(" ").filter(isEnding))
+    .filter((endings) => !welcome || endings[first] === "ward");
+  const endings = songs[Math.floor(roll * songs.length)];
   return order.map((light, i) => ({ light, ending: endings[i] ?? "crash" }));
 }
 

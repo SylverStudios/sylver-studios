@@ -364,6 +364,28 @@ export function icon(name: IconName) {
 }
 
 export type Plate = "q" | "w" | "attack" | "guard";
+/** A note that may not come: its rim in dashes and the weapon faint inside. */
+export function ghostPlate(kind: Plate, picture: IconName) {
+  const { round, rim } = PLATES[kind];
+  const radius = 9;
+  const size = radius * 2 + 1;
+  const { node, ctx } = canvas(size, size);
+  ctx.fillStyle = rim;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const at = (reach: number) => inside(round, x - radius, y - radius, reach);
+      const turn = (Math.atan2(y - radius, x - radius) / Math.PI + 1) * 6;
+      if (at(radius - 1) && !at(radius - 2) && turn % 1 < 0.55) {
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+  ctx.globalAlpha = 0.34;
+  const image = icon(picture);
+  ctx.drawImage(image, Math.round((size - image.width) / 2), Math.round((size - image.height) / 2));
+  return node;
+}
+
 /** The two hands keep their shape everywhere; a lead wears the colour of the groove it starts. */
 const PLATES: Record<Plate, { round: boolean; rim: string; shade: string; face: string }> = {
   q: { round: true, rim: "#f5b835", shade: "#c47a22", face: "#4a2c1c" },

@@ -134,53 +134,54 @@ section[data-screen="play"] {
   overflow: hidden;
   clip-path: inset(50%);
 }
+/* One strip under the boss's health and the song marks: off the pads, the lane and the party. */
 section[data-screen="ready"],
 section[data-screen="result"] {
-  justify-content: flex-end;
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--px) * 12);
+  justify-content: flex-start;
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 24);
 }
-/* Wide screens are short, so results lie along an edge and leave the band and the boss in view. */
+section[data-screen="ready"] .card,
+section[data-screen="result"] .card {
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: calc(var(--px) * 5);
+  width: 100%;
+  padding: calc(var(--px) * 4);
+}
+section[data-screen="result"] .card h2 {
+  --k: 1;
+}
+/* A loss is shown by the fight itself. */
+[data-won="false"] .tally {
+  display: none;
+}
+section[data-screen="result"] .card button.main {
+  min-width: calc(var(--px) * 30);
+}
 [data-shape="landscape"] section[data-screen="ready"],
 [data-shape="landscape"] section[data-screen="result"] {
-  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--px) * 8);
+  align-items: flex-start;
+  padding-right: calc((var(--fight-x) + 5) * var(--px));
+  padding-left: calc((var(--fight-x) + 5) * var(--px));
 }
 [data-shape="landscape"] section[data-screen="ready"] .card,
 [data-shape="landscape"] section[data-screen="result"] .card {
-  flex-direction: row;
-  padding: calc(var(--px) * 5) calc(var(--px) * 8);
-}
-[data-shape="landscape"] .ruler {
-  display: none;
-}
-/* A loss is shown by the fight itself, so its card is one line that leaves the crash in view. */
-[data-won="false"] .tally,
-[data-won="false"] .ruler {
-  display: none;
-}
-[data-shape] section[data-won="false"][data-screen="result"] {
-  justify-content: flex-start;
-  padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 14);
-}
-[data-shape] section[data-won="false"][data-screen="result"] .card {
-  flex-flow: row wrap;
-  gap: calc(var(--px) * 6);
-  width: 100%;
-  padding: calc(var(--px) * 3);
-}
-[data-won="false"] .card h2 {
-  --k: 1;
-}
-[data-won="false"] .card button.main {
-  min-width: calc(var(--px) * 34);
-  min-height: calc(var(--px) * 24);
-}
-[data-shape="landscape"] section[data-won="false"][data-screen="result"] {
-  align-items: flex-start;
-  padding-top: calc(env(safe-area-inset-top, 0px) + var(--px) * 13);
-  padding-left: calc((var(--fight-x) + 5) * var(--px));
-}
-[data-shape="landscape"] section[data-won="false"][data-screen="result"] .card {
   width: auto;
+}
+/* For the first beat a panel is not listening yet. */
+[data-deaf] .card button {
+  opacity: 0.45;
+}
+/* The fight starts by itself once this has filled. */
+section[data-screen="ready"] .fight {
+  background: linear-gradient(var(--gold), var(--gold)) no-repeat #8f4a1c;
+  background-size: 0 100%;
+  animation: onward calc(var(--beat-ms, 750ms) * 6) linear forwards;
+}
+@keyframes onward {
+  to {
+    background-size: 100% 100%;
+  }
 }
 #cause {
   gap: calc(var(--px) * 3);
@@ -258,25 +259,8 @@ section[data-screen="result"] {
   min-height: calc(var(--px) * 30);
 }
 .tally {
-  --k: 2;
+  --k: 1.5;
   gap: calc(var(--px) * 5);
-}
-.ruler {
-  position: relative;
-  width: calc(var(--px) * 101);
-  height: calc(var(--px) * 9);
-  margin: 0 auto calc(var(--px) * 5);
-  background:
-    linear-gradient(var(--light), var(--light)) center / var(--px) 100% no-repeat,
-    linear-gradient(var(--haze), var(--haze)) center / 100% var(--px) no-repeat;
-}
-#needle {
-  position: absolute;
-  top: 0;
-  left: calc(50% - var(--px) + var(--at, 0) * var(--px) * 48);
-  width: calc(var(--px) * 3);
-  height: 100%;
-  background: #ff8561;
 }
 #taps {
   gap: calc(var(--px) * 5);
