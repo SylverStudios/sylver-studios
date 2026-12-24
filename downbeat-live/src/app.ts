@@ -55,6 +55,7 @@ export interface TestOptions extends Partial<Choice> {
 }
 
 const LEAD_MS = 140;
+const LAG_MS = 250;
 const PICKUP = 2;
 const MAX_STEP = 100;
 const KEYS = { f: "guard", j: "light", k: "heavy" } as const;
@@ -87,7 +88,7 @@ const spread = (values: Array<number>) => ({
 /** Event timestamps are earlier and steadier than the moment the handler runs. */
 function stamp(event: Event) {
   const now = performance.now();
-  return event.timeStamp > 0 && now - event.timeStamp < 400 && event.timeStamp <= now
+  return event.timeStamp > 0 && now - event.timeStamp < 1000 && event.timeStamp <= now
     ? event.timeStamp
     : now;
 }
@@ -248,6 +249,8 @@ export async function createApp(canvas: HTMLCanvasElement) {
       // Slow, whatever the menu says.
       options = { ...options, lesson: true, practice: true, bpm: TEMPOS[0] };
     }
+    // A press made in time still counts when a slow frame hands it over late.
+    options = { ...options, lag: LAG_MS / (60_000 / (options.bpm ?? TEMPOS[0])) };
     run = createRun(options);
     view = run.view();
     eventCursor = 0;

@@ -36,11 +36,31 @@ function play(run, combo, index, { skip = () => false } = {}) {
   run.advance(index * 4 + 3.9);
 }
 
+/** A press made at 1.05 that is only handed over once the song is at 1.5. */
+function handedLate(options) {
+  const run = createRun(options);
+  run.press("light", 0);
+  run.advance(1.5);
+  return { accepted: run.press("light", 1.05), run };
+}
+
 test("the same seed and inputs play the same fight", () => {
   const [one, two] = [1, 2].map(
     () => perform(createRun({ seed: 9 }), { pick: "reads", accuracy: 0.8 }).events,
   );
   assert.deepEqual(one, two);
+});
+
+test("a press handed over late is judged by when it was made", () => {
+  assert.equal(handedLate().accepted, false, "without the wait the note is already gone");
+  const waited = handedLate({ lag: 0.34 });
+  assert.equal(waited.accepted, true);
+  assert.equal(of(waited.run, "miss").filter(({ actor }) => actor === "tank").length, 0);
+  assert.equal(of(waited.run, "armed").at(-1).grade, "perfect");
+  const absent = createRun({ lag: 0.34 });
+  absent.press("light", 0);
+  absent.advance(1.7);
+  assert.equal(of(absent, "miss").filter(({ actor }) => actor === "tank").length, 1);
 });
 
 test("the combos are the ones on the card", () => {

@@ -38,6 +38,8 @@ const BAND: Array<Partner> = ["archer", "healer"];
 const TIERS = [0, 1, 2, 3] as const;
 
 export interface RunOptions {
+  /** Beats a passed note waits before it counts as missed, for a press made in time but delivered late. */
+  lag?: number;
   kit?: KitId;
   boss?: BossId;
   bpm?: number;
@@ -127,6 +129,7 @@ export function createRun({
   form = 24,
   lesson = false,
   practice = lesson,
+  lag = 0,
   rules = RULES,
   sets = WEAPON_SETS,
   parts = PARTS,
@@ -213,7 +216,7 @@ export function createRun({
     if (final) {
       schedule(end - rules.windup, () => say("tank", "boss", { type: "gather", lands: end }));
       addBar(phrase, 4);
-      schedule(end + windows.late + 3 * EPS, conclude);
+      schedule(end + windows.late + lag + 3 * EPS, conclude);
     }
   }
 
@@ -267,7 +270,7 @@ export function createRun({
       write(bar, [{ step: 0, key: "heavy", accent: 1, voice: kit === "mace" ? "ko" : "heavy" }]);
     } else {
       // Nobody chose by the end of the window: the 1 is gone and the bar is the last combo.
-      schedule(start + windows.late + EPS, () => {
+      schedule(start + windows.late + lag + EPS, () => {
         if (bars.includes(bar) && !bar.chosen) {
           choose(bar, last, "default");
         }
@@ -434,7 +437,7 @@ export function createRun({
       if (bar.combo === "solo") {
         note.move = "solo";
       }
-      schedule(note.beat + windows.late + EPS, () => {
+      schedule(note.beat + windows.late + lag + EPS, () => {
         if (note.state === "upcoming" && bars.includes(bar)) {
           pass(bar, note);
         }
@@ -453,7 +456,9 @@ export function createRun({
 
   /** Whether Heavy would open the solo on the next 1 still to be decided. */
   function opensNext() {
-    const next = bars.find((bar) => !bar.chosen && bar.index * BAR >= now - rules.windows.late);
+    const next = bars.find(
+      (bar) => !bar.chosen && bar.index * BAR >= now - rules.windows.late - lag,
+    );
     return !next || soloReady(next);
   }
 
