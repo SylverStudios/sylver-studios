@@ -536,7 +536,7 @@ const richAt = (era, mechanics) => ({
 });
 
 test("a finger sells a grift while another collapses", { timeout: 90_000 }, async () => {
-  const save = richAt("first-term", { heat: { news: 900 }, grift: { running: { straws: 14 } } });
+  const save = richAt("first-term", { heat: { news: 900 }, grift: { running: { straws: 1 } } });
   save.state.lifetimeEarned = 5e12;
   const { page, errors, context } = await openStill({ width: 390, height: 760 }, save, {
     hasTouch: true,
@@ -545,11 +545,12 @@ test("a finger sells a grift while another collapses", { timeout: 90_000 }, asyn
   await play(page, 0.5);
   await page.touchscreen.tap(355, 70);
   await play(page, 0.5);
+  const { cash } = await savedState(page);
   await page.touchscreen.tap(214, 152);
   const sold = await savedState(page);
   assert.equal(Object.keys(sold.mechanics.grift.running).length, 2, "it is on sale");
-  assert.ok(sold.cash < 6e12, "and it cost something");
-  await play(page, 3);
+  assert.ok(sold.cash < cash, "and it cost something");
+  await play(page, 18);
   const over = await savedState(page);
   assert.equal(over.mechanics.grift.collapses, 1, "the straws are over");
   assert.ok(over.mechanics.heat.heat > 0, "it left Heat behind");
