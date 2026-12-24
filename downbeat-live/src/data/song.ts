@@ -1,81 +1,97 @@
-import type { BossId, Form, Player } from "../contract.ts";
+import type { BarType, BossId, Form, Partner } from "../contract.ts";
 
-/** What happens on the 1 after a phrase: an open crash, a crash under the ward, or a rest. */
-export type Ending = "crash" | "ward" | "rest";
-export interface Plan {
-  light: Player;
-  ending: Ending;
+/** What happens on the 1 after a phrase. */
+export interface Ending {
+  /** Pips of the crash; 0 is a rest. */
+  size: number;
+  /** The healer's dome is up for the last two bars and stops it. */
+  dome: boolean;
+}
+export interface Plan extends Ending {
+  /** Each teammate's four bars. */
+  types: Record<Partner, Array<BarType>>;
 }
 
 /**
- * Endings to choose from. The first is always open, so the block is learned early. In a full song three of
- * the first four are open: that many end a tank who never guards, before the boss can run out of health.
+ * One word per phrase that has an ending: the pips of its crash, "d" for a dome, "0" for a rest. The first
+ * crash is small so the stacks are learned early. The first three always land, so a tank who never defends
+ * falls before the boss can run out of health.
  */
 const ENDINGS: Record<BossId, Record<Form, Array<string>>> = {
   gate: {
     24: [
-      "crash ward crash crash ward",
-      "crash ward crash crash crash",
-      "crash ward crash crash rest",
-      "crash crash crash ward crash",
-      "crash crash crash ward ward",
-      "crash crash crash ward rest",
-      "crash rest crash crash ward",
-      "crash crash crash rest ward",
+      "1 2 2 d3 2",
+      "1 2 3 2 d3",
+      "1 3 2 d2 3",
+      "1 2 2 0 3",
+      "1 2 3 d2 2",
+      "1 2 2 3 d2",
+      "1 3 2 0 2",
+      "1 2 3 d3 2",
     ],
-    12: ["crash crash", "crash crash", "crash crash", "crash ward", "ward crash"],
+    12: ["2 3", "3 2", "2 3", "3 3"],
   },
   moth: {
     24: [
-      "crash rest crash crash ward",
-      "crash rest crash crash crash",
-      "crash ward crash crash rest",
-      "crash ward crash crash crash",
-      "crash crash crash rest ward",
-      "crash crash crash rest crash",
-      "crash crash crash ward rest",
-      "crash crash crash ward crash",
+      "1 3 2 d2 3",
+      "1 2 2 0 3",
+      "1 2 3 d3 2",
+      "1 3 2 2 d3",
+      "1 2 2 d3 3",
+      "1 2 3 0 2",
+      "1 3 2 3 d2",
+      "1 2 2 d2 3",
     ],
-    12: ["crash crash", "crash crash", "crash crash", "crash ward", "ward crash"],
+    12: ["2 3", "3 2", "2 3", "3 3"],
   },
 };
-const isEnding = (word: string): word is Ending => ["crash", "ward", "rest"].includes(word);
 
-/** One phrase each: the last is always the tank's, so the light alternates back from there. */
-export function lights(phrases: number): Array<Player> {
-  const partners: Array<Player> = ["archer", "healer"];
-  let turn = 0;
-  return Array.from({ length: phrases }, (_, i) =>
-    (phrases - 1 - i) % 2 ? partners[turn++ % 2] : "tank",
+/** Which bars the archer supports, by phrase. */
+const SUPPORT = [[1], [2], [0, 2], [1, 3], [2], [1, 2]];
+
+const parse = (word: string): Ending => ({
+  size: Number(word.replace("d", "")),
+  dome: word.startsWith("d"),
+});
+
+function types({ dome }: Ending, phrase: number, last: boolean): Plan["types"] {
+  const supported = SUPPORT[phrase % SUPPORT.length];
+  const archer = [0, 1, 2, 3].map((bar): BarType =>
+    last && bar === 3 ? "solo" : supported.includes(bar) ? "support" : "offence",
   );
+  const healer = [0, 1, 2, 3].map((bar): BarType => {
+    if (last && bar === 3) {
+      return "solo";
+    }
+    // The bar after a crash is where the healer mends.
+    return dome && bar >= 2 ? "support" : bar === 0 && phrase > 0 ? "heal" : "offence";
+  });
+  return { archer, healer };
 }
 
 export interface SongPick {
   boss: BossId;
   form: Form;
   roll: number;
-  /** Only songs where the player's first light is under the ward, so a first fill is safe. */
-  welcome: boolean;
 }
 
-/** The last ending is the song's last 1, where the boss falls or the party does. */
-export function planSong({ boss, form, roll, welcome }: SongPick): Array<Plan> {
-  const order = lights(ENDINGS[boss][form][0].split(" ").length + 1);
-  const first = order.indexOf("tank");
-  const songs = ENDINGS[boss][form]
-    .map((song) => song.split(" ").filter(isEnding))
-    .filter((endings) => !welcome || endings[first] === "ward");
-  const endings = songs[Math.floor(roll * songs.length)];
-  return order.map((light, i) => ({ light, ending: endings[i] ?? "crash" }));
+/** The last phrase ends on the song's last 1, where the boss falls or the party does. */
+export function planSong({ boss, form, roll }: SongPick): Array<Plan> {
+  const songs = ENDINGS[boss][form];
+  const endings = songs[Math.floor(roll * songs.length)].split(" ").map(parse);
+  return [...endings, { size: 0, dome: false }].map((ending, i) => ({
+    ...ending,
+    types: types(ending, i, i === endings.length),
+  }));
 }
+
+const plan = (word: string, phrase: number): Plan => ({
+  ...parse(word),
+  types: types(parse(word), phrase, false),
+});
 
 /** Practice walks through every case in turn, for ever. */
-export const DRILL: Array<Plan> = [
-  { light: "archer", ending: "crash" },
-  { light: "tank", ending: "ward" },
-  { light: "healer", ending: "crash" },
-  { light: "tank", ending: "crash" },
-];
+export const DRILL: Array<Plan> = ["1", "2", "d2", "3"].map(plan);
 
 /** The first minute: the same phrase again and again, so the next crash is never far away. */
-export const LESSON: Array<Plan> = [{ light: "tank", ending: "crash" }];
+export const LESSON: Array<Plan> = [plan("1", 0)];

@@ -1,19 +1,18 @@
 import type {
   Actor,
+  BarType,
   BarView,
   BossId,
   ChartNote,
+  ComboId,
   CoreEvent,
   CrashView,
-  Density,
   Form,
-  Groove,
   Key,
-  KitCharts,
   KitId,
-  Mode,
   Move,
   NoteView,
+  Opening,
   PartCharts,
   Partner,
   PhraseView,
@@ -22,7 +21,9 @@ import type {
   Target,
   View,
 } from "./contract.ts";
-import { CHARTS, FORMS, LANDING, PART_FILLS, PARTS } from "./percussion/charts.js";
+import { FORMS, LANDING, PART_FILLS, PARTS } from "./percussion/charts.js";
+import { barOf, MODE_OF, OPENINGS, WEAPON_SETS } from "./data/combos.ts";
+import type { WeaponSet } from "./data/combos.ts";
 import type { Rules } from "./data/rules.ts";
 import { RULES } from "./data/rules.ts";
 import type { Plan } from "./data/song.ts";
@@ -32,7 +33,8 @@ export const BAR = 4;
 const PHRASE = 16;
 const EPS = 1e-9;
 const NEXT_BARS = 3;
-const BOTH: Array<Key> = ["q", "w"];
+/** The partners' parts are written at one density. */
+const DENSITY = 2;
 const BAND: Array<Partner> = ["archer", "healer"];
 const TIERS = [0, 1, 2, 3] as const;
 
@@ -41,47 +43,39 @@ export interface RunOptions {
   boss?: BossId;
   bpm?: number;
   seed?: number;
-  density?: Density;
   form?: Form;
   practice?: boolean;
-  /** Practice for the first minute: every phrase ends in an open crash and nobody fills. */
+  /** Practice for the first minute: every phrase ends in a small crash. */
   lesson?: boolean;
-  /** The player has never played a fill, so their first light comes under the ward. */
-  welcome?: boolean;
   rules?: Rules;
-  charts?: Record<KitId, KitCharts>;
+  sets?: Record<KitId, WeaponSet>;
   parts?: Record<KitId, PartCharts>;
 }
 
 interface Note extends NoteView {
-  /** Beat it was pressed, for telling a flam from two presses. */
-  pressed: number;
   /** Its share of the bar at force 1. */
   worth: number;
-  /** The groove a lead replaced, in case it turns into a fill. */
-  came: Groove;
 }
 interface Bar {
   index: number;
   phrase: Phrase;
   step4: number;
-  mode: Mode;
+  combo: ComboId;
+  chosen: boolean;
   notes: Array<Note>;
   parts: Record<Partner, Array<Note>>;
+  types: Record<Partner, BarType>;
+  /** Guarded strikes landed, for the stack. */
+  bangs: number;
 }
 interface Phrase {
   index: number;
   role: Role;
-  light: Player;
   start: number;
   end: number;
   crash: CrashView | null;
   ward: { from: number; until: number; up: boolean } | null;
-  offer: { beat: number; kind: "fill" | "solo" } | null;
-  fill: PhraseView["fill"];
-  /** What the fill has hit so far, at force 1. */
-  charge: number;
-  tally: Record<Player, { due: number; hit: number }>;
+  types: Plan["types"];
 }
 
 /** An event before the run stamps its place in the order. */
@@ -91,8 +85,10 @@ type Body<E> = E extends unknown ? Omit<E, "seq" | "beat" | "bar" | "actor" | "t
 export interface Run {
   /** Play time forward to a beat. Earlier beats are ignored. */
   advance(beat: number): void;
-  /** Judge a pad at a beat. False when it closed the pad instead of playing a note. */
+  /** Judge an input going down. False when nothing was played. */
   press(key: Key, beat: number): boolean;
+  /** An input coming up. Only guard cares. */
+  release(key: Key, beat: number): void;
   view(): View;
   events: ReadonlyArray<CoreEvent>;
 }
@@ -109,8 +105,6 @@ function chance(...parts: Array<number>) {
   return (h >>> 0) / 4_294_967_296;
 }
 
-const share = ({ due, hit }: { due: number; hit: number }) => (due ? hit / due : 1);
-
 function slice(notes: Array<ChartNote>, bar: number) {
   const from = bar * BAR;
   return notes.flatMap((note) =>
@@ -120,61 +114,61 @@ function slice(notes: Array<ChartNote>, bar: number) {
 
 const placeOf = ({ id, step, key, voice, move }: Note) => ({ note: id, step, key, voice, move });
 
-function viewNote({ pressed: _, worth: __, came: ___, ...note }: Note): NoteView {
+function viewNote({ worth: _, ...note }: Note): NoteView {
   return note;
 }
 
 const barAt = (beat: number) => Math.max(0, Math.floor((beat + EPS) / BAR));
-
-const without = (some: Array<ChartNote>, others: Array<ChartNote>) =>
-  some.filter(({ step, key }) => !others.some((o) => o.step === step && o.key === key));
 
 export function createRun({
   kit = "shield",
   boss = "gate",
   bpm = 80,
   seed = 42,
-  density = 2,
   form = 24,
   lesson = false,
   practice = lesson,
-  welcome = false,
   rules = RULES,
-  charts = CHARTS,
+  sets = WEAPON_SETS,
   parts = PARTS,
 }: RunOptions = {}): Run {
   const { windows, flow: feel } = rules;
-  const beatMs = 60_000 / bpm;
+  const set = sets[kit];
   const plan: Array<Plan> = lesson
     ? LESSON
     : practice
       ? DRILL
-      : planSong({ boss, form, roll: chance(seed, 1), welcome });
+      : planSong({ boss, form, roll: chance(seed, 1) });
   const maxBoss = rules.bossHp[boss][form];
   const events: Array<CoreEvent> = [];
   const queue: Array<{ at: number; action: () => void }> = [];
   const phrases: Array<Phrase> = [];
   const bars: Array<Bar> = [];
-  const closed: Record<Key, number | null> = { q: null, w: null };
+  const closed: Record<Key, number | null> = { guard: null, light: null, heavy: null };
   let now = -rules.countIn;
   let phase: "playing" | "won" | "lost" = "playing";
   let hp = rules.hp;
   let bossHp = maxBoss;
   let reeling = false;
-  let groove: Groove = "attack";
-  let announced: Groove = "attack";
+  let held = false;
+  let last: ComboId = "offence";
+  /** The bar each stack lasts until, oldest first. */
+  let stacks: Array<number> = [];
+  let charge = 0;
+  let playing: { from: number; until: number } | null = null;
   let hits = 0;
   let misses = 0;
   let noteId = 0;
   let level = 0;
   let tier: View["flow"]["tier"] = 0;
   let streak = 0;
-  let solo: View["flow"]["solo"] = "none";
-  /** The note that first led a 1. In the lesson only the 1s are written until there is one. */
-  let leader: number | null = null;
 
   function emit(event: Loose<CoreEvent>) {
     events.push({ ...event, seq: events.length, beat: now });
+  }
+
+  function say(actor: Actor, target: Target, event: Body<CoreEvent>) {
+    emit({ ...event, bar: barAt(now), actor, target });
   }
 
   function schedule(at: number, action: () => void) {
@@ -189,25 +183,21 @@ export function createRun({
 
   function addPhrase(index: number) {
     const start = phrases.at(-1)?.end ?? 0;
-    const { light, ending } = plan[practice ? phrases.length % plan.length : index];
-    const last = !practice && index === plan.length - 1;
+    const { size, dome, types } = plan[practice ? phrases.length % plan.length : index];
+    const final = !practice && index === plan.length - 1;
     const end = start + PHRASE;
     const crash: CrashView | null =
-      ending === "rest" || last
+      size === 0 || final
         ? null
-        : { from: end - rules.windup, beat: end, progress: 0, state: "waiting" };
+        : { from: end - rules.windup, beat: end, progress: 0, state: "waiting", size, dome };
     const phrase: Phrase = {
       index,
       role: practice ? "build" : FORMS[form][index].name,
-      light,
       start,
       end,
       crash,
-      ward: ending === "ward" ? { from: end - 2 * BAR, until: end, up: false } : null,
-      offer: lesson ? null : { beat: end - BAR, kind: "fill" },
-      fill: null,
-      charge: 0,
-      tally: { tank: { due: 0, hit: 0 }, archer: { due: 0, hit: 0 }, healer: { due: 0, hit: 0 } },
+      ward: crash && dome ? { from: end - 2 * BAR, until: end, up: false } : null,
+      types,
     };
     phrases.push(phrase);
     for (let step4 = 0; step4 < 4; step4++) {
@@ -217,19 +207,15 @@ export function createRun({
       schedule(crash.from, () => {
         if (phrases.includes(phrase) && phrase.crash) {
           crash.state = "winding";
-          say("boss", "party", { type: "windup", lands: end });
+          say("boss", "party", { type: "windup", lands: end, size });
         }
       });
     }
-    if (last) {
+    if (final) {
       schedule(end - rules.windup, () => say("tank", "boss", { type: "gather", lands: end }));
       addBar(phrase, 4);
       schedule(end + windows.late + 3 * EPS, conclude);
     }
-  }
-
-  function say(actor: Actor, target: Target, event: Body<CoreEvent>) {
-    emit({ ...event, bar: barAt(now), actor, target });
   }
 
   function raise(phrase: Phrase) {
@@ -242,13 +228,20 @@ export function createRun({
 
   function addBar(phrase: Phrase, step4: number) {
     const start = phrase.start + step4 * BAR;
+    const closing = step4 === 4;
     const bar: Bar = {
       index: start / BAR,
       phrase,
       step4,
-      mode: groove,
+      combo: last,
+      chosen: closing,
       notes: [],
       parts: { archer: [], healer: [] },
+      types: {
+        archer: closing ? "solo" : phrase.types.archer[step4],
+        healer: closing ? "solo" : phrase.types.healer[step4],
+      },
+      bangs: 0,
     };
     bars.push(bar);
     // Everything that belongs to this 1 happens in one fixed order, before any note on it.
@@ -262,72 +255,68 @@ export function createRun({
       if (phrase.ward && step4 < 4 && start >= phrase.ward.from - EPS) {
         raise(phrase);
       }
-      say("tank", "party", { type: "bar", mode: bar.mode, groove });
-      if (step4 === 3 && phrase.light !== "tank") {
-        startFill(phrase, phrase.light, "fill");
+      fade(bar);
+      if (playing && start >= playing.until - EPS) {
+        playing = null;
       }
+      say("tank", "party", { type: "bar", combo: bar.combo, chosen: bar.chosen });
     });
-    chart(bar);
+    if (closing) {
+      write(bar, [
+        { step: 0, key: "heavy", accent: 1, voice: kit === "mace" ? "ko" : "heavy" },
+      ]);
+    } else {
+      // Nobody chose by the end of the window: the 1 is gone and the bar is the last combo.
+      schedule(start + windows.late + EPS, () => {
+        if (bars.includes(bar) && !bar.chosen) {
+          choose(bar, last, "default");
+        }
+      });
+      if (playing && start < playing.until - EPS) {
+        continueSolo(bar);
+      }
+    }
     for (const actor of BAND) {
       bar.parts[actor] = partNotes(bar, actor);
     }
   }
 
-  /** The 1 between two phrases: the fill lands, the crash lands, the next phrase opens. */
+  /** The 1 between two phrases: the crash lands and the next phrase opens. */
   function turnPhrase(phrase: Phrase, done: Phrase | undefined) {
     if (done) {
-      pay(done);
       if (done === phrase) {
         say("tank", "boss", { type: "finish" });
         return;
       }
       if (done.crash) {
-        land(done, done.crash);
+        land(done.crash, done.ward);
       } else {
         rest();
       }
     }
-    const { index, role, light, crash } = phrase;
-    if (role === "return" && tier === 3) {
-      solo = "earned";
-      const beat = phrase.start + 2 * BAR;
-      phrase.offer = { beat, kind: "solo" };
-      schedule(beat + windows.late, () => {
-        if (!phrase.fill) {
-          phrase.offer = { beat: beat + BAR, kind: "fill" };
-        }
-      });
-      phrase.ward = { from: phrase.start + BAR, until: phrase.end, up: false };
-      say("tank", "party", { type: "solo", state: "earned" });
-    }
-    say(light, "party", { type: "phrase", index, role, light, crash: Boolean(crash) });
+    const { index, role, crash } = phrase;
+    say("boss", "party", { type: "phrase", index, role, crash: crash?.size ?? 0 });
   }
 
-  function pay({ fill, charge, tally }: Phrase) {
-    if (!fill) {
-      return;
-    }
-    const held = (["tank", ...BAND] as const).filter(
-      (player) => player !== fill.actor && share(tally[player]) >= rules.hold - EPS,
-    );
-    const damage = charge * held.length * rules.payoff[fill.kind];
-    say(fill.actor, "boss", { type: "payoff", kind: fill.kind, damage, held });
-    strike(damage);
-    if (fill.kind === "solo") {
-      solo = "none";
-    }
-  }
-
-  function land(done: Phrase, crash: CrashView) {
-    const warded = Boolean(done.ward?.up);
+  function land(crash: CrashView, ward: Phrase["ward"]) {
     crash.state = "landed";
-    say("boss", "party", { type: "crash", warded });
+    const warded = Boolean(ward?.up);
+    say("boss", "party", { type: "crash", size: crash.size, warded });
     if (warded) {
       block(crash, "healer");
-    } else if (done.fill?.actor === "tank") {
-      impact(crash, "filling");
+    } else if (playing && crash.beat > playing.from + EPS && crash.beat <= playing.until + EPS) {
+      impact(crash, crash.size, "solo");
     } else {
-      schedule(crash.beat + windows.late + 2 * EPS, () => impact(crash, "missed"));
+      const spent = Math.min(stacks.length, crash.size);
+      if (spent) {
+        stacks = stacks.slice(spent);
+        say("tank", "party", { type: "stack", now: stacks.length, delta: -spent, why: "spent" });
+      }
+      if (spent === crash.size) {
+        block(crash, "tank");
+      } else {
+        impact(crash, crash.size - spent, "short");
+      }
     }
     schedule(crash.beat + 1, rest);
   }
@@ -342,20 +331,15 @@ export function createRun({
   }
 
   function block(crash: CrashView, actor: "tank" | "healer") {
-    if (crash.state === "landed") {
-      crash.state = "blocked";
-      say(actor, "boss", { type: "block" });
-    }
+    crash.state = "blocked";
+    say(actor, "boss", { type: "block" });
   }
 
-  function impact(crash: CrashView, why: "sword" | "missed" | "filling") {
-    if (crash.state !== "landed") {
-      return;
-    }
+  function impact(crash: CrashView, pips: number, why: "short" | "solo") {
     crash.state = "hit";
-    const damage = Math.min(hp, lesson ? rules.lessonCrash : rules.crash[form]);
+    const damage = Math.min(hp, lesson ? rules.lessonCrash : pips * rules.pip);
     hp = practice ? Math.max(rules.mend, hp - damage) : hp - damage;
-    say("boss", "party", { type: "impact", damage, why });
+    say("boss", "party", { type: "impact", damage, pips, why });
     if (hp <= 0) {
       phase = "lost";
       say("boss", "party", { type: "lost", why: "fell" });
@@ -407,126 +391,98 @@ export function createRun({
     }
   }
 
-  /* -------------------------------- charts -------------------------------- */
+  /* -------------------------------- stacks -------------------------------- */
 
-  /** By bar of the phrase: what either groove plays after the 1, and what only one of them plays. */
-  const grooves = [0, 1, 2, 3].map((step4) => {
-    const [attack, guard] = (["attack", "guard"] as const).map((mode) =>
-      slice(charts[kit][mode][density].notes, step4).filter(({ step }) => step > 0),
-    );
-    return {
-      all: [...attack, ...guard],
-      split: [...without(attack, guard), ...without(guard, attack)],
-    };
-  });
-
-  /** Is this bar still waiting for a hand on its 1? */
-  const undecided = ({ step4, notes: [one] }: Bar) =>
-    step4 < 4 &&
-    !(lesson && leader === null) &&
-    one?.step === 0 &&
-    one.keys.length === 2 &&
-    one.state === "upcoming";
-
-  /** Did the choice on this bar's 1 take away a note that was drawn here? */
-  const vanished = (bar: Bar, key: Key, beat: number) =>
-    bar.step4 < 4 &&
-    !undecided(bar) &&
-    grooves[bar.step4].all.some(
-      (note) =>
-        note.key === key &&
-        Math.abs(bar.index * BAR + note.step - beat) <= windows.early + EPS &&
-        !bar.notes.some((kept) => kept.step === note.step && kept.key === key),
-    );
-
-  function tankChart({ phrase, step4, mode }: Bar): Array<ChartNote> {
-    if (step4 === 4) {
-      return LANDING[kit].tank;
-    }
-    if (mode === "fill" || mode === "solo") {
-      const from = phrase.fill ? (phrase.fill.from - phrase.start) / BAR : step4;
-      return slice(charts[kit][mode][density].notes, step4 - from);
-    }
-    const notes = slice(charts[kit][mode][density].notes, step4);
-    return lesson && leader === null ? notes.filter(({ step }) => step === 0) : notes;
+  function addStack(bar: Bar) {
+    const until = bar.index + rules.stacks.bars;
+    const full = stacks.length >= rules.stacks.max;
+    stacks = [...stacks.slice(full ? 1 : 0), until];
+    say("tank", "tank", { type: "stack", now: stacks.length, delta: full ? 0 : 1, why: "earned" });
   }
 
-  function makeNote(bar: Bar, written: ChartNote, actor: Player): Note {
+  function fade({ index }: Bar) {
+    const kept = stacks.filter((until) => until > index);
+    const delta = kept.length - stacks.length;
+    if (delta) {
+      stacks = kept;
+      say("tank", "tank", { type: "stack", now: stacks.length, delta, why: "faded" });
+    }
+  }
+
+  /* -------------------------------- combos -------------------------------- */
+
+  function makeNote(bar: Bar, written: ChartNote, actor: Player, worth: number): Note {
     return {
       ...written,
       id: noteId++,
       actor,
       bar: bar.index,
       beat: bar.index * BAR + written.step,
-      keys: [written.key],
       state: "upcoming",
       move: "strike",
       grade: null,
       offset: null,
-      pressed: -Infinity,
-      worth: 0,
-      came: groove,
+      worth,
     };
   }
 
-  /** Write the tank's notes for the bar's mode, keeping any that are already on the lane. */
-  function chart(bar: Bar) {
-    const written = tankChart(bar);
+  function write(bar: Bar, written: Array<ChartNote>) {
     const worth = rules.bar.tank / Math.max(1, written.length);
-    const stroke: Move = bar.mode === "fill" || bar.mode === "solo" ? bar.mode : "strike";
-    const alone = written.filter(({ step }) => step === 0).length === 1;
     bar.notes = written.map((entry) => {
-      const kept = bar.notes.find(
-        ({ step, key, state }) =>
-          step === entry.step &&
-          (key === entry.key || (step === 0 && (alone || state === "upcoming"))),
-      );
-      const note = kept ?? makeNote(bar, entry, "tank");
-      note.worth = worth;
-      if (note.state === "upcoming") {
-        const open = entry.step === 0 && stroke === "strike" && bar.step4 < 4;
-        const { key } = entry;
-        Object.assign(note, entry, { keys: open ? BOTH : [key], move: open ? "lead" : stroke });
+      const note = makeNote(bar, entry, "tank", worth);
+      if (bar.combo === "solo") {
+        note.move = "solo";
       }
-      if (!kept) {
-        schedule(note.beat + windows.late + EPS, () => {
-          if (note.state === "upcoming" && bars.includes(bar) && bar.notes.includes(note)) {
-            pass(bar, note);
-          }
-        });
-      }
+      schedule(note.beat + windows.late + EPS, () => {
+        if (note.state === "upcoming" && bars.includes(bar)) {
+          pass(bar, note);
+        }
+      });
       return note;
     });
   }
 
-  /** Every bar that has not been played yet follows the groove. */
-  function follow(from: Bar) {
-    for (const bar of bars) {
-      const { fill } = bar.phrase;
-      const beat = bar.index * BAR;
-      if (bar.index < from.index) {
-        continue;
-      }
-      const inFill = fill?.actor === "tank" && beat >= fill.from - EPS && beat < fill.until - EPS;
-      bar.mode = inFill ? fill.kind : groove;
-      if (bar.step4 < 4) {
-        chart(bar);
+  function continueSolo(bar: Bar) {
+    bar.combo = "solo";
+    bar.chosen = true;
+    write(bar, barOf(set.solo, (bar.index * BAR - playing!.from) / BAR));
+  }
+
+  const soloReady = (bar: Bar) => charge >= rules.soloNeed && bars[bar.index + 1]?.step4 < 4;
+
+  function choose(bar: Bar, combo: ComboId, by: "press" | "default") {
+    bar.combo = combo;
+    bar.chosen = true;
+    if (combo === "solo") {
+      const from = bar.index * BAR;
+      playing = { from, until: from + set.solo.bars * BAR };
+      charge = 0;
+    } else {
+      last = combo;
+    }
+    write(bar, barOf(set[combo], 0));
+    emit({ type: "combo", bar: bar.index, actor: "tank", target: "tank", combo, by });
+    if (combo === "solo") {
+      continueSolo(bars[bar.index + 1]);
+    }
+    for (const later of bars) {
+      if (!later.chosen) {
+        later.combo = last;
       }
     }
   }
 
   function partNotes(bar: Bar, actor: Partner) {
-    const { phrase, step4 } = bar;
+    const { step4 } = bar;
     const written =
       step4 === 4
         ? LANDING[actor]
-        : step4 === 3 && phrase.light === actor
-          ? PART_FILLS[kit][actor][density].notes
-          : slice(parts[kit][actor][density].notes, step4);
+        : bar.types[actor] === "solo"
+          ? PART_FILLS[kit][actor][DENSITY].notes
+          : slice(parts[kit][actor][DENSITY].notes, step4);
     const worth = rules.bar.partner / Math.max(1, written.length);
     return written.map((entry) => {
-      const note = makeNote(bar, entry, actor);
-      note.worth = worth;
+      const note = makeNote(bar, entry, actor, worth);
       const roll = chance(seed, actor === "archer" ? 2 : 3, note.beat * 4);
       note.plan = roll < rules.partners[actor] || step4 === 4 ? "hit" : "miss";
       schedule(note.beat, () => {
@@ -564,10 +520,9 @@ export function createRun({
     }
   }
 
-  function pass({ phrase, index }: Bar, note: Note) {
+  function pass({ index }: Bar, note: Note) {
     const { actor } = note;
     note.state = "miss";
-    phrase.tally[actor].due++;
     emit({ type: "miss", bar: index, actor, target: "boss", ...placeOf(note) });
     if (actor === "tank") {
       misses++;
@@ -576,24 +531,22 @@ export function createRun({
     sway(-(actor === "tank" ? feel.miss : feel.hole));
   }
 
+  /** How hard the tank's combo hits, with the archer behind it or not. */
+  function force(bar: Bar) {
+    const boosted = bar.types.archer === "support" && bar.combo !== "defence";
+    const base = bar.step4 === 4 ? rules.force.solo : rules.force[bar.combo];
+    return { boosted, value: base * (boosted ? rules.support : 1) };
+  }
+
   function play(bar: Bar, note: Note) {
-    const { actor, worth, move } = note;
-    const { phrase } = bar;
-    const { fill } = phrase;
+    const { actor, worth } = note;
     note.state = "hit";
-    phrase.tally[actor].due++;
-    phrase.tally[actor].hit++;
-    const beat = bar.index * BAR;
-    const filling = fill?.actor === actor && beat >= fill.from - EPS && beat < fill.until - EPS;
-    if (filling) {
-      phrase.charge += worth;
-    }
-    const force = filling ? rules.force[fill.kind] : actor === "tank" ? rules.force[bar.mode] : 1;
-    const damage = worth * force;
-    if (actor === "tank") {
+    const tank = actor === "tank";
+    const { boosted, value } = tank ? force(bar) : { boosted: false, value: 1 };
+    const damage = worth * value;
+    if (tank) {
       hits++;
       streak++;
-      announce();
     }
     emit({
       type: "hit",
@@ -604,46 +557,41 @@ export function createRun({
       grade: note.grade ?? "good",
       offset: note.offset ?? 0,
       damage,
+      mode: MODE_OF[bar.combo],
+      boosted,
     });
-    sway(actor === "tank" ? (note.grade === "perfect" ? feel.perfect : feel.good) : feel.partner);
+    sway(tank ? (note.grade === "perfect" ? feel.perfect : feel.good) : feel.partner);
     strike(damage);
-    const crash = phrases[phrases.indexOf(phrase) - 1]?.crash;
-    if (move === "lead" && crash?.beat === note.beat) {
-      if (note.key === "w") {
-        block(crash, "tank");
-      } else {
-        impact(crash, "sword");
+    if (!tank || bar.step4 === 4) {
+      return;
+    }
+    if (note.guarded && ++bar.bangs === rules.bangs) {
+      addStack(bar);
+    }
+    if (bar.notes.every(({ state }) => state === "hit")) {
+      clean(bar);
+    }
+  }
+
+  function clean(bar: Bar) {
+    const damage = rules.bar.tank * force(bar).value * rules.clean;
+    say("tank", "boss", { type: "clean", combo: bar.combo, damage });
+    strike(damage);
+    if (bar.combo !== "solo" && charge < rules.soloNeed) {
+      charge++;
+      if (charge === rules.soloNeed) {
+        say("tank", "tank", { type: "solo", state: "ready" });
       }
     }
   }
 
-  function announce() {
-    if (groove !== announced) {
-      announced = groove;
-      say("tank", "tank", { type: "groove", groove });
-    }
-  }
-
-  function startFill(phrase: Phrase, actor: Player, kind: "fill" | "solo") {
-    const from = phrase.offer?.beat ?? now;
-    phrase.fill = { actor, kind, from, until: phrase.end };
-    phrase.offer = null;
-    if (kind === "solo") {
-      solo = "playing";
-    }
-    emit({ type: "fill", bar: barAt(from), actor, target: "boss", kind, until: phrase.end });
-  }
-
-  function lock(note: Note, { key, move, at }: { key: Key; move: Move; at: number }) {
+  function lock(note: Note, at: number, mode: ComboId) {
     const offset = at - note.beat;
-    const early = -offset * beatMs;
+    const early = (-offset * 60_000) / bpm;
     const lands = Math.max(now, note.beat);
     Object.assign(note, {
       state: "locked",
-      key,
-      move,
       offset,
-      pressed: at,
       grade: Math.abs(offset) <= windows.perfect + EPS ? "perfect" : "good",
     });
     emit({
@@ -656,63 +604,16 @@ export function createRun({
       offset,
       sounds: early > 0 && early <= rules.snapMs ? lands : now,
       lands,
+      mode: MODE_OF[mode],
     });
     return lands;
   }
 
-  /** Both pads on a 1 that asks for one: nobody chose, so the groove and the crash go on as they were. */
-  function refuse(bar: Bar, first: Note) {
-    groove = first.came;
-    first.move = "strike";
-    if (leader === first.id) {
-      leader = null;
+  function hold(value: boolean) {
+    if (held !== value) {
+      held = value;
+      say("tank", "tank", { type: "guard", held });
     }
-    follow(bar);
-    say("tank", "tank", { type: "choice", note: first.id });
-    if (first.state === "hit") {
-      announce();
-      const done = phrases[phrases.indexOf(bar.phrase) - 1];
-      if (done?.crash?.beat === first.beat && done.crash.state === "blocked" && !done.ward?.up) {
-        done.crash.state = "landed";
-        impact(done.crash, "missed");
-      }
-    }
-  }
-
-  /** The second pad of a flam on a 1 turns the lead into a fill, if one is offered. */
-  function flam(key: Key, at: number) {
-    const bar = bars.find(({ index }) => Math.abs(index * BAR - at) < 1);
-    const first = bar?.notes[0];
-    if (
-      !bar ||
-      !first ||
-      first.move !== "lead" ||
-      first.key === key ||
-      (first.state !== "locked" && first.state !== "hit") ||
-      Math.abs(at - first.pressed) * beatMs > rules.flamMs + EPS
-    ) {
-      return false;
-    }
-    const { phrase } = bar;
-    const { offer } = phrase;
-    if (offer?.beat !== bar.index * BAR || phrase.light !== "tank" || phrase.fill) {
-      refuse(bar, first);
-      return true;
-    }
-    groove = first.came;
-    startFill(phrase, "tank", offer.kind);
-    first.move = offer.kind;
-    follow(bar);
-    if (first.state === "hit") {
-      phrase.charge += first.worth;
-      announce();
-    }
-    const second = bar.notes.find((note) => note.step === 0 && note.key === key);
-    if (second) {
-      const lands = lock(second, { key, move: offer.kind, at });
-      schedule(lands, () => play(bar, second));
-    }
-    return true;
   }
 
   function advance(to: number) {
@@ -732,59 +633,67 @@ export function createRun({
     }
   }
 
+  const near = (offset: number) => offset >= -windows.early - EPS && offset < windows.late - EPS;
+
   function press(key: Key, beat: number) {
     advance(beat);
     if (phase !== "playing" || !Number.isFinite(beat)) {
       return false;
     }
-    const shut = closed[key] !== null && beat < closed[key] - EPS;
-    if (!shut && flam(key, beat)) {
-      advance(now);
-      return true;
+    if (key === "guard") {
+      hold(true);
     }
-    let chosen: { bar: Bar; note: Note; gap: number } | undefined;
+    const shut = closed[key] !== null && beat < closed[key] - EPS;
     const here = barAt(beat);
-    for (const bar of shut ? [] : bars.slice(Math.max(0, here - 1), here + 2)) {
+    const around = shut ? [] : bars.slice(Math.max(0, here - 1), here + 2);
+    let chosen: { bar: Bar; note?: Note; combo?: ComboId; gap: number } | undefined;
+    for (const bar of around) {
       for (const note of bar.notes) {
         const offset = beat - note.beat;
         const gap = Math.abs(offset);
-        const near = offset >= -windows.early - EPS && offset < windows.late - EPS;
-        if (
-          near &&
-          note.state === "upcoming" &&
-          note.keys.includes(key) &&
-          !(chosen && chosen.gap <= gap)
-        ) {
+        if (near(offset) && note.state === "upcoming" && note.key === key && !(chosen && chosen.gap <= gap)) {
           chosen = { bar, note, gap };
         }
       }
+      const offset = beat - bar.index * BAR;
+      const combo = OPENINGS.find((id) => set[id].key === key && (id !== "solo" || soloReady(bar)));
+      if (!bar.chosen && combo && near(offset) && !(chosen && chosen.gap <= Math.abs(offset))) {
+        chosen = { bar, combo, gap: Math.abs(offset) };
+      }
     }
     if (!chosen) {
-      // Trying the pads during the count-in is free, and so is a note the choice took away.
-      const gone =
-        !shut &&
-        bars.slice(Math.max(0, here - 1), here + 2).some((bar) => vanished(bar, key, beat));
-      const until = beat < -windows.early || gone ? null : beat + rules.closed;
+      // Raising the shield is always free, and so is trying the pads during the count-in.
+      const until = key === "guard" || beat < -windows.early ? null : beat + rules.closed;
       closed[key] = until ?? closed[key];
-      say("tank", "tank", { type: "stray", key, until });
+      say("tank", "tank", { type: "stray", key, until, reason: "wild" });
       if (until !== null) {
         sway(-feel.stray);
       }
       return false;
     }
-    const { bar, note } = chosen;
-    if (note.move === "lead") {
-      note.came = groove;
-      groove = key === "w" ? "guard" : "attack";
-      if (bar.mode !== groove || leader === null) {
-        leader ??= note.id;
-        follow(bar);
-      }
+    const { bar, combo } = chosen;
+    let { note } = chosen;
+    if (combo) {
+      choose(bar, combo, "press");
+      note = bar.notes[0];
+      note.move = combo === "solo" ? "solo" : "lead";
     }
-    const lands = lock(note, { key, move: note.move, at: beat });
-    schedule(lands, () => play(bar, note));
+    const target = note!;
+    if (target.guarded && !held) {
+      say("tank", "tank", { type: "stray", key, until: null, reason: "unguarded" });
+      return false;
+    }
+    const lands = lock(target, beat, bar.combo);
+    schedule(lands, () => play(bar, target));
     advance(now);
     return true;
+  }
+
+  function release(key: Key, beat: number) {
+    advance(beat);
+    if (key === "guard" && phase === "playing") {
+      hold(false);
+    }
   }
 
   /* --------------------------------- view --------------------------------- */
@@ -796,22 +705,43 @@ export function createRun({
 
   function finale({ index, end }: Phrase): View["finish"] {
     const from = end - rules.windup;
-    const near = !practice && index === plan.length - 1 && now >= from;
-    return near ? { from, beat: end, progress: Math.min(1, (now - from) / rules.windup) } : null;
+    const close = !practice && index === plan.length - 1 && now >= from;
+    return close ? { from, beat: end, progress: Math.min(1, (now - from) / rules.windup) } : null;
   }
 
-  function viewPhrase(phrase: Phrase): PhraseView {
-    const { index, role, start, end, light, crash, ward, offer, fill } = phrase;
+  function viewPhrase({ index, role, start, end, crash, ward }: Phrase): PhraseView {
     return {
       index,
       role,
       start,
       end,
-      light,
       crash: crash && viewCrash(crash),
       ward: ward?.up ? { from: ward.from, until: ward.until } : null,
-      offer: offer && now < offer.beat + windows.late ? offer : null,
-      fill,
+    };
+  }
+
+  function viewBar(bar: Bar): BarView {
+    const { index, phrase, step4, combo, chosen, notes, parts: band, types } = bar;
+    const openings: Array<Opening> = chosen
+      ? []
+      : OPENINGS.map((id) => ({
+          combo: id,
+          key: set[id].key,
+          ready: id !== "solo" || soloReady(bar),
+        }));
+    return {
+      index,
+      start: index * BAR,
+      phrase: phrase.index,
+      step4,
+      combo,
+      chosen,
+      mode: MODE_OF[combo],
+      notes: notes.map(viewNote),
+      ghosts: chosen ? [] : barOf(set[combo], 0),
+      openings,
+      parts: { archer: band.archer.map(viewNote), healer: band.healer.map(viewNote) },
+      types,
     };
   }
 
@@ -819,56 +749,48 @@ export function createRun({
     const current = Math.min(bars.length - 1, barAt(now));
     const phrase = phraseAt(now);
     const place = phrases.indexOf(phrase);
-    const last = phrases[place - 1]?.crash;
-    const crash = last && now < last.beat + 1 ? last : phrase.crash;
+    const before = phrases[place - 1]?.crash;
+    const crash = before && now < before.beat + 1 ? before : phrase.crash;
     const open = (key: Key) => {
       const until = closed[key];
       return until !== null && until > now ? until : null;
     };
-    const shown = bars.slice(Math.max(0, current - 1), current + NEXT_BARS + 1);
+    const { combo } = bars[current];
     return {
       beat: now,
       phase: phase === "playing" && now < 0 ? "count" : phase,
       bpm,
-      beatMs,
+      beatMs: 60_000 / bpm,
       kit,
       boss,
-      density,
       form,
       practice,
       bar: current,
-      mode: bars[current].mode,
-      groove,
-      bars: shown.map((bar): BarView => {
-        const { index, phrase: home, step4, mode, notes, parts: band } = bar;
-        return {
-          index,
-          start: index * BAR,
-          phrase: home.index,
-          step4,
-          light: home.light,
-          mode,
-          notes: notes.map(viewNote),
-          ghosts: undecided(bar)
-            ? grooves[step4].split.map(({ step, key }) => ({ beat: index * BAR + step, key }))
-            : [],
-          parts: { archer: band.archer.map(viewNote), healer: band.healer.map(viewNote) },
-        };
-      }),
+      combo,
+      mode: MODE_OF[combo],
+      last,
+      bars: bars.slice(Math.max(0, current - 1), current + NEXT_BARS + 1).map(viewBar),
       phrase: viewPhrase(phrase),
       next: phrases[place + 1] ? viewPhrase(phrases[place + 1]) : null,
       crash: crash ? viewCrash(crash) : null,
       finish: finale(phrase),
       warded: Boolean(phrase.ward?.up),
-      closed: { q: open("q"), w: open("w") },
-      hold: {
-        tank: share(phrase.tally.tank),
-        archer: share(phrase.tally.archer),
-        healer: share(phrase.tally.healer),
+      held,
+      stacks: {
+        now: stacks.length,
+        max: rules.stacks.max,
+        left: stacks.map((until) => until - current),
       },
+      solo: {
+        charge,
+        need: rules.soloNeed,
+        ready: charge >= rules.soloNeed,
+        playing: playing && now < playing.until ? playing : null,
+      },
+      closed: { guard: null, light: open("light"), heavy: open("heavy") },
       hp: { now: hp, max: rules.hp },
       bossHp: { now: bossHp, max: maxBoss, reeling },
-      flow: { level, tier, streak, solo },
+      flow: { level, tier, streak },
       hits,
       misses,
     };
@@ -877,5 +799,5 @@ export function createRun({
   for (let i = 0; i < (practice ? 2 : plan.length); i++) {
     addPhrase(i);
   }
-  return { advance, press, view, events };
+  return { advance, press, release, view, events };
 }

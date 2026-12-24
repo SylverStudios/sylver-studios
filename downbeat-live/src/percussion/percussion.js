@@ -1,7 +1,5 @@
-import { BACKING, CHARTS, FORMS, HOME, LANDING, PARTS, PART_FILLS, barNotes } from "./charts.js";
+import { BACKING, FORMS, HOME, PARTS, PART_FILLS } from "./charts.js";
 import { VOICES, renderRoom, renderVoice, rng } from "./voices.js";
-
-export { CHARTS, FORMS, LANDING, PARTS, PART_FILLS, barNotes };
 
 const EPS = 1e-6;
 const ROOMS = {
@@ -222,7 +220,7 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     const chord = chordOf(view, bar);
     const layers = Math.min(phrase.layers, tier);
     const mode = bar.mode;
-    if (slot === 0 && layers >= 1 && mode !== "fill" && mode !== "solo") {
+    if (slot === 0 && layers >= 1 && mode !== "solo") {
       for (const midi of chord.pad)
         play(bus.duck, "choir", at, (mode === "guard" ? 0.052 : 0.042) * SWELL[layers], { midi, stopAt: at + beatSeconds * 4 });
     }
@@ -254,7 +252,7 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     }
     const { voice, level, pan } = PARTNER[who];
     const chord = chordOf(view, bar);
-    const light = bar.light === who ? 1.35 : bar.light ? 0.85 : 1;
+    const light = bar.types?.[who] === "solo" ? 1.35 : 1;
     const accent = note.accent ?? 0.8;
     const tone = note.tone ?? 0;
     play(bus.band, voice, at, level * light * (0.2 + 0.8 * accent), { vel: accent, midi: chord.tune[tone % 4], pan });
@@ -383,13 +381,19 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     const note = bar?.notes.find((n) => n.id === event.note);
     let voice = event.voice;
     let accent = note?.accent ?? 0.85;
-    if (kit === "shield" && voice === "sword" && bar?.mode === "guard") {
-      voice = "heavy";
-      if (accent === 0.75) accent = 0.8;
-    }
     if (!Object.hasOwn(LEAD, voice) && voice !== "block") return;
     const perfect = event.grade === "perfect";
     strike(voice, Math.min(1, accent * (perfect ? 1 : 0.88)), at);
+  }
+
+  let drone = null;
+
+  /** While guard is down the shield hums, so a hold is something you hear. */
+  function guard(held, at) {
+    if (drone) fade(drone, at, 0.12);
+    drone = null;
+    if (!held) return;
+    drone = play(bus.lead, "choir", at, 0.085, { midi: HOME.pad[0], rate: 0.5, stopAt: at + beatSeconds * 4 });
   }
 
   function miss(at) {
@@ -401,7 +405,7 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
   function event(e, at, view) {
     if (e.type === "armed") armed(e, at, view);
     else if (e.type === "miss" && e.actor === "tank") miss(at);
-    else if (e.type === "stray" && e.actor === "tank") play(bus.lead, "thud", at, 0.42, { pan: e.key === "w" ? 0.16 : -0.12, rate: e.key === "w" ? 1.25 : 1 });
+    else if (e.type === "stray" && e.actor === "tank") play(bus.lead, "thud", at, 0.42, { pan: e.key === "guard" ? -0.12 : 0.16, rate: e.key === "guard" ? 1 : 1.25 });
     else if (e.type === "block") {
       const entry = swells.get(e.bar * 4);
       if (entry) {
@@ -418,15 +422,18 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     } else if (e.type === "ward") {
       const bar = view.bars.find((b) => b.index === e.bar);
       ward(at, bar ? chordOf(view, bar) : HOME);
-    } else if (e.type === "payoff" && e.damage > 0) {
-      const strength = 0.48 + 0.25 * e.held.length;
-      play(bus.band, "crash", at, 0.42 * strength);
-      play(bus.band, "odaiko", at, (e.kind === "solo" ? 0.57 : 0.36) * strength);
+    } else if (e.type === "guard") {
+      guard(e.held, at);
+    } else if (e.type === "clean") {
+      play(bus.band, "crash", at, e.combo === "solo" ? 0.3 : 0.2);
+      play(bus.band, "odaiko", at, e.combo === "solo" ? 0.4 : 0.26);
+    } else if (e.type === "stack" && e.why === "earned") {
+      play(bus.lead, "bell", at, 0.2, { rate: 1 + e.now * 0.26 });
     } else if (e.type === "impact") {
       if (e.damage > 0) play(bus.foe, "impact", at, 0.7, { rate: 1.3 });
     } else if (e.type === "flow" && e.up) {
       play(bus.duck, kit === "mace" ? "kane" : "hatOpen", at, 0.12);
-    } else if (e.type === "solo" && e.state === "earned") {
+    } else if (e.type === "solo" && e.state === "ready") {
       play(bus.duck, "shout", at, 0.3);
     } else if (e.type === "lost") {
       if (e.why === "fell") play(bus.foe, "impact", at, 0.5, { rate: 0.8 });
@@ -459,11 +466,13 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     turns = {};
     swells = new Map();
     partnerHits = new Set();
+    drone = null;
     tier = 0;
   }
 
   function audition(key, at) {
-    strike(kit === "mace" ? (key === "q" ? "don" : "ka") : key === "q" ? "sword" : "shield", 1, at);
+    const voices = kit === "mace" ? { guard: "block", light: "don", heavy: "ko" } : { guard: "guard", light: "sword", heavy: "heavy" };
+    strike(voices[key], 1, at);
   }
 
   function tick(at, n, of) {
