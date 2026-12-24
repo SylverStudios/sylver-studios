@@ -1,8 +1,10 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
-import { upClose } from "./pictures.ts";
+import { inShop, upClose } from "./pictures.ts";
 
 const LEAST = { width: 96, height: 106 };
+/** For a card that would not fit on the screen with the large picture. */
+const SMALLEST = { width: 52, height: 56 };
 const SKY = 0xa9_cf_e6;
 const GROUND = { colour: 0x8c_8a_84, tall: 12 };
 const EDGE = 2;
@@ -25,10 +27,11 @@ export class Portrait {
   }
 
   /** Hangs a picture with its top left corner at a point, and says how much room it takes. */
-  show(art: string, x: number, y: number): Size {
-    this.picture.setTexture(upClose(art));
-    const width = Math.max(LEAST.width, this.picture.width) + EDGE * 2;
-    const height = Math.max(LEAST.height, this.picture.height) + EDGE * 2;
+  show(art: string, x: number, y: number, small = false): Size {
+    this.picture.setTexture(small ? inShop(art).icon : upClose(art));
+    const least = small ? SMALLEST : LEAST;
+    const width = Math.max(least.width, this.picture.width) + EDGE * 2;
+    const height = Math.max(least.height, this.picture.height) + EDGE * 2;
     this.frame
       .clear()
       .fillStyle(PALETTE.goldDark)

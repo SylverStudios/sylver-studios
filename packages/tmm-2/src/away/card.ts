@@ -38,8 +38,9 @@ export interface Told {
 }
 
 export interface Spot {
-  /** How wide the card may be. */
+  /** How wide the card is, and how tall it may be. */
   width: number;
+  tallest: number;
   /** Where the middle of it goes, once it is known how tall it came out. */
   middle: (height: number) => Point;
 }
@@ -64,7 +65,7 @@ export class Card {
   private readonly choices: ReadonlyArray<Choice>;
   private asked: Asked | null = null;
   private told: Told | null = null;
-  private spot: Spot = { width: 240, middle: () => ({ x: 320, y: 180 }) };
+  private spot: Spot = { width: 240, tallest: 320, middle: () => ({ x: 320, y: 180 }) };
 
   constructor(scene: Phaser.Scene, floor: Floor, tips: Tips, press: (which: number) => void) {
     this.scene = scene;
@@ -179,17 +180,42 @@ export class Card {
     });
   }
 
-  /** Lays it out from the top left corner. */
   private write(): void {
-    const { asked, told } = this;
+    const { asked } = this;
     if (!asked) {
       return;
     }
+    let height = this.lay(asked, false);
+    if (height > this.spot.tallest) {
+      height = this.lay(asked, true);
+    }
+    const { width } = this.spot;
+    this.zone.setSize(width, height);
+    this.paper
+      .clear()
+      .fillStyle(0, 0.5)
+      .fillRect(4, 5, width, height)
+      .fillStyle(PALETTE.ink)
+      .fillRect(-3, -3, width + 6, height + 6)
+      .fillStyle(PALETTE.gold)
+      .fillRect(-2, -2, width + 4, height + 4)
+      .fillStyle(PAPER)
+      .fillRect(0, 0, width, height)
+      .fillStyle(PALETTE.ink)
+      .fillRect(0, 0, width, STRIP);
+    const { x, y } = this.spot.middle(height);
+    this.root.setPosition(x, y);
+    this.page.setPosition(-Math.round(width / 2), -Math.round(height / 2));
+  }
+
+  /** Lays it out from the top left corner, and says how tall it came out. */
+  private lay(asked: Asked, small: boolean): number {
+    const { told } = this;
     const { width } = this.spot;
     const room = width - PAD * 2;
     const top = STRIP + 5;
     this.about.setText(asked.about).setPosition(Math.round(width / 2), 8);
-    const frame = this.portrait.show(asked.art, PAD, top);
+    const frame = this.portrait.show(asked.art, PAD, top, small);
     const left = PAD + frame.width + 6;
     const beside = width - left - 4;
     this.heading
@@ -222,23 +248,7 @@ export class Card {
         y += choice.place(offer, PAD, y, room) + GAP;
       }
     });
-    const height = y + 3;
-    this.zone.setSize(width, height);
-    this.paper
-      .clear()
-      .fillStyle(0, 0.5)
-      .fillRect(4, 5, width, height)
-      .fillStyle(PALETTE.ink)
-      .fillRect(-3, -3, width + 6, height + 6)
-      .fillStyle(PALETTE.gold)
-      .fillRect(-2, -2, width + 4, height + 4)
-      .fillStyle(PAPER)
-      .fillRect(0, 0, width, height)
-      .fillStyle(PALETTE.ink)
-      .fillRect(0, 0, width, STRIP);
-    const { x, y: middle } = this.spot.middle(height);
-    this.root.setPosition(x, middle);
-    this.page.setPosition(-Math.round(width / 2), -Math.round(height / 2));
+    return y + 3;
   }
 
   private mark({ stamp, good }: Told, width: number, y: number): void {

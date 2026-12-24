@@ -65,7 +65,10 @@ export class Choice {
     this.size = { width, height };
     this.ready = offer.ready;
     const [left, top] = [-Math.round(width / 2), -Math.round(height / 2)];
-    this.says.setPosition(centred ? -Math.round(this.says.width / 2) : left + PAD, top - 1);
+    this.says.setPosition(
+      centred ? -Math.round(this.says.width / 2) : left + PAD,
+      top + (centred ? 1 : -1),
+    );
     this.odds.setPosition(left + PAD, top + tall + 1);
     this.key.setPosition(left + width - 5, top + 5);
     this.zone.setSize(width, height);

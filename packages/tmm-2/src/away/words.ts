@@ -112,7 +112,7 @@ export function reckoning(state: GameState): ReadonlyArray<readonly [string, str
   const { done, answers, bankruptcies, shares } = works.of(state);
   const lost = Object.values(shares).filter((share) => share === 0).length;
   return [
-    ["THINGS WITH YOUR NAME ON", `${done.length} OF ${THINGS.length}`],
+    ["BUILT OR BOUGHT", `${done.length} OF ${THINGS.length}`],
     ["LOST AGAIN", `${lost}`],
     ["DECISIONS MADE", `${answers.length}`],
     ["BANKRUPTCIES", `${bankruptcies}`],

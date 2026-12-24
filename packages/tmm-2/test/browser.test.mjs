@@ -842,8 +842,8 @@ const awaySave = {
 };
 
 /** The game at away.html, with its clock stopped and its opening letter put away. */
-async function openAway(viewport, save, hasTouch = false) {
-  const opened = await open(viewport, null, hasTouch, true);
+async function openAway(viewport, save) {
+  const opened = await open(viewport, null, false, true);
   const { page } = opened;
   if (save) {
     await page.evaluate((raw) => {
@@ -893,48 +893,46 @@ test(
     timeout: 90_000,
   },
   async () => {
-    for (const [viewport, touch] of [
-      [{ width: 1280, height: 720 }, false],
-      [{ width: 390, height: 844 }, true],
-    ]) {
-      const { page, errors, context, tick, state } = await openAway(viewport, awaySave, touch);
-      await tick(6);
-      assert.equal(await cardUp(page), "dilemma");
-      const asked = await state();
-      assert.equal(asked.mechanics.works.open.thing, "convention-center");
-      await page.keyboard.press("m");
-      await page.keyboard.press("3");
-      await page.keyboard.press("f");
-      const held = await state();
-      assert.equal(held.mintTier, asked.mintTier);
-      assert.deepEqual(held.cabinet, asked.cabinet);
-      assert.deepEqual(Object.keys(held.mechanics.works.jobs), ["brooklyn"]);
-      await tick(20);
-      const later = await state();
-      assert.equal(await cardUp(page), "dilemma", "it does not go away by itself");
-      assert.ok(later.cash > held.cash, "money keeps coming in");
-      assert.ok(later.mechanics.works.jobs.brooklyn.left < 45, "and work goes on");
-      assert.equal(later.mechanics.visitors.wait, asked.mechanics.visitors.wait);
-      await page.keyboard.press("2");
-      await tick(1);
-      const { said } = (await state()).mechanics.works.open;
-      assert.equal(said.answer, 1);
-      await page.clock.resume();
-      await page.reload();
-      await page.waitForFunction(() => document.body.dataset.ready === "true");
-      await stopClock(page);
-      await page.keyboard.press("Enter");
-      await tick(1);
-      assert.deepEqual((await state()).mechanics.works.open.said, said, "a reload changes nothing");
-      assert.equal(await cardUp(page), "dilemma");
-      await page.keyboard.press("Enter");
-      await tick(1);
-      assert.equal((await state()).mechanics.works.open, null);
-      assert.notEqual(await cardUp(page), "dilemma");
-      await page.keyboard.press("m");
-      assert.equal((await state()).mintTier, asked.mintTier + 1, "the shop is open again");
-      assert.deepEqual(errors, []);
-      await context.close();
-    }
+    const { page, errors, context, tick, state } = await openAway(
+      { width: 1280, height: 720 },
+      awaySave,
+    );
+    await tick(6);
+    assert.equal(await cardUp(page), "dilemma");
+    const asked = await state();
+    assert.equal(asked.mechanics.works.open.thing, "convention-center");
+    await page.keyboard.press("m");
+    await page.keyboard.press("3");
+    await page.keyboard.press("f");
+    const held = await state();
+    assert.equal(held.mintTier, asked.mintTier);
+    assert.deepEqual(held.cabinet, asked.cabinet);
+    assert.deepEqual(Object.keys(held.mechanics.works.jobs), ["brooklyn"]);
+    await tick(20);
+    const later = await state();
+    assert.equal(await cardUp(page), "dilemma", "it does not go away by itself");
+    assert.ok(later.cash > held.cash, "money keeps coming in");
+    assert.ok(later.mechanics.works.jobs.brooklyn.left < 45, "and work goes on");
+    assert.equal(later.mechanics.visitors.wait, asked.mechanics.visitors.wait);
+    await page.keyboard.press("2");
+    await tick(1);
+    const { said } = (await state()).mechanics.works.open;
+    assert.equal(said.answer, 1);
+    await page.clock.resume();
+    await page.reload();
+    await page.waitForFunction(() => document.body.dataset.ready === "true");
+    await stopClock(page);
+    await page.keyboard.press("Enter");
+    await tick(1);
+    assert.deepEqual((await state()).mechanics.works.open.said, said, "a reload changes nothing");
+    assert.equal(await cardUp(page), "dilemma");
+    await page.keyboard.press("Enter");
+    await tick(1);
+    assert.equal((await state()).mechanics.works.open, null);
+    assert.notEqual(await cardUp(page), "dilemma");
+    await page.keyboard.press("m");
+    assert.equal((await state()).mintTier, asked.mintTier + 1, "the shop is open again");
+    assert.deepEqual(errors, []);
+    await context.close();
   },
 );

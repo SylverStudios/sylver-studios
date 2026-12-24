@@ -15,10 +15,10 @@ import { answer, costOf, dollarsFor, onTheTable, putAway, works } from "./model.
 import { Showing } from "./showing.ts";
 import { aboutOf, oddsOf } from "./words.ts";
 
-/** How wide a card is beside the map, and at most on a phone. */
-const WIDE = { beside: 236, above: 300 };
-/** How much of the thing a card must leave in sight: its middle, or all of it. */
-const CLEAR = { least: 3, all: 24 };
+/** How wide a card may be beside the map, depending on where the thing stands, and on a phone. */
+const WIDE = { least: 226, beside: 284, above: 300 };
+/** How much of the thing a card must leave in sight: most of it, or all of it. */
+const CLEAR = { least: 10, all: 24 };
 const LAST_PAGE_MS = 2600;
 
 type OnTable = NonNullable<ReturnType<typeof onTheTable>>;
@@ -105,6 +105,7 @@ const view: MakeView = (stage) => {
       const lowest = map.y + 34;
       card.place({
         width,
+        tallest: map.y + 34 - 5,
         middle: (height) => ({
           x: Math.round(across / 2),
           y: Math.round(Math.max(height / 2 + 5, Math.min(lowest - height / 2, 62 + height / 2))),
@@ -113,12 +114,14 @@ const view: MakeView = (stage) => {
       return;
     }
     const at = stage.map.locate(thingOf(thing).at);
-    const right = across - WIDE.beside / 2 - 4;
-    const beside = at.x + CLEAR.least <= right - WIDE.beside / 2;
+    const room = across - 4 - at.x - CLEAR.least;
+    const beside = room >= WIDE.least;
+    const width = Math.min(WIDE.beside, beside ? room : at.x - CLEAR.all - 4);
     card.place({
-      width: WIDE.beside,
+      width,
+      tallest: foot - 6,
       middle: (height) => ({
-        x: Math.round(beside ? right : at.x - CLEAR.all - WIDE.beside / 2),
+        x: Math.round(beside ? across - 4 - width / 2 : at.x - CLEAR.all - width / 2),
         y: Math.round(Math.max(height / 2 + 5, foot / 2)),
       }),
     });
