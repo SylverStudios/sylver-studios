@@ -28,24 +28,25 @@ import { leftover, offerTip, stampTip } from "./words.ts";
 const ORDER = 10;
 /**
  * Where a landmark stands, bottom middle, in map pixels. In the middle of its state unless given.
- * Washington, D.C. has no room for any of its own, so they stand at sea or in Canada.
+ * Washington, D.C. has no room for any of its own, so they stand at sea or in Canada. So do those
+ * of the small states, which nobody could press under them.
  */
 const SPOTS = new Map<string, Point>(
   Object.entries({
-    trumprx: { x: 108, y: 158 },
+    trumprx: { x: 112, y: 164 },
     mckinley: { x: 44, y: 131 },
-    "trump-bear": { x: 212, y: 28 },
+    "trump-bear": { x: 200, y: 24 },
     "park-pass": { x: 92, y: 48 },
-    "institute-of-peace": { x: 186, y: 14 },
+    "institute-of-peace": { x: 12, y: 34 },
     banners: { x: 9, y: 118 },
-    granite: { x: 232, y: 24 },
-    "nowhere-casino": { x: 256, y: 54 },
-    "kennedy-center": { x: 160, y: 9 },
-    airport: { x: 163, y: 158 },
-    colossus: { x: 218, y: 159 },
+    granite: { x: 241, y: 18 },
+    "nowhere-casino": { x: 264, y: 68 },
+    "kennedy-center": { x: 138, y: 165 },
+    airport: { x: 163, y: 164 },
+    colossus: { x: 208, y: 166 },
     rushmore: { x: 124, y: 46 },
     arch: { x: 9, y: 66 },
-    battleship: { x: 250, y: 12 },
+    battleship: { x: 262, y: 8 },
   }),
 );
 const FALL_MS = 210;
@@ -161,6 +162,7 @@ const view: MakeView = (stage) => {
         return at ? { x: at.x - 9, y: at.y - 17, width: 18, height: 16 } : null;
       },
       tip: () => stampTip(id),
+      clickToAsk: true,
     });
   });
 

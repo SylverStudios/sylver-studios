@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
 import { look } from "../art/looks.ts";
-import type { LookId } from "../art/looks.ts";
+import type { EraId } from "../economy/eras.ts";
 import { PINS } from "../content/sites.ts";
 import type { Site } from "../content/sites.ts";
 import mapData from "../content/us-map.json";
@@ -75,10 +75,10 @@ export class UsMap {
   private readonly glints: Array<Phaser.GameObjects.Rectangle> = [];
   /** The middle of the land's far edge, on the screen. */
   private origin: Point = { x: 0, y: 0 };
-  private dressed: LookId;
+  private dressed: EraId;
   private found: Found | null = null;
 
-  constructor(scene: Phaser.Scene, id: LookId) {
+  constructor(scene: Phaser.Scene, id: EraId) {
     this.scene = scene;
     this.dressed = id;
     this.states = this.pixels("us-states");
@@ -105,7 +105,7 @@ export class UsMap {
   }
 
   /** Changes the colours of whatever is not gold yet, and the sign. */
-  dress(id: LookId): void {
+  dress(id: EraId): void {
     this.dressed = id;
     const { fill, trim, text } = look(id).plate;
     this.sign.setFillStyle(fill).setStrokeStyle(1, trim);

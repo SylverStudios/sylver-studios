@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
 import { CARD_CORNER, cardKey, cashKey, look, stockKey } from "../art/looks.ts";
-import type { LookId } from "../art/looks.ts";
+import type { EraId } from "../economy/eras.ts";
 import { rate, split } from "../economy/format.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
@@ -26,7 +26,7 @@ export class CashReadout {
 
   private good: number;
 
-  constructor(scene: Phaser.Scene, id: LookId) {
+  constructor(scene: Phaser.Scene, id: EraId) {
     this.good = look(id).inks.good;
     this.stock = scene.add
       .tileSprite(0, 0, 200, TALL, stockKey(id))
@@ -51,7 +51,7 @@ export class CashReadout {
   }
 
   /** Changes what it is printed on, and in what. */
-  dress(id: LookId): void {
+  dress(id: EraId): void {
     this.good = look(id).inks.good;
     this.stock.setTexture(stockKey(id));
     this.plaque.setTexture(cardKey(id), 0);

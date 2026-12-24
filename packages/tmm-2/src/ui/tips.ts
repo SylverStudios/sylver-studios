@@ -20,6 +20,8 @@ export interface TipSpot {
    * are those of the last thing found. It answers after every label, and never under a button.
    */
   find?: (point: Point, reach: number) => Rect | null;
+  /** There is nothing to press here, and it looks like there might be, so a click explains it. */
+  clickToAsk?: boolean;
   /** It is printed on a card, so it answers even where a card covers the game. */
   onCard?: boolean;
 }
@@ -104,7 +106,7 @@ export class Tips {
     scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
       if (!pointer.wasTouch) {
         const spot = this.at(pointer, "mouse");
-        const found = spot?.find ? spot : null;
+        const found = spot?.find || spot?.clickToAsk ? spot : null;
         this.quiet = found === null;
         this.open(found);
         return;

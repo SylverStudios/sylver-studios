@@ -1,8 +1,7 @@
 import Phaser from "phaser";
 import { PALETTE, preloadArt, shopArt, upgradeArt } from "../art/art.ts";
 import { composeArt, drawInterface, drawLooks } from "../art/drawn.ts";
-import { lookIn } from "../art/looks.ts";
-import type { LookId } from "../art/looks.ts";
+import type { EraId } from "../economy/eras.ts";
 import { AudioDirector } from "../audio/director.ts";
 import { fetchBank, trumpQuotes } from "../content/news.ts";
 import type { NewsItem } from "../content/news.ts";
@@ -95,7 +94,7 @@ export class GameScene extends Phaser.Scene {
   private audio!: AudioDirector;
   private juice!: Juice;
   private room!: Room;
-  private look!: LookId;
+  private look!: EraId;
   private trump!: Trump;
   private cash!: CashReadout;
   private map!: UsMap;
@@ -149,14 +148,14 @@ export class GameScene extends Phaser.Scene {
     composeArt(this);
     drawLooks(this);
     const offline = this.session.load();
-    this.look = lookIn(this.session.state.era);
+    this.look = this.session.state.era;
     this.audio = new AudioDirector(this, this.settings.now);
     this.juice = new Juice(this, this.settings.now);
     this.juice.onLand = () => {
       this.cash.hit();
       this.audio.play("coin-land", 0.22, 0.95 + this.trump.excitement * 0.4);
     };
-    this.room = new Room(this, this.session.state.era, this.look);
+    this.room = new Room(this, this.look);
     this.trump = new Trump(this);
     this.trump.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) =>
       this.withdraw(pointer.worldX, pointer.worldY),
@@ -270,7 +269,7 @@ export class GameScene extends Phaser.Scene {
 
   private stage(): Stage {
     const { session, cash } = this;
-    const dressed = (): LookId => this.look;
+    const dressed = (): EraId => this.look;
     const started = (): boolean => this.started;
     return {
       get started() {
@@ -1085,11 +1084,10 @@ export class GameScene extends Phaser.Scene {
 
   /** Furnishes the room, and dresses everything in it to match. */
   private decorate(): void {
-    const { era: now } = this.session.state;
-    const id = lookIn(now);
+    const { era: id } = this.session.state;
     this.look = id;
-    this.room.dress(now, id);
     for (const part of [
+      this.room,
       this.map,
       this.cash,
       this.cabinet,

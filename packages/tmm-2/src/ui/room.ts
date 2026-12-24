@@ -2,7 +2,6 @@ import type Phaser from "phaser";
 import { roomKey } from "../art/art.ts";
 import { wallpaper } from "../art/drawn.ts";
 import { look, tableKey } from "../art/looks.ts";
-import type { LookId } from "../art/looks.ts";
 import type { EraId } from "../economy/eras.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Layout } from "../layout.ts";
@@ -22,28 +21,28 @@ export class Room {
   private readonly wall: Phaser.GameObjects.TileSprite;
   private readonly low: Phaser.GameObjects.TileSprite;
   private readonly table: Phaser.GameObjects.Image;
-  private dressed: LookId;
+  private dressed: EraId;
   private spots: Layout | null = null;
 
-  constructor(scene: Phaser.Scene, era: EraId, id: LookId) {
+  constructor(scene: Phaser.Scene, id: EraId) {
     this.scene = scene;
     this.dressed = id;
     const hang = (depth: number) =>
       scene.add
-        .tileSprite(-BLEED, -BLEED, 10, 10, wallpaper(roomKey(era)))
+        .tileSprite(-BLEED, -BLEED, 10, 10, wallpaper(roomKey(id)))
         .setOrigin(0)
         .setDepth(depth);
     this.wall = hang(DEPTH.backdrop);
     this.low = hang(DEPTH.backdrop + 0.1);
     this.table = scene.add.image(0, 0, tableKey(id)).setOrigin(0.5, 0).setDepth(DEPTH.panel);
-    this.dress(era, id);
+    this.dress(id);
   }
 
-  dress(era: EraId, id: LookId): void {
+  dress(id: EraId): void {
     this.dressed = id;
     this.table.setTexture(tableKey(id));
     for (const part of [this.wall, this.low]) {
-      part.setTexture(wallpaper(roomKey(era))).setTint(look(id).room.tint);
+      part.setTexture(wallpaper(roomKey(id))).setTint(look(id).room.tint);
     }
     if (this.spots) {
       this.place(this.spots);

@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE, PERSON_FRAMES, personSheet } from "../art/art.ts";
-import { counterKey, lipKey, look, LOOK_IDS } from "../art/looks.ts";
-import type { LookId } from "../art/looks.ts";
+import { counterKey, lipKey, look, FIRST_LOOK } from "../art/looks.ts";
+import type { EraId } from "../economy/eras.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import { saving, TIPS } from "../content/tips.ts";
 import { PEOPLE, person, SECONDS_PER_WITHDRAWAL, sweatFor } from "../economy/cabinet.ts";
@@ -135,7 +135,7 @@ export class Cabinet {
   private top = 0;
   private spot: { rect: Rect; from: number } | null = null;
   private told: number;
-  private printed = look(LOOK_IDS[0]!).counter;
+  private printed = look(FIRST_LOOK).counter;
   private time = 0;
 
   constructor(
@@ -151,11 +151,11 @@ export class Cabinet {
     this.state = state;
     this.actions = actions;
     this.counter = scene.add
-      .tileSprite(0, 0, 10, COUNTER, counterKey(LOOK_IDS[0]!))
+      .tileSprite(0, 0, 10, COUNTER, counterKey(FIRST_LOOK))
       .setOrigin(0)
       .setDepth(DEPTH.counter);
     this.lip = scene.add
-      .tileSprite(0, 0, 10, 7, lipKey(LOOK_IDS[0]!))
+      .tileSprite(0, 0, 10, 7, lipKey(FIRST_LOOK))
       .setOrigin(0)
       .setDepth(DEPTH.counter);
     this.sign = scene.add
@@ -174,7 +174,7 @@ export class Cabinet {
   }
 
   /** Changes the counter, and the colours of what is printed on it. */
-  dress(id: LookId): void {
+  dress(id: EraId): void {
     const { counter, plate } = look(id);
     this.printed = counter;
     this.counter.setTexture(counterKey(id));

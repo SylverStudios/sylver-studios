@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import type { LookId } from "../art/looks.ts";
+import type { EraId } from "../economy/eras.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import type { GameState } from "../economy/economy.ts";
 import type { Juice, Point } from "../juice/juice.ts";
@@ -29,7 +29,7 @@ export interface Stage {
   settings: Readonly<Settings>;
   readonly state: GameState;
   /** How the room and everything in it looks now. It changes behind the curtain. */
-  readonly look: LookId;
+  readonly look: EraId;
   /** Whether the letter that opens the game has been put away. */
   readonly started: boolean;
   /** Where money lands. */
@@ -44,7 +44,7 @@ export interface MechanicView {
   /** Called once at the start and again whenever the window changes size. */
   place?: (layout: Layout) => void;
   /** Called once at the start, and again when the era changes the furniture. */
-  dress?: (look: LookId) => void;
+  dress?: (look: EraId) => void;
   /** Every frame. `before` is the state one frame ago, so compare it with `stage.state`. */
   update?: (deltaMs: number, before: GameState) => void;
   /**

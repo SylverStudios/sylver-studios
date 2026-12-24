@@ -10,7 +10,6 @@ import {
   dockKey,
   lipKey,
   look,
-  LOOK_IDS,
   stockKey,
 } from "./looks.ts";
 import type { Look, Metal, Stuff } from "./looks.ts";
@@ -158,7 +157,7 @@ const LEAVES = [
  * middle stays clear for what it is made of.
  */
 function card(ctx: CanvasRenderingContext2D, frame: number, { card: made }: Look): void {
-  const { rim, thick, band, scrolls } = made;
+  const { rim, thick, band, scrolls, rubies } = made;
   const size = CARD_CORNER * 2 + 4;
   const { light, middle, dark } =
     frame === 2 ? { light: "#c9b9a0", middle: "#9a8668", dark: "#5a4a40" } : rim;
@@ -197,6 +196,30 @@ function card(ctx: CanvasRenderingContext2D, frame: number, { card: made }: Look
       ctx.restore();
     }
   }
+  if (rubies) {
+    const far = size - 7;
+    for (const [x, y] of [
+      [6, 6],
+      [far, 6],
+      [6, far],
+      [far, far],
+    ] as const) {
+      ruby(ctx, x, y);
+    }
+  }
+}
+
+/** A cut stone in a gold setting. */
+function ruby(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  for (let down = -3; down <= 3; down++) {
+    const half = 3 - Math.abs(down);
+    box(ctx, "#8a5310", [x - half, y + down, half * 2 + 1, 1]);
+    if (half > 0) {
+      const red = down < 0 ? "#f0405a" : "#b0101e";
+      box(ctx, red, [x - half + 1, y + down, half * 2 - 1, 1]);
+    }
+  }
+  box(ctx, "#ffd0d8", [x - 1, y - 1, 1, 1]);
 }
 
 /** The same scatter every time. */
@@ -240,6 +263,17 @@ function fill(ctx: CanvasRenderingContext2D, stuff: Stuff, marble: CanvasImageSo
         }
       }
       flecks([stuff.dark, stuff.light], 0.012, 14);
+      break;
+    case "gilt":
+      box(ctx, stuff.base, [0, 0, width, height]);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x += 2) {
+          const wave = Math.sin(((x + y * 2) / 80) * Math.PI * 2);
+          if (Math.abs(wave) > 0.55 + ((x / 2 + y) % 2) * 0.25) {
+            box(ctx, wave > 0 ? stuff.gleam : stuff.shade, [x, y, 2, 1]);
+          }
+        }
+      }
       break;
     case "marble":
       ctx.drawImage(marble, 0, 0);
@@ -294,7 +328,7 @@ export function drawLooks(scene: Phaser.Scene): void {
     texture.refresh();
   };
   const side = CARD_CORNER * 2 + 4;
-  for (const id of LOOK_IDS) {
+  for (const { id } of ERAS) {
     const made = look(id);
     const tile = (stuff: Stuff): [number, number] =>
       stuff.kind === "marble" ? [marble.width, marble.height] : [160, 120];

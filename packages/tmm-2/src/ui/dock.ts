@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
-import { dockKey, LOOK_IDS } from "../art/looks.ts";
-import type { LookId } from "../art/looks.ts";
+import { dockKey, FIRST_LOOK } from "../art/looks.ts";
+import type { EraId } from "../economy/eras.ts";
 import type { Rect } from "../layout.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Tips } from "./tips.ts";
@@ -21,7 +21,7 @@ export class Dock {
   constructor(scene: Phaser.Scene, tips: Tips, buttons: ReadonlyArray<DockButton>) {
     this.buttons = buttons.map((def) => {
       const image = scene.add
-        .image(0, 0, dockKey(LOOK_IDS[0]!))
+        .image(0, 0, dockKey(FIRST_LOOK))
         .setDepth(DEPTH.hud)
         .setInteractive({ useHandCursor: true })
         .on("pointerdown", (pointer: Phaser.Input.Pointer) => {
@@ -44,7 +44,7 @@ export class Dock {
     );
   }
 
-  dress(id: LookId): void {
+  dress(id: EraId): void {
     this.buttons.forEach(({ image }) => image.setTexture(dockKey(id)));
     this.refresh();
   }

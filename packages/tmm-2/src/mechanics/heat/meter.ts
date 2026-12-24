@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
 import { look } from "../../art/looks.ts";
-import type { LookId } from "../../art/looks.ts";
+import type { EraId } from "../../economy/eras.ts";
 import { factor } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import { Spring } from "../../juice/spring.ts";
@@ -61,7 +61,7 @@ export class Meter {
     return this.rect;
   }
 
-  dress(id: LookId): void {
+  dress(id: EraId): void {
     const { fill, trim } = look(id).plate;
     this.fill = fill;
     this.plate.setStrokeStyle(1, trim);

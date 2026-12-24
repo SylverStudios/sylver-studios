@@ -1,7 +1,6 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
-import { look, LOOK_IDS } from "../art/looks.ts";
-import type { LookId } from "../art/looks.ts";
+import { look, FIRST_LOOK } from "../art/looks.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import { TIPS } from "../content/tips.ts";
 import type { GameState } from "../economy/economy.ts";
@@ -77,7 +76,7 @@ export class Shop {
   private perPage = 1;
   private state: GameState;
   private shelfKey = "";
-  private look: LookId = LOOK_IDS[0]!;
+  private look: EraId = FIRST_LOOK;
   private stone: string | undefined;
 
   constructor(scene: Phaser.Scene, audio: AudioDirector, tips: Tips, state: GameState) {
@@ -151,7 +150,7 @@ export class Shop {
   }
 
   /** Changes what every button is made of, and optionally what is in the middle of it. */
-  dress(id: LookId, stone?: string): void {
+  dress(id: EraId, stone?: string): void {
     if (stone !== this.stone || id !== this.look) {
       this.look = id;
       this.stone = stone;

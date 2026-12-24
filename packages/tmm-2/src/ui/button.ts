@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
-import { CARD_CORNER, cardKey, look, LOOK_IDS, stockKey } from "../art/looks.ts";
-import type { LookId } from "../art/looks.ts";
+import { CARD_CORNER, cardKey, look, FIRST_LOOK, stockKey } from "../art/looks.ts";
+import type { EraId } from "../economy/eras.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
@@ -64,7 +64,7 @@ export class ShopButton {
   private readonly audio: AudioDirector;
   private readonly buy: () => boolean;
   private readonly icons: { icon: string; smallIcon: string };
-  private inks = look(LOOK_IDS[0]!).inks;
+  private inks = look(FIRST_LOOK).inks;
   private rect: Rect = { x: 0, y: 0, width: 100, height: 40 };
   private affordable: boolean | null = null;
   private hovered = false;
@@ -77,7 +77,7 @@ export class ShopButton {
     this.audio = audio;
     this.buy = options.buy;
     this.icons = options;
-    const first = LOOK_IDS[0]!;
+    const first = FIRST_LOOK;
     this.shadow = scene.add.rectangle(2, 3, 100, 40, 0, 0.35);
     this.stone = scene.add
       .tileSprite(0, 0, 100, 40, stockKey(first))
@@ -160,7 +160,7 @@ export class ShopButton {
   }
 
   /** Changes what it is made of, and optionally puts something else in the middle. */
-  dress(id: LookId, stone = stockKey(id)): void {
+  dress(id: EraId, stone = stockKey(id)): void {
     this.stone.setTexture(stone);
     this.plate.setTexture(cardKey(id), this.plate.frame.name);
     this.inks = look(id).inks;

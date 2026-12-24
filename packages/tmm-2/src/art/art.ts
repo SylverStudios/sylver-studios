@@ -5,7 +5,7 @@ import { PEOPLE } from "../economy/cabinet.ts";
 import { ERAS } from "../economy/eras.ts";
 import type { EraId } from "../economy/eras.ts";
 import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
-import { LOOK_IDS, tableKey } from "./looks.ts";
+import { tableKey } from "./looks.ts";
 
 /** The room behind Trump, one for each era. */
 export const roomKey = (era: EraId): string => `room-${era}`;
@@ -79,7 +79,13 @@ export function preloadArt(scene: Phaser.Scene): void {
   const own = MECHANIC_ASSETS.flatMap(({ images = [] }) => images);
   const properties = Object.values(PROPERTIES).flatMap(({ id }) => [id, shopArt(id)]);
   const rooms = ERAS.map(({ id }) => roomKey(id));
-  for (const key of [...IMAGES, ...properties, ...rooms, ...LOOK_IDS.map(tableKey), ...own]) {
+  for (const key of [
+    ...IMAGES,
+    ...properties,
+    ...rooms,
+    ...ERAS.map(({ id }) => tableKey(id)),
+    ...own,
+  ]) {
     scene.load.image(key, `art/${key}.png`);
   }
   const sheets = MECHANIC_ASSETS.flatMap(({ sheets = {} }) => Object.entries(sheets));
