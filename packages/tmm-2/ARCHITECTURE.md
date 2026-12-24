@@ -7,7 +7,7 @@ A run is seven eras (`src/economy/eras.ts`). Each ends when its signature purcha
 ## Words
 
 - **Visitors** cross the screen: the eagle, the windmill, the subpoena (`src/mechanics/visitors`). Some offer a choice. They leave on their own, and they never hold the game.
-- **Dilemmas** are cards that hold the game until they are answered, and print their odds. There are none yet. The word is ours alone, and never on the screen.
+- **Dilemmas** are cards that hold the game until they are answered, and print their odds: a building of his is finished, and somebody wants something (`src/away/dilemmas.ts`). They wait in a line of their own. While one is up no visitor comes, nothing can be bought, and time goes on. The word is ours alone, and never on the screen.
 - **Events** are neither. A `GameEvent` is one part of the code telling the others what has just happened.
 
 ## Adding a mechanic
@@ -189,10 +189,12 @@ pnpm ready                                     # at the root: format and lint
 
 ## The other game: `away.html`
 
-`src/away` is a slice of a redesign, playable at `away.html` beside the usual game at `index.html`. It covers two eras, Trust-Fund Kid and Casinos. You order work for nothing, it takes time to build, and then whoever did it stands at the door with a bill that you pay or do not.
+`src/away` is a slice of a redesign, playable at `away.html` beside the usual game at `index.html`. It covers two eras, Trust-Fund Kid and Casinos. You pay for real things, one at a time in each row, they take time to build, and about two in five come with something to decide.
 
-- **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and line at the door, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), so a change to the usual game reaches both.
+- **What it shares.** `AwayScene` is a `GameScene` with its own map, shop and cards, and `set.ts` chooses its mechanics with `playWith`. `GameScene` has one method for each thing it replaces (`openSession`, `makeMap`, `makeShop`, `makeViews`, `sellThings`, `hint`, the `explain` methods), so a change to the usual game reaches both.
 - **What it keeps apart.** Its save is `tmm2.away.save`. A save from one game is refused by the other.
-- **Rules.** `model.ts` holds all of them in one slot, `works`, and `balance.ts` every number. `player.ts` plays it three ways, and `player.test.ts` holds it to the point of the thing: a con man who minds the door beats somebody who pays, who beats somebody who never answers.
-- **Facts.** `things.json` and `claimants.json` hold what he had and whom he owed, each with its date and sources. A claimant is `meek` if they really gave up or took what they were given, and `fierce` if they really went after him.
-- **Left behind.** Whoever is still in the line when an era ends goes into `leftBehind` in the save. Nothing reads it yet. A later era will.
+- **Rules.** `model.ts` holds all of them in one slot, `works`, and `balance.ts` every number.
+- **Dilemmas.** `dilemmas.json` holds what each asks, its answers, and the odds and effects of every outcome. The outcome comes from the seed in the save and the name of the thing, so loading a save again changes nothing. What an outcome costs is fixed when the card opens, in seconds of what he makes. What he cannot pay comes out of half his income for a while.
+- **Holding the game.** A mechanic with `holds` returning true locks everything for sale, because `canAfford` says no, and stops visitors from coming. A view with `firstKey` gets every key before the shop does.
+- **Facts.** `things.json` and `dilemmas.json` give the sources of everything told as fact. The outcome that really happened is marked `really`, and a test checks that it is the likeliest one of the answer he really gave. Any other outcome is only money, time or a row held up, and never a made-up headline or quote.
+- **Balance.** `player.ts` plays it by answering as he really did, by the best odds, by the worst, or without gambling. `player.test.ts` checks that minding the odds pays and that nobody gets stuck.

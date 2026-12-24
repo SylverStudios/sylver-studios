@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { DILEMMAS, outcomeFor } from "./dilemmas.ts";
 import { isThing, THINGS, thingOf } from "./facts.ts";
-import { inShop, onMap } from "./pictures.ts";
+import { inShop, onMap, upClose } from "./pictures.ts";
 
 const picture = (key: string): URL => new URL(`../../public/art/${key}.png`, import.meta.url);
 const WEB = /^https?:\/\/[^/\s]+\/\S+$/;
@@ -26,7 +26,7 @@ describe("everything he had", () => {
 
   it("has each thing once, and a picture of it", () => {
     expect(new Set(THINGS.map(({ id }) => id)).size).toBe(THINGS.length);
-    const keys = THINGS.flatMap(({ art }) => [onMap(art), inShop(art).icon, inShop(art).smallIcon]);
+    const keys = THINGS.flatMap(({ art }) => [onMap(art), inShop(art).icon, upClose(art)]);
     keys.forEach((key) => expect(existsSync(picture(key)), key).toBe(true));
   });
 
