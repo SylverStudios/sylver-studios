@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { ALL_LINES, Voice } from "./voice.ts";
 import type { Rank, Utterance, VoiceMoment } from "./voice.ts";
+import { loudness } from "./loudness.ts";
 import { Recordings } from "./recordings.ts";
 import { MECHANIC_ASSETS } from "../mechanics/assets.ts";
 import type { EraId } from "../economy/eras.ts";
@@ -77,7 +78,6 @@ const clipsOf = (moment: VoiceMoment): ReadonlyArray<string> => {
 };
 
 export class AudioDirector {
-  onSpeak: ((ms: number) => void) | null = null;
   private readonly settings: Readonly<Settings>;
   private readonly scene: Phaser.Scene;
   private readonly lastPlayed = new Map<SoundKey, number>();
@@ -87,6 +87,8 @@ export class AudioDirector {
   /** What he is saying. It has no sound until it has been decoded. */
   private line: (Utterance & { sound: Track | null }) | null = null;
   private lineMs = 0;
+  /** How loud what he is saying is, by how far into it he is. */
+  private heard: (seconds: number) => number = () => 0;
 
   constructor(scene: Phaser.Scene, settings: Readonly<Settings>) {
     this.scene = scene;
@@ -158,8 +160,9 @@ export class AudioDirector {
     line.sound = sound;
     this.lineMs = sound.duration * 1000 + 100;
     sound.once("complete", () => this.line === line && this.hush());
+    const samples = "audioBuffer" in sound ? sound.audioBuffer : null;
+    this.heard = samples ? loudness(samples.getChannelData(0), samples.sampleRate) : () => 0.5;
     sound.play();
-    this.onSpeak?.(sound.duration * 1000);
   }
 
   /** The buzzer for a purchase that bounced. */
@@ -199,6 +202,12 @@ export class AudioDirector {
   /** Whether he is saying something, or about to. */
   get talking(): boolean {
     return this.line !== null;
+  }
+
+  /** How loud his voice is right now, from 0 to 1, or null when nothing of his is playing. */
+  get voice(): number | null {
+    const sound = this.line?.sound;
+    return sound ? this.heard(sound.seek) : null;
   }
 
   /** Whether he has been told to keep quiet. */
