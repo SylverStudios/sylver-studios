@@ -1,5 +1,7 @@
 import type Phaser from "phaser";
 import { FONT_SIZE, PALETTE } from "../art/art.ts";
+import { CARD_CORNER, cardKey, look, FIRST_LOOK, stockKey } from "../art/looks.ts";
+import type { EraId } from "../economy/eras.ts";
 import type { AudioDirector } from "../audio/director.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
@@ -39,10 +41,11 @@ const TINY = 38;
 const HOLD_DELAY_MS = 380;
 const HOLD_REPEAT_MS = 95;
 
-/** A gold-rimmed marble shop button: fills up as you save, pops when you can afford it, repeats while held. */
+/** A card in the shop, made of whatever the era can afford: fills up as you save, pops when you can afford it, repeats while held. */
 export class ShopButton {
   private readonly root: Phaser.GameObjects.Container;
   private readonly plate: Phaser.GameObjects.NineSlice;
+  private readonly shadow: Phaser.GameObjects.Rectangle;
   private readonly stone: Phaser.GameObjects.TileSprite;
   private readonly fill: Phaser.GameObjects.Rectangle;
   private readonly shine: Phaser.GameObjects.Rectangle;
@@ -61,6 +64,7 @@ export class ShopButton {
   private readonly audio: AudioDirector;
   private readonly buy: () => boolean;
   private readonly icons: { icon: string; smallIcon: string };
+  private inks = look(FIRST_LOOK).inks;
   private rect: Rect = { x: 0, y: 0, width: 100, height: 40 };
   private affordable: boolean | null = null;
   private hovered = false;
@@ -73,10 +77,24 @@ export class ShopButton {
     this.audio = audio;
     this.buy = options.buy;
     this.icons = options;
+    const first = FIRST_LOOK;
+    this.shadow = scene.add.rectangle(2, 3, 100, 40, 0, 0.35);
     this.stone = scene.add
-      .tileSprite(0, 0, 100, 40, "marble")
+      .tileSprite(0, 0, 100, 40, stockKey(first))
       .setTilePosition(Math.random() * 300, Math.random() * 300);
-    this.plate = scene.add.nineslice(0, 0, "button", 0, 100, 40, 6, 6, 6, 7);
+    const corner = CARD_CORNER;
+    this.plate = scene.add.nineslice(
+      0,
+      0,
+      cardKey(first),
+      0,
+      100,
+      40,
+      corner,
+      corner,
+      corner,
+      corner,
+    );
     this.fill = scene.add.rectangle(0, 0, 10, 3, PALETTE.forest).setOrigin(0, 0.5);
     this.shine = scene.add.rectangle(0, 0, 12, 30, 0xff_ff_ff, 0.55).setAngle(18).setVisible(false);
     this.icon = scene.add.image(0, 0, options.icon);
@@ -92,6 +110,7 @@ export class ShopButton {
       .setVisible(!matchMedia("(hover: none)").matches);
     this.root = scene.add
       .container(0, 0, [
+        this.shadow,
         this.stone,
         this.shine,
         this.plate,
@@ -140,9 +159,12 @@ export class ShopButton {
     }
   }
 
-  /** Changes what it is made of. */
-  dress(stone: string): void {
+  /** Changes what it is made of, and optionally puts something else in the middle. */
+  dress(id: EraId, stone = stockKey(id)): void {
     this.stone.setTexture(stone);
+    this.plate.setTexture(cardKey(id), this.plate.frame.name);
+    this.inks = look(id).inks;
+    this.ink();
   }
 
   get ready(): boolean {
@@ -175,7 +197,8 @@ export class ShopButton {
     const left = -rect.width / 2;
     const top = -rect.height / 2;
     this.plate.setSize(rect.width, rect.height);
-    this.stone.setSize(rect.width - 4, rect.height - 4);
+    this.shadow.setSize(rect.width, rect.height).setOrigin(0.5);
+    this.stone.setSize(rect.width - 2, rect.height - 2);
     const roomy = rect.height > 53;
     this.icon.setTexture(roomy ? this.icons.icon : this.icons.smallIcon);
     const short = rect.height < SHORT;
@@ -188,9 +211,9 @@ export class ShopButton {
     this.icon
       .setPosition(left + ICON, cut > 0 ? top + 4 + this.icon.height / 2 : -1)
       .setCrop(side, 0, this.icon.width - side, this.icon.height - cut);
-    const first = top + (roomy ? 1 : -3);
+    const first = top + (roomy ? 1 : -1);
     this.title.setPosition(left + TEXT_LEFT, first);
-    this.price.setPosition(left + TEXT_LEFT, first + (roomy ? 19 : tiny ? 12 : short ? 9 : 16));
+    this.price.setPosition(left + TEXT_LEFT, first + (roomy ? 18 : tiny ? 10 : short ? 7 : 14));
     this.owned.setPosition(left + TEXT_LEFT - 4, -top - 7);
     this.name(this.named);
     this.detail.setPosition(
@@ -238,19 +261,26 @@ export class ShopButton {
       this.sweep();
     }
     this.affordable = face.ready;
-    this.stone.setTint(face.ready ? 0xff_ff_ff : 0xc4_b8_b4);
-    this.price.setTint(face.ready ? PALETTE.crimson : PALETTE.faded);
-    this.word.setTint(face.ready ? PALETTE.crimson : PALETTE.faded);
-    this.title.setTint(face.ready ? PALETTE.brown : PALETTE.faded);
-    this.detail.setTint(face.ready ? PALETTE.forest : PALETTE.faded);
-    this.icon.setTint(face.ready ? 0xff_ff_ff : 0xc4_b8_b4);
+    this.ink();
+  }
+
+  /** Prints it in this era's colours, or faded while it costs too much. */
+  private ink(): void {
+    const { ready } = this;
+    const { title, price, good } = this.inks;
+    this.stone.setTint(ready ? 0xff_ff_ff : 0xb4_a8_a4);
+    this.price.setTint(ready ? price : PALETTE.faded);
+    this.word.setTint(ready ? price : PALETTE.faded);
+    this.title.setTint(ready ? title : PALETTE.faded);
+    this.detail.setTint(ready ? good : PALETTE.faded);
+    this.icon.setTint(ready ? 0xff_ff_ff : 0xc4_b8_b4);
   }
 
   /** Long names go in small capitals, on two lines if they must. */
   private name(title: string): void {
     this.named = title;
     const room = this.rect.width - TEXT_LEFT - 14;
-    const top = -this.rect.height / 2 + (this.rect.height > 53 ? 1 : -3);
+    const top = -this.rect.height / 2 + (this.rect.height > 53 ? 1 : -1);
     this.title
       .setFont("title-plain", FONT_SIZE["title-plain"])
       .setLetterSpacing(0)
@@ -263,7 +293,7 @@ export class ShopButton {
       this.title
         .setText(title.toUpperCase())
         .setMaxWidth(short ? 0 : room + 6)
-        .setY(top + (short ? 4 : 6));
+        .setY(top + (short ? 2 : 4));
       if (short && this.title.width > room + 6) {
         this.title.setLetterSpacing(-1);
       }

@@ -1,5 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
+import { look } from "../art/looks.ts";
+import type { EraId } from "../economy/eras.ts";
 import { TIPS } from "../content/tips.ts";
 import type { GameState } from "../economy/economy.ts";
 import { era } from "../economy/eras.ts";
@@ -28,6 +30,13 @@ export class EraBar {
     this.name = text(PALETTE.gold);
     this.years = text(PALETTE.dim);
     tips.add({ bounds: () => this.name.getBounds(), tip: () => TIPS.era(this.state) });
+  }
+
+  dress(id: EraId): void {
+    const { fill, trim, text, dim } = look(id).plate;
+    this.plate.setFillStyle(fill).setStrokeStyle(1, trim);
+    this.name.setTint(text);
+    this.years.setTint(dim);
   }
 
   place({ x, y, width, height }: Rect): void {

@@ -89,7 +89,7 @@ const view: MakeView = (stage) => {
   const calm = (): boolean => settings.reducedMotion;
   const clipping = new Clipping(scene, stage.floor, (pointer) => tips.claims(pointer));
   const notes = new Notes(scene, tips);
-  const marks = new MapMarks(scene, calm);
+  const marks = new MapMarks(scene, stage.map, calm);
   const dark = scene.add
     .rectangle(0, 0, 10, 10, 0x05_03_12)
     .setOrigin(0)
@@ -284,7 +284,6 @@ const view: MakeView = (stage) => {
       where = ground(layout);
       clipping.place(layout.map);
       notes.place(layout.map);
-      marks.place(layout.map);
       dark.setPosition(-20, -20).setSize(scene.scale.width + 40, scene.scale.height + 40);
     },
 

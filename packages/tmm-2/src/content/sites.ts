@@ -50,20 +50,23 @@ export const SITES: Readonly<Record<PropertyId, ReadonlyArray<Site>>> = {
   ballroom: listed("ballroom"),
 };
 
-/** Where each property's picture stands, bottom middle. The crowded ones stand at sea. */
+/**
+ * Where each property's picture stands, bottom middle. The crowded ones stand at sea, down the edge
+ * of the table, so that every state in the Northeast can be seen and pressed.
+ */
 export const PINS: Readonly<Record<PropertyId, Spot>> = {
   tenement: { x: 190, y: 74 },
-  "grand-hyatt": { x: 224, y: 50 },
-  casino: { x: 247, y: 73 },
-  shuttle: { x: 247, y: 38 },
+  "grand-hyatt": { x: 222, y: 31 },
+  casino: { x: 250, y: 82 },
+  shuttle: { x: 257, y: 48 },
   golf: { x: 32, y: 96 },
   licensed: { x: 92, y: 146 },
   chicago: { x: 168, y: 58 },
-  "dc-hotel": { x: 212, y: 90 },
+  "dc-hotel": { x: 231, y: 104 },
   wall: { x: 73, y: 117 },
   rally: { x: 180, y: 104 },
-  "mar-a-lago": { x: 232, y: 145 },
+  "mar-a-lago": { x: 226, y: 162 },
   "truth-social": { x: 197, y: 147 },
-  "gold-card": { x: 246, y: 128 },
-  ballroom: { x: 246, y: 100 },
+  "gold-card": { x: 247, y: 152 },
+  ballroom: { x: 249, y: 118 },
 };

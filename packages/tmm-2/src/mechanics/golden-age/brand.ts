@@ -2,7 +2,9 @@ import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Layout, Rect } from "../../layout.ts";
+import { stockKey } from "../../art/looks.ts";
 import type { Stage } from "../../stage/stage.ts";
+import { middleOf, TABLE } from "../../ui/tilt.ts";
 import { boundsOf } from "../../ui/tips.ts";
 import { badgeTip } from "./words.ts";
 
@@ -17,7 +19,8 @@ export const BRANDED = {
 };
 
 const PLATE = { width: 27, height: 9, every: 31 };
-const EAGLE = 36;
+/** The sign on the far edge of the table, and the one of the Cabinet at the near edge. */
+const SIGN = 72;
 /** Down to a pixel a finger is not on. */
 const COIN = 32;
 const CURSOR_ID = "golden-age-cursor";
@@ -67,16 +70,18 @@ export class Brand {
     this.badge.setPosition(ticker.x, ticker.y + 2).setSize(92, ticker.height - 2);
     this.label.setPosition(ticker.x + 46, ticker.y + ticker.height / 2 + 1);
     this.plates.forEach(({ image }) => image.destroy());
+    const edge = this.round(map);
     const spots = [
-      ...this.round(map, width >= height),
+      ...edge,
       // Across his chest, where there is room beside the map.
       ...(width >= height ? along(20, map.x - 20, cabinet.y + 1) : []),
     ];
-    this.plates = scattered(spots).map(({ x, y, angle }, i) => ({
+    this.plates = scattered(spots).map((spot, i) => ({
       image: this.stage.scene.add
-        .image(x, y, "golden-age/nameplate")
-        .setAngle(angle)
-        .setDepth(DEPTH.hud - 0.5)
+        .image(spot.x, spot.y, "golden-age/nameplate")
+        .setAngle(spot.angle)
+        // Those on the table are behind whoever and whatever stands in front of it.
+        .setDepth(edge.includes(spot) ? DEPTH.map - 0.5 : DEPTH.hud - 0.5)
         .setVisible(false),
       at: BRANDED.frame + ((i + 1) / spots.length) * (1 - BRANDED.frame) - 1e-6,
     }));
@@ -85,7 +90,8 @@ export class Brand {
 
   /** Puts up everything this much gold has earned. Anything new arrives with a bang if `loud`. */
   show(share: number, loud: boolean): void {
-    const { scene, shop, settings, audio } = this.stage;
+    const { stage } = this;
+    const { scene, shop, settings, audio } = stage;
     const before = this.share;
     this.share = share;
     const now = (at: number): boolean => share >= at;
@@ -96,7 +102,7 @@ export class Brand {
       now(BRANDED.wall) ? 0.18 + (0.5 * (share - BRANDED.wall)) / (1 - BRANDED.wall) : 0,
     );
     if (now(BRANDED.buttons)) {
-      shop.dress("golden-age-marble");
+      shop.dress(stage.look, "golden-age-marble");
     }
     if (now(BRANDED.cursor)) {
       this.point();
@@ -128,31 +134,40 @@ export class Brand {
 
   private readonly title = document.title;
 
-  /** All the way round the frame of the map, except where the eagle sits. */
-  private round(rect: Rect, eagle: boolean): Array<Spot> {
-    const { x, y, width, height } = rect;
-    const middle = x + width / 2;
-    const [left, right] = [x + 32, x + width - 32];
+  /** All the way round the edge of the table, except behind a sign. */
+  private round(map: Rect): Array<Spot> {
+    const { x, y } = middleOf(map);
+    const { tall, back, front } = TABLE.land;
+    const { width } = this.stage.scene.scale;
+    const clear = (spot: Spot): boolean => Math.abs(spot.x - x) > SIGN + PLATE.width / 2;
+    const room = width / 2 - PLATE.width / 2 - 1;
+    const [far, near] = [Math.min(room, back / 2 + 4), Math.min(room, front / 2 - 4)];
     return [
-      ...along(left, right, y + 6).filter(
-        (spot) => !eagle || Math.abs(spot.x - middle) > EAGLE + 14,
-      ),
-      ...along(left, right, y + height - 6),
-      ...along(y + 34, y + height - 34, 0).flatMap((spot) => [
-        { x: x + 6, y: spot.x, angle: -90 },
-        { x: x + width - 6, y: spot.x, angle: 90 },
-      ]),
+      ...along(x - far, x + far, y - 11).filter(clear),
+      ...along(x - near, x + near, y + tall + 11).filter(clear),
+      ...along(18, tall - 14, 0).flatMap(({ x: down }) => {
+        const half = (back + ((front - back) * down) / tall) / 2 + 13;
+        const lean = (Math.atan2(tall, (front - back) / 2) * 180) / Math.PI;
+        return [-1, 1].map((side) => {
+          const across = Math.round(x + side * half);
+          return {
+            x: Math.min(width - 6, Math.max(6, across)),
+            y: y + down,
+            angle: side * lean,
+          };
+        });
+      }),
     ];
   }
 
-  /** Marble with his name in it, and paper with nothing else on it. */
+  /** Gold with his name in it, and paper with nothing else on it. */
   private paint(): void {
     const { textures } = this.stage.scene;
     if (textures.exists("golden-age-wall")) {
       return;
     }
     const name = textures.get("golden-age/nameplate").getSourceImage();
-    const stone = textures.get("marble").getSourceImage();
+    const stone = textures.get(stockKey("golden-age")).getSourceImage();
     if (!("nodeName" in name) || !("nodeName" in stone)) {
       return;
     }
@@ -163,7 +178,7 @@ export class Brand {
     wall.refresh();
     const marble = textures.createCanvas("golden-age-marble", stone.width, stone.height)!;
     marble.context.drawImage(stone, 0, 0);
-    marble.context.globalAlpha = 0.5;
+    marble.context.globalAlpha = 0.32;
     for (let y = 0; y < stone.height; y += 12) {
       for (let x = (y / 12) % 2 ? 0 : -15; x < stone.width; x += 30) {
         marble.context.drawImage(letters, x, y);

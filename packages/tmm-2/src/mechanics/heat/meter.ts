@@ -1,5 +1,7 @@
 import type Phaser from "phaser";
 import { PALETTE } from "../../art/art.ts";
+import { look } from "../../art/looks.ts";
+import type { EraId } from "../../economy/eras.ts";
 import { factor } from "../../economy/format.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import { Spring } from "../../juice/spring.ts";
@@ -35,6 +37,7 @@ export class Meter {
   private rect: Rect = { x: 0, y: 0, width: 100, height: 20 };
   private shown = 0;
   private time = 0;
+  private fill: number = PALETTE.velvet;
 
   constructor(scene: Phaser.Scene) {
     this.plate = scene.add
@@ -58,6 +61,12 @@ export class Meter {
     return this.rect;
   }
 
+  dress(id: EraId): void {
+    const { fill, trim } = look(id).plate;
+    this.fill = fill;
+    this.plate.setStrokeStyle(1, trim);
+  }
+
   place(rect: Rect): void {
     this.rect = rect;
     const { x, y, width, height } = rect;
@@ -76,7 +85,7 @@ export class Meter {
     this.shown += (heat - this.shown) * (1 - Math.exp(-deltaMs / 90));
     const { x, y, width, height } = this.rect;
     const lit = hot && this.time % 400 < 200;
-    this.plate.setFillStyle(lit ? PALETTE.crimson : PALETTE.velvet);
+    this.plate.setFillStyle(lit ? PALETTE.crimson : this.fill);
     this.label.setText(`HEAT ${Math.floor(heat)}`).setTint(heat >= SAFE ? PALETTE.red : 0xff_ff_ff);
     this.pay
       .setText(`${width > ROOMY ? "PAY " : ""}${factor(Math.round(love * 10) / 10)}`)
