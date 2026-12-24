@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { FONT_SIZE, PALETTE } from "../art/art.ts";
+import { PALETTE } from "../art/art.ts";
 import type { Tip } from "../content/tips.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
@@ -98,7 +98,7 @@ export class Tips {
     this.plate.setStrokeStyle(1, PALETTE.ink);
     this.trim = scene.add.rectangle(2, 2, 10, 10, PALETTE.velvet).setOrigin(0);
     this.title = scene.add.bitmapText(PAD.x, PAD.y + 1, "label", "").setTint(PALETTE.gold);
-    this.body = scene.add.bitmapText(PAD.x, PAD.y + 11, "title", "").setLineSpacing(-6);
+    this.body = scene.add.bitmapText(PAD.x, PAD.y + 14, "body", "").setLineSpacing(1);
     this.root = scene.add
       .container(0, 0, [this.plate, this.trim, this.title, this.body])
       .setDepth(DEPTH.tip)
@@ -305,8 +305,7 @@ export class Tips {
       this.title.setText(heading);
     }
     if (this.body.text !== body) {
-      this.body.setFont("title", FONT_SIZE.title).setMaxWidth(Math.min(WIDEST, width - 30));
-      this.body.setText(body);
+      this.body.setMaxWidth(Math.min(WIDEST, width - 30)).setText(body);
     }
     const wide = Math.ceil(Math.max(this.title.width, this.body.width)) + PAD.x * 2;
     const tall = Math.ceil(this.body.y + this.body.height) + PAD.y;

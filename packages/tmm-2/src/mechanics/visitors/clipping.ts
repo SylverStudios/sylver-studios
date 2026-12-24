@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { FONT_SIZE, PALETTE } from "../../art/art.ts";
+import { PALETTE } from "../../art/art.ts";
 import type { Tip } from "../../content/tips.ts";
 import { DEPTH } from "../../juice/juice.ts";
 import type { Rect } from "../../layout.ts";
@@ -38,7 +38,10 @@ export class Clipping {
     this.floor = floor;
     this.paper = scene.add.graphics();
     this.name = scene.add.bitmapText(PAD, 5, "label-plain", "").setTint(PALETTE.crimson);
-    this.text = scene.add.bitmapText(PAD, TOP, "title-plain", "").setTint(PALETTE.ink);
+    this.text = scene.add
+      .bitmapText(PAD, TOP + 2, "body", "")
+      .setLineSpacing(1)
+      .setTint(PALETTE.ink);
     this.source = scene.add.bitmapText(PAD, 0, "label-plain", "").setTint(GREY);
     this.more = scene.add.bitmapText(0, 0, "label-plain", "WHAT HAPPENED").setTint(GREY);
     this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
@@ -85,15 +88,8 @@ export class Clipping {
     this.shown = shown;
     const width = Math.min(WIDEST, this.map.width - 8);
     this.name.setText(shown.name.toUpperCase());
-    this.text
-      .setFont("title-plain", FONT_SIZE["title-plain"])
-      .setLineSpacing(-6)
-      .setMaxWidth(width - PAD * 2)
-      .setText(quote ? `“${quote.text}”` : shown.fact);
-    if (this.text.height > this.map.height * 0.72) {
-      this.text.setFont("label-plain", FONT_SIZE["label-plain"]).setLineSpacing(2);
-    }
-    const bottom = TOP + Math.ceil(this.text.height) + 4;
+    this.text.setMaxWidth(width - PAD * 2).setText(quote ? `“${quote.text}”` : shown.fact);
+    const bottom = TOP + Math.ceil(this.text.height) + 7;
     this.source.setText(quote ? byline(quote) : dateline(shown.happened)).setY(bottom);
     this.more.setVisible(quote !== null).setPosition(width - PAD - this.more.width, 5);
     const height = bottom + FOOT;

@@ -3,6 +3,7 @@ import { FONT_SIZE, PALETTE } from "../../art/art.ts";
 import { dated } from "../../economy/format.ts";
 import { emit } from "../../economy/mechanics.ts";
 import type { Stage } from "../../stage/stage.ts";
+import { flow } from "../../ui/flow.ts";
 import type { Page } from "../../ui/overlays.ts";
 import { cite } from "../statistics/rows.ts";
 import { ACHIEVEMENTS } from "./list.ts";
@@ -17,6 +18,8 @@ const PLATE = { earned: 0x7c_28_34, locked: 0x5a_1c_28 };
 const PICTURE = { width: 84, height: 74 };
 /** On a phone the picture is the small one, twice the size. */
 const SMALL = 60;
+/** From one line of a fact to the next. */
+const LINE = 12;
 const MOTH = { afterMs: 3500, size: 28 };
 
 const two = (part: number): string => String(part).padStart(2, "0");
@@ -206,32 +209,33 @@ function describe(
     name.setFont("label", FONT_SIZE.label).setMaxWidth(width).setLineSpacing(3);
     name.setText(name.text.toUpperCase()).setY(area.y + 1);
   }
-  const body = scene.add
-    .bitmapText(x, 0, "title", "")
-    .setMaxWidth(width)
-    .setLineSpacing(-6)
-    .setText(earned ? it.fact : secret ? "It may be in a box in the bathroom." : it.hint);
+  const print = () => scene.add.bitmapText(0, 0, "body", "").setLineSpacing(1);
+  const [beside, under] = [print(), print()];
+  const top = Math.round(name.y + name.height) - (name.fontSize === FONT_SIZE.label ? 0 : 1);
+  const lines = Math.ceil((area.y + box.height + 3 - top) / LINE);
+  beside.setPosition(x, top);
+  under.setPosition(area.x, top + lines * LINE);
+  flow(beside, under, earned ? it.fact : secret ? "It may be in a box in the bathroom." : it.hint, {
+    beside: width,
+    under: area.width,
+    lines,
+  });
   const note = (at: number, words: string) =>
     scene.add
       .bitmapText(at, bottom, "label", words)
       .setOrigin(0, 1)
-      .setLineSpacing(3)
+      .setLineSpacing(1)
       .setTint(PALETTE.dim);
   const won = time ? `SINCE ${day(time).toUpperCase()}` : "ALREADY";
-  const notes = small
-    ? [
-        note(x, earned ? cite(it) : "NOT YET"),
-        ...(earned
-          ? [note(area.x, `YOURS ${won}`.replaceAll(/ (?=[A-Z]{3} |ALREADY)|, /g, "\n"))]
-          : []),
-      ]
-    : [note(x, earned ? `${cite(it)}. YOURS ${won}.` : "NOT YET")];
-  body.setY(Math.round(name.y + name.height - (name.fontSize === FONT_SIZE.label ? 0 : 3)));
-  if (body.y + body.height > bottom - 9) {
-    body.setFont("label", FONT_SIZE.label).setLineSpacing(small ? 1 : 2);
-    body.setText(body.text.toUpperCase()).setY(body.y + 3);
+  const about = earned ? `${cite(it)}. YOURS ${won}.` : "NOT YET";
+  const line = note(x, about);
+  if (small || line.width > width) {
+    line.setX(area.x);
   }
-  return [picture(), name, body, ...notes];
+  if (line.width > area.width) {
+    line.setText(about.replace(". YOURS", ".\nYOURS"));
+  }
+  return [picture(), name, beside, under, line];
 }
 
 /** Something has got into the velvet. */

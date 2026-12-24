@@ -70,14 +70,14 @@ export class Card {
   constructor(scene: Phaser.Scene, floor: Floor, tips: Tips, press: (which: number) => void) {
     this.scene = scene;
     this.floor = floor;
-    const print = (font: "title-plain" | "label-plain" | "label", tint: number) =>
+    const print = (font: "title-plain" | "body" | "label-plain" | "label", tint: number) =>
       scene.add.bitmapText(0, 0, font, "").setTint(tint);
     this.paper = scene.add.graphics();
     this.portrait = new Portrait(scene);
     this.about = print("label", 0xff_ff_ff).setOrigin(0.5);
     this.heading = print("title-plain", PALETTE.crimson).setLineSpacing(-7);
-    this.text = print("title-plain", PALETTE.ink).setLineSpacing(-7);
-    this.after = print("title-plain", PALETTE.crimson).setLineSpacing(-7);
+    this.text = print("body", PALETTE.ink).setLineSpacing(1);
+    this.after = print("body", PALETTE.crimson).setLineSpacing(1);
     this.byline = print("label-plain", GREY).setLineSpacing(2);
     this.stampPlate = scene.add.rectangle(0, 0, 10, 26, PAPER, 0.94);
     this.stampText = print("title-plain", PALETTE.crimson).setOrigin(0.5);
@@ -228,8 +228,8 @@ export class Card {
     this.text
       .setMaxWidth(told ? room : beside)
       .setText(told ? told.result : asked.text)
-      .setPosition(told ? PAD : left, told ? Math.max(under, next) : next);
-    let y = Math.max(under, Math.ceil(this.text.y + this.text.height) + 2);
+      .setPosition(told ? PAD : left, told ? Math.max(under, next) + 3 : next + 3);
+    let y = Math.max(under, Math.ceil(this.text.y + this.text.height) + 5);
     this.after.setVisible(told !== null);
     this.byline.setVisible(told !== null);
     this.stamp.setVisible(told !== null);

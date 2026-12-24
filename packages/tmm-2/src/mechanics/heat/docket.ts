@@ -95,7 +95,7 @@ export class Docket {
   constructor(scene: Phaser.Scene, floor: Floor, tips: Tips, presses: Presses) {
     this.scene = scene;
     this.floor = floor;
-    const print = (font: "title-plain" | "label-plain" | "label", tint: number) =>
+    const print = (font: "title-plain" | "body" | "label-plain" | "label", tint: number) =>
       scene.add.bitmapText(0, 0, font, "").setTint(tint);
     this.paper = scene.add.graphics();
     this.court = scene.add.image(0, 0, "heat/court").setOrigin(0);
@@ -104,8 +104,8 @@ export class Docket {
     this.name = print("title-plain", PALETTE.ink).setLineSpacing(-7);
     this.number = print("title-plain", PALETTE.crimson);
     this.means = print("label-plain", GREY);
-    this.text = print("title-plain", PALETTE.ink).setLineSpacing(-6);
-    this.answer = print("title-plain", PALETTE.crimson).setLineSpacing(-6);
+    this.text = print("body", PALETTE.ink).setLineSpacing(1);
+    this.answer = print("body", PALETTE.crimson).setLineSpacing(1);
     this.threat = print("label-plain", PALETTE.crimson).setOrigin(0.5);
     this.clock = scene.add.graphics();
     this.stampPlate = scene.add.rectangle(0, 0, 10, 26, PAPER, 0.94);
@@ -344,13 +344,13 @@ export class Docket {
       .setMaxWidth(room)
       .setText(says ?? file.fact.text)
       .setTint(mode === "verdict" && answer ? PALETTE.crimson : PALETTE.ink)
-      .setPosition(PAD, y);
+      .setPosition(PAD, y + 3);
     const after = mode === "verdict" ? verdict!.text : answer;
     const second = after !== null && !hammering && (mode !== "trial" || !small);
     if (hammering) {
       y += 16;
     } else {
-      y += Math.ceil(this.text.height) + 2;
+      y += Math.ceil(this.text.height) + 7;
     }
     this.answer
       .setVisible(second)
@@ -358,7 +358,7 @@ export class Docket {
       .setText(after ?? "")
       .setTint(mode === "verdict" ? PALETTE.ink : PALETTE.crimson)
       .setPosition(PAD, y);
-    y += second ? Math.ceil(this.answer.height) + 3 : 1;
+    y += second ? Math.ceil(this.answer.height) + 4 : 1;
     this.threat.setVisible(mode === "trial").setPosition(Math.round(width / 2), y + 5);
     y += mode === "trial" ? 13 : 0;
     y = this.buttons(y, room);
