@@ -477,7 +477,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** What comes of waiting too long depends on who it is. */
-  protected leave(id: string, seat: number, cost: number): void {
+  private leave(id: string, seat: number, cost: number): void {
     const { exit } = person(id);
     if (exit === "fall") {
       this.exits.fall(id, seat);
@@ -735,6 +735,9 @@ export class GameScene extends Phaser.Scene {
       const key = event.key.toLowerCase();
       if (this.views.covering) {
         this.views.key(key, event.repeat);
+        return;
+      }
+      if (this.views.firstKey(key, event.repeat)) {
         return;
       }
       if ((key === " " || key === "enter") && !event.repeat) {

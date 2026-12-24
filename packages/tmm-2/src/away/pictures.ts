@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { CLAIMANTS, THINGS } from "./facts.ts";
+import { THINGS } from "./facts.ts";
 
 /** Pictures this game shares with the usual one, by the same names. */
 const BORROWED = new Set(["grand-hyatt", "casino", "shuttle", "mar-a-lago"]);
@@ -11,10 +11,11 @@ export const inShop = (art: string) => ({
   smallIcon: onMap(art),
 });
 
-/** How somebody in the line looks. */
-export const personKey = (looks: string): string => `away/who-${looks}`;
-
-export const DOORS = { "trust-fund-kid": "away/door-office", casinos: "away/door-casino" } as const;
+/** How a thing looks up close. One without a large picture of its own has the shop's, twice the size. */
+export function upClose({ textures }: Phaser.Scene, art: string): { key: string; scale: number } {
+  const key = `away/${art}-big`;
+  return textures.exists(key) ? { key, scale: 1 } : { key: inShop(art).icon, scale: 2 };
+}
 
 export function preloadAway(scene: Phaser.Scene): void {
   const things = new Set(THINGS.map(({ art }) => art).filter((art) => !BORROWED.has(art)));
@@ -23,9 +24,7 @@ export function preloadAway(scene: Phaser.Scene): void {
     "away/new-york-lit",
     "away/east-coast",
     "away/east-coast-lit",
-    ...Object.values(DOORS),
     ...[...things].flatMap((art) => [`away/${art}`, `away/${art}-shop`]),
-    ...new Set(CLAIMANTS.map(({ looks }) => personKey(looks))),
   ];
   for (const key of keys) {
     scene.load.image(key, `art/${key}.png`);

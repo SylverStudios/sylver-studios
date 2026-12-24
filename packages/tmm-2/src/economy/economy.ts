@@ -28,7 +28,7 @@ import type { Job, PersonDef } from "./cabinet.ts";
 import { era, ERAS, eraIndex, FIRST_ERA, reached } from "./eras.ts";
 import type { EraId } from "./eras.ts";
 import type { Modifier, Purchase, Slice } from "./mechanic.ts";
-import { emit, mechanics, openMechanics } from "./mechanics.ts";
+import { emit, isHeld, mechanics, openMechanics } from "./mechanics.ts";
 import { gild, gildedCount } from "./territory.ts";
 
 /** Kinds of income. "all" is every kind, including what mechanics earn. */
@@ -443,9 +443,13 @@ export function propertyPrice(state: GameState, id: PropertyId): number {
   return toCents(price / discount(state, "property"));
 }
 
-/** Tolerates float drift, so fifty pennies always buy a 50 cent tenement. */
+/** Whether he has got it. Tolerates float drift, so fifty pennies always buy a 50 cent tenement. */
+export const has = (state: GameState, price: number): boolean =>
+  price <= ALL_THE_MONEY && state.cash + 1e-6 * Math.max(1, price) >= price;
+
+/** Whether he can buy something now. Nothing is for sale while there is something to decide. */
 export function canAfford(state: GameState, price: number): boolean {
-  return price <= ALL_THE_MONEY && state.cash + 1e-6 * Math.max(1, price) >= price;
+  return has(state, price) && !isHeld(state);
 }
 
 export function earn(state: GameState, amount: number): GameState {
@@ -567,17 +571,6 @@ export function fire(state: GameState, id: string): GameState | null {
   const gone = vacate(earn(clapped, pay), id, AWAY_SECONDS.fired);
   return announce(emit(gone, { type: "fire", person: id }), "fired", TROUBLE.fired);
 }
-
-/** Sends somebody in office to jail for something you did. Null when they are not there to blame. */
-export function blame(state: GameState, id: string): GameState | null {
-  return isToBlame(state, id)
-    ? announce(vacate(state, id, AWAY_SECONDS.jailed), "took-the-fall", TROUBLE.fall)
-    : null;
-}
-
-/** Family cannot be blamed, and neither can anybody who is not being paid. */
-export const isToBlame = (state: GameState, id: string): boolean =>
-  state.seats.includes(id) && person(id).exit !== "family" && standing(state, id) !== "unpaid";
 
 export function upgradeMint(state: GameState): GameState | null {
   const next = nextDenomination(state);

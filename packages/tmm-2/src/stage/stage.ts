@@ -70,6 +70,8 @@ export interface MechanicView {
   covers?: () => boolean;
   /** What the letter at the start of a run says, for a mechanic that remembers earlier runs. */
   greeting?: () => string | null;
+  /** A key while something has to be decided, before anybody else gets it. Return true to keep it. */
+  firstKey?: (key: string, repeat: boolean) => boolean;
   /** A key nobody else wanted. Return true if it was yours. */
   key?: (key: string, repeat: boolean) => boolean;
 }

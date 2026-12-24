@@ -1,40 +1,37 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import "./set.ts";
-import { advance, createGame, hire, rates, restart } from "../economy/economy.ts";
+import { advance, createGame, hire, rates, restart, upgradeMint } from "../economy/economy.ts";
 import type { GameState } from "../economy/economy.ts";
-import { deserialize, serialize } from "../economy/save.ts";
-import { DELAY, FILINGS, LANDED, PATIENCE, PENALTY, WARY } from "./balance.ts";
-import { claimantOf, THINGS, thingsOf } from "./facts.ts";
+import { catchUp, deserialize, serialize } from "../economy/save.ts";
+import { visitors } from "../mechanics/visitors/slot.ts";
+import { AFTER_VISITOR, GARNISH, OPENS_AFTER, QUIET, ROWS } from "./balance.ts";
+import { dilemmaOf } from "./dilemmas.ts";
+import { THINGS, thingOf, thingsOf } from "./facts.ts";
 import {
-  caller,
-  canFile,
+  admired,
+  answer,
   canOrder,
-  comingDue,
-  delay,
-  file,
+  costOf,
+  dollarsFor,
   FINALE,
-  gotAwayWith,
   isOpen,
-  isWary,
-  letThemFall,
-  lineOf,
+  jobIn,
+  luckOf,
   nextIn,
+  onTheTable,
   order,
-  owedAtTheDoor,
-  pay,
-  sendLawyers,
-  shout,
-  shoutsNeeded,
-  startShouting,
+  payingOff,
+  putAway,
+  stopFor,
   works,
 } from "./model.ts";
-import type { Claim, Order } from "./model.ts";
+import type { Order } from "./model.ts";
 
 const RICH = 1e12;
 let fresh: GameState;
 
 beforeEach(() => {
-  fresh = createGame();
+  fresh = works.put(visitors.put(createGame(), { seed: 7, wait: 1e6 }), { seed: 7 });
 });
 
 const must = <T>(value: T | null): T => {
@@ -54,13 +51,205 @@ function wait(state: GameState, seconds: number): GameState {
 const build = (state: GameState, which: Order): GameState =>
   wait(must(order(state, which)), nextIn(state, which)!.seconds + 0.25);
 
-/** Puts somebody in the line who has had this much patience left. */
-function owes(state: GameState, thing: string, owed: number, left: number): GameState {
-  const meek = claimantOf(thing).kind === "meek";
-  const one: Claim = { thing, owed, left, meek, delays: 0 };
-  return works.put(state, { line: [...works.of(state).line, one] });
+/** Everything before a thing in its row is finished, and it is about to be. */
+function before(thing: string, state = fresh): GameState {
+  const { row, era } = thingOf(thing);
+  const list = THINGS.filter((each) => each.row === row);
+  const others = THINGS.filter((each) => each.era === era && each.row !== row && each.row);
+  const done = [
+    ...others.slice(0, 5),
+    ...list.slice(
+      0,
+      list.findIndex(({ id }) => id === thing),
+    ),
+  ].map(({ id }) => id);
+  return works.put(
+    { ...state, era, eraStarts: era === "casinos" ? [0, 1] : [0], cash: RICH },
+    { done },
+  );
 }
 
+/** The card about a thing, on the table. */
+function asked(thing: string, state?: GameState): GameState {
+  const ready = before(thing, state);
+  const open = wait(build(ready, thingOf(thing).row!), OPENS_AFTER + 0.5);
+  expect(onTheTable(open)?.thing).toBe(thing);
+  return open;
+}
+
+describe("buying", () => {
+  it("needs the money, and takes it at once", () => {
+    const { price } = THINGS[0]!;
+    expect(order(fresh, "brooklyn")).toBeNull();
+    expect(order({ ...fresh, cash: price - 0.01 }, "brooklyn")).toBeNull();
+    const paid = must(order({ ...fresh, cash: price + 1 }, "brooklyn"));
+    expect(paid.cash).toBeCloseTo(1);
+  });
+
+  it("takes time to build, and pays only once it stands", () => {
+    const ordered = must(order({ ...fresh, cash: 10 }, "brooklyn"));
+    const { seconds, id } = THINGS[0]!;
+    const nearly = wait(ordered, seconds - 0.5);
+    expect(works.of(nearly).done).toEqual([]);
+    expect(rates(nearly).perSecond).toBe(0);
+    const stood = wait(nearly, 0.75);
+    expect(works.of(stood).done).toEqual([id]);
+    expect(rates(stood).perSecond).toBeGreaterThan(0);
+  });
+
+  it("does one thing at a time in a row", () => {
+    const ordered = must(order({ ...fresh, cash: RICH }, "brooklyn"));
+    expect(canOrder(ordered, "brooklyn")).toBe(false);
+  });
+
+  it("goes on building while nobody is there, and asks him nothing until he is back", () => {
+    const ordered = must(order(before("bonwit-teller"), "manhattan"));
+    const { state } = catchUp(ordered, 0, 600_000);
+    expect(works.of(state).done).toContain("bonwit-teller");
+    expect(onTheTable(state)).toBeNull();
+    expect(onTheTable(wait(state, OPENS_AFTER + 0.5))?.thing).toBe("bonwit-teller");
+  });
+});
+
+describe("a dilemma", () => {
+  it("opens shortly after its thing is finished, and not at all for a thing without one", () => {
+    const stood = build(before("bonwit-teller"), "manhattan");
+    expect(works.of(stood).waiting).toEqual(["bonwit-teller"]);
+    expect(onTheTable(stood)).toBeNull();
+    expect(onTheTable(wait(stood, OPENS_AFTER + 0.5))?.thing).toBe("bonwit-teller");
+    expect(dilemmaOf("shore-haven")).toBeUndefined();
+    const plain = wait(build({ ...fresh, cash: RICH }, "brooklyn"), 20);
+    expect(onTheTable(plain)).toBeNull();
+  });
+
+  it("locks everything there is to buy, while money comes in and work goes on", () => {
+    const ready = before("bonwit-teller");
+    const row = canOrder(ready, "queens") ? "queens" : "staten-island";
+    const busy = must(order(ready, row));
+    const held = works.put(busy, {
+      waiting: ["bonwit-teller"],
+      done: [...works.of(busy).done, "bonwit-teller"],
+    });
+    const open = wait(held, 0.5);
+    expect(onTheTable(open)?.thing).toBe("bonwit-teller");
+    for (const which of ["brooklyn", "queens", "staten-island", "manhattan", FINALE] as const) {
+      expect(order(open, which)).toBeNull();
+    }
+    expect(upgradeMint(open)).toBeNull();
+    expect(hire(open, "fred-trump")).toBeNull();
+    const later = wait(open, 2);
+    expect(later.cash).toBeGreaterThan(open.cash);
+    expect(jobIn(later, row)!.left).toBeCloseTo(jobIn(open, row)!.left - 2);
+  });
+
+  it("stays until it is answered, and no other opens meanwhile", () => {
+    const open = works.put(asked("bonwit-teller"), { waiting: ["commodore"] });
+    const later = wait(open, 300);
+    expect(onTheTable(later)?.thing).toBe("bonwit-teller");
+    expect(putAway(later)).toBeNull();
+    const told = must(answer(later, 1));
+    expect(answer(told, 0)).toBeNull();
+    expect(onTheTable(wait(told, 60))?.outcome).not.toBeNull();
+    const away = must(putAway(told));
+    expect(onTheTable(wait(away, QUIET - 1))).toBeNull();
+    expect(onTheTable(wait(away, QUIET + 1))?.thing).toBe("commodore");
+    expect(canOrder(away, "brooklyn") || canOrder(away, "queens")).toBe(true);
+  });
+
+  it("keeps visitors away, and stops the clock that brings them", () => {
+    const open = visitors.put(asked("harrahs-trump-plaza"), { wait: 5 });
+    const later = wait(open, 60);
+    expect(visitors.of(later)).toMatchObject({ wait: 5, now: null });
+    const away = must(putAway(must(answer(later, 1))));
+    expect(visitors.of(wait(away, 3)).wait).toBeCloseTo(2);
+  });
+
+  it("lets a visitor who is on the screen finish first", () => {
+    const stood = build(before("harrahs-trump-plaza"), "atlantic-city");
+    const crossing = visitors.put(stood, { now: "eagle", left: 9 });
+    expect(onTheTable(wait(crossing, 8))).toBeNull();
+    expect(visitors.of(wait(crossing, 8)).now).toBe("eagle");
+    const gone = wait(crossing, 9.5);
+    expect(visitors.of(gone).now).toBeNull();
+    expect(onTheTable(gone)).toBeNull();
+    expect(onTheTable(wait(gone, AFTER_VISITOR + 0.5))?.thing).toBe("harrahs-trump-plaza");
+  });
+
+  it("comes out the same after going back to a save, and not always the same in another game", () => {
+    const open = asked("bonwit-teller");
+    const back = must(deserialize(serialize(open, 0))).state;
+    expect(onTheTable(back)?.thing).toBe("bonwit-teller");
+    const came = onTheTable(must(answer(open, 1)))!.said;
+    expect(onTheTable(must(answer(back, 1)))!.said).toEqual(came);
+    expect(onTheTable(must(answer(wait(back, 30), 1)))!.said).toEqual(came);
+    const lucks = Array.from({ length: 40 }, (_, seed) =>
+      luckOf(works.put(open, { seed: seed + 1 }), "bonwit-teller"),
+    );
+    expect(lucks.some((luck) => luck < 0.75)).toBe(true);
+    expect(lucks.some((luck) => luck >= 0.75)).toBe(true);
+  });
+});
+
+/** The row in which the card on the table would stop the work. */
+const rowOf = (state: GameState): Order =>
+  ROWS.find(({ id }) => id === works.of(state).open?.row)!.id;
+
+/** Answers with whichever seed gives this outcome. */
+function comesOut(open: GameState, which: number, outcome: number): GameState {
+  for (let seed = 1; seed < 500; seed++) {
+    const told = must(answer(works.put(open, { seed }), which));
+    if (onTheTable(told)?.said?.outcome === outcome) {
+      return told;
+    }
+  }
+  throw new Error("It never comes out like that");
+}
+
+describe("what comes of it", () => {
+  it("costs what it says, and cannot be chosen without the money if it is certain", () => {
+    const open = asked("bonwit-teller");
+    const cost = costOf(open, dilemmaOf("bonwit-teller")!.answers[0]!);
+    expect(cost).toBeGreaterThan(0);
+    expect(answer({ ...open, cash: cost / 2 }, 0)).toBeNull();
+    const paid = must(answer(open, 0));
+    expect(open.cash - paid.cash).toBeCloseTo(cost, 2);
+    expect(stopFor(paid, works.of(open).open!.row!)).toBeGreaterThan(0);
+  });
+
+  it("takes what he has not got out of half of what he makes, for a while", () => {
+    const open = { ...asked("demolition"), cash: 0 };
+    const cost = -dollarsFor(open, dilemmaOf("demolition")!.answers[1]!.outcomes[0]!.effects);
+    const told = comesOut(open, 1, 0);
+    expect(told.cash).toBe(0);
+    expect(rates(told).perSecond).toBeCloseTo(rates(open).perSecond * GARNISH.share);
+    const { rate } = works.of(open).open!;
+    expect(payingOff(told)).toBeCloseTo(cost / rate / GARNISH.share);
+    expect(payingOff(wait(told, GARNISH.longest + 1))).toBe(0);
+  });
+
+  it("halves what a casino pays when it goes bankrupt, and leaves everything else alone", () => {
+    const open = asked("taj-mahal");
+    const told = comesOut(open, 1, 0);
+    expect(works.of(told)).toMatchObject({ bankruptcies: 1, shares: { "taj-mahal": 0.5 } });
+    expect(works.of(told).done).toEqual(works.of(open).done);
+    expect(told.cash).toBe(open.cash);
+    expect(rates(told).perSecond).toBeLessThan(rates(open).perSecond);
+  });
+
+  it("holds up a row, and then lets it go on", () => {
+    const told = comesOut(asked("bonwit-teller"), 1, 1);
+    const row = rowOf(told);
+    const seconds = stopFor(told, row);
+    const away = must(putAway(told));
+    expect(canOrder(away, row)).toBe(false);
+    expect(canOrder(wait(away, seconds + 0.5), row)).toBe(true);
+  });
+});
+
+const almost = (state: GameState): GameState =>
+  works.put(state, {
+    done: thingsOf(state.era).flatMap(({ id, row }) => (row === null ? [] : [id])),
+  });
 const inCasinos = (): GameState => ({
   ...fresh,
   era: "casinos",
@@ -69,172 +258,20 @@ const inCasinos = (): GameState => ({
   lifetimeEarned: RICH,
 });
 
-const FIERCE = "trump-village:new-york-state";
-const MEEK = "park-briar:irs-park-briar";
-const called = (owed = 100): GameState => {
-  const state = wait(owes({ ...fresh, cash: RICH }, FIERCE, owed, 0.25), 0.5);
-  expect(caller(state)?.thing).toBe(FIERCE);
-  return state;
-};
-
-describe("building now", () => {
-  it("costs nothing to order, and pays and is owed for once it stands", () => {
-    const ordered = must(order(fresh, "brooklyn"));
-    const { price, seconds, claimants, id } = THINGS[0]!;
-    expect(ordered.cash).toBe(0);
-    expect(comingDue(ordered)).toBe(price);
-    expect(rates(ordered).perSecond).toBe(0);
-    const stood = wait(ordered, seconds + 0.25);
-    expect(works.of(stood).done).toEqual([id]);
-    expect(rates(stood).perSecond).toBeGreaterThan(0);
-    expect(owedAtTheDoor(stood)).toBeCloseTo(price);
-    expect(lineOf(stood)).toHaveLength(claimants.length);
-  });
-
-  it("does one thing at a time in a row", () => {
-    expect(canOrder(must(order(fresh, "brooklyn")), "brooklyn")).toBe(false);
-  });
-
-  it("splits the bill among everybody who did the work", () => {
-    const taj = THINGS.find(({ id }) => id === "taj-mahal")!;
-    const before = thingsOf("casinos").filter(({ row }) => row === "atlantic-city");
-    const state = works.put(inCasinos(), {
-      done: before.slice(0, before.indexOf(taj)).map(({ id }) => id),
-    });
-    const stood = build(state, "atlantic-city");
-    expect(lineOf(stood)).toHaveLength(taj.claimants.length);
-    expect(owedAtTheDoor(stood)).toBeCloseTo(taj.price);
-  });
-
-  it("wants cash up front in a row that is owed too much, and has no bill for it", () => {
-    const bills = [
-      "shore-haven:justice-department",
-      "beach-haven:prince-georges",
-      "trump-village:new-york-state",
-    ];
-    expect(bills).toHaveLength(WARY);
-    const wary = bills.reduce((state, thing) => owes(state, thing, 1, 40), fresh);
-    expect(isWary(wary, "brooklyn")).toBe(true);
-    expect(isWary(wary, "queens")).toBe(false);
-    expect(order(wary, "brooklyn")).toBeNull();
-    const rich = { ...wary, cash: RICH };
-    const prepaid = must(order(rich, "brooklyn"));
-    expect(prepaid.cash).toBeLessThan(RICH);
-    expect(comingDue(prepaid)).toBe(0);
-  });
-});
-
-describe("the line", () => {
-  it("stands in the order they will lose patience", () => {
-    const state = owes(owes(fresh, MEEK, 5, 30), FIERCE, 5, 10);
-    expect(lineOf(state).map(({ thing }) => thing)).toEqual([FIERCE, MEEK]);
-  });
-
-  it("sends the first one ever home with nothing", () => {
-    const stood = build(fresh, "brooklyn");
-    const after = wait(stood, PATIENCE.first + 1);
-    expect(lineOf(after)).toEqual([]);
-    expect(gotAwayWith(after).people).toBe(1);
-  });
-
-  it("gives up if that is what they really did, and otherwise comes after him", () => {
-    const meek = wait(owes(fresh, MEEK, 5, 1), 1.5);
-    expect(works.of(meek).tally["gave-up"]?.people).toBe(1);
-    expect(caller(wait(owes(fresh, FIERCE, 5, 1), 1.5))?.thing).toBe(FIERCE);
-  });
-
-  it("takes what is owed from what he has, and only then", () => {
-    const state = owes({ ...fresh, cash: 100 }, FIERCE, 60, 30);
-    expect(state.cash).toBe(100);
-    const paid = must(pay(state, FIERCE));
-    expect(paid.cash).toBe(40);
-    expect(gotAwayWith(paid).people).toBe(0);
-    expect(pay(owes(fresh, FIERCE, 60, 30), FIERCE)).toBeNull();
-  });
-});
-
-describe("whoever comes through the door", () => {
-  it("wants more than they were owed", () => {
-    expect(must(pay(called(), FIERCE)).cash).toBeCloseTo(RICH - 100 * PENALTY.pay);
-  });
-
-  it("goes away if he shouts enough, sends lawyers or blames somebody", () => {
-    let loud = must(startShouting(called()));
-    for (let i = shoutsNeeded(loud); i > 0; i--) {
-      loud = must(shout(loud));
-    }
-    expect(works.of(loud).tally["shouted"]?.people).toBe(1);
-    expect(works.of(must(sendLawyers(called()))).tally["lawyers"]?.people).toBe(1);
-    const staffed = must(hire(called(), "roy-cohn"));
-    const fallen = must(letThemFall(staffed));
-    expect(works.of(fallen).tally["blamed"]?.people).toBe(1);
-    expect(fallen.seats).not.toContain("roy-cohn");
-  });
-
-  it("comes back for more after a delay", () => {
-    const later = must(delay(called()));
-    expect(caller(later)).toBeNull();
-    expect(owedAtTheDoor(later)).toBeCloseTo(100 * DELAY.grows);
-  });
-
-  it("goes to a judge if nobody answers, who takes more and stops the work there", () => {
-    const state = wait({ ...called(100), cash: 1000 }, 21);
-    expect(state.cash).toBeCloseTo(1000 - 100 * PENALTY.judge);
-    expect(works.of(state).padlocks["brooklyn"]).toBeGreaterThan(LANDED.padlock - 5);
-  });
-
-  it("is owed the rest by a judge when he has not got it all", () => {
-    const broke = wait({ ...called(100), cash: 50 }, 21);
-    expect(broke.cash).toBe(0);
-    expect(works.of(broke).debt).toBeCloseTo(100 * PENALTY.judge - 50);
-    expect(isWary(broke, "queens")).toBe(true);
-  });
-});
-
-const owing = (): GameState => owes(inCasinos(), "taj-mahal:pianos", 500, 30);
-
-describe("bankruptcy", () => {
-  it("comes with the casinos", () => {
-    expect(canFile({ ...fresh, cash: RICH })).toBe(false);
-    expect(canFile(owing())).toBe(true);
-  });
-
-  it("empties the line, costs half of one row, and leaves everything else alone", () => {
-    const state = works.put(owing(), { done: ["harrahs-trump-plaza"] });
-    const filed = must(file(state));
-    expect(lineOf(filed)).toEqual([]);
-    expect(filed.cash).toBe(state.cash);
-    expect(works.of(filed).done).toEqual(works.of(state).done);
-    expect(rates(filed).perSecond).toBeCloseTo(rates(state).perSecond * FILINGS.keeps);
-  });
-
-  it("works six times and no more", () => {
-    expect(FILINGS.most).toBe(6);
-    expect(canFile(works.put(owing(), { filings: 6 }))).toBe(false);
-  });
-});
-
-const almost = (state: GameState): GameState =>
-  works.put(state, {
-    done: thingsOf(state.era).flatMap(({ id, row }) => (row === null ? [] : [id])),
-  });
-
 describe("the last thing in an era", () => {
-  it("opens when the rest is finished, and only wants to see the money", () => {
+  it("is for sale once the rest is finished and decided, for money like anything else", () => {
     expect(isOpen(fresh, FINALE)).toBe(false);
     const state = almost(fresh);
+    expect(isOpen(works.put(state, { waiting: ["bonwit-teller"] }), FINALE)).toBe(false);
     expect(canOrder(state, FINALE)).toBe(false);
     const rich = { ...state, cash: RICH };
-    expect(must(order(rich, FINALE)).cash).toBe(RICH);
+    expect(must(order(rich, FINALE)).cash).toBe(RICH - thingOf("trump-tower").price);
   });
 
-  it("moves him on, and remembers whom he left standing there", () => {
-    const state = owes(almost({ ...fresh, cash: RICH }), "grand-hyatt:subway-stairs", 700, 500);
-    const next = build(state, FINALE);
-    expect(next.era).toBe("casinos");
-    expect(lineOf(next)).toEqual([]);
-    expect(works.of(next).leftBehind).toEqual([{ thing: "grand-hyatt:subway-stairs", owed: 700 }]);
-    expect(gotAwayWith(next).people).toBe(1);
+  it("moves him on", () => {
+    const ordered = must(order(almost({ ...fresh, cash: RICH }), FINALE));
+    expect(admired(wait(ordered, thingOf("trump-tower").seconds - 1))?.id).toBe("trump-tower");
+    expect(wait(ordered, thingOf("trump-tower").seconds + 0.25).era).toBe("casinos");
   });
 
   it("is over after The Apprentice, and starts again with only the best time", () => {
@@ -249,13 +286,16 @@ describe("the last thing in an era", () => {
 });
 
 it("comes back from a save as it was, without whatever this version has never heard of", () => {
-  const state = owes(must(order(build(fresh, "brooklyn"), "brooklyn")), FIERCE, 9, 20);
+  const state = must(answer(asked("bonwit-teller"), 1));
   const back = must(deserialize(serialize(state, 0))).state;
   expect(works.of(back)).toEqual({ ...works.of(state), news: [] });
-  const odd = works.put(owes(state, FIERCE, 1, 1), {
-    line: [{ thing: "nowhere:nobody", owed: 1, left: 1, meek: true, delays: 0 }],
+  const odd = works.put(state, {
     done: ["nowhere"],
+    waiting: ["nowhere", "shore-haven"],
+    jobs: { brooklyn: { thing: "nowhere", left: 3 } },
+    answers: [{ thing: "bonwit-teller", answer: 9, outcome: 0 }],
+    open: { thing: "bonwit-teller", rate: 1, row: "manhattan", said: { answer: 9, outcome: 0 } },
   });
   const cleaned = works.of(must(deserialize(serialize(odd, 0))).state);
-  expect([cleaned.line, cleaned.done]).toEqual([[], []]);
+  expect(cleaned).toMatchObject({ done: [], waiting: [], jobs: {}, answers: [], open: null });
 });

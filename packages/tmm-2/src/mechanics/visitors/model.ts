@@ -1,7 +1,7 @@
 import { addEffect, click, earn } from "../../economy/economy.ts";
 import type { GameState } from "../../economy/economy.ts";
 import { defineMechanic } from "../../economy/mechanic.ts";
-import { emit } from "../../economy/mechanics.ts";
+import { emit, isHeld } from "../../economy/mechanics.ts";
 import { visitorsIn } from "./visitors.ts";
 import { RULES } from "./rules.ts";
 import type { Outcome, Press } from "./rules.ts";
@@ -199,7 +199,7 @@ export default defineMechanic(visitors, {
   },
   advance(state, seconds, watching) {
     const current = settle(sign(state, seconds), seconds);
-    if (!watching || visitors.of(current).behind) {
+    if (!watching || visitors.of(current).behind || isHeld(current)) {
       return current;
     }
     const { now, wait, left } = visitors.of(current);

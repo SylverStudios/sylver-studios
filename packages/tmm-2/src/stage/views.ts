@@ -73,6 +73,10 @@ export class Views {
     );
   }
 
+  firstKey(key: string, repeat: boolean): boolean {
+    return [...this.shown.values()].some((view) => view.firstKey?.(key, repeat) ?? false);
+  }
+
   key(key: string, repeat: boolean): boolean {
     return [...this.shown.values()].some((view) => view.key?.(key, repeat) ?? false);
   }

@@ -1,0 +1,958 @@
+[
+  {
+    "thing": "trump-village",
+    "heading": "The state wants its money back",
+    "text": "Father said the land was worth $1.2 million more than it was. New York State paid for it, and has noticed.",
+    "answers": [
+      {
+        "says": "Give it back",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID BACK",
+            "good": false,
+            "result": "The state has its money.",
+            "effects": {
+              "money": -15
+            }
+          }
+        ]
+      },
+      {
+        "says": "Buy a shopping center with it",
+        "outcomes": [
+          {
+            "odds": 70,
+            "stamp": "CAUGHT",
+            "good": false,
+            "result": "You have to give it back anyway. You keep the shopping center.",
+            "effects": {
+              "money": -35,
+              "pays": 1.4
+            },
+            "really": true
+          },
+          {
+            "odds": 30,
+            "stamp": "KEPT IT",
+            "good": true,
+            "result": "Nobody asks again. You keep the shopping center.",
+            "effects": {
+              "pays": 1.4
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Father used part of the money to buy the site of a shopping center. Then he had to give the $1.2 million back.",
+    "byline": "THE VILLAGE VOICE; THE NEW YORK TIMES, 1966",
+    "sources": [
+      "https://www.villagevoice.com/how-a-young-donald-trump-forced-his-way-from-avenue-z-to-manhattan/",
+      "https://www.nytimes.com/1966/01/27/archives/housing-windfall-yielded-18million-inquiry-here-told-housing.html"
+    ]
+  },
+  {
+    "thing": "wilshire-hall",
+    "heading": "A nurse applies",
+    "text": "Maxine Brown wants a one-bedroom at Wilshire Hall. She is Black. The rental agent asks what to do with her application.",
+    "answers": [
+      {
+        "says": "Rent it to her",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "RENTED",
+            "good": true,
+            "result": "She moves in, and pays her rent.",
+            "effects": {
+              "money": 10
+            }
+          }
+        ]
+      },
+      {
+        "says": "Put it in a drawer",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "SHE WINS",
+            "good": false,
+            "result": "She goes to the city's human rights commission, and wins the apartment.",
+            "effects": {
+              "money": -25,
+              "stops": 10
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "NO RENT",
+            "good": false,
+            "result": "The apartment stands empty.",
+            "effects": {
+              "money": -5
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Father said to put it in a drawer. She went to the commission, moved in, and was still living there in 2016.",
+    "byline": "THE NEW YORK TIMES, 2016",
+    "sources": [
+      "https://www.nytimes.com/2016/08/28/us/politics/donald-trump-housing-race.html",
+      "https://www.congress.gov/118/meeting/house/117470/documents/HHRG-118-GO00-20240627-SD010.pdf"
+    ]
+  },
+  {
+    "thing": "park-briar",
+    "heading": "What is it worth?",
+    "text": "You swore that Park Briar was worth $17.1 million. Now you are the executor, and there is estate tax to pay on it.",
+    "answers": [
+      {
+        "says": "$17.1 million, like I said",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": false,
+            "result": "You pay the tax on all of it.",
+            "effects": {
+              "money": -40
+            }
+          }
+        ]
+      },
+      {
+        "says": "$2.9 million",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "CLOSE ENOUGH",
+            "good": true,
+            "result": "The auditor asks you to call it $3 million.",
+            "effects": {
+              "money": -5
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "AUDITED",
+            "good": false,
+            "result": "The auditor has read the other form.",
+            "effects": {
+              "money": -85
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You put down $2.9 million. The auditor asked for $100,000 more.",
+    "byline": "THE NEW YORK TIMES, 2018",
+    "sources": [
+      "https://www.nytimes.com/interactive/2018/10/02/us/politics/donald-trump-tax-schemes-fred-trump.html"
+    ]
+  },
+  {
+    "thing": "commodore",
+    "heading": "The city wants to see your option",
+    "text": "You told the city you have an option to buy the hotel. That costs $250,000, and you have not paid it.",
+    "answers": [
+      {
+        "says": "Pay the $250,000",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": false,
+            "result": "Now you have an option.",
+            "effects": {
+              "money": -20
+            }
+          }
+        ]
+      },
+      {
+        "says": "Send one signed only by me",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "NOBODY LOOKED",
+            "good": true,
+            "result": "Nobody notices.",
+            "effects": {},
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "NOT SIGNED",
+            "good": false,
+            "result": "Somebody notices.",
+            "effects": {
+              "stops": 25
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You sent the city an option signed only by you. It gave you a tax break for 40 years.",
+    "byline": "LOS ANGELES TIMES, 2011; THE NEW YORK TIMES, 2016",
+    "sources": [
+      "https://www.latimes.com/nation/la-xpm-2011-may-11-la-na-trump-20110511-story.html",
+      "https://www.villagevoice.com/the-dirty-deal-that-helped-make-donald-trump/",
+      "https://www.nytimes.com/2016/09/18/nyregion/donald-trump-tax-breaks-real-estate.html"
+    ]
+  },
+  {
+    "thing": "convention-center",
+    "heading": "Name it after Father",
+    "text": "The city is buying your site for its convention center. You say it owes you a $4.4 million fee.",
+    "answers": [
+      {
+        "says": "Read the contract first",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": true,
+            "result": "It says about $500,000. You take it.",
+            "effects": {
+              "money": 15
+            }
+          }
+        ]
+      },
+      {
+        "says": "Keep it. Name it after Father",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "THEY READ IT",
+            "good": false,
+            "result": "Somebody else reads the contract. It says about $500,000.",
+            "effects": {
+              "money": 15,
+              "stops": 20
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "PAID IN FULL",
+            "good": true,
+            "result": "Nobody reads the contract. You get the $4.4 million instead.",
+            "effects": {
+              "money": 100
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You offered to waive $4.4 million if they named it for Father. Then somebody read the contract. You were due about $500,000.",
+    "byline": "NICK DAVIES, 1987; JEZEBEL",
+    "sources": [
+      "https://www.jezebel.com/clinton-s-election-party-in-the-trump-center-the-donal-1793863567",
+      "https://www.nickdavies.net/1987/12/01/ducking-and-diving-with-donald-trump/"
+    ]
+  },
+  {
+    "thing": "bonwit-teller",
+    "heading": "The museum calls",
+    "text": "The Metropolitan Museum wants the two stone reliefs on the front of the store. You said it could have them.",
+    "answers": [
+      {
+        "says": "Hand them over",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "DONATED",
+            "good": true,
+            "result": "They come down in one piece. It takes a while.",
+            "effects": {
+              "money": -14,
+              "stops": 10
+            }
+          }
+        ]
+      },
+      {
+        "says": "Jackhammer them",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "SMASHED",
+            "good": false,
+            "result": "They are gone by the evening.",
+            "effects": {},
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "WORK STOPPED",
+            "good": false,
+            "result": "The city takes an interest in your next building.",
+            "effects": {
+              "stops": 30
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Your men smashed them with jackhammers. Your company said they had no artistic value.",
+    "byline": "THE NEW YORK TIMES, 1980",
+    "sources": [
+      "https://www.nytimes.com/1980/06/06/archives/developer-scraps-bonwit-sculptures-builder-orders-bonwit-art-deco.html",
+      "https://news.artnet.com/art-world/donald-trump-bonwit-teller-friezes-met-2132673"
+    ]
+  },
+  {
+    "thing": "demolition",
+    "heading": "The men have not been paid",
+    "text": "The workers who took down the store are owed wages. They work for your contractor.",
+    "answers": [
+      {
+        "says": "Pay them",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": true,
+            "result": "They are paid.",
+            "effects": {
+              "money": -20
+            }
+          }
+        ]
+      },
+      {
+        "says": "Ask the contractor",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "YOU PAY",
+            "good": false,
+            "result": "They put a claim on your building. You pay it.",
+            "effects": {
+              "money": -35,
+              "stops": 10
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "THEY ARE PAID",
+            "good": true,
+            "result": "The contractor finds the money.",
+            "effects": {}
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "Their lawyer put a claim on your building, twice. Your company paid what it said they were owed.",
+    "byline": "TRUMP V. DIDUCK, U.S. COURT OF APPEALS, 1989",
+    "sources": [
+      "https://law.resource.org/pub/us/case/reporter/F2/874/874.F2d.912.88-7882.729.html",
+      "https://www.nytimes.com/2017/11/27/nyregion/trump-tower-illegal-immigrant-workers-union-settlement.html"
+    ]
+  },
+  {
+    "thing": "grand-hyatt",
+    "heading": "The subway needs a way in",
+    "text": "You promised a free way through your hotel to a new subway entrance. The transit authority would like to start.",
+    "answers": [
+      {
+        "says": "Let them dig",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "AS PROMISED",
+            "good": true,
+            "result": "The lobby is full of commuters for a while.",
+            "effects": {
+              "stops": 10
+            }
+          }
+        ]
+      },
+      {
+        "says": "They never signed",
+        "outcomes": [
+          {
+            "odds": 70,
+            "stamp": "THEY PAY",
+            "good": true,
+            "result": "They take you to court for years, and end up paying you.",
+            "effects": {
+              "stops": 25,
+              "money": 50
+            },
+            "really": true
+          },
+          {
+            "odds": 30,
+            "stamp": "AS PROMISED",
+            "good": false,
+            "result": "The judge has your promise in writing.",
+            "effects": {
+              "money": -35,
+              "stops": 10
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "They sued. After three years of it, you had been paid $575,846.",
+    "byline": "THE VILLAGE VOICE; THE NEW YORK TIMES, 1981",
+    "sources": [
+      "https://www.villagevoice.com/wayne-barrett-how-donald-trump-managed-to-turn-triumph-into-disaster/",
+      "https://www.nytimes.com/1981/12/28/nyregion/legal-tangle-blocks-plans-for-subway-new-york-legal-notes.html"
+    ]
+  },
+  {
+    "thing": "central-park-south",
+    "heading": "The tenants are staying",
+    "text": "You bought it to knock it down. The tenants have rent control and will not leave. Ten apartments are empty.",
+    "answers": [
+      {
+        "says": "Fine. Let them stay",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "THEY STAY",
+            "good": true,
+            "result": "They stay, at the rents they have.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "House the homeless in the empty ones",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "NO, THANK YOU",
+            "good": false,
+            "result": "The city says no. The tenants stay.",
+            "effects": {
+              "money": -30
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "FULL HOUSE",
+            "good": true,
+            "result": "The city says yes, and pays you rent for all ten.",
+            "effects": {
+              "pays": 1.6
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You offered the ten apartments for free. The city said no. After five years you gave up, and the tenants stayed.",
+    "byline": "MOTHER JONES, 2020; THE NEW YORK TIMES, 1986",
+    "sources": [
+      "https://www.motherjones.com/politics/2020/07/the-donald-trump-files-homeless-100-central-park-south/",
+      "https://thetenant.org/how-rent-stabilized-tenants-foiled-donald-trump/",
+      "https://www.nytimes.com/1986/03/05/nyregion/trump-drops-5-year-effort-to-evict-tenants.html"
+    ]
+  },
+  {
+    "thing": "harrahs-trump-plaza",
+    "heading": "The cabinetmaker's bill",
+    "text": "The Edward J. Friel Company built the bases for your slot machines. It is still owed $83,600.",
+    "answers": [
+      {
+        "says": "Pay the man",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": true,
+            "result": "He is paid.",
+            "effects": {
+              "money": -20
+            }
+          }
+        ]
+      },
+      {
+        "says": "The work is inferior",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "NOT PAID",
+            "good": false,
+            "result": "He tries to get it from you, and gives up.",
+            "effects": {},
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "PAID LATE",
+            "good": false,
+            "result": "He does not give up. You pay, and you pay his lawyer.",
+            "effects": {
+              "money": -50
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You told him the work was inferior, and that he could work for you again. He never got the money.",
+    "byline": "USA TODAY, 2016; CNN, 2016",
+    "sources": [
+      "https://www.usatoday.com/story/news/politics/elections/2016/06/09/donald-trump-unpaid-bills-republican-president-laswuits/85297274/",
+      "https://www.cnn.com/2016/09/13/politics/trump-small-business-owners"
+    ]
+  },
+  {
+    "thing": "trumps-castle",
+    "heading": "The interest is due",
+    "text": "The Castle owes its bondholders an $18.5 million payment, and cannot quite make it.",
+    "answers": [
+      {
+        "says": "Make up the rest myself",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": false,
+            "result": "The bondholders are paid.",
+            "effects": {
+              "money": -40
+            }
+          }
+        ]
+      },
+      {
+        "says": "Father feels like gambling",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "FINED",
+            "good": true,
+            "result": "He buys the chips and never plays them. You are fined.",
+            "effects": {
+              "money": -7
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "NOT ALLOWED",
+            "good": false,
+            "result": "The regulators call it a loan, and stop it.",
+            "effects": {
+              "money": -40,
+              "stops": 30
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Let them wait",
+        "outcomes": [
+          {
+            "odds": 65,
+            "stamp": "BANKRUPT",
+            "good": false,
+            "result": "The Castle goes to bankruptcy court.",
+            "effects": {
+              "pays": 0.5,
+              "bankrupt": true
+            }
+          },
+          {
+            "odds": 35,
+            "stamp": "THEY WAIT",
+            "good": true,
+            "result": "They wait.",
+            "effects": {}
+          }
+        ]
+      }
+    ],
+    "after": "Father's lawyer bought $3.5 million in chips. The Castle was fined $65,000. In 1992 it went bankrupt anyway.",
+    "byline": "CASINO CONTROL COMMISSION, 1991; UPI, 1992",
+    "sources": [
+      "https://www.washingtonpost.com/wp-stat/graphics/politics/trump-archive/docs/ccc-order--6-21-1991-fred-trump-fine.pdf",
+      "https://www.washingtonpost.com/wp-stat/graphics/politics/trump-archive/docs/stipulation-castle-fred-trump.pdf",
+      "https://www.upi.com/Archives/1992/03/09/Trumps-Castle-and-Plaza-file-for-bankruptcy/3105700117200/"
+    ]
+  },
+  {
+    "thing": "penthouse-site",
+    "heading": "The house in the middle",
+    "text": "Vera Coking will not sell her house. You would like limousines to park there.",
+    "answers": [
+      {
+        "says": "Build around her",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "SHE STAYS",
+            "good": true,
+            "result": "The limousines park somewhere else.",
+            "effects": {
+              "stops": 20
+            }
+          }
+        ]
+      },
+      {
+        "says": "Have the state take it",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "SHE STAYS",
+            "good": false,
+            "result": "A judge lets her keep it.",
+            "effects": {
+              "money": -20,
+              "stops": 40
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "YOU GET IT",
+            "good": true,
+            "result": "The judge says yes. The limousines have somewhere to wait.",
+            "effects": {
+              "pays": 1.8
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "A state agency tried to take it for you. In 1998, after four years, a judge let her keep it.",
+    "byline": "INSTITUTE FOR JUSTICE; DESERET NEWS, 1998",
+    "sources": [
+      "https://ij.org/case/casino-reinvestment-development-authority-v-coking/",
+      "https://www.deseret.com/1998/7/21/19392401/widow-trumps-donald-in-bid-to-keep-house/"
+    ]
+  },
+  {
+    "thing": "taj-mahal",
+    "heading": "$94 million a year",
+    "text": "That is the interest on the Taj Mahal's junk bonds. The casino does not make that much.",
+    "answers": [
+      {
+        "says": "Pay it myself",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": false,
+            "result": "Everybody is paid, for now.",
+            "effects": {
+              "money": -75
+            }
+          }
+        ]
+      },
+      {
+        "says": "File for bankruptcy",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "BANKRUPT",
+            "good": false,
+            "result": "The bondholders take half the casino. You keep the rest.",
+            "effects": {
+              "pays": 0.5,
+              "bankrupt": true
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "BANKRUPT",
+            "good": false,
+            "result": "The bondholders take half, and the lawyers want paying.",
+            "effects": {
+              "pays": 0.5,
+              "money": -35,
+              "bankrupt": true
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Business is tremendous",
+        "outcomes": [
+          {
+            "odds": 65,
+            "stamp": "BANKRUPT",
+            "good": false,
+            "result": "It is not. It ends in bankruptcy court.",
+            "effects": {
+              "pays": 0.5,
+              "stops": 40,
+              "bankrupt": true
+            }
+          },
+          {
+            "odds": 35,
+            "stamp": "THEY BELIEVE YOU",
+            "good": true,
+            "result": "Everybody believes you, for now.",
+            "effects": {}
+          }
+        ]
+      }
+    ],
+    "after": "It filed 15 months after it opened. The bondholders took lower interest and half the casino.",
+    "byline": "LOS ANGELES TIMES, 1991; ASSOCIATED PRESS, 2016",
+    "sources": [
+      "https://www.latimes.com/archives/la-xpm-1991-07-18-fi-3338-story.html",
+      "https://www.latimes.com/archives/la-xpm-1991-08-29-fi-1928-story.html",
+      "https://apnews.com/article/10bbe40a86774bac9ad1fbd3a936c808"
+    ]
+  },
+  {
+    "thing": "plaza-hotel",
+    "heading": "The banks want a word",
+    "text": "You owe $300 million on the hotel, and $125 million more that you guaranteed yourself.",
+    "answers": [
+      {
+        "says": "Pay them back",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PAID",
+            "good": false,
+            "result": "The banks are happy.",
+            "effects": {
+              "money": -75
+            }
+          }
+        ]
+      },
+      {
+        "says": "Give them half of it",
+        "outcomes": [
+          {
+            "odds": 80,
+            "stamp": "BANKRUPT",
+            "good": false,
+            "result": "It goes through bankruptcy court. They tear up your guarantee.",
+            "effects": {
+              "pays": 0.5,
+              "money": 40,
+              "bankrupt": true
+            },
+            "really": true
+          },
+          {
+            "odds": 20,
+            "stamp": "BANKRUPT",
+            "good": false,
+            "result": "It goes through bankruptcy court. They keep your guarantee.",
+            "effects": {
+              "pays": 0.5,
+              "bankrupt": true
+            }
+          }
+        ],
+        "really": true
+      },
+      {
+        "says": "Give me more time",
+        "outcomes": [
+          {
+            "odds": 60,
+            "stamp": "IT COSTS YOU",
+            "good": false,
+            "result": "They give you more time, and more interest.",
+            "effects": {
+              "money": -70
+            }
+          },
+          {
+            "odds": 40,
+            "stamp": "THEY WAIT",
+            "good": true,
+            "result": "They give you more time.",
+            "effects": {}
+          }
+        ]
+      }
+    ],
+    "after": "They canceled your $125 million and took 49 percent. The hotel went through bankruptcy court in 1992.",
+    "byline": "THE NEW YORK TIMES, 1992; UPI, 1992",
+    "sources": [
+      "https://www.nytimes.com/1992/03/19/business/debt-deal-for-trump-on-plaza.html",
+      "https://www.upi.com/Archives/1992/11/04/Plaza-Hotel-files-for-bankruptcy-protection-under-Trump-plan/5512720853200/"
+    ]
+  },
+  {
+    "thing": "trump-shuttle",
+    "heading": "Do up the planes",
+    "text": "They are worth about $4 million each. Doing them up your way costs about $1 million each.",
+    "answers": [
+      {
+        "says": "They fly. Leave them alone",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "THEY FLY",
+            "good": true,
+            "result": "They fly.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Make them beautiful",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "GROUNDED",
+            "good": false,
+            "result": "You miss the interest. The lenders take the airline, and let you off most of the debt.",
+            "effects": {
+              "pays": 0,
+              "money": 40
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "TAKING OFF",
+            "good": true,
+            "result": "People pay more to sit in them.",
+            "effects": {
+              "pays": 2
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You did them up. In 1990 you missed the interest. The lenders took the airline and let you off at least $100 million.",
+    "byline": "THE BOSTON GLOBE, 2016; THE NEW YORK TIMES, 1991",
+    "sources": [
+      "https://www.bostonglobe.com/news/politics/2016/05/27/donald-trump-airline-went-from-opulence-air-crash-landing/zEf1Er2Hok2dPTVVmZT6NP/story.html",
+      "https://www.nytimes.com/1991/12/20/business/deal-made-on-trump-shuttle.html",
+      "https://www.latimes.com/archives/la-xpm-1990-09-21-fi-613-story.html"
+    ]
+  },
+  {
+    "thing": "trump-world-tower",
+    "heading": "How tall is it?",
+    "text": "It has 72 floors. The top one still needs a number.",
+    "answers": [
+      {
+        "says": "72",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "72",
+            "good": true,
+            "result": "It has 72 floors.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "90",
+        "outcomes": [
+          {
+            "odds": 85,
+            "stamp": "90",
+            "good": true,
+            "result": "Nobody counts.",
+            "effects": {
+              "pays": 1.4
+            },
+            "really": true
+          },
+          {
+            "odds": 15,
+            "stamp": "THEY COUNTED",
+            "good": false,
+            "result": "Somebody counts.",
+            "effects": {
+              "money": -35
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "You called it 90. You told The New York Times: “I chose 90 because I thought it was a good number.”",
+    "byline": "THE NEW YORK TIMES, 2003",
+    "sources": [
+      "https://www.nytimes.com/2003/05/08/garden/for-tower-residents-a-new-math.html",
+      "https://nypost.com/2019/09/14/nyc-developers-constantly-lie-about-how-tall-their-buildings-are/"
+    ]
+  },
+  {
+    "thing": "nj-generals",
+    "heading": "Take on the N.F.L.",
+    "text": "Your league plays in the spring, when nobody else does. You would rather have the fall.",
+    "answers": [
+      {
+        "says": "Spring is nice",
+        "outcomes": [
+          {
+            "odds": 100,
+            "stamp": "PLAY BALL",
+            "good": true,
+            "result": "You play in the spring.",
+            "effects": {}
+          }
+        ]
+      },
+      {
+        "says": "Sue for $1.7 billion",
+        "outcomes": [
+          {
+            "odds": 75,
+            "stamp": "YOU WIN $1",
+            "good": false,
+            "result": "You win. The jury awards you $1. The league does not play again.",
+            "effects": {
+              "dollars": 1,
+              "pays": 0
+            },
+            "really": true
+          },
+          {
+            "odds": 25,
+            "stamp": "YOU WIN",
+            "good": true,
+            "result": "You win. The jury has a different number in mind.",
+            "effects": {
+              "money": 120
+            }
+          }
+        ],
+        "really": true
+      }
+    ],
+    "after": "The jury found for your league and awarded it $1. The fall season was called off six days later.",
+    "byline": "THE NEW YORK TIMES, 1986; U.S. COURT OF APPEALS, 1988",
+    "sources": [
+      "https://www.courtlistener.com/opinion/503755/united-states-football-league-v-national-football-league/",
+      "https://www.nytimes.com/1986/08/05/sports/usfl-calls-off-1986-fall-season.html",
+      "https://www.washingtonpost.com/archive/politics/1986/07/30/usfl-is-awarded-1-in-suit-against-nfl/42dfac77-c55b-4e5f-818e-7ea27d1e6301/"
+    ]
+  }
+]

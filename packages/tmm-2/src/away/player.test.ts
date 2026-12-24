@@ -1,34 +1,32 @@
 import { expect, test } from "vite-plus/test";
 import "./set.ts";
-import { CON_MAN, DEADBEAT, HAND, HONEST, run } from "./player.ts";
-import type { Manners, Run } from "./player.ts";
+import { AS_HE_DID, HAND, HOPELESS, run, SHREWD } from "./player.ts";
+import type { Mind, Run } from "./player.ts";
 import { works } from "./model.ts";
 
-/** What each minute found him with. */
-function play(manners: Manners, seed: number): Run & { minutes: number; cash: Array<number> } {
-  const cash: Array<number> = [];
-  const done = run(manners, HAND, seed, (state, seconds) => {
-    if (seconds % 60 === 0) {
-      cash.push(state.cash);
-    }
-  });
-  return { ...done, cash, minutes: done.eras.reduce((sum, each) => sum + each, 0) };
-}
+const SEEDS = [1, 2, 3, 4, 5, 6];
 
-const SEEDS = [1, 2, 3];
+const play = (mind: Mind): ReadonlyArray<Run> => SEEDS.map((seed) => run(mind, HAND, seed));
+const mean = (all: ReadonlyArray<number>): number =>
+  all.reduce((sum, each) => sum + each, 0) / all.length;
+const minutes = ({ eras }: Run): number => eras.reduce((sum, each) => sum + each, 0);
 
-/** The question this game asks. A con man who minds the door has to do best, or not paying is no fun. */
-test.each(SEEDS)("not paying pays, if he minds the door (%i)", (seed) => {
-  const [honest, conMan, deadbeat] = [HONEST, CON_MAN, DEADBEAT].map((each) => play(each, seed));
-  expect(conMan!.minutes).toBeLessThan(honest!.minutes * 0.75);
-  expect(deadbeat!.minutes).toBeGreaterThan(honest!.minutes);
-  expect(conMan!.minutes).toBeGreaterThan(6);
-  expect(conMan!.minutes).toBeLessThan(10);
-  // At the minute he finishes, neither of the others has anything like as much.
-  const minute = conMan!.cash.length - 1;
-  expect(conMan!.cash[minute]).toBeGreaterThan(2 * honest!.cash[minute]!);
-  expect(conMan!.cash[minute]).toBeGreaterThan(2 * deadbeat!.cash[minute]!);
-  expect(honest!.landed).toBe(0);
-  expect(deadbeat!.landed).toBeGreaterThan(5);
-  expect(works.of(deadbeat!.state).won).not.toBeNull();
+/** Answers have to matter, and no answer may be the end of him. */
+test("whoever minds the odds comes out ahead, and nobody is stuck", { timeout: 60_000 }, () => {
+  const [shrewd, asHeDid, hopeless] = [SHREWD, AS_HE_DID, HOPELESS].map(play);
+  for (const each of [...shrewd!, ...asHeDid!, ...hopeless!]) {
+    expect(works.of(each.state).won).not.toBeNull();
+    each.eras.forEach((era) => {
+      expect(era).toBeGreaterThan(4);
+      expect(era).toBeLessThan(11);
+    });
+  }
+  expect(mean(shrewd!.map(minutes))).toBeLessThan(mean(hopeless!.map(minutes)));
+  expect(mean(shrewd!.map(minutes))).toBeLessThan(mean(asHeDid!.map(minutes)));
+});
+
+test("a card leaves him alone for a while after the last one", () => {
+  const { opened } = run(AS_HE_DID, HAND, 1);
+  const gaps = opened.slice(1).map((at, i) => at - opened[i]!);
+  expect(gaps.toSorted((a, b) => a - b)[Math.floor(gaps.length / 2)]).toBeGreaterThan(35);
 });
