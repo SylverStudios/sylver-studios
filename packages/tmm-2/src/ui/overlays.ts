@@ -23,8 +23,7 @@ export type Page = (
   area: Rect,
 ) => ((deltaMs: number) => void) | void;
 
-/** Taller on a phone, where a fact runs on under its picture. */
-const MOST = { width: 420, height: 300, upright: 314 };
+const MOST = { width: 420, height: 300 };
 const MARGIN = 6;
 const HEADING = 26;
 
@@ -82,7 +81,7 @@ export class Overlays {
     const { scene } = this;
     const { width: W, height: H } = scene.scale;
     const width = Math.min(MOST.width, W - MARGIN * 2);
-    const height = Math.min(W < H ? MOST.upright : MOST.height, H - MARGIN * 2);
+    const height = Math.min(MOST.height, H - MARGIN * 2);
     const [left, top] = [-Math.round(width / 2), -Math.round(height / 2)];
     const { corner, border } = FRAME;
     const shade = scene.add
