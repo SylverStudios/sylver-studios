@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { PALETTE, TRUMP_FRAMES } from "../art/art.ts";
+import { Accordion } from "./accordion.ts";
+import { PALETTE, TALK_FRAMES, TRUMP_FRAMES } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Point } from "../juice/juice.ts";
 import { Spring } from "../juice/spring.ts";
@@ -9,6 +10,10 @@ import type { Rect } from "../layout.ts";
 const SUNK = 12;
 /** With nothing to do, he finds something. */
 const FIDGET = { least: 3500, most: 9000 };
+/** How loud he has to be to open his mouth, and to open it wide. */
+const MOUTH = { half: 0.3, wide: 0.7 };
+/** A mouth that changes faster than this is only a flicker. */
+const MOUTH_MS = 75;
 
 type Pose = keyof typeof TRUMP_FRAMES;
 
@@ -18,6 +23,9 @@ export class Trump {
   excitement = 0;
   readonly zone: Phaser.GameObjects.Zone;
   private readonly sprite: Phaser.GameObjects.Sprite;
+  /** Stand in for the sprite while his hands are up. */
+  private readonly body: Phaser.GameObjects.Image;
+  private readonly head: Phaser.GameObjects.Image;
   private readonly rays: Phaser.GameObjects.Graphics;
   private readonly halo: Phaser.GameObjects.Graphics;
   private readonly squash = new Spring(0, 520, 13);
@@ -31,7 +39,9 @@ export class Trump {
   private time = 0;
   private cheerMs = 0;
   private shoutMs = 0;
-  private talkMs = 0;
+  private readonly accordion = new Accordion();
+  private mouth = 0;
+  private mouthMs = 0;
 
   constructor(scene: Phaser.Scene) {
     for (const size of ["trump", "trump-small"]) {
@@ -63,6 +73,8 @@ export class Trump {
       this.halo.fillStyle(PALETTE.gold, 0.09).fillCircle(0, 0, i * 20);
     }
     this.sprite = scene.add.sprite(0, 0, "trump").setOrigin(0.5, 1).setDepth(DEPTH.trump);
+    this.body = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1).setVisible(false);
+    this.head = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1).setVisible(false);
     this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
     this.pose("idle");
   }
@@ -102,7 +114,9 @@ export class Trump {
     const big = rect.height > 205 && rect.width > 180;
     this.sheet = big ? "trump" : "trump-small";
     this.pose("idle");
-    this.sprite.setDepth(big ? DEPTH.trumpInFront : DEPTH.trump);
+    for (const part of [this.sprite, this.body, this.head]) {
+      part.setDepth(big ? DEPTH.trumpInFront : DEPTH.trump);
+    }
     this.feet = {
       x: Math.round(Math.max(rect.x + rect.width / 2, this.sprite.width * 0.45)),
       y: rect.y + rect.height + SUNK,
@@ -130,38 +144,31 @@ export class Trump {
     this.pose("grab", true);
   }
 
-  /** Moves his mouth for as long as a line lasts. */
-  talk(ms: number): void {
-    this.talkMs = ms;
-  }
-
   cheer(ms: number): void {
     this.cheerMs = Math.max(this.cheerMs, ms);
     this.hop.kick(-300);
     this.squash.kick(4);
   }
 
-  update(deltaMs: number, calm: boolean): void {
+  /** `voice` is how loud he is talking, or null when he is not. */
+  update(deltaMs: number, calm: boolean, voice: number | null): void {
     this.time += deltaMs;
     this.excitement = Math.max(0, this.excitement - deltaMs / 1700);
     this.cheerMs = Math.max(0, this.cheerMs - deltaMs);
     this.shoutMs = Math.max(0, this.shoutMs - deltaMs);
-    this.talkMs = Math.max(0, this.talkMs - deltaMs);
     if (this.shoutMs > 0) {
       if (this.sprite.anims.getName() !== `${this.sheet}-grab`) {
         this.pose("grab");
       }
     } else if (this.cheerMs > 0 || this.excitement >= 0.55) {
       this.pose("cheer");
-    } else if (this.talkMs > 0) {
-      this.pose("grab");
     } else if (
       this.sprite.anims.getName() !== `${this.sheet}-grab` ||
       !this.sprite.anims.isPlaying
     ) {
       this.pose("idle");
     }
-    const busy = this.excitement > 0 || this.cheerMs + this.shoutMs + this.talkMs > 0;
+    const busy = this.excitement > 0 || this.cheerMs + this.shoutMs > 0 || voice !== null;
     this.fidgetMs -= deltaMs;
     if (busy || this.fidgetMs <= 0) {
       if (!busy && !calm) {
@@ -172,14 +179,46 @@ export class Trump {
     const breath = Math.sin(this.time * 0.0032) * 0.012;
     const squash = Phaser.Math.Clamp(this.squash.update(deltaMs) + breath, -0.3, 0.3);
     const lift = Math.min(0, this.hop.update(deltaMs));
-    this.sprite
-      .setPosition(this.feet.x, this.feet.y + lift + Math.max(0, this.below.update(deltaMs)))
-      .setScale(1 - squash * 0.8, 1 + squash)
-      .setRotation(this.lean.update(deltaMs) * 0.5);
+    const y = this.feet.y + lift + Math.max(0, this.below.update(deltaMs));
+    const tilt = this.lean.update(deltaMs) * 0.5;
+    for (const part of [this.sprite, this.body, this.head]) {
+      part
+        .setPosition(this.feet.x, y)
+        .setScale(1 - squash * 0.8, 1 + squash)
+        .setRotation(tilt);
+    }
+    this.gesture(deltaMs, calm, voice);
     const glow = Math.max(this.excitement, this.cheerMs > 0 ? 0.8 : 0);
     this.rays.rotation += calm ? 0 : (deltaMs / 1000) * (0.1 + glow * 1.4);
     this.rays.setAlpha(0.22 + glow * 0.4);
     this.halo.setAlpha(0.5 + glow * 0.5).setScale(1.5 + glow * 0.5);
+  }
+
+  /** Puts his hands up while he talks, under whatever face he is making. */
+  private gesture(deltaMs: number, calm: boolean, voice: number | null): void {
+    const reach = this.accordion.update(deltaMs, voice !== null, calm);
+    this.sprite.setVisible(reach === null);
+    this.body.setVisible(reach !== null);
+    this.head.setVisible(reach !== null);
+    this.mouthMs -= deltaMs;
+    if (this.mouthMs <= 0) {
+      const loud = voice ?? 0;
+      const mouth = Number(loud > MOUTH.half) + Number(loud > MOUTH.wide);
+      this.mouthMs = mouth === this.mouth ? 0 : MOUTH_MS;
+      this.mouth = mouth;
+    }
+    if (reach === null) {
+      return;
+    }
+    const sheet = this.sheet === "trump" ? "trump-talk" : "trump-talk-small";
+    const reacting = this.sprite.anims.getName() !== `${this.sheet}-idle`;
+    this.body.setTexture(sheet, reach);
+    this.head.setTexture(
+      sheet,
+      reacting
+        ? TALK_FRAMES.heads + Number(this.sprite.frame.name)
+        : TALK_FRAMES.mouths[this.mouth],
+    );
   }
 
   private pose(pose: Pose, restart = false): void {

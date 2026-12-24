@@ -17,6 +17,8 @@ const IMAGES = ["marble", "frame", "eagle", "plaque", "logo", "logo-small", "us-
 const SHEETS = {
   trump: { frameWidth: 256, frameHeight: 256 },
   "trump-small": { frameWidth: 160, frameHeight: 160 },
+  "trump-talk": { frameWidth: 256, frameHeight: 256 },
+  "trump-talk-small": { frameWidth: 160, frameHeight: 160 },
   money: { frameWidth: 80, frameHeight: 40 },
   "mint-small": { frameWidth: 48, frameHeight: 34 },
   mint: { frameWidth: 48, frameHeight: 44 },
@@ -30,6 +32,12 @@ export const TRUMP_FRAMES = {
   grab: { frames: [6, 7, 8, 9], fps: 16, repeat: 0 },
   cheer: { frames: [10, 11, 12, 13, 14], fps: 10, repeat: -1 },
 };
+
+/**
+ * Him talking comes in two halves: a body for each width of his hands, nearest first, then a head
+ * for each frame above, then his mouth half and wide open.
+ */
+export const TALK_FRAMES = { heads: 4, mouths: [4, 19, 20] };
 
 /** Every person's sheet has the same frames: standing, doing their job, and being fired. */
 export const PERSON_FRAMES = { stand: 0, act: [1, 2, 3, 4], shock: [5, 6, 7, 8] };

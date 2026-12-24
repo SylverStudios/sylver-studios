@@ -154,7 +154,6 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0)
       .setDepth(DEPTH.backdrop);
     this.trump = new Trump(this);
-    this.audio.onSpeak = (ms) => this.trump.talk(ms);
     this.trump.zone.on("pointerdown", (pointer: Phaser.Input.Pointer) =>
       this.withdraw(pointer.worldX, pointer.worldY),
     );
@@ -364,7 +363,7 @@ export class GameScene extends Phaser.Scene {
     if (this.juice.frozen) {
       return;
     }
-    this.trump.update(delta, this.settings.now.reducedMotion);
+    this.trump.update(delta, this.settings.now.reducedMotion, this.audio.voice);
     this.shop.update(delta);
     this.ticker.update(delta);
     if (!this.started) {

@@ -90,6 +90,7 @@ Everything explains itself: a mouse hovers, and a finger holds. A tap acts, and 
 - **Silence.** `quietMs` is how long he must have been quiet first. After four lines in 75 seconds the barks stop for a while.
 - **Loading.** A moment's clips are fetched when the era in its `from` opens, or at the start without one, and decoded as he says them. One that has not arrived is passed over.
 - **An event** speaks if `events/<id>` has lines, **a Heat case** if it has a `voice`, and **a property** from `property/<id>` in `lines.ts`.
+- **His hands** play the accordion while a clip sounds (`src/ui/accordion.ts`), under whatever face he is making. `audio.voice` says how loud he is, or null, and moves his mouth. Nothing has to start or stop them. A frame added to `trump.png` needs its head in `trump-talk.png`, and `trump-small.png` likewise.
 - **Every clip** is a real recording, trimmed and never spliced. The tests want each one used, and accounted for in a sources file with its exact words, date and link.
 
 ## Bankruptcy
