@@ -8,7 +8,7 @@ import { Portrait } from "./portrait.ts";
 
 const LASTS_MS = 2600;
 const PAD = 5;
-const CAPTION = 23;
+const CAPTION = 25;
 
 /** A thing with nothing to decide about it is held up to be looked at, and that is all. */
 export class Showing {
@@ -76,7 +76,6 @@ export class Showing {
             Math.round(rect.y + height / 2 + 10),
           )
           .setVisible(true)
-          .setAngle(left ? -2 : 2)
           .setScale(1);
         this.page.setPosition(-Math.round(width / 2), -Math.round(height / 2));
         if (!calm) {
