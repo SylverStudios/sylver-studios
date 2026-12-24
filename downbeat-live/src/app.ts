@@ -383,7 +383,10 @@ export async function createApp(canvas: HTMLCanvasElement) {
       remember({ finished: { ...finished, [event.combo]: finished[event.combo] + 1 } });
       practised = knows();
     } else if (event.type === "block" && event.actor === "tank") {
-      lesson.blocked ??= event.beat;
+      // A block ends the first minute only once the offence combo has been played too.
+      if (lesson.offence) {
+        lesson.blocked ??= event.beat;
+      }
     } else if (event.type === "stack" && event.why !== "earned" && event.now === 0) {
       lesson.stacked = false;
     } else if (event.type === "impact" && mode === "fight") {

@@ -15,6 +15,8 @@ The first press on beat **1** picks the combo: Light for offence, Guard for defe
 
 Pick 80, 96 or 116 BPM and a 12- or 24-bar song. The boss only falls on the last 1. If its health runs out early, it stops throwing crashes and the band skips to the last phrase at the next phrase boundary. If the party's health runs out, you lose; if the boss is still standing at the end, it gets away.
 
+The first minute teaches offence, then defence, and ends once a stack has stopped a crash. The combo list sits on screen until offence and defence have each been finished cleanly three times and the solo once, then thins to the combo in hand.
+
 ## Combos
 
 `&` is halfway to the next beat. G holds Guard for the number of beats in parentheses; L taps Light, H taps Heavy, and B is a Light bang with Guard held.

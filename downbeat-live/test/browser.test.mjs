@@ -460,6 +460,37 @@ test("Escape pauses and clears a held Guard; resume picks up without a stuck key
   );
 });
 
+test("the first minute does not end on a block until the offence combo has been played", async () => {
+  await open(PHONE);
+  await evaluate("localStorage.clear()");
+  await click("#play");
+  await onScreen("play");
+  await until("playtest.clock().running", "the clock runs");
+  // Defence only, on the first bar: F on 1 and 3, J on 2, 4 and 4&.
+  for (const [beat, type, name] of [
+    [0, "keyDown", "f"],
+    [1, "keyDown", "j"],
+    [1.2, "keyUp", "j"],
+    [1.5, "keyUp", "f"],
+    [2, "keyDown", "f"],
+    [3, "keyDown", "j"],
+    [3.2, "keyUp", "j"],
+    [3.5, "keyDown", "j"],
+    [3.7, "keyUp", "j"],
+    [3.75, "keyUp", "f"],
+  ]) {
+    await key(type, name, await atBeat(beat));
+  }
+  // The stack stops the crash on beat 16, and the applause would be over by 19.
+  await delay(await evaluate("(20 - playtest.clock().heard) * playtest.state().beatMs"));
+  const { screen, events } = await state();
+  assert.ok(
+    events.some(({ type }) => type === "block"),
+    "the stack stopped the crash",
+  );
+  assert.equal(screen, "play", "the lesson is still waiting for the offence combo");
+});
+
 test("an offline sandbox with no storage can start the lesson and play a note by touch", async () => {
   await open(PHONE);
   await send("Target.setAutoAttach", {
