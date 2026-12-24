@@ -63,6 +63,16 @@ test("a press handed over late is judged by when it was made", () => {
   assert.equal(of(absent, "miss").filter(({ actor }) => actor === "tank").length, 1);
 });
 
+test("a single bang is kept, and a second one anywhere makes the stack", () => {
+  const run = createRun();
+  play(run, "defence", 0, { skip: (_, i) => i > 1 });
+  assert.deepEqual([run.view().stacks.now, run.view().stacks.spare], [0, true]);
+  play(run, "defence", 1, { skip: (_, i) => i > 1 });
+  assert.deepEqual([run.view().stacks.now, run.view().stacks.spare], [1, false]);
+  play(run, "defence", 2);
+  assert.deepEqual([run.view().stacks.now, run.view().stacks.spare], [2, false], "one a bar");
+});
+
 test("the combos are the ones on the card", () => {
   assert.deepEqual(written("shield", "offence"), ["0 light", "1 light", "2 light", "3 heavy"]);
   assert.deepEqual(written("shield", "defence"), [
@@ -297,9 +307,9 @@ test("reading the boss wins; one combo, a stuck thumb and mashing do not", () =>
       assert.ok(wins(12, { kit, bpm }, { pick: "reads", accuracy: 0.85 }) >= 10, `${kit} ${bpm}`);
     }
     for (const accuracy of [0.85, 0.7]) {
-      const read = wins(40, { kit }, { pick: "reads", accuracy });
-      assert.ok(read > wins(40, { kit }, { pick: alternate, accuracy }), `${kit} ${accuracy}`);
-      assert.ok(read >= 16, `${kit} ${accuracy}: ${read} of 40`);
+      const read = wins(200, { kit }, { pick: "reads", accuracy });
+      assert.ok(read > wins(200, { kit }, { pick: alternate, accuracy }), `${kit} ${accuracy}`);
+      assert.ok(read >= 150, `${kit} ${accuracy}: ${read} of 200`);
     }
     assert.equal(wins(12, { kit }, { pick: "offence" }), 0);
     assert.equal(wins(12, { kit }, { pick: "defence" }), 0);

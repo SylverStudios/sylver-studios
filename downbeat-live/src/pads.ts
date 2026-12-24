@@ -183,6 +183,10 @@ export class Pads {
         alpha: has ? 1 : 0.22,
         tint: has && held ? 0xff_ff_ff : has ? 0xdd_ff_f4 : 0xff_ff_ff,
       });
+      // One bang banked towards the next stack: it shows half full.
+      if (stacks.spare && i === Math.min(stacks.now, stacks.max - 1) && !has) {
+        paint.rect(x - 3 * size, y, 6 * size, 4 * size, 0x9f_ff_e0, 0.9);
+      }
       if (!has && i < want && thumbs) {
         paint.image(iconTexture("pip"), x, y, { scale: 1, alpha: 0.85 });
       }

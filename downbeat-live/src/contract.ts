@@ -142,7 +142,8 @@ export interface View {
   /** Is guard down right now? */
   held: boolean;
   /** Defence stacks. `left` is how many bars each has, oldest first. */
-  stacks: { now: number; max: number; left: Array<number> };
+  /** `spare` is a single bang waiting for a second one to make a stack. */
+  stacks: { now: number; max: number; left: Array<number>; spare: boolean };
   solo: {
     charge: number;
     need: number;

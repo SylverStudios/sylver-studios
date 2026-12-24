@@ -157,6 +157,8 @@ export function createRun({
   /** The bar each stack lasts until, oldest first. */
   let stacks: Array<number> = [];
   let charge = 0;
+  /** Bangs waiting to make a stack. A bar gives at most one stack; a single bang carries over. */
+  let half = 0;
   let playing: { from: number; until: number } | null = null;
   let hits = 0;
   let misses = 0;
@@ -577,7 +579,8 @@ export function createRun({
     if (!tank || bar.step4 === 4) {
       return;
     }
-    if (note.guarded && ++bar.bangs === rules.bangs) {
+    if (note.guarded && ++bar.bangs <= rules.bangs && ++half === rules.bangs) {
+      half = 0;
       addStack(bar);
     }
     if (bar.notes.every(({ state }) => state === "hit")) {
@@ -797,6 +800,7 @@ export function createRun({
         now: stacks.length,
         max: rules.stacks.max,
         left: stacks.map((until) => until - current),
+        spare: half > 0,
       },
       solo: {
         charge,
