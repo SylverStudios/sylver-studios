@@ -190,6 +190,7 @@ test(
     await older.bringToFront();
     await play(older, 0.5);
     assert.equal((await savedState(older)).clicks, 6, "the older tab saves nothing");
+    await unseen(newer, true);
     await context.clock.resume();
     await Promise.all([older.waitForEvent("load"), older.keyboard.press("Enter")]);
     await reopened(older);
