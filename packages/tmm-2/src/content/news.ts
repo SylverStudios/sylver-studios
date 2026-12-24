@@ -10,6 +10,7 @@ import {
   variant,
 } from "valibot";
 import type { InferOutput } from "valibot";
+import type { EraId } from "../economy/eras.ts";
 
 const shared = {
   id: string(),
@@ -33,31 +34,34 @@ const newsSchema = variant("type", [
     cut: optional(picklist(["start", "end", "both"])),
     /** Absurd enough for the ticker. Plain, boastful and political quotes stay off it. */
     ticker: optional(boolean(), false),
+    /** The era he was looking back on, when he said it in another one. The ticker runs it in both. */
+    about: optional(picklist(["trust-fund-kid"])),
   }),
 ]);
 
 export type NewsItem = InferOutput<typeof newsSchema>;
+type Quote = Extract<NewsItem, { type: "quote" }>;
 
 /** Reads public/content/news-bank.json. Every entry in it is real and sourced. */
 export function readBank(json: unknown): Array<NewsItem> {
   return parse(array(newsSchema), json);
 }
 
-let arriving: Promise<Array<string>> | null = null;
+let arriving: Promise<Array<NewsItem>> | null = null;
 
-/** Fetches the ticker's lines once, behind the game: they are a megabyte that nobody should wait for. Without them it runs the classics. */
-export function fetchQuotes(): Promise<Array<string>> {
+/** Fetches the bank once, behind the game: it is a megabyte that nobody should wait for. Empty if it fails, and the next call tries again. */
+export function fetchBank(): Promise<Array<NewsItem>> {
   arriving ??= fetch("content/news-bank.json")
-    .then(async (response) => trumpQuotes(readBank(await response.json())))
+    .then(async (response) => readBank(await response.json()))
     .catch(() => {
       arriving = null;
-      return trumpQuotes([]);
+      return [];
     });
   return arriving;
 }
 
 /** Marks where a quote was cut. Null when the entry does not say which end is missing. */
-export function quoted(item: Extract<NewsItem, { type: "quote" }>): string | null {
+export function quoted(item: Quote): string | null {
   const { text, excerpt, cut } = item;
   if (!excerpt) {
     return `“${text}”`;
@@ -75,10 +79,37 @@ export function headline(item: NewsItem): string | null {
   return words && `${words} – ${item.speaker}, ${where}${year}`;
 }
 
-/** What the ticker runs: the quotes marked for it, all Trump in his own words. */
-export function trumpQuotes(bank: ReadonlyArray<NewsItem>): Array<string> {
+/**
+ * The first day of each era and the first day after it, from the years in `ERAS`. The 2016 campaign, which falls between
+ * two of them, counts as First Term. First Term and Exile share 2021, which turns on the inauguration. The Golden Age is
+ * "Now", so it has all of his current term.
+ */
+const SPANS: Readonly<Record<EraId, readonly [from: string, until: string]>> = {
+  "trust-fund-kid": ["1968", "1983"],
+  casinos: ["1983", "2004"],
+  apprentice: ["2004", "2016"],
+  "first-term": ["2016", "2021-01-20"],
+  exile: ["2021-01-20", "2025"],
+  "second-term": ["2025", "2027"],
+  "golden-age": ["2025", "9999"],
+};
+
+/** Whether he said it in that era. It goes by the date alone, because an item's own `era` is a looser tag. */
+export function saidIn(era: EraId, date: string): boolean {
+  const [from, until] = SPANS[era];
+  // A bare "2021" could be either side of the inauguration, so it is neither.
+  return date >= from && date < until && !until.startsWith(date);
+}
+
+/** Whether a quote belongs on an era's ticker: he said it then, or said it later about then and it is marked so. */
+function belongs(era: EraId, { about, date }: Quote): boolean {
+  return about === era || saidIn(era, date);
+}
+
+/** What the ticker runs: the quotes marked for it, all Trump in his own words, from one era or from all of them. */
+export function trumpQuotes(bank: ReadonlyArray<NewsItem>, era?: EraId): Array<string> {
   return [...bank, ...CLASSICS]
-    .filter((item) => item.type === "quote" && item.ticker)
+    .filter((item) => item.type === "quote" && item.ticker && (!era || belongs(era, item)))
     .flatMap((item) => headline(item) ?? []);
 }
 

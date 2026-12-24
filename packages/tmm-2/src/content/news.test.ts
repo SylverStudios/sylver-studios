@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { array, boolean, object, optional, parse, string } from "valibot";
 import type { InferOutput } from "valibot";
 import { describe, expect, it } from "vite-plus/test";
-import { CLASSICS, headline, readBank, trumpQuotes } from "./news.ts";
+import { ERAS } from "../economy/eras.ts";
+import { CLASSICS, headline, readBank, saidIn, trumpQuotes } from "./news.ts";
 
 const json: unknown = JSON.parse(
   await readFile(new URL("../../public/content/news-bank.json", import.meta.url), "utf8"),
@@ -96,6 +97,61 @@ describe("the news bank", () => {
         : [],
     );
     expect(words.filter((text, index) => words.indexOf(text) !== index)).toEqual([]);
+  });
+
+  it("gives each era the lines dated within its own years, and First Term the campaign", () => {
+    const dated = bank.filter((item) => item.type === "headline" || !item.about);
+    for (const { id, years } of ERAS) {
+      const [from, last] = years === "Now" ? [2025, Infinity] : years.split("-").map(Number);
+      const first = id === "first-term" ? 2016 : from;
+      const said = trumpQuotes(dated, id).map((text) => Number(text.slice(-4)));
+      expect(said.length, id).toBeGreaterThan(0);
+      expect(
+        said.filter((year) => year < first! || year > last!),
+        id,
+      ).toEqual([]);
+    }
+  });
+
+  it("finds an era for every line it has", () => {
+    const run = new Set(ERAS.flatMap(({ id }) => trumpQuotes(bank, id)));
+    expect(trumpQuotes(bank).filter((text) => !run.has(text))).toEqual([]);
+  });
+
+  it("also runs what he said later about an era, and keeps it where he said it", () => {
+    const loan = line("q-20151026-my-father-gave-me-a");
+    expect(
+      ERAS.filter(({ id }) => trumpQuotes(bank, id).includes(loan!)).map(({ id }) => id),
+    ).toEqual(["trust-fund-kid", "apprentice"]);
+  });
+
+  it("only marks a line as about an era when he said it in another", () => {
+    const marked = bank.filter((item) => item.type === "quote" && item.about && item.ticker);
+    expect(marked.length).toBeGreaterThan(0);
+    expect(marked.filter(({ date }) => saidIn("trust-fund-kid", date))).toEqual([]);
+  });
+
+  it.each([
+    ["1967-12-31", []],
+    ["1968", ["trust-fund-kid"]],
+    ["1982-12-31", ["trust-fund-kid"]],
+    ["1983-01-01", ["casinos"]],
+    ["2004", ["apprentice"]],
+    ["2015-12-31", ["apprentice"]],
+    ["2016-01-01", ["first-term"]],
+    ["2017-01-06", ["first-term"]],
+    ["2021-01-19", ["first-term"]],
+    ["2021-01-20", ["exile"]],
+    ["2021-01", []],
+    ["2021", []],
+    ["2022-10", ["exile"]],
+    ["2024-12-31", ["exile"]],
+    ["2025-01-06", ["second-term", "golden-age"]],
+    ["2026-12-24", ["second-term", "golden-age"]],
+    ["2027-01-01", ["golden-age"]],
+    ["", []],
+  ])("puts something said on %j in %j", (date, eras) => {
+    expect(ERAS.filter(({ id }) => saidIn(id, date)).map(({ id }) => id)).toEqual(eras);
   });
 
   it("only uses characters the ticker font can draw", async () => {

@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { PALETTE } from "../art/art.ts";
 import { DEPTH } from "../juice/juice.ts";
 import type { Rect } from "../layout.ts";
+import { Rundown } from "./rundown.ts";
 
 const SPEED = 52;
 const GAP = 46;
@@ -14,15 +15,13 @@ export class Ticker {
   private readonly trim: Phaser.GameObjects.Rectangle;
   private readonly flag: Phaser.GameObjects.Rectangle;
   private readonly flagText: Phaser.GameObjects.BitmapText;
-  private readonly lines: Array<Phaser.GameObjects.BitmapText> = [];
-  private news: ReadonlyArray<string>;
-  private queue: Array<string> = [];
+  private readonly rundown = new Rundown();
+  private lines: Array<Phaser.GameObjects.BitmapText> = [];
   private rect: Rect = { x: 0, y: 0, width: 100, height: 24 };
   private time = 0;
 
-  constructor(scene: Phaser.Scene, news: ReadonlyArray<string>) {
+  constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    this.news = news;
     this.bar = scene.add.rectangle(0, 0, 10, 10, 0x14_09_0d).setOrigin(0).setDepth(DEPTH.hud);
     this.trim = scene.add
       .rectangle(0, 0, 10, 2, PALETTE.gold)
@@ -38,10 +37,16 @@ export class Ticker {
       .setOrigin(0.5);
   }
 
-  /** More to run, once it has arrived. */
-  extend(news: ReadonlyArray<string>): void {
-    this.news = news;
-    this.queue = [];
+  /** Runs these from now on, and takes anything else off the screen. */
+  run(news: ReadonlyArray<string>): void {
+    this.rundown.change(news);
+    this.lines = this.lines.filter((line) => {
+      const stays = news.includes(line.text);
+      if (!stays) {
+        line.destroy();
+      }
+      return stays;
+    });
   }
 
   place(rect: Rect): void {
@@ -73,12 +78,11 @@ export class Ticker {
   }
 
   private add(x: number): void {
-    if (this.queue.length === 0) {
-      this.queue = [...this.news].sort(() => Math.random() - 0.5);
+    const line = this.rundown.next();
+    if (line !== undefined) {
+      this.lines.push(
+        this.scene.add.bitmapText(x, this.rect.y, "title", line).setDepth(DEPTH.hud + 1),
+      );
     }
-    const line = this.queue.pop()!;
-    this.lines.push(
-      this.scene.add.bitmapText(x, this.rect.y, "title", line).setDepth(DEPTH.hud + 1),
-    );
   }
 }
