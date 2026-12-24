@@ -386,14 +386,22 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     strike(voice, Math.min(1, accent * (perfect ? 1 : 0.88)), at);
   }
 
-  let drone = null;
+  let drones = [];
 
-  /** While guard is down the shield hums, so a hold is something you hear. */
+  /**
+   * While guard is down a low fifth sounds under the band and lets go with the thumb, so a hold is
+   * something you hear. The maces, crossed and ringing, sit a little higher than the shield.
+   */
   function guard(held, at) {
-    if (drone) fade(drone, at, 0.12);
-    drone = null;
+    for (const drone of drones) fade(drone, at, 0.12);
+    drones = [];
     if (!held) return;
-    drone = play(bus.lead, "choir", at, 0.085, { midi: HOME.pad[0], rate: 0.5, stopAt: at + beatSeconds * 4 });
+    const rate = kit === "mace" ? 0.6 : 0.5;
+    const stopAt = at + beatSeconds * 4;
+    drones = [
+      play(bus.lead, "choir", at, 0.16, { midi: HOME.pad[0], rate, stopAt }),
+      play(bus.lead, "choir", at, 0.09, { midi: HOME.pad[0], rate: rate * 1.5, stopAt }),
+    ];
   }
 
   function miss(at) {
@@ -466,7 +474,7 @@ export function createPercussion({ context: ctx, destination, kit, boss, bpm, se
     turns = {};
     swells = new Map();
     partnerHits = new Set();
-    drone = null;
+    drones = [];
     tier = 0;
   }
 
