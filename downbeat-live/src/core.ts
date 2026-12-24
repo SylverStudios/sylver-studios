@@ -10,7 +10,6 @@ import type {
   Form,
   Key,
   KitId,
-  Move,
   NoteView,
   Opening,
   PartCharts,
@@ -262,9 +261,7 @@ export function createRun({
       say("tank", "party", { type: "bar", combo: bar.combo, chosen: bar.chosen });
     });
     if (closing) {
-      write(bar, [
-        { step: 0, key: "heavy", accent: 1, voice: kit === "mace" ? "ko" : "heavy" },
-      ]);
+      write(bar, [{ step: 0, key: "heavy", accent: 1, voice: kit === "mace" ? "ko" : "heavy" }]);
     } else {
       // Nobody chose by the end of the window: the 1 is gone and the bar is the last combo.
       schedule(start + windows.late + EPS, () => {
@@ -651,7 +648,12 @@ export function createRun({
       for (const note of bar.notes) {
         const offset = beat - note.beat;
         const gap = Math.abs(offset);
-        if (near(offset) && note.state === "upcoming" && note.key === key && !(chosen && chosen.gap <= gap)) {
+        if (
+          near(offset) &&
+          note.state === "upcoming" &&
+          note.key === key &&
+          !(chosen && chosen.gap <= gap)
+        ) {
           chosen = { bar, note, gap };
         }
       }

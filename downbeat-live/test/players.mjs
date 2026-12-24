@@ -40,7 +40,10 @@ export const PICKS = {
  * Plays bar by bar: picks on each 1, then plays that combo, hitting a share of the notes.
  * `stuck` never lifts guard once it is down.
  */
-export function perform(run, { pick = "offence", accuracy = 1, until = 100, seed = 1, stuck = false } = {}) {
+export function perform(
+  run,
+  { pick = "offence", accuracy = 1, until = 100, seed = 1, stuck = false } = {},
+) {
   const roll = dice(seed);
   let down = false;
   for (let index = 0; index < 64; index++) {
