@@ -603,25 +603,28 @@ export async function createApp(canvas: HTMLCanvasElement) {
   function combos(shown: View) {
     const { fight, orientation } = layout;
     const bar = shown.bars.find(({ index }) => index === shown.bar);
-    const gap = orientation === "portrait" ? 3 : 5;
-    const textures = OPENINGS.map((id) => cardTexture(shown.kit, id));
-    const wide = textures.reduce((sum, texture) => sum + texture.width + gap, -gap);
-    // Under the party on a tall screen; on a wide one, in the empty corner past the boss.
-    let x = orientation === "portrait" ? fight.x + 2 : fight.x + fight.w - wide - 3;
-    const bottom = fight.y + fight.h - 1;
-    for (const [i, id] of OPENINGS.entries()) {
-      const texture = textures[i];
+    const tall = orientation === "portrait";
+    // Under the party on a tall screen; on a wide one, stacked in the corner past the boss.
+    let x = fight.x + 2;
+    let bottom = fight.y + fight.h - 1;
+    for (const id of tall ? OPENINGS : OPENINGS.toReversed()) {
+      const texture = cardTexture(shown.kit, id);
       const lit = bar?.chosen && bar.combo === id && shown.beat >= 0;
       const ready = id !== "solo" || shown.solo.ready || shown.solo.playing;
+      const left = tall ? x : fight.x + fight.w - texture.width - 3;
       const top = bottom - texture.height;
-      overlay.rect(x, top, texture.width + 1, texture.height, INK, 0.72);
+      overlay.rect(left, top, texture.width + 1, texture.height, INK, 0.72);
       if (lit) {
-        overlay.frame(x - 1, top - 1, texture.width + 3, texture.height + 2, LIGHT);
+        overlay.frame(left - 1, top - 1, texture.width + 3, texture.height + 2, LIGHT);
       }
-      overlay.image(texture, x + texture.width / 2, top + texture.height / 2, {
+      overlay.image(texture, left + texture.width / 2, top + texture.height / 2, {
         alpha: lit ? 1 : ready ? 0.75 : 0.35,
       });
-      x += texture.width + gap;
+      if (tall) {
+        x += texture.width + 3;
+      } else {
+        bottom = top - 3;
+      }
     }
   }
 
