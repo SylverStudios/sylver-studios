@@ -15,8 +15,10 @@ export interface ButtonFace {
   title: string;
   price: string;
   detail: string;
-  /** How many you have, or how many out of how many, shown big. */
-  owned?: number | string;
+  /** The price and the detail where there is room for only one line of both. */
+  brief?: { price: string; detail: string };
+  /** How many you have, shown big. */
+  owned?: number;
   progress: number;
   ready: boolean;
   frame: number;
@@ -31,6 +33,8 @@ export interface ButtonOptions {
   /** The key that presses it, if it has one. */
   key?: string;
   buy: () => boolean;
+  /** There is only one of it, so holding the button down buys no more. */
+  single?: boolean;
   tips: { detail: () => Tip; owned?: () => Tip; key?: () => Tip };
 }
 
@@ -40,6 +44,8 @@ const TEXT_LEFT = 53;
 const SHORT = 45;
 /** Below this one the price is small too, or it would run into the line under it. */
 const TINY = 38;
+/** Below this one there are two lines: the name, and the price with what it does. */
+const SLIM = { below: 32, icon: 17, text: 34 };
 const HOLD_DELAY_MS = 380;
 const HOLD_REPEAT_MS = 95;
 
@@ -65,6 +71,7 @@ export class ShopButton {
   private readonly scene: Phaser.Scene;
   private readonly audio: AudioDirector;
   private readonly buy: () => boolean;
+  private readonly single: boolean;
   private icons: { icon: string; smallIcon: string };
   private inks = look(FIRST_LOOK).inks;
   private rect: Rect = { x: 0, y: 0, width: 100, height: 40 };
@@ -78,6 +85,7 @@ export class ShopButton {
     this.scene = scene;
     this.audio = audio;
     this.buy = options.buy;
+    this.single = options.single ?? false;
     this.icons = options;
     const first = FIRST_LOOK;
     this.shadow = scene.add.rectangle(2, 3, 100, 40, 0, 0.35);
@@ -145,7 +153,7 @@ export class ShopButton {
       tips.tap(
         pointer,
         (down) => {
-          this.heldMs = down ? 0 : -1;
+          this.heldMs = down && !this.single ? 0 : -1;
           this.press();
         },
         detail,
@@ -167,6 +175,15 @@ export class ShopButton {
     this.plate.setTexture(cardKey(id), this.plate.frame.name);
     this.inks = look(id).inks;
     this.ink();
+  }
+
+  private get slim(): boolean {
+    return this.rect.height < SLIM.below;
+  }
+
+  /** Where the words begin, from the left edge. */
+  private get textLeft(): number {
+    return this.slim ? SLIM.text : TEXT_LEFT;
   }
 
   get ready(): boolean {
@@ -205,22 +222,27 @@ export class ShopButton {
     this.icon.setTexture(roomy ? this.icons.icon : this.icons.smallIcon);
     const short = rect.height < SHORT;
     const tiny = rect.height < TINY;
+    const { slim, textLeft } = this;
+    const across = slim ? SLIM.icon : ICON;
     const priceFont = tiny ? "label-plain" : "title-plain";
     this.price.setFont(priceFont, FONT_SIZE[priceFont]);
-    const room = rect.height - 10;
+    const room = rect.height - (slim ? 5 : 10);
     const cut = Math.max(0, this.icon.height - room);
-    const side = Math.max(0, this.icon.width / 2 - ICON + 4);
+    const side = Math.max(0, this.icon.width / 2 - across + 3);
     this.icon
-      .setPosition(left + ICON, cut > 0 ? top + 4 + this.icon.height / 2 : -1)
-      .setCrop(side, 0, this.icon.width - side, this.icon.height - cut);
+      .setPosition(left + across, cut > 0 ? top + (slim ? 2 : 4) + this.icon.height / 2 : -1)
+      .setCrop(side, 0, this.icon.width - side * (slim ? 2 : 1), this.icon.height - cut);
     const first = top + (roomy ? 1 : -1);
-    this.title.setPosition(left + TEXT_LEFT, first);
-    this.price.setPosition(left + TEXT_LEFT, first + (roomy ? 18 : tiny ? 10 : short ? 7 : 14));
+    this.title.setPosition(left + textLeft, first);
+    this.price.setPosition(
+      left + textLeft,
+      first + (roomy ? 18 : slim ? 10 : tiny ? 9 : short ? 7 : 14),
+    );
     this.owned.setPosition(left + TEXT_LEFT - 4, -top - 7);
     this.name(this.named);
     this.detail.setPosition(
-      left + TEXT_LEFT,
-      tiny ? top + 17 : top + rect.height - (roomy ? 19 : short ? 18 : 15),
+      left + textLeft,
+      slim ? top + 9 : tiny ? top + 16 : top + rect.height - (roomy ? 19 : short ? 18 : 15),
     );
     this.key.setPosition(-left - 5, top + 4);
     this.fill.setPosition(left + 4, -top - 6);
@@ -234,7 +256,9 @@ export class ShopButton {
       this.icons = face.picture;
       this.place(this.rect);
     }
-    const [figure = "", word = ""] = face.price.split(" ");
+    const { slim, textLeft } = this;
+    const [figure = "", word = ""] =
+      slim && face.brief ? [face.brief.price] : face.price.split(" ");
     this.price.setText(figure);
     const tiny = this.rect.height < TINY;
     this.word
@@ -244,17 +268,19 @@ export class ShopButton {
     if (this.word.x + this.word.width > this.rect.width / 2 - 5) {
       this.word.setLetterSpacing(-1);
     }
-    const room = this.rect.width - TEXT_LEFT - 4;
-    this.detail.setLetterSpacing(0).setText(face.detail);
+    if (slim) {
+      this.detail.setX(this.price.x + this.price.width + 5);
+    }
+    const room = slim ? this.rect.width / 2 - 3 - this.detail.x : this.rect.width - textLeft - 4;
+    const detail = slim && face.brief ? face.brief.detail : face.detail;
+    this.detail.setLetterSpacing(0).setText(detail);
     if (this.detail.width > room) {
-      this.detail.setText(face.detail.replace("/SEC", ""));
+      this.detail.setText(detail.replace("/SEC", ""));
     }
     if (this.detail.width > room) {
       this.detail.setLetterSpacing(-1);
     }
-    this.owned.setText(
-      typeof face.owned === "string" ? face.owned : face.owned ? `x${face.owned}` : "",
-    );
+    this.owned.setText(face.owned ? `x${face.owned}` : "");
     if (this.icon.texture.frameTotal > 2) {
       this.icon.setFrame(face.frame);
     }
@@ -287,7 +313,7 @@ export class ShopButton {
   /** Long names go in small capitals, on two lines if they must. */
   private name(title: string): void {
     this.named = title;
-    const room = this.rect.width - TEXT_LEFT - 14;
+    const room = this.rect.width - this.textLeft - 14;
     const top = -this.rect.height / 2 + (this.rect.height > 53 ? 1 : -1);
     this.title
       .setFont("title-plain", FONT_SIZE["title-plain"])
@@ -301,7 +327,7 @@ export class ShopButton {
       this.title
         .setText(title.toUpperCase())
         .setMaxWidth(short ? 0 : room + 6)
-        .setY(top + (short ? 2 : 4));
+        .setY(top + (this.slim ? 0 : this.rect.height < TINY ? 1 : short ? 2 : 4));
       if (this.title.width > (short ? room + 6 : room)) {
         this.title.setLetterSpacing(-1);
       }
@@ -310,7 +336,7 @@ export class ShopButton {
 
   /** A held key asks again and again, so a repeat that cannot pay stays quiet. */
   press(repeat = false): void {
-    if (repeat && !this.affordable) {
+    if (repeat && (this.single || !this.affordable)) {
       return;
     }
     this.scale.kick(-3.4);

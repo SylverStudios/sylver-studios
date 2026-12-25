@@ -2,7 +2,7 @@ import { PALETTE } from "../art/art.ts";
 import type { Tip } from "../content/tips.ts";
 import type { GameState, Rates } from "../economy/economy.ts";
 import { canAfford, nextDenomination } from "../economy/economy.ts";
-import { shortMoney, tightMoney, tightRate } from "../economy/format.ts";
+import { shortMoney, tightMoney } from "../economy/format.ts";
 import { GameScene } from "../scenes/game.ts";
 import achievements from "../mechanics/achievements/view.ts";
 import statistics from "../mechanics/statistics/view.ts";
@@ -13,39 +13,50 @@ import type { TableMap } from "../stage/stage.ts";
 import { above, below, beside } from "../ui/guide.ts";
 import type { Nudge, Spot } from "../ui/guide.ts";
 import { Shop } from "../ui/shop.ts";
-import type { ShopItem } from "../ui/shop.ts";
-import { COUNT, PLAYED, ROWS } from "./balance.ts";
-import { THINGS, thingOf } from "./facts.ts";
-import { EraMap } from "./map.ts";
+import type { ShopButton } from "../ui/button.ts";
+import { COUNT, PLAYED } from "./balance.ts";
+import { thingOf } from "./facts.ts";
+import type { Thing } from "./facts.ts";
+import { DROP, EraMap } from "./map.ts";
 import {
-  admired,
-  canOrder,
-  FINALE,
+  buy,
+  canBuy,
+  forSale,
   gripOn,
   holdDown,
-  isOpen,
-  jobIn,
   letGo,
-  nextIn,
-  order,
   peeledOff,
   peeling,
   priceOf,
   slipCost,
-  stopFor,
   tryState,
   works,
 } from "./model.ts";
-import type { Order } from "./model.ts";
+import type { ListId } from "./model.ts";
 import { inShop, preloadAway } from "./pictures.ts";
 import view from "./view.ts";
-import { mapTip, paysNow, rateTip, rowTip, signTip } from "./words.ts";
+import {
+  fameLine,
+  fameTip,
+  mapTip,
+  offers,
+  offersBriefly,
+  ONCE_TIP,
+  rateTip,
+  shopTip,
+  signTip,
+} from "./words.ts";
 
 const HOVERS = !matchMedia("(hover: none)").matches;
 const VERB = HOVERS ? "CLICK" : "TAP";
 const SAVE = "tmm2.away";
 /** Enough to know what a click does. */
 const CLICKS = 3;
+/** The keys of what he can build, from the cheapest, and of what happens once. As many are ever on show. */
+const KEYS: Readonly<Record<ListId, ReadonlyArray<string>>> = {
+  build: ["1", "2", "3", "4", "5"],
+  once: ["6", "7", "8"],
+};
 /** How far off a state a finger may land. */
 const FINGER = 5;
 
@@ -61,12 +72,14 @@ const say = (at: Nudge["at"], says: string, afterMs: number, spot: Spot | null) 
   spot,
 });
 
-/** The game in which every purchase is a real thing that takes time to build, and may come with something to decide. */
+/** The game in which every purchase is a real thing, and may come with something to decide. */
 export class AwayScene extends GameScene {
   protected readonly eras = PLAYED.map(({ id }) => id);
   private yard!: EraMap;
-  private built = 0;
-  private topped: string | null = null;
+  /** The last piece of news that the screen has shown. */
+  private told = 0;
+  /** What he can build, cheapest first. */
+  private lots: ReadonlyArray<ShopButton> = [];
   /** The mouse or finger that is holding a state down. */
   private hand: Phaser.Input.Pointer | null = null;
 
@@ -79,7 +92,7 @@ export class AwayScene extends GameScene {
 
   override create(): void {
     super.create();
-    this.built = works.of(this.session.state).told;
+    this.told = works.of(this.session.state).told;
     this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => this.touchState(pointer));
   }
 
@@ -93,9 +106,10 @@ export class AwayScene extends GameScene {
   }
 
   protected override makeShop(): Shop {
-    return new Shop(this, this.audio, this.tips, this.session.state, [
-      { id: "build", label: "BUILD", opens: "trust-fund-kid", empty: "" },
-    ]);
+    return new Shop(this, this.audio, this.tips, this.session.state, {
+      build: { label: "BUILD" },
+      once: { label: "PUBLICITY", tip: () => ONCE_TIP },
+    });
   }
 
   protected override makeViews(): Views {
@@ -103,8 +117,8 @@ export class AwayScene extends GameScene {
   }
 
   protected override sellThings(): void {
-    ROWS.forEach(({ id, hotkey }, i) => this.sellRow(id, 20 + i, hotkey));
-    this.sellRow(FINALE, 10);
+    this.lots = this.sell("build");
+    this.sell("once");
   }
 
   override update(time: number, delta: number): void {
@@ -112,22 +126,16 @@ export class AwayScene extends GameScene {
     super.update(time, delta);
     const { state } = this.session;
     const { news, told } = works.of(state);
-    if (told > this.built) {
-      for (const { n, thing } of news) {
-        if (n > this.built && thingOf(thing).row !== null) {
-          this.finished(thing);
+    for (const { n, thing, what } of news) {
+      if (n > this.told) {
+        if (what === "bought") {
+          this.landed(thingOf(thing));
+        } else {
+          this.paidOut(thingOf(thing));
         }
       }
-      this.built = told;
     }
-    const last = admired(state);
-    if (last && this.topped !== last.id) {
-      this.finished(last.id);
-      this.juice.flash(0xff_f2_b0, 0.6, 500);
-      this.audio.play("mint-upgrade", 0.8);
-      this.trump.cheer(2400);
-    }
-    this.topped = last?.id ?? null;
+    this.told = told;
     this.watchCount(before);
     if (state.era !== before.era) {
       this.enterEra(before);
@@ -146,6 +154,14 @@ export class AwayScene extends GameScene {
     return rateTip(this.session.state);
   }
 
+  protected override fame(): string {
+    return fameLine(this.session.state);
+  }
+
+  protected override explainFame(): Tip {
+    return fameTip(this.session.state);
+  }
+
   protected override explainMap(): Tip {
     const { pointed } = this.yard;
     return pointed ? mapTip(this.session.state, pointed.thing) : { title: "", body: "" };
@@ -158,18 +174,17 @@ export class AwayScene extends GameScene {
     }
     const him: Spot = { ...this.trump.chest, way: "up" };
     const upright = this.scale.height > this.scale.width;
-    const button = (icon: string): Spot | null => {
-      const way = this.shop.way("build", icon);
-      return way && (upright ? below(way.at) : beside(way.at));
-    };
+    const point = (button: ShopButton | undefined): Spot | null =>
+      button?.visible ? (upright ? below(button.area) : beside(button.area)) : null;
+    const [lot] = this.lots;
+    const [next] = forSale(state, "build");
+    const ready = next !== undefined && canBuy(state, next);
     if (state.clicks < CLICKS) {
       return say("him", state.clicks === 0 ? `${VERB} YOURSELF` : "AGAIN", 700, him);
     }
     const { done } = works.of(state);
     if (done.length === 0) {
-      return canOrder(state, "brooklyn")
-        ? say("tenement", "BUILD IT", 600, button("brooklyn"))
-        : null;
+      return ready ? say("tenement", "BUILD IT", 600, point(lot)) : null;
     }
     if (Object.keys(state.cabinet).length === 0 && canAfford(state, 1)) {
       const seat = this.cabinet.offer("fred-trump");
@@ -177,10 +192,10 @@ export class AwayScene extends GameScene {
     }
     const mint = nextDenomination(state);
     if (state.mintTier === 0 && mint && canAfford(state, mint.price)) {
-      return say("mint", "BIGGER MONEY", 3500, button("mint"));
+      return say("mint", "BIGGER MONEY", 3500, point(this.mintButton));
     }
-    return isOpen(state, FINALE) && canOrder(state, FINALE)
-      ? say("signature", "MOVE UP IN LIFE", 4000, button(FINALE))
+    return ready && next.kind === "finale"
+      ? say("signature", "MOVE UP IN LIFE", 4000, point(lot))
       : null;
   }
 
@@ -275,98 +290,102 @@ export class AwayScene extends GameScene {
     }
   }
 
-  private sellRow(which: Order, place: number, key?: string): void {
-    const item: ShopItem = {
-      tab: "build",
-      order: place,
-      icon: which,
-      smallIcon: "seal",
-      buy: () => this.commission(which),
-      face: (state) => {
-        const next = nextIn(state, which);
-        if (!next || !isOpen(state, which)) {
-          return null;
-        }
-        const job = jobIn(state, which);
-        const price = priceOf(state, next);
-        const stop = stopFor(state, which);
-        const pays = `+${tightRate(paysNow(state, next))}`;
-        const detail =
-          stop > 0
-            ? `STOPPED: ${Math.ceil(stop)}S`
-            : job
-              ? admired(state) === next
-                ? "FINISHED"
-                : `READY IN ${Math.ceil(job.left)}S`
-              : `${which === FINALE ? "NEXT ERA" : pays} ${next.seconds}S`;
-        return {
-          title: next.name,
-          price: job ? "Paid" : shortMoney(price),
-          detail,
-          owned: this.rowOf(which),
-          progress: job ? 1 - job.left / next.seconds : state.cash / price,
-          ready: canOrder(state, which),
-          frame: 0,
-          picture: inShop(next.art),
-        };
-      },
-      tips: {
-        detail: () => {
-          const { state } = this.session;
-          const next = nextIn(state, which);
-          return next ? rowTip(state, which, next) : { title: "", body: "" };
+  /** Puts a button in a list for each of the next things in it. */
+  private sell(list: ListId): ReadonlyArray<ShopButton> {
+    return KEYS[list].map((key, i) => {
+      const next = (): Thing | undefined => forSale(this.session.state, list)[i];
+      return this.shop.add({
+        list,
+        order: 1 + i,
+        icon: "seal",
+        smallIcon: "seal",
+        key,
+        single: true,
+        buy: () => this.purchase(next()),
+        face: (state) => {
+          const thing = next();
+          if (!thing) {
+            return null;
+          }
+          const price = priceOf(state, thing);
+          const detail = offers(state, thing);
+          return {
+            title: thing.name,
+            price: shortMoney(price),
+            detail,
+            brief: { price: tightMoney(price), detail: offersBriefly(state, thing) },
+            progress: state.cash / price,
+            ready: canBuy(state, thing),
+            frame: 0,
+            picture: inShop(thing.art),
+          };
         },
-      },
-    };
-    if (key !== undefined) {
-      item.key = key;
-    }
-    this.shop.add(item);
+        tips: {
+          detail: () => {
+            const thing = next();
+            return thing ? shopTip(this.session.state, thing) : { title: "", body: "" };
+          },
+        },
+      });
+    });
   }
 
-  /** How far along a row he is: "3/8". */
-  private rowOf(which: Order): string {
-    const all = THINGS.filter(({ row }) => row === which);
-    const { done } = works.of(this.session.state);
-    return all.length === 0
-      ? ""
-      : `${all.filter(({ id }) => done.includes(id)).length}/${all.length}`;
-  }
-
-  private commission(which: Order): boolean {
-    const { state } = this.session;
-    const next = nextIn(state, which);
-    if (!next || !this.session.act((now) => order(now, which))) {
+  private purchase(thing: Thing | undefined): boolean {
+    if (!thing || !this.session.act((state) => buy(state, thing))) {
       return false;
     }
     this.audio.play("buy-property", 0.6);
     this.audio.play("whoosh", 0.35);
     this.audio.speak("buy");
-    const { x, y } = this.yard.locate(next.at);
-    this.juice.ring(x, y - 4, 30);
     return true;
   }
 
-  /** The scaffolding comes down, and it starts to pay. */
-  private finished(id: string): void {
-    const thing = thingOf(id);
+  /** It lands on the map, and it pays from now on. */
+  private landed(thing: Thing): void {
     if (thing.era !== this.look) {
       return;
     }
-    const at = this.yard.finish(thing, this.settings.now.reducedMotion);
-    this.audio.play("build-thud", 0.7);
-    this.juice.shake(0.35);
-    this.juice.ring(at.x, at.y - 4, 36);
-    this.juice.burst(at.x, at.y - 6, {
-      frame: this.session.state.mintTier,
-      count: 7,
-      power: 0.75,
+    const calm = this.settings.now.reducedMotion;
+    const at = this.yard.land(thing, calm);
+    this.time.delayedCall(calm ? 0 : DROP.ms, () => {
+      this.audio.play("build-thud", 0.7);
+      this.juice.shake(0.35);
+      this.juice.ring(at.x, at.y - 4, 36);
+      this.juice.burst(at.x, at.y - 6, {
+        frame: this.session.state.mintTier,
+        count: 7,
+        power: 0.75,
+      });
+      if (thing.kind === "finale") {
+        this.juice.flash(0xff_f2_b0, 0.6, 500);
+        this.audio.play("mint-upgrade", 0.8);
+        this.trump.cheer(2400);
+      }
     });
-    const label = thing.name.toUpperCase();
-    const half = label.length * 3.6;
-    this.juice.words(Math.min(this.scale.width - half, Math.max(half, at.x)), at.y - 26, label, {
+    this.announce(at, thing.name.toUpperCase(), PALETTE.gold);
+  }
+
+  /** A stunt is over, and here is what it brought. */
+  private paidOut({ era, at, name, lump }: Thing): void {
+    const { till } = this.stage();
+    const spot = era === this.look ? this.yard.locate(at) : till;
+    this.audio.play("withdrawal", 0.6);
+    this.juice.ring(spot.x, spot.y - 4, 50);
+    this.juice.burst(spot.x, spot.y - 6, {
+      frame: this.session.state.mintTier,
+      count: 24,
+      power: 1.1,
+      target: till,
+    });
+    this.announce(spot, `${name.toUpperCase()}: +${tightMoney(lump)}`, PALETTE.green);
+  }
+
+  /** Words over a place on the map, kept on the screen. */
+  private announce({ x, y }: { x: number; y: number }, words: string, tint: number): void {
+    const half = words.length * 3.6;
+    this.juice.words(Math.min(this.scale.width - half, Math.max(half, x)), y - 26, words, {
       font: "label",
-      tint: PALETTE.gold,
+      tint,
       ms: 1500,
       rise: 24,
       as: "place",

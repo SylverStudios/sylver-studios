@@ -16,17 +16,12 @@ test("whoever minds the odds comes out ahead, and nobody is stuck", { timeout: 6
   const [shrewd, asHeDid, hopeless] = [SHREWD, AS_HE_DID, HOPELESS].map(play);
   for (const each of [...shrewd!, ...asHeDid!, ...hopeless!]) {
     expect(works.of(each.state).won).not.toBeNull();
+    expect(each.dull).toBeLessThan(75);
     each.eras.forEach((era) => {
       expect(era).toBeGreaterThan(4);
-      expect(era).toBeLessThan(11);
+      expect(era).toBeLessThan(12);
     });
   }
   expect(mean(shrewd!.map(minutes))).toBeLessThan(mean(hopeless!.map(minutes)));
   expect(mean(shrewd!.map(minutes))).toBeLessThan(mean(asHeDid!.map(minutes)));
-});
-
-test("a card leaves him alone for a while after the last one", () => {
-  const { opened } = run(AS_HE_DID, HAND, 1);
-  const gaps = opened.slice(1).map((at, i) => at - opened[i]!);
-  expect(gaps.toSorted((a, b) => a - b)[Math.floor(gaps.length / 2)]).toBeGreaterThan(35);
 });

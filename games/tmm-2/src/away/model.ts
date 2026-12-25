@@ -33,23 +33,19 @@ import {
   AFTER_VISITOR,
   CLICKS,
   COUNT,
+  FADES,
   GARNISH,
   LAST_ERA,
   OPENS_AFTER,
   PLAYED,
   QUIET,
-  ROWS,
   SLIP_COST,
 } from "./balance.ts";
-import type { RowDef, RowId } from "./balance.ts";
 import { dilemmaOf, outcomeFor } from "./dilemmas.ts";
 import type { Answer, Dilemma, Effects, Outcome } from "./dilemmas.ts";
-import { finaleOf, isThing, THINGS, thingOf, thingsOf } from "./facts.ts";
+import { finaleOf, isThing, thingOf, thingsOf } from "./facts.ts";
 import usMap from "../content/us-map.json";
 import type { Thing } from "./facts.ts";
-
-/** Something being built. It is paid for already. One at a time in each row. */
-export type Job = { thing: string; left: number };
 
 /** What he said to a dilemma, and which of its outcomes came of it. */
 export type Said = { thing: string; answer: number; outcome: number };
@@ -59,8 +55,6 @@ type Open = {
   thing: string;
   /** What he was making in a second. */
   rate: number;
-  /** Where work would stop, or null when there is no work left to stop. */
-  row: string | null;
   said: { answer: number; outcome: number } | null;
 };
 
@@ -78,29 +72,30 @@ type Count = {
   after: number;
 };
 
-export type News = { n: number; thing: string };
+/** He has bought something, or a stunt is over and has paid. */
+export type News = { n: number; thing: string; what: "bought" | "over" };
 
 type Works = {
   /** Decides how every dilemma comes out. Drawn once for each new game. */
   seed: number;
   done: ReadonlyArray<string>;
-  /** By row, or "finale". */
-  jobs: Record<string, Job>;
-  /** Seconds that work has stopped for in a row. */
-  stops: Record<string, number>;
+  /** By thing, how many seconds a stunt still lasts, or a product still sells. */
+  runs: Record<string, number>;
   /** What a thing pays, as a share of what it used to, where that has changed. */
   shares: Record<string, number>;
-  /** Finished things with something to decide, in the order they were finished. */
+  /** Things of his with something to decide, in the order in which he bought them. */
   waiting: ReadonlyArray<string>;
   open: Open | null;
   /** Seconds before another dilemma may open. */
   quiet: number;
   answers: ReadonlyArray<Said>;
   bankruptcies: number;
+  /** Seconds until the era ends, once he has bought what ends it. */
+  ending: number | null;
   count: Count | null;
   /** It is past noon on January 20. */
   left: boolean;
-  /** What has just been finished, for the screen. */
+  /** What has just happened, for the screen. */
   news: ReadonlyArray<News>;
   told: number;
   /** How long it took, once it is over. */
@@ -112,14 +107,14 @@ type Works = {
 const START: Works = {
   seed: UNDRAWN,
   done: [],
-  jobs: {},
-  stops: {},
+  runs: {},
   shares: {},
   waiting: [],
   open: null,
   quiet: 0,
   answers: [],
   bankruptcies: 0,
+  ending: null,
   count: null,
   left: false,
   news: [],
@@ -140,7 +135,6 @@ const said = object({ thing: string(), answer: whole, outcome: whole });
 const open = object({
   thing: string(),
   rate: amount,
-  row: nullable(string()),
   said: nullable(object({ answer: whole, outcome: whole })),
 });
 
@@ -160,79 +154,115 @@ const count = object({
   after: amount,
 });
 
+/** Until version 0.5.0 it took time to build something. Whatever was being built then is his now. */
+function finishJobs({
+  jobs,
+  ...slice
+}: Works & { jobs: Record<string, { thing: string }> }): Works {
+  const known = new Set([...slice.done, ...slice.waiting, slice.open?.thing]);
+  return Object.values(jobs)
+    .filter(({ thing }) => !known.has(thing))
+    .reduce((now, { thing }) => own(now, thingOf(thing)), slice);
+}
+
+/** What changes when something becomes his. */
+function own(slice: Works, { id, kind, seconds }: Thing): Works {
+  const { done, runs, waiting, ending } = slice;
+  const decide = dilemmaOf(id) !== undefined;
+  return {
+    ...slice,
+    done: [...done, id],
+    runs: seconds > 0 ? { ...runs, [id]: seconds } : runs,
+    waiting: decide ? [...waiting, id] : waiting,
+    ending: kind === "finale" && !decide ? ADMIRED : ending,
+  };
+}
+
 export const works = defineSlot<Works>(
   "works",
   START,
-  object({
-    seed: optional(whole, UNDRAWN),
-    done: optional(
-      pipe(
-        known,
-        transform((ids) => ids.filter(isThing)),
-      ),
-      [],
-    ),
-    jobs: optional(
-      pipe(
-        record(string(), object({ thing: string(), left: amount })),
-        transform((jobs) =>
-          Object.fromEntries(Object.entries(jobs).filter(([, { thing }]) => isThing(thing))),
+  pipe(
+    object({
+      seed: optional(whole, UNDRAWN),
+      done: optional(
+        pipe(
+          known,
+          transform((ids) => ids.filter(isThing)),
         ),
+        [],
       ),
-      {},
-    ),
-    stops: amounts,
-    shares: amounts,
-    waiting: optional(
-      pipe(
-        known,
-        transform((ids) => ids.filter((id) => dilemmaOf(id) !== undefined)),
-      ),
-      [],
-    ),
-    open: optional(
-      pipe(
-        nullable(open),
-        transform((each) =>
-          each &&
-          dilemmaOf(each.thing) &&
-          (!each.said || isSaid({ ...each.said, thing: each.thing }))
-            ? each
-            : null,
+      jobs: optional(
+        pipe(
+          record(string(), object({ thing: string() })),
+          transform((jobs) =>
+            Object.fromEntries(Object.entries(jobs).filter(([, { thing }]) => isThing(thing))),
+          ),
         ),
+        {},
       ),
-      null,
-    ),
-    quiet: optional(amount, 0),
-    answers: optional(
-      pipe(
-        array(said),
-        transform((all) => all.filter(isSaid)),
+      runs: optional(
+        pipe(
+          record(string(), amount),
+          transform((runs) =>
+            Object.fromEntries(Object.entries(runs).filter(([id]) => isThing(id))),
+          ),
+        ),
+        {},
       ),
-      [],
-    ),
-    bankruptcies: optional(whole, 0),
-    count: optional(nullable(count), null),
-    left: optional(boolean(), false),
-    /** Whatever was on its way to the screen when the game closed is old news. */
-    news: optional(
-      pipe(
-        array(object({})),
-        transform((): ReadonlyArray<News> => []),
+      shares: amounts,
+      waiting: optional(
+        pipe(
+          known,
+          transform((ids) => ids.filter((id) => dilemmaOf(id) !== undefined)),
+        ),
+        [],
       ),
-      [],
-    ),
-    told: optional(whole, 0),
-    won: optional(nullable(amount), null),
-    /** A time for fewer eras than there are now is not one to beat. */
-    best: optional(
-      pipe(
-        nullable(object({ seconds: amount, eras: optional(whole, 2) })),
-        transform((best) => (best?.eras === PLAYED.length ? best : null)),
+      open: optional(
+        pipe(
+          nullable(open),
+          transform((each) =>
+            each &&
+            dilemmaOf(each.thing) &&
+            (!each.said || isSaid({ ...each.said, thing: each.thing }))
+              ? each
+              : null,
+          ),
+        ),
+        null,
       ),
-      null,
-    ),
-  }),
+      quiet: optional(amount, 0),
+      answers: optional(
+        pipe(
+          array(said),
+          transform((all) => all.filter(isSaid)),
+        ),
+        [],
+      ),
+      bankruptcies: optional(whole, 0),
+      ending: optional(nullable(amount), null),
+      count: optional(nullable(count), null),
+      left: optional(boolean(), false),
+      /** Whatever was on its way to the screen when the game closed is old news. */
+      news: optional(
+        pipe(
+          array(object({})),
+          transform((): ReadonlyArray<News> => []),
+        ),
+        [],
+      ),
+      told: optional(whole, 0),
+      won: optional(nullable(amount), null),
+      /** A time for fewer eras than there are now is not one to beat. */
+      best: optional(
+        pipe(
+          nullable(object({ seconds: amount, eras: optional(whole, 2) })),
+          transform((best) => (best?.eras === PLAYED.length ? best : null)),
+        ),
+        null,
+      ),
+    }),
+    transform((slice): Works => finishJobs(slice)),
+  ),
 );
 
 const STATE_NAMES = new Set(usMap.states);
@@ -241,10 +271,6 @@ const isState = (name: string): boolean => STATE_NAMES.has(name);
 /** Absorbs the float drift of adding up frames. */
 const DRIFT = 1e-6;
 const REMEMBERED = 24;
-export const FINALE = "finale";
-/** A row, or whatever ends the era. */
-export type Order = RowId | typeof FINALE;
-
 export const isDone = (state: GameState, id: string): boolean => works.of(state).done.includes(id);
 
 interface Progress {
@@ -258,43 +284,30 @@ export function progress(state: GameState, era: EraId = state.era): Progress {
   return { done: all.filter(({ id }) => isDone(state, id)).length, of: all.length };
 }
 
-const rowDef = (id: RowId): RowDef => ROWS.find((row) => row.id === id)!;
+/** What is for sale is in two lists: what he can build, and what happens only once. */
+export type ListId = "build" | "once";
 
-/** The next thing in a row, whether or not work on it has begun. Null once the row is finished. */
-export function nextIn(state: GameState, which: Order): Thing | null {
-  const list =
-    which === FINALE
-      ? [finaleOf(state.era)].filter((each) => each !== undefined)
-      : THINGS.filter(({ row }) => row === which);
-  return list.find(({ id }) => !isDone(state, id)) ?? null;
-}
-
-/** Whether a row is in the shop now. The last thing comes when the rest is finished, and everything has been decided. */
-export function isOpen(state: GameState, which: Order): boolean {
+/**
+ * What he can buy now, cheapest first. What ends the era comes once he has the rest, and everything has
+ * been decided.
+ */
+export function forSale(state: GameState, list: ListId): ReadonlyArray<Thing> {
   const { won, waiting, open: card } = works.of(state);
-  if (won !== null || !nextIn(state, which)) {
-    return false;
+  if (won !== null) {
+    return [];
   }
-  const { done, of } = progress(state);
-  if (which === FINALE) {
-    return done === of - 1 && waiting.length === 0 && card === null;
-  }
-  const { era, after } = rowDef(which);
-  return era === state.era && done >= after;
+  const left = thingsOf(state.era).filter(({ id }) => !isDone(state, id));
+  const last = left.length === 1 && waiting.length === 0 && card === null;
+  return left.filter(({ kind }) =>
+    kind === "finale"
+      ? list === "build" && last
+      : (kind === "building" ? "build" : "once") === list,
+  );
 }
 
-/** What ends the era, while it stands finished and the era has not ended yet. */
-export function admired(state: GameState): Thing | null {
-  const last = works.of(state).jobs[FINALE];
-  return last && last.left <= ADMIRED ? thingOf(last.thing) : null;
-}
-
-export const jobIn = (state: GameState, which: Order): Job | null =>
-  works.of(state).jobs[which] ?? null;
-
-/** Seconds until work goes on in a row. */
-export const stopFor = (state: GameState, which: string): number =>
-  works.of(state).stops[which] ?? 0;
+/** What ends the era, while he stands and looks at it. */
+export const admired = (state: GameState): Thing | null =>
+  works.of(state).ending === null ? null : (finaleOf(state.era) ?? null);
 
 /** What a thing costs now, with whoever gets him a discount. */
 export const priceOf = (state: GameState, { price }: Thing): number =>
@@ -303,34 +316,57 @@ export const priceOf = (state: GameState, { price }: Thing): number =>
 /** While there is something to decide, or the outcome is still on the table, nothing is for sale. */
 export const isHeld = (state: GameState): boolean => works.of(state).open !== null;
 
-/** What he could pay to have started now. */
-export function canOrder(state: GameState, which: Order): boolean {
-  const next = nextIn(state, which);
-  return (
-    next !== null &&
-    isOpen(state, which) &&
-    !jobIn(state, which) &&
-    stopFor(state, which) === 0 &&
-    canAfford(state, priceOf(state, next))
-  );
+const isForSale = (state: GameState, thing: Thing): boolean =>
+  forSale(state, "build").includes(thing) || forSale(state, "once").includes(thing);
+
+export const canBuy = (state: GameState, thing: Thing): boolean =>
+  isForSale(state, thing) && canAfford(state, priceOf(state, thing));
+
+const tell = (state: GameState, thing: string, what: News["what"]): GameState => {
+  const { news, told } = works.of(state);
+  return works.put(state, {
+    news: [...news, { n: told + 1, thing, what }].slice(-REMEMBERED),
+    told: told + 1,
+  });
+};
+
+/** Pays for something, and it is his. */
+export function buy(state: GameState, thing: Thing): GameState | null {
+  const paid = canBuy(state, thing) ? spend(state, priceOf(state, thing)) : null;
+  if (!paid) {
+    return null;
+  }
+  const slice = works.of(paid);
+  const his = works.put(paid, {
+    ...own(slice, thing),
+    quiet: dilemmaOf(thing.id) ? Math.max(slice.quiet, OPENS_AFTER) : slice.quiet,
+  });
+  return emit(tell(his, thing.id, "bought"), { type: "buy", property: thing.id });
 }
 
-/** Pays for the next thing in a row, and has the work started. */
-export function order(state: GameState, which: Order): GameState | null {
-  const next = nextIn(state, which);
-  const paid = next && canOrder(state, which) ? spend(state, priceOf(state, next)) : null;
-  return (
-    next &&
-    paid &&
-    works.put(paid, {
-      jobs: { ...works.of(paid).jobs, [which]: { thing: next.id, left: next.seconds } },
-    })
-  );
+/** How long a stunt still lasts or a product still sells, from 1 to 0. */
+export const runOf = (state: GameState, { id, seconds }: Thing): number =>
+  seconds === 0 ? 0 : (works.of(state).runs[id] ?? 0) / seconds;
+
+const shareOf = (state: GameState, id: string): number => works.of(state).shares[id] ?? 1;
+
+/** What one thing brings in a second, before the multipliers that all of them share. */
+export function yieldOf(state: GameState, thing: Thing): number {
+  const { id, kind, income, office } = thing;
+  if (office && works.of(state).left) {
+    return 0;
+  }
+  const sells = kind === "product" ? Math.ceil(runOf(state, thing) * FADES - DRIFT) / FADES : 1;
+  return income * sells * shareOf(state, id);
 }
 
-/** What one thing brings in a second, before the multipliers that every rent shares. */
-export const yieldOf = (state: GameState, { id, income, office }: Thing): number =>
-  office && works.of(state).left ? 0 : income * (works.of(state).shares[id] ?? 1);
+/** How many percent of fame a thing gives him, once it is his. */
+export const fameFrom = (state: GameState, { id, kind, fame }: Thing): number =>
+  fame * (kind === "moment" ? shareOf(state, id) : 1);
+
+/** How many percent more everything he owns pays, all told. */
+export const fameOf = (state: GameState): number =>
+  works.of(state).done.reduce((sum, id) => sum + fameFrom(state, thingOf(id)), 0);
 
 /** The dilemma on the table, with what came of it once he has answered. */
 export function onTheTable(
@@ -401,11 +437,10 @@ export function answer(state: GameState, which: number): GameState | null {
   if (!card || !chosen || card.said || !has(state, costOf(state, chosen))) {
     return null;
   }
-  const { thing, rate, row } = card;
+  const { thing, rate } = card;
   const picked = outcomeFor(chosen, luckOf(state, thing));
   const { effects } = chosen.outcomes[picked]!;
-  const { money, stops, pays, bankrupt } = {
-    stops: 0,
+  const { money, pays, bankrupt } = {
     pays: 1,
     bankrupt: false,
     ...effects,
@@ -414,12 +449,8 @@ export function answer(state: GameState, which: number): GameState | null {
   const settled = money >= 0 ? earn(state, money) : charge(state, -money, rate);
   const slice = works.of(settled);
   return works.put(settled, {
-    open: { thing, rate, row, said: { answer: which, outcome: picked } },
+    open: { thing, rate, said: { answer: which, outcome: picked } },
     answers: [...slice.answers, { thing, answer: which, outcome: picked }],
-    stops:
-      stops > 0 && row !== null
-        ? { ...slice.stops, [row]: (slice.stops[row] ?? 0) + stops }
-        : slice.stops,
     shares: pays === 1 ? slice.shares : { ...slice.shares, [thing]: pays },
     bankruptcies: slice.bankruptcies + (bankrupt ? 1 : 0),
   });
@@ -433,14 +464,14 @@ export function putAway(state: GameState): GameState | null {
     return null;
   }
   const away = works.put(state, { open: null, quiet: done < of - 1 ? QUIET : OPENS_AFTER });
-  return thingOf(card.thing).row === null
+  return thingOf(card.thing).kind === "finale"
     ? works.put(away, {
         count: { rate: card.rate, seconds: 0, peeled: {}, held: {}, holding: null, after: 0 },
       })
     : away;
 }
 
-/** The states whose first thing he has finished, less the ones that have come off since. */
+/** The states in which he has something, less the ones that have come off since. */
 export function gilded(state: GameState, era: EraId = state.era): ReadonlyArray<string> {
   const { left } = works.of(state);
   const won = new Set(
@@ -517,12 +548,6 @@ function peelAway(state: GameState, seconds: number): GameState {
   return after >= COUNT.waits + COUNT.falls ? finish(next) : next;
 }
 
-/** Where work stops: the thing's own row, or else wherever something is going on. What ends the era is never held up. */
-function rowToStop(state: GameState, { row }: Thing): RowId | null {
-  const busy = ROWS.map(({ id }) => id).filter((id) => isOpen(state, id));
-  return busy.find((id) => id === row) ?? busy.find((id) => jobIn(state, id)) ?? busy[0] ?? null;
-}
-
 /** Puts whatever has waited longest on the table, once whoever is crossing the screen has gone. */
 function deal(state: GameState, seconds: number): GameState {
   const { waiting, open: card, quiet } = works.of(state);
@@ -542,7 +567,6 @@ function deal(state: GameState, seconds: number): GameState {
     open: {
       thing: next,
       rate: Math.max(0, perSecond) + perClick * CLICKS,
-      row: rowToStop(state, thingOf(next)),
       said: null,
     },
   });
@@ -550,7 +574,7 @@ function deal(state: GameState, seconds: number): GameState {
 
 /** The last thing on the map. The era ends, or the game does. */
 function finish(state: GameState): GameState {
-  const fresh = works.put(state, { stops: {}, quiet: 0, count: null });
+  const fresh = works.put(state, { quiet: 0, ending: null, count: null });
   if (state.era !== LAST_ERA) {
     return moveOn(fresh) ?? fresh;
   }
@@ -562,30 +586,31 @@ function finish(state: GameState): GameState {
   });
 }
 
-/** Moves the work on. The one that ends an era waits until somebody is there to see it. */
-function build(state: GameState, seconds: number, watching: boolean): GameState {
-  return Object.entries(works.of(state).jobs).reduce((current, [which, each]) => {
-    if (stopFor(current, which) > 0) {
-      return current;
+/** Stunts come to an end and pay, and products are forgotten. */
+function run(state: GameState, seconds: number): GameState {
+  return Object.entries(works.of(state).runs).reduce((current, [id, was]) => {
+    const { [id]: _, ...others } = works.of(current).runs;
+    const left = was - seconds;
+    if (left > DRIFT) {
+      return works.put(current, { runs: { ...others, [id]: left } });
     }
-    const left = Math.max(0, each.left - seconds);
-    const { jobs, done, waiting, quiet, news, told } = works.of(current);
-    if (left > DRIFT || (which === FINALE && !watching)) {
-      return works.put(current, { jobs: { ...jobs, [which]: { ...each, left } } });
-    }
-    const { [which]: _, ...others } = jobs;
-    const decide = dilemmaOf(each.thing) !== undefined;
-    const built = works.put(current, {
-      jobs: others,
-      done: [...done, each.thing],
-      waiting: decide ? [...waiting, each.thing] : waiting,
-      quiet: decide ? Math.max(quiet, OPENS_AFTER) : quiet,
-      news: [...news, { n: told + 1, thing: each.thing }].slice(-REMEMBERED),
-      told: told + 1,
-    });
-    const known = emit(built, { type: "buy", property: each.thing });
-    return which === FINALE && !decide ? finish(known) : known;
+    const over = works.put(current, { runs: others });
+    const { lump } = thingOf(id);
+    return lump > 0 ? tell(earn(over, lump), id, "over") : over;
   }, state);
+}
+
+/** The era ends once somebody has seen what ends it. */
+function end(state: GameState, seconds: number): GameState {
+  const left = (works.of(state).ending ?? 0) - seconds;
+  return left > DRIFT ? works.put(state, { ending: left }) : finish(state);
+}
+
+/** Seconds until a stunt is over, or a product pays less than it does now. */
+function nextStep([id, left]: [string, number]): number {
+  const { kind, seconds } = thingOf(id);
+  const step = seconds / FADES;
+  return kind === "product" ? left - (Math.ceil(left / step - DRIFT) - 1) * step : left;
 }
 
 /** The count goes on in steps no longer than this. */
@@ -597,17 +622,15 @@ export default defineMechanic(works, {
   unlock: "trust-fund-kid",
   rent: true,
   income: (state) => works.of(state).done.reduce((sum, id) => sum + yieldOf(state, thingOf(id)), 0),
+  modifiers: (state) => [{ target: works.id, multiplier: 1 + fameOf(state) / 100 }],
   holds: isHeld,
   nextChange(state, watching) {
-    const { jobs, stops, quiet, count: counting } = works.of(state);
-    const building = Object.entries(jobs)
-      .filter(([which]) => stopFor(state, which) === 0 && (which !== FINALE || watching))
-      .map(([, { left }]) => left);
+    const { runs, quiet, ending, count: counting } = works.of(state);
     return Math.min(
       Infinity,
-      ...building,
-      ...Object.values(stops).map(later),
+      ...Object.entries(runs).map(nextStep),
       watching && !isHeld(state) ? later(quiet) : Infinity,
+      watching ? (ending ?? Infinity) : Infinity,
       watching && counting ? COUNT_STEP : Infinity,
     );
   },
@@ -615,18 +638,16 @@ export default defineMechanic(works, {
     if (works.of(state).won !== null) {
       return state.era === LAST_ERA ? state : finish(works.put(state, { won: null }));
     }
-    const built = build(state, seconds, watching);
-    const waited = works.put(built, {
-      stops: Object.fromEntries(
-        Object.entries(works.of(built).stops)
-          .map(([id, left]): [string, number] => [id, left - seconds])
-          .filter(([, left]) => left > DRIFT),
-      ),
-    });
-    if (!watching || works.of(waited).won !== null) {
-      return waited;
+    const now = run(state, seconds);
+    if (!watching) {
+      return now;
     }
-    return works.of(waited).count ? peelAway(waited, seconds) : deal(waited, seconds);
+    const { ending, count: counting } = works.of(now);
+    return ending !== null
+      ? end(now, seconds)
+      : counting
+        ? peelAway(now, seconds)
+        : deal(now, seconds);
   },
   keep: ({ best }) => ({ ...START, best }),
 });

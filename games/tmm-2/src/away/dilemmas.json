@@ -80,8 +80,7 @@
             "good": false,
             "result": "She goes to the city's human rights commission, and wins the apartment.",
             "effects": {
-              "money": -25,
-              "stops": 10
+              "money": -28
             },
             "really": true
           },
@@ -192,7 +191,7 @@
             "good": false,
             "result": "Somebody notices.",
             "effects": {
-              "stops": 25
+              "money": -8
             }
           }
         ],
@@ -235,8 +234,7 @@
             "good": false,
             "result": "Somebody else reads the contract. It says about $500,000.",
             "effects": {
-              "money": 15,
-              "stops": 20
+              "money": 9
             },
             "really": true
           },
@@ -274,8 +272,7 @@
             "good": true,
             "result": "They come down in one piece. It takes a while.",
             "effects": {
-              "money": -14,
-              "stops": 10
+              "money": -17
             }
           }
         ]
@@ -297,7 +294,7 @@
             "good": false,
             "result": "The city takes an interest in your next building.",
             "effects": {
-              "stops": 30
+              "money": -9
             }
           }
         ],
@@ -339,8 +336,7 @@
             "good": false,
             "result": "They put a claim on your building. You pay it.",
             "effects": {
-              "money": -35,
-              "stops": 10
+              "money": -38
             },
             "really": true
           },
@@ -376,7 +372,7 @@
             "good": true,
             "result": "The lobby is full of commuters for a while.",
             "effects": {
-              "stops": 10
+              "money": -3
             }
           }
         ]
@@ -390,8 +386,7 @@
             "good": true,
             "result": "They take you to court for years, and end up paying you.",
             "effects": {
-              "stops": 25,
-              "money": 50
+              "money": 42
             },
             "really": true
           },
@@ -401,8 +396,7 @@
             "good": false,
             "result": "The judge has your promise in writing.",
             "effects": {
-              "money": -35,
-              "stops": 10
+              "money": -38
             }
           }
         ],
@@ -555,8 +549,7 @@
             "good": false,
             "result": "The regulators call it a loan, and stop it.",
             "effects": {
-              "money": -40,
-              "stops": 30
+              "money": -49
             }
           }
         ],
@@ -607,7 +600,7 @@
             "good": true,
             "result": "The limousines park somewhere else.",
             "effects": {
-              "stops": 20
+              "money": -6
             }
           }
         ]
@@ -621,8 +614,7 @@
             "good": false,
             "result": "A judge lets her keep it.",
             "effects": {
-              "money": -20,
-              "stops": 40
+              "money": -32
             },
             "really": true
           },
@@ -703,8 +695,8 @@
             "result": "It is not. It ends in bankruptcy court.",
             "effects": {
               "pays": 0.5,
-              "stops": 40,
-              "bankrupt": true
+              "bankrupt": true,
+              "money": -12
             }
           },
           {
@@ -983,8 +975,7 @@
             "good": false,
             "result": "The buyers sue. You settle with them in secret.",
             "effects": {
-              "money": -30,
-              "stops": 20
+              "money": -36
             },
             "really": true
           },
@@ -1021,7 +1012,7 @@
             "good": false,
             "result": "They go home to think about it.",
             "effects": {
-              "stops": 30
+              "money": -9
             }
           }
         ]
@@ -1097,8 +1088,7 @@
             "good": false,
             "result": "The council votes the other way.",
             "effects": {
-              "money": -20,
-              "stops": 20
+              "money": -26
             }
           }
         ],
@@ -1126,7 +1116,7 @@
             "good": false,
             "result": "It is only a very nice river.",
             "effects": {
-              "stops": 15
+              "money": -5
             }
           }
         ]
@@ -1192,8 +1182,7 @@
             "good": false,
             "result": "He sues, and takes a gift to charity instead.",
             "effects": {
-              "money": -15,
-              "stops": 20
+              "money": -21
             },
             "really": true
           },
@@ -1407,8 +1396,7 @@
             "good": false,
             "result": "The judge finds no act of God in the contract.",
             "effects": {
-              "money": -75,
-              "stops": 20
+              "money": -81
             }
           }
         ],
@@ -1462,7 +1450,7 @@
             "good": false,
             "result": "The bank buys a mower.",
             "effects": {
-              "stops": 30
+              "money": -9
             }
           }
         ],
@@ -1490,7 +1478,7 @@
             "good": true,
             "result": "Everybody is surprised, and then it is over.",
             "effects": {
-              "stops": 20
+              "money": -6
             }
           }
         ]
@@ -1615,8 +1603,7 @@
             "good": false,
             "result": "They have pictures of you all over it.",
             "effects": {
-              "money": -25,
-              "stops": 20
+              "money": -31
             }
           }
         ],
@@ -1722,7 +1709,7 @@
             "good": false,
             "result": "Somebody at the State Department counts the glasses.",
             "effects": {
-              "stops": 20
+              "money": -6
             }
           }
         ],
@@ -1801,7 +1788,7 @@
             "good": false,
             "result": "There is a perfectly good one at Camp David.",
             "effects": {
-              "stops": 15
+              "money": -5
             }
           }
         ]
@@ -1929,8 +1916,7 @@
             "good": false,
             "result": "Somebody turns the pipe over and reads the label.",
             "effects": {
-              "money": -20,
-              "stops": 15
+              "money": -25
             }
           }
         ],
@@ -1958,7 +1944,7 @@
             "good": false,
             "result": "There is a silence. Then somebody claps.",
             "effects": {
-              "stops": 20
+              "money": -6
             }
           }
         ]
@@ -2010,7 +1996,7 @@
             "good": false,
             "result": "It is a very short news story.",
             "effects": {
-              "stops": 20
+              "money": -6
             }
           }
         ]

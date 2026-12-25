@@ -8,6 +8,11 @@ import type { Rect } from "../layout.ts";
 
 /** He is cut off at the waist, so he stands behind the ledge deep enough to hop. */
 const SUNK = 12;
+/** From the middle of him to the edge of his hand, and from the top of his picture to his hair. */
+const HAND = 118;
+const HAIR = 8;
+/** The widest his hands go while he talks and holds them near. */
+const NEAR_REACH = 2;
 /** With nothing to do, he finds something. */
 const FIDGET = { least: 3500, most: 9000 };
 /** How loud he has to be to open his mouth, and to open it wide. */
@@ -16,6 +21,7 @@ const MOUTH = { half: 0.3, wide: 0.7 };
 const MOUTH_MS = 75;
 
 type Pose = keyof typeof TRUMP_FRAMES;
+type Sheet = "trump" | "trump-near";
 
 /** The trust fund himself. Squashes from the waist, leans away from pokes and gets giddy with speed. */
 export class Trump {
@@ -23,6 +29,9 @@ export class Trump {
   excitement = 0;
   readonly zone: Phaser.GameObjects.Zone;
   private readonly sprite: Phaser.GameObjects.Sprite;
+  /** Which of his pictures there is room for. */
+  private sheet: Sheet = "trump";
+  private posing: Pose = "idle";
   /** Stand in for the sprite while his hands are up. */
   private readonly body: Phaser.GameObjects.Image;
   private readonly head: Phaser.GameObjects.Image;
@@ -31,7 +40,6 @@ export class Trump {
   private readonly squash = new Spring(0, 520, 13);
   private readonly lean = new Spring(0, 340, 12);
   private readonly hop = new Spring(0, 460, 18);
-  private sheet: "trump" | "trump-small" = "trump";
   private feet = { x: 0, y: 0 };
   /** How far below his mark he is, while he makes an entrance. */
   private readonly below = new Spring(0, 120, 11);
@@ -44,11 +52,11 @@ export class Trump {
   private mouthMs = 0;
 
   constructor(scene: Phaser.Scene) {
-    for (const size of ["trump", "trump-small"]) {
+    for (const sheet of ["trump", "trump-near"] satisfies Array<Sheet>) {
       for (const [pose, { frames, fps, repeat }] of Object.entries(TRUMP_FRAMES)) {
         scene.anims.create({
-          key: `${size}-${pose}`,
-          frames: scene.anims.generateFrameNumbers(size, { frames }),
+          key: `${sheet}-${pose}`,
+          frames: scene.anims.generateFrameNumbers(sheet, { frames }),
           frameRate: fps,
           repeat,
         });
@@ -72,9 +80,12 @@ export class Trump {
     for (let i = 5; i > 0; i--) {
       this.halo.fillStyle(PALETTE.gold, 0.09).fillCircle(0, 0, i * 20);
     }
-    this.sprite = scene.add.sprite(0, 0, "trump").setOrigin(0.5, 1).setDepth(DEPTH.trump);
+    this.sprite = scene.add.sprite(0, 0, "trump").setOrigin(0.5, 1);
     this.body = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1).setVisible(false);
     this.head = scene.add.image(0, 0, "trump-talk").setOrigin(0.5, 1).setVisible(false);
+    for (const part of [this.sprite, this.body, this.head]) {
+      part.setDepth(DEPTH.trumpInFront);
+    }
     this.zone = scene.add.zone(0, 0, 10, 10).setOrigin(0).setInteractive({ useHandCursor: true });
     this.pose("idle");
   }
@@ -110,17 +121,23 @@ export class Trump {
     }
   }
 
+  /** He is never drawn smaller. Where there is no room for his hands, he holds them nearer. */
   place(rect: Rect): void {
-    const big = rect.height > 205 && rect.width > 180;
-    this.sheet = big ? "trump" : "trump-small";
-    this.pose("idle");
-    for (const part of [this.sprite, this.body, this.head]) {
-      part.setDepth(big ? DEPTH.trumpInFront : DEPTH.trump);
-    }
+    const right = rect.x + rect.width;
+    const tall = this.sprite.height;
     this.feet = {
-      x: Math.round(Math.max(rect.x + rect.width / 2, this.sprite.width * 0.45)),
-      y: rect.y + rect.height + SUNK,
+      x: Math.round(
+        rect.x === 0
+          ? Math.max(rect.width / 2, this.sprite.width * 0.45)
+          : Math.max(rect.x + rect.width / 2, right - HAND),
+      ),
+      y: Math.max(rect.y + rect.height + SUNK, rect.y + tall - HAIR),
     };
+    const sheet = rect.x > 0 && rect.width < HAND * 2 ? "trump-near" : "trump";
+    if (sheet !== this.sheet) {
+      this.sheet = sheet;
+      this.pose(this.posing);
+    }
     this.zone.setPosition(rect.x, rect.y).setSize(rect.width, rect.height);
     for (const light of [this.rays, this.halo]) {
       light.setPosition(this.handPoint.x, this.handPoint.y);
@@ -157,15 +174,12 @@ export class Trump {
     this.cheerMs = Math.max(0, this.cheerMs - deltaMs);
     this.shoutMs = Math.max(0, this.shoutMs - deltaMs);
     if (this.shoutMs > 0) {
-      if (this.sprite.anims.getName() !== `${this.sheet}-grab`) {
+      if (this.posing !== "grab") {
         this.pose("grab");
       }
     } else if (this.cheerMs > 0 || this.excitement >= 0.55) {
       this.pose("cheer");
-    } else if (
-      this.sprite.anims.getName() !== `${this.sheet}-grab` ||
-      !this.sprite.anims.isPlaying
-    ) {
+    } else if (this.posing !== "grab" || !this.sprite.anims.isPlaying) {
       this.pose("idle");
     }
     const busy = this.excitement > 0 || this.cheerMs + this.shoutMs > 0 || voice !== null;
@@ -210,11 +224,13 @@ export class Trump {
     if (reach === null) {
       return;
     }
-    const sheet = this.sheet === "trump" ? "trump-talk" : "trump-talk-small";
-    const reacting = this.sprite.anims.getName() !== `${this.sheet}-idle`;
-    this.body.setTexture(sheet, reach);
+    const reacting = this.posing !== "idle";
+    this.body.setTexture(
+      "trump-talk",
+      this.sheet === "trump-near" ? Math.min(reach, NEAR_REACH) : reach,
+    );
     this.head.setTexture(
-      sheet,
+      "trump-talk",
       reacting
         ? TALK_FRAMES.heads + Number(this.sprite.frame.name)
         : TALK_FRAMES.mouths[this.mouth],
@@ -222,6 +238,7 @@ export class Trump {
   }
 
   private pose(pose: Pose, restart = false): void {
+    this.posing = pose;
     this.sprite.play(`${this.sheet}-${pose}`, !restart);
   }
 }

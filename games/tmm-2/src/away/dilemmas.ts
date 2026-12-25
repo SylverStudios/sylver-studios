@@ -7,9 +7,7 @@ export interface Effects {
   money?: number | undefined;
   /** Exactly this many dollars. */
   dollars?: number | undefined;
-  /** Seconds that work stops in a row of the shop. */
-  stops?: number | undefined;
-  /** What the thing pays from now on, as a share of what it did. */
+  /** What the thing pays from now on, as a share of what it did. For a moment, which pays nothing, its fame. */
   pays?: number | undefined;
   /** It went through bankruptcy court to get there. */
   bankrupt?: boolean | undefined;
@@ -67,7 +65,6 @@ const schema = object({
           effects: object({
             money: optional(number()),
             dollars: optional(number()),
-            stops: optional(number()),
             pays: optional(number()),
             bankrupt: optional(boolean()),
           }),

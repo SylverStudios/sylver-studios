@@ -12,9 +12,9 @@ export const roomKey = (era: EraId): string => `room-${era}`;
 const IMAGES = ["marble", "frame", "logo", "logo-small"];
 const SHEETS = {
   trump: { frameWidth: 256, frameHeight: 256 },
-  "trump-small": { frameWidth: 160, frameHeight: 160 },
+  /** The same frames with his hands held in front of him, for a phone. tools/near-hands.mjs makes it. */
+  "trump-near": { frameWidth: 256, frameHeight: 256 },
   "trump-talk": { frameWidth: 256, frameHeight: 256 },
-  "trump-talk-small": { frameWidth: 160, frameHeight: 160 },
   money: { frameWidth: 80, frameHeight: 40 },
   "mint-small": { frameWidth: 48, frameHeight: 34 },
   mint: { frameWidth: 48, frameHeight: 44 },

@@ -96,20 +96,15 @@ const view: MakeView = (stage) => {
     }
   };
 
-  /** On a phone it hangs above the map. On a wide screen it goes where it does not cover what it is about. */
+  /** On a phone it lies in the middle. On a wide screen it goes where it does not cover what it is about. */
   const settle = (thing: string): void => {
     const { width: across } = scene.scale;
     const foot = scene.scale.height - 24;
     if (scene.scale.height > across) {
-      const width = Math.min(WIDE.above, across - 10);
-      const lowest = map.y + 34;
       card.place({
-        width,
-        tallest: map.y + 34 - 5,
-        middle: (height) => ({
-          x: Math.round(across / 2),
-          y: Math.round(Math.max(height / 2 + 5, Math.min(lowest - height / 2, 62 + height / 2))),
-        }),
+        width: Math.min(WIDE.above, across - 10),
+        tallest: foot - 10,
+        middle: () => ({ x: Math.round(across / 2), y: Math.round(foot / 2) }),
       });
       return;
     }
@@ -219,11 +214,9 @@ const view: MakeView = (stage) => {
 
   return {
     place(layout) {
-      const { tabs } = layout;
-      map = layout.map;
-      shop = { ...tabs, height: layout.shop.y + layout.shop.height - tabs.y };
+      ({ map, shop } = layout);
       veil.setPosition(shop.x, shop.y).setSize(shop.width, shop.height);
-      shut.setPosition(Math.round(shop.x + shop.width / 2), shop.y + 9);
+      shut.setPosition(Math.round(shop.x + shop.width / 2), shop.y + 8);
       showing.place(map);
       const { open: table } = works.of(stage.state);
       if (table) {
@@ -239,9 +232,9 @@ const view: MakeView = (stage) => {
       const { state } = stage;
       const slice = works.of(state);
       since += deltaMs;
-      for (const { n, thing } of slice.news) {
+      for (const { n, thing, what } of slice.news) {
         const { era, at } = thingOf(thing);
-        if (n > told && era === stage.look && !dilemmaOf(thing)) {
+        if (n > told && what === "bought" && era === stage.look && !dilemmaOf(thing)) {
           showing.show(thingOf(thing), stage.map.locate(at).x, calm());
         }
       }
